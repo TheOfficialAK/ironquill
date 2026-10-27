@@ -1,7 +1,7 @@
 # Ironquill: project memory for Claude Code (from the handoff, 27 Oct 2026, M5 steps 1–3 done)
 
 Claude Code loads this file at the start of every session. Every plan, spec and milestone doc is in this repo:
-- `docs/design-plan.md`: the full design, every engine, the roadmap table and every confirmed decision (exported 27 Oct from the Docs artifact, rev 82). The Docs artifact stays the live version; when a decision changes, update both.
+- `docs/design-plan.md`: the full design, every engine, the roadmap table and every confirmed decision (exported 27 Oct from the Docs artifact, rev 82; the three step-3 decisions added in both, doc rev 83). The Docs artifact stays the live version; when a decision changes, update both.
 - `docs/m4-realm-spec.md`: the M4 spec (levels, grades, rank, the map, the town, time away).
 - `docs/m4-realm.md`: what M4 built.
 - `docs/m5-living-spec.md`: the M5 spec, **approved 27 Oct** with the user's changes (rivals rise and fall, sites have several entrances, monsters are open-ended).
