@@ -4,6 +4,7 @@ import { starterKit } from './items.js';
 import { rng, hashSeed } from './rng.js';
 import { TRAITS, hasTrait } from './people.js';
 import { xpNeed, perLevel, gainXp, powerAt, roman, mapReach, GRADES } from './realm.js';
+import { forgeTick } from './forge.js';
 
 /* one in-game day is 30 minutes of simulation time, which is 20 minutes of play at 1x (the game runs 1.5x) */
 export const DAY = 1800;
@@ -19,7 +20,7 @@ export const ROOMS = {
   infirmary: {name: 'Infirmary', what: 'Wounds mend here', eff: t => `Wounded heroes recover in ${[2, 1.4, 1, .7][t]} days`, cost: [[600, M(6, 4, 0, 0), 3], [1600, M(12, 10, 2, 0), 5], [3600, M(20, 16, 6, 1), 8]]},
   yard: {name: 'Training yard', what: 'Heroes at home sharpen up', eff: t => t ? `Heroes training at home gain acumen (+${[0, .002, .0035, .005][t]} a day) and ${[0, 2, 4, 6][t]}% of a contract's XP a day` : 'Heroes at home only rest', cost: [[700, M(14, 0, 0, 0), 3], [1800, M(24, 6, 0, 0), 5], [4000, M(36, 12, 4, 0), 9]]},
   archive: {name: 'Archive', what: 'Notes on every boss', eff: t => t ? `Heroes at home learn ${[0, 25, 50, 75][t]}% of what the party learned of each boss` : 'Lessons stay with the heroes who were there', cost: [[800, M(4, 8, 0, 0), 3], [2000, M(8, 16, 3, 0), 6], [4400, M(12, 24, 8, 1), 9]]},
-  forge: {name: 'Forge', what: 'Salvage and, later, crafting', eff: t => t ? `Salvage gives ${[0, 25, 50, 75][t]}% more materials` : 'Plain salvage only', cost: [[700, M(16, 2, 0, 0), 3], [1900, M(28, 8, 2, 0), 5], [4200, M(40, 14, 6, 2), 9]]},
+  forge: {name: 'Forge', what: 'Salvage and crafting', eff: t => t ? `Salvage gives ${[0, 25, 50, 75][t]}% more materials. ${['', 'Temper gear and fuse gems', 'Also reforge and cut sockets', 'Also forge new pieces'][t]}` : 'Plain salvage only', cost: [[700, M(16, 2, 0, 0), 3], [1900, M(28, 8, 2, 0), 5], [4200, M(40, 14, 6, 2), 9]]},
   chapel: {name: 'Chapel', what: 'Quiet, candles and calm', eff: t => t ? `Heroes resting at home recover mood ${[1, 1.5, 2, 2.5][t]}x faster; shaken heroes steady before contracts` : 'No chapel', cost: [[600, M(6, 6, 0, 0), 3], [1500, M(10, 10, 3, 0), 5], [3400, M(14, 18, 6, 1), 8]]},
   vault: {name: 'Treasure room', what: 'The stash and the coffers', eff: t => t ? `${VAULT_LV[t]}: the stash holds ${STASH[t]} items, ${lockSlotsAt(t)} lock slots, a safe gold reserve. ${VAULT_DEF[t]}` : `A plain store room: the stash holds ${STASH[0]} items, ${lockSlotsAt(0)} lock slots, no safe reserve and nothing to slow a raider`,
     cost: [[900, M(20, 0, 0, 0), 3], [2200, M(30, 8, 2, 0), 6], [4800, M(44, 16, 6, 2), 10], [9600, M(60, 24, 10, 4), 12], [18000, M(80, 36, 16, 8), 14]]},
@@ -107,6 +108,7 @@ export function focusOf(g){ const p = g.project; if (!p) return {}; const f = {}
 export function tickHall(g, secs, contractHeroes){
   if (secs <= 0) return; const before = g.clock || 0; g.clock = before + secs; const days = secs / DAY;
   if (g.project){ g.project.done += days * buildSpeed(g); if (g.project.done >= g.project.days) finishProject(g); }
+  forgeTick(g, secs, contractHeroes);
   const away = new Set(contractHeroes || []);
   for (const [name, h] of Object.entries(g.heroes)){
     if (away.has(name)) continue;

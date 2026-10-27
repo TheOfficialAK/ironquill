@@ -16,6 +16,7 @@ import { leaderboard, standWord, charterAnswer } from '../sim/rivals.js';
 import { entrances, entState } from '../sim/realm.js';
 import { chooseParty, guildLevel } from '../sim/hall.js';
 import { pickContract } from '../sim/realm.js';
+import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, master, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman } from '../sim/forge.js';
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower } from '../sim/monsters.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 
@@ -226,7 +227,7 @@ export class Hud {
     const msg = fit(`${home} at home${out ? `  ·  ${out} ${TP.phase === 'delve' ? 'on contract' : 'on the road'}` : ''}  ·  drag to look around`, W - 16);
     T(g, msg, W/2, navY - 12, FAINT, 'center');
     this.threatChip(g, W, navY - 34, 'hallmap');
-    for (const t of this.tagHits || []) if (t.y > y0 + ph + 8 && t.y + t.h < navY - 14) this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
+    for (const t of this.tagHits || []) if (t.y > y0 + ph + 8 && t.y + t.h < navY - 14) this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     if (this.note){ const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), ny = navY - (this.threat() ? 42 : 24) - th;
       g.globalAlpha = Math.max(0, Math.min(1, (3.2 - this.note.t)*3)); panel(g, x, ny, tw, th); lines.forEach((l, i) => T(g, l, W/2, ny + 4 + i*10, CREAM, 'center')); g.globalAlpha = 1; }
@@ -310,6 +311,7 @@ export class Hud {
     let ly = y + 12; const tl = t ? `${m.id === 'vault' ? 'LEVEL' : 'TIER'} ${t} OF ${maxTier(m.id)}` : 'NOT BUILT'; T(g, fit(R.what, w - 50 - textWidth(tl)), x + 10, ly, DIM); T(g, tl, x + w - 30, ly, t ? GOLD : FAINT, 'right'); ly += 14;
     T(g, 'NOW', x + 10, ly, FAINT); ly = para(R.eff(t), x + 46, ly, w - 56, CREAM) + 4;
     if ((G.perks || {})[m.id]) { T(g, 'PERK', x + 10, ly, FAINT); ly = para(PERKS[m.id], x + 46, ly, w - 56, GREEN) + 4; }
+    if (m.id === 'forge' && t){ this.button(g, x + 10, ly, w - 20, 'OPEN THE FORGE', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'forge', prev: m, back: m.back}); ly += 26; }
     if (t >= maxTier(m.id)){ para('Fully built.', x + 10, ly + 4, w - 20, GOLD); this.hits.push({x, y, w, h, fn: () => {}}); return; }
     T(g, 'NEXT', x + 10, ly, FAINT); ly = para(R.eff(t + 1), x + 46, ly, w - 56, GREEN) + 8;
     m.opt = m.opt || {materials: G.charter.purse === 'Build', craftsmen: false};
@@ -338,7 +340,7 @@ export class Hud {
     const names = Object.keys(G.heroes);
     panel(g, x, y, w, h, 'HEROES'); closeBtn();
     T(g, `${names.length} OF ${rosterCap(G) + ((G.perks || {}).barracks || 0)} BEDS`, x + 10, y + 12, DIM); T(g, clockText(G), x + w - 30, y + 12, FAINT, 'right');
-    const DUTY = ['party', 'train', 'build', 'rest', 'guard'], DN = {party: 'CONTRACTS', train: 'TRAIN', build: 'BUILD', rest: 'REST', guard: 'GUARD'};
+    const DUTY = ['party', 'train', 'build', 'smith', 'rest', 'guard'], DN = {party: 'CONTRACTS', train: 'TRAIN', build: 'BUILD', smith: 'SMITH', rest: 'REST', guard: 'GUARD'};
     const shift = guardShift(G, Math.floor(((G.clock || 0) % DAY) / (DAY/24)), [...out]);
     let ly = y + 26; const rh = 30;
     names.forEach((n, i) => { const hh = G.heroes[n], ry = ly + i*rh, live = run && run.heroes.find(q => q.name === n);
@@ -349,7 +351,7 @@ export class Hud {
       const bw = 64, bx = x + w - 10 - bw; nine(g, 'plate', bx, ry + 1, bw, 14, 4); T(g, DN[hh.duty || 'party'], bx + bw/2, ry + 4, GOLD, 'center');
       T(g, fit(status, bw + 20), x + w - 10, ry + 17, out.has(n) ? DIM : injured(G, hh) ? '#ffb070' : FAINT, 'right');
       this.hits.push({x: bx, y: ry, w: bw, h: 16, fn: () => { const d = DUTY[(DUTY.indexOf(hh.duty || 'party') + 1) % DUTY.length]; hh.duty = d; save();
-        this.note = {text: {party: `${n} goes on contracts when picked.`, train: (G.rooms.yard ? `${n} trains at home.` : `${n} trains at home (build a Training yard for it to count).`), build: `${n} works on the building site.`, rest: `${n} rests at home.`, guard: `${n} guards the treasure room for ${guardWage(hh)} gold a day.`}[d], t: 0}; }});
+        this.note = {text: {party: `${n} goes on contracts when picked.`, train: (G.rooms.yard ? `${n} trains at home.` : `${n} trains at home (build a Training yard for it to count).`), build: `${n} works on the building site.`, smith: (G.rooms.forge ? `${n} works the forge.` : `${n} would work the forge (build one first).`), rest: `${n} rests at home.`, guard: `${n} guards the treasure room for ${guardWage(hh)} gold a day.`}[d], t: 0}; }});
       if (live) this.hits.push({x: x + 4, y: ry, w: w - 90, h: rh - 2, fn: () => this.open({k: 'hero', id: live.id, prev: this.modal})}); });
     ly += names.length*rh + 6;
     ly = para('Every party takes one knight and one cleric; two more volunteer by their traits and mood. Heroes on other duties stay home unless the party is short. Guards are paid a hero\'s daily wage; a Loyal guard never leaves the post.', x + 10, ly, w - 20, FAINT) + 8;
@@ -525,6 +527,8 @@ export class Hud {
       this.roomSheet(g, run, x, y, w, h, closeBtn, para);
     } else if (m.k === 'vault'){
       this.vaultSheet(g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'forge'){
+      this.forgeSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'recruits'){
       this.recruitSheet(g, run, x, y, w, h, closeBtn, para);
     } else if (m.k === 'stash'){
@@ -792,6 +796,100 @@ export class Hud {
     this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => live ? this.open({k: 'hallmap'}) : this.open({k: 'vault', back})});
   }
   /* the treasure room: its level and defences, the guards, what is safe and what is at risk, raids past and to come */
+  /* the forge: work on gear, the gem pouch, new pieces, and who is at the anvil (smiths, a hired journeyman, a master) */
+  forgeSheet(g, x, y, w, h, closeBtn, para){
+    const G = this.guild, F = fixForge(G), m = this.modal, tab = m.tab || 'items', save = () => this.onGuild && this.onGuild(), t = forgeTier(G);
+    const say = why => { this.note = {text: why, t: 0}; };
+    panel(g, x, y, w, h, 'FORGE'); closeBtn(); let ly = y + 10; const tw = Math.floor((w - 70) / 4);
+    [['items', 'GEAR'], ['gems', 'GEMS'], ['new', 'NEW'], ['smiths', 'SMITHS']].forEach(([k, nm], i) => { const bx = x + 10 + i*(tw + 4), on = tab === k; nine(g, 'plate', bx, ly, tw, 16, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, ly + .5, tw - 1, 15); }
+      T(g, nm, bx + tw/2, ly + 5, on ? GOLD : FAINT, 'center'); this.hits.push({x: bx, y: ly, w: tw, h: 16, fn: () => { m.tab = k; this.sel = null; }}); });
+    ly += 22;
+    const TP = G.realm.trip, away = new Set(TP && TP.phase !== 'home' ? TP.party || [] : []), sp = smithSpeed(G, [...away]);
+    T(g, fit(`TIER ${t}  ·  QUEUE ${F.queue.length}/6  ·  ${sp ? `SMITHS X${sp.toFixed(1)}` : 'NO SMITH'}`, w - 20), x + 10, ly, t ? DIM : FAINT); ly += 10;
+    T(g, `GOLD ${G.gold.toLocaleString('en')}`, x + 10, ly, GOLD); ly += 10;
+    T(g, fit(`scrap ${G.materials.scrap || 0}  ·  dust ${G.materials.dust || 0}  ·  essence ${G.materials.essence || 0}  ·  shards ${G.materials.ember || 0}`, w - 20), x + 10, ly, FAINT); ly += 14;
+    const costTxt = c => [c.gold ? `${c.gold.toLocaleString('en')}g` : '', ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v} ${k === 'ember' ? 'shard' : k}`)].filter(Boolean).join(', ');
+    if (!t){ para('Build the forge in the hall first (Guild, Hall). Tier 1 tempers gear and fuses gems; tier 2 reforges and cuts sockets; tier 3 forges new pieces.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
+    if (tab === 'items'){
+      // the heroes' worn gear (those at home first) and the stash's finer pieces
+      const list = [];
+      for (const [n, hh] of Object.entries(G.heroes)) for (const s of ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket']){ const it = hh.gear[s]; if (it && it.rar !== 'com') list.push({it, who: n, cls: hh.cls}); }
+      list.sort((a, b) => (away.has(a.who) - away.has(b.who)) || (b.it.power - a.it.power));
+      for (const it of G.stash) if (it.rar !== 'com' && it.rar !== 'unc') list.push({it, who: null});
+      const cols = 6, rows = 2, per = cols*rows, pages = Math.max(1, Math.ceil(list.length / per)), page = Math.min(m.page || 0, pages - 1), cw = Math.floor((w - 20) / cols);
+      for (let i = 0; i < per; i++){ const e = list[page*per + i], cx = x + 10 + (i % cols)*cw + Math.floor((cw - 26)/2), cy = ly + Math.floor(i / cols)*30;
+        blit(g, 'bslot', cx, cy); if (!e) continue; if (frameFor(e.it)) blit(g, 'bring_' + frameFor(e.it), cx, cy); blit(g, 'ic_' + e.it.ic, cx + 5, cy + 5);
+        if (e.who){ g.fillStyle = away.has(e.who) ? '#6a6478' : CREAM; g.fillRect(cx + 2, cy + 2, 3, 3); }
+        if ((e.it.sockets || []).length){ g.fillStyle = '#9a8ab0'; g.fillRect(cx + 21, cy + 21, 3, 3); }
+        const key = e.it.uid || e.it.fid || e.who + e.it.slot + e.it.name; if (this.sel === key){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx - .5, cy - .5, 27, 27); }
+        this.hits.push({x: cx - 2, y: cy - 2, w: 30, h: 30, fn: () => { this.sel = this.sel === key ? null : key; }}); }
+      ly += rows*30 + 2;
+      if (pages > 1){ T(g, `PAGE ${page + 1} OF ${pages}`, x + w/2, ly, DIM, 'center'); this.hits.push({x: x + w/2 - 60, y: ly - 6, w: 120, h: 18, fn: () => { m.page = (page + 1) % pages; this.sel = null; }}); ly += 12; }
+      if (!list.length){ para('Nothing to work on yet: the forge takes uncommon gear and better that heroes wear, and rare pieces or better from the stash.', x + 10, ly + 2, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
+      const e = list.find(q => (q.it.uid || q.it.fid || q.who + q.it.slot + q.it.name) === this.sel);
+      if (!e){ para('Tap a piece. A light dot marks gear a hero wears (dim while they are away); a violet one, a socket.', x + 10, ly + 2, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
+      const it = e.it; ly = itemLines(g, it, x + 10, ly + 2, w - 20);
+      T(g, fit(`${e.who ? e.who : 'Stash'}  ·  temper ${it.temper || 0}/${maxTempers(G, it)}  ·  sockets ${(it.sockets || []).length}/${maxSockets(G, it)}`, w - 20), x + 10, ly, DIM); ly += 11;
+      (it.sockets || []).forEach((q, i) => { const sx = x + 10, sy = ly; g.fillStyle = q ? GEMS[q.k].col : '#2c2839'; g.fillRect(sx, sy + 1, 5, 5);
+        const canOut = q && !(e.who && away.has(e.who)); T(g, fit(q ? `${gemName(q)}  ${gemShort(q)}` : 'Empty socket', canOut ? w - 90 : w - 30), sx + 9, sy, q ? CREAM : FAINT);
+        if (q && !(e.who && away.has(e.who))){ T(g, 'TAKE OUT', x + w - 10, sy, FAINT, 'right'); this.hits.push({x: x + w - 70, y: sy - 4, w: 64, h: 14, fn: () => { unsetGem(G, it, i); save(); }}); }
+        ly += 11; });
+      ly += 4; const bw = Math.floor((w - 20 - 3*4) / 4);
+      [['temper', 'TEMPER'], ['reforge', 'REFORGE'], ['socket', 'SOCKET'], ['gem', 'SET GEM']].forEach(([k, nm], i) => {
+        const why = k === 'gem' ? (!(it.sockets || []).includes(null) ? 'No free socket' : !G.gems.length ? 'No gems in the pouch' : e.who && away.has(e.who) ? `${e.who} is away` : null) : whyNot(G, k, it, e.who);
+        this.button(g, x + 10 + i*(bw + 4), ly, bw, nm, null, why ? FAINT : GOLD);
+        this.hits[this.hits.length - 1].fn = () => { if (why){ say(why); return; }
+          if (k === 'gem'){ const q = bestGemFor(G, e.cls || 'knight'); setGem(G, it, q); say(`${gemName(q)} set in the ${it.name}.`); }
+          else { order(G, k, it, {who: e.who}); say(`${RECIPES[k].name}: the ${it.name} goes on the queue.`); } save(); }; });
+      ly += 24;
+      for (const k of ['temper', 'reforge', 'socket']){ if (ly > y + h - 14) break; T(g, fit(`${RECIPES[k].name}: ${costTxt(costOf(G, k, it))}`, w - 20), x + 10, ly, FAINT); ly += 10; }
+    }
+    if (tab === 'gems'){
+      const stacks = []; for (const q of G.gems){ const s = stacks.find(z => z.k === q.k && z.t === q.t && z.fam === q.fam); if (s) s.n++; else stacks.push({k: q.k, t: q.t, fam: q.fam, n: 1, q}); }
+      stacks.sort((a, b) => (b.t - a.t) || a.k.localeCompare(b.k));
+      ly = para(`Gems drop from Grade III. Set them in socketed gear; fuse ${master(G) && master(G).craft === 'gemcutter' ? 'two' : 'three'} of a kind into one of the next grade.`, x + 10, ly, w - 20, FAINT) + 4;
+      if (!stacks.length) para('The pouch is empty.', x + 10, ly, w - 20, FAINT);
+      for (const s of stacks){ if (ly > y + h - 26) break; g.fillStyle = GEMS[s.k].col; g.fillRect(x + 10, ly + 2, 6, 6);
+        T(g, fit(`${gemName(s)}  x${s.n}`, w - 100), x + 20, ly, CREAM); T(g, fit(gemShort(s), w - 100), x + 20, ly + 10, DIM);
+        const why = whyNotNew(G, 'fuse', {gem: s.q});
+        if (s.t < 2){ this.button(g, x + w - 78, ly, 68, 'FUSE', null, why ? FAINT : GOLD); this.hits[this.hits.length - 1].fn = () => { if (why){ say(why); return; } order(G, 'fuse', null, {gem: s.q}); save(); say(`Fusing: ${gemName(s)}.`); }; }
+        ly += 24; }
+    }
+    if (tab === 'new'){
+      ly = para('Forge a new piece at the guild\'s level for a chosen slot and hero: rare or better, and a master of that craft makes it finer.', x + 10, ly, w - 20, FAINT) + 6;
+      const heroes = Object.entries(G.heroes), SL = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'trinket'];
+      m.slot = m.slot || 'weapon'; m.who = m.who && G.heroes[m.who] ? m.who : heroes.length ? heroes[0][0] : null; const bw = Math.floor((w - 24) / 2);
+      this.button(g, x + 10, ly, bw, `SLOT: ${SLOTNAME[m.slot]}`, null); this.hits[this.hits.length - 1].fn = () => { m.slot = SL[(SL.indexOf(m.slot) + 1) % SL.length]; };
+      this.button(g, x + 14 + bw, ly, bw, fit(`FOR: ${(m.who || '-').toUpperCase()}`, bw - 8), null); this.hits[this.hits.length - 1].fn = () => { const i = heroes.findIndex(([n]) => n === m.who); m.who = heroes[(i + 1) % heroes.length][0]; };
+      ly += 26; const c = costOf(G, 'forge'), why = whyNotNew(G, 'forge', {}), M = master(G), up = M && M.slots.includes(m.slot);
+      ly = para(`Cost: ${costTxt(c)}. Takes 8 hours.`, x + 10, ly, w - 20, DIM) + 1;
+      T(g, fit(up ? `With ${M.name}: epic 73%, legendary 24%, ancestral 3%` : 'Rare 63%, epic 32%, legendary 5%', w - 20), x + 10, ly, up ? GOLD : FAINT); ly += 14;
+      const fb = 150, fx = Math.round(x + w/2 - fb/2); this.button(g, fx, ly, fb, why ? 'CAN\'T FORGE' : 'FORGE IT', null, why ? FAINT : GOLD);
+      this.hits[this.hits.length - 1].fn = () => { if (why){ say(why); return; } order(G, 'forge', null, {slot: m.slot, cls: G.heroes[m.who].cls}); save(); say(`The forge takes the order: a new ${SLOTNAME[m.slot].toLowerCase()} for ${m.who}.`); };
+      if (why) para(why + '.', x + 10, ly + 24, w - 20, FAINT);
+    }
+    if (tab === 'smiths'){
+      const S = smiths(G, [...away]); T(g, 'AT THE ANVIL', x + 10, ly, FAINT); ly += 11;
+      if (!S.length) ly = para('Nobody. Put a hero on Smith duty in the Heroes tab, or hire a journeyman.', x + 10, ly, w - 20, '#ffb070') + 2;
+      for (const s of S){ T(g, fit(s.name, w - 80), x + 10, ly, s.master ? GOLD : CREAM); T(g, `x${s.speed.toFixed(1)}`, x + w - 10, ly, DIM, 'right'); ly += 10; }
+      ly += 4; const jw = journeymanWage(G);
+      this.button(g, x + 10, ly, w - 20, F.journeyman ? `LET THE JOURNEYMAN GO (${jw}G A DAY)` : `HIRE A JOURNEYMAN (${jw}G A DAY)`, null); this.hits[this.hits.length - 1].fn = () => { setJourneyman(G, !F.journeyman); save(); };
+      ly += 26; const M = master(G), O = F.offer;
+      T(g, 'MASTER CRAFTSMEN', x + 10, ly, FAINT); ly += 11;
+      if (M){ T(g, fit(M.name, w - 80), x + 10, ly, GOLD); T(g, `${((F.master.until - G.clock)/DAY).toFixed(1)}D LEFT`, x + w - 10, ly, DIM, 'right'); ly = para(`${M.craft}: ${M.what} Works twice as fast. ${masterWage(G)} gold a day.`, x + 10, ly + 10, w - 20, DIM) + 4; }
+      else if (O){ const OM = MASTERS[O.id]; T(g, fit(OM.name, w - 20), x + 10, ly, GOLD); ly = para(`A legendary ${OM.craft}, met ${O.where === 'road' ? 'on the road' : 'in Greywater'}: ${OM.what} Twice as fast as any smith. ${masterWage(G)} gold a day for a week. The offer stands ${Math.max(0, (O.until - G.clock)/DAY).toFixed(1)} more days, then the Purse decides.`, x + 10, ly + 10, w - 20, CREAM) + 4;
+        const bw = Math.floor((w - 24) / 2); this.button(g, x + 10, ly, bw, 'HIRE FOR A WEEK', null); this.hits[this.hits.length - 1].fn = () => { const r = hireMaster(G); save(); say(r || `${OM.name} takes the forge.`); };
+        this.button(g, x + 14 + bw, ly, bw, 'DECLINE', null, DIM); this.hits[this.hits.length - 1].fn = () => { declineMaster(G); save(); }; ly += 26; }
+      else ly = para('Now and then a legendary weaponsmith, armourer, gemcutter or runesmith passes through Greywater, or shares a fire with the party on the road. Each will work the forge for a week.', x + 10, ly, w - 20, FAINT) + 4;
+      T(g, 'QUEUE', x + 10, ly + 2, FAINT); ly += 13;
+      if (!F.queue.length) ly = para('Empty. The Steward fills it by the Purse (Arm: sockets and tempers the party\'s best gear).', x + 10, ly, w - 20, FAINT);
+      for (const j of F.queue){ if (ly > y + h - 34) break; const at = j.fid && findItem(G, j.fid), wait = at && away.has(at.where);
+        T(g, fit(`${RECIPES[j.kind].name}: ${j.name}`, w - 70), x + 10, ly, CREAM); T(g, wait ? 'AWAY' : `${Math.round((1 - j.left/j.total)*100)}%`, x + w - 10, ly, wait ? FAINT : DIM, 'right');
+        g.fillStyle = '#121018'; g.fillRect(x + 10, ly + 10, w - 20, 2); g.fillStyle = '#c9a24a'; g.fillRect(x + 10, ly + 10, Math.round((w - 20)*(1 - j.left/j.total)), 2); ly += 16; }
+      if (t < 3 && ly < y + h - 30){ this.button(g, x + 10, y + h - 30, w - 20, 'UPGRADE THE FORGE', null, DIM); this.hits[this.hits.length - 1].fn = () => this.open({k: 'room', id: 'forge', prev: m}); }
+    }
+    this.hits.push({x, y, w, h, fn: () => {}});
+  }
   vaultSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, R = fixVault(G), t = vaultTier(G), hour = Math.floor(((G.clock || 0) % DAY) / (DAY/24)), TP = G.realm.trip, away = TP && TP.phase !== 'home' ? TP.party : [];
     panel(g, x, y, w, h, 'TREASURE ROOM'); closeBtn();

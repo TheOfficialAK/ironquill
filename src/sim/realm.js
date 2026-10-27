@@ -257,11 +257,12 @@ export const ROAD = {
   pedlar:  {p: .14, text: n => `A pedlar on the road sells the party fresh draughts.`},
   lost:    {p: .08, text: n => `The party walks a lost traveller back to the road. Word gets around.`},
   bridge:  {p: .07, text: n => `A bridge is washed out. The party takes the long way round.`},
-  rivals:  {p: .1,  text: n => `Another adventuring party passes, heading the other way. Nods are exchanged.`}
+  rivals:  {p: .1,  text: n => `Another adventuring party passes, heading the other way. Nods are exchanged.`},
+  master:  {p: .03, text: n => `The party shares a fire on the road to ${n} with a travelling craftsman.`}       // a legendary master (sim/forge.js), once the forge is built
 };
 export function rollRoad(g, site, leg){
   const r = rng(hashSeed('road', g.clock | 0, site.id, leg, g.realm.seed)), out = [];
-  for (const [k, e] of Object.entries(ROAD)) if (r() < e.p * (weatherAt(g).k === 'storm' && k === 'ambush' ? 1.5 : 1)) out.push({k, at: .2 + r()*.6, text: e.text(site.name)});
+  for (const [k, e] of Object.entries(ROAD)) if (r() < e.p * (weatherAt(g).k === 'storm' && k === 'ambush' ? 1.5 : 1) && (k !== 'master' || ((g.rooms || {}).forge && !(g.forge || {}).master && !(g.forge || {}).offer))) out.push({k, at: .2 + r()*.6, text: e.text(site.name)});
   return out.slice(0, 2).sort((a, b) => a.at - b.at);
 }
 

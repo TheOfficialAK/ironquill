@@ -8,6 +8,7 @@ import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
 import { directorRoster, championSpec } from './monsters.js';
+import { offerMaster } from './forge.js';
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -85,9 +86,10 @@ function roadEvent(g, T, e){
   if (e.k === 'shrine') for (const n of party) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + .1);
   if (e.k === 'pedlar'){ const cost = Math.max(4, Math.round(12 * (1 + site.grade))); if (g.gold >= cost){ g.gold -= cost; T.mods.pot = (T.mods.pot || 0) + 2; } }
   if (e.k === 'lost'){ R.renown += site.grade; }
+  if (e.k === 'master'){ R.feed.pop(); offerMaster(g, 'road', site.name); }
 }
 /* what the party says about it, over their heads on the map */
-const ROAD_SHORT = {ambush: 'Bandits! Swords out!', shrine: 'A shrine. Let us pray a moment.', pedlar: 'Fresh draughts, cheap. Sold.', lost: 'This way, friend. The road is safe.', bridge: 'Bridge is out. Long way round.', rivals: 'Another party. Good hunting to you!'};
+const ROAD_SHORT = {ambush: 'Bandits! Swords out!', shrine: 'A shrine. Let us pray a moment.', pedlar: 'Fresh draughts, cheap. Sold.', lost: 'This way, friend. The road is safe.', bridge: 'Bridge is out. Long way round.', rivals: 'Another party. Good hunting to you!', master: 'A master smith! Come work our forge.'};
 const listNames = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || 'nobody';
 function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 

@@ -72,6 +72,7 @@ export class HallMap {
     if (h.duty === 'guard'){ const sh = this.shift; if (sh && sh.post.includes(w.name) && S.post.length) return {spot: {at: pick(S.post)}, act: 'stand', dur: 20 + Math.random()*20, below: true};
       const b = S.bunk.filter(s => this.inRoom(s.at, 'barracks')); return b.length ? {spot: pick(b), act: 'sleep', dur: 40} : {room: 'great', act: 'idle', dur: 10}; }
     if (night(hr) && h.duty !== 'build'){ const b = S.bunk.filter(s => this.inRoom(s.at, 'barracks')); if (b.length) return {spot: pick(b), act: 'sleep', dur: 40}; }
+    if (h.duty === 'smith' && built('forge') && S.anvil.length) return {spot: any(S.anvil), act: 'hammer', dur: 12};
     if (h.duty === 'build') return {room: g.project ? g.project.room : 'great', act: g.project ? 'build' : 'idle', dur: 6 + Math.random()*6};
     if (h.duty === 'train' && built('yard')){
       const ranged = w.cls === 'ranger' || w.cls === 'mage';

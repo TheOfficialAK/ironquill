@@ -8,6 +8,7 @@ import { makeItem, gearScore, starterKit, SLOTS, canUse, score, slotFor } from '
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV } from './realm.js';
 import { PERKS, pickPerk, traitsOf } from './people.js';
 import { summaryMonsters } from './monsters.js';
+import { rollGem } from './forge.js';
 
 /* each boss's moves, for reading what the party has learned of it */
 const MOVES = {gravecaller: ['bolt', 'adds', 'hands'], sentinel: ['sweep', 'charge', 'brand', 'bulwark', 'stomp'], warden: ['slam', 'prison', 'ward', 'rot']};
@@ -83,6 +84,8 @@ export function resolveContract(gs, opts, seed, know){
     fallen: party.filter(h => h.dead).map(h => h.name), injured: party.filter(h => h.downed && !h.dead).map(h => h.name),
     stats, grow: Object.fromEntries(party.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])),
     moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true};
+  // gems from Grade III, about one a floor in three
+  if (opts.monsters && opts.grade >= 3){ const gr = rng(hashSeed(seed, 'gems')); result.gems = []; for (let f = 0; f < floorsDone; f++) if (gr() < .35) result.gems.push(rollGem(gr, opts.grade)); }
   if (opts.monsters) result.monsters = summaryMonsters(opts.monsters, won, seed, opts.monsters.champ, party.filter(h => h.downed || h.dead).map(h => h.name), slain);
   return {seed, site: opts.site, name: opts.name, level: L, grade: opts.grade, t: result.time, heroes: party, items, result, guildStart: gs, summary: true, met};
 }

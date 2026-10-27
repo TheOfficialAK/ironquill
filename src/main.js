@@ -21,6 +21,7 @@ import { rng, hashSeed } from './sim/rng.js';
 import { addToStash } from './sim/guild.js';
 import { TownMap } from './view/townmap.js';
 import { raidHour, vaultDay, fixVault } from './sim/vault.js';
+import { forgeDay } from './sim/forge.js';
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
@@ -97,7 +98,7 @@ function answer(yes){ answerRequest(guild, yes, it => addToStash(guild, it), Q =
 /* move the hall clock on by sim seconds: the hall, the road, and the next contract when a party arrives */
 function advance(secs){
   if (secs > 0) tickHall(guild, secs, outNames());
-  const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); vaultDay(guild); }
+  const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); vaultDay(guild); forgeDay(guild); }
   // the realm's other guilds, an in-game hour at a time
   const hr = Math.floor((guild.clock || 0) / (DAY/24)); if (guild.realm.lastHour == null) guild.realm.lastHour = hr - 1;
   for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); }

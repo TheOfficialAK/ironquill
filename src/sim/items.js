@@ -53,7 +53,11 @@ export const STATS = {
   spot:    ['Keen eye', .6, v => `+${Math.max(1, Math.round(v))} to perception checks`],
   gold:    ['Greed', .05, v => `+${pc(v)} gold found`],
   find:    ['Fortune', .04, v => `+${pc(v)} chance of finer loot`],
-  search:  ['Quick hands', .06, v => `Searches ${pc(v)} faster`]
+  search:  ['Quick hands', .06, v => `Searches ${pc(v)} faster`],
+  // from onyx gems only (never rolled as affixes): damage against one monster family
+  vs_undead:  ['Bane of the dead', .05, v => `+${pc(v)} damage to the undead`],
+  vs_cultist: ['Bane of the cult', .05, v => `+${pc(v)} damage to cultists`],
+  vs_beast:   ['Bane of beasts', .05, v => `+${pc(v)} damage to grave beasts`]
 };
 function pc(v){ return Math.round(v*100) + '%'; }
 const TIER = [1, 1.6, 2.3, 3.1, 4, 5.2];               // tier I..V (index 1..5); the ancestral greater affix reaches past V
@@ -157,13 +161,17 @@ export function score(it, cls){
   const AW = globalThis.__IQ_AFFW || .1;
   for (const a of it.affixes || []) s += it.power * AW * (a.v / STATS[a.st][1]) / 3 * (WANT[cls] ? WANT[cls][a.st] : .6);
   if (it.unique) s += it.power * .15;
+  for (const q of it.sockets || []) if (q) s += it.power * .03 * (q.t + 1);                    // a set gem
   return Math.round(s);
 }
+/* gem stats (sim/forge.js GEMS, repeated here so items.js stays self-contained) */
+const GEM_ST = {ruby: 'dmg', sapphire: 'armour', emerald: 'hp', topaz: 'crit'}, GEM_V = {ruby: [.03, .06, .10], sapphire: [.015, .03, .05], emerald: [.04, .08, .13], topaz: [.012, .025, .04], onyx: [.05, .10, .16]};
 /* everything a hero's gear adds up to */
 export function gearStats(h){
   const st = {}; for (const k in STATS) st[k] = 0; const uq = new Set();
   for (const slot of SLOTS){ const it = h.gear[slot]; if (!it) continue;
     for (const a of it.affixes || []) st[a.st] += a.v;
+    for (const q of it.sockets || []) if (q) st[GEM_ST[q.k] || 'vs_' + q.fam] += GEM_V[q.k][q.t];      // gems set at the forge
     if (it.unique) uq.add(it.unique); }
   st.save = Math.min(2, Math.round(st.save)); st.spot = Math.min(3, Math.round(st.spot));   // gear can tip a roll, never decide it
   return {st, uq};

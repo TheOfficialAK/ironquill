@@ -214,7 +214,40 @@ Bosses and lieutenants are unchanged.
   Also fixed: a contract could hang forever if the knight fell in the Deathmark arena and the rest would not go back
   in; after 60 quiet seconds the Steward now calls the retreat.
 
+## Step 5: forge crafting, done (`sim/forge.js`, iq-m5-008)
+The user's calls (27 Oct): stat gems in three grades; crafting costs salvage materials plus gold; the forge is worked
+by a hero or a hired smith, with a random chance to meet a legendary master craftsman in town or on the road.
+
+- **Recipes by forge tier** (`RECIPES`): tier 1 tempers (+5% item power, three times per piece, never past what its
+  wearer can use) and fuses gems (three of a kind and grade into one of the next); tier 2 reforges (rerolls the affix
+  the wearer wants least) and cuts sockets (rare and epic one, legendary and ancestral two); tier 3 forges a new piece
+  for a chosen slot and hero at the guild's level (rare 63%, epic 32%, legendary 5%).
+- **Costs** (`costOf`): gold that follows the item's power and rarity (temper 1.5×, reforge 2×, socket 2.5× power ×
+  rarity factor) plus materials; fusing and forging scale with the guild's level. Paid up front when the work is
+  queued (6 jobs at most).
+- **Time and smiths:** temper 2 h, fuse 1 h, reforge 3 h, socket 4 h, forge 8 h (in-game). Work only moves with a
+  smith: a hero on the new **Smith** duty (Strong ×1.2, Lazy ×0.7), a **journeyman** hired from Greywater
+  (150 × price scale gold a day), or a **master** (×2). Gear worn by a hero who is away waits for them.
+- **Master craftsmen** (`MASTERS`): Hulda Ironhand (weaponsmith), Brannoch Vale (armourer), Ysolde Glint (gemcutter),
+  Odo Ashmark (runesmith). One turns up by chance: 5% a day in Greywater, or a road event (3% a leg) once the forge is
+  built. The offer stands 2 days; the player hires for a week (1,500 × price scale gold a day) or declines, and if
+  the player leaves it, the Purse decides (Arm hires when the guild holds ten days' wages). A master works twice as
+  fast and is better at their craft: tempers of +8% that go four deep on their slots and finer new pieces (weapon-
+  and armour-smiths), fusing two gems instead of three, half-price sockets and one more per piece (gemcutter),
+  best-of-three reforges at full tier and finer jewellery (runesmith).
+- **Gems** (`GEMS`): ruby (damage), sapphire (armour), emerald (health), topaz (crit), onyx (damage against one
+  monster family, a new `vs_` stat), each chipped, flawed or perfect. They drop from Grade III: every champion carries
+  one, bosses and lieutenants 35%, elites 4% (about 1 a contract at Grade III, 2 at VI, 5 at VIII), on a random
+  stream of their own so contracts replay exactly. Set and taken out instantly; set gems count in `gearStats`.
+- **The Steward** (`stewardForge`, daily) by the Purse: Arm sets gems in free sockets, fuses gems, and sockets and
+  tempers the party's best pieces while keeping a gold reserve; Build only sets and fuses gems; Save leaves it.
+  In a 20-day test from a fresh guild with a forge, the Charter hired a passing runesmith and the forge spent
+  about 2,500 gold on 12 jobs: the gold sink the economy note asked for.
+- **Screens:** the Forge (tap the forge in the hall, or its room sheet): GEAR (worn and stash pieces, with temper,
+  reforge, socket and set-gem buttons and their costs), GEMS (the pouch and fusing), NEW (forge a piece), SMITHS
+  (who is at the anvil, the journeyman, the master or an offer, the queue). Heroes on Smith duty hammer at the
+  anvil in the living hall.
+
 ## Next
-1. **Forge crafting.**
-2. **The Ashen Cult threat and the three noble houses.**
-3. **The balance harness** for the whole realm over 60 days.
+1. **The Ashen Cult threat and the three noble houses.**
+2. **The balance harness** for the whole realm over 60 days.

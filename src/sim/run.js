@@ -13,6 +13,7 @@ import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, 
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
 import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES } from './monsters.js';
+import { rollGem, gemName } from './forge.js';
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
 export const DT = 0.05;
@@ -131,6 +132,7 @@ export function newRun(opts){
   run.order = run.heroes.slice(1).map(h => h.id);
   // the monster builder's roster for this contract (none in test runs, which keep the M1 skeletons exactly)
   run.roster = opts.monsters || null; run.mr = rng(hashSeed(seed, 'monsters'));
+  run.gemR = rng(hashSeed(seed, 'gems')); run.gems = [];                                  // gems from Grade III (a stream of their own)
   run.famB = (opts.guild && opts.guild.bestiary) || {}; run.mon = {seen: new Set(), slain: [], champion: null};
   if (run.roster && run.roster.champ) run.champFloor = run.mr.int(0, Math.max(0, run.floors - 1));
   enterFloor(run, 0);
@@ -492,7 +494,7 @@ function hurt(run, src, tgt, amount, kind){
   const hero = src && src.team === 0 ? src : null;
   if (hero && !raw) amount *= hero.lvF || 1;
   // built monsters: a family's weakness, the Bestiary's bonus against a completed family, shadow cutting deeper, a commander's shout
-  if (!raw && hero && tgt.k && tgt.k.fam){ if (kind === 'fire') amount *= 1 + (FAMILIES[tgt.k.fam].weak.fire || 0); if (run.famB[tgt.k.fam]) amount *= 1 + run.famB[tgt.k.fam].b; }
+  if (!raw && hero && tgt.k && tgt.k.fam){ if (kind === 'fire') amount *= 1 + (FAMILIES[tgt.k.fam].weak.fire || 0); if (run.famB[tgt.k.fam]) amount *= 1 + run.famB[tgt.k.fam].b; amount *= 1 + stat(hero, 'vs_' + tgt.k.fam); }
   if (!raw && src && src.k && src.k.fam && tgt.team === 0){ if (run.famB[src.k.fam]) amount /= 1 + run.famB[src.k.fam].b; if (src.k.el === 'shadow') amount *= 1.1;
     if (run.foes.some(q => q.alive && q !== src && q.affixes && q.affixes.includes('commander') && dist(q, src) < 5)) amount *= 1.15; }
   if (tgt.team === 1 && tgt.k) tgt.lastHit = run.t;
@@ -561,6 +563,9 @@ function hurt(run, src, tgt, amount, kind){
 function dropLoot(run, foe){
   if (run.raid) return;                                                // a fallen raider's gear is settled when the raid ends
   if (foe.minion) return;                                              // summoned things and split halves carry nothing
+  // gems, from Grade III: every champion carries one, a boss or lieutenant often, an elite now and then
+  if (run.roster && run.grade >= 3){ const p = foe.rank === 'champion' ? 1 : foe.boss || foe.lt || foe.kit ? .35 : foe.elite ? .04 : 0;
+    if (p && run.gemR() < p){ const q = rollGem(run.gemR, run.grade, foe.k && foe.k.fam); run.gems.push(q); logLine(run, `A ${gemName(q).toLowerCase()} glints among the remains.`, 'gold'); } }
   const fb = foe.k && foe.k.fam && run.famB && run.famB[foe.k.fam], lm = 1 + (fb ? fb.loot : 0);       // a completed Bestiary chapter: +10% gold and loot from that family
   run.gold += Math.round((foe.boss ? 900 : foe.elite ? 60 : 15) * run.gs * lm);
   let rar = null;
@@ -1373,6 +1378,7 @@ function finish(run){
   const bonds = Object.assign({}, run.bonds); for (const k in run.bondTalk || {}) bonds[k] = Math.max(-1, Math.min(1, (bonds[k] || 0) + run.bondTalk[k]));
   run.result = {won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name),
+    gems: (run.gems || []).slice(),
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
     stats: Object.assign({}, run.stats), grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])), bonds, memory: mem.slice(0, 4)};
   run.events.push({type: 'end', result: run.result});

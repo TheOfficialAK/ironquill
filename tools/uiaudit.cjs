@@ -64,6 +64,15 @@ const STATES = [
     ms.forEach((f, i) => { f.x = f.px = H.x + 1.5 + (i % 2)*2.2; f.y = f.py = H.y + (i >> 1)*2.2 - 1; f.aware = true; f.path = null; });
     if (ms[0]){ ms[0].rank = 'champion'; ms[0].crown = true; ms[0].name = 'Grakkavul the Hero-Breaker'; } if (ms[3]){ ms[3].rank = 'elite'; ms[3].elite = true; ms[3].name = 'Shielded bone brute'; ms[3].shieldMax = 40; ms[3].shield = 40; }
     q.run.heroes[1].burn = {t: 3, dps: 4}; q.run.heroes[2].poison = {t: 3, dps: 4}; q.run.heroes[3].chill = 2; await new Promise(r => setTimeout(r, 400));`],
+  ['forge', `const G = q.guild; G.rooms.forge = 3; G.gold = 90000; G.materials = {scrap: 90, dust: 60, essence: 20, ember: 4}; const n = Object.keys(G.heroes); G.heroes[n[2]].duty = 'smith';
+    G.gems = [{id: 'a', k: 'ruby', t: 0}, {id: 'b', k: 'ruby', t: 0}, {id: 'c', k: 'ruby', t: 0}, {id: 'd', k: 'onyx', t: 1, fam: 'undead'}, {id: 'e', k: 'sapphire', t: 2}];
+    const it = Object.values(G.heroes[n[0]].gear).find(q => q && q.rar !== 'com') || G.heroes[n[0]].gear.weapon; it.rar = it.rar === 'com' ? 'rar' : it.rar; it.sockets = [{k: 'onyx', t: 1, fam: 'undead'}, null]; it.temper = 2;
+    q.hud.open({k: 'forge', back: 'hallmap'}); q.hud.sel = it.uid || it.fid || n[0] + it.slot + it.name;`],
+  ['forge-gems', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'gems'});`],
+  ['forge-new', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'new'});`],
+  ['forge-smiths', `const m = await import('/src/sim/forge.js'); const G = q.guild; G.forge.offer = null; G.forge.master = null; m.offerMaster(G, 'road', 'The Pale Watch'); m.setJourneyman(G, true); const it = G.stash.find(z => z.rar !== 'com') || G.stash[0]; if (it) m.order(G, 'temper', it); m.order(G, 'forge', null, {slot: 'chest', cls: 'cleric'}); q.hud.open({k: 'forge', back: 'hallmap', tab: 'smiths'}); q.hud.note = null;`],
+  ['forge-master', `const m = await import('/src/sim/forge.js'); m.hireMaster(q.guild); q.hud.open({k: 'forge', back: 'hallmap', tab: 'smiths'}); q.hud.note = null;`],
+  ['roster-smith', `q.hud.open({k: 'roster'});`],
   ['catchup', `q.hud.open({k: 'realm'}); q.hud.catchUpTest = {left: 40000, total: 90000, log: [1, 2, 3]};`],
   ['realm-after', `q.hud.catchUpTest = null; q.hud.open({k: 'realm'});`],
   ['results-won2', `q.hud.modal = null; q.hud.showResult = q.run.seed; q.guild.applied = q.run.seed; q.run.result = {renown: 45, stats: {levels: 2}, grow: {Brann: {lv: 9}, Wren: {lv: 9}}, won: true, floors: 3, slain: 213, gold: 12345, items: q.guild.stash.slice(0, 8), upgrades: 17, time: 1999, fallen: ['Odrin'], injured: ['Brann', 'Wren', 'Sefa']};`],

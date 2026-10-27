@@ -13,7 +13,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
 - Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Not deployed yet**; the user will say when.
   - Deploy with `firebase deploy --only hosting,firestore:rules`.
-- Latest build: version `iq-m5-007` (`main` of this repo).
+- Latest build: version `iq-m5-008` (`main` of this repo).
   - Playable preview artifact: https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL
     - It is the real game with `src/net/cloud.js` replaced by a local-save stub (no Firebase, no sign-in) and the font inlined. Republish steps are under "Working from this repo".
 - **Source of truth:** this GitHub repo (`TheOfficialAK/ironquill`). Commit each milestone step with the `APP_VERSION` token in the message.
@@ -48,6 +48,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 | `sim/town.js` | Greywater: standing, prices, the merchant's stock, draughts, temple mending, stables, urgent notices (`townDay`), `stewardShop` (called before each contract) |
 | `view/townmap.js` | The town square scene (buildings, townsfolk routines, resting heroes); the town HUD and sheets live in `hud.js` |
 | `sim/monsters.js` | M5 monster builder: `FAMILIES`, roles, elements, `AFFIX`, `statsFor` (slot-cost scaling), `layersFor`, `directorRoster`, `championSpec`, `settleMonsters` (Bestiary, named monsters), `summaryMonsters`. `run.js` fills floor slots from `opts.monsters` (`spawnMonster`, `monsterAct`, `monsterDown`) |
+| `sim/forge.js` | M5 forge: `RECIPES`, `costOf`, `order` (queue), `forgeTick` (called from `tickHall`), `forgeDay` (wages, master offers, `stewardForge`), `GEMS`/`rollGem`, `MASTERS`, `offerMaster`/`hireMaster`, `setGem`. Gem stats are summed in `items.js` `gearStats` |
 | `sim/away.js` | The time-away summary model `resolveContract` (with `CAL`), `strength`, `knowledge` |
 | `sim/run.js` | Contract simulation. Since M4 it also has `run.level`, `lvF` per hero, `earn`/`levelUp`, the gold scale `gs`, rarity caps, `finalBoss`/`lts`/`deathmarkOn`/`arena`. M5: raid mode (`newRaid`, `raidStep`, `resolveRaid`) on the hall grid, raider foe kinds |
 | `sim/vault.js` | Treasure room levels (safe reserve, lock slots, exposed loot), trophies, guard shifts, wages and skimming (`vaultDay`), raid scouting, start and settle (`raidHour`, `settleRaid`) with the plan's loss rules |
@@ -90,14 +91,15 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
   - **Grand hall (iq-m5-003):** the hall grows with rank and the treasure room leads down to a vault level that grows with its level. Raids cross the hall and go down there. Defenders always get a home advantage (+20% damage dealt, −20% damage taken) and an ambush first strike. New hall art comes from `tools/art/hallart.py`.
   - **Humble start (iq-m5-004):** the hall starts as a small run-down ruin at rank F and is restored step by step (`hallCondition`, 0–5, from room tiers and rank). There is more environment art, and animals roam the courtyard. The home advantage now varies (`homeAdvantage` in `vault.js` plus the per-defender `homeOf` in `run.js`); the treasure room sheet shows the breakdown.
   - **Step 4 done (iq-m5-005):** the monster builder (`sim/monsters.js`): an encounter director builds each contract's roster from families, bodies, roles, elements and affixes, each monster scaled to the slot it fills; champions (about 1 in 4 contracts from Grade II) that down a hero become named and return +15% each time until killed; the Bestiary (guild board tab) is tiered by kills (100/400/1200/3000: +1/2/3/4% damage and armour against the family); top tier + every role + 3 champions completes it for +10% and +10% gold and loot (iq-m5-006). Named monsters never stay dead: a slain one returns 8–15 contracts later in its family's form (Risen / Ash-Reborn / Brood-Avenger…), +20% per death, capped at 2.5× (iq-m5-007). Details and balance in `docs/m5-living.md`.
-  - **Next:** forge crafting.
-  - **Then:** the Cult threat and noble houses, and the balance harness.
+  - **Step 5 done (iq-m5-008):** forge crafting (`sim/forge.js`): temper, fuse gems (tier 1), reforge, sockets (tier 2), forge a piece (tier 3); costs are materials + gold; work needs a smith (Smith duty, a hired journeyman, or a legendary master met by chance in town or on the road, hired for a week); stat gems in 3 grades drop from Grade III; the Steward crafts by the Purse. Forge screen with GEAR/GEMS/NEW/SMITHS tabs.
+  - **Next:** the Cult threat and noble houses.
+  - **Then:** the balance harness.
 - **Balance done:**
   - Boss strength is set per grade (`GRADES[].bossF`), so an at-level party that knows the bosses wins about 80%.
   - Long dungeons count depth relative to their length (`run.dep`) and pack more supplies.
   - Test runs without a site keep the M1 tuning exactly.
   - The summary model is within about 30 points of real runs at Grades V–VIII. Refit it with `tools/awayfit.mjs` when the M5 balance harness exists.
-- **Gold economy:** gold piles up because the Steward doesn't build. Look at this in M5 with crafting, guard wages and other gold sinks.
+- **Gold economy:** gold piled up because the Steward doesn't build. Guard wages (step 3) and the forge (step 5: crafting, journeyman and master wages) are now gold sinks; check the totals in the balance harness.
 - **Confirmed (27 Oct):** "a week of play" in the raid pass band is 7 in-game days. Still open: the Trophy hall's mood bonus is described in `ROOMS` but was never wired up (pre-M5); trophies now exist (`g.trophies`), so it could be.
 - **The user hasn't signed off the M4 spec numbers yet** (pace, ranks, grades). Ask if they want changes.
 - **M5:** treasure-room guards, simulated rival guilds that feel like real players, defending against raids, faction threats (the Ashen Cult) and noble-house reputation.
