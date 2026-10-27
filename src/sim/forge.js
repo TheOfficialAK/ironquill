@@ -37,7 +37,7 @@ export function rollGem(r, grade, fam){
 /* ---------------------------------------------------------------- masters: legendary craftsmen met by chance */
 export const MASTERS = {
   hulda:   {name: 'Master Hulda Ironhand', craft: 'weaponsmith', what: 'Weapons and off-hands: tempers give +8% and go four deep; new pieces come out a grade finer.', slots: ['weapon', 'offhand']},
-  brannoch:{name: 'Old Brannoch Vale', craft: 'armourer', what: 'Helms, chests, gloves and boots: tempers give +8% and go four deep; new pieces come out a grade finer.', slots: ARMOUR},
+  brannoch:{name: 'Old Brannoch Vale', craft: 'armourer', what: 'Helms, chests, gloves and boots: tempers give +8% and go four deep; new pieces come out a grade finer.', slots: ['helm', 'chest', 'gloves', 'boots']},
   ysolde:  {name: 'Ysolde Glint', craft: 'gemcutter', what: 'Fuses two gems instead of three, sockets cost half and any piece takes one socket more.', slots: []},
   odo:     {name: 'Thane Odo Ashmark', craft: 'runesmith', what: 'Reforges pick the best of three rolls, at the item\'s full tier; new jewellery comes out a grade finer.', slots: ['amulet', 'ring', 'ring2', 'trinket']}
 };
@@ -46,7 +46,7 @@ const MEET = {town: m => `${MASTERS[m].name}, a legendary ${MASTERS[m].craft}, h
 
 /* ---------------------------------------------------------------- state */
 export function fixForge(g){
-  g.forge = Object.assign({queue: [], journeyman: false, masters: [], offer: null, n: 1, done: 0, spent: 0, met: []}, g.forge || {});
+  const F = g.forge || (g.forge = {}), D = {queue: [], journeyman: false, masters: [], offer: null, n: 1, done: 0, spent: 0, met: []}; for (const k in D) if (F[k] === undefined) F[k] = D[k];     // in place
   if (g.forge.master){ if (!g.forge.masters.includes(g.forge.master.id)) g.forge.masters.push(g.forge.master.id); delete g.forge.master; }      // a week's hire from iq-m5-008 stays on
   if (!Array.isArray(g.gems)) g.gems = [];
   return g.forge;

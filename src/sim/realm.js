@@ -2,6 +2,8 @@
    Steward's choice of contract. Everything here is plain data and pure functions of the guild and the hall clock, so it
    replays exactly. Nothing here runs inside a contract except the level and power curves. */
 import { rng, hashSeed } from './rng.js';
+import { roadMult } from './cult.js';
+import { hasPerk, patronFor } from './houses.js';
 import { pickPerk, PERKS } from './people.js';
 
 /* ---------------------------------------------------------------- levels */
@@ -183,7 +185,7 @@ export const dayNo = g => Math.floor((g.clock || 0) / DAY) + 1;
 /* travel time in in-game hours: about 1 hour per 100 map pixels on foot, slower in bad weather, faster with the stables */
 export function travelHours(g, site){
   const l = pathLen(tripPath(site)), w = weatherAt(g).slow;
-  const stable = [1, .85, .72, .6][((g.realm || {}).stable) || 0];
+  const stable = Math.min([1, .85, .72, .6][((g.realm || {}).stable) || 0], hasPerk(g, 'coach') ? .6 : 1);      // House Ashcombe lends a coach
   return Math.max(1, Math.round(l / 95 * w * stable * 10) / 10);
 }
 /* the weather for the current in-game day */
@@ -241,6 +243,7 @@ export function pickContract(g, partyLv, focus){
     if ((st.quietUntil || 0) > (g.clock || 0)) sc -= 4;                              // cleared lately: thin pickings
     if (!st.clears) sc += 4;                                                         // a first clear: renown
     if (g.town && g.town.urgent && g.town.urgent.site === s.id) sc += 5;             // the red ribbon on the guild board
+    if (patronFor(g, s.id)) sc += 5;                                                 // a noble house's patron contract
     if (st.grown) sc += 2*st.grown;                                                  // stirred and growing: richer
     if (focus && Object.keys(focus).length) sc += 1.5;                               // any contract can serve an objective; deeper ones more
     if (st.last && dayNo(g) - st.last < 1) sc -= 3;                                  // a change of scene
@@ -262,7 +265,8 @@ export const ROAD = {
 };
 export function rollRoad(g, site, leg){
   const r = rng(hashSeed('road', g.clock | 0, site.id, leg, g.realm.seed)), out = [];
-  for (const [k, e] of Object.entries(ROAD)) if (r() < e.p * (weatherAt(g).k === 'storm' && k === 'ambush' ? 1.5 : 1) && (k !== 'master' || ((g.rooms || {}).forge && !(g.forge || {}).offer && ((g.forge || {}).masters || []).length < 4))) out.push({k, at: .2 + r()*.6, text: e.text(site.name)});
+  const cultOut = roadMult(g) > 1;      // the Ashen Cult raids the roads: twice the ambushes, and they are cultists
+  for (const [k, e] of Object.entries(ROAD)) if (r() < e.p * (weatherAt(g).k === 'storm' && k === 'ambush' ? 1.5 : 1) * (k === 'ambush' ? roadMult(g) : 1) && (k !== 'master' || ((g.rooms || {}).forge && !(g.forge || {}).offer && ((g.forge || {}).masters || []).length < 4))) out.push({k, at: .2 + r()*.6, text: k === 'ambush' && cultOut ? `Cultists ambush the party on the road to ${site.name}. They are driven off, but not cleanly.` : e.text(site.name)});
   return out.slice(0, 2).sort((a, b) => a.at - b.at);
 }
 

@@ -111,7 +111,7 @@ function feed(g, text, q, bad){ const R = g.realm; R.feed.push({day: dayNo(g), t
 export function leaderboard(g){
   const R = g.realm, rows = (R.rivals ? R.rivals.list.filter(q => q.alive) : []).map(q => ({name: q.name, rank: q.rank, renown: q.renown, lv: Math.round(avgLv(q)), heroes: q.heroes.length, best: q.best, stand: q.stand, banner: q.banner, style: q.style, id: q.id}));
   const lv = Object.values(g.heroes).map(h => h.lv || 1).sort((a, b) => a - b);
-  rows.push({name: 'Ironquill', you: true, rank: R.rank, renown: R.renown, lv: lv[Math.floor(lv.length/2)] || 1, heroes: Object.keys(g.heroes).length, best: Math.max(0, ...SITES.filter(s => R.sites[s.id] && R.sites[s.id].clears).map(s => s.grade))});
+  rows.push({name: g.name || 'Ironquill', you: true, rank: R.rank, renown: R.renown, lv: lv[Math.floor(lv.length/2)] || 1, heroes: Object.keys(g.heroes).length, best: Math.max(0, ...SITES.filter(s => R.sites[s.id] && R.sites[s.id].clears).map(s => s.grade))});
   return rows.sort((a, b) => b.renown - a.renown);
 }
 /* a rival party at the same entrance as the guild's: help with the boss, a race for the vault, or a rescue */

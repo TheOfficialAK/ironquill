@@ -1,0 +1,44 @@
+/* Names for the people of Vellmarch: every hero (the guild's, the recruits', every rival guild's) and every guild leader
+   gets a first name and a family name or byname, and no two living people share one. Seeded, so it replays exactly. */
+import { rng, hashSeed } from './rng.js';
+
+const FIRST = {
+  knight: ['Aldric', 'Bertil', 'Corwin', 'Hesta', 'Maren', 'Osric', 'Tamsin', 'Ulfa', 'Gerrit', 'Ilse', 'Rowan', 'Brenna', 'Cedric', 'Edda', 'Halvard', 'Isolde', 'Lothar', 'Mathild', 'Odo', 'Rikke',
+    'Sigrun', 'Theo', 'Wulf', 'Agnes', 'Baldric', 'Dunstan', 'Gisela', 'Hugo', 'Ragna', 'Torvald'],
+  ranger: ['Ash', 'Brin', 'Kestrel', 'Linnet', 'Rook', 'Sorrel', 'Teal', 'Vesper', 'Briar', 'Fen', 'Hazel', 'Jay', 'Lark', 'Merle', 'Nettle', 'Pip', 'Quail', 'Reed', 'Sedge', 'Thrush',
+    'Wynne', 'Alder', 'Bracken', 'Cress', 'Dunnock', 'Finch', 'Heron', 'Ivy', 'Moss', 'Yarrow'],
+  mage: ['Alaric', 'Ebba', 'Ignatius', 'Morwen', 'Quill', 'Silas', 'Thessaly', 'Ysolde', 'Anselm', 'Berengar', 'Cassia', 'Dorian', 'Elspeth', 'Fabian', 'Gwendel', 'Hieronymus', 'Iolanthe', 'Jessamy', 'Lucan', 'Melisande',
+    'Nicodem', 'Orla', 'Peregrine', 'Rosamund', 'Septimus', 'Tobias', 'Ursula', 'Valerian', 'Wilhelmina', 'Zephyrine'],
+  cleric: ['Benedict', 'Cosima', 'Ewan', 'Hilde', 'Mabyn', 'Piran', 'Rosalind', 'Tobiah', 'Aelred', 'Bridget', 'Columba', 'Dervla', 'Edwin', 'Frideswide', 'Gilda', 'Hywel', 'Ida', 'Joachim', 'Kenelm', 'Lioba',
+    'Martin', 'Nonna', 'Oswy', 'Petroc', 'Rhian', 'Swithun', 'Tegan', 'Urien', 'Winifred', 'Bede']
+};
+const FAMILY = ['Ashby', 'Blackwood', 'Cray', 'Dunmore', 'Ellery', 'Fenwick', 'Gale', 'Harrow', 'Ingram', 'Joss', 'Kettle', 'Lowe', 'Marsh', 'Nettleby', 'Orme', 'Pike', 'Quarry', 'Rook', 'Sallow', 'Thorne',
+  'Underhill', 'Vane', 'Wick', 'Yarrow', 'Aldous', 'Brack', 'Coldharbour', 'Dray', 'Eld', 'Fairweather', 'Greaves', 'Holt', 'Ivers', 'Kemble', 'Lark', 'Mercer', 'Norris', 'Oakes', 'Penhallow', 'Redd',
+  'Stroud', 'Tallow', 'Venn', 'Wolde', 'Ashdown', 'Byre', 'Cobb', 'Dallow', 'Esk', 'Fallow', 'Gorse', 'Hale', 'Ketch', 'Lumley', 'Moor', 'Nye', 'Pell', 'Rudd', 'Sorrow', 'Tuck'];
+const BYNAME = ['the Younger', 'the Elder', 'Half-Hand', 'of the Fen', 'of Greywater', 'Two-Rivers', 'Longstride', 'the Quiet', 'Ironside', 'Lightfoot', 'the Red', 'Stonebrow', 'of the Barrows', 'Oathkeeper'];
+
+/* every name in use in the realm now */
+export function namesInUse(g){
+  const used = new Set(Object.keys(g.heroes || {}));
+  for (const p of g.recruits || []) used.add(p.name);
+  const RV = g.realm && g.realm.rivals; if (RV) for (const q of RV.list){ if (q.leader) used.add(q.leader); for (const h of q.heroes || []) if (h.name) used.add(h.name); }
+  return used;
+}
+/* a fresh name for a hero of this class that nobody in the realm has; a byname breaks the rare tie */
+export function heroName(r, cls, used){
+  const F = FIRST[cls] || FIRST.knight;
+  for (let k = 0; k < 60; k++){ const n = `${r.pick(F)} ${r.pick(FAMILY)}`; if (!used.has(n)){ used.add(n); return n; } }
+  for (let k = 0; k < 200; k++){ const n = `${r.pick(F)} ${r.pick(FAMILY)} ${r.pick(BYNAME)}`; if (!used.has(n)){ used.add(n); return n; } }
+  let i = 2, n; do n = `${r.pick(F)} ${r.pick(FAMILY)} ${i++}`; while (used.has(n)); used.add(n); return n;
+}
+/* a guild leader's name (any class's first names) */
+export function leaderName(r, used){ return heroName(r, r.pick(Object.keys(FIRST)), used); }
+/* rival heroes from before names existed get theirs (and leaders that repeat another guild's get a fresh one) */
+export function nameRivals(g){
+  const RV = g.realm && g.realm.rivals; if (!RV) return;
+  const used = new Set(Object.keys(g.heroes || {})), leaders = new Set();
+  for (const q of RV.list) for (const h of q.heroes || []) if (h.name) used.add(h.name);
+  for (const q of RV.list){ const r = rng(hashSeed('names', q.id, g.realm.seed || 0));
+    if (!q.leader || leaders.has(q.leader) || used.has(q.leader)) q.leader = leaderName(r, used); leaders.add(q.leader); used.add(q.leader);
+    for (const h of q.heroes || []) if (!h.name) h.name = heroName(r, h.cls, used); }
+}

@@ -5,6 +5,7 @@ import { T } from '../sim/dungeon.js';
 import { findPath } from '../sim/path.js';
 import { injured } from '../sim/hall.js';
 import { DAY } from '../sim/realm.js';
+import { gathering, HOUSES } from '../sim/houses.js';
 
 const W = 26, H = 26;
 /* buildings: [x, y, w, h] and the door cell that joins them to the square */
@@ -32,8 +33,14 @@ const FOLK = [
 const SAY = {
   day: ['Fresh bread! Still warm!', 'Mind the cart!', 'Fine weather for it.', 'Did you hear about the barrow?', 'Two coppers, no less.', 'The guild\'s back, I see.'],
   night: ['Another round!', 'Lock your doors tonight.', 'Who\'s singing?', 'I saw lights on the hill.', 'Home, before the bell.'],
-  hero: ['Good to have a day off.', 'This town grows on you.', 'Ale first. Then sleep.', 'The baker saved me a loaf.', 'I could get used to this.']
+  hero: ['Good to have a day off.', 'This town grows on you.', 'Ale first. Then sleep.', 'The baker saved me a loaf.', 'I could get used to this.'],
+  rival: ['{g} drinks to good hunting.', 'Heard you took the barrow. Not bad.', 'Our turn next time.', 'The board\'s thin this week.', 'Seen the Cult\'s marks on the road?'],
+  ball: ['Shall we dance?', 'Lovely music.', 'To {h}!', 'Mind my feet.', 'Who taught you to dance? A troll?', 'One more round, then home.'],
+  fair: ['Three throws a copper!', 'Fresh pies here!', 'Try your arm, adventurer!', 'Best cider in Vellmarch.', 'Who wins the archery?']
 };
+/* what a gathering adds to the square: lanterns and house standards for a ball; stalls, carts and hay for the fair */
+const DRESS = {ball: [['f_standard', 1, 1], ['f_standard', 8, 1], ['f_lamp', 0, 3], ['f_lamp', 9, 3], ['f_lamp', 0, 7], ['f_lamp', 9, 7], ['f_kegs', 9, 9], ['f_table', 1, 10], ['f_bench', 3, 10], ['f_flowers', 6, 0], ['f_flowers', 3, 0]],
+  fair: [['f_cart', 0, 2], ['f_hay', 9, 2], ['f_hay', 9, 5], ['f_sacks', 0, 6], ['f_barrels', 1, 9], ['f_bucket', 8, 9], ['f_table', 6, 9], ['f_flowers', 5, 0], ['f_standard', 4, 0]]};
 const pick = a => a[Math.floor(Math.random()*a.length)];
 
 export function buildTown(){
@@ -65,9 +72,25 @@ export class TownMap {
   spot(room){ const r = this.L.rooms[room], d = this.L.d;
     for (let n = 0; n < 30; n++){ const x = r.x + Math.floor(Math.random()*r.w), y = r.y + Math.floor(Math.random()*r.h); if (!d.block[y*d.W + x] && d.tiles[y*d.W + x]) return [x + .5, y + .5]; }
     return [r.x + 1.5, r.y + 1.5]; }
+  /* a gathering's dressing goes up in the square when it starts and comes down when it ends */
+  dress(kind){ if (this.dressed === kind) return; const d = this.L.d, [sx, sy] = SQUARE;
+    d.props = d.props.filter(p => !p.dress); if (kind) for (const [t, ox, oy] of DRESS[kind]) d.props.push({type: t, x: sx + ox + .5, y: sy + oy + .5, dress: true, id: d.props.length + 900, ...(t === 'f_lamp' ? {light: 'lamp'} : {})});
+    this.dressed = kind; }
+  /* other guilds' heroes in town: a few every day; at a gathering, the guests (each in their guild's colours) */
+  visitors(g, E){
+    const RV = g.realm && g.realm.rivals; if (!RV) return [];
+    const day = Math.floor((g.clock || 0) / DAY), hsh = (a, b) => ((a * 2654435761 + b * 40503) >>> 0) % 1000;
+    const qs = E ? RV.list.filter(q => q.alive && E.guests.includes(q.id)) : RV.list.filter(q => q.alive && !q.trip && hsh(day, q.id) < 120).slice(0, 3);
+    const out = []; for (const q of qs) for (const h of (q.heroes || []).slice(0, E ? 3 : 1)) if (h.name) out.push({q, h});
+    return out.slice(0, E ? 14 : 4);
+  }
   /* the guild's heroes who are resting at home spend some of it in town */
   sync(g, away){
-    const here = Object.entries(g.heroes || {}).filter(([n, h]) => !away.has(n) && !injured(g, h) && (h.duty === 'rest' || h.duty === 'party'));
+    const E = gathering(g); this.event = E; this.dress(E ? E.kind : null);
+    const vis = this.visitors(g, E), want = new Set(vis.map(v => 'r_' + v.h.name));
+    for (const {q, h} of vis) if (!this.walkers.has('r_' + h.name)){ const [x, y] = this.spot('gate'); this.walkers.set('r_' + h.name, {id: 'r_' + h.name, name: h.name, rival: q.name, cls: h.cls, gear: {}, banner: q.banner.cols, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: Math.random()*2}); }
+    for (const k of [...this.walkers.keys()]) if (k.startsWith('r_') && !want.has(k)) this.walkers.delete(k);
+    const here = Object.entries(g.heroes || {}).filter(([n, h]) => !away.has(n) && !injured(g, h) && (E ? h.duty !== 'guard' : h.duty === 'rest' || h.duty === 'party'));      // a gathering draws everyone but the guards
     for (const [n, h] of here) if (!this.walkers.has('h_' + n)){ const [x, y] = this.spot('gate'); this.walkers.set('h_' + n, {id: 'h_' + n, name: n, hero: true, cls: h.cls, gear: h.gear, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: Math.random()*2}); }
     for (const k of [...this.walkers.keys()]) if (k.startsWith('h_') && !here.some(([n]) => 'h_' + n === k)) this.walkers.delete(k);
     for (const [n, h] of here){ const w = this.walkers.get('h_' + n); if (w){ w.gear = h.gear; w.cls = h.cls; } }
@@ -79,11 +102,12 @@ export class TownMap {
         if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); } else { w.x += dx/dist*sp; w.y += dy/dist*sp; }
         w.facing = (dx - dy) >= 0 ? 1 : -1; w.anim.walk += dt; continue; }
       if ((w.wait -= dt) > 0) continue;
-      const room = w.folk ? (night ? w.folk.night : pick(w.folk.day)) : pick(night ? ['tavern', 'tavern', 'square'] : ['square', 'tavern', 'temple', 'merchant']);
+      const room = this.event && !(w.folk && w.folk.night === 'temple') ? 'square' : w.folk ? (night ? w.folk.night : pick(w.folk.day)) : pick(night ? ['tavern', 'tavern', 'square'] : ['square', 'tavern', 'temple', 'merchant']);      // at a gathering everyone is in the square
       const [tx, ty] = this.spot(room === 'gate' ? 'gate' : room); w.path = findPath(this.L.d, w.x, w.y, tx, ty) || null; w.wait = 4 + Math.random()*8; }
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
     if ((this.chat -= dt) <= 0){ this.chat = 3 + Math.random()*5; const all = [...this.walkers.values()].filter(q => !this.bubbles.some(b => b.id === q.id)); const w = all.length && pick(all);
-      if (w) this.bubbles.push({id: w.id, text: pick(w.hero ? SAY.hero : night ? SAY.night : SAY.day), t: 0}); }
+      if (w){ const E = this.event, lines = E ? SAY[E.kind] : w.rival ? SAY.rival : w.hero ? SAY.hero : night ? SAY.night : SAY.day;
+        this.bubbles.push({id: w.id, text: pick(lines).replace('{g}', w.rival || 'The guild').replace('{h}', E && E.host ? HOUSES[E.host].name : 'Greywater'), t: 0}); } }
   }
   view(g){
     const L = this.L; if (!this.cam) this.cam = [SQUARE[0] + SQUARE[2]/2, SQUARE[1] + SQUARE[3]/2];

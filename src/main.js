@@ -22,6 +22,9 @@ import { addToStash } from './sim/guild.js';
 import { TownMap } from './view/townmap.js';
 import { raidHour, vaultDay, fixVault } from './sim/vault.js';
 import { forgeDay } from './sim/forge.js';
+import { housesDay, housesHour } from './sim/houses.js';
+import { cultDay } from './sim/cult.js';
+import { nameRivals } from './sim/names.js';
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
@@ -98,10 +101,11 @@ function answer(yes){ answerRequest(guild, yes, it => addToStash(guild, it), Q =
 /* move the hall clock on by sim seconds: the hall, the road, and the next contract when a party arrives */
 function advance(secs){
   if (secs > 0) tickHall(guild, secs, outNames());
-  const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); vaultDay(guild); forgeDay(guild); }
+  const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); vaultDay(guild); forgeDay(guild); housesDay(guild); cultDay(guild); }
   // the realm's other guilds, an in-game hour at a time
   const hr = Math.floor((guild.clock || 0) / (DAY/24)); if (guild.realm.lastHour == null) guild.realm.lastHour = hr - 1;
-  for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); }
+  for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }
+  nameRivals(guild);
   raidNews();
   if (guild.realm.request && guild.clock > guild.realm.request.until) answer(charterAnswer(guild)); guild.realm.lastHour = hr;
   for (let k = 0; k < 4; k++){ const r = tripStep(guild); if (!r) break;
@@ -312,6 +316,13 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
   hud.onAnswer = yes => answer(yes);
   hud.onWatch = () => { hud.open(null); hud.modal = null; };
   hud.onBelow = () => hall.toggleBelow();
+  // renaming the guild: a text field over the game, closed with Enter, Done or a tap elsewhere
+  hud.onRename = () => { if (document.getElementById('iq-name')) return;
+    const inp = document.createElement('input'); inp.id = 'iq-name'; inp.type = 'text'; inp.maxLength = 24; inp.value = guild.name || 'Ironquill'; inp.setAttribute('aria-label', 'Guild name'); inp.enterKeyHint = 'done';
+    Object.assign(inp.style, {position: 'fixed', left: '50%', top: '30%', transform: 'translateX(-50%)', width: '70vw', maxWidth: '320px', font: '18px Jersey, monospace', padding: '10px 12px', background: '#1b1826', color: '#f2c55e', border: '2px solid #f2c55e', borderRadius: '4px', zIndex: 50, outline: 'none'});
+    const done = () => { const v = inp.value.replace(/[^A-Za-z0-9 '&-]/g, '').replace(/\s+/g, ' ').trim(); inp.remove(); if (v && v !== guild.name){ guild.name = v; hud.note = {text: `The guild is now ${v}.`, t: 0}; saveGuild(); save(); } };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); }); inp.addEventListener('blur', done);
+    document.body.appendChild(inp); inp.focus(); inp.select(); };
   window.__iq = {get guild(){ return guild; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
     advance: secs => advance(secs), away: secs => beginAway(secs),
     // test harness: scouts from the strongest raider in the band now, the raid an hour later (uiaudit, screenshots)

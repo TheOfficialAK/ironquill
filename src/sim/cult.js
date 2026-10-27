@@ -1,0 +1,66 @@
+/* The Ashen Cult (M5 step 6): a threat meter from 0 to 100 for the whole realm. It rises a little every day, faster
+   while Grade III and higher sites lie stirring and uncleared, and falls when the guild clears them, answers urgent
+   notices and cuts down cultists. At 40 it raids the roads (twice the ambushes, and cultists do the ambushing), at 70
+   Greywater's prices go up a fifth, at 90 it gathers in the hills, and at 100 it assaults the hall: a raid defence
+   against cultists, played on the hall map like any raid. Beaten off, the threat falls to 35 and the houses are
+   grateful; if the cult gets in, it falls only to 60. Everything is seeded from the hall clock. */
+import { rng, hashSeed } from './rng.js';
+import { SITES, dayNo, DAY, HOUR, rankIndex } from './realm.js';
+import { guildLevel } from './hall.js';
+import { addRep, HOUSES } from './houses.js';
+
+export const CULT = {name: 'the Ashen Cult', cols: ['#3a0e0e', '#ff7a3a']};
+export const CULT_AT = {roads: 40, prices: 70, gathers: 90, assault: 100};
+export function fixCult(g){ const R = g.realm; if (!R) return {threat: 0}; R.cult = defaults(R.cult, {threat: 10, assaults: 0, held: 0, log: [], last: null}); return R.cult; }
+/* fills in what a state object lacks, in place, so every caller keeps working on the same object */
+const defaults = (o, d) => { o = o || {}; for (const k in d) if (o[k] === undefined) o[k] = d[k]; return o; };
+export const cultThreat = g => fixCult(g).threat;
+/* what the cult's strength does to the realm now */
+export const roadMult = g => cultThreat(g) >= CULT_AT.roads ? 2 : 1;
+export const priceMult = g => cultThreat(g) >= CULT_AT.prices ? 1.2 : 1;
+export function cultEffects(g){ const t = cultThreat(g), out = [];
+  if (t >= CULT_AT.roads) out.push('cultists raid the roads'); if (t >= CULT_AT.prices) out.push('Greywater\'s prices up a fifth'); if (t >= CULT_AT.gathers) out.push('it gathers to strike the hall');
+  return out; }
+function feed(g, text, o){ const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
+/* move the meter, announcing the lines it crosses */
+export function shiftThreat(g, d, why){
+  const C = fixCult(g), was = C.threat; C.threat = Math.max(0, Math.min(100, Math.round((C.threat + d)*10)/10));
+  for (const [k, v] of Object.entries(CULT_AT)) if (was < v && C.threat >= v){
+    feed(g, {roads: 'The Ashen Cult grows bold: its zealots now raid the roads.', prices: 'Fear of the Cult drives up Greywater\'s prices.', gathers: 'Cultists gather in the hills. They mean to strike the hall.', assault: 'The Ashen Cult marches on the hall.'}[k], {bad: true, col: CULT.cols[1]}); }
+  if (was >= CULT_AT.roads && C.threat < CULT_AT.roads && d < 0) feed(g, 'The roads are quieter: the Cult has pulled its zealots back.', {good: true});
+}
+/* once a day: the cult's tide */
+export function cultDay(g){
+  const C = fixCult(g), R = g.realm, day = dayNo(g);
+  const stirring = SITES.filter(s => s.grade >= 3 && R.sites[s.id] && R.sites[s.id].state === 'charted' && (R.sites[s.id].grown || 0) > 0).length;
+  const rivalWork = R.rivals ? Math.min(.8, R.rivals.list.filter(q => q.alive && q.best >= 3).length * .06) : 0;      // other guilds fight it too
+  // the guild's renown draws the Cult's eye: slow while the guild is small, faster as it rises
+  shiftThreat(g, 1.2 + .35*rankIndex(R.rank) + .5*stirring - rivalWork, 'day');
+  C.log.push({day, t: C.threat}); if (C.log.length > 30) C.log.shift();
+  // at the top of the meter the assault is planned (it waits out any raid already coming and the guild's protection)
+  const RD = R.raids; if (C.threat >= CULT_AT.assault && RD && !RD.plan && !RD.live && (g.clock || 0) >= (RD.protectUntil || 0)){
+    const r = rng(hashSeed('cultplan', day, R.seed));
+    RD.plan = {by: 'cult', name: 'The Ashen Cult', cols: CULT.cols, at: (g.clock || 0) + (8 + r.int(0, 8))*HOUR, seen: g.clock || 0, tries: 0, cult: true};
+    feed(g, 'Cultist torches on the ridge above the hall. The assault will come within the day.', {bad: true, col: CULT.cols[1]}); }
+}
+/* the cultists who come for the hall: zealots at the guild's level and a little above */
+export function cultParty(g){
+  const r = rng(hashSeed('cultparty', dayNo(g), g.realm.seed)), lv = guildLevel(g), n = 4 + Math.min(2, Math.floor(fixCult(g).assaults/2));
+  const CLS = ['knight', 'mage', 'knight', 'cleric', 'ranger', 'mage'];
+  return {id: 'cult', name: 'The Ashen Cult', banner: {cols: CULT.cols}, alive: true, trip: null, stand: -100, cult: true,
+    heroes: Array.from({length: n}, (_, i) => ({cls: CLS[i], lv: Math.max(1, lv + r.int(0, 2)), name: `${['Zealot', 'Ash-priest', 'Cinder-knight', 'Flame-warden'][i % 4]} ${['Varn', 'Ossk', 'Meleth', 'Dravin', 'Sulla', 'Kael'][r.int(0, 5)]}`}))};
+}
+/* after the assault: the meter falls, and the houses remember who held */
+export function afterAssault(g, won){
+  const C = fixCult(g); C.assaults++; C.last = {day: dayNo(g), won};
+  if (won){ C.held++; C.threat = 35; for (const k of Object.keys(HOUSES)) addRep(g, k, 30); feed(g, 'The Cult\'s assault is broken at the hall. The houses send their thanks; the Cult\'s threat falls to 35.', {good: true, col: CULT.cols[1]}); }
+  else { C.threat = 60; feed(g, 'The Cult took what it came for and melted back into the hills. Its threat falls only to 60.', {bad: true, col: CULT.cols[1]}); }
+}
+/* a contract settled: Grade III+ clears and the cultists cut down push the meter back */
+export function cultAfterContract(g, site, R){
+  if (!site) return; let d = 0;
+  if (R.won && site.grade >= 3) d -= 1.5*site.grade;
+  const cultists = ((R.monsters && R.monsters.slain) || []).filter(s => s.fam === 'cultist').length + Math.round(((R.monsters && R.monsters.kills) || {}).cultist || 0);
+  d -= Math.min(5, cultists*.02);
+  if (d) shiftThreat(g, d, 'contract');
+}

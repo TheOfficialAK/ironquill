@@ -262,6 +262,51 @@ by a hero or a hired smith, with a random chance to meet a legendary master craf
 - Item names are shown whole everywhere (the loot toast, the merchant and the results list used to drop the part
   after a comma).
 
-## Next
-1. **The Ashen Cult threat and the three noble houses.**
-2. **The balance harness** for the whole realm over 60 days.
+## Step 6: the Ashen Cult, the noble houses and gatherings, done (`sim/cult.js`, `sim/houses.js`, iq-m5-010)
+- **The Ashen Cult** (`cult.js`): a threat meter from 0 to 100 (`g.realm.cult`). Each day it rises by 1.2 + 0.35 ×
+  the guild's rank index + 0.5 per stirring Grade III+ site, less up to 0.8 for rival guilds fighting it. A won
+  Grade III+ contract takes off 1.5 × grade, an answered urgent notice 6, cultists slain 0.02 each (up to 5 a
+  contract). At **40** it raids the roads (twice the ambushes, told as cultist ambushes), at **70** Greywater's prices
+  rise a fifth (`priceScale`), at **90** it gathers, at **100** it plans an **assault on the hall**: a raid through
+  the existing raid machinery (`R.raids.plan` with `cult: true`, `cultParty`), cultist zealots in cult looks and fire
+  tint, 4 to 6 of them at the guild's level and a little above. Held: threat to 35 and +30 reputation with every
+  house; lost: the raid loss rules, and threat only to 60 (`afterAssault`). Slow while the guild is small, faster
+  as it rises; in a 30-day live test from a fresh guild it stayed between 8 and 14 at rank F.
+- **The noble houses** (`houses.js`): House Varrow (Grades I–III, recruits a quarter cheaper), House Ashcombe (IV–VI,
+  a lent coach: travel at least as fast as a guild coach), House Morrandt (VII–VIII, a vault ward: +6% home
+  advantage). Reputation 0 to 1000 with tiers Unknown, Acquainted (100: patron contracts), Favoured (300), Trusted
+  (600: the perk) and Sworn (1000). It rises with won contracts in the house's band (3 × grade, three times that for
+  a first clear), patron contracts (+40 + 10 × grade), its Guild Ball (+15, more with more heroes there) and a held
+  Cult assault (+30); a lapsed patron contract costs 10. Patron contracts name a site in the band, three days to
+  clear, half again the gold (stacking with an urgent notice); the Steward weighs them like urgent notices.
+- **Gatherings in Greywater:** a Guild Ball every 9 to 12 days, the houses taking turns, from 18:00 to midnight, and a
+  Harvest Fair every 14 to 18 days, 08:00 to 20:00. Rival guilds come as guests (up to 6); every hero at home but the
+  guards goes. The town map dresses the square (lanterns and house standards for a ball; carts, hay and stalls for
+  the fair), the guests walk in under their guilds' colours, and everyone talks. Afterwards the feed tells what
+  happened: moods up, bonds warmer, a dance or a quarrel with a rival guild, sometimes a patron contract; the fair
+  pays a little prize money. A chip on the realm and hall maps opens the town while one is on. On ordinary days a
+  few rival heroes visit town too.
+- **Also in this step (the user's list, 27 Oct):** the guild can be renamed on the Charter tab (`g.name`, shown in the
+  rankings and on the realm map's hall); every hero, recruit, rival hero and guild leader gets a unique name from
+  `names.js` (first names by class, family names, bynames); the combat log now says how long a downed hero is out
+  ("out for 2 days once home", from the Infirmary), where it used to say "weeks".
+- **Fixed:** the state helpers (`fixVault`, `fixForge`, `fixMonsters`, `fixTown`) built a new object on every call, so
+  an update made through an older reference could be lost; they now fill in defaults in place.
+- **Screens:** a HOUSES tab on the guild board (the Cult meter with its thresholds, each house's standing, perk,
+  words and patron contract, the next ball and fair), the Cult line on the realm card, the assault chip
+  ("CULTISTS GATHER · ASSAULT IN 9 H"), the gathering chip, the Charter's NAME row; the Charter tab now pages.
+
+## Next (agreed with the user, 27 Oct)
+1. **Feel (iq-m5-011):** smooth pinch zoom (1× to 3×) on the realm, hall, town and dungeons; sheets and tabs that ease
+   in and out instead of snapping.
+2. **The Company (iq-m5-012):** the founders (up to 4, the player's pick) are the Company, followed everywhere; the
+   rest of the guild forms autonomous squads under squad leaders that take their own contracts at the same time
+   (summary model, shown on the map like rival parties), earn for the guild, can be called home to defend, and can
+   be promoted into the Company.
+3. **Skills and skill books (iq-m5-013):** about 10 skills per class, 4 equipped; learned at levels and from skill
+   books found by chance (rare events, caches, champions, master trainers).
+4. **The balance harness** over 60 days, with the Company, squads and gold sinks.
+5. **After the end game** (later, after M6): a new realm at a higher tier (the old Company become Legends), endless
+   Ascension ranks after level 100, and Dynasty (heroes age and retire; heirs inherit). End-game prerequisites to
+   define: rank S, every site and the Crypt's Deathmark cleared, every Bestiary chapter, the Cult broken, every house
+   Sworn, a Company hero at level 100.

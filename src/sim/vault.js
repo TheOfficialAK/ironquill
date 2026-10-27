@@ -6,6 +6,8 @@
    then raid it a day later; the raid plays out on the hall map with the combat engine (run.js newRaid). A failed defence
    follows the plan's loss rules. Everything here is seeded from the hall clock, so it replays exactly. */
 import { rng, hashSeed } from './rng.js';
+import { cultParty, afterAssault } from './cult.js';
+import { hasPerk } from './houses.js';
 import { DAY, HOUR, dayNo, powerAt, gradeOfLevel, xpNeed, gainXp, capRarity, siteById, GRADES } from './realm.js';
 import { guildLevel, injured, lockSlotsAt, VAULT_LV, postBound } from './hall.js';
 import { hasTrait } from './people.js';
@@ -33,7 +35,7 @@ export const BOSS_NAME = {boss: 'the Bone Warden', gravecaller: 'the Gravecaller
 
 export function fixVault(g){
   const R = g.realm; if (!R) return null;
-  R.raids = Object.assign({plan: null, live: null, protectUntil: 0, last: null, stolen: [], ledger: [], log: []}, R.raids || {});
+  const RR = R.raids || (R.raids = {}), D = {plan: null, live: null, protectUntil: 0, last: null, stolen: [], ledger: [], log: []}; for (const k in D) if (RR[k] === undefined) RR[k] = D[k];     // in place
   // trophies: one for every site whose boss the guild has put down (older saves earn theirs from the record)
   if (!Array.isArray(g.trophies)){ g.trophies = [];
     for (const [id, st] of Object.entries(R.sites || {})) if (st.clears){ const s = siteById(id); if (s) g.trophies.push(trophyOf(s, st.last || 1)); } }
@@ -120,17 +122,17 @@ export function raidDefenders(g, hour, away){
   });
 }
 function startRaid(g, hr, away){
-  const R = g.realm.raids, P = R.plan, q = g.realm.rivals.list.find(z => z.id === P.by);
+  const R = g.realm.raids, P = R.plan, q = P.cult ? cultParty(g) : g.realm.rivals.list.find(z => z.id === P.by);
   if (!q || !q.alive || q.heroes.length < 3){ R.plan = null; feed(g, `The ${P.name} scouts are gone. No raid came.`); return; }
   if (q.trip && P.tries < 3){ P.tries++; P.at = g.clock + 2*HOUR; return; }
   R.plan = null;
   const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = Math.max(3, Math.min(6, q.heroes.length - r.int(0, 1)));
-  const raiders = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv}));
+  const raiders = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
   const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), raiders,
-    rival: {id: q.id, name: q.name, cols: q.banner.cols}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
+    rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   const run = resolveRaid(inputs);
   R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols};
-  feed(g, `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id});
+  feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id});
 }
 /* the home advantage: the guild fights on ground it knows, and how much that is worth depends on the hall and the raid.
    Shared by every defender: knowing the ground, how far the hall is restored (barred doors, lit passages), how drilled
@@ -140,6 +142,7 @@ function startRaid(g, hr, away){
 export function homeAdvantage(g, q, hour){
   const parts = [['knowing the ground', 12], ['the hall restored', 2*hallCondition(g)], ['drilled in the yard', 2*((g.rooms || {}).yard || 0)], ['forewarned by scouts', 3]];
   if (vaultTier(g) >= 3) parts.push(['the ward', 3]);
+  if (hasPerk(g, 'ward')) parts.push(['the Morrandt ward', 6]);
   const R = g.realm.raids, before = q ? (R ? R.log.filter(l => l.by === q.name).length : 0) : 0;
   if (before) parts.push([`${q.name} know the halls`, -Math.min(12, 4*before)]);
   if (hour != null && (hour < 6 || hour >= 22)) parts.push(['a raid by night', -3]);
@@ -180,5 +183,6 @@ export function settleRaid(g){
   }
   for (const n of out.downed) feed(g, `${n} was hurt defending the hall.`, {bad: true});
   R.protectUntil = g.clock + 2*DAY; R.last = out; R.log.push(out); if (R.log.length > 12) R.log.shift();
+  if (L.by === 'cult') afterAssault(g, res.won);
   return out;
 }

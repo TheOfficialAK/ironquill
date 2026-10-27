@@ -84,10 +84,10 @@ export function layersFor(m){
 
 /* ---------------------------------------------------------------- the guild's record of monsters */
 export function fixMonsters(g){
-  g.monsters = Object.assign({recent: [], named: [], next: 1}, g.monsters || {});
+  const M0 = g.monsters || (g.monsters = {}), D0 = {recent: [], named: [], next: 1}; for (const k in D0) if (M0[k] === undefined) M0[k] = D0[k];     // in place
   for (const n of g.monsters.named){ if (!n.base) n.base = n.title.replace(/, Twice-Returned$/, ''); if (n.deaths == null) n.deaths = 0;
     if (n.slain){ n.slain = false; n.deaths = Math.max(1, n.deaths); n.dueAt = Math.max(n.dueAt || 0, (n.slainOn || 0) + 8); n.title = namedTitle(n); } }      // older saves: the slain come back
-  const BZ = g.bestiary = Object.assign({seen: {}, roles: {}, champs: {}, kills: {}, done: {}}, g.bestiary || {});
+  const BZ = g.bestiary || (g.bestiary = {}), D1 = {seen: {}, roles: {}, champs: {}, kills: {}, done: {}}; for (const k in D1) if (BZ[k] === undefined) BZ[k] = D1[k];
   if (!BZ.kills) BZ.kills = {};
   for (const f of Object.keys(BZ.champs)) if (BZ.champs[f] === true) BZ.champs[f] = 1;           // older saves kept a yes/no
   for (const f of Object.keys(FAMILIES)) if (BZ.done[f] && !completes(BZ, f)) delete BZ.done[f];

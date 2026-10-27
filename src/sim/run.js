@@ -131,7 +131,7 @@ export function newRun(opts){
   if (!run.best && opts.guild && opts.guild.best) run.best = opts.guild.best;
   run.order = run.heroes.slice(1).map(h => h.id);
   // the monster builder's roster for this contract (none in test runs, which keep the M1 skeletons exactly)
-  run.roster = opts.monsters || null; run.mr = rng(hashSeed(seed, 'monsters'));
+  run.roster = opts.monsters || null; run.mr = rng(hashSeed(seed, 'monsters')); run.mendDays = (opts.guild && opts.guild.mendDays) || 2;
   run.gemR = rng(hashSeed(seed, 'gems')); run.gems = [];                                  // gems from Grade III (a stream of their own)
   run.famB = (opts.guild && opts.guild.bestiary) || {}; run.mon = {seen: new Set(), slain: [], champion: null};
   if (run.roster && run.roster.champ) run.champFloor = run.mr.int(0, Math.max(0, run.floors - 1));
@@ -555,7 +555,7 @@ function hurt(run, src, tgt, amount, kind){
       tgt.downed = true; tgt.rot = null; tgt.burn = null; tgt.poison = null; tgt.chill = 0; tgt.ward = 0; run.downs = (run.downs || 0) + 1; run.events.push({type: 'down', id: tgt.id}); moodEvent(run, 'self_down', tgt); moodEvent(run, 'ally_down', tgt); note(run, 'ally_down', {who: tgt}); run.notables.push({k: 'down', who: tgt.name, floor: run.floorIdx + 1});
       if (tgt.caged){ const c = run.foes.find(q => q.id === tgt.caged); if (c) freeCage(run, c, false); }
       if (run.deathmark && cellRoom(run, tgt.x, tgt.y) === run.d.exit){ tgt.dead = true; logLine(run, `${tgt.name} has fallen in the Deathmark battle.`, 'bad'); }
-      else logLine(run, run.raid ? `${tgt.name} is down.` : `${tgt.name} is down and will need weeks to recover.`, 'bad');
+      else logLine(run, run.raid ? `${tgt.name} is down.` : `${tgt.name} is down: out for ${run.mendDays || 2} day${(run.mendDays || 2) === 1 ? '' : 's'} once home.`, 'bad');
       if (!standing(run).length && !run.raid){ run.state = 'lost'; run.endT = 3; logLine(run, 'The party is routed. The Steward calls the retreat.', 'bad'); }
     }
   }
@@ -1454,6 +1454,7 @@ export function newRaid(o){
       x: ex + .5 + (i % 2), y: ey + .5 - Math.floor(i / 2)*.9, px: 0, py: 0, room: -1, hp: Math.round(k.hp*sc), maxHp: Math.round(k.hp*sc), scale: sc, cd: r.range(0, 1), cd2: 2,
       alive: true, aware: true, facing: -1, boss: false, elite: true, lt: false, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0,
       phase: 'in', loot: 0, carry: false, maze: null, banner: o.rival && o.rival.cols};
+    if (o.rival && o.rival.cult){ f.layers = layersFor({fam: 'cultist', look: i % 2 ? 'red' : 'black', role: {knight: 'brute', ranger: 'archer', mage: 'caster', cleric: 'healer'}[q.cls] || 'brute', el: 'fire', head: i % 2}); f.tint = ELEMENT.fire.tint; }   // zealots, not adventurers
     f.px = f.x; f.py = f.y; run.foes.push(f);
   });
   if (run.raid.door){ const tot = run.foes.reduce((a, f) => a + f.maxHp, 0); run.raid.door.hp = run.raid.door.max = Math.round(tot * .45); }

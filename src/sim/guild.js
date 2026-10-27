@@ -12,6 +12,9 @@ import { HALL_GROWTH } from './hallgrid.js';
 import { rankIndex } from './realm.js';
 import { fixMonsters, bestiaryBonus, settleMonsters } from './monsters.js';
 import { fixForge, addGems } from './forge.js';
+import { fixHouses, addRep, houseOf, patronBonus } from './houses.js';
+import { fixCult, cultAfterContract } from './cult.js';
+import { nameRivals } from './names.js';
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -38,7 +41,8 @@ export function fixGuild(g){
     // a veteran guild from before M4 keeps its standing: rank S and the whole map, so its heroes have somewhere to go
     if (veteran){ n.realm.rank = 'S'; n.realm.renown = RANKS[RANKS.length - 1][1]; n.realm.vet = true; for (const s of SITES) n.realm.sites[s.id] = {state: 'charted', clears: s.grade < 8 ? 1 : 0, visits: s.grade < 8 ? 1 : 0, last: null, quietUntil: 0, grown: 0}; } }
   const R0 = freshRealm(0); for (const k of Object.keys(R0)) if (n.realm[k] === undefined) n.realm[k] = R0[k];
-  chart(n); fixTown(n); fixVault(n); fixMonsters(n); fixForge(n);
+  chart(n); fixTown(n); fixVault(n); fixMonsters(n); fixForge(n); fixHouses(n); fixCult(n); nameRivals(n);
+  if (!n.name) n.name = 'Ironquill';
   return n;
 }
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
@@ -47,7 +51,7 @@ export function startOf(g, site, names){
   const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits}; }) : null;
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
-  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: bestiaryBonus(g),
+  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: bestiaryBonus(g), mendDays: Math.round([2, 1.4, 1, .7][(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * 10) / 10,
     site: site ? site.id : null, mods: g.realm && g.realm.trip && g.realm.trip.mods ? clone(g.realm.trip.mods) : null};
 }
 
@@ -109,7 +113,7 @@ function settleSite(g, run){
     if (run.rival.kind === 'rescue' && R.won){ RL.renown += 2*s.grade; RL.feed.push({day: dayNo(g), text: `The guild brought a trapped ${q.name} party out of ${s.name}. They won't forget it.`, good: true}); }
     else RL.feed.push({day: dayNo(g), text: run.rival.kind === 'help' ? `Fought alongside ${q.name} in ${s.name}.` : `Raced ${q.name} through ${s.name}.`}); } }
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
-  const urgent = urgentBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); g.gold += extra; R.gold += extra; R.urgent = true; }
+  const u1 = urgentBonus(g, s.id, R.won), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); g.gold += extra; R.gold += extra; R.urgent = u1 > 1; }
   const rn = Math.round(renownFor(s, R, first)*urgent); RL.renown += rn; R.renown = rn;
   const lv = Object.entries(R.grow || {}).map(([n, q]) => [n, q.lv - ((run.guildStart && run.guildStart.party || []).find(p => p.name === n) || {lv: q.lv}).lv]).filter(([, d]) => d > 0);
   if (R.urgent) RL.feed.push({day: dayNo(g), text: `The urgent notice for ${s.name} is answered: half again the gold and renown.`, good: true});
@@ -117,6 +121,9 @@ function settleSite(g, run){
   for (const [n, d] of lv) RL.feed.push({day: dayNo(g), text: `${n} reached level ${R.grow[n].lv}${d > 1 ? ` (+${d})` : ''}.`, good: true});
   for (const n of R.fallen || []) RL.feed.push({day: dayNo(g), text: `${n} fell in the Deathmark battle at ${s.name}.`, bad: true});
   if (RL.feed.length > 60) RL.feed.splice(0, RL.feed.length - 60);
+  // the house whose band this is notices; the Cult notices too
+  if (R.won){ const hk = houseOf(s); if (hk) addRep(g, hk, 3*s.grade*(first ? 3 : 1)); }
+  cultAfterContract(g, s, R);
   const rk0 = RL.rank; rankUp(g); chart(g);
   if (RL.rank !== rk0 && HALL_GROWTH[rankIndex(RL.rank)]) RL.feed.push({day: dayNo(g), text: `Rank ${RL.rank}. ${HALL_GROWTH[rankIndex(RL.rank)]}`, good: true});
 }

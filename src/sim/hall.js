@@ -5,6 +5,8 @@ import { rng, hashSeed } from './rng.js';
 import { TRAITS, hasTrait } from './people.js';
 import { xpNeed, perLevel, gainXp, powerAt, roman, mapReach, GRADES } from './realm.js';
 import { forgeTick } from './forge.js';
+import { heroName, namesInUse } from './names.js';
+import { hasPerk } from './houses.js';
 
 /* one in-game day is 30 minutes of simulation time, which is 20 minutes of play at 1x (the game runs 1.5x) */
 export const DAY = 1800;
@@ -131,12 +133,12 @@ const NAMES = {knight: ['Aldric', 'Bertil', 'Corwin', 'Hesta', 'Maren', 'Osric',
 const TRAIT_KEYS = Object.keys(TRAITS);
 function freshRecruits(g){
   const t = g.rooms.tavern || 0, r = rng(hashSeed(g.clock | 0, 'tavern')), out = [];
-  const used = new Set(Object.keys(g.heroes));
+  const used = namesInUse(Object.assign({}, g, {recruits: []}));
   for (let i = 0; i < t + 1; i++){
-    const cls = r.pick(['knight', 'ranger', 'mage', 'cleric']); const nm = r.pick(NAMES[cls].filter(n => !used.has(n))) || NAMES[cls][0]; used.add(nm);
+    const cls = r.pick(['knight', 'ranger', 'mage', 'cleric']); const nm = heroName(r, cls, used);      // a name nobody in Vellmarch has
     const a = r.pick(TRAIT_KEYS); const b = r.pick(TRAIT_KEYS.filter(k => k !== a && !(a === 'brave' && k === 'cautious') && !(a === 'cautious' && k === 'brave') && !(a === 'grumpy' && k === 'cheerful') && !(a === 'cheerful' && k === 'grumpy')));
     const acumen = Math.round((.42 + r()*.3 + .04*((g.perks || {}).tavern || 0)) * 100) / 100, lv = Math.max(1, guildLevel(g) - 3 + r.int(0, 4) + (t - 1));
-    out.push({name: nm, cls, traits: [a, b], acumen, lv, fee: recruitFee(acumen, lv)});
+    out.push({name: nm, cls, traits: [a, b], acumen, lv, fee: Math.round(recruitFee(acumen, lv) * (hasPerk(g, 'recruits') ? .75 : 1))});     // House Varrow's favour
   }
   return out;
 }
@@ -158,7 +160,7 @@ export function ensureClasses(g){
   if (Object.keys(g.heroes).length < 4) for (const c of ['ranger', 'mage']) if (!Object.values(g.heroes).some(h => h.cls === c)) need.push(c);
   for (const cls of need){
     if (Object.values(g.heroes).some(h => h.cls === cls && !postBound(h))) continue;          // a Loyal guard won't leave the post to fill the seat
-    const r = rng(hashSeed(g.clock | 0, 'volunteer' + cls)), nm = r.pick(NAMES[cls].filter(n => !g.heroes[n]));
+    const r = rng(hashSeed(g.clock | 0, 'volunteer' + cls)), nm = heroName(r, cls, namesInUse(g));
     g.heroes[nm] = {cls, traits: [r.pick(['brave', 'cautious', 'curious', 'loyal']), r.pick(['strong', 'lazy', 'cheerful', 'grumpy'])], acumen: .45, lv, xp: 0, perks: [], gear: starterKit(r, cls, lv), mood: 0, duty: 'party', hired: dayOf(g)};
     note(g, `With no ${cls} left, the Steward takes on ${nm}, a green volunteer from town.`);
   }

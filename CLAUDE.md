@@ -1,4 +1,4 @@
-# Ironquill: project memory for Claude Code (from the handoff, 27 Oct 2026, M5 steps 1–4 done, plus the grand hall)
+# Ironquill: project memory for Claude Code (from the handoff, 27 Oct 2026, M5 steps 1–6 done, plus the grand hall)
 
 Claude Code loads this file at the start of every session. Every plan, spec and milestone doc is in this repo:
 - `docs/design-plan.md`: the full design, every engine, the roadmap table and every confirmed decision (exported 27 Oct from the Docs artifact, rev 82; the three step-3 decisions added in both, doc rev 83). The Docs artifact stays the live version; when a decision changes, update both.
@@ -13,7 +13,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
 - Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Not deployed yet**; the user will say when.
   - Deploy with `firebase deploy --only hosting,firestore:rules`.
-- Latest build: version `iq-m5-009` (`main` of this repo).
+- Latest build: version `iq-m5-010` (`main` of this repo).
   - Playable preview artifact: https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL
     - It is the real game with `src/net/cloud.js` replaced by a local-save stub (no Firebase, no sign-in) and the font inlined. Republish steps are under "Working from this repo".
 - **Source of truth:** this GitHub repo (`TheOfficialAK/ironquill`). Commit each milestone step with the `APP_VERSION` token in the message.
@@ -50,6 +50,9 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 | `view/townmap.js` | The town square scene (buildings, townsfolk routines, resting heroes); the town HUD and sheets live in `hud.js` |
 | `sim/monsters.js` | M5 monster builder: `FAMILIES`, roles, elements, `AFFIX`, `statsFor` (slot-cost scaling), `layersFor`, `directorRoster`, `championSpec`, `settleMonsters` (Bestiary, named monsters), `summaryMonsters`. `run.js` fills floor slots from `opts.monsters` (`spawnMonster`, `monsterAct`, `monsterDown`) |
 | `sim/forge.js` | M5 forge: `RECIPES`, `costOf`, `order` (queue), `forgeTick` (called from `tickHall`), `forgeDay` (wages, master offers, `stewardForge`), `GEMS`/`rollGem`, `MASTERS`, `offerMaster`/`hireMaster`, `setGem`. Gem stats are summed in `items.js` `gearStats` |
+| `sim/cult.js` | The Ashen Cult: `fixCult`, `cultDay` (the meter, the assault plan), `shiftThreat`, `roadMult`/`priceMult`, `cultParty` and `afterAssault` (used by `vault.js`), `cultAfterContract` |
+| `sim/houses.js` | Noble houses: `HOUSES`, `REP_TIERS`, `addRep`, `hasPerk`, patron contracts (`patronFor`, `patronBonus`), `housesDay`/`housesHour` (balls and fairs), `gathering` |
+| `sim/names.js` | Unique names for heroes, recruits, rival heroes and leaders: `heroName`, `namesInUse`, `nameRivals` |
 | `sim/away.js` | The time-away summary model `resolveContract` (with `CAL`), `strength`, `knowledge` |
 | `sim/run.js` | Contract simulation. Since M4 it also has `run.level`, `lvF` per hero, `earn`/`levelUp`, the gold scale `gs`, rarity caps, `finalBoss`/`lts`/`deathmarkOn`/`arena`. M5: raid mode (`newRaid`, `raidStep`, `resolveRaid`) on the hall grid, raider foe kinds |
 | `sim/vault.js` | Treasure room levels (safe reserve, lock slots, exposed loot), trophies, guard shifts, wages and skimming (`vaultDay`), raid scouting, start and settle (`raidHour`, `settleRaid`) with the plan's loss rules |
@@ -93,8 +96,9 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
   - **Humble start (iq-m5-004):** the hall starts as a small run-down ruin at rank F and is restored step by step (`hallCondition`, 0–5, from room tiers and rank). There is more environment art, and animals roam the courtyard. The home advantage now varies (`homeAdvantage` in `vault.js` plus the per-defender `homeOf` in `run.js`); the treasure room sheet shows the breakdown.
   - **Step 4 done (iq-m5-005):** the monster builder (`sim/monsters.js`): an encounter director builds each contract's roster from families, bodies, roles, elements and affixes, each monster scaled to the slot it fills; champions (about 1 in 4 contracts from Grade II) that down a hero become named and return +15% each time until killed; the Bestiary (guild board tab) is tiered by kills (100/400/1200/3000: +1/2/3/4% damage and armour against the family); top tier + every role + 3 champions completes it for +10% and +10% gold and loot (iq-m5-006). Named monsters never stay dead: a slain one returns 8–15 contracts later in its family's form (Risen / Ash-Reborn / Brood-Avenger…), +20% per death, capped at 2.5× (iq-m5-007). Details and balance in `docs/m5-living.md`.
   - **Step 5 done (iq-m5-008):** forge crafting (`sim/forge.js`): temper, fuse gems (tier 1), reforge, sockets (tier 2), forge a piece (tier 3); costs are materials + gold; work needs a smith (Smith duty, a hired journeyman, or a legendary master met by chance in town or on the road, employed for good on a daily wage, up to all four; iq-m5-009); stat gems in 3 grades drop from Grade III; the Steward crafts by the Purse. Forge screen with GEAR/GEMS/NEW/SMITHS/QUEUE tabs. iq-m5-009 also made every text show in full (no "...") with paging arrows for long lists.
-  - **Next:** the Cult threat and noble houses.
-  - **Then:** the balance harness.
+  - **Step 6 done (iq-m5-010):** the Ashen Cult (`sim/cult.js`: threat 0–100; 40 road raids, 70 prices +20%, 100 an assault on the hall through the raid machinery), three noble houses (`sim/houses.js`: reputation tiers, patron contracts, perks at Trusted: cheaper recruits, a coach, a vault ward), the Guild Ball and Harvest Fair in Greywater's square (rival guests, feed stories), guild rename, unique names for everyone (`sim/names.js`), knock-out wording fixed. Board tab HOUSES.
+  - **Agreed order (27 Oct):** iq-m5-011 feel (pinch zoom 1–3× everywhere, eased sheets and tabs); iq-m5-012 the Company + autonomous squads; iq-m5-013 skills (≈10 per class, 4 equipped) and skill books; then the balance harness; after M6, the end game: new realm at a higher tier, Ascension, Dynasty.
+  - **Decided (27 Oct):** the player's purview is **the Company** (the founders, up to 4, followed everywhere); every other hero is autonomous in squads with AI realism. Beyond the end game: **New realm + Ascension + Dynasty**. Plan page: https://claude.ai/artifact/S4UXA8J5PWZKPRP7Yy2HDa
 - **Balance done:**
   - Boss strength is set per grade (`GRADES[].bossF`), so an at-level party that knows the bosses wins about 80%.
   - Long dungeons count depth relative to their length (`run.dep`) and pack more supplies.

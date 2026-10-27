@@ -250,7 +250,7 @@ export class RealmMap {
       this.hits.push({id: s.id, x: x - 16, y: y - 24, w: 32, h: 34}); }
     // the town and the hall
     { const [x, y] = S(TOWN.x, TOWN.y); this.labels.push({x, y: y + 12, text: 'GREYWATER', town: true}); this.hits.push({id: 'town', x: x - 30, y: y - 26, w: 60, h: 40}); }
-    { const [x, y] = S(HALL.x, HALL.y); this.labels.push({x, y: y + 6, text: 'IRONQUILL HALL', town: true}); this.hits.push({id: 'hall', x: x - 20, y: y - 24, w: 40, h: 30});
+    { const [x, y] = S(HALL.x, HALL.y); this.labels.push({x, y: y + 6, text: `${(g.name || 'Ironquill').toUpperCase()} HALL`, town: true}); this.hits.push({id: 'hall', x: x - 20, y: y - 24, w: 40, h: 30});
       c.fillStyle = P.out; c.fillRect(x - 1, y - 32, 1, 12); c.fillStyle = '#1e2a5a'; c.fillRect(x, y - 32, 7, 5); c.fillStyle = '#e8b04a'; c.fillRect(x + 2, y - 31, 3, 3); }
     // carts, pilgrims, patrols and other parties on the roads
     for (const cv of this.carts){ const [wx, wy, dx] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue; const fl = dx < 0;

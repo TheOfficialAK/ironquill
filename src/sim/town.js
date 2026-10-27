@@ -6,6 +6,7 @@ import { rng, hashSeed } from './rng.js';
 import { makeItem, sellPrice, canUse, score, slotFor, SLOTS } from './items.js';
 import { powerAt, SITES, siteById, blocked, dayNo, DAY, HOUR, siteLevel } from './realm.js';
 import { injured, guildLevel } from './hall.js';
+import { priceMult, shiftThreat } from './cult.js';
 
 /* the town's standing with the guild: 1 to 6, from renown */
 const STANDING = [0, 300, 3000, 20000, 100000, 400000];
@@ -13,13 +14,13 @@ export const STANDING_NAME = ['', 'Strangers', 'Known', 'Trusted', 'Honoured', '
 export function standing(g){ const r = (g.realm && g.realm.renown) || 0; let s = 1; for (let i = 1; i < STANDING.length; i++) if (r >= STANDING[i]) s = i + 1; return s; }
 export const nextStanding = g => STANDING[standing(g)] ?? null;
 /* prices grow with the guild's level, as gold found does */
-export const priceScale = g => powerAt(guildLevel(g)) / 720;
+export const priceScale = g => powerAt(guildLevel(g)) / 720 * priceMult(g);       // the Cult's fear raises prices from 70
 export const draughtPrice = g => Math.max(4, Math.round(30 * priceScale(g)));
 export const STABLE = [{name: 'On foot', cost: 0, speed: 1}, {name: 'A pack mule', cost: 800, speed: .85}, {name: 'A covered wagon', cost: 6000, speed: .72}, {name: 'A guild coach', cost: 40000, speed: .6}];
 export const mendCost = (g, h) => Math.max(5, Math.round(60 * priceScale(g) * Math.max(.2, ((h.injuredUntil || 0) - (g.clock || 0)) / DAY)));
 
 export function freshTown(){ return {v: 1, stock: [], stockAt: -1, draughts: 0, urgent: null, log: []}; }
-export function fixTown(g){ g.town = Object.assign(freshTown(), g.town || {}); return g.town; }
+export function fixTown(g){ const T = g.town || (g.town = {}), D = freshTown(); for (const k in D) if (T[k] === undefined) T[k] = D[k]; return T; }     // in place
 
 /* the merchant's shelf: six pieces at the guild's level, better with standing; restocked every two days */
 const RARS = [null, [['com', 6], ['unc', 4]], [['com', 4], ['unc', 5], ['rar', 2]], [['unc', 5], ['rar', 4], ['epi', .6]], [['unc', 3], ['rar', 5], ['epi', 1.5]], [['rar', 5], ['epi', 2.5], ['leg', .4]], [['rar', 4], ['epi', 3], ['leg', .8]]];
@@ -30,7 +31,7 @@ export function restock(g){
   for (let i = 0; i < 6; i++){
     const h = heroes.length ? r.pick(heroes) : null, slot = r.pick(SLOTS.filter(s => s !== 'ring2'));
     const it = makeItem(r, Math.max(1, lv + r.int(-1, 1)), 0, r.weighted(RARS[st]), h ? wantFor(h.cls, slot, r) : null);
-    it.uid = 'm' + day + '_' + i; it.price = Math.round(sellPrice(it) * 4); T.stock.push(it);
+    it.uid = 'm' + day + '_' + i; it.price = Math.round(sellPrice(it) * 4 * priceMult(g)); T.stock.push(it);
   }
 }
 const KITS = {knight: {weapon: ['sword', 'axe'], offhand: ['shield'], armour: 'plate'}, ranger: {weapon: ['bow'], offhand: ['quiver'], armour: 'leather'}, mage: {weapon: ['staff'], offhand: ['tome'], armour: 'cloth'}, cleric: {weapon: ['mace', 'staff'], offhand: ['shield', 'tome'], armour: 'cloth'}};
@@ -75,7 +76,7 @@ const URGENT = ['A farmer\'s boy went in after a dare.', 'Lights were seen movin
 /* a cleared urgent contract pays its bonus */
 export function urgentBonus(g, siteId, won){
   const T = fixTown(g); if (!won || !T.urgent || T.urgent.site !== siteId || T.urgent.until < g.clock) return 1;
-  T.urgent = null; return 1.5;
+  T.urgent = null; shiftThreat(g, -6, 'urgent'); return 1.5;
 }
 function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 export { siteLevel, HOUR };
