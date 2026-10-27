@@ -121,7 +121,9 @@ function raidView(){
   for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ raidStep(raidRun); if (want - raidRun.tick < 40) hallView.ingest(raidRun); }
   for (const f of raidRun.foes) if (!f.alive && !hallView.dead.has(f.id)) hallView.dead.set(f.id, 2);          // fell while nobody was watching
   // the camera follows the raiders, or the defenders once the raiders are gone
-  const up = raidRun.foes.filter(f => f.alive), pool = up.length ? up : raidRun.heroes;
+  // the camera follows the raiders on whichever level holds most of them (the hall above or the vault level below)
+  const zx = raidRun.d.raid.zoneX, all = raidRun.foes.filter(f => f.alive).length ? raidRun.foes.filter(f => f.alive) : raidRun.heroes.filter(h => !h.downed).length ? raidRun.heroes.filter(h => !h.downed) : raidRun.heroes;
+  const below = all.filter(e => e.x >= zx), pool = below.length * 2 >= all.length && below.length ? below : all.filter(e => e.x < zx);
   raidRun.cam = pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice();
   return raidRun;
 }
@@ -243,8 +245,9 @@ function frame(now){
   hud.mode = mode;
   if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.sync(guild, new Set(outNames())); hall.tick(guild, dt); hallView.tick(dt);
-    const rv = raidView(); hud.raidRun = rv;
-    hallView.draw(wg, rv || hall.view(), 1, now / 1000); hallView.drawLabels(ug, dev.ws / dev.us, ui.width); hud.tagHits = hallView.tagHits;
+    const rv = raidView(); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
+    let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); } else rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient();
+    hallView.draw(wg, hv, 1, now / 1000); hallView.drawLabels(ug, dev.ws / dev.us, ui.width); hud.tagHits = hallView.tagHits;
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
     town.sync(guild, new Set(outNames())); town.tick(guild, dt); townView.tick(dt);
     townView.draw(wg, town.view(guild), 1, now / 1000); townView.drawLabels(ug, dev.ws / dev.us, ui.width); hud.tagHits = townView.tagHits;
@@ -307,6 +310,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
   hud.onGuild = () => { saveGuild(); save(); };
   hud.onAnswer = yes => answer(yes);
   hud.onWatch = () => { hud.open(null); hud.modal = null; };
+  hud.onBelow = () => hall.toggleBelow();
   window.__iq = {get guild(){ return guild; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
     advance: secs => advance(secs), away: secs => beginAway(secs),
     // test harness: scouts from the strongest raider in the band now, the raid an hour later (uiaudit, screenshots)

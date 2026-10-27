@@ -1,9 +1,13 @@
-/* The guild hall as a place: the same top-down grid as the dungeons, with the rooms you have built furnished by tier,
-   rubble where nothing stands yet, and the heroes at home walking to wherever their duty takes them.
+/* The guild hall as a place: the grand hall of sim/hallgrid.js (it grows with the guild's rank), its rooms furnished by
+   tier, and the people in it going about their day: heroes training at the dummies and the archery butts, sparring,
+   building, resting in the tavern and the garden, sleeping in the barracks at night, guards standing watch in the vault
+   level below; and the hall's staff at work (the smith at the anvil, the cook at the hearth, the priest at the altar,
+   the scribe, the healer, the quartermaster, the gate wardens, the gardener). Daylight follows the hall clock.
    Cosmetic only: it reads the guild and never changes it, so it can use Math.random freely. */
 import { findPath } from '../sim/path.js';
-import { injured } from '../sim/hall.js';
-import { buildHall, W, H } from '../sim/hallgrid.js';
+import { injured, DAY } from '../sim/hall.js';
+import { buildHall } from '../sim/hallgrid.js';
+import { guardShift } from '../sim/vault.js';
 export { buildHall };
 import { moodWord } from '../sim/people.js';
 
@@ -19,64 +23,161 @@ const LINES = {
 const VOICE = {knight: 'K', ranger: 'R', mage: 'M', cleric: 'C'};
 const pick = a => a[Math.floor(Math.random()*a.length)];
 
+/* the hall's own people: where they work and what they do there (they appear once their room is built) */
+const STAFF = [
+  {id: 's_smith', name: 'Hadrik the smith', cls: 'knight', room: 'forge', act: 'hammer', say: ['Mind the sparks.', 'Good steel, this.', 'Bring me that blade.']},
+  {id: 's_cook', name: 'Nell the cook', cls: 'cleric', room: 'tavern', act: 'hearth', say: ['Stew\'s on!', 'Who ate the last loaf?', 'Wipe your boots.']},
+  {id: 's_priest', name: 'Brother Aldo', cls: 'cleric', room: 'chapel', act: 'pray', say: ['Light keep this house.', 'Peace, friend.', 'A candle for the fallen.']},
+  {id: 's_scribe', name: 'Mira the scribe', cls: 'mage', room: 'archive', act: 'read', say: ['Shh.', 'This ledger is a disgrace.', 'Fascinating. Truly.']},
+  {id: 's_healer', name: 'Old Ysa', cls: 'cleric', room: 'infirmary', act: 'tend', say: ['Lie still.', 'Drink this. All of it.', 'You\'ll mend.']},
+  {id: 's_qm', name: 'Dunmore, quartermaster', cls: 'ranger', room: 'vault', act: 'count', say: ['Four hundred and... start again.', 'Nobody touches the chests.', 'Counted twice. Short once.']},
+  {id: 's_maps', name: 'Tobiah the cartographer', cls: 'mage', room: 'maproom', act: 'read', say: ['The fen has moved again.', 'Ink. More ink.', 'North is up. Usually.']},
+  {id: 's_ward1', name: 'Gate warden', cls: 'knight', room: 'gate', act: 'stand', say: ['Halt. Oh, it\'s you.', 'All quiet.', 'Long watch.']},
+  {id: 's_ward2', name: 'Gate warden', cls: 'knight', room: 'gate', act: 'stand', say: ['Nothing on the road.', 'Rain later.', 'Keep moving.']},
+  {id: 's_garden', name: 'Pell the gardener', cls: 'ranger', room: 'garden', act: 'tend', say: ['The roses are up.', 'Mind the beds!', 'Weeds. Always weeds.']}
+];
+const night = hr => hr < 6 || hr >= 22;
+const SHOT_KIND = {ranger: 'arrow', mage: 'fireball', knight: 'arrow', cleric: 'arrow'};
+
 export class HallMap {
-  constructor(){ this.key = null; this.L = null; this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 4; }
-  /* where a hero's duty takes them, and what they do there */
-  placeFor(g, name, h){
-    const R = this.L.rooms, built = id => R[id] && R[id].tier > 0;
-    if (injured(g, h)) return {room: built('infirmary') ? 'infirmary' : built('barracks') ? 'barracks' : 'great', act: 'hurt'};
-    if (h.duty === 'build') return {room: g.project ? g.project.room : 'great', act: g.project ? 'build' : 'idle'};
-    if (h.duty === 'train') return {room: built('yard') ? 'yard' : 'great', act: built('yard') ? 'train' : 'idle'};
-    if (h.duty === 'rest'){ const opts = ['great', ...['tavern', 'chapel', 'barracks', 'archive'].filter(built)]; return {room: opts[(name.length + Math.floor(this.clock / 120)) % opts.length], act: 'rest'}; }
-    return {room: Math.random() < .5 ? 'great' : pick(['great', ...['tavern', 'trophy', 'yard'].filter(built)]), act: 'idle'};
+  constructor(){ this.key = null; this.L = null; this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 4; this.events = []; this.shots = []; this.clock = 0; this.below = false; }
+  /* activity spots, found from the furniture once per layout */
+  spots(){
+    const d = this.L.d, S = {dummy: [], butt: [], anvil: [], hearth: [], altar: [], desk: [], bunk: [], table: [], bench: [], post: (d.raid.posts || []).map(([x, y]) => [x + .5, y + .5])};
+    const free = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x];
+    const beside = (p, dirs) => { for (const [dx, dy] of dirs){ const x = Math.floor(p.x) + dx, y = Math.floor(p.y) + dy; if (free(x, y)) return [x + .5, y + .5]; } return null; };
+    for (const p of d.props){
+      const k = {f_dummy: 'dummy', f_butt: 'butt', ianvil: 'anvil', f_hearth: 'hearth', f_altar: 'altar', f_desk: 'desk', f_lectern: 'desk', f_bunk: 'bunk', f_table: 'table', f_bench: 'bench'}[p.type]; if (!k) continue;
+      if (k === 'bunk' || k === 'bench'){ S[k].push({at: [p.x, p.y], face: p}); continue; }
+      if (k === 'butt'){ for (const dx of [-6, -5, -4]){ const x = Math.floor(p.x) + dx, y = Math.floor(p.y); if (free(x, y)){ S.butt.push({at: [x + .5, y + .5], face: p}); break; } } continue; }
+      const at = beside(p, [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1]]); if (at) S[k].push({at, face: p});
+    }
+    return S;
   }
+  /* where someone goes and what they do there */
+  jobFor(g, w, h){
+    const R = this.L.rooms, built = id => R[id] && R[id].tier > 0, hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)), S = this.S, any = a => a.length ? pick(a) : null;
+    if (w.staff){ const st = w.staff, room = R[st.room] ? st.room : 'great';
+      if (st.act === 'hammer' && S.anvil.length) return {spot: any(S.anvil), act: 'hammer', dur: 12};
+      if (st.act === 'hearth'){ const hs = S.hearth.filter(s => this.inRoom(s.at, 'tavern')); if (hs.length) return {spot: pick(hs), act: 'idle', dur: 10}; }
+      if (st.act === 'pray' && S.altar.length) return {spot: any(S.altar), act: 'pray', dur: 14};
+      if (st.act === 'read'){ const ds = S.desk.filter(s => this.inRoom(s.at, room)); if (ds.length) return {spot: pick(ds), act: 'read', dur: 12}; }
+      return {room, act: st.act === 'stand' ? 'stand' : 'idle', dur: st.act === 'stand' ? 30 : 6 + Math.random()*8}; }
+    if (injured(g, h)){ const b = S.bunk.filter(s => this.inRoom(s.at, 'infirmary')); return b.length ? {spot: pick(b), act: 'sleep', dur: 30} : {room: built('barracks') ? 'barracks' : 'great', act: 'hurt', dur: 12}; }
+    if (h.duty === 'guard'){ const sh = this.shift; if (sh && sh.post.includes(w.name) && S.post.length) return {spot: {at: pick(S.post)}, act: 'stand', dur: 20 + Math.random()*20, below: true};
+      const b = S.bunk.filter(s => this.inRoom(s.at, 'barracks')); return b.length ? {spot: pick(b), act: 'sleep', dur: 40} : {room: 'great', act: 'idle', dur: 10}; }
+    if (night(hr) && h.duty !== 'build'){ const b = S.bunk.filter(s => this.inRoom(s.at, 'barracks')); if (b.length) return {spot: pick(b), act: 'sleep', dur: 40}; }
+    if (h.duty === 'build') return {room: g.project ? g.project.room : 'great', act: g.project ? 'build' : 'idle', dur: 6 + Math.random()*6};
+    if (h.duty === 'train' && built('yard')){
+      const ranged = w.cls === 'ranger' || w.cls === 'mage';
+      if (ranged && S.butt.length) return {spot: pick(S.butt), act: 'shoot', dur: 10 + Math.random()*8};
+      // a sparring partner if another hero is training, otherwise a dummy
+      const mate = [...this.walkers.values()].find(o => o !== w && o.job && o.job.act === 'spar' && !o.job.mate);
+      if (mate && Math.random() < .6){ mate.job.mate = w; return {spot: {at: [mate.x + 1.2, mate.y]}, act: 'spar', mate, dur: 10}; }
+      if (S.dummy.length && Math.random() < .7) return {spot: pick(S.dummy), act: 'strike', dur: 8 + Math.random()*8};
+      return {room: 'yard', act: 'spar', dur: 8};
+    }
+    if (h.duty === 'rest' || hr >= 18){
+      const opts = [['tavern', 'table'], ['chapel', 'bench'], ['garden', null], ['great', 'table'], ['court', null]].filter(([id]) => id === 'garden' || id === 'court' || id === 'great' || built(id));
+      const [room, kind] = pick(opts), seats = kind ? S[kind].filter(s => this.inRoom(s.at, room)) : [];
+      if (seats.length) return {spot: pick(seats), act: kind === 'bench' && room === 'chapel' ? 'pray' : 'sit', dur: 10 + Math.random()*12};
+      return {room, act: 'rest', dur: 6 + Math.random()*8};
+    }
+    return {room: pick(['great', 'great', 'court', 'garden', ...['tavern', 'trophy', 'yard'].filter(built)]), act: 'idle', dur: 4 + Math.random()*7};
+  }
+  inRoom([x, y], id){ const r = this.L.rooms[id]; return !!r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }
   spot(room){
-    const r = this.L.rooms[room], d = this.L.d;
-    for (let n = 0; n < 30; n++){ const x = r.x + Math.floor(Math.random()*r.w), y = r.y + Math.floor(Math.random()*r.h); if (!d.block[y*d.W + x]) return [x + .5, y + .5]; }
-    return [r.x + 2.5, r.y + 2.5];
+    const r = this.L.rooms[room] || this.L.rooms.great, d = this.L.d;
+    for (let n = 0; n < 40; n++){ const x = r.x + Math.floor(Math.random()*r.w), y = r.y + Math.floor(Math.random()*r.h); if (d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x]) return [x + .5, y + .5]; }
+    return [r.x + 1.5, r.y + 1.5];
   }
-  /* bring the map in line with the guild: rebuild when rooms change, and keep a walker for every hero at home */
+  /* a path, taking the treasure room's stairs between the hall and the vault level when needed */
+  route(w, tx, ty){
+    const d = this.L.d, P = d.raid, z = w.x >= P.zoneX ? 1 : 0, zt = tx >= P.zoneX ? 1 : 0;
+    if (z === zt) return findPath(d, w.x, w.y, tx, ty) || null;
+    const [sx, sy] = z ? P.landing : P.stairsUp; const p = findPath(d, w.x, w.y, sx + .5, sy + .5) || [];
+    p.push(['stairs', z]); return p;
+  }
+  /* bring the map in line with the guild: rebuild when rooms, the rank or the project change; a walker for everyone home */
   sync(g, away){
-    const key = JSON.stringify([g.rooms, g.project && g.project.room]);
-    if (key !== this.key){ this.key = key; this.L = buildHall(g); for (const w of this.walkers.values()){ w.path = null; w.wait = 0; } }
-    const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n));
-    for (const [n, h] of home) if (!this.walkers.has(n)){ const [x, y] = this.spot('gate'); this.walkers.set(n, {id: 'h_' + n, name: n, cls: h.cls, gear: h.gear, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: Math.random()*2}); }
-    for (const n of [...this.walkers.keys()]) if (!home.some(([m]) => m === n)) this.walkers.delete(n);
+    const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank]);
+    if (key !== this.key){ this.key = key; this.L = buildHall(g); this.S = this.spots(); this.shots = []; for (const w of this.walkers.values()){ w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
+    const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.shift = guardShift(g, hr, [...away]);
+    const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
+    const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
+    for (const [n, h] of home) if (!this.walkers.has(n)){ const [x, y] = gate(); this.walkers.set(n, this.walker('h_' + n, n, h.cls, h.gear, x, y)); }
+    for (const st of STAFF){ const here = st.room === 'gate' || st.room === 'garden' || (R[st.room] && R[st.room].tier > 0);
+      if (here && !this.walkers.has(st.id)){ const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; this.walkers.set(st.id, w); }
+      if (!here) this.walkers.delete(st.id); }
+    for (const k of [...this.walkers.keys()]) if (!this.walkers.get(k).staff && !home.some(([m]) => m === k)) this.walkers.delete(k);
     for (const [n, h] of home){ const w = this.walkers.get(n); w.gear = h.gear; w.cls = h.cls; w.mood = h.mood; }
   }
+  walker(id, name, cls, gear, x, y){ return {id, name, cls, gear, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}, path: null, wait: Math.random()*2, job: null, t: 0}; }
   tick(g, dt){
-    this.clock = (this.clock || 0) + dt;
-    for (const [n, w] of this.walkers){ const h = g.heroes[n]; if (!h) continue;
-      w.px = w.x; w.py = w.y;
-      if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), sp = 1.6*dt;
+    this.clock += dt; this.events = [];
+    for (const [k, w] of this.walkers){ const h = w.staff ? null : g.heroes[k]; if (!w.staff && !h) continue;
+      w.px = w.x; w.py = w.y; for (const a of ['atk', 'hit', 'cast']) w.anim[a] = Math.max(0, w.anim[a] - dt);
+      if (w.path && w.path.length){ const step = w.path[0];
+        if (step[0] === 'stairs'){ const P = this.L.d.raid, [ox, oy] = step[1] ? P.stairsUp : P.landing; w.x = w.px = ox + (step[1] ? .5 : 1.5); w.y = w.py = oy + 1.5; w.path.shift();
+          if (w.job && w.job.go){ const p = findPath(this.L.d, w.x, w.y, w.job.go[0], w.job.go[1]); if (p) w.path.push(...p); } continue; }
+        const [tx, ty] = step, dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), sp = 1.6*dt;
         if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); } else { w.x += dx/dist*sp; w.y += dy/dist*sp; }
-        w.facing = (dx - dy) >= 0 ? 1 : -1; w.anim.walk += dt; w.anim.work = null; continue; }
-      const p = this.placeFor(g, n, h);
-      w.anim.work = p.act === 'build' ? 'pry' : p.act === 'train' && Math.random() < .5 ? 'rummage' : null;
-      w.downed = false;
-      if ((w.wait -= dt) > 0) continue;
-      const [tx, ty] = this.spot(p.room); w.path = findPath(this.L.d, w.x, w.y, tx, ty) || null; w.act = p.act;
-      w.wait = p.act === 'build' || p.act === 'train' ? 5 + Math.random()*6 : p.act === 'hurt' ? 12 + Math.random()*8 : 3 + Math.random()*7;
+        w.facing = (dx - dy) >= 0 ? 1 : -1; w.anim.walk += dt; w.anim.work = null; w.downed = false; continue; }
+      const J = w.job;
+      if (!J || (w.t += dt) > J.dur){
+        // the next thing to do, and the walk there
+        w.t = 0; w.downed = false; w.anim.work = null; if (J && J.mate) J.mate = null;
+        const nj = this.jobFor(g, w, h); w.job = nj;
+        const [tx, ty] = nj.spot ? nj.spot.at : this.spot(nj.room); nj.go = [tx, ty];
+        w.path = this.route(w, tx, ty); continue; }
+      // at work
+      const face = p => { if (p) w.facing = (p.x - w.x - (p.y - w.y)) > 0 ? 1 : -1; };
+      if (J.spot && J.spot.face && J.act !== 'sleep') face(J.spot.face);
+      if (J.act === 'sleep' && J.spot){ w.x = w.px = J.spot.at[0]; w.y = w.py = J.spot.at[1]; w.downed = true; continue; }
+      if (J.act === 'build') w.anim.work = 'pry';
+      else if (J.act === 'read' || J.act === 'count' || J.act === 'tend') w.anim.work = Math.random() < .02 ? null : 'browse';
+      else if (J.act === 'pray'){ if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 7 + Math.random()*4; this.events.push({type: 'pray', id: w.id}); } }
+      else if (J.act === 'hammer' || J.act === 'strike' || J.act === 'spar'){
+        if (J.act === 'spar' && J.mate) face(J.mate);
+        if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = (J.act === 'hammer' ? .6 : .9) + Math.random()*.6; w.anim.atk = .3; if (J.act !== 'hammer') this.events.push({type: 'swing', id: w.id});
+          if (J.act === 'spar' && J.mate && Math.random() < .5) J.mate.anim.hit = .15; } }
+      else if (J.act === 'shoot' && J.spot.face){ if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 1.6 + Math.random()*1.2; w.anim.cast = .35; const t = J.spot.face, kind = SHOT_KIND[w.cls];
+        this.shots.push({x: w.x, y: w.y, px: w.x, py: w.y, z: .8, tx: t.x + (Math.random() - .5)*.3, ty: t.y, kind, speed: kind === 'fireball' ? 7 : 11, burst: kind === 'fireball'}); } }
+      else if (J.act === 'idle' || J.act === 'rest' || J.act === 'stand'){ if (Math.random() < dt*.15) w.facing = -w.facing; }
     }
+    // arrows and fireballs at the butts
+    for (const s of this.shots){ s.px = s.x; s.py = s.y; const dx = s.tx - s.x, dy = s.ty - s.y, l = Math.hypot(dx, dy), st = s.speed*dt;
+      if (l <= st){ s.done = true; if (s.burst) this.events.push({type: 'burst', x: s.tx, y: s.ty}); } else { s.x += dx/l*st; s.y += dy/l*st; } }
+    this.shots = this.shots.filter(s => !s.done);
     // now and then someone says something about what they are doing
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.5);
-    if ((this.chat -= dt) <= 0 && this.walkers.size){ this.chat = 5 + Math.random()*7;
-      const w = pick([...this.walkers.values()].filter(q => !this.bubbles.some(b => b.id === q.id))); if (w){
-        const h = g.heroes[w.name], act = injured(g, h) ? 'hurt' : w.act || 'idle', v = VOICE[w.cls] || 'K';
-        let text = pick(LINES[act][v]); const mw = moodWord(h.mood || 0); if (mw === 'Shaken' || mw === 'Uneasy') text = pick(['Can\'t stop thinking about down there.', 'I\'m fine. Really.', 'Bad dreams again.']); else if (mw === 'Inspired' && Math.random() < .4) text = pick(['What a guild this is.', 'Send us out again!', 'I feel like I could fight a dragon.']);
+    if ((this.chat -= dt) <= 0 && this.walkers.size){ this.chat = 4 + Math.random()*6;
+      const w = pick([...this.walkers.values()].filter(q => !q.downed && !q.path && !this.bubbles.some(b => b.id === q.id))); if (w){
+        let text;
+        if (w.staff) text = pick(w.staff.say);
+        else { const h = g.heroes[w.name]; if (!h) return; const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle', v = VOICE[w.cls] || 'K';
+          text = pick(LINES[act][v]); const mw = moodWord(h.mood || 0); if (mw === 'Shaken' || mw === 'Uneasy') text = pick(['Can\'t stop thinking about down there.', 'I\'m fine. Really.', 'Bad dreams again.']); else if (mw === 'Inspired' && Math.random() < .4) text = pick(['What a guild this is.', 'Send us out again!', 'I feel like I could fight a dragon.']);
+          if (w.job && w.job.below && Math.random() < .5) text = pick(['Quiet down here.', 'Nobody gets past me.', 'I can hear the damp.']); }
         this.bubbles.push({id: w.id, text, t: 0}); } }
   }
+  /* daylight in the hall by the hour; the vault level is always dark */
+  ambient(){ if (this.below) return 'rgb(84,78,102)'; const hr = this.hour || 12, k = hr >= 7 && hr < 18 ? 1 : hr >= 5 && hr < 7 ? (hr - 5)/2 : hr >= 18 && hr < 21 ? 1 - (hr - 18)/3 : 0;
+    const mix = (a, b) => Math.round(a + (b - a)*k); return `rgb(${mix(78, 196)},${mix(72, 184)},${mix(102, 164)})`; }
   /* the stand-in run the world view draws */
   view(focus){
-    const L = this.L, heroes = [...this.walkers.values()];
-    if (!this.cam){ const r = L.rooms.great; this.cam = [r.x + r.w/2, r.y + 3]; }
+    const L = this.L, heroes = [...this.walkers.values()], d = L.d;
+    if (!this.cam){ const r = L.rooms.great; this.cam = [r.x + r.w/2, r.y + r.h - 3]; }
     if (focus && L.rooms[focus]){ const r = L.rooms[focus]; this.cam = [r.x + r.w/2, r.y + r.h/2]; }
-    const tags = Object.values(L.rooms).filter(r => r.id !== 'great' && r.id !== 'gate').map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: r.x + r.w/2, y: r.y}));
-    return {d: L.d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags};
+    this.below = this.cam[0] >= d.raid.zoneX;
+    const tags = Object.values(L.rooms).filter(r => r.max).map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: r.x + r.w/2, y: r.y}));
+    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, ambient: this.ambient()};
   }
-  /* move the camera by a drag on screen (world pixels), kept over the hall */
+  /* go down to the vault level, or back up to the hall */
+  toggleBelow(){ const L = this.L; if (!L) return; const d = L.d, below = this.cam && this.cam[0] >= d.raid.zoneX;
+    if (below){ const r = L.rooms.vault; this.cam = [r.x + r.w/2, r.y + r.h/2]; } else { const r = L.rooms.approach || L.rooms.landing; this.cam = [r.x + r.w/2, r.y + r.h/2]; } }
+  /* move the camera by a drag on screen (world pixels), kept over the map */
   pan(sx, sy){
-    if (!this.cam) return; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2;
-    this.cam[0] = Math.max(2, Math.min(W - 2, this.cam[0] - dX)); this.cam[1] = Math.max(2, Math.min(H - 2, this.cam[1] - dY));
+    if (!this.cam || !this.L) return; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2, d = this.L.d;
+    this.cam[0] = Math.max(2, Math.min(d.W - 2, this.cam[0] - dX)); this.cam[1] = Math.max(2, Math.min(d.H - 2, this.cam[1] - dY));
   }
 }

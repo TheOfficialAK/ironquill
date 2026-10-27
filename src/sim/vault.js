@@ -125,7 +125,7 @@ function startRaid(g, hr, away){
   R.plan = null;
   const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = Math.max(3, Math.min(6, q.heroes.length - r.int(0, 1)));
   const raiders = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv}));
-  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rooms: {...(g.rooms || {})}, vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), raiders,
+  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), raiders,
     rival: {id: q.id, name: q.name, cols: q.banner.cols}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {})};
   const run = resolveRaid(inputs);
   R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols};

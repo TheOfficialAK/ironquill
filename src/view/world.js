@@ -148,11 +148,13 @@ export class WorldView {
       if (!exp[r*d.W + c]) continue; cells.push([c, r, x, y]);
     }
     // floors
+    const FKP = ['if', 'hf', 'pf', 'cf', 'gr', 'sf'];                       // the hall's floors: flagstones, planks, cobbles, grass, sand
+    const fp = (c, r) => FKP[d.fk ? d.fk[r*d.W + c] : 0] || 'if';
     for (const [c, r, x, y] of cells){
       const t = at(c, r);
-      if (t === TILE.FLOOR || t === TILE.GATE) spr(g, `if_${c % 4}_${r % 4}`, x, y);
+      if (t === TILE.FLOOR || t === TILE.GATE) spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y);
       else if (t === TILE.WATER) spr(g, 'iwater', x, y);
-      else if (t === TILE.STAIRS){ spr(g, `if_${c % 4}_${r % 4}`, x, y); for (let s = 0; s < 4; s++){ g.fillStyle = `rgba(6,5,8,${.3 + s*.17})`; g.beginPath(); g.moveTo(x - 16 + s*4, y + 8 + s*2); g.lineTo(x + s*4, y + s*2); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.closePath(); g.fill(); } }
+      else if (t === TILE.STAIRS){ spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y); for (let s = 0; s < 4; s++){ g.fillStyle = `rgba(6,5,8,${.3 + s*.17})`; g.beginPath(); g.moveTo(x - 16 + s*4, y + 8 + s*2); g.lineTo(x + s*4, y + s*2); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.closePath(); g.fill(); } }
     }
     // contact shade where floor meets the back walls
     g.fillStyle = 'rgba(10,8,12,.35)';
@@ -187,8 +189,9 @@ export class WorldView {
       if (!near) continue;
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
       if (!front && !behind && !seenFloor(c + 1, r - 1) && !seenFloor(c - 1, r + 1)) continue;
-      if (front && !behind) add(c + r + 1, () => spr(g, 'iw_' + ((c*7 + r*3) % 4), x, y - WALL));
-      else add(c + r + 1, () => spr(g, 'iws_' + ((c + r) % 2), x, y - 8));
+      const hw = d.wk && d.wk[r*d.W + c];                                   // the hall's dressed stone, or the crypt's rough walls
+      if (front && !behind) add(c + r + 1, () => spr(g, (hw ? 'hw_' : 'iw_') + ((c*7 + r*3) % 4), x, y - WALL));
+      else add(c + r + 1, () => spr(g, (hw ? 'hws_' : 'iws_') + ((c + r) % 2), x, y - 8));
     }
     // gates: iron bars standing on the gate cells until opened
     if (!run.gateOpen) for (const [c, r] of d.gates){ if (!exp[r*d.W + c]) continue; const [x, y] = S(c, r);
@@ -253,7 +256,7 @@ export class WorldView {
 
     // ---------------- light
     const L = this.light.getContext('2d');
-    L.globalCompositeOperation = 'source-over'; L.fillStyle = 'rgb(74,68,88)'; L.fillRect(0, 0, W, H);
+    L.globalCompositeOperation = 'source-over'; L.fillStyle = run.ambient || 'rgb(74,68,88)'; L.fillRect(0, 0, W, H);
     L.globalCompositeOperation = 'lighter';
     const lamp = (x, y, r, c, a) => { const gr = L.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(.55, `rgba(${c},${a*.45})`); gr.addColorStop(1, `rgba(${c},0)`); L.fillStyle = gr; L.save(); L.translate(x, y); L.scale(1, .62); L.translate(-x, -y); L.fillRect(x - r, y - r, r*2, r*2); L.restore(); };
     { const [x, y] = S(cx, cy); lamp(x, y - 8, 240, '255,214,160', 1); }

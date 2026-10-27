@@ -11,7 +11,7 @@ import { hasTrait, restingMood, moodEvent, moodDrift, bondEvent, bond } from './
 import { note, chooseTalk, cutLine, resumeLine, talkBond } from './talk.js';
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
-import { buildHall, RAID } from './hallgrid.js';
+import { buildHall } from './hallgrid.js';
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
 export const DT = 0.05;
@@ -449,7 +449,11 @@ function hurt(run, src, tgt, amount, kind){
   const raw = kind === 'mech' || kind === 'rot' || kind === 'thorns';
   if (tgt.immune){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; }
   const hero = src && src.team === 0 ? src : null;
-  if (hero && !raw) amount *= hero.lvF || 1;                       // a hero above the dungeon's level hits harder, one below softer
+  if (hero && !raw) amount *= hero.lvF || 1;
+  // a raid on the hall: the guild fights on ground it knows (HOME), and each defender's first blow comes from cover
+  if (run.raid && !raw){ if (hero){ amount *= HOME; if (hero.ambush){ hero.ambush = false; amount *= AMBUSH; tgt.cd = Math.max(tgt.cd || 0, .8);
+      if (!run.raid.ambushed){ run.raid.ambushed = true; logLine(run, `Ambush! ${hero.name} strikes from cover.`, 'gold'); } } }
+    else if (tgt.team === 0) amount /= HOME; }                       // a hero above the dungeon's level hits harder, one below softer
   const arm = tgt.team === 0 ? Math.min(.6, (k.armour || 0) + stat(tgt, 'armour')) : (k.armour || 0) * (1 - Math.min(.6, stat(hero, 'pierce')));
   let dmg = raw ? Math.round(amount) : Math.max(1, Math.round(amount * (1 - arm)));
   let blocked = false, crit = false;
@@ -1274,57 +1278,74 @@ function stageBoss(run, kit){
 }
 
 /* ------------------------------------------------------------------ a raid on the hall
-   The same engine on the hall's grid: raiders come in at the foot of the gate court, break the treasure room's iron door,
-   loot and run for it. Guards on post hold the treasure room; heroes asleep or at home come when the alarm goes up. The
-   defenders fight with the heroes' own minds; the raiders fight like foes and think about the loot. Seeded and replayable
-   from its inputs (the guild's defenders, the raiders, the treasure room's level), like a contract. */
+   The same engine on the hall's grid. Raiders come up the road, cross the courtyard and the great hall, go down the
+   treasure room's stairs to the vault level, get past its approach (guard alcoves, spike traps), break the iron door,
+   find their way through the labyrinth, loot the treasure chamber and run for it. The guild fights at home: it knows
+   the ground and the raiders don't, so defenders always hit harder and take less (HOME), each gets one ambush strike
+   from cover, and raiders move warily. Guards on post wait in the approach's alcoves; the off shift and the heroes at
+   home come when the alarm goes up. Seeded and replayable from its inputs, like a contract. */
 const RAIDER = {knight: 'r_knight', ranger: 'r_ranger', mage: 'r_mage', cleric: 'r_cleric'};
+export const HOME = 1.2, AMBUSH = 1.8, WARY = .88;
 export function newRaid(o){
-  const seed = o.seed >>> 0, L = buildHall({rooms: o.rooms || {}}, {raid: true}), d = L.d, vt = o.vt || 0;
-  const run = {seed, raid: {vt, alarm: null, door: vt ? {hp: 0, max: 0} : null, escaped: [], sealed: [], collapsed: false, done: false, endT: 0, rival: o.rival || {}, total: (o.raiders || []).length},
+  const seed = o.seed >>> 0, L = buildHall({rooms: o.rooms || {}, realm: {rank: o.rank || 'F'}}, {raid: true}), d = L.d, P = d.raid, vt = o.vt || 0;
+  const run = {seed, raid: {vt, alarm: null, door: P.door ? {hp: 0, max: 0} : null, escaped: [], sealed: [], collapsed: false, done: false, endT: 0, rival: o.rival || {}, total: (o.raiders || []).length,
+      chamber: L.rooms.chamber.idx, maze: L.rooms.maze ? L.rooms.maze.idx : -1, hall: L.rooms.great.idx},
     grade: 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the hall',
     r: rng(hashSeed(seed, 'raid')), br: rng(hashSeed(seed, 'raidtalk')), heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: o.potions != null ? o.potions : 4, pot_mp: 0, bandage: 0, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},
-    gold: 0, slain: 0, items: [], upgrades: 0, state: 'raid', busy: null, nextId: 1, gateOpen: !vt, deathmark: false, result: null,
+    gold: 0, slain: 0, items: [], upgrades: 0, state: 'raid', busy: null, nextId: 1, gateOpen: !P.door, deathmark: false, result: null,
     heard: new Set(), talk: {cur: null, next: 99, themes: new Set(), solo: new Set()}, ctx: [], know: Object.assign({}, o.know || {}), met: new Set(), zones: [], nextZone: 1,
     charter: Object.assign({}, CHARTER, o.charter || {}), bonds: Object.assign({}, o.bonds || {}), memory: [], bb: [], notables: [], focus: {},
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}, inFight: false, d,
-    explored: L.explored, visible: new Uint8Array(d.W*d.H).fill(1), tags: Object.values(L.rooms).filter(r => r.id !== 'great' && r.id !== 'gate').map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, x: r.x + r.w/2, y: r.y}))};
+    explored: L.explored, visible: new Uint8Array(d.W*d.H).fill(1), tags: hallTags(L)};
   run.gs = powerAt(run.level) / 720; run.ns = numScale(run.level); run.trail = []; run.heading = [0, -1]; run.order = [];
-  const V = L.rooms.vault; run.raid.vault = V.idx; run.raid.loot = [V.x + 2.5, V.y + 2.5];
-  const r = run.r, spotIn = (room, i) => { const R = L.rooms[room] && (L.rooms[room].tier > 0 || room === 'great' || room === 'vault') ? L.rooms[room] : L.rooms.great;
-    for (let n = 0; n < 40; n++){ const x = R.x + ((i*3 + n*7) % R.w), y = R.y + ((i*2 + n*3) % R.h); if (!d.block[y*d.W + x] && !(x === RAID.door[0] && y === RAID.door[1])) return [x + .5, y + .5]; }
-    return [R.x + 2.5, R.y + 2.5]; };
-  // the defenders, each where their duty had them when the raiders came
+  run.raid.loot = P.loot;
+  const r = run.r, spotIn = (room, i) => { const R0 = L.rooms[room], R = R0 && (R0.tier > 0 || room === 'great' || room === 'court') ? R0 : L.rooms.great;
+    for (let n = 0; n < 60; n++){ const x = R.x + ((i*3 + n*7) % R.w), y = R.y + ((i*2 + n*3) % R.h); if (d.tiles[y*d.W + x] === T.FLOOR && !d.block[y*d.W + x]) return [x + .5, y + .5]; }
+    return [R.x + 1.5, R.y + 1.5]; };
+  // the defenders, each where their duty had them when the raiders came; guards wait in the alcoves of the approach
+  let post = 0;
   (o.defenders || []).forEach((p, i) => {
     const c = CLASSES[p.cls], gr = rng(hashSeed(seed, 'kit', p.name));
     const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
       hp: c.hp, maxHp: c.hp, mult: 1, cd: 0, cd2: 0, cd3: 0, alive: true, downed: false, dead: false, facing: 1, path: null, pathT: 0,
       anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null, traits: p.traits || [],
       gear: kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .6, baseAcumen: p.acumen || .6,
-      bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, post: p.post, room: p.room, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}};
+      bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, post: p.post, room: p.room, ambush: true, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}};
     h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h); h.hp = h.maxHp;
-    const [x, y] = p.post === 'guard' ? spotIn('vault', i + 1) : spotIn(p.room || 'great', i);
+    const [x, y] = p.post === 'guard' ? (P.posts.length ? P.posts[post++ % P.posts.length].map(v => v + .5) : spotIn('chamber', i)) : spotIn(p.room || 'great', i);
     h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; h.resp = null;
     run.heroes.push(h);
   });
-  // the raiders, in a file up the gate court
-  const [ex, ey] = RAID.entry;
+  // the raiders, in a file up the road
+  const [ex, ey] = P.entry;
   (o.raiders || []).forEach((q, i) => {
     const kind = RAIDER[q.cls] || 'r_knight', k = FOES[kind], sc = levelFactor(q.lv, run.level) * (o.tune || 1);
     const f = {id: run.nextId++, team: 1, kind, name: q.name || k.name, sprite: null, cls: q.cls, gear: starterKit(rng(hashSeed(seed, 'raider', i)), q.cls, q.lv), lv: q.lv,
-      x: ex + .5 + (i % 2), y: ey + .5 + Math.floor(i / 2)*.9, px: 0, py: 0, room: -1, hp: Math.round(k.hp*sc), maxHp: Math.round(k.hp*sc), scale: sc, cd: r.range(0, 1), cd2: 2,
+      x: ex + .5 + (i % 2), y: ey + .5 - Math.floor(i / 2)*.9, px: 0, py: 0, room: -1, hp: Math.round(k.hp*sc), maxHp: Math.round(k.hp*sc), scale: sc, cd: r.range(0, 1), cd2: 2,
       alive: true, aware: true, facing: -1, boss: false, elite: true, lt: false, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0,
       phase: 'in', loot: 0, carry: false, maze: null, banner: o.rival && o.rival.cols};
-    f.px = f.x; f.py = f.y; f.y = Math.min(f.y, d.H - .5); f.py = f.y;
-    run.foes.push(f);
+    f.px = f.x; f.py = f.y; run.foes.push(f);
   });
   if (run.raid.door){ const tot = run.foes.reduce((a, f) => a + f.maxHp, 0); run.raid.door.hp = run.raid.door.max = Math.round(tot * .45); }
-  if (vt >= 3){ run.raid.alarm = 0; logLine(run, 'The ward on the treasure room flares: raiders in the hall!', 'warn'); }
+  if (vt >= 3){ run.raid.alarm = 0; logLine(run, 'The ward on the treasure room flares: raiders at the gate!', 'warn'); }
   else logLine(run, `Raiders under ${(o.rival && o.rival.name) || 'a rival banner'} slip in at the gate.`, 'warn');
   return run;
 }
-const inVault = (run, e) => cellRoom(run, e.x, e.y) === run.raid.vault;
+/* the room plates the hall view shows, for the raid's replay */
+export function hallTags(L){ return Object.values(L.rooms).filter(r => r.name && r.max).map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, x: r.x + r.w/2, y: r.y})); }
+const zoneOf = (run, e) => e.x >= run.d.raid.zoneX ? 1 : 0;
+/* walk toward a point, taking the treasure room's stairs when it is on the other level (hall above, vault level below) */
+function travel(run, e, tx, ty, speed, opts){
+  const P = run.d.raid, z = zoneOf(run, e), zt = tx >= P.zoneX ? 1 : 0;
+  if (z === zt) return moveToward(run, e, tx, ty, speed, opts);
+  const [sx, sy] = z ? P.landing : P.stairsUp;
+  if (Math.hypot(sx + .5 - e.x, sy + .5 - e.y) < .9){
+    const [ox, oy] = z ? P.stairsUp : P.landing, [nx, ny] = z ? [ox + .5, oy + 1.5] : [ox + 1.5, oy + 1.5];
+    e.x = e.px = nx; e.y = e.py = ny; e.path = null; e.pathT = 0; run.events.push({type: 'stairs', id: e.id}); return false; }
+  moveToward(run, e, sx + .5, sy + .5, speed, {near: .5}); return false;
+}
+const inRoom = (run, e, idx) => idx >= 0 && cellRoom(run, e.x, e.y) === idx;
 function raiseAlarm(run, why, who){
   const R = run.raid; if (R.alarm != null) return; R.alarm = run.t;
   logLine(run, why, 'warn'); if (who) bubble(run, who, run.br.pick(['Raiders! To the vault!', 'We have company!', 'Intruders! Wake the hall!']), 2.4);
@@ -1332,11 +1353,11 @@ function raiseAlarm(run, why, who){
 /* when each defender gets moving: guards on post at once, the sleepers soon, the rest of the hall a little later */
 function respond(run, h){
   const R = run.raid; if (R.alarm == null) return false;
-  if (h.resp == null) h.resp = R.alarm + (h.post === 'guard' ? 0 : h.post === 'sleep' ? 3 + run.r()*2 : 4 + run.r()*4);
+  if (h.resp == null) h.resp = R.alarm + (h.post === 'guard' ? 0 : h.post === 'sleep' ? 3 + run.r()*2 : 2 + run.r()*3);
   return run.t >= h.resp;
 }
 function raiderAct(run, f){
-  const R = run.raid, d = run.d, k = FOES[f.kind], heroes = standing(run);
+  const R = run.raid, d = run.d, P = d.raid, k = FOES[f.kind], heroes = standing(run), sp = k.speed*(f.phase === 'out' ? 1.05 : WARY);
   f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'thorns'); if (!f.alive) return; }
   // a cleric keeps the others on their feet
@@ -1347,36 +1368,38 @@ function raiderAct(run, f){
   const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && sees(f.target) ? f.target : null;
   const struck = T0 && dist(T0, f) < 7 && f.phase !== 'out' ? T0 : null, tgt = (f.taunt > 0 && T0) || foe || struck;
   if (tgt){ raiderFight(run, f, tgt, k); return; }
-  // the labyrinth: a raider who comes through the door loses the others in the turns
-  if (f.maze != null && f.maze > 0){ f.maze -= DT; if (!f.mazeTo || Math.hypot(f.mazeTo[0] - f.x, f.mazeTo[1] - f.y) < .4){ const V = d.rooms[R.vault]; f.mazeTo = [V.x + .5 + run.r.int(0, V.w - 1), V.y + .5 + run.r.int(0, V.h - 1)]; }
-    moveToward(run, f, f.mazeTo[0], f.mazeTo[1], k.speed*.7, {near: .3}); return; }
+  // the labyrinth: a raider loses the others in the turns and wanders a while
+  if (inRoom(run, f, R.maze) && f.maze == null && f.phase === 'in') f.maze = 3 + run.r()*9;
+  if (f.maze != null && f.maze > 0 && P.maze){ f.maze -= DT; const M = P.maze;
+    if (!f.mazeTo || Math.hypot(f.mazeTo[0] - f.x, f.mazeTo[1] - f.y) < .4){ for (let n = 0; n < 20; n++){ const x = M.x + run.r.int(0, M.w - 1), y = M.y + run.r.int(0, M.h - 1); if (d.tiles[y*d.W + x] === T.FLOOR){ f.mazeTo = [x + .5, y + .5]; break; } } }
+    if (f.mazeTo) moveToward(run, f, f.mazeTo[0], f.mazeTo[1], sp*.8, {near: .3}); return; }
   if (f.phase === 'in'){
     if (R.door && !run.gateOpen){
-      const [dx, dy] = RAID.door, tx = dx - .5, ty = dy + .5;
-      if (Math.hypot(tx - f.x, ty - f.y) > 1.2){ moveToward(run, f, tx, ty, k.speed, {near: 1}); return; }
-      // at the door: everyone hacks at it; the noise wakes the hall
-      if (R.alarm == null) raiseAlarm(run, 'Steel rings on the treasure room door. The hall wakes!');
+      const [dx, dy] = P.door, tx = dx - .5, ty = dy + .5;
+      if (zoneOf(run, f) === 0 || Math.hypot(tx - f.x, ty - f.y) > 1.2){ travel(run, f, tx, ty, sp, {near: 1}); return; }
+      // at the door: everyone hacks at it; the noise carries up the stairs
+      if (R.alarm == null) raiseAlarm(run, 'Steel rings on the vault door below. The hall wakes!');
       f.facing = 1; if (f.cd <= 0){ f.cd = k.rate; f.anim.atk = .3; run.events.push({type: 'swing', id: f.id}); R.door.hp -= roll(run, k.dmg)*f.scale*(k.proj ? .5 : 1);
         if (R.door.hp <= 0){ run.gateOpen = true; for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; run.events.push({type: 'gate'}); logLine(run, 'The iron door gives way.', 'bad'); for (const h of run.heroes) h.path = null; } }
       return;
     }
-    if (inVault(run, f)){
-      if (R.vt >= 5 && !R.collapsed){ R.collapsed = true; f.sealed = true; f.alive = false; R.sealed.push(f); run.events.push({type: 'dust', x: f.x, y: f.y}); run.foes = run.foes.filter(q => q !== f);
-        logLine(run, 'The deep vault\'s ceiling drops: a raider is sealed in!', 'gold'); return; }
-      if (R.vt >= 4 && f.maze == null){ f.maze = 2 + run.r()*10; return; }
-      if (R.alarm == null) raiseAlarm(run, 'Someone is in the treasure room!');
-    }
+    // the deep vault's ceiling comes down on the first raider through its passage
+    if (P.collapse && !R.collapsed && Math.hypot(P.collapse[0] + .5 - f.x, P.collapse[1] + .5 - f.y) < .8){
+      R.collapsed = true; f.sealed = true; f.alive = false; R.sealed.push(f); run.events.push({type: 'dust', x: f.x, y: f.y}); run.foes = run.foes.filter(q => q !== f);
+      logLine(run, 'The deep vault\'s ceiling drops: a raider is sealed in!', 'gold'); return; }
+    if (inRoom(run, f, R.chamber) && R.alarm == null) raiseAlarm(run, 'Someone is in the treasure chamber!');
     const [lx, ly] = R.loot;
-    if (Math.hypot(lx - f.x, ly - f.y) > 1.3){ moveToward(run, f, lx, ly, k.speed, {near: 1}); return; }
+    if (zoneOf(run, f) === 0 || Math.hypot(lx - f.x, ly - f.y) > 1.3){ travel(run, f, lx, ly, sp, {near: 1}); return; }
     f.anim.work = 'rummage'; f.loot += DT;
-    if (f.loot > 5){ f.carry = true; f.phase = 'out'; f.anim.work = null; logLine(run, 'A raider fills a sack and runs for the gate.', 'bad'); }
+    if (f.loot > 5){ f.carry = true; f.phase = 'out'; f.anim.work = null; logLine(run, 'A raider fills a sack and runs for the stairs.', 'bad'); }
     return;
   }
-  // out: back down the gate court and away
-  const [ex, ey] = RAID.entry;
-  if (moveToward(run, f, ex + .5, ey + .5, k.speed*1.05, {near: .9}) || Math.hypot(ex + .5 - f.x, ey + .5 - f.y) < 1){
+  // out: up the stairs, through the hall and away down the road
+  const [ex, ey] = P.entry;
+  if (zoneOf(run, f) === 0 && Math.hypot(ex + .5 - f.x, ey + .5 - f.y) < 1.1){
     R.escaped.push(f); run.foes = run.foes.filter(q => q !== f);
-    logLine(run, f.carry ? 'A raider gets away with a sack of the guild\'s things.' : 'A raider flees empty-handed.', f.carry ? 'bad' : ''); }
+    logLine(run, f.carry ? 'A raider gets away with a sack of the guild\'s things.' : 'A raider flees empty-handed.', f.carry ? 'bad' : ''); return; }
+  travel(run, f, ex + .5, ey + .5, sp, {near: .9});
 }
 /* a raider fights whoever is in front of them: in reach, they strike; out of reach, they close in (archers keep their distance) */
 function raiderFight(run, f, tgt, k){
@@ -1394,12 +1417,12 @@ export function raidStep(run){
   const R = run.raid, d = run.d; if (R.done) return;
   if (R.endT > 0){ R.endT -= DT; if (R.endT <= 0) finishRaid(run); return; }
   const heroes = standing(run), raiders = run.foes.filter(f => f.alive);
-  // the alarm: a guard on post makes a perception check now and then (Vigilant guards are sharper); a raider walking past
-  // a hero at home is seen; the ward (Warded vault and up) raises it the moment they come in
+  // the alarm: a guard on post makes a perception check now and then (Vigilant guards are sharper); a raider seen by a
+  // hero at home raises it; so does the first blow; the ward (Warded vault and up) raised it the moment they came in
   if (R.alarm == null && heroes.some(h => h.hp < h.maxHp)) raiseAlarm(run, 'Steel in the hall: the raiders are found!');
   if (R.alarm == null && run.tick % 20 === 0){
     for (const h of heroes){ if (R.alarm != null) break;
-      const near = raiders.filter(f => dist(f, h) < (h.post === 'guard' ? 11 : 4) && (h.post === 'guard' || los(d, h.x, h.y, f.x, f.y)));
+      const near = raiders.filter(f => zoneOf(run, f) === zoneOf(run, h) && dist(f, h) < (h.post === 'guard' ? 11 : 7) && (h.post === 'guard' || los(d, h.x, h.y, f.x, f.y)));
       if (!near.length || h.post === 'sleep') continue;
       if (h.post !== 'guard' || check(run, h, 'spot', null, 15 - Math.round((11 - dist(near[0], h)) / 3))) raiseAlarm(run, `${h.name} spots the raiders and raises the alarm!`, h); } }
   // the defenders
@@ -1410,20 +1433,20 @@ export function raidStep(run){
     if (near.length) run.inFight = true;
     if (heroAct(run, h, near)) continue;
     if (!respond(run, h)) continue;
-    // guards hold the treasure room; everyone else goes for the nearest raider they know of
-    if (h.post === 'guard'){ const tgt = raiders.filter(f => inVault(run, f) || (run.gateOpen && dist(f, h) < 7)).sort((a, b) => dist(a, h) - dist(b, h))[0];
-      if (tgt) moveToward(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed, {near: CLASSES[h.cls].range*.8});
-      else if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > .4) moveToward(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed*.8, {near: .3});
+    // guards hold the approach until the door is down, then follow the raiders in; everyone else goes for the nearest raider
+    if (h.post === 'guard'){ const tgt = raiders.filter(f => zoneOf(run, f) === 1 && (run.gateOpen || dist(f, h) < 7)).sort((a, b) => dist(a, h) - dist(b, h))[0];
+      if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed, {near: CLASSES[h.cls].range*.8});
+      else if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > .4) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed*.8, {near: .3});
       continue; }
-    const tgt = raiders.slice().sort((a, b) => dist(a, h) - dist(b, h))[0];
-    if (tgt) moveToward(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed*1.1, {near: CLASSES[h.cls].range*.8});
+    const tgt = raiders.slice().sort((a, b) => (zoneOf(run, a) !== zoneOf(run, h)) - (zoneOf(run, b) !== zoneOf(run, h)) || dist(a, h) - dist(b, h))[0];
+    if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed*1.1, {near: CLASSES[h.cls].range*.8});
   }
   // the raiders lose heart when half of them are down, and nobody stays past the bells
   const down = run.foes.filter(f => !f.alive).length + R.sealed.length;
-  if (!R.retreat && (down*2 >= R.total || run.t > 150)){ R.retreat = true; for (const f of run.foes) if (f.alive && f.phase === 'in'){ f.phase = 'out'; f.maze = 0; } if (raiders.length) logLine(run, 'The raiders break and run for the gate!', 'gold'); }
+  if (!R.retreat && (down*2 >= R.total || run.t > 240)){ R.retreat = true; for (const f of run.foes) if (f.alive && f.phase === 'in'){ f.phase = 'out'; f.maze = 0; } if (raiders.length) logLine(run, 'The raiders break and run for the gate!', 'gold'); }
   for (const f of run.foes) if (f.alive) raiderAct(run, f);
   // traps in the approach: a raider who steps on one makes a saving throw or takes a fifth of their health
-  for (const tr of d.traps){ tr.sprung -= DT; tr.got = tr.got || {}; for (const f of run.foes) if (f.alive && tr.sprung <= 0 && !tr.got[f.id] && Math.hypot(tr.x - f.x, tr.y - f.y) < .45){ tr.sprung = 2.5; tr.got[f.id] = 1;
+  for (const tr of d.traps){ tr.sprung -= DT; tr.got = tr.got || {}; for (const f of run.foes) if (f.alive && tr.sprung <= 0 && !tr.got[f.id] && Math.hypot(tr.x - f.x, tr.y - f.y) < .55){ tr.sprung = 2.5; tr.got[f.id] = 1;
     const ok = 1 + Math.floor(run.r()*20) + 2 >= 13; hurt(run, null, f, f.maxHp*(ok ? .1 : .2), 'mech'); run.events.push({type: 'trap', x: tr.x, y: tr.y}); logLine(run, ok ? 'A raider half-dodges the spikes.' : 'A raider runs onto the spikes!', 'gold'); } }
   separate(run);
   for (const s of run.shots){
@@ -1434,10 +1457,10 @@ export function raidStep(run){
       if (s.aoe && s.team === 0){ run.events.push({type: 'burst', x: s.tx, y: s.ty}); for (const f of run.foes) if (f.alive && Math.hypot(f.x - s.tx, f.y - s.ty) < s.aoe) hurt(run, run.heroes.find(h => h.id === s.src), f, s.dmg, 'fire'); }
       else if (tgt) hurt(run, [...run.heroes, ...run.foes].find(e => e.id === s.src), tgt, s.dmg, 'shot'); }
     else { s.x += dx/l*stp; s.y += dy/l*stp; }
-    if (s.life <= 0) s.done = true; }
+    if (s.life <= 0 || l > 30) s.done = true; }
   run.shots = run.shots.filter(s => !s.done);
-  // over when every raider is down, sealed in or gone; or when every defender is down and the raiders have what they came for
-  if (!run.foes.some(f => f.alive) || run.t > 300){ R.endT = 2; if (run.t > 300) for (const f of run.foes) if (f.alive){ R.escaped.push(f); f.alive = false; } }
+  // over when every raider is down, sealed in or gone
+  if (!run.foes.some(f => f.alive) || run.t > 420){ R.endT = 2; if (run.t > 420) for (const f of run.foes) if (f.alive){ R.escaped.push(f); f.alive = false; } }
 }
 function finishRaid(run){
   const R = run.raid; R.done = true;
@@ -1451,5 +1474,5 @@ function finishRaid(run){
   run.events.push({type: 'end', result: run.result});
 }
 /* play a raid out to the end in one go (a raid is short): the outcome the hall settles on */
-export function resolveRaid(o){ const run = newRaid(o); let n = 0; while (!run.result && n++ < 9000) raidStep(run); if (!run.result) finishRaid(run); return run; }
+export function resolveRaid(o){ const run = newRaid(o); let n = 0; while (!run.result && n++ < 12000) raidStep(run); if (!run.result) finishRaid(run); return run; }
 export { CLASSES, FOES, frontier, pickGoal, stageBoss };

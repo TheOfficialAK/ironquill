@@ -716,6 +716,7 @@ exec(open('/home/claude/ironquill/tools/art/heroes3.py').read())
 exec(open('/home/claude/ironquill/tools/art/bosses3.py').read())
 exec(open('/home/claude/ironquill/tools/art/heroes4.py').read())
 exec(open('/home/claude/ironquill/tools/art/furnish.py').read())
+exec(open('/home/claude/ironquill/tools/art/hallart.py').read())
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}

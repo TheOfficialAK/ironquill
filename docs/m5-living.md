@@ -1,4 +1,4 @@
-# Ironquill M5 Living World: what is built so far (27 Oct 2026, build iq-m5-002)
+# Ironquill M5 Living World: what is built so far (27 Oct 2026, build iq-m5-003)
 
 The spec is in `m5-living-spec.md`, approved with the user's changes.
 
@@ -68,6 +68,53 @@ Your answers (27 Oct): the stash grows with the treasure room; the gold reserve 
 - **The treasure room sheet** (tap its plate in the hall, or Rooms): level, defence, guards on post, safe and at-risk gold, lock slots, trophies, threats, the last raid, stolen goods, the ledger.
 - **Balance** (`node tools/raidtest.mjs`, 60 days, 10 seeds): fresh guild 0.43 raids a week (band: ≤ 1); guarded level-2 vault failed 3 of 18 (band: ≤ 1 in 3); unguarded level-2 60%; a fresh guild with no vault and no guards loses every raid. `node tools/raiddet.mjs` checks raid replays ("same" × 3).
 - "A week of play" in the pass band is read as 7 in-game days (about 2.3 hours of play or time away). Raids, scouting, protection and the 3-day recovery window all run on in-game days.
+
+## Step 3b: the grand hall, the vault level below, home advantage (iq-m5-003)
+Your answers (27 Oct): the hall grows with guild rank; raids come through the hall and down to the vault level; a grand rebuild now.
+- **The hall (`sim/hallgrid.js`)** is no longer a crypt of corridors. It now has:
+  - **The great hall:** a nave between pillared aisles, with a red runner, feasting tables and benches, a dais with the guildmaster's seat, standards and braziers, and great hearths in the aisles.
+  - **The transept:** it runs the full width, with the archive, chapel and trophy hall above it.
+  - **The rooms:** three down each side, with two-cell doorways, furnished to their size and tier. The barracks, tavern, infirmary and archive have plank floors.
+  - **The courtyard:** the training ground (a sand ring with dummies, archery butts, racks and hay; overgrown until the Training yard is built), a garden (trees, a fountain from rank D, a well, benches, planters), and a cobbled path.
+  - **The gatehouse,** with statues, braziers, standards at rank B and up, and the road out.
+- **Growth by rank** (`hallDims`): rank F is 34 × 41 cells; rank S is about 54 × 60.
+  - Rooms grow from 7 × 5 to 10 × 8, the nave from 10 to 22 wide, and the aisles from 2 to 3 wide.
+  - The courtyard grows from 8 to 14 deep, and garden features are added by rank.
+  - A rank-up posts "Rank X. The hall is extended…" in the feed (`HALL_GROWTH`).
+- **New art** (`tools/art/hallart.py`, run inside `sprites.py`; the atlas rebuilt from the scripts is byte-identical before the additions):
+  - **Floors:** flagstones `hf`, oak planks `pf`, courtyard cobbles `cf`, grass `gr`, training sand `sf`.
+  - **Walls:** dressed-limestone hall walls `hw` and `hws`, with lit windows.
+  - **Props:** `f_dummy`, `f_butt`, `f_hearth`, `f_throne`, `f_fountain`, `f_tree`/`f_tree2`, `f_bench`, `f_planter`, `f_well`, `f_standard`, `f_hay`, and the `d_runner` carpet.
+  - `world.js` picks floors and walls from `d.fk` and `d.wk`, and takes `run.ambient` for daylight.
+- **The living hall (`view/hallmap.js`):**
+  - Heroes on Train duty strike the dummies, spar in pairs, and shoot arrows or fireballs at the butts.
+  - Builders work the site. Resting heroes sit in the tavern, chapel, garden or great hall.
+  - Everyone sleeps in the barracks bunks at night (22:00–06:00). The wounded lie in the infirmary.
+  - Guards on post stand in the vault level's alcoves; the off shift sleeps.
+  - Staff appear once their room is built: the smith at the anvil, the cook at the tavern hearth, the priest at the altar, the scribe, the healer, the quartermaster and the cartographer. Two gate wardens and a gardener are always there.
+  - Daylight follows the hall clock.
+  - A VAULT/HALL button moves the camera between the hall and the vault level.
+- **The vault level below,** reached by stairs in the treasure room. It is a separate map whose size follows the treasure room level:
+  - The stairs landing.
+  - An approach 8–18 cells long with guard alcoves, braziers, crates, moss and puddles.
+  - Spike traps from level 2, and the iron door from level 1.
+  - An antechamber.
+  - The labyrinth: a real carved maze from level 4.
+  - The deep vault's passage with its collapse point at level 5.
+  - The treasure chamber, which grows with the level.
+- **Raids** now walk the whole route. Raiders come up the road, cross the courtyard and the great hall, take the treasure room stairs, and go down through the approach, door and maze to the chamber. Then they come back up and out.
+  - **Home advantage, always on:** defenders deal 20% more damage and take 20% less (`HOME`). Each defender's first blow is an ambush from cover (×1.8, `AMBUSH`), which also staggers the raider. Raiders move warily (88% speed, `WARY`) and lose time in the labyrinth.
+  - Guards wait hidden in the approach's alcoves.
+  - The camera follows the level where most of the raiders are.
+- **Balance** (`tools/raidtest.mjs`, 10 seeds × 60 days):
+
+  | Case | Raids a week | Raids lost |
+  |---|---|---|
+  | Fresh guild, no treasure room | 0.43 | 49% (was 100%) |
+  | Guarded level-2 vault | 0.21 | 1 of 18 |
+  | Unguarded level-2 vault | 0.29 | 36% |
+
+  Both pass bands pass.
 
 ## Next
 1. **Monster builder:** open-ended parts for each floor, an encounter director, named monsters that remember, the Bestiary.

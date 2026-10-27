@@ -8,6 +8,8 @@ import { entState } from './realm.js';
 import { freshRealm, chart, rankUp, renownFor, siteById, SITES, dayNo, DAY as RDAY, RANKS } from './realm.js';
 import { fixTown, urgentBonus } from './town.js';
 import { fixVault, addTrophy, lockSlots, lockedCount } from './vault.js';
+import { HALL_GROWTH } from './hallgrid.js';
+import { rankIndex } from './realm.js';
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -111,7 +113,8 @@ function settleSite(g, run){
   for (const [n, d] of lv) RL.feed.push({day: dayNo(g), text: `${n} reached level ${R.grow[n].lv}${d > 1 ? ` (+${d})` : ''}.`, good: true});
   for (const n of R.fallen || []) RL.feed.push({day: dayNo(g), text: `${n} fell in the Deathmark battle at ${s.name}.`, bad: true});
   if (RL.feed.length > 60) RL.feed.splice(0, RL.feed.length - 60);
-  rankUp(g); chart(g);
+  const rk0 = RL.rank; rankUp(g); chart(g);
+  if (RL.rank !== rk0 && HALL_GROWTH[rankIndex(RL.rank)]) RL.feed.push({day: dayNo(g), text: `Rank ${RL.rank}. ${HALL_GROWTH[rankIndex(RL.rank)]}`, good: true});
 }
 function note(g, text){ g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 export function sell(g, uid){

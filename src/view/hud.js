@@ -216,8 +216,9 @@ export class Hud {
       T(g, fit(`Building ${R.name}${P.tier > 1 ? ', tier ' + P.tier : ''}`, w - 90), 12, ly, CREAM); T(g, `${left.toFixed(1)} DAYS LEFT`, 4 + w - 8, ly, DIM, 'right'); ly += 10;
       g.fillStyle = '#121018'; g.fillRect(12, ly, w - 16, 4); g.fillStyle = '#c9a24a'; g.fillRect(13, ly + 1, Math.round((w - 18)*Math.min(1, P.done / P.days)), 2); ly += 8; }
     else { T(g, fit('Nothing is being built. Tap a room to start.', w - 16), 12, ly, FAINT); ly += 10; }
-    const bw = Math.floor((w - 24) / 3);
-    [['ROOMS', () => this.open({k: 'guild', tab: 'hall', back: 'hallmap'})], ['CHARTER', () => this.open({k: 'guild', tab: 'charter', back: 'hallmap'})], ['HEROES', () => this.open({k: 'roster', back: 'hallmap'})]].forEach(([nm, fn], i) => {
+    const bw = Math.floor((w - 28) / 4);
+    [['ROOMS', () => this.open({k: 'guild', tab: 'hall', back: 'hallmap'})], ['CHARTER', () => this.open({k: 'guild', tab: 'charter', back: 'hallmap'})], ['HEROES', () => this.open({k: 'roster', back: 'hallmap'})],
+     [this.hallBelow ? 'HALL' : 'VAULT', () => { this.onBelow && this.onBelow(); }]].forEach(([nm, fn], i) => {
       const bx = 12 + i*(bw + 4); nine(g, 'plate', bx, ly, bw, 16, 4); T(g, nm, bx + bw/2, ly + 5, CREAM, 'center'); this.hits.push({x: bx, y: ly, w: bw, h: 16, fn}); });
     const TP = G.realm.trip, out = TP && TP.phase !== 'home' ? TP.party.filter(n => G.heroes[n]).length : 0, home = Object.keys(G.heroes).length - out;
     const msg = fit(`${home} at home${out ? `  ·  ${out} ${TP.phase === 'delve' ? 'on contract' : 'on the road'}` : ''}  ·  drag to look around`, W - 16);

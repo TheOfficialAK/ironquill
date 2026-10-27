@@ -1,4 +1,4 @@
-# Ironquill: project memory for Claude Code (from the handoff, 27 Oct 2026, M5 steps 1–3 done)
+# Ironquill: project memory for Claude Code (from the handoff, 27 Oct 2026, M5 steps 1–3 done, plus the grand hall)
 
 Claude Code loads this file at the start of every session. Every plan, spec and milestone doc is in this repo:
 - `docs/design-plan.md`: the full design, every engine, the roadmap table and every confirmed decision (exported 27 Oct from the Docs artifact, rev 82; the three step-3 decisions added in both, doc rev 83). The Docs artifact stays the live version; when a decision changes, update both.
@@ -13,7 +13,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
 - Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Not deployed yet**; the user will say when.
   - Deploy with `firebase deploy --only hosting,firestore:rules`.
-- Latest build: version `iq-m5-002` (`main` of this repo).
+- Latest build: version `iq-m5-003` (`main` of this repo).
   - Playable preview artifact: https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL
     - It is the real game with `src/net/cloud.js` replaced by a local-save stub (no Firebase, no sign-in) and the font inlined. Republish steps are under "Working from this repo".
 - **Source of truth:** this GitHub repo (`TheOfficialAK/ironquill`). Commit each milestone step with the `APP_VERSION` token in the message.
@@ -50,14 +50,14 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 | `sim/away.js` | The time-away summary model `resolveContract` (with `CAL`), `strength`, `knowledge` |
 | `sim/run.js` | Contract simulation. Since M4 it also has `run.level`, `lvF` per hero, `earn`/`levelUp`, the gold scale `gs`, rarity caps, `finalBoss`/`lts`/`deathmarkOn`/`arena`. M5: raid mode (`newRaid`, `raidStep`, `resolveRaid`) on the hall grid, raider foe kinds |
 | `sim/vault.js` | Treasure room levels (safe reserve, lock slots, exposed loot), trophies, guard shifts, wages and skimming (`vaultDay`), raid scouting, start and settle (`raidHour`, `settleRaid`) with the plan's loss rules |
-| `sim/hallgrid.js` | The hall's tile grid (`buildHall`, `RAID` entry/door/traps), shared by the hall view and raids |
+| `sim/hallgrid.js` | The grand hall's grid, growing with rank (`hallDims`, `HALL_GROWTH`): nave, aisles, transept, rooms, courtyard and training ground, gatehouse; and the vault level below (approach, alcoves, traps, iron door, labyrinth, deep vault, chamber). `d.raid` holds the raid points; `d.fk`/`d.wk` hold the floor and wall looks |
 | `sim/dungeon.js` | Floor generator. `opts.final`, `opts.lts` |
 | `sim/items.js` | Loot. Item power follows `powerAt(level)`; `canUse(cls, it, lv)` applies the equip limit |
 | `sim/guild.js` | Guild state; `realm` lives here. `startOf(g, site, names)`; `settle` also runs `settleSite` (renown, rank, feed). A save without a realm becomes a veteran guild (rank S, all charted) |
 | `sim/people.js` | Traits, mood, bonds, founders, the 15 level `PERKS`, `pickPerk` |
 | `sim/hall.js` | 10 rooms, including the Map Room. Training XP; recruits at the guild's level; `chooseParty(g, site)`: 1 knight + 1 cleric + 2 volunteers |
 | `view/realmmap.js` | `paintRealm(seed)` bakes the map; `RealmMap` draws the living layer, zoom, labels and hits |
-| `view/hallmap.js` | The living hall: heroes walking to their duties on the grid from `sim/hallgrid.js` (24×35, the Map Room under the great hall, the gate at the bottom). During a raid, `main.js` draws the raid replay instead |
+| `view/hallmap.js` | The living hall: heroes training (dummies, archery butts, sparring), resting, sleeping in bunks at night, guards in the vault level; the hall's staff at work; daylight; the VAULT/HALL camera. During a raid, `main.js` draws the raid replay instead |
 | `view/hud.js` | All screens. New: `realmHud`, the site, feed and away sheets, the catch-up card, the arrival banner; the Realm tab |
 | `view/world.js` | Iso renderer. Numbers scale by `run.ns`; level-up popups |
 
@@ -80,11 +80,13 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
   - A fresh guild reaches level 7–8 in about 12–30 real hours and level 12 in 3 days.
 
 ## Next
+- **Art pipeline:** `tools/art/sprites.py` writes to `/home/claude/ironquill`. Copy `tools/art` to a scratch folder, change that path, run it, then copy `assets/atlas.png` and `src/gfx/atlas-meta.js` back.
 - **Lushness and realism pass, near the end of the roadmap** (the user's order, 27 Oct): the realm map still has open grass between features. Add many more environmental assets: hedgerows, stone walls, farmsteads, windmills, wells, fences, flowers, rocks, ruins and wildlife, plus NPCs and other heroes on the roads. Apply the same to the hall and the dungeons.
 - **M5 in progress** (details in `docs/m5-living.md`):
   - **Step 1 done:** rival guilds (`sim/rivals.js`), site entrances, shared-entrance encounters, the leaderboard, rival parties on the map.
   - **Step 2 done:** the wall (rival chatter, a tab on the guild board) and rival requests, answered by the player or by the Charter when the timer runs out.
   - **Step 3 done (iq-m5-002):** the treasure room (5 levels, safe gold reserve, 2 lock slots per level, trophies), guard duty (normal hero wage, shifts, Vigilant/Greedy/Loyal), raids by raider and nemesis rivals (scouts a day before, played on the hall map with the combat engine) and the plan's loss rules. Details and balance in `docs/m5-living.md`.
+  - **Grand hall (iq-m5-003):** the hall grows with rank and the treasure room leads down to a vault level that grows with its level. Raids cross the hall and go down there. Defenders always get a home advantage (+20% damage dealt, −20% damage taken) and an ambush first strike. New hall art comes from `tools/art/hallart.py`.
   - **Next, step 4:** the monster builder (open-ended, per floor).
   - **Then:** crafting, the Cult threat and noble houses, and the balance harness.
 - **Balance done:**

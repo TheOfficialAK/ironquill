@@ -1,83 +1,256 @@
-/* The guild hall's grid: the same top-down tiles as the dungeons, with the rooms the guild has built furnished by tier and
-   rubble where nothing stands yet. Pure and deterministic (no Math.random), so a raid on the hall can run on it and replay
-   exactly; the hall view draws it and walks the heroes about on it. */
+/* The guild hall's grid, grand and growing (M5): a great hall (a nave between pillared aisles, a dais with the
+   guildmaster's seat, long feasting tables down a red runner), a transept with the archive, the chapel and the trophy
+   hall above it, three rooms down each side, a courtyard with the training ground and a garden, and a gatehouse. The
+   whole hall grows with the guild's rank (F to S): wider rooms, a longer nave, broader aisles, a bigger courtyard.
+   The treasure room holds the stairs down to the vault level, a separate map below whose size and defences follow the
+   treasure room's level: an approach with guard alcoves, spike traps, the iron door, a labyrinth and the deep vault.
+   Pure and deterministic (no Math.random): raids run on it and replay exactly; the hall view draws it. */
 import { T } from './dungeon.js';
 import { ROOMS, maxTier } from './hall.js';
+import { RANKS, rankIndex } from './realm.js';
 
-/* slots on a 3 x 5 grid of 6 x 5 rooms; the great hall takes the middle of the two centre rows, the Map Room sits below it
-   and the gate court at the bottom */
-export const RW = 6, RH = 5, COLS = [1, 9, 17], ROWS = [1, 8, 15, 22, 29], W = 24, H = 35;
-export const SLOT = {archive: [0, 0], chapel: [1, 0], trophy: [2, 0], barracks: [0, 1], forge: [2, 1], infirmary: [0, 2], yard: [2, 2], tavern: [0, 3], maproom: [1, 3], vault: [2, 3], gate: [1, 4]};
+/* floor and wall looks (world.js): 0 crypt cobbles, 1 flagstones, 2 oak planks, 3 courtyard cobbles, 4 grass, 5 sand */
+export const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
+const PLANKED = new Set(['barracks', 'tavern', 'infirmary', 'archive']);
+/* what each rank adds to the hall: said in the feed when the guild ranks up */
+export const HALL_GROWTH = ['', 'The hall is extended: wider rooms and a longer great hall.', 'Masons raise new courses: the rooms grow and the courtyard spreads.',
+  'The aisles are widened into broad galleries, and the courtyard gains a garden.', 'A grander transept and a larger courtyard: the hall begins to look its rank.',
+  'The great hall is lengthened again; the courtyard becomes a parade ground.', 'The hall of a rank S guild: the longest nave in Vellmarch and a courtyard fit for a king.'];
 
-/* furniture per room: [type, dx, dy, tier it appears at]. Row 2 and columns 2-3 stay clear: they are the doorways and aisles */
-const FURNISH = {
-  barracks: [['f_bunk', 0, 0, 1], ['f_bunk', 5, 0, 1], ['f_stool', 1, 1, 1], ['f_bunk', 0, 4, 2], ['f_bunk', 5, 4, 2], ['f_bunk', 1, 4, 3], ['f_bunk', 4, 4, 3], ['f_sacks', 4, 0, 3]],
-  tavern: [['f_table', 1, 1, 1], ['f_stool', 0, 1, 1], ['f_barrels', 5, 0, 1], ['f_table', 4, 4, 2], ['f_stool', 5, 4, 2], ['f_sacks', 0, 4, 2], ['brazier', 5, 3, 3], ['f_barrels', 4, 0, 3], ['f_stool', 1, 3, 3]],
-  infirmary: [['f_bunk', 0, 0, 1], ['f_bunk', 0, 4, 1], ['f_candelabra', 5, 0, 1], ['f_bunk', 5, 4, 2], ['f_urn', 4, 0, 2], ['f_bunk', 1, 0, 3], ['f_candelabra', 4, 4, 3]],
-  yard: [['f_rack', 0, 0, 1], ['istand', 5, 0, 1], ['istand', 0, 4, 2], ['f_rack', 5, 4, 2], ['istand', 4, 4, 3], ['brazier', 1, 0, 3]],
-  archive: [['f_bookcase_l', 0, 0, 1], ['f_bookcase_l', 1, 0, 1], ['f_desk', 4, 3, 1], ['f_bookcase_l', 4, 0, 2], ['f_bookcase_l', 5, 0, 2], ['f_lectern', 1, 4, 2], ['f_candelabra', 5, 4, 3], ['f_bookcase_r', 0, 3, 3]],
-  forge: [['ianvil', 1, 1, 1], ['brazier', 0, 0, 1], ['icrate', 5, 0, 1], ['f_barrels', 5, 4, 2], ['ianvil', 4, 1, 2], ['icrate', 0, 4, 3], ['f_rack', 1, 4, 3]],
-  chapel: [['f_altar', 2, 0, 1], ['f_candelabra', 0, 0, 1], ['f_stool', 1, 3, 1], ['f_stool', 4, 3, 1], ['f_candelabra', 5, 0, 2], ['f_stool', 1, 4, 2], ['f_stool', 4, 4, 2], ['f_urn', 0, 4, 3], ['f_urn', 5, 4, 3]],
-  vault: [['f_gold', 4, 0, 1], ['icrate', 5, 0, 1], ['icrate', 0, 0, 2], ['f_gold', 5, 4, 2], ['f_gold', 1, 0, 3], ['statue', 0, 4, 3], ['icrate', 4, 4, 3],
-    ['ipillar', 2, 0, 4], ['ipillar', 2, 4, 4], ['ipillar', 3, 1, 4], ['ipillar', 3, 3, 4], ['f_gold', 3, 2, 5], ['brazier', 5, 2, 5]],
-  trophy: [['f_skulls', 0, 0, 1], ['statue', 5, 0, 1], ['f_skulls', 5, 4, 2], ['f_candelabra', 0, 4, 2], ['statue', 0, 3, 3], ['brazier', 4, 4, 3]],
-  maproom: [['f_desk', 0, 0, 1], ['f_lectern', 5, 0, 1], ['f_candelabra', 0, 4, 1], ['f_bookcase_l', 1, 0, 2], ['f_bookcase_l', 4, 0, 2], ['f_desk', 5, 4, 2], ['statue', 0, 3, 3], ['f_candelabra', 4, 4, 3]]
-};
-/* dressing on the back walls once a room stands: [type, along, tier] (along: cells on the top wall, then the left) */
-const WALLS = {
-  barracks: [['itorch', 'top', 2, 1], ['ibanner', 'left', 1, 2]], tavern: [['itorch', 'top', 1, 1], ['itorch', 'left', 3, 2], ['ibanner', 'top', 4, 3]],
-  infirmary: [['itorch', 'top', 2, 1], ['niche', 'left', 1, 2]], yard: [['iswords', 'top', 1, 1], ['iswords', 'top', 4, 2], ['itorch', 'left', 3, 1]],
-  archive: [['itorch', 'top', 3, 1], ['niche', 'left', 1, 2]], forge: [['itorch', 'top', 2, 1], ['chains', 'left', 3, 2]],
-  chapel: [['ibanner', 'top', 1, 1], ['ibanner', 'top', 4, 2], ['itorch', 'left', 3, 1]], vault: [['chains', 'top', 2, 1], ['itorch', 'left', 1, 1], ['chains', 'top', 4, 4], ['chains', 'left', 3, 5]],
-  trophy: [['ibanner', 'top', 1, 1], ['iswords', 'top', 3, 1], ['ibanner', 'top', 4, 2], ['itorch', 'left', 3, 1]],
-  maproom: [['ibanner', 'top', 1, 1], ['itorch', 'top', 4, 1], ['ibanner', 'top', 5, 3]]
-};
+/* the hall's dimensions at a rank (0 = F ... 6 = S) */
+export function hallDims(r){
+  const RW = 7 + Math.floor((r + 1) / 2), RH = 5 + Math.floor(r / 2), GAL = 2 + (r >= 3 ? 1 : 0), GW = 10 + 2*r, TT = 2 + (r >= 4 ? 1 : 0), CH = 8 + r;
+  const LX = 1, LAx = LX + RW + 1, NAVx = LAx + GAL + 1, RAx = NAVx + GW + 1, RX = RAx + GAL + 1, HW = RX + RW + 1;
+  const TY = 1, TrY = TY + RH + 1, SY = TrY + TT + 1, HB = SY + 3*RH + 2, CY = HB + 1, GY = CY + CH, HH = GY + 5;
+  return {r, RW, RH, GAL, GW, TT, CH, LX, LAx, NAVx, RAx, RX, HW, TY, TrY, SY, HB, CY, GY, HH};
+}
+const rankOf = g => Math.max(0, rankIndex(((g || {}).realm || {}).rank || (g && g.rank) || 'F'));
+/* where each room stands: left column, right column, and the three across the top */
+function roomBoxes(D){
+  const {RW, RH, LX, RX, TY, SY, NAVx, GW} = D, at = k => SY + k*(RH + 1);
+  return {
+    barracks: {x: LX, y: at(0), w: RW, h: RH, door: 'E'}, infirmary: {x: LX, y: at(1), w: RW, h: RH, door: 'E'}, tavern: {x: LX, y: at(2), w: RW, h: RH, door: 'E'},
+    forge: {x: RX, y: at(0), w: RW, h: RH, door: 'W'}, maproom: {x: RX, y: at(1), w: RW, h: RH, door: 'W'}, vault: {x: RX, y: at(2), w: RW, h: RH, door: 'W'},
+    archive: {x: LX, y: TY, w: RW, h: RH, door: 'S'}, chapel: {x: NAVx + Math.floor((GW - RW - 2)/2), y: TY, w: RW + 2, h: RH, door: 'S'}, trophy: {x: RX, y: TY, w: RW, h: RH, door: 'S'}
+  };
+}
 
-/* where things are in a raid: the way in at the foot of the gate court, the treasure room's iron door (the corridor cell
-   just outside it) and the spike traps in its approach */
-export const RAID = {entry: [COLS[1] + 2, H - 1], door: [COLS[2] - 1, ROWS[3] + 2], traps: [[COLS[2] - 2, ROWS[3] + 2], [COLS[1] + RW - 1, ROWS[3] + 2]]};
-/* the layout for the guild as it stands; rebuilt only when a room or the project changes. A raid's layout (opts.raid) also
-   has the treasure room's iron door and, from the Vault level, the spike traps in its approach. */
+/* the layout for the guild as it stands. opts.raid: the raid's version (the vault level's iron door is shut) */
 export function buildHall(g, opts){
-  const tiles = new Uint8Array(W*H), rooms = {}, props = [], deco = [], decals = [], lit = new Uint8Array(W*H);
-  const open = (x, y, light) => { tiles[y*W + x] = T.FLOOR; if (light) lit[y*W + x] = 1; };
-  const rect = (x0, y0, w, h, light) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) open(x, y, light); };
-  const place = (type, x, y, extra) => { const solid = !['f_stool', 'f_gold', 'f_urn'].includes(type); props.push(Object.assign({type, x: x + .5, y: y + .5}, solid ? {solid: true} : {}, type === 'f_candelabra' ? {light: 'candle'} : type === 'brazier' ? {light: 1} : {}, extra || {})); };
-  // the great hall and the gate court are always there
-  const gx = COLS[1], gy = ROWS[1], gh = ROWS[2] + RH - gy;
-  rect(gx, gy, RW, gh, true); rooms.great = {id: 'great', name: 'Great hall', x: gx, y: gy, w: RW, h: gh, tier: 1};
-  rect(COLS[1], ROWS[4], RW, RH, true); rooms.gate = {id: 'gate', name: 'Gate', x: COLS[1], y: ROWS[4], w: RW, h: RH, tier: 1};
-  for (let y = ROWS[4] + RH; y < H; y++){ open(COLS[1] + 2, y, true); open(COLS[1] + 3, y, true); }
-  for (const [t, dx, dy] of [['f_table', 1, 3], ['f_table', 4, 3], ['f_table', 1, 8], ['f_table', 4, 8], ['f_stool', 0, 3], ['f_stool', 5, 3], ['f_stool', 0, 8], ['f_stool', 5, 8], ['brazier', 0, 0], ['brazier', 5, 0], ['ipillar', 0, 5], ['ipillar', 5, 5], ['ipillar', 0, 6], ['ipillar', 5, 6]]) place(t, gx + dx, gy + dy);
-  decals.push({c: gx + 2, r: gy + 5, type: 'd_rug'}, {c: gx + 3, r: gy + 6, type: 'd_rug'});
-  for (const [dx, t] of [[0, 'itorch'], [1, 'ibanner_l'], [4, 'ibanner_l'], [5, 'itorch']]) deco.push({c: gx + dx, r: gy - 1, face: 'L', type: t});
-  place('statue', COLS[1], ROWS[4] + 4); place('statue', COLS[1] + 5, ROWS[4] + 4); deco.push({c: COLS[1] - 1, r: ROWS[4] + 1, face: 'R', type: 'itorch'});
-  // the nine rooms
-  for (const [id, [cx, cy]] of Object.entries(SLOT)){ if (id === 'gate') continue;
-    const x0 = COLS[cx], y0 = ROWS[cy], tier = (g.rooms || {})[id] || 0, busy = g.project && g.project.room === id;
-    rect(x0, y0, RW, RH, tier > 0);
-    rooms[id] = {id, name: ROOMS[id].name, x: x0, y: y0, w: RW, h: RH, tier, busy, max: maxTier(id)};
-    if (tier > 0) for (const [t, dx, dy, need] of FURNISH[id]) if (tier >= need) place(t, x0 + dx, y0 + dy);
-    if (tier > 0) for (const [t, side, k, need] of WALLS[id]) if (tier >= need) deco.push(side === 'top' ? {c: x0 + k, r: y0 - 1, face: 'L', type: t === 'itorch' ? t : t + '_l'} : {c: x0 - 1, r: y0 + k, face: 'R', type: t === 'itorch' ? t : t + '_r'});
-    if (!tier){ for (const [dx, dy] of [[0, 0], [5, 1], [1, 4], [4, 3]]) place('f_rubble', x0 + dx, y0 + dy); deco.push({c: x0 + 1, r: y0 - 1, face: 'L', type: 'web_l'});
-      for (const [dx, dy] of [[2, 1], [3, 3], [1, 2]]) decals.push({c: x0 + dx, r: y0 + dy, type: 'd_crack'}); }
-    if (busy){ place('icrate', x0 + 3, y0); place('f_sacks', x0 + 2, y0 + 4); for (let x = x0; x < x0 + RW; x++) for (let y = y0; y < y0 + RH; y++) lit[y*W + x] = 1; }
+  const r = rankOf(g), D = hallDims(r), vt = ((g && g.rooms) || {}).vault || 0, UX = D.HW + 10, UY = 2;
+  const U = vaultDims(vt), W = UX + U.W + 2, H = Math.max(D.HH, UY + U.H + 2);
+  const tiles = new Uint8Array(W*H), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H), lit = new Uint8Array(W*H), block = new Uint8Array(W*H);
+  const rooms = {}, props = [], deco = [], decals = [], R = (g && g.rooms) || {};
+  const open = (x, y, kind, light) => { if (x < 0 || y < 0 || x >= W || y >= H) return; tiles[y*W + x] = T.FLOOR; fk[y*W + x] = kind; if (light) lit[y*W + x] = 1; };
+  const rect = (x0, y0, w, h, kind, light) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) open(x, y, kind, light); };
+  const isOpen = (x, y) => x >= 0 && y >= 0 && x < W && y < H && tiles[y*W + x] !== T.VOID;
+  const taken = (x, y) => props.some(p => Math.floor(p.x) === x && Math.floor(p.y) === y);
+  const NONSOLID = new Set(['f_stool', 'f_gold', 'f_urn', 'f_rubble', 'f_bench']);
+  const place = (type, x, y, extra) => { if (!isOpen(x, y) || taken(x, y)) return false; const solid = !NONSOLID.has(type);
+    props.push(Object.assign({type, x: x + .5, y: y + .5}, solid ? {solid: true} : {}, type === 'f_candelabra' ? {light: 'candle'} : type === 'brazier' || type === 'f_hearth' ? {light: 1} : {}, extra || {})); return true; };
+  const keep = new Set(), K = (x, y) => keep.add(y*W + x), kept = (x, y) => keep.has(y*W + x);
+  const put = (type, x, y, extra) => kept(x, y) ? false : place(type, x, y, extra);
+  // ---------------- the great hall: nave, aisles and the transept, all one open space
+  const inX = D.LAx, inW = D.RX - 1 - D.LAx, inY = D.TrY, inH = D.HB - D.TrY;
+  rect(inX, inY, inW, inH, FK.flag, true); rect(D.LX, D.TrY, D.HW - 2, D.TT, FK.flag, true);          // the transept runs the full width
+  const box = roomBoxes(D);
+  // the way in to every room stays clear: the cells in front of each doorway
+  for (const b of Object.values(box)){ const dy = b.y + Math.floor(b.h/2) - 1, dx = b.x + Math.floor(b.w/2) - 1;
+    if (b.door === 'E') for (const yy of [dy, dy + 1]){ K(b.x + b.w + 1, yy); K(b.x + b.w + 2, yy); }
+    if (b.door === 'W') for (const yy of [dy, dy + 1]){ K(b.x - 2, yy); K(b.x - 3, yy); }
+    if (b.door === 'S') for (const xx of [dx, dx + 1]){ K(xx, b.y + b.h + 1); K(xx, b.y + b.h + 2); } }
+  rooms.great = {id: 'great', name: 'Great hall', x: D.NAVx, y: D.SY, w: D.GW, h: D.HB - D.SY, tier: 1};
+  rooms.transept = {id: 'transept', x: D.LX, y: D.TrY, w: D.HW - 2, h: D.TT, tier: 1};
+  rooms.aisleL = {id: 'aisleL', x: D.LAx, y: D.SY, w: D.GAL, h: D.HB - D.SY, tier: 1}; rooms.aisleR = {id: 'aisleR', x: D.RAx, y: D.SY, w: D.GAL, h: D.HB - D.SY, tier: 1};
+  // pillars between the nave and the aisles, every other cell
+  for (let y = D.SY + 1; y < D.HB - 1; y += 2){ place('ipillar', D.LAx + D.GAL, y); place('ipillar', D.RAx - 1, y); }
+  // the runner, the feasting tables either side, the dais and the high seat at the head of the nave
+  const mid = D.NAVx + Math.floor(D.GW/2) - 1;
+  for (let y = D.SY; y < D.HB; y++){ decals.push({c: mid, r: y, type: 'd_runner'}, {c: mid + 1, r: y, type: 'd_runner'}); K(mid, y); K(mid + 1, y); }
+  place('f_throne', mid, D.SY);
+  put('f_standard', mid - 2, D.SY); put('f_standard', mid + 3, D.SY); put('brazier', mid - 1, D.SY); put('brazier', mid + 2, D.SY);
+  for (let y = D.SY + 3; y < D.HB - 3; y += 3){ for (const x of [mid - 3, mid + 4]){ put('f_table', x, y); put('f_table', x, y + 1); put('f_bench', x - 1, y); put('f_bench', x - 1, y + 1); put('f_bench', x + 1, y); put('f_bench', x + 1, y + 1); }
+    if (D.GW >= 16) for (const x of [mid - 6, mid + 7]){ put('f_table', x, y); put('f_bench', x + (x < mid ? -1 : 1), y); } }
+  // hearths and banners in the aisles, statues and planters as the hall grows
+  const hy = D.SY + Math.floor((D.HB - D.SY)/2);
+  for (const dy of [0, 1, -1, 2, -2]) if (put('f_hearth', D.LAx, hy + dy)) break;
+  for (const dy of [0, 1, -1, 2, -2]) if (put('f_hearth', D.RAx + D.GAL - 1, hy + dy)) break;
+  for (const y of [D.SY + 2, D.HB - 3]){ put('statue', D.LAx, y); put('statue', D.RAx + D.GAL - 1, y); }
+  if (r >= 2) for (const y of [D.SY + 5, D.HB - 6]){ put('f_planter', D.LAx, y); put('f_planter', D.RAx + D.GAL - 1, y); }
+  // the transept: banners at each end, benches, and torches and banners on its back wall
+  put('f_standard', D.LX, D.TrY); put('f_standard', D.LX + D.HW - 3, D.TrY);
+  for (let x = D.LX + 2, k = 0; x < D.HW - 3; x += 3, k++) deco.push({c: x, r: D.TrY - 1, face: 'L', type: k % 2 ? 'ibanner_l' : 'itorch'});
+  for (let y = D.SY + 1, k = 0; y < D.HB - 1; y += 3, k++) deco.push({c: D.LAx - 1, r: y, face: 'R', type: k % 2 ? 'itorch' : 'ibanner_r'});
+  // the hall's great doors to the courtyard
+  for (let x = mid - 1; x <= mid + 2; x++){ open(x, D.HB, FK.flag, true); K(x, D.HB - 1); }
+  // ---------------- the rooms
+  for (const [id, b] of Object.entries(box)){
+    const tier = R[id] || 0, busy = !!(g && g.project && g.project.room === id), kind = PLANKED.has(id) ? FK.plank : FK.flag;
+    rect(b.x, b.y, b.w, b.h, kind, tier > 0 || busy);
+    rooms[id] = {id, name: ROOMS[id].name, x: b.x, y: b.y, w: b.w, h: b.h, tier, busy, max: maxTier(id)};
+    // the doorway, two cells wide, and the cells inside it kept clear
+    const dy = b.y + Math.floor(b.h/2) - 1, dx = b.x + Math.floor(b.w/2) - 1;
+    if (b.door === 'E') for (const y of [dy, dy + 1]){ open(b.x + b.w, y, kind, true); K(b.x + b.w - 1, y); K(b.x + b.w - 2, y); }
+    if (b.door === 'W') for (const y of [dy, dy + 1]){ open(b.x - 1, y, kind, true); K(b.x, y); K(b.x + 1, y); }
+    if (b.door === 'S') for (const x of [dx, dx + 1]){ open(x, b.y + b.h, kind, true); K(x, b.y + b.h - 1); K(x, b.y + b.h - 2); }
+    rooms[id].door = b.door;
+    if (tier > 0) furnish(id, b, tier, put, deco, decals, K);
+    else { for (const [fx, fy] of [[.15, .2], [.8, .3], [.3, .8], [.7, .75]]) put('f_rubble', b.x + Math.floor(b.w*fx), b.y + Math.floor(b.h*fy));
+      deco.push({c: b.x + 1, r: b.y - 1, face: 'L', type: 'web_l'}); for (const [fx, fy] of [[.4, .3], [.6, .6], [.25, .5]]) decals.push({c: b.x + Math.floor(b.w*fx), r: b.y + Math.floor(b.h*fy), type: 'd_crack'}); }
+    if (busy){ put('icrate', b.x + 1, b.y + b.h - 1); put('f_sacks', b.x + b.w - 2, b.y + b.h - 1); }
   }
-  // corridors: every side room to its neighbour in the middle column, top and bottom of the spine, archive to the chapel
-  const hcor = (xa, xb, y, light) => { for (let x = xa; x <= xb; x++) open(x, y, light); };
-  for (let cy = 0; cy < 4; cy++){ const y = ROWS[cy] + 2; hcor(COLS[0] + RW, COLS[1] - 1, y, true); hcor(COLS[1] + RW, COLS[2] - 1, y, true); }
-  for (let y = ROWS[0] + RH; y < ROWS[1]; y++){ open(COLS[1] + 2, y, true); open(COLS[1] + 3, y, true); }
-  for (let y = ROWS[2] + RH; y < ROWS[3]; y++){ open(COLS[1] + 2, y, true); open(COLS[1] + 3, y, true); }
-  for (let y = ROWS[3] + RH; y < ROWS[4]; y++){ open(COLS[1] + 2, y, true); open(COLS[1] + 3, y, true); }
-  const block = new Uint8Array(W*H);
+  // the treasure room's stairs down to the vault level
+  const vb = box.vault, stairsUp = [vb.x + vb.w - 2, vb.y + 1];
+  tiles[stairsUp[1]*W + stairsUp[0]] = T.STAIRS; K(stairsUp[0] - 1, stairsUp[1]); K(stairsUp[0], stairsUp[1] + 1);
+  // ---------------- the courtyard: the training ground on the left, the garden on the right, a path up the middle
+  const cx0 = D.LX, cw = D.HW - 2, cy0 = D.CY, ch = D.CH, yard = R.yard || 0;
+  rect(cx0, cy0, cw, ch, FK.grass, true);
+  for (let y = cy0; y < cy0 + ch; y++) for (let x = mid - 1; x <= mid + 2; x++){ fk[y*W + x] = FK.cobble; K(x, y); }
+  for (let x = cx0; x < cx0 + cw; x++){ fk[cy0*W + x] = FK.cobble; K(x, cy0); }                              // a cobbled walk along the hall's front
+  rooms.court = {id: 'court', x: cx0, y: cy0, w: cw, h: ch, tier: 1};
+  const ringX = cx0 + 1, ringW = mid - 2 - ringX, ringY = cy0 + 2, ringH = ch - 3;
+  rooms.yard = {id: 'yard', name: ROOMS.yard.name, x: ringX, y: ringY, w: ringW, h: ringH, tier: yard, max: maxTier('yard'), busy: !!(g && g.project && g.project.room === 'yard')};
+  if (yard > 0){
+    for (let y = ringY; y < ringY + ringH; y++) for (let x = ringX; x < ringX + ringW; x++) fk[y*W + x] = FK.sand;
+    // the dummies down the near side, the archery butts at the far end, racks and hay round the edge
+    const nd = [0, 2, 4, 6][yard];
+    for (let k = 0; k < nd; k++) put('f_dummy', ringX + 1 + (k % 3)*2, ringY + 1 + Math.floor(k / 3)*3);
+    const nb = [0, 1, 2, 3][yard]; for (let k = 0; k < nb; k++) put('f_butt', ringX + ringW - 1, ringY + 1 + k*2);
+    put('f_rack', ringX, ringY + ringH - 1); put('f_hay', ringX + ringW - 1, ringY + ringH - 1); if (yard >= 2) put('istand', ringX + 2, ringY + ringH - 1);
+    if (yard >= 3){ put('f_rack', ringX + 4, ringY + ringH - 1); put('brazier', ringX, ringY); decals.push({c: ringX + Math.floor(ringW/2), r: ringY + Math.floor(ringH/2), type: 'd_circle'}); }
+  } else { for (const [fx, fy] of [[.2, .3], [.6, .6], [.4, .8]]) put('f_rubble', ringX + Math.floor(ringW*fx), ringY + Math.floor(ringH*fy)); put('f_hay', ringX + 1, ringY + ringH - 1); }
+  const gx0 = mid + 3, gw = cx0 + cw - gx0, gmid = gx0 + Math.floor(gw/2);
+  rooms.garden = {id: 'garden', x: gx0, y: cy0 + 1, w: gw, h: ch - 1, tier: 1};
+  if (r >= 2) put('f_fountain', gmid, cy0 + Math.floor(ch/2)); else put('f_planter', gmid, cy0 + Math.floor(ch/2));
+  put('f_tree', gx0 + gw - 2, cy0 + 2); put('f_tree2', gx0 + 1, cy0 + ch - 2); if (r >= 1) put('f_well', gx0 + gw - 2, cy0 + ch - 2);
+  if (r >= 3){ put('f_tree', gx0 + 1, cy0 + 2); put('f_bench', gmid - 2, cy0 + Math.floor(ch/2)); put('f_bench', gmid + 2, cy0 + Math.floor(ch/2)); }
+  if (r >= 4) for (let x = gx0 + 2; x < gx0 + gw - 2; x += 3){ put('f_planter', x, cy0 + 1); }
+  if (r >= 5){ put('f_tree2', gmid, cy0 + ch - 2); put('statue', gmid - 2, cy0 + 2); put('statue', gmid + 2, cy0 + 2); }
+  // ---------------- the gatehouse and the road out
+  for (let y = D.GY; y < D.HH; y++) for (let x = mid - 1; x <= mid + 2; x++){ open(x, y, FK.cobble, true); K(x, y); }
+  place('statue', mid - 2, D.GY - 1); place('statue', mid + 3, D.GY - 1); place('brazier', mid - 3, D.GY - 1); place('brazier', mid + 4, D.GY - 1);
+  if (r >= 4){ place('f_standard', mid - 4, D.GY - 1); place('f_standard', mid + 5, D.GY - 1); }
+  rooms.gate = {id: 'gate', name: 'Gate', x: mid - 1, y: D.GY, w: 4, h: D.HH - D.GY, tier: 1};
+  // ---------------- the vault level below, reached by the treasure room's stairs
+  const V = carveVault(vt, UX, UY, open, rect, place, decals, deco, tiles, W);
+  for (const [k, v] of Object.entries(V.rooms)) rooms[k] = v;
+  // walls: everything in the hall's half is dressed stone; the vault level keeps the crypt's rough walls
+  for (let y = 0; y < H; y++) for (let x = 0; x < UX - 4; x++) wk[y*W + x] = 1;
   for (const p of props) if (p.solid) block[Math.floor(p.y)*W + Math.floor(p.x)] = 1;
   props.forEach((p, i) => p.id = i);
-  const explored = new Uint8Array(W*H).fill(1), list = Object.values(rooms), roomOf = new Int16Array(W*H).fill(-1);
-  list.forEach((r, i) => { r.idx = i; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) roomOf[y*W + x] = i; });
-  const traps = [], gates = [], vt = (g.rooms || {}).vault || 0;
+  const list = Object.values(rooms), roomOf = new Int16Array(W*H).fill(-1);
+  list.forEach((rm, i) => { rm.idx = i; for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (x >= 0 && y >= 0 && x < W && y < H && roomOf[y*W + x] < 0) roomOf[y*W + x] = i; });
+  const traps = [], gates = [];
   if (opts && opts.raid){
-    if (vt >= 1){ const [x, y] = RAID.door; tiles[y*W + x] = T.GATE; gates.push([x, y]); }
-    if (vt >= 2) for (const [x, y] of RAID.traps) traps.push({x: x + .5, y: y + .5, seen: true, sprung: 0});
+    if (V.door){ const [x, y] = V.door; tiles[y*W + x] = T.GATE; gates.push([x, y]); }
+    for (const [x, y] of V.traps) traps.push({x: x + .5, y: y + .5, seen: true, sprung: 0});
   }
-  return {d: {W, H, tiles, block, props, deco, decals, traps, gates, rooms: list, roomOf, lastFloor: false}, rooms, explored, visible: lit};
+  const raid = {entry: [mid, D.HH - 1], stairsUp, landing: V.landing, door: V.door, traps: V.traps, loot: V.loot, collapse: V.collapse, posts: V.posts, maze: V.maze, zoneX: UX - 4,
+    hallDoor: [mid + .5, D.HB + .5], vaultRoom: box.vault};
+  return {d: {W, H, tiles, block, props, deco, decals, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid}, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, dims: D, zoneX: UX - 4};
+}
+
+/* ---------------- the furniture of each room, laid out to its size and tier; the doorway and the way in stay clear */
+function furnish(id, b, t, put, deco, decals, K){
+  const {x, y, w, h} = b, X = x + w - 1, Y = y + h - 1, cx = x + Math.floor(w/2), cy = y + Math.floor(h/2);
+  const top = (type, k) => deco.push({c: x + k, r: y - 1, face: 'L', type: type === 'itorch' ? type : type + '_l'});
+  const left = (type, k) => deco.push({c: x - 1, r: y + k, face: 'R', type: type === 'itorch' ? type : type + '_r'});
+  const near = b.door === 'E' ? X : b.door === 'W' ? x : null;          // the wall with the door
+  const back = b.door === 'E' ? x : b.door === 'W' ? X : null;
+  if (id === 'barracks'){
+    for (let k = 0; k < w; k += 2) if (x + k !== near) put('f_bunk', x + k, y);
+    if (t >= 2) for (let k = 0; k < w; k += 2) if (x + k !== near) put('f_bunk', x + k, Y);
+    if (t >= 3){ put('icrate', back, cy - 1); put('icrate', back, cy + 1); put('f_stool', x + 2, cy); }
+    put('f_stool', x + 1, y + 1); top('itorch', 2); top('ibanner', Math.min(w - 2, 5)); left('ibanner', 1);
+  } else if (id === 'tavern'){
+    put('f_hearth', back, cy); put('f_barrels', x, y); put('f_barrels', x + 1, y); if (t >= 2) put('f_barrels', x, Y);
+    for (let k = 0; k < t + 1; k++){ const tx = x + 2 + (k % 2)*3, ty = y + 1 + Math.floor(k / 2)*2; put('f_table', tx, ty); put('f_stool', tx - 1, ty); put('f_stool', tx + 1, ty); }
+    put('f_sacks', X, Y); top('itorch', 1); top('ibanner', 4); left('itorch', 3); for (let k = 0; k < 4; k++) decals.push({c: x + 2 + k, r: Y, type: 'd_straw'});
+  } else if (id === 'infirmary'){
+    for (let k = 0; k < w - 1; k += 2) put('f_bunk', x + k, y);
+    if (t >= 2) for (let k = 0; k < w - 1; k += 2) put('f_bunk', x + k, Y);
+    put('f_candelabra', back, cy); put('f_lectern', x + 2, cy); if (t >= 3){ put('f_urn', X, y); put('f_candelabra', X, Y); }
+    top('itorch', 2); left('niche', 1);
+  } else if (id === 'archive'){
+    for (let k = 0; k < w; k++) if (k % 3 !== 2) put('f_bookcase_l', x + k, y);
+    put('f_desk', x + 1, cy); put('f_candelabra', x, Y); if (t >= 2){ put('f_lectern', X, cy); put('f_desk', X - 1, Y); } if (t >= 3){ put('f_bookcase_r', x, y + 2); put('f_candelabra', X, y + 1); }
+    for (let k = 0; k < 3; k++) decals.push({c: x + 2 + k, r: cy, type: 'd_papers'}); left('niche', 2); top('itorch', 2);
+  } else if (id === 'chapel'){
+    put('f_altar', cx, y); put('f_candelabra', cx - 2, y); put('f_candelabra', cx + 2, y); put('statue', x, y); put('statue', X, y);
+    for (let row = y + 2; row < Y - 1; row += 2) for (let k = 1; k < w - 1; k++) if (Math.abs(x + k - cx) > 1) put('f_bench', x + k, row);
+    decals.push({c: cx, r: y + 1, type: 'd_circle'}); if (t >= 2){ put('f_urn', x, Y); put('f_urn', X, Y); } if (t >= 3) put('brazier', cx, Y);
+    top('ibanner', 1); top('ibanner', w - 2); top('itorch', Math.floor(w/2) - 2);
+  } else if (id === 'trophy'){
+    put('f_skulls', x, y); put('statue', X, y); put('istand', x + 2, y); if (t >= 2){ put('f_skulls', X, Y); put('istand', x + 4, y); put('f_candelabra', x, Y); } if (t >= 3){ put('statue', x, cy); put('brazier', X, cy); }
+    for (let k = 1; k < w - 1; k++) decals.push({c: x + k, r: cy, type: 'd_rug'}); top('ibanner', 1); top('iswords', 3); top('ibanner', Math.min(w - 2, 5)); left('itorch', 2);
+  } else if (id === 'forge'){
+    put('iforge', back, y); put('ianvil', x + 2, y + 1); put('f_barrels', X, y); put('icrate', back, Y); if (t >= 2){ put('ianvil', x + 2, Y - 1); put('f_rack', x + 4, y); } if (t >= 3){ put('icrate', x + 4, Y); put('brazier', back, cy); }
+    top('itorch', 2); left('chains', 2); for (let k = 0; k < 3; k++) decals.push({c: x + 1 + k, r: cy, type: 'd_ash'});
+  } else if (id === 'maproom'){
+    put('f_desk', cx, cy); put('f_desk', cx - 1, cy); put('f_lectern', back, y); put('f_candelabra', back, Y); if (t >= 2){ put('f_bookcase_l', x + 2, y); put('f_bookcase_l', x + 3, y); } if (t >= 3) put('statue', X, y);
+    for (let k = 0; k < 2; k++) decals.push({c: cx - 1 + k, r: cy + 1, type: 'd_papers'}); top('ibanner', 1); top('itorch', 4);
+  } else if (id === 'vault'){
+    put('f_gold', x, y); put('icrate', x + 1, y); put('ichest', x, Y); if (t >= 2){ put('f_gold', x + 2, Y); put('icrate', x, cy); } if (t >= 3){ put('statue', X - 2, y); put('statue', X, y + 2); } if (t >= 4) put('f_gold', x + 3, y); if (t >= 5) put('brazier', X, Y);
+    top('chains', 2); left('itorch', 1); decals.push({c: X - 1, r: y + 2, type: 'd_coins'});
+  }
+}
+
+/* ---------------- the vault level: its size and defences by the treasure room's level */
+export function vaultDims(t){ const L = 8 + 2*t, cw = 7 + t, chh = 5 + t; return {W: 6 + L + 1 + 6 + (t >= 4 ? 13 : 0) + cw + 4, H: 7 + (t >= 4 ? 12 : 0) + chh + 8, L, cw, chh}; }
+function carveVault(t, UX, UY, open, rect, place, decals, deco, tiles, W){
+  const U = vaultDims(t), rooms = {}, traps = [], posts = [];
+  // the landing at the foot of the stairs
+  rect(UX, UY, 6, 6, FK.stone, true); rooms.landing = {id: 'landing', name: 'Vault stairs', x: UX, y: UY, w: 6, h: 6, tier: 1};
+  const landing = [UX + 1, UY + 1]; tiles[landing[1]*W + landing[0]] = T.STAIRS;
+  place('brazier', UX + 5, UY); place('f_barrels', UX, UY + 5); deco.push({c: UX + 3, r: UY - 1, face: 'L', type: 'itorch'});
+  // the approach: a passage three wide with guard alcoves either side, and spike traps from the Vault level up
+  const ax = UX + 6, ay = UY + 2;
+  rect(ax, ay, U.L, 3, FK.stone, true); rooms.approach = {id: 'approach', name: 'Approach', x: ax, y: ay, w: U.L, h: 3, tier: 1};
+  for (let k = 2; k < U.L - 1; k += 4){ open(ax + k, ay - 1, FK.stone, true); open(ax + k, ay + 3, FK.stone, true); posts.push([ax + k, ay - 1], [ax + k, ay + 3]); deco.push({c: ax + k, r: ay - 2, face: 'L', type: 'itorch'}); }
+  if (t >= 2) traps.push([ax + Math.floor(U.L/2), ay + 1], [ax + U.L - 3, ay + 1], [ax + Math.floor(U.L/2) + 1, ay]);
+  for (const [x, y] of traps) decals.push({c: x, r: y, type: 'd_crack'});
+  // the approach's dressing: braziers at its mouth, crates and barrels against the walls, damp and moss underfoot
+  place('brazier', ax, ay); place('brazier', ax, ay + 2); place('icrate', ax + U.L - 1, ay); place('f_barrels', ax + U.L - 1, ay + 2);
+  for (let k = 1; k < U.L - 1; k += 3) decals.push({c: ax + k, r: ay + (k % 2 ? 0 : 2), type: k % 2 ? 'd_moss' : 'd_puddle'});
+  decals.push({c: UX + 2, r: UY + 3, type: 'd_moss'}, {c: UX + 4, r: UY + 1, type: 'd_puddle'}); deco.push({c: UX - 1, r: UY + 3, face: 'R', type: 'chains_r'}, {c: UX - 1, r: UY + 1, face: 'R', type: 'itorch'});
+  // the iron door at its end (Strongroom and up), then the antechamber
+  let door = null, ex = ax + U.L;
+  if (t >= 1){ door = [ex, ay + 1]; open(ex, ay + 1, FK.stone, true); ex++; }
+  else open(ex, ay + 1, FK.stone, true), ex++;
+  let chx, chy, collapse = null, maze = null;
+  if (t === 0){ chx = ex; chy = UY; }
+  else {
+    rect(ex, UY + 1, 5, 5, FK.stone, true); rooms.ante = {id: 'ante', name: 'Antechamber', x: ex, y: UY + 1, w: 5, h: 5, tier: 1}; place('statue', ex + 4, UY + 1); place('statue', ex + 4, UY + 5);
+    if (t >= 4){
+      // the labyrinth: a short maze below the antechamber that splits the raiders up (carved the same way every time)
+      const mx = ex - 3, my = UY + 7, M = t >= 5 ? 11 : 9; maze = {x: mx, y: my, w: M, h: M};
+      open(ex + 2, UY + 6, FK.stone, true);
+      const cells = []; for (let j = 0; j < M; j += 2) for (let i = 0; i < M; i += 2) cells.push([i, j]);
+      let seed = 7 + t; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+      const seen = new Set(['0,0']), stack = [[0, 0]]; open(mx, my, FK.stone, true);
+      while (stack.length){ const [i, j] = stack[stack.length - 1], nb = [[2, 0], [-2, 0], [0, 2], [0, -2]].map(([a, b]) => [i + a, j + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < M && b < M && !seen.has(a + ',' + b));
+        if (!nb.length){ stack.pop(); continue; } const [a, b] = nb[Math.floor(rnd()*nb.length)]; seen.add(a + ',' + b); open(mx + (i + a)/2, my + (j + b)/2, FK.stone, true); open(mx + a, my + b, FK.stone, true); stack.push([a, b]); }
+      for (let i = 0; i < M; i++) if (tiles[my*W + mx + i]){ /* first open top cell joins the antechamber */ }
+      for (let y = UY + 6; y < my; y++) open(ex + 2, y, FK.stone, true);
+      for (let y = my; y <= my + 1; y++) open(ex + 2, y, FK.stone, true);
+      if ((ex + 2 - mx) % 2) open(ex + 3, my, FK.stone, true), open(ex + 1, my, FK.stone, true);
+      rooms.maze = {id: 'maze', name: 'Labyrinth', x: mx, y: my, w: M, h: M, tier: 1};
+      const outX = mx + M - 1, outY = my + M - 1; open(outX + 1, outY, FK.stone, true);
+      if (t >= 5){ for (let k = 2; k <= 5; k++) open(outX + k, outY, FK.stone, true); collapse = [outX + 3, outY]; chx = outX + 6; }
+      else chx = outX + 2;
+      chy = outY - Math.floor(U.chh/2);
+    } else { open(ex + 5, UY + 3, FK.stone, true); chx = ex + 6; chy = UY + 3 - Math.floor(U.chh/2); }
+  }
+  // the treasure chamber (a store room before the treasure room is built)
+  const cw = t ? U.cw : 6, chh = t ? U.chh : 5; chy = Math.max(UY, chy);
+  rect(chx, chy, cw, chh, FK.stone, true);
+  rooms.chamber = {id: 'chamber', name: t ? 'Treasure chamber' : 'Store room', x: chx, y: chy, w: cw, h: chh, tier: 1};
+  if (t === 0){ for (let y = ay; y < ay + 3; y++) open(chx - 1, y, FK.stone, true); place('f_sacks', chx + cw - 1, chy); place('f_barrels', chx, chy); place('icrate', chx + cw - 1, chy + chh - 1); }
+  else { for (let y = chy; y < chy + chh; y++) for (const xx of [chx - 1]) if (tiles[y*W + xx]) open(xx, y, FK.stone, true);
+    place('f_gold', chx + 1, chy); place('f_gold', chx + cw - 2, chy + chh - 1); place('ichest', chx + cw - 1, chy); place('statue', chx, chy); place('statue', chx + cw - 1, chy + chh - 1);
+    if (t >= 2){ place('f_gold', chx + cw - 1, chy + 2); place('ichest', chx, chy + chh - 1); } if (t >= 3){ place('brazier', chx + 2, chy); place('brazier', chx + cw - 3, chy); }
+    for (let k = 0; k < 3; k++) decals.push({c: chx + 2 + k, r: chy + Math.floor(chh/2), type: 'd_coins'}); deco.push({c: chx + 1, r: chy - 1, face: 'L', type: 'chains_l'}, {c: chx + cw - 2, r: chy - 1, face: 'L', type: 'itorch'}); }
+  const loot = [chx + Math.floor(cw/2) + .5, chy + Math.floor(chh/2) + .5];
+  // make sure the chamber joins whatever leads to it (a one-cell link on its left edge, at the approach's or the maze's row)
+  return {rooms, landing, door, traps, loot, collapse, posts, maze};
 }

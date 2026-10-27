@@ -625,6 +625,9 @@ Alastair confirmed these on 24 Oct 2026.
 | Treasure room and stash | The stash stays the one store. The Vault room becomes the treasure room, 5 levels (Strongroom, Vault, Warded vault, Labyrinth, Deep vault) that raise the stash cap by 20/40/60/80/100 (80 → 160). Raiders can take any unlocked stash item; locked items are safe, with 2 lock slots per level (the store room before level 1 keeps 2) (27 Oct). |
 | Gold reserve | Each treasure room level shelters a safe sum of gold that raiders can't touch, growing with the level and the guild's level; only gold above it is at risk of the 15–35% loss (27 Oct). |
 | Guards | A Guard duty in the Heroes tab. Guards are paid a hero's normal daily wage (no premium), earn a little XP and rotate 8-hour shifts, about two in three on post. Heroes at home also defend, joining late from their rooms. Loyal guards never leave the post (27 Oct). |
+| Guild hall | Grand, not a dungeon: a great hall with pillared aisles, a dais and feasting tables, a transept, side rooms, a courtyard training ground with activity, a garden and a gatehouse. It grows with guild rank, F to S (27 Oct). |
+| Vault level | The treasure room leads down to a separate, larger vault level that grows with the treasure room level: an approach with guard alcoves, traps, the iron door, a labyrinth and the deep vault. Raiders come in at the gate, cross the hall, then go down (27 Oct). |
+| Home advantage | Defenders always fight with a bonus because they know the ground: +20% damage dealt, −20% taken, an ambush first strike from cover, and raiders move warily and get lost in the maze (27 Oct). |
 
 | Decision | Confirmed |
 |---|---|
