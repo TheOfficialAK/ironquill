@@ -103,3 +103,14 @@ Claude Code loads this file at the start of every session. The docs below live i
   - you have 3 days to recover stolen items with a revenge raid;
   - a raid is followed by 2 days of protection.
 - **Game time:** 1 in-game day = 20 minutes of play or time away. Time away counts up to 7 days. Travel takes 1–12 in-game hours.
+
+## Working from this repo (Claude Code)
+- Commit each M5 step on `main` (or open a pull request), with the version token in the message. Bump `APP_VERSION` and the `sw.js` `VERSION` together on every release.
+- **Preview artifact** (https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL), to republish:
+  1. Copy `src/`, `assets/atlas.png` and `icons/icon-512.png` into a build folder.
+  2. Replace `src/net/cloud.js` with the local-save stub (a `Cloud` class with `mode 'off'`, `gate false` and no-op methods), and delete `src/net/firebase-config.js`.
+  3. Write an `index.html` with no doctype, html, head or body tags, the font inlined as a data URI, and `<script type="module" src="src/main.js">`.
+  4. Publish it with the Artifact tool to that URL, passing every file in `files`.
+- **Checks before each release:**
+  - `python3 -m http.server 8765` then `node tools/uiaudit.cjs <dir>`, which must report "no overlaps or clipped text";
+  - `node tools/determinism.mjs`, which must print "same" three times.
