@@ -230,9 +230,10 @@ by a hero or a hired smith, with a random chance to meet a legendary master craf
   (150 × price scale gold a day), or a **master** (×2). Gear worn by a hero who is away waits for them.
 - **Master craftsmen** (`MASTERS`): Hulda Ironhand (weaponsmith), Brannoch Vale (armourer), Ysolde Glint (gemcutter),
   Odo Ashmark (runesmith). One turns up by chance: 5% a day in Greywater, or a road event (3% a leg) once the forge is
-  built. The offer stands 2 days; the player hires for a week (1,500 × price scale gold a day) or declines, and if
-  the player leaves it, the Purse decides (Arm hires when the guild holds ten days' wages). A master works twice as
-  fast and is better at their craft: tempers of +8% that go four deep on their slots and finer new pieces (weapon-
+  built, while the guild has not employed all four. The offer stands 2 days; the player employs them **for good**
+  (iq-m5-009, at the user's request: 1,500 × price scale gold a day, until let go or left unpaid) or declines; if
+  the player leaves it, the Purse decides (Arm employs when the guild holds 20 days' wages, 10 more per master
+  already employed). The guild can keep all four. A master works twice as fast and is better at their craft: tempers of +8% that go four deep on their slots and finer new pieces (weapon-
   and armour-smiths), fusing two gems instead of three, half-price sockets and one more per piece (gemcutter),
   best-of-three reforges at full tier and finer jewellery (runesmith).
 - **Gems** (`GEMS`): ruby (damage), sapphire (armour), emerald (health), topaz (crit), onyx (damage against one
@@ -245,8 +246,21 @@ by a hero or a hired smith, with a random chance to meet a legendary master craf
   about 2,500 gold on 12 jobs: the gold sink the economy note asked for.
 - **Screens:** the Forge (tap the forge in the hall, or its room sheet): GEAR (worn and stash pieces, with temper,
   reforge, socket and set-gem buttons and their costs), GEMS (the pouch and fusing), NEW (forge a piece), SMITHS
-  (who is at the anvil, the journeyman, the master or an offer, the queue). Heroes on Smith duty hammer at the
+  (who is at the anvil, the journeyman, the masters employed with LET GO, an offer with EMPLOY), QUEUE. Heroes on Smith duty hammer at the
   anvil in the living hall.
+
+## Text in full, pages instead of scrolling (iq-m5-009, the user's rule)
+- Nothing is ever cut short with "...". `fit()` in `gfx/font.js` no longer shortens: it marks the width a line has,
+  and `text()` draws the whole line, closing up its word gaps if it runs long; the UI audit reports any line that is
+  still wider than its room ("cut short") and any button label wider than its button.
+- Cards and rows grow to hold wrapped text: the hall, realm and town cards, the realm news bar, the dungeon and boss
+  cards, the loot toast, roster rows, recruits, bonds, room tiles, the results list, the arrival banner.
+- Anything longer than its panel goes on pages with big left and right arrow buttons and "PAGE 1 OF N" between them
+  (`pagedBlocks` and `pager` in `hud.js`): the stash, the forge's gear, gems, smiths and queue, the roster, the
+  guild board's notices, the wall, the Bestiary, the merchant, the guild rankings (opening on the guild's own page),
+  the realm feed and the away summary (now every contract, listed one by one). The page itself never scrolls.
+- Item names are shown whole everywhere (the loot toast, the merchant and the results list used to drop the part
+  after a comma).
 
 ## Next
 1. **The Ashen Cult threat and the three noble houses.**

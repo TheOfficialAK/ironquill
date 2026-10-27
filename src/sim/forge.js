@@ -2,8 +2,9 @@
    (reroll an item's weakest affix), socket (a gem slot) and set gems, fuse gems (three of a tier into one of the next),
    and forge a new piece for a chosen slot and hero. What the forge can do grows with its tier. Work takes in-game hours
    and needs a smith: a hero on Smith duty or a journeyman hired from Greywater for a daily wage. Now and then a legendary
-   master craftsman passes through town or shares a fire with the party on the road; hired for a week, a master works
-   twice as fast and is better at their own craft. The Steward works the forge by the Charter's Purse.
+   master craftsman passes through town or shares a fire with the party on the road; employed (for good, on a daily
+   wage, until let go or left unpaid), a master works twice as fast and is better at their own craft. The guild can
+   keep all four in time. The Steward works the forge by the Charter's Purse.
    Everything here runs on the hall clock and is seeded from it, so it replays exactly. */
 import { rng, hashSeed } from './rng.js';
 import { makeItem, STATS, SLOTS, ARMOUR, score, canUse } from './items.js';
@@ -45,7 +46,8 @@ const MEET = {town: m => `${MASTERS[m].name}, a legendary ${MASTERS[m].craft}, h
 
 /* ---------------------------------------------------------------- state */
 export function fixForge(g){
-  g.forge = Object.assign({queue: [], journeyman: false, master: null, offer: null, n: 1, done: 0, spent: 0, met: []}, g.forge || {});
+  g.forge = Object.assign({queue: [], journeyman: false, masters: [], offer: null, n: 1, done: 0, spent: 0, met: []}, g.forge || {});
+  if (g.forge.master){ if (!g.forge.masters.includes(g.forge.master.id)) g.forge.masters.push(g.forge.master.id); delete g.forge.master; }      // a week's hire from iq-m5-008 stays on
   if (!Array.isArray(g.gems)) g.gems = [];
   return g.forge;
 }
@@ -53,15 +55,17 @@ const ps = g => powerAt(guildLevel(g)) / 720;
 export const tierOf = g => (g.rooms || {}).forge || 0;
 export const journeymanWage = g => Math.max(3, Math.round(150 * ps(g)));
 export const masterWage = g => Math.max(30, Math.round(1500 * ps(g)));
-export const master = g => { const F = fixForge(g); return F.master && F.master.until > (g.clock || 0) ? MASTERS[F.master.id] && Object.assign({id: F.master.id}, MASTERS[F.master.id]) : null; };
-const has = (g, craft) => { const M = master(g); return M && M.craft === craft; };
-const forSlot = (g, slot) => { const M = master(g); return M && M.slots.includes(slot); };
+/* the masters the guild employs */
+export const masters = g => fixForge(g).masters.filter(id => MASTERS[id]).map(id => Object.assign({id}, MASTERS[id]));
+const has = (g, craft) => masters(g).some(M => M.craft === craft);
+const forSlot = (g, slot) => masters(g).find(M => M.slots.includes(slot)) || null;
+export const masterFor = forSlot;
 /* who works the forge now, and how fast: heroes on Smith duty at home, a journeyman, a master (twice as fast) */
 export function smiths(g, away){
   const out = [], A = new Set(away || []);
   for (const [n, h] of Object.entries(g.heroes)) if (h.duty === 'smith' && !injured(g, h) && !A.has(n)) out.push({name: n, speed: (h.traits || []).includes('strong') ? 1.2 : (h.traits || []).includes('lazy') ? .7 : 1});
   if (fixForge(g).journeyman) out.push({name: 'Journeyman', speed: 1, hired: true});
-  const M = master(g); if (M) out.push({name: M.name, speed: 2, master: true});
+  for (const M of masters(g)) out.push({name: M.name, speed: 2, master: true, id: M.id});
   return out;
 }
 export const smithSpeed = (g, away) => smiths(g, away).reduce((a, s) => a + s.speed, 0);
@@ -148,7 +152,7 @@ function finish(g, job){
   const say = text => { note(g, text); if (job.kind === 'forge' && g.realm) g.realm.feed.push({day: dayNo(g), text, good: true}); };      // only new pieces make the news
   if (job.kind === 'fuse'){ g.gems.push(Object.assign({id: 'g' + (F.n++)}, job.gem)); say(`The forge fuses gems into a ${gemName(job.gem).toLowerCase()}.`); return; }
   if (job.kind === 'forge'){
-    const M = master(g), up = M && M.slots.includes(job.slot), rar = r.weighted(up ? [['epi', 6], ['leg', 2], ['anc', .2]] : [['rar', 6], ['epi', 3], ['leg', .5]]);
+    const up = !!forSlot(g, job.slot), rar = r.weighted(up ? [['epi', 6], ['leg', 2], ['anc', .2]] : [['rar', 6], ['epi', 3], ['leg', .5]]);
     const kitOf = {knight: ['sword', 'shield', 'plate'], ranger: ['bow', 'quiver', 'leather'], mage: ['staff', 'tome', 'cloth'], cleric: ['mace', 'shield', 'cloth']}[job.cls] || ['sword', 'shield', 'plate'];
     const slot = job.slot === 'ring2' ? 'ring' : job.slot, kind = slot === 'weapon' ? kitOf[0] : slot === 'offhand' ? kitOf[1] : ARMOUR.includes(slot) ? kitOf[2] : slot;
     const it = makeItem(r, guildLevel(g), 0, rar, {slot, kind}); it.uid = 'i' + (g.nextItem++); it.at = Date.now(); it.forged = true; g.stash.push(it);
@@ -188,36 +192,37 @@ export function forgeTick(g, secs, away){
   }
 }
 
-/* once a day: wages, the master's week, and a legendary craftsman passing through Greywater now and then */
+/* once a day: wages, and a legendary craftsman passing through Greywater now and then */
 export function forgeDay(g){
   const F = fixForge(g), day = dayNo(g), r = rng(hashSeed('forgeday', day, g.realm ? g.realm.seed : 1));
   if (F.journeyman){ const w = journeymanWage(g); if (g.gold >= w){ g.gold -= w; F.spent += w; } else { F.journeyman = false; feed(g, 'The journeyman smith leaves: the guild could not pay the day\'s wage.', true); } }
-  if (F.master){ if (F.master.until <= g.clock){ feed(g, `${MASTERS[F.master.id].name} packs their tools and moves on.`); F.master = null; }
-    else { const w = masterWage(g); if (g.gold >= w){ g.gold -= w; F.spent += w; } else { feed(g, `${MASTERS[F.master.id].name} will not work unpaid, and leaves.`, true); F.master = null; } } }
+  for (const id of F.masters.slice()){ const w = masterWage(g); if (g.gold >= w){ g.gold -= w; F.spent += w; } else { feed(g, `${MASTERS[id].name} will not work unpaid, and leaves the guild.`, true); F.masters.splice(F.masters.indexOf(id), 1); } }
   if (F.offer && F.offer.until <= g.clock) charterOnOffer(g);
-  if (tierOf(g) && !F.master && !F.offer && r() < .05) offerMaster(g, 'town', null, r);
+  if (tierOf(g) && !F.offer && F.masters.length < Object.keys(MASTERS).length && r() < .05) offerMaster(g, 'town', null, r);
   stewardForge(g);
 }
 /* a master craftsman offers their services (from the town, or met on the road) */
 export function offerMaster(g, where, siteName, r){
-  const F = fixForge(g); if (F.master || F.offer || !tierOf(g)) return null;
+  const F = fixForge(g); if (F.offer || !tierOf(g)) return null;
   r = r || rng(hashSeed('master', g.clock | 0, g.realm ? g.realm.seed : 1));
-  const ids = Object.keys(MASTERS), fresh = ids.filter(id => !F.met.includes(id)), id = r.pick(fresh.length ? fresh : ids);
+  const ids = Object.keys(MASTERS).filter(id => !F.masters.includes(id)); if (!ids.length) return null;
+  const fresh = ids.filter(id => !F.met.includes(id)), id = r.pick(fresh.length ? fresh : ids);
   F.offer = {id, until: (g.clock || 0) + 2*DAY, where}; F.met = F.met.concat([id]).slice(-8);
   feed(g, MEET[where](id, siteName), true); return F.offer;
 }
 export function hireMaster(g){ const F = fixForge(g), O = F.offer; if (!O) return 'No offer'; const w = masterWage(g); if (g.gold < w) return 'Not enough gold for the first day';
-  g.gold -= w; F.spent += w; F.master = {id: O.id, until: (g.clock || 0) + 7*DAY}; F.offer = null; feed(g, `${MASTERS[O.id].name} comes to work the guild's forge for a week.`, true); return null; }
+  g.gold -= w; F.spent += w; F.masters.push(O.id); F.offer = null; feed(g, `${MASTERS[O.id].name} joins the guild as its ${MASTERS[O.id].craft}, for ${w} gold a day.`, true); return null; }
+export function dismissMaster(g, id){ const F = fixForge(g), i = F.masters.indexOf(id); if (i < 0) return; F.masters.splice(i, 1); feed(g, `${MASTERS[id].name} is let go and leaves the guild.`); }
 export function declineMaster(g){ const F = fixForge(g); if (!F.offer) return; feed(g, `${MASTERS[F.offer.id].name} moves on.`); F.offer = null; }
 /* an offer the player left open: the Charter's Purse decides (Arm hires if the guild can pay the week) */
-function charterOnOffer(g){ const F = fixForge(g); if (((g.charter || {}).purse || 'Arm') === 'Arm' && g.gold >= masterWage(g)*10) hireMaster(g); else declineMaster(g); }
+function charterOnOffer(g){ const F = fixForge(g); if (((g.charter || {}).purse || 'Arm') === 'Arm' && g.gold >= masterWage(g)*(20 + 10*F.masters.length)) hireMaster(g); else declineMaster(g); }
 export function setJourneyman(g, on){ const F = fixForge(g); if (on && tierOf(g) < 1) return 'Build the forge first'; F.journeyman = !!on; feed(g, on ? `A journeyman smith from Greywater takes the forge (${journeymanWage(g)} gold a day).` : 'The journeyman smith is let go.'); return null; }
 
 /* the Steward at the forge, by the Purse: Arm sets gems, tempers and sockets the party's best pieces; Build fuses gems;
    Save leaves it be. It keeps a reserve of gold for draughts and repairs. */
 export function stewardForge(g){
   const F = fixForge(g), purse = (g.charter || {}).purse || 'Arm'; if (!tierOf(g)) return;
-  const reserve = Math.max(200, masterWage(g)*4);
+  const reserve = Math.max(200, masterWage(g)*(2 + 2*fixForge(g).masters.length));
   // gems first: fill free sockets on worn gear
   if (purse !== 'Save') for (const [n, h] of Object.entries(g.heroes)) for (const s of SLOTS){ const it = h.gear[s]; while (it && (it.sockets || []).includes(null)){ const q = bestGemFor(g, h.cls); if (!q) break; setGem(g, it, q); } }
   if (purse !== 'Save') for (const q of g.gems.slice()){ if (F.queue.length >= 3) break; if (q.t < 2 && g.gems.includes(q) && !whyNotNew(g, 'fuse', {gem: q}) && g.gold > reserve) order(g, 'fuse', null, {gem: q, by: 'steward'}); }

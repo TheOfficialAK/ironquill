@@ -262,7 +262,7 @@ export const ROAD = {
 };
 export function rollRoad(g, site, leg){
   const r = rng(hashSeed('road', g.clock | 0, site.id, leg, g.realm.seed)), out = [];
-  for (const [k, e] of Object.entries(ROAD)) if (r() < e.p * (weatherAt(g).k === 'storm' && k === 'ambush' ? 1.5 : 1) && (k !== 'master' || ((g.rooms || {}).forge && !(g.forge || {}).master && !(g.forge || {}).offer))) out.push({k, at: .2 + r()*.6, text: e.text(site.name)});
+  for (const [k, e] of Object.entries(ROAD)) if (r() < e.p * (weatherAt(g).k === 'storm' && k === 'ambush' ? 1.5 : 1) && (k !== 'master' || ((g.rooms || {}).forge && !(g.forge || {}).offer && ((g.forge || {}).masters || []).length < 4))) out.push({k, at: .2 + r()*.6, text: e.text(site.name)});
   return out.slice(0, 2).sort((a, b) => a.at - b.at);
 }
 

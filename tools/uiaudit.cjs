@@ -71,6 +71,7 @@ const STATES = [
   ['forge-gems', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'gems'});`],
   ['forge-new', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'new'});`],
   ['forge-smiths', `const m = await import('/src/sim/forge.js'); const G = q.guild; G.forge.offer = null; G.forge.master = null; m.offerMaster(G, 'road', 'The Pale Watch'); m.setJourneyman(G, true); const it = G.stash.find(z => z.rar !== 'com') || G.stash[0]; if (it) m.order(G, 'temper', it); m.order(G, 'forge', null, {slot: 'chest', cls: 'cleric'}); q.hud.open({k: 'forge', back: 'hallmap', tab: 'smiths'}); q.hud.note = null;`],
+  ['forge-queue', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'queue'});`],
   ['forge-master', `const m = await import('/src/sim/forge.js'); m.hireMaster(q.guild); q.hud.open({k: 'forge', back: 'hallmap', tab: 'smiths'}); q.hud.note = null;`],
   ['roster-smith', `q.hud.open({k: 'roster'});`],
   ['catchup', `q.hud.open({k: 'realm'}); q.hud.catchUpTest = {left: 40000, total: 90000, log: [1, 2, 3]};`],
@@ -91,7 +92,7 @@ const STATES = [
     await p.evaluate(() => { const q = window.__iq; q.setSpeed(0); let k = 0; while (!q.run && k++ < 300) q.advance(300);
       while (q.run && !q.run.result) q.step(200); let j = 0; while ((!q.run || q.run.result) && j++ < 600) q.advance(300); q.step(600); q.hud.modal = null; q.hud.showResult = null; });
     for (const [name, js] of STATES){
-      const res = await p.evaluate(async js => {
+      let res; try { res = await p.evaluate(async js => {
         const q = window.__iq; q.hud.note = null; const stage = async kit => { const m = await import('/src/sim/run.js'); m.stageBoss(q.run, kit); q.step(200); };
         await (new Function('q', 'stage', 'return (async () => {' + js + '})()'))(q, stage);
         globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()};
@@ -110,10 +111,11 @@ const STATES = [
           const inter = t.x < bx.x + bx.w && bx.x < t.x + t.w && t.y < bx.y + bx.h && bx.y < t.y + t.h;
           const inside = t.x >= bx.x - 1 && t.x + t.w <= bx.x + bx.w + 1 && t.y >= bx.y - 1 && t.y + t.h <= bx.y + bx.h + 1;
           if (inter && !inside) edge.push(`"${t.str}" crosses a ${bx.n} at ${bx.x},${bx.y} ${bx.w}x${bx.h}`); }
-        return {over, off, edge: [...new Set(edge)], missing: [...A.missing]};
-      }, js);
+        return {over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])]};
+      }, js); } catch (e) { problems++; console.log(`${phone} · ${name}
+   error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));
-      if (res.over.length || res.off.length || res.edge.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
+      if (res.over.length || res.off.length || res.edge.length || res.cut.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
         await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`}); }
       else if (process.env.ALL) await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`});
     }

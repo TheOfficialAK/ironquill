@@ -33,27 +33,30 @@ y:R('.....|.....|#...#|#...#|#...#|#...#|.####|....#|.###.'), z:R('.....|.....|#
 ' ':R('...|...|...|...|...|...|...')
 };
 
-function draw(g, str, x, y, col){
+function draw(g, str, x, y, col, tight){
   g.fillStyle = col; let cx = x;
   for (const ch of str){
+    if (tight && ch === ' '){ cx += 2; continue; }                   // tight: word gaps of 2 px instead of 4
     const gl = G[ch] || G['?'];
     for (let r = 0; r < gl.length; r++){ const row = gl[r]; for (let c = 0; c < row.length; c++) if (row[c] === '#') g.fillRect(cx + c, y + r, 1, 1); }
     cx += gl[0].length + 1;
   }
 }
-export function textWidth(str){ let w = 0; for (const ch of str) w += (G[ch] || G['?'])[0].length + 1; return Math.max(0, w - 1); }
+export function textWidth(str, tight){ let w = 0; for (const ch of str) w += tight && ch === ' ' ? 2 : (G[ch] || G['?'])[0].length + 1; return Math.max(0, w - 1); }
 /* draws pixel text with a 1 px drop shadow; align: 'left' | 'center' | 'right'; returns the width */
 export function text(g, str, x, y, col, align, shadow){
-  str = String(str); const w = textWidth(str);
+  // a line given a width by fit() is never cut: when it is too long its word gaps close up (and the audit says so if even that is not enough)
+  const mw = str && str.maxw, tight = mw != null && textWidth(String(str)) > mw;
+  str = String(str); const w = textWidth(str, tight);
   x = Math.round(align === 'right' ? x - w : align === 'center' ? x - w/2 : x); y = Math.round(y);
   // layout audit (tools/uiaudit.cjs): every string drawn, where, and any character the font lacks
-  const A = globalThis.__IQ_AUDIT; if (A && A.on){ A.texts.push({str, x, y, w, h: 7, c: g.canvas && g.canvas.width}); for (const ch of str) if (!G[ch]) A.missing.add(ch); }
-  if (shadow !== false) draw(g, str, x, y + 1, shadow || 'rgba(8,4,2,.9)');
-  draw(g, str, x, y, col);
+  const A = globalThis.__IQ_AUDIT; if (A && A.on){ A.texts.push({str, x, y, w, h: 7, c: g.canvas && g.canvas.width}); for (const ch of str) if (!G[ch]) A.missing.add(ch); if (mw != null && w > mw) (A.cut = A.cut || []).push(str); }
+  if (shadow !== false) draw(g, str, x, y + 1, shadow || 'rgba(8,4,2,.9)', tight);
+  draw(g, str, x, y, col, tight);
   return w;
 }
-/* shortens a string to fit a pixel width, ending in '...' when cut */
-export function fit(str, width){ str = String(str); if (textWidth(str) <= width) return str; while (str.length > 1 && textWidth(str + '...') > width) str = str.slice(0, -1); return str.trimEnd() + '...'; }
+/* marks a line with the width it has: text() draws it whole, tightening its word gaps if it runs long (nothing is ever cut) */
+export function fit(str, width){ const s = new String(String(str)); s.maxw = width; return s; }
 /* wraps to a pixel width; returns lines */
 export function wrap(str, width){
   const words = String(str).split(' '), lines = []; let cur = '';
