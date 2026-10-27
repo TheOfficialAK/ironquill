@@ -7,6 +7,7 @@ import { SITES, GRADES, HOUR, siteById, siteLevel, pickContract, travelHours, ro
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
+import { directorRoster, championSpec } from './monsters.js';
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -17,7 +18,10 @@ export function contractOpts(g, site, entK){
   const E = entrances(site)[entK || 0] || entrances(site)[0];
   const G = GRADES[site.grade], r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
   const lts = Array.from({length: G.floors}, (_, i) => i % 2 ? (first === 'gravecaller' ? 'sentinel' : 'gravecaller') : first);
-  return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name};
+  // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
+  const T = g.realm.trip, seed = T && T.site === site.id && T.seed != null ? T.seed : visitSeed(g, site, E.k), ros = directorRoster(g, site, seed);
+  return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
+    monsters: {list: ros.list, champ: championSpec(g, ros)}};
 }
 /* the seed of the next visit to a site */
 export const visitSeed = (g, site, k) => hashSeed(site.id, k || 0, (g.realm.sites[site.id] || {}).visits || 0, g.realm.seed, (g.clock || 0) | 0) >>> 0;

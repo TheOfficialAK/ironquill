@@ -1,4 +1,4 @@
-# Ironquill: project memory for Claude Code (from the handoff, 27 Oct 2026, M5 steps 1–3 done, plus the grand hall)
+# Ironquill: project memory for Claude Code (from the handoff, 27 Oct 2026, M5 steps 1–4 done, plus the grand hall)
 
 Claude Code loads this file at the start of every session. Every plan, spec and milestone doc is in this repo:
 - `docs/design-plan.md`: the full design, every engine, the roadmap table and every confirmed decision (exported 27 Oct from the Docs artifact, rev 82; the three step-3 decisions added in both, doc rev 83). The Docs artifact stays the live version; when a decision changes, update both.
@@ -13,7 +13,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
 - Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Not deployed yet**; the user will say when.
   - Deploy with `firebase deploy --only hosting,firestore:rules`.
-- Latest build: version `iq-m5-004` (`main` of this repo).
+- Latest build: version `iq-m5-005` (`main` of this repo).
   - Playable preview artifact: https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL
     - It is the real game with `src/net/cloud.js` replaced by a local-save stub (no Firebase, no sign-in) and the font inlined. Republish steps are under "Working from this repo".
 - **Source of truth:** this GitHub repo (`TheOfficialAK/ironquill`). Commit each milestone step with the `APP_VERSION` token in the message.
@@ -47,6 +47,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 | `sim/trip.js` | The journey state machine (`realm.trip`): home → out → delve → back → home. Also `contractOpts`, `visitSeed`, road-event effects, `partyAt` |
 | `sim/town.js` | Greywater: standing, prices, the merchant's stock, draughts, temple mending, stables, urgent notices (`townDay`), `stewardShop` (called before each contract) |
 | `view/townmap.js` | The town square scene (buildings, townsfolk routines, resting heroes); the town HUD and sheets live in `hud.js` |
+| `sim/monsters.js` | M5 monster builder: `FAMILIES`, roles, elements, `AFFIX`, `statsFor` (slot-cost scaling), `layersFor`, `directorRoster`, `championSpec`, `settleMonsters` (Bestiary, named monsters), `summaryMonsters`. `run.js` fills floor slots from `opts.monsters` (`spawnMonster`, `monsterAct`, `monsterDown`) |
 | `sim/away.js` | The time-away summary model `resolveContract` (with `CAL`), `strength`, `knowledge` |
 | `sim/run.js` | Contract simulation. Since M4 it also has `run.level`, `lvF` per hero, `earn`/`levelUp`, the gold scale `gs`, rarity caps, `finalBoss`/`lts`/`deathmarkOn`/`arena`. M5: raid mode (`newRaid`, `raidStep`, `resolveRaid`) on the hall grid, raider foe kinds |
 | `sim/vault.js` | Treasure room levels (safe reserve, lock slots, exposed loot), trophies, guard shifts, wages and skimming (`vaultDay`), raid scouting, start and settle (`raidHour`, `settleRaid`) with the plan's loss rules |
@@ -88,8 +89,9 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
   - **Step 3 done (iq-m5-002):** the treasure room (5 levels, safe gold reserve, 2 lock slots per level, trophies), guard duty (normal hero wage, shifts, Vigilant/Greedy/Loyal), raids by raider and nemesis rivals (scouts a day before, played on the hall map with the combat engine) and the plan's loss rules. Details and balance in `docs/m5-living.md`.
   - **Grand hall (iq-m5-003):** the hall grows with rank and the treasure room leads down to a vault level that grows with its level. Raids cross the hall and go down there. Defenders always get a home advantage (+20% damage dealt, −20% damage taken) and an ambush first strike. New hall art comes from `tools/art/hallart.py`.
   - **Humble start (iq-m5-004):** the hall starts as a small run-down ruin at rank F and is restored step by step (`hallCondition`, 0–5, from room tiers and rank). There is more environment art, and animals roam the courtyard. The home advantage now varies (`homeAdvantage` in `vault.js` plus the per-defender `homeOf` in `run.js`); the treasure room sheet shows the breakdown.
-  - **Next, step 4:** the monster builder (open-ended, per floor).
-  - **Then:** crafting, the Cult threat and noble houses, and the balance harness.
+  - **Step 4 done (iq-m5-005):** the monster builder (`sim/monsters.js`): an encounter director builds each contract's roster from families, bodies, roles, elements and affixes, each monster scaled to the slot it fills; champions (about 1 in 4 contracts from Grade II) that down a hero become named and return +15% each time until killed; the Bestiary (guild board tab) gives +3% against a completed family. Details and balance in `docs/m5-living.md`.
+  - **Next:** forge crafting.
+  - **Then:** the Cult threat and noble houses, and the balance harness.
 - **Balance done:**
   - Boss strength is set per grade (`GRADES[].bossF`), so an at-level party that knows the bosses wins about 80%.
   - Long dungeons count depth relative to their length (`run.dep`) and pack more supplies.
@@ -119,4 +121,5 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - **Checks before each release:**
   - `python3 -m http.server 8765` then `node tools/uiaudit.cjs <dir>`, which must report "no overlaps or clipped text";
   - `node tools/determinism.mjs`, which must print "same" three times;
+  - `MON=1 node tools/gradetest.mjs 24` compares built-monster contracts against the plain one (`node tools/gradetest.mjs 24`);
   - `node tools/raiddet.mjs` (raid replays, "same" three times) and `node tools/raidtest.mjs` (raid pass bands, both PASS).

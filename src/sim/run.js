@@ -12,6 +12,7 @@ import { note, chooseTalk, cutLine, resumeLine, talkBond } from './talk.js';
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
+import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES } from './monsters.js';
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
 export const DT = 0.05;
@@ -41,6 +42,8 @@ const FOES = {
    Comes from experience and traits later; gear never raises it. */
 /* per-boss tuning: health, the weight of its plain blows, and the share of health its mechanics take */
 const TUNE = {gravecaller: {hp: .85, dmg: .88, mech: 1.12}, sentinel: {hp: 1.1, dmg: .92, mech: 1.15}, warden: {hp: 1.02, dmg: .76, mech: 1.05}};
+/* a foe's numbers: built monsters carry their own, everything else uses the table above */
+const KF = f => f.k || FOES[f.kind];
 const tune = (kit, k) => { const o = globalThis.__IQ_TUNE && globalThis.__IQ_TUNE[kit]; return (o && o[k] != null ? o[k] : TUNE[kit] ? TUNE[kit][k] : 1); };
 const ACUMEN = {Brann: .74, Wren: .78, Odrin: .6, Sefa: .7};
 const BARK = {
@@ -126,6 +129,10 @@ export function newRun(opts){
   if (mods){ if (mods.hp) for (const h of run.heroes) h.hp = Math.min(h.hp, Math.round(h.maxHp*mods.hp)); if (mods.pot) run.supplies.pot_hp += mods.pot; }
   if (!run.best && opts.guild && opts.guild.best) run.best = opts.guild.best;
   run.order = run.heroes.slice(1).map(h => h.id);
+  // the monster builder's roster for this contract (none in test runs, which keep the M1 skeletons exactly)
+  run.roster = opts.monsters || null; run.mr = rng(hashSeed(seed, 'monsters'));
+  run.famDone = new Set((opts.guild && opts.guild.bestiaryDone) || []); run.mon = {seen: new Set(), slain: [], champion: null};
+  if (run.roster && run.roster.champ) run.champFloor = run.mr.int(0, Math.max(0, run.floors - 1));
   enterFloor(run, 0);
   run.stance = run.charter.temperament;
   logLine(run, `The Steward sends the party into the ${run.name}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
@@ -183,7 +190,17 @@ function enterFloor(run, idx){
   run.descending = false; run.engaging = false; run.stairsSeen = false; run.arenaSeen = false; run.heading = [1, 1]; run.zones = [];
   run.partyPower = run.heroes.reduce((a, h) => a + kitValue(h), 0) / run.heroes.length;
   const scale = 1 + .28*run.dep;
-  for (const f of d.foes) spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt});
+  if (!run.roster) for (const f of d.foes) spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt});
+  else {
+    // the roster fills the floor's slots: the front line, the ranged and the elites; the champion takes an elite's place
+    let champAt = -1;
+    if (run.roster.champ && run.floorIdx === run.champFloor && !run.mon.champion){
+      champAt = d.foes.findIndex(f => f.kind === 'skel_elite' && !f.boss && !f.lt);
+      if (champAt < 0) for (let i = d.foes.length - 1; i >= 0; i--) if (d.foes[i].kind === 'skel' && d.foes[i].room >= 0 && !d.foes[i].boss){ champAt = i; break; }
+      if (champAt < 0) run.champFloor++; }
+    d.foes.forEach((f, i) => { if (f.boss || f.lt || !FOES[f.kind] || !['skel', 'skel_archer', 'skel_elite'].includes(f.kind)) spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt});
+      else spawnMonster(run, i === champAt ? 'champion' : f.kind === 'skel_archer' ? 'ranged' : f.kind === 'skel_elite' ? 'elite' : 'front', f.x, f.y, f.room, scale); });
+  }
   run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5;
     if (!passable(d, Math.floor(h.x), Math.floor(h.y))){ h.x = h.px = sx; h.y = h.py = sy; } h.path = null; h.act = null; });
   reveal(run);
@@ -191,8 +208,31 @@ function enterFloor(run, idx){
   if (idx > 0) logLine(run, `Floor ${idx + 1} of ${run.floors}.`);
   if (d.lastFloor) logLine(run, 'The air turns cold. Something old waits below.', 'warn');
 }
+/* one built monster in a slot: picked from the roster for the slot's place in the line, an elite with an affix, or the
+   contract's champion (a named one if it is back). base: a summoned minion or a split copy */
+const ROLE_SLOT = {front: ['brute', 'skirmisher', 'healer', 'summoner'], ranged: ['archer', 'caster'], elite: ['brute', 'skirmisher', 'healer']};      // an elite slot was a melee guard: it stays melee
+function spawnMonster(run, slot, x, y, room, scale, base){
+  const R = run.roster, mr = run.mr; let m, st, rank = 'normal';
+  if (base){ m = base; st = statsFor(m, 'front'); }
+  else if (slot === 'champion'){ m = R.champ; rank = 'champion'; st = statsFor(m, 'elite'); const p = m.power || 1; st.hp = Math.round(st.hp*2.2*p); st.dmg = [st.dmg[0]*1.25*p, st.dmg[1]*1.25*p]; }
+  else { const pool = R.list.filter(q => ROLE_SLOT[slot].includes(q.role)), front = R.list.filter(q => ROLE_SLOT.front.includes(q.role)), use = pool.length ? pool : front.length ? front : R.list;
+    m = mr.pick(use);
+    if (slot === 'elite'){ rank = 'elite'; m = Object.assign({}, m, {affixes: [mr.pick(Object.keys(AFFIX))]}); }
+    st = statsFor(m, slot); }
+  st.sprite = layersFor(m)[0];
+  const f = spawnFoe(run, 'mon', x, y, room, {elite: rank !== 'normal', scale, k: st});
+  f.m = m; f.rank = rank; f.affixes = (m.affixes || []).slice(); f.layers = layersFor(m); f.tint = ELEMENT[m.el].tint; f.glow = ELEMENT[m.el].glow; f.role = m.role;
+  f.name = rank === 'champion' ? champName(m) : (f.affixes.length ? AFFIX[f.affixes[0]] + ' ' + st.name.charAt(0).toLowerCase() + st.name.slice(1) : st.name);
+  f.small = st.body === 'swarm' || st.body === 'crawl'; f.crown = rank === 'champion';
+  f.roleCD = 3 + mr.range(0, 4); f.blinkCD = 5 + mr.range(0, 3); f.lastHit = 0;
+  if (f.affixes.includes('shielded')){ f.shieldMax = Math.round(f.maxHp*.3); f.shield = f.shieldMax; }
+  if (!base) run.mon.seen.add(monKey(m));
+  if (rank === 'champion'){ run.mon.champion = {named: m.named || null, name: f.name, spec: m, slain: false, downed: [], id: f.id};
+    logLine(run, m.named ? `${f.name} is here. It remembers the guild.` : `A champion stalks this floor: ${f.name}.`, 'warn'); }
+  return f;
+}
 function spawnFoe(run, kind, x, y, room, o){
-  const k = FOES[kind], scale = o.scale || 1 + .28*run.dep;
+  const k = o.k || FOES[kind], scale = o.scale || 1 + .28*run.dep;
   let hp = k.hp*scale, sc = scale, f0gear = 1;
   if (k.kit){
     // a boss grows with the contract's grade and depth, and matches the party's gear: its health follows how hard the party
@@ -204,7 +244,7 @@ function spawnFoe(run, kind, x, y, room, o){
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
     hp: Math.round(hp), maxHp: Math.round(hp), scale: sc, cd: run.r.range(0, 1), cd2: 4, alive: true, aware: !!o.aware, facing: -1,
     boss: !!o.boss, elite: !!o.elite, lt: !!o.lt, kit: k.kit, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0};
-  f.gearF = f0gear; if (o.p0) f.p0 = o.p0; if (k.kit || o.boss) f.home = [x, y];
+  f.gearF = f0gear; if (o.p0) f.p0 = o.p0; if (k.kit || o.boss) f.home = [x, y]; if (o.k) f.k = o.k;
   if (k.kit){ f.ft = 0; f.tm = {}; f.cast = null; f.stagger = 0; f.immune = false; f.shield = 0; f.mode = null; f.phase = 1;
     f.gates = k.kit === 'warden' ? [.7, .4] : []; }
   run.foes.push(f); return f;
@@ -335,6 +375,7 @@ function arenaGoal(run){
 function moveToward(run, e, tx, ty, speed, opts){
   const d = run.d;
   if (e.rooted) return false;                                  // holding just outside a marked area
+  if (e.chill > 0 && e.team === 0) speed *= .7;                 // frost slows
   const need = !e.path || e.pathT <= 0 || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
   if (need){
     const knownTraps = run.d.traps.filter(t => t.seen);
@@ -444,12 +485,17 @@ function levelUp(run, h){
 /* ------------------------------------------------------------------ combat */
 function hurt(run, src, tgt, amount, kind){
   if (!tgt.alive || tgt.downed) return;
-  const k = tgt.team === 0 ? CLASSES[tgt.cls] : FOES[tgt.kind];
+  const k = tgt.team === 0 ? CLASSES[tgt.cls] : KF(tgt);
   // mechanics, rot and thorns land as a share of health: armour and gear do not soften them, only a ward does
   const raw = kind === 'mech' || kind === 'rot' || kind === 'thorns';
   if (tgt.immune){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; }
   const hero = src && src.team === 0 ? src : null;
   if (hero && !raw) amount *= hero.lvF || 1;
+  // built monsters: a family's weakness, the Bestiary's bonus against a completed family, shadow cutting deeper, a commander's shout
+  if (!raw && hero && tgt.k && tgt.k.fam){ if (kind === 'fire') amount *= 1 + (FAMILIES[tgt.k.fam].weak.fire || 0); if (run.famDone.has(tgt.k.fam)) amount *= 1.03; }
+  if (!raw && src && src.k && src.k.fam && tgt.team === 0){ if (run.famDone.has(src.k.fam)) amount /= 1.03; if (src.k.el === 'shadow') amount *= 1.1;
+    if (run.foes.some(q => q.alive && q !== src && q.affixes && q.affixes.includes('commander') && dist(q, src) < 5)) amount *= 1.15; }
+  if (tgt.team === 1 && tgt.k) tgt.lastHit = run.t;
   // a raid on the hall: the guild fights on ground it knows (HOME), and each defender's first blow comes from cover
   if (run.raid && !raw){ if (hero){ amount *= homeOf(run, hero); if (hero.ambush){ hero.ambush = false; amount *= AMBUSH_BY[hero.post] || AMBUSH; tgt.cd = Math.max(tgt.cd || 0, .8);
       if (!run.raid.ambushed){ run.raid.ambushed = true; logLine(run, `Ambush! ${hero.name} strikes from cover.`, 'gold'); } } }
@@ -480,6 +526,12 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.gates && tgt.gates.length && tgt.hp - dmg < tgt.maxHp*tgt.gates[0]){ dmg = Math.max(0, tgt.hp - Math.round(tgt.maxHp*tgt.gates[0])); gate = true; }
   tgt.hp -= dmg; tgt.anim.hit = .25;
   run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: dmg, crit, blocked, team: tgt.team, kind});
+  // a monster's element lingers on the hero it hits; a vampiric one drinks
+  if (src && src.k && src.k.fam && tgt.team === 0 && dmg > 0 && !raw){ const el = src.k.el;
+    if (el === 'fire') tgt.burn = {t: 2.5, dps: Math.max((tgt.burn || {}).dps || 0, dmg*.07)};
+    else if (el === 'poison') tgt.poison = {t: 4, dps: Math.min(tgt.maxHp*.008, ((tgt.poison || {}).dps || 0) + dmg*.03)};
+    else if (el === 'frost') tgt.chill = 2;
+    if (src.affixes && src.affixes.includes('vampiric') && src.alive){ const n = Math.round(dmg*.25); src.hp = Math.min(src.maxHp, src.hp + n); run.events.push({type: 'heal', x: src.x, y: src.y, n, id: src.id}); } }
   if (gate){ tgt.gates.shift(); bossGate(run, tgt); }
   if (tgt.kind === 'cage' && tgt.hp <= 0){ freeCage(run, tgt, true); return; }
   if (tgt.team === 1 && tgt.kind !== 'cage'){ tgt.aware = true; if (src) tgt.target = tgt.taunt > 0 ? tgt.target : src; }
@@ -491,12 +543,14 @@ function hurt(run, src, tgt, amount, kind){
       if (tgt.elite) run.stats.elites++; if (tgt.lt) run.stats.lts++; if (tgt.boss) run.stats.boss++;
       earn(run, tgt.boss ? XPW.boss : tgt.lt ? XPW.lt : tgt.elite ? XPW.elite : XPW.kill);
       dropLoot(run, tgt);
+      if (tgt.k && tgt.k.fam) monsterDown(run, tgt);
       if (tgt.kit) bossDown(run, tgt);
       if (tgt.boss){ logLine(run, `${tgt.name} falls. The ${run.name} goes quiet.`, 'gold'); run.state = 'won'; run.endT = 3; }
     } else if (has(tgt, 'hollowmere') && !tgt.spared){
       tgt.spared = true; tgt.hp = Math.round(tgt.maxHp*.3); run.events.push({type: 'heal', x: tgt.x, y: tgt.y, n: tgt.hp, id: tgt.id}); logLine(run, `The Heart of Hollowmere keeps ${tgt.name} on their feet.`, 'gold'); moodEvent(run, 'near_death', tgt); note(run, 'hurt', {who: tgt});
     } else {
-      tgt.downed = true; tgt.rot = null; tgt.ward = 0; run.downs = (run.downs || 0) + 1; run.events.push({type: 'down', id: tgt.id}); moodEvent(run, 'self_down', tgt); moodEvent(run, 'ally_down', tgt); note(run, 'ally_down', {who: tgt}); run.notables.push({k: 'down', who: tgt.name, floor: run.floorIdx + 1});
+      if (src && src.rank === 'champion' && run.mon.champion && !run.mon.champion.downed.includes(tgt.name)) run.mon.champion.downed.push(tgt.name);
+      tgt.downed = true; tgt.rot = null; tgt.burn = null; tgt.poison = null; tgt.chill = 0; tgt.ward = 0; run.downs = (run.downs || 0) + 1; run.events.push({type: 'down', id: tgt.id}); moodEvent(run, 'self_down', tgt); moodEvent(run, 'ally_down', tgt); note(run, 'ally_down', {who: tgt}); run.notables.push({k: 'down', who: tgt.name, floor: run.floorIdx + 1});
       if (tgt.caged){ const c = run.foes.find(q => q.id === tgt.caged); if (c) freeCage(run, c, false); }
       if (run.deathmark && cellRoom(run, tgt.x, tgt.y) === run.d.exit){ tgt.dead = true; logLine(run, `${tgt.name} has fallen in the Deathmark battle.`, 'bad'); }
       else logLine(run, run.raid ? `${tgt.name} is down.` : `${tgt.name} is down and will need weeks to recover.`, 'bad');
@@ -506,9 +560,11 @@ function hurt(run, src, tgt, amount, kind){
 }
 function dropLoot(run, foe){
   if (run.raid) return;                                                // a fallen raider's gear is settled when the raid ends
+  if (foe.minion) return;                                              // summoned things and split halves carry nothing
   run.gold += Math.round((foe.boss ? 900 : foe.elite ? 60 : 15) * run.gs);
   let rar = null;
   if (foe.boss) rar = 'anc';
+  else if (foe.rank === 'champion') rar = foe.m && foe.m.named ? (run.r() < .5 ? 'leg' : 'epi') : (run.r() < .3 ? 'epi' : 'rar');      // a champion always leaves something good
   else { const r = run.r(); if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
   if (!rar) return;
   rar = capRarity(run.grade, rar);                                    // a dungeon's grade sets the best it can drop
@@ -574,7 +630,7 @@ function heroAct(run, h, foesNear){
     const list = cand.length ? cand : pool;
     if (c.role === 'tank'){ tgt = list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];
       // peel: a melee foe on one of the back line gets pulled off, if the knight reads it
-      const onAlly = list.filter(f => !FOES[f.kind].proj && f.target && f.target !== h && f.target.team === 0 && dist(f, f.target) < 2 && dist(h, f) < 6).sort((a, b) => bond(run, h, b.target) - bond(run, h, a.target))[0];
+      const onAlly = list.filter(f => !KF(f).proj && f.target && f.target !== h && f.target.team === 0 && dist(f, f.target) < 2 && dist(h, f) < 6).sort((a, b) => bond(run, h, b.target) - bond(run, h, a.target))[0];
       if (onAlly && noticed(run, h, onAlly, 'peel')){ tgt = onAlly; if (h.cd2 <= 0 && dist(h, onAlly) < 4){ h.cd2 = 9; onAlly.target = h; onAlly.taunt = 3.5; run.events.push({type: 'taunt', id: h.id}); } }
       if (h.cd2 <= 0){ h.cd2 = 9; for (const f of foesNear) if (dist(h, f) < 4 && f.kind !== 'cage'){ f.target = h; f.taunt = 3.5; } run.events.push({type: 'taunt', id: h.id}); } }
     else if (c.role === 'ranged' || c.role === 'caster') tgt = list.slice().sort((a, b) => (a.hp - b.hp) + (dist(h, a) - dist(h, b))*20)[0];
@@ -606,11 +662,11 @@ function heroAct(run, h, foesNear){
 }
 function foeAct(run, f){
   if (f.kind === 'cage'){ cageStep(run, f); return; }
-  const k = FOES[f.kind]; f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
+  const k = KF(f); f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'thorns'); if (!f.alive) return; }
   const heroes = standing(run); if (!heroes.length) return;
   // a boss that lost the party wanders back to its post
-  if (!f.aware && (f.kit || f.boss) && f.home && Math.hypot(f.x - f.home[0], f.y - f.home[1]) > 1){ moveToward(run, f, f.home[0], f.home[1], FOES[f.kind].speed*.8, {near: .5}); }
+  if (!f.aware && (f.kit || f.boss) && f.home && Math.hypot(f.x - f.home[0], f.y - f.home[1]) > 1){ moveToward(run, f, f.home[0], f.home[1], KF(f).speed*.8, {near: .5}); }
   if (!f.aware){
     if (f.room >= 0 && run.d.rooms[f.room].type === 'boss' && !run.arena) return;   // the arena sleeps until the party comes for it
     for (const h of heroes) if (dist(f, h) < (f.boss ? 7 : 5.2) && los(run.d, f.x, f.y, h.x, h.y)){
@@ -618,18 +674,65 @@ function foeAct(run, f){
     if (!f.aware) return;
   }
   let tgt = (f.taunt > 0 && f.target && f.target.alive && !f.target.downed) ? f.target : null;
+  if (!tgt && f.role === 'skirmisher'){ const back = heroes.filter(h => h.cls !== 'knight'); if (back.length) tgt = back.sort((a, b) => dist(f, a) - dist(f, b))[0]; }      // skirmishers go round the shield wall
   if (!tgt) tgt = heroes.slice().sort((a, b) => (dist(f, a) - (k.proj ? a.maxHp - a.hp : 0)*.004) - (dist(f, b) - (k.proj ? b.maxHp - b.hp : 0)*.004))[0];
   f.target = tgt;
   if (f.kit && bossAct(run, f, k, heroes, tgt)) return;
+  if (f.m && monsterAct(run, f, k, heroes, tgt)) return;
+  const fr = f.affixes && f.affixes.includes('frenzied') && f.hp < f.maxHp*.5, spd = k.speed*(fr ? 1.25 : 1);
   const dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
-  if (k.proj && dd < 2.4){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), k.speed); return; }
-  if (dd > k.range - .05 || !sees){ moveToward(run, f, tgt.x, tgt.y, k.speed, {near: k.range*.8}); return; }
+  if (k.proj && dd < 2.4){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), spd); return; }
+  if (dd > k.range - .05 || !sees){ moveToward(run, f, tgt.x, tgt.y, spd, {near: k.range*.8}); return; }
   f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1;
-  if (f.cd <= 0){ f.cd = k.rate*(.9 + run.r()*.25);
+  if (f.cd <= 0){ f.cd = k.rate*(fr ? .6 : 1)*(.9 + run.r()*.25);
     const dmg = roll(run, k.dmg)*f.scale*(f.kit ? enrageMul(f) * (f.shield > 0 ? 1.2 : 1) : 1);
-    if (k.proj) shoot(run, f, tgt, k.proj, dmg); else { f.anim.atk = .3; hurt(run, f, tgt, dmg, 'melee'); } }
+    if (k.proj) shoot(run, f, tgt, k.proj, dmg); else { f.anim.atk = .3; hurt(run, f, tgt, dmg, 'melee');
+      if (f.role === 'brute') for (const h of heroes) if (h !== tgt && h.alive && !h.downed && dist(h, tgt) < 1.2) hurt(run, f, h, dmg*.5, 'melee'); } }      // a brute's swing carries through
 }
 
+/* ------------------------------------------------------------------ built monsters
+   What a role does beyond hitting: casters mark the ground, healers mend their side from behind it, summoners call up
+   lesser things; and what the elite affixes add (shields that come back, blinking behind the line). Returns true when
+   the monster spent its tick on that. */
+const MINION = {undead: {fam: 'undead', look: 'mites', role: 'skirmisher'}, cultist: {fam: 'undead', look: 'skel', role: 'skirmisher'}, beast: {fam: 'beast', look: 'rats', role: 'skirmisher'}};
+function monsterAct(run, f, k, heroes, tgt){
+  f.roleCD -= DT;
+  if (f.shieldMax && f.shield < f.shieldMax && run.t - f.lastHit > 8){ f.shield = f.shieldMax; run.events.push({type: 'shield', id: f.id}); }
+  if (f.affixes.includes('blinking') && (f.blinkCD -= DT) <= 0){ f.blinkCD = 7;
+    const back = heroes.filter(h => h.cls !== 'knight').sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
+    if (back){ const ang = Math.atan2(back.y - f.y, back.x - f.x); for (const a of [0, .6, -.6, 1.2, -1.2]){ const nx = back.x + Math.cos(ang + a)*.9, ny = back.y + Math.sin(ang + a)*.9;
+      if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny)){ run.events.push({type: 'blink', x: f.x, y: f.y}); f.x = f.px = nx; f.y = f.py = ny; f.path = null; f.target = back; run.events.push({type: 'blink', x: nx, y: ny}); break; } } } }
+  const allies = run.foes.filter(q => q.alive && q.team === 1 && q !== f && q.aware && q.kind !== 'cage');
+  if (f.role === 'caster' && f.roleCD <= 0 && dist(f, tgt) < 7 && los(run.d, f.x, f.y, tgt.x, tgt.y)){ f.roleCD = 8 + run.mr.range(0, 2); f.anim.cast = .6;
+    // the blast lands for about one and a half of its hits (as a share of the party's health, so armour does not change it)
+    const hit = (k.dmg[0] + k.dmg[1])/2*f.scale*1.5, mh = heroes.reduce((q, h) => q + h.maxHp, 0)/heroes.length;
+    addZone(run, {kind: 'blast', shape: 'circle', x: tgt.x, y: tgt.y, r: 1.2, t: 1.5, pct: Math.max(.02, Math.min(.07, hit/mh))}); return true; }
+  if (f.role === 'healer'){
+    if (f.roleCD <= 0){ const w = allies.filter(q => !q.kit && !q.boss && q.hp < q.maxHp*.75 && dist(f, q) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
+      if (w){ f.roleCD = 6; f.anim.cast = .5; const n = Math.round(Math.min(w.maxHp - w.hp, (k.dmg[0] + k.dmg[1])/2*f.scale*run.mr.range(k.heal[0], k.heal[1]))); w.hp = Math.min(w.maxHp, w.hp + n); run.events.push({type: 'heal', x: w.x, y: w.y, n, id: w.id}); return true; } }
+    // keep behind its own line: hold a few steps back unless cornered
+    const dd = dist(f, tgt); if (allies.length && dd > k.range && dd < 3.4){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; return true; }
+    if (allies.length && dd >= 3.4){ moveToward(run, f, tgt.x, tgt.y, k.speed, {near: 3.2}); return true; }
+  }
+  if (f.role === 'summoner' && f.roleCD <= 0){ const mine = run.foes.filter(q => q.alive && q.summoned === f.id).length;
+    if (mine < 3){ f.roleCD = 10 + run.mr.range(0, 3); f.anim.cast = .7; const base = Object.assign({el: f.m.el, head: 0}, MINION[f.m.fam]);
+      for (let i = 0; i < 2 && mine + i < 3; i++){ const a = run.mr.range(0, 6.28), nx = f.x + Math.cos(a)*.8, ny = f.y + Math.sin(a)*.8;
+        const sx = passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) ? nx : f.x, sy = sx === nx ? ny : f.y;
+        const q = spawnMonster(run, 'front', sx, sy, f.room, f.scale, base); q.hp = q.maxHp = Math.round(q.maxHp*.35); q.k = Object.assign({}, q.k, {dmg: [q.k.dmg[0]*.45, q.k.dmg[1]*.45]});
+        q.minion = true; q.summoned = f.id; q.aware = true; q.name = q.name.replace(/s$/, ''); }
+      run.events.push({type: 'summon', x: f.x, y: f.y}); return true; } }
+  return false;
+}
+/* a built monster falls: the Bestiary's record, the champion's end, and what an affix does at death */
+function monsterDown(run, f){
+  if (!f.minion) run.mon.slain.push({key: monKey(f.m), fam: f.m.fam, role: f.m.role, rank: f.rank});
+  if (f.rank === 'champion' && run.mon.champion){ run.mon.champion.slain = true; logLine(run, `${f.name} is slain!`, 'gold'); moodEvent(run, 'lieutenant_down'); note(run, 'boss_down', {boss: f.name}); run.notables.push({k: 'boss', boss: f.name, floor: run.floorIdx + 1}); }
+  if (f.affixes.includes('volatile')) addZone(run, {kind: 'burst', shape: 'circle', x: f.x, y: f.y, r: 1.8, t: 1.2, pct: .15});
+  if (f.affixes.includes('splitting') && !f.split) for (const s of [-1, 1]){ const nx = f.x + s*.4, ny = f.y - s*.3;
+    const q = spawnFoe(run, 'mon', passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) ? nx : f.x, passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) ? ny : f.y, f.room, {scale: f.scale, k: f.k});
+    Object.assign(q, {m: f.m, rank: 'normal', affixes: [], layers: f.layers, tint: f.tint, glow: f.glow, role: f.role, name: f.name.replace(/^Splitting /, '') + ' half', small: true, split: true, minion: true, aware: true,
+      roleCD: 4, blinkCD: 99, lastHit: 0}); q.hp = q.maxHp = Math.round(f.maxHp*.35); }
+}
 
 /* ------------------------------------------------------------------ bosses
    The playbook: every big hit is telegraphed and can be answered; mechanics hit for a share of max health so gear cannot
@@ -689,7 +792,7 @@ function perceive(run, h, foesNear){
     if (f.kind === 'cage') items.push([f, 'prison', 2.2 + (h.cls === 'ranger' ? .5 : 0) + L('prison')]);
     if (f.mode === 'bulwark' && f.bulwark) items.push([f.bulwark, 'bulwark', 2 + L('bulwark')]);
     if (f.kit && run.foes.some(q => q.alive && q.summoned === f.id)) items.push([f, 'adds', 1.4 + L('adds')]);
-    if (h.cls === 'knight' && !FOES[f.kind].proj && f.target && f.target !== h && f.target.team === 0 && dist(f, f.target) < 2 && dist(h, f) < 6) items.push([f, 'peel', 2.8]);
+    if (h.cls === 'knight' && !KF(f).proj && f.target && f.target !== h && f.target.team === 0 && dist(f, f.target) < 2 && dist(h, f) < 6) items.push([f, 'peel', 2.8]);
   }
   if (h.cls === 'cleric') for (const a of standing(run)) if (a.rot) items.push([a.rot, 'rot', 2.6 + L('rot')]);
   // tunnel vision: the less experienced a hero, the more of their mind their own swing takes up
@@ -929,7 +1032,7 @@ function backline(run, h, c, tgt, foesNear){
   return false;
 }
 function pickSpot(run, h, c, tgt, foesNear){
-  const d = run.d, threats = foesNear.filter(f => f.kind !== 'cage' && !FOES[f.kind].proj && dist(f, h) < 7);
+  const d = run.d, threats = foesNear.filter(f => f.kind !== 'cage' && !KF(f).proj && dist(f, h) < 7);
   const K = standing(run).find(q => q.cls === 'knight' && q !== h);
   const Cl = run.charter.edicts.includes('cleric') ? standing(run).find(q => q.cls === 'cleric' && q !== h) : null;
   const healer = c.role === 'healer', range = healer ? 6.5 : c.range, pref = PREF[h.cls] || 4;
@@ -1097,12 +1200,21 @@ export function step(run){
   const near = foesAware.filter(f => heroes.some(h => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y))));
   for (const f of foesAware){ if (near.includes(f)) f.lost = 0; else if ((f.lost = (f.lost || 0) + DT) > 12) f.aware = false; }
   const fighting = near.length > 0;
+  // a stalemate in the Deathmark arena (its knight fell there and the rest will not go back in): the Steward calls it
+  if (!fighting && run.state === 'run' && run.arena && run.deathmark){ run.stallT = (run.stallT || 0) + DT;
+    if (run.stallT > 60){ run.state = 'lost'; run.endT = 3; logLine(run, 'The party will not go back into the arena. The Steward calls the retreat.', 'bad'); return; } }
+  else run.stallT = 0;
   if (fighting && !run.inFight){ run.inFight = true; run.fightNo = (run.fightNo || 0) + 1; const L = leader(run); if (L) say(run, L, 'fight'); for (const h of heroes){ h.patient = null; h.saveBash = null; h.addsCall = 0; if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; } } }
   if (!fighting && run.inFight){ run.inFight = false; afterFight(run); }
   // someone dropped outside a fight (a trap, burning ash): the party sees to them once things are quiet
   if (!fighting && !run.inFight && run.state === 'run' && run.tick % 40 === 0 && run.heroes.some(h => h.downed && !h.dead) && run.t - (run.lastAfter || 0) > 3){ run.lastAfter = run.t; afterFight(run); }
   if (fighting && run.busy){ if (run.busy.kind === 'camp') logLine(run, 'Ambush! The camp is scattered.', 'bad'); run.busy = null; run.events.push({type: 'camp_end'}); }
   for (const h of heroes) heroAct(run, h, near);
+  // what a monster's element left behind: burning, plague (both tick every half second) and frost's slow
+  if (run.roster) for (const h of heroes){ if (h.chill > 0) h.chill -= DT;
+    for (const key of ['burn', 'poison']){ const q = h[key]; if (!q) continue; q.t -= DT; q.acc = (q.acc || 0) + q.dps*DT;
+      if (q.acc >= 1 && run.tick % 10 === 0){ const n = q.acc; q.acc = 0; hurt(run, null, h, n, 'mech'); }
+      if (q.t <= 0) h[key] = null; } }
   if (!fighting && run.busy) campStep(run, heroes);
   else if (!fighting) walkStep(run, heroes);
   talkStep(run, fighting);
@@ -1260,6 +1372,7 @@ function finish(run){
   const bonds = Object.assign({}, run.bonds); for (const k in run.bondTalk || {}) bonds[k] = Math.max(-1, Math.min(1, (bonds[k] || 0) + run.bondTalk[k]));
   run.result = {won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name),
+    monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
     stats: Object.assign({}, run.stats), grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])), bonds, memory: mem.slice(0, 4)};
   run.events.push({type: 'end', result: run.result});
 }

@@ -156,8 +156,55 @@ Your notes (27 Oct): "a week of play" is 7 in-game days (confirmed). The F-rank 
 
   Both pass bands pass.
 
+## Step 4: the monster builder, done (`sim/monsters.js`, iq-m5-005)
+A dungeon no longer has a fixed list of foes. Each contract's **encounter director** (`directorRoster`) builds a
+roster of five monsters (three front-line, two ranged) from two families, steering away from the combinations met in
+the last 15 contracts (`g.monsters.recent`). Each floor's foe slots are filled from it: the M1 skeleton slots take
+front-line roles, the bone archer slots take ranged roles, and the ashen guard slots become elites with one affix.
+Bosses and lieutenants are unchanged.
+
+- **Parts:** family (undead, cultists, grave beasts), body and look (bipeds layered body + head + weapon; four-legged,
+  crawler and swarm sprites), role, element (physical, fire, frost, poison, shadow) and rank (normal, elite, champion).
+  Art comes from `tools/art/monsters.py`.
+- **Roles:** brutes cleave (half damage to heroes next to the target); skirmishers go round the knight for the back
+  line; archers shoot; casters mark a circle on the ground (about 1.5 of their hits, 2–7% of health, telegraphed and dodgeable); healers mend
+  their side from behind it (each mend about one and a half of their own blows, every 6 s); summoners call up to three lesser things.
+- **Elements:** fire burns, poison stacks a little plague (capped at 0.8% of health a second), frost slows by 30%,
+  shadow hits 10% harder. Fire does +20% to undead and +10% to beasts.
+- **Affixes (elites and champions):** Vampiric, Splitting, Frenzied, Shielded, Volatile, Blinking, Commander.
+- **Difficulty stays as tuned:** `statsFor` scales every monster so its health × damage rate matches the slot it
+  fills, counting its role's, element's and affixes' extras. Elite slots stay melee (a ranged elite with the ashen
+  guard's numbers was far harder). Test runs without a roster (determinism, bossfight, campaign) keep the M1 skeletons.
+- **Champions:** from Grade II, about 1 contract in 4 (2.2× health, 1.25× damage, two affixes, a crown and its name
+  over its head). One that downs a hero and gets away takes a title (`g.monsters.named`) and returns 3–8 contracts
+  later, 15% stronger each time, with no limit until it is killed. Killing a named one gives a trophy, renown
+  (6 × grade² × meetings) and a guaranteed epic or legendary drop; a plain champion gives 3 × grade² renown and a
+  rare or better drop.
+- **Bestiary** (third tab on the guild board): kinds met and slain, each family's six roles and its champion. A
+  complete chapter gives +3% damage and +3% armour against that family (`bestiaryDone`, passed into each run).
+- **Time away:** `summaryMonsters` settles the Bestiary and champions for contracts settled by the summary model.
+
+### Balance (at-level fresh parties, 24 runs per grade, `MON=1 node tools/gradetest.mjs 24`)
+| Grade | Old skeletons (wins / 24) | Built monsters, champions on (wins / 24) |
+|---|---|---|
+| I | 15 | 15 |
+| II | 10 | 16 |
+| III | 6 | 8 |
+| IV | 5 | 6 |
+| V | 13 | 7 |
+| VI | 11 | 11 |
+| VII | 16 | 14 |
+| VIII | 21 | 19 |
+| **All** | **97 / 192** | **96 / 192** |
+
+  Grade V differs on this seed set but not on fresh seeds (no champions, 56 runs: 26 vs 27 wins); Grade VIII over 96
+  fresh runs without champions: 71 vs 74% for the old skeletons. What it took: elite slots stay melee, and a healer's
+  mend is about one and a half of its own blows every 6 seconds (a share of the ally's health made healers 20 points
+  too strong at Grade VIII). Caster blasts are sized from the caster's own hit (2–7% of health).
+  Also fixed: a contract could hang forever if the knight fell in the Deathmark arena and the rest would not go back
+  in; after 60 quiet seconds the Steward now calls the retreat.
+
 ## Next
-1. **Monster builder:** open-ended parts for each floor, an encounter director, named monsters that remember, the Bestiary.
-2. **Forge crafting.**
-3. **The Ashen Cult threat and the three noble houses.**
-4. **The balance harness** for the whole realm over 60 days.
+1. **Forge crafting.**
+2. **The Ashen Cult threat and the three noble houses.**
+3. **The balance harness** for the whole realm over 60 days.

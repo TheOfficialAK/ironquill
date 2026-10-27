@@ -16,6 +16,7 @@ import { leaderboard, standWord, charterAnswer } from '../sim/rivals.js';
 import { entrances, entState } from '../sim/realm.js';
 import { chooseParty, guildLevel } from '../sim/hall.js';
 import { pickContract } from '../sim/realm.js';
+import { FAMILIES, ROLES, familyProgress, fixMonsters, monName } from '../sim/monsters.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 
 const TITLE_ICON = new Image(); TITLE_ICON.src = 'icons/icon-512.png';
@@ -617,8 +618,8 @@ export class Hud {
   }
   boardSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, R = G.realm, TR = R.trip, Tn = fixTown(G);
-    panel(g, x, y, w, h, 'GUILD BOARD'); closeBtn(); let ly = y + 10; const m = this.modal, tab = m.tab || 'board', tw = Math.floor((w - 50) / 2);
-    [['board', 'NOTICES'], ['wall', 'THE WALL']].forEach(([k, nm], i) => { const bx = x + 10 + i*(tw + 4), on = tab === k; nine(g, 'plate', bx, ly, tw, 16, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, ly + .5, tw - 1, 15); }
+    panel(g, x, y, w, h, 'GUILD BOARD'); closeBtn(); let ly = y + 10; const m = this.modal, tab = m.tab || 'board', tw = Math.floor((w - 58) / 3);
+    [['board', 'NOTICES'], ['wall', 'THE WALL'], ['beasts', 'BESTIARY']].forEach(([k, nm], i) => { const bx = x + 10 + i*(tw + 4), on = tab === k; nine(g, 'plate', bx, ly, tw, 16, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, ly + .5, tw - 1, 15); }
       T(g, nm, bx + tw/2, ly + 5, on ? GOLD : FAINT, 'center'); this.hits.push({x: bx, y: ly, w: tw, h: 16, fn: () => { m.tab = k; }}); });
     ly += 24;
     if (tab === 'wall'){ const W2 = (R.wall || []).slice().reverse();
@@ -626,6 +627,7 @@ export class Hud {
       for (const p of W2){ const lines = wrap(p.text, w - 30); if (ly + 10 + lines.length*10 > y + h - 8) break; g.fillStyle = p.col; g.fillRect(x + 10, ly + 1, 3, 5); T(g, fit(p.who.toLowerCase(), w - 70), x + 17, ly, DIM); T(g, `day ${p.day}`, x + w - 10, ly, FAINT, 'right'); ly += 10;
         lines.forEach(l => { T(g, l, x + 17, ly, CREAM); ly += 10; }); ly += 3; }
       this.hits.push({x, y, w, h, fn: () => {}}); return; }
+    if (tab === 'beasts'){ this.bestiary(g, x, y, w, h, ly, para); return; }
     T(g, 'THE STEWARD', x + 10, ly, FAINT); ly += 11;
     const [line] = this.partyLine(); ly = para(line, x + 10, ly, w - 20, CREAM) + 2;
     const core = chooseParty(G), lv = core.length ? Math.round(core.reduce((a, n) => a + (G.heroes[n].lv || 1), 0) / core.length) : 1, next = pickContract(G, lv);
@@ -641,6 +643,30 @@ export class Hud {
     for (const l of lines){ if (ly > y + h - 40) break; ly = para(l, x + 10, ly, w - 20, DIM) + 3; }
     ly += 4; T(g, 'NEWS', x + 10, ly, FAINT); ly += 11;
     for (const f of R.feed.slice(-6).reverse()){ if (ly > y + h - 14) break; ly = para(`Day ${f.day}: ${f.text}`, x + 10, ly, w - 20, f.bad ? '#ff9a8a' : f.good ? GREEN : FAINT) + 1; }
+    this.hits.push({x, y, w, h, fn: () => {}});
+  }
+  /* the Bestiary: each family's roles beaten and its champion, the bonus for a completed chapter, and the named monsters */
+  bestiary(g, x, y, w, h, ly, para){
+    const G = this.guild, M = fixMonsters(G), BZ = G.bestiary, kinds = Object.keys(BZ.seen).length, cw = Math.floor((w - 20 - 5*3) / 6);
+    const SHORT = {brute: 'BRUTE', skirmisher: 'SKIRM', archer: 'ARCH', caster: 'CAST', healer: 'HEAL', summoner: 'SUMM'};
+    ly = para(`${kinds} kind${kinds === 1 ? '' : 's'} of monster met. Beat every role and a champion of a family for +3% damage and armour against it.`, x + 10, ly, w - 20, FAINT) + 6;
+    for (const fam of Object.keys(FAMILIES)){ const P = familyProgress(G, fam);
+      T(g, FAMILIES[fam].name.toUpperCase(), x + 10, ly, P.done ? GOLD : CREAM);
+      T(g, P.done ? 'COMPLETE  +3%' : `${P.roles.length}/6 ROLES  ·  CHAMPION ${P.champ ? 'YES' : 'NO'}`, x + w - 10, ly, P.done ? GOLD : FAINT, 'right'); ly += 11;
+      ROLES.forEach((r, i) => { const bx = x + 10 + i*(cw + 3), on = P.roles.includes(r); g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(bx, ly, cw, 11); g.fillStyle = on ? '#5a8a4a' : '#2c2839'; g.fillRect(bx, ly + 10, cw, 1);
+        T(g, fit(SHORT[r], cw - 2), bx + cw/2, ly + 3, on ? GREEN : FAINT, 'center'); });
+      ly += 18; }
+    T(g, 'NAMED MONSTERS', x + 10, ly, FAINT); ly += 11;
+    const named = (M.named || []).slice().sort((a, b) => (a.slain - b.slain) || (b.returns - a.returns));
+    if (!named.length) ly = para('None yet. A champion that downs a hero and gets away takes a name, and comes back stronger until it is killed.', x + 10, ly, w - 20, FAINT) + 2;
+    for (const n of named){ if (ly > y + h - 24) break;
+      T(g, fit(`${n.given} ${n.title}`, w - 20), x + 10, ly, n.slain ? FAINT : '#ff9a8a'); ly += 10;
+      T(g, fit(`${monName(n.spec)}  ·  met ${n.returns + 1}×  ·  ${n.slain ? 'slain' : 'downed ' + (n.downed || []).slice(-1).join(', ')}`, w - 70), x + 10, ly, DIM); T(g, n.slain ? 'SLAIN' : `+${15*n.returns}%`, x + w - 10, ly, n.slain ? GREEN : '#ff9a8a', 'right'); ly += 13; }
+    // the kinds met most lately, with how many the guild has put down
+    const latest = [...new Set((M.recent || []).slice().reverse())].filter(k => BZ.seen[k]);
+    if (latest.length && ly < y + h - 40){ ly += 4; T(g, 'LATELY MET', x + 10, ly, FAINT); T(g, 'SLAIN', x + w - 10, ly, FAINT, 'right'); ly += 11;
+      for (const k of latest){ if (ly > y + h - 18) break; const [fam, look, role, el] = k.split('|');
+        T(g, fit(monName({fam, look, role, el}), w - 60), x + 10, ly, CREAM); T(g, String(BZ.seen[k].kills || 0), x + w - 10, ly, DIM, 'right'); ly += 10; } }
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   merchantSheet(g, x, y, w, h, closeBtn, para){

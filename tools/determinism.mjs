@@ -9,3 +9,13 @@ for (const seed of [7919, 31676, 55433]){
   const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;
   console.log(seed, sig(a) === sig(b2) ? 'same' : 'DIFFERENT', sig(a).slice(0, 60));
 }
+// a contract with the monster builder's roster (and a champion) replays exactly too
+import { directorRoster, championSpec, fixMonsters } from '../src/sim/monsters.js';
+for (const seed of [4243, 8111]){
+  const g = {contracts: 1}; fixMonsters(g); let ros = null;
+  for (let k = 0; k < 80; k++){ ros = directorRoster(g, {grade: 3}, seed + k); if (ros.champion) break; }
+  const mk = () => newRun({seed, grade: 3, floors: 3, level: 25, monsters: {list: ros.list, champ: championSpec(g, ros)}, heard: []});
+  const a = mk(), b = mk(); for (let i = 0; i < 9000; i++){ step(a); step(b); }
+  const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx + ' ' + r.foes.length;
+  console.log('roster', seed, sig(a) === sig(b) ? 'same' : 'DIFFERENT', sig(a).slice(0, 60));
+}

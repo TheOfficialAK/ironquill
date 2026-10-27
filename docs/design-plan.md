@@ -630,6 +630,9 @@ Alastair confirmed these on 24 Oct 2026.
 | Humble start | The hall a new guild inherits is small and run-down (a ruin with bedrolls round a campfire and an overgrown yard), and it is restored step by step as rooms are built and the guild ranks up, so there is always something visible to work towards (27 Oct). |
 | Raid frequency | "A week of play" in the raid pass band means 7 in-game days (27 Oct). |
 | Home advantage | Defenders always fight with a bonus that varies with the situation: knowing the ground, how far the hall is restored, yard drilling, the scouts' and the ward's warning, guards on post, mood and the fortified vault level; less if the same rival has raided before or it is night (+0 to +40%), plus an ambush first strike (27 Oct). |
+| Bestiary | A family's chapter is complete when every role (brute, skirmisher, archer, caster, healer, summoner) has been beaten plus one of its champions; a complete chapter gives +3% damage and +3% armour against that family for good (27 Oct). |
+| Named monsters | Champions appear in about 1 contract in 4 from Grade II. One that downs a hero and survives takes a title and returns 3–8 contracts later, 15% stronger each time, with no limit on returns until it is killed. Slaying one gives a trophy, renown and a guaranteed rare-or-better drop (27 Oct). |
+| Monster difficulty | Kept as tuned: every built monster is scaled to cost the same as the slot it fills (the M1 skeleton, archer and elite), counting its role, element and affixes; elite slots stay melee (27 Oct). |
 
 | Decision | Confirmed |
 |---|---|

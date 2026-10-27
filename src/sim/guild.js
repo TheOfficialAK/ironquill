@@ -10,6 +10,7 @@ import { fixTown, urgentBonus } from './town.js';
 import { fixVault, addTrophy, lockSlots, lockedCount } from './vault.js';
 import { HALL_GROWTH } from './hallgrid.js';
 import { rankIndex } from './realm.js';
+import { fixMonsters, bestiaryDone, settleMonsters } from './monsters.js';
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -36,7 +37,7 @@ export function fixGuild(g){
     // a veteran guild from before M4 keeps its standing: rank S and the whole map, so its heroes have somewhere to go
     if (veteran){ n.realm.rank = 'S'; n.realm.renown = RANKS[RANKS.length - 1][1]; n.realm.vet = true; for (const s of SITES) n.realm.sites[s.id] = {state: 'charted', clears: s.grade < 8 ? 1 : 0, visits: s.grade < 8 ? 1 : 0, last: null, quietUntil: 0, grown: 0}; } }
   const R0 = freshRealm(0); for (const k of Object.keys(R0)) if (n.realm[k] === undefined) n.realm[k] = R0[k];
-  chart(n); fixTown(n); fixVault(n);
+  chart(n); fixTown(n); fixVault(n); fixMonsters(n);
   return n;
 }
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
@@ -45,7 +46,7 @@ export function startOf(g, site, names){
   const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits}; }) : null;
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
-  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best,
+  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiaryDone: bestiaryDone(g),
     site: site ? site.id : null, mods: g.realm && g.realm.trip && g.realm.trip.mods ? clone(g.realm.trip.mods) : null};
 }
 
@@ -76,6 +77,7 @@ export function settle(g, run){
   for (const it of run.items) intoStash(g, it);
   g.gold += run.result.gold;
   settleSite(g, run);
+  settleBeasts(g, run);
   tidy(g);
   return true;
 }
@@ -115,6 +117,15 @@ function settleSite(g, run){
   if (RL.feed.length > 60) RL.feed.splice(0, RL.feed.length - 60);
   const rk0 = RL.rank; rankUp(g); chart(g);
   if (RL.rank !== rk0 && HALL_GROWTH[rankIndex(RL.rank)]) RL.feed.push({day: dayNo(g), text: `Rank ${RL.rank}. ${HALL_GROWTH[rankIndex(RL.rank)]}`, good: true});
+}
+/* the monsters met on a contract: the Bestiary, champions slain (a trophy and renown for a named one) and the named that got away */
+function settleBeasts(g, run){
+  const RL = g.realm; if (!RL || !run.result || !run.result.monsters) return;
+  const grade = run.grade || (run.ropts && run.ropts.grade) || 1;
+  settleMonsters(g, run, (text, good, mult) => { const rn = mult ? Math.round(3*grade*grade*mult) : 0; if (rn){ RL.renown += rn; run.result.renown = (run.result.renown || 0) + rn; }
+      RL.feed.push({day: dayNo(g), text: text + (rn ? ` +${rn} renown.` : ''), good: !!good, bad: good === false}); },
+    t => { fixVault(g); g.trophies.push({site: 'named:' + t.name, name: t.name, grade: t.grade, day: dayNo(g), named: true}); });
+  const rk0 = RL.rank; rankUp(g); if (RL.rank !== rk0 && HALL_GROWTH[rankIndex(RL.rank)]) RL.feed.push({day: dayNo(g), text: `Rank ${RL.rank}. ${HALL_GROWTH[rankIndex(RL.rank)]}`, good: true});
 }
 function note(g, text){ g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 export function sell(g, uid){

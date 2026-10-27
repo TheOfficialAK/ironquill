@@ -48,6 +48,7 @@ export class WorldView {
       else if (e.type === 'feast'){ this.fx.push({k: 'feast', id: e.id, t: 0, life: .9}); }
       else if (e.type === 'cleanse' || e.type === 'ward') this.fx.push({k: e.type, id: e.id, t: 0, life: .8});
       else if (e.type === 'zone_hit') this.fx.push({k: 'zonehit', x: e.x, y: e.y, t: 0, life: .35});
+      else if (e.type === 'blink' || e.type === 'summon'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: 'rise', x: e.x, y: e.y, t: 0, life: .8, parts}); }
       else if (e.type === 'roll' && (e.kind === 'save' || e.ok)){
         // the d20 shows above the hero: the roll, then what came of it
         const txt = (e.r === 20 ? 'NAT 20' : e.r === 1 ? 'NAT 1' : String(e.r + e.b)) + (e.kind === 'spot' ? '  SPOTTED' : e.ok ? '  SAVED' : '  FAILED');
@@ -116,7 +117,21 @@ export class WorldView {
       g.fillStyle = e.cast.inter ? '#ffd36a' : '#ff6a4a'; g.fillRect(bx, by, Math.round(w*v), 3);
       this.labels.push({kind: 'text', x, y: by - 2, text: e.cast.name + (e.cast.inter ? ' !' : ''), col: e.cast.inter ? '#ffd36a' : '#ff9a8a', up: 9}); }
   }
+  /* a built monster: its element's tint and glow, a champion's crown, an elite's shield */
+  monOverlay(g, e, x, y, sc, now, dead, layers){
+    const a0 = g.globalAlpha;
+    if (e.tint && !e.downed){ g.globalAlpha = a0*.3; for (const n of layers) sprTint(g, n, x, y, e.facing < 0, sc, e.tint); g.globalAlpha = a0; }
+    if (dead) return;
+    if (e.glow) glow(g, x, y - 9*sc, 10*sc, e.glow, .22 + Math.sin(now*4 + e.id)*.05);
+    if (e.crown) spr(g, 'mx_crown', x, y + (e.layers.length > 1 ? 0 : 8)*sc, e.facing < 0, sc);
+    if (e.shieldMax && e.shield > 0){ g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(120,200,255,.65)'; g.fillStyle = 'rgba(80,160,255,.1)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 11*sc, 10*sc, 14*sc, 0, 0, 7); g.fill(); g.stroke(); g.restore(); }
+    if (e.affixes && e.affixes.includes('frenzied') && e.hp < e.maxHp*.5 && Math.floor(now*6) % 2) { g.save(); g.globalAlpha = a0*.25; for (const n of layers) sprTint(g, n, x, y, e.facing < 0, sc, '#ff3a2a'); g.restore(); }
+  }
   heroOverlay(g, run, h, x, y, now){
+    // what a monster's element left on them: flames, plague bubbles, frost
+    if (h.burn){ for (let i = 0; i < 3; i++){ const ph = (now*1.6 + i/3) % 1; g.fillStyle = `rgba(255,${140 + i*30},50,${1 - ph})`; g.fillRect(Math.round(x - 5 + i*5), Math.round(y - 10 - ph*18), 2, 2); } }
+    if (h.poison){ for (let i = 0; i < 2; i++){ const ph = (now*.9 + i/2) % 1; g.fillStyle = `rgba(130,220,80,${.9 - ph*.9})`; g.fillRect(Math.round(x - 3 + i*6), Math.round(y - 14 - ph*14), 2, 2); } }
+    if (h.chill > 0){ g.fillStyle = 'rgba(160,220,255,.8)'; for (let i = 0; i < 4; i++){ const a = now*2 + i*1.57; g.fillRect(Math.round(x + Math.cos(a)*7), Math.round(y - 4 + Math.sin(a)*3), 1, 1); } }
     if (h.ward > 0){ g.strokeStyle = 'rgba(255,224,138,.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 13, 10, 16, 0, 0, 7); g.stroke(); }
     if (h.rot){ for (let i = 0; i < 3; i++){ const ph = (now*.8 + i/3) % 1; g.fillStyle = `rgba(140,220,90,${1 - ph})`; g.fillRect(Math.round(x - 5 + i*5), Math.round(y - 8 - ph*22), 2, 2); } }
     if (h.caged){ const c = run.foes.find(q => q.id === h.caged);
@@ -224,7 +239,7 @@ export class WorldView {
       const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'); const [x, y] = S(x0, y0);
       const dead = foe && !e.alive; const fade = dead ? this.dead.get(e.id) || 0 : 0; if (dead && fade > 1.2) return;
       add(x0 + y0, () => {
-        const sc = e.kind === 'boss' ? 2 : 1;
+        const sc = e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : 1;
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2);
         spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
@@ -232,20 +247,22 @@ export class WorldView {
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
         else if (e.anim.work === 'pry' || e.anim.work === 'rummage' || e.anim.work === 'browse'){ by += Math.round(Math.abs(Math.sin(now*7))*1.4); bx += e.facing*Math.round(Math.abs(Math.sin(now*7))); }
         if (e.anim.atk > 0) bx += e.facing * Math.sin(e.anim.atk / .3 * Math.PI) * 3;
-        const layers = foe && !e.gear ? [e.sprite] : heroLayers(e);                // raiders are heroes of another guild
+        const layers = foe && !e.gear && !e.layers ? [e.sprite] : heroLayers(e);                // raiders are heroes of another guild; built monsters are layered
         if (e.downed){
           g.translate(Math.round(x), Math.round(y - 3)); g.rotate(-Math.PI/2*e.facing); for (const n of layers) spr(g, n, 0, 0, e.facing < 0); g.restore(); return;
         }
         if (e.kind === 'cage') { g.restore(); return; }
         for (const n of layers) spr(g, n, bx, by, e.facing < 0, sc);
         if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); for (const n of layers) sprTint(g, n, bx, by, e.facing < 0, sc, '#ffffff'); }
+        if (e.m) this.monOverlay(g, e, bx, by, sc, now, dead, layers);
         if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
         if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);
         if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30;              // a small pennant on a pole, in their guild's colours
           g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); }
         if (e.carry && !dead){ g.fillStyle = '#5a3a1a'; g.fillRect(Math.round(bx) - 7, Math.round(by) - 20, 5, 6); g.fillStyle = '#f2c55e'; g.fillRect(Math.round(bx) - 6, Math.round(by) - 21, 3, 1); }   // a sack of the guild's things
         g.restore();
-        if (!dead){ const w = e.boss ? 28 : 14, top = y - (e.boss ? 60 : 36), v = Math.max(0, e.hp / e.maxHp);
+        if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, top = y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36), v = Math.max(0, e.hp / e.maxHp);
+          if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
           if (!run.home && (!foe || e.aware || e.hp < e.maxHp)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
             g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(Math.round(x - w/2), top, Math.round(w*v), 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(Math.round(x - w/2), top + 1, Math.round(w*v), 1);
             if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } } }
