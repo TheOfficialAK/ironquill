@@ -21,13 +21,23 @@ export const ROOMS = {
   archive: {name: 'Archive', what: 'Notes on every boss', eff: t => t ? `Heroes at home learn ${[0, 25, 50, 75][t]}% of what the party learned of each boss` : 'Lessons stay with the heroes who were there', cost: [[800, M(4, 8, 0, 0), 3], [2000, M(8, 16, 3, 0), 6], [4400, M(12, 24, 8, 1), 9]]},
   forge: {name: 'Forge', what: 'Salvage and, later, crafting', eff: t => t ? `Salvage gives ${[0, 25, 50, 75][t]}% more materials` : 'Plain salvage only', cost: [[700, M(16, 2, 0, 0), 3], [1900, M(28, 8, 2, 0), 5], [4200, M(40, 14, 6, 2), 9]]},
   chapel: {name: 'Chapel', what: 'Quiet, candles and calm', eff: t => t ? `Heroes resting at home recover mood ${[1, 1.5, 2, 2.5][t]}x faster; shaken heroes steady before contracts` : 'No chapel', cost: [[600, M(6, 6, 0, 0), 3], [1500, M(10, 10, 3, 0), 5], [3400, M(14, 18, 6, 1), 8]]},
-  vault: {name: 'Vault', what: 'Where the stash is kept', eff: t => `Stash holds ${[60, 80, 100, 120][t]} items`, cost: [[900, M(20, 0, 0, 0), 3], [2200, M(30, 8, 2, 0), 6], [4800, M(44, 16, 6, 2), 10]]},
+  vault: {name: 'Treasure room', what: 'The stash and the coffers', eff: t => t ? `${VAULT_LV[t]}: the stash holds ${STASH[t]} items, ${lockSlotsAt(t)} lock slots, a safe gold reserve. ${VAULT_DEF[t]}` : `A plain store room: the stash holds ${STASH[0]} items, ${lockSlotsAt(0)} lock slots, no safe reserve and nothing to slow a raider`,
+    cost: [[900, M(20, 0, 0, 0), 3], [2200, M(30, 8, 2, 0), 6], [4800, M(44, 16, 6, 2), 10], [9600, M(60, 24, 10, 4), 12], [18000, M(80, 36, 16, 8), 14]]},
   maproom: {name: 'Map Room', what: 'Charts the realm', eff: t => `Sites up to Grade ${roman([2, 4, 6, 8][t])} are charted`, cost: [[1500, M(12, 8, 0, 0), 4], [9000, M(30, 24, 6, 0), 7], [40000, M(60, 50, 20, 6), 10]]},
   trophy: {name: 'Trophy hall', what: 'Boss trophies on the walls', eff: t => t ? `Each boss trophy lifts everyone's resting mood (${[0, 3, 5, 8][t]}% each)` : 'Trophies gather dust in a corner', cost: [[800, M(10, 4, 0, 0), 3], [2000, M(16, 8, 2, 0), 5], [4400, M(24, 14, 6, 2), 9]]}
 };
+/* the treasure room's five levels (the plan's table): what each holds and what stands in a raider's way */
+export const VAULT_LV = ['Store room', 'Strongroom', 'Vault', 'Warded vault', 'Labyrinth', 'Deep vault'];
+export const VAULT_DEF = ['', 'One iron door.', 'An iron door; spike traps in the approach.', 'Door and traps; a ward that alerts the guards.',
+  'Door, traps and ward; a short maze that splits the raiders up.', 'Door, traps, ward and maze; a collapse trap that seals one raider in.'];
+const STASH = [60, 80, 100, 120, 140, 160];
+/* 2 lock slots per level; the store room before any treasure room is built still has a strongbox for two */
+export const lockSlotsAt = t => Math.max(2, 2*t);
+/* rooms go to tier 3; the treasure room to level 5 */
+export const maxTier = id => ROOMS[id].cost.length;
 export const ROOM_ORDER = ['barracks', 'tavern', 'infirmary', 'yard', 'archive', 'forge', 'chapel', 'vault', 'trophy', 'maproom'];
 export const rosterCap = g => [4, 6, 8, 10][g.rooms.barracks || 0];
-export const stashCap = g => [60, 80, 100, 120][g.rooms.vault || 0];
+export const stashCap = g => STASH[g.rooms.vault || 0];
 
 /* ---------------------------------------------------------------- objectives: optional, opt-in, never expire */
 export const OBJECTIVES = {
@@ -50,7 +60,7 @@ function offerObjectives(g, room, tier){
 /* ---------------------------------------------------------------- building */
 const MAT_GOLD = {scrap: 10, dust: 25, essence: 60, ember: 150};
 export function projectCost(g, room, opts){
-  const tier = (g.rooms[room] || 0) + 1; if (tier > 3) return null;
+  const tier = (g.rooms[room] || 0) + 1; if (tier > maxTier(room)) return null;
   const [gold, mats, days] = ROOMS[room].cost[tier - 1];
   let need = gold * (opts && opts.craftsmen ? 1.5 : 1);
   // salvage materials can cover up to 40% of the gold
@@ -103,6 +113,8 @@ export function tickHall(g, secs, contractHeroes){
     // at home: training sharpens, resting (and the chapel) settles the mood
     if (h.duty === 'train' && (g.rooms.yard || 0) > 0 && !injured(g, h)){ const f = 1 + .25*((g.perks || {}).yard || 0), per = [0, .002, .0035, .005][g.rooms.yard] * f; g.growthDue = g.growthDue || {}; g.growthDue[name] = (g.growthDue[name] || 0) + per*days;
       const lv = h.lv || 1, gained = gainXp(h, name, [0, .02, .04, .06][g.rooms.yard] * f * days * xpNeed(lv) / perLevel(lv)); if (gained) note(g, `${name} trains up to level ${h.lv}.`); }
+    // on guard: a quiet shift earns a little XP
+    if (h.duty === 'guard' && !injured(g, h)){ const lv = h.lv || 1, gained = gainXp(h, name, .015 * days * xpNeed(lv) / perLevel(lv)); if (gained) note(g, `${name} reaches level ${h.lv} on guard duty.`); }
     const calm = (1 + .5*(g.rooms.chapel || 0)) * (1 + .2*((g.perks || {}).chapel || 0)) * (h.duty === 'rest' || h.duty === 'party' ? 1 : .5);
     h.mood = (h.mood || 0) * Math.max(0, 1 - .5*days*calm);
   }
@@ -143,7 +155,7 @@ export function ensureClasses(g){
   const lv = Math.max(1, guildLevel(g) - 2), need = ['knight', 'cleric'];
   if (Object.keys(g.heroes).length < 4) for (const c of ['ranger', 'mage']) if (!Object.values(g.heroes).some(h => h.cls === c)) need.push(c);
   for (const cls of need){
-    if (Object.values(g.heroes).some(h => h.cls === cls)) continue;
+    if (Object.values(g.heroes).some(h => h.cls === cls && !postBound(h))) continue;          // a Loyal guard won't leave the post to fill the seat
     const r = rng(hashSeed(g.clock | 0, 'volunteer' + cls)), nm = r.pick(NAMES[cls].filter(n => !g.heroes[n]));
     g.heroes[nm] = {cls, traits: [r.pick(['brave', 'cautious', 'curious', 'loyal']), r.pick(['strong', 'lazy', 'cheerful', 'grumpy'])], acumen: .45, lv, xp: 0, perks: [], gear: starterKit(r, cls, lv), mood: 0, duty: 'party', hired: dayOf(g)};
     note(g, `With no ${cls} left, the Steward takes on ${nm}, a green volunteer from town.`);
@@ -153,8 +165,9 @@ export function ensureClasses(g){
    go by their traits and mood and by what the contract is: glory hounds want a boss worth the name, the greedy want rich
    pickings, the cautious steer clear of a Deathmark, the curious want somewhere new. Wounded heroes never go. */
 const MELEE = ['knight'], HEALER = ['cleric'];
+export const postBound = h => h.duty === 'guard' && hasTrait(h, 'loyal');
 export function chooseParty(g, site){
-  const free = Object.entries(g.heroes).filter(([, h]) => !injured(g, h)), out = [];
+  const free = Object.entries(g.heroes).filter(([, h]) => !injured(g, h) && !postBound(h)), out = [];
   const fit = ([, h]) => (h.duty === 'party' ? 1 : 0) + (h.acumen || .6) + (h.mood || 0)*.05 + (h.lv || 1)*.01;
   for (const role of [MELEE, HEALER]){ const best = free.filter(([n, h]) => role.includes(h.cls) && !out.includes(n)).sort((a, b) => fit(b) - fit(a))[0]; if (best) out.push(best[0]); }
   const G = site ? GRADES[site.grade] : null, st = site && g.realm ? g.realm.sites[site.id] : null, r = rng(hashSeed(g.clock | 0, 'volunteers'));
@@ -167,7 +180,7 @@ export function chooseParty(g, site){
     return w; };
   const vols = free.filter(([n, h]) => !out.includes(n) && h.duty === 'party').sort((a, b) => want(b) - want(a));
   for (const [n] of vols) if (out.length < 4) out.push(n);
-  // short-handed: heroes on other duties step in
+  // short-handed: heroes on other duties step in (a Loyal guard never leaves the post)
   if (out.length < 4) for (const [n] of free.filter(([n]) => !out.includes(n)).sort((a, b) => fit(b) - fit(a))) if (out.length < 4) out.push(n);
   return out;
 }

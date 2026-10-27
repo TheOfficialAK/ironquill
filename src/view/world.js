@@ -86,7 +86,7 @@ export class WorldView {
       if (bx + tw < 0 || bx > W || by < -th) continue;
       g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = l.tier ? '#2a2436' : '#1a1722'; g.fillRect(bx, by, tw, th);
       T(g, l.text, bx + tw/2, by + 3, l.busy ? '#f2c55e' : l.tier ? '#e8e2f2' : '#6f6888', 'center', false);
-      if (!named) for (let i = 0; i < 3; i++){ g.fillStyle = i < l.tier ? '#f2c55e' : '#3a3448'; g.fillRect(bx + tw/2 - 10 + i*7, by + 13, 5, 3); }
+      if (!named){ const n = l.max || 3; for (let i = 0; i < n; i++){ g.fillStyle = i < l.tier ? '#f2c55e' : '#3a3448'; g.fillRect(Math.round(bx + tw/2 - (n*7 - 2)/2 + i*7), by + 13, 5, 3); } }
       if (l.busy){ g.fillStyle = '#f2c55e'; g.fillRect(bx, by + th - 1, tw, 1); }
       this.tagHits.push({id: l.id, x: bx, y: by, w: tw, h: th}); }
     const placed = [];
@@ -228,7 +228,7 @@ export class WorldView {
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
         else if (e.anim.work === 'pry' || e.anim.work === 'rummage' || e.anim.work === 'browse'){ by += Math.round(Math.abs(Math.sin(now*7))*1.4); bx += e.facing*Math.round(Math.abs(Math.sin(now*7))); }
         if (e.anim.atk > 0) bx += e.facing * Math.sin(e.anim.atk / .3 * Math.PI) * 3;
-        const layers = foe ? [e.sprite] : heroLayers(e);
+        const layers = foe && !e.gear ? [e.sprite] : heroLayers(e);                // raiders are heroes of another guild
         if (e.downed){
           g.translate(Math.round(x), Math.round(y - 3)); g.rotate(-Math.PI/2*e.facing); for (const n of layers) spr(g, n, 0, 0, e.facing < 0); g.restore(); return;
         }
@@ -237,6 +237,9 @@ export class WorldView {
         if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); for (const n of layers) sprTint(g, n, bx, by, e.facing < 0, sc, '#ffffff'); }
         if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
         if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);
+        if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30;              // a small pennant on a pole, in their guild's colours
+          g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); }
+        if (e.carry && !dead){ g.fillStyle = '#5a3a1a'; g.fillRect(Math.round(bx) - 7, Math.round(by) - 20, 5, 6); g.fillStyle = '#f2c55e'; g.fillRect(Math.round(bx) - 6, Math.round(by) - 21, 3, 1); }   // a sack of the guild's things
         g.restore();
         if (!dead){ const w = e.boss ? 28 : 14, top = y - (e.boss ? 60 : 36), v = Math.max(0, e.hp / e.maxHp);
           if (!run.home && (!foe || e.aware || e.hp < e.maxHp)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
@@ -316,7 +319,7 @@ export class WorldView {
     const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, 'rgba(7,6,10,.85)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits
     // the hall: a name plate on every room
-    for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30, id: t.id, text: t.name.toUpperCase(), tier: t.tier, busy: t.busy}); }
+    for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30, id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy}); }
     for (const b of run.bubbles){ const h = run.heroes.find(q => q.id === b.id); if (!h || h.downed) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
       this.labels.push({kind: 'bubble', x, y: y - 38, text: b.text, t: b.t, hy: h.y}); }
   }

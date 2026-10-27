@@ -134,6 +134,9 @@ const CHAT = {
   trade: ['selling a {rar} {slot}, dm', 'wts spare {slot}, cheap', 'buying {slot}s lv{lv}ish'],
   you_good: ['ironquill again?? respect', 'ironquill out here carrying', 'gg ironquill'],
   you_bad: ['ironquill got lucky', 'watch ur vault ironquill', 'ironquill is overrated tbh', 'see u at {site} ironquill'],
+  raid_won: ['ty for the loot ironquill', 'ironquill vault was wide open lol', 'easy money at the ironquill hall', 'ironquill should hire better guards'],
+  raid_lost: ['ironquill guards are no joke', 'lost half the crew at the ironquill hall. never again', 'that vault door tho', 'ok ironquill, respect. for now'],
+  scout: ['nice hall ironquill. be a shame if', 'ironquill keeps a lot of gold lying around', 'anyone know how many guards ironquill runs'],
   chatter: ['quiet night', 'who took the gallows hill entrance, it was ours', 'cult activity near the fen, careful', 'greywater ale is still the worst', 'anyone seen the merchant restock', 'lol']
 };
 function chat(g, q, key, vars, r){
@@ -142,6 +145,8 @@ function chat(g, q, key, vars, r){
   t = (r() < .3 ? TYPO(t) : t).toLowerCase();
   R.wall = R.wall || []; R.wall.push({day: dayNo(g), who: q.name, col: q.banner.cols[0], text: t}); if (R.wall.length > 40) R.wall.shift();
 }
+/* a post from a rival about a raid on the guild's hall (sim/vault.js) */
+export function rivalChat(g, q, key, r){ chat(g, q, key, {}, r); }
 /* an hour of chatter: online rivals post now and then, and react to what the guild has done */
 export function wallHour(g){
   const R = g.realm; if (!R.rivals) return; const hour = Math.floor(((g.clock || 0) % DAY) / HOUR), r = rng(hashSeed('wall', (g.clock / HOUR) | 0, R.seed));

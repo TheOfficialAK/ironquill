@@ -1,4 +1,4 @@
-# Ironquill M5 Living World: what is built so far (27 Oct 2026, build iq-m5-001)
+# Ironquill M5 Living World: what is built so far (27 Oct 2026, build iq-m5-002)
 
 The spec is in `m5-living-spec.md`, approved with the user's changes.
 
@@ -39,9 +39,38 @@ The spec is in `m5-living-spec.md`, approved with the user's changes.
 
   A chip on the realm screen opens it. Ignored, the Charter answers when the timer runs out.
 
+## Step 3: the treasure room, guards and raids, done (`sim/vault.js`, raid mode in `sim/run.js`, `sim/hallgrid.js`)
+Your answers (27 Oct): the stash grows with the treasure room; the gold reserve is a safe sum; guards plus heroes at home defend, and guards are paid a hero's normal wage.
+- **The treasure room** (the old Vault room, now 5 levels):
+
+  | Level | Stash | Lock slots | Safe reserve* | Defence |
+  |---|---|---|---|---|
+  | 0 Store room | 60 | 2 | none | nothing |
+  | 1 Strongroom | 80 | 2 | 1 | iron door (raiders must break it; the noise wakes the hall) |
+  | 2 Vault | 100 | 4 | 2.5 | + spike traps in the approach (a save halves them) |
+  | 3 Warded vault | 120 | 6 | 5 | + a ward: the alarm goes up the moment raiders come in |
+  | 4 Labyrinth | 140 | 8 | 9 | + a maze inside: each raider is lost for 2–12 s, so they arrive one by one |
+  | 5 Deep vault | 160 | 10 | 15 | + a collapse trap that seals the first raider in |
+
+  *Thousands of gold at level 90, scaled by the guild's level (powerAt). Levels 4 and 5 cost 9,600 and 18,000 gold plus materials (tune).
+  - Locked items are safe from raiders (and, as before, from the Steward). The vault perk's +10 hidden slots hide the 10 best unlocked items from raiders.
+  - **Trophies:** a first clear hangs the boss's trophy (`g.trophies`); older saves earn theirs from their clear record.
+- **Guard duty:** a fifth duty in the Heroes tab. Wage = a rival hero's daily wage (12 × level scale), paid daily; unpaid guards lose mood. 1.5% of a contract's XP a day.
+  - Shifts of 8 hours rotate: with 2+ guards, about two in three are on post (in the treasure room), the rest asleep in the barracks.
+  - **Vigilant:** +2 on the d20 perception check to spot raiders. **Greedy:** 30% a day to skim up to 2% of the gold at risk (shown in the ledger). **Loyal:** always on post, never pulled into a party.
+  - **Defence rating:** guards on post (level against the guild's, acumen, Vigilant) plus the level's defences. Raiders weigh it when choosing.
+- **Raids:** each in-game hour, raider-style or nemesis rivals in the power band (0.75–1.35 × the guild's level) may pick the hall, more often the richer and weaker it looks; nothing happens if under 400 × level scale is at risk, or during the 2-day protection window.
+  - **Scouts** are seen 21–27 in-game hours before (feed, wall chatter, a SCOUTS chip on the realm and hall screens).
+  - **The raid** uses the combat engine on the hall's grid: 3–6 raiders (the rival's best heroes, in their banner colours) walk up the gate court, break the door, loot for 5 s each and run. Guards on post hold the treasure room; the off shift and the heroes at home come when the alarm goes up (asleep at night). Raiders flee when half are down. The outcome is settled from the seed when the raid starts; the hall map replays it tick by tick (`RAID` chip / Guild tab), so watching changes nothing.
+  - **Lost** (any raider escapes with a sack): 15–35% of the gold above the reserve and 2–5 unlocked items, best first, scaled by how many got out with sacks; a trophy; 3% of renown + 2 × grade². Stolen goods are held 3 days for a revenge raid (M6), then gone. Hurt defenders are out 2–4 days (the infirmary shortens it).
+  - **Won:** renown (3 × grade², more per raider downed), one piece of gear per downed or sealed raider, and the rival's standing falls 15.
+  - Every raid is followed by 2 days of protection.
+- **The treasure room sheet** (tap its plate in the hall, or Rooms): level, defence, guards on post, safe and at-risk gold, lock slots, trophies, threats, the last raid, stolen goods, the ledger.
+- **Balance** (`node tools/raidtest.mjs`, 60 days, 10 seeds): fresh guild 0.43 raids a week (band: ≤ 1); guarded level-2 vault failed 3 of 18 (band: ≤ 1 in 3); unguarded level-2 60%; a fresh guild with no vault and no guards loses every raid. `node tools/raiddet.mjs` checks raid replays ("same" × 3).
+- "A week of play" in the pass band is read as 7 in-game days (about 2.3 hours of play or time away). Raids, scouting, protection and the 3-day recovery window all run on in-game days.
+
 ## Next
-1. **Treasure room, guards and raid defence:** Vault tiers 1–5, guard duty and wages, raids by raider and nemesis rivals using the plan's loss rules.
-2. **Monster builder:** open-ended parts for each floor, an encounter director, named monsters that remember, the Bestiary.
-3. **Forge crafting.**
-4. **The Ashen Cult threat and the three noble houses.**
-5. **The balance harness** for the whole realm over 60 days.
+1. **Monster builder:** open-ended parts for each floor, an encounter director, named monsters that remember, the Bestiary.
+2. **Forge crafting.**
+3. **The Ashen Cult threat and the three noble houses.**
+4. **The balance harness** for the whole realm over 60 days.

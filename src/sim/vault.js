@@ -1,0 +1,169 @@
+/* The treasure room, its guards, and raids on the hall.
+   The stash and the coffers live in the treasure room. Each level (Strongroom to Deep vault) holds more, gives two more
+   lock slots and keeps a larger safe reserve of gold; locked items and the safe reserve are never taken. Heroes on guard
+   duty are paid a hero's daily wage, earn a little XP and rotate in 8-hour shifts (Loyal guards never leave the post;
+   Greedy ones may skim, and it shows in the ledger). Raider and nemesis rivals in the guild's power band scout the hall,
+   then raid it a day later; the raid plays out on the hall map with the combat engine (run.js newRaid). A failed defence
+   follows the plan's loss rules. Everything here is seeded from the hall clock, so it replays exactly. */
+import { rng, hashSeed } from './rng.js';
+import { DAY, HOUR, dayNo, powerAt, gradeOfLevel, xpNeed, gainXp, capRarity, siteById, GRADES } from './realm.js';
+import { guildLevel, injured, lockSlotsAt, VAULT_LV, postBound } from './hall.js';
+import { hasTrait } from './people.js';
+import { sellPrice, makeItem } from './items.js';
+import { resolveRaid } from './run.js';
+import { avgLv, rivalChat } from './rivals.js';
+import { addToStash, tidy } from './guild.js';
+
+const clone = o => JSON.parse(JSON.stringify(o));
+export const vaultTier = g => (g.rooms || {}).vault || 0;
+export const vaultName = g => VAULT_LV[vaultTier(g)];
+export const lockSlots = g => lockSlotsAt(vaultTier(g));
+export const lockedCount = g => g.stash.filter(it => it.locked).length;
+/* the safe reserve: a sum the raiders can't reach, by level, in the guild's own money (tune) */
+const SAFE = [0, 1, 2.5, 5, 9, 15];
+export const safeGold = g => Math.round(SAFE[vaultTier(g)] * 1000 * powerAt(guildLevel(g)) / 720);
+export const exposedGold = g => Math.max(0, (g.gold || 0) - safeGold(g));
+/* what raiders can carry off: unlocked items, best first, less the best few the secret compartment hides */
+export function exposedItems(g){
+  const hidden = 10*((g.perks || {}).vault || 0);
+  return g.stash.filter(it => !it.locked).sort((a, b) => sellPrice(b) - sellPrice(a) || b.power - a.power).slice(hidden);
+}
+export const BOSS_NAME = {boss: 'the Bone Warden', gravecaller: 'the Gravecaller', sentinel: 'the Ashen Sentinel'};
+
+export function fixVault(g){
+  const R = g.realm; if (!R) return null;
+  R.raids = Object.assign({plan: null, live: null, protectUntil: 0, last: null, stolen: [], ledger: [], log: []}, R.raids || {});
+  // trophies: one for every site whose boss the guild has put down (older saves earn theirs from the record)
+  if (!Array.isArray(g.trophies)){ g.trophies = [];
+    for (const [id, st] of Object.entries(R.sites || {})) if (st.clears){ const s = siteById(id); if (s) g.trophies.push(trophyOf(s, st.last || 1)); } }
+  return R.raids;
+}
+const trophyOf = (s, day) => ({site: s.id, name: `${BOSS_NAME[GRADES[s.grade].final]} of ${s.name}`.replace(/^t/, 'T'), grade: s.grade, day});
+/* a first clear hangs the boss's trophy in the hall */
+export function addTrophy(g, s){ fixVault(g); if (g.trophies.some(t => t.site === s.id)) return; g.trophies.push(trophyOf(s, dayNo(g))); }
+function ledger(g, text, gold, bad){ const R = g.realm.raids; R.ledger.push({day: dayNo(g), text, gold, bad: !!bad}); if (R.ledger.length > 30) R.ledger.splice(0, R.ledger.length - 30); }
+function feed(g, text, o){ const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
+
+/* ---------------------------------------------------------------- guards */
+/* a guard is paid a hero's daily wage, the same as any rival guild pays its heroes */
+export const guardWage = h => Math.max(1, Math.round(12 * powerAt(h.lv || 1) / 720));
+/* who stands guard this hour: shifts of 8 hours rotate through the guards, so about two in three are on post and the
+   rest asleep in the barracks; a Loyal guard never leaves the post */
+export function guardShift(g, hour, away){
+  const out = new Set(away || []), all = Object.entries(g.heroes).filter(([n, h]) => h.duty === 'guard' && !injured(g, h) && !out.has(n)).map(([n]) => n).sort();
+  const loyal = all.filter(n => postBound(g.heroes[n])), rest = all.filter(n => !postBound(g.heroes[n])), shift = Math.floor((hour % 24) / 8);
+  const sleep = rest.length >= 2 ? rest.filter((n, i) => i % 3 === shift) : [];
+  return {post: all.filter(n => !sleep.includes(n)), sleep};
+}
+/* the defence rating: the guards on post (their level against the guild's and their acumen) and what the treasure room's
+   level puts in a raider's way */
+const TIER_DEF = [0, 8, 16, 26, 36, 48];
+export function defence(g, hour, away){
+  const gl = guildLevel(g), sh = guardShift(g, hour == null ? Math.floor(((g.clock || 0) % DAY) / HOUR) : hour, away);
+  let s = TIER_DEF[vaultTier(g)];
+  for (const n of sh.post){ const h = g.heroes[n]; s += 10 * Math.min(1.6, powerAt(h.lv || 1) / powerAt(gl)) * (.5 + (h.acumen || .6)) * (hasTrait(h, 'vigilant') ? 1.15 : 1); }
+  for (const n of sh.sleep){ const h = g.heroes[n]; s += 4 * Math.min(1.6, powerAt(h.lv || 1) / powerAt(gl)); }
+  return Math.round(s);
+}
+/* once a day: wages, a Greedy guard's skimming, and stolen goods passing out of reach */
+export function vaultDay(g){
+  const R = fixVault(g); if (!R) return; const r = rng(hashSeed('vaultday', dayNo(g), g.realm.seed)), gs = powerAt(guildLevel(g)) / 720;
+  let wages = 0; const unpaid = [];
+  for (const [n, h] of Object.entries(g.heroes)) if (h.duty === 'guard'){ const w = guardWage(h); if (g.gold >= w){ g.gold -= w; wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .15); } }
+  if (wages) ledger(g, 'Guard wages', -wages);
+  if (unpaid.length) ledger(g, `No gold for ${unpaid.join(', ')}'s wages`, 0, true);
+  for (const [n, h] of Object.entries(g.heroes)) if (h.duty === 'guard' && hasTrait(h, 'greedy') && !injured(g, h) && r() < .3){
+    const amt = Math.round(Math.min(exposedGold(g)*.02, 40*gs)); if (amt >= 1){ g.gold -= amt; ledger(g, `${n} skimmed from the coffers`, -amt, true); } }
+  R.stolen = R.stolen.filter(s => { if (s.until > g.clock) return true; feed(g, `What ${s.name} took from the hall is beyond recovery now.`, {bad: true}); return false; });
+}
+
+/* ---------------------------------------------------------------- raids */
+const inBand = (lv, gl) => lv >= gl*.75 - 2 && lv <= gl*1.35 + 3;
+/* what a raid would be worth to a raider: the gold above the reserve and the best five pieces in reach */
+export const raidWorth = g => exposedGold(g) + exposedItems(g).slice(0, 5).reduce((a, it) => a + sellPrice(it), 0);
+/* every in-game hour: a raid under way ends, a scouted raid begins, or a raider or nemesis in the guild's power band sends
+   scouts. hr: the hour number on the hall clock; away: the heroes out of the hall */
+export function raidHour(g, hr, away){
+  const R = fixVault(g), RL = g.realm; if (!R || !RL.rivals) return;
+  if (R.live){ if (g.clock >= R.live.end) settleRaid(g); return; }
+  if (R.plan){ if (g.clock >= R.plan.at) startRaid(g, hr, away); return; }
+  if (g.clock < (R.protectUntil || 0)) return;
+  const gl = guildLevel(g), gs = powerAt(gl) / 720, worth = raidWorth(g);
+  if (worth < 400*gs) return;                                                     // nothing worth the risk
+  const r = rng(hashSeed('raidhour', hr, RL.seed)), def = defence(g, hr % 24, away);
+  const want = Math.min(1.5, worth / (3000*gs)) * Math.max(.3, Math.min(1.5, 1.5 - def/60));
+  for (const q of RL.rivals.list){
+    if (!q.alive || q.trip || q.heroes.length < 3 || q.stand >= 20 || !inBand(avgLv(q), gl)) continue;
+    const p = ((q.stand < -60 ? RAID_P.nemesis : 0) + (q.style === 'raider' ? RAID_P.raider : 0)) * want;
+    if (p && r() < p){ scout(g, q, r); return; }
+  }
+}
+/* how often a raider (or a nemesis) in the band decides on the guild in a given hour (tune: tools/raidtest.mjs) */
+export const RAID_P = {raider: .0012, nemesis: .004};
+function scout(g, q, r){
+  const R = g.realm.raids;
+  R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: (g.clock || 0) + DAY + r.int(-3, 3)*HOUR, seen: g.clock || 0, tries: 0};
+  q.stand = Math.max(-100, q.stand - 5);
+  feed(g, `Scouts in ${q.name} colours were seen watching the hall. A raid may come within a day.`, {bad: true, col: q.banner.cols[0], rival: q.id});
+  if (r() < .5) rivalChat(g, q, 'scout', r);
+}
+/* who is in the hall when the raiders come, and where: guards on post in the treasure room, the off shift asleep in the
+   barracks, the others about their duties (asleep, at night) */
+export function raidDefenders(g, hour, away){
+  const out = new Set(away || []), sh = guardShift(g, hour, away), night = hour < 6 || hour >= 22, P = g.project, rooms = g.rooms || {};
+  const built = id => (rooms[id] || 0) > 0;
+  return Object.entries(g.heroes).filter(([n, h]) => !out.has(n) && !injured(g, h)).map(([n, h]) => {
+    const post = sh.post.includes(n) ? 'guard' : sh.sleep.includes(n) || night ? 'sleep' : 'home';
+    const room = post === 'sleep' ? (built('barracks') ? 'barracks' : 'great') : h.duty === 'train' && built('yard') ? 'yard' : h.duty === 'build' && P ? P.room : h.duty === 'rest' && built('tavern') ? 'tavern' : 'great';
+    return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits || [], mood: h.mood || 0, gear: clone(h.gear || {}), post, room};
+  });
+}
+function startRaid(g, hr, away){
+  const R = g.realm.raids, P = R.plan, q = g.realm.rivals.list.find(z => z.id === P.by);
+  if (!q || !q.alive || q.heroes.length < 3){ R.plan = null; feed(g, `The ${P.name} scouts are gone. No raid came.`); return; }
+  if (q.trip && P.tries < 3){ P.tries++; P.at = g.clock + 2*HOUR; return; }
+  R.plan = null;
+  const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = Math.max(3, Math.min(6, q.heroes.length - r.int(0, 1)));
+  const raiders = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv}));
+  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rooms: {...(g.rooms || {})}, vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), raiders,
+    rival: {id: q.id, name: q.name, cols: q.banner.cols}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {})};
+  const run = resolveRaid(inputs);
+  R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols};
+  feed(g, `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id});
+}
+/* XP between two (level, xp) points on the curve */
+function xpBetween(a, b){ let s = 0; for (let L = a.lv; L < b.lv; L++) s += xpNeed(L); return s - (a.xp || 0) + (b.xp || 0); }
+/* the raid is over: the plan's loss rules for a failed defence, renown and the raiders' gear for a won one */
+export function settleRaid(g){
+  const R = fixVault(g), L = R.live; if (!L) return; R.live = null;
+  const res = L.result, RL = g.realm, q = RL.rivals.list.find(z => z.id === L.by), gl = guildLevel(g), gr = gradeOfLevel(gl), r = rng(hashSeed('raidend', L.start | 0, g.realm.seed));
+  // the defenders: what they learned, how they feel, and the wounded out for days
+  for (const d of L.inputs.defenders){ const h = g.heroes[d.name]; if (!h) continue; const grow = res.grow[d.name];
+    if (grow){ const dx = xpBetween(d, grow); if (dx > 0) gainXp(h, d.name, dx); }
+    if (res.moods[d.name] != null) h.mood = res.moods[d.name];
+    if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (2 + r()*2) * DAY * [1, .8, .65, .5][(g.rooms || {}).infirmary || 0]); }
+  const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, raiders: res.raiders, fallen: res.fallen.length + res.sealed.length, downed: res.downed.slice(), gold: 0, items: [], trophy: null, renown: 0, gear: []};
+  if (res.won){
+    out.renown = Math.round(3*gr*gr*(1 + .3*out.fallen)); RL.renown += out.renown;
+    // what the beaten raiders left behind
+    for (const f of [...res.fallen, ...res.sealed]){ const it = makeItem(r, Math.max(1, f.lv), 0, capRarity(gradeOfLevel(f.lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1], ['leg', f.lv >= 30 ? .25 : 0]]))); addToStash(g, it); out.gear.push(it.name); }
+    if (q){ q.stand = Math.max(-100, q.stand - 15); q.renown = Math.max(0, q.renown - out.fallen*2); if (r() < .6) rivalChat(g, q, 'raid_lost', r); }
+    feed(g, `The hall held! ${L.name}'s raid is beaten off${out.fallen ? `, ${out.fallen} of them left on the flagstones` : ''}: +${out.renown} renown${out.gear.length ? `, and ${out.gear.length} piece${out.gear.length > 1 ? 's' : ''} of their gear` : ''}.`, {good: true, col: L.cols[0], rival: L.by});
+    tidy(g);
+  } else {
+    // the plan: 15-35% of the gold above the reserve and 2-5 unlocked items, best first; a trophy; some renown
+    const k = Math.min(1, res.share * 1.5), pct = .15 + .2*k, nItems = 2 + Math.round(3*k);
+    out.gold = Math.round(exposedGold(g) * pct); g.gold -= out.gold;
+    const take = exposedItems(g).slice(0, nItems), ids = new Set(take.map(it => it.uid)); g.stash = g.stash.filter(it => !ids.has(it.uid)); out.items = take.map(it => it.name);
+    if (g.trophies.length){ out.trophy = g.trophies.splice(g.trophies.length - 1 - r.int(0, Math.min(2, g.trophies.length - 1)), 1)[0]; }
+    out.renown = Math.min(RL.renown, Math.round(RL.renown*.03 + 2*gr*gr)); RL.renown -= out.renown;
+    R.stolen.push({by: L.by, name: L.name, col: L.cols[0], gold: out.gold, items: take, trophy: out.trophy, until: g.clock + 3*DAY});
+    if (q){ q.gold += out.gold; q.renown += Math.round(out.renown/2); q.stand = Math.max(-100, q.stand - 5); if (r() < .7) rivalChat(g, q, 'raid_won', r); }
+    const lost = [out.gold ? `${out.gold.toLocaleString('en')} gold` : '', take.length ? `${take.length} item${take.length === 1 ? '' : 's'}` : '', out.trophy ? `the trophy of ${out.trophy.name.replace(/^The /, 'the ')}` : ''].filter(Boolean);
+    const list = lost.length > 1 ? lost.slice(0, -1).join(', ') + ' and ' + lost[lost.length - 1] : lost[0] || 'next to nothing';
+    feed(g, `${L.name} raided the hall and got away with ${list}${out.renown ? `; −${out.renown} renown` : ''}.${lost.length ? ' Three days to take it back.' : ''}`, {bad: true, col: L.cols[0], rival: L.by});
+  }
+  for (const n of out.downed) feed(g, `${n} was hurt defending the hall.`, {bad: true});
+  R.protectUntil = g.clock + 2*DAY; R.last = out; R.log.push(out); if (R.log.length > 12) R.log.shift();
+  return out;
+}

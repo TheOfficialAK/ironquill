@@ -622,6 +622,9 @@ Alastair confirmed these on 24 Oct 2026.
 | M4 scope | Levels and grades, the world map and the town, all fleshed out and hard to cap; travel and time away. Faction threats and noble-house reputation move to M5. It must feel detailed and alive to watch (27 Oct). Spec: `docs/m4-realm-spec.md`. |
 | World design | Every map, zone and view is lush and full of environmental assets, with realistic-looking assets, NPCs and other heroes. Built near the end of the roadmap, after the other milestones (27 Oct). |
 | M5 spec | Approved (27 Oct) with changes: rival guilds rise and fall with no fixed number, each site has several entrances, and monsters are not limited to a fixed set of types per dungeon. Spec: `docs/m5-living-spec.md`. |
+| Treasure room and stash | The stash stays the one store. The Vault room becomes the treasure room, 5 levels (Strongroom, Vault, Warded vault, Labyrinth, Deep vault) that raise the stash cap by 20/40/60/80/100 (80 → 160). Raiders can take any unlocked stash item; locked items are safe, with 2 lock slots per level (the store room before level 1 keeps 2) (27 Oct). |
+| Gold reserve | Each treasure room level shelters a safe sum of gold that raiders can't touch, growing with the level and the guild's level; only gold above it is at risk of the 15–35% loss (27 Oct). |
+| Guards | A Guard duty in the Heroes tab. Guards are paid a hero's normal daily wage (no premium), earn a little XP and rotate 8-hour shifts, about two in three on post. Heroes at home also defend, joining late from their rooms. Loyal guards never leave the post (27 Oct). |
 
 | Decision | Confirmed |
 |---|---|

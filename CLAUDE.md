@@ -1,4 +1,4 @@
-# Ironquill: project memory for Claude Code (from the handoff, 27 Oct 2026, M5 steps 1–2 done)
+# Ironquill: project memory for Claude Code (from the handoff, 27 Oct 2026, M5 steps 1–3 done)
 
 Claude Code loads this file at the start of every session. Every plan, spec and milestone doc is in this repo:
 - `docs/design-plan.md`: the full design, every engine, the roadmap table and every confirmed decision (exported 27 Oct from the Docs artifact, rev 82). The Docs artifact stays the live version; when a decision changes, update both.
@@ -13,7 +13,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
 - Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Not deployed yet**; the user will say when.
   - Deploy with `firebase deploy --only hosting,firestore:rules`.
-- Latest build: version `iq-m5-001` (`main` of this repo).
+- Latest build: version `iq-m5-002` (`main` of this repo).
   - Playable preview artifact: https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL
     - It is the real game with `src/net/cloud.js` replaced by a local-save stub (no Firebase, no sign-in) and the font inlined. Republish steps are under "Working from this repo".
 - **Source of truth:** this GitHub repo (`TheOfficialAK/ironquill`). Commit each milestone step with the `APP_VERSION` token in the message.
@@ -48,14 +48,16 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 | `sim/town.js` | Greywater: standing, prices, the merchant's stock, draughts, temple mending, stables, urgent notices (`townDay`), `stewardShop` (called before each contract) |
 | `view/townmap.js` | The town square scene (buildings, townsfolk routines, resting heroes); the town HUD and sheets live in `hud.js` |
 | `sim/away.js` | The time-away summary model `resolveContract` (with `CAL`), `strength`, `knowledge` |
-| `sim/run.js` | Contract simulation. Since M4 it also has `run.level`, `lvF` per hero, `earn`/`levelUp`, the gold scale `gs`, rarity caps, `finalBoss`/`lts`/`deathmarkOn`/`arena` |
+| `sim/run.js` | Contract simulation. Since M4 it also has `run.level`, `lvF` per hero, `earn`/`levelUp`, the gold scale `gs`, rarity caps, `finalBoss`/`lts`/`deathmarkOn`/`arena`. M5: raid mode (`newRaid`, `raidStep`, `resolveRaid`) on the hall grid, raider foe kinds |
+| `sim/vault.js` | Treasure room levels (safe reserve, lock slots, exposed loot), trophies, guard shifts, wages and skimming (`vaultDay`), raid scouting, start and settle (`raidHour`, `settleRaid`) with the plan's loss rules |
+| `sim/hallgrid.js` | The hall's tile grid (`buildHall`, `RAID` entry/door/traps), shared by the hall view and raids |
 | `sim/dungeon.js` | Floor generator. `opts.final`, `opts.lts` |
 | `sim/items.js` | Loot. Item power follows `powerAt(level)`; `canUse(cls, it, lv)` applies the equip limit |
 | `sim/guild.js` | Guild state; `realm` lives here. `startOf(g, site, names)`; `settle` also runs `settleSite` (renown, rank, feed). A save without a realm becomes a veteran guild (rank S, all charted) |
 | `sim/people.js` | Traits, mood, bonds, founders, the 15 level `PERKS`, `pickPerk` |
 | `sim/hall.js` | 10 rooms, including the Map Room. Training XP; recruits at the guild's level; `chooseParty(g, site)`: 1 knight + 1 cleric + 2 volunteers |
 | `view/realmmap.js` | `paintRealm(seed)` bakes the map; `RealmMap` draws the living layer, zoom, labels and hits |
-| `view/hallmap.js` | Hall layout: 24×35 grid, the Map Room under the great hall, the gate at the bottom |
+| `view/hallmap.js` | The living hall: heroes walking to their duties on the grid from `sim/hallgrid.js` (24×35, the Map Room under the great hall, the gate at the bottom). During a raid, `main.js` draws the raid replay instead |
 | `view/hud.js` | All screens. New: `realmHud`, the site, feed and away sheets, the catch-up card, the arrival banner; the Realm tab |
 | `view/world.js` | Iso renderer. Numbers scale by `run.ns`; level-up popups |
 
@@ -82,14 +84,16 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - **M5 in progress** (details in `docs/m5-living.md`):
   - **Step 1 done:** rival guilds (`sim/rivals.js`), site entrances, shared-entrance encounters, the leaderboard, rival parties on the map.
   - **Step 2 done:** the wall (rival chatter, a tab on the guild board) and rival requests, answered by the player or by the Charter when the timer runs out.
-  - **Next, step 3:** the treasure room tiers (the Vault room, 5 levels), guard duty with wages and traits, raids on the hall by raider and nemesis rivals (scouts seen a day before, played out on the hall map), and the plan's loss rules.
-  - **Then:** the monster builder (open-ended, per floor), crafting, the Cult threat and noble houses, and the balance harness.
+  - **Step 3 done (iq-m5-002):** the treasure room (5 levels, safe gold reserve, 2 lock slots per level, trophies), guard duty (normal hero wage, shifts, Vigilant/Greedy/Loyal), raids by raider and nemesis rivals (scouts a day before, played on the hall map with the combat engine) and the plan's loss rules. Details and balance in `docs/m5-living.md`.
+  - **Next, step 4:** the monster builder (open-ended, per floor).
+  - **Then:** crafting, the Cult threat and noble houses, and the balance harness.
 - **Balance done:**
   - Boss strength is set per grade (`GRADES[].bossF`), so an at-level party that knows the bosses wins about 80%.
   - Long dungeons count depth relative to their length (`run.dep`) and pack more supplies.
   - Test runs without a site keep the M1 tuning exactly.
   - The summary model is within about 30 points of real runs at Grades V–VIII. Refit it with `tools/awayfit.mjs` when the M5 balance harness exists.
 - **Gold economy:** gold piles up because the Steward doesn't build. Look at this in M5 with crafting, guard wages and other gold sinks.
+- **Open (step 3):** the raid pass band "once a week of play" is read as 7 in-game days (about 2.3 hours); confirm with the user, as real-time weeks would mean far fewer raids. The Trophy hall's mood bonus is described in `ROOMS` but was never wired up (pre-M5); trophies now exist (`g.trophies`), so it could be.
 - **The user hasn't signed off the M4 spec numbers yet** (pace, ranks, grades). Ask if they want changes.
 - **M5:** treasure-room guards, simulated rival guilds that feel like real players, defending against raids, faction threats (the Ashen Cult) and noble-house reputation.
 - **M6:** raiding rival halls.
@@ -111,4 +115,5 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
   4. Publish it with the Artifact tool to that URL, passing every file in `files`.
 - **Checks before each release:**
   - `python3 -m http.server 8765` then `node tools/uiaudit.cjs <dir>`, which must report "no overlaps or clipped text";
-  - `node tools/determinism.mjs`, which must print "same" three times.
+  - `node tools/determinism.mjs`, which must print "same" three times;
+  - `node tools/raiddet.mjs` (raid replays, "same" three times) and `node tools/raidtest.mjs` (raid pass bands, both PASS).

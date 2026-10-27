@@ -7,6 +7,7 @@ import { traitsOf, FOUNDERS, PERSONA } from './people.js';
 import { entState } from './realm.js';
 import { freshRealm, chart, rankUp, renownFor, siteById, SITES, dayNo, DAY as RDAY, RANKS } from './realm.js';
 import { fixTown, urgentBonus } from './town.js';
+import { fixVault, addTrophy, lockSlots, lockedCount } from './vault.js';
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -33,7 +34,7 @@ export function fixGuild(g){
     // a veteran guild from before M4 keeps its standing: rank S and the whole map, so its heroes have somewhere to go
     if (veteran){ n.realm.rank = 'S'; n.realm.renown = RANKS[RANKS.length - 1][1]; n.realm.vet = true; for (const s of SITES) n.realm.sites[s.id] = {state: 'charted', clears: s.grade < 8 ? 1 : 0, visits: s.grade < 8 ? 1 : 0, last: null, quietUntil: 0, grown: 0}; } }
   const R0 = freshRealm(0); for (const k of Object.keys(R0)) if (n.realm[k] === undefined) n.realm[k] = R0[k];
-  chart(n); fixTown(n);
+  chart(n); fixTown(n); fixVault(n);
   return n;
 }
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
@@ -95,6 +96,7 @@ function settleSite(g, run){
   const first = R.won && !st.clears;
   st.visits++; st.last = dayNo(g);
   if (run.ropts && run.ropts.ent != null){ const es = entState(g, s, run.ropts.ent); es.last = dayNo(g); if (R.won){ es.clears++; es.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; es.by = null; } }
+  if (first) addTrophy(g, s);
   if (R.won){ st.clears++; st.grown = 0; st.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; }
   // a rival met inside: they remember how it went
   if (run.rival && RL.rivals){ const q = RL.rivals.list.find(z => z.id === run.rival.id); if (q){ const d = run.rival.kind === 'help' ? (R.won ? 10 : 4) : run.rival.kind === 'race' ? -8 : R.won ? 25 : 0; q.stand = Math.max(-100, Math.min(100, q.stand + d));
@@ -121,7 +123,10 @@ export function salvage(g, uid){
   const y = salvageYield(g.stash[i]), f = 1 + .25*((g.rooms || {}).forge || 0) + .1*((g.perks || {}).forge || 0); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }
   g.stash.splice(i, 1); return y;
 }
-export function toggleLock(g, uid){ const it = g.stash.find(q => q.uid === uid); if (it) it.locked = !it.locked; return it; }
+/* lock an item (safe from raiders and from the Steward's tidying) or unlock it; the treasure room has 2 lock slots per level */
+export function toggleLock(g, uid){ const it = g.stash.find(q => q.uid === uid); if (!it) return null;
+  if (!it.locked && lockedCount(g) >= lockSlots(g)) return 'full';
+  it.locked = !it.locked; return it; }
 /* put a stash item on a hero for the next contract; what they wore goes back into the stash */
 export function equip(g, uid, name){
   const i = g.stash.findIndex(it => it.uid === uid), hero = g.heroes[name]; if (i < 0 || !hero || !canUse(hero.cls, g.stash[i], hero.lv)) return false;
