@@ -131,7 +131,7 @@ export function newRun(opts){
   run.order = run.heroes.slice(1).map(h => h.id);
   // the monster builder's roster for this contract (none in test runs, which keep the M1 skeletons exactly)
   run.roster = opts.monsters || null; run.mr = rng(hashSeed(seed, 'monsters'));
-  run.famDone = new Set((opts.guild && opts.guild.bestiaryDone) || []); run.mon = {seen: new Set(), slain: [], champion: null};
+  run.famB = (opts.guild && opts.guild.bestiary) || {}; run.mon = {seen: new Set(), slain: [], champion: null};
   if (run.roster && run.roster.champ) run.champFloor = run.mr.int(0, Math.max(0, run.floors - 1));
   enterFloor(run, 0);
   run.stance = run.charter.temperament;
@@ -492,8 +492,8 @@ function hurt(run, src, tgt, amount, kind){
   const hero = src && src.team === 0 ? src : null;
   if (hero && !raw) amount *= hero.lvF || 1;
   // built monsters: a family's weakness, the Bestiary's bonus against a completed family, shadow cutting deeper, a commander's shout
-  if (!raw && hero && tgt.k && tgt.k.fam){ if (kind === 'fire') amount *= 1 + (FAMILIES[tgt.k.fam].weak.fire || 0); if (run.famDone.has(tgt.k.fam)) amount *= 1.03; }
-  if (!raw && src && src.k && src.k.fam && tgt.team === 0){ if (run.famDone.has(src.k.fam)) amount /= 1.03; if (src.k.el === 'shadow') amount *= 1.1;
+  if (!raw && hero && tgt.k && tgt.k.fam){ if (kind === 'fire') amount *= 1 + (FAMILIES[tgt.k.fam].weak.fire || 0); if (run.famB[tgt.k.fam]) amount *= 1 + run.famB[tgt.k.fam].b; }
+  if (!raw && src && src.k && src.k.fam && tgt.team === 0){ if (run.famB[src.k.fam]) amount /= 1 + run.famB[src.k.fam].b; if (src.k.el === 'shadow') amount *= 1.1;
     if (run.foes.some(q => q.alive && q !== src && q.affixes && q.affixes.includes('commander') && dist(q, src) < 5)) amount *= 1.15; }
   if (tgt.team === 1 && tgt.k) tgt.lastHit = run.t;
   // a raid on the hall: the guild fights on ground it knows (HOME), and each defender's first blow comes from cover
@@ -561,11 +561,12 @@ function hurt(run, src, tgt, amount, kind){
 function dropLoot(run, foe){
   if (run.raid) return;                                                // a fallen raider's gear is settled when the raid ends
   if (foe.minion) return;                                              // summoned things and split halves carry nothing
-  run.gold += Math.round((foe.boss ? 900 : foe.elite ? 60 : 15) * run.gs);
+  const fb = foe.k && foe.k.fam && run.famB && run.famB[foe.k.fam], lm = 1 + (fb ? fb.loot : 0);       // a completed Bestiary chapter: +10% gold and loot from that family
+  run.gold += Math.round((foe.boss ? 900 : foe.elite ? 60 : 15) * run.gs * lm);
   let rar = null;
   if (foe.boss) rar = 'anc';
   else if (foe.rank === 'champion') rar = foe.m && foe.m.named ? (run.r() < .5 ? 'leg' : 'epi') : (run.r() < .3 ? 'epi' : 'rar');      // a champion always leaves something good
-  else { const r = run.r(); if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
+  else { const r = run.r()/lm; if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
   if (!rar) return;
   rar = capRarity(run.grade, rar);                                    // a dungeon's grade sets the best it can drop
   const it = rar === 'anc' && foe.kind === 'boss' && run.grade >= 7 ? Object.assign(kingsbane(run.r, run.level), {id: run.nextId++}) : newItem(run, rar);

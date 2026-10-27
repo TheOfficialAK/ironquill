@@ -83,7 +83,7 @@ export function resolveContract(gs, opts, seed, know){
     fallen: party.filter(h => h.dead).map(h => h.name), injured: party.filter(h => h.downed && !h.dead).map(h => h.name),
     stats, grow: Object.fromEntries(party.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])),
     moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true};
-  if (opts.monsters) result.monsters = summaryMonsters(opts.monsters, won, seed, opts.monsters.champ, party.filter(h => h.downed || h.dead).map(h => h.name));
+  if (opts.monsters) result.monsters = summaryMonsters(opts.monsters, won, seed, opts.monsters.champ, party.filter(h => h.downed || h.dead).map(h => h.name), slain);
   return {seed, site: opts.site, name: opts.name, level: L, grade: opts.grade, t: result.time, heroes: party, items, result, guildStart: gs, summary: true, met};
 }
 /* a found item goes on whoever it suits best, as the party does in a real run; the rest is carried home */

@@ -13,7 +13,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
 - Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Not deployed yet**; the user will say when.
   - Deploy with `firebase deploy --only hosting,firestore:rules`.
-- Latest build: version `iq-m5-005` (`main` of this repo).
+- Latest build: version `iq-m5-006` (`main` of this repo).
   - Playable preview artifact: https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL
     - It is the real game with `src/net/cloud.js` replaced by a local-save stub (no Firebase, no sign-in) and the font inlined. Republish steps are under "Working from this repo".
 - **Source of truth:** this GitHub repo (`TheOfficialAK/ironquill`). Commit each milestone step with the `APP_VERSION` token in the message.
@@ -89,7 +89,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
   - **Step 3 done (iq-m5-002):** the treasure room (5 levels, safe gold reserve, 2 lock slots per level, trophies), guard duty (normal hero wage, shifts, Vigilant/Greedy/Loyal), raids by raider and nemesis rivals (scouts a day before, played on the hall map with the combat engine) and the plan's loss rules. Details and balance in `docs/m5-living.md`.
   - **Grand hall (iq-m5-003):** the hall grows with rank and the treasure room leads down to a vault level that grows with its level. Raids cross the hall and go down there. Defenders always get a home advantage (+20% damage dealt, −20% damage taken) and an ambush first strike. New hall art comes from `tools/art/hallart.py`.
   - **Humble start (iq-m5-004):** the hall starts as a small run-down ruin at rank F and is restored step by step (`hallCondition`, 0–5, from room tiers and rank). There is more environment art, and animals roam the courtyard. The home advantage now varies (`homeAdvantage` in `vault.js` plus the per-defender `homeOf` in `run.js`); the treasure room sheet shows the breakdown.
-  - **Step 4 done (iq-m5-005):** the monster builder (`sim/monsters.js`): an encounter director builds each contract's roster from families, bodies, roles, elements and affixes, each monster scaled to the slot it fills; champions (about 1 in 4 contracts from Grade II) that down a hero become named and return +15% each time until killed; the Bestiary (guild board tab) gives +3% against a completed family. Details and balance in `docs/m5-living.md`.
+  - **Step 4 done (iq-m5-005):** the monster builder (`sim/monsters.js`): an encounter director builds each contract's roster from families, bodies, roles, elements and affixes, each monster scaled to the slot it fills; champions (about 1 in 4 contracts from Grade II) that down a hero become named and return +15% each time until killed; the Bestiary (guild board tab) is tiered by kills (100/400/1200/3000: +1/2/3/4% damage and armour against the family); top tier + every role + 3 champions completes it for +10% and +10% gold and loot (iq-m5-006). Details and balance in `docs/m5-living.md`.
   - **Next:** forge crafting.
   - **Then:** the Cult threat and noble houses, and the balance harness.
 - **Balance done:**

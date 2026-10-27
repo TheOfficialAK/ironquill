@@ -180,8 +180,12 @@ Bosses and lieutenants are unchanged.
   later, 15% stronger each time, with no limit until it is killed. Killing a named one gives a trophy, renown
   (6 × grade² × meetings) and a guaranteed epic or legendary drop; a plain champion gives 3 × grade² renown and a
   rare or better drop.
-- **Bestiary** (third tab on the guild board): kinds met and slain, each family's six roles and its champion. A
-  complete chapter gives +3% damage and +3% armour against that family (`bestiaryDone`, passed into each run).
+- **Bestiary** (third tab on the guild board, tiered in iq-m5-006 at the user's request): each family's kills raise
+  its tier: Novice 100, Hunter 400, Slayer 1,200, Bane 3,000, giving +1%, +2%, +3%, +4% damage and armour against
+  it. Completing a chapter needs the Bane tier, every role beaten and 3 of the family's champions slain, and gives
+  +10% damage and armour plus +10% gold and loot chance from that family (`bestiaryBonus`, passed into each run as
+  `opts.guild.bestiary`). A party kills about 60–100 of a family per contract against it, so Bane takes roughly 40
+  such contracts. Summoned minions and split halves don't count. Contracts settled while away add their kill totals.
 - **Time away:** `summaryMonsters` settles the Bestiary and champions for contracts settled by the summary model.
 
 ### Balance (at-level fresh parties, 24 runs per grade, `MON=1 node tools/gradetest.mjs 24`)

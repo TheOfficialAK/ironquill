@@ -7,8 +7,9 @@
    Difficulty stays as tuned: every monster is scaled so it costs the same as the slot it fills (the M1 skeleton,
    archer and elite), counting its role's and element's extras. Champions appear in about one contract in four from
    Grade II; one that downs a hero and lives takes a title and comes back, 15% stronger each time, until it is killed.
-   The Bestiary records every combination; beating every role of a family and one of its champions completes it for a
-   permanent +3% damage and armour against that family. Everything here is seeded, so contracts replay exactly. */
+   The Bestiary records every combination and counts each family's kills: 100, 400, 1200 and 3000 kills raise its tier
+   (+1%, +2%, +3%, +4% damage and armour against it); the top tier with every role beaten and 3 of its champions slain
+   completes the chapter: +10% damage and armour, and +10% gold and loot chance from that family. Everything here is seeded, so contracts replay exactly. */
 import { rng, hashSeed } from './rng.js';
 
 export const FAMILIES = {
@@ -82,12 +83,27 @@ export function layersFor(m){
 /* ---------------------------------------------------------------- the guild's record of monsters */
 export function fixMonsters(g){
   g.monsters = Object.assign({recent: [], named: [], next: 1}, g.monsters || {});
-  g.bestiary = Object.assign({seen: {}, roles: {}, champs: {}, done: {}}, g.bestiary || {});
+  const BZ = g.bestiary = Object.assign({seen: {}, roles: {}, champs: {}, kills: {}, done: {}}, g.bestiary || {});
+  if (!BZ.kills) BZ.kills = {};
+  for (const f of Object.keys(BZ.champs)) if (BZ.champs[f] === true) BZ.champs[f] = 1;           // older saves kept a yes/no
+  for (const f of Object.keys(FAMILIES)) if (BZ.done[f] && !completes(BZ, f)) delete BZ.done[f];
   return g.monsters;
 }
-/* the families the guild has completed: their bonus applies in every contract */
+/* the Bestiary's tiers: kills of a family, and the bonus each gives against it (damage dealt, damage taken off) */
+export const BEST_TIERS = [{kills: 100, b: .01, name: 'Novice'}, {kills: 400, b: .02, name: 'Hunter'}, {kills: 1200, b: .03, name: 'Slayer'}, {kills: 3000, b: .04, name: 'Bane'}];
+export const BEST_DONE = .10, BEST_CHAMPS = 3;
+const tierOf = n => BEST_TIERS.filter(t => n >= t.kills).length;
+function completes(BZ, f){ return tierOf((BZ.kills || {})[f] || 0) >= BEST_TIERS.length && ((BZ.roles || {})[f] || []).length >= ROLES.length && ((BZ.champs || {})[f] || 0) >= BEST_CHAMPS; }
+/* what the Bestiary gives in every contract, by family: {b: damage and armour share, loot: gold and loot chance share} */
+export function bestiaryBonus(g){ const BZ = g.bestiary || {}, out = {};
+  for (const f of Object.keys(FAMILIES)){ const t = tierOf((BZ.kills || {})[f] || 0), done = !!(BZ.done || {})[f];
+    if (done) out[f] = {b: BEST_DONE, loot: .1}; else if (t) out[f] = {b: BEST_TIERS[t - 1].b, loot: 0}; }
+  return out; }
 export const bestiaryDone = g => Object.keys((g.bestiary || {}).done || {});
-export const familyProgress = (g, fam) => { const B0 = g.bestiary || {}; return {roles: ((B0.roles || {})[fam] || []).slice(), champ: !!(B0.champs || {})[fam], done: !!(B0.done || {})[fam]}; };
+export const familyProgress = (g, fam) => { const B0 = g.bestiary || {}, kills = (B0.kills || {})[fam] || 0, tier = tierOf(kills);
+  return {roles: ((B0.roles || {})[fam] || []).slice(), champs: (B0.champs || {})[fam] || 0, done: !!(B0.done || {})[fam], kills, tier,
+    name: tier ? BEST_TIERS[tier - 1].name : 'Unknown', next: BEST_TIERS[tier] ? BEST_TIERS[tier].kills : null, prev: tier ? BEST_TIERS[tier - 1].kills : 0,
+    bonus: (B0.done || {})[fam] ? BEST_DONE : tier ? BEST_TIERS[tier - 1].b : 0}; };
 
 /* ---------------------------------------------------------------- the encounter director */
 const SYL1 = ['Gra', 'Mor', 'Sketh', 'Vul', 'Ash', 'Kra', 'Ul', 'Dree', 'Thar', 'Nox', 'Bel', 'Gor', 'Ysk', 'Hal'];
@@ -130,11 +146,15 @@ export const champName = c => c.title ? `${c.given} ${c.title}` : `${c.given} th
 export function settleMonsters(g, run, feed, trophy){
   const M = fixMonsters(g), BZ = g.bestiary, R = run.result, mon = R.monsters; if (!mon) return;
   for (const k of mon.seen || []){ const e = BZ.seen[k] || (BZ.seen[k] = {n: 0, kills: 0}); e.n++; }
+  const was = Object.fromEntries(Object.keys(FAMILIES).map(f => [f, tierOf(BZ.kills[f] || 0)]));
   for (const s of mon.slain || []){ const e = BZ.seen[s.key] || (BZ.seen[s.key] = {n: 1, kills: 0}); e.kills++;
     const roles = BZ.roles[s.fam] || (BZ.roles[s.fam] = []); if (!roles.includes(s.role)) roles.push(s.role);
-    if (s.rank === 'champion') BZ.champs[s.fam] = true; }
-  for (const fam of Object.keys(FAMILIES)) if (!BZ.done[fam] && (BZ.roles[fam] || []).length >= ROLES.length && BZ.champs[fam]){
-    BZ.done[fam] = true; feed(`The Bestiary's chapter on ${FAMILIES[fam].plural} is complete: +3% damage and armour against them, for good.`, true); }
+    if (s.rank === 'champion') BZ.champs[s.fam] = (BZ.champs[s.fam] || 0) + 1;
+    if (!mon.kills) BZ.kills[s.fam] = (BZ.kills[s.fam] || 0) + 1; }
+  for (const [f, n] of Object.entries(mon.kills || {})) BZ.kills[f] = (BZ.kills[f] || 0) + n;          // a summary only knows the totals
+  for (const fam of Object.keys(FAMILIES)){ const t = tierOf(BZ.kills[fam] || 0);
+    if (t > was[fam] && !BZ.done[fam]) feed(`The Bestiary: ${BEST_TIERS[t - 1].name} of ${FAMILIES[fam].plural} (${BEST_TIERS[t - 1].kills.toLocaleString('en')} slain). +${Math.round(BEST_TIERS[t - 1].b*100)}% damage and armour against them.`, true);
+    if (!BZ.done[fam] && completes(BZ, fam)){ BZ.done[fam] = true; feed(`The Bestiary's chapter on ${FAMILIES[fam].plural} is complete: +${Math.round(BEST_DONE*100)}% damage and armour against them, and +10% gold and loot from them, for good.`, true); } }
   // the last few contracts' combinations, for the director
   M.recent = (M.recent || []).concat(mon.roster || []).slice(-15);
   // the champion: slain, escaped with a title, or back again stronger
@@ -157,10 +177,12 @@ export function settleMonsters(g, run, feed, trophy){
   }
 }
 /* a contract settled by the summary model while away: what the party probably met and beat */
-export function summaryMonsters(ros, won, seed, champ, hurt){
+export function summaryMonsters(ros, won, seed, champ, hurt, total){
   if (!ros) return null; const r = rng(hashSeed('summon', seed));
   const slain = ros.list.filter(() => won || r() < .5).map(m => ({key: monKey(m), fam: m.fam, role: m.role, rank: 'normal'}));
-  const out = {roster: ros.list.map(monKey), seen: ros.list.map(monKey), slain, champion: null};
+  // the floor's kills, shared between the roster's families as the slots were
+  const kills = {}; for (const m of ros.list) kills[m.fam] = (kills[m.fam] || 0) + Math.round((total || 0)/ros.list.length);
+  const out = {roster: ros.list.map(monKey), seen: ros.list.map(monKey), slain, kills, champion: null};
   if (champ){ const killed = won ? r() < .75 : r() < .2; if (killed) slain.push({key: monKey(champ), fam: champ.fam, role: champ.role, rank: 'champion'});
     out.champion = {named: champ.named || null, name: champName(champ), spec: champ, slain: killed, downed: !killed && hurt && hurt.length && r() < .6 ? [hurt[0]] : []}; }
   return out;

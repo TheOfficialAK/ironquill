@@ -16,7 +16,7 @@ import { leaderboard, standWord, charterAnswer } from '../sim/rivals.js';
 import { entrances, entState } from '../sim/realm.js';
 import { chooseParty, guildLevel } from '../sim/hall.js';
 import { pickContract } from '../sim/realm.js';
-import { FAMILIES, ROLES, familyProgress, fixMonsters, monName } from '../sim/monsters.js';
+import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE } from '../sim/monsters.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 
 const TITLE_ICON = new Image(); TITLE_ICON.src = 'icons/icon-512.png';
@@ -649,13 +649,18 @@ export class Hud {
   bestiary(g, x, y, w, h, ly, para){
     const G = this.guild, M = fixMonsters(G), BZ = G.bestiary, kinds = Object.keys(BZ.seen).length, cw = Math.floor((w - 20 - 5*3) / 6);
     const SHORT = {brute: 'BRUTE', skirmisher: 'SKIRM', archer: 'ARCH', caster: 'CAST', healer: 'HEAL', summoner: 'SUMM'};
-    ly = para(`${kinds} kind${kinds === 1 ? '' : 's'} of monster met. Beat every role and a champion of a family for +3% damage and armour against it.`, x + 10, ly, w - 20, FAINT) + 6;
+    ly = para(`${kinds} kind${kinds === 1 ? '' : 's'} met. Kills raise a family's tier (+1% to +4% damage and armour against it). The top tier, every role and ${BEST_CHAMPS} champions complete it: +${Math.round(BEST_DONE*100)}%, and +10% gold and loot.`, x + 10, ly, w - 20, FAINT) + 5;
     for (const fam of Object.keys(FAMILIES)){ const P = familyProgress(G, fam);
       T(g, FAMILIES[fam].name.toUpperCase(), x + 10, ly, P.done ? GOLD : CREAM);
-      T(g, P.done ? 'COMPLETE  +3%' : `${P.roles.length}/6 ROLES  ·  CHAMPION ${P.champ ? 'YES' : 'NO'}`, x + w - 10, ly, P.done ? GOLD : FAINT, 'right'); ly += 11;
+      T(g, P.done ? `COMPLETE  +${Math.round(P.bonus*100)}%` : P.tier ? `${P.name.toUpperCase()}  +${Math.round(P.bonus*100)}%` : 'NO TIER YET', x + w - 10, ly, P.done ? GOLD : P.tier ? GREEN : FAINT, 'right'); ly += 11;
+      // kills towards the next tier
+      const bw = w - 20, v = P.next ? Math.max(0, Math.min(1, (P.kills - P.prev) / (P.next - P.prev))) : 1;
+      g.fillStyle = '#121018'; g.fillRect(x + 10, ly, bw, 4); g.fillStyle = P.done ? '#c9a24a' : '#4a7a3a'; g.fillRect(x + 10, ly, Math.round(bw*v), 4); ly += 7;
+      T(g, fit(P.next ? `${P.kills.toLocaleString('en')} / ${P.next.toLocaleString('en')} slain` : `${P.kills.toLocaleString('en')} slain`, w/2), x + 10, ly, DIM);
+      T(g, `CHAMPIONS ${Math.min(P.champs, BEST_CHAMPS)}/${BEST_CHAMPS}`, x + w - 10, ly, P.champs >= BEST_CHAMPS ? GREEN : FAINT, 'right'); ly += 11;
       ROLES.forEach((r, i) => { const bx = x + 10 + i*(cw + 3), on = P.roles.includes(r); g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(bx, ly, cw, 11); g.fillStyle = on ? '#5a8a4a' : '#2c2839'; g.fillRect(bx, ly + 10, cw, 1);
         T(g, fit(SHORT[r], cw - 2), bx + cw/2, ly + 3, on ? GREEN : FAINT, 'center'); });
-      ly += 18; }
+      ly += 17; }
     T(g, 'NAMED MONSTERS', x + 10, ly, FAINT); ly += 11;
     const named = (M.named || []).slice().sort((a, b) => (a.slain - b.slain) || (b.returns - a.returns));
     if (!named.length) ly = para('None yet. A champion that downs a hero and gets away takes a name, and comes back stronger until it is killed.', x + 10, ly, w - 20, FAINT) + 2;
