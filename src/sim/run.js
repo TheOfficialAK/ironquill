@@ -228,7 +228,7 @@ function spawnMonster(run, slot, x, y, room, scale, base){
   if (f.affixes.includes('shielded')){ f.shieldMax = Math.round(f.maxHp*.3); f.shield = f.shieldMax; }
   if (!base) run.mon.seen.add(monKey(m));
   if (rank === 'champion'){ run.mon.champion = {named: m.named || null, name: f.name, spec: m, slain: false, downed: [], id: f.id};
-    logLine(run, m.named ? `${f.name} is here. It remembers the guild.` : `A champion stalks this floor: ${f.name}.`, 'warn'); }
+    logLine(run, m.named ? (m.deaths ? `${f.name} has come back. The guild killed it once; it remembers.` : `${f.name} is here. It remembers the guild.`) : `A champion stalks this floor: ${f.name}.`, 'warn'); }
   return f;
 }
 function spawnFoe(run, kind, x, y, room, o){

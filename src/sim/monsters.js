@@ -6,7 +6,9 @@
    elite, champion), with elite affixes (Vampiric, Splitting, Frenzied, Shielded, Volatile, Blinking, Commander).
    Difficulty stays as tuned: every monster is scaled so it costs the same as the slot it fills (the M1 skeleton,
    archer and elite), counting its role's and element's extras. Champions appear in about one contract in four from
-   Grade II; one that downs a hero and lives takes a title and comes back, 15% stronger each time, until it is killed.
+   Grade II; one that downs a hero and lives takes a title and comes back, 15% stronger each time. Nothing named stays
+   dead: a slain one returns later in a form that fits its family (undead rise again, the cult re-raises its own, a
+   beast's brood comes to avenge it), 20% stronger for each death, up to 2.5 times its first strength.
    The Bestiary records every combination and counts each family's kills: 100, 400, 1200 and 3000 kills raise its tier
    (+1%, +2%, +3%, +4% damage and armour against it); the top tier with every role beaten and 3 of its champions slain
    completes the chapter: +10% damage and armour, and +10% gold and loot chance from that family. Everything here is seeded, so contracts replay exactly. */
@@ -83,6 +85,8 @@ export function layersFor(m){
 /* ---------------------------------------------------------------- the guild's record of monsters */
 export function fixMonsters(g){
   g.monsters = Object.assign({recent: [], named: [], next: 1}, g.monsters || {});
+  for (const n of g.monsters.named){ if (!n.base) n.base = n.title.replace(/, Twice-Returned$/, ''); if (n.deaths == null) n.deaths = 0;
+    if (n.slain){ n.slain = false; n.deaths = Math.max(1, n.deaths); n.dueAt = Math.max(n.dueAt || 0, (n.slainOn || 0) + 8); n.title = namedTitle(n); } }      // older saves: the slain come back
   const BZ = g.bestiary = Object.assign({seen: {}, roles: {}, champs: {}, kills: {}, done: {}}, g.bestiary || {});
   if (!BZ.kills) BZ.kills = {};
   for (const f of Object.keys(BZ.champs)) if (BZ.champs[f] === true) BZ.champs[f] = 1;           // older saves kept a yes/no
@@ -130,15 +134,27 @@ export function directorRoster(g, site, seed){
   for (const [fam, role] of [[main, r.pick(FRONT)], [main, r.pick(FRONT)], [second, r.pick(FRONT)], [main, r.pick(RANGED)], [second, r.pick(RANGED)]]){
     const m = buildOne(r, fam, role, null, recent.concat(list.map(monKey))); list.push(m); }
   let champion = null;
-  const due = (M.named || []).filter(n => !n.slain && (n.dueAt || 0) <= (g.contracts || 0)).sort((a, b) => a.dueAt - b.dueAt)[0];
+  const due = (M.named || []).filter(n => (n.dueAt || 0) <= (g.contracts || 0)).sort((a, b) => a.dueAt - b.dueAt)[0];
   if (site.grade >= 2 && due) champion = {named: due.id};
   else if (site.grade >= 2 && r() < .25){ const fam = r.pick([main, second]), m = buildOne(r, fam, r.pick(ROLES), null, recent);
     const aff = r.shuffle(Object.keys(AFFIX).slice()).slice(0, 2); champion = Object.assign(m, {rank: 'champion', affixes: aff, given: r.pick(SYL1) + r.pick(SYL2)}); }
   return {list, champion};
 }
+/* how a named monster comes back after it is slain: by family, one form per death (the last one repeats) */
+export const FORMS = {undead: ['Risen', 'Twice-Risen', 'Thrice-Risen', 'the Undying'], cultist: ['Ash-Reborn', 'Twice-Reborn', 'Thrice-Reborn', 'the Unending Rite'],
+  beast: ['Brood-Avenger', 'Second Brood', 'Third Brood', 'the Endless Brood']};
+const RETURN_LINE = {undead: 'Its bones are already knitting back together.', cultist: 'The cult carries its ashes away for the rite.', beast: 'Somewhere in the dark, its brood stirs.'};
+export const namedForm = n => n.deaths ? FORMS[n.spec.fam][Math.min(n.deaths, 4) - 1] : '';
+export const namedTitle = n => n.base + (n.deaths ? ', ' + namedForm(n) : n.returns >= 2 ? ', Twice-Returned' : '');
+export const namedPower = n => Math.min(2.5, 1 + .15*(n.returns || 0) + .2*(n.deaths || 0));
 /* the named monster (or new champion) a contract's champion slot holds */
 export function championSpec(g, ros){ if (!ros || !ros.champion) return null; const c = ros.champion;
-  if (c.named){ const n = ((g.monsters || {}).named || []).find(q => q.id === c.named); return n ? Object.assign({}, n.spec, {rank: 'champion', named: n.id, title: n.title, given: n.given, power: 1 + .15*n.returns}) : null; }
+  if (c.named){ const n = ((g.monsters || {}).named || []).find(q => q.id === c.named); if (!n) return null;
+    // each death it comes back in its family's way: the undead in shadow, the cult's own in fire, a beast's brood with a new trick
+    const sp = Object.assign({}, n.spec, {affixes: (n.spec.affixes || []).slice()});
+    if (n.deaths && n.spec.fam === 'undead') sp.el = 'shadow'; if (n.deaths && n.spec.fam === 'cultist') sp.el = 'fire';
+    if (n.deaths >= 2 && sp.affixes.length < 3){ const add = Object.keys(AFFIX).find(a => !sp.affixes.includes(a) && hashSeed(n.id, a, n.deaths) % 3 === 0) || Object.keys(AFFIX).find(a => !sp.affixes.includes(a)); if (add) sp.affixes.push(add); }
+    return Object.assign(sp, {rank: 'champion', named: n.id, title: n.title, given: n.given, deaths: n.deaths || 0, power: namedPower(n)}); }
   return Object.assign({}, c, {power: 1}); }
 export const champName = c => c.title ? `${c.given} ${c.title}` : `${c.given} the ${monName(c).toLowerCase()}`;
 
@@ -160,19 +176,22 @@ export function settleMonsters(g, run, feed, trophy){
   // the champion: slain, escaped with a title, or back again stronger
   const C = mon.champion; if (!C) return;
   const rr = rng(hashSeed('named', run.seed)), named = C.named ? M.named.find(n => n.id === C.named) : null;
+  if (named) named.met = (named.met || named.returns + (named.deaths || 0)) + 1;
   if (C.slain){
-    if (named){ named.slain = true; named.slainOn = g.contracts; trophy({name: `The head of ${named.given} ${named.title}`, grade: run.grade || 1});
-      feed(`The guild settles the score: ${named.given} ${named.title} is slain at last, after ${named.returns + 1} meeting${named.returns ? 's' : ''}.`, true, 2*(1 + named.returns)); }
+    if (named){ const was = `${named.given} ${named.title}`, met = (named.met || named.returns + 1);
+      trophy({name: `The head of ${was}`, grade: run.grade || 1});
+      named.deaths = (named.deaths || 0) + 1; named.slainOn = g.contracts; named.dueAt = (g.contracts || 0) + 8 + rr.int(0, 7); named.title = namedTitle(named);
+      feed(`The guild settles the score: ${was} is slain after ${met} meeting${met > 1 ? 's' : ''}. ${RETURN_LINE[named.spec.fam]}`, true, 2*(1 + named.returns + named.deaths - 1)); }
     else feed(`${C.name}, a champion, is cut down.`, true, 1);
     return;
   }
   if (named){ named.returns++; named.dueAt = (g.contracts || 0) + 3 + rr.int(0, 5); named.last = g.contracts; if (C.downed.length) named.downed = (named.downed || []).concat(C.downed).slice(-6);
-    if (named.returns === 2 && !/Twice/.test(named.title)) named.title = named.title + ', Twice-Returned';
-    feed(`${named.given} ${named.title} escapes again, stronger (+${Math.round(15*named.returns)}%). It will be back.`, false); return; }
+    named.title = namedTitle(named);
+    feed(`${named.given} ${named.title} escapes again, stronger (${Math.round(namedPower(named)*100)}% of its first strength). It will be back.`, false); return; }
   if (C.downed.length){
     const hero = C.downed[0], title = rr() < .5 ? 'the Hero-Breaker' : rr() < .5 ? `Bane of ${hero}` : rr.pick(EPITHET);
     const spec = {fam: C.spec.fam, look: C.spec.look, role: C.spec.role, el: C.spec.el, head: C.spec.head, affixes: C.spec.affixes};
-    M.named.push({id: M.next++, given: C.spec.given, title, spec, returns: 0, dueAt: (g.contracts || 0) + 3 + rr.int(0, 5), downed: C.downed.slice(), first: g.contracts, slain: false});
+    M.named.push({id: M.next++, given: C.spec.given, title, base: title, spec, returns: 0, deaths: 0, dueAt: (g.contracts || 0) + 3 + rr.int(0, 5), downed: C.downed.slice(), first: g.contracts});
     feed(`${C.spec.given} downed ${hero} and got away. They call it ${C.spec.given} ${title} now. It will be back.`, false);
   }
 }

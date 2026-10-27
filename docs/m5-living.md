@@ -177,9 +177,15 @@ Bosses and lieutenants are unchanged.
   guard's numbers was far harder). Test runs without a roster (determinism, bossfight, campaign) keep the M1 skeletons.
 - **Champions:** from Grade II, about 1 contract in 4 (2.2× health, 1.25× damage, two affixes, a crown and its name
   over its head). One that downs a hero and gets away takes a title (`g.monsters.named`) and returns 3–8 contracts
-  later, 15% stronger each time, with no limit until it is killed. Killing a named one gives a trophy, renown
-  (6 × grade² × meetings) and a guaranteed epic or legendary drop; a plain champion gives 3 × grade² renown and a
-  rare or better drop.
+  later, 15% stronger each time. Killing a named one gives a trophy, renown (2 × 3 × grade² × (escapes + deaths))
+  and a guaranteed epic or legendary drop; a plain champion gives 3 × grade² renown and a rare or better drop.
+- **Nothing named stays dead** (iq-m5-007, at the user's request): a slain named monster returns 8–15 contracts later
+  in its family's way, with a form per death (`FORMS`): undead rise again (Risen, Twice-Risen, Thrice-Risen, the
+  Undying; in shadow), the cult re-raises its own (Ash-Reborn, Twice-Reborn, Thrice-Reborn, the Unending Rite; in
+  fire), a beast's brood comes to avenge it (Brood-Avenger, Second Brood, Third Brood, the Endless Brood). From the
+  second death it gains a third affix. Strength is +15% per escape and +20% per death, capped at 2.5× (`namedPower`).
+  Every death still pays out a trophy, renown and the drop. Bestiary completion counts any champion, so it never
+  waits on a particular named monster.
 - **Bestiary** (third tab on the guild board, tiered in iq-m5-006 at the user's request): each family's kills raise
   its tier: Novice 100, Hunter 400, Slayer 1,200, Bane 3,000, giving +1%, +2%, +3%, +4% damage and armour against
   it. Completing a chapter needs the Bane tier, every role beaten and 3 of the family's champions slain, and gives

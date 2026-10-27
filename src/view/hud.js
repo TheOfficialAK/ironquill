@@ -16,7 +16,7 @@ import { leaderboard, standWord, charterAnswer } from '../sim/rivals.js';
 import { entrances, entState } from '../sim/realm.js';
 import { chooseParty, guildLevel } from '../sim/hall.js';
 import { pickContract } from '../sim/realm.js';
-import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE } from '../sim/monsters.js';
+import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower } from '../sim/monsters.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 
 const TITLE_ICON = new Image(); TITLE_ICON.src = 'icons/icon-512.png';
@@ -662,11 +662,11 @@ export class Hud {
         T(g, fit(SHORT[r], cw - 2), bx + cw/2, ly + 3, on ? GREEN : FAINT, 'center'); });
       ly += 17; }
     T(g, 'NAMED MONSTERS', x + 10, ly, FAINT); ly += 11;
-    const named = (M.named || []).slice().sort((a, b) => (a.slain - b.slain) || (b.returns - a.returns));
-    if (!named.length) ly = para('None yet. A champion that downs a hero and gets away takes a name, and comes back stronger until it is killed.', x + 10, ly, w - 20, FAINT) + 2;
+    const named = (M.named || []).slice().sort((a, b) => namedPower(b) - namedPower(a));
+    if (!named.length) ly = para('None yet. A champion that downs a hero and gets away takes a name and comes back stronger. Killing one never ends it for good.', x + 10, ly, w - 20, FAINT) + 2;
     for (const n of named){ if (ly > y + h - 24) break;
-      T(g, fit(`${n.given} ${n.title}`, w - 20), x + 10, ly, n.slain ? FAINT : '#ff9a8a'); ly += 10;
-      T(g, fit(`${monName(n.spec)}  ·  met ${n.returns + 1}×  ·  ${n.slain ? 'slain' : 'downed ' + (n.downed || []).slice(-1).join(', ')}`, w - 70), x + 10, ly, DIM); T(g, n.slain ? 'SLAIN' : `+${15*n.returns}%`, x + w - 10, ly, n.slain ? GREEN : '#ff9a8a', 'right'); ly += 13; }
+      T(g, fit(`${n.given} ${n.title}`, w - 20), x + 10, ly, '#ff9a8a'); ly += 10;
+      T(g, fit(`${monName(Object.assign({}, n.spec, n.deaths ? {el: {undead: 'shadow', cultist: 'fire'}[n.spec.fam] || n.spec.el} : {}))}  ·  met ${n.met || n.returns + 1}×${n.deaths ? `  ·  slain ${n.deaths}×` : ''}`, w - 70), x + 10, ly, DIM); T(g, `×${namedPower(n).toFixed(2)}`, x + w - 10, ly, n.deaths ? GOLD : '#ff9a8a', 'right'); ly += 13; }
     // the kinds met most lately, with how many the guild has put down
     const latest = [...new Set((M.recent || []).slice().reverse())].filter(k => BZ.seen[k]);
     if (latest.length && ly < y + h - 40){ ly += 4; T(g, 'LATELY MET', x + 10, ly, FAINT); T(g, 'SLAIN', x + w - 10, ly, FAINT, 'right'); ly += 11;
