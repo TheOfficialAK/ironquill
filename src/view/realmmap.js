@@ -2,6 +2,7 @@
    frame: the hour's light, clouds and weather, smoke from Greywater's chimneys, birds, carts and pilgrims on the roads,
    other adventurers, and the guild's own party walking under its banner. Cosmetic only: it reads the guild, never
    changes it, and uses Math.random freely. */
+import { squadAt } from '../sim/squads.js';
 import { glow } from '../gfx/draw.js';
 import { SITES, NODES, ROADS, MAP_W, MAP_H, TOWN, HALL, siteLevel, blocked, weatherAt, HOUR, DAY, along, roman } from '../sim/realm.js';
 import { partyAt } from '../sim/trip.js';
@@ -265,6 +266,24 @@ export class RealmMap {
       for (let i = 0; i < n; i++){ const bx = x + (fl ? i : -i)*4, bob = Math.sin(t*8 + i + q.id) > 0 ? 1 : 0;
         c.fillStyle = P.out; c.fillRect(bx - 1, y - 8 - bob, 4, 9); c.fillStyle = i ? '#8a8494' : c1; c.fillRect(bx, y - 6 - bob, 2, 4); c.fillStyle = '#e8c8a0'; c.fillRect(bx, y - 8 - bob, 2, 2); }
       c.fillStyle = P.out; c.fillRect(x + (fl ? -1 : 2), y - 16, 1, 10); c.fillStyle = c1; c.fillRect(x + (fl ? -5 : 3), y - 16, 4, 4); c.fillStyle = c2; c.fillRect(x + (fl ? -4 : 4), y - 15, 2, 1); }
+    // the guild's squads, under their own pennants, on the road to their contracts or home again
+    for (const q of (g.squads && g.squads.list) || []){ const at = squadAt(g, q); if (!at || at.phase === 'delve' || !q.trip.path) continue;
+      const p = q.trip.path, [wx, wy, ddx0] = q.trip.recalled ? along(p, (at.f0 || 0)*(1 - at.f)) : along(at.back ? p.slice().reverse() : p, at.f), ddx = q.trip.recalled ? -ddx0 : ddx0, [x, y] = S(wx, wy);
+      if (x < -12 || x > vw + 12 || y < -20 || y > vh + 10) continue;
+      const fl = ddx < 0, [c1, c2] = q.cols, n = Math.min(4, (q.trip.party || q.members).length);
+      for (let i = 0; i < n; i++){ const bx = x + (fl ? i : -i)*4, bob = Math.sin(t*8 + i + q.id*1.3) > 0 ? 1 : 0;
+        c.fillStyle = P.out; c.fillRect(bx - 1, y - 8 - bob, 4, 9); c.fillStyle = i ? '#9a8a6a' : c1; c.fillRect(bx, y - 6 - bob, 2, 4); c.fillStyle = '#e8c8a0'; c.fillRect(bx, y - 8 - bob, 2, 2); }
+      c.fillStyle = P.out; c.fillRect(x + (fl ? -1 : 2), y - 16, 1, 10); c.fillStyle = '#1e2a5a'; c.fillRect(x + (fl ? -5 : 3), y - 16, 4, 3); c.fillStyle = c1; c.fillRect(x + (fl ? -5 : 3), y - 13, 4, 2); c.fillStyle = c2; c.fillRect(x + (fl ? -4 : 4), y - 15, 2, 1); }
+    // the Company at rest away from the hall: a camp by the site, its fire and its banner
+    if (T && T.phase === 'home' && T.place && T.place !== 'hall' && T.place !== 'town'){ const s = siteById(T.place); if (s){ const [x0, y0] = S(s.x, s.y), x = x0 - 14, y = y0 + 12;
+      c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x - 7, y + 1, 22, 2);
+      c.fillStyle = P.out; c.fillRect(x - 6, y - 7, 11, 8); c.fillStyle = '#c8b48a'; for (let i = 0; i < 5; i++) c.fillRect(x - 5 + i, y - 1 - i, 9 - 2*i, 1); c.fillStyle = '#5a4a34'; c.fillRect(x - 1, y - 3, 1, 3);
+      const fx = x + 10, fy = y; c.fillStyle = '#4a3020'; c.fillRect(fx - 2, fy, 5, 1); c.fillStyle = Math.sin(t*12) > 0 ? '#ffb040' : '#ff7a2a'; c.fillRect(fx - 1, fy - 2, 3, 2); c.fillStyle = '#ffe08a'; c.fillRect(fx, fy - 3 - (Math.sin(t*9) > .3 ? 1 : 0), 1, 1);
+      glow(c, fx, fy - 2, 10, '255,170,80', night ? .5 : .25);
+      c.fillStyle = P.out; c.fillRect(x + 6, y - 16, 1, 16); c.fillStyle = '#1e2a5a'; c.fillRect(x + 7, y - 16, 6, 5); c.fillStyle = '#e8b04a'; c.fillRect(x + 8, y - 15, 4, 1); c.fillRect(x + 9, y - 13, 2, 1);
+      ((T.party) || []).slice(0, 4).forEach((nm, i) => { const h = g.heroes[nm]; if (!h) return; const bx = fx - 6 + i*4 - (i > 1 ? 10 : 0), by = fy + (i > 1 ? 4 : -4), cols = {knight: '#d8d0e0', ranger: '#4f8a3a', mage: '#6a4ab0', cleric: '#e8d070'};
+        c.fillStyle = P.out; c.fillRect(bx - 1, by - 6, 4, 7); c.fillStyle = cols[h.cls] || '#ccc'; c.fillRect(bx, by - 4, 2, 4); c.fillStyle = '#f0d0b0'; c.fillRect(bx, by - 6, 2, 2); });
+      this.labels.push({x: x0 - 8, y: y + 18, text: 'THE COMPANY', town: true}); } }
     // the guild's party: four walkers in their colours, the knight carrying the banner, dust at their heels
     if (party){ const [x, y] = S(party.x, party.y), fl = party.dx < 0, cols = {knight: '#d8d0e0', ranger: '#4f8a3a', mage: '#6a4ab0', cleric: '#e8d070'};
       const names = (T && T.party) || []; glow(c, x, y - 4, 16, '255,210,120', .25);

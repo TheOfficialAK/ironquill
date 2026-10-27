@@ -20,6 +20,8 @@ import { HOUSES, REP_TIERS, repTier, fixHouses, gathering, patronFor } from '../
 import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
 import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman } from '../sim/forge.js';
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower } from '../sim/monsters.js';
+import { fixCompany, promote, setNext, nextStop, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace } from '../sim/company.js';
+import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf } from '../sim/squads.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 
 const TITLE_ICON = new Image(); TITLE_ICON.src = 'icons/icon-512.png';
@@ -252,8 +254,8 @@ export class Hud {
     [['ROOMS', () => this.open({k: 'guild', tab: 'hall', back: 'hallmap'})], ['CHARTER', () => this.open({k: 'guild', tab: 'charter', back: 'hallmap'})], ['HEROES', () => this.open({k: 'roster', back: 'hallmap'})],
      [this.hallBelow ? 'HALL' : 'VAULT', () => { this.onBelow && this.onBelow(); }]].forEach(([nm, fn], i) => {
       const bx = 12 + i*(bw + 4); nine(g, 'plate', bx, ly, bw, 16, 4); T(g, nm, bx + bw/2, ly + 5, CREAM, 'center'); this.hits.push({x: bx, y: ly, w: bw, h: 16, fn}); });
-    const TP = G.realm.trip, out = TP && TP.phase !== 'home' ? TP.party.filter(n => G.heroes[n]).length : 0, home = Object.keys(G.heroes).length - out;
-    const msg = `${home} at home${out ? `  ·  ${out} ${TP.phase === 'delve' ? 'on contract' : 'on the road'}` : ''}  ·  drag to look around`;
+    const out = awayNames(G).filter(n => G.heroes[n]).length, home = Object.keys(G.heroes).length - out;
+    const msg = `${home} at home${out ? `  ·  ${out} out` : ''}  ·  drag to look around`;
     wrap(msg, W - 16).reverse().forEach((l, i) => T(g, l, W/2, navY - 12 - i*10, FAINT, 'center'));
     this.threatChip(g, W, navY - 34, 'hallmap'); this.eventChip(g, W, navY - 34 - (this.threat() ? 18 : 0));
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 8 && t.y + t.h < navY - 14) this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
@@ -368,7 +370,7 @@ export class Hud {
   /* the roster: everyone in the guild, their duty at home, and the tavern */
   rosterScreen(g, run, x, y, w, h, closeBtn, para){
     const G = this.guild, save = () => { this.onGuild && this.onGuild(); };
-    const T0 = G.realm.trip, out = new Set(T0 && T0.phase !== 'home' ? T0.party : []);
+    const T0 = G.realm.trip, out = new Set(awayNames(G));
     const names = Object.keys(G.heroes);
     panel(g, x, y, w, h, 'HEROES'); closeBtn();
     T(g, `${names.length} OF ${rosterCap(G) + ((G.perks || {}).barracks || 0)} BEDS`, x + 10, y + 12, DIM); T(g, clockText(G), x + w - 30, y + 12, FAINT, 'right');
@@ -379,7 +381,7 @@ export class Hud {
       blocks.push({h: rh, draw: ry => {
       g.fillStyle = '#16131e'; g.fillRect(x + 8, ry, 22, 26); for (const L of heroLayers({cls: hh.cls, gear: hh.gear || {}}).slice(0, 2)){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0] + 5, mm[1] + 4, 16, 16, x + 11, ry + 5, 16, 16); }
       T(g, n, x + 36, ry + 2, CREAM); T(g, `LV ${hh.lv || 1}`, x + 36 + textWidth(n) + 6, ry + 2, GOLD); tl.forEach((l, i) => T(g, l, x + 36, ry + 12 + i*10, FAINT));
-      const status = out.has(n) ? (T0.phase === 'delve' ? 'ON CONTRACT' : 'ON THE ROAD') : injured(G, hh) ? `WOUNDED ${((hh.injuredUntil - G.clock)/DAY).toFixed(1)}D` : hh.duty === 'guard' ? (shift.post.includes(n) ? 'ON POST' : 'OFF SHIFT, ASLEEP') : moodWord(hh.mood || 0).toUpperCase();
+      const status = out.has(n) ? heroWhere(G, n) || 'OUT' : injured(G, hh) ? `WOUNDED ${((hh.injuredUntil - G.clock)/DAY).toFixed(1)}D` : hh.duty === 'guard' ? (shift.post.includes(n) ? 'ON POST' : 'OFF SHIFT, ASLEEP') : moodWord(hh.mood || 0).toUpperCase();
       // the duty chip: tap to change what they do at home
       const bw = 64, bx = x + w - 10 - bw; nine(g, 'plate', bx, ry + 1, bw, 14, 4); T(g, DN[hh.duty || 'party'], bx + bw/2, ry + 4, GOLD, 'center');
       wrap(status, bw + 20).forEach((l, i) => T(g, l, x + w - 10, ry + 17 + i*10, out.has(n) ? DIM : injured(G, hh) ? '#ffb070' : FAINT, 'right'));
@@ -603,6 +605,7 @@ export class Hud {
       T(g, `Floor ${run.floorIdx + 1} of ${run.floors}  ·  ${run.roomSeen.reduce((a, b) => a + b, 0)}/${run.d.rooms.length} rooms seen`, x + w/2, y + mh - 14, DIM, 'center');
       this.hits.push({x, y, w, h: mh, fn: () => {}});
     } else if (m.k === 'site'){ this.siteSheet(g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'company'){ this.companySheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'request'){ this.requestSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'ranks'){ this.ranksSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'board'){ this.boardSheet(g, x, y, w, h, closeBtn, para);
@@ -649,7 +652,7 @@ export class Hud {
     const rows = leaderboard(this.guild), me = rows.findIndex(r => r.you);
     panel(g, x, y, w, h, 'GUILDS OF VELLMARCH'); closeBtn(); let ly = y + 12;
     const ord = n => n + (['st', 'nd', 'rd'][(n % 10) - 1] && ![11, 12, 13].includes(n % 100) ? ['st', 'nd', 'rd'][(n % 10) - 1] : 'th');
-    ly = para(`${rows.length} guilds  ·  ${this.guild.name || 'Ironquill'} stands ${ord(me + 1)} by renown`, x + 10, ly, w - 20, GOLD) + 4;
+    ly = para(`${rows.length} guilds  ·  ${this.guild.name || 'Ironquill'} stands ${ord(me + 1)} by renown`, x + 10, ly, w - 44, GOLD) + 4;
     // columns from the right: renown, level, rank; the name takes the rest and wraps when long
     const cR = x + w - 10, cL = cR - 52, cK = cL - 22, nameW = cK - textWidth('RANK') - 8 - (x + 30);
     T(g, 'GUILD', x + 22, ly, FAINT); T(g, 'RANK', cK, ly, FAINT, 'right'); T(g, 'LV', cL, ly, FAINT, 'right'); T(g, 'RENOWN', cR, ly, FAINT, 'right'); ly += 11;
@@ -790,18 +793,18 @@ export class Hud {
   }
   /* ---------------------------------------------------------------- the realm: the map fills the screen, a card on top, the feed below */
   delveNote(){ const T = this.guild.realm.trip, s = T && T.site && siteById(T.site);
-    if (!T || T.phase === 'home') return 'No party is in a dungeon right now. The party is resting at the hall.';
-    if (T.phase === 'out') return `No party is in a dungeon yet. They are on the road to ${s.name}.`;
-    if (T.phase === 'back') return `The party is walking home from ${s.name}.`;
-    return 'The party is in a dungeon.'; }
+    if (!T || T.phase === 'home') return `The Company is not in a dungeon right now. It ${T && T.why ? T.why : 'rests at the hall'}.`;
+    if (T.phase === 'out') return T.kind === 'move' ? `The Company is not in a dungeon. It is on the road to ${placeName(T.dest)}.` : `The Company is not in a dungeon yet. It is on the road to ${s.name}.`;
+    if (T.phase === 'back') return `The Company is walking home from ${s.name}.`;
+    return 'The Company is in a dungeon.'; }
   partyLine(){
     const G = this.guild, T = G.realm.trip, s = T && T.site && siteById(T.site), left = T && T.end ? Math.max(0, (T.end - G.clock) / HOUR) : 0;
-    if (!T) return ['The Steward is choosing a contract.', null];
-    if (T.phase === 'out') return [`On the road to ${s.name}  ·  ${left.toFixed(1)} h`, (G.clock - T.start) / Math.max(1, T.end - T.start)];
-    if (T.phase === 'back') return [`Walking home from ${s.name}  ·  ${left.toFixed(1)} h`, (G.clock - T.start) / Math.max(1, T.end - T.start)];
-    if (T.phase === 'delve') return [`In ${s.name}  ·  Grade ${roman(s.grade)}, level ${siteLevel(G, s)}`, null];
+    if (!T) return ['The Company is choosing its next stop.', null];
+    if (T.phase === 'out') return [`The Company is on the road to ${T.kind === 'move' ? placeName(T.dest) : s.name}  ·  ${left.toFixed(1)} h`, (G.clock - T.start) / Math.max(1, T.end - T.start)];
+    if (T.phase === 'back') return [`The Company is walking home from ${s.name}  ·  ${left.toFixed(1)} h`, (G.clock - T.start) / Math.max(1, T.end - T.start)];
+    if (T.phase === 'delve') return [`The Company is in ${s.name}  ·  Grade ${roman(s.grade)}, level ${siteLevel(G, s)}`, null];
     const wait = Math.max(0, ((T.readyAt || 0) - G.clock) / HOUR);
-    return [T.why === 'rests at the hall' ? `Resting at the hall  ·  sets out in ${wait.toFixed(1)} h` : `The Steward ${T.why}`, null];
+    return [`The Company ${T.why || 'rests'}${wait > 0 && !/^(stays|waits|has no)/.test(T.why || '') ? `  ·  sets out in ${wait.toFixed(1)} h` : ''}`, null];
   }
   realmHud(g, W, H, top, cloud){
     const G = this.guild, R = G.realm, TR = R.trip, y0 = top + 4, navY = H - 40 - (this.bottom || 0), w = W - 8, M = this.realmMap, k = this.realmK || 1;
@@ -809,11 +812,13 @@ export class Hud {
     const [pLine, prog] = this.partyLine(), pl = wrap(pLine, w - 16), ri0 = rankIndex(R.rank), next0 = RANKS[ri0 + 1];
     const ps0 = next0 && provingSite(ri0 + 1), rkLines = next0 && prog == null && !(TR && TR.phase === 'delve' && this.live) ? wrap(`Rank ${next0[0]}: ${Math.max(0, next0[1] - R.renown).toLocaleString('en')} renown${ps0 && R.sites[ps0.id] && R.sites[ps0.id].clears ? '' : ` and a clear of ${ps0.name}`}`, w - 106) : [];
     const ct = cultThreat(G), ce = cultEffects(G), gl = wrap(`Gold ${G.gold.toLocaleString('en')}  ·  renown ${R.renown.toLocaleString('en')}  ·  day ${dayOf(G)}`, w - 16).map(l => [l, FAINT]).concat(wrap(`Ashen Cult ${Math.round(ct)}/100${ce.length ? ': ' + ce.join(', ') : ', quiet for now'}`, w - 16).map(l => [l, ct >= 70 ? '#ff9a8a' : ct >= 40 ? '#ffb070' : FAINT]));
-    const ext = (pl.length - 1)*10 + Math.max(0, rkLines.length - 1)*10 + (gl.length - 1)*10, cardB = y0 + 74 + ext;
+    const N0 = nextStop(G), nx = wrap(`Next stop: ${N0 ? placeName(N0.place) + ' (your pick)' : 'the Steward\'s choice'}`, w - 96);
+    const ext = (pl.length - 1)*10 + Math.max(0, rkLines.length - 1)*10 + (gl.length - 1)*10 + Math.max(18, nx.length*10 + 6), cardB = y0 + 74 + ext;
     const fLast = R.feed[R.feed.length - 1], fl = fLast ? wrap(`DAY ${fLast.day}  ·  ${fLast.text}`, W - 16) : [], fh = fl.length ? fl.length*10 + 8 : 0;
     // the map's labels: the site's grade and level always, its name where there is room
     const banner = this.arrived && this.live && this.arrived.t < 7 && !this.catchUp ? {x: Math.round(W/2 - 100), y: Math.round(H*.36) - 8, w: 200, h: 48} : null;
-    if (M){ const placed = banner ? [banner] : [], free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
+    const cuBox = this.catchUp ? {x: Math.round(W/2 - 130), y: Math.round(H*.42) - 14, w: 260, h: 62} : null;
+    if (M){ const placed = [banner, cuBox].filter(Boolean), free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
       const order = M.labels.slice().sort((a, b) => (b.here ? 2 : 0) + (b.town ? 1 : 0) - (a.here ? 2 : 0) - (a.town ? 1 : 0));
       for (const l of order){ if (l.bubble) continue; const x = Math.round(l.x*k), y = Math.round(l.y*k);
         if (y < cardB || y > navY - 26 - fh - (R.request ? 20 : 0) - (this.threat() ? 18 : 0) - (gathering(G) ? 18 : 0)) continue;
@@ -845,8 +850,10 @@ export class Hud {
     const sp = this.speed; ['II', '1x', '2x', '4x'].forEach((t, i) => { const x = W - 96 + i*22, on = (i === 0 && sp === 0) || (i === 1 && sp === 1) || (i === 2 && sp === 2) || (i === 3 && sp === 4);
       if (on){ g.fillStyle = '#4a4460'; g.fillRect(x - 3, y1 - 3, 19, 12); } T(g, t, x + 6, y1, on ? GOLD : DIM, 'center'); this.hits.push({x: x - 4, y: y1 - 7, w: 21, h: 20, act: 'speed', v: [0, 1, 2, 4][i]}); });
     gl.forEach(([l, c], i) => T(g, l, 12, y2 + i*10, c));
+    const y3 = y2 + gl.length*10 + 3; nx.forEach((l, i) => T(g, l, 12, y3 + 3 + i*10, N0 ? GOLD : DIM));
+    nine(g, 'plate', 4 + w - 82, y3, 74, 16, 4); T(g, 'COMPANY', 4 + w - 45, y3 + 5, GOLD, 'center'); this.hits.push({x: 4 + w - 84, y: y3 - 2, w: 78, h: 20, fn: () => this.open({k: 'company', back: 'realm'})});
     // the arrival banner: tap to watch the dungeon
-    if (this.arrived && this.live && !this.catchUp){ const a = this.arrived; a.t += 1/60; if (a.t < 7){ const al = wrap(`THE PARTY REACHES ${a.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24)), bx2 = Math.round(W/2 - bw/2), by = Math.round(H*.36), bh = 30 + al.length*10;
+    if (this.arrived && this.live && !this.catchUp){ const a = this.arrived; a.t += 1/60; if (a.t < 7){ const al = wrap(`THE COMPANY REACHES ${a.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24)), bx2 = Math.round(W/2 - bw/2), by = Math.round(H*.36), bh = 30 + al.length*10;
       panel(g, bx2, by, bw, bh); al.forEach((l, i) => T(g, l, W/2, by + 8 + i*10, GOLD, 'center')); nine(g, 'plate', W/2 - 40, by + bh - 20, 80, 14, 4); T(g, 'WATCH', W/2, by + bh - 17, GOLD, 'center');
       this.hits.push({x: bx2, y: by, w: bw, h: bh, fn: () => { this.modal = null; this.arrived = null; }}); } }
     // an open request from another guild
@@ -912,7 +919,7 @@ export class Hud {
     panel(g, x, y, w, h, 'FORGE'); closeBtn(); let ly = y + 10;
     this.tabs(g, x + 10, ly, w - 54, [['items', 'GEAR'], ['gems', 'GEMS'], ['new', 'NEW'], ['smiths', 'SMITHS'], ['queue', 'QUEUE']], tab, k => { m.tab = k; this.sel = null; });
     ly += 22;
-    const TP = G.realm.trip, away = new Set(TP && TP.phase !== 'home' ? TP.party || [] : []), sp = smithSpeed(G, [...away]);
+    const away = new Set(awayNames(G)), sp = smithSpeed(G, [...away]);
     T(g, fit(`TIER ${t}  ·  QUEUE ${F.queue.length}/6  ·  ${sp ? `SMITHS X${sp.toFixed(1)}` : 'NO SMITH'}`, w - 20), x + 10, ly, t ? DIM : FAINT); ly += 10;
     T(g, `GOLD ${G.gold.toLocaleString('en')}`, x + 10, ly, GOLD); ly += 10;
     T(g, fit(`scrap ${G.materials.scrap || 0}  ·  dust ${G.materials.dust || 0}  ·  essence ${G.materials.essence || 0}  ·  shards ${G.materials.ember || 0}`, w - 20), x + 10, ly, FAINT); ly += 14;
@@ -1008,7 +1015,7 @@ export class Hud {
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   vaultSheet(g, x, y, w, h, closeBtn, para){
-    const G = this.guild, R = fixVault(G), t = vaultTier(G), hour = Math.floor(((G.clock || 0) % DAY) / (DAY/24)), TP = G.realm.trip, away = TP && TP.phase !== 'home' ? TP.party : [];
+    const G = this.guild, R = fixVault(G), t = vaultTier(G), hour = Math.floor(((G.clock || 0) % DAY) / (DAY/24)), away = awayNames(G);
     panel(g, x, y, w, h, 'TREASURE ROOM'); closeBtn();
     let ly = y + 12; T(g, VAULT_LV[t].toUpperCase(), x + 10, ly, CREAM); T(g, t ? `LEVEL ${t} OF ${maxTier('vault')}` : 'NOT BUILT', x + w - 30, ly, t ? GOLD : FAINT, 'right'); ly += 12;
     ly = para(t ? VAULT_DEF[t] : 'Nothing but a store room: no door, no traps, no safe reserve.', x + 10, ly, w - 20, DIM) + 6;
@@ -1044,9 +1051,67 @@ export class Hud {
     g.fillStyle = '#121018'; g.fillRect(x + 12, y + 24, bw - 24, 5); g.fillStyle = GOLD; g.fillRect(x + 13, y + 25, Math.round((bw - 26)*v), 3);
     T(g, `${C.log.length} contract${C.log.length === 1 ? '' : 's'} so far`, W/2, y + 32, DIM, 'center');
   }
+  /* the Company: the four the player follows and guides, where they go next, and the guild's squads */
+  companySheet(g, x, y, w, h, closeBtn, para){
+    const G = this.guild, m = this.modal, C = fixCompany(G), SQ = fixSquads(G), save = () => this.onGuild && this.onGuild(), say = t => { this.note = {text: t, t: 0}; };
+    panel(g, x, y, w, h, 'THE COMPANY'); closeBtn(); let ly = y + 10;
+    // choosing a hero for a seat: everyone outside the Company, on pages
+    if (m.swap){
+      const out = m.swap === '+' ? null : m.swap, B = [];
+      B.push(this.tb(g, out ? `Who takes ${out}'s place? ${out} goes back to the squads.` : 'Who joins the Company?', x + 10, w - 20, CREAM, 6));
+      const cands = Object.entries(G.heroes).filter(([n]) => !C.members.includes(n)).sort((a, b) => (b[1].lv || 1) - (a[1].lv || 1));
+      for (const [n, hh] of cands){ const q = squadOf(G, n), where = heroWhere(G, n) || (injured(G, hh) ? 'WOUNDED' : hh.duty === 'party' ? 'AT THE HALL' : hh.duty.toUpperCase());
+        const sub = wrap(`${hh.cls[0].toUpperCase() + hh.cls.slice(1)} ${hh.lv || 1}${q ? `  ·  ${q.name}` : ''}  ·  ${where}`, w - 40);
+        B.push({h: 12 + sub.length*10 + 4, draw: by => { nine(g, 'plate', x + 8, by - 2, w - 16, 10 + sub.length*10 + 2, 4); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, DIM));
+          this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 10 + sub.length*10 + 2, fn: () => { if (promote(G, n, out)){ save(); say(`${n} joins the Company.`); } m.swap = null; }}); }}); }
+      if (!cands.length) B.push(this.tb(g, 'Every hero is already in the Company. Recruit more at the hall.', x + 10, w - 20, FAINT));
+      this.pagedBlocks(g, 'swap', B, x, ly, w, y + h - 34);
+      this.button(g, Math.round(x + w/2 - 50), y + h - 28, 100, 'BACK'); this.hits[this.hits.length - 1].fn = () => { m.swap = null; };
+      this.hits.push({x, y, w, h, fn: () => {}}); return;
+    }
+    const tab = m.tab || 'company';
+    this.tabs(g, x + 10, ly, w - 54, [['company', 'COMPANY'], ['next', 'NEXT STOP'], ['squads', `SQUADS ${SQ.list.length}`]], tab, k => { m.tab = k; }); ly += 22;
+    const B = [], T0 = G.realm.trip;
+    if (tab === 'company'){
+      const [pl] = this.partyLine(); B.push(this.tb(g, pl, x + 10, w - 20, GOLD, 4));
+      B.push(this.tb(g, 'Yours to follow and guide, up to four. Everything they do at each place is their own; you choose where they go next. A wounded member stays home to mend and the best fit hero stands in.', x + 10, w - 20, FAINT, 6));
+      const stand = (T0 && T0.stand) || {};
+      for (let i = 0; i < COMPANY_MAX; i++){ const n = C.members[i];
+        if (!n){ B.push({h: 26, draw: by => { this.button(g, x + 10, by, w - 20, 'ADD A HERO TO THE COMPANY'); this.hits[this.hits.length - 1].fn = () => { m.swap = '+'; }; }}); continue; }
+        const hh = G.heroes[n], where = heroWhere(G, n) || (injured(G, hh) ? `WOUNDED ${((hh.injuredUntil - G.clock)/DAY).toFixed(1)} DAYS` : 'AT THE HALL'), sub = wrap(`${hh.cls[0].toUpperCase() + hh.cls.slice(1)} ${hh.lv || 1}  ·  ${where}${stand[n] ? `  ·  ${stand[n]} stands in` : ''}`, w - 90);
+        B.push({h: 14 + sub.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10 + 2); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, injured(G, hh) ? '#ffb070' : FAINT));
+          nine(g, 'plate', x + w - 66, by, 54, 16, 4); T(g, 'SWAP', x + w - 39, by + 5, GOLD, 'center'); this.hits.push({x: x + w - 66, y: by - 2, w: 54, h: 20, fn: () => { m.swap = n; }}); }}); }
+    } else if (tab === 'next'){
+      const N = nextStop(G), here = companyPlace(G);
+      B.push(this.tb(g, N ? `Next stop: ${placeName(N.place)}, your pick.${T0 && T0.phase === 'delve' ? ' They go once out of the dungeon.' : T0 && T0.phase === 'out' ? ' They go once they have arrived and rested.' : ''}` : 'Next stop: the Steward chooses (the next contract, or home when the hall needs them, someone is hurt, or they have been out a while).', x + 10, w - 20, N ? GOLD : DIM, 4));
+      B.push(this.tb(g, here ? `Now at ${placeName(here)}.` : '', x + 10, w - 20, FAINT, 4));
+      B.push({h: 26, draw: by => { const bw = Math.floor((w - 28) / 3);
+        [['STEWARD', null], ['THE HALL', 'hall'], ['GREYWATER', 'town']].forEach(([lb, pl], i) => { const on = pl ? N && N.place === pl : !N; this.button(g, x + 10 + i*(bw + 4), by, bw, lb, null, on ? GREEN : GOLD);
+          this.hits[this.hits.length - 1].fn = () => { setNext(G, pl); save(); say(pl ? `The Company heads for ${placeName(pl)} next.` : 'The Steward chooses the Company\'s next stop.'); }; }); }});
+      B.push({h: 12, draw: by => T(g, 'OR A CONTRACT', x + 10, by, FAINT)});
+      for (const sv of SITES.filter(q => !blocked(G, q)).sort((a, b) => siteLevel(G, a) - siteLevel(G, b))){ const on = N && N.place === sv.id, st = G.realm.sites[sv.id] || {}, nl = wrap(sv.name, w - 120);
+        B.push({h: nl.length*10 + 8, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, nl.length*10 + 5); nl.forEach((l, j) => T(g, l, x + 14, by + 1 + j*10, on ? GOLD : CREAM));
+          T(g, `${roman(sv.grade)} · ${siteLevel(G, sv)}${st.grown ? ' +' : ''}${GRADES[sv.grade].deathmark ? '  DM' : ''}`, x + w - 14, by + 1, st.grown ? '#ff8a6a' : DIM, 'right');
+          this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: nl.length*10 + 5, fn: () => { setNext(G, on ? null : sv.id); save(); say(on ? 'The Steward chooses the Company\'s next stop.' : `The Company goes to ${sv.name} next.`); }}); }}); }
+    } else {
+      B.push(this.tb(g, `Heroes on party duty outside the Company form squads of three or four (up to ${squadCap(G)} with this Barracks). They choose their own contracts, a touch under their level and never a Deathmark battle, and pay into the guild. Their kills count half towards the Bestiary. Seen raiders send them home.`, x + 10, w - 20, FAINT, 6));
+      if (!SQ.list.length) B.push(this.tb(g, 'No squads yet: a squad needs three free heroes on party duty. Recruit more at the hall.', x + 10, w - 20, DIM));
+      for (const q of SQ.list){ const ml = wrap(q.members.map(n => `${n}${n === q.leader ? ' (leader)' : ''} ${(G.heroes[n] || {}).lv || ''}`).join(', '), w - 30), A = squadAt(G, q), canCall = q.trip && !q.trip.recalled && !q.trip.callHome && A && A.phase !== 'back';
+        const sl = wrap(squadLine(G, q) + (q.trip && q.trip.callHome ? ', then home' : ''), w - (canCall ? 100 : 30)), rec = `${q.record.won} cleared  ·  ${q.record.lost} fell back  ·  ${q.record.gold.toLocaleString('en')} gold`, slH = Math.max(sl.length*10, canCall ? 20 : 0);
+        B.push({h: 12 + ml.length*10 + slH + 10 + 10, draw: by => { g.fillStyle = q.cols[0]; g.fillRect(x + 10, by, 4, 9); g.fillStyle = q.cols[1]; g.fillRect(x + 11, by + 3, 2, 3);
+          T(g, q.name.toUpperCase(), x + 20, by + 1, CREAM); let yy = by + 12;
+          ml.forEach(l => { T(g, l, x + 20, yy, DIM); yy += 10; });
+          sl.forEach((l, j) => T(g, l, x + 20, yy + j*10, q.trip ? GREEN : FAINT)); yy += slH;
+          T(g, rec, x + 20, yy, FAINT);
+          if (canCall){ nine(g, 'plate', x + w - 80, by + 10 + ml.length*10, 68, 16, 4); T(g, 'CALL HOME', x + w - 46, by + 15 + ml.length*10, GOLD, 'center');
+            this.hits.push({x: x + w - 80, y: by + 8 + ml.length*10, w: 68, h: 20, fn: () => { const back = recall(G, q, 'called home'); save(); say(back ? `${q.name} turns back for the hall.` : `${q.name} comes home once this contract is done.`); }}); } }}); }
+    }
+    this.pagedBlocks(g, 'co_' + tab, B, x, ly, w, y + h - 8);
+    this.hits.push({x, y, w, h, fn: () => {}});
+  }
   siteSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, s = siteById(this.modal.id), st = G.realm.sites[s.id] || {}, Gr = GRADES[s.grade], rum = st.state === 'rumour', T0 = G.realm.trip;
-    const LX = 10 + textWidth('BEST DROP') + 8, ph = Math.min(h, rum ? 70 : 92 + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60);
+    const LX = 10 + textWidth('BEST DROP') + 8, ph = Math.min(h, rum ? 70 : 92 + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
     panel(g, x, y, w, ph, rum ? 'RUMOURED SITE' : s.name.toUpperCase()); closeBtn();
     let ly = y + 12;
     T(g, `GRADE ${roman(s.grade)}`, x + 10, ly, GOLD); T(g, rum ? 'NOT CHARTED' : `LEVEL ${siteLevel(G, s)}  ·  ${Gr.floors} FLOOR${Gr.floors > 1 ? 'S' : ''}`, x + w - 30, ly, DIM, 'right'); ly += 14;
@@ -1063,8 +1128,11 @@ export class Hud {
     ly = para(ents.map(e => { const es = entState(G, s, e.k) || {}; return e.name + ((es.byUntil || 0) > G.clock ? ` (cleared by ${es.by})` : (es.quietUntil || 0) > G.clock ? ' (quiet)' : es.clears ? ` (cleared ${es.clears}x)` : ''); }).join(' · '), x + LX, ly, w - LX - 10, DIM) + 1;
     ly += 4;
     const why = blocked(G, s), here = T0 && T0.site === s.id && T0.phase !== 'home';
-    ly = para(here ? 'The party is on this contract now.' : why ? `The Steward can't take it yet: ${why.toLowerCase()}.` : 'The Steward takes it when it suits the party\'s level and the Charter\'s temperament.', x + 10, ly, w - 20, here ? GREEN : why ? '#ffb070' : DIM);
+    ly = para(here ? 'The Company is on this contract now.' : why ? `The Company can't take it yet: ${why.toLowerCase()}.` : 'Squads and the Steward take it when it suits their level. You can send the Company here.', x + 10, ly, w - 20, here ? GREEN : why ? '#ffb070' : DIM);
     this.hits.push({x, y, w, h: ph, fn: () => {}});
+    if (!why){ const N = nextStop(G), on = N && N.place === s.id, bw = 150, bx = Math.round(x + w/2 - bw/2); ly += 6;
+      this.button(g, bx, ly, bw, on ? 'NEXT STOP: CANCEL' : 'COMPANY: GO HERE NEXT', null, on ? GREEN : GOLD);
+      this.hits[this.hits.length - 1].fn = () => { setNext(G, on ? null : s.id); this.onGuild && this.onGuild(); this.note = {text: on ? 'The Steward chooses the Company\'s next stop again.' : `The Company goes to ${s.name} next${T0 && T0.phase === 'delve' ? ', once out of the dungeon' : ''}.`, t: 0}; }; }
   }
   feedSheet(g, x, y, w, h, closeBtn, para){
     const F = this.guild.realm.feed; panel(g, x, y, w, h, 'REALM FEED'); closeBtn();

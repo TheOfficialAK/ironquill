@@ -1,14 +1,17 @@
-/* A contract as a journey on the hall clock: the party sets out from the hall, walks the road to the site, runs the
-   dungeon, walks home and rests, and then the Steward picks the next one. Every step is driven by the guild's clock and
-   seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away. */
+/* The Company's journey on the hall clock (iq-m5-012): from wherever it is resting (the hall, Greywater or a site's
+   camp) it sets out for its next stop, the player's pick or the Steward's. A contract stop: it walks there, runs the
+   dungeon, makes camp and rests. A move stop (the hall or Greywater): it walks there and rests. Every step is driven by
+   the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
+   Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
 import { rng, hashSeed } from './rng.js';
 import { entrances, pickEntrance, entState } from './realm.js';
-import { SITES, GRADES, HOUR, siteById, siteLevel, pickContract, travelHours, rollRoad, tripPath, dayNo, weatherAt, chart } from './realm.js';
+import { SITES, GRADES, HOUR, siteById, siteLevel, pickContract, travelHours, rollRoad, tripPath, dayNo, weatherAt, chart, blocked } from './realm.js';
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
 import { directorRoster, championSpec } from './monsters.js';
 import { offerMaster } from './forge.js';
+import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName } from './company.js';
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -27,12 +30,18 @@ export function contractOpts(g, site, entK){
 /* the seed of the next visit to a site */
 export const visitSeed = (g, site, k) => hashSeed(site.id, k || 0, (g.realm.sites[site.id] || {}).visits || 0, g.realm.seed, (g.clock || 0) | 0) >>> 0;
 
-/* the party the Steward can field now, or null with the reason */
-function fieldable(g, site){
-  const names = chooseParty(g, site), H = n => g.heroes[n];
+/* the Company as it can set out now (fit members and stand-ins), or null with the reason */
+function fieldable(g){
+  const P = companyParty(g), names = P.names, H = n => g.heroes[n];
   if (!names.some(n => H(n).cls === 'knight') || !names.some(n => H(n).cls === 'cleric')) return {names: null, why: 'waits for a knight and a cleric to be fit again'};
   if (names.length < 3) return {names: null, why: 'waits for enough heroes to be fit'};
-  return {names};
+  return {names, stand: P.stand};
+}
+/* a line in the feed for each stand-in, the first time they step in */
+function standLines(g, T, stand){
+  const was = (T && T.stand) || {};
+  for (const [m, n] of Object.entries(stand || {})) if (was[m] !== n) g.realm.feed.push({day: dayNo(g), text: `${n} stands in for ${m} in the Company while ${m} mends.`});
+  for (const m of Object.keys(was)) if (!(stand || {})[m] && g.heroes[was[m]]) g.realm.feed.push({day: dayNo(g), text: `${m} is fit again and rejoins the Company; ${was[m]} goes back to the squads.`, good: true});
 }
 
 /* advance the journey to the hall clock; returns 'delve' when a party reaches its dungeon (the caller starts the run) */
@@ -40,46 +49,66 @@ export function tripStep(g){
   const R = g.realm; let T = R.trip;
   if (!T || T.phase === 'home'){
     if (T && g.clock < T.readyAt) return null;
+    const place = T ? (T.place || 'hall') : 'hall', C = fixCompany(g);
     ensureClasses(g);
-    // the Steward picks a contract for the party it could field now, then the volunteers step forward for that site
-    const core = chooseParty(g), lv = core.length ? Math.round(core.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / core.length) : 1;
-    const site = pickContract(g, lv);
-    if (!site){ R.trip = {phase: 'home', readyAt: g.clock + HOUR, why: 'has no contract it can take yet'}; return null; }
-    const F = fieldable(g, site);
-    if (!F.names){ R.trip = {phase: 'home', readyAt: g.clock + HOUR, why: F.why}; return null; }
+    const F = fieldable(g);
+    if (!F.names){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, why: F.why}); return null; }
+    // the next stop: the player's pick, else the Steward's
+    const pick = nextStop(g); let dest = pick ? pick.place : null, why = null;
+    if (dest && dest !== 'hall' && dest !== 'town' && blocked(g, siteById(dest))){ R.next = null; dest = null; }
+    if (!dest){ const sn = stewardNext(g, place); if (sn.wait){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, readyAt: g.clock + HOUR, why: sn.why}); return null; } dest = sn.place; why = sn.why; }
+    if (dest === place && (dest === 'hall' || dest === 'town')){ R.next = null; dest = null; why = null; }
     stewardShop(g, it => addToStash(g, it)); stewardEquip(g);
-    const hours = travelHours(g, site), events = rollRoad(g, site, 'out');
+    standLines(g, T, F.stand);
+    R.next = null;
+    if (dest === 'hall' || dest === 'town'){
+      // a move: walk to the hall or to Greywater and rest there
+      const path = pathBetween(place, dest), hours = legHours(g, path), events = rollRoad(g, {id: dest, name: placeName(dest)}, 'out');
+      let end = g.clock + hours*HOUR; for (const e of events) if (e.k === 'bridge') end += 1.5*HOUR;
+      R.trip = {phase: 'out', kind: 'move', from: place, dest, party: F.names, stand: F.stand, start: g.clock, end, events, mods: {}, path, why};
+      R.feed.push({day: dayNo(g), text: `The Company sets out for ${placeName(dest)}${why ? `: ${why}` : pick ? ', as you asked' : ''}.`});
+      return 'out';
+    }
+    // a contract: the player's site, or the Steward's pick for the party's level
+    const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
+    const site = dest ? siteById(dest) : pickContract(g, lv);
+    if (!site){ R.trip = {phase: 'home', place, party: F.names, readyAt: g.clock + HOUR, why: 'has no contract it can take yet'}; return null; }
+    const path = pathBetween(place, site.id), hours = legHours(g, path), events = rollRoad(g, site, 'out');
     let end = g.clock + hours*HOUR; for (const e of events) if (e.k === 'bridge') end += 1.5*HOUR;
     const pot = takeDraughts(g);
     const ent = pickEntrance(g, site);
-    R.trip = {phase: 'out', site: site.id, ent: ent.k, entName: ent.name, party: F.names, start: g.clock, end, events, mods: pot ? {pot} : {}, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k};
-    note(g, `The Steward sends ${listNames(F.names)} to ${site.name}.`);
-    R.feed.push({day: dayNo(g), text: `${listNames(F.names)} set out for ${site.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][site.grade]}).`});
+    R.trip = {phase: 'out', kind: 'contract', from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, stand: F.stand, start: g.clock, end, events, mods: pot ? {pot} : {}, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
+    note(g, `The Company sets out for ${site.name}.`);
+    R.feed.push({day: dayNo(g), text: `${listNames(F.names)} set out for ${site.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][site.grade]})${pick && dest ? ', as you asked' : ''}.`});
     return 'out';
   }
   if (T.phase === 'out' || T.phase === 'back'){
     const f = (g.clock - T.start) / Math.max(1, T.end - T.start);
     for (const e of T.events) if (!e.done && f >= e.at){ e.done = true; roadEvent(g, T, e); }
     if (g.clock < T.end) return null;
-    if (T.phase === 'out'){ T.phase = 'delve'; T.at = g.clock; return 'delve'; }
-    // home again: rest, mend, then the next contract
-    T.phase = 'home'; T.readyAt = g.clock + REST[g.charter.care || 'Balanced']*HOUR; T.why = 'rests at the hall';
-    note(g, `The party is back at the hall.`);
+    if (T.phase === 'out' && T.kind !== 'move'){ T.phase = 'delve'; T.at = g.clock; return 'delve'; }
+    // arrived at the hall or Greywater (or home from an old walk back): rest there
+    const place = T.phase === 'back' ? 'hall' : T.dest;
+    Object.assign(T, {phase: 'home', place, readyAt: g.clock + REST[g.charter.care || 'Balanced']*HOUR, why: `rests at ${placeName(place)}`});
+    if (place === 'hall') fixCompany(g).since = 0;
+    note(g, `The Company is at ${placeName(place)}.`);
     return 'home';
   }
   return null;
 }
-/* a contract has ended: the walk home begins */
+/* a contract has ended: the Company makes camp at the site and rests; the wounded are sent home to mend */
 export function tripBack(g){
   const R = g.realm, T = R.trip; if (!T || T.phase !== 'delve') return;
-  const site = siteById(T.site), hours = travelHours(g, site);
-  const events = rollRoad(g, site, 'back').filter(e => e.k !== 'ambush' && e.k !== 'pedlar');
-  let end = g.clock + hours*HOUR; for (const e of events) if (e.k === 'bridge') end += 1.5*HOUR;
-  Object.assign(T, {phase: 'back', start: g.clock, end, events});
+  const site = siteById(T.site), C = fixCompany(g);
+  const hurt = T.party.filter(n => g.heroes[n] && injured(g, g.heroes[n]));
+  T.party = T.party.filter(n => g.heroes[n] && !injured(g, g.heroes[n]));
+  if (hurt.length) R.feed.push({day: dayNo(g), text: `${listNames(hurt)} ${hurt.length > 1 ? 'are' : 'is'} sent home to the hall to mend.`});
+  C.since = (C.since || 0) + 1;
+  Object.assign(T, {phase: 'home', place: site.id, readyAt: g.clock + REST[g.charter.care || 'Balanced']*HOUR, why: `camps at ${site.name}`, events: [], mods: {}});
 }
 /* what happens on the road */
 function roadEvent(g, T, e){
-  const site = siteById(T.site), R = g.realm, party = T.party.filter(n => g.heroes[n]);
+  const site = T.kind === 'move' ? {name: placeName(T.dest), grade: 1} : siteById(T.site), R = g.realm, party = T.party.filter(n => g.heroes[n]);
   R.feed.push({day: dayNo(g), text: e.text});
   T.lastEvent = {text: ROAD_SHORT[e.k], at: g.clock};
   if (e.k === 'ambush'){ T.mods.hp = Math.min(T.mods.hp || 1, .85); for (const n of party) g.heroes[n].mood = (g.heroes[n].mood || 0) - .05; }
@@ -96,7 +125,7 @@ function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), te
 /* where the party is on the map now: [x, y, dx, dy] in map pixels, or null when it is at the hall or in a dungeon */
 export function partyAt(g){
   const T = g.realm && g.realm.trip; if (!T || (T.phase !== 'out' && T.phase !== 'back')) return null;
-  const site = siteById(T.site), p = tripPath(site), f = Math.max(0, Math.min(1, (g.clock - T.start) / Math.max(1, T.end - T.start)));
-  return {f, p, back: T.phase === 'back'};
+  const p = T.path || tripPath(siteById(T.site)), f = Math.max(0, Math.min(1, (g.clock - T.start) / Math.max(1, T.end - T.start)));
+  return {f, p, back: T.phase === 'back' && !T.path};
 }
 export { startOf };

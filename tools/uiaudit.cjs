@@ -10,7 +10,7 @@ const STATES = [
   ['boss-gravecaller', `q.testRun({seed: 4242, site: 'palewatch', lts: ['gravecaller', 'sentinel', 'gravecaller']}); q.step(30); q.hud.modal = null; q.hud.toast = null; await stage('gravecaller');`],
   ['boss-warden', `q.hud.modal = null; await stage('warden');`],
   ['boss-sheet', `const f = q.run.foes.find(f => f.kit); q.hud.open({k: 'boss', id: f.id}); q.hud.seen = new Set(['Bone Prison', 'Grave Rot', 'Bone shell', 'Feast', 'Bulwark']);`],
-  ['hero-sheet', `q.hud.open({k: 'hero', id: q.run.heroes[3].id}); q.hud.sel = 'trinket';`],
+  ['hero-sheet', `q.hud.open({k: 'hero', id: q.run.heroes[q.run.heroes.length - 1].id}); q.hud.sel = 'trinket';`],
   ['hero-sheet-long', `const h = q.run.heroes[0]; h.gear.weapon = Object.assign({}, h.gear.weapon, {rar: 'anc', name: 'Kingsbane, Oath of the Ironquill', unique: 'kingsbane', affixes: [{st: 'critDmg', v: .5, greater: true}, {st: 'stagger', v: .3}, {st: 'leech', v: .05}, {st: 'pierce', v: .2}]}); q.hud.open({k: 'hero', id: h.id}); q.hud.sel = 'weapon';`],
   ['item', `const it = q.run.heroes[0].gear.weapon; q.hud.open({k: 'item', it});`],
   ['supply', `q.hud.open({k: 'supply', key: 'bandage'});`],
@@ -63,7 +63,7 @@ const STATES = [
   ['monsters', `q.hud.open(null); q.hud.modal = null; q.testRun({seed: 4247, site: 'palewatch'}); q.step(20); q.hud.modal = null; const H = q.run.heroes[0], ms = q.run.foes.filter(f => f.m && f.alive).slice(0, 4);
     ms.forEach((f, i) => { f.x = f.px = H.x + 1.5 + (i % 2)*2.2; f.y = f.py = H.y + (i >> 1)*2.2 - 1; f.aware = true; f.path = null; });
     if (ms[0]){ ms[0].rank = 'champion'; ms[0].crown = true; ms[0].name = 'Grakkavul the Hero-Breaker'; } if (ms[3]){ ms[3].rank = 'elite'; ms[3].elite = true; ms[3].name = 'Shielded bone brute'; ms[3].shieldMax = 40; ms[3].shield = 40; }
-    q.run.heroes[1].burn = {t: 3, dps: 4}; q.run.heroes[2].poison = {t: 3, dps: 4}; q.run.heroes[3].chill = 2; await new Promise(r => setTimeout(r, 400));`],
+    q.run.heroes[1].burn = {t: 3, dps: 4}; q.run.heroes[2].poison = {t: 3, dps: 4}; (q.run.heroes[3] || q.run.heroes[0]).chill = 2; await new Promise(r => setTimeout(r, 400));`],
   ['forge', `const G = q.guild; G.rooms.forge = 3; G.gold = 90000; G.materials = {scrap: 90, dust: 60, essence: 20, ember: 4}; const n = Object.keys(G.heroes); G.heroes[n[2]].duty = 'smith';
     G.gems = [{id: 'a', k: 'ruby', t: 0}, {id: 'b', k: 'ruby', t: 0}, {id: 'c', k: 'ruby', t: 0}, {id: 'd', k: 'onyx', t: 1, fam: 'undead'}, {id: 'e', k: 'sapphire', t: 2}];
     const it = Object.values(G.heroes[n[0]].gear).find(q => q && q.rar !== 'com') || G.heroes[n[0]].gear.weapon; it.rar = it.rar === 'com' ? 'rar' : it.rar; it.sockets = [{k: 'onyx', t: 1, fam: 'undead'}, null]; it.temper = 2;
@@ -78,6 +78,15 @@ const STATES = [
   ['houses', `const G = q.guild, H = G.realm.houses, C = G.realm.cult; C.threat = 74; C.assaults = 2; C.held = 1; H.rep = {varrow: 640, ashcombe: 180, morrandt: 20}; H.patron = {ashcombe: {site: 'thornfield', until: G.clock + 4000, posted: 3}}; H.nextBall = 25; H.nextFair = 31; q.hud.open({k: 'board', back: 'town', tab: 'houses'});`],
   ['town-ball', `const G = q.guild, H = G.realm.houses, t = G.clock; H.ball = {host: 'morrandt', day: 9, from: t - 100, to: t + 4000, guests: G.realm.rivals.list.filter(z => z.alive).slice(0, 6).map(z => z.id)}; q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 2500));`],
   ['realm-cult', `const G = q.guild; G.realm.raids.live = null; G.realm.raids.plan = {by: 'cult', name: 'The Ashen Cult', cols: ['#3a0e0e', '#ff7a3a'], at: G.clock + 600, seen: G.clock, tries: 0, cult: true}; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
+  ['company', `const G = q.guild, sq = await import('/src/sim/squads.js'), co = await import('/src/sim/company.js'); G.rooms.barracks = 2; const C = [['knight', 'Gerrit Holloway-Marchbanks'], ['cleric', 'Frideswide Penhallow'], ['mage', 'Hieronymus Coldharbour'], ['ranger', 'Bracken Fairweather'], ['knight', 'Halvard Stroud'], ['cleric', 'Columba Dallow'], ['mage', 'Peregrine Esk']];
+    for (const [cls, n] of C) G.heroes[n] = {cls, lv: 7, xp: 0, perks: [], acumen: .6, traits: ['brave', 'strong'], gear: {}, mood: 0, duty: 'party'};
+    co.fixCompany(G); const k = G.company.members[1]; G.heroes[k].injuredUntil = G.clock + 2000; sq.squadsHour(G, {}); const S = sq.fixSquads(G).list[0]; if (S){ S.record = {won: 12, lost: 3, gold: 48211, renown: 300}; S.trip = {site: 'sexton', ent: 0, party: S.members.slice(), seed: 1, start: G.clock - 50, arrive: G.clock + 60, done: G.clock + 200, end: G.clock + 300, path: co.pathBetween('hall', 'sexton')}; }
+    G.realm.trip.stand = {[k]: 'Halvard Stroud'}; q.hud.open({k: 'company', back: 'realm'});`],
+  ['company-next', `q.hud.open({k: 'company', back: 'realm', tab: 'next'}); const co = await import('/src/sim/company.js'); co.setNext(q.guild, 'sexton');`],
+  ['company-squads', `q.hud.open({k: 'company', back: 'realm', tab: 'squads'});`],
+  ['company-swap', `q.hud.open({k: 'company', back: 'realm', swap: q.guild.company.members[2]});`],
+  ['site-next', `q.hud.open({k: 'site', id: 'sexton', back: 'realm'});`],
+  ['realm-camp', `const G = q.guild, T = G.realm.trip; if (T.phase !== 'delve'){ T.phase = 'home'; T.place = 'millers'; T.why = "camps at Miller's Barrow"; T.readyAt = G.clock + 200; } q.hud.open({k: 'realm'}); q.realm.cam = null; await new Promise(r => setTimeout(r, 900));`],
   ['catchup', `q.hud.open({k: 'realm'}); q.hud.catchUpTest = {left: 40000, total: 90000, log: [1, 2, 3]};`],
   ['realm-after', `q.hud.catchUpTest = null; q.hud.open({k: 'realm'});`],
   ['results-won2', `q.hud.modal = null; q.hud.showResult = q.run.seed; q.guild.applied = q.run.seed; q.run.result = {renown: 45, stats: {levels: 2}, grow: {Brann: {lv: 9}, Wren: {lv: 9}}, won: true, floors: 3, slain: 213, gold: 12345, items: q.guild.stash.slice(0, 8), upgrades: 17, time: 1999, fallen: ['Odrin'], injured: ['Brann', 'Wren', 'Sefa']};`],

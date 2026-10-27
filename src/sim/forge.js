@@ -6,6 +6,7 @@
    wage, until let go or left unpaid), a master works twice as fast and is better at their own craft. The guild can
    keep all four in time. The Steward works the forge by the Charter's Purse.
    Everything here runs on the hall clock and is seeded from it, so it replays exactly. */
+import { awayNames } from './company.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, STATS, SLOTS, ARMOUR, score, canUse } from './items.js';
 import { powerAt, powerCap, dayNo } from './realm.js';
@@ -101,7 +102,7 @@ export function findItem(g, fid){
   return null;
 }
 const mark = (g, it) => it.fid || (it.fid = 'f' + (fixForge(g).n++));
-const outNow = g => { const T = g.realm && g.realm.trip; return new Set(T && T.phase !== 'home' ? T.party || [] : []); };
+const outNow = g => new Set(awayNames(g));
 const queued = (g, it) => fixForge(g).queue.some(q => q.fid && q.fid === it.fid);
 
 /* can this recipe be put on this item now? null when it can, else why not */

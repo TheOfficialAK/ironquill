@@ -25,6 +25,8 @@ import { forgeDay } from './sim/forge.js';
 import { housesDay, housesHour } from './sim/houses.js';
 import { cultDay } from './sim/cult.js';
 import { nameRivals } from './sim/names.js';
+import { awayNames, companyPlace, fixCompany } from './sim/company.js';
+import { squadsHour } from './sim/squads.js';
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
@@ -56,7 +58,9 @@ function saveGuild(){ try { localStorage.setItem('ironquill.guild', JSON.stringi
 const trip = () => guild.realm.trip;
 const live = () => !!(run && !run.result && trip() && trip().phase === 'delve' && run.seed === trip().seed);
 /* the heroes who are out of the hall: on the road or in a dungeon */
-const outNames = () => { const T = trip(); return T && T.phase !== 'home' ? T.party : []; };
+const outNames = () => awayNames(guild);
+/* who walks Greywater: everyone at home, and the Company when it is resting in town */
+const townAway = () => { const a = new Set(awayNames(guild)); if (companyPlace(guild) === 'town') for (const n of trip().party || []) a.delete(n); return a; };
 
 /* a contract that has ended pays into the guild, once, and the walk home begins */
 function settleRun(){
@@ -104,7 +108,7 @@ function advance(secs){
   const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); vaultDay(guild); forgeDay(guild); housesDay(guild); cultDay(guild); }
   // the realm's other guilds, an in-game hour at a time
   const hr = Math.floor((guild.clock || 0) / (DAY/24)); if (guild.realm.lastHour == null) guild.realm.lastHour = hr - 1;
-  for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }
+  for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; fixCompany(guild); if (squadsHour(guild, know)) saveKnow(); rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }
   nameRivals(guild);
   raidNews();
   if (guild.realm.request && guild.clock > guild.realm.request.until) answer(charterAnswer(guild)); guild.realm.lastHour = hr;
@@ -274,7 +278,7 @@ function frame(now){
     let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); } else rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient();
     hallView.draw(wg, hv, 1, now / 1000); hallView.drawLabels(ug, k, ui.width); hud.tagHits = hallView.tagHits;
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
-    town.sync(guild, new Set(outNames())); town.tick(guild, dt); townView.tick(dt);
+    town.sync(guild, townAway()); town.tick(guild, dt); townView.tick(dt);
     townView.draw(wg, town.view(guild), 1, now / 1000); townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);

@@ -1,0 +1,122 @@
+/* The Company (iq-m5-012): the player's own group, the founders by default, up to four. The camera follows them and
+   the player guides their journey: whenever they are not in a dungeon, the player can name their next stop (a charted
+   site, Greywater or the hall). Without a pick, the Steward chooses. Everything that happens at each place is
+   autonomous. The Company no longer walks home after every contract: it camps at the site, rests, and moves on to the
+   next stop, going home when the hall needs it, someone is hurt, or it has been out a while.
+   A Company hero who is wounded stays behind to mend and the best fit hero of the guild (same class first) stands in
+   until they are fit again; then the stand-in goes back to their squad. Seeded and deterministic like every trip. */
+import { FOUNDERS } from './people.js';
+import { injured, postBound } from './hall.js';
+import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt } from './realm.js';
+import { hasPerk } from './houses.js';
+
+export const COMPANY_MAX = 4;
+/* the Company's record on the guild; founders first, then the highest-level heroes */
+export function fixCompany(g){
+  const C = g.company || (g.company = {});
+  if (!Array.isArray(C.members)) C.members = [];
+  C.members = C.members.filter(n => g.heroes && g.heroes[n]);
+  if (!C.seeded){ C.seeded = true;
+    if (!C.members.length){ for (const f of FOUNDERS) if (g.heroes[f.name] && C.members.length < COMPANY_MAX) C.members.push(f.name);
+      for (const [n] of Object.entries(g.heroes).sort((a, b) => (b[1].lv || 1) - (a[1].lv || 1))) if (C.members.length < COMPANY_MAX && !C.members.includes(n)) C.members.push(n); } }
+  if (C.stand == null) C.stand = {};
+  if (C.since == null) C.since = 0;           // contracts since the Company was last at the hall
+  return C;
+}
+export const isCompany = (g, n) => fixCompany(g).members.includes(n);
+/* add a hero to the Company, in place of another when it is full */
+export function promote(g, n, out){
+  const C = fixCompany(g); if (!g.heroes[n] || C.members.includes(n)) return false;
+  if (C.members.length >= COMPANY_MAX){ const i = C.members.indexOf(out); if (i < 0) return false; C.members[i] = n; }
+  else C.members.push(n);
+  feed(g, `${n} joins the Company${out && !C.members.includes(out) ? `, in ${out}'s place` : ''}.`, {good: true});
+  return true;
+}
+export function dismiss(g, n){ const C = fixCompany(g), i = C.members.indexOf(n); if (i < 0 || C.members.length <= 1) return false; C.members.splice(i, 1); feed(g, `${n} leaves the Company for the squads.`); return true; }
+function feed(g, text, o){ const R = g.realm; if (!R) return; R.feed.push(Object.assign({day: Math.floor((g.clock || 0) / 1800) + 1, text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
+
+/* ------------------------------------------------------------------ places: the hall, Greywater, a site's camp */
+export const placeName = p => p === 'hall' ? 'the hall' : p === 'town' ? TOWN.name : (siteById(p) || {}).name || p;
+export const placePt = p => p === 'hall' ? [HALL.x, HALL.y] : p === 'town' ? [TOWN.x, TOWN.y] : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
+const placeNode = p => p === 'hall' || p === 'town' ? p : (siteById(p) || {node: 'hall'}).node;
+/* the road from one place to another, in map pixels */
+export function pathBetween(a, b){
+  const p = route(placeNode(a), placeNode(b)), s = placePt(a), e = placePt(b);
+  if (!p.length || p[0][0] !== s[0] || p[0][1] !== s[1]) p.unshift(s);
+  const l = p[p.length - 1]; if (l[0] !== e[0] || l[1] !== e[1]) p.push(e);
+  return p;
+}
+/* hours on the road for a path, by the weather, the stables and House Ashcombe's coach */
+export function legHours(g, path){
+  const stable = Math.min([1, .85, .72, .6][((g.realm || {}).stable) || 0], hasPerk(g, 'coach') ? .6 : 1);
+  return Math.max(.5, Math.round(pathLen(path) / 95 * weatherAt(g).slow * stable * 10) / 10);
+}
+/* where the Company is: its place when resting, else null */
+export const companyPlace = g => { const T = g.realm && g.realm.trip; return !T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : null; };
+/* every hero out of the hall now: the Company's party when it is not at the hall, and the squads on contracts */
+/* where a hero is, as a status word, when they are out of the hall (null when at home) */
+export function heroWhere(g, n){
+  const T = g.realm && g.realm.trip;
+  if (T && (T.party || []).includes(n)){
+    if (T.phase === 'delve') return 'ON CONTRACT';
+    if (T.phase === 'out' || T.phase === 'back') return 'ON THE ROAD';
+    if ((T.place || 'hall') !== 'hall') return T.place === 'town' ? 'IN GREYWATER' : 'AT CAMP'; }
+  const q = ((g.squads && g.squads.list) || []).find(z => z.trip && z.members.includes(n));
+  if (q && (q.trip.party || q.members).includes(n)) return (g.clock || 0) >= q.trip.arrive && (g.clock || 0) < q.trip.done && !q.trip.recalled ? 'SQUAD CONTRACT' : 'SQUAD ON ROAD';
+  return null;
+}
+export function awayNames(g){
+  const T = g.realm && g.realm.trip, out = new Set();
+  if (T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')) for (const n of T.party) out.add(n);
+  for (const s of (g.squads && g.squads.list) || []) if (s.trip) for (const n of s.trip.party || s.members) out.add(n);
+  return [...out];
+}
+
+/* ------------------------------------------------------------------ the party that goes */
+/* the Company's fit members, and stand-ins for the hurt (and for empty seats): same class first, the fittest hero who is
+   at the hall and not on a squad contract. Returns {names, stand: {member: standIn}} */
+export function companyParty(g){
+  const C = fixCompany(g), onSquad = new Set(); for (const s of (g.squads && g.squads.list) || []) if (s.trip) for (const n of s.trip.party || s.members) onSquad.add(n);
+  const fit = n => g.heroes[n] && !injured(g, g.heroes[n]) && !onSquad.has(n);      // a new member still out with a squad joins when it is back
+  const names = C.members.filter(fit), stand = {};
+  const pool = () => Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && !names.includes(n) && !onSquad.has(n) && !injured(g, h) && !postBound(h));
+  const score = ([, h]) => (h.lv || 1) + 10*(h.acumen || .6) + (h.duty === 'party' ? 3 : 0);
+  const want = C.members.filter(n => !fit(n)).map(n => [n, g.heroes[n].cls]);
+  for (let i = C.members.length; i < COMPANY_MAX; i++) want.push([null, null]);
+  // a knight and a cleric come first: the party rule
+  want.sort((a, b) => (['knight', 'cleric'].includes(b[1]) ? 1 : 0) - (['knight', 'cleric'].includes(a[1]) ? 1 : 0));
+  for (const [m, cls] of want){
+    const needCls = !names.some(n => g.heroes[n].cls === 'knight') ? 'knight' : !names.some(n => g.heroes[n].cls === 'cleric') ? 'cleric' : cls;
+    const prev = m && ((g.realm && g.realm.trip && g.realm.trip.stand) || {})[m], keep = prev && pool().find(([n, h]) => n === prev && (!needCls || h.cls === needCls));      // the same stand-in while the member mends
+    const c = keep || pool().filter(([, h]) => !needCls || h.cls === needCls).sort((a, b) => score(b) - score(a))[0] || pool().sort((a, b) => score(b) - score(a))[0];
+    if (!c) break; names.push(c[0]); if (m) stand[m] = c[0];
+  }
+  return {names, stand};
+}
+
+/* ------------------------------------------------------------------ the next stop */
+/* the player's pick: a site id, 'town' or 'hall'; null clears it and leaves it to the Steward */
+export function setNext(g, place){
+  const R = g.realm; if (!place){ R.next = null; return true; }
+  if (place !== 'hall' && place !== 'town'){ const s = siteById(place); if (!s || blocked(g, s)) return false; }
+  R.next = {place, set: g.clock || 0}; return true;
+}
+export const nextStop = g => (g.realm && g.realm.next) || null;
+/* the Steward's choice when the player has not picked: home when the hall needs the Company, it is hurt or tired, or it
+   has done its run of contracts (by the Charter's Care); Greywater on a ball or fair night when it is near; else the
+   next contract from wherever it is */
+export function stewardNext(g, place){
+  const R = g.realm, C = fixCompany(g), RD = R.raids || {};
+  if (place === 'hall' && (RD.plan || RD.live)) return {place: 'hall', wait: true, why: 'stays to defend the hall'};
+  if (place !== 'hall'){
+    if (RD.plan || RD.live) return {place: 'hall', why: 'the hall is threatened'};
+    const hurt = C.members.filter(n => g.heroes[n] && injured(g, g.heroes[n])).length;
+    const mood = C.members.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0) / Math.max(1, C.members.length);
+    const runLen = {Push: 4, Balanced: 3, Protect: 2}[(g.charter || {}).care || 'Balanced'];
+    if (hurt >= 2) return {place: 'hall', why: 'two of the Company are hurt'};
+    if (mood < -.35) return {place: 'hall', why: 'the Company needs a proper rest'};
+    if (C.since >= runLen) return {place: 'hall', why: 'it has been out a while'};
+  }
+  return {place: null};
+}
+export { SITES, GRADES, NODES };

@@ -307,16 +307,49 @@ by a hero or a hired smith, with a random chance to meet a legendary master craf
   through dark (0.25 s). Taps work during the slide (the tap targets move with it).
 - Cosmetic only: zoom and motion never touch the simulation (determinism unchanged).
 
+## The Company and the squads, done (`sim/company.js`, `sim/squads.js`, iq-m5-012)
+The player's purview is now **the Company**: up to four heroes (the founders at the start), followed everywhere. Every
+other hero on party duty serves in an autonomous **squad**.
+
+- **The Company** (`g.company.members`): swap or add members on the Company sheet (realm card, COMPANY). A swapped-out
+  member goes back to the squads; a squad hero can be brought in the same way.
+- **Stand-ins (the user's pick, 27 Oct):** a wounded member is sent home to mend; the fittest free hero (same class
+  first, and the knight and cleric seats always filled) stands in, and keeps standing in until the member is fit, then
+  goes back to their squad. The feed says so both ways.
+- **The journey (the user's pick: "pick the next stop", 27 Oct):** the Company no longer walks home after every contract.
+  It camps at the site, rests (by the Charter's Care: 1, 2.5 or 5 hours), then sets out for its next stop: the
+  player's pick (any charted site the guild may take, Greywater or the hall), else the Steward's. Picks are made on the
+  Company sheet's NEXT STOP tab or a site's sheet (COMPANY: GO HERE NEXT); a pick made while the Company is on the road
+  or in a dungeon waits until it has arrived and rested. Travel between any two places follows the roads
+  (`pathBetween`, `legHours`).
+- **The Steward's choice:** home when raiders or the Cult are seen coming (and it stays home to defend until the danger
+  has passed), when two members are hurt, when the Company's mood is low, or after a run of contracts away (Push 4,
+  Balanced 3, Protect 2); otherwise the next contract, from wherever it is.
+- **Squads:** heroes on party duty outside the Company form squads of three or four under the strongest and sharpest
+  of them (up to 1 + the Barracks tier, so 4 at most), named for the leader ("Holt's Lance"). When rested and fit they
+  choose their own contracts: about a level under their own, never a Deathmark battle, never a site the Company or
+  another squad is headed for. They walk out, delve (0.8 h a floor) and walk home, shown on the map under their
+  pennants; the contract is settled by the time-away summary model when the delve ends and pays the guild like any
+  contract (gold, loot, renown, XP, wounds). Their kills count half towards the Bestiary, so the chapters stay the
+  Company's to earn (a tuning value for the balance harness). Seen raiders or Cult torches keep squads home and turn
+  back those still on the outward road; CALL HOME does the same on demand (a squad already inside comes home when done).
+- **Where everyone is:** `awayNames(g)` (the Company's party when it is not at the hall, and every squad on a contract)
+  replaces the old "the party" list everywhere: the hall, the town, guard shifts, raids, the forge's smiths, gatherings.
+  The roster shows AT CAMP, IN GREYWATER, ON THE ROAD, ON CONTRACT, SQUAD ON ROAD or SQUAD CONTRACT. When the Company
+  rests in Greywater, it walks the town square.
+- **The map:** squads walk the roads under their pennants; the Company at camp shows a tent, a fire and its banner.
+- **Saves:** an old save's trip finishes as before (a walk home ends at the hall); the Company is seeded from the
+  founders, else the highest-level heroes.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
-2. **The Company (iq-m5-012):** the founders (up to 4, the player's pick) are the Company, followed everywhere; the
-   rest of the guild forms autonomous squads under squad leaders that take their own contracts at the same time
-   (summary model, shown on the map like rival parties), earn for the guild, can be called home to defend, and can
-   be promoted into the Company.
+2. **The Company (iq-m5-012):** done (above).
 3. **Skills and skill books (iq-m5-013):** about 10 skills per class, 4 equipped; learned at levels and from skill
    books found by chance (rare events, caches, champions, master trainers).
-4. **The balance harness** over 60 days, with the Company, squads and gold sinks.
-5. **After the end game** (later, after M6): a new realm at a higher tier (the old Company become Legends), endless
+4. **The bigger world (iq-m5-014, the user's order, 27 Oct):** more main cities, new places appearing over time, a
+   much larger map (Witcher 3-sized and more), every place richly detailed with NPCs and other guilds.
+5. **The balance harness** over 60 days, with the Company, squads and gold sinks (squad Bestiary share, pace).
+6. **After the end game** (later, after M6): a new realm at a higher tier (the old Company become Legends), endless
    Ascension ranks after level 100, and Dynasty (heroes age and retire; heirs inherit). End-game prerequisites to
    define: rank S, every site and the Crypt's Deathmark cleared, every Bestiary chapter, the Cult broken, every house
    Sworn, a Company hero at level 100.
