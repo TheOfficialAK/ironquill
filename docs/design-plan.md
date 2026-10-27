@@ -627,7 +627,9 @@ Alastair confirmed these on 24 Oct 2026.
 | Guards | A Guard duty in the Heroes tab. Guards are paid a hero's normal daily wage (no premium), earn a little XP and rotate 8-hour shifts, about two in three on post. Heroes at home also defend, joining late from their rooms. Loyal guards never leave the post (27 Oct). |
 | Guild hall | Grand, not a dungeon: a great hall with pillared aisles, a dais and feasting tables, a transept, side rooms, a courtyard training ground with activity, a garden and a gatehouse. It grows with guild rank, F to S (27 Oct). |
 | Vault level | The treasure room leads down to a separate, larger vault level that grows with the treasure room level: an approach with guard alcoves, traps, the iron door, a labyrinth and the deep vault. Raiders come in at the gate, cross the hall, then go down (27 Oct). |
-| Home advantage | Defenders always fight with a bonus because they know the ground: +20% damage dealt, −20% taken, an ambush first strike from cover, and raiders move warily and get lost in the maze (27 Oct). |
+| Humble start | The hall a new guild inherits is small and run-down (a ruin with bedrolls round a campfire and an overgrown yard), and it is restored step by step as rooms are built and the guild ranks up, so there is always something visible to work towards (27 Oct). |
+| Raid frequency | "A week of play" in the raid pass band means 7 in-game days (27 Oct). |
+| Home advantage | Defenders always fight with a bonus that varies with the situation: knowing the ground, how far the hall is restored, yard drilling, the scouts' and the ward's warning, guards on post, mood and the fortified vault level; less if the same rival has raided before or it is night (+0 to +40%), plus an ambush first strike (27 Oct). |
 
 | Decision | Confirmed |
 |---|---|

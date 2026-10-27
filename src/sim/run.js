@@ -451,9 +451,9 @@ function hurt(run, src, tgt, amount, kind){
   const hero = src && src.team === 0 ? src : null;
   if (hero && !raw) amount *= hero.lvF || 1;
   // a raid on the hall: the guild fights on ground it knows (HOME), and each defender's first blow comes from cover
-  if (run.raid && !raw){ if (hero){ amount *= HOME; if (hero.ambush){ hero.ambush = false; amount *= AMBUSH; tgt.cd = Math.max(tgt.cd || 0, .8);
+  if (run.raid && !raw){ if (hero){ amount *= homeOf(run, hero); if (hero.ambush){ hero.ambush = false; amount *= AMBUSH_BY[hero.post] || AMBUSH; tgt.cd = Math.max(tgt.cd || 0, .8);
       if (!run.raid.ambushed){ run.raid.ambushed = true; logLine(run, `Ambush! ${hero.name} strikes from cover.`, 'gold'); } } }
-    else if (tgt.team === 0) amount /= HOME; }                       // a hero above the dungeon's level hits harder, one below softer
+    else if (tgt.team === 0) amount /= homeOf(run, tgt); }                       // a hero above the dungeon's level hits harder, one below softer
   const arm = tgt.team === 0 ? Math.min(.6, (k.armour || 0) + stat(tgt, 'armour')) : (k.armour || 0) * (1 - Math.min(.6, stat(hero, 'pierce')));
   let dmg = raw ? Math.round(amount) : Math.max(1, Math.round(amount * (1 - arm)));
   let blocked = false, crit = false;
@@ -1286,9 +1286,18 @@ function stageBoss(run, kit){
    home come when the alarm goes up. Seeded and replayable from its inputs, like a contract. */
 const RAIDER = {knight: 'r_knight', ranger: 'r_ranger', mage: 'r_mage', cleric: 'r_cleric'};
 export const HOME = 1.2, AMBUSH = 1.8, WARY = .88;
+/* a defender's home advantage now: the raid's shared figure (vault.js homeAdvantage), plus their own: a guard knows the
+   post (+5%), a good mood steadies (+3%) and a bad one shakes (-4%), and the vault level below is fortified ground
+   (+1.5% a treasure room level while fighting down there) */
+function homeOf(run, h){
+  const R = run.raid; let m = (R.home || HOME) + (h.post === 'guard' ? .05 : 0) + ((h.mood || 0) > .3 ? .03 : (h.mood || 0) < -.3 ? -.04 : 0);
+  if (h.x >= run.d.raid.zoneX) m += .015*R.vt;
+  return Math.max(1, m);
+}
+const AMBUSH_BY = {guard: 2, home: 1.6, sleep: 1.3};
 export function newRaid(o){
   const seed = o.seed >>> 0, L = buildHall({rooms: o.rooms || {}, realm: {rank: o.rank || 'F'}}, {raid: true}), d = L.d, P = d.raid, vt = o.vt || 0;
-  const run = {seed, raid: {vt, alarm: null, door: P.door ? {hp: 0, max: 0} : null, escaped: [], sealed: [], collapsed: false, done: false, endT: 0, rival: o.rival || {}, total: (o.raiders || []).length,
+  const run = {seed, raid: {vt, home: o.home ? o.home.mult : HOME, alarm: null, door: P.door ? {hp: 0, max: 0} : null, escaped: [], sealed: [], collapsed: false, done: false, endT: 0, rival: o.rival || {}, total: (o.raiders || []).length,
       chamber: L.rooms.chamber.idx, maze: L.rooms.maze ? L.rooms.maze.idx : -1, hall: L.rooms.great.idx},
     grade: 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the hall',
     r: rng(hashSeed(seed, 'raid')), br: rng(hashSeed(seed, 'raidtalk')), heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
@@ -1361,12 +1370,15 @@ function raiderAct(run, f){
   f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'thorns'); if (!f.alive) return; }
   // a cleric keeps the others on their feet
-  if (k.heal && f.cd2 <= 0){ const mate = run.foes.filter(q => q.alive && q.hp < q.maxHp*.65 && dist(q, f) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
+  if (k.heal && f.cd2 <= 0){ const mate = run.foes.filter(q => q !== f && q.alive && q.hp < q.maxHp*.65 && dist(q, f) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
     if (mate){ const n = Math.round(roll(run, k.heal)*f.scale); mate.hp = Math.min(mate.maxHp, mate.hp + n); f.cd2 = k.healRate; f.anim.cast = .5; run.events.push({type: 'heal', x: mate.x, y: mate.y, n, id: mate.id}); } }
   // a defender close by and in sight: fight (a raider running for the gate only fights what blocks the way)
   const sees = h => los(d, f.x, f.y, h.x, h.y), foe = heroes.filter(h => dist(h, f) < (f.phase === 'out' ? 1.6 : 4.5) && sees(h)).sort((a, b) => dist(a, f) - dist(b, f))[0];
   const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && sees(f.target) ? f.target : null;
-  const struck = T0 && dist(T0, f) < 7 && f.phase !== 'out' ? T0 : null, tgt = (f.taunt > 0 && T0) || foe || struck;
+  const struck = T0 && dist(T0, f) < 7 && f.phase !== 'out' ? T0 : null;
+  // an empty-handed raider running for it fights what blocks the way only for a few seconds, then shoves past
+  if (f.phase === 'out' && !f.carry && foe) f.blockT = (f.blockT || 0) + DT;
+  const tgt = (f.taunt > 0 && f.phase !== 'out' && T0) || (f.phase === 'out' && (f.blockT || 0) > 5 ? null : foe) || struck;
   if (tgt){ raiderFight(run, f, tgt, k); return; }
   // the labyrinth: a raider loses the others in the turns and wanders a while
   if (inRoom(run, f, R.maze) && f.maze == null && f.phase === 'in') f.maze = 3 + run.r()*9;

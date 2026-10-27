@@ -13,7 +13,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
 - Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Not deployed yet**; the user will say when.
   - Deploy with `firebase deploy --only hosting,firestore:rules`.
-- Latest build: version `iq-m5-003` (`main` of this repo).
+- Latest build: version `iq-m5-004` (`main` of this repo).
   - Playable preview artifact: https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL
     - It is the real game with `src/net/cloud.js` replaced by a local-save stub (no Firebase, no sign-in) and the font inlined. Republish steps are under "Working from this repo".
 - **Source of truth:** this GitHub repo (`TheOfficialAK/ironquill`). Commit each milestone step with the `APP_VERSION` token in the message.
@@ -87,6 +87,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
   - **Step 2 done:** the wall (rival chatter, a tab on the guild board) and rival requests, answered by the player or by the Charter when the timer runs out.
   - **Step 3 done (iq-m5-002):** the treasure room (5 levels, safe gold reserve, 2 lock slots per level, trophies), guard duty (normal hero wage, shifts, Vigilant/Greedy/Loyal), raids by raider and nemesis rivals (scouts a day before, played on the hall map with the combat engine) and the plan's loss rules. Details and balance in `docs/m5-living.md`.
   - **Grand hall (iq-m5-003):** the hall grows with rank and the treasure room leads down to a vault level that grows with its level. Raids cross the hall and go down there. Defenders always get a home advantage (+20% damage dealt, −20% damage taken) and an ambush first strike. New hall art comes from `tools/art/hallart.py`.
+  - **Humble start (iq-m5-004):** the hall starts as a small run-down ruin at rank F and is restored step by step (`hallCondition`, 0–5, from room tiers and rank). There is more environment art, and animals roam the courtyard. The home advantage now varies (`homeAdvantage` in `vault.js` plus the per-defender `homeOf` in `run.js`); the treasure room sheet shows the breakdown.
   - **Next, step 4:** the monster builder (open-ended, per floor).
   - **Then:** crafting, the Cult threat and noble houses, and the balance harness.
 - **Balance done:**
@@ -95,7 +96,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
   - Test runs without a site keep the M1 tuning exactly.
   - The summary model is within about 30 points of real runs at Grades V–VIII. Refit it with `tools/awayfit.mjs` when the M5 balance harness exists.
 - **Gold economy:** gold piles up because the Steward doesn't build. Look at this in M5 with crafting, guard wages and other gold sinks.
-- **Open (step 3):** the raid pass band "once a week of play" is read as 7 in-game days (about 2.3 hours); confirm with the user, as real-time weeks would mean far fewer raids. The Trophy hall's mood bonus is described in `ROOMS` but was never wired up (pre-M5); trophies now exist (`g.trophies`), so it could be.
+- **Confirmed (27 Oct):** "a week of play" in the raid pass band is 7 in-game days. Still open: the Trophy hall's mood bonus is described in `ROOMS` but was never wired up (pre-M5); trophies now exist (`g.trophies`), so it could be.
 - **The user hasn't signed off the M4 spec numbers yet** (pace, ranks, grades). Ask if they want changes.
 - **M5:** treasure-room guards, simulated rival guilds that feel like real players, defending against raids, faction threats (the Ashen Cult) and noble-house reputation.
 - **M6:** raiding rival halls.

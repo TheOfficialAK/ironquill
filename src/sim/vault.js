@@ -13,6 +13,7 @@ import { sellPrice, makeItem } from './items.js';
 import { resolveRaid } from './run.js';
 import { avgLv, rivalChat } from './rivals.js';
 import { addToStash, tidy } from './guild.js';
+import { hallCondition } from './hallgrid.js';
 
 const clone = o => JSON.parse(JSON.stringify(o));
 export const vaultTier = g => (g.rooms || {}).vault || 0;
@@ -126,10 +127,24 @@ function startRaid(g, hr, away){
   const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = Math.max(3, Math.min(6, q.heroes.length - r.int(0, 1)));
   const raiders = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv}));
   const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), raiders,
-    rival: {id: q.id, name: q.name, cols: q.banner.cols}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {})};
+    rival: {id: q.id, name: q.name, cols: q.banner.cols}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   const run = resolveRaid(inputs);
   R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols};
   feed(g, `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id});
+}
+/* the home advantage: the guild fights on ground it knows, and how much that is worth depends on the hall and the raid.
+   Shared by every defender: knowing the ground, how far the hall is restored (barred doors, lit passages), how drilled
+   the heroes are in the training yard, being forewarned by the scouts and, from the Warded vault, by the ward; less if
+   this rival has raided the hall before (they know its ways now) or it comes at night. Each defender adds their own:
+   guards know their posts, mood steadies or shakes them, and the vault level below is fortified ground (raid code). */
+export function homeAdvantage(g, q, hour){
+  const parts = [['knowing the ground', 12], ['the hall restored', 2*hallCondition(g)], ['drilled in the yard', 2*((g.rooms || {}).yard || 0)], ['forewarned by scouts', 3]];
+  if (vaultTier(g) >= 3) parts.push(['the ward', 3]);
+  const R = g.realm.raids, before = q ? (R ? R.log.filter(l => l.by === q.name).length : 0) : 0;
+  if (before) parts.push([`${q.name} know the halls`, -Math.min(12, 4*before)]);
+  if (hour != null && (hour < 6 || hour >= 22)) parts.push(['a raid by night', -3]);
+  const pct = parts.reduce((a, [, v]) => a + v, 0);
+  return {mult: Math.max(1, Math.min(1.4, 1 + pct/100)), pct: Math.max(0, Math.min(40, pct)), parts: parts.filter(([, v]) => v)};
 }
 /* XP between two (level, xp) points on the curve */
 function xpBetween(a, b){ let s = 0; for (let L = a.lv; L < b.lv; L++) s += xpNeed(L); return s - (a.xp || 0) + (b.xp || 0); }

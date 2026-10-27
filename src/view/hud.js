@@ -8,7 +8,8 @@ import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse } 
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
 import { TRAITS, traitsOf, moodWord, bondWord, pairKey } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
-import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault } from '../sim/vault.js';
+import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage } from '../sim/vault.js';
+import { hallCondition, CONDITION, CONDITION_HINT } from '../sim/hallgrid.js';
 import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, buyItem, buyDraughts, buyStable, mend, restock, fixTown } from '../sim/town.js';
 import { addToStash } from '../sim/guild.js';
 import { leaderboard, standWord, charterAnswer } from '../sim/rivals.js';
@@ -215,7 +216,7 @@ export class Hud {
     else if (P){ const R = ROOMS[P.room], left = Math.max(0, (P.days - P.done) / buildSpeed(G));
       T(g, fit(`Building ${R.name}${P.tier > 1 ? ', tier ' + P.tier : ''}`, w - 90), 12, ly, CREAM); T(g, `${left.toFixed(1)} DAYS LEFT`, 4 + w - 8, ly, DIM, 'right'); ly += 10;
       g.fillStyle = '#121018'; g.fillRect(12, ly, w - 16, 4); g.fillStyle = '#c9a24a'; g.fillRect(13, ly + 1, Math.round((w - 18)*Math.min(1, P.done / P.days)), 2); ly += 8; }
-    else { T(g, fit('Nothing is being built. Tap a room to start.', w - 16), 12, ly, FAINT); ly += 10; }
+    else { const c = hallCondition(G); T(g, fit(`${CONDITION[c]}. ${c < 5 ? CONDITION_HINT[c] : 'Tap a room to build or upgrade it.'}`, w - 16), 12, ly, c < 2 ? '#c8a878' : FAINT); ly += 10; }
     const bw = Math.floor((w - 28) / 4);
     [['ROOMS', () => this.open({k: 'guild', tab: 'hall', back: 'hallmap'})], ['CHARTER', () => this.open({k: 'guild', tab: 'charter', back: 'hallmap'})], ['HEROES', () => this.open({k: 'roster', back: 'hallmap'})],
      [this.hallBelow ? 'HALL' : 'VAULT', () => { this.onBelow && this.onBelow(); }]].forEach(([nm, fn], i) => {
@@ -773,6 +774,8 @@ export class Hud {
     else ly = para("No raiders about. Raider and nemesis guilds near the guild's level scout a hall a day before they strike.", x + 10, ly, w - 20, FAINT) + 6;
     const sh = guardShift(G, hour, away), row = (k, v, col) => { T(g, k, x + 10, ly, FAINT); ly = para(v, x + 70, ly, w - 80, col || CREAM) + 3; };
     row('DEFENCE', `${defence(G, hour, away)}  ·  ${sh.post.length} on post, ${sh.sleep.length} asleep`);
+    { const HA = homeAdvantage(G, R.plan ? G.realm.rivals.list.find(z => z.id === R.plan.by) : null, null);
+      row('HOME', `+${HA.pct}%: ${HA.parts.map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(', ')}. Guards on post +5%, good spirits +3%, fighting below +${(1.5*t).toFixed(1).replace('.0', '')}%.`, GREEN); }
     row('GOLD', `${safeGold(G).toLocaleString('en')} safe in reserve  ·  ${exposedGold(G).toLocaleString('en')} at risk`);
     row('STASH', `${G.stash.length} of ${stashCap(G) + 10*((G.perks || {}).vault || 0)} items  ·  ${lockedCount(G)} of ${lockSlots(G)} lock slots used`);
     row('TROPHIES', G.trophies.length ? `${G.trophies.length}  ·  latest: ${G.trophies[G.trophies.length - 1].name}` : 'None yet. A first clear of a site hangs its boss\'s trophy here.');

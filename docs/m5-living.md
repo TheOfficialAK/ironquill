@@ -1,4 +1,4 @@
-# Ironquill M5 Living World: what is built so far (27 Oct 2026, build iq-m5-003)
+# Ironquill M5 Living World: what is built so far (27 Oct 2026, build iq-m5-004)
 
 The spec is in `m5-living-spec.md`, approved with the user's changes.
 
@@ -113,6 +113,46 @@ Your answers (27 Oct): the hall grows with guild rank; raids come through the ha
   | Fresh guild, no treasure room | 0.43 | 49% (was 100%) |
   | Guarded level-2 vault | 0.21 | 1 of 18 |
   | Unguarded level-2 vault | 0.29 | 36% |
+
+  Both pass bands pass.
+
+## Step 3c: a humble start, more environment art, a home advantage that varies (iq-m5-004)
+Your notes (27 Oct): "a week of play" is 7 in-game days (confirmed). The F-rank hall should start quaint and run-down, so there is something to build towards. The home advantage should vary with the situation; the factors were left to me.
+- **Size by rank** (`hallDims`): rank F is now a quaint 28 × 40, with rooms 6 × 5, a nave 8 wide and 1-cell aisles. It still grows to about 54 × 60 at rank S.
+- **Condition** (`hallCondition`): 0 A ruin, 1 Patched up, 2 Kept, 3 Comfortable, 4 Fine, 5 Proud. It takes one step per 4 points; each room tier is a point and each rank another. A fresh guild starts at 0; a fully built rank S hall is 5. The hall card shows the condition and a hint.
+  - **0 A ruin:** weathered, mossy walls (`hwr`); every other pillar fallen; rubble, cracks, weeds and straw underfoot; bedrolls, a woodpile and a bucket round a campfire; a broken table. The courtyard is overgrown, with a dirt track, a broken cart, a stump with an axe and weeds. The gate has rubble and a broken fence. Cobwebs and a few torches.
+  - **1 Patched up:** a plain table at the head of the hall, one row of tables, one hearth lit, fewer cobwebs.
+  - **2 Kept:** dressed walls, the red runner, braziers, half the tables, both hearths, kegs, a cobbled path and walk, statues at the gate.
+  - **3 Comfortable:** the high seat with standards, every table, tapestries, statues in the aisles from rank E, a fountain from rank D, flower beds, benches and lamp posts.
+  - **4 and up:** planters in the aisles, extra tables in a wide nave, flower borders and garden statues.
+  - **Animals:** chickens roam the courtyard while the hall is rough (they leave as it is restored), a dog always, and a cat once the tavern is built.
+  - **Building sites** show scaffolding, a woodpile, a bucket and crates.
+- **New art** (`hallart.py`): weathered walls (`hwr_*`, `hwsr_*`), `f_weeds`/`f_weeds2`, `d_weeds`, `f_bedroll`, `f_brokentable`, `f_scaffold`, `f_woodpile`, `f_cart`, `f_stump`, `f_fence_u`/`f_fence_v`, `f_bucket`, `f_flowers`, `f_lamp`, `f_kegs`, `f_maptable`, `f_globe`, `itapestry_l`/`itapestry_r`, and the animals `a_chicken`, `a_hen`, `a_dog`, `a_cat`. The renderer gained `lamp` and `hearth` light types and small shadows for animals.
+- **Home advantage** (`vault.js homeAdvantage`, `run.js homeOf`), shown in the treasure room sheet:
+  - **Shared by all defenders:**
+    - knowing the ground +12%;
+    - the hall restored +2% per condition step;
+    - drilled in the yard +2% per Training yard tier;
+    - forewarned by the scouts +3%;
+    - the ward +3% (Warded vault and up);
+    - −4% per earlier raid by the same rival ("they know the halls"), down to −12%;
+    - −3% for a raid at night.
+  - **Per defender:**
+    - a guard on post +5%;
+    - mood above 0.3 gives +3%, below −0.3 gives −4%;
+    - fighting in the vault level below +1.5% per treasure room level.
+  - The total is clamped to between +0% and +40%. It applies as extra damage dealt and less damage taken.
+  - **Ambush first strike:** ×2.0 for guards on post, ×1.6 for heroes at home, ×1.3 for sleepers.
+- **Raid fixes:** an empty-handed raider who is running fights a blocker for at most 5 seconds before shoving past (this ended healer stalemates). Raider clerics no longer heal themselves. Raiders carrying loot can still be blocked.
+- **Balance** (`tools/raidtest.mjs`, 10 seeds):
+
+  | Case | Raids lost |
+  |---|---|
+  | Fresh guild | 41% |
+  | Fresh guild with a strongroom | 50% |
+  | Guarded level-2 vault | 0 of 18 |
+  | Unguarded level-2 vault | 28% |
+  | Guarded level-4 vault at level 40 | 0 of 10 |
 
   Both pass bands pass.
 

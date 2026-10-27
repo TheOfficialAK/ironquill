@@ -1,4 +1,7 @@
-/* The guild hall's grid, grand and growing (M5): a great hall (a nave between pillared aisles, a dais with the
+/* The guild hall's grid, humble at first and grand in the end (M5). Two things set how it looks: the guild's rank sets
+   its size, and its condition (how much of it the guild has restored, from every room tier built) sets its state, from
+   the run-down ruin a new guild moves into (weathered walls, rubble, bedrolls round a campfire, an overgrown yard with
+   chickens) to a proud hall: a great hall (a nave between pillared aisles, a dais with the
    guildmaster's seat, long feasting tables down a red runner), a transept with the archive, the chapel and the trophy
    hall above it, three rooms down each side, a courtyard with the training ground and a garden, and a gatehouse. The
    whole hall grows with the guild's rank (F to S): wider rooms, a longer nave, broader aisles, a bigger courtyard.
@@ -19,12 +22,18 @@ export const HALL_GROWTH = ['', 'The hall is extended: wider rooms and a longer 
 
 /* the hall's dimensions at a rank (0 = F ... 6 = S) */
 export function hallDims(r){
-  const RW = 7 + Math.floor((r + 1) / 2), RH = 5 + Math.floor(r / 2), GAL = 2 + (r >= 3 ? 1 : 0), GW = 10 + 2*r, TT = 2 + (r >= 4 ? 1 : 0), CH = 8 + r;
+  const RW = [6, 7, 7, 8, 9, 10, 11][r], RH = [5, 5, 6, 6, 7, 7, 8][r], GAL = [1, 2, 2, 3, 3, 3, 3][r], GW = 8 + 2*r, TT = 2 + (r >= 4 ? 1 : 0), CH = [7, 8, 9, 10, 11, 12, 14][r];
   const LX = 1, LAx = LX + RW + 1, NAVx = LAx + GAL + 1, RAx = NAVx + GW + 1, RX = RAx + GAL + 1, HW = RX + RW + 1;
   const TY = 1, TrY = TY + RH + 1, SY = TrY + TT + 1, HB = SY + 3*RH + 2, CY = HB + 1, GY = CY + CH, HH = GY + 5;
   return {r, RW, RH, GAL, GW, TT, CH, LX, LAx, NAVx, RAx, RX, HW, TY, TrY, SY, HB, CY, GY, HH};
 }
 const rankOf = g => Math.max(0, rankIndex(((g || {}).realm || {}).rank || (g && g.rank) || 'F'));
+/* how far the hall has been restored: 0 (the ruin a new guild moves into) to 5 (proud). Every room tier built counts,
+   and each rank counts for one (a step every four) */
+export const CONDITION = ['A ruin', 'Patched up', 'Kept', 'Comfortable', 'Fine', 'Proud'];
+export const CONDITION_HINT = ['Every room built restores the hall.', 'The worst of the rubble is cleared. Keep building.', 'Swept and lit, with tables in the great hall.',
+  'Banners up and the high seat restored.', 'A fine hall: statues, flowers and lamps.', 'The pride of the guild.'];
+export function hallCondition(g){ const R = (g && g.rooms) || {}; let t = 0; for (const v of Object.values(R)) t += v || 0; return Math.max(0, Math.min(5, Math.floor((t + rankOf(g)) / 4))); }
 /* where each room stands: left column, right column, and the three across the top */
 function roomBoxes(D){
   const {RW, RH, LX, RX, TY, SY, NAVx, GW} = D, at = k => SY + k*(RH + 1);
@@ -45,9 +54,9 @@ export function buildHall(g, opts){
   const rect = (x0, y0, w, h, kind, light) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) open(x, y, kind, light); };
   const isOpen = (x, y) => x >= 0 && y >= 0 && x < W && y < H && tiles[y*W + x] !== T.VOID;
   const taken = (x, y) => props.some(p => Math.floor(p.x) === x && Math.floor(p.y) === y);
-  const NONSOLID = new Set(['f_stool', 'f_gold', 'f_urn', 'f_rubble', 'f_bench']);
+  const NONSOLID = new Set(['f_stool', 'f_gold', 'f_urn', 'f_rubble', 'f_bench', 'f_bedroll', 'f_weeds', 'f_weeds2', 'f_bucket', 'campfire']);
   const place = (type, x, y, extra) => { if (!isOpen(x, y) || taken(x, y)) return false; const solid = !NONSOLID.has(type);
-    props.push(Object.assign({type, x: x + .5, y: y + .5}, solid ? {solid: true} : {}, type === 'f_candelabra' ? {light: 'candle'} : type === 'brazier' || type === 'f_hearth' ? {light: 1} : {}, extra || {})); return true; };
+    props.push(Object.assign({type, x: x + .5, y: y + .5}, solid ? {solid: true} : {}, type === 'f_candelabra' ? {light: 'candle'} : type === 'brazier' ? {light: 1} : type === 'f_hearth' ? {light: 'hearth'} : {}, extra || {})); return true; };
   const keep = new Set(), K = (x, y) => keep.add(y*W + x), kept = (x, y) => keep.has(y*W + x);
   const put = (type, x, y, extra) => kept(x, y) ? false : place(type, x, y, extra);
   // ---------------- the great hall: nave, aisles and the transept, all one open space
@@ -62,25 +71,36 @@ export function buildHall(g, opts){
   rooms.great = {id: 'great', name: 'Great hall', x: D.NAVx, y: D.SY, w: D.GW, h: D.HB - D.SY, tier: 1};
   rooms.transept = {id: 'transept', x: D.LX, y: D.TrY, w: D.HW - 2, h: D.TT, tier: 1};
   rooms.aisleL = {id: 'aisleL', x: D.LAx, y: D.SY, w: D.GAL, h: D.HB - D.SY, tier: 1}; rooms.aisleR = {id: 'aisleR', x: D.RAx, y: D.SY, w: D.GAL, h: D.HB - D.SY, tier: 1};
-  // pillars between the nave and the aisles, every other cell
-  for (let y = D.SY + 1; y < D.HB - 1; y += 2){ place('ipillar', D.LAx + D.GAL, y); place('ipillar', D.RAx - 1, y); }
-  // the runner, the feasting tables either side, the dais and the high seat at the head of the nave
-  const mid = D.NAVx + Math.floor(D.GW/2) - 1;
-  for (let y = D.SY; y < D.HB; y++){ decals.push({c: mid, r: y, type: 'd_runner'}, {c: mid + 1, r: y, type: 'd_runner'}); K(mid, y); K(mid + 1, y); }
-  place('f_throne', mid, D.SY);
-  put('f_standard', mid - 2, D.SY); put('f_standard', mid + 3, D.SY); put('brazier', mid - 1, D.SY); put('brazier', mid + 2, D.SY);
-  for (let y = D.SY + 3; y < D.HB - 3; y += 3){ for (const x of [mid - 3, mid + 4]){ put('f_table', x, y); put('f_table', x, y + 1); put('f_bench', x - 1, y); put('f_bench', x - 1, y + 1); put('f_bench', x + 1, y); put('f_bench', x + 1, y + 1); }
-    if (D.GW >= 16) for (const x of [mid - 6, mid + 7]){ put('f_table', x, y); put('f_bench', x + (x < mid ? -1 : 1), y); } }
-  // hearths and banners in the aisles, statues and planters as the hall grows
+  const c = hallCondition(g), mid = D.NAVx + Math.floor(D.GW/2) - 1;
+  // pillars between the nave and the aisles, every other cell (in a ruin, every other one has fallen)
+  for (let y = D.SY + 1, k = 0; y < D.HB - 1; y += 2, k++) for (const x of [D.LAx + D.GAL, D.RAx - 1]) place(c === 0 && (k + (x > mid ? 1 : 0)) % 2 ? 'f_rubble' : 'ipillar', x, y);
+  for (let y = D.SY; y < D.HB; y++){ if (c >= 2) decals.push({c: mid, r: y, type: 'd_runner'}, {c: mid + 1, r: y, type: 'd_runner'}); K(mid, y); K(mid + 1, y); }
+  // the head of the hall: nothing in a ruin, a plain table once patched up, the high seat with standards when restored
+  if (c >= 3) place('f_throne', mid, D.SY); else if (c >= 1) place('f_table', mid, D.SY);
+  if (c >= 3){ put('f_standard', mid - 2, D.SY); put('f_standard', mid + 3, D.SY); }
+  if (c >= 2){ put('brazier', mid - 1, D.SY); put('brazier', mid + 2, D.SY); }
+  // the tables: a broken one and bedrolls round a campfire in a ruin, a row more with each step of restoration
+  const rows = []; for (let y = D.SY + 3; y < D.HB - 3; y += 3) rows.push(y);
+  const nrows = c === 0 ? 0 : c === 1 ? 1 : c === 2 ? Math.ceil(rows.length/2) : rows.length;
+  rows.slice(0, nrows).forEach(y => { for (const x of [mid - 3, mid + 4]){ put('f_table', x, y); put('f_table', x, y + 1); put('f_bench', x - 1, y); put('f_bench', x - 1, y + 1); put('f_bench', x + 1, y); put('f_bench', x + 1, y + 1); }
+    if (D.GW >= 16 && c >= 4) for (const x of [mid - 6, mid + 7]){ put('f_table', x, y); put('f_bench', x + (x < mid ? -1 : 1), y); } });
   const hy = D.SY + Math.floor((D.HB - D.SY)/2);
-  for (const dy of [0, 1, -1, 2, -2]) if (put('f_hearth', D.LAx, hy + dy)) break;
-  for (const dy of [0, 1, -1, 2, -2]) if (put('f_hearth', D.RAx + D.GAL - 1, hy + dy)) break;
-  for (const y of [D.SY + 2, D.HB - 3]){ put('statue', D.LAx, y); put('statue', D.RAx + D.GAL - 1, y); }
-  if (r >= 2) for (const y of [D.SY + 5, D.HB - 6]){ put('f_planter', D.LAx, y); put('f_planter', D.RAx + D.GAL - 1, y); }
-  // the transept: banners at each end, benches, and torches and banners on its back wall
-  put('f_standard', D.LX, D.TrY); put('f_standard', D.LX + D.HW - 3, D.TrY);
-  for (let x = D.LX + 2, k = 0; x < D.HW - 3; x += 3, k++) deco.push({c: x, r: D.TrY - 1, face: 'L', type: k % 2 ? 'ibanner_l' : 'itorch'});
-  for (let y = D.SY + 1, k = 0; y < D.HB - 1; y += 3, k++) deco.push({c: D.LAx - 1, r: y, face: 'R', type: k % 2 ? 'itorch' : 'ibanner_r'});
+  if (c <= 1){ place('campfire', mid - 3, hy, {light: 1}); for (const [dx, dy] of [[-2, -1], [-4, 1], [-2, 2]]) put('f_bedroll', mid - 3 + dx, hy + dy); put('f_woodpile', mid - 5, hy - 2); put('f_bucket', mid - 1, hy + 2); }
+  if (c === 0){ put('f_brokentable', mid + 4, D.SY + 4); put('f_crate_broken', mid + 3, hy + 3);
+    for (const [fx, fy] of [[.2, .15], [.85, .3], [.7, .7], [.15, .85], [.5, .55]]) put('f_rubble', D.NAVx + Math.floor(D.GW*fx), D.SY + Math.floor((D.HB - D.SY)*fy)); }
+  if (c === 1) put('f_crate_broken', mid + 4, D.HB - 4);
+  // decay underfoot, less with every step of restoration
+  for (let k = 0; k < (5 - c)*5; k++){ const x = D.LAx + ((k*7 + 3) % (D.RX - 1 - D.LAx)), y = D.TrY + ((k*5 + 1) % (D.HB - D.TrY)); decals.push({c: x, r: y, type: ['d_crack', 'd_moss', 'd_weeds', 'd_rubble', 'd_straw'][k % 5]}); }
+  // hearths in the aisles once the hall is patched up, statues and planters as it is restored and grows
+  if (D.GAL >= 2){ if (c >= 1) for (const dy of [0, 1, -1, 2, -2]) if (put('f_hearth', D.LAx, hy + dy)) break;
+    if (c >= 2) for (const dy of [0, 1, -1, 2, -2]) if (put('f_hearth', D.RAx + D.GAL - 1, hy + dy)) break; }
+  if (c >= 3 && r >= 1) for (const y of [D.SY + 2, D.HB - 3]){ put('statue', D.LAx, y); put('statue', D.RAx + D.GAL - 1, y); }
+  if (c >= 4 && D.GAL >= 2) for (const y of [D.SY + 5, D.HB - 6]){ put('f_planter', D.LAx, y); put('f_planter', D.RAx + D.GAL - 1, y); }
+  // the transept: standards at each end when restored; on the walls, cobwebs in a ruin, torches, banners and tapestries later
+  if (c >= 3){ put('f_standard', D.LX, D.TrY); put('f_standard', D.LX + D.HW - 3, D.TrY); }
+  if (c >= 2) put('f_kegs', D.LX + 1, D.TrY + D.TT - 1);
+  for (let x = D.LX + 2, k = 0; x < D.HW - 3; x += 3, k++) deco.push({c: x, r: D.TrY - 1, face: 'L', type: c === 0 ? (k % 2 ? 'web_l' : 'itorch') : c === 1 ? (k % 3 ? 'itorch' : 'web_l') : k % 2 ? (c >= 3 ? 'itapestry_l' : 'ibanner_l') : 'itorch'});
+  for (let y = D.SY + 1, k = 0; y < D.HB - 1; y += 3, k++) deco.push({c: D.LAx - 1, r: y, face: 'R', type: c === 0 ? (k % 2 ? 'web_r' : 'itorch') : k % 2 ? 'itorch' : c >= 3 ? 'itapestry_r' : 'ibanner_r'});
   // the hall's great doors to the courtyard
   for (let x = mid - 1; x <= mid + 2; x++){ open(x, D.HB, FK.flag, true); K(x, D.HB - 1); }
   // ---------------- the rooms
@@ -97,16 +117,19 @@ export function buildHall(g, opts){
     if (tier > 0) furnish(id, b, tier, put, deco, decals, K);
     else { for (const [fx, fy] of [[.15, .2], [.8, .3], [.3, .8], [.7, .75]]) put('f_rubble', b.x + Math.floor(b.w*fx), b.y + Math.floor(b.h*fy));
       deco.push({c: b.x + 1, r: b.y - 1, face: 'L', type: 'web_l'}); for (const [fx, fy] of [[.4, .3], [.6, .6], [.25, .5]]) decals.push({c: b.x + Math.floor(b.w*fx), r: b.y + Math.floor(b.h*fy), type: 'd_crack'}); }
-    if (busy){ put('icrate', b.x + 1, b.y + b.h - 1); put('f_sacks', b.x + b.w - 2, b.y + b.h - 1); }
+    if (busy){ put('f_scaffold', b.x + 1, b.y); put('f_woodpile', b.x + b.w - 2, b.y + b.h - 1); put('f_bucket', b.x + 1, b.y + b.h - 1); put('icrate', b.x + b.w - 1, b.y); }
   }
   // the treasure room's stairs down to the vault level
   const vb = box.vault, stairsUp = [vb.x + vb.w - 2, vb.y + 1];
   tiles[stairsUp[1]*W + stairsUp[0]] = T.STAIRS; K(stairsUp[0] - 1, stairsUp[1]); K(stairsUp[0], stairsUp[1] + 1);
-  // ---------------- the courtyard: the training ground on the left, the garden on the right, a path up the middle
-  const cx0 = D.LX, cw = D.HW - 2, cy0 = D.CY, ch = D.CH, yard = R.yard || 0;
+  // ---------------- the courtyard: the training ground on the left, the garden on the right, a path up the middle. In a
+  // ruin it is overgrown, the path a dirt track, a broken cart in the weeds and chickens about; it is tidied, cobbled,
+  // planted and lit as the hall is restored
+  const cx0 = D.LX, cw = D.HW - 2, cy0 = D.CY, ch = D.CH, yard = R.yard || 0, path = c >= 2 ? FK.cobble : FK.sand;
   rect(cx0, cy0, cw, ch, FK.grass, true);
-  for (let y = cy0; y < cy0 + ch; y++) for (let x = mid - 1; x <= mid + 2; x++){ fk[y*W + x] = FK.cobble; K(x, y); }
-  for (let x = cx0; x < cx0 + cw; x++){ fk[cy0*W + x] = FK.cobble; K(x, cy0); }                              // a cobbled walk along the hall's front
+  for (let y = cy0; y < cy0 + ch; y++) for (let x = mid - 1; x <= mid + 2; x++){ fk[y*W + x] = c >= 2 || (x === mid || x === mid + 1) ? path : FK.grass; K(x, y); }
+  if (c >= 2) for (let x = cx0; x < cx0 + cw; x++){ fk[cy0*W + x] = FK.cobble; K(x, cy0); }                 // a cobbled walk along the hall's front
+  else for (let x = cx0; x < cx0 + cw; x++) K(x, cy0);
   rooms.court = {id: 'court', x: cx0, y: cy0, w: cw, h: ch, tier: 1};
   const ringX = cx0 + 1, ringW = mid - 2 - ringX, ringY = cy0 + 2, ringH = ch - 3;
   rooms.yard = {id: 'yard', name: ROOMS.yard.name, x: ringX, y: ringY, w: ringW, h: ringH, tier: yard, max: maxTier('yard'), busy: !!(g && g.project && g.project.room === 'yard')};
@@ -114,28 +137,37 @@ export function buildHall(g, opts){
     for (let y = ringY; y < ringY + ringH; y++) for (let x = ringX; x < ringX + ringW; x++) fk[y*W + x] = FK.sand;
     // the dummies down the near side, the archery butts at the far end, racks and hay round the edge
     const nd = [0, 2, 4, 6][yard];
-    for (let k = 0; k < nd; k++) put('f_dummy', ringX + 1 + (k % 3)*2, ringY + 1 + Math.floor(k / 3)*3);
-    const nb = [0, 1, 2, 3][yard]; for (let k = 0; k < nb; k++) put('f_butt', ringX + ringW - 1, ringY + 1 + k*2);
+    for (let k = 0; k < nd; k++) put('f_dummy', ringX + 1 + (k % 3)*2, ringY + 1 + Math.floor(k / 3)*Math.max(2, Math.min(3, ringH - 2)));
+    const nb = [0, 1, 2, 3][yard]; for (let k = 0; k < nb; k++) put('f_butt', ringX + ringW - 1, ringY + Math.min(ringH - 1, k*2));
     put('f_rack', ringX, ringY + ringH - 1); put('f_hay', ringX + ringW - 1, ringY + ringH - 1); if (yard >= 2) put('istand', ringX + 2, ringY + ringH - 1);
     if (yard >= 3){ put('f_rack', ringX + 4, ringY + ringH - 1); put('brazier', ringX, ringY); decals.push({c: ringX + Math.floor(ringW/2), r: ringY + Math.floor(ringH/2), type: 'd_circle'}); }
+    if (c <= 2) for (let x = ringX; x < ringX + ringW; x += 2) put('f_fence_u', x, ringY - 1);              // a rough rail fence round the ring
   } else { for (const [fx, fy] of [[.2, .3], [.6, .6], [.4, .8]]) put('f_rubble', ringX + Math.floor(ringW*fx), ringY + Math.floor(ringH*fy)); put('f_hay', ringX + 1, ringY + ringH - 1); }
-  const gx0 = mid + 3, gw = cx0 + cw - gx0, gmid = gx0 + Math.floor(gw/2);
+  const gx0 = mid + 3, gw = cx0 + cw - gx0, gmid = gx0 + Math.floor(gw/2), gcy = cy0 + Math.floor(ch/2);
   rooms.garden = {id: 'garden', x: gx0, y: cy0 + 1, w: gw, h: ch - 1, tier: 1};
-  if (r >= 2) put('f_fountain', gmid, cy0 + Math.floor(ch/2)); else put('f_planter', gmid, cy0 + Math.floor(ch/2));
-  put('f_tree', gx0 + gw - 2, cy0 + 2); put('f_tree2', gx0 + 1, cy0 + ch - 2); if (r >= 1) put('f_well', gx0 + gw - 2, cy0 + ch - 2);
-  if (r >= 3){ put('f_tree', gx0 + 1, cy0 + 2); put('f_bench', gmid - 2, cy0 + Math.floor(ch/2)); put('f_bench', gmid + 2, cy0 + Math.floor(ch/2)); }
-  if (r >= 4) for (let x = gx0 + 2; x < gx0 + gw - 2; x += 3){ put('f_planter', x, cy0 + 1); }
-  if (r >= 5){ put('f_tree2', gmid, cy0 + ch - 2); put('statue', gmid - 2, cy0 + 2); put('statue', gmid + 2, cy0 + 2); }
-  // ---------------- the gatehouse and the road out
-  for (let y = D.GY; y < D.HH; y++) for (let x = mid - 1; x <= mid + 2; x++){ open(x, y, FK.cobble, true); K(x, y); }
-  place('statue', mid - 2, D.GY - 1); place('statue', mid + 3, D.GY - 1); place('brazier', mid - 3, D.GY - 1); place('brazier', mid + 4, D.GY - 1);
-  if (r >= 4){ place('f_standard', mid - 4, D.GY - 1); place('f_standard', mid + 5, D.GY - 1); }
+  put('f_tree', gx0 + gw - 2, cy0 + 2); put('f_tree2', gx0 + 1, cy0 + ch - 2);
+  if (c <= 1){ put('f_cart', gmid, gcy); put('f_stump', gx0 + 1, cy0 + 2); put('f_woodpile', gx0 + gw - 2, cy0 + ch - 2);
+    for (let k = 0; k < 7 - 2*c; k++) put(k % 2 ? 'f_weeds' : 'f_weeds2', cx0 + ((k*5 + 2) % cw), cy0 + 1 + ((k*3) % (ch - 1))); }
+  else {
+    if (r >= 2 && c >= 3) put('f_fountain', gmid, gcy); else put('f_planter', gmid, gcy);
+    if (r >= 1) put('f_well', gx0 + gw - 2, cy0 + ch - 2); else put('f_woodpile', gx0 + gw - 2, cy0 + ch - 2);
+    if (c >= 3){ put('f_tree', gx0 + 1, cy0 + 2); put('f_bench', gmid - 2, gcy); put('f_bench', gmid + 2, gcy); put('f_flowers', gmid, gcy - 2); put('f_flowers', gmid, gcy + 2); }
+    if (c >= 4) for (let x = gx0 + 2; x < gx0 + gw - 2; x += 3) put(x % 2 ? 'f_flowers' : 'f_planter', x, cy0 + 1);
+    if (r >= 5 && c >= 4){ put('f_tree2', gmid, cy0 + ch - 2); put('statue', gmid - 2, cy0 + 2); put('statue', gmid + 2, cy0 + 2); }
+  }
+  if (c >= 3) for (let y = cy0 + 2; y < cy0 + ch - 1; y += 4){ put('f_lamp', mid - 2, y, {light: 'lamp'}); put('f_lamp', mid + 3, y, {light: 'lamp'}); }
+  // ---------------- the gatehouse and the road out: broken in a ruin, braziers once patched up, statues when restored
+  for (let y = D.GY; y < D.HH; y++) for (let x = mid - 1; x <= mid + 2; x++){ open(x, y, c >= 2 ? FK.cobble : FK.sand, true); K(x, y); }
+  if (c === 0){ place('f_rubble', mid - 2, D.GY - 1); place('f_fence_v', mid + 3, D.GY - 1); }
+  if (c >= 1){ place('brazier', mid - 3, D.GY - 1); place('brazier', mid + 4, D.GY - 1); }
+  if (c >= 2){ place('statue', mid - 2, D.GY - 1); place('statue', mid + 3, D.GY - 1); }
+  if (r >= 4 && c >= 3){ place('f_standard', mid - 4, D.GY - 1); place('f_standard', mid + 5, D.GY - 1); }
   rooms.gate = {id: 'gate', name: 'Gate', x: mid - 1, y: D.GY, w: 4, h: D.HH - D.GY, tier: 1};
   // ---------------- the vault level below, reached by the treasure room's stairs
   const V = carveVault(vt, UX, UY, open, rect, place, decals, deco, tiles, W);
   for (const [k, v] of Object.entries(V.rooms)) rooms[k] = v;
   // walls: everything in the hall's half is dressed stone; the vault level keeps the crypt's rough walls
-  for (let y = 0; y < H; y++) for (let x = 0; x < UX - 4; x++) wk[y*W + x] = 1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < UX - 4; x++) wk[y*W + x] = c <= 1 ? 2 : 1;          // weathered and mossy until patched up
   for (const p of props) if (p.solid) block[Math.floor(p.y)*W + Math.floor(p.x)] = 1;
   props.forEach((p, i) => p.id = i);
   const list = Object.values(rooms), roomOf = new Int16Array(W*H).fill(-1);
@@ -147,7 +179,7 @@ export function buildHall(g, opts){
   }
   const raid = {entry: [mid, D.HH - 1], stairsUp, landing: V.landing, door: V.door, traps: V.traps, loot: V.loot, collapse: V.collapse, posts: V.posts, maze: V.maze, zoneX: UX - 4,
     hallDoor: [mid + .5, D.HB + .5], vaultRoom: box.vault};
-  return {d: {W, H, tiles, block, props, deco, decals, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid}, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, dims: D, zoneX: UX - 4};
+  return {d: {W, H, tiles, block, props, deco, decals, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid}, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, cond: c, dims: D, zoneX: UX - 4};
 }
 
 /* ---------------- the furniture of each room, laid out to its size and tier; the doorway and the way in stay clear */

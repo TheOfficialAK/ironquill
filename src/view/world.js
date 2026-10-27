@@ -9,6 +9,7 @@ const RCOL = {anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', un
 
 /* what a hero looks like from their gear: outfit colour from the chest piece, headgear from the helm, weapon and off-hand in hand */
 export function heroLayers(h){
+  if (h.layers) return h.layers;                                              // an animal, or anything else drawn from its own sprite
   const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand'].map(k => g[k] ? g[k].id + g[k].rar : '-').join('|');
   if (h._lk === key) return h._layers;
   const rar = it => it ? (it.rar === 'com' ? 'unc' : it.rar) : 'unc';   // commons wear the plain look
@@ -189,9 +190,9 @@ export class WorldView {
       if (!near) continue;
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
       if (!front && !behind && !seenFloor(c + 1, r - 1) && !seenFloor(c - 1, r + 1)) continue;
-      const hw = d.wk && d.wk[r*d.W + c];                                   // the hall's dressed stone, or the crypt's rough walls
-      if (front && !behind) add(c + r + 1, () => spr(g, (hw ? 'hw_' : 'iw_') + ((c*7 + r*3) % 4), x, y - WALL));
-      else add(c + r + 1, () => spr(g, (hw ? 'hws_' : 'iws_') + ((c + r) % 2), x, y - 8));
+      const hw = d.wk ? d.wk[r*d.W + c] : 0, tall = ['iw_', 'hw_', 'hwr_'][hw] || 'iw_', low = ['iws_', 'hws_', 'hwsr_'][hw] || 'iws_';   // crypt, dressed or weathered stone
+      if (front && !behind) add(c + r + 1, () => spr(g, tall + ((c*7 + r*3) % 4), x, y - WALL));
+      else add(c + r + 1, () => spr(g, low + ((c + r) % 2), x, y - 8));
     }
     // gates: iron bars standing on the gate cells until opened
     if (!run.gateOpen) for (const [c, r] of d.gates){ if (!exp[r*d.W + c]) continue; const [x, y] = S(c, r);
@@ -225,7 +226,7 @@ export class WorldView {
       add(x0 + y0, () => {
         const sc = e.kind === 'boss' ? 2 : 1;
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2);
-        spr(g, 'shadow', x, y, false, sc);
+        spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
         const moving = Math.hypot(e.x - e.px, e.y - e.py) > .002;
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
@@ -260,7 +261,7 @@ export class WorldView {
     L.globalCompositeOperation = 'lighter';
     const lamp = (x, y, r, c, a) => { const gr = L.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(.55, `rgba(${c},${a*.45})`); gr.addColorStop(1, `rgba(${c},0)`); L.fillStyle = gr; L.save(); L.translate(x, y); L.scale(1, .62); L.translate(-x, -y); L.fillRect(x - r, y - r, r*2, r*2); L.restore(); };
     { const [x, y] = S(cx, cy); lamp(x, y - 8, 240, '255,214,160', 1); }
-    for (const p of d.props) if (p.light && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); if (p.light === 'candle') lamp(x, y - 26, 70, '255,180,110', .75); else lamp(x, y - 16, 95, '255,150,70', .9); }
+    for (const p of d.props) if (p.light && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); if (p.light === 'candle') lamp(x, y - 26, 70, '255,180,110', .75); else if (p.light === 'lamp') lamp(x, y - 34, 80, '255,200,130', .8); else if (p.light === 'hearth') lamp(x, y - 10, 110, '255,150,70', 1); else lamp(x, y - 16, 95, '255,150,70', .9); }
     for (const f of this.fx) if (f.k === 'pray' || f.k === 'equip'){ const e = run.heroes.find(h => h.id === f.id); if (e){ const [x, y] = S(e.x, e.y); lamp(x, y - 12, 50, '255,220,140', .8*(1 - f.t/f.life)); } }
     for (const dc of d.deco) if (dc.type === 'itorch' && exp[dc.r*d.W + dc.c]){ const [x, y] = S(dc.c, dc.r); lamp(x + (dc.face === 'L' ? -8 : 10), y - 14, 70, '255,150,70', .75); }
     for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); lamp(x, y, 48, RG[dr.rar], .7); }
@@ -274,6 +275,8 @@ export class WorldView {
 
     // ---------------- emissive on top
     for (const p of d.props) if (p.light && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y);
+      if (p.light === 'lamp'){ glow(g, x, y - 38, 7, '255,210,130', .6); continue; }
+      if (p.light === 'hearth'){ glow(g, x, y - 10, 12, '255,150,60', .45); continue; }
       if (p.light === 'candle'){ for (const [ox, oy] of [[-6, -31], [0, -31], [7, -31]]){ const fl = Math.sin(now*11 + ox + p.x*3) > 0 ? 1 : 0; g.fillStyle = '#ffd36a'; g.fillRect(x + ox, y + oy - fl, 1, 2 + fl); g.fillStyle = '#fff6c8'; g.fillRect(x + ox, y + oy + 1, 1, 1); glow(g, x + ox, y + oy, 5, '255,190,90', .55); } }
       else { spr(g, 'bflame' + (Math.floor(now*8 + p.x) % 3), x, y - 7); glow(g, x, y - 12, 14, '255,160,70', .5); } }
     if (camp){ const [x, y] = S(camp.x, camp.y); glow(g, x, y - 6, 18, '255,150,60', .4); }
