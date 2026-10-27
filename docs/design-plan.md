@@ -642,6 +642,8 @@ Alastair confirmed these on 24 Oct 2026.
 | Names | Every hero, recruit, rival hero and guild leader has a unique name; the guild can be renamed (27 Oct). |
 | The Company | The player's purview is the Company: the founders (up to 4), followed through towns, roads and dungeons. Every other hero is autonomous, in squads that take their own contracts, earn for the guild, defend the hall when called and can be promoted into the Company (27 Oct). |
 | Beyond the end game | A new realm at a higher difficulty tier (the old Company become Legends with a lasting bonus), endless Ascension ranks after level 100, and Dynasty (heroes age and retire; heirs inherit). Built after M6 (27 Oct). |
+| The Company's journey | The player guides only the Company's journey: when it is outside a dungeon at login, the player can choose where it goes next; everything at each place is autonomous, a live adventure to drop in on and watch. Every town and location is richly detailed, with NPCs and other guilds. Besides plentiful main cities, new places appear from time to time so places and people stay fresh. Scale: a Witcher 3-sized map, and more (27 Oct). |
+| Zoom and motion | Pinch zoom on every view: dungeon, hall and town 1–3×, realm map 1–4× (starts at 2×), each scene keeping its own; smooth while pinching, easing to a crisp whole-pixel step on release; double tap toggles 2×. Sheets slide and fade in, tabs soften in, scenes fade through dark (iq-m5-011, 27 Oct). |
 
 | Decision | Confirmed |
 |---|---|

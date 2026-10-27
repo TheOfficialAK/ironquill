@@ -296,9 +296,19 @@ by a hero or a hired smith, with a random chance to meet a legendary master craf
   words and patron contract, the next ball and fair), the Cult line on the realm card, the assault chip
   ("CULTISTS GATHER · ASSAULT IN 9 H"), the gathering chip, the Charter's NAME row; the Charter tab now pages.
 
+## Feel: zoom and motion, done (iq-m5-011)
+- **Pinch zoom everywhere:** the dungeon, the hall, Greywater and the realm map each keep their own zoom, from 1× to
+  3× (the realm map from its whole-map view up to 4×, starting at its usual 2×). While two fingers pinch, the view
+  follows them smoothly; on release it eases to the nearest step where each world pixel is a whole number of screen
+  pixels, so the pixel art rests crisp. A double tap on a map goes between its usual view and twice as close. Drags
+  pan by as far as the finger moved at the current zoom. The dungeon zooms when no sheet is open over it.
+- **Motion:** sheets slide up and fade in (0.18 s, eased) instead of appearing; a closing sheet fades out; switching
+  tabs inside a sheet softens the new page in; moving between the hall, the town, the realm and a dungeon fades
+  through dark (0.25 s). Taps work during the slide (the tap targets move with it).
+- Cosmetic only: zoom and motion never touch the simulation (determinism unchanged).
+
 ## Next (agreed with the user, 27 Oct)
-1. **Feel (iq-m5-011):** smooth pinch zoom (1× to 3×) on the realm, hall, town and dungeons; sheets and tabs that ease
-   in and out instead of snapping.
+1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** the founders (up to 4, the player's pick) are the Company, followed everywhere; the
    rest of the guild forms autonomous squads under squad leaders that take their own contracts at the same time
    (summary model, shown on the map like rival parties), earn for the guild, can be called home to defend, and can
@@ -310,3 +320,11 @@ by a hero or a hired smith, with a random chance to meet a legendary master craf
    Ascension ranks after level 100, and Dynasty (heroes age and retire; heirs inherit). End-game prerequisites to
    define: rank S, every site and the Crypt's Deathmark cleared, every Bestiary chapter, the Cult broken, every house
    Sworn, a Company hero at level 100.
+
+**The Company's journey and the world (the user's note, 27 Oct):** the player guides the Company's journey and
+nothing else. When the Company is outside a dungeon at login, the player can choose where it goes next; everything
+that happens at each place is autonomous. It is a live adventure the player pops into and watches from time to time.
+Every town and location the Company visits must be designed in rich, expansive detail, with NPCs and other guilds
+where they fit. Besides plentiful main cities, new places appear from time to time, so the places and the people in
+them stay fresh as the game goes on. The scale to aim for: a Witcher 3-sized map, and more. This shapes iq-m5-012
+(journey control) and the world and lushness work that follows.

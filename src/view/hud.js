@@ -68,8 +68,16 @@ const ABILITIES = {
 };
 const mmss = t => { const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, '0')}`; };
 
+const MAPS = new Set(['realm', 'hallmap', 'town']);
+const isSheet = m => !!m && !MAPS.has(m.k);
+const ease = p => 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 3);
 export class Hud {
-  constructor(){ this.toast = null; this.banner = null; this.hits = []; this.modal = null; this.note = null; this.seen = new Set(); }
+  constructor(){ this.toast = null; this.banner = null; this.hits = []; this.modal = null; this.note = null; this.seen = new Set(); this.anim = {sheet: 1, out: null, tab: 1, mode: 1}; }
+  /* every change of sheet goes through here, so it can ease in (and the old one ease out) instead of snapping */
+  get modal(){ return this._modal; }
+  set modal(v){ const o = this._modal; this._modal = v; if (o === v || !this.anim) return;
+    if (isSheet(v)) this.anim.sheet = isSheet(o) ? .35 : 0;                       // sheet to sheet: a shorter slide
+    this.anim.out = isSheet(o) && !isSheet(v) ? {m: o, t: 0} : null; this.anim.tabKey = null; }
   open(m){ this.modal = m; this.sel = null; }
   /* true while the hall map, or a sheet opened from it, is showing */
   get inHall(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'hallmap' || m.back === 'hallmap') return true; return false; }
@@ -89,9 +97,22 @@ export class Hud {
       if (e.type === 'levelup'){ const h = run.heroes.find(q => q.id === e.id); if (h) this.banner = {text: 'LEVEL ' + e.lv, sub: e.perk ? `${h.name} takes ${LV_PERKS[e.perk][0]}` : `${h.name} grows stronger`, t: 0}; }
     }
   }
-  tick(dt){ if (this.note && (this.note.t += dt) > 3.2) this.note = null; if (this.toast && (this.toast.t += dt) > 6) this.toast = null; if (this.banner && (this.banner.t += dt) > 3.2) this.banner = null; }
+  tick(dt){ const A = this.anim; A.sheet = Math.min(1, A.sheet + dt/.18); A.tab = Math.min(1, A.tab + dt/.14); A.mode = Math.min(1, A.mode + dt/.25); if (A.out && (A.out.t += dt/.14) >= 1) A.out = null;
+    if (this.note && (this.note.t += dt) > 3.2) this.note = null; if (this.toast && (this.toast.t += dt) > 6) this.toast = null; if (this.banner && (this.banner.t += dt) > 3.2) this.banner = null; }
 
   draw(g, run, W, H, top, speed, cloud){
+    const A = this.anim;
+    if (this.mode !== this.lastMode){ if (this.lastMode) A.mode = 0; this.lastMode = this.mode; }
+    // a change of scene (realm, hall, town, dungeon) fades in from dark rather than cutting
+    if (A.mode < 1){ g.fillStyle = `rgba(7,6,10,${(.85*(1 - ease(A.mode))).toFixed(3)})`; g.fillRect(0, 0, W, H); }
+    this.drawScreen(g, run, W, H, top, speed, cloud);
+    // a sheet just closed fades away over what is now showing (it takes no taps)
+    if (A.out && this.sheetGeom){ const keep = this.hits, cur = this._modal, sel = this.sel, p = ease(A.out.t); this._modal = A.out.m;
+      const AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null;      // the fading sheet is not part of the screen's layout
+      g.save(); g.globalAlpha = 1 - p; g.translate(0, Math.round(p*10)); try { this.drawModalBody(g, run, ...this.sheetGeom); } catch (e) { A.out = null; } g.restore(); globalThis.__IQ_AUDIT = AU;
+      this._modal = cur; this.sel = sel; this.hits = keep; }
+  }
+  drawScreen(g, run, W, H, top, speed, cloud){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; }   // what was drawn underneath is covered
     this.hits = [];
     if (this.mode === 'town'){
@@ -465,7 +486,17 @@ export class Hud {
   }
 
   /* ---------------------------------------------------------------- pop-up panels: everything fits on one screen, nothing scrolls */
+  /* a sheet slides up and fades in when it opens, and its contents soften in when its tab changes */
   drawModal(g, run, W, H, y0, navY){
+    const A = this.anim, m = this._modal, key = m && m.tab; if (A.tabKey !== undefined && A.tabKey !== null && m === A.tabFor && key !== A.tabKey) A.tab = .4; A.tabKey = key; A.tabFor = m;
+    this.sheetGeom = [W, H, y0, navY];
+    const p = ease(A.sheet), q = ease(A.tab);
+    if (p >= 1 && q >= 1) return this.drawModalBody(g, run, W, H, y0, navY);
+    g.save(); g.globalAlpha = Math.min(p, .55 + .45*q); g.translate(0, Math.round((1 - p)*16));
+    this.drawModalBody(g, run, W, H, y0, navY); g.restore();
+    const dy = Math.round((1 - p)*16); if (dy) for (const h of this.hits) h.y += dy;       // taps land where the sheet is drawn
+  }
+  drawModalBody(g, run, W, H, y0, navY){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; }   // what was drawn underneath is covered
     const m = this.modal, close = () => { this.modal = m.prev ? m.prev : m.back ? {k: m.back} : null; };
     this.hits = [];

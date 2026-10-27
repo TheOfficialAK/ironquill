@@ -1,4 +1,4 @@
-# Ironquill: project memory for Claude Code (from the handoff, 27 Oct 2026, M5 steps 1–6 done, plus the grand hall)
+# Ironquill: project memory for Claude Code (from the handoff, 27 Oct 2026, M5 steps 1–6 and the feel step done, plus the grand hall)
 
 Claude Code loads this file at the start of every session. Every plan, spec and milestone doc is in this repo:
 - `docs/design-plan.md`: the full design, every engine, the roadmap table and every confirmed decision (exported 27 Oct from the Docs artifact, rev 82; the three step-3 decisions added in both, doc rev 83). The Docs artifact stays the live version; when a decision changes, update both.
@@ -13,7 +13,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
 - Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Not deployed yet**; the user will say when.
   - Deploy with `firebase deploy --only hosting,firestore:rules`.
-- Latest build: version `iq-m5-010` (`main` of this repo).
+- Latest build: version `iq-m5-011` (`main` of this repo).
   - Playable preview artifact: https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL
     - It is the real game with `src/net/cloud.js` replaced by a local-save stub (no Firebase, no sign-in) and the font inlined. Republish steps are under "Working from this repo".
 - **Source of truth:** this GitHub repo (`TheOfficialAK/ironquill`). Commit each milestone step with the `APP_VERSION` token in the message.
@@ -38,6 +38,8 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
   - The game must feel alive and meaty to watch, even though it runs itself.
 - **Before the live launch:** wipe everything; the guild starts from absolute zero.
 - **World design (27 Oct):** every map, zone and view must be lush and full of environmental assets, with realistic-looking assets, NPCs and other heroes. Read as detailed, lifelike pixel art in the existing style. This applies to the realm map, the town, the hall and the dungeons.
+- **The Company's journey and the world (27 Oct):** the player only guides the Company's journey: when it is outside a dungeon at login, the player can choose where it goes; everything at each place is autonomous, a live adventure the player pops into and watches. Every town and location must be richly detailed, with NPCs and other guilds where they fit. Besides plentiful main cities, new places appear from time to time so places and people stay fresh. Scale: a Witcher 3-sized map, and more. Applies from iq-m5-012 on.
+- **Never suggest starting a new chat:** context compacts on its own.
 - **Context:** keep this handoff current so a chat can be continued or restarted at any point.
 
 ## Code map (`src/`)
@@ -97,6 +99,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
   - **Step 4 done (iq-m5-005):** the monster builder (`sim/monsters.js`): an encounter director builds each contract's roster from families, bodies, roles, elements and affixes, each monster scaled to the slot it fills; champions (about 1 in 4 contracts from Grade II) that down a hero become named and return +15% each time until killed; the Bestiary (guild board tab) is tiered by kills (100/400/1200/3000: +1/2/3/4% damage and armour against the family); top tier + every role + 3 champions completes it for +10% and +10% gold and loot (iq-m5-006). Named monsters never stay dead: a slain one returns 8–15 contracts later in its family's form (Risen / Ash-Reborn / Brood-Avenger…), +20% per death, capped at 2.5× (iq-m5-007). Details and balance in `docs/m5-living.md`.
   - **Step 5 done (iq-m5-008):** forge crafting (`sim/forge.js`): temper, fuse gems (tier 1), reforge, sockets (tier 2), forge a piece (tier 3); costs are materials + gold; work needs a smith (Smith duty, a hired journeyman, or a legendary master met by chance in town or on the road, employed for good on a daily wage, up to all four; iq-m5-009); stat gems in 3 grades drop from Grade III; the Steward crafts by the Purse. Forge screen with GEAR/GEMS/NEW/SMITHS/QUEUE tabs. iq-m5-009 also made every text show in full (no "...") with paging arrows for long lists.
   - **Step 6 done (iq-m5-010):** the Ashen Cult (`sim/cult.js`: threat 0–100; 40 road raids, 70 prices +20%, 100 an assault on the hall through the raid machinery), three noble houses (`sim/houses.js`: reputation tiers, patron contracts, perks at Trusted: cheaper recruits, a coach, a vault ward), the Guild Ball and Harvest Fair in Greywater's square (rival guests, feed stories), guild rename, unique names for everyone (`sim/names.js`), knock-out wording fixed. Board tab HOUSES.
+  - **Feel done (iq-m5-011):** pinch zoom on the dungeon, hall, town (1–3×) and realm map (1–4×, default 2×), per scene, smooth while pinching and easing to a crisp whole-pixel step on release; double tap on a map toggles its usual view and 2×. Sheets slide and fade in, closing sheets fade out, tab changes soften in, scene changes fade through dark (`Hud.anim`, `Hud.tick`; `ZOOM`/`sceneScale`/`fitWorld` in `main.js`). Debug: `__iq.zoom(z, mode)`.
   - **Agreed order (27 Oct):** iq-m5-011 feel (pinch zoom 1–3× everywhere, eased sheets and tabs); iq-m5-012 the Company + autonomous squads; iq-m5-013 skills (≈10 per class, 4 equipped) and skill books; then the balance harness; after M6, the end game: new realm at a higher tier, Ascension, Dynasty.
   - **Decided (27 Oct):** the player's purview is **the Company** (the founders, up to 4, followed everywhere); every other hero is autonomous in squads with AI realism. Beyond the end game: **New realm + Ascension + Dynasty**. Plan page: https://claude.ai/artifact/S4UXA8J5PWZKPRP7Yy2HDa
 - **Balance done:**

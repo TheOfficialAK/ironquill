@@ -225,6 +225,25 @@ function layout(){
   wg.imageSmoothingEnabled = false; ug.imageSmoothingEnabled = false;
 }
 
+/* zoom: each scene keeps its own, as a multiple of the base world scale, between its limits. While fingers pinch it
+   follows them smoothly; let go and it eases to the nearest step where a world pixel is a whole number of screen
+   pixels, so the pixel art rests crisp. The realm map starts at 2x (its old close view) and can pull back to 1x. */
+const ZOOM = {run: [1, 3, 1], hall: [1, 3, 1], town: [1, 3, 1], realm: [1, 4, 2]};
+const zoomT = {}, zoomC = {}; for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
+const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
+const crispZ = (mode, z) => clampZ(mode, Math.max(1, Math.round(dev.ws * z)) / dev.ws);
+function sceneScale(mode, dt){
+  if (!pinch || pinch.mode !== mode) zoomT[mode] = crispZ(mode, zoomT[mode]);
+  const d = zoomT[mode] - zoomC[mode]; zoomC[mode] = Math.abs(d) < .002 ? zoomT[mode] : zoomC[mode] + d*Math.min(1, dt*14);
+  return dev.ws * zoomC[mode];
+}
+/* the world canvas holds the screen at this scale: smaller when zoomed in */
+function fitWorld(s){
+  const w = Math.ceil(dev.W / s), h = Math.ceil(dev.H / s); if (world.width === w && world.height === h) return;
+  world.width = w; world.height = h; wg.imageSmoothingEnabled = false;
+  view.resize(w, h); hallView.resize(w, h); townView.resize(w, h);
+}
+
 function frame(now){
   const dt = Math.min(.25, (now - last) / 1000); last = now;
   if (cloud.gate){                                            // the title screen until there is an account
@@ -247,26 +266,27 @@ function frame(now){
   ug.clearRect(0, 0, ui.width, ui.height);
   hud.guild = guild; hud.catchUp = catchUp || hud.catchUpTest || null; hud.live = L; hud.speed = speed;
   const mode = hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
-  hud.mode = mode;
+  hud.mode = mode; realm.zoom = 1;
+  const s = sceneScale(mode, dt), k = s / dev.us; fitWorld(s); dev.s = s;
   if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.sync(guild, new Set(outNames())); hall.tick(guild, dt); hallView.tick(dt);
     const rv = raidView(); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
     let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); } else rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient();
-    hallView.draw(wg, hv, 1, now / 1000); hallView.drawLabels(ug, dev.ws / dev.us, ui.width); hud.tagHits = hallView.tagHits;
+    hallView.draw(wg, hv, 1, now / 1000); hallView.drawLabels(ug, k, ui.width); hud.tagHits = hallView.tagHits;
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
     town.sync(guild, new Set(outNames())); town.tick(guild, dt); townView.tick(dt);
-    townView.draw(wg, town.view(guild), 1, now / 1000); townView.drawLabels(ug, dev.ws / dev.us, ui.width); hud.tagHits = townView.tagHits;
+    townView.draw(wg, town.view(guild), 1, now / 1000); townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
     realm.tick(guild, dt * Math.max(1, speed), hour); realm.draw(wg, guild, world.width, world.height, now / 1000);
-    hud.realmMap = realm; hud.realmK = dev.ws / dev.us;
+    hud.realmMap = realm; hud.realmK = k;
   } else {
     view.draw(wg, run, alpha, now / 1000);
-    view.drawLabels(ug, dev.ws / dev.us, ui.width);
+    view.drawLabels(ug, k, ui.width);
   }
   hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(world, 0, 0, world.width * dev.ws, world.height * dev.ws);
+  ctx.drawImage(world, 0, 0, world.width * s, world.height * s);
   ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
   requestAnimationFrame(frame);
 }
@@ -275,21 +295,23 @@ function frame(now){
 let drag = null, lastTap = 0;
 const pts = new Map(); let pinch = null;
 const draggable = () => hud.modal && (hud.modal.k === 'hallmap' || hud.modal.k === 'realm' || hud.modal.k === 'town');
+const zoomable = () => draggable() || (!hud.modal && hud.mode === 'run');        // the maps, and the dungeon when no sheet is open
 function press(ev){ pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = {x: ev.clientX, y: ev.clientY, moved: 0};
-  if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: realm.zoom}; } }
+  if (pts.size === 2 && zoomable()){ const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: zoomC[hud.mode], mode: hud.mode}; } }
 function move(ev){
   if (pts.has(ev.pointerId)) pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
-  if (pinch && pts.size === 2){ const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (hud.modal && hud.modal.k === 'realm') realm.setZoom(d / pinch.d > 1.25 ? 2 : d / pinch.d < .8 ? 1 : pinch.z); if (drag) drag.moved = 99; return; }
+  if (pinch && pts.size === 2){ const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomT[pinch.mode] = zoomC[pinch.mode] = clampZ(pinch.mode, pinch.z * d / pinch.d); if (drag) drag.moved = 99; return; }
   if (!drag) return; const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; drag.x = ev.clientX; drag.y = ev.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
-  if (drag.moved > 6 && hud.modal && hud.modal.k === 'hallmap') hall.pan(dx * dev.dpr / dev.ws, dy * dev.dpr / dev.ws);
-  if (drag.moved > 6 && hud.modal && hud.modal.k === 'realm') realm.pan(dx * dev.dpr / dev.ws, dy * dev.dpr / dev.ws);
-  if (drag.moved > 6 && hud.modal && hud.modal.k === 'town') town.pan(dx * dev.dpr / dev.ws, dy * dev.dpr / dev.ws);
+  const sc = dev.s || dev.ws;      // a drag moves the map by as many world pixels as the finger covered at this zoom
+  if (drag.moved > 6 && hud.modal && hud.modal.k === 'hallmap') hall.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
+  if (drag.moved > 6 && hud.modal && hud.modal.k === 'realm') realm.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
+  if (drag.moved > 6 && hud.modal && hud.modal.k === 'town') town.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
 }
 function tap(ev){
   pts.delete(ev.pointerId); if (pts.size < 2) pinch = null;
   const dragged = drag && drag.moved > 6 && draggable(); drag = null; if (dragged) return;
-  // a double tap on the realm map zooms in or out
-  if (hud.modal && hud.modal.k === 'realm'){ const nowT = performance.now(); if (nowT - lastTap < 300){ realm.setZoom(realm.zoom === 2 ? 1 : 2); lastTap = 0; return; } lastTap = nowT; }
+  // a double tap on a map goes between its usual view and twice as close
+  if (draggable()){ const nowT = performance.now(), md = hud.mode; if (nowT - lastTap < 300 && ZOOM[md]){ const d0 = ZOOM[md][2]; zoomT[md] = Math.abs(zoomT[md] - d0) > .05 ? d0 : clampZ(md, d0*2); lastTap = 0; return; } lastTap = nowT; }
   const t = ev.changedTouches ? ev.changedTouches[0] : ev;
   const x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;
   for (const h of hud.hits) if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h){
@@ -325,6 +347,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     document.body.appendChild(inp); inp.focus(); inp.select(); };
   window.__iq = {get guild(){ return guild; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
     advance: secs => advance(secs), away: secs => beginAway(secs),
+    zoom: (z, mode) => { const m = mode || hud.mode; if (z != null) zoomT[m] = clampZ(m, z); return zoomC[m]; },
     // test harness: scouts from the strongest raider in the band now, the raid an hour later (uiaudit, screenshots)
     raidSoon: hours => { const R = fixVault(guild), q = guild.realm.rivals.list.filter(z => z.alive && !z.trip && z.heroes.length >= 3).sort((a, b) => (a.style === 'raider' ? -1 : 1) - (b.style === 'raider' ? -1 : 1))[0];
       R.protectUntil = 0; R.live = null; R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: guild.clock + (hours ?? 1)*DAY/24, seen: guild.clock, tries: 0}; return R.plan; },
