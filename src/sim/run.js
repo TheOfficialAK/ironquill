@@ -1,0 +1,1268 @@
+/* One expedition, simulated at a fixed 20 ticks a second. Deterministic from its seed: the view only reads it.
+   The party runs itself. The leader commits to a direction and explores the frontier, deciding along the way when
+   it has seen enough to go down. The others walk their own line behind, stop to look at things, break off to search
+   what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
+import { rng, hashSeed } from './rng.js';
+import { generateFloor, T } from './dungeon.js';
+import { findPath, passable, los } from './path.js';
+import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
+import { EQUIP, CLS, LETTER } from './banter.js';
+import { hasTrait, restingMood, moodEvent, moodDrift, bondEvent, bond } from './people.js';
+import { note, chooseTalk, cutLine, resumeLine, talkBond } from './talk.js';
+import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale } from './realm.js';
+import { PERKS as LV_PERKS, pickPerk } from './people.js';
+export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
+
+export const DT = 0.05;
+
+const CLASSES = {
+  knight: {sprite: 'knight', hp: 560, dmg: [34, 48], range: 1.15, rate: 1.0, speed: 1.9, armour: .30, role: 'tank'},
+  ranger: {sprite: 'ranger', hp: 360, dmg: [26, 38], range: 6.0, rate: 1.05, speed: 2.0, armour: .10, role: 'ranged', proj: 'arrow'},
+  mage:   {sprite: 'mage', hp: 300, dmg: [44, 62], range: 6.0, rate: 2.3, speed: 1.8, armour: .05, role: 'caster', proj: 'fireball', aoe: 1.3},
+  cleric: {sprite: 'cleric', hp: 400, dmg: [14, 20], range: 1.15, rate: 1.2, speed: 1.9, armour: .15, role: 'healer', heal: [70, 92], healRate: 2.1}
+};
+const FOES = {
+  skel:        {sprite: 'skel', hp: 120, dmg: [12, 18], range: 1.05, rate: 1.3, speed: 1.6, armour: .05, name: 'Skeleton'},
+  skel_archer: {sprite: 'skel_archer', hp: 84, dmg: [10, 16], range: 5.5, rate: 1.6, speed: 1.5, armour: 0, proj: 'arrow_bone', name: 'Bone archer'},
+  skel_elite:  {sprite: 'skel_elite', hp: 280, dmg: [20, 28], range: 1.1, rate: 1.5, speed: 1.4, armour: .25, block: .25, name: 'Ashen guard'},
+  // bosses: their numbers scale with grade and depth (and only partly with the party's gear); their mechanics hit for a share of max health
+  gravecaller: {sprite: 'gravecaller', hp: 4000, dmg: [20, 30], range: 5.5, rate: 1.8, speed: 1.25, armour: .1, proj: 'arrow_bone', name: 'The Gravecaller', kit: 'gravecaller', aura: '170,110,255', enrage: 110},
+  sentinel:    {sprite: 'sentinel', hp: 5300, dmg: [30, 42], range: 1.25, rate: 1.6, speed: 1.3, armour: .28, block: .1, name: 'The Ashen Sentinel', kit: 'sentinel', aura: '255,140,60', enrage: 95},
+  boss:        {sprite: 'warden', hp: 2300, dmg: [24, 36], range: 1.6, rate: 1.8, speed: 1.35, armour: .3, block: .1, scale: 2, name: 'The Bone Warden', kit: 'warden', aura: '140,210,255', enrage: 150},
+  cage:        {sprite: null, hp: 300, dmg: [0, 0], range: 0, rate: 99, speed: 0, armour: 0, name: 'Bone cage'}
+};
+/* how well each hero reads a fight: reaction time, noticing telegraphs, saving abilities for the right moment.
+   Comes from experience and traits later; gear never raises it. */
+/* per-boss tuning: health, the weight of its plain blows, and the share of health its mechanics take */
+const TUNE = {gravecaller: {hp: .85, dmg: .88, mech: 1.12}, sentinel: {hp: 1.1, dmg: .92, mech: 1.15}, warden: {hp: 1.02, dmg: .76, mech: 1.05}};
+const tune = (kit, k) => { const o = globalThis.__IQ_TUNE && globalThis.__IQ_TUNE[kit]; return (o && o[k] != null ? o[k] : TUNE[kit] ? TUNE[kit][k] : 1); };
+const ACUMEN = {Brann: .74, Wren: .78, Odrin: .6, Sefa: .7};
+const BARK = {
+  knight: {fight: ['Behind me!', 'Hold the line!', 'Come on, then!'], trap: ['Watch your step.'], key: ['A key. Good.'], low: ['Still standing...'], rise: ['Steady!'], bash: ['Not today!', 'Stop that!'], hold: ['Stop hitting it!', 'Hold! It bites back!'], dodge: ['Out! Get out!', 'Move!'], cage: ['Break that cage!']},
+  ranger: {fight: ['Got one in my sights.', 'Archer, left!'], trap: ['Trap! Stay back.', 'Spikes ahead.'], loot: ['Oh, shiny.'], low: ['Need a breather!'], rise: ['It moved!'], bash: ['Pinned!'], cage: ['On the cage!', 'Hang on!'], dodge: ['Whoa!']},
+  mage:   {fight: ['Let it burn.', 'Stand clear!'], loot: ['Fascinating...'], low: ['Not my best day.'], rise: ['Ah. Not dead.'], burst: ['Now! Emberlance!', 'It is open!'], dodge: ['My knees!'], caged: ['Get me out of this!']},
+  cleric: {fight: ['Light keep us.', 'I have you.'], low: ['Mend yourselves, I am spent!'], key: ['Blessed be.'], rise: ['Back to your rest!'], ward: ['Brace! Light shield us!'], cleanse: ['Hold still, I have you.'], caged: ['Help!']}
+};
+/* what each hero likes to poke at, and how strongly */
+const CURIOUS = {
+  knight: {rack: 1, stand: 1, tomb: .3, coffin: .25, dead: .5, crate: .25, barrel: .25, gold: .6},
+  ranger: {dead: 1, urn: .8, crate: .7, barrel: .7, sacks: .5, bunk: .7, gold: 1, tomb: .45, coffin: .4, rack: .4},
+  mage:   {books: 1, desk: 1, tomb: .8, coffin: .6, altar: .35, urn: .45, dead: .5, gold: .5},
+  cleric: {altar: 1, dead: .8, coffin: .45, tomb: .45, sacks: .6, crate: .5, barrel: .4, bunk: .4, urn: .4, gold: .4}
+};
+/* what searching each kind of thing can turn up */
+const OUTCOME = {
+  urn: [['gold', 5], ['nothing', 2], ['supply', 2], ['item', 1]],
+  crate: [['supply', 6], ['nothing', 3], ['item', .7]], barrel: [['supply', 5], ['nothing', 4], ['item', .4]], sacks: [['supply', 5], ['nothing', 5]],
+  tomb: [['item', 3.5], ['gold', 2.5], ['nothing', 2], ['rise', 2]], coffin: [['item', 2.5], ['gold', 2], ['nothing', 2.5], ['rise', 3]],
+  dead: [['item', 7], ['gold', 3]], gold: [['hoard', 1]], books: [['nothing', 5], ['scroll', 3], ['lore', 2]], desk: [['nothing', 3], ['scroll', 2], ['gold', 2], ['lore', 2]],
+  cache: [['hoard', 2], ['item', 3], ['supply', 1]], altar: [['bless', 1]], bunk: [['nothing', 5], ['gold', 3], ['supply', 2]], rack: [['weapon', 4], ['nothing', 6]], stand: [['armour', 4], ['nothing', 6]]
+};
+const WORK = {cache: [1, 1.4, 'rummage'], urn: [.6, .9, 'smash'], crate: [.8, 1.1, 'smash'], barrel: [.9, 1.2, 'smash'], sacks: [1, 1.4, 'rummage'], tomb: [2.2, 3, 'pry'], coffin: [1.6, 2.2, 'pry'],
+  dead: [1.8, 2.6, 'rummage'], gold: [1.4, 1.8, 'rummage'], books: [1.6, 2.4, 'browse'], desk: [1.4, 2, 'browse'], altar: [2.2, 2.8, 'pray'], bunk: [1, 1.4, 'rummage'], rack: [.9, 1.2, 'rummage'], stand: [.9, 1.2, 'rummage']};
+const NOTHING = {urn: ['Only ash.', 'Ash and a button.'], crate: ['Rotten straw.', 'Empty.'], barrel: ['Sour wine. Undrinkable.', 'Empty.'], sacks: ['Mouldy grain.'], tomb: ['Dust and bones.', 'Already robbed.'],
+  coffin: ['Just bones.', 'Empty. Odd.'], books: ['Damp, unreadable.', 'Tax records. Six hundred years of them.'], desk: ['Dried ink.', 'Nothing useful.'], bunk: ['Fleas.', 'Nothing.'], rack: ['Rusted through.'], stand: ['Rusted through.']};
+const LORE = ['"The Warden does not sleep. It waits."', '"Third bell: the low doors are sealed. Do not open them."', '"Whoever reads this, I left the key with the dead."',
+  '"Count the stairs going down. Count them again coming up."', '"The ash was here before the crypt."', '"Day nine. The torches light themselves now."', '"Bury them face down, so they dig the wrong way."'];
+const SUPPLY = {pot_hp: 'a healing draught', bandage: 'clean bandages', bread: 'bread, still good', torch: 'a torch', pot_mp: 'a mana draught', bomb: 'a powder bomb'};
+
+const WALK = .72;
+/* a floor never runs past this: 10 minutes for the first, a little more per depth, 15 at most */
+export const floorMax = idx => Math.min(15, 10 + 1.5*idx) * 60;
+
+export function newRun(opts){
+  const seed = opts.seed >>> 0;
+  const run = {
+    seed, grade: opts.grade || 8, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0,
+    level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
+    best: opts.best || null, arena: false, xpLog: [],
+    name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
+    heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
+    supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3},
+    gold: 0, slain: 0, items: [], upgrades: 0, state: 'run', busy: null, lastCamp: -999, fade: 0, nextId: 1, keyHeld: false, gateOpen: false,
+    stance: opts.stance || 'Steady', deathmark: false, result: null,
+    heard: new Set(opts.heard || []), talk: {cur: null, next: 6, themes: new Set(), solo: new Set()}, ctx: [],
+    know: Object.assign({}, opts.know || {}), met: new Set(), zones: [], nextZone: 1,
+    charter: Object.assign({}, CHARTER, (opts.guild && opts.guild.charter) || {}), bonds: Object.assign({}, (opts.guild && opts.guild.bonds) || {}),
+    memory: ((opts.guild && opts.guild.memory) || []).slice(-12), bb: [], notables: [], focus: (opts.guild && opts.guild.focus) || {},
+    stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}
+  };
+  // a longer dungeon is packed for: draughts, bandages and bread for every floor past the third
+  if (run.floors > 3){ const k = run.floors / 3; for (const key of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch']) run.supplies[key] = Math.round(run.supplies[key]*k); }
+  run.gs = powerAt(run.level) / 720;                                  // gold found grows with the dungeon's level
+  run.ns = numScale(run.level);                                       // the size of the numbers on screen
+  // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
+  run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(8, run.grade))].bossF : 1;
+  // another guild's party came in by the same entrance
+  if (opts.rival){ run.rival = opts.rival; if (opts.rival.kind === 'help') run.bossF *= .85; }
+  run.bossName = ({boss: 'The Bone Warden', gravecaller: 'The Gravecaller', sentinel: 'The Ashen Sentinel'})[run.finalBoss];
+  const party = opts.party || (opts.guild && opts.guild.party) || [
+    {name: 'Brann', cls: 'knight'}, {name: 'Wren', cls: 'ranger'}, {name: 'Odrin', cls: 'mage'}, {name: 'Sefa', cls: 'cleric'}].map(p => Object.assign(p, {lv: run.level}));
+  const gr = rng(hashSeed(seed, 'kit'));
+  party.forEach((p, i) => {
+    const c = CLASSES[p.cls];
+    const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
+      hp: c.hp, maxHp: c.hp, mult: 1, cd: 0, cd2: 0, cd3: 0, alive: true, downed: false, dead: false, facing: 1, path: null, pathT: 0,
+      anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null,
+      gear: kitFor(opts, p, gr, Math.min(p.lv || run.level, run.level)), acumen: opts.acumen != null ? opts.acumen : Math.min(.97, (p.acumen || ACUMEN[p.name] || .65) + Math.min(.15, (opts.growth || {})[p.name] || 0)), baseAcumen: p.acumen || ACUMEN[p.name] || .65,
+      bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null,
+      fol: {phase: gr() * 6.28, rate: .5 + gr()*.35, side: gr() < .5 ? -1 : 1, spd: .94 + gr()*.12, look: 0, gap: gr()*.3}};
+    if (opts.gearBoost) for (const sl of SLOTS) h.gear[sl].power = Math.round(h.gear[sl].power * opts.gearBoost);
+    if (p.traits) h.traits = p.traits;
+    const gh = opts.guild && opts.guild.heroes && opts.guild.heroes[p.name];
+    h.mood = gh && gh.mood != null ? gh.mood : restingMood(h);
+    if (gh && (gh.injuredUntil || 0) > 0 && opts.guild.woundedIn && opts.guild.woundedIn.includes(p.name)){ h.mood -= .2; h.hpStart = .7; }
+    refresh(run, h); h.hp = Math.round(h.maxHp*(h.hpStart || 1));
+    run.heroes.push(h);
+  });
+  // the road: an ambush leaves the party bruised, a pedlar sells them draughts
+  const mods = opts.guild && opts.guild.mods;
+  if (mods){ if (mods.hp) for (const h of run.heroes) h.hp = Math.min(h.hp, Math.round(h.maxHp*mods.hp)); if (mods.pot) run.supplies.pot_hp += mods.pot; }
+  if (!run.best && opts.guild && opts.guild.best) run.best = opts.guild.best;
+  run.order = run.heroes.slice(1).map(h => h.id);
+  enterFloor(run, 0);
+  run.stance = run.charter.temperament;
+  logLine(run, `The Steward sends the party into the ${run.name}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
+  if (run.rival) logLine(run, ({help: `${run.rival.name}'s party is working these halls too. They offer to take the boss on together, for a share.`, race: `${run.rival.name} came in by the same door. It's a race for the vault.`, rescue: `Cries from below: a ${run.rival.name} party is trapped somewhere down there.`})[run.rival.kind], 'warn');
+  return run;
+}
+/* the guild's own gear for this hero if the guild has kitted them out before, a starter kit otherwise */
+function kitFor(opts, p, gr, level){
+  const kit = starterKit(gr, p.cls, level);                      // always rolled, so the dice that follow stay the same either way
+  const mine = opts.guild && opts.guild.heroes && opts.guild.heroes[p.name] && opts.guild.heroes[p.name].gear;
+  if (!mine) return kit;
+  const g = JSON.parse(JSON.stringify(mine)); for (const sl of SLOTS) if (!g[sl]) g[sl] = kit[sl];
+  return g;
+}
+function refresh(run, h){
+  const m = gearScore(h) / (powerAt(run.level)*.82), frac = h.maxHp ? h.hp / h.maxHp : 1;
+  const {st, uq} = gearStats(h); h.st = st; h.uq = uq;
+  for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }    // milestone perks: part of the hero, not the gear
+  h.lvF = levelFactor(h.lv || run.level, run.level);
+  h.mult = m; h.maxHp = Math.round(CLASSES[h.cls].hp * (.55 + .45*m) * (1 + st.hp) * (hasTrait(h, 'strong') ? 1.05 : 1) * h.lvF); h.hp = Math.round(h.maxHp * frac); h.power = Math.round(gearScore(h));
+}
+const has = (h, u) => !!(h && h.uq && h.uq.has(u));
+/* what a hero's gear is worth in a fight, as two numbers a boss can match: how hard they hit and how much they can take.
+   1.0 is a hero in plain gear at the contract's grade. */
+function heroOffense(run, h){
+  const st = h.st || {}, c = CLASSES[h.cls];
+  const crit = .18 + (st.crit || 0) + (has(h, 'unwritten') ? .1 : 0), cm = (has(h, 'gauntlets') ? 2.4 : 1.9) + (st.critDmg || 0);
+  return h.mult * (1 + (st.dmg || 0) + .7*(st.boss || 0) + .2*(st.adds || 0) + .2*(st.stagger || 0) + .5*(st.pierce || 0)*(1 - (c.role === 'healer' ? 1 : 0)))
+    * (1 + (st.aspd || 0) + (has(h, 'endless') ? .15 : 0)) * (1 + crit*(cm - 1)) / (1 + .18*.9) * (has(h, 'kingsbane') ? 1.2 : 1) * (1 + .5*(st.cdr || 0));
+}
+function heroDefense(run, h){
+  const st = h.st || {}, c = CLASSES[h.cls], arm = Math.min(.6, c.armour + (st.armour || 0));
+  return (h.maxHp / (c.hp * (h.lvF || 1))) / .95 * (1 - c.armour) / (1 - arm) * (1 + 4*(st.leech || 0) + .6*(st.mend || 0) + .6*(st.block || 0) + (has(h, 'orra') ? .25 : 0) + .3*(st.thorns || 0) + .25*(st.potion || 0) + .4*(st.heal || 0) + .3*(st.ward || 0) + (has(h, 'hollowmere') ? .15 : 0));
+}
+function partyStrength(run){
+  const hs = standing(run).length ? standing(run) : run.heroes;
+  const off = hs.reduce((a, h) => a + heroOffense(run, h), 0) / hs.length, def = hs.reduce((a, h) => a + heroDefense(run, h), 0) / hs.length;
+  // gear's offence compounds (faster kills mean fewer mechanics and no enrage), so the boss leans a little further into it
+  return {off: Math.max(.5, Math.pow(off, 1.35)), def: Math.max(.5, Math.pow(def, 1.1)), adds: Math.max(.5, Math.sqrt(off*def))};
+}
+const stat = (h, k) => (h && h.st && h.st[k]) || 0;
+const cdMul = h => 1 - Math.min(.4, stat(h, 'cdr'));
+
+function enterFloor(run, idx){
+  run.floorIdx = idx;
+  // how deep this floor counts for foes and bosses: a long dungeon is longer, not harder at the bottom than a 3-floor one
+  run.dep = idx * Math.min(1, 2 / Math.max(1, run.floors - 1));
+  const d = run.d = generateFloor(run.seed, idx, {floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts});
+  run.explored = new Uint8Array(d.W*d.H); run.visible = new Uint8Array(d.W*d.H);
+  run.roomSeen = new Uint8Array(d.rooms.length);
+  run.keyHeld = false; run.gateOpen = false; run.gateApproach = null; run.goal = null;
+  run.foes = []; run.shots = []; run.drops = []; run.busy = null; run.floorStart = run.t; run.trail = [];
+  if (idx > 0 && run.bb) note(run, 'new_floor', {floor: idx + 1});
+  if (idx > 0) earn(run, XPW.floor);
+  run.descending = false; run.engaging = false; run.stairsSeen = false; run.arenaSeen = false; run.heading = [1, 1]; run.zones = [];
+  run.partyPower = run.heroes.reduce((a, h) => a + kitValue(h), 0) / run.heroes.length;
+  const scale = 1 + .28*run.dep;
+  for (const f of d.foes) spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt});
+  run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5;
+    if (!passable(d, Math.floor(h.x), Math.floor(h.y))){ h.x = h.px = sx; h.y = h.py = sy; } h.path = null; h.act = null; });
+  reveal(run);
+  run.events.push({type: 'floor', floor: idx});
+  if (idx > 0) logLine(run, `Floor ${idx + 1} of ${run.floors}.`);
+  if (d.lastFloor) logLine(run, 'The air turns cold. Something old waits below.', 'warn');
+}
+function spawnFoe(run, kind, x, y, room, o){
+  const k = FOES[kind], scale = o.scale || 1 + .28*run.dep;
+  let hp = k.hp*scale, sc = scale, f0gear = 1;
+  if (k.kit){
+    // a boss grows with the contract's grade and depth, and matches the party's gear: its health follows how hard the party
+    // hits, its blows follow how much the party can take. Gear makes the fight faster; it never makes it safer.
+    const grade = run.bossF, P = partyStrength(run);
+    hp = k.hp * grade * (1 + .3*run.dep) * P.off * tune(k.kit, 'hp'); sc = grade * (1 + .15*run.dep) * P.def * tune(k.kit, 'dmg');
+    o.p0 = P; f0gear = P.adds;
+  }
+  const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
+    hp: Math.round(hp), maxHp: Math.round(hp), scale: sc, cd: run.r.range(0, 1), cd2: 4, alive: true, aware: !!o.aware, facing: -1,
+    boss: !!o.boss, elite: !!o.elite, lt: !!o.lt, kit: k.kit, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0};
+  f.gearF = f0gear; if (o.p0) f.p0 = o.p0; if (k.kit || o.boss) f.home = [x, y];
+  if (k.kit){ f.ft = 0; f.tm = {}; f.cast = null; f.stagger = 0; f.immune = false; f.shield = 0; f.mode = null; f.phase = 1;
+    f.gates = k.kit === 'warden' ? [.7, .4] : []; }
+  run.foes.push(f); return f;
+}
+
+/* ------------------------------------------------------------------ helpers */
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const living = arr => arr.filter(e => e.alive);
+const standing = run => run.heroes.filter(h => h.alive && !h.downed);
+function logLine(run, text, kind){ run.log.push({t: run.t, text, kind: kind || ''}); if (run.log.length > 80) run.log.shift(); run.events.push({type: 'log', text, kind}); }
+function bubble(run, h, text, t){ run.bubbles = run.bubbles.filter(b => b.id !== h.id); run.bubbles.push({id: h.id, text, t: t || Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055))}); }
+/* barks draw from the cosmetic stream so talk never shifts the simulation's own dice */
+function say(run, h, key){ const set = BARK[h.cls] && BARK[h.cls][key]; if (!set) return; const t = run.br.pick(set); if (run.bubbles.some(b => b.id === h.id)) return; bubble(run, h, t, 2.2); }
+function roll(run, [a, b]){ return Math.round(a + run.r() * (b - a)); }
+function leader(run){ return standing(run).find(h => h.cls === 'knight') || standing(run)[0]; }
+function cellRoom(run, x, y){ return run.d.roomOf[Math.floor(y)*run.d.W + Math.floor(x)]; }
+function avgHp(run){ const st = standing(run); return st.reduce((a, h) => a + h.hp/h.maxHp, 0) / Math.max(1, st.length); }
+function ctx(run, tag, pri, secs){ run.ctx = run.ctx.filter(c => c.tag !== tag); run.ctx.push({tag, pri, until: run.t + (secs || 8)});
+  if (pri >= 4 && run.talk.cur && run.talk.cur.pri < pri) run.talk.cur.cut = true; }
+
+function reveal(run){
+  const d = run.d; run.visible.fill(0);
+  for (const h of standing(run)){
+    const R = 5.5, x0 = Math.floor(h.x), y0 = Math.floor(h.y);
+    for (let y = y0 - 6; y <= y0 + 6; y++) for (let x = x0 - 6; x <= x0 + 6; x++){
+      if (x < 0 || y < 0 || x >= d.W || y >= d.H) continue;
+      if (Math.hypot(x + .5 - h.x, y + .5 - h.y) > R) continue;
+      const i = y*d.W + x; run.visible[i] = 1; run.explored[i] = 1;
+    }
+    const rm = cellRoom(run, h.x, h.y);
+    if (rm >= 0 && !run.roomSeen[rm]){
+      run.roomSeen[rm] = 1; const R2 = d.rooms[rm]; run.stats.rooms++; earn(run, XPW.room);
+      for (let y = R2.y - 1; y <= R2.y + R2.h; y++) for (let x = R2.x - 1; x <= R2.x + R2.w; x++) run.explored[y*d.W + x] = 1;
+      if (R2.type === 'key') logLine(run, 'A key rests on a pedestal here.');
+      if (R2.type === 'vault') logLine(run, 'The vault. Its chest is still sealed.');
+      if (R2.type === 'boss' && !run.arenaSeen){ run.arenaSeen = true; logLine(run, `${run.bossName} waits in its lair.`, 'warn'); }
+      if (['crypt', 'library', 'armoury', 'shrine', 'guard', 'vault'].includes(R2.type)) ctx(run, R2.type, 1, 10);
+      if (R2.type === 'shrine') ctx(run, 'water', 1, 10);
+      decide(run);
+    }
+    if (rm >= 0 && d.rooms[rm].type === 'boss' && !run.arena && run.engaging){
+      run.arena = true;
+      if (run.deathmarkOn){ run.deathmark = true; logLine(run, 'Deathmark battle: the Steward commits the party. Anyone who falls here is lost.', 'warn'); run.events.push({type: 'deathmark'}); }
+      else { logLine(run, `The party goes in after ${run.bossName.replace(/^The /, 'the ')}.`, 'warn'); run.events.push({type: 'arena'}); }
+      for (const f of run.foes) if (f.alive && f.room === rm) f.aware = true;
+    }
+  }
+  if (d.stairs && !run.stairsSeen && run.explored[Math.floor(d.stairs[1])*d.W + Math.floor(d.stairs[0])]){ run.stairsSeen = true; logLine(run, 'Stairs lead further down.'); decide(run); }
+}
+
+/* ------------------------------------------------------------------ deciding when this floor is done */
+function decide(run, force){
+  if (run.descending || run.engaging) return;
+  const d = run.d, known = d.lastFloor ? run.arenaSeen : run.stairsSeen;
+  if (!known) return;
+  const rooms = d.rooms.filter(rm => rm.type !== 'vault'), frac = rooms.filter(rm => run.roomSeen[rm.id]).length / rooms.length;
+  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx), hp = avgHp(run);
+  let p = (.03 + .6*frac*frac + .6*ft*ft) * ({Bold: 1.35, Steady: 1, Careful: .75})[run.charter.temperament];
+  if (run.keyHeld && !run.gateOpen && d.gates.some(([x, y]) => run.explored[y*d.W + x])) p *= .4;   // a known vault and the key in hand: open it first
+  const T0 = run.charter.temperament; if (hp < (d.lastFloor ? (T0 === 'Bold' ? .6 : T0 === 'Careful' ? .8 : .7) : (T0 === 'Bold' ? .38 : T0 === 'Careful' ? .55 : .45))) p *= .35;                                                     // patch up before the next fight
+  if (force || ft > .82) p = 1;
+  if (run.r() >= p) return;
+  const L = leader(run);
+  if (d.lastFloor){ run.engaging = true; logLine(run, `The party makes ready to face ${run.bossName.replace(/^The /, 'the ')}.`, 'warn'); ctx(run, 'boss', 5, 12); }
+  else { run.descending = true; logLine(run, `${L ? L.name : 'The party'} decides they have seen enough of this floor.`); ctx(run, 'descend', 5, 10); }
+  run.goal = null;
+}
+
+/* ------------------------------------------------------------------ the leader's goals */
+function frontier(run, L){
+  const d = run.d, W = d.W, sx = Math.floor(L.x), sy = Math.floor(L.y);
+  const g = new Int16Array(W*d.H).fill(-1); const q = [sy*W + sx]; g[q[0]] = 0;
+  let best = null, found = 0;
+  const [hx, hy] = run.heading;
+  for (let qi = 0; qi < q.length && found < 80; qi++){
+    const i = q[qi], x = i % W, y = (i / W) | 0;
+    let edge = false;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = x + dx, ny = y + dy, j = ny*W + nx;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= d.H) continue;
+      if (!run.explored[j] && (d.tiles[j] === T.FLOOR || d.tiles[j] === T.STAIRS)) edge = true;
+      if (g[j] < 0 && passable(d, nx, ny, run.gateOpen)){ g[j] = g[i] + 1; q.push(j); } }
+    if (edge && g[i] > 1){
+      found++;
+      const vx = x + .5 - L.x, vy = y + .5 - L.y, vl = Math.hypot(vx, vy) || 1, cos = (vx*hx + vy*hy) / vl;
+      const rm = d.roomOf[i], fresh = rm >= 0 && !run.roomSeen[rm] && d.rooms[rm].type !== 'boss' ? -2.5 : 0;
+      const sc = g[i] + 3*(1 - cos) + fresh;
+      if (!best || sc < best.sc) best = {x: x + .5, y: y + .5, i, sc};
+    }
+  }
+  return best;
+}
+function stillFrontier(run, i){ const d = run.d, W = d.W, x = i % W, y = (i / W) | 0;
+  for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const j = (y + dy)*W + x + dx; if (!run.explored[j] && (d.tiles[j] === T.FLOOR || d.tiles[j] === T.STAIRS)) return true; } return false; }
+function pickGoal(run){
+  const d = run.d, L = leader(run); if (!L) return null;
+  // loot lying where we can see it
+  for (const dr of run.drops) if (!dr.taken && !dr.claim && run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)] && Math.hypot(dr.x - L.x, dr.y - L.y) < 7) return {x: dr.x, y: dr.y, why: 'loot', drop: dr, near: .6};
+  const keyProp = d.props.find(p => p.key && !p.taken);
+  if (keyProp && run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] && !run.descending) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};
+  if (run.keyHeld && !run.gateOpen && d.gates.some(([x, y]) => run.explored[y*d.W + x])){
+    if (!run.gateApproach){
+      for (const [gx, gy] of d.gates){ for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x = gx + dx, y = gy + dy;
+        if (!passable(d, x, y) || d.roomOf[y*d.W + x] === d.vault) continue;
+        if (findPath(d, L.x, L.y, x + .5, y + .5)){ run.gateApproach = {x: x + .5, y: y + .5}; break; } } if (run.gateApproach) break; }
+    }
+    if (run.gateApproach) return {x: run.gateApproach.x, y: run.gateApproach.y, why: 'gate', near: .9};
+  }
+  const chest = d.props.find(p => p.chest && !p.opened);
+  if (chest && run.gateOpen) return {x: chest.x, y: chest.y, why: 'chest', near: 1.35};
+  if (run.descending && d.stairs) return {x: d.stairs[0] + .5, y: d.stairs[1], why: 'stairs', near: .8};
+  if (run.engaging) return arenaGoal(run);
+  const f = frontier(run, L);
+  if (f) return {x: f.x, y: f.y, why: 'explore', cell: f.i, near: .8};
+  // nothing left to see: time to go on
+  decide(run, true);
+  if (run.descending && d.stairs) return {x: d.stairs[0] + .5, y: d.stairs[1], why: 'stairs', near: .8};
+  if (run.engaging) return arenaGoal(run);
+  return null;
+}
+
+/* the Deathmark: go to the boss wherever it stands now, not just to its room */
+function arenaGoal(run){
+  const d = run.d, rm = d.rooms.find(q => q.type === 'boss'), b = run.foes.find(f => f.alive && f.boss);
+  if (b && Math.hypot(b.x - rm.cx, b.y - rm.cy) > 3) return {x: b.x, y: b.y, why: 'arena', room: rm.id, near: 2.5};
+  return {x: rm.cx, y: rm.cy + 1.5, why: 'arena', room: rm.id, near: 2.5};
+}
+/* ------------------------------------------------------------------ movement */
+function moveToward(run, e, tx, ty, speed, opts){
+  const d = run.d;
+  if (e.rooted) return false;                                  // holding just outside a marked area
+  const need = !e.path || e.pathT <= 0 || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
+  if (need){
+    const knownTraps = run.d.traps.filter(t => t.seen);
+    e.path = findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, cost: knownTraps.length ? (x, y) => knownTraps.some(t => Math.floor(t.x) === x && Math.floor(t.y) === y) ? 12 : 0 : null});
+    e.pathT = .6 + run.r() * .3; e.pathGoal = [tx, ty];
+  }
+  let nx = tx, ny = ty;
+  if (e.path && e.path.length){
+    while (e.path.length > 1 && Math.hypot(e.path[0][0] - e.x, e.path[0][1] - e.y) < .35) e.path.shift();
+    [nx, ny] = e.path[0];
+    if (e.path.length === 1 && Math.hypot(tx - e.x, ty - e.y) < 1.5){ nx = tx; ny = ty; }
+  }
+  const dx = nx - e.x, dy = ny - e.y, l = Math.hypot(dx, dy);
+  if (l < .05) return true;
+  if (e.team === 0) speed *= 1 + stat(e, 'move') + (has(e, 'treads') ? .15 : 0);
+  const step = Math.min(l, speed*DT);
+  tryMove(run, e, dx/l*step, dy/l*step);
+  if (Math.abs(dx - dy) > .08) e.facing = (dx - dy) > 0 ? 1 : -1;   // screen-space facing in the isometric view
+  e.anim.walk += step;
+  return Math.hypot(tx - e.x, ty - e.y) < (opts && opts.near || .4);
+}
+function tryMove(run, e, dx, dy){
+  const d = run.d, ok = (x, y) => passable(d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y);
+  const r = .28;
+  const free = (x, y) => ok(x - r, y - r) && ok(x + r, y - r) && ok(x - r, y + r) && ok(x + r, y + r);
+  if (!ok(e.x, e.y)){ e.x += dx; e.y += dy; return; }            // standing inside something solid: walk out of it
+  if (!free(e.x, e.y) || free(e.x + dx, e.y + dy)){ if (passable(d, Math.floor(e.x + dx), Math.floor(e.y + dy), run.gateOpen)){ e.x += dx; e.y += dy; } return; }
+  if (free(e.x + dx, e.y)){ e.x += dx; return; }
+  if (free(e.x, e.y + dy)){ e.y += dy; return; }
+  // snagged on a corner: ease toward the middle of the current cell so the next step clears it
+  const cx = Math.floor(e.x) + .5, cy = Math.floor(e.y) + .5, k = Math.hypot(dx, dy);
+  if (Math.abs(dx) >= Math.abs(dy)) e.y += Math.sign(cy - e.y)*Math.min(Math.abs(cy - e.y), k);
+  else e.x += Math.sign(cx - e.x)*Math.min(Math.abs(cx - e.x), k);
+}
+function solidAt(run, x, y){ return !!run.d.block[Math.floor(y)*run.d.W + Math.floor(x)]; }
+function separate(run){
+  const all = [...standing(run), ...living(run.foes).filter(f => f.kind !== 'cage')];
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++){
+    const a = all[i], b = all[j], allies = a.team === b.team && a.team === 0;
+    const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy), m = (a.boss || b.boss) ? 1.0 : allies ? .48 : .62;
+    if (l > 0 && l < m){ const push = (m - l)/2*(allies ? .25 : .5), L = run.leaderRef;
+      if (!(allies && a === L)) tryMove(run, a, -dx/l*push*(allies && b === L ? 2 : 1), -dy/l*push*(allies && b === L ? 2 : 1));
+      if (!(allies && b === L)) tryMove(run, b, dx/l*push*(allies && a === L ? 2 : 1), dy/l*push*(allies && a === L ? 2 : 1)); }
+  }
+}
+/* a point on the leader's recent path, `back` tiles behind them, with the path's direction there */
+function trailAt(run, L, back){
+  let acc = 0, px = L.x, py = L.y;
+  for (let i = run.trail.length - 1; i >= 0; i--){ const p = run.trail[i], seg = Math.hypot(p.x - px, p.y - py);
+    if (seg > 0 && acc + seg >= back){ const k = (back - acc) / seg; return {x: px + (p.x - px)*k, y: py + (p.y - py)*k, dx: (px - p.x)/seg, dy: (py - p.y)/seg}; }
+    acc += seg; px = p.x; py = p.y; }
+  return {x: px, y: py, dx: run.heading[0], dy: run.heading[1]};
+}
+
+/* ------------------------------------------------------------------ gear */
+function lootRarity(run, table){
+  const bump = run.floorIdx*.04 + standing(run).reduce((a, h) => a + stat(h, 'find'), 0)/4, r = run.r();
+  for (const [rar, p] of table){ if (r < p + (rar === 'unc' ? -bump : 0) + (rar === 'leg' || rar === 'epi' ? bump/2 : 0)) return capRarity(run.grade, rar); }
+  return capRarity(run.grade, 'rar');
+}
+function newItem(run, rar, want){
+  // most finds suit someone in the party
+  if (!want && run.r() < .75){ const h = run.r.pick(standing(run).length ? standing(run) : run.heroes), k = KIT[h.cls], slot = run.r.pick(SLOTS);
+    want = {slot, kind: slot === 'weapon' ? run.r.pick(k.weapon) : slot === 'offhand' ? run.r.pick(k.offhand) : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? k.armour : slot}; }
+  const it = makeItem(run.r, run.level, run.floorIdx, rar, want); it.id = run.nextId++; return it;
+}
+/* a hero comes by an item: wear it if it is better, hand it to whoever it suits best, or bag it for the guild */
+function obtain(run, finder, it){
+  const cands = standing(run).filter(h => canUse(h.cls, it, h.lv)).map(h => { const sl = slotFor(h, it); return {h, sl, up: score(it, h.cls) - score(h.gear[sl], h.cls)}; }).filter(c => c.up > 0).sort((a, b) => b.up - a.up);
+  if (!cands.length){ run.items.push(it); logLine(run, `${finder.name} bags the ${it.name} for the guild.`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : ''); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }
+  let pick = cands[0]; const mine = cands.find(c => c.h === finder);
+  if (mine && (mine.up >= pick.up*.6 || run.r() < .3)) pick = mine;
+  const h = pick.h, old = h.gear[pick.sl];
+  h.gear[pick.sl] = it; if (old) run.items.push(old); refresh(run, h); run.upgrades++;
+  run.events.push({type: 'equip', id: h.id, n: pick.up, ic: it.ic, rar: it.rar, drop: it, from: finder.id});
+  note(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]}); moodEvent(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', h);
+  if (h !== finder) bondEvent(run, finder, h, .012);
+  if ((it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc') && hasTrait(h, 'greedy')) for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, -.025);   // nobody likes watching the greedy one gloat
+  if (h === finder){ logLine(run, `${h.name} puts on the ${it.name} (+${pick.up} power).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
+    bubble(run, h, run.br.pick(EQUIP.self[LETTER[h.cls]])); }
+  else { logLine(run, `${finder.name} hands the ${it.name} to ${h.name} (+${pick.up} power).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
+    bubble(run, finder, run.br.pick(EQUIP.give[LETTER[finder.cls]]).replace('{to}', h.name));
+    run.later = run.later || []; run.later.push({t: run.t + 2.2, id: h.id, text: run.br.pick(EQUIP.thanks[LETTER[h.cls]])}); }
+  ctx(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'loot' : 'equip', 2, 8);
+}
+
+/* ------------------------------------------------------------------ experience
+   XP is earned from what the party does (kills, rooms, caches, floors, the win) and shared by everyone still in it; a
+   downed hero keeps 60%. A level gained mid-contract counts at once: health, damage and healing rise with it. */
+function earn(run, w){
+  if (!w) return; run.stats.xp += w;
+  const u = xpUnit(run.level);
+  for (const h of run.heroes){ if (h.dead) continue;
+    h.xp = (h.xp || 0) + w*u*(h.downed ? .6 : 1)*xpShare(h.lv, run.level, run.best);
+    while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; levelUp(run, h); } }
+}
+function levelUp(run, h){
+  run.stats.levels++;
+  let perk = null;
+  if (h.lv % 10 === 0){ perk = pickPerk(h, h.lv); h.perks.push(perk); }
+  refresh(run, h);
+  run.events.push({type: 'levelup', id: h.id, lv: h.lv, perk});
+  logLine(run, `${h.name} reaches level ${h.lv}!` + (perk ? ` They take ${LV_PERKS[perk][0]}.` : ''), 'gold');
+  run.later = run.later || []; run.later.push({t: run.t + .6, id: h.id, text: run.br.pick(['I can feel it. Stronger.', 'Level ' + h.lv + '!', 'Getting the hang of this.', 'Ha! Better.', 'That one counted.'])});
+}
+
+/* ------------------------------------------------------------------ combat */
+function hurt(run, src, tgt, amount, kind){
+  if (!tgt.alive || tgt.downed) return;
+  const k = tgt.team === 0 ? CLASSES[tgt.cls] : FOES[tgt.kind];
+  // mechanics, rot and thorns land as a share of health: armour and gear do not soften them, only a ward does
+  const raw = kind === 'mech' || kind === 'rot' || kind === 'thorns';
+  if (tgt.immune){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; }
+  const hero = src && src.team === 0 ? src : null;
+  if (hero && !raw) amount *= hero.lvF || 1;                       // a hero above the dungeon's level hits harder, one below softer
+  const arm = tgt.team === 0 ? Math.min(.6, (k.armour || 0) + stat(tgt, 'armour')) : (k.armour || 0) * (1 - Math.min(.6, stat(hero, 'pierce')));
+  let dmg = raw ? Math.round(amount) : Math.max(1, Math.round(amount * (1 - arm)));
+  let blocked = false, crit = false;
+  if (raw && tgt.team === 0 && kind === 'rot' && has(tgt, 'mantle')) dmg = Math.round(dmg*.5);
+  if (!raw){
+    if (k.block && run.r() < k.block){ dmg = Math.round(dmg*.3); blocked = true; }
+    // a hero's shield: a share of melee blows turned aside, and the Wall of Saint Orra turns one in five completely
+    if (tgt.team === 0 && kind === 'melee' && src){ if (has(tgt, 'orra') && run.r() < .2){ dmg = 0; blocked = true; } else if (stat(tgt, 'block') && run.r() < stat(tgt, 'block')){ dmg = Math.round(dmg*.4); blocked = true; }
+      if (stat(tgt, 'thorns') && dmg > 0) src.thornsDue = (src.thornsDue || 0) + dmg*stat(tgt, 'thorns'); }
+    if (hero){
+      const cc = .18 + stat(hero, 'crit') + (has(hero, 'unwritten') && (kind === 'shot' || kind === 'fire') && hero.cls === 'mage' ? .15 : 0);
+      crit = run.r() < cc; if (crit) dmg = Math.round(dmg*((has(hero, 'gauntlets') ? 2.4 : 1.9) + stat(hero, 'critDmg')));
+      const big = tgt.kit || tgt.boss;
+      dmg = Math.round(dmg*(1 + stat(hero, 'dmg') + (big ? stat(hero, 'boss') + (has(hero, 'kingsbane') ? .3 : 0) + (hasTrait(hero, 'glory') ? .05 : 0) : stat(hero, 'adds')) + (tgt.stagger > 0 ? stat(hero, 'stagger') : 0) + ((hero.mood || 0) > .55 ? .03 : 0)));
+    }
+    if (tgt.stagger > 0) dmg = Math.round(dmg*1.6);
+    if (tgt.kit === 'gravecaller' && run.foes.filter(q => q.alive && q.summoned === tgt.id).length >= 2) dmg = Math.round(dmg*.5);   // its servants soak the blows
+    if (tgt.mode === 'bulwark' && src && src.team === 0){ dmg = Math.round(dmg*.5); hurt(run, null, src, src.maxHp*.06, 'thorns'); teach(run, src, 'bulwark', .5); }
+  }
+  if (tgt.team === 0 && tgt.ward > 0){ const a = Math.min(tgt.ward, dmg); tgt.ward -= a; dmg -= a; }
+  if (hero && !raw && stat(hero, 'leech') && dmg > 0 && hero.alive && !hero.downed) hero.hp = Math.min(hero.maxHp, hero.hp + dmg*stat(hero, 'leech'));
+  if (tgt.team === 1 && tgt.shield > 0){ const a = Math.min(tgt.shield, dmg); tgt.shield -= a; dmg -= a; if (tgt.shield <= 0) run.events.push({type: 'shieldbreak', id: tgt.id}); }
+  let gate = false;
+  if (tgt.gates && tgt.gates.length && tgt.hp - dmg < tgt.maxHp*tgt.gates[0]){ dmg = Math.max(0, tgt.hp - Math.round(tgt.maxHp*tgt.gates[0])); gate = true; }
+  tgt.hp -= dmg; tgt.anim.hit = .25;
+  run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: dmg, crit, blocked, team: tgt.team, kind});
+  if (gate){ tgt.gates.shift(); bossGate(run, tgt); }
+  if (tgt.kind === 'cage' && tgt.hp <= 0){ freeCage(run, tgt, true); return; }
+  if (tgt.team === 1 && tgt.kind !== 'cage'){ tgt.aware = true; if (src) tgt.target = tgt.taunt > 0 ? tgt.target : src; }
+  if (tgt.team === 0 && tgt.act){ tgt.act = null; }
+  if (tgt.kit && tgt.hp > 0) bossHealthTriggers(run, tgt);
+  if (tgt.hp <= 0){
+    tgt.hp = 0;
+    if (tgt.team === 1){ tgt.alive = false; run.slain++; if (src) src.kills = (src.kills || 0) + 1; run.events.push({type: 'die', x: tgt.x, y: tgt.y, id: tgt.id});
+      if (tgt.elite) run.stats.elites++; if (tgt.lt) run.stats.lts++; if (tgt.boss) run.stats.boss++;
+      earn(run, tgt.boss ? XPW.boss : tgt.lt ? XPW.lt : tgt.elite ? XPW.elite : XPW.kill);
+      dropLoot(run, tgt);
+      if (tgt.kit) bossDown(run, tgt);
+      if (tgt.boss){ logLine(run, `${tgt.name} falls. The ${run.name} goes quiet.`, 'gold'); run.state = 'won'; run.endT = 3; }
+    } else if (has(tgt, 'hollowmere') && !tgt.spared){
+      tgt.spared = true; tgt.hp = Math.round(tgt.maxHp*.3); run.events.push({type: 'heal', x: tgt.x, y: tgt.y, n: tgt.hp, id: tgt.id}); logLine(run, `The Heart of Hollowmere keeps ${tgt.name} on their feet.`, 'gold'); moodEvent(run, 'near_death', tgt); note(run, 'hurt', {who: tgt});
+    } else {
+      tgt.downed = true; tgt.rot = null; tgt.ward = 0; run.downs = (run.downs || 0) + 1; run.events.push({type: 'down', id: tgt.id}); moodEvent(run, 'self_down', tgt); moodEvent(run, 'ally_down', tgt); note(run, 'ally_down', {who: tgt}); run.notables.push({k: 'down', who: tgt.name, floor: run.floorIdx + 1});
+      if (tgt.caged){ const c = run.foes.find(q => q.id === tgt.caged); if (c) freeCage(run, c, false); }
+      if (run.deathmark && cellRoom(run, tgt.x, tgt.y) === run.d.exit){ tgt.dead = true; logLine(run, `${tgt.name} has fallen in the Deathmark battle.`, 'bad'); }
+      else logLine(run, `${tgt.name} is down and will need weeks to recover.`, 'bad');
+      if (!standing(run).length){ run.state = 'lost'; run.endT = 3; logLine(run, 'The party is routed. The Steward calls the retreat.', 'bad'); }
+    }
+  }
+}
+function dropLoot(run, foe){
+  run.gold += Math.round((foe.boss ? 900 : foe.elite ? 60 : 15) * run.gs);
+  let rar = null;
+  if (foe.boss) rar = 'anc';
+  else { const r = run.r(); if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
+  if (!rar) return;
+  rar = capRarity(run.grade, rar);                                    // a dungeon's grade sets the best it can drop
+  const it = rar === 'anc' && foe.kind === 'boss' && run.grade >= 7 ? Object.assign(kingsbane(run.r, run.level), {id: run.nextId++}) : newItem(run, rar);
+  dropAt(run, it, foe.x, foe.y);
+}
+function dropAt(run, it, x, y){
+  let lx = x, ly = y; if (!passable(run.d, Math.floor(lx), Math.floor(ly), run.gateOpen) || solidAt(run, lx, ly)){ for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]) if (passable(run.d, Math.floor(lx) + dx, Math.floor(ly) + dy, run.gateOpen) && !solidAt(run, lx + dx, ly + dy)){ lx = Math.floor(lx) + dx + .5; ly = Math.floor(ly) + dy + .5; break; } }
+  run.drops.push(Object.assign(it, {x: lx, y: ly, taken: false}));
+}
+function shoot(run, src, tgt, kind, dmg, aoe){
+  run.shots.push({x: src.x, y: src.y, z: .8, tx: tgt.x, ty: tgt.y, target: tgt.id, kind, dmg, aoe, team: src.team, src: src.id, speed: kind === 'fireball' ? 7 : 11, life: 2});
+}
+
+function heroAct(run, h, foesNear){
+  const c = CLASSES[h.cls];
+  h.cd -= DT; h.cd2 -= DT; h.cd3 -= DT; h.bashCD -= DT; h.pinCD -= DT; h.burstCD -= DT; h.cleanseCD -= DT; h.wardCD -= DT;
+  if (h.wardT > 0){ h.wardT -= DT; if (h.wardT <= 0) h.ward = 0; }
+  h.rooted = false;
+  if (run.inFight) perceive(run, h, foesNear);
+  if (h.caged) return true;                                   // nothing to do but wait for the others
+  // a hero who knows what a marked cast does drinks before it lands, not after
+  const doom = run.foes.find(f => f.alive && f.cast && f.cast.target === h.id && f.cast.t < 1 && noticed(run, h, f.cast, castM(f.cast)) && lesson(run, h, castM(f.cast)) >= 1);
+  const potAt = ({Push: .25, Balanced: .3, Protect: .38})[run.charter.care] + (hasTrait(h, 'cautious') ? .1 : 0) - (hasTrait(h, 'brave') ? .08 : 0) + (run.charter.edicts.includes('potions') ? .12 : 0);
+  if ((h.hp < h.maxHp*potAt || (doom && h.hp < h.maxHp*.8)) && run.supplies.pot_hp > 0 && h.cd3 <= 0){ run.supplies.pot_hp--; const n = Math.round(h.maxHp*.45*(1 + stat(h, 'potion') + stat(h, 'mend'))); h.hp = Math.min(h.maxHp, h.hp + n); h.cd3 = 6; run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id, potion: true}); say(run, h, 'low'); if (run.supplies.pot_hp <= 3) note(run, 'low_potions', {n: run.supplies.pot_hp}); }
+  if (dodgeStep(run, h)) return true;                         // getting out of a marked area beats everything else
+  if (h.cls === 'knight' && braceStep(run, h, foesNear)) return true;
+  const allies = standing(run);
+  if (c.role === 'healer'){
+    // cleanse rot, shield the party before a big hit, then heal
+    if (h.cleanseCD <= 0){ const sick = allies.find(a => a.rot && noticed(run, h, a.rot, 'rot')); if (sick && dist(h, sick) < 6.5){ sick.rot = null; h.cleanseCD = 7*cdMul(h); h.anim.cast = .5; run.events.push({type: 'cleanse', id: sick.id}); say(run, h, 'cleanse'); } }
+    const cutters = allies.filter(a => (a.cls === 'knight' && a.bashCD <= 0) || (a.cls === 'ranger' && a.pinCD <= 0));
+    const marked = lesson(run, h, 'bolt') >= 1 && !cutters.length ? run.foes.find(f => f.alive && f.cast && f.cast.target && f.cast.t < 1.2 && noticed(run, h, f.cast, castM(f.cast))) : null;
+    const big = run.zones.find(z => z.big && z.t > .3 && !z.warded && noticed(run, h, z, zm(z))) || (marked && !marked.cast.warded ? marked.cast : null);
+    if (big && h.wardCD <= 0){ big.warded = true; h.wardCD = 18*cdMul(h); h.anim.cast = .6; say(run, h, 'ward');
+      for (const a of allies) if (dist(h, a) < 7){ a.ward = Math.round(a.maxHp*.22*(1 + stat(h, 'ward'))); a.wardT = 4; run.events.push({type: 'ward', id: a.id}); } }
+    if (h.cd2 <= 0){
+      const hurtAlly = allies.filter(a => a.hp < a.maxHp*(.68 + .1*Math.max(0, bond(run, h, a)))).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
+      if (hurtAlly && dist(h, hurtAlly) < 6.5){ const n = Math.round(roll(run, c.heal) * (.55 + .45*h.mult) * (h.lvF || 1) * (1 + stat(h, 'heal') + stat(hurtAlly, 'mend') + (hasTrait(h, 'pious') ? .05 : 0))); /* heals keep pace with health, not weapon power */ bondEvent(run, h, hurtAlly, .0006); hurtAlly.hp = Math.min(hurtAlly.maxHp, hurtAlly.hp + n);
+        if (has(h, 'dawnbreak')) for (const a of allies) if (a !== hurtAlly && dist(a, hurtAlly) < 2.2){ const m2 = Math.round(n*.4); a.hp = Math.min(a.maxHp, a.hp + m2); run.events.push({type: 'heal', x: a.x, y: a.y, n: m2, id: a.id, src: h.id}); } h.cd2 = c.healRate; h.anim.cast = .5;
+        run.events.push({type: 'heal', x: hurtAlly.x, y: hurtAlly.y, n, id: hurtAlly.id, src: h.id}); }
+    }
+  }
+  if (!foesNear.length) return false;
+  h.act = null;
+  // interrupts: the knight's shield bash up close, the ranger's pinning shot from range
+  if (interruptStep(run, h, foesNear)) return true;
+  let pool = foesNear.filter(f => !f.immune);
+  if (!pool.length) pool = foesNear;
+  // bone cages first, for anyone who has noticed one
+  const cage = pool.find(f => f.kind === 'cage' && noticed(run, h, f, 'prison'));
+  // a bulwarked boss bites whoever hits it: those who read it hold off
+  const holding = pool.filter(f => !(f.mode === 'bulwark' && noticed(run, h, f.bulwark, 'bulwark')));
+  if (holding.length) pool = holding;
+  else if (h.cls !== 'cleric'){ h.facing = (pool[0].x - h.x - (pool[0].y - h.y)) > 0 ? 1 : -1; return true; }
+  let tgt;
+  if (cage) tgt = cage;
+  else {
+    // when a boss is feeding on its adds, the sharp ones clear the adds first
+    const boss = pool.find(f => f.kit), adds = pool.filter(f => !f.kit && f.kind !== 'cage');
+    const E = run.charter.edicts, addsFirst = boss && !E.includes('leader') && adds.length >= (boss.kit === "gravecaller" ? 2 : 3) - (lesson(run, h, 'adds') >= 1 || E.includes('servants') ? 1 : 0) && noticed(run, h, boss, 'adds');
+    const cand = addsFirst ? adds : pool.filter(f => f.kind !== 'cage');
+    const list = cand.length ? cand : pool;
+    if (c.role === 'tank'){ tgt = list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];
+      // peel: a melee foe on one of the back line gets pulled off, if the knight reads it
+      const onAlly = list.filter(f => !FOES[f.kind].proj && f.target && f.target !== h && f.target.team === 0 && dist(f, f.target) < 2 && dist(h, f) < 6).sort((a, b) => bond(run, h, b.target) - bond(run, h, a.target))[0];
+      if (onAlly && noticed(run, h, onAlly, 'peel')){ tgt = onAlly; if (h.cd2 <= 0 && dist(h, onAlly) < 4){ h.cd2 = 9; onAlly.target = h; onAlly.taunt = 3.5; run.events.push({type: 'taunt', id: h.id}); } }
+      if (h.cd2 <= 0){ h.cd2 = 9; for (const f of foesNear) if (dist(h, f) < 4 && f.kind !== 'cage'){ f.target = h; f.taunt = 3.5; } run.events.push({type: 'taunt', id: h.id}); } }
+    else if (c.role === 'ranged' || c.role === 'caster') tgt = list.slice().sort((a, b) => (a.hp - b.hp) + (dist(h, a) - dist(h, b))*20)[0];
+    else tgt = list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];
+  }
+  h.target = tgt;
+  const dd = dist(h, tgt), sees = los(run.d, h.x, h.y, tgt.x, tgt.y);
+  // the back line picks its own ground: in range, out of reach, near the tank, out of marked areas
+  const moved = c.role !== 'tank' && !cage ? backline(run, h, c, tgt, foesNear) : false;
+  if (!moved && (dd > c.range - .1 || !sees)){ moveToward(run, h, tgt.x, tgt.y, c.speed, {near: c.range*.8}); return true; }
+  if (dd > c.range - .1 || !sees) return true;
+  h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1;
+  // the mage's Emberlance: a mage who knows the Warden can be broken saves it for the opening; one who doesn't fires it when ready
+  if (h.cls === 'mage' && h.burstCD <= 0 && h.cd <= .2){
+    const open = tgt.stagger > 0 || !tgt.kit || tgt.hp < tgt.maxHp*.2;
+    const patient = tgt.kit === 'warden' && tgt.phase >= 2 && (tgt.tm.ward == null || tgt.tm.ward < 9) && (h.acumen >= .75 || lesson(run, h, 'ward') >= 1);
+    if (open || !patient || (h.waited = (h.waited || 0) + DT) > 22){ h.burstCD = (has(h, 'emberheart') ? 9 : 14)*cdMul(h); h.waited = 0; h.cd = c.rate; h.anim.cast = .6;
+      if (tgt.stagger > 0) say(run, h, 'burst'); shoot(run, h, tgt, 'fireball', roll(run, c.dmg) * h.mult * 3.2, 1.6); run.events.push({type: 'emberlance', id: h.id}); return true; }
+  }
+  if (h.cd <= 0){
+    h.cd = c.rate * (.9 + run.r()*.2) / (1 + stat(h, 'aspd') + (has(h, 'endless') ? .15 : 0));
+    const dmg = roll(run, c.dmg) * h.mult;
+    if (c.proj){ shoot(run, h, tgt, c.proj, dmg, c.aoe); h.anim.cast = .35; }
+    else { h.anim.atk = .3; hurt(run, h, tgt, dmg, 'melee'); run.events.push({type: 'swing', id: h.id});
+      if (has(h, 'emberwake') && (h.swings = (h.swings || 0) + 1) % 4 === 0){ run.events.push({type: 'burst', x: tgt.x, y: tgt.y}); for (const f of foesNear) if (f !== tgt && f.alive && dist(f, tgt) < 1.6) hurt(run, h, f, dmg*1.5, 'fire'); }
+      if (has(h, 'gravesplit') && !tgt.kit) for (const f of foesNear) if (f !== tgt && f.alive && !f.kit && f.kind !== 'cage' && dist(f, tgt) < 1.3) hurt(run, h, f, dmg*.6, 'melee'); }
+  }
+  return true;
+}
+function foeAct(run, f){
+  if (f.kind === 'cage'){ cageStep(run, f); return; }
+  const k = FOES[f.kind]; f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
+  if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'thorns'); if (!f.alive) return; }
+  const heroes = standing(run); if (!heroes.length) return;
+  // a boss that lost the party wanders back to its post
+  if (!f.aware && (f.kit || f.boss) && f.home && Math.hypot(f.x - f.home[0], f.y - f.home[1]) > 1){ moveToward(run, f, f.home[0], f.home[1], FOES[f.kind].speed*.8, {near: .5}); }
+  if (!f.aware){
+    if (f.room >= 0 && run.d.rooms[f.room].type === 'boss' && !run.arena) return;   // the arena sleeps until the party comes for it
+    for (const h of heroes) if (dist(f, h) < (f.boss ? 7 : 5.2) && los(run.d, f.x, f.y, h.x, h.y)){
+      f.aware = true; for (const o of run.foes) if (o.alive && o.room === f.room && f.room >= 0) o.aware = true; break; }
+    if (!f.aware) return;
+  }
+  let tgt = (f.taunt > 0 && f.target && f.target.alive && !f.target.downed) ? f.target : null;
+  if (!tgt) tgt = heroes.slice().sort((a, b) => (dist(f, a) - (k.proj ? a.maxHp - a.hp : 0)*.004) - (dist(f, b) - (k.proj ? b.maxHp - b.hp : 0)*.004))[0];
+  f.target = tgt;
+  if (f.kit && bossAct(run, f, k, heroes, tgt)) return;
+  const dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
+  if (k.proj && dd < 2.4){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), k.speed); return; }
+  if (dd > k.range - .05 || !sees){ moveToward(run, f, tgt.x, tgt.y, k.speed, {near: k.range*.8}); return; }
+  f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1;
+  if (f.cd <= 0){ f.cd = k.rate*(.9 + run.r()*.25);
+    const dmg = roll(run, k.dmg)*f.scale*(f.kit ? enrageMul(f) * (f.shield > 0 ? 1.2 : 1) : 1);
+    if (k.proj) shoot(run, f, tgt, k.proj, dmg); else { f.anim.atk = .3; hurt(run, f, tgt, dmg, 'melee'); } }
+}
+
+
+/* ------------------------------------------------------------------ bosses
+   The playbook: every big hit is telegraphed and can be answered; mechanics hit for a share of max health so gear cannot
+   simply absorb them; phase gates stop raw damage from skipping a phase; a soft enrage makes a slow party pay over time.
+   What wins is the party's read of the fight (acumen), what it has learned about this boss before (familiarity), and
+   using the right ability at the right moment. */
+/* ------------------------------------------------------------------ the mind
+   No dice decide whether a hero thinks. Each hero can keep only so many threats in mind at once (their span, from
+   acumen); every tick they rank what is happening by how much it matters to them and give their attention to the top
+   few. A threat is understood after enough attention (its read time, shorter for the sharp and for those who know the
+   move). Mistakes come from overload: a hero tracking a cast, two adds and a burning ally may never get to the slam.
+   Lessons are per hero and per move, learned by being hit or seeing it land, and they carry over between contracts. */
+const READ = {slam: .8, sweep: .7, charge: .7, stomp: .8, hands: .65, brand: .8, ash: 1, bolt: .9, ward: .9, cast: .9, prison: .8, bulwark: .8, rot: 1, peel: .7, adds: 1.6};
+const lesson = (run, h, m) => run.know[h.name + '.' + m] || 0;
+function teach(run, h, m, d){
+  const k = h.name + '.' + m, now = run.know[k] || 0; if (now >= 3) return;
+  run.know[k] = Math.min(3, now + d*(hasTrait(h, 'bookish') ? 1.25 : 1)); run.events.push({type: 'lesson', key: k, n: run.know[k]});
+}
+const span = h => Math.max(1, Math.floor(acu(h)*3.4));
+/* ------------------------------------------------------------------ dice
+   D&D-style checks on top of the mind: skill decides what a hero tries, a d20 decides how it lands. The bonus comes from
+   acumen (-1 green, +2 average, +4 sharp) and, for a boss move, what the hero has learned of it (+0 to +3).
+   A natural 20 always succeeds and a natural 1 always fails. */
+function check(run, h, kind, m, dc, extra){
+  let r = 1 + Math.floor(run.r()*20);
+  const b = Math.round((h.acumen - .5)*10) + (m ? Math.floor(lesson(run, h, m)) : 0) + (extra || 0) +
+    (kind === 'save' ? stat(h, 'save') + (has(h, 'crown') ? 1 : 0) : kind === 'spot' ? stat(h, 'spot') + (has(h, 'sixthdawn') ? 3 : 0) + (hasTrait(h, 'vigilant') ? 2 : 0) : 0);
+  let ok = r === 20 || (r === 2 && kind === 'save' && has(h, 'crown')) || (r !== 1 && r + b >= dc);
+  if (!ok && kind === 'save' && has(h, 'seventh') && h.rerollFight !== run.fightNo){ h.rerollFight = run.fightNo; run.events.push({type: 'roll', id: h.id, kind, r, b, dc, ok}); r = 1 + Math.floor(run.r()*20); ok = r === 20 || (r !== 1 && r + b >= dc); }
+  run.events.push({type: 'roll', id: h.id, kind, r, b, dc, ok});
+  if (r === 20){ run.stats.nat20++; moodEvent(run, 'nat20', h); if (kind === 'save') note(run, 'nat20', {who: h}); } else if (r === 1) moodEvent(run, 'nat1', h); else if (!ok && kind === 'save'){ moodEvent(run, 'save_fail', h); note(run, 'save_fail', {who: h}); }
+  return ok;
+}
+/* a saving throw against something that has already caught the hero: made it, and the hit is halved */
+function save(run, h, m, dc){ const ok = check(run, h, 'save', m, dc); if (ok) h.saves = (h.saves || 0) + 1; return ok ? .5 : 1; }
+const zm = z => z.ash === true ? 'ash' : z.kind;
+const castM = c => c.name === 'Death Bolt' ? 'bolt' : c.name === 'Ashen Ward' ? 'ward' : 'cast';
+const INTER = {gravecaller: 'bolt', warden: 'ward'};
+/* a move never seen before takes far longer to read than a familiar one */
+const acu = h => h.acumen - ((h.mood || 0) < -.55 ? .05 : 0);
+function readTime(run, h, m){ return Math.max(.1, (READ[m] || .6)*(1.9 - 1.75*acu(h))*(2.2 - .5*lesson(run, h, m))); }
+function zoneGap(z, e){
+  if (z.shape === 'circle') return Math.hypot(e.x - z.x, e.y - z.y) - z.r;
+  const px = e.x - z.x, py = e.y - z.y, along = Math.max(0, Math.min(z.len, px*z.dx + py*z.dy)), across = Math.abs(-px*z.dy + py*z.dx);
+  return Math.hypot(px*z.dx + py*z.dy - along, Math.max(0, across - z.w/2));
+}
+/* what this hero is paying attention to this tick */
+function perceive(run, h, foesNear){
+  const L = m => .5*lesson(run, h, m), items = [];
+  for (const z of run.zones){
+    const m = zm(z), g = zoneGap(z, h);
+    if (z.ash === true){ if (g < 1.5) items.push([z, m, 1.6 + L(m)]); continue; }
+    items.push([z, m, (z.big ? 2 : 1.2) + (g < 1 ? 3 : g < 3 ? 1.5 : 0) + (z.follow === h.id ? 3 : 0) + 1/(z.t + .4) + L(m)]);
+  }
+  for (const f of foesNear){
+    if (f.cast && f.cast.inter && !f.cast.cut) items.push([f.cast, castM(f.cast), (h.cls === 'knight' || h.cls === 'ranger' ? 3 : .8) + L(castM(f.cast))]);
+    if (f.kind === 'cage') items.push([f, 'prison', 2.2 + (h.cls === 'ranger' ? .5 : 0) + L('prison')]);
+    if (f.mode === 'bulwark' && f.bulwark) items.push([f.bulwark, 'bulwark', 2 + L('bulwark')]);
+    if (f.kit && run.foes.some(q => q.alive && q.summoned === f.id)) items.push([f, 'adds', 1.4 + L('adds')]);
+    if (h.cls === 'knight' && !FOES[f.kind].proj && f.target && f.target !== h && f.target.team === 0 && dist(f, f.target) < 2 && dist(h, f) < 6) items.push([f, 'peel', 2.8]);
+  }
+  if (h.cls === 'cleric') for (const a of standing(run)) if (a.rot) items.push([a.rot, 'rot', 2.6 + L('rot')]);
+  // tunnel vision: the less experienced a hero, the more of their mind their own swing takes up
+  if (h.target && h.target.alive) items.push([h.target, 'focus', 3.2 - 2.4*h.acumen]);
+  items.sort((a, b) => b[2] - a[2]);
+  const n = Math.min(items.length, span(h));
+  for (let i = 0; i < n; i++){ const [o, m] = items[i], rd = o.rd || (o.rd = {}), k = h.id + ':' + m; rd[k] = (rd[k] || 0) + DT; }
+}
+/* has this hero understood this thing yet? */
+function noticed(run, h, obj, m){
+  if (!obj || !obj.rd) return false;
+  return (obj.rd[h.id + ':' + m] || 0) >= readTime(run, h, m);
+}
+const enrageMul = f => 1 + .12*Math.max(0, Math.floor((f.ft - FOES[f.kind].enrage) / 20) + 1)*(f.ft > FOES[f.kind].enrage ? 1 : 0);
+function inZone(z, e){
+  if (z.shape === 'circle') return Math.hypot(e.x - z.x, e.y - z.y) < z.r;
+  const px = e.x - z.x, py = e.y - z.y, along = px*z.dx + py*z.dy, across = Math.abs(-px*z.dy + py*z.dx);
+  return along > -.3 && along < z.len && across < z.w/2;
+}
+function addZone(run, z){ z.pct *= tune(z.kit, 'mech'); if (z.selfPct) z.selfPct *= tune(z.kit, 'mech'); z.id = run.nextZone++; z.dur = z.t; run.zones.push(z); return z; }
+/* a hero standing in a marked area steps out once they have read it */
+function dodgeStep(run, h){
+  // of the marked areas this hero stands in, the one they have read that lands soonest (ash last)
+  let z = null;
+  for (const q of run.zones) if (q.follow !== h.id && (q.t > 0 || q.ash) && inZone(q, h) && noticed(run, h, q, zm(q)) && (!z || (q.t > 0 ? q.t : 99) < (z.t > 0 ? z.t : 99))) z = q;
+  if (!z){
+    h.dodge = null;
+    // standing just outside a marked area the hero has read: hold there rather than walk back in
+    const edge = run.zones.find(q => q.t > 0 && noticed(run, h, q, zm(q)) &&
+      (q.shape === 'circle' ? Math.hypot(h.x - q.x, h.y - q.y) < q.r + .7 : inZone(Object.assign({}, q, {w: q.w + 1.2, len: q.len + .6}), h)));
+    if (edge){ h.rooted = true; return false; }
+    return false;
+  }
+  const p = safeSpot(run, h, z); if (!p) return false;
+  if (!h.dodge || h.dodge !== z.id){ h.dodge = z.id; if (z.big && run.br() < .3) say(run, h, 'dodge'); }
+  // the way out is a short straight line: take it directly, and only fall back to path-finding when something is in the way
+  const sp = CLASSES[h.cls].speed*1.2*(1 + stat(h, 'move') + (has(h, 'treads') ? .15 : 0)), dx = p.x - h.x, dy = p.y - h.y, l = Math.hypot(dx, dy), ox = h.x, oy = h.y;
+  if (l > .05){ const st = Math.min(l, sp*DT); tryMove(run, h, dx/l*st, dy/l*st); h.anim.walk += st;
+    if (Math.abs(dx - dy) > .08) h.facing = (dx - dy) > 0 ? 1 : -1;
+    if (Math.hypot(h.x - ox, h.y - oy) < st*.3){ h.x = ox; h.y = oy; moveToward(run, h, p.x, p.y, sp, {near: .15}); } }
+  return true;
+}
+/* a knight who has learned a boss's slam leaves its reach as the wind-up begins, and walks back in once it has landed */
+function braceStep(run, h, foesNear){
+  const f = foesNear.find(q => q.kit && q.tm && !q.cast && !q.stagger &&
+    ((q.kit === 'warden' && lesson(run, h, 'slam') >= 2 && q.tm.slam != null && q.tm.slam < .35) ||
+     (q.kit === 'sentinel' && q.phase === 2 && lesson(run, h, 'stomp') >= 2 && q.tm.stomp != null && q.tm.stomp < .35)));
+  if (!f) return false;
+  const r = f.kit === 'warden' ? 2.6 : 2.4, p = safeSpot(run, h, {shape: 'circle', x: f.x, y: f.y, r});
+  if (!p || Math.hypot(h.x - f.x, h.y - f.y) > r + .4) return false;
+  moveToward(run, h, p.x, p.y, CLASSES[h.cls].speed*1.2, {near: .15}); return true;
+}
+/* the quickest clear way out of a marked area: walk outward along 16 headings and take the shortest one that leaves the
+   area (with a little margin) without running into a wall, a prop, another marked area or a foe's body */
+const roomy = (run, x, y) => { const ok = (a, b) => passable(run.d, Math.floor(a), Math.floor(b), run.gateOpen) && !solidAt(run, a, b);
+  return ok(x - .28, y - .28) && ok(x + .28, y - .28) && ok(x - .28, y + .28) && ok(x + .28, y + .28); };
+function safeSpot(run, h, z, loose){
+  const d = run.d, bodies = loose ? [] : run.foes.filter(f => f.alive && f.kind !== 'cage');
+  let best = null;
+  for (let a = 0; a < 16; a++){
+    const ang = a/16*Math.PI*2, cx = Math.cos(ang), cy = Math.sin(ang);
+    for (let k = .2; k <= (loose ? 6 : 5); k += .2){
+      const x = h.x + cx*k, y = h.y + cy*k;
+      if (loose ? !passable(d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y) : !roomy(run, x, y)) break;
+      if (bodies.some(f => Math.hypot(f.x - x, f.y - y) < (f.boss || f.kit ? .85 : .45) && Math.hypot(f.x - h.x, f.y - h.y) > Math.hypot(f.x - x, f.y - y))) break;
+      if (zoneGap(z, {x, y}) > (loose ? .3 : .45) && !run.zones.some(q => q !== z && q.t > 0 && inZone(q, {x, y}))){ if (!best || k < best.k) best = {x, y, k}; break; }
+    }
+  }
+  return best || (loose ? null : safeSpot(run, h, z, true));   // boxed in: squeeze past bodies and corners
+}
+/* shield bash (knight, close) and pinning shot (ranger, far) cut a boss's channel short */
+function interruptStep(run, h, foesNear){
+  if (h.cls !== 'knight' && h.cls !== 'ranger') return false;
+  const ready = h.cls === 'knight' ? h.bashCD <= 0 : h.pinCD <= 0; if (!ready) return false;
+  const f = foesNear.find(q => q.cast && q.cast.inter && !q.cast.cut);
+  // a knight who doesn't know this boss has a cast worth cutting burns the bash on whatever is in front of him
+  const boss = foesNear.find(q => q.kit), saves = boss && INTER[boss.kit] && (h.acumen >= .72 || lesson(run, h, INTER[boss.kit]) >= 1 || run.charter.edicts.includes('interrupts'));
+  if (!f){ if (h.cls === 'knight' && boss && !saves && h.target && dist(h, h.target) < 1.4 && h.target.kind !== 'cage'){ h.bashCD = 12*cdMul(h); h.target.cd = Math.max(h.target.cd, 1); h.anim.atk = .3; run.events.push({type: 'bash', id: h.id}); } return false; }
+  if (!noticed(run, h, f.cast, castM(f.cast))) return false;
+  const reach = h.cls === 'knight' ? 1.5 : 6.5, dd = dist(h, f);
+  if (h.cls === 'ranger' && (dd > reach || !los(run.d, h.x, h.y, f.x, f.y))) return false;
+  if (h.cls === 'knight' && dd > reach){ if (dd < 5){ moveToward(run, h, f.x, f.y, CLASSES.knight.speed*1.15, {near: 1.2}); return true; } return false; }
+  f.cast.cut = true; f.castWas = f.cast; f.cast = null; f.anim.cast = 0;
+  if (h.cls === 'knight'){ h.bashCD = 12*cdMul(h); h.anim.atk = .3; } else { h.pinCD = 16*cdMul(h)*(has(h, 'whisper') ? .6 : 1); h.anim.cast = .35; }
+  run.events.push({type: 'interrupt', id: h.id, foe: f.id}); say(run, h, 'bash'); note(run, 'interrupt', {who: h}); teach(run, h, castM(f.castWas || {}), .34);
+  if (f.staggerOnCut){ f.stagger = 5; run.events.push({type: 'stagger', id: f.id}); for (const o of standing(run)) teach(run, o, 'ward', .5); logLine(run, `${h.name} breaks ${f.name.replace(/^The /, 'the ')}'s ward. It reels!`, 'gold'); f.staggerOnCut = false; }
+  else logLine(run, `${h.name} interrupts ${f.name.replace(/^The /, 'the ')}.`);
+  return true;
+}
+function startCast(run, f, name, dur, inter, done, o){ f.cast = Object.assign({name, t: dur, dur, inter, done}, o || {}); f.anim.cast = dur; run.events.push({type: 'cast', id: f.id, name}); }
+function spawnAdds(run, f, n, kinds){
+  for (let i = 0; i < n; i++){
+    for (let k = 0; k < 10; k++){ const a = run.r()*6.28, rr = 1.6 + run.r()*1.4, x = f.x + Math.cos(a)*rr, y = f.y + Math.sin(a)*rr;
+      if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y)) continue;
+      const kind = run.r.pick(kinds), sc = (1 + .28*run.dep)*(f.gearF || 1); const a2 = spawnFoe(run, kind, x, y, f.room, {aware: true, elite: kind === 'skel_elite', scale: sc}); a2.summoned = f.id; run.events.push({type: 'rise', x, y}); break; }
+  }
+}
+function bossAct(run, f, k, heroes, tgt){
+  f.ft += DT; f.stagger = Math.max(0, f.stagger - DT);
+  // the party may have found better gear since the floor began: the boss matches what they bring to the fight
+  if (!f.scaled){ f.scaled = true; const P = partyStrength(run), p0 = f.p0 || P, ro = P.off / p0.off, rd = P.def / p0.def;
+    if (ro > 1.001){ f.hp = Math.round(f.hp*ro); f.maxHp = Math.round(f.maxHp*ro); } if (rd > 1.001) f.scale *= rd; f.gearF = P.adds; }
+  if (f.downsAt == null) f.downsAt = run.downs || 0;
+  if (!run.met.has(f.kit)){ run.met.add(f.kit); note(run, 'boss_seen', {boss: f.name}); run.events.push({type: 'bossmet', kit: f.kit}); ctx(run, 'boss', 5, 10); logLine(run, `${f.name} stirs.`, 'warn'); }
+  for (const key in f.tm) f.tm[key] -= DT;
+  if (f.stagger > 0){ f.cd = Math.max(f.cd, .3); return true; }
+  if (f.immune){ f.shellT -= DT; const adds = run.foes.filter(q => q.alive && q.summoned === f.id);
+    if (!adds.length || f.shellT <= 0){ f.immune = false; run.events.push({type: 'shell_end', id: f.id});
+      if (adds.length){ f.hp = Math.min(f.maxHp, f.hp + Math.round(f.maxHp*.05*adds.length)); for (const a of adds){ a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id}); } logLine(run, `${f.name} draws its servants back into itself.`, 'bad'); }
+      else logLine(run, `The bone shell around ${f.name} cracks apart.`); }
+    return true; }
+  if (f.cast){ f.cast.t -= DT; f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); if (c.inter) for (const h of heroes) teach(run, h, castM(c), .5); } return true; }
+  const T0 = (key, first) => { if (f.tm[key] == null) f.tm[key] = first; return f.tm[key] <= 0; };
+  const e = enrageMul(f);
+  if (f.kit === 'gravecaller'){
+    const p2 = f.hp < f.maxHp*.5; if (p2 && f.phase === 1){ f.phase = 2; logLine(run, 'The Gravecaller shrieks. The dead answer faster.', 'warn'); }
+    const adds = run.foes.filter(q => q.alive && q.summoned === f.id);
+    if (T0('summon', 4) && adds.length < 6){ f.tm.summon = p2 ? 10 : 12; startCast(run, f, 'Call the Dead', 1.2, false, () => spawnAdds(run, f, p2 ? 4 : 3, ['skel', 'skel_archer', 'skel_archer'])); return true; }
+    if (T0('bolt', 7)){ f.tm.bolt = p2 ? 7 : 9; const pick = heroes.slice().sort((a, b) => (b.cls === 'cleric' || b.cls === 'mage' ? 1 : 0) - (a.cls === 'cleric' || a.cls === 'mage' ? 1 : 0))[0] || tgt;
+      startCast(run, f, 'Death Bolt', 2.5, true, () => { if (pick.alive && !pick.downed){ run.events.push({type: 'bolt', from: f.id, id: pick.id}); hurt(run, f, pick, pick.maxHp*.7*e*tune(f.kit, 'mech')*save(run, pick, 'bolt', 17), 'mech'); } }, {target: pick.id}); return true; }
+    if (p2 && T0('hands', 5)){ f.tm.hands = 13;
+      for (const h of heroes) addZone(run, {shape: 'circle', x: h.x, y: h.y, r: 1.25, t: 1.3, pct: .45*e, kit: f.kit, big: false, kind: 'hands'});
+      startCast(run, f, 'Grasping Dead', 1.3, false, () => {}); logLine(run, 'Hands claw up through the floor!', 'warn'); return true; }
+    if (T0('feast', 6) && adds.length >= 3){ f.tm.feast = 6; const a = adds.sort((p, q) => dist(f, p) - dist(f, q))[0]; a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id});
+      const n = Math.round(f.maxHp*.1); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'feast', id: f.id, n}); for (const o of heroes) teach(run, o, 'adds', .34); logLine(run, 'The Gravecaller feeds on its own servant.', 'bad'); return true; }
+    // keeps its distance
+    const close = heroes.find(h => dist(f, h) < 3.2);
+    if (close){ moveToward(run, f, f.x - (close.x - f.x), f.y - (close.y - f.y), k.speed); return true; }
+    return false;
+  }
+  if (f.kit === 'sentinel'){
+    if (f.mode === 'bulwark'){ f.modeT -= DT; if (f.modeT <= 0){ f.mode = null; f.bulwark = null; run.events.push({type: 'mode', id: f.id, mode: 'assault'}); } }
+    if (f.hp < f.maxHp*.5 && f.phase === 1){ f.phase = 2; logLine(run, 'Embers pour from the Sentinel\'s cracks.', 'warn'); }
+    if (T0('sweep', 5)){ f.tm.sweep = 7; let dx = tgt.x - f.x, dy = tgt.y - f.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      const z = addZone(run, {shape: 'line', x: f.x, y: f.y, dx, dy, len: 3.4, w: 1.7, t: 1.1, pct: .55*e, kit: f.kit, big: true, kind: 'sweep'});
+      startCast(run, f, 'Ash Sweep', 1.1, false, () => {}); return true; }
+    if (T0('charge', 9)){ f.tm.charge = 14; const far = heroes.slice().sort((a, b) => dist(f, b) - dist(f, a))[0];
+      if (far && dist(f, far) > 3){ let dx = far.x - f.x, dy = far.y - f.y; const l = Math.hypot(dx, dy); dx /= l; dy /= l; const len = Math.min(7, l + .5);
+        addZone(run, {shape: 'line', x: f.x, y: f.y, dx, dy, len, w: 1.4, t: 1.1, pct: .45*e, kit: f.kit, big: true, kind: 'charge'});
+        startCast(run, f, 'Ash Charge', 1.1, false, () => { for (let k = len; k > 0; k -= .25){ const x = f.x + dx*k, y = f.y + dy*k; if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)){ f.x = x; f.y = y; break; } } run.events.push({type: 'slam', x: f.x, y: f.y}); });
+        logLine(run, `The Sentinel lowers its shield and charges at ${far.name}!`, 'warn'); return true; } }
+    if (T0('brand', 12)){ f.tm.brand = 12; const back = heroes.filter(h => h.cls !== 'knight'); const v = back.length ? run.r.pick(back) : null;
+      if (v){ addZone(run, {shape: 'circle', x: v.x, y: v.y, r: 2.4, t: 4, pct: .65*e, kit: f.kit, big: false, kind: 'brand', follow: v.id, selfPct: .2*e});
+        run.events.push({type: 'brand', id: v.id}); logLine(run, `An ember brand burns on ${v.name}. Everyone near them will be caught in the blast.`, 'warn'); } }
+    if (f.phase === 2 && T0('stomp', 4)){ f.tm.stomp = 11; addZone(run, {shape: 'circle', x: f.x, y: f.y, r: 2.4, t: 1.3, pct: .7*e, kit: f.kit, big: true, kind: 'stomp', ash: 8, ashPct: .07});
+      startCast(run, f, 'Ember Stomp', 1.3, false, () => {}); return true; }
+    return false;
+  }
+  if (f.kit === 'warden'){
+    if (f.hp < f.maxHp*.4 && f.phase < 3){ f.phase = 3; logLine(run, 'The Warden\'s bones blacken. Every blow leaves burning ash.', 'warn'); }
+    else if (f.hp < f.maxHp*.7 && f.phase < 2){ f.phase = 2; }
+    if (T0('slam', 6)){ f.tm.slam = f.phase === 3 ? 7.5 : 9;
+      addZone(run, {shape: 'circle', x: f.x, y: f.y, r: 2.6, t: 1.3, pct: .7*e, kit: f.kit, big: true, kind: 'slam', ash: f.phase === 3 ? 10 : 0, ashPct: .08});
+      startCast(run, f, 'Grave Slam', 1.3, false, () => run.events.push({type: 'slam', x: f.x, y: f.y})); return true; }
+    if (T0('prison', 10)){ f.tm.prison = f.phase === 3 ? 12 : 14;
+      const pick = heroes.filter(h => h.cls !== 'knight' && !h.caged); const v = pick.length ? run.r.pick(pick) : null;
+      if (v){ const c = spawnFoe(run, 'cage', v.x, v.y, f.room, {aware: true}); c.hp = c.maxHp = Math.round(230*f.scale*(1 + .15*(f.phase - 1))); c.t = 8; c.holds = v.id; v.caged = c.id; v.path = null;
+        run.events.push({type: 'cage', id: v.id}); logLine(run, `Bones burst from the floor around ${v.name}!`, 'bad'); say(run, v, 'caged'); }
+      return false; }
+    if (f.phase >= 2 && T0('ward', 4)){ f.tm.ward = 20; f.staggerOnCut = true;
+      startCast(run, f, 'Ashen Ward', 3, true, () => { f.staggerOnCut = false; f.shield = Math.round(f.maxHp*.15); run.events.push({type: 'shield', id: f.id}); logLine(run, 'The Warden wraps itself in an ashen ward.', 'bad'); }); return true; }
+    if (f.phase >= 2 && T0('rot', 8)){ f.tm.rot = 15; const v = run.r.shuffle(heroes.slice()).slice(0, 2);
+      for (const h of v){ h.rot = {t: 8, kit: f.kit, at: run.t}; run.events.push({type: 'rot', id: h.id}); } logLine(run, 'Grave rot seeps into the party.', 'bad'); }
+    return false;
+  }
+  return false;
+}
+/* at each health gate the Warden shuts itself in bone and calls its guard; damage past the gate is lost */
+function bossGate(run, f){
+  f.immune = true; f.shellT = 20; f.cast = null;
+  logLine(run, `${f.name} encases itself in bone and calls its guard!`, 'warn'); run.events.push({type: 'shell', id: f.id});
+  spawnAdds(run, f, 4, run.floorIdx >= 2 ? ['skel', 'skel_elite', 'skel_archer'] : ['skel', 'skel_archer']);
+}
+/* the Sentinel turtles up each time it loses a fifth of its health */
+function bossHealthTriggers(run, f){
+  if (f.kit !== 'sentinel') return;
+  const step = Math.floor((1 - f.hp/f.maxHp) * 5);
+  if (step > (f.bulStep || 0)){ f.bulStep = step; f.mode = 'bulwark'; f.modeT = 6; f.bulwark = {}; run.events.push({type: 'mode', id: f.id, mode: 'bulwark'});
+    logLine(run, 'The Sentinel braces behind its spikes. Hitting it now will hurt.', 'warn');
+    const K = standing(run).find(h => h.cls === 'knight'); if (K && lesson(run, K, 'bulwark') >= 1) say(run, K, 'hold'); }
+}
+function bossDown(run, f){
+  if (f.lt && (run.downs || 0) === (f.downsAt || 0)) run.stats.flawless++;
+  moodEvent(run, f.lt ? 'lieutenant_down' : 'boss_down'); note(run, 'boss_down', {boss: f.name}); run.notables.push({k: 'boss', boss: f.name, floor: run.floorIdx + 1});
+  { const st = standing(run); for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) bondEvent(run, st[i], st[j], .02); }
+  learn(run, true);
+  run.zones = run.zones.filter(z => !z.kit || z.kit !== f.kit);
+  for (const a of run.foes) if (a.alive && a.summoned === f.id){ a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id}); }
+  for (const c of run.foes) if (c.alive && c.kind === 'cage') freeCage(run, c, true);
+  if (f.lt){ logLine(run, `${f.name} falls. The way down is clear.`, 'gold'); { const gg = Math.round((300 + 150*run.floorIdx)*run.gs); run.gold += gg; run.events.push({type: 'gold', x: f.x, y: f.y, n: gg}); }
+    const L = leader(run) || standing(run)[0]; if (L) obtain(run, L, newItem(run, lootRarity(run, [['leg', .3], ['epi', 1]]))); }
+}
+function cageStep(run, c){
+  const h = run.heroes.find(q => q.id === c.holds);
+  if (!h || !h.alive || h.downed){ freeCage(run, c, false); return; }
+  c.x = h.x; c.y = h.y; c.t -= DT;
+  if (c.t <= 0){ freeCage(run, c, false); for (const o of standing(run)) teach(run, o, 'prison', o === h ? 1 : .5); hurt(run, null, h, h.maxHp*.5*tune('warden', 'mech')*save(run, h, 'prison', 17), 'mech'); logLine(run, `The cage crushes ${h.name}.`, 'bad'); }
+}
+function freeCage(run, c, broken){
+  c.alive = false; c.hp = 0; const h = run.heroes.find(q => q.id === c.holds); if (h) h.caged = 0;
+  run.events.push({type: 'cage_end', id: c.id, hero: c.holds, broken});
+  if (broken && h){ logLine(run, `${h.name} is freed.`); for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, .02); const by = standing(run).find(o => o !== h); if (by) note(run, 'rescue', {who: by}); }
+}
+/* marked ground resolves, ash burns, rot spreads */
+function zoneStep(run){
+  const heroes = standing(run);
+  for (const z of run.zones){
+    if (z.follow){ const v = run.heroes.find(q => q.id === z.follow); if (v && v.alive && !v.downed){ z.x = v.x; z.y = v.y; } }
+    if (z.t > 0){ z.t -= DT;
+      if (z.t <= 0){ if (z.follow){ const v = heroes.find(q => q.id === z.follow); if (v) hurt(run, null, v, v.maxHp*z.selfPct, 'mech'); }
+        for (const h of heroes) if (inZone(z, h) && h.id !== z.follow){ run.events.push({type: 'mechhit', kind: z.kind, id: h.id, noticed: noticed(run, h, z, zm(z))}); h.mistakes = (h.mistakes || 0) + 1; teach(run, h, zm(z), 1); hurt(run, null, h, h.maxHp*z.pct*save(run, h, zm(z), z.big ? 17 : 15), 'mech'); }
+        for (const h of heroes) if (dist(h, z) < 8) teach(run, h, zm(z), z.follow === h.id ? 1 : .34);
+        run.events.push({type: 'zone_hit', id: z.id, x: z.x, y: z.y, kind: z.kind});
+        if (z.ash){ z.ashT = z.ash; z.ash = true; z.pct = 0; } else z.done = true; } }
+    else if (z.ash === true){ z.ashT -= DT; if (z.ashT <= 0) z.done = true;
+      for (const h of heroes) if (inZone(z, h)){ h.ashAcc = (h.ashAcc || 0) + h.maxHp*z.ashPct*DT; if (h.ashAcc > h.maxHp*.04){ hurt(run, null, h, h.ashAcc*(has(h, 'mantle') ? .5 : 1), 'mech'); h.ashAcc = 0; } } }
+  }
+  run.zones = run.zones.filter(z => !z.done);
+  for (const h of heroes){
+    if (!h.rot) continue;
+    h.rot.t -= DT; h.rotAcc = (h.rotAcc || 0) + h.maxHp*.04*DT;
+    if (h.rotAcc > h.maxHp*.04){ hurt(run, null, h, h.rotAcc, 'rot'); h.rotAcc = 0; }
+    if (h.rot && h.rot.t <= 0){ const kit = h.rot.kit; h.rot = null;
+      for (const o of standing(run)) if (o !== h && !o.rot && dist(o, h) < 1.7){ o.rot = {t: 8, kit, at: run.t}; run.events.push({type: 'rot', id: o.id}); for (const c of standing(run)) teach(run, c, 'rot', c === o ? 1 : c.cls === 'cleric' ? .5 : .2); logLine(run, `The rot spreads to ${o.name}.`, 'bad'); } }
+  }
+}
+
+/* ------------------------------------------------------------------ battle positioning
+   Each class has a preferred place in a fight. The back line scores spots around itself every fraction of a second:
+   far from anything that hits in melee (kiting), within range and sight of its target, close enough to the knight,
+   with room to move and out of marked ground. Sharper heroes re-think more often and weigh distance more. */
+const PREF = {ranger: 4.6, mage: 4.2, cleric: 2.6};
+function backline(run, h, c, tgt, foesNear){
+  h.tacT = (h.tacT || 0) - DT;
+  if (h.tacT <= 0 || !h.spot){ h.tacT = .3 + (1 - h.acumen)*.55; h.spot = pickSpot(run, h, c, tgt, foesNear); }
+  if (h.spot && Math.hypot(h.spot.x - h.x, h.spot.y - h.y) > .25){ moveToward(run, h, h.spot.x, h.spot.y, c.speed*1.05, {near: .2}); return true; }
+  return false;
+}
+function pickSpot(run, h, c, tgt, foesNear){
+  const d = run.d, threats = foesNear.filter(f => f.kind !== 'cage' && !FOES[f.kind].proj && dist(f, h) < 7);
+  const K = standing(run).find(q => q.cls === 'knight' && q !== h);
+  const Cl = run.charter.edicts.includes('cleric') ? standing(run).find(q => q.cls === 'cleric' && q !== h) : null;
+  const healer = c.role === 'healer', range = healer ? 6.5 : c.range, pref = PREF[h.cls] || 4;
+  const kite = .6 + .9*h.acumen;
+  const seenZ = run.zones.filter(z => noticed(run, h, z, zm(z)) && z.follow !== h.id);
+  const branded = run.zones.some(z => z.follow === h.id && noticed(run, h, z, 'brand'));
+  const soon = foesNear.filter(f => (f.kit === 'warden' && lesson(run, h, 'slam') >= 1 && f.tm && f.tm.slam != null && f.tm.slam < 2) ||
+    (f.kit === 'sentinel' && f.phase === 2 && lesson(run, h, 'stomp') >= 1 && f.tm && f.tm.stomp != null && f.tm.stomp < 2));
+  const rotting = lesson(run, h, 'rot') >= 1 && !h.rot ? standing(run).filter(o => o !== h && o.rot && o.rot.t < 4) : [];
+  const score = (x, y) => {
+    if (!passable(d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y)) return -1e9;
+    let s = 0;
+    let dmin = 9; for (const f of threats) dmin = Math.min(dmin, Math.hypot(f.x - x, f.y - y));
+    s += kite*2.2*Math.min(dmin, 4); if (dmin < 1.6) s -= 6*kite;
+    const focus = healer ? (K || tgt) : tgt, dt = Math.hypot(focus.x - x, focus.y - y);
+    if (dt > range - .3) s -= 3*(dt - range + .3); s -= .45*Math.abs(dt - (healer ? 2.6 : pref));
+    if (!healer) s += los(d, x, y, tgt.x, tgt.y) ? 1.5 : -2.5;
+    if (K && !healer){ const dk = Math.hypot(K.x - x, K.y - y); if (dk > 5.5) s -= dk - 5.5; }
+    if (Cl){ const dc = Math.hypot(Cl.x - x, Cl.y - y); if (dc > 3.5) s -= 1.2*(dc - 3.5); }
+    for (const z of seenZ) if (inZone(z, {x, y})) s -= 12;
+    if (branded){ let da = 9; for (const o of standing(run)) if (o !== h) da = Math.min(da, Math.hypot(o.x - x, o.y - y)); s += 2*Math.min(da, 3.4); }
+    for (const b of soon) if (Math.hypot(b.x - x, b.y - y) < 3.1) s -= 8;
+    for (const o of rotting) if (Math.hypot(o.x - x, o.y - y) < 2) s -= 4;                                // keep clear of rot before it spreads
+    let open = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (passable(d, Math.floor(x) + i, Math.floor(y) + j, run.gateOpen)) open++;
+    s += .25*open;
+    for (const o of standing(run)) if (o !== h && Math.hypot(o.x - x, o.y - y) < .7) s -= 1.2;
+    return s - .3*Math.hypot(x - h.x, y - h.y);
+  };
+  let best = {x: h.x, y: h.y, s: score(h.x, h.y) + .5};
+  for (const r of [.9, 1.8]) for (let k = 0; k < 12; k++){ const a = k/12*Math.PI*2, x = h.x + Math.cos(a)*r, y = h.y + Math.sin(a)*r, sc = score(x, y); if (sc > best.s) best = {x, y, s: sc}; }
+  return best;
+}
+/* heroes get better at fights by fighting, a little more from their mistakes, most from boss fights */
+function learn(run, boss){
+  for (const h of run.heroes){ if (h.dead) continue;
+    const d = (.0015 + .0015*Math.min(3, h.mistakes || 0)) * (boss ? 3 : 1); h.mistakes = 0;
+    h.grown = (h.grown || 0) + d; run.events.push({type: 'grow', name: h.name, d}); }
+}
+
+/* ------------------------------------------------------------------ searching */
+/* where a hero stands to work on a prop: the nearest open cell beside it */
+function standBy(run, h, p){
+  const d = run.d, px = Math.floor(p.x), py = Math.floor(p.y);
+  if (!p.solid) return {x: p.x + (h.x > p.x ? .45 : -.45), y: p.y + (h.y > p.y ? .3 : -.3)};
+  let best = null;
+  for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){ const x = px + dx, y = py + dy;
+    if (!passable(d, x, y, run.gateOpen)) continue; const dd = Math.hypot(x + .5 - h.x, y + .5 - h.y) + (dx && dy ? .4 : 0);
+    if (!best || dd < best.d) best = {x: x + .5 - dx*.18, y: y + .5 - dy*.18, d: dd}; }
+  return best;
+}
+function startSearch(run, h, p){
+  const at = standBy(run, h, p); if (!at) return false;
+  const w = WORK[p.search] || [1, 1.5, 'rummage'];
+  p.claim = h.id; h.act = {kind: 'search', prop: p, at, phase: 'go', t: 0, dur: (w[0] + run.r()*(w[1] - w[0])) / (1 + stat(h, 'search')) * (hasTrait(h, 'lazy') ? 1.15 : 1), how: w[2], go: 0};
+  return true;
+}
+function actStep(run, h){
+  const a = h.act, p = a.prop;
+  if (a.phase === 'go'){
+    a.go += DT;
+    const there = moveToward(run, h, a.at.x, a.at.y, CLASSES[h.cls].speed*WALK*1.1, {near: .3});
+    if (there || Math.hypot(a.at.x - h.x, a.at.y - h.y) < .45){ a.phase = 'do'; a.t = 0; h.path = null;
+      if (a.how === 'smash'){ h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); } }
+    else if (a.go > 6){ p.claim = 0; h.act = null; }     // could not get there: give up quietly
+    return;
+  }
+  a.t += DT;
+  h.facing = (p.x - h.x - (p.y - h.y)) > 0 ? 1 : -1;
+  h.anim.work = a.how;
+  if (a.how === 'smash' && !a.hit && a.t > .25){ a.hit = true; if (p.after){ p.type = p.after; } run.events.push({type: 'smash', x: p.x, y: p.y, kind: p.search}); }
+  if (a.how === 'pry' && a.t > a.dur - .3 && !a.hit){ a.hit = true; if (p.after) p.type = p.after; run.events.push({type: 'dust', x: p.x, y: p.y}); }
+  if (a.how === 'pray' && !a.hit){ a.hit = true; run.events.push({type: 'pray', id: h.id}); }
+  if (a.t >= a.dur){ h.act = null; h.anim.work = 0; p.searched = true; if (p.after && (a.how === 'rummage')) p.type = p.after; resolveSearch(run, h, p); }
+}
+function resolveSearch(run, h, p){
+  run.stats.searches++;
+  const out = run.r.weighted(OUTCOME[p.search] || [['nothing', 1]]);
+  const near = (x, y) => [p.x + (h.x > p.x ? .6 : -.6), p.y + (h.y > p.y ? .6 : -.6)];
+  if (p.search === 'dead') ctx(run, 'dead', 2, 8);
+  switch (out){
+    case 'nothing': if (run.br() < .4) bubble(run, h, run.br.pick(NOTHING[p.search] || ['Nothing.']), 2.2); break;
+    case 'gold': { const g = Math.round((6 + run.r.int(0, 30) + run.floorIdx*10 + (p.search === 'dead' ? 30 : 0))*(1 + stat(h, 'gold') + (hasTrait(h, 'greedy') ? .1 : 0))*run.gs); if (g >= 40) note(run, 'gold', {who: h, n: g}); run.gold += g; run.events.push({type: 'gold', x: p.x, y: p.y, n: g}); if (run.r() < .5) logLine(run, `${h.name} finds ${g} gold.`); break; }
+    case 'hoard': { const g = Math.round((120 + run.r.int(0, 80) + run.floorIdx*60)*(1 + stat(h, 'gold'))*run.gs); run.gold += g; run.events.push({type: 'gold', x: p.x, y: p.y, n: g}); logLine(run, `${h.name} scoops up ${g} gold.`, 'gold'); break; }
+    case 'supply': { const k = run.r.weighted([['pot_hp', 2], ['bandage', 3], ['bread', 3], ['torch', 1], ['pot_mp', 1], ['bomb', .5]]); run.supplies[k]++; run.events.push({type: 'supply', x: p.x, y: p.y, k}); if (run.r() < .5) logLine(run, `${h.name} finds ${SUPPLY[k]}.`); break; }
+    case 'scroll': run.supplies.scroll++; run.events.push({type: 'supply', x: p.x, y: p.y, k: 'scroll'}); logLine(run, `${h.name} pockets an old scroll.`); break;
+    case 'lore': { const line = run.br.pick(LORE); logLine(run, `${h.name} reads: ${line}`); bubble(run, h, line, 4); break; }
+    case 'bless': for (const q of standing(run)){ const n = Math.round(q.maxHp*.25); q.hp = Math.min(q.maxHp, q.hp + n); run.events.push({type: 'heal', x: q.x, y: q.y, n, id: q.id}); } logLine(run, `${h.name} prays at the altar. The party feels lighter.`); break;
+    case 'rise': { const [x, y] = near(); const f = spawnFoe(run, run.r() < .3 ? 'skel_elite' : 'skel', x, y, cellRoom(run, p.x, p.y), {aware: true, elite: false}); f.elite = f.kind === 'skel_elite';
+      run.events.push({type: 'rise', x: f.x, y: f.y}); note(run, 'rise', {who: h}); moodEvent(run, 'rise'); logLine(run, `Something climbs out of the ${p.search === 'tomb' ? 'tomb' : 'coffin'}!`, 'bad'); say(run, h, 'rise'); ctx(run, 'rise', 4, 10); break; }
+    case 'weapon': case 'armour': case 'item': {
+      const table = p.search === 'dead' ? [['leg', .1], ['epi', .45], ['rar', 1]] : p.search === 'tomb' ? [['leg', .05], ['epi', .3], ['rar', .8], ['unc', 1]] : [['leg', .02], ['epi', .15], ['rar', .7], ['unc', 1]];
+      const rar = lootRarity(run, table);
+      let want = null;
+      if (out === 'weapon'){ const q = run.r.pick(standing(run)); want = {slot: 'weapon', kind: run.r.pick(KIT[q.cls].weapon)}; }
+      if (out === 'armour'){ const q = run.r.pick(standing(run)); want = {slot: run.r.pick(['helm', 'chest', 'gloves', 'boots']), kind: KIT[q.cls].armour}; }
+      obtain(run, h, newItem(run, rar, want)); break; }
+  }
+}
+/* now and then a hero spots something they want to look at and breaks off to do it */
+function curiosity(run, heroes, L){
+  if (run.tick % 10 !== 0 || run.engaging) return;
+  const busy = heroes.filter(h => h.act).length; if (busy >= 2) return;
+  const hurry = run.descending ? .25 : 1;
+  for (const h of heroes){
+    if (h.act || h.downed) continue;
+    const lead = h === L;
+    if (lead && run.r() > .25) continue;          // the leader mostly keeps walking
+    const like = CURIOUS[h.cls]; let best = null; const E = run.charter.edicts, keen = (hasTrait(h, 'curious') ? 1.3 : 1) * (E.includes('search') ? 1.5 : E.includes('nosearch') ? .35 : 1) * (run.focus.search || run.focus.caches ? 1.3 : 1);
+    for (const p of run.d.props){
+      if (!p.search || p.searched || p.claim || !run.explored[Math.floor(p.y)*run.d.W + Math.floor(p.x)]) continue;
+      const dd = Math.hypot(p.x - h.x, p.y - h.y); if (dd > (lead ? 2.2 : 3.8)) continue;
+      const w = (p.search === 'cache' ? 1.3 : like[p.search] || .15) * (hasTrait(h, 'greedy') && (p.search === 'gold' || p.search === 'dead' || p.search === 'cache') ? 1.4 : 1) * keen * (1.4 - dd/4); if (!best || w > best.w) best = {p, w};
+    }
+    if (best && run.r() < best.w*.42*hurry && los(run.d, h.x, h.y, best.p.x, best.p.y)){ if (startSearch(run, h, best.p)) return; }
+  }
+}
+
+/* ------------------------------------------------------------------ talk (cosmetic: uses its own random stream) */
+function talkStep(run, fighting){
+  const tk = run.talk;
+  if (run.later){ for (const l of run.later) if (l.t <= run.t){ const h = run.heroes.find(q => q.id === l.id); if (h && h.alive && !h.downed) bubble(run, h, l.text); l.done = true; } run.later = run.later.filter(l => !l.done); }
+  if (fighting){
+    // a fight cuts in: whoever was about to speak breaks off, and the rest of the exchange may pick up afterwards
+    if (tk.cur){ const nx = tk.cur.lines[tk.cur.i + 1], h = nx && nx.h && !nx.h.downed ? nx.h : null;
+      if (h && tk.cur.i + 1 < tk.cur.lines.length){ bubble(run, h, cutLine(run, h), 2.2); tk.paused = {lines: tk.cur.lines.slice(tk.cur.i + 1), at: run.t, who: h}; } tk.cur = null; }
+    tk.next = Math.max(tk.next, run.t + 3); return; }
+  if (tk.cur){
+    tk.cur.t -= DT;
+    if (tk.cur.t <= 0){
+      tk.cur.i++;
+      if (tk.cur.i >= tk.cur.lines.length || tk.cur.cut){ tk.cur = null; tk.next = run.t + (run.ctx.some(c => c.pri >= 4) ? 1 : 6 + run.br()*12); return; }
+      speak(run);
+    }
+    return;
+  }
+  if (run.t < tk.next) return;
+  const st = standing(run);
+  if (tk.paused){ const P = tk.paused; tk.paused = null;
+    if (run.t - P.at < 45 && run.br() < .4 && P.lines.every(l => l.h && !l.h.downed && !l.h.dead)){ const first = Object.assign({}, P.lines[0], {text: resumeLine(run, P.lines[0].h) + ' ' + P.lines[0].text});
+      tk.cur = {id: null, lines: [first, ...P.lines.slice(1)], i: 0, t: 0}; speak(run); return; } }
+  const c = chooseTalk(run, st);
+  if (!c){ tk.next = run.t + 8; return; }
+  if (c.id){ run.heard.add(c.id); run.events.push({type: 'talk', id: c.id}); }
+  talkBond(run, c);
+  tk.cur = Object.assign(c, {i: 0, t: 0}); speak(run);
+}
+function speak(run){
+  const cur = run.talk.cur, ln = cur.lines[cur.i];
+  if (!ln.h || !ln.h.alive || ln.h.downed){ cur.t = .1; return; }
+  const dur = Math.min(5.5, Math.max(2.2, 1.6 + ln.text.length*.055));
+  bubble(run, ln.h, ln.text, dur); cur.t = dur + .3;
+  logLine(run, `${ln.h.name}: ${ln.text}`, 'talk');
+}
+
+/* ------------------------------------------------------------------ the tick */
+export function step(run){
+  run.tick++; run.t += DT; run.events.length = 0;
+  if (run.tick % 20 === 0) moodDrift(run, 1);
+  for (const e of [...run.heroes, ...run.foes]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
+  for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
+  if (run.state === 'won' || run.state === 'lost'){ run.endT -= DT; if (run.endT <= 0 && !run.result) finish(run); return; }
+  if (run.fade > 0){ run.fade -= DT; if (run.fade <= 0) enterFloor(run, run.floorIdx + 1); return; }
+  const d = run.d, heroes = standing(run);
+  const foesAware = run.foes.filter(f => f.alive && f.aware);
+  const near = foesAware.filter(f => heroes.some(h => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y))));
+  for (const f of foesAware){ if (near.includes(f)) f.lost = 0; else if ((f.lost = (f.lost || 0) + DT) > 12) f.aware = false; }
+  const fighting = near.length > 0;
+  if (fighting && !run.inFight){ run.inFight = true; run.fightNo = (run.fightNo || 0) + 1; const L = leader(run); if (L) say(run, L, 'fight'); for (const h of heroes){ h.patient = null; h.saveBash = null; h.addsCall = 0; if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; } } }
+  if (!fighting && run.inFight){ run.inFight = false; afterFight(run); }
+  // someone dropped outside a fight (a trap, burning ash): the party sees to them once things are quiet
+  if (!fighting && !run.inFight && run.state === 'run' && run.tick % 40 === 0 && run.heroes.some(h => h.downed && !h.dead) && run.t - (run.lastAfter || 0) > 3){ run.lastAfter = run.t; afterFight(run); }
+  if (fighting && run.busy){ if (run.busy.kind === 'camp') logLine(run, 'Ambush! The camp is scattered.', 'bad'); run.busy = null; run.events.push({type: 'camp_end'}); }
+  for (const h of heroes) heroAct(run, h, near);
+  if (!fighting && run.busy) campStep(run, heroes);
+  else if (!fighting) walkStep(run, heroes);
+  talkStep(run, fighting);
+  for (const f of run.foes) if (f.alive) foeAct(run, f);
+  if (run.zones.length || heroes.some(h => h.rot)) zoneStep(run);
+  run.foes = run.foes.filter(f => f.alive || f.kind !== 'cage');
+  run.leaderRef = fighting ? null : leader(run);
+  separate(run);
+  // projectiles
+  for (const s of run.shots){
+    const tgt = [...run.heroes, ...run.foes].find(e => e.id === s.target);
+    if (tgt && tgt.alive && !tgt.downed){ s.tx = tgt.x; s.ty = tgt.y; }
+    const dx = s.tx - s.x, dy = s.ty - s.y, l = Math.hypot(dx, dy), stp = s.speed*DT;
+    s.px = s.x; s.py = s.y; s.life -= DT;
+    if (l <= stp){
+      s.done = true;
+      if (s.aoe){ run.events.push({type: 'burst', x: s.tx, y: s.ty}); for (const f of run.foes) if (f.alive && Math.hypot(f.x - s.tx, f.y - s.ty) < s.aoe) hurt(run, run.heroes.find(h => h.id === s.src), f, s.dmg, 'fire'); }
+      else if (tgt) hurt(run, [...run.heroes, ...run.foes].find(e => e.id === s.src), tgt, s.dmg, 'shot');
+    } else { s.x += dx/l*stp; s.y += dy/l*stp; }
+    if (s.life <= 0) s.done = true;
+  }
+  run.shots = run.shots.filter(s => !s.done);
+  // traps
+  for (const tr of d.traps){
+    for (const h of heroes){
+      const dd = Math.hypot(tr.x - h.x, tr.y - h.y);
+      if (!tr.seen && dd < 2.2 && !(tr.tried = tr.tried || {})[h.id]){ tr.tried[h.id] = true;
+        if (check(run, h, 'spot', null, 13 + run.floorIdx, h.cls === 'ranger' ? 3 : 0)){ tr.seen = true; say(run, h, 'trap'); note(run, 'trap_spotted', {who: h}); logLine(run, `${h.name} spots a spike trap.`); ctx(run, 'trap', 2, 6); } }
+      if (dd < .45 && tr.sprung <= 0){ tr.sprung = 3; tr.seen = true; hurt(run, null, h, (55 + run.floorIdx*15)*save(run, h, null, 12), 'trap'); note(run, 'trap_hit', {who: h}); moodEvent(run, 'trap_hit', h); run.events.push({type: 'trap', x: tr.x, y: tr.y}); logLine(run, `${h.name} triggers a spike trap!`, 'bad'); }
+    }
+    tr.sprung -= DT;
+  }
+  // hidden caches: a hero passing close rolls once to notice the loose flagstone
+  if (!fighting) for (const p of d.props) if (p.hidden){
+    for (const h of heroes){ const dd = Math.hypot(p.x - h.x, p.y - h.y);
+      if (dd < 2.6 && !(p.tried = p.tried || {})[h.id] && los(d, h.x, h.y, p.x, p.y)){ p.tried[h.id] = true;
+        if (check(run, h, 'spot', null, 14 + run.floorIdx, h.cls === 'ranger' ? 2 : 0)){ p.hidden = false; p.type = 'f_cache'; p.search = 'cache'; p.after = 'f_cache_open';
+          bubble(run, h, run.br.pick(['A loose stone here.', 'Wait. This flagstone moves.', 'Someone hid something.']), 2.4); logLine(run, `${h.name} spots a hidden cache.`, 'gold'); note(run, 'cache', {who: h}); moodEvent(run, 'cache', h); run.stats.caches++; earn(run, XPW.cache); break; } } } }
+  // loot on the floor goes to whoever walks over it
+  for (const dr of run.drops) if (!dr.taken) for (const h of heroes) if (Math.hypot(dr.x - h.x, dr.y - h.y) < .9 || (dr.stuck || 0) > 2){
+    dr.taken = true; obtain(run, h, dr); if (dr.rar === 'anc' || dr.rar === 'leg') say(run, h, 'loot'); break;
+  }
+  run.drops = run.drops.filter(dr => !dr.taken);
+  // stairs
+  const L = leader(run);
+  const atStairs = d.stairs && !fighting && !run.busy && run.descending && L && Math.hypot(L.x - d.stairs[0] - .5, L.y - d.stairs[1]) < 1.6;
+  run.stairWait = atStairs ? (run.stairWait || 0) + DT : 0;
+  if (atStairs && (run.stairWait > 4 || heroes.every(h => Math.hypot(h.x - d.stairs[0] - .5, h.y - d.stairs[1]) < 3 && !h.act))){
+    run.stairWait = 0; run.fade = 1.2; logLine(run, 'The party descends.'); run.events.push({type: 'descend'});
+  }
+  if (run.tick % 4 === 0) reveal(run);
+}
+
+function walkStep(run, heroes){
+  const L = leader(run); if (!L) return;
+  const d = run.d;
+  // the leader's next goal: keep it until it is reached or no longer makes sense
+  if (run.goal && run.goal.why === 'explore' && run.tick % 4 === 0 && !stillFrontier(run, run.goal.cell)) run.goal = null;
+  if (run.goal && run.goal.why === 'loot' && (run.goal.drop.taken)) run.goal = null;
+  if (!run.goal || (run.goal.why === 'explore' && run.tick % 20 === 0 && run.drops.some(dr => run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)]))) run.goal = pickGoal(run);
+  // the leader slows for anyone lagging or busy, and waits for anyone far behind
+  const mates = heroes.filter(h => h !== L);
+  let lag = 0; for (const h of mates){ const dd = dist(h, L); lag = Math.max(lag, h.act ? Math.min(dd, 5.5) + 1.5 : dd); }
+  let pace = lag > 8 ? 0 : lag > 5.5 ? .35 : lag > 4 ? .7 : 1;
+  run.waitT = pace === 0 ? (run.waitT || 0) + DT : 0;
+  if (run.waitT > 10) pace = .35;                                   // nobody waits forever
+  if (L.act) actStep(run, L);
+  else if (run.goal && pace > 0){
+    const x0 = L.x, y0 = L.y;
+    moveToward(run, L, run.goal.x, run.goal.y, CLASSES[L.cls].speed*WALK*pace, {near: (run.goal.near || .6)*.7});
+    const mx = L.x - x0, my = L.y - y0, ml = Math.hypot(mx, my);
+    if (ml > .001){ run.heading = [run.heading[0]*.9 + mx/ml*.1, run.heading[1]*.9 + my/ml*.1]; const hl = Math.hypot(...run.heading) || 1; run.heading = [run.heading[0]/hl, run.heading[1]/hl]; }
+    if (Math.hypot(run.goal.x - L.x, run.goal.y - L.y) < (run.goal.near || .6)) onArrive(run, run.goal);
+    // stuck? re-plan rather than wait
+    if (run.tick % 40 === 0){ const p = run.stuck; if (p && Math.hypot(p.x - L.x, p.y - L.y) < .3 && run.goal && Math.hypot(run.goal.x - L.x, run.goal.y - L.y) > (run.goal.near || .6) + .3){ if (run.goal.why === 'loot') run.goal.drop.stuck = (run.goal.drop.stuck || 0) + 1; run.goal = null; L.path = null; } run.stuck = {x: L.x, y: L.y}; }
+  }
+  // breadcrumbs for the others
+  const last = run.trail[run.trail.length - 1];
+  if (!last || Math.hypot(last.x - L.x, last.y - L.y) > .3){ run.trail.push({x: L.x, y: L.y}); if (run.trail.length > 90) run.trail.shift(); }
+  // now and then the marching order shifts
+  if (run.tick % 900 === 450 && run.order.length > 1){ const i = run.r.int(0, run.order.length - 2); [run.order[i], run.order[i + 1]] = [run.order[i + 1], run.order[i]]; }
+  curiosity(run, heroes, L);
+  // everyone else walks their own line along the leader's path
+  let rank = 0;
+  for (const id of run.order){
+    const h = heroes.find(q => q.id === id); if (!h || h === L) continue;      // a new leader (the knight has fallen) no longer follows itself
+    if (h.act){ actStep(run, h); continue; }
+    const f = h.fol, back = 1.1 + rank*1.0 + f.gap; rank++;
+    if (f.look > 0){ f.look -= DT; if (dist(h, L) < 4.5) continue; f.look = 0; }
+    const tp = trailAt(run, L, back), wob = Math.sin(run.t*f.rate + f.phase)*.45 + f.side*.25;
+    let tx = tp.x - tp.dy*wob, ty = tp.y + tp.dx*wob;
+    if (!passable(d, Math.floor(tx), Math.floor(ty), run.gateOpen) || solidAt(run, tx, ty)){ tx = tp.x; ty = tp.y; }
+    const dd = Math.hypot(tx - h.x, ty - h.y);
+    if (dd > .35){ const sp = CLASSES[h.cls].speed*WALK*f.spd*(dd > 3 ? 1.45 : dd > 1.4 ? 1.12 : .85); moveToward(run, h, tx, ty, sp, {near: .25}); }
+    else if (run.r() < .004){ f.look = 1 + run.r()*1.6; h.facing = run.r() < .5 ? 1 : -1; }   // pause to look around
+    if (run.r() < .0015) f.gap = run.r()*.4;
+  }
+}
+function onArrive(run, g){
+  const d = run.d, L = leader(run);
+  if (g.why === 'key'){ const k = d.props.find(p => p.key && !p.taken); if (k){ k.taken = true; run.keyHeld = true; run.supplies.key++; logLine(run, `${L.name} takes the vault key.`, 'gold'); say(run, L, 'key'); ctx(run, 'key', 2, 8); } run.goal = null; }
+  else if (g.why === 'gate'){ run.gateOpen = true; run.supplies.key--; for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; logLine(run, 'The vault gate grinds open.'); run.events.push({type: 'gate'}); run.goal = null; ctx(run, 'vault', 2, 8); }
+  else if (g.why === 'chest'){ const c = d.props.find(p => p.chest && !p.opened); if (c){ c.opened = true; logLine(run, 'The chest is opened.', 'gold'); const cg = Math.round((250 + run.floorIdx*100)*run.gs); run.gold += cg;
+      run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
+      obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
+  else if (g.why === 'explore' || g.why === 'loot') run.goal = null;
+}
+function afterFight(run){
+  learn(run, false);
+  const cleric = standing(run).find(h => h.cls === 'cleric');
+  for (const h of run.heroes) if (h.downed && !h.dead){
+    if (cleric){ h.downed = false; h.hp = Math.round(h.maxHp*.3); logLine(run, `${cleric.name} lifts ${h.name} back to their feet.`); bondEvent(run, cleric, h, .03); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
+    else if (run.supplies.bandage >= 2 && standing(run).length){ run.supplies.bandage -= 2; h.downed = false; h.hp = Math.round(h.maxHp*.2); const by = standing(run)[0]; logLine(run, `${by.name} binds ${h.name}'s wounds and hauls them up.`); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
+  }
+  // too few left on their feet to go on: the Steward's standing order is to come home
+  if (standing(run).length <= (run.charter.care === 'Push' ? 1 : 2) && run.heroes.some(h => h.downed && !h.dead) && run.state === 'run'){ run.state = 'lost'; run.endT = 3; logLine(run, 'Too many are down. The party carries the wounded out.', 'bad'); return; }
+  for (const h of standing(run)) if (h.hp < h.maxHp*.45 && run.supplies.bandage > 0){ run.supplies.bandage--; const n = Math.round(h.maxHp*.2); h.hp = Math.min(h.maxHp, h.hp + n); run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id}); }
+  const hp = avgHp(run);
+  ctx(run, hp < .55 ? 'hurt' : 'afterfight', hp < .55 ? 3 : 2, 9);
+  if (hp < ({Push: .35, Balanced: .5, Protect: .62})[run.charter.care] && run.t - run.lastCamp > 120 && !run.arena) makeCamp(run, 'Bruised, the party stops for a short breather.');
+  { const hurtH = standing(run).find(h => h.hp < h.maxHp*.4); if (hurtH) note(run, 'hurt', {who: hurtH}); }
+  if (run.slain && run.slain % 25 < 3 && run.slain >= 25) note(run, 'kills', {n: run.slain});
+}
+function makeCamp(run, why){
+  const L = leader(run); if (!L) return;
+  const d = run.d; let x = Math.floor(L.x) + .5, y = Math.floor(L.y) + .5, best = -1;
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++){
+    const cx = Math.floor(L.x) + dx, cy = Math.floor(L.y) + dy; if (!passable(d, cx, cy) || d.tiles[cy*d.W + cx] === T.STAIRS) continue;
+    if (run.heroes.some(h => Math.hypot(h.x - cx - .5, h.y - cy - .5) < .9)) continue;
+    let open = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (passable(d, cx + i, cy + j) && d.tiles[(cy + j)*d.W + cx + i] !== T.STAIRS) open++;
+    const sc = open*2 - Math.hypot(dx, dy); if (sc > best){ best = sc; x = cx + .5; y = cy + .5; } }
+  run.busy = {kind: 'camp', t: 9 + run.r()*5, x, y};
+  run.lastCamp = run.t;
+  if (run.supplies.bread > 0) run.supplies.bread--;
+  logLine(run, why); run.events.push({type: 'camp', x, y}); ctx(run, 'camp', 3, 12); note(run, 'camp'); moodEvent(run, 'camp');
+  for (const h of standing(run)) if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; }
+}
+function campStep(run, heroes){
+  const b = run.busy; b.t -= DT;
+  heroes.forEach((h, i) => { const a = i / heroes.length * Math.PI*2, tx = b.x + Math.cos(a)*1.6, ty = b.y + Math.sin(a)*1.6;
+    if (Math.hypot(tx - h.x, ty - h.y) > .3) moveToward(run, h, tx, ty, CLASSES[h.cls].speed*.8, {near: .25});
+    else h.facing = ((b.x - h.x) - (b.y - h.y)) > 0 ? 1 : -1;
+    h.hp = Math.min(h.maxHp, h.hp + h.maxHp*.045*DT); });
+  if (b.t <= 0){ run.busy = null; run.events.push({type: 'camp_end'}); }
+}
+function finish(run){
+  moodEvent(run, run.state === 'won' ? 'win' : 'retreat');
+  if (run.state === 'won') earn(run, XPW.floor + XPW.win);
+  if (run.rival && run.rival.kind === 'help' && run.state === 'won'){ const cut = Math.round(run.gold*.25); run.gold -= cut; logLine(run, `${run.rival.name} take their share: ${cut} gold.`); }
+  if (run.rival && run.rival.kind === 'race'){ const cut = Math.round(run.gold*.15); run.gold -= cut; logLine(run, `${run.rival.name} got to some of it first.`); }
+  // what the guild will remember of this contract
+  const mem = [];
+  for (const n of run.notables){ if (n.k === 'boss') mem.push({text: `when we put down ${n.boss.replace(/^The /, 'the ')}`}); if (n.k === 'down') mem.push({text: `when ${n.who} went down on floor ${n.floor}`}); }
+  if (run.state !== 'won') mem.push({text: `the retreat from the ${run.name}`});
+  const bonds = Object.assign({}, run.bonds); for (const k in run.bondTalk || {}) bonds[k] = Math.max(-1, Math.min(1, (bonds[k] || 0) + run.bondTalk[k]));
+  run.result = {won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
+    fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name),
+    stats: Object.assign({}, run.stats), grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])), bonds, memory: mem.slice(0, 4)};
+  run.events.push({type: 'end', result: run.result});
+}
+
+/* test harness: drop the party into a boss room, ready to fight (used by tools/bossfight.mjs) */
+function stageBoss(run, kit){
+  const idx = kit === 'gravecaller' ? 0 : kit === 'sentinel' ? 1 : run.floors - 1;
+  run.partyGear = null; enterFloor(run, idx);
+  const f = run.foes.find(q => q.kit === kit), d = run.d, rm = d.rooms[f.room];
+  run.heroes.forEach((h, i) => { let best = null;
+    for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ if (!passable(d, x, y) || solidAt(run, x + .5, y + .5)) continue; const dd = Math.abs(Math.hypot(x + .5 - f.x, y + .5 - f.y) - 4.5) + i*.01*(x + y); if (!best || dd < best.d) best = {x: x + .5, y: y + .5, d: dd}; }
+    h.x = h.px = best.x + (i % 2)*.3; h.y = h.py = best.y + (i >> 1)*.3; });
+  if (kit === 'warden'){ run.engaging = true; run.deathmark = true; run.arena = true; for (const q of run.foes) if (q.alive && q.room === f.room) q.aware = true; }
+  else f.aware = true;
+  return f;
+}
+export { CLASSES, FOES, frontier, pickGoal, stageBoss };

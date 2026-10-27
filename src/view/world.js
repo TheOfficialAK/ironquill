@@ -1,0 +1,323 @@
+/* The live isometric view of a run. Reads the simulation, never changes it. */
+import { spr, blit, glow, sprTint, META } from '../gfx/draw.js';
+import { text as T, textWidth, wrap } from '../gfx/font.js';
+import { T as TILE } from '../sim/dungeon.js';
+
+const TW = 16, TH = 8, WALL = 44;
+const RG = {anc: '255,207,90', leg: '243,154,72', epi: '199,104,236', rar: '90,160,240', unc: '111,195,90', com: '190,184,204'};
+const RCOL = {anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
+
+/* what a hero looks like from their gear: outfit colour from the chest piece, headgear from the helm, weapon and off-hand in hand */
+export function heroLayers(h){
+  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand'].map(k => g[k] ? g[k].id + g[k].rar : '-').join('|');
+  if (h._lk === key) return h._layers;
+  const rar = it => it ? (it.rar === 'com' ? 'unc' : it.rar) : 'unc';   // commons wear the plain look
+  const L = ['hb_' + h.cls + '_' + rar(g.chest), 'hh_' + h.cls + '_' + rar(g.helm)];
+  if (g.offhand && META['ho_' + h.cls + '_' + g.offhand.kind + '_' + rar(g.offhand)]) L.push('ho_' + h.cls + '_' + g.offhand.kind + '_' + rar(g.offhand));
+  const wk = g.weapon && META['hw_' + h.cls + '_' + g.weapon.kind + '_unc'] ? g.weapon.kind : ({knight: 'sword', ranger: 'bow', mage: 'staff', cleric: 'staff'})[h.cls];
+  L.push('hw_' + h.cls + '_' + wk + '_' + rar(g.weapon));
+  h._lk = key; h._layers = L.filter(n => META[n]); return h._layers;
+}
+
+export class WorldView {
+  constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
+  resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
+  /* screen position of a world point (cell units), before camera offset */
+  iso(x, y){ return [(x - y)*TW, (x + y)*TH]; }
+
+  ingest(run){
+    for (const e of run.events){
+      if (e.type === 'dmg'){ if (this.nums.length > 9) this.nums.shift(); this.nums.push({x: e.x, y: e.y, t: 0, n: Math.round(e.n*(run.ns || 1)), crit: e.crit, blocked: e.blocked, team: e.team, kind: e.kind, dx: (Math.random() - .5)*22, dy: Math.random()*8}); }
+      else if (e.type === 'levelup'){ this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: 'LEVEL ' + e.lv, gold: true, dx: 0, dy: 26, follow: true, life: 2.2}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.6}); this.fx.push({k: 'ward', id: e.id, t: 0, life: .8}); }
+      else if (e.type === 'heal') { this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + Math.round(e.n*(run.ns || 1)), heal: true, dx: (Math.random() - .5)*10, dy: 0}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); }
+      else if (e.type === 'burst') this.fx.push({k: 'burst', x: e.x, y: e.y, t: 0, life: .45});
+      else if (e.type === 'swing') this.fx.push({k: 'slash', id: e.id, t: 0, life: .22});
+      else if (e.type === 'trap') this.fx.push({k: 'trap', x: e.x, y: e.y, t: 0, life: .6});
+      else if (e.type === 'taunt') this.fx.push({k: 'taunt', id: e.id, t: 0, life: .7});
+      else if (e.type === 'slam') this.fx.push({k: 'slam', x: e.x, y: e.y, t: 0, life: .7});
+      else if (e.type === 'die') this.dead.set(e.id, 0);
+      else if (e.type === 'smash'){ const parts = []; for (let i = 0; i < 9; i++) parts.push([(Math.random() - .5)*2.4, -1.2 - Math.random()*1.6, Math.random()]); this.fx.push({k: 'smash', x: e.x, y: e.y, t: 0, life: .6, parts, kind: e.kind}); }
+      else if (e.type === 'dust' || e.type === 'rise'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: e.type, x: e.x, y: e.y, t: 0, life: e.type === 'rise' ? .9 : .8, parts}); }
+      else if (e.type === 'equip'){ this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.ic, rar: e.rar}); this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + e.n, gold: true, dx: 0, dy: 10, follow: true}); }
+      else if (e.type === 'supply') this.fx.push({k: 'pop', x: e.x, y: e.y, t: 0, life: 1.1, ic: 'c_' + e.k});
+      else if (e.type === 'pray') this.fx.push({k: 'pray', id: e.id, t: 0, life: 2.2});
+      else if (e.type === 'interrupt'){ this.fx.push({k: 'interrupt', id: e.foe, t: 0, life: .6}); this.nums.push({id: e.foe, x: 0, y: 0, t: 0, n: 'INTERRUPT', gold: true, dx: 0, dy: 14, follow: true, foe: true}); }
+      else if (e.type === 'bash') this.fx.push({k: 'slash', id: e.id, t: 0, life: .22});
+      else if (e.type === 'bolt') this.fx.push({k: 'bolt', from: e.from, id: e.id, t: 0, life: .45});
+      else if (e.type === 'feast'){ this.fx.push({k: 'feast', id: e.id, t: 0, life: .9}); }
+      else if (e.type === 'cleanse' || e.type === 'ward') this.fx.push({k: e.type, id: e.id, t: 0, life: .8});
+      else if (e.type === 'zone_hit') this.fx.push({k: 'zonehit', x: e.x, y: e.y, t: 0, life: .35});
+      else if (e.type === 'roll' && (e.kind === 'save' || e.ok)){
+        // the d20 shows above the hero: the roll, then what came of it
+        const txt = (e.r === 20 ? 'NAT 20' : e.r === 1 ? 'NAT 1' : String(e.r + e.b)) + (e.kind === 'spot' ? '  SPOTTED' : e.ok ? '  SAVED' : '  FAILED');
+        this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: txt, roll: true, ok: e.ok, nat: e.r === 20 || e.r === 1, dx: 0, dy: 20, follow: true, life: 1.4}); }
+      else if (e.type === 'gold') this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + e.n + 'g', gold: true, dx: 0, dy: 0});
+      else if (e.type === 'floor'){ this.floorKey = -1; this.cam = null; this.dead.clear(); }
+      else if (e.type === 'dmg' && e.immune){ this.nums.push({x: e.x, y: e.y, t: 0, n: 'IMMUNE', blocked: true, dx: (Math.random() - .5)*10, dy: 4}); }
+    }
+  }
+  tick(dt){
+    for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life);
+    for (const n of this.nums) n.t += dt; this.nums = this.nums.filter(n => n.t < (n.life || .9));
+    for (const [k, v] of this.dead) this.dead.set(k, v + dt);
+  }
+
+  /* text that rides on the world (damage numbers, cast names, speech) drawn on the sharper UI grid; k = world px to UI px */
+  drawLabels(g, k, W){
+    for (const l of this.labels) if (l.kind === 'text'){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; T(g, l.text, Math.round(l.x*k), Math.round(l.y*k) - (l.up || 0), l.col, 'center', '#1a0e08'); }
+    g.globalAlpha = 1;
+    // dice: a small dark tag with a d20 and the result, stacked so rolls from heroes standing together stay readable
+    const tags = [];
+    for (const l of this.labels) if (l.kind === 'roll'){
+      const tw = textWidth(l.text) + 16, th = 11; let bx = Math.max(2, Math.min(W - tw - 2, Math.round(l.x*k - tw/2))), by = Math.round(l.y*k) - 18;
+      for (let n = 0; n < 5; n++){ const hit = tags.find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 2 && by + th + 2 > q.y); if (!hit) break; by = hit.y - th - 2; }
+      tags.push({x: bx, y: by, w: tw, h: th});
+      g.globalAlpha = l.alpha == null ? 1 : l.alpha;
+      g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = '#211d2c'; g.fillRect(bx, by, tw, th);
+      g.fillStyle = l.col; const dx = bx + 3, dy = by + 2;                 // the d20: a little hexagon with a facet line
+      g.fillRect(dx + 2, dy, 3, 1); g.fillRect(dx + 1, dy + 1, 5, 1); g.fillRect(dx, dy + 2, 7, 3); g.fillRect(dx + 1, dy + 5, 5, 1); g.fillRect(dx + 2, dy + 6, 3, 1);
+      g.fillStyle = '#211d2c'; g.fillRect(dx + 3, dy + 2, 1, 3);
+      T(g, l.text, bx + 11, by + 2, l.col, 'left', false);
+      g.globalAlpha = 1; }
+    // room plates in the hall: name and tier pips; kept as tap targets in UI pixels
+    this.tagHits = [];
+    for (const l of this.labels) if (l.kind === 'tag'){
+      const named = l.tier < 0, tw = Math.max(textWidth(l.text), 26) + 10, th = named ? 13 : 19, bx = Math.round(l.x*k - tw/2), by = Math.round(l.y*k) - th;   // a named place (town) has no tier pips
+      if (bx + tw < 0 || bx > W || by < -th) continue;
+      g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = l.tier ? '#2a2436' : '#1a1722'; g.fillRect(bx, by, tw, th);
+      T(g, l.text, bx + tw/2, by + 3, l.busy ? '#f2c55e' : l.tier ? '#e8e2f2' : '#6f6888', 'center', false);
+      if (!named) for (let i = 0; i < 3; i++){ g.fillStyle = i < l.tier ? '#f2c55e' : '#3a3448'; g.fillRect(bx + tw/2 - 10 + i*7, by + 13, 5, 3); }
+      if (l.busy){ g.fillStyle = '#f2c55e'; g.fillRect(bx, by + th - 1, tw, 1); }
+      this.tagHits.push({id: l.id, x: bx, y: by, w: tw, h: th}); }
+    const placed = [];
+    for (const b of this.labels.filter(l => l.kind === 'bubble').sort((p, q) => q.hy - p.hy)){
+      const lines = wrap(b.text, 118), tw = Math.max(...lines.map(l => textWidth(l))) + 8, th = lines.length*9 + 3;
+      const x = Math.round(b.x*k), y = Math.round(b.y*k);
+      g.globalAlpha = Math.min(1, b.t*4);
+      const bx = Math.max(2, Math.min(W - tw - 2, Math.round(x - tw/2))); let by = y - 6 - th;
+      for (let n = 0; n < 4; n++){ const hit = placed.find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 3 && by + th + 3 > q.y); if (!hit) break; by = hit.y - th - 4; }
+      placed.push({x: bx, y: by, w: tw, h: th});
+      g.fillStyle = '#121018'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = '#e8e2f2'; g.fillRect(bx, by, tw, th);
+      if (by + th >= y - 10){ const tx = Math.max(bx + 3, Math.min(bx + tw - 4, x)); g.fillStyle = '#121018'; g.fillRect(tx - 1, by + th, 3, 2); g.fillStyle = '#e8e2f2'; g.fillRect(tx, by + th, 1, 1); }
+      lines.forEach((ln, i) => T(g, ln, bx + tw/2, by + 2 + i*9, '#2c2839', 'center', false));
+      g.globalAlpha = 1;
+    }
+  }
+  /* boss state on its body: shell, shield, stagger, bulwark spikes, and the cast bar */
+  bossOverlay(g, e, x, y, sc, now){
+    const top = y - (sc === 2 ? 68 : 40);
+    if (e.immune){ g.strokeStyle = 'rgba(232,226,204,.85)'; g.lineWidth = 1; for (let i = 0; i < 9; i++){ const a = i/9*6.28 + now*.6, rx = 16*sc*.8, ry = 22*sc*.6; g.beginPath(); g.moveTo(x + Math.cos(a)*rx, y - 14*sc + Math.sin(a)*ry); g.lineTo(x + Math.cos(a)*rx*.8, y - 14*sc + Math.sin(a)*ry*.8 - 6); g.stroke(); } }
+    if (e.shield > 0){ g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(120,200,255,.7)'; g.fillStyle = 'rgba(80,160,255,.12)'; g.beginPath(); g.ellipse(x, y - 14*sc, 13*sc, 18*sc, 0, 0, 7); g.fill(); g.stroke(); g.restore(); }
+    if (e.mode === 'bulwark'){ g.fillStyle = '#ffb060'; for (let i = 0; i < 10; i++){ const a = i/10*6.28, rx = 12, ry = 7; g.fillRect(Math.round(x + Math.cos(a)*rx), Math.round(y - 12 + Math.sin(a)*ry), 1, 3); } }
+    if (e.stagger > 0){ for (let i = 0; i < 3; i++){ const a = now*5 + i*2.1; g.fillStyle = '#ffe36a'; g.fillRect(Math.round(x + Math.cos(a)*8*sc), Math.round(top + 2 + Math.sin(a)*2), 2, 2); } }
+    if (e.cast){ const w = 34, v = 1 - e.cast.t / e.cast.dur, bx = Math.round(x - w/2), by = top - 9;
+      g.fillStyle = '#121018'; g.fillRect(bx - 1, by - 1, w + 2, 5); g.fillStyle = '#2c2839'; g.fillRect(bx, by, w, 3);
+      g.fillStyle = e.cast.inter ? '#ffd36a' : '#ff6a4a'; g.fillRect(bx, by, Math.round(w*v), 3);
+      this.labels.push({kind: 'text', x, y: by - 2, text: e.cast.name + (e.cast.inter ? ' !' : ''), col: e.cast.inter ? '#ffd36a' : '#ff9a8a', up: 9}); }
+  }
+  heroOverlay(g, run, h, x, y, now){
+    if (h.ward > 0){ g.strokeStyle = 'rgba(255,224,138,.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 13, 10, 16, 0, 0, 7); g.stroke(); }
+    if (h.rot){ for (let i = 0; i < 3; i++){ const ph = (now*.8 + i/3) % 1; g.fillStyle = `rgba(140,220,90,${1 - ph})`; g.fillRect(Math.round(x - 5 + i*5), Math.round(y - 8 - ph*22), 2, 2); } }
+    if (h.caged){ const c = run.foes.find(q => q.id === h.caged);
+      // a ribcage of bone bars around them
+      for (let i = -12; i <= 12; i += 4){ const hh = 30 - Math.abs(i)*.7, bx = Math.round(x + i); g.fillStyle = '#2a1e14'; g.fillRect(bx - 1, Math.round(y - hh) - 1, 4, hh + 2); g.fillStyle = '#efe6cc'; g.fillRect(bx, Math.round(y - hh), 2, hh); g.fillStyle = '#b8ae94'; g.fillRect(bx + 1, Math.round(y - hh), 1, hh); }
+      g.fillStyle = '#2a1e14'; g.fillRect(x - 13, y - 32, 27, 4); g.fillStyle = '#efe6cc'; g.fillRect(x - 12, y - 31, 25, 2);
+      if (c){ const w = 22, v = c.hp / c.maxHp, tv = Math.max(0, c.t / 8); g.fillStyle = '#121018'; g.fillRect(x - w/2 - 1, y + 3, w + 2, 5); g.fillStyle = '#d8d0bc'; g.fillRect(x - w/2, y + 4, Math.round(w*v), 1); g.fillStyle = '#ff6a4a'; g.fillRect(x - w/2, y + 6, Math.round(w*tv), 1); } }
+  }
+
+  draw(g, run, alpha, now){
+    this.labels = [];
+    const d = run.d, W = this.w, H = this.h;
+    const lerp = (e, k) => e['p' + k] + (e[k] - e['p' + k]) * alpha;
+    // camera follows the standing party, eased
+    const st = run.heroes.filter(h => h.alive && !h.downed); const pool = st.length ? st : run.heroes;
+    let cx = 0, cy = 0; for (const h of pool){ cx += lerp(h, 'x'); cy += lerp(h, 'y'); } cx /= pool.length; cy /= pool.length;
+    if (run.cam){ cx = run.cam[0]; cy = run.cam[1]; }                         // the hall: a camera you move yourself
+    const [tx, ty] = this.iso(cx, cy);
+    if (!this.cam) this.cam = [tx, ty]; else { this.cam[0] += (tx - this.cam[0]) * .08; this.cam[1] += (ty - this.cam[1]) * .08; }
+    const ox = Math.round(W/2 - this.cam[0]), oy = Math.round(H*.47 - this.cam[1]);
+    const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
+    g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H);
+    const exp = run.explored, vis = run.visible, at = (c, r) => (c < 0 || r < 0 || c >= d.W || r >= d.H) ? 0 : d.tiles[r*d.W + c];
+    const isFloor = (c, r) => { const t = at(c, r); return t === TILE.FLOOR || t === TILE.WATER || t === TILE.STAIRS || t === TILE.GATE; };
+    const seenFloor = (c, r) => isFloor(c, r) && exp[r*d.W + c];
+    // cells on screen
+    const cells = [];
+    for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){
+      const [x, y] = S(c, r); if (x < -40 || x > W + 40 || y < -70 || y > H + 30) continue;
+      if (!exp[r*d.W + c]) continue; cells.push([c, r, x, y]);
+    }
+    // floors
+    for (const [c, r, x, y] of cells){
+      const t = at(c, r);
+      if (t === TILE.FLOOR || t === TILE.GATE) spr(g, `if_${c % 4}_${r % 4}`, x, y);
+      else if (t === TILE.WATER) spr(g, 'iwater', x, y);
+      else if (t === TILE.STAIRS){ spr(g, `if_${c % 4}_${r % 4}`, x, y); for (let s = 0; s < 4; s++){ g.fillStyle = `rgba(6,5,8,${.3 + s*.17})`; g.beginPath(); g.moveTo(x - 16 + s*4, y + 8 + s*2); g.lineTo(x + s*4, y + s*2); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.closePath(); g.fill(); } }
+    }
+    // contact shade where floor meets the back walls
+    g.fillStyle = 'rgba(10,8,12,.35)';
+    for (const [c, r, x, y] of cells){ if (!isFloor(c, r)) continue;
+      if (!isFloor(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1), 1, 3);
+      if (!isFloor(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1), 1, 3); }
+    // floor wear: cracks, moss, straw, rugs, old stains
+    for (const dc of d.decals || []){ if (!exp[dc.r*d.W + dc.c]) continue; const [x, y] = S(dc.c, dc.r); if (x < -40 || x > W + 40 || y < -30 || y > H + 30) continue; spr(g, dc.type, x, y); }
+    // marked ground: the warning fills up as the hit gets closer; ash keeps burning
+    const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
+    for (const z of run.zones){
+      if (z.ash === true){ const fl = .55 + Math.sin(now*9 + z.id)*.1; ell(z.x, z.y, z.r); g.fillStyle = `rgba(120,30,10,${.45*fl})`; g.fill(); g.strokeStyle = `rgba(255,120,40,${.5*fl})`; g.lineWidth = 1; g.stroke(); continue; }
+      const k = 1 - Math.max(0, z.t) / z.dur;
+      const pul = .75 + Math.sin(now*14)*.25;
+      if (z.shape === 'circle'){ ell(z.x, z.y, z.r); g.fillStyle = 'rgba(220,30,20,.24)'; g.fill(); g.strokeStyle = `rgba(255,96,64,${pul})`; g.lineWidth = 2; g.stroke();
+        ell(z.x, z.y, z.r*k); g.fillStyle = `rgba(255,70,30,${.25 + .3*k})`; g.fill(); }
+      else { const pts = [[-.3, -z.w/2], [z.len, -z.w/2], [z.len, z.w/2], [-.3, z.w/2]].map(([a, b]) => S(z.x + z.dx*a - z.dy*b, z.y + z.dy*a + z.dx*b));
+        g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = 'rgba(220,30,20,.24)'; g.fill(); g.strokeStyle = `rgba(255,96,64,${pul})`; g.lineWidth = 2; g.stroke();
+        const fill = [[-.3, -z.w/2], [-.3 + (z.len + .3)*k, -z.w/2], [-.3 + (z.len + .3)*k, z.w/2], [-.3, z.w/2]].map(([a, b]) => S(z.x + z.dx*a - z.dy*b, z.y + z.dy*a + z.dx*b));
+        g.beginPath(); fill.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = `rgba(255,70,30,${.25 + .3*k})`; g.fill(); }
+    }
+    // boss auras on the floor
+    for (const f of run.foes) if (f.kit && f.alive && (f.aware || vis[Math.floor(f.y)*d.W + Math.floor(f.x)])){ const c = ({gravecaller: '170,110,255', sentinel: '255,140,60', warden: '140,210,255'})[f.kit];
+      const r = f.kind === 'boss' ? 1.3 : .9, pul = .25 + Math.sin(now*3)*.06; ell(lerp(f, 'x'), lerp(f, 'y'), r); g.fillStyle = `rgba(${c},${pul})`; g.fill(); }
+    // traps that have been seen
+    for (const tr of d.traps) if (tr.seen){ const [x, y] = S(tr.x, tr.y); spr(g, 'spikes', x, y + 4); }
+    // depth-sorted drawables
+    const D = [], add = (k, f) => D.push([k, f]);
+    for (const [c, r, x, y] of cells){
+      if (isFloor(c, r)) continue;
+      let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
+      if (!near) continue;
+      const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
+      if (!front && !behind && !seenFloor(c + 1, r - 1) && !seenFloor(c - 1, r + 1)) continue;
+      if (front && !behind) add(c + r + 1, () => spr(g, 'iw_' + ((c*7 + r*3) % 4), x, y - WALL));
+      else add(c + r + 1, () => spr(g, 'iws_' + ((c + r) % 2), x, y - 8));
+    }
+    // gates: iron bars standing on the gate cells until opened
+    if (!run.gateOpen) for (const [c, r] of d.gates){ if (!exp[r*d.W + c]) continue; const [x, y] = S(c, r);
+      add(c + r + .9, () => { g.fillStyle = '#2a2d36'; for (let i = -12; i <= 12; i += 4){ g.fillRect(x + i, y - 18 + Math.abs(i)*0 + 8, 2, 20); } g.fillStyle = '#6a7180'; for (let i = -12; i <= 12; i += 4) g.fillRect(x + i, y - 10, 1, 20); g.fillStyle = '#4a4f5c'; g.fillRect(x - 13, y - 8, 27, 2); }); }
+    // wall dressing on back walls only
+    for (const dc of d.deco){ const {c, r} = dc; if (!exp[r*d.W + c]) continue;
+      const front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
+      if (!front || behind) continue;
+      const [x, y] = S(c, r); const tall = META[dc.type] && META[dc.type][3] > 30;
+      if (dc.face === 'L') add(c + r + 1.01, () => blit(g, dc.type, x - 14, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 10 : 0)));
+      else add(c + r + 1.01, () => blit(g, dc.type, x + 2, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 18 : 0)));
+    }
+    for (const p of d.props){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci]) continue;
+      if (p.key && p.taken){ const [x, y] = S(p.x, p.y); add(p.x + p.y, () => spr(g, 'pedestal', x, y + 6)); continue; }
+      const [x, y] = S(p.x, p.y);
+      if (p.type === 'gone') continue;
+      if (p.type.startsWith('f_')){ const flat = !p.solid; add(p.x + p.y - (flat ? .6 : 0), () => spr(g, p.type, x, y)); continue; }
+      const name = p.type === 'irack_l' ? 'rack' : p.type;
+      add(p.x + p.y, () => spr(g, name, x, y + 6));
+    }
+    // the party's campfire
+    const camp = run.busy && run.busy.kind === 'camp' ? run.busy : null;
+    if (camp){ const [x, y] = S(camp.x, camp.y); add(camp.x + camp.y - .2, () => { spr(g, 'campfire', x, y); spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 1); }); }
+    // loot on the floor
+    for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => { glow(g, x, y + 2, 10, RG[dr.rar], .55); blit(g, 'ic_' + dr.ic, x - 8, y - 12); }); }
+    // units
+    const unit = (e, foe) => {
+      if (e.kind === 'cage') return;
+      const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'); const [x, y] = S(x0, y0);
+      const dead = foe && !e.alive; const fade = dead ? this.dead.get(e.id) || 0 : 0; if (dead && fade > 1.2) return;
+      add(x0 + y0, () => {
+        const sc = e.kind === 'boss' ? 2 : 1;
+        g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2);
+        spr(g, 'shadow', x, y, false, sc);
+        let bx = x, by = y;
+        const moving = Math.hypot(e.x - e.px, e.y - e.py) > .002;
+        if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
+        else if (e.anim.work === 'pry' || e.anim.work === 'rummage' || e.anim.work === 'browse'){ by += Math.round(Math.abs(Math.sin(now*7))*1.4); bx += e.facing*Math.round(Math.abs(Math.sin(now*7))); }
+        if (e.anim.atk > 0) bx += e.facing * Math.sin(e.anim.atk / .3 * Math.PI) * 3;
+        const layers = foe ? [e.sprite] : heroLayers(e);
+        if (e.downed){
+          g.translate(Math.round(x), Math.round(y - 3)); g.rotate(-Math.PI/2*e.facing); for (const n of layers) spr(g, n, 0, 0, e.facing < 0); g.restore(); return;
+        }
+        if (e.kind === 'cage') { g.restore(); return; }
+        for (const n of layers) spr(g, n, bx, by, e.facing < 0, sc);
+        if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); for (const n of layers) sprTint(g, n, bx, by, e.facing < 0, sc, '#ffffff'); }
+        if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
+        if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);
+        g.restore();
+        if (!dead){ const w = e.boss ? 28 : 14, top = y - (e.boss ? 60 : 36), v = Math.max(0, e.hp / e.maxHp);
+          if (!run.home && (!foe || e.aware || e.hp < e.maxHp)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
+            g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(Math.round(x - w/2), top, Math.round(w*v), 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(Math.round(x - w/2), top + 1, Math.round(w*v), 1);
+            if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } } }
+      });
+    };
+    for (const h of run.heroes) unit(h, false);
+    for (const f of run.foes){ const ci = Math.floor(f.y)*d.W + Math.floor(f.x); if (vis[ci] || f.aware) unit(f, true); }
+    D.sort((a, b) => a[0] - b[0]); for (const [, f] of D) f();
+
+    // ---------------- light
+    const L = this.light.getContext('2d');
+    L.globalCompositeOperation = 'source-over'; L.fillStyle = 'rgb(74,68,88)'; L.fillRect(0, 0, W, H);
+    L.globalCompositeOperation = 'lighter';
+    const lamp = (x, y, r, c, a) => { const gr = L.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(.55, `rgba(${c},${a*.45})`); gr.addColorStop(1, `rgba(${c},0)`); L.fillStyle = gr; L.save(); L.translate(x, y); L.scale(1, .62); L.translate(-x, -y); L.fillRect(x - r, y - r, r*2, r*2); L.restore(); };
+    { const [x, y] = S(cx, cy); lamp(x, y - 8, 240, '255,214,160', 1); }
+    for (const p of d.props) if (p.light && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); if (p.light === 'candle') lamp(x, y - 26, 70, '255,180,110', .75); else lamp(x, y - 16, 95, '255,150,70', .9); }
+    for (const f of this.fx) if (f.k === 'pray' || f.k === 'equip'){ const e = run.heroes.find(h => h.id === f.id); if (e){ const [x, y] = S(e.x, e.y); lamp(x, y - 12, 50, '255,220,140', .8*(1 - f.t/f.life)); } }
+    for (const dc of d.deco) if (dc.type === 'itorch' && exp[dc.r*d.W + dc.c]){ const [x, y] = S(dc.c, dc.r); lamp(x + (dc.face === 'L' ? -8 : 10), y - 14, 70, '255,150,70', .75); }
+    for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); lamp(x, y, 48, RG[dr.rar], .7); }
+    if (camp){ const [x, y] = S(camp.x, camp.y); lamp(x, y - 6, 120 + Math.sin(now*9)*4 + Math.sin(now*23)*3, '255,160,80', 1); }
+    for (const s of run.shots) if (s.kind === 'fireball'){ const [x, y] = S(s.x, s.y); lamp(x, y - 14, 40, '255,140,50', .8); }
+    for (const f of this.fx) if (f.k === 'burst'){ const [x, y] = S(f.x, f.y); lamp(x, y - 14, 60 * (1 - f.t/f.life) + 10, '255,140,50', 1); }
+    g.save(); g.globalCompositeOperation = 'multiply'; g.drawImage(this.light, 0, 0); g.restore();
+    // unexplored edges fall to black, explored but unseen floor is dimmed
+    g.fillStyle = 'rgba(7,6,10,.5)';
+    for (const [c, r, x, y] of cells){ if (vis[r*d.W + c] || !isFloor(c, r)) continue; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); g.fill(); }
+
+    // ---------------- emissive on top
+    for (const p of d.props) if (p.light && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y);
+      if (p.light === 'candle'){ for (const [ox, oy] of [[-6, -31], [0, -31], [7, -31]]){ const fl = Math.sin(now*11 + ox + p.x*3) > 0 ? 1 : 0; g.fillStyle = '#ffd36a'; g.fillRect(x + ox, y + oy - fl, 1, 2 + fl); g.fillStyle = '#fff6c8'; g.fillRect(x + ox, y + oy + 1, 1, 1); glow(g, x + ox, y + oy, 5, '255,190,90', .55); } }
+      else { spr(g, 'bflame' + (Math.floor(now*8 + p.x) % 3), x, y - 7); glow(g, x, y - 12, 14, '255,160,70', .5); } }
+    if (camp){ const [x, y] = S(camp.x, camp.y); glow(g, x, y - 6, 18, '255,150,60', .4); }
+    for (const dc of d.deco) if (dc.type === 'itorch' && exp[dc.r*d.W + dc.c]){ const front = isFloor(dc.c + 1, dc.r) || isFloor(dc.c, dc.r + 1); if (!front) continue; const [x, y] = S(dc.c, dc.r); const fx = x + (dc.face === 'L' ? -10 : 6) + 4, fy = y - WALL + 18 + 6 - 5;
+      spr(g, 'flame' + (Math.floor(now*7 + dc.c) & 1), fx, fy); glow(g, fx, fy - 3, 9, '255,170,80', .5); }
+    for (const dr of run.drops) if (!dr.taken && (dr.rar === 'anc' || dr.rar === 'leg' || dr.rar === 'epi')){ const [x, y] = S(dr.x, dr.y);
+      g.save(); g.globalCompositeOperation = 'lighter'; const hgt = dr.rar === 'anc' ? 70 : 54;
+      for (const [w, a] of [[9, .16], [5, .3], [3, .5], [1, .9]]){ const gr = g.createLinearGradient(0, y - hgt, 0, y); gr.addColorStop(0, `rgba(${RG[dr.rar]},0)`); gr.addColorStop(.6, `rgba(${RG[dr.rar]},${a*.6})`); gr.addColorStop(1, `rgba(${RG[dr.rar]},${a})`); g.fillStyle = gr; g.fillRect(x - (w >> 1), y - hgt, w, hgt); }
+      g.restore(); }
+    for (const s of run.shots){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha; const [x, y] = S(x0, y0);
+      if (s.kind === 'fireball'){ spr(g, 'fireball', x, y - 16); glow(g, x, y - 16, 10, '255,150,60', .6); }
+      else { const [tx2] = S(s.tx, s.ty); spr(g, s.kind, x, y - 16, tx2 < x); } }
+    for (const f of this.fx){
+      const k = f.t / f.life;
+      if (f.k === 'burst'){ const [x, y] = S(f.x, f.y); g.globalAlpha = 1 - k; spr(g, 'burst', x, y - 16); g.globalAlpha = 1; }
+      else if (f.k === 'smash'){ const [x, y] = S(f.x, f.y); const col = f.kind === 'urn' ? ['#a8643a', '#d08a5a'] : ['#9c6a3e', '#c68e5a'];
+        for (const [vx, vy, c] of f.parts){ const tt = f.t; const px = x + vx*tt*28, py = y - 8 + (vy*tt + 3.2*tt*tt)*22; g.globalAlpha = 1 - k*.8; g.fillStyle = c < .5 ? col[0] : col[1]; g.fillRect(Math.round(px), Math.round(py), 2, 1); } g.globalAlpha = 1; }
+      else if (f.k === 'dust' || f.k === 'rise'){ const [x, y] = S(f.x, f.y);
+        for (const [vx, vy, c] of f.parts){ const r0 = 3 + k*6 + c*3; g.globalAlpha = (1 - k)*.45; g.fillStyle = f.k === 'rise' ? '#d8d0bc' : '#a8a2ae'; g.beginPath(); g.ellipse(x + vx*k*14, y - 4 + vy*k*10 - k*6, r0, r0*.6, 0, 0, 7); g.fill(); }
+        g.globalAlpha = 1; }
+      else if (f.k === 'zonehit'){ const [x, y] = S(f.x, f.y); g.globalAlpha = 1 - k; g.fillStyle = 'rgba(255,200,150,.5)'; g.beginPath(); g.ellipse(x, y, 30 + k*20, 15 + k*10, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+      else if (f.k === 'bolt'){ const a = run.foes.find(q => q.id === f.from), b = run.heroes.find(q => q.id === f.id); if (a && b){ const [x1, y1] = S(a.x, a.y), [x2, y2] = S(b.x, b.y);
+        g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 - k; g.strokeStyle = '#c58aff'; g.lineWidth = 3; g.beginPath(); g.moveTo(x1, y1 - 22); g.lineTo(x2, y2 - 14); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.stroke(); g.restore(); } }
+      else if (f.k === 'pop'){ const [x, y] = S(f.x, f.y); g.globalAlpha = Math.min(1, (1 - k)*2); blit(g, f.ic, x - 8, y - 20 - k*12); g.globalAlpha = 1; }
+      else if (f.k === 'trap'){ const [x, y] = S(f.x, f.y); glow(g, x, y, 12, '255,80,60', .6*(1 - k)); }
+      else if (f.k === 'slam'){ const [x, y] = S(f.x, f.y); g.strokeStyle = `rgba(255,200,140,${1 - k})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*60, (10 + k*60)*.5, 0, 0, 7); g.stroke(); }
+      else { const e = run.heroes.find(h => h.id === f.id) || run.foes.find(o => o.id === f.id); if (!e) continue; const [x, y] = S(lerp(e, 'x'), lerp(e, 'y'));
+        if (f.k === 'heal'){ g.globalAlpha = 1 - k; spr(g, 'heal_ring', x, y); spr(g, 'mote', x - 7, y - 12 - k*14); spr(g, 'mote', x + 6, y - 20 - k*12); g.globalAlpha = 1; }
+        else if (f.k === 'slash'){ g.globalAlpha = 1 - k; spr(g, 'slash', x + e.facing*12, y - 20, e.facing < 0); g.globalAlpha = 1; }
+        else if (f.k === 'equip'){ const c = RG[f.rar] || '255,220,140'; g.globalAlpha = Math.min(1, (1 - k)*1.6);
+          for (let i = 0; i < 6; i++){ const a = i/6*6.28 + k*5, rr = 8 + k*4; g.fillStyle = `rgb(${c})`; g.fillRect(Math.round(x + Math.cos(a)*rr), Math.round(y - 14 + Math.sin(a)*rr*.5 - k*10), 1, 1); }
+          blit(g, 'ic_' + f.ic, x - 8, y - 52 - k*8); g.globalAlpha = 1; }
+        else if (f.k === 'pray'){ g.save(); g.globalCompositeOperation = 'lighter'; const a = Math.sin(k*3.14)*.5; const gr = g.createLinearGradient(0, y - 60, 0, y); gr.addColorStop(0, 'rgba(255,230,160,0)'); gr.addColorStop(1, `rgba(255,230,160,${a})`); g.fillStyle = gr; g.fillRect(x - 5, y - 60, 10, 60); g.restore(); }
+        else if (f.k === 'interrupt'){ g.globalAlpha = 1 - k; for (let i = 0; i < 8; i++){ const a = i/8*6.28, rr = 6 + k*16; g.fillStyle = i % 2 ? '#fff6c8' : '#ffd36a'; g.fillRect(Math.round(x + Math.cos(a)*rr), Math.round(y - 24 + Math.sin(a)*rr*.6), 2, 2); } g.globalAlpha = 1; }
+        else if (f.k === 'feast'){ g.globalAlpha = 1 - k; g.strokeStyle = '#b88aff'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*24, (10 + k*24)*.5, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
+        else if (f.k === 'cleanse'){ g.globalAlpha = 1 - k; for (let i = 0; i < 5; i++) spr(g, 'mote', x - 8 + i*4, y - 10 - k*20 - (i % 2)*6); g.globalAlpha = 1; }
+        else if (f.k === 'ward'){ g.globalAlpha = 1 - k; g.strokeStyle = '#ffe08a'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 12, 12 + k*6, 18 + k*6, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
+        else if (f.k === 'taunt'){ g.strokeStyle = `rgba(255,214,120,${.8*(1 - k)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 8 + k*30, (8 + k*30)*.5, 0, 0, 7); g.stroke(); } }
+    }
+    // floating numbers and speech bubbles
+    for (const n of this.nums){ if (n.follow){ const e = (n.foe ? run.foes : run.heroes).find(h => h.id === n.id); if (e){ n.x = e.x; n.y = e.y; } }
+      const L = n.life || .9, [x, y] = S(n.x, n.y); const up = (n.roll ? Math.min(n.t, .4) : n.t) * 26 + (n.dy || 0), a = n.t > L - .3 ? 1 - (n.t - (L - .3))/.3 : 1; g.globalAlpha = Math.max(0, a);
+      const col = n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
+      this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a)}); g.globalAlpha = 1; }
+    // vignette
+    const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, 'rgba(7,6,10,.85)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits
+    // the hall: a name plate on every room
+    for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30, id: t.id, text: t.name.toUpperCase(), tier: t.tier, busy: t.busy}); }
+    for (const b of run.bubbles){ const h = run.heroes.find(q => q.id === b.id); if (!h || h.downed) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
+      this.labels.push({kind: 'bubble', x, y: y - 38, text: b.text, t: b.t, hy: h.y}); }
+  }
+}

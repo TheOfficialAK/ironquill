@@ -1,0 +1,43 @@
+/* A* on the floor grid: 8-way moves without corner cutting, extra cost on known traps. */
+import { T } from './dungeon.js';
+export function passable(d, x, y, opened){
+  if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false;
+  const i = y*d.W + x, t = d.tiles[i];
+  if (d.block && d.block[i]) return false;
+  return t === T.FLOOR || t === T.STAIRS || (t === T.GATE && opened);
+}
+export function findPath(d, sx, sy, tx, ty, opts){
+  opts = opts || {};
+  sx = Math.floor(sx); sy = Math.floor(sy); tx = Math.floor(tx); ty = Math.floor(ty);
+  const W = d.W, N = W*d.H, gate = !!opts.gateOpen, cost = opts.cost;
+  if (!passable(d, tx, ty, gate)){ // aim at the nearest passable cell instead
+    let best = null; for (let r = 1; r < 4 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (passable(d, tx + dx, ty + dy, gate)){ if (!best || Math.abs(dx) + Math.abs(dy) < best[2]) best = [tx + dx, ty + dy, Math.abs(dx) + Math.abs(dy)]; }
+    if (!best) return null; tx = best[0]; ty = best[1];
+  }
+  if (sx === tx && sy === ty) return [[tx + .5, ty + .5]];
+  const g = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+  const open = [], h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return Math.max(dx, dy) + .414*Math.min(dx, dy); };
+  const push = (i, f) => { open.push([f, i]); let k = open.length - 1; while (k > 0){ const p = (k - 1) >> 1; if (open[p][0] <= open[k][0]) break; [open[p], open[k]] = [open[k], open[p]]; k = p; } };
+  const pop = () => { const top = open[0], last = open.pop(); if (open.length){ open[0] = last; let k = 0; for (;;){ const a = 2*k + 1, b = a + 1; let m = k; if (a < open.length && open[a][0] < open[m][0]) m = a; if (b < open.length && open[b][0] < open[m][0]) m = b; if (m === k) break; [open[m], open[k]] = [open[k], open[m]]; k = m; } } return top; };
+  const s = sy*W + sx; g[s] = 0; push(s, h(sx, sy));
+  let n = 0;
+  while (open.length && n++ < 6000){
+    const [, i] = pop(); if (closed[i]) continue; closed[i] = 1;
+    const x = i % W, y = (i / W) | 0;
+    if (x === tx && y === ty){ const out = []; let c = i; while (c !== s){ out.push([c % W + .5, ((c / W) | 0) + .5]); c = came[c]; } return out.reverse(); }
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+      if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (!passable(d, nx, ny, gate)) continue;
+      if (dx && dy && (!passable(d, x + dx, y, gate) || !passable(d, x, y + dy, gate))) continue;
+      const j = ny*W + nx; if (closed[j]) continue;
+      const ng = g[i] + (dx && dy ? 1.414 : 1) + (cost ? cost(nx, ny) : 0);
+      if (ng < g[j]){ g[j] = ng; came[j] = i; push(j, ng + h(nx, ny)); }
+    }
+  }
+  return null;
+}
+/* grid line of sight through walkable and water cells */
+export function los(d, x0, y0, x1, y1){
+  const dx = x1 - x0, dy = y1 - y0, n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 2);
+  for (let i = 1; i < n; i++){ const x = Math.floor(x0 + dx*i/n), y = Math.floor(y0 + dy*i/n), t = d.tiles[y*d.W + x]; if (t === T.VOID || t === T.GATE) return false; }
+  return true;
+}

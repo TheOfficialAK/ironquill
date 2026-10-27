@@ -1,0 +1,268 @@
+/* The realm of Vellmarch: levels and XP, item power, dungeon grades, guild rank, the sites on the map, travel and the
+   Steward's choice of contract. Everything here is plain data and pure functions of the guild and the hall clock, so it
+   replays exactly. Nothing here runs inside a contract except the level and power curves. */
+import { rng, hashSeed } from './rng.js';
+import { pickPerk, PERKS } from './people.js';
+
+/* ---------------------------------------------------------------- levels */
+export const MAX_LV = 100;
+/* XP to go from level L to L + 1 (the plan's curve) */
+export const xpNeed = L => Math.round(100 * Math.pow(L, 1.9) * Math.pow(1.035, L));
+/* how many at-level, three-floor-sized contracts a level should take (tune) */
+export const perLevel = L => 2 + .9*L + .012*L*L;
+/* the expected XP "weight" of a three-floor contract (kills, floors, rooms, caches); measured with tools/xpweight.mjs */
+export const WREF = 330;
+/* XP for one unit of weight earned in a dungeon of level L */
+export const xpUnit = L => xpNeed(Math.max(1, Math.min(99, Math.round(L)))) / (perLevel(L) * WREF);
+/* what a hero of level hl takes home from XP earned at level sl: less for an easy dungeon, a catch-up bonus far below the best */
+export function xpShare(hl, sl, best){
+  let k = 1; const over = hl - sl - 2; if (over > 0) k = Math.max(.1, 1 - .12*over);
+  if (best != null && best - hl >= 10) k *= 1.5;
+  return k;
+}
+/* XP gained between contracts (training at home): levels up, with a perk every 10 levels. Returns levels gained. */
+export function gainXp(h, name, xp){
+  if (!(xp > 0)) return 0; let n = 0; h.lv = h.lv || 1; h.xp = (h.xp || 0) + xp; h.perks = h.perks || [];
+  while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; n++; if (h.lv % 10 === 0) h.perks.push(pickPerk(Object.assign({name}, h), h.lv)); }
+  h.xp = Math.round(h.xp); return n;
+}
+export { PERKS };
+/* the weights of what earns XP */
+export const XPW = {kill: 1, elite: 4, lt: 25, boss: 60, floor: 10, room: .5, cache: 3, win: 30};
+
+/* ---------------------------------------------------------------- power
+   Item power at level L: grade VIII (level 90) is 720, today's tuning; every level is 2.5% more. */
+export const powerAt = L => 720 * Math.pow(1.025, L - 90);
+/* a hero can wear gear up to the power of their level + 5 */
+export const powerCap = L => Math.round(powerAt(L + 5) * 1.1);
+/* the size of the numbers on screen for something of level L (health, damage, healing); the fight itself is relative */
+export const numScale = L => powerAt(L) / 720 * 3.2;
+/* how much a level of difference changes health, damage and healing */
+export const levelFactor = (hl, sl) => Math.max(.5, Math.min(1.4, Math.pow(1.035, hl - sl)));
+
+/* ---------------------------------------------------------------- grades */
+export const GRADES = [null,
+  {n: 1, lv: [1, 10],   floors: 1, final: 'gravecaller', deathmark: false, best: 'rar', rank: 'F', map: 0, bossF: .78},
+  {n: 2, lv: [10, 20],  floors: 2, final: 'sentinel',    deathmark: false, best: 'epi', rank: 'E', map: 0, bossF: .85},
+  {n: 3, lv: [20, 30],  floors: 3, final: 'boss',        deathmark: true,  best: 'epi', rank: 'D', map: 1, bossF: .92},
+  {n: 4, lv: [30, 40],  floors: 3, final: 'boss',        deathmark: true,  best: 'leg', rank: 'C', map: 1, bossF: .95},
+  {n: 5, lv: [40, 55],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'B', map: 2, bossF: .7},
+  {n: 6, lv: [55, 70],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'A', map: 2, bossF: .68},
+  {n: 7, lv: [70, 85],  floors: 5, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .68},
+  {n: 8, lv: [85, 100], floors: 5, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .6}];
+export const gradeOfLevel = L => { for (let g = 8; g >= 1; g--) if (L >= GRADES[g].lv[0]) return g; return 1; };
+const RAR = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
+/* the best rarity a dungeon of this grade can drop */
+export const capRarity = (grade, rar) => RAR[Math.min(RAR.indexOf(rar), RAR.indexOf(GRADES[Math.max(1, Math.min(8, grade))].best))];
+export const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][n] || String(n);
+
+/* ---------------------------------------------------------------- guild rank */
+export const RANKS = [['F', 0], ['E', 150], ['D', 2500], ['C', 15000], ['B', 60000], ['A', 200000], ['S', 600000]];
+export const rankIndex = r => RANKS.findIndex(q => q[0] === r);
+/* renown for a finished contract */
+export function renownFor(site, R, first){
+  const g = site.grade; let n = 0;
+  if (R.won){ n = 5*g*g; if (first) n *= 3; if (R.flawlessBoss) n *= 1.5; }
+  else n = Math.max(1, Math.round(g*g*.6*(R.floors / site.floors)));
+  n += 2*g*(R.stats && R.stats.lts || 0);
+  return Math.round(n);
+}
+/* the hardest site of each grade must be cleared before the guild can rank past it */
+export const provingSite = grade => SITES.filter(s => s.grade === grade).sort((a, b) => b.level - a.level)[0];
+export function rankUp(g){
+  const R = g.realm; let i = rankIndex(R.rank), changed = false;
+  while (i < RANKS.length - 1 && R.renown >= RANKS[i + 1][1]){
+    const need = provingSite(i + 1); if (need && !(R.sites[need.id] && R.sites[need.id].clears)) break;
+    i++; R.rank = RANKS[i][0]; changed = true;
+    note(g, `The guild is now rank ${R.rank}. Grade ${roman(i + 1)} contracts open up.`, 'gold');
+    R.feed.push({day: dayNo(g), text: `Rank ${R.rank}: the guild's name carries further now.`});
+  }
+  return changed;
+}
+
+/* ---------------------------------------------------------------- the map: sites, the town and the roads
+   Coordinates are map pixels on a 640 x 1120 canvas. The town and the hall sit in the south; the further north, the
+   higher the grade. Each site lists the road node it hangs off. */
+export const MAP_W = 640, MAP_H = 1120;
+export const TOWN = {id: 'town', name: 'Greywater', x: 318, y: 1000};
+export const HALL = {id: 'hall', name: 'Ironquill Hall', x: 262, y: 1046};
+/* road nodes; each road is a chain of nodes */
+export const NODES = {
+  town: [318, 1000], hall: [262, 1046], s1: [380, 930], s2: [250, 905], s3: [470, 860], s4: [180, 820], s5: [330, 800], s6: [500, 735],
+  s7: [140, 690], s8: [300, 650], s9: [430, 600], s10: [560, 560], s11: [210, 520], s12: [350, 470], s13: [110, 420],
+  s14: [480, 390], s15: [260, 330], s16: [400, 270], s17: [150, 230], s18: [540, 210], s19: [300, 150], s20: [450, 100]
+};
+export const ROADS = [
+  ['hall', 'town'], ['town', 's1', 's3', 's6', 's10'], ['town', 's2', 's4', 's7', 's13'], ['s2', 's5', 's8', 's11', 's13'], ['s1', 's5'],
+  ['s8', 's9', 's10'], ['s9', 's12', 's14', 's18'], ['s11', 's12'], ['s12', 's15', 's17'], ['s15', 's16', 's18'], ['s16', 's19', 's20'], ['s13', 's17', 's19'], ['s6', 's9']];
+/* the sites: [id, name, grade, level, node, terrain, blurb] */
+const SITE_ROWS = [
+  ['millers', "Miller's Barrow", 1, 1, 's1', 'farm', 'A grave mound behind the old mill. Children dare each other to touch it.'],
+  ['sexton', "Sexton's Cellar", 1, 4, 's2', 'farm', 'The gravedigger walled up his cellar and moved away. Something scratches at night.'],
+  ['hollowoak', 'Hollow Oak Tomb', 1, 8, 's3', 'wood', 'A tomb grown into the roots of a dead oak.'],
+  ['catacombs', 'Greywater Catacombs', 2, 11, 's5', 'farm', 'The old town dead, stacked three deep under the hill.'],
+  ['bell', 'Drowned Bell Crypt', 2, 15, 's4', 'marsh', 'A chapel sank into the fen. You can still hear its bell.'],
+  ['thornfield', 'Thornfield Ossuary', 2, 19, 's6', 'wood', 'Bones sorted by size, by someone very patient.'],
+  ['ashfen', 'Ashfen Barrows', 3, 21, 's7', 'wood', 'A ring of barrows where the trees grow grey.'],
+  ['palewatch', 'The Pale Watch', 3, 25, 's8', 'hills', 'A watchtower over a crypt. The watch never left its post.'],
+  ['gallows', 'Gallows Hill Vault', 3, 29, 's9', 'hills', 'The hanged were buried under the gallows. They did not stay buried.'],
+  ['lowkings', "Low Kings' Rest", 4, 31, 's10', 'hills', 'Petty kings buried with their petty treasures.'],
+  ['orra', "Saint Orra's Reliquary", 4, 35, 's11', 'marsh', 'The saint\'s bones were stolen. Something else lies in her place.'],
+  ['cinderfield', 'Cinderfield Mausoleum', 4, 39, 's12', 'ash', 'The fields around it never stopped smoking.'],
+  ['quietbells', 'The Quiet Bells', 5, 42, 's13', 'marsh', 'A drowned abbey whose bells ring without sound.'],
+  ['gloamfen', 'Gloamfen Necropolis', 5, 47, 's14', 'marsh', 'A city of the dead, half sunk in black water.'],
+  ['sixthdawn', 'Sixth Dawn Sepulchre', 5, 53, 's15', 'ash', 'Built for a dawn that never came.'],
+  ['hollowmere', 'Hollowmere Deep', 6, 57, 's17', 'hills', 'A shaft into the hill, older than the realm.'],
+  ['sunless', 'The Sunless Abbey', 6, 63, 's16', 'ash', 'Monks who walled out the sun, and then themselves.'],
+  ['tallow', 'Tallow-gold Vaults', 6, 68, 's18', 'peaks', 'Where the old kings melted down their candles and their dead.'],
+  ['ashencourt', 'The Ashen Court', 7, 72, 's19', 'peaks', 'A court of the dead that still sits in judgement.'],
+  ['kingsgrave', 'Kingsgrave', 7, 78, 's20', 'peaks', 'Every king of Vellmarch, and their guards.'],
+  ['longstair', 'The Long Stair', 7, 84, 's17', 'peaks', 'A stair cut down into the mountain. Nobody has counted the steps twice the same.'],
+  ['ash', 'Crypt of Ash', 8, 88, 's19', 'peaks', 'The crypt beneath the Ashgate. The Ironquill was founded to keep it shut.'],
+  ['oswin', "Oswin's Tomb", 8, 94, 's20', 'peaks', 'The founder\'s tomb. His journal ends at its door.'],
+  ['ashgate', 'The Ashgate Approach', 8, 99, 's20', 'peaks', 'The last road. The Hollow breathes up through the stones.']
+];
+/* each site sits a little off its road node, on its own side */
+const OFF = {millers: [34, -8], sexton: [-36, -14], hollowoak: [30, 26], catacombs: [-6, -34], bell: [-40, 10], thornfield: [40, -20], ashfen: [-36, -18],
+  palewatch: [-6, -38], gallows: [32, 22], lowkings: [34, 26], orra: [-40, -8], cinderfield: [8, -38], quietbells: [-34, 24], gloamfen: [38, -16],
+  sixthdawn: [-40, -10], hollowmere: [-36, 26], sunless: [36, -14], tallow: [32, 24], ashencourt: [-34, -24], kingsgrave: [40, 12], longstair: [36, -26],
+  ash: [10, -40], oswin: [-40, -18], ashgate: [44, -40]};
+export const SITES = SITE_ROWS.map(([id, name, grade, level, node, terrain, blurb]) => {
+  const [nx, ny] = NODES[node], [ox, oy] = OFF[id];
+  return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors};
+});
+export const siteById = id => SITES.find(s => s.id === id);
+
+/* ---------------------------------------------------------------- entrances
+   Each site is a region with 3 to 6 ways in. Each entrance is its own dungeon (its own seed, a level a little off the
+   site's) with its own record, so the guild and the rival guilds working the same site rarely meet. */
+const ENT_NAMES = {farm: ['North mouth', 'The old well', 'Collapsed cellar', 'Ploughed-in door', 'Shepherd\'s stair', 'Root tunnel'], wood: ['Root tunnel', 'Hollow trunk', 'Moss stair', 'Woodcutter\'s pit', 'Badger run', 'Fallen chapel'],
+  marsh: ['Flooded stair', 'Sunken door', 'Reed tunnel', 'Bell tower', 'Drowned nave', 'Eel channel'], hills: ['Watch gate', 'Miners\' cut', 'Cairn door', 'Sheep fold', 'Windy shaft', 'Old quarry'],
+  ash: ['Cinder mouth', 'Smoke vent', 'Burnt chapel', 'Charnel gate', 'Ash pit', 'Glass stair'], peaks: ['Ice door', 'High gate', 'Avalanche cut', 'Eagle stair', 'Frozen well', 'Deep road']};
+export function entrances(site){
+  const r = rng(hashSeed('ents', site.id)), n = 3 + Math.floor(r()*4), names = r.shuffle(ENT_NAMES[site.terrain].slice());
+  return Array.from({length: n}, (_, k) => ({k, name: names[k], off: k === 0 ? 0 : r.int(-1, 2)}));
+}
+export function entState(g, site, k){ const st = g.realm.sites[site.id]; if (!st) return null; st.ents = st.ents || {}; return st.ents[k] || (st.ents[k] = {clears: 0, last: null, quietUntil: 0, grown: 0, by: null, byUntil: 0}); }
+/* the entrance the Steward goes in by: one nobody has cleared lately, a grown one by preference */
+export function pickEntrance(g, site){
+  let best = null;
+  for (const e of entrances(site)){ const es = entState(g, site, e.k); let sc = -Math.abs(e.off)*.5 + (es.grown || 0)*1.5 + (es.clears ? 0 : 1);
+    if ((es.quietUntil || 0) > (g.clock || 0)) sc -= 4; if ((es.byUntil || 0) > (g.clock || 0)) sc -= 5;
+    if (!best || sc > best.sc) best = {e, sc}; }
+  return best.e;
+}
+
+/* ---------------------------------------------------------------- roads: shortest path over the road graph */
+const ADJ = (() => { const a = {}; for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++){ const p = road[i], q = road[i + 1];
+  (a[p] = a[p] || []).push(q); (a[q] = a[q] || []).push(p); } return a; })();
+const nd = id => NODES[id];
+export function route(from, to){
+  // Dijkstra over a small graph
+  const dist = {[from]: 0}, prev = {}, todo = new Set(Object.keys(NODES));
+  while (todo.size){ let u = null; for (const k of todo) if (dist[k] != null && (u === null || dist[k] < dist[u])) u = k; if (u === null) break; todo.delete(u); if (u === to) break;
+    for (const v of ADJ[u] || []){ const [x1, y1] = nd(u), [x2, y2] = nd(v), d = dist[u] + Math.hypot(x2 - x1, y2 - y1); if (dist[v] == null || d < dist[v]){ dist[v] = d; prev[v] = u; } } }
+  const path = []; for (let k = to; k; k = prev[k]){ path.unshift(nd(k)); if (k === from) break; }
+  return path;
+}
+/* the walk from the hall to a site and its length in map pixels */
+export function tripPath(site){ const p = route('hall', site.node); p.push([site.x, site.y]); return p; }
+export const pathLen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
+/* where along a path a fraction f of the way is */
+export function along(p, f){
+  const L = pathLen(p) * Math.max(0, Math.min(1, f)); let acc = 0;
+  for (let i = 1; i < p.length; i++){ const s = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+    if (acc + s >= L){ const k = s ? (L - acc)/s : 0; return [p[i - 1][0] + (p[i][0] - p[i - 1][0])*k, p[i - 1][1] + (p[i][1] - p[i - 1][1])*k, p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]]; }
+    acc += s; }
+  const n = p[p.length - 1]; return [n[0], n[1], 0, 0];
+}
+
+/* ---------------------------------------------------------------- time on the hall clock */
+export const DAY = 1800, HOUR = DAY / 24;
+export const dayNo = g => Math.floor((g.clock || 0) / DAY) + 1;
+/* travel time in in-game hours: about 1 hour per 100 map pixels on foot, slower in bad weather, faster with the stables */
+export function travelHours(g, site){
+  const l = pathLen(tripPath(site)), w = weatherAt(g).slow;
+  const stable = [1, .85, .72, .6][((g.realm || {}).stable) || 0];
+  return Math.max(1, Math.round(l / 95 * w * stable * 10) / 10);
+}
+/* the weather for the current in-game day */
+export const WEATHER = {clear: {name: 'Clear', slow: 1}, cloud: {name: 'Overcast', slow: 1}, rain: {name: 'Rain', slow: 1.2}, fog: {name: 'Fog', slow: 1.1}, storm: {name: 'Storm', slow: 1.4}};
+export function weatherAt(g, day){
+  const d = day || dayNo(g), r = rng(hashSeed('weather', d, (g.realm && g.realm.seed) || 0));
+  const k = r.weighted([['clear', 5], ['cloud', 3], ['rain', 2], ['fog', 1.2], ['storm', .6]]);
+  return Object.assign({k}, WEATHER[k]);
+}
+
+/* ---------------------------------------------------------------- the realm's state in the guild save */
+export function freshRealm(seed){
+  const R = {v: 1, seed: seed >>> 0, rank: 'F', renown: 0, sites: {}, trip: null, feed: [], stable: 0, report: null, nextPick: 0};
+  for (const s of SITES) if (s.grade === 1) R.sites[s.id] = {state: 'charted', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0};
+  return R;
+}
+/* how far the guild can see on the map: the Map Room charts every site of the grades its tier allows */
+export function mapReach(g){ const t = (g.rooms || {}).maproom || 0; return [2, 4, 6, 8][t]; }
+/* bring the sites in line with the guild's rank and Map Room; called whenever either may have changed */
+export function chart(g){
+  const R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank);
+  for (const s of SITES){ const st = R.sites[s.id];
+    if (s.grade <= Math.min(reach, ri + 1) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st) R.feed.push({day: dayNo(g), text: `The Map Room charts ${s.name}.`}); }
+    else if (!st && s.grade <= ri + 2) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}; }
+}
+/* the level a site stands at now: sites left alone for a long time grow, up to 3 levels */
+export function siteLevel(g, s){ const st = g.realm.sites[s.id]; return s.level + ((st && st.grown) || 0); }
+/* sites left alone grow, cleared ones stir again; called once per in-game day */
+export function realmDay(g){
+  const R = g.realm, day = dayNo(g);
+  for (const s of SITES){ const st = R.sites[s.id]; if (!st || st.state !== 'charted') continue;
+    const idle = day - (st.last || 0);
+    if (st.clears && idle > 9 && st.grown < 3 && (day % 5 === 0)){ st.grown++; R.feed.push({day, text: `${s.name} grows bolder while nobody comes (level ${s.level + st.grown}).`}); } }
+}
+/* can the guild take this contract at all? returns null if so, or the reason not */
+export function blocked(g, s){
+  const R = g.realm, st = R.sites[s.id];
+  if (!st || st.state !== 'charted') return 'Not charted yet';
+  if (s.grade > rankIndex(R.rank) + 1) return `Needs rank ${GRADES[s.grade].rank}`;
+  if (s.grade > mapReach(g)) return 'Beyond the Map Room\'s reach';
+  return null;
+}
+/* the Steward's pick: the best contract for a party of this level, by the Charter's temperament and the hall's needs */
+export function pickContract(g, partyLv, focus){
+  const T = (g.charter || {}).temperament || 'Steady', top = partyLv + ({Bold: 2, Steady: 0, Careful: -2})[T];
+  const cands = SITES.filter(s => !blocked(g, s));
+  if (!cands.length) return null;
+  const R = g.realm, r = rng(hashSeed('pick', g.clock | 0, R.seed));
+  let best = null;
+  for (const s of cands){
+    const L = siteLevel(g, s), st = R.sites[s.id];
+    if (L > top + 1 && cands.some(q => siteLevel(g, q) <= top + 1)) continue;     // never above the Charter's reach while something fits
+    if (GRADES[s.grade].deathmark && (g.charter.edicts || []).includes('nodeathmark')) continue;
+    let sc = 10 - Math.abs(top - 1 - L)*1.2;                                         // close to the party's level, a touch under
+    if ((st.quietUntil || 0) > (g.clock || 0)) sc -= 4;                              // cleared lately: thin pickings
+    if (!st.clears) sc += 4;                                                         // a first clear: renown
+    if (g.town && g.town.urgent && g.town.urgent.site === s.id) sc += 5;             // the red ribbon on the guild board
+    if (st.grown) sc += 2*st.grown;                                                  // stirred and growing: richer
+    if (focus && Object.keys(focus).length) sc += 1.5;                               // any contract can serve an objective; deeper ones more
+    if (st.last && dayNo(g) - st.last < 1) sc -= 3;                                  // a change of scene
+    sc += r()*1.5;
+    if (!best || sc > best.sc) best = {s, sc};
+  }
+  return best && best.s;
+}
+
+/* ---------------------------------------------------------------- road events (seeded, real) */
+export const ROAD = {
+  ambush:  {p: .12, text: n => `Bandits jump the party on the road to ${n}. They are seen off, but not cleanly.`},
+  shrine:  {p: .14, text: n => `A wayside shrine on the road to ${n}. The party stops to pray; spirits lift.`},
+  pedlar:  {p: .14, text: n => `A pedlar on the road sells the party fresh draughts.`},
+  lost:    {p: .08, text: n => `The party walks a lost traveller back to the road. Word gets around.`},
+  bridge:  {p: .07, text: n => `A bridge is washed out. The party takes the long way round.`},
+  rivals:  {p: .1,  text: n => `Another adventuring party passes, heading the other way. Nods are exchanged.`}
+};
+export function rollRoad(g, site, leg){
+  const r = rng(hashSeed('road', g.clock | 0, site.id, leg, g.realm.seed)), out = [];
+  for (const [k, e] of Object.entries(ROAD)) if (r() < e.p * (weatherAt(g).k === 'storm' && k === 'ambush' ? 1.5 : 1)) out.push({k, at: .2 + r()*.6, text: e.text(site.name)});
+  return out.slice(0, 2).sort((a, b) => a.at - b.at);
+}
+
+function note(g, text, kind){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text, kind}); if (g.notes.length > 20) g.notes.shift(); }

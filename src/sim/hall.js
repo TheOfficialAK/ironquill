@@ -1,0 +1,174 @@
+/* The guild hall between contracts: the in-game clock, rooms and building projects, the roster at home, the tavern's
+   recruits, and who the Steward sends on the next contract. Nothing here runs inside a contract, so replays stay exact. */
+import { starterKit } from './items.js';
+import { rng, hashSeed } from './rng.js';
+import { TRAITS, hasTrait } from './people.js';
+import { xpNeed, perLevel, gainXp, powerAt, roman, mapReach, GRADES } from './realm.js';
+
+/* one in-game day is 30 minutes of simulation time, which is 20 minutes of play at 1x (the game runs 1.5x) */
+export const DAY = 1800;
+export const dayOf = g => Math.floor((g.clock || 0) / DAY) + 1;
+export function clockText(g){ const s = (g.clock || 0) % DAY, hh = Math.floor(s / DAY * 24); return `DAY ${dayOf(g)}  ·  ${String(hh).padStart(2, '0')}:00`; }
+
+/* ---------------------------------------------------------------- rooms
+   tiers 0 (not built) to 3. cost: [gold, {materials}, days] to reach each tier. */
+const M = (scrap, dust, essence, ember) => ({scrap, dust, essence, ember});
+export const ROOMS = {
+  barracks: {name: 'Barracks', what: 'Beds for heroes', eff: t => `Room for ${[4, 6, 8, 10][t]} heroes`, cost: [[500, M(10, 0, 0, 0), 2], [1400, M(20, 6, 0, 0), 4], [3200, M(30, 12, 4, 0), 8]]},
+  tavern: {name: 'Tavern', what: 'Recruits and a warm fire', eff: t => t ? `${t + 1} recruits on offer, new faces every ${[0, 3, 2.5, 2][t]} days; resting heroes cheer up faster` : 'No recruits yet', cost: [[400, M(8, 0, 0, 0), 2], [1200, M(16, 4, 0, 0), 4], [3000, M(24, 10, 3, 0), 7]]},
+  infirmary: {name: 'Infirmary', what: 'Wounds mend here', eff: t => `Wounded heroes recover in ${[2, 1.4, 1, .7][t]} days`, cost: [[600, M(6, 4, 0, 0), 3], [1600, M(12, 10, 2, 0), 5], [3600, M(20, 16, 6, 1), 8]]},
+  yard: {name: 'Training yard', what: 'Heroes at home sharpen up', eff: t => t ? `Heroes training at home gain acumen (+${[0, .002, .0035, .005][t]} a day) and ${[0, 2, 4, 6][t]}% of a contract's XP a day` : 'Heroes at home only rest', cost: [[700, M(14, 0, 0, 0), 3], [1800, M(24, 6, 0, 0), 5], [4000, M(36, 12, 4, 0), 9]]},
+  archive: {name: 'Archive', what: 'Notes on every boss', eff: t => t ? `Heroes at home learn ${[0, 25, 50, 75][t]}% of what the party learned of each boss` : 'Lessons stay with the heroes who were there', cost: [[800, M(4, 8, 0, 0), 3], [2000, M(8, 16, 3, 0), 6], [4400, M(12, 24, 8, 1), 9]]},
+  forge: {name: 'Forge', what: 'Salvage and, later, crafting', eff: t => t ? `Salvage gives ${[0, 25, 50, 75][t]}% more materials` : 'Plain salvage only', cost: [[700, M(16, 2, 0, 0), 3], [1900, M(28, 8, 2, 0), 5], [4200, M(40, 14, 6, 2), 9]]},
+  chapel: {name: 'Chapel', what: 'Quiet, candles and calm', eff: t => t ? `Heroes resting at home recover mood ${[1, 1.5, 2, 2.5][t]}x faster; shaken heroes steady before contracts` : 'No chapel', cost: [[600, M(6, 6, 0, 0), 3], [1500, M(10, 10, 3, 0), 5], [3400, M(14, 18, 6, 1), 8]]},
+  vault: {name: 'Vault', what: 'Where the stash is kept', eff: t => `Stash holds ${[60, 80, 100, 120][t]} items`, cost: [[900, M(20, 0, 0, 0), 3], [2200, M(30, 8, 2, 0), 6], [4800, M(44, 16, 6, 2), 10]]},
+  maproom: {name: 'Map Room', what: 'Charts the realm', eff: t => `Sites up to Grade ${roman([2, 4, 6, 8][t])} are charted`, cost: [[1500, M(12, 8, 0, 0), 4], [9000, M(30, 24, 6, 0), 7], [40000, M(60, 50, 20, 6), 10]]},
+  trophy: {name: 'Trophy hall', what: 'Boss trophies on the walls', eff: t => t ? `Each boss trophy lifts everyone's resting mood (${[0, 3, 5, 8][t]}% each)` : 'Trophies gather dust in a corner', cost: [[800, M(10, 4, 0, 0), 3], [2000, M(16, 8, 2, 0), 5], [4400, M(24, 14, 6, 2), 9]]}
+};
+export const ROOM_ORDER = ['barracks', 'tavern', 'infirmary', 'yard', 'archive', 'forge', 'chapel', 'vault', 'trophy', 'maproom'];
+export const rosterCap = g => [4, 6, 8, 10][g.rooms.barracks || 0];
+export const stashCap = g => [60, 80, 100, 120][g.rooms.vault || 0];
+
+/* ---------------------------------------------------------------- objectives: optional, opt-in, never expire */
+export const OBJECTIVES = {
+  caches:   {text: 'Find 3 hidden caches in one contract', test: s => s.caches >= 3},
+  search:   {text: 'Search 25 things in one contract (salvageable timber and iron)', test: s => s.searches >= 25},
+  flawless: {text: 'Beat a lieutenant with nobody falling', test: s => s.flawless >= 1},
+  warden:   {text: 'Defeat the Bone Warden', test: s => s.warden},
+  slay:     {text: 'Slay 150 foes in one contract', test: s => s.slain >= 150},
+  saints:   {text: 'Roll three natural 20s in one contract', test: s => s.nat20 >= 3}
+};
+/* each room's perk for completing a perk objective */
+export const PERKS = {barracks: 'One extra bed (+1 hero)', tavern: 'Recruits arrive a little sharper (+0.04 acumen)', infirmary: 'Wounds mend 20% faster',
+  yard: 'Training is 25% faster', maproom: 'Travel is 10% faster', archive: 'Home heroes learn 10% more', forge: '+10% salvage', chapel: 'Moods steady 20% faster', vault: '+10 hidden slots', trophy: 'Trophies count double for morale'};
+function offerObjectives(g, room, tier){
+  const r = rng(hashSeed(g.clock | 0, room + tier)), keys = Object.keys(OBJECTIVES).filter(k => !(k === 'warden' && tier < 2));
+  const a = r.pick(keys), b = r.pick(keys.filter(k => k !== a));
+  return [{id: a, reward: 'rush', accepted: false, done: false}, {id: b, reward: 'perk', accepted: false, done: false}];
+}
+
+/* ---------------------------------------------------------------- building */
+const MAT_GOLD = {scrap: 10, dust: 25, essence: 60, ember: 150};
+export function projectCost(g, room, opts){
+  const tier = (g.rooms[room] || 0) + 1; if (tier > 3) return null;
+  const [gold, mats, days] = ROOMS[room].cost[tier - 1];
+  let need = gold * (opts && opts.craftsmen ? 1.5 : 1);
+  // salvage materials can cover up to 40% of the gold
+  let fromMats = 0, use = {};
+  if (opts && opts.materials){ for (const k of ['ember', 'essence', 'dust', 'scrap']){ const have = (g.materials[k] || 0) - (mats[k] || 0); if (have <= 0) continue;
+    const want = Math.min(have, Math.floor((need*.4 - fromMats) / MAT_GOLD[k])); if (want > 0){ use[k] = want; fromMats += want*MAT_GOLD[k]; } } }
+  return {tier, gold: Math.round(need - fromMats), mats, extra: use, days};
+}
+export function canAfford(g, c){ if (!c || g.gold < c.gold) return false; for (const k in c.mats) if ((g.materials[k] || 0) < c.mats[k] + (c.extra[k] || 0)) return false; return true; }
+export function startProject(g, room, opts){
+  if (g.project) return 'busy';
+  const c = projectCost(g, room, opts); if (!c) return 'max'; if (!canAfford(g, c)) return 'cost';
+  g.gold -= c.gold; for (const k in c.mats) g.materials[k] -= c.mats[k] + (c.extra[k] || 0);
+  g.project = {room, tier: c.tier, days: c.days, done: 0, craftsmen: !!(opts && opts.craftsmen), startDay: dayOf(g), objectives: offerObjectives(g, room, c.tier)};
+  note(g, `Work begins on the ${ROOMS[room].name}${c.tier > 1 ? ' (tier ' + c.tier + ')' : ''}.`);
+  return 'ok';
+}
+/* how fast the site moves today: 1 normally, more with craftsmen and every hero working it */
+export function buildSpeed(g){
+  if (!g.project) return 0; let s = 1 + (g.project.craftsmen ? .7 : 0);
+  for (const [, h] of Object.entries(g.heroes)) if (h.duty === 'build' && !injured(g, h)) s += traitHas(h, 'strong') ? .45 : traitHas(h, 'lazy') ? .15 : .3;
+  return s;
+}
+const traitHas = (h, t) => (h.traits || []).includes(t);
+export const injured = (g, h) => (h.injuredUntil || 0) > (g.clock || 0);
+function finishProject(g){
+  const p = g.project; g.rooms[p.room] = p.tier; g.project = null;
+  const perks = p.objectives.filter(o => o.done && o.reward === 'perk'); for (const o of perks){ g.perks = g.perks || {}; g.perks[p.room] = (g.perks[p.room] || 0) + 1; }
+  note(g, `The ${ROOMS[p.room].name} is finished${p.tier > 1 ? ' (tier ' + p.tier + ')' : ''}. ${ROOMS[p.room].eff(p.tier)}.`);
+}
+/* a finished contract may complete accepted objectives */
+export function checkObjectives(g, stats){
+  const p = g.project; if (!p) return;
+  for (const o of p.objectives){ if (!o.accepted || o.done || !OBJECTIVES[o.id].test(stats)) continue;
+    o.done = true;
+    if (o.reward === 'rush'){ p.done = Math.min(p.days, p.done + p.days*.4); note(g, `Objective done: ${OBJECTIVES[o.id].text}. The ${ROOMS[p.room].name} jumps ahead.`); }
+    else note(g, `Objective done: ${OBJECTIVES[o.id].text}. The ${ROOMS[p.room].name} will get: ${PERKS[p.room]}.`); }
+  if (p.done >= p.days) finishProject(g);
+}
+/* what the accepted objectives ask of the party: the Steward has the heroes search more when it would help */
+export function focusOf(g){ const p = g.project; if (!p) return {}; const f = {}; for (const o of p.objectives) if (o.accepted && !o.done) f[o.id] = true; return f; }
+
+/* ---------------------------------------------------------------- the clock: everything that happens at home as days pass */
+export function tickHall(g, secs, contractHeroes){
+  if (secs <= 0) return; const before = g.clock || 0; g.clock = before + secs; const days = secs / DAY;
+  if (g.project){ g.project.done += days * buildSpeed(g); if (g.project.done >= g.project.days) finishProject(g); }
+  const away = new Set(contractHeroes || []);
+  for (const [name, h] of Object.entries(g.heroes)){
+    if (away.has(name)) continue;
+    // at home: training sharpens, resting (and the chapel) settles the mood
+    if (h.duty === 'train' && (g.rooms.yard || 0) > 0 && !injured(g, h)){ const f = 1 + .25*((g.perks || {}).yard || 0), per = [0, .002, .0035, .005][g.rooms.yard] * f; g.growthDue = g.growthDue || {}; g.growthDue[name] = (g.growthDue[name] || 0) + per*days;
+      const lv = h.lv || 1, gained = gainXp(h, name, [0, .02, .04, .06][g.rooms.yard] * f * days * xpNeed(lv) / perLevel(lv)); if (gained) note(g, `${name} trains up to level ${h.lv}.`); }
+    const calm = (1 + .5*(g.rooms.chapel || 0)) * (1 + .2*((g.perks || {}).chapel || 0)) * (h.duty === 'rest' || h.duty === 'party' ? 1 : .5);
+    h.mood = (h.mood || 0) * Math.max(0, 1 - .5*days*calm);
+  }
+  // the tavern brings new faces
+  if ((g.rooms.tavern || 0) > 0){ const every = [0, 3, 2.5, 2][g.rooms.tavern] * DAY;
+    if (!g.recruitAt || g.clock >= g.recruitAt){ g.recruitAt = g.clock + every; g.recruits = freshRecruits(g); } }
+}
+
+/* ---------------------------------------------------------------- recruits */
+const NAMES = {knight: ['Aldric', 'Bertil', 'Corwin', 'Hesta', 'Maren', 'Osric', 'Tamsin', 'Ulfa'], ranger: ['Ash', 'Brin', 'Kestrel', 'Linnet', 'Rook', 'Sorrel', 'Teal', 'Vesper'],
+  mage: ['Alaric', 'Ebba', 'Ignatius', 'Morwen', 'Quill', 'Silas', 'Thessaly', 'Ysolde'], cleric: ['Benedict', 'Cosima', 'Ewan', 'Hilde', 'Mabyn', 'Piran', 'Rosalind', 'Tobiah']};
+const TRAIT_KEYS = Object.keys(TRAITS);
+function freshRecruits(g){
+  const t = g.rooms.tavern || 0, r = rng(hashSeed(g.clock | 0, 'tavern')), out = [];
+  const used = new Set(Object.keys(g.heroes));
+  for (let i = 0; i < t + 1; i++){
+    const cls = r.pick(['knight', 'ranger', 'mage', 'cleric']); const nm = r.pick(NAMES[cls].filter(n => !used.has(n))) || NAMES[cls][0]; used.add(nm);
+    const a = r.pick(TRAIT_KEYS); const b = r.pick(TRAIT_KEYS.filter(k => k !== a && !(a === 'brave' && k === 'cautious') && !(a === 'cautious' && k === 'brave') && !(a === 'grumpy' && k === 'cheerful') && !(a === 'cheerful' && k === 'grumpy')));
+    const acumen = Math.round((.42 + r()*.3 + .04*((g.perks || {}).tavern || 0)) * 100) / 100, lv = Math.max(1, guildLevel(g) - 3 + r.int(0, 4) + (t - 1));
+    out.push({name: nm, cls, traits: [a, b], acumen, lv, fee: recruitFee(acumen, lv)});
+  }
+  return out;
+}
+/* the level the guild works at: the middle of its roster */
+export function guildLevel(g){ const l = Object.values(g.heroes || {}).map(h => h.lv || 1).sort((a, b) => a - b); return l.length ? l[Math.floor(l.length/2)] : 1; }
+export const recruitFee = (acumen, lv) => Math.round((150 + acumen*500) * (.3 + .7*powerAt(lv)/720) + lv*4);
+export function hire(g, i){
+  const p = (g.recruits || [])[i]; if (!p) return 'none';
+  if (Object.keys(g.heroes).length >= rosterCap(g) + ((g.perks || {}).barracks || 0)) return 'full';
+  if (g.gold < p.fee) return 'cost';
+  g.gold -= p.fee; g.recruits.splice(i, 1);
+  g.heroes[p.name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, p.name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g)};
+  note(g, `${p.name} the ${p.cls} joins the guild.`); return 'ok';
+}
+/* every party needs a melee hero and a healer: with nobody left in either seat, the Steward takes on a green volunteer from
+   town; with fewer than four heroes in all, a volunteer of any class fills the gap */
+export function ensureClasses(g){
+  const lv = Math.max(1, guildLevel(g) - 2), need = ['knight', 'cleric'];
+  if (Object.keys(g.heroes).length < 4) for (const c of ['ranger', 'mage']) if (!Object.values(g.heroes).some(h => h.cls === c)) need.push(c);
+  for (const cls of need){
+    if (Object.values(g.heroes).some(h => h.cls === cls)) continue;
+    const r = rng(hashSeed(g.clock | 0, 'volunteer' + cls)), nm = r.pick(NAMES[cls].filter(n => !g.heroes[n]));
+    g.heroes[nm] = {cls, traits: [r.pick(['brave', 'cautious', 'curious', 'loyal']), r.pick(['strong', 'lazy', 'cheerful', 'grumpy'])], acumen: .45, lv, xp: 0, perks: [], gear: starterKit(r, cls, lv), mood: 0, duty: 'party', hired: dayOf(g)};
+    note(g, `With no ${cls} left, the Steward takes on ${nm}, a green volunteer from town.`);
+  }
+}
+/* who goes on the next contract: one melee hero and one healer, chosen by the Steward, then two volunteers. Heroes ask to
+   go by their traits and mood and by what the contract is: glory hounds want a boss worth the name, the greedy want rich
+   pickings, the cautious steer clear of a Deathmark, the curious want somewhere new. Wounded heroes never go. */
+const MELEE = ['knight'], HEALER = ['cleric'];
+export function chooseParty(g, site){
+  const free = Object.entries(g.heroes).filter(([, h]) => !injured(g, h)), out = [];
+  const fit = ([, h]) => (h.duty === 'party' ? 1 : 0) + (h.acumen || .6) + (h.mood || 0)*.05 + (h.lv || 1)*.01;
+  for (const role of [MELEE, HEALER]){ const best = free.filter(([n, h]) => role.includes(h.cls) && !out.includes(n)).sort((a, b) => fit(b) - fit(a))[0]; if (best) out.push(best[0]); }
+  const G = site ? GRADES[site.grade] : null, st = site && g.realm ? g.realm.sites[site.id] : null, r = rng(hashSeed(g.clock | 0, 'volunteers'));
+  const want = ([n, h]) => { let w = fit([n, h]) + r()*.25;
+    if (!site) return w;
+    if (hasTrait(h, 'glory') && G.deathmark) w += .35; if (hasTrait(h, 'greedy')) w += .04*site.grade + (st && st.grown ? .2 : 0);
+    if (hasTrait(h, 'cautious') && G.deathmark) w -= .35; if (hasTrait(h, 'curious') && st && !st.visits) w += .3;
+    if (hasTrait(h, 'lazy')) w -= .1; if ((h.mood || 0) < -.4) w -= .3;
+    w -= .02*Math.abs((h.lv || 1) - site.level);
+    return w; };
+  const vols = free.filter(([n, h]) => !out.includes(n) && h.duty === 'party').sort((a, b) => want(b) - want(a));
+  for (const [n] of vols) if (out.length < 4) out.push(n);
+  // short-handed: heroes on other duties step in
+  if (out.length < 4) for (const [n] of free.filter(([n]) => !out.includes(n)).sort((a, b) => fit(b) - fit(a))) if (out.length < 4) out.push(n);
+  return out;
+}
+function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }

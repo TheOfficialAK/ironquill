@@ -1,0 +1,13 @@
+rules_version = '2';
+// Ironquill is single player: only the owner's account can read or write its guild. Saves are small, so cap the field count.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // single player: only the owner's verified Google account may read or write
+    function owner() { return request.auth != null && request.auth.token.email == 'alastairkhoolt@gmail.com' && request.auth.token.email_verified == true; }
+    function own(uid) { return owner() && request.auth.uid == uid; }
+    match /guilds/{uid}/lanes/{lane} {
+      allow read: if own(uid);
+      allow write: if own(uid) && request.resource.data.size() <= 40;
+    }
+  }
+}

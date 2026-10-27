@@ -1,0 +1,97 @@
+/* Who the heroes are: traits, the mood they carry, and how they get on with each other.
+   Traits are fixed. Mood moves with what happens in a contract. Bonds between pairs grow or sour over contracts.
+   Everything here that changes the simulation is driven by simulation events only, so replays stay exact; what the
+   heroes say to each other (cosmetic) only moves bonds when a contract ends. */
+
+export const TRAITS = {
+  brave:     ['Brave', 'Fights harder when hurt; drinks potions late.'],
+  cautious:  ['Cautious', 'Drinks potions early and prefers to rest.'],
+  curious:   ['Curious', 'Stops for every chest, shelf and loose stone.'],
+  greedy:    ['Greedy', 'Loves gold and good loot; may skim when guarding.'],
+  loyal:     ['Loyal', 'Bonds grow faster; never leaves a post.'],
+  vigilant:  ['Vigilant', '+2 to perception checks.'],
+  lazy:      ['Lazy', 'Searches slowly and slacks on building work.'],
+  strong:    ['Strong', '+5% health; builds quickly.'],
+  pious:     ['Pious', 'Heals 5% more; keeps calm in the dark.'],
+  bookish:   ['Bookish', 'Learns boss moves a quarter faster.'],
+  grumpy:    ['Grumpy', 'Mood sits low, but rarely breaks.'],
+  cheerful:  ['Cheerful', 'Mood sits high and lifts the others.'],
+  glory:     ['Glory hound', '+5% damage to bosses; wants the big fights.'],
+  superstitious: ['Superstitious', 'Hates crypts and omens; bad dice rattle them.']
+};
+export const PERSONA = {
+  Brann: {traits: ['loyal', 'grumpy'], voice: 'K'},
+  Wren:  {traits: ['curious', 'vigilant'], voice: 'R'},
+  Odrin: {traits: ['bookish', 'lazy'], voice: 'M'},
+  Sefa:  {traits: ['pious', 'cheerful'], voice: 'C'}
+};
+/* the guild's first four */
+export const FOUNDERS = [{name: 'Brann', cls: 'knight', lv: 100, acumen: .74}, {name: 'Wren', cls: 'ranger', lv: 94, acumen: .78},
+  {name: 'Odrin', cls: 'mage', lv: 97, acumen: .6}, {name: 'Sefa', cls: 'cleric', lv: 91, acumen: .7}];
+export const traitsOf = h => (PERSONA[h.name] && PERSONA[h.name].traits) || h.traits || [];
+export const hasTrait = (h, t) => traitsOf(h).includes(t);
+
+/* mood runs from -1 (broken) to 1 (inspired); each hero drifts back towards a resting point set by their traits */
+export function restingMood(h){ let m = .1; if (hasTrait(h, 'grumpy')) m -= .2; if (hasTrait(h, 'cheerful')) m += .25; return m; }
+export function moodWord(m){ return m > .55 ? 'Inspired' : m > .2 ? 'In good spirits' : m > -.2 ? 'Steady' : m > -.55 ? 'Uneasy' : 'Shaken'; }
+const MOOD = {
+  ally_down: -.18, self_down: -.25, near_death: -.12, boss_down: .25, lieutenant_down: .2, great_loot: .1, equip: .06,
+  nat20: .06, nat1: -.06, save_fail: -.03, camp: .12, cache: .08, trap_hit: -.06, rise: -.05, retreat: -.3, win: .35
+};
+/* an event shifts mood; who: the hero it happened to (or null for the whole party) */
+export function moodEvent(run, kind, who){
+  const d = MOOD[kind]; if (!d) return;
+  for (const h of run.heroes){ if (h.dead) continue;
+    let k = who ? (h === who ? 1 : (kind === 'ally_down' || kind === 'great_loot' ? 0 : .35)) : 1;
+    if (kind === 'ally_down' && who) k = h === who ? 0 : 1;
+    if (kind === 'great_loot' && who) k = h === who ? (hasTrait(h, 'greedy') ? 2 : 1) : (hasTrait(h, 'greedy') ? -.4 : .2);
+    if ((kind === 'nat1' || kind === 'rise') && hasTrait(h, 'superstitious')) k *= 2;
+    if (d < 0 && hasTrait(h, 'pious')) k *= .7;
+    if (d < 0 && hasTrait(h, 'grumpy')) k *= .8;
+    h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + d*k)); }
+  // a cheerful hero lifts everyone a little after anything bad
+  if (d < 0 && run.heroes.some(h => !h.downed && !h.dead && hasTrait(h, 'cheerful'))) for (const h of run.heroes) if (!h.dead) h.mood = Math.min(1, h.mood + .02);
+}
+export function moodDrift(run, dt){ for (const h of run.heroes){ if (h.dead) continue; const r = restingMood(h); h.mood += (r - h.mood)*Math.min(1, dt*.004); } }
+
+/* bonds: one number per pair, -1 (at odds) to 1 (close) */
+export const pairKey = (a, b) => [a, b].sort().join('|');
+export function bond(run, a, b){ return (run.bonds && run.bonds[pairKey(a.name, b.name)]) || 0; }
+export function bondWord(v){ return v > .6 ? 'Close' : v > .25 ? 'Friendly' : v > -.25 ? 'Neutral' : v > -.6 ? 'Cool' : 'At odds'; }
+/* a simulation event between two heroes (a heal, a rescue, a win side by side) moves their bond during the contract */
+export function bondEvent(run, a, b, d){
+  if (!a || !b || a === b) return; const k = pairKey(a.name, b.name);
+  const m = (d > 0 && (hasTrait(a, 'loyal') || hasTrait(b, 'loyal')) ? 1.4 : 1) * (d > 0 ? .6 : 1) * (d < 0 && (hasTrait(a, 'grumpy') || hasTrait(b, 'grumpy')) ? 1.3 : 1);
+  run.bonds[k] = Math.max(-1, Math.min(1, (run.bonds[k] || 0) + d*m));
+}
+
+/* milestone perks, one every 10 levels: [name, stat, amount, what it does]. The hero picks; their traits lean the choice. */
+export const PERKS = {
+  ironhide:  ['Iron Hide', 'hp', .06, '+6% health'],
+  keen:      ['Keen Eyes', 'spot', 1, '+1 to perception checks'],
+  secondwind:['Second Wind', 'potion', .15, 'Potions heal 15% more'],
+  steady:    ['Steady Hands', 'crit', .05, '+5% critical chance'],
+  devoted:   ['Devoted', 'heal', .06, '+6% healing done'],
+  hardhit:   ['Hard Hitter', 'dmg', .05, '+5% damage'],
+  thick:     ['Thick Skin', 'armour', .03, '+3% armour'],
+  quick:     ['Quick Study', 'cdr', .05, 'Abilities recover 5% faster'],
+  fleet:     ['Fleet', 'move', .04, '+4% movement speed'],
+  stubborn:  ['Stubborn', 'save', 1, '+1 to saving throws'],
+  giant:     ['Giant-killer', 'boss', .06, '+6% damage to bosses'],
+  faith:     ['Warden\'s Faith', 'ward', .08, 'Wards hold 8% more'],
+  thirst:    ['Bloodthirst', 'leech', .012, '1.2% of damage dealt heals you'],
+  lucky:     ['Lucky', 'find', .04, '+4% chance of finer loot'],
+  mend:      ['Quick to Mend', 'mend', .05, '+5% healing received']
+};
+const LEAN = {brave: ['hardhit', 'giant', 'thirst'], cautious: ['secondwind', 'thick', 'stubborn'], curious: ['keen', 'fleet', 'lucky'], greedy: ['lucky', 'steady'],
+  loyal: ['ironhide', 'faith', 'mend'], vigilant: ['keen', 'stubborn'], lazy: ['quick', 'mend'], strong: ['ironhide', 'hardhit'], pious: ['devoted', 'faith'],
+  bookish: ['quick', 'steady'], grumpy: ['thick', 'stubborn'], cheerful: ['mend', 'secondwind'], glory: ['giant', 'steady'], superstitious: ['stubborn', 'lucky']};
+const CLASS_LEAN = {knight: ['ironhide', 'thick', 'thirst', 'stubborn'], ranger: ['steady', 'keen', 'fleet', 'hardhit'], mage: ['hardhit', 'quick', 'steady', 'giant'], cleric: ['devoted', 'faith', 'quick', 'mend']};
+/* three perks are on offer; the hero takes the one that suits them best (deterministic, from their name and level) */
+export function pickPerk(h, lv){
+  let a = 2166136261; for (const ch of h.name + ':' + lv){ a ^= ch.charCodeAt(0); a = Math.imul(a, 16777619); }
+  const keys = Object.keys(PERKS), offer = [];
+  while (offer.length < 3){ a = Math.imul(a ^ (a >>> 15), 2246822519) >>> 0; const k = keys[a % keys.length]; if (!offer.includes(k)) offer.push(k); }
+  const score = k => (CLASS_LEAN[h.cls] || []).includes(k)*2 + traitsOf(h).reduce((s, t) => s + ((LEAN[t] || []).includes(k) ? 1.5 : 0), 0) - (h.perks || []).filter(p => p === k).length*.8;
+  return offer.sort((x, y) => score(y) - score(x))[0];
+}

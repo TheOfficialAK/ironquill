@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ironquill AI Engine v2</title>
+<style>
+:root{--bg:#f6f3ee;--card:#fffdf9;--ink:#221d17;--mute:#6d6458;--line:#e2dacd;--acc:#a8461f;--good:#2f6b3a;--bad:#9a2c22;--chip:#efe7da}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16130f;--card:#1f1b16;--ink:#efe7da;--mute:#a59a8a;--line:#3a332a;--acc:#e0804f;--good:#7cc08a;--bad:#e27a6e;--chip:#2a241d}}
+:root[data-theme="dark"]{--bg:#16130f;--card:#1f1b16;--ink:#efe7da;--mute:#a59a8a;--line:#3a332a;--acc:#e0804f;--good:#7cc08a;--bad:#e27a6e;--chip:#2a241d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:19px;margin:34px 0 10px;padding-top:6px;border-top:1px solid var(--line)}
+h3{font-size:15px;margin:18px 0 6px}
+p{margin:8px 0}
+.sub{color:var(--mute);margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.chip{display:inline-block;background:var(--chip);border-radius:20px;padding:1px 9px;font-size:12px;margin:1px 2px 1px 0}
+.good{color:var(--good);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.bar{height:10px;border-radius:5px;background:var(--acc);display:inline-block;vertical-align:middle}
+.row{display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+code{background:var(--chip);padding:1px 5px;border-radius:4px;font-size:13px}
+ol li,ul li{margin:4px 0}
+.q{border-color:var(--acc)}
+a{color:var(--acc)}
+</style>
+</head>
+<body><main>
+<h1>Ironquill: AI Engine v2</h1>
+<p class="sub">Plan for review. It answers whether the 1-in-4 clear rate is real, and whether heroes win through skill or dice. It also compares how other games build party AI and proposes a replacement engine. Nothing is built yet.</p>
+
+<h2>1. The short answer</h2>
+<div class="card">
+<p><b>Was "1 in 4" a target?</b> No. It was what 30 test runs happened to produce with the current numbers. Nothing in the code aims at 25%, and a different set of 30 seeds would give a different figure.</p>
+<p><b>Is there skill, or is it RNG?</b> Some of both, and the wrong way round. Skill exists, but it works as <i>a better chance on a coin flip</i>, not as better decisions. Each time a boss telegraphs a slam, every hero rolls once: "did I notice?". The chance is <code>.35 + .62 × acumen</code>. A sharp hero rolls with roughly 90% odds and a green hero with about 60%, but it is still a roll. Once the roll fails, nothing the hero does afterwards can recover it.</p>
+</div>
+
+<h3>Where the dice currently sit</h3>
+<div class="wrap"><table>
+<tr><th>Roll</th><th>What it decides</th><th>Kind</th></tr>
+<tr><td>Notice a telegraph</td><td>Whether a hero sees a slam, charge or brand at all</td><td><span class="bad">Decision dice</span></td></tr>
+<tr><td>Notice the adds</td><td>Whether the knight peels summoned skeletons</td><td><span class="bad">Decision dice</span></td></tr>
+<tr><td>Mage patience</td><td>Whether Emberlance is saved for the interrupt</td><td><span class="bad">Decision dice</span></td></tr>
+<tr><td>Save Bash</td><td>Whether the knight holds Bash for the cast</td><td><span class="bad">Decision dice</span></td></tr>
+<tr><td>Spot a trap</td><td>Whether a hero sees a spike trap</td><td><span class="bad">Decision dice</span></td></tr>
+<tr><td>Crit 18% ×1.9, block, damage spread</td><td>Size of each hit</td><td>Output dice (normal)</td></tr>
+<tr><td>Brand or Bone Prison victim</td><td>Which back-liner the boss targets</td><td>Boss dice (normal)</td></tr>
+<tr><td>Map, props, loot, search outcomes</td><td>What the run looks like</td><td>Input dice (good)</td></tr>
+</table></div>
+<p>The five red rows are the problem. Designers call this <i>output randomness on the brain</i>: the dice roll after the situation is known and override it. A player watching sees a hero stand in an obvious slam for no visible reason, and that reads as luck rather than character.</p>
+
+<h3>What the numbers show today (Warden, 30 seeds each)</h3>
+<div class="card">
+<div class="row"><span>Green (acumen .40)</span><span><span class="bar" style="width:20%"></span></span><span>20%</span></div>
+<div class="row"><span>Default party</span><span><span class="bar" style="width:53%"></span></span><span>53%</span></div>
+<div class="row"><span>Sharp (acumen .92)</span><span><span class="bar" style="width:60%"></span></span><span>60%</span></div>
+<div class="row"><span>3rd attempt (learned)</span><span><span class="bar" style="width:70%"></span></span><span>70%</span></div>
+<div class="row"><span>Gear +40%</span><span><span class="bar" style="width:70%"></span></span><span>70%</span></div>
+<div class="row"><span>Sharp + gear +80%</span><span><span class="bar" style="width:80%"></span></span><span>80%</span></div>
+<p style="color:var(--mute);font-size:13px;margin-top:10px">This shows the problem clearly. Going from average to sharp adds only 7 points, while +40% gear adds 17, which breaks the "skill over gear" rule. Because skill only improves the odds on a roll, a sharp party still loses 4 fights in 10 to dice it can't influence.</p>
+</div>
+
+<h2>2. How other games do it</h2>
+<div class="wrap"><table>
+<tr><th>Game / technique</th><th>How the party thinks</th><th>Where skill comes from</th><th>Fit for Ironquill</th></tr>
+<tr><td><b>Final Fantasy XII</b>: gambits</td><td>An ordered list of "condition → action" rules, checked top-down. Up to 12 slots, unlocked over time.</td><td>The player's rule list, plus more slots as heroes grow.</td><td><span class="good">Strong</span>: maps onto Edicts and on heroes learning new rules.</td></tr>
+<tr><td><b>Dragon Age</b>: tactics</td><td>The same idea as gambits, with tactic slots that grow with level.</td><td>Better rule sets as characters level.</td><td><span class="good">Strong</span></td></tr>
+<tr><td><b>Utility AI</b> (Dave Mark, IAUS; Guild Wars 2 and others)</td><td>Each possible action gets a score made of several "considerations" (distance, HP, threat, time left on a cast), each shaped by a response curve. The highest score wins.</td><td>Which considerations an agent weighs, and how well its curves are tuned.</td><td><span class="good">Core engine</span>: our pickSpot is already a crude version of this.</td></tr>
+<tr><td><b>RimWorld</b>: skills</td><td>Simple job AI; skill feeds numbers (per-tile hit chance 89% at level 0, 99% at level 20).</td><td>Stat levels and traits, learned by use.</td><td><span class="chip">Partial</span>: good for execution (aim, timing), not for decisions.</td></tr>
+<tr><td><b>Into the Breach</b> / <b>Slay the Spire</b></td><td>Enemies announce exactly what they will do next.</td><td>Reading the telegraph. Failure is never a hidden roll.</td><td><span class="good">Strong</span>: boss telegraphs are already visible and should be "readable", not "rolled".</td></tr>
+<tr><td><b>Teamfight Tactics</b> / auto-battlers</td><td>Units run simple fixed AI; the fight plays itself out.</td><td>Decisions made <i>before</i> the fight: composition, positioning, items. Riot frames luck as something to manage.</td><td><span class="chip">Partial</span>: matches the Steward and Charter layer.</td></tr>
+<tr><td>Behaviour trees / GOAP (F.E.A.R.)</td><td>Hand-built decision trees, or planners that chain actions toward a goal.</td><td>Designer-authored.</td><td><span class="bad">Weak</span>: rigid or heavy for a phone sim at 20 Hz.</td></tr>
+</table></div>
+
+<h2>3. Proposed engine: decide, perceive, learn</h2>
+<p>The principle: <b>randomness goes in what happens; skill goes in how the heroes respond.</b> Dice can shape the map, the loot and which hero the boss picks on. They never decide whether a hero thinks.</p>
+
+<h3>A. Perception: attention instead of a notice roll</h3>
+<ul>
+<li>Each hero has an <b>attention budget</b>, measured in threats tracked at once. Sharp heroes track 3 or 4, green heroes 1 or 2.</li>
+<li>Each threat (a telegraph, an add, a cast bar, an ally at low HP) costs attention and has a <b>read time</b> before the hero reacts. Read time shrinks with acumen and with knowledge of that mechanic.</li>
+<li>A hero misses a slam because they were tracking a cast, two adds and a burning ally. That is visible, explainable and the same every time. The hero sheet and log can say so: <i>"Odrin was watching the adds and didn't see the slam."</i></li>
+</ul>
+
+<h3>B. Decisions: utility scoring per class</h3>
+<ul>
+<li>Every 0.3–0.8 s, each hero scores its options (attack, reposition, interrupt, peel, heal, ward, use a potion, hold an ability) with considerations and response curves.</li>
+<li><b>Class profiles</b> are curve sets. A knight is drawn to threat on allies, a ranger to distance and line of sight, a cleric to ally HP and incoming damage, a mage to burst windows and cast interrupts.</li>
+<li><b>Skill = foresight.</b> A green hero scores on what is happening now. A sharp hero also scores on what is about to happen: the cast at 70%, the soft enrage in 8 s, the next charge target. Patience (saving an interrupt) becomes a scored choice, not a roll.</li>
+<li>Small deterministic tie-breaks stand in for coin flips, so a hero is never paralysed between two equal options.</li>
+</ul>
+
+<h3>C. Learning: specific knowledge instead of a general +acumen</h3>
+<ul>
+<li>Each boss mechanic is a <b>lesson</b>, such as "Ash Charge hits the farthest hero: don't stand alone at the back" or "Bone Prison: break the cage fast". A hero gains a lesson by being hit by the mechanic or by seeing an ally hit.</li>
+<li>A known lesson adds a consideration to that hero's scoring and shortens its read time. The hero sheet lists what each hero knows, so progress is visible.</li>
+<li>General acumen still grows slowly from all fights, like RimWorld skills improve through use.</li>
+<li>Recruits arrive knowing nothing. Losing a veteran means losing their lessons, which makes Care: Protect them a real choice.</li>
+</ul>
+
+<h3>D. Your influence: Edicts as gambits</h3>
+<ul>
+<li>Edicts become a short, ordered list of standing orders, in the FFXII style but in plain words, for example "Kill the summoner first", "Never leave the cleric alone" and "Save interrupts for the boss".</li>
+<li>An Edict adds weight to the matching options; it does not hard-script the action. The Steward can still overrule it when the situation is dire.</li>
+<li>The Charter dials tilt the curves: Bold raises aggression weights and Careful raises safety weights.</li>
+</ul>
+
+<h2>4. Retuning: bands instead of one number</h2>
+<div class="wrap"><table>
+<tr><th>Situation</th><th>Target win band</th><th>Why</th></tr>
+<tr><td>First meeting, average party, no lessons</td><td>30–50%</td><td>Tough, as agreed. Losses teach lessons.</td></tr>
+<tr><td>Same party, mechanics learned</td><td>75–90%</td><td>A visible reward for learning.</td></tr>
+<tr><td>Green party, any gear</td><td>10–30%</td><td>Gear never carries an untrained party.</td></tr>
+<tr><td>Sharp party, poor gear</td><td>60–75%</td><td>Skill over gear.</td></tr>
+<tr><td>Same party, same lessons, different map seeds</td><td>Spread of ±10 points or less</td><td>Results follow the party, not the dice.</td></tr>
+</table></div>
+<p>The test harness reports these bands per boss and flags any boss that falls outside them, so tuning stops chasing a single figure.</p>
+
+<h2>5. Scope and order of work</h2>
+<ol>
+<li>Utility scorer and class profiles, replacing heroAct and pickSpot. Same behaviours, no dice.</li>
+<li>The attention model, replacing every notice, patience and saveBash roll.</li>
+<li>Lessons per mechanic, shown on the hero sheet; existing growth data carries over as general acumen.</li>
+<li>A log and bark explaining each mistake ("didn't see the slam: watching the adds").</li>
+<li>Retune all three bosses against the bands, then update the boss playbook.</li>
+<li>Edicts-as-gambits waits for the Charter milestone unless you want it pulled forward.</li>
+</ol>
+<p>Determinism and save replay are unaffected: the engine still runs on the seeded stream.</p>
+
+<h2>6. Your call</h2>
+<div class="card q">
+<p><b>Q1.</b> Do the target bands in section 4 match the difficulty you want?</p>
+<p><b>Q2.</b> Should Edicts become ordered standing orders (gambit-style) now, or wait for the Charter milestone?</p>
+<p><b>Q3.</b> Should mistakes be explained in the log and on the hero sheet, or kept hidden so you have to work them out?</p>
+</div>
+
+<h2>Sources</h2>
+<ul style="font-size:13px">
+<li><a href="https://strategywiki.org/wiki/Final_Fantasy_XII/Gambits">StrategyWiki: Final Fantasy XII Gambits</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Utility_system">Wikipedia: Utility system</a></li>
+<li><a href="https://gameai.com/iaus.php">gameai.com: Infinite Axis Utility System</a></li>
+<li><a href="https://www.gdcvault.com/play/1021848/">GDC Vault: Building a Better Centaur, AI at Massive Scale</a></li>
+<li><a href="https://tomlooman.com/unreal-engine-utility-ai-part1/">Tom Looman: Journey into Utility AI</a></li>
+<li><a href="https://rimworldwiki.com/wiki/Shooting_Accuracy">RimWorld Wiki: Shooting Accuracy</a></li>
+<li><a href="https://teamfighttactics.leagueoflegends.com/en-gb/news/dev/dev-design-pillars-of-tft">Riot: Design pillars of TFT</a></li>
+<li><a href="https://gamedeveloper.com/game-platforms/road-to-the-igf-subset-games-i-into-the-breach-i-">Game Developer: Road to the IGF, Into the Breach</a></li>
+<li><a href="https://www.gamedeveloper.com/design/randomness-and-game-design">Game Developer: Randomness and game design</a></li>
+<li><a href="https://www.skeletoncodemachine.com/p/input-output-randomness-part-1">Skeleton Code Machine: Input-output randomness</a></li>
+</ul>
+</main></body></html>

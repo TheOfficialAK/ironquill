@@ -1,0 +1,67 @@
+/* Sprite drawing on the art grid: atlas loading, anchored sprites, nine-slice panels, soft glows, tinted icons. */
+import { META } from './atlas-meta.js';
+export { META };
+export const atlas = new Image();
+export const ready = new Promise((res, rej) => { atlas.onload = res; atlas.onerror = rej; atlas.src = 'assets/atlas.png'; });
+
+const FLIP = new Map();
+function flipped(n){
+  let c = FLIP.get(n); if (c) return c;
+  const [sx, sy, w, h] = META[n]; c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.translate(w, 0); g.scale(-1, 1); g.drawImage(atlas, sx, sy, w, h, 0, 0, w, h);
+  FLIP.set(n, c); return c;
+}
+/* draw sprite n with its anchor at (x, y); flip mirrors it; s scales by an integer */
+export function spr(g, n, x, y, flip, s){
+  const m = META[n]; if (!m) return; const [sx, sy, w, h, ax, ay] = m; s = s || 1;
+  if (flip) g.drawImage(flipped(n), 0, 0, w, h, Math.round(x - (w - 1 - ax)*s), Math.round(y - ay*s), w*s, h*s);
+  else g.drawImage(atlas, sx, sy, w, h, Math.round(x - ax*s), Math.round(y - ay*s), w*s, h*s);
+}
+/* draw sprite n with its top-left at (x, y) */
+export function blit(g, n, x, y, s){ const m = META[n]; if (!m) return; const [sx, sy, w, h] = m; s = s || 1; g.drawImage(atlas, sx, sy, w, h, Math.round(x), Math.round(y), w*s, h*s); }
+export function nine(g, n, x, y, w, h, k){
+  const [sx, sy, sw, sh] = META[n]; k = k || 5;
+  const A = globalThis.__IQ_AUDIT; if (A && A.on) A.boxes.push({n, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h)});
+  const cx = [0, k, sw - k, sw], dx = [x, x + k, x + w - k, x + w], cy = [0, k, sh - k, sh], dy = [y, y + k, y + h - k, y + h];
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++){
+    const dw = dx[i+1] - dx[i], dh = dy[j+1] - dy[j]; if (dw <= 0 || dh <= 0) continue;
+    g.drawImage(atlas, sx + cx[i], sy + cy[j], cx[i+1] - cx[i], cy[j+1] - cy[j], dx[i], dy[j], dw, dh);
+  }
+}
+export function glow(g, x, y, r, c, a){
+  if (r <= 0 || a <= 0) return;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(1, `rgba(${c},0)`);
+  g.fillStyle = gr; g.fillRect(x - r, y - r, r*2, r*2); g.restore();
+}
+const TINT = new Map();
+export function tinted(n, col){
+  const k = n + col; let c = TINT.get(k); if (c) return c;
+  const [sx, sy, w, h] = META[n]; c = document.createElement('canvas'); c.width = w; c.height = h;
+  const q = c.getContext('2d'); q.drawImage(atlas, sx, sy, w, h, 0, 0, w, h); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, w, h);
+  TINT.set(k, c); return c;
+}
+/* a sprite flattened to one colour (hit flashes), anchored and flippable like spr */
+const TFLIP = new Map();
+export function sprTint(g, n, x, y, flip, s, col){
+  const m = META[n]; if (!m) return; const [, , w, h, ax, ay] = m; s = s || 1;
+  let c = tinted(n, col);
+  if (flip){ const k = n + col + 'f'; let f = TFLIP.get(k); if (!f){ f = document.createElement('canvas'); f.width = w; f.height = h; const q = f.getContext('2d'); q.translate(w, 0); q.scale(-1, 1); q.drawImage(c, 0, 0); TFLIP.set(k, f); } c = f; }
+  g.drawImage(c, 0, 0, w, h, Math.round(x - (flip ? (w - 1 - ax) : ax)*s), Math.round(y - ay*s), w*s, h*s);
+}
+/* big numbers and names in Jersey 10, snapped to hard pixels */
+const BIG = new Map();
+export function big(g, str, x, y, col, align){
+  const key = str + col; let entry = BIG.get(key);
+  if (!entry){
+    const c = document.createElement('canvas'), q = c.getContext('2d'); q.font = '20px Jersey';
+    const w = Math.ceil(q.measureText(str).width) + 4; c.width = w; c.height = 26;
+    q.font = '20px Jersey'; q.textBaseline = 'top'; q.fillStyle = '#fff'; q.fillText(str, 1, 1);
+    const d = q.getImageData(0, 0, w, 26); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0; q.putImageData(d, 0, 0);
+    const t = col2 => { const k = document.createElement('canvas'); k.width = w; k.height = 26; const z = k.getContext('2d'); z.drawImage(c, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = col2; z.fillRect(0, 0, w, 26); return k; };
+    entry = {w: w - 4, sh: t('#0c0a12'), fg: t(col), cw: w}; BIG.set(key, entry);
+  }
+  const X = Math.round(align === 'right' ? x - entry.cw + 2 : x - 1);
+  g.drawImage(entry.sh, X, y); g.drawImage(entry.fg, X, y - 1);
+  return entry.w;
+}

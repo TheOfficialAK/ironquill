@@ -1,0 +1,173 @@
+/* The realm's other adventuring guilds, simulated as if people were playing them. They follow the guild's own rules:
+   the same level curve, grades, ranks and renown, the same sites and entrances, contracts resolved by odds built like the
+   summary model's. They keep online hours, walk the roads, rise and collapse, merge, and remember the guild.
+   The population is not fixed: new guilds form when work goes unclaimed or the Cult is strong, and fail when they lose
+   their heroes or their gold. Everything is seeded from the hall clock, so it replays exactly. */
+import { rng, hashSeed } from './rng.js';
+import { SITES, GRADES, RANKS, rankIndex, xpNeed, perLevel, powerAt, levelFactor, renownFor, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
+
+const A = ['Black', 'Sable', 'Iron', 'Crimson', 'Grey', 'Silver', 'Ash', 'Oak', 'Storm', 'Raven', 'Gilded', 'Hollow', 'Ember', 'Frost', 'Bone', 'Thorn', 'Wild', 'Pale', 'Red', 'Golden', 'Night', 'Salt', 'Copper', 'Willow'];
+const B = ['horn', ' Lantern', ' Wolves', ' Oath', ' Company', 'shield', ' Banner', ' Blades', 'hand', ' Crows', ' Lions', ' Spears', ' Watch', ' Pact', ' Hounds', ' Keys', ' Torches', ' Wardens', ' Knives', 'mere', 'wood', ' Stag', ' Rose', ' Anvil'];
+const LEADERS = ['Ysolde Marr', 'Garrick Vane', 'Old Hendry', 'Sera Quill', 'Bram Ashdown', 'Mother Wick', 'Tamsin Rook', 'Dagny Holt', 'Corin Black', 'Elsbet Fane', 'Ulric Stone', 'Nessa Crane', 'Jory Flint', 'Hale Mercer', 'Ivo Thorne', 'Petra Vos', 'Cass Morrow', 'Rhun Galt', 'Wenna Brisk', 'Osk the Tall'];
+const CHARGE = ['stag', 'tower', 'star', 'crown', 'skull', 'key', 'wolf', 'rose', 'anvil', 'moon', 'raven', 'sword'];
+const COLS = [['#7a1e1a', '#e8b04a'], ['#1e2a5a', '#d8d0e0'], ['#244a2a', '#e8d070'], ['#3a1e52', '#c8a8f0'], ['#5a3a1a', '#f0c890'], ['#1a1a1a', '#d84a3a'], ['#2a4a5a', '#f0f0f0'], ['#6a5a1a', '#1a1a1a']];
+const STYLES = ['raider', 'trader', 'builder', 'glory'];
+const HOMES = ['town', 's13', 's10', 's20', 's7', 's14'];
+const CLS = ['knight', 'ranger', 'mage', 'cleric'];
+
+/* a new guild: fresh, or a splinter of an older one */
+function makeRival(R, r, lv, day){
+  const used = new Set(R.rivals.list.map(q => q.name)); let name;
+  for (let k = 0; k < 20; k++){ name = (r.pick(A) + r.pick(B)).replace(/^(\w+) (\w)/, '$1 $2'); if (!used.has(name)) break; }
+  const style = r.pick(STYLES), n = style === 'builder' ? 5 + r.int(0, 3) : 4 + r.int(0, 2), heroes = [];
+  for (let i = 0; i < n; i++) heroes.push({cls: CLS[i % 4], lv: Math.max(1, lv + r.int(-2, 1))});
+  const avg = heroes.reduce((a, h) => a + h.lv, 0) / n, rank = Math.max(0, Math.min(6, gradeOfLevel(avg) - 1));
+  return {id: R.rivals.next++, name, leader: r.pick(LEADERS), style, banner: {cols: r.pick(COLS), charge: r.pick(CHARGE)}, home: r.pick(HOMES),
+    heroes, gold: Math.round(200 * powerAt(avg) / 720 * (2 + r() * 4)), renown: rank ? RANKS[rank][1] + r.int(0, 50) : r.int(0, 40), rank: RANKS[rank][0], know: Math.min(.9, avg/120 + r()*.2),
+    online: r.int(0, 23), founded: day, stand: 0, trip: null, best: 0, kills: 0, lost: 0, alive: true};
+}
+export function freshRivals(R){
+  R.rivals = {list: [], next: 1, gone: 0}; const r = rng(hashSeed('rivals', R.seed));
+  // an established realm: many young guilds, fewer veterans, a handful of famous ones
+  const n = 34 + r.int(0, 8);
+  for (let i = 0; i < n; i++){ const tier = r(); const lv = tier < .5 ? r.int(1, 14) : tier < .8 ? r.int(15, 40) : tier < .95 ? r.int(41, 70) : r.int(71, 96); R.rivals.list.push(makeRival(R, r, lv, 0)); }
+  return R.rivals;
+}
+export const avgLv = q => q.heroes.length ? q.heroes.reduce((a, h) => a + h.lv, 0) / q.heroes.length : 0;
+const isOnline = (q, hour) => ((hour - q.online + 24) % 24) < 9;              // nine hours a day, evenings for most
+const STAND = [[-60, 'Nemesis'], [-20, 'Rival'], [20, 'Neutral'], [60, 'Friendly'], [101, 'Ally']];
+export const standWord = v => STAND.find(([t]) => v < t)[1];
+
+/* one in-game hour of the realm's other guilds */
+export function rivalsHour(g){
+  const R = g.realm; if (!R.rivals) freshRivals(R);
+  const day = dayNo(g), hour = Math.floor(((g.clock || 0) % DAY) / HOUR), r = rng(hashSeed('rivhour', (g.clock / HOUR) | 0, R.seed));
+  for (const q of R.rivals.list){ if (!q.alive) continue;
+    const T = q.trip;
+    if (T && g.clock >= T.end){ finishTrip(g, q, T, r); q.trip = null; continue; }
+    if (T || !isOnline(q, hour) || q.heroes.length < 3) continue;
+    if (r() > ({raider: .5, trader: .3, builder: .25, glory: .45})[q.style]) continue;
+    // pick a site for the party's level and rank, and an entrance
+    const lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);
+    const cands = SITES.filter(s => s.grade <= ri + 1 && s.level <= top + 1); if (!cands.length) continue;
+    const s = cands.sort((a, b) => b.level - a.level)[Math.min(cands.length - 1, r.int(0, 2))], ents = entrances(s), e = r.pick(ents);
+    const travel = Math.max(1, plen(route(q.home, s.node)) / 95), hours = travel*2 + GRADES[s.grade].floors*.6;
+    q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + hours*HOUR, travel};
+  }
+  // once a day: wages, recruiting, collapse, merging, and new guilds forming
+  if (hour === 0 && R.rivals.day !== day){ R.rivals.day = day; rivalsDay(g, r); }
+}
+const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
+/* where a rival party is on its trip: 'out' and 'back' on the road, 'in' at the dungeon */
+export function rivalAt(g, q){ const T = q.trip; if (!T) return null; const f = (g.clock - T.start) / (T.end - T.start), tf = T.travel / (T.travel*2 + GRADES[siteById(T.site).grade].floors*.6);
+  return f < tf ? {phase: 'out', f: f / tf} : f > 1 - tf ? {phase: 'back', f: (f - (1 - tf)) / tf} : {phase: 'in', f: 1}; }
+
+function finishTrip(g, q, T, r){
+  const R = g.realm, s = siteById(T.site), G = GRADES[s.grade], lv = avgLv(q);
+  const S = Math.log(levelFactor(lv, s.level)**2) / 2, p = 1 / (1 + Math.exp(-(-.1 + 3.5*S + 1.6*q.know - .35*Math.max(0, G.floors - 3))));
+  const won = r() < p;
+  q.know = Math.min(.95, q.know + .02);
+  // XP: the guild's curve, a contract's worth at this level
+  const xp = xpNeed(Math.max(1, Math.round(s.level))) / perLevel(s.level) * (won ? 1 : .4) * G.floors / 3;
+  for (const h of q.heroes){ let k = 1; const over = h.lv - s.level - 2; if (over > 0) k = Math.max(.1, 1 - .12*over); h.xp = (h.xp || 0) + xp*k;
+    while (h.lv < 100 && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; } }
+  const gs = powerAt(s.level) / 720;
+  if (won){ q.gold += Math.round(1300 * G.floors * gs * (.8 + r()*.4)); const rn = renownFor(s, {won: true, floors: G.floors, stats: {lts: G.floors - 1}}, false); q.renown += Math.round(rn*.6); q.kills++; q.best = Math.max(q.best, s.grade); q.lastWin = dayNo(g);
+    const es = entState(g, s, T.ent); if (es){ es.by = q.name; es.byUntil = g.clock + 2*DAY; }
+    if (s.grade >= 3 && r() < .15) feed(g, `${q.name} cleared ${s.name} (Grade ${roman(s.grade)}).`, q);
+    if (r() < .12) chat(g, q, 'clear', {site: s.name}, r); }
+  else { q.renown += 1;
+    if (G.deathmark && r() < .6){ const n = r() < .3 ? 2 : 1; for (let k = 0; k < n && q.heroes.length; k++){ q.heroes.splice(r.int(0, q.heroes.length - 1), 1); q.lost++; } if (r() < .5) feed(g, `${q.name} lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}.`, q, true); if (r() < .4) chat(g, q, 'loss', {site: s.name, cls: r.pick(CLS), g: s.grade}, r); } }
+  // rank up the same way the guild does, but without a proving clear (their history is off the books)
+  let ri = rankIndex(q.rank); while (ri < RANKS.length - 1 && q.renown >= RANKS[ri + 1][1] && q.best >= ri + 1){ ri++; q.rank = RANKS[ri][0]; if (ri >= 3) feed(g, `${q.name} is now rank ${q.rank}.`, q); }
+}
+function rivalsDay(g, r){
+  const R = g.realm, L = R.rivals.list, day = dayNo(g);
+  for (const q of L){ if (!q.alive) continue;
+    // now and then a hero walks out: poached, homesick, or tired of the life
+    for (let i = q.heroes.length - 1; i >= 0; i--) if (r() < .006) q.heroes.splice(i, 1);
+    const lv = avgLv(q) || 1, wage = Math.round(12 * powerAt(lv) / 720) * q.heroes.length; q.gold -= wage;
+    const want = q.style === 'builder' ? 7 : q.style === 'raider' ? 5 : 6, fee = Math.round(300 * powerAt(lv) / 720);
+    if (q.heroes.length < want && q.gold > fee * 3){ q.gold -= fee; q.heroes.push({cls: CLS[r.int(0, 3)], lv: Math.max(1, Math.round(lv) - r.int(1, 4))}); }
+    // collapse: too few heroes for too long, or deep in debt
+    q.weak = q.heroes.length < 3 ? (q.weak || 0) + 1 : 0;
+    const stale = day - (q.lastWin ?? q.founded ?? 0) > 12 && r() < .12;          // a guild that keeps failing loses heart
+    if (q.weak >= 3 || q.gold < -wage*6 || stale){ q.alive = false; R.rivals.gone++; feed(g, `${q.name} has disbanded${q.weak >= 3 ? ', too few left to carry on' : stale ? ' after a long run of failures' : ', its coffers empty'}.`, q, true); continue; }
+  }
+  // a weak guild may fold into a stronger friend
+  const weak = L.filter(q => q.alive && q.heroes.length <= 3), strong = L.filter(q => q.alive && q.heroes.length >= 5);
+  if (weak.length && strong.length && r() < .15){ const a = r.pick(weak), b = r.pick(strong); if (Math.abs(avgLv(a) - avgLv(b)) < 15){ b.heroes.push(...a.heroes.slice(0, 2)); b.gold += Math.max(0, a.gold); a.alive = false; R.rivals.gone++; feed(g, `${a.name} merges into ${b.name}.`, b); } }
+  // new guilds: more often when work goes unclaimed or the Cult is strong; the realm carries what it has work for
+  const alive = L.filter(q => q.alive).length, threat = (R.threat || 0) / 100, K = 36 + 18*threat + 10*Math.sin(day / 23), p = alive < K ? Math.max(.06, .6 * (K - alive) / K) : .015;
+  if (r() < p){ const veteranSplit = r() < .2 && alive; const parent = veteranSplit ? r.pick(L.filter(q => q.alive && q.heroes.length >= 6)) : null;
+    const q = makeRival(R, r, parent ? Math.round(avgLv(parent)) - 3 : r.int(1, 8), day); L.push(q);
+    if (parent){ parent.heroes.splice(0, 2); feed(g, `A quarrel splits ${parent.name}: ${q.name} is founded under ${q.leader}.`, q); } else feed(g, `A new guild, ${q.name}, hangs its banner in ${q.home === 'town' ? 'Greywater' : 'the north'}.`, q); }
+  // the dead are forgotten after a while
+  if (L.length > 140) R.rivals.list = L.filter(q => q.alive || day - (q.founded || 0) < 60);
+}
+function feed(g, text, q, bad){ const R = g.realm; R.feed.push({day: dayNo(g), text, rival: q.id, col: q.banner.cols[0], bad}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
+
+/* the leaderboard: every living guild and the player's, by renown */
+export function leaderboard(g){
+  const R = g.realm, rows = (R.rivals ? R.rivals.list.filter(q => q.alive) : []).map(q => ({name: q.name, rank: q.rank, renown: q.renown, lv: Math.round(avgLv(q)), heroes: q.heroes.length, best: q.best, stand: q.stand, banner: q.banner, style: q.style, id: q.id}));
+  const lv = Object.values(g.heroes).map(h => h.lv || 1).sort((a, b) => a - b);
+  rows.push({name: 'Ironquill', you: true, rank: R.rank, renown: R.renown, lv: lv[Math.floor(lv.length/2)] || 1, heroes: Object.keys(g.heroes).length, best: Math.max(0, ...SITES.filter(s => R.sites[s.id] && R.sites[s.id].clears).map(s => s.grade))});
+  return rows.sort((a, b) => b.renown - a.renown);
+}
+/* a rival party at the same entrance as the guild's: help with the boss, a race for the vault, or a rescue */
+export function meetAt(g, siteId, ent){
+  const R = g.realm; if (!R.rivals) return null;
+  const q = R.rivals.list.find(q => q.alive && q.trip && q.trip.site === siteId && q.trip.ent === ent && rivalAt(g, q).phase === 'in');
+  if (!q) return null;
+  const r = rng(hashSeed('meet', q.id, g.clock | 0)), kind = q.stand > 20 || q.style === 'trader' ? 'help' : q.style === 'raider' || q.stand < -20 ? 'race' : r() < .35 ? 'rescue' : 'help';
+  return {id: q.id, name: q.name, kind};
+}
+
+/* ---------------------------------------------------------------- the wall: rivals post on the guild board the way players
+   write (lowercase, short, the odd typo), about what really happened; and now and then a rival asks the guild for
+   something. Ignored, the Charter decides when the timer runs out. */
+const TYPO = s => s.replace(/the /g, (m, i) => i % 7 === 0 ? 'teh ' : m).replace(/you/g, (m, i) => i % 5 === 0 ? 'u' : m);
+const CHAT = {
+  clear: ['{site} cleared. ez', 'gg {site}. warden dropped trash tho', 'finally got {site} done', 'anyone else farming {site}? its packed'],
+  loss: ['wiped at {site} again', 'lost our {cls} at {site}. rip', '{site} is not a grade {g}, its a grade nope', 'never going back to {site}'],
+  lfg: ['lf {cls} lv{lv}+ for {site} tonight', 'need a {cls} for {site}, will split loot', 'anyone up for {site}? we have 3'],
+  trade: ['selling a {rar} {slot}, dm', 'wts spare {slot}, cheap', 'buying {slot}s lv{lv}ish'],
+  you_good: ['ironquill again?? respect', 'ironquill out here carrying', 'gg ironquill'],
+  you_bad: ['ironquill got lucky', 'watch ur vault ironquill', 'ironquill is overrated tbh', 'see u at {site} ironquill'],
+  chatter: ['quiet night', 'who took the gallows hill entrance, it was ours', 'cult activity near the fen, careful', 'greywater ale is still the worst', 'anyone seen the merchant restock', 'lol']
+};
+function chat(g, q, key, vars, r){
+  const R = g.realm, set = CHAT[key]; if (!set) return; let t = r.pick(set);
+  for (const [k, v] of Object.entries(vars || {})) t = t.replace('{' + k + '}', String(v).toLowerCase());
+  t = (r() < .3 ? TYPO(t) : t).toLowerCase();
+  R.wall = R.wall || []; R.wall.push({day: dayNo(g), who: q.name, col: q.banner.cols[0], text: t}); if (R.wall.length > 40) R.wall.shift();
+}
+/* an hour of chatter: online rivals post now and then, and react to what the guild has done */
+export function wallHour(g){
+  const R = g.realm; if (!R.rivals) return; const hour = Math.floor(((g.clock || 0) % DAY) / HOUR), r = rng(hashSeed('wall', (g.clock / HOUR) | 0, R.seed));
+  const on = R.rivals.list.filter(q => q.alive && isOnline(q, hour)); if (!on.length) return;
+  if (r() < .35){ const q = r.pick(on), s = r.pick(SITES.filter(z => z.grade <= rankIndex(q.rank) + 1)) || SITES[0], lv = Math.round(avgLv(q));
+    const key = r.weighted([['lfg', 3], ['trade', 2], ['chatter', 2], [q.stand < -20 ? 'you_bad' : 'you_good', R.renown > 100 ? 1.2 : 0]]);
+    chat(g, q, key, {site: s.name, cls: r.pick(CLS), lv, g: s.grade, rar: r.pick(['rare', 'epic']), slot: r.pick(['ring', 'helm', 'bow', 'staff', 'shield'])}, r); }
+  // a request for the guild, at most one open at a time
+  if (!R.request && r() < .04){ const q = r.pick(on), kind = r.weighted([['lend', 2], ['trade', 2], ['tip', 1.5], ['truce', q.stand < -20 ? 2 : 0]]), lv = Math.round(avgLv(q)), gs = powerAt(lv) / 720;
+    const s = r.pick(SITES.filter(z => R.sites[z.id] && R.sites[z.id].state === 'charted')) || SITES[0];
+    R.request = {from: q.id, name: q.name, col: q.banner.cols[0], kind, until: g.clock + 6*HOUR, site: s.id, gold: Math.round((kind === 'lend' ? 400 : 900) * gs),
+      text: ''};
+    R.request.text = ({lend: `${q.name} asks to borrow a hero for a day for a run at ${s.name}. They offer {gold} gold and owe the guild a favour.`, trade: `${q.name} offers a sealed chest from ${s.name} for {gold} gold. Could be anything.`, tip: `${q.name} has a tip about a quiet way into ${s.name}, free, as a gesture.`, truce: `${q.name} proposes a truce. No raids, no racing for vaults.`})[kind].replace('{gold}', R.request.gold.toLocaleString('en')); }
+}
+/* answer the open request (or let the Charter answer it when the timer runs out) */
+export function answerRequest(g, yes, intoStash, makeChest){
+  const R = g.realm, Q = R.request; if (!Q) return; R.request = null;
+  const q = R.rivals.list.find(z => z.id === Q.from), say = t => R.feed.push({day: dayNo(g), text: t, col: Q.col});
+  if (!yes){ if (q) q.stand = Math.max(-100, q.stand - (Q.kind === 'truce' ? 10 : 3)); say(`The guild turned down ${Q.name}.`); return; }
+  if (Q.kind === 'lend'){ const free = Object.entries(g.heroes).filter(([, h]) => h.duty !== 'party' || true).map(([n]) => n).filter(n => !(R.trip && R.trip.party.includes(n)));
+    if (!free.length){ say(`No hero was free to lend ${Q.name}.`); return; } const n = free[free.length - 1]; g.heroes[n].injuredUntil = Math.max(g.heroes[n].injuredUntil || 0, g.clock + DAY); g.gold += Q.gold; if (q) q.stand = Math.min(100, q.stand + 15); say(`${n} spends a day with ${Q.name}: +${Q.gold} gold, and a favour owed.`); }
+  else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } g.gold -= Q.gold; const it = makeChest(Q); intoStash(it); if (q) q.stand = Math.min(100, q.stand + 5); say(`Bought ${Q.name}'s chest: ${it.name}.`); }
+  else if (Q.kind === 'tip'){ const s = siteById(Q.site), st = R.sites[s.id]; if (st){ st.grown = Math.max(st.grown || 0, 1); } if (q) q.stand = Math.min(100, q.stand + 8); say(`${Q.name}'s tip: ${s.name} is richer than it looks.`); }
+  else if (Q.kind === 'truce'){ if (q) q.stand = Math.max(q.stand, 25); say(`A truce with ${Q.name}.`); }
+}
+/* the Charter's answer: Bold says yes to work and deals, Careful says no, Save never buys */
+export function charterAnswer(g){ const Q = g.realm.request, C = g.charter || {}; if (!Q) return false;
+  if (Q.kind === 'trade') return C.purse !== 'Save' && C.temperament === 'Bold'; if (Q.kind === 'lend') return C.care === 'Push' || C.temperament === 'Bold';
+  return true; }

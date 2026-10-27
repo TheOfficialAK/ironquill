@@ -1,0 +1,96 @@
+/* Contracts the guild runs while you are away, past the one already under way, are resolved by a summary model rather
+   than played tick by tick: a week of full combat would take a phone far too long to replay. The model uses the same
+   inputs as a real run (each hero's level against the dungeon's, their gear against its power, their acumen, what they
+   have learned of each boss, the Charter) and the same dice source, and it is calibrated against real runs
+   (tools/awaycal.mjs). It returns a stand-in run that settle() takes exactly like a real one. */
+import { rng, hashSeed } from './rng.js';
+import { makeItem, gearScore, starterKit, SLOTS, canUse, score, slotFor } from './items.js';
+import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV } from './realm.js';
+import { PERKS, pickPerk, traitsOf } from './people.js';
+
+/* each boss's moves, for reading what the party has learned of it */
+const MOVES = {gravecaller: ['bolt', 'adds', 'hands'], sentinel: ['sweep', 'charge', 'brand', 'bulwark', 'stomp'], warden: ['slam', 'prison', 'ward', 'rot']};
+const KIT = {gravecaller: 'gravecaller', sentinel: 'sentinel', boss: 'warden'};
+/* calibration (tools/awaycal.mjs): win odds against each boss are logistic in the party's strength and knowledge */
+export const CAL = {
+  pass: {'gravecaller:final': {a: .54, k: 1.92}, 'gravecaller:lt': {a: .29, k: .64}, 'sentinel:final': {a: 1.46, k: .77}, 'sentinel:lt': {a: -.09, k: 1.63},
+    'warden:final': {a: .49, k: 2.27}, 'warden:lt': {a: .2, k: 2}}, s: 3.52,
+  floorSpan: 5.6*60, goldFloor: 1400, itemsFloor: 4.6, killsFloor: 60, deathOnLoss: .33
+};
+const sig = x => 1 / (1 + Math.exp(-x));
+
+/* how strong this party is for this dungeon: 0 is an at-level party in plain gear; each 0.1 is about 10% stronger */
+export function strength(party, level){
+  let s = 0; const P = powerAt(level)*.82;
+  for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + ((h.acumen || .65) - .65)*1.2; }
+  return s / Math.max(1, party.length);
+}
+/* how much the party knows of a boss, 0 to 1 */
+export function knowledge(party, know, kit){
+  const ms = MOVES[kit] || []; let s = 0, n = 0;
+  for (const h of party) for (const m of ms){ s += Math.min(3, (know || {})[h.name + '.' + m] || 0) / 3; n++; }
+  return n ? s / n : 0;
+}
+
+/* play a contract out by the summary model. gs is startOf() for the party; opts are the contract's (contractOpts) */
+export function resolveContract(gs, opts, seed, know){
+  const r = rng(hashSeed(seed, 'away')), G = GRADES[opts.grade], L = opts.level;
+  const party = gs.party.map(p => { const gh = gs.heroes[p.name] || {}, kit = starterKit(rng(hashSeed(seed, p.name)), p.cls, Math.min(p.lv, L));
+    const gear = Object.assign({}, kit, JSON.parse(JSON.stringify(gh.gear || {}))); for (const sl of SLOTS) if (!gear[sl]) gear[sl] = kit[sl];
+    return {name: p.name, cls: p.cls, lv: p.lv, xp: p.xp || 0, perks: (p.perks || []).slice(), acumen: p.acumen || .65, traits: p.traits, gear, downed: false, dead: false, mood: gh.mood || 0}; });
+  const items = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
+  let gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [];
+  const gs2 = powerAt(L) / 720;
+  const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L);
+    for (const h of party){ if (h.dead) continue; h.xp += wt*u*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
+      while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; stats.levels++; if (h.lv % 10 === 0) h.perks.push(pickPerk(h, h.lv)); } } };
+  for (floor = 0; floor < opts.floors; floor++){
+    const last = floor === opts.floors - 1, kind = last ? opts.finalBoss : (opts.lts || [])[floor] || (floor ? 'sentinel' : 'gravecaller'), kit = KIT[kind] || kind;
+    // the floor itself: kills, rooms, loot, gold, and a little wear
+    const kills = Math.round(CAL.killsFloor*(.8 + r()*.4)*(1 + .15*floor)); slain += kills; stats.elites += Math.round(kills*.08);
+    earn(kills*XPW.kill + kills*.08*(XPW.elite - XPW.kill) + 10*XPW.room); stats.rooms += 10;
+    gold += Math.round(CAL.goldFloor*(1 + .3*floor)*gs2*(.8 + r()*.4));
+    const n = Math.max(0, Math.round(CAL.itemsFloor*(.7 + r()*.6)));
+    for (let i = 0; i < n; i++){ const roll = r(), rar = capRarity(opts.grade, roll < .01 ? 'leg' : roll < .07 ? 'epi' : roll < .3 ? 'rar' : roll < .7 ? 'unc' : 'com'); const it = makeItem(r, L, floor, rar); upgrade(party, it, items); }
+    if (r() < .35){ stats.caches++; earn(XPW.cache); }
+    // the guardian of the floor: a lieutenant, or the final boss
+    met.push(kit);
+    const S = strength(party, L), K = knowledge(party, know, kit), c = CAL.pass[kit + (last ? ':final' : ':lt')] || CAL.pass['warden:final'];
+    const pWin = sig(c.a + CAL.s*S + c.k*K*2 - .12*floor - .9*Math.max(0, floor - 2) + Math.log(1 / (G.bossF || 1))*1.5);   // deep floors wear a party down
+    t += CAL.floorSpan*(1 + .1*floor)*(.85 + r()*.3);
+    learn(party, know, kit);
+    if (r() < pWin){
+      earn(last ? XPW.boss : XPW.lt); if (last){ stats.boss++; } else stats.lts++;
+      gold += Math.round((last ? 900 : 300 + 150*floor)*gs2);
+      const it = makeItem(r, L, floor, capRarity(opts.grade, last ? 'anc' : r() < .3 ? 'leg' : 'epi')); upgrade(party, it, items);
+      if (!last) earn(XPW.floor);
+      else { won = true; earn(XPW.floor + XPW.win); }
+      // even a win leaves someone bruised now and then
+      if (r() < .25){ const h = r.pick(party); h.downed = true; }
+      if (!last) for (const h of party) h.downed = false;      // the cleric lifts them back up between floors
+    } else {
+      // routed: some go down; in a Deathmark arena, those who fall there are lost
+      t -= CAL.floorSpan*.4;
+      const downs = last ? 2 + Math.floor(r()*3) : 1 + Math.floor(r()*3);
+      for (const h of r.shuffle(party.slice()).slice(0, downs)){ h.downed = true; if (last && opts.deathmark && r() < CAL.deathOnLoss) h.dead = true; }
+      break;
+    }
+  }
+  const floorsDone = Math.min(opts.floors, floor + 1);
+  for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + (won ? .35 : -.3)));
+  const result = {won, floors: floorsDone, slain, gold, items: items.slice(), upgrades: 0, time: Math.max(60, t),
+    fallen: party.filter(h => h.dead).map(h => h.name), injured: party.filter(h => h.downed && !h.dead).map(h => h.name),
+    stats, grow: Object.fromEntries(party.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])),
+    moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true};
+  return {seed, site: opts.site, name: opts.name, level: L, grade: opts.grade, t: result.time, heroes: party, items, result, guildStart: gs, summary: true, met};
+}
+/* a found item goes on whoever it suits best, as the party does in a real run; the rest is carried home */
+function upgrade(party, it, items){
+  let best = null; for (const h of party){ if (!canUse(h.cls, it, h.lv)) continue; const sl = slotFor(h, it), up = score(it, h.cls) - score(h.gear[sl], h.cls); if (up > 0 && (!best || up > best.up)) best = {h, sl, up}; }
+  if (best){ const old = best.h.gear[best.sl]; best.h.gear[best.sl] = it; if (old) items.push(old); } else items.push(it);
+}
+/* meeting a boss teaches the party a little of every move, as a real fight does */
+function learn(party, know, kit){
+  if (!know) return; know[kit] = (know[kit] || 0) + 1;
+  for (const h of party) for (const m of MOVES[kit] || []){ const k = h.name + '.' + m; know[k] = Math.min(3, (know[k] || 0) + .35); }
+}

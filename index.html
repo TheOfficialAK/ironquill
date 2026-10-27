@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07060a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ironquill">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Ironquill</title>
+<script>window.APP_VERSION = 'iq-m5-001';</script>
+<style>
+@font-face{font-family:Jersey;src:url(assets/fonts/jersey10.woff2) format('woff2');font-display:block}
+html,body{margin:0;height:100%;background:#07060a;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{position:fixed;inset:0;width:100%}
+::-webkit-scrollbar{display:none;width:0;height:0}
+html{scrollbar-width:none}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;position:fixed;inset:0;image-rendering:pixelated}
+#safe{position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);pointer-events:none;visibility:hidden}
+#safeb{position:fixed;bottom:0;left:0;width:1px;height:env(safe-area-inset-bottom,0px);pointer-events:none;visibility:hidden}
+</style>
+</head>
+<body>
+<div id="safe"></div><div id="safeb"></div>
+<canvas id="screen"></canvas>
+<script type="module" src="src/main.js"></script>
+<script>
+/* behave like a native app: no pinch or double-tap zoom, no rubber-band drag, no long-press menus, no dragging images */
+const stop = e => e.preventDefault();
+for (const t of ['gesturestart', 'gesturechange', 'gestureend', 'contextmenu', 'dragstart', 'selectstart', 'dblclick']) document.addEventListener(t, stop, {passive: false});
+document.addEventListener('touchmove', stop, {passive: false});
+document.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false});
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastTouchEnd < 350) e.preventDefault(); lastTouchEnd = now; }, {passive: false});
+document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, {passive: false});
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0'].includes(e.key)) e.preventDefault(); });
+if ('serviceWorker' in navigator && /\.(web\.app|firebaseapp\.com)$/.test(location.hostname)) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

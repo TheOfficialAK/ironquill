@@ -1,0 +1,105 @@
+# Ironquill: project memory for Claude Code (from the handoff, 27 Oct 2026, M5 steps 1–2 done)
+
+Claude Code loads this file at the start of every session. The docs below live in `docs/`. The design plan is in the claude.ai Games project and its Docs artifact.
+- `design-plan.md`: the full design, every engine, the roadmap table and every confirmed decision. It is exported from the live Docs artifact, whose Decisions table has the 27 Oct M4 rows.
+- `m4-realm-spec.md`: the M4 spec (levels, grades, rank, the map, the town, time away).
+- `m4-realm.md`: what M4 built.
+- `docs/m5-living.md` (in the zip and in `code-docs.txt`; the project ran out of room for a separate copy): what M5 has built so far, and what's next.
+- `m5-living-spec.md`: the M5 spec, **approved 27 Oct** with the user's changes (rivals rise and fall, sites have several entrances, monsters are open-ended).
+- `m1-readme.md`, `m2-loot.md`, `m3-people.md`, `boss-playbook.md`: what each earlier milestone built.
+
+## What it is
+- Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
+- Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Not deployed yet**; the user will say when.
+  - Deploy with `firebase deploy --only hosting,firestore:rules`.
+- Latest build: **ironquill-m5-v1.zip**, version `iq-m5-001`.
+  - Playable preview artifact: https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL
+    - It is the real game with `src/net/cloud.js` replaced by a local-save stub (no Firebase, no sign-in) and the font inlined.
+    - Rebuild it from `/home/claude/artifact`: copy `src`, `assets/atlas.png` and `icons/icon-512.png`, write the stub, then republish to the same URL.
+  - The Mac copy at `/Users/alastair/Documents/Claude Apps/Ironquill/ironquill` is out of date, so builds go out as zips.
+- **Source of truth:** this GitHub repo (`TheOfficialAK/ironquill`). Commit each milestone step, and tag releases with the `APP_VERSION` token.
+  - The `ironquill/code/` text bundles were refreshed to **iq-m5-001**, so the backup route works again: `python3 unpack.py /home/claude/ironquill code-*.txt`, about 300k tokens if read through context.
+- Design plan, a Docs artifact: https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr
+  - Roadmap table `m4k8pv8z5hg.49084`.
+  - Decisions table `m4k8pv8z5hg.38921`.
+
+## User rules (standing)
+- English only.
+- Ask at most 3 clarifying questions.
+- Don't over-apologise: fix it and say what changed.
+- Don't change anything the user didn't ask for without approval.
+- Comparisons of plans or costs go in an HTML file.
+- No football content.
+- Anything "still to flesh out" needs the user's input or sign-off.
+- **Single player:** the game is locked to alastairkhoolt@gmail.com, and rival guilds are simulated.
+- **Feel:** it must feel like a native app: no page drag, zoom, bounce or scrollbars, and everything fits on one screen.
+- **Dice:** D&D-style d20 rolls add extra chance to saving throws and perception checks.
+- **M4 (27 Oct):**
+  - Progression must be detailed and hard to cap.
+  - The game must feel alive and meaty to watch, even though it runs itself.
+- **Before the live launch:** wipe everything; the guild starts from absolute zero.
+- **World design (27 Oct):** every map, zone and view must be lush and full of environmental assets, with realistic-looking assets, NPCs and other heroes. Read as detailed, lifelike pixel art in the existing style. This applies to the realm map, the town, the hall and the dungeons.
+- **Context:** keep this handoff current so a chat can be continued or restarted at any point.
+
+## Code map (`src/`)
+| File | Role |
+|---|---|
+| `main.js` | Fixed-step loop at 20 Hz (DT .05, PACE 1.5). Holds the guild and the live run, which replays from seed + ticks + `ropts`. Runs the hall clock (`advance`). Drives trips: `startRun` when a party arrives, `settleRun` then `tripBack`. Time away: `beginAway` / `awayStep` / `finishAway`. Modes: hall, realm or run. Drag pans the hall and the realm; pinch or double-tap zooms the realm. Debug handle: `window.__iq` (`advance`, `away`, `testRun`, `step`) |
+| `sim/realm.js` | XP curve, `powerAt`, `levelFactor`, `numScale`, `GRADES`, `RANKS` and the proving clear, the 24 `SITES`, roads and `route`, weather, `chart`, `blocked`, `pickContract`, road events, `gainXp` |
+| `sim/trip.js` | The journey state machine (`realm.trip`): home → out → delve → back → home. Also `contractOpts`, `visitSeed`, road-event effects, `partyAt` |
+| `sim/town.js` | Greywater: standing, prices, the merchant's stock, draughts, temple mending, stables, urgent notices (`townDay`), `stewardShop` (called before each contract) |
+| `view/townmap.js` | The town square scene (buildings, townsfolk routines, resting heroes); the town HUD and sheets live in `hud.js` |
+| `sim/away.js` | The time-away summary model `resolveContract` (with `CAL`), `strength`, `knowledge` |
+| `sim/run.js` | Contract simulation. Since M4 it also has `run.level`, `lvF` per hero, `earn`/`levelUp`, the gold scale `gs`, rarity caps, `finalBoss`/`lts`/`deathmarkOn`/`arena` |
+| `sim/dungeon.js` | Floor generator. `opts.final`, `opts.lts` |
+| `sim/items.js` | Loot. Item power follows `powerAt(level)`; `canUse(cls, it, lv)` applies the equip limit |
+| `sim/guild.js` | Guild state; `realm` lives here. `startOf(g, site, names)`; `settle` also runs `settleSite` (renown, rank, feed). A save without a realm becomes a veteran guild (rank S, all charted) |
+| `sim/people.js` | Traits, mood, bonds, founders, the 15 level `PERKS`, `pickPerk` |
+| `sim/hall.js` | 10 rooms, including the Map Room. Training XP; recruits at the guild's level; `chooseParty(g, site)`: 1 knight + 1 cleric + 2 volunteers |
+| `view/realmmap.js` | `paintRealm(seed)` bakes the map; `RealmMap` draws the living layer, zoom, labels and hits |
+| `view/hallmap.js` | Hall layout: 24×35 grid, the Map Room under the great hall, the gate at the bottom |
+| `view/hud.js` | All screens. New: `realmHud`, the site, feed and away sheets, the catch-up card, the arrival banner; the Realm tab |
+| `view/world.js` | Iso renderer. Numbers scale by `run.ns`; level-up popups |
+
+**Rule:** the simulation is deterministic and seeded. Anything cosmetic (banter, the hall map, the realm map's traffic and weather) must not affect sim state.
+
+**On every release,** bump `APP_VERSION` in `index.html` and `VERSION` in `sw.js` together, and never reuse a token. Add new files to `SHELL` in `sw.js`.
+
+## Tools
+- **UI check:** serve the folder with `python3 -m http.server 8765`, then run `node tools/uiaudit.cjs <outdir>`. It covers the realm screens too, and must report "no overlaps or clipped text".
+- **Balance:**
+  - `tools/bossfight.mjs` and `tools/campaign.mjs`: the M1 at-level Grade VIII tuning.
+  - `tools/gradetest.mjs`: at-level parties per grade.
+  - `tools/awayfit.mjs` → `tools/awayfit2.mjs`: fit the summary model. `tools/awaycal.mjs` checks it against real runs.
+
+## Status
+- **M1 Core, M2 Loot, M3 People and hall: done.**
+  - At-level Grade VIII is unchanged from M1.
+  - Campaign benchmark: 21% fresh, then 0% → 25% → 63% → 75% by contract.
+- **M4 Realm: built.** Session 2 added Greywater town and the per-grade boss balance. Levels and XP, grades I–VIII, rank and renown, the Vellmarch map with its living layer, trips and road events, the Steward's pick, the party rule, the Map Room, 7-day time away with "Since you left", a fresh start from zero. Details are in `m4-realm.md`.
+  - A fresh guild reaches level 7–8 in about 12–30 real hours and level 12 in 3 days.
+
+## Next
+- **Lushness and realism pass, near the end of the roadmap** (the user's order, 27 Oct): the realm map still has open grass between features. Add many more environmental assets: hedgerows, stone walls, farmsteads, windmills, wells, fences, flowers, rocks, ruins and wildlife, plus NPCs and other heroes on the roads. Apply the same to the hall and the dungeons.
+- **M5 in progress** (details in `docs/m5-living.md`, in the zip and `code-docs.txt`):
+  - **Step 1 done:** rival guilds (`sim/rivals.js`), site entrances, shared-entrance encounters, the leaderboard, rival parties on the map.
+  - **Step 2 done:** the wall (rival chatter, a tab on the guild board) and rival requests, answered by the player or by the Charter when the timer runs out.
+  - **Next, step 3:** the treasure room tiers (the Vault room, 5 levels), guard duty with wages and traits, raids on the hall by raider and nemesis rivals (scouts seen a day before, played out on the hall map), and the plan's loss rules.
+  - **Then:** the monster builder (open-ended, per floor), crafting, the Cult threat and noble houses, and the balance harness.
+- **Balance done:**
+  - Boss strength is set per grade (`GRADES[].bossF`), so an at-level party that knows the bosses wins about 80%.
+  - Long dungeons count depth relative to their length (`run.dep`) and pack more supplies.
+  - Test runs without a site keep the M1 tuning exactly.
+  - The summary model is within about 30 points of real runs at Grades V–VIII. Refit it with `tools/awayfit.mjs` when the M5 balance harness exists.
+- **Gold economy:** gold piles up because the Steward doesn't build. Look at this in M5 with crafting, guard wages and other gold sinks.
+- **The user hasn't signed off the M4 spec numbers yet** (pace, ranks, grades). Ask if they want changes.
+- **M5:** treasure-room guards, simulated rival guilds that feel like real players, defending against raids, faction threats (the Ashen Cult) and noble-house reputation.
+- **M6:** raiding rival halls.
+- **Raid rules already decided (in the plan):**
+  - a failed defence loses 15–35% of unlocked vault gold and 2–5 unlocked items, best first;
+  - fallen guards are out for days;
+  - you lose a trophy and some renown;
+  - 2 lock slots per vault level;
+  - you have 3 days to recover stolen items with a revenge raid;
+  - a raid is followed by 2 days of protection.
+- **Game time:** 1 in-game day = 20 minutes of play or time away. Time away counts up to 7 days. Travel takes 1–12 in-game hours.

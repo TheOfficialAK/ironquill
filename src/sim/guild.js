@@ -1,0 +1,155 @@
+/* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
+   Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
+   (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.js';
+import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured } from './hall.js';
+import { traitsOf, FOUNDERS, PERSONA } from './people.js';
+import { entState } from './realm.js';
+import { freshRealm, chart, rankUp, renownFor, siteById, SITES, dayNo, DAY as RDAY, RANKS } from './realm.js';
+import { fixTown, urgentBonus } from './town.js';
+
+export const STASH_CAP = 60;
+const clone = o => JSON.parse(JSON.stringify(o));
+const VALUE_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
+
+export function newGuild(){ return fixGuild(blank()); }
+function blank(){
+  return {v: 1, gold: 0, heroes: {}, stash: [], materials: {scrap: 0, dust: 0, essence: 0, ember: 0}, applied: null, nextItem: 1, notes: [],
+    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []}, bonds: {}, memory: [], contracts: 0,
+    clock: 0, rooms: {}, project: null, recruits: [], perks: {}, realm: null};
+}
+export function fixGuild(g){
+  const n = Object.assign(blank(), g || {});
+  const d = blank(); n.materials = Object.assign(d.materials, n.materials || {}); n.charter = Object.assign(d.charter, n.charter || {});
+  if (!Array.isArray(n.charter.edicts)) n.charter.edicts = [];
+  n.rooms = n.rooms || {}; n.perks = n.perks || {}; n.recruits = n.recruits || []; n.clock = n.clock || 0;
+  // a new guild starts from nothing: the four founders at level 1, in whatever rags the first contract hands them
+  const veteran = !n.realm && Object.keys(n.heroes).length > 0;                    // a save from before the realm existed
+  if (!Object.keys(n.heroes).length && !n.contracts && !n.clock) n.clock = 8 * RDAY / 24;                     // a new guild wakes at eight in the morning
+  if (!Object.keys(n.heroes).length && !n.contracts) for (const f of FOUNDERS) n.heroes[f.name] = {cls: f.cls, lv: 1, xp: 0, perks: [], acumen: f.acumen, traits: PERSONA[f.name].traits, gear: {}, mood: .1, duty: 'party'};
+  for (const [nm, h] of Object.entries(n.heroes)){ if (!h.duty) h.duty = 'party'; if (!h.gear) h.gear = {}; if (!h.traits && PERSONA[nm]) h.traits = PERSONA[nm].traits; const F = FOUNDERS.find(f => f.name === nm); if (F){ if (h.acumen == null) h.acumen = F.acumen; if (h.lv == null) h.lv = F.lv; }
+    if (h.lv == null) h.lv = 1; if (h.xp == null) h.xp = 0; if (!h.perks) h.perks = []; }
+  if (!n.realm){ n.realm = freshRealm(Math.floor((n.clock || 0) * 7 + Object.keys(n.heroes).join('').length * 104729 + Date.now() % 100000));
+    // a veteran guild from before M4 keeps its standing: rank S and the whole map, so its heroes have somewhere to go
+    if (veteran){ n.realm.rank = 'S'; n.realm.renown = RANKS[RANKS.length - 1][1]; n.realm.vet = true; for (const s of SITES) n.realm.sites[s.id] = {state: 'charted', clears: s.grade < 8 ? 1 : 0, visits: s.grade < 8 ? 1 : 0, last: null, quietUntil: 0, grown: 0}; } }
+  const R0 = freshRealm(0); for (const k of Object.keys(R0)) if (n.realm[k] === undefined) n.realm[k] = R0[k];
+  chart(n); fixTown(n);
+  return n;
+}
+/* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
+export function startOf(g, site, names){
+  names = names || chooseParty(g, site);
+  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits}; }) : null;
+  const woundedIn = names.filter(n => injured(g, g.heroes[n]));
+  const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
+  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best,
+    site: site ? site.id : null, mods: g.realm && g.realm.trip && g.realm.trip.mods ? clone(g.realm.trip.mods) : null};
+}
+
+export const addToStash = (g, it) => intoStash(g, it);
+function intoStash(g, it){
+  const c = clone(it); delete c.x; delete c.y; delete c.taken; delete c.stuck;
+  c.uid = 'i' + (g.nextItem++); c.at = Date.now(); g.stash.push(c); return c;
+}
+/* a contract has ended: heroes keep what they wear, the stash takes what was carried home, gold goes into the coffers */
+export function settle(g, run){
+  if (!run.result || g.applied === run.seed) return false;
+  g.applied = run.seed;
+  const R = run.result;
+  for (const h of run.heroes){ const was = g.heroes[h.name] || {};
+    const gr = (R.grow || {})[h.name] || {lv: h.lv, xp: was.xp || 0, perks: was.perks || []};
+    g.heroes[h.name] = Object.assign(was, {cls: h.cls, gear: clone(h.gear), mood: R.moods ? R.moods[h.name] : 0, traits: traitsOf(h), lv: gr.lv, xp: gr.xp, perks: gr.perks.slice(), acumen: was.acumen, duty: was.duty || 'party'});
+    // the wounded stay home to mend; the infirmary shortens it
+    if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + [2, 1.4, 1, .7][(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)); }
+  // fallen in a Deathmark battle: gone for good
+  for (const h of run.heroes) if (h.dead){ g.memory.push({text: `when we lost ${h.name}`, n: (g.contracts || 0) + 1}); delete g.heroes[h.name]; for (const k of Object.keys(g.bonds)) if (k.split('|').includes(h.name)) delete g.bonds[k]; }
+  // time at the hall: bonds settle a little, moods ease halfway back to normal
+  if (R.bonds){ g.bonds = clone(R.bonds); for (const k in g.bonds) g.bonds[k] = Math.round(g.bonds[k]*.97*1000)/1000; }
+  for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
+  if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: R.won}, R.stats));
+  g.contracts = (g.contracts || 0) + 1;
+  for (const m of R.memory || []) g.memory.push({text: m.text, n: g.contracts});
+  if (g.memory.length > 30) g.memory.splice(0, g.memory.length - 30);
+  for (const it of run.items) intoStash(g, it);
+  g.gold += run.result.gold;
+  settleSite(g, run);
+  tidy(g);
+  return true;
+}
+/* the Steward keeps the stash under its cap: salvage the least valuable unlocked pieces first, sell if that is not enough */
+export function tidy(g){
+  if (g.stash.length <= stashCap(g) + 10*((g.perks || {}).vault || 0)) return;
+  const order = g.stash.filter(it => !it.locked).sort((a, b) => (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));
+  let salvaged = 0, sold = 0, gold = 0;
+  while (g.stash.length > stashCap(g) + 10*((g.perks || {}).vault || 0) && order.length){
+    const it = order.shift();
+    if (VALUE_RANK[it.rar] <= (g.charter.purse === 'Save' ? 0 : g.charter.purse === 'Build' ? 3 : 2)){ salvage(g, it.uid); salvaged++; }
+    else { gold += sell(g, it.uid); sold++; }
+  }
+  if (salvaged || sold) note(g, `The stash was full. The Steward ${salvaged ? `salvaged ${salvaged}` : ''}${salvaged && sold ? ' and ' : ''}${sold ? `sold ${sold} for ${gold} gold` : ''}.`);
+}
+/* the realm side of a finished contract: the site's record, renown and rank, and the guild's feed */
+function settleSite(g, run){
+  const RL = g.realm, s = run.site && siteById(run.site); if (!RL || !s) return;
+  const R = run.result, st = RL.sites[s.id] || (RL.sites[s.id] = {state: 'charted', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0});
+  const first = R.won && !st.clears;
+  st.visits++; st.last = dayNo(g);
+  if (run.ropts && run.ropts.ent != null){ const es = entState(g, s, run.ropts.ent); es.last = dayNo(g); if (R.won){ es.clears++; es.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; es.by = null; } }
+  if (R.won){ st.clears++; st.grown = 0; st.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; }
+  // a rival met inside: they remember how it went
+  if (run.rival && RL.rivals){ const q = RL.rivals.list.find(z => z.id === run.rival.id); if (q){ const d = run.rival.kind === 'help' ? (R.won ? 10 : 4) : run.rival.kind === 'race' ? -8 : R.won ? 25 : 0; q.stand = Math.max(-100, Math.min(100, q.stand + d));
+    if (run.rival.kind === 'rescue' && R.won){ RL.renown += 2*s.grade; RL.feed.push({day: dayNo(g), text: `The guild brought a trapped ${q.name} party out of ${s.name}. They won't forget it.`, good: true}); }
+    else RL.feed.push({day: dayNo(g), text: run.rival.kind === 'help' ? `Fought alongside ${q.name} in ${s.name}.` : `Raced ${q.name} through ${s.name}.`}); } }
+  R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
+  const urgent = urgentBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); g.gold += extra; R.gold += extra; R.urgent = true; }
+  const rn = Math.round(renownFor(s, R, first)*urgent); RL.renown += rn; R.renown = rn;
+  const lv = Object.entries(R.grow || {}).map(([n, q]) => [n, q.lv - ((run.guildStart && run.guildStart.party || []).find(p => p.name === n) || {lv: q.lv}).lv]).filter(([, d]) => d > 0);
+  if (R.urgent) RL.feed.push({day: dayNo(g), text: `The urgent notice for ${s.name} is answered: half again the gold and renown.`, good: true});
+  RL.feed.push({day: dayNo(g), text: R.won ? `${first ? 'First clear of' : 'Cleared'} ${s.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][s.grade]}): +${rn} renown.` : `The party fell back from ${s.name} on floor ${R.floors}.`, good: R.won});
+  for (const [n, d] of lv) RL.feed.push({day: dayNo(g), text: `${n} reached level ${R.grow[n].lv}${d > 1 ? ` (+${d})` : ''}.`, good: true});
+  for (const n of R.fallen || []) RL.feed.push({day: dayNo(g), text: `${n} fell in the Deathmark battle at ${s.name}.`, bad: true});
+  if (RL.feed.length > 60) RL.feed.splice(0, RL.feed.length - 60);
+  rankUp(g); chart(g);
+}
+function note(g, text){ g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
+export function sell(g, uid){
+  const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return 0;
+  const p = sellPrice(g.stash[i]); g.gold += p; g.stash.splice(i, 1); return p;
+}
+export function salvage(g, uid){
+  const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return null;
+  const y = salvageYield(g.stash[i]), f = 1 + .25*((g.rooms || {}).forge || 0) + .1*((g.perks || {}).forge || 0); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }
+  g.stash.splice(i, 1); return y;
+}
+export function toggleLock(g, uid){ const it = g.stash.find(q => q.uid === uid); if (it) it.locked = !it.locked; return it; }
+/* put a stash item on a hero for the next contract; what they wore goes back into the stash */
+export function equip(g, uid, name){
+  const i = g.stash.findIndex(it => it.uid === uid), hero = g.heroes[name]; if (i < 0 || !hero || !canUse(hero.cls, g.stash[i], hero.lv)) return false;
+  const it = g.stash[i], h = {cls: hero.cls, gear: hero.gear}, sl = slotFor(h, it), old = hero.gear[sl];
+  g.stash.splice(i, 1); it.pinned = true; hero.gear[sl] = it;
+  if (old){ delete old.pinned; intoStash(g, old); }
+  return sl;
+}
+/* before each contract the Steward puts clear upgrades from the stash on the heroes (never over a piece you chose) */
+export function stewardEquip(g){
+  let n = 0;
+  for (const [name, hero] of Object.entries(g.heroes)){
+    for (const it of g.stash.slice().sort((a, b) => b.power - a.power)){
+      if (!canUse(hero.cls, it, hero.lv)) continue;
+      const h = {cls: hero.cls, gear: hero.gear}, sl = slotFor(h, it), cur = hero.gear[sl];
+      if (cur && cur.pinned) continue;
+      if (score(it, hero.cls) > score(cur, hero.cls) * 1.02){ equip(g, it.uid, name); delete hero.gear[sl].pinned; n++; }
+    }
+  }
+  if (n) note(g, `The Steward fitted ${n} upgrade${n > 1 ? 's' : ''} from the stash before the contract.`);
+  return n;
+}
+/* the best hero in the guild for an item, and how much better it is than what they wear */
+export function bestFor(g, it){
+  let best = null;
+  for (const [name, hero] of Object.entries(g.heroes)){ if (!canUse(hero.cls, it, hero.lv)) continue;
+    const sl = slotFor({cls: hero.cls, gear: hero.gear}, it), up = score(it, hero.cls) - score(hero.gear[sl], hero.cls);
+    if (!best || up > best.up) best = {name, sl, up, cur: hero.gear[sl]}; }
+  return best;
+}
+export { SLOTS };

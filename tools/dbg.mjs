@@ -1,0 +1,10 @@
+import { newRun, step } from '../src/sim/run.js';
+import { findPath } from '../src/sim/path.js';
+const run = newRun({seed: 5});
+while (run.t < 140) step(run);
+const L = run.heroes[0];
+console.log('L', L.x, L.y, 'path', JSON.stringify(L.path && L.path.slice(0, 4)), 'goal', JSON.stringify(run.goal));
+const p = findPath(run.d, L.x, L.y, 13.5, 13.5, {gateOpen: run.gateOpen});
+console.log('fresh path len', p && p.length, JSON.stringify(p && p.slice(0, 5)));
+console.log('props near', run.d.props.filter(q => Math.abs(q.x - L.x) < 2 && Math.abs(q.y - L.y) < 2).map(q => q.type + '@' + q.x + ',' + q.y + (q.solid ? 'S' : '')));
+console.log('heroes', run.heroes.map(h => h.x.toFixed(2) + ',' + h.y.toFixed(2) + (h.downed ? 'D' : '')));

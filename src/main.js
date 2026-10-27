@@ -1,0 +1,295 @@
+/* Boot, fixed-step loop with render interpolation, input, and local saves that replay from the seed.
+   The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
+   next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
+   under way in full detail, later ones by the summary model) and reported in "Since you left". */
+import { ready } from './gfx/draw.js';
+import { newRun, step, DT } from './sim/run.js';
+import { WorldView } from './view/world.js';
+import { Hud } from './view/hud.js';
+import { HallMap } from './view/hallmap.js';
+import { RealmMap } from './view/realmmap.js';
+import { Cloud } from './net/cloud.js';
+import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
+import { tickHall } from './sim/hall.js';
+import { tripStep, tripBack, contractOpts } from './sim/trip.js';
+import { siteById, realmDay, dayNo, DAY } from './sim/realm.js';
+import { resolveContract } from './sim/away.js';
+import { townDay } from './sim/town.js';
+import { rivalsHour, meetAt, wallHour, answerRequest, charterAnswer } from './sim/rivals.js';
+import { makeItem } from './sim/items.js';
+import { rng, hashSeed } from './sim/rng.js';
+import { addToStash } from './sim/guild.js';
+import { TownMap } from './view/townmap.js';
+
+const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
+const world = document.createElement('canvas'), wg = world.getContext('2d');
+const ui = document.createElement('canvas'), ug = ui.getContext('2d');
+const view = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), town = new TownMap(), townView = new WorldView();
+let run = null, speed = 1, acc = 0, last = performance.now(), dev = {}, safeTop = 0, paused = false, base = {v: 0, seed: null};
+let catchUp = null;                                           // time away still being worked through
+
+const SAVE = 'ironquill.m1.run', HEARD = 'ironquill.heard';
+/* the standard game speed: "1x" on the speed bar runs the simulation at 1.5 times its base rate */
+const PACE = 1.5;
+/* the longest absence the guild catches up on, and how much of it is reported contract by contract */
+const AWAY_MAX = 7*86400, AWAY_DETAIL = 86400;
+/* conversations this player has already heard, so the party rarely repeats itself (newest last) */
+let heard = []; try { heard = JSON.parse(localStorage.getItem(HEARD) || '[]'); } catch (e) {}
+/* what the guild has learned about each boss: every attempt makes the next one a little sharper */
+let know = {}; try { know = JSON.parse(localStorage.getItem('ironquill.know') || '{}'); } catch (e) {}
+/* what each hero has learned from fighting (added to their acumen at the start of the next contract) */
+let growth = {}; try { growth = JSON.parse(localStorage.getItem('ironquill.growth') || '{}'); } catch (e) {}
+const saveKnow = () => { try { localStorage.setItem('ironquill.know', JSON.stringify(know)); } catch (err) {} };
+function noteHeard(run){ for (const e of run.events){
+  if (e.type === 'talk'){ heard.push(e.id); if (heard.length > 600) heard.splice(0, heard.length - 600); }
+  if (e.type === 'grow'){ growth[e.name] = (growth[e.name] || 0) + e.d; try { localStorage.setItem('ironquill.growth', JSON.stringify(growth)); } catch (err) {} }
+  if (e.type === 'lesson' && (know[e.key] || 0) < e.n){ know[e.key] = e.n; saveKnow(); }
+  if (e.type === 'bossmet'){ know[e.kit] = (know[e.kit] || 0) + 1; saveKnow(); } } }
+/* the guild between contracts: the heroes' gear, the stash, gold and materials, the hall and the realm */
+let guild = fixGuild((() => { try { return JSON.parse(localStorage.getItem('ironquill.guild') || 'null'); } catch (e) { return null; } })());
+function saveGuild(){ try { localStorage.setItem('ironquill.guild', JSON.stringify(guild)); } catch (e) {} }
+const trip = () => guild.realm.trip;
+const live = () => !!(run && !run.result && trip() && trip().phase === 'delve' && run.seed === trip().seed);
+/* the heroes who are out of the hall: on the road or in a dungeon */
+const outNames = () => { const T = trip(); return T && T.phase !== 'home' ? T.party : []; };
+
+/* a contract that has ended pays into the guild, once, and the walk home begins */
+function settleRun(){
+  if (!run || !run.result || !settle(guild, run)) return false;
+  homeLearning(); tripBack(guild);
+  if (catchUp) catchUp.log.push(entryOf(run)); else hud.showResult = run.seed;
+  saveGuild(); save(); return true;
+}
+/* what the heroes at home gain: training from the yard, and the archive's copy of what the party learned of each boss */
+function homeLearning(){
+  for (const [n, d] of Object.entries(guild.growthDue || {})) growth[n] = Math.min(.15, (growth[n] || 0) + d);
+  guild.growthDue = {}; try { localStorage.setItem('ironquill.growth', JSON.stringify(growth)); } catch (e) {}
+  const share = [0, .25, .5, .75][(guild.rooms || {}).archive || 0] + .1*((guild.perks || {}).archive || 0); if (!share || !run) return;
+  const party = new Set(run.heroes.map(h => h.name)), home = Object.keys(guild.heroes).filter(n => !party.has(n));
+  for (const [k, v] of Object.entries(know)){ const [who, mech] = k.split('.'); if (!mech || !party.has(who)) continue;
+    for (const h of home){ const kk = h + '.' + mech; know[kk] = Math.max(know[kk] || 0, Math.round(v*share*100)/100); } }
+  saveKnow();
+}
+/* start the contract the party has just walked up to */
+function startRun(){
+  const T = trip(), site = siteById(T.site), opts = contractOpts(guild, site), gs = startOf(guild, site, T.party);
+  const meet = meetAt(guild, site.id, opts.ent); if (meet) opts.rival = meet;
+  run = newRun(Object.assign({seed: T.seed, heard, know, growth, guild: gs}, opts));
+  run.site = site.id; run.ropts = opts; run.guildStart = gs; run.knowAtStart = Object.assign({}, know); run.growthAtStart = Object.assign({}, growth);
+  view.cam = null; hud.toast = null; hud.showResult = null; hud.arrived = {name: site.name, t: 0};
+  save();
+}
+/* a contract settled by the summary model (while away) */
+function summaryRun(){
+  const T = trip(), site = siteById(T.site), opts = contractOpts(guild, site), gs = startOf(guild, site, T.party);
+  const S = resolveContract(gs, opts, T.seed, know); S.ropts = opts; saveKnow();
+  tickHall(guild, S.t, T.party);
+  run = null; settle(guild, S); tripBack(guild);
+  if (catchUp) catchUp.log.push(entryOf(S));
+}
+const entryOf = r => ({day: dayNo(guild), site: r.site, name: r.name || (siteById(r.site) || {}).name, won: r.result.won, floors: r.result.floors, gold: r.result.gold, items: r.result.items.length,
+  best: r.result.items.slice().sort((a, b) => b.power - a.power)[0] || null, fallen: r.result.fallen, injured: r.result.injured, renown: r.result.renown || 0, summary: !!r.summary});
+
+/* the guild's answer to a rival's request: an item for a bought chest goes to the stash */
+function answer(yes){ answerRequest(guild, yes, it => addToStash(guild, it), Q => { const r = rng(hashSeed('chest', Q.from, Q.until | 0)), lv = Math.max(1, Math.round(siteById(Q.site).level));
+  return makeItem(r, lv, 1, r.weighted([['unc', 3], ['rar', 4], ['epi', 2], ['leg', .4]])); }); saveGuild(); }
+/* move the hall clock on by sim seconds: the hall, the road, and the next contract when a party arrives */
+function advance(secs){
+  if (secs > 0) tickHall(guild, secs, outNames());
+  const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); }
+  // the realm's other guilds, an in-game hour at a time
+  const hr = Math.floor((guild.clock || 0) / (DAY/24)); if (guild.realm.lastHour == null) guild.realm.lastHour = hr - 1;
+  for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; rivalsHour(guild); wallHour(guild); }
+  if (guild.realm.request && guild.clock > guild.realm.request.until) answer(charterAnswer(guild)); guild.realm.lastHour = hr;
+  for (let k = 0; k < 4; k++){ const r = tripStep(guild); if (!r) break;
+    if (r === 'delve'){ if (catchUp && catchUp.left > 0) summaryRun(); else startRun(); } }
+}
+/* the hall's clock: in-game days pass while you play, not while paused */
+function hallTime(){
+  const now = Date.now(), d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
+  if (paused || cloud.gate || !d || catchUp) return;
+  advance(d * (speed || 0) * PACE);
+}
+function saveHeard(){ try { localStorage.setItem(HEARD, JSON.stringify(heard)); } catch (e) {} }
+const snapshot = () => ({seed: run ? run.seed : null, ticks: run ? run.tick : 0, ropts: run ? run.ropts : null, site: run ? run.site : null, speed, at: Date.now(), baseV: base.v, baseSeed: base.seed,
+  know: run ? run.knowAtStart : know, growth: run ? run.growthAtStart : growth, guildStart: run ? run.guildStart : null, guild});
+function save(){ if (paused) return; saveGuild(); try { localStorage.setItem(SAVE, JSON.stringify(snapshot())); } catch (e) {} saveHeard(); cloud.push(); }
+function load(){ try { return JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { return null; } }
+/* replay a save's contract from its seed up to where it was */
+function replay(s){
+  run = null;
+  if (s.seed == null || !s.ropts) return;
+  run = newRun(Object.assign({seed: s.seed, heard, know: s.know || know, growth: s.growth || growth, guild: s.guildStart}, s.ropts));
+  run.site = s.site; run.ropts = s.ropts; run.guildStart = s.guildStart || null; run.knowAtStart = s.know || Object.assign({}, know); run.growthAtStart = s.growth || Object.assign({}, growth);
+  speed = s.speed ?? 1; view.cam = null; hud.toast = null;
+  const t0 = performance.now(); while (run.tick < s.ticks && !run.result && performance.now() - t0 < 6000) step(run);
+  run.events.length = 0;
+}
+/* time away: the clock runs on at the standard pace for up to 7 days. The contract under way is played out in full
+   detail, a slice per frame; later contracts are resolved by the summary model. Then "Since you left". */
+function beginAway(secs){
+  secs = Math.min(AWAY_MAX, secs); if (secs < 30) return;
+  catchUp = {left: secs*PACE, total: secs*PACE, from: guild.clock || 0, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
+    gold0: guild.gold, renown0: guild.realm.renown, rank0: guild.realm.rank, feed0: guild.realm.feed.length, rooms0: JSON.stringify(guild.rooms), heroes0: Object.keys(guild.heroes)};
+}
+function awayStep(){
+  const C = catchUp, t0 = performance.now();
+  while (C.left > 0 && performance.now() - t0 < 24){
+    if (live()){
+      // the contract that was under way when you left: tick by tick, the hall clock alongside
+      let k = 0; while (k < 400 && !run.result && C.left > 0){ step(run); noteHeard(run); k++; C.left -= DT; }
+      run.events.length = 0; tickHall(guild, k*DT, outNames());
+      if (run.result) settleRun();
+      continue;
+    }
+    // on the road or at home: jump straight to the next thing that happens
+    const T = trip(); let dt = 60*PACE;
+    if (T && (T.phase === 'out' || T.phase === 'back')){ const ev = T.events.find(e => !e.done); const nextAt = ev ? T.start + ev.at*(T.end - T.start) : T.end; dt = Math.max(1, nextAt - guild.clock + .01); }
+    else if (T && T.phase === 'home') dt = Math.max(1, T.readyAt - guild.clock + .01);
+    dt = Math.min(dt, C.left, DAY/4); C.left -= dt; advance(dt);
+  }
+  if (C.left <= 0) finishAway();
+}
+function finishAway(){
+  const C = catchUp; catchUp = null;
+  const lv = Object.entries(guild.heroes).filter(([n, h]) => C.lv0[n] != null && h.lv > C.lv0[n]).map(([n, h]) => [n, C.lv0[n], h.lv]);
+  const gone = C.heroes0.filter(n => !guild.heroes[n]);
+  guild.realm.report = {hours: (C.total/PACE)/3600, days: dayNo(guild) - C.day0, log: C.log, levels: lv, gold: guild.gold - C.gold0, renown: guild.realm.renown - C.renown0,
+    rank: guild.realm.rank !== C.rank0 ? guild.realm.rank : null, rooms: C.rooms0 !== JSON.stringify(guild.rooms), feed: guild.realm.feed.slice(C.feed0), gone, at: Date.now()};
+  if (C.log.length || lv.length || (C.total/PACE) > 600) hud.open({k: 'away'});
+  saveGuild(); save(); last = performance.now(); acc = 0;
+}
+const cloud = new Cloud({
+  getLocal: () => snapshot(),
+  adopt: s => { if (s.guild) { guild = fixGuild(s.guild); saveGuild(); } replay(s); if (run && run.result) settleRun(); beginAway((Date.now() - s.at)/1000); try { localStorage.setItem(SAVE, JSON.stringify(snapshot())); } catch (e) {} },
+  setBase: (v, seed) => { base = {v, seed}; try { const s = load(); if (s){ s.baseV = v; s.baseSeed = seed; localStorage.setItem(SAVE, JSON.stringify(s)); } } catch (e) {} },
+  pause: p => { paused = p; acc = 0; last = performance.now(); },
+  flushLocal: () => save()
+});
+/* a run is its seed plus how far it has played: replay to restore, then catch up the time spent away */
+function restore(){
+  const s = load();
+  if (s){ base = {v: s.baseV || 0, seed: s.baseSeed ?? null}; if (s.ropts) replay(s); else run = null; }
+  // a save from before the realm: its contract is not tied to a trip, so the guild starts the realm from the hall
+  if (run && !(trip() && trip().phase === 'delve' && trip().seed === run.seed)){ if (run.result) run = null; else { run = null; } }
+  if (run && run.result) settleRun();
+  const away = s ? (Date.now() - (guild.at || s.at)) / 1000 : 0;
+  guild.at = Date.now();
+  if (trip() && trip().phase === 'delve' && !live()){ startRun(); }
+  if (away > 30) beginAway(away);
+  if (!live()) hud.open({k: 'realm'});
+}
+
+function layout(){
+  const dpr = window.devicePixelRatio || 1, cw = window.innerWidth, ch = window.innerHeight;
+  const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
+  canvas.width = W; canvas.height = H; canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
+  const ws = Math.max(2, Math.round(W / 390)), us = Math.max(2, Math.round(W / 293));   // world: a wide bird's-eye view; UI keeps its size
+  world.width = Math.ceil(W / ws); world.height = Math.ceil(H / ws);
+  ui.width = Math.ceil(W / us); ui.height = Math.ceil(H / us);
+  dev = {W, H, ws, us, dpr};
+  view.resize(world.width, world.height); hallView.resize(world.width, world.height); townView.resize(world.width, world.height);
+  // iOS paints a soft fade below the status bar; keep every panel clear of it (inset + a 20pt band), and clear of the home indicator
+  const probe = document.getElementById('safe'), probeB = document.getElementById('safeb');
+  const insetTop = probe.getBoundingClientRect().height, insetBottom = probeB ? probeB.getBoundingClientRect().height : 0;
+  safeTop = Math.ceil((insetTop + (insetTop > 0 ? 20 : 8)) * dpr / us);
+  hud.bottom = Math.ceil(insetBottom * dpr / us);
+  wg.imageSmoothingEnabled = false; ug.imageSmoothingEnabled = false;
+}
+
+function frame(now){
+  const dt = Math.min(.25, (now - last) / 1000); last = now;
+  if (cloud.gate){                                            // the title screen until there is an account
+    ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ug.clearRect(0, 0, ui.width, ui.height); hud.title(ug, ui.width, ui.height, safeTop, cloud);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
+    requestAnimationFrame(frame); return;
+  }
+  if (catchUp && !paused) awayStep();
+  hallTime();
+  const L = live();
+  if (L && !paused && !catchUp) acc += dt * speed * PACE;
+  let n = 0;
+  if (L) while (acc >= DT && n < 40){ step(run); noteHeard(run); view.ingest(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
+  else acc = 0;
+  if (run && run.result && guild.applied !== run.seed) settleRun();
+  if (n >= 40) acc = 0;
+  view.tick(dt * Math.max(speed, 1) * PACE); hud.tick(dt);
+  const alpha = speed ? acc / DT : 1;
+  ug.clearRect(0, 0, ui.width, ui.height);
+  hud.guild = guild; hud.catchUp = catchUp || hud.catchUpTest || null; hud.live = L; hud.speed = speed;
+  const mode = hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
+  hud.mode = mode;
+  if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
+    hall.sync(guild, new Set(outNames())); hall.tick(guild, dt); hallView.tick(dt);
+    hallView.draw(wg, hall.view(), 1, now / 1000); hallView.drawLabels(ug, dev.ws / dev.us, ui.width); hud.tagHits = hallView.tagHits;
+  } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
+    town.sync(guild, new Set(outNames())); town.tick(guild, dt); townView.tick(dt);
+    townView.draw(wg, town.view(guild), 1, now / 1000); townView.drawLabels(ug, dev.ws / dev.us, ui.width); hud.tagHits = townView.tagHits;
+  } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
+    const hour = ((guild.clock || 0) % DAY) / (DAY/24);
+    realm.tick(guild, dt * Math.max(1, speed), hour); realm.draw(wg, guild, world.width, world.height, now / 1000);
+    hud.realmMap = realm; hud.realmK = dev.ws / dev.us;
+  } else {
+    view.draw(wg, run, alpha, now / 1000);
+    view.drawLabels(ug, dev.ws / dev.us, ui.width);
+  }
+  hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(world, 0, 0, world.width * dev.ws, world.height * dev.ws);
+  ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
+  requestAnimationFrame(frame);
+}
+
+/* on the hall and the realm maps, a drag looks around; a drag never counts as a tap */
+let drag = null, lastTap = 0;
+const pts = new Map(); let pinch = null;
+const draggable = () => hud.modal && (hud.modal.k === 'hallmap' || hud.modal.k === 'realm' || hud.modal.k === 'town');
+function press(ev){ pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = {x: ev.clientX, y: ev.clientY, moved: 0};
+  if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: realm.zoom}; } }
+function move(ev){
+  if (pts.has(ev.pointerId)) pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+  if (pinch && pts.size === 2){ const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (hud.modal && hud.modal.k === 'realm') realm.setZoom(d / pinch.d > 1.25 ? 2 : d / pinch.d < .8 ? 1 : pinch.z); if (drag) drag.moved = 99; return; }
+  if (!drag) return; const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; drag.x = ev.clientX; drag.y = ev.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+  if (drag.moved > 6 && hud.modal && hud.modal.k === 'hallmap') hall.pan(dx * dev.dpr / dev.ws, dy * dev.dpr / dev.ws);
+  if (drag.moved > 6 && hud.modal && hud.modal.k === 'realm') realm.pan(dx * dev.dpr / dev.ws, dy * dev.dpr / dev.ws);
+  if (drag.moved > 6 && hud.modal && hud.modal.k === 'town') town.pan(dx * dev.dpr / dev.ws, dy * dev.dpr / dev.ws);
+}
+function tap(ev){
+  pts.delete(ev.pointerId); if (pts.size < 2) pinch = null;
+  const dragged = drag && drag.moved > 6 && draggable(); drag = null; if (dragged) return;
+  // a double tap on the realm map zooms in or out
+  if (hud.modal && hud.modal.k === 'realm'){ const nowT = performance.now(); if (nowT - lastTap < 300){ realm.setZoom(realm.zoom === 2 ? 1 : 2); lastTap = 0; return; } lastTap = nowT; }
+  const t = ev.changedTouches ? ev.changedTouches[0] : ev;
+  const x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;
+  for (const h of hud.hits) if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h){
+    if (h.fn){ h.fn(); ev.preventDefault(); return; }
+    if (h.act === 'speed'){ speed = h.v; save(); }
+    if (h.act === 'signin') cloud.signIn();
+    if (h.act === 'retry') cloud.retry();
+    if (h.act === 'takeover') cloud.takeOver();
+    if (h.act === 'keep_local') cloud.resolve('local');
+    if (h.act === 'keep_cloud') cloud.resolve('cloud');
+    ev.preventDefault(); return;
+  }
+}
+
+ready.then(() => document.fonts.load('20px Jersey')).then(() => {
+  layout(); restore();
+  window.addEventListener('resize', layout);
+  canvas.addEventListener('pointerdown', press); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', tap);
+  document.addEventListener('visibilitychange', () => { if (document.hidden){ save(); guild.leftAt = Date.now(); }
+    else if (!paused){ const away = (Date.now() - (guild.leftAt || Date.now())) / 1000; guild.at = Date.now(); if (away > 30 && !catchUp) beginAway(away); last = performance.now(); } });
+  setInterval(save, 30000);
+  cloud.start();
+  hud.onGuild = () => { saveGuild(); save(); };
+  hud.onAnswer = yes => answer(yes);
+  hud.onWatch = () => { hud.open(null); hud.modal = null; };
+  window.__iq = {get guild(){ return guild; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
+    advance: secs => advance(secs), away: secs => beginAway(secs),
+    // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
+    testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party || Object.keys(guild.heroes).slice(0, 4));
+      run = newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts)); run.ropts = opts; run.site = site.id; run.guildStart = gs;
+      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, cloud, hud, hall, realm, town, startRun, know: () => know};
+  requestAnimationFrame(t => { last = t; frame(t); });
+});
