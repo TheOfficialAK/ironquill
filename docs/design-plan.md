@@ -1,0 +1,638 @@
+# Ironquill — Design Plan
+
+_Exported from the Docs artifact https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr on 27 Oct 2026 (rev 82, with the 27 Oct M4 and world-design decisions). The artifact is the live version._
+
+2026-10-24 · @Alastair
+
+## Vision and pillars
+
+Ironquill is an open-ended guild management sim: you never swing a sword, you run the guild that does. You recruit and keep heroes, take contracts, kit parties out, and watch them fight through procedurally generated dungeons in real time. The loot they drag home feeds an economy, a guild hall and a realm that keeps changing whether you act or not.
+
+The game is played on a phone as an installable PWA. It runs offline and keeps simulating while you're away.
+
+**Five pillars**
+
+1. **Heroes are people, not units.** Traits, moods, bonds, grudges, wages and ambitions decide how they fight and whether they stay. Losing one should hurt.
+2. **The guild runs itself.** A Steward runs everything: contracts, parties, gear, wages, recruiting and building. You shape it through the guild's Charter and Edicts, answer the odd request if you feel like it, and can leave for days. Nothing ever pauses to wait for you.
+3. **Every dungeon is new.** Floors are generated from a seed: room graph, traps, locks and keys, secrets, bosses. No two runs share a layout.
+4. **Loot is the currency of everything.** Items roll rarity, power and affixes. Each drop is a choice: equip it, sell it, salvage it, or hold it for a hero who doesn't exist yet.
+5. **The realm moves without you.** Threats grow, rival guilds compete for contracts and poach your people, markets shift and seasons turn. There is no end screen, only the next problem.
+
+## Art direction
+
+Every screen in Ironquill uses the reference's look: a warm, chunky top-down 3/4 view with thick stone, dark-brown outlines, pools of torchlight and loot that glows by rarity. The guild hall, town, world map and dungeons all share that one camera, so the side-on cutaway hall from the concepts is retired.
+
+The reference is painted HD art. I'll rebuild it as hand-authored HD pixel art drawn in code, matching its camera, palette, outlines, lighting and props. The finest painterly texture will be a little simpler, which is why a style test (milestone M0) comes before any game code.
+
+### What the reference does, and the rule we take from it
+
+| Element | In the reference | Ironquill rule |
+|---|---|---|
+| Camera | Top-down 3/4. Walls are thick blocks: you see the cap and the front face | One camera for every scene: hall, town, dungeon, world map |
+| Scale | About 10 tiles across the frame | 64×64 px tiles shown at 48 px, so 8 tiles across a phone screen |
+| Walls | Brown stone, rounded brick caps, mortar lines, candle pillars | Autotiled wall set (47 shapes) per biome, pillars every few tiles |
+| Floors | Cream flagstones, cracks, wear | 8 floor variants plus crack, moss and blood decals |
+| Outlines | Dark-brown line on every object, never pure black | 1 px outline taken from the object's darkest tone |
+| Shading | 3–4 tones per material, light from top left | Fixed 4-step ramps per material, soft shadow where wall meets floor |
+| Light | Candles and torches throw warm pools, the void is black | Real-time light layer with flicker, darkness outside light radius |
+| Loot | Gold beam for the best items, magenta for epic | Every drop glows and casts a beam in its rarity colour |
+| Characters | Chibi, about 1 tile tall, big heads, health bar overhead | 2.5-head proportions, green bars for heroes, red for enemies |
+| Traps | Spikes, swinging axes, boulders on stairs, all visible | Traps are always drawn, so smart routing and scouting matter |
+| Props | Banners with emblem, portcullis, arches, crates, statue alcoves, key on a pedestal | Prop library per biome; the guild's own emblem goes on its banners |
+| UI | Navy panels, ornate gold frames, rarity-coloured names, icon per stat line | Same frame style for every panel, tooltip and button |
+
+### Palette
+
+| Role | Colours |
+|---|---|
+| Void | #07060c |
+| Stone wall, dark to cap | #3b2318 · #5a3624 · #7d4e34 · #a26a48 |
+| Flagstone floor | #8d8370 · #b8ad93 · #ded3b8 |
+| Torchlight | #e07a2c · #ffd36a · #fff1a8 |
+| Banners | Navy #1e2a5a with gold #e8b04a |
+| UI panel and frame | Panel #141428, frame #c9a227 |
+
+### Rarity tiers
+
+| Tier | Colour | Glow and beam |
+|---|---|---|
+| Common | Grey #b8b0cc | None |
+| Fine | Green #5bb04a | Faint glow |
+| Rare | Blue #4a8ee0 | Glow |
+| Epic | Magenta #c040e0 | Glow and short beam |
+| Legendary | Orange #f29e4a | Glow and tall beam |
+| Ancestral | Gold #ffd36a | Tall beam, sparkles, unique icon |
+
+### How the art gets made
+
+- **Authored in code, baked to atlases.** Every tile, prop and sprite is defined in code, then baked to PNG atlases at build time. The app ships about 1–2 MB of art and works fully offline.
+- **Six biomes, one tileset grammar.** Crypt (the reference), Sunken Sewer, Deep Mines, Elven Ruins, Ashen Forge and Frost Vault reuse the same wall and floor shapes with their own palette and props.
+- **Modular heroes.** Body, head, hair, armour and weapon layers with palette swaps give thousands of distinct heroes. Equipped gear shows on the sprite, so a hero who finds the Radiant Blade carries it.
+- **Animation.** Characters and monsters are built from separate parts (head, torso, arms, weapon) that move and ease independently, so motion is smooth rather than flipbook-choppy. See Finish and motion below.
+- **Item icons.** A framed 64×64 icon per base item, tinted by rarity, with hand-made icons for Legendary and Ancestral uniques.
+- **Type.** Cinzel for titles and item names, Alegreya Sans for body text and stats, both bundled offline.
+
+### Finish and motion
+
+The concept images so far were quick drafts with noisy dithering and jagged edges. Final art keeps the same chunky, outlined, torch-lit style but with a clean, polished finish, and nothing on screen ever snaps.
+
+**Clean edges**
+
+- **Twice the pixel density:** tiles are drawn at 64×64 and heroes at about 48×64, then shown at three-quarter size (48 px a tile) on a phone. Pixels are small enough to read as crisp illustration, still in the reference style.
+- **No dithering on sprites or tiles.** Shading uses smooth 4–6 step colour ramps. Soft gradients live only in the separate light layer, so torch glow is smooth while shapes stay sharp.
+- **Line rules:** consistent slopes, no stair-step jaggies, no stray single pixels, outlines that lighten on the lit side, and one softening tone on curved silhouettes.
+- **Automatic checks:** every asset is scanned for stray pixels, banding and broken outlines before it ships.
+
+**Smooth motion**
+
+- **60 fps drawing over a 20-tick simulation.** Every position, health bar and number is interpolated between ticks, so nothing teleports or jumps.
+- **Part-based animation:** limbs, weapons and capes rotate and ease independently, with breathing idles, follow-through on swings, squash and stretch on hits, and blended transitions between walk, attack and cast.
+- **Camera and UI:** the camera glides and zooms with easing, panels slide and fade in 200–300 ms, lists animate when they reorder, and counters roll rather than jump.
+- **Reduce Motion** setting for anyone who wants less.
+
+**Every skill is visible**
+
+A skill can't exist in the data without its visual recipe: a wind-up that telegraphs it, the projectile or swing, the impact, any lingering effect, and its status icon. Effects stay visible on the unit for their whole duration:
+
+| Effect | What you see |
+|---|---|
+| Burn | Flickering flames and embers |
+| Poison | Green bubbles and a sickly tint |
+| Bleed | Red drips and a trail |
+| Stun | Circling stars, the unit sways |
+| Fear | Shivering and backing away |
+| Shield | A translucent bubble that cracks as it absorbs damage |
+| Haste and slow | Speed trails, or a blue frost tint |
+| Heal | Rising green motes and green numbers |
+| Critical hit | Larger numbers, hit-stop, a short flash |
+
+**Unique items glow when worn**
+
+- **Legendary and Ancestral items show on the hero's sprite** with an emissive rim, drifting motes and swing trails in the item's colour.
+- **They light the world:** the Emberheart Staff casts real light into the dungeon light layer, which suits its Kindling power.
+- **Ancestral items go further:** a slow pulsing aura and sparks at each footstep.
+- **The glow shows everywhere:** in dungeons, walking around the hall, on the hero sheet and in the realm map party marker.
+
+### NPCs and interface scenes
+
+Every place you visit is a designed scene with a character in it, not a menu. Shopping, taking quests and recruiting get the same finish as the dungeons.
+
+- **Portraits:** named characters get large, detailed bust portraits (about 96×112 art pixels) with 6 expressions, blinking and breathing. Generated townsfolk and rival adventurers use a modular portrait rig (faces, hair, beards, scars, outfits, colours), so thousands look distinct.
+- **Shops:** a top-down interior with the merchant behind the counter and the wares on shelves and racks. Tap an item on the shelf to see its tooltip; the merchant reacts to haggling and to what you sell.
+- **Guild board:** an illustrated corkboard with pinned parchment notices, wax seals, grade stamps (I–VIII, Mythic) and the client's portrait. Urgent contracts have a red ribbon; rumours are scrawled notes.
+- **Tavern:** recruits sit at tables with their own idle animations. Tap one to see their sheet, traits and asking wage.
+- **Town square:** the hub where you walk between the board, shops, tavern and stables, with townsfolk and simulated adventurers going about their routines.
+- **Conversations:** big portraits on either side, text that types out smoothly and voice-like blips per character.
+
+### Soft text and parchment
+
+Text should feel written, not printed. Panels, tooltips, the guild board and dialogue sit on parchment instead of flat text windows.
+
+- **Parchment panels:** warm paper with darkened, slightly uneven edges, faint fibres and a wax seal in the item's or speaker's colour.
+- **Ink, not pixels:** body text is dark brown ink in a soft humanist serif (Alegreya), with a faint ink bleed so letters never look razor-sharp.
+- **On dark backgrounds** such as the dungeon HUD, text is warm cream with a soft shadow rather than pure white.
+- **Rarity colours are deepened for paper,** so gold, violet and blue stay readable on parchment.
+
+## Core loops
+
+The expedition is the core loop. It sits between a loop of seconds-long tactical moments and two slower loops that make each expedition matter: weekly guild management and years of legacy.
+
+Each loop's results feed the one below it. One fight's wounds shape the expedition, each expedition's loot and scars shape the season, and seasons build the guild's legend.
+
+## The engines
+
+Eight engines run side by side, and the depth comes from how they feed each other rather than from any one of them. Each is specified below, followed by examples of the chains they create.
+
+### 1. Heroes
+
+- **Eight classes:** Knight (tank), Berserker (melee damage), Ranger (ranged), Rogue (traps, locks, crits), Mage (area damage), Cleric (healing), Warlock (curses, summons), Bard (buffs, morale). Each splits into two subclasses at level 10.
+- **Stats:** Strength, Dexterity, Intellect, Will, Vitality, which drive HP, armour, crit, speed and resistances.
+- **Traits:** 2–4 per hero from a pool of about 60, such as Brave, Greedy, Claustrophobic, Glory Hound, Cautious, Pyromaniac, Devout. Traits change both combat behaviour and needs. New ones are earned: a scar, a phobia after a near-death, "Dragonslayer".
+- **Condition:** HP, wounds that take days to heal, fatigue, stress and morale. At 100 stress a hero is Shaken for one fight and recovers at the next camp; sometimes they find a virtue instead.
+- **Bonds:** friendships, rivalries and mentors form from shared fights. Friends fight better together; rivals steal kills and argue at camp.
+- **Career:** levels 1–100 and then Ascension ranks, wages and loyalty. Heroes don't age; retiring is always your choice. Falling is not dying: a fallen hero is out for a recovery period and may keep a lasting injury. Only Deathmark battles kill for good, and the fallen there go to the Hall of Fame and leave heirlooms.
+
+### 2. Combat
+
+- **Live and free-moving, not tile-based**, like a roguelike or action RPG: heroes and monsters move continuously, dodge, kite and get knocked back. Tiles are only how the walls and floors are drawn. Simulated at 20 ticks a second, and it never pauses for input.
+- **Hero AI** explores and fights with its own judgement and a dose of randomness; see Hero AI below.
+- **Doctrine, not orders:** before departure you set the party's doctrine: formation, target priorities, when to drink potions, when to retreat and how deep to push. The party carries it out alone. You can nudge a live fight, but you never have to.
+- **Positioning matters:** threat and aggro, chokepoints, line of sight and light radius. Fighting in the dark lowers accuracy. Traps hit both sides, so luring enemies onto spikes works.
+- **Status effects:** burn, bleed, poison, stun, fear, vulnerable, shield.
+- **Morale:** heroes and monsters both break and flee when a fight turns.
+- **Enemies:** families per biome with roles (brute, archer, caster, swarm, elite), and bosses with phases.
+
+### 3. Dungeon generator
+
+- **Seeded pipeline:** room graph (entrance, fights, key, locked vault, side branches, boss) → rooms placed on the grid → corridors → biome tiles → props → traps → enemies by difficulty budget → loot.
+- **Depth:** 3–8 floors per dungeon. The dungeon's grade sets its difficulty and loot (see Dungeon grades below), and each floor down adds a little on top.
+- **Locks and keys:** keys on pedestals (as in the reference), levers, portcullises, secret walls only a Rogue spots.
+- **Traps:** spikes, pendulum axes, boulder staircases, dart walls, collapsing floors. Rogues disarm; others take the hit.
+- **Room types:** guard room, shrine (a blessing or a curse), treasury, library, prison (rescue a recruit), campfire (rest), boss arena.
+- **Supplies:** torches, rations and potions are carried in. Running out raises stress and shrinks the light radius.
+
+**What makes each dungeon unpredictable**
+
+- **Several generators, mixed per floor:** carved caves, built halls, flooded ruins, mazes and hand-made vault rooms stitched in. One dungeon can change character from floor to floor.
+- **Hidden modifiers:** each dungeon rolls 2–4 traits that are only revealed inside: Flooded, Lightless, Infested, Haunted, Unstable (corridors collapse and reroute mid-run), Fortified, Cursed Loot, Rich Vein.
+- **Mid-run events:** a cave-in seals the way back, a wandering elite hunts the party, a rival guild's party is in the same dungeon, a trapped merchant, a portal to a secret floor, the boss wakes early.
+- **Dungeons are alive:** one left half-cleared repopulates and grows. Enemies adapt, so a trick that worked last time works less well.
+- **Imperfect intel:** a contract lists rumours about the dungeon, and some are wrong. The Archive and a Rogue's scouting make them more reliable.
+- **Seed revealed afterwards:** every run still has a seed for replays and sharing, but you only learn it once the run is over.
+
+### 4. Loot and items
+
+- **An item is** a base type × rarity × item power × affixes, across 10 slots: main hand, off hand, helm, chest, gloves, boots, amulet, two rings and a trinket.
+- **Affixes:** about 120, pooled by slot, with ranges that scale with item power. Legendary items add one unique power; Ancestral items add a greater affix and higher power.
+- **Extras:** gem sockets, durability with repair costs, and 2- and 4-piece sets.
+- **Tooltips** follow the reference: damage per second, the comparison against what's equipped, every affix with its icon, sell value.
+- **People care about loot.** Greedy heroes expect a share, and passing someone over for an Ancestral drop costs loyalty.
+
+**Dungeon grades and item power**
+
+Difficulty lives in the dungeon's grade, shown on every contract. The grade promises a level of challenge and a range of loot. (M4 replaced the item-power numbers below with the curve in `m4-realm-spec.md`.)
+
+| Grade | Hero level | Item power drops | Best rarity possible |
+|---|---|---|---|
+| I | 1–10 | 1–100 | Rare |
+| II | 10–20 | 80–200 | Epic |
+| III | 20–30 | 180–300 | Epic |
+| IV | 30–40 | 260–400 | Legendary |
+| V | 40–55 | 360–500 | Legendary |
+| VI | 55–70 | 460–600 | Legendary |
+| VII | 70–85 | 560–700 | Ancestral |
+| VIII | 85–100 | 660–800 | Ancestral |
+| Mythic 1, 2, 3 … | 100 and Ascension | 800 and up, slowly rising | Ancestral, better odds each tier |
+
+- **Item power sets the size of every number;** rarity sets how many affixes an item has and whether it carries a unique power. A Legendary sword at item power 150 has about 60 damage per second, a Common one at 700 about 520, so a high-level Common beats a low-level Legendary on raw stats.
+- **Rarity still matters** through its unique power and extra affixes, and because a rare drop at your level is a real jump.
+- **Item power needs hero level:** a hero can equip items up to about 8 × their level, so gear can't outrun the hero.
+- **Grades scale without end:** Mythic tiers keep rising after grade VIII, with better Ancestral odds each step.
+
+### 5. Economy
+
+- **Gold in:** contracts, selling loot, crafted goods, noble patrons.
+- **Gold out:** weekly wages, upkeep, repairs, supplies, buildings, recruitment fees, taxes and ransoms.
+- **Simple prices:** every item has a clear value and sells for a fixed share of it. Occasional town events, such as a weapons fair or a shortage, shift a few prices for a few days. The economy is never something you have to manage.
+- **Materials:** salvaging items gives materials for the forge to craft and upgrade gear.
+
+### 6. Guild hall
+
+You lay the hall out yourself, room by room on the same top-down grid as the dungeons.
+
+| Room | What it does |
+|---|---|
+| Barracks | Hero capacity |
+| Infirmary | Wound healing speed |
+| Training yard | XP for heroes left at home |
+| Forge | Crafting, repairs, salvage |
+| Archive | Research, appraising items, dungeon maps |
+| Tavern | Recruit pool, stress relief |
+| Chapel | Stress relief, lifting curses |
+| Vault | Storage cap, theft risk |
+| Trophy hall | Renown and morale from boss trophies |
+| Map room | How far away you can take contracts |
+
+Rooms have three upgrade tiers, adjacency bonuses (the forge next to the armoury repairs faster) and staff such as a smith, a healer and a quartermaster.
+
+### 7. Realm
+
+- **World map:** regions, towns, roads and dungeon sites. Travel takes time, carries risk and changes with the seasons and weather.
+- **Threats:** factions such as the Ashen Cult carry a threat meter. Ignored, they spread, raid towns, raise prices and eventually assault your hall.
+- **Towns and noble houses:** reputation with each unlocks contracts and patrons.
+- **Rival guilds:** AI guilds take contracts, climb the ranks, poach your heroes and sabotage you. You can compete, ally with them or buy them out.
+
+### 8. Renown
+
+- **Guild rank F to S** comes from renown and unlocks contract tiers, hall rooms and deeper dungeons.
+- **No ending.** Long play brings Ascension ranks, veterans you choose to make mentors, heirlooms passed down, a Hall of Fame and a chronicle the game writes from what happened. The story and endgame below keep it going.
+
+### How the engines interweave
+
+| It starts with | And leads to |
+|---|---|
+| A claustrophobic ranger on a crypt contract | Stress rises underground → accuracy drops → fights drag → torches run low → darkness → more wounds → the infirmary fills → too few heroes for the next contract |
+| A weapons fair in town | Blades sell for 20% more for three days → spare swords turn into gold → the forge upgrade arrives a week early |
+| Ignoring the Ashen Cult | Threat grows → towns are raided → food prices rise → heroes demand higher wages |
+| An Ancestral sword drop | You give it to the knight → the greedy berserker grumbles for two days → a rival guild notices and sends a recruiting letter, which he laughs off if his mood is good |
+| Building the forge beside the armoury | Faster repairs → gear stays durable → fewer breakages mid-dungeon → deeper floors become possible |
+
+### Levels and Ascension
+
+Heroes level from 1 to 100 on a curve that steepens as they climb, then keep growing through endless Ascension ranks that grant unique skills instead of more grinding for stats.
+
+- **Experience to the next level** = 100 × level^1.9 × 1.035^level. Level 10 needs about 11,000 XP, level 50 about 950,000, level 99 about 18.7 million.
+- **Pacing targets:** level 20 by the end of Act I, about 60 by the end of the story, and 100 as a long-term goal for your best heroes.
+- **Catch-up:** heroes far below the guild's best earn bonus XP, and heroes resting or training at the hall still gain some, so a new recruit is never hopeless.
+- **Ascension at 100:** the hero keeps all their power and starts earning Ascension ranks (I, II, III and onward), each costing a little more than the last.
+- **Every rank gives something:** ranks 1, 5, 10, 15 and 20 unlock a unique skill chosen from three in the hero's Ascension tree; other ranks add a small buff of your choice. After rank 20 the buffs continue with diminishing returns.
+- **It shows:** an Ascension crest on the portrait and an aura on the sprite that grows at ranks 10, 25 and 50.
+
+### No ageing
+
+Heroes don't age and never retire unless you ask them to. A hero can serve forever.
+
+- **Birthdays are celebrations,** not countdowns: a small party in the tavern and a morale boost.
+- **Retiring is a reward.** You can make a veteran a mentor (training bonus for a class), a quartermaster (cheaper supplies) or a hall keeper (faster building). They stay at the hall and can be brought back.
+
+### Gentle reactions
+
+Heroes react to everything, but the reactions are mostly colour, not punishment.
+
+- **Small and short:** a reaction changes morale by about 5% for a day or two, then fades by itself.
+- **Balanced:** positive reactions (pride, gratitude, a celebration) happen as often as negative ones.
+- **Nobody storms out:** loyalty has a floor that reactions alone can't break, and a hero only considers leaving after weeks of being ignored, with plenty of warning.
+- **Breaks are brief:** a stress break means one fight Shaken, then recovery at camp.
+- **Still fun to watch:** grumbles, boasts, toasts and banter play out as speech bubbles in the hall and the dungeon.
+
+### 9. Monster builder
+
+Monsters are assembled from parts rather than picked from a fixed list, so the same dungeon type keeps producing creatures you haven't fought before, in looks and in behaviour.
+
+| Layer | Options | What it changes |
+|---|---|---|
+| Family | 3–4 per biome: undead, beasts, cultists, constructs, fungal, drowned, fey, demons | Theme, palette, weaknesses |
+| Body | Biped, quadruped, crawler, swarm, floating, giant | Sprite rig, size, movement |
+| Parts | Heads, armour, weapons, growths, size and colour variation | How it looks; equipment changes stats |
+| Role | Brute, skirmisher, archer, caster, healer, summoner, assassin | AI behaviour and positioning |
+| Element | Physical, fire, frost, lightning, poison, shadow, holy | Damage, resistances, visual effects |
+| Affixes (elites) | Vampiric, Splitting, Frenzied, Shielded, Volatile, Blinking, Mirrored, Commander | Rule-bending twists that change how you fight |
+| Rank | Normal, Elite, Champion, Boss | Health, affix count, loot |
+
+- **Bosses are built from phases:** 2–4 phases drawn from a pool of mechanics (summon waves, arena hazards, a shield to break, enrage, swapping elements, splitting into two) with a health threshold for each.
+- **Monsters remember you:** a monster that knocks one of your heroes out may survive, gain a title ("Grakka the Hero-Breaker") and turn up again, stronger, in later dungeons until your guild settles the score.
+- **Variety is enforced:** an encounter director tracks what you've fought recently and steers away from repeats.
+- **The Bestiary fills in** with every new combination, a collection of its own.
+
+### 10. Living world: the realm's other adventurers
+
+The realm is full of simulated adventurers and guilds that behave like other players in an online game. They follow the same rules as your guild: they level up, gear up, win and lose.
+
+- **30–60 other guilds** (M5: no fixed number; the population rises and falls), each with a leader personality, a roster, a banner and ambitions. Some rise, some collapse, new ones form.
+- **Encounters in dungeons:** another party fighting in the next room. They might help you with a boss and split the loot, race you for a chest, need rescuing, or leave a trail of bodies and an empty vault.
+- **Encounters in towns:** adventurers looking to join, travelling traders with rare stock, challengers offering friendly arena duels, bards spreading rumours.
+- **The Realm Feed:** a scrolling feed of what others are doing ("Blackhorn slew the Ash Warden", "Sable Lantern recruited a Rank IV Ascendant") that also mentions your guild's deeds.
+- **Trading post:** adventurers from other guilds sell the odd rare find, a simple and lively way to spend gold.
+- **Leaderboards:** guild rank, deepest dive, fastest boss kill and world-boss damage, with you competing against them.
+- **Recurring characters:** guilds remember you and become friends, trading partners or nemeses over time.
+
+### 11. Hero AI
+
+Parties explore and fight like real adventurers. They don't beeline to the exit: they weigh curiosity, greed, caution and fatigue, and they make different choices each run.
+
+**Exploring**
+
+- **A party brain and individual minds.** The party picks goals together (scout this wing, rest, loot that vault, head for the stairs), and each hero acts on their own within that goal.
+- **Drives, not scripts.** Each unexplored room, sound, glint or locked door gets a score from the party's drives and the doctrine you set. The party chooses among the top few with weighted randomness, so two runs of the same dungeon play out differently.
+- **Traits colour the choices:** a Greedy hero argues for the treasure room, a Cautious one for resting, a Curious one for the side passage, a Glory Hound for the boss.
+- **Real exploring behaviour:** a Rogue scouts ahead and reports back, the party checks walls for secrets, backtracks for a missed key, avoids a trap it spotted, retreats to a cleared room to rest, and turns home when supplies or carrying space run out.
+- **Thoroughness is rewarded:** clearing side rooms gives more loot, XP and lore, so a full sweep is usually worth it.
+
+**Fighting**
+
+- **Three tiers of tactics,** improving as heroes level and gain Will:
+  - Basic: attack the nearest threat, drink a potion when low, run when beaten.
+  - Skilled: focus fire, protect the healer, step out of telegraphed attacks, kite slow enemies, save big skills for elites.
+  - Expert: pull enemies to chokepoints, interrupt casters, use traps and terrain, swap targets on shields and phases, cover a falling ally.
+- **Imperfect on purpose:** reaction time, accuracy and judgement vary with stats, fatigue, stress and mood, so even a great party makes the odd mistake.
+- **Readable intent:** small icons and speech bubbles show what a hero is about to do ("I'll take the archer!", "Falling back"), so you can follow the plan.
+
+### 12. Realism engine
+
+One set of rules governs how everything behaves, for your guild, the simulated guilds, townsfolk and monsters alike. Nothing happens without a cause, and every cause can be traced in the chronicle.
+
+| Area | How it behaves |
+|---|---|
+| Time and weather | A day–night cycle and weather change light, travel speed, monster activity and mood |
+| People's routines | Townsfolk, shopkeepers and heroes have schedules: they work, eat, sleep, drink and gossip; shops are always open and restock regularly |
+| Monster ecology | Monsters have territories, patrol, sleep, guard lairs, hunt each other and flee when outmatched; undead never sleep |
+| Senses | Vision cones, light and darkness, and sound: a fight is heard in nearby rooms and can draw more monsters, for heroes and monsters alike |
+| Physical rules | Knockback, line of sight, collision, carrying weight that slows a party, and doors, levers and traps that work the same for everyone |
+| Economy | Kept deliberately simple: clear fixed prices, with the occasional town event (a weapons fair, a shortage) for colour |
+| Memory | Heroes, townsfolk, rival guilds and named monsters remember what happened and act on it |
+| Consistency | The same rules run whether you're watching, fast-forwarding or away, so the world never cheats in either direction |
+
+### 13. Autonomy: the Steward runs the guild
+
+The guild runs itself end to end. A Steward makes every decision a guild master would, and you shape how the Steward thinks instead of making the decisions yourself.
+
+**What the Steward does, unprompted**
+
+- Takes contracts and forms parties from whoever is rested, healthy and suited.
+- Picks each party's stance (Reckless, Steady or Wary) per contract.
+- Buys, equips, salvages and sells gear, pays wages, recruits and upgrades the hall.
+- Commits to a Deathmark battle only when the party meets the Charter's bar.
+
+**What heroes do between runs.** They volunteer for contracts that fit their ambitions, spend their wages on gear, train, rest, bond and argue, and sometimes leave for a rival guild. The Steward approves or refuses their asks by the Charter.
+
+**How you influence it (all optional)**
+
+| Lever | What it does | Example |
+|---|---|---|
+| Charter | The guild's standing personality, set once and changed any time | Ambitious; protect the young; spend on gear; no Deathmark fights below two grades of headroom |
+| Edicts | Specific standing orders the Steward must follow | Never sell Ancestral items; Brann leads every boss fight; farm the Crypt until the Kingsbane set is complete |
+| Requests | Now and then the Steward or a hero asks you something; ignored, the Charter decides when its timer runs out | Wren wants to join a rival guild's raid. Allow it? |
+
+Requests come now and then: a few in a day of play, plus every Deathmark battle and every hero who wants to leave. Nothing ever waits on you.
+
+**Real-time pacing**
+
+| Run | Real time |
+|---|---|
+| One-floor dungeon | 10–15 minutes |
+| Multi-floor dungeon | 10–15 minutes per floor, so a 5-floor dungeon takes about an hour |
+| Season | About a real week |
+
+**Leave and come back.** An iPhone stops the app while it is closed, so on reopening the game simulates everything that happened while you were away, under the same rules, for up to 7 days: full detail for the first 24 hours, a faster summary beyond that. You return to a "Since you left" report of highlights, loot, injuries, requests that resolved themselves and how the realm moved.
+
+### 14. Building the hall
+
+Every room and upgrade is a building project with a cost and a build time. For each project you choose how the guild pays for it, and you can mix ways. The Steward proposes a mix based on the Charter's Purse dial, and you can change it.
+
+| Way to contribute | What it costs | Effect on the build |
+|---|---|---|
+| Coin | Gold | Normal speed |
+| Materials | Salvage materials (scrap, dust, essence, shards) | Replaces part of the gold cost |
+| Hero labour | Heroes at home work the site instead of training or resting | Faster per worker. Traits matter: Strong builds quicker, Lazy slacks off, and long shifts tire people out |
+| Town craftsmen | Extra gold | Fastest, and frees the heroes |
+| Special objective | An optional task out in the world | A big speed boost or a permanent bonus on that room |
+
+**Special objectives** are opt-in. Each project offers one or two, tied to what is already happening:
+
+- Bring back Ashwood beams from floor 2 of the Crypt: the barracks finish two days sooner.
+- Beat the Sentinel with nobody falling: the training yard gets the Sentinel's shield as a trophy (+5% XP for heroes left at home).
+- Find three hidden caches in one contract: the treasure room gets a secret compartment (+10 slots that raiders can't see).
+
+Accepted objectives become Steward priorities. The Steward picks contracts that serve them, and heroes mention them in conversation. Objectives never expire.
+
+### 15. Treasure room, guards and guild raids
+
+The treasure room holds the guild's gold reserve and its best items. It can be upgraded, staffed with heroes as guards, and raided. Late in the game the guild can raid other guilds' halls.
+
+**The treasure room**
+
+| Level | Holds | Defence |
+|---|---|---|
+| 1 Strongroom | 20 items and a gold reserve | One iron door |
+| 2 Vault | 40 items | Spike traps in the approach |
+| 3 Warded vault | 60 items | A ward that alerts the guards |
+| 4 Labyrinth | 80 items | A short maze that makes raiders split up |
+| 5 Deep vault | 100 items | A collapse trap that seals one raider in |
+
+- **Guards:** heroes you assign to guard duty stay home on paid shifts and earn a little XP. Traits matter: a Vigilant guard spots raiders sooner, a Greedy one may skim gold (it shows up in the ledger), and a Loyal one never leaves the post.
+- **Defence rating:** guard strength and acumen, plus traps, doors and the room layout. Heroes rotate shifts, so guards are not always the same people.
+
+**Rival guilds that behave like real players.** Each rival is simulated as if a person were playing it:
+
+- **Identity:** a name, banner and leader, plus a play style (raider, trader, careful builder, glory hunter).
+- **Online hours:** rivals log on in the evenings and go quiet at night, and their halls are weaker while they're away.
+- **Same rules as you:** they progress the way you do, clearing dungeons, gearing up, recruiting and building.
+- **Guild board:** they post the way players write, with short lowercase messages, slang, the odd typo, trash talk, trade offers and calls for help.
+- **Memory:** they remember you. Raid them and they hold a grudge; help them and they may offer an alliance.
+
+**Being raided.** A raid comes with warning signs: scouts are seen near the hall a day before. The raid plays out live on the hall map, guards against raiders, using the same combat engine. What raiders can take is capped at a share of unlocked gold and items. Locked heirlooms are never taken, and a guild that has just been raided gets a protection window.
+
+**Raiding (endgame).** From Act III you can pick a rival from a list showing what your scouts know: hall level, estimated guards and when they were last seen online. The Steward plans the raid, and a party of 4 to 12 breaks in through traps, chokepoints and guards. Rewards are a share of the rival's vault, a trophy for your hall and renown. Expect revenge raids, truces and alliances. Targets are matched to your power band, so nobody is farmed.
+
+### 16. Conversation engine
+
+One engine runs all the talk in the game: heroes in dungeons and at the hall, townsfolk, rival guild players and the Steward's reports. It reacts to what is on screen and rarely repeats. It works offline and reproduces exactly on replay, and it never calls an online AI service.
+
+1. **Blackboard:** every moment the engine keeps a list of what is true right now, such as where the party is, what just happened, who is hurt, what dropped, which boss is near, moods and grudges. Each fact carries a weight that fades with time.
+2. **Topic choice:** possible topics are scored like hero decisions, by urgency, recency, who is present, mood and how long since it last came up. The best topic wins, so a near-death beats small talk, and small talk fills the quiet stretches.
+3. **Voices:** each speaker has a voice: words they favour, sentence length, formality, humour, catchphrases and verbal tics. Traits and mood bend it, so a scared Brann sounds different from a cocky Brann.
+4. **Line building:** lines are built from pieces (opener, body, reaction, closer) with slots filled from the blackboard, such as names, items, numbers and places. Tens of thousands of combinations come from a few thousand pieces.
+5. **Turn-taking:** a conversation runs two to six turns of questions, answers, jokes, teases, disagreements and agreement. Anything urgent cuts it off ("Later. Shields up."), and it can pick back up afterwards.
+6. **Memory:** heroes refer back to real past events ("like the Sentinel last week"). What was said shifts bonds, and every line heard is remembered across devices so repeats stay rare.
+7. **Registers:** heroes talk in voice, townsfolk briefly, and rival players in chat style (lowercase, short forms). The Steward writes plain reports.
+
+## Story and the endless endgame
+
+A five-act story of roughly 40–60 hours teaches the game, unlocks the biomes and explains why dungeons keep changing. Its ending opens a world that never runs out of things to do.
+
+### The lore
+
+Two centuries ago the Ironquill was the greatest guild in the realm of Vellmarch. Its founder, Oswin Ironquill, swore an oath to keep the Ashgate sealed. Beneath the gate lies the Hollow, a living underworld that pushes up through the earth as dungeons. That is why no two dungeons are alike, and why they shift, collapse and regrow. The guild fell, the oath was forgotten, and the Ashen Cult now digs toward the gate. You inherit a ruined hall, a torn charter and a founder's journal with its last pages missing.
+
+### The acts
+
+| Act | Setting | What happens |
+|---|---|---|
+| I · The Broken Charter | Crypt of Ash | Rebuild the hall, recruit your first heroes, find the founder's journal and recover Kingsbane from his tomb |
+| II · Salt and Silt | Sunken Sewer, the port of Gullhaven | The rival guild Blackhorn, noble houses and a drowned cult that worships the Hollow's moon |
+| III · Under the Mountain | Deep Mines | The Hollow is growing. One of your heroes is touched by it and starts to change: a personal story arc |
+| IV · The Withered Court | Elven Ruins | The truth: Oswin never sealed the gate, he made a pact. Your choice here reshapes factions for the rest of the game |
+| V · Ashgate | Ashen Forge, Frost Vault | Unite rival guilds against the Ash King in a Deathmark final battle |
+
+Choices in Acts II–V branch the story, so a second guild sees different alliances, villains and endings.
+
+### After the story: the Unending
+
+The gate can't be closed, only held. The Hollow keeps breaching, which drives an endgame with no final level:
+
+- **Hollow Rifts:** random event dungeons that open for a limited time with stacked modifiers, themed monsters and loot found nowhere else.
+- **World bosses:** realm-wide threats that every guild attacks, with damage leaderboards and shared rewards.
+- **Guild raids:** three parties of four (12 heroes) run separate wings of one huge dungeon at the same time. One party pulling a lever opens the path for another.
+- **Inter-guild raids:** besiege a rival guild's hall, or defend yours. The way you laid out your hall, with traps, chokepoints and guards, matters here.
+- **The Hollow Descent:** an endless dive where every floor is harder, ranked on the leaderboards.
+- **Seasons:** themed seasons of about four real weeks, each with a story chapter, a new Rift set and cosmetic rewards.
+- **New Chronicle:** start a new guild in a freshly generated realm with a different map, factions and story branches, carrying a few legacy perks over.
+
+## Easy to pick up, hard to put down
+
+These are my suggestions for keeping Ironquill simple to start and lasting without feeling like a grind. Tick the ones you want and they become part of the plan.
+
+- **Systems unlock gradually.** The first session shows only the hall, three heroes and one dungeon. The forge, market, realm map and politics open up during Act I, so the story is the tutorial.
+- **Built for short check-ins.** A 2–10 minute visit is enough. The "while you were away" report includes short highlight replays of the best moments: crits, rare drops, narrow escapes.
+- **Loot rules instead of inventory chores.** Set rules once (salvage Commons automatically, equip clear upgrades, hold anything Epic or better for you) and the stash looks after itself.
+- **No fear of missing out.** Optional daily and weekly guild commissions bank up for a week. Skipping days never costs you anything.
+- **A Heat dial.** Add dungeon modifiers of your own choosing for bigger rewards, so you decide how hard the game is.
+- **Guild identity.** Design your banner and colours. They appear on the hall, on heroes' tabards and on flags your parties plant in cleared dungeons.
+- **Collections with small rewards.** Bestiary, item codex, Hall of Fame and achievements each give small permanent guild bonuses, which rewards exploring widely over farming one thing.
+- **Hero story arcs.** Pairs of heroes develop arcs (rivals who become friends, a mentor and student) told in short scenes at the hall, plus a personal quest for each hero at Ascension I.
+- **Share cards.** A one-tap image of a legendary drop, a boss kill or your guild's banner and rank.
+- **Bad-luck protection on farming quests.** Only applies to quests that need a rare drop: every failed run raises its drop chance, and the item is guaranteed after a set number of tries. Nothing else in the game is limited or reduced.
+
+## Screens and mobile UI
+
+Three living maps carry the game (Hall, Realm, Dungeon) and four management screens sit on top. Everything is reachable one-handed from a five-tab bar: Hall, Realm, Dungeon, Heroes, Stash.
+
+| Screen | What you see | What you do |
+|---|---|---|
+| Hall | Your guild hall from above, heroes walking about: training, drinking, healing, arguing | Build and upgrade rooms, assign staff, tap anyone to inspect them |
+| Realm | World map with towns, dungeon sites, roads, parties on the move and threat zones | Pick contracts, send parties, watch threats spread, deal with rivals |
+| Dungeon | The live run in the reference style, with health bars, loot beams and a minimap top right | Watch, follow a hero, switch floors, fast-forward, nudge doctrine if you want |
+| Heroes | Sprite in their current gear, stats, traits, bonds, wounds, history | Read by default; override any of the Steward's choices (equip, train, promote, pay, rest, dismiss) |
+| Stash | Item grid with rarity frames | Long-press for a reference-style tooltip with comparison; equip, sell, salvage, lock |
+| Contracts | Board of jobs with difficulty, reward, travel time and risks | See what the Steward has taken on and why, with each party's odds; override if you want |
+| Forge and Market | Crafting recipes, repair queue, live prices | Craft, repair, salvage, buy and sell |
+| Chronicle | The guild's history, written by the game | Read back what happened; share a moment |
+
+**Phone rules**
+
+- Every map pans by dragging and zooms by pinching. Nothing is a fixed frame.
+- Tooltips open as bottom sheets on a phone and as floating panels on a tablet.
+- Speed control (pause, 1×, 2×, 4×) sits on every live map.
+- Important events raise a banner you can tap to jump straight to the scene.
+- Tap targets are at least 44 px. Text has a size setting, and motion can be reduced.
+
+## Technical architecture
+
+Ironquill is a PWA on Firebase: installable, fully playable offline, with Google sign-in and cloud saves so a guild follows you between devices. The simulation runs separately from the drawing, so the world keeps its rules whether you're watching, fast-forwarding or away.
+
+| Part | How it's built | Why |
+|---|---|---|
+| App shell | One installable web app with a manifest, service worker and app icon | Opens full-screen from the home screen and works with no signal |
+| Renderer | Canvas with crisp scaling, drawn in layers: floor, back walls, characters sorted by depth, front walls, light, then glows | The depth and lighting of the reference at 60 fps on a mid-range phone |
+| Simulation | Seeded, deterministic rules at 20 ticks a second with free movement and real pathfinding, running in a background worker | Smooth screen, repeatable dungeons, fast-forward for free |
+| Away time | On reopening, the worker replays the time you were gone under the same rules: full detail for 24 hours, a faster summary up to 7 days | Expeditions finish and the realm moves on, then a "while you were away" report |
+| Saves | Autosave every 30 seconds and when the app is hidden, 3 slots, export and import, versioned upgrades; synced to the cloud when signed in | Nothing lost, and saves survive game updates |
+| Content | Classes, traits, affixes, enemies and room types live in data tables, not code | Balancing means editing numbers |
+| Balance testing | A headless harness plays thousands of expeditions with bot guilds | Catches broken economies and impossible dungeons before you do |
+| Art pipeline | Authoring scripts bake every sprite to PNG atlases at build time | Consistent style, small download, fast loading |
+| Audio | Generated in the browser: torches, footsteps, steel, spells, music | No audio files, still works offline |
+
+### Firebase: hosting, sign-in and cloud saves
+
+The game is served by Firebase Hosting on its free `.web.app` address, which is also the sign-in domain; that is Google's documented fix for Safari blocking sign-in on web apps (confirmed 25 Oct).
+
+| Part | How it works |
+|---|---|
+| Hosting | Firebase Hosting on the free `.web.app` address; installable and offline as before |
+| Sign-in | Play as a guest straight away; Google sign-in links the guest save to the account, so nothing is lost |
+| Who runs the guild | One device at a time: opening the game on a device takes over, and any other device pulls the latest save before it carries on |
+| Offline on two devices | Both versions are shown (for example Phone: Day 214, Laptop: Day 212); you pick one and the other is kept as a backup slot |
+| Save layout | Separate Firestore documents for guild, heroes, stash, realm and a chronicle per season, each well under the 1 MB limit |
+| When it saves | On change, every couple of minutes, and whenever the app is hidden |
+| Time away | Measured with Firebase's server clock, so changing devices or the phone clock can't skip or repeat time |
+| Safeguards | No cloud write before a confirmed read in the session; a skipped save is queued, never dropped; nothing is ever deleted automatically |
+| Cost | Within the free plan: 50,000 reads and 20,000 writes a day, far above one player's use |
+
+Sources: Firebase redirect sign-in best practices, Firebase pricing plans.
+
+### Native app feel
+
+Installed from the home screen, Ironquill behaves like a native app, not a web page.
+
+- **No accidental web behaviour:** text can't be selected, images can't be dragged, there's no long-press menu, no tap flash, no pull-to-refresh, no rubber-band bounce and no page zoom. Pinch-to-zoom works only inside the game maps.
+- **Full screen, edge to edge:** the game world is drawn behind the iPhone status bar and home indicator.
+- **Status bar handled cleanly:** a soft dark gradient sits under the clock so it stays readable, and every control starts just below the safe area. Nothing is hidden by the notch or the home indicator.
+- **Locked to portrait,** with a dark launch colour so opening the app never flashes white.
+
+## Build roadmap
+
+The build starts with M0, a style test that proves the reference look can be matched before any game code is written. After that, each milestone ends in something you can install and play on your phone.
+
+M1 is the first playable game: one dungeon run end to end. Each later milestone adds a layer without rebuilding earlier ones.
+
+Estimated effort, in working sessions the length of the 25 Oct session:
+
+| Milestone | What you get | Sessions |
+|---|---|---|
+| M1 Dungeon slice + Firebase | One full isometric run on your phone, Google sign-in, cloud saves | 4–5 |
+| M2 Loot | Rarities, affixes, stash, gear shown on heroes (built 27 Oct) | 2–3 |
+| M3 Heroes and hall | Traits, moods, bonds, the Steward and Charter, the hall with building choices and optional objectives, the conversation engine | 4–6 |
+| M4 Realm | World map, town, dungeon grades, time away | 3–4 |
+| M5 Living world | Rival guilds that behave like real players, guild board, treasure room and guards, defending against raids, monster builder, crafting, balance testing | 5–7 |
+| M6 Full release | Story Acts I–V, endgame including raids on rival halls, all biomes and classes, audio | 5–7 |
+
+About 24–33 sessions in all; the first playable build on your phone comes after M1.
+
+## Decisions
+
+Alastair confirmed these on 24 Oct 2026.
+
+| Decision | Confirmed |
+|---|---|
+| How you play | Fully hands-off. A Steward runs the guild and its parties; you influence it through the Charter, Edicts and occasional requests, and the game never waits for you (updated 25 Oct). |
+| Steward | Runs contracts, parties, stance, gear, wages, recruiting, building and Deathmark calls by the Charter (25 Oct). |
+| Requests | Now and then; each resolves itself by the Charter if ignored (25 Oct). |
+| Expedition time | 10–15 real minutes per floor; multi-floor dungeons scale with depth (25 Oct). |
+| Away time | Leave any time; up to 7 days are simulated on return, with a "Since you left" report (25 Oct). |
+| Item depth | Full depth: item power, about 120 affixes, unique powers, sockets, sets, durability and comparisons. |
+| Hero death | Semi-permanent. A hero who falls is out for a recovery period (days to weeks, with a chance of a lasting injury). Death is permanent only in Deathmark battles, such as the final boss of a multi-floor dungeon, and the game flags these before the party commits. |
+| Dungeons | Unpredictable by design: mixed generators, hidden modifiers, mid-run events and imperfect intel. |
+| Art finish | Same style, clean polished edges: double pixel density, no dithering on sprites, smooth light layer (25 Oct). |
+| Motion | 60 fps with interpolation, part-based animation, eased camera and UI; nothing snaps; every skill has a visible effect (25 Oct). |
+| Unique items | Legendary and Ancestral items glow on the hero when worn (25 Oct). |
+| Living world | Simulated adventurers and guilds that act like other players (25 Oct). |
+| Hero reactions | Mild and short-lived, never heavily penalising (25 Oct). |
+| Levels | 1–100 on a steepening curve, then endless Ascension ranks with unique skills and buffs (25 Oct). |
+| Ageing | None. Heroes serve forever; retiring is a choice and a reward (25 Oct). |
+| Story | Five acts leading into an endless endgame of Rifts, raids, world bosses and seasons (25 Oct). |
+| Monsters | Built from parts by a monster builder so encounters don't repeat (25 Oct). |
+| Movement | Live, free-moving roguelike action, not tile-based; tiles are only how the world is drawn (25 Oct). |
+| Hero AI | Parties explore and fight with drives, traits, tactics tiers and weighted randomness; they don't rush the exit (25 Oct). |
+| Difficulty | Set by dungeon grade (I–VIII, then endless Mythic tiers), which sets item power and rarity odds; item power outweighs rarity (25 Oct). |
+| NPC art | Shops, guild board, tavern and town are fully designed scenes with detailed, animated portraits (25 Oct). |
+| Realism engine | One rule set for time, weather, routines, monster ecology, senses, physics, economy and memory (25 Oct). |
+| Boss difficulty | Skill over gear. A fresh guild clears the Grade VIII Crypt about 1 time in 3; familiarity with each boss and the Charter's retreat rules raise that. Rules in the boss playbook (26 Oct). |
+| Charter | Three dials plus Edicts (26 Oct). Temperament (Bold / Steady / Careful): how hard the contracts, the margin needed before a boss or Deathmark, and how soon it retreats. Purse (Arm the heroes / Build the hall / Save): where gold goes first, and what loot it keeps or sells. Care (Push them / Balanced / Protect them): rest, recovery, keeping new heroes out of risky fights, and how picky recruiting is. Edicts stay as specific standing orders. |
+| Opening | Ruined hall, three starting heroes, the Crypt of Ash as the first contract; the Steward explains as the story goes, no tutorial screens (26 Oct). Superseded by "Starting heroes and parties" below. |
+| Living environments | Every area (hall, town, world map, each dungeon biome) gets detailed, living surroundings: furnished rooms, ambient people and creatures, animated props, weather and particles, so nothing reads as empty space (26 Oct). |
+| Camera and speed | Wide bird's-eye camera; the standard speed is 1.5 times the original pace. All UI stays clear of the iOS status-bar fade and the home indicator (26 Oct). |
+| Firebase | Project ironquill-eaa9f: Guest and Google sign-in on, Firestore in Singapore (asia-southeast1), hosted at ironquill-eaa9f.web.app (26 Oct). |
+| Players | Single player: only Alastair's Google account can sign in and play. All rival guilds are simulated (27 Oct). |
+| Being raided | It should hurt. A failed defence loses 15–35% of unlocked vault gold and 2–5 unlocked items, best first. Guards who fall are out for days, and the hall loses a trophy and renown. Lock slots are few (2 per vault level), so not everything is safe. Stolen items sit in the raider's vault: a revenge raid within 3 in-game days can take them back. A 2-day protection window follows (27 Oct). |
+| Game time | Building runs on in-game days. One in-game day is 20 minutes of play or time away. A small room takes 2–3 days (about an hour), and a big upgrade 6–10 days (2–3+ hours). Days pass whether or not a contract is running (27 Oct). |
+| Plan sections 14–16 | Hall building, treasure room and raids, and the conversation engine: approved as written (27 Oct). |
+| Time away (M4) | Up to 7 days, as planned. The contract under way finishes in full detail; later contracts are resolved by a summary model calibrated against real runs, with a "Since you left" report (27 Oct). |
+| Starting heroes and parties | Four founders, not three. Every party has 1 melee and 1 healer; the other two seats go to heroes who volunteer by their own traits and mood (27 Oct). |
+| Fresh start | Before the final live launch, everything is wiped and the guild starts from absolute zero: level-1 founders, no gold, a ruined hall, Grade I (27 Oct). |
+| M4 scope | Levels and grades, the world map and the town, all fleshed out and hard to cap; travel and time away. Faction threats and noble-house reputation move to M5. It must feel detailed and alive to watch (27 Oct). Spec: `docs/m4-realm-spec.md`. |
+| World design | Every map, zone and view is lush and full of environmental assets, with realistic-looking assets, NPCs and other heroes. Built near the end of the roadmap, after the other milestones (27 Oct). |
+| M5 spec | Approved (27 Oct) with changes: rival guilds rise and fall with no fixed number, each site has several entrances, and monsters are not limited to a fixed set of types per dungeon. Spec: `docs/m5-living-spec.md`. |
+
+| Decision | Confirmed |
+|---|---|
+| Shops | Always open (25 Oct). |
+| Economy | Deliberately simple: fixed prices and occasional town events; nothing to manage (25 Oct). |
+| Anti-grind | Only bad-luck protection on rare-drop farming quests; nothing else is limited (25 Oct). |
+| Text | Custom pixel lettering drawn on the art grid, on slate-purple panels with title plates (replaces parchment, 25 Oct). |
+| Camera | Isometric, Diablo-style, for dungeons, the guild hall and town; front walls cut away to low stubs; dark crypts lit by the party's light radius and fire (25 Oct). |
+| Hero sprites | Cartoon proportions (about 1:2.5 head to body, big expressive faces) with layered costume detail (25 Oct). |
+| App feel | Behaves like a native app: no text selection, dragging or zoom; edge to edge with the status bar handled (25 Oct). |
+| M0 | Style test built and sent for review (25 Oct). |
+
+- Review the item designs and tooltips
+- Approve the M0 style test before game code starts

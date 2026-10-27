@@ -1,25 +1,23 @@
 # Ironquill: project memory for Claude Code (from the handoff, 27 Oct 2026, M5 steps 1–2 done)
 
-Claude Code loads this file at the start of every session. The docs below live in `docs/`. The design plan is in the claude.ai Games project and its Docs artifact.
-- `design-plan.md`: the full design, every engine, the roadmap table and every confirmed decision. It is exported from the live Docs artifact, whose Decisions table has the 27 Oct M4 rows.
-- `m4-realm-spec.md`: the M4 spec (levels, grades, rank, the map, the town, time away).
-- `m4-realm.md`: what M4 built.
-- `docs/m5-living.md` (in the zip and in `code-docs.txt`; the project ran out of room for a separate copy): what M5 has built so far, and what's next.
-- `m5-living-spec.md`: the M5 spec, **approved 27 Oct** with the user's changes (rivals rise and fall, sites have several entrances, monsters are open-ended).
-- `m1-readme.md`, `m2-loot.md`, `m3-people.md`, `boss-playbook.md`: what each earlier milestone built.
+Claude Code loads this file at the start of every session. Every plan, spec and milestone doc is in this repo:
+- `docs/design-plan.md`: the full design, every engine, the roadmap table and every confirmed decision (exported 27 Oct from the Docs artifact, rev 82). The Docs artifact stays the live version; when a decision changes, update both.
+- `docs/m4-realm-spec.md`: the M4 spec (levels, grades, rank, the map, the town, time away).
+- `docs/m4-realm.md`: what M4 built.
+- `docs/m5-living-spec.md`: the M5 spec, **approved 27 Oct** with the user's changes (rivals rise and fall, sites have several entrances, monsters are open-ended).
+- `docs/m5-living.md`: what M5 has built so far, and what's next.
+- `README.md` (M1), `docs/loot.md` (M2), `docs/m3-people.md` (M3), `docs/boss-playbook.md`: what each earlier milestone built.
+- `docs/ai-engine-v2.html`: the hero AI engine design.
 
 ## What it is
 - Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
 - Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Not deployed yet**; the user will say when.
   - Deploy with `firebase deploy --only hosting,firestore:rules`.
-- Latest build: **ironquill-m5-v1.zip**, version `iq-m5-001`.
+- Latest build: version `iq-m5-001` (`main` of this repo).
   - Playable preview artifact: https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL
-    - It is the real game with `src/net/cloud.js` replaced by a local-save stub (no Firebase, no sign-in) and the font inlined.
-    - Rebuild it from `/home/claude/artifact`: copy `src`, `assets/atlas.png` and `icons/icon-512.png`, write the stub, then republish to the same URL.
-  - The Mac copy at `/Users/alastair/Documents/Claude Apps/Ironquill/ironquill` is out of date, so builds go out as zips.
-- **Source of truth:** this GitHub repo (`TheOfficialAK/ironquill`). Commit each milestone step, and tag releases with the `APP_VERSION` token.
-  - The `ironquill/code/` text bundles were refreshed to **iq-m5-001**, so the backup route works again: `python3 unpack.py /home/claude/ironquill code-*.txt`, about 300k tokens if read through context.
-- Design plan, a Docs artifact: https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr
+    - It is the real game with `src/net/cloud.js` replaced by a local-save stub (no Firebase, no sign-in) and the font inlined. Republish steps are under "Working from this repo".
+- **Source of truth:** this GitHub repo (`TheOfficialAK/ironquill`). Commit each milestone step with the `APP_VERSION` token in the message.
+- Live design plan, a Docs artifact: https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr (copy in `docs/design-plan.md`)
   - Roadmap table `m4k8pv8z5hg.49084`.
   - Decisions table `m4k8pv8z5hg.38921`.
 
@@ -76,12 +74,12 @@ Claude Code loads this file at the start of every session. The docs below live i
 - **M1 Core, M2 Loot, M3 People and hall: done.**
   - At-level Grade VIII is unchanged from M1.
   - Campaign benchmark: 21% fresh, then 0% → 25% → 63% → 75% by contract.
-- **M4 Realm: built.** Session 2 added Greywater town and the per-grade boss balance. Levels and XP, grades I–VIII, rank and renown, the Vellmarch map with its living layer, trips and road events, the Steward's pick, the party rule, the Map Room, 7-day time away with "Since you left", a fresh start from zero. Details are in `m4-realm.md`.
+- **M4 Realm: built.** Session 2 added Greywater town and the per-grade boss balance. Levels and XP, grades I–VIII, rank and renown, the Vellmarch map with its living layer, trips and road events, the Steward's pick, the party rule, the Map Room, 7-day time away with "Since you left", a fresh start from zero. Details are in `docs/m4-realm.md`.
   - A fresh guild reaches level 7–8 in about 12–30 real hours and level 12 in 3 days.
 
 ## Next
 - **Lushness and realism pass, near the end of the roadmap** (the user's order, 27 Oct): the realm map still has open grass between features. Add many more environmental assets: hedgerows, stone walls, farmsteads, windmills, wells, fences, flowers, rocks, ruins and wildlife, plus NPCs and other heroes on the roads. Apply the same to the hall and the dungeons.
-- **M5 in progress** (details in `docs/m5-living.md`, in the zip and `code-docs.txt`):
+- **M5 in progress** (details in `docs/m5-living.md`):
   - **Step 1 done:** rival guilds (`sim/rivals.js`), site entrances, shared-entrance encounters, the leaderboard, rival parties on the map.
   - **Step 2 done:** the wall (rival chatter, a tab on the guild board) and rival requests, answered by the player or by the Charter when the timer runs out.
   - **Next, step 3:** the treasure room tiers (the Vault room, 5 levels), guard duty with wages and traits, raids on the hall by raider and nemesis rivals (scouts seen a day before, played out on the hall map), and the plan's loss rules.
