@@ -652,6 +652,10 @@ Alastair confirmed these on 24 Oct 2026.
 | Giant and world bosses | M6: after a cleared dungeon a massive boss may wait in the next room; the player decides whether the Company takes it alone, calls guild squads as backup, or enlists other guilds. World bosses appear at random. The monster builder makes them unique in size, scale and skills, never a bigger regular monster (28 Oct). |
 | Pace and wounds | The guild's gold grows at the pre-squad pace (squads keep most of their takings); wounds last a day at most (28 Oct). |
 | Dice in plain English | Luck is shown in words ("Lucky! Shrugs it off", "Spotted it"), never as D&D terms (28 Oct). |
+| The deeper look | Look C: cast shadows, edge light and shade, darker wall bases, stone floor bevels and banded light pools, in the existing pixel style; weapons keep their own look (no dark edge), legendary and ancestral ones glow in their colour; every fire flickers (28 Oct). |
+| Time away and renown | Time away slows the longer the absence (8 hours in full, then half pace to 2 days, then a quarter), and squads earn a quarter of their renown, so a long absence never leaps the guild up the ranks (28 Oct). |
+| Dungeon weather | Weather by terrain, random per visit: fog and mist in marshes (less vision), rain, ash, snow and wind, each with a modest effect (28 Oct). |
+| Infirmary and spa | Nurses tend the wounded; from tier 2 a spa and sauna with attendants behind the ward (28 Oct). |
 | Zoom and motion | Pinch zoom on every view: dungeon, hall and town 1–3×, realm map 1–4× (starts at 2×), each scene keeping its own; smooth while pinching, easing to a crisp whole-pixel step on release; double tap toggles 2×. Sheets slide and fade in, tabs soften in, scenes fade through dark (iq-m5-011, 27 Oct). |
 
 | Decision | Confirmed |

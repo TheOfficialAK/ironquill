@@ -160,9 +160,13 @@ function replay(s){
 }
 /* time away: the clock runs on at the standard pace for up to 7 days. The contract under way is played out in full
    detail, a slice per frame; later contracts are resolved by the summary model. Then "Since you left". */
+/* time away slows the longer you are gone (the user's ask, 28 Oct): the first 8 hours count in full, the next 40 at
+   half pace, anything after that at a quarter. A day away lives 16 hours; a week, about 58. */
+const AWAY_TIERS = [[8*3600, 1], [48*3600, .5], [Infinity, .25]];
+function awayPace(secs){ let left = secs, from = 0, out = 0; for (const [to, k] of AWAY_TIERS){ const span = Math.min(left, to - from); if (span <= 0) break; out += span*k; left -= span; from = to; } return out; }
 function beginAway(secs){
-  secs = Math.min(AWAY_MAX, secs); if (secs < 30) return;
-  catchUp = {left: secs*PACE, total: secs*PACE, from: guild.clock || 0, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
+  secs = Math.min(AWAY_MAX, secs); if (secs < 30) return; const real = secs; secs = awayPace(secs);
+  catchUp = {left: secs*PACE, total: secs*PACE, real, from: guild.clock || 0, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
     gold0: guild.gold, renown0: guild.realm.renown, rank0: guild.realm.rank, feed0: guild.realm.feed.length, rooms0: JSON.stringify(guild.rooms), heroes0: Object.keys(guild.heroes)};
 }
 function awayStep(){
@@ -187,7 +191,7 @@ function finishAway(){
   const C = catchUp; catchUp = null;
   const lv = Object.entries(guild.heroes).filter(([n, h]) => C.lv0[n] != null && h.lv > C.lv0[n]).map(([n, h]) => [n, C.lv0[n], h.lv]);
   const gone = C.heroes0.filter(n => !guild.heroes[n]);
-  guild.realm.report = {hours: (C.total/PACE)/3600, days: dayNo(guild) - C.day0, log: C.log, levels: lv, gold: guild.gold - C.gold0, renown: guild.realm.renown - C.renown0,
+  guild.realm.report = {hours: (C.real || C.total/PACE)/3600, lived: (C.total/PACE)/3600, days: dayNo(guild) - C.day0, log: C.log, levels: lv, gold: guild.gold - C.gold0, renown: guild.realm.renown - C.renown0,
     rank: guild.realm.rank !== C.rank0 ? guild.realm.rank : null, rooms: C.rooms0 !== JSON.stringify(guild.rooms), feed: guild.realm.feed.slice(C.feed0), gone, at: Date.now()};
   if (C.log.length || lv.length || (C.total/PACE) > 600) hud.open({k: 'away'});
   saveGuild(); save(); last = performance.now(); acc = 0;

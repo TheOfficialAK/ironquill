@@ -1,5 +1,6 @@
 /* Sprite drawing on the art grid: atlas loading, anchored sprites, nine-slice panels, soft glows, tinted icons. */
 import { META } from './atlas-meta.js';
+import { DEPTH, lit } from './depth.js';
 export { META };
 export const atlas = new Image();
 export const ready = new Promise((res, rej) => { atlas.onload = res; atlas.onerror = rej; atlas.src = 'assets/atlas.png'; });
@@ -14,6 +15,8 @@ function flipped(n){
 /* draw sprite n with its anchor at (x, y); flip mirrors it; s scales by an integer */
 export function spr(g, n, x, y, flip, s){
   const m = META[n]; if (!m) return; const [sx, sy, w, h, ax, ay] = m; s = s || 1;
+  // the deeper look: the sprite's lit copy and its cast shadow (src/gfx/depth.js); weapons and effects are drawn as they are
+  if (DEPTH.on){ const L = lit(n, !!flip); if (L){ const X = Math.round(x - L.ax*s), Y = Math.round(y - L.ay*s); if (L.sh) g.drawImage(L.sh, X, Y, L.sh.width*s, L.sh.height*s); g.drawImage(L.c, X, Y, w*s, h*s); return; } }
   if (flip) g.drawImage(flipped(n), 0, 0, w, h, Math.round(x - (w - 1 - ax)*s), Math.round(y - ay*s), w*s, h*s);
   else g.drawImage(atlas, sx, sy, w, h, Math.round(x - ax*s), Math.round(y - ay*s), w*s, h*s);
 }

@@ -1,0 +1,71 @@
+/* Depth for the pixel art (iq-m5-014, the user's pick: look C). Every sprite keeps its pixels and palette; light comes
+   from the upper left and is baked once per sprite (and per mirror, so the light stays on the left), cached:
+   - figures, monsters and props: a 1-pixel highlight just inside their upper-left edge, a shade just inside their
+     lower-right edge (the dark outline itself is kept), and figures a little darker in their lower third;
+   - figures and tall props cast a short dithered shadow to the lower right on the ground;
+   - walls darken towards their foot in bands; stone floor tiles get a faint bevel;
+   - weapons are left as drawn (no extra dark edge); a legendary or ancestral one glows in its own colour instead
+     (`weaponGlow`). Cosmetic only. */
+import { META, atlas } from './draw.js';
+
+export const DEPTH = {on: true};
+const WEAPON = /^(hw_(knight|ranger|mage|cleric)_|mw_|slash|arrow|fireball|heal|mote|spark|burst)/;
+const FIGURE = /^(hb_|hh_|ho_|mb_|mh_|mx_|mq_|mc_|ms_|a_|npc_|np_|knight|ranger|mage|cleric|skel|gravecaller|sentinel|warden)/;
+const CASTS = /^(hb_|mb_|mq_|mc_|ms_|a_|npc_|np_|knight|ranger|mage|cleric|skel|gravecaller|sentinel|warden|pillar|ipillar|statue|barrel|crate|chest|boulder|pedestal|brazier|f_|ichest|icrate|itomb|irack|istand|iforge|ianvil|itable|ishelf)/;
+const PROP = /^(f_|ichest|icrate|itomb|irack|itable|istand|idoor|ishelf|iforge|ianvil|ipillar|pillar|statue|barrel|crate|chest|boulder|pedestal|bones|brazier|campfire|rack|portcullis)/;
+const WALL = /^(iw_|iws_|hw_\d|hws_|hwr_|hwsr_|face)/;
+const STONE = /^(floor\d|if_|hf_|cf_)/;
+
+let SRC = null;            // the atlas's pixels, read once
+function pixels(){ if (SRC) return SRC; const c = document.createElement('canvas'); c.width = atlas.width; c.height = atlas.height; const q = c.getContext('2d'); q.drawImage(atlas, 0, 0); SRC = q.getImageData(0, 0, c.width, c.height); return SRC; }
+const kind = n => WEAPON.test(n) ? null : FIGURE.test(n) ? 'fig' : PROP.test(n) ? 'prop' : WALL.test(n) ? 'wall' : STONE.test(n) ? 'stone' : null;
+const CACHE = new Map();
+/* the lit copy of sprite n (mirrored when flip), with its cast shadow; null when n is drawn as it is */
+export function lit(n, flip){
+  const key = flip ? n + '|f' : n; if (CACHE.has(key)) return CACHE.get(key);
+  const k = kind(n), m = META[n]; let out = null;
+  if (k && m && atlas.complete && atlas.width){ try { out = build(n, m, flip, k); } catch (e) { out = null; } }
+  CACHE.set(key, out); return out;
+}
+function build(n, m, flip, k){
+  const [sx, sy, w, h, ax0, ay] = m, A = pixels(), ax = flip ? w - 1 - ax0 : ax0;
+  const px = new Uint8ClampedArray(w*h*4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const si = ((sy + y)*A.width + sx + (flip ? w - 1 - x : x))*4, di = (y*w + x)*4; for (let c = 0; c < 4; c++) px[di + c] = A.data[si + c]; }
+  const op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && px[(y*w + x)*4 + 3] > 40;
+  const lum = (x, y) => { const i = (y*w + x)*4; return .3*px[i] + .59*px[i + 1] + .11*px[i + 2]; };
+  const dark = (x, y) => lum(x, y) < 42;                           // the outline: kept as it is
+  const out = new Uint8ClampedArray(px), tint = (x, y, f) => { const i = (y*w + x)*4; for (let c = 0; c < 3; c++){ const v = out[i + c]; out[i + c] = f > 0 ? v + (255 - v)*f : v*(1 + f); } };
+  if (k === 'fig' || k === 'prop'){
+    const hi = k === 'fig' ? .26 : .2, lo = k === 'fig' ? -.26 : -.22, done = new Set();
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ if (!op(x, y)) continue;
+      // the first coloured pixel in from an upper or left edge catches the light; in from a lower or right edge, the shade
+      if (!op(x, y - 1) || !op(x - 1, y)){ let tx = x, ty = y; if (dark(x, y)){ if (!op(x, y - 1)) ty++; else tx++; } if (op(tx, ty) && !dark(tx, ty) && !done.has(tx + ',' + ty)){ tint(tx, ty, hi); done.add(tx + ',' + ty); } }
+      if (!op(x, y + 1) || !op(x + 1, y)){ let tx = x, ty = y; if (dark(x, y)){ if (!op(x, y + 1)) ty--; else tx--; } if (op(tx, ty) && !dark(tx, ty) && !done.has(tx + ',' + ty)){ tint(tx, ty, lo); done.add(tx + ',' + ty); } } }
+    if (k === 'fig' && h >= 26) for (let y = Math.floor(h*.64); y < h; y++) for (let x = 0; x < w; x++) if (op(x, y) && !dark(x, y) && !done.has(x + ',' + y)) tint(x, y, -.1);
+  }
+  if (k === 'wall') for (let y = 0; y < h; y++){ const f = y / h; const b = f < .5 ? 0 : f < .68 ? -.07 : f < .84 ? -.14 : -.22; if (b) for (let x = 0; x < w; x++) if (op(x, y)) tint(x, y, b); }
+  if (k === 'stone') for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ if (!op(x, y)) continue; if (!op(x, y - 1) || !op(x - 1, y - 1)) tint(x, y, .1); else if (!op(x, y + 1) || !op(x + 1, y + 1)) tint(x, y, -.12); }
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(out, w, h), 0, 0);
+  // the cast shadow: the silhouette laid on the ground to the lower right, every other pixel, from the feet
+  let sh = null;
+  if (CASTS.test(n) && h >= 14){ const sw = w + Math.ceil(h*.5) + 2, shH = ay + Math.ceil(h*.24) + 3, s = document.createElement('canvas'); s.width = sw; s.height = shH;
+    const q = s.getContext('2d'), mark = new Set(); q.fillStyle = 'rgba(8,6,14,.42)';
+    for (let y = 0; y <= Math.min(ay, h - 1); y++) for (let x = 0; x < w; x++){ if (!op(x, y)) continue; const hg = ay - y, X = Math.round(x + hg*.48) + 1, Y = ay - 1 + Math.round(hg*.22);
+      if (((X + Y) & 1) || X >= sw || Y >= shH || mark.has(X*1000 + Y)) continue; mark.add(X*1000 + Y); q.fillRect(X, Y, 1, 1); }
+    sh = s; }
+  return {c, sh, ax, ay};
+}
+/* a legendary or ancestral weapon glows along its outline in its rarity's colour, gently pulsing */
+const RGL = {leg: '243,154,72', anc: '255,207,90', epi: '208,138,240'};
+const GLOW = new Map();
+export function weaponGlow(g, n, x, y, flip, s, rar, now){
+  const rgb = RGL[rar]; if (!rgb) return; const m = META[n]; if (!m) return; const key = n + (flip ? '|f|' : '|') + rar;
+  let o = GLOW.get(key);
+  if (o === undefined){ o = null; try { const [sx, sy, w, h] = m, A = pixels(), c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2; const q = c.getContext('2d'); q.fillStyle = `rgb(${rgb})`;
+    const op = (x2, y2) => x2 >= 0 && y2 >= 0 && x2 < w && y2 < h && A.data[((sy + y2)*A.width + sx + (flip ? w - 1 - x2 : x2))*4 + 3] > 40;
+    for (let y2 = -1; y2 <= h; y2++) for (let x2 = -1; x2 <= w; x2++) if (!op(x2, y2) && (op(x2 - 1, y2) || op(x2 + 1, y2) || op(x2, y2 - 1) || op(x2, y2 + 1))) q.fillRect(x2 + 1, y2 + 1, 1, 1);
+    o = c; } catch (e) { o = null; } GLOW.set(key, o); }
+  if (!o) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0; s = s || 1;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (rar === 'epi' ? .35 : .55) + .25*Math.sin(now*3.2);
+  g.drawImage(o, Math.round(x - ax*s) - s, Math.round(y - ay*s) - s, o.width*s, o.height*s); g.restore();
+}

@@ -163,7 +163,7 @@ export function settleRaid(g){
   for (const d of L.inputs.defenders){ const h = g.heroes[d.name]; if (!h) continue; const grow = res.grow[d.name];
     if (grow){ const dx = xpBetween(d, grow); if (dx > 0) gainXp(h, d.name, dx); }
     if (res.moods[d.name] != null) h.mood = res.moods[d.name];
-    if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (2 + r()*2) * DAY * [1, .8, .65, .5][(g.rooms || {}).infirmary || 0]); }
+    if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5][(g.rooms || {}).infirmary || 0]); }      // within a day (the user's rule, 28 Oct)
   const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, raiders: res.raiders, fallen: res.fallen.length + res.sealed.length, downed: res.downed.slice(), gold: 0, items: [], trophy: null, renown: 0, gear: []};
   if (res.won){
     out.renown = Math.round(3*gr*gr*(1 + .3*out.fallen)); RL.renown += out.renown;

@@ -22,6 +22,7 @@ import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeyman
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
+import { WEATHER_NAME } from '../sim/trip.js';
 import { companyParty, fixCompany, promote, setNext, nextStop, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf } from '../sim/squads.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
@@ -171,7 +172,7 @@ export class Hud {
     if (boss){ cardH = this.bossCard(g, run, boss, y0, cw); }
     else {
     // dungeon card
-    const l2 = wrap(run.deathmarkOn ? (run.d.lastFloor ? 'Deathmark on this floor' : 'Deathmark below') : `Lv ${run.level}  ·  ${run.bossName} waits`, cw - 16); cardH = 40 + l2.length*10;
+    const l2 = wrap(run.deathmarkOn ? (run.d.lastFloor ? 'Deathmark on this floor' : 'Deathmark below') : `Lv ${run.level}  ·  ${run.bossName} waits${run.weather ? '  ·  ' + WEATHER_NAME[run.weather.k] : ''}`, cw - 16); cardH = 40 + l2.length*10;
     panel(g, 4, y0 + 8, cw, cardH, run.name.toUpperCase());
     const gl = 'GRADE ' + roman(run.grade), fl = textWidth(gl) + textWidth(`  ·  FLOOR ${run.floorIdx + 1} OF ${run.floors}`) <= cw - 16 ? `·  FLOOR ${run.floorIdx + 1} OF ${run.floors}` : `·  F${run.floorIdx + 1}/${run.floors}`;
     T(g, gl, 12, y0 + 18, GOLD); T(g, fl, 12 + textWidth(gl) + 6, y0 + 18, DIM);
@@ -1261,6 +1262,7 @@ export class Hud {
     panel(g, x, y, w, h, 'SINCE YOU LEFT'); closeBtn();
     const won = Rp.log.filter(e => e.won).length; let ly = y + 12;
     ly = para(`Away ${Rp.hours < 1 ? Math.round(Rp.hours*60) + ' minutes' : Rp.hours.toFixed(1) + ' hours'}  ·  ${Rp.days} in-game day${Rp.days === 1 ? '' : 's'}`, x + 10, ly, w - 40, GOLD) + 2;
+    if (Rp.lived && Rp.lived < Rp.hours - .05) ly = para(`The realm lived ${Rp.lived.toFixed(1)} of those hours: time away slows after 8 hours, and again after 2 days.`, x + 10, ly, w - 20, FAINT) + 2;
     ly = para(`${Rp.log.length} contract${Rp.log.length === 1 ? '' : 's'}, ${won} cleared  ·  +${Rp.gold.toLocaleString('en')} gold  ·  +${Rp.renown.toLocaleString('en')} renown${Rp.rank ? `  ·  now rank ${Rp.rank}` : ''}`, x + 10, ly, w - 20, CREAM) + 4;
     if (Rp.levels.length) ly = para(Rp.levels.map(([n, a, b]) => `${n} ${a} > ${b}`).join('  ·  '), x + 10, ly, w - 20, GREEN) + 4;
     const fallen = Rp.log.flatMap(e => e.fallen || []); if (fallen.length) ly = para(`Lost in Deathmark battles: ${fallen.join(', ')}`, x + 10, ly, w - 20, RED) + 4;

@@ -20,7 +20,7 @@ const PENNANT = [['#2a4a7a', '#e8d070'], ['#6a2a2a', '#f0e0c0'], ['#2a5a3a', '#e
 export const squadCap = g => Math.min(4, 1 + ((g.rooms || {}).barracks || 0));
 const REST = {Push: 1.5, Balanced: 3, Protect: 5};
 /* the share of a squad's gold that goes to the guild (tuned so the guild's gold per day matches iq-m5-011's) */
-export const SQ_TUNE = {share: .1};
+export const SQ_TUNE = {share: .1, renown: .25};      // and a quarter of the renown, so the squads never outpace the Company (28 Oct)
 
 export function fixSquads(g){
   const S = g.squads || (g.squads = {});
@@ -114,7 +114,7 @@ export function squadsHour(g, know){
 function settleSquad(g, q, know){
   const T = q.trip, site = siteById(T.site), names = T.party.filter(n => g.heroes[n]); T.settled = true; if (names.length < 2) return;
   const opts = contractOpts(g, site, T.ent), gs = startOf(g, site, names); gs.mods = null;
-  const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id; res.squadName = q.name;
+  const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id; res.squadName = q.name; res.renownShare = SQ_TUNE.renown;
   // a squad's kills count half towards the Bestiary: the chapters are the Company's to earn
   const M = res.result.monsters; if (M && M.kills) for (const k in M.kills) M.kills[k] = Math.round(M.kills[k] / 2);
   const R = g.realm, before = new Set(R.feed), applied = g.applied, gold0 = g.gold, rn0 = R.renown;
