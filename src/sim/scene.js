@@ -1,0 +1,225 @@
+/* Event scenes (the user, 28 Oct: "any quest small or otherwise should have a small instance map of the event, where
+   i'm brought to an area view like i would to a dungeon ... bandits ambushing then a instance area appears where it
+   happens and resolves ... not just a text line in the log. unless it's like finding gold on the ground").
+
+   Every road event with people or beasts in it (and every story arc's road step) is played out on a small piece of
+   the road: the area is built from the country it happens in (the verge, the trees, a ford, a shrine, a camp, a
+   ruined chapel, a mountain pass, the fen), the people in it stand where they would, and the Company walks up the road
+   into it. A fight is fought on the combat engine (sim/run.js newScene/sceneStep); anything else is staged in beats:
+   who walks where, who says what (heroes in their own voices), who kneels, digs or pushes. Weather-only lines (fog,
+   frost, an ash squall) and small finds stay text.
+
+   Like a raid, a scene is settled from its own seed when the Company sets out (sim/events.js roadEvents), so watching
+   it changes nothing: the view replays it in step with the hall clock while the Company stands on the road. The
+   fight's hurts are what the party carries on (T.mods.hp); nobody dies in a scene (the downed are got up after).
+   Seeded, deterministic; the area is sim data (the paths and the fight use it), its look is drawn by view/world.js. */
+import { T } from './dungeon.js';
+import { rng, hashSeed } from './rng.js';
+
+export const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
+export const SW = 46, SH = 32;      // big enough that the edge of the world is seldom on screen
+/* the 3D things (view/propart.js) and their footprints; low ones are painted into the ground */
+const FOOT = {cross: [2, 2], gallows: [2, 3], wagon: [2, 1], haywain: [2, 1], handcart: [1, 1], woodstack: [1, 1], haystack: [1, 1], shed: [2, 1], hedge: [1, 1], hedgetall: [1, 1],
+  fence: [1, 1], paling: [1, 1], wall_lo: [1, 1], wall_post: [1, 1], grave: [1, 1], well: [1, 1], statue_small: [1, 1], yew: [1, 1], fruittree: [1, 1], flowerbed: [1, 1], bench: [1, 1], strongbox: [1, 1], cargo: [1, 1], trough: [2, 1]};
+const LOW = new Set(['hedge', 'fence', 'paling', 'wall_lo', 'grave', 'flowerbed']);
+const SOFT = new Set(['f_fern', 'f_flowers', 'f_weeds', 'f_weeds2', 'f_reeds', 'f_bedroll', 'f_rubble', 'f_gold', 'f_bucket', 'f_hay', 'f_dead', 'f_dead_looted', 'f_bones']);
+
+/* ------------------------------------------------------------------ the area */
+/* map: road | woods | camp | ford | bridge | shrine | crossroads | ruin | pass | fen | farm | battle | barn
+   land: {terrain, region}; night: a fire is lit at a camp */
+export function buildArea(seed, map, land){
+  const W = SW, H = SH, r = rng(hashSeed('area', seed, map));
+  const tiles = new Uint8Array(W*H).fill(T.FLOOR), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(2), sky = new Uint8Array(W*H).fill(1), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
+  const props = [], decals = [], objs = [], at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
+  const terrain = (land && land.terrain) || 'farm', region = (land && land.region) || 'vellmarch';
+  const snowy = region === 'frostspine' || terrain === 'peaks', ashy = region === 'cinder' || terrain === 'ash', fen = region === 'gloamfen' || terrain === 'marsh' || map === 'fen';
+  const ground = snowy || ashy ? SFK.sand : SFK.grass; fk.fill(ground);
+  // the road: two cells wide, wandering a little, from the left edge (where the Company comes in) to the right
+  const s0 = r.range(0, 6), mid = Math.floor(W/2), ry = x => Math.round(H/2 - 1 + Math.sin(x*.21 + s0)*1.3 + (map === 'crossroads' && x > mid ? 0 : 0));
+  const road = new Uint8Array(W*H);
+  for (let x = 0; x < W; x++){ const y = ry(x); for (const yy of [y, y + 1]){ const i = at(x, yy); if (i >= 0){ road[i] = 1; fk[i] = map === 'pass' || snowy ? SFK.sand : SFK.sand; } } }
+  if (map === 'crossroads') for (let y = 0; y < H; y++) for (const xx of [mid, mid + 1]){ const i = at(xx, y); road[i] = 1; fk[i] = SFK.sand; }
+  const onRoad = (x, y) => { const i = at(x, y); return i >= 0 && road[i]; };
+  const roadD = (x, y) => { let d = 99; for (let k = -4; k <= 4; k++){ const xx = x + k; if (xx < 0 || xx >= W) continue; const yy = ry(xx); d = Math.min(d, Math.hypot(k, Math.max(0, yy - y, y - yy - 1))); }
+    if (map === 'crossroads') d = Math.min(d, Math.max(0, mid - x, x - mid - 1)); return d; };
+  const put = (type, x, y, o) => { const i = at(x, y); if (i < 0 || used[i] || tiles[i] !== T.FLOOR || (road[i] && !(o && o.road))) return null;
+    const p = {type, x: x + .5, y: y + .5}; if (!SOFT.has(type)){ p.solid = true; block[i] = 1; } if (o && o.light) p.light = o.light; used[i] = 1; props.push(p); return p; };
+  const obj = (type, x, y, v, o) => { const [w, h] = FOOT[type] || [1, 1];
+    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0 || used[i] || tiles[i] !== T.FLOOR || (road[i] && !(o && o.road))) return null; }
+    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 1; if (!(o && o.walk)) block[i] = 1; }
+    const q = {type, v: v | 0, x, y, w, h}; if (LOW.has(type)) q.low = true; objs.push(q); return q; };
+  const decal = (type, x, y) => decals.push({c: x, r: y, type});
+  const water = (x, y) => { const i = at(x, y); if (i < 0 || road[i]) return; tiles[i] = T.WATER; used[i] = 1; };
+  const wall = (x, y) => { const i = at(x, y); if (i < 0 || road[i]) return; tiles[i] = T.VOID; used[i] = 1; wk[i] = 2; };
+  const spots = {};
+  // the set piece, beside the road at the middle
+  const sideY = (x, k) => ry(x) + (k < 0 ? k : k + 1);           // k cells off the road: negative above (north), positive below
+  if (map === 'ford' || map === 'bridge'){
+    // a stream across the road: the road fords it on stepping stones, or crosses on planks
+    for (let y = 0; y < H; y++){ const xc = mid + Math.round(Math.sin(y*.5 + s0)*.8); for (const xx of [xc - 1, xc, xc + 1]){ const i = at(xx, y); if (i < 0) continue;
+      if (road[i]){ if (map === 'bridge') fk[i] = SFK.plank; else decal('d_puddle', xx, y); } else water(xx, y); } }
+    for (let k = 0; k < 8; k++){ const y = r.int(0, H - 1), xx = mid + r.int(-3, 3); if (!onRoad(xx, y) && tiles[at(xx, y)] === T.FLOOR) put('f_reeds', xx, y); }
+    spots.set = [mid + .5, ry(mid) + 1];
+  }
+  if (map === 'shrine'){ const y = sideY(mid, -3); obj('cross', mid, y - 1, 0); put('f_flowers', mid - 1, y); put('f_flowers', mid + 2, y); decal('d_weeds', mid + 1, y + 1); spots.set = [mid + 1, y + 1.6]; }
+  if (map === 'crossroads'){ const y = sideY(mid - 3, -3); obj('gallows', mid - 4, y - 2, 0); decal('d_bones', mid - 3, y + 1); spots.set = [mid - 2.5, y + 1.6]; }
+  if (map === 'camp' || map === 'barn'){ const cy = sideY(mid, 4), cx = mid;
+    for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 3; x <= cx + 3; x++){ const i = at(x, y); if (i >= 0 && !road[i]){ fk[i] = SFK.sand; used[i] = 0; } }
+    if (map === 'camp'){ put('campfire', cx, cy, {light: 1}); for (const [dx, dy] of [[-2, -1], [2, -1], [-2, 1], [2, 1]]) put('f_bedroll', cx + dx, cy + dy); obj('woodstack', cx + 3, cy - 2, 0); put('f_sacks', cx - 3, cy + 2); }
+    else { obj('shed', cx - 1, cy + 2, 1); obj('haystack', cx + 2, cy + 2, 0); obj('haystack', cx + 3, cy + 1, 1); put('f_hay', cx - 2, cy); obj('trough', cx - 3, cy - 1, 0); }
+    spots.set = [cx + .5, cy - .5]; spots.camp = [cx + .5, cy + .5]; }
+  if (map === 'ruin'){ const y0 = sideY(mid, -9), x0 = mid - 3;
+    for (let y = y0; y < y0 + 7; y++) for (let x = x0; x < x0 + 8; x++){ const edge = x === x0 || y === y0 || x === x0 + 7 || y === y0 + 6, i = at(x, y); if (i < 0) continue;
+      if (edge && !(y === y0 + 6 && (x === x0 + 3 || x === x0 + 4)) && r() < .82) wall(x, y); else { fk[i] = SFK.flag; if (!edge && r() < .25) decal(r.pick(['d_rubble', 'd_moss', 'd_crack', 'd_leaves']), x, y); } }
+    put('f_altar', x0 + 3, y0 + 1); put('f_rubble', x0 + 1, y0 + 4); put('f_rubble', x0 + 6, y0 + 2); put('f_urn_broken', x0 + 6, y0 + 4);
+    for (let k = 0; k < 4; k++) obj('grave', x0 - 2 + k*3, y0 + 8 + (k & 1), k);
+    spots.set = [x0 + 3.5, y0 + 2.6]; spots.door = [x0 + 3.5, y0 + 6.5]; }
+  if (map === 'pass'){ for (let x = 0; x < W; x++){ const y = ry(x); for (let yy = 0; yy < H; yy++){ if (yy < y - 4 - Math.round(Math.sin(x*.7 + s0)*1.5) || yy > y + 5 + Math.round(Math.cos(x*.6 + s0)*1.5)) wall(x, yy); } }
+    for (let k = 0; k < 10; k++){ const x = r.int(1, W - 2), y = ry(x) + r.pick([-3, -2, 3, 4]); put(r() < .6 ? 'boulder' : 'f_rubble', x, y); }
+    spots.set = [mid + .5, ry(mid) - 2]; }
+  if (map === 'fen' || fen && map === 'road'){ for (let k = 0; k < 9; k++){ const cx = r.int(2, W - 3), cy = r.int(1, H - 2); if (roadD(cx, cy) < 3) continue; const rr = r.range(1.2, 2.6);
+      for (let y = Math.floor(cy - rr); y <= cy + rr; y++) for (let x = Math.floor(cx - rr); x <= cx + rr; x++) if (Math.hypot(x - cx, y - cy) < rr && roadD(x, y) >= 2) water(x, y); }
+    for (let k = 0; k < 22; k++){ const x = r.int(0, W - 1), y = r.int(0, H - 1); if (roadD(x, y) >= 1.5) put('f_reeds', x, y); } }
+  if (map === 'farm'){ for (let x = 1; x < W - 1; x++){ if (r() < .8) obj(x % 9 === 4 ? 'wall_post' : r() < .5 ? 'hedge' : 'fence', x, ry(x) - 2, x); if (r() < .7) obj(r() < .5 ? 'hedge' : 'fence', x, ry(x) + 3, x + 1); }
+    for (let y = sideY(mid, 5); y < Math.min(H, sideY(mid, 5) + 5); y++) for (let x = mid - 6; x < mid + 6; x++){ const i = at(x, y); if (i >= 0 && !used[i]){ fk[i] = SFK.sand; if ((x + y) % 2 === 0) decal('d_dirt', x, y); } }
+    obj('haystack', mid - 8, sideY(mid, -6), 0); obj('haywain', mid + 5, sideY(mid, -5), 0); spots.set = [mid + .5, ry(mid) + 1]; }
+  if (map === 'battle'){ for (let k = 0; k < 26; k++){ const x = r.int(1, W - 2), y = r.int(1, H - 2); if (roadD(x, y) < 1.5) continue; const q = r();
+      if (q < .35) decal('d_bones', x, y); else if (q < .55) put('f_rubble', x, y); else if (q < .7) put('f_dead_looted', x, y); else if (q < .78) put('f_standard', x, y); else decal('d_weeds', x, y); }
+    spots.set = [mid + .5, sideY(mid, -2)]; }
+  if (map === 'woods') spots.set = [mid + .5, ry(mid) + 1];
+  // the country round about: trees, ferns, stumps, rocks, flowers; thicker in woods, thin in the pass and the fen
+  const dens = {woods: .2, road: .12, camp: .14, shrine: .1, crossroads: .08, ford: .1, bridge: .1, ruin: .1, pass: .05, fen: .05, farm: .03, battle: .04, barn: .06}[map] ?? .1;
+  const tree = () => snowy ? r.pick(['f_pine_snow', 'f_pine_snow', 'f_pine']) : terrain === 'peaks' ? r.pick(['f_pine', 'f_pine', 'f_tree']) : ashy ? r.pick(['f_stump', 'f_tree2', 'f_stump']) : r.pick(['f_tree', 'f_tree2', 'f_tree', 'f_pine']);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (used[i] || tiles[i] !== T.FLOOR || road[i]) continue; const d0 = roadD(x, y);
+    if (d0 < (map === 'woods' ? 2 : 3)) { if (r() < .05) decal(r.pick(['d_weeds', 'd_leaves', 'd_mud']), x, y); continue; }
+    // where the scene plays out (the middle of the road and a few cells either side) the trees stand back, so nothing in
+    // it is hidden behind a trunk; further off the country is as thick as it is
+    const open = Math.abs(x - mid) < 10 && d0 < 6 ? .25 : 1;
+    const q = r(); if (q < dens*open) put(tree(), x, y);
+    else if (q < dens + .025) put(r.pick(['f_fern', 'f_fern', 'f_stump', 'boulder', 'f_flowers', 'f_weeds2']), x, y);
+    else if (q < dens + .08) decal(snowy ? r.pick(['d_snow0', 'd_snow1', 'd_snow2']) : ashy ? r.pick(['d_ash', 'd_dirt']) : r.pick(['d_weeds', 'd_leaves', 'd_moss', 'd_dirt']), x, y); }
+  for (let x = 0; x < W; x++) if (r() < .3){ const y = ry(x) + (r() < .5 ? 0 : 1); decal(snowy ? 'd_snow1' : ashy ? 'd_ash' : r.pick(['d_mud', 'd_dirt', 'd_puddle']), x, y); }
+  // where people stand: the way in and out, the middle of the road, the verges, cover by the road for an ambush
+  spots.start = [7.5, ry(7) + 1]; spots.end = [W - 7.5, ry(W - 8) + 1]; spots.mid = [mid + .5, ry(mid) + 1];
+  spots.set = spots.set || spots.mid;
+  spots.north = [mid + .5, ry(mid) - 2.5]; spots.south = [mid + .5, ry(mid) + 3.5];
+  const cover = []; for (let y = 1; y < H - 1; y++) for (let x = mid - 7; x < mid + 8; x++){ const i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR || block[i] || road[i]) continue; const d0 = roadD(x, y); if (d0 >= 2 && d0 < 5.5) cover.push([x + .5, y + .5]); }
+  r.shuffle(cover); spots.cover = cover.slice(0, 16);
+  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map,
+    bg: snowy ? '#3c4048' : ashy ? '#2a2420' : fen ? '#18241c' : '#1c2816',
+    rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road};
+  return d;
+}
+
+/* ------------------------------------------------------------------ the scenes */
+/* what each road event looks like when it happens. map: the area; foes: who fights ({kind, n} or a function of the
+   outcome); npcs: the people in it ({look, at, name}); beats: the staging, by outcome (ok / bad / 0, 1 for weighted
+   outcomes / any). A beat: ['walk', spot] the Company goes there; ['say', who, line]; ['act', who, kind, secs];
+   ['npc', i, spot] someone moves; ['wait', secs]; ['fx', kind, spot]; ['fight'] the fight starts; ['duel'] single
+   combat; ['flee', i] someone runs off. who: hero (the one the event falls to), cleric, lead, other, npc0, npc1... */
+const B = (...a) => a;
+export const SCENES = {
+  ambush: {map: 'woods', foes: c => [{kind: c.cult ? 'cultist' : 'bandit', n: 3 + (c.grade >= 4 ? 1 : 0) + (c.grade >= 7 ? 1 : 0)}],
+    beats: {any: [B('walk', 'mid'), B('say', 'npc', 'Now! Take them!'), B('fight'), B('say', 'lead', 'Anyone hurt? Check the packs.'), B('say', 'other', 'They knew we were coming.')]}},
+  wolves: {map: 'camp', night: true, foes: c => [{kind: 'wolf', n: c.luck > 0 ? 3 : 4 + (c.grade >= 5 ? 1 : 0)}],
+    beats: {ok: [B('walk', 'camp'), B('say', 'hero', 'Eyes in the trees. Stay close.'), B('fight', {flee: .25}), B('say', 'hero', 'They will not be back tonight.')],
+      bad: [B('walk', 'camp'), B('wait', 2), B('say', 'other', 'Is the fire low?'), B('fight', {surprise: true}), B('say', 'cleric', 'Hold still. Let me see the bite.')]}},
+  bear: {map: 'woods', foes: c => c.luck > 0 ? [] : [{kind: 'bear', n: 1}], npcs: c => c.luck > 0 ? [{look: 'bear', at: 'set'}] : [],
+    beats: {ok: [B('walk', 'mid'), B('say', 'hero', 'Easy... nobody move.'), B('say', 'hero', 'Back. One step at a time.'), B('npc', 0, 'south'), B('wait', 2), B('say', 'other', 'I did not breathe the whole time.')],
+      bad: [B('walk', 'mid'), B('say', 'hero', 'Easy... nobody move.'), B('fight', {flee: .6}), B('say', 'lead', 'Up the bank! Now she is gone.')]}},
+  highwayman: {map: 'road', foes: () => [{kind: 'highwayman', n: 1, at: 'set'}],
+    beats: {any: [B('walk', 'mid'), B('say', 'foe0', 'Your best blade against mine. Purses on it.'), B('say', 'hero', 'Your best blade, then.'), B('duel'), B('say', 'other', 'What a fight. Who taught him that?')]}},
+  banditcamp: {map: 'camp', night: true, foes: c => c.luck > 0 ? [{kind: 'bandit', n: 3, at: 'camp', asleep: true}] : [], npcs: c => c.luck > 0 ? [] : [{look: 'tf_man_b', at: 'camp'}, {look: 'tf_man_c', at: 'camp'}],
+    beats: {ok: [B('walk', 'north'), B('say', 'hero', 'Campfires. Quiet now.'), B('say', 'lead', 'On my word. Now!'), B('fight'), B('act', 'hero', 'rummage', 3), B('say', 'hero', 'A merchant\'s strongbox. Still locked.')],
+      bad: [B('walk', 'north'), B('say', 'hero', 'Campfires. Quiet now.'), B('say', 'lead', 'Too many of them. Round, slowly.'), B('walk', 'end')]}},
+  rivalblock: {map: 'road', foes: c => c.branch === 1 ? [{kind: 'rival', n: 3, at: 'set'}] : [], npcs: c => c.branch === 1 ? [] : [{look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}],
+    beats: {0: [B('walk', 'mid'), B('say', 'npc0', 'Road\'s closed. Go round.'), B('say', 'lead', 'Out of our way.'), B('say', 'npc1', 'Make us.'), B('say', 'lead', 'Not worth it. Round we go.'), B('walk', 'end')],
+      1: [B('walk', 'mid'), B('say', 'foe0', 'Road\'s closed, Ironquill.'), B('say', 'lead', 'Out of our way.'), B('fight', {fists: true, flee: .5}), B('say', 'other', 'Their guild will hear of this.')]}},
+  deserters: {map: 'road', foes: c => c.branch === 1 ? [{kind: 'deserter', n: 3, at: 'set'}] : [], npcs: c => c.branch === 1 ? [] : [{look: 'tf_beggar', at: 'set'}, {look: 'tf_man_d', at: 'set'}, {look: 'tf_man_a', at: 'set'}],
+    beats: {0: [B('walk', 'mid'), B('say', 'npc0', 'Bread? Anything? We have not eaten in days.'), B('say', 'hero', 'Here. Eat something.'), B('act', 'hero', 'rummage', 2), B('say', 'npc1', 'Bless you. Bless your guild.'), B('npc', 0, 'south')],
+      1: [B('walk', 'mid'), B('say', 'foe0', 'Bread? Anything?'), B('say', 'hero', 'Here. Eat something.'), B('say', 'foe1', 'We will take the packs too!'), B('fight', {fists: true, flee: .4}), B('say', 'lead', 'Run, then. And do not come back.')]}},
+  wreck: {map: 'road', foes: () => [{kind: 'looter', n: 3, at: 'set'}], npcs: () => [{look: 'tf_farmer', at: 'north', name: 'Carter'}], props: [['f_cart', 'set'], ['f_crate_broken', 'set'], ['f_sacks', 'set']],
+    beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'Help! They are taking everything!'), B('say', 'hero', 'Leave that cart alone!'), B('fight', {flee: .4}), B('say', 'npc0', 'Thank you. It is not much, but take it.')]}},
+  // staged: no fight
+  shrine: {map: 'shrine', beats: {any: [B('walk', 'set'), B('say', 'lead', 'A shrine. Let us pray a moment.'), B('act', 'all', 'pray', 4), B('say', 'cleric', 'Light keep the road behind us.'), B('say', 'other', 'I feel lighter. Strange.')]}},
+  pedlar: {map: 'road', npcs: () => [{look: 'tf_merchant', at: 'set'}], props: [['f_cart', 'set']],
+    beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'Draughts! Fresh draughts! Good for what ails you!'), B('say', 'hero', 'How fresh?'), B('say', 'npc0', 'Brewed this week. Mostly.'), B('act', 'hero', 'rummage', 2), B('say', 'hero', 'Fresh draughts, cheap. Sold.')]}},
+  lost: {map: 'woods', npcs: () => [{look: 'tf_woman_c', at: 'cover', name: 'Lost traveller'}],
+    beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'Hello? Is someone there? I cannot find the road.'), B('npc', 0, 'mid'), B('say', 'hero', 'This way, friend. The road is safe.'), B('say', 'npc0', 'I have been walking in circles since dawn.'), B('npc', 0, 'end')]}},
+  rivals: {map: 'road', npcs: () => [{look: 'rival', at: 'end'}, {look: 'rival', at: 'end'}, {look: 'rival', at: 'end'}],
+    beats: {any: [B('npc', 0, 'start'), B('npc', 1, 'start'), B('npc', 2, 'start'), B('walk', 'mid'), B('say', 'npc0', 'Ironquill.'), B('say', 'lead', 'Another guild. Keep walking.'), B('walk', 'end')]}},
+  master: {map: 'camp', night: true, npcs: () => [{look: 'tf_smith', at: 'camp'}],
+    beats: {any: [B('walk', 'camp'), B('say', 'lead', 'A craftsman, travelling alone?'), B('say', 'npc0', 'Sit. The fire is big enough for all.'), B('say', 'npc0', 'I have worked steel forty years.'), B('say', 'hero', 'Our hall has a forge, if you want work.')]}},
+  book: {map: 'road', npcs: () => [{look: 'tf_elder', at: 'set', name: 'Hermit'}],
+    beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'You. Yes, you. This is yours now.'), B('act', 'hero', 'rummage', 2), B('say', 'hero', 'A skill book! Thank you, old one.'), B('say', 'npc0', 'Read it slowly.'), B('npc', 0, 'south')]}},
+  shelter: {map: 'barn', npcs: () => [{look: 'tf_farmer', at: 'camp'}, {look: 'tf_woman_a', at: 'camp'}, {look: 'tf_child_a', at: 'camp'}],
+    beats: {any: [B('walk', 'camp'), B('say', 'lead', 'In here, quick, out of this.'), B('say', 'npc0', 'Come in, come in. There is bread.'), B('say', 'npc1', 'You heard about the mill? Terrible business.'), B('say', 'other', 'What business?'), B('wait', 2)]}},
+  mud: {map: 'farm', npcs: () => [{look: 'tf_farmer', at: 'set', name: 'Carter'}], props: [['f_cart', 'set']],
+    beats: {ok: [B('walk', 'set'), B('say', 'npc0', 'Stuck to the axles. Two hours now.'), B('say', 'hero', 'Put your back into it!'), B('act', 'hero', 'smash', 3), B('fx', 'dust', 'set'), B('say', 'npc0', 'Ha! She is out! I will tell this for years.')],
+      bad: [B('walk', 'set'), B('say', 'npc0', 'Stuck to the axles. Two hours now.'), B('say', 'hero', 'Put your back into it!'), B('act', 'hero', 'smash', 3), B('say', 'hero', 'It will not budge. Unload it.'), B('act', 'all', 'rummage', 4)]}},
+  wisps: {map: 'fen', night: true, beats: {ok: [B('walk', 'mid'), B('fx', 'wisp', 'south'), B('say', 'other', 'Lights, out on the water...'), B('say', 'hero', 'Marsh-fire. Stay on the causeway.')],
+    bad: [B('walk', 'mid'), B('fx', 'wisp', 'south'), B('say', 'other', 'Lights, out on the water...'), B('say', 'lead', 'Someone with a lantern? This way.'), B('walk', 'south'), B('say', 'hero', 'We are lost. Wonderful.')]}},
+  rockfall: {map: 'pass', beats: {ok: [B('walk', 'mid'), B('say', 'hero', 'Back! The slope!'), B('walk', 'start'), B('fx', 'rocks', 'mid'), B('say', 'other', 'That was where we stood.')],
+    bad: [B('walk', 'mid'), B('fx', 'rocks', 'mid'), B('say', 'lead', 'Back! The slope!'), B('act', 'all', 'smash', 3), B('say', 'other', 'We climb round. Slowly.')]}},
+  toll: {map: 'road', npcs: () => [{look: 'tf_guard', at: 'set'}, {look: 'tf_guard_b', at: 'set'}, {look: 'tf_noble_m', at: 'north'}],
+    beats: {ok: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'hero', 'A toll? On this road?'), B('say', 'hero', 'You know whose banner this is?'), B('say', 'npc2', 'Let them through. Let them through!')],
+      bad: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'hero', 'A toll? On this road?'), B('say', 'npc0', 'Pay or turn round.'), B('act', 'lead', 'rummage', 2), B('say', 'lead', 'Not worth the blood.')]}},
+  escort: {map: 'road', npcs: () => [{look: 'tf_merchant', at: 'start', name: 'Merchant'}, {look: 'tf_porter', at: 'start'}], props: [['f_wagon', 'start']],
+    beats: {any: [B('say', 'npc0', 'You go our way? Under your banner, we pay.'), B('say', 'lead', 'We go your way. Stay close.'), B('npc', 0, 'end'), B('npc', 1, 'end'), B('walk', 'end')]}},
+  pilgrims: {map: 'road', npcs: () => [{look: 'tf_nun', at: 'start'}, {look: 'tf_priest', at: 'start'}, {look: 'tf_elder', at: 'start'}, {look: 'tf_woman_b', at: 'start'}],
+    beats: {any: [B('say', 'npc1', 'Walk with us a while.'), B('npc', 0, 'mid'), B('npc', 1, 'mid'), B('npc', 2, 'mid'), B('npc', 3, 'mid'), B('walk', 'mid'), B('act', 'cleric', 'pray', 4), B('say', 'cleric', 'Light go with you all.'), B('say', 'npc0', 'And with you.')]}},
+  hurtknight: {map: 'road', npcs: () => [{look: 'hurt', at: 'set'}],
+    beats: {any: [B('walk', 'set'), B('say', 'npc0', 'Help... a crossbow, from the trees.'), B('say', 'cleric', 'Easy. Let me see the wound.'), B('act', 'cleric', 'pray', 4), B('fx', 'heal', 'set'), B('say', 'npc0', 'My house will hear of this. I swear it.')]}},
+  chapel: {map: 'ruin', beats: {ok: [B('walk', 'door'), B('say', 'hero', 'Someone hid something here.'), B('walk', 'set'), B('act', 'hero', 'pry', 3), B('fx', 'gold', 'set'), B('say', 'hero', 'A smuggler\'s purse! Under the flag.')],
+    bad: [B('walk', 'door'), B('say', 'hero', 'Someone hid something here.'), B('walk', 'set'), B('act', 'hero', 'pry', 3), B('say', 'hero', 'Owls. Only owls.')]}},
+  hanged: {map: 'crossroads', night: true, npcs: () => [{look: 'shade', at: 'set'}],
+    beats: {ok: [B('walk', 'mid'), B('say', 'other', 'Something is standing at the crossroads.'), B('say', 'hero', 'Rest. Your road is done.'), B('act', 'hero', 'pray', 4), B('fx', 'heal', 'set'), B('flee', 0)],
+      bad: [B('walk', 'mid'), B('say', 'other', 'Something is standing at the crossroads.'), B('act', 'hero', 'pray', 3), B('say', 'hero', 'It will not go. Walk on. Do not look back.'), B('npc', 0, 'mid'), B('walk', 'end')]}},
+  wedding: {map: 'farm', npcs: () => [{look: 'tf_woman_d', at: 'set'}, {look: 'tf_man_a', at: 'set', name: 'Groom'}, {look: 'tf_bard', at: 'north', name: 'Fiddler'}, {look: 'tf_child_b', at: 'set'}, {look: 'tf_farmer', at: 'set', name: 'Bride\'s father'}],
+    beats: {any: [B('walk', 'mid'), B('say', 'npc4', 'A wedding! Come, you are our guests!'), B('say', 'lead', 'A wedding! We are guests!'), B('act', 'all', 'dance', 5), B('say', 'npc0', 'May your roads be dry!'), B('say', 'other', 'I have not danced in a year.')]}},
+  ford: {map: 'ford', beats: {ok: [B('walk', 'set'), B('say', 'other', 'The ford is in spate.'), B('say', 'hero', 'Rope. I go first.'), B('act', 'hero', 'smash', 3), B('walk', 'end')],
+    bad: [B('walk', 'set'), B('say', 'other', 'The ford is in spate.'), B('say', 'hero', 'My pack! The draughts!'), B('fx', 'splash', 'set'), B('say', 'lead', 'We wait for the water to drop.'), B('wait', 3)]}},
+  waystone: {map: 'road', props: [['boulder', 'set']], beats: {any: [B('walk', 'set'), B('say', 'lead', 'Cult marks. Scrub them off.'), B('act', 'all', 'rummage', 4), B('say', 'hero', 'The marks go on. A mile that way.')]}},
+  rivalcamp: {map: 'camp', npcs: () => [{look: 'rival', at: 'camp'}, {look: 'rival', at: 'camp'}],
+    beats: {any: [B('walk', 'camp'), B('say', 'lead', 'Room at your fire?'), B('say', 'npc0', 'Always, for Ironquill.'), B('say', 'npc1', 'Trade you a map of the fen for news.'), B('say', 'hero', 'Done.')]}},
+  players: {map: 'road', npcs: () => [{look: 'tf_bard', at: 'set'}, {look: 'tf_man_c', at: 'set'}, {look: 'tf_woman_b', at: 'set'}], props: [['campfire', 'set']],
+    beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'Hear now the death of King Oswin!'), B('say', 'npc1', 'Alas! The Hollow takes me!'), B('fx', 'fire', 'set'), B('say', 'other', 'Real fire! Bravo!'), B('say', 'lead', 'Give them a coin.')]}},
+  courier: {map: 'road', npcs: () => [{look: 'tf_guard_b', at: 'set', name: 'Courier'}, {look: 'horse', at: 'set'}],
+    beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'My horse is lame. This letter must go on.'), B('say', 'hero', 'A letter for the next town? Gladly.'), B('act', 'hero', 'rummage', 2), B('say', 'npc0', 'The house will remember.')]}},
+  battlefield: {map: 'battle', beats: {any: [B('walk', 'mid'), B('say', 'lead', 'Old bones. Old war.'), B('act', 'hero', 'rummage', 3), B('say', 'other', 'Whose banner was that?'), B('say', 'hero', 'Nobody remembers.')]}},
+  defiled: {map: 'shrine', beats: {any: [B('walk', 'set'), B('say', 'cleric', 'This shrine was defiled.'), B('act', 'cleric', 'pray', 5), B('fx', 'heal', 'set'), B('say', 'lead', 'Clean again. Let them come back and see it.')]}},
+  hunter: {map: 'camp', night: true, npcs: () => [{look: 'tf_man_b', at: 'camp', name: 'Hunter'}, {look: 'dog', at: 'camp'}],
+    beats: {any: [B('walk', 'camp'), B('say', 'npc0', 'Venison. Too much for one.'), B('say', 'hero', 'Venison! Bless you.'), B('say', 'other', 'Best meal in a month.')]}},
+  seer: {map: 'road', npcs: () => [{look: 'tf_elder', at: 'set', name: 'Blind seer'}],
+    beats: {0: [B('walk', 'set'), B('say', 'npc0', 'Your hands, children. Let me see.'), B('say', 'npc0', 'You will laugh. The rest... will not.'), B('say', 'hero', 'Ha! Did you hear that?')],
+      1: [B('walk', 'set'), B('say', 'npc0', 'Your hands, children. Let me see.'), B('say', 'npc0', 'Glory. I see glory. Go on.'), B('say', 'other', 'Glory. She said glory.')]}},
+  dog: {map: 'road', npcs: () => [{look: 'dog', at: 'cover'}],
+    beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'hero', 'He likes you. Come on, boy.'), B('say', 'lead', 'We are not keeping a dog.'), B('npc', 0, 'end'), B('say', 'other', 'We are keeping the dog.')]}},
+  oldsoldier: {map: 'road', npcs: () => [{look: 'tf_elder', at: 'set', name: 'Old soldier'}],
+    beats: {any: [B('walk', 'set'), B('say', 'npc0', 'You are the guild. I know the look.'), B('say', 'npc0', 'A dungeon took my leg. Listen.'), B('say', 'hero', 'Tell us about it, old man.'), B('wait', 3)]}},
+  ferryman: {map: 'bridge', npcs: () => [{look: 'tf_sailor', at: 'set'}],
+    beats: {0: [B('walk', 'set'), B('say', 'hero', 'How much to cross?'), B('say', 'npc0', 'A fair coin and a long story.'), B('walk', 'end')],
+      1: [B('walk', 'set'), B('say', 'hero', 'How much to cross?'), B('say', 'npc0', 'Halfway over, the price goes up.'), B('say', 'lead', 'You will be remembered for this.'), B('walk', 'end')]}},
+  // story arcs on the road (sim/arcs.js), staged by arc
+  'arc:main1': {map: 'pass', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'Did you hear that?'), B('fx', 'ash', 'mid'), B('say', 'other', 'The gate. It breathed.'), B('say', 'lead', 'Sleep. We go on at dawn.')]}},
+  'arc:v_roots': {map: 'woods', npcs: () => [{look: 'tf_man_d', at: 'set', name: 'Woodcutter'}], beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'The old oak has roots that move.'), B('say', 'npc0', 'My brother went to look.'), B('say', 'hero', 'We will find him.')]}},
+  'arc:v_millers': {map: 'fen', npcs: () => [{look: 'tf_sailor', at: 'set', name: 'Boatman'}], beats: {any: [B('walk', 'set'), B('say', 'npc0', 'In. No charge.'), B('say', 'hero', 'Why so kind?'), B('say', 'npc0', 'You know why.'), B('walk', 'end')]}},
+  'arc:c_pyre': {map: 'pass', beats: {any: [B('walk', 'mid'), B('fx', 'ash', 'north'), B('say', 'hero', 'Smoke. Straight up into still air.'), B('say', 'lead', 'The Black Pyre. That way.')]}},
+  'arc:s_rime': {map: 'pass', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'Hm hm hmm... the skald\'s song.'), B('say', 'other', 'Hm hm hmm...'), B('walk', 'end')]}},
+  'arc:house_ashcombe': {map: 'road', npcs: () => [{look: 'tf_nun', at: 'start'}, {look: 'tf_priest', at: 'start'}, {look: 'tf_woman_a', at: 'start'}, {look: 'tf_elder', at: 'start'}],
+    beats: {any: [B('npc', 0, 'mid'), B('npc', 1, 'mid'), B('npc', 2, 'mid'), B('npc', 3, 'mid'), B('walk', 'end'), B('say', 'npc1', 'Sing, all of you! The saint goes home!')]}},
+  'arc:cult_preacher': {map: 'road', props: [['boulder', 'set']], beats: {any: [B('walk', 'set'), B('say', 'hero', 'Ash handprints. On every milestone.'), B('say', 'lead', 'Pointing east. So we go east.')]}},
+  'arc:rival_feud': {map: 'road', npcs: () => [{look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}],
+    beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'Ironquill. We have waited.'), B('say', 'lead', 'Then say it.'), B('say', 'npc0', 'Your hall will burn.'), B('say', 'lead', 'Come and try.'), B('walk', 'end')]}}
+};
+/* weather lines, trivial finds and passing moments stay text (the user's "unless it's like finding gold") */
+export const TEXT_ONLY = new Set(['ashsquall', 'fog', 'frost', 'shadow', 'pass', 'herbs', 'shoe', 'bridge']);
+export const sceneSpec = id => SCENES[id] || null;
+/* the title shown over a scene */
+export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE NIGHT', bear: 'A SHE-BEAR', highwayman: 'THE HIGHWAYMAN', banditcamp: 'BANDITS\' FIRES', rivalblock: 'THE ROAD BLOCKED',
+  deserters: 'DESERTERS', wreck: 'LOOTERS AT A WRECK', shrine: 'A WAYSIDE SHRINE', pedlar: 'A PEDLAR', lost: 'A LOST TRAVELLER', rivals: 'ANOTHER GUILD', master: 'A CRAFTSMAN\'S FIRE', book: 'THE HERMIT',
+  shelter: 'SHELTER FROM THE RAIN', mud: 'A WAGON IN THE MUD', wisps: 'LIGHTS ON THE FEN', rockfall: 'ROCKFALL', toll: 'A TOLL CHAIN', escort: 'MERCHANT WAGONS', pilgrims: 'PILGRIMS',
+  hurtknight: 'A WOUNDED KNIGHT', chapel: 'A ROOFLESS CHAPEL', hanged: 'THE GALLOWS CROSSROADS', wedding: 'A VILLAGE WEDDING', ford: 'THE FORD', waystone: 'CULT MARKS', rivalcamp: 'A SHARED FIRE',
+  players: 'TRAVELLING PLAYERS', courier: 'A COURIER', battlefield: 'AN OLD BATTLEFIELD', defiled: 'A DEFILED SHRINE', hunter: 'A HUNTER\'S FIRE', seer: 'THE BLIND SEER', dog: 'A STRAY DOG',
+  oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN'};
+export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || 'ON THE ROAD';

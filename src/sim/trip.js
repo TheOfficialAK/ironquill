@@ -4,7 +4,7 @@
    the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
    Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
 import { arcSites } from './arcs.js';
-import { roadEvents, fireRoad } from './events.js';
+import { roadEvents, fireRoad, fitScenes } from './events.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { speak } from './voices.js';
@@ -20,7 +20,7 @@ const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
 import { directorRoster, championSpec } from './monsters.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
-import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt } from './company.js';
+import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac } from './company.js';
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -135,7 +135,8 @@ export function tripStep(g){
     const site = dest ? siteById(dest) : qsite || pickContract(g, lv, null, placePt(place));
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
     const path = withNights(pathBetween(place, site.id, g), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names);
-    let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR;      // a detour on the way (sim/events.js)
+    let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)
+    fitScenes(events, end - g.clock);
     const pot = takeDraughts(g);
     const ent = pickEntrance(g, site);
     R.trip = {phase: 'out', kind: 'contract', from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: pot ? {pot} : {}, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
@@ -179,7 +180,8 @@ export function tripBack(g){
 /* set the Company on the road to a stop: party walks, carry are the wounded travelling with it */
 function moveTo(g, place, dest, party, carry, stand, why, asked){
   const R = g.realm, path = withNights(pathBetween(place, dest, g), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party);
-  let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR;
+  let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);
+  fitScenes(events, end - g.clock);
   R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why};
   payFare(g, path);
   R.feed.push({day: dayNo(g), text: `The Company sets out for ${placeName(dest)}${howGo(path)}${why ? `: ${why}` : asked ? ', as you asked' : ''}.`});
@@ -204,10 +206,14 @@ function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), te
 /* where the party is on the map now: [x, y, dx, dy] in map pixels, or null when it is at the hall or in a dungeon */
 export function partyAt(g){
   const T = g.realm && g.realm.trip; if (!T || (T.phase !== 'out' && T.phase !== 'back')) return null;
-  const p = T.path || tripPath(siteById(T.site)), ft = Math.max(0, Math.min(1, (g.clock - T.start) / Math.max(1, T.end - T.start))), at = legAt(T.legs, ft);
+  const p = T.path || tripPath(siteById(T.site)), ft = movedFrac(T, g.clock), at = legAt(T.legs, ft);
   return {f: at.l, p, back: T.phase === 'back' && !T.path, mode: at.mode};      // f: the share of the path's length reached; mode: on foot, by coach, boat or ship
 }
 export { startOf };
+export { movedFrac };
+/* the scene playing out on the Company's road right now, if any: {e, at} (at: clock seconds into it) */
+export function sceneNow(g){ const T = g.realm && g.realm.trip; if (!T || (T.phase !== 'out' && T.phase !== 'back')) return null;
+  for (const e of T.events || []) if (e.scene && e.firedAt != null && g.clock - e.firedAt < e.scene.time + 2) return {e, at: g.clock - e.firedAt}; return null; }
 
 /* the fare for coaches, boats and ships on a planned path, paid on setting out */
 function payFare(g, path){ if (path && path.fare > 0 && g.gold >= path.fare){ g.gold -= path.fare; } }

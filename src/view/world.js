@@ -216,7 +216,7 @@ export class WorldView {
     if (!this.cam) this.cam = [tx, ty]; else { this.cam[0] += (tx - this.cam[0]) * .08; this.cam[1] += (ty - this.cam[1]) * .08; }
     const ox = Math.round(W/2 - this.cam[0]), oy = Math.round(H*.47 - this.cam[1]);
     const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
-    g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H);
+    g.fillStyle = d.bg || '#07060a'; g.fillRect(0, 0, W, H);      // an outdoor scene stands on its own country, not in the dark
     const exp = run.explored, vis = run.visible, at = (c, r) => (c < 0 || r < 0 || c >= d.W || r >= d.H) ? 0 : d.tiles[r*d.W + c];
     const isFloor = (c, r) => { const t = at(c, r); return t === TILE.FLOOR || t === TILE.WATER || t === TILE.STAIRS || t === TILE.GATE; };
     const seenFloor = (c, r) => isFloor(c, r) && exp[r*d.W + c];
@@ -365,8 +365,8 @@ export class WorldView {
       const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'); const [x, y] = S(x0, y0);
       const dead = foe && !e.alive; const fade = dead ? this.dead.get(e.id) || 0 : 0; if (dead && fade > 1.2) return;
       add(x0 + y0, () => {
-        const sc = e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : 1;
-        g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2);
+        const sc = e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;
+        g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12;      // a shade on the road (sim/scene.js)
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
           const A = e.art(e._dir || 0, mv ? Math.floor(e.anim.walk*4) % 2 : 0); if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
         spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
@@ -395,7 +395,7 @@ export class WorldView {
           if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
           if (e.nameTag) this.labels.push({kind: 'name', x, y: top + 4, text: e.name, col: '#f2dca0', who: e.name});
           if (e.found && now - e.found < 2.6){ const k2 = (now - e.found) % .8 / .8; g.strokeStyle = `rgba(255,214,120,${(1 - k2).toFixed(2)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + k2*18, (8 + k2*18)*.5, 0, 0, 7); g.stroke(); }      // a hero just found by tapping their name      // the Company's heroes are named over their heads in the hall and in towns
-          if (!run.home && (!foe || e.aware || e.hp < e.maxHp)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
+          if ((!run.home || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
             g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(Math.round(x - w/2), top, Math.round(w*v), 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(Math.round(x - w/2), top + 1, Math.round(w*v), 1);
             if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } } }
       });

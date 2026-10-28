@@ -152,6 +152,40 @@ def quad(name, col, bony=False, tusks=False, w=30, h=22):
     for k in range(6): s.p(bx - 6 + r.randint(0, 12), by - 3 + r.randint(0, 4), col[0] if r.random() < .5 else col[2])
     reg(name, s, bx, h - 2)
 quad('mq_undead_hound', BONE, bony=True); quad('mq_beast_wolf', FUR); quad('mq_beast_boar', ['#8a6a5a', '#6a4a3e', '#4e342a', '#32221a'], tusks=True)
+BEAR = ['#8a6040', '#5a3a24', '#42291a', '#2e1e12']
+def bear(name, col=BEAR, w=30, h=22):
+    """a she-bear on all fours, facing right, on the wolf's frame and feet line (anchor 14, 20): a heavy body with the
+    shoulder hump, the head carried low, round ears, a short pale muzzle, thick short legs and no tail"""
+    s = S(w, h); r = random.Random(len(name) * 11)
+    bx, by = w // 2 - 1, h - 11
+    for lx in (bx - 6, bx + 1):                                                                  # the far legs, in shade
+        s.rect(lx, by + 3, 2, 6, col[3])
+    body = set(s.ell(bx - 2, by - 0.3, 9.5, 4.7, col[1]))
+    body |= set(s.ell(bx - 8, by - 0.6, 4.4, 4.2, col[1]))                                       # the rump
+    body |= set(s.ell(bx + 2, by - 3.0, 5.0, 4.2, col[1]))                                       # the hump over the shoulders
+    s.shade(sorted(body), col, 0, 1, 2)
+    for x in range(bx - 9, bx + 5): s.p(x, by + 4, col[2])                                       # the belly in shade
+    for lx in (bx - 10, bx + 4):                                                                 # the near legs, thick
+        s.rect(lx, by + 3, 3, 6, col[1]); s.rect(lx + 2, by + 4, 1, 4, col[2])
+        s.rect(lx, by + 8, 4, 1, col[3]); s.p(lx + 3, by + 8, BONE[2])                           # the paw and a claw
+    s.p(bx - 4, by + 8, BONE[3]); s.p(bx + 3, by + 8, BONE[3])
+    hd = s.ell(bx + 10.0, by + 0.2, 3.6, 3.1, col[1]); s.shade(hd, col, 0, 1, 2)                # the head, carried low
+    s.rect(bx + 12, by - 4, 2, 1, col[2]); s.p(bx + 12, by - 5, col[2])                          # round ears: the far one peeks out
+    s.rect(bx + 9, by - 6, 2, 1, col[0]); s.rect(bx + 8, by - 5, 4, 2, col[1])                   # and the near one,
+    s.p(bx + 8, by - 5, col[0]); s.p(bx + 10, by - 5, col[3]); s.p(bx + 10, by - 4, col[2])      # dark inside
+    for x in range(bx + 9, bx + 11): s.p(x, by - 3, col[1])                                          # the ear grows from the head
+    mz = [(x, y) for x in range(bx + 13, bx + 16) for y in range(by, by + 3)]                   # a short, pale muzzle
+    s.shade(mz, ['#b08a62', '#94704c', '#6e5034'], 0, 1, 2)
+    s.p(bx + 15, by, '#140c08'); s.p(bx + 14, by + 2, col[3]); s.p(bx + 15, by + 2, col[3])      # the nose, the mouth
+    s.p(bx + 12, by - 1, '#120a06'); s.p(bx + 12, by - 2, col[0])                                # a small dark eye under the brow
+    for x in sorted({xx for (xx, yy) in body}):                                                  # rim light along the back
+        if bx - 11 <= x <= bx + 4 and (x + r.randint(0, 2)) % 3: s.p(x, min(yy for (xx, yy) in body if xx == x), '#a87a52')
+    for k in range(10):                                                                          # shaggy fur
+        x, y = bx - 10 + r.randint(0, 15), by - 3 + r.randint(0, 6)
+        if (x, y) in body and (x, y - 1) in body and (x, y + 1) in body: s.p(x, y, col[0] if r.random() < .4 else col[2])
+    s.line(bx + 5, by - 1, bx + 6, by + 2, col[2])                                               # the shoulder's edge
+    reg(name, s, bx, h - 2)
+bear('mq_beast_bear')
 
 # ---------------- crawlers (low, many legs)
 def crawler(name, col, kind):

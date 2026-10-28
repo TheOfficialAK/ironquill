@@ -29,7 +29,7 @@ import { drawRelic } from './relicart.js';
 import { WEATHER_NAME } from '../sim/trip.js';
 import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
 import { known, loadout, skillOf, nextSkill, toggleSkill, SKILLS, RARE, TIER_WORD, DEED_WORD } from '../sim/skills.js';
-import { companyParty, fixCompany, promote, setNext, nextStop, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours } from '../sim/company.js';
+import { companyParty, fixCompany, promote, setNext, nextStop, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf } from '../sim/squads.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 
@@ -122,7 +122,7 @@ export class Hud {
   set modal(v){ const o = this._modal; this._modal = v; if (o === v || !this.anim) return;
     if (isSheet(v)) this.anim.sheet = isSheet(o) ? .35 : 0;                       // sheet to sheet: a shorter slide
     this.anim.out = isSheet(o) && !isSheet(v) ? {m: o, t: 0} : null; this.anim.tabKey = null; }
-  open(m){ this.modal = m; this.sel = null; }
+  open(m){ this.modal = m; this.sel = null; if (m) this.watchScene = false; }
   /* true while the hall map, or a sheet opened from it, is showing */
   get inHall(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'hallmap' || m.back === 'hallmap') return true; return false; }
   /* true while the town, or a sheet opened from it, is showing */
@@ -162,6 +162,7 @@ export class Hud {
   drawScreen(g, run, W, H, top, speed, cloud){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; }   // what was drawn underneath is covered
     this.hits = [];
+    if (this.mode === 'scene' && this.sceneRun) return this.sceneHud(g, this.sceneRun, W, H, top);
     if (this.mode === 'town'){
       if (this.modal.k === 'town') return this.townHud(g, W, H, top, cloud);
       const navY = H - 40 - (this.bottom || 0); this.drawNav(g, W, H, navY); this.drawModal(g, run, W, H, top + 4, navY); this.hits.push(...this.navHits);
@@ -1016,8 +1017,8 @@ export class Hud {
   partyLine(){
     const G = this.guild, T = G.realm.trip, s = T && T.site && siteById(T.site), left = T && T.end ? Math.max(0, (T.end - G.clock) / HOUR) : 0;
     if (!T) return ['The Company is choosing its next stop.', null];
-    if (T.phase === 'out') return [`The Company is on the road to ${T.kind === 'move' ? placeName(T.dest) : s.name}  ·  ${left.toFixed(1)} h`, (G.clock - T.start) / Math.max(1, T.end - T.start)];
-    if (T.phase === 'back') return [`The Company is walking home from ${s.name}  ·  ${left.toFixed(1)} h`, (G.clock - T.start) / Math.max(1, T.end - T.start)];
+    if (T.phase === 'out') return [`The Company is on the road to ${T.kind === 'move' ? placeName(T.dest) : s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)];
+    if (T.phase === 'back') return [`The Company is walking home from ${s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)];
     if (T.phase === 'delve') return [`The Company is in ${s.name}  ·  Grade ${roman(s.grade)}, level ${siteLevel(G, s)}`, null];
     const wait = Math.max(0, ((T.readyAt || 0) - G.clock) / HOUR);
     return [`The Company ${T.why || 'rests'}${wait > 0 && !/^(stays|waits|has no)/.test(T.why || '') ? `  ·  sets out in ${wait.toFixed(1)} h` : ''}`, null];
@@ -1090,7 +1091,34 @@ export class Hud {
   /* raiders about: a chip while scouts watch the hall or a raid is under way (tap: watch it, or open the treasure room) */
   threat(){ const R = this.guild && this.guild.realm && this.guild.realm.raids; return R && (R.live || R.plan) ? R : null; }
   /* a gathering in Greywater now (a Guild Ball or the Harvest Fair): a chip that opens the town to watch it */
+  /* an event on the road, played out (sim/scene.js): its title, the Company's health, the chronicle, and the way back */
+  sceneHud(g, run, W, H, top){
+    const S = run.scene, V = S.vars || {}, ttl = wrap(S.title, W - 40), sub = wrap(`On the road to ${V.dest || 'the next stop'}`, W - 40), th = 12 + ttl.length*10 + sub.length*10;
+    panel(g, 8, top + 4, W - 16, th); ttl.forEach((l, i) => T(g, l, W/2, top + 10 + i*10, GOLD, 'center')); sub.forEach((l, i) => T(g, l, W/2, top + 10 + ttl.length*10 + i*10, DIM, 'center'));
+    const sp = this.speed, y1 = top + th + 12; ['II', '1x', '2x', '4x'].forEach((t, i) => { const x = W - 96 + i*22, on = (i === 0 && sp === 0) || (i === 1 && sp === 1) || (i === 2 && sp === 2) || (i === 3 && sp === 4);
+      if (on){ g.fillStyle = '#4a4460'; g.fillRect(x - 3, y1 - 3, 19, 12); } T(g, t, x + 6, y1, on ? GOLD : DIM, 'center'); this.hits.push({x: x - 4, y: y1 - 7, w: 21, h: 20, act: 'speed', v: [0, 1, 2, 4][i]}); });
+    const navY = H - 34 - (this.bottom || 0), partyY = navY - 66;
+    const tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < 3; i--){ const l = run.log[i];
+      const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
+      if (tick.length && tick.length + ls.length > 3) break; const older = tick.length > 0; for (let j = ls.length - 1; j >= 0; j--) tick.unshift([ls[j], col, older ? .6 : 1]); }
+    if (tick.length){ const tk = tick.length*10 + 4; g.fillStyle = 'rgba(12,10,18,.6)'; g.fillRect(4, partyY - tk - 4, W - 8, tk);
+      tick.forEach(([ln, col, al], i) => { g.globalAlpha = al; T(g, ln, 8, partyY - tk - 2 + i*10, col); }); g.globalAlpha = 1; }
+    panel(g, 4, partyY, W - 8, 60, 'THE COMPANY');
+    const colw = Math.floor((W - 20) / 2);
+    run.heroes.forEach((h, i) => { const x = 10 + (i % 2)*colw, y = partyY + 8 + (i >> 1)*24, bw = colw - 34;
+      blit(g, 'sslot', x, y); for (const n of heroLayers(h).slice(0, 2)){ const m = META[n]; g.drawImage(atlas, m[0] + 5, m[1] + 4, 16, 16, x + 1, y + 1, 16, 16); }
+      if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
+      T(g, h.name, x + 22, y, h.downed ? FAINT : CREAM); T(g, h.downed ? 'DOWN' : 'Lv ' + h.lv, x + 22 + bw, y, FAINT, 'right');
+      g.fillStyle = '#121018'; g.fillRect(x + 22, y + 10, bw, 5); g.fillStyle = '#3a1418'; g.fillRect(x + 23, y + 11, bw - 2, 3);
+      const v = Math.max(0, h.hp / h.maxHp); g.fillStyle = '#c83a3a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 3); g.fillStyle = '#ee6a5a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 1); });
+    nine(g, 'plate', W/2 - 50, navY + 6, 100, 18, 4); T(g, 'BACK TO THE MAP', W/2, navY + 11, GOLD, 'center');
+    this.hits.push({x: W/2 - 54, y: navY + 2, w: 108, h: 26, fn: () => { this.watchScene = false; this.open({k: 'realm'}); }});
+    this.drawNote(g, W, navY);
+  }
   eventChip(g, W, ry){
+    if (this.sceneLive && !this.watchScene){ const txt = `ON THE ROAD: ${this.sceneLive.toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
+      g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
+      T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { this.watchScene = true; this.modal = null; }}); return 18; }
     const E = this.guild && this.guild.realm && gathering(this.guild); if (!E) return 0;
     const txt = E.kind === 'ball' ? `${HOUSES[E.host].name.replace('House ', '').toUpperCase()} GUILD BALL IN GREYWATER  ·  WATCH` : 'HARVEST FAIR IN GREYWATER  ·  WATCH', tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
     g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#262236'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = E.kind === 'ball' ? HOUSES[E.host].cols[1] : '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);

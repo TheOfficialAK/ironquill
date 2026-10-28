@@ -68,7 +68,11 @@ export const companyPlace = g => { const T = g.realm && g.realm.trip; return !T 
 /* every hero out of the hall now: the Company's party when it is not at the hall, and the squads on contracts */
 /* where a hero is, as a status word, when they are out of the hall (null when at home) */
 /* the Company halted for the night on its journey (sim/travel.js withNights) */
-const nightHalt = (g, T) => !!(T.legs && legAt(T.legs, ((g.clock || 0) - T.start) / Math.max(1, T.end - T.start)).mode === 'camp');
+/* how far along the road the Company is: the clock less the time it has stood while a scene played out (sim/scene.js) */
+export function movedFrac(T, clock){ const span = Math.max(1, T.end - T.start); let halt = 0, stood = 0;
+  for (const e of T.events || []) if (e.halt){ halt += e.halt; if (e.firedAt != null) stood += Math.min(e.halt, Math.max(0, clock - e.firedAt)); }
+  return Math.max(0, Math.min(1, (clock - T.start - stood) / Math.max(1, span - halt))); }
+const nightHalt = (g, T) => !!(T.legs && legAt(T.legs, movedFrac(T, g.clock || 0)).mode === 'camp');
 export function heroWhere(g, n){
   const T = g.realm && g.realm.trip;
   if (T && (T.carry || []).includes(n) && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){

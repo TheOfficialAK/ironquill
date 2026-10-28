@@ -20,7 +20,9 @@ import { placeById, REGIONS } from './world.js';
 import { roadMult, shiftThreat } from './cult.js';
 import { HOUSES, addRep } from './houses.js';
 import { offerMaster } from './forge.js';
-import { gainBook } from './skills.js';
+import { gainBook, rareFor } from './skills.js';
+import { resolveScene } from './run.js';
+import { sceneSpec, TEXT_ONLY } from './scene.js';
 import { arcRoad, arcRoadDone } from './arcs.js';
 import { traitsOf } from './people.js';
 
@@ -266,17 +268,55 @@ export function roadEvents(g, dest, leg, party){
   else if (r() < chance){ const e = choose(c, r); if (e) add(e); }
   if (out.length && r() < .22*phase(g)){ const e = choose(c, r); if (e && e.id !== out[0].id) add(e); }
   T.road = out.length ? 0 : Math.min(3, T.road + 1);
-  return out.sort((a, b) => a.at - b.at);
+  out.sort((a, b) => a.at - b.at);
+  stageScenes(g, out, c, dest, r);
+  return out;
+}
+/* each event with people or beasts in it is played out on a small piece of the road (sim/scene.js), now, from its own
+   seed: a fight's hurts become each hero's (hpOf, instead of the old flat hp), a duel's result picks the line, and the
+   time it takes is a halt on the journey (halt, in clock seconds) */
+function stageScenes(g, out, c, dest, r){
+  if (!c.party.length) return; const site = siteById(dest.id); let hpStart = {};
+  out.forEach((e, idx) => {
+    const id = e.id, S = sceneSpec(id); if (!S || TEXT_ONLY.has(id)) return;
+    const E = id.startsWith('arc:') ? null : eventById(id), res = e.res, hero = res.hero && c.party.includes(res.hero) ? res.hero : c.party[0];
+    const party = c.party.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), gear: JSON.parse(JSON.stringify(h.gear || {})), traits: (h.traits || []).slice(),
+      acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), rare: rareFor(g, h)}; });
+    const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0) / party.length));
+    const branch = E && Array.isArray(E.out) ? E.out.findIndex(([, q]) => q.text === res.text) : null;
+    const sc = {luck: res.luck, branch: branch != null && branch >= 0 ? branch : null, grade: site ? site.grade : Math.max(1, Math.min(8, Math.round(level/12))), cult: c.cultOut};
+    const v = varsFor(g, c, res, r, {dest: dest.name}), rv = c.rival;
+    e.vars = {hero, cleric: v.cleric, dest: dest.name, house: v.house, rival: v.rival}; e.houseKey = c.houseKey; e.rivalId = rv ? rv.id : null;
+    const o = {seed: hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), id, map: S.map, land: {terrain: c.terrain, region: c.region}, level, party, hpStart: Object.assign({}, hpStart),
+      luck: sc.luck, branch: sc.branch, grade: sc.grade, night: !!S.night || c.night, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
+      foes: S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [], vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};
+    const R = resolveScene(o).result;
+    e.scene = {o, time: R.time}; e.halt = R.time;
+    if (R.fought){ res.fx = Object.assign({}, res.fx); delete res.fx.hp; res.hpOf = {};
+      for (const [n, f] of Object.entries(R.hp)) res.hpOf[n] = Math.round((1 - (1 - f)*.6)*100)/100;      // bandaged and walked off a little before the next stop
+      hpStart = Object.assign({}, res.hpOf); }
+    if (R.duelWon != null && E && E.ok && E.bad){ const q = R.duelWon ? E.ok : E.bad; res.text = q.text; res.fx = Object.assign({}, q.fx); delete res.fx.hp; res.luck = R.duelWon ? 1 : -1; e.detour = (res.fx.detour) || 0; }
+    e.won = !R.lost; });
+}
+/* space a journey's scenes so each finishes before the next begins, and before the Company arrives (span: the whole
+   journey in clock seconds, halts included) */
+export function fitScenes(events, span){
+  let t = 0; for (const e of events){ const want = Math.max(e.at*span, t); e.at = Math.min(.97, want/span); t = e.at*span + (e.halt || 0) + 30; }
+  return events;
 }
 function regionNear(site){ let best = null, bd = 1e9; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(site.x - R.at[0], site.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 /* a road event happening, part way along: effects on the trip (T.mods), the party and the guild; returns the feed line */
 export function fireRoad(g, T, e){
+  e.firedAt = g.clock;
   if (String(e.id || '').startsWith('arc:')){ arcRoadDone(g, e.id.slice(4), (e.res || {}).hero); T.lastEvent = {text: (e.res || {}).say || '', at: g.clock}; return null; }
   const E = eventById(e.id || e.k); if (!E) return null;
   const site = T.kind === 'move' ? null : siteById(T.site), destName = T.kind === 'move' ? (placeById(T.dest) || {}).name || 'the hall' : site.name, grade = site ? site.grade : 1;
   const P = T.kind === 'move' ? placeById(T.dest) : null, party = T.party.filter(n => g.heroes[n]);
   const r = rng(hashSeed('roadfire', T.start | 0, e.id || e.k, g.realm.seed)), c = ctxOf(g, 'road', {party, terrain: site ? site.terrain : null, region: P ? P.region : site ? regionNear(site) : null});
   const res = e.res && (!e.res.hero || party.includes(e.res.hero)) ? e.res : resolve(c, E, r), U = Math.max(4, Math.round(10*(1 + grade))), v = varsFor(g, c, res, r, {dest: destName});
+  // a scene settled these when the Company set out: the same names, house and rival as were seen on the road
+  if (e.vars){ Object.assign(v, {hero: e.vars.hero, cleric: e.vars.cleric, house: e.vars.house, rival: e.vars.rival}); if (e.houseKey) c.houseKey = e.houseKey; if (e.rivalId){ const q = RIV(g).find(z => z.id === e.rivalId); if (q) c.rival = q; } }
+  if (res.hpOf){ T.mods = T.mods || {}; const H = T.mods.hpOf = T.mods.hpOf || {}; for (const [n, f] of Object.entries(res.hpOf)) H[n] = Math.min(H[n] ?? 1, f); }
   const said = applyFx(g, c, res, {U, grade, T, r, v, place: null});
   if (said === 'skip') return null;
   const text = fill(res.text, v); g.realm.feed.push({day: dayNo(g), text, good: res.luck > 0 || undefined, bad: res.luck < 0 || undefined}); if (g.realm.feed.length > 80) g.realm.feed.splice(0, g.realm.feed.length - 80);

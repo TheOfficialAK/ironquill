@@ -3,7 +3,7 @@
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
 import { ready } from './gfx/draw.js';
-import { newRun, step, DT, newRaid, raidStep } from './sim/run.js';
+import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
 import { WorldView } from './view/world.js';
 import { Hud } from './view/hud.js';
 import { HallMap, daylight } from './view/hallmap.js';
@@ -11,7 +11,8 @@ import { RealmMap } from './view/realmmap.js';
 import { Cloud } from './net/cloud.js';
 import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
 import { tickHall } from './sim/hall.js';
-import { tripStep, tripBack, contractOpts } from './sim/trip.js';
+import { tripStep, tripBack, contractOpts, sceneNow } from './sim/trip.js';
+import { art } from './view/propart.js';
 import { siteById, realmDay, dayNo, DAY, weatherAt } from './sim/realm.js';
 import { resolveContract } from './sim/away.js';
 import { townDay } from './sim/town.js';
@@ -34,7 +35,7 @@ import { fixRelics, seedRivalRelics } from './sim/relics.js';
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
 const ui = document.createElement('canvas'), ug = ui.getContext('2d');
-const view = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView();
+const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView();
 /* every city, town and village is its own scene (view/citymap.js), built the first time it is shown; Greywater is 'town' */
 const towns = new Map(), townOf = id => { if (!towns.has(id)) towns.set(id, new CityMap(id)); return towns.get(id); };
 const curTown = () => townOf(hud.townPlace || 'town');
@@ -147,6 +148,26 @@ function raidView(){
   raidRun.cam = pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice();
   return raidRun;
 }
+/* an event on the Company's road (sim/scene.js): settled when it set out, replayed here in step with the hall clock so
+   watching changes nothing. A new one brings you to it when you are looking at the realm map; elsewhere a chip offers it */
+let sceneRun = null, sceneSeen = null, sceneAuto = false, forcedScene = null;      // forcedScene: a test scene (__iq.testScene)
+function sceneView(){
+  if (forcedScene && guild.clock - forcedScene.start > forcedScene.e.scene.time + 2) forcedScene = null;
+  const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start} : sceneNow(guild); if (!N){ sceneRun = null; return null; }
+  const o = N.e.scene.o;
+  if (!sceneRun || sceneRun.seed !== (o.seed >>> 0)){ sceneRun = newScene(o); sceneWV.cam = null; sceneWV.dead = new Map();
+    if (sceneSeen !== o.seed){ sceneSeen = o.seed; if (hud.modal && hud.modal.k === 'realm' && !hud.modal.prev){ hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
+  const want = Math.floor(N.at / DT);
+  for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 4000; n++){ sceneStep(sceneRun); if (want - sceneRun.tick < 40) sceneWV.ingest(sceneRun); }
+  for (const f of sceneRun.foes) if (!f.alive && !sceneWV.dead.has(f.id)) sceneWV.dead.set(f.id, 2);          // fell while nobody was watching
+  return sceneRun; }
+/* what the renderer draws of a scene: the Company and the people in it, the foes once they show, the 3D things */
+function sceneFrame(sr){
+  const d = sr.d, foes = sr.foes.filter(f => !f.hidden), all = [...sr.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs];
+  const cam = all.length ? [all.reduce((a, e) => a + e.x, 0)/all.length, all.reduce((a, e) => a + e.y, 0)/all.length] : d.spots.mid;
+  for (const h of sr.heroes) h.nameTag = true;
+  const sky = weatherAt(guild), buildings = d.objs.filter(o => !o.low).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: true}));
+  return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), sky)}); }
 /* the hall's clock: in-game days pass while you play, not while paused */
 function hallTime(){
   const now = Date.now(), d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
@@ -235,7 +256,7 @@ function layout(){
   world.width = Math.ceil(W / ws); world.height = Math.ceil(H / ws);
   ui.width = Math.ceil(W / us); ui.height = Math.ceil(H / us);
   dev = {W, H, ws, us, dpr};
-  view.resize(world.width, world.height); hallView.resize(world.width, world.height); townView.resize(world.width, world.height);
+  view.resize(world.width, world.height); hallView.resize(world.width, world.height); townView.resize(world.width, world.height); sceneWV.resize(world.width, world.height);
   // iOS paints a soft fade below the status bar; keep every panel clear of it (inset + a 20pt band), and clear of the home indicator
   const probe = document.getElementById('safe'), probeB = document.getElementById('safeb');
   const insetTop = probe.getBoundingClientRect().height, insetBottom = probeB ? probeB.getBoundingClientRect().height : 0;
@@ -247,7 +268,7 @@ function layout(){
 /* zoom: each scene keeps its own, as a multiple of the base world scale, between its limits. While fingers pinch it
    follows them smoothly; let go and it eases to the nearest step where a world pixel is a whole number of screen
    pixels, so the pixel art rests crisp. The realm map starts at 2x (its old close view) and can pull back to 1x. */
-const UI_SCALE = .8, ZOOM = {run: [.8, 3, .8], hall: [.8, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6]};      // the scenes rest at 0.8 of their old size by default
+const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1.6], run: [.8, 3, .8], hall: [.8, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6]};      // the scenes rest at 0.8 of their old size by default
 const zoomT = {}, zoomC = {}; for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
 const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
 // rest on a whole number of screen pixels per world pixel, or on the scene's default when that is nearer
@@ -262,7 +283,7 @@ function sceneScale(mode, dt){
 function fitWorld(s){
   const w = Math.ceil(dev.W / s), h = Math.ceil(dev.H / s); if (world.width === w && world.height === h) return;
   world.width = w; world.height = h; wg.imageSmoothingEnabled = false;
-  view.resize(w, h); hallView.resize(w, h); townView.resize(w, h);
+  view.resize(w, h); hallView.resize(w, h); townView.resize(w, h); sceneWV.resize(w, h);
 }
 
 function frame(now){
@@ -286,7 +307,9 @@ function frame(now){
   const alpha = speed ? acc / DT : 1;
   ug.clearRect(0, 0, ui.width, ui.height);
   hud.guild = guild; hud.catchUp = catchUp || hud.catchUpTest || null; hud.live = L; hud.speed = speed;
-  const mode = hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
+  const sv = sceneView(); hud.sceneRun = sv; hud.sceneLive = sv ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
+  if (!sv && hud.watchScene){ hud.watchScene = false; if (sceneAuto || !hud.modal) hud.open({k: 'realm'}); sceneAuto = false; }
+  const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
   hud.mode = mode; realm.zoom = 1;
   const s = sceneScale(mode, dt), k = s / dev.us; fitWorld(s); dev.s = s;
   if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
@@ -303,6 +326,8 @@ function frame(now){
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
     realm.tick(guild, dt * Math.max(1, speed), hour); realm.draw(wg, guild, world.width, world.height, now / 1000);
     hud.realmMap = realm; hud.realmK = k;
+  } else if (mode === 'scene'){                               // an event on the road, played out where it happens
+    sceneWV.tick(dt * Math.max(speed, 1) * PACE); sceneWV.draw(wg, sceneFrame(sv), 1, now / 1000); sceneWV.minLabelY = safeTop + 40; sceneWV.drawLabels(ug, k, ui.width); hud.tagHits = [];
   } else {
     view.draw(wg, run, alpha, now / 1000);
     view.drawLabels(ug, k, ui.width);
@@ -318,13 +343,13 @@ function frame(now){
 let drag = null, lastTap = 0;
 const pts = new Map(); let pinch = null;
 const draggable = () => hud.modal && (hud.modal.k === 'hallmap' || hud.modal.k === 'realm' || hud.modal.k === 'town');
-const zoomable = () => draggable() || (!hud.modal && hud.mode === 'run');        // the maps, and the dungeon when no sheet is open
+const zoomable = () => draggable() || (!hud.modal && (hud.mode === 'run' || hud.mode === 'scene'));        // the maps, and the dungeon when no sheet is open
 /* pan the map of this mode by world pixels (the dungeon's camera follows the party, so it has none) */
 function panMode(mode, wx, wy){ if (mode === 'hall') hall.pan(wx, wy); else if (mode === 'realm') realm.pan(wx, wy); else if (mode === 'town') curTown().pan(wx, wy); }
 /* change a map's zoom and keep the world point under the focus (device pixels) where it is on screen */
 function zoomAbout(mode, z, fx, fy){
   const s0 = dev.ws * zoomC[mode], s1 = dev.ws * z, ox = fx - dev.W/2, oy = fy - dev.H/2;
-  zoomC[mode] = z; if (mode === 'run' || !s0 || !s1) return;
+  zoomC[mode] = z; if (mode === 'run' || mode === 'scene' || !s0 || !s1) return;
   panMode(mode, -(ox/s0 - ox/s1), -(oy/s0 - oy/s1));
 }
 const focus = {};               // the last pinch's centre, per mode: the release ease zooms about it too
@@ -337,7 +362,7 @@ function move(ev){
   if (!pts.has(ev.pointerId)) return; pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
   if (pinch && pts.size === 2){ const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, md = pinch.mode, sc0 = dev.ws * zoomC[md];
     // the map follows the fingers: their centre moves it, their spread zooms about it
-    if (md !== 'run') panMode(md, (mx - pinch.mx) * dev.dpr / sc0, (my - pinch.my) * dev.dpr / sc0);
+    if (md !== 'run' && md !== 'scene') panMode(md, (mx - pinch.mx) * dev.dpr / sc0, (my - pinch.my) * dev.dpr / sc0);
     pinch.mx = mx; pinch.my = my; focus[md] = [mx * dev.dpr, my * dev.dpr];
     const z = clampZ(md, pinch.z * d / pinch.d); zoomAbout(md, z, mx * dev.dpr, my * dev.dpr); zoomT[md] = z;
     if (drag) drag.moved = 99; return; }
@@ -408,6 +433,14 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     // test harness: scouts from the strongest raider in the band now, the raid an hour later (uiaudit, screenshots)
     raidSoon: hours => { const R = fixVault(guild), q = guild.realm.rivals.list.filter(z => z.alive && !z.trip && z.heroes.length >= 3).sort((a, b) => (a.style === 'raider' ? -1 : 1) - (b.style === 'raider' ? -1 : 1))[0];
       R.protectUntil = 0; R.live = null; R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: guild.clock + (hours ?? 1)*DAY/24, seen: guild.clock, tries: 0}; return R.plan; },
+    // test harness: play a road scene now (sim/scene.js) with the Company, as if it had happened on the road
+    testScene: async (id, luck, branch) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
+      const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);
+      const party = names.map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });
+      const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0)/party.length)), sc = {luck: luck ?? 1, branch: branch ?? null, grade: 2};
+      const o = {seed: 1000 + id.length*77 + (luck ?? 1), id, map: S.map, land: {terrain: 'farm', region: 'vellmarch'}, level, party, luck: sc.luck, branch: sc.branch, grade: 2, foes: S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [],
+        vars: {hero: names[1] || names[0], dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn', rivalCols: ['#c43a3a', '#f2c55e']}};
+      forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
     testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party || Object.keys(guild.heroes).slice(0, 4));
       run = newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts)); run.ropts = opts; run.site = site.id; run.guildStart = gs;
