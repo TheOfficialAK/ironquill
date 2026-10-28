@@ -11,7 +11,7 @@ import { nine, blit } from '../gfx/draw.js';
 import { postStock, buyPost, hasPost } from '../sim/changes.js';
 import { addToStash } from '../sim/guild.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
-import { fixLife, lifeNow, personById, population, relWord, stepText, districtName } from '../sim/life.js';
+import { townEventNow, fixLife, lifeNow, personById, population, relWord, stepText, districtName } from '../sim/life.js';
 import { placeById, SERVICES, REGIONS } from '../sim/world.js';
 import { HOUR } from '../sim/realm.js';
 
@@ -37,6 +37,7 @@ export function lifeSheet(h, g, x, y, w, ht, closeBtn, para){
     if (!P || !N){ B.push(h.tb(g, P ? `The Company is not in ${P.name} now. It last stayed ${L.places[place] && L.places[place].last >= 0 ? `${Math.max(1, Math.round((H - L.places[place].last)/24))} days ago` : 'never'}.` : 'The Company is not staying in a town or city now. When it does, you can watch what each of them gets up to here.', x + 10, w - 20, DIM, 6)); }
     else {
       B.push(h.tb(g, `${REGIONS[P.region].name}  ·  ${P.blurb}`, x + 10, w - 20, FAINT, 6));
+      { const ev = townEventNow(G, P.id); if (ev) B.push(h.tb(g, `Today in ${P.name}: ${ev.name}.`, x + 10, w - 20, GOLD, 6)); }
       for (const [n, a] of Object.entries(N.acts)){ const p = personById(a.npc), who = p ? `with ${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}` : 'alone';
         const sub = wrap(`${a.title[0].toUpperCase() + a.title.slice(1)}${a.service && !a.title.includes((SERVICES[a.service] || a.service).toLowerCase().split(' ').pop()) ? ` (${(SERVICES[a.service] || a.service).toLowerCase()})` : ''}, ${who}.`, w - 30);
         B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, DIM)); }}); }

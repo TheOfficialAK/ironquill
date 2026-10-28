@@ -165,6 +165,17 @@ function refresh(run, h){
   h.mult = m; h.maxHp = Math.round(CLASSES[h.cls].hp * (.55 + .45*m) * (1 + st.hp) * (hasTrait(h, 'strong') ? 1.05 : 1) * h.lvF); h.hp = Math.round(h.maxHp * frac); h.power = Math.round(gearScore(h));
 }
 const has = (h, u) => !!(h && h.uq && h.uq.has(u));
+/* a hero's numbers for the hero page, as a fight at their own level would show them: health, damage per blow, armour
+   and, for a healer, how much one prayer heals (the same formulas as refresh and the fight; reads only) */
+export function heroSheetStats(h){
+  const lv = h.lv || 1, c = CLASSES[h.cls], m = gearScore(h) / (powerAt(lv)*.82), ns = numScale(lv), {st} = gearStats(h);
+  for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }
+  const hp = c.hp * (.55 + .45*m) * (1 + (st.hp || 0)) * ((h.traits || []).includes('strong') ? 1.05 : 1);
+  const dmg = (c.dmg[0] + c.dmg[1])/2 * m * (1 + (st.dmg || 0));
+  const out = {hp: Math.round(hp*ns), dmg: Math.round(dmg*ns), armour: Math.round(100*Math.min(.6, c.armour + (st.armour || 0)))};
+  if (c.heal) out.heal = Math.round((c.heal[0] + c.heal[1])/2 * (.55 + .45*m) * (1 + (st.heal || 0)) * ns);
+  return out;
+}
 /* what a hero's gear is worth in a fight, as two numbers a boss can match: how hard they hit and how much they can take.
    1.0 is a hero in plain gear at the contract's grade. */
 function heroOffense(run, h){

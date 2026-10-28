@@ -1,0 +1,65 @@
+// The balance harness: plays fresh guilds for weeks of game time the way the game does while you are away (contracts by
+// the summary model, everything else as in main.js) and reports the pace: levels, rank, renown, contracts won and lost
+// by grade, and where the gold comes from and goes, every 10 days.
+// Usage: node tools/balance.mjs [guilds=6] [days=60]
+import { newGuild, startOf, settle, addToStash } from '../src/sim/guild.js';
+import { tickHall } from '../src/sim/hall.js';
+import { tripStep, tripBack, contractOpts } from '../src/sim/trip.js';
+import { siteById, realmDay, dayNo, HOUR, rankIndex } from '../src/sim/realm.js';
+import { resolveContract } from '../src/sim/away.js';
+import { townDay } from '../src/sim/town.js';
+import { rivalsHour, wallHour, answerRequest, charterAnswer } from '../src/sim/rivals.js';
+import { lifeHour } from '../src/sim/life.js';
+import { worldDay, postHour } from '../src/sim/changes.js';
+import { raidHour, vaultDay } from '../src/sim/vault.js';
+import { forgeDay } from '../src/sim/forge.js';
+import { housesDay, housesHour } from '../src/sim/houses.js';
+import { cultDay } from '../src/sim/cult.js';
+import { nameRivals } from '../src/sim/names.js';
+import { awayNames, fixCompany } from '../src/sim/company.js';
+import { squadsHour } from '../src/sim/squads.js';
+import { fixRelics, seedRivalRelics } from '../src/sim/relics.js';
+
+const GUILDS = +(process.argv[2] || 6), DAYS = +(process.argv[3] || 60), STEP = +(process.argv[4] || 10);
+const KEYS = ['contracts', 'squads', 'life', 'post', 'trips', 'hall', 'days', 'raids', 'requests'];
+const rows = [];      // per checkpoint, summed over guilds
+const hours = {};     // where the Company's hours go, over all guilds and days
+for (let k = 0; k < GUILDS; k++){
+  const g = newGuild(); g.realm.seed = 2000 + k*7919; const know = {};
+  const flow = Object.fromEntries(KEYS.map(q => [q, {in: 0, out: 0}]));
+  const track = (key, fn) => { const a = g.gold; fn(); const d = g.gold - a; if (d > 0) flow[key].in += d; else flow[key].out -= d; };
+  const byGrade = {};
+  const advance = secs => {
+    track('hall', () => tickHall(g, secs, awayNames(g)));
+    const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; track('days', () => { realmDay(g); townDay(g); vaultDay(g); forgeDay(g); housesDay(g); cultDay(g); worldDay(g); }); }
+    const hr = Math.floor(g.clock / HOUR); if (g.realm.lastHour == null) g.realm.lastHour = hr - 1;
+    for (let i = 0; g.realm.lastHour < hr && i < 48; i++){ g.realm.lastHour++; fixCompany(g); fixRelics(g); seedRivalRelics(g);
+      track('squads', () => squadsHour(g, know)); track('life', () => lifeHour(g)); track('post', () => postHour(g, it => addToStash(g, it)));
+      rivalsHour(g); wallHour(g); track('raids', () => raidHour(g, g.realm.lastHour, awayNames(g))); housesHour(g, awayNames(g)); }
+    nameRivals(g);
+    if (g.realm.request && g.clock > g.realm.request.until) track('requests', () => answerRequest(g, charterAnswer(g), it => addToStash(g, it), () => null));
+    for (let i = 0; i < 4; i++){ let r; track('trips', () => { r = tripStep(g); }); if (!r) break;
+      if (r === 'delve'){ const T = g.realm.trip, site = siteById(T.site), opts = contractOpts(g, site), gs = startOf(g, site, T.party);
+        const S = resolveContract(gs, opts, T.seed, know); S.ropts = opts;
+        track('hall', () => tickHall(g, S.t, T.party)); track('contracts', () => settle(g, S)); tripBack(g);
+        const b = byGrade[site.grade] || (byGrade[site.grade] = {won: 0, lost: 0}); if (S.result.won) b.won++; else b.lost++; } }
+  };
+  for (let d = 1; d <= DAYS; d++){
+    for (let h = 0; h < 24; h++){ advance(HOUR); const T = g.realm.trip, k = !T ? 'hall' : T.phase === 'home' ? `home: ${(T.why || '').replace(/[A-Z][a-z]+( [A-Z][a-z]+)*|\d+/g, 'X').slice(0, 48)}` : T.phase === 'out' ? `out (${T.kind})` : T.phase; hours[k] = (hours[k] || 0) + 1; }
+    if (d % STEP === 0){ const i = d/STEP - 1, R = rows[i] || (rows[i] = {day: d, n: 0, gold: 0, renown: 0, rank: 0, lv: 0, lvMax: 0, contracts: 0, heroes: 0, flow: Object.fromEntries(KEYS.map(q => [q, {in: 0, out: 0}])), grades: {}});
+      const lvs = Object.values(g.heroes).map(h => h.lv || 1), co = fixCompany(g).members.map(n => (g.heroes[n] || {}).lv || 0);
+      R.n++; R.gold += g.gold; R.renown += g.realm.renown || 0; R.rank += rankIndex(g.realm.rank); R.lv += co.reduce((a, b) => a + b, 0)/Math.max(1, co.length); R.lvMax = Math.max(R.lvMax, ...lvs);
+      R.contracts += g.contracts || 0; R.heroes += lvs.length;
+      for (const q of KEYS){ R.flow[q].in += flow[q].in; R.flow[q].out += flow[q].out; }
+      for (const [gr, b] of Object.entries(byGrade)){ const t = R.grades[gr] || (R.grades[gr] = {won: 0, lost: 0}); t.won += b.won; t.lost += b.lost; } }
+  }
+}
+const RK = ['F', 'E', 'D', 'C', 'B', 'A', 'S'], f = v => Math.round(v).toLocaleString('en');
+console.log(`${GUILDS} guilds, ${DAYS} days (averages per guild; gold flows cumulative)`);
+for (const R of rows){ const n = R.n;
+  console.log(`day ${R.day}: Company level ${(R.lv/n).toFixed(1)} (best ${R.lvMax}), rank ${RK[Math.round(R.rank/n)]}, renown ${f(R.renown/n)}, gold ${f(R.gold/n)}, contracts ${f(R.contracts/n)}, heroes ${(R.heroes/n).toFixed(1)}`);
+  console.log('   gold in : ' + KEYS.filter(q => R.flow[q].in).map(q => `${q} ${f(R.flow[q].in/n)}`).join(', '));
+  console.log('   gold out: ' + KEYS.filter(q => R.flow[q].out).map(q => `${q} ${f(R.flow[q].out/n)}`).join(', '));
+  console.log('   by grade: ' + Object.entries(R.grades).map(([gr, b]) => `${gr}: ${b.won}/${b.won + b.lost} won`).join(', ')); }
+console.log('where the Company\'s hours go:'); const tot = Object.values(hours).reduce((a, b) => a + b, 0);
+for (const [k, v] of Object.entries(hours).sort((a, b) => b[1] - a[1]).slice(0, 14)) console.log(`   ${(100*v/tot).toFixed(1)}%  ${k}`);

@@ -63,7 +63,9 @@ const USE = {
   castle: {st: [3, 3], imp: 1, roof: 'crenel', towers: 4, banner: 1}, guild: {st: [2, 3], imp: 1, tower: 'pyramid', banner: 1, chim: 1},
   stables: {st: [1, 1], sign: 'shoe', wide: 1}, apothecary: {st: [2, 2], sign: 'bottle', awning: 1, flowers: 1, chim: 1}, jeweller: {st: [2, 2], sign: 'gem', awning: 1},
   bathhouse: {st: [1, 1], chim: 2, steam: 1}, poorhouse: {st: [2, 2], poor: 1, chim: 1}, longhouse: {st: [1, 1], tall: 1.5, chim: 2, steep: 1.3, banner: 1},
-  market: {st: [2, 2], sign: 'scales', awning: 1, chim: 1}, tradepost: {st: [2, 2], sign: 'scales', awning: 2, chim: 1, banner: 1}};
+  market: {st: [2, 2], sign: 'scales', awning: 1, chim: 1}, tradepost: {st: [2, 2], sign: 'scales', awning: 2, chim: 1, banner: 1},
+  armoury: {st: [2, 2], sign: 'shield', banner: 1, chim: 1, soot: 1}, spa: {st: [1, 2], chim: 2, steam: 1, roof: 'hip', flowers: 1, imp: 1}, tailor: {st: [2, 3], sign: 'shears', awning: 1, flowers: 1, chim: 1},
+  bakery: {st: [2, 2], sign: 'bread', chim: 2, awning: 1}, bank: {st: [2, 3], imp: 1, roof: 'hip', sign: 'coin', banner: 1, chim: 1}, store: {st: [2, 3], wide: 1}};
 
 /* the plan of a building (b: its footprint and doors from the layout; P: its place); seeded, so it never changes */
 export function makeSpec(b, P){
@@ -76,6 +78,8 @@ export function makeSpec(b, P){
   let storeys = u.st[0] + Math.floor(rf(2)*(u.st[1] - u.st[0] + 1));
   if (b.svc === 'home'){ storeys = poor || small ? 1 : P.kind === 'capital' ? 2 + (rf(3) < .3 ? 1 : 0) : P.kind === 'village' ? 1 + (rf(3) < .25 ? 1 : 0) : 1 + (rf(3) < .55 ? 1 : 0); }
   if (P.kind === 'hold' || P.kind === 'stilt') storeys = Math.min(storeys, b.svc === 'castle' ? 2 : 2);
+  if (P.kind === 'stilt' && b.svc === 'home') storeys = 1;                    // fishers' huts on the fen
+  if (b.low) storeys = b.svc === 'home' ? 1 : Math.min(storeys, 2);          // on the near side of a square: low, so the square is seen
   const hz = Math.round(storeys*SH*(u.tall || 1)) + 4;
   const roof = u.roof || (area >= 120 && b.svc !== 'longhouse' && b.svc !== 'temple' ? 'hip' : 'gable');
   const ridge = b.svc === 'temple' ? (b.w >= b.h ? 'x' : 'y') : b.w >= b.h ? 'x' : 'y';
@@ -101,7 +105,9 @@ const ICON = {
   mug: ['.###..', '#####.', '.###.#', '.###.#', '.###..', '.###..'], bed: ['#.....', '#..##.', '######', '######', '#....#', '......'],
   anvil: ['......', '######', '.####.', '..##..', '.####.', '######'], sword: ['....#.', '...#..', '..#...', '##....', '.#....', '#.#...'],
   shoe: ['.####.', '#....#', '#....#', '#....#', '##..##', '......'], bottle: ['..##..', '..##..', '.####.', '######', '######', '.####.'],
-  gem: ['.####.', '######', '.####.', '..##..', '......', '......'], scales: ['..#...', '######', '#.#..#', '#.#..#', '..#...', '.###..']};
+  gem: ['.####.', '######', '.####.', '..##..', '......', '......'], scales: ['..#...', '######', '#.#..#', '#.#..#', '..#...', '.###..'],
+  shield: ['######', '######', '######', '.####.', '.####.', '..##..'], shears: ['#....#', '.#..#.', '..##..', '..##..', '.#..#.', '##..##'],
+  bread: ['......', '.####.', '######', '#.#.##', '######', '.####.'], coin: ['.####.', '##..##', '#.##.#', '#.##.#', '##..##', '.####.']};
 
 /* paints spec sp into a canvas: returns {cv, ox, oy (the canvas's top-left relative to the footprint's top corner on
    screen), strips [{x, y0, y1, k}], wins [x, y, w, h], glass, chim [x, y, soot], ridges [[x0, y0, x1, y1]], px} */

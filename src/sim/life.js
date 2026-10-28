@@ -52,7 +52,8 @@ const STAFF = {
   library: ['librarian', 'scholar', 'copyist'], manor: ['noble', 'steward', 'footman', 'lady-in-waiting'], guild: ['guild clerk', 'guildmaster', 'quartermaster'], stables: ['ostler', 'groom', 'farrier'],
   docks: ['harbourmaster', 'docker', 'sailor', 'net-mender'], mine: ['mine captain', 'miner', 'assayer'], apothecary: ['apothecary', 'herb-gatherer'], jeweller: ['jeweller', 'gem-cutter'],
   board: ['town crier'], bathhouse: ['bath keeper', 'masseur'], stage: ['player', 'bard', 'juggler'], poorhouse: ['almoner', 'sister of mercy'], barracks: ['watch captain', 'watchman', 'gate guard'],
-  tradepost: ['factor', 'porter'], castle: ['castellan', 'herald', 'knight of the keep'], fishmarket: ['fishwife', 'fisher'], forge: ['forgemaster', 'founder', 'striker'], longhouse: ['skald', 'hearth-keeper'], shrine: ['hermit']
+  tradepost: ['factor', 'porter'], armoury: ['armourer', 'journeyman armourer', 'fitter'], spa: ['spa keeper', 'bath attendant', 'masseuse'], tailor: ['tailor', 'seamstress'],
+  bakery: ['baker', 'baker\'s boy'], bank: ['moneychanger', 'counting clerk'], gardens: ['head gardener', 'groundskeeper'], cemetery: ['gravedigger', 'verger'], castle: ['castellan', 'herald', 'knight of the keep'], fishmarket: ['fishwife', 'fisher'], forge: ['forgemaster', 'founder', 'striker'], longhouse: ['skald', 'hearth-keeper'], shrine: ['hermit']
 };
 /* everyone else, by the kind of place */
 const FOLK = {
@@ -140,6 +141,36 @@ act('drink', 'drinking at the tavern', 'tavern', [2, 3], 'night', {fun: 1.2, bon
 act('carouse', 'carousing', 'tavern', [3, 4], 'night', {fun: 1.5}, [[1, {mood: .15, gold: -1.5, renown: 1}, '{hero} dances on a table at the {tavern}; {place} will talk of it for a week.'], [.3, {mood: .05, gold: -2.5}, '{hero} stands the whole {tavern} a round. A costly kind of fame.']],
   {cond: c => c.mood < .5, trait: {cheerful: .6, lazy: .3}, say: ['Music!', 'Who\'s buying?']});
 act('bath', 'at the bathhouse', 'bathhouse', [1, 2], 'day', {rest: 1.2, heal: .6}, [[1, {mood: .1, gold: -.6, heal: 1}, '{hero} soaks the road out of their bones at the bathhouse; {npc} works the knots out of a shoulder.']], {say: ['Ahh.', 'Hotter.']});
+// the places added with the town rework (28 Oct): the armourer, the spa, the tailor, the bakery, the counting house, the gardens, the churchyard
+act('spa', 'at the spa', 'spa', [2, 3], 'day', {rest: 1.5, heal: 1}, [[1, {mood: .12, heal: 1, gold: -.8}, '{hero} spends an afternoon in the hot pools of {place}; {npc} brings cold water and warm towels.'],
+  [.3, {mood: .14, bondAll: .03, gold: -.8}, 'The Company soaks together at the spa in {place} and, for once, nobody talks about dungeons.']], {say: ['Bliss.', 'I could stay here.', 'Hotter.']});
+act('fitting', 'at the armourer', 'armoury', [2, 3], 'day', {gear: 2}, [[1, {temper: 1, rel: .05}, '{npc} the {role} refits {hero}\'s straps and rivets at the armourer\'s in {place}; it sits better than it has in weeks.'],
+  [.3, {temper: 1, rel: .1, mood: .05}, '{npc} takes one look at {hero}\'s kit and tuts, then puts it right properly: "for the guild that cleared {site}".', 1]], {cond: c => c.temperable, say: ['Too tight.', 'Better.']});
+act('racks', 'looking over the armourer\'s racks', 'armoury', [1, 2], 'day', {gear: .8, fun: .3}, [[1, {mood: .04}, '{hero} tries on a helm at the armourer\'s in {place} and decides it pinches.'],
+  [.4, {mood: .05, rel: .06}, '{npc} shows {hero} a breastplate from the old wars, still dented where the spear went in.']]);
+act('tailor', 'at the tailor', 'tailor', [1, 2], 'day', {gear: .5, fame: .5}, [[1, {mood: .06, gold: -.6, rel: .05}, '{npc} lets out {hero}\'s travelling cloak and sews the tears shut.'],
+  [.3, {mood: .1, gold: -1, renown: 1}, '{hero} walks out of the tailor\'s in {place} in a new coat; heads turn in {district}.']], {say: ['Not too tight.', 'Is this the fashion?']});
+act('bakery', 'at the bakery', 'bakery', [1, 1], 'day', {rest: .4, fun: .4}, [[1, {mood: .05, gold: -.2}, '{hero} buys a warm loaf at the bakery in {place} and eats half of it on the step.'],
+  [.3, {mood: .06, rel: .1}, '{npc} slips {hero} a honey cake for the road and waves away the coin.']], {say: ['Still warm!', 'Two, please.']});
+act('counting', 'at the counting house', 'bank', [1, 2], 'day', {coin: 1}, [[1, {gold: .4, rel: .03}, '{hero} changes the Company\'s foreign coin at the counting house; {npc} counts it twice and takes a fair cut.'],
+  [.25, {gold: .8, rel: .06}, '{npc} at the counting house knows a buyer for the old coins the Company found at {site}.']]);
+act('gardens', 'walking in the gardens', 'gardens', [1, 2], 'day', {fun: .8, rest: .5, bond: .3}, [[1, {mood: .08}, '{hero} walks the gardens of {place} among the roses and the fountains.'],
+  [.4, {mood: .1, bondAll: .03}, '{hero} and {mate} sit by the fountain in the gardens of {place}, talking of nothing much.'], [.2, {mood: .1, rel: .1}, '{npc} the {role} shows {hero} the old lady\'s rose that blooms out of season.']], {say: ['Peaceful.', 'Smell that.']});
+act('graves', 'at the churchyard', 'cemetery', [1, 1], 'any', {faith: 1}, [[1, {mood: .04}, '{hero} stands a while in the churchyard of {place}, remembering the guild\'s dead.'],
+  [.3, {mood: .03, rel: .06}, '{npc} the {role} tells {hero} who lies under each stone, and how most of them died.']], {say: ['Rest well.']});
+// town events (one a day at most in each place, see TOWN_EVENTS): the Company joins in while it is there
+act('tourney', 'in the tournament', 'arena', [3, 4], 'day', {fame: 1.5, train: .8}, [[1, {xp: .01, gold: 6, renown: 5, mood: .15}, 'LUCKY! {hero} wins the tournament at the arena of {place}; a laurel and a purse, and the crowd chants the guild\'s name.', 1],
+  [1.2, {xp: .005, mood: -.04, renown: 1}, '{hero} is unhorsed in the second round of the tournament at {place}, and walks off to cheers all the same.'], [.25, {xp: .004, wound: 6, mood: -.06}, '{hero} takes a lance in the ribs at the tournament in {place}: bruised, nothing broken.']], {event: 'tourney', cond: c => !c.hurt, say: ['For the guild!', 'Lower your lance!']});
+act('marketday', 'at the market day', 'market', [2, 3], 'day', {coin: 1, fun: .8}, [[1, {gold: -.5, mood: .07, item: 'trinket'}, '{hero} works through market day in {place} and comes back with {ware} at half the usual price.'],
+  [.4, {mood: .08, rel: .08}, '{hero} spends market day helping {npc} at a stall in {district}, and is paid in pies.']], {event: 'market', say: ['How much?', 'Two for one!']});
+act('firefight', 'fighting the fire', null, [2, 3], 'any', {fame: 1, faith: .8}, [[1, {regard: 4, renown: 2, mood: .05, xp: .003}, '{hero} joins the bucket line when {district} catches fire; by dawn the flames are out and the street knows the guild.'],
+  [.35, {regard: 7, renown: 3, mood: .06, wound: 4}, 'LUCKY! {hero} carries a child out of a burning house in {district}, singed but whole. {place} will not forget it.', 1]], {event: 'fire', cond: c => !c.hurt, say: ['More water!', 'Get back!']});
+act('tend', 'tending the fevered', 'temple', [3, 4], 'any', {faith: 1.5, heal: .3}, [[1, {regard: 3, xp: .004, mood: .03}, '{hero} helps {npc} tend the fevered at the temple of {place}; three are on their feet by evening.'],
+  [.3, {regard: 5, mood: .08, rel: .12}, '{npc} thanks {hero} by name when the fever breaks in {place}. The temple lights a candle for the guild.']], {event: 'fever', cls: {cleric: 2}, say: ['Drink this.', 'Rest now.']});
+act('procession', 'watching the procession', null, [1, 2], 'day', {fame: .8, fun: .6}, [[1, {rep: 4, mood: .05}, '{hero} watches {house}\'s procession pass through {district}; the herald nods to the guild\'s colours.'],
+  [.3, {rep: 8, mood: .08, renown: 1}, 'A knight of {house} rides out of the procession to clasp {hero}\'s hand; the street sees it.']], {event: 'procession'});
+act('preacher', 'shouting down the Cult preacher', null, [1, 2], 'day', {faith: 1, fame: .6}, [[1, {cult: -1, regard: 2, mood: .04}, '{hero} shouts down the Cult preacher in {district} until the crowd drifts away.'],
+  [.3, {cult: -2, regard: 3, renown: 1}, 'LUCKY! {hero} follows the Cult preacher out of {place} and finds his meeting place; the watch does the rest.', 1]], {event: 'preacher', cond: c => !c.hurt});
 act('stroll', 'walking the streets', null, [1, 2], 'day', {fun: .6, lore: .3}, [[1, {mood: .05}, '{hero} walks {district}, watching {view}.'], [.3, {mood: .04, rumour: 1}, '{hero} overhears two {folk}s in {district}: {rumour}'], [.2, {mood: .06, item: 'trinket', gold: -.5}, '{hero} buys {ware} from a barrow in {district}.']],
   {say: ['Busy today.', 'Look at that.', 'Fine town.']});
 act('sightsee', 'seeing the sights', null, [2, 3], 'day', {lore: .7, fun: .5}, [[1, {mood: .08, xp: .002}, '{hero} sees the sights of {place} with {npc} as guide: {sight}.']], {cond: c => c.P.size >= 3, trait: {curious: .8}, say: ['So that\'s the {sight}!']});
@@ -279,7 +310,7 @@ function ctxFor(g, L, name, h, place, H){
   const rival = g.realm.rivals && g.realm.rivals.list && g.realm.rivals.list.filter(q => q.alive).length ? true : false;
   const qs = L.quests.filter(q => q.state === 'open'), step = q => q.steps[q.step];
   return {P, place, mood: h.mood || 0, gold: g.gold, greedy: tr.includes('greedy'), hurt: injured(g, h), temperable, mate: mates.length ? mates : null, rival,
-    regard: rec.regard, fest: rec.fest >= H, cult: (g.realm.cult && g.realm.cult.threat) || 0, draughts: FT.draughts || 0, recruitRoom: (g.recruits || []).length < 6,
+    regard: rec.regard, fest: rec.fest >= H, event: rec.event && rec.event.until > H ? rec.event.k : null, cult: (g.realm.cult && g.realm.cult.threat) || 0, draughts: FT.draughts || 0, recruitRoom: (g.recruits || []).length < 6,
     questHere: qs.some(q => step(q) && step(q).k === 'talk' && personById(step(q).npc) && step(q).npc.startsWith(place + ':')), searchHere: qs.some(q => step(q) && step(q).k === 'search' && step(q).place === place)};
 }
 /* choose what a hero does next: every activity the place allows, scored by need and character, then a seeded pick
@@ -291,8 +322,9 @@ function choose(g, L, name, h, place, H, r){
   for (const a of A){
     if (a.at && !P.services.includes(a.at)) continue;
     if (a.when === 'night' && !night) continue; if (a.when === 'day' && night && a.id !== 'heal') continue;
+    if (a.event && ctx.event !== a.event) continue;
     if (a.cond && !a.cond(ctx)) continue;
-    let s = .2; for (const k in a.need) s += (N[k] || 0)*a.need[k];
+    let s = a.event ? 2.5 : .2; for (const k in a.need) s += (N[k] || 0)*a.need[k];
     if (a.trait) for (const t in a.trait) if (tr.includes(t)) s += a.trait[t];
     if (a.cls && a.cls[h.cls]) s += a.cls[h.cls];
     if (recent.includes(a.id)) s *= .35;
@@ -483,6 +515,7 @@ function worldDay(g, L, H){
   const known = Object.keys(L.places).sort((a, b) => L.places[b].last - L.places[a].last).slice(0, 10);
   for (const id of known){ const P = placeById(id); if (!P) continue; const pop = population(id), rec = placeRec(L, id), r = rng(hashSeed('worldday', g.realm.seed, day, id));
     rec.price = clamp(1 + (rec.price - 1)*.85, .85, 1.25); rec.regard = clamp(rec.regard*.995, -50, 100);
+    townEvent(g, L, id, P, rec, H, day);
     const n = 1 + Math.min(4, P.size);
     for (let k = 0; k < n; k++){ const [w, kind, say, fx] = r.weighted(EVENTS.map(e => [e, e[0]])), a = pick(r, pop);
       const tie = a.ties.find(t => (kind === 'court' || kind === 'wed') ? t.k === 'love' : kind === 'quarrel' ? t.k === 'rival' : kind === 'birth' ? t.k === 'love' || t.k === 'kin' : true);
@@ -497,6 +530,62 @@ function worldDay(g, L, H){
       if ((kind === 'death' || kind === 'ill' || kind === 'wed') && knownA) feed(g, `Word from ${P.name}: ${text}`);
       else if (kind === 'fest' && L.place === id) feed(g, `${P.name} holds ${rec.festName} while the Company is there.`, {good: true});
       if (kind === 'death' && L.npcs[a.id]) L.npcs[a.id].gone = day; } }
+}
+
+/* town events: at most one a day in each place the guild knows (a market day, a tournament, a fire, a fever, a noble
+   procession, a Cult preacher); the Company joins in when it is there (the event activities above) */
+const TOWN_EVENTS = [
+  ['market', 3, P => P.services.includes('market'), P => `It is market day in ${P.name}: stalls from three valleys.`],
+  ['tourney', 1.6, P => P.services.includes('arena'), P => `${P.name} holds a tournament in the arena.`],
+  ['fire', .6, () => true, (P, d) => `Fire breaks out in ${d} of ${P.name}.`],
+  ['fever', .7, P => P.services.includes('temple'), P => `A fever goes round ${P.name}; the temple is full.`],
+  ['procession', 1, P => P.services.includes('manor') || P.services.includes('castle'), (P, d, h) => `${h} rides through ${P.name} in procession.`],
+  ['preacher', 1.2, (P, g) => cultThreatOf(g) >= 30, (P, d) => `A Cult preacher draws a crowd in ${d} of ${P.name}.`]];
+const EVENT_NAME = {market: 'market day', tourney: 'a tournament', fire: 'a fire', fever: 'a fever', procession: 'a noble procession', preacher: 'a Cult preacher'};
+const cultThreatOf = g => (g.realm.cult && g.realm.cult.threat) || 0;
+function townEvent(g, L, id, P, rec, H, day){
+  if (rec.event && rec.event.until > H) return;
+  const r = rng(hashSeed('townevent', g.realm.seed, day, id)); if (r() >= .3) return;
+  const ok = TOWN_EVENTS.filter(([, , can]) => can(P, g)); if (!ok.length) return;
+  const [k, , , say] = r.weighted(ok.map(e => [e, e[1]])), d = districtName(pick(r, P.districts)), house = HOUSES[pick(r, Object.keys(HOUSES))].name;
+  rec.event = {k, until: H + 24, day}; if (k === 'market') rec.price = clamp(rec.price - .05, .85, 1.25); if (k === 'fever') rec.price = clamp(rec.price + .02, .85, 1.25);
+  const text = say(P, d, house); L.news.push({day, place: id, text, kind: 'event'}); if (L.news.length > 40) L.news.shift();
+  if (L.place === id) feed(g, `${text} The Company is there.`, {good: k !== 'fire' && k !== 'fever' && k !== 'preacher'});
+}
+export const townEventNow = (g, placeId) => { const L = g.life, rec = L && L.places[placeId], H = hourOf(g); return rec && rec.event && rec.event.until > H ? {k: rec.event.k, name: EVENT_NAME[rec.event.k]} : null; };
+
+/* street encounters: now and then, while the Company is in a place, something finds one of them (a cutpurse, a brawl,
+   another guild's heroes, a lost child, an urchin with a rumour, a swindler, a noble's footman, an admirer); the dice
+   decide some of them, in plain words */
+const d20 = r => r.int(1, 20);
+function encounter(g, L, place, H, party){
+  const r = rng(hashSeed('encounter', g.realm.seed, H, place)); if (r() >= .05 || !party.length) return;
+  const P = placeById(place), hr = H % 24, night = NIGHT(hr), name = pick(r, party), h = g.heroes[name], tr = traitsOf(h), rec = placeRec(L, place);
+  const U = Math.max(2, Math.round(25*priceScale(g))), d = districtName(pick(r, P.districts)), folk = pick(r, FOLK[P.kind] || FOLK.town);
+  const rivals = ((g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive);
+  const kinds = [['purse', night ? .6 : 1.4], ['brawl', night && P.services.includes('tavern') ? 1.2 : 0], ['rivals', rivals.length ? 1 : 0], ['child', night ? 0 : .8], ['urchin', 1],
+    ['swindle', P.services.includes('market') && !night ? .8 : 0], ['footman', (P.services.includes('manor') || P.services.includes('castle')) && !night ? .6 : 0], ['admirer', (g.realm.renown || 0) > 150 ? .8 : .2]];
+  const k = r.weighted(kinds.filter(([, w]) => w > 0)); let text = '', luck = 0;
+  const gold = n => { const v = Math.round(n*U); const paid = v < 0 ? -Math.min(g.gold, -v) : v; g.gold += paid; L.tally.gold += paid; return Math.abs(paid); };
+  const mood = v => { h.mood = clamp((h.mood || 0) + v, -1, 1); };
+  if (k === 'purse'){ const roll = d20(r) + (tr.includes('vigilant') ? 4 : 0) + (h.cls === 'ranger' ? 2 : 0);
+    if (roll >= 11){ text = `SPOTTED IT! ${name} catches a cutpurse's wrist in ${d}; the watch drags the lad off.`; luck = 1; rec.regard = clamp(rec.regard + 1, -50, 100); mood(.03); }
+    else { text = `${name}'s purse comes back lighter from ${d}: ${gold(-1)} gold gone to a cutpurse.`; luck = -1; mood(-.04); } }
+  else if (k === 'brawl'){ const roll = d20(r) + (h.cls === 'knight' ? 4 : 0) + (tr.includes('strong') ? 3 : 0);
+    if (roll >= 10){ text = `A drunk ${folk} takes a swing at ${name} in the tavern and ends up in the horse trough.`; luck = 1; mood(.05); }
+    else { text = `A drunk ${folk} lands a punch on ${name} before the barkeep throws him out. A black eye, nothing worse.`; luck = -1; mood(-.04); } }
+  else if (k === 'rivals'){ const q = pick(r, rivals), friendly = (q.stand || 0) > 20 || q.style === 'trader', hostile = (q.stand || 0) < -20 || q.style === 'raider';
+    if (friendly){ text = `${name} runs into heroes of ${q.name} in ${d}; they stand the Company a round and swap news of the roads.`; q.stand = Math.min(100, (q.stand || 0) + 3); mood(.05); luck = 1; }
+    else if (hostile){ text = `Heroes of ${q.name} jeer at ${name} in ${d}. Words, a shove, and the watch steps between them.`; q.stand = Math.max(-100, (q.stand || 0) - 3); mood(-.03); luck = -1; }
+    else { text = `${name} passes heroes of ${q.name} in ${d}; a nod, a measuring look, nothing more.`; } }
+  else if (k === 'child'){ text = `A lost child finds ${name} in ${d}; ${name} walks her home, and her mother will not stop thanking the guild.`; rec.regard = clamp(rec.regard + 2, -50, 100); mood(.06); luck = 1; }
+  else if (k === 'urchin'){ text = `An urchin sells ${name} a rumour for a copper: ${rumourText(g, L, place, r)}`; gold(-.05); }
+  else if (k === 'swindle'){ const roll = d20(r) + (tr.includes('bookish') || tr.includes('cautious') ? 4 : 0) + (h.cls === 'mage' ? 2 : 0);
+    if (roll >= 12){ text = `SPOTTED IT! ${name} watches a shell game in ${d} and sees the pea palmed; the swindler packs up and runs.`; luck = 1; mood(.04); }
+    else { text = `${name} loses ${gold(-1.2)} gold at a shell game in ${d} and only works out how afterwards.`; luck = -1; mood(-.05); } }
+  else if (k === 'footman'){ const hk = houseFor(h); addRep(g, hk, 4, 'life'); text = `A footman of ${HOUSES[hk].name} finds ${name} in ${d}: the house would be glad of the guild's company.`; mood(.04); }
+  else { text = `A ${folk} asks ${name} to sign their cloak in ${d}: word of the guild has reached ${P.name}.`; mood(.08); luck = 1; }
+  log(L, H, place, text, luck, null, name);
 }
 
 /* ------------------------------------------------------------------ the hour */
@@ -517,6 +606,7 @@ export function lifeHour(g){
     const dur = r.int(a.h[0], a.h[1]), say = a.say ? story(g, L, pick(r, a.say), {site: siteNear(g, place, r).name, sight: pick(r, SIGHTS[placeById(place).kind] || SIGHTS.town)}, r) : null;
     const recent = ((cur && cur.recent) || []).concat(a.id).slice(-3);
     L.acts[name] = {id: a.id, title: a.title, service: at, npc: npc ? npc.id : null, say, until: H + dur, from: H, place, recent}; }
+  encounter(g, L, place, H, party);
 }
 function beginStay(g, L, place, H){
   if (L.place) endStay(g, L, H);
@@ -528,7 +618,7 @@ function beginStay(g, L, place, H){
 function endStay(g, L, H){
   const place = L.place; L.place = null; L.acts = {};
   const lines = L.log.filter(e => e.place === place && e.h >= L.since && e.luck);
-  if (place && lines.length) feed(g, `From ${placeById(place).name}: ${lines.slice(-2).map(e => e.text.replace(/^LUCKY! /, '')).join(' ')}`);
+  if (place && lines.length) feed(g, `From ${placeById(place).name}: ${lines.slice(-2).map(e => e.text.replace(/^(LUCKY|SPOTTED IT)! /, '')).join(' ')}`);
 }
 /* what each Company member is doing now, for the city scene and the HUD */
 export function lifeNow(g){

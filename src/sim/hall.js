@@ -27,7 +27,7 @@ export const ROOMS = {
   vault: {name: 'Treasure room', what: 'The stash and the coffers', eff: t => t ? `${VAULT_LV[t]}: the stash holds ${STASH[t]} items, ${lockSlotsAt(t)} lock slots, a safe gold reserve. ${VAULT_DEF[t]}` : `A plain store room: the stash holds ${STASH[0]} items, ${lockSlotsAt(0)} lock slots, no safe reserve and nothing to slow a raider`,
     cost: [[900, M(20, 0, 0, 0), 3], [2200, M(30, 8, 2, 0), 6], [4800, M(44, 16, 6, 2), 10], [9600, M(60, 24, 10, 4), 12], [18000, M(80, 36, 16, 8), 14]]},
   maproom: {name: 'Map Room', what: 'Charts the realm', eff: t => `Sites up to Grade ${roman([2, 4, 6, 8][t])} are charted`, cost: [[1500, M(12, 8, 0, 0), 4], [9000, M(30, 24, 6, 0), 7], [40000, M(60, 50, 20, 6), 10]]},
-  trophy: {name: 'Trophy hall', what: 'Boss trophies on the walls', eff: t => (t ? `Each boss trophy lifts everyone's resting mood (${[0, 3, 5, 8][t]}% each)` : 'Trophies gather dust in a corner') + `; ${2 + 2*t} relic podiums`, cost: [[800, M(10, 4, 0, 0), 3], [2000, M(16, 8, 2, 0), 5], [4400, M(24, 14, 6, 2), 9]]}
+  trophy: {name: 'Trophy hall', what: 'Boss trophies on the walls', eff: t => (t ? `Each boss trophy lifts everyone's resting mood (${[0, 3, 5, 8][t]}% each, up to 25%)` : 'Trophies gather dust in a corner') + `; ${2 + 2*t} relic podiums`, cost: [[800, M(10, 4, 0, 0), 3], [2000, M(16, 8, 2, 0), 5], [4400, M(24, 14, 6, 2), 9]]}
 };
 /* the treasure room's five levels (the plan's table): what each holds and what stands in a raider's way */
 export const VAULT_LV = ['Store room', 'Strongroom', 'Vault', 'Warded vault', 'Labyrinth', 'Deep vault'];
@@ -40,6 +40,11 @@ export const lockSlotsAt = t => Math.max(2, 2*t);
 export const maxTier = id => ROOMS[id].cost.length;
 /* how long a wound keeps a hero out, in in-game days, by Infirmary tier: a day at most (the user's rule, 28 Oct) */
 export const MEND = [1, .75, .55, .4];
+/* the Trophy hall's lift to resting mood: 3/5/8% for each boss trophy by tier (its perk doubles it), at most +25%
+   (the user's cap, 28 Oct) */
+export const TROPHY_CAP = .25;
+export const trophyLift = g => { const t = (g.rooms || {}).trophy || 0; if (!t) return 0; const n = (g.trophies || []).length * (((g.perks || {}).trophy || 0) ? 2 : 1);
+  return Math.min(TROPHY_CAP, n * [0, .03, .05, .08][t]); };
 export const ROOM_ORDER = ['barracks', 'tavern', 'infirmary', 'yard', 'archive', 'forge', 'chapel', 'vault', 'trophy', 'maproom'];
 export const rosterCap = g => [4, 6, 8, 10][g.rooms.barracks || 0];
 export const stashCap = g => STASH[g.rooms.vault || 0];
@@ -122,7 +127,8 @@ export function tickHall(g, secs, contractHeroes){
     // on guard: a quiet shift earns a little XP
     if (h.duty === 'guard' && !injured(g, h)){ const lv = h.lv || 1, gained = gainXp(h, name, .015 * days * xpNeed(lv) / perLevel(lv)); if (gained) note(g, `${name} reaches level ${h.lv} on guard duty.`); }
     const calm = (1 + .5*(g.rooms.chapel || 0)) * (1 + .2*((g.perks || {}).chapel || 0)) * (h.duty === 'rest' || h.duty === 'party' ? 1 : .5);
-    h.mood = (h.mood || 0) * Math.max(0, 1 - .5*days*calm);
+    const lift = trophyLift(g);      // the Trophy hall: resting moods settle a little above even, not at it
+    h.mood = lift + ((h.mood || 0) - lift) * Math.max(0, 1 - .5*days*calm);
   }
   // the tavern brings new faces
   if ((g.rooms.tavern || 0) > 0){ const every = [0, 3, 2.5, 2][g.rooms.tavern] * DAY;

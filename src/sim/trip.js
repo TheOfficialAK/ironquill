@@ -6,22 +6,23 @@
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { entrances, pickEntrance, entState } from './realm.js';
-import { SITES, GRADES, HOUR, siteById, siteLevel, pickContract, travelHours, rollRoad, tripPath, dayNo, weatherAt, chart, blocked } from './realm.js';
+import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, travelHours, rollRoad, tripPath, dayNo, weatherAt, chart, blocked } from './realm.js';
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
 import { stayHours, placeById, PLACES } from './world.js';
 import { questSites } from './life.js';
-import { legAt, modeName } from './travel.js';
+import { legAt, modeName, withNights } from './travel.js';
+const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
 import { directorRoster, championSpec } from './monsters.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
-import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop } from './company.js';
+import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt } from './company.js';
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 const REST = {Push: 1, Balanced: 2.5, Protect: 5};
 /* how much of the walk home a camp rest stands in for (tuned so the Company's contracts a day match iq-m5-011's) */
-export const CAMP_TUNE = {k: 1};
+export const CAMP_TUNE = {k: .1};
 
 /* the options a contract at this site runs with */
 export function contractOpts(g, site, entK){
@@ -118,9 +119,9 @@ export function tripStep(g){
     const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
     const qsite = dest ? null : questSites(g).map(siteById).find(q => q && !blocked(g, q) && Math.abs(siteLevel(g, q) - lv) <= 6);
-    const site = dest ? siteById(dest) : qsite || pickContract(g, lv);
+    const site = dest ? siteById(dest) : qsite || pickContract(g, lv, null, placePt(place));
     if (!site){ R.trip = {phase: 'home', place, party: F.names, readyAt: g.clock + HOUR, why: 'has no contract it can take yet'}; return null; }
-    const path = pathBetween(place, site.id, g), hours = legHours(g, path), events = rollRoad(g, site, 'out');
+    const path = withNights(pathBetween(place, site.id, g), hourOfDay(g)), hours = legHours(g, path), events = rollRoad(g, site, 'out');
     let end = g.clock + hours*HOUR; for (const e of events) if (e.k === 'bridge') end += 1.5*HOUR;
     const pot = takeDraughts(g);
     const ent = pickEntrance(g, site);
@@ -164,7 +165,7 @@ export function tripBack(g){
 }
 /* set the Company on the road to a stop: party walks, carry are the wounded travelling with it */
 function moveTo(g, place, dest, party, carry, stand, why, asked){
-  const R = g.realm, path = pathBetween(place, dest, g), hours = legHours(g, path), events = rollRoad(g, {id: dest, name: placeName(dest)}, 'out');
+  const R = g.realm, path = withNights(pathBetween(place, dest, g), hourOfDay(g)), hours = legHours(g, path), events = rollRoad(g, {id: dest, name: placeName(dest)}, 'out');
   let end = g.clock + hours*HOUR; for (const e of events) if (e.k === 'bridge') end += 1.5*HOUR;
   R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why};
   payFare(g, path);
@@ -209,4 +210,4 @@ export { startOf };
 /* the fare for coaches, boats and ships on a planned path, paid on setting out */
 function payFare(g, path){ if (path && path.fare > 0 && g.gold >= path.fare){ g.gold -= path.fare; } }
 /* how the Company goes, for the feed: by coach, by riverboat... (on foot says nothing) */
-function howGo(path){ const ms = [...new Set((path && path.legs || []).map(L => L.mode).filter(m => m !== 'foot'))]; return ms.length ? ` ${ms.map(modeName).join(', then ')}${path.fare ? ` (${path.fare} gold)` : ''}` : ''; }
+function howGo(path){ const nights = (path && path.legs || []).filter(L => L.mode === 'camp').length, ms = [...new Set((path && path.legs || []).map(L => L.mode).filter(m => m !== 'foot' && m !== 'camp'))]; return ms.length ? ` ${ms.map(modeName).join(', then ')}${path.fare ? ` (${path.fare} gold)` : ''}` : ''; }

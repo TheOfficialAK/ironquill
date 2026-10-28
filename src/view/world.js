@@ -7,6 +7,7 @@ import { spr, blit, glow, sprTint, META } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
 import { cachedNight } from './buildart.js';
+import { groundArt } from './propart.js';
 
 const TW = 16, TH = 8, WALL = 44;
 const RG = {anc: '255,207,90', leg: '243,154,72', epi: '199,104,236', rar: '90,160,240', unc: '111,195,90', com: '190,184,204'};
@@ -45,6 +46,16 @@ export class WorldView {
   smoke(g, x, y, kind, ph, now){ const n = kind === 1 ? 11 : 9, col = kind === 1 ? '46,42,48' : kind === 2 ? '240,244,250' : '158,156,166';
     for (let i = 0; i < n; i++){ const t = (now*(kind === 1 ? .22 : .14) + i/n + ph) % 1, r = 2.2 + t*(kind === 1 ? 9 : 7), a = (1 - t)*(1 - t)*(kind === 1 ? .78 : .7)*Math.min(1, t*5 + .4);
       g.fillStyle = `rgba(${col},${a.toFixed(2)})`; g.beginPath(); g.arc(x + t*16 + Math.sin(now*1.1 + i*2 + ph*9)*2*t, y - 2 - t*44, r, 0, 7); g.fill(); } }
+  /* a fountain's water: kind 0 a jet that rises and falls back, 1 a bowl's rim spilling over (rr: its radius in tiles), 2 a
+     spout arcing out (rr: its way, radians) */
+  jet(g, x, y, kind, rr, now, ph){
+    if (kind === 0){ const h = 10; g.fillStyle = 'rgba(214,240,255,.85)'; g.fillRect(Math.round(x), Math.round(y - h), 1, h); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(Math.round(x), Math.round(y - h - 1 - (Math.sin(now*9 + ph) > 0 ? 1 : 0)), 1, 2);
+      for (let i = 0; i < 8; i++){ const t = (now*1.1 + i/8 + ph*.13) % 1, a = i*.785 + ph, dx = Math.cos(a)*t*9, dy = Math.sin(a)*t*4.5, up = -h + (t*2.2 - .2)*t*h*1.4;
+        g.fillStyle = `rgba(220,242,255,${(1 - t)*.9})`; g.fillRect(Math.round(x + dx), Math.round(y + up + dy), 1, 1); } return; }
+    if (kind === 1){ const rx = rr*16, ry = rr*8; for (let i = 0; i < 12; i++){ const a = i/12*Math.PI*2 + ph, t = (now*1.6 + i*.37) % 1, cx = x + Math.cos(a)*rx, cy = y + Math.sin(a)*ry;
+        if (Math.sin(a) < -.2) continue; g.fillStyle = `rgba(200,236,255,${.75 - t*.6})`; g.fillRect(Math.round(cx), Math.round(cy + t*7), 1, 2); } return; }
+    const dx = Math.cos(rr), dy = Math.sin(rr), sx = (dx - dy)*16, sy = (dx + dy)*8;
+    for (let i = 0; i < 6; i++){ const t = (now*1.4 + i/6 + ph*.07) % 1; g.fillStyle = `rgba(214,240,255,${.9 - t*.5})`; g.fillRect(Math.round(x + sx*t*.45), Math.round(y + sy*t*.45 - 2*t + 14*t*t), 1, 1); } }
   /* a bird on a roof ridge: pecks, shuffles along, now and then takes off and comes back */
   bird(g, x, y, ph, now){ const cyc = (now/23 + (ph % 17)/17) % 1, gone = cyc > .86;
     if (gone){ const t = (cyc - .86)/.14, fx = x + (t < .5 ? t : 1 - t)*90, fy = y - (t < .5 ? t : 1 - t)*50, up = Math.sin(now*24 + ph) > 0;
@@ -209,7 +220,7 @@ export class WorldView {
       for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
         if (!isFloor(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1), 1, 3);
         if (!isFloor(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1), 1, 3); }
-      for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); spr(g, dc.type, x, y); } };
+      for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else spr(g, dc.type, x, y); } };      // g_*: ground painted by view/propart.js
     if (run.home && !run.raid){
       const CH = 24, FC = this.floorChunks || (this.floorChunks = new WeakMap()); let cache = FC.get(d); if (!cache){ cache = new Map(); FC.set(d, cache); }
       for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
@@ -229,7 +240,8 @@ export class WorldView {
     // cities: the buildings stand closed (view/buildart.js); each throws a soft shadow to the lower right, away from the light
     const BL = run.buildings || null, hid = d.hide || null;
     if (BL){ g.fillStyle = 'rgba(20,16,34,.2)';
-      for (const b of BL){ const s = Math.min(2.4, b.B.hz/24), w = b.B.w, h = b.B.h, pts = [[w, 0], [w + s, s*.3], [w + s, h + s*.3], [s*.45, h + s*.3], [0, h]].map(([u, v]) => S(b.x + u, b.y + v));
+      for (const b of BL){ if (b.B.obj){ const sh = b.B.sh; if (sh){ const [tx, ty] = S(b.x, b.y); g.drawImage(sh.cv, Math.round(tx + sh.ox), Math.round(ty + sh.oy)); } continue; }      // a thing drawn in 3D brings its own shadow
+        const s = Math.min(2.4, b.B.hz/24), w = b.B.w, h = b.B.h, pts = [[w, 0], [w + s, s*.3], [w + s, h + s*.3], [s*.45, h + s*.3], [0, h]].map(([u, v]) => S(b.x + u, b.y + v));
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); } }
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
@@ -296,6 +308,8 @@ export class WorldView {
     if (BL) for (const b of BL){ const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
       const a = b.a == null ? 1 : b.a, nv = night && B.glass.length ? cachedNight(B) : null, base = b.x + b.y;
+      if (B.obj && B.w === 1 && B.h === 1){ add(base + 1 - .01, () => g.drawImage(B.cv, X, Y)); continue; }      // a one-tile thing: one image
+      if (B.jets) for (const [jx, jy, kind, rr] of B.jets){ const st = B.strips.find(q => jx >= q.x && jx < q.x + TW) || B.strips[0]; add(base + st.k - .004, () => this.jet(g, X + jx, Y + jy, kind, rr, now, b.x*7 + b.y)); }
       for (const st of B.strips){ const sx = X + st.x; if (sx > W || sx + TW < 0) continue; const k = base + st.k, hgt = st.y1 - st.y0;
         add(k - .01, () => { if (a < 1) g.globalAlpha = a; g.drawImage(B.cv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (nv && st.g) g.drawImage(nv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); g.globalAlpha = 1; });
         if (a > .5){ const ci = Math.round((sx - ox)/TW); let l = colStrips.get(ci); if (!l) colStrips.set(ci, l = []); l.push([Y + st.y0, Y + st.y1, k]); } }
@@ -312,6 +326,8 @@ export class WorldView {
       add(x0 + y0, () => {
         const sc = e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : 1;
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2);
+        if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
+          const A = e.art(e._dir || 0, mv ? Math.floor(e.anim.walk*4) % 2 : 0); if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
         spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
         const moving = Math.hypot(e.x - e.px, e.y - e.py) > .002;
