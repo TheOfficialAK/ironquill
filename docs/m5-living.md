@@ -605,6 +605,46 @@ other hero on party duty serves in an autonomous **squad**.
 7. **Smaller fixes:** the ruin's campfire flame sits in its ring of stones (it used a brazier's height); the Company
    is named over its heads in the hall and in towns.
 
+## Planned towns, living roads and the first sign-offs (iq-m5-019, 28 Oct)
+1. **Planned towns** (the user: "the cities look SO packed… not realistically planned"): `view/citymap.js` lays each place out
+   as a planned medieval town: gated walls with towers, main streets to an open central square, side streets and lanes,
+   burgage plots with fenced yards (vegetables, privies, woodstacks, washing, fruit trees, hens, beehives, kennels),
+   orchards and greens; the temple on its own square with a churchyard (wall, lychgate, graves, yews); the castle in its
+   bailey; noble manors with walled gardens; Saltmere's quays with cranes; hot springs in Hrimgard and Cinderhold; hedged
+   fields, pasture and a windmill outside. About 40–45% of the ground is under roofs (was about 80%). The square's
+   centrepiece by place: grand fountain, fountain, buttercross, market cross or well; Highmoor adds a pillory, gallows,
+   statue and market carts.
+2. **New street furniture**, painted once by a small ray-caster (`view/propart.js`) and cached: fountains, crosses,
+   statues, wells, troughs, carts and wagons in 3D (and moving horse-and-carts on the wide streets), cranes, dovecotes,
+   beehives, hedges, walls, fences, graves, yews, fruit trees, flower beds, benches, wall towers, a windmill.
+3. **New places to visit** (`sim/world.js`, `sim/life.js`): the armourer (tunes gear), the spa (mood, healing), the tailor,
+   the bakery, the counting house, public gardens and the churchyard, each with staff, things the Company does there,
+   and its own building and furniture.
+4. **Town events and street encounters** (`sim/life.js`): one event a day at most per place (market day, a tournament, a
+   fire, a fever, a noble procession, a Cult preacher) that the Company joins; street encounters (a cutpurse, a brawl,
+   other guilds' heroes, a lost child, an urchin's rumour, a swindler, a noble's footman, an admirer), some decided by
+   plain-English dice. The town sheet shows today's event.
+5. **The realm map's units** (`view/realmart.js`, `view/realmmap.js`): heroes by class with walk cycles, the Company in
+   file behind its banner with the wounded in a handcart, camps (tents, fire, heroes sitting, the wounded lying), rival
+   parties in their colours, squads under pennants, 3D wagons, mule trains, pilgrims, patrols, riders, shepherds and
+   flocks, Cult bands, raid scouts, lanterns at night, hoods in rain.
+6. **The user's sign-offs, round 1** (https://claude.ai/artifact/2jP1tcX2AnWJU5UD5mjLoW):
+   - **Faster levelling:** `perLevel` is now 1.6 + 0.3L + 0.0005L² (was 2 + 0.9L + 0.012L²): level 10 in about a real
+     day, 20 in about 3 days (measured), 100 in about 2½ months (estimated).
+   - **Travel by day and ground:** on foot, by coach and riverboat the Company travels 06:00–21:00 and camps by the road
+     overnight (`withNights` in `sim/travel.js`, a `camp` leg drawn on the map); ships sail on; fen, ash and mountain
+     roads are slower (`GOING`). The Steward prefers nearer contracts (`pickContract`'s `from`); the camp rest after a
+     contract is shorter (`CAMP_TUNE.k` .1) so gold per day holds.
+   - **The Trophy hall** lifts resting mood 3/5/8% per trophy by tier, at most +25% (`trophyLift` in `sim/hall.js`).
+   - **A stats line on the hero page** (`heroSheetStats` in `sim/run.js`): health, damage a blow, armour, and a
+     healer's prayer; a better piece in the stash shows what it would add.
+7. **Fixes:** the Company no longer drops its wounded when it waits in a place for work; the old Greywater scene file is
+   gone; a crash-proof guard for dynamic places without positions.
+8. **Balance measurements** (`tools/balance.mjs`, measure only): 60 game days: Company level 9, rank E, 82 contracts;
+   raids cost about a fifth of contract income early; gold piles up with no Tavern built (no recruits, no squads);
+   per grade at level (`gradetest`): Grades I–II win 90–96%, III–IV only 12–40%, V–VIII 45–80%. To tune in the balance
+   pass.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

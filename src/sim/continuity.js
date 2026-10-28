@@ -69,7 +69,7 @@ export function continuity(g, prev){
   if (C.members.length > 4) add('company', null, `the Company has ${C.members.length} members`);
   for (const n of C.members) if (!g.heroes[n]) add('company', n, `${n} is in the Company but is not a hero of the guild`);
   if (T && T.phase === 'out' && T.kind === 'contract'){ const s = siteById(T.site); if (!s || s.gone) add('gone-site', null, `the Company is bound for ${T.site}, which is gone`); }
-  if (g.life && g.life.place && T) for (const n of Object.keys(g.life.acts || {})) if (!(T.party || []).includes(n)) add('ghost', n, `${n} is doing things in ${g.life.place} without being there with the Company`);
+  if (g.life && g.life.place && T && T.phase === 'home' && T.place === g.life.place) for (const n of Object.keys(g.life.acts || {})) if (!(T.party || []).includes(n)) add('ghost', n, `${n} is doing things in ${g.life.place} without being there with the Company`);
   // items: each uid once, in the stash or worn
   const seen = new Map(), mark = (it, where) => { if (!it || !it.uid) return; if (seen.has(it.uid)) add('dup-item', null, `${it.name} (${it.uid}) is both ${seen.get(it.uid)} and ${where}`); else seen.set(it.uid, where); };
   for (const it of g.stash || []) mark(it, 'in the stash');

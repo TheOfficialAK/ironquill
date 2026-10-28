@@ -328,14 +328,332 @@ export function riverboat(v){ return memo(`V${v}`, () => { const c = cv(30, 22),
   g.fillStyle = ['#a03a2a', '#2a5a9a', '#3a7a3a'][v % 3]; g.fillRect(15, ay - 20, 3, 2);
   outline(c, OUT); return S(c, 15, ay); }); }
 /* the stage coach: a closed body on four wheels, a driver up top, luggage on the roof and a pair of horses; heading right */
-export function coach(v){ return memo(`C${v}`, () => { const c = cv(30, 18), g = c.getContext('2d'), ay = 15, body = [['#6a1a1a', '#8a2a24'], ['#1e3a5a', '#2a5080'], ['#2a4a2a', '#3a6a3a']][v % 3];
+export function coach(v, fr = 0, full = false){ return memo(`C${v}|${fr & 1}|${full ? 1 : 0}`, () => { const c = cv(30, 18), g = c.getContext('2d'), ay = 15, body = [['#6a1a1a', '#8a2a24'], ['#1e3a5a', '#2a5080'], ['#2a4a2a', '#3a6a3a']][v % 3];
   // horses
-  for (const hx of [21, 25]){ g.fillStyle = v % 2 ? '#5a3a22' : '#3a2a20'; g.fillRect(hx, ay - 6, 4, 3); g.fillRect(hx + 3, ay - 8, 2, 3); g.fillStyle = '#2a1a10'; g.fillRect(hx, ay - 3, 1, 3); g.fillRect(hx + 3, ay - 3, 1, 3); }
+  for (const hx of [21, 25]){ g.fillStyle = v % 2 ? '#5a3a22' : '#3a2a20'; g.fillRect(hx, ay - 6, 4, 3); g.fillRect(hx + 3, ay - 8, 2, 3); g.fillStyle = '#2a1a10'; const st = fr & 1; g.fillRect(hx + st, ay - 3, 1, 3); g.fillRect(hx + 3 - st, ay - 3, 1, 3); if (st){ g.fillRect(hx - 1, ay - 1, 1, 1); g.fillRect(hx + 4, ay - 1, 1, 1); } }
   g.fillStyle = '#4a3a2a'; g.fillRect(16, ay - 5, 6, 1);
   // the body, its windows and roof rail
   g.fillStyle = body[0]; g.fillRect(3, ay - 11, 13, 8); g.fillStyle = body[1]; g.fillRect(3, ay - 11, 13, 2); g.fillStyle = '#e8d8a0'; g.fillRect(5, ay - 8, 3, 2); g.fillRect(10, ay - 8, 3, 2);
+  if (full){ for (const [wx, sk, hr] of [[6, '#f0d0b0', '#3a2416'], [11, '#e2b890', '#a6acba']]){ g.fillStyle = hr; g.fillRect(wx, ay - 8, 2, 1); g.fillStyle = sk; g.fillRect(wx, ay - 7, 2, 1); } }
   g.fillStyle = '#c8a050'; g.fillRect(3, ay - 4, 13, 1); g.fillStyle = '#8a6a3a'; g.fillRect(4, ay - 14, 7, 3); g.fillStyle = '#a07a42'; g.fillRect(4, ay - 14, 7, 1);
   g.fillStyle = '#2a1a10'; g.fillRect(14, ay - 14, 2, 3); g.fillStyle = '#e8c8a0'; g.fillRect(14, ay - 15, 2, 1);
   // wheels
   for (const wx of [5, 13]){ g.fillStyle = '#2a1a10'; g.fillRect(wx - 2, ay - 3, 4, 4); g.fillStyle = '#9a7a4a'; g.fillRect(wx - 1, ay - 2, 2, 2); }
   outline(c, OUT); return S(c, 13, ay); }); }
+
+/* ---------------------------------------------------------------- people and beasts on the roads
+   The realm's units, at the map's scale (a person stands about nine pixels tall, like the coach's horses): heroes by
+   class, other guilds' heroes in their colours, pilgrims, spearmen, merchants, drovers, shepherds and cultists; horses,
+   mules, sheep and a dog; wagons as isometric boxes on wheels behind a harnessed horse; a handcart for the wounded; a
+   camp's tent and fire. Every sprite is baked once per kind, pose, facing and frame (a four-step walk: legs apart,
+   passing with the body a pixel higher, the other leg forward, passing) and drawn with drawImage after that. Side views
+   face right; flip() mirrors them for the left. Thin things held (poles, blades, bows, staffs, banners) are drawn after
+   the outline so they stay one pixel wide. */
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+export const mix = (a, b, t) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v)*t).toString(16).padStart(2, '0')).join('');
+const tones = c => [mix(c, '#ffffff', .28), c, mix(c, '#000000', .32)];
+const STEEL = ['#e2e6ee', '#a6acba', '#6a7082'], SKIN = ['#f0d0b0', '#e2b890', '#c8946a', '#9a6a46'], HAIR = ['#3a2416', '#6a4422', '#a87a3a', '#2a2420', '#8a8a8a'];
+export const GUILD = ['#1e2a5a', '#e8b04a'];
+/* a look: what a person wears and carries. name is kind|c1|c2|v (colours for guild heroes, v a variant seed) */
+export function look(name){
+  return memo('L' + name, () => {
+    const [k, a1, a2, vs] = name.split('|'), c1 = a1 || GUILD[0], c2 = a2 || GUILD[1], v = (vs || 0) | 0, r = rnd(v*131 + 7), skin = SKIN[Math.floor(r()*SKIN.length)], hair = HAIR[Math.floor(r()*4)];
+    const base = {skin, hair, head: 'hair', hc: null, body: tones('#8a7a5a'), tab: null, trim: null, legs: tones('#5a4a38'), boots: '#2a1c12', robe: false, cloak: null, hold: null, gem: null, shield: null, pack: null, quiver: false, beard: null, plume: null};
+    const own = c1 !== GUILD[0];
+    switch (k){
+      case 'knight': return Object.assign(base, {head: 'helm', hc: STEEL, plume: c2, body: STEEL, tab: c1, trim: c2, legs: [STEEL[1], STEEL[2], '#4a5060'], boots: '#3a3440', cloak: tones(mix(c1, '#000000', .1)), hold: 'sword', shield: [c1, c2]});
+      case 'ranger': return Object.assign(base, {head: 'hood', hc: own ? tones(c1) : tones('#456e2e'), body: tones('#5e7e34'), trim: '#6a4a2a', legs: tones('#6a5038'), boots: '#3a2618', cloak: own ? tones(c1) : tones('#3a5a28'), hold: 'bow', quiver: true});
+      case 'mage': { const rc = own ? c1 : '#5a3a9a'; return Object.assign(base, {head: 'wizard', hc: tones(rc), body: tones(rc), trim: own ? c2 : '#e8c860', robe: true, hold: 'staff', gem: own ? c2 : '#7ae0ff', beard: v % 2 ? '#d8d8e0' : null}); }
+      case 'cleric': return Object.assign(base, {head: 'coif', hc: ['#fbf8ee', '#e4dccb', '#b8ae98'], body: ['#fbf8ee', '#e4dccb', '#b8ae98'], tab: own ? c1 : '#d8a838', trim: own ? c2 : '#f0d060', robe: true, hold: 'mace', boots: '#6a5030'});
+      case 'pilgrim': { const cl = ['#cfc4a8', '#a89a7a', '#8a8272', '#b8a888'][v % 4]; return Object.assign(base, {head: 'hood', hc: tones(cl), body: tones(cl), robe: true, trim: '#5a4630', hold: 'stick', pack: v % 3 === 0 ? '#7a5a3a' : null}); }
+      case 'spear': return Object.assign(base, {head: 'kettle', hc: STEEL, body: tones('#a89876'), tab: c1 === GUILD[0] ? '#8a2a24' : c1, trim: c2 === GUILD[1] ? '#e0c070' : c2, legs: tones('#5e5040'), hold: 'spear', shield: v % 3 === 0 ? [c1 === GUILD[0] ? '#8a2a24' : c1, '#e8dcc0'] : null});
+      case 'merchant': { const cl = ['#2a5a8a', '#7a2a3a', '#3a6a3a', '#8a6a2a'][v % 4]; return Object.assign(base, {head: 'hat', hc: tones(v % 2 ? '#5a3a22' : '#3a3a4a'), body: tones(cl), trim: '#d8b050', legs: tones('#4a3a2a'), pack: '#8a6a42', hold: 'stick'}); }
+      case 'drover': return Object.assign(base, {head: v % 2 ? 'hat' : 'hair', hc: tones('#c8a858'), body: tones(['#8a7a52', '#6a5a42', '#7a6a5a'][v % 3]), trim: '#4a3220', legs: tones('#5a4a34'), hold: 'stick'});
+      case 'shepherd': return Object.assign(base, {head: 'hat', hc: tones('#d0b660'), body: tones('#7e6e4e'), cloak: tones('#6a5034'), trim: '#4a3220', legs: tones('#5a4a34'), hold: 'crook'});
+      case 'cultist': return Object.assign(base, {skin: '#d8c0a8', head: 'hood', hc: tones('#9a2018'), body: tones('#8a1c16'), robe: true, trim: '#1a0e0c', hold: v % 3 === 0 ? 'torch' : v % 3 === 1 ? 'blade' : null});
+      case 'carter': return Object.assign(base, {head: v % 2 ? 'hat' : 'hair', hc: tones('#b89a52'), body: tones(['#6a7a8a', '#8a6a4a', '#5a6a4a'][v % 3]), trim: '#3a2a1a', legs: tones('#4a3a2a')});
+      case 'ferry': return Object.assign(base, {body: tones('#5a4a6a'), trim: '#3a2a1a', legs: tones('#4a3a2a')});
+      case 'scout': return Object.assign(base, {head: 'hood', hc: tones(c1), body: tones('#5a5a52'), cloak: tones(c1), trim: c2, legs: tones('#4a3a2a'), hold: 'spear'});
+    }
+    return base; });
+}
+/* a person: look name, pose (walk, stand or sit), face (r: side, heading right; f: towards the viewer; b: away), frame
+   0-3, and what is held over the look's own (a lantern or a torch at night, a banner [c1, c2]); rain puts hoods up */
+export function person(name, pose, face, fr, opt){
+  const o = opt || {}, L0 = look(name), wet = o.rain && (L0.head === 'hair' || L0.head === 'hat'), key = `P${name}|${pose}|${face}|${fr}|${o.hold || ''}|${o.flag ? o.flag.join('') : ''}|${wet ? 1 : 0}`;
+  return memo(key, () => {
+    const L = Object.assign({}, L0), W = 22, H = 28, ax = 10, ay = 25, c = cv(W, H), g = c.getContext('2d');
+    if (o.hold) L.hold = o.hold; if (o.flag){ L.hold = 'banner'; L.flag = o.flag; }
+    if (wet){ L.head = 'hood'; L.hc = L.cloak || tones(mix(L.body[1], '#3a3a40', .4)); }
+    const R = (x, y, w, h, col) => { if (!col) return; g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const sit = pose === 'sit', walk = pose === 'walk', b = walk && (fr & 1) ? 1 : 0, Y = ay - b + (sit ? 2 : 0), hand = [];
+    const lc = L.robe ? L.body : L.legs;
+    if (face === 'r'){
+      // behind the body: the cloak, the pack, the quiver
+      if (L.cloak){ R(ax - 2, Y - 6, 1, sit ? 5 : 4, L.cloak[2]); if (walk) R(ax - 3, Y - 3 + (b ? 0 : 1), 1, 1, L.cloak[2]); }
+      if (L.pack){ R(ax - 3, Y - 7, 2, 3, L.pack); R(ax - 3, Y - 7, 2, 1, mix(L.pack, '#ffffff', .25)); }
+      if (L.quiver){ R(ax - 2, Y - 8, 1, 4, '#5a3a20'); R(ax - 2, Y - 9, 1, 1, '#e8e0d0'); R(ax - 3, Y - 9, 1, 1, '#c03a2a'); }
+      // the legs
+      if (sit){ R(ax - 1, ay - 2, 3, 2, lc[1]); R(ax + 1, ay - 3, 2, 1, lc[0]); R(ax + 2, ay - 2, 1, 1, lc[2]); R(ax + 2, ay - 1, 2, 1, L.boots); }
+      else if (L.robe){ const n = 3 + b; R(ax - 1, ay - n, 3, n, lc[1]); R(ax + 1, ay - n, 1, n, lc[2]); R(ax - 1, ay - n, 1, n - 1, lc[0]);
+        if (walk && !b) R(fr ? ax - 2 : ax + 2, ay - 1, 1, 1, lc[2]); R(ax + (fr === 0 ? 2 : 1), ay - 1, 1, 1, L.boots); }
+      else if (!walk || b){ const n = 3 + b; R(ax - 1, ay - n, 2, n - 1, lc[1]); R(ax - 1, ay - n, 1, n - 1, lc[2]); R(ax - 1, ay - 1, 3, 1, L.boots); }
+      else { const near = fr === 0 ? lc[0] : lc[2], far = fr === 0 ? lc[2] : lc[0];
+        // the leg going back, then the leg going forward (the far one darker)
+        const back = fr === 0 ? far : near, fwd = fr === 0 ? near : far;
+        R(ax - 1, ay - 3, 1, 1, back); R(ax - 2, ay - 2, 1, 1, back); R(ax - 3, ay - 1, 2, 1, L.boots);
+        R(ax, ay - 3, 1, 1, fwd); R(ax + 1, ay - 2, 1, 1, fwd); R(ax + 1, ay - 1, 2, 1, L.boots); }
+      // the body
+      R(ax - 1, Y - 6, 3, 3, L.body[1]); R(ax - 1, Y - 6, 2, 1, L.body[0]); R(ax + 1, Y - 5, 1, 2, L.body[2]);
+      if (L.tab){ R(ax, Y - 6, 2, 3, L.tab); R(ax + 1, Y - 4, 1, 1, mix(L.tab, '#000000', .3)); }
+      if (L.trim) R(ax - 1, Y - 4, 3, 1, L.trim);
+      // the head
+      const hy = Y - 9; R(ax - 1, hy, 3, 3, L.skin); R(ax + 1, hy + 1, 1, 1, mix(L.skin, '#3a2010', .6));
+      headSide(R, L, ax, hy);
+      // the near arm and hand
+      const sw = !walk ? 1 : fr === 0 ? 2 : fr === 2 ? 0 : 1, hx = sit ? ax + 2 : ax - 1 + sw, hyy = sit ? Y - 5 : Y - 4;
+      R(ax, Y - 6, 1, 1, L.body[2]); if (!sit) R(sw === 2 ? ax + 1 : sw === 0 ? ax - 1 : ax, Y - 5, 1, 1, L.body[2]); R(hx, hyy, 1, 1, L.skin); hand.push(hx, hyy);
+      // a shield on the far arm, out in front
+      if (L.shield && !sit){ R(ax + 1, Y - 6, 2, 4, L.shield[0]); R(ax + 2, Y - 6, 1, 3, mix(L.shield[0], '#000000', .25)); R(ax + 1, Y - 5, 2, 1, L.shield[1]); }
+    } else {
+      const back = face === 'b', sgn = back ? -1 : 1;
+      if (back && L.cloak){ R(ax - 1, Y - 6, 3, 5 - (walk && !b ? 0 : 0), L.cloak[1]); }
+      // the legs: one lifted on the stepping frames
+      if (L.robe){ const n = 3 + b; R(ax - 1, ay - n, 3, n, lc[1]); R(ax + 1, ay - n, 1, n, lc[2]); R(ax - 2, ay - 1, 5, 1, lc[2]); R(ax - 1, ay - 1, 3, 1, lc[1]);
+        if (walk && !b) R(fr === 0 ? ax - 1 : ax + 1, ay - 1, 1, 1, L.boots); }
+      else { const n = 3 + b, lift = walk && !b ? (fr === 0 ? -1 : 1) : 0;
+        for (const s of [-1, 1]){ const up = s === lift ? 1 : 0; R(ax + s, ay - n, 1, n - 1 - up, s < 0 ? lc[0] : lc[2]); R(ax + s, ay - 1 - up, 1, 1, L.boots); }
+        R(ax, ay - n, 1, 1, lc[2]); }
+      // the body and arms
+      R(ax - 1, Y - 6, 3, 3, L.body[1]); R(ax - 1, Y - 6, 1, 3, L.body[0]); R(ax + 1, Y - 6, 1, 3, L.body[2]);
+      if (back){ if (L.cloak) R(ax - 1, Y - 6, 3, 4, L.cloak[1]), R(ax - 1, Y - 6, 1, 4, L.cloak[0]); if (L.pack){ R(ax - 1, Y - 6, 3, 3, L.pack); R(ax - 1, Y - 6, 3, 1, mix(L.pack, '#ffffff', .25)); }
+        if (L.quiver){ R(ax + 1, Y - 8, 1, 4, '#5a3a20'); R(ax + 1, Y - 9, 1, 1, '#e8e0d0'); } }
+      else { if (L.tab) R(ax, Y - 6, 1, 3, L.tab); if (L.trim) R(ax - 1, Y - 4, 3, 1, L.trim); if (L.tab) R(ax, Y - 4, 1, 1, L.tab); }
+      if (back && L.trim && !L.cloak && !L.pack) R(ax - 1, Y - 4, 3, 1, L.trim);
+      const swing = walk && !b ? (fr === 0 ? 1 : -1) : 0;
+      for (const s of [-1, 1]){ const up = s*swing > 0 ? 1 : 0; R(ax + s*2, Y - 6, 1, 2 - up, s < 0 ? L.body[0] : L.body[2]); R(ax + s*2, Y - 4 - up, 1, 1, L.skin); }
+      const hs = back ? 1 : -1; hand.push(ax + hs*2, Y - 4 - (hs*swing > 0 ? 1 : 0));
+      // the head
+      const hy = Y - 9; R(ax - 1, hy, 3, 3, L.skin); headFront(R, L, ax, hy, back);
+      if (L.shield){ const sx = back ? ax - 3 : ax + 1; R(sx, Y - 6, 3, 4, L.shield[0]); R(sx + (back ? 0 : 2), Y - 6, 1, 4, mix(L.shield[0], '#000000', .25)); R(sx + 1, Y - 6, 1, 4, L.shield[1]); R(sx, Y - 5, 3, 1, L.shield[1]); }
+      void sgn;
+    }
+    outline(c, OUT);
+    held(g, R, L, face, fr, hand[0], hand[1], Y, ay, sit, walk);
+    return Object.assign(S(c, ax, ay), {top: Y - 10, hand}); });
+}
+function headSide(R, L, ax, hy){
+  const h = L.head, c = L.hc || [L.hair, L.hair, L.hair];
+  if (h === 'helm'){ R(ax - 1, hy, 3, 1, c[0]); R(ax - 1, hy + 1, 1, 2, c[1]); R(ax + 1, hy + 1, 1, 1, c[2]); R(ax, hy + 2, 1, 1, c[1]); if (L.plume) R(ax - 1, hy - 1, 2, 1, L.plume); }
+  else if (h === 'kettle'){ R(ax - 2, hy, 5, 1, c[1]); R(ax - 1, hy - 1, 3, 1, c[0]); R(ax - 1, hy + 1, 1, 1, L.hair); }
+  else if (h === 'hood'){ R(ax - 1, hy - 1, 2, 1, c[1]); R(ax - 1, hy, 3, 1, c[1]); R(ax - 1, hy, 1, 1, c[0]); R(ax - 1, hy + 1, 1, 2, c[1]); R(ax - 2, hy, 1, 2, c[2]); R(ax + 1, hy + 2, 1, 1, mix(L.skin, '#000000', .25)); }
+  else if (h === 'wizard'){ R(ax - 2, hy, 5, 1, c[1]); R(ax - 1, hy - 1, 3, 1, c[1]); R(ax - 1, hy - 1, 1, 1, c[0]); R(ax - 1, hy - 2, 2, 1, c[1]); R(ax - 2, hy - 3, 1, 1, c[1]); R(ax - 1, hy + 1, 1, 1, L.hair); if (L.beard){ R(ax, hy + 2, 2, 1, L.beard); R(ax + 1, hy + 3, 1, 1, L.beard); } }
+  else if (h === 'hat'){ R(ax - 2, hy, 5, 1, c[1]); R(ax - 1, hy - 1, 3, 1, c[0]); R(ax - 1, hy + 1, 1, 1, L.hair); }
+  else if (h === 'coif'){ R(ax - 1, hy, 3, 1, c[0]); R(ax - 1, hy + 1, 1, 2, c[1]); R(ax - 1, hy, 3, 1, c[0]); R(ax, hy, 2, 1, L.trim || c[1]); }
+  else { R(ax - 1, hy, 3, 1, L.hair); R(ax - 1, hy + 1, 1, 1, L.hair); }
+}
+function headFront(R, L, ax, hy, back){
+  const h = L.head, c = L.hc || [L.hair, L.hair, L.hair], eye = mix(L.skin, '#2a1408', .65);
+  if (back){ const col = h === 'hair' ? L.hair : c[1]; R(ax - 1, hy, 3, 3, col); R(ax - 1, hy, 1, 2, h === 'hair' ? L.hair : c[0]); }
+  if (h === 'helm'){ R(ax - 1, hy, 3, 1, c[0]); if (!back){ R(ax - 1, hy + 1, 1, 2, c[1]); R(ax + 1, hy + 1, 1, 2, c[2]); R(ax, hy + 1, 1, 1, '#2a2a34'); } if (L.plume) R(ax, hy - 1, 1, 1, L.plume); }
+  else if (h === 'kettle'){ R(ax - 2, hy, 5, 1, c[1]); R(ax - 1, hy - 1, 3, 1, c[0]); if (!back){ R(ax - 1, hy + 1, 1, 1, eye); R(ax + 1, hy + 1, 1, 1, eye); } }
+  else if (h === 'hood'){ R(ax - 1, hy - 1, 3, 1, c[1]); R(ax - 1, hy - 1, 1, 1, c[0]); if (!back){ R(ax - 1, hy, 3, 1, c[1]); R(ax - 1, hy + 1, 1, 2, c[0]); R(ax + 1, hy + 1, 1, 2, c[2]); R(ax, hy + 1, 1, 1, eye); } }
+  else if (h === 'wizard'){ R(ax - 2, hy, 5, 1, c[1]); R(ax - 1, hy - 1, 3, 1, c[1]); R(ax, hy - 2, 1, 1, c[1]); R(ax, hy - 3, 1, 1, c[0]); if (!back){ R(ax - 1, hy + 1, 1, 1, eye); R(ax + 1, hy + 1, 1, 1, eye); if (L.beard) R(ax - 1, hy + 2, 3, 1, L.beard), R(ax, hy + 3, 1, 1, L.beard); } }
+  else if (h === 'hat'){ R(ax - 2, hy, 5, 1, c[1]); R(ax - 1, hy - 1, 3, 1, c[0]); if (!back){ R(ax - 1, hy + 1, 1, 1, eye); R(ax + 1, hy + 1, 1, 1, eye); } }
+  else if (h === 'coif'){ R(ax - 1, hy, 3, 1, c[0]); if (!back){ R(ax - 1, hy + 1, 1, 2, c[1]); R(ax + 1, hy + 1, 1, 2, c[2]); R(ax, hy, 1, 1, L.trim || c[1]); R(ax, hy + 1, 1, 1, eye); } }
+  else if (!back){ R(ax - 1, hy, 3, 1, L.hair); R(ax - 1, hy + 1, 1, 1, eye); R(ax + 1, hy + 1, 1, 1, eye); }
+}
+/* what a person holds, drawn after the outline so it stays thin; (hx, hy) is the hand */
+function held(g, R, L, face, fr, hx, hy, Y, ay, sit, walk){
+  const h = L.hold; if (!h || hx == null) return;
+  const wood = '#5a3a20', woodL = '#8a6034', side = face === 'r', px2 = side ? hx + 1 : hx + (face === 'b' ? 1 : -1);
+  if (sit && h !== 'banner'){ if (h === 'staff' || h === 'spear' || h === 'crook'){ for (let k = 0; k < 9; k++) R(hx + 2 - Math.floor(k/3), hy + 3 - k, 1, 1, k > 7 ? (L.gem || STEEL[0]) : wood); } return; }
+  if (h === 'sword'){ if (side){ R(hx + 1, hy, 1, 1, '#3a2a1a'); R(hx + 1, hy + 1, 1, 1, STEEL[1]); R(hx + 2, hy + 2, 1, 1, STEEL[0]); } else { R(px2, hy + 1, 1, 2, STEEL[0]); R(px2, hy, 1, 1, '#3a2a1a'); } return; }
+  if (h === 'blade'){ R(px2, hy - 2, 1, 2, '#c8ccd4'); R(px2 + (side ? 1 : 0), hy - 3, 1, 1, '#e8ecf0'); return; }
+  if (h === 'mace'){ R(px2, hy - 1, 1, 2, wood); R(px2, hy - 3, 2, 2, STEEL[1]); R(px2, hy - 3, 1, 1, STEEL[0]); return; }
+  if (h === 'bow'){ const bx = side ? hx + 1 : px2; R(bx + (side ? 1 : 0), hy - 3, 1, 1, wood); R(bx + (side ? 1 : 0), hy + 2, 1, 1, wood); R(bx + (side ? 2 : 0), hy - 2, 1, 4, woodL); R(bx + (side ? 1 : 0), hy - 2, 1, 4, 'rgba(230,226,210,.75)'); return; }
+  if (h === 'torch'){ R(px2, hy - 2, 1, 3, wood); R(px2, hy - 4, 1, 2, fr & 1 ? '#ffb040' : '#ff8a2a'); R(px2, hy - 5 + (fr & 1), 1, 1, '#ffe08a'); return; }
+  if (h === 'lantern'){ R(px2, hy + 1, 1, 1, '#2a2018'); R(px2, hy + 2, 1, 2, '#ffd86a'); R(px2, hy + 4, 1, 1, '#2a2018'); return; }
+  // the long ones: a staff, a spear, a crook, a walking stick, a banner pole, standing on the ground by the feet
+  const top = h === 'banner' ? Y - 17 : h === 'spear' ? Y - 13 : h === 'staff' ? Y - 12 : h === 'crook' ? Y - 11 : Y - 9, bot = ay - 1, x = px2;
+  R(x, top, 1, bot - top + 1, h === 'banner' ? '#3a2416' : wood); R(x, top, 1, Math.min(4, bot - top), h === 'banner' ? '#5a3a22' : woodL);
+  if (h === 'spear'){ R(x, top - 2, 1, 2, STEEL[0]); R(x, top, 1, 1, STEEL[2]); }
+  if (h === 'staff'){ R(x - 1, top - 1, 3, 2, OUT); R(x, top - 2, 1, 1, OUT); R(x, top - 1, 1, 1, L.gem); R(x, top, 1, 1, mix(L.gem, '#000000', .3)); }
+  if (h === 'crook'){ R(x + (side ? 1 : -1), top - 1, 1, 1, wood); R(x + (side ? 2 : -2), top, 1, 2, wood); R(x, top - 1, 1, 1, wood); }
+  if (h === 'banner'){ const [c1, c2] = L.flag, dir = side ? -1 : face === 'b' ? 1 : -1, wave = fr & 1, fw = 6, fh = 5;
+    R(x, top - 1, 1, 1, '#e8c860');
+    if (L.flag[2] === 'p'){ // a pennant: a long tapering tongue of cloth, the guild's blue over the squad's colours
+      for (let i = 1; i <= 8; i++){ const xx = x + dir*i, hh = Math.max(1, 5 - Math.floor(i*4/8)), dy = (i > 3 && ((i + wave) & 1)) ? 1 : 0;
+        R(xx, top + dy - 1, 1, hh + 2, OUT); R(xx, top + dy, 1, hh, GUILD[0]); if (hh > 2) R(xx, top + dy + hh - 2, 1, 2, c1); else R(xx, top + dy + hh - 1, 1, 1, c1); if (i === 2) R(xx, top + dy + 1, 1, 1, c2); }
+      R(x + dir*9, top + 1 + wave, 1, 1, OUT); return; }
+    // the cloth streams back from the pole, its free edge rippling and cut in a swallowtail; a band in the second colour
+    for (let i = 1; i <= fw; i++){ const xx = x + dir*i, dy = (i > 2 && ((i + wave) & 1)) ? 1 : 0, tail = i === fw;
+      R(xx, top + dy - 1, 1, fh + 2, OUT); R(xx, top + dy, 1, fh, i === 1 ? mix(c1, '#ffffff', .2) : c1); R(xx, top + dy + 2, 1, 1, c2); if (tail) R(xx, top + dy + 2, 1, 1, OUT); }
+    R(x + dir*(fw + 1), top + 1 + ((fw + 1 + wave) & 1), 1, fh - 2, OUT); }
+}
+
+/* a horse, side on and heading right, walking (frames 0-3); with a rider (a look name) in the saddle, the saddlecloth in
+   the rider's first colour; tack: 'collar' for one in harness */
+const HORSE = [['#a46c3c', '#7c4a28', '#563220', '#2a1a12'], ['#4c4444', '#302a2a', '#1e1818', '#121010'], ['#d4d0ca', '#aaa6a0', '#7c7872', '#5a5650'],
+  ['#ba7a40', '#96582a', '#6e3e1c', '#5a2e14'], ['#caa86c', '#a2844e', '#7a6034', '#3a2a1a']];
+export function horse(v, fr, rider, tack){
+  return memo(`h${v}|${fr}|${rider || ''}|${tack || ''}`, () => {
+    const c = cv(20, 24), g = c.getContext('2d'), ax = 9, ay = 21, H = HORSE[v % HORSE.length], R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    // legs: the far pair darker; on the stepping frames one pair reaches forward and one back
+    const st = fr & 1 ? 0 : fr === 0 ? 1 : -1, leg = (x, d, col) => { R(x, ay - 4, 1, 2, col); R(x + d, ay - 2, 1, 1, col); R(x + d, ay - 1, 1, 1, '#1a1210'); };
+    leg(ax + 2, -st, H[2]); leg(ax - 2, st, H[2]); leg(ax + 3, st, H[1]); leg(ax - 3, -st, H[1]);
+    // the tail, swishing
+    R(ax - 5, ay - 7, 1, 2, H[3]); R(ax - 6 + (fr === 1 ? 1 : 0), ay - 5, 1, 2, H[3]);
+    // the body: lit along the back, dark along the belly; the neck and head reach up and forward
+    R(ax - 4, ay - 7, 8, 3, H[1]); R(ax - 4, ay - 7, 7, 1, H[0]); R(ax - 3, ay - 5, 6, 1, H[2]); R(ax - 4, ay - 7, 1, 1, H[1]);
+    R(ax + 3, ay - 9, 2, 2, H[1]); R(ax + 3, ay - 9, 1, 1, H[0]); R(ax + 4, ay - 11, 2, 2, H[1]); R(ax + 5, ay - 10, 2, 1, H[1]); R(ax + 6, ay - 9, 1, 1, H[2]);
+    R(ax + 4, ay - 12, 1, 1, H[2]); R(ax + 2, ay - 9, 1, 1, H[3]); R(ax + 3, ay - 10, 1, 1, H[3]); R(ax + 4, ay - 11, 1, 1, H[3]); R(ax + 5, ay - 11, 1, 1, '#1a1210');
+    if (tack === 'collar'){ R(ax + 3, ay - 8, 1, 3, '#3a2416'); R(ax + 2, ay - 8, 1, 1, '#c8a050'); R(ax - 1, ay - 7, 1, 3, '#3a2416'); }
+    let top = ay - 12;
+    if (rider){ const L = look(rider), sc = L.cloak ? L.cloak[1] : L.tab || L.body[1];
+      R(ax - 2, ay - 8, 4, 1, '#4a2e1a'); R(ax - 2, ay - 7, 3, 2, sc); R(ax - 2, ay - 5, 3, 1, mix(sc, '#000000', .3));
+      if (L.cloak){ R(ax - 3, ay - 11, 1, 3, L.cloak[2]); R(ax - 4, ay - 9, 1, 1, L.cloak[2]); }
+      R(ax - 1, ay - 11, 3, 3, L.body[1]); R(ax - 1, ay - 11, 2, 1, L.body[0]); if (L.tab) R(ax, ay - 11, 2, 3, L.tab); if (L.trim) R(ax - 1, ay - 9, 3, 1, L.trim);
+      R(ax, ay - 8, 1, 3, L.legs[2]); R(ax, ay - 5, 2, 1, L.boots);
+      R(ax - 1, ay - 14, 3, 3, L.skin); R(ax + 1, ay - 13, 1, 1, mix(L.skin, '#3a2010', .6)); headSide(R, L, ax, ay - 14);
+      R(ax + 1, ay - 10, 1, 1, L.body[2]); R(ax + 2, ay - 10, 1, 1, L.skin); top = ay - 15; }
+    outline(c, OUT);
+    // reins from the hand to the bit
+    if (rider){ R(ax + 3, ay - 10, 2, 1, '#2a1a10'); const L = look(rider); if (L.hold === 'spear'){ R(ax + 2, ay - 20, 1, 13, '#5a3a20'); R(ax + 2, ay - 22, 1, 2, STEEL[0]); R(ax + 1, ay - 19, 1, 2, L.trim || L.body[1]); R(ax, ay - 19, 1, 1, L.trim || L.body[1]); top = ay - 22; } }
+    return Object.assign(S(c, ax, ay), {top}); });
+}
+/* a pack mule with its panniers; heading right */
+export function mule(v, fr){
+  return memo(`u${v}|${fr}`, () => {
+    const c = cv(16, 14), g = c.getContext('2d'), ax = 7, ay = 12, H = v % 2 ? ['#9a8a78', '#76685a', '#54483e'] : ['#7a6452', '#5a4838', '#3e3228'], R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const st = fr & 1 ? 0 : fr === 0 ? 1 : -1, leg = (x, d, col) => { R(x, ay - 3, 1, 1, col); R(x + d, ay - 2, 1, 1, col); R(x + d, ay - 1, 1, 1, '#1a1210'); };
+    leg(ax + 2, -st, H[2]); leg(ax - 2, st, H[2]); leg(ax + 3, st, H[1]); leg(ax - 3, -st, H[1]);
+    R(ax - 4, ay - 6, 1, 2, H[2]); R(ax - 3, ay - 6, 7, 3, H[1]); R(ax - 3, ay - 6, 6, 1, H[0]); R(ax - 2, ay - 4, 5, 1, H[2]);
+    R(ax + 4, ay - 7, 2, 2, H[1]); R(ax + 5, ay - 6, 2, 1, H[1]); R(ax + 6, ay - 6, 1, 1, '#c8bca8'); R(ax + 4, ay - 9, 1, 2, H[2]); R(ax + 5, ay - 9, 1, 1, H[2]);
+    // the load: two panniers and a bundle lashed on top
+    const load = ['#b8a070', '#8a6a42', '#a08a5a', '#c8b488'][v % 4]; R(ax - 3, ay - 9, 5, 3, load); R(ax - 3, ay - 9, 5, 1, mix(load, '#ffffff', .25)); R(ax - 2, ay - 6, 3, 2, mix(load, '#000000', .2)); R(ax - 1, ay - 9, 1, 4, '#3a2416');
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* a sheep (frame 0 head up, 1 grazing, 2-3 walking), a black one now and then; a sheepdog */
+export function sheep(v, fr){
+  return memo(`e${v % 9 === 4 ? 1 : 0}|${fr}`, () => {
+    const c = cv(10, 8), g = c.getContext('2d'), ax = 4, ay = 7, blk = v % 9 === 4, W = blk ? ['#5a524c', '#403a36', '#2c2624'] : ['#f6f2e6', '#dcd6c8', '#b4ac9c'], R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const a = fr === 2 ? 1 : 0, b2 = fr === 3 ? 1 : 0; R(ax - 2 + a, ay - 2, 1, 2, '#2a2220'); R(ax + 1 - b2, ay - 2, 1, 2, '#2a2220');
+    R(ax - 3, ay - 5, 5, 3, W[1]); R(ax - 2, ay - 6, 3, 1, W[1]); R(ax - 3, ay - 5, 3, 1, W[0]); R(ax - 2, ay - 6, 2, 1, W[0]); R(ax - 2, ay - 3, 4, 1, W[2]);
+    const hy = fr === 1 ? ay - 3 : ay - 5; R(ax + 2, hy, 2, 2, '#2e2622'); R(ax + 2, hy - 1, 1, 1, '#2e2622');
+    outline(c, OUT); return S(c, ax, ay); });
+}
+export function dog(fr){
+  return memo(`g${fr}`, () => { const c = cv(10, 8), g = c.getContext('2d'), ax = 4, ay = 7, R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const st = fr & 1; R(ax - 2 + st, ay - 2, 1, 2, '#1a1414'); R(ax + 1 - st, ay - 2, 1, 2, '#1a1414');
+    R(ax - 3, ay - 4, 5, 2, '#2a2424'); R(ax - 2, ay - 3, 3, 1, '#e8e4dc'); R(ax + 2, ay - 5, 2, 2, '#2a2424'); R(ax + 3, ay - 4, 1, 1, '#e8e4dc'); R(ax + 2, ay - 6, 1, 1, '#2a2424'); R(ax - 4, ay - 5 + st, 1, 2, '#2a2424');
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* a wagon on the road, seen from the isometric camera like the houses: a plank bed on four wheels, covered with a
+   hooped canvas or heaped with sacks, barrels and hay, a carter on the box and a horse in the shafts. dir is the map
+   direction it travels: 0 +x (down-right on screen), 1 +y (down-left), 2 -x (up-left), 3 -y (up-right) */
+const WAGON_DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+export function wagon(v, dir, fr, lamp){
+  return memo(`w${v}|${dir}|${fr}|${lamp ? 1 : 0}`, () => {
+    const c = cv(48, 40), g = c.getContext('2d'), ox = 24, oy = 27, [d0, d1] = WAGON_DIRS[dir], n0 = -d1, n1 = d0, wood = PAL.walls.wood;
+    const Q = (u, s, z) => [ox + (u*d0 + s*n0) - (u*d1 + s*n1), oy + ((u*d0 + s*n0) + (u*d1 + s*n1))/2 - z];
+    const depth = (u, s) => (u*d0 + s*n0) + (u*d1 + s*n1), covered = v % 3 !== 2, L = 5, Wd = 3, toward = d0 + d1 > 0, right = d0 - d1 > 0;
+    const wheel = (u, s, near) => { const pts = []; for (let k = 0; k < 14; k++){ const a = k/14*Math.PI*2; pts.push(Q(u + Math.cos(a)*2.6, s, 2.6 + Math.sin(a)*2.6)); } poly(g, pts, near ? '#3a2416' : '#2a1a10');
+      const [hx, hy] = Q(u, s, 2.6), a = fr*Math.PI/4, [sx, sy] = Q(u + Math.cos(a)*1.6, s, 2.6 + Math.sin(a)*1.6), [tx, ty] = Q(u - Math.cos(a)*1.6, s, 2.6 - Math.sin(a)*1.6);
+      g.fillStyle = '#8a6a3a'; g.fillRect(Math.round(sx), Math.round(sy), 1, 1); g.fillRect(Math.round(tx), Math.round(ty), 1, 1); g.fillStyle = '#b08a52'; g.fillRect(Math.round(hx), Math.round(hy), 1, 1); };
+    const nearS = (n0 + n1) > 0 ? Wd : -Wd;
+    const hs = horse(v + 1, fr, null, 'collar'), hsp = right ? hs : flip(hs), [hx, hy] = Q(L + 7, 0, 0);
+    const drawHorse = () => { // the shafts, then the horse
+      for (const s of [-1.4, 1.4]){ const [a1, b1] = Q(L, s, 3.5), [a2, b2] = Q(L + 6, s, 4.5); g.fillStyle = wood[0]; for (let k = 0; k <= 8; k++) g.fillRect(Math.round(a1 + (a2 - a1)*k/8), Math.round(b1 + (b2 - b1)*k/8), 1, 1); }
+      g.drawImage(hsp.c, Math.round(hx - hsp.ax), Math.round(hy - hsp.ay)); };
+    if (!toward) drawHorse();
+    for (const u of [-3.2, 3.2]) wheel(u, -nearS, false);
+    // the bed: its inside, the far walls, the load, then the near walls
+    poly(g, [Q(-L, -Wd, 4), Q(L, -Wd, 4), Q(L, Wd, 4), Q(-L, Wd, 4)], wood[0]);
+    const faces = [[[-L, -Wd], [L, -Wd]], [[L, -Wd], [L, Wd]], [[L, Wd], [-L, Wd]], [[-L, Wd], [-L, -Wd]]].map(([p1, p2]) => ({p1, p2, mid: depth((p1[0] + p2[0])/2, (p1[1] + p2[1])/2)}));
+    const face = (f, col, z0, z1) => poly(g, [Q(f.p1[0], f.p1[1], z0), Q(f.p2[0], f.p2[1], z0), Q(f.p2[0], f.p2[1], z1), Q(f.p1[0], f.p1[1], z1)], col);
+    faces.sort((a, b) => a.mid - b.mid); const far = faces.slice(0, 2), near = faces.slice(2);
+    for (const f of far) face(f, wood[1], 4, 6.5);
+    const driver = () => { const p = person('carter|||' + v, 'sit', 'r', 0, lamp ? {hold: 'lantern'} : null), sp = right ? p : flip(p), [dx, dy] = Q(L - 1.5, 0, 5); g.drawImage(sp.c, Math.round(dx - sp.ax), Math.round(dy - sp.ay)); };
+    if (covered){ // the canvas over its hoops: strips across the bed, far side first
+      const cl = [['#f0e6cc', '#d8cca8', '#b4a682'], ['#e4dcc4', '#c4b898', '#9c9070'], ['#d8c8a0', '#b8a47a', '#948058']][v % 3], N = 8, strips = [];
+      for (let i = 0; i < N; i++){ const s1 = -Wd + i*2*Wd/N, s2 = s1 + 2*Wd/N, z1 = 6 + Math.sqrt(Math.max(0, 1 - (s1/Wd)**2))*4.5, z2 = 6 + Math.sqrt(Math.max(0, 1 - (s2/Wd)**2))*4.5;
+        strips.push({s1, s2, z1, z2, d: depth(0, (s1 + s2)/2), lit: ((s1 + s2)/2)*(n0 - n1) < 0}); }
+      if (!toward) driver();
+      strips.sort((a, b) => a.d - b.d);
+      for (const st of strips){ const top = Math.abs(st.s1 + st.s2) < 2*Wd/N*1.5; poly(g, [Q(-L + .5, st.s1, st.z1), Q(L - 1.5, st.s1, st.z1), Q(L - 1.5, st.s2, st.z2), Q(-L + .5, st.s2, st.z2)], top ? cl[0] : st.lit ? cl[0] : cl[1]); }
+      // the end of the bonnet that faces the viewer: the puckered opening at the back, or the front over the carter
+      const endU = toward ? -L + .5 : L - 1.5, arch = []; for (let i = 0; i <= 10; i++){ const s = -Wd + i*2*Wd/10; arch.push(Q(endU, s, 6 + Math.sqrt(Math.max(0, 1 - (s/Wd)**2))*4.5)); }
+      poly(g, arch.concat([Q(endU, Wd, 6), Q(endU, -Wd, 6)]), cl[2]); if (toward){ const inner = []; for (let i = 2; i <= 8; i++){ const s = -Wd + i*2*Wd/10; inner.push(Q(endU, s, 6 + Math.sqrt(Math.max(0, 1 - (s/Wd)**2))*3)); } poly(g, inner.concat([Q(endU, Wd*.6, 6), Q(endU, -Wd*.6, 6)]), '#3a2e22'); }
+      // the hoops showing through the canvas
+      for (const u of [-2, 1.5]){ g.fillStyle = cl[1]; for (let i = 0; i <= 10; i++){ const s = -Wd + i*2*Wd/10, [a, b] = Q(u, s, 6 + Math.sqrt(Math.max(0, 1 - (s/Wd)**2))*4.5); g.fillRect(Math.round(a), Math.round(b), 1, 1); } } }
+    else { // an open bed: sacks, a barrel or two and a heap of hay
+      if (!toward) driver();
+      const load = [[-3, -1.5, 'sack'], [-3, 1.5, 'barrel'], [-.5, 0, 'hay'], [1.5, -1.5, 'sack'], [1.5, 1.5, 'sack']].map(([u, s, k]) => ({u, s, k, d: depth(u, s)})).sort((a, b) => a.d - b.d);
+      for (const it of load){ const [a, b] = Q(it.u, it.s, 6);
+        if (it.k === 'sack'){ g.fillStyle = '#c8b488'; g.fillRect(Math.round(a) - 2, Math.round(b) - 2, 4, 3); g.fillStyle = '#e0d0a8'; g.fillRect(Math.round(a) - 2, Math.round(b) - 2, 2, 1); g.fillStyle = '#8a7a52'; g.fillRect(Math.round(a) + 1, Math.round(b), 1, 1); }
+        else if (it.k === 'barrel'){ g.fillStyle = '#6a4428'; g.fillRect(Math.round(a) - 1, Math.round(b) - 4, 3, 5); g.fillStyle = '#8a5a32'; g.fillRect(Math.round(a) - 1, Math.round(b) - 4, 1, 5); g.fillStyle = '#3a3030'; g.fillRect(Math.round(a) - 1, Math.round(b) - 3, 3, 1); g.fillRect(Math.round(a) - 1, Math.round(b) - 1, 3, 1); }
+        else { disc(g, a, b - 2, 3, '#c8a84e'); disc(g, a - 1, b - 3, 2, '#e0c466'); } } }
+    for (const f of near){ const mu = (f.p1[0] + f.p2[0])/2, ms = (f.p1[1] + f.p2[1])/2, lit = mu*d1 + ms*n1 > mu*d0 + ms*n0; face(f, lit ? wood[2] : wood[1], 4, 6.5); }
+    for (const f of near){ const [a1, b1] = Q(f.p1[0], f.p1[1], 6.5), [a2, b2] = Q(f.p2[0], f.p2[1], 6.5); g.fillStyle = mix(wood[2], '#ffffff', .2); const N = Math.max(1, Math.round(Math.abs(a2 - a1))); for (let k = 0; k <= N; k++) g.fillRect(Math.round(a1 + (a2 - a1)*k/N), Math.round(b1 + (b2 - b1)*k/N), 1, 1); }
+    for (const u of [-3.2, 3.2]) wheel(u, nearS, true);
+    if (toward) driver();
+    if (toward) drawHorse();
+    outline(c, OUT);
+    if (lamp){ const [lx, ly] = Q(L, nearS*.8, 8); g.fillStyle = '#2a2018'; g.fillRect(Math.round(lx), Math.round(ly) - 1, 1, 1); g.fillStyle = '#ffd86a'; g.fillRect(Math.round(lx), Math.round(ly), 1, 2); }
+    const lp = Q(L, nearS*.8, 7); return Object.assign(S(c, ox, oy), {lamp: [Math.round(lp[0]) - ox, Math.round(lp[1]) - oy]}); });
+}
+export const wagonDir = (dx, dy) => Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 0 : 2) : (dy >= 0 ? 1 : 3);
+/* a two-wheeled handcart with a wounded hero lying in it under a blanket, its handles forward (to the right) at hand
+   height for whoever pulls it */
+export function handcart(name, fr){
+  return memo(`k${name}|${fr}`, () => { const c = cv(18, 12), g = c.getContext('2d'), ax = 8, ay = 10, L = look(name), wood = PAL.walls.wood, R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    R(ax - 6, ay - 6, 9, 2, wood[1]); R(ax - 6, ay - 6, 9, 1, wood[2]);
+    // the wounded: a bandaged head on a rolled cloak, a blanket in their colours, boots at the end
+    R(ax - 5, ay - 9, 3, 3, L.skin); R(ax - 5, ay - 9, 3, 1, '#f2eee2'); R(ax - 4, ay - 9, 1, 1, '#c03a2a'); R(ax - 6, ay - 7, 1, 1, '#8a6a42');
+    R(ax - 2, ay - 8, 5, 2, L.body[1]); R(ax - 2, ay - 8, 5, 1, L.body[0]); R(ax + 2, ay - 9, 1, 1, L.boots);
+    disc(g, ax - 2, ay - 3, 2, '#3a2416'); R(ax - 2, ay - 3, 1, 1, '#9a7a4a'); R(ax - 2 + (fr & 1 ? 1 : -1), ay - 4 + (fr & 2 ? 2 : 0), 1, 1, '#7a5a32');
+    outline(c, OUT); R(ax + 3, ay - 5, 5, 1, wood[0]); R(ax + 7, ay - 5, 1, 1, wood[1]);
+    return S(c, ax, ay); });
+}
+/* a wounded hero lying by the fire on a bedroll, bandaged */
+export function lying(name){
+  return memo(`y${name}`, () => { const c = cv(18, 9), g = c.getContext('2d'), ax = 8, ay = 7, L = look(name), R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    R(ax - 7, ay - 2, 15, 2, '#4a5a3a'); R(ax - 7, ay - 2, 15, 1, '#5e7048');
+    R(ax - 7, ay - 4, 2, 2, '#8a6a42'); R(ax - 5, ay - 5, 3, 3, L.skin); R(ax - 5, ay - 5, 3, 1, '#f2eee2'); R(ax - 4, ay - 5, 1, 1, '#c03a2a'); R(ax - 3, ay - 4, 1, 1, mix(L.skin, '#2a1408', .6));
+    R(ax - 2, ay - 4, 8, 3, L.body[1]); R(ax - 2, ay - 4, 8, 1, L.body[0]); R(ax + 6, ay - 5, 1, 2, L.boots);
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* an A-frame tent on a w x d map-pixel footprint, its ridge running away from the viewer (along y), so the lit front
+   gable with its open door faces the camera and the long canvas slope runs off to the right; guy ropes to pegs */
+export function camptent(v, cols){
+  return memo(`n${v}|${cols ? cols.join('') : ''}`, () => {
+    const w = 8, d = 11, h = 8, c = cv(34, 28), g = c.getContext('2d'), ox = 18, oy = 9, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
+    const C = cols ? [mix(cols[0], '#ffffff', .3), cols[0], mix(cols[0], '#000000', .3)] : [['#efe4c4', '#d0c29c', '#a8987a'], ['#dcc89e', '#b8a272', '#8e7c56'], ['#cfc8b0', '#aaa28a', '#7e7866']][v % 3];
+    poly(g, [Q(w/2, 0, h), Q(w, 0, 0), Q(w, d, 0), Q(w/2, d, h)], C[1]);                      // the slope facing down-right
+    for (const y of [3.6, 7.3]){ const [a1, b1] = Q(w/2, y, h), [a2, b2] = Q(w, y, 0); g.fillStyle = C[2]; for (let k = 0; k <= 8; k++) g.fillRect(Math.round(a1 + (a2 - a1)*k/8), Math.round(b1 + (b2 - b1)*k/8), 1, 1); }
+    poly(g, [Q(0, d, 0), Q(w, d, 0), Q(w/2, d, h)], C[0]);                                     // the front gable
+    poly(g, [Q(w*.24, d, 0), Q(w*.76, d, 0), Q(w/2, d, h*.7)], '#2a1e14');                    // the open door
+    poly(g, [Q(w*.24, d, 0), Q(w*.42, d, 0), Q(w/2, d, h*.7)], C[1]);                          // its flap tied back
+    { const [a1, b1] = Q(w/2, 0, h), [a2, b2] = Q(w/2, d, h), N = Math.round(Math.abs(b2 - b1)*2); g.fillStyle = cols ? cols[1] : C[0]; for (let k = 0; k <= N; k++) g.fillRect(Math.round(a1 + (a2 - a1)*k/N), Math.round(b1 + (b2 - b1)*k/N), 1, 1); }
+    outline(c, OUT);
+    const rope = (p, q) => { const [a1, b1] = Q(...p), [a2, b2] = Q(...q), N = Math.max(Math.abs(a2 - a1), Math.abs(b2 - b1)); g.fillStyle = 'rgba(60,44,30,.8)'; for (let k = 0; k <= N; k++) g.fillRect(Math.round(a1 + (a2 - a1)*k/N), Math.round(b1 + (b2 - b1)*k/N), 1, 1); g.fillStyle = '#3a2416'; g.fillRect(Math.round(a2), Math.round(b2) - 1, 1, 2); };
+    rope([w/2, d, h], [w/2, d + 4, 0]); { const [a, b] = Q(w/2, d, h); g.fillStyle = '#3a2416'; g.fillRect(Math.round(a), Math.round(b) - 2, 1, 2); }
+    const [ax, ay] = Q(w/2, d/2, 0); return S(c, Math.round(ax), Math.round(ay)); });
+}
+/* a camp fire in a ring of stones, crossed logs, flames that flicker over three frames, a pot warming on the stones */
+export function campfire(fr){
+  return memo(`z${fr}`, () => { const c = cv(16, 16), g = c.getContext('2d'), ax = 8, ay = 12, R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    for (let k = 0; k < 10; k++){ const a = k/10*Math.PI*2, x = Math.round(ax + Math.cos(a)*4.5), y = Math.round(ay - 1 + Math.sin(a)*2); R(x, y, 1, 1, k % 3 ? '#6e6874' : '#a29ca6'); R(x, y + 1, 1, 1, '#3e3a44'); }
+    R(ax - 3, ay - 1, 6, 1, '#4a2e1a'); R(ax - 2, ay - 2, 2, 1, '#6a4428'); R(ax + 1, ay - 2, 2, 1, '#5a3a22'); R(ax - 1, ay - 1, 3, 1, '#c03a1a');
+    const f = [[[-2, -4, 4, 2], [-1, -6, 3, 2], [0, -8, 1, 2]], [[-2, -4, 4, 2], [-2, -6, 3, 2], [-1, -7, 1, 2]], [[-2, -4, 4, 2], [-1, -5, 2, 1], [1, -7, 1, 2]]][fr % 3];
+    R(ax + f[0][0], ay + f[0][1], f[0][2], f[0][3], '#ff7a2a'); R(ax + f[1][0], ay + f[1][1], f[1][2], f[1][3], '#ffb040'); R(ax + f[2][0], ay + f[2][1], f[2][2], f[2][3], '#ffe08a'); R(ax - 1, ay - 3, 2, 1, '#ffd060');
+    R(ax + 4, ay - 3, 3, 2, '#2a2a30'); R(ax + 4, ay - 3, 1, 1, '#5a5a64'); R(ax + 4, ay - 4, 3, 1, '#16161a');
+    return S(c, ax, ay); });
+}
+/* a soft round light, baked once per size and colour, for lanterns, torches and fires (drawn with 'lighter') */
+export function glowSprite(r, rgb){
+  return memo(`o${r}|${rgb}`, () => { const c = cv(r*2, r*2), g = c.getContext('2d'), gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(.45, `rgba(${rgb},.35)`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(0, 0, r*2, r*2); return S(c, r, r); });
+}
+/* a soft shadow on the ground under a unit, w pixels wide */
+export function shadow(w){ return memo(`s${w}`, () => { const c = cv(w + 2, 4), g = c.getContext('2d'); g.fillStyle = 'rgba(10,8,4,.22)'; g.fillRect(2, 0, w - 2, 3); g.fillRect(1, 1, w, 1); g.fillStyle = 'rgba(10,8,4,.16)'; g.fillRect(3, 1, w - 4, 1); return S(c, Math.floor((w + 2)/2), 1); }); }

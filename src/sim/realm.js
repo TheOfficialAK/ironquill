@@ -12,7 +12,7 @@ export const MAX_LV = 100;
 /* XP to go from level L to L + 1 (the plan's curve) */
 export const xpNeed = L => Math.round(100 * Math.pow(L, 1.9) * Math.pow(1.035, L));
 /* how many at-level, three-floor-sized contracts a level should take (tune) */
-export const perLevel = L => 2 + .9*L + .012*L*L;
+export const perLevel = L => 1.6 + .3*L + .0005*L*L;      // faster, as the user asked (28 Oct): level 100 in a couple of months of play, not a year
 /* the expected XP "weight" of a three-floor contract (kills, floors, rooms, caches); measured with tools/xpweight.mjs */
 export const WREF = 330;
 /* XP for one unit of weight earned in a dungeon of level L */
@@ -239,7 +239,7 @@ export function blocked(g, s){
   return null;
 }
 /* the Steward's pick: the best contract for a party of this level, by the Charter's temperament and the hall's needs */
-export function pickContract(g, partyLv, focus){
+export function pickContract(g, partyLv, focus, from){
   const T = (g.charter || {}).temperament || 'Steady', top = partyLv + ({Bold: 2, Steady: 0, Careful: -2})[T];
   const cands = SITES.filter(s => !blocked(g, s));
   if (!cands.length) return null;
@@ -257,6 +257,7 @@ export function pickContract(g, partyLv, focus){
     if (st.grown) sc += 2*st.grown;                                                  // stirred and growing: richer
     if (focus && Object.keys(focus).length) sc += 1.5;                               // any contract can serve an objective; deeper ones more
     if (st.last && dayNo(g) - st.last < 1) sc -= 3;                                  // a change of scene
+    if (from) sc -= .3 * Math.hypot(s.x - from[0], s.y - from[1]) / 95;            // hours on the road: nearer work first (realism, 28 Oct)
     sc += r()*1.5;
     if (!best || sc > best.sc) best = {s, sc};
   }

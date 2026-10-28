@@ -376,15 +376,49 @@ class World {
 /* ---------------------------------------------------------------- the sites, drawn live so they can change */
 const KIND = {farm: 'barrow', wood: 'barrow', marsh: 'crypt', hills: 'tower', ash: 'crypt', peaks: 'gate'};
 const siteKind = s => s.dyn === 'lair' ? 'barrow' : s.dyn === 'ruin' ? 'abbey' : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
-const CLS_COL = {knight: '#d8d0e0', ranger: '#4f8a3a', mage: '#6a4ab0', cleric: '#e8d070'};
-/* a walker in the map's scale: outline, body in a colour, a face, legs stepping */
-function walker(c, x, y, col, t, i, flip){ const bob = Math.sin(t*9 + i*1.7) > 0 ? 1 : 0, step = Math.sin(t*9 + i*1.7) > 0;
-  c.fillStyle = P.out; c.fillRect(x - 1, y - 10 - bob, 5, 11); c.fillStyle = col; c.fillRect(x, y - 7 - bob, 3, 5); c.fillStyle = '#f0d0b0'; c.fillRect(x, y - 9 - bob, 3, 2); c.fillStyle = '#2a1e16'; c.fillRect(x + (step ? 0 : 2), y - 2, 1, 2); }
+/* ---------------------------------------------------------------- the people on the map
+   Everyone on the roads is a small baked sprite from realmart.js (by look, pose, facing and walk frame), stood on a soft
+   shadow, walking in file along the way they go: side on when the road runs across the screen (mirrored for the left),
+   from the front or the back when it runs up or down it. At night the leader of a file carries a lantern or a torch
+   whose light is added after the dark falls; in rain those with bare heads put their hoods up. */
+const faceOf = (dx, dy) => { const sx = dx - dy, sy = (dx + dy)/2; return Math.abs(sy) > Math.abs(sx)*1.2 ? (sy > 0 ? 'f' : 'b') : 'r'; };
+const strHash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h*31 + s.charCodeAt(i)) >>> 0; return h; };
+/* a hero's look: the class, the colours they wear (the guild's or a rival's), a variant from the name */
+const heroLook = (cls, name, cols) => `${cls}|${cols ? cols[0] : A.GUILD[0]}|${cols ? cols[1] : A.GUILD[1]}|${strHash(name || cls) % 6}`;
+function putSprite(c, sp, x, y, fl, sw){ const s = fl ? A.flip(sp) : sp; if (sw){ const sh = A.shadow(sw); c.drawImage(sh.c, x - sh.ax, y - sh.ay); } c.drawImage(s.c, x - s.ax, y - s.ay); return s; }
+/* one person at screen (x, y), heading map way (dx, dy); still: standing; lamps: where lights are carried, for the night */
+function putPerson(c, look, x, y, dx, dy, t, ph, opt, lamps, still){
+  const face = opt && opt.side ? 'r' : faceOf(dx, dy), fl = face === 'r' && dx - dy < 0, fr = still ? 0 : (Math.floor(t*7 + ph) & 3);
+  const sp = A.person(look, still ? 'stand' : 'walk', face, fr, opt); putSprite(c, sp, x, y, fl, 6);
+  const hold = opt && opt.hold; if (lamps && (hold === 'lantern' || hold === 'torch')){ const hx = fl ? x + sp.ax - sp.hand[0] - 1 : x + sp.hand[0] - sp.ax + 1; lamps.push([hx, y + sp.hand[1] - sp.ay + (hold === 'torch' ? -4 : 2), hold === 'torch' ? 1 : 0]); }
+}
+/* a file of people and beasts along a path: the leader at f, each next one gap map pixels behind (sgn -1 when they walk
+   the path backwards). items: {k: 'p', look, opt} a person, {k: 'm', v} a pack mule, {k: 'h', v, look} a rider, {k: 'cart',
+   look} a handcart with a wounded hero in it, pulled by the person before it */
+function drawFile(c, S, pts, f, L, items, t, ph, lamps, gap, sgn = 1){
+  // gap is in screen pixels: a file walking up or down the screen spaces out a little more in map terms
+  const [, , ux0, uy0] = along(pts, Math.max(0, Math.min(1, f))), ul = Math.hypot(ux0, uy0) || 1, ux = ux0/ul, uy = uy0/ul, k = Math.hypot(ux - uy, (ux + uy)/2) || 1, mg = gap/k;
+  const out = []; let back = 0;
+  for (let i = 0; i < items.length; i++){ const it = items[i];
+    if (i) back += it.k === 'm' || it.k === 'h' ? mg*1.7 : it.k === 'cart' ? mg*1.3 : mg;
+    // people walk loosely, a little to either side of the one in front; beasts and carts keep to the middle of the way
+    const [wx, wy, dx0, dy0] = along(pts, Math.max(0, Math.min(1, f - sgn*back/Math.max(1, L)))), lat = it.k === 'p' && i ? (i & 1 ? 1.8 : -1.4) : 0, [x, y] = S(wx - uy*lat, wy + ux*lat);
+    out.push({it, i, x, y, dx: dx0*sgn, dy: dy0*sgn, sy: y});
+    // a handcart turns its handles towards whoever pulls it
+    if (it.k === 'cart' && out.length > 1){ const pu = out[out.length - 2]; out[out.length - 1].flc = pu.x < x || (pu.x === x && pu.dx - pu.dy < 0); } }
+  out.sort((a, b) => a.sy - b.sy);
+  for (const o of out){ const it = o.it, fl = o.dx - o.dy < 0, fr = Math.floor(t*7 + ph + o.i*1.3) & 3;
+    if (it.k === 'p') putPerson(c, it.look, o.x, o.y, o.dx, o.dy, t, ph + o.i*1.3, it.opt, lamps);
+    else if (it.k === 'm') putSprite(c, A.mule(it.v, fr), o.x, o.y, fl, 9);
+    else if (it.k === 'h') putSprite(c, A.horse(it.v, fr, it.look), o.x, o.y, fl, 11);
+    else if (it.k === 'cart') putSprite(c, A.handcart(it.look, fr), o.x, o.y, o.flc, 10); }
+  return out;
+}
 function regionLabel(name){ const w = textWidth(name) + 4, c = document.createElement('canvas'); c.width = w; c.height = 11; const g = c.getContext('2d'); ftext(g, name, 2, 2, '#f4ecd8', 'left', 'rgba(20,14,8,.9)'); return c; }
 
 /* ---------------------------------------------------------------- the live map */
 export class RealmMap {
-  constructor(){ this.zoom = 1; this.cv = document.createElement('canvas'); this.world = null; this.seed = null; this.cam = null; this.clouds = []; this.carts = []; this.boats = []; this.sail = []; this.smoke = []; this.birds = []; this.rain = []; this.t = 0; this.labels = []; this.hits = []; this.dust = []; this.bubble = null; this.flash = 0; this.rl = {}; }
+  constructor(){ this.zoom = 1; this.cv = document.createElement('canvas'); this.world = null; this.seed = null; this.cam = null; this.clouds = []; this.carts = []; this.boats = []; this.sail = []; this.smoke = []; this.birds = []; this.rain = []; this.t = 0; this.labels = []; this.hits = []; this.dust = []; this.bubble = null; this.flash = 0; this.rl = {}; this.flocks = []; this.lamps = []; }
   ensure(g){ const s = g.realm.seed | 0; if (this.seed !== s || !this.world){ this.seed = s; this.world = new World(s); } }
   /* a drag on screen moves the camera across the map: screen (a, b) is map (a/2 + b, b - a/2) */
   pan(dx, dy){ if (!this.cam) return; const z = this.zoom || 1; this.cam[0] -= (dx/2 + dy)/z; this.cam[1] -= (dy - dx/2)/z; this.clamp(); this.follow = false; }
@@ -394,9 +428,14 @@ export class RealmMap {
   /* the cosmetic traffic on the roads, clouds, smoke and birds */
   tick(g, dt, hour){
     this.t += dt; const night = hour < 5 || hour >= 21;
-    if (this.carts.length < (night ? 6 : 26) && Math.random() < dt*1.6){ const coach = Math.random() < .22, road = coach ? COACH_LINES[Math.floor(Math.random()*COACH_LINES.length)] : ROADS[Math.floor(Math.random()*ROADS.length)], pts = road.map(k => NODES[k]);
-      const kind = coach ? 'coach' : Math.random() < .45 ? 'cart' : Math.random() < .6 ? 'pilgrims' : 'patrol';
-      this.carts.push({pts: Math.random() < .5 ? pts : pts.slice().reverse(), f: 0, sp: (kind === 'coach' ? 6.5 : kind === 'cart' ? 2.2 : 3)/Math.max(60, plen(pts)), kind, v: Math.floor(Math.random()*6), col: ['#a03a2a', '#3a6aa0', '#6a3a90', '#c08a2a'][Math.floor(Math.random()*4)]}); }
+    // the traffic: coaches on the coach lines; carts, mule trains, merchants, pilgrims, patrols and riders on the roads; when
+    // the Ashen Cult is strong enough to raid the roads, bands of its zealots walk them too
+    if (this.carts.length < (night ? 6 : 26) && Math.random() < dt*(this.t < 2 ? 12 : 1.6)){ const coach = Math.random() < .2, cult = (((g.realm.cult && g.realm.cult.threat) || 0) >= 40) && Math.random() < .16;
+      const road = coach ? COACH_LINES[Math.floor(Math.random()*COACH_LINES.length)] : ROADS[Math.floor(Math.random()*ROADS.length)], pts = road.map(k => NODES[k]), r = Math.random(), ri = n => Math.floor(Math.random()*n);
+      const kind = coach ? 'coach' : cult ? 'cult' : r < .26 ? 'cart' : r < .38 ? 'mules' : r < .5 ? 'merchant' : r < .66 ? 'pilgrims' : r < .82 ? 'patrol' : r < .9 ? 'rider' : 'drover';
+      const n = kind === 'pilgrims' ? 2 + ri(3) : kind === 'patrol' ? 3 + ri(2) : kind === 'cult' ? 4 + ri(3) : kind === 'mules' ? 2 + ri(2) : kind === 'merchant' ? 1 + ri(2) : 1, L = plen(pts);
+      const SP = {coach: 6.5, cart: 2.2, mules: 2.4, rider: 7, cult: 3.2};
+      this.carts.push({pts: Math.random() < .5 ? pts : pts.slice().reverse(), f: this.t < 2 ? Math.random()*.9 : 0, sp: (SP[kind] || 3)/Math.max(60, L), L, kind, n, v: ri(12), ph: Math.random()*4, col: [['#7a1e1a', '#e8b04a'], ['#2a4a6a', '#e8e0d0'], ['#3a5a2a', '#e8d070'], ['#5a3a1a', '#f0c890']][ri(4)]}); }
     // in a downpour or a storm the roads all but stop: carts pull over, pilgrims shelter under the trees; in rain they slow
     const W0 = weatherAt(g), pace = W0.shelter ? .3 : W0.k === 'rain' ? .8 : 1;
     for (const c of this.carts) c.f += c.sp*dt*6*(c.kind === 'coach' ? Math.max(.6, pace) : pace); this.carts = this.carts.filter(c => c.f < 1);
@@ -423,6 +462,16 @@ export class RealmMap {
     for (const d of this.rain) d.y += d.v*dt; this.rain = this.rain.filter(d => d.y < (this.vh || 900));
     if (W.k === 'storm' && Math.random() < dt*.08) this.flash = .25; this.flash = Math.max(0, this.flash - dt);
     for (const d of this.dust) d.t += dt; this.dust = this.dust.filter(d => d.t < .9);
+    // shepherds and their flocks out on the pasture by day, near the camera, out of sight when they come and go
+    if (Wd && this.viewBox){ const day = hour >= 6 && hour < 19, inView = (x, y) => { const a = IX(x, y), b = IY(x, y), [a0, b0, a1, b1] = this.viewBox; return a > a0 - 30 && a < a1 + 30 && b > b0 - 30 && b < b1 + 30; };
+      if (day && this.flocks.length < 3 && Math.random() < dt*(this.t < 2 ? 30 : .5)){ const x = cam[0] + (Math.random() - .5)*520, y = cam[1] + (Math.random() - .5)*520;
+        let ok = Wd.kindAt(x, y) === 'farm' && (this.t < 2 || !inView(x, y)) && !Wd.onRiver(x, y, 10) && Wd.lakeAt(x, y) > 1.3; if (ok){ const f = Wd.field(x, y); ok = !f.k || f.k === 'meadow'; }
+        if (ok) for (const z of Wd.places.zones) if (Math.hypot(x - z.x, y - z.y) < z.r + 16){ ok = false; break; }
+        if (ok) for (const [x1, y1, x2, y2] of Wd.roads) if (segDist(x, y, x1, y1, x2, y2) < 12){ ok = false; break; }
+        if (ok){ const n = 5 + Math.floor(Math.random()*5); this.flocks.push({x, y, v: Math.floor(Math.random()*6), a: Math.random()*6, sheep: Array.from({length: n}, (_, i) => ({ox: (Math.random() - .5)*22, oy: (Math.random() - .5)*16, vx: 0, vy: 0, mv: 0, ph: Math.random()*6, v: i + Math.floor(Math.random()*9)}))}); } }
+      for (const F of this.flocks){ F.x += dt*.4; F.a += dt*.9;
+        for (const q of F.sheep){ if (q.mv > 0){ q.mv -= dt; q.ox += q.vx*dt; q.oy += q.vy*dt; } else if (Math.random() < dt*.12){ q.mv = .8 + Math.random()*1.6; const a = Math.random()*Math.PI*2; q.vx = Math.cos(a)*3 - q.ox*.08; q.vy = Math.sin(a)*2 - q.oy*.08; } } }
+      this.flocks = this.flocks.filter(F => Math.hypot(F.x - cam[0], F.y - cam[1]) < 700 && (day || inView(F.x, F.y))); }
   }
   /* draw the map into the world canvas; labels and tap targets are in world pixels */
   draw(out, g, VW, VH, now){
@@ -500,11 +549,25 @@ export class RealmMap {
       this.labels.push({x, y: y + ry, text: h.name.toUpperCase(), town: true}); this.hits.push({id: h.id, x: x - h.R*.9, y: y - h.R*.6, w: h.R*1.8, h: h.R*1.15});
       if (T && T.phase === 'home' && T.place === h.id){ c.fillStyle = P.out; c.fillRect(x, y - 30, 1, 22); c.fillStyle = '#1e2a5a'; c.fillRect(x + 1, y - 30, 8, 6); c.fillStyle = '#e8b04a'; c.fillRect(x + 3, y - 29, 4, 1); c.fillRect(x + 4, y - 27, 2, 1);
         this.labels.push({x, y: y + ry + 12, text: 'THE COMPANY', town: true}); } }
-    // carts, pilgrims, patrols and other parties on the roads
-    for (const cv of this.carts){ const [wx, wy, dx] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue; const fl = dx < 0;
-      if (cv.kind === 'coach'){ const sp = fl ? A.flip(A.coach(cv.v)) : A.coach(cv.v), jig = Math.sin(t*14 + cv.v) > .6 ? 1 : 0; c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x - 12, y, 24, 2); c.drawImage(sp.c, x - sp.ax, y - sp.ay - jig); }
-      else if (cv.kind === 'cart'){ c.fillStyle = P.out; c.fillRect(x - 4, y - 4, 9, 5); c.fillStyle = '#8a6a42'; c.fillRect(x - 3, y - 3, 5, 3); c.fillStyle = '#d8ccb0'; c.fillRect(x - 3, y - 5, 5, 2); c.fillStyle = '#6a4a2a'; c.fillRect(x + (fl ? -6 : 3), y - 3, 3, 2); c.fillStyle = P.out; c.fillRect(x - 2, y + 1, 1, 1); c.fillRect(x + 2, y + 1, 1, 1); }
-      else { const n = cv.kind === 'pilgrims' ? 3 : cv.kind === 'patrol' ? 2 : 4; for (let i = 0; i < n; i++){ const bx = x + (fl ? i : -i)*3, bob = Math.sin(t*8 + i) > 0 ? 1 : 0; c.fillStyle = P.out; c.fillRect(bx - 1, y - 5 - bob, 3, 6); c.fillStyle = cv.kind === 'pilgrims' ? '#cfc4a8' : cv.kind === 'patrol' ? '#9aa0b0' : cv.col; c.fillRect(bx, y - 4 - bob, 1, 4); c.fillStyle = '#e8c8a0'; c.fillRect(bx, y - 5 - bob, 1, 1); } } }
+    // the shepherds' flocks on the pasture, then the traffic on the roads
+    const lit = night || dusk, W1 = weatherAt(g), rainy = W1.k === 'rain' || W1.k === 'storm', lamps = this.lamps; lamps.length = 0;
+    for (const F of this.flocks){ const [fx, fy] = S(F.x, F.y); if (fx < -40 || fx > vw + 40 || fy < -30 || fy > vh + 30) continue; const list = [];
+      for (const q of F.sheep){ const [x, y] = S(F.x + q.ox, F.y + q.oy); list.push({y, d: () => putSprite(c, A.sheep(q.v, q.mv > 0 ? 2 + (Math.floor(t*8 + q.ph) & 1) : Math.sin(t*.6 + q.ph) > .2 ? 1 : 0), x, y, q.vx - q.vy < 0, 0)}); }
+      { const [x, y] = S(F.x - 16, F.y + 10); list.push({y, d: () => putPerson(c, `shepherd|||${F.v}`, x, y, 1, 0, t, 0, {rain: rainy}, null, true)}); }
+      { const ra = 20, [x, y] = S(F.x + Math.cos(F.a)*ra, F.y + Math.sin(F.a)*ra*.8); list.push({y, d: () => putSprite(c, A.dog(Math.floor(t*10) & 1), x, y, -Math.sin(F.a) - Math.cos(F.a)*.8 < 0, 0)}); }
+      list.sort((p, q) => p.y - q.y); for (const it of list) it.d(); }
+    for (const cv of this.carts){ const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
+      if (k === 'coach'){ const sp = A.coach(v % 6, fr), jig = Math.sin(t*14 + v) > .6 ? 1 : 0; c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x - 12, y, 24, 2); putSprite(c, sp, x, y - jig, fl, 0); if (lit) lamps.push([x + (fl ? -2 : 1), y - 14, 0]); continue; }
+      if (k === 'cart'){ const sp = A.wagon(v % 6, A.wagonDir(dx, dy), fr, lit); putSprite(c, A.shadow(20), x, y + 2, false, 0); c.drawImage(sp.c, x - sp.ax, y - sp.ay); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); continue; }
+      if (k === 'rider'){ putSprite(c, A.horse(v, fr, `scout|${cv.col[0]}|${cv.col[1]}|${v}`), x, y, fl, 11); continue; }
+      const items = [], hood = rainy ? {rain: true} : null;
+      if (k === 'mules'){ items.push({k: 'p', look: `drover|||${v % 6}`, opt: lit ? {hold: 'lantern', rain: rainy} : hood}); for (let i = 0; i < cv.n; i++) items.push({k: 'm', v: v + i}); }
+      else if (k === 'drover'){ items.push({k: 'p', look: `drover|||${v % 6}`, opt: lit ? {hold: 'lantern', rain: rainy} : hood}); items.push({k: 'm', v}); }
+      else if (k === 'merchant'){ for (let i = 0; i < cv.n; i++) items.push({k: 'p', look: `merchant|||${(v + i) % 8}`, opt: !i && lit ? {hold: 'lantern', rain: rainy} : hood}); if (v % 2) items.push({k: 'm', v}); }
+      else if (k === 'pilgrims'){ for (let i = 0; i < cv.n; i++) items.push({k: 'p', look: `pilgrim|||${(v + i) % 8}`, opt: !i && lit ? {hold: 'lantern'} : null}); }
+      else if (k === 'patrol'){ for (let i = 0; i < cv.n; i++) items.push({k: 'p', look: `spear|||${(v + i) % 6}`, opt: !i ? {flag: ['#8a2a24', '#e0c070']} : i === 1 && lit ? {hold: 'torch'} : null}); }
+      else if (k === 'cult'){ for (let i = 0; i < cv.n; i++) items.push({k: 'p', look: `cultist|||${(v + i) % 6}`, opt: !i ? {flag: ['#3a0e0e', '#ff7a3a']} : (i % 2 || lit) ? {hold: 'torch'} : null}); }
+      drawFile(c, S, cv.pts, cv.f, cv.L, items, t, cv.ph, lit ? lamps : null, 7); }
     // riverboats and their wakes, the ferries on their ropes, ships under sail along the coast
     for (const b of this.boats){ const [wx, wy, ddx, ddy] = along(b.pts, b.f), L = Math.hypot(ddx, ddy) || 1, px2 = wx - ddy/L*b.side, py2 = wy + ddx/L*b.side, [x, y] = S(px2, py2); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 10) continue;
       const sp = IX(ddx, ddy) < 0 ? A.flip(A.riverboat(b.v)) : A.riverboat(b.v), bob = Math.round(Math.sin(t*2 + b.v)*.6);
@@ -514,7 +577,7 @@ export class RealmMap {
       c.fillStyle = '#4a3a2a'; const n = Math.max(1, Math.round(Math.hypot(bx0 - ax0, by0 - ay0))); for (let i = 0; i <= n; i += 2) c.fillRect(Math.round(ax0 + (bx0 - ax0)*i/n), Math.round(ay0 + (by0 - ay0)*i/n) - 3, 1, 1);
       c.fillStyle = P.out; c.fillRect(ax0, ay0 - 5, 2, 6); c.fillRect(bx0, by0 - 5, 2, 6); c.fillStyle = '#7a5a3a'; c.fillRect(ax0, ay0 - 5, 1, 5); c.fillRect(bx0, by0 - 5, 1, 5);
       const q = (Math.sin(t*.25 + fe.ph) + 1)/2, ff = .15 + q*.7, rf = A.raft(1), [rx, ry] = S(fe.x + fe.ux*k*(ff*2 - 1)*.8, fe.y + fe.uy*k*(ff*2 - 1)*.8); c.drawImage(rf.c, rx - rf.ax, ry - rf.ay);
-      c.fillStyle = '#5a4a6a'; c.fillRect(rx - 3, ry - 8, 1, 3); c.fillStyle = '#8a6a3a'; c.fillRect(rx + 2, ry - 8, 3, 2); c.fillStyle = '#e8c8a0'; c.fillRect(rx - 3, ry - 9, 1, 1); }
+      c.fillStyle = '#8a6a3a'; c.fillRect(rx + 2, ry - 6, 3, 2); c.fillStyle = '#a88a52'; c.fillRect(rx + 2, ry - 6, 3, 1); putSprite(c, A.person('ferry', 'stand', 'r', 0), rx - 3, ry - 2, fe.ux - fe.uy < 0, 0); }
     for (const sh of this.sail){ const [lx, ly, ddx, ddy] = along(sh.pts, sh.f), [wx, wy] = seaward(lx, ly), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -50 || y > vh + 10) continue;
       if (Wd.kindAt(wx, wy) !== 'sea' && !Wd.onRiver(wx, wy, 2)) continue;      // a lane's stretch over land (until the lanes keep to the water) shows no ship
       const base = A.ship(sh.v, sh.big), sp = IX(ddx, ddy) < 0 ? A.flip(base) : base, bob = Math.round(Math.sin(t*1.4 + sh.v)); c.fillStyle = 'rgba(220,235,245,.45)'; c.fillRect(x - 10, y + 1, 20, 1); c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); }
@@ -522,44 +585,60 @@ export class RealmMap {
     for (const q of (R.rivals ? R.rivals.list : [])){ if (!q.alive || !q.trip) continue; const at = rivalAt(g, q); if (!at || at.phase === 'in') continue;
       const s = siteById(q.trip.site); if (!s) continue; let path = q._path && q._pk === q.trip.start ? q._path : null;
       if (!path){ path = route(q.home, s.node).concat([[s.x, s.y]]); Object.defineProperty(q, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(q, '_pk', {value: q.trip.start, writable: true, enumerable: false, configurable: true}); }
-      const [wx, wy, ddx] = along(at.phase === 'back' ? path.slice().reverse() : path, at.f), [x, y] = S(wx, wy); if (x < -12 || x > vw + 12 || y < -20 || y > vh + 10) continue;
-      const fl = ddx < 0, [c1, c2] = q.banner.cols, n = Math.min(4, q.heroes.length);
-      for (let i = 0; i < n; i++){ const bx = x + (fl ? i : -i)*4, bob = Math.sin(t*8 + i + q.id) > 0 ? 1 : 0;
-        c.fillStyle = P.out; c.fillRect(bx - 1, y - 8 - bob, 4, 9); c.fillStyle = i ? '#8a8494' : c1; c.fillRect(bx, y - 6 - bob, 2, 4); c.fillStyle = '#e8c8a0'; c.fillRect(bx, y - 8 - bob, 2, 2); }
-      c.fillStyle = P.out; c.fillRect(x + (fl ? -1 : 2), y - 16, 1, 10); c.fillStyle = c1; c.fillRect(x + (fl ? -5 : 3), y - 16, 4, 4); c.fillStyle = c2; c.fillRect(x + (fl ? -4 : 4), y - 15, 2, 1); }
+      const rp = at.phase === 'back' ? path.slice().reverse() : path, [wx, wy] = along(rp, at.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
+      // three to six of its heroes in file in the guild's colours, the first of its knights carrying its banner
+      const cols = q.banner.cols, hs = q.heroes.slice(0, 6).sort((a, b) => (b.cls === 'knight') - (a.cls === 'knight'));
+      drawFile(c, S, rp, at.f, plen(rp), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.7, lit ? lamps : null, 7); }
     // the guild's squads, under their own pennants, on the road to their contracts or home again
     for (const q of (g.squads && g.squads.list) || []){ const at = squadAt(g, q); if (!at || at.phase === 'delve' || !q.trip.path) continue;
       const p = q.trip.path, [wx, wy, ddx0] = q.trip.recalled ? along(p, (at.f0 || 0)*(1 - at.f)) : along(at.back ? p.slice().reverse() : p, at.f), ddx = q.trip.recalled ? -ddx0 : ddx0, [x, y] = S(wx, wy);
-      if (x < -12 || x > vw + 12 || y < -20 || y > vh + 10) continue;
-      const fl = ddx < 0, [c1, c2] = q.cols, n = Math.min(4, (q.trip.party || q.members).length);
-      for (let i = 0; i < n; i++){ const bx = x + (fl ? i : -i)*4, bob = Math.sin(t*8 + i + q.id*1.3) > 0 ? 1 : 0;
-        c.fillStyle = P.out; c.fillRect(bx - 1, y - 8 - bob, 4, 9); c.fillStyle = i ? '#9a8a6a' : c1; c.fillRect(bx, y - 6 - bob, 2, 4); c.fillStyle = '#e8c8a0'; c.fillRect(bx, y - 8 - bob, 2, 2); }
-      c.fillStyle = P.out; c.fillRect(x + (fl ? -1 : 2), y - 16, 1, 10); c.fillStyle = '#1e2a5a'; c.fillRect(x + (fl ? -5 : 3), y - 16, 4, 3); c.fillStyle = c1; c.fillRect(x + (fl ? -5 : 3), y - 13, 4, 2); c.fillStyle = c2; c.fillRect(x + (fl ? -4 : 4), y - 15, 2, 1); }
-    // the Company at rest by a site: a camp, its fire and its banner
-    if (T && T.phase === 'home' && T.place && T.place !== 'hall' && !placeById(T.place)){ const s = siteById(T.place); if (s){ const [x0, y0] = S(s.x, s.y), x = x0 - 18, y = y0 + 14;
-      const tn = A.tent(1); c.drawImage(tn.c, x - tn.ax, y - tn.ay);
-      const fx = x + 12, fy = y; c.fillStyle = '#4a3020'; c.fillRect(fx - 2, fy, 5, 1); c.fillStyle = Math.sin(t*12) > 0 ? '#ffb040' : '#ff7a2a'; c.fillRect(fx - 1, fy - 2, 3, 2); c.fillStyle = '#ffe08a'; c.fillRect(fx, fy - 3 - (Math.sin(t*9) > .3 ? 1 : 0), 1, 1);
-      glow(c, fx, fy - 2, 10, '255,170,80', night ? .5 : .25);
-      c.fillStyle = P.out; c.fillRect(x + 6, y - 18, 1, 18); c.fillStyle = '#1e2a5a'; c.fillRect(x + 7, y - 18, 6, 5); c.fillStyle = '#e8b04a'; c.fillRect(x + 8, y - 17, 4, 1); c.fillRect(x + 9, y - 15, 2, 1);
-      [...(T.party || []), ...(T.carry || [])].slice(0, 4).forEach((nm, i) => { const h = g.heroes[nm]; if (!h) return; walker(c, fx - 8 + i*4 - (i > 1 ? 10 : 0), fy + (i > 1 ? 5 : -3), CLS_COL[h.cls] || '#ccc', 0, i, false); });
-      this.labels.push({x: x0 - 8, y: y + 20, text: 'THE COMPANY', town: true}); } }
-    // the Company on the road: four walkers in their colours, the knight carrying the banner, dust at their heels
-    if (party){ const [x, y] = S(party.x, party.y), sdx = IX(party.dx, party.dy), fl = sdx < 0, names = T ? [...(T.party || []), ...(T.carry || [])] : [];
+      if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
+      // its heroes in file under the guild's pennant in the squad's colours (walking the path backwards when called home)
+      const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (g.heroes[b].cls === 'knight') - (g.heroes[a].cls === 'knight'));
+      const sp2 = q.trip.recalled ? p : at.back ? p.slice().reverse() : p, sf = q.trip.recalled ? (at.f0 || 0)*(1 - at.f) : at.f;
+      drawFile(c, S, sp2, sf, plen(sp2), mem.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: [q.cols[0], q.cols[1], 'p']} : i === 1 && lit ? {hold: 'lantern'} : null})), t, q.id*2.3, lit ? lamps : null, 7, q.trip.recalled ? -1 : 1); void ddx; }
+    // raid scouts: two riders in the raiders' colours watching the hall from the rise before a raid; before the Cult's
+    // assault, its zealots on the ridge above the hall with their torches
+    { const plan = R.raids && R.raids.plan; if (plan && (g.clock || 0) < plan.at){
+      if (plan.cult){ for (let i = 0; i < 5; i++){ const [x, y] = S(HALL.x - 34 + i*7, HALL.y - 62 + (i % 2)*4); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 20) continue; putPerson(c, `cultist|||${i}`, x, y, 1, 1, t, i, {hold: i % 2 ? 'torch' : i === 2 ? null : 'torch'}, lit ? lamps : null, true); } }
+      else for (let i = 0; i < 2; i++){ const a = t*.06 + i*.5, wx = HALL.x - 34 + Math.cos(a)*14, wy = HALL.y + 40 + Math.sin(a)*8, [x, y] = S(wx, wy); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 20) continue;
+        putSprite(c, A.horse(i + 1, Math.floor(t*6 + i) & 3, `scout|${plan.cols[0]}|${plan.cols[1]}|${i}`), x, y, -Math.sin(a) - Math.cos(a)*.5 < 0, 11); } } }
+    // the Company at rest by a site: two tents (one in the guild's blue), the banner planted, a fire with a pot on the
+    // stones, the fighters sitting round it (the knight standing watch by the banner) and the wounded lying by the warmth
+    const campScene = (x0, y0, x, y) => {
+      const fx = x + 10, fy = y + 5, list = [], fighters = (T.party || []).filter(n => g.heroes[n]).sort((a, b) => (g.heroes[b].cls === 'knight') - (g.heroes[a].cls === 'knight')), hurt = (T.carry || []).filter(n => g.heroes[n]);
+      list.push({y: y - 6, d: () => putSprite(c, A.camptent(0, A.GUILD), x - 10, y - 6, false, 0)}, {y: y - 12, d: () => putSprite(c, A.camptent(1), x + 14, y - 12, false, 0)});
+      list.push({y: y - 1, d: () => { c.fillStyle = P.out; c.fillRect(x + 1, y - 19, 1, 19); c.fillStyle = '#e8c860'; c.fillRect(x + 1, y - 20, 1, 1); const wv = Math.floor(t*3) & 1;
+        for (let i = 1; i <= 6; i++){ const dy = i > 2 && ((i + wv) & 1) ? 1 : 0; c.fillStyle = P.out; c.fillRect(x + 1 + i, y - 19 + dy, 1, 7); c.fillStyle = i === 1 ? '#2e3c74' : '#1e2a5a'; c.fillRect(x + 1 + i, y - 18 + dy, 1, 5); c.fillStyle = '#e8b04a'; c.fillRect(x + 1 + i, y - 16 + dy, 1, 1); } }});
+      list.push({y: fy, d: () => { putSprite(c, A.campfire(Math.floor(t*9) % 3), fx, fy, false, 0); if (Math.sin(t*5) > .5){ c.fillStyle = '#ffb040'; c.fillRect(fx + Math.round(Math.sin(t*2)*2), fy - 9 - Math.round((t*6) % 5), 1, 1); } }});
+      const seats = [[-7, 0, false], [7, -1, true], [-4, -5, false], [5, -5, true]];
+      fighters.slice(0, 4).forEach((n, i) => { const h = g.heroes[n], lk = heroLook(h.cls, n); if (i === 0 && fighters.length > 1){ list.push({y: y + 2, d: () => putPerson(c, lk, x + 4, y + 2, 1, 1, t, 0, null, null, true)}); return; }
+        const [dx, dy, fl] = seats[i % 4]; list.push({y: fy + dy, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), fx + dx, fy + dy, fl, 6)}); });
+      hurt.slice(0, 2).forEach((n, i) => { const lk = heroLook(g.heroes[n].cls, n); list.push({y: fy + 8 + i, d: () => putSprite(c, A.lying(lk), fx + (i ? -10 : 3), fy + 8 + i, !!i, 0)}); });
+      list.sort((p, q) => p.y - q.y); for (const it of list) it.d();
+      glow(c, fx, fy - 3, 12, '255,170,80', night ? .5 : .25); if (lit) lamps.push([fx, fy - 3, 2]);
+      this.labels.push({x: x0 - 8, y: y + 22, text: 'THE COMPANY', town: true}); };
+    if (T && T.phase === 'home' && T.place && T.place !== 'hall' && !placeById(T.place)){ const s = siteById(T.place); if (s){ const [x0, y0] = S(s.x, s.y); campScene(x0, y0, x0 - 18, y0 + 14); } }
+    // the Company on the road: on foot in file behind the knight with the banner, a wounded member in a handcart, dust at
+    // their heels; or riding a coach, riverboat or ship
+    if (party){ const [x, y] = S(party.x, party.y), sdx = IX(party.dx, party.dy), fl = sdx < 0, ul = Math.hypot(party.dx, party.dy) || 1;
       glow(c, x, y - 4, 16, '255,210,120', .25);
-      if (party.mode !== 'foot'){ // riding: the coach, riverboat or ship they took passage on, with the guild's banner flown from it
-        const base = party.mode === 'coach' ? A.coach(0) : party.mode === 'ship' ? A.ship(1, true) : A.riverboat(1), sp = fl ? A.flip(base) : base, wet = party.mode !== 'coach', bob = wet ? Math.round(Math.sin(t*1.8)) : (Math.sin(t*14) > .6 ? 1 : 0);
-        if (wet){ c.fillStyle = 'rgba(220,235,245,.5)'; c.fillRect(x - (fl ? -6 : 14), y + 1, 8, 1); } else { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x - 12, y, 24, 2); if (Math.random() < .3) this.dust.push({x: party.x - party.dx*4, y: party.y - party.dy*4, t: 0}); }
+      const dusty = () => { if (Math.random() < .3) this.dust.push({x: party.x - party.dx/ul*6, y: party.y - party.dy/ul*6, t: 0});
+        for (const d of this.dust){ const [dx2, dy2] = S(d.x, d.y); c.globalAlpha = .5*(1 - d.t/.9); c.fillStyle = '#b8a07a'; c.fillRect(dx2, dy2 - Math.round(d.t*3), 2, 1); } c.globalAlpha = 1; };
+      if (party.mode === 'camp'){ campScene(x + 18, y - 14, x, y); this.partyPos = [x, y]; }      // halted for the night by the road (sim/travel.js withNights)
+      else if (party.mode !== 'foot'){ // riding: the coach, riverboat or ship they took passage on, with the guild's banner flown from it
+        const base = party.mode === 'coach' ? A.coach(0, Math.floor(t*7) & 1, true) : party.mode === 'ship' ? A.ship(1, true) : A.riverboat(1), sp = fl ? A.flip(base) : base, wet = party.mode !== 'coach', bob = wet ? Math.round(Math.sin(t*1.8)) : (Math.sin(t*14) > .6 ? 1 : 0);
+        if (wet){ c.fillStyle = 'rgba(220,235,245,.5)'; c.fillRect(x - (fl ? -6 : 14), y + 1, 8, 1); } else { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x - 12, y, 24, 2); dusty(); }
         c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); const top = y - sp.ay + bob - 1, bx = x + (fl ? 3 : -4);
         c.fillStyle = P.out; c.fillRect(bx, top - 9, 1, 10); c.fillStyle = '#1e2a5a'; c.fillRect(bx + 1, top - 9, 6, 5); c.fillStyle = '#e8b04a'; c.fillRect(bx + 2, top - 8, 4, 1); c.fillRect(bx + 3, top - 6, 2, 1);
-        for (const d of this.dust){ const [dx2, dy2] = S(d.x, d.y); c.globalAlpha = .5*(1 - d.t/.9); c.fillStyle = '#b8a07a'; c.fillRect(dx2, dy2 - Math.round(d.t*3), 2, 1); } c.globalAlpha = 1;
+        if (lit && !wet) lamps.push([x + (fl ? -2 : 1), y - 14, 0]);
         this.partyPos = [x, y]; }
-      else {
-      if (Math.random() < .3) this.dust.push({x: party.x - party.dx*4, y: party.y - party.dy*4, t: 0});
-      for (const d of this.dust){ const [dx2, dy2] = S(d.x, d.y); c.globalAlpha = .5*(1 - d.t/.9); c.fillStyle = '#b8a07a'; c.fillRect(dx2, dy2 - Math.round(d.t*3), 2, 1); } c.globalAlpha = 1;
-      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x - (fl ? 1 : 14), y + 1, 17, 2);
-      names.forEach((nm, i) => { const h = g.heroes[nm]; if (!h) return; const bx = x + (fl ? i : -i)*5; walker(c, bx, y, CLS_COL[h.cls] || '#ccc', t, i, fl);
-        if (i === 0){ const bob = Math.sin(t*9) > 0 ? 1 : 0; c.fillStyle = P.out; c.fillRect(bx + (fl ? -1 : 3), y - 20 - bob, 1, 14); c.fillStyle = '#1e2a5a'; c.fillRect(bx + (fl ? -7 : 4), y - 20 - bob, 6, 5); c.fillStyle = '#e8b04a'; c.fillRect(bx + (fl ? -6 : 5), y - 19 - bob, 4, 1); c.fillRect(bx + (fl ? -5 : 6), y - 17 - bob, 2, 1); } });
-      this.partyPos = [x, y]; } } else this.partyPos = null;
+      else { dusty();
+        const pth = pa.back ? pa.p.slice().reverse() : pa.p, fighters = ((T && T.party) || []).filter(n => g.heroes[n]).sort((a, b) => (g.heroes[b].cls === 'knight') - (g.heroes[a].cls === 'knight')), hurt = ((T && T.carry) || []).filter(n => g.heroes[n]);
+        const items = fighters.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: A.GUILD} : i === 1 && lit ? {hold: 'lantern'} : null}));
+        if (hurt.length && items.length) items.push({k: 'cart', look: heroLook(g.heroes[hurt[0]].cls, hurt[0])}); else for (const n of hurt) items.push({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: null});
+        drawFile(c, S, pth, pa.f, plen(pth), items, t, 0, lit ? lamps : null, 8);
+        this.partyPos = [x, y]; } } else this.partyPos = null;
     // cloud shadows on the ground
     for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; c.globalAlpha = .16; c.drawImage(cl.shadow, x - cl.w/2 + 16, y - cl.h/2 + 22); c.globalAlpha = 1; }
     // birds, smoke
@@ -573,6 +652,8 @@ export class RealmMap {
       for (const [lx, ly] of Wd.places.lights) glow(c, lx - ox, ly - oy, 20, '255,230,160', night ? .6 : .3);
       const [hx, hy] = S(HALL.x, HALL.y); glow(c, hx, hy - 10, 16, '255,170,80', night ? .45 : .2);
       if (party) glow(c, this.partyPos[0], this.partyPos[1] - 6, 14, '255,170,80', .45); }
+    // the lanterns and torches carried on the roads, and the camp fire, shine through the dark
+    if (lit && lamps.length){ c.save(); c.globalCompositeOperation = 'lighter'; for (const [lx, ly, kind] of lamps){ const gs = A.glowSprite(kind === 2 ? 16 : kind ? 9 : 7, kind ? '255,150,60' : '255,200,110'); c.globalAlpha = night ? (kind ? .55 : .5) : .25; c.drawImage(gs.c, Math.round(lx - gs.ax), Math.round(ly - gs.ay)); } c.restore(); }
     // the regions' names over the land
     for (const [id, Rg] of Object.entries(REGIONS)){ const [x, y] = S(Rg.at[0], Rg.at[1]); if (x < -120 || x > vw + 120 || y < -40 || y > vh + 40) continue; const lc = this.rl[id] || (this.rl[id] = regionLabel(Rg.name.toUpperCase()));
       c.globalAlpha = .75; c.drawImage(lc, Math.round(x - lc.width), Math.round(y - lc.height), lc.width*2, lc.height*2); c.globalAlpha = 1; }

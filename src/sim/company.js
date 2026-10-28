@@ -10,7 +10,7 @@ import { injured, postBound } from './hall.js';
 import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt } from './realm.js';
 import { hasPerk } from './houses.js';
 import { placeById } from './world.js';
-import { planTrip } from './travel.js';
+import { planTrip, legAt } from './travel.js';
 import { priceScale } from './town.js';
 
 export const COMPANY_MAX = 4;
@@ -66,15 +66,17 @@ export function legHours(g, path){
 export const companyPlace = g => { const T = g.realm && g.realm.trip; return !T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : null; };
 /* every hero out of the hall now: the Company's party when it is not at the hall, and the squads on contracts */
 /* where a hero is, as a status word, when they are out of the hall (null when at home) */
+/* the Company halted for the night on its journey (sim/travel.js withNights) */
+const nightHalt = (g, T) => !!(T.legs && legAt(T.legs, ((g.clock || 0) - T.start) / Math.max(1, T.end - T.start)).mode === 'camp');
 export function heroWhere(g, n){
   const T = g.realm && g.realm.trip;
   if (T && (T.carry || []).includes(n) && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){
     if (T.phase === 'delve') return 'WOUNDED, AT CAMP';
-    if (T.phase === 'out' || T.phase === 'back') return 'WOUNDED, ON THE ROAD';
+    if (T.phase === 'out' || T.phase === 'back') return nightHalt(g, T) ? 'WOUNDED, CAMPED BY THE ROAD' : 'WOUNDED, ON THE ROAD';
     return placeById(T.place) ? 'WOUNDED, IN ' + placeName(T.place).toUpperCase() : 'WOUNDED, AT CAMP'; }
   if (T && (T.party || []).includes(n)){
     if (T.phase === 'delve') return 'ON CONTRACT';
-    if (T.phase === 'out' || T.phase === 'back') return 'ON THE ROAD';
+    if (T.phase === 'out' || T.phase === 'back') return nightHalt(g, T) ? 'CAMPED BY THE ROAD' : 'ON THE ROAD';
     if ((T.place || 'hall') !== 'hall') return placeById(T.place) ? 'IN ' + placeName(T.place).toUpperCase() : 'AT CAMP'; }
   const q = ((g.squads && g.squads.list) || []).find(z => z.trip && z.members.includes(n));
   if (q && (q.trip.party || q.members).includes(n)) return (g.clock || 0) >= q.trip.arrive && (g.clock || 0) < q.trip.done && !q.trip.recalled ? 'SQUAD CONTRACT' : 'SQUAD ON ROAD';

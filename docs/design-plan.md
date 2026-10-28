@@ -666,6 +666,10 @@ Alastair confirmed these on 24 Oct 2026.
 | Towns as in Ragnarok | Buildings stay closed; homes never open; a key building opens only while heroes are inside or walking past (28 Oct). |
 | Hero sheets | The Heroes list grouped into the Company, squads and the hall, READY or WOUNDED on the right, the job button for everyone else; the hero page as a paper doll with skills as tiles (designs A, 28 Oct). |
 | A changing world | Monster lairs, newly found ruins, caravans, war camps and fairs come and go; new villages are founded now and then; a trading post sells other guilds' finds, and the Steward buys one clear upgrade every three days under the Arm purse (kept, 28 Oct). |
+| Faster levelling | Level 100 should feel attainable, not a year away: level 10 in about a real day, 20 in about 3 days, 100 in about 2½ months (28 Oct). |
+| Travel by day | On foot, by coach and by riverboat the Company travels from dawn to dusk and camps by the road at night; ships sail on; rain, fen and mountain roads slow it (28 Oct). |
+| Trophy hall | Each trophy lifts resting mood 3/5/8% by tier, at most +25% (28 Oct). |
+| Planned towns | Towns are planned, not packed: gates, main streets, an open square with a fountain in big cities, yards behind houses, churchyards, gardens; more places to visit (armourer, spa, tailor, bakery, counting house, gardens, churchyard) (28 Oct). |
 | Zoom and motion | Pinch zoom on every view: dungeon, hall and town 1–3×, realm map 1–4× (starts at 2×), each scene keeping its own; smooth while pinching, easing to a crisp whole-pixel step on release; double tap toggles 2×. Sheets slide and fade in, tabs soften in, scenes fade through dark (iq-m5-011, 27 Oct). |
 
 | Decision | Confirmed |

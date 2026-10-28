@@ -5,7 +5,7 @@ import { isSettlement, placeById, PLACES, REGIONS, SERVICES } from '../sim/world
 import { spr, blit, nine, glow, big, tinted, META, atlas } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
-import { CLASSES } from '../sim/run.js';
+import { CLASSES, heroSheetStats } from '../sim/run.js';
 import { heroLayers } from './world.js';
 import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse } from '../sim/items.js';
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
@@ -104,9 +104,9 @@ const gearPower = hh => { const v = Object.values(hh.gear || {}).filter(Boolean)
 /* what a hero is doing right now, in a few words */
 function heroActivity(G, n, hh, out, shift){
   if (out.has(n) && injured(G, hh)){ const hrs = Math.max(1, Math.round((hh.injuredUntil - G.clock) / DAY * 24)), w = heroWhere(G, n) || '';
-    return `Wounded, ${/ROAD/.test(w) ? 'travelling with the Company' : /^WOUNDED, IN /.test(w) ? 'resting in ' + w.slice(12).toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : 'resting at camp with the Company'} (heals in ${hrs} h)`; }
+    return `Wounded, ${/CAMPED/.test(w) ? 'resting by the road with the Company' : /ROAD/.test(w) ? 'travelling with the Company' : /^WOUNDED, IN /.test(w) ? 'resting in ' + w.slice(12).toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : 'resting at camp with the Company'} (heals in ${hrs} h)`; }
   if (out.has(n)) { const w = heroWhere(G, n); if (w && /^IN /.test(w)) return `In ${w.slice(3).toLowerCase().replace(/\b\w/g, c => c.toUpperCase())} with the Company`; }
-  if (out.has(n)) return ({'ON CONTRACT': 'On a contract with the Company', 'ON THE ROAD': 'On the road with the Company', 'AT CAMP': 'At camp with the Company', 'IN GREYWATER': 'In Greywater with the Company', 'SQUAD CONTRACT': 'On a squad contract', 'SQUAD ON ROAD': 'On the road with their squad'})[heroWhere(G, n)] || 'Out of the hall';
+  if (out.has(n)) return ({'ON CONTRACT': 'On a contract with the Company', 'ON THE ROAD': 'On the road with the Company', 'CAMPED BY THE ROAD': 'Camped by the road for the night', 'AT CAMP': 'At camp with the Company', 'IN GREYWATER': 'In Greywater with the Company', 'SQUAD CONTRACT': 'On a squad contract', 'SQUAD ON ROAD': 'On the road with their squad'})[heroWhere(G, n)] || 'Out of the hall';
   if (injured(G, hh)){ const hrs = Math.max(1, Math.round((hh.injuredUntil - G.clock) / DAY * 24)); return `Wounded: mending, ${hrs} hour${hrs === 1 ? '' : 's'} to go`; }
   const d = hh.duty || 'party';
   if (d === 'guard') return shift.post.includes(n) ? 'On guard at the treasure room' : 'Off shift, asleep';
@@ -503,8 +503,14 @@ export class Hud {
       g.save(); g.imageSmoothingEnabled = false; if (hurt) g.globalAlpha = .75;
       for (const L of heroLayers({cls: hh.cls, gear})){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0], mm[1], mm[2], mm[3], fx, fy, mm[2]*2, mm[3]*2); } g.restore();
       T(g, `GEAR ${gearPower(hh)}`, x + w/2, by + 5*30 - 14, DIM, 'center'); }});
+    // the hero's numbers at their own level: health, damage per blow, armour, and a healer's prayer
+    { const S0 = heroSheetStats(Object.assign({}, hh, {gear})), parts = [`HEALTH ${S0.hp}`, `DAMAGE ${S0.dmg} A BLOW`, `ARMOUR ${S0.armour}%`].concat(S0.heal ? [`HEALS ${S0.heal} A PRAYER`] : []);
+      const L = wrap(parts.join('  ·  '), w - 20); B.push({h: L.length*10 + 6, draw: by => L.forEach((l, i) => T(g, l, x + w/2, by + 2 + i*10, CREAM, 'center'))}); }
     // the piece picked: what it is, and the better one waiting in the stash
     { const it = gear[m.slot], b = better(m.slot), lines = it ? [it.name, ...((it.affixes || []).map(affixText))] : [`Nothing worn as ${m.slot === 'ring2' ? 'a second ring' : m.slot}.`];
+      if (b){ const A0 = heroSheetStats(Object.assign({}, hh, {gear})), A1 = heroSheetStats(Object.assign({}, hh, {gear: Object.assign({}, gear, {[m.slot]: b})})), d = [];
+        for (const [k, nm] of [['hp', 'health'], ['dmg', 'damage'], ['armour', 'armour'], ['heal', 'healing']]) if (A1[k] != null && A1[k] !== A0[k]) d.push(`${A1[k] > A0[k] ? '+' : ''}${A1[k] - A0[k]}${k === 'armour' ? '%' : ''} ${nm}`);
+        if (d.length) lines.push(`The better piece: ${d.join(', ')}.`); }
       const L = lines.flatMap((l, i) => wrap(l, w - 36).map(t => [t, i]));
       B.push({h: L.length*10 + 10 + (b ? 26 : 0), draw: by => { g.fillStyle = '#2a2418'; g.fillRect(x + 8, by, w - 16, L.length*10 + 6 + (b ? 26 : 0));
         L.forEach(([t, i], k) => T(g, t, x + 14, by + 3 + k*10, i ? DIM : it ? RCOL[it.rar] || CREAM : FAINT)); if (it) T(g, String(it.power), x + w - 14, by + 3, CREAM, 'right');

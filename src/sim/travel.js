@@ -5,7 +5,7 @@
    share of the time and of the distance, so the map can show the Company walking, in a coach, on a boat or a ship.
    Seeded nothing: a plan depends only on the map, the weather and the guild. */
 import { NODES, ROADS, weatherAt, pathLen } from './realm.js';
-import { RIVERS, SEA_LANES, COACH_LINES, TRAVEL } from './world.js';
+import { RIVERS, SEA_LANES, COACH_LINES, TRAVEL, REGIONS } from './world.js';
 import { hasPerk } from './houses.js';
 
 const FOOT = 95;                                               // map px an hour on foot
@@ -25,12 +25,17 @@ function edges(){
 }
 function nearest(pts, p){ let best = 0, bd = Infinity; pts.forEach((q, i) => { const d = dist(q, p); if (d < bd){ bd = d; best = i; } }); return best; }
 
-/* hours for an edge by its mode, in this weather, with the guild's mounts */
-function edgeHours(g, mode, len, dir){
-  const W = weatherAt(g), M = TRAVEL[mode];
-  if (mode === 'foot'){ const mounts = Math.min([1, .85, .72, .6][((g.realm || {}).stable) || 0], hasPerk(g, 'coach') ? .6 : 1); return len / FOOT * W.slow * mounts; }
+/* the going by the ground a road crosses (the user's note, 28 Oct): fen tracks and mountain passes are slow, ash
+   roads a little slow, farmland roads quick */
+const GOING = {farm: 1, marsh: 1.3, ash: 1.15, peaks: 1.35};
+function goingOf(pts){ const [x, y] = pts[Math.floor(pts.length/2)] || pts[0]; let best = 'farm', bd = Infinity;
+  for (const R of Object.values(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = R.ground; } } return GOING[best] || 1; }
+/* hours for an edge by its mode, in this weather, with the guild's mounts, over its ground */
+function edgeHours(g, mode, len, dir, pts){
+  const W = weatherAt(g), M = TRAVEL[mode], go = pts ? goingOf(pts) : 1;
+  if (mode === 'foot'){ const mounts = Math.min([1, .85, .72, .6][((g.realm || {}).stable) || 0], hasPerk(g, 'coach') ? .6 : 1); return len / FOOT * W.slow * mounts * go; }
   const sp = mode === 'boat' && dir < 0 ? M.up : M.speed;
-  const wx = mode === 'ship' ? (W.k === 'storm' ? 1.7 : W.shelter ? 1.3 : 1) : mode === 'coach' ? Math.sqrt(W.slow) : 1;      // ships wait out storms; coaches mind the mud less
+  const wx = mode === 'ship' ? (W.k === 'storm' ? 1.7 : W.shelter ? 1.3 : 1) : mode === 'coach' ? Math.sqrt(W.slow) * Math.sqrt(go) : 1;      // ships wait out storms; coaches mind the mud and the hills less
   return len / (FOOT*sp) * wx;
 }
 /* the quickest plan from node a to node b: {pts, legs: [{mode, t0, t1, l0, l1}], hours, fare}. paid: whether coaches,
@@ -49,7 +54,7 @@ function plan0(g, a, b, paid, priceK, startPt, endPt){
     let k = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[k][0]) k = i; const [h, n, m] = Q.splice(k, 1)[0];
     const cur = best.get(key(n, m)); if (!cur || h > cur.h + 1e-9) continue; if (n === b) break;
     for (const e of ADJ().get(n) || []){ const [, to, mode, pts, dir] = e; if (mode !== 'foot' && !paid) continue;
-      const hh = h + edgeHours(g, mode, pathLen(pts), dir) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
+      const hh = h + edgeHours(g, mode, pathLen(pts), dir, pts) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
       if (!best.has(kk) || hh < best.get(kk).h - 1e-9){ best.set(kk, {h: hh, prev: [n, m, e]}); Q.push([hh, to, mode]); } }
   }
   let end = null; for (const m of Object.keys(TRAVEL)){ const v = best.get(key(b, m)); if (v && (!end || v.h < end.v.h)) end = {m, v}; }
@@ -60,7 +65,7 @@ function plan0(g, a, b, paid, priceK, startPt, endPt){
   if (startPt && dist(startPt, NODES[a]) > .5) steps.unshift([null, a, 'foot', [startPt, NODES[a]], 0]);
   if (endPt && dist(endPt, NODES[b]) > .5) steps.push([b, null, 'foot', [NODES[b], endPt], 0]);
   const pts = [steps.length ? steps[0][3][0] : NODES[a]], legs = []; let hours = 0, fare = 0, len = 0;
-  for (const e of steps){ const [, , mode, epts, dir] = e, el = pathLen(epts), eh = edgeHours(g, mode, el, dir) + (legs.length && legs[legs.length - 1].mode !== mode && mode !== 'foot' ? TRAVEL[mode].board : !legs.length && mode !== 'foot' ? TRAVEL[mode].board : 0);
+  for (const e of steps){ const [, , mode, epts, dir] = e, el = pathLen(epts), eh = edgeHours(g, mode, el, dir, epts) + (legs.length && legs[legs.length - 1].mode !== mode && mode !== 'foot' ? TRAVEL[mode].board : !legs.length && mode !== 'foot' ? TRAVEL[mode].board : 0);
     for (let i = 1; i < epts.length; i++) pts.push(epts[i]);
     const last = legs[legs.length - 1];
     if (last && last.mode === mode){ last.h += eh; last.l += el; } else legs.push({mode, h: eh, l: el});
@@ -76,3 +81,21 @@ export function legAt(legs, f){
   return {l: f, mode: 'foot'};
 }
 export const modeName = m => (TRAVEL[m] || TRAVEL.foot).name;
+
+/* nights on the road (the user's note, 28 Oct): on foot, by coach and by riverboat the Company travels from 06:00 to
+   21:00 and makes camp by the road between; ships sail through the night. Takes a planned path (pts with .legs and
+   .hours) and the hour of day it sets out, and returns the legs and hours with the night halts in them (legs of mode
+   'camp' that cover no ground), so the map shows the Company camped by the road at night */
+const DAWN = 6, DUSK = 21;
+export function withNights(path, startHour){
+  const legs = path && path.legs; if (!legs || !legs.length) return path;
+  const out = []; let hr = ((startHour % 24) + 24) % 24, total = 0;
+  const push = (mode, h, l0, l1) => { if (h <= 1e-6) return; const last = out[out.length - 1]; if (last && last.mode === mode && last.l1 === l0){ last.h += h; last.l1 = l1; } else out.push({mode, h, l0, l1}); total += h; hr = (hr + h) % 24; };
+  for (const L of legs){ let left = Math.max(0, (L.t1 - L.t0) * (path.hours || 0)); const span = L.l1 - L.l0, all = left || 1; let done = 0;
+    if (L.mode === 'ship'){ push('ship', left, L.l0, L.l1); continue; }
+    for (let k = 0; left > 1e-6 && k < 40; k++){
+      if (hr >= DAWN && hr < DUSK){ const take = Math.min(left, DUSK - hr), a = L.l0 + span*done/all; done += take; left -= take; push(L.mode, take, a, L.l0 + span*done/all); }
+      else { const wait = hr >= DUSK ? 24 - hr + DAWN : DAWN - hr, at = L.l0 + span*done/all; push('camp', wait, at, at); } } }
+  let th = 0; for (const L of out){ L.t0 = total ? th/total : 0; th += L.h; L.t1 = total ? th/total : 1; L.h = Math.round(L.h*10)/10; }
+  const o = path.slice(); o.legs = out; o.hours = Math.round(total*10)/10; o.fare = path.fare; return o;
+}
