@@ -27,7 +27,7 @@ import { forgeDay } from './sim/forge.js';
 import { housesDay, housesHour } from './sim/houses.js';
 import { cultDay } from './sim/cult.js';
 import { nameRivals } from './sim/names.js';
-import { awayNames, companyPlace, fixCompany } from './sim/company.js';
+import { awayNames, companyPlace, fixCompany, placePt } from './sim/company.js';
 import { squadsHour } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
 
@@ -384,6 +384,14 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
   setInterval(save, 30000);
   cloud.start();
   hud.onGuild = () => { saveGuild(); save(); };
+  // finding people: tap a hero's name (in a town, the hall, or THE COMPANY HERE) and the view pans to them; tap the
+  // Company's line on the realm card and the map pans to the Company (the user, 28 Oct)
+  hud.onFindHero = n => { const now = performance.now()/1000;
+    if (hud.mode === 'town'){ const tw = curTown(), w = tw.walkers.get('h_' + n); if (w){ tw.cam = [w.x, w.y]; w.found = now; } }
+    else if (hud.mode === 'hall'){ for (const w of hall.walkers.values()) if (w.name === n){ hall.cam = [w.x, w.y]; w.found = now; } } };
+  hud.onFindCompany = () => { const T = guild.realm.trip; let p = realm.partyWorld;
+    if (!p && T) p = T.phase === 'home' ? placePt(T.place) : T.site && siteById(T.site) ? [siteById(T.site).x, siteById(T.site).y] : null;
+    if (p) realm.focus(p[0], p[1]); };
   hud.onAnswer = yes => answer(yes);
   hud.onWatch = () => { hud.open(null); hud.modal = null; };
   hud.onBelow = () => hall.toggleBelow();

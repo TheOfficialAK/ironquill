@@ -31,7 +31,7 @@ export function lifeSheet(h, g, x, y, w, ht, closeBtn, para){
   const G = h.guild, m = h.modal, L = fixLife(G), N = lifeNow(G), place = m.place || (N && N.place) || L.place, P = placeById(place);
   panel(g, x, y, w, ht, P ? P.name.toUpperCase() : 'ON THE ROAD'); closeBtn();
   let ly = y + 10; const tab = m.tab || 'now', open = L.quests.filter(q => q.state === 'open');
-  h.tabs(g, x + 10, ly, w - 54, [['now', 'NOW'], ['quests', `QUESTS ${open.length}`], ['people', 'PEOPLE']], tab, k => { m.tab = k; }); ly += 22;
+  h.tabs(g, x + 10, ly, w - 54, [['now', 'NOW'], ['quests', 'QUESTS'], ['people', 'PEOPLE']], tab, k => { m.tab = k; }); ly += 22;
   const B = [], H = hourOf(G);
   if (tab === 'now'){
     if (!P || !N){ B.push(h.tb(g, P ? `The Company is not in ${P.name} now. It last stayed ${L.places[place] && L.places[place].last >= 0 ? `${Math.max(1, Math.round((H - L.places[place].last)/24))} days ago` : 'never'}.` : 'The Company is not staying in a town or city now. When it does, you can watch what each of them gets up to here.', x + 10, w - 20, DIM, 6)); }
@@ -40,7 +40,7 @@ export function lifeSheet(h, g, x, y, w, ht, closeBtn, para){
       { const ev = townEventNow(G, P.id); if (ev) B.push(h.tb(g, `Today in ${P.name}: ${ev.name}.`, x + 10, w - 20, GOLD, 6)); }
       for (const [n, a] of Object.entries(N.acts)){ const p = personById(a.npc), who = p ? `with ${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}` : 'alone';
         const sub = wrap(`${a.title[0].toUpperCase() + a.title.slice(1)}${a.service && !a.title.includes((SERVICES[a.service] || a.service).toLowerCase().split(' ').pop()) ? ` (${(SERVICES[a.service] || a.service).toLowerCase()})` : ''}, ${who}.`, w - 30);
-        B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, DIM)); }}); }
+        B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); T(g, 'FIND', x + w - 14, by + 1, GOLD, 'right'); h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 12 + sub.length*10, fn: () => { h.modal = m.prev || {k: 'town', place}; h.onFindHero && h.onFindHero(n); }}); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, DIM)); }}); }
       const today = L.log.filter(e => e.place === place && e.h >= L.since).slice(-8).reverse();
       if (today.length){ B.push(head(h, g, x + 10, w - 20, 'SINCE THE COMPANY ARRIVED')); for (const e of today) B.push(h.tb(g, e.text, x + 10, w - 20, e.luck > 0 ? GOLD : e.luck < 0 ? '#ff9a8a' : CREAM, 3)); }
       const news = L.news.filter(e => e.place === place).slice(-3).reverse();
@@ -50,7 +50,7 @@ export function lifeSheet(h, g, x, y, w, ht, closeBtn, para){
   } else if (tab === 'quests'){
     if (!L.quests.length) B.push(h.tb(g, 'No quests yet. People ask the guild for help when the Company stays in their town.', x + 10, w - 20, DIM));
     for (const q of open){ const gv = personById(q.giver), left = Math.max(0, Math.ceil((q.until - H)/24)), s = q.steps[q.step];
-      const body = wrap(q.text, w - 30), nx = wrap(`Next: ${stepText(s)}${q.steps.length > 1 ? ` (step ${q.step + 1} of ${q.steps.length})` : ''}  ·  ${left} day${left === 1 ? '' : 's'} left`, w - 30);
+      const body = wrap(q.text, w - 30), nx = wrap(`Next: ${stepText(s)}  ·  ${left} day${left === 1 ? '' : 's'} left`, w - 30);
       B.push({h: 24 + (body.length + nx.length)*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 22 + (body.length + nx.length)*10);
         T(g, q.name, x + 14, by + 1, GOLD); T(g, gv ? `for ${gv.name}, ${placeById(q.place).name}` : placeById(q.place).name, x + 14, by + 11, FAINT);
         body.forEach((l, j) => T(g, l, x + 14, by + 21 + j*10, CREAM)); nx.forEach((l, j) => T(g, l, x + 14, by + 21 + (body.length + j)*10, GREEN)); }}); }

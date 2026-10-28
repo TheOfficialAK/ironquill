@@ -747,6 +747,16 @@ The user approved all of round 2 (notes in `docs/design-plan.md`, decisions tabl
    right from its own silhouette, with a darker patch where it meets the ground (`shadowOf`), and is lit from the upper
    left (`litOf`). Bridges, jetties and boats cast none.
 
+## Bubbles, trees and finding people (iq-m5-025, 28 Oct)
+1. **Speech bubbles** follow their speaker: when the speaker is panned off screen (in a town, the hall or on the realm
+   map), so is what they say; they are no longer pinned to the screen's edge.
+2. **Units among the trees:** the realm map keeps each chunk's tall things (trees, rocks, houses, mountains); after the
+   moving things are drawn, any that stands in front of one and overlaps it is drawn again over it, clipped round
+   anything standing nearer still (`occlude`), so a party walking into a wood goes in among the trees.
+3. **Finding people:** tap a hero's name over their head (in a town or the hall) or their row in THE COMPANY HERE
+   (FIND) and the view pans to them, with a ring round them for a moment; tap the Company's line on the realm card and
+   the map pans to the Company, wherever it is. The town's quests no longer show step counts either.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

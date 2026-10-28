@@ -306,7 +306,7 @@ export class Hud {
     const msg = `${home} at home${out ? `  ·  ${out} out` : ''}  ·  drag to look around`;
     wrap(msg, W - 16).reverse().forEach((l, i) => T(g, l, W/2, navY - 12 - i*10, FAINT, 'center'));
     this.threatChip(g, W, navY - 34, 'hallmap'); this.eventChip(g, W, navY - 34 - (this.threat() ? 18 : 0));
-    for (const t of this.tagHits || []) if (t.y > y0 + ph + 8 && t.y + t.h < navY - 14) this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
+    for (const t of this.tagHits || []) if (t.y > y0 + ph + 8 && t.y + t.h < navY - 14) if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFindHero && this.onFindHero(n)}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     if (this.note){ const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), ny = navY - 24 - (this.threat() ? 18 : 0) - (gathering(this.guild) ? 18 : 0) - th;
       g.globalAlpha = Math.max(0, Math.min(1, (3.2 - this.note.t)*3)); panel(g, x, ny, tw, th); lines.forEach((l, i) => T(g, l, W/2, ny + 4 + i*10, CREAM, 'center')); g.globalAlpha = 1; }
@@ -840,7 +840,7 @@ export class Hud {
     tl.forEach((l, i) => T(g, l, 12, y0 + 30 + i*10, CREAM)); hl.forEach((l, i) => T(g, l, 12, y0 + 30 + tl.length*10 + 1 + i*10, EV ? GOLD : FAINT));
     const open = {tavern: () => { if (!(G.rooms.tavern || 0)){ this.note = {text: 'The Drowned Lantern has rooms, but no one is looking for a guild yet. Build a Tavern at the hall to draw recruits.', t: 0}; return; } this.open({k: 'recruits', back: 'town'}); },
       merchant: () => this.open({k: 'merchant', back: 'town'}), temple: () => this.open({k: 'temple', back: 'town'}), stables: () => this.open({k: 'stables', back: 'town'}), board: () => this.open({k: 'board', back: 'town'})};
-    for (const t of this.tagHits || []) if (t.y > y0 + 58 + ext && t.y + t.h < navY - 14){ const fn = home ? open[t.id] : () => this.open({k: 'building', place, id: t.id, service: t.service || String(t.id).split('-')[0], back: 'town'}); if (fn) this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn}); }
+    for (const t of this.tagHits || []) if (t.y > y0 + 58 + ext && t.y + t.h < navY - 14){ if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFindHero && this.onFindHero(n)}); continue; } const fn = home ? open[t.id] : () => this.open({k: 'building', place, id: t.id, service: t.service || String(t.id).split('-')[0], back: 'town'}); if (fn) this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn}); }
     nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 26, w: 96, h: 22, fn: () => this.open({k: 'realm'})});
     // the Company's life here (sim/life.js): what each member is doing, the quests, the people the guild knows
     if (here){ const bw = 118, bx = W - 12 - bw; nine(g, 'plate', bx, navY - 22, bw, 16, 4); T(g, 'THE COMPANY HERE', bx + bw/2, navY - 17, GOLD, 'center'); this.hits.push({x: bx - 4, y: navY - 26, w: bw + 8, h: 22, fn: () => this.open({k: 'life', place, back: 'town'})}); }
@@ -1047,7 +1047,7 @@ export class Hud {
         if (free(box) && box.x > 2 && box.x + box.w < W - 2){
           placed.push(box); g.fillStyle = 'rgba(12,10,18,.62)'; g.fillRect(Math.round(box.x), box.y, nw, 10); T(g, nm, x, y + 13, l.rumour ? FAINT : l.why ? FAINT : CREAM, 'center'); } }
       // what just happened on the road, over the party
-      const b = M.labels.find(l => l.bubble); if (b){ const lines = wrap(b.text, 150), bw = Math.max(...lines.map(l => textWidth(l))) + 10, bh = lines.length*10 + 4, bx = Math.max(4, Math.min(W - bw - 4, Math.round(b.x*k - bw/2))), by = Math.round(b.y*k) - bh;
+      const b = M.labels.find(l => l.bubble && l.x*k > -8 && l.x*k < W + 8 && l.y*k > cardB && l.y*k < navY); if (b){      // only while the party is on screen const lines = wrap(b.text, 150), bw = Math.max(...lines.map(l => textWidth(l))) + 10, bh = lines.length*10 + 4, bx = Math.max(4, Math.min(W - bw - 4, Math.round(b.x*k - bw/2))), by = Math.round(b.y*k) - bh;
         if (by > cardB){ g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, bw + 2, bh + 2); g.fillStyle = '#211d2c'; g.fillRect(bx, by, bw, bh); lines.forEach((l, i) => T(g, l, bx + 5, by + 3 + i*10, CREAM)); } }
       for (const h of M.hits){ const hx = h.x*k, hy = h.y*k, hw = h.w*k, hh = h.h*k; if (hy < cardB || hy + hh > navY - fh) continue;
         this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, fn: () => { if (h.id === 'hall') this.open({k: 'hallmap'}); else if (isSettlement(h.id)) this.open({k: 'town', place: h.id}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }
@@ -1057,7 +1057,8 @@ export class Hud {
     T(g, `RANK ${R.rank}`, 12, y0 + 18, GOLD); this.hits.push({x: 4, y: y0 + 10, w: 120, h: 16, fn: () => this.open({k: 'ranks', back: 'realm'})}); T(g, `${clockText(G)}  ·  ${wx.name.toUpperCase()}`, 4 + w - 8, y0 + 18, DIM, 'right');
     const bx = 12 + textWidth(`RANK ${R.rank}`) + 8, bw2 = Math.max(30, w - 8 - (bx - 4) - textWidth(`${clockText(G)}  ·  ${wx.name.toUpperCase()}`) - 14);
     if (next){ const lo = RANKS[ri][1], v = Math.min(1, (R.renown - lo) / (next[1] - lo)); g.fillStyle = '#121018'; g.fillRect(bx, y0 + 19, bw2, 4); g.fillStyle = '#c9a24a'; g.fillRect(bx + 1, y0 + 20, Math.round((bw2 - 2)*v), 2); }
-    pl.forEach((l, i) => T(g, l, 12, y0 + 30 + i*10, CREAM)); const y1 = y0 + 30 + pl.length*10 + 1;     // the row under the party line
+    pl.forEach((l, i) => T(g, l, 12, y0 + 30 + i*10, CREAM)); const y1 = y0 + 30 + pl.length*10 + 1;
+    this.hits.push({x: 8, y: y0 + 26, w: w - 100, h: pl.length*10 + 6, fn: () => { this.onFindCompany && this.onFindCompany(); }});      // tap where the Company is: the map pans to it     // the row under the party line
     if (prog != null){ g.fillStyle = '#121018'; g.fillRect(12, y1, w - 106, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, y1 + 1, Math.round((w - 108)*Math.max(0, Math.min(1, prog))), 2); }
     else if (TR && TR.phase === 'delve' && this.live){ nine(g, 'plate', 12, y1 - 3, 70, 14, 4); T(g, 'WATCH', 47, y1, GOLD, 'center'); this.hits.push({x: 12, y: y1 - 5, w: 70, h: 18, fn: () => { this.modal = null; this.showResult = null; }}); }
     else rkLines.forEach((l, i) => T(g, l, 12, y1 + i*10, FAINT));
