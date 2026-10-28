@@ -22,7 +22,23 @@ export const SW = 46, SH = 32;      // big enough that the edge of the world is 
 const FOOT = {cross: [2, 2], gallows: [2, 3], wagon: [2, 1], haywain: [2, 1], handcart: [1, 1], woodstack: [1, 1], haystack: [1, 1], shed: [2, 1], hedge: [1, 1], hedgetall: [1, 1],
   fence: [1, 1], paling: [1, 1], wall_lo: [1, 1], wall_post: [1, 1], grave: [1, 1], well: [1, 1], statue_small: [1, 1], yew: [1, 1], fruittree: [1, 1], flowerbed: [1, 1], bench: [1, 1], strongbox: [1, 1], cargo: [1, 1], trough: [2, 1]};
 const LOW = new Set(['hedge', 'fence', 'paling', 'wall_lo', 'grave', 'flowerbed']);
-const SOFT = new Set(['f_fern', 'f_flowers', 'f_weeds', 'f_weeds2', 'f_reeds', 'f_bedroll', 'f_rubble', 'f_gold', 'f_bucket', 'f_hay', 'f_dead', 'f_dead_looted', 'f_bones']);
+const SOFT = new Set(['f_fern', 'f_flowers', 'f_weeds', 'f_weeds2', 'f_reeds', 'f_bedroll', 'f_rubble', 'f_gold', 'f_bucket', 'f_hay', 'f_dead', 'f_dead_looted', 'f_bones',
+  'f_bush', 'f_bush_berry', 'f_bush_flower', 'f_tallgrass', 'f_bracken', 'f_shrooms', 'f_deadbush']);
+/* the country's trees and undergrowth (tools/art/flora.py), by kind of land: [sprite, weight] */
+const TREES = {
+  snow: [['f_pine_snow', 4], ['f_birch_snow', 2], ['f_spruce', 1], ['f_pine', 1]],
+  ash: [['f_charred', 4], ['f_deadtree', 3]],
+  fen: [['f_willow', 4], ['f_deadtree', 2], ['f_birch', 1], ['f_tree2', 1]],
+  hills: [['f_spruce', 2], ['f_pine', 2], ['f_birch', 2], ['f_oak', 1], ['f_tree2', 1], ['f_sapling', 1]],
+  field: [['f_poplar', 3], ['f_oak', 2], ['f_tree', 1], ['f_autumn', 1], ['f_autumn2', 1], ['f_sapling', 1]],
+  wood: [['f_oak', 3], ['f_tree', 2], ['f_tree2', 2], ['f_birch', 2], ['f_autumn', 1], ['f_autumn2', 1], ['f_poplar', 1], ['f_pine', 1], ['f_spruce', 1], ['f_sapling', 1]]};
+const UNDER = {
+  snow: [['f_rock_snow', 3], ['f_rocks', 1], ['f_log', 1], ['f_deadbush', 1]],
+  ash: [['f_deadbush', 3], ['f_rocks', 2], ['f_rubble', 1], ['boulder', 1]],
+  fen: [['f_reeds', 3], ['f_tallgrass', 2], ['f_shrooms', 1], ['f_rock_moss', 1], ['f_log', 1]],
+  hills: [['f_rocks', 2], ['f_rock_moss', 2], ['f_bracken', 2], ['f_bush', 1], ['f_tallgrass', 1], ['boulder', 1]],
+  field: [['f_tallgrass', 3], ['f_bush_flower', 2], ['f_bush', 1], ['f_weeds2', 1], ['f_rocks', 1]],
+  wood: [['f_bracken', 3], ['f_bush', 3], ['f_bush_berry', 1], ['f_bush_flower', 1], ['f_tallgrass', 1], ['f_rock_moss', 2], ['f_log', 1], ['f_shrooms', 1], ['f_stump', 1], ['f_weeds2', 1]]};
 
 /* ------------------------------------------------------------------ the area */
 /* map: road | woods | camp | ford | bridge | shrine | crossroads | ruin | pass | fen | farm | battle | barn
@@ -75,7 +91,7 @@ export function buildArea(seed, map, land){
     for (let k = 0; k < 4; k++) obj('grave', x0 - 2 + k*3, y0 + 8 + (k & 1), k);
     spots.set = [x0 + 3.5, y0 + 2.6]; spots.door = [x0 + 3.5, y0 + 6.5]; }
   if (map === 'pass'){ for (let x = 0; x < W; x++){ const y = ry(x); for (let yy = 0; yy < H; yy++){ if (yy < y - 4 - Math.round(Math.sin(x*.7 + s0)*1.5) || yy > y + 5 + Math.round(Math.cos(x*.6 + s0)*1.5)) wall(x, yy); } }
-    for (let k = 0; k < 10; k++){ const x = r.int(1, W - 2), y = ry(x) + r.pick([-3, -2, 3, 4]); put(r() < .6 ? 'boulder' : 'f_rubble', x, y); }
+    for (let k = 0; k < 10; k++){ const x = r.int(1, W - 2), y = ry(x) + r.pick([-3, -2, 3, 4]); put(r() < .6 ? r.pick(['boulder', snowy ? 'f_rock_snow' : 'f_rock_moss', 'f_rocks']) : 'f_rubble', x, y); }
     spots.set = [mid + .5, ry(mid) - 2]; }
   if (map === 'fen' || fen && map === 'road'){ for (let k = 0; k < 9; k++){ const cx = r.int(2, W - 3), cy = r.int(1, H - 2); if (roadD(cx, cy) < 3) continue; const rr = r.range(1.2, 2.6);
       for (let y = Math.floor(cy - rr); y <= cy + rr; y++) for (let x = Math.floor(cx - rr); x <= cx + rr; x++) if (Math.hypot(x - cx, y - cy) < rr && roadD(x, y) >= 2) water(x, y); }
@@ -87,17 +103,26 @@ export function buildArea(seed, map, land){
       if (q < .35) decal('d_bones', x, y); else if (q < .55) put('f_rubble', x, y); else if (q < .7) put('f_dead_looted', x, y); else if (q < .78) put('f_standard', x, y); else decal('d_weeds', x, y); }
     spots.set = [mid + .5, sideY(mid, -2)]; }
   if (map === 'woods') spots.set = [mid + .5, ry(mid) + 1];
-  // the country round about: trees, ferns, stumps, rocks, flowers; thicker in woods, thin in the pass and the fen
+  // the country round about: groves of one kind (an oak wood, a stand of birch, willows by the water, charred trunks in
+  // the Reach) running into each other, with bushes, bracken, logs and mossy rocks between; thicker in woods, thin in the
+  // pass and the fen
   const dens = {woods: .2, road: .12, camp: .14, shrine: .1, crossroads: .08, ford: .1, bridge: .1, ruin: .1, pass: .05, fen: .05, farm: .03, battle: .04, barn: .06}[map] ?? .1;
-  const tree = () => snowy ? r.pick(['f_pine_snow', 'f_pine_snow', 'f_pine']) : terrain === 'peaks' ? r.pick(['f_pine', 'f_pine', 'f_tree']) : ashy ? r.pick(['f_stump', 'f_tree2', 'f_stump']) : r.pick(['f_tree', 'f_tree2', 'f_tree', 'f_pine']);
+  const country = snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : terrain === 'hills' ? 'hills' : region === 'heartland' ? 'field' : 'wood';
+  const TR = TREES[country], UN = UNDER[country], UNSOFT = UN.filter(([k]) => SOFT.has(k));
+  const gr = rng(hashSeed('grove', seed, map)), groves = Array.from({length: 14}, () => ({x: gr.range(0, W), y: gr.range(0, H), t: gr.weighted(TR), u: gr.weighted(UN)}));
+  const grove = (x, y) => { let b = groves[0], bd = 1e9; for (const g of groves){ const dd = (g.x - x)**2 + ((g.y - y)*1.4)**2; if (dd < bd){ bd = dd; b = g; } } return b; };
+  const tree = (x, y) => r() < .8 ? grove(x, y).t : r.weighted(TR);
+  // where the scene plays out only what can be walked through grows (no rock or log in the middle of a fight)
+  const under = (x, y, open) => { const t = r() < .55 ? grove(x, y).u : r.weighted(UN); return open < 1 && !SOFT.has(t) ? r.weighted(UNSOFT) : t; };
+  const lush = country === 'wood' || country === 'fen' || country === 'field' ? .05 : .03;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (used[i] || tiles[i] !== T.FLOOR || road[i]) continue; const d0 = roadD(x, y);
     if (d0 < (map === 'woods' ? 2 : 3)) { if (r() < .05) decal(r.pick(['d_weeds', 'd_leaves', 'd_mud']), x, y); continue; }
     // where the scene plays out (the middle of the road and a few cells either side) the trees stand back, so nothing in
     // it is hidden behind a trunk; further off the country is as thick as it is
     const open = Math.abs(x - mid) < 10 && d0 < 6 ? .25 : 1;
-    const q = r(); if (q < dens*open) put(tree(), x, y);
-    else if (q < dens + .025) put(r.pick(['f_fern', 'f_fern', 'f_stump', 'boulder', 'f_flowers', 'f_weeds2']), x, y);
-    else if (q < dens + .08) decal(snowy ? r.pick(['d_snow0', 'd_snow1', 'd_snow2']) : ashy ? r.pick(['d_ash', 'd_dirt']) : r.pick(['d_weeds', 'd_leaves', 'd_moss', 'd_dirt']), x, y); }
+    const q = r(); if (q < dens*open) put(tree(x, y), x, y);
+    else if (q < dens + lush) put(under(x, y, open), x, y);
+    else if (q < dens + lush + .055) decal(snowy ? r.pick(['d_snow0', 'd_snow1', 'd_snow2']) : ashy ? r.pick(['d_ash', 'd_dirt']) : r.pick(['d_weeds', 'd_leaves', 'd_moss', 'd_dirt']), x, y); }
   for (let x = 0; x < W; x++) if (r() < .3){ const y = ry(x) + (r() < .5 ? 0 : 1); decal(snowy ? 'd_snow1' : ashy ? 'd_ash' : r.pick(['d_mud', 'd_dirt', 'd_puddle']), x, y); }
   // where people stand: the way in and out, the middle of the road, the verges, cover by the road for an ambush
   spots.start = [7.5, ry(7) + 1]; spots.end = [W - 7.5, ry(W - 8) + 1]; spots.mid = [mid + .5, ry(mid) + 1];
@@ -201,11 +226,11 @@ export const SCENES = {
     beats: {0: [B('walk', 'set'), B('say', 'hero', 'How much to cross?'), B('say', 'npc0', 'A fair coin and a long story.'), B('walk', 'end')],
       1: [B('walk', 'set'), B('say', 'hero', 'How much to cross?'), B('say', 'npc0', 'Halfway over, the price goes up.'), B('say', 'lead', 'You will be remembered for this.'), B('walk', 'end')]}},
   // story arcs on the road (sim/arcs.js), staged by arc
-  'arc:main1': {map: 'pass', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'Did you hear that?'), B('fx', 'ash', 'mid'), B('say', 'other', 'The gate. It breathed.'), B('say', 'lead', 'Sleep. We go on at dawn.')]}},
+  'arc:main3': {map: 'pass', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'Did you hear that?'), B('fx', 'ash', 'mid'), B('say', 'other', 'The gate. It breathed.'), B('say', 'lead', 'Sleep. We go on at dawn.')]}},
   'arc:v_roots': {map: 'woods', npcs: () => [{look: 'tf_man_d', at: 'set', name: 'Woodcutter'}], beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'The old oak has roots that move.'), B('say', 'npc0', 'My brother went to look.'), B('say', 'hero', 'We will find him.')]}},
-  'arc:v_millers': {map: 'fen', npcs: () => [{look: 'tf_sailor', at: 'set', name: 'Boatman'}], beats: {any: [B('walk', 'set'), B('say', 'npc0', 'In. No charge.'), B('say', 'hero', 'Why so kind?'), B('say', 'npc0', 'You know why.'), B('walk', 'end')]}},
+  'arc:f_debt': {map: 'fen', npcs: () => [{look: 'tf_sailor', at: 'set', name: 'Boatman'}], beats: {any: [B('walk', 'set'), B('say', 'npc0', 'In. No charge.'), B('say', 'hero', 'Why so kind?'), B('say', 'npc0', 'You know why.'), B('walk', 'end')]}},
   'arc:c_pyre': {map: 'pass', beats: {any: [B('walk', 'mid'), B('fx', 'ash', 'north'), B('say', 'hero', 'Smoke. Straight up into still air.'), B('say', 'lead', 'The Black Pyre. That way.')]}},
-  'arc:s_rime': {map: 'pass', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'Hm hm hmm... the skald\'s song.'), B('say', 'other', 'Hm hm hmm...'), B('walk', 'end')]}},
+  'arc:s_veil': {map: 'pass', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'Hm hm hmm... the skald\'s song.'), B('say', 'other', 'Hm hm hmm...'), B('walk', 'end')]}},
   'arc:house_ashcombe': {map: 'road', npcs: () => [{look: 'tf_nun', at: 'start'}, {look: 'tf_priest', at: 'start'}, {look: 'tf_woman_a', at: 'start'}, {look: 'tf_elder', at: 'start'}],
     beats: {any: [B('npc', 0, 'mid'), B('npc', 1, 'mid'), B('npc', 2, 'mid'), B('npc', 3, 'mid'), B('walk', 'end'), B('say', 'npc1', 'Sing, all of you! The saint goes home!')]}},
   'arc:cult_preacher': {map: 'road', props: [['boulder', 'set']], beats: {any: [B('walk', 'set'), B('say', 'hero', 'Ash handprints. On every milestone.'), B('say', 'lead', 'Pointing east. So we go east.')]}},

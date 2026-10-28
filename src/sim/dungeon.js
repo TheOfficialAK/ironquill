@@ -13,7 +13,26 @@ export const FURN = {
   f_altar: {solid: 1, search: 'altar'}, f_bunk: {solid: 1, search: 'bunk'}, f_table: {solid: 1}, f_stool: {},
   f_barrels: {solid: 1, search: 'barrel'}, f_sacks: {solid: 1, search: 'sacks'}, f_rubble: {solid: 1}, f_rack: {solid: 1, search: 'rack'},
   f_skulls: {solid: 1}, f_candelabra: {solid: 1, light: 'candle'}, icrate: {solid: 1, search: 'crate', after: 'f_crate_broken'}, istand: {solid: 1, search: 'stand'},
-  ianvil: {solid: 1}, statue: {solid: 1}, brazier: {solid: 1, light: 1}, ipillar: {solid: 1}
+  ianvil: {solid: 1}, statue: {solid: 1}, brazier: {solid: 1, light: 1}, ipillar: {solid: 1},
+  // dressing (tools/art/dress.py): what a crypt has gathered over the years; nothing in it is searched
+  f_bones: {}, f_shackles: {}, f_web: {}, f_pillar_broken: {solid: 1}, f_cage: {solid: 1}, f_rack_rust: {solid: 1}, f_beam: {solid: 1},
+  f_candles: {solid: 1, light: 'candle'}, f_sarc_broken: {solid: 1}, f_banner_torn: {solid: 1}, f_brazier_stone: {solid: 1, light: 1}, f_stalag: {solid: 1}
+};
+/* the dressing each kind of room gathers (laid last in buildFloor); DRESS.on false leaves floors exactly as they were
+   without it, DRESS.skip(room) leaves out a room (both for balance tests) */
+export const DRESS = {on: true};
+const DRESS_BY = {
+  entrance: [['f_beam', 2], ['f_banner_torn', 2], ['f_web', 2], ['f_bones', 1], ['f_pillar_broken', 1]],
+  crypt: [['f_bones', 3], ['f_sarc_broken', 2], ['f_web', 3], ['f_candles', 2], ['f_pillar_broken', 1]],
+  library: [['f_web', 3], ['f_candles', 2], ['f_beam', 1]],
+  armoury: [['f_rack_rust', 3], ['f_banner_torn', 2], ['f_beam', 1], ['f_web', 1]],
+  guard: [['f_shackles', 2], ['f_cage', 2], ['f_rack_rust', 2], ['f_banner_torn', 1], ['f_brazier_stone', 1], ['f_bones', 1]],
+  shrine: [['f_candles', 3], ['f_brazier_stone', 2], ['f_pillar_broken', 1], ['f_web', 1]],
+  key: [['f_banner_torn', 2], ['f_brazier_stone', 2], ['f_candles', 1]],
+  vault: [['f_web', 1]],
+  stairs: [['f_beam', 2], ['f_stalag', 2], ['f_bones', 2], ['f_web', 2], ['f_pillar_broken', 1]],
+  boss: [['f_cage', 2], ['f_shackles', 2], ['f_bones', 3], ['f_brazier_stone', 2], ['f_pillar_broken', 2], ['f_stalag', 1]],
+  hall: [['f_bones', 1], ['f_web', 1], ['f_beam', 1]]
 };
 
 export function generateFloor(seed, floor, opts){
@@ -329,11 +348,45 @@ function buildFloor(seed, floor, opts, attempt){
   // a wandering elite in a corridor on deeper floors
   if (floor > 0 && corridor.length > 10){ const [x, y] = corridor[corridor.length - 1]; foes.push({kind: 'skel_elite', x: x + .5, y: y + .5, room: -1, elite: true}); }
 
-  const block = new Uint8Array(W*H);
-  for (const p of props) if (p.solid) block[Math.floor(p.y)*W + Math.floor(p.x)] = 1;
-  props.forEach((p, i) => p.id = i);
-  return { seed, floor, W, H, tiles, roomOf, block, rooms, entrance, exit, vault, gates, stairs, props, deco, decals, traps, foes, loot, lastFloor,
-    start: [rooms[entrance].cx, rooms[entrance].cy] };
+  const done = () => { const block = new Uint8Array(W*H);
+    for (const p of props) if (p.solid) block[Math.floor(p.y)*W + Math.floor(p.x)] = 1;
+    props.forEach((p, i) => p.id = i);
+    return { seed, floor, W, H, tiles, roomOf, block, rooms, entrance, exit, vault, gates, stairs, props, deco, decals, traps, foes, loot, lastFloor,
+      start: [rooms[entrance].cx, rooms[entrance].cy] }; };
+  /* ---------------- dressing: bones, webs, a broken column, a cage, candles heaped on a drum... laid last, from its own
+     random stream, so the layout, the foes, the traps and the loot are exactly what they were without it. Solid pieces
+     stand only against a back wall, clear of doors, foes and other furniture, and only where the room stays walkable;
+     if the floor would no longer pass the connection check, it goes back to how it was. */
+  const bare = done();
+  if (!DRESS.on || !connected(bare)) return bare;
+  const n0 = props.length, dr = rng(hashSeed(seed, floor, attempt, 'dress'));
+  const foeAt = new Set(foes.map(f => key(Math.floor(f.x), Math.floor(f.y)))), propAt = new Set(props.filter(p => p.search || p.key || p.chest || p.light).map(p => key(Math.floor(p.x), Math.floor(p.y))));      // keep clear of what is searched, and of other lights
+  const lights = props.filter(p => p.light).map(p => [p.x, p.y]);
+  const freeAt = (rm, x, y) => inRoom(rm, x, y) && at(x, y) === T.FLOOR && !occupied.has(key(x, y)) && !reserved.has(key(x, y)) && !foeAt.has(key(x, y));
+  const crowded = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (propAt.has(key(x + dx, y + dy)) || foeAt.has(key(x + dx, y + dy))) return true; return false; };
+  for (const rm of rooms){ if (DRESS.skip && DRESS.skip(rm)) continue;
+    const pool = (DRESS_BY[rm.type] || DRESS_BY.hall).slice(), most = 1 + Math.floor(rm.w*rm.h/22), want = dr.int(Math.max(0, most - 1), most), doors = doorsOf(rm);
+    for (let k = 0; k < want && pool.length; k++){
+      const type = dr.weighted(pool); pool.splice(pool.findIndex(([t]) => t === type), 1);
+      const spec = FURN[type], cells = [];
+      for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){
+        if (!freeAt(rm, x, y) || crowded(x, y)) continue;
+        const backN = at(x, y - 1) === T.VOID, backW = at(x - 1, y) === T.VOID;
+        if (type === 'f_web'){ if (backN && backW) cells.push([x, y]); continue; }          // a web hangs in a back corner
+        // solid pieces stand only in a room's corners (dead space nobody fights through; along a wall they cost the party
+        // fights, tools/gradetest.mjs), webs in its back corners
+        const vN = backN, vS = at(x, y + 1) === T.VOID, vW = backW, vE = at(x + 1, y) === T.VOID;
+        if (spec.solid && !((vN || vS) && (vW || vE))) continue;
+        if (spec.light && lights.some(([lx, ly]) => Math.hypot(lx - x - .5, ly - y - .5) < 4)) continue;
+        cells.push([x, y]); }
+      for (const [x, y] of dr.shuffle(cells).slice(0, 6)){
+        const p = place(type, x + .5, y + .5);
+        if (p.solid && (!roomOk(rm, doors) || pinches(x, y))){ props.pop(); occupied.delete(key(x, y)); solid.delete(key(x, y)); continue; }
+        propAt.add(key(x, y)); if (p.light) lights.push([p.x, p.y]); break; } } }
+  if (props.length === n0) return bare;
+  const dressed = done();
+  if (connected(dressed)) return dressed;
+  props.length = n0; return done();
 }
 
 /* walkable for pathing; gates are walls until opened */

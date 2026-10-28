@@ -720,6 +720,8 @@ exec(open('/home/claude/ironquill/tools/art/hallart.py').read())
 exec(open('/home/claude/ironquill/tools/art/monsters.py').read())
 exec(open('/home/claude/ironquill/tools/art/infirmary.py').read())
 exec(open('/home/claude/ironquill/tools/art/townsfolk.py').read())
+exec(open('/home/claude/ironquill/tools/art/flora.py').read())
+exec(open('/home/claude/ironquill/tools/art/dress.py').read())
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}
