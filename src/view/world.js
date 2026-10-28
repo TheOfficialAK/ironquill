@@ -289,7 +289,11 @@ export class WorldView {
     // traps that have been seen
     for (const tr of d.traps) if (tr.seen){ const [x, y] = S(tr.x, tr.y); spr(g, 'spikes', x, y + 4); }
     // depth-sorted drawables
-    const D = [], add = (k, f) => D.push([k, f]);
+    // see-through (the user, 28 Oct: "any object that is obstructing them should have reduced opacity so we know its in
+    // front of the person"): every tall thing is queued with its box on screen; anything drawn in front of a hero or a
+    // person of interest that covers them is drawn faint
+    const D = [], add = (k, f, box) => D.push([k, f, box]), focusR = [];
+    const boxOf = (n, x, y) => { const m = META[n]; return m ? [x - m[4], y - m[5], x - m[4] + m[2], y - m[5] + m[3]] : null; };
     for (const [c, r, x, y] of cells){
       if (isFloor(c, r) || hid && hid[r*d.W + c]) continue;
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
@@ -297,7 +301,7 @@ export class WorldView {
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
       if (!front && !behind && !seenFloor(c + 1, r - 1) && !seenFloor(c - 1, r + 1)) continue;
       const hw = d.wk ? d.wk[r*d.W + c] : 0, tall = ['iw_', 'hw_', 'hwr_'][hw] || 'iw_', low = ['iws_', 'hws_', 'hwsr_'][hw] || 'iws_';   // crypt, dressed or weathered stone
-      if (front && !behind) add(c + r + 1, () => spr(g, tall + ((c*7 + r*3) % 4), x, y - WALL));
+      if (front && !behind){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => spr(g, n, x, y - WALL), boxOf(n, x, y - WALL)); }
       else add(c + r + 1, () => spr(g, low + ((c + r) % 2), x, y - 8));
     }
     // gates: iron bars standing on the gate cells until opened
@@ -315,9 +319,9 @@ export class WorldView {
       if (p.key && p.taken){ const [x, y] = S(p.x, p.y); add(p.x + p.y, () => spr(g, 'pedestal', x, y + 6)); continue; }
       const [x, y] = S(p.x, p.y);
       if (p.type === 'gone') continue;
-      if (p.type.startsWith('f_')){ const flat = !p.solid; add(p.x + p.y - (flat ? .6 : 0), () => spr(g, p.type, x, y)); continue; }
+      if (p.type.startsWith('f_')){ const flat = !p.solid; add(p.x + p.y - (flat ? .6 : 0), () => spr(g, p.type, x, y), flat ? null : boxOf(p.type, x, y)); continue; }
       const name = p.type === 'irack_l' ? 'rack' : p.type;
-      add(p.x + p.y, () => spr(g, name, x, y + 6));
+      add(p.x + p.y, () => spr(g, name, x, y + 6), boxOf(name, x, y + 6));
     }
     // the party's campfire
     const camp = run.busy && run.busy.kind === 'camp' ? run.busy : null;
@@ -344,10 +348,11 @@ export class WorldView {
     if (BL) for (const b of BL){ const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
       const a = b.a == null ? 1 : b.a, nv = night && B.glass.length ? cachedNight(B) : null, base = b.x + b.y;
-      if (B.obj && B.w + B.h <= 3){ add(base + B.w + B.h - 1 - .01, () => g.drawImage(B.cv, X, Y)); continue; }      // a one- or two-tile thing: one image
+      if (B.obj && B.w + B.h <= 3){ add(base + B.w + B.h - 1 - .01, () => g.drawImage(B.cv, X, Y), [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      // a one- or two-tile thing: one image
       if (B.jets) for (const [jx, jy, kind, rr] of B.jets){ const st = B.strips.find(q => jx >= q.x && jx < q.x + TW) || B.strips[0]; add(base + st.k - .004, () => this.jet(g, X + jx, Y + jy, kind, rr, now, b.x*7 + b.y)); }
+      const bbox = [X, Y, X + B.cv.width, Y + B.cv.height];      // a building fades as a whole where it stands in front of someone
       for (const st of B.strips){ const sx = X + st.x; if (sx > W || sx + TW < 0) continue; const k = base + st.k, hgt = st.y1 - st.y0;
-        add(k - .01, () => { if (a < 1) g.globalAlpha = a; g.drawImage(B.cv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (nv && st.g) g.drawImage(nv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); g.globalAlpha = 1; });
+        add(k - .01, () => { const a0 = g.globalAlpha; if (a < 1) g.globalAlpha = a*a0; g.drawImage(B.cv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (nv && st.g) g.drawImage(nv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); g.globalAlpha = a0; }, a > .5 ? bbox : null);
         if (a > .5){ const ci = Math.round((sx - ox)/TW); let l = colStrips.get(ci); if (!l) colStrips.set(ci, l = []); l.push([Y + st.y0, Y + st.y1, k]); } }
       const keyAt = px => { let best = B.strips[0]; for (const st of B.strips) if (px >= st.x && px < st.x + TW){ best = st; break; } return base + best.k - .005; };
       if (a > .5) for (const [cx, cy, kind] of B.chim){ const hsh = ((b.x*31 + b.y*17 + cx) % 97)/97; if (kind === 0 && hsh > .72) continue;
@@ -364,6 +369,8 @@ export class WorldView {
       if (e.kind === 'cage') return;
       const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'); const [x, y] = S(x0, y0);
       const dead = foe && !e.alive; const fade = dead ? this.dead.get(e.id) || 0 : 0; if (dead && fade > 1.2) return;
+      // who counts: the guild's heroes, rival heroes, the people in a scene, and foes in sight; not townsfolk, staff or animals
+      if (!dead && !e.hidden && (foe || !(e.staff || e.animal || e.crowd || e.cart || e.porter || e.lighter || e.person))){ const s0 = e.kind === 'boss' ? 2 : e.big || 1; focusR.push([x - 9*s0, y - 34*s0, x + 9*s0, y + 2, x0 + y0]); }
       add(x0 + y0, () => {
         const sc = e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12;      // a shade on the road (sim/scene.js)
@@ -402,7 +409,9 @@ export class WorldView {
     };
     for (const h of run.heroes) unit(h, false);
     for (const f of run.foes){ const ci = Math.floor(f.y)*d.W + Math.floor(f.x); if (vis[ci] || f.aware) unit(f, true); }
-    D.sort((a, b) => a[0] - b[0]); for (const [, f] of D) f();
+    D.sort((a, b) => a[0] - b[0]);
+    const covers = (b, F) => b[0] < F[2] && F[0] < b[2] && b[1] < F[3] && F[1] < b[3];
+    for (const [k, f, box] of D){ if (box && focusR.some(F => F[4] < k - .02 && covers(box, F))){ g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f(); }
 
     // ---------------- light
     const L = this.light.getContext('2d');

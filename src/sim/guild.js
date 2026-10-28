@@ -190,7 +190,7 @@ export function stewardEquip(g){
       if (score(it, hero.cls) > score(cur, hero.cls) * 1.02){ equip(g, it.uid, name); delete hero.gear[sl].pinned; n++; }
     }
   }
-  if (n) note(g, `The Steward fitted ${n} upgrade${n > 1 ? 's' : ''} from the stash before the contract.`);
+  if (n){ note(g, `The Steward fitted ${n} upgrade${n > 1 ? 's' : ''} from the stash before the contract.`); clearStash(g); }      // what came off goes straight to the market or the salvage pile (the stash keeps only upgrades)
   return n;
 }
 /* the best hero in the guild for an item, and how much better it is than what they wear */

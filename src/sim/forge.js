@@ -11,6 +11,7 @@ import { rng, hashSeed } from './rng.js';
 import { makeItem, STATS, SLOTS, ARMOUR, score, canUse } from './items.js';
 import { powerAt, powerCap, dayNo } from './realm.js';
 import { DAY, injured, guildLevel } from './hall.js';
+import { the, The } from './words.js';
 
 /* ---------------------------------------------------------------- gems */
 export const GEM_TIER = ['Chipped', 'Flawed', 'Perfect'];
@@ -158,12 +159,12 @@ function finish(g, job){
     const slot = job.slot === 'ring2' ? 'ring' : job.slot, kind = slot === 'weapon' ? kitOf[0] : slot === 'offhand' ? kitOf[1] : ARMOUR.includes(slot) ? kitOf[2] : slot;
     const it = makeItem(r, guildLevel(g), 0, rar, {slot, kind}); it.uid = 'i' + (g.nextItem++); it.at = Date.now(); it.forged = true; g.stash.push(it);
     say(`The forge turns out ${it.name} (${rar === 'anc' ? 'ancestral' : rar === 'leg' ? 'legendary' : rar === 'epi' ? 'epic' : 'rare'}). It waits in the stash.`); return; }
-  const at = findItem(g, job.fid); if (!at){ note(g, `The ${job.name} was gone before the forge could finish it.`); return; }
+  const at = findItem(g, job.fid); if (!at){ note(g, `${The(job.name)} was gone before the forge could finish it.`); return; }
   const it = at.it;
   if (job.kind === 'temper'){ const k = forSlot(g, it.slot) ? 1.08 : 1.05; it.power = Math.min(capFor(g, it, at.where === 'stash' ? null : at.where), Math.round(it.power*k)); it.temper = (it.temper || 0) + 1;
-    say(`The ${it.name} is tempered (${it.temper}/${maxTempers(g, it)}): power ${it.power}.`); }
-  if (job.kind === 'socket'){ it.sockets = (it.sockets || []).concat([null]); say(`A socket is cut into the ${it.name}.`); }
-  if (job.kind === 'reforge'){ reforge(g, it, at.where === 'stash' ? null : g.heroes[at.where], r); say(`The ${it.name} is reforged.`); }
+    say(`${The(it.name)} is tempered (${it.temper}/${maxTempers(g, it)}): power ${it.power}.`); }
+  if (job.kind === 'socket'){ it.sockets = (it.sockets || []).concat([null]); say(`A socket is cut into ${the(it.name)}.`); }
+  if (job.kind === 'reforge'){ reforge(g, it, at.where === 'stash' ? null : g.heroes[at.where], r); say(`${The(it.name)} is reforged.`); }
 }
 /* reroll the affix the wearer wants least (by the Steward's own weighing), from the slot's pool */
 const POOLS = {weapon: ['dmg', 'aspd', 'crit', 'critDmg', 'boss', 'adds', 'pierce', 'leech', 'stagger'], offhand: ['block', 'armour', 'hp', 'cdr', 'ward', 'heal', 'crit', 'thorns'],

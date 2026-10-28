@@ -16,6 +16,7 @@ import { buildHall } from './hallgrid.js';
 import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES } from './monsters.js';
 import { rollGem, gemName } from './forge.js';
 import { buildArea, sceneSpec, sceneTitle } from './scene.js';
+import { the, The } from './words.js';
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
 export const DT = 0.05;
@@ -162,7 +163,7 @@ export function newRun(opts){
   if (run.roster && run.roster.champ) run.champFloor = run.mr.int(0, Math.max(0, run.floors - 1));
   enterFloor(run, 0);
   run.stance = run.charter.temperament;
-  logLine(run, `${opts.squad ? 'The squad goes' : 'The Company goes'} into the ${run.name}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
+  logLine(run, `${opts.squad ? 'The squad goes' : 'The Company goes'} into ${the(run.name)}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
   if (run.rival) logLine(run, ({help: `${run.rival.name}'s party is working these halls too. They offer to take the boss on together, for a share.`, race: `${run.rival.name} came in by the same door. It's a race for the vault.`, rescue: `Cries from below: a ${run.rival.name} party is trapped somewhere down there.`})[run.rival.kind], 'warn');
   return run;
 }
@@ -517,7 +518,7 @@ function newItem(run, rar, want){
 /* a hero comes by an item: wear it if it is better, hand it to whoever it suits best, or bag it for the guild */
 function obtain(run, finder, it){
   const cands = standing(run).filter(h => canUse(h.cls, it, h.lv)).map(h => { const sl = slotFor(h, it); return {h, sl, up: score(it, h.cls) - score(h.gear[sl], h.cls)}; }).filter(c => c.up > 0).sort((a, b) => b.up - a.up);
-  if (!cands.length){ run.items.push(it); logLine(run, `${finder.name} bags the ${it.name} for the guild.`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : ''); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }
+  if (!cands.length){ run.items.push(it); logLine(run, `${finder.name} bags ${the(it.name)} for the guild.`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : ''); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }
   let pick = cands[0]; const mine = cands.find(c => c.h === finder);
   if (mine && (mine.up >= pick.up*.6 || run.r() < .3)) pick = mine;
   const h = pick.h, old = h.gear[pick.sl];
@@ -526,9 +527,9 @@ function obtain(run, finder, it){
   note(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]}); moodEvent(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', h);
   if (h !== finder) bondEvent(run, finder, h, .012);
   if ((it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc') && hasTrait(h, 'greedy')) for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, -.025);   // nobody likes watching the greedy one gloat
-  if (h === finder){ logLine(run, `${h.name} puts on the ${it.name} (+${pick.up} power).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
+  if (h === finder){ logLine(run, `${h.name} puts on ${the(it.name)} (+${pick.up} power).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
     bubble(run, h, run.br.pick(EQUIP.self[LETTER[h.cls]])); }
-  else { logLine(run, `${finder.name} hands the ${it.name} to ${h.name} (+${pick.up} power).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
+  else { logLine(run, `${finder.name} hands ${the(it.name)} to ${h.name} (+${pick.up} power).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
     bubble(run, finder, run.br.pick(EQUIP.give[LETTER[finder.cls]]).replace('{to}', h.name));
     run.later = run.later || []; run.later.push({t: run.t + 2.2, id: h.id, text: run.br.pick(EQUIP.thanks[LETTER[h.cls]])}); }
   ctx(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'loot' : 'equip', 2, 8);
@@ -628,7 +629,7 @@ function hurt(run, src, tgt, amount, kind){
       dropLoot(run, tgt);
       if (tgt.k && tgt.k.fam) monsterDown(run, tgt);
       if (tgt.kit) bossDown(run, tgt);
-      if (tgt.boss){ logLine(run, `${tgt.name} falls. The ${run.name} goes quiet.`, 'gold'); run.state = 'won'; run.endT = 3; }
+      if (tgt.boss){ logLine(run, `${tgt.name} falls. ${The(run.name)} goes quiet.`, 'gold'); run.state = 'won'; run.endT = 3; }
     } else if (tgt.team === 0 && saveFall(run, tgt, dmg, src)){
     } else if (has(tgt, 'hollowmere') && !tgt.spared){
       tgt.spared = true; tgt.hp = Math.round(tgt.maxHp*.3); run.events.push({type: 'heal', x: tgt.x, y: tgt.y, n: tgt.hp, id: tgt.id}); logLine(run, `The Heart of Hollowmere keeps ${tgt.name} on their feet.`, 'gold'); moodEvent(run, 'near_death', tgt); note(run, 'hurt', {who: tgt});
@@ -1622,7 +1623,7 @@ function finish(run){
   // what the guild will remember of this contract
   const mem = [];
   for (const n of run.notables){ if (n.k === 'boss') mem.push({text: `when we put down ${n.boss.replace(/^The /, 'the ')}`}); if (n.k === 'down') mem.push({text: `when ${n.who} went down on floor ${n.floor}`}); }
-  if (run.state !== 'won') mem.push({text: `the retreat from the ${run.name}`});
+  if (run.state !== 'won') mem.push({text: `the retreat from ${the(run.name)}`});
   const bonds = Object.assign({}, run.bonds); for (const k in run.bondTalk || {}) bonds[k] = Math.max(-1, Math.min(1, (bonds[k] || 0) + run.bondTalk[k]));
   run.result = {won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name),

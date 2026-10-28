@@ -17,6 +17,7 @@ import { avgLv, rivalChat } from './rivals.js';
 import { addToStash, tidy } from './guild.js';
 import { hallCondition } from './hallgrid.js';
 import { relicPower, stealRelic, RELICS } from './relics.js';
+import { the, The } from './words.js';
 /* relics the Ashen Cult carried off: kept by the Cult (the end game will want them back) */
 const fixCultRelics = g => { const R = g.realm; R.cult = R.cult || {}; return R.cult.relics || (R.cult.relics = []); };
 
@@ -144,7 +145,7 @@ export function raidDefenders(g, hour, away){
 }
 function startRaid(g, hr, away){
   const R = g.realm.raids, P = R.plan, q = P.cult ? cultParty(g) : g.realm.rivals.list.find(z => z.id === P.by);
-  if (!q || !q.alive || q.heroes.length < 3){ R.plan = null; feed(g, `The ${P.name} scouts are gone. No raid came.`); return; }
+  if (!q || !q.alive || q.heroes.length < 3){ R.plan = null; feed(g, `${The(P.name)} scouts are gone. No raid came.`); return; }
   if (q.trip && P.tries < 3){ P.tries++; P.at = g.clock + 2*HOUR; return; }
   R.plan = null;
   const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = Math.max(3, Math.min(6, q.heroes.length - r.int(0, 1)));

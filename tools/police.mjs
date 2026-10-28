@@ -1,0 +1,67 @@
+// The Audit & Logic Policing Engine (the user, 28 Oct: "checks every aspect of the game (and its engines) ... verify
+// and reports for bug fixing ... its primary role is bug and inconsistency / illogicals catching").
+//
+// It polices the game in five layers, each a set of checks (tools/police/*.mjs):
+//   static   the source as written: text the player reads (plain-English dice, no football, British spelling, no
+//            founder named for whoever is there), conversation casting, art the code asks for, the offline shell, the
+//            handoff's code map
+//   data     the tables agree: events and their outcomes, placeholders, scenes and their beats, story arcs and the
+//            places and sites they send the Company to, skills and their icons and animations, monster sprites, every
+//            place and site reachable
+//   sim      guilds played for weeks as time away plays them, held every hour to what must always be true (numbers,
+//            gold, wounds a day at most, rank and renown, relics, the Company and the squads, the journey, the feed's
+//            lines and the people they name, the journal, the continuity engine)
+//   live     real contracts and road scenes, tick by tick, with parties built to catch mislabelling (no founders; two
+//            heroes of one calling), every bubble and chronicle line read as the player reads it
+//   tools    (with --full) the release checks: determinism, raid replays and pass bands, the life engine's replay,
+//            the UI audit (when the local server is up)
+//
+// Usage: node tools/police.mjs [--quick] [--full] [--only=static,data,...] [--days=30] [--guilds=4]
+// Writes docs/police-report.md (newest run) and prints a summary; exits 1 when it finds errors.
+import fs from 'fs';
+import path from 'path';
+import { execSync } from 'child_process';
+import { ROOT, F, SEV } from './police/lib.mjs';
+import * as ST from './police/static.mjs';
+import * as DA from './police/data.mjs';
+import * as SI from './police/sim.mjs';
+import * as LI from './police/live.mjs';
+
+const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
+const only = val('only', null), quick = has('quick'), full = has('full');
+const CHECKS = [
+  ['static', 'text rules', () => ST.textRules()], ['static', 'art references', () => ST.artRefs()], ['static', 'offline shell and version', () => ST.shell()], ['static', 'handoff code map', () => ST.docs()],
+  ['data', 'events and scenes', () => DA.events()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()],
+  ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
+  ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
+  ['tools', 'release checks', () => tools()]];
+function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
+  const det = (sh('node tools/determinism.mjs').match(/same/g) || []).length; if (det !== 12) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times, not 12: a replay differs from the run it replays.`, 'tools/determinism.mjs'));
+  const rd = (sh('node tools/raiddet.mjs').match(/same/g) || []).length; if (rd !== 3) out.push(F('error', 'determinism', `Raid replays: "same" ${rd} times, not 3.`, 'tools/raiddet.mjs'));
+  const rt = sh('node tools/raidtest.mjs'); if (/FAIL/.test(rt) || !/PASS/.test(rt)) out.push(F('error', 'balance', `Raid pass bands fail: ${(rt.match(/pass bands:.*$/m) || [''])[0]}`, 'tools/raidtest.mjs'));
+  const lt = sh('node tools/lifetest.mjs'); if (!/replay same/.test(lt)) out.push(F('error', 'determinism', 'The life engine does not replay the same.', 'tools/lifetest.mjs'));
+  let up = false; try { execSync('curl -s -o /dev/null http://localhost:8765/', {timeout: 3000}); up = true; } catch (e) {}
+  if (up){ const ua = sh('node tools/uiaudit.cjs /tmp/police-ui'); if (!/no overlaps or clipped text/.test(ua)) out.push(F('error', 'ui', `The UI audit found problems:\n${ua.split('\n').slice(-12).join('\n')}`, 'tools/uiaudit.cjs')); }
+  else out.push(F('info', 'ui', 'The UI audit was skipped (start python3 -m http.server 8765 to include it).', 'tools/uiaudit.cjs'));
+  return out; }
+
+const t0 = Date.now(), all = [], ran = [];
+for (const [layer, name, fn] of CHECKS){
+  if (only && !only.split(',').includes(layer)) continue; if (layer === 'tools' && !full) continue;
+  const t = Date.now(); process.stdout.write(`${layer.padEnd(7)} ${name.padEnd(28)} `);
+  let got; try { got = await fn(); } catch (e){ got = [F('error', 'police', `The check itself failed: ${e.message}`, String(e.stack).split('\n')[1] || '')]; }
+  for (const f of got) f.layer = layer; all.push(...got); ran.push([layer, name, got.length]);
+  const c = s => got.filter(f => f.sev === s).length; console.log(`${c('error')} errors, ${c('warn')} warnings, ${c('info')} notes  (${((Date.now() - t)/1000).toFixed(1)} s)`); }
+all.sort((a, b) => SEV[a.sev] - SEV[b.sev] || a.area.localeCompare(b.area));
+const count = s => all.filter(f => f.sev === s).length, ver = (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/APP_VERSION = '([^']+)'/) || [])[1];
+const md = [`# Audit & Logic Policing Engine: report`, '', `Build \`${ver}\`, ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, ${((Date.now() - t0)/1000).toFixed(0)} s. Layers: ${[...new Set(ran.map(r => r[0]))].join(', ')}${quick ? ' (quick)' : ''}.`, '',
+  `**${count('error')} errors** (bugs a player can meet) · **${count('warn')} warnings** (wrong, inconsistent, or against a standing rule) · ${count('info')} notes.`, ''];
+for (const sev of ['error', 'warn', 'info']){ const L = all.filter(f => f.sev === sev); if (!L.length) continue;
+  md.push(`## ${({error: 'Errors', warn: 'Warnings', info: 'Notes'})[sev]}`, '');
+  for (const f of L) md.push(`- **${f.area}** · ${f.text.replace(/\n/g, ' ')}${f.where ? `  \n  _where:_ ${f.where}` : ''}${f.fix ? `  \n  _fix:_ ${f.fix}` : ''}`);
+  md.push(''); }
+if (!all.length) md.push('Nothing found.');
+fs.writeFileSync(path.join(ROOT, 'docs/police-report.md'), md.join('\n') + '\n');
+console.log(`\n${count('error')} errors, ${count('warn')} warnings, ${count('info')} notes. Report: docs/police-report.md`);
+for (const f of all.filter(f => f.sev !== 'info').slice(0, 40)) console.log(`  ${f.sev.toUpperCase().padEnd(5)} ${f.area}: ${f.text.split('\n')[0].slice(0, 150)}${f.where ? `  [${f.where.slice(0, 80)}]` : ''}`);
+if (count('error')) process.exitCode = 1;

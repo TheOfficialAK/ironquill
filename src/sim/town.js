@@ -8,6 +8,7 @@ import { makeItem, sellPrice, canUse, score, slotFor, SLOTS } from './items.js';
 import { powerAt, SITES, siteById, blocked, dayNo, DAY, HOUR, siteLevel } from './realm.js';
 import { injured, guildLevel } from './hall.js';
 import { priceMult, shiftThreat } from './cult.js';
+import { the, The } from './words.js';
 
 /* the town's standing with the guild: 1 to 6, from renown */
 const STANDING = [0, 300, 3000, 20000, 100000, 400000];
@@ -43,7 +44,7 @@ export function buyItem(g, uid, intoStash){
   const T = fixTown(g), i = T.stock.findIndex(it => it.uid === uid); if (i < 0) return 'gone';
   const it = T.stock[i]; if (g.gold < it.price) return 'cost';
   g.gold -= it.price; T.stock.splice(i, 1); const c = Object.assign({}, it); delete c.price; intoStash(c);
-  note(g, `Bought the ${it.name} at the merchant for ${it.price} gold.`); return 'ok';
+  note(g, `Bought ${the(it.name)} at the merchant for ${it.price} gold.`); return 'ok';
 }
 export function buyDraughts(g, n){ const T = fixTown(g), cost = draughtPrice(g) * n; if (g.gold < cost) return 'cost'; g.gold -= cost; T.draughts += n; return 'ok'; }
 export function buyStable(g){ const R = g.realm, t = (R.stable || 0) + 1, S = STABLE[t]; if (!S) return 'max'; if (g.gold < S.cost) return 'cost'; g.gold -= S.cost; R.stable = t; note(g, `The guild buys ${S.name.toLowerCase()}: travel is ${Math.round((1 - S.speed)*100)}% faster.`); return 'ok'; }

@@ -68,6 +68,11 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 | `sim/company.js` | The Company (`g.company.members`, up to 4, founders first): `companyParty` (fit members + stand-ins), `promote`/`dismiss`, places and roads between them (`pathBetween`, `legHours`, `placeName`), the next stop (`setNext`/`nextStop`, `realm.next`), `stewardNext`, `awayNames` (everyone out of the hall), `heroWhere` |
 | `sim/relics.js` | Relics: `RELICS` (12, one of a kind), `fixRelics` (`g.relics.owned`/`shown`), `podiums` (2 + 2 per Trophy hall tier), `relicPower(g, kind)` (wired into gold, renown, mending, rests, the Cult, home advantage, salvage, the squad share, family bonuses and loot via `withRelics`), `rollRelic`/`gainRelic` (in `settle`), `stealRelic` (in `settleRaid`), `seedRivalRelics`, `holders` |
 | `sim/skills.js` | Skills: `SKILLS` (10 per class: 8 by level 1/5/10/15/20/30/40/55, 2 from books only), ranks 1–5 (`known`, `rankMul`), the 4 carried (`loadout`, `toggleSkill`, `h.loadout`), books (`rollBook` in `settle`, `gainBook`; road hermit, Greywater trainer). In `run.js`: `skillStep`, `skillFx`, `buffV`, `SKILL_TUNE` (skill power and the foe offset when skills are on) |
+| `sim/words.js` | Small words: `the(name)`/`The(name)` never double the article before a name that already starts with "The" (a third of the sites, relics, unique items, some rivals) |
+| `sim/banter.js` | The written conversations (`CONVOS`, cast by calling, `{K}{R}{M}{C}` filled with the heroes cast), `SOLO`, `EQUIP`, `THEMES` |
+| `sim/rng.js`, `sim/path.js` | The seeded random streams (`rng`, `hashSeed`) and grid pathfinding (`findPath`, `passable`, `los`) |
+| `gfx/font.js` | Jersey 10 text, `wrap`, `textWidth`, `fit` (never cuts text short) |
+| `view/realmart.js` | The realm map's procedural art: trees, rocks, mountains, houses, walls, towers, ships and sites, lit and shadowed |
 | `sim/scene.js` | Event scenes: `buildArea` (a piece of road by map and country), `SCENES` (who is there and the beats by outcome), `TEXT_ONLY`, `sceneTitle`. In `run.js`: `newScene`/`sceneStep`/`resolveScene` (`SCENE_FOE`, `NPC_NAME`); settled at departure by `stageScenes` in `events.js`; `sceneNow`/`movedFrac` for the view; `__iq.testScene`; `tools/scenetest.mjs` |
 | `sim/voices.js` | The language engine's voices: `VOICES` (12), `voiceFor(h)` (traits, else calling; founders fixed), `stampOf(name)` (catchphrase, pet word, oath), `speak(h, line, r)`; dialogue tables in `talk.js`, `hallmap.js`, `citymap.js` are keyed by voice |
 | `view/uiengine.js` | The UI engine's rules: 0.8 scale (`UI_SCALE`/`ZOOM` in `main.js`), sheets sized to content up to the BACK bar (`pagedBlocks` reports its need while measuring), `sheetHeight` eases height changes; legibility via `gfx/legible.js` (`numMask`/`numTint`: numbers tinted in body text, used by `font.text`) |
@@ -90,7 +95,6 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 | `view/relicart.js` | `drawRelic`: each relic's pixel icon with its glow and motes; podiums in the hall (`HallMap.podiumSpots`, drawn by `world.js`) and the relics sheet |
 | `sim/squads.js` | Autonomous squads of 3–4 from party-duty heroes outside the Company (`g.squads.list`, cap 1 + Barracks tier): `squadsHour` (form, pick, walk, settle by the summary model, come home), `squadAt`, `recall`, `squadLine`. Kills count half towards the Bestiary |
 | `sim/town.js` | Greywater: standing, prices, the merchant's stock, draughts, temple mending, stables, urgent notices (`townDay`), `stewardShop` (called before each contract) |
-| `view/townmap.js` | The town square scene (buildings, townsfolk routines, resting heroes); the town HUD and sheets live in `hud.js` |
 | `sim/monsters.js` | M5 monster builder: `FAMILIES`, roles, elements, `AFFIX`, `statsFor` (slot-cost scaling), `layersFor`, `directorRoster`, `championSpec`, `settleMonsters` (Bestiary, named monsters), `summaryMonsters`. `run.js` fills floor slots from `opts.monsters` (`spawnMonster`, `monsterAct`, `monsterDown`) |
 | `sim/forge.js` | M5 forge: `RECIPES`, `costOf`, `order` (queue), `forgeTick` (called from `tickHall`), `forgeDay` (wages, master offers, `stewardForge`), `GEMS`/`rollGem`, `MASTERS`, `offerMaster`/`hireMaster`, `setGem`. Gem stats are summed in `items.js` `gearStats` |
 | `sim/cult.js` | The Ashen Cult: `fixCult`, `cultDay` (the meter, the assault plan), `shiftThreat`, `roadMult`/`priceMult`, `cultParty` and `afterAssault` (used by `vault.js`), `cultAfterContract` |
@@ -115,6 +119,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 **On every release,** bump `APP_VERSION` in `index.html` and `VERSION` in `sw.js` together, and never reuse a token. Add new files to `SHELL` in `sw.js`.
 
 ## Tools
+- **Audit & Logic Policing Engine (`tools/police.mjs`, checks in `tools/police/`):** catches bugs, inconsistencies and illogical states across the game in five layers: static (player text: plain-English dice, no football, British spelling, founders never named for whoever is there, "the The"; conversation casting; sprites and 3D models the code asks for; the offline shell; the code map), data (events, scenes and their beats, story arcs, skills' icons and animations, monster sprites, every place and site reachable), sim (guilds played for weeks, checked every hour: numbers, gold, wounds a day at most, rank vs renown, relics, Company and squads, journeys, the stash keeps only upgrades, every feed line read as the player reads it, the journal never counts, continuity), live (real contracts and road scenes with a founder-free party and a two-knight party, every bubble and chronicle line checked for wrong names and slips), tools (`--full`: determinism, raids, life replay, UI audit). `node tools/police.mjs` (or `--quick`, `--full`, `--only=static,data`) writes `docs/police-report.md`; it must report 0 errors before a release. Add a check whenever a new kind of bug is found.
 - **UI check:** serve the folder with `python3 -m http.server 8765`, then run `node tools/uiaudit.cjs <outdir>`. It covers the realm screens too, and must report "no overlaps or clipped text".
 - **Balance:**
   - `tools/bossfight.mjs` and `tools/campaign.mjs`: the M1 at-level Grade VIII tuning.
@@ -186,6 +191,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
   3. Write an `index.html` with no doctype, html, head or body tags, the font inlined as a data URI, and `<script type="module" src="src/main.js">`.
   4. Publish it with the Artifact tool to that URL, passing every file in `files`.
 - **Checks before each release:**
+  - `node tools/police.mjs --full` (the policing engine; 0 errors, warnings read and fixed or explained);
   - `python3 -m http.server 8765` then `node tools/uiaudit.cjs <dir>`, which must report "no overlaps or clipped text";
   - `node tools/determinism.mjs`, which must print "same" three times;
   - `MON=1 node tools/gradetest.mjs 24` compares built-monster contracts against the plain one (`node tools/gradetest.mjs 24`);

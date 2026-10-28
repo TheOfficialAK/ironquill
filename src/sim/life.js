@@ -39,6 +39,7 @@ import { addToStash } from './guild.js';
 import { addGems, rollGem, maxTempers } from './forge.js';
 import { fixMonsters } from './monsters.js';
 import { RELICS, holders, gainRelic } from './relics.js';
+import { the, The } from './words.js';
 
 /* ------------------------------------------------------------------ the people */
 const FIRST = ['Ada', 'Aldo', 'Alys', 'Bram', 'Bertha', 'Cass', 'Cuthbert', 'Dov', 'Dagny', 'Edda', 'Elric', 'Finn', 'Fenna', 'Greta', 'Godric', 'Hal', 'Hesper', 'Ines', 'Ivo', 'Jory',
@@ -409,7 +410,7 @@ function finish(g, L, name, a, H){
   if (fx.book && r() < fx.book){ const b = gainBook(g, r, `From ${v.npc} in ${P.name}`, h.cls); if (b) done.push(''); }
   if (fx.item === 'gear' && g.gold > U*30){ const slot = SLOTS.filter(s => s !== 'ring2').sort((x, y) => ((h.gear[x] || {}).power || 0) - ((h.gear[y] || {}).power || 0))[0];
     const rar = r.weighted([['unc', 6], ['rar', 3], ['epi', .4]]), it = makeItem(r, h.lv || 1, 0, rar, {slot}), cost = Math.round(U * ({unc: 4, rar: 9, epi: 18})[rar]);
-    if (canUse(h.cls, it, h.lv || 1) && score(it, h.cls) > score(h.gear[slotFor(h, it)], h.cls) && g.gold >= cost){ g.gold -= cost; L.tally.gold -= cost; L.tally.invest = (L.tally.invest || 0) + cost; addToStash(g, it); L.tally.items++; v.itemname = it.name; done.push(`${name} buys the ${it.name} for ${cost} gold.`); }
+    if (canUse(h.cls, it, h.lv || 1) && score(it, h.cls) > score(h.gear[slotFor(h, it)], h.cls) && g.gold >= cost){ g.gold -= cost; L.tally.gold -= cost; L.tally.invest = (L.tally.invest || 0) + cost; addToStash(g, it); L.tally.items++; v.itemname = it.name; done.push(`${name} buys ${the(it.name)} for ${cost} gold.`); }
     else v.itemname = it.name.toLowerCase().replace(/^(an?|the) /, ''); }
   if (fx.item === 'trinket'){ v.ware = pick(r, W.ware); }
   if (fx.recruit){ const R0 = g.recruits || (g.recruits = []); if (R0.length < 6){ const cls = v.cls, lv = Math.max(1, (h.lv || 1) - r.int(4, 12)); const nm = `${pick(r, FIRST)} ${pick(r, FAMILY)}`; if (!g.heroes[nm] && !R0.some(p => p.name === nm)){ R0.push({name: nm, cls, traits: [pick(r, Object.keys({brave: 1, cautious: 1, curious: 1, loyal: 1, strong: 1, cheerful: 1}))], acumen: Math.round((.45 + r()*.3)*100)/100, lv, fee: Math.round(U*(6 + lv/2))}); done.push(`${nm}, a ${cls}, will come to the hall to join.`); } } }
@@ -471,12 +472,12 @@ function advance(g, L, q, H, r){
   if (Rw.draughts){ const FT = fixTown(g); FT.draughts = Math.min(8, (FT.draughts || 0) + Rw.draughts); got.push(`${Rw.draughts} draughts`); }
   if (Rw.rel && giver){ const N0 = npcRec(L, giver.id); for (const n of C) N0.rel[n] = clamp((N0.rel[n] || 0) + Rw.rel, -1, 1); }
   if (Rw.temper && h) for (let k = 0; k < Rw.temper; k++){ for (const n of C){ const hh = g.heroes[n]; const it = hh && SLOTS.map(s => hh.gear && hh.gear[s]).filter(it => it && (it.temper || 0) < maxTempers(g, it) && Math.round(it.power*1.05) <= powerCap(hh.lv || 1)).sort((x, y) => y.power - x.power)[0];
-    if (it){ it.power = Math.round(it.power*1.05); it.temper = (it.temper || 0) + 1; got.push(`the ${it.name} tempered`); break; } } }
+    if (it){ it.power = Math.round(it.power*1.05); it.temper = (it.temper || 0) + 1; got.push(`${the(it.name)} tempered`); break; } } }
   if (Rw.gem && r){ addGems(g, [rollGem(r, gradeOfLevel((h && h.lv) || 1))]); got.push('a gem'); }
   if (Rw.book && r && r() < Rw.book && h) gainBook(g, r, `The end of "${q.name}"`, h.cls);
   if (Rw.relic && r){ const free = Object.keys(RELICS).filter(id => !holders(g)[id]); if (free.length && r() < Rw.relic){ gainRelic(g, r.pick(free), `The end of "${q.name}"`); got.push('a relic'); } else got.push('no relic, only dust and a story'); }
   feed(g, `Quest done: "${q.name}"${giver ? ` for ${giver.name}` : ''}. The guild gains ${got.length ? got.join(', ') : 'their thanks'}.`, {good: true});
-  log(L, H, q.place, `Quest done: "${q.name}". ${got.join(', ')}.`, 1);
+  log(L, H, q.place, `Quest done: "${q.name}". ${(s => s.charAt(0).toUpperCase() + s.slice(1))(got.join(', ') || 'their thanks')}.`, 1);
 }
 /* a contract settled: quests waiting on that dungeon move on (main/guild.js settle calls this) */
 export function lifeAfterContract(g, siteId, won){

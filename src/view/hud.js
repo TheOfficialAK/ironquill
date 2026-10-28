@@ -32,6 +32,7 @@ import { known, loadout, skillOf, nextSkill, toggleSkill, SKILLS, RARE, TIER_WOR
 import { companyParty, fixCompany, promote, setNext, nextStop, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf } from '../sim/squads.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
+import { the, The } from '../sim/words.js';
 
 const TITLE_ICON = new Image(); TITLE_ICON.src = 'icons/icon-512.png';
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
@@ -433,7 +434,7 @@ export class Hud {
     const workers = Object.values(G.heroes).filter(hh => hh.duty === 'build').length;
     ly = para(`Hero labour: ${workers} on building duty (+30% speed each; Strong more, Lazy less). Set duties in the Heroes tab.`, x + 10, ly + 2, w - 20, FAINT) + 2;
     ly = para('Each project also offers two optional objectives once work starts.', x + 10, ly, w - 20, FAINT) + 8;
-    const busy = !!G.project, ok = !busy && canAfford(G, c), why = busy ? `Busy: the ${ROOMS[G.project.room].name} is being built` : !ok ? 'Not enough gold or materials yet' : null;
+    const busy = !!G.project, ok = !busy && canAfford(G, c), why = busy ? `Busy: ${the(ROOMS[G.project.room].name)} is being built` : !ok ? 'Not enough gold or materials yet' : null;
     const bw = 150, bx = Math.round(x + w/2 - bw/2);
     this.button(g, bx, ly, bw, ok ? 'START BUILDING' : 'CAN\'T START', null, ok ? GOLD : FAINT);
     this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: why, t: 0}; return; } startProject(G, m.id, m.opt); save(); this.open(m.prev || (m.back ? {k: m.back} : {k: 'guild', tab: 'hall'})); };
@@ -537,7 +538,7 @@ export class Hud {
       B.push({h: L.length*10 + 10 + (b ? 26 : 0), draw: by => { g.fillStyle = '#2a2418'; g.fillRect(x + 8, by, w - 16, L.length*10 + 6 + (b ? 26 : 0));
         L.forEach(([t, i], k) => T(g, t, x + 14, by + 3 + k*10, i ? DIM : it ? RCOL[it.rar] || CREAM : FAINT)); if (it) T(g, String(it.power), x + w - 14, by + 3, CREAM, 'right');
         if (b){ const bx = x + 14, bw = w - 28, yy = by + L.length*10 + 6; nine(g, 'plate', bx, yy, bw, 20, 4); T(g, fit(`WEAR ${b.name.toUpperCase()} (${b.power}) FROM THE STASH`, bw - 8), bx + bw/2, yy + 7, GREEN, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 20, fn: () => { equipFrom(G, b.uid, n); this.onGuild && this.onGuild(); this.note = {text: `${n} now wears the ${b.name}.`, t: 0}; }}); } }}); }
+          this.hits.push({x: bx, y: yy, w: bw, h: 20, fn: () => { equipFrom(G, b.uid, n); this.onGuild && this.onGuild(); this.note = {text: `${n} now wears ${the(b.name)}.`, t: 0}; }}); } }}); }
     // skills: every skill of the calling as a tile, the carried ones lit; tap a known one to carry it or set it down
     { const K = known(hh, G), Ld = loadout(hh, G).map(z => z.id), all = Object.keys(SKILLS[hh.cls] || {}).map(id => skillOf(id)).sort((a, b) => (a.lv || 999) - (b.lv || 999)).concat(Object.keys(RARE[hh.cls] || {}).map(id => skillOf(id)));
       if (!m.skill || !all.some(z => z.id === m.skill)) m.skill = Ld[0] || (all[0] && all[0].id);
@@ -978,7 +979,7 @@ export class Hud {
       return {h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => {
         blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, 'ic_' + it.ic, x + 11, by + 1);
         nl.forEach((l, i) => T(g, l, x + 34, by + i*10, RCOL[it.rar])); dl.forEach((l, i) => T(g, l, x + 34, by + (nl.length + i)*10, b && b.up > 0 ? GREEN : FAINT));
-        this.button(g, x + w - 84, by, 74, `${it.price.toLocaleString('en')}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = buyItem(G, it.uid, q => addToStash(G, q)); save(); this.note = {text: r === 'ok' ? `The ${it.name} goes to the stash.` : r === 'cost' ? 'Not enough gold.' : 'Already sold.', t: 0}; }; }}; });
+        this.button(g, x + w - 84, by, 74, `${it.price.toLocaleString('en')}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = buyItem(G, it.uid, q => addToStash(G, q)); save(); this.note = {text: r === 'ok' ? `${The(it.name)} goes to the stash.` : r === 'cost' ? 'Not enough gold.' : 'Already sold.', t: 0}; }; }}; });
     if (blocks.length) this.pagedBlocks(g, 'stock', blocks, x, ly, w, y + h - 8);
     if (!Tn.stock.length) para('The shelves are bare until the next delivery.', x + 10, ly, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
@@ -1205,8 +1206,8 @@ export class Hud {
         const why = k === 'gem' ? (!(it.sockets || []).includes(null) ? 'No free socket' : !G.gems.length ? 'No gems in the pouch' : e.who && away.has(e.who) ? `${e.who} is away` : null) : whyNot(G, k, it, e.who);
         this.button(g, x + 10 + i*(bw + 4), ly, bw, nm, null, why ? FAINT : GOLD);
         this.hits[this.hits.length - 1].fn = () => { if (why){ say(why); return; }
-          if (k === 'gem'){ const q = bestGemFor(G, e.cls || 'knight'); setGem(G, it, q); say(`${gemName(q)} set in the ${it.name}.`); }
-          else { order(G, k, it, {who: e.who}); say(`${RECIPES[k].name}: the ${it.name} goes on the queue.`); } save(); }; });
+          if (k === 'gem'){ const q = bestGemFor(G, e.cls || 'knight'); setGem(G, it, q); say(`${gemName(q)} set in ${the(it.name)}.`); }
+          else { order(G, k, it, {who: e.who}); say(`${RECIPES[k].name}: ${the(it.name)} goes on the queue.`); } save(); }; });
       ly += 24;
       for (const k of ['temper', 'reforge', 'socket']) ly = para(`${RECIPES[k].name}: ${costTxt(costOf(G, k, it))}`, x + 10, ly, w - 20, FAINT);
     }

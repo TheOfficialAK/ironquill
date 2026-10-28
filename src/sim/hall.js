@@ -7,6 +7,7 @@ import { xpNeed, perLevel, gainXp, powerAt, roman, mapReach, GRADES } from './re
 import { forgeTick } from './forge.js';
 import { heroName, namesInUse } from './names.js';
 import { hasPerk } from './houses.js';
+import { the, The } from './words.js';
 
 /* one in-game day is 30 minutes of simulation time, which is 20 minutes of play at 1x (the game runs 1.5x) */
 export const DAY = 1800;
@@ -85,7 +86,7 @@ export function startProject(g, room, opts){
   const c = projectCost(g, room, opts); if (!c) return 'max'; if (!canAfford(g, c)) return 'cost';
   g.gold -= c.gold; for (const k in c.mats) g.materials[k] -= c.mats[k] + (c.extra[k] || 0);
   g.project = {room, tier: c.tier, days: c.days, done: 0, craftsmen: !!(opts && opts.craftsmen), startDay: dayOf(g), objectives: offerObjectives(g, room, c.tier)};
-  note(g, `Work begins on the ${ROOMS[room].name}${c.tier > 1 ? ' (tier ' + c.tier + ')' : ''}.`);
+  note(g, `Work begins on ${the(ROOMS[room].name)}${c.tier > 1 ? ' (tier ' + c.tier + ')' : ''}.`);
   return 'ok';
 }
 /* how fast the site moves today: 1 normally, more with craftsmen and every hero working it */
@@ -99,15 +100,15 @@ export const injured = (g, h) => (h.injuredUntil || 0) > (g.clock || 0);
 function finishProject(g){
   const p = g.project; g.rooms[p.room] = p.tier; g.project = null;
   const perks = p.objectives.filter(o => o.done && o.reward === 'perk'); for (const o of perks){ g.perks = g.perks || {}; g.perks[p.room] = (g.perks[p.room] || 0) + 1; }
-  note(g, `The ${ROOMS[p.room].name} is finished${p.tier > 1 ? ' (tier ' + p.tier + ')' : ''}. ${ROOMS[p.room].eff(p.tier)}.`);
+  note(g, `${The(ROOMS[p.room].name)} is finished${p.tier > 1 ? ' (tier ' + p.tier + ')' : ''}. ${ROOMS[p.room].eff(p.tier)}.`);
 }
 /* a finished contract may complete accepted objectives */
 export function checkObjectives(g, stats){
   const p = g.project; if (!p) return;
   for (const o of p.objectives){ if (!o.accepted || o.done || !OBJECTIVES[o.id].test(stats)) continue;
     o.done = true;
-    if (o.reward === 'rush'){ p.done = Math.min(p.days, p.done + p.days*.4); note(g, `Objective done: ${OBJECTIVES[o.id].text}. The ${ROOMS[p.room].name} jumps ahead.`); }
-    else note(g, `Objective done: ${OBJECTIVES[o.id].text}. The ${ROOMS[p.room].name} will get: ${PERKS[p.room]}.`); }
+    if (o.reward === 'rush'){ p.done = Math.min(p.days, p.done + p.days*.4); note(g, `Objective done: ${OBJECTIVES[o.id].text}. ${The(ROOMS[p.room].name)} jumps ahead.`); }
+    else note(g, `Objective done: ${OBJECTIVES[o.id].text}. ${The(ROOMS[p.room].name)} will get: ${PERKS[p.room]}.`); }
   if (p.done >= p.days) finishProject(g);
 }
 /* what the accepted objectives ask of the party: the Steward has the heroes search more when it would help */
