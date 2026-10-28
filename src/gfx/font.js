@@ -1,3 +1,5 @@
+import { numMask, numTint } from './legible.js';
+export const LEGIBLE = {on: true};      // numbers tinted in body text (the UI engine's legibility rule)
 /* Ironquill bitmap font: 7 px caps, 5 px x-height, 2 px descenders, drawn straight onto the art grid. */
 const R = s => s.split('|');
 const G = {
@@ -33,10 +35,11 @@ y:R('.....|.....|#...#|#...#|#...#|#...#|.####|....#|.###.'), z:R('.....|.....|#
 ' ':R('...|...|...|...|...|...|...')
 };
 
-function draw(g, str, x, y, col, tight){
-  g.fillStyle = col; let cx = x;
-  for (const ch of str){
+function draw(g, str, x, y, col, tight, nums){
+  g.fillStyle = col; let cx = x, i = -1; const mask = nums ? numMask(str) : null, tint = mask ? numTint(col) : null;
+  for (const ch of str){ i++;
     if (tight && ch === ' '){ cx += 2; continue; }                   // tight: word gaps of 2 px instead of 4
+    if (tint) g.fillStyle = mask[i] ? tint : col;                    // numbers stand out in body text (src/gfx/legible.js)
     const gl = G[ch] || G['?'];
     for (let r = 0; r < gl.length; r++){ const row = gl[r]; for (let c = 0; c < row.length; c++) if (row[c] === '#') g.fillRect(cx + c, y + r, 1, 1); }
     cx += gl[0].length + 1;
@@ -53,7 +56,7 @@ export function text(g, str, x, y, col, align, shadow){
   const MS = globalThis.__IQ_MEASURE; if (MS){ if (y > MS.lim) MS.tail = true; else if (y + 8 > MS.max) MS.max = y + 8; }      // a sheet being measured (hud.js)
   const A = globalThis.__IQ_AUDIT; if (A && A.on){ A.texts.push({str, x, y, w, h: 7, c: g.canvas && g.canvas.width}); for (const ch of str) if (!G[ch]) A.missing.add(ch); if (mw != null && w > mw) (A.cut = A.cut || []).push(str); }
   if (shadow !== false) draw(g, str, x, y + 1, shadow || 'rgba(8,4,2,.9)', tight);
-  draw(g, str, x, y, col, tight);
+  draw(g, str, x, y, col, tight, LEGIBLE.on);
   return w;
 }
 /* marks a line with the width it has: text() draws it whole, tightening its word gaps if it runs long (nothing is ever cut) */

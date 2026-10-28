@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { rollBook, gainBook } from './skills.js';
 import { relicPower, withRelics, rollRelic, gainRelic } from './relics.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND } from './hall.js';
@@ -49,7 +50,7 @@ export function fixGuild(g){
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
 export function startOf(g, site, names){
   names = names || chooseParty(g, site);
-  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits}; }) : null;
+  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, books: Object.assign({}, h.books || {}), loadout: (h.loadout || []).slice()}; }) : null;
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
   return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * 100) / 100,
@@ -84,6 +85,7 @@ export function settle(g, run){
   g.gold += run.result.gold;
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ g.gold += rg; run.result.gold += rg; }      // the Crown of the Low Kings
   settleSite(g, run);
+  { const br = rollBook(g, run, run.seed); if (br){ const s = run.site && siteById(run.site); gainBook(g, br, `${run.squadName || 'The Company'} found it in ${s ? s.name : 'the dark'}`); } }
   { const id = rollRelic(g, run, run.seed); if (id){ const s = run.site && siteById(run.site); gainRelic(g, id, `${run.squadName || 'The Company'} brought it out of ${s ? s.name : 'the dark'}`); if (run.result) run.result.relic = id; } }
   settleBeasts(g, run);
   if ((R.gems || []).length){ addGems(g, R.gems); g.realm.feed.push({day: dayNo(g), text: `The Company brought home ${R.gems.length === 1 ? 'a gem' : R.gems.length + ' gems'} for the forge.`, good: true}); }

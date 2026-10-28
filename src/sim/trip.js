@@ -3,6 +3,7 @@
    dungeon, makes camp and rests. A move stop (the hall or Greywater): it walks there and rests. Every step is driven by
    the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
    Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
+import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { entrances, pickEntrance, entState } from './realm.js';
 import { SITES, GRADES, HOUR, siteById, siteLevel, pickContract, travelHours, rollRoad, tripPath, dayNo, weatherAt, chart, blocked } from './realm.js';
@@ -146,9 +147,10 @@ function roadEvent(g, T, e){
   if (e.k === 'pedlar'){ const cost = Math.max(4, Math.round(12 * (1 + site.grade))); if (g.gold >= cost){ g.gold -= cost; T.mods.pot = (T.mods.pot || 0) + 2; } }
   if (e.k === 'lost'){ R.renown += site.grade; }
   if (e.k === 'master'){ R.feed.pop(); offerMaster(g, 'road', site.name); }
+  if (e.k === 'book'){ R.feed.pop(); gainBook(g, rng(hashSeed('roadbook', T.start | 0, g.realm.seed)), `A hermit on the road to ${site.name}`); }
 }
 /* what the party says about it, over their heads on the map */
-const ROAD_SHORT = {ambush: 'Bandits! Swords out!', shrine: 'A shrine. Let us pray a moment.', pedlar: 'Fresh draughts, cheap. Sold.', lost: 'This way, friend. The road is safe.', bridge: 'Bridge is out. Long way round.', rivals: 'Another party. Good hunting to you!', master: 'A master smith! Come work our forge.'};
+const ROAD_SHORT = {book: 'A skill book! Thank you, old one.', ambush: 'Bandits! Swords out!', shrine: 'A shrine. Let us pray a moment.', pedlar: 'Fresh draughts, cheap. Sold.', lost: 'This way, friend. The road is safe.', bridge: 'Bridge is out. Long way round.', rivals: 'Another party. Good hunting to you!', master: 'A master smith! Come work our forge.'};
 const listNames = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || 'nobody';
 function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 

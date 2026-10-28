@@ -2,6 +2,7 @@
    Lantern (recruits), the merchant (draughts and gear at fixed prices), the temple (mends wounds for gold) and the stables
    (faster travel). Prices follow the guild's level the way loot does. The town's standing with the guild grows with
    renown and sets how good the merchant's stock is. Everything is seeded from the hall clock, so it replays exactly. */
+import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, sellPrice, canUse, score, slotFor, SLOTS } from './items.js';
 import { powerAt, SITES, siteById, blocked, dayNo, DAY, HOUR, siteLevel } from './realm.js';
@@ -70,6 +71,11 @@ export function townDay(g){
   if (T.urgent && T.urgent.until < g.clock){ g.realm.feed.push({day, text: `The urgent notice for ${siteById(T.urgent.site).name} came down unanswered.`}); T.urgent = null; }
   if (!T.urgent && r() < .3){ const cands = SITES.filter(s => !blocked(g, s) && (!g.realm.trip || g.realm.trip.site !== s.id));
     if (cands.length){ const s = r.pick(cands); T.urgent = {site: s.id, until: g.clock + 2*DAY, why: r.pick(URGENT)}; g.realm.feed.push({day, text: `Urgent on the guild board: ${s.name}. ${T.urgent.why}`}); } }
+  // now and then a trainer passes through with a skill book to sell; the Steward buys it when the coffers allow
+  const tr = rng(hashSeed('trainer', day, g.realm.seed)), lv = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1)), price = Math.round(200 * (1 + lv/6));
+  if (tr() < .08){ const cls = tr.pick(['knight', 'ranger', 'mage', 'cleric']);
+    if ((g.charter || {}).purse !== 'Save' && g.gold >= price*4){ g.gold -= price; gainBook(g, tr, `Bought for ${price} gold from a ${cls}s' trainer passing through Greywater`, cls); }
+    else g.realm.feed.push({day, text: `A trainer passed through Greywater with a ${cls}'s skill book for ${price} gold. ${(g.charter || {}).purse === 'Save' ? 'The Purse is set to Save, so the Steward let it go.' : 'The coffers could not spare it.'}`}); }
   restock(g);
 }
 const URGENT = ['A farmer\'s boy went in after a dare.', 'Lights were seen moving at night.', 'A merchant\'s cart vanished on the road past it.', 'The dead were heard singing.', 'A priest asks for it to be cleansed before the feast day.', 'Two hunters never came back.'];

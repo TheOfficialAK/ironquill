@@ -49,6 +49,9 @@ const ANIMALS = [{id: 'a_c1', sprite: 'a_chicken', kind: 'chicken', rooms: ['cou
 const night = hr => hr < 6 || hr >= 22;
 const SHOT_KIND = {ranger: 'arrow', mage: 'fireball', knight: 'arrow', cleric: 'arrow'};
 
+/* daylight by the hour (hall and town): full by day, dim at night */
+export function daylight(hr){ const k = hr >= 7 && hr < 18 ? 1 : hr >= 5 && hr < 7 ? (hr - 5)/2 : hr >= 18 && hr < 21 ? 1 - (hr - 18)/3 : 0;
+  const mix = (a, b) => Math.round(a + (b - a)*k); return `rgb(${mix(78, 196)},${mix(72, 184)},${mix(102, 164)})`; }
 export class HallMap {
   constructor(){ this.key = null; this.L = null; this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 4; this.events = []; this.shots = []; this.clock = 0; this.below = false; }
   /* activity spots, found from the furniture once per layout */
@@ -197,8 +200,7 @@ export class HallMap {
         this.bubbles.push({id: w.id, text, t: 0}); } }
   }
   /* daylight in the hall by the hour; the vault level is always dark */
-  ambient(){ if (this.below) return 'rgb(84,78,102)'; const hr = this.hour || 12, k = hr >= 7 && hr < 18 ? 1 : hr >= 5 && hr < 7 ? (hr - 5)/2 : hr >= 18 && hr < 21 ? 1 - (hr - 18)/3 : 0;
-    const mix = (a, b) => Math.round(a + (b - a)*k); return `rgb(${mix(78, 196)},${mix(72, 184)},${mix(102, 164)})`; }
+  ambient(){ return this.below ? 'rgb(84,78,102)' : daylight(this.hour || 12); }
   /* the relics on display, each on a podium: in the Trophy hall once it is built, else along the great hall's dais */
   podiumSpots(){
     const L = this.L, g = this.g; if (!g || !g.relics || !(g.relics.shown || []).length) return [];

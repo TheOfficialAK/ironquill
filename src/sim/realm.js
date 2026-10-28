@@ -261,7 +261,8 @@ export const ROAD = {
   lost:    {p: .08, text: n => `The Company walks a lost traveller back to the road. Word gets around.`},
   bridge:  {p: .07, text: n => `A bridge is washed out. The Company takes the long way round.`},
   rivals:  {p: .1,  text: n => `Another guild's party passes, heading the other way. Nods are exchanged.`},
-  master:  {p: .03, text: n => `The Company shares a fire on the road to ${n} with a travelling craftsman.`}       // a legendary master (sim/forge.js), once the forge is built
+  master:  {p: .03, text: n => `The Company shares a fire on the road to ${n} with a travelling craftsman.`},
+  book:    {p: .02, text: n => `An old hermit on the road to ${n} presses a worn book into the Company's hands.`}       // a legendary master (sim/forge.js), once the forge is built
 };
 export function rollRoad(g, site, leg){
   const r = rng(hashSeed('road', g.clock | 0, site.id, leg, g.realm.seed)), out = [];

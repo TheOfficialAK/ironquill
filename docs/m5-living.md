@@ -414,11 +414,57 @@ other hero on party duty serves in an autonomous **squad**.
   tier 3 ferns, a bucket and floor candles; attendants Liesel (tier 2) and Odette (tier 3) work there and steam rises
   from the stove and tub. Art in `tools/art/infirmary.py` (appended to the atlas; existing sprites unchanged).
 
+## Skills and skill books, the UI engine (iq-m5-015, 28 Oct)
+**Skills (`sim/skills.js`).** Ten per class, four carried at a time.
+- Eight are learned by level (1, 5, 10, 15, 20, 30, 40, 55) and two come only from skill books:
+  - knight: Cleave, Rallying Cry, Bulwark, Shield Charge, Guardian, Whirlwind, Sunder, Last Stand; books: Oath of Iron, Kingsfall;
+  - ranger: Double Shot, Hunter's Mark, Volley, Snare, Eagle Eye, Barbed Arrows, Tumble, Arrow Rain; books: Windrunner, Heartseeker;
+  - mage: Arc Spark, Frost Nova, Mana Shield, Meteor, Arcane Focus, Blink, Hex of Frailty, Ember Storm; books: Haste of Ages, Soulfire;
+  - cleric: Prayer of Mending, Smite, Blessing, Renew, Grace, Sanctuary, Judgement, Beacon of Light; books: Aegis of Saint Orra, Dawnfire.
+- **Ranks (1 to 5):** each rank adds 15% to the skill. A level skill gains a rank 30 levels after it is learned, and
+  each book read for it adds one more.
+- **Loadout:** the player picks the four on the hero's page (CARRY / CARRIED); without a pick, the newest are carried, book skills first.
+- **In a fight** (`skillStep` in `run.js`): each kind has its own trigger (a splash when foes stand together, a heal
+  when two are hurt or one is low, a stun on a target not yet stunned, and so on). There is a 1.2 s pause between skills.
+  - A damaging skill takes the place of the hero's next swing.
+  - Passives add to the hero's stats; buffs, marks, wards, bleeds and heals over time tick in `skillFx`.
+  - Skill power is set by `SKILL_TUNE` against the at-level tuning.
+  - Test runs without a site keep the M1 tuning (no skills).
+- **Skill books** (`gainBook`):
+  - a champion slain gives a 5% chance, a named monster 12%, each cache 1.2%;
+  - an old hermit on the road gives a 2% chance per trip;
+  - a trainer passing through Greywater (8% a day) sells one; the Steward buys it unless the Purse is set to Save
+    or the coffers hold under four times the price.
+  - A book goes to a hero of its class (the Company first, then the highest level) and is written in the feed.
+- **On screen:** skills used in a fight float up in light blue; the hero page has a SKILLS section; the dungeon card
+  shows the weather.
+- **Balance** (`node tools/gradetest.mjs 24`, at-level fresh parties, wins out of 24 for Grades I–VIII):
+  - before skills: 21, 10, 6, 5, 7, 12, 14, 19 (94 of 192);
+  - with skills: 23, 24, 7, 4, 9, 15, 17, 18 (117 of 192).
+  - Skills alone nearly doubled early wins. A damaging skill now replaces the next swing, and foes get up to +20%
+    health and +8% damage, fading to nothing by level 60 (`SKILL_TUNE`), so Grades III–VIII stay within about 3 wins of before.
+  - Grade II is now easy: to look at in the balance harness.
+
+**The UI engine (`view/uiengine.js`, `gfx/legible.js`), the user's five points:**
+1. **No light ring outside dungeons and raids:** the hall and the town are seen whole, lit by daylight by the hour
+   (`daylight` in `hallmap.js`), with no torch ring and no vignette. Dungeons and raids keep the dark and the party's light.
+2. **Sheets sized by the engine:**
+   - every sheet is as tall as what it holds, up to the room above its BACK bar, and only then pages;
+   - `pagedBlocks` reports the room its blocks need while the sheet is measured, which fixes the Company sheet
+     splitting onto two pages;
+   - the height eases when a tab or page changes it (`sheetHeight`) instead of snapping;
+   - the Company rows are tighter and its note shorter.
+3. **The chronicle ticker** in a dungeon shows the latest entries in full, up to three lines, the newest brightest.
+4. **Scale 0.8:** the UI draws at 0.8 of its old size (`UI_SCALE` in `main.js`), and every scene rests at 0.8 of its
+   old zoom (the realm map at 1.6×). Pinch still settles on crisp whole-pixel steps, or on the scene's default.
+5. **Numbers stand out:** in body text every figure (counts, levels, gold, percentages, "Grade IV") is drawn in a warm
+   tint (`numMask`, `numTint`), and coloured text is left as it is. Digits inside words and codes (m5, iq-m5-015) are not tinted.
+- Also: the temple and stables sheets start their text below the X.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).
-3. **Skills and skill books (iq-m5-015):** about 10 skills per class, 4 equipped; learned at levels and from skill
-   books found by chance (rare events, caches, champions, master trainers).
+3. **Skills and skill books (iq-m5-015):** done (above).
 4. **The bigger world (iq-m5-016, the user's order, 27 Oct):** more main cities, new places appearing over time, a
    much larger map (Witcher 3-sized and more), every place richly detailed with NPCs and other guilds.
 5. **The balance harness** over 60 days, with the Company, squads and gold sinks (squad Bestiary share, pace).

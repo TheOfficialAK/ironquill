@@ -1,4 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { sheetHeight } from './uiengine.js';
 import { spr, blit, nine, glow, big, tinted, META, atlas } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
@@ -23,6 +24,7 @@ import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BES
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
 import { WEATHER_NAME } from '../sim/trip.js';
+import { known, loadout, skillOf, nextSkill, toggleSkill } from '../sim/skills.js';
 import { companyParty, fixCompany, promote, setNext, nextStop, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf } from '../sim/squads.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
@@ -125,7 +127,7 @@ export class Hud {
       if (e.type === 'levelup'){ const h = run.heroes.find(q => q.id === e.id); if (h) this.banner = {text: 'LEVEL ' + e.lv, sub: e.perk ? `${h.name} takes ${LV_PERKS[e.perk][0]}` : `${h.name} grows stronger`, t: 0}; }
     }
   }
-  tick(dt){ const A = this.anim; A.sheet = Math.min(1, A.sheet + dt/.18); A.tab = Math.min(1, A.tab + dt/.14); A.mode = Math.min(1, A.mode + dt/.25); if (A.out && (A.out.t += dt/.14) >= 1) A.out = null;
+  tick(dt){ const A = this.anim; A.dt = dt; A.sheet = Math.min(1, A.sheet + dt/.18); A.tab = Math.min(1, A.tab + dt/.14); A.mode = Math.min(1, A.mode + dt/.25); if (A.out && (A.out.t += dt/.14) >= 1) A.out = null;
     if (this.note && (this.note.t += dt) > 3.2) this.note = null; if (this.toast && (this.toast.t += dt) > 6) this.toast = null; if (this.banner && (this.banner.t += dt) > 3.2) this.banner = null; }
 
   draw(g, run, W, H, top, speed, cloud){
@@ -207,8 +209,12 @@ export class Hud {
 
     // bottom: ticker, party, supplies, nav
     const navY = H - 40 - (this.bottom || 0), beltY = navY - 34, partyY = beltY - 72;
-    let last = null; for (let i = run.log.length - 1; i >= 0; i--) if (run.log[i].kind !== 'talk'){ last = run.log[i]; break; }
-    if (last){ const col = last.kind === 'bad' ? '#ff9a8a' : last.kind === 'gold' ? GOLD : last.kind === 'warn' ? '#ffb070' : '#cfc6e4'; const ln = wrap(last.text, W - 16)[0]; T(g, ln, 8, partyY - 18, col); }
+    // the chronicle ticker: the latest entries in full, newest at the bottom, up to 3 lines
+    const tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < 3; i--){ const l = run.log[i]; if (l.kind === 'talk') continue;
+      const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
+      if (tick.length && tick.length + ls.length > 3) break; const older = tick.length > 0; for (let j = ls.length - 1; j >= 0; j--) tick.unshift([ls[j], col, older ? .6 : 1]); }
+    if (tick.length){ const th = tick.length*10 + 4; g.fillStyle = 'rgba(12,10,18,.6)'; g.fillRect(4, partyY - th - 4, W - 8, th);
+      tick.forEach(([ln, col, al], i) => { g.globalAlpha = al; T(g, ln, 8, partyY - th - 2 + i*10, col); }); g.globalAlpha = 1; }
     panel(g, 4, partyY, W - 8, 66, 'PARTY');
     const colw = Math.floor((W - 20) / 2);
     run.heroes.forEach((h, i) => {
@@ -234,7 +240,7 @@ export class Hud {
     if (this.toast) this.hits.push({x: 4, y: y0 + 70, w: cw, h: 26, fn: () => this.open({k: 'item', it: this.toast.drop})});
     this.hits.push({x: 4, y: y0, w: cw, h: 60, fn: () => this.open(boss ? {k: 'boss', id: boss.id} : {k: 'contract'})});
     this.hits.push({x: W - 107, y: y0, w: 103, h: 90, fn: () => this.open({k: 'map'})});
-    this.hits.push({x: 4, y: partyY - 24, w: W - 8, h: 18, fn: () => this.open({k: 'log'})});
+    this.hits.push({x: 4, y: partyY - 36, w: W - 8, h: 34, fn: () => this.open({k: 'log'})});
     this.hits.push(...this.navHits);
 
     if (run.result) this.results(g, run, W, H);
@@ -449,6 +455,16 @@ export class Hud {
     B.push(this.tb(g, `Mood: ${moodWord(hh.mood || 0)}.`, x + 10, w - 20, DIM, 6));
     const bonds = Object.entries(G.bonds || {}).filter(([k]) => k.split('|').includes(n)).sort((a, b) => b[1] - a[1]).slice(0, 4);
     if (bonds.length) B.push(this.tb(g, `Close to: ${bonds.map(([k, v]) => `${k.split('|').find(z => z !== n)} (${bondWord(v).toLowerCase()})`).join(', ')}.`, x + 10, w - 20, DIM, 6));
+    // skills: the four carried (tap one to carry or set it down), the rest known, and the next to come
+    { const K = known(hh), L = loadout(hh).map(q => q.id), nx = nextSkill(hh);
+      B.push({h: 12, draw: by => { T(g, 'SKILLS', x + 10, by, FAINT); T(g, `${L.length} OF 4 CARRIED`, x + w - 10, by, DIM, 'right'); }});
+      for (const id of Object.keys(K).sort((a, b) => (L.includes(b) ? 1 : 0) - (L.includes(a) ? 1 : 0))){ const S = skillOf(id), on = L.includes(id), dl = wrap(S.desc, w - 96);
+        B.push({h: 12 + dl.length*10 + 6, draw: by => { g.fillStyle = on ? '#22301e' : '#16131e'; g.fillRect(x + 8, by - 2, w - 16, 10 + dl.length*10 + 4);
+          T(g, S.name, x + 14, by + 1, on ? GOLD : CREAM); T(g, `RANK ${K[id]}${S.lv ? '' : '  ·  BOOK'}`, x + 14 + textWidth(S.name) + 8, by + 1, FAINT); dl.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, DIM));
+          nine(g, 'plate', x + w - 74, by, 62, 14, 4); T(g, on ? 'CARRIED' : 'CARRY', x + w - 43, by + 4, on ? GOLD : FAINT, 'center');
+          this.hits.push({x: x + w - 76, y: by - 3, w: 66, h: 20, fn: () => { const r = toggleSkill(hh, id); this.onGuild && this.onGuild(); this.note = {text: r === 'off' ? `${n} sets ${S.name} aside.` : r === 'swap' ? `${n} carries ${S.name} in place of another skill.` : `${n} carries ${S.name}.`, t: 0}; }}); }}); }
+      if (!Object.keys(K).length) B.push(this.tb(g, 'No skills yet.', x + 10, w - 20, FAINT, 2));
+      B.push(this.tb(g, nx ? `Next: ${nx.name} at level ${nx.lv}. Two skills of every calling come only from skill books.` : 'Every skill of the calling learned. Skill books still raise their ranks.', x + 10, w - 20, FAINT, 6)); }
     B.push({h: 11, draw: by => T(g, 'GEAR', x + 10, by, FAINT)});
     for (const [sl, it] of Object.entries(hh.gear || {})) if (it) B.push(this.tb(g, `${sl[0].toUpperCase() + sl.slice(1)}: ${it.name} (${it.power})`, x + 10, w - 20, RCOL[it.rar] || CREAM, 1));
     this.pagedBlocks(g, 'gh', B, x, y + 12, w, y + h - 32);
@@ -565,9 +581,14 @@ export class Hud {
     const m = this.modal, top0 = y0 + 14, full = navY - 8 - SHEET_FOOT - top0;
     // one too tall for the room above the bar fills the screen as before (it pages, or its X is the way out)
     let h = navY - 10 - top0, foot = false;
-    if (!this._measuring && !FULL_SHEETS.has(m.k)){ const need = this.measureSheet(run, W, H, y0, navY, top0); if (need && need <= full){ h = need; foot = true; } }
-    this._geo = [8, foot ? navY - 8 - SHEET_FOOT - h : top0, W - 16, h]; this.footOn = foot;
-    this.drawSheet(g, run, W, H, y0, navY); this._geo = null;
+    // a sheet is as tall as what it holds, up to the room above its BACK bar (then it pages there); the UI engine eases
+    // the height when a tab or page changes it, so the sheet grows or shrinks instead of snapping
+    if (!this._measuring && !FULL_SHEETS.has(m.k)){ const need = this.measureSheet(run, W, H, y0, navY, top0); if (need){ h = Math.min(need, full); foot = true; } }
+    const hc = this._measuring ? h : sheetHeight(this.anim, m, h), bottom = foot ? navY - 8 - SHEET_FOOT : top0 + h;
+    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot;
+    if (hc !== h){ g.save(); g.beginPath(); g.rect(0, bottom - hc - 16, W, hc + 16); g.clip(); }
+    this.drawSheet(g, run, W, H, y0, navY); this._geo = null; this._pageSlack = 0;
+    if (hc !== h) g.restore();
     if (foot && this.modal === m) this.sheetFoot(g, W, navY - 8 - SHEET_FOOT + 3, m);
   }
   measureSheet(run, W, H, y0, navY, top0){
@@ -578,7 +599,7 @@ export class Hud {
     try { this.drawSheet(mg, run, W, H, y0, navY); } catch (e) { MS.fail = true; }
     this._measuring = false; this._geo = null; globalThis.__IQ_MEASURE = null; globalThis.__IQ_AUDIT = AU;
     this.hits = keep.hits; this.note = keep.note; this._modal = keep.modal; this.sel = keep.sel;
-    return MS.fail ? 0 : Math.max(70, MS.max - top0 + 16 + (MS.tail ? 30 : 0));
+    return MS.fail ? 0 : Math.max(70, MS.max - top0 + 16 + (MS.tail ? 30 : 0), MS.need || 0);
   }
   /* the bar under a sheet: back to where it came from (or out of a choice made inside it), within reach of a thumb */
   sheetFoot(g, W, fy, m){
@@ -863,7 +884,7 @@ export class Hud {
   }
   templeSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, save = () => this.onGuild && this.onGuild();
-    panel(g, x, y, w, Math.min(h, 220), 'TEMPLE'); closeBtn(); let ly = y + 12;
+    panel(g, x, y, w, Math.min(h, 220), 'TEMPLE'); closeBtn(); let ly = y + 20;
     ly = para('Sister Ama mends the wounded for an offering. The Steward brings them here on its own when the Charter\'s Care is set to Protect.', x + 10, ly, w - 20, DIM) + 8;
     const hurt = Object.entries(G.heroes).filter(([, hh]) => injured(G, hh));
     if (!hurt.length) ly = para('Nobody in the guild needs mending.', x + 10, ly, w - 20, FAINT) + 4;
@@ -875,7 +896,7 @@ export class Hud {
   }
   stablesSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, t = G.realm.stable || 0, save = () => this.onGuild && this.onGuild();
-    panel(g, x, y, w, Math.min(h, 200), 'STABLES'); closeBtn(); let ly = y + 12;
+    panel(g, x, y, w, Math.min(h, 200), 'STABLES'); closeBtn(); let ly = y + 20;
     T(g, 'NOW', x + 10, ly, FAINT); T(g, `${STABLE[t].name}${t ? `: travel ${Math.round((1 - STABLE[t].speed)*100)}% faster` : ''}`, x + 50, ly, CREAM); ly += 14;
     const N = STABLE[t + 1];
     if (N){ T(g, 'NEXT', x + 10, ly, FAINT); T(g, `${N.name}: travel ${Math.round((1 - N.speed)*100)}% faster`, x + 50, ly, GREEN); ly += 12;
@@ -983,8 +1004,11 @@ export class Hud {
   /* pages: blocks of known height laid out between y0 and yMax; when they do not all fit, they go on pages with
      clear arrows (nothing scrolls, nothing is cut) */
   pagedBlocks(g, key, blocks, x, y0, w, yMax){
-    const m = this.modal; m.pg = m.pg || {}; const avail = yMax - y0, pages = [[]]; let hh = 0;
-    const fitsAll = blocks.reduce((a, b) => a + b.h, 0) <= avail, room = fitsAll ? avail : avail - 26;
+    const m = this.modal; m.pg = m.pg || {}; const total = blocks.reduce((a, b) => a + b.h, 0);
+    // being measured: say how tall the sheet must be to hold every block on one page (the UI engine sizes it to that)
+    const MS = globalThis.__IQ_MEASURE; if (MS && this._geo){ const [, gy, , gh] = this._geo; MS.need = Math.max(MS.need || 0, (y0 - gy) + total + (gy + gh - yMax)); }
+    const avail = yMax - y0 + (this._pageSlack || 0), pages = [[]]; let hh = 0;       // while a sheet's height eases, it pages as it will at rest
+    const fitsAll = total <= avail, room = fitsAll ? avail : avail - 26;
     for (const b of blocks){ if (hh + b.h > room && pages[pages.length - 1].length){ pages.push([]); hh = 0; } pages[pages.length - 1].push(b); hh += b.h; }
     const p = Math.min(m.pg[key] || 0, pages.length - 1); let by = y0;
     for (const b of pages[p]){ b.draw(by); by += b.h; }
@@ -1168,12 +1192,12 @@ export class Hud {
     const B = [], T0 = G.realm.trip;
     if (tab === 'company'){
       const [pl] = this.partyLine(); B.push(this.tb(g, pl, x + 10, w - 20, GOLD, 4));
-      B.push(this.tb(g, 'Yours to follow and guide, up to four. Everything they do at each place is their own; you choose where they go next. A wounded member stays home to mend and the best fit hero stands in.', x + 10, w - 20, FAINT, 6));
+      B.push(this.tb(g, 'You choose where they go next; at each place they act on their own. The wounded mend at home while the fittest hero stands in.', x + 10, w - 20, FAINT, 6));
       const stand = (T0 && T0.stand) || {};
       for (let i = 0; i < COMPANY_MAX; i++){ const n = C.members[i];
         if (!n){ B.push({h: 26, draw: by => { this.button(g, x + 10, by, w - 20, 'ADD A HERO TO THE COMPANY'); this.hits[this.hits.length - 1].fn = () => { m.swap = '+'; }; }}); continue; }
         const hh = G.heroes[n], where = heroWhere(G, n) || (injured(G, hh) ? `WOUNDED ${((hh.injuredUntil - G.clock)/DAY).toFixed(1)} DAYS` : 'AT THE HALL'), sub = wrap(`${hh.cls[0].toUpperCase() + hh.cls.slice(1)} ${hh.lv || 1}  ·  ${where}${stand[n] ? `  ·  ${stand[n]} stands in` : ''}`, w - 90);
-        B.push({h: 14 + sub.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10 + 2); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, injured(G, hh) ? '#ffb070' : FAINT));
+        B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, injured(G, hh) ? '#ffb070' : FAINT));
           nine(g, 'plate', x + w - 66, by, 54, 16, 4); T(g, 'SWAP', x + w - 39, by + 5, GOLD, 'center'); this.hits.push({x: x + w - 66, y: by - 2, w: 54, h: 20, fn: () => { m.swap = n; }}); }}); }
     } else if (tab === 'next'){
       const N = nextStop(G), here = companyPlace(G);

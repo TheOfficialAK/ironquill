@@ -2,6 +2,7 @@
    The party runs itself. The leader commits to a direction and explores the frontier, deciding along the way when
    it has seen enough to go down. The others walk their own line behind, stop to look at things, break off to search
    what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
+import { loadout, skillOf, rankMul } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { generateFloor, T } from './dungeon.js';
 import { findPath, passable, los } from './path.js';
@@ -103,6 +104,7 @@ export function newRun(opts){
   run.ns = numScale(run.level);                                       // the size of the numbers on screen
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
   run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(8, run.grade))].bossF : 1;
+  run.useSkills = !!opts.level && !opts.noSkills;                    // skills (iq-m5-015) on real contracts; test runs keep the M1 tuning
   // another guild's party came in by the same entrance
   if (opts.rival){ run.rival = opts.rival; if (opts.rival.kind === 'help') run.bossF *= .85; }
   run.bossName = ({boss: 'The Bone Warden', gravecaller: 'The Gravecaller', sentinel: 'The Ashen Sentinel'})[run.finalBoss];
@@ -119,6 +121,9 @@ export function newRun(opts){
       fol: {phase: gr() * 6.28, rate: .5 + gr()*.35, side: gr() < .5 ? -1 : 1, spd: .94 + gr()*.12, look: 0, gap: gr()*.3}};
     if (opts.gearBoost) for (const sl of SLOTS) h.gear[sl].power = Math.round(h.gear[sl].power * opts.gearBoost);
     if (p.traits) h.traits = p.traits;
+    // the hero's four skills (sim/skills.js), each with its own cooldown, first uses staggered a little
+    h.skills = run.useSkills ? loadout(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})) : [];
+    h.buffs = []; h.dots = [];
     const gh = opts.guild && opts.guild.heroes && opts.guild.heroes[p.name];
     h.mood = gh && gh.mood != null ? gh.mood : restingMood(h);
     if (gh && (gh.injuredUntil || 0) > 0 && opts.guild.woundedIn && opts.guild.woundedIn.includes(p.name)){ h.mood -= .2; h.hpStart = .7; }
@@ -155,6 +160,7 @@ function refresh(run, h){
   const m = gearScore(h) / (powerAt(run.level)*.82), frac = h.maxHp ? h.hp / h.maxHp : 1;
   const {st, uq} = gearStats(h); h.st = st; h.uq = uq;
   for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }    // milestone perks: part of the hero, not the gear
+  for (const q of h.skills || []) if (q.kind === 'passive'){ st[q.k] = (st[q.k] || 0) + q.power*q.rm; if (q.also) st[q.also] = (st[q.also] || 0) + q.power*q.rm; }      // passive skills
   h.lvF = levelFactor(h.lv || run.level, run.level);
   h.mult = m; h.maxHp = Math.round(CLASSES[h.cls].hp * (.55 + .45*m) * (1 + st.hp) * (hasTrait(h, 'strong') ? 1.05 : 1) * h.lvF); h.hp = Math.round(h.maxHp * frac); h.power = Math.round(gearScore(h));
 }
@@ -162,6 +168,11 @@ const has = (h, u) => !!(h && h.uq && h.uq.has(u));
 /* what a hero's gear is worth in a fight, as two numbers a boss can match: how hard they hit and how much they can take.
    1.0 is a hero in plain gear at the contract's grade. */
 function heroOffense(run, h){
+  return heroOffense0(run, h) * (1 + skillOffense(h));        // bosses match the skills too: they make a fight faster, never safer
+}
+/* how much a hero's active skills add to their damage, roughly */
+const skillOffense = h => (h.skills || []).reduce((a, q) => a + (['strike', 'splash', 'chain', 'whirl', 'blast', 'multi', 'dot', 'dash', 'mark'].includes(q.kind) || (q.kind === 'buff' && (q.k === 'dmg' || q.k === 'aspd')) ? .03*q.rm : 0), 0);
+function heroOffense0(run, h){
   const st = h.st || {}, c = CLASSES[h.cls];
   const crit = .18 + (st.crit || 0) + (has(h, 'unwritten') ? .1 : 0), cm = (has(h, 'gauntlets') ? 2.4 : 1.9) + (st.critDmg || 0);
   return h.mult * (1 + (st.dmg || 0) + .7*(st.boss || 0) + .2*(st.adds || 0) + .2*(st.stagger || 0) + .5*(st.pierce || 0)*(1 - (c.role === 'healer' ? 1 : 0)))
@@ -245,6 +256,7 @@ function spawnFoe(run, kind, x, y, room, o){
     hp = k.hp * grade * (1 + .3*run.dep) * P.off * tune(k.kit, 'hp'); sc = grade * (1 + .15*run.dep) * P.def * tune(k.kit, 'dmg');
     o.p0 = P; f0gear = P.adds;
   }
+  if (run.useSkills){ const t = Math.max(0, Math.min(1, (SKILL_TUNE.fadeLv - (run.level || 1)) / 45)); hp *= 1 + SKILL_TUNE.foeHp*t; sc *= 1 + SKILL_TUNE.foeDmg*t; }      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
     hp: Math.round(hp), maxHp: Math.round(hp), scale: sc, cd: run.r.range(0, 1), cd2: 4, alive: true, aware: !!o.aware, facing: -1,
     boss: !!o.boss, elite: !!o.elite, lt: !!o.lt, kit: k.kit, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0};
@@ -519,12 +531,16 @@ function hurt(run, src, tgt, amount, kind){
     if (run.foes.some(q => q.alive && q !== src && q.affixes && q.affixes.includes('commander') && dist(q, src) < 5)) amount *= 1.15; }
   // the weather: rain damps fire and ash feeds it (and the Cult), wind spoils arrows
   if (!raw && run.wx){ const X = run.wx; if (kind === 'fire' || (src && src.k && src.k.el === 'fire')) amount *= X.fire; if (kind === 'shot') amount *= X.shot; if (src && src.k && src.k.fam === 'cultist' && tgt.team === 0) amount *= X.cult; }
+  // skills: the party's damage buffs, a marked foe, the party's guard
+  if (!raw && hero && hero.buffs) amount *= 1 + buffV(run, hero, 'dmg');
+  if (!raw && tgt.team === 1 && tgt.vuln && tgt.vuln.until > run.t) amount *= 1 + tgt.vuln.v;
+  if (tgt.team === 0 && tgt.buffs) amount *= 1 - Math.min(.5, buffV(run, tgt, 'dr'));
   if (tgt.team === 1 && tgt.k) tgt.lastHit = run.t;
   // a raid on the hall: the guild fights on ground it knows (HOME), and each defender's first blow comes from cover
   if (run.raid && !raw){ if (hero){ amount *= homeOf(run, hero); if (hero.ambush){ hero.ambush = false; amount *= AMBUSH_BY[hero.post] || AMBUSH; tgt.cd = Math.max(tgt.cd || 0, .8);
       if (!run.raid.ambushed){ run.raid.ambushed = true; logLine(run, `Ambush! ${hero.name} strikes from cover.`, 'gold'); } } }
     else if (tgt.team === 0) amount /= homeOf(run, tgt); }                       // a hero above the dungeon's level hits harder, one below softer
-  const arm = tgt.team === 0 ? Math.min(.6, (k.armour || 0) + stat(tgt, 'armour')) : (k.armour || 0) * (1 - Math.min(.6, stat(hero, 'pierce')));
+  const arm = tgt.team === 0 ? Math.min(.6, (k.armour || 0) + stat(tgt, 'armour') + buffV(run, tgt, 'armour')) : (k.armour || 0) * (1 - Math.min(.6, stat(hero, 'pierce')));
   let dmg = raw ? Math.round(amount) : Math.max(1, Math.round(amount * (1 - arm)));
   let blocked = false, crit = false;
   if (raw && tgt.team === 0 && kind === 'rot' && has(tgt, 'mantle')) dmg = Math.round(dmg*.5);
@@ -609,6 +625,7 @@ function shoot(run, src, tgt, kind, dmg, aoe){
 
 function heroAct(run, h, foesNear){
   const c = CLASSES[h.cls];
+  for (const q of h.skills || []) q.cdT -= DT; h.skG = (h.skG || 0) - DT;
   h.cd -= DT; h.cd2 -= DT; h.cd3 -= DT; h.bashCD -= DT; h.pinCD -= DT; h.burstCD -= DT; h.cleanseCD -= DT; h.wardCD -= DT;
   if (h.wardT > 0){ h.wardT -= DT; if (h.wardT <= 0) h.ward = 0; }
   h.rooted = false;
@@ -665,6 +682,7 @@ function heroAct(run, h, foesNear){
     else tgt = list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];
   }
   h.target = tgt;
+  if (h.skills && h.skills.length && skillStep(run, h, tgt, foesNear, allies)) return true;
   const dd = dist(h, tgt), sees = los(run.d, h.x, h.y, tgt.x, tgt.y);
   // the back line picks its own ground: in range, out of reach, near the tank, out of marked areas
   const moved = c.role !== 'tank' && !cage ? backline(run, h, c, tgt, foesNear) : false;
@@ -679,7 +697,7 @@ function heroAct(run, h, foesNear){
       if (tgt.stagger > 0) say(run, h, 'burst'); shoot(run, h, tgt, 'fireball', roll(run, c.dmg) * h.mult * 3.2, 1.6); run.events.push({type: 'emberlance', id: h.id}); return true; }
   }
   if (h.cd <= 0){
-    h.cd = c.rate * (.9 + run.r()*.2) / (1 + stat(h, 'aspd') + (has(h, 'endless') ? .15 : 0));
+    h.cd = c.rate * (.9 + run.r()*.2) / (1 + stat(h, 'aspd') + buffV(run, h, 'aspd') + (has(h, 'endless') ? .15 : 0));
     const dmg = roll(run, c.dmg) * h.mult;
     if (c.proj){ shoot(run, h, tgt, c.proj, dmg, c.aoe); h.anim.cast = .35; }
     else { h.anim.atk = .3; hurt(run, h, tgt, dmg, 'melee'); run.events.push({type: 'swing', id: h.id});
@@ -688,8 +706,57 @@ function heroAct(run, h, foesNear){
   }
   return true;
 }
+/* ------------------------------------------------------------------ skills (sim/skills.js holds what each one is)
+   One skill at a time, at most one every 1.2 seconds; each waits for the moment it suits (a hurt ally, a crowd, a
+   foe low enough to finish). Numbers follow the hero's own blow or heal, so they grow with gear and level. */
+const buffV = (run, h, k) => { let v = 0; for (const b of h.buffs || []) if (b.k === k && b.until > run.t) v += b.v; return v; };
+/* skill strength against the at-level tuning: damage and healing scale, cooldowns stretch (fit with the grade test) */
+export const SKILL_TUNE = {dmg: .6, heal: .6, cd: 1.3, foeHp: .2, foeDmg: .08, fadeLv: 60};
+function skillStep(run, h, tgt, foesNear, allies){
+  if (h.skG > 0) return false; const c = CLASSES[h.cls], T = SKILL_TUNE;
+  const blow = () => roll(run, c.dmg) * h.mult * (c.role === 'caster' ? 1 : 1), heal = () => roll(run, c.heal || [40, 60]) * (.55 + .45*h.mult) * (h.lvF || 1) * (1 + stat(h, 'heal'));
+  const kindOf = c.role === 'caster' ? 'fire' : c.proj ? 'shot' : 'melee', reach = (c.proj ? 6 : c.range + .4), near = foesNear.filter(f => f.alive && f.kind !== 'cage');
+  const hurtAllies = allies.filter(a => a.hp < a.maxHp*.8 && dist(h, a) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp);
+  for (const q of h.skills){
+    if (q.kind === 'passive' || q.cdT > 0) continue; const P = q.power*q.rm*(q.kind === 'heal' || q.kind === 'hot' || q.kind === 'beacon' || q.kind === 'last' || q.kind === 'ward' || q.kind === 'wardall' ? T.heal : q.kind === 'buff' || q.kind === 'mark' || q.kind === 'stun' || q.kind === 'leap' ? 1 : T.dmg), inReach = tgt && tgt.kind !== 'cage' && dist(h, tgt) <= reach && los(run.d, h.x, h.y, tgt.x, tgt.y);
+    let used = false;
+    if (q.kind === 'strike' && inReach && (!q.below || tgt.hp < tgt.maxHp*q.below)){ hurt(run, h, tgt, blow()*P*(q.undead && tgt.k && tgt.k.fam === 'undead' ? q.undead : 1), kindOf); used = true; }
+    else if (q.kind === 'splash' && inReach){ const dm = blow()*P; hurt(run, h, tgt, dm, kindOf); for (const f of near) if (f !== tgt && dist(f, tgt) < 1.4) hurt(run, h, f, dm, kindOf); used = true; }
+    else if (q.kind === 'chain' && inReach){ const dm = blow()*P; hurt(run, h, tgt, h.cls === 'ranger' ? dm/q.power : dm, kindOf); let last = tgt; const hit = new Set([tgt]);
+      for (let n = 0; n < (q.n || 1); n++){ const nx = near.filter(f => !hit.has(f) && dist(f, last) < 4).sort((a, b) => dist(a, last) - dist(b, last))[0]; if (!nx) break; hit.add(nx); hurt(run, h, nx, dm, kindOf); last = nx; } used = hit.size > 1 || h.cls !== 'ranger'; }
+    else if (q.kind === 'whirl'){ const R = q.r || 1.8, hit = near.filter(f => dist(h, f) < R); if (hit.length >= (q.r ? 2 : 2) || (hit.length && hit.some(f => f.kit))){ const dm = blow()*P; for (const f of hit){ hurt(run, h, f, dm, kindOf); if (q.stun) f.stunT = run.t + (f.kit ? q.stun*.3 : q.stun); } used = true; } }
+    else if (q.kind === 'blast' && inReach){ const R = q.r || 1.6, hit = near.filter(f => dist(f, tgt) < R); if (hit.length >= 2 || tgt.kit){ const dm = blow()*P; for (const f of hit) hurt(run, h, f, dm, kindOf); used = true; } }
+    else if (q.kind === 'multi'){ const hit = near.filter(f => dist(h, f) <= reach && los(run.d, h.x, h.y, f.x, f.y)).slice(0, q.n || 3); if (hit.length >= 2){ const dm = blow()*P; for (const f of hit) hurt(run, h, f, dm, kindOf); used = true; } }
+    else if (q.kind === 'buff' && near.length && !allies.some(a => (a.buffs || []).some(b => b.k === q.k && b.until > run.t))){ for (const a of allies) if (dist(h, a) < 7) a.buffs.push({k: q.k, v: P, until: run.t + (q.dur || 6)}); used = true; }
+    else if (q.kind === 'ward' && h.hp < h.maxHp*.7 && near.length){ h.ward = Math.round((h.ward || 0) + h.maxHp*P); h.wardT = 4; run.events.push({type: 'ward', id: h.id}); used = true; }
+    else if (q.kind === 'wardall' && hurtAllies.length){ for (const a of allies) if (dist(h, a) < 6){ a.ward = Math.round((a.ward || 0) + a.maxHp*P); a.wardT = 4; run.events.push({type: 'ward', id: a.id}); } used = true; }
+    else if (q.kind === 'mark' && inReach && !(tgt.vuln && tgt.vuln.until > run.t) && (tgt.kit || tgt.hp > tgt.maxHp*.4)){ tgt.vuln = {v: P, until: run.t + (q.dur || 6)}; used = true; }
+    else if (q.kind === 'stun' && inReach && !(tgt.stunT > run.t)){ tgt.stunT = run.t + (tgt.kit ? q.power*.3 : q.power); used = true; }
+    else if (q.kind === 'dot' && inReach){ tgt.dots = tgt.dots || []; tgt.dots.push({dps: blow()*P/4, until: run.t + 4, src: h.id}); used = true; }
+    else if (q.kind === 'dash' && tgt && tgt.kind !== 'cage' && dist(h, tgt) > 2 && dist(h, tgt) < 6 && los(run.d, h.x, h.y, tgt.x, tgt.y)){ const d0 = dist(h, tgt), nx = tgt.x + (h.x - tgt.x)/d0*.9, ny = tgt.y + (h.y - tgt.y)/d0*.9;
+      if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny)){ h.x = nx; h.y = ny; hurt(run, h, tgt, blow()*P, 'melee'); if (!tgt.kit) tgt.stunT = run.t + .8; used = true; } }
+    else if (q.kind === 'leap'){ const f = near.find(z => !KF(z).proj && dist(h, z) < 1.3); if (f){ const d0 = Math.max(.01, dist(h, f));
+      for (const k of [1, .7, .45]){ const nx = h.x + (h.x - f.x)/d0*q.power*k, ny = h.y + (h.y - f.y)/d0*q.power*k; if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny)){ h.x = nx; h.y = ny; h.path = null; used = true; break; } } } }
+    else if (q.kind === 'heal' && (hurtAllies.length >= 2 || (hurtAllies[0] && hurtAllies[0].hp < hurtAllies[0].maxHp*.5))){ const n = Math.round(heal()*P); for (const a of allies) if (dist(h, a) < 5){ a.hp = Math.min(a.maxHp, a.hp + n); run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); }
+      if (q.burn) for (const f of near) if (dist(h, f) < 3) hurt(run, h, f, blow()*q.burn*q.rm, 'fire'); used = true; }
+    else if (q.kind === 'hot' && hurtAllies.length){ const a = hurtAllies[0]; a.dots = a.dots || []; a.dots.push({hps: heal()*P/5, until: run.t + 5, src: h.id}); used = true; }
+    else if (q.kind === 'beacon' && hurtAllies[0] && hurtAllies[0].hp < hurtAllies[0].maxHp*.45){ const a = hurtAllies[0], n = Math.round(a.maxHp*P); a.hp = Math.min(a.maxHp, a.hp + n); run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); used = true; }
+    else if (q.kind === 'last' && h.hp < h.maxHp*.3){ const n = Math.round(h.maxHp*P); h.hp = Math.min(h.maxHp, h.hp + n); run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id, src: h.id}); used = true; }
+    if (used){ q.cdT = q.cd*T.cd*cdMul(h); h.skG = 1.2; h.anim.cast = .4; run.events.push({type: 'skill', id: h.id, name: q.name});
+      const act = q.kind !== 'buff' && q.kind !== 'ward' && q.kind !== 'mark' && q.kind !== 'wardall' && q.kind !== 'leap' && q.kind !== 'hot' && q.kind !== 'last';
+      if (act) h.cd = Math.max(h.cd, c.rate*(.9 + run.r()*.2) / (1 + stat(h, 'aspd') + buffV(run, h, 'aspd')));      // a skill takes the place of the next swing
+      return q.kind !== 'buff' && q.kind !== 'ward' && q.kind !== 'mark' && q.kind !== 'wardall' && q.kind !== 'leap' && q.kind !== 'hot' && q.kind !== 'last'; }
+  }
+  return false;
+}
+/* bleeds and burns on foes, heals over time on heroes, a tick at a time */
+function skillFx(run){
+  for (const f of run.foes) if (f.alive && f.dots && f.dots.length){ f.dots = f.dots.filter(d => d.until > run.t); for (const d of f.dots) if (d.dps){ const src = run.heroes.find(q => q.id === d.src); f.dotAcc = (f.dotAcc || 0) + d.dps*DT; if (f.dotAcc >= 1){ const n = Math.floor(f.dotAcc); f.dotAcc -= n; hurt(run, src, f, n, 'rot2'); } } }
+  for (const h of run.heroes) if (h.alive && !h.downed && h.dots && h.dots.length){ h.dots = h.dots.filter(d => d.until > run.t); for (const d of h.dots) if (d.hps){ h.hotAcc = (h.hotAcc || 0) + d.hps*DT; if (h.hotAcc >= 1){ const n = Math.floor(h.hotAcc); h.hotAcc -= n; h.hp = Math.min(h.maxHp, h.hp + n); } } }
+}
 function foeAct(run, f){
   if (f.kind === 'cage'){ cageStep(run, f); return; }
+  if (f.stunT && f.stunT > run.t) return;                                  // snared or staggered by a skill
   const k = KF(f); f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'thorns'); if (!f.alive) return; }
   const heroes = standing(run); if (!heroes.length) return;
@@ -1251,6 +1318,7 @@ export function step(run){
   if (!fighting && run.busy) campStep(run, heroes);
   else if (!fighting) walkStep(run, heroes);
   talkStep(run, fighting);
+  skillFx(run);
   for (const f of run.foes) if (f.alive) foeAct(run, f);
   if (run.zones.length || heroes.some(h => h.rot)) zoneStep(run);
   run.foes = run.foes.filter(f => f.alive || f.kind !== 'cage');

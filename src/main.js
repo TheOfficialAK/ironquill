@@ -6,7 +6,7 @@ import { ready } from './gfx/draw.js';
 import { newRun, step, DT, newRaid, raidStep } from './sim/run.js';
 import { WorldView } from './view/world.js';
 import { Hud } from './view/hud.js';
-import { HallMap } from './view/hallmap.js';
+import { HallMap, daylight } from './view/hallmap.js';
 import { RealmMap } from './view/realmmap.js';
 import { Cloud } from './net/cloud.js';
 import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
@@ -221,7 +221,7 @@ function layout(){
   const dpr = window.devicePixelRatio || 1, cw = window.innerWidth, ch = window.innerHeight;
   const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
   canvas.width = W; canvas.height = H; canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
-  const ws = Math.max(2, Math.round(W / 390)), us = Math.max(2, Math.round(W / 293));   // world: a wide bird's-eye view; UI keeps its size
+  const ws = Math.max(2, Math.round(W / 390)), us = Math.max(2, Math.round(W / 293)) * UI_SCALE;   // world: a wide bird's-eye view; the UI at 0.8 of its old size (more fits on one page)
   world.width = Math.ceil(W / ws); world.height = Math.ceil(H / ws);
   ui.width = Math.ceil(W / us); ui.height = Math.ceil(H / us);
   dev = {W, H, ws, us, dpr};
@@ -237,10 +237,11 @@ function layout(){
 /* zoom: each scene keeps its own, as a multiple of the base world scale, between its limits. While fingers pinch it
    follows them smoothly; let go and it eases to the nearest step where a world pixel is a whole number of screen
    pixels, so the pixel art rests crisp. The realm map starts at 2x (its old close view) and can pull back to 1x. */
-const ZOOM = {run: [1, 3, 1], hall: [1, 3, 1], town: [1, 3, 1], realm: [1, 4, 2]};
+const UI_SCALE = .8, ZOOM = {run: [.8, 3, .8], hall: [.8, 3, .8], town: [.8, 3, .8], realm: [.8, 4, 1.6]};      // the scenes rest at 0.8 of their old size by default
 const zoomT = {}, zoomC = {}; for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
 const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
-const crispZ = (mode, z) => clampZ(mode, Math.max(1, Math.round(dev.ws * z)) / dev.ws);
+// rest on a whole number of screen pixels per world pixel, or on the scene's default when that is nearer
+const crispZ = (mode, z) => { const c = clampZ(mode, Math.max(1, Math.round(dev.ws * z)) / dev.ws), d0 = ZOOM[mode][2]; return Math.abs(z - d0) < Math.abs(z - c) ? d0 : c; };
 function sceneScale(mode, dt){
   if (!pinch || pinch.mode !== mode) zoomT[mode] = crispZ(mode, zoomT[mode]);
   const d = zoomT[mode] - zoomC[mode];
@@ -285,7 +286,7 @@ function frame(now){
     hallView.draw(wg, hv, 1, now / 1000); hallView.drawLabels(ug, k, ui.width); hud.tagHits = hallView.tagHits;
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
     town.sync(guild, townAway()); town.tick(guild, dt); townView.tick(dt);
-    townView.draw(wg, town.view(guild), 1, now / 1000); townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
+    const tv = town.view(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24))); townView.draw(wg, tv, 1, now / 1000); townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
     realm.tick(guild, dt * Math.max(1, speed), hour); realm.draw(wg, guild, world.width, world.height, now / 1000);

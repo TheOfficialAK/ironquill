@@ -66,6 +66,7 @@ export class WorldView {
         // in plain words: a lucky break, a near thing, or bad luck (the die icon still says it was chance)
         const txt = e.kind === 'spot' ? (e.r === 20 ? 'SHARP EYES!' : 'SPOTTED IT') : e.r === 20 ? 'LUCKY! SHRUGS IT OFF' : e.r === 1 ? 'UNLUCKY! TAKES IT ALL' : e.ok ? 'RESISTS: HALF HURT' : 'CAUGHT';
         this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: txt, roll: true, ok: e.ok, nat: e.r === 20 || e.r === 1, dx: 0, dy: 20, follow: true, life: 1.4}); }
+      else if (e.type === 'skill') this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, dx: 0, dy: 12, follow: true, life: 1.3});
       else if (e.type === 'gold') this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + e.n + 'g', gold: true, dx: 0, dy: 0});
       else if (e.type === 'floor'){ this.floorKey = -1; this.cam = null; this.dead.clear(); }
       else if (e.type === 'dmg' && e.immune){ this.nums.push({x: e.x, y: e.y, t: 0, n: 'IMMUNE', blocked: true, dx: (Math.random() - .5)*10, dy: 4}); }
@@ -291,14 +292,16 @@ export class WorldView {
 
     // ---------------- light
     const L = this.light.getContext('2d');
-    L.globalCompositeOperation = 'source-over'; L.fillStyle = run.ambient || 'rgb(74,68,88)'; L.fillRect(0, 0, W, H);
+    // the hall and the town are seen whole (no torch ring, no vignette, the light lifted); only dungeons and raids keep the dark
+    const open = !!run.home && !run.raid, lift = c => open ? c.replace(/\d+/g, v => Math.round(255 - (255 - +v)*.5)) : c;
+    L.globalCompositeOperation = 'source-over'; L.fillStyle = lift(run.ambient || 'rgb(74,68,88)'); L.fillRect(0, 0, W, H);
     L.globalCompositeOperation = 'lighter';
     // light pools in warm bands (pixel-art light, not a smooth blur); a flame's pool breathes with it
     const lamp = (x, y, r, c, a) => { const gr = L.createRadialGradient(x, y, 0, x, y, r);
       for (const [p0, p1, k] of [[0, .28, 1], [.28, .5, .72], [.5, .72, .46], [.72, .9, .22], [.9, 1, .08]]){ gr.addColorStop(p0, `rgba(${c},${a*k})`); gr.addColorStop(p1 - .001, `rgba(${c},${a*k})`); }
       gr.addColorStop(1, `rgba(${c},0)`); L.fillStyle = gr; L.save(); L.translate(x, y); L.scale(1, .62); L.translate(-x, -y); L.fillRect(x - r, y - r, r*2, r*2); L.restore(); };
     const fire = flick(now);
-    { const [x, y] = S(cx, cy), f = fire(7.7, .35); lamp(x, y - 8, 240*f, '255,214,160', Math.min(1, .94*f)); }      // the party's torches
+    if (!open){ const [x, y] = S(cx, cy), f = fire(7.7, .35); lamp(x, y - 8, 240*f, '255,214,160', Math.min(1, .94*f)); }      // the party's torches (dungeons and raids)
     for (const p of d.props) if (p.light && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); const f = fire(p.x*3.1 + p.y*1.7, p.light === 'lamp' ? .3 : 1); if (p.light === 'candle') lamp(x, y - 26, 70*f, '255,180,110', .75*f); else if (p.light === 'lamp') lamp(x, y - 34, 80*f, '255,200,130', .8*f); else if (p.light === 'hearth') lamp(x, y - 10, 110*f, '255,150,70', Math.min(1, f)); else lamp(x, y - 16, 95*f, '255,150,70', .9*f); }
     for (const f of this.fx) if (f.k === 'pray' || f.k === 'equip'){ const e = run.heroes.find(h => h.id === f.id); if (e){ const [x, y] = S(e.x, e.y); lamp(x, y - 12, 50, '255,220,140', .8*(1 - f.t/f.life)); } }
     for (const dc of d.deco) if (dc.type === 'itorch' && exp[dc.r*d.W + dc.c]){ const [x, y] = S(dc.c, dc.r), f = fire(dc.c*2.3 + dc.r*5.1); lamp(x + (dc.face === 'L' ? -8 : 10), y - 14, 70*f, '255,150,70', .75*f); }
@@ -359,10 +362,10 @@ export class WorldView {
     // floating numbers and speech bubbles
     for (const n of this.nums){ if (n.follow){ const e = (n.foe ? run.foes : run.heroes).find(h => h.id === n.id); if (e){ n.x = e.x; n.y = e.y; } }
       const L = n.life || .9, [x, y] = S(n.x, n.y); const up = (n.roll ? Math.min(n.t, .4) : n.t) * 26 + (n.dy || 0), a = n.t > L - .3 ? 1 - (n.t - (L - .3))/.3 : 1; g.globalAlpha = Math.max(0, a);
-      const col = n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
+      const col = n.skill ? '#8fd0ff' : n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
       this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a)}); g.globalAlpha = 1; }
-    // vignette
-    const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, 'rgba(7,6,10,.85)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    // vignette (dungeons and raids)
+    if (!open){ const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, 'rgba(7,6,10,.85)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits
     // the hall: a name plate on every room
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30, id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy}); }
