@@ -35,7 +35,10 @@ const S = (c, ax, ay) => ({c, ax, ay, w: c.width, h: c.height});
 /* ---------------------------------------------------------------- palettes */
 export const PAL = {
   leaf: [['#2c4a22', '#3d6a2c', '#55893a', '#79ad4e'], ['#284020', '#355a28', '#4a7a32', '#6a9a42'], ['#3a4a22', '#566a2c', '#76883a', '#9aa652'],
-    ['#5a3a1a', '#8a5222', '#b8722c', '#dca050'], ['#2a3a28', '#3a5236', '#4e6a46', '#6a8658']],
+    ['#5a3a1a', '#8a5222', '#b8722c', '#dca050'], ['#2a3a28', '#3a5236', '#4e6a46', '#6a8658'],
+    // 5 birch (light, airy), 6 autumn red, 7 autumn gold, 8 willow (yellow-green), 9 frosted, 10 russet (bracken, dry scrub)
+    ['#365a24', '#4f7e2e', '#70a042', '#9cc65e'], ['#4a1a14', '#7a2a1c', '#a8422a', '#d26c3a'], ['#5a4414', '#8a6c1e', '#b8962c', '#e2c452'],
+    ['#30421e', '#486226', '#648432', '#88a648'], ['#3e4e46', '#5e7068', '#8ea29c', '#e6eef4'], ['#4a2e18', '#70462a', '#8e6036', '#aa7a46']],
   pine: [['#1c3424', '#24442e', '#2f5a3a', '#40724a'], ['#1e3030', '#284040', '#365652', '#4a6e64']],
   rock: ['#3e3a46', '#57525f', '#78727e', '#9c96a2', '#c0bac4'], snow: ['#b8c2d6', '#d8dfee', '#f2f5fb', '#ffffff'],
   ash: ['#2e2a28', '#45403b', '#5e5750', '#7a7166'], trunk: ['#3a2416', '#5a3a22'],
@@ -97,6 +100,145 @@ export function reeds(v){
 }
 export function flowers(v){ return memo(`f${v}`, () => { const r = rnd(v + 9), c = cv(8, 5), g = c.getContext('2d'), cols = ['#f0e070', '#e86a8a', '#ffffff', '#a080e0'];
   for (let k = 0; k < 5; k++){ g.fillStyle = '#3d6a2c'; const x = Math.floor(r()*7), y = 1 + Math.floor(r()*3); g.fillRect(x, y + 1, 1, 1); g.fillStyle = cols[(v + k) % 4]; g.fillRect(x, y, 1, 1); } return S(c, 4, 4); }); }
+
+/* ---------------------------------------------------------------- more trees and undergrowth (28 Oct: "more variety
+   including tree types"). Same hand as tree(): a dark outline, three or four tones lit from the upper left; the map
+   adds the soft light (litOf) and the cast shadow (shadowOf) as it does for every sprite. */
+/* a leafy crown of round clumps (tree()'s way), with the shade speckled low and to the right */
+function crown(g, r, ax, cy, clumps, P){
+  clumps.sort((a, b) => a[1] - b[1]);
+  for (const [ox, oy, rr] of clumps){ disc(g, ax + ox, cy + oy, Math.round(rr), P[1]); disc(g, ax + ox - 1, cy + oy - 1, Math.max(1, Math.round(rr - 1.2)), P[2]); disc(g, ax + ox - rr*.35, cy + oy - rr*.4, Math.max(1, Math.round(rr*.4)), P[3]); }
+  for (const [ox, oy, rr] of clumps){ for (let k = 0; k < rr*1.3; k++){ const a = r()*Math.PI*2, d = r()*rr*.8; px(g, Math.round(ax + ox + Math.cos(a)*d + rr*.35), Math.round(cy + oy + Math.sin(a)*d + rr*.35), P[0]); } }
+}
+/* an oak: a short stout trunk with a root flare and spreading limbs under a broad, low, lumpy crown */
+export function oak(size, pal, v){
+  return memo(`~oak${size}|${pal}|${v}`, () => {
+    const r = rnd(v*6271 + size*53 + pal*17), R = [4, 5, 6][size], H = [8, 10, 12][size], w = R*5 + 8, h = H + R*2 + 6, c = cv(w, h), g = c.getContext('2d'), P = PAL.leaf[pal];
+    const ax = Math.floor(w/2), ay = h - 3, top = ay - H + 2;
+    g.fillStyle = PAL.trunk[0]; g.fillRect(ax - 1, top, 3, ay - top); g.fillRect(ax - 2, ay - 1, 5, 1); g.fillStyle = PAL.trunk[1]; g.fillRect(ax - 1, top, 1, ay - top - 1);
+    for (let i = 1; i <= 2 + size; i++){ px(g, ax - 1 - i, top + 3 - i, PAL.trunk[0]); px(g, ax + 1 + i, top + 2 - i, PAL.trunk[0]); }
+    const cy = ay - H - 1, clumps = [[0, 0, R]];
+    for (let i = 0; i < 5 + size; i++){ const a = r()*Math.PI*2; clumps.push([Math.cos(a)*R*1.2, Math.sin(a)*R*.42 + R*.05, R*(.5 + r()*.3)]); }
+    crown(g, r, ax, cy, clumps, P);
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* a birch: a slim white trunk with black marks, seen through a light, airy, upright crown of small clumps;
+   pal 5 green, 7 autumn gold, 9 frosted (with snow on its upper twigs) */
+export function birch(size, pal, v){
+  return memo(`~birch${size}|${pal}|${v}`, () => {
+    const r = rnd(v*4447 + size*19 + pal*7), H = [11, 14, 17][size], R = [3, 3, 4][size], w = R*4 + 8, h = H + R*2 + 7, c = cv(w, h), g = c.getContext('2d'), P = PAL.leaf[pal], frost = pal === 9;
+    const ax = Math.floor(w/2), ay = h - 3, cy = ay - H, bark = ['#2a2622', '#9e9a92', '#e6e2d6'];
+    const trunk = (y0, y1, all) => { for (let y = y0; y < y1; y++){ if (!all && r() < .55) continue; px(g, ax, y, bark[2]); if (all || r() < .5) px(g, ax + 1, y, bark[1]); if ((y*7 + v) % 5 === 0) px(g, ax + (y & 1), y, bark[0]); } };
+    trunk(cy - R, ay, true);
+    // the crown: an upright oval of small clumps with gaps between them
+    const n = 7 + size*3, clumps = [];
+    for (let i = 0; i < n; i++){ const a = r()*Math.PI*2, d = Math.sqrt(r()); clumps.push([Math.cos(a)*R*1.15*d, Math.sin(a)*R*1.7*d - R*.2, 1 + r()*1.3]); }
+    clumps.sort((a, b) => a[1] - b[1]);
+    for (const [ox, oy, rr] of clumps){ disc(g, ax + ox, cy + oy, Math.round(rr), P[1]); px(g, Math.round(ax + ox - rr*.4), Math.round(cy + oy - rr*.5), P[2]); if (rr > 1.6) px(g, Math.round(ax + ox - 1), Math.round(cy + oy - 1), P[3]);
+      if (frost) px(g, Math.round(ax + ox), Math.round(cy + oy - rr), PAL.snow[3]); }
+    for (let k = 0; k < n; k++) px(g, Math.round(ax + (r() - .3)*R*2), Math.round(cy + (r() - .2)*R*2.4), P[0]);
+    trunk(cy - R + 1, cy + R*1.6, false);      // the white trunk shows through the gaps
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* a willow: a short leaning trunk under a dome whose leaves hang in long curtains nearly to the ground */
+export function willow(size, v, pal = 8){
+  return memo(`~willow${size}|${v}|${pal}`, () => {
+    const r = rnd(v*3307 + size*41 + pal), R = [4, 5, 6][size], H = [9, 11, 13][size], w = R*2 + 12, h = H + R + 7, c = cv(w, h), g = c.getContext('2d'), P = PAL.leaf[pal];
+    const ax = Math.floor(w/2), ay = h - 3, cy = ay - H, lean = v % 2 ? 1 : -1;
+    g.fillStyle = PAL.trunk[0]; for (let y = cy; y < ay; y++){ const o = Math.round((ay - y)/H*lean*1.5); g.fillRect(ax - 1 + o, y, 2, 1); } g.fillStyle = PAL.trunk[1]; g.fillRect(ax - 1, ay - 4, 1, 4);
+    // the dome
+    for (const ox of [-R*.45, R*.45]) disc(g, ax + ox, cy, Math.round(R*.7), P[1]);
+    disc(g, ax, cy - 1, Math.round(R*.75), P[1]); disc(g, ax - 1, cy - 2, Math.max(1, Math.round(R*.5)), P[2]);
+    // the curtains: strands falling from the dome's rim, longest at the sides, ragged at the foot; the trunk shows
+    // between them in the middle
+    for (let x = ax - R - 1; x <= ax + R + 1; x++){ const e = Math.abs(x - ax)/(R + 1), top = cy + Math.round(R*.25*(1 - e)) - 1, mid = Math.abs(x - ax) <= 1;
+      const L = Math.round((H - 1)*(mid ? .5 : .85 + e*.2)*(.78 + r()*.22)), bot = Math.min(top + L, ay - 1);
+      const col = x < ax - 1 ? ((x & 1) ? P[2] : P[3]) : mid ? P[1] : ((x & 1) ? P[1] : P[0]);
+      for (let y = top; y < bot; y++){ const out = Math.round((y - top)/H*(x < ax ? -1 : 1)*e*1.2); px(g, x + out, y, (y - top) % 4 === 3 && r() < .5 ? P[0] : col); } }
+    disc(g, ax - R*.4, cy - R*.35, Math.max(1, Math.round(R*.35)), P[3]); px(g, ax - R + 1, cy - 1, P[3]);
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* a poplar: tall and narrow, a spindle of a crown on a short trunk (along roads and round farms) */
+export function poplar(size, pal, v){
+  return memo(`~poplar${size}|${pal}|${v}`, () => {
+    const r = rnd(v*2203 + size*29 + pal*3), H = [17, 21, 25][size], W = [2, 3, 3][size], w = W*2 + 8, h = H + 5, c = cv(w, h), g = c.getContext('2d'), P = PAL.leaf[pal];
+    const ax = Math.floor(w/2), ay = h - 3, top = ay - H; g.fillStyle = PAL.trunk[0]; g.fillRect(ax, ay - 4, 1, 4);
+    for (let y = top; y < ay - 3; y++){ const t = (y - top)/(ay - 3 - top), half = Math.max(.6, W*Math.pow(Math.sin(Math.PI*(t*.88 + .08)), .7)) + (r() - .5)*.7, a = Math.round(ax - half), b = Math.round(ax + half);
+      g.fillStyle = P[1]; g.fillRect(a, y, b - a + 1, 1); g.fillStyle = P[2]; g.fillRect(a, y, Math.max(1, ax - a + (t < .5 ? 1 : 0)), 1);
+      if (r() < .45) px(g, a, y, P[3]); if (r() < .4) px(g, b, y, P[0]); if (r() < .2) px(g, Math.round(ax + (r() - .3)*half), y, P[0]); }
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* a bare tree: a forked trunk and branching limbs with no leaves. kind 0 dead and grey, 1 charred black (embers at its
+   foot), 2 winter-bare with snow on the limbs, 3 a drowned fen snag, greenish with moss */
+export function bare(size, v, kind){
+  return memo(`~bare${size}|${v}|${kind}`, () => {
+    const r = rnd(v*911 + size*7 + kind*131), H = [11, 14, 17][size], w = 16 + size*4, h = H + 6, c = cv(w, h), g = c.getContext('2d'), ax = Math.floor(w/2), ay = h - 3;
+    const col = [['#3a322c', '#5e544a'], ['#1c1816', '#36302c'], ['#3e342c', '#645a50'], ['#2e3428', '#4e5a42']][kind], tips = [];
+    // a limb: a run of pixels, then two (a charred one: one, broken) shorter limbs that stay within the upper half
+    const limb = (x, y, a, len, d, thick) => { let xx = x, yy = y;
+      for (let i = 0; i < len; i++){ xx += Math.cos(a); yy += Math.sin(a); px(g, Math.round(xx), Math.round(yy), col[0]); if (thick) px(g, Math.round(xx) - 1, Math.round(yy), col[1]); tips.push([Math.round(xx), Math.round(yy)]); }
+      if (d <= 0) return; const n = kind === 1 && r() < .6 ? 1 : 2;
+      for (let k = 0; k < n; k++){ const na = Math.max(-Math.PI*.88, Math.min(-Math.PI*.12, a + (k ? 1 : -1)*(.3 + r()*.35))); limb(xx, yy, na, Math.max(2, Math.round(len*(.62 + r()*.2))), d - 1, false); } };
+    const tH = Math.round(H*(kind === 1 ? .6 : .42)); g.fillStyle = col[0]; g.fillRect(ax - 1, ay - tH, 2, tH + 1); g.fillStyle = col[1]; g.fillRect(ax - 1, ay - tH, 1, tH);
+    if (kind === 1){ limb(ax, ay - tH, -Math.PI/2 + (r() - .5)*.6, Math.round(H*.25), 1, true); px(g, ax, ay - tH - 1, col[0]); }
+    else { const L0 = Math.round(H*.34); limb(ax, ay - tH, -Math.PI/2 - .35 - r()*.25, L0, 2, true); limb(ax, ay - tH, -Math.PI/2 + .3 + r()*.25, L0 - 1, 2, true); limb(ax, ay - tH, -Math.PI/2 + (r() - .5)*.2, L0 + 1, 1, false);
+      if (size) limb(ax + (v % 2 ? 0 : -1), ay - Math.round(tH*.6), v % 2 ? -.6 : -Math.PI + .6, 2 + size, 0, false); }
+    if (kind === 1){ g.fillStyle = '#c8501a'; if (v % 2) g.fillRect(ax - 1, ay - 2, 1, 1); g.fillStyle = '#5e5650'; g.fillRect(ax - 3, ay, 7, 1); }
+    if (kind === 2) for (const [x, y] of tips) if (r() < .5){ const d = g.getImageData(x, y - 1, 1, 1).data; if (d[3] === 0) px(g, x, y - 1, PAL.snow[3]); }
+    if (kind === 3) for (const [x, y] of tips) if (r() < .25) px(g, x, y, '#5e6e42');
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* a stump: sawn (a pale ring on top) or charred (black, jagged, an ember at its heart, ash round its foot) */
+export function stump(v, charred){
+  return memo(`~stump${v}|${charred ? 1 : 0}`, () => {
+    const c = cv(10, 10), g = c.getContext('2d'), ax = 5, ay = 8, H = 3 + v % 3, col = charred ? ['#1a1614', '#34302c'] : PAL.trunk;
+    if (charred){ g.fillStyle = '#4e4842'; g.fillRect(ax - 4, ay, 9, 1); }
+    g.fillStyle = col[0]; g.fillRect(ax - 2, ay - H, 4, H + 1); g.fillRect(ax - 3, ay, 1, 1); g.fillRect(ax + 2, ay, 1, 1); g.fillStyle = col[1]; g.fillRect(ax - 2, ay - H, 1, H);
+    if (charred){ px(g, ax - 1, ay - H - 1, col[0]); px(g, ax + 1, ay - H - 2, col[0]); px(g, ax + 1, ay - H - 1, col[0]); if (v % 2 === 0) px(g, ax, ay - H + 1, '#d0602a'); }
+    else { g.fillStyle = '#c8a878'; g.fillRect(ax - 2, ay - H, 4, 1); px(g, ax, ay - H, '#8a6a42'); }
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* a sapling at a wood's edge: a thin stem and a small crown (pal a leaf palette), or a little pine (pal -1) */
+export function sapling(pal, v){
+  return memo(`~sap${pal}|${v}`, () => {
+    const c = cv(9, 12), g = c.getContext('2d'), ax = 4, ay = 10, hgt = 3 + v % 2;
+    g.fillStyle = PAL.trunk[0]; g.fillRect(ax, ay - hgt, 1, hgt);
+    if (pal < 0){ const P = PAL.pine[v % 2]; poly(g, [[ax + .5, ay - hgt - 6], [ax + 3.5, ay - hgt + 1], [ax - 2.5, ay - hgt + 1]], P[1]); poly(g, [[ax + .5, ay - hgt - 6], [ax + .5, ay - hgt + 1], [ax - 2.5, ay - hgt + 1]], P[2]); }
+    else { const P = PAL.leaf[pal]; disc(g, ax, ay - hgt - 2, 2, P[1]); disc(g, ax - 1, ay - hgt - 3, 1, P[2]); px(g, ax - 1, ay - hgt - 4, P[3]); px(g, ax + 1, ay - hgt - 1, P[0]); }
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* bracken: a low spray of arching fronds, green in summer woods, russet on the hills (pal 10) */
+export function bracken(pal, v){
+  return memo(`~fern${pal}|${v}`, () => {
+    const r = rnd(v*577 + pal), c = cv(13, 8), g = c.getContext('2d'), ax = 6, ay = 6, P = PAL.leaf[pal];
+    for (let k = 0; k < 5; k++){ const dir = k < 2 ? -1 : k > 2 ? 1 : (r() < .5 ? -1 : 1), L = 3 + Math.floor(r()*3), bx = ax + (k - 2);
+      for (let i = 0; i <= L; i++){ const x = bx + dir*i, y = ay - Math.round(Math.sin(i/L*Math.PI*.8)*3.2) - (k === 2 ? 1 : 0); px(g, x, y, i < L/2 ? P[2] : P[1]); if (i > 0 && i < L) px(g, x, y + 1, i & 1 ? P[1] : P[0]); }
+      px(g, bx, ay - 2 - (k === 2 ? 1 : 0), P[3]); }
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* a flowering shrub: bloom 0 hawthorn (white), 1 dog rose (pink), 2 gorse (yellow), 3 heather (purple, low), 4 elder (cream) */
+export function shrub(bloom, v){
+  return memo(`~shrub${bloom}|${v}`, () => {
+    const r = rnd(v*389 + bloom*23), low = bloom === 3, c = cv(14, 10), g = c.getContext('2d'), ax = 7, ay = 8, P = PAL.leaf[bloom === 2 ? 1 : bloom === 3 ? 4 : 0];
+    const fl = [['#f4f0e6', '#c8c4ba'], ['#f08aa8', '#b8506a'], ['#f0d040', '#b8941e'], ['#a868c0', '#6e3a86'], ['#ece4c0', '#b8b088']][bloom];
+    const parts = low ? [[-3, -1, 2], [0, -2, 2], [3, -1, 2]] : [[-2, -3, 3], [2, -3, 3], [0, -5, 3]];
+    for (const [ox, oy, rr] of parts) disc(g, ax + ox, ay + oy, rr, P[1]);
+    for (const [ox, oy, rr] of parts) disc(g, ax + ox - 1, ay + oy - 1, Math.max(1, rr - 1), P[2]);
+    px(g, ax - 2, ay - 6, P[3]);
+    for (let k = 0; k < (low ? 9 : 11); k++){ const [ox, oy, rr] = parts[Math.floor(r()*parts.length)], a = r()*Math.PI*2, d = r()*rr, x = Math.round(ax + ox + Math.cos(a)*d), y = Math.round(ay + oy + Math.sin(a)*d*.8);
+      px(g, x, y, x < ax + 1 && y < ay - 2 ? fl[0] : fl[r() < .5 ? 0 : 1]); }
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* a rock grown over with moss on its top and lit side */
+export function mossyRock(size, v){
+  return memo(`~moss${size}|${v}`, () => {
+    const base = rock(size, v), c = cv(base.w, base.h), g = c.getContext('2d'); g.drawImage(base.c, 0, 0);
+    const im = g.getImageData(0, 0, c.width, c.height), d = im.data, r = rnd(v*53 + size), M = [[62, 90, 36], [86, 120, 46], [118, 152, 60]];
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++){ const i = (y*c.width + x)*4; if (d[i + 3] < 200 || (d[i] < 40 && d[i + 1] < 30)) continue;      // skip the outline
+      const up = y < base.ay - (base.ay - 1)*.45 || (i >= c.width*4 && d[i - c.width*4 + 3] < 200); if (!(up || (x < base.ax - 1 && r() < .35))) continue; if (r() < .25) continue;
+      const m = M[y < base.ay*.5 ? 2 : x < base.ax ? 1 : 0]; d[i] = m[0]; d[i + 1] = m[1]; d[i + 2] = m[2]; }
+    g.putImageData(im, 0, 0); return S(c, base.ax, base.ay); });
+}
 /* a mountain: a massif of two or three ragged peaks, each with a lit face and a shadowed face split by a ridge,
    gullies down the faces, and snow over the upper part that follows the rock */
 function peak(g, cx, base, W, H, r, snowLine){

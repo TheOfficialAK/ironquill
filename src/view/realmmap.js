@@ -222,6 +222,9 @@ class World {
     const KINDS = ['sea', 'sand', 'farm', 'wood', 'hills', 'marsh', 'ash', 'peaks', 'pines'], KI = Object.fromEntries(KINDS.map((k, i) => [k, i]));
     this.KINDS = KINDS;
     this.biome = (x, y) => base(x, y);
+    // the region a point belongs to, reckoned as makeBiome does (for the scenery: which trees grow where)
+    this.regionAt = (x, y) => { const lx = x - VX, ly = y - VY, edge = (n(x/50 + 4, y/50, 2) - .5)*60; if (lx > -20 + edge && lx < 660 + edge && ly > -40 + edge && ly < 1140) return 'vellmarch';
+      let best = 'heartland', bs = -9; for (const [id, R] of RG){ const s = 1 - Math.hypot(x - R.at[0], y - R.at[1])/(R.reach*1.25) + (n(x/240 + id.length, y/240, 3) - .5)*.5; if (s > bs){ bs = s; best = id; } } return best === 'vellmarch' ? 'heartland' : best; };
     // sites keep their own ground round them, so a marsh crypt sits in a fen and a peak gate in the mountains
     const T2B = {farm: 'farm', wood: 'wood', marsh: 'marsh', hills: 'hills', ash: 'ash', peaks: 'peaks'};
     const DRY = {vellmarch: 'farm', heartland: 'farm', gloamfen: 'farm', cinder: 'ash', frostspine: 'hills'};
@@ -365,22 +368,93 @@ class World {
     const ox = minIX - PADX, oy = minIY - PADT, place = (x, y, s, d) => items.push({x, y, s, d: d == null ? x + y : d});
     const blockedAt = (x, y, m) => { for (const z of zones) if (Math.hypot(x - z.x, y - z.y) < z.r + m) return true; for (const s of SITES) if (!s.gone && Math.hypot(x - s.x, y - s.y) < 26 + m) return true; for (const p of PLACES) if (p.dyn && Number.isFinite(p.x) && Math.hypot(x - p.x, y - p.y) < 34 + m) return true;
       for (const [x1, y1, x2, y2] of roads) if (segDist(x, y, x1, y1, x2, y2) < 5 + m) return true; for (const [x1, y1, x2, y2, w] of rivers) if (segDist(x, y, x1, y1, x2, y2) < w + 4 + m) return true; return this.lakeAt(x, y) < 1.15; };
-    const Gc = 7;
+    const Gc = 7, regionAt = this.regionAt;
+    // which trees grow where (28 Oct, "more variety including tree types"). Woods grow in groves: the land is split into
+    // irregular patches (a warped grid of seeded centres), each of one kind of tree and one age, and where two groves
+    // meet their trees mix. The kinds follow the region and the ground: oak, beech and birch with stands of pine in the
+    // lowland woods, willow carrs and alder in the fen and along the water, spruce and frosted birch in the Frostspine,
+    // pines thinning to dead and charred trees into the Cinder Reach; autumn colour in a few lowland woods. A wood's
+    // margin is younger and thinner (saplings, bracken, flowering shrubs); poplars line some roads near villages.
+    const GV = 46, grove = (x, y) => { const wx = x + (n2(x/34 + 50, y/34, 2) - .5)*30, wy = y + (n2(x/34, y/34 + 50, 2) - .5)*30, gi = Math.floor(wx/GV), gj = Math.floor(wy/GV);
+      let d1 = 1e9, d2 = 1e9, k1 = 0, k2 = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++){ const a = gi + di, b = gj + dj, cx = (a + hsh(a, b, 61))*GV, cy = (b + hsh(b, a, 62))*GV, d = (wx - cx)**2 + (wy - cy)**2;
+        if (d < d1){ d2 = d1; k2 = k1; d1 = d; k1 = a*7919 + b; } else if (d < d2){ d2 = d; k2 = a*7919 + b; } }
+      return Math.sqrt(d2) - Math.sqrt(d1) < 8 && hsh(Math.floor(x), Math.floor(y), 63) < .45 ? k2 : k1; };
+    const pick = (list, u) => { let t = 0; for (const e of list) t += e[1]; u *= t; for (const e of list){ u -= e[1]; if (u < 0) return e[0]; } return list[0][0]; };
+    const lowland = reg => reg === 'heartland' || reg === 'vellmarch';
+    const leafPal = (x, y, h, reg, green) => lowland(reg) && n(x/260 + 70, y/260 + 70, 2) > .63 ? (h < .3 ? 3 : h < .5 ? 6 : h < .74 ? 7 : green) : green;      // a few woods have turned
+    const snowyAt = (reg, y) => reg === 'frostspine' ? y < 1700 : reg !== 'cinder' && y < 1100;
+    const TREE = {
+      oak: (sz, v, x, y, h, reg) => A.oak(sz, leafPal(x, y, h, reg, v & 1), v),
+      broad: (sz, v, x, y, h, reg) => A.tree(sz, leafPal(x, y, h, reg, h < .6 ? 1 : 0), v),
+      birch: (sz, v, x, y, h, reg) => A.birch(sz, reg === 'frostspine' && snowyAt(reg, y) ? 9 : leafPal(x, y, h, reg, 5) === 5 ? 5 : 7, v),
+      pine: (sz, v, x, y, h, reg) => A.pine(sz, h < .4 ? 0 : 1, v, snowyAt(reg, y)),
+      willow: (sz, v) => A.willow(sz, v),
+      alder: (sz, v) => A.tree(sz, 4, v),
+      dead: (sz, v, x, y, h, reg) => A.bare(sz, v, reg === 'gloamfen' ? 3 : reg === 'frostspine' ? 2 : 0),
+      poplar: (sz, v, x, y, h, reg) => A.poplar(sz, leafPal(x, y, h, reg, 0) === 0 ? 0 : 7, v)
+    };
+    const WOODS = {vellmarch: [['oak', 3], ['broad', 3], ['birch', 1.5], ['pine', 1]], heartland: [['oak', 4], ['broad', 3], ['birch', 1.5], ['pine', 1]],
+      gloamfen: [['willow', 4], ['alder', 3], ['birch', 1], ['dead', 1]], frostspine: [['pine', 5], ['birch', 2]], cinder: [['pine', 5], ['dead', 1]]};
+    const WET = [['willow', 4], ['alder', 2], ['birch', 1]];
+    const groveTree = (x, y, h, h3, v, reg, list, edge) => { const key = grove(x, y), age = hsh(key, 65, 6);
+      const sp = hsh(Math.floor(x), Math.floor(y), 66) > .92 ? pick(list, hsh(Math.floor(y), Math.floor(x), 67)) : pick(list, hsh(key, 64, 5));      // the odd stranger in a grove
+      let sz = age < .22 ? (h3 < .6 ? 0 : 1) : age > .7 ? (h3 < .3 ? 1 : 2) : (h3 < .25 ? 0 : h3 < .7 ? 1 : 2); if (edge) sz = Math.min(sz, 1);
+      return {sp, s: TREE[sp](sz, v, x, y, h, reg)}; };
+    const wetRivers = near(this.rivers, 24), wetLakes = LAKES.filter(([lx, ly, rx, ry]) => lx + rx*1.6 > X0 && lx - rx*1.6 < X0 + CH && ly + ry*1.6 > Y0 && ly - ry*1.6 < Y0 + CH);
+    const wetAt = (x, y) => { for (const [lx, ly, rx, ry] of wetLakes) if (Math.hypot((x - lx)/rx, (y - ly)/ry) < 1.45) return true; for (const [x1, y1, x2, y2, w] of wetRivers) if (segDist(x, y, x1, y1, x2, y2) < w + 13) return true; return false; };
+    const nearK = (x, y, d, k) => kAt(x + d, y) === k || kAt(x - d, y) === k || kAt(x, y + d) === k || kAt(x, y - d) === k;
+    const farmsteads = PL.hits.filter(q => q.kind === 'village' && Math.abs(q.x - X0 - CH/2) < CH/2 + q.R + 40 && Math.abs(q.y - Y0 - CH/2) < CH/2 + q.R + 40);
+    // poplar avenues along some roads on the way into villages and towns, and here and there in open country: one side
+    // or both, by the stretch of road
+    const avenue = [];
+    for (const [x1, y1, x2, y2] of roads){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 30) continue; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, hs = hsh(Math.round(x1 + x2), Math.round(y1 + y2), 69);
+      if (hs > .55) continue; const sides = hs < .2 ? [-1, 1] : hs < .38 ? [-1] : [1];
+      for (let t = 12; t < L - 12; t += 12) for (const sd of sides){ const x = x1 + ux*t - uy*sd*8, y = y1 + uy*t + ux*sd*8; if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
+        if (!PL.hits.some(q => Math.hypot(x - q.x, y - q.y) < q.R + 80) && n(x/150 + 90, y/150 + 40, 2) < .7) continue;
+        const hp = hsh(Math.round(x), Math.round(y), 68); if (hp < .14 || kAt(x, y) !== 'farm' || blockedAt(x, y, 0)) continue;      // a gap here and there
+        avenue.push([x, y]); place(x, y, TREE.poplar(hp < .6 ? 1 : 2, Math.floor(t) % 6, x, y, hp, regionAt(x, y))); } }
     for (let j = Math.floor(Y0/Gc); j < (Y0 + CH)/Gc; j++) for (let i = Math.floor(X0/Gc); i < (X0 + CH)/Gc; i++){
       const h = hsh(i, j, this.seed), x = i*Gc + hsh(i, j, 11)*Gc, y = j*Gc + hsh(j, i, 12)*Gc; if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
       const kind = kAt(x, y), v = Math.floor(hsh(i, j, 13)*6);
       if (kind === 'sea' || kind === 'sand') { if (kind === 'sand' && h < .03) place(x, y, A.rock(0, v)); continue; }
       if (kind === 'marsh' && n2(x/22, y/22, 2) > .58) { if (h < .3) place(x, y, A.reeds(v)); continue; }
       if (blockedAt(x, y, 0)) continue;
-      if (kind === 'wood'){ if (h < .78) place(x, y, h < .12 ? A.pine(1, 0, v) : A.tree(h < .5 ? 1 : h < .7 ? 2 : 0, h < .6 ? 1 : 0, v)); else if (h < .86) place(x, y, A.bush(1, v)); }
+      if (avenue.length && avenue.some(([qx, qy]) => Math.abs(qx - x) < 5 && Math.abs(qy - y) < 5)) continue;
+      const h3 = hsh(j, i, 15), reg = regionAt(x, y);
+      if (kind === 'wood'){ const edge = kAt(x + 12, y) !== 'wood' || kAt(x - 12, y) !== 'wood' || kAt(x, y + 12) !== 'wood' || kAt(x, y - 12) !== 'wood', list = reg !== 'frostspine' && wetAt(x, y) ? WET : WOODS[reg] || WOODS.heartland;
+        if (!edge){ if (h < .78) place(x, y, groveTree(x, y, h, h3, v, reg, list, false).s); else if (h < .84) place(x, y, h3 < .5 ? A.bracken(reg === 'gloamfen' ? 4 : 0, v) : A.bush(1, v)); else if (h < .86) place(x, y, A.mossyRock(h3 < .7 ? 0 : 1, v)); }
+        else if (h < .44) place(x, y, groveTree(x, y, h, h3, v, reg, list, true).s);
+        else if (h < .6){ const sp = groveTree(x, y, h, h3, v, reg, list, true).sp; place(x, y, A.sapling(sp === 'pine' ? -1 : sp === 'birch' ? 5 : sp === 'willow' ? 8 : sp === 'alder' ? 4 : leafPal(x, y, h3, reg, 0), v)); }
+        else if (h < .68) place(x, y, h3 < .5 ? A.bracken(0, v) : A.bush(1, v));
+        else if (h < .71) place(x, y, A.shrub(h3 < .4 ? 0 : h3 < .7 ? 4 : 1, v)); }
       else if (kind === 'farm'){ const f = this.field(x, y);
-        if (f.k){ // hedge shrubs along a field's two near edges, the odd haystack in a reaped field, an oak at a corner
-          if ((f.u < 3 || f.v < 3) && h < .35) place(x, y, A.bush(h < .15 ? 0 : 1, v)); else if (f.k === 'wheat' && h > .985) place(x, y, A.haystack(v)); else if (f.u < 4 && f.v < 4 && h < .5) place(x, y, A.tree(1, 0, v)); }
-        else { if (h < .05) place(x, y, A.tree(h < .02 ? 2 : 1, 0, v)); else if (h < .09) place(x, y, A.bush(0, v)); else if (h < .13) place(x, y, A.flowers(v)); } }
-      else if (kind === 'hills'){ if (h < .1) place(x, y, A.pine(h < .05 ? 1 : 0, 0, v)); else if (h < .16) place(x, y, A.rock(h < .13 ? 0 : 1, v)); else if (h < .24) place(x, y, A.bush(2, v)); else if (h < .26 && n(x/50, y/50) > .55) place(x, y, A.hill(v, 2), x + y - 6); }
-      else if (kind === 'pines'){ if (h < .6) place(x, y, A.pine(h < .3 ? 1 : 2, h < .4 ? 0 : 1, v, y < 1500)); else if (h < .66) place(x, y, A.rock(1, v, y < 1500)); }
-      else if (kind === 'marsh'){ if (h < .3) place(x, y, A.reeds(v)); else if (h < .36) place(x, y, A.tree(h < .33 ? 0 : 1, h < .34 ? 2 : 4, v)); else if (h < .39) place(x, y, A.deadTree(v)); else if (h < .42) place(x, y, A.bush(4, v)); }
-      else if (kind === 'ash'){ if (h < .035) place(x, y, A.deadTree(v)); else if (h < .07) place(x, y, A.rock(h < .05 ? 0 : 1, v)); else if (h < .076){ place(x, y, A.vent(v)); const vk = Math.round(x)*8192 + Math.round(y); if (!this.ventSeen.has(vk)){ this.ventSeen.add(vk); this.vents.push([IX(x, y), IY(x, y) - 9]); } } else if (h < .09 && n2(x/40 + 5, y/40, 2) > .62) place(x, y, A.bush(2, v)); }
+        if (f.k){ // hedge shrubs along a field's two near edges (hawthorn and dog rose in flower), the odd haystack in a reaped field, a hedgerow tree at a corner
+          if ((f.u < 3 || f.v < 3) && h < .35) place(x, y, h < .035 ? A.shrub(h3 < .6 ? 0 : 1, v) : A.bush(h < .15 ? 0 : 1, v)); else if (f.k === 'wheat' && h > .985) place(x, y, A.haystack(v));
+          else if (h < .1 && wetAt(x, y)) place(x, y, A.willow(h < .04 ? 2 : 1, v));      // willows along the banks and the lake shores
+          else if (f.u < 4 && f.v < 4 && h < .5) place(x, y, TREE[h3 < .55 ? 'oak' : h3 < .82 ? 'broad' : h3 < .92 ? 'poplar' : 'birch'](h3 < .2 ? 2 : 1, v, x, y, h, reg)); }
+        else { const wet = wetAt(x, y), stead = farmsteads.some(q => { const d = Math.hypot(x - q.x, y - q.y); return d > q.R*1.05 + 2 && d < q.R*1.05 + 18; });
+          if (wet && h < .14) place(x, y, A.willow(h < .04 ? 2 : h < .09 ? 1 : 0, v));      // willows along the banks
+          else if (h < .05) place(x, y, TREE[h3 < .6 ? 'oak' : h3 < .85 ? 'broad' : 'birch'](h < .02 ? 2 : 1, v, x, y, h, reg));
+          else if (stead && h < .066) place(x, y, TREE.poplar(h < .058 ? 1 : 2, v, x, y, h3, reg));      // poplars round the farmsteads
+          else if (h < .09) place(x, y, h3 < .3 ? A.shrub(h3 < .1 ? 1 : h3 < .2 ? 0 : 4, v) : A.bush(0, v)); else if (h < .13) place(x, y, A.flowers(v)); } }
+      else if (kind === 'hills'){
+        if (reg === 'frostspine'){ const sn = snowyAt(reg, y); if (h < .1) place(x, y, A.pine(h < .05 ? 1 : 0, 0, v, sn)); else if (h < .13) place(x, y, A.birch(h < .115 ? 1 : 0, sn ? 9 : 5, v)); else if (h < .19) place(x, y, A.rock(h < .16 ? 0 : 1, v, sn)); else if (h < .24) place(x, y, h3 < .3 ? A.bracken(10, v) : A.bush(2, v)); else if (h < .26 && n(x/50, y/50) > .55) place(x, y, A.hill(v, 2), x + y - 6); }
+        else if (reg === 'cinder'){ const burnt = nearK(x, y, 16, 'ash');
+          if (h < .07) place(x, y, burnt ? A.bare(h < .03 ? 1 : 0, v, h3 < .5 ? 1 : 0) : A.pine(h < .035 ? 1 : 0, 1, v, false)); else if (h < .1) place(x, y, A.bare(h3 < .5 ? 0 : 1, v, 0)); else if (h < .12 && burnt) place(x, y, A.stump(v, true));
+          else if (h < .18) place(x, y, A.rock(h < .15 ? 0 : 1, v)); else if (h < .24) place(x, y, h3 < .2 ? A.bracken(10, v) : A.bush(2, v)); else if (h < .26 && n(x/50, y/50) > .55) place(x, y, A.hill(v, 2), x + y - 6); }
+        else { if (h < .06) place(x, y, A.pine(h < .03 ? 1 : 0, 0, v, snowyAt(reg, y))); else if (h < .085) place(x, y, TREE.birch(h < .07 ? 1 : 0, v, x, y, h3, reg)); else if (h < .1) place(x, y, TREE.oak(0, v, x, y, h3, reg));
+          else if (h < .16) place(x, y, h3 < .4 ? A.mossyRock(h < .13 ? 0 : 1, v) : A.rock(h < .13 ? 0 : 1, v)); else if (h < .2) place(x, y, h3 < .35 ? A.shrub(2, v) : h3 < .55 ? A.shrub(3, v) : A.bush(2, v));
+          else if (h < .24) place(x, y, A.bracken(h3 < .5 ? 10 : 0, v)); else if (h < .26 && n(x/50, y/50) > .55) place(x, y, A.hill(v, 2), x + y - 6); } }
+      else if (kind === 'pines'){
+        if (reg === 'cinder'){ // the pinewoods of the Cinder Reach give way to dead and charred trees towards the ash
+          if (nearK(x, y, 18, 'ash')){ if (h < .2) place(x, y, A.bare(h3 < .3 ? 0 : 1, v, h3 < .55 ? 1 : 0)); else if (h < .3) place(x, y, A.stump(v, true)); else if (h < .42) place(x, y, A.pine(0, 1, v, false)); else if (h < .48) place(x, y, A.rock(1, v)); }
+          else { if (h < .52) place(x, y, A.pine(h < .26 ? 1 : 2, h < .15 ? 0 : 1, v, false)); else if (h < .58) place(x, y, A.bare(h3 < .5 ? 1 : 2, v, 0)); else if (h < .64) place(x, y, A.rock(1, v)); else if (h < .655) place(x, y, A.bracken(10, v)); } }
+        else { const sn = snowyAt(reg, y); if (h < .6) place(x, y, groveTree(x, y, h, h3, v, reg, WOODS.frostspine, false).s); else if (h < .66) place(x, y, A.rock(1, v, sn)); else if (h < .69) place(x, y, A.sapling(-1, v)); } }
+      else if (kind === 'marsh'){ if (h < .3) place(x, y, A.reeds(v)); else if (h < .36) place(x, y, h3 < .6 ? A.willow(h < .33 ? 0 : 1, v) : A.tree(h < .33 ? 0 : 1, 4, v)); else if (h < .39) place(x, y, h3 < .5 ? A.bare(h3 < .25 ? 0 : 1, v, 3) : A.deadTree(v)); else if (h < .42) place(x, y, h3 < .3 ? A.bracken(4, v) : A.bush(4, v)); }
+      else if (kind === 'ash'){ const edge = nearK(x, y, 14, 'pines') || nearK(x, y, 14, 'hills');
+        if (h < .035) place(x, y, h3 < .5 ? A.deadTree(v) : A.bare(h3 < .75 ? 0 : 1, v, 1)); else if (h < .07) place(x, y, A.rock(h < .05 ? 0 : 1, v)); else if (h < .076){ place(x, y, A.vent(v)); const vk = Math.round(x)*8192 + Math.round(y); if (!this.ventSeen.has(vk)){ this.ventSeen.add(vk); this.vents.push([IX(x, y), IY(x, y) - 9]); } }
+        else if (edge && h < .14) place(x, y, h3 < .45 ? A.bare(h3 < .2 ? 1 : 0, v, h3 < .3 ? 1 : 0) : h3 < .8 ? A.stump(v, true) : A.deadTree(v));      // the burnt edge of the woods
+        else if (h < .09 && n2(x/40 + 5, y/40, 2) > .62) place(x, y, A.bush(2, v)); else if (h < .1 && n2(x/26 + 3, y/26, 2) > .6) place(x, y, A.stump(v, true)); }
       else if (kind === 'peaks'){ if (h < .1) place(x, y, A.rock(h < .05 ? 1 : 2, v, true)); else if (h < .18 && y > 1700) place(x, y, A.pine(1, 1, v, true)); }
     }
     // mountains, on a coarser grid, biggest where the ground is highest
