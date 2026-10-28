@@ -131,7 +131,9 @@ export function newRun(opts){
   if (!run.best && opts.guild && opts.guild.best) run.best = opts.guild.best;
   run.order = run.heroes.slice(1).map(h => h.id);
   // the monster builder's roster for this contract (none in test runs, which keep the M1 skeletons exactly)
-  run.roster = opts.monsters || null; run.mr = rng(hashSeed(seed, 'monsters')); run.mendDays = (opts.guild && opts.guild.mendDays) || 1;
+  run.roster = opts.monsters || null;
+  // the visit's weather (contractOpts; none for test runs and raids): fog shortens sight, rain damps fire, ash feeds it, snow slows, wind spoils arrows
+  run.weather = opts.weather && opts.weather.k !== 'clear' && !opts.raid ? opts.weather : null; run.wx = wxMods(run.weather); run.mr = rng(hashSeed(seed, 'monsters')); run.mendDays = (opts.guild && opts.guild.mendDays) || 1;
   run.gemR = rng(hashSeed(seed, 'gems')); run.gems = [];                                  // gems from Grade III (a stream of their own)
   run.famB = (opts.guild && opts.guild.bestiary) || {}; run.mon = {seen: new Set(), slain: [], champion: null};
   if (run.roster && run.roster.champ) run.champFloor = run.mr.int(0, Math.max(0, run.floors - 1));
@@ -267,10 +269,18 @@ function avgHp(run){ const st = standing(run); return st.reduce((a, h) => a + h.
 function ctx(run, tag, pri, secs){ run.ctx = run.ctx.filter(c => c.tag !== tag); run.ctx.push({tag, pri, until: run.t + (secs || 8)});
   if (pri >= 4 && run.talk.cur && run.talk.cur.pri < pri) run.talk.cur.cut = true; }
 
+/* what the weather does, as plain multipliers (all 1 in clear weather) */
+function wxMods(W){
+  const s = W ? (W.strength || 1) : 0, k = W && W.k;
+  return {sight: k === 'fog' ? 1 - .3*s : k === 'mist' ? 1 - .15*s : 1, range: k === 'fog' ? 1 - .12*s : 1, fire: k === 'rain' ? 1 - .1*s : k === 'ash' ? 1 + .1*s : 1,
+    cult: k === 'ash' ? 1 + .05*s : 1, move: k === 'snow' ? 1 - .05*s : 1, shot: k === 'wind' ? 1 - .1*s : 1};
+}
+const WX0 = wxMods(null);
+const WX = run => run.wx || WX0;
 function reveal(run){
   const d = run.d; run.visible.fill(0);
   for (const h of standing(run)){
-    const R = 5.5, x0 = Math.floor(h.x), y0 = Math.floor(h.y);
+    const R = 5.5*WX(run).sight, x0 = Math.floor(h.x), y0 = Math.floor(h.y);
     for (let y = y0 - 6; y <= y0 + 6; y++) for (let x = x0 - 6; x <= x0 + 6; x++){
       if (x < 0 || y < 0 || x >= d.W || y >= d.H) continue;
       if (Math.hypot(x + .5 - h.x, y + .5 - h.y) > R) continue;
@@ -378,6 +388,7 @@ function moveToward(run, e, tx, ty, speed, opts){
   const d = run.d;
   if (e.rooted) return false;                                  // holding just outside a marked area
   if (e.chill > 0 && e.team === 0) speed *= .7;                 // frost slows
+  speed *= WX(run).move;                                          // snow underfoot
   const need = !e.path || e.pathT <= 0 || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
   if (need){
     const knownTraps = run.d.traps.filter(t => t.seen);
@@ -506,6 +517,8 @@ function hurt(run, src, tgt, amount, kind){
   if (!raw && hero && tgt.k && tgt.k.fam){ if (kind === 'fire') amount *= 1 + (FAMILIES[tgt.k.fam].weak.fire || 0); if (run.famB[tgt.k.fam]) amount *= 1 + run.famB[tgt.k.fam].b; amount *= 1 + stat(hero, 'vs_' + tgt.k.fam); }
   if (!raw && src && src.k && src.k.fam && tgt.team === 0){ if (run.famB[src.k.fam]) amount /= 1 + run.famB[src.k.fam].b; if (src.k.el === 'shadow') amount *= 1.1;
     if (run.foes.some(q => q.alive && q !== src && q.affixes && q.affixes.includes('commander') && dist(q, src) < 5)) amount *= 1.15; }
+  // the weather: rain damps fire and ash feeds it (and the Cult), wind spoils arrows
+  if (!raw && run.wx){ const X = run.wx; if (kind === 'fire' || (src && src.k && src.k.el === 'fire')) amount *= X.fire; if (kind === 'shot') amount *= X.shot; if (src && src.k && src.k.fam === 'cultist' && tgt.team === 0) amount *= X.cult; }
   if (tgt.team === 1 && tgt.k) tgt.lastHit = run.t;
   // a raid on the hall: the guild fights on ground it knows (HOME), and each defender's first blow comes from cover
   if (run.raid && !raw){ if (hero){ amount *= homeOf(run, hero); if (hero.ambush){ hero.ambush = false; amount *= AMBUSH_BY[hero.post] || AMBUSH; tgt.cd = Math.max(tgt.cd || 0, .8);
@@ -684,7 +697,7 @@ function foeAct(run, f){
   if (!f.aware && (f.kit || f.boss) && f.home && Math.hypot(f.x - f.home[0], f.y - f.home[1]) > 1){ moveToward(run, f, f.home[0], f.home[1], KF(f).speed*.8, {near: .5}); }
   if (!f.aware){
     if (f.room >= 0 && run.d.rooms[f.room].type === 'boss' && !run.arena) return;   // the arena sleeps until the party comes for it
-    for (const h of heroes) if (dist(f, h) < (f.boss ? 7 : 5.2) && los(run.d, f.x, f.y, h.x, h.y)){
+    for (const h of heroes) if (dist(f, h) < (f.boss ? 7 : 5.2)*WX(run).sight && los(run.d, f.x, f.y, h.x, h.y)){
       f.aware = true; for (const o of run.foes) if (o.alive && o.room === f.room && f.room >= 0) o.aware = true; break; }
     if (!f.aware) return;
   }
@@ -697,10 +710,11 @@ function foeAct(run, f){
   const fr = f.affixes && f.affixes.includes('frenzied') && f.hp < f.maxHp*.5, spd = k.speed*(fr ? 1.25 : 1);
   const dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
   if (k.proj && dd < 2.4){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), spd); return; }
-  if (dd > k.range - .05 || !sees){
+  const kr = k.proj ? k.range*WX(run).range : k.range;            // in fog, archers must come closer to see what they shoot
+  if (dd > kr - .05 || !sees){
     // close in on a free side of the target: a crowd surrounds rather than queues behind its own (and leaves gaps to move through)
     if (!k.proj && sees && dd < 2.6 && !f.kit && (f.m || f.summoned) && !run.raid){ const [px, py] = flankPoint(run, f, tgt, Math.max(.7, k.range*.8)); moveToward(run, f, px, py, spd, {near: .12}); return; }
-    moveToward(run, f, tgt.x, tgt.y, spd, {near: k.range*.8}); return; }
+    moveToward(run, f, tgt.x, tgt.y, spd, {near: kr*.8}); return; }
   f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1;
   if (f.cd <= 0){ f.cd = k.rate*(fr ? .6 : 1)*(.9 + run.r()*.25);
     const dmg = roll(run, k.dmg)*f.scale*(f.kit ? enrageMul(f) * (f.shield > 0 ? 1.2 : 1) : 1);
@@ -1260,7 +1274,7 @@ export function step(run){
   for (const tr of d.traps){
     for (const h of heroes){
       const dd = Math.hypot(tr.x - h.x, tr.y - h.y);
-      if (!tr.seen && dd < 2.2 && !(tr.tried = tr.tried || {})[h.id]){ tr.tried[h.id] = true;
+      if (!tr.seen && dd < 2.2*WX(run).sight && !(tr.tried = tr.tried || {})[h.id]){ tr.tried[h.id] = true;
         if (check(run, h, 'spot', null, 13 + run.floorIdx, h.cls === 'ranger' ? 3 : 0)){ tr.seen = true; say(run, h, 'trap'); note(run, 'trap_spotted', {who: h}); logLine(run, `${h.name} spots a spike trap.`); ctx(run, 'trap', 2, 6); } }
       if (dd < .45 && tr.sprung <= 0){ tr.sprung = 3; tr.seen = true; hurt(run, null, h, (55 + run.floorIdx*15)*save(run, h, null, 12), 'trap'); note(run, 'trap_hit', {who: h}); moodEvent(run, 'trap_hit', h); run.events.push({type: 'trap', x: tr.x, y: tr.y}); logLine(run, `${h.name} triggers a spike trap!`, 'bad'); }
     }

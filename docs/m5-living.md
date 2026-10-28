@@ -381,12 +381,30 @@ other hero on party duty serves in an autonomous **squad**.
 - **3D look:** mockups only, for the user to choose (https://claude.ai/artifact/3xufFmr33KWkTZ9WMZNCn1): A shadows,
   B + rim light, C + wall height, tile bevels and light pools (recommended). Nothing in the game changed yet.
 
+## The living look, renown and time away (iq-m5-014, 28 Oct)
+- **Deeper pixel art (the user's pick: look C, `src/gfx/depth.js`):** every figure, monster and prop is lit from the
+  upper left, baked once per sprite and per mirror and cached: a 1-pixel highlight just inside the upper-left edge, a
+  shade just inside the lower-right edge (the dark outline is kept), figures a little darker in their lower third;
+  figures and tall props cast a short dithered shadow to the lower right; walls darken towards their foot in bands;
+  stone floors get a faint bevel. Weapons are left as drawn (no dark edge, the user's ask); a legendary or ancestral
+  weapon glows along its outline in its rarity's colour (`weaponGlow`). Light pools are drawn in warm bands.
+- **Living fire:** every flame (wall torches, braziers, hearths, candles, campfires and the party's own torches)
+  breathes: its light pool and glow swell and shrink with layered waves and a little noise, different for each fire;
+  flame sprites shift and change pace; sparks rise from braziers, campfires and torches (`WorldView.ember`).
+- **Renown (the user's ask: a quarter):** squads' clears and kills count a quarter of their renown
+  (`SQ_TUNE.renown`), so rank comes at about the pre-squad pace (20 in-game days, 10 heroes: about 730 renown against
+  650 before squads).
+- **Time away slows (the user's ask):** the first 8 hours away count in full, the next 40 at half pace, anything after
+  that at a quarter (`AWAY_TIERS` in `main.js`): a day away lives 16 hours, three days 34, a week 58 (was 168). "Since
+  you left" says how much of the absence the realm lived.
+- **Raid wounds** heal within a day too (half a day to a day, less with an Infirmary).
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).
-3. **Skills and skill books (iq-m5-014):** about 10 skills per class, 4 equipped; learned at levels and from skill
+3. **Skills and skill books (iq-m5-015):** about 10 skills per class, 4 equipped; learned at levels and from skill
    books found by chance (rare events, caches, champions, master trainers).
-4. **The bigger world (iq-m5-015, the user's order, 27 Oct):** more main cities, new places appearing over time, a
+4. **The bigger world (iq-m5-016, the user's order, 27 Oct):** more main cities, new places appearing over time, a
    much larger map (Witcher 3-sized and more), every place richly detailed with NPCs and other guilds.
 5. **The balance harness** over 60 days, with the Company, squads and gold sinks (squad Bestiary share, pace).
 6. **M6 (decided 28 Oct):** raiding rival halls (their relics are the prize), and giant bosses: after a cleared

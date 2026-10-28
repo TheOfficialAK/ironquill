@@ -127,7 +127,7 @@ function settleSite(g, run){
     else RL.feed.push({day: dayNo(g), text: run.rival.kind === 'help' ? `Fought alongside ${q.name} in ${s.name}.` : `Raced ${q.name} through ${s.name}.`}); } }
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
   const u1 = urgentBonus(g, s.id, R.won), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); g.gold += extra; R.gold += extra; R.urgent = u1 > 1; }
-  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown'))); RL.renown += rn; R.renown = rn;
+  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown'))*(run.renownShare == null ? 1 : run.renownShare)); RL.renown += rn; R.renown = rn;      // a squad's clears count a quarter
   const lv = Object.entries(R.grow || {}).map(([n, q]) => [n, q.lv - ((run.guildStart && run.guildStart.party || []).find(p => p.name === n) || {lv: q.lv}).lv]).filter(([, d]) => d > 0);
   if (R.urgent) RL.feed.push({day: dayNo(g), text: `The urgent notice for ${s.name} is answered: half again the gold and renown.`, good: true});
   RL.feed.push({day: dayNo(g), text: R.won ? `${first ? 'First clear of' : 'Cleared'} ${s.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][s.grade]}): +${rn} renown.` : `The Company fell back from ${s.name} on floor ${R.floors}.`, good: R.won});
@@ -144,7 +144,7 @@ function settleSite(g, run){
 function settleBeasts(g, run){
   const RL = g.realm; if (!RL || !run.result || !run.result.monsters) return;
   const grade = run.grade || (run.ropts && run.ropts.grade) || 1;
-  settleMonsters(g, run, (text, good, mult) => { const rn = mult ? Math.round(3*grade*grade*mult) : 0; if (rn){ RL.renown += rn; run.result.renown = (run.result.renown || 0) + rn; }
+  settleMonsters(g, run, (text, good, mult) => { const rn = mult ? Math.round(3*grade*grade*mult*(run.renownShare == null ? 1 : run.renownShare)) : 0; if (rn){ RL.renown += rn; run.result.renown = (run.result.renown || 0) + rn; }
       RL.feed.push({day: dayNo(g), text: text + (rn ? ` +${rn} renown.` : ''), good: !!good, bad: good === false}); },
     t => { fixVault(g); g.trophies.push({site: 'named:' + t.name, name: t.name, grade: t.grade, day: dayNo(g), named: true}); });
   const rk0 = RL.rank; rankUp(g); if (RL.rank !== rk0 && HALL_GROWTH[rankIndex(RL.rank)]) RL.feed.push({day: dayNo(g), text: `Rank ${RL.rank}. ${HALL_GROWTH[rankIndex(RL.rank)]}`, good: true});

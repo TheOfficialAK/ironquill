@@ -54,7 +54,7 @@ export function buildHall(g, opts){
   const rect = (x0, y0, w, h, kind, light) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) open(x, y, kind, light); };
   const isOpen = (x, y) => x >= 0 && y >= 0 && x < W && y < H && tiles[y*W + x] !== T.VOID;
   const taken = (x, y) => props.some(p => Math.floor(p.x) === x && Math.floor(p.y) === y);
-  const NONSOLID = new Set(['f_stool', 'f_gold', 'f_urn', 'f_rubble', 'f_bench', 'f_bedroll', 'f_weeds', 'f_weeds2', 'f_bucket', 'campfire']);
+  const NONSOLID = new Set(['f_stool', 'f_gold', 'f_urn', 'f_rubble', 'f_bench', 'f_bedroll', 'f_weeds', 'f_weeds2', 'f_bucket', 'campfire', 'f_spa_bucket', 'f_spa_candles']);
   const place = (type, x, y, extra) => { if (!isOpen(x, y) || taken(x, y)) return false; const solid = !NONSOLID.has(type);
     props.push(Object.assign({type, x: x + .5, y: y + .5}, solid ? {solid: true} : {}, type === 'f_candelabra' ? {light: 'candle'} : type === 'brazier' ? {light: 1} : type === 'f_hearth' ? {light: 'hearth'} : {}, extra || {})); return true; };
   const keep = new Set(), K = (x, y) => keep.add(y*W + x), kept = (x, y) => keep.has(y*W + x);
@@ -199,10 +199,23 @@ function furnish(id, b, t, put, deco, decals, K){
     for (let k = 0; k < t + 1; k++){ const tx = x + 2 + (k % 2)*3, ty = y + 1 + Math.floor(k / 2)*2; put('f_table', tx, ty); put('f_stool', tx - 1, ty); put('f_stool', tx + 1, ty); }
     put('f_sacks', X, Y); top('itorch', 1); top('ibanner', 4); left('itorch', 3); for (let k = 0; k < 4; k++) decals.push({c: x + 2 + k, r: Y, type: 'd_straw'});
   } else if (id === 'infirmary'){
-    for (let k = 0; k < w - 1; k += 2) put('f_bunk', x + k, y);
-    if (t >= 2) for (let k = 0; k < w - 1; k += 2) put('f_bunk', x + k, Y);
-    put('f_candelabra', back, cy); put('f_lectern', x + 2, cy); if (t >= 3){ put('f_urn', X, y); put('f_candelabra', X, Y); }
-    top('itorch', 2); left('niche', 1);
+    // the ward: white-sheeted cots, the apothecary's shelf, a wash stand and bandages, a red cross on the wall. From tier 2,
+    // behind a row of linen screens at the back, the spa: hot stones on an iron stove, a cedar bench, a massage table, a
+    // tub and towels on tiled floor; ferns, a bucket and candles at tier 3
+    const spa = t >= 2, px = x + 2, x0 = spa ? px + 1 : x;
+    for (let k = x0; k < X; k += 2) put('f_cot', k, y);
+    if (t >= 2) for (let k = x0; k < X; k += 2) put('f_cot', k, Y);
+    put('f_apothecary', X, y); put('f_basin', X, Y); put('f_bandages', x0 + 1, spa ? cy + 1 : cy);
+    if (!spa) put('f_candelabra', back, cy); else put('f_candelabra', x0, cy - 1);
+    if (spa){
+      for (let r = y; r <= Y; r++) if (r !== cy) put('f_screen', px, r);
+      put('f_stove', x, y, {light: 'hearth'}); put('f_sauna_bench', x + 1, y); put('f_massage', x, cy); put('f_tub', x, Y); put('f_towels', x + 1, Y);
+      if (t >= 3){ put('f_fern', x, y + 1); put('f_spa_bucket', x + 1, y + 1); put('f_spa_candles', x + 1, Y - 1); if (cy + 1 < Y) put('f_fern', x, cy + 1); }
+      for (let r = y; r <= Y; r++) for (const c of [x, x + 1]) decals.push({c, r, type: 'd_spatile'});
+      decals.push({c: x + 1, r: cy, type: 'd_spawet'});
+      left('iherbs', 1); if (h > 5) left('iherbs', h - 2); top('iherbs', 0);
+    } else left('niche', 1);
+    top('itorch', spa ? 3 : 2); if (x0 - x + 3 < w - 1) top('icross', x0 - x + 3);
   } else if (id === 'archive'){
     for (let k = 0; k < w; k++) if (k % 3 !== 2) put('f_bookcase_l', x + k, y);
     put('f_desk', x + 1, cy); put('f_candelabra', x, Y); if (t >= 2){ put('f_lectern', X, cy); put('f_desk', X - 1, Y); } if (t >= 3){ put('f_bookcase_r', x, y + 2); put('f_candelabra', X, y + 1); }

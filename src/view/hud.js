@@ -1261,6 +1261,7 @@ export class Hud {
     panel(g, x, y, w, h, 'SINCE YOU LEFT'); closeBtn();
     const won = Rp.log.filter(e => e.won).length; let ly = y + 12;
     ly = para(`Away ${Rp.hours < 1 ? Math.round(Rp.hours*60) + ' minutes' : Rp.hours.toFixed(1) + ' hours'}  ·  ${Rp.days} in-game day${Rp.days === 1 ? '' : 's'}`, x + 10, ly, w - 40, GOLD) + 2;
+    if (Rp.lived && Rp.lived < Rp.hours - .05) ly = para(`The realm lived ${Rp.lived.toFixed(1)} of those hours: time away slows after 8 hours, and again after 2 days.`, x + 10, ly, w - 20, FAINT) + 2;
     ly = para(`${Rp.log.length} contract${Rp.log.length === 1 ? '' : 's'}, ${won} cleared  ·  +${Rp.gold.toLocaleString('en')} gold  ·  +${Rp.renown.toLocaleString('en')} renown${Rp.rank ? `  ·  now rank ${Rp.rank}` : ''}`, x + 10, ly, w - 20, CREAM) + 4;
     if (Rp.levels.length) ly = para(Rp.levels.map(([n, a, b]) => `${n} ${a} > ${b}`).join('  ·  '), x + 10, ly, w - 20, GREEN) + 4;
     const fallen = Rp.log.flatMap(e => e.fallen || []); if (fallen.length) ly = para(`Lost in Deathmark battles: ${fallen.join(', ')}`, x + 10, ly, w - 20, RED) + 4;

@@ -28,7 +28,20 @@ export function contractOpts(g, site, entK){
   // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
   const T = g.realm.trip, seed = T && T.site === site.id && T.seed != null ? T.seed : visitSeed(g, site, E.k), ros = directorRoster(g, site, seed);
   return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
-    monsters: {list: ros.list, champ: championSpec(g, ros)}};
+    monsters: {list: ros.list, champ: championSpec(g, ros)}, weather: visitWeather(g, site, seed)};
+}
+/* the weather inside a site this visit, by its terrain (and a storm outside makes rain likelier); seeded by the visit.
+   fog: sight -30%, archers closer; mist: sight -15%; rain: fire -10%; ash: fire +10%, the Cult +5%; snow: moves 5% slower;
+   wind: arrows 10% weaker. Strength 0.6 to 1 scales each. */
+export const WEATHER_IN = {
+  marsh: [['fog', 45], ['mist', 25], ['rain', 10], ['clear', 20]], wood: [['rain', 35], ['mist', 15], ['wind', 10], ['clear', 40]],
+  ash: [['ash', 50], ['wind', 15], ['clear', 35]], peaks: [['snow', 45], ['wind', 25], ['clear', 30]],
+  hills: [['wind', 40], ['mist', 10], ['rain', 10], ['clear', 40]], farm: [['rain', 30], ['mist', 10], ['clear', 60]]};
+export const WEATHER_NAME = {clear: 'Still air', fog: 'Thick fog', mist: 'Damp mist', rain: 'Dripping rain', ash: 'Falling ash', snow: 'Snow', wind: 'Howling wind'};
+export function visitWeather(g, site, seed){
+  const r = rng(hashSeed(seed >>> 0, 'weather')), out = g && g.realm ? (weatherAt(g) || {}).k : null, wet = out === 'rain' || out === 'storm';
+  const T = (WEATHER_IN[site.terrain] || WEATHER_IN.farm).map(([k, w]) => [k, k === 'rain' && wet ? w*2 : w]);
+  const k = r.weighted(T); return {k, strength: k === 'clear' ? 0 : Math.round((.6 + r()*.4)*100)/100};
 }
 /* the seed of the next visit to a site */
 export const visitSeed = (g, site, k) => hashSeed(site.id, k || 0, (g.realm.sites[site.id] || {}).visits || 0, g.realm.seed, (g.clock || 0) | 0) >>> 0;

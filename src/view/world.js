@@ -1,5 +1,7 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
+import { drawWeather } from './weather.js';
 import { drawRelic } from './relicart.js';
+import { weaponGlow } from '../gfx/depth.js';
 import { spr, blit, glow, sprTint, META } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
@@ -21,9 +23,18 @@ export function heroLayers(h){
   h._lk = key; h._layers = L.filter(n => META[n]); return h._layers;
 }
 
+/* a flame's breath: layered waves and a little noise around 1, different for every fire (ph); amp scales it */
+const flick = now => (ph, amp) => { amp = amp == null ? 1 : amp; return 1 + amp*(.07*Math.sin(now*8.3 + ph) + .05*Math.sin(now*13.1 + ph*1.7) + .035*Math.sin(now*21.7 + ph*2.9) + (Math.random() - .5)*.035); };
+
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
+  /* sparks rising from a fire (screen pixels this frame); rate is sparks a second */
+  ember(x, y, rate){ if (!this.embers) this.embers = []; if (this.embers.length < 90 && Math.random() < rate/50) this.embers.push({x: x + (Math.random() - .5)*4, y, vx: (Math.random() - .5)*6, vy: -10 - Math.random()*14, t: 0, life: .6 + Math.random()*.9, bornAt: this._now}); }
+  drawEmbers(g, now){ const dt = Math.min(.05, Math.max(0, now - (this._emT || now))); this._emT = now; this._now = now; if (!this.embers) return;
+    for (const e of this.embers){ e.t += dt; e.x += (e.vx + Math.sin(now*6 + e.y)*4)*dt; e.y += e.vy*dt; }
+    this.embers = this.embers.filter(e => e.t < e.life);
+    for (const e of this.embers){ const k = e.t / e.life; g.globalAlpha = 1 - k; g.fillStyle = k < .3 ? '#fff0a0' : k < .65 ? '#ffb040' : '#d0502a'; g.fillRect(Math.round(e.x), Math.round(e.y), 1, 1); } g.globalAlpha = 1; }
   /* screen position of a world point (cell units), before camera offset */
   iso(x, y){ return [(x - y)*TW, (x + y)*TH]; }
 
@@ -257,6 +268,8 @@ export class WorldView {
         }
         if (e.kind === 'cage') { g.restore(); return; }
         for (const n of layers) spr(g, n, bx, by, e.facing < 0, sc);
+        // a legendary or ancestral weapon glows in its own colour (weapons take no dark edge; src/gfx/depth.js)
+        { const wpn = e.gear && e.gear.weapon, wl = layers.find(n => n.startsWith('hw_')); if (wpn && wl && (wpn.rar === 'leg' || wpn.rar === 'anc')) weaponGlow(g, wl, bx, by, e.facing < 0, sc, wpn.rar, now); }
         if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); for (const n of layers) sprTint(g, n, bx, by, e.facing < 0, sc, '#ffffff'); }
         if (e.m) this.monOverlay(g, e, bx, by, sc, now, dead, layers);
         if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
@@ -280,16 +293,21 @@ export class WorldView {
     const L = this.light.getContext('2d');
     L.globalCompositeOperation = 'source-over'; L.fillStyle = run.ambient || 'rgb(74,68,88)'; L.fillRect(0, 0, W, H);
     L.globalCompositeOperation = 'lighter';
-    const lamp = (x, y, r, c, a) => { const gr = L.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(.55, `rgba(${c},${a*.45})`); gr.addColorStop(1, `rgba(${c},0)`); L.fillStyle = gr; L.save(); L.translate(x, y); L.scale(1, .62); L.translate(-x, -y); L.fillRect(x - r, y - r, r*2, r*2); L.restore(); };
-    { const [x, y] = S(cx, cy); lamp(x, y - 8, 240, '255,214,160', 1); }
-    for (const p of d.props) if (p.light && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); if (p.light === 'candle') lamp(x, y - 26, 70, '255,180,110', .75); else if (p.light === 'lamp') lamp(x, y - 34, 80, '255,200,130', .8); else if (p.light === 'hearth') lamp(x, y - 10, 110, '255,150,70', 1); else lamp(x, y - 16, 95, '255,150,70', .9); }
+    // light pools in warm bands (pixel-art light, not a smooth blur); a flame's pool breathes with it
+    const lamp = (x, y, r, c, a) => { const gr = L.createRadialGradient(x, y, 0, x, y, r);
+      for (const [p0, p1, k] of [[0, .28, 1], [.28, .5, .72], [.5, .72, .46], [.72, .9, .22], [.9, 1, .08]]){ gr.addColorStop(p0, `rgba(${c},${a*k})`); gr.addColorStop(p1 - .001, `rgba(${c},${a*k})`); }
+      gr.addColorStop(1, `rgba(${c},0)`); L.fillStyle = gr; L.save(); L.translate(x, y); L.scale(1, .62); L.translate(-x, -y); L.fillRect(x - r, y - r, r*2, r*2); L.restore(); };
+    const fire = flick(now);
+    { const [x, y] = S(cx, cy), f = fire(7.7, .35); lamp(x, y - 8, 240*f, '255,214,160', Math.min(1, .94*f)); }      // the party's torches
+    for (const p of d.props) if (p.light && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); const f = fire(p.x*3.1 + p.y*1.7, p.light === 'lamp' ? .3 : 1); if (p.light === 'candle') lamp(x, y - 26, 70*f, '255,180,110', .75*f); else if (p.light === 'lamp') lamp(x, y - 34, 80*f, '255,200,130', .8*f); else if (p.light === 'hearth') lamp(x, y - 10, 110*f, '255,150,70', Math.min(1, f)); else lamp(x, y - 16, 95*f, '255,150,70', .9*f); }
     for (const f of this.fx) if (f.k === 'pray' || f.k === 'equip'){ const e = run.heroes.find(h => h.id === f.id); if (e){ const [x, y] = S(e.x, e.y); lamp(x, y - 12, 50, '255,220,140', .8*(1 - f.t/f.life)); } }
-    for (const dc of d.deco) if (dc.type === 'itorch' && exp[dc.r*d.W + dc.c]){ const [x, y] = S(dc.c, dc.r); lamp(x + (dc.face === 'L' ? -8 : 10), y - 14, 70, '255,150,70', .75); }
+    for (const dc of d.deco) if (dc.type === 'itorch' && exp[dc.r*d.W + dc.c]){ const [x, y] = S(dc.c, dc.r), f = fire(dc.c*2.3 + dc.r*5.1); lamp(x + (dc.face === 'L' ? -8 : 10), y - 14, 70*f, '255,150,70', .75*f); }
     for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); lamp(x, y, 48, RG[dr.rar], .7); }
-    if (camp){ const [x, y] = S(camp.x, camp.y); lamp(x, y - 6, 120 + Math.sin(now*9)*4 + Math.sin(now*23)*3, '255,160,80', 1); }
+    if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); lamp(x, y - 6, 120*f, '255,160,80', Math.min(1, f)); }
     for (const s of run.shots) if (s.kind === 'fireball'){ const [x, y] = S(s.x, s.y); lamp(x, y - 14, 40, '255,140,50', .8); }
     for (const f of this.fx) if (f.k === 'burst'){ const [x, y] = S(f.x, f.y); lamp(x, y - 14, 60 * (1 - f.t/f.life) + 10, '255,140,50', 1); }
     g.save(); g.globalCompositeOperation = 'multiply'; g.drawImage(this.light, 0, 0); g.restore();
+    drawWeather(g, run, W, H, now, S(cx, cy), ox, oy);      // the visit's weather over the lit scene (view/weather.js)
     // unexplored edges fall to black, explored but unseen floor is dimmed
     g.fillStyle = 'rgba(7,6,10,.5)';
     for (const [c, r, x, y] of cells){ if (vis[r*d.W + c] || !isFloor(c, r)) continue; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); g.fill(); }
@@ -299,14 +317,15 @@ export class WorldView {
       if (p.light === 'lamp'){ glow(g, x, y - 38, 7, '255,210,130', .6); continue; }
       if (p.light === 'hearth'){ glow(g, x, y - 10, 12, '255,150,60', .45); continue; }
       if (p.light === 'candle'){ for (const [ox, oy] of [[-6, -31], [0, -31], [7, -31]]){ const fl = Math.sin(now*11 + ox + p.x*3) > 0 ? 1 : 0; g.fillStyle = '#ffd36a'; g.fillRect(x + ox, y + oy - fl, 1, 2 + fl); g.fillStyle = '#fff6c8'; g.fillRect(x + ox, y + oy + 1, 1, 1); glow(g, x + ox, y + oy, 5, '255,190,90', .55); } }
-      else { spr(g, 'bflame' + (Math.floor(now*8 + p.x) % 3), x, y - 7); glow(g, x, y - 12, 14, '255,160,70', .5); } }
-    if (camp){ const [x, y] = S(camp.x, camp.y); glow(g, x, y - 6, 18, '255,150,60', .4); }
+      else { const f = fire(p.x*3.1 + p.y*1.7); spr(g, 'bflame' + (Math.floor(now*(8 + (p.x % 3)) + p.x) % 3), x + (f > 1.06 ? 1 : 0), y - 7 - (f > 1.03 ? 1 : 0)); glow(g, x, y - 12, 14*f, '255,160,70', .5*f); this.ember(x, y - 14, 1.2); } }
+    if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     for (const dc of d.deco) if (dc.type === 'itorch' && exp[dc.r*d.W + dc.c]){ const front = isFloor(dc.c + 1, dc.r) || isFloor(dc.c, dc.r + 1); if (!front) continue; const [x, y] = S(dc.c, dc.r); const fx = x + (dc.face === 'L' ? -10 : 6) + 4, fy = y - WALL + 18 + 6 - 5;
-      spr(g, 'flame' + (Math.floor(now*7 + dc.c) & 1), fx, fy); glow(g, fx, fy - 3, 9, '255,170,80', .5); }
+      const f = fire(dc.c*2.3 + dc.r*5.1); spr(g, 'flame' + (Math.floor(now*(6 + (dc.c % 4)) + dc.c) & 1), fx + (f > 1.08 ? 1 : f < .93 ? -1 : 0), fy - (f > 1.04 ? 1 : 0)); glow(g, fx, fy - 3, 9*f, '255,170,80', .5*f); this.ember(fx, fy - 5, .5); }
     for (const dr of run.drops) if (!dr.taken && (dr.rar === 'anc' || dr.rar === 'leg' || dr.rar === 'epi')){ const [x, y] = S(dr.x, dr.y);
       g.save(); g.globalCompositeOperation = 'lighter'; const hgt = dr.rar === 'anc' ? 70 : 54;
       for (const [w, a] of [[9, .16], [5, .3], [3, .5], [1, .9]]){ const gr = g.createLinearGradient(0, y - hgt, 0, y); gr.addColorStop(0, `rgba(${RG[dr.rar]},0)`); gr.addColorStop(.6, `rgba(${RG[dr.rar]},${a*.6})`); gr.addColorStop(1, `rgba(${RG[dr.rar]},${a})`); g.fillStyle = gr; g.fillRect(x - (w >> 1), y - hgt, w, hgt); }
       g.restore(); }
+    this.drawEmbers(g, now);
     for (const s of run.shots){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha; const [x, y] = S(x0, y0);
       if (s.kind === 'fireball'){ spr(g, 'fireball', x, y - 16); glow(g, x, y - 16, 10, '255,150,60', .6); }
       else { const [tx2] = S(s.tx, s.ty); spr(g, s.kind, x, y - 16, tx2 < x); } }
