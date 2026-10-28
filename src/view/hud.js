@@ -1,4 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { drawSkill, hasSkillIcon } from './skillart.js';
 import { sheetHeight } from './uiengine.js';
 import { lifeSheet, buildingSheet } from './lifesheet.js';
 import { isSettlement, placeById, PLACES, REGIONS, SERVICES } from '../sim/world.js';
@@ -147,6 +148,7 @@ export class Hud {
   draw(g, run, W, H, top, speed, cloud){
     const A = this.anim;
     if (this.mode !== this.lastMode){ if (this.lastMode) A.mode = 0; this.lastMode = this.mode; }
+    if (this.mode === 'town' && this.arriving){ A.mode = 0; g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H); T(g, `Entering ${placeName(this.arriving)}`, W/2, H/2 - 4, DIM, 'center'); return; }
     // a change of scene (realm, hall, town, dungeon) fades in from dark rather than cutting
     if (A.mode < 1){ g.fillStyle = `rgba(7,6,10,${(.85*(1 - ease(A.mode))).toFixed(3)})`; g.fillRect(0, 0, W, H); }
     this.drawScreen(g, run, W, H, top, speed, cloud);
@@ -523,9 +525,10 @@ export class Hud {
       const per = Math.max(1, Math.floor((w - 20 + 4)/34)), rowsN = Math.ceil(all.length/per);
       B.push({h: rowsN*46 + 2, draw: by => all.forEach((S, i) => { const sx = x + 10 + (i % per)*34, sy = by + Math.floor(i/per)*46, kn = K[S.id], on = Ld.includes(S.id);
         g.fillStyle = on ? '#22301e' : '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = on ? GOLD : kn ? '#5a5468' : '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
-        const ic = META['sk_' + S.id.slice(2)]; if (ic){ g.save(); if (!kn) g.globalAlpha = .3; g.drawImage(atlas, ic[0], ic[1], 16, 16, sx + 7, sy + 7, 16, 16); g.restore(); }
+        if (hasSkillIcon(S.id)){ g.save(); if (!kn) g.globalAlpha = .3; drawSkill(g, S.id, sx + 3, sy + 3, 2); g.restore(); }
         else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 15, sy + 11, kn ? CREAM : FAINT, 'center');
-        T(g, kn ? `RANK ${K[S.id]}` : S.lv ? `LV ${S.lv}` : 'BOOK', sx + 15, sy + 33, kn ? (on ? GOLD : DIM) : FAINT, 'center');
+        if (kn) for (let r = 0; r < 5; r++){ g.fillStyle = r < K[S.id] ? (on ? GOLD : DIM) : '#2c2839'; g.fillRect(sx + 1 + r*6, sy + 34, 4, 3); }   // rank pips, 1 to 5
+        else T(g, S.lv ? `LV ${S.lv}` : 'BOOK', sx + 15, sy + 33, FAINT, 'center');
         if (m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx - 1.5, sy - 1.5, 33, 33); }
         this.hits.push({x: sx - 2, y: sy - 2, w: 34, h: 42, fn: () => { if (m.skill === S.id && kn){ const r = toggleSkill(hh, S.id); this.onGuild && this.onGuild(); this.note = {text: r === 'off' ? `${n} sets ${S.name} aside.` : r === 'swap' ? `${n} carries ${S.name} in place of another skill.` : `${n} carries ${S.name}.`, t: 0}; } m.skill = S.id; }}); })});
       const S = skillOf(m.skill); if (S){ const kn = K[S.id], on = Ld.includes(S.id);
@@ -1280,7 +1283,7 @@ export class Hud {
       // the cities, towns and villages of the continent, nearest first, with the hours on the road
       { const from = here || 'hall', cities = PLACES.filter(q => q.id !== 'town').map(q => [q, legHours(G, pathBetween(from, q.id, G))]).sort((a, b) => a[1] - b[1]);
         B.push({h: 12, draw: by => T(g, 'OR A CITY, TOWN OR VILLAGE', x + 10, by, FAINT)});
-        for (const [q, hrs] of cities){ const on = N && N.place === q.id, nl = wrap(q.name, w - 150), sub = `${REGIONS[q.region].name}  ·  ${hrs < 24 ? Math.round(hrs) + ' h' : (hrs/24).toFixed(1) + ' days'}`;
+        for (const [q, hrs] of cities){ const on = N && N.place === q.id, sub = `${REGIONS[q.region].name}  ·  ${hrs < 24 ? Math.round(hrs) + ' h' : (hrs/24).toFixed(1) + ' days'}`, nl = wrap(q.name, w - 36 - textWidth(sub));
           B.push({h: nl.length*10 + 8, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, nl.length*10 + 5); nl.forEach((l, j) => T(g, l, x + 14, by + 1 + j*10, on ? GOLD : CREAM));
             T(g, sub, x + w - 14, by + 1, DIM, 'right');
             this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: nl.length*10 + 5, fn: () => { setNext(G, on ? null : q.id); save(); say(on ? 'The Steward chooses the Company\'s next stop.' : `The Company goes to ${q.name} next.`); }}); }}); } }

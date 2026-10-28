@@ -645,6 +645,20 @@ other hero on party duty serves in an autonomous **squad**.
    per grade at level (`gradetest`): Grades I–II win 90–96%, III–IV only 12–40%, V–VIII 45–80%. To tune in the balance
    pass.
 
+## Loose ends (iq-m5-020, 28 Oct)
+1. **Cult raids seen in towns:** while a town is raided (`raidedNow`), some market stalls burn: charred boards and
+   awning, low flames, a column of dark smoke leaning with the wind and rising sparks (`burning` in `view/world.js`).
+2. **Skill icons:** all 40 skills have their own 12 × 12 pixel icon in their own colours (`view/skillart.js`,
+   `drawSkill`), drawn on the hero page's skill tiles; ranks show as five small pips under each tile (the detail line
+   still says "rank 2 of 5"). Animations wait for the round 2 sign-off.
+3. **The city first-open pause:** the city builder re-ran a whole-city flood fill per building; it now reruns only
+   after a way is cut (identical layouts, about twice as fast). A city opened for the first time shows a dark
+   "Entering Highmoor" cover while its nearby buildings and 3D things are painted 20 ms a frame (`CityMap.warmStep`,
+   `arriving` in `main.js`), then fades in: the longest frame fell from about 1 s to about 0.2 s.
+4. **The Company at work in a place:** each hero walks to the nearest building of its activity's kind (a market, a
+   temple), not a random one across the city.
+5. **Fix:** on the Company's NEXT STOP list a long place name (a war camp) wraps clear of its region and hours.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

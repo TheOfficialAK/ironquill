@@ -38,6 +38,11 @@ const view = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = 
 /* every city, town and village is its own scene (view/citymap.js), built the first time it is shown; Greywater is 'town' */
 const towns = new Map(), townOf = id => { if (!towns.has(id)) towns.set(id, new CityMap(id)); return towns.get(id); };
 const curTown = () => townOf(hud.townPlace || 'town');
+/* a city not seen before is built one frame after its cover shows, then painted about 20 ms a frame until ready */
+const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
+  if (c && c.ready) return false;
+  if (!c){ if (hud.arriving !== id){ hud.arriving = id; return true; } townOf(id); return true; }
+  hud.arriving = id; return !c.warmStep(20); };
 let run = null, speed = 1, acc = 0, last = performance.now(), dev = {}, safeTop = 0, paused = false, base = {v: 0, seed: null};
 let catchUp = null;                                           // time away still being worked through
 
@@ -289,8 +294,10 @@ function frame(now){
     const rv = raidView(); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
     let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = weatherAt(guild); } else rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient();
     hallView.draw(wg, hv, 1, now / 1000); hallView.drawLabels(ug, k, ui.width); hud.tagHits = hallView.tagHits;
+  } else if (mode === 'town' && arriving()){                 // a city opened for the first time: a dark cover while it is built and painted
+    wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hud.tagHits = [];
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
-    const town = curTown(); town.sync(guild, townAway(town.place || 'town')); town.tick(guild, dt); townView.tick(dt);
+    hud.arriving = null; const town = curTown(); town.sync(guild, townAway(town.place || 'town')); town.tick(guild, dt); townView.tick(dt);
     const tv = town.view(guild); tv.sky = weatherAt(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), tv.sky); townView.draw(wg, tv, 1, now / 1000); townView.minLabelY = safeTop + 76; townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);

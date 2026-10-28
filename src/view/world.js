@@ -49,6 +49,16 @@ export class WorldView {
   smoke(g, x, y, kind, ph, now){ const n = kind === 1 ? 11 : 9, col = kind === 1 ? '46,42,48' : kind === 2 ? '240,244,250' : '158,156,166';
     for (let i = 0; i < n; i++){ const t = (now*(kind === 1 ? .22 : .14) + i/n + ph) % 1, r = 2.2 + t*(kind === 1 ? 9 : 7), a = (1 - t)*(1 - t)*(kind === 1 ? .78 : .7)*Math.min(1, t*5 + .4);
       g.fillStyle = `rgba(${col},${a.toFixed(2)})`; g.beginPath(); g.arc(x + t*16 + Math.sin(now*1.1 + i*2 + ph*9)*2*t, y - 2 - t*44, r, 0, 7); g.fill(); } }
+  /* a burned stall still smouldering after a Cult raid: low flames along the charred boards, a thick column of black
+     smoke leaning with the wind, sparks rising */
+  burning(g, x, y, ph, now){
+    g.fillStyle = 'rgba(18,12,9,.72)'; for (let i = 0; i < 7; i++){ const bx = x - 14 + Math.floor(((ph*97 + i*37) % 1)*24), by = y - 33 + Math.floor(((ph*53 + i*19) % 1)*7); g.fillRect(bx, by, 4 + i % 3, 2 + (i & 1)); }
+    for (let i = 0; i < 4; i++){ const fx = x - 8 + i*5 + Math.round(Math.sin(now*7 + i*2 + ph*9)), fh = 3 + Math.round((Math.sin(now*11 + i*3 + ph*13) + 1)*2.5);
+      g.fillStyle = '#c8401a'; g.fillRect(fx, y - 6 - fh, 3, fh); g.fillStyle = '#ffb040'; g.fillRect(fx + 1, y - 5 - fh + 1, 1, Math.max(1, fh - 2)); }
+    for (let i = 0; i < 14; i++){ const t = (now*.18 + i/14 + ph) % 1, r = 3.5 + t*15, a = Math.min(.9, (1 - t)*(1 - t)*1.1*Math.min(1, t*6 + .3)), sh = Math.round(34 + t*34);
+      g.fillStyle = `rgba(${sh - 10},${sh - 14},${sh - 12},${a.toFixed(2)})`; g.beginPath(); g.arc(x + t*22 + Math.sin(now*.9 + i*2 + ph*9)*3*t, y - 12 - t*70, r, 0, 7); g.fill(); }
+    for (let i = 0; i < 3; i++){ const t = (now*.7 + i/3 + ph) % 1; g.fillStyle = t < .5 ? '#ffd27a' : '#ff8a3a'; g.fillRect(Math.round(x - 5 + i*5 + t*8), Math.round(y - 10 - t*36), 1, 1); }
+  }
   /* a fountain's water: kind 0 a jet that rises and falls back, 1 a bowl's rim spilling over (rr: its radius in tiles), 2 a
      spout arcing out (rr: its way, radians) */
   jet(g, x, y, kind, rr, now, ph){
@@ -112,6 +122,11 @@ export class WorldView {
   drawLabels(g, k, W){
     for (const l of this.labels) if (l.kind === 'text'){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; T(g, l.text, Math.round(l.x*k), Math.round(l.y*k) - (l.up || 0), l.col, 'center', '#1a0e08'); }
     g.globalAlpha = 1;
+    // the Company's name tags: stacked upward when heroes stand close, so every name stays readable (front ones first)
+    { const placed = [], names = this.labels.filter(l => l.kind === 'name').sort((a, b) => b.y - a.y);
+      for (const l of names){ const tw = textWidth(l.text) + 4, th = 9; let x0 = Math.round(l.x*k - tw/2), y0 = Math.round(l.y*k) - 3;
+        for (let n = 0; n < 6; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break; y0 = hit.y - th - 1; }
+        placed.push({x: x0, y: y0, w: tw, h: th}); T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); } }
     // dice: a small dark tag with a d20 and the result, stacked so rolls from heroes standing together stay readable
     const tags = [];
     for (const l of this.labels) if (l.kind === 'roll'){
@@ -326,6 +341,11 @@ export class WorldView {
         add(keyAt(cx), () => this.smoke(g, X + cx, Y + cy, kind, hsh, now)); }
       if (a > .5 && !night && b.birds) for (let i = 0; i < b.birds; i++){ const rd = B.ridges[i % B.ridges.length]; if (!rd) break; const t = .2 + ((b.x*7 + b.y*13 + i*29) % 60)/100, bx = rd[0] + (rd[2] - rd[0])*t, by = rd[1] + (rd[3] - rd[1])*t;
         add(keyAt(bx), () => this.bird(g, X + bx, Y + by - 1, b.x*3 + b.y + i*7, now)); } }
+    // a town the Ashen Cult raided in the last day: burned stalls on the square smoke black, embers rising, ash at their feet
+    if (run.raided) for (const p of d.props){ if (!/^f_stall/.test(p.type) || (Math.floor(p.x)*7 + Math.floor(p.y)*3) % 3 === 0) continue; const [x, y] = S(p.x, p.y); if (x < -40 || x > W + 40 || y < -80 || y > H + 20) continue;
+      const ph = ((Math.floor(p.x)*7 + Math.floor(p.y)*13) % 97)/97;
+      add(p.x + p.y - .3, () => { g.fillStyle = 'rgba(16,10,8,.75)'; g.beginPath(); g.ellipse(x, y + 1, 15, 6, 0, 0, Math.PI*2); g.fill(); });
+      add(p.x + p.y + .6, () => this.burning(g, x, y, ph, now)); }
     // units
     const unit = (e, foe) => {
       if (e.kind === 'cage') return;
@@ -360,7 +380,7 @@ export class WorldView {
         g.restore();
         if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, top = y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36), v = Math.max(0, e.hp / e.maxHp);
           if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
-          if (e.nameTag) this.labels.push({kind: 'text', x, y: top + 4, text: e.name, col: '#f2dca0', up: 2});      // the Company's heroes are named over their heads in the hall and in towns
+          if (e.nameTag) this.labels.push({kind: 'name', x, y: top + 4, text: e.name, col: '#f2dca0'});      // the Company's heroes are named over their heads in the hall and in towns
           if (!run.home && (!foe || e.aware || e.hp < e.maxHp)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
             g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(Math.round(x - w/2), top, Math.round(w*v), 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(Math.round(x - w/2), top + 1, Math.round(w*v), 1);
             if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } } }

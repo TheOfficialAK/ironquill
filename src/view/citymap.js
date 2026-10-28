@@ -11,6 +11,7 @@
    sim/life.js) going about their day; the Company walks to whatever it is doing (lifeNow). Cosmetic only: reads the
    guild, never changes it; the layout is seeded by the place so it never changes.
    Interface (main.js): new CityMap(placeId); .place; sync(g, away); tick(g, dt); view(g); pan(sx, sy); cam; L. */
+import { raidedNow } from '../sim/changes.js';
 import { T } from '../sim/dungeon.js';
 import { findPath } from '../sim/path.js';
 import { rng, hashSeed } from '../sim/rng.js';
@@ -152,13 +153,14 @@ export function buildCity(placeId){
     if (cut){ for (const q of props) if (q.solid){ const j = at(Math.floor(q.x), Math.floor(q.y)); if (j >= 0 && tiles[j] === T.FLOOR) block[j] = 1; }
       for (const o of objs) for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) block[at(xx, yy)] = 1; } }
   // last of all: a walk of planks over the water (or the way cleared) from a building still cut off to the nearest street
-  for (const b of bld){ if (b.open) continue; const R = reach(); let ok = false; for (let y = b.iy; y < b.iy + b.ih && !ok; y++) for (let x = b.ix; x < b.ix + b.iw && !ok; x++) if (R[at(x, y)]) ok = true; if (ok) continue;
+  let R1 = null;      // the reachable ground, worked out again only after a way has been cut
+  for (const b of bld){ if (b.open) continue; const R = R1 || (R1 = reach()); let ok = false; for (let y = b.iy; y < b.iy + b.ih && !ok; y++) for (let x = b.ix; x < b.ix + b.iw && !ok; x++) if (R[at(x, y)]) ok = true; if (ok) continue;
     const prev = new Int32Array(W*H).fill(-2), start = new Map(), q = [];
     for (let k = 1; k < b.w - 1; k++) for (const [x, y, ox, oy] of [[b.x + k, b.y + b.h - 1, 0, 1], [b.x + k, b.y, 0, -1]]){ const o = at(x + ox, y + oy); if (o >= 0 && tiles[o] !== T.VOID && prev[o] === -2){ prev[o] = -1; start.set(o, [x, y, ox, oy]); q.push(o); } }
     for (let k = 1; k < b.h - 1; k++) for (const [x, y, ox, oy] of [[b.x + b.w - 1, b.y + k, 1, 0], [b.x, b.y + k, -1, 0]]){ const o = at(x + ox, y + oy); if (o >= 0 && tiles[o] !== T.VOID && prev[o] === -2){ prev[o] = -1; start.set(o, [x, y, ox, oy]); q.push(o); } }
     let end = -1; for (let k = 0; k < q.length && end < 0; k++){ const i = q[k]; if (R[i]){ end = i; break; } const x = i % W, y = (i / W) | 0;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const j = at(x + dx, y + dy); if (j >= 0 && prev[j] === -2 && tiles[j] !== T.VOID){ prev[j] = i; q.push(j); } } }
-    if (end < 0) continue; let c = end; while (prev[c] !== -1){ c = prev[c]; if (tiles[c] === T.WATER){ open(c % W, (c / W) | 0, FK.plank, true); } if (block[c]) dropAt(c); street[c] = Math.max(street[c], 1); }
+    if (end < 0) continue; R1 = null; let c = end; while (prev[c] !== -1){ c = prev[c]; if (tiles[c] === T.WATER){ open(c % W, (c / W) | 0, FK.plank, true); } if (block[c]) dropAt(c); street[c] = Math.max(street[c], 1); }
     if (tiles[end] === T.WATER) open(end % W, (end / W) | 0, FK.plank, true);
     if (tiles[c] === T.WATER) open(c % W, (c / W) | 0, FK.plank, true); if (block[c]) dropAt(c);
     const [x, y, ox, oy] = start.get(c), inn = at(x - ox, y - oy); tiles[at(x, y)] = T.FLOOR; fk[at(x, y)] = fk[inn]; block[at(x, y)] = 0; dropAt(inn); b.doors.push([x, y, ox, oy]); }
@@ -797,6 +799,7 @@ const pick = a => a[Math.floor(Math.random()*a.length)];
 /* the drawn window round the camera, in tile diagonals: a phone's screen at the widest zoom, with room for tall sprites */
 const WU = 21, WV = 80;
 const hsh = (...a) => hashSeed(...a);
+const nearestB = (list, w) => { let best = null, bd = 1e9; for (const B of list){ const dd = Math.abs(B.x + B.w/2 - w.x) + Math.abs(B.y + B.h/2 - w.y); if (dd < bd){ bd = dd; best = B; } } return best; };
 /* the streets' extra life, by kind of place: a market crowd by day, cats, dogs and hens, porters and carts, lamplighters */
 const LIFE = {capital: {crowd: 34, cats: 7, dogs: 5, hens: 0, porters: 8, carts: 4, lighters: 3}, port: {crowd: 24, cats: 7, dogs: 3, hens: 0, porters: 10, carts: 3, lighters: 2},
   mining: {crowd: 16, cats: 3, dogs: 4, hens: 2, porters: 6, carts: 4, lighters: 2}, hold: {crowd: 10, cats: 2, dogs: 5, hens: 3, porters: 3, carts: 1, lighters: 1},
@@ -884,7 +887,7 @@ export class CityMap {
   /* where a walker goes next, by the hour, the weather and who they are */
   goal(w, o){
     const {night, evening, dusk, shelter, taverns} = o, bs = this.bySvc, rnd = Math.random();
-    if (w.hero){ const a = this.life && this.life[w.name]; const B = a && a.service && bs[a.service] ? bs[a.service][hsh(w.name, a.service) % bs[a.service].length] : null; w.say = a && a.say;
+    if (w.hero){ const a = this.life && this.life[w.name]; const B = a && a.service && bs[a.service] ? nearestB(bs[a.service], w) : null;      // the nearest of its kind w.say = a && a.say;
       if (w.hurt){ const rest = r0(bs.inn) || r0(bs.temple) || r0(bs.longhouse) || r0(taverns); return rest ? this.near(rest) : this.near(r0(bs.market)); }      // the wounded rest at the inn
       return B ? (rnd < .8 ? this.near(B) : this.doorstep(B)) : shelter ? this.near(taverns[0]) : this.near(rnd < .5 ? r0(bs.market) || r0(taverns) : null); }
     if (w.rival) return shelter || night ? this.near(r0(taverns)) : rnd < .4 ? this.near(r0(taverns)) : this.street(w.x, w.y, 30);
@@ -954,12 +957,23 @@ export class CityMap {
   arrive(w){ if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ p.lit = this.day; p.claim = null; } }
   /* is w inside a building that is shut (and so not seen)? */
   inside(w){ const d = this.L.d, x = Math.floor(w.x), y = Math.floor(w.y); if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = this.owner[y*d.W + x]; return i >= 0 && this.closed[i].hidden; }
-  view(g){
-    const L = this.L, d = L.d; if (!this.cam) this.cam = L.square.slice();
-    // only the part of the city near the camera is drawn (and lit): a window, moved when the camera moves a cell
+  /* only the part of the city near the camera is drawn (and lit): a window, moved when the camera moves a cell */
+  setWin(){ const L = this.L, d = L.d; if (!this.cam) this.cam = L.square.slice();
     const cu = Math.round(this.cam[0] - this.cam[1]), cv = Math.round(this.cam[0] + this.cam[1]);
     if (!this.win || this.win.u !== cu || this.win.v !== cv){ this.win = {u: cu, v: cv}; const E = L.explored; E.fill(0);
-      for (let y = 0; y < d.H; y++) for (let x = 0; x < d.W; x++){ const u = x - y, v = x + y; if (Math.abs(u - cu) <= WU && Math.abs(v - cv) <= WV) E[y*d.W + x] = 1; } }
+      for (let y = 0; y < d.H; y++) for (let x = 0; x < d.W; x++){ const u = x - y, v = x + y; if (Math.abs(u - cu) <= WU && Math.abs(v - cv) <= WV) E[y*d.W + x] = 1; } } }
+  /* the first time a city opens, its nearby buildings and things are painted a few milliseconds a frame (behind a dark
+     cover, main.js) rather than all in one long frame; true once everything near the camera is ready */
+  warmStep(ms){ if (this.ready) return true; const t0 = performance.now(); this.setWin();
+    if (!this.warmList){ const L = this.L, todo = [], seen = new Set(), once = (o, fn) => { const k = o.type + ':' + (o.v | 0); if (!seen.has(k)){ seen.add(k); todo.push(fn); } };
+      if (CITY.closed) for (const b of this.closed) if (this.inWin(b.x + b.w/2, b.y + b.h/2, 6)) todo.push(() => painted(b.key, b.spec));
+      for (const o of L.objs || []) if (this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) once(o, () => art(o.type, o.v));
+      for (const o of L.d.low || []) if (this.inWin(o.x, o.y, 4)) once(o, () => art(o.type, o.v));
+      this.warmList = todo; this.warmI = 0; }
+    while (this.warmI < this.warmList.length && performance.now() - t0 < ms) this.warmList[this.warmI++]();
+    if (this.warmI >= this.warmList.length){ this.ready = true; this.warmList = null; } return !!this.ready; }
+  view(g){
+    const L = this.L, d = L.d; this.setWin();
     // the buildings near the camera, painted (nearest first) within a few milliseconds a frame, all at once when the city opens
     const t0 = performance.now(), budget = this.warm ? 9 : 2500, near = [], ahead = [];
     for (const b of this.closed){ const x = b.x + b.w/2, y = b.y + b.h/2; if (this.inWin(x, y, 6)) near.push(b); else if (this.inWin(x, y, 22)) ahead.push(b); }
@@ -988,7 +1002,7 @@ export class CityMap {
       const lift = b && b.painted ? Math.round(b.spec.hz*.9 + 14) : 0, sx = (x - y)*16, sy = (x + y)*8 - lift;
       if (placed.some(([px, py]) => Math.abs(px - sx) < 96 && Math.abs(py - sy) < 22)) continue;        // labels that would sit on each other: the first wins
       placed.push([sx, sy]); tags.push({id: rm.id, name: rm.name, tier: -1, x, y, lift, service: rm.service}); }
-    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, town: true, place: this.place, buildings};
+    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, town: true, place: this.place, raided: raidedNow(g, this.place), buildings};
   }
   pan(sx, sy){ if (!this.cam) return; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2, d = this.L.d;
     this.cam[0] = Math.max(2, Math.min(d.W - 2, this.cam[0] - dX)); this.cam[1] = Math.max(2, Math.min(d.H - 2, this.cam[1] - dY)); }
