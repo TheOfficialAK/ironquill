@@ -659,6 +659,32 @@ other hero on party duty serves in an autonomous **squad**.
    temple), not a random one across the city.
 5. **Fix:** on the Company's NEXT STOP list a long place name (a war camp) wraps clear of its region and hours.
 
+## Round 2: pace, rare skills, animations and trophies (iq-m5-021, 28 Oct)
+The user approved all of round 2 (notes in `docs/design-plan.md`, decisions table).
+1. **Pace:** levelling a touch slower (`perLevel` ×1.15): Company level about 8 after 60 game days (was about 9).
+2. **Class skills earlier:** the eight level skills come at 1, 3, 6, 9, 12, 16, 20 and 25; rank 2 still comes at the
+   old levels (`RANK2`, 31 to 85) so ranks keep marking the middle and late game. The Steward now carries skills by use
+   (`KIND_V`: the party heal, crowd damage, a strong blow ahead of passives and escapes) instead of the latest learned.
+   At-level win rates by grade (gradetest, 16 runs): 88/81/56/75/63/88/69/88%, Grades III–IV no longer far too hard.
+3. **Rare skills** (`RARE` in `sim/skills.js`): eight per class (32 in all). Mastery ×3 (tomes read at 60/70/80; tomes
+   drop rarely from Grade VII–VIII final bosses and wait on a shelf, `g.tomes`, until someone can read them), Legendary
+   ×3 (deeds from level 50: a named monster slain with the Company, a Deathmark win or a Bestiary chapter, or while a
+   given relic stands on a podium; `rareDeeds`), Ascended ×2 (level 100 and the rite at the Ashgate, to come with the
+   Events and Quest Engine; `h.rare.rite`). Hero state in `h.rare` (tomes, deeds, rite); `startOf` passes it with the
+   guild's relics and Bestiary (`rareFor`). Twenty new combat kinds in `run.js` (`rareCast`, `saveFall`, `rareFx`):
+   lines, shatter, roars, mass taunts, forms (Titan, Archon, Avatar, Eternal Hunt), the rampart, leap-shots, zones,
+   spirit beasts, shadow, room-wide shots, time stop, the black sun, mirror images, echo, ice tombs, falling stars,
+   unmaking, resurrection, the choir, mercy, the martyr's vow, the miracle. `skillStep` now goes through `castOne`.
+4. **Icons and animations:** all 72 skills have an icon (`view/skillart.js`) and an animation (`view/skillfx.js`:
+   about twenty styles in each skill's colours; lasting effects for zones, forms, spirit beasts, ice tombs, falling
+   stars, images, shadow, the rampart, mercy and passive auras). The hero page lists rare skills in their own row with
+   what each needs.
+5. **Trophies as they pile up** (`trophyDisplay` in `sim/vault.js`, `trophySpots` in `view/hallmap.js`,
+   `view/trophyart.js`): a wooden rack of three by the hearth before the Trophy hall; then 6 / 12 + 2 pedestals /
+   20 + 4 pedestals + a centrepiece, in two neat rows on the walls by grade from the door inward; named monsters'
+   heads on pedestals in their family's look; the most famous kill as the centrepiece; the rest in a chest shown as a
+   count; a stolen trophy leaves an empty hook tagged with the raider's name while it can be won back.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

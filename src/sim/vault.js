@@ -45,6 +45,24 @@ export function fixVault(g){
   return R.raids;
 }
 const trophyOf = (s, day) => ({site: s.id, name: `${BOSS_NAME[GRADES[s.grade].final]} of ${s.name}`.replace(/^t/, 'T'), grade: s.grade, day});
+/* How the trophies are shown as they pile up (round 2, 28 Oct): never crammed. Without a Trophy hall the first three
+   hang on a rough rack by the hearth; the Trophy hall shows 6 mounts (tier 1), 12 mounts and 2 pedestals (tier 2), or
+   20 mounts, 4 pedestals and a centrepiece (tier 3). The most famous kill is the centrepiece, named monsters stand on
+   the pedestals, the best and newest of the rest hang on the walls by grade from the door inward, and the others wait
+   in trophy chests (shown as a count) until a better spot opens. A stolen trophy leaves an empty hook with a tag while
+   it can still be won back. Pure: the hall view (view/hallmap.js) places what this returns. */
+export const TROPHY_SHOW = [{mounts: 3, peds: 0, centre: false, rack: true}, {mounts: 6, peds: 0, centre: false}, {mounts: 12, peds: 2, centre: false}, {mounts: 20, peds: 4, centre: true}];
+export const trophyLook = t => t.named ? 'fam:' + (t.fam || 'beast') : t.site && siteById(t.site) ? GRADES[siteById(t.site).grade].final : 'gravecaller';
+export function trophyDisplay(g){
+  fixVault(g); const tier = Math.min(3, (g.rooms || {}).trophy || 0), S = TROPHY_SHOW[tier], all = g.trophies.slice();
+  const fame = x => (x.grade || 1)*10 + (x.named ? 4 : 0) + (GRADES[x.grade] && GRADES[x.grade].deathmark ? 2 : 0);
+  const centre = S.centre && all.length ? all.slice().sort((a, b) => fame(b) - fame(a) || (a.day || 0) - (b.day || 0))[0] : null;
+  const rest = all.filter(x => x !== centre), peds = rest.filter(x => x.named).sort((a, b) => b.grade - a.grade || b.day - a.day).slice(0, S.peds);
+  const R = (g.realm && g.realm.raids) || {}, taken = (R.stolen || []).filter(s => s.trophy).map(s => Object.assign({}, s.trophy, {taken: true, by: s.name})).slice(0, S.mounts);
+  const hang = rest.filter(x => !peds.includes(x)).sort((a, b) => b.grade - a.grade || b.day - a.day).slice(0, Math.max(0, S.mounts - taken.length));
+  const mounts = hang.concat(taken).sort((a, b) => a.grade - b.grade || (a.day || 0) - (b.day || 0));      // by grade from the door inward
+  return {tier, rack: !!S.rack, mounts, peds, centre, chest: all.length - (centre ? 1 : 0) - peds.length - hang.length, cap: S};
+}
 /* a first clear hangs the boss's trophy in the hall */
 export function addTrophy(g, s){ fixVault(g); if (g.trophies.some(t => t.site === s.id)) return; g.trophies.push(trophyOf(s, dayNo(g))); }
 function ledger(g, text, gold, bad){ const R = g.realm.raids; R.ledger.push({day: dayNo(g), text, gold, bad: !!bad}); if (R.ledger.length > 30) R.ledger.splice(0, R.ledger.length - 30); }

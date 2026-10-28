@@ -27,7 +27,7 @@ import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BES
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
 import { WEATHER_NAME } from '../sim/trip.js';
-import { known, loadout, skillOf, nextSkill, toggleSkill, SKILLS } from '../sim/skills.js';
+import { known, loadout, skillOf, nextSkill, toggleSkill, SKILLS, RARE, TIER_WORD, DEED_WORD } from '../sim/skills.js';
 import { companyParty, fixCompany, promote, setNext, nextStop, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf } from '../sim/squads.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
@@ -519,20 +519,27 @@ export class Hud {
         if (b){ const bx = x + 14, bw = w - 28, yy = by + L.length*10 + 6; nine(g, 'plate', bx, yy, bw, 20, 4); T(g, fit(`WEAR ${b.name.toUpperCase()} (${b.power}) FROM THE STASH`, bw - 8), bx + bw/2, yy + 7, GREEN, 'center');
           this.hits.push({x: bx, y: yy, w: bw, h: 20, fn: () => { equipFrom(G, b.uid, n); this.onGuild && this.onGuild(); this.note = {text: `${n} now wears the ${b.name}.`, t: 0}; }}); } }}); }
     // skills: every skill of the calling as a tile, the carried ones lit; tap a known one to carry it or set it down
-    { const K = known(hh), Ld = loadout(hh).map(z => z.id), all = Object.keys(SKILLS[hh.cls] || {}).map(id => skillOf(id)).sort((a, b) => (a.lv || 999) - (b.lv || 999));
+    { const K = known(hh, G), Ld = loadout(hh, G).map(z => z.id), all = Object.keys(SKILLS[hh.cls] || {}).map(id => skillOf(id)).sort((a, b) => (a.lv || 999) - (b.lv || 999)).concat(Object.keys(RARE[hh.cls] || {}).map(id => skillOf(id)));
       if (!m.skill || !all.some(z => z.id === m.skill)) m.skill = Ld[0] || (all[0] && all[0].id);
       B.push({h: 16, draw: by => { T(g, 'SKILLS', x + 10, by + 3, GOLD); T(g, `${Ld.length} of 4 carried · tap to carry or set down`, x + 16 + textWidth('SKILLS'), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
-      const per = Math.max(1, Math.floor((w - 20 + 4)/34)), rowsN = Math.ceil(all.length/per);
-      B.push({h: rowsN*46 + 2, draw: by => all.forEach((S, i) => { const sx = x + 10 + (i % per)*34, sy = by + Math.floor(i/per)*46, kn = K[S.id], on = Ld.includes(S.id);
-        g.fillStyle = on ? '#22301e' : '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = on ? GOLD : kn ? '#5a5468' : '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
+      const per = Math.max(1, Math.floor((w - 20 + 4)/34)), TIERC = {M: '#6aa0ff', L: '#ff9a3a', A: '#f0e0a0'};
+      const tiles = list => { const rowsN = Math.ceil(list.length/per);
+        B.push({h: rowsN*46 + 2, draw: by => list.forEach((S, i) => { const sx = x + 10 + (i % per)*34, sy = by + Math.floor(i/per)*46, kn = K[S.id], on = Ld.includes(S.id);
+        g.fillStyle = on ? '#22301e' : '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = S.tier ? (kn ? TIERC[S.tier] : '#3a3448') : on ? GOLD : kn ? '#5a5468' : '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
+        if (S.tier && on){ g.strokeStyle = GOLD; g.strokeRect(sx + 1.5, sy + 1.5, 27, 27); }
         if (hasSkillIcon(S.id)){ g.save(); if (!kn) g.globalAlpha = .3; drawSkill(g, S.id, sx + 3, sy + 3, 2); g.restore(); }
         else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 15, sy + 11, kn ? CREAM : FAINT, 'center');
         if (kn) for (let r = 0; r < 5; r++){ g.fillStyle = r < K[S.id] ? (on ? GOLD : DIM) : '#2c2839'; g.fillRect(sx + 1 + r*6, sy + 34, 4, 3); }   // rank pips, 1 to 5
-        else T(g, S.lv ? `LV ${S.lv}` : 'BOOK', sx + 15, sy + 33, FAINT, 'center');
+        else T(g, S.tier ? ({M: 'TOME', L: 'DEED', A: 'LV 100'})[S.tier] : S.lv ? `LV ${S.lv}` : 'BOOK', sx + 15, sy + 33, FAINT, 'center');
         if (m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx - 1.5, sy - 1.5, 33, 33); }
-        this.hits.push({x: sx - 2, y: sy - 2, w: 34, h: 42, fn: () => { if (m.skill === S.id && kn){ const r = toggleSkill(hh, S.id); this.onGuild && this.onGuild(); this.note = {text: r === 'off' ? `${n} sets ${S.name} aside.` : r === 'swap' ? `${n} carries ${S.name} in place of another skill.` : `${n} carries ${S.name}.`, t: 0}; } m.skill = S.id; }}); })});
+        this.hits.push({x: sx - 2, y: sy - 2, w: 34, h: 42, fn: () => { if (m.skill === S.id && kn){ const r = toggleSkill(hh, S.id, G); this.onGuild && this.onGuild(); this.note = {text: r === 'off' ? `${n} sets ${S.name} aside.` : r === 'swap' ? `${n} carries ${S.name} in place of another skill.` : `${n} carries ${S.name}.`, t: 0}; } m.skill = S.id; }}); })}); };
+      tiles(all.filter(z => !z.tier));
+      B.push({h: 14, draw: by => { T(g, 'RARE SKILLS', x + 10, by + 3, GOLD); T(g, 'mastery, legendary, ascended', x + 16 + textWidth('RARE SKILLS'), by + 3, FAINT); }});
+      tiles(all.filter(z => z.tier));
       const S = skillOf(m.skill); if (S){ const kn = K[S.id], on = Ld.includes(S.id);
-        B.push(this.tb(g, `${S.name}${kn ? ` (rank ${K[S.id]} of 5)` : S.lv ? ` (learned at level ${S.lv})` : ' (only from a skill book)'}: ${S.desc}${kn ? (on ? ' Carried: tap it again to set it down.' : ' Tap it again to carry it.') : ''}`, x + 10, w - 20, DIM, 6)); } }
+        const how = S.tier === 'M' ? `from a mastery tome, read at level ${S.lv} or more` : S.tier === 'L' ? `a deed from level 50: ${DEED_WORD[S.deed] || S.deed}` : S.tier === 'A' ? 'level 100 and the rite at the Ashgate' : '';
+        const head = S.tier ? `${S.name} (${TIER_WORD[S.tier]}; ${kn ? `rank ${K[S.id]} of 5` : how})` : `${S.name}${kn ? ` (rank ${K[S.id]} of 5)` : S.lv ? ` (learned at level ${S.lv})` : ' (only from a skill book)'}`;
+        B.push(this.tb(g, `${head}: ${S.desc}${kn ? (on ? ' Carried: tap it again to set it down.' : ' Tap it again to carry it.') : ''}`, x + 10, w - 20, DIM, 6)); } }
     const bonds = Object.entries(G.bonds || {}).filter(([k]) => k.split('|').includes(n)).sort((a, b) => b[1] - a[1]).slice(0, 4);
     if (bonds.length) B.push(this.tb(g, `Close to: ${bonds.map(([k, v]) => `${k.split('|').find(z => z !== n)} (${bondWord(v).toLowerCase()})`).join(', ')}.`, x + 10, w - 20, FAINT, 4));
     this.pagedBlocks(g, 'gh', B, x, y + 12, w, y + h - 8);      // jobs are changed on the Heroes list, not here

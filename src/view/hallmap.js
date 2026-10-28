@@ -8,7 +8,7 @@ import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
 import { buildHall } from '../sim/hallgrid.js';
 import { weatherAt } from '../sim/realm.js';
-import { guardShift } from '../sim/vault.js';
+import { guardShift, trophyDisplay, trophyLook } from '../sim/vault.js';
 export { buildHall };
 import { moodWord } from '../sim/people.js';
 
@@ -215,6 +215,43 @@ export class HallMap {
       for (let c = room.x + 1; c < room.x + room.w - 1 && out.length < g.relics.shown.length; c += 2) if (free(c, r)) out.push({id: g.relics.shown[out.length], x: c + .5, y: r + .5});
     return out;
   }
+  /* the trophies as trophyDisplay (sim/vault.js) chooses them, placed: wall slots in a fixed grid (two across and two
+     high on each wall cell, the lower row filled first) along the left wall from the door inward and then the back
+     wall; pedestals along the row by the door; the centrepiece in the middle; the trophy chest by the door. Without a
+     Trophy hall, a short rack on the great hall's back wall. */
+  trophySpots(){
+    const L = this.L, g = this.g; if (!g || !L) return [];
+    const D = trophyDisplay(g); if (!D.mounts.length && !D.peds.length && !D.centre && !D.chest) return [];
+    const d = L.d, room = D.tier && L.rooms.trophy ? L.rooms.trophy : L.rooms.great; if (!room) return [];
+    const decoAt = new Set(d.deco.map(q => q.c + ',' + q.r)), cells = [], out = [];
+    if (D.rack){ // a rough wooden rack standing by the hearth: up to three plaques side by side, the chest beside it
+      const hearth = d.props.find(p => (p.light === 'hearth' || /hearth|fireplace|campfire/.test(p.type)) && p.x >= room.x - 2 && p.x < room.x + room.w + 2 && p.y >= room.y - 2 && p.y < room.y + room.h + 2) || {x: room.x + room.w/2, y: room.y + 2};
+      const busy = new Set(d.props.map(p => Math.floor(p.y)*d.W + Math.floor(p.x))), spots = [];
+      for (let r = Math.floor(hearth.y) - 3; r <= hearth.y + 3; r++) for (let c = Math.floor(hearth.x) - 3; c <= hearth.x + 3; c++){ const i = r*d.W + c; if (r < 1 || c < 1 || r >= d.H - 1 || c >= d.W - 1) continue;
+        if (d.tiles[i] === 1 && !busy.has(i) && d.tiles[i + 1] === 1 && !busy.has(i + 1) && Math.hypot(c + .5 - hearth.x, r + .5 - hearth.y) >= 1.6) spots.push([c, r]); }
+      spots.sort((a, b) => Math.hypot(a[0] + .5 - hearth.x, a[1] + .5 - hearth.y) - Math.hypot(b[0] + .5 - hearth.x, b[1] + .5 - hearth.y));
+      const at = spots[0]; if (!at) return [];
+      out.push({k: 'rack', x: at[0] + .5, y: at[1] + .5});
+      let over = 0; D.mounts.forEach((t, i) => { if (i > 2){ if (!t.taken) over++; return; } out.push({k: 'mount', x: at[0] + .5, y: at[1] + .5, lift: 24, dx: (i - 1)*13, look: trophyLook(t), taken: !!t.taken, by: t.by, name: t.name}); });
+      const n = D.chest + over; if (n > 0) out.push({k: 'chest', x: at[0] + 1.5, y: at[1] + .5, n});
+      return out; }
+    { for (let r = room.y + room.h - 2; r >= room.y; r--) if (!decoAt.has((room.x - 1) + ',' + r)) cells.push({wall: 'L', c: room.x, r});
+      for (let c = room.x + 1; c < room.x + room.w - 1; c++) if (!decoAt.has(c + ',' + (room.y - 1))) cells.push({wall: 'T', c, r: room.y}); }
+    const slots = []; for (const row of [0, 1]) for (const cl of cells) slots.push({cl, col: 0, row});
+    const wallPt = s => s.cl.wall === 'T' ? [s.cl.c + .5, s.cl.r + .04] : [s.cl.c + .04, s.cl.r + .5];
+    let over = 0; D.mounts.forEach((t, i) => { const s = slots[i]; if (!s){ if (!t.taken) over++; return; } const [x, y] = wallPt(s); out.push({k: 'mount', x, y, lift: 20 + s.row*14, look: trophyLook(t), taken: !!t.taken, by: t.by, name: t.name}); });
+    D.chest += over;      // a wall too short for its mounts: the rest wait in the chest, never crammed
+    const used = new Set(d.props.map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); for (const p of this.podiumSpots()) used.add(Math.floor(p.y)*d.W + Math.floor(p.x));
+    const free = (c, r) => c > room.x && c < room.x + room.w - 1 && r > room.y && r < room.y + room.h - 1 && !used.has(r*d.W + c) && d.tiles[r*d.W + c] === 1;
+    const take = (c, r) => { used.add(r*d.W + c); return [c + .5, r + .5]; };
+    if (D.centre){ const cx = room.x + Math.floor(room.w/2), cy = room.y + Math.floor(room.h/2); let at = null;
+      for (let rr = 0; rr < 3 && !at; rr++) for (let dy = -rr; dy <= rr && !at; dy++) for (let dx = -rr; dx <= rr && !at; dx++) if (free(cx + dx, cy + dy)) at = take(cx + dx, cy + dy);
+      if (at) out.push({k: 'centre', x: at[0], y: at[1], look: trophyLook(D.centre), name: D.centre.name}); }
+    const pr = room.y + room.h - 2; let k = 0;
+    for (const t of D.peds){ let at = null; for (let c = room.x + 2 + k; c < room.x + room.w - 1 && !at; c++) if (free(c, pr)) { at = take(c, pr); k = c - room.x; } if (at) out.push({k: 'ped', x: at[0], y: at[1], look: trophyLook(t), name: t.name}); }
+    if (D.chest > 0){ let at = null; for (let r = room.y + room.h - 2; r > room.y && !at; r--) if (free(room.x + 1, r)) at = take(room.x + 1, r); if (at) out.push({k: 'chest', x: at[0], y: at[1], n: D.chest}); }
+    return out;
+  }
   /* the stand-in run the world view draws */
   view(focus){
     const L = this.L, heroes = [...this.walkers.values()], d = L.d, co = new Set(((this.g && this.g.company) || {}).members || []);
@@ -223,7 +260,7 @@ export class HallMap {
     if (focus && L.rooms[focus]){ const r = L.rooms[focus]; this.cam = [r.x + r.w/2, r.y + r.h/2]; }
     this.below = this.cam[0] >= d.raid.zoneX;
     const tags = Object.values(L.rooms).filter(r => r.max).map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: r.x + r.w/2, y: r.y}));
-    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, ambient: this.ambient(), relics: this.podiumSpots()};
+    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};
   }
   /* go down to the vault level, or back up to the hall */
   toggleBelow(){ const L = this.L; if (!L) return; const d = L.d, below = this.cam && this.cam[0] >= d.raid.zoneX;

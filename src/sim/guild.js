@@ -3,7 +3,7 @@
    (startOf); the guild takes the contract's results once, when it ends (settle). */
 import { syncDyn } from './changes.js';
 import { lifeAfterContract } from './life.js';
-import { rollBook, gainBook } from './skills.js';
+import { rollBook, gainBook, rareFor, rareDeeds, rollTome } from './skills.js';
 import { relicPower, withRelics, rollRelic, gainRelic } from './relics.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND } from './hall.js';
@@ -52,7 +52,7 @@ export function fixGuild(g){
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
 export function startOf(g, site, names){
   names = names || chooseParty(g, site);
-  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, books: Object.assign({}, h.books || {}), loadout: (h.loadout || []).slice()}; }) : null;
+  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, books: Object.assign({}, h.books || {}), rare: rareFor(g, h), loadout: (h.loadout || []).slice()}; }) : null;
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
   return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * 100) / 100,
@@ -88,6 +88,8 @@ export function settle(g, run){
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ g.gold += rg; run.result.gold += rg; }      // the Crown of the Low Kings
   settleSite(g, run);
   if (!run.squadName) lifeAfterContract(g, run.site, !!(run.result && run.result.won));      // quest steps the Company's contracts complete (sim/life.js)
+  if (!run.squadName) rareDeeds(g, run);      // deeds that open legendary skills
+  { const tm = rollTome(g, run, run.seed); }
   { const br = rollBook(g, run, run.seed); if (br){ const s = run.site && siteById(run.site); gainBook(g, br, `${run.squadName || 'The Company'} found it in ${s ? s.name : 'the dark'}`); } }
   { const id = rollRelic(g, run, run.seed); if (id){ const s = run.site && siteById(run.site); gainRelic(g, id, `${run.squadName || 'The Company'} brought it out of ${s ? s.name : 'the dark'}`); if (run.result) run.result.relic = id; } }
   settleBeasts(g, run);
@@ -151,7 +153,7 @@ function settleBeasts(g, run){
   const grade = run.grade || (run.ropts && run.ropts.grade) || 1;
   settleMonsters(g, run, (text, good, mult) => { const rn = mult ? Math.round(3*grade*grade*mult*(run.renownShare == null ? 1 : run.renownShare)) : 0; if (rn){ RL.renown += rn; run.result.renown = (run.result.renown || 0) + rn; }
       RL.feed.push({day: dayNo(g), text: text + (rn ? ` +${rn} renown.` : ''), good: !!good, bad: good === false}); },
-    t => { fixVault(g); g.trophies.push({site: 'named:' + t.name, name: t.name, grade: t.grade, day: dayNo(g), named: true}); });
+    t => { fixVault(g); g.trophies.push({site: 'named:' + t.name, name: t.name, grade: t.grade, day: dayNo(g), named: true, fam: t.fam || null}); });
   const rk0 = RL.rank; rankUp(g); if (RL.rank !== rk0 && HALL_GROWTH[rankIndex(RL.rank)]) RL.feed.push({day: dayNo(g), text: `Rank ${RL.rank}. ${HALL_GROWTH[rankIndex(RL.rank)]}`, good: true});
 }
 function note(g, text){ g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }

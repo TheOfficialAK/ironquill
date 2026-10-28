@@ -1,13 +1,13 @@
 /* Skills and skill books (iq-m5-015). Every class has ten skills on top of its core moves (the knight's Taunt and
    Shield Bash, the ranger's Pinning Shot, the mage's Emberlance, the cleric's heals, Cleanse and Ward). Eight come with
-   levels; two are found only in skill books. A hero carries four at a time (the player picks them on the hero's page;
+   levels (1, 3, 6, 9, 12, 16, 20 and 25 since round 2: the whole set early, so later play is about choices and gear); two are found only in skill books. A hero carries four at a time (the player picks them on the hero's page;
    otherwise the Steward fills the slots with the best they know). Every skill has ranks 1 to 5: rank 2 comes thirty
    levels after it was learned, and each skill book for a skill already known adds a rank, so a hero is never quite done.
    Skill books are rare: a champion or named monster may carry one, a hidden cache may hold one, a hermit on the road may
    give one away, and now and then a trainer in Greywater sells one. Pure data and helpers here; the fighting is in
    sim/run.js (`skillStep`) and the summary model counts them in sim/away.js. */
 import { rng, hashSeed } from './rng.js';
-import { dayNo } from './realm.js';
+import { dayNo, siteById, GRADES } from './realm.js';
 
 /* [name, level learned (0: books only), kind, cooldown s, power, what it does]
    kinds: strike (one target, power × a blow), splash (the target and those beside it), chain (target and n more),
@@ -19,68 +19,144 @@ import { dayNo } from './realm.js';
 export const SKILLS = {
   knight: {
     k_cleave:  ['Cleave', 1, 'splash', 7, .7, 'Strikes the target and everything beside it for 70% of a blow.'],
-    k_rally:   ['Rallying Cry', 5, 'buff', 20, .1, 'The party deals 10% more damage for 6 seconds.', {k: 'dmg', dur: 6}],
-    k_bulwark: ['Bulwark', 10, 'ward', 16, .2, 'When hurt, wards himself for 20% of his health.'],
-    k_charge:  ['Shield Charge', 15, 'dash', 12, 1.2, 'Charges a foe up to 6 paces away: 120% of a blow and a short stagger.'],
-    k_guard:   ['Guardian', 20, 'passive', 0, .05, 'Always: +5% armour and +5% health.', {k: 'armour', also: 'hp'}],
-    k_whirl:   ['Whirlwind', 30, 'whirl', 10, .9, 'Spins through everything around him for 90% of a blow.'],
-    k_sunder:  ['Sunder', 40, 'mark', 14, .12, 'Cracks the target\'s guard: it takes 12% more damage for 6 seconds.'],
-    k_last:    ['Last Stand', 55, 'last', 60, .25, 'Below 30% health, finds 25% of it again.'],
+    k_rally:   ['Rallying Cry', 3, 'buff', 20, .1, 'The party deals 10% more damage for 6 seconds.', {k: 'dmg', dur: 6}],
+    k_bulwark: ['Bulwark', 6, 'ward', 16, .2, 'When hurt, wards himself for 20% of his health.'],
+    k_charge:  ['Shield Charge', 9, 'dash', 12, 1.2, 'Charges a foe up to 6 paces away: 120% of a blow and a short stagger.'],
+    k_guard:   ['Guardian', 12, 'passive', 0, .05, 'Always: +5% armour and +5% health.', {k: 'armour', also: 'hp'}],
+    k_whirl:   ['Whirlwind', 16, 'whirl', 10, .9, 'Spins through everything around him for 90% of a blow.'],
+    k_sunder:  ['Sunder', 20, 'mark', 14, .12, 'Cracks the target\'s guard: it takes 12% more damage for 6 seconds.'],
+    k_last:    ['Last Stand', 25, 'last', 60, .25, 'Below 30% health, finds 25% of it again.'],
     k_oath:    ['Oath of Iron', 0, 'buff', 24, .1, 'The party gains 10% armour for 8 seconds.', {k: 'armour', dur: 8}],
     k_kingfall:['Kingsfall', 0, 'strike', 15, 2.5, 'A finishing blow for 250% on a foe below 30% health.', {below: .3}]
   },
   ranger: {
     r_double:  ['Double Shot', 1, 'chain', 6, .7, 'A second arrow at another foe for 70% of a shot.', {n: 1}],
-    r_mark:    ['Hunter\'s Mark', 5, 'mark', 14, .1, 'The target takes 10% more damage for 8 seconds.', {dur: 8}],
-    r_volley:  ['Volley', 10, 'multi', 12, .6, 'Up to four foes in range take 60% of a shot.', {n: 4}],
-    r_snare:   ['Snare', 15, 'stun', 16, 2, 'Pins the target in place for 2 seconds (less for bosses).'],
-    r_eagle:   ['Eagle Eye', 20, 'passive', 0, .05, 'Always: +5% critical chance.', {k: 'crit'}],
-    r_barbs:   ['Barbed Arrows', 30, 'dot', 10, .8, 'The target bleeds for 80% of a shot over 4 seconds.'],
-    r_tumble:  ['Tumble', 40, 'leap', 10, 2.5, 'Leaps clear of a foe at close quarters.'],
-    r_rain:    ['Arrow Rain', 55, 'blast', 18, .8, 'Everything around the target takes 80% of a shot.', {r: 1.8}],
+    r_mark:    ['Hunter\'s Mark', 3, 'mark', 14, .1, 'The target takes 10% more damage for 8 seconds.', {dur: 8}],
+    r_volley:  ['Volley', 6, 'multi', 12, .6, 'Up to four foes in range take 60% of a shot.', {n: 4}],
+    r_snare:   ['Snare', 9, 'stun', 16, 2, 'Pins the target in place for 2 seconds (less for bosses).'],
+    r_eagle:   ['Eagle Eye', 12, 'passive', 0, .05, 'Always: +5% critical chance.', {k: 'crit'}],
+    r_barbs:   ['Barbed Arrows', 16, 'dot', 10, .8, 'The target bleeds for 80% of a shot over 4 seconds.'],
+    r_tumble:  ['Tumble', 20, 'leap', 10, 2.5, 'Leaps clear of a foe at close quarters.'],
+    r_rain:    ['Arrow Rain', 25, 'blast', 18, .8, 'Everything around the target takes 80% of a shot.', {r: 1.8}],
     r_wind:    ['Windrunner', 0, 'buff', 22, .12, 'The party attacks 12% faster for 6 seconds.', {k: 'aspd', dur: 6}],
     r_heart:   ['Heartseeker', 0, 'strike', 20, 3, 'A single arrow for 300% of a shot.']
   },
   mage: {
     m_arc:     ['Arc Spark', 1, 'chain', 7, .5, 'Lightning leaps from the target to two more for 50% of a spell.', {n: 2}],
-    m_nova:    ['Frost Nova', 5, 'whirl', 14, .6, 'Everything around her takes 60% of a spell and staggers briefly.', {stun: .6}],
-    m_shield:  ['Mana Shield', 10, 'ward', 18, .25, 'When hurt, wards herself for 25% of her health.'],
-    m_meteor:  ['Meteor', 15, 'blast', 20, 1.5, 'A falling star: everything around the target takes 150% of a spell.', {r: 1.8}],
-    m_focus:   ['Arcane Focus', 20, 'passive', 0, .06, 'Always: +6% damage.', {k: 'dmg'}],
-    m_blink:   ['Blink', 30, 'leap', 12, 3, 'Steps through the air away from a foe at close quarters.'],
-    m_hex:     ['Hex of Frailty', 40, 'mark', 16, .15, 'The target takes 15% more damage for 6 seconds.'],
-    m_storm:   ['Ember Storm', 55, 'whirl', 24, .7, 'Fire falls on every foe within 5 paces for 70% of a spell.', {r: 5}],
+    m_nova:    ['Frost Nova', 3, 'whirl', 14, .6, 'Everything around her takes 60% of a spell and staggers briefly.', {stun: .6}],
+    m_shield:  ['Mana Shield', 6, 'ward', 18, .25, 'When hurt, wards herself for 25% of her health.'],
+    m_meteor:  ['Meteor', 9, 'blast', 20, 1.5, 'A falling star: everything around the target takes 150% of a spell.', {r: 1.8}],
+    m_focus:   ['Arcane Focus', 12, 'passive', 0, .06, 'Always: +6% damage.', {k: 'dmg'}],
+    m_blink:   ['Blink', 16, 'leap', 12, 3, 'Steps through the air away from a foe at close quarters.'],
+    m_hex:     ['Hex of Frailty', 20, 'mark', 16, .15, 'The target takes 15% more damage for 6 seconds.'],
+    m_storm:   ['Ember Storm', 25, 'whirl', 24, .7, 'Fire falls on every foe within 5 paces for 70% of a spell.', {r: 5}],
     m_haste:   ['Haste of Ages', 0, 'buff', 26, .15, 'The party attacks 15% faster for 8 seconds.', {k: 'aspd', dur: 8}],
     m_soul:    ['Soulfire', 0, 'strike', 18, 2.6, 'Burns the target for 260% of a spell.']
   },
   cleric: {
     c_mend:    ['Prayer of Mending', 1, 'heal', 10, .35, 'Every ally within 5 paces heals for 35% of a heal.'],
-    c_smite:   ['Smite', 5, 'strike', 8, 1.5, 'Holy fire for 150% of a blow (half again on the undead).', {undead: 1.5}],
-    c_bless:   ['Blessing', 10, 'buff', 18, .08, 'The party gains 8% armour for 8 seconds.', {k: 'armour', dur: 8}],
-    c_renew:   ['Renew', 15, 'hot', 9, .6, 'The most hurt ally heals for 60% of a heal over 5 seconds.'],
-    c_grace:   ['Grace', 20, 'passive', 0, .08, 'Always: +8% healing.', {k: 'heal'}],
-    c_sanct:   ['Sanctuary', 30, 'wardall', 24, .12, 'Wards every ally within 6 paces for 12% of their health.'],
-    c_judge:   ['Judgement', 40, 'blast', 14, 1, 'Everything around the target takes 100% of a blow.', {r: 1.6}],
-    c_beacon:  ['Beacon of Light', 55, 'beacon', 40, .6, 'The most hurt ally heals for 60% of their health.'],
+    c_smite:   ['Smite', 3, 'strike', 8, 1.5, 'Holy fire for 150% of a blow (half again on the undead).', {undead: 1.5}],
+    c_bless:   ['Blessing', 6, 'buff', 18, .08, 'The party gains 8% armour for 8 seconds.', {k: 'armour', dur: 8}],
+    c_renew:   ['Renew', 9, 'hot', 9, .6, 'The most hurt ally heals for 60% of a heal over 5 seconds.'],
+    c_grace:   ['Grace', 12, 'passive', 0, .08, 'Always: +8% healing.', {k: 'heal'}],
+    c_sanct:   ['Sanctuary', 16, 'wardall', 24, .12, 'Wards every ally within 6 paces for 12% of their health.'],
+    c_judge:   ['Judgement', 20, 'blast', 14, 1, 'Everything around the target takes 100% of a blow.', {r: 1.6}],
+    c_beacon:  ['Beacon of Light', 25, 'beacon', 40, .6, 'The most hurt ally heals for 60% of their health.'],
     c_aegis:   ['Aegis of Saint Orra', 0, 'buff', 30, .15, 'The party takes 15% less damage for 6 seconds.', {k: 'dr', dur: 6}],
     c_dawn:    ['Dawnfire', 0, 'heal', 22, .5, 'Heals every ally within 5 paces for 50% of a heal and burns foes near her for 80%.', {burn: .8}]
   }
 };
+/* Rare skills (round 2, 28 Oct): eight more for each class that only powerful heroes come by, on top of its ten.
+   Mastery (M): a mastery tome, read at level 60, 70 or 80; tomes drop rarely from Grade VII and VIII final bosses.
+   Legendary (L): a deed, from level 50: a named monster slain with the Company, a Deathmark battle won, a Bestiary
+     chapter complete, or (while it stands on a podium in the hall) a certain relic.
+   Ascended (A): level 100 and the rite at the Ashgate (a quest of the Events and Quest Engine).
+   [name, tier, level, kind, cooldown s, power, what it does, more] */
+export const RARE = {
+  knight: {
+    k_banner:   ['Banner of the Ironquill', 'M', 60, 'buff', 26, .15, 'Plants the guild banner: the party takes 15% less damage for 8 seconds.', {k: 'dr', dur: 8}],
+    k_unbroken: ['Unbroken', 'M', 70, 'intercept', 0, 1, 'Once a floor, takes the killing blow meant for an ally within 4 paces.'],
+    k_quake:    ['Earthsplitter', 'M', 80, 'line', 16, 1.6, 'Splits the ground ahead: every foe in a line of 5 paces takes 160% of a blow and staggers.', {len: 5, stun: 1}],
+    k_wbreak:   ['Wardenbreaker', 'L', 50, 'shatter', 22, .2, 'Shatters a great foe\'s shield and guard: it reels and takes 20% more damage for 6 seconds.', {deed: 'named'}],
+    k_lion:     ['Lionheart', 'L', 50, 'avenge', 30, .25, 'When an ally falls he roars: the party deals 25% more damage for 6 seconds.', {deed: 'deathmark'}],
+    k_crown:    ['Kingsguard', 'L', 50, 'tauntall', 24, .3, 'Every foe within 6 paces turns on him, and he takes 30% less damage for 5 seconds.', {deed: 'relic:crown'}],
+    k_titan:    ['Oathsworn Titan', 'A', 100, 'form', 45, .4, 'Twice his size for 8 seconds: 40% more damage, 30% more armour, and every second the ground shakes around him.', {dur: 8, pulse: 'slam', every: 1}],
+    k_rampart:  ['Last Rampart', 'A', 100, 'rampart', 40, .5, 'For 6 seconds he takes half of every blow aimed at an ally within 4 paces.', {dur: 6}]
+  },
+  ranger: {
+    r_ghost:    ['Ghost Arrow', 'M', 60, 'line', 12, 1.8, 'An arrow that passes through every foe in a line, through armour, for 180% of a shot.', {len: 9, pierce: true}],
+    r_rite:     ['Hunter\'s Rite', 'M', 70, 'mark', 20, .1, 'Marks a foe: every blow the party lands on it is a critical hit for 6 seconds.', {dur: 6, crit: true}],
+    r_falcon:   ['Falcon\'s Flight', 'M', 80, 'leapshot', 14, .9, 'Springs clear of a foe at close quarters and looses three arrows in the air for 90% each.', {n: 3}],
+    r_starfall: ['Starfall Quiver', 'L', 50, 'zone', 24, .5, 'Arrows of light rain on the target\'s ground for 5 seconds: 50% of a shot each second.', {deed: 'named', r: 2, dur: 5}],
+    r_wild:     ['Wild Hunt', 'L', 50, 'spirits', 30, .5, 'Spirit wolves and hawks fight beside her for 10 seconds, striking for 50% of a shot.', {deed: 'bestiary', dur: 10}],
+    r_moon:     ['Moonshadow', 'L', 50, 'vanish', 26, 3, 'Slips into shadow: foes lose her for 4 seconds, and her next shot deals 300%.', {deed: 'relic:mirror'}],
+    r_tree:     ['Arrow of the World-Tree', 'A', 100, 'roomshot', 30, 2.5, 'One arrow that finds every foe she can see, for 250% of a shot.'],
+    r_eternal:  ['Eternal Hunt', 'A', 100, 'form', 40, .6, 'For 10 seconds every shot leaps on to two more foes for 60%.', {dur: 10, pulse: 'arrows', every: .8}]
+  },
+  mage: {
+    m_tstop:    ['Time Stop', 'M', 60, 'timestop', 32, 2.5, 'Every foe she can see is frozen for 2.5 seconds (great foes a moment).'],
+    m_bsun:     ['Black Sun', 'M', 70, 'vortex', 22, .9, 'A dark sphere drags the foes around the target together and burns them for 90% of a spell over 4 seconds.', {r: 3}],
+    m_images:   ['Mirror Images', 'M', 80, 'evade', 24, .6, 'Three images of her: for 5 seconds six blows in ten aimed at her strike only an image.', {dur: 5}],
+    m_echo:     ['Hollow\'s Echo', 'L', 50, 'echo', 18, 1, 'Casts again the last skill an ally used, as her own.', {deed: 'named'}],
+    m_tomb:     ['Glacial Tomb', 'L', 50, 'tomb', 24, 2, 'Seals a foe in ice for 4 seconds; then the ice bursts for 200% of a spell on all around.', {deed: 'bestiary'}],
+    m_sky:      ['Falling Sky', 'L', 50, 'meteors', 34, 1.2, 'Three stars fall on the thickest knots of foes over 3 seconds, each for 120% of a spell.', {deed: 'relic:ember', n: 3}],
+    m_archon:   ['Archon Form', 'A', 100, 'form', 50, 0, 'She rises and floats: for 6 seconds her skills need no rest.', {dur: 6, pulse: 'archon', every: .25}],
+    m_unmake:   ['Unmaking', 'A', 100, 'unmake', 40, .15, 'A lesser foe below half its health simply ceases; a great foe loses 15% of its health.']
+  },
+  cleric: {
+    c_raise:    ['Resurrection', 'M', 60, 'raise', 60, .4, 'Raises a fallen ally at 40% health, once a contract.'],
+    c_choir:    ['Choir of Saints', 'M', 70, 'choir', 30, .9, 'Heals the whole party for 90% of a heal over 6 seconds and washes out burns and poison.'],
+    c_ground:   ['Hallowed Ground', 'M', 80, 'zone', 26, .35, 'Hallows the ground for 6 seconds: allies on it heal, foes on it burn.', {r: 2.5, dur: 6, holy: true}],
+    c_mercy:    ['Orra\'s Mercy', 'L', 50, 'mercy', 50, 3, 'For 3 seconds nobody in the party can fall.', {deed: 'named'}],
+    c_martyr:   ['Martyr\'s Vow', 'L', 50, 'martyr', 36, .5, 'Gives half her health to the most hurt ally and wards the party for 10% of their health.', {deed: 'deathmark'}],
+    c_lantern:  ['Lantern of the Lost', 'L', 50, 'buff', 30, .15, 'For 6 seconds every blow the party lands heals them for 15% of it.', {deed: 'relic:lantern', k: 'leech', dur: 6}],
+    c_avatar:   ['Avatar of Dawn', 'A', 100, 'form', 50, .3, 'Wings of light for 8 seconds: every second she heals all around her and smites the foes beside her.', {dur: 8, pulse: 'dawn', every: 1}],
+    c_miracle:  ['Miracle', 'A', 100, 'miracle', 0, .3, 'Once a contract, when two of the party are down, raises every fallen ally at 30% health.']
+  }
+};
+export const TIER_WORD = {M: 'Mastery', L: 'Legendary', A: 'Ascended'};
+export const DEED_WORD = {named: 'slay a named monster with the Company', deathmark: 'win a Deathmark battle', bestiary: 'complete a chapter of the Bestiary',
+  'relic:crown': 'the Crown of the Low Kings on a podium in the hall', 'relic:mirror': 'the Sunless Mirror on a podium in the hall', 'relic:ember': 'the Ember of the Ashgate on a podium in the hall', 'relic:lantern': 'Saint Orra\'s Lantern on a podium in the hall'};
 export const MAX_RANK = 5, SLOTS_EQUIPPED = 4;
-export const skillOf = id => { for (const cls in SKILLS) if (SKILLS[cls][id]) return Object.assign({id, cls}, toObj(SKILLS[cls][id])); return null; };
+/* rank 2 of a level skill comes at the level it used to before round 2 moved the skills earlier, so ranks still mark the
+   middle and late game */
+const RANK2 = {1: 31, 3: 35, 6: 40, 9: 45, 12: 50, 16: 60, 20: 70, 25: 85};
+/* how much the Steward values a skill in the four: the rare first, then the party heal, crowd damage, a strong blow */
+const KIND_V = {heal: 3, beacon: 2.4, splash: 2.2, chain: 2.2, whirl: 2.2, blast: 2.2, multi: 2.2, strike: 1.9, dash: 1.8, dot: 1.8, buff: 1.7, hot: 1.6, wardall: 1.6, ward: 1.3, mark: 1.3, stun: 1.3, passive: 1.2, last: 1.1, leap: .9};
+export const skillOf = id => { for (const cls in SKILLS) if (SKILLS[cls][id]) return Object.assign({id, cls}, toObj(SKILLS[cls][id]));
+  for (const cls in RARE) if (RARE[cls][id]){ const [name, tier, lv, kind, cd, power, desc, o] = RARE[cls][id]; return Object.assign({id, cls, name, tier, rare: true, lv, kind, cd, power, desc}, o || {}); }
+  return null; };
 const toObj = ([name, lv, kind, cd, power, desc, o]) => Object.assign({name, lv, kind, cd, power, desc}, o || {});
-/* what a hero knows: every skill of their level, and the book skills they have read; with each one's rank */
-export function known(h){
+/* a hero's rare state: tomes read, deeds done, the rite; and (from the guild, when given) the relics on podiums and the
+   Bestiary chapters complete. startOf copies it into the party with the guild's part filled in. */
+export const rareOf = h => h.rare || {};
+export function rareFor(g, h){ const R = Object.assign({}, rareOf(h)); if (g){ R.relics = ((g.relics || {}).shown || []).slice(); R.bestiary = !!(g.bestiary && Object.keys(g.bestiary.done || {}).length); } return R; }
+/* does a hero meet a rare skill's requirement? */
+export function rareMet(h, id, g){
+  const S = skillOf(id); if (!S || !S.rare) return false; const R = g ? rareFor(g, h) : rareOf(h), lv = h.lv || 1;
+  if (S.tier === 'M') return lv >= S.lv && !!(R.tomes || {})[id];
+  if (S.tier === 'A') return lv >= 100 && !!R.rite;
+  if (lv < S.lv) return false; const d = S.deed || '';
+  if (d.startsWith('relic:')) return (R.relics || []).includes(d.slice(6));
+  if (d === 'bestiary') return !!R.bestiary || !!(R.deeds || {}).bestiary;
+  return !!(R.deeds || {})[d];
+}
+/* what a hero knows: every skill of their level, and the book skills they have read; with each one's rank; then the
+   rare skills they have come by (mastery: a rank a tome; legendary: a rank every 12 levels past 50) */
+export function known(h, g){
   const out = {}, S = SKILLS[h.cls] || {}, books = h.books || {};
   for (const [id, row] of Object.entries(S)){ const lv = row[1], read = books[id] || 0;
-    if ((lv && (h.lv || 1) >= lv) || read){ const base = lv ? 1 + ((h.lv || 1) >= lv + 30 ? 1 : 0) : 1; out[id] = Math.min(MAX_RANK, base + Math.max(0, read - (lv ? 0 : 1))); } }
+    if ((lv && (h.lv || 1) >= lv) || read){ const base = lv ? 1 + ((h.lv || 1) >= (RANK2[lv] || lv + 30) ? 1 : 0) : 1; out[id] = Math.min(MAX_RANK, base + Math.max(0, read - (lv ? 0 : 1))); } }
+  for (const id of Object.keys(RARE[h.cls] || {})) if (rareMet(h, id, g)){ const T = RARE[h.cls][id][1], R = g ? rareFor(g, h) : rareOf(h);
+    out[id] = T === 'M' ? Math.min(MAX_RANK, (R.tomes || {})[id] || 1) : T === 'L' ? Math.min(MAX_RANK, 1 + Math.floor(((h.lv || 1) - 50)/12)) : 1; }
   return out;
 }
-/* the four a hero carries: the player's choice where it still holds, filled up by the Steward (book skills first, then
-   the most recently learned) */
-export function loadout(h){
-  const K = known(h), mine = (h.loadout || []).filter(id => K[id]).slice(0, SLOTS_EQUIPPED);
-  const order = Object.keys(K).filter(id => !mine.includes(id)).sort((a, b) => ((SKILLS[h.cls][b][1] || 99) - (SKILLS[h.cls][a][1] || 99)) || (K[b] - K[a]));
+/* the four a hero carries: the player's choice where it still holds, filled up by the Steward (the rare skills first,
+   then by use: the party heal, crowd damage, a strong blow, ahead of passives and escapes; round 2) */
+export function loadout(h, g){
+  const K = known(h, g), mine = (h.loadout || []).filter(id => K[id]).slice(0, SLOTS_EQUIPPED);
+  const pr = id => { const S = SKILLS[h.cls][id]; if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };      // the rarest first, then by use (a book skill a touch ahead), then rank
+  const order = Object.keys(K).filter(id => !mine.includes(id)).sort((a, b) => (pr(b) - pr(a)) || (K[b] - K[a]));
   return mine.concat(order).slice(0, SLOTS_EQUIPPED).map(id => ({id, rank: K[id]}));
 }
 /* the next skill a hero will learn by level, or null */
@@ -88,8 +164,8 @@ export const nextSkill = h => { const S = SKILLS[h.cls] || {}; const nx = Object
 /* power at a rank: +15% a rank */
 export const rankMul = rank => 1 + .15*((rank || 1) - 1);
 /* toggle a skill on a hero's four (the player's choice) */
-export function toggleSkill(h, id){
-  const L = loadout(h).map(s => s.id), K = known(h); if (!K[id]) return 'unknown';
+export function toggleSkill(h, id, g){
+  const L = loadout(h, g).map(s => s.id), K = known(h, g); if (!K[id]) return 'unknown';
   if (L.includes(id)){ h.loadout = L.filter(x => x !== id); h.loadoutSet = true; return 'off'; }
   if (L.length >= SLOTS_EQUIPPED){ h.loadout = L.slice(0, SLOTS_EQUIPPED - 1).concat([id]); h.loadoutSet = true; return 'swap'; }
   h.loadout = L.concat([id]); h.loadoutSet = true; return 'on';
@@ -118,4 +194,32 @@ export function rollBook(g, res, seed){
   const champs = (M.slain || []).filter(s => s.rank === 'champion').length, named = M.champion && M.champion.slain && M.champion.named ? 1 : 0, caches = (R.stats && R.stats.caches) || 0;
   const p = .05*champs + .12*named + .012*caches; if (!(r() < p)) return null;
   return r;
+}
+
+/* ---------------------------------------------------------------- rare skills: deeds and mastery tomes */
+/* after a Company contract: the deeds that open legendary skills, for everyone who was there */
+export function rareDeeds(g, run){
+  const R = run.result || {}, M = R.monsters || {}, site = run.site && siteById(run.site), names = (run.heroes || []).map(h => h.name).filter(n => g.heroes[n]);
+  const named = M.champion && M.champion.slain && M.champion.named, dm = R.won && site && GRADES[site.grade] && GRADES[site.grade].deathmark;
+  for (const n of names){ const h = g.heroes[n], D = ((h.rare = h.rare || {}).deeds = h.rare.deeds || {});
+    const was = Object.keys(known(h, g)).filter(id => RARE[h.cls] && RARE[h.cls][id]);
+    if (named && !D.named) D.named = dayNo(g); if (dm && !D.deathmark) D.deathmark = dayNo(g);
+    const now = Object.keys(known(h, g)).filter(id => RARE[h.cls] && RARE[h.cls][id] && !was.includes(id));
+    for (const id of now) rareFeed(g, `${n} has done a deed of legend and learns ${skillOf(id).name}: ${skillOf(id).desc}`); }
+}
+const rareFeed = (g, text) => { const R = g.realm; if (!R) return; R.feed.push({day: dayNo(g), text, good: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
+/* a mastery tome: rarely from a Grade VII or VIII final boss (more often when a named monster fell too). It goes to the
+   hero of its calling who can read it (the Company first); if nobody can yet, it waits on the shelf until someone can. */
+export function rollTome(g, run, seed){
+  const shelf = (g.tomes = g.tomes || []), R = run.result || {}, site = run.site && siteById(run.site);
+  if (R.won && site && site.grade >= 7 && !run.squadName){ const r = rng(hashSeed(seed, 'tome')), M = R.monsters || {};
+    if (r() < .06 + (M.champion && M.champion.slain ? .04 : 0)){ const cls = r.pick(['knight', 'ranger', 'mage', 'cleric']), ids = Object.keys(RARE[cls]).filter(id => RARE[cls][id][1] === 'M');
+      const id = r.pick(ids); shelf.push({id, day: dayNo(g)}); rareFeed(g, `A mastery tome! "${skillOf(id).name}" came out of ${site.name}. Only a ${cls} of level ${RARE[cls][id][2]} or more can read it.`); } }
+  // the shelf: each tome to the strongest who can read it and still gains from it
+  const C = (g.company && g.company.members) || [];
+  for (let i = shelf.length - 1; i >= 0; i--){ const t = shelf[i], S = skillOf(t.id); if (!S) { shelf.splice(i, 1); continue; }
+    const who = Object.entries(g.heroes).filter(([, h]) => h.cls === S.cls && (h.lv || 1) >= S.lv && (((h.rare || {}).tomes || {})[t.id] || 0) < MAX_RANK)
+      .sort((a, b) => (C.includes(b[0]) ? 1000 : 0) + (b[1].lv || 1) - (C.includes(a[0]) ? 1000 : 0) - (a[1].lv || 1))[0];
+    if (!who) continue; const [n, h] = who, T = ((h.rare = h.rare || {}).tomes = h.rare.tomes || {}), had = T[t.id] || 0; T[t.id] = had + 1; shelf.splice(i, 1);
+    rareFeed(g, had ? `${n} studies the tome again: ${S.name} rises to rank ${T[t.id]}.` : `${n} reads the mastery tome and learns ${S.name}: ${S.desc}`); }
 }

@@ -12,7 +12,7 @@ export const MAX_LV = 100;
 /* XP to go from level L to L + 1 (the plan's curve) */
 export const xpNeed = L => Math.round(100 * Math.pow(L, 1.9) * Math.pow(1.035, L));
 /* how many at-level, three-floor-sized contracts a level should take (tune) */
-export const perLevel = L => 1.6 + .3*L + .0005*L*L;      // faster, as the user asked (28 Oct): level 100 in a couple of months of play, not a year
+export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L);      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
 /* the expected XP "weight" of a three-floor contract (kills, floors, rooms, caches); measured with tools/xpweight.mjs */
 export const WREF = 330;
 /* XP for one unit of weight earned in a dungeon of level L */
