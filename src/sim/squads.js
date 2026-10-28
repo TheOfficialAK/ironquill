@@ -104,7 +104,7 @@ export function squadsHour(g, know){
     const wc = withCompany(g), fit = q.members.filter(n => !injured(g, g.heroes[n]) && !wc.has(n));
     if (fit.length < 3 || r() > .6) continue;
     const site = pickFor(g, q, r); if (!site) continue;
-    const ents = entrances(site), e = ents[r.int(0, ents.length - 1)], path = pathBetween('hall', site.id), hours = legHours(g, path), G = GRADES[site.grade];
+    const ents = entrances(site), e = ents[r.int(0, ents.length - 1)], path = pathBetween('hall', site.id, g), hours = legHours(g, path), G = GRADES[site.grade];
     const t0 = g.clock || 0, arrive = t0 + hours*HOUR, done = arrive + G.floors*.8*HOUR;
     q.trip = {site: site.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, R.seed) >>> 0, start: t0, arrive, done, end: done + hours*HOUR, path};
   }

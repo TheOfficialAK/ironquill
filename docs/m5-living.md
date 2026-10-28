@@ -502,6 +502,61 @@ other hero on party duty serves in an autonomous **squad**.
    world, and iq-m5-019 places as scenes.
 - **Balance** (`node tools/gradetest.mjs 24`, Grades I–VIII, wins of 24): 23, 22, 6, 10, 13, 12, 14, 20 (120 of 192; 117 before the room changes, so within the spread). Raid pass bands both PASS.
 
+## The wider world, part 1 (iq-m5-017, 28 Oct; spec in `docs/m5-world-spec.md`)
+1. **A continent** (`sim/world.js`, merged in `realm.js`):
+   - 4400 x 3400 map px with five regions: Vellmarch (home, kept whole and shifted south-west), the Heartland, the
+     Gloamfen, the Cinder Reach and the Frostspine;
+   - six main places (Greywater, Highmoor, Saltmere, Cinderhold, Hrimgard, Reedmarsh) and six villages;
+   - 12 new sites, three per new region;
+   - the Company can stop at any of them (`isStop`, `stayHours`).
+2. **Getting about** (`sim/travel.js`, the user's note): coaches on the main roads (`COACH_LINES`), riverboats on the
+   Grey and the Sallow (`RIVERS`, quicker downstream), ships along the coast (`SEA_LANES`).
+   - A journey takes the quickest mix the purse allows (`planTrip`); fares follow local prices, and a Save purse walks.
+   - Greywater to Highmoor: 22 hours on foot, about 11 by coach. Greywater to Saltmere: 38 hours on foot, 21 by coach,
+     riverboat and ship.
+   - The trip keeps its legs (`T.legs`) so the map shows the coach, boat or ship (`partyAt` returns `mode`).
+3. **Cities as scenes** (`view/citymap.js`, new townsfolk art from `tools/art/townsfolk.py`):
+
+   | Place | Size | Buildings |
+   |---|---|---|
+   | Highmoor | 120 tiles | 115 and 87 homes |
+   | Saltmere | 100 | 62 |
+   | Cinderhold | 100 | 80 |
+   | Hrimgard | 80 | 42 |
+   | Reedmarsh | 80 | 18 |
+   | Greywater | 70 | 42 |
+   | villages | 36 | about 10 |
+
+   - Every service is a furnished cutaway building, and each place has its own look (walls and castle, quays and
+     ships, mines, snow and longhouses, stilts and boardwalks).
+   - The people follow daily routines and shelter in heavy rain; rival guild heroes visit; the Company walks to its
+     activities.
+   - Floors in the hall, towns and cities are baked in chunks (`world.js`): Highmoor 42 → 24 ms a frame, the rank S
+     hall 26 → 18 ms.
+4. **The life engine** (`sim/life.js`, `view/lifesheet.js`, `tools/lifetest.mjs`):
+   - 1,040 named people with roles, workplaces, homes, traits and ties;
+   - 70 activities chosen by need and character, with outcomes into XP, mood, bonds, gold, gear (tempering), gems,
+     books, recruits, rumours that chart sites, named-monster news, house standing, renown and the Cult;
+   - 12 quest kinds (at most 4 open; a relic lead is rare and never certain), with `lifeAfterContract` in `settle`;
+     the Steward favours quest dungeons;
+   - daily life among the people of every visited place;
+   - sheets: THE COMPANY HERE (NOW, QUESTS, PEOPLE) and each building.
+   - **Balance** (50 stays): everyday gold about break-even (+3 to +18 a stay); gold put into gear 470 to 2,270;
+     0.5% of a level a stay; replays identically.
+5. **Clouds after the user's reference:** compact, a dome with puffs stepping down, a flat base, curl lines, and a
+   scalloped shaded underside. Grey for rain, dark grey for storms, with rain beneath.
+6. **The realm map** (`view/realmmap.js`, art in `view/realmart.js`): rebuilt as a tile world in the hall's 3/4 camera.
+   - It is baked lazily in 192 px chunks, with the ground and the scenery drawn back to front; at most 60 chunks are
+     kept.
+   - Terrain: fields in strips with crop rows and hedges, woods of single trees, fen pools and reeds, ash with vents and
+     smoke, snowy ranges, the coast with surf, and rutted roads, cobbled in towns.
+   - Places and sites are drawn as what they are, with region labels.
+   - Rivers come from `RIVERS`, widening downstream, with jetties at landings, bridges, and a ferry on the lower Sallow.
+   - Riverboats, ships and coaches move on the map, and the Company rides in them when its leg is by coach, boat or
+     ship.
+   - Frame times: 1–2 ms when still, about 10 ms panning.
+   - The coast was moved so the three ports sit on it; the realm zooms out to 0.5.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

@@ -241,7 +241,7 @@ function layout(){
 /* zoom: each scene keeps its own, as a multiple of the base world scale, between its limits. While fingers pinch it
    follows them smoothly; let go and it eases to the nearest step where a world pixel is a whole number of screen
    pixels, so the pixel art rests crisp. The realm map starts at 2x (its old close view) and can pull back to 1x. */
-const UI_SCALE = .8, ZOOM = {run: [.8, 3, .8], hall: [.8, 3, .8], town: [.8, 3, .8], realm: [.8, 4, 1.6]};      // the scenes rest at 0.8 of their old size by default
+const UI_SCALE = .8, ZOOM = {run: [.8, 3, .8], hall: [.8, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6]};      // the scenes rest at 0.8 of their old size by default
 const zoomT = {}, zoomC = {}; for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
 const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
 // rest on a whole number of screen pixels per world pixel, or on the scene's default when that is nearer
@@ -290,7 +290,7 @@ function frame(now){
     hallView.draw(wg, hv, 1, now / 1000); hallView.drawLabels(ug, k, ui.width); hud.tagHits = hallView.tagHits;
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
     const town = curTown(); town.sync(guild, townAway(town.place || 'town')); town.tick(guild, dt); townView.tick(dt);
-    const tv = town.view(guild); tv.sky = weatherAt(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), tv.sky); townView.draw(wg, tv, 1, now / 1000); townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
+    const tv = town.view(guild); tv.sky = weatherAt(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), tv.sky); townView.draw(wg, tv, 1, now / 1000); townView.minLabelY = safeTop + 76; townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
     realm.tick(guild, dt * Math.max(1, speed), hour); realm.draw(wg, guild, world.width, world.height, now / 1000);

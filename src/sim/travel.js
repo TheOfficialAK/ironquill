@@ -1,0 +1,78 @@
+/* Getting about (iq-m5-017, the user's note, 28 Oct): nobody has to walk everywhere. A journey is planned over the
+   roads (on foot, or faster on the guild's mounts), the coach lines on the main roads, the riverboats between river
+   landings (quick downstream, slower up) and the ships between the ports, taking the quickest way the purse allows.
+   Fares follow local prices; boarding takes a while. The plan is a path of map points with legs, each leg's mode and
+   share of the time and of the distance, so the map can show the Company walking, in a coach, on a boat or a ship.
+   Seeded nothing: a plan depends only on the map, the weather and the guild. */
+import { NODES, ROADS, weatherAt, pathLen } from './realm.js';
+import { RIVERS, SEA_LANES, COACH_LINES, TRAVEL } from './world.js';
+import { hasPerk } from './houses.js';
+
+const FOOT = 95;                                               // map px an hour on foot
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+/* the travel graph: edges [a, b, mode, pts, dir] (dir: +1 downstream on a river, -1 up, 0 otherwise) */
+let EDGES = null;
+function edges(){
+  if (EDGES) return EDGES; EDGES = [];
+  const add = (a, b, mode, pts, dir) => { EDGES.push([a, b, mode, pts, dir || 0]); EDGES.push([b, a, mode, pts.slice().reverse(), -(dir || 0)]); };
+  for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++) add(road[i], road[i + 1], 'foot', [NODES[road[i]], NODES[road[i + 1]]]);
+  for (const line of COACH_LINES) for (let i = 0; i + 1 < line.length; i++) add(line[i], line[i + 1], 'coach', [NODES[line[i]], NODES[line[i + 1]]]);
+  // a river's stretch between landings follows its bends: the points from one landing's nearest point to the next's
+  const stretch = (pts, a, b) => { const ia = nearest(pts, NODES[a]), ib = nearest(pts, NODES[b]); const s = pts.slice(Math.min(ia, ib), Math.max(ia, ib) + 1); s[0] = NODES[ia < ib ? a : b]; s[s.length - 1] = NODES[ia < ib ? b : a]; return ia < ib ? s : s.reverse(); };
+  for (const R of RIVERS) for (let i = 0; i + 1 < R.landings.length; i++){ const a = R.landings[i], b = R.landings[i + 1]; add(a, b, 'boat', stretch(R.pts, a, b), 1); }
+  for (const S of SEA_LANES) for (let i = 0; i + 1 < S.ports.length; i++){ const a = S.ports[i], b = S.ports[i + 1]; add(a, b, 'ship', stretch(S.pts, a, b)); }
+  return EDGES;
+}
+function nearest(pts, p){ let best = 0, bd = Infinity; pts.forEach((q, i) => { const d = dist(q, p); if (d < bd){ bd = d; best = i; } }); return best; }
+
+/* hours for an edge by its mode, in this weather, with the guild's mounts */
+function edgeHours(g, mode, len, dir){
+  const W = weatherAt(g), M = TRAVEL[mode];
+  if (mode === 'foot'){ const mounts = Math.min([1, .85, .72, .6][((g.realm || {}).stable) || 0], hasPerk(g, 'coach') ? .6 : 1); return len / FOOT * W.slow * mounts; }
+  const sp = mode === 'boat' && dir < 0 ? M.up : M.speed;
+  const wx = mode === 'ship' ? (W.k === 'storm' ? 1.7 : W.shelter ? 1.3 : 1) : mode === 'coach' ? Math.sqrt(W.slow) : 1;      // ships wait out storms; coaches mind the mud less
+  return len / (FOOT*sp) * wx;
+}
+/* the quickest plan from node a to node b: {pts, legs: [{mode, t0, t1, l0, l1}], hours, fare}. paid: whether coaches,
+   boats and ships may be used (a fare per hour of each, at local prices) */
+const PLANS = new Map();
+export function planTrip(g, a, b, paid, priceK, startPt, endPt){
+  const W = weatherAt(g), ck = [a, b, paid ? 1 : 0, W.k, W.sev, (g.realm || {}).stable || 0, hasPerk(g, 'coach') ? 1 : 0, startPt || '', endPt || '', Math.round((priceK || 1)*100)].join('|');
+  if (PLANS.has(ck)) return PLANS.get(ck);
+  const out = plan0(g, a, b, paid, priceK, startPt, endPt); if (PLANS.size > 500) PLANS.clear(); PLANS.set(ck, out); return out;
+}
+const ADJ = () => { if (ADJ.m) return ADJ.m; const m = new Map(); for (const e of edges()){ if (!m.has(e[0])) m.set(e[0], []); m.get(e[0]).push(e); } return (ADJ.m = m); };
+function plan0(g, a, b, paid, priceK, startPt, endPt){
+  const best = new Map(), key = (n, m) => n + '|' + m, Q = [[0, a, 'foot', null]];
+  best.set(key(a, 'foot'), {h: 0, prev: null});
+  while (Q.length){
+    let k = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[k][0]) k = i; const [h, n, m] = Q.splice(k, 1)[0];
+    const cur = best.get(key(n, m)); if (!cur || h > cur.h + 1e-9) continue; if (n === b) break;
+    for (const e of ADJ().get(n) || []){ const [, to, mode, pts, dir] = e; if (mode !== 'foot' && !paid) continue;
+      const hh = h + edgeHours(g, mode, pathLen(pts), dir) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
+      if (!best.has(kk) || hh < best.get(kk).h - 1e-9){ best.set(kk, {h: hh, prev: [n, m, e]}); Q.push([hh, to, mode]); } }
+  }
+  let end = null; for (const m of Object.keys(TRAVEL)){ const v = best.get(key(b, m)); if (v && (!end || v.h < end.v.h)) end = {m, v}; }
+  if (!end) return null;
+  // walk back to the start, gathering the edges
+  const steps = []; let n = b, m = end.m; while (true){ const v = best.get(key(n, m)); if (!v.prev) break; steps.unshift(v.prev[2]); [n, m] = v.prev; }
+  // the short walk from where they are to the first node, and from the last node to where they are going
+  if (startPt && dist(startPt, NODES[a]) > .5) steps.unshift([null, a, 'foot', [startPt, NODES[a]], 0]);
+  if (endPt && dist(endPt, NODES[b]) > .5) steps.push([b, null, 'foot', [NODES[b], endPt], 0]);
+  const pts = [steps.length ? steps[0][3][0] : NODES[a]], legs = []; let hours = 0, fare = 0, len = 0;
+  for (const e of steps){ const [, , mode, epts, dir] = e, el = pathLen(epts), eh = edgeHours(g, mode, el, dir) + (legs.length && legs[legs.length - 1].mode !== mode && mode !== 'foot' ? TRAVEL[mode].board : !legs.length && mode !== 'foot' ? TRAVEL[mode].board : 0);
+    for (let i = 1; i < epts.length; i++) pts.push(epts[i]);
+    const last = legs[legs.length - 1];
+    if (last && last.mode === mode){ last.h += eh; last.l += el; } else legs.push({mode, h: eh, l: el});
+    hours += eh; len += el; fare += mode === 'foot' ? 0 : eh*TRAVEL[mode].fare*(priceK || 1); }
+  // each leg's share of the time and of the distance, so the map can place the Company and show how it travels
+  let th = 0, tl = 0; for (const L of legs){ L.t0 = hours ? th/hours : 0; L.l0 = len ? tl/len : 0; th += L.h; tl += L.l; L.t1 = hours ? th/hours : 1; L.l1 = len ? tl/len : 1; L.h = Math.round(L.h*10)/10; delete L.l; }
+  return {pts, legs, hours: Math.round(hours*10)/10, fare: Math.round(fare)};
+}
+/* where along the path (a share of its length) the Company is at a share f of the trip's time, and how it travels */
+export function legAt(legs, f){
+  if (!legs || !legs.length) return {l: f, mode: 'foot'};
+  for (const L of legs) if (f <= L.t1 || L === legs[legs.length - 1]){ const k = L.t1 > L.t0 ? (f - L.t0)/(L.t1 - L.t0) : 1; return {l: L.l0 + (L.l1 - L.l0)*Math.max(0, Math.min(1, k)), mode: L.mode}; }
+  return {l: f, mode: 'foot'};
+}
+export const modeName = m => (TRAVEL[m] || TRAVEL.foot).name;

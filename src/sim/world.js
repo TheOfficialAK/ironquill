@@ -21,7 +21,7 @@ export const REGIONS = {
   frostspine: {name: 'The Frostspine', at: [800, 900], reach: 800, ground: 'peaks', grades: [6, 8], blurb: 'Snowbound peaks; one pass and one hold.'}
 };
 /* the coast: the sea lies east of this line (x by y), with a bay at Saltmere */
-export const COAST = [[4150, 0], [4100, 700], [4000, 1400], [3880, 1900], [3820, 2250], [3900, 2550], [3760, 2900], [3600, 3400]];
+export const COAST = [[4150, 0], [4100, 700], [4000, 1400], [3860, 1900], [3662, 2250], [3700, 2480], [3362, 2700], [3480, 2980], [3462, 3250], [3400, 3400]];      // the ports sit on it: Saltmere, Gullhaven, the Sallow's mouth
 
 /* the places people live, by size. Each city is several districts, each a full scene (view/citymap.js); services are
    the kinds of building the life engine (sim/life.js) sends people to. Greywater keeps the id 'town'. */
@@ -104,3 +104,26 @@ export const WORLD_SITES = [
 ];
 export const WORLD_OFF = {kingsroad: [36, -20], barrowdown: [-38, -16], highvault: [34, 24], reedcrypt: [-36, 20], blackwater: [30, 28], mirefane: [36, -22],
   emberdeep: [-34, -24], slagkings: [36, -18], blackpyre: [-30, 26], rimehold: [-36, 18], whiteveil: [34, -26], frostvault: [-34, -22]};
+
+/* ---------------------------------------------------------------- getting about (iq-m5-017, the user's note, 28 Oct)
+   Nobody has to walk everywhere. Coaches run on the main roads; riverboats work the rivers between their landings
+   (quicker downstream than up); ships sail the coast between the ports. Ferries cross the rivers where roads meet them.
+   sim/travel.js plans each journey over all of these and takes the quickest the purse allows; the map draws them. */
+export const SEA_NODES = {p_sallowmouth: [3450, 3250]};          // the Sallow's mouth, a river port on the sea
+Object.assign(WORLD_NODES, SEA_NODES);
+/* rivers: a line of points from source to mouth (water flows that way); landings are road nodes on the river */
+export const RIVERS = [
+  {name: 'the Grey', landings: ['v_coldwater', 's18', 'town'],
+    pts: [[780, 1650], [860, 1950], [840, 2310], [880, 2600], [800, 2850], [700, 3000], [618, 3100], [640, 3260], [760, 3400]]},
+  {name: 'the Sallow', landings: ['c_cinderhold', 'w5', 'c_highmoor', 'w2', 'c_reedmarsh', 'p_sallowmouth'],
+    pts: [[2300, 700], [2380, 1050], [2350, 1450], [2250, 1650], [2100, 1850], [1900, 2150], [1650, 2450], [1700, 2750], [1800, 2950], [2200, 3150], [2900, 3200], [3450, 3250]]}
+];
+/* the sea lanes between the ports, along the coast */
+export const SEA_LANES = [{name: 'the coast road by sea', ports: ['p_sallowmouth', 'v_gullhaven', 'c_saltmere'], pts: [[3450, 3250], [3600, 3150], [3620, 2900], [3480, 2780], [3350, 2700], [3560, 2620], [3800, 2420], [3760, 2300], [3650, 2250]]}];
+/* the coach lines: chains of road nodes along the main roads */
+export const COACH_LINES = [
+  ['town', 'w1', 'v_millbrook', 'w2', 'w3', 'c_highmoor'], ['c_highmoor', 'w4', 'w7', 'c_saltmere'], ['c_highmoor', 'h3', 'w5', 'v_ashby', 'c_cinderhold'],
+  ['v_thornby', 'w3'], ['v_millbrook', 'c_reedmarsh'], ['c_highmoor', 'h2', 'w8', 'v_gullhaven', 'c_saltmere']];
+/* how each way of travel goes: speed against walking, the fare per hour (scaled by local prices), the wait to board */
+export const TRAVEL = {foot: {speed: 1, fare: 0, board: 0, name: 'on foot'}, coach: {speed: 2.2, fare: 4, board: .75, name: 'by coach'},
+  boat: {speed: 2.6, up: 1.5, fare: 3, board: .75, name: 'by riverboat'}, ship: {speed: 3.2, fare: 6, board: 1.5, name: 'by ship'}};

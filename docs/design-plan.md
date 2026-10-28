@@ -1,6 +1,6 @@
 # Ironquill — Design Plan
 
-_Exported from the Docs artifact https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr on 27 Oct 2026 (rev 82, with the 27 Oct M4 and world-design decisions; later revisions add the 28 Oct decisions, up to rev 97 with weather, light and rooms). The artifact is the live version._
+_Exported from the Docs artifact https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr on 27 Oct 2026 (rev 82, with the 27 Oct M4 and world-design decisions; later revisions add the 28 Oct decisions, up to rev 98 with the wider world). The artifact is the live version._
 
 2026-10-24 · @Alastair
 
@@ -660,6 +660,8 @@ Alastair confirmed these on 24 Oct 2026.
 | The UI engine | One set of rules for every screen: the UI and scenes at 0.8 of their old size; sheets as tall as their content up to the BACK bar, paging only beyond it; heights ease between tabs; numbers tinted in body text; the dungeon chronicle up to three lines; no light ring outside dungeons and raids (28 Oct). |
 | Weather above and below | Weather plays above ground: rain as a drizzle, rain or a downpour; a downpour or storm sends people under cover and slows travel. Underground it is only felt: seeping drips, flooded low rooms, marsh vapour, ash, frost, drafts. Never rain indoors (28 Oct). |
 | Light and rooms | Light is cast by rays and stopped by walls and pillars, with soft edges. Rooms come in every size and shape (cells, galleries, great halls, L-shapes) in dungeons, the hall and towns. Wall dressing is spaced and never repeats side by side (28 Oct). |
+| The wider world | A continent of five regions (Vellmarch, the Heartland, the Gloamfen, the Cinder Reach, the Frostspine) with six main places and six villages. Every town is bigger than the hall and full of people. The Company lives autonomously in a place (the life engine), and each activity gently moves the heroes, the guild, a dungeon, gear or a quest (28 Oct). |
+| Getting about | Nobody has to walk everywhere: coaches on the main roads, riverboats on the Grey and the Sallow, ferries where roads cross rivers, ships along the coast. A journey takes the quickest way the purse allows, at local fares. Seasons stay in M6 (28 Oct). |
 | Zoom and motion | Pinch zoom on every view: dungeon, hall and town 1–3×, realm map 1–4× (starts at 2×), each scene keeping its own; smooth while pinching, easing to a crisp whole-pixel step on release; double tap toggles 2×. Sheets slide and fade in, tabs soften in, scenes fade through dark (iq-m5-011, 27 Oct). |
 
 | Decision | Confirmed |
