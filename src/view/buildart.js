@@ -1,0 +1,431 @@
+/* Buildings drawn as buildings (iq-m5-018). Every house, shop, inn, temple, hall and keep in a city, town, village,
+   camp or fair is drawn closed, as the street sees it: walls of their place's stuff (Greywater and Highmoor plaster and
+   timber over stone, Saltmere whitewash, Cinderhold dark stone, Hrimgard logs, Reedmarsh planks, villages wattle and
+   daub), one to three storeys by use, windows with frames and shutters, doors on the street, steep roofs of tile,
+   slate, thatch or snow with ridges and gable ends, chimneys, dormers, flower boxes, hanging signs on shops, banners on
+   the great buildings, awnings, towers and spires on the temple, the keep and the guild halls; tents at camps and fairs.
+   Each is painted once, in 3D with a depth buffer, into its own canvas (kept in a small cache, the least used dropped
+   first), with what the city needs to draw it: the strips it is cut into for depth sorting (`strips`), its windows
+   (lit at night), its chimneys (smoke), its ridges (birds) and its ground shadow. Cosmetic only. */
+import { hashSeed } from '../sim/rng.js';
+
+export const SH = 30;                                        // a storey, in pixels (a townsman is about 30 tall)
+const TW = 16, TH = 8;
+
+/* ------------------------------------------------------------------ colours */
+const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const pack = (r, g, b) => ((255 << 24) | (Math.max(0, Math.min(255, b | 0)) << 16) | (Math.max(0, Math.min(255, g | 0)) << 8) | Math.max(0, Math.min(255, r | 0))) >>> 0;
+const PC = new Map();
+/* a ramp's colours under light f (1 lit, below 1 in shade: darker and a little cooler, as shadow is) */
+function ramp(hexes, f){ const k = hexes.join() + f; let v = PC.get(k); if (v) return v;
+  v = new Uint32Array(hexes.map(h => { const [r, g, b] = hexRGB(h); return f >= 1 ? pack(r*f, g*f, b*f) : pack(r*f, g*f, b*f + (1 - f)*26); })); PC.set(k, v); return v; }
+const col = (h, f) => ramp([h], f || 1)[0];
+
+const MAT = {
+  stone: ['#dcd0b8', '#c8baa0', '#b0a288', '#94866c', '#706450'], darkstone: ['#8e8894', '#78727f', '#66606e', '#544e5c', '#38343e'],
+  plaster: ['#f4ead2', '#eadec2', '#ddd0b2', '#c9ba98', '#a89a7a'], whitewash: ['#ffffff', '#f6f4ee', '#eae6dc', '#d6d0c4', '#b8b2a2'],
+  brick: ['#d48e6e', '#bc7256', '#a45e46', '#884a38', '#d8c8b0'], logs: ['#c0905c', '#a07246', '#845a36', '#644226', '#3a2614'],
+  planks: ['#ae8a5e', '#947048', '#7a5a3a', '#60462c', '#3e2c1a'], timber: ['#70503a', '#5e4028', '#4c321e', '#3c2616', '#2a180c'],
+  canvas: ['#f6eedc', '#ebe0c6', '#dccfb0', '#c4b490', '#9e8e6c'], wattle: ['#eadcba', '#ddcca6', '#ccb990', '#b4a07a', '#8e7c5c'],
+  tile: ['#d67e5c', '#be6448', '#a65038', '#88402c', '#5e2a1e'], tilebrown: ['#c88866', '#ac6c4e', '#92563c', '#76442e', '#4e2c1c'],
+  slate: ['#8e98ac', '#727c90', '#5e687c', '#4c5468', '#323848'], blue: ['#80aadc', '#5e8ac4', '#4c72ac', '#3c5c90', '#28406a'],
+  darkslate: ['#706c7a', '#5c5866', '#4e4a58', '#403c4a', '#2a2630'], thatch: ['#e4c87e', '#ccac62', '#b4944e', '#94763c', '#6c5428'],
+  snow: ['#ffffff', '#f0f6fe', '#dee8f6', '#c6d2e8', '#9eaccc'], copper: ['#8ec6ac', '#6caa90', '#568e76', '#42745e', '#2c5242'],
+  flag: ['#c8c0b0', '#b4ac9a', '#a09886', '#888070', '#686050']};
+const SHUTTER = ['#4a7a5a', '#4a6a9a', '#9a4a3a', '#6a5a3a', '#3a6a6a', '#7a5a8a'];
+const BANNER = [['#b83a3a', '#f2c55e'], ['#3a5aa8', '#f2e8d0'], ['#2e7a4e', '#f2c55e'], ['#6a3a8a', '#e8dcc0'], ['#1e1e2a', '#c8402e'], ['#c8962e', '#3a2414']];
+const STRIPE = [['#d8483c', '#f4ecd8'], ['#3a6ab8', '#f2d266'], ['#3a8a5a', '#f4ecd8'], ['#8a4aa8', '#f2d266'], ['#e08a2a', '#7a2a2a']];
+
+/* ------------------------------------------------------------------ the look of each place */
+const STYLE = {
+  town: {wall: 'plaster', base: 'stone', timber: true, roofs: ['tilebrown', 'tilebrown', 'tile', 'thatch'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'wattle', roof: 'thatch'}},
+  capital: {wall: 'plaster', base: 'stone', timber: true, roofs: ['tile', 'slate', 'tile', 'tilebrown'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'wattle', roof: 'thatch'}, tall: 1},
+  port: {wall: 'whitewash', base: 'whitewash', roofs: ['blue', 'blue', 'tile', 'blue'], imp: {wall: 'whitewash', roof: 'blue'}, poor: {wall: 'whitewash', roof: 'tilebrown'}},
+  mining: {wall: 'darkstone', base: 'darkstone', roofs: ['darkslate', 'darkslate', 'slate'], imp: {wall: 'darkstone', roof: 'darkslate'}, poor: {wall: 'planks', roof: 'darkslate'}, soot: true},
+  hold: {wall: 'logs', base: 'stone', roofs: ['snow'], imp: {wall: 'logs', roof: 'snow'}, poor: {wall: 'logs', roof: 'snow'}, steep: 1.25},
+  stilt: {wall: 'planks', base: 'planks', roofs: ['thatch'], imp: {wall: 'planks', roof: 'thatch'}, poor: {wall: 'planks', roof: 'thatch'}},
+  village: {wall: 'wattle', base: 'stone', timber: true, roofs: ['thatch', 'thatch', 'tilebrown'], imp: {wall: 'stone', roof: 'thatch'}, poor: {wall: 'wattle', roof: 'thatch'}},
+  camp: {tent: true}, fair: {tent: true, stripes: true}};
+/* a place's style: its kind, but villages, camps and fairs take after their region (snow and logs in the Frostspine,
+   dark stone in the Cinder Reach, planks and thatch on the fen) */
+export function styleOf(P){
+  const k = P.kind; if (k === 'camp' || k === 'fair') return STYLE[k];
+  if (k === 'village' || !STYLE[k]) return P.region === 'frostspine' ? STYLE.hold : P.region === 'cinder' ? STYLE.mining : P.region === 'gloamfen' ? STYLE.stilt : STYLE.village;
+  return STYLE[k];
+}
+
+/* how each kind of building is built: storeys [min, max], roof shape, a tower, chimneys, a sign, an awning, a banner */
+const USE = {
+  home: {st: [1, 2], chim: 1}, inn: {st: [2, 3], chim: 2, sign: 'bed', flowers: 1}, tavern: {st: [2, 2], chim: 1, sign: 'mug'},
+  smithy: {st: [1, 1], chim: 1, big: 1, sign: 'anvil', soot: 1}, forge: {st: [1, 2], chim: 2, big: 1, soot: 1}, temple: {st: [2, 2], imp: 1, tower: 'spire', tall: 1.35, arched: 1},
+  shrine: {st: [1, 1], imp: 1, tower: 'bell', arched: 1}, arms: {st: [1, 2], sign: 'sword', banner: 1}, barracks: {st: [2, 2], roof: 'crenel', banner: 1, imp: 1},
+  library: {st: [2, 3], imp: 1, roof: 'hip', dormers: 1, chim: 1}, manor: {st: [2, 3], imp: 1, roof: 'hip', chim: 2, banner: 1, flowers: 1, dormers: 1},
+  castle: {st: [3, 3], imp: 1, roof: 'crenel', towers: 4, banner: 1}, guild: {st: [2, 3], imp: 1, tower: 'pyramid', banner: 1, chim: 1},
+  stables: {st: [1, 1], sign: 'shoe', wide: 1}, apothecary: {st: [2, 2], sign: 'bottle', awning: 1, flowers: 1, chim: 1}, jeweller: {st: [2, 2], sign: 'gem', awning: 1},
+  bathhouse: {st: [1, 1], chim: 2, steam: 1}, poorhouse: {st: [2, 2], poor: 1, chim: 1}, longhouse: {st: [1, 1], tall: 1.5, chim: 2, steep: 1.3, banner: 1},
+  market: {st: [2, 2], sign: 'scales', awning: 1, chim: 1}, tradepost: {st: [2, 2], sign: 'scales', awning: 2, chim: 1, banner: 1}};
+
+/* the plan of a building (b: its footprint and doors from the layout; P: its place); seeded, so it never changes */
+export function makeSpec(b, P){
+  const st = styleOf(P), u = USE[b.svc] || USE.home, seed = hashSeed('bld', P.id, b.x, b.y), h0 = n => ((seed >>> (n % 24)) ^ (seed * (n + 7))) >>> 0;
+  const rf = k => (h0(k) % 1000) / 1000;
+  if (st.tent) return tentSpec(b, P, st, seed, u, rf);
+  const imp = !!u.imp, poor = b.poor || u.poor;
+  const look = imp ? st.imp : poor ? st.poor : {wall: st.wall, roof: st.roofs[h0(1) % st.roofs.length]};
+  const area = b.w*b.h, small = area < 30;
+  let storeys = u.st[0] + Math.floor(rf(2)*(u.st[1] - u.st[0] + 1));
+  if (b.svc === 'home'){ storeys = poor || small ? 1 : P.kind === 'capital' ? 2 + (rf(3) < .3 ? 1 : 0) : P.kind === 'village' ? 1 + (rf(3) < .25 ? 1 : 0) : 1 + (rf(3) < .55 ? 1 : 0); }
+  if (P.kind === 'hold' || P.kind === 'stilt') storeys = Math.min(storeys, b.svc === 'castle' ? 2 : 2);
+  const hz = Math.round(storeys*SH*(u.tall || 1)) + 4;
+  const roof = u.roof || (area >= 120 && b.svc !== 'longhouse' && b.svc !== 'temple' ? 'hip' : 'gable');
+  const ridge = b.svc === 'temple' ? (b.w >= b.h ? 'x' : 'y') : b.w >= b.h ? 'x' : 'y';
+  const steep = (st.steep || 1)*(u.steep || 1)*(look.roof === 'thatch' ? 1.12 : 1);
+  return {kind: 'house', w: b.w, h: b.h, svc: b.svc, seed, storeys, hz, roof, ridge, steep, imp, poor,
+    wall: look.wall, base: imp || poor ? look.wall : st.base || look.wall, timber: !!st.timber && !imp && !(poor && look.wall === 'wattle' && rf(4) < .5), roofMat: look.roof,
+    soot: !!(st.soot || u.soot), chim: u.chim != null ? u.chim : 0, big: !!u.big, sign: u.sign, awning: u.awning, banner: u.banner, flowers: u.flowers || (b.svc === 'home' && !poor && rf(5) < .45 && st.wall !== 'logs'),
+    dormers: u.dormers || (b.svc === 'home' && storeys >= 2 && rf(6) < .35), tower: u.tower, towers: u.towers, arched: u.arched, wide: u.wide, steam: u.steam,
+    shutter: SHUTTER[h0(7) % SHUTTER.length], bannerC: BANNER[h0(8) % BANNER.length], doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side),
+    snow: look.roof === 'snow'};
+}
+function tentSpec(b, P, st, seed, u, rf){
+  const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage';
+  const ground = P.region === 'frostspine';
+  return {kind: 'tent', w: b.w, h: b.h, svc: b.svc, seed, hz: big ? 14 : 8, roof: big && rf(1) < .5 ? 'hip' : 'gable', ridge: b.w >= b.h ? 'x' : 'y', steep: big ? 1.15 : 1.3, storeys: 1,
+    wall: 'canvas', base: 'canvas', roofMat: 'canvas', stripes: stripes ? STRIPE[(seed >>> 4) % STRIPE.length] : null, snow: ground, pennant: BANNER[(seed >>> 6) % BANNER.length],
+    doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + .5 : dy - b.y + .5})).filter(d => d.side), chim: b.svc === 'smithy' || b.svc === 'inn' ? 1 : 0, imp: false};
+}
+
+/* ------------------------------------------------------------------ painting in 3D */
+const hh = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const ICON = {
+  mug: ['.###..', '#####.', '.###.#', '.###.#', '.###..', '.###..'], bed: ['#.....', '#..##.', '######', '######', '#....#', '......'],
+  anvil: ['......', '######', '.####.', '..##..', '.####.', '######'], sword: ['....#.', '...#..', '..#...', '##....', '.#....', '#.#...'],
+  shoe: ['.####.', '#....#', '#....#', '#....#', '##..##', '......'], bottle: ['..##..', '..##..', '.####.', '######', '######', '.####.'],
+  gem: ['.####.', '######', '.####.', '..##..', '......', '......'], scales: ['..#...', '######', '#.#..#', '#.#..#', '..#...', '.###..']};
+
+/* paints spec sp into a canvas: returns {cv, ox, oy (the canvas's top-left relative to the footprint's top corner on
+   screen), strips [{x, y0, y1, k}], wins [x, y, w, h], glass, chim [x, y, soot], ridges [[x0, y0, x1, y1]], px} */
+export function paint(sp){
+  const {w, h} = sp, hz = sp.hz;
+  // the roof's rise and the tallest thing, so the canvas fits
+  const run = sp.ridge === 'x' ? h/2 : w/2, rise = sp.roof === 'crenel' ? 6 : Math.round(Math.min(sp.kind === 'tent' ? 40 : 50, run*11*sp.steep) + (sp.kind === 'tent' ? 6 : 4));
+  const towerH = sp.towers ? hz + 34 + 30 : sp.tower === 'spire' ? hz + rise + 34 + 64 : sp.tower === 'pyramid' ? hz + rise + 24 + 26 : sp.tower === 'bell' ? hz + rise + 22 : 0;
+  const top = Math.max(hz + rise + 26, towerH + 6) + 6;
+  const OX = -(h*TW + 16), OY = -top, CW = (w + h)*TW + 32, CH = (w + h)*TH + top + 14;
+  const buf = new Uint32Array(CW*CH), zb = new Float32Array(CW*CH).fill(-1e9), glassAt = [], wins = [];
+  const P = (x, y, z) => [(x - y)*TW - OX, (x + y)*TH - z - OY];
+  /* a flat convex polygon (3D points), each pixel coloured by fn(x, y, z) (0: leave it); bias lifts decals off their wall */
+  const face = (pts, fn, bias, glass) => {
+    const S = pts.map(p => P(p[0], p[1], p[2])), n = S.length, A = pts[0], s0 = S[0];
+    let bi = 1, bj = n - 1, bd = 0;                 // the two corners that span the face best (a corner may repeat)
+    for (let i = 1; i < n; i++) for (let j = i + 1; j < n; j++){ const d = (S[i][0] - s0[0])*(S[j][1] - s0[1]) - (S[j][0] - s0[0])*(S[i][1] - s0[1]); if (Math.abs(d) > Math.abs(bd)){ bd = d; bi = i; bj = j; } }
+    const B = pts[bi], C = pts[bj], s1 = S[bi], s2 = S[bj];
+    const m00 = s1[0] - s0[0], m01 = s2[0] - s0[0], m10 = s1[1] - s0[1], m11 = s2[1] - s0[1], det = m00*m11 - m01*m10; if (Math.abs(det) < 1e-4) return;
+    const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+    let minx = 1e9, maxx = -1e9; for (const s of S){ if (s[0] < minx) minx = s[0]; if (s[0] > maxx) maxx = s[0]; }
+    const b0 = bias || 0;
+    for (let cx = Math.max(0, Math.floor(minx)); cx < Math.min(CW, Math.ceil(maxx)); cx++){
+      const xs = cx + .5; let lo = 1e9, hi = -1e9;
+      for (let i = 0; i < n; i++){ const p = S[i], q = S[(i + 1) % n]; if ((p[0] <= xs && q[0] > xs) || (q[0] <= xs && p[0] > xs)){ const y = p[1] + (xs - p[0])*(q[1] - p[1])/(q[0] - p[0]); if (y < lo) lo = y; if (y > hi) hi = y; } }
+      if (lo > hi) continue;
+      const ya = Math.max(0, Math.round(lo)), yb = Math.min(CH - 1, Math.round(hi) - 1);
+      for (let cy = ya; cy <= yb; cy++){
+        const dx = xs - s0[0], dy = cy + .5 - s0[1], al = (dx*m11 - m01*dy)/det, be = (m00*dy - dx*m10)/det;
+        const x = A[0] + al*e1[0] + be*e2[0], y = A[1] + al*e1[1] + be*e2[1], z = A[2] + al*e1[2] + be*e2[2];
+        const i = cy*CW + cx, dep = x + y + b0; if (dep < zb[i]) continue;
+        const c = fn(x, y, z); if (!c) continue; buf[i] = c; zb[i] = dep; if (glass && c === glass) glassAt.push(i, c);
+      } } };
+  const quad = (x0, y0, z0, x1, y1, z1, fn, bias) => {          // an upright rectangle from (x0, y0) to (x1, y1), z0 up to z1
+    face([[x0, y0, z1], [x1, y1, z1], [x1, y1, z0], [x0, y0, z0]], fn, bias); };
+  const sd = sp.seed;
+
+  // ---------------- wall stuff: what a pixel at u (along the wall, px) and z (up, px) on a wall is
+  const baseTop = sp.kind === 'tent' ? 0 : sp.storeys >= 2 && sp.base !== sp.wall ? SH - 1 : 5;
+  const wallFn = (mat, f, u0, len, zTop, frame) => { const R = ramp(MAT[mat], f), T = ramp(MAT.timber, f), Bs = ramp(MAT[sp.base] || MAT[mat], f);
+    return (u, z) => {
+      if (z < 1.2 && sp.kind !== 'tent') return Bs[4];
+      if (sp.soot && z < 10 && hh(u | 0, z | 0, sd) < .25*(1 - z/10)) return R[4];
+      const eave = z > zTop - 4 && !frame;
+      let c;
+      if (z < baseTop && frame !== 'no') c = sp.base === 'whitewash' || sp.base === 'planks' || sp.base === 'logs' ? matAt(sp.base, Bs, u, z) : stoneAt(Bs, u, z, 7, 5);
+      else { c = matAt(mat, R, u, z); if (sp.timber && frame !== 'no'){ const t = timberAt(u, z, len, zTop); if (t >= 0) c = T[t]; } }
+      if (eave && sp.roof !== 'crenel') return dark(c);
+      if (u > len - 1 && f >= 1) return R[0];                     // the near corner catches the light
+      return c; }; };
+  const stoneAt = (R, u, z, bw, bh) => { const course = Math.floor(z/bh), off = (course & 1)*(bw >> 1), bu = Math.floor((u + off)/bw);
+    if (z % bh < 1 || (u + off) % bw < 1) return R[4]; const t = hh(bu, course, sd); return R[t < .2 ? 1 : t < .75 ? 2 : 3]; };
+  const matAt = (mat, R, u, z) => {
+    switch (mat){
+      case 'stone': return stoneAt(R, u, z, 9, 6);
+      case 'darkstone': return stoneAt(R, u, z, 11, 7);
+      case 'brick': { const course = Math.floor(z/3), off = (course & 1)*3; if (z % 3 < 1 || (u + off) % 6 < 1) return R[4]; return R[hh(Math.floor((u + off)/6), course, sd) < .3 ? 1 : 2]; }
+      case 'logs': { const lz = z % 5; return lz < 1 ? R[4] : lz < 2 ? R[1] : lz < 4 ? R[2] : R[3]; }
+      case 'planks': { const pu = u % 5; return pu < 1 ? R[4] : pu < 2 ? R[1] : R[hh(Math.floor(u/5), 0, sd) < .4 ? 2 : 3]; }
+      case 'canvas': { if (sp.stripes){ const S2 = R === CAN1 ? STR1 : STR8; return S2[Math.floor(u/6) & 1]; } return (u % 8 < 1) ? R[3] : R[hh(u | 0, z >> 2, sd) < .1 ? 2 : 1]; }
+      default: { const t = hh(u | 0, z | 0, sd); return t < .06 ? R[3] : t < .2 ? R[2] : R[1]; } } };
+  /* timber framing: posts a tile apart, a beam at each floor, braces in some bays */
+  const timberAt = (u, z, len, zTop) => {
+    const pu = u % 16; if (pu < 1.6 || u > len - 1.6) return 1;
+    for (let s = 1; s <= sp.storeys; s++){ const zl = s*SH*1; if (Math.abs(z - zl) < 1.1) return 2; }
+    if (zTop - z < 2) return 2;
+    const bay = Math.floor(u/16), st = Math.floor(z/SH), t = hh(bay, st, sd);
+    { if (t < .3){ const v = pu/16, zz = (z - st*SH)/SH; if (Math.abs(v - zz) < .07) return 2; } else if (t < .45){ const v = pu/16, zz = (z - st*SH)/SH; if (Math.abs(1 - v - zz) < .07) return 2; } }
+    return -1; };
+  const CAN1 = ramp(MAT.canvas, 1), STR1 = sp.stripes ? ramp([sp.stripes[0], sp.stripes[1]], 1) : null, STR8 = sp.stripes ? ramp([sp.stripes[0], sp.stripes[1]], .8) : null;
+  const dark = c => { const r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255; return pack(r*.8, g*.8, b*.82 + 4); };
+
+  // ---------------- the walls: A (the south face, lit) and B (the east face, in shade); the backs are never seen
+  const fA = 1, fB = .8;
+  if (sp.kind === 'tent'){ /* a tent's low side walls */ }
+  const wallA = wallFn(sp.wall, fA, 0, w*16, hz), wallB = wallFn(sp.wall, fB, 0, h*16, hz);
+  quad(0, h, 0, w, h, hz, (x, y, z) => wallA(x*16, z));
+  quad(w, h, 0, w, 0, hz, (x, y, z) => wallB((h - y)*16, z));
+  const wallN = wallFn(sp.wall, .7, 0, w*16, hz), wallW = wallFn(sp.wall, .7, 0, h*16, hz);
+  quad(0, 0, 0, w, 0, hz, (x, y, z) => wallN(x*16, z));        // the back walls (seen only past a corner)
+  quad(0, h, 0, 0, 0, hz, (x, y, z) => wallW(y*16, z));
+
+  // ---------------- the roof
+  const rmat = sp.roofMat, Zr = hz + rise, oh = sp.kind === 'tent' ? .1 : .32, ox = sp.kind === 'tent' ? .05 : .16, Ze = hz - (sp.kind === 'tent' ? 0 : 3);
+  const roofFn = (f, len, toS, toT) => { const R = ramp(MAT[rmat], f), slopeLen = Math.hypot(run*12, rise), RC = ramp(MAT[rmat], f*.9)[rmat === 'thatch' ? 3 : 2];
+    return (x, y, z) => { const s = toS(x, y), t = toT(x, y), q = t*slopeLen;
+      if (t < .035 && sp.kind !== 'tent') return RC;                 // the ridge
+      return roofAt(R, s, q, t, slopeLen, f); }; };
+  const RS1 = sp.stripes ? ramp([sp.stripes[0], sp.stripes[1], '#2a2420'], 1) : null, RS8 = sp.stripes ? ramp([sp.stripes[0], sp.stripes[1], '#2a2420'], .84) : null, RS7 = sp.stripes ? ramp([sp.stripes[0], sp.stripes[1], '#2a2420'], .7) : null;
+  const PL3 = ramp(MAT.planks, .9)[3];
+  const roofAt = (R, s, q, t, L, f) => {
+    switch (rmat){
+      case 'thatch': { if (t > .93) return t > .985 ? R[1] : R[3]; const n = hh(Math.floor(s/2), Math.floor(q/7), sd); const line = q % 7 < 1; return line ? R[3] : R[n < .2 ? 0 : n < .7 ? 1 : 2]; }
+      case 'snow': { if (t > .965) return PL3; const n = hh(Math.floor(s/3), Math.floor(q/3), sd); return n < .08 ? R[3] : n < .3 ? R[2] : R[f < .9 ? 2 : 1]; }
+      case 'canvas': { if (sp.stripes){ const S2 = f >= 1 ? RS1 : f > .8 ? RS8 : RS7; if (t > .97) return S2[2]; return S2[Math.floor((s + 3)/6) & 1]; } return (s % 10 < 1) ? R[3] : t > .97 ? R[4] : R[1]; }
+      case 'slate': case 'darkslate': case 'blue': { const course = Math.floor(q/3), r = q % 3, off = (course & 1)*4, ti = Math.floor((s + off)/7);
+        if ((s + off) % 7 < 1) return R[4]; if (r >= 2.2) return R[3]; const n = hh(ti, course, sd); return R[n < .15 ? 0 : n < .8 ? 1 : 2]; }
+      default: { const course = Math.floor(q/4), r = q % 4, off = (course & 1)*3, ti = Math.floor((s + off)/6);
+        if ((s + off) % 6 < 1) return R[3]; if (r >= 3) return R[4]; if (r < 1) return R[0]; const n = hh(ti, course, sd); return R[n < .1 ? 3 : n < .7 ? 1 : 2]; } } };
+  const gableFn = (f, along) => { const W0 = wallFn(sp.wall, f, 0, along*16, 1e9, sp.kind === 'tent' ? 'no' : null), T = ramp(MAT.timber, f);
+    return (u, z, edge) => edge < 1.5 && sp.kind !== 'tent' ? T[2] : W0(u, z); };
+  const ridges = [];
+  if (sp.roof === 'crenel'){
+    // a flat roof of flags behind a parapet with merlons
+    const Fl = ramp(MAT.flag, 1.02), pz = hz + 5;
+    face([[.3, .3, hz], [w - .3, .3, hz], [w - .3, h - .3, hz], [.3, h - .3, hz]], (x, y) => ((x*16 | 0) % 12 < 1 || (y*16 | 0) % 12 < 1) ? Fl[3] : Fl[hh(x*16/12 | 0, y*16/12 | 0, sd) < .3 ? 1 : 2]);
+    const Wa = wallFn(sp.wall, fA, 0, 1e9, 1e9, 'no'), Wb = wallFn(sp.wall, fB, 0, 1e9, 1e9, 'no'), Wc = wallFn(sp.wall, .92, 0, 1e9, 1e9, 'no'), Wd = wallFn(sp.wall, .8, 0, 1e9, 1e9, 'no');
+    quad(0, h, hz, w, h, pz, (x, y, z) => Wa(x*16, z)); quad(w, h, hz, w, 0, pz, (x, y, z) => Wb((h - y)*16, z));
+    quad(.3, .3, hz, w - .3, .3, pz, (x, y, z) => Wc(x*16, z)); quad(.3, h - .3, hz, .3, .3, pz, (x, y, z) => Wd(y*16, z));
+    const topF = ramp(MAT[sp.wall], 1.05);
+    for (const [a, b, c, d] of [[0, 0, w, .3], [0, h - .3, w, h], [0, 0, .3, h], [w - .3, 0, w, h]]) face([[a, b, pz], [c, b, pz], [c, d, pz], [a, d, pz]], () => topF[1]);
+    for (let x = .1; x < w - .3; x += .7) for (const y of [0, h - .3]) box(x, y, x + .35, y + .3, pz, pz + 5, sp.wall);
+    for (let y = .1; y < h - .3; y += .7) for (const x of [0, w - .3]) box(x, y, x + .3, y + .35, pz, pz + 5, sp.wall);
+  } else if (sp.roof === 'hip'){
+    const ax = w >= h, hr = (ax ? h : w)/2, ym = h/2, xm = w/2, rz = Zr;
+    if (ax){ // ridge along x from (hr, ym) to (w - hr, ym)
+      const sl = (y) => Math.abs(y - ym)/(hr + oh);
+      face([[hr, ym, rz], [w - hr, ym, rz], [w + oh, -oh, Ze], [-oh, -oh, Ze]], roofFn(.72, w, (x) => x*16, (x, y) => sl(y)));
+      face([[hr, ym, rz], [-oh, -oh, Ze], [-oh, h + oh, Ze]], roofFn(.68, h, (x, y) => y*16, (x) => (hr - x)/(hr + oh)));
+      face([[hr, ym, rz], [w - hr, ym, rz], [w + oh, h + oh, Ze], [-oh, h + oh, Ze]], roofFn(1, w, (x) => x*16, (x, y) => sl(y)));
+      face([[w - hr, ym, rz], [w + oh, -oh, Ze], [w + oh, h + oh, Ze]], roofFn(.84, h, (x, y) => y*16, (x) => (x - (w - hr))/(hr + oh)));
+      ridges.push([hr, ym, rz, w - hr, ym, rz]);
+    } else {
+      const sl = (x) => Math.abs(x - xm)/(hr + oh);
+      face([[xm, hr, rz], [xm, h - hr, rz], [-oh, h + oh, Ze], [-oh, -oh, Ze]], roofFn(.7, h, (x, y) => y*16, (x) => sl(x)));
+      face([[xm, hr, rz], [w + oh, -oh, Ze], [-oh, -oh, Ze]], roofFn(.68, w, (x) => x*16, (x, y) => (hr - y)/(hr + oh)));
+      face([[xm, hr, rz], [xm, h - hr, rz], [w + oh, h + oh, Ze], [w + oh, -oh, Ze]], roofFn(.86, h, (x, y) => y*16, (x) => sl(x)));
+      face([[xm, h - hr, rz], [-oh, h + oh, Ze], [w + oh, h + oh, Ze]], roofFn(1, w, (x) => x*16, (x, y) => (y - (h - hr))/(hr + oh)));
+      ridges.push([xm, hr, rz, xm, h - hr, rz]);
+    }
+  } else if (sp.ridge === 'x'){
+    const ym = h/2;
+    face([[-ox, ym, Zr], [w + ox, ym, Zr], [w + ox, -oh, Ze], [-ox, -oh, Ze]], roofFn(.72, w, (x) => (x + ox)*16, (x, y) => (ym - y)/(ym + oh)));
+    const G = gableFn(fB, h); face([[w, 0, hz], [w, h, hz], [w, ym, Zr]], (x, y, z) => G((h - y)*16, z, (Zr - z) - Math.abs(y - ym)*(rise/ym)));
+    face([[-ox, ym, Zr], [w + ox, ym, Zr], [w + ox, h + oh, Ze], [-ox, h + oh, Ze]], roofFn(1, w, (x) => (x + ox)*16, (x, y) => (y - ym)/(h - ym + oh)));
+    if (sp.kind !== 'tent') bargeX(w + ox, ym, Zr, h, oh, Ze);
+    ridges.push([-ox, ym, Zr, w + ox, ym, Zr]);
+  } else {
+    const xm = w/2;
+    face([[xm, -ox, Zr], [xm, h + ox, Zr], [-oh, h + ox, Ze], [-oh, -ox, Ze]], roofFn(.7, h, (x, y) => (y + ox)*16, (x) => (xm - x)/(xm + oh)));
+    const G = gableFn(fA, w); face([[0, h, hz], [w, h, hz], [xm, h, Zr]], (x, y, z) => G(x*16, z, (Zr - z) - Math.abs(x - xm)*(rise/xm)));
+    face([[xm, -ox, Zr], [xm, h + ox, Zr], [w + oh, h + ox, Ze], [w + oh, -ox, Ze]], roofFn(.86, h, (x, y) => (y + ox)*16, (x) => (x - xm)/(w - xm + oh)));
+    if (sp.kind !== 'tent') bargeY(xm, h + ox, Zr, w, oh, Ze);
+    ridges.push([xm, -ox, Zr, xm, h + ox, Zr]);
+  }
+  function bargeX(x, ym, Zr, h, oh, Ze){ const T = ramp(MAT.timber, .85); // the barge boards along a gable's roof edge
+    face([[x, ym, Zr + .5], [x, h + oh, Ze + .5], [x, h + oh, Ze - 1.5], [x, ym, Zr - 1.5]], () => T[1], .02); face([[x, ym, Zr + .5], [x, -oh, Ze + .5], [x, -oh, Ze - 1.5], [x, ym, Zr - 1.5]], () => T[2], .02); }
+  function bargeY(xm, y, Zr, w, oh, Ze){ const T = ramp(MAT.timber, 1);
+    face([[xm, y, Zr + .5], [-oh, y, Ze + .5], [-oh, y, Ze - 1.5], [xm, y, Zr - 1.5]], () => T[1], .02); face([[xm, y, Zr + .5], [w + oh, y, Ze + .5], [w + oh, y, Ze - 1.5], [xm, y, Zr - 1.5]], () => T[2], .02); }
+  /* a box (a merlon, a chimney, a tower): its top and its two seen faces */
+  function box(x0, y0, x1, y1, z0, z1, mat, opts){ opts = opts || {};
+    const RA = wallFn(mat, fA, 0, (x1 - x0)*16, z1, 'no'), RB = wallFn(mat, fB, 0, (y1 - y0)*16, z1, 'no'), RK = wallFn(mat, .7, 0, 99, z1, 'no'), Tp = ramp(MAT[opts.top || mat], 1.05);
+    quad(x0, y1, z0, x1, y1, z1, (x, y, z) => RA((x - x0)*16, z - z0));
+    quad(x1, y1, z0, x1, y0, z1, (x, y, z) => RB((y1 - y)*16, z - z0));
+    quad(x0, y0, z0, x1, y0, z1, (x, y, z) => RK((x - x0)*16, z - z0));
+    quad(x0, y1, z0, x0, y0, z1, (x, y, z) => RK((y - y0)*16, z - z0));
+    if (!opts.open) face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], opts.topFn || (() => Tp[2])); }
+  /* a pointed roof on a square (a spire when tall, a pyramid when not) */
+  function pyramid(x0, y0, x1, y1, z0, hgt, mat){ const cx = (x0 + x1)/2, cy = (y0 + y1)/2, apex = [cx, cy, z0 + hgt], o = .12;
+    const a = [x0 - o, y0 - o, z0 - 2], b = [x1 + o, y0 - o, z0 - 2], c = [x1 + o, y1 + o, z0 - 2], d = [x0 - o, y1 + o, z0 - 2];
+    const R = f => ramp(MAT[mat], f), sl = Math.hypot((x1 - x0)/2*12, hgt);
+    const fn = (f, axis) => { const Rr = R(f); return (x, y, z) => { const t = 1 - (z - z0)/hgt, s = (axis ? y : x)*16, q = t*sl; return roofAt(Rr, s, q, t, sl, f); }; };
+    face([a, b, apex], fn(.7, 0)); face([d, a, apex], fn(.66, 1)); face([d, c, apex], fn(1, 0)); face([c, b, apex], fn(.84, 1));
+    return apex; }
+
+  // ---------------- dormers on the street slope of a big roof
+  if (sp.dormers && sp.roof !== 'crenel' && sp.kind !== 'tent'){
+    const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h) ? 'x' : 'y', len = along === 'x' ? w : h, depth = along === 'x' ? h : w;
+    if (depth >= 5) for (let k = 1.5; k < len - 1.5; k += 3){ const p0 = k - .5, p1 = k + .5, front = depth - .6, back = depth/2 + .3, dz0 = hz - 2, dz1 = hz + 13;
+      if (along === 'x'){ box(p0, back, p1, front, dz0, dz1, sp.wall, {open: 1});
+        const R = ramp(MAT[rmat], 1); face([[p0 - .1, front + .12, dz1 - 1], [k, front + .12, dz1 + 7], [k, back, dz1 + 7], [p0 - .1, back, dz1 - 1]], () => R[2]); face([[k, front + .12, dz1 + 7], [p1 + .1, front + .12, dz1 - 1], [p1 + .1, back, dz1 - 1], [k, back, dz1 + 7]], () => R[3]);
+        { const Wq = wallFn(sp.wall, 1, 0, 99, 1e9, 'no'); face([[p0, front, dz1], [p1, front, dz1], [k, front, dz1 + 7]], (x, y, z) => Wq(x*16, z)); }
+        win('A', k, dz0 + 3, .38, 8, front); }
+      else { box(back, p0, front, p1, dz0, dz1, sp.wall, {open: 1});
+        const R = ramp(MAT[rmat], .86); face([[front + .12, p0 - .1, dz1 - 1], [front + .12, k, dz1 + 7], [back, k, dz1 + 7], [back, p0 - .1, dz1 - 1]], () => R[2]); face([[front + .12, k, dz1 + 7], [front + .12, p1 + .1, dz1 - 1], [back, p1 + .1, dz1 - 1], [back, k, dz1 + 7]], () => R[3]);
+        { const Wq = wallFn(sp.wall, fB, 0, 99, 1e9, 'no'); face([[front, p1, dz1], [front, p0, dz1], [front, k, dz1 + 7]], (x, y, z) => Wq((h - y)*16, z)); }
+        win('B', h - k, dz0 + 3, .38, 8, front); } } }
+
+  // ---------------- towers: a spire on the temple's west front, a bell-cote on a shrine, the guild's tower, the keep's corners
+  const chim = [];
+  if (sp.towers){ const s = Math.min(3, Math.max(2, Math.floor(Math.min(w, h)/4))), tz = hz + 34;
+    for (const [x0, y0] of [[0, 0], [w - s, 0], [0, h - s], [w - s, h - s]]){ box(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, 0, tz, sp.wall); pyramid(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, tz, 30, 'slate');
+      win('A', x0 + s/2, tz - 16, .3, 9, y0 + s + .2); win('B', h - y0 - s/2, tz - 16, .3, 9, x0 + s + .2); } }
+  if (sp.tower){ const s = sp.tower === 'bell' ? 1.6 : Math.min(3.2, Math.max(2.4, Math.min(w, h)*.32)), x0 = sp.tower === 'pyramid' ? w - s - .3 : .3, y0 = sp.tower === 'pyramid' ? .3 : h - s;
+    const tz = sp.tower === 'spire' ? hz + rise + 34 : sp.tower === 'pyramid' ? hz + rise + 24 : hz + rise + 8, base = sp.tower === 'bell' ? hz + rise - 14 : 0;
+    box(x0, y0, x0 + s, y0 + s, base, tz, sp.tower === 'bell' ? sp.wall : 'stone');
+    if (sp.tower === 'bell'){ const Bk = col('#2a2228'); quad(x0 + .4, y0 + s, tz - 12, x0 + s - .4, y0 + s, tz - 3, () => Bk, .02); const Br = col('#c8962e'); quad(x0 + .6, y0 + s, tz - 10, x0 + s - .6, y0 + s, tz - 6, () => Br, .03); }
+    else { const sw = sp.tower === 'spire'; win('A', x0 + s/2, tz - 20, .32, 12, y0 + s, sw); win('B', h - y0 - s/2, tz - 20, .32, 12, x0 + s, sw); if (sp.tower === 'spire'){ win('A', x0 + s/2, SH + 6, .32, 14, y0 + s, true); } }
+    const apex = pyramid(x0, y0, x0 + s, y0 + s, tz, sp.tower === 'spire' ? 64 : sp.tower === 'pyramid' ? 26 : 14, sp.tower === 'spire' && sp.roofMat === 'slate' ? 'copper' : sp.roofMat === 'thatch' ? 'slate' : sp.roofMat);
+    if (sp.tower !== 'bell'){ const G = col('#f2c55e'); const [ax, ay] = P(apex[0], apex[1], apex[2]); for (let k = 1; k < 7; k++) setPx(Math.round(ax - .5), Math.round(ay) - k, G); setPx(Math.round(ax) - 2, Math.round(ay) - 4, G); setPx(Math.round(ax) + 1, Math.round(ay) - 4, G); }
+    if (sp.tower === 'pyramid' || sp.tower === 'spire'){ ridges.push([x0, y0 + s, tz, x0 + s, y0 + s, tz]); } }
+  function setPx(x, y, c){ if (x >= 0 && y >= 0 && x < CW && y < CH){ buf[y*CW + x] = c; zb[y*CW + x] = 1e9; } }
+
+  // ---------------- chimneys: on the ridge, stone or brick, a dark mouth (smoke rises from it)
+  const nCh = sp.chim || 0;
+  for (let k = 0; k < nCh; k++){ const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h), len = along ? w : h, p = len*(nCh === 1 ? (hh(sd, 3, 0) < .5 ? .3 : .7) : (k + .5)/nCh), cs = sp.big ? .9 : .55;
+    const cx = along ? p : w/2 + (sp.roof === 'hip' ? 0 : -.6), cy = along ? h/2 - .6 : p, z1 = Zr + (sp.big ? 12 : 8), mat = sp.kind === 'tent' ? 'darkstone' : sp.wall === 'logs' || sp.wall === 'planks' || sp.wall === 'wattle' ? 'stone' : sp.wall === 'darkstone' ? 'darkstone' : 'brick';
+    box(cx - cs/2, cy - cs/2, cx + cs/2, cy + cs/2, hz - 4, z1, mat, {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MAT.darkstone, 1)[1]});
+    const [tx, ty] = P(cx, cy, z1); chim.push([Math.round(tx), Math.round(ty), sp.soot || sp.big ? 1 : sp.steam ? 2 : 0]); }
+
+  // ---------------- doors, windows, shutters, flower boxes
+  function win(side, at, z0, wd, ht, plane, arched){ /* a window on face side at 'at' tiles along it, z0 up, wd wide (tiles), ht tall (px) */
+    const G = sp.arched || arched ? null : col('#2c3648'), Gh = col('#8ea6c6'), Fr = side === 'A' ? ramp(MAT.timber, 1) : ramp(MAT.timber, .8), Fw = ramp(sp.wall === 'whitewash' ? ['#4a6ea8', '#3a5a8c', '#2c4670', '#223858', '#182840'] : MAT.stone, side === 'A' ? 1 : .8);
+    const glassCol = sp.arched || arched ? null : (side === 'A' ? col('#2c3648') : col('#283244'));
+    const stained = ['#c8402e', '#3a6ab8', '#f2c55e', '#3a8a5a', '#8a4aa8'].map(c => col(c, side === 'A' ? .85 : .7));
+    const a0 = at - wd/2, a1 = at + wd/2, frameC = sp.wall === 'whitewash' ? Fw[1] : sp.wall === 'stone' || sp.wall === 'darkstone' ? Fw[0] : Fr[0];
+    const fn = (u, z) => { const lu = u - a0*16, lw = wd*16, lz = z - z0;
+      if ((sp.arched || arched)){ const r = lw/2, cz = ht - r; if (lz > cz){ const dx = lu - r, dz = lz - cz; if (dx*dx + dz*dz > r*r) return 0; if (dx*dx + dz*dz > (r - 1)*(r - 1)) return frameC; } }
+      if (lu < 1 || lu > lw - 1 || lz < 1 || lz > ht - 1) return frameC;
+      if (sp.arched || arched){ return stained[(Math.floor(lu/2) + Math.floor(lz/3)) % stained.length]; }
+      if (Math.abs(lu - lw/2) < .6 && wd > .45 || Math.abs(lz - ht*.55) < .6) return frameC;
+      if (lu < 2.2 && lz > ht - 3) return Gh;
+      return glassCol; };
+    const n0 = glassAt.length;
+    if (side === 'A'){ face([[a0, plane, z0 + ht], [a1, plane, z0 + ht], [a1, plane, z0], [a0, plane, z0]], (x, y, z) => fn(x*16, z), .03, glassCol); }
+    else { face([[plane, h - a0, z0 + ht], [plane, h - a1, z0 + ht], [plane, h - a1, z0], [plane, h - a0, z0]], (x, y, z) => fn((h - y)*16, z), .03, glassCol); }
+    if (glassCol && !(sp.arched || arched)) wins.push({n0, n1: glassAt.length, lit: hh(sd, Math.round(at*10), Math.round(z0)) < (sp.svc === 'home' ? .55 : .8)});
+    else if (sp.arched || arched) wins.push({stained: true, side, a0, a1, z0, ht, plane, lit: true});
+    // shutters each side on homes and shops; a flower box under some
+    if (!(sp.arched || arched) && sp.kind !== 'tent' && (sp.svc === 'home' || sp.flowers || sp.sign) && wd < .6 && !sp.imp){
+      const Sc = ramp([sp.shutter, '#2a2420'], side === 'A' ? 1 : .8), sw = .17;
+      const sh = (b0, b1) => side === 'A' ? face([[b0, plane, z0 + ht], [b1, plane, z0 + ht], [b1, plane, z0], [b0, plane, z0]], (x, y, z) => ((x*16 | 0) % 2 === 0 && false) ? Sc[1] : (z - z0) % 4 < 1 ? Sc[1] : Sc[0], .025)
+        : face([[plane, h - b0, z0 + ht], [plane, h - b1, z0 + ht], [plane, h - b1, z0], [plane, h - b0, z0]], (x, y, z) => (z - z0) % 4 < 1 ? Sc[1] : Sc[0], .025);
+      sh(a0 - sw, a0); sh(a1, a1 + sw);
+      if (sp.flowers && hh(sd, Math.round(at*7), z0) < .7){ const Bx = ramp(MAT.timber, side === 'A' ? 1 : .8), FL = ['#e84a5a', '#f2c55e', '#e86aa8', '#ffffff', '#8a5ae0'].map(c => col(c, side === 'A' ? 1 : .85)), Lf = col('#4e8a3a', side === 'A' ? 1 : .8);
+        const fb = (u, z) => { const lz = z - (z0 - 4); if (lz < 2) return Bx[1]; const k = hh(u | 0, z | 0, sd); return k < .4 ? FL[(u | 0) % 5] : k < .85 ? Lf : 0; };
+        if (side === 'A') face([[a0 - .05, plane + .02, z0], [a1 + .05, plane + .02, z0], [a1 + .05, plane + .02, z0 - 4], [a0 - .05, plane + .02, z0 - 4]], (x, y, z) => fb(x*16, z), .04);
+        else face([[plane + .02, h - a0 + .05, z0], [plane + .02, h - a1 - .05, z0], [plane + .02, h - a1 - .05, z0 - 4], [plane + .02, h - a0 + .05, z0 - 4]], (x, y, z) => fb((h - y)*16, z), .04); } }
+  }
+  const door = (side, at, two, arched) => { const dw = two ? 1.25 : .72, dh = arched || two ? 26 : 22, a0 = at - dw/2, a1 = at + dw/2, Dw = ramp(MAT.timber, side === 'A' ? 1.1 : .88), Fr = ramp(MAT.stone, side === 'A' ? 1 : .8), Ir = col('#2a2a30');
+    const fn = (u, z) => { const lu = u - a0*16, lw = dw*16;
+      if (arched){ const r = lw/2, cz = dh - r; if (z > cz){ const dx = lu - r, dz = z - cz; if (dx*dx + dz*dz > r*r) return 0; if (dx*dx + dz*dz > (r - 1.4)*(r - 1.4)) return Fr[1]; } }
+      if (lu < 1.2 || lu > lw - 1.2 || z > dh - 1.2) return arched ? Fr[1] : Dw[3];
+      if (two && Math.abs(lu - lw/2) < .7) return Dw[3];
+      if (Math.abs(z - 8) < .6 || Math.abs(z - dh + 6) < .6) return Ir;
+      if ((Math.abs(lu - lw*.72) < .7 || two && Math.abs(lu - lw*.28) < .7) && Math.abs(z - 12) < 1) return col('#d8b860');
+      return (lu | 0) % 3 === 0 ? Dw[2] : Dw[1]; };
+    if (side === 'A') face([[a0, h, dh], [a1, h, dh], [a1, h, 0], [a0, h, 0]], (x, y, z) => fn(x*16, z), .03);
+    else face([[w, h - a0, dh], [w, h - a1, dh], [w, h - a1, 0], [w, h - a0, 0]], (x, y, z) => fn((h - y)*16, z), .03);
+    // a stone step
+    if (sp.kind !== 'tent'){ const St = ramp(MAT.stone, 1); if (side === 'A') box(a0 - .1, h, a1 + .1, h + .22, 0, 2, 'stone'); else box(w, h - a1 - .1, w + .22, h - a0 + .1, 0, 2, 'stone'); } };
+
+  if (sp.kind === 'tent'){
+    // a tent: the flap door, a pole and pennant on top
+    for (const d of sp.doors){ const dw = .9, a0 = d.at - dw/2, a1 = d.at + dw/2, D = col('#3a2a20'), Fl = ramp(MAT.canvas, .9);
+      if (d.side === 'A') face([[a0, h + .01, hz + 8], [d.at, h + .01, hz + 13], [a1, h + .01, hz + 8], [a1, h + .01, 0], [a0, h + .01, 0]], (x, y, z) => Math.abs(x - d.at) < .12 ? Fl[2] : D, .03);
+      else face([[w + .01, h - a0, hz + 8], [w + .01, h - d.at, hz + 13], [w + .01, h - a1, hz + 8], [w + .01, h - a1, 0], [w + .01, h - a0, 0]], (x, y, z) => Math.abs(h - y - d.at) < .12 ? Fl[2] : D, .03); }
+    const [rx, ry, rz] = sp.ridge === 'x' ? [w/2, h/2, Zr] : [w/2, h/2, Zr]; const Po = col('#5a3a24'), Pn = sp.pennant;
+    const [px, py] = P(rx, ry, rz); for (let k = 0; k < 12; k++) setPx(Math.round(px), Math.round(py) - k, Po);
+    for (let k = 0; k < 6; k++) for (let j = 0; j < 4 - (k >> 1); j++) setPx(Math.round(px) + 1 + k, Math.round(py) - 11 + j + (k >> 1), col(Pn[0]));
+  } else {
+    for (const d of sp.doors) door(d.side, d.at, d.two || sp.wide, sp.imp || sp.wide);
+    // windows: on every storey of both seen faces, a tile and a half apart, never over a door
+    const wwd = sp.svc === 'temple' ? .5 : .38;
+    for (const [side, len, plane] of [['A', w, h], ['B', h, w]]){
+      const step = sp.svc === 'temple' ? 2.2 : len >= 8 ? 1.7 : 1.5, n = Math.max(1, Math.floor((len - .8)/step)), s0 = (len - (n - 1)*step)/2;
+      for (let s = 0; s < (sp.svc === 'temple' ? 1 : sp.storeys); s++) for (let k = 0; k < n; k++){ const at = s0 + k*step;
+        if (sp.svc === 'temple'){ if (sp.doors.some(d => d.side === side && Math.abs(d.at - at) < 1.3)) continue; win(side, at, 10, .5, Math.min(36, hz - 18), plane, true); continue; }
+        if (s === 0 && sp.doors.some(d => d.side === side && Math.abs(d.at - at) < (d.two || sp.wide ? 1.3 : 1))) continue;
+        if (sp.tower && sp.tower !== 'bell' && side === 'A' && at < 3.6 && sp.tower === 'spire') continue;
+        if (sp.svc === 'stables' && s === 0 && side === 'A') continue;
+        win(side, at, s*SH + (s === 0 ? 9 : 10), wwd, s === 0 ? 10 : 11, plane, false); } }
+    // the shop's sign hangs by its door; an awning over its window
+    const fd = sp.doors.find(d => d.side === 'A') || sp.doors[0];
+    if (sp.awning && fd){ const cols = sp.stripes || STRIPE[(sd >>> 3) % STRIPE.length], S2 = ramp([cols[0], cols[1]], 1), S3 = ramp([cols[0], cols[1]], .8), z1 = 25;
+      const spans = sp.awning === 2 ? [[.3, fd.at - .6], [fd.at + .6, (fd.side === 'A' ? w : h) - .3]] : [[Math.max(.3, fd.at - 2.2), fd.at - .6]];
+      for (const [a0, a1] of spans){ if (a1 - a0 < .6) continue;
+        if (fd.side === 'A'){ face([[a0, h, z1], [a1, h, z1], [a1, h + .9, z1 - 7], [a0, h + .9, z1 - 7]], (x) => S2[Math.floor(x*16/5) & 1], .05);
+          face([[a0, h + .9, z1 - 7], [a1, h + .9, z1 - 7], [a1, h + .9, z1 - 10], [a0, h + .9, z1 - 10]], (x, y, z) => { const u = x*16 % 5; return z < z1 - 9 && (u < 1 || u > 4) ? 0 : S3[Math.floor(x*16/5) & 1]; }, .05); }
+        else { face([[w, h - a0, z1], [w, h - a1, z1], [w + .9, h - a1, z1 - 7], [w + .9, h - a0, z1 - 7]], (x, y) => S3[Math.floor((h - y)*16/5) & 1], .05); } } }
+    if (sp.sign && fd){ const at = fd.at + (fd.two || sp.wide ? 1.1 : .75), Wd = ramp(MAT.timber, 1), Ir = col('#2a2a30'), Ic = col('#f2d266'), icon = ICON[sp.sign] || ICON.mug;
+      if (fd.side === 'A'){ face([[at, h, 29], [at, h + .9, 29], [at, h + .9, 28], [at, h, 28]], () => Ir, .05);
+        face([[at, h + .2, 27], [at, h + .85, 27], [at, h + .85, 17], [at, h + .2, 17]], (x, y, z) => { const lu = (y - h - .2)*16, lz = 27 - z; if (lu < 1 || lu > 9.4 || lz < 1 || lz > 9) return Wd[3]; const ix = Math.floor(lu - 2), iy = Math.floor(lz - 2); return icon[iy] && icon[iy][ix] === '#' ? Ic : Wd[1]; }, .05); }
+      else { face([[w, h - at, 29], [w + .9, h - at, 29], [w + .9, h - at, 28], [w, h - at, 28]], () => Ir, .05);
+        face([[w + .2, h - at, 27], [w + .85, h - at, 27], [w + .85, h - at, 17], [w + .2, h - at, 17]], (x, y, z) => { const lu = (x - w - .2)*16, lz = 27 - z; if (lu < 1 || lu > 9.4 || lz < 1 || lz > 9) return Wd[3]; const ix = Math.floor(lu - 2), iy = Math.floor(lz - 2); return icon[iy] && icon[iy][ix] === '#' ? Ic : Wd[1]; }, .05); } }
+    // banners down the front of the great buildings
+    if (sp.banner && sp.roof !== 'crenel' || sp.banner && sp.towers){ const [c0, c1] = sp.bannerC, B0 = ramp([c0, c1], 1), z1 = hz - 4, z0 = Math.max(8, hz - 34);
+      const spots = w >= 7 ? [1.1, w - 1.1] : [w/2]; for (const at of spots){ if (sp.doors.some(d => d.side === 'A' && Math.abs(d.at - at) < 1)) continue;
+        face([[at - .35, h + .06, z1], [at + .35, h + .06, z1], [at + .35, h + .06, z0], [at - .35, h + .06, z0]], (x, y, z) => { const lu = (x - at + .35)*16, lz = z - z0; if (lz < 5 && Math.abs(lu - 5.6) > lz*1.12) return 0; if (lu < 1 || lu > 10.2) return B0[1]; return Math.abs(lu - 5.6) < 1.2 && lz > 10 && lz < 22 || Math.abs(lz - 16) < 1 && lu > 3 && lu < 8.2 ? B0[1] : B0[0]; }, .06);
+        face([[at - .45, h + .07, z1 + 1], [at + .45, h + .07, z1 + 1], [at + .45, h + .07, z1 - 1], [at - .45, h + .07, z1 - 1]], () => col('#3a2414'), .07); } } }
+
+  // ---------------- snow on the eaves: icicles
+  if (sp.snow && sp.kind !== 'tent'){ const Ic = ramp(['#ffffff', '#d4e2f4', '#a8bcd8'], 1);
+    if (sp.ridge === 'x' || sp.roof === 'hip') face([[-ox, h + oh, Ze], [w + ox, h + oh, Ze], [w + ox, h + oh, Ze - 7], [-ox, h + oh, Ze - 7]], (x, y, z) => { const u = Math.floor(x*16), l = 2 + Math.floor(hh(u, 1, sd)*6); return Ze - z <= l && hh(u, 2, sd) < .5 ? Ic[Ze - z > l - 1.5 ? 2 : 1] : 0; }, .05);
+    if (sp.ridge === 'y' || sp.roof === 'hip') face([[w + oh, h + ox, Ze], [w + oh, -ox, Ze], [w + oh, -ox, Ze - 7], [w + oh, h + ox, Ze - 7]], (x, y, z) => { const u = Math.floor(y*16), l = 2 + Math.floor(hh(u, 3, sd)*6); return Ze - z <= l && hh(u, 4, sd) < .5 ? Ic[Ze - z > l - 1.5 ? 2 : 1] : 0; }, .05); }
+
+  // ---------------- out to a canvas; the strips it is cut into, each with the depth of the front-most tile it covers
+  const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const q = cv.getContext('2d'), im = q.createImageData(CW, CH);
+  new Uint32Array(im.data.buffer).set(buf); q.putImageData(im, 0, 0);
+  const strips = [];
+  for (let sx = 0; sx < CW; sx += TW){ let y0 = CH, y1 = -1; for (let x = sx; x < Math.min(CW, sx + TW); x++) for (let y = 0; y < CH; y++) if (buf[y*CW + x]){ if (y < y0) y0 = y; break; }
+    for (let x = sx; x < Math.min(CW, sx + TW); x++) for (let y = CH - 1; y >= 0; y--) if (buf[y*CW + x]){ if (y > y1) y1 = y; break; }
+    if (y1 < 0) continue;
+    // the strip covers u = x - y in [k, k + 1] (tiles); its front-most footprint tile: the most x + y with x - y = k or k + 1
+    const k = Math.max(-h, Math.min(w - 1, Math.round((sx + OX)/TW)));
+    let best = -1e9; for (const d of [k, k + 1]){ const j = Math.min(h - 1, w - 1 - d); if (j >= Math.max(0, -d)) best = Math.max(best, 2*j + d); }
+    strips.push({x: sx, y0, y1: y1 + 1, k: best + 1}); }
+  // the lit windows' glass (at night): only what is still glass after everything in front of it was painted
+  const glass = []; for (const wv of wins){ if (!wv.lit || wv.stained) continue; for (let i = wv.n0; i < wv.n1; i += 2){ const idx = glassAt[i]; if (buf[idx] === glassAt[i + 1]) glass.push(idx); } }
+  { const gc = new Set(glass.map(i => Math.floor((i % CW)/TW))); for (const st of strips) st.g = gc.has(st.x/TW); }      // strips with lit glass (the night layer is drawn only there)
+  const winRects = []; for (const wv of wins) if (wv.lit && !wv.stained && wv.n1 > wv.n0){ let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let i = wv.n0; i < wv.n1; i += 2){ const idx = glassAt[i], x = idx % CW, y = (idx / CW) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } winRects.push([x0, y0, x1 - x0 + 1, y1 - y0 + 1]); }
+  for (const wv of wins) if (wv.stained){ const pts = wv.side === 'A' ? [P(wv.a0, wv.plane, wv.z0), P(wv.a1, wv.plane, wv.z0 + wv.ht)] : [P(wv.plane, h - wv.a0, wv.z0), P(wv.plane, h - wv.a1, wv.z0 + wv.ht)];
+    const x0 = Math.min(pts[0][0], pts[1][0]), x1 = Math.max(pts[0][0], pts[1][0]), y0 = Math.min(pts[0][1], pts[1][1]), y1 = Math.max(pts[0][1], pts[1][1]); winRects.push([Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0), 1]); }
+  const rid = ridges.map(([x0, y0, z0, x1, y1, z1]) => [...P(x0, y0, z0), ...P(x1, y1, z1)]);
+  return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, glass, winRects, chim, ridges: rid, px: CW*CH, w, h, hz, rise};
+}
+
+/* the night layer: the lit windows' glass, warm */
+export function nightLayer(B){
+  const cv = document.createElement('canvas'); cv.width = B.cw; cv.height = B.ch; const q = cv.getContext('2d'), im = q.createImageData(B.cw, B.ch), u = new Uint32Array(im.data.buffer);
+  const C = [pack(255, 214, 130), pack(255, 196, 104), pack(255, 228, 160)];
+  for (const i of B.glass){ const x = i % B.cw, y = (i / B.cw) | 0; u[i] = C[(x + y*3) % 7 === 0 ? 2 : (y & 1)]; }
+  q.putImageData(im, 0, 0); return cv;
+}
+
+/* ------------------------------------------------------------------ the cache: painted when first seen, the least
+   recently drawn dropped when the painted pixels pass the budget (about 6 million: some 24 MB) */
+const CACHE = new Map(); let PX = 0; const BUDGET = 6e6;
+export function painted(key, sp){
+  let B = CACHE.get(key);
+  if (B){ CACHE.delete(key); CACHE.set(key, B); return B; }
+  B = paint(sp); CACHE.set(key, B); PX += B.px;
+  for (const [k, v] of CACHE){ if (PX <= BUDGET) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0); }
+  return B;
+}
+export function cachedNight(B){ if (!B.night){ B.night = nightLayer(B); PX += B.px; } return B.night; }
+export const isPainted = key => CACHE.has(key);

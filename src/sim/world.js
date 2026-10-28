@@ -10,6 +10,8 @@
 
 export const CONTINENT = {w: 4400, h: 3400};
 export const VELLMARCH_AT = [300, 2100];             // Vellmarch's old map (640 x 1120) sits here on the continent
+/* the lakes (x, y, half-width, half-height), Vellmarch's three shifted with it; the map paints them, new places keep off them */
+export const LAKES = [...[[120, 470, 46, 28], [84, 440, 26, 16], [150, 930, 22, 12]].map(([x, y, a, b]) => [x + VELLMARCH_AT[0], y + VELLMARCH_AT[1], a, b]), [1720, 3110, 80, 44], [2320, 3060, 66, 36], [2250, 2450, 56, 32], [1100, 600, 46, 26], [2900, 2900, 40, 22]];
 
 /* the five regions: a centre and a rough reach (for the map's terrain and labels), the ground they are, and the
    grades their own sites run to */
@@ -29,19 +31,19 @@ export const SERVICES = {
   inn: 'Inn', tavern: 'Tavern', market: 'Market', smithy: 'Smithy', temple: 'Temple', arms: 'Hall of arms', arena: 'Arena',
   library: 'Library', manor: 'Noble manor', guild: 'Guild hall', stables: 'Stables', docks: 'Docks', mine: 'Mine head',
   apothecary: 'Apothecary', jeweller: 'Jeweller', board: 'Notice board', bathhouse: 'Bathhouse', stage: 'Players\' stage', poorhouse: 'Poorhouse',
-  barracks: 'Watch house', castle: 'Castle', fishmarket: 'Fish market', forge: 'Great forge', longhouse: 'Longhouse', shrine: 'Shrine'
+  barracks: 'Watch house', castle: 'Castle', fishmarket: 'Fish market', forge: 'Great forge', longhouse: 'Longhouse', shrine: 'Shrine', tradepost: 'Trading post'
 };
 export const PLACES = [
   {id: 'town', name: 'Greywater', kind: 'town', region: 'vellmarch', node: 'town', size: 2, pop: 70,
-    districts: ['square', 'riverside', 'lanes'], services: ['inn', 'tavern', 'market', 'smithy', 'temple', 'stables', 'board', 'apothecary'],
+    districts: ['square', 'riverside', 'lanes'], services: ['inn', 'tavern', 'market', 'smithy', 'temple', 'stables', 'board', 'apothecary', 'tradepost'],
     blurb: 'A river town at the foot of Vellmarch, and the guild\'s home market.'},
   {id: 'highmoor', name: 'Highmoor', kind: 'capital', region: 'heartland', node: 'c_highmoor', size: 5, pop: 260,
     districts: ['gate', 'market', 'temple', 'noble', 'guildrow', 'arena', 'castle', 'poor'],
-    services: ['inn', 'tavern', 'market', 'smithy', 'temple', 'arms', 'arena', 'library', 'manor', 'guild', 'stables', 'apothecary', 'jeweller', 'board', 'bathhouse', 'stage', 'poorhouse', 'barracks', 'castle'],
+    services: ['inn', 'tavern', 'market', 'smithy', 'temple', 'arms', 'arena', 'library', 'manor', 'guild', 'stables', 'apothecary', 'jeweller', 'board', 'bathhouse', 'stage', 'poorhouse', 'barracks', 'castle', 'tradepost'],
     blurb: 'The walled capital on its hill: the noble houses, the arena and the great guild row.'},
   {id: 'saltmere', name: 'Saltmere', kind: 'port', region: 'heartland', node: 'c_saltmere', size: 4, pop: 200,
     districts: ['gate', 'market', 'docks', 'temple', 'guildrow', 'poor'],
-    services: ['inn', 'tavern', 'market', 'smithy', 'temple', 'guild', 'docks', 'fishmarket', 'apothecary', 'jeweller', 'board', 'stage', 'poorhouse', 'barracks'],
+    services: ['inn', 'tavern', 'market', 'smithy', 'temple', 'guild', 'docks', 'fishmarket', 'apothecary', 'jeweller', 'board', 'stage', 'poorhouse', 'barracks', 'tradepost'],
     blurb: 'Docks, a fish market and smugglers, and ships for the far islands.'},
   {id: 'cinderhold', name: 'Cinderhold', kind: 'mining', region: 'cinder', node: 'c_cinderhold', size: 4, pop: 180,
     districts: ['gate', 'market', 'forges', 'mines', 'temple', 'guildrow'],
@@ -66,7 +68,7 @@ export const PLACES = [
 export const placeById = id => PLACES.find(p => p.id === id);
 /* how long the Company stays when it stops in a place, on top of its rest: long enough for the life engine
    (sim/life.js) to fill the days with what people do there */
-export const STAY = {capital: 20, port: 16, mining: 16, hold: 12, stilt: 12, town: 8, village: 3};
+export const STAY = {capital: 20, port: 16, mining: 16, hold: 12, stilt: 12, town: 8, village: 3, camp: 4, fair: 6};
 export const stayHours = id => { const P = placeById(id); return P ? STAY[P.kind] || 0 : 0; };
 export const isSettlement = id => !!placeById(id);
 

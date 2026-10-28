@@ -7,12 +7,15 @@
      there lately.
    Both take the Hud instance (h) for its helpers (tb, tabs, pagedBlocks, hits, modal) and draw nothing but text and
    panels, so they need no art. */
-import { nine } from '../gfx/draw.js';
+import { nine, blit } from '../gfx/draw.js';
+import { postStock, buyPost, hasPost } from '../sim/changes.js';
+import { addToStash } from '../sim/guild.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { fixLife, lifeNow, personById, population, relWord, stepText, districtName } from '../sim/life.js';
 import { placeById, SERVICES, REGIONS } from '../sim/world.js';
 import { HOUR } from '../sim/realm.js';
 
+const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
 function panel(g, x, y, w, h, title){
   nine(g, 'slate', x, y, w, h);
@@ -74,6 +77,17 @@ export function buildingSheet(h, g, x, y, w, ht, closeBtn, para){
   if (staff.length){ B.push(head(h, g, x + 10, w - 20, 'WHO WORKS HERE'));
     for (const p of staff){ const n = L.npcs[p.id], best = n ? Object.entries(n.rel).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] : null;
       B.push(h.tb(g, `${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}${p.head ? ' (runs it)' : ''}${best ? `  ·  ${relWord(best[1])} to ${best[0]}` : ''}`, x + 10, w - 20, best ? relCol(best[1]) : CREAM, 2)); } }
+  // the trading post: what other guilds' adventurers have brought in to sell this window (new stock every three days)
+  if (svc === 'tradepost' && P && hasPost(P.id)){ const stock = postStock(G, P.id), there = N && N.place === m.place;
+    B.push(head(h, g, x + 10, w - 20, 'FOR SALE'));
+    if (!stock.length) B.push(h.tb(g, 'Sold out. New finds come in every three days.', x + 10, w - 20, FAINT, 4));
+    for (const it of stock){ const L = wrap(`${it.name} (${it.power}), sold by ${it.seller}`, w - 120);
+      B.push({h: Math.max(22, L.length*10 + 4) + 4, draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, 'ic_' + it.ic, x + 11, by + 1);
+        L.forEach((l, i) => T(g, l, x + 34, by + 2 + i*10, i ? DIM : RCOL[it.rar] || CREAM));
+        const ok = there && (G.gold || 0) >= it.price, bw = 74, bx = x + w - 10 - bw; nine(g, 'plate', bx, by, bw, 18, 4); T(g, `${it.price} GOLD`, bx + bw/2, by + 6, ok ? GOLD : FAINT, 'center');
+        h.hits.push({x: bx, y: by, w: bw, h: 18, fn: () => { if (!there){ h.note = {text: 'Only the Company, when it is here, can buy at the trading post.', t: 0}; return; }
+          const r = buyPost(G, P.id, it.uid, c => addToStash(G, c)); h.onGuild && h.onGuild(); h.note = {text: r === 'ok' ? `Bought the ${it.name}; it is in the stash.` : r === 'cost' ? 'Not enough gold.' : 'Someone else bought it first.', t: 0}; }}); }}); }
+    B.push(h.tb(g, there ? 'The Steward buys a clear upgrade here when the Purse is set to Arm.' : 'Only the Company, when it is here, can buy.', x + 10, w - 20, FAINT, 6)); }
   const here = N && N.place === m.place ? Object.entries(N.acts).filter(([, a]) => a.service === svc) : [];
   if (here.length){ B.push(head(h, g, x + 10, w - 20, 'THE COMPANY HERE NOW')); for (const [n, a] of here) B.push(h.tb(g, `${n}: ${a.title}.`, x + 10, w - 20, GOLD, 2)); }
   const past = L.log.filter(e => e.place === m.place && e.svc === svc).slice(-5).reverse();

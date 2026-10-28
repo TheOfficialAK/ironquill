@@ -26,7 +26,7 @@ import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BES
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
 import { WEATHER_NAME } from '../sim/trip.js';
-import { known, loadout, skillOf, nextSkill, toggleSkill } from '../sim/skills.js';
+import { known, loadout, skillOf, nextSkill, toggleSkill, SKILLS } from '../sim/skills.js';
 import { companyParty, fixCompany, promote, setNext, nextStop, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf } from '../sim/squads.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
@@ -84,8 +84,15 @@ const isSheet = m => !!m && !MAPS.has(m.k);
 const ease = p => 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 3);
 
 /* hero jobs at the hall: the list, what each does, and why one may not count yet */
-const DUTY_LIST = [['party', 'CONTRACTS'], ['train', 'TRAIN'], ['build', 'BUILD'], ['smith', 'SMITH'], ['rest', 'REST'], ['guard', 'GUARD']];
+const DUTY_LIST = [['party', 'SQUADS'], ['train', 'TRAIN'], ['build', 'BUILD'], ['smith', 'SMITH'], ['rest', 'REST'], ['guard', 'GUARD']];
 const DN = Object.fromEntries(DUTY_LIST);
+const EMPTY_IC = {helm: 'helm', chest: 'chest', gloves: 'gloves', boots: 'boots', trinket: 'trinket', weapon: 'sword', offhand: 'shield', amulet: 'amulet', ring: 'ring_b', ring2: 'ring_b'};
+const JOB_WORD = {party: 'Squads', train: 'Training', build: 'Building', smith: 'Smithing', rest: 'Resting', guard: 'Guarding'};
+/* where the Company is, in a few words for the Heroes list */
+function coWhere(G){ const T = G.realm && G.realm.trip; if (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall')) return 'at the hall';
+  if (T.phase === 'out' || T.phase === 'back') return `on the road to ${T.kind === 'move' ? placeName(T.dest) : (siteById(T.site) || {}).name || 'a dungeon'}`;
+  if (T.phase === 'delve') return `in ${(siteById(T.site) || {}).name || 'a dungeon'}`;
+  return placeById(T.place) ? `in ${placeName(T.place)}` : `at camp by ${(siteById(T.place) || {}).name || 'a dungeon'}`; }
 const DUTY_TEXT = {party: () => 'Serves in a squad that takes its own contracts, and stands in for the Company when needed.', train: () => 'Trains in the yard: learns a little every day.',
   build: () => 'Works on the hall\'s building site: building goes faster.', smith: () => 'Works the forge: crafting goes faster.', rest: () => 'Rests at the hall: spirits recover faster.',
   guard: (G, hh) => `Guards the treasure room in shifts, for ${guardWage(hh)} gold a day.`};
@@ -96,6 +103,9 @@ const DUTY_NOTE = {party: (G, n) => `${n} joins the squads.`, train: (G, n) => (
 const gearPower = hh => { const v = Object.values(hh.gear || {}).filter(Boolean).map(it => it.power || 0); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : 0; };
 /* what a hero is doing right now, in a few words */
 function heroActivity(G, n, hh, out, shift){
+  if (out.has(n) && injured(G, hh)){ const hrs = Math.max(1, Math.round((hh.injuredUntil - G.clock) / DAY * 24)), w = heroWhere(G, n) || '';
+    return `Wounded, ${/ROAD/.test(w) ? 'travelling with the Company' : /^WOUNDED, IN /.test(w) ? 'resting in ' + w.slice(12).toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : 'resting at camp with the Company'} (heals in ${hrs} h)`; }
+  if (out.has(n)) { const w = heroWhere(G, n); if (w && /^IN /.test(w)) return `In ${w.slice(3).toLowerCase().replace(/\b\w/g, c => c.toUpperCase())} with the Company`; }
   if (out.has(n)) return ({'ON CONTRACT': 'On a contract with the Company', 'ON THE ROAD': 'On the road with the Company', 'AT CAMP': 'At camp with the Company', 'IN GREYWATER': 'In Greywater with the Company', 'SQUAD CONTRACT': 'On a squad contract', 'SQUAD ON ROAD': 'On the road with their squad'})[heroWhere(G, n)] || 'Out of the hall';
   if (injured(G, hh)){ const hrs = Math.max(1, Math.round((hh.injuredUntil - G.clock) / DAY * 24)); return `Wounded: mending, ${hrs} hour${hrs === 1 ? '' : 's'} to go`; }
   const d = hh.duty || 'party';
@@ -424,25 +434,38 @@ export class Hud {
       this.pagedBlocks(g, 'duty', B, x, ly, w, y + h - 8);
       this.hits.push({x, y, w, h, fn: () => {}}); return; }
     panel(g, x, y, w, h, 'HEROES'); closeBtn();
-    T(g, `${names.length} OF ${rosterCap(G) + ((G.perks || {}).barracks || 0)} BEDS`, x + 10, y + 12, DIM); T(g, clockText(G), x + w - 30, y + 12, FAINT, 'right');
-    const ly = y + 26, blocks = [];
-    for (const n of names){ const hh = G.heroes[n], lv = hh.lv || 1, need = xpNeed(lv), xf = lv >= 100 ? 1 : Math.max(0, Math.min(1, (hh.xp || 0) / need)), gp = gearPower(hh);
-      const act = heroActivity(G, n, hh, out, shift), aw = w - 36 - 10 - 64 - 14, al = wrap(act, aw), rh = Math.max(34, 26 + al.length*10 + 2);
+    // the header: beds, who is ready and who is wounded, the clock
+    const nHurt = names.filter(n => injured(G, G.heroes[n])).length, chips = [[`${names.length} OF ${rosterCap(G) + ((G.perks || {}).barracks || 0)} BEDS`, DIM, '#16131e'], [`${names.length - nHurt} READY`, GREEN, '#1e2a1a']];
+    if (nHurt) chips.push([`${nHurt} WOUNDED`, '#ffb070', '#2e2016']);
+    { let cx = x + 10; for (const [t, col, bg] of chips){ const tw = textWidth(t) + 8; g.fillStyle = bg; g.fillRect(cx, y + 9, tw, 12); T(g, t, cx + 4, y + 12, col); cx += tw + 4; } }
+    T(g, clockText(G), x + w - 30, y + 12, FAINT, 'right');
+    const ly = y + 28, blocks = [], C = fixCompany(G), co = C.members.filter(n => G.heroes[n]);
+    const sq = (fixSquads(G).list || []).filter(q => q.members.some(n => G.heroes[n] && !co.includes(n)));
+    const inSq = new Set(sq.flatMap(q => q.members)), hall = names.filter(n => !co.includes(n) && !inSq.has(n));
+    const PW = 70, px = x + w - 10 - PW;
+    const head = (label, sub) => blocks.push({h: 16, draw: by => { T(g, label, x + 10, by + 3, GOLD); if (sub) T(g, sub, x + 16 + textWidth(label), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+    const row = (n, right) => { const hh = G.heroes[n], lv = hh.lv || 1, xf = lv >= 100 ? 1 : Math.max(0, Math.min(1, (hh.xp || 0) / xpNeed(lv))), gp = gearPower(hh), hurt = injured(G, hh);
+      const aw = px - 6 - (x + 36), act = heroActivity(G, n, hh, out, shift).replace(right === 'status' ? / \(heals in \d+ h\)$/ : /$^/, ''), al = wrap(act, aw), rh = Math.max(34, 24 + al.length*10 + 2);
       blocks.push({h: rh, draw: ry => {
-      g.fillStyle = '#16131e'; g.fillRect(x + 8, ry, 22, 26); for (const L of heroLayers({cls: hh.cls, gear: hh.gear || {}}).slice(0, 2)){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0] + 5, mm[1] + 4, 16, 16, x + 11, ry + 5, 16, 16); }
-      T(g, n, x + 36, ry + 2, CREAM); T(g, `LV ${lv}`, x + 36 + textWidth(n) + 6, ry + 2, GOLD);
-      // the level bar, then gear strength, then what they are doing now
-      const bw0 = Math.max(30, aw - 70); g.fillStyle = '#121018'; g.fillRect(x + 36, ry + 13, bw0, 4); g.fillStyle = '#8fd46a'; g.fillRect(x + 37, ry + 14, Math.round((bw0 - 2)*xf), 2);
-      T(g, `GEAR ${gp}`, x + 36 + bw0 + 6, ry + 12, DIM);
-      al.forEach((l, i) => T(g, l, x + 36, ry + 22 + i*10, out.has(n) ? GREEN : injured(G, hh) ? '#ffb070' : FAINT));
-      // the job chip: tap for the list of jobs
-      const bw = 64, bx = x + w - 10 - bw; nine(g, 'plate', bx, ry + 1, bw, 14, 4); T(g, DN[hh.duty || 'party'], bx + bw/2, ry + 4, GOLD, 'center');
-      this.hits.push({x: bx - 2, y: ry - 2, w: bw + 4, h: 20, fn: () => { m.duty = n; }});
-      this.hits.push({x: x + 4, y: ry, w: w - 90, h: rh - 2, fn: () => this.open({k: 'ghero', name: n, prev: m})}); }}); }
-    const foot = wrap('The Company is yours to guide (COMPANY on the realm card). Heroes on Contracts serve in squads that take their own contracts. Everyone else stays at the hall at their job. Tap a hero for their traits, mood and gear.', w - 20);
-    blocks.push({h: 6 + foot.length*10 + 8, draw: by => foot.forEach((l, i) => T(g, l, x + 10, by + 6 + i*10, FAINT))});
+        g.fillStyle = '#16131e'; g.fillRect(x + 8, ry, 22, 26); for (const L of heroLayers({cls: hh.cls, gear: hh.gear || {}}).slice(0, 2)){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0] + 5, mm[1] + 4, 16, 16, x + 11, ry + 5, 16, 16); }
+        T(g, n, x + 36, ry + 2, CREAM); T(g, `LV ${lv}`, x + 36 + textWidth(n) + 6, ry + 2, GOLD); T(g, hh.cls, x + 36 + textWidth(n) + 12 + textWidth(`LV ${lv}`), ry + 2, FAINT); T(g, `GEAR ${gp}`, px - 6, ry + 2, DIM, 'right');
+        g.fillStyle = '#121018'; g.fillRect(x + 36, ry + 12, aw, 4); g.fillStyle = '#8fd46a'; g.fillRect(x + 37, ry + 13, Math.round((aw - 2)*xf), 2);
+        al.forEach((l, i) => T(g, l, x + 36, ry + 20 + i*10, hurt ? '#ffb070' : out.has(n) ? GREEN : FAINT));
+        if (right === 'status'){ const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock) / DAY * 24));
+          g.fillStyle = hurt ? '#6a4a2a' : '#3a5a2a'; g.fillRect(px, ry + 1, PW, 24); g.fillStyle = hurt ? '#2e2016' : '#1e2a1a'; g.fillRect(px + 1, ry + 2, PW - 2, 22);
+          T(g, hurt ? 'WOUNDED' : 'READY', px + PW/2, ry + 5, hurt ? '#ffb070' : GREEN, 'center'); T(g, hurt ? `heals in ${hrs} h` : 'to fight', px + PW/2, ry + 15, hurt ? '#c08a5a' : '#6e8a5a', 'center'); }
+        else { nine(g, 'plate', px, ry + 1, PW, 24, 4); T(g, JOB_WORD[hh.duty || 'party'], px + PW/2, ry + 5, GOLD, 'center'); T(g, 'change job', px + PW/2, ry + 15, DIM, 'center');
+          this.hits.push({x: px - 2, y: ry - 1, w: PW + 4, h: 28, fn: () => { m.duty = n; }}); }
+        this.hits.push({x: x + 4, y: ry, w: px - x - 8, h: rh - 2, fn: () => this.open({k: 'ghero', name: n, prev: m})}); }}); };
+    head('THE COMPANY', coWhere(G)); for (const n of co) row(n, 'status');
+    head('SQUADS', sq.length ? `${sq.length} of ${squadCap(G)}` : 'none yet');
+    if (!sq.length) blocks.push(this.tb(g, 'Heroes beyond the Company form squads of 3 or 4 and take their own contracts.', x + 10, w - 20, FAINT, 4));
+    for (const q of sq){ blocks.push(this.tb(g, `${q.name}: ${squadLine(G, q)}`, x + 10, w - 20, DIM, 2)); for (const n of q.members) if (G.heroes[n] && !co.includes(n)) row(n, 'job'); }
+    head('AT THE HALL', hall.length ? 'each at a job' : 'nobody yet');
+    if (!hall.length) blocks.push(this.tb(g, 'Recruits from the Tavern live here, each at a job: squads, training, building, smithing, resting or guarding.', x + 10, w - 20, FAINT, 4));
+    for (const n of hall) row(n, 'job');
     const t = G.rooms.tavern || 0;
-    blocks.push({h: 24, draw: by => { const bw = 170, bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by, bw, t ? `TAVERN  ·  ${(G.recruits || []).length} RECRUITS` : 'NO TAVERN YET', null, t ? GOLD : FAINT);
+    blocks.push({h: 26, draw: by => { const bw = 170, bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 4, bw, t ? `TAVERN  ·  ${(G.recruits || []).length} RECRUITS` : 'TAVERN  ·  BUILD ONE FIRST', null, t ? GOLD : FAINT);
       this.hits[this.hits.length - 1].fn = () => { if (!t){ this.note = {text: 'Build a Tavern in the hall to find recruits.', t: 0}; return; } this.open({k: 'recruits', prev: this.modal}); }; }});
     this.pagedBlocks(g, 'roster', blocks, x, ly, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
@@ -450,27 +473,59 @@ export class Hud {
   /* a hero of the guild: level, job and where they are, traits and what they mean, mood, bonds and gear */
   gheroSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, m = this.modal, n = m.name, hh = G.heroes[n]; if (!hh){ this.modal = m.prev || null; return; }
-    const out = new Set(awayNames(G)), shift = guardShift(G, Math.floor(((G.clock || 0) % DAY) / (DAY/24)), [...out]), lv = hh.lv || 1;
-    panel(g, x, y, w, h, n.toUpperCase()); closeBtn(); const B = [], q = squadOf(G, n);
-    B.push(this.tb(g, `${hh.cls[0].toUpperCase() + hh.cls.slice(1)}, level ${lv}${lv < 100 ? `  ·  ${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% to level ${lv + 1}` : ''}  ·  gear ${gearPower(hh)}`, x + 10, w - 44, GOLD, 2));
-    B.push(this.tb(g, `${fixCompany(G).members.includes(n) ? 'In the Company' : q ? `In ${q.name}` : 'Not in a squad'}  ·  job: ${DUTY_LIST.find(([d]) => d === (hh.duty || 'party'))[1].toLowerCase()}  ·  ${(a => a[0].toLowerCase() + a.slice(1))(heroActivity(G, n, hh, out, shift))}`, x + 10, w - 20, DIM, 6));
-    B.push({h: 11, draw: by => T(g, 'TRAITS', x + 10, by, FAINT)});
-    for (const t of traitsOf(Object.assign({name: n}, hh))){ const tr = TRAITS[t]; if (!tr) continue; B.push(this.tb(g, `${tr[0]}: ${tr[1]}`, x + 10, w - 20, CREAM, 2)); }
-    B.push(this.tb(g, `Mood: ${moodWord(hh.mood || 0)}.`, x + 10, w - 20, DIM, 6));
+    const out = new Set(awayNames(G)), lv = hh.lv || 1, hurt = injured(G, hh), q = squadOf(G, n), inCo = fixCompany(G).members.includes(n);
+    panel(g, x, y, w, h, n.toUpperCase()); closeBtn(); const B = [];
+    // class, level and the bar to the next
+    B.push({h: 18, draw: by => { const cl = hh.cls[0].toUpperCase() + hh.cls.slice(1); T(g, cl, x + 10, by, CREAM); T(g, `LV ${lv}`, x + 16 + textWidth(cl), by, GOLD);
+      if (lv < 100) T(g, `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% TO LV ${lv + 1}`, x + w - 26, by, DIM, 'right');
+      g.fillStyle = '#121018'; g.fillRect(x + 10, by + 11, w - 20, 4); g.fillStyle = '#8fd46a'; g.fillRect(x + 11, by + 12, Math.round((w - 22)*(lv >= 100 ? 1 : Math.min(1, (hh.xp || 0)/xpNeed(lv)))), 2); }});
+    // chips: where, ready or wounded, mood, traits (tap a trait for what it means)
+    { const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock)/HOUR));
+      const chips = [[inCo ? 'IN THE COMPANY' : q ? `IN ${q.name.toUpperCase()}` : 'AT THE HALL', '#a8b8e8', '#1e2238'], hurt ? [`WOUNDED · HEALS IN ${hrs} H`, '#ffb070', '#2e2016'] : ['READY', GREEN, '#1e2a1a'], [`MOOD: ${moodWord(hh.mood || 0).toUpperCase()}`, DIM, '#16131e']];
+      for (const t of traitsOf(Object.assign({name: n}, hh))) if (TRAITS[t]) chips.push([TRAITS[t][0].toUpperCase(), '#e8c890', '#2a2418', TRAITS[t]]);
+      const rows = []; let cur = [], cw = 0; for (const c of chips){ const tw = textWidth(c[0]) + 8; if (cw + tw > w - 20 && cur.length){ rows.push(cur); cur = []; cw = 0; } cur.push(c); cw += tw + 4; } if (cur.length) rows.push(cur);
+      B.push({h: rows.length*14 + 4, draw: by => rows.forEach((r, ri) => { let cx = x + 10; for (const c of r){ const tw = textWidth(c[0]) + 8; g.fillStyle = c[2]; g.fillRect(cx, by + ri*14, tw, 12); T(g, c[0], cx + 4, by + ri*14 + 3, c[1]);
+        if (c[3]) this.hits.push({x: cx, y: by + ri*14 - 1, w: tw, h: 14, fn: () => { this.note = {text: `${c[3][0]}: ${c[3][1]}`, t: 0}; }}); cx += tw + 4; } })}); }
+    // the paper doll: the hero in the middle, the ten pieces round them; a slot marked with an arrow has a better piece in the stash
+    const LEFT = ['helm', 'chest', 'gloves', 'boots', 'trinket'], RIGHT = ['weapon', 'offhand', 'amulet', 'ring', 'ring2'], gear = hh.gear || {};
+    const better = sl => { const cur = gear[sl]; let b = null; for (const it of G.stash || []){ if (!canUse(hh.cls, it, lv)) continue; const fits = it.slot === sl || (it.slot === 'ring' && sl === 'ring2'); if (!fits) continue;
+      if (score(it, hh.cls) > score(cur, hh.cls)*1.02 && (!b || score(it, hh.cls) > score(b, hh.cls))) b = it; } return b; };
+    if (!m.slot) m.slot = 'weapon';
+    B.push({h: 5*30 + 12, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by, w - 16, 5*30 + 8);
+      const slot = (sl, sx, sy, inR) => { const it = gear[sl]; blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, 'ic_' + it.ic, sx + 5, sy + 5); if (inR) T(g, String(it.power), sx - 3, sy + 17, CREAM, 'right'); else T(g, String(it.power), sx + 29, sy + 17, CREAM); }
+        else { const ek = META['ic_' + EMPTY_IC[sl]]; if (ek){ g.save(); g.globalAlpha = .22; g.drawImage(atlas, ek[0], ek[1], 16, 16, sx + 5, sy + 5, 16, 16); g.restore(); } }
+        if (better(sl)){ g.fillStyle = GREEN; g.fillRect(sx + 2, sy + 4, 3, 1); g.fillRect(sx + 1, sy + 5, 5, 1); g.fillRect(sx + 3, sy + 2, 1, 2); }
+        if (m.slot === sl){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, 27, 27); }
+        this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { m.slot = sl; }}); };
+      LEFT.forEach((sl, i) => slot(sl, x + 14, by + 4 + i*30)); RIGHT.forEach((sl, i) => slot(sl, x + w - 14 - 26, by + 4 + i*30, true));
+      // the hero, twice the size, on a patch of floor
+      const fx = Math.round(x + w/2 - 26), fy = by + 20; g.fillStyle = '#2a2418'; g.fillRect(fx + 6, fy + 70, 40, 6);
+      g.save(); g.imageSmoothingEnabled = false; if (hurt) g.globalAlpha = .75;
+      for (const L of heroLayers({cls: hh.cls, gear})){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0], mm[1], mm[2], mm[3], fx, fy, mm[2]*2, mm[3]*2); } g.restore();
+      T(g, `GEAR ${gearPower(hh)}`, x + w/2, by + 5*30 - 14, DIM, 'center'); }});
+    // the piece picked: what it is, and the better one waiting in the stash
+    { const it = gear[m.slot], b = better(m.slot), lines = it ? [it.name, ...((it.affixes || []).map(affixText))] : [`Nothing worn as ${m.slot === 'ring2' ? 'a second ring' : m.slot}.`];
+      const L = lines.flatMap((l, i) => wrap(l, w - 36).map(t => [t, i]));
+      B.push({h: L.length*10 + 10 + (b ? 26 : 0), draw: by => { g.fillStyle = '#2a2418'; g.fillRect(x + 8, by, w - 16, L.length*10 + 6 + (b ? 26 : 0));
+        L.forEach(([t, i], k) => T(g, t, x + 14, by + 3 + k*10, i ? DIM : it ? RCOL[it.rar] || CREAM : FAINT)); if (it) T(g, String(it.power), x + w - 14, by + 3, CREAM, 'right');
+        if (b){ const bx = x + 14, bw = w - 28, yy = by + L.length*10 + 6; nine(g, 'plate', bx, yy, bw, 20, 4); T(g, fit(`WEAR ${b.name.toUpperCase()} (${b.power}) FROM THE STASH`, bw - 8), bx + bw/2, yy + 7, GREEN, 'center');
+          this.hits.push({x: bx, y: yy, w: bw, h: 20, fn: () => { equipFrom(G, b.uid, n); this.onGuild && this.onGuild(); this.note = {text: `${n} now wears the ${b.name}.`, t: 0}; }}); } }}); }
+    // skills: every skill of the calling as a tile, the carried ones lit; tap a known one to carry it or set it down
+    { const K = known(hh), Ld = loadout(hh).map(z => z.id), all = Object.keys(SKILLS[hh.cls] || {}).map(id => skillOf(id)).sort((a, b) => (a.lv || 999) - (b.lv || 999));
+      if (!m.skill || !all.some(z => z.id === m.skill)) m.skill = Ld[0] || (all[0] && all[0].id);
+      B.push({h: 16, draw: by => { T(g, 'SKILLS', x + 10, by + 3, GOLD); T(g, `${Ld.length} of 4 carried · tap to carry or set down`, x + 16 + textWidth('SKILLS'), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+      const per = Math.max(1, Math.floor((w - 20 + 4)/34)), rowsN = Math.ceil(all.length/per);
+      B.push({h: rowsN*46 + 2, draw: by => all.forEach((S, i) => { const sx = x + 10 + (i % per)*34, sy = by + Math.floor(i/per)*46, kn = K[S.id], on = Ld.includes(S.id);
+        g.fillStyle = on ? '#22301e' : '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = on ? GOLD : kn ? '#5a5468' : '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
+        const ic = META['sk_' + S.id.slice(2)]; if (ic){ g.save(); if (!kn) g.globalAlpha = .3; g.drawImage(atlas, ic[0], ic[1], 16, 16, sx + 7, sy + 7, 16, 16); g.restore(); }
+        else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 15, sy + 11, kn ? CREAM : FAINT, 'center');
+        T(g, kn ? `RANK ${K[S.id]}` : S.lv ? `LV ${S.lv}` : 'BOOK', sx + 15, sy + 33, kn ? (on ? GOLD : DIM) : FAINT, 'center');
+        if (m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx - 1.5, sy - 1.5, 33, 33); }
+        this.hits.push({x: sx - 2, y: sy - 2, w: 34, h: 42, fn: () => { if (m.skill === S.id && kn){ const r = toggleSkill(hh, S.id); this.onGuild && this.onGuild(); this.note = {text: r === 'off' ? `${n} sets ${S.name} aside.` : r === 'swap' ? `${n} carries ${S.name} in place of another skill.` : `${n} carries ${S.name}.`, t: 0}; } m.skill = S.id; }}); })});
+      const S = skillOf(m.skill); if (S){ const kn = K[S.id], on = Ld.includes(S.id);
+        B.push(this.tb(g, `${S.name}${kn ? ` (rank ${K[S.id]} of 5)` : S.lv ? ` (learned at level ${S.lv})` : ' (only from a skill book)'}: ${S.desc}${kn ? (on ? ' Carried: tap it again to set it down.' : ' Tap it again to carry it.') : ''}`, x + 10, w - 20, DIM, 6)); } }
     const bonds = Object.entries(G.bonds || {}).filter(([k]) => k.split('|').includes(n)).sort((a, b) => b[1] - a[1]).slice(0, 4);
-    if (bonds.length) B.push(this.tb(g, `Close to: ${bonds.map(([k, v]) => `${k.split('|').find(z => z !== n)} (${bondWord(v).toLowerCase()})`).join(', ')}.`, x + 10, w - 20, DIM, 6));
-    // skills: the four carried (tap one to carry or set it down), the rest known, and the next to come
-    { const K = known(hh), L = loadout(hh).map(q => q.id), nx = nextSkill(hh);
-      B.push({h: 12, draw: by => { T(g, 'SKILLS', x + 10, by, FAINT); T(g, `${L.length} OF 4 CARRIED`, x + w - 10, by, DIM, 'right'); }});
-      for (const id of Object.keys(K).sort((a, b) => (L.includes(b) ? 1 : 0) - (L.includes(a) ? 1 : 0))){ const S = skillOf(id), on = L.includes(id), dl = wrap(S.desc, w - 96);
-        B.push({h: 12 + dl.length*10 + 6, draw: by => { g.fillStyle = on ? '#22301e' : '#16131e'; g.fillRect(x + 8, by - 2, w - 16, 10 + dl.length*10 + 4);
-          T(g, S.name, x + 14, by + 1, on ? GOLD : CREAM); T(g, `RANK ${K[id]}${S.lv ? '' : '  ·  BOOK'}`, x + 14 + textWidth(S.name) + 8, by + 1, FAINT); dl.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, DIM));
-          nine(g, 'plate', x + w - 74, by, 62, 14, 4); T(g, on ? 'CARRIED' : 'CARRY', x + w - 43, by + 4, on ? GOLD : FAINT, 'center');
-          this.hits.push({x: x + w - 76, y: by - 3, w: 66, h: 20, fn: () => { const r = toggleSkill(hh, id); this.onGuild && this.onGuild(); this.note = {text: r === 'off' ? `${n} sets ${S.name} aside.` : r === 'swap' ? `${n} carries ${S.name} in place of another skill.` : `${n} carries ${S.name}.`, t: 0}; }}); }}); }
-      if (!Object.keys(K).length) B.push(this.tb(g, 'No skills yet.', x + 10, w - 20, FAINT, 2));
-      B.push(this.tb(g, nx ? `Next: ${nx.name} at level ${nx.lv}. Two skills of every calling come only from skill books.` : 'Every skill of the calling learned. Skill books still raise their ranks.', x + 10, w - 20, FAINT, 6)); }
-    B.push({h: 11, draw: by => T(g, 'GEAR', x + 10, by, FAINT)});
-    for (const [sl, it] of Object.entries(hh.gear || {})) if (it) B.push(this.tb(g, `${sl[0].toUpperCase() + sl.slice(1)}: ${it.name} (${it.power})`, x + 10, w - 20, RCOL[it.rar] || CREAM, 1));
+    if (bonds.length) B.push(this.tb(g, `Close to: ${bonds.map(([k, v]) => `${k.split('|').find(z => z !== n)} (${bondWord(v).toLowerCase()})`).join(', ')}.`, x + 10, w - 20, FAINT, 4));
     this.pagedBlocks(g, 'gh', B, x, y + 12, w, y + h - 8);      // jobs are changed on the Heroes list, not here
     this.hits.push({x, y, w, h, fn: () => {}});
   }
@@ -1267,12 +1322,13 @@ export class Hud {
   }
   siteSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, s = siteById(this.modal.id), st = G.realm.sites[s.id] || {}, Gr = GRADES[s.grade], rum = st.state === 'rumour', T0 = G.realm.trip;
-    const LX = 10 + textWidth('BEST DROP') + 8, ph = Math.min(h, rum ? 70 : 92 + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
+    const LX = 10 + textWidth('BEST DROP') + 8, ph = Math.min(h, rum ? 70 : 92 + (s.dyn ? 24 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
     panel(g, x, y, w, ph, rum ? 'RUMOURED SITE' : s.name.toUpperCase()); closeBtn();
     let ly = y + 12;
     T(g, `GRADE ${roman(s.grade)}`, x + 10, ly, GOLD); T(g, rum ? 'NOT CHARTED' : `LEVEL ${siteLevel(G, s)}  ·  ${Gr.floors} FLOOR${Gr.floors > 1 ? 'S' : ''}`, x + w - 30, ly, DIM, 'right'); ly += 14;
     if (rum){ ly = para(`Travellers speak of something to the north: a Grade ${roman(s.grade)} site. The Map Room will chart it, and the guild needs rank ${Gr.rank} to take it.`, x + 10, ly, w - 20, FAINT) + 6; this.hits.push({x, y, w, h: ph, fn: () => {}}); return; }
     ly = para(s.blurb, x + 10, ly, w - 20, CREAM) + 6;
+    if (s.dyn){ const left = Math.max(0, s.until - dayOf(G)); ly = para(s.gone ? 'Gone now.' : s.dyn === 'lair' ? `A new lair: gone once cleared, or in ${left} day${left === 1 ? '' : 's'} if nobody comes.` : `Newly found: picked clean in ${left} day${left === 1 ? '' : 's'}.`, x + 10, ly, w - 20, '#ffb070') + 4; }
     const boss = ({gravecaller: 'The Gravecaller', sentinel: 'The Ashen Sentinel', boss: 'The Bone Warden'})[Gr.final];
     T(g, 'BOSS', x + 10, ly, FAINT); T(g, boss + (Gr.deathmark ? '  ·  DEATHMARK' : ''), x + LX, ly, Gr.deathmark ? '#ff8a6a' : CREAM); ly += 11;
     T(g, 'BEST DROP', x + 10, ly, FAINT); T(g, RNAME[Gr.best], x + LX, ly, RCOL[Gr.best]); ly += 11;

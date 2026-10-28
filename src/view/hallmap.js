@@ -217,7 +217,8 @@ export class HallMap {
   }
   /* the stand-in run the world view draws */
   view(focus){
-    const L = this.L, heroes = [...this.walkers.values()], d = L.d;
+    const L = this.L, heroes = [...this.walkers.values()], d = L.d, co = new Set(((this.g && this.g.company) || {}).members || []);
+    for (const w of heroes) w.nameTag = typeof w.id === 'string' && w.id.startsWith('h_') && co.has(w.name);      // the Company is named over its heads
     if (!this.cam){ const r = L.rooms.great; this.cam = [r.x + r.w/2, r.y + r.h - 3]; }
     if (focus && L.rooms[focus]){ const r = L.rooms[focus]; this.cam = [r.x + r.w/2, r.y + r.h/2]; }
     this.below = this.cam[0] >= d.raid.zoneX;

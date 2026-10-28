@@ -21,6 +21,7 @@ import { rng, hashSeed } from './sim/rng.js';
 import { addToStash } from './sim/guild.js';
 import { CityMap } from './view/citymap.js';
 import { lifeHour } from './sim/life.js';
+import { worldDay, postHour } from './sim/changes.js';
 import { raidHour, vaultDay, fixVault } from './sim/vault.js';
 import { forgeDay } from './sim/forge.js';
 import { housesDay, housesHour } from './sim/houses.js';
@@ -110,10 +111,10 @@ function answer(yes){ answerRequest(guild, yes, it => addToStash(guild, it), Q =
 /* move the hall clock on by sim seconds: the hall, the road, and the next contract when a party arrives */
 function advance(secs){
   if (secs > 0) tickHall(guild, secs, outNames());
-  const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); vaultDay(guild); forgeDay(guild); housesDay(guild); cultDay(guild); }
+  const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); vaultDay(guild); forgeDay(guild); housesDay(guild); cultDay(guild); worldDay(guild); }
   // the realm's other guilds, an in-game hour at a time
   const hr = Math.floor((guild.clock || 0) / (DAY/24)); if (guild.realm.lastHour == null) guild.realm.lastHour = hr - 1;
-  for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; fixCompany(guild); fixRelics(guild); seedRivalRelics(guild); if (squadsHour(guild, know)) saveKnow(); lifeHour(guild); rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }
+  for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; fixCompany(guild); fixRelics(guild); seedRivalRelics(guild); if (squadsHour(guild, know)) saveKnow(); lifeHour(guild); postHour(guild, it => addToStash(guild, it)); rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }
   nameRivals(guild);
   raidNews();
   if (guild.realm.request && guild.clock > guild.realm.request.until) answer(charterAnswer(guild)); guild.realm.lastHour = hr;

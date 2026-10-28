@@ -1,0 +1,188 @@
+/* A changing world (iq-m5-019): places come and go, so the realm stays fresh.
+   - Camps: a merchants' caravan (with a trading post) or a noble house's war camp, by a road for a few days.
+   - Travelling fairs: a few days of stalls, players and a prize ring by a road.
+   - Monster lairs: a new dungeon of one monster family, gone once cleared or after some days.
+   - Newly found ruins: an old dungeon uncovered for a fortnight or so.
+   - Now and then a new village is founded, and stays.
+   - The trading post (Greywater, Highmoor, Saltmere and the caravans): other guilds' adventurers sell rare finds.
+   - The Ashen Cult raids towns when its threat runs high; if the Company is there, it fights them off.
+   All of it lives in g.realm.dyn and is seeded, like the rest of the sim. Dynamic sites and places are added to the
+   shared SITES and PLACES lists (syncDyn); a site that goes stays listed as gone for a while, so any contract, notice
+   or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
+import { rng, hashSeed } from './rng.js';
+import { SITES, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed } from './realm.js';
+import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById } from './world.js';
+import { HOUSES } from './houses.js';
+import { FAMILIES } from './monsters.js';
+import { makeItem, sellPrice, canUse, score, slotFor } from './items.js';
+import { cultThreat, shiftThreat } from './cult.js';
+import { fixLife } from './life.js';
+
+export const DYN_KINDS = {caravan: 'Caravan camp', war: 'War camp', fair: 'Travelling fair', lair: 'Monster lair', ruin: 'Newly found ruins', village: 'New village'};
+const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
+export function fixDyn(g){
+  const R = g.realm; if (!R) return null;
+  const D = R.dyn || (R.dyn = {}), dflt = {v: 0, n: 0, places: [], sites: [], post: {win: -1, stock: {}}, raids: [], lastDay: -1, stewardDone: {}};
+  for (const k in dflt) if (D[k] === undefined) D[k] = dflt[k];
+  return D;
+}
+
+/* ------------------------------------------------------------------ keeping SITES and PLACES in step with the save */
+export function syncDyn(g){
+  for (let i = SITES.length - 1; i >= 0; i--) if (SITES[i].dyn) SITES.splice(i, 1);
+  for (let i = PLACES.length - 1; i >= 0; i--) if (PLACES[i].dyn) PLACES.splice(i, 1);
+  const D = g && g.realm ? fixDyn(g) : null; if (!D) return;
+  for (const s of D.sites) SITES.push(s);
+  for (const p of D.places) PLACES.push(p);
+}
+
+/* ------------------------------------------------------------------ where a new thing can go */
+const coastX = y => { for (let i = 0; i + 1 < COAST.length; i++){ const [x1, y1] = COAST[i], [x2, y2] = COAST[i + 1]; if (y >= y1 && y <= y2) return x1 + (x2 - x1)*(y - y1)/((y2 - y1) || 1); } return COAST[COAST.length - 1][0]; };
+const regionAt = (x, y) => { let best = 'heartland', bd = Infinity; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; };
+const nearRiver = (x, y, m) => RIVERS.some(rv => rv.pts.some(([px, py]) => Math.hypot(px - x, py - y) < m));
+/* a spot beside a road: [x, y, node] clear of the sea, the rivers, places and sites; off: how far from the road */
+function spotByRoad(r, off){
+  for (let k = 0; k < 60; k++){
+    const road = r.pick(ROADS), i = r.int(0, road.length - 2), a = NODES[road[i]], b = NODES[road[i + 1]], t = .25 + r()*.5;
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 120) continue;
+    const side = r() < .5 ? -1 : 1, o = off[0] + r()*(off[1] - off[0]), x = Math.round(a[0] + dx*t - dy/L*o*side), y = Math.round(a[1] + dy*t + dx/L*o*side);
+    if (x < 60 || y < 60 || y > 3340 || x > coastX(y) - 50) continue;
+    if (nearRiver(x, y, 24) || LAKES.some(([lx, ly, rx, ry]) => Math.hypot((x - lx)/(rx + 30), (y - ly)/(ry + 30)) < 1.2)) continue;
+    if (PLACES.some(p => Math.hypot(...(p.x != null ? [p.x, p.y] : NODES[p.node]).map((v, j) => v - [x, y][j])) < (p.dyn ? 90 : 170))) continue;
+    if (SITES.some(s => !s.gone && Math.hypot(s.x - x, s.y - y) < 60)) continue;
+    return [x, y, t < .5 ? road[i] : road[i + 1]];
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------------ names */
+const SUR = ['Hollis', 'Merrow', 'Pell', 'Vantry', 'Gilden', 'Ostrander', 'Callow', 'Brisk', 'Tanager', 'Fairweather', 'Rook', 'Ambler', 'Quarles', 'Dacre'];
+const FAIR = ['Fair', 'Travelling Fair', 'Wonder Fair', 'Mummers\' Fair', 'Lantern Fair'];
+const LAIR = {
+  undead: ['The Bone Pit', 'The Weeping Barrow', 'The Gravewell', 'The Hollow Hill', 'The Shroud Cave', 'The Ossuary Den'],
+  cultist: ['The Ember Conclave', 'The Ash Altar', 'The Smoking Hollow', 'The Cinder Chapel', 'The Red Cellar', 'The Burnt Mill'],
+  beast: ['The Gnawing Den', 'The Rat King\'s Warren', 'The Spider Dell', 'The Hound Cave', 'The Wyrm Hollow', 'The Black Burrow']
+};
+const OLD = ['Carrow', 'Ylmere', 'Thessaly Down', 'Old Varn', 'Esk', 'Morwen', 'Halloran', 'Sedge', 'Caer Lunn', 'Aldmoor', 'Wendle', 'Brannoch'];
+const RUIN = ['The Ruins of {o}', 'The Sunken Halls of {o}', 'The Fallen Keep of {o}', 'The Lost Abbey of {o}', 'The Buried Town of {o}'];
+const VPRE = ['Ash', 'Bram', 'Brook', 'Cold', 'Elm', 'Fox', 'Hart', 'Kings', 'Lark', 'Oak', 'Red', 'Stone', 'Thorn', 'Wick', 'Wold', 'Ferny', 'Holly', 'Bright'];
+const VSUF = ['ford', 'ley', 'stead', 'hollow', 'wick', 'by', 'ton', 'mere', 'cross', 'well', 'field', 'combe'];
+const used = name => PLACES.some(p => p.name === name) || SITES.some(s => s.name === name);
+const fresh = (r, make) => { for (let k = 0; k < 30; k++){ const n = make(); if (!used(n)) return n; } return make() + ' ' + r.int(2, 9); };
+
+/* ------------------------------------------------------------------ the day */
+const TERRAIN = {farm: ['farm', 'wood', 'hills'], marsh: ['marsh'], ash: ['ash'], peaks: ['peaks', 'hills']};
+const guildGrade = g => { const lv = Math.max(1, ...Object.values(g.heroes || {}).map(h => h.lv || 1)); return gradeOfLevel(lv); };
+const busySite = (g, id) => { const R = g.realm, T = R.trip;
+  if (T && (T.site === id || T.place === id)) return true; if (R.next === id) return true;
+  if (((g.squads && g.squads.list) || []).some(q => q.trip && q.trip.site === id)) return true;
+  if ((R.rivals ? R.rivals.list : []).some(q => q.trip && q.trip.site === id)) return true;
+  return false; };
+const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T.place === id || T.to === id || T.dest === id)) || R.next === id); };
+
+export function worldDay(g){
+  if (!g || !g.realm) return; const D = fixDyn(g), R = g.realm, day = dayNo(g); if (D.lastDay === day) return; D.lastDay = day;
+  syncDyn(g);
+  const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
+  // what has run its course goes (never while someone is on the way there or inside)
+  for (const s of D.sites){ if (s.gone){ continue; } const st = R.sites[s.id];
+    const done = s.dyn === 'lair' && st && st.clears > 0, late = day >= s.until;
+    if ((done || late) && !busySite(g, s.id)){ s.gone = day; changed = true;
+      feed(g, done ? `${s.name} lies empty now: the guild cleared it out.` : s.dyn === 'lair' ? `The ${FAMILIES[s.family].plural} of ${s.name} have moved on; the lair is empty.` : `${s.name} is picked clean; the diggers move on.`); } }
+  for (const p of D.places.slice()){ if (p.until == null || day < p.until || busyPlace(g, p.id)) continue;
+    D.places.splice(D.places.indexOf(p), 1); changed = true; feed(g, p.dyn === 'fair' ? `${p.name} packs up its tents and moves on.` : p.dyn === 'war' ? `${p.name} breaks camp and marches.` : `${p.name} rolls on down the road.`); }
+  // gone sites leave the lists after three weeks, once nothing names them
+  const named = id => busySite(g, id) || ((g.town || {}).urgent || {}).site === id || Object.values((g.houses || {}).patron || {}).some(q => q && q.site === id)
+    || ((g.life || {}).quests || []).some(q => q.state === 'open' && q.steps.some(s => s.site === id));
+  for (const s of D.sites.slice()) if (s.gone && day - s.gone > 21 && !named(s.id)){ D.sites.splice(D.sites.indexOf(s), 1); delete R.sites[s.id]; changed = true; }
+  // new things
+  const live = k => D.places.filter(p => p.dyn === k).length + D.sites.filter(s => s.dyn === k && !s.gone).length;
+  const gg = guildGrade(g), id = k => `dyn${(R.seed >>> 0).toString(36)}_${k}${++D.n}`;
+  const site = (kind, chance, max, days, name, blurb, extra) => {
+    if (r() >= chance || live(kind) >= max) return; const at = spotByRoad(r, [30, 46]); if (!at) return;
+    const [x, y, node] = at, reg = regionAt(x, y), [lo, hi] = REGIONS[reg].grades, grade = Math.max(lo, Math.min(hi, gg + r.int(-1, 1))), lv = GRADES[grade].lv;
+    const s = Object.assign({id: id(kind), name: '', grade, level: r.int(lv[0], lv[1] - 1), node, terrain: r.pick(TERRAIN[REGIONS[reg].ground] || ['farm']), blurb: '', x, y, floors: GRADES[grade].floors, dyn: kind, from: day, until: day + r.int(days[0], days[1]), region: reg}, extra ? extra(r) : {});
+    s.name = name(r, s); s.blurb = blurb(r, s); D.sites.push(s); SITES.push(s); changed = true;
+    chart(g); const st = R.sites[s.id];
+    feed(g, st && st.state === 'charted' ? `New on the map: ${s.name} (${DYN_KINDS[kind].toLowerCase()}, grade ${grade}). ${s.blurb}` : `Rumours of ${kind === 'lair' ? 'a new monster lair' : 'newly found ruins'} in ${REGIONS[reg].name}.`, {good: true}); };
+  site('lair', .2, 3, [6, 10], (r, s) => fresh(r, () => r.pick(LAIR[s.family])), (r, s) => `A nest of ${FAMILIES[s.family].plural} that came up out of the ground; it will not stay long.`, r => ({family: r.pick(Object.keys(FAMILIES))}));
+  site('ruin', .1, 2, [14, 20], r => fresh(r, () => r.pick(RUIN).replace('{o}', r.pick(OLD))), () => 'Uncovered by a landslip and a shepherd\'s dog; the diggers will strip it soon.');
+  const place = (kind, chance, max, days, make) => {
+    if (r() >= chance || live(kind) >= max) return; const at = spotByRoad(r, kind === 'village' ? [40, 70] : [16, 26]); if (!at) return;
+    const [x, y, node] = at, reg = regionAt(x, y), p = Object.assign({id: id(kind), region: reg, node, x, y, size: 1, dyn: kind, from: day, until: days ? day + r.int(days[0], days[1]) : null}, make(r, reg));
+    D.places.push(p); PLACES.push(p); changed = true; feed(g, p.news, {good: true}); delete p.news; };
+  place('caravan', .25, 2, [3, 6], r => { const n = fresh(r, () => `The ${r.pick(SUR)} caravan`); return {name: n, kind: 'camp', pop: r.int(14, 20), districts: ['camp'], services: ['tradepost', 'market', 'stables', 'board'],
+    blurb: 'Wagons in a ring by the road: merchants from the far towns, their guards and their goods.', news: `${n} has made camp by the road, with rare goods from far away.`}; });
+  place('war', .12, 1, [3, 5], (r, reg) => { const k = r.pick(Object.keys(HOUSES)), n = `${HOUSES[k].name}'s war camp`; return {name: used(n) ? n + ' ' + r.int(2, 5) : n, kind: 'camp', house: k, pop: r.int(18, 26), districts: ['camp'], services: ['barracks', 'smithy', 'temple', 'board'],
+    blurb: `Tents in rows under ${HOUSES[k].name}'s colours; the house is mustering against the dark.`, news: `${HOUSES[k].name} musters a war camp by the road in ${REGIONS[reg].name}.`}; });
+  place('fair', .12, 1, [3, 5], r => { const n = fresh(r, () => `${r.pick(SUR)}'s ${r.pick(FAIR)}`); return {name: n, kind: 'fair', pop: r.int(28, 36), districts: ['fairground'], services: ['market', 'stage', 'arena', 'tavern', 'board'],
+    blurb: 'Striped tents, a prize ring, players and pedlars: here for a few days, then gone.', news: `${n} has pitched its tents by the road.`}; });
+  if (D.places.filter(p => p.dyn === 'village').length < 8) place('village', .02, 99, null, (r, reg) => { const n = fresh(r, () => r.pick(VPRE) + r.pick(VSUF)); return {name: n, kind: 'village', pop: r.int(14, 22), districts: ['green'],
+    services: r() < .5 ? ['inn', 'shrine', 'board'] : ['inn', 'smithy', 'shrine'], blurb: 'A new village: settlers, fresh thatch and a well still being dug.', news: `Settlers have founded a new village, ${n}, in ${REGIONS[reg].name}.`}; });
+  cultRaids(g, D, r, day);
+  if (changed) D.v++;
+}
+
+/* ------------------------------------------------------------------ the Ashen Cult raids a town */
+function cultRaids(g, D, r, day){
+  if (cultThreat(g) < 60 || r() >= .15) return;
+  const T = g.realm.trip, here = T && T.phase === 'home' ? T.place : null;
+  const towns = PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair');
+  const P = here && placeById(here) && r() < .35 ? placeById(here) : r.pick(towns); if (!P) return;
+  const L = fixLife(g), rec = L.places[P.id] || (L.places[P.id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}), H = Math.floor((g.clock || 0)/HOUR);
+  rec.raided = H + 24;
+  if (here === P.id){
+    const party = (T.party || []).filter(n => g.heroes[n]), hurt = r.pick(party);
+    for (const n of party){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*.04)); }
+    if (hurt && r() < .4) g.heroes[hurt].injuredUntil = Math.max(g.heroes[hurt].injuredUntil || 0, g.clock + r.int(6, 14)*HOUR);
+    g.realm.renown = (g.realm.renown || 0) + 20 + 10*P.size; rec.regard = Math.min(100, rec.regard + 12); shiftThreat(g, -5, `the Company drove the Cult out of ${P.name}`);
+    D.raids.push({day, place: P.id, held: true});
+    feed(g, `The Ashen Cult fell on ${P.name} in the night, and the Company was there: the cultists were driven off${hurt && g.heroes[hurt].injuredUntil > g.clock ? `, ${hurt} hurt in the fighting` : ''}. ${P.name} will not forget it.`, {good: true});
+  } else {
+    rec.price = Math.min(1.25, rec.price + .06); rec.regard = Math.max(-50, rec.regard - (rec.visits ? 3 : 0));
+    D.raids.push({day, place: P.id, held: false});
+    feed(g, `The Ashen Cult raided ${P.name}: stalls burned and the granary looted. Prices there are up.`);
+  }
+  if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20);
+}
+export const raidedNow = (g, placeId) => { const rec = g.life && g.life.places[placeId]; return !!(rec && rec.raided > Math.floor((g.clock || 0)/HOUR)); };
+
+/* ------------------------------------------------------------------ the trading post */
+const POST_DAYS = 3;
+export const hasPost = placeId => { const P = placeById(placeId); return !!(P && P.services.includes('tradepost')); };
+const RAR_POST = [['rar', 6], ['epi', 3], ['leg', 1]];
+/* the post's goods this window: 4 rare-to-legendary finds, each sold by an adventurer of another guild */
+export function postStock(g, placeId){
+  if (!hasPost(placeId)) return [];
+  const D = fixDyn(g), win = Math.floor((g.clock || 0)/(POST_DAYS*DAY)); if (D.post.win !== win){ D.post = {win, stock: {}}; }
+  if (D.post.stock[placeId]) return D.post.stock[placeId];
+  const r = rng(hashSeed('post', g.realm.seed, win, placeId)), lv = Math.max(1, ...Object.values(g.heroes || {}).map(h => h.lv || 1)), out = [];
+  const sellers = ((g.realm.rivals || {}).list || []).filter(q => q.alive && q.heroes && q.heroes.length);
+  for (let i = 0; i < 4; i++){
+    const it = makeItem(r, Math.max(1, lv + r.int(-2, 2)), 0, r.weighted(RAR_POST));
+    const q = sellers.length ? r.pick(sellers) : null, who = q ? r.pick(q.heroes) : null;
+    it.uid = `tp${win}_${placeId}_${i}`; it.price = Math.round(sellPrice(it) * 5 * (placePrice(g, placeId)));
+    it.seller = who ? `${who.name} of ${q.name}` : r.pick(['a sellsword from the north', 'a treasure-hunter down on her luck', 'a guildless delver']);
+    out.push(it);
+  }
+  return (D.post.stock[placeId] = out);
+}
+const placePrice = (g, id) => { const rec = g.life && g.life.places[id]; return rec ? rec.price : 1; };      // item prices already follow the item's power
+export function buyPost(g, placeId, uid, intoStash){
+  const st = postStock(g, placeId), i = st.findIndex(it => it.uid === uid); if (i < 0) return 'gone';
+  const it = st[i]; if ((g.gold || 0) < it.price) return 'cost';
+  g.gold -= it.price; st.splice(i, 1); const c = Object.assign({}, it); delete c.price; delete c.seller; intoStash(c);
+  feed(g, `Bought the ${it.name} at the trading post in ${placeById(placeId).name} from ${it.seller}, for ${it.price} gold.`); return 'ok';
+}
+/* the Steward looks over the post once a stay, and buys the clearest upgrade for a Company member when the Purse is Arm */
+export function postHour(g, intoStash){
+  const T = g.realm && g.realm.trip; if (!T || T.phase !== 'home' || !hasPost(T.place)) return;
+  const D = fixDyn(g), key = String(Math.floor((g.clock || 0)/(POST_DAYS*DAY))); D.stewardDone = D.stewardDone || {}; if (D.stewardDone[key]) return;      // one buy per stock window, at whichever post
+  if (((g.charter || {}).purse || 'Arm') !== 'Arm') return;
+  // one piece per stock window at most (three days), the clearest upgrade (a quarter better), and only with five times its price in the coffers (gold keeps its pace)
+  let best = null;
+  for (const it of postStock(g, T.place)){ if ((g.gold || 0) < it.price*5) continue;
+    for (const n of (T.party || [])){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv)) continue; const cur = h.gear[slotFor({cls: h.cls, gear: h.gear}, it)], gain = score(it, h.cls)/Math.max(1, score(cur, h.cls));
+      if (gain > 1.25 && (!best || gain > best.gain)) best = {it, gain}; } }
+  if (best){ buyPost(g, T.place, best.it.uid, intoStash); D.stewardDone = {[key]: 1}; }
+}

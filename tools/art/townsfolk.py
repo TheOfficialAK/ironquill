@@ -334,3 +334,71 @@ full('d_snow2', lambda u, v, r: (SNOW[0] if r.random() < .6 else SNOW[2]) if mat
 decal('d_mud', blob(.5, .5, .36, '#5a4632', .45, '#6e5840'), 24)
 decal('d_leaves', lambda u, v, r: r.choice(['#c87a3a', '#e0a040', '#a85a2a', '#8a9a3a']) if r.random() < .12 else None, 25)
 decal('d_dirt', lambda u, v, r: ('#8a7356' if r.random() < .5 else '#7a6448') if r.random() < .55 else None, 26)
+
+# ---------------- iq-m5-018: life on the streets (appended, so every sprite above keeps its place in the atlas)
+def lamplighter():
+    s = person(SKINS[1], HAIRS['brown'], T_['black'], legsC=T_['grey'], hatk='cap', hatC=T_['black'], beard_=True)
+    for y in range(1, 31): s.p(21, y, WOOD[2] if y > 3 else IRON[2])
+    s.p(22, 1, IRON[2]); s.p(22, 0, '#ffd36a'); s.p(23, 0, '#ff9a3a'); s.no.update({(22, 0), (23, 0)})
+    reg('tf_lamplighter', s, AX3, AY3)
+lamplighter()
+
+def porter():
+    s = person(SKINS[2], HAIRS['black'], T_['brown'], legsC=T_['grey'], hatk='bandana', hatC=T_['ochre'], bare=True)
+    s.rect(14, 7, 9, 7, WOOD[1]); s.rect(14, 7, 9, 1, WOOD[0]); s.rect(14, 13, 9, 1, WOOD[3]); s.rect(18, 7, 1, 7, WOOD[2]); s.rect(14, 10, 9, 1, WOOD[2])
+    reg('tf_porter', s, AX3, AY3)
+porter()
+
+HORSE = {'brown': ['#b47c4a', '#8e5c34', '#6a4224', '#462a14'], 'grey': ['#e0dcd4', '#bcb8b0', '#908c86', '#62605c'], 'black': ['#6a6270', '#4a4452', '#34303a', '#201c24']}
+def horse_on(s, ox, oy, C, mane):
+    body = s.ell(ox + 21, oy + 18, 12, 6.2, C[1]); s.shade(body, C, 0, 1, 2)
+    for (x0, x1) in ((11, 14), (15, 18), (26, 29), (30, 33)):
+        for y in range(oy + 22, oy + 32): s.rect(ox + x0, y, x1 - x0, 1, C[2] if x0 in (15, 30) else C[1])
+        s.rect(ox + x0, oy + 31, x1 - x0, 1, C[2]); s.rect(ox + x0, oy + 32, x1 - x0, 1, '#2a2220')
+    for k in range(8): s.rect(ox + 28 + k, oy + 15 - k, 6, 4, C[1])          # the neck, thick and leaning forward
+    for k in range(8): s.p(ox + 28 + k, oy + 14 - k, mane); s.p(ox + 29 + k, oy + 14 - k, mane)
+    head = s.ell(ox + 38, oy + 8, 4.6, 3.2, C[1]); s.shade(head, C, 0, 1, 2)
+    mz = s.ell(ox + 41.5, oy + 10.5, 2.8, 2.2, C[2])
+    s.p(ox + 43, oy + 10, '#2a2220'); s.p(ox + 37, oy + 7, '#1a1418'); s.p(ox + 37, oy + 6, C[0])
+    s.p(ox + 35, oy + 3, C[2]); s.p(ox + 36, oy + 3, C[2]); s.p(ox + 35, oy + 4, C[1]); s.p(ox + 36, oy + 4, C[1])
+    for k in range(11): s.p(ox + 9 - k//3, oy + 15 + k, mane); s.p(ox + 10 - k//3, oy + 15 + k, mane)
+def horse(name, C, mane):
+    s = S(46, 36); horse_on(s, 2, 1, C, mane); reg(name, s, 23, 33)
+horse('a_horse', HORSE['brown'], '#3a2414'); horse('a_horse_b', HORSE['grey'], '#8a8680'); horse('a_horse_c', HORSE['black'], '#1a1418')
+
+def cart():
+    s = S(76, 42); horse_on(s, 30, 6, HORSE['brown'], '#3a2414')
+    s.line(26, 26, 44, 22, WOOD[2]); s.line(26, 27, 44, 23, WOOD[3])          # the shafts
+    s.rect(2, 18, 26, 9, WOOD[1]); s.rect(2, 18, 26, 1, WOOD[0]); s.rect(2, 26, 26, 1, WOOD[3])
+    for x in range(2, 28, 6): s.rect(x, 18, 1, 9, WOOD[2])
+    for (cx, cy, c) in ((8, 15, '#c8b48a'), (14, 14, '#a8946a'), (20, 15, '#c8b48a')):
+        b = s.ell(cx, cy, 3.4, 3, c); s.shade(b, ['#e2d0a8', c, '#8a7650'], 0, 1, 2)
+    s.rect(9, 9, 6, 6, WOOD[1]); s.rect(9, 9, 6, 1, WOOD[0])
+    w = s.ell(14, 31, 6, 6, WOOD[2]); s.ell(14, 31, 4, 4, None)
+    for a in range(0, 360, 45): s.line(14, 31, int(14 + math.cos(math.radians(a))*5), int(31 + math.sin(math.radians(a))*5), WOOD[3])
+    s.p(14, 31, IRON[1])
+    # the carter on the board
+    s.rect(24, 10, 5, 8, T_['green'][1]); s.rect(24, 10, 5, 1, T_['green'][0]); s.ell(26.5, 7, 2.6, 2.6, SKINS[0][1]); s.rect(24, 4, 6, 2, T_['brown'][2])
+    reg('tf_cart', s, 30, 38)
+cart()
+
+def wagon():
+    s = S(56, 48); C = ['#f4ecd8', '#e2d6bc', '#c8b898', '#9a8a6a']
+    s.rect(6, 26, 40, 9, WOOD[1]); s.rect(6, 26, 40, 1, WOOD[0]); s.rect(6, 34, 40, 1, WOOD[3])
+    hood = s.ell(26, 26, 20, 16, C[1], lambda x, y: y < 26); s.shade(hood, C, 0, 1, 2)
+    for x in (12, 20, 28, 36): s.line(x, 12 if x in (20, 28) else 16, x, 25, C[3])
+    for cx in (14, 38):
+        s.ell(cx, 38, 6, 6, WOOD[2]); s.ell(cx, 38, 4, 4, None)
+        for a in range(0, 360, 60): s.line(cx, 38, int(cx + math.cos(math.radians(a))*5), int(38 + math.sin(math.radians(a))*5), WOOD[3])
+    s.line(46, 32, 54, 36, WOOD[2])
+    reg('f_wagon', s, 27, 44)
+wagon()
+
+def tent_fire():
+    # a cook fire on a tripod with a pot
+    s = S(30, 34); x = 15
+    s.line(6, 32, x, 6, WOOD[2]); s.line(24, 32, x, 6, WOOD[2]); s.line(x, 6, x, 16, IRON[2])
+    pot = s.ell(x, 19, 5, 4, IRON[2]); s.shade(pot, IRON, 0, 2, 3); s.rect(x - 5, 16, 10, 1, IRON[1])
+    for k in range(5): s.rect(8 + k*3, 29 + (k % 2), 3, 2, WOOD[2 + (k % 2)])
+    reg('f_cookfire', s, x, 30)
+tent_fire()
