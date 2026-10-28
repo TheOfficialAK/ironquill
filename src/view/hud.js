@@ -318,16 +318,16 @@ export class Hud {
   journalTab(g, x, y, w, h){
     const G = this.guild, J = journal(G), B = [], TQ = ((G.life || {}).quests || []).filter(q => q.state === 'open');
     const head = (t, sub) => B.push({h: 16, draw: by => { T(g, t, x + 10, by + 3, GOLD); if (sub) T(g, sub, x + 16 + textWidth(t), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
-    head('OPEN QUESTS', J.open.length + TQ.length ? `${J.open.length + TQ.length} under way` : 'none yet');
-    for (const q of J.open){ const tl = wrap(q.title, w - 40 - textWidth(`${q.step} OF ${q.of}`)), nl = wrap(q.now, w - 28), wl = wrap(`${q.where ? q.where + '. ' : ''}${q.taken ? 'The Steward follows it.' : 'The Steward leaves it to you: send the Company there.'}`, w - 28);
+    head('UNDER WAY', J.open.length + TQ.length ? '' : 'nothing yet: word will come');      // no counts: the road to the end stays unknown (the user, 28 Oct)
+    for (const q of J.open){ const tl = wrap(q.title, w - 28), nl = wrap(q.now, w - 28), wl = wrap(`${q.where ? q.where + '. ' : ''}${q.taken ? 'The Steward follows it.' : 'The Steward leaves it to you: send the Company there.'}`, w - 28);
       B.push({h: 14 + tl.length*10 + nl.length*10 + wl.length*10 + 8, draw: by => { g.fillStyle = q.kind === 'main' ? '#2a2418' : '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + wl.length*10 + 6);
-        T(g, KIND_WORD[q.kind], x + 14, by + 3, q.kind === 'main' ? GOLD : FAINT); T(g, `${q.step} OF ${q.of}`, x + w - 14, by + 3, DIM, 'right');
+        T(g, KIND_WORD[q.kind], x + 14, by + 3, q.kind === 'main' ? GOLD : FAINT); 
         tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, q.kind === 'main' ? GOLD : CREAM)); const y1 = by + 13 + tl.length*10;
         nl.forEach((l, i) => T(g, l, x + 14, y1 + i*10, CREAM)); wl.forEach((l, i) => T(g, l, x + 14, y1 + nl.length*10 + i*10, FAINT)); }}); }
     for (const q of TQ){ const tl = wrap(`${q.name}`, w - 28), nl = wrap(q.text || '', w - 28);
       B.push({h: 14 + tl.length*10 + nl.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + 4);
         T(g, 'A TOWN QUEST', x + 14, by + 3, FAINT); tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, CREAM)); nl.forEach((l, i) => T(g, l, x + 14, by + 13 + tl.length*10 + i*10, DIM)); }}); }
-    if (J.done.length){ head('DONE', `${J.done.length}`);
+    if (J.done.length){ head('THE TALE SO FAR', '');
       for (const q of J.done){ const tl = wrap(q.end.startsWith(q.title) ? q.end : `${q.title}: ${q.end}`, w - 28); B.push({h: tl.length*10 + 4, draw: by => tl.forEach((l, i) => T(g, l, x + 14, by + i*10, i ? FAINT : DIM))}); } }
     this.pagedBlocks(g, 'journal', B, x, y, w, y + h - 8);
   }

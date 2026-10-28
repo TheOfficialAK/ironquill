@@ -738,6 +738,15 @@ The user approved all of round 2 (notes in `docs/design-plan.md`, decisions tabl
 5. Measured: in 120 game days each test guild finished Act I and two Vellmarch arcs; Act II waits on a Grade IV site,
    in step with the Company's level. Next: step 4, quest dungeons (a named boss, a rescue, an escort, a stolen relic).
 
+## The user's notes on the journal and the map (iq-m5-024, 28 Oct)
+1. **No counts in the journal:** no step numbers ("1 OF 4"), no tally of open or finished quests; the open ones sit
+   under UNDER WAY and the finished ones under THE TALE SO FAR, so the way to the end stays unknown.
+2. **The realm map with depth** ("the assets look flat, like stickers on a page"): the ground has relief (a height
+   field per terrain, gentle for farmland and steep for hills and peaks, blurred across borders and shaded by a light
+   from the upper left); every tree, rock, house, mountain, site and the hall keep casts a shadow down and to the
+   right from its own silhouette, with a darker patch where it meets the ground (`shadowOf`), and is lit from the upper
+   left (`litOf`). Bridges, jetties and boats cast none.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

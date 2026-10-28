@@ -32,6 +32,32 @@ const P = {
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const RGB = {}; for (const [k, v] of Object.entries(P)) if (Array.isArray(v)) RGB[k] = v.map(hex);
 const IX = (x, y) => x - y, IY = (x, y) => (x + y)/2;
+/* a sprite's cast shadow: its own silhouette laid on the ground away from a light at the upper left (each pixel moved
+   right and down by how high it stands above the sprite's foot), drawn soft and dark; cached per sprite */
+const SHADOWS = new WeakMap();
+const castOn = (c, sp, x, y) => { const sh = shadowOf(sp); if (!sh) return; c.globalAlpha = sh.a; c.drawImage(sh.c, Math.round(x - sp.ax + sh.dx), Math.round(y - sp.ay + sh.dy)); c.globalAlpha = 1; };
+export function shadowOf(s){
+  if (!s || !s.c) return null; let o = SHADOWS.get(s); if (o) return o;
+  const w = s.c.width, h = s.c.height, ay = s.ay, k = 1, q = .4;
+  if (h < 5) { SHADOWS.set(s, o = null); return o; }
+  const X = (x, y) => x + k*(ay - y), Y = (x, y) => ay + q*(ay - y), xs = [X(0, 0), X(w, 0), X(0, h), X(w, h)], ys = [Y(0, 0), Y(0, h)];
+  const minX = Math.floor(Math.min(...xs)) - 1, maxX = Math.ceil(Math.max(...xs)) + 1, minY = Math.floor(Math.min(...ys)) - 1, maxY = Math.ceil(Math.max(...ys)) + 2;
+  const c = document.createElement('canvas'); c.width = Math.max(1, maxX - minX); c.height = Math.max(1, maxY - minY); const g = c.getContext('2d');
+  g.setTransform(1, 0, -k, -q, k*ay - minX, ay + q*ay - minY); g.drawImage(s.c, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = '#081008'; g.fillRect(0, 0, c.width, c.height);
+  // a darker patch where it meets the ground
+  g.globalCompositeOperation = 'source-over'; const bw = Math.max(3, Math.round(w*.42)); g.fillStyle = 'rgba(8,16,8,.6)'; g.beginPath(); g.ellipse(s.ax - minX + 1, ay - minY, bw, Math.max(1.5, bw*.32), 0, 0, Math.PI*2); g.fill();
+  o = {c, dx: minX, dy: minY, a: h > 40 ? .38 : .46}; SHADOWS.set(s, o); return o;
+}
+/* a sprite lit from the upper left: a soft light over the side facing it and shade on the far side, so a tree or a roof
+   reads as round and solid rather than a cut-out; cached per sprite */
+const LIT = new WeakMap();
+export function litOf(s){
+  if (!s || !s.c) return s; let o = LIT.get(s); if (o) return o; const w = s.c.width, h = s.c.height; if (w < 4 || h < 4){ LIT.set(s, s); return s; }
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(s.c, 0, 0);
+  g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, 'rgba(255,248,220,.22)'); gr.addColorStop(.45, 'rgba(255,248,220,0)'); gr.addColorStop(.6, 'rgba(10,16,24,0)'); gr.addColorStop(1, 'rgba(10,16,24,.32)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); o = Object.assign({}, s, {c}); LIT.set(s, o); return o;
+}
 const hsh = (a, b, c) => { let h = (a | 0)*374761393 + (b | 0)*668265263 + (c | 0)*2147483647; h = (h ^ (h >>> 13))*1274126177; h = h ^ (h >>> 16); return (h >>> 0) / 4294967296; };
 
 /* ---------------------------------------------------------------- noise */
@@ -267,6 +293,13 @@ class World {
     const NG = 3, NN = Math.ceil(CH/NG) + 2, grid = fn => { const a = new Float32Array(NN*NN); for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) a[j*NN + i] = fn(X0 + i*NG, Y0 + j*NG); return (x, y) => a[Math.min(NN - 1, Math.max(0, Math.round((y - Y0)/NG)))*NN + Math.min(NN - 1, Math.max(0, Math.round((x - X0)/NG)))]; };
     const poolN = has('marsh') ? grid((x, y) => n2(x/22, y/22, 2)) : null, crackN = has('ash') ? grid((x, y) => n(x/30, y/30, 2)) : null, scrubN = has('ash') ? grid((x, y) => n2(x/40 + 5, y/40, 2)) : null;
     const snowN = has('peaks') ? grid((x, y) => n(x/60 + 3, y/60, 3)) : null;
+    // relief: each ground has its own roll (farmland gentle, hills and peaks steep), blurred across borders, shaded by a
+    // light from the upper left of the screen so slopes facing it brighten and the far sides darken (28 Oct: not flat)
+    const AMP = {sea: 0, sand: .15, marsh: .1, farm: .35, wood: .5, hills: 1.1, pines: 1.3, ash: .8, peaks: 1.8}, ampG = new Float32Array(GN*GN);
+    for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++){ let a = 0, c0 = 0; for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++){ const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= GN || jj >= GN) continue; a += AMP[this.KINDS[kinds[jj*GN + ii]]] || 0; c0++; } ampG[j*GN + i] = a/c0; }
+    const ampAt = (x, y) => ampG[Math.max(0, Math.min(GN - 1, Math.round((y - Y0)/G) + 1))*GN + Math.max(0, Math.min(GN - 1, Math.round((x - X0)/G) + 1))];
+    const hG = grid((x, y) => { const a = ampAt(x, y); return a*(n(x/70 + 11, y/70, 3) + .25*n2(x/24, y/24 + 7, 2)); });
+    const shadeAt = (x, y) => { const hx = hG(x + 3, y) - hG(x - 3, y), hy = hG(x, y + 3) - hG(x, y - 3); return Math.max(-.35, Math.min(.35, -(hx*-1.5 + hy*.5)*.9)); };
     const lakes = LAKES.filter(([lx, ly, rx, ry]) => lx + rx*1.3 > X0 && lx - rx*1.3 < X0 + CH && ly + ry*1.3 > Y0 && ly - ry*1.3 < Y0 + CH), lakeN = lakes.length ? grid((x, y) => n2(x/9, y/9, 2)) : null;
     const lakeHere = (x, y) => { for (const [lx, ly, rx, ry] of lakes){ if (Math.abs(x - lx) > rx*1.25 || Math.abs(y - ly) > ry*1.25) continue; const e = Math.hypot((x - lx)/rx, (y - ly)/ry) + (lakeN(x, y) - .5)*.35; if (e < 1) return e; } return 9; };
     // segments with their reach boxes, so a pixel far from one skips it at once
@@ -323,7 +356,7 @@ class World {
       else { // peaks: rock, with snow where it is high and cold
         const snowy = snowN(x, y) + (1700 - y)/1800 > .82; col = snowy ? RGB.snow[k3] : RGB.rock[k3]; }
       if (rd < rw + 4 && kind !== 'peaks' && kind !== 'ash') col = RGB.grass[3];      // lush along the water
-      put(i4, col);
+      { const f = 1 + shadeAt(x, y); D[i4] = Math.min(255, col[0]*f); D[i4 + 1] = Math.min(255, col[1]*f); D[i4 + 2] = Math.min(255, col[2]*f); D[i4 + 3] = 255; }
       }
     }
     gg.putImageData(im, 0, 0);
@@ -359,11 +392,14 @@ class World {
       place(x, y, A.mountain(sz, Math.floor(hsh(i, j, 23)*5), sz === 2 || y < 1500 ? .38 : sz === 1 ? .22 : 1)); }
     // the places' buildings and the bridges anchored in this chunk
     for (const s of PL.structs) if (s.x >= X0 && s.x < X0 + CH && s.y >= Y0 && s.y < Y0 + CH) items.push(s);
-    for (const b of this.bridges) if (b.x >= X0 && b.x < X0 + CH && b.y >= Y0 && b.y < Y0 + CH) items.push({x: b.x, y: b.y, s: A.bridge(b.len, !b.horiz), d: b.x + b.y - 4});
-    for (const L of this.landings) if (L.x >= X0 && L.x < X0 + CH && L.y >= Y0 && L.y < Y0 + CH){ items.push({x: L.x, y: L.y, s: A.jetty(L.len, L.ux, L.uy), d: L.x + L.y + (L.ux + L.uy)*L.len/2});
-      const bx = L.x + L.ux*L.len*.6 - L.uy*5, by = L.y + L.uy*L.len*.6 + L.ux*5; items.push({x: bx, y: by, s: A.boat(L.len), d: bx + by}); }
+    for (const b of this.bridges) if (b.x >= X0 && b.x < X0 + CH && b.y >= Y0 && b.y < Y0 + CH) items.push({x: b.x, y: b.y, s: A.bridge(b.len, !b.horiz), d: b.x + b.y - 4, noShadow: true});
+    for (const L of this.landings) if (L.x >= X0 && L.x < X0 + CH && L.y >= Y0 && L.y < Y0 + CH){ items.push({x: L.x, y: L.y, s: A.jetty(L.len, L.ux, L.uy), d: L.x + L.y + (L.ux + L.uy)*L.len/2, noShadow: true});
+      const bx = L.x + L.ux*L.len*.6 - L.uy*5, by = L.y + L.uy*L.len*.6 + L.ux*5; items.push({x: bx, y: by, s: A.boat(L.len), d: bx + by, noShadow: true}); }
     items.sort((p, q) => p.d - q.d);
-    for (const it of items){ const s = it.s; sg.drawImage(s.c, Math.round(IX(it.x, it.y) - ox - s.ax), Math.round(IY(it.x, it.y) - oy - s.ay)); }
+    // every tree, rock, house and mountain casts a shadow on the ground, down and to the right, before anything stands on it
+    for (const it of items){ if (it.noShadow) continue; const s = it.s, sh = shadowOf(s); if (!sh) continue; sg.globalAlpha = sh.a; sg.drawImage(sh.c, Math.round(IX(it.x, it.y) - ox - s.ax + sh.dx), Math.round(IY(it.x, it.y) - oy - s.ay + sh.dy)); }
+    sg.globalAlpha = 1;
+    for (const it of items){ const s = it.noShadow ? it.s : litOf(it.s); sg.drawImage(s.c, Math.round(IX(it.x, it.y) - ox - s.ax), Math.round(IY(it.x, it.y) - oy - s.ay)); }
     return {g: gc, s: sc, gx: minIX, gy: minIY, sx: ox, sy: oy};
   }
   chunk(ci, cj, mayBake){
@@ -523,7 +559,7 @@ export class RealmMap {
     const QP = {};      // where the quest marks go (sim/arcs.js)
     for (const s of SITES){ if (s.gone) continue; const st = R.sites[s.id], [x, y] = S(s.x, s.y); if (x < -60 || x > vw + 60 || y < -80 || y > vh + 40) continue;
       if (!st){ if (!this.fog) this.fog = makeFog(); c.globalAlpha = .9; c.drawImage(this.fog, x - 80, y - 60, 160, 80); c.globalAlpha = 1; continue; }
-      const sp = A.siteSprite(siteKind(s), st.state === 'rumour', s.id.length); c.drawImage(sp.c, x - sp.ax, y - sp.ay);
+      const sp = A.siteSprite(siteKind(s), st.state === 'rumour', s.id.length); castOn(c, sp, x, y); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
       const why = blocked(g, s), here = T && T.site === s.id && T.phase !== 'home';
       if (st.state === 'charted' && st.clears){ c.fillStyle = P.out; c.fillRect(x + 9, y - 22, 1, 14); c.fillStyle = '#1e2a5a'; c.fillRect(x + 10, y - 22, 6, 4); c.fillStyle = '#e8b04a'; c.fillRect(x + 10, y - 19, 6, 1); if (Math.sin(t*4 + s.x) > 0) c.fillRect(x + 15, y - 21, 1, 2); }
       if (st.grown && Math.sin(t*3) > -.2) glow(c, x, y - 6, 18, '230,70,50', .25 + .1*Math.sin(t*3));
@@ -531,12 +567,12 @@ export class RealmMap {
       this.labels.push({x, y: y + 6, text: st.state === 'rumour' ? 'Rumoured site' : s.name, grade: s.grade, lv: siteLevel(g, s), why, rumour: st.state === 'rumour', here, deathmark: s.grade >= 3, grown: st.grown});
       this.hits.push({id: s.id, x: x - 18, y: y - 30, w: 36, h: 40}); QP[s.id] = [x, y - 34]; }
     // the hall: a keep that grows with the guild's rank, its banner flying
-    { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.keep(12 + ri*2, 18 + ri*3, 'stone', 1); c.drawImage(kp.c, x - kp.ax - 8, y - kp.ay - 4);
+    { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.keep(12 + ri*2, 18 + ri*3, 'stone', 1); castOn(c, kp, x - 8, y - 4); c.drawImage(litOf(kp).c, x - kp.ax - 8, y - kp.ay - 4);
       const top = y - kp.ay - 10; c.fillStyle = P.out; c.fillRect(x - 1, top - 6, 1, 14); c.fillStyle = '#1e2a5a'; c.fillRect(x, top - 6, 7, 5); c.fillStyle = '#e8b04a'; c.fillRect(x + 2, top - 5, 3, 3);
       this.labels.push({x, y: y + 10, text: `${(g.name || 'Ironquill').toUpperCase()} HALL`, town: true}); this.hits.push({id: 'hall', x: x - 24, y: y - 44, w: 48, h: 50}); }
     // camps, fairs and new villages: drawn live, since they come and go
     for (const pl of PLACES){ if (!pl.dyn || !Number.isFinite(pl.x) || !Number.isFinite(pl.y)) continue; const [x, y] = S(pl.x, pl.y); if (x < -60 || x > vw + 60 || y < -60 || y > vh + 40) continue; const v = pl.id.length + Math.round(pl.x);
-      const put = (sp, dx, dy) => c.drawImage(sp.c, x + dx - sp.ax, y + dy - sp.ay);
+      const put = (sp, dx, dy) => { castOn(c, sp, x + dx, y + dy); c.drawImage(litOf(sp).c, x + dx - sp.ax, y + dy - sp.ay); };
       if (pl.kind === 'village'){ const hs = [[-14, -6], [6, -10], [-4, 4], [14, 2], [-18, 8]]; for (const [dx, dy] of hs) put(A.house(9, 8, 5, 4, {wall: pl.region === 'cinder' ? 'dark' : pl.region === 'gloamfen' ? 'wood' : 'timber', roof: ['straw', 'brown', 'red'][(v + dx) & 1 ? 0 : 1], chimney: true, snow: pl.region === 'frostspine'}, v + dx), dx, dy); put(A.well(), 2, 10); }
       else if (pl.kind === 'fair'){ for (let k = 0; k < 5; k++){ const a = k/5*Math.PI*2; put(A.stall(v + k), Math.round(Math.cos(a)*16), Math.round(Math.sin(a)*8)); }
         for (const [dx, dy] of [[-22, -6], [22, -4]]){ put(A.tent(v + dx), dx, dy); c.fillStyle = P.out; c.fillRect(x + dx, y + dy - 18, 1, 9); c.fillStyle = Math.sin(this.t*5 + dx) > 0 ? '#e8b04a' : '#c03a2a'; c.fillRect(x + dx + 1, y + dy - 18, 4, 2); } }
