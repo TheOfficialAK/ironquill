@@ -342,39 +342,42 @@ function makeFog(){
 }
 const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 /* a soft-edged pixel cloud: stacked circles, two tones, a separate dark copy for its shadow */
-/* a cloud: a cumulus heap of rounded puffs in tiers (a broad base row, bigger puffs above the middle, a crown), each
-   puff lit like a ball from the upper left and the lower puffs in front of the upper ones, so the lobes read. Five
-   tones per cloud, dithered where they meet, a flat shaded underside and a broken fringe. Rain clouds are greyer and
-   heavier; a storm cloud towers into a flat anvil */
+/* a cloud, drawn the way pixel artists draw them (the user's reference, 28 Oct): compact, never a long sausage, about
+   twice as wide as tall. One big dome sits off-centre, smaller puffs step down on either side, and a low tapering wisp
+   trails off one end; the base is flat. Crisp edges and few tones: a white body, a pale shade band along the base, and
+   thin curl lines where one puff sits in front of another. Rain clouds are the same shapes in light grey, storm clouds
+   in dark grey, each with rain hanging beneath in soft shafts */
 export function makeCloud(x, y, k){
   const storm = k === 'storm', wet = k === 'rain' || storm, R = Math.random;
-  const w = (storm ? 110 + R()*60 : 56 + R()*70) | 0, h = (storm ? 70 + R()*20 : 34 + R()*22) | 0;
+  const w = (storm ? 70 + R()*40 : wet ? 56 + R()*34 : 40 + R()*44) | 0, ch = Math.round(w*(.42 + R()*.12));
+  const shaft = wet ? (storm ? 22 : 15) : 0, h = ch + shaft, base = ch - 2;
   const img = document.createElement('canvas'), sh = document.createElement('canvas'); img.width = sh.width = w; img.height = sh.height = h;
-  const g = img.getContext('2d'), s = sh.getContext('2d'), base = h - 4, P = [];
-  // tiers, drawn back to front: the crown first, the base row last (nearest)
-  if (storm){ for (let i = 0; i < 7; i++) P.push([w*.16 + i*w*.11 + (R() - .5)*4, h*.2 + R()*3, 11 + R()*3]);           // the anvil, a flat spreading top
-    for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) P.push([w*(.4 + i*.18) + (R() - .5)*6, h*.3 + j*h*.16, 17 + R()*5 - j*2]); }      // the tower, rising from the base to the anvil
-  // a few small puffs on top give the cauliflower crown
-  if (!storm) for (let i = 0; i < 3 + Math.floor(w/30); i++) P.unshift([w*.25 + R()*w*.5, base - h*(.62 + R()*.18), 4 + R()*5]);
-  const mid = 2 + Math.floor(w/40); for (let i = 0; i < mid; i++){ const t = (i + .5)/mid; P.push([w*.22 + t*w*.56 + (R() - .5)*6, base - h*(storm ? .38 : .46) - R()*4, (storm ? 12 : h*.3) + R()*5]); }
-  const n = 3 + Math.floor(w/22); for (let i = 0; i < n; i++){ const t = (i + .5)/n; P.push([5 + t*(w - 10) + (R() - .5)*5, base - (storm ? 9 : h*.2) - Math.sin(t*Math.PI)*3, (storm ? 9 : h*.2) + Math.sin(t*Math.PI)*4 + R()*3]); }
-  const TONES = storm ? ['#b4b6c8', '#8e90a6', '#6c6e86', '#52546c', '#3c3e54'] : wet ? ['#eceef4', '#cdd1dc', '#adb2c2', '#8f95a8', '#747a8e'] : ['#ffffff', '#f2f4fa', '#dce0ec', '#bcc2d6', '#99a0b8'];
-  const Bm = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-  // one surface over all the puffs (each a dome; the cloud is the highest of them at every point), so the lobes melt
-  // into each other with no seams; shaded from its slope towards the upper-left light, darker underneath
-  const Z = new Float32Array(w*h).fill(-1);
-  for (const [cx, cy, r] of P) for (let py = Math.max(0, Math.floor(cy - r)); py < Math.min(h, Math.ceil(cy + r)); py++) for (let px = Math.max(0, Math.floor(cx - r)); px < Math.min(w, Math.ceil(cx + r)); px++){
-    const dx = px - cx, dy = py - cy, d2 = dx*dx + dy*dy; if (d2 < r*r){ const z = Math.sqrt(r*r - d2) + (base - cy)*.35; if (z > Z[py*w + px]) Z[py*w + px] = z; } }
-  // smooth the surface (a few soft passes) so the creases between puffs round off like vapour
-  for (let pass = 0; pass < 3; pass++){ const Z2 = Z.slice(); for (let py = 1; py < h - 1; py++) for (let px = 1; px < w - 1; px++){ const i = py*w + px; if (Z[i] < 0) continue;
-    let sum = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const v = Z[i + dy*w + dx]; sum += v < 0 ? 0 : v; n++; } Z2[i] = sum/n; } Z.set(Z2); }
-  const z = (px, py) => px < 0 || py < 0 || px >= w || py >= h || Z[py*w + px] < 0 ? 0 : Z[py*w + px];
-  for (let py = 0; py <= base && py < h; py++) for (let px = 0; px < w; px++){
-    const v = Z[py*w + px]; if (v < 0) continue; const th = Bm[py & 3][px & 3]/16;
-    const rim = !z(px - 1, py) || !z(px + 1, py) || !z(px, py - 1) || !z(px, py + 1); if (rim && th < .5) continue;      // a soft, broken outline
-    const gx = (z(px + 1, py) - z(px - 1, py))/2, gy = (z(px, py + 1) - z(px, py - 1))/2, nl = Math.hypot(gx, gy, 2.2);
-    const lit = (gx*.6 + gy*.7 + 2.2*.4)/nl, under = Math.max(0, (py - (base - 7))/7);
-    let tone = (1 - lit)*3.4 + under*1.8 - .3; tone = Math.max(0, Math.min(4, tone + (th - .5)*.45));      // dithered only where two tones meet
-    g.fillStyle = TONES[Math.round(tone)]; g.fillRect(px, py, 1, 1); s.fillStyle = '#000'; s.fillRect(px, py, 1, 1); }
-  return {x, y, w, h, img, shadow: sh, a: storm ? .94 : wet ? .9 : .86};
+  const g = img.getContext('2d'), s = sh.getContext('2d');
+  // the dome first (furthest back), then the side puffs stepping down, then the wisp and the front puffs low along the base
+  const P = [], domeX = w*(.42 + R()*.16), domeR = Math.min(ch*(.52 + R()*.08), w*.27), left = R() < .5;
+  P.push([domeX, base - domeR*.82, domeR, 0]);
+  // side puffs step down, each overlapping the last by about half, all resting on the flat base
+  for (const dir of [-1, 1]){ let cx = domeX, r = domeR;
+    for (let i = 0; i < 3; i++){ let r2 = r*(.62 + R()*.12); const nx = cx + dir*(r*.55 + r2*.45); r2 = Math.min(r2, nx - 1, w - 2 - nx); if (r2 < 3) break; cx = nx; r = r2; P.push([cx, base - r*.7, r, i === 0 ? 1 : 0]); } }      // shrink to fit rather than stop, so the dome never stands alone
+  // a low wisp trailing off one end, joined to the last puff on that side
+  const end = P.filter(q => left ? q[0] < domeX : q[0] > domeX).sort((a, b) => left ? a[0] - b[0] : b[0] - a[0])[0] || P[0], tw = w*(.18 + R()*.1);
+  for (let i = 0; i < 4; i++){ const t = (i + 1)/4, r = Math.max(3, end[2]*(.55 - t*.3)), x = end[0] + (left ? -1 : 1)*(end[2]*.5 + t*tw*.8); if (x - r < 1 || x + r > w - 2) break; P.push([x, base - r*.5, r, 0]); }
+  // one or two puffs low in front, the ones that carry a curl line
+  for (let i = 0; i < 1 + (w > 70 ? 1 : 0); i++){ const r = ch*(.24 + R()*.08); P.push([domeX + (R() - .5)*w*.35, base - r*.55, r, 1]); }
+  for (const q of P) q[2] = Math.max(2, Math.min(q[2], q[0] - 1, w - 2 - q[0], q[1] - 1));
+  const C = storm ? {body: '#8a8ca2', band: '#6e7088', line: '#5a5c74', rain: '#5e6078'} : wet ? {body: '#d4d8e2', band: '#b6bccb', line: '#9ea5b8', rain: '#98a0b4'} : {body: '#ffffff', band: '#e4ebf2', line: '#c9d6e2', rain: null};
+  const inside = (px, py, upto) => { for (let i = 0; i < upto; i++){ const [cx, cy, r] = P[i]; if ((px - cx)**2 + (py - cy)**2 < r*r) return true; } return false; };
+  for (let py = 0; py <= base; py++) for (let px = 0; px < w; px++){
+    let top = -1; for (let i = P.length - 1; i >= 0; i--){ const [cx, cy, r] = P[i]; if ((px + .5 - cx)**2 + (py + .5 - cy)**2 < r*r){ top = i; break; } }
+    if (top < 0) continue;
+    const [cx, cy, r] = P[top], d = Math.hypot(px + .5 - cx, py + .5 - cy);
+    // a curl line: a short arc on the upper left of a puff that sits in front of another one (only a few puffs carry one)
+    const ang = Math.atan2(py + .5 - cy, px + .5 - cx), curl = P[top][3] && d > r - 1.1 && ang > -2.5 && ang < -1.1 && inside(px, py - 1, top);
+    g.fillStyle = curl ? C.line : py >= base - Math.max(2, Math.round(ch*.16)) ? C.band : C.body; g.fillRect(px, py, 1, 1);
+    s.fillStyle = '#000'; s.fillRect(px, py, 1, 1); }
+  // rain hanging beneath in soft grey shafts, thinning towards the ground
+  if (wet){ const Bm = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+    for (let px = 4; px < w - 4; px++){ const band = Math.sin(px*.23 + w) + Math.sin(px*.07 + 1.3); if (band < (storm ? -.6 : .1)) continue;
+      for (let py = base + 1; py < h; py++){ const f = (py - base)/shaft, th = Bm[py & 3][px & 3]/16; if (th < (1 - f)*(storm ? .55 : .4) && (px + py*2) % 3 === 0){ g.fillStyle = C.rain; g.fillRect(px - Math.round(f*3), py, 1, 1); } } } }
+  return {x, y, w, h, img, shadow: sh, a: storm ? .95 : wet ? .92 : .9};
 }

@@ -1,6 +1,7 @@
 /* The realm of Vellmarch: levels and XP, item power, dungeon grades, guild rank, the sites on the map, travel and the
    Steward's choice of contract. Everything here is plain data and pure functions of the guild and the hall clock, so it
    replays exactly. Nothing here runs inside a contract except the level and power curves. */
+import { CONTINENT, VELLMARCH_AT, WORLD_NODES, WORLD_ROADS, WORLD_SITES, WORLD_OFF } from './world.js';
 import { rng, hashSeed } from './rng.js';
 import { roadMult } from './cult.js';
 import { hasPerk, patronFor } from './houses.js';
@@ -85,18 +86,22 @@ export function rankUp(g){
 /* ---------------------------------------------------------------- the map: sites, the town and the roads
    Coordinates are map pixels on a 640 x 1120 canvas. The town and the hall sit in the south; the further north, the
    higher the grade. Each site lists the road node it hangs off. */
-export const MAP_W = 640, MAP_H = 1120;
-export const TOWN = {id: 'town', name: 'Greywater', x: 318, y: 1000};
-export const HALL = {id: 'hall', name: 'Ironquill Hall', x: 262, y: 1046};
+/* the continent (sim/world.js): Vellmarch's own layout below is shifted by VELLMARCH_AT to its south-west corner */
+export const MAP_W = CONTINENT.w, MAP_H = CONTINENT.h;
+const [VX, VY] = VELLMARCH_AT, vm = ([x, y]) => [x + VX, y + VY];
+export const TOWN = {id: 'town', name: 'Greywater', x: 318 + VX, y: 1000 + VY};
+export const HALL = {id: 'hall', name: 'Ironquill Hall', x: 262 + VX, y: 1046 + VY};
 /* road nodes; each road is a chain of nodes */
-export const NODES = {
+const VNODES = {
   town: [318, 1000], hall: [262, 1046], s1: [380, 930], s2: [250, 905], s3: [470, 860], s4: [180, 820], s5: [330, 800], s6: [500, 735],
   s7: [140, 690], s8: [300, 650], s9: [430, 600], s10: [560, 560], s11: [210, 520], s12: [350, 470], s13: [110, 420],
   s14: [480, 390], s15: [260, 330], s16: [400, 270], s17: [150, 230], s18: [540, 210], s19: [300, 150], s20: [450, 100]
 };
-export const ROADS = [
+export const NODES = Object.assign(Object.fromEntries(Object.entries(VNODES).map(([k, p]) => [k, vm(p)])), WORLD_NODES);
+const VROADS = [
   ['hall', 'town'], ['town', 's1', 's3', 's6', 's10'], ['town', 's2', 's4', 's7', 's13'], ['s2', 's5', 's8', 's11', 's13'], ['s1', 's5'],
   ['s8', 's9', 's10'], ['s9', 's12', 's14', 's18'], ['s11', 's12'], ['s12', 's15', 's17'], ['s15', 's16', 's18'], ['s16', 's19', 's20'], ['s13', 's17', 's19'], ['s6', 's9']];
+export const ROADS = [...VROADS, ...WORLD_ROADS];
 /* the sites: [id, name, grade, level, node, terrain, blurb] */
 const SITE_ROWS = [
   ['millers', "Miller's Barrow", 1, 1, 's1', 'farm', 'A grave mound behind the old mill. Children dare each other to touch it.'],
@@ -129,8 +134,8 @@ const OFF = {millers: [34, -8], sexton: [-36, -14], hollowoak: [30, 26], catacom
   palewatch: [-6, -38], gallows: [32, 22], lowkings: [34, 26], orra: [-40, -8], cinderfield: [8, -38], quietbells: [-34, 24], gloamfen: [38, -16],
   sixthdawn: [-40, -10], hollowmere: [-36, 26], sunless: [36, -14], tallow: [32, 24], ashencourt: [-34, -24], kingsgrave: [40, 12], longstair: [36, -26],
   ash: [10, -40], oswin: [-40, -18], ashgate: [44, -40]};
-export const SITES = SITE_ROWS.map(([id, name, grade, level, node, terrain, blurb]) => {
-  const [nx, ny] = NODES[node], [ox, oy] = OFF[id];
+export const SITES = [...SITE_ROWS, ...WORLD_SITES].map(([id, name, grade, level, node, terrain, blurb]) => {
+  const [nx, ny] = NODES[node], [ox, oy] = OFF[id] || WORLD_OFF[id];
   return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors};
 });
 export const siteById = id => SITES.find(s => s.id === id);

@@ -1,5 +1,6 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
 import { sheetHeight } from './uiengine.js';
+import { isSettlement, placeById } from '../sim/world.js';
 import { spr, blit, nine, glow, big, tinted, META, atlas } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
@@ -113,6 +114,8 @@ export class Hud {
   get inHall(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'hallmap' || m.back === 'hallmap') return true; return false; }
   /* true while the town, or a sheet opened from it, is showing */
   get inTown(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'town' || m.back === 'town') return true; return false; }
+  /* which city, town or village the town scene shows (a town modal's place; Greywater is 'town'), kept while its sheets are open */
+  get townPlace(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'town'){ this._townPlace = m.place || 'town'; break; } return this._townPlace || 'town'; }
   /* true while the realm map, or a sheet opened from it, is showing */
   get inRealm(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'realm' || m.back === 'realm') return true; return false; }
   ingest(run){
@@ -949,7 +952,7 @@ export class Hud {
       const b = M.labels.find(l => l.bubble); if (b){ const lines = wrap(b.text, 150), bw = Math.max(...lines.map(l => textWidth(l))) + 10, bh = lines.length*10 + 4, bx = Math.max(4, Math.min(W - bw - 4, Math.round(b.x*k - bw/2))), by = Math.round(b.y*k) - bh;
         if (by > cardB){ g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, bw + 2, bh + 2); g.fillStyle = '#211d2c'; g.fillRect(bx, by, bw, bh); lines.forEach((l, i) => T(g, l, bx + 5, by + 3 + i*10, CREAM)); } }
       for (const h of M.hits){ const hx = h.x*k, hy = h.y*k, hw = h.w*k, hh = h.h*k; if (hy < cardB || hy + hh > navY - fh) continue;
-        this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, fn: () => { if (h.id === 'hall') this.open({k: 'hallmap'}); else if (h.id === 'town') this.open({k: 'town'}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }
+        this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, fn: () => { if (h.id === 'hall') this.open({k: 'hallmap'}); else if (isSettlement(h.id)) this.open({k: 'town', place: h.id}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }
     // the card: rank and renown, the clock and the weather, where the party is
     panel(g, 4, y0 + 8, w, 62 + ext, 'VELLMARCH');
     const ri = rankIndex(R.rank), next = RANKS[ri + 1], wx = weatherAt(G);

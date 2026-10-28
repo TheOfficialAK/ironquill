@@ -10,10 +10,11 @@ import { SITES, GRADES, HOUR, siteById, siteLevel, pickContract, travelHours, ro
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
+import { stayHours } from './world.js';
 import { directorRoster, championSpec } from './monsters.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
-import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName } from './company.js';
+import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop } from './company.js';
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -87,14 +88,14 @@ export function tripStep(g){
     if (!F.names){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, why: F.why}); return null; }
     // the next stop: the player's pick, else the Steward's
     const pick = nextStop(g); let dest = pick ? pick.place : null, why = null;
-    if (dest && dest !== 'hall' && dest !== 'town' && blocked(g, siteById(dest))){ R.next = null; dest = null; }
+    if (dest && !isStop(dest) && blocked(g, siteById(dest))){ R.next = null; dest = null; }
     if (!dest){ const sn = stewardNext(g, place); if (sn.wait){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, readyAt: g.clock + HOUR, why: sn.why}); return null; } dest = sn.place; why = sn.why; }
-    if (dest === place && (dest === 'hall' || dest === 'town')){ R.next = null; dest = null; why = null; }
+    if (dest === place && isStop(dest)){ R.next = null; dest = null; why = null; }
     stewardShop(g, it => addToStash(g, it)); stewardEquip(g);
     standLines(g, T, F.stand);
     R.next = null;
-    if (dest === 'hall' || dest === 'town'){
-      // a move: walk to the hall or to Greywater and rest there
+    if (isStop(dest)){
+      // a move: walk to the hall, Greywater or a city, and stay there a while
       const path = pathBetween(place, dest), hours = legHours(g, path), events = rollRoad(g, {id: dest, name: placeName(dest)}, 'out');
       let end = g.clock + hours*HOUR; for (const e of events) if (e.k === 'bridge') end += 1.5*HOUR;
       R.trip = {phase: 'out', kind: 'move', from: place, dest, party: F.names, stand: F.stand, start: g.clock, end, events, mods: {}, path, why};
@@ -121,7 +122,8 @@ export function tripStep(g){
     if (T.phase === 'out' && T.kind !== 'move'){ T.phase = 'delve'; T.at = g.clock; return 'delve'; }
     // arrived at the hall or Greywater (or home from an old walk back): rest there
     const place = T.phase === 'back' ? 'hall' : T.dest;
-    Object.assign(T, {phase: 'home', place, readyAt: g.clock + REST[g.charter.care || 'Balanced']*HOUR*(1 - relicPower(g, 'rest')), why: `rests at ${placeName(place)}`});
+    const stay = stayHours(place);      // in a city, town or village the Company stays a while and lives there (sim/life.js)
+    Object.assign(T, {phase: 'home', place, arrived: g.clock, readyAt: g.clock + (REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest')) + stay)*HOUR, why: stay ? `stays in ${placeName(place)}` : `rests at ${placeName(place)}`});
     if (place === 'hall') fixCompany(g).since = 0;
     note(g, `The Company is at ${placeName(place)}.`);
     return 'home';

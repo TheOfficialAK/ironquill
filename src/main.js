@@ -19,7 +19,8 @@ import { rivalsHour, meetAt, wallHour, answerRequest, charterAnswer } from './si
 import { makeItem } from './sim/items.js';
 import { rng, hashSeed } from './sim/rng.js';
 import { addToStash } from './sim/guild.js';
-import { TownMap } from './view/townmap.js';
+import { CityMap } from './view/citymap.js';
+import { lifeHour } from './sim/life.js';
 import { raidHour, vaultDay, fixVault } from './sim/vault.js';
 import { forgeDay } from './sim/forge.js';
 import { housesDay, housesHour } from './sim/houses.js';
@@ -32,7 +33,10 @@ import { fixRelics, seedRivalRelics } from './sim/relics.js';
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
 const ui = document.createElement('canvas'), ug = ui.getContext('2d');
-const view = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), town = new TownMap(), townView = new WorldView();
+const view = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView();
+/* every city, town and village is its own scene (view/citymap.js), built the first time it is shown; Greywater is 'town' */
+const towns = new Map(), townOf = id => { if (!towns.has(id)) towns.set(id, new CityMap(id)); return towns.get(id); };
+const curTown = () => townOf(hud.townPlace || 'town');
 let run = null, speed = 1, acc = 0, last = performance.now(), dev = {}, safeTop = 0, paused = false, base = {v: 0, seed: null};
 let catchUp = null;                                           // time away still being worked through
 
@@ -61,7 +65,7 @@ const live = () => !!(run && !run.result && trip() && trip().phase === 'delve' &
 /* the heroes who are out of the hall: on the road or in a dungeon */
 const outNames = () => awayNames(guild);
 /* who walks Greywater: everyone at home, and the Company when it is resting in town */
-const townAway = () => { const a = new Set(awayNames(guild)); if (companyPlace(guild) === 'town') for (const n of trip().party || []) a.delete(n); return a; };
+const townAway = place => { const a = new Set(awayNames(guild)); if (companyPlace(guild) === place) for (const n of trip().party || []) a.delete(n); return a; };
 
 /* a contract that has ended pays into the guild, once, and the walk home begins */
 function settleRun(){
@@ -109,7 +113,7 @@ function advance(secs){
   const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); vaultDay(guild); forgeDay(guild); housesDay(guild); cultDay(guild); }
   // the realm's other guilds, an in-game hour at a time
   const hr = Math.floor((guild.clock || 0) / (DAY/24)); if (guild.realm.lastHour == null) guild.realm.lastHour = hr - 1;
-  for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; fixCompany(guild); fixRelics(guild); seedRivalRelics(guild); if (squadsHour(guild, know)) saveKnow(); rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }
+  for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; fixCompany(guild); fixRelics(guild); seedRivalRelics(guild); if (squadsHour(guild, know)) saveKnow(); lifeHour(guild); rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }
   nameRivals(guild);
   raidNews();
   if (guild.realm.request && guild.clock > guild.realm.request.until) answer(charterAnswer(guild)); guild.realm.lastHour = hr;
@@ -285,7 +289,7 @@ function frame(now){
     let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = weatherAt(guild); } else rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient();
     hallView.draw(wg, hv, 1, now / 1000); hallView.drawLabels(ug, k, ui.width); hud.tagHits = hallView.tagHits;
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
-    town.sync(guild, townAway()); town.tick(guild, dt); townView.tick(dt);
+    const town = curTown(); town.sync(guild, townAway(town.place || 'town')); town.tick(guild, dt); townView.tick(dt);
     const tv = town.view(guild); tv.sky = weatherAt(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), tv.sky); townView.draw(wg, tv, 1, now / 1000); townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
@@ -308,7 +312,7 @@ const pts = new Map(); let pinch = null;
 const draggable = () => hud.modal && (hud.modal.k === 'hallmap' || hud.modal.k === 'realm' || hud.modal.k === 'town');
 const zoomable = () => draggable() || (!hud.modal && hud.mode === 'run');        // the maps, and the dungeon when no sheet is open
 /* pan the map of this mode by world pixels (the dungeon's camera follows the party, so it has none) */
-function panMode(mode, wx, wy){ if (mode === 'hall') hall.pan(wx, wy); else if (mode === 'realm') realm.pan(wx, wy); else if (mode === 'town') town.pan(wx, wy); }
+function panMode(mode, wx, wy){ if (mode === 'hall') hall.pan(wx, wy); else if (mode === 'realm') realm.pan(wx, wy); else if (mode === 'town') curTown().pan(wx, wy); }
 /* change a map's zoom and keep the world point under the focus (device pixels) where it is on screen */
 function zoomAbout(mode, z, fx, fy){
   const s0 = dev.ws * zoomC[mode], s1 = dev.ws * z, ox = fx - dev.W/2, oy = fy - dev.H/2;
@@ -334,7 +338,7 @@ function move(ev){
   const sc = dev.s || dev.ws;      // a drag moves the map by as many world pixels as the finger covered at this zoom
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'hallmap') hall.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'realm') realm.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
-  if (drag.moved > 6 && hud.modal && hud.modal.k === 'town') town.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
+  if (drag.moved > 6 && hud.modal && hud.modal.k === 'town') curTown().pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
 }
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
 function cancel(ev){ pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
@@ -391,6 +395,6 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
     testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party || Object.keys(guild.heroes).slice(0, 4));
       run = newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts)); run.ropts = opts; run.site = site.id; run.guildStart = gs;
-      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, cloud, hud, hall, realm, town, startRun, know: () => know};
+      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, cloud, hud, hall, realm, get town(){ return curTown(); }, townOf, startRun, know: () => know};
   requestAnimationFrame(t => { last = t; frame(t); });
 });

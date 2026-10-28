@@ -9,6 +9,7 @@ import { FOUNDERS } from './people.js';
 import { injured, postBound } from './hall.js';
 import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt } from './realm.js';
 import { hasPerk } from './houses.js';
+import { placeById } from './world.js';
 
 export const COMPANY_MAX = 4;
 /* the Company's record on the guild; founders first, then the highest-level heroes */
@@ -36,9 +37,11 @@ export function dismiss(g, n){ const C = fixCompany(g), i = C.members.indexOf(n)
 function feed(g, text, o){ const R = g.realm; if (!R) return; R.feed.push(Object.assign({day: Math.floor((g.clock || 0) / 1800) + 1, text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
 
 /* ------------------------------------------------------------------ places: the hall, Greywater, a site's camp */
-export const placeName = p => p === 'hall' ? 'the hall' : p === 'town' ? TOWN.name : (siteById(p) || {}).name || p;
-export const placePt = p => p === 'hall' ? [HALL.x, HALL.y] : p === 'town' ? [TOWN.x, TOWN.y] : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
-const placeNode = p => p === 'hall' || p === 'town' ? p : (siteById(p) || {node: 'hall'}).node;
+/* a stop that is not a dungeon: the hall, or a city, town or village (sim/world.js; Greywater is 'town') */
+export const isStop = p => p === 'hall' || !!placeById(p);
+export const placeName = p => p === 'hall' ? 'the hall' : p === 'town' ? TOWN.name : (placeById(p) || siteById(p) || {}).name || p;
+const placeNode = p => p === 'hall' || p === 'town' ? p : placeById(p) ? placeById(p).node : (siteById(p) || {node: 'hall'}).node;
+export const placePt = p => p === 'hall' ? [HALL.x, HALL.y] : p === 'town' ? [TOWN.x, TOWN.y] : placeById(p) ? NODES[placeNode(p)].slice() : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
 /* the road from one place to another, in map pixels */
 export function pathBetween(a, b){
   const p = route(placeNode(a), placeNode(b)), s = placePt(a), e = placePt(b);
@@ -60,7 +63,7 @@ export function heroWhere(g, n){
   if (T && (T.party || []).includes(n)){
     if (T.phase === 'delve') return 'ON CONTRACT';
     if (T.phase === 'out' || T.phase === 'back') return 'ON THE ROAD';
-    if ((T.place || 'hall') !== 'hall') return T.place === 'town' ? 'IN GREYWATER' : 'AT CAMP'; }
+    if ((T.place || 'hall') !== 'hall') return placeById(T.place) ? 'IN ' + placeName(T.place).toUpperCase() : 'AT CAMP'; }
   const q = ((g.squads && g.squads.list) || []).find(z => z.trip && z.members.includes(n));
   if (q && (q.trip.party || q.members).includes(n)) return (g.clock || 0) >= q.trip.arrive && (g.clock || 0) < q.trip.done && !q.trip.recalled ? 'SQUAD CONTRACT' : 'SQUAD ON ROAD';
   return null;
@@ -95,10 +98,10 @@ export function companyParty(g){
 }
 
 /* ------------------------------------------------------------------ the next stop */
-/* the player's pick: a site id, 'town' or 'hall'; null clears it and leaves it to the Steward */
+/* the player's pick: a site id, a settlement ('town' is Greywater) or 'hall'; null clears it and leaves it to the Steward */
 export function setNext(g, place){
   const R = g.realm; if (!place){ R.next = null; return true; }
-  if (place !== 'hall' && place !== 'town'){ const s = siteById(place); if (!s || blocked(g, s)) return false; }
+  if (!isStop(place)){ const s = siteById(place); if (!s || blocked(g, s)) return false; }
   R.next = {place, set: g.clock || 0}; return true;
 }
 export const nextStop = g => (g.realm && g.realm.next) || null;
