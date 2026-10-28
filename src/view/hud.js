@@ -1038,6 +1038,8 @@ export class Hud {
       const order = M.labels.slice().sort((a, b) => (b.here ? 2 : 0) + (b.town ? 1 : 0) - (a.here ? 2 : 0) - (a.town ? 1 : 0));
       for (const l of order){ if (l.bubble) continue; const x = Math.round(l.x*k), y = Math.round(l.y*k);
         if (y < cardB || y > navY - 26 - fh - (R.request ? 20 : 0) - (this.threat() ? 18 : 0) - (gathering(G) ? 18 : 0)) continue;
+        if (l.unit){ const tw = textWidth(l.text) + 8, bb = {x: x - tw/2, y: y - 12, w: tw, h: 10}; if (!free(bb) || bb.x < 2 || bb.x + tw > W - 2) continue; placed.push(bb);      // a party's guild tag
+          g.fillStyle = 'rgba(12,10,18,.78)'; g.fillRect(Math.round(bb.x), bb.y, tw, 10); g.fillStyle = l.col || GOLD; g.fillRect(Math.round(bb.x), bb.y, 2, 10); T(g, l.text, x + 1, bb.y + 2, l.own ? GOLD : CREAM, 'center'); continue; }
         if (l.town){ const tw = textWidth(l.text) + 8, bb = {x: x - tw/2, y, w: tw, h: 10}; if (!free(bb) || bb.x < 2 || bb.x + tw > W - 2) continue; placed.push(bb); g.fillStyle = 'rgba(12,10,18,.7)'; g.fillRect(Math.round(x - tw/2), y, tw, 10); T(g, l.text, x, y + 2, CREAM, 'center'); continue; }
         const stamp = l.rumour ? '?' : `${roman(l.grade)} · ${l.lv}`, sw = textWidth(stamp) + 6, col = l.rumour ? FAINT : l.why ? DIM : l.grown ? '#ff8a6a' : GOLD;
         const sb = {x: x - Math.round(sw/2), y, w: sw, h: 10}; if (sb.x < 2 || sb.x + sw > W - 2 || !free(sb)) continue; placed.push(sb);
@@ -1047,7 +1049,8 @@ export class Hud {
         if (free(box) && box.x > 2 && box.x + box.w < W - 2){
           placed.push(box); g.fillStyle = 'rgba(12,10,18,.62)'; g.fillRect(Math.round(box.x), box.y, nw, 10); T(g, nm, x, y + 13, l.rumour ? FAINT : l.why ? FAINT : CREAM, 'center'); } }
       // what just happened on the road, over the party
-      const b = M.labels.find(l => l.bubble && l.x*k > -8 && l.x*k < W + 8 && l.y*k > cardB && l.y*k < navY); if (b){      // only while the party is on screen const lines = wrap(b.text, 150), bw = Math.max(...lines.map(l => textWidth(l))) + 10, bh = lines.length*10 + 4, bx = Math.max(4, Math.min(W - bw - 4, Math.round(b.x*k - bw/2))), by = Math.round(b.y*k) - bh;
+      // (only while the party is on screen)
+      const b = M.labels.find(l => l.bubble && l.x*k > -8 && l.x*k < W + 8 && l.y*k > cardB && l.y*k < navY); if (b){ const lines = wrap(b.text, 150), bw = Math.max(...lines.map(l => textWidth(l))) + 10, bh = lines.length*10 + 4, bx = Math.max(4, Math.min(W - bw - 4, Math.round(b.x*k - bw/2))), by = Math.round(b.y*k) - bh;
         if (by > cardB){ g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, bw + 2, bh + 2); g.fillStyle = '#211d2c'; g.fillRect(bx, by, bw, bh); lines.forEach((l, i) => T(g, l, bx + 5, by + 3 + i*10, CREAM)); } }
       for (const h of M.hits){ const hx = h.x*k, hy = h.y*k, hw = h.w*k, hh = h.h*k; if (hy < cardB || hy + hh > navY - fh) continue;
         this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, fn: () => { if (h.id === 'hall') this.open({k: 'hallmap'}); else if (isSettlement(h.id)) this.open({k: 'town', place: h.id}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }

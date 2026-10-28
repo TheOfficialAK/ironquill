@@ -13,7 +13,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
 - Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Not deployed yet**; the user will say when.
   - Deploy with `firebase deploy --only hosting,firestore:rules`.
-- Latest build: version `iq-m5-025` (`main` of this repo).
+- Latest build: version `iq-m5-026` (`main` of this repo).
 - Sign-offs page (the user answers there; read with `ArtifactData` list, collection `answers`): https://claude.ai/artifact/2jP1tcX2AnWJU5UD5mjLoW
 - Hero sheet designs (28 Oct, the user picked A and A): https://claude.ai/artifact/MFrCWQFt3iFoyH2iy4KndE
 - Plan status page (28 Oct): https://claude.ai/artifact/RerxKxe1CfA1nH9YCppu6m
@@ -46,6 +46,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - **Never suggest starting a new chat:** context compacts on its own.
 - **Continuity (28 Oct):** everything must flow and make sense: nobody appears anywhere without travelling there; the wounded stay with the Company (they never go home alone); `tools/continuity.mjs` must print "no breaks" before a release.
 - **Towns (28 Oct):** Ragnarok-like closed buildings: homes stay shut; a key building opens only while heroes are in it or beside it. Towns are planned (squares, fountains in big cities, yards, lanes, churchyards), never packed wall to wall.
+- **Realism engine, crowds (28 Oct):** the realm map never looks artificially crowded: a crowd budget per view (about 4 traveller groups by day, 2 by night, 2 rival parties); parties carry guild tags.
 - **Journal and map (28 Oct):** never show how many quests or steps there are (the road to the end stays unknown); world assets must have depth (relief, cast shadows, light), never look like flat stickers.
 - **Sign-offs, round 2 (28 Oct):** all approved with notes: the Events and Quest Engine more robust and detailed; dungeon puzzles smart, not repeated across dungeons often, long enough to enjoy watching; more rare skills and class skills unlocked earlier; trophies always neat; the end game plus one unique requirement; levelling a touch slower.
 - **Sign-offs, round 1 (28 Oct):** faster levelling (level 100 should feel attainable, not a year); travel by day (camp by the road at night, slower in rain, fen and mountains); the Trophy hall bonus capped at +25%; a stats line on the hero page (healing shown for healers); the end game must be reachable by a casual player with time; the work order approved. Asked for, awaiting design sign-off (round 2): an Events and Quest Engine for everything outside dungeons; dungeon puzzles solved by heroes' skills and stats, and sprawling non-linear dungeons; rare, hard-to-obtain class skills and an animation and icon for every skill; how trophies are displayed as they pile up. Ranks and item power approved as proposed (28 Oct). Backup work goes to one branch, `wip/<version>` (this session cannot delete branches).

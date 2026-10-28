@@ -757,6 +757,15 @@ The user approved all of round 2 (notes in `docs/design-plan.md`, decisions tabl
    (FIND) and the view pans to them, with a ring round them for a moment; tap the Company's line on the realm card and
    the map pans to the Company, wherever it is. The town's quests no longer show step counts either.
 
+## Guild tags, the crowd budget and a fix (iq-m5-026, 28 Oct)
+1. **Fix:** the realm card's road bubble (iq-m5-025) had lost its drawing code to a comment, which would have stopped
+   the realm screen whenever the Company spoke on the road.
+2. **Tags:** the Company on the road carries a tag with the guild's name (IRONQUILL · THE COMPANY), each squad the
+   guild's and the squad's names, and each rival guild's party its own name with its colour.
+3. **The crowd budget** (the realism engine): only so many ordinary travellers are drawn at once, about four groups by
+   day and two by night in a phone's view (more when zoomed out), always the same ones from frame to frame; at most two
+   rival parties on screen. The Company and the guild's squads always show.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

@@ -615,7 +615,12 @@ export class RealmMap {
       { const [x, y] = S(F.x - 16, F.y + 10); list.push({y, d: () => putPerson(c, `shepherd|||${F.v}`, x, y, 1, 0, t, 0, {rain: rainy}, null, true)}); }
       { const ra = 20, [x, y] = S(F.x + Math.cos(F.a)*ra, F.y + Math.sin(F.a)*ra*.8); list.push({y, d: () => putSprite(c, A.dog(Math.floor(t*10) & 1), x, y, -Math.sin(F.a) - Math.cos(F.a)*.8 < 0, 0)}); }
       list.sort((p, q) => p.y - q.y); for (const it of list) it.d(); }
-    for (const cv of this.carts){ const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
+    // the realism engine's crowd budget: only so many travellers on screen at once (about four groups by day and two by
+    // night for a phone's view, more when zoomed out), the same ones kept from frame to frame, so the roads look used,
+    // not busy as a fair (the user, 28 Oct)
+    const area = Math.max(1, Math.min(3, (vw*vh)/(400*560))), crowd = Math.round((lit ? 2 : 4)*area), onScreen = this.carts.filter(cv => { const [wx, wy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); return !(x < -40 || x > vw + 40 || y < -30 || y > vh + 30); });
+    const shown = new Set(onScreen.sort((a, b) => a.ph - b.ph).slice(0, crowd));
+    for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
       if (k === 'coach'){ const sp = A.coach(v % 6, fr), jig = Math.sin(t*14 + v) > .6 ? 1 : 0; c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x - 12, y, 24, 2); putSprite(c, sp, x, y - jig, fl, 0); if (lit) lamps.push([x + (fl ? -2 : 1), y - 14, 0]); continue; }
       if (k === 'cart'){ const sp = A.wagon(v % 6, A.wagonDir(dx, dy), fr, lit); putSprite(c, A.shadow(20), x, y + 2, false, 0); c.drawImage(sp.c, x - sp.ax, y - sp.ay); TRACK.push({x: x - sp.ax, y: y - sp.ay, w: sp.c.width, h: sp.c.height, fy: y}); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); continue; }
       if (k === 'rider'){ putSprite(c, A.horse(v, fr, `scout|${cv.col[0]}|${cv.col[1]}|${v}`), x, y, fl, 11); continue; }
@@ -641,10 +646,13 @@ export class RealmMap {
       if (Wd.kindAt(wx, wy) !== 'sea' && !Wd.onRiver(wx, wy, 2)) continue;      // a lane's stretch over land (until the lanes keep to the water) shows no ship
       const base = A.ship(sh.v, sh.big), sp = IX(ddx, ddy) < 0 ? A.flip(base) : base, bob = Math.round(Math.sin(t*1.4 + sh.v)); c.fillStyle = 'rgba(220,235,245,.45)'; c.fillRect(x - 10, y + 1, 20, 1); c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); }
     // the other guilds' parties, on their way to a site or home again, under their own banners
+    this._rivShown = 0;
     for (const q of (R.rivals ? R.rivals.list : [])){ if (!q.alive || !q.trip) continue; const at = rivalAt(g, q); if (!at || at.phase === 'in') continue;
       const s = siteById(q.trip.site); if (!s) continue; let path = q._path && q._pk === q.trip.start ? q._path : null;
       if (!path){ path = route(q.home, s.node).concat([[s.x, s.y]]); Object.defineProperty(q, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(q, '_pk', {value: q.trip.start, writable: true, enumerable: false, configurable: true}); }
       const rp = at.phase === 'back' ? path.slice().reverse() : path, [wx, wy] = along(rp, at.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
+      if ((this._rivShown = (this._rivShown || 0) + 1) > 2) continue;      // the crowd budget: two rival parties on screen at most
+      this.labels.push({unit: true, x, y: y - 22, text: q.name.toUpperCase(), col: q.banner.cols[0]});
       // three to six of its heroes in file in the guild's colours, the first of its knights carrying its banner
       const cols = q.banner.cols, hs = q.heroes.slice(0, 6).sort((a, b) => (b.cls === 'knight') - (a.cls === 'knight'));
       drawFile(c, S, rp, at.f, plen(rp), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.7, lit ? lamps : null, 7); }
@@ -652,6 +660,7 @@ export class RealmMap {
     for (const q of (g.squads && g.squads.list) || []){ const at = squadAt(g, q); if (!at || at.phase === 'delve' || !q.trip.path) continue;
       const p = q.trip.path, [wx, wy, ddx0] = q.trip.recalled ? along(p, (at.f0 || 0)*(1 - at.f)) : along(at.back ? p.slice().reverse() : p, at.f), ddx = q.trip.recalled ? -ddx0 : ddx0, [x, y] = S(wx, wy);
       if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${String(q.name).toUpperCase()}`, col: q.cols[0]});
       // its heroes in file under the guild's pennant in the squad's colours (walking the path backwards when called home)
       const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (g.heroes[b].cls === 'knight') - (g.heroes[a].cls === 'knight'));
       const sp2 = q.trip.recalled ? p : at.back ? p.slice().reverse() : p, sf = q.trip.recalled ? (at.f0 || 0)*(1 - at.f) : at.f;
@@ -728,6 +737,7 @@ export class RealmMap {
     if (this.rain.length){ c.fillStyle = W.shelter ? 'rgba(170,190,230,.62)' : 'rgba(170,190,230,.5)'; for (const d of this.rain){ const L = d.len || 3; for (let j = 0; j < L; j++) c.fillRect(Math.round(d.x - j*(W.shelter ? .4 : .15)), Math.round(d.y - j), 1, 1); } }
     if (this.flash > 0){ c.fillStyle = `rgba(230,235,255,${this.flash*1.6})`; c.fillRect(0, 0, vw, vh); }
     // the party's road event, as a bubble over it
+    if (party && this.partyPos) this.labels.push({unit: true, own: true, x: this.partyPos[0], y: this.partyPos[1] - 24, text: `${(g.name || 'Ironquill').toUpperCase()} · THE COMPANY`, col: '#e8b04a'});
     const ev = T && T.lastEvent; if (party && ev && (g.clock || 0) - ev.at < HOUR*1.2) this.labels.push({x: this.partyPos[0], y: this.partyPos[1] - 22, text: ev.text, bubble: true});
     out.imageSmoothingEnabled = false; out.drawImage(this.cv, 0, 0, vw*z, vh*z);
     for (const l of this.labels){ l.x *= z; l.y *= z; } for (const h of this.hits){ h.x *= z; h.y *= z; h.w *= z; h.h *= z; }
