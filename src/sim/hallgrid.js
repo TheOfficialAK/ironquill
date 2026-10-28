@@ -183,7 +183,8 @@ export function buildHall(g, opts){
   }
   const raid = {entry: [mid, D.HH - 1], stairsUp, landing: V.landing, door: V.door, traps: V.traps, loot: V.loot, collapse: V.collapse, posts: V.posts, maze: V.maze, zoneX: UX - 4,
     hallDoor: [mid + .5, D.HB + .5], vaultRoom: box.vault};
-  return {d: {W, H, tiles, block, props, deco, decals, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid}, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, cond: c, dims: D, zoneX: UX - 4};
+  return {d: {W, H, tiles, block, props, deco, decals, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid}, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, cond: c, dims: D, zoneX: UX - 4,
+    keep};      // the cells kept clear (doorways, the walks): the hall view dresses round them (view/hallmap.js)
 }
 
 /* ---------------- the furniture of each room, laid out to its size and tier; the doorway and the way in stay clear */
