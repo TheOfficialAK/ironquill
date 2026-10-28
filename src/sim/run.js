@@ -281,11 +281,19 @@ function avgHp(run){ const st = standing(run); return st.reduce((a, h) => a + h.
 function ctx(run, tag, pri, secs){ run.ctx = run.ctx.filter(c => c.tag !== tag); run.ctx.push({tag, pri, until: run.t + (secs || 8)});
   if (pri >= 4 && run.talk.cur && run.talk.cur.pri < pri) run.talk.cur.cut = true; }
 
-/* what the weather does, as plain multipliers (all 1 in clear weather) */
+/* what the weather felt underground does, as plain multipliers (all 1 in still air); saves from before iq-m5-016
+   name the old kinds (rain, snow, wind), read as their underground forms */
+const WX_OLD = {rain: 'drip', snow: 'frost', wind: 'draft'};
 function wxMods(W){
-  const s = W ? (W.strength || 1) : 0, k = W && W.k;
-  return {sight: k === 'fog' ? 1 - .2*s : k === 'mist' ? 1 - .1*s : 1, range: k === 'fog' ? 1 - .12*s : 1, fire: k === 'rain' ? 1 - .1*s : k === 'ash' ? 1 + .1*s : 1,
-    cult: k === 'ash' ? 1 + .05*s : 1, move: k === 'snow' ? 1 - .05*s : 1, shot: k === 'wind' ? 1 - .1*s : 1};
+  const s = W ? (W.strength || 1) : 0, k = W && (WX_OLD[W.k] || W.k);
+  return {sight: k === 'fog' ? 1 - .2*s : k === 'mist' ? 1 - .1*s : 1, range: k === 'fog' ? 1 - .12*s : 1, fire: k === 'drip' ? 1 - .05*s : k === 'flood' ? 1 - .1*s : k === 'ash' ? 1 + .1*s : 1,
+    cult: k === 'ash' ? 1 + .05*s : 1, move: k === 'frost' ? 1 - .05*s : 1, shot: k === 'draft' ? 1 - .1*s : 1, wade: k === 'flood' ? 1 - .25*s : 1};
+}
+/* a flooded floor: the low rooms (about half, never the way in) stand in water; seeded by the run and the floor */
+export function floodedRooms(run){
+  if (!run.weather || run.weather.k !== 'flood' || !run.d) return null;
+  if (run.floodFor !== run.floorIdx){ run.floodFor = run.floorIdx; run.flooded = new Set(run.d.rooms.filter(rm => rm.type !== 'entrance' && (hashSeed(run.seed, run.floorIdx, 'flood', rm.id) % 100) < 50).map(rm => rm.id)); }
+  return run.flooded;
 }
 const WX0 = wxMods(null);
 const WX = run => run.wx || WX0;
@@ -400,7 +408,8 @@ function moveToward(run, e, tx, ty, speed, opts){
   const d = run.d;
   if (e.rooted) return false;                                  // holding just outside a marked area
   if (e.chill > 0 && e.team === 0) speed *= .7;                 // frost slows
-  speed *= WX(run).move;                                          // snow underfoot
+  speed *= WX(run).move;                                          // frost underfoot
+  if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= run.wx.wade; }      // wading through a flooded room
   const need = !e.path || e.pathT <= 0 || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
   if (need){
     const knownTraps = run.d.traps.filter(t => t.seen);

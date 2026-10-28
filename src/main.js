@@ -12,7 +12,7 @@ import { Cloud } from './net/cloud.js';
 import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
 import { tickHall } from './sim/hall.js';
 import { tripStep, tripBack, contractOpts } from './sim/trip.js';
-import { siteById, realmDay, dayNo, DAY } from './sim/realm.js';
+import { siteById, realmDay, dayNo, DAY, weatherAt } from './sim/realm.js';
 import { resolveContract } from './sim/away.js';
 import { townDay } from './sim/town.js';
 import { rivalsHour, meetAt, wallHour, answerRequest, charterAnswer } from './sim/rivals.js';
@@ -282,11 +282,11 @@ function frame(now){
   if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.sync(guild, new Set(outNames())); hall.tick(guild, dt); hallView.tick(dt);
     const rv = raidView(); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
-    let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); } else rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient();
+    let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = weatherAt(guild); } else rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient();
     hallView.draw(wg, hv, 1, now / 1000); hallView.drawLabels(ug, k, ui.width); hud.tagHits = hallView.tagHits;
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
     town.sync(guild, townAway()); town.tick(guild, dt); townView.tick(dt);
-    const tv = town.view(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24))); townView.draw(wg, tv, 1, now / 1000); townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
+    const tv = town.view(guild); tv.sky = weatherAt(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), tv.sky); townView.draw(wg, tv, 1, now / 1000); townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
     realm.tick(guild, dt * Math.max(1, speed), hour); realm.draw(wg, guild, world.width, world.height, now / 1000);

@@ -31,17 +31,21 @@ export function contractOpts(g, site, entK){
   return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
     monsters: {list: ros.list, champ: championSpec(g, ros)}, weather: visitWeather(g, site, seed)};
 }
-/* the weather inside a site this visit, by its terrain (and a storm outside makes rain likelier); seeded by the visit.
-   fog: sight -20%, archers closer; mist: sight -10%; rain: fire -10%; ash: fire +10%, the Cult +5%; snow: moves 5% slower;
-   wind: arrows 10% weaker. Strength 0.6 to 1 scales each. */
+/* what the weather is like underground this visit: the sky's weather felt below, by the site's terrain; seeded by the
+   visit. Nothing falls from the sky in a dungeon:
+   drip: rain seeping through the vaults (fire -5%); flood: a downpour or storm outside floods the low rooms (anyone
+   wading moves 25% slower, fire -10%); mist: marsh vapour (sight -10%); fog: thick marsh fog (sight -20%, archers
+   come closer); ash: ash sifting in from the cinder vents (fire +10%, the Cult +5%); frost: cold deep vaults (moves 5%
+   slower); draft: wind moaning through the passages (arrows 10% weaker). Strength 0.6 to 1 scales each. */
 export const WEATHER_IN = {
-  marsh: [['fog', 45], ['mist', 25], ['rain', 10], ['clear', 20]], wood: [['rain', 35], ['mist', 15], ['wind', 10], ['clear', 40]],
-  ash: [['ash', 50], ['wind', 15], ['clear', 35]], peaks: [['snow', 45], ['wind', 25], ['clear', 30]],
-  hills: [['wind', 40], ['mist', 10], ['rain', 10], ['clear', 40]], farm: [['rain', 30], ['mist', 10], ['clear', 60]]};
-export const WEATHER_NAME = {clear: 'Still air', fog: 'Thick fog', mist: 'Damp mist', rain: 'Dripping rain', ash: 'Falling ash', snow: 'Snow', wind: 'Howling wind'};
+  marsh: [['fog', 45], ['mist', 25], ['drip', 10], ['clear', 20]], wood: [['drip', 30], ['mist', 15], ['draft', 10], ['clear', 45]],
+  ash: [['ash', 50], ['draft', 15], ['clear', 35]], peaks: [['frost', 45], ['draft', 25], ['clear', 30]],
+  hills: [['draft', 40], ['mist', 10], ['drip', 10], ['clear', 40]], farm: [['drip', 30], ['mist', 10], ['clear', 60]]};
+export const WEATHER_NAME = {clear: 'Still air', fog: 'Thick fog', mist: 'Marsh vapour', drip: 'Rain seeping in', flood: 'Flooded halls', ash: 'Sifting ash', frost: 'Frost', draft: 'Cold drafts'};
 export function visitWeather(g, site, seed){
-  const r = rng(hashSeed(seed >>> 0, 'weather')), out = g && g.realm ? (weatherAt(g) || {}).k : null, wet = out === 'rain' || out === 'storm';
-  const T = (WEATHER_IN[site.terrain] || WEATHER_IN.farm).map(([k, w]) => [k, k === 'rain' && wet ? w*2 : w]);
+  const r = rng(hashSeed(seed >>> 0, 'weather')), out = g && g.realm ? weatherAt(g) || {} : {}, wet = out.k === 'rain' || out.k === 'storm', heavy = wet && out.sev >= 3;
+  const T = (WEATHER_IN[site.terrain] || WEATHER_IN.farm).map(([k, w]) => [k, k === 'drip' && wet ? w*2 + 15 : w]);
+  if (heavy && site.terrain !== 'ash') T.push(['flood', 30]);                // a downpour above fills the low rooms below
   const k = r.weighted(T); return {k, strength: k === 'clear' ? 0 : Math.round((.6 + r()*.4)*100)/100};
 }
 /* the seed of the next visit to a site */

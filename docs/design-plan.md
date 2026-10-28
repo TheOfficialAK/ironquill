@@ -1,6 +1,6 @@
 # Ironquill — Design Plan
 
-_Exported from the Docs artifact https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr on 27 Oct 2026 (rev 82, with the 27 Oct M4 and world-design decisions; later revisions add the 28 Oct decisions, up to rev 96 with skills and the UI engine). The artifact is the live version._
+_Exported from the Docs artifact https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr on 27 Oct 2026 (rev 82, with the 27 Oct M4 and world-design decisions; later revisions add the 28 Oct decisions, up to rev 97 with weather, light and rooms). The artifact is the live version._
 
 2026-10-24 · @Alastair
 
@@ -658,6 +658,8 @@ Alastair confirmed these on 24 Oct 2026.
 | Infirmary and spa | Nurses tend the wounded; from tier 2 a spa and sauna with attendants behind the ward (28 Oct). |
 | Skills and skill books | Ten skills per class, four carried: eight learned by level, two only from books. Ranks 1–5. Books come by chance from champions, named monsters, caches, a road hermit or a trainer in Greywater. A damaging skill takes the place of the next swing, and foes hold up a little more when skills are on, so at-level difficulty is unchanged (28 Oct). |
 | The UI engine | One set of rules for every screen: the UI and scenes at 0.8 of their old size; sheets as tall as their content up to the BACK bar, paging only beyond it; heights ease between tabs; numbers tinted in body text; the dungeon chronicle up to three lines; no light ring outside dungeons and raids (28 Oct). |
+| Weather above and below | Weather plays above ground: rain as a drizzle, rain or a downpour; a downpour or storm sends people under cover and slows travel. Underground it is only felt: seeping drips, flooded low rooms, marsh vapour, ash, frost, drafts. Never rain indoors (28 Oct). |
+| Light and rooms | Light is cast by rays and stopped by walls and pillars, with soft edges. Rooms come in every size and shape (cells, galleries, great halls, L-shapes) in dungeons, the hall and towns. Wall dressing is spaced and never repeats side by side (28 Oct). |
 | Zoom and motion | Pinch zoom on every view: dungeon, hall and town 1–3×, realm map 1–4× (starts at 2×), each scene keeping its own; smooth while pinching, easing to a crisp whole-pixel step on release; double tap toggles 2×. Sheets slide and fade in, tabs soften in, scenes fade through dark (iq-m5-011, 27 Oct). |
 
 | Decision | Confirmed |

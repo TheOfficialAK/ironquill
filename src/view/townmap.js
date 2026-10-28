@@ -4,24 +4,24 @@
 import { T } from '../sim/dungeon.js';
 import { findPath } from '../sim/path.js';
 import { injured } from '../sim/hall.js';
-import { DAY } from '../sim/realm.js';
+import { DAY, weatherAt } from '../sim/realm.js';
 import { gathering, HOUSES } from '../sim/houses.js';
 
 const W = 26, H = 26;
 /* buildings: [x, y, w, h] and the door cell that joins them to the square */
-const B = {
-  temple:   {name: 'Temple', r: [10, 1, 6, 5], door: [[12, 6], [13, 6]]},
-  tavern:   {name: 'The Drowned Lantern', r: [1, 8, 6, 5], door: [[7, 10]]},
-  merchant: {name: 'Merchant', r: [19, 8, 6, 5], door: [[18, 10]]},
-  stables:  {name: 'Stables', r: [1, 16, 6, 5], door: [[7, 18]]},
+const B = {           // each building sized for what it is: a broad temple, a deep tavern, a small shop, long stables
+  temple:   {name: 'Temple', r: [9, 1, 8, 5], door: [[12, 6], [13, 6]]},
+  tavern:   {name: 'The Drowned Lantern', r: [1, 7, 6, 8], door: [[7, 10]]},
+  merchant: {name: 'Merchant', r: [19, 9, 5, 4], door: [[18, 10]]},
+  stables:  {name: 'Stables', r: [1, 16, 6, 7], door: [[7, 18]]},
   board:    {name: 'Guild board', r: null}
 };
 const SQUARE = [8, 7, 10, 11];
 const FURNISH = {
-  temple: [['f_altar', 2, 0], ['f_candelabra', 0, 0], ['f_candelabra', 5, 0], ['f_stool', 1, 3], ['f_stool', 4, 3], ['statue', 0, 4], ['statue', 5, 4]],
-  tavern: [['f_table', 1, 1], ['f_stool', 0, 1], ['f_stool', 2, 0], ['f_table', 3, 3], ['f_stool', 4, 4], ['f_barrels', 5, 0], ['brazier', 0, 4], ['f_barrels', 5, 4]],
-  merchant: [['f_rack', 1, 0], ['istand', 3, 0], ['icrate', 5, 0], ['f_sacks', 5, 4], ['f_gold', 1, 4], ['f_table', 2, 2], ['f_candelabra', 0, 4]],
-  stables: [['f_sacks', 0, 0], ['f_sacks', 1, 0], ['f_barrels', 5, 0], ['icrate', 5, 4], ['f_rubble', 2, 4], ['f_rubble', 3, 0]]
+  temple: [['f_altar', 3, 0], ['f_candelabra', 0, 0], ['f_candelabra', 7, 0], ['f_stool', 1, 3], ['f_stool', 2, 3], ['f_stool', 5, 3], ['f_stool', 6, 3], ['statue', 0, 4], ['statue', 7, 4]],
+  tavern: [['f_table', 1, 1], ['f_stool', 0, 1], ['f_stool', 2, 0], ['f_table', 3, 3], ['f_stool', 4, 4], ['f_barrels', 5, 0], ['brazier', 0, 4], ['f_table', 1, 6], ['f_stool', 2, 6], ['f_stool', 0, 7], ['f_barrels', 5, 7], ['f_barrels', 5, 4]],
+  merchant: [['f_rack', 1, 0], ['istand', 3, 0], ['icrate', 4, 0], ['f_sacks', 4, 3], ['f_gold', 1, 3], ['f_table', 2, 2], ['f_candelabra', 0, 3]],
+  stables: [['f_sacks', 0, 0], ['f_sacks', 1, 0], ['f_barrels', 5, 0], ['f_sacks', 0, 3], ['icrate', 5, 6], ['f_rubble', 2, 6], ['f_sacks', 5, 3], ['f_rubble', 3, 0]]
 };
 /* the people of Greywater: who they are and where their day takes them, by the hour */
 const FOLK = [
@@ -31,6 +31,7 @@ const FOLK = [
   {name: 'A pilgrim', cls: 'cleric', day: ['temple', 'square'], night: 'temple'}, {name: 'A travelling sellsword', cls: 'knight', day: ['tavern', 'square'], night: 'tavern'}
 ];
 const SAY = {
+  rain: ['Get under cover!', 'Soaked to the bone.', 'This won\'t let up.', 'Mind the puddles!', 'Inside, quick!', 'The roads will be mud for days.'],
   day: ['Fresh bread! Still warm!', 'Mind the cart!', 'Fine weather for it.', 'Did you hear about the barrow?', 'Two coppers, no less.', 'The guild\'s back, I see.'],
   night: ['Another round!', 'Lock your doors tonight.', 'Who\'s singing?', 'I saw lights on the hill.', 'Home, before the bell.'],
   hero: ['Good to have a day off.', 'This town grows on you.', 'Ale first. Then sleep.', 'The baker saved me a loaf.', 'I could get used to this.'],
@@ -50,7 +51,9 @@ export function buildTown(){
   const place = (type, x, y) => { const solid = !['f_stool', 'f_gold', 'f_urn', 'f_rubble'].includes(type); props.push(Object.assign({type, x: x + .5, y: y + .5}, solid ? {solid: true} : {}, type === 'f_candelabra' ? {light: 'candle'} : type === 'brazier' ? {light: 1} : {})); };
   const [sx, sy, sw, sh] = SQUARE; rect(sx, sy, sw, sh); rooms.square = {id: 'square', x: sx, y: sy, w: sw, h: sh};
   // the road south out of town to the hall and the realm
-  for (let y = sy + sh; y < H; y++){ open(12, y); open(13, y); } rooms.gate = {id: 'gate', x: 12, y: H - 3, w: 2, h: 3};
+  for (let y = sy + sh; y < H; y++){ open(12, y); open(13, y); }
+  // open to the sky: the square and the road (the buildings below are roofed)
+  const sky = new Uint8Array(W*H); for (let i = 0; i < W*H; i++) sky[i] = tiles[i] ? 1 : 0; rooms.gate = {id: 'gate', x: 12, y: H - 3, w: 2, h: 3};
   for (const [id, b] of Object.entries(B)){ if (!b.r) continue; const [x, y, w, h] = b.r; rect(x, y, w, h); for (const [dx, dy] of b.door) open(dx, dy);
     rooms[id] = {id, x, y, w, h, name: b.name}; for (const [t, ox, oy] of FURNISH[id]) place(t, x + ox, y + oy);
     deco.push({c: x + 1, r: y - 1, face: 'L', type: 'itorch'}, {c: x + 4, r: y - 1, face: 'L', type: 'ibanner_l'}); }
@@ -63,7 +66,7 @@ export function buildTown(){
   rooms.board = {id: 'board', x: sx + 3, y: sy + 3, w: 3, h: 3, name: 'Guild board'};
   const block = new Uint8Array(W*H); for (const p of props) if (p.solid) block[Math.floor(p.y)*W + Math.floor(p.x)] = 1;
   props.forEach((p, i) => p.id = i);
-  return {d: {W, H, tiles, block, props, deco, decals, traps: [], gates: [], rooms: Object.values(rooms), lastFloor: false}, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit};
+  return {d: {W, H, tiles, block, props, deco, decals, sky, traps: [], gates: [], rooms: Object.values(rooms), lastFloor: false}, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit};
 }
 
 export class TownMap {
@@ -97,16 +100,18 @@ export class TownMap {
   }
   tick(g, dt){
     this.clock += dt; const hour = ((g.clock || 0) % DAY) / (DAY/24), night = hour < 6 || hour >= 20;
+    // a downpour or a storm sends everyone indoors, at a trudge; a lighter rain only quickens the step
+    const wx = weatherAt(g), shelter = wx.shelter, wet = wx.k === 'rain' || wx.k === 'storm', pace = shelter ? .75 : wet ? 1.15 : 1;
     for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y;
-      if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), sp = 1.4*dt;
+      if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), sp = 1.4*pace*dt;
         if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); } else { w.x += dx/dist*sp; w.y += dy/dist*sp; }
         w.facing = (dx - dy) >= 0 ? 1 : -1; w.anim.walk += dt; continue; }
       if ((w.wait -= dt) > 0) continue;
-      const room = this.event && !(w.folk && w.folk.night === 'temple') ? 'square' : w.folk ? (night ? w.folk.night : pick(w.folk.day)) : pick(night ? ['tavern', 'tavern', 'square'] : ['square', 'tavern', 'temple', 'merchant']);      // at a gathering everyone is in the square
-      const [tx, ty] = this.spot(room === 'gate' ? 'gate' : room); w.path = findPath(this.L.d, w.x, w.y, tx, ty) || null; w.wait = 4 + Math.random()*8; }
+      const room = shelter ? pick(['tavern', 'tavern', 'temple', 'merchant']) : this.event && !(w.folk && w.folk.night === 'temple') ? 'square' : w.folk ? (night ? w.folk.night : pick(w.folk.day)) : pick(night ? ['tavern', 'tavern', 'square'] : ['square', 'tavern', 'temple', 'merchant']);      // at a gathering everyone is in the square
+      const [tx, ty] = this.spot(room === 'gate' ? 'gate' : room); w.path = findPath(this.L.d, w.x, w.y, tx, ty) || null; w.wait = shelter ? 14 + Math.random()*10 : 4 + Math.random()*8; }      // under cover they wait it out
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
     if ((this.chat -= dt) <= 0){ this.chat = 3 + Math.random()*5; const all = [...this.walkers.values()].filter(q => !this.bubbles.some(b => b.id === q.id)); const w = all.length && pick(all);
-      if (w){ const E = this.event, lines = E ? SAY[E.kind] : w.rival ? SAY.rival : w.hero ? SAY.hero : night ? SAY.night : SAY.day;
+      if (w){ const E = this.event, lines = wet && Math.random() < .6 ? SAY.rain : E ? SAY[E.kind] : w.rival ? SAY.rival : w.hero ? SAY.hero : night ? SAY.night : SAY.day;
         this.bubbles.push({id: w.id, text: pick(lines).replace('{g}', w.rival || 'The guild').replace('{h}', E && E.host ? HOUSES[E.host].name : 'Greywater'), t: 0}); } }
   }
   view(g){

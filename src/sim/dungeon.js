@@ -53,12 +53,27 @@ function buildFloor(seed, floor, opts, attempt){
     for (const o of rooms) if (x < o.x + o.w + 3 && x + w + 3 > o.x && y < o.y + o.h + 3 && y + h + 3 > o.y) return false; return true; };
   for (let tries = 0; rooms.length < want && tries < 4000; tries++){
     const big = lastFloor && rooms.length === 0;
-    const w = big ? 9 : r.int(4, 8), h = big ? 9 : r.int(4, 8);
+    // rooms the way a crypt is built: cramped cells and side chambers, ordinary rooms, long galleries, broad halls, and
+    // now and then a great vaulted hall; the boss's arena is the largest room of all
+    const shape = big ? 'arena' : r.weighted([['cell', 18], ['room', 38], ['gallery', 14], ['broad', 16], ['great', 14]]);
+    let w, h;
+    if (shape === 'arena'){ w = r.int(10, 12); h = r.int(10, 12); }
+    else if (shape === 'cell'){ w = r.int(3, 4); h = r.int(3, 5); }
+    else if (shape === 'room'){ w = r.int(5, 7); h = r.int(5, 7); }
+    else if (shape === 'gallery'){ const L = r.int(9, 12), N = r.int(3, 4); if (r.chance(.5)){ w = L; h = N; } else { w = N; h = L; } }
+    else if (shape === 'broad'){ const L = r.int(8, 10), N = r.int(5, 6); if (r.chance(.5)){ w = L; h = N; } else { w = N; h = L; } }
+    else { w = r.int(9, 11); h = r.int(8, 10); }
     const x = r.int(3, W - 3 - w), y = r.int(3, H - 3 - h);
     if (!fits(x, y, w, h)) continue;
-    rooms.push({id: rooms.length, x, y, w, h, cx: x + w/2, cy: y + h/2, type: 'hall', links: []});
+    rooms.push({id: rooms.length, x, y, w, h, cx: x + w/2, cy: y + h/2, type: 'hall', links: [], shape});
   }
   for (const rm of rooms) for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ set(x, y, T.FLOOR); roomOf[y*W + x] = rm.id; }
+  // not every room is a box: some ordinary rooms and broad halls lose a corner (an L), great halls get cut corners
+  for (const rm of rooms){ if (rm.shape === 'arena' || rm.shape === 'cell' || rm.shape === 'gallery') continue;
+    const corner = (cx, cy, cw, ch) => { rm.notch = rm.notch || []; for (let y = cy; y < cy + ch; y++) for (let x = cx; x < cx + cw; x++){ tiles[y*W + x] = T.VOID; roomOf[y*W + x] = -1; rm.notch.push([x, y]); } };
+    if (rm.shape === 'great' && r.chance(.6)){ for (const [cx, cy] of [[rm.x, rm.y], [rm.x + rm.w - 2, rm.y], [rm.x, rm.y + rm.h - 2], [rm.x + rm.w - 2, rm.y + rm.h - 2]]) corner(cx, cy, 2, 2); }
+    else if (rm.w >= 6 && rm.h >= 6 && r.chance(.35)){ const cw = r.int(2, Math.floor(rm.w/2) - 1), ch = r.int(2, Math.floor(rm.h/2) - 1), q = r.int(0, 3);
+      corner(q & 1 ? rm.x + rm.w - cw : rm.x, q & 2 ? rm.y + rm.h - ch : rm.y, cw, ch); } }
 
   // ---------------- spanning tree (Prim) + a couple of loops
   const dist = (a, b) => Math.abs(a.cx - b.cx) + Math.abs(a.cy - b.cy);
@@ -80,6 +95,7 @@ function buildFloor(seed, floor, opts, attempt){
   // vault: a leaf that is neither entrance nor exit
   const leaves = rooms.filter(rm => rm.links.length === 1 && rm.id !== entrance && rm.id !== exit);
   const vault = leaves.length ? r.pick(leaves).id : -1;
+  if (vault >= 0) for (const [x, y] of rooms[vault].notch || []){ tiles[y*W + x] = T.FLOOR; roomOf[y*W + x] = vault; }      // the vault stays a whole room, so its gate is the only way in
   // a loop or two between non-vault rooms
   for (let k = 0; k < 2; k++){
     const a = r.pick(rooms), b = r.pick(rooms);
@@ -116,8 +132,11 @@ function buildFloor(seed, floor, opts, attempt){
   const free = rooms.filter(rm => rm.type === 'hall');
   r.shuffle(free);
   const keyRoom = vault >= 0 && free.length ? free.shift() : null; if (keyRoom) keyRoom.type = 'key';
-  const roleOrder = ['shrine', 'armoury', 'crypt', 'guard', 'guard', 'crypt', 'library', 'guard'];
-  free.forEach((rm, i) => rm.type = roleOrder[i % roleOrder.length]);
+  // each room's use suits its size: crypts and guard halls in the big rooms, a shrine, an armoury or a library in a
+  // modest one; the same mix as before, matched to size
+  const roleOrder = ['shrine', 'armoury', 'crypt', 'guard', 'guard', 'crypt', 'library', 'guard'], roles = free.map((rm, i) => roleOrder[i % roleOrder.length]);
+  const roomy = q => q === 'crypt' || q === 'guard' ? 1 : 0;
+  roles.sort((a, b) => roomy(b) - roomy(a)); free.slice().sort((a, b) => b.w*b.h - a.w*a.h).forEach((rm, i) => rm.type = roles[i]);
 
   // stairs down
   let stairs = null;
@@ -154,9 +173,28 @@ function buildFloor(seed, floor, opts, attempt){
     return p; };
   const anyCell = (rm, m) => { for (let t = 0; t < 30; t++){ const x = r.int(rm.x + m, rm.x + rm.w - 1 - m), y = r.int(rm.y + m, rm.y + rm.h - 1 - m); if (at(x, y) === T.FLOOR && !occupied.has(key(x, y)) && !reserved.has(key(x, y))) return [x, y]; } return null; };
   const putAny = (rm, doors, type, m, extra) => { for (let t = 0; t < 8; t++){ const c = anyCell(rm, m || 0); if (!c) return null; const p = tryPut(rm, doors, type, c[0], c[1], extra); if (p) return p; } return null; };
+  /* wall dressing along a room's back walls, placed the way a builder would: torches spread out along the wall (never
+     bunched), other pieces spaced with a gap between them and never the same piece twice in a row. Its own random stream,
+     so the dressing never shifts anything else on the floor. */
   const wall = (rm, weights, chanceN, chanceW) => {
-    for (let x = rm.x; x < rm.x + rm.w; x++) if (r.chance(chanceN) && at(x, rm.y - 1) === T.VOID) deco.push({c: x, r: rm.y - 1, face: 'L', type: r.weighted(weights.map(([t, w]) => [t + (t === 'itorch' ? '' : '_l'), w]))});
-    for (let y = rm.y; y < rm.y + rm.h; y++) if (r.chance(chanceW) && at(rm.x - 1, y) === T.VOID) deco.push({c: rm.x - 1, r: y, face: 'R', type: r.weighted(weights.map(([t, w]) => [t + (t === 'itorch' ? '' : '_r'), w]))});
+    const dr = rng(hashSeed(seed, floor, attempt, 'walls', rm.x, rm.y)), torchW = (weights.find(([t]) => t === 'itorch') || [0, 0])[1], other = weights.filter(([t]) => t !== 'itorch');
+    const line = (cells, face, density) => {
+      const slots = cells.filter(([x, y]) => at(x, y) === T.VOID), n = slots.length; if (!n) return;
+      const taken = new Array(n).fill(null), sfx = face === 'L' ? '_l' : '_r';
+      // torches: one for every five or so tiles of wall, evenly spaced with a little give, kept at least four apart
+      if (torchW && n >= 3){ const k = Math.max(1, Math.round(n / 5 * Math.min(1.4, density*3.2))), step = n / k;
+        for (let i = 0; i < k; i++){ const at0 = Math.min(n - 1, Math.max(0, Math.round(step*(i + .5) + dr.int(-1, 1))));
+          if (taken.some((t, j) => t === 'itorch' && Math.abs(j - at0) < 4)) continue; taken[at0] = 'itorch'; } }
+      // the rest: a gap of at least one tile either side, and never the same piece as the one before it
+      if (other.length){ const want = Math.round(n*density*.6);
+        for (const i of dr.shuffle([...Array(n).keys()]).slice(0, Math.max(want*3, 0))){ if (taken.filter(t => t && t !== 'itorch').length >= want) break;
+          if (taken[i] || (i > 0 && taken[i - 1]) || (i < n - 1 && taken[i + 1])) continue;
+          let near = null; for (let j = i - 1; j >= 0; j--) if (taken[j]){ near = taken[j]; break; } let after = null; for (let j = i + 1; j < n; j++) if (taken[j]){ after = taken[j]; break; }
+          const pool = other.filter(([t]) => t !== near && t !== after); if (!pool.length) continue; taken[i] = dr.weighted(pool); } }
+      taken.forEach((t, i) => { if (t) deco.push({c: slots[i][0], r: slots[i][1], face, type: t === 'itorch' ? t : t + sfx}); });
+    };
+    line(Array.from({length: rm.w}, (_, i) => [rm.x + i, rm.y - 1]), 'L', chanceN);
+    line(Array.from({length: rm.h}, (_, i) => [rm.x - 1, rm.y + i]), 'R', chanceW);
   };
   const scatter = (rm, types, frac) => { for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++)
     if (at(x, y) === T.FLOOR && !occupied.has(key(x, y)) && r.chance(frac)) decals.push({c: x, r: y, type: r.weighted(types)}); };
@@ -249,7 +287,7 @@ function buildFloor(seed, floor, opts, attempt){
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++){
     if (tiles[y*W + x] !== T.FLOOR || roomOf[y*W + x] >= 0) continue;
     if (r.chance(.07)) decals.push({c: x, r: y, type: r.weighted([['d_crack', 3], ['d_moss', 2], ['d_puddle', 1], ['d_bones', 1], ['d_stain', 1]])});
-    if (at(x, y - 1) === T.VOID && r.chance(.04)) deco.push({c: x, r: y - 1, face: 'L', type: r.pick(['web_l', 'chains_l', 'itorch'])});
+    if (at(x, y - 1) === T.VOID && r.chance(.04) && !deco.some(q => Math.abs(q.c - x) + Math.abs(q.r - (y - 1)) < 4)) deco.push({c: x, r: y - 1, face: 'L', type: r.pick(['web_l', 'chains_l', 'itorch'])});      // spaced from any other piece
   }
   // traps in corridor cells
   const corridor = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (tiles[y*W + x] === T.FLOOR && roomOf[y*W + x] < 0) corridor.push([x, y]);

@@ -1,6 +1,6 @@
 // Fresh at-level parties against a site of each grade: win rate, time, XP weight earned, levels gained.
 // Usage: node tools/gradetest.mjs [runs per grade] [grades e.g. 1,2,3] [level gap, hero minus site]
-// WX=site rolls each run's weather from the site's terrain (as contracts do); WX=fog|mist|rain|ash|snow|wind forces one at full strength
+// WX=site rolls each run's weather from the site's terrain (as contracts do); WX=fog|mist|drip|flood|ash|frost|draft forces one at full strength
 // MON=1 fills the floors from the monster builder's rosters (with champions as the director rolls them) instead of the M1 skeletons
 import { newRun, step } from '../src/sim/run.js';
 import { directorRoster, championSpec, fixMonsters } from '../src/sim/monsters.js';

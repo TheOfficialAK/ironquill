@@ -467,8 +467,7 @@ export class Hud {
       B.push(this.tb(g, nx ? `Next: ${nx.name} at level ${nx.lv}. Two skills of every calling come only from skill books.` : 'Every skill of the calling learned. Skill books still raise their ranks.', x + 10, w - 20, FAINT, 6)); }
     B.push({h: 11, draw: by => T(g, 'GEAR', x + 10, by, FAINT)});
     for (const [sl, it] of Object.entries(hh.gear || {})) if (it) B.push(this.tb(g, `${sl[0].toUpperCase() + sl.slice(1)}: ${it.name} (${it.power})`, x + 10, w - 20, RCOL[it.rar] || CREAM, 1));
-    this.pagedBlocks(g, 'gh', B, x, y + 12, w, y + h - 32);
-    this.button(g, Math.round(x + w/2 - 60), y + h - 26, 120, 'CHANGE JOB'); this.hits[this.hits.length - 1].fn = () => { this.open({k: 'roster', duty: n, prev: m.prev}); };
+    this.pagedBlocks(g, 'gh', B, x, y + 12, w, y + h - 8);      // jobs are changed on the Heroes list, not here
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   recruitSheet(g, run, x, y, w, h, closeBtn, para){

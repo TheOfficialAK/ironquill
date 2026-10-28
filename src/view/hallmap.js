@@ -7,6 +7,7 @@
 import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
 import { buildHall } from '../sim/hallgrid.js';
+import { weatherAt } from '../sim/realm.js';
 import { guardShift } from '../sim/vault.js';
 export { buildHall };
 import { moodWord } from '../sim/people.js';
@@ -50,8 +51,10 @@ const night = hr => hr < 6 || hr >= 22;
 const SHOT_KIND = {ranger: 'arrow', mage: 'fireball', knight: 'arrow', cleric: 'arrow'};
 
 /* daylight by the hour (hall and town): full by day, dim at night */
-export function daylight(hr){ const k = hr >= 7 && hr < 18 ? 1 : hr >= 5 && hr < 7 ? (hr - 5)/2 : hr >= 18 && hr < 21 ? 1 - (hr - 18)/3 : 0;
-  const mix = (a, b) => Math.round(a + (b - a)*k); return `rgb(${mix(78, 196)},${mix(72, 184)},${mix(102, 164)})`; }
+export function daylight(hr, wx){ const k = hr >= 7 && hr < 18 ? 1 : hr >= 5 && hr < 7 ? (hr - 5)/2 : hr >= 18 && hr < 21 ? 1 - (hr - 18)/3 : 0;
+  // cloud dims the day a little, rain more, a downpour or a storm most (and cools it)
+  const dim = !wx ? 1 : wx.k === 'storm' || wx.shelter ? .74 : wx.k === 'rain' ? .86 : wx.k === 'cloud' || wx.k === 'fog' ? .93 : 1, cool = dim < .8 ? 8 : 0;
+  const mix = (a, b) => Math.round((a + (b - a)*k)*(1 - (1 - dim)*k)); return `rgb(${mix(78, 196) - cool},${mix(72, 184)},${Math.min(255, mix(102, 164) + cool)})`; }
 export class HallMap {
   constructor(){ this.key = null; this.L = null; this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 4; this.events = []; this.shots = []; this.clock = 0; this.below = false; }
   /* activity spots, found from the furniture once per layout */
@@ -93,6 +96,8 @@ export class HallMap {
     if (night(hr) && h.duty !== 'build'){ const b = S.bunk.filter(s => this.inRoom(s.at, 'barracks')); if (b.length) return {spot: pick(b), act: 'sleep', dur: 40}; }
     if (h.duty === 'smith' && built('forge') && S.anvil.length) return {spot: any(S.anvil), act: 'hammer', dur: 12};
     if (h.duty === 'build') return {room: g.project ? g.project.room : 'great', act: g.project ? 'build' : 'idle', dur: 6 + Math.random()*6};
+    const cover = this.sky && this.sky.shelter;            // a downpour or a storm: nobody stays out in the courtyard
+    if (h.duty === 'train' && cover) return {room: 'great', act: 'spar', dur: 8 + Math.random()*6};
     if (h.duty === 'train' && built('yard')){
       const ranged = w.cls === 'ranger' || w.cls === 'mage';
       if (ranged && S.butt.length) return {spot: pick(S.butt), act: 'shoot', dur: 10 + Math.random()*8};
@@ -103,12 +108,12 @@ export class HallMap {
       return {room: 'yard', act: 'spar', dur: 8};
     }
     if (h.duty === 'rest' || hr >= 18){
-      const opts = [['tavern', 'table'], ['chapel', 'bench'], ['garden', null], ['great', 'table'], ['court', null]].filter(([id]) => id === 'garden' || id === 'court' || id === 'great' || built(id));
+      const opts = [['tavern', 'table'], ['chapel', 'bench'], ['garden', null], ['great', 'table'], ['court', null]].filter(([id]) => (id === 'garden' || id === 'court' ? !cover : id === 'great' || built(id)));
       const [room, kind] = pick(opts), seats = kind ? S[kind].filter(s => this.inRoom(s.at, room)) : [];
       if (seats.length) return {spot: pick(seats), act: kind === 'bench' && room === 'chapel' ? 'pray' : 'sit', dur: 10 + Math.random()*12};
       return {room, act: 'rest', dur: 6 + Math.random()*8};
     }
-    return {room: pick(['great', 'great', 'court', 'garden', ...['tavern', 'trophy', 'yard'].filter(built)]), act: 'idle', dur: 4 + Math.random()*7};
+    return {room: pick(cover ? ['great', 'great', ...['tavern', 'trophy'].filter(built)] : ['great', 'great', 'court', 'garden', ...['tavern', 'trophy', 'yard'].filter(built)]), act: 'idle', dur: 4 + Math.random()*7};
   }
   /* a free cell beside a prop (a cot, a shelf), to stand at */
   bedside(p){ const d = this.L.d, fx = Math.floor(p.x), fy = Math.floor(p.y);
@@ -132,7 +137,7 @@ export class HallMap {
     this.g = g;
     const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank]);
     if (key !== this.key){ this.key = key; this.L = buildHall(g); this.S = this.spots(); this.shots = []; for (const w of this.walkers.values()){ w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
-    const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.shift = guardShift(g, hr, [...away]);
+    const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
     for (const [n, h] of home) if (!this.walkers.has(n)){ const [x, y] = gate(); this.walkers.set(n, this.walker('h_' + n, n, h.cls, h.gear, x, y)); }
@@ -200,7 +205,7 @@ export class HallMap {
         this.bubbles.push({id: w.id, text, t: 0}); } }
   }
   /* daylight in the hall by the hour; the vault level is always dark */
-  ambient(){ return this.below ? 'rgb(84,78,102)' : daylight(this.hour || 12); }
+  ambient(){ return this.below ? 'rgb(84,78,102)' : daylight(this.hour || 12, this.sky); }
   /* the relics on display, each on a podium: in the Trophy hall once it is built, else along the great hall's dais */
   podiumSpots(){
     const L = this.L, g = this.g; if (!g || !g.relics || !(g.relics.shown || []).length) return [];

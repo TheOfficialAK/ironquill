@@ -190,10 +190,14 @@ export function travelHours(g, site){
 }
 /* the weather for the current in-game day */
 export const WEATHER = {clear: {name: 'Clear', slow: 1}, cloud: {name: 'Overcast', slow: 1}, rain: {name: 'Rain', slow: 1.2}, fog: {name: 'Fog', slow: 1.1}, storm: {name: 'Storm', slow: 1.4}};
+/* rain comes in three strengths: a drizzle, rain, and now and then a downpour; a downpour or a storm sends people
+   under cover (`shelter`) and slows the roads more */
+const RAIN_SEV = {1: {name: 'Drizzle', slow: 1.1}, 2: {name: 'Rain', slow: 1.2}, 3: {name: 'Heavy rain', slow: 1.35}};
 export function weatherAt(g, day){
   const d = day || dayNo(g), r = rng(hashSeed('weather', d, (g.realm && g.realm.seed) || 0));
   const k = r.weighted([['clear', 5], ['cloud', 3], ['rain', 2], ['fog', 1.2], ['storm', .6]]);
-  return Object.assign({k}, WEATHER[k]);
+  const sev = k === 'rain' ? r.weighted([[1, 3], [2, 4], [3, 2]]) : k === 'storm' ? 3 : 1;
+  return Object.assign({k, sev}, WEATHER[k], k === 'rain' ? RAIN_SEV[sev] : {}, {shelter: sev >= 3});
 }
 
 /* ---------------------------------------------------------------- the realm's state in the guild save */

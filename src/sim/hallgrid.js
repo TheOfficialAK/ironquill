@@ -36,12 +36,16 @@ export const CONDITION_HINT = ['Every room built restores the hall.', 'The worst
 export function hallCondition(g){ const R = (g && g.rooms) || {}; let t = 0; for (const v of Object.values(R)) t += v || 0; return Math.max(0, Math.min(5, Math.floor((t + rankOf(g)) / 4))); }
 /* where each room stands: left column, right column, and the three across the top */
 function roomBoxes(D){
-  const {RW, RH, LX, RX, TY, SY, NAVx, GW} = D, at = k => SY + k*(RH + 1);
-  return {
-    barracks: {x: LX, y: at(0), w: RW, h: RH, door: 'E'}, infirmary: {x: LX, y: at(1), w: RW, h: RH, door: 'E'}, tavern: {x: LX, y: at(2), w: RW, h: RH, door: 'E'},
-    forge: {x: RX, y: at(0), w: RW, h: RH, door: 'W'}, maproom: {x: RX, y: at(1), w: RW, h: RH, door: 'W'}, vault: {x: RX, y: at(2), w: RW, h: RH, door: 'W'},
-    archive: {x: LX, y: TY, w: RW, h: RH, door: 'S'}, chapel: {x: NAVx + Math.floor((GW - RW - 2)/2), y: TY, w: RW + 2, h: RH, door: 'S'}, trophy: {x: RX, y: TY, w: RW, h: RH, door: 'S'}
-  };
+  const {RW, RH, LX, RX, TY, SY, NAVx, GW, GAL} = D, total = 3*RH;
+  // each side's length is shared out by what the rooms are for: a long barracks and tavern, a snug infirmary; a big
+  // treasure room, a small map room. Narrower rooms keep their doorway wall on the aisle.
+  const column = (shares, x0, widths, door) => { const h = shares.map(f => Math.max(4, Math.round(f*RH))); h[1] += total - h.reduce((a, b) => a + b, 0);
+    let y = SY; return h.map((hh, k) => { const w = widths[k], b = {x: door === 'E' ? x0 + RW - w : x0, y, w, h: hh, door}; y += hh + 1; return b; }); };
+  const [barracks, infirmary, tavern] = column([1, .88, 1.12], LX, [RW, RW, RW], 'E');
+  const [forge, maproom, vault] = column([1, .8, 1.2], RX, [RW, RW - 1, RW], 'W');
+  const top = (x, w, h) => ({x, y: TY + RH - h, w, h, door: 'S'}), cw = Math.min(GW + 2*GAL, RW + 4);
+  return {barracks, infirmary, tavern, forge, maproom, vault,
+    archive: top(LX + 1, RW - 1, Math.max(4, RH - 1)), chapel: {x: NAVx + Math.floor((GW - cw)/2), y: TY, w: cw, h: RH, door: 'S'}, trophy: top(RX, RW, RH)};
 }
 
 /* the layout for the guild as it stands. opts.raid: the raid's version (the vault level's iron door is shut) */

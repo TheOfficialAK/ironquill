@@ -20,7 +20,7 @@ for (const seed of [4243, 8111]){
   console.log('roster', seed, sig(a) === sig(b) ? 'same' : 'DIFFERENT', sig(a).slice(0, 60));
 }
 // and in each kind of weather
-for (const k of ['fog', 'mist', 'rain', 'ash', 'snow', 'wind']){
+for (const k of ['fog', 'mist', 'drip', 'flood', 'ash', 'frost', 'draft']){
   const g = {contracts: 1}; fixMonsters(g); const ros = directorRoster(g, {grade: 3}, 4243);
   const mk = () => newRun({seed: 4243, grade: 3, floors: 3, level: 25, monsters: {list: ros.list, champ: null}, heard: [], weather: {k, strength: .9}});
   const a = mk(), b = mk(); for (let i = 0; i < 9000; i++){ step(a); step(b); }

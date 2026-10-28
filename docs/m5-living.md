@@ -461,6 +461,47 @@ other hero on party duty serves in an autonomous **squad**.
    tint (`numMask`, `numTint`), and coloured text is left as it is. Digits inside words and codes (m5, iq-m5-015) are not tinted.
 - Also: the temple and stables sheets start their text below the X.
 
+## The 28 Oct feedback, second pass (iq-m5-016)
+1. **Fire where it belongs:** wall-torch flames sit in the torch's cup (`torchCup` in `world.js`) and brazier flames
+   rise out of the coals; their light comes from the flame.
+2. **Wall dressing laid out as a builder would** (`wall` in `dungeon.js`, its own random stream): torches spread evenly
+   along a wall (about one per five tiles, never closer than four), other pieces keep a gap and never repeat the piece
+   beside them; corridor pieces keep away from others.
+3. **Jobs change only on the Heroes list:** the hero's own page no longer has CHANGE JOB.
+4. **Weather above ground, felt below** (the user's pick):
+   - outdoors, rain comes as a drizzle, rain or heavy rain (`weatherAt` returns `sev` and `shelter`);
+   - in a downpour or a storm, townsfolk go indoors and walk slowly, heroes leave the courtyard, and carts and pilgrims
+     on the map all but stop; roads slow (1.1 / 1.2 / 1.35, storm 1.4);
+   - the day dims with cloud and rain (`daylight(hr, wx)`);
+   - rain falls only on open ground: the hall's courtyard and the town's square and road (`d.sky`). Puddles and rings
+     form in a downpour, and a storm flashes;
+   - underground (`WEATHER_IN`, `visitWeather`), nothing falls from the sky:
+     - drip: rain seeping in, drops falling at fixed spots into puddles (fire −5%);
+     - flood: a downpour above floods about half the low rooms (`floodedRooms`), so anyone wading moves 25% slower (fire −10%);
+     - mist / fog: marsh vapour;
+     - ash: sifting from vents;
+     - frost: rime on the walls, glinting ice, the party's breath (moves −5%);
+     - draft: dust along the passages and torch flames leaning (arrows −10%).
+   - Older saves' kinds map across (rain→drip, snow→frost, wind→draft).
+5. **Clouds:** each is one smooth lit surface over a heap of puffs, shaded from the upper left with a flat, darker
+   underside. Rain clouds are greyer; storm clouds tower into an anvil (`makeCloud` in `realmmap.js`).
+6. **Light that behaves like light** (`view/lightcast.js`):
+   - every light casts 120 rays over the floor plan, and walls, pillars and statues stop them;
+   - the reached floor and the struck wall faces are lit, from three points round the flame for soft edges, plus a
+     little bounce;
+   - lights that do not move are baked once into light sprites;
+   - debug switch: `LIGHTCAST.on`.
+7. **Rooms of every size:**
+   - dungeon rooms are cells, rooms, long galleries, broad halls and great halls, and the arena is the largest. Some
+     lose a corner (L shapes) or have cut corners, though never the vault. Crypts and guard halls take the big rooms;
+   - the hall's side rooms share each side's length by use (a long tavern, a snug infirmary, a big treasure room, a
+     small map room and archive) and the chapel is wider;
+   - Greywater's buildings are sized by use: a broad temple, a deep tavern, a small shop, long stables.
+8. **Not built yet, and planned:** cities, regions and town life are set out for sign-off in
+   https://claude.ai/artifact/XapNH6bppSF7Uo6bz6GP8B. It proposes iq-m5-017 regions and cities, iq-m5-018 a changing
+   world, and iq-m5-019 places as scenes.
+- **Balance** (`node tools/gradetest.mjs 24`, Grades I–VIII, wins of 24): 23, 22, 6, 10, 13, 12, 14, 20 (120 of 192; 117 before the room changes, so within the spread). Raid pass bands both PASS.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

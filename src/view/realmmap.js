@@ -205,7 +205,9 @@ export class RealmMap {
     if (this.carts.length < (night ? 2 : 7) && Math.random() < dt*.5){ const road = ROADS[Math.floor(Math.random()*ROADS.length)], pts = road.map(k => NODES[k]);
       const kind = Math.random() < .45 ? 'cart' : Math.random() < .6 ? 'pilgrims' : 'patrol';
       this.carts.push({pts: Math.random() < .5 ? pts : pts.slice().reverse(), f: 0, sp: (kind === 'cart' ? 2.2 : 3)/Math.max(60, plen(pts)), kind, col: ['#a03a2a', '#3a6aa0', '#6a3a90', '#c08a2a'][Math.floor(Math.random()*4)]}); }
-    for (const c of this.carts) c.f += c.sp*dt*6; this.carts = this.carts.filter(c => c.f < 1);
+    // in a downpour or a storm the roads all but stop: carts pull over, pilgrims shelter under the trees; in rain they slow
+    const W0 = weatherAt(g), pace = W0.shelter ? .3 : W0.k === 'rain' ? .8 : 1;
+    for (const c of this.carts) c.f += c.sp*dt*6*pace; this.carts = this.carts.filter(c => c.f < 1);
     // clouds drift east with the wind; more of them in bad weather
     const W = weatherAt(g), want = W.k === 'clear' ? 3 : W.k === 'cloud' ? 9 : W.k === 'fog' ? 5 : 12;
     if (this.clouds.length < want && Math.random() < dt*.4) this.clouds.push(makeCloud(Math.random() < .5 && this.clouds.length < 2 ? Math.random()*MAP_W : -80, Math.random()*MAP_H, W.k));
@@ -217,7 +219,7 @@ export class RealmMap {
     if (!night && this.birds.length < 2 && Math.random() < dt*.05) this.birds.push({x: -10, y: 500 + Math.random()*400, vx: 12 + Math.random()*8, n: 3 + Math.floor(Math.random()*4), ph: Math.random()*6});
     for (const b of this.birds) b.x += b.vx*dt; this.birds = this.birds.filter(b => b.x < MAP_W + 20);
     // rain
-    if (W.k === 'rain' || W.k === 'storm'){ for (let k = 0; k < (W.k === 'storm' ? 14 : 7); k++) this.rain.push({x: Math.random()*(this.vw || 400), y: -4, v: 160 + Math.random()*60}); }
+    if (W.k === 'rain' || W.k === 'storm'){ const n = W.k === 'storm' ? 18 : [0, 4, 8, 16][W.sev || 2]; for (let k = 0; k < n; k++) this.rain.push({x: Math.random()*(this.vw || 400), y: -4, v: (W.shelter ? 220 : 160) + Math.random()*60, len: W.shelter ? 5 : W.sev === 1 ? 2 : 3}); }
     for (const d of this.rain) d.y += d.v*dt; this.rain = this.rain.filter(d => d.y < (this.vh || 900));
     if (W.k === 'storm' && Math.random() < dt*.08) this.flash = .25; this.flash = Math.max(0, this.flash - dt);
     for (const d of this.dust) d.t += dt; this.dust = this.dust.filter(d => d.t < .9);
@@ -314,7 +316,8 @@ export class RealmMap {
     const W = weatherAt(g);
     if (W.k === 'fog'){ c.fillStyle = 'rgba(190,196,210,.22)'; c.fillRect(0, 0, vw, vh); }
     if (W.k === 'storm'){ c.fillStyle = 'rgba(20,24,40,.25)'; c.fillRect(0, 0, vw, vh); }
-    if (this.rain.length){ c.fillStyle = 'rgba(170,190,230,.55)'; for (const d of this.rain) c.fillRect(Math.round(d.x), Math.round(d.y), 1, 3); }
+    if (W.shelter){ c.fillStyle = 'rgba(20,26,44,.16)'; c.fillRect(0, 0, vw, vh); }
+    if (this.rain.length){ c.fillStyle = W.shelter ? 'rgba(170,190,230,.62)' : 'rgba(170,190,230,.5)'; for (const d of this.rain){ const L = d.len || 3; for (let j = 0; j < L; j++) c.fillRect(Math.round(d.x - j*(W.shelter ? .4 : .15)), Math.round(d.y - j), 1, 1); } }
     if (this.flash > 0){ c.fillStyle = `rgba(230,235,255,${this.flash*1.6})`; c.fillRect(0, 0, vw, vh); }
     // the edge of what the guild knows: the far north lies under cloud until the Map Room charts it
     const known = Math.max(...SITES.filter(s => R.sites[s.id]).map(s => s.grade)), edgeY = (SITES.filter(s => s.grade === Math.min(8, known + 1)).reduce((a, s) => Math.max(a, s.y), 0) || 0) + 30;
@@ -339,11 +342,39 @@ function makeFog(){
 }
 const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 /* a soft-edged pixel cloud: stacked circles, two tones, a separate dark copy for its shadow */
-function makeCloud(x, y, k){
-  const w = 50 + Math.random()*60 | 0, h = 18 + Math.random()*14 | 0, img = document.createElement('canvas'), sh = document.createElement('canvas'); img.width = sh.width = w; img.height = sh.height = h;
-  const g = img.getContext('2d'), s = sh.getContext('2d'), blobs = [];
-  for (let i = 0; i < 6; i++) blobs.push([8 + Math.random()*(w - 16), h*.55 + (Math.random() - .5)*h*.3, 5 + Math.random()*h*.45]);
-  for (let y2 = 0; y2 < h; y2++) for (let x2 = 0; x2 < w; x2++){ let inside = false, top = false; for (const [bx, by, r] of blobs){ const d = Math.hypot(x2 - bx, (y2 - by)*1.3); if (d < r){ inside = true; if (y2 < by - r*.3) top = true; } }
-    if (inside){ g.fillStyle = k === 'storm' ? (top ? '#8a8898' : '#6a6878') : k === 'rain' ? (top ? '#c0c0cc' : '#9a9aaa') : (top ? '#f4f2f8' : '#d6d4e2'); g.fillRect(x2, y2, 1, 1); s.fillStyle = '#000'; s.fillRect(x2, y2, 1, 1); } }
-  return {x, y, w, h, img, shadow: sh, a: k === 'storm' ? .85 : .7};
+/* a cloud: a cumulus heap of rounded puffs in tiers (a broad base row, bigger puffs above the middle, a crown), each
+   puff lit like a ball from the upper left and the lower puffs in front of the upper ones, so the lobes read. Five
+   tones per cloud, dithered where they meet, a flat shaded underside and a broken fringe. Rain clouds are greyer and
+   heavier; a storm cloud towers into a flat anvil */
+export function makeCloud(x, y, k){
+  const storm = k === 'storm', wet = k === 'rain' || storm, R = Math.random;
+  const w = (storm ? 110 + R()*60 : 56 + R()*70) | 0, h = (storm ? 70 + R()*20 : 34 + R()*22) | 0;
+  const img = document.createElement('canvas'), sh = document.createElement('canvas'); img.width = sh.width = w; img.height = sh.height = h;
+  const g = img.getContext('2d'), s = sh.getContext('2d'), base = h - 4, P = [];
+  // tiers, drawn back to front: the crown first, the base row last (nearest)
+  if (storm){ for (let i = 0; i < 7; i++) P.push([w*.16 + i*w*.11 + (R() - .5)*4, h*.2 + R()*3, 11 + R()*3]);           // the anvil, a flat spreading top
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) P.push([w*(.4 + i*.18) + (R() - .5)*6, h*.3 + j*h*.16, 17 + R()*5 - j*2]); }      // the tower, rising from the base to the anvil
+  // a few small puffs on top give the cauliflower crown
+  if (!storm) for (let i = 0; i < 3 + Math.floor(w/30); i++) P.unshift([w*.25 + R()*w*.5, base - h*(.62 + R()*.18), 4 + R()*5]);
+  const mid = 2 + Math.floor(w/40); for (let i = 0; i < mid; i++){ const t = (i + .5)/mid; P.push([w*.22 + t*w*.56 + (R() - .5)*6, base - h*(storm ? .38 : .46) - R()*4, (storm ? 12 : h*.3) + R()*5]); }
+  const n = 3 + Math.floor(w/22); for (let i = 0; i < n; i++){ const t = (i + .5)/n; P.push([5 + t*(w - 10) + (R() - .5)*5, base - (storm ? 9 : h*.2) - Math.sin(t*Math.PI)*3, (storm ? 9 : h*.2) + Math.sin(t*Math.PI)*4 + R()*3]); }
+  const TONES = storm ? ['#b4b6c8', '#8e90a6', '#6c6e86', '#52546c', '#3c3e54'] : wet ? ['#eceef4', '#cdd1dc', '#adb2c2', '#8f95a8', '#747a8e'] : ['#ffffff', '#f2f4fa', '#dce0ec', '#bcc2d6', '#99a0b8'];
+  const Bm = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  // one surface over all the puffs (each a dome; the cloud is the highest of them at every point), so the lobes melt
+  // into each other with no seams; shaded from its slope towards the upper-left light, darker underneath
+  const Z = new Float32Array(w*h).fill(-1);
+  for (const [cx, cy, r] of P) for (let py = Math.max(0, Math.floor(cy - r)); py < Math.min(h, Math.ceil(cy + r)); py++) for (let px = Math.max(0, Math.floor(cx - r)); px < Math.min(w, Math.ceil(cx + r)); px++){
+    const dx = px - cx, dy = py - cy, d2 = dx*dx + dy*dy; if (d2 < r*r){ const z = Math.sqrt(r*r - d2) + (base - cy)*.35; if (z > Z[py*w + px]) Z[py*w + px] = z; } }
+  // smooth the surface (a few soft passes) so the creases between puffs round off like vapour
+  for (let pass = 0; pass < 3; pass++){ const Z2 = Z.slice(); for (let py = 1; py < h - 1; py++) for (let px = 1; px < w - 1; px++){ const i = py*w + px; if (Z[i] < 0) continue;
+    let sum = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const v = Z[i + dy*w + dx]; sum += v < 0 ? 0 : v; n++; } Z2[i] = sum/n; } Z.set(Z2); }
+  const z = (px, py) => px < 0 || py < 0 || px >= w || py >= h || Z[py*w + px] < 0 ? 0 : Z[py*w + px];
+  for (let py = 0; py <= base && py < h; py++) for (let px = 0; px < w; px++){
+    const v = Z[py*w + px]; if (v < 0) continue; const th = Bm[py & 3][px & 3]/16;
+    const rim = !z(px - 1, py) || !z(px + 1, py) || !z(px, py - 1) || !z(px, py + 1); if (rim && th < .5) continue;      // a soft, broken outline
+    const gx = (z(px + 1, py) - z(px - 1, py))/2, gy = (z(px, py + 1) - z(px, py - 1))/2, nl = Math.hypot(gx, gy, 2.2);
+    const lit = (gx*.6 + gy*.7 + 2.2*.4)/nl, under = Math.max(0, (py - (base - 7))/7);
+    let tone = (1 - lit)*3.4 + under*1.8 - .3; tone = Math.max(0, Math.min(4, tone + (th - .5)*.45));      // dithered only where two tones meet
+    g.fillStyle = TONES[Math.round(tone)]; g.fillRect(px, py, 1, 1); s.fillStyle = '#000'; s.fillRect(px, py, 1, 1); }
+  return {x, y, w, h, img, shadow: sh, a: storm ? .94 : wet ? .9 : .86};
 }
