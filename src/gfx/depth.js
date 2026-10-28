@@ -10,8 +10,8 @@ import { META, atlas } from './draw.js';
 
 export const DEPTH = {on: true};
 const WEAPON = /^(hw_(knight|ranger|mage|cleric)_|mw_|slash|arrow|fireball|heal|mote|spark|burst)/;
-const FIGURE = /^(hb_|hh_|ho_|mb_|mh_|mx_|mq_|mc_|ms_|a_|npc_|knight|ranger|mage|cleric|skel|gravecaller|sentinel|warden)/;
-const CASTS = /^(hb_|mb_|mq_|mc_|ms_|a_|npc_|knight|ranger|mage|cleric|skel|gravecaller|sentinel|warden|pillar|ipillar|statue|barrel|crate|chest|boulder|pedestal|brazier|f_|ichest|icrate|itomb|irack|istand|iforge|ianvil|itable|ishelf)/;
+const FIGURE = /^(hb_|hh_|ho_|mb_|mh_|mx_|mq_|mc_|ms_|a_|npc_|np_|knight|ranger|mage|cleric|skel|gravecaller|sentinel|warden)/;
+const CASTS = /^(hb_|mb_|mq_|mc_|ms_|a_|npc_|np_|knight|ranger|mage|cleric|skel|gravecaller|sentinel|warden|pillar|ipillar|statue|barrel|crate|chest|boulder|pedestal|brazier|f_|ichest|icrate|itomb|irack|istand|iforge|ianvil|itable|ishelf)/;
 const PROP = /^(f_|ichest|icrate|itomb|irack|itable|istand|idoor|ishelf|iforge|ianvil|ipillar|pillar|statue|barrel|crate|chest|boulder|pedestal|bones|brazier|campfire|rack|portcullis)/;
 const WALL = /^(iw_|iws_|hw_\d|hws_|hwr_|hwsr_|face)/;
 const STONE = /^(floor\d|if_|hf_|cf_)/;

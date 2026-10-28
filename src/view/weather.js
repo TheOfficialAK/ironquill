@@ -23,7 +23,7 @@ function fogTexture(seed){
 function reset(run, W, H){
   const W0 = run.weather; st = {seed: run.seed, k: W0.k, s: W0.strength || 1, parts: [], splash: [], ox: null, oy: null, t: 0, fog: null, tint: {}, layer: null};
   if (W0.k === 'fog' || W0.k === 'mist') st.fog = fogTexture(run.seed >>> 0);
-  const n = ({rain: 26, ash: 16, snow: 13, wind: 9}[W0.k] || 0) * W*H/10000;
+  const n = ({rain: 26, ash: 24, snow: 13, wind: 9}[W0.k] || 0) * W*H/10000;
   st.W = W; st.H = H; for (let i = 0; i < n*(.6 + .4*st.s); i++) st.parts.push(spawn(W, H, true));
 }
 function spawn(W, H, any){
@@ -41,7 +41,9 @@ export function drawWeather(g, run, W, H, now, px, ox, oy){
   const dt = Math.min(.1, Math.max(0, now - (st.t || now))); st.t = now;
   // the camera moved: everything in the air moves with the world
   const dx = st.ox == null ? 0 : ox - st.ox, dy = st.oy == null ? 0 : oy - st.oy; st.ox = ox; st.oy = oy;
-  for (const p of st.parts){ p.x += dx; p.y += dy; } for (const p of st.splash){ p.x += dx; p.y += dy; }
+  // (a big jump, like the camera snapping to a new floor, moves nothing); what drifts off one side comes back on the other
+  const jump = Math.abs(dx) > 40 || Math.abs(dy) > 40, wrap = (v, n) => ((v + 6) % (n + 12) + (n + 12)) % (n + 12) - 6;
+  if (!jump){ for (const p of st.parts){ p.x = wrap(p.x + dx, W); p.y = wrap(p.y + dy, H); if (p.floor != null) p.floor += dy; } for (const p of st.splash){ p.x += dx; p.y += dy; } }
   const k = st.k, s = st.s;
   if (k === 'fog' || k === 'mist') return fog(g, W, H, now, px, ox, oy, k, s);
   // a tint over the scene for the mood of it
@@ -57,9 +59,9 @@ export function drawWeather(g, run, W, H, now, px, ox, oy){
     } else if (k === 'ash'){
       p.x += Math.sin(now*1.3 + p.ph)*.15;
       if (p.y > H + 4 || p.y < -6 || p.x > W + 4){ P[i] = spawn(W, H, false); continue; }
-      if (p.ember){ const f = .6 + .4*Math.sin(now*12 + p.ph*3); g.fillStyle = `rgba(255,140,60,${.35*f})`; g.fillRect(Math.round(p.x) - 1, Math.round(p.y), 3, 1); g.fillRect(Math.round(p.x), Math.round(p.y) - 1, 1, 3);
+      if (p.ember){ const f = .6 + .4*Math.sin(now*12 + p.ph*3); g.fillStyle = `rgba(255,120,50,${.4*f})`; g.fillRect(Math.round(p.x) - 1, Math.round(p.y), 3, 1); g.fillRect(Math.round(p.x), Math.round(p.y) - 1, 1, 3); g.fillStyle = `rgba(255,90,40,${.15*f})`; g.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 1, 5, 3);
         g.fillStyle = `rgba(255,${Math.round(170 + 70*f)},${Math.round(80 + 60*f)},1)`; g.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
-      else { const x = Math.round(p.x), y = Math.round(p.y), sz = p.z > .7 ? 2 : 1;         // pale ash with a sooty underside, so it reads on stone
+      else { const x = Math.round(p.x), y = Math.round(p.y), sz = p.z > .45 ? 2 : 1;         // pale ash with a sooty underside, so it reads on stone
         g.fillStyle = 'rgba(28,22,24,.7)'; g.fillRect(x, y + 1, sz, 1); g.fillStyle = p.dark ? 'rgba(70,62,64,.95)' : `rgba(${214 + Math.round(p.z*30)},${206 + Math.round(p.z*28)},${198 + Math.round(p.z*24)},.95)`; g.fillRect(x, y, sz, 1); }
     } else if (k === 'snow'){
       p.x += Math.sin(now*1.7 + p.ph)*.25;

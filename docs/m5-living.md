@@ -398,6 +398,12 @@ other hero on party duty serves in an autonomous **squad**.
   that at a quarter (`AWAY_TIERS` in `main.js`): a day away lives 16 hours, three days 34, a week 58 (was 168). "Since
   you left" says how much of the absence the realm lived.
 - **Raid wounds** heal within a day too (half a day to a day, less with an Infirmary).
+- **The infirmary (the user's ask):** nurses in white with red-cross aprons (Sister Maribel and Nurse Tilly from
+  tier 1, Nurse Rosalie at tier 3) tend the wounded at their cots (a soft healing glow) and work the apothecary shelf,
+  wash stand and bandages; old Ysa stays. From tier 2 the back of the room is a spa and sauna behind linen screens, on
+  tiled floor: a hot-stone stove (warm firelight), sauna bench, massage table, tub, towels, herb bundles, and at
+  tier 3 ferns, a bucket and floor candles; attendants Liesel (tier 2) and Odette (tier 3) work there and steam rises
+  from the stove and tub. Art in `tools/art/infirmary.py` (appended to the atlas; existing sprites unchanged).
 
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).

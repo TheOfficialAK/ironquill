@@ -205,7 +205,7 @@ function furnish(id, b, t, put, deco, decals, K){
     const spa = t >= 2, px = x + 2, x0 = spa ? px + 1 : x;
     for (let k = x0; k < X; k += 2) put('f_cot', k, y);
     if (t >= 2) for (let k = x0; k < X; k += 2) put('f_cot', k, Y);
-    put('f_apothecary', X, y); put('f_basin', X, Y); put('f_bandages', x0 + 1, spa ? cy + 1 : cy);
+    put('f_apothecary', X, y); put('f_basin', X, Y); put('f_bandages', spa ? x0 : x0 + 1, spa ? cy + 1 : cy);
     if (!spa) put('f_candelabra', back, cy); else put('f_candelabra', x0, cy - 1);
     if (spa){
       for (let r = y; r <= Y; r++) if (r !== cy) put('f_screen', px, r);

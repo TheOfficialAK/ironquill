@@ -272,7 +272,7 @@ function ctx(run, tag, pri, secs){ run.ctx = run.ctx.filter(c => c.tag !== tag);
 /* what the weather does, as plain multipliers (all 1 in clear weather) */
 function wxMods(W){
   const s = W ? (W.strength || 1) : 0, k = W && W.k;
-  return {sight: k === 'fog' ? 1 - .3*s : k === 'mist' ? 1 - .15*s : 1, range: k === 'fog' ? 1 - .12*s : 1, fire: k === 'rain' ? 1 - .1*s : k === 'ash' ? 1 + .1*s : 1,
+  return {sight: k === 'fog' ? 1 - .2*s : k === 'mist' ? 1 - .1*s : 1, range: k === 'fog' ? 1 - .12*s : 1, fire: k === 'rain' ? 1 - .1*s : k === 'ash' ? 1 + .1*s : 1,
     cult: k === 'ash' ? 1 + .05*s : 1, move: k === 'snow' ? 1 - .05*s : 1, shot: k === 'wind' ? 1 - .1*s : 1};
 }
 const WX0 = wxMods(null);

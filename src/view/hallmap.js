@@ -30,6 +30,12 @@ const STAFF = [
   {id: 's_priest', name: 'Brother Aldo', cls: 'cleric', room: 'chapel', act: 'pray', say: ['Light keep this house.', 'Peace, friend.', 'A candle for the fallen.']},
   {id: 's_scribe', name: 'Mira the scribe', cls: 'mage', room: 'archive', act: 'read', say: ['Shh.', 'This ledger is a disgrace.', 'Fascinating. Truly.']},
   {id: 's_healer', name: 'Old Ysa', cls: 'cleric', room: 'infirmary', act: 'tend', say: ['Lie still.', 'Drink this. All of it.', 'You\'ll mend.']},
+  // the infirmary's nurses, and from its second tier the spa's attendants (their own looks: tools/art/infirmary.py)
+  {id: 's_nurse1', name: 'Sister Maribel', cls: 'cleric', layers: ['np_nurse_a'], room: 'infirmary', act: 'nurse', say: ['Back to bed, you.', 'Let me see that dressing.', 'You\'ll be dancing by Friday.', 'Deep breath. Good.']},
+  {id: 's_nurse2', name: 'Nurse Tilly', cls: 'cleric', layers: ['np_nurse_c'], room: 'infirmary', act: 'nurse', say: ['Fresh sheets coming.', 'Who left mud on my floor?', 'Drink up, it\'s good for you.', 'There now. All better.']},
+  {id: 's_nurse3', name: 'Nurse Rosalie', cls: 'cleric', layers: ['np_nurse_b'], room: 'infirmary', act: 'nurse', tier: 3, say: ['Hold still, brave one.', 'Honey and yarrow. Works every time.', 'No sword-swinging in my ward.']},
+  {id: 's_spa1', name: 'Liesel', cls: 'cleric', layers: ['np_spa_a'], room: 'infirmary', act: 'spa', tier: 2, say: ['Breathe out.', 'Shoulders like a castle wall.', 'More steam?', 'Let the heat do the work.']},
+  {id: 's_spa2', name: 'Odette', cls: 'cleric', layers: ['np_spa_b'], room: 'infirmary', act: 'spa', tier: 3, say: ['Lavender or pine?', 'Every knot has a story.', 'Stay as long as you like.']},
   {id: 's_qm', name: 'Dunmore, quartermaster', cls: 'ranger', room: 'vault', act: 'count', say: ['Four hundred and... start again.', 'Nobody touches the chests.', 'Counted twice. Short once.']},
   {id: 's_maps', name: 'Tobiah the cartographer', cls: 'mage', room: 'maproom', act: 'read', say: ['The fen has moved again.', 'Ink. More ink.', 'North is up. Usually.']},
   {id: 's_ward1', name: 'Gate warden', cls: 'knight', room: 'gate', act: 'stand', say: ['Halt. Oh, it\'s you.', 'All quiet.', 'Long watch.']},
@@ -47,11 +53,12 @@ export class HallMap {
   constructor(){ this.key = null; this.L = null; this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 4; this.events = []; this.shots = []; this.clock = 0; this.below = false; }
   /* activity spots, found from the furniture once per layout */
   spots(){
-    const d = this.L.d, S = {dummy: [], butt: [], anvil: [], hearth: [], altar: [], desk: [], bunk: [], table: [], bench: [], post: (d.raid.posts || []).map(([x, y]) => [x + .5, y + .5])};
+    const d = this.L.d, S = {dummy: [], butt: [], anvil: [], hearth: [], altar: [], desk: [], bunk: [], table: [], bench: [], ward: [], spa: [], post: (d.raid.posts || []).map(([x, y]) => [x + .5, y + .5])};
     const free = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x];
     const beside = (p, dirs) => { for (const [dx, dy] of dirs){ const x = Math.floor(p.x) + dx, y = Math.floor(p.y) + dy; if (free(x, y)) return [x + .5, y + .5]; } return null; };
     for (const p of d.props){
-      const k = {f_dummy: 'dummy', f_butt: 'butt', ianvil: 'anvil', f_hearth: 'hearth', f_altar: 'altar', f_desk: 'desk', f_lectern: 'desk', f_bunk: 'bunk', f_table: 'table', f_bench: 'bench'}[p.type]; if (!k) continue;
+      const k = {f_dummy: 'dummy', f_butt: 'butt', ianvil: 'anvil', f_hearth: 'hearth', f_altar: 'altar', f_desk: 'desk', f_lectern: 'desk', f_bunk: 'bunk', f_cot: 'bunk', f_table: 'table', f_bench: 'bench',
+        f_apothecary: 'ward', f_basin: 'ward', f_bandages: 'ward', f_massage: 'spa', f_stove: 'spa', f_tub: 'spa', f_towels: 'spa', f_sauna_bench: 'spa'}[p.type]; if (!k) continue;
       if (k === 'bunk' || k === 'bench'){ S[k].push({at: [p.x, p.y], face: p}); continue; }
       if (k === 'butt'){ for (const dx of [-6, -5, -4]){ const x = Math.floor(p.x) + dx, y = Math.floor(p.y); if (free(x, y)){ S.butt.push({at: [x + .5, y + .5], face: p}); break; } } continue; }
       const at = beside(p, [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1]]); if (at) S[k].push({at, face: p});
@@ -67,6 +74,15 @@ export class HallMap {
       if (st.act === 'hearth'){ const hs = S.hearth.filter(s => this.inRoom(s.at, 'tavern')); if (hs.length) return {spot: pick(hs), act: 'idle', dur: 10}; }
       if (st.act === 'pray' && S.altar.length) return {spot: any(S.altar), act: 'pray', dur: 14};
       if (st.act === 'read'){ const ds = S.desk.filter(s => this.inRoom(s.at, room)); if (ds.length) return {spot: pick(ds), act: 'read', dur: 12}; }
+      if (st.act === 'nurse'){
+        // a wounded hero in a cot first: stand at the bedside and tend them
+        const ill = [...this.walkers.values()].filter(o => o.job && o.job.act === 'sleep' && o.job.spot && this.inRoom(o.job.spot.at, 'infirmary') && !o.staff);
+        const busy = new Set([...this.walkers.values()].filter(o => o !== w && o.job && o.job.patient).map(o => o.job.patient));
+        const p = ill.find(o => !busy.has(o.id)); if (p && Math.random() < .75){ const at = this.bedside(p.job.spot.face || {x: p.x, y: p.y}); if (at) return {spot: {at, face: {x: p.x, y: p.y}}, act: 'tend', patient: p.id, dur: 8 + Math.random()*8}; }
+        const ws = S.ward.filter(s => this.inRoom(s.at, 'infirmary')); if (ws.length && Math.random() < .6) return {spot: pick(ws), act: 'tend', dur: 6 + Math.random()*6};
+        return {room: 'infirmary', act: 'idle', dur: 4 + Math.random()*5}; }
+      if (st.act === 'spa'){ const ss = S.spa.filter(s => this.inRoom(s.at, 'infirmary')); if (ss.length && Math.random() < .8) return {spot: pick(ss), act: 'tend', dur: 7 + Math.random()*8};
+        return {room: 'infirmary', act: 'idle', dur: 4 + Math.random()*4}; }
       return {room, act: st.act === 'stand' ? 'stand' : 'idle', dur: st.act === 'stand' ? 30 : 6 + Math.random()*8}; }
     if (injured(g, h)){ const b = S.bunk.filter(s => this.inRoom(s.at, 'infirmary')); return b.length ? {spot: pick(b), act: 'sleep', dur: 30} : {room: built('barracks') ? 'barracks' : 'great', act: 'hurt', dur: 12}; }
     if (h.duty === 'guard'){ const sh = this.shift; if (sh && sh.post.includes(w.name) && S.post.length) return {spot: {at: pick(S.post)}, act: 'stand', dur: 20 + Math.random()*20, below: true};
@@ -91,6 +107,10 @@ export class HallMap {
     }
     return {room: pick(['great', 'great', 'court', 'garden', ...['tavern', 'trophy', 'yard'].filter(built)]), act: 'idle', dur: 4 + Math.random()*7};
   }
+  /* a free cell beside a prop (a cot, a shelf), to stand at */
+  bedside(p){ const d = this.L.d, fx = Math.floor(p.x), fy = Math.floor(p.y);
+    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]){ const x = fx + dx, y = fy + dy; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x]) return [x + .5, y + .5]; }
+    return null; }
   inRoom([x, y], id){ const r = this.L.rooms[id]; return !!r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }
   spot(room){
     const r = this.L.rooms[room] || this.L.rooms.great, d = this.L.d;
@@ -113,8 +133,8 @@ export class HallMap {
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
     for (const [n, h] of home) if (!this.walkers.has(n)){ const [x, y] = gate(); this.walkers.set(n, this.walker('h_' + n, n, h.cls, h.gear, x, y)); }
-    for (const st of STAFF){ const here = st.room === 'gate' || st.room === 'garden' || (R[st.room] && R[st.room].tier > 0);
-      if (here && !this.walkers.has(st.id)){ const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; this.walkers.set(st.id, w); }
+    for (const st of STAFF){ const here = st.room === 'gate' || st.room === 'garden' || (R[st.room] && R[st.room].tier >= (st.tier || 1));
+      if (here && !this.walkers.has(st.id)){ const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; if (st.layers) w.layers = st.layers; this.walkers.set(st.id, w); }
       if (!here) this.walkers.delete(st.id); }
     for (const A of ANIMALS){ const here = (this.L.cond || 0) <= A.until && (!A.needs || (R[A.needs] && R[A.needs].tier > 0));
       if (here && !this.walkers.has(A.id)){ const [x, y] = this.spot(A.rooms[0]); const w = this.walker(A.id, A.kind, 'knight', {}, x, y); w.animal = A; w.layers = [A.sprite]; w.small = true; w.speed = A.speed; this.walkers.set(A.id, w); }
@@ -145,7 +165,8 @@ export class HallMap {
       if (J.spot && J.spot.face && J.act !== 'sleep') face(J.spot.face);
       if (J.act === 'sleep' && J.spot){ w.x = w.px = J.spot.at[0]; w.y = w.py = J.spot.at[1]; w.downed = true; continue; }
       if (J.act === 'build') w.anim.work = 'pry';
-      else if (J.act === 'read' || J.act === 'count' || J.act === 'tend') w.anim.work = Math.random() < .02 ? null : 'browse';
+      else if (J.act === 'read' || J.act === 'count' || J.act === 'tend'){ w.anim.work = Math.random() < .02 ? null : 'browse';
+        if (J.patient && (J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 4 + Math.random()*4; this.events.push({type: 'pray', id: J.patient}); } }
       else if (J.act === 'pray'){ if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 7 + Math.random()*4; this.events.push({type: 'pray', id: w.id}); } }
       else if (J.act === 'hammer' || J.act === 'strike' || J.act === 'spar'){
         if (J.act === 'spar' && J.mate) face(J.mate);
@@ -156,6 +177,10 @@ export class HallMap {
       else if (J.act === 'peck') w.anim.work = Math.random() < .03 ? null : 'browse';
       else if (J.act === 'idle' || J.act === 'rest' || J.act === 'stand'){ if (Math.random() < dt*.15) w.facing = -w.facing; }
     }
+    // steam off the sauna's hot stones and the tub (cosmetic: puffs the world view draws rising)
+    if ((this.steamT = (this.steamT || 0) - dt) <= 0){ this.steamT = .5 + Math.random()*.6;
+      const src = (this.L.d.props || []).filter(p => p.type === 'f_stove' || p.type === 'f_tub');
+      if (src.length){ const p = pick(src); this.events.push({type: 'blink', x: p.x + (Math.random() - .5)*.4, y: p.y - .2 + (Math.random() - .5)*.3}); } }
     // arrows and fireballs at the butts
     for (const s of this.shots){ s.px = s.x; s.py = s.y; const dx = s.tx - s.x, dy = s.ty - s.y, l = Math.hypot(dx, dy), st = s.speed*dt;
       if (l <= st){ s.done = true; if (s.burst) this.events.push({type: 'burst', x: s.tx, y: s.ty}); } else { s.x += dx/l*st; s.y += dy/l*st; } }

@@ -31,7 +31,7 @@ export function contractOpts(g, site, entK){
     monsters: {list: ros.list, champ: championSpec(g, ros)}, weather: visitWeather(g, site, seed)};
 }
 /* the weather inside a site this visit, by its terrain (and a storm outside makes rain likelier); seeded by the visit.
-   fog: sight -30%, archers closer; mist: sight -15%; rain: fire -10%; ash: fire +10%, the Cult +5%; snow: moves 5% slower;
+   fog: sight -20%, archers closer; mist: sight -10%; rain: fire -10%; ash: fire +10%, the Cult +5%; snow: moves 5% slower;
    wind: arrows 10% weaker. Strength 0.6 to 1 scales each. */
 export const WEATHER_IN = {
   marsh: [['fog', 45], ['mist', 25], ['rain', 10], ['clear', 20]], wood: [['rain', 35], ['mist', 15], ['wind', 10], ['clear', 40]],
