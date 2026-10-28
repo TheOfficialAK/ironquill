@@ -27,6 +27,7 @@ import { cultDay } from './sim/cult.js';
 import { nameRivals } from './sim/names.js';
 import { awayNames, companyPlace, fixCompany } from './sim/company.js';
 import { squadsHour } from './sim/squads.js';
+import { fixRelics, seedRivalRelics } from './sim/relics.js';
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
@@ -108,7 +109,7 @@ function advance(secs){
   const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); vaultDay(guild); forgeDay(guild); housesDay(guild); cultDay(guild); }
   // the realm's other guilds, an in-game hour at a time
   const hr = Math.floor((guild.clock || 0) / (DAY/24)); if (guild.realm.lastHour == null) guild.realm.lastHour = hr - 1;
-  for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; fixCompany(guild); if (squadsHour(guild, know)) saveKnow(); rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }
+  for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; fixCompany(guild); fixRelics(guild); seedRivalRelics(guild); if (squadsHour(guild, know)) saveKnow(); rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }
   nameRivals(guild);
   raidNews();
   if (guild.realm.request && guild.clock > guild.realm.request.until) answer(charterAnswer(guild)); guild.realm.lastHour = hr;
@@ -238,7 +239,8 @@ const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
 const crispZ = (mode, z) => clampZ(mode, Math.max(1, Math.round(dev.ws * z)) / dev.ws);
 function sceneScale(mode, dt){
   if (!pinch || pinch.mode !== mode) zoomT[mode] = crispZ(mode, zoomT[mode]);
-  const d = zoomT[mode] - zoomC[mode]; zoomC[mode] = Math.abs(d) < .002 ? zoomT[mode] : zoomC[mode] + d*Math.min(1, dt*14);
+  const d = zoomT[mode] - zoomC[mode];
+  if (d){ const f = focus[mode] || [dev.W/2, dev.H/2]; zoomAbout(mode, Math.abs(d) < .002 ? zoomT[mode] : zoomC[mode] + d*Math.min(1, dt*14), f[0], f[1]); }
   return dev.ws * zoomC[mode];
 }
 /* the world canvas holds the screen at this scale: smaller when zoomed in */
@@ -300,22 +302,46 @@ let drag = null, lastTap = 0;
 const pts = new Map(); let pinch = null;
 const draggable = () => hud.modal && (hud.modal.k === 'hallmap' || hud.modal.k === 'realm' || hud.modal.k === 'town');
 const zoomable = () => draggable() || (!hud.modal && hud.mode === 'run');        // the maps, and the dungeon when no sheet is open
-function press(ev){ pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = {x: ev.clientX, y: ev.clientY, moved: 0};
-  if (pts.size === 2 && zoomable()){ const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: zoomC[hud.mode], mode: hud.mode}; } }
+/* pan the map of this mode by world pixels (the dungeon's camera follows the party, so it has none) */
+function panMode(mode, wx, wy){ if (mode === 'hall') hall.pan(wx, wy); else if (mode === 'realm') realm.pan(wx, wy); else if (mode === 'town') town.pan(wx, wy); }
+/* change a map's zoom and keep the world point under the focus (device pixels) where it is on screen */
+function zoomAbout(mode, z, fx, fy){
+  const s0 = dev.ws * zoomC[mode], s1 = dev.ws * z, ox = fx - dev.W/2, oy = fy - dev.H/2;
+  zoomC[mode] = z; if (mode === 'run' || !s0 || !s1) return;
+  panMode(mode, -(ox/s0 - ox/s1), -(oy/s0 - oy/s1));
+}
+const focus = {};               // the last pinch's centre, per mode: the release ease zooms about it too
+function press(ev){
+  if (ev.isPrimary) pts.clear();          // a fresh touch: forget any finger the browser never told us had lifted
+  pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = {x: ev.clientX, y: ev.clientY, moved: 0};
+  try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+  if (pts.size === 2 && zoomable()){ const [a, b] = [...pts.values()]; pinch = {d: Math.max(8, Math.hypot(a[0] - b[0], a[1] - b[1])), z: zoomC[hud.mode], mode: hud.mode, mx: (a[0] + b[0])/2, my: (a[1] + b[1])/2}; drag.moved = 99; } }
 function move(ev){
-  if (pts.has(ev.pointerId)) pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
-  if (pinch && pts.size === 2){ const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomT[pinch.mode] = zoomC[pinch.mode] = clampZ(pinch.mode, pinch.z * d / pinch.d); if (drag) drag.moved = 99; return; }
+  if (!pts.has(ev.pointerId)) return; pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+  if (pinch && pts.size === 2){ const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, md = pinch.mode, sc0 = dev.ws * zoomC[md];
+    // the map follows the fingers: their centre moves it, their spread zooms about it
+    if (md !== 'run') panMode(md, (mx - pinch.mx) * dev.dpr / sc0, (my - pinch.my) * dev.dpr / sc0);
+    pinch.mx = mx; pinch.my = my; focus[md] = [mx * dev.dpr, my * dev.dpr];
+    const z = clampZ(md, pinch.z * d / pinch.d); zoomAbout(md, z, mx * dev.dpr, my * dev.dpr); zoomT[md] = z;
+    if (drag) drag.moved = 99; return; }
+  if (pts.size > 1) return;
   if (!drag) return; const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; drag.x = ev.clientX; drag.y = ev.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
   const sc = dev.s || dev.ws;      // a drag moves the map by as many world pixels as the finger covered at this zoom
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'hallmap') hall.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'realm') realm.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'town') town.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
 }
+/* a finger the browser took over (a system gesture): forget it, and end any pinch */
+function cancel(ev){ pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
 function tap(ev){
+  const wasPinch = !!pinch || pts.size > 1;
   pts.delete(ev.pointerId); if (pts.size < 2) pinch = null;
+  // the finger still down after a pinch carries on as a drag from where it is now, without a jump
+  if (pts.size === 1){ const [p] = [...pts.values()]; drag = {x: p[0], y: p[1], moved: 99}; return; }
+  if (wasPinch){ drag = null; lastTap = 0; return; }
   const dragged = drag && drag.moved > 6 && draggable(); drag = null; if (dragged) return;
   // a double tap on a map goes between its usual view and twice as close
-  if (draggable()){ const nowT = performance.now(), md = hud.mode; if (nowT - lastTap < 300 && ZOOM[md]){ const d0 = ZOOM[md][2]; zoomT[md] = Math.abs(zoomT[md] - d0) > .05 ? d0 : clampZ(md, d0*2); lastTap = 0; return; } lastTap = nowT; }
+  if (draggable()){ const nowT = performance.now(), md = hud.mode; if (nowT - lastTap < 300 && ZOOM[md]){ const d0 = ZOOM[md][2]; zoomT[md] = Math.abs(zoomT[md] - d0) > .05 ? d0 : clampZ(md, d0*2); focus[md] = [ev.clientX * dev.dpr, ev.clientY * dev.dpr]; lastTap = 0; return; } lastTap = nowT; }
   const t = ev.changedTouches ? ev.changedTouches[0] : ev;
   const x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;
   for (const h of hud.hits) if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h){
@@ -334,6 +360,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
   layout(); restore();
   window.addEventListener('resize', layout);
   canvas.addEventListener('pointerdown', press); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', tap);
+  canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', cancel);
+  document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('visibilitychange', () => { if (document.hidden){ save(); guild.leftAt = Date.now(); }
     else if (!paused){ const away = (Date.now() - (guild.leftAt || Date.now())) / 1000; guild.at = Date.now(); if (away > 30 && !catchUp) beginAway(away); last = performance.now(); } });
   setInterval(save, 30000);

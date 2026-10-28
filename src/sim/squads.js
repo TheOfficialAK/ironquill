@@ -12,12 +12,15 @@ import { injured, postBound } from './hall.js';
 import { startOf, settle } from './guild.js';
 import { contractOpts } from './trip.js';
 import { resolveContract } from './away.js';
+import { relicPower } from './relics.js';
 import { fixCompany, pathBetween, legHours } from './company.js';
 
 const KIND = ['Lance', 'Band', 'Blades', 'Watch', 'Spears', 'Lanterns', 'Wardens', 'Hounds', 'Shields', 'Ravens'];
 const PENNANT = [['#2a4a7a', '#e8d070'], ['#6a2a2a', '#f0e0c0'], ['#2a5a3a', '#e8e0b0'], ['#4a2a6a', '#e0c8f0'], ['#5a4a1a', '#f0d890'], ['#1a4a4a', '#c8f0e8']];
 export const squadCap = g => Math.min(4, 1 + ((g.rooms || {}).barracks || 0));
 const REST = {Push: 1.5, Balanced: 3, Protect: 5};
+/* the share of a squad's gold that goes to the guild (tuned so the guild's gold per day matches iq-m5-011's) */
+export const SQ_TUNE = {share: .1};
 
 export function fixSquads(g){
   const S = g.squads || (g.squads = {});
@@ -94,7 +97,7 @@ export function squadsHour(g, know){
     if (T){
       if (threat && !T.recalled && (g.clock || 0) < T.arrive) recall(g, q, 'the hall is threatened');
       if (!T.recalled && !T.settled && (g.clock || 0) >= T.done){ settleSquad(g, q, know); settled = true; }
-      if ((g.clock || 0) >= T.end){ q.trip = null; q.readyAt = (g.clock || 0) + REST[(g.charter || {}).care || 'Balanced']*HOUR; }
+      if ((g.clock || 0) >= T.end){ q.trip = null; q.readyAt = (g.clock || 0) + REST[(g.charter || {}).care || 'Balanced']*HOUR*(1 - relicPower(g, 'rest')); }
       continue;
     }
     if (threat || (g.clock || 0) < (q.readyAt || 0)) continue;
@@ -111,12 +114,15 @@ export function squadsHour(g, know){
 function settleSquad(g, q, know){
   const T = q.trip, site = siteById(T.site), names = T.party.filter(n => g.heroes[n]); T.settled = true; if (names.length < 2) return;
   const opts = contractOpts(g, site, T.ent), gs = startOf(g, site, names); gs.mods = null;
-  const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id;
+  const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id; res.squadName = q.name;
   // a squad's kills count half towards the Bestiary: the chapters are the Company's to earn
   const M = res.result.monsters; if (M && M.kills) for (const k in M.kills) M.kills[k] = Math.round(M.kills[k] / 2);
   const R = g.realm, before = new Set(R.feed), applied = g.applied, gold0 = g.gold, rn0 = R.renown;
   settle(g, res); g.applied = applied;            // the Company's own settled contract keeps its guard
-  for (const e of R.feed.filter(e => !before.has(e))) e.text = /^The party /.test(e.text) ? e.text.replace(/^The party /, `${q.name} `) : /^(First clear of|Cleared) /.test(e.text) ? `${q.name}: ${e.text[0].toLowerCase()}${e.text.slice(1)}` : e.text;
+  for (const e of R.feed.filter(e => !before.has(e))) e.text = /^The (party|Company) /.test(e.text) ? e.text.replace(/^The (party|Company) /, `${q.name} `) : /^(First clear of|Cleared) /.test(e.text) ? `${q.name}: ${e.text[0].toLowerCase()}${e.text.slice(1)}` : e.text;
+  // a squad keeps most of its takings as its own pay and upkeep and hands the guild its share (so the guild's gold grows
+  // at the pace it did before the squads: iq-m5-013, the user's ask); the Banner of the First Company raises the share
+  { const earned = g.gold - gold0, keep = Math.round(earned * (1 - Math.min(1, SQ_TUNE.share * (1 + relicPower(g, 'squad'))))); if (keep > 0) g.gold -= keep; }
   const won = res.result.won; q.record[won ? 'won' : 'lost']++; q.record.gold += g.gold - gold0; q.record.renown += R.renown - rn0;
   q.last = {day: dayNo(g), site: site.id, won, gold: g.gold - gold0};
   for (const n of res.result.fallen || []) q.members = q.members.filter(m => m !== n);

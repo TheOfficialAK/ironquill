@@ -16,6 +16,9 @@ import { resolveRaid } from './run.js';
 import { avgLv, rivalChat } from './rivals.js';
 import { addToStash, tidy } from './guild.js';
 import { hallCondition } from './hallgrid.js';
+import { relicPower, stealRelic, RELICS } from './relics.js';
+/* relics the Ashen Cult carried off: kept by the Cult (the end game will want them back) */
+const fixCultRelics = g => { const R = g.realm; R.cult = R.cult || {}; return R.cult.relics || (R.cult.relics = []); };
 
 const clone = o => JSON.parse(JSON.stringify(o));
 export const vaultTier = g => (g.rooms || {}).vault || 0;
@@ -143,6 +146,7 @@ export function homeAdvantage(g, q, hour){
   const parts = [['knowing the ground', 12], ['the hall restored', 2*hallCondition(g)], ['drilled in the yard', 2*((g.rooms || {}).yard || 0)], ['forewarned by scouts', 3]];
   if (vaultTier(g) >= 3) parts.push(['the ward', 3]);
   if (hasPerk(g, 'ward')) parts.push(['the Morrandt ward', 6]);
+  if (relicPower(g, 'home')) parts.push(['the Drowned Bell', relicPower(g, 'home')]);
   const R = g.realm.raids, before = q ? (R ? R.log.filter(l => l.by === q.name).length : 0) : 0;
   if (before) parts.push([`${q.name} know the halls`, -Math.min(12, 4*before)]);
   if (hour != null && (hour < 6 || hour >= 22)) parts.push(['a raid by night', -3]);
@@ -175,9 +179,11 @@ export function settleRaid(g){
     const take = exposedItems(g).slice(0, nItems), ids = new Set(take.map(it => it.uid)); g.stash = g.stash.filter(it => !ids.has(it.uid)); out.items = take.map(it => it.name);
     if (g.trophies.length){ out.trophy = g.trophies.splice(g.trophies.length - 1 - r.int(0, Math.min(2, g.trophies.length - 1)), 1)[0]; }
     out.renown = Math.min(RL.renown, Math.round(RL.renown*.03 + 2*gr*gr)); RL.renown -= out.renown;
-    R.stolen.push({by: L.by, name: L.name, col: L.cols[0], gold: out.gold, items: take, trophy: out.trophy, until: g.clock + 3*DAY});
+    // a relic on a podium may go with them (half the time): it joins their guild's hoard, to be taken back
+    const rl = stealRelic(g, r, q && !q.cult ? q : null); if (rl){ out.relic = rl; if (q && q.cult) (fixCultRelics(g)).push(rl); }
+    R.stolen.push({by: L.by, name: L.name, col: L.cols[0], gold: out.gold, items: take, trophy: out.trophy, relic: rl || null, until: g.clock + 3*DAY});
     if (q){ q.gold += out.gold; q.renown += Math.round(out.renown/2); q.stand = Math.max(-100, q.stand - 5); if (r() < .7) rivalChat(g, q, 'raid_won', r); }
-    const lost = [out.gold ? `${out.gold.toLocaleString('en')} gold` : '', take.length ? `${take.length} item${take.length === 1 ? '' : 's'}` : '', out.trophy ? `the trophy of ${out.trophy.name.replace(/^The /, 'the ')}` : ''].filter(Boolean);
+    const lost = [out.gold ? `${out.gold.toLocaleString('en')} gold` : '', take.length ? `${take.length} item${take.length === 1 ? '' : 's'}` : '', out.trophy ? `the trophy of ${out.trophy.name.replace(/^The /, 'the ')}` : '', out.relic ? RELICS[out.relic][0].replace(/^The /, 'the ') : ''].filter(Boolean);
     const list = lost.length > 1 ? lost.slice(0, -1).join(', ') + ' and ' + lost[lost.length - 1] : lost[0] || 'next to nothing';
     feed(g, `${L.name} raided the hall and got away with ${list}${out.renown ? `; −${out.renown} renown` : ''}.${lost.length ? ' Three days to take it back.' : ''}`, {bad: true, col: L.cols[0], rival: L.by});
   }

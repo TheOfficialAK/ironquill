@@ -49,8 +49,8 @@ export const STATS = {
   ward:    ['Warding', .06, v => `Wards hold ${pc(v)} more`],
   cdr:     ['Haste', .025, v => `Abilities recover ${pc(v)} faster`],
   move:    ['Fleetness', .02, v => `+${pc(v)} movement speed`],
-  save:    ['Fortitude', .6, v => `+${Math.max(1, Math.round(v))} to saving throws`],
-  spot:    ['Keen eye', .6, v => `+${Math.max(1, Math.round(v))} to perception checks`],
+  save:    ['Fortitude', .6, v => `+${Math.max(1, Math.round(v))} luck resisting spells and traps`],
+  spot:    ['Keen eye', .6, v => `+${Math.max(1, Math.round(v))} luck spotting traps and secrets`],
   gold:    ['Greed', .05, v => `+${pc(v)} gold found`],
   find:    ['Fortune', .04, v => `+${pc(v)} chance of finer loot`],
   search:  ['Quick hands', .06, v => `Searches ${pc(v)} faster`],
@@ -90,13 +90,13 @@ export const UNIQUE = {
   orra:       ['Wall of Saint Orra', 'shield', 'Blocks one melee blow in five outright.'],
   endless:    ['Endless Quiver', 'quiver', 'Attacks 15% faster.'],
   unwritten:  ['The Unwritten Page', 'tome', 'Spells strike critically 15% more often.'],
-  crown:      ['Crown of Ruin', 'helm', '+1 to every saving throw, and a natural 2 counts as a 20.'],
+  crown:      ['Crown of Ruin', 'helm', 'Shrugs off harmful spells and traps a little more often, and the unluckiest near-misses count as perfect luck.'],
   mantle:     ['Mantle of Ash', 'chest', 'Burning ash and grave rot do half as much to the wearer.'],
   gauntlets:  ['Gauntlets of Ruin', 'gloves', 'Critical hits deal 2.4 times damage instead of 1.9.'],
   treads:     ['Treads of the Long Road', 'boots', 'Moves 15% faster, in a fight and out of one.'],
-  sixthdawn:  ['Band of Sixth Dawn', 'ring', '+3 to perception checks.'],
+  sixthdawn:  ['Band of Sixth Dawn', 'ring', 'Much better at spotting traps and hidden things.'],
   hollowmere: ['Heart of Hollowmere', 'amulet', 'Once a contract, a killing blow leaves the wearer standing at 30% health.'],
-  seventh:    ['Die of the Seventh Saint', 'trinket', 'Once a fight, rerolls a failed saving throw.'],
+  seventh:    ['Die of the Seventh Saint', 'trinket', 'Once a fight, gets a second chance to shrug off a harmful spell or trap.'],
   kingsbane:  ['Kingsbane, Oath of the Ironquill', 'axe', '+30% damage to bosses and lieutenants.']
 };
 const UNIQUE_FOR = {};

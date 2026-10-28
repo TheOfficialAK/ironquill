@@ -1,4 +1,5 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
+import { drawRelic } from './relicart.js';
 import { spr, blit, glow, sprTint, META } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
@@ -51,7 +52,8 @@ export class WorldView {
       else if (e.type === 'blink' || e.type === 'summon'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: 'rise', x: e.x, y: e.y, t: 0, life: .8, parts}); }
       else if (e.type === 'roll' && (e.kind === 'save' || e.ok)){
         // the d20 shows above the hero: the roll, then what came of it
-        const txt = (e.r === 20 ? 'NAT 20' : e.r === 1 ? 'NAT 1' : String(e.r + e.b)) + (e.kind === 'spot' ? '  SPOTTED' : e.ok ? '  SAVED' : '  FAILED');
+        // in plain words: a lucky break, a near thing, or bad luck (the die icon still says it was chance)
+        const txt = e.kind === 'spot' ? (e.r === 20 ? 'SHARP EYES!' : 'SPOTTED IT') : e.r === 20 ? 'LUCKY! SHRUGS IT OFF' : e.r === 1 ? 'UNLUCKY! TAKES IT ALL' : e.ok ? 'RESISTS: HALF HURT' : 'CAUGHT';
         this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: txt, roll: true, ok: e.ok, nat: e.r === 20 || e.r === 1, dx: 0, dy: 20, follow: true, life: 1.4}); }
       else if (e.type === 'gold') this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + e.n + 'g', gold: true, dx: 0, dy: 0});
       else if (e.type === 'floor'){ this.floorKey = -1; this.cam = null; this.dead.clear(); }
@@ -233,6 +235,8 @@ export class WorldView {
     if (camp){ const [x, y] = S(camp.x, camp.y); add(camp.x + camp.y - .2, () => { spr(g, 'campfire', x, y); spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 1); }); }
     // loot on the floor
     for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => { glow(g, x, y + 2, 10, RG[dr.rar], .55); blit(g, 'ic_' + dr.ic, x - 8, y - 12); }); }
+    // relics on their podiums in the hall, glowing
+    for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal', x, y + 6); drawRelic(g, rl.id, x, y - 18, now); }); }
     // units
     const unit = (e, foe) => {
       if (e.kind === 'cage') return;

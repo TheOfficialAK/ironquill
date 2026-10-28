@@ -1,8 +1,9 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { relicPower, withRelics, rollRelic, gainRelic } from './relics.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.js';
-import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured } from './hall.js';
+import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA } from './people.js';
 import { entState } from './realm.js';
 import { freshRealm, chart, rankUp, renownFor, siteById, SITES, dayNo, DAY as RDAY, RANKS } from './realm.js';
@@ -51,7 +52,7 @@ export function startOf(g, site, names){
   const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits}; }) : null;
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
-  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: bestiaryBonus(g), mendDays: Math.round([2, 1.4, 1, .7][(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * 10) / 10,
+  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * 100) / 100,
     site: site ? site.id : null, mods: g.realm && g.realm.trip && g.realm.trip.mods ? clone(g.realm.trip.mods) : null};
 }
 
@@ -69,7 +70,7 @@ export function settle(g, run){
     const gr = (R.grow || {})[h.name] || {lv: h.lv, xp: was.xp || 0, perks: was.perks || []};
     g.heroes[h.name] = Object.assign(was, {cls: h.cls, gear: clone(h.gear), mood: R.moods ? R.moods[h.name] : 0, traits: traitsOf(h), lv: gr.lv, xp: gr.xp, perks: gr.perks.slice(), acumen: was.acumen, duty: was.duty || 'party'});
     // the wounded stay home to mend; the infirmary shortens it
-    if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + [2, 1.4, 1, .7][(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)); }
+    if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')); }
   // fallen in a Deathmark battle: gone for good
   for (const h of run.heroes) if (h.dead){ g.memory.push({text: `when we lost ${h.name}`, n: (g.contracts || 0) + 1}); delete g.heroes[h.name]; for (const k of Object.keys(g.bonds)) if (k.split('|').includes(h.name)) delete g.bonds[k]; }
   // time at the hall: bonds settle a little, moods ease halfway back to normal
@@ -81,14 +82,26 @@ export function settle(g, run){
   if (g.memory.length > 30) g.memory.splice(0, g.memory.length - 30);
   for (const it of run.items) intoStash(g, it);
   g.gold += run.result.gold;
+  const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ g.gold += rg; run.result.gold += rg; }      // the Crown of the Low Kings
   settleSite(g, run);
+  { const id = rollRelic(g, run, run.seed); if (id){ const s = run.site && siteById(run.site); gainRelic(g, id, `${run.squadName || 'The Company'} brought it out of ${s ? s.name : 'the dark'}`); if (run.result) run.result.relic = id; } }
   settleBeasts(g, run);
-  if ((R.gems || []).length){ addGems(g, R.gems); g.realm.feed.push({day: dayNo(g), text: `The party brought home ${R.gems.length === 1 ? 'a gem' : R.gems.length + ' gems'} for the forge.`, good: true}); }
+  if ((R.gems || []).length){ addGems(g, R.gems); g.realm.feed.push({day: dayNo(g), text: `The Company brought home ${R.gems.length === 1 ? 'a gem' : R.gems.length + ' gems'} for the forge.`, good: true}); }
   tidy(g);
   return true;
 }
+/* the stash keeps only what some hero could use (the user's rule, 28 Oct): a piece that is no upgrade for anyone in the
+   guild, now or within five levels, goes to market or to the salvage pile by the Purse. Locked pieces stay. */
+const wanted = (g, it) => Object.values(g.heroes).some(h => canUse(h.cls, it, (h.lv || 1) + 5) && score(it, h.cls) > score(h.gear[slotFor({cls: h.cls, gear: h.gear || {}}, it)], h.cls));
+export function clearStash(g){
+  let salvaged = 0, sold = 0, gold = 0;
+  for (const it of g.stash.slice()){ if (it.locked || wanted(g, it)) continue;
+    if (VALUE_RANK[it.rar] <= (g.charter.purse === 'Save' ? 0 : g.charter.purse === 'Build' ? 3 : 2)){ salvage(g, it.uid); salvaged++; } else { gold += sell(g, it.uid); sold++; } }
+  if (salvaged || sold) note(g, `The Steward cleared out what nobody can use: ${salvaged ? `${salvaged} salvaged` : ''}${salvaged && sold ? ', ' : ''}${sold ? `${sold} sold for ${gold} gold` : ''}.`);
+}
 /* the Steward keeps the stash under its cap: salvage the least valuable unlocked pieces first, sell if that is not enough */
 export function tidy(g){
+  clearStash(g);
   if (g.stash.length <= stashCap(g) + 10*((g.perks || {}).vault || 0)) return;
   const order = g.stash.filter(it => !it.locked).sort((a, b) => (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));
   let salvaged = 0, sold = 0, gold = 0;
@@ -114,10 +127,10 @@ function settleSite(g, run){
     else RL.feed.push({day: dayNo(g), text: run.rival.kind === 'help' ? `Fought alongside ${q.name} in ${s.name}.` : `Raced ${q.name} through ${s.name}.`}); } }
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
   const u1 = urgentBonus(g, s.id, R.won), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); g.gold += extra; R.gold += extra; R.urgent = u1 > 1; }
-  const rn = Math.round(renownFor(s, R, first)*urgent); RL.renown += rn; R.renown = rn;
+  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown'))); RL.renown += rn; R.renown = rn;
   const lv = Object.entries(R.grow || {}).map(([n, q]) => [n, q.lv - ((run.guildStart && run.guildStart.party || []).find(p => p.name === n) || {lv: q.lv}).lv]).filter(([, d]) => d > 0);
   if (R.urgent) RL.feed.push({day: dayNo(g), text: `The urgent notice for ${s.name} is answered: half again the gold and renown.`, good: true});
-  RL.feed.push({day: dayNo(g), text: R.won ? `${first ? 'First clear of' : 'Cleared'} ${s.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][s.grade]}): +${rn} renown.` : `The party fell back from ${s.name} on floor ${R.floors}.`, good: R.won});
+  RL.feed.push({day: dayNo(g), text: R.won ? `${first ? 'First clear of' : 'Cleared'} ${s.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][s.grade]}): +${rn} renown.` : `The Company fell back from ${s.name} on floor ${R.floors}.`, good: R.won});
   for (const [n, d] of lv) RL.feed.push({day: dayNo(g), text: `${n} reached level ${R.grow[n].lv}${d > 1 ? ` (+${d})` : ''}.`, good: true});
   for (const n of R.fallen || []) RL.feed.push({day: dayNo(g), text: `${n} fell in the Deathmark battle at ${s.name}.`, bad: true});
   if (RL.feed.length > 60) RL.feed.splice(0, RL.feed.length - 60);
@@ -143,7 +156,7 @@ export function sell(g, uid){
 }
 export function salvage(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return null;
-  const y = salvageYield(g.stash[i]), f = 1 + .25*((g.rooms || {}).forge || 0) + .1*((g.perks || {}).forge || 0); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }
+  const y = salvageYield(g.stash[i]), f = (1 + .25*((g.rooms || {}).forge || 0) + .1*((g.perks || {}).forge || 0)) * (1 + relicPower(g, 'salvage')); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }
   g.stash.splice(i, 1); return y;
 }
 /* lock an item (safe from raiders and from the Steward's tidying) or unlock it; the treasure room has 2 lock slots per level */

@@ -131,13 +131,13 @@ export function newRun(opts){
   if (!run.best && opts.guild && opts.guild.best) run.best = opts.guild.best;
   run.order = run.heroes.slice(1).map(h => h.id);
   // the monster builder's roster for this contract (none in test runs, which keep the M1 skeletons exactly)
-  run.roster = opts.monsters || null; run.mr = rng(hashSeed(seed, 'monsters')); run.mendDays = (opts.guild && opts.guild.mendDays) || 2;
+  run.roster = opts.monsters || null; run.mr = rng(hashSeed(seed, 'monsters')); run.mendDays = (opts.guild && opts.guild.mendDays) || 1;
   run.gemR = rng(hashSeed(seed, 'gems')); run.gems = [];                                  // gems from Grade III (a stream of their own)
   run.famB = (opts.guild && opts.guild.bestiary) || {}; run.mon = {seen: new Set(), slain: [], champion: null};
   if (run.roster && run.roster.champ) run.champFloor = run.mr.int(0, Math.max(0, run.floors - 1));
   enterFloor(run, 0);
   run.stance = run.charter.temperament;
-  logLine(run, `The Steward sends the party into the ${run.name}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
+  logLine(run, `${opts.squad ? 'The squad goes' : 'The Company goes'} into the ${run.name}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
   if (run.rival) logLine(run, ({help: `${run.rival.name}'s party is working these halls too. They offer to take the boss on together, for a share.`, race: `${run.rival.name} came in by the same door. It's a race for the vault.`, rescue: `Cries from below: a ${run.rival.name} party is trapped somewhere down there.`})[run.rival.kind], 'warn');
   return run;
 }
@@ -412,6 +412,15 @@ function tryMove(run, e, dx, dy){
   if (Math.abs(dx) >= Math.abs(dy)) e.y += Math.sign(cy - e.y)*Math.min(Math.abs(cy - e.y), k);
   else e.x += Math.sign(cx - e.x)*Math.min(Math.abs(cx - e.x), k);
 }
+/* the nearest free spot beside a target, out of eight around it, that no other foe is standing on */
+function flankPoint(run, f, tgt, r){
+  const base = Math.atan2(f.y - tgt.y, f.x - tgt.x); let first = null;
+  for (let i = 0; i < 8; i++){ const a = base + (i % 2 ? 1 : -1)*Math.ceil(i/2)*Math.PI/4, x = tgt.x + Math.cos(a)*r, y = tgt.y + Math.sin(a)*r;
+    if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y)) continue;
+    if (!first) first = [x, y];
+    if (!run.foes.some(q => q !== f && q.alive && Math.hypot(q.x - x, q.y - y) < .5)) return [x, y]; }
+  return first || [tgt.x, tgt.y];
+}
 function solidAt(run, x, y){ return !!run.d.block[Math.floor(y)*run.d.W + Math.floor(x)]; }
 function separate(run){
   const all = [...standing(run), ...living(run.foes).filter(f => f.kind !== 'cage')];
@@ -555,7 +564,7 @@ function hurt(run, src, tgt, amount, kind){
       tgt.downed = true; tgt.rot = null; tgt.burn = null; tgt.poison = null; tgt.chill = 0; tgt.ward = 0; run.downs = (run.downs || 0) + 1; run.events.push({type: 'down', id: tgt.id}); moodEvent(run, 'self_down', tgt); moodEvent(run, 'ally_down', tgt); note(run, 'ally_down', {who: tgt}); run.notables.push({k: 'down', who: tgt.name, floor: run.floorIdx + 1});
       if (tgt.caged){ const c = run.foes.find(q => q.id === tgt.caged); if (c) freeCage(run, c, false); }
       if (run.deathmark && cellRoom(run, tgt.x, tgt.y) === run.d.exit){ tgt.dead = true; logLine(run, `${tgt.name} has fallen in the Deathmark battle.`, 'bad'); }
-      else logLine(run, run.raid ? `${tgt.name} is down.` : `${tgt.name} is down: out for ${run.mendDays || 2} day${(run.mendDays || 2) === 1 ? '' : 's'} once home.`, 'bad');
+      else logLine(run, run.raid ? `${tgt.name} is down.` : `${tgt.name} is down: out for ${(run.mendDays || 1) >= 1 ? 'a day' : `${Math.round((run.mendDays || 1)*24)} hours`} once home.`, 'bad');
       if (!standing(run).length && !run.raid){ run.state = 'lost'; run.endT = 3; logLine(run, 'The party is routed. The Steward calls the retreat.', 'bad'); }
     }
   }
@@ -688,7 +697,10 @@ function foeAct(run, f){
   const fr = f.affixes && f.affixes.includes('frenzied') && f.hp < f.maxHp*.5, spd = k.speed*(fr ? 1.25 : 1);
   const dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
   if (k.proj && dd < 2.4){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), spd); return; }
-  if (dd > k.range - .05 || !sees){ moveToward(run, f, tgt.x, tgt.y, spd, {near: k.range*.8}); return; }
+  if (dd > k.range - .05 || !sees){
+    // close in on a free side of the target: a crowd surrounds rather than queues behind its own (and leaves gaps to move through)
+    if (!k.proj && sees && dd < 2.6 && !f.kit && (f.m || f.summoned) && !run.raid){ const [px, py] = flankPoint(run, f, tgt, Math.max(.7, k.range*.8)); moveToward(run, f, px, py, spd, {near: .12}); return; }
+    moveToward(run, f, tgt.x, tgt.y, spd, {near: k.range*.8}); return; }
   f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1;
   if (f.cd <= 0){ f.cd = k.rate*(fr ? .6 : 1)*(.9 + run.r()*.25);
     const dmg = roll(run, k.dmg)*f.scale*(f.kit ? enrageMul(f) * (f.shield > 0 ? 1.2 : 1) : 1);
@@ -720,9 +732,10 @@ function monsterAct(run, f, k, heroes, tgt){
     const dd = dist(f, tgt); if (allies.length && dd > k.range && dd < 3.4){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; return true; }
     if (allies.length && dd >= 3.4){ moveToward(run, f, tgt.x, tgt.y, k.speed, {near: 3.2}); return true; }
   }
-  if (f.role === 'summoner' && f.roleCD <= 0){ const mine = run.foes.filter(q => q.alive && q.summoned === f.id).length;
-    if (mine < 3){ f.roleCD = 10 + run.mr.range(0, 3); f.anim.cast = .7; const base = Object.assign({el: f.m.el, head: 0}, MINION[f.m.fam]);
-      for (let i = 0; i < 2 && mine + i < 3; i++){ const a = run.mr.range(0, 6.28), nx = f.x + Math.cos(a)*.8, ny = f.y + Math.sin(a)*.8;
+  // summons: two per summoner and four in a fight at most, so the heroes keep room to move (iq-m5-013)
+  if (f.role === 'summoner' && f.roleCD <= 0){ const mine = run.foes.filter(q => q.alive && q.summoned === f.id).length, all = run.foes.filter(q => q.alive && q.minion).length;
+    if (mine < 2 && all < 4){ f.roleCD = 10 + run.mr.range(0, 3); f.anim.cast = .7; const base = Object.assign({el: f.m.el, head: 0}, MINION[f.m.fam]);
+      for (let i = 0; i < 2 && mine + i < 2 && all + i < 4; i++){ const a = run.mr.range(0, 6.28), nx = f.x + Math.cos(a)*.8, ny = f.y + Math.sin(a)*.8;
         const sx = passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) ? nx : f.x, sy = sx === nx ? ny : f.y;
         const q = spawnMonster(run, 'front', sx, sy, f.room, f.scale, base); q.hp = q.maxHp = Math.round(q.maxHp*.35); q.k = Object.assign({}, q.k, {dmg: [q.k.dmg[0]*.45, q.k.dmg[1]*.45]});
         q.minion = true; q.summoned = f.id; q.aware = true; q.name = q.name.replace(/s$/, ''); }

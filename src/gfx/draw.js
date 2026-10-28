@@ -21,6 +21,7 @@ export function spr(g, n, x, y, flip, s){
 export function blit(g, n, x, y, s){ const m = META[n]; if (!m) return; const [sx, sy, w, h] = m; s = s || 1; g.drawImage(atlas, sx, sy, w, h, Math.round(x), Math.round(y), w*s, h*s); }
 export function nine(g, n, x, y, w, h, k){
   const [sx, sy, sw, sh] = META[n]; k = k || 5;
+  const MS = globalThis.__IQ_MEASURE; if (MS && n !== 'slate'){ if (y > MS.lim) MS.tail = true; else if (y + h > MS.max) MS.max = y + h; }
   const A = globalThis.__IQ_AUDIT; if (A && A.on) A.boxes.push({n, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h)});
   const cx = [0, k, sw - k, sw], dx = [x, x + k, x + w - k, x + w], cy = [0, k, sh - k, sh], dy = [y, y + k, y + h - k, y + h];
   for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++){

@@ -50,6 +50,7 @@ export function text(g, str, x, y, col, align, shadow){
   str = String(str); const w = textWidth(str, tight);
   x = Math.round(align === 'right' ? x - w : align === 'center' ? x - w/2 : x); y = Math.round(y);
   // layout audit (tools/uiaudit.cjs): every string drawn, where, and any character the font lacks
+  const MS = globalThis.__IQ_MEASURE; if (MS){ if (y > MS.lim) MS.tail = true; else if (y + 8 > MS.max) MS.max = y + 8; }      // a sheet being measured (hud.js)
   const A = globalThis.__IQ_AUDIT; if (A && A.on){ A.texts.push({str, x, y, w, h: 7, c: g.canvas && g.canvas.width}); for (const ch of str) if (!G[ch]) A.missing.add(ch); if (mw != null && w > mw) (A.cut = A.cut || []).push(str); }
   if (shadow !== false) draw(g, str, x, y + 1, shadow || 'rgba(8,4,2,.9)', tight);
   draw(g, str, x, y, col, tight);

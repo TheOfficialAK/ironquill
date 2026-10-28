@@ -106,6 +106,7 @@ export class HallMap {
   }
   /* bring the map in line with the guild: rebuild when rooms, the rank or the project change; a walker for everyone home */
   sync(g, away){
+    this.g = g;
     const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank]);
     if (key !== this.key){ this.key = key; this.L = buildHall(g); this.S = this.spots(); this.shots = []; for (const w of this.walkers.values()){ w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
     const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.shift = guardShift(g, hr, [...away]);
@@ -173,6 +174,15 @@ export class HallMap {
   /* daylight in the hall by the hour; the vault level is always dark */
   ambient(){ if (this.below) return 'rgb(84,78,102)'; const hr = this.hour || 12, k = hr >= 7 && hr < 18 ? 1 : hr >= 5 && hr < 7 ? (hr - 5)/2 : hr >= 18 && hr < 21 ? 1 - (hr - 18)/3 : 0;
     const mix = (a, b) => Math.round(a + (b - a)*k); return `rgb(${mix(78, 196)},${mix(72, 184)},${mix(102, 164)})`; }
+  /* the relics on display, each on a podium: in the Trophy hall once it is built, else along the great hall's dais */
+  podiumSpots(){
+    const L = this.L, g = this.g; if (!g || !g.relics || !(g.relics.shown || []).length) return [];
+    const d = L.d, taken = new Set(d.props.map(p => Math.floor(p.y)*d.W + Math.floor(p.x))), room = (g.rooms || {}).trophy && L.rooms.trophy ? L.rooms.trophy : L.rooms.great, out = [];
+    const free = (c, r) => c > room.x && c < room.x + room.w - 1 && r > room.y && r < room.y + room.h - 1 && !taken.has(r*d.W + c) && d.tiles[r*d.W + c] === 1;
+    for (let r = room.y + 1; r < room.y + room.h - 1 && out.length < g.relics.shown.length; r += 2)
+      for (let c = room.x + 1; c < room.x + room.w - 1 && out.length < g.relics.shown.length; c += 2) if (free(c, r)) out.push({id: g.relics.shown[out.length], x: c + .5, y: r + .5});
+    return out;
+  }
   /* the stand-in run the world view draws */
   view(focus){
     const L = this.L, heroes = [...this.walkers.values()], d = L.d;
@@ -180,7 +190,7 @@ export class HallMap {
     if (focus && L.rooms[focus]){ const r = L.rooms[focus]; this.cam = [r.x + r.w/2, r.y + r.h/2]; }
     this.below = this.cam[0] >= d.raid.zoneX;
     const tags = Object.values(L.rooms).filter(r => r.max).map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: r.x + r.w/2, y: r.y}));
-    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, ambient: this.ambient()};
+    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, ambient: this.ambient(), relics: this.podiumSpots()};
   }
   /* go down to the vault level, or back up to the hall */
   toggleBelow(){ const L = this.L; if (!L) return; const d = L.d, below = this.cam && this.cam[0] >= d.raid.zoneX;

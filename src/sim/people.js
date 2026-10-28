@@ -9,7 +9,7 @@ export const TRAITS = {
   curious:   ['Curious', 'Stops for every chest, shelf and loose stone.'],
   greedy:    ['Greedy', 'Loves gold and good loot; may skim when guarding.'],
   loyal:     ['Loyal', 'Bonds grow faster; never leaves a post.'],
-  vigilant:  ['Vigilant', '+2 to perception checks.'],
+  vigilant:  ['Vigilant', 'Better at spotting traps and hidden things.'],
   lazy:      ['Lazy', 'Searches slowly and slacks on building work.'],
   strong:    ['Strong', '+5% health; builds quickly.'],
   pious:     ['Pious', 'Heals 5% more; keeps calm in the dark.'],
@@ -68,7 +68,7 @@ export function bondEvent(run, a, b, d){
 /* milestone perks, one every 10 levels: [name, stat, amount, what it does]. The hero picks; their traits lean the choice. */
 export const PERKS = {
   ironhide:  ['Iron Hide', 'hp', .06, '+6% health'],
-  keen:      ['Keen Eyes', 'spot', 1, '+1 to perception checks'],
+  keen:      ['Keen Eyes', 'spot', 1, 'A little better at spotting traps and hidden things'],
   secondwind:['Second Wind', 'potion', .15, 'Potions heal 15% more'],
   steady:    ['Steady Hands', 'crit', .05, '+5% critical chance'],
   devoted:   ['Devoted', 'heal', .06, '+6% healing done'],
@@ -76,7 +76,7 @@ export const PERKS = {
   thick:     ['Thick Skin', 'armour', .03, '+3% armour'],
   quick:     ['Quick Study', 'cdr', .05, 'Abilities recover 5% faster'],
   fleet:     ['Fleet', 'move', .04, '+4% movement speed'],
-  stubborn:  ['Stubborn', 'save', 1, '+1 to saving throws'],
+  stubborn:  ['Stubborn', 'save', 1, 'A little better at shrugging off harmful spells and traps'],
   giant:     ['Giant-killer', 'boss', .06, '+6% damage to bosses'],
   faith:     ['Warden\'s Faith', 'ward', .08, 'Wards hold 8% more'],
   thirst:    ['Bloodthirst', 'leech', .012, '1.2% of damage dealt heals you'],

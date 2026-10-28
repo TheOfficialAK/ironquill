@@ -19,7 +19,7 @@ const M = (scrap, dust, essence, ember) => ({scrap, dust, essence, ember});
 export const ROOMS = {
   barracks: {name: 'Barracks', what: 'Beds for heroes', eff: t => `Room for ${[4, 6, 8, 10][t]} heroes`, cost: [[500, M(10, 0, 0, 0), 2], [1400, M(20, 6, 0, 0), 4], [3200, M(30, 12, 4, 0), 8]]},
   tavern: {name: 'Tavern', what: 'Recruits and a warm fire', eff: t => t ? `${t + 1} recruits on offer, new faces every ${[0, 3, 2.5, 2][t]} days; resting heroes cheer up faster` : 'No recruits yet', cost: [[400, M(8, 0, 0, 0), 2], [1200, M(16, 4, 0, 0), 4], [3000, M(24, 10, 3, 0), 7]]},
-  infirmary: {name: 'Infirmary', what: 'Wounds mend here', eff: t => `Wounded heroes recover in ${[2, 1.4, 1, .7][t]} days`, cost: [[600, M(6, 4, 0, 0), 3], [1600, M(12, 10, 2, 0), 5], [3600, M(20, 16, 6, 1), 8]]},
+  infirmary: {name: 'Infirmary', what: 'Wounds mend here', eff: t => `Wounded heroes recover in ${MEND[t] === 1 ? 'a day' : Math.round(MEND[t]*24) + ' hours'}`, cost: [[600, M(6, 4, 0, 0), 3], [1600, M(12, 10, 2, 0), 5], [3600, M(20, 16, 6, 1), 8]]},
   yard: {name: 'Training yard', what: 'Heroes at home sharpen up', eff: t => t ? `Heroes training at home gain acumen (+${[0, .002, .0035, .005][t]} a day) and ${[0, 2, 4, 6][t]}% of a contract's XP a day` : 'Heroes at home only rest', cost: [[700, M(14, 0, 0, 0), 3], [1800, M(24, 6, 0, 0), 5], [4000, M(36, 12, 4, 0), 9]]},
   archive: {name: 'Archive', what: 'Notes on every boss', eff: t => t ? `Heroes at home learn ${[0, 25, 50, 75][t]}% of what the party learned of each boss` : 'Lessons stay with the heroes who were there', cost: [[800, M(4, 8, 0, 0), 3], [2000, M(8, 16, 3, 0), 6], [4400, M(12, 24, 8, 1), 9]]},
   forge: {name: 'Forge', what: 'Salvage and crafting', eff: t => t ? `Salvage gives ${[0, 25, 50, 75][t]}% more materials. ${['', 'Temper gear and fuse gems', 'Also reforge and cut sockets', 'Also forge new pieces'][t]}` : 'Plain salvage only', cost: [[700, M(16, 2, 0, 0), 3], [1900, M(28, 8, 2, 0), 5], [4200, M(40, 14, 6, 2), 9]]},
@@ -27,7 +27,7 @@ export const ROOMS = {
   vault: {name: 'Treasure room', what: 'The stash and the coffers', eff: t => t ? `${VAULT_LV[t]}: the stash holds ${STASH[t]} items, ${lockSlotsAt(t)} lock slots, a safe gold reserve. ${VAULT_DEF[t]}` : `A plain store room: the stash holds ${STASH[0]} items, ${lockSlotsAt(0)} lock slots, no safe reserve and nothing to slow a raider`,
     cost: [[900, M(20, 0, 0, 0), 3], [2200, M(30, 8, 2, 0), 6], [4800, M(44, 16, 6, 2), 10], [9600, M(60, 24, 10, 4), 12], [18000, M(80, 36, 16, 8), 14]]},
   maproom: {name: 'Map Room', what: 'Charts the realm', eff: t => `Sites up to Grade ${roman([2, 4, 6, 8][t])} are charted`, cost: [[1500, M(12, 8, 0, 0), 4], [9000, M(30, 24, 6, 0), 7], [40000, M(60, 50, 20, 6), 10]]},
-  trophy: {name: 'Trophy hall', what: 'Boss trophies on the walls', eff: t => t ? `Each boss trophy lifts everyone's resting mood (${[0, 3, 5, 8][t]}% each)` : 'Trophies gather dust in a corner', cost: [[800, M(10, 4, 0, 0), 3], [2000, M(16, 8, 2, 0), 5], [4400, M(24, 14, 6, 2), 9]]}
+  trophy: {name: 'Trophy hall', what: 'Boss trophies on the walls', eff: t => (t ? `Each boss trophy lifts everyone's resting mood (${[0, 3, 5, 8][t]}% each)` : 'Trophies gather dust in a corner') + `; ${2 + 2*t} relic podiums`, cost: [[800, M(10, 4, 0, 0), 3], [2000, M(16, 8, 2, 0), 5], [4400, M(24, 14, 6, 2), 9]]}
 };
 /* the treasure room's five levels (the plan's table): what each holds and what stands in a raider's way */
 export const VAULT_LV = ['Store room', 'Strongroom', 'Vault', 'Warded vault', 'Labyrinth', 'Deep vault'];
@@ -38,6 +38,8 @@ const STASH = [60, 80, 100, 120, 140, 160];
 export const lockSlotsAt = t => Math.max(2, 2*t);
 /* rooms go to tier 3; the treasure room to level 5 */
 export const maxTier = id => ROOMS[id].cost.length;
+/* how long a wound keeps a hero out, in in-game days, by Infirmary tier: a day at most (the user's rule, 28 Oct) */
+export const MEND = [1, .75, .55, .4];
 export const ROOM_ORDER = ['barracks', 'tavern', 'infirmary', 'yard', 'archive', 'forge', 'chapel', 'vault', 'trophy', 'maproom'];
 export const rosterCap = g => [4, 6, 8, 10][g.rooms.barracks || 0];
 export const stashCap = g => STASH[g.rooms.vault || 0];
@@ -49,7 +51,7 @@ export const OBJECTIVES = {
   flawless: {text: 'Beat a lieutenant with nobody falling', test: s => s.flawless >= 1},
   warden:   {text: 'Defeat the Bone Warden', test: s => s.warden},
   slay:     {text: 'Slay 150 foes in one contract', test: s => s.slain >= 150},
-  saints:   {text: 'Roll three natural 20s in one contract', test: s => s.nat20 >= 3}
+  saints:   {text: 'Have three perfect strokes of luck in one contract', test: s => s.nat20 >= 3}
 };
 /* each room's perk for completing a perk objective */
 export const PERKS = {barracks: 'One extra bed (+1 hero)', tavern: 'Recruits arrive a little sharper (+0.04 acumen)', infirmary: 'Wounds mend 20% faster',

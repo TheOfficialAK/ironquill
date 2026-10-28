@@ -11,10 +11,13 @@ import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
 import { directorRoster, championSpec } from './monsters.js';
 import { offerMaster } from './forge.js';
+import { relicPower } from './relics.js';
 import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName } from './company.js';
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 const REST = {Push: 1, Balanced: 2.5, Protect: 5};
+/* how much of the walk home a camp rest stands in for (tuned so the Company's contracts a day match iq-m5-011's) */
+export const CAMP_TUNE = {k: 1};
 
 /* the options a contract at this site runs with */
 export function contractOpts(g, site, entK){
@@ -33,9 +36,20 @@ export const visitSeed = (g, site, k) => hashSeed(site.id, k || 0, (g.realm.site
 /* the Company as it can set out now (fit members and stand-ins), or null with the reason */
 function fieldable(g){
   const P = companyParty(g), names = P.names, H = n => g.heroes[n];
-  if (!names.some(n => H(n).cls === 'knight') || !names.some(n => H(n).cls === 'cleric')) return {names: null, why: 'waits for a knight and a cleric to be fit again'};
-  if (names.length < 3) return {names: null, why: 'waits for enough heroes to be fit'};
+  const lack = ['knight', 'cleric'].filter(c => !names.some(n => H(n).cls === c));
+  if (lack.length) return {names: null, why: waitWhy(g, lack)};
+  if (names.length < 3){ const hurt = fixCompany(g).members.filter(n => H(n) && injured(g, H(n)));
+    return {names: null, why: hurt.length ? `waits for ${listNames(hurt)} to mend (nobody else is free to stand in)` : 'waits for a third hero to be free'}; }
   return {names, stand: P.stand};
+}
+/* why the Company cannot set out without a knight or a cleric, in words that fit: who is mending, or that nobody of
+   that calling is free */
+function waitWhy(g, lack){
+  const C = fixCompany(g), parts = lack.map(cls => { const m = C.members.find(n => g.heroes[n] && g.heroes[n].cls === cls && injured(g, g.heroes[n]));
+    if (m) return {who: m, cls, mend: true}; const any = Object.entries(g.heroes).find(([, h]) => h.cls === cls && injured(g, h)); return {who: any ? any[0] : null, cls, mend: !!any}; });
+  const mend = parts.filter(p => p.mend), none = parts.filter(p => !p.mend);
+  const a = mend.length ? `waits for ${listNames(mend.map(p => p.who))} to mend` : '', b = none.length ? `has no ${listNames(none.map(p => p.cls))} free` : '';
+  return `${[a, b].filter(Boolean).join(' and ')} (it needs a knight and a cleric to set out)`;
 }
 /* a line in the feed for each stand-in, the first time they step in */
 function standLines(g, T, stand){
@@ -89,7 +103,7 @@ export function tripStep(g){
     if (T.phase === 'out' && T.kind !== 'move'){ T.phase = 'delve'; T.at = g.clock; return 'delve'; }
     // arrived at the hall or Greywater (or home from an old walk back): rest there
     const place = T.phase === 'back' ? 'hall' : T.dest;
-    Object.assign(T, {phase: 'home', place, readyAt: g.clock + REST[g.charter.care || 'Balanced']*HOUR, why: `rests at ${placeName(place)}`});
+    Object.assign(T, {phase: 'home', place, readyAt: g.clock + REST[g.charter.care || 'Balanced']*HOUR*(1 - relicPower(g, 'rest')), why: `rests at ${placeName(place)}`});
     if (place === 'hall') fixCompany(g).since = 0;
     note(g, `The Company is at ${placeName(place)}.`);
     return 'home';
@@ -104,7 +118,10 @@ export function tripBack(g){
   T.party = T.party.filter(n => g.heroes[n] && !injured(g, g.heroes[n]));
   if (hurt.length) R.feed.push({day: dayNo(g), text: `${listNames(hurt)} ${hurt.length > 1 ? 'are' : 'is'} sent home to the hall to mend.`});
   C.since = (C.since || 0) + 1;
-  Object.assign(T, {phase: 'home', place: site.id, readyAt: g.clock + REST[g.charter.care || 'Balanced']*HOUR, why: `camps at ${site.name}`, events: [], mods: {}});
+  // a camp rest is longer than one at the hall (wounds dressed in the field, gear mended, the dead buried): about as long as
+  // the old walk home took, so the Company's pace (and the guild's gold) stays what it was before it camped (iq-m5-013)
+  const campH = REST[g.charter.care || 'Balanced'] + CAMP_TUNE.k * legHours(g, pathBetween(site.id, 'hall'));
+  Object.assign(T, {phase: 'home', place: site.id, readyAt: g.clock + campH*HOUR*(1 - relicPower(g, 'rest')), why: `camps at ${site.name}`, events: [], mods: {}});
 }
 /* what happens on the road */
 function roadEvent(g, T, e){

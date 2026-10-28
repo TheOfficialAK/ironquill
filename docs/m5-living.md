@@ -341,15 +341,59 @@ other hero on party duty serves in an autonomous **squad**.
 - **Saves:** an old save's trip finishes as before (a walk home ends at the hall); the Company is seeded from the
   founders, else the highest-level heroes.
 
+## Feedback pass (iq-m5-013, the user's 13 points, 28 Oct)
+- **Gold as before:** squads keep most of their takings as their own pay and upkeep and hand the guild a tenth
+  (`SQ_TUNE.share` .1, raised by the Banner of the First Company), and a camp rest stands in for the old walk home
+  (`CAMP_TUNE.k` 1: rest + the hours back to the hall), so the Company's contracts a day match iq-m5-011. Measured over
+  20 in-game days with 10 heroes (3 seeds): iq-m5-011 about 1,010 gold a day, now about 1,030. Renown still comes from
+  squads in full (about 1.8× the old pace); flagged to the user.
+- **Pinch zoom follows the fingers:** the map zooms about the point between them and moves with them; letting go eases
+  to a crisp step about the same point; double tap zooms about the tap. Fixed: a finger the browser took over
+  (`pointercancel`) was never forgotten, so a later one-finger swipe read as a pinch (zooming instead of panning).
+- **Sheets fit their content:** every sheet is drawn once out of sight to measure it (`measureSheet`, the
+  `__IQ_MEASURE` hook in `font.js`/`draw.js`), then sits at the bottom of the screen only as tall as it needs, with a
+  BACK/CLOSE bar under it (`sheetFoot`; BACK leaves a choice made inside the sheet first). One taller than the room
+  fills the screen as before. The stash, the dungeon hero sheet, the map and the log always fill it.
+- **Heroes page:** traits moved to the hero's own page (`ghero`: level and progress, job, squad or Company, what
+  they are doing, traits with what they mean, mood, closest bonds, gear). The list shows level with a progress bar,
+  gear strength and what each hero is doing now. Jobs are picked from a list with what each does (was: tap to cycle).
+- **Stash rule:** anything no hero could use as an upgrade now or within five levels is sold or salvaged by the
+  Purse straight away (`clearStash`); locked pieces stay.
+- **Relics (`sim/relics.js`, `view/relicart.js`):** 12 one-of-a-kind relics, each with a guild-wide power while on a
+  podium (the user's pick: display only): faster mending, +6% gold, +6% renown, +5% against a family, +4% home
+  advantage, shorter rests, a slower Cult, more salvage, a bigger squad share, more monster loot. A boss win (from
+  Grade II, more at higher grades), a champion slain or a named monster slain may turn one up; never a sure thing.
+  2 podiums, +2 per Trophy hall tier; the rest wait in the vault. The five strongest rival guilds start with one each
+  (worth raiding in M6). Raiders who get in carry off a displayed relic half the time (the Cult keeps what it takes).
+  Podiums glow in the Trophy hall (or along the great hall's dais); RELICS on the stash screen opens the relics sheet.
+- **Plain-English dice:** the tags over heroes say SPOTTED IT, SHARP EYES!, RESISTS: HALF HURT, LUCKY! SHRUGS IT
+  OFF, CAUGHT or UNLUCKY! TAKES IT ALL; traits, affixes and uniques describe luck in words.
+- **Summons:** two per summoner and four in a fight at most; built monsters and summoned things close in on a free
+  side of their target instead of queueing behind each other (`flankPoint`), leaving gaps for heroes to move. Bigger
+  arenas for crowded fights come with M6's giant bosses (dungeon generation unchanged so far).
+- **Wounds:** a day at most (`MEND` in `hall.js`: 1, 0.75, 0.55, 0.4 days by Infirmary tier). Raid wounds on guards
+  keep the plan's "out for days".
+- **Copy:** the Company's waits name who is mending or which calling is missing; road events, gems and fall-backs say
+  the Company (squads' lines are renamed to the squad); the Steward's board uses the Company and the player's pick.
+- **Rank, gold and renown** moved from the realm card to the Guild screen (rank with its bar and what the next rank
+  needs; tap the rank for the guild rankings and the full requirement).
+- **Greywater's roofs** on the realm map were drawn point-down; now they are proper gables.
+- **3D look:** mockups only, for the user to choose (https://claude.ai/artifact/3xufFmr33KWkTZ9WMZNCn1): A shadows,
+  B + rim light, C + wall height, tile bevels and light pools (recommended). Nothing in the game changed yet.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).
-3. **Skills and skill books (iq-m5-013):** about 10 skills per class, 4 equipped; learned at levels and from skill
+3. **Skills and skill books (iq-m5-014):** about 10 skills per class, 4 equipped; learned at levels and from skill
    books found by chance (rare events, caches, champions, master trainers).
-4. **The bigger world (iq-m5-014, the user's order, 27 Oct):** more main cities, new places appearing over time, a
+4. **The bigger world (iq-m5-015, the user's order, 27 Oct):** more main cities, new places appearing over time, a
    much larger map (Witcher 3-sized and more), every place richly detailed with NPCs and other guilds.
 5. **The balance harness** over 60 days, with the Company, squads and gold sinks (squad Bestiary share, pace).
-6. **After the end game** (later, after M6): a new realm at a higher tier (the old Company become Legends), endless
+6. **M6 (decided 28 Oct):** raiding rival halls (their relics are the prize), and giant bosses: after a cleared
+   dungeon a massive boss may wait in the next room, and the player decides whether the Company takes it on alone, calls
+   guild squads as backup, or enlists other guilds; world bosses appear at random on the map. The monster builder makes
+   them unique (right size and scale, their own skills), never just a bigger regular monster; arenas grow to fit.
+7. **After the end game** (later, after M6): a new realm at a higher tier (the old Company become Legends), endless
    Ascension ranks after level 100, and Dynasty (heroes age and retire; heirs inherit). End-game prerequisites to
    define: rank S, every site and the Crypt's Deathmark cleared, every Bestiary chapter, the Cult broken, every house
    Sworn, a Company hero at level 100.

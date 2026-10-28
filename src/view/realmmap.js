@@ -97,8 +97,10 @@ function reeds(g, x, y){ for (let k = 0; k < 3; k++){ const c = k === 1 ? '#8a9a
 function house(g, x, y, roof, w){
   w = w || 7; const o = P.out;
   rect(g, x - 1, y - 6, w + 2, 7, o); rect(g, x, y - 5, w, 5, P.wall[1]); rect(g, x, y - 5, w, 1, P.wall[2]); rect(g, x + 2, y - 3, 2, 3, '#4a2e1a');
-  for (let k = 0; k < 4; k++) rect(g, x - 1 + k, y - 9 + k - 1, w + 2 - k*2, 1, k === 0 ? o : roof[k > 1 ? 2 : 1]);
-  rect(g, x - 1, y - 6, w + 2, 1, roof[0]);
+  // the roof: widest at the eaves, narrowing to the ridge, outlined
+  for (let k = 0; k < 4; k++){ rect(g, x - 2 + k, y - 7 - k, w + 4 - k*2, 1, o); rect(g, x - 1 + k, y - 7 - k, w + 2 - k*2, 1, roof[k < 2 ? 1 : 2]); }
+  rect(g, x + 2, y - 11, Math.max(1, w - 4), 1, o);
+  rect(g, x - 2, y - 6, w + 4, 1, roof[0]);
 }
 
 /* ---------------------------------------------------------------- the painted map */

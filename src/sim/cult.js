@@ -8,6 +8,7 @@ import { rng, hashSeed } from './rng.js';
 import { SITES, dayNo, DAY, HOUR, rankIndex } from './realm.js';
 import { guildLevel } from './hall.js';
 import { addRep, HOUSES } from './houses.js';
+import { relicPower } from './relics.js';
 
 export const CULT = {name: 'the Ashen Cult', cols: ['#3a0e0e', '#ff7a3a']};
 export const CULT_AT = {roads: 40, prices: 70, gathers: 90, assault: 100};
@@ -35,7 +36,7 @@ export function cultDay(g){
   const stirring = SITES.filter(s => s.grade >= 3 && R.sites[s.id] && R.sites[s.id].state === 'charted' && (R.sites[s.id].grown || 0) > 0).length;
   const rivalWork = R.rivals ? Math.min(.8, R.rivals.list.filter(q => q.alive && q.best >= 3).length * .06) : 0;      // other guilds fight it too
   // the guild's renown draws the Cult's eye: slow while the guild is small, faster as it rises
-  shiftThreat(g, 1.2 + .35*rankIndex(R.rank) + .5*stirring - rivalWork, 'day');
+  { const rise = 1.2 + .35*rankIndex(R.rank) + .5*stirring - rivalWork; shiftThreat(g, rise > 0 ? rise*(1 - relicPower(g, 'cult')) : rise, 'day'); }      // the Cinderfield Brand slows it
   C.log.push({day, t: C.threat}); if (C.log.length > 30) C.log.shift();
   // at the top of the meter the assault is planned (it waits out any raid already coming and the guild's protection)
   const RD = R.raids; if (C.threat >= CULT_AT.assault && RD && !RD.plan && !RD.live && (g.clock || 0) >= (RD.protectUntil || 0)){

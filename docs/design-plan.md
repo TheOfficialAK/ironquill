@@ -647,6 +647,11 @@ Alastair confirmed these on 24 Oct 2026.
 | Company journey control | Pick the next stop: whenever the Company is not in a dungeon, the player can name any charted site, Greywater or the hall as its next stop; without a pick the Steward chooses. The Company travels site to site and camps or rests in town, going home when the hall needs it, someone is hurt or it has been out a while (27 Oct). |
 | Squads | Every party-duty hero outside the Company serves in an autonomous squad of 3–4 under a leader (up to 1 + Barracks tier squads). Squads take their own contracts (a touch under their level, never a Deathmark), settled by the summary model; they pay the guild, their kills count half towards the Bestiary, and threats or CALL HOME bring them back (iq-m5-012, 27 Oct). |
 | The bigger world | Its own step after skills (iq-m5-014): more main cities, new places appearing over time, a much larger map (27 Oct). |
+| Relics | One-of-a-kind relics with guild-wide powers, on only while on a podium (display only). Rare and never guaranteed: a boss, champion or named monster may carry one. Raiders can steal them; rival guilds hold relics too, which makes raiding them worth the risk (28 Oct). |
+| Stash | The stash keeps relics and pieces that are an upgrade for some hero; everything else is sold at market or salvaged for materials (28 Oct). |
+| Giant and world bosses | M6: after a cleared dungeon a massive boss may wait in the next room; the player decides whether the Company takes it alone, calls guild squads as backup, or enlists other guilds. World bosses appear at random. The monster builder makes them unique in size, scale and skills, never a bigger regular monster (28 Oct). |
+| Pace and wounds | The guild's gold grows at the pre-squad pace (squads keep most of their takings); wounds last a day at most (28 Oct). |
+| Dice in plain English | Luck is shown in words ("Lucky! Shrugs it off", "Spotted it"), never as D&D terms (28 Oct). |
 | Zoom and motion | Pinch zoom on every view: dungeon, hall and town 1–3×, realm map 1–4× (starts at 2×), each scene keeping its own; smooth while pinching, easing to a crisp whole-pixel step on release; double tap toggles 2×. Sheets slide and fade in, tabs soften in, scenes fade through dark (iq-m5-011, 27 Oct). |
 
 | Decision | Confirmed |
