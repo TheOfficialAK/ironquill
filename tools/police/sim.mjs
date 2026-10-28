@@ -17,6 +17,25 @@ export function lineFaults(text){
   if (/\b(\w+) \1\b/i.test(t) && !/\b(ha|heh|ho|no|go|very|so|again|tap|knock|hee|aye|yes|well|hm|on|very|bye|now|run|back|enough|that|had|mine)\b \1/i.test(t)) out.push('a doubled word');
   return out; }
 
+/* a fresh guild played hour by hour exactly as time away plays it: {g, advance(secs), M} (M: modules) */
+export async function player(seed){
+  const M = {}; for (const [k, f] of Object.entries({G: 'guild', H: 'hall', Tr: 'trip', Re: 'realm', Aw: 'away', To: 'town', Ri: 'rivals', Li: 'life', Ch: 'changes', Va: 'vault', Fo: 'forge', Ho: 'houses', Cu: 'cult', Na: 'names', Co: 'company', Sq: 'squads', Rl: 'relics', Ct: 'continuity', It: 'items', A: 'arcs'})) M[k] = await imp(`src/sim/${f}.js`);
+  const {G, H, Tr, Re, Aw, To, Ri, Li, Ch, Va, Fo, Ho, Cu, Na, Co, Sq, Rl, Ct} = M, { HOUR, dayNo, siteById } = Re;
+  const g = G.newGuild(); g.realm.seed = seed; const know = {}, hooks = {delve: [], settled: []};
+  const advance = secs => {
+    H.tickHall(g, secs, Co.awayNames(g));
+    const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; Re.realmDay(g); To.townDay(g); Va.vaultDay(g); Fo.forgeDay(g); Ho.housesDay(g); Cu.cultDay(g); Ch.worldDay(g); }
+    const hr = Math.floor(g.clock / HOUR); if (g.realm.lastHour == null) g.realm.lastHour = hr - 1;
+    for (let i = 0; g.realm.lastHour < hr && i < 48; i++){ g.realm.lastHour++; Co.fixCompany(g); Rl.fixRelics(g); Rl.seedRivalRelics(g); Sq.squadsHour(g, know); Li.lifeHour(g); Ch.postHour(g, it => G.addToStash(g, it));
+      Ri.rivalsHour(g); Ri.wallHour(g); Va.raidHour(g, g.realm.lastHour, Co.awayNames(g)); Ho.housesHour(g, Co.awayNames(g)); }
+    Na.nameRivals(g);
+    if (g.realm.request && g.clock > g.realm.request.until) Ri.answerRequest(g, Ri.charterAnswer(g), it => G.addToStash(g, it), () => null);
+    for (let i = 0; i < 4; i++){ const r = Tr.tripStep(g); if (!r) break;
+      if (r === 'delve'){ const T = g.realm.trip, site = siteById(T.site), o = Tr.contractOpts(g, site), gs = G.startOf(g, site, T.party);
+        for (const f of hooks.delve) f(T);
+        const S = Aw.resolveContract(gs, o, T.seed, know); S.ropts = o; H.tickHall(g, S.t, T.party); G.settle(g, S); for (const f of hooks.settled) f(S); Tr.tripBack(g); } } };
+  return {g, advance, M, hooks}; }
+
 export async function guilds(opts){
   const N = opts.guilds || 4, DAYS = opts.days || 30, out = [];
   const [G, H, Tr, Re, Aw, To, Ri, Li, Ch, Va, Fo, Ho, Cu, Na, Co, Sq, Rl, Ct, It] = await Promise.all(['src/sim/guild.js', 'src/sim/hall.js', 'src/sim/trip.js', 'src/sim/realm.js', 'src/sim/away.js', 'src/sim/town.js', 'src/sim/rivals.js', 'src/sim/life.js', 'src/sim/changes.js', 'src/sim/vault.js', 'src/sim/forge.js', 'src/sim/houses.js', 'src/sim/cult.js', 'src/sim/names.js', 'src/sim/company.js', 'src/sim/squads.js', 'src/sim/relics.js', 'src/sim/continuity.js', 'src/sim/items.js'].map(imp));

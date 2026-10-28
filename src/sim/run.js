@@ -639,7 +639,7 @@ function hurt(run, src, tgt, amount, kind){
       if (tgt.caged){ const c = run.foes.find(q => q.id === tgt.caged); if (c) freeCage(run, c, false); }
       if (run.deathmark && cellRoom(run, tgt.x, tgt.y) === run.d.exit){ tgt.dead = true; logLine(run, `${tgt.name} has fallen in the Deathmark battle.`, 'bad'); }
       else logLine(run, run.raid || run.scene ? `${tgt.name} is down.` : `${tgt.name} is down: out for ${(run.mendDays || 1) >= 1 ? 'a day' : `${Math.round((run.mendDays || 1)*24)} hours`} once home.`, 'bad');
-      if (!standing(run).length && !run.raid && !run.scene){ run.state = 'lost'; run.endT = 3; logLine(run, 'The party is routed. The Steward calls the retreat.', 'bad'); }
+      if (!standing(run).length && !run.raid && !run.scene){ run.state = 'lost'; run.endT = 3; logLine(run, 'The last of the Company falls. The dark goes quiet.', 'bad'); run.allDown = true; }
     }
   }
 }
@@ -1625,6 +1625,8 @@ function finish(run){
   for (const n of run.notables){ if (n.k === 'boss') mem.push({text: `when we put down ${n.boss.replace(/^The /, 'the ')}`}); if (n.k === 'down') mem.push({text: `when ${n.who} went down on floor ${n.floor}`}); }
   if (run.state !== 'won') mem.push({text: `the retreat from ${the(run.name)}`});
   const bonds = Object.assign({}, run.bonds); for (const k in run.bondTalk || {}) bonds[k] = Math.max(-1, Math.min(1, (bonds[k] || 0) + run.bondTalk[k]));
+  // nobody left standing: who comes for them (the guild settles the cost, sim/guild.js rescue)
+  if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
   run.result = {won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name),
     gems: (run.gems || []).slice(),

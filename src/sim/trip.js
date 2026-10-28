@@ -175,7 +175,8 @@ export function tripBack(g){
   // a camp rest is longer than one at the hall (wounds dressed in the field, gear mended, the dead buried): about as long as
   // the old walk home took, so the Company's pace (and the guild's gold) stays what it was before it camped (iq-m5-013)
   const campH = REST[g.charter.care || 'Balanced'] + CAMP_TUNE.k * legHours(g, pathBetween(site.id, 'hall', g));
-  Object.assign(T, {phase: 'home', place: site.id, readyAt: g.clock + campH*HOUR*(1 - relicPower(g, 'rest')), why: `camps at ${site.name}`, events: [], mods: {}});
+  const resc = R.rescueHours || 0; R.rescueHours = 0;      // the hours before the bearers found them (sim/guild.js rescue)
+  Object.assign(T, {phase: 'home', place: site.id, readyAt: g.clock + (campH*(1 - relicPower(g, 'rest')) + resc)*HOUR, why: `camps at ${site.name}`, events: [], mods: {}});
 }
 /* set the Company on the road to a stop: party walks, carry are the wounded travelling with it */
 function moveTo(g, place, dest, party, carry, stand, why, asked){

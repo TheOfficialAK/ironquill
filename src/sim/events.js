@@ -296,6 +296,9 @@ function stageScenes(g, out, c, dest, r){
       for (const [n, f] of Object.entries(R.hp)) res.hpOf[n] = Math.round((1 - (1 - f)*.6)*100)/100;      // bandaged and walked off a little before the next stop
       hpStart = Object.assign({}, res.hpOf); }
     if (R.duelWon != null && E && E.ok && E.bad){ const q = R.duelWon ? E.ok : E.bad; res.text = q.text; res.fx = Object.assign({}, q.fx); delete res.fx.hp; res.luck = R.duelWon ? 1 : -1; e.detour = (res.fx.detour) || 0; }
+    // beaten on the road: nobody dies there; their attackers take what they can and go, and the Company comes to
+    if (R.lost){ res.fx = Object.assign({}, res.fx); res.fx.gold = (res.fx.gold || 0) - 1.2; res.fx.detour = (res.fx.detour || 0) + 1.5; res.luck = -1; e.detour = res.fx.detour;
+      res.text = res.text.replace(/\s*$/, '') + ' The whole Company went down; their attackers took what they could and left them. They came to an hour later, bruised and their purses lighter, and limped on.'; }
     e.won = !R.lost; });
 }
 /* space a journey's scenes so each finishes before the next begins, and before the Company arrives (span: the whole

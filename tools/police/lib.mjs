@@ -2,7 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 export const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
-export const SEV = {error: 0, warn: 1, info: 2};
+export const SEV = {error: 0, warn: 1, info: 2, idea: 3};
 /* a finding: sev error (a bug the player can meet) | warn (wrong, inconsistent or against a standing rule) | info (worth a look) */
 export const F = (sev, area, text, where, fix) => ({sev, area, text, where: where || '', fix: fix || ''});
 export function srcFiles(dir = 'src'){

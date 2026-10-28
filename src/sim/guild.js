@@ -20,6 +20,9 @@ import { fixForge, addGems } from './forge.js';
 import { fixHouses, addRep, houseOf, patronBonus } from './houses.js';
 import { fixCult, cultAfterContract } from './cult.js';
 import { nameRivals } from './names.js';
+import { rng, hashSeed } from './rng.js';
+import { PLACES } from './world.js';
+import { placePt } from './company.js';
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -84,6 +87,9 @@ export function settle(g, run){
   g.contracts = (g.contracts || 0) + 1;
   for (const m of R.memory || []) g.memory.push({text: m.text, n: g.contracts});
   if (g.memory.length > 30) g.memory.splice(0, g.memory.length - 30);
+  // the whole party down: nobody walks out on their own, so someone has to carry them out (the user, 28 Oct: "if heroes
+  // all get knocked out then we need to be logical on how they get transported back or out"); it costs, never for good
+  if (!R.won && run.heroes.some(h => !h.dead) && run.heroes.every(h => h.downed || h.dead)) rescue(g, run);
   for (const it of run.items) intoStash(g, it);
   g.gold += run.result.gold;
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ g.gold += rg; run.result.gold += rg; }      // the Crown of the Low Kings
@@ -166,6 +172,29 @@ export function salvage(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return null;
   const y = salvageYield(g.stash[i]), f = (1 + .25*((g.rooms || {}).forge || 0) + .1*((g.perks || {}).forge || 0)) * (1 + relicPower(g, 'salvage')); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }
   g.stash.splice(i, 1); return y;
+}
+/* who carries a fallen party out, and what it costs: a rival party in the same dungeon (for a share of the haul), the
+   guild's own squad at the same site (for nothing), else bearers from the nearest village or town, sent in with litters
+   when the Company did not come out (a fee, part of what the party carried left behind, and hours before they are
+   found). Sets R.rescue, takes the fee from the haul first and the coffers after, and tells it in the feed. */
+export function rescue(g, run){
+  const R = run.result, site = siteById(run.site), r = rng(hashSeed('rescue', run.seed >>> 0)), grade = (site && site.grade) || 1, names = run.heroes.filter(h => !h.dead).map(h => h.name);
+  const who = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0], where = site ? site.name : 'the dungeon';
+  const squad = ((g.squads || {}).list || []).find(S => S.trip && S.trip.site === run.site && S.name !== run.squadName);
+  let by, text, fee = 0, left = 0, hours = 0;
+  if (run.rival && run.rival.name){ by = 'rival'; fee = Math.round(R.gold*.4); hours = 1;
+    text = `Every one of the Company fell in ${where}. Heroes of ${run.rival.name}, working the same halls, found ${who} where they lay and carried them out, keeping ${fee} gold of the haul for their trouble.`;
+    const q = ((g.realm.rivals || {}).list || []).find(z => z.name === run.rival.name); if (q) q.stand = Math.min(100, (q.stand || 0) + 5); }
+  else if (squad){ by = 'squad'; hours = 2; text = `Every one of the Company fell in ${where}. ${squad.name}, out on the same contract, went in after them and brought ${who} out on their shoulders.`; }
+  else { by = 'bearers'; const P = site ? PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair').map(p => { const [x, y] = placePt(p.id); return [p, Math.hypot(x - site.x, y - site.y)]; }).sort((a, b) => a[1] - b[1])[0] : null, town = P ? P[0].name : 'the nearest village';
+    fee = Math.round(Math.max(R.gold*.3, 12*(1 + grade)*grade)); hours = 4 + Math.round(r()*4);
+    const items = (run.items || []).slice().sort((a, b) => (a.power || 0) - (b.power || 0)); left = Math.floor(items.length/2);
+    if (left){ const drop = new Set(items.slice(0, left)); run.items = run.items.filter(it => !drop.has(it)); R.items = run.items.slice(); }
+    text = `Every one of the Company fell in ${where}. When they did not come out by nightfall, the Steward paid bearers from ${town} to go in with lanterns and litters; ${hours} hours later they carried ${who} out. The bearers' fee: ${fee} gold${left ? `, and ${left} piece${left > 1 ? 's' : ''} of loot left behind in the dark` : ''}.`; }
+  const fromHaul = Math.min(R.gold, fee); R.gold -= fromHaul; const fromCoffers = Math.min(g.gold, fee - fromHaul); g.gold -= fromCoffers;
+  R.rescue = {by, fee: fromHaul + fromCoffers, left, hours}; g.realm.rescueHours = hours;
+  g.realm.feed.push({day: dayNo(g), text, bad: true});
+  return R.rescue;
 }
 /* lock an item (safe from raiders and from the Steward's tidying) or unlock it; the treasure room has 2 lock slots per level */
 export function toggleLock(g, uid){ const it = g.stash.find(q => q.uid === uid); if (!it) return null;

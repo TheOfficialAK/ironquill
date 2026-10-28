@@ -1,4 +1,4 @@
-# Ironquill M5 Living World: what is built so far (27 Oct 2026, build iq-m5-004)
+# M5: the living world (what has been built, iq-m5-001 to iq-m5-030)
 
 The spec is in `m5-living-spec.md`, approved with the user's changes.
 
@@ -793,6 +793,13 @@ The user's asks: "more variety including tree types, town/guild hall/instance/du
 - **See-through (`world.js`).** Anything tall drawn in front of a hero or person of interest (the Company, rival heroes, a scene's people, foes in sight; not townsfolk, staff or animals) and covering them is drawn faint: trees, walls, props, buildings, 3D things.
 - **The Audit & Logic Policing Engine (`tools/police.mjs`, `tools/police/`).** Five layers (static, data, sim, live, tools). On its first runs it found and these were fixed: three story-arc road scenes keyed to the wrong arcs (never played); "into the The Quiet Bells" / "Bought the The Unwritten Page" (a third of the sites, relics and unique items start with "The": `sim/words.js` `the()`/`The()`); a quest line starting in lower case; a mage answer that always named Odrin; swapped-out gear left in the stash after the Steward fitted upgrades (now cleared at once); a stale code-map entry. `node tools/police.mjs --full` reports 0 errors.
 - Checks: police --full 0 errors (determinism 12 same, raids same and PASS, life replay same, UI audit clean), continuity no breaks, scenes no timeouts, at-level grades unchanged within noise.
+
+## A logical rescue, and the engines propose (iq-m5-030, 28 Oct)
+The user: "if heroes all get knocked out then we need to be logical on how they get transported back or out ... all the engines should not be reactive but always propose additions or improvements".
+- **Everyone down in a dungeon (`rescue` in `guild.js`, live runs and the summary model alike).** Nobody walks out alone: heroes of a rival party working the same halls carry them out and keep 40% of the haul; or the guild's squad on the same contract brings them out for nothing; else the Steward pays bearers from the nearest village or town to go in with lanterns and litters (a fee from the haul, then the coffers; the lesser half of what they carried left behind; 4 to 8 hours before they are found, added to the camp). The chronicle tells it ("The last of the Company falls. The dark goes quiet." ... "lantern light and voices"), the feed names who and what it cost. Wounds as usual (a day at most); nobody lost.
+- **Beaten on the road.** If the whole Company goes down in a road scene, their attackers take what they can (gold) and leave; they come to an hour later and limp on (a longer journey).
+- **The advisor (`tools/police/advise.mjs`, layer `advise`).** Plays three guilds for 60 days without player input and turns measurements into proposals: the Steward never builds or recruits; gold piles up; rank S is about 550 real days away; 15 of 70 road and street events never happen; street and town events are not played in the towns; supplies nobody uses; Ascended skills that can never be learned; stolen goods that can never be recovered; the end game's requirements untracked; routs and how they are rescued. Each is in `docs/police-report.md` with what to build.
+- Fixed: the Squads job was still called "Contracts job" on the squads tab; handoff inconsistencies (skill levels, the item power formula, raid wounds, travel times, round 2 status).
 
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).

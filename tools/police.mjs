@@ -13,6 +13,9 @@
 //            lines and the people they name, the journal, the continuity engine)
 //   live     real contracts and road scenes, tick by tick, with parties built to catch mislabelling (no founders; two
 //            heroes of one calling), every bubble and chronicle line read as the player reads it
+//   advise   the advisor: guilds played for two months, measured for what a player would feel (growth, idle hours,
+//            gold, the road to rank S, events never met, permanent losses, supplies and skills that do nothing), each
+//            finding a proposal of what to build or change (engines propose, not only react)
 //   tools    (with --full) the release checks: determinism, raid replays and pass bands, the life engine's replay,
 //            the UI audit (when the local server is up)
 //
@@ -26,6 +29,7 @@ import * as ST from './police/static.mjs';
 import * as DA from './police/data.mjs';
 import * as SI from './police/sim.mjs';
 import * as LI from './police/live.mjs';
+import * as AD from './police/advise.mjs';
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const only = val('only', null), quick = has('quick'), full = has('full');
@@ -34,6 +38,7 @@ const CHECKS = [
   ['data', 'events and scenes', () => DA.events()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()],
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
   ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
+  ['advise', 'proposals from play', () => AD.measure({guilds: quick ? 1 : 3, days: quick ? 30 : 60})],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
   const det = (sh('node tools/determinism.mjs').match(/same/g) || []).length; if (det !== 12) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times, not 12: a replay differs from the run it replays.`, 'tools/determinism.mjs'));
@@ -51,17 +56,17 @@ for (const [layer, name, fn] of CHECKS){
   const t = Date.now(); process.stdout.write(`${layer.padEnd(7)} ${name.padEnd(28)} `);
   let got; try { got = await fn(); } catch (e){ got = [F('error', 'police', `The check itself failed: ${e.message}`, String(e.stack).split('\n')[1] || '')]; }
   for (const f of got) f.layer = layer; all.push(...got); ran.push([layer, name, got.length]);
-  const c = s => got.filter(f => f.sev === s).length; console.log(`${c('error')} errors, ${c('warn')} warnings, ${c('info')} notes  (${((Date.now() - t)/1000).toFixed(1)} s)`); }
+  const c = s => got.filter(f => f.sev === s).length; console.log(`${c('error')} errors, ${c('warn')} warnings, ${c('info')} notes${c('idea') ? `, ${c('idea')} proposals` : ''}  (${((Date.now() - t)/1000).toFixed(1)} s)`); }
 all.sort((a, b) => SEV[a.sev] - SEV[b.sev] || a.area.localeCompare(b.area));
 const count = s => all.filter(f => f.sev === s).length, ver = (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/APP_VERSION = '([^']+)'/) || [])[1];
 const md = [`# Audit & Logic Policing Engine: report`, '', `Build \`${ver}\`, ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, ${((Date.now() - t0)/1000).toFixed(0)} s. Layers: ${[...new Set(ran.map(r => r[0]))].join(', ')}${quick ? ' (quick)' : ''}.`, '',
-  `**${count('error')} errors** (bugs a player can meet) · **${count('warn')} warnings** (wrong, inconsistent, or against a standing rule) · ${count('info')} notes.`, ''];
-for (const sev of ['error', 'warn', 'info']){ const L = all.filter(f => f.sev === sev); if (!L.length) continue;
-  md.push(`## ${({error: 'Errors', warn: 'Warnings', info: 'Notes'})[sev]}`, '');
+  `**${count('error')} errors** (bugs a player can meet) · **${count('warn')} warnings** (wrong, inconsistent, or against a standing rule) · ${count('info')} notes · ${count('idea')} proposals (what to build or change next).`, ''];
+for (const sev of ['error', 'warn', 'info', 'idea']){ const L = all.filter(f => f.sev === sev); if (!L.length) continue;
+  md.push(`## ${({error: 'Errors', warn: 'Warnings', info: 'Notes', idea: 'Proposals (the advisor)'})[sev]}`, '');
   for (const f of L) md.push(`- **${f.area}** · ${f.text.replace(/\n/g, ' ')}${f.where ? `  \n  _where:_ ${f.where}` : ''}${f.fix ? `  \n  _fix:_ ${f.fix}` : ''}`);
   md.push(''); }
 if (!all.length) md.push('Nothing found.');
 fs.writeFileSync(path.join(ROOT, 'docs/police-report.md'), md.join('\n') + '\n');
-console.log(`\n${count('error')} errors, ${count('warn')} warnings, ${count('info')} notes. Report: docs/police-report.md`);
-for (const f of all.filter(f => f.sev !== 'info').slice(0, 40)) console.log(`  ${f.sev.toUpperCase().padEnd(5)} ${f.area}: ${f.text.split('\n')[0].slice(0, 150)}${f.where ? `  [${f.where.slice(0, 80)}]` : ''}`);
+console.log(`\n${count('error')} errors, ${count('warn')} warnings, ${count('info')} notes, ${count('idea')} proposals. Report: docs/police-report.md`);
+for (const f of all.filter(f => f.sev !== 'info').slice(0, 60)) console.log(`  ${f.sev.toUpperCase().padEnd(5)} ${f.area}: ${f.text.split('\n')[0].slice(0, 150)}${f.where ? `  [${f.where.slice(0, 80)}]` : ''}`);
 if (count('error')) process.exitCode = 1;
