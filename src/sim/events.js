@@ -1,0 +1,338 @@
+/* The Events and Quest Engine, step 1 and 2 (round 2, signed off 28 Oct: "make everything more robust and detailed").
+   One library for everything that happens outside dungeons, and one director that paces it.
+
+   The library (EVENTS): every event says where it can happen (on the road, in the street, as a town's event of the
+   day), when (day or night, the weather), in what country (terrain, region, the kind of place and what it has), who
+   it needs (a class, a trait, the guild's rank, the Cult's threat, a rival guild), how often it is chosen (w), how
+   long before it may come again (cool, in days), and what it does: one outcome, weighted outcomes, or a test of a
+   hero's knack decided by the dice and told in plain words (SPOTTED IT, LUCKY, or not). Outcomes carry a line of
+   story and effects (fx) on the party, the guild, the place, a noble house, a rival, the Cult, the road ahead.
+
+   The director: an event is likelier after a quiet stretch (tension), the realm has busy days and quiet days (a
+   phase that turns every few days), nothing repeats before its cool-down and an event seen lately is less likely
+   again, each region leans to its own events, and the dangers grow with the guild's rank.
+
+   Entry points: roadEvents(g, dest, leg) when the Company sets out (fired along the way by fireRoad), streetEvent(...)
+   each hour the Company is in a place, townEvent(...) once a day for each known place. Seeded and deterministic. */
+import { rng, hashSeed } from './rng.js';
+import { dayNo, weatherAt, rankIndex, siteById, HOUR, DAY } from './realm.js';
+import { placeById, REGIONS } from './world.js';
+import { roadMult, shiftThreat } from './cult.js';
+import { HOUSES, addRep } from './houses.js';
+import { offerMaster } from './forge.js';
+import { gainBook } from './skills.js';
+import { traitsOf } from './people.js';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* ---------------------------------------------------------------- the library */
+export const EVENTS = [];
+const ev = o => { EVENTS.push(Object.assign({w: 1, cool: 2, tod: 'any'}, o)); };
+const CULT = g => (g.realm.cult && g.realm.cult.threat) || 0;
+const RIV = (g, f) => ((g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive && (!f || f(q)));
+const has = (c, s) => c.P && c.P.services && c.P.services.includes(s);
+const inParty = (c, cls) => c.party.some(n => (c.g.heroes[n] || {}).cls === cls);
+
+// ---- on the road (the eight that were there before, and thirty-four more)
+ev({id: 'ambush', at: 'road', w: 12, cool: 1, danger: true, say: 'Bandits! Swords out!',
+  out: c => ({text: c.cultOut ? 'Cultists ambush the Company on the road to {dest}. They are driven off, but not cleanly.' : 'Bandits jump the Company on the road to {dest}. They are seen off, but not cleanly.', fx: {hp: .85, mood: -.05}})});
+ev({id: 'shrine', at: 'road', w: 14, cool: 2, say: 'A shrine. Let us pray a moment.', out: {text: 'A wayside shrine on the road to {dest}. The Company stops to pray; spirits lift.', fx: {mood: .1}}});
+ev({id: 'pedlar', at: 'road', w: 14, cool: 2, say: 'Fresh draughts, cheap. Sold.', out: {text: 'A pedlar on the road sells the Company fresh draughts.', fx: {buyPot: 2}}});
+ev({id: 'lost', at: 'road', w: 8, cool: 3, say: 'This way, friend. The road is safe.', out: {text: 'The Company walks a lost traveller back to the road. Word gets around.', fx: {renown: 1}}});
+ev({id: 'bridge', at: 'road', w: 7, cool: 3, say: 'Bridge is out. Long way round.', out: {text: 'A bridge is washed out. The Company takes the long way round.', fx: {detour: 1.5}}});
+ev({id: 'rivals', at: 'road', w: 10, cool: 2, need: c => RIV(c.g).length > 0, say: 'Another guild. Keep walking.', out: {text: "Another guild's party passes, heading the other way. Nods are exchanged.", fx: {}}});
+ev({id: 'master', at: 'road', w: 3, cool: 6, need: c => (c.g.rooms || {}).forge && !(c.g.forge || {}).offer && ((c.g.forge || {}).masters || []).length < 4, say: 'A craftsman, travelling alone?',
+  out: {text: 'The Company shares a fire on the road to {dest} with a travelling craftsman.', fx: {master: 1}}});
+ev({id: 'book', at: 'road', w: 2, cool: 10, say: 'A skill book! Thank you, old one.', out: {text: 'An old hermit on the road to {dest} presses a worn book into the Company\'s hands.', fx: {book: 1}}});
+ev({id: 'shelter', at: 'road', w: 9, cool: 2, wx: ['storm', 'downpour', 'rain'], say: 'In here, quick, out of this.',
+  out: {text: 'Rain drives the Company into a farmer\'s barn on the road to {dest}. His family share their bread and their gossip.', fx: {detour: 1, mood: .04, rumour: 1}}});
+ev({id: 'mud', at: 'road', w: 8, cool: 2, wx: ['rain', 'downpour', 'drizzle'], say: 'Put your back into it!',
+  test: {who: ['knight'], trait: ['strong'], dc: 10, kind: 'luck'},
+  ok: {text: 'A carter\'s wagon sits to its axles in mud on the road to {dest}. {hero} sets a shoulder to it and it comes free with a sucking groan; the carter will tell the story for years.', fx: {renown: 1, mood: .03}},
+  bad: {text: 'A carter\'s wagon sits to its axles in mud. {hero} strains at it until both are coated, and in the end they unload it sack by sack.', fx: {detour: .6, mood: -.03}}});
+ev({id: 'wolves', at: 'road', w: 7, cool: 3, danger: true, terrain: ['peaks', 'farm'], region: ['frostspine', 'vellmarch'], tod: 'night', say: 'Eyes in the trees. Stay close.',
+  test: {who: ['ranger'], trait: ['vigilant'], dc: 11, kind: 'spot'},
+  ok: {text: 'SPOTTED IT! {hero} sees the wolves circling before they close and sends two arrows into the dark. The pack melts away.', fx: {mood: .04}},
+  bad: {text: 'A wolf pack shadows the Company through the night and darts in where the fire is thin. Bites, torn cloaks, little sleep.', fx: {hp: .9, mood: -.04}}});
+ev({id: 'wisps', at: 'road', w: 7, cool: 3, terrain: ['marsh'], region: ['gloamfen'], tod: 'night', say: 'Lights, out on the water...',
+  test: {who: ['mage', 'cleric'], trait: ['bookish', 'cautious'], dc: 11, kind: 'spot'},
+  ok: {text: 'SPOTTED IT! Pale lights bob over the fen. {hero} knows them for marsh-fire and keeps the Company on the causeway.', fx: {mood: .02}},
+  bad: {text: 'Pale lights bob over the fen and the Company follows them off the causeway. Dawn finds them thigh-deep and miles out of the way.', fx: {detour: 1.5, mood: -.05}}});
+ev({id: 'ashsquall', at: 'road', w: 7, cool: 2, terrain: ['ash'], region: ['cinder'], say: 'Cover your faces!', out: {text: 'An ash squall rolls down off the Cinder Reach. The Company walks blind with cloths over their mouths.', fx: {detour: .5, mood: -.02}}});
+ev({id: 'rockfall', at: 'road', w: 6, cool: 3, danger: true, terrain: ['peaks'], region: ['frostspine'], say: 'Back! The slope!',
+  test: {who: ['ranger'], trait: ['vigilant'], dc: 12, kind: 'spot'},
+  ok: {text: 'SPOTTED IT! {hero} hears the scree shift above the pass and pulls the Company back as the slope comes down where they would have been.', fx: {mood: .03}},
+  bad: {text: 'Rocks come down the pass ahead of the Company. Nobody is crushed, but the road is buried and they climb round it.', fx: {detour: 2, hp: .95}}});
+ev({id: 'toll', at: 'road', w: 6, cool: 3, region: ['heartland', 'vellmarch'], say: 'A toll? On this road?',
+  test: {who: ['knight'], trait: ['charming', 'proud'], dc: 12, kind: 'luck'},
+  ok: {text: 'A lordling\'s men have chained the road and want a toll. {hero} talks them round with the name of the guild, and the chain comes down for nothing.', fx: {mood: .03}},
+  bad: {text: 'A lordling\'s men have chained the road and want a toll. The Company pays rather than spill blood over coin.', fx: {gold: -.5}}});
+ev({id: 'deserters', at: 'road', w: 5, cool: 4, say: 'Here. Eat something.',
+  out: [[2, {text: 'Three half-starved deserters beg bread at the roadside. The Company feeds them and sends them on their way.', fx: {gold: -.2, renown: 1, mood: .03}}],
+        [1, {text: 'Three deserters beg bread at the roadside, then try for the packs. They are sent running with bruises.', fx: {mood: -.02}}]]});
+ev({id: 'escort', at: 'road', w: 6, cool: 3, say: 'We go your way. Stay close.', out: {text: 'A merchant\'s wagons ask to travel under the guild\'s banner as far as the next town, and pay well for it.', fx: {gold: 1, detour: .5}}});
+ev({id: 'pilgrims', at: 'road', w: 6, cool: 3, say: 'Walk with us a while.', need: c => inParty(c, 'cleric'),
+  out: {text: 'A band of pilgrims shares the road to {dest}. {cleric} leads them in the evening prayer, and the guild\'s name goes with them.', fx: {mood: .08, renown: 1}}});
+ev({id: 'hurtknight', at: 'road', w: 5, cool: 4, say: 'Easy. Let me see the wound.', need: c => inParty(c, 'cleric'),
+  out: {text: 'A knight of {house} lies by the road with a crossbow bolt in him. {cleric} draws it and binds him; his house will hear of it.', fx: {rep: 6}}});
+ev({id: 'chapel', at: 'road', w: 6, cool: 3, say: 'Someone hid something here.',
+  test: {who: ['ranger', 'mage'], trait: ['vigilant', 'curious'], dc: 12, kind: 'spot'},
+  ok: {text: 'SPOTTED IT! In a roofless chapel off the road, {hero} finds a loose flag in the floor and a smuggler\'s purse beneath it.', fx: {gold: 1.5}},
+  bad: {text: 'The Company searches a roofless chapel off the road and finds only owls.', fx: {}}});
+ev({id: 'hanged', at: 'road', w: 5, cool: 5, tod: 'night', terrain: ['farm', 'marsh'], say: 'Something is standing at the crossroads.', need: c => inParty(c, 'cleric'),
+  test: {who: ['cleric'], trait: ['pious'], dc: 11, kind: 'luck'},
+  ok: {text: 'At the gallows crossroads a hanged man\'s shade stands in the road. {hero} speaks the rite for the dead, and it bows its head and is gone.', fx: {renown: 2, mood: .05}},
+  bad: {text: 'At the gallows crossroads a hanged man\'s shade follows the Company until dawn. Nobody sleeps.', fx: {mood: -.08}}});
+ev({id: 'highwayman', at: 'road', w: 5, cool: 4, danger: true, say: 'Your best blade, then.',
+  test: {who: ['knight'], trait: ['strong', 'proud'], dc: 11, kind: 'luck'},
+  ok: {text: 'A masked highwayman challenges the Company\'s best to single combat for their purses. {hero} disarms him on the third pass, and his own purse changes hands.', fx: {gold: 2, renown: 1, mood: .05}},
+  bad: {text: 'A masked highwayman challenges the Company\'s best to single combat for their purses. He is very good. He rides off laughing, a purse lighter.', fx: {gold: -1, mood: -.05}}});
+ev({id: 'wedding', at: 'road', w: 4, cool: 5, tod: 'day', terrain: ['farm'], say: 'A wedding! We are guests!', out: {text: 'A village wedding spills onto the road and the Company is pulled in to dance. They leave a gift and a good name.', fx: {gold: -.2, mood: .1, detour: .5}}});
+ev({id: 'shoe', at: 'road', w: 5, cool: 3, say: 'Lame. We walk the rest.', out: {text: 'A horse throws a shoe on the road to {dest}. The Company walks beside it to the next smithy.', fx: {detour: 1}}});
+ev({id: 'ford', at: 'road', w: 6, cool: 3, wx: ['rain', 'downpour', 'storm'], say: 'The ford is in spate.',
+  test: {who: ['knight'], trait: ['strong'], dc: 11, kind: 'luck'},
+  ok: {text: 'The ford on the road to {dest} runs high and brown. {hero} wades in first with a rope, and the Company crosses on it.', fx: {mood: .02}},
+  bad: {text: 'The ford on the road to {dest} runs high; a pack goes under and two draughts with it. They wait for the water to drop.', fx: {detour: 1.5, pot: -1}}});
+ev({id: 'bear', at: 'road', w: 5, cool: 4, danger: true, terrain: ['peaks', 'farm'], tod: 'day', say: 'Easy... nobody move.',
+  test: {who: ['ranger'], trait: ['calm', 'vigilant'], dc: 11, kind: 'luck'},
+  ok: {text: 'A she-bear and her cubs block the path. {hero} talks the Company back step by slow step, and the bear lets them go.', fx: {mood: .03}},
+  bad: {text: 'A she-bear and her cubs block the path, and she does not like the look of the Company. Claws, a scramble up the bank, torn mail.', fx: {hp: .9}}});
+ev({id: 'waystone', at: 'road', w: 5, cool: 3, need: c => CULT(c.g) >= 30, say: 'Cult marks. Scrub them off.',
+  out: {text: 'Cult sigils in ash and blood on a waystone. The Company scrubs it clean and follows the marks a mile to a cold camp.', fx: {cult: -1, rumour: 1}}});
+ev({id: 'rivalblock', at: 'road', w: 4, cool: 4, danger: true, need: c => RIV(c.g, q => (q.stand || 0) < -15 || q.style === 'raider').length > 0, say: 'Out of our way.',
+  out: [[2, {text: 'Heroes of {rival} stand across the road and make the Company go round. Hands on hilts, nothing drawn.', fx: {stand: -4, mood: -.03, detour: .5}}],
+        [1, {text: 'Heroes of {rival} block the road; words become shoves, shoves become blows. Both sides walk away bloodied.', fx: {stand: -6, hp: .92}}]]});
+ev({id: 'rivalcamp', at: 'road', w: 5, cool: 3, need: c => RIV(c.g, q => (q.stand || 0) > 10 || q.style === 'trader').length > 0, say: 'Room at your fire?',
+  out: {text: 'The Company shares a camp with heroes of {rival}; maps are traded, and a rumour with them.', fx: {stand: 3, rumour: 1, mood: .04}}});
+ev({id: 'wreck', at: 'road', w: 5, cool: 3, say: 'Leave that cart alone!', out: {text: 'Looters pick over an overturned cart on the road to {dest}. The Company drives them off and the carter pays what he can.', fx: {gold: .5, renown: 1}}});
+ev({id: 'players', at: 'road', w: 4, cool: 4, say: 'Players! Let us watch.', out: {text: 'A troupe of travelling players camps by the road and gives the Company the death of King Oswin, with real fire.', fx: {mood: .06}}});
+ev({id: 'courier', at: 'road', w: 5, cool: 4, say: 'A letter for the next town? Gladly.', out: {text: 'A courier of {house} with a lame horse asks the Company to carry a sealed letter on. The house is grateful.', fx: {rep: 5, gold: .3}}});
+ev({id: 'herbs', at: 'road', w: 6, cool: 3, say: 'Hold. Bloodwort.', need: c => inParty(c, 'cleric') || inParty(c, 'ranger'), out: {text: 'Bloodwort grows thick in a ditch on the road to {dest}. The Company brews it into draughts at the next fire.', fx: {pot: 1}}});
+ev({id: 'battlefield', at: 'road', w: 4, cool: 5, say: 'Old bones. Old war.', out: {text: 'The road crosses an old battlefield; rusted arms and bones in the bracken. The Company is quiet for a while.', fx: {gold: .4, mood: -.02}}});
+ev({id: 'defiled', at: 'road', w: 5, cool: 4, need: c => CULT(c.g) >= 40 && inParty(c, 'cleric'), say: 'This shrine was defiled.',
+  out: {text: 'A wayside shrine smashed and smeared with ash by the Cult. {cleric} rededicates it while the others stand guard.', fx: {cult: -2, mood: .05}}});
+ev({id: 'fog', at: 'road', w: 7, cool: 2, wx: ['fog', 'mist'], say: 'Stay on the road. Stay together.',
+  test: {who: ['ranger'], trait: ['vigilant'], dc: 10, kind: 'spot'},
+  ok: {text: 'SPOTTED IT! Fog closes the road to {dest}; {hero} reads the ruts and keeps the Company on it.', fx: {}},
+  bad: {text: 'Fog closes the road and the Company walks an hour down a drovers\' track before anyone notices.', fx: {detour: 1}}});
+ev({id: 'frost', at: 'road', w: 6, cool: 3, terrain: ['peaks'], region: ['frostspine'], wx: ['snow', 'frost', 'clear'], say: 'My fingers... I cannot feel them.',
+  out: c => inParty(c, 'cleric') ? {text: 'A killing frost on the high road. {cleric} keeps the Company\'s blood moving with prayers and hot stones.', fx: {mood: -.02}} : {text: 'A killing frost on the high road. Frostbitten fingers and a long cold march.', fx: {hp: .92, mood: -.03}}});
+ev({id: 'hunter', at: 'road', w: 6, cool: 2, terrain: ['farm', 'peaks'], say: 'Venison! Bless you.', out: {text: 'A hunter on the road to {dest} shares a haunch of venison over the Company\'s fire.', fx: {mood: .05}}});
+ev({id: 'seer', at: 'road', w: 4, cool: 5, say: 'Tell us, then, mother.', out: [[1, {text: 'A blind old woman by the road reads the Company\'s palms. What she tells {hero} makes them laugh; what she tells the rest does not.', fx: {rumour: 1, mood: -.02}}],
+  [1, {text: 'A blind old woman by the road reads the Company\'s palms and promises glory. They walk on a little taller.', fx: {rumour: 1, mood: .05}}]]});
+ev({id: 'shadow', at: 'road', w: 2, cool: 12, need: c => rankIndex(c.g.realm.rank) >= 3, say: 'What... was that?',
+  out: {text: 'Something vast passes over the clouds above the road to {dest}; its shadow covers the valley for a long breath. Nobody speaks of it, and everybody thinks of it.', fx: {mood: -.05, rumour: 1}}});
+ev({id: 'dog', at: 'road', w: 5, cool: 4, say: 'He likes you. Come on, boy.', out: {text: 'A stray dog falls in with the Company on the road to {dest} and will not be sent home. By nightfall it has a name.', fx: {mood: .06}}});
+ev({id: 'banditcamp', at: 'road', w: 4, cool: 4, danger: true, tod: 'night', need: c => CULT(c.g) < 40, say: 'Campfires. Quiet now.',
+  test: {who: ['ranger'], trait: ['vigilant', 'bold'], dc: 12, kind: 'spot'},
+  ok: {text: 'SPOTTED IT! {hero} finds bandits\' fires off the road; the Company falls on the camp at the dead of night and takes back a merchant\'s stolen strongbox.', fx: {gold: 1.5, renown: 2, mood: .05}},
+  bad: {text: 'Bandits\' fires burn off the road. The Company skirts them in the dark, slowly.', fx: {detour: .5}}});
+ev({id: 'oldsoldier', at: 'road', w: 4, cool: 4, say: 'Tell us about it, old man.', out: {text: 'An old soldier walking home tells the Company about the dungeon that took his leg. They listen, and remember.', fx: {rumour: 1, mood: .02}}});
+ev({id: 'ferryman', at: 'road', w: 4, cool: 4, region: ['gloamfen', 'heartland'], say: 'How much to cross?',
+  out: [[2, {text: 'A ferryman on the way to {dest} takes the Company across a flooded mere for a fair coin and a long story.', fx: {gold: -.2, mood: .02}}],
+        [1, {text: 'A ferryman on the way to {dest} names a robber\'s price halfway across. He is paid, and remembered.', fx: {gold: -.6, mood: -.03}}]]});
+ev({id: 'pass', at: 'road', w: 3, cool: 5, region: ['frostspine', 'cinder'], say: 'The view from up here...', out: {text: 'At the top of the pass the clouds break and the whole country lies under the Company like a map. A moment nobody forgets.', fx: {mood: .08}}});
+
+// ---- in the street (the eight that were there before, and seventeen more)
+ev({id: 'purse', at: 'street', w: 14, cool: .5, tod: 'day', test: {who: ['ranger'], trait: ['vigilant'], dc: 11, kind: 'spot'},
+  ok: {text: 'SPOTTED IT! {hero} catches a cutpurse\'s wrist in {d}; the watch drags the lad off.', fx: {regard: 1, heroMood: .03}},
+  bad: {text: '{hero}\'s purse comes back lighter from {d}: {gold} gold gone to a cutpurse.', fx: {gold: -1, heroMood: -.04}}});
+ev({id: 'brawl', at: 'street', w: 12, cool: .5, tod: 'night', svc: ['tavern'], test: {who: ['knight'], trait: ['strong'], dc: 10, kind: 'luck'},
+  ok: {text: 'A drunk {folk} takes a swing at {hero} in the tavern and ends up in the horse trough.', fx: {heroMood: .05}},
+  bad: {text: 'A drunk {folk} lands a punch on {hero} before the barkeep throws him out. A black eye, nothing worse.', fx: {heroMood: -.04}}});
+ev({id: 'rivals', at: 'street', w: 10, cool: 1, need: c => RIV(c.g).length > 0,
+  out: c => { const q = c.rival; const friendly = (q.stand || 0) > 20 || q.style === 'trader', hostile = (q.stand || 0) < -20 || q.style === 'raider';
+    return friendly ? {text: '{hero} runs into heroes of {rival} in {d}; they stand the Company a round and swap news of the roads.', fx: {stand: 3, heroMood: .05}, luck: 1}
+      : hostile ? {text: 'Heroes of {rival} jeer at {hero} in {d}. Words, a shove, and the watch steps between them.', fx: {stand: -3, heroMood: -.03}, luck: -1}
+      : {text: '{hero} passes heroes of {rival} in {d}; a nod, a measuring look, nothing more.', fx: {}}; }});
+ev({id: 'child', at: 'street', w: 8, cool: 2, tod: 'day', out: {text: 'A lost child finds {hero} in {d}; {hero} walks her home, and her mother will not stop thanking the guild.', fx: {regard: 2, heroMood: .06}, luck: 1}});
+ev({id: 'urchin', at: 'street', w: 10, cool: .5, out: {text: 'An urchin sells {hero} a rumour for a copper: {rumour}', fx: {gold: -.05}}});
+ev({id: 'swindle', at: 'street', w: 8, cool: 1, tod: 'day', svc: ['market'], test: {who: ['mage'], trait: ['bookish', 'cautious'], dc: 12, kind: 'spot'},
+  ok: {text: 'SPOTTED IT! {hero} watches a shell game in {d} and sees the pea palmed; the swindler packs up and runs.', fx: {heroMood: .04}},
+  bad: {text: '{hero} loses {gold} gold at a shell game in {d} and only works out how afterwards.', fx: {gold: -1.2, heroMood: -.05}}});
+ev({id: 'footman', at: 'street', w: 6, cool: 2, tod: 'day', svc: ['manor', 'castle'], out: {text: 'A footman of {house} finds {hero} in {d}: the house would be glad of the guild\'s company.', fx: {rep: 4, heroMood: .04}}});
+ev({id: 'admirer', at: 'street', w: 4, cool: 1, wFn: c => (c.g.realm.renown || 0) > 150 ? 2 : .5, out: {text: 'A {folk} asks {hero} to sign their cloak in {d}: word of the guild has reached {place}.', fx: {heroMood: .08}, luck: 1}});
+ev({id: 'bout', at: 'street', w: 6, cool: 2, tod: 'day', svc: ['arena', 'barracks', 'tavern'], test: {who: ['knight'], trait: ['proud', 'bold'], dc: 11, kind: 'luck'},
+  ok: {text: 'A young swordsman in {d} challenges {hero} to a friendly bout and is put on his back three times running. He asks to buy the drinks.', fx: {heroMood: .06, renown: 1}},
+  bad: {text: 'A young swordsman in {d} challenges {hero} to a friendly bout and wins it, to a cheer. {hero} takes it well, mostly.', fx: {heroMood: -.03}}});
+ev({id: 'bucket', at: 'street', w: 5, cool: 3, out: {text: 'A chimney fire in {d}. {hero} joins the bucket line until it is out, black to the elbows.', fx: {regard: 3, heroMood: .03}, luck: 1}});
+ev({id: 'horse', at: 'street', w: 5, cool: 3, tod: 'day', svc: ['market', 'stables'], test: {who: ['ranger', 'knight'], trait: ['bold'], dc: 11, kind: 'luck'},
+  ok: {text: 'LUCKY! A runaway horse comes through {d}; {hero} catches the bridle and turns it before it reaches the market stalls.', fx: {regard: 2, renown: 1}},
+  bad: {text: 'A runaway horse comes through {d}; {hero} grabs for the bridle and is dragged ten yards. Bruised, and the stalls are matchwood.', fx: {heroMood: -.04}}});
+ev({id: 'heckle', at: 'street', w: 5, cool: 2, need: c => CULT(c.g) >= 30, test: {who: ['cleric'], trait: ['pious', 'bookish'], dc: 12, kind: 'luck'},
+  ok: {text: 'A Cult preacher works a crowd in {d}. {hero} answers him point by point until the crowd laughs him off his box.', fx: {cult: -1, regard: 1}},
+  bad: {text: 'A Cult preacher works a crowd in {d}. {hero} argues with him and the crowd jeers the guild instead.', fx: {heroMood: -.03, regard: -1}}});
+ev({id: 'bard', at: 'street', w: 5, cool: 3, tod: 'night', svc: ['tavern'], wFn: c => (c.g.realm.renown || 0) > 100 ? 1.5 : .3,
+  out: {text: 'A bard in the tavern sings of the guild\'s last contract, with the numbers improved. {hero} buys the next round.', fx: {mood: .08, renown: 1, gold: -.1}, luck: 1}});
+ev({id: 'debt', at: 'street', w: 3, cool: 4, out: {text: 'A debt collector in {d} is quite sure {hero} owes his master forty silver. It takes the watch an hour to persuade him otherwise.', fx: {heroMood: -.02}}});
+ev({id: 'ring', at: 'street', w: 4, cool: 3, svc: ['manor', 'castle', 'market'], test: {who: ['ranger'], trait: ['vigilant', 'curious'], dc: 12, kind: 'spot'},
+  ok: {text: 'SPOTTED IT! A lady of {house} has lost a ring in {d}. {hero} finds it in a gutter grating, and the reward is generous.', fx: {rep: 4, gold: .5}},
+  bad: {text: 'A lady of {house} has lost a ring in {d}. {hero} helps her search until dark, without luck; she thanks the guild anyway.', fx: {rep: 1}}});
+ev({id: 'eel', at: 'street', w: 6, cool: 1, tod: 'day', svc: ['market', 'bakery'], out: [[1, {text: '{hero} tries the fried eel in {d} and goes back for more.', fx: {heroMood: .03}}], [1, {text: '{hero} tries the fried eel in {d} and regrets it for the rest of the day.', fx: {heroMood: -.02}}]]});
+ev({id: 'apprentice', at: 'street', w: 5, cool: 2, tod: 'day', svc: ['smithy', 'armoury'], out: {text: 'A smith\'s apprentice in {d} begs to look at {hero}\'s weapon and talks steel for an hour.', fx: {heroMood: .04}}});
+ev({id: 'dice', at: 'street', w: 6, cool: 1, tod: 'night', svc: ['tavern'], test: {who: [], trait: ['lucky', 'bold'], dc: 11, kind: 'luck'},
+  ok: {text: 'LUCKY! {hero} sits in on a dice game in the tavern and rises {gold} gold the richer.', fx: {gold: 1, heroMood: .04}},
+  bad: {text: '{hero} sits in on a dice game in the tavern and leaves {gold} gold poorer.', fx: {gold: -1, heroMood: -.03}}});
+ev({id: 'veteran', at: 'street', w: 5, cool: 2, out: {text: 'An old one-armed veteran in {d} tells {hero} about a dungeon nobody else remembers, for the price of a meal.', fx: {rumour: 1, gold: -.1}}});
+ev({id: 'rats', at: 'street', w: 5, cool: 3, svc: ['inn', 'tavern'], out: {text: 'The innkeeper\'s cellar is overrun with rats. {hero} spends an hour down there with a lantern and a short sword, and is paid in coin and cider.', fx: {gold: .3, regard: 1}}});
+ev({id: 'watch', at: 'street', w: 5, cool: 2, tod: 'night', test: {who: ['knight', 'cleric'], trait: ['charming', 'calm'], dc: 10, kind: 'luck'},
+  ok: {text: 'The night watch stops {hero} in {d}, then recognises the guild\'s badge and walks them home instead.', fx: {}},
+  bad: {text: 'The night watch stops {hero} in {d} and asks a great many questions before letting them go.', fx: {heroMood: -.03}}});
+ev({id: 'children', at: 'street', w: 5, cool: 3, tod: 'day', wFn: c => (c.g.realm.renown || 0) > 80 ? 1.4 : .4, out: {text: 'Children in {d} are playing at being the guild, wooden swords and all. One of them is {hero}, and gets it nearly right.', fx: {heroMood: .05}, luck: 1}});
+ev({id: 'sickbed', at: 'street', w: 5, cool: 2, need: c => (c.g.heroes[c.hero] || {}).cls === 'cleric', out: {text: 'A woman in {d} begs {hero} to see her sick husband. A night\'s prayer and the fever breaks.', fx: {regard: 3, heroMood: .04}, luck: 1}});
+ev({id: 'insult', at: 'street', w: 4, cool: 3, svc: ['manor', 'castle'], test: {who: [], trait: ['calm', 'patient', 'loyal'], dc: 11, kind: 'luck'},
+  ok: {text: 'A young lordling of {house} insults the guild to {hero}\'s face in {d}. {hero} smiles and bows, and the lordling\'s own father apologises.', fx: {rep: 2}},
+  bad: {text: 'A young lordling of {house} insults the guild to {hero}\'s face in {d}, and gets an answer he will not forget. Nor will his house.', fx: {rep: -2, heroMood: .02}}});
+ev({id: 'thief', at: 'street', w: 5, cool: 2, svc: ['market'], test: {who: ['ranger'], trait: ['bold', 'vigilant'], dc: 11, kind: 'luck'},
+  ok: {text: 'LUCKY! A thief bolts through {d} with a stolen purse; {hero} trips him at the corner and the owner pays a reward.', fx: {regard: 2, gold: .4}},
+  bad: {text: 'A thief bolts through {d} with a stolen purse; {hero} gives chase across three roofs and loses him.', fx: {heroMood: -.02}}});
+
+// ---- a town's event of the day (the six that were there before, and ten more)
+const TE = (id, w, title, can, say, extra) => ev(Object.assign({id, at: 'town', w, title, need: c => can(c.P, c.g, c), cool: 3, town: say}, extra || {}));
+TE('market', 3, 'market day', P => P.services.includes('market'), c => `It is market day in ${c.P.name}: stalls from three valleys.`, {price: -.05});
+TE('tourney', 1.6, 'a tournament', P => P.services.includes('arena'), c => `${c.P.name} holds a tournament in the arena.`);
+TE('fire', .6, 'a fire', () => true, c => `Fire breaks out in ${c.d} of ${c.P.name}.`, {bad: true});
+TE('fever', .7, 'a fever', P => P.services.includes('temple'), c => `A fever goes round ${c.P.name}; the temple is full.`, {price: .02, bad: true});
+TE('procession', 1, 'a noble procession', P => P.services.includes('manor') || P.services.includes('castle'), c => `${c.houseName} rides through ${c.P.name} in procession.`);
+TE('preacher', 1.2, 'a Cult preacher', (P, g) => CULT(g) >= 30, c => `A Cult preacher draws a crowd in ${c.d} of ${c.P.name}.`, {bad: true});
+TE('flood', .8, 'a flood', (P, g) => P.districts.some(d => /river|dock|harbour|quay|stilt|wharf/.test(d)) && /rain|downpour|storm/.test(weatherAt(g).k), c => `The river breaks its banks in ${c.d} of ${c.P.name}; cellars fill and boats row down the lanes.`, {price: .03, bad: true});
+TE('saintsday', 1, "a saint's day", P => P.services.includes('temple') || P.services.includes('chapel'), c => `${c.P.name} keeps Saint Orra's day: bells, bread at the temple door, candles in every window.`);
+TE('execution', .4, 'a hanging', P => P.services.includes('castle') || P.kind === 'capital', c => `A cutthroat hangs in ${c.d} of ${c.P.name}; half the town turns out to watch.`, {bad: true});
+TE('horsefair', .8, 'a horse fair', P => P.services.includes('stables'), c => `Horse dealers from three regions crowd ${c.d} of ${c.P.name} for the horse fair.`, {price: -.02});
+TE('rats', .5, 'rats in the grain', P => P.services.includes('market') || P.services.includes('bakery'), c => `Rats have got into the granaries of ${c.P.name}; bread is dear and the cats are fat.`, {price: .03, bad: true});
+TE('recruiting', .8, 'a guild recruiting', (P, g) => RIV(g).length > 0 && (P.services.includes('tavern') || P.services.includes('guild')), c => `Heroes of ${c.rivalName} beat a drum in ${c.d} of ${c.P.name}, recruiting.`);
+TE('storm', .7, 'storm damage', (P, g) => weatherAt(g).k === 'storm', c => `A storm tears roofs off in ${c.d} of ${c.P.name}; carpenters name their prices.`, {price: .04, bad: true});
+TE('lanterns', .8, 'a lantern festival', P => P.kind === 'capital' || P.kind === 'port' || P.size >= 3, c => `${c.P.name} floats a thousand lanterns down the river for the turning of the year.`);
+TE('circus', .6, 'a travelling circus', P => P.kind !== 'camp', c => `A travelling circus sets up in ${c.d} of ${c.P.name}: a bear, a fire-eater and a man who swallows swords.`);
+TE('council', .6, 'a town council', P => P.size >= 2 && P.kind !== 'camp', c => `The council of ${c.P.name} sits late arguing about the town walls; the taverns are full of opinions.`);
+export const eventById = id => EVENTS.find(e => e.id === id);
+export const TOWN_TITLE = Object.fromEntries(EVENTS.filter(e => e.at === 'town').map(e => [e.id, e.title]));
+
+/* ---------------------------------------------------------------- the director */
+export function fixEvents(g){ const D = g.ev || (g.ev = {}); for (const [k, v] of Object.entries({seen: {}, count: {}, tension: {road: 0, street: 0, town: 0}, log: []})) if (D[k] === undefined) D[k] = v; return D; }
+/* the realm's mood this stretch: a phase that turns every few days, busy or quiet */
+const phase = g => { const day = dayNo(g), r = rng(hashSeed('evphase', g.realm.seed, Math.floor(day/3))); return r() < .35 ? 1.35 : r() < .5 ? .7 : 1; };
+function regionOf(c){ return c.region || (c.P && c.P.region) || null; }
+function can(e, c){
+  if (e.at !== c.at) return false;
+  if (e.tod === 'day' && c.night) return false; if (e.tod === 'night' && !c.night) return false;
+  if (e.wx && !e.wx.includes(c.wx)) return false;
+  if (e.terrain && c.terrain && !e.terrain.includes(c.terrain)) return false;
+  if (e.svc && !(c.P && e.svc.some(s => c.P.services.includes(s)))) return false;
+  if (e.need && !e.need(c)) return false;
+  const D = c.D, last = D.seen[e.id]; if (last != null && c.day - last < e.cool) return false;
+  return true;
+}
+function weightOf(e, c){
+  let w = e.wFn ? e.w*e.wFn(c) : e.w; const last = c.D.seen[e.id];
+  if (last != null && c.day - last < 3*e.cool + 2) w *= .35;                       // seen lately: less likely again
+  if (e.region && regionOf(c) && e.region.includes(regionOf(c))) w *= 2;           // each region leans to its own
+  if (e.danger) w *= 1 + .15*Math.max(0, rankIndex(c.g.realm.rank)) * (e.id === 'ambush' ? roadMult(c.g) : 1);      // the dangers grow with the guild
+  if (e.id === 'ambush' && c.wx === 'storm') w *= 1.5;
+  return w;
+}
+function choose(c, r){ const ok = EVENTS.filter(e => can(e, c)); if (!ok.length) return null; return r.weighted(ok.map(e => [e, weightOf(e, c)])); }
+function mark(c, e){ const D = c.D; D.seen[e.id] = c.day; D.count[e.id] = (D.count[e.id] || 0) + 1; }
+function ctxOf(g, at, o){ const D = fixEvents(g), wx = weatherAt(g).k, hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24));
+  return Object.assign({g, at, D, day: dayNo(g), wx, night: hr < 6 || hr >= 21, party: [], cultOut: roadMult(g) > 1}, o); }
+
+/* ---------------------------------------------------------------- outcomes */
+const pick = (r, a) => a[Math.floor(r()*a.length)];
+function bestFor(c, test, r){      // the party sends the one best suited: their class and their nature
+  const score = n => { const h = c.g.heroes[n] || {}, tr = traitsOf(h); return (test.who.includes(h.cls) ? 3 : 0) + (test.trait || []).filter(t => tr.includes(t)).length*2 + r()*.5; };
+  return c.party.slice().sort((a, b) => score(b) - score(a))[0]; }
+function bonusOf(c, test, n){ const h = c.g.heroes[n] || {}, tr = traitsOf(h); return (test.who.includes(h.cls) ? 3 : 0) + ((test.trait || []).some(t => tr.includes(t)) ? 3 : 0) + Math.min(3, Math.floor((h.lv || 1)/25)); }
+/* settle an event: pick who it falls to, roll the dice if it is a test, pick the outcome; returns {text, fx, luck, hero, say} */
+export function resolve(c, e, r){
+  let hero = c.hero || (c.party.length ? pick(r, c.party) : null), o, luck = 0;
+  if (e.test){ hero = bestFor(c, e.test, r) || hero; const roll = r.int(1, 20), tot = roll + bonusOf(c, e.test, hero), win = roll === 20 || (roll !== 1 && tot >= e.test.dc);
+    o = win ? e.ok : e.bad; luck = win ? 1 : -1; }
+  else { o = typeof e.out === 'function' ? (c.hero = hero, e.out(c)) : Array.isArray(e.out) ? r.weighted(e.out.map(([w, q]) => [q, w])) : e.out; luck = o.luck || 0; }
+  return {text: o.text, fx: o.fx || {}, luck, hero, say: e.say};
+}
+/* fill a line's {names} */
+export function fill(text, v){ return text.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? String(v[k]) : m); }
+
+/* ---------------------------------------------------------------- on the road */
+/* the events of one journey, chosen and settled when the Company sets out (so a detour lengthens the journey from the
+   start and never moves the party back along the road): [{id, at, res, detour}] (at = the share of the way) */
+export function roadEvents(g, dest, leg, party){
+  const r = rng(hashSeed('road', g.clock | 0, dest.id, leg, g.realm.seed)), site = siteById(dest.id), P = placeById(dest.id);
+  const c = ctxOf(g, 'road', {terrain: site ? site.terrain : null, region: P ? P.region : site ? regionNear(site) : null, party: (party || Object.keys(g.heroes)).filter(n => g.heroes[n])});
+  const T = c.D.tension, chance = clamp((.5 + T.road*.25)*phase(g), .25, .92), out = [];
+  const add = e => { mark(c, e); c.hero = null; const res = resolve(c, e, r); out.push({id: e.id, at: .2 + r()*.6, res, detour: (res.fx && res.fx.detour) || 0}); };
+  if (r() < chance){ const e = choose(c, r); if (e) add(e); }
+  if (out.length && r() < .22*phase(g)){ const e = choose(c, r); if (e && e.id !== out[0].id) add(e); }
+  T.road = out.length ? 0 : Math.min(3, T.road + 1);
+  return out.sort((a, b) => a.at - b.at);
+}
+function regionNear(site){ let best = null, bd = 1e9; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(site.x - R.at[0], site.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
+/* a road event happening, part way along: effects on the trip (T.mods), the party and the guild; returns the feed line */
+export function fireRoad(g, T, e){
+  const E = eventById(e.id || e.k); if (!E) return null;
+  const site = T.kind === 'move' ? null : siteById(T.site), destName = T.kind === 'move' ? (placeById(T.dest) || {}).name || 'the hall' : site.name, grade = site ? site.grade : 1;
+  const P = T.kind === 'move' ? placeById(T.dest) : null, party = T.party.filter(n => g.heroes[n]);
+  const r = rng(hashSeed('roadfire', T.start | 0, e.id || e.k, g.realm.seed)), c = ctxOf(g, 'road', {party, terrain: site ? site.terrain : null, region: P ? P.region : site ? regionNear(site) : null});
+  const res = e.res && (!e.res.hero || party.includes(e.res.hero)) ? e.res : resolve(c, E, r), U = Math.max(4, Math.round(10*(1 + grade))), v = varsFor(g, c, res, r, {dest: destName});
+  const said = applyFx(g, c, res, {U, grade, T, r, v, place: null});
+  if (said === 'skip') return null;
+  const text = fill(res.text, v); g.realm.feed.push({day: dayNo(g), text, good: res.luck > 0 || undefined, bad: res.luck < 0 || undefined}); if (g.realm.feed.length > 80) g.realm.feed.splice(0, g.realm.feed.length - 80);
+  T.lastEvent = {text: E.say || '', at: g.clock}; logEv(g, 'road', E.id, text);
+  return text;
+}
+
+/* ---------------------------------------------------------------- in a place (the life engine passes its helpers in K) */
+/* the hourly chance of something finding one of the Company in the street */
+export function streetEvent(g, L, place, H, party, K){
+  if (!party.length) return; const r = rng(hashSeed('encounter', g.realm.seed, H, place)), P = placeById(place); if (!P) return;
+  const c = ctxOf(g, 'street', {P, place, party, region: P.region}), T = c.D.tension; c.night = K.night(H % 24);
+  if (r() >= clamp(.045*phase(g)*(1 + T.street*.15), .02, .09)){ T.street = Math.min(4, T.street + .05); return; }
+  T.street = 0; c.hero = pick(r, party); const e = choose(c, r); if (!e) return; mark(c, e);
+  const rv = RIV(g); c.rival = rv.length ? pick(r, rv) : null;
+  const res = resolve(c, e, r), U = Math.max(2, Math.round(25*K.priceScale(g))), v = varsFor(g, c, res, r, {d: K.districtName(pick(r, P.districts)), folk: pick(r, K.FOLK[P.kind] || K.FOLK.town), place: P.name});
+  if (res.text.includes('{rumour}')) v.rumour = K.rumourText(g, L, place, r);
+  applyFx(g, c, res, {U, grade: 1, r, v, L, rec: K.placeRec(L, place), place});
+  const text = fill(res.text, v); K.log(L, H, place, text, res.luck, null, res.hero); logEv(g, 'street', e.id, text);
+}
+/* a town's event of the day: at most one in each known place, about one day in three */
+export function townEvent(g, L, id, P, rec, H, day, K){
+  if (rec.event && rec.event.until > H) return;
+  const r = rng(hashSeed('townevent', g.realm.seed, day, id)); if (r() >= .3*phase(g)) return;
+  const c = ctxOf(g, 'town', {P, place: id, party: [], region: P.region}); c.D.seen = c.D.seen || {};
+  const seenKey = e => 'town:' + id + ':' + e.id, ok = EVENTS.filter(e => e.at === 'town' && (!e.need || e.need(c)) && !(c.D.seen[seenKey(e)] != null && day - c.D.seen[seenKey(e)] < e.cool));
+  if (!ok.length) return; const e = r.weighted(ok.map(q => [q, q.w])); c.D.seen[seenKey(e)] = day;
+  c.d = K.districtName(pick(r, P.districts)); c.houseName = HOUSES[pick(r, Object.keys(HOUSES))].name; const rv = RIV(g); c.rivalName = rv.length ? pick(r, rv).name : 'another guild';
+  rec.event = {k: e.id, until: H + 24, day}; if (e.price) rec.price = clamp(rec.price + e.price, .85, 1.25);
+  const text = e.town(c); L.news.push({day, place: id, text, kind: 'event'}); if (L.news.length > 40) L.news.shift();
+  if (L.place === id) K.feed(g, `${text} The Company is there.`, {good: !e.bad});
+  logEv(g, 'town', e.id, text);
+}
+
+/* ---------------------------------------------------------------- effects */
+function varsFor(g, c, res, r, extra){
+  const cl = c.party.find(n => (g.heroes[n] || {}).cls === 'cleric'), houseKey = pick(r, Object.keys(HOUSES)), rv = c.rival || (RIV(g).length ? pick(r, RIV(g)) : null);
+  c.houseKey = houseKey; c.rival = rv;
+  return Object.assign({hero: res.hero || 'one of the Company', cleric: cl || res.hero || 'the Company', house: HOUSES[houseKey].name, rival: rv ? rv.name : 'another guild', place: c.P ? c.P.name : ''}, extra || {});
+}
+/* fx: mood (the party), heroMood, gold (units of U; negative pays, never below nothing), renown (× grade), regard (the
+   place), rep (a noble house), stand (a rival), cult (threat), hp (the party arrives hurt: the least of), detour (hours),
+   pot (draughts carried), buyPot (draughts bought), rumour, master, book */
+function applyFx(g, c, res, o){
+  const F = res.fx, party = c.party.filter(n => g.heroes[n]), R = g.realm;
+  if (F.master){ offerMaster(g, 'road', o.v.dest); return 'skip'; }
+  if (F.book){ gainBook(g, rng(hashSeed('roadbook', (o.T && o.T.start) | 0, g.realm.seed)), `A hermit on the road to ${o.v.dest}`); return 'skip'; }
+  if (F.mood) for (const n of party) g.heroes[n].mood = clamp((g.heroes[n].mood || 0) + F.mood, -1, 1);
+  if (F.heroMood && res.hero && g.heroes[res.hero]) g.heroes[res.hero].mood = clamp((g.heroes[res.hero].mood || 0) + F.heroMood, -1, 1);
+  if (F.gold){ const v = Math.round(F.gold*o.U), paid = v < 0 ? -Math.min(g.gold, -v) : v; g.gold += paid; o.v.gold = Math.abs(paid); if (o.L && o.L.tally) o.L.tally.gold += paid; }
+  if (F.renown) R.renown = (R.renown || 0) + F.renown*Math.max(1, o.grade);
+  if (F.regard && o.rec) o.rec.regard = clamp(o.rec.regard + F.regard, -50, 100);
+  if (F.rep) addRep(g, c.houseKey, F.rep, 'event');
+  if (F.stand && c.rival) c.rival.stand = clamp((c.rival.stand || 0) + F.stand, -100, 100);
+  if (F.cult) shiftThreat(g, F.cult, 'event');
+  if (o.T){ const T = o.T; T.mods = T.mods || {};
+    if (F.hp) T.mods.hp = Math.min(T.mods.hp || 1, F.hp);
+    if (F.pot) T.mods.pot = Math.max(-2, (T.mods.pot || 0) + F.pot);
+    if (F.buyPot){ const cost = Math.max(4, Math.round(12*(1 + o.grade))); if (g.gold >= cost){ g.gold -= cost; T.mods.pot = (T.mods.pot || 0) + F.buyPot; } } }
+  if (F.rumour && R.feed){ /* the rumour itself is told by the life engine in town; on the road it is part of the line */ }
+  return null;
+}
+function logEv(g, at, id, text){ const D = fixEvents(g); D.log.push({day: dayNo(g), at, id, text}); if (D.log.length > 60) D.log.splice(0, D.log.length - 60); }

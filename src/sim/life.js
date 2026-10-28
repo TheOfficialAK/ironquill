@@ -23,6 +23,7 @@
    for the guild, and quests: chains of steps across people, places and dungeons (QUESTS, 12 kinds), a few with rare
    rewards, never certain. Once a day, the people of every place the guild knows get on with their own lives (trade,
    gossip, quarrels, courtship, weddings, thefts, festivals, illness), which moves prices, regard and rumours. */
+import { streetEvent as evStreet, townEvent as evTown, TOWN_TITLE } from './events.js';
 import { rng, hashSeed } from './rng.js';
 import { PLACES, placeById, SERVICES, REGIONS } from './world.js';
 import { gainXp, xpNeed, powerCap, SITES, siteById, dayNo, HOUR, DAY, gradeOfLevel, roman, NODES, mapReach, rankIndex } from './realm.js';
@@ -515,7 +516,7 @@ function worldDay(g, L, H){
   const known = Object.keys(L.places).sort((a, b) => L.places[b].last - L.places[a].last).slice(0, 10);
   for (const id of known){ const P = placeById(id); if (!P) continue; const pop = population(id), rec = placeRec(L, id), r = rng(hashSeed('worldday', g.realm.seed, day, id));
     rec.price = clamp(1 + (rec.price - 1)*.85, .85, 1.25); rec.regard = clamp(rec.regard*.995, -50, 100);
-    townEvent(g, L, id, P, rec, H, day);
+    evTown(g, L, id, P, rec, H, day, K());
     const n = 1 + Math.min(4, P.size);
     for (let k = 0; k < n; k++){ const [w, kind, say, fx] = r.weighted(EVENTS.map(e => [e, e[0]])), a = pick(r, pop);
       const tie = a.ties.find(t => (kind === 'court' || kind === 'wed') ? t.k === 'love' : kind === 'quarrel' ? t.k === 'rival' : kind === 'birth' ? t.k === 'love' || t.k === 'kin' : true);
@@ -532,61 +533,10 @@ function worldDay(g, L, H){
       if (kind === 'death' && L.npcs[a.id]) L.npcs[a.id].gone = day; } }
 }
 
-/* town events: at most one a day in each place the guild knows (a market day, a tournament, a fire, a fever, a noble
-   procession, a Cult preacher); the Company joins in when it is there (the event activities above) */
-const TOWN_EVENTS = [
-  ['market', 3, P => P.services.includes('market'), P => `It is market day in ${P.name}: stalls from three valleys.`],
-  ['tourney', 1.6, P => P.services.includes('arena'), P => `${P.name} holds a tournament in the arena.`],
-  ['fire', .6, () => true, (P, d) => `Fire breaks out in ${d} of ${P.name}.`],
-  ['fever', .7, P => P.services.includes('temple'), P => `A fever goes round ${P.name}; the temple is full.`],
-  ['procession', 1, P => P.services.includes('manor') || P.services.includes('castle'), (P, d, h) => `${h} rides through ${P.name} in procession.`],
-  ['preacher', 1.2, (P, g) => cultThreatOf(g) >= 30, (P, d) => `A Cult preacher draws a crowd in ${d} of ${P.name}.`]];
-const EVENT_NAME = {market: 'market day', tourney: 'a tournament', fire: 'a fire', fever: 'a fever', procession: 'a noble procession', preacher: 'a Cult preacher'};
-const cultThreatOf = g => (g.realm.cult && g.realm.cult.threat) || 0;
-function townEvent(g, L, id, P, rec, H, day){
-  if (rec.event && rec.event.until > H) return;
-  const r = rng(hashSeed('townevent', g.realm.seed, day, id)); if (r() >= .3) return;
-  const ok = TOWN_EVENTS.filter(([, , can]) => can(P, g)); if (!ok.length) return;
-  const [k, , , say] = r.weighted(ok.map(e => [e, e[1]])), d = districtName(pick(r, P.districts)), house = HOUSES[pick(r, Object.keys(HOUSES))].name;
-  rec.event = {k, until: H + 24, day}; if (k === 'market') rec.price = clamp(rec.price - .05, .85, 1.25); if (k === 'fever') rec.price = clamp(rec.price + .02, .85, 1.25);
-  const text = say(P, d, house); L.news.push({day, place: id, text, kind: 'event'}); if (L.news.length > 40) L.news.shift();
-  if (L.place === id) feed(g, `${text} The Company is there.`, {good: k !== 'fire' && k !== 'fever' && k !== 'preacher'});
-}
-export const townEventNow = (g, placeId) => { const L = g.life, rec = L && L.places[placeId], H = hourOf(g); return rec && rec.event && rec.event.until > H ? {k: rec.event.k, name: EVENT_NAME[rec.event.k]} : null; };
-
-/* street encounters: now and then, while the Company is in a place, something finds one of them (a cutpurse, a brawl,
-   another guild's heroes, a lost child, an urchin with a rumour, a swindler, a noble's footman, an admirer); the dice
-   decide some of them, in plain words */
-const d20 = r => r.int(1, 20);
-function encounter(g, L, place, H, party){
-  const r = rng(hashSeed('encounter', g.realm.seed, H, place)); if (r() >= .05 || !party.length) return;
-  const P = placeById(place), hr = H % 24, night = NIGHT(hr), name = pick(r, party), h = g.heroes[name], tr = traitsOf(h), rec = placeRec(L, place);
-  const U = Math.max(2, Math.round(25*priceScale(g))), d = districtName(pick(r, P.districts)), folk = pick(r, FOLK[P.kind] || FOLK.town);
-  const rivals = ((g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive);
-  const kinds = [['purse', night ? .6 : 1.4], ['brawl', night && P.services.includes('tavern') ? 1.2 : 0], ['rivals', rivals.length ? 1 : 0], ['child', night ? 0 : .8], ['urchin', 1],
-    ['swindle', P.services.includes('market') && !night ? .8 : 0], ['footman', (P.services.includes('manor') || P.services.includes('castle')) && !night ? .6 : 0], ['admirer', (g.realm.renown || 0) > 150 ? .8 : .2]];
-  const k = r.weighted(kinds.filter(([, w]) => w > 0)); let text = '', luck = 0;
-  const gold = n => { const v = Math.round(n*U); const paid = v < 0 ? -Math.min(g.gold, -v) : v; g.gold += paid; L.tally.gold += paid; return Math.abs(paid); };
-  const mood = v => { h.mood = clamp((h.mood || 0) + v, -1, 1); };
-  if (k === 'purse'){ const roll = d20(r) + (tr.includes('vigilant') ? 4 : 0) + (h.cls === 'ranger' ? 2 : 0);
-    if (roll >= 11){ text = `SPOTTED IT! ${name} catches a cutpurse's wrist in ${d}; the watch drags the lad off.`; luck = 1; rec.regard = clamp(rec.regard + 1, -50, 100); mood(.03); }
-    else { text = `${name}'s purse comes back lighter from ${d}: ${gold(-1)} gold gone to a cutpurse.`; luck = -1; mood(-.04); } }
-  else if (k === 'brawl'){ const roll = d20(r) + (h.cls === 'knight' ? 4 : 0) + (tr.includes('strong') ? 3 : 0);
-    if (roll >= 10){ text = `A drunk ${folk} takes a swing at ${name} in the tavern and ends up in the horse trough.`; luck = 1; mood(.05); }
-    else { text = `A drunk ${folk} lands a punch on ${name} before the barkeep throws him out. A black eye, nothing worse.`; luck = -1; mood(-.04); } }
-  else if (k === 'rivals'){ const q = pick(r, rivals), friendly = (q.stand || 0) > 20 || q.style === 'trader', hostile = (q.stand || 0) < -20 || q.style === 'raider';
-    if (friendly){ text = `${name} runs into heroes of ${q.name} in ${d}; they stand the Company a round and swap news of the roads.`; q.stand = Math.min(100, (q.stand || 0) + 3); mood(.05); luck = 1; }
-    else if (hostile){ text = `Heroes of ${q.name} jeer at ${name} in ${d}. Words, a shove, and the watch steps between them.`; q.stand = Math.max(-100, (q.stand || 0) - 3); mood(-.03); luck = -1; }
-    else { text = `${name} passes heroes of ${q.name} in ${d}; a nod, a measuring look, nothing more.`; } }
-  else if (k === 'child'){ text = `A lost child finds ${name} in ${d}; ${name} walks her home, and her mother will not stop thanking the guild.`; rec.regard = clamp(rec.regard + 2, -50, 100); mood(.06); luck = 1; }
-  else if (k === 'urchin'){ text = `An urchin sells ${name} a rumour for a copper: ${rumourText(g, L, place, r)}`; gold(-.05); }
-  else if (k === 'swindle'){ const roll = d20(r) + (tr.includes('bookish') || tr.includes('cautious') ? 4 : 0) + (h.cls === 'mage' ? 2 : 0);
-    if (roll >= 12){ text = `SPOTTED IT! ${name} watches a shell game in ${d} and sees the pea palmed; the swindler packs up and runs.`; luck = 1; mood(.04); }
-    else { text = `${name} loses ${gold(-1.2)} gold at a shell game in ${d} and only works out how afterwards.`; luck = -1; mood(-.05); } }
-  else if (k === 'footman'){ const hk = houseFor(h); addRep(g, hk, 4, 'life'); text = `A footman of ${HOUSES[hk].name} finds ${name} in ${d}: the house would be glad of the guild's company.`; mood(.04); }
-  else { text = `A ${folk} asks ${name} to sign their cloak in ${d}: word of the guild has reached ${P.name}.`; mood(.08); luck = 1; }
-  log(L, H, place, text, luck, null, name);
-}
+/* town events and street encounters live in the Events and Quest Engine (sim/events.js); it gets the life engine's
+   helpers through K */
+const K = () => ({night: NIGHT, priceScale, districtName, FOLK, rumourText, log, placeRec, feed});
+export const townEventNow = (g, placeId) => { const L = g.life, rec = L && L.places[placeId], H = hourOf(g); return rec && rec.event && rec.event.until > H ? {k: rec.event.k, name: TOWN_TITLE[rec.event.k] || rec.event.k} : null; };
 
 /* ------------------------------------------------------------------ the hour */
 export function lifeHour(g){
@@ -607,7 +557,7 @@ export function lifeHour(g){
     const dur = r.int(a.h[0], a.h[1]), say = a.say ? story(g, L, pick(r, a.say), {site: siteNear(g, place, r).name, sight: pick(r, SIGHTS[placeById(place).kind] || SIGHTS.town)}, r) : null;
     const recent = ((cur && cur.recent) || []).concat(a.id).slice(-3);
     L.acts[name] = {id: a.id, title: a.title, service: at, npc: npc ? npc.id : null, say, until: H + dur, from: H, place, recent}; }
-  encounter(g, L, place, H, party);
+  evStreet(g, L, place, H, party, K());
 }
 function beginStay(g, L, place, H){
   if (L.place) endStay(g, L, H);

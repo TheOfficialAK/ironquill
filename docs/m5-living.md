@@ -685,6 +685,34 @@ The user approved all of round 2 (notes in `docs/design-plan.md`, decisions tabl
    heads on pedestals in their family's look; the most famous kill as the centrepiece; the rest in a chest shown as a
    count; a stolen trophy leaves an empty hook tagged with the raider's name while it can be won back.
 
+## The Events and Quest Engine, steps 1 and 2 (iq-m5-022, 28 Oct)
+`sim/events.js` runs everything that happens outside dungeons from one library and one director.
+1. **The library (`EVENTS`):** each event names where it happens (`road`, `street`, `town`), when (`tod`, weather `wx`),
+   the country (`terrain`, `region`, a place's services `svc`), who it needs (`need`: a class in the party, the Cult's
+   threat, a rival guild's mood, the guild's renown or rank), its weight `w`, its cool-down in days `cool`, and what it
+   does: one outcome, weighted outcomes, or a `test` of the best-suited hero's knack (their class and traits, a d20,
+   told in plain words). Outcomes carry a line of story and `fx`: the party's or one hero's mood, gold (in local units),
+   renown (× grade), a place's regard, a noble house's reputation, a rival guild's standing, the Cult's threat, and on
+   the road arriving hurt, a detour, draughts, a master craftsman or a skill book.
+2. **The director:** an event is likelier after a quiet stretch (tension per kind), the realm has busy and quiet
+   stretches (a phase that turns every three days), nothing repeats inside its cool-down and anything seen lately is
+   less likely, each region leans to its own events (twice the weight), and dangers grow with the guild's rank (and the
+   Cult's road raids). Road events are chosen and settled when the Company sets out, so a detour lengthens the journey
+   from the start and nobody jumps back along the road.
+3. **Moved in:** the 8 road events (from `realm.js`), the 8 street encounters and the 6 town events (from `life.js`).
+4. **New, 61:** 34 on the road (storm shelter, mud, wolves, fen-lights, ash squalls, rockfalls, tolls, deserters,
+   escorts, pilgrims, a wounded knight, a hidden cache, a hanged man's shade, a highwayman's duel, a wedding, a lame horse,
+   a ford in spate, a she-bear, Cult waystones and a defiled shrine, rival guilds blocking or sharing a camp, looters,
+   players, a courier, herbs, an old battlefield, fog, frost, a hunter, a seer, a vast shadow over the clouds, a stray
+   dog, a bandit camp, an old soldier, a ferryman, the top of a pass), 17 in the street (a friendly bout, a bucket line,
+   a runaway horse, heckling a Cult preacher, a bard, a debt collector, a lost ring, fried eel, a smith's apprentice,
+   dice, a veteran's tale, cellar rats, the night watch, children playing at the guild, a sickbed, a lordling's insult,
+   a thief), and 10 town events (a flood, a saint's day, a hanging, a horse fair, rats in the grain, a rival guild
+   recruiting, storm damage, a lantern festival, a circus, a town council).
+5. Measured over 60 game days (3 guilds): 60 different events fired; no single road event above a tenth of the total.
+   Next (step 3): the main story and the first regional arcs, the quest journal, map markers and the Steward taking up
+   quests by the Charter; then step 4, quest dungeons.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

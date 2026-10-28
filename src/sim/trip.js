@@ -3,10 +3,11 @@
    dungeon, makes camp and rests. A move stop (the hall or Greywater): it walks there and rests. Every step is driven by
    the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
    Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
+import { roadEvents, fireRoad } from './events.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { entrances, pickEntrance, entState } from './realm.js';
-import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, travelHours, rollRoad, tripPath, dayNo, weatherAt, chart, blocked } from './realm.js';
+import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, travelHours, tripPath, dayNo, weatherAt, chart, blocked } from './realm.js';
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
@@ -121,8 +122,8 @@ export function tripStep(g){
     const qsite = dest ? null : questSites(g).map(siteById).find(q => q && !blocked(g, q) && Math.abs(siteLevel(g, q) - lv) <= 6);
     const site = dest ? siteById(dest) : qsite || pickContract(g, lv, null, placePt(place));
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
-    const path = withNights(pathBetween(place, site.id, g), hourOfDay(g)), hours = legHours(g, path), events = rollRoad(g, site, 'out');
-    let end = g.clock + hours*HOUR; for (const e of events) if (e.k === 'bridge') end += 1.5*HOUR;
+    const path = withNights(pathBetween(place, site.id, g), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names);
+    let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR;      // a detour on the way (sim/events.js)
     const pot = takeDraughts(g);
     const ent = pickEntrance(g, site);
     R.trip = {phase: 'out', kind: 'contract', from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: pot ? {pot} : {}, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
@@ -165,8 +166,8 @@ export function tripBack(g){
 }
 /* set the Company on the road to a stop: party walks, carry are the wounded travelling with it */
 function moveTo(g, place, dest, party, carry, stand, why, asked){
-  const R = g.realm, path = withNights(pathBetween(place, dest, g), hourOfDay(g)), hours = legHours(g, path), events = rollRoad(g, {id: dest, name: placeName(dest)}, 'out');
-  let end = g.clock + hours*HOUR; for (const e of events) if (e.k === 'bridge') end += 1.5*HOUR;
+  const R = g.realm, path = withNights(pathBetween(place, dest, g), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party);
+  let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR;
   R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why};
   payFare(g, path);
   R.feed.push({day: dayNo(g), text: `The Company sets out for ${placeName(dest)}${howGo(path)}${why ? `: ${why}` : asked ? ', as you asked' : ''}.`});
@@ -183,19 +184,8 @@ export function mendTrip(g, place, hurt){
   return best && best.done < wait - 2 ? best : null;
 }
 /* what happens on the road */
-function roadEvent(g, T, e){
-  const site = T.kind === 'move' ? {name: placeName(T.dest), grade: 1} : siteById(T.site), R = g.realm, party = T.party.filter(n => g.heroes[n]);
-  R.feed.push({day: dayNo(g), text: e.text});
-  T.lastEvent = {text: ROAD_SHORT[e.k], at: g.clock};
-  if (e.k === 'ambush'){ T.mods.hp = Math.min(T.mods.hp || 1, .85); for (const n of party) g.heroes[n].mood = (g.heroes[n].mood || 0) - .05; }
-  if (e.k === 'shrine') for (const n of party) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + .1);
-  if (e.k === 'pedlar'){ const cost = Math.max(4, Math.round(12 * (1 + site.grade))); if (g.gold >= cost){ g.gold -= cost; T.mods.pot = (T.mods.pot || 0) + 2; } }
-  if (e.k === 'lost'){ R.renown += site.grade; }
-  if (e.k === 'master'){ R.feed.pop(); offerMaster(g, 'road', site.name); }
-  if (e.k === 'book'){ R.feed.pop(); gainBook(g, rng(hashSeed('roadbook', T.start | 0, g.realm.seed)), `A hermit on the road to ${site.name}`); }
-}
-/* what the party says about it, over their heads on the map */
-const ROAD_SHORT = {book: 'A skill book! Thank you, old one.', ambush: 'Bandits! Swords out!', shrine: 'A shrine. Let us pray a moment.', pedlar: 'Fresh draughts, cheap. Sold.', lost: 'This way, friend. The road is safe.', bridge: 'Bridge is out. Long way round.', rivals: 'Another party. Good hunting to you!', master: 'A master smith! Come work our forge.'};
+/* a road event happening part way along: the Events and Quest Engine settles it (sim/events.js) */
+function roadEvent(g, T, e){ fireRoad(g, T, e); }
 const listNames = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || 'nobody';
 function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 

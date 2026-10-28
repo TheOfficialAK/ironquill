@@ -264,22 +264,6 @@ export function pickContract(g, partyLv, focus, from){
   return best && best.s;
 }
 
-/* ---------------------------------------------------------------- road events (seeded, real) */
-export const ROAD = {
-  ambush:  {p: .12, text: n => `Bandits jump the Company on the road to ${n}. They are seen off, but not cleanly.`},
-  shrine:  {p: .14, text: n => `A wayside shrine on the road to ${n}. The Company stops to pray; spirits lift.`},
-  pedlar:  {p: .14, text: n => `A pedlar on the road sells the Company fresh draughts.`},
-  lost:    {p: .08, text: n => `The Company walks a lost traveller back to the road. Word gets around.`},
-  bridge:  {p: .07, text: n => `A bridge is washed out. The Company takes the long way round.`},
-  rivals:  {p: .1,  text: n => `Another guild's party passes, heading the other way. Nods are exchanged.`},
-  master:  {p: .03, text: n => `The Company shares a fire on the road to ${n} with a travelling craftsman.`},
-  book:    {p: .02, text: n => `An old hermit on the road to ${n} presses a worn book into the Company's hands.`}       // a legendary master (sim/forge.js), once the forge is built
-};
-export function rollRoad(g, site, leg){
-  const r = rng(hashSeed('road', g.clock | 0, site.id, leg, g.realm.seed)), out = [];
-  const cultOut = roadMult(g) > 1;      // the Ashen Cult raids the roads: twice the ambushes, and they are cultists
-  for (const [k, e] of Object.entries(ROAD)) if (r() < e.p * (weatherAt(g).k === 'storm' && k === 'ambush' ? 1.5 : 1) * (k === 'ambush' ? roadMult(g) : 1) && (k !== 'master' || ((g.rooms || {}).forge && !(g.forge || {}).offer && ((g.forge || {}).masters || []).length < 4))) out.push({k, at: .2 + r()*.6, text: k === 'ambush' && cultOut ? `Cultists ambush the Company on the road to ${site.name}. They are driven off, but not cleanly.` : e.text(site.name)});
-  return out.slice(0, 2).sort((a, b) => a.at - b.at);
-}
+/* road events: the Events and Quest Engine (sim/events.js) */
 
 function note(g, text, kind){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text, kind}); if (g.notes.length > 20) g.notes.shift(); }
