@@ -71,7 +71,7 @@ export function renownFor(site, R, first){
   return Math.round(n);
 }
 /* the hardest site of each grade must be cleared before the guild can rank past it */
-export const provingSite = grade => SITES.filter(s => s.grade === grade).sort((a, b) => b.level - a.level)[0];
+export const provingSite = grade => SITES.filter(s => s.grade === grade && !s.dyn).sort((a, b) => b.level - a.level)[0];
 export function rankUp(g){
   const R = g.realm; let i = rankIndex(R.rank), changed = false;
   while (i < RANKS.length - 1 && R.renown >= RANKS[i + 1][1]){
@@ -232,6 +232,7 @@ export function realmDay(g){
 /* can the guild take this contract at all? returns null if so, or the reason not */
 export function blocked(g, s){
   const R = g.realm, st = R.sites[s.id];
+  if (s.gone) return 'Gone';
   if (!st || st.state !== 'charted') return 'Not charted yet';
   if (s.grade > rankIndex(R.rank) + 1) return `Needs rank ${GRADES[s.grade].rank}`;
   if (s.grade > mapReach(g)) return 'Beyond the Map Room\'s reach';

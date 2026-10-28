@@ -15,7 +15,8 @@ import { SITES, NODES, ROADS, MAP_W, MAP_H, TOWN, HALL, siteLevel, blocked, weat
 import { partyAt } from '../sim/trip.js';
 import { rivalAt } from '../sim/rivals.js';
 import { rng } from '../sim/rng.js';
-import { REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES } from '../sim/world.js';
+import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES } from '../sim/world.js';
+import { HOUSES } from '../sim/houses.js';
 import * as A from './realmart.js';
 
 const P = {
@@ -51,7 +52,6 @@ const vm = pts => pts.map(([x, y]) => [x + VX, y + VY]);
 /* the Grey rises in the Frostspine, runs past Hrimgard, down through Vellmarch past Greywater to the south sea; the
    Highwater runs from the Cinder Reach past Highmoor to the sea at Saltmere; the Gloam drains the Heartland lake south
    through the fen past Reedmarsh */
-const LAKES = [...[[120, 470, 46, 28], [84, 440, 26, 16], [150, 930, 22, 12]].map(([x, y, a, b]) => [x + VX, y + VY, a, b]), [1720, 3110, 80, 44], [2320, 3060, 66, 36], [2250, 2450, 56, 32], [1100, 600, 46, 26], [2900, 2900, 40, 22]];
 const coastAt = y => { for (let i = 1; i < COAST.length; i++){ const [x1, y1] = COAST[i - 1], [x2, y2] = COAST[i]; if (y <= y2 || i === COAST.length - 1){ const t = Math.max(0, Math.min(1, (y - y1)/(y2 - y1))); return x1 + (x2 - x1)*t; } } return COAST[0][0]; };
 /* the rivers from the world (source to mouth), widening as they go; one that ends short of the sea runs on into it */
 const RIVER_W = {'the Grey': [3, 5], 'the Sallow': [3.4, 8]};
@@ -108,7 +108,7 @@ function layoutPlaces(seed, biome, keep = []){
   const out = {structs: [], pave: [], zones: [], windows: [], smoke: [], mills: [], ships: [], hits: [], lights: []};
   const add = (x, y, s, depth) => out.structs.push({x, y, s, d: depth == null ? x + y : depth});
   const neighbours = node => { const ns = []; for (const rd of ROADS){ const i = rd.indexOf(node); if (i < 0) continue; if (i > 0) ns.push(NODES[rd[i - 1]]); if (i < rd.length - 1) ns.push(NODES[rd[i + 1]]); } return ns; };
-  for (const pl of PLACES){
+  for (const pl of PLACES){ if (pl.dyn) continue;      // camps, fairs and new villages come and go: drawn live (RealmMap.draw)
     const [cx, cy] = NODES[pl.node], r = rng(seed + pl.id.length*977 + cx), R = SIZE[pl.kind] || 40, reg = STYLE[pl.region] || STYLE.heartland;
     const style = pl.kind === 'port' ? {wall: 'white', roofs: ['blue', 'slate', 'red']} : pl.kind === 'mining' ? STYLE.cinder : pl.kind === 'hold' ? STYLE.frostspine : pl.kind === 'stilt' ? STYLE.gloamfen : pl.kind === 'village' && pl.region !== 'frostspine' ? {wall: reg.wall, roofs: ['straw', 'straw', reg.roofs[0]]} : reg;
     const snow = pl.region === 'frostspine', foot = [], streets = [];
@@ -197,7 +197,10 @@ class World {
     this.biome = (x, y) => base(x, y);
     // sites keep their own ground round them, so a marsh crypt sits in a fen and a peak gate in the mountains
     const T2B = {farm: 'farm', wood: 'wood', marsh: 'marsh', hills: 'hills', ash: 'ash', peaks: 'peaks'};
-    this.siteGround = (x, y) => { for (const s of this.nearSites || SITES){ const dx = x - s.x, dy = y - s.y; if (dx*dx + dy*dy < 2116) return T2B[s.terrain]; } return null; };
+    const DRY = {vellmarch: 'farm', heartland: 'farm', gloamfen: 'farm', cinder: 'ash', frostspine: 'hills'};
+    this.siteGround = (x, y) => { for (const s of this.nearSites || SITES){ if (s.gone) continue; const dx = x - s.x, dy = y - s.y; if (dx*dx + dy*dy < 2116) return T2B[s.terrain]; }
+      for (const p of PLACES) if (p.dyn && Number.isFinite(p.x) && (x - p.x)**2 + (y - p.y)**2 < 1600) return DRY[p.region] || 'farm';      // camps, fairs and new villages stand on dry ground
+      return null; };
     this.kindAt = (x, y) => { const sg = this.siteGround(x, y); if (sg){ const b = base(x, y); if (b !== 'sea') return sg; } return base(x, y); };
     // segments to measure against: roads, rivers, and the places' streets and squares
     this.roads = []; for (const rd of ROADS) for (let i = 0; i + 1 < rd.length; i++){ const [x1, y1] = NODES[rd[i]], [x2, y2] = NODES[rd[i + 1]]; this.roads.push([x1, y1, x2, y2]); }
@@ -326,7 +329,7 @@ class World {
     // the scenery: one item at most in each 7-pixel cell, by the ground, kept off water, roads, places and sites
     const sc = document.createElement('canvas'); sc.width = W + PADX*2; sc.height = H + PADT + PADB; const sg = sc.getContext('2d'), items = [];
     const ox = minIX - PADX, oy = minIY - PADT, place = (x, y, s, d) => items.push({x, y, s, d: d == null ? x + y : d});
-    const blockedAt = (x, y, m) => { for (const z of zones) if (Math.hypot(x - z.x, y - z.y) < z.r + m) return true; for (const s of SITES) if (Math.hypot(x - s.x, y - s.y) < 26 + m) return true;
+    const blockedAt = (x, y, m) => { for (const z of zones) if (Math.hypot(x - z.x, y - z.y) < z.r + m) return true; for (const s of SITES) if (!s.gone && Math.hypot(x - s.x, y - s.y) < 26 + m) return true; for (const p of PLACES) if (p.dyn && Number.isFinite(p.x) && Math.hypot(x - p.x, y - p.y) < 34 + m) return true;
       for (const [x1, y1, x2, y2] of roads) if (segDist(x, y, x1, y1, x2, y2) < 5 + m) return true; for (const [x1, y1, x2, y2, w] of rivers) if (segDist(x, y, x1, y1, x2, y2) < w + 4 + m) return true; return this.lakeAt(x, y) < 1.15; };
     const Gc = 7;
     for (let j = Math.floor(Y0/Gc); j < (Y0 + CH)/Gc; j++) for (let i = Math.floor(X0/Gc); i < (X0 + CH)/Gc; i++){
@@ -372,7 +375,7 @@ class World {
 
 /* ---------------------------------------------------------------- the sites, drawn live so they can change */
 const KIND = {farm: 'barrow', wood: 'barrow', marsh: 'crypt', hills: 'tower', ash: 'crypt', peaks: 'gate'};
-const siteKind = s => s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
+const siteKind = s => s.dyn === 'lair' ? 'barrow' : s.dyn === 'ruin' ? 'abbey' : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
 const CLS_COL = {knight: '#d8d0e0', ranger: '#4f8a3a', mage: '#6a4ab0', cleric: '#e8d070'};
 /* a walker in the map's scale: outline, body in a colour, a face, legs stepping */
 function walker(c, x, y, col, t, i, flip){ const bob = Math.sin(t*9 + i*1.7) > 0 ? 1 : 0, step = Math.sin(t*9 + i*1.7) > 0;
@@ -463,7 +466,11 @@ export class RealmMap {
     // the sites: the structure, then a marker of its state; uncharted ones lie under cloud
     this.labels = []; this.hits = [];
     const R = g.realm, T = R.trip;
-    for (const s of SITES){ const st = R.sites[s.id], [x, y] = S(s.x, s.y); if (x < -60 || x > vw + 60 || y < -80 || y > vh + 40) continue;
+    // what came and went since the chunks were painted: repaint the ground round each new or vanished place
+    { const v = (R.dyn && R.dyn.v) || 0; if (Wd.dynV !== v){ const spots = [...PLACES.filter(p => p.dyn), ...SITES.filter(q => q.dyn)].filter(q => Number.isFinite(q.x)).map(q => [q.x, q.y]).concat(Wd.dynSpots || []);
+        for (const [qx, qy] of spots) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++){ const k = Math.floor((qx + di*50)/CH) + ',' + Math.floor((qy + dj*50)/CH); if (Wd.chunks.delete(k)) Wd.order = Wd.order.filter(z => z !== k); }
+        Wd.dynSpots = spots.slice(0, 40); Wd.dynV = v; } }
+    for (const s of SITES){ if (s.gone) continue; const st = R.sites[s.id], [x, y] = S(s.x, s.y); if (x < -60 || x > vw + 60 || y < -80 || y > vh + 40) continue;
       if (!st){ if (!this.fog) this.fog = makeFog(); c.globalAlpha = .9; c.drawImage(this.fog, x - 80, y - 60, 160, 80); c.globalAlpha = 1; continue; }
       const sp = A.siteSprite(siteKind(s), st.state === 'rumour', s.id.length); c.drawImage(sp.c, x - sp.ax, y - sp.ay);
       const why = blocked(g, s), here = T && T.site === s.id && T.phase !== 'home';
@@ -476,6 +483,18 @@ export class RealmMap {
     { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.keep(12 + ri*2, 18 + ri*3, 'stone', 1); c.drawImage(kp.c, x - kp.ax - 8, y - kp.ay - 4);
       const top = y - kp.ay - 10; c.fillStyle = P.out; c.fillRect(x - 1, top - 6, 1, 14); c.fillStyle = '#1e2a5a'; c.fillRect(x, top - 6, 7, 5); c.fillStyle = '#e8b04a'; c.fillRect(x + 2, top - 5, 3, 3);
       this.labels.push({x, y: y + 10, text: `${(g.name || 'Ironquill').toUpperCase()} HALL`, town: true}); this.hits.push({id: 'hall', x: x - 24, y: y - 44, w: 48, h: 50}); }
+    // camps, fairs and new villages: drawn live, since they come and go
+    for (const pl of PLACES){ if (!pl.dyn || !Number.isFinite(pl.x) || !Number.isFinite(pl.y)) continue; const [x, y] = S(pl.x, pl.y); if (x < -60 || x > vw + 60 || y < -60 || y > vh + 40) continue; const v = pl.id.length + Math.round(pl.x);
+      const put = (sp, dx, dy) => c.drawImage(sp.c, x + dx - sp.ax, y + dy - sp.ay);
+      if (pl.kind === 'village'){ const hs = [[-14, -6], [6, -10], [-4, 4], [14, 2], [-18, 8]]; for (const [dx, dy] of hs) put(A.house(9, 8, 5, 4, {wall: pl.region === 'cinder' ? 'dark' : pl.region === 'gloamfen' ? 'wood' : 'timber', roof: ['straw', 'brown', 'red'][(v + dx) & 1 ? 0 : 1], chimney: true, snow: pl.region === 'frostspine'}, v + dx), dx, dy); put(A.well(), 2, 10); }
+      else if (pl.kind === 'fair'){ for (let k = 0; k < 5; k++){ const a = k/5*Math.PI*2; put(A.stall(v + k), Math.round(Math.cos(a)*16), Math.round(Math.sin(a)*8)); }
+        for (const [dx, dy] of [[-22, -6], [22, -4]]){ put(A.tent(v + dx), dx, dy); c.fillStyle = P.out; c.fillRect(x + dx, y + dy - 18, 1, 9); c.fillStyle = Math.sin(this.t*5 + dx) > 0 ? '#e8b04a' : '#c03a2a'; c.fillRect(x + dx + 1, y + dy - 18, 4, 2); } }
+      else { const ring = [[-12, -6], [10, -8], [14, 6], [-10, 8], [0, -12]]; ring.forEach(([dx, dy], k) => put(A.tent(v + k), dx, dy));
+        if (pl.dyn === 'caravan'){ put(A.coach(v % 3), -2, 2); }
+        else if (pl.house && HOUSES[pl.house]){ const [c1, c2] = HOUSES[pl.house].cols; c.fillStyle = P.out; c.fillRect(x, y - 24, 1, 20); c.fillStyle = c1; c.fillRect(x + 1, y - 24, 7, 5); c.fillStyle = c2; c.fillRect(x + 3, y - 23, 3, 2); }
+        const fx = x + 2, fy = y + 2; c.fillStyle = Math.sin(this.t*12 + v) > 0 ? '#ffb040' : '#ff7a2a'; c.fillRect(fx - 1, fy - 2, 3, 2); glow(c, fx, fy - 2, 10, '255,170,80', night ? .5 : .25); }
+      this.labels.push({x, y: y + 16, text: pl.name.toUpperCase(), town: true}); this.hits.push({id: pl.id, x: x - 28, y: y - 26, w: 56, h: 40});
+      if (T && T.phase === 'home' && T.place === pl.id) this.labels.push({x, y: y + 28, text: 'THE COMPANY', town: true}); }
     // the places: names, tap targets, the Company's banner when it is staying there
     for (const h of Wd.places.hits){ const [x, y] = S(h.x, h.y); if (x < -h.R*2 || x > vw + h.R*2 || y < -h.R || y > vh + h.R) continue; const ry = Math.round(h.R*.55);
       this.labels.push({x, y: y + ry, text: h.name.toUpperCase(), town: true}); this.hits.push({id: h.id, x: x - h.R*.9, y: y - h.R*.6, w: h.R*1.8, h: h.R*1.15});
@@ -522,10 +541,10 @@ export class RealmMap {
       const fx = x + 12, fy = y; c.fillStyle = '#4a3020'; c.fillRect(fx - 2, fy, 5, 1); c.fillStyle = Math.sin(t*12) > 0 ? '#ffb040' : '#ff7a2a'; c.fillRect(fx - 1, fy - 2, 3, 2); c.fillStyle = '#ffe08a'; c.fillRect(fx, fy - 3 - (Math.sin(t*9) > .3 ? 1 : 0), 1, 1);
       glow(c, fx, fy - 2, 10, '255,170,80', night ? .5 : .25);
       c.fillStyle = P.out; c.fillRect(x + 6, y - 18, 1, 18); c.fillStyle = '#1e2a5a'; c.fillRect(x + 7, y - 18, 6, 5); c.fillStyle = '#e8b04a'; c.fillRect(x + 8, y - 17, 4, 1); c.fillRect(x + 9, y - 15, 2, 1);
-      ((T.party) || []).slice(0, 4).forEach((nm, i) => { const h = g.heroes[nm]; if (!h) return; walker(c, fx - 8 + i*4 - (i > 1 ? 10 : 0), fy + (i > 1 ? 5 : -3), CLS_COL[h.cls] || '#ccc', 0, i, false); });
+      [...(T.party || []), ...(T.carry || [])].slice(0, 4).forEach((nm, i) => { const h = g.heroes[nm]; if (!h) return; walker(c, fx - 8 + i*4 - (i > 1 ? 10 : 0), fy + (i > 1 ? 5 : -3), CLS_COL[h.cls] || '#ccc', 0, i, false); });
       this.labels.push({x: x0 - 8, y: y + 20, text: 'THE COMPANY', town: true}); } }
     // the Company on the road: four walkers in their colours, the knight carrying the banner, dust at their heels
-    if (party){ const [x, y] = S(party.x, party.y), sdx = IX(party.dx, party.dy), fl = sdx < 0, names = (T && T.party) || [];
+    if (party){ const [x, y] = S(party.x, party.y), sdx = IX(party.dx, party.dy), fl = sdx < 0, names = T ? [...(T.party || []), ...(T.carry || [])] : [];
       glow(c, x, y - 4, 16, '255,210,120', .25);
       if (party.mode !== 'foot'){ // riding: the coach, riverboat or ship they took passage on, with the guild's banner flown from it
         const base = party.mode === 'coach' ? A.coach(0) : party.mode === 'ship' ? A.ship(1, true) : A.riverboat(1), sp = fl ? A.flip(base) : base, wet = party.mode !== 'coach', bob = wet ? Math.round(Math.sin(t*1.8)) : (Math.sin(t*14) > .6 ? 1 : 0);

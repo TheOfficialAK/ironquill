@@ -49,7 +49,7 @@ export function rivalsHour(g){
     if (r() > ({raider: .5, trader: .3, builder: .25, glory: .45})[q.style]) continue;
     // pick a site for the party's level and rank, and an entrance
     const lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);
-    const cands = SITES.filter(s => s.grade <= ri + 1 && s.level <= top + 1); if (!cands.length) continue;
+    const cands = SITES.filter(s => !s.gone && s.grade <= ri + 1 && s.level <= top + 1); if (!cands.length) continue;
     const s = cands.sort((a, b) => b.level - a.level)[Math.min(cands.length - 1, r.int(0, 2))], ents = entrances(s), e = r.pick(ents);
     const travel = Math.max(1, plen(route(q.home, s.node)) / 95), hours = travel*2 + GRADES[s.grade].floors*.6;
     q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + hours*HOUR, travel};
@@ -151,12 +151,12 @@ export function rivalChat(g, q, key, r){ chat(g, q, key, {}, r); }
 export function wallHour(g){
   const R = g.realm; if (!R.rivals) return; const hour = Math.floor(((g.clock || 0) % DAY) / HOUR), r = rng(hashSeed('wall', (g.clock / HOUR) | 0, R.seed));
   const on = R.rivals.list.filter(q => q.alive && isOnline(q, hour)); if (!on.length) return;
-  if (r() < .35){ const q = r.pick(on), s = r.pick(SITES.filter(z => z.grade <= rankIndex(q.rank) + 1)) || SITES[0], lv = Math.round(avgLv(q));
+  if (r() < .35){ const q = r.pick(on), s = r.pick(SITES.filter(z => !z.gone && z.grade <= rankIndex(q.rank) + 1)) || SITES[0], lv = Math.round(avgLv(q));
     const key = r.weighted([['lfg', 3], ['trade', 2], ['chatter', 2], [q.stand < -20 ? 'you_bad' : 'you_good', R.renown > 100 ? 1.2 : 0]]);
     chat(g, q, key, {site: s.name, cls: r.pick(CLS), lv, g: s.grade, rar: r.pick(['rare', 'epic']), slot: r.pick(['ring', 'helm', 'bow', 'staff', 'shield'])}, r); }
   // a request for the guild, at most one open at a time
   if (!R.request && r() < .04){ const q = r.pick(on), kind = r.weighted([['lend', 2], ['trade', 2], ['tip', 1.5], ['truce', q.stand < -20 ? 2 : 0]]), lv = Math.round(avgLv(q)), gs = powerAt(lv) / 720;
-    const s = r.pick(SITES.filter(z => R.sites[z.id] && R.sites[z.id].state === 'charted')) || SITES[0];
+    const s = r.pick(SITES.filter(z => !z.gone && R.sites[z.id] && R.sites[z.id].state === 'charted')) || SITES[0];
     R.request = {from: q.id, name: q.name, col: q.banner.cols[0], kind, until: g.clock + 6*HOUR, site: s.id, gold: Math.round((kind === 'lend' ? 400 : 900) * gs),
       text: ''};
     R.request.text = ({lend: `${q.name} asks to borrow a hero for a day for a run at ${s.name}. They offer {gold} gold and owe the guild a favour.`, trade: `${q.name} offers a sealed chest from ${s.name} for {gold} gold. Could be anything.`, tip: `${q.name} has a tip about a quiet way into ${s.name}, free, as a gesture.`, truce: `${q.name} proposes a truce. No raids, no racing for vaults.`})[kind].replace('{gold}', R.request.gold.toLocaleString('en')); }

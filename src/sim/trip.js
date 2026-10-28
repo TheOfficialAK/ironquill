@@ -10,7 +10,7 @@ import { SITES, GRADES, HOUR, siteById, siteLevel, pickContract, travelHours, ro
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
-import { stayHours } from './world.js';
+import { stayHours, placeById, PLACES } from './world.js';
 import { questSites } from './life.js';
 import { legAt, modeName } from './travel.js';
 import { directorRoster, championSpec } from './monsters.js';
@@ -55,8 +55,17 @@ export function visitWeather(g, site, seed){
 export const visitSeed = (g, site, k) => hashSeed(site.id, k || 0, (g.realm.sites[site.id] || {}).visits || 0, g.realm.seed, (g.clock || 0) | 0) >>> 0;
 
 /* the Company as it can set out now (fit members and stand-ins), or null with the reason */
-function fieldable(g){
-  const P = companyParty(g), names = P.names, H = n => g.heroes[n];
+function fieldable(g, place){
+  const H = n => g.heroes[n], T = g.realm.trip;
+  if (place && place !== 'hall' && T){
+    // away from the hall the Company can only set out with who is there: nobody walks in from the hall to stand in
+    const present = [...(T.party || []), ...(T.carry || [])].filter(n => H(n)), names = present.filter(n => !injured(g, H(n))), hurt = present.filter(n => injured(g, H(n)));
+    const stand = Object.fromEntries(Object.entries(T.stand || {}).filter(([, s]) => present.includes(s)));
+    const lack = ['knight', 'cleric'].filter(c => !names.some(n => H(n).cls === c));
+    if (lack.length || names.length < 3) return {names: null, hurt, present, why: hurt.length ? `waits for ${listNames(hurt)} to mend` : 'is short of hands'};
+    return {names, stand, hurt, present};
+  }
+  const P = companyParty(g), names = P.names;
   const lack = ['knight', 'cleric'].filter(c => !names.some(n => H(n).cls === c));
   if (lack.length) return {names: null, why: waitWhy(g, lack)};
   if (names.length < 3){ const hurt = fixCompany(g).members.filter(n => H(n) && injured(g, H(n)));
@@ -86,8 +95,12 @@ export function tripStep(g){
     if (T && g.clock < T.readyAt) return null;
     const place = T ? (T.place || 'hall') : 'hall', C = fixCompany(g);
     ensureClasses(g);
-    const F = fieldable(g);
-    if (!F.names){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, why: F.why}); return null; }
+    const F = fieldable(g, place), carry = F.hurt && place !== 'hall' ? F.hurt : [];
+    if (!F.names){
+      // away and unable to fight: carry the wounded to the nearest temple or the hall when that is quicker than waiting
+      const go = place !== 'hall' && F.hurt && F.hurt.length ? mendTrip(g, place, F.hurt) : null;
+      if (go){ moveTo(g, place, go.place, F.present.filter(n => !injured(g, g.heroes[n])), F.hurt, T && T.stand, `${listNames(F.hurt)} need${F.hurt.length > 1 ? '' : 's'} a healer`); return 'out'; }
+      R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, why: F.why}); return null; }
     // the next stop: the player's pick, else the Steward's
     const pick = nextStop(g); let dest = pick ? pick.place : null, why = null;
     if (dest && !isStop(dest) && blocked(g, siteById(dest))){ R.next = null; dest = null; }
@@ -98,11 +111,7 @@ export function tripStep(g){
     R.next = null;
     if (isStop(dest)){
       // a move: walk to the hall, Greywater or a city, and stay there a while
-      const path = pathBetween(place, dest, g), hours = legHours(g, path), events = rollRoad(g, {id: dest, name: placeName(dest)}, 'out');
-      let end = g.clock + hours*HOUR; for (const e of events) if (e.k === 'bridge') end += 1.5*HOUR;
-      R.trip = {phase: 'out', kind: 'move', from: place, dest, party: F.names, stand: F.stand, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why};
-      payFare(g, path);
-      R.feed.push({day: dayNo(g), text: `The Company sets out for ${placeName(dest)}${howGo(path)}${why ? `: ${why}` : pick ? ', as you asked' : ''}.`});
+      moveTo(g, place, dest, F.names, carry, F.stand, why || (pick ? null : null), !!pick);
       return 'out';
     }
     // a contract: the player's site, or the Steward's pick for the party's level
@@ -115,10 +124,10 @@ export function tripStep(g){
     let end = g.clock + hours*HOUR; for (const e of events) if (e.k === 'bridge') end += 1.5*HOUR;
     const pot = takeDraughts(g);
     const ent = pickEntrance(g, site);
-    R.trip = {phase: 'out', kind: 'contract', from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, stand: F.stand, start: g.clock, end, events, mods: pot ? {pot} : {}, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
+    R.trip = {phase: 'out', kind: 'contract', from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: pot ? {pot} : {}, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);
     note(g, `The Company sets out for ${site.name}.`);
-    R.feed.push({day: dayNo(g), text: `${listNames(F.names)} set out for ${site.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][site.grade]})${howGo(path)}${pick && dest ? ', as you asked' : ''}.`});
+    R.feed.push({day: dayNo(g), text: `${listNames(F.names)} set out for ${site.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][site.grade]})${howGo(path)}${pick && dest ? ', as you asked' : ''}${carry.length ? `; ${listNames(carry)} ${carry.length > 1 ? 'come' : 'comes'} along to mend at the camp` : ''}.`});
     return 'out';
   }
   if (T.phase === 'out' || T.phase === 'back'){
@@ -130,24 +139,47 @@ export function tripStep(g){
     const place = T.phase === 'back' ? 'hall' : T.dest;
     const stay = stayHours(place);      // in a city, town or village the Company stays a while and lives there (sim/life.js)
     Object.assign(T, {phase: 'home', place, arrived: g.clock, readyAt: g.clock + (REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest')) + stay)*HOUR, why: stay ? `stays in ${placeName(place)}` : `rests at ${placeName(place)}`});
-    if (place === 'hall') fixCompany(g).since = 0;
+    if (place === 'hall'){ fixCompany(g).since = 0; T.carry = []; }
+    else if (T.carry && T.carry.length && placeById(place) && placeById(place).services.includes('temple')){ const tended = T.carry.filter(n => g.heroes[n] && injured(g, g.heroes[n]));
+      for (const n of tended){ const h = g.heroes[n]; h.injuredUntil = g.clock + (h.injuredUntil - g.clock)/2; }      // the temple's healers halve what is left of a wound
+      if (tended.length) R.feed.push({day: dayNo(g), text: `The temple in ${placeName(place)} tends to ${listNames(tended)}.`, good: true}); }
     note(g, `The Company is at ${placeName(place)}.`);
     return 'home';
   }
   return null;
 }
-/* a contract has ended: the Company makes camp at the site and rests; the wounded are sent home to mend */
+/* a contract has ended: the Company makes camp at the site and rests; the wounded stay with it (T.carry) and mend there,
+   or travel with it to a temple or the hall; nobody leaves the Company's side on their own */
 export function tripBack(g){
   const R = g.realm, T = R.trip; if (!T || T.phase !== 'delve') return;
   const site = siteById(T.site), C = fixCompany(g);
   const hurt = T.party.filter(n => g.heroes[n] && injured(g, g.heroes[n]));
-  T.party = T.party.filter(n => g.heroes[n] && !injured(g, g.heroes[n]));
-  if (hurt.length) R.feed.push({day: dayNo(g), text: `${listNames(hurt)} ${hurt.length > 1 ? 'are' : 'is'} sent home to the hall to mend.`});
+  T.party = T.party.filter(n => g.heroes[n] && !injured(g, g.heroes[n])); T.carry = [...new Set([...(T.carry || []), ...hurt])].filter(n => g.heroes[n]);
+  if (hurt.length) R.feed.push({day: dayNo(g), text: `${listNames(hurt)} ${hurt.length > 1 ? 'are' : 'is'} wounded; the Company dresses the wounds at camp.`});
   C.since = (C.since || 0) + 1;
   // a camp rest is longer than one at the hall (wounds dressed in the field, gear mended, the dead buried): about as long as
   // the old walk home took, so the Company's pace (and the guild's gold) stays what it was before it camped (iq-m5-013)
   const campH = REST[g.charter.care || 'Balanced'] + CAMP_TUNE.k * legHours(g, pathBetween(site.id, 'hall', g));
   Object.assign(T, {phase: 'home', place: site.id, readyAt: g.clock + campH*HOUR*(1 - relicPower(g, 'rest')), why: `camps at ${site.name}`, events: [], mods: {}});
+}
+/* set the Company on the road to a stop: party walks, carry are the wounded travelling with it */
+function moveTo(g, place, dest, party, carry, stand, why, asked){
+  const R = g.realm, path = pathBetween(place, dest, g), hours = legHours(g, path), events = rollRoad(g, {id: dest, name: placeName(dest)}, 'out');
+  let end = g.clock + hours*HOUR; for (const e of events) if (e.k === 'bridge') end += 1.5*HOUR;
+  R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why};
+  payFare(g, path);
+  R.feed.push({day: dayNo(g), text: `The Company sets out for ${placeName(dest)}${howGo(path)}${why ? `: ${why}` : asked ? ', as you asked' : ''}.`});
+}
+/* the nearest place that can heal the wounded (the hall, or a town with a temple), when getting there and being tended
+   is quicker than waiting where they are; else null */
+export function mendTrip(g, place, hurt){
+  const wait = Math.max(...hurt.map(n => ((g.heroes[n].injuredUntil || 0) - g.clock)/HOUR));
+  let best = null;
+  for (const p of ['hall', ...PLACES.filter(q => q.services.includes('temple')).map(q => q.id)]){ if (p === place) continue;
+    const h = legHours(g, pathBetween(place, p, g)), done = p === 'hall' ? Math.max(h, wait) : h + Math.max(0, wait - h)/2;
+    if (!best || done < best.done) best = {place: p, done, h}; }
+  if (placeById(place) && placeById(place).services.includes('temple')) return null;      // already where the healers are
+  return best && best.done < wait - 2 ? best : null;
 }
 /* what happens on the road */
 function roadEvent(g, T, e){

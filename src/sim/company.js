@@ -43,7 +43,7 @@ function feed(g, text, o){ const R = g.realm; if (!R) return; R.feed.push(Object
 export const isStop = p => p === 'hall' || !!placeById(p);
 export const placeName = p => p === 'hall' ? 'the hall' : p === 'town' ? TOWN.name : (placeById(p) || siteById(p) || {}).name || p;
 const placeNode = p => p === 'hall' || p === 'town' ? p : placeById(p) ? placeById(p).node : (siteById(p) || {node: 'hall'}).node;
-export const placePt = p => p === 'hall' ? [HALL.x, HALL.y] : p === 'town' ? [TOWN.x, TOWN.y] : placeById(p) ? NODES[placeNode(p)].slice() : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
+export const placePt = p => p === 'hall' ? [HALL.x, HALL.y] : p === 'town' ? [TOWN.x, TOWN.y] : placeById(p) ? (placeById(p).x != null ? [placeById(p).x, placeById(p).y] : NODES[placeNode(p)].slice()) : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
 /* the way from one place to another, in map pixels. With the guild given, it is planned over the roads, coach lines,
    rivers and sea lanes (sim/travel.js) and carries .hours, .fare and .legs; without, it is the walking road */
 export function pathBetween(a, b, g){
@@ -68,6 +68,10 @@ export const companyPlace = g => { const T = g.realm && g.realm.trip; return !T 
 /* where a hero is, as a status word, when they are out of the hall (null when at home) */
 export function heroWhere(g, n){
   const T = g.realm && g.realm.trip;
+  if (T && (T.carry || []).includes(n) && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){
+    if (T.phase === 'delve') return 'WOUNDED, AT CAMP';
+    if (T.phase === 'out' || T.phase === 'back') return 'WOUNDED, ON THE ROAD';
+    return placeById(T.place) ? 'WOUNDED, IN ' + placeName(T.place).toUpperCase() : 'WOUNDED, AT CAMP'; }
   if (T && (T.party || []).includes(n)){
     if (T.phase === 'delve') return 'ON CONTRACT';
     if (T.phase === 'out' || T.phase === 'back') return 'ON THE ROAD';
@@ -78,7 +82,7 @@ export function heroWhere(g, n){
 }
 export function awayNames(g){
   const T = g.realm && g.realm.trip, out = new Set();
-  if (T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')) for (const n of T.party) out.add(n);
+  if (T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')) for (const n of [...T.party, ...(T.carry || [])]) out.add(n);
   for (const s of (g.squads && g.squads.list) || []) if (s.trip) for (const n of s.trip.party || s.members) out.add(n);
   return [...out];
 }

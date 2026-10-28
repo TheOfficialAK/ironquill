@@ -6,6 +6,7 @@ import { weaponGlow } from '../gfx/depth.js';
 import { spr, blit, glow, sprTint, META } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
+import { cachedNight } from './buildart.js';
 
 const TW = 16, TH = 8, WALL = 44;
 const RG = {anc: '255,207,90', leg: '243,154,72', epi: '199,104,236', rar: '90,160,240', unc: '111,195,90', com: '190,184,204'};
@@ -40,6 +41,16 @@ export class WorldView {
     for (const e of this.embers){ e.t += dt; e.x += (e.vx + Math.sin(now*6 + e.y)*4)*dt; e.y += e.vy*dt; }
     this.embers = this.embers.filter(e => e.t < e.life);
     for (const e of this.embers){ const k = e.t / e.life; g.globalAlpha = 1 - k; g.fillStyle = k < .3 ? '#fff0a0' : k < .65 ? '#ffb040' : '#d0502a'; g.fillRect(Math.round(e.x), Math.round(e.y), 1, 1); } g.globalAlpha = 1; }
+  /* chimney smoke: puffs that rise, drift and thin out (kind 1: a forge's black smoke, 2: a bathhouse's steam) */
+  smoke(g, x, y, kind, ph, now){ const n = kind === 1 ? 11 : 9, col = kind === 1 ? '46,42,48' : kind === 2 ? '240,244,250' : '158,156,166';
+    for (let i = 0; i < n; i++){ const t = (now*(kind === 1 ? .22 : .14) + i/n + ph) % 1, r = 2.2 + t*(kind === 1 ? 9 : 7), a = (1 - t)*(1 - t)*(kind === 1 ? .78 : .7)*Math.min(1, t*5 + .4);
+      g.fillStyle = `rgba(${col},${a.toFixed(2)})`; g.beginPath(); g.arc(x + t*16 + Math.sin(now*1.1 + i*2 + ph*9)*2*t, y - 2 - t*44, r, 0, 7); g.fill(); } }
+  /* a bird on a roof ridge: pecks, shuffles along, now and then takes off and comes back */
+  bird(g, x, y, ph, now){ const cyc = (now/23 + (ph % 17)/17) % 1, gone = cyc > .86;
+    if (gone){ const t = (cyc - .86)/.14, fx = x + (t < .5 ? t : 1 - t)*90, fy = y - (t < .5 ? t : 1 - t)*50, up = Math.sin(now*24 + ph) > 0;
+      g.fillStyle = '#3a3640'; g.fillRect(Math.round(fx) - 2, Math.round(fy) - (up ? 1 : 0), 2, 1); g.fillRect(Math.round(fx) + 1, Math.round(fy) - (up ? 1 : 0), 2, 1); g.fillRect(Math.round(fx), Math.round(fy), 1, 1); return; }
+    const hop = Math.round(Math.sin(cyc*40 + ph)*2), peck = Math.sin(now*3 + ph) > .7 ? 1 : 0, bx = Math.round(x + hop), by = Math.round(y);
+    g.fillStyle = ph % 3 ? '#5a5866' : '#8a8a98'; g.fillRect(bx - 1, by - 2, 3, 2); g.fillStyle = '#2a2830'; g.fillRect(bx + (ph & 1 ? 2 : -2), by - 3 + peck, 1, 1); g.fillRect(bx, by, 1, 1); }
   /* screen position of a world point (cell units), before camera offset */
   iso(x, y){ return [(x - y)*TW, (x + y)*TH]; }
 
@@ -215,6 +226,11 @@ export class WorldView {
         g.drawImage(ck.cv, u0 + ox, v0 + oy); }
     } else paintFloor(g, cells, S, (d.decals || []).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
     drawGroundWeather(g, run, cells, now, isFloor, S);      // standing water, puddles under drips, rime (view/weather.js)
+    // cities: the buildings stand closed (view/buildart.js); each throws a soft shadow to the lower right, away from the light
+    const BL = run.buildings || null, hid = d.hide || null;
+    if (BL){ g.fillStyle = 'rgba(20,16,34,.2)';
+      for (const b of BL){ const s = Math.min(2.4, b.B.hz/24), w = b.B.w, h = b.B.h, pts = [[w, 0], [w + s, s*.3], [w + s, h + s*.3], [s*.45, h + s*.3], [0, h]].map(([u, v]) => S(b.x + u, b.y + v));
+        g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); } }
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
     for (const z of run.zones){
@@ -236,7 +252,7 @@ export class WorldView {
     // depth-sorted drawables
     const D = [], add = (k, f) => D.push([k, f]);
     for (const [c, r, x, y] of cells){
-      if (isFloor(c, r)) continue;
+      if (isFloor(c, r) || hid && hid[r*d.W + c]) continue;
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
       if (!near) continue;
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
@@ -249,14 +265,14 @@ export class WorldView {
     if (!run.gateOpen) for (const [c, r] of d.gates){ if (!exp[r*d.W + c]) continue; const [x, y] = S(c, r);
       add(c + r + .9, () => { g.fillStyle = '#2a2d36'; for (let i = -12; i <= 12; i += 4){ g.fillRect(x + i, y - 18 + Math.abs(i)*0 + 8, 2, 20); } g.fillStyle = '#6a7180'; for (let i = -12; i <= 12; i += 4) g.fillRect(x + i, y - 10, 1, 20); g.fillStyle = '#4a4f5c'; g.fillRect(x - 13, y - 8, 27, 2); }); }
     // wall dressing on back walls only
-    for (const dc of d.deco){ const {c, r} = dc; dc.shown = false; if (!exp[r*d.W + c]) continue;
+    for (const dc of d.deco){ const {c, r} = dc; dc.shown = false; if (!exp[r*d.W + c] || hid && hid[r*d.W + c]) continue;
       const front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
       if (!front || behind) continue; dc.shown = true;
       const [x, y] = S(c, r); const tall = META[dc.type] && META[dc.type][3] > 30;
       if (dc.face === 'L') add(c + r + 1.01, () => blit(g, dc.type, x - 14, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 10 : 0)));
       else add(c + r + 1.01, () => blit(g, dc.type, x + 2, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 18 : 0)));
     }
-    for (const p of d.props){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci]) continue;
+    for (const p of d.props){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci]) continue;
       if (p.key && p.taken){ const [x, y] = S(p.x, p.y); add(p.x + p.y, () => spr(g, 'pedestal', x, y + 6)); continue; }
       const [x, y] = S(p.x, p.y);
       if (p.type === 'gone') continue;
@@ -271,6 +287,23 @@ export class WorldView {
     for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => { glow(g, x, y + 2, 10, RG[dr.rar], .55); blit(g, 'ic_' + dr.ic, x - 8, y - 12); }); }
     // relics on their podiums in the hall, glowing
     for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal', x, y + 6); drawRelic(g, rl.id, x, y - 18, now); }); }
+    // the city's buildings, cut into upright strips a tile-column wide: each strip sorts at the depth of the front-most
+    // tile under it, so people in front of, beside and behind a building are drawn right; a building opening up (a hero
+    // inside or walking past) fades out over its furnished inside. Smoke from its chimneys and birds on its ridge sort
+    // with the strip they rise from.
+    const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, night = !!BL && dim0 < 150;
+    const occ = BL ? (this._occ && this._occ.length === d.W*d.H ? this._occ.fill(0) : (this._occ = new Uint8Array(d.W*d.H))) : null, colStrips = BL ? new Map() : null;
+    if (BL) for (const b of BL){ const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
+      if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
+      const a = b.a == null ? 1 : b.a, nv = night && B.glass.length ? cachedNight(B) : null, base = b.x + b.y;
+      for (const st of B.strips){ const sx = X + st.x; if (sx > W || sx + TW < 0) continue; const k = base + st.k, hgt = st.y1 - st.y0;
+        add(k - .01, () => { if (a < 1) g.globalAlpha = a; g.drawImage(B.cv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (nv && st.g) g.drawImage(nv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); g.globalAlpha = 1; });
+        if (a > .5){ const ci = Math.round((sx - ox)/TW); let l = colStrips.get(ci); if (!l) colStrips.set(ci, l = []); l.push([Y + st.y0, Y + st.y1, k]); } }
+      const keyAt = px => { let best = B.strips[0]; for (const st of B.strips) if (px >= st.x && px < st.x + TW){ best = st; break; } return base + best.k - .005; };
+      if (a > .5) for (const [cx, cy, kind] of B.chim){ const hsh = ((b.x*31 + b.y*17 + cx) % 97)/97; if (kind === 0 && hsh > .72) continue;
+        add(keyAt(cx), () => this.smoke(g, X + cx, Y + cy, kind, hsh, now)); }
+      if (a > .5 && !night && b.birds) for (let i = 0; i < b.birds; i++){ const rd = B.ridges[i % B.ridges.length]; if (!rd) break; const t = .2 + ((b.x*7 + b.y*13 + i*29) % 60)/100, bx = rd[0] + (rd[2] - rd[0])*t, by = rd[1] + (rd[3] - rd[1])*t;
+        add(keyAt(bx), () => this.bird(g, X + bx, Y + by - 1, b.x*3 + b.y + i*7, now)); } }
     // units
     const unit = (e, foe) => {
       if (e.kind === 'cage') return;
@@ -303,6 +336,7 @@ export class WorldView {
         g.restore();
         if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, top = y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36), v = Math.max(0, e.hp / e.maxHp);
           if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
+          if (e.nameTag) this.labels.push({kind: 'text', x, y: top + 4, text: e.name, col: '#f2dca0', up: 2});      // the Company's heroes are named over their heads in the hall and in towns
           if (!run.home && (!foe || e.aware || e.hp < e.maxHp)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
             g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(Math.round(x - w/2), top, Math.round(w*v), 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(Math.round(x - w/2), top + 1, Math.round(w*v), 1);
             if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } } }
@@ -346,27 +380,33 @@ export class WorldView {
         shaped(q, tx, ty, cxs, cys, R, rBase, c, 1, k, Sx); sp = {cv, cxs, cys, R}; if (SPR.size > 400) SPR.clear(); SPR.set(k, sp); }
       const f = r/sp.R; L.globalAlpha = Math.min(1, a); L.drawImage(sp.cv, Math.round(x - sp.cxs*f), Math.round(y - sp.cys*f), Math.round(sp.cv.width*f), Math.round(sp.cv.height*f)); L.globalAlpha = 1; };
     if (!open){ const [x, y] = S(cx, cy), f = fire(7.7, .35); olamp(cx, cy, x, y - 8, 240*f, 240, '255,214,160', Math.min(1, .94*f)); }      // the party's torches (dungeons and raids), reaching only where they can
-    for (const p of d.props) if (p.light && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); const f = fire(p.x*3.1 + p.y*1.7, p.light === 'lamp' ? .3 : 1), k = 'p' + p.id; if (p.light === 'candle') olamp(p.x, p.y, x, y - 26, 70*f, 70, '255,180,110', .75*f, k); else if (p.light === 'lamp') olamp(p.x, p.y, x, y - 34, 80*f, 80, '255,200,130', .8*f, k); else if (p.light === 'hearth') olamp(p.x, p.y, x, y - 10, 110*f, 110, '255,150,70', Math.min(1, f), k); else olamp(p.x, p.y, x, y - 20, 95*f, 95, '255,150,70', .9*f, k); }
+    for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y); const f = fire(p.x*3.1 + p.y*1.7, p.light === 'lamp' ? .3 : 1), k = 'p' + p.id; if (p.light === 'candle') olamp(p.x, p.y, x, y - 26, 70*f, 70, '255,180,110', .75*f, k); else if (p.light === 'lamp') olamp(p.x, p.y, x, y - 34, 80*f, 80, '255,200,130', .8*f, k); else if (p.light === 'hearth') olamp(p.x, p.y, x, y - 10, 110*f, 110, '255,150,70', Math.min(1, f), k); else olamp(p.x, p.y, x, y - (p.type === 'campfire' ? 8 : 20), 95*f, 95, '255,150,70', .9*f, k); }
     for (const f of this.fx) if (f.k === 'pray' || f.k === 'equip'){ const e = run.heroes.find(h => h.id === f.id); if (e){ const [x, y] = S(e.x, e.y); lamp(x, y - 12, 50, '255,220,140', .8*(1 - f.t/f.life)); } }
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y), f = fire(dc.c*2.3 + dc.r*5.1), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; olamp(ox, oy, fx, fy - 3, 78*f, 78, '255,150,70', .8*f, 't' + dc.c + ',' + dc.r); }      // a wall torch lights from just in front of its wall
     for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); lamp(x, y, 48, RG[dr.rar], .7); }
+    // lit windows at night: their glass glows and spills a little warm light on the wall round it
+    if (night) for (const b of BL){ const B = b.B; if ((b.a == null ? 1 : b.a) < .5) continue; const [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
+      if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
+      for (const [x, y, w, h, st] of B.winRects){ L.fillStyle = st ? 'rgba(255,220,170,.55)' : 'rgba(255,214,140,.95)'; L.fillRect(X + x, Y + y, w, h); L.fillStyle = 'rgba(255,170,90,.16)'; L.fillRect(X + x - 3, Y + y - 2, w + 6, h + 5); } }
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); olamp(camp.x, camp.y, x, y - 6, 120*f, 120, '255,160,80', Math.min(1, f), 'camp' + camp.x + ',' + camp.y); }
     for (const s of run.shots) if (s.kind === 'fireball'){ const [x, y] = S(s.x, s.y); lamp(x, y - 14, 40, '255,140,50', .8); }
     for (const f of this.fx) if (f.k === 'burst'){ const [x, y] = S(f.x, f.y); lamp(x, y - 14, 60 * (1 - f.t/f.life) + 10, '255,140,50', 1); }
     g.save(); g.globalCompositeOperation = 'multiply'; g.drawImage(this.light, 0, 0); g.restore();
     const overFloor = (px, py) => { const u = (px - ox)/TW, v = (py - oy)/TH, c = Math.floor((u + v)/2), r = Math.floor((v - u)/2); return isFloor(c, r) && exp[r*d.W + c]; };      // screen point to the cell under it
     drawWeather(g, run, W, H, now, S(cx, cy), ox, oy, cells, isFloor, S, overFloor);      // the visit's weather, as felt underground (view/weather.js)
-    if (open && run.sky) drawSky(g, run, run.sky, cells, (c, r) => isFloor(c, r) && (d.sky ? d.sky[r*d.W + c] : !d.fk || d.fk[r*d.W + c] >= 3), S, now, W, H);      // above ground: rain on open ground only
+    // ground hidden behind a building takes no puddles or splashes
+    if (occ) for (const [c, r, x, y] of cells){ const l = colStrips.get(Math.round((x - ox)/TW)); if (!l) continue; for (const [y0, y1, k] of l) if (y + 8 >= y0 && y + 8 < y1 && c + r + 1 < k){ occ[r*d.W + c] = 1; break; } }
+    if (open && run.sky) drawSky(g, run, run.sky, cells, (c, r) => isFloor(c, r) && (d.sky ? d.sky[r*d.W + c] : !d.fk || d.fk[r*d.W + c] >= 3) && !(occ && occ[r*d.W + c]), S, now, W, H);      // above ground: rain on open ground only
     // unexplored edges fall to black, explored but unseen floor is dimmed
     g.fillStyle = 'rgba(7,6,10,.5)';
     for (const [c, r, x, y] of cells){ if (vis[r*d.W + c] || !isFloor(c, r)) continue; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); g.fill(); }
 
     // ---------------- emissive on top
-    for (const p of d.props) if (p.light && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y);
+    for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y);
       if (p.light === 'lamp'){ glow(g, x, y - 38, 7, '255,210,130', .6); continue; }
       if (p.light === 'hearth'){ glow(g, x, y - 10, 12, '255,150,60', .45); continue; }
       if (p.light === 'candle'){ for (const [ox, oy] of [[-6, -31], [0, -31], [7, -31]]){ const fl = Math.sin(now*11 + ox + p.x*3) > 0 ? 1 : 0; g.fillStyle = '#ffd36a'; g.fillRect(x + ox, y + oy - fl, 1, 2 + fl); g.fillStyle = '#fff6c8'; g.fillRect(x + ox, y + oy + 1, 1, 1); glow(g, x + ox, y + oy, 5, '255,190,90', .55); } }
-      else { const f = fire(p.x*3.1 + p.y*1.7); spr(g, 'bflame' + (Math.floor(now*(8 + (p.x % 3)) + p.x) % 3), x + (f > 1.06 ? 1 : 0), y - 12 - (f > 1.03 ? 1 : 0)); glow(g, x, y - 19, 14*f, '255,160,70', .5*f); this.ember(x, y - 24, 1.2); } }      // the flame rises out of the coals in the bowl
+      else { const f = fire(p.x*3.1 + p.y*1.7), lift = p.type === 'campfire' ? 1 : 12; spr(g, 'bflame' + (Math.floor(now*(8 + (p.x % 3)) + p.x) % 3), x + (f > 1.06 ? 1 : 0), y - lift - (f > 1.03 ? 1 : 0)); glow(g, x, y - lift - 7, 14*f, '255,160,70', .5*f); this.ember(x, y - lift - 12, 1.2); } }      // a brazier's flame rises from its bowl, a campfire's from the coals on the ground      // the flame rises out of the coals in the bowl
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame
@@ -415,7 +455,7 @@ export class WorldView {
     if (!open){ const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, 'rgba(7,6,10,.85)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits
     // the hall: a name plate on every room
-    for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30, id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy}); }
+    for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy}); }
     for (const b of run.bubbles){ const h = run.heroes.find(q => q.id === b.id); if (!h || h.downed) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
       this.labels.push({kind: 'bubble', x, y: y - 38, text: b.text, t: b.t, hy: h.y}); }
   }

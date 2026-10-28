@@ -129,7 +129,7 @@ export function directorRoster(g, site, seed){
   const famUse = f => recent.filter(k => k.startsWith(f + '|')).length;
   const fams = Object.keys(FAMILIES), picks = [];
   const order = fams.slice().sort((a, b) => famUse(a) - famUse(b) || (r() - .5));
-  const main = r() < .7 ? order[0] : r.pick(fams), second = r.pick(fams.filter(f => f !== main));
+  const main = site.family && FAMILIES[site.family] ? site.family : r() < .7 ? order[0] : r.pick(fams), second = r.pick(fams.filter(f => f !== main));
   const list = [];
   for (const [fam, role] of [[main, r.pick(FRONT)], [main, r.pick(FRONT)], [second, r.pick(FRONT)], [main, r.pick(RANGED)], [second, r.pick(RANGED)]]){
     const m = buildOne(r, fam, role, null, recent.concat(list.map(monKey))); list.push(m); }

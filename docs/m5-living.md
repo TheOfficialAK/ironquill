@@ -557,6 +557,54 @@ other hero on party duty serves in an autonomous **squad**.
    - Frame times: 1–2 ms when still, about 10 ms panning.
    - The coast was moved so the three ports sit on it; the realm zooms out to 0.5.
 
+## A changing world, continuity and the hero sheets (iq-m5-018, 28 Oct)
+1. **A changing world** (`sim/changes.js`, daily `worldDay` from `main.js`; state in `g.realm.dyn`):
+   - Monster lairs (one family, gone once cleared or after 6–10 days, at most 3) and newly found ruins (14–20 days,
+     at most 2) appear beside the roads, as dungeons of the region's grades near the guild's level.
+   - Camps: a merchants' caravan (with a trading post, 3–6 days, at most 2) or a noble house's war camp (3–5 days);
+     travelling fairs (stalls, players, a prize ring, 3–5 days); now and then a new village that stays (at most 8).
+   - Dynamic sites and places join `SITES` and `PLACES` (`syncDyn`, on load and each day). A site that goes stays
+     listed as gone for three weeks (`blocked` says "Gone"), so contracts, notices and quests that name it still read;
+     nothing leaves while the Company, a squad or a rival is bound for it.
+   - **The trading post** (Greywater, Highmoor, Saltmere and the caravans): four rare to legendary finds per three-day
+     window, sold by other guilds' adventurers at five times the sale price; BUY on the building sheet while the
+     Company is there. The Steward buys one clear upgrade (a quarter better) per window when the Purse is Arm. It costs
+     about 12% of gold under Arm; income is unchanged.
+   - **The Ashen Cult raids towns** once its threat is 60 or more: prices up and the stalls burned; if the Company is
+     there it drives them off (XP, renown, the place's regard, the Cult's threat down, maybe a wound).
+   - On the map: camps, fairs and new villages are drawn live with their labels; lairs and ruins as barrows and abbeys;
+     the ground under them is repainted dry and clear of trees.
+2. **The wounded stay with the Company** (the user's note: two heroes "magically" back at the hall). The wounded travel
+   and camp with the Company (`T.carry`) and do not fight; away from the hall nobody stands in, since nobody can walk in
+   from the hall. When the Company cannot fight and waiting is slower, it carries the wounded to the nearest temple or
+   the hall (`mendTrip`); a temple halves what is left of a wound.
+3. **The logic and continuity engine** (`sim/continuity.js`, `tools/continuity.mjs`, the user's ask): knows where every
+   hero physically is and flags teleports (moving faster than a ship, or leaving or joining the Company while it is
+   away), a hero in two groups, wounded heroes fighting, wounds over a day, ghosts, gone dungeons, duplicate items and
+   bad numbers. `node tools/continuity.mjs 20 30` plays 20 guilds for 30 days: "no breaks". The old wounded logic
+   showed 103 breaks; it also caught a crash in the rumour picker.
+4. **The Heroes list** (the user's pick, design A): grouped into THE COMPANY (where it is), SQUADS and AT THE HALL; each
+   row with portrait, level and class, gear, the level bar and what they are doing; on the right READY (to fight) or
+   WOUNDED (heals in N h) for the Company, and the job ("Training, change job") for everyone else. The job
+   "Contracts" is now "Squads".
+5. **The hero page** (design A): class and level bar; chips for where, ready or wounded, mood and traits (tap a trait
+   for its meaning); a paper doll with the hero at twice the size and the ten slots round them (rarity frames, power,
+   a green arrow when a better piece waits in the stash); the chosen piece's card with WEAR … FROM THE STASH; every
+   skill of the calling as a tile (carried lit, ranks, the level or book each comes from), tap twice to carry or set
+   down.
+6. **Closed buildings, as in Ragnarok's towns** (the user's note: not every home de-walled; only where heroes are):
+   `view/buildart.js` paints each building once into a cached canvas (1–3 storeys by use, towers and spires, a keep,
+   framed windows with shutters and flower boxes, stained glass, signs with icons, awnings, banners, steep roofs with
+   ridges, gables, dormers and chimneys, icicles), in each place's own style (timber over stone, whitewash with blue
+   roofs, dark stone, logs under snow, planks and thatch). Homes stay shut; a service building fades open while a guild
+   hero is inside or beside it. Buildings depth-sort in 16 px strips (`view/world.js`). Lit windows at night; rain only
+   on open ground. Street life: smoke, birds on ridges, cats, dogs, hens, horses, porters, carts, market crowds, a
+   lamplighter's round at dusk. Camps and fairs get their own layouts (tents, horse lines, a stage and a ring, drill
+   dummies at a war camp); the trading post has its own furniture; wounded Company members rest at the inn.
+   Frame times about the same as the old cutaways (Highmoor 21–31 ms at 0.8).
+7. **Smaller fixes:** the ruin's campfire flame sits in its ring of stones (it used a brazier's height); the Company
+   is named over its heads in the hall and in towns.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

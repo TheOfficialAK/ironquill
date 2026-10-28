@@ -52,7 +52,7 @@ const STAFF = {
   library: ['librarian', 'scholar', 'copyist'], manor: ['noble', 'steward', 'footman', 'lady-in-waiting'], guild: ['guild clerk', 'guildmaster', 'quartermaster'], stables: ['ostler', 'groom', 'farrier'],
   docks: ['harbourmaster', 'docker', 'sailor', 'net-mender'], mine: ['mine captain', 'miner', 'assayer'], apothecary: ['apothecary', 'herb-gatherer'], jeweller: ['jeweller', 'gem-cutter'],
   board: ['town crier'], bathhouse: ['bath keeper', 'masseur'], stage: ['player', 'bard', 'juggler'], poorhouse: ['almoner', 'sister of mercy'], barracks: ['watch captain', 'watchman', 'gate guard'],
-  castle: ['castellan', 'herald', 'knight of the keep'], fishmarket: ['fishwife', 'fisher'], forge: ['forgemaster', 'founder', 'striker'], longhouse: ['skald', 'hearth-keeper'], shrine: ['hermit']
+  tradepost: ['factor', 'porter'], castle: ['castellan', 'herald', 'knight of the keep'], fishmarket: ['fishwife', 'fisher'], forge: ['forgemaster', 'founder', 'striker'], longhouse: ['skald', 'hearth-keeper'], shrine: ['hermit']
 };
 /* everyone else, by the kind of place */
 const FOLK = {
@@ -62,7 +62,9 @@ const FOLK = {
   hold: ['hunter', 'herder', 'trapper', 'woodcutter', 'weaver', 'old soldier', 'child'],
   stilt: ['eel fisher', 'reed-cutter', 'boatman', 'basket-weaver', 'leech-gatherer', 'child', 'mud-larker'],
   town: ['farmer', 'miller', 'baker', 'carter', 'washerwoman', 'child', 'tanner', 'weaver', 'old soldier', 'cobbler'],
-  village: ['farmer', 'shepherd', 'miller', 'child', 'beekeeper', 'woodcutter', 'old widow']
+  village: ['farmer', 'shepherd', 'miller', 'child', 'beekeeper', 'woodcutter', 'old widow'],
+  camp: ['carter', 'drover', 'cook', 'pedlar', 'guard', 'child', 'camp follower'],
+  fair: ['juggler', 'pedlar', 'fortune-teller', 'acrobat', 'drover', 'child', 'pie-seller', 'fire-eater']
 };
 const NPC_TRAITS = ['kind', 'greedy', 'gossip', 'pious', 'bold', 'shy', 'drinker', 'honest', 'crooked', 'proud', 'lonely', 'learned', 'superstitious', 'jolly', 'bitter', 'brave', 'curious', 'lazy'];
 const CLS_OF = role => /guard|watch|knight|arms|sergeant|fighter|castellan|herald|soldier|captain/.test(role) ? 'knight' : /priest|acolyte|sister|almoner|hermit|sexton|widow/.test(role) ? 'cleric'
@@ -300,7 +302,7 @@ function choose(g, L, name, h, place, H, r){
   return top.length ? r.weighted(top) : A.find(a => a.id === 'stroll');
 }
 /* the words of a story, filled from the pools, the place, its people and the guild's own record */
-const DISTRICT = {square: 'the square', riverside: 'the riverside', lanes: 'the lanes', gate: 'the gate quarter', market: 'the market quarter', temple: 'the temple close', noble: 'the noble quarter',
+const DISTRICT = {camp: 'the camp', fairground: 'the fairground', square: 'the square', riverside: 'the riverside', lanes: 'the lanes', gate: 'the gate quarter', market: 'the market quarter', temple: 'the temple close', noble: 'the noble quarter',
   guildrow: 'Guild Row', arena: 'the arena quarter', castle: 'the castle hill', poor: 'the Warrens', docks: 'the docks', forges: 'the forge quarter', mines: 'the mine heads', keep: 'the keep yard',
   longhouse: 'the longhouse green', landing: 'the landing', boardwalks: 'the boardwalks', green: 'the green'};
 export const districtName = d => DISTRICT[d] || d;
@@ -311,16 +313,16 @@ function story(g, L, tpl, v, r){
 }
 function siteNear(g, place, r, terrains){
   const P = placeById(place), [px, py] = NODES[P.node] || [0, 0], R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank);
-  const ok = SITES.filter(s => R.sites[s.id] && R.sites[s.id].state === 'charted' && s.grade <= Math.min(reach, ri + 1) && (!terrains || terrains.includes(s.terrain)));
-  const pool = (ok.length ? ok : SITES.filter(s => s.grade === 1)).map(s => [s, Math.hypot(s.x - px, s.y - py)]).sort((a, b) => a[1] - b[1]).slice(0, 4);
+  const ok = SITES.filter(s => !s.gone && R.sites[s.id] && R.sites[s.id].state === 'charted' && s.grade <= Math.min(reach, ri + 1) && (!terrains || terrains.includes(s.terrain)));
+  const pool = (ok.length ? ok : SITES.filter(s => s.grade === 1 && !s.dyn)).map(s => [s, Math.hypot(s.x - px, s.y - py)]).sort((a, b) => a[1] - b[1]).slice(0, 4);
   return pool.length ? r.pick(pool)[0] : SITES[0];
 }
 function rumourText(g, L, place, r){
   const R = g.realm, kinds = [];
-  const unknown = SITES.filter(s => !R.sites[s.id] || R.sites[s.id].state === 'rumour');
+  const unknown = SITES.filter(s => !s.gone && (!R.sites[s.id] || R.sites[s.id].state === 'rumour'));
   if (unknown.length) kinds.push(() => { const s = r.pick(unknown); if (!R.sites[s.id] && s.grade <= rankIndex(R.rank) + 3) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0};
     return `there's a place called ${s.name} in ${REGIONS[regionOfSite(s)].name}. ${s.blurb}`; });
-  const grown = SITES.filter(s => R.sites[s.id] && R.sites[s.id].grown);
+  const grown = SITES.filter(s => !s.gone && R.sites[s.id] && R.sites[s.id].grown);
   if (grown.length) kinds.push(() => { const s = r.pick(grown); return `${s.name} has grown bolder since nobody went; it's level ${s.level + R.sites[s.id].grown} now.`; });
   const named = ((g.monsters && g.monsters.named) || []).filter(n => !n.slain);
   if (named.length) kinds.push(() => { const n = r.pick(named); return `${n.base || n.title} has been seen again. People say it remembers the guild.`; });
@@ -391,7 +393,7 @@ function questCtx(g, L, place, giverId, r){
   const P = placeById(place), giverP = personById(giverId);
   return {placeId: place, giver: giverId, giverP,
     near: (rr, ter) => siteNear(g, place, rr, ter).id,
-    deep: rr => { const pool = SITES.filter(s => s.grade >= 4 && g.realm.sites[s.id] && g.realm.sites[s.id].state === 'charted'); return (pool.length ? rr.pick(pool) : siteNear(g, place, rr)).id; },
+    deep: rr => { const pool = SITES.filter(s => !s.gone && s.grade >= 4 && g.realm.sites[s.id] && g.realm.sites[s.id].state === 'charted'); return (pool.length ? rr.pick(pool) : siteNear(g, place, rr)).id; },
     other: rr => rr.pick(PLACES.filter(p => p.id !== place && p.kind !== 'village').concat(PLACES.filter(p => p.id !== place))).id,
     scholar: rr => { const sc = PLACES.filter(p => p.services.includes('library')).flatMap(p => worksAt(p.id, 'library')); return sc.length ? rr.pick(sc).id : giverId; }};
 }
