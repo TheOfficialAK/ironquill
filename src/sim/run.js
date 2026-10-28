@@ -9,7 +9,7 @@ import { findPath, passable, los } from './path.js';
 import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP, CLS, LETTER } from './banter.js';
 import { hasTrait, restingMood, moodEvent, moodDrift, bondEvent, bond } from './people.js';
-import { note, chooseTalk, cutLine, resumeLine, talkBond } from './talk.js';
+import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine } from './talk.js';
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
@@ -48,11 +48,27 @@ const TUNE = {gravecaller: {hp: .85, dmg: .88, mech: 1.12}, sentinel: {hp: 1.1, 
 const KF = f => f.k || FOES[f.kind];
 const tune = (kit, k) => { const o = globalThis.__IQ_TUNE && globalThis.__IQ_TUNE[kit]; return (o && o[k] != null ? o[k] : TUNE[kit] ? TUNE[kit][k] : 1); };
 const ACUMEN = {Brann: .74, Wren: .78, Odrin: .6, Sefa: .7};
+/* short shouts in a fight, by calling and moment; say() puts each through the hero's own voice (voices.js speak, via talk.js voiceLine) */
 const BARK = {
-  knight: {fight: ['Behind me!', 'Hold the line!', 'Come on, then!'], trap: ['Watch your step.'], key: ['A key. Good.'], low: ['Still standing...'], rise: ['Steady!'], bash: ['Not today!', 'Stop that!'], hold: ['Stop hitting it!', 'Hold! It bites back!'], dodge: ['Out! Get out!', 'Move!'], cage: ['Break that cage!']},
-  ranger: {fight: ['Got one in my sights.', 'Archer, left!'], trap: ['Trap! Stay back.', 'Spikes ahead.'], loot: ['Oh, shiny.'], low: ['Need a breather!'], rise: ['It moved!'], bash: ['Pinned!'], cage: ['On the cage!', 'Hang on!'], dodge: ['Whoa!']},
-  mage:   {fight: ['Let it burn.', 'Stand clear!'], loot: ['Fascinating...'], low: ['Not my best day.'], rise: ['Ah. Not dead.'], burst: ['Now! Emberlance!', 'It is open!'], dodge: ['My knees!'], caged: ['Get me out of this!']},
-  cleric: {fight: ['Light keep us.', 'I have you.'], low: ['Mend yourselves, I am spent!'], key: ['Blessed be.'], rise: ['Back to your rest!'], ward: ['Brace! Light shield us!'], cleanse: ['Hold still, I have you.'], caged: ['Help!']}
+  knight: {fight: ['Behind me!', 'Hold the line!', 'Come on, then!', 'Shields up!', 'On me! Close up!', 'Face me!', 'Here they come!', 'Stand fast!', 'Line up behind me!'],
+    trap: ['Watch your step.', 'Mind the floor.', 'Trap. Go round.'], key: ['A key. Good.', 'Key. Keep it safe.', 'That opens something.'],
+    low: ['Still standing...', 'Not done yet...', 'I can take more...'], rise: ['Steady!', 'It gets up!', 'Hold! Dead walking!'],
+    bash: ['Not today!', 'Stop that!', 'Shield to the face!', 'Shut it!', 'Down you go!', 'None of that!'],
+    hold: ['Stop hitting it!', 'Hold! It bites back!', 'Back off it! Wait!', 'Hold your blows!', 'Hands off! Wait for it!', 'Easy! It hits back!'],
+    dodge: ['Out! Get out!', 'Move!', 'Clear the floor!', 'Scatter!', 'Out of it, now!', 'Back! Back!'], cage: ['Break that cage!', 'Get them out!', 'Smash the bars!']},
+  ranger: {fight: ['Got one in my sights.', 'Archer, left!', 'Drawing!', 'Loose!', 'Easy target.', 'In range!'],
+    trap: ['Trap! Stay back.', 'Spikes ahead.', 'Wire on the floor!', 'Plate! Avoid it!', 'Nobody move. Trap.', 'Hold up, trap.'],
+    loot: ['Oh, shiny.', 'Ooh, mine.', 'Pocket that.'], low: ['Need a breather!', 'Getting thin here!', 'I need cover!'], rise: ['It moved!', 'Corpse! Up!', 'That one is not dead!'],
+    bash: ['Pinned!', 'Shut up, you!', 'Arrow in the mouth!'], cage: ['On the cage!', 'Hang on!', 'Picking it!', 'Lock first!', 'Nearly open!', 'Hold still in there!'],
+    dodge: ['Whoa!', 'Nope!', 'Too slow!']},
+  mage:   {fight: ['Let it burn.', 'Stand clear!', 'Fire, then.', 'Out of my line!', 'Kindling!', 'Burn, you brute.'], loot: ['Fascinating...', 'Oh, how curious.', 'I must study that.'],
+    low: ['Not my best day.', 'I need a moment...', 'Running rather low...'], rise: ['Ah. Not dead.', 'Dead magic. Crude.', 'How tiresome.'],
+    burst: ['Now! Emberlance!', 'It is open!', 'Now! Everything!', 'Its guard is down!', 'Strike now!', 'Burn it! Now!'], dodge: ['My knees!', 'Undignified!', 'Out of the way!'],
+    caged: ['Get me out of this!', 'Bars! How rude!', 'Someone! The lock!']},
+  cleric: {fight: ['Light keep us.', 'I have you.', 'Stand together!', 'Light, guide us!', 'I am with you!', 'Courage!'],
+    low: ['Mend yourselves, I am spent!', 'I have little left!', 'Drink a draught! I am dry!'], key: ['Blessed be.', 'A key! Thank you.', 'The way opens.'],
+    rise: ['Back to your rest!', 'Sleep, poor soul!', 'Begone, restless one!'], ward: ['Brace! Light shield us!', 'Shields up! Hold!', 'Under the ward!'],
+    cleanse: ['Hold still, I have you.', 'Let me take it.', 'Out, foul thing.'], caged: ['Help!', 'Get me out!', 'The bars! Please!']}
 };
 /* what each hero likes to poke at, and how strongly */
 const CURIOUS = {
@@ -284,7 +300,7 @@ const standing = run => run.heroes.filter(h => h.alive && !h.downed);
 function logLine(run, text, kind){ run.log.push({t: run.t, text, kind: kind || ''}); if (run.log.length > 80) run.log.shift(); run.events.push({type: 'log', text, kind}); }
 function bubble(run, h, text, t){ run.bubbles = run.bubbles.filter(b => b.id !== h.id); run.bubbles.push({id: h.id, text, t: t || Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055))}); }
 /* barks draw from the cosmetic stream so talk never shifts the simulation's own dice */
-function say(run, h, key){ const set = BARK[h.cls] && BARK[h.cls][key]; if (!set) return; const t = run.br.pick(set); if (run.bubbles.some(b => b.id === h.id)) return; bubble(run, h, t, 2.2); }
+function say(run, h, key){ const set = BARK[h.cls] && BARK[h.cls][key]; if (!set) return; const t = run.br.pick(set); if (run.bubbles.some(b => b.id === h.id)) return; bubble(run, h, voiceLine(run, h, t), 2.2); }
 function roll(run, [a, b]){ return Math.round(a + run.r() * (b - a)); }
 function leader(run){ return standing(run).find(h => h.cls === 'knight') || standing(run)[0]; }
 function cellRoom(run, x, y){ return run.d.roomOf[Math.floor(y)*run.d.W + Math.floor(x)]; }
@@ -1473,8 +1489,10 @@ export function step(run){
     for (const h of heroes){
       const dd = Math.hypot(tr.x - h.x, tr.y - h.y);
       if (!tr.seen && dd < 2.2*WX(run).sight && !(tr.tried = tr.tried || {})[h.id]){ tr.tried[h.id] = true;
-        if (check(run, h, 'spot', null, 13 + run.floorIdx, h.cls === 'ranger' ? 3 : 0)){ tr.seen = true; say(run, h, 'trap'); note(run, 'trap_spotted', {who: h}); logLine(run, `${h.name} spots a spike trap.`); ctx(run, 'trap', 2, 6); } }
-      if (dd < .45 && tr.sprung <= 0){ tr.sprung = 3; tr.seen = true; hurt(run, null, h, (55 + run.floorIdx*15)*save(run, h, null, 12), 'trap'); note(run, 'trap_hit', {who: h}); moodEvent(run, 'trap_hit', h); run.events.push({type: 'trap', x: tr.x, y: tr.y}); logLine(run, `${h.name} triggers a spike trap!`, 'bad'); }
+        if (check(run, h, 'spot', null, 13 + run.floorIdx, h.cls === 'ranger' ? 3 : 0)){ tr.seen = true; say(run, h, 'trap'); note(run, 'trap_spotted', {who: h}); logLine(run, `${h.name} spots a spike trap and warns the others.`); ctx(run, 'trap', 2, 6); shareTrap(run); } }
+      // a trap the party knows about is stepped round (or over, carefully) by everyone; it only catches someone the
+      // fight drives onto it (the user, 28 Oct: "if 1 spots a trap the rest should also avoid it automatically")
+      if (dd < .45 && tr.sprung <= 0 && (!tr.seen || fighting)){ tr.sprung = 3; if (!tr.seen){ tr.seen = true; shareTrap(run); } hurt(run, null, h, (55 + run.floorIdx*15)*save(run, h, null, 12), 'trap'); note(run, 'trap_hit', {who: h}); moodEvent(run, 'trap_hit', h); run.events.push({type: 'trap', x: tr.x, y: tr.y}); logLine(run, `${h.name} triggers a spike trap!`, 'bad'); }
     }
     tr.sprung -= DT;
   }
@@ -1499,6 +1517,8 @@ export function step(run){
   if (run.tick % 4 === 0) reveal(run);
 }
 
+/* a trap is known to the whole party the moment one of them sees it: everyone plans their way round it at once */
+function shareTrap(run){ for (const h of run.heroes){ h.path = null; h.pathT = 0; } }
 function walkStep(run, heroes){
   const L = leader(run); if (!L) return;
   const d = run.d;

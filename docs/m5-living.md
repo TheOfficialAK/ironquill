@@ -766,6 +766,16 @@ The user approved all of round 2 (notes in `docs/design-plan.md`, decisions tabl
    day and two by night in a phone's view (more when zoomed out), always the same ones from frame to frame; at most two
    rival parties on screen. The Company and the guild's squads always show.
 
+## The language engine x3, hero voices and shared traps (iq-m5-027, 28 Oct)
+The user's ask: "expand the possible dialogue and conversations simulations by 3x so everything is new and every hero gets their own vocal identity", and "if 1 spots a trap the rest should also avoid it".
+- **Voices (`sim/voices.js`).** Twelve voices (gruff, dry, grand, warm, eager, nervous, blunt, poetic, devout, sly, cheerful, stoic), picked from a hero's traits, else their calling; the founders keep theirs (Brann gruff, Wren dry, Odrin grand, Sefa warm). On top, a personal stamp from the name: a catchphrase, a pet word, an oath. `speak(h, line, r)` now and then adds the voice's opener or closer, the catchphrase or an oath; it keeps "I" and names capitalised.
+- **Dungeon talk (`sim/talk.js`).** Tables keyed by voice: 432 → 1,834 distinct lines; every topic has lines for all twelve voices. Combat barks (`BARK` in `run.js`): 42 → 126, spoken in voice (`voiceLine`).
+- **Written conversations (`sim/banter.js`).** 164 → 553 conversations, 30 themes (from 10), solo musings and gear lines tripled. Old lines that named a founder now name whoever of that calling is in the party, and `{K}`/`{R}`/`{M}`/`{C}` name the heroes actually cast (`fillNames` in `talk.js`).
+- **Outside dungeons.** Hall lines by activity and voice (60 → 180), hall staff (48 → 144), town folk (55 → 165, plus tables for the trades, balls and fairs), life engine activity lines (58 → 174), rival chatter (38 → 114), stand-in feed lines. A bug since iq-m5-020 that kept heroes silent in town is fixed.
+- **Traps.** A spotted trap is known to the whole party at once: everyone re-plans round it, and a known trap only catches someone a fight drives onto it.
+- Realm guild tags no longer draw under the realm card.
+- Checks: determinism 12 same, raids same and PASS, life replay same, continuity no breaks, UI audit clean; at-level grades unchanged within noise.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

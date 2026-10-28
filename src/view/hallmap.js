@@ -11,37 +11,104 @@ import { weatherAt } from '../sim/realm.js';
 import { guardShift, trophyDisplay, trophyLook } from '../sim/vault.js';
 export { buildHall };
 import { moodWord } from '../sim/people.js';
+import { voiceFor, speak } from '../sim/voices.js';
 
 
-/* what a hero at home says now and then, by voice */
+/* what a hero at home says now and then, by what they are doing and by their voice (sim/voices.js: voiceFor) */
 const LINES = {
-  build: {K: ['Hand me that beam.', 'Another wall. Good.', 'Mind your fingers.'], R: ['Who measured this? Crooked.', 'Faster than a crypt, at least.', 'Pass the nails.'], M: ['Masonry is merely geometry with blisters.', 'I shall supervise.', 'Careful, that is load-bearing.'], C: ['It is coming along!', 'Light bless this hall.', 'One more course of stone.']},
-  train: {K: ['Again.', 'Keep your guard up.', 'Feet. Watch the feet.'], R: ['Bullseye. Obviously.', 'One more quiver.', 'Moving targets next.'], M: ['Practice makes adequate.', 'Observe the form.', 'Hm. Again, more slowly.'], C: ['Good! Once more.', 'Steady breath.', 'My arms ache. Wonderful.']},
-  rest: {K: ['Quiet day.', 'Ale. Then sleep.', 'Good to be off my feet.'], R: ['Nobody wake me.', 'This chair is mine now.', 'Someone tell a story.'], M: ['A book, a fire, silence.', 'I shall read until supper.', 'Rest is a discipline too.'], C: ['Isn\'t this nice?', 'Tea, anyone?', 'A day of rest is a gift.']},
-  hurt: {K: ['It\'ll mend.', 'Stop fussing.', 'Back on my feet soon.'], R: ['Don\'t make me laugh, it hurts.', 'Bored. So bored.', 'I\'ll be out by morning.'], M: ['My injuries are considerable.', 'I require more pillows.', 'Healing is slower than reading.'], C: ['I\'ll be well soon.', 'Pray for a quick mend.', 'Thank you for sitting with me.']},
-  idle: {K: ['Waiting for orders.', 'Hm.', 'Too quiet.'], R: ['Anything to shoot?', 'When do we go out?', 'I\'m bored already.'], M: ['Has anyone seen my notes?', 'Contemplation.', 'Such a draughty hall.'], C: ['Lovely day.', 'Everyone well?', 'I\'ll light a candle.']}
+  build: {
+    gruff: ['Wall won\'t build itself.', 'Who cut this stone? A goat?', 'Lift with your legs, not your mouth.'],
+    dry: ['Ah, bricks. My lifelong dream.', 'That beam is level. Ish.', 'We slay wyrms. Now we lay tiles.'],
+    grand: ['Each stone a verse in our saga!', 'I shall oversee the masonry myself.', 'Scholars will study this arch one day.'],
+    warm: ['Careful, love, that one\'s heavy.', 'It\'s starting to feel like home.', 'Have some water before the next one.'],
+    eager: ['Can I carry the big one? Please?', 'Look how tall the wall is now!', 'Can we build a tower next?'],
+    nervous: ['Is this scaffold meant to wobble?', 'Sorry, was that your foot?', 'Will this roof hold in a storm?'],
+    blunt: ['Less talk. More stone.', 'That joint\'s wrong. Redo it.', 'Done by dusk or we eat late.'],
+    poetic: ['We raise our walls as the old kings did.', 'Stone on stone, and the hall remembers.', 'Hear the mallets ring like bells.'],
+    devout: ['May the Light dwell in these walls.', 'Labour is a kind of prayer.', 'A chapel needs a roof. Lift.'],
+    sly: ['Pays the same if I hurry or not.', 'I know a man who sells cheap stone.', 'Who\'s counting the nails, then?'],
+    cheerful: ['Look at it! Our very own walls!', 'Brick by brick, we\'re getting there!', 'Who wants to sing while we work?'],
+    stoic: ['Stone by stone.', 'The wall will stand.', 'Work is work.']},
+  train: {
+    gruff: ['Hit it like it owes you money.', 'Sloppy. Do it right.', 'Shield up or lose your teeth.'],
+    dry: ['The dummy is winning on points.', 'Hit the target. Thrilling stuff.', 'My arm adores this. Truly.'],
+    grand: ['Observe the perfect economy of motion.', 'My technique is, frankly, a marvel.', 'A mage trains the mind. And the elbow.'],
+    warm: ['Well swung! Don\'t overdo it.', 'Shoulders down, breathe out. Lovely.', 'Rest your arm a moment, dear.'],
+    eager: ['Did you see that? Dead centre!', 'Ten more! No, twenty!', 'I\'m getting faster, I can feel it!'],
+    nervous: ['I hit it! Wait, did I hit it?', 'Real ones won\'t stand still, will they?', 'My hands won\'t stop shaking.'],
+    blunt: ['Too slow. Faster.', 'Hit harder.', 'Footwork. Fix it.'],
+    poetic: ['The arrow sings; the straw forgives.', 'Each swing a line of the same old poem.', 'Dance, blade. Dance.'],
+    devout: ['Discipline of body, discipline of soul.', 'Strength given is strength to give.', 'Once more, with a clean heart.'],
+    sly: ['A silver says I hit it first.', 'Practice for when we meet rivals.', 'Aim for the purse. Kidding.'],
+    cheerful: ['Nearly had it! Next one!', 'My arms are jelly. Brilliant!', 'Missed! Ha! Go again!'],
+    stoic: ['Once more.', 'Form holds. Good.', 'Breathe. Strike. Breathe.']},
+  rest: {
+    gruff: ['Don\'t talk to me till I\'ve eaten.', 'Bench is hard. Suits me.', 'Peace and quiet. At last.'],
+    dry: ['I\'ve earned this chair twice over.', 'Wake me if anything explodes.', 'Resting. Terribly hard work.'],
+    grand: ['Fetch me my good cushion, would you?', 'Even genius needs an afternoon off.', 'I shall dictate my memoirs by the fire.'],
+    warm: ['Come and sit by the fire with me.', 'I saved you the warm end of the bench.', 'Nothing like a quiet hearth.'],
+    eager: ['Resting is boring. Can we go out?', 'Tell me about the Deathmark again!', 'I\'m not tired. Not even a bit.'],
+    nervous: ['Did someone check the gate?', 'I keep hearing scratching in the walls.', 'Five minutes of quiet. Please.'],
+    blunt: ['Food. Sleep. Then work.', 'Don\'t bother me.', 'Off duty. Go away.'],
+    poetic: ['The fire tells stories if you let it.', 'Rain on the roof, and nowhere to be.', 'An evening as slow as honey.'],
+    devout: ['A moment\'s grace before supper.', 'I\'ll keep a quiet vigil a while.', 'Rest is a gift. Take it.'],
+    sly: ['Cards? Small stakes. Promise.', 'You hear things in this tavern.', 'Pour me one, I\'ll tell you a secret.'],
+    cheerful: ['Best seat in the house, this.', 'A fire, a pie and friends. Perfect.', 'Who\'s up for a song after supper?'],
+    stoic: ['Rest while you can.', 'Silence is enough.', 'The fire is warm.']},
+  hurt: {
+    gruff: ['Seen worse. Done worse.', 'Bandage is too tight. Leave it.', 'One more day in this cot and I bite.'],
+    dry: ['Stabbed. Again. How original.', 'Lovely view of the ceiling.', 'The cot and I are getting serious.'],
+    grand: ['Record that I was wounded heroically.', 'My suffering is considerable. And noble.', 'A scratch upon a great career.'],
+    warm: ['Don\'t you worry about me.', 'Someone take the others some soup.', 'It aches, but I\'m in good hands.'],
+    eager: ['It\'ll leave a brilliant scar!', 'Can I go back out tomorrow?', 'Barely felt it! Well. A bit.'],
+    nervous: ['Is it meant to be that colour?', 'Is the healer sure? Very sure?', 'I knew that corridor was bad.'],
+    blunt: ['Leg\'s broken. Not my spirit.', 'Stop staring. It\'s a wound.', 'Out in a day. Count on it.'],
+    poetic: ['Pain is a guest. It will leave.', 'My wounds have tales to tell.', 'The lamp burns low, and so do I.'],
+    devout: ['Saint Orra mends all things in time.', 'I offer up the ache.', 'Pray with me, if you would.'],
+    sly: ['Save me my cut of the next haul.', 'Wounded heroes drink free, right?', 'Someone owes me for this.'],
+    cheerful: ['Could be worse! Could be raining.', 'The nurses here are lovely.', 'Up and about in no time!'],
+    stoic: ['It will heal.', 'Pain passes.', 'I have time.']},
+  idle: {
+    gruff: ['Nobody\'s swept this floor in a week.', 'Dungeons are quieter than this lot.', 'Waiting\'s worse than fighting.'],
+    dry: ['Riveting day so far.', 'Doing nothing. Nailing it.', 'I could count the stones. Again.'],
+    grand: ['This hall lacks a portrait of me.', 'I ponder matters beyond you all.', 'The archive needs a wing in my name.'],
+    warm: ['Has everyone eaten today?', 'I do worry when the Company\'s out.', 'Let me fix that collar for you.'],
+    eager: ['What\'s the next contract? Is it big?', 'I want to see a real dragon.', 'Let\'s go somewhere! Anywhere!'],
+    nervous: ['Do raiders come at night?', 'I counted the guards. Twice.', 'Something feels wrong today.'],
+    blunt: ['We need more guards.', 'Vault door needs oil.', 'Idle hands. I hate it.'],
+    poetic: ['The hall breathes when the Company\'s out.', 'Dust dances in the window light.', 'Somewhere a door creaks a song.'],
+    devout: ['The candles want trimming.', 'Have you said your prayers today?', 'The Light watches this house.'],
+    sly: ['How much is in the vault? Roughly.', 'Rivals pay well for gossip, you know.', 'Keep your purse close in here.'],
+    cheerful: ['Lovely morning for it, whatever it is!', 'Somebody smile, it\'s free!', 'Something good will happen today.'],
+    stoic: ['Waiting.', 'All is still.', 'The day goes on.']}
 };
-const VOICE = {knight: 'K', ranger: 'R', mage: 'M', cleric: 'C'};
+/* lines that come over the usual ones: a shaken hero, an inspired one, a guard down in the vault level */
+const SHAKEN = ['Every shadow looks like a door.', 'I hear the dark when it\'s quiet.', 'Don\'t ask me about that floor.', 'I keep counting who came back.', 'I just need a bit more time.',
+  'Leave the lamp on tonight.', 'My hands still smell of that place.', 'I flinch at every echo now.', 'Talk to me about anything else.'];
+const INSPIRED = ['Point me at the next dungeon!', 'Nobody can stop this Company.', 'I could carry the whole guild today.', 'They\'ll sing about us one day.', 'I\'ve never felt so ready.',
+  'Let the rivals come!', 'This hall is going to be famous.', 'Best guild in the realm. Say it.', 'I want the hardest contract going.'];
+const BELOW = ['Water dripping somewhere.', 'Vault\'s locked. I checked.', 'Cold enough to see my breath.', 'Every echo sounds like boots.', 'Torch is low. Stay sharp.',
+  'Down here, time stops.', 'Rats again. Or raiders. Rats.', 'Iron door holds. Good.', 'Long shift. Longer stairs.'];
 const pick = a => a[Math.floor(Math.random()*a.length)];
 
 /* the hall's own people: where they work and what they do there (they appear once their room is built) */
 const STAFF = [
-  {id: 's_smith', name: 'Hadrik the smith', cls: 'knight', room: 'forge', act: 'hammer', say: ['Mind the sparks.', 'Good steel, this.', 'Bring me that blade.']},
-  {id: 's_cook', name: 'Nell the cook', cls: 'cleric', room: 'tavern', act: 'hearth', say: ['Stew\'s on!', 'Who ate the last loaf?', 'Wipe your boots.']},
-  {id: 's_priest', name: 'Brother Aldo', cls: 'cleric', room: 'chapel', act: 'pray', say: ['Light keep this house.', 'Peace, friend.', 'A candle for the fallen.']},
-  {id: 's_scribe', name: 'Mira the scribe', cls: 'mage', room: 'archive', act: 'read', say: ['Shh.', 'This ledger is a disgrace.', 'Fascinating. Truly.']},
-  {id: 's_healer', name: 'Old Ysa', cls: 'cleric', room: 'infirmary', act: 'tend', say: ['Lie still.', 'Drink this. All of it.', 'You\'ll mend.']},
+  {id: 's_smith', name: 'Hadrik the smith', cls: 'knight', room: 'forge', act: 'hammer', say: ['Mind the sparks.', 'Good steel, this.', 'Bring me that blade.', 'Quench it slow, or it cracks.', 'Who chipped this edge? On a rock?', 'Pump the bellows, lad.', 'That axe has seen a hard road.', 'Anvil\'s singing today.', 'Iron remembers every blow.']},
+  {id: 's_cook', name: 'Nell the cook', cls: 'cleric', room: 'tavern', act: 'hearth', say: ['Stew\'s on!', 'Who ate the last loaf?', 'Wipe your boots.', 'Out of my kitchen!', 'Onions again. Don\'t complain.', 'Mind, that pot\'s hot.', 'Pie for the brave, crust for the rest.', 'Who wants the burnt end?', 'Fresh bread at sundown.']},
+  {id: 's_priest', name: 'Brother Aldo', cls: 'cleric', room: 'chapel', act: 'pray', say: ['Light keep this house.', 'Peace, friend.', 'A candle for the fallen.', 'Kneel if you like. Or just sit.', 'Every name is in the book.', 'Grace before meat, mind.', 'The chapel door is never locked.', 'Go gently, child.', 'I pray for the road as well.']},
+  {id: 's_scribe', name: 'Mira the scribe', cls: 'mage', room: 'archive', act: 'read', say: ['Shh.', 'This ledger is a disgrace.', 'Fascinating. Truly.', 'Who spilled ink on the charter?', 'Alphabetical. Is that so hard?', 'Your contract notes are illegible.', 'Return the book you borrowed.', 'Margins are for notes, not doodles.', 'Quiet, please. I am counting.']},
+  {id: 's_healer', name: 'Old Ysa', cls: 'cleric', room: 'infirmary', act: 'tend', say: ['Lie still.', 'Drink this. All of it.', 'You\'ll mend.', 'Hold still or it stings more.', 'Willow bark. Chew it.', 'Seen worse on a goatherd.', 'Bed. Now.', 'Stitches out in a week.', 'Keep it clean and keep it dry.']},
   // the infirmary's nurses, and from its second tier the spa's attendants (their own looks: tools/art/infirmary.py)
-  {id: 's_nurse1', name: 'Sister Maribel', cls: 'cleric', layers: ['np_nurse_a'], room: 'infirmary', act: 'nurse', say: ['Back to bed, you.', 'Let me see that dressing.', 'You\'ll be dancing by Friday.', 'Deep breath. Good.']},
-  {id: 's_nurse2', name: 'Nurse Tilly', cls: 'cleric', layers: ['np_nurse_c'], room: 'infirmary', act: 'nurse', say: ['Fresh sheets coming.', 'Who left mud on my floor?', 'Drink up, it\'s good for you.', 'There now. All better.']},
-  {id: 's_nurse3', name: 'Nurse Rosalie', cls: 'cleric', layers: ['np_nurse_b'], room: 'infirmary', act: 'nurse', tier: 3, say: ['Hold still, brave one.', 'Honey and yarrow. Works every time.', 'No sword-swinging in my ward.']},
-  {id: 's_spa1', name: 'Liesel', cls: 'cleric', layers: ['np_spa_a'], room: 'infirmary', act: 'spa', tier: 2, say: ['Breathe out.', 'Shoulders like a castle wall.', 'More steam?', 'Let the heat do the work.']},
-  {id: 's_spa2', name: 'Odette', cls: 'cleric', layers: ['np_spa_b'], room: 'infirmary', act: 'spa', tier: 3, say: ['Lavender or pine?', 'Every knot has a story.', 'Stay as long as you like.']},
-  {id: 's_qm', name: 'Dunmore, quartermaster', cls: 'ranger', room: 'vault', act: 'count', say: ['Four hundred and... start again.', 'Nobody touches the chests.', 'Counted twice. Short once.']},
-  {id: 's_maps', name: 'Tobiah the cartographer', cls: 'mage', room: 'maproom', act: 'read', say: ['The fen has moved again.', 'Ink. More ink.', 'North is up. Usually.']},
-  {id: 's_ward1', name: 'Gate warden', cls: 'knight', room: 'gate', act: 'stand', say: ['Halt. Oh, it\'s you.', 'All quiet.', 'Long watch.']},
-  {id: 's_ward2', name: 'Gate warden', cls: 'knight', room: 'gate', act: 'stand', say: ['Nothing on the road.', 'Rain later.', 'Keep moving.']},
-  {id: 's_garden', name: 'Pell the gardener', cls: 'ranger', room: 'garden', act: 'tend', say: ['The roses are up.', 'Mind the beds!', 'Weeds. Always weeds.']}
+  {id: 's_nurse1', name: 'Sister Maribel', cls: 'cleric', layers: ['np_nurse_a'], room: 'infirmary', act: 'nurse', say: ['Back to bed, you.', 'Let me see that dressing.', 'You\'ll be dancing by Friday.', 'Deep breath. Good.', 'Sit up, there\'s a good soul.', 'No visitors after dark.', 'Who\'s been picking at stitches?', 'Arm out. Let me look.', 'Broth at noon, not before.', 'Stop telling the scar story.', 'Feet up. Healer\'s orders.', 'Lights out in the ward.']},
+  {id: 's_nurse2', name: 'Nurse Tilly', cls: 'cleric', layers: ['np_nurse_c'], room: 'infirmary', act: 'nurse', say: ['Fresh sheets coming.', 'Who left mud on my floor?', 'Drink up, it\'s good for you.', 'There now. All better.', 'Hot water, mind your toes!', 'Pillows plumped. You\'re welcome.', 'Who hid the bandages?', 'Clean linen, clean wounds.', 'Elbows off the tray, please.', 'Spare blanket, if you\'re cold.', 'Say ah. Good.', 'Off to sleep with you.']},
+  {id: 's_nurse3', name: 'Nurse Rosalie', cls: 'cleric', layers: ['np_nurse_b'], room: 'infirmary', act: 'nurse', tier: 3, say: ['Hold still, brave one.', 'Honey and yarrow. Works every time.', 'No sword-swinging in my ward.', 'A spoon of syrup. Brave face.', 'Comfrey for the bones.', 'It will itch. Leave it be.', 'Your friends asked after you.', 'Let\'s change that dressing.', 'Rest is half the cure.']},
+  {id: 's_spa1', name: 'Liesel', cls: 'cleric', layers: ['np_spa_a'], room: 'infirmary', act: 'spa', tier: 2, say: ['Breathe out.', 'Shoulders like a castle wall.', 'More steam?', 'Let the heat do the work.', 'Tense? Let me find it.', 'In you go. Slowly.', 'Leave the sword at the door.', 'You carry the road in your back.', 'Water\'s just right.', 'Eyes closed. Listen to the drip.', 'Cold plunge after, if you dare.', 'Mind the slippery step.']},
+  {id: 's_spa2', name: 'Odette', cls: 'cleric', layers: ['np_spa_b'], room: 'infirmary', act: 'spa', tier: 3, say: ['Lavender or pine?', 'Every knot has a story.', 'Stay as long as you like.', 'Birch twigs. Trust me.', 'The heat draws the dungeon out.', 'Sit as long as you can bear.', 'A towel, warm from the stones.', 'Nobody talks business in here.', 'There. Feel lighter?']},
+  {id: 's_qm', name: 'Dunmore, quartermaster', cls: 'ranger', room: 'vault', act: 'count', say: ['Four hundred and... start again.', 'Nobody touches the chests.', 'Counted twice. Short once.', 'Sign here. And here.', 'Every coin gets a ledger line.', 'Who opened chest four?', 'Rations for six, not sixty.', 'Locks oiled, keys counted.', 'Short again. Somebody\'s pocket.']},
+  {id: 's_maps', name: 'Tobiah the cartographer', cls: 'mage', room: 'maproom', act: 'read', say: ['The fen has moved again.', 'Ink. More ink.', 'North is up. Usually.', 'Here be bogs. Literally.', 'A new road? Since Tuesday?', 'Hold this corner down.', 'The coast is wrong on every map.', 'I need a sketch of that pass.', 'Here be... something. Hold on.']},
+  {id: 's_ward1', name: 'Gate warden', cls: 'knight', room: 'gate', act: 'stand', say: ['Halt. Oh, it\'s you.', 'All quiet.', 'Long watch.', 'Papers? Only joking.', 'Wind\'s from the north.', 'Saw a fox on the road.', 'Shift change soon.', 'Gate stays shut after dark.', 'Rider coming. False alarm.']},
+  {id: 's_ward2', name: 'Gate warden', cls: 'knight', room: 'gate', act: 'stand', say: ['Nothing on the road.', 'Rain later.', 'Keep moving.', 'Cart\'s late from Greywater.', 'Crows on the wall again.', 'My feet are frozen.', 'Any word from the Company?', 'Stand clear of the hinges.', 'Torch wants changing.']},
+  {id: 's_garden', name: 'Pell the gardener', cls: 'ranger', room: 'garden', act: 'tend', say: ['The roses are up.', 'Mind the beds!', 'Weeds. Always weeds.', 'Slugs. Everywhere, slugs.', 'Herbs for the infirmary.', 'Don\'t pick the sage!', 'Rain tonight. Good for the beans.', 'This soil wants manure.', 'The apple tree\'s budding.']}
 ];
 /* the animals about the place: chickens in a hall still finding its feet, a dog always, the tavern's cat */
 const ANIMALS = [{id: 'a_c1', sprite: 'a_chicken', kind: 'chicken', rooms: ['court', 'garden'], speed: .7, until: 3}, {id: 'a_c2', sprite: 'a_hen', kind: 'chicken', rooms: ['court', 'garden'], speed: .7, until: 3},
@@ -198,10 +265,12 @@ export class HallMap {
     if ((this.chat -= dt) <= 0 && this.walkers.size){ this.chat = 4 + Math.random()*6;
       const w = pick([...this.walkers.values()].filter(q => !q.animal && !q.downed && !q.path && !this.bubbles.some(b => b.id === q.id))); if (w){
         let text;
-        if (w.staff) text = pick(w.staff.say);
-        else { const h = g.heroes[w.name]; if (!h) return; const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle', v = VOICE[w.cls] || 'K';
-          text = pick(LINES[act][v]); const mw = moodWord(h.mood || 0); if (mw === 'Shaken' || mw === 'Uneasy') text = pick(['Can\'t stop thinking about down there.', 'I\'m fine. Really.', 'Bad dreams again.']); else if (mw === 'Inspired' && Math.random() < .4) text = pick(['What a guild this is.', 'Send us out again!', 'I feel like I could fight a dragon.']);
-          if (w.job && w.job.below && Math.random() < .5) text = pick(['Quiet down here.', 'Nobody gets past me.', 'I can hear the damp.']); }
+        if (w.staff) text = speak(w.staff, pick(w.staff.say));
+        else { const h = g.heroes[w.name]; if (!h) return; const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
+          const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
+          text = pick(LINES[act][v] || LINES[act].stoic); const mw = moodWord(h.mood || 0); if (mw === 'Shaken' || mw === 'Uneasy') text = pick(SHAKEN); else if (mw === 'Inspired' && Math.random() < .4) text = pick(INSPIRED);
+          if (w.job && w.job.below && Math.random() < .5) text = pick(BELOW);
+          text = speak(who, text); }
         this.bubbles.push({id: w.id, text, t: 0}); } }
   }
   /* daylight in the hall by the hour; the vault level is always dark */

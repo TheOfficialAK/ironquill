@@ -1038,7 +1038,7 @@ export class Hud {
       const order = M.labels.slice().sort((a, b) => (b.here ? 2 : 0) + (b.town ? 1 : 0) - (a.here ? 2 : 0) - (a.town ? 1 : 0));
       for (const l of order){ if (l.bubble) continue; const x = Math.round(l.x*k), y = Math.round(l.y*k);
         if (y < cardB || y > navY - 26 - fh - (R.request ? 20 : 0) - (this.threat() ? 18 : 0) - (gathering(G) ? 18 : 0)) continue;
-        if (l.unit){ const tw = textWidth(l.text) + 8, bb = {x: x - tw/2, y: y - 12, w: tw, h: 10}; if (!free(bb) || bb.x < 2 || bb.x + tw > W - 2) continue; placed.push(bb);      // a party's guild tag
+        if (l.unit){ const tw = textWidth(l.text) + 8, bb = {x: x - tw/2, y: y - 12, w: tw, h: 10}; if (bb.y < cardB + 2 || !free(bb) || bb.x < 2 || bb.x + tw > W - 2) continue; placed.push(bb);      // a party's guild tag (never under the card)
           g.fillStyle = 'rgba(12,10,18,.78)'; g.fillRect(Math.round(bb.x), bb.y, tw, 10); g.fillStyle = l.col || GOLD; g.fillRect(Math.round(bb.x), bb.y, 2, 10); T(g, l.text, x + 1, bb.y + 2, l.own ? GOLD : CREAM, 'center'); continue; }
         if (l.town){ const tw = textWidth(l.text) + 8, bb = {x: x - tw/2, y, w: tw, h: 10}; if (!free(bb) || bb.x < 2 || bb.x + tw > W - 2) continue; placed.push(bb); g.fillStyle = 'rgba(12,10,18,.7)'; g.fillRect(Math.round(x - tw/2), y, tw, 10); T(g, l.text, x, y + 2, CREAM, 'center'); continue; }
         const stamp = l.rumour ? '?' : `${roman(l.grade)} · ${l.lv}`, sw = textWidth(stamp) + 6, col = l.rumour ? FAINT : l.why ? DIM : l.grown ? '#ff8a6a' : GOLD;

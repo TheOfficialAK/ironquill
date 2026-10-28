@@ -7,6 +7,7 @@ import { arcSites } from './arcs.js';
 import { roadEvents, fireRoad } from './events.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
+import { speak } from './voices.js';
 import { entrances, pickEntrance, entState } from './realm.js';
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, travelHours, tripPath, dayNo, weatherAt, chart, blocked } from './realm.js';
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
@@ -84,11 +85,21 @@ function waitWhy(g, lack){
   const a = mend.length ? `waits for ${listNames(mend.map(p => p.who))} to mend` : '', b = none.length ? `has no ${listNames(none.map(p => p.cls))} free` : '';
   return `${[a, b].filter(Boolean).join(' and ')} (it needs a knight and a cleric to set out)`;
 }
-/* a line in the feed for each stand-in, the first time they step in */
+/* a line in the feed for each stand-in, the first time they step in, and when the mended member takes their place
+   back; worded a few ways, with a word from the hero in their own voice (sim/voices.js). The wording comes from its own
+   stream (hashed from the clock and the names), never the journey's, so it cannot change what happens */
+const STAND_IN = ['{n} stands in for {m} in the Company while {m} mends.', 'With {m} hurt, {n} steps up from the squads to fill in.', 'While {m} mends, {n} joins the Company on the road.'];
+const STAND_SAY = ['I won\'t let you down.', 'Big boots to fill. I\'ll manage.', 'Point me at it.', 'Mend quick. I\'ll hold the line.', 'About time I got the call.', 'Right. Where are we going?'];
+const REJOIN = ['{m} is fit again and rejoins the Company; {n} goes back to the squads.', '{m} is back on their feet and back in the Company; {n} returns to the squads.', '{m} rejoins the Company, mended; {n} heads back to the squads with thanks.'];
+const REJOIN_SAY = ['Good as new. Mostly.', 'Did I miss anything?', 'Thanks for keeping my place warm.', 'Right. Where were we?', 'Never felt better.', 'Let\'s not do that again.'];
+function standText(g, tpls, says, m, n, speaker){
+  const r = rng(hashSeed('standline', g.clock | 0, m, n)), h = g.heroes[speaker], line = r.pick(tpls).replace(/\{m\}/g, m).replace(/\{n\}/g, n);
+  return h ? `${line} ${speaker}: "${speak({name: speaker, cls: h.cls, traits: h.traits || []}, r.pick(says), r)}"` : line;
+}
 function standLines(g, T, stand){
   const was = (T && T.stand) || {};
-  for (const [m, n] of Object.entries(stand || {})) if (was[m] !== n) g.realm.feed.push({day: dayNo(g), text: `${n} stands in for ${m} in the Company while ${m} mends.`});
-  for (const m of Object.keys(was)) if (!(stand || {})[m] && g.heroes[was[m]]) g.realm.feed.push({day: dayNo(g), text: `${m} is fit again and rejoins the Company; ${was[m]} goes back to the squads.`, good: true});
+  for (const [m, n] of Object.entries(stand || {})) if (was[m] !== n) g.realm.feed.push({day: dayNo(g), text: standText(g, STAND_IN, STAND_SAY, m, n, n)});
+  for (const m of Object.keys(was)) if (!(stand || {})[m] && g.heroes[was[m]]) g.realm.feed.push({day: dayNo(g), text: standText(g, REJOIN, REJOIN_SAY, m, was[m], m), good: true});
 }
 
 /* advance the journey to the hall clock; returns 'delve' when a party reaches its dungeon (the caller starts the run) */

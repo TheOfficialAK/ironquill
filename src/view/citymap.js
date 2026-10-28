@@ -20,6 +20,7 @@ import { DAY, weatherAt } from '../sim/realm.js';
 import { gathering, HOUSES } from '../sim/houses.js';
 import { PLACES, SERVICES, placeById } from '../sim/world.js';
 import { population, lifeNow } from '../sim/life.js';
+import { speak } from '../sim/voices.js';
 import { makeSpec, painted, isPainted } from './buildart.js';
 import { art, artReady, footprint, cartArt, cartReady } from './propart.js';
 
@@ -787,14 +788,37 @@ const LOOK = {guard: ['tf_guard', 'tf_guard_b'], priest: ['tf_priest', 'tf_nun']
   'arms master': ['tf_guard'], 'pit fighter': ['tf_man_d'], ostler: ['tf_man_b'], apothecary: ['tf_woman_d', 'tf_elder'], washer: ['tf_woman_c', 'tf_woman_a'], porter: ['tf_man_d', 'tf_docker'], carter: ['tf_man_a', 'tf_man_b']};
 const COMMON = ['tf_man_a', 'tf_man_b', 'tf_man_c', 'tf_woman_a', 'tf_woman_b', 'tf_woman_c', 'tf_woman_d', 'tf_elder', 'tf_child_a', 'tf_child_b'];
 const SAY = {
-  guard: ['Move along.', 'Keep the peace, now.', 'Gate shuts at dusk.', 'No trouble here.'], priest: ['The Dawn keeps you.', 'Light a candle, friend.', 'Peace on your road.'],
-  smith: ['Hot iron waits for no one.', 'Mind the sparks!', 'Good steel, this.'], trader: ['Fresh today!', 'Two for a copper!', 'Best prices in town!', 'Come and look!'],
-  child: ['Catch me!', 'Are you real adventurers?', 'I want to be a knight!', 'Mum says no.'], beggar: ['Spare a coin?', 'Bless you, kind sir.', 'Cold night coming.'],
-  noble: ['How quaint.', 'Mind the hem.', 'The ball is next week.'], docker: ['Heave!', 'Tide\'s turning.', 'Ship from the islands.'], miner: ['Deep seam today.', 'Mind the carts!', 'Dust in my lungs.'],
-  fishwife: ['Fresh herring!', 'Eels, live eels!', 'Caught this morning!'], player: ['A song for a copper?', 'Have you heard the one about the knight?'],
-  innkeeper: ['Rooms upstairs!', 'Hot stew, cold ale.'], barkeep: ['What\'ll it be?', 'Another round?'], farmer: ['Rain\'s good for the barley.', 'Market day!'],
-  rain: ['Get under cover!', 'Soaked to the bone.', 'This won\'t let up.', 'Inside, quick!'], night: ['Lock your doors.', 'Who\'s there?', 'Late again.'],
-  common: ['Morning!', 'Did you hear about the barrow?', 'Prices these days!', 'The guild\'s in town, I see.', 'Lovely weather.', 'My back!', 'Have you seen my cat?']};
+  guard: ['Move along.', 'Keep the peace, now.', 'Gate shuts at dusk.', 'No trouble here.', 'Weapons sheathed in the square.', 'Seen a man in a grey hood?', 'Watch your purse by the market.', 'Ten years on this gate.', 'No brawling. I mean it.', 'Carts to the left, folk to the right.', 'Curfew bell at nine.', 'Heard the guild cleared a crypt.'],
+  priest: ['The Dawn keeps you.', 'Light a candle, friend.', 'Peace on your road.', 'Alms for the poorhouse?', 'Vespers at sundown.', 'Saint Orra walked these streets once.', 'Bring your dead to us, not the river.', 'Bless you, and your blade.', 'The bell needs a new rope.'],
+  smith: ['Hot iron waits for no one.', 'Mind the sparks!', 'Good steel, this.', 'Horseshoes, hinges, helms. Name it.', 'That edge wants a proper grind.', 'Coal\'s dear this month.', 'Strike while it glows!', 'Bellows! Put your back in it!', 'I mend blades, not tempers.'],
+  trader: ['Fresh today!', 'Two for a copper!', 'Best prices in town!', 'Come and look!', 'Ribbons, buttons, needles!', 'From over the sea, this!', 'Last one, going cheap!', 'Taste before you buy!', 'Apples, crisp as frost!', 'Honest weights, honest prices!', 'Salt! Spice! Candles!', 'You won\'t find it cheaper!'],
+  child: ['Catch me!', 'Are you real adventurers?', 'I want to be a knight!', 'Mum says no.', 'Is that a real sword?', 'Did you kill a dragon?', 'Race you to the well!', 'I found a frog!', 'Can I hold your shield?', 'My brother says ghosts are real.', 'Tag! You\'re it!', 'Show us a trick!'],
+  beggar: ['Spare a coin?', 'Bless you, kind sir.', 'Cold night coming.', 'A crust, for an old soldier?', 'Bless your boots, friend.', 'Lost it all at the Ashgate.', 'Just a copper, for soup.', 'Saint keep your kindness.', 'Seen better days. Seen worse.'],
+  noble: ['How quaint.', 'Mind the hem.', 'The ball is next week.', 'Must they let carts in here?', 'Father will hear of this.', 'Such a dreary little square.', 'Is that the guild? Rather muddy.', 'Do keep up, dear.', 'One simply cannot find good help.'],
+  docker: ['Heave!', 'Tide\'s turning.', 'Ship from the islands.', 'Mind your head, crate coming!', 'Rope! Who\'s got the rope?', 'Cargo\'s late. Again.', 'Wind\'s fair for the south.', 'Salt pork and tar, every day.', 'One more barrel and I\'m done.'],
+  miner: ['Deep seam today.', 'Mind the carts!', 'Dust in my lungs.', 'Canary\'s still singing. Good.', 'Struck copper, they say.', 'Pit props are rotten.', 'Lamps lit? Down we go.', 'Hear that rumble? Not again.', 'Pay day can\'t come soon enough.'],
+  fishwife: ['Fresh herring!', 'Eels, live eels!', 'Caught this morning!', 'Cockles and mussels!', 'Smell that? That\'s the sea!', 'Gut it for you, no charge!', 'Mackerel, shining like silver!', 'Crab, still kicking!', 'Don\'t poke the fish, buy it!'],
+  player: ['A song for a copper?', 'Have you heard the one about the knight?', 'Gather round, gather round!', 'Tonight: the Fall of the Ashgate!', 'A tale of wyrms and woe!', 'Applause is free. Coins are kinder.'],
+  innkeeper: ['Rooms upstairs!', 'Hot stew, cold ale.', 'Boots off before the beds!', 'Full up tonight, sorry.', 'Breakfast at first light.', 'Clean straw, no fleas. Mostly.'],
+  barkeep: ['What\'ll it be?', 'Another round?', 'No fighting in here.', 'Tab\'s getting long, friend.', 'Fresh barrel just tapped.', 'Last orders soon.'],
+  farmer: ['Rain\'s good for the barley.', 'Market day!', 'Crows took half the seed.', 'Cow\'s calving tonight.', 'Hay\'s in, thank the saints.', 'Cheese, eggs and onions!'],
+  scholar: ['Mind the books, please.', 'Fascinating, if true.', 'Where did I put my spectacles?', 'The old rolls say otherwise.', 'Ink, vellum, and patience.', 'Footnotes are where the truth hides.', 'Herbs for the head, herbs for the gut.', 'I\'ve a theory about the Ashgate.', 'Quiet is a scholar\'s wage.'],
+  rain: ['Get under cover!', 'Soaked to the bone.', 'This won\'t let up.', 'Inside, quick!', 'Mind the puddles!', 'My washing!', 'Gutters are overflowing.', 'Hood up, love.', 'The square\'s a river.', 'Rain\'s in my boots.', 'Shelter in the doorway!', 'Smells like more coming.'],
+  night: ['Lock your doors.', 'Who\'s there?', 'Late again.', 'Hush, folk are sleeping.', 'Owls out tonight.', 'Watch your step, no moon.', 'Home before the curfew bell.', 'Something moved in the lane.', 'Goodnight, neighbour.'],
+  common: ['Morning!', 'Did you hear about the barrow?', 'Prices these days!', 'The guild\'s in town, I see.', 'Lovely weather.', 'My back!', 'Have you seen my cat?', 'Bread\'s gone up again.', 'My cousin saw a ghost.', 'Wedding at the chapel Saturday.', 'Mind the cart!', 'The well\'s gone brackish.', 'Is that the Company?', 'Market\'s busy today.', 'Taxes, taxes, taxes.', 'Who left the gate open?', 'Lovely day for a walk.', 'They say the Cult\'s about.', 'My knees know it\'ll rain.', 'Good day to you!', 'The baker\'s burnt it again.'],
+  lamp: ['Lamps, lamps!', 'Light against the dark.', 'One more street.', 'Mind the ladder!', 'Oil\'s low tonight.', 'Every lamp a little sun.', 'Long way round tonight.', 'Wick\'s too short again.', 'There. Now you can see.'],
+  hero: ['Busy place, this.', 'Anyone seen the Steward\'s list?', 'Good to sleep under a roof.', 'Smell that bread!', 'Keep an eye on your purse.', 'Fine town. Shame about the ale.', 'Folk keep staring at the gear.', 'Let\'s find a decent inn.', 'Back to the road soon.', 'Nice to walk without a torch.', 'Wonder what\'s on the board.', 'A day off. Imagine that.', 'Children keep asking for stories.', 'Prices are steep here.', 'I could get used to this.', 'Don\'t buy the first pie you see.', 'Look at the size of that market.', 'Quiet streets. Suspicious.'],
+  rival: ['Didn\'t expect you lot here.', 'Out of our way, we\'ve a contract.', 'Nice gear. Shame about the guild.', 'Buy you a drink? Kidding.', 'See you at the next dungeon.', 'We cleared it first, you know.', 'Your Steward still on duty?', 'Heard you lost a fight.', 'Same inn again? Typical.', 'Mind your own road.', 'Still a grade behind us.', 'Truce for today. Today.'],
+  ball: ['Have you seen the gowns?', '{h} spared no expense.', 'Music from the manor all night!', 'They say a duke is coming.', 'I\'d love a peek inside.', 'Torches all along the lane!', '{h} has hired a whole band.', 'Mind the carriages!', 'Dancing till dawn, I\'ll bet.'],
+  fair: ['Pies, hot pies!', 'Win a ham, three throws a penny!', '{h} is paying for the ale!', 'Who\'s for the tug of war?', 'Prize pig, look at him!', 'Fortunes told, futures sold!', 'Mind the juggler!', 'Apple bobbing by the well!', 'Best harvest in years.']};
+/* a townsperson's trade, for what they talk about: the many trades of sim/life.js fall into a few kinds */
+const ROLE_SAY = [[/guard|watch|knight|sergeant|captain|castellan|soldier/, 'guard'], [/priest|acolyte|sister|almoner|verger|sexton|hermit|pilgrim/, 'priest'],
+  [/smith|forge|founder|striker|armourer|fitter|farrier/, 'smith'], [/trader|stall|seller|merchant|tinker|pedlar|chandler|factor|moneychanger|cobbler|tailor|seamstress|baker/, 'trader'],
+  [/child|urchin|boy|lark/, 'child'], [/beggar/, 'beggar'], [/noble|courtier|lady|footman|herald|steward/, 'noble'],
+  [/dock|porter|sailor|ship|rope|cooper|harbour|customs|boat|smuggler/, 'docker'], [/miner|mine|assayer|smelter|charcoal/, 'miner'], [/fish|eel|net-mender/, 'fishwife'],
+  [/player|bard|juggler|skald|acrobat|fire-eater|fortune/, 'player'], [/innkeeper|cook|chamber|pot-boy|hearth/, 'innkeeper'], [/barkeep|serving|cellar/, 'barkeep'],
+  [/farmer|shepherd|herder|miller|beekeeper|drover|garden|woodcutter|hunter|trapper|reed|leech/, 'farmer'], [/scholar|librar|copyist|scribe|clerk|apothecary|herb/, 'scholar']];
+const sayFor = role => { if (!role) return SAY.common; if (SAY[role]) return SAY[role]; for (const [re, k] of ROLE_SAY) if (re.test(role)) return SAY[k]; return SAY.common; };
 const pick = a => a[Math.floor(Math.random()*a.length)];
 /* the drawn window round the camera, in tile diagonals: a phone's screen at the widest zoom, with room for tall sprites */
 const WU = 21, WV = 80;
@@ -887,7 +911,8 @@ export class CityMap {
   /* where a walker goes next, by the hour, the weather and who they are */
   goal(w, o){
     const {night, evening, dusk, shelter, taverns} = o, bs = this.bySvc, rnd = Math.random();
-    if (w.hero){ const a = this.life && this.life[w.name]; const B = a && a.service && bs[a.service] ? nearestB(bs[a.service], w) : null;      // the nearest of its kind w.say = a && a.say;
+    if (w.hero){ const a = this.life && this.life[w.name]; const B = a && a.service && bs[a.service] ? nearestB(bs[a.service], w) : null;      // the nearest of its kind
+      w.say = a && a.say;
       if (w.hurt){ const rest = r0(bs.inn) || r0(bs.temple) || r0(bs.longhouse) || r0(taverns); return rest ? this.near(rest) : this.near(r0(bs.market)); }      // the wounded rest at the inn
       return B ? (rnd < .8 ? this.near(B) : this.doorstep(B)) : shelter ? this.near(taverns[0]) : this.near(rnd < .5 ? r0(bs.market) || r0(taverns) : null); }
     if (w.rival) return shelter || night ? this.near(r0(taverns)) : rnd < .4 ? this.near(r0(taverns)) : this.street(w.x, w.y, 30);
@@ -940,9 +965,12 @@ export class CityMap {
       const all = [...this.walkers.values()].filter(q => !q.animal && !q.cart && !q.away && !this.inside(q) && this.inWin(q.x, q.y, -6) && !this.bubbles.some(b => b.id === q.id));
       const w = all.length && pick(all);
       if (w){ const E = this.event; let text;
+        // the Company and rival heroes speak in their own voices (sim/voices.js); townsfolk by their trade
+        const H = w.hero && g.heroes[w.name], who = H ? {name: w.name, cls: H.cls, traits: H.traits || []} : w.rival ? {name: w.name, cls: w.cls} : null;
         if (w.hero && w.say && Math.random() < .7) text = w.say;
-        else if (w.lighter != null && this.dusk) text = pick(['Lamps, lamps!', 'Light against the dark.', 'One more street.']);
-        else { const lines = wet && Math.random() < .6 ? SAY.rain : E && E.kind && SAY[E.kind] ? SAY[E.kind] : night ? SAY.night : SAY[w.role] || SAY.common; text = pick(lines); }
+        else if (w.lighter != null && this.dusk) text = pick(SAY.lamp);
+        else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = pick(lines); }
+        if (who && !/^\*/.test(text)) text = speak(who, text);
         this.bubbles.push({id: w.id, text: String(text).replace('{h}', E && E.host ? HOUSES[E.host].name : this.P.name), t: 0}); } }
   }
   /* a cart's way: along the wide streets only, turning at corners (never cutting across), its stops kept in the middle */
