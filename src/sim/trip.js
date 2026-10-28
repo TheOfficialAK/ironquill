@@ -11,6 +11,8 @@ import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
 import { stayHours } from './world.js';
+import { questSites } from './life.js';
+import { legAt, modeName } from './travel.js';
 import { directorRoster, championSpec } from './monsters.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
@@ -96,23 +98,27 @@ export function tripStep(g){
     R.next = null;
     if (isStop(dest)){
       // a move: walk to the hall, Greywater or a city, and stay there a while
-      const path = pathBetween(place, dest), hours = legHours(g, path), events = rollRoad(g, {id: dest, name: placeName(dest)}, 'out');
+      const path = pathBetween(place, dest, g), hours = legHours(g, path), events = rollRoad(g, {id: dest, name: placeName(dest)}, 'out');
       let end = g.clock + hours*HOUR; for (const e of events) if (e.k === 'bridge') end += 1.5*HOUR;
-      R.trip = {phase: 'out', kind: 'move', from: place, dest, party: F.names, stand: F.stand, start: g.clock, end, events, mods: {}, path, why};
-      R.feed.push({day: dayNo(g), text: `The Company sets out for ${placeName(dest)}${why ? `: ${why}` : pick ? ', as you asked' : ''}.`});
+      R.trip = {phase: 'out', kind: 'move', from: place, dest, party: F.names, stand: F.stand, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why};
+      payFare(g, path);
+      R.feed.push({day: dayNo(g), text: `The Company sets out for ${placeName(dest)}${howGo(path)}${why ? `: ${why}` : pick ? ', as you asked' : ''}.`});
       return 'out';
     }
     // a contract: the player's site, or the Steward's pick for the party's level
     const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
-    const site = dest ? siteById(dest) : pickContract(g, lv);
+    // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
+    const qsite = dest ? null : questSites(g).map(siteById).find(q => q && !blocked(g, q) && Math.abs(siteLevel(g, q) - lv) <= 6);
+    const site = dest ? siteById(dest) : qsite || pickContract(g, lv);
     if (!site){ R.trip = {phase: 'home', place, party: F.names, readyAt: g.clock + HOUR, why: 'has no contract it can take yet'}; return null; }
-    const path = pathBetween(place, site.id), hours = legHours(g, path), events = rollRoad(g, site, 'out');
+    const path = pathBetween(place, site.id, g), hours = legHours(g, path), events = rollRoad(g, site, 'out');
     let end = g.clock + hours*HOUR; for (const e of events) if (e.k === 'bridge') end += 1.5*HOUR;
     const pot = takeDraughts(g);
     const ent = pickEntrance(g, site);
     R.trip = {phase: 'out', kind: 'contract', from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, stand: F.stand, start: g.clock, end, events, mods: pot ? {pot} : {}, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
+    R.trip.legs = path.legs || null; payFare(g, path);
     note(g, `The Company sets out for ${site.name}.`);
-    R.feed.push({day: dayNo(g), text: `${listNames(F.names)} set out for ${site.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][site.grade]})${pick && dest ? ', as you asked' : ''}.`});
+    R.feed.push({day: dayNo(g), text: `${listNames(F.names)} set out for ${site.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][site.grade]})${howGo(path)}${pick && dest ? ', as you asked' : ''}.`});
     return 'out';
   }
   if (T.phase === 'out' || T.phase === 'back'){
@@ -140,7 +146,7 @@ export function tripBack(g){
   C.since = (C.since || 0) + 1;
   // a camp rest is longer than one at the hall (wounds dressed in the field, gear mended, the dead buried): about as long as
   // the old walk home took, so the Company's pace (and the guild's gold) stays what it was before it camped (iq-m5-013)
-  const campH = REST[g.charter.care || 'Balanced'] + CAMP_TUNE.k * legHours(g, pathBetween(site.id, 'hall'));
+  const campH = REST[g.charter.care || 'Balanced'] + CAMP_TUNE.k * legHours(g, pathBetween(site.id, 'hall', g));
   Object.assign(T, {phase: 'home', place: site.id, readyAt: g.clock + campH*HOUR*(1 - relicPower(g, 'rest')), why: `camps at ${site.name}`, events: [], mods: {}});
 }
 /* what happens on the road */
@@ -163,7 +169,12 @@ function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), te
 /* where the party is on the map now: [x, y, dx, dy] in map pixels, or null when it is at the hall or in a dungeon */
 export function partyAt(g){
   const T = g.realm && g.realm.trip; if (!T || (T.phase !== 'out' && T.phase !== 'back')) return null;
-  const p = T.path || tripPath(siteById(T.site)), f = Math.max(0, Math.min(1, (g.clock - T.start) / Math.max(1, T.end - T.start)));
-  return {f, p, back: T.phase === 'back' && !T.path};
+  const p = T.path || tripPath(siteById(T.site)), ft = Math.max(0, Math.min(1, (g.clock - T.start) / Math.max(1, T.end - T.start))), at = legAt(T.legs, ft);
+  return {f: at.l, p, back: T.phase === 'back' && !T.path, mode: at.mode};      // f: the share of the path's length reached; mode: on foot, by coach, boat or ship
 }
 export { startOf };
+
+/* the fare for coaches, boats and ships on a planned path, paid on setting out */
+function payFare(g, path){ if (path && path.fare > 0 && g.gold >= path.fare){ g.gold -= path.fare; } }
+/* how the Company goes, for the feed: by coach, by riverboat... (on foot says nothing) */
+function howGo(path){ const ms = [...new Set((path && path.legs || []).map(L => L.mode).filter(m => m !== 'foot'))]; return ms.length ? ` ${ms.map(modeName).join(', then ')}${path.fare ? ` (${path.fare} gold)` : ''}` : ''; }

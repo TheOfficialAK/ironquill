@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { lifeAfterContract } from './life.js';
 import { rollBook, gainBook } from './skills.js';
 import { relicPower, withRelics, rollRelic, gainRelic } from './relics.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.js';
@@ -85,6 +86,7 @@ export function settle(g, run){
   g.gold += run.result.gold;
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ g.gold += rg; run.result.gold += rg; }      // the Crown of the Low Kings
   settleSite(g, run);
+  if (!run.squadName) lifeAfterContract(g, run.site, !!(run.result && run.result.won));      // quest steps the Company's contracts complete (sim/life.js)
   { const br = rollBook(g, run, run.seed); if (br){ const s = run.site && siteById(run.site); gainBook(g, br, `${run.squadName || 'The Company'} found it in ${s ? s.name : 'the dark'}`); } }
   { const id = rollRelic(g, run, run.seed); if (id){ const s = run.site && siteById(run.site); gainRelic(g, id, `${run.squadName || 'The Company'} brought it out of ${s ? s.name : 'the dark'}`); if (run.result) run.result.relic = id; } }
   settleBeasts(g, run);

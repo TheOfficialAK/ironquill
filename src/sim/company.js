@@ -10,6 +10,8 @@ import { injured, postBound } from './hall.js';
 import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt } from './realm.js';
 import { hasPerk } from './houses.js';
 import { placeById } from './world.js';
+import { planTrip } from './travel.js';
+import { priceScale } from './town.js';
 
 export const COMPANY_MAX = 4;
 /* the Company's record on the guild; founders first, then the highest-level heroes */
@@ -42,15 +44,21 @@ export const isStop = p => p === 'hall' || !!placeById(p);
 export const placeName = p => p === 'hall' ? 'the hall' : p === 'town' ? TOWN.name : (placeById(p) || siteById(p) || {}).name || p;
 const placeNode = p => p === 'hall' || p === 'town' ? p : placeById(p) ? placeById(p).node : (siteById(p) || {node: 'hall'}).node;
 export const placePt = p => p === 'hall' ? [HALL.x, HALL.y] : p === 'town' ? [TOWN.x, TOWN.y] : placeById(p) ? NODES[placeNode(p)].slice() : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
-/* the road from one place to another, in map pixels */
-export function pathBetween(a, b){
-  const p = route(placeNode(a), placeNode(b)), s = placePt(a), e = placePt(b);
+/* the way from one place to another, in map pixels. With the guild given, it is planned over the roads, coach lines,
+   rivers and sea lanes (sim/travel.js) and carries .hours, .fare and .legs; without, it is the walking road */
+export function pathBetween(a, b, g){
+  const s = placePt(a), e = placePt(b);
+  if (g){ const purse = (g.charter || {}).purse || 'Arm', paid = purse !== 'Save' && (g.gold || 0) >= 40;
+    const P = planTrip(g, placeNode(a), placeNode(b), paid, priceScale(g), s, e) || planTrip(g, placeNode(a), placeNode(b), false, 1, s, e);
+    if (P){ const out = P.pts.map(q => q.slice()); out.hours = Math.max(.5, P.hours); out.fare = P.fare; out.legs = P.legs; return out; } }
+  const p = route(placeNode(a), placeNode(b));
   if (!p.length || p[0][0] !== s[0] || p[0][1] !== s[1]) p.unshift(s);
   const l = p[p.length - 1]; if (l[0] !== e[0] || l[1] !== e[1]) p.push(e);
   return p;
 }
-/* hours on the road for a path, by the weather, the stables and House Ashcombe's coach */
+/* hours for a path: a planned one knows its own; a walking road by the weather, the stables and House Ashcombe's coach */
 export function legHours(g, path){
+  if (path && path.hours != null) return path.hours;
   const stable = Math.min([1, .85, .72, .6][((g.realm || {}).stable) || 0], hasPerk(g, 'coach') ? .6 : 1);
   return Math.max(.5, Math.round(pathLen(path) / 95 * weatherAt(g).slow * stable * 10) / 10);
 }

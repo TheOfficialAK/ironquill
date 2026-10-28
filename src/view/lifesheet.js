@@ -1,0 +1,84 @@
+/* The life engine's sheets (iq-m5-017), drawn in the HUD's own style and by the UI engine's rules (concise, sized to
+   what they hold, paged when long; the HUD adds the BACK bar). Two sheets:
+   - lifeSheet: the Company in a place. Tabs NOW (what each member is doing and with whom, today's story, the talk of
+     the town), QUESTS (the journal: open quests with their next step, then the finished and lapsed), PEOPLE (who the
+     guild knows, where, and how they feel about each hero).
+   - buildingSheet: one building in a city: who works there, what the Company is doing there now, and what happened
+     there lately.
+   Both take the Hud instance (h) for its helpers (tb, tabs, pagedBlocks, hits, modal) and draw nothing but text and
+   panels, so they need no art. */
+import { nine } from '../gfx/draw.js';
+import { text as T, textWidth, wrap } from '../gfx/font.js';
+import { fixLife, lifeNow, personById, population, relWord, stepText, districtName } from '../sim/life.js';
+import { placeById, SERVICES, REGIONS } from '../sim/world.js';
+import { HOUR } from '../sim/realm.js';
+
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
+function panel(g, x, y, w, h, title){
+  nine(g, 'slate', x, y, w, h);
+  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
+}
+const hourOf = G => (G.realm && G.realm.lastHour != null) ? G.realm.lastHour : Math.floor((G.clock || 0) / HOUR);
+const placeOfId = id => id ? id.slice(0, id.lastIndexOf(':')) : null;
+const head = (h, g, x, w, text, col) => h.tb(g, text, x, w, col || FAINT, 2);
+const relCol = v => v > .3 ? GREEN : v > .08 ? CREAM : v > -.08 ? DIM : RED;
+
+/* the Company in a place: NOW / QUESTS / PEOPLE. m.place may name the place (else where the Company is staying) */
+export function lifeSheet(h, g, x, y, w, ht, closeBtn, para){
+  const G = h.guild, m = h.modal, L = fixLife(G), N = lifeNow(G), place = m.place || (N && N.place) || L.place, P = placeById(place);
+  panel(g, x, y, w, ht, P ? P.name.toUpperCase() : 'ON THE ROAD'); closeBtn();
+  let ly = y + 10; const tab = m.tab || 'now', open = L.quests.filter(q => q.state === 'open');
+  h.tabs(g, x + 10, ly, w - 54, [['now', 'NOW'], ['quests', `QUESTS ${open.length}`], ['people', 'PEOPLE']], tab, k => { m.tab = k; }); ly += 22;
+  const B = [], H = hourOf(G);
+  if (tab === 'now'){
+    if (!P || !N){ B.push(h.tb(g, P ? `The Company is not in ${P.name} now. It last stayed ${L.places[place] && L.places[place].last >= 0 ? `${Math.max(1, Math.round((H - L.places[place].last)/24))} days ago` : 'never'}.` : 'The Company is not staying in a town or city now. When it does, you can watch what each of them gets up to here.', x + 10, w - 20, DIM, 6)); }
+    else {
+      B.push(h.tb(g, `${REGIONS[P.region].name}  ·  ${P.blurb}`, x + 10, w - 20, FAINT, 6));
+      for (const [n, a] of Object.entries(N.acts)){ const p = personById(a.npc), who = p ? `with ${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}` : 'alone';
+        const sub = wrap(`${a.title[0].toUpperCase() + a.title.slice(1)}${a.service && !a.title.includes((SERVICES[a.service] || a.service).toLowerCase().split(' ').pop()) ? ` (${(SERVICES[a.service] || a.service).toLowerCase()})` : ''}, ${who}.`, w - 30);
+        B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, DIM)); }}); }
+      const today = L.log.filter(e => e.place === place && e.h >= L.since).slice(-8).reverse();
+      if (today.length){ B.push(head(h, g, x + 10, w - 20, 'SINCE THE COMPANY ARRIVED')); for (const e of today) B.push(h.tb(g, e.text, x + 10, w - 20, e.luck > 0 ? GOLD : e.luck < 0 ? '#ff9a8a' : CREAM, 3)); }
+      const news = L.news.filter(e => e.place === place).slice(-3).reverse();
+      if (news.length){ B.push(head(h, g, x + 10, w - 20, 'TALK OF THE TOWN')); for (const e of news) B.push(h.tb(g, e.text, x + 10, w - 20, DIM, 3)); }
+      const rec = L.places[place]; if (rec) B.push(h.tb(g, `${P.name} thinks ${rec.regard > 20 ? 'the world of' : rec.regard > 5 ? 'well of' : rec.regard > -5 ? 'little either way of' : 'poorly of'} the guild${rec.price > 1.05 ? '; prices are up this week' : rec.price < .95 ? '; prices are down this week' : ''}.`, x + 10, w - 20, FAINT, 2));
+    }
+  } else if (tab === 'quests'){
+    if (!L.quests.length) B.push(h.tb(g, 'No quests yet. People ask the guild for help when the Company stays in their town.', x + 10, w - 20, DIM));
+    for (const q of open){ const gv = personById(q.giver), left = Math.max(0, Math.ceil((q.until - H)/24)), s = q.steps[q.step];
+      const body = wrap(q.text, w - 30), nx = wrap(`Next: ${stepText(s)}${q.steps.length > 1 ? ` (step ${q.step + 1} of ${q.steps.length})` : ''}  ·  ${left} day${left === 1 ? '' : 's'} left`, w - 30);
+      B.push({h: 24 + (body.length + nx.length)*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 22 + (body.length + nx.length)*10);
+        T(g, q.name, x + 14, by + 1, GOLD); T(g, gv ? `for ${gv.name}, ${placeById(q.place).name}` : placeById(q.place).name, x + 14, by + 11, FAINT);
+        body.forEach((l, j) => T(g, l, x + 14, by + 21 + j*10, CREAM)); nx.forEach((l, j) => T(g, l, x + 14, by + 21 + (body.length + j)*10, GREEN)); }}); }
+    const past = L.quests.filter(q => q.state !== 'open').slice(-6).reverse();
+    if (past.length){ B.push(head(h, g, x + 10, w - 20, 'EARLIER')); for (const q of past) B.push(h.tb(g, `${q.state === 'done' ? 'Done' : 'Lapsed'}: ${q.name}, ${placeById(q.place).name}.`, x + 10, w - 20, q.state === 'done' ? DIM : FAINT, 2)); }
+  } else {
+    const C = Object.keys(G.heroes), known = Object.entries(L.npcs).filter(([id, n]) => personById(id) && Object.keys(n.rel).length).map(([id, n]) => [personById(id), n])
+      .sort((a, b) => Math.max(...Object.values(b[1].rel).map(Math.abs)) - Math.max(...Object.values(a[1].rel).map(Math.abs)));
+    if (!known.length) B.push(h.tb(g, 'The guild knows nobody in the towns yet.', x + 10, w - 20, DIM));
+    for (const [p, n] of known.slice(0, 60)){ const pl = placeById(placeOfId(p.id)), feel = Object.entries(n.rel).filter(([k]) => C.includes(k)).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3);
+      const sub = wrap(`${p.name.endsWith(' the ' + p.role) ? '' : p.role[0].toUpperCase() + p.role.slice(1) + ', '}${pl.name}${n.gone ? '  ·  died' : ''}`, w - 30), fl = wrap(feel.map(([k, v]) => `${relWord(v)} to ${k}`).join(', ') || 'has met the guild', w - 30);
+      B.push({h: 12 + (sub.length + fl.length)*10 + 4, draw: by => { T(g, p.name, x + 14, by + 1, n.gone ? FAINT : CREAM); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, FAINT));
+        fl.forEach((l, j) => T(g, l, x + 14, by + 11 + (sub.length + j)*10, relCol(feel.length ? feel[0][1] : 0))); }}); }
+  }
+  h.pagedBlocks(g, 'life_' + tab, B, x, ly, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+
+/* one building in a place: m.place, m.service (a kind from SERVICES) */
+export function buildingSheet(h, g, x, y, w, ht, closeBtn, para){
+  const G = h.guild, m = h.modal, P = placeById(m.place), svc = m.service, L = fixLife(G), N = lifeNow(G);
+  panel(g, x, y, w, ht, ((SERVICES[svc] || svc || 'BUILDING') + '').toUpperCase()); closeBtn();
+  const B = [], staff = P ? population(P.id).filter(p => p.work === svc) : [];
+  B.push(h.tb(g, P ? `${SERVICES[svc] || svc} in ${P.name}, ${districtName(staff.length ? staff[0].home : P.districts[0])}.` : '', x + 10, w - 20, DIM, 6));
+  if (staff.length){ B.push(head(h, g, x + 10, w - 20, 'WHO WORKS HERE'));
+    for (const p of staff){ const n = L.npcs[p.id], best = n ? Object.entries(n.rel).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] : null;
+      B.push(h.tb(g, `${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}${p.head ? ' (runs it)' : ''}${best ? `  ·  ${relWord(best[1])} to ${best[0]}` : ''}`, x + 10, w - 20, best ? relCol(best[1]) : CREAM, 2)); } }
+  const here = N && N.place === m.place ? Object.entries(N.acts).filter(([, a]) => a.service === svc) : [];
+  if (here.length){ B.push(head(h, g, x + 10, w - 20, 'THE COMPANY HERE NOW')); for (const [n, a] of here) B.push(h.tb(g, `${n}: ${a.title}.`, x + 10, w - 20, GOLD, 2)); }
+  const past = L.log.filter(e => e.place === m.place && e.svc === svc).slice(-5).reverse();
+  if (past.length){ B.push(head(h, g, x + 10, w - 20, 'LATELY')); for (const e of past) B.push(h.tb(g, e.text, x + 10, w - 20, CREAM, 3)); }
+  if (!staff.length && !here.length && !past.length) B.push(h.tb(g, 'Nothing has happened here that the guild knows of.', x + 10, w - 20, FAINT));
+  h.pagedBlocks(g, 'bld', B, x, y + 20, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}

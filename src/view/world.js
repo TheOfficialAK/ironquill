@@ -104,7 +104,7 @@ export class WorldView {
     this.tagHits = [];
     for (const l of this.labels) if (l.kind === 'tag'){
       const named = l.tier < 0, tw = Math.max(textWidth(l.text), 26) + 10, th = named ? 13 : 19, bx = Math.round(l.x*k - tw/2), by = Math.round(l.y*k) - th;   // a named place (town) has no tier pips
-      if (bx + tw < 0 || bx > W || by < -th) continue;
+      if (bx + tw < 0 || bx > W || by < (this.minLabelY || -th)) continue;      // never under or above the scene's header card
       g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = l.tier ? '#2a2436' : '#1a1722'; g.fillRect(bx, by, tw, th);
       T(g, l.text, bx + tw/2, by + 3, l.busy ? '#f2c55e' : l.tier ? '#e8e2f2' : '#6f6888', 'center', false);
       if (!named){ const n = l.max || 3; for (let i = 0; i < n; i++){ g.fillStyle = i < l.tier ? '#f2c55e' : '#3a3448'; g.fillRect(Math.round(bx + tw/2 - (n*7 - 2)/2 + i*7), by + 13, 5, 3); } }
@@ -182,22 +182,38 @@ export class WorldView {
       const [x, y] = S(c, r); if (x < -40 || x > W + 40 || y < -70 || y > H + 30) continue;
       if (!exp[r*d.W + c]) continue; cells.push([c, r, x, y]);
     }
-    // floors
+    // floors, the contact shade where floor meets the back walls, and floor wear (cracks, moss, straw, rugs, stains):
+    // in the hall, the towns and the cities these never change, so they are baked once into chunks and stamped each
+    // frame (a big city redraws only what moved); dungeons, revealed as they are explored, draw them each frame
     const FKP = ['if', 'hf', 'pf', 'cf', 'gr', 'sf'];                       // the hall's floors: flagstones, planks, cobbles, grass, sand
     const fp = (c, r) => FKP[d.fk ? d.fk[r*d.W + c] : 0] || 'if';
-    for (const [c, r, x, y] of cells){
-      const t = at(c, r);
-      if (t === TILE.FLOOR || t === TILE.GATE) spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y);
-      else if (t === TILE.WATER) spr(g, 'iwater', x, y);
-      else if (t === TILE.STAIRS){ spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y); for (let s = 0; s < 4; s++){ g.fillStyle = `rgba(6,5,8,${.3 + s*.17})`; g.beginPath(); g.moveTo(x - 16 + s*4, y + 8 + s*2); g.lineTo(x + s*4, y + s*2); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.closePath(); g.fill(); } }
-    }
-    // contact shade where floor meets the back walls
-    g.fillStyle = 'rgba(10,8,12,.35)';
-    for (const [c, r, x, y] of cells){ if (!isFloor(c, r)) continue;
-      if (!isFloor(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1), 1, 3);
-      if (!isFloor(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1), 1, 3); }
-    // floor wear: cracks, moss, straw, rugs, old stains
-    for (const dc of d.decals || []){ if (!exp[dc.r*d.W + dc.c]) continue; const [x, y] = S(dc.c, dc.r); if (x < -40 || x > W + 40 || y < -30 || y > H + 30) continue; spr(g, dc.type, x, y); }
+    const paintFloor = (g, list, Sx, decals) => {
+      for (const [c, r, x, y] of list){
+        const t = at(c, r);
+        if (t === TILE.FLOOR || t === TILE.GATE) spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y);
+        else if (t === TILE.WATER) spr(g, 'iwater', x, y);
+        else if (t === TILE.STAIRS){ spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y); for (let s = 0; s < 4; s++){ g.fillStyle = `rgba(6,5,8,${.3 + s*.17})`; g.beginPath(); g.moveTo(x - 16 + s*4, y + 8 + s*2); g.lineTo(x + s*4, y + s*2); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16 - s*0); g.closePath(); g.fill(); } }
+      }
+      g.fillStyle = 'rgba(10,8,12,.35)';
+      for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
+        if (!isFloor(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1), 1, 3);
+        if (!isFloor(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1), 1, 3); }
+      for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); spr(g, dc.type, x, y); } };
+    if (run.home && !run.raid){
+      const CH = 24, FC = this.floorChunks || (this.floorChunks = new WeakMap()); let cache = FC.get(d); if (!cache){ cache = new Map(); FC.set(d, cache); }
+      for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
+        const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40;
+        if (u1 + ox < 0 || u0 + ox > W || v1 + oy < 0 || v0 + oy > H) continue;
+        let seen = 0; for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (exp[r*d.W + c]) seen++;
+        if (!seen) continue;
+        const key = c0 + ',' + r0; let ck = cache.get(key);
+        if (!ck || ck.seen !== seen){ const cv = (ck && ck.cv) || document.createElement('canvas'); cv.width = u1 - u0; cv.height = v1 - v0; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
+          const Sx = (c, r) => [(c - r)*TW - u0, (c + r)*TH - v0], list = [];
+          for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (exp[r*d.W + c]){ const [x, y] = Sx(c, r); list.push([c, r, x, y]); }
+          paintFloor(q, list, Sx, (d.decals || []).filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && exp[dc.r*d.W + dc.c]));
+          ck = {cv, seen}; cache.set(key, ck); }
+        g.drawImage(ck.cv, u0 + ox, v0 + oy); }
+    } else paintFloor(g, cells, S, (d.decals || []).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
     drawGroundWeather(g, run, cells, now, isFloor, S);      // standing water, puddles under drips, rime (view/weather.js)
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
@@ -299,7 +315,9 @@ export class WorldView {
     // ---------------- light
     const L = this.light.getContext('2d');
     // the hall and the town are seen whole (no torch ring, no vignette, the light lifted); only dungeons and raids keep the dark
-    const open = !!run.home && !run.raid, lift = c => open ? c.replace(/\d+/g, v => Math.round(255 - (255 - +v)*.5)) : c;
+    const open = !!run.home && !run.raid, amb = (run.ambient || '').match(/\d+/g), dim = amb ? (+amb[0] + +amb[1] + +amb[2])/3 : 200;
+    // the lift is full by day and smaller at night, so night still reads as night while everything stays visible
+    const liftK = dim > 150 ? .5 : dim > 110 ? .62 : .78, lift = c => open ? c.replace(/\d+/g, v => Math.round(255 - (255 - +v)*liftK)) : c;
     L.globalCompositeOperation = 'source-over'; L.fillStyle = lift(run.ambient || 'rgb(74,68,88)'); L.fillRect(0, 0, W, H);
     L.globalCompositeOperation = 'lighter';
     // light pools in warm bands (pixel-art light, not a smooth blur); a flame's pool breathes with it
