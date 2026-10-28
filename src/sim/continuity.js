@@ -62,7 +62,7 @@ export function continuity(g, prev){
       for (const n of prev.co) if (!now.has(n) && g.heroes[n]) add('teleport', n, `${n} left the Company at ${prev.where[n].at} and is now at ${W[n].k} (${W[n].at})`);
       for (const n of now) if (!prev.co.has(n)) add('teleport', n, `${n} joined the Company at ${W[n].at}, coming from ${(prev.where[n] || {}).k || 'nowhere'}`); } }
   for (const [n, h] of Object.entries(g.heroes || {})){
-    if (injured(g, h) && h.injuredUntil - (g.clock || 0) > DAY*1.02) add('long-wound', n, `${n}'s wound lasts ${((h.injuredUntil - g.clock)/HOUR).toFixed(1)} h`);
+    if (injured(g, h) && h.injuredUntil - (g.clock || 0) > DAY*1.02 && !(h.graveUntil && h.graveUntil >= h.injuredUntil)) add('long-wound', n, `${n}'s wound lasts ${((h.injuredUntil - g.clock)/HOUR).toFixed(1)} h`);
     if (!(h.lv >= 1 && h.lv <= 100) || !Number.isFinite(h.xp || 0)) add('numbers', n, `${n} has level ${h.lv}, XP ${h.xp}`); }
   if (!Number.isFinite(g.gold) || g.gold < 0) add('numbers', null, `the guild's gold is ${g.gold}`);
   const C = fixCompany(g);

@@ -25,6 +25,7 @@ import { lifeHour } from './sim/life.js';
 import { worldDay, postHour } from './sim/changes.js';
 import { raidHour, vaultDay, fixVault } from './sim/vault.js';
 import { forgeDay } from './sim/forge.js';
+import { stewardDay } from './sim/steward.js';
 import { housesDay, housesHour } from './sim/houses.js';
 import { cultDay } from './sim/cult.js';
 import { nameRivals } from './sim/names.js';
@@ -109,7 +110,7 @@ function summaryRun(){
   if (catchUp) catchUp.log.push(entryOf(S));
 }
 const entryOf = r => ({day: dayNo(guild), site: r.site, name: r.name || (siteById(r.site) || {}).name, won: r.result.won, floors: r.result.floors, gold: r.result.gold, items: r.result.items.length,
-  best: r.result.items.slice().sort((a, b) => b.power - a.power)[0] || null, fallen: r.result.fallen, injured: r.result.injured, renown: r.result.renown || 0, summary: !!r.summary});
+  best: r.result.items.slice().sort((a, b) => b.power - a.power)[0] || null, fallen: r.result.fallen, grave: r.result.grave || [], injured: r.result.injured, renown: r.result.renown || 0, summary: !!r.summary});
 
 /* the guild's answer to a rival's request: an item for a bought chest goes to the stash */
 function answer(yes){ answerRequest(guild, yes, it => addToStash(guild, it), Q => { const r = rng(hashSeed('chest', Q.from, Q.until | 0)), lv = Math.max(1, Math.round(siteById(Q.site).level));
@@ -117,7 +118,7 @@ function answer(yes){ answerRequest(guild, yes, it => addToStash(guild, it), Q =
 /* move the hall clock on by sim seconds: the hall, the road, and the next contract when a party arrives */
 function advance(secs){
   if (secs > 0) tickHall(guild, secs, outNames());
-  const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); vaultDay(guild); forgeDay(guild); housesDay(guild); cultDay(guild); worldDay(guild); }
+  const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); vaultDay(guild); forgeDay(guild); housesDay(guild); cultDay(guild); worldDay(guild); stewardDay(guild); }
   // the realm's other guilds, an in-game hour at a time
   const hr = Math.floor((guild.clock || 0) / (DAY/24)); if (guild.realm.lastHour == null) guild.realm.lastHour = hr - 1;
   for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; fixCompany(guild); fixRelics(guild); seedRivalRelics(guild); if (squadsHour(guild, know)) saveKnow(); lifeHour(guild); postHour(guild, it => addToStash(guild, it)); rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }

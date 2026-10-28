@@ -19,12 +19,12 @@ export function lineFaults(text){
 
 /* a fresh guild played hour by hour exactly as time away plays it: {g, advance(secs), M} (M: modules) */
 export async function player(seed){
-  const M = {}; for (const [k, f] of Object.entries({G: 'guild', H: 'hall', Tr: 'trip', Re: 'realm', Aw: 'away', To: 'town', Ri: 'rivals', Li: 'life', Ch: 'changes', Va: 'vault', Fo: 'forge', Ho: 'houses', Cu: 'cult', Na: 'names', Co: 'company', Sq: 'squads', Rl: 'relics', Ct: 'continuity', It: 'items', A: 'arcs'})) M[k] = await imp(`src/sim/${f}.js`);
-  const {G, H, Tr, Re, Aw, To, Ri, Li, Ch, Va, Fo, Ho, Cu, Na, Co, Sq, Rl, Ct} = M, { HOUR, dayNo, siteById } = Re;
+  const M = {}; for (const [k, f] of Object.entries({G: 'guild', H: 'hall', Tr: 'trip', Re: 'realm', Aw: 'away', To: 'town', Ri: 'rivals', Li: 'life', Ch: 'changes', Va: 'vault', Fo: 'forge', Ho: 'houses', Cu: 'cult', Na: 'names', Co: 'company', Sq: 'squads', Rl: 'relics', Ct: 'continuity', It: 'items', A: 'arcs', St: 'steward'})) M[k] = await imp(`src/sim/${f}.js`);
+  const {G, H, Tr, Re, Aw, To, Ri, Li, Ch, Va, Fo, Ho, Cu, Na, Co, Sq, Rl, Ct, St} = M, { HOUR, dayNo, siteById } = Re;
   const g = G.newGuild(); g.realm.seed = seed; const know = {}, hooks = {delve: [], settled: []};
   const advance = secs => {
     H.tickHall(g, secs, Co.awayNames(g));
-    const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; Re.realmDay(g); To.townDay(g); Va.vaultDay(g); Fo.forgeDay(g); Ho.housesDay(g); Cu.cultDay(g); Ch.worldDay(g); }
+    const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; Re.realmDay(g); To.townDay(g); Va.vaultDay(g); Fo.forgeDay(g); Ho.housesDay(g); Cu.cultDay(g); Ch.worldDay(g); St.stewardDay(g); }
     const hr = Math.floor(g.clock / HOUR); if (g.realm.lastHour == null) g.realm.lastHour = hr - 1;
     for (let i = 0; g.realm.lastHour < hr && i < 48; i++){ g.realm.lastHour++; Co.fixCompany(g); Rl.fixRelics(g); Rl.seedRivalRelics(g); Sq.squadsHour(g, know); Li.lifeHour(g); Ch.postHour(g, it => G.addToStash(g, it));
       Ri.rivalsHour(g); Ri.wallHour(g); Va.raidHour(g, g.realm.lastHour, Co.awayNames(g)); Ho.housesHour(g, Co.awayNames(g)); }
@@ -39,13 +39,13 @@ export async function player(seed){
 export async function guilds(opts){
   const N = opts.guilds || 4, DAYS = opts.days || 30, out = [];
   const [G, H, Tr, Re, Aw, To, Ri, Li, Ch, Va, Fo, Ho, Cu, Na, Co, Sq, Rl, Ct, It] = await Promise.all(['src/sim/guild.js', 'src/sim/hall.js', 'src/sim/trip.js', 'src/sim/realm.js', 'src/sim/away.js', 'src/sim/town.js', 'src/sim/rivals.js', 'src/sim/life.js', 'src/sim/changes.js', 'src/sim/vault.js', 'src/sim/forge.js', 'src/sim/houses.js', 'src/sim/cult.js', 'src/sim/names.js', 'src/sim/company.js', 'src/sim/squads.js', 'src/sim/relics.js', 'src/sim/continuity.js', 'src/sim/items.js'].map(imp));
-  const A = await imp('src/sim/arcs.js'), { DAY, HOUR, dayNo, siteById, RANKS, MAX_LV } = Re;
+  const A = await imp('src/sim/arcs.js'), St = await imp('src/sim/steward.js'), { DAY, HOUR, dayNo, siteById, RANKS, MAX_LV } = Re;
   const seen = new Map(); const add = (sev, area, text, where, fix) => { const k = sev + area + text.replace(/\d+/g, '#'); if (seen.has(k)){ seen.get(k).n++; return; } const f = F(sev, area, text, where, fix); f.n = 1; seen.set(k, f); out.push(f); };
   for (let k = 0; k < N; k++){
     const g = G.newGuild(); g.realm.seed = 3001 + k*7717; const know = {}; let feedSeen = 0; const stashSeen = new Set(); const ever = new Set(Object.keys(g.heroes));
     const advance = secs => {
       H.tickHall(g, secs, Co.awayNames(g));
-      const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; Re.realmDay(g); To.townDay(g); Va.vaultDay(g); Fo.forgeDay(g); Ho.housesDay(g); Cu.cultDay(g); Ch.worldDay(g); }
+      const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; Re.realmDay(g); To.townDay(g); Va.vaultDay(g); Fo.forgeDay(g); Ho.housesDay(g); Cu.cultDay(g); Ch.worldDay(g); St.stewardDay(g); }
       const hr = Math.floor(g.clock / HOUR); if (g.realm.lastHour == null) g.realm.lastHour = hr - 1;
       for (let i = 0; g.realm.lastHour < hr && i < 48; i++){ g.realm.lastHour++; Co.fixCompany(g); Rl.fixRelics(g); Rl.seedRivalRelics(g); Sq.squadsHour(g, know); Li.lifeHour(g); Ch.postHour(g, it => G.addToStash(g, it));
         Ri.rivalsHour(g); Ri.wallHour(g); Va.raidHour(g, g.realm.lastHour, Co.awayNames(g)); Ho.housesHour(g, Co.awayNames(g)); }
@@ -71,7 +71,8 @@ export async function guilds(opts){
         if (!(hh.lv >= 1 && hh.lv <= MAX_LV) || hh.lv !== Math.floor(hh.lv)) add('error', 'heroes', `${n}'s level is ${hh.lv}.`, where);
         if (!Number.isFinite(hh.xp || 0) || (hh.xp || 0) < 0) add('error', 'heroes', `${n}'s experience is ${hh.xp}.`, where);
         if (hh.mood != null && !(hh.mood >= -1 && hh.mood <= 1)) add('error', 'heroes', `${n}'s mood is ${hh.mood} (outside -1..1).`, where);
-        if ((hh.injuredUntil || 0) - g.clock > DAY*1.02) add('error', 'heroes', `${n} is wounded for ${(((hh.injuredUntil - g.clock)/DAY)).toFixed(2)} days (wounds last a day at most).`, where, 'The user\'s rule, 28 Oct.');
+        if (hh.graveUntil && hh.graveUntil - g.clock > 7.05*DAY) add('error', 'heroes', `${n}'s grave wound lasts more than a week.`, where);
+        if ((hh.injuredUntil || 0) - g.clock > DAY*1.02 && !(hh.graveUntil && hh.graveUntil >= hh.injuredUntil)) add('error', 'heroes', `${n} is wounded for ${(((hh.injuredUntil - g.clock)/DAY)).toFixed(2)} days (wounds last a day at most).`, where, 'The user\'s rule, 28 Oct.');
         for (const [sl, it] of Object.entries(hh.gear || {})){ if (!it) continue;
           if (!Number.isFinite(it.power)) add('error', 'items', `${n}'s ${sl} has power ${it.power}.`, where);
           if (It.canUse && !It.canUse(hh.cls, it, hh.lv)) add('warn', 'items', `${n} (${hh.cls}, level ${hh.lv}) wears ${it.name}, which they cannot use.`, where, 'Equip limit: level + 5, and the calling.'); } }

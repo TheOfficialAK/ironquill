@@ -13,6 +13,7 @@ import { lifeHour } from '../src/sim/life.js';
 import { worldDay, postHour } from '../src/sim/changes.js';
 import { raidHour, vaultDay } from '../src/sim/vault.js';
 import { forgeDay } from '../src/sim/forge.js';
+import { stewardDay, allBooks } from '../src/sim/steward.js';
 import { housesDay, housesHour } from '../src/sim/houses.js';
 import { cultDay } from '../src/sim/cult.js';
 import { nameRivals } from '../src/sim/names.js';
@@ -21,7 +22,7 @@ import { squadsHour } from '../src/sim/squads.js';
 import { fixRelics, seedRivalRelics } from '../src/sim/relics.js';
 
 const GUILDS = +(process.argv[2] || 6), DAYS = +(process.argv[3] || 60), STEP = +(process.argv[4] || 10);
-const KEYS = ['contracts', 'squads', 'life', 'post', 'trips', 'hall', 'days', 'raids', 'requests'];
+const KEYS = ['contracts', 'squads', 'life', 'post', 'trips', 'hall', 'days', 'steward', 'raids', 'requests'];
 const rows = [];      // per checkpoint, summed over guilds
 const hours = {};     // where the Company's hours go, over all guilds and days
 for (let k = 0; k < GUILDS; k++){
@@ -31,7 +32,7 @@ for (let k = 0; k < GUILDS; k++){
   const byGrade = {};
   const advance = secs => {
     track('hall', () => tickHall(g, secs, awayNames(g)));
-    const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; track('days', () => { realmDay(g); townDay(g); vaultDay(g); forgeDay(g); housesDay(g); cultDay(g); worldDay(g); }); }
+    const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; track('days', () => { realmDay(g); townDay(g); vaultDay(g); forgeDay(g); housesDay(g); cultDay(g); worldDay(g); }); track('steward', () => stewardDay(g)); }
     const hr = Math.floor(g.clock / HOUR); if (g.realm.lastHour == null) g.realm.lastHour = hr - 1;
     for (let i = 0; g.realm.lastHour < hr && i < 48; i++){ g.realm.lastHour++; fixCompany(g); fixRelics(g); seedRivalRelics(g);
       track('squads', () => squadsHour(g, know)); track('life', () => lifeHour(g)); track('post', () => postHour(g, it => addToStash(g, it)));
@@ -49,7 +50,8 @@ for (let k = 0; k < GUILDS; k++){
     if (d % STEP === 0){ const i = d/STEP - 1, R = rows[i] || (rows[i] = {day: d, n: 0, gold: 0, renown: 0, rank: 0, lv: 0, lvMax: 0, contracts: 0, heroes: 0, flow: Object.fromEntries(KEYS.map(q => [q, {in: 0, out: 0}])), grades: {}});
       const lvs = Object.values(g.heroes).map(h => h.lv || 1), co = fixCompany(g).members.map(n => (g.heroes[n] || {}).lv || 0);
       R.n++; R.gold += g.gold; R.renown += g.realm.renown || 0; R.rank += rankIndex(g.realm.rank); R.lv += co.reduce((a, b) => a + b, 0)/Math.max(1, co.length); R.lvMax = Math.max(R.lvMax, ...lvs);
-      R.contracts += g.contracts || 0; R.heroes += lvs.length;
+      R.contracts += g.contracts || 0; R.heroes += lvs.length; R.rooms = (R.rooms || 0) + Object.values(g.rooms || {}).reduce((a, v) => a + (v || 0), 0);
+      { const B = allBooks(g); R.books = R.books || {}; for (const q of ['wages', 'upkeep', 'repairs', 'build', 'hire']) R.books[q] = (R.books[q] || 0) + (B[q] || 0); }
       for (const q of KEYS){ R.flow[q].in += flow[q].in; R.flow[q].out += flow[q].out; }
       for (const [gr, b] of Object.entries(byGrade)){ const t = R.grades[gr] || (R.grades[gr] = {won: 0, lost: 0}); t.won += b.won; t.lost += b.lost; } }
   }
@@ -57,7 +59,8 @@ for (let k = 0; k < GUILDS; k++){
 const RK = ['F', 'E', 'D', 'C', 'B', 'A', 'S'], f = v => Math.round(v).toLocaleString('en');
 console.log(`${GUILDS} guilds, ${DAYS} days (averages per guild; gold flows cumulative)`);
 for (const R of rows){ const n = R.n;
-  console.log(`day ${R.day}: Company level ${(R.lv/n).toFixed(1)} (best ${R.lvMax}), rank ${RK[Math.round(R.rank/n)]}, renown ${f(R.renown/n)}, gold ${f(R.gold/n)}, contracts ${f(R.contracts/n)}, heroes ${(R.heroes/n).toFixed(1)}`);
+  console.log(`day ${R.day}: Company level ${(R.lv/n).toFixed(1)} (best ${R.lvMax}), rank ${RK[Math.round(R.rank/n)]}, renown ${f(R.renown/n)}, gold ${f(R.gold/n)}, contracts ${f(R.contracts/n)}, heroes ${(R.heroes/n).toFixed(1)}, room tiers ${((R.rooms || 0)/n).toFixed(1)}`);
+  if (R.books) console.log('   steward : ' + Object.entries(R.books).map(([q, v]) => `${q} ${f(v/n)}`).join(', ') + ' (repairs come out of contracts)');
   console.log('   gold in : ' + KEYS.filter(q => R.flow[q].in).map(q => `${q} ${f(R.flow[q].in/n)}`).join(', '));
   console.log('   gold out: ' + KEYS.filter(q => R.flow[q].out).map(q => `${q} ${f(R.flow[q].out/n)}`).join(', '));
   console.log('   by grade: ' + Object.entries(R.grades).map(([gr, b]) => `${gr}: ${b.won}/${b.won + b.lost} won`).join(', ')); }

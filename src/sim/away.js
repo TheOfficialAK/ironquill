@@ -74,14 +74,14 @@ export function resolveContract(gs, opts, seed, know){
       // routed: some go down; in a Deathmark arena, those who fall there are lost
       t -= CAL.floorSpan*.4;
       const downs = last ? 2 + Math.floor(r()*3) : 1 + Math.floor(r()*3);
-      for (const h of r.shuffle(party.slice()).slice(0, downs)){ h.downed = true; if (last && opts.deathmark && r() < CAL.deathOnLoss) h.dead = true; }
+      for (const h of r.shuffle(party.slice()).slice(0, downs)){ h.downed = true; if (last && opts.deathmark && r() < CAL.deathOnLoss) h.grave = true; }      // a Deathmark fall: gravely wounded, never killed (round 3)
       break;
     }
   }
   const floorsDone = Math.min(opts.floors, floor + 1);
   for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + (won ? .35 : -.3)));
   const result = {won, floors: floorsDone, slain, gold, items: items.slice(), upgrades: 0, time: Math.max(60, t),
-    fallen: party.filter(h => h.dead).map(h => h.name), injured: party.filter(h => h.downed && !h.dead).map(h => h.name),
+    fallen: party.filter(h => h.dead).map(h => h.name), injured: party.filter(h => h.downed && !h.dead).map(h => h.name), grave: party.filter(h => h.grave).map(h => h.name),
     stats, grow: Object.fromEntries(party.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])),
     moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true};
   // gems from Grade III, about one a floor in three

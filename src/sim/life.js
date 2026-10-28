@@ -27,6 +27,9 @@ import { arcHour } from './arcs.js';
 import { streetEvent as evStreet, townEvent as evTown, TOWN_TITLE } from './events.js';
 import { rng, hashSeed } from './rng.js';
 import { PLACES, placeById, SERVICES, REGIONS } from './world.js';
+/* a place's name, also for one that has gone (a fair packed up, a camp struck): remembered from the last time it stood */
+const GONE_NAMES = {};
+const pn = id => { const P = placeById(id); if (P){ GONE_NAMES[id] = P.name; return P.name; } return GONE_NAMES[id] || 'a camp now struck'; };
 import { gainXp, xpNeed, powerCap, SITES, siteById, dayNo, HOUR, DAY, gradeOfLevel, roman, NODES, mapReach, rankIndex } from './realm.js';
 import { traitsOf, pairKey } from './people.js';
 import { gainBook } from './skills.js';
@@ -443,21 +446,21 @@ function offerQuest(g, L, place, giverId, H, r, v){
     if (steps.some(s => s.k === 'talk' && !personById(s.npc))) continue;
     const Qn = {id: L.qn++, kind, name: q.name, giver: giver.id, place, steps, step: 0, state: 'open', start: H, until: H + 24*12};
     const st = steps.find(s => s.site), pl = steps.find(s => s.place && s.place !== place), nm = steps.find(s => s.named);
-    Qn.text = story(g, L, q.line(g), {place: placeById(place).name, site: st ? siteById(st.site).name : 'the old crypt', place2: pl ? placeById(pl.place).name : 'the next town', named: nm ? nm.name : 'a named beast'}, r);
+    Qn.text = story(g, L, q.line(g), {place: pn(place), site: st ? siteById(st.site).name : 'the old crypt', place2: pl ? pn(pl.place) : 'the next town', named: nm ? nm.name : 'a named beast'}, r);
     L.quests.push(Qn); while (L.quests.length > 30){ const k = L.quests.findIndex(x => x.state !== 'open'); L.quests.splice(k < 0 ? 0 : k, 1); }
-    feed(g, `A quest in ${placeById(place).name}: "${q.name}", for ${giver.name}. ${Qn.text}`, {good: true});
+    feed(g, `A quest in ${pn(place)}: "${q.name}", for ${giver.name}. ${Qn.text}`, {good: true});
     log(L, H, place, `${giver.name} asks the guild: "${q.name}". ${Qn.text}`, 0);
     return Qn; }
   return null;
 }
-export const stepText = s => !s ? '' : s.k === 'clear' ? `Clear ${(siteById(s.site) || {}).name}.` : s.k === 'visit' ? `Go to ${placeById(s.place).name}.` : s.k === 'talk' ? `Speak with ${(personById(s.npc) || {}).name} in ${placeById(s.npc.slice(0, s.npc.lastIndexOf(':'))).name}.`
-  : s.k === 'slay' ? `Slay ${s.name}.` : s.k === 'have' ? `Bring ${Object.entries(s.mats).map(([k, n]) => `${n} ${k}`).join(' and ')}.` : s.k === 'search' ? `Search ${placeById(s.place).name}.` : '';
+export const stepText = s => !s ? '' : s.k === 'clear' ? `Clear ${(siteById(s.site) || {}).name}.` : s.k === 'visit' ? `Go to ${pn(s.place)}.` : s.k === 'talk' ? `Speak with ${(personById(s.npc) || {}).name} in ${placeById(s.npc.slice(0, s.npc.lastIndexOf(':'))).name}.`
+  : s.k === 'slay' ? `Slay ${s.name}.` : s.k === 'have' ? `Bring ${Object.entries(s.mats).map(([k, n]) => `${n} ${k}`).join(' and ')}.` : s.k === 'search' ? `Search ${pn(s.place)}.` : '';
 /* a quest step done in a place (talk, search), by the hero sent to do it */
 function questStep(g, L, place, name, H, r){
   for (const q of L.quests){ if (q.state !== 'open') continue; const s = q.steps[q.step];
     if (s && ((s.k === 'talk' && s.npc.startsWith(place + ':')) || (s.k === 'search' && s.place === place))){
       const who = s.k === 'talk' ? personById(s.npc).name : null; advance(g, L, q, H, r);
-      return s.k === 'talk' ? `${name} finds ${who} for "${q.name}".` : `${name} searches ${placeById(place).name} high and low for "${q.name}", and finds what they were after.`; } }
+      return s.k === 'talk' ? `${name} finds ${who} for "${q.name}".` : `${name} searches ${pn(place)} high and low for "${q.name}", and finds what they were after.`; } }
   return null;
 }
 function advance(g, L, q, H, r){
@@ -467,7 +470,7 @@ function advance(g, L, q, H, r){
   if (Rw.gold){ const d = Math.round(Rw.gold*U); g.gold += d; L.tally.gold += d; got.push(`${d} gold`); }
   if (Rw.renown){ const n = Math.round(Rw.renown * Math.max(1, gradeOfLevel((h && h.lv) || 1)/2)); g.realm.renown += n; L.tally.renown += n; got.push(`${n} renown`); }
   if (Rw.rep && h) addRep(g, houseFor(h), Rw.rep, 'quest');
-  if (Rw.regard){ const rec = placeRec(L, q.place); rec.regard = clamp(rec.regard + Rw.regard, -50, 100); got.push(`the thanks of ${placeById(q.place).name}`); }
+  if (Rw.regard){ const rec = placeRec(L, q.place); rec.regard = clamp(rec.regard + Rw.regard, -50, 100); got.push(`the thanks of ${pn(q.place)}`); }
   if (Rw.cult){ shiftThreat(g, Rw.cult, 'quest'); got.push('a blow against the Cult'); }
   if (Rw.draughts){ const FT = fixTown(g); FT.draughts = Math.min(8, (FT.draughts || 0) + Rw.draughts); got.push(`${Rw.draughts} draughts`); }
   if (Rw.rel && giver){ const N0 = npcRec(L, giver.id); for (const n of C) N0.rel[n] = clamp((N0.rel[n] || 0) + Rw.rel, -1, 1); }
@@ -490,7 +493,7 @@ export function lifeAfterContract(g, siteId, won){
 export const questSites = g => g.life ? g.life.quests.filter(q => q.state === 'open' && q.steps[q.step] && q.steps[q.step].k === 'clear').map(q => q.steps[q.step].site) : [];
 function questsOnArrival(g, L, place, H, r){
   for (const q of L.quests){ if (q.state !== 'open') continue; const s = q.steps[q.step]; if (!s) continue;
-    if (s.k === 'visit' && s.place === place){ log(L, H, place, `"${q.name}": the Company reaches ${placeById(place).name}.`, 1); advance(g, L, q, H, r); }
+    if (s.k === 'visit' && s.place === place){ log(L, H, place, `"${q.name}": the Company reaches ${pn(place)}.`, 1); advance(g, L, q, H, r); }
     else if (s.k === 'have' && q.place === place && Object.entries(s.mats).every(([k, n]) => (g.materials[k] || 0) >= n)){ for (const [k, n] of Object.entries(s.mats)) g.materials[k] -= n; advance(g, L, q, H, r); } }
   for (const q of L.quests) if (q.state === 'open' && H > q.until){ q.state = 'lapsed'; log(L, H, q.place, `"${q.name}" lapses: too long without word.`, -1); }
 }
@@ -515,6 +518,9 @@ const EVENTS = [
 const rngOf = (a, b) => rng(hashSeed('ev', a.id, b ? b.id : '-'));
 function worldDay(g, L, H){
   const day = Math.floor(H / 24); if (day === L.lastDay) return; L.lastDay = day;
+  // a quest whose place has gone (a fair packed up, a camp struck) cannot be finished: it lapses, and the journal says so
+  for (const q of (L.quests || [])){ if (q.state !== 'open') continue; const st = q.steps[q.step] || {}, gone = [q.place, st.place].find(id => id && !placeById(id));
+    if (gone){ q.state = 'lapsed'; log(L, H, q.place, `"${q.name}" lapses: ${pn(gone)} is gone, and what was asked with it.`, -1); } }
   const known = Object.keys(L.places).sort((a, b) => L.places[b].last - L.places[a].last).slice(0, 10);
   for (const id of known){ const P = placeById(id); if (!P) continue; const pop = population(id), rec = placeRec(L, id), r = rng(hashSeed('worldday', g.realm.seed, day, id));
     rec.price = clamp(1 + (rec.price - 1)*.85, .85, 1.25); rec.regard = clamp(rec.regard*.995, -50, 100);
@@ -545,7 +551,7 @@ export function lifeHour(g){
   if (!g || !g.realm || !g.heroes) return;
   const L = fixLife(g), H = hourOf(g);
   worldDay(g, L, H);
-  const place = stayingAt(g);
+  const place0 = stayingAt(g), place = place0 && placeById(place0) ? place0 : null;      // a place that has gone (a fair packed up) is no stay
   if (!place){ if (L.place) endStay(g, L, H); return; }
   if (L.place !== place) beginStay(g, L, place, H);
   const T = g.realm.trip, party = (T.party || []).filter(n => g.heroes[n]);
@@ -564,15 +570,15 @@ export function lifeHour(g){
 }
 function beginStay(g, L, place, H){
   if (L.place) endStay(g, L, H);
-  L.place = place; L.since = H; L.acts = {}; L.stays++; const rec = placeRec(L, place); rec.visits++; rec.last = H;
+  L.place = place; L.since = H; L.acts = {}; L.stays++; const rec = placeRec(L, place); rec.visits++; rec.last = H; rec.name = pn(place);      // remembered for when the place is gone
   const r = rng(hashSeed('lifearrive', g.realm.seed, H, place)); questsOnArrival(g, L, place, H, r);
   if (r() < .4) offerQuest(g, L, place, null, H, r, {});      // word gets round that the guild is in town, and someone comes asking
-  log(L, H, place, `The Company takes rooms in ${placeById(place).name}.`, 0);
+  log(L, H, place, `The Company takes rooms in ${pn(place)}.`, 0);
 }
 function endStay(g, L, H){
   const place = L.place; L.place = null; L.acts = {};
   const lines = L.log.filter(e => e.place === place && e.h >= L.since && e.luck);
-  if (place && lines.length) feed(g, `From ${placeById(place).name}: ${lines.slice(-2).map(e => e.text.replace(/^(LUCKY|SPOTTED IT)! /, '')).join(' ')}`);
+  if (place && lines.length) feed(g, `From ${(placeById(place) || {name: (placeRec(L, place) || {}).name || 'the fair'}).name}: ${lines.slice(-2).map(e => e.text.replace(/^(LUCKY|SPOTTED IT)! /, '')).join(' ')}`);
 }
 /* what each Company member is doing now, for the city scene and the HUD */
 export function lifeNow(g){

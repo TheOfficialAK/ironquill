@@ -8,7 +8,7 @@ import { generateFloor, T } from './dungeon.js';
 import { findPath, passable, los } from './path.js';
 import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP, CLS, LETTER } from './banter.js';
-import { hasTrait, restingMood, moodEvent, moodDrift, bondEvent, bond } from './people.js';
+import { hasTrait, restingMood, moodEvent, moodDrift, bondEvent, bond, SCARS } from './people.js';
 import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine } from './talk.js';
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
@@ -138,7 +138,7 @@ export function newRun(opts){
       bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null,
       fol: {phase: gr() * 6.28, rate: .5 + gr()*.35, side: gr() < .5 ? -1 : 1, spd: .94 + gr()*.12, look: 0, gap: gr()*.3}};
     if (opts.gearBoost) for (const sl of SLOTS) h.gear[sl].power = Math.round(h.gear[sl].power * opts.gearBoost);
-    if (p.traits) h.traits = p.traits;
+    if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice();
     // the hero's four skills (sim/skills.js), each with its own cooldown, first uses staggered a little
     h.skills = run.useSkills ? loadout(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})) : [];
     h.buffs = []; h.dots = [];
@@ -179,6 +179,7 @@ function refresh(run, h){
   const m = gearScore(h) / (powerAt(run.level)*.82), frac = h.maxHp ? h.hp / h.maxHp : 1;
   const {st, uq} = gearStats(h); h.st = st; h.uq = uq;
   for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }    // milestone perks: part of the hero, not the gear
+  for (const sc of h.scars || []){ const S = SCARS[sc]; if (S) for (const [k, v] of Object.entries(S[2])) st[k] = (st[k] || 0) + v; }      // scars from a Deathmark fall
   for (const q of h.skills || []) if (q.kind === 'passive'){ st[q.k] = (st[q.k] || 0) + q.power*q.rm; if (q.also) st[q.also] = (st[q.also] || 0) + q.power*q.rm; }      // passive skills
   h.lvF = levelFactor(h.lv || run.level, run.level);
   h.mult = m; h.maxHp = Math.round(CLASSES[h.cls].hp * (.55 + .45*m) * (1 + st.hp) * (hasTrait(h, 'strong') ? 1.05 : 1) * h.lvF); h.hp = Math.round(h.maxHp * frac); h.power = Math.round(gearScore(h));
@@ -327,11 +328,88 @@ export function floodedRooms(run){
 }
 const WX0 = wxMods(null);
 const WX = run => run.wx || WX0;
+/* ------------------------------------------------------------------ the pack in use: torches, old scrolls, powder bombs, mana draughts
+   Each waits for the moment it suits and is decided by plain thresholds, never a dice roll of its own, so the fight's
+   dice stay where they were. Contracts only: raids and road scenes pack none of these. */
+const TORCH_T = 240;                                                   // a torch burns for four minutes
+const torchLit = run => (run.torchT || 0) > run.t;
+/* how far the party sees and spots things: the weather's sight, lifted while a torch burns */
+const lightOf = run => WX(run).sight + (torchLit(run) ? .25 : 0);
+const tally = (run, k) => { run.used = run.used || {torch: 0, scroll: 0, bomb: 0, pot_mp: 0}; run.used[k]++; };
+/* poor light: fog or mist, a flooded floor, or the deeper half of the dungeon */
+function darkWhy(run){
+  const k = run.weather && (WX_OLD[run.weather.k] || run.weather.k);
+  return k === 'fog' ? 'against the fog' : k === 'mist' ? 'against the mist' : k === 'flood' ? 'over the black water' : run.dep >= 1 ? 'against the dark this deep' : null;
+}
+/* out of a fight, on dark going and with no torch burning, the ranger (else the leader) lights one */
+function torchStep(run, heroes){
+  if (torchLit(run) || run.supplies.torch <= 0 || run.raid || run.scene) return;
+  const why = darkWhy(run); if (!why) return;
+  const h = heroes.find(q => q.cls === 'ranger') || leader(run); if (!h) return;
+  run.supplies.torch--; tally(run, 'torch'); run.torchT = run.t + TORCH_T;
+  run.events.push({type: 'use', k: 'torch', id: h.id, x: h.x, y: h.y});
+  logLine(run, run.torchLog === run.floorIdx ? `${h.name} lights a fresh torch.` : `${h.name} lights a torch ${why}.`); run.torchLog = run.floorIdx;
+}
+/* an old scroll, once a floor: when the party has wandered a while without finding the way on (or the floor is a big
+   one), the most bookish hero reads it. It is a plan of the floor: the stairs (or the lair), the vault key and the
+   vault gate are marked, so the party heads for them sooner. */
+const BIG_FLOOR = 18;                                                 // most floors have 12 to 17 rooms
+function scrollStep(run, heroes){
+  const d = run.d;
+  if (run.supplies.scroll <= 0 || run.scrollFloor === run.floorIdx || run.descending || run.engaging || run.raid || run.scene) return;
+  if (d.lastFloor ? run.arenaSeen : run.stairsSeen) return;
+  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx);
+  if (!(ft > .3 || (d.rooms.length >= BIG_FLOOR && ft > .1))) return;
+  const h = heroes.find(q => hasTrait(q, 'bookish')) || heroes.find(q => q.cls === 'mage') || heroes.find(q => q.cls === 'cleric') || heroes[0]; if (!h) return;
+  run.supplies.scroll--; tally(run, 'scroll'); run.scrollFloor = run.floorIdx;
+  const mark = (x, y, r) => { for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) if (xx >= 0 && yy >= 0 && xx < d.W && yy < d.H) run.explored[yy*d.W + xx] = 1; };
+  const marks = [];
+  if (d.lastFloor){ const rm = d.rooms.find(q => q.type === 'boss'); if (rm){ mark(Math.floor(rm.cx), Math.floor(rm.cy), 1); run.arenaSeen = true; marks.push(`the way to ${run.bossName.replace(/^The /, 'the ')}'s lair`); } }
+  else if (d.stairs){ mark(Math.floor(d.stairs[0]), Math.floor(d.stairs[1]), 1); marks.push('the stairs down'); }
+  const key = !run.keyHeld && d.props.find(p => p.key && !p.taken);
+  if (key){ mark(Math.floor(key.x), Math.floor(key.y), 0); run.keyKnown = run.floorIdx; marks.push('the vault key'); }
+  if (!run.gateOpen && d.gates.length){ for (const [x, y] of d.gates) mark(x, y, 0); if (!key) marks.push('the vault gate'); }
+  run.events.push({type: 'use', k: 'scroll', id: h.id, x: h.x, y: h.y});
+  logLine(run, `${h.name} reads an old scroll. It is a plan of this floor, showing ${marks.length > 1 ? marks.slice(0, -1).join(', ') + ' and ' + marks[marks.length - 1] : marks[0] || 'little of use'}.`);
+  if (d.lastFloor) decide(run);
+}
+/* a powder bomb, at most one a fight: the ranger or the knight lobs it into a tight pack (three or more foes, not just
+   the boss and its guard) a few paces off, where no friend stands */
+function bombStep(run, h, foesNear){
+  if (run.supplies.bomb <= 0 || run.bombFight === run.fightNo || h.cd > 0 || (h.cls !== 'ranger' && h.cls !== 'knight') || run.raid || run.scene) return false;
+  const pack = foesNear.filter(f => f.alive && f.kind !== 'cage' && !f.immune);
+  let best = null;
+  for (const f of pack){ const dd = dist(h, f); if (dd < 2.4 || dd > 6.5) continue;
+    const hit = pack.filter(q => dist(q, f) < 1.8); if (hit.filter(q => !q.kit && !q.boss).length < 3) continue;
+    if (run.heroes.some(a => a.alive && !a.downed && dist(a, f) < 1.1) || !los(run.d, h.x, h.y, f.x, f.y)) continue;
+    if (!best || hit.length > best.n) best = {f, n: hit.length}; }
+  if (!best) return false;
+  run.supplies.bomb--; tally(run, 'bomb'); run.bombFight = run.fightNo;
+  const dmg = roll(run, CLASSES.ranger.dmg) * h.mult * 1.5;
+  shoot(run, h, best.f, 'bomb', dmg, 1.8); const s = run.shots[run.shots.length - 1]; s.speed = 8; s.bomb = true; s.d0 = dist(h, best.f);
+  h.cd = CLASSES[h.cls].rate; h.anim.atk = .3; h.facing = (best.f.x - h.x - (best.f.y - h.y)) > 0 ? 1 : -1;
+  logLine(run, `${h.name} lobs a powder bomb into the pack.`);
+  return true;
+}
+/* a mana draught, at most once a fight for each caster: when it matters (the boss; or a lieutenant, a champion or a
+   crowd of five or more, while two draughts stay packed for the lair), the mage or cleric drinks one so their
+   strongest skill still waiting to come round is ready at once */
+function manaStep(run, h, foesNear){
+  if (run.supplies.pot_mp <= 0 || h.mpFight === run.fightNo || !h.skills || !h.skills.length || (h.cls !== 'mage' && h.cls !== 'cleric') || run.raid || run.scene) return;
+  const pack = foesNear.filter(f => f.alive && f.kind !== 'cage');
+  if (!(run.arena || pack.some(f => f.boss) || ((pack.some(f => f.kit || f.lt || f.rank === 'champion') || pack.length >= 5) && run.supplies.pot_mp > 2))) return;
+  const low = standing(run).some(a => a.hp < a.maxHp*.55);
+  const q = h.skills.filter(s => !['passive', 'intercept', 'miracle', 'form'].includes(s.kind) && s.cd >= 8 && s.cdT > 4 && (!HEALK.has(s.kind) || low)).sort((a, b) => b.cd - a.cd)[0];
+  if (!q) return;
+  run.supplies.pot_mp--; tally(run, 'pot_mp'); h.mpFight = run.fightNo; q.cdT = 0; h.skG = Math.min(h.skG || 0, 0);
+  run.events.push({type: 'use', k: 'pot_mp', id: h.id, x: h.x, y: h.y}); run.events.push({type: 'cleanse', id: h.id});
+  logLine(run, `${h.name} drinks a mana draught: ${q.name} is ready again.`);
+}
 function reveal(run){
   const d = run.d; run.visible.fill(0);
   for (const h of standing(run)){
-    const R = 5.5*WX(run).sight, x0 = Math.floor(h.x), y0 = Math.floor(h.y);
-    for (let y = y0 - 6; y <= y0 + 6; y++) for (let x = x0 - 6; x <= x0 + 6; x++){
+    const R = 5.5*lightOf(run), x0 = Math.floor(h.x), y0 = Math.floor(h.y), RR = Math.ceil(R);
+    for (let y = y0 - RR; y <= y0 + RR; y++) for (let x = x0 - RR; x <= x0 + RR; x++){
       if (x < 0 || y < 0 || x >= d.W || y >= d.H) continue;
       if (Math.hypot(x + .5 - h.x, y + .5 - h.y) > R) continue;
       const i = y*d.W + x; run.visible[i] = 1; run.explored[i] = 1;
@@ -405,7 +483,7 @@ function pickGoal(run){
   // loot lying where we can see it
   for (const dr of run.drops) if (!dr.taken && !dr.claim && run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)] && Math.hypot(dr.x - L.x, dr.y - L.y) < 7) return {x: dr.x, y: dr.y, why: 'loot', drop: dr, near: .6};
   const keyProp = d.props.find(p => p.key && !p.taken);
-  if (keyProp && run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] && !run.descending) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};
+  if (keyProp && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};
   if (run.keyHeld && !run.gateOpen && d.gates.some(([x, y]) => run.explored[y*d.W + x])){
     if (!run.gateApproach){
       for (const [gx, gy] of d.gates){ for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x = gx + dx, y = gy + dy;
@@ -637,7 +715,7 @@ function hurt(run, src, tgt, amount, kind){
       if (src && src.rank === 'champion' && run.mon.champion && !run.mon.champion.downed.includes(tgt.name)) run.mon.champion.downed.push(tgt.name);
       tgt.downed = true; tgt.rot = null; tgt.burn = null; tgt.poison = null; tgt.chill = 0; tgt.ward = 0; run.downs = (run.downs || 0) + 1; run.events.push({type: 'down', id: tgt.id}); moodEvent(run, 'self_down', tgt); moodEvent(run, 'ally_down', tgt); note(run, 'ally_down', {who: tgt}); run.notables.push({k: 'down', who: tgt.name, floor: run.floorIdx + 1});
       if (tgt.caged){ const c = run.foes.find(q => q.id === tgt.caged); if (c) freeCage(run, c, false); }
-      if (run.deathmark && cellRoom(run, tgt.x, tgt.y) === run.d.exit){ tgt.dead = true; logLine(run, `${tgt.name} has fallen in the Deathmark battle.`, 'bad'); }
+      if (run.deathmark && cellRoom(run, tgt.x, tgt.y) === run.d.exit){ tgt.grave = true; logLine(run, `${tgt.name} falls in the Deathmark battle, gravely wounded: out of this fight, and home for a week.`, 'bad'); }
       else logLine(run, run.raid || run.scene ? `${tgt.name} is down.` : `${tgt.name} is down: out for ${(run.mendDays || 1) >= 1 ? 'a day' : `${Math.round((run.mendDays || 1)*24)} hours`} once home.`, 'bad');
       if (!standing(run).length && !run.raid && !run.scene){ run.state = 'lost'; run.endT = 3; logLine(run, 'The last of the Company falls. The dark goes quiet.', 'bad'); run.allDown = true; }
     }
@@ -682,6 +760,7 @@ function heroAct(run, h, foesNear){
   const potAt = ({Push: .25, Balanced: .3, Protect: .38})[run.charter.care] + (hasTrait(h, 'cautious') ? .1 : 0) - (hasTrait(h, 'brave') ? .08 : 0) + (run.charter.edicts.includes('potions') ? .12 : 0);
   if ((h.hp < h.maxHp*potAt || (doom && h.hp < h.maxHp*.8)) && run.supplies.pot_hp > 0 && h.cd3 <= 0){ run.supplies.pot_hp--; const n = Math.round(h.maxHp*.45*(1 + stat(h, 'potion') + stat(h, 'mend'))); h.hp = Math.min(h.maxHp, h.hp + n); h.cd3 = 6; run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id, potion: true}); say(run, h, 'low'); if (run.supplies.pot_hp <= 3) note(run, 'low_potions', {n: run.supplies.pot_hp}); }
   if (dodgeStep(run, h)) return true;                         // getting out of a marked area beats everything else
+  if (foesNear.length) manaStep(run, h, foesNear);              // a mana draught when the fight calls for a skill again
   if (h.cls === 'knight' && braceStep(run, h, foesNear)) return true;
   const allies = standing(run);
   if (c.role === 'healer'){
@@ -728,6 +807,7 @@ function heroAct(run, h, foesNear){
     else tgt = list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];
   }
   h.target = tgt;
+  if (bombStep(run, h, foesNear)) return true;                  // a powder bomb into a tight pack
   if (h.skills && h.skills.length && skillStep(run, h, tgt, foesNear, allies)) return true;
   const dd = dist(h, tgt), sees = los(run.d, h.x, h.y, tgt.x, tgt.y);
   // the back line picks its own ground: in range, out of reach, near the tank, out of marked areas
@@ -1482,7 +1562,8 @@ export function step(run){
     s.px = s.x; s.py = s.y; s.life -= DT;
     if (l <= stp){
       s.done = true;
-      if (s.aoe){ run.events.push({type: 'burst', x: s.tx, y: s.ty}); for (const f of run.foes) if (f.alive && Math.hypot(f.x - s.tx, f.y - s.ty) < s.aoe) hurt(run, run.heroes.find(h => h.id === s.src), f, s.dmg, 'fire'); }
+      if (s.aoe){ run.events.push({type: 'burst', x: s.tx, y: s.ty}); if (s.bomb) for (const [dx, dy] of [[-.6, .2], [.5, -.4], [.1, .6]]) run.events.push({type: 'dust', x: s.tx + dx, y: s.ty + dy});
+        for (const f of run.foes) if (f.alive && Math.hypot(f.x - s.tx, f.y - s.ty) < s.aoe) hurt(run, run.heroes.find(h => h.id === s.src), f, s.dmg, 'fire'); }
       else if (tgt) hurt(run, [...run.heroes, ...run.foes].find(e => e.id === s.src), tgt, s.dmg, 'shot');
     } else { s.x += dx/l*stp; s.y += dy/l*stp; }
     if (s.life <= 0) s.done = true;
@@ -1492,8 +1573,8 @@ export function step(run){
   for (const tr of d.traps){
     for (const h of heroes){
       const dd = Math.hypot(tr.x - h.x, tr.y - h.y);
-      if (!tr.seen && dd < 2.2*WX(run).sight && !(tr.tried = tr.tried || {})[h.id]){ tr.tried[h.id] = true;
-        if (check(run, h, 'spot', null, 13 + run.floorIdx, h.cls === 'ranger' ? 3 : 0)){ tr.seen = true; say(run, h, 'trap'); note(run, 'trap_spotted', {who: h}); logLine(run, `${h.name} spots a spike trap and warns the others.`); ctx(run, 'trap', 2, 6); shareTrap(run); } }
+      if (!tr.seen && dd < 2.2*lightOf(run) && !(tr.tried = tr.tried || {})[h.id]){ tr.tried[h.id] = true;
+        if (check(run, h, 'spot', null, 13 + run.floorIdx, (h.cls === 'ranger' ? 3 : 0) + (torchLit(run) ? 2 : 0))){ tr.seen = true; say(run, h, 'trap'); note(run, 'trap_spotted', {who: h}); logLine(run, `${h.name} spots a spike trap and warns the others.`); ctx(run, 'trap', 2, 6); shareTrap(run); } }
       // a trap the party knows about is stepped round (or over, carefully) by everyone; it only catches someone the
       // fight drives onto it (the user, 28 Oct: "if 1 spots a trap the rest should also avoid it automatically")
       if (dd < .45 && tr.sprung <= 0 && (!tr.seen || fighting)){ tr.sprung = 3; if (!tr.seen){ tr.seen = true; shareTrap(run); } hurt(run, null, h, (55 + run.floorIdx*15)*save(run, h, null, 12), 'trap'); note(run, 'trap_hit', {who: h}); moodEvent(run, 'trap_hit', h); run.events.push({type: 'trap', x: tr.x, y: tr.y}); logLine(run, `${h.name} triggers a spike trap!`, 'bad'); }
@@ -1503,8 +1584,8 @@ export function step(run){
   // hidden caches: a hero passing close rolls once to notice the loose flagstone
   if (!fighting) for (const p of d.props) if (p.hidden){
     for (const h of heroes){ const dd = Math.hypot(p.x - h.x, p.y - h.y);
-      if (dd < 2.6 && !(p.tried = p.tried || {})[h.id] && los(d, h.x, h.y, p.x, p.y)){ p.tried[h.id] = true;
-        if (check(run, h, 'spot', null, 14 + run.floorIdx, h.cls === 'ranger' ? 2 : 0)){ p.hidden = false; p.type = 'f_cache'; p.search = 'cache'; p.after = 'f_cache_open';
+      if (dd < 2.6*Math.max(1, lightOf(run)) && !(p.tried = p.tried || {})[h.id] && los(d, h.x, h.y, p.x, p.y)){ p.tried[h.id] = true;
+        if (check(run, h, 'spot', null, 14 + run.floorIdx, (h.cls === 'ranger' ? 2 : 0) + (torchLit(run) ? 2 : 0))){ p.hidden = false; p.type = 'f_cache'; p.search = 'cache'; p.after = 'f_cache_open';
           bubble(run, h, run.br.pick(['A loose stone here.', 'Wait. This flagstone moves.', 'Someone hid something.']), 2.4); logLine(run, `${h.name} spots a hidden cache.`, 'gold'); note(run, 'cache', {who: h}); moodEvent(run, 'cache', h); run.stats.caches++; earn(run, XPW.cache); break; } } } }
   // loot on the floor goes to whoever walks over it
   for (const dr of run.drops) if (!dr.taken) for (const h of heroes) if (Math.hypot(dr.x - h.x, dr.y - h.y) < .9 || (dr.stuck || 0) > 2){
@@ -1525,6 +1606,7 @@ export function step(run){
 function shareTrap(run){ for (const h of run.heroes){ h.path = null; h.pathT = 0; } }
 function walkStep(run, heroes){
   const L = leader(run); if (!L) return;
+  torchStep(run, heroes); scrollStep(run, heroes);                // light for dark going, a floor plan when lost
   const d = run.d;
   // the leader's next goal: keep it until it is reached or no longer makes sense
   if (run.goal && run.goal.why === 'explore' && run.tick % 4 === 0 && !stillFrontier(run, run.goal.cell)) run.goal = null;
@@ -1580,7 +1662,7 @@ function onArrive(run, g){
 function afterFight(run){
   learn(run, false);
   const cleric = standing(run).find(h => h.cls === 'cleric');
-  for (const h of run.heroes) if (h.downed && !h.dead){
+  for (const h of run.heroes) if (h.downed && !h.dead && !h.grave){
     if (cleric){ h.downed = false; h.hp = Math.round(h.maxHp*.3); logLine(run, `${cleric.name} lifts ${h.name} back to their feet.`); bondEvent(run, cleric, h, .03); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
     else if (run.supplies.bandage >= 2 && standing(run).length){ run.supplies.bandage -= 2; h.downed = false; h.hp = Math.round(h.maxHp*.2); const by = standing(run)[0]; logLine(run, `${by.name} binds ${h.name}'s wounds and hauls them up.`); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
   }
@@ -1628,7 +1710,7 @@ function finish(run){
   // nobody left standing: who comes for them (the guild settles the cost, sim/guild.js rescue)
   if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
   run.result = {won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
-    fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name),
+    fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name), grave: run.heroes.filter(h => h.grave && !h.dead).map(h => h.name),
     gems: (run.gems || []).slice(),
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
     stats: Object.assign({}, run.stats), grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])), bonds, memory: mem.slice(0, 4)};

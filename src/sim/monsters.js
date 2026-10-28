@@ -181,7 +181,7 @@ export function settleMonsters(g, run, feed, trophy){
     if (named){ const was = `${named.given} ${named.title}`, met = (named.met || named.returns + 1);
       trophy({name: `The head of ${was}`, grade: run.grade || 1, fam: named.spec.fam});
       named.deaths = (named.deaths || 0) + 1; named.slainOn = g.contracts; named.dueAt = (g.contracts || 0) + 8 + rr.int(0, 7); named.title = namedTitle(named);
-      feed(`The guild settles the score: ${was} is slain after ${met} meeting${met > 1 ? 's' : ''}. ${RETURN_LINE[named.spec.fam]}`, true, 2*(1 + named.returns + named.deaths - 1)); }
+      feed(`The guild settles the score: ${was} is slain after ${met} meeting${met > 1 ? 's' : ''}. ${RETURN_LINE[named.spec.fam]}`, true, 2*Math.min(4, named.returns + named.deaths)); }      // capped like their strength: a monster slain for the tenth time is no greater a deed than the fourth (the policing engine's long road: uncapped, it gave 95% of all renown)
     else feed(`${C.name}, a champion, is cut down.`, true, 1);
     return;
   }

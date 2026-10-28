@@ -94,7 +94,7 @@ export class WorldView {
       else if (e.type === 'smash'){ const parts = []; for (let i = 0; i < 9; i++) parts.push([(Math.random() - .5)*2.4, -1.2 - Math.random()*1.6, Math.random()]); this.fx.push({k: 'smash', x: e.x, y: e.y, t: 0, life: .6, parts, kind: e.kind}); }
       else if (e.type === 'dust' || e.type === 'rise'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: e.type, x: e.x, y: e.y, t: 0, life: e.type === 'rise' ? .9 : .8, parts}); }
       else if (e.type === 'equip'){ this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.ic, rar: e.rar}); this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + e.n, gold: true, dx: 0, dy: 10, follow: true}); }
-      else if (e.type === 'supply') this.fx.push({k: 'pop', x: e.x, y: e.y, t: 0, life: 1.1, ic: 'c_' + e.k});
+      else if (e.type === 'supply' || e.type === 'use') this.fx.push({k: 'pop', x: e.x, y: e.y, t: 0, life: 1.1, ic: 'c_' + e.k});
       else if (e.type === 'pray') this.fx.push({k: 'pray', id: e.id, t: 0, life: 2.2});
       else if (e.type === 'interrupt'){ this.fx.push({k: 'interrupt', id: e.foe, t: 0, life: .6}); this.nums.push({id: e.foe, x: 0, y: 0, t: 0, n: 'INTERRUPT', gold: true, dx: 0, dy: 14, follow: true, foe: true}); }
       else if (e.type === 'bash') this.fx.push({k: 'slash', id: e.id, t: 0, life: .22});
@@ -446,7 +446,7 @@ export class WorldView {
         const q = cv.getContext('2d'); q.globalCompositeOperation = 'lighter'; const [ax, ay] = [x, y], Sx = (px, py) => { const [u, v] = S(px, py); return [u - ax + cxs, v - ay + cys]; };
         shaped(q, tx, ty, cxs, cys, R, rBase, c, 1, k, Sx); sp = {cv, cxs, cys, R}; if (SPR.size > 400) SPR.clear(); SPR.set(k, sp); }
       const f = r/sp.R; L.globalAlpha = Math.min(1, a); L.drawImage(sp.cv, Math.round(x - sp.cxs*f), Math.round(y - sp.cys*f), Math.round(sp.cv.width*f), Math.round(sp.cv.height*f)); L.globalAlpha = 1; };
-    if (!open){ const [x, y] = S(cx, cy), f = fire(7.7, .35); olamp(cx, cy, x, y - 8, 240*f, 240, '255,214,160', Math.min(1, .94*f)); }      // the party's torches (dungeons and raids), reaching only where they can
+    if (!open){ const [x, y] = S(cx, cy), f = fire(7.7, .35)*((run.torchT || 0) > run.t ? 1.15 : 1); olamp(cx, cy, x, y - 8, 240*f, 240, '255,214,160', Math.min(1, .94*f)); }      // a lit torch (run.torchT) reaches a little further      // the party's torches (dungeons and raids), reaching only where they can
     for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y); const f = fire(p.x*3.1 + p.y*1.7, p.light === 'lamp' ? .3 : 1), k = 'p' + p.id; if (p.light === 'candle') olamp(p.x, p.y, x, y - 26, 70*f, 70, '255,180,110', .75*f, k); else if (p.light === 'lamp') olamp(p.x, p.y, x, y - 34, 80*f, 80, '255,200,130', .8*f, k); else if (p.light === 'hearth') olamp(p.x, p.y, x, y - 10, 110*f, 110, '255,150,70', Math.min(1, f), k); else olamp(p.x, p.y, x, y - (p.type === 'campfire' ? 8 : 20), 95*f, 95, '255,150,70', .9*f, k); }
     for (const f of this.fx) if (f.k === 'pray' || f.k === 'equip'){ const e = run.heroes.find(h => h.id === f.id); if (e){ const [x, y] = S(e.x, e.y); lamp(x, y - 12, 50, '255,220,140', .8*(1 - f.t/f.life)); } }
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y), f = fire(dc.c*2.3 + dc.r*5.1), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; olamp(ox, oy, fx, fy - 3, 78*f, 78, '255,150,70', .8*f, 't' + dc.c + ',' + dc.r); }      // a wall torch lights from just in front of its wall
@@ -485,6 +485,9 @@ export class WorldView {
     this.drawEmbers(g, now);
     for (const s of run.shots){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha; const [x, y] = S(x0, y0);
       if (s.kind === 'fireball'){ spr(g, 'fireball', x, y - 16); glow(g, x, y - 16, 10, '255,150,60', .6); }
+      else if (s.kind === 'bomb'){ const left = Math.hypot(s.tx - x0, s.ty - y0), arc = Math.sin(Math.PI*Math.max(0, Math.min(1, 1 - left/(s.d0 || 1))))*18, by = y - 12 - arc;      // a lobbed powder bomb: a dark ball on an arc, its fuse spitting
+        g.fillStyle = '#1d1a22'; g.beginPath(); g.arc(Math.round(x), Math.round(by), 3, 0, 7); g.fill(); g.fillStyle = '#5a5464'; g.fillRect(Math.round(x) - 1, Math.round(by) - 2, 1, 1);
+        glow(g, x + 2, by - 3, 4, '255,190,90', .7 + .3*Math.sin(now*40)); }
       else { const [tx2] = S(s.tx, s.ty); spr(g, s.kind, x, y - 16, tx2 < x); } }
     for (const f of this.fx){
       const k = f.t / f.life;

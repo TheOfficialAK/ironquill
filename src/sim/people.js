@@ -28,7 +28,19 @@ export const PERSONA = {
 /* the guild's first four */
 export const FOUNDERS = [{name: 'Brann', cls: 'knight', lv: 100, acumen: .74}, {name: 'Wren', cls: 'ranger', lv: 94, acumen: .78},
   {name: 'Odrin', cls: 'mage', lv: 97, acumen: .6}, {name: 'Sefa', cls: 'cleric', lv: 91, acumen: .7}];
-export const traitsOf = h => (PERSONA[h.name] && PERSONA[h.name].traits) || h.traits || [];
+/* scars (round 3, 28 Oct): a hero who falls in a Deathmark battle is gravely wounded, never killed, and keeps a scar for
+   good: a mark with an upside and a downside (st: stats added in a fight, like gear) */
+export const SCARS = {
+  scar_eye:     ['One-eyed', 'Lost an eye in the Deathmark: aims with care (+4% critical chance) but is open on the blind side (−3% armour).', {crit: .04, armour: -.03}],
+  scar_jaw:     ['Iron-jawed', 'Took a blow that should have killed them: +6% health, but the old injury slows them (−5% speed).', {hp: .06, move: -.05}],
+  scar_hand:    ['Crooked hand', 'Their sword hand healed crooked: blows land harder when they land well (+15% critical damage), −3% damage otherwise.', {critDmg: .15, dmg: -.03}],
+  scar_burn:    ['Burn-scarred', 'Skin like old leather: +3% armour, but −3% health.', {armour: .03, hp: -.03}],
+  scar_limp:    ['Limp', 'Walks with a limp (−8% speed) and plants their feet for it (+4% block).', {move: -.08, block: .04}],
+  scar_haunted: ['Haunted', 'Has seen the end once: +6% damage to bosses, but slower to act (+5% to their skills\' waits).', {boss: .06, cdr: -.05}],
+  scar_grim:    ['Grim', 'Came back harder: +4% damage, but drinks too late (potions heal 10% less).', {dmg: .04, potion: -.1}],
+  scar_touched: ['Death-touched', 'Something stayed with them: drinks life from their blows (+3% leech), −4% health.', {leech: .03, hp: -.04}]};
+for (const [k, v] of Object.entries(SCARS)) TRAITS[k] = [v[0], v[1]];
+export const traitsOf = h => { const base = (PERSONA[h.name] && PERSONA[h.name].traits) || h.traits || []; return h.scars && h.scars.length ? [...new Set([...base.filter(t => !SCARS[t]), ...h.scars])] : base; };
 export const hasTrait = (h, t) => traitsOf(h).includes(t);
 
 /* mood runs from -1 (broken) to 1 (inspired); each hero drifts back towards a resting point set by their traits */

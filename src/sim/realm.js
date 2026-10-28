@@ -12,7 +12,11 @@ export const MAX_LV = 100;
 /* XP to go from level L to L + 1 (the plan's curve) */
 export const xpNeed = L => Math.round(100 * Math.pow(L, 1.9) * Math.pow(1.035, L));
 /* how many at-level, three-floor-sized contracts a level should take (tune) */
-export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L);      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
+const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a)/(b - a))); return t*t*(3 - 2*t); };
+/* the end game in about three months for a casual player (round 3, 28 Oct): the early levels keep their pace (level 10
+   in about a real day, 20 in about three), the middle levels take longer, easing again near 100 */
+export const LATE = L => 1 + .7*ss(30, 60, L) - .4*ss(75, 95, L);
+export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L)*LATE(L);      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
 /* the expected XP "weight" of a three-floor contract (kills, floors, rooms, caches); measured with tools/xpweight.mjs */
 export const WREF = 330;
 /* XP for one unit of weight earned in a dungeon of level L */

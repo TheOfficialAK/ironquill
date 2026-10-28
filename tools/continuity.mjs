@@ -13,6 +13,7 @@ import { lifeHour } from '../src/sim/life.js';
 import { worldDay, postHour } from '../src/sim/changes.js';
 import { raidHour, vaultDay } from '../src/sim/vault.js';
 import { forgeDay } from '../src/sim/forge.js';
+import { stewardDay } from '../src/sim/steward.js';
 import { housesDay, housesHour } from '../src/sim/houses.js';
 import { cultDay } from '../src/sim/cult.js';
 import { nameRivals } from '../src/sim/names.js';
@@ -27,7 +28,7 @@ for (let k = 0; k < GUILDS; k++){
   const g = newGuild(); g.realm.seed = 1000 + k*7919; const know = {};
   const advance = secs => {
     tickHall(g, secs, awayNames(g));
-    const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; realmDay(g); townDay(g); vaultDay(g); forgeDay(g); housesDay(g); cultDay(g); worldDay(g); }
+    const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; realmDay(g); townDay(g); vaultDay(g); forgeDay(g); housesDay(g); cultDay(g); worldDay(g); stewardDay(g); }
     const hr = Math.floor(g.clock / HOUR); if (g.realm.lastHour == null) g.realm.lastHour = hr - 1;
     for (let i = 0; g.realm.lastHour < hr && i < 48; i++){ g.realm.lastHour++; fixCompany(g); fixRelics(g); seedRivalRelics(g); squadsHour(g, know); lifeHour(g); postHour(g, it => addToStash(g, it));
       rivalsHour(g); wallHour(g); raidHour(g, g.realm.lastHour, awayNames(g)); housesHour(g, awayNames(g)); }

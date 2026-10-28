@@ -39,6 +39,7 @@ const CHECKS = [
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
   ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
   ['advise', 'proposals from play', () => AD.measure({guilds: quick ? 1 : 3, days: quick ? 30 : 60})],
+  ['advise', 'the long road', () => full ? AD.longRoad({days: +val('road', 1500)}) : []],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
   const det = (sh('node tools/determinism.mjs').match(/same/g) || []).length; if (det !== 12) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times, not 12: a replay differs from the run it replays.`, 'tools/determinism.mjs'));

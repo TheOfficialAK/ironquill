@@ -13,6 +13,7 @@ import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/g
 import { TRAITS, traitsOf, moodWord, bondWord, pairKey } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage } from '../sim/vault.js';
+import { fixSteward, stewardPlan, weekBooks } from '../sim/steward.js';
 import { hallCondition, CONDITION, CONDITION_HINT } from '../sim/hallgrid.js';
 import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, buyItem, buyDraughts, buyStable, mend, restock, fixTown } from '../sim/town.js';
 import { addToStash } from '../sim/guild.js';
@@ -28,6 +29,7 @@ import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.
 import { drawRelic } from './relicart.js';
 import { WEATHER_NAME } from '../sim/trip.js';
 import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
+import { endMarks } from '../sim/endgame.js';
 import { known, loadout, skillOf, nextSkill, toggleSkill, SKILLS, RARE, TIER_WORD, DEED_WORD } from '../sim/skills.js';
 import { companyParty, fixCompany, promote, setNext, nextStop, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf } from '../sim/squads.js';
@@ -58,13 +60,13 @@ function frameFor(it){ return it.rar === 'com' ? null : it.rar; }
 function slot(g, x, y, ic, count){ blit(g, 'sslot', x, y); if (ic) blit(g, ic, x + 1, y + 1); if (count != null) T(g, String(count), x + 17, y + 11, count ? CREAM : RED, 'right'); }
 const SUPPLY = {
   pot_hp: ['Healing draught', 'Restores 45% of a hero\'s health. A hero drinks one on their own when they drop below 30%.'],
-  pot_mp: ['Mana draught', 'Carried for spells that cost mana. Nothing uses it yet; it arrives with the full skill system.'],
+  pot_mp: ['Mana draught', 'In a boss fight or against a big pack, the mage or cleric drinks one so their strongest skill is ready again at once. Each caster drinks at most one a fight.'],
   bandage: ['Bandages', 'After a fight, heroes below 45% health bind their wounds. If the cleric is down, two bandages haul a fallen hero back up.'],
   bread: ['Bread', 'Eaten when the party stops to rest.'],
-  torch: ['Torches', 'Spare light for darker dungeons in later contracts.'],
-  scroll: ['Old scrolls', 'Found in libraries and on the dead. Readable scrolls come with the full skill system.'],
+  torch: ['Torches', 'Lit in fog, mist, flooded halls and on the deeper floors. A torch burns for a few minutes; the party sees further and spots traps and hidden caches more easily.'],
+  scroll: ['Old scrolls', 'Found in libraries and on desks. When the party has wandered a while without finding the way on, a hero reads one: it is a plan of the floor showing the stairs or the lair, the vault key and the vault gate. One a floor.'],
   key: ['Vault key', 'Opens the gated vault on this floor. The party uses it as soon as it finds the vault.'],
-  bomb: ['Powder bombs', 'Carried for later contracts; nothing uses them yet.']
+  bomb: ['Powder bombs', 'The ranger or the knight lobs one into a tight pack of three or more foes a few paces away, hurting every foe in the blast. One a fight.']
 };
 const SUP_KEYS = ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'scroll', 'key', 'bomb'];
 const BOSSINFO = {
@@ -139,7 +141,7 @@ export class Hud {
       if (e.type === 'cast') this.seen.add(e.name);
       if (SEEN[e.type]) this.seen.add(SEEN[e.type]);
       if (e.type === 'floor') this.seen.clear();
-      if (e.type === 'deathmark') this.banner = {text: 'DEATHMARK BATTLE', sub: 'Anyone who falls here is lost', t: 0};
+      if (e.type === 'deathmark') this.banner = {text: 'DEATHMARK BATTLE', sub: 'Anyone who falls here is gravely wounded', t: 0};
       if (e.type === 'floor' && e.floor > 0) this.banner = {text: 'FLOOR ' + (e.floor + 1), sub: run.d.lastFloor ? `${run.bossName} waits` : 'Deeper into the dark', t: 0};
       if (e.type === 'levelup'){ const h = run.heroes.find(q => q.id === e.id); if (h) this.banner = {text: 'LEVEL ' + e.lv, sub: e.perk ? `${h.name} takes ${LV_PERKS[e.perk][0]}` : `${h.name} grows stronger`, t: 0}; }
     }
@@ -240,7 +242,7 @@ export class Hud {
       const x = 10 + (i % 2)*colw, y = partyY + 8 + (i >> 1)*28, bw = colw - 34;
       blit(g, 'sslot', x, y); for (const n of heroLayers(h).slice(0, 2)){ const m = META[n]; g.drawImage(atlas, m[0] + 5, m[1] + 4, 16, 16, x + 1, y + 1, 16, 16); }
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
-      T(g, h.name, x + 22, y, h.dead ? RED : h.downed ? FAINT : CREAM); T(g, h.dead ? 'FALLEN' : h.downed ? 'DOWN' : 'Lv ' + h.lv, x + 22 + bw, y, h.dead ? RED : FAINT, 'right');
+      T(g, h.name, x + 22, y, h.dead || h.grave ? RED : h.downed ? FAINT : CREAM); T(g, h.dead ? 'FALLEN' : h.grave ? 'WOUNDED' : h.downed ? 'DOWN' : 'Lv ' + h.lv, x + 22 + bw, y, h.dead ? RED : FAINT, 'right');
       g.fillStyle = '#121018'; g.fillRect(x + 22, y + 10, bw, 5); g.fillStyle = '#3a1418'; g.fillRect(x + 23, y + 11, bw - 2, 3);
       const v = Math.max(0, h.hp / h.maxHp); g.fillStyle = '#c83a3a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 3); g.fillStyle = '#ee6a5a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 1);
       const rc = {knight: '#e8b04a', ranger: '#7fd06a', mage: '#6aa8f0', cleric: '#6aa8f0'}[h.cls];
@@ -329,6 +331,10 @@ export class Hud {
     for (const q of TQ){ const tl = wrap(`${q.name}`, w - 28), nl = wrap(q.text || '', w - 28);
       B.push({h: 14 + tl.length*10 + nl.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + 4);
         T(g, 'A TOWN QUEST', x + 14, by + 3, FAINT); tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, CREAM)); nl.forEach((l, i) => T(g, l, x + 14, by + 13 + tl.length*10 + i*10, DIM)); }}); }
+    // the end game's marks (sim/endgame.js): ticked when met, never counted
+    const EM = endMarks(G); if (EM.length){ head('THE END GAME', 'what the guild must one day do');
+      for (const m of EM){ const tl = wrap(m.text, w - 40); B.push({h: tl.length*10 + 4, draw: by => { g.fillStyle = m.met ? GOLD : '#3a3448'; g.fillRect(x + 14, by + 2, 7, 7); if (!m.met){ g.fillStyle = '#1c1924'; g.fillRect(x + 15, by + 3, 5, 5); }
+        tl.forEach((l, i) => T(g, l, x + 28, by + i*10, m.met ? GOLD : CREAM)); }}); } }
     if (J.done.length){ head('THE TALE SO FAR', '');
       for (const q of J.done){ const tl = wrap(q.end.startsWith(q.title) ? q.end : `${q.title}: ${q.end}`, w - 28); B.push({h: tl.length*10 + 4, draw: by => tl.forEach((l, i) => T(g, l, x + 14, by + i*10, i ? FAINT : DIM))}); } }
     this.pagedBlocks(g, 'journal', B, x, y, w, y + h - 8);
@@ -366,6 +372,14 @@ export class Hud {
           T(g, fit(nm.toUpperCase(), bw - 6), bx + bw/2, yy + 6, on ? GOLD : FAINT, 'center');
           this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C[key] = nm; save(); }}); });
         dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
+    // who builds and hires (round 3, 28 Oct): the Steward by the Purse, or the player alone
+    { const on = C.stewardBuilds !== false, dl = wrap(on ? 'The Steward builds rooms and hires recruits by the Purse, keeping a week of wages and upkeep in hand.' : 'Only you start building work and hire recruits. Wages, upkeep and repairs are still paid.', w - 20);
+      B.push({h: 31 + dl.length*10 + 6, draw: by => { T(g, 'BUILDING AND HIRING', x + 10, by, DIM); const yy = by + 10, bw = Math.floor((w - 24) / 2);
+        [['THE STEWARD', true], ['IN YOUR HANDS', false]].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = on === v;
+          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
+          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
+          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.stewardBuilds = v; save(); }}); });
+        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
     const ED = [['servants', 'Clear servants first', 'Kill a boss\'s summoned servants before the boss.', 'leader'], ['leader', 'Go for the leader', 'Ignore servants and strike the boss.', 'servants'],
       ['cleric', 'Guard the cleric', 'The back line never strays far from the cleric.'], ['interrupts', 'Save interrupts', 'Shield Bash is kept for boss casts, always.'],
       ['search', 'Search everything', 'Stop for every chest, shelf and coffin.', 'nosearch'], ['nosearch', 'No detours', 'Only search what is on the way.', 'search'], ['potions', 'Drink early', 'Heroes drink draughts sooner.']];
@@ -401,6 +415,7 @@ export class Hud {
         ly += 4; }
       ly += 2;
     } else { ly = para('Nothing is being built. Tap a room to start work on it.', x + 10, ly, w - 20, FAINT) + 6; }
+    ly = this.stewardLines(g, x, ly, w, para);
     // the rooms, three to a row
     const cols = 3, cw = Math.floor((w - 20 - (cols - 1)*4) / cols), two = ROOM_ORDER.some(id => wrap(ROOMS[id].name, cw - 10).length > 1), ch = two ? 38 : 30;     // names wrap rather than shorten
     ROOM_ORDER.forEach((id, i) => { const R = ROOMS[id], t = G.rooms[id] || 0, bx = x + 10 + (i % cols)*(cw + 4), by = ly + Math.floor(i / cols)*(ch + 4), busy = P && P.room === id, nl = wrap(R.name, cw - 10);
@@ -411,6 +426,21 @@ export class Hud {
     ly += Math.ceil(ROOM_ORDER.length / cols)*(ch + 4) + 4;
     ly = para(`Scrap ${G.materials.scrap}  ·  dust ${G.materials.dust}  ·  essence ${G.materials.essence}  ·  shards ${G.materials.ember}`, x + 10, ly, w - 20, FAINT) + 2;
     const last = (G.notes || []).slice(-1)[0]; if (last && ly < y + h - 24) para(last.text, x + 10, ly, w - 20, DIM);
+  }
+  /* the week's books and the Steward's building (round 3, 28 Oct): income against wages, upkeep and repairs, what the
+     Steward did last and what it builds next by the Purse */
+  stewardLines(g, x, ly, w, para){
+    const G = this.guild, S = fixSteward(G), W = weekBooks(G); if (!S || !W) return ly;
+    const n = v => Math.round(v).toLocaleString('en'), out = W.wages + W.guards + W.upkeep + W.repairs, net = W.inc - out;
+    T(g, 'THIS WEEK', x + 10, ly, FAINT); T(g, `${net >= 0 ? '+' : '-'}${n(Math.abs(net))} AFTER COSTS`, x + w - 10, ly, net >= 0 ? GREEN : '#ffb070', 'right'); ly += 11;
+    ly = para(`In: ${n(W.inc)} from contracts. Out: wages ${n(W.wages + W.guards)}, upkeep ${n(W.upkeep)}, repairs ${n(W.repairs)}.${W.build + W.hire ? ` Building and hiring: ${n(W.build + W.hire)}.` : ''}`, x + 10, ly, w - 20, DIM) + 4;
+    if (G.charter.stewardBuilds === false) return para('The Charter keeps building in your hands: the Steward builds nothing and hires nobody.', x + 10, ly, w - 20, FAINT) + 6;
+    const day = dayOf(G), recent = [S.last, S.lastHire].filter(e => e && day - e.day < 7).sort((a, b) => b.day - a.day)[0];
+    if (recent) ly = para(`Day ${recent.day}: ${recent.text}`, x + 10, ly, w - 20, DIM);
+    const p = stewardPlan(G), nm = p && `${the(ROOMS[p.room].name)}${p.room === 'vault' ? ' (level ' + p.tier + ')' : p.tier > 1 ? ' (tier ' + p.tier + ')' : ''}`;
+    const nx = !p ? 'every room the Steward wants is built.' : G.project ? `the Steward builds ${nm} once this work is done${p.ok ? '' : `, if the coffers hold ${n(p.want)} gold`}.`
+      : p.ok ? `the Steward starts ${nm} tomorrow.` : `the Steward builds ${nm} next, when the coffers hold ${n(p.want)} gold.`;
+    return para(`By the Purse (${G.charter.purse}), ${nx}`, x + 10, ly, w - 20, FAINT) + 6;
   }
   /* one room: what it does now, what the next tier brings, and how to pay for it */
   roomSheet(g, run, x, y, w, h, closeBtn, para){
@@ -726,7 +756,7 @@ export class Hud {
       for (const n of heroLayers(hr)) spr(g, n, x + 40, y + 92, false, 2);
       if (hr.downed){ g.fillStyle = 'rgba(18,16,24,.6)'; g.fillRect(x + 8, y + 20, 64, 84); }
       const cx = x + 80; let ly = y + 22;
-      const status = hr.dead ? 'FALLEN' : hr.downed ? 'DOWN' : hr.caged ? 'CAGED' : run.inFight ? 'FIGHTING' : hr.act ? 'SEARCHING' : 'EXPLORING';
+      const status = hr.dead ? 'FALLEN' : hr.grave ? 'GRAVELY WOUNDED' : hr.downed ? 'DOWN' : hr.caged ? 'CAGED' : run.inFight ? 'FIGHTING' : hr.act ? 'SEARCHING' : 'EXPLORING';
       T(g, `${hr.cls.toUpperCase()}  ·  LV ${hr.lv}`, cx, ly, GOLD); T(g, status, x + w - 10, ly, hr.dead || hr.downed ? RED : DIM, 'right'); ly += 12;
       g.fillStyle = '#121018'; g.fillRect(cx, ly, w - 90, 6); g.fillStyle = '#3a1418'; g.fillRect(cx + 1, ly + 1, w - 92, 4);
       g.fillStyle = '#c83a3a'; g.fillRect(cx + 1, ly + 1, Math.round((w - 92)*Math.max(0, hr.hp/hr.maxHp)), 4);
@@ -785,7 +815,7 @@ export class Hud {
     } else if (m.k === 'supply' || m.k === 'contract'){
       let title, lines = [], col = CREAM, head = '';
       if (m.k === 'supply'){ const [nm, desc] = SUPPLY[m.key]; title = 'SUPPLIES'; head = `${nm}  ·  ${run.supplies[m.key]}`; lines = [desc]; }
-      else { title = 'CONTRACT'; head = run.name; lines = [`Grade ${roman(run.grade)}, level ${run.level}, ${run.floors} floor${run.floors > 1 ? 's' : ''}.${run.floors > 1 ? ' A lieutenant holds the way down on each floor above the last.' : ''}`, run.deathmarkOn ? `The last floor is a Deathmark battle against ${run.bossName.replace(/^The /, 'the ')}: any hero who falls there is lost for good.` : `${run.bossName} waits on the last floor. Heroes who fall here are hurt, not lost.`, `Gold so far: ${run.gold.toLocaleString('en')}. Items for the guild: ${run.items.length}.`]; }
+      else { title = 'CONTRACT'; head = run.name; lines = [`Grade ${roman(run.grade)}, level ${run.level}, ${run.floors} floor${run.floors > 1 ? 's' : ''}.${run.floors > 1 ? ' A lieutenant holds the way down on each floor above the last.' : ''}`, run.deathmarkOn ? `The last floor is a Deathmark battle against ${run.bossName.replace(/^The /, 'the ')}: any hero who falls there is gravely wounded, carried home and out for a week, with a scar to show for it.` : `${run.bossName} waits on the last floor. Heroes who fall here are hurt, not lost.`, `Gold so far: ${run.gold.toLocaleString('en')}. Items for the guild: ${run.items.length}.`]; }
       const ph = 46 + lines.reduce((a, l) => a + wrap(l, w - 20).length*10 + 4, 0), py = y;      // the sheet sits at the bottom, sized to this panel
       panel(g, x, py, w, ph, title); closeBtn.call(this);
       T(g, head, x + 10, py + 12, col); let ly = py + 26; for (const l of lines) ly = para(l, x + 10, ly, w - 20) + 4;
@@ -1510,7 +1540,7 @@ export class Hud {
     const head = [...wrap(`Floors ${R.floors}  ·  ${R.slain} slain  ·  ${R.upgrades || 0} upgrades  ·  ${mmss(R.time)}`, w - 24).map(t => [t, DIM]),
       ...wrap(`+${R.gold.toLocaleString('en')} gold to the coffers  ·  ${R.items.length} item${R.items.length === 1 ? '' : 's'} to the stash${R.renown ? `  ·  +${R.renown} renown` : ''}`, w - 24).map(t => [t, GOLD]),
       ...(R.stats && R.stats.levels ? wrap(Object.entries(R.grow || {}).filter(([n, q]) => { const p = (run.guildStart && run.guildStart.party || []).find(z => z.name === n); return p && q.lv > p.lv; }).map(([n, q]) => `${n} is now level ${q.lv}`).join('  ·  '), w - 24).map(t => [t, GREEN]) : [])];
-    const rowsOf = items.map(it => wrap(it.name, w - 48)), rowH = rowsOf.map(nl => Math.max(20, nl.length*10 + 10)), lost = [...(R.fallen.length ? wrap('Fallen: ' + R.fallen.join(', '), w - 24).map(t => [t, RED]) : []), ...(R.injured.length ? wrap('Recovering: ' + R.injured.join(', '), w - 24).map(t => [t, '#ffb070']) : [])];
+    const rowsOf = items.map(it => wrap(it.name, w - 48)), rowH = rowsOf.map(nl => Math.max(20, nl.length*10 + 10)), lost = [...(R.fallen.length ? wrap('Fallen: ' + R.fallen.join(', '), w - 24).map(t => [t, RED]) : []), ...((R.grave || []).length ? wrap('Gravely wounded, home for a week: ' + R.grave.join(', '), w - 24).map(t => [t, RED]) : []), ...(R.injured.filter(n => !(R.grave || []).includes(n)).length ? wrap('Recovering: ' + R.injured.filter(n => !(R.grave || []).includes(n)).join(', '), w - 24).map(t => [t, '#ffb070']) : [])];
     const top = 34 + head.length*11, h = top + 64 + rowH.reduce((a2, b2) => a2 + b2, 0) + lost.length*11, y = Math.round((H - h)/2);
     panel(g, x, y, w, h, R.won ? 'CONTRACT COMPLETE' : 'RETREAT');
     big(g, fit(R.won ? `${run.bossName.replace(/^The /, '')} falls` : 'The Company pulls back', w - 24), x + 12, y + 10, R.won ? GOLD : '#ff9a8a');
