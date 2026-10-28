@@ -8,6 +8,7 @@
    Every frame adds the living layer: the sites and the hall, the light of the hour, clouds and their shadows, rain,
    smoke, turning windmills, bobbing ships, carts, pilgrims and patrols, other guilds' parties, the guild's squads and
    the Company under its banner. Cosmetic only: it reads the guild, never changes it, and uses Math.random freely. */
+import { arcMarks } from '../sim/arcs.js';
 import { squadAt } from '../sim/squads.js';
 import { glow } from '../gfx/draw.js';
 import { text as ftext, textWidth } from '../gfx/font.js';
@@ -519,6 +520,7 @@ export class RealmMap {
     { const v = (R.dyn && R.dyn.v) || 0; if (Wd.dynV !== v){ const spots = [...PLACES.filter(p => p.dyn), ...SITES.filter(q => q.dyn)].filter(q => Number.isFinite(q.x)).map(q => [q.x, q.y]).concat(Wd.dynSpots || []);
         for (const [qx, qy] of spots) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++){ const k = Math.floor((qx + di*50)/CH) + ',' + Math.floor((qy + dj*50)/CH); if (Wd.chunks.delete(k)) Wd.order = Wd.order.filter(z => z !== k); }
         Wd.dynSpots = spots.slice(0, 40); Wd.dynV = v; } }
+    const QP = {};      // where the quest marks go (sim/arcs.js)
     for (const s of SITES){ if (s.gone) continue; const st = R.sites[s.id], [x, y] = S(s.x, s.y); if (x < -60 || x > vw + 60 || y < -80 || y > vh + 40) continue;
       if (!st){ if (!this.fog) this.fog = makeFog(); c.globalAlpha = .9; c.drawImage(this.fog, x - 80, y - 60, 160, 80); c.globalAlpha = 1; continue; }
       const sp = A.siteSprite(siteKind(s), st.state === 'rumour', s.id.length); c.drawImage(sp.c, x - sp.ax, y - sp.ay);
@@ -527,7 +529,7 @@ export class RealmMap {
       if (st.grown && Math.sin(t*3) > -.2) glow(c, x, y - 6, 18, '230,70,50', .25 + .1*Math.sin(t*3));
       if (here && T.phase === 'delve') glow(c, x, y - 6, 22, '255,200,90', .35 + .15*Math.sin(t*5));
       this.labels.push({x, y: y + 6, text: st.state === 'rumour' ? 'Rumoured site' : s.name, grade: s.grade, lv: siteLevel(g, s), why, rumour: st.state === 'rumour', here, deathmark: s.grade >= 3, grown: st.grown});
-      this.hits.push({id: s.id, x: x - 18, y: y - 30, w: 36, h: 40}); }
+      this.hits.push({id: s.id, x: x - 18, y: y - 30, w: 36, h: 40}); QP[s.id] = [x, y - 34]; }
     // the hall: a keep that grows with the guild's rank, its banner flying
     { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.keep(12 + ri*2, 18 + ri*3, 'stone', 1); c.drawImage(kp.c, x - kp.ax - 8, y - kp.ay - 4);
       const top = y - kp.ay - 10; c.fillStyle = P.out; c.fillRect(x - 1, top - 6, 1, 14); c.fillStyle = '#1e2a5a'; c.fillRect(x, top - 6, 7, 5); c.fillStyle = '#e8b04a'; c.fillRect(x + 2, top - 5, 3, 3);
@@ -546,9 +548,13 @@ export class RealmMap {
       if (T && T.phase === 'home' && T.place === pl.id) this.labels.push({x, y: y + 28, text: 'THE COMPANY', town: true}); }
     // the places: names, tap targets, the Company's banner when it is staying there
     for (const h of Wd.places.hits){ const [x, y] = S(h.x, h.y); if (x < -h.R*2 || x > vw + h.R*2 || y < -h.R || y > vh + h.R) continue; const ry = Math.round(h.R*.55);
-      this.labels.push({x, y: y + ry, text: h.name.toUpperCase(), town: true}); this.hits.push({id: h.id, x: x - h.R*.9, y: y - h.R*.6, w: h.R*1.8, h: h.R*1.15});
+      this.labels.push({x, y: y + ry, text: h.name.toUpperCase(), town: true}); this.hits.push({id: h.id, x: x - h.R*.9, y: y - h.R*.6, w: h.R*1.8, h: h.R*1.15}); QP[h.id] = [x, y - Math.round(h.R*.6) - 6];
       if (T && T.phase === 'home' && T.place === h.id){ c.fillStyle = P.out; c.fillRect(x, y - 30, 1, 22); c.fillStyle = '#1e2a5a'; c.fillRect(x + 1, y - 30, 8, 6); c.fillStyle = '#e8b04a'; c.fillRect(x + 3, y - 29, 4, 1); c.fillRect(x + 4, y - 27, 2, 1);
         this.labels.push({x, y: y + ry + 12, text: 'THE COMPANY', town: true}); } }
+    // quest marks: a bobbing pennant over each place or site an open quest wants (gold for the story)
+    for (const q of arcMarks(g)){ const p = QP[q.id]; if (!p) continue; const bob = Math.round(Math.sin(t*3 + p[0]*.1)*2), X = Math.round(p[0]) + 8, Y = Math.round(p[1]) + bob;
+      glow(c, X, Y - 4, 12, q.main ? '255,210,90' : '210,220,255', .45); c.fillStyle = P.out; c.fillRect(X - 4, Y - 10, 9, 11); c.fillStyle = q.main ? '#e8b04a' : '#d8d0c0'; c.fillRect(X - 3, Y - 9, 7, 9);
+      c.fillStyle = q.main ? '#5a3a10' : '#2a2840'; c.fillRect(X, Y - 8, 1, 4); c.fillRect(X, Y - 3, 1, 1); }
     // the shepherds' flocks on the pasture, then the traffic on the roads
     const lit = night || dusk, W1 = weatherAt(g), rainy = W1.k === 'rain' || W1.k === 'storm', lamps = this.lamps; lamps.length = 0;
     for (const F of this.flocks){ const [fx, fy] = S(F.x, F.y); if (fx < -40 || fx > vw + 40 || fy < -30 || fy > vh + 30) continue; const list = [];

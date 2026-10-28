@@ -713,6 +713,31 @@ The user approved all of round 2 (notes in `docs/design-plan.md`, decisions tabl
    Next (step 3): the main story and the first regional arcs, the quest journal, map markers and the Steward taking up
    quests by the Charter; then step 4, quest dungeons.
 
+## The Events and Quest Engine, step 3: story arcs (iq-m5-023, 28 Oct)
+`sim/arcs.js`: chains of steps across places, roads and dungeons.
+1. **Steps:** visit (the Company reaches a place), stay (hours in a place), clear (a Company contract won at a site),
+   road (told by the event director on a road in a region, ahead of other road events), rank, allies (rival guilds at
+   standing 25 or more), wait (days), choice (the Steward chooses by the Charter's Temperament).
+2. **The main story** (the design plan's five acts in this realm): I The Broken Charter (Greywater, the Greywater
+   Catacombs, rank E), II Salt and Silt (Gullhaven, the Drowned Bell Crypt, House Ashcombe in Saltmere, the Blackwater
+   Sepulchre), III Under the Mountain (Cinderhold, Emberdeep, where a Company hero is touched by the Hollow, the Cinder
+   Reach, the Hall of the Slag Kings), IV The Withered Court (Reedmarsh, the Mire Fane, the Ashen Court, then the pact
+   choice: Bold breaks it, Steady keeps it secret, Careful renews the seal), V Ashgate (Oswin's Tomb and Kingsbane,
+   the Frost Vault, three rival guilds as allies, the Crypt of Ash). Each act opens when the last is done and the
+   Company is near the act's grade.
+3. **Other arcs (18):** two per region (the Miller's Ghost, Roots in the Crypt, the Kingsroad Toll, Under Highmoor, the
+   Stilt-Folk's Debt, the Quiet Bells, Ashby's Lost Shift, the Black Pyre, the Barrow-Kings of Rimehold, Beyond the
+   White Veil), one per noble house (a Varrow wedding, Saint Orra's bones, the Tallow-gold debt), the Ash Preacher (Cult
+   threat 50+), a feud (a rival at −30 or worse), and two personal arcs (the Touched One, Old Debts). One comes up at a
+   time, a few days apart, at most three open, gated by the Company's level.
+4. **What you see:** the JOURNAL tab on the Guild screen (open quests with the step now and where, the town quests,
+   what is done); gold and pale pennants over the places and sites the open quests want on the realm map; the story in
+   the feed. **The Steward** takes up quests by the Charter (Bold: all; Steady: the story, regions, houses and the
+   Cult; Careful: the story only): it goes to the places they name when nothing else calls the Company, and prefers
+   the dungeons they want when they are within six levels.
+5. Measured: in 120 game days each test guild finished Act I and two Vellmarch arcs; Act II waits on a Grade IV site,
+   in step with the Company's level. Next: step 4, quest dungeons (a named boss, a rescue, an escort, a stolen relic).
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

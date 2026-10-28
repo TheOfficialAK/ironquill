@@ -9,6 +9,7 @@
    All of it lives in g.realm.dyn and is seeded, like the rest of the sim. Dynamic sites and places are added to the
    shared SITES and PLACES lists (syncDyn); a site that goes stays listed as gone for a while, so any contract, notice
    or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
+import { arcDay } from './arcs.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed } from './realm.js';
 import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById } from './world.js';
@@ -83,6 +84,7 @@ const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T
 export function worldDay(g){
   if (!g || !g.realm) return; const D = fixDyn(g), R = g.realm, day = dayNo(g); if (D.lastDay === day) return; D.lastDay = day;
   syncDyn(g);
+  arcDay(g);      // story arcs: new ones, ranks, allies, waiting (sim/arcs.js)
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
   // what has run its course goes (never while someone is on the way there or inside)
   for (const s of D.sites){ if (s.gone){ continue; } const st = R.sites[s.id];

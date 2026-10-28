@@ -27,6 +27,7 @@ import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BES
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
 import { WEATHER_NAME } from '../sim/trip.js';
+import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
 import { known, loadout, skillOf, nextSkill, toggleSkill, SKILLS, RARE, TIER_WORD, DEED_WORD } from '../sim/skills.js';
 import { companyParty, fixCompany, promote, setNext, nextStop, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf } from '../sim/squads.js';
@@ -313,6 +314,23 @@ export class Hud {
   }
 
   /* ---------------------------------------------------------------- the guild: the Charter and the Edicts the Steward works by */
+  /* the quest journal (sim/arcs.js, and the town quests of sim/life.js): the story first, then the rest, then what is done */
+  journalTab(g, x, y, w, h){
+    const G = this.guild, J = journal(G), B = [], TQ = ((G.life || {}).quests || []).filter(q => q.state === 'open');
+    const head = (t, sub) => B.push({h: 16, draw: by => { T(g, t, x + 10, by + 3, GOLD); if (sub) T(g, sub, x + 16 + textWidth(t), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+    head('OPEN QUESTS', J.open.length + TQ.length ? `${J.open.length + TQ.length} under way` : 'none yet');
+    for (const q of J.open){ const tl = wrap(q.title, w - 40 - textWidth(`${q.step} OF ${q.of}`)), nl = wrap(q.now, w - 28), wl = wrap(`${q.where ? q.where + '. ' : ''}${q.taken ? 'The Steward follows it.' : 'The Steward leaves it to you: send the Company there.'}`, w - 28);
+      B.push({h: 14 + tl.length*10 + nl.length*10 + wl.length*10 + 8, draw: by => { g.fillStyle = q.kind === 'main' ? '#2a2418' : '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + wl.length*10 + 6);
+        T(g, KIND_WORD[q.kind], x + 14, by + 3, q.kind === 'main' ? GOLD : FAINT); T(g, `${q.step} OF ${q.of}`, x + w - 14, by + 3, DIM, 'right');
+        tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, q.kind === 'main' ? GOLD : CREAM)); const y1 = by + 13 + tl.length*10;
+        nl.forEach((l, i) => T(g, l, x + 14, y1 + i*10, CREAM)); wl.forEach((l, i) => T(g, l, x + 14, y1 + nl.length*10 + i*10, FAINT)); }}); }
+    for (const q of TQ){ const tl = wrap(`${q.name}`, w - 28), nl = wrap(q.text || '', w - 28);
+      B.push({h: 14 + tl.length*10 + nl.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + 4);
+        T(g, 'A TOWN QUEST', x + 14, by + 3, FAINT); tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, CREAM)); nl.forEach((l, i) => T(g, l, x + 14, by + 13 + tl.length*10 + i*10, DIM)); }}); }
+    if (J.done.length){ head('DONE', `${J.done.length}`);
+      for (const q of J.done){ const tl = wrap(q.end.startsWith(q.title) ? q.end : `${q.title}: ${q.end}`, w - 28); B.push({h: tl.length*10 + 4, draw: by => tl.forEach((l, i) => T(g, l, x + 14, by + i*10, i ? FAINT : DIM))}); } }
+    this.pagedBlocks(g, 'journal', B, x, y, w, y + h - 8);
+  }
   guildScreen(g, run, x, y, w, h, closeBtn){
     const G = this.guild, C = G.charter, save = () => { this.onGuild && this.onGuild(); };
     const para = (text, px, py, pw, col) => { const lines = wrap(text, pw); lines.forEach((l, i) => T(g, l, px, py + i*10, col || DIM)); return py + lines.length*10; };
@@ -324,11 +342,12 @@ export class Hud {
     const ps = nx && provingSite(ri + 1), req = nx ? wrap(`Rank ${nx[0]} needs ${Math.max(0, nx[1] - R.renown).toLocaleString('en')} more renown${ps && R.sites[ps.id] && R.sites[ps.id].clears ? '' : ` and a clear of ${ps.name}`}. Tap the rank for more.`, w - 20) : wrap('The guild holds the highest rank.', w - 20);
     if (nx){ const lo = RANKS[ri][1], v = Math.min(1, (R.renown - lo) / (nx[1] - lo)); g.fillStyle = '#121018'; g.fillRect(x + 10, y + 32, w - 20, 4); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, y + 33, Math.round((w - 22)*v), 2); }
     req.forEach((l, i) => T(g, l, x + 10, y + 40 + i*10, FAINT)); const oy = 30 + req.length*10;
-    const m = this.modal, tab = m.tab || 'hall', tw = Math.floor((w - 24) / 2);
-    [['hall', 'THE HALL'], ['charter', 'THE CHARTER']].forEach(([k, nm], i) => { const bx = x + 10 + i*(tw + 4), on = tab === k;
+    const m = this.modal, tab = m.tab || 'hall', tw = Math.floor((w - 28) / 3);
+    [['hall', 'THE HALL'], ['charter', 'THE CHARTER'], ['journal', 'JOURNAL']].forEach(([k, nm], i) => { const bx = x + 10 + i*(tw + 4), on = tab === k;
       nine(g, 'plate', bx, y + 24 + oy, tw, 18, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, y + 24.5 + oy, tw - 1, 17); }
       T(g, nm, bx + tw/2, y + 30 + oy, on ? GOLD : FAINT, 'center'); this.hits.push({x: bx, y: y + 24 + oy, w: tw, h: 18, fn: () => { m.tab = k; }}); });
     if (tab === 'hall'){ this.hallTab(g, run, x, y + 48 + oy, w, h - 48 - oy, para, save); this.hits.push({x, y, w, h, fn: () => {}}); return; }
+    if (tab === 'journal'){ this.journalTab(g, x, y + 48 + oy, w, h - 48 - oy); this.hits.push({x, y, w, h, fn: () => {}}); return; }
     const B = [];
     // the guild's name: tap to change it
     const nl = wrap(G.name || 'Ironquill', w - 130);

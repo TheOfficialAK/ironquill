@@ -1,0 +1,261 @@
+/* The Events and Quest Engine, step 3 (round 2, 28 Oct): story arcs. Chains of steps across places, roads and
+   dungeons, in the journal on the Guild screen, marked on the realm map, told in the feed, and taken up by the Steward
+   by the Charter (Bold: every arc; Steady: the story, the regions, the houses and the Cult; Careful: the story only)
+   unless the player picks the Company's next stop.
+
+   The main story (the design plan's five acts, set in this realm): I The Broken Charter (Greywater), II Salt and
+   Silt (Gullhaven and Saltmere), III Under the Mountain (the Cinder Reach), IV The Withered Court (the Gloamfen and the
+   Ashen Court, where the Steward makes the pact choice by the Charter), V Ashgate (the Frostspine and the Crypt of
+   Ash). Then two regional arcs for each region, the three noble houses, the Ashen Cult, a feud with a rival guild,
+   and two personal arcs for Company heroes.
+
+   Steps: visit (the Company reaches a place), stay (hours spent in a place), clear (a contract won at a site), road
+   (something on the road in a region, told by the event director), rank (the guild's rank), allies (rival guilds won
+   round), wait (days), choice (the Steward chooses by the Charter). State: g.arcs. Seeded and deterministic. */
+import { rng, hashSeed } from './rng.js';
+import { dayNo, siteById, rankIndex, GRADES, SITES } from './realm.js';
+import { placeById } from './world.js';
+import { addRep, HOUSES } from './houses.js';
+import { shiftThreat } from './cult.js';
+
+const V = (place, text, done, fx) => ({k: 'visit', place, text, done, fx});
+const S = (place, hours, text, done, fx) => ({k: 'stay', place, hours, text, done, fx});
+const C = (site, text, done, fx) => ({k: 'clear', site, text, done, fx});
+const RD = (region, text, done, fx) => ({k: 'road', region, text, done, fx});
+const RK = (rank, text, done, fx) => ({k: 'rank', rank, text, done, fx});
+const AL = (n, text, done, fx) => ({k: 'allies', n, text, done, fx});
+const W = (days, text, done, fx) => ({k: 'wait', days, text, done, fx});
+const CH = (text, by) => ({k: 'choice', text, by});
+
+export const ARCS = [
+  // ---------------------------------------------------------------- the main story
+  {id: 'main1', kind: 'main', title: 'I · The Broken Charter', region: 'vellmarch', gr: 1, when: () => true, steps: [
+    V('town', 'Take the torn charter found in the ruined hall to the archivist at Greywater\'s temple.', 'At Greywater\'s temple the archivist reads the torn charter and goes quiet: Oswin Ironquill\'s own hand. He kept a journal, she says, and it went down into the catacombs with his last steward.'),
+    C('catacombs', 'Search the Greywater Catacombs for Oswin\'s journal.', 'In the Greywater Catacombs the Company finds a lead-bound journal in a steward\'s coffin: Oswin\'s, with its last four pages torn out.', {renown: 3}),
+    S('town', 6, 'Have the journal read at Greywater.', 'Night after night in Greywater the journal gives up its story. Oswin swore to keep the Ashgate shut. The four missing pages went to the four corners of the realm.'),
+    RK('E', 'Raise the guild to rank E, so the old houses open their doors again.', 'Rank E. The houses of the realm remember the Ironquill\'s name.')],
+    reward: {gold: 300, renown: 10}, end: 'The Broken Charter is mended, line by line. The Ironquill has a purpose again.'},
+  {id: 'main2', kind: 'main', title: 'II · Salt and Silt', region: 'heartland', gr: 2, after: 'main1', steps: [
+    V('gullhaven', 'Follow a rumour of drowned bells to Gullhaven on the coast.', 'In Gullhaven the fishermen say the drowned bells ring under the water at the full moon, and the men who listen do not come home.'),
+    C('bell', 'Silence the Drowned Bell Crypt.', 'The Company silences the drowned bell. Beneath it, wrapped in oilcloth, lies the first of Oswin\'s missing pages.', {renown: 5}),
+    V('saltmere', 'Bring word of the drowned cult to House Ashcombe in Saltmere.', 'House Ashcombe hears the Company out in Saltmere. The rival guild Blackhorn, they say, has been paid to look the other way.', {rep: ['ashcombe', 20]}),
+    C('blackwater', 'Break the drowned cult\'s shrine in the Blackwater Sepulchre.', 'The drowned cult\'s shrine in the Blackwater Sepulchre is broken and its moon-water drains into the fen.', {cult: -5})],
+    reward: {gold: 600, renown: 25}, end: 'Salt and Silt: the drowned cult is scattered, and one page of four is home.'},
+  {id: 'main3', kind: 'main', title: 'III · Under the Mountain', region: 'cinder', gr: 4, after: 'main2', steps: [
+    V('cinderhold', 'Go to Cinderhold, where the miners speak of a warm wind rising from below.', 'In Cinderhold the miners will not go below the ninth level. The wind from the deep shafts is warm, they say, and it smells of rain on hot stone.'),
+    C('emberdeep', 'Go down the Emberdeep Mine.', 'Deep in Emberdeep the rock is warm as skin. One of the Company comes back up quieter than they went down.', {touch: 1}),
+    RD('cinder', 'Cross the Cinder Reach with the warm wind at your backs.', 'On the road across the Cinder Reach, {hero} wakes the Company in the night, sure they heard the gate breathe.'),
+    C('slagkings', 'Clear the Hall of the Slag Kings for the second page.', 'In the Hall of the Slag Kings the second page waits on an anvil that has not cooled in two hundred years.', {renown: 10})],
+    reward: {gold: 1000, renown: 40}, end: 'Under the Mountain: the Hollow is growing, and the guild knows it now.'},
+  {id: 'main4', kind: 'main', title: 'IV · The Withered Court', region: 'gloamfen', gr: 5, after: 'main3', steps: [
+    V('reedmarsh', 'Go to Reedmarsh, where the stilt-folk keep the old court\'s records.', 'The stilt-folk of Reedmarsh keep a tally of the old court in knotted cords. One knot is for Oswin, and it is black.'),
+    C('mirefane', 'Find the way to the court through the Mire Fane.', 'Beyond the Mire Fane a causeway of white stone runs west, overgrown and unbroken.'),
+    C('ashencourt', 'Read the third page in the Ashen Court.', 'In the Ashen Court the third page tells the truth: Oswin never sealed the gate. He made a pact with what lies beneath it.', {renown: 15}),
+    CH('Decide what the guild does with Oswin\'s pact.', {
+      Bold: {text: 'The Steward decides for the guild: the pact will be broken by force. The Cult loses its master\'s favour, and the houses mutter at the guild\'s pride.', fx: {cult: -15, repAll: -5}},
+      Steady: {text: 'The Steward decides for the guild: the pact stays secret until the gate can be faced. Nothing changes, yet.', fx: {renown: 10}},
+      Careful: {text: 'The Steward decides for the guild: the pact will be renewed and the seal made fast. The houses are relieved; the Cult is not.', fx: {cult: -8, repAll: 8}}})],
+    reward: {gold: 1600, renown: 60}, end: 'The Withered Court: the founder\'s secret is the guild\'s now.'},
+  {id: 'main5', kind: 'main', title: 'V · Ashgate', region: 'frostspine', gr: 7, after: 'main4', steps: [
+    C('oswin', 'Open Oswin\'s Tomb and recover Kingsbane.', 'Oswin\'s Tomb gives up Kingsbane, the blade he carried to the gate, and the last line of his journal: forgive me.', {renown: 20}),
+    C('frostvault', 'Take the fourth page from the Frost Vault.', 'The fourth page lies frozen into the floor of the Frost Vault. With it the journal is whole, and so is the way to the Ash King.', {renown: 20}),
+    AL(3, 'Win three rival guilds round to stand with the Ironquill at the Ashgate.', 'Three rival guilds swear to stand with the Ironquill when it goes down to the Ashgate.'),
+    C('ash', 'The Crypt of Ash: the Deathmark battle against the Ash King.', 'The Ash King falls in the Crypt of Ash. The Ashgate is shut, and this time no pact holds it.', {renown: 50, cult: -30})],
+    reward: {gold: 5000, renown: 200, mainDone: 1}, end: 'Ashgate. The story of the Ironquill\'s oath is told. The Unending begins.'},
+
+  // ---------------------------------------------------------------- the regions, two each
+  {id: 'v_millers', kind: 'region', title: 'The Miller\'s Ghost', region: 'vellmarch', gr: 1, steps: [
+    V('millbrook', 'Millbrook\'s miller swears the barrow behind his mill walks at night. Go and hear him out.', 'The miller of Millbrook shows the Company the footprints: bare, cold, and going into the barrow, never out.'),
+    C('millers', 'Clear Miller\'s Barrow.', 'Miller\'s Barrow is quiet. Under the mound the Company finds the miller\'s grandfather, who was never buried there.'),
+    S('millbrook', 3, 'Bring the bones back to Millbrook for burial.', 'Millbrook buries the miller\'s grandfather properly. The whole village turns out, and the guild is thanked by name.', {regard: ['millbrook', 10]})],
+    reward: {gold: 80, renown: 3}, end: 'The Miller\'s Ghost walks no more.'},
+  {id: 'v_roots', kind: 'region', title: 'Roots in the Crypt', region: 'vellmarch', gr: 1, steps: [
+    RD('vellmarch', 'Ask on the Vellmarch roads about the woodcutters who went missing near Hollow Oak.', 'A woodcutter on the road tells {hero} the old oak has roots that move, and that his brother went to look.'),
+    C('hollowoak', 'Clear the Hollow Oak Tomb.', 'In the Hollow Oak Tomb the roots have grown through the coffins. The brother is alive, just, wound in them like a fly in silk.'),
+    V('town', 'Bring the woodcutter\'s brother home to Greywater.', 'The woodcutter\'s brother walks into Greywater on his own feet. His family will not hear of the guild paying for anything for a month.', {regard: ['town', 8]})],
+    reward: {gold: 100, renown: 4}, end: 'Roots in the Crypt: the woods of Vellmarch are a little safer.'},
+  {id: 'h_kingsroad', kind: 'region', title: 'The Kingsroad Toll', region: 'heartland', gr: 2, steps: [
+    V('thornby', 'Thornby\'s carters say the dead are taking a toll on the Kingsroad. Hear them out.', 'In Thornby the carters show the Company a cart with its horses gone and its driver\'s coins laid in a neat row on the seat.'),
+    C('kingsroad', 'Clear the Kingsroad Catacomb.', 'The Kingsroad Catacomb is cleared. Its toll-taker was a dead man still collecting for a king two hundred years gone.'),
+    V('highmoor', 'Report to House Varrow in Highmoor.', 'House Varrow pays the guild for the Kingsroad and asks to be remembered to it.', {rep: ['varrow', 20]})],
+    reward: {gold: 250, renown: 8}, end: 'The Kingsroad Toll is paid in full.'},
+  {id: 'h_under', kind: 'region', title: 'Under Highmoor', region: 'heartland', gr: 4, steps: [
+    V('highmoor', 'Highmoor\'s cellars are flooding with something that is not water. Go to the capital.', 'In Highmoor the city watch shows the Company a cellar where the floor breathes.'),
+    C('highvault', 'Clear the Highmoor Undervault.', 'The Highmoor Undervault is cleared. The breathing stops.'),
+    S('highmoor', 4, 'Stay in Highmoor while the city counts its debts.', 'Highmoor\'s council thanks the guild in the square, at length.', {renown: 6})],
+    reward: {gold: 500, renown: 12}, end: 'The capital sleeps easier.'},
+  {id: 'f_debt', kind: 'region', title: 'The Stilt-Folk\'s Debt', region: 'gloamfen', gr: 3, steps: [
+    V('reedmarsh', 'The stilt-folk of Reedmarsh have a debt to settle with the dead. Go and ask.', 'The elders of Reedmarsh owe a debt to their drowned, they say, and the drowned have come to collect.'),
+    C('reedcrypt', 'Clear the Reedmarsh Crypt.', 'The Reedmarsh Crypt is quiet. The drowned are paid in the only coin they took.'),
+    RD('gloamfen', 'Take the stilt-folk\'s thanks out along the fen roads.', 'On the fen road a stilt-folk boatman ferries the Company for nothing and will not say why. {hero} thinks they know.')],
+    reward: {gold: 300, renown: 8}, end: 'The stilt-folk\'s debt is settled.'},
+  {id: 'f_bells', kind: 'region', title: 'The Quiet Bells', region: 'gloamfen', gr: 5, steps: [
+    V('fenwick', 'Fenwick has not heard its church bells in a month, though they still swing. Go and see.', 'In Fenwick the bells swing on their ropes and make no sound at all.'),
+    C('quietbells', 'Clear the Quiet Bells.', 'In the Quiet Bells the Company finds every sound the town has lost, kept in jars.'),
+    V('reedmarsh', 'Carry word of the bells to Reedmarsh.', 'Reedmarsh hears Fenwick\'s bells ring out across the fen for the first time in a month.', {regard: ['reedmarsh', 6]})],
+    reward: {gold: 650, renown: 14}, end: 'The bells of Fenwick ring again.'},
+  {id: 'c_shift', kind: 'region', title: 'Ashby\'s Lost Shift', region: 'cinder', gr: 4, steps: [
+    V('ashby', 'A whole shift of Ashby\'s miners went into the Cinderfield and did not come out. Go to Ashby.', 'The women of Ashby show the Company the tally board: twelve names, chalked in, never chalked out.'),
+    C('cinderfield', 'Clear the Cinderfield Mausoleum.', 'In the Cinderfield Mausoleum the Company finds the lost shift, alive behind a fall of rock, singing to keep their spirits up.'),
+    V('cinderhold', 'Report the rescue in Cinderhold.', 'Cinderhold\'s mine-masters pay the guild in gold and in the promise of a free forge.', {gold: 200})],
+    reward: {gold: 500, renown: 12}, end: 'Ashby\'s lost shift comes home.'},
+  {id: 'c_pyre', kind: 'region', title: 'The Black Pyre', region: 'cinder', gr: 7, steps: [
+    RD('cinder', 'Follow the black smoke on the Cinder Reach roads.', 'On the road across the Reach, {hero} sees the smoke of the Black Pyre standing straight up into still air.'),
+    C('blackpyre', 'Put out the Black Pyre.', 'The Black Pyre is out. Its ash is still warm, and in it is a crown.'),
+    V('cinderhold', 'Bring the ash-crown to Cinderhold.', 'Cinderhold\'s smiths melt the ash-crown down in front of the whole town.', {renown: 10})],
+    reward: {gold: 1500, renown: 30}, end: 'The Black Pyre burns no more.'},
+  {id: 's_rime', kind: 'region', title: 'The Barrow-Kings of Rimehold', region: 'frostspine', gr: 6, steps: [
+    V('coldwater', 'Coldwater\'s herders say the barrow-kings ride on stormy nights. Go up to Coldwater.', 'In Coldwater the herders count their goats every morning, and every stormy morning there are fewer.'),
+    C('rimehold', 'Clear the Rimehold Barrows.', 'The barrow-kings of Rimehold lie down again under the snow.'),
+    V('hrimgard', 'Carry the news to Hrimgard.', 'Hrimgard\'s jarl drinks to the guild from a horn as long as a sword.', {rep: ['morrandt', 15]})],
+    reward: {gold: 1000, renown: 20}, end: 'Rimehold\'s barrow-kings are at rest.'},
+  {id: 's_veil', kind: 'region', title: 'Beyond the White Veil', region: 'frostspine', gr: 7, steps: [
+    V('hrimgard', 'Hrimgard\'s skalds sing of a hall beyond the White Veil. Go to Hrimgard.', 'Hrimgard\'s oldest skald sings the Company the way through the White Veil, verse by verse.'),
+    C('whiteveil', 'Pass through the White Veil.', 'Beyond the White Veil the Company finds the hall from the song, and the song was true.'),
+    RD('frostspine', 'Come down from the heights.', 'On the long road down from the Frostspine, {hero} hums the skald\'s song and the others take it up.', {mood: .1})],
+    reward: {gold: 1500, renown: 30}, end: 'The song of the White Veil has a new verse, about the guild.'},
+
+  // ---------------------------------------------------------------- the noble houses
+  {id: 'house_varrow', kind: 'house', title: 'A Varrow Wedding', region: 'heartland', gr: 3, steps: [
+    V('highmoor', 'House Varrow asks the guild to guard a wedding in Highmoor.', 'House Varrow\'s steward shows the Company the guest list, and the three names on it nobody invited.'),
+    C('barrowdown', 'Clear the Barrow Downs, where the uninvited guests are hiding.', 'On the Barrow Downs the uninvited guests are found, and they will not be coming to the wedding.'),
+    S('highmoor', 4, 'Stand guard at the wedding.', 'The Varrow wedding goes off without a single knife drawn. The bride dances with {hero}.', {rep: ['varrow', 40]})],
+    reward: {gold: 400, renown: 8}, end: 'House Varrow will not forget the wedding.'},
+  {id: 'house_ashcombe', kind: 'house', title: 'Saint Orra\'s Bones', region: 'heartland', gr: 4, steps: [
+    V('saltmere', 'House Ashcombe in Saltmere wants a saint\'s relic brought home.', 'House Ashcombe\'s lady shows the Company an empty reliquary and a map with a cross on it.'),
+    C('orra', 'Recover Saint Orra\'s bones from the Reliquary.', 'Saint Orra\'s bones are recovered from her Reliquary, wrapped in her own banner.'),
+    RD('heartland', 'Carry the bones back by road.', 'On the road the pilgrims gather behind the Company in a long line, singing. {hero} carries the reliquary the whole way.', {rep: ['ashcombe', 40]})],
+    reward: {gold: 600, renown: 10}, end: 'Saint Orra is home in Saltmere.'},
+  {id: 'house_morrandt', kind: 'house', title: 'The Tallow-gold Debt', region: 'frostspine', gr: 6, steps: [
+    V('hrimgard', 'House Morrandt\'s factor in Hrimgard has a debt to collect from the dead.', 'Morrandt\'s factor shows the Company a ledger two centuries old, and one entry still unpaid.'),
+    C('tallow', 'Collect the debt from the Tallow-gold Vaults.', 'The Tallow-gold Vaults pay their debt in full, in gold that is still warm.'),
+    W(2, 'Wait while House Morrandt counts it.', 'House Morrandt counts the tallow-gold twice and pays the guild its share.', {rep: ['morrandt', 40]})],
+    reward: {gold: 1200, renown: 15}, end: 'The Tallow-gold debt is paid.'},
+
+  // ---------------------------------------------------------------- the Cult, a rival, the Company's own
+  {id: 'cult_preacher', kind: 'cult', title: 'The Ash Preacher', region: null, gr: 4, when: g => ((g.realm.cult || {}).threat || 0) >= 50, steps: [
+    V('town', 'The Ash Preacher has been seen in Greywater\'s lanes. Go and find out where he sleeps.', 'In Greywater a beggar points the Company to a door in the lanes with ash on its step.'),
+    RD(null, 'Follow the preacher\'s trail out of town.', 'On the road {hero} finds the preacher\'s trail: ash handprints on every milestone, pointing east.'),
+    C('sixthdawn', 'Corner the Ash Preacher in the Sixth Dawn Sepulchre.', 'The Ash Preacher is cornered in the Sixth Dawn Sepulchre and preaches no more.', {cult: -15})],
+    reward: {gold: 700, renown: 15}, end: 'The Ash Preacher is silenced.'},
+  {id: 'rival_feud', kind: 'rival', title: 'A Feud', region: null, gr: 3, when: g => ((g.realm.rivals || {}).list || []).some(q => q.alive && (q.stand || 0) <= -30), steps: [
+    RD(null, 'A rival guild has sworn to break the Ironquill. Watch the roads.', 'On the road heroes of {rival} are waiting. Words are said that cannot be taken back.'),
+    C('lowkings', 'Beat {rival} to the Low Kings\' Rest.', 'The Company clears the Low Kings\' Rest a day before {rival} arrives to find it empty.', {stand: -10, renown: 8}),
+    AL(1, 'Win one rival guild\'s friendship, to show the realm the Ironquill is not alone.', 'Another guild stands with the Ironquill, and {rival} finds itself short of friends.')],
+    reward: {gold: 500, renown: 15}, end: 'The feud is settled, for now.'},
+  {id: 'own_touched', kind: 'personal', title: 'The Touched One', region: 'cinder', gr: 5, when: g => !!(g.arcs && g.arcs.touched && g.heroes[g.arcs.touched]), steps: [
+    W(3, '{touched} has been strange since Emberdeep. Watch them.', '{touched} talks in their sleep in a language nobody knows.'),
+    C('hollowmere', 'Take {touched} down Hollowmere Deep, where the Hollow is close to the surface.', 'In Hollowmere Deep {touched} walks straight to a wall, puts a hand on it, and the wall opens.'),
+    V('reedmarsh', 'Have {touched} seen by the stilt-folk\'s wise women in Reedmarsh.', 'The wise women of Reedmarsh look at {touched} for a long time and say it is a gift, of sorts.', {heroMood: .15})],
+    reward: {gold: 800, renown: 15}, end: '{touched} carries the Hollow\'s mark, and with it a sense for where the dungeons grow.'},
+  {id: 'own_debts', kind: 'personal', title: 'Old Debts', region: 'heartland', gr: 2, when: g => !!heroWith(g, ['greedy', 'proud', 'lucky']), steps: [
+    V('saltmere', '{own} owes money to the wrong people in Saltmere. Go and settle it.', 'In Saltmere a moneylender with gold teeth reads out what {own} owes, with interest, and laughs.'),
+    S('saltmere', 3, 'Settle {own}\'s debt.', 'The debt is settled, partly in coin and partly in a favour {own} will not talk about.', {gold: -50, heroMood: .1})],
+    reward: {renown: 3}, end: '{own} is out of debt, and swears never again.'}
+];
+const ARC = Object.fromEntries(ARCS.map(a => [a.id, a]));
+export const arcById = id => ARC[id];
+function heroWith(g, traits){ const C0 = ((g.company || {}).members || []).filter(n => g.heroes[n]); return C0.find(n => (g.heroes[n].traits || []).some(t => traits.includes(t))) || null; }
+
+/* ---------------------------------------------------------------- state */
+export function fixArcs(g){ const A = g.arcs || (g.arcs = {}); for (const [k, v] of Object.entries({on: {}, done: {}, choices: {}, lastStart: -9, touched: null})) if (A[k] === undefined) A[k] = v; return A; }
+const feed = (g, text, o) => { const R = g.realm; if (!R) return; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
+const coLevel = g => { const M = ((g.company || {}).members || []).filter(n => g.heroes[n]); return M.length ? M.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / M.length : 1; };
+const takes = (g, a) => { const t = (g.charter || {}).temperament || 'Steady'; return a.kind === 'main' || t === 'Bold' || (t === 'Steady' && a.kind !== 'rival' && a.kind !== 'personal'); };
+/* fill a line's names: the arc's own hero, the touched one, a rival */
+function words(g, a, st, text, extra){ const M = ((g.company || {}).members || []).filter(n => g.heroes[n]), v = Object.assign({touched: g.arcs.touched || 'one of the Company', own: (st && st.own) || 'one of the Company', rival: (st && st.rival) || 'a rival guild', hero: M[0] || 'one of the Company'}, extra || {});
+  return String(text).replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m); }
+
+/* the step an active arc is on */
+export const stepOf = (g, id) => { const st = fixArcs(g).on[id], a = ARC[id]; return st && a ? a.steps[st.step] : null; };
+function start(g, a, r){
+  const A = fixArcs(g), st = {step: 0, since: dayNo(g), hours: 0};
+  if (a.id === 'own_debts') st.own = heroWith(g, ['greedy', 'proud', 'lucky']);
+  if (a.id === 'rival_feud'){ const q = ((g.realm.rivals || {}).list || []).filter(x => x.alive && (x.stand || 0) <= -30).sort((x, y) => (x.stand || 0) - (y.stand || 0))[0]; if (q){ st.rival = q.name; st.rivalId = q.id; } }
+  A.on[a.id] = st; A.lastStart = dayNo(g);
+  feed(g, a.kind === 'main' ? `The story goes on: ${a.title}. ${words(g, a, st, a.steps[0].text)}` : `A new quest for the journal: "${a.title}". ${words(g, a, st, a.steps[0].text)}`, {good: true, quest: a.id});
+  begin(g, a);
+}
+/* a step that settles itself as soon as it comes up (a rank already held, a choice) */
+function begin(g, a){ const s = stepOf(g, a.id); if (!s) return;
+  if (s.k === 'rank' && rankIndex(g.realm.rank) >= rankIndex(s.rank)) advance(g, a.id);
+  else if (s.k === 'choice'){ const t = (g.charter || {}).temperament || 'Steady', ch = s.by[t] || s.by.Steady; fixArcs(g).choices[a.id] = t; feed(g, ch.text, {quest: a.id}); applyFx(g, ch.fx, a); advance(g, a.id, true); } }
+function applyFx(g, fx, a, st, hero){
+  if (!fx) return; const R = g.realm, A = fixArcs(g), mul = 1 + Math.max(0, rankIndex(R.rank))*.25;
+  if (fx.gold) g.gold = Math.max(0, g.gold + Math.round(fx.gold*(fx.gold > 0 ? mul : 1)));
+  if (fx.renown) R.renown = (R.renown || 0) + fx.renown;
+  if (fx.rep) addRep(g, fx.rep[0], fx.rep[1], 'quest');
+  if (fx.repAll) for (const k of Object.keys(HOUSES)) addRep(g, k, fx.repAll, 'quest');
+  if (fx.cult) shiftThreat(g, fx.cult, 'quest');
+  if (fx.regard && g.life && g.life.places){ const rec = g.life.places[fx.regard[0]]; if (rec) rec.regard = Math.max(-50, Math.min(100, rec.regard + fx.regard[1])); }
+  if (fx.mood) for (const n of ((g.company || {}).members || [])) if (g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + fx.mood);
+  if (fx.heroMood){ const n = (st && st.own) || A.touched; if (n && g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + fx.heroMood); }
+  if (fx.stand && st && st.rivalId){ const q = ((R.rivals || {}).list || []).find(x => x.id === st.rivalId); if (q) q.stand = Math.max(-100, (q.stand || 0) + fx.stand); }
+  if (fx.touch){ const M = ((g.company || {}).members || []).filter(n => g.heroes[n]); if (M.length && !A.touched){ const r = rng(hashSeed('touched', g.realm.seed)); A.touched = M[Math.floor(r()*M.length)]; } }
+  if (fx.mainDone) A.mainDone = dayNo(g);
+}
+/* move an arc on a step; told already when quiet */
+function advance(g, id, quiet, extra){
+  const A = fixArcs(g), st = A.on[id], a = ARC[id]; if (!st || !a) return; const s = a.steps[st.step];
+  if (!quiet && s.done) feed(g, words(g, a, st, s.done, extra), {good: true, quest: id});
+  if (!quiet || s.k !== 'choice') applyFx(g, s.fx, a, st);
+  st.step++; st.since = dayNo(g); st.hours = 0;
+  if (st.step >= a.steps.length){ delete A.on[id]; A.done[id] = dayNo(g); applyFx(g, a.reward, a, st); feed(g, `Quest done: "${a.title}". ${words(g, a, st, a.end)}`, {good: true, quest: id}); return; }
+  begin(g, a);
+}
+
+/* ---------------------------------------------------------------- the day: new arcs, ranks, allies, waiting */
+export function arcDay(g){
+  if (!g.realm || !g.heroes) return; const A = fixArcs(g), day = dayNo(g), r = rng(hashSeed('arcday', g.realm.seed, day)), lv = coLevel(g);
+  // the main story: the next act opens when the last is done and the Company is ready for its grade
+  for (const a of ARCS) if (a.kind === 'main' && !A.on[a.id] && !A.done[a.id] && (!a.after || A.done[a.after]) && lv >= GRADES[a.gr].lv[0] - 2){ start(g, a, r); break; }
+  // side arcs: one at a time comes up, a few days apart, at most three open, at the right level
+  const side = Object.keys(A.on).filter(id => ARC[id].kind !== 'main').length;
+  if (side < 3 && day - A.lastStart >= 2 && r() < .35){
+    const ok = ARCS.filter(a => a.kind !== 'main' && !A.on[a.id] && !A.done[a.id] && lv >= GRADES[a.gr].lv[0] - 2 && lv <= GRADES[a.gr].lv[1] + 25 && (!a.when || a.when(g)));
+    if (ok.length){ const a = ok[Math.floor(r()*ok.length)]; start(g, a, r); } }
+  for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (!s) continue; const st = A.on[id];
+    if (s.k === 'rank' && rankIndex(g.realm.rank) >= rankIndex(s.rank)) advance(g, id);
+    else if (s.k === 'allies' && ((g.realm.rivals || {}).list || []).filter(q => q.alive && (q.stand || 0) >= 25).length >= s.n) advance(g, id);
+    else if (s.k === 'wait' && day - st.since >= s.days) advance(g, id); }
+}
+/* each hour the Company is in a place: visits and stays */
+export function arcHour(g, place){
+  const A = fixArcs(g); for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (!s || s.place !== place) continue;
+    if (s.k === 'visit') advance(g, id);
+    else if (s.k === 'stay' && ++A.on[id].hours >= s.hours) advance(g, id); }
+}
+/* after a Company contract */
+export function arcAfterContract(g, siteId, won){
+  if (!won) return; const A = fixArcs(g); for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (s && s.k === 'clear' && s.site === siteId) advance(g, id); }
+}
+/* on the road: an arc's road step in this region, for the event director to tell (sim/events.js) */
+export function arcRoad(g, region){
+  const A = fixArcs(g); for (const id of Object.keys(A.on)){ const s = stepOf(g, id), a = ARC[id]; if (s && s.k === 'road' && (!s.region || s.region === region) && takes(g, a)) return {id, say: 'Did you hear that?'}; }
+  return null;
+}
+export function arcRoadDone(g, id, hero){ const s = stepOf(g, id); if (s && s.k === 'road') advance(g, id, false, {hero: hero || 'one of the Company'}); }
+
+/* ---------------------------------------------------------------- for the Steward, the map and the journal */
+/* the sites the open arcs want cleared, that the Charter lets the Steward take up */
+export function arcSites(g){ const A = fixArcs(g), out = []; const order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
+  for (const id of order){ const s = stepOf(g, id); if (s && s.k === 'clear' && takes(g, ARC[id]) && siteById(s.site)) out.push(s.site); } return out; }
+/* a place an open arc wants the Company to go to next, if the Charter takes it up */
+export function arcVisit(g, here){ const A = fixArcs(g), order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
+  for (const id of order){ const s = stepOf(g, id), a = ARC[id]; if (!s || (s.k !== 'visit' && s.k !== 'stay') || !takes(g, a) || !placeById(s.place) || s.place === here) continue;
+    return {place: s.place, why: `for "${a.title}"`}; }
+  return null; }
+/* the realm map's quest marks: [{id, arc, title, main}] where id is a place or a site */
+export function arcMarks(g){ const A = fixArcs(g), out = []; for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (!s) continue; const where = s.place || s.site; if (where) out.push({id: where, arc: id, title: ARC[id].title, main: ARC[id].kind === 'main'}); } return out; }
+/* the journal: open arcs (the story first) and those done, with the step now and where */
+export function journal(g){
+  const A = fixArcs(g), open = [], done = [];
+  for (const [id, st] of Object.entries(A.on)){ const a = ARC[id], s = a.steps[st.step]; if (!s) continue;
+    const where = s.place ? (placeById(s.place) || {}).name : s.site ? (siteById(s.site) || {}).name : s.region ? s.region : null;
+    open.push({id, kind: a.kind, title: a.title, step: st.step + 1, of: a.steps.length, now: words(g, a, st, s.text), where, taken: takes(g, a)}); }
+  for (const [id, day] of Object.entries(A.done)){ const a = ARC[id]; if (a) done.push({id, kind: a.kind, title: a.title, day, end: words(g, a, null, a.end)}); }
+  const rank = k => ({main: 0, region: 1, house: 2, cult: 3, rival: 4, personal: 5})[k];
+  open.sort((x, y) => rank(x.kind) - rank(y.kind)); done.sort((x, y) => y.day - x.day);
+  return {open, done, choices: A.choices, mainDone: A.mainDone || null};
+}
+export const KIND_WORD = {main: 'THE STORY', region: 'REGION', house: 'NOBLE HOUSE', cult: 'THE CULT', rival: 'RIVALS', personal: 'THE COMPANY'};

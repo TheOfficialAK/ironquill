@@ -23,6 +23,7 @@
    for the guild, and quests: chains of steps across people, places and dungeons (QUESTS, 12 kinds), a few with rare
    rewards, never certain. Once a day, the people of every place the guild knows get on with their own lives (trade,
    gossip, quarrels, courtship, weddings, thefts, festivals, illness), which moves prices, regard and rumours. */
+import { arcHour } from './arcs.js';
 import { streetEvent as evStreet, townEvent as evTown, TOWN_TITLE } from './events.js';
 import { rng, hashSeed } from './rng.js';
 import { PLACES, placeById, SERVICES, REGIONS } from './world.js';
@@ -558,6 +559,7 @@ export function lifeHour(g){
     const recent = ((cur && cur.recent) || []).concat(a.id).slice(-3);
     L.acts[name] = {id: a.id, title: a.title, service: at, npc: npc ? npc.id : null, say, until: H + dur, from: H, place, recent}; }
   evStreet(g, L, place, H, party, K());
+  arcHour(g, place);      // story arcs: visits and stays (sim/arcs.js)
 }
 function beginStay(g, L, place, H){
   if (L.place) endStay(g, L, H);

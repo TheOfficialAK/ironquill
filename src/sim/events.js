@@ -21,6 +21,7 @@ import { roadMult, shiftThreat } from './cult.js';
 import { HOUSES, addRep } from './houses.js';
 import { offerMaster } from './forge.js';
 import { gainBook } from './skills.js';
+import { arcRoad, arcRoadDone } from './arcs.js';
 import { traitsOf } from './people.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -260,7 +261,9 @@ export function roadEvents(g, dest, leg, party){
   const c = ctxOf(g, 'road', {terrain: site ? site.terrain : null, region: P ? P.region : site ? regionNear(site) : null, party: (party || Object.keys(g.heroes)).filter(n => g.heroes[n])});
   const T = c.D.tension, chance = clamp((.5 + T.road*.25)*phase(g), .25, .92), out = [];
   const add = e => { mark(c, e); c.hero = null; const res = resolve(c, e, r); out.push({id: e.id, at: .2 + r()*.6, res, detour: (res.fx && res.fx.detour) || 0}); };
-  if (r() < chance){ const e = choose(c, r); if (e) add(e); }
+  const arc = arcRoad(g, c.region);      // a story arc's road step comes first (sim/arcs.js)
+  if (arc){ out.push({id: 'arc:' + arc.id, at: .3 + r()*.4, res: {text: '', fx: {}, luck: 1, hero: c.party.length ? pick(r, c.party) : null, say: arc.say}, detour: 0}); }
+  else if (r() < chance){ const e = choose(c, r); if (e) add(e); }
   if (out.length && r() < .22*phase(g)){ const e = choose(c, r); if (e && e.id !== out[0].id) add(e); }
   T.road = out.length ? 0 : Math.min(3, T.road + 1);
   return out.sort((a, b) => a.at - b.at);
@@ -268,6 +271,7 @@ export function roadEvents(g, dest, leg, party){
 function regionNear(site){ let best = null, bd = 1e9; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(site.x - R.at[0], site.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 /* a road event happening, part way along: effects on the trip (T.mods), the party and the guild; returns the feed line */
 export function fireRoad(g, T, e){
+  if (String(e.id || '').startsWith('arc:')){ arcRoadDone(g, e.id.slice(4), (e.res || {}).hero); T.lastEvent = {text: (e.res || {}).say || '', at: g.clock}; return null; }
   const E = eventById(e.id || e.k); if (!E) return null;
   const site = T.kind === 'move' ? null : siteById(T.site), destName = T.kind === 'move' ? (placeById(T.dest) || {}).name || 'the hall' : site.name, grade = site ? site.grade : 1;
   const P = T.kind === 'move' ? placeById(T.dest) : null, party = T.party.filter(n => g.heroes[n]);

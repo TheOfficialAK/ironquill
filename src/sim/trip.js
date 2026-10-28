@@ -3,6 +3,7 @@
    dungeon, makes camp and rests. A move stop (the hall or Greywater): it walks there and rests. Every step is driven by
    the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
    Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
+import { arcSites } from './arcs.js';
 import { roadEvents, fireRoad } from './events.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
@@ -119,7 +120,7 @@ export function tripStep(g){
     // a contract: the player's site, or the Steward's pick for the party's level
     const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
-    const qsite = dest ? null : questSites(g).map(siteById).find(q => q && !blocked(g, q) && Math.abs(siteLevel(g, q) - lv) <= 6);
+    const qsite = dest ? null : arcSites(g).concat(questSites(g)).map(siteById).find(q => q && !blocked(g, q) && Math.abs(siteLevel(g, q) - lv) <= 6);
     const site = dest ? siteById(dest) : qsite || pickContract(g, lv, null, placePt(place));
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
     const path = withNights(pathBetween(place, site.id, g), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names);

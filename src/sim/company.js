@@ -5,6 +5,7 @@
    next stop, going home when the hall needs it, someone is hurt, or it has been out a while.
    A Company hero who is wounded stays behind to mend and the best fit hero of the guild (same class first) stands in
    until they are fit again; then the stand-in goes back to their squad. Seeded and deterministic like every trip. */
+import { arcVisit } from './arcs.js';
 import { FOUNDERS } from './people.js';
 import { injured, postBound } from './hall.js';
 import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt } from './realm.js';
@@ -134,6 +135,7 @@ export function stewardNext(g, place){
     if (mood < -.35) return {place: 'hall', why: 'the Company needs a proper rest'};
     if (C.since >= runLen) return {place: 'hall', why: 'it has been out a while'};
   }
+  const av = arcVisit(g, place); if (av) return av;      // a quest takes the Company somewhere (sim/arcs.js), as the Charter allows
   return {place: null};
 }
 export { SITES, GRADES, NODES };
