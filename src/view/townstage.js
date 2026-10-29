@@ -99,6 +99,9 @@ export class TownStage {
   outdoor(x, y){ const d = this.c.L.d, i = Math.floor(y)*d.W + Math.floor(x); return !!d.sky[i] && this.c.owner[i] < 0; }
   /* the nearest free cell to (x, y), out of doors if asked */
   near(x, y, R, out){ for (let r = 0; r <= (R || 6); r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const px = Math.floor(x) + dx + .5, py = Math.floor(y) + dy + .5; if (this.free(px, py) && (!out || this.outdoor(px, py))) return [px, py]; } return null; }
+  /* open ground near (x, y): a cell with free ground all round it, out of doors (room for people to stand round) */
+  clear(x, y, R){ let best = null, bd = 1e9; for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++){ const px = Math.floor(x) + dx + .5, py = Math.floor(y) + dy + .5, dd = Math.abs(dx) + Math.abs(dy); if (dd >= bd) continue;
+      let ok = true; for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1 && ok; i++) if (!this.free(px + i, py + j) || !this.outdoor(px + i, py + j)) ok = false; if (ok){ bd = dd; best = [px, py]; } } return best; }
   /* where a happening is: its building (by its service, else by its district), the spot in front of it */
   anchor(q){
     const c = this.c, L = c.L, bs = c.bySvc, v = q.v || 0; let b = q.svc && bs[q.svc] ? bs[q.svc][v % bs[q.svc].length] : null, at = null;
@@ -109,7 +112,7 @@ export class TownStage {
       else if (k === 'water'){ const d = L.d; let best = null, bd = 1e9; for (let i = 0; i < d.W*d.H; i += 3) if (d.tiles[i] === T.WATER){ const x = i % d.W + .5, y = Math.floor(i / d.W) + .5, dd = Math.abs(x - L.square[0]) + Math.abs(y - L.square[1]); if (dd < bd){ bd = dd; best = [x, y]; } } at = best; } }
     if (b) at = b.open ? (b.cells && b.cells.length ? b.cells[Math.floor(b.cells.length/2)].slice() : [b.x + b.w/2, b.y + b.h/2]) : b.out && b.out.length ? b.out[v % b.out.length].slice() : [b.x + b.w/2, b.y + b.h + .5];
     if (!at) at = L.square.slice();
-    return {b, spot: this.near(at[0], at[1], 8, true) || this.near(at[0], at[1], 8) || at};
+    return {b, spot: this.clear(at[0], at[1], 8) || this.near(at[0], at[1], 8, true) || this.near(at[0], at[1], 8) || at};
   }
   /* a door out of sight near (x, y) (a closed building's, else the gate): where a stranger steps out from */
   entry(x, y, wantOut){ const c = this.c; let best = null, bd = 1e9;
@@ -123,7 +126,7 @@ export class TownStage {
   take(A, w){ if (!w) return w; if (!w.cast){ w._sp = w.speed; w._hold = w.hold; } w.cast = A.key; A.all.add(w); this.moved.add(w); w.path = null; return w; }
   /* a stranger: steps out of a door or in at the gate */
   spawn(A, look, from, o){ const c = this.c, id = 'st_' + A.key + ':' + (A.n = (A.n || 0) + 1), [x, y] = from;
-    const w = c.walker(id, '', look ? [look] : null, x, y, Object.assign({temp: true, extra: true, role: 'common', wait: 0}, o || {})); if (!look) delete w.layers; c.walkers.set(id, w); this.take(A, w); A.temps.push(w); return w; }
+    const w = c.walker(id, '', look ? [look] : null, x, y, Object.assign({temp: true, role: 'common', wait: 0}, o || {})); if (!look) delete w.layers; c.walkers.set(id, w); this.take(A, w); A.temps.push(w); return w; }
   /* walk to (x, y): cell by cell near the camera, else simply there by the time anyone looks */
   go(w, x, y, sp){ if (!w) return; if (sp) w.speed = sp; w.goal = [x, y]; const c = this.c;
     if (Math.abs(w.x - x) + Math.abs(w.y - y) < .25){ w.path = null; return; }
@@ -285,7 +288,7 @@ STAGE.chase = {
 STAGE.fire = {
   begin(S, A, g){ const c = S.c, [ax, ay] = A.spot, small = A.ev === 'bucket';
     // the building: a house near the spot (a chimney fire wants one with a chimney)
-    const homes = c.closed.filter(b => b.out && b.out.length && b.svc === 'home' && b.spec && b.spec.kind === 'house').map(b => [b, Math.abs(b.out[0][0] - ax) + Math.abs(b.out[0][1] - ay)]).sort((p, q) => p[1] - q[1]).slice(0, 4);
+    const homes = c.closed.filter(b => b.out && b.out.length && b.svc === 'home' && b.spec && b.spec.kind === 'house').map(b => { const fo = b.out.find(o => o[1] > b.y + b.h - .5 || o[0] > b.x + b.w - .5); if (fo) b.out = [fo, ...b.out.filter(o => o !== fo)]; return [b, Math.abs(b.out[0][0] - ax) + Math.abs(b.out[0][1] - ay) + (fo ? 0 : 14)]; }).sort((p, q) => p[1] - q[1]).slice(0, 4);      // a door on the near side, so the line is seen
     const b = homes.length ? homes[(A.q.v || 0) % homes.length][0] : null; if (!b){ A.ready = false; A.dead = true; return; }
     A.house = b; const door = b.out[0]; A.focus = [door[0], door[1]];
     // the water: the nearest well, fountain, pump or trough, else the river, else the town's rain barrels
@@ -448,7 +451,7 @@ const placeProp = (S, A, type, v, x, y, w, h, R) => { for (let r = 0; r <= (R ||
 const gather = (S, A, n, x, y, r, arc) => { const ws = S.pull(A, n, x, y, {R: 24}); S.ring(A, ws, x, y, r, arc); (A.crowd = A.crowd || []).push(...ws); A.centre = A.centre || [x, y]; return ws; };
 const FRONT = [-.7, 2.3];      // a fan in front of someone (towards the viewer)
 const CROWD = {
-  preacher(S, A, g, x, y){ const p = S.spawn(A, 'tf_priest', S.entry(x, y)); A.lead = p; S.go(p, x, y, 1.2); A.focus = [x, y];
+  preacher(S, A, g, x, y){ const p = S.spawn(A, 'tf_priest', S.entry(x, y)); A.lead = p; A.waitFor = p; p.extra = false; S.go(p, x, y, 1.2); A.focus = [x, y];
     A.draws.push({x, y, dk: -.02, draw: (g2, sx, sy) => { if (!p.lift) return; const X = Math.round(sx), Y = Math.round(sy); g2.fillStyle = '#5a3a20'; g2.fillRect(X - 6, Y - 6, 12, 6); g2.fillStyle = '#7a5232'; g2.fillRect(X - 6, Y - 6, 12, 1); g2.fillStyle = '#3a2614'; g2.fillRect(X - 6, Y - 1, 12, 1); }});
     gather(S, A, 7, x, y, 2.4, FRONT); A.talk = [[() => p, PREACH, 2], [() => pick(A.crowd), AT_PREACH, 1]];
     A.tick = () => { if (!p.lift && S.there(p, .8)){ p.lift = 5; p.facing = 1; } }; },
@@ -468,15 +471,15 @@ const CROWD = {
     S.script(A, lines(S, A, g, [[1, () => S.say(kids[0], `I'm ${hName(A)}! Have at you!`)], [2.2, () => S.say(kids[1], 'You\'re dead! Fall down!')], [2, () => S.say(kids[0], 'Never! The guild never falls!')], [3, 'h', 'Keep your guard higher.'], [2, () => S.say(kids[2], 'It\'s really them! It\'s really them!')], [2.4, () => S.say(kids[0], 'Did I get it right?')], [2.2, 'h', 'Nearly. Very nearly.'], [8, () => { A.over = true; for (const w of [...A.all]) S.release(A, w); }]])); A.ready = true; },
   market(S, A, g, x, y){ A.focus = [x, y]; A.stalls = [];
     for (let i = 0; i < 4; i++){ const a = i*1.57 + .4, o = placeProp(S, A, 'stall', ((A.q.v || 0) + i) % 5, x + Math.cos(a)*3.2, y + Math.sin(a)*3.2, 2, 1, 3); if (!o) continue; o.on = false;
-      const t = S.spawn(A, pick(['tf_merchant', 'tf_farmer', 'tf_fishwife', 'tf_woman_d']), S.c.L.gate.slice()); t.exit = S.c.L.gate.slice(); const f = S.near(o.x + 1, o.y + 1.5, 2, true) || [o.x + 1, o.y + 1.5]; S.go(t, f[0], f[1], 1.5); A.stalls.push({o, t, f}); }
-    gather(S, A, 9, x, y, 2.4); A.cr = S.spawn(A, 'tf_man_c', S.entry(x, y)); S.go(A.cr, x, y, 1.3);
+      const t = S.spawn(A, pick(['tf_merchant', 'tf_farmer', 'tf_fishwife', 'tf_woman_d']), S.c.L.gate.slice(), {extra: true}); t.exit = S.c.L.gate.slice(); const f = S.near(o.x + 1, o.y + 1.5, 2, true) || [o.x + 1, o.y + 1.5]; S.go(t, f[0], f[1], 1.5); A.stalls.push({o, t, f}); }
+    gather(S, A, 9, x, y, 2.4); A.cr = S.spawn(A, 'tf_man_c', S.entry(x, y), {extra: true}); S.go(A.cr, x, y, 1.3);
     A.talk = [[() => pick(A.stalls).t, TRADE, 3], [() => pick(A.crowd), MARKET, 2], [() => A.cr, ['Market\'s open! Stalls from three valleys!', 'Fresh from the farms!', 'Mind your purses, good people!'], 1]];
     A.tick = () => { for (const s of A.stalls) if (!s.o.on && S.there(s.t, 1.5)) s.o.on = true;      // a stall goes up when its trader is there
-      if ((A.shop = (A.shop || 3) - A.dt) <= 0 && A.stalls.length){ A.shop = 2 + rnd()*3; const w = pick(A.crowd), s = pick(A.stalls); if (w && s && !w.path){ const p = S.near(s.f[0] + (rnd() - .5)*1.5, s.f[1] + .8, 2, true); if (p) S.go(w, p[0], p[1], 1.2); } } }; A.ready = true; },
+      if ((A.shop = (A.shop || 3) - A.dt) <= 0 && A.stalls.length){ A.shop = 2 + rnd()*3; const w = pick(A.crowd), s = pick(A.stalls); if (w && s && !(w.path && w.path.length)){ const p = S.near(s.f[0] + (rnd() - .5)*1.5, s.f[1] + .8, 2, true); if (p) S.go(w, p[0], p[1], 1.2); } } }; A.ready = true; },
   tourney(S, A, g, x, y){ const hs = houseOf(A.q.house), from = S.entry(x, y, 'shop'); A.focus = [x, y];
     A.k1 = S.spawn(A, 'tf_guard', from.slice()); A.k2 = S.spawn(A, 'tf_guard_b', from.slice()); A.hd = S.spawn(A, 'tf_noble_m', from.slice()); for (const w of [A.k1, A.k2, A.hd]) w.exit = from.slice();
     A.hd.hold = holdBanner(hs.cols); A.k1.banner = hs.cols; A.k2.banner = ['#3a3a48', '#c8c8d8'];
-    S.go(A.k1, x - .5, y + .5, 1.5); S.go(A.k2, x + .5, y - .5, 1.5); S.go(A.hd, x + 2, y + 1.6, 1.3); gather(S, A, 10, x, y, 2.9);
+    A.waitFor = A.k1; S.go(A.k1, x - .5, y + .5, 1.5); S.go(A.k2, x + .5, y - .5, 1.5); S.go(A.hd, x + 2, y + 1.6, 1.3); gather(S, A, 10, x, y, 2.9);
     A.talk = [[() => A.hd, [`For the honour of ${hs.name}!`, 'A hit! A clean hit!', 'Next bout! Take your places!', 'Salute your opponent!'], 1], [() => pick(A.crowd), CHEER.concat(['Huzzah!', 'Again! Again!']), 2]];
     A.tick = (dt) => { if (!S.there(A.k1, 1) || !S.there(A.k2, 1)) return; A.bt = (A.bt == null ? 2 : A.bt) - dt; if (A.bt > 0) return; A.n = (A.n || 0) + 1;
       const [p, q] = rnd() < .5 ? [A.k1, A.k2] : [A.k2, A.k1]; if (A.down){ A.down.downed = false; A.down = null; A.bt = 1.5; return; }
@@ -532,29 +535,29 @@ const CROWD = {
     A.ready = false; },
   horsefair(S, A, g, x, y){ const c = S.c, gate = c.L.gate; A.focus = [x, y]; A.rails = [];
     for (let i = 0; i < 2; i++){ const o = placeProp(S, A, 'hitchrail', 0, x - 2 + i*4, y - 1, 2, 1, 4); if (o) A.rails.push(o); }
-    A.horses = []; for (let i = 0; i < 4; i++){ const h = S.spawn(A, ['a_horse', 'a_horse_b', 'a_horse_c'][i % 3], gate.slice(), {animal: 'horse'}); h.exit = gate.slice(); h.small = false; const r = A.rails[i % Math.max(1, A.rails.length)];
+    A.horses = []; for (let i = 0; i < 4; i++){ const h = S.spawn(A, ['a_horse', 'a_horse_b', 'a_horse_c'][i % 3], gate.slice(), {animal: 'horse', extra: true}); h.exit = gate.slice(); h.small = false; const r = A.rails[i % Math.max(1, A.rails.length)];
       const p = r ? S.near(r.x + (i < 2 ? 0 : 1) + .5, r.y + 1.5, 2, true) : S.near(x + i, y + 1, 2, true); if (p) S.go(h, p[0], p[1], 1); A.horses.push(h); }
-    A.dr = [S.spawn(A, 'tf_farmer', gate.slice()), S.spawn(A, 'tf_man_b', gate.slice())]; A.dr.forEach((w, i) => { w.exit = gate.slice(); S.go(w, x - 1 + i*2.5, y + 2.2, 1.1); });
+    A.dr = [S.spawn(A, 'tf_farmer', gate.slice(), {extra: true}), S.spawn(A, 'tf_man_b', gate.slice(), {extra: true})]; A.dr.forEach((w, i) => { w.exit = gate.slice(); S.go(w, x - 1 + i*2.5, y + 2.2, 1.1); });
     gather(S, A, 8, x, y + 1, 3);
     A.talk = [[() => pick(A.dr), ['Sound in wind and limb!', 'Four years old, never been ill!', 'A mare for a lady, this one.', 'Twelve crowns, and she\'s yours.'], 2], [() => pick(A.crowd), ['Let me see her teeth.', 'Twelve? Eight, and not a penny more.', 'He\'s lame in the near hind.', 'Done!', 'Walk her up and down.'], 2]];
     A.tick = (dt) => { if ((A.trot = (A.trot || 6) - dt) <= 0){ A.trot = 6 + rnd()*5; const h = pick(A.horses), p = h && S.near(h.x + (rnd() - .5)*3, h.y + (rnd() - .5)*2, 1, true); if (p) S.go(h, p[0], p[1], .9); } }; A.ready = true; },
   recruiting(S, A, g, x, y){ const c = S.c, q = rivalOf(g, A.q.rival), H0 = q && q.heroes || [], cols = q ? q.banner.cols : ['#8a2a20', '#f2c55e'], gn = q ? q.name : 'the Free Company', gate = c.L.gate.slice(); A.focus = [x, y];
     const mk = (h, i) => { const w = S.spawn(A, null, gate.slice(), {rival: gn, cls: h ? h.cls : ['knight', 'ranger'][i], banner: cols, name: h ? h.name : ''}); w.exit = gate.slice(); return w; };
-    A.sp = mk(H0[0], 0); A.dm = mk(H0[1], 1); A.dm.hold = holdDrum; A.dm.banner = null; S.go(A.sp, x, y, 1.4); S.go(A.dm, x + .9, y - .7, 1.4);
+    A.sp = mk(H0[0], 0); A.waitFor = A.sp; A.dm = mk(H0[1], 1); A.dm.hold = holdDrum; A.dm.banner = null; S.go(A.sp, x, y, 1.4); S.go(A.dm, x + .9, y - .7, 1.4);
     gather(S, A, 7, x, y, 2.3, FRONT);
     A.talk = [[() => A.sp, [`Join ${gn}! Gold and glory!`, 'Who\'s brave enough?', 'Three meals a day and a share of the loot!', 'We march at dawn!'], 2], [() => pick(A.crowd), ['Is it dangerous?', 'My mum won\'t let me.', 'I\'ll sign!', 'What\'s the pay?', 'Not me. I\'ve seen the scars.'], 1], [() => A.dm, ['*drums*'], .5]]; A.ready = true; },
-  lanterns(S, A, g, x, y){ const c = S.c, d = c.L.d; let wat = null, bd = 1e9; for (let r = 1; r < 18 && !wat; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const X = Math.floor(x) + dx, Y = Math.floor(y) + dy; if (X < 0 || Y < 0 || X >= d.W || Y >= d.H) continue; if (d.tiles[Y*d.W + X] === T.WATER){ const dd = Math.abs(dx) + Math.abs(dy); if (dd < bd){ bd = dd; wat = [X + .5, Y + .5]; } } }
+  lanterns(S, A, g, x, y){ const c = S.c, d = c.L.d; let wat = null, bd = 1e9; for (let r = 1; r < 46 && !wat; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const X = Math.floor(x) + dx, Y = Math.floor(y) + dy; if (X < 0 || Y < 0 || X >= d.W || Y >= d.H) continue; if (d.tiles[Y*d.W + X] === T.WATER){ const dd = Math.abs(dx) + Math.abs(dy); if (dd < bd){ bd = dd; wat = [X + .5, Y + .5]; } } }
     const at = wat ? S.near(wat[0], wat[1], 4, true) || [x, y] : [x, y]; A.focus = at.slice(); A.water = !!wat;
     const ws = gather(S, A, 9, at[0], at[1], 1.8); ws.forEach(w => { w.hold = holdLantern; });
     A.lan = []; A.talk = [[() => pick(A.crowd), ['Make a wish!', 'For Gran.', 'Look how many!', 'There goes mine!', 'Watch them go.', 'Happy turning of the year!'], 2]];
-    A.tick = (dt) => { if ((A.lt = (A.lt || 1) - dt) <= 0 && A.k < .9){ A.lt = 1.2 + rnd(); const w = pick(A.crowd); if (w && !w.path) A.lan.push({x: A.water ? wat[0] + (rnd() - .5)*1.5 : w.x, y: A.water ? wat[1] + (rnd() - .5)*1.5 : w.y, z: A.water ? 0 : 14, t: 0, ph: rnd()*6}); }
+    A.tick = (dt) => { if ((A.lt = (A.lt || 1) - dt) <= 0 && A.k < .9){ A.lt = .5 + rnd()*.7; const w = pick(A.crowd); if (w && !(w.path && w.path.length)) A.lan.push({x: A.water ? wat[0] + (rnd() - .5)*1.5 : w.x, y: A.water ? wat[1] + (rnd() - .5)*1.5 : w.y, z: A.water ? 0 : 14, t: 0, ph: rnd()*6}); }
       for (const l of A.lan){ l.t += dt; if (A.water){ l.x += dt*.35; l.y -= dt*.1; } else { l.z += dt*7; l.x += dt*.25; } } A.lan = A.lan.filter(l => l.t < 40 && (A.water ? S.c.L.d.tiles[Math.floor(l.y)*S.c.L.d.W + Math.floor(l.x)] === T.WATER || l.t < 2 : l.z < 260));
       A.lights.length = 0; for (const l of A.lan.slice(-8)) A.lights.push({x: l.x, y: l.y, z: l.z + 4, r: 26, c: '255,170,80', a: .8, flick: .6}); };
     A.dyn = list => { for (const l of A.lan) list.push({x: l.x, y: l.y, dk: .3, draw: (g2, sx, sy, now, H) => { const X = Math.round(sx), Y = Math.round(sy - l.z + Math.sin(now*2 + l.ph)*1.2) - 3; g2.fillStyle = '#c8501a'; g2.fillRect(X - 2, Y - 3, 4, 4); g2.fillStyle = '#ffd27a'; g2.fillRect(X - 1, Y - 2, 2, 2); H.glow(g2, X, Y - 1, 9, '255,180,90', .7); if (A.water){ g2.fillStyle = 'rgba(255,200,120,.35)'; g2.fillRect(X - 3, Y + 4, 6, 1); } }}); };
     A.ready = true; },
   circus(S, A, g, x, y){ const c = S.c, gate = c.L.gate.slice(); A.focus = [x, y];
     const mk = (look, o) => { const w = S.spawn(A, look, gate.slice(), o); w.exit = gate.slice(); return w; };
-    A.rm = mk('tf_noble_m'); A.bear = mk('mq_beast_bear', {animal: 'bear'}); A.kp = mk('tf_man_c'); A.fe = mk('tf_bard'); A.sw = mk('tf_man_b');
+    A.rm = mk('tf_noble_m'); A.waitFor = A.rm; A.bear = mk('mq_beast_bear', {animal: 'bear'}); A.kp = mk('tf_man_c'); A.fe = mk('tf_bard'); A.sw = mk('tf_man_b');
     A.bear.small = false; A.kp.hold = bearOnLead; A.fe.hold = holdFire; A.sw.hold = holdSword;
     S.go(A.rm, x, y + 1.2, 1.3); S.go(A.bear, x - 1, y - .3, 1); S.go(A.kp, x - 1.8, y + .2, 1); S.go(A.fe, x + 1.2, y - .2, 1.3); S.go(A.sw, x + .5, y - 1.2, 1.3);
     gather(S, A, 10, x, y, 3.2); A.centre = [x, y];
@@ -567,7 +570,7 @@ const CROWD = {
     A.tick = () => { if (!A.cl.lift && S.there(A.cl, .8)) A.cl.lift = 3; }; A.ready = true; }
 };
 STAGE.crowd = {
-  begin(S, A, g){ const [x, y] = A.spot, C = CROWD[A.ev === 'preacher' ? 'preacher' : A.ev]; if (!C){ A.dead = true; return; } C(S, A, g, x, y); A.cgap = 2; },
+  begin(S, A, g){ const [x, y] = A.spot, C = CROWD[A.ev === 'preacher' ? 'preacher' : A.ev]; if (!C){ A.dead = true; return; } C(S, A, g, x, y); if (A.waitFor) A.ready = false; A.cgap = 2; },
   step(S, A, dt){ if (A.dead) return; A.dt = dt; if (A.tick) A.tick(dt);
     const cen = A.centre || A.focus; if (cen && A.crowd) for (const w of A.crowd) if (w.cast === A.key && (!w.path || !w.path.length) && !w.carry) S.face(w, (w.look || cen)[0], (w.look || cen)[1]);
     if (A.lead && A.lead.cast === A.key && A.lead.lift && A.centre) A.lead.facing = 1;
@@ -576,7 +579,7 @@ STAGE.crowd = {
       const w = e[0](); if (w && w.cast === A.key && !w.away) S.say(w, pick(e[1]), A.g); }
     // over the hours people come and go: a few drift off, others come to see
     if (A.q.at === 'town' && A.crowd && A.k < .9 && A.t - (A.rot || 0) > 30){ A.rot = A.t; const c0 = A.centre || A.focus; for (const w of A.crowd.splice(0, 2)) if (!w.temp && w !== A.hero) S.release(A, w); if (c0 && !/procession|saintsday|lanterns/.test(A.ev)) gather(S, A, 2, c0[0], c0[1], 2.6, null); }
-    if (!A.ready && A.t > 2) A.ready = true; },
+    if (!A.ready && (A.t > 2 && (!A.waitFor || S.there(A.waitFor, 1.6)) || S.late(A))) A.ready = true; },
   end(S, A){ S.unprop(A); }
 };
 
@@ -585,13 +588,13 @@ STAGE.ambient = {
   begin(S, A, g){ const [x, y] = A.spot, c = S.c, d = c.L.d, ev = A.ev; A.focus = [x, y]; A.ready = true;
     if (ev === 'flood'){      // the river over its banks: the low streets under water, people wading with sacks, a boat down the lane
       const seen = new Map(), q = []; for (let i = 0; i < d.W*d.H; i++) if (d.tiles[i] === T.WATER){ const X = i % d.W, Y = (i / d.W) | 0; if (Math.abs(X - x) + Math.abs(Y - y) < 40){ seen.set(i, 0); q.push(i); } }
-      for (let k = 0; k < q.length; k++){ const i = q[k], X = i % d.W, Y = (i / d.W) | 0, dd = seen.get(i); if (dd >= 4) continue; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const j = (Y + dy)*d.W + X + dx; if (X + dx < 0 || Y + dy < 0 || X + dx >= d.W || Y + dy >= d.H || seen.has(j)) continue; if (d.tiles[j] === T.FLOOR && d.sky[j] && c.owner[j] < 0){ seen.set(j, dd + 1); q.push(j); } } }
+      for (let k = 0; k < q.length; k++){ const i = q[k], X = i % d.W, Y = (i / d.W) | 0, dd = seen.get(i); if (dd >= 6) continue; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const j = (Y + dy)*d.W + X + dx; if (X + dx < 0 || Y + dy < 0 || X + dx >= d.W || Y + dy >= d.H || seen.has(j)) continue; if (d.tiles[j] === T.FLOOR && d.sky[j] && c.owner[j] < 0){ seen.set(j, dd + 1); q.push(j); } } }
       A.wet = [...seen].filter(([i, dd]) => dd > 0).map(([i, dd]) => [i % d.W, (i / d.W) | 0, dd]);
       if (A.wet.length){ const m = A.wet[Math.floor(A.wet.length/2)]; A.focus = [m[0] + .5, m[1] + .5]; }
       A.ground.push((g2, now, H) => { const lvl = fireAt(A.k, 0, .2, .65, .95); if (lvl <= 0) return;
-        for (const [X, Y, dd] of A.wet){ if (dd > 1 + lvl*3.2) continue; const [sx, sy] = H.S(X, Y); if (sx < -40 || sy < -40 || sx > g2.canvas.width + 40 || sy > g2.canvas.height + 40) continue; const a = .5*Math.min(1, lvl*1.6)*(dd <= 1 + lvl*2.2 ? 1 : .5);
-          g2.fillStyle = `rgba(70,96,110,${a.toFixed(2)})`; g2.beginPath(); g2.moveTo(sx, sy); g2.lineTo(sx + 16, sy + 8); g2.lineTo(sx, sy + 16); g2.lineTo(sx - 16, sy + 8); g2.closePath(); g2.fill();
-          if ((X*7 + Y*3) % 5 === 0){ const t = (now*.6 + X*.3) % 1; g2.strokeStyle = `rgba(210,230,240,${(.35*(1 - t)).toFixed(2)})`; g2.lineWidth = 1; g2.beginPath(); g2.ellipse(sx, sy + 8, 2 + t*7, 1 + t*3.5, 0, 0, 7); g2.stroke(); } } });
+        for (const [X, Y, dd] of A.wet){ if (dd > 1 + lvl*5) continue; const [sx, sy] = H.S(X, Y); if (sx < -40 || sy < -40 || sx > g2.canvas.width + 40 || sy > g2.canvas.height + 40) continue; const a = .78*Math.min(1, lvl*1.6)*(dd <= 1 + lvl*3.4 ? 1 : .55);
+          g2.fillStyle = `rgba(62,92,114,${a.toFixed(2)})`; g2.beginPath(); g2.moveTo(sx, sy); g2.lineTo(sx + 16, sy + 8); g2.lineTo(sx, sy + 16); g2.lineTo(sx - 16, sy + 8); g2.closePath(); g2.fill();
+          if ((X*7 + Y*3) % 3 === 0){ const t = (now*.6 + X*.3) % 1; g2.strokeStyle = `rgba(210,230,240,${(.35*(1 - t)).toFixed(2)})`; g2.lineWidth = 1; g2.beginPath(); g2.ellipse(sx, sy + 8, 2 + t*7, 1 + t*3.5, 0, 0, 7); g2.stroke(); } } });
       const hot = A.wet.filter(w => w[2] <= 2); A.crowd = S.pull(A, 5, A.focus[0], A.focus[1], {R: 24}); A.crowd.forEach(w => { w.hold = holdSack; });
       A.tick = (dt) => { for (const w of A.crowd) if (w.cast === A.key && (!w.path || !w.path.length) && rnd() < dt*.25 && hot.length){ const p = pick(hot); S.go(w, p[0] + .5, p[1] + .5, .8); } };
       A.dyn = list => { if (A.k < .15 || A.k > .9) return; for (const w of A.crowd || []){ if (w.cast !== A.key) continue; const i = Math.floor(w.y)*d.W + Math.floor(w.x); if (!A.wetSet) A.wetSet = new Set(A.wet.map(([X, Y]) => Y*d.W + X)); if (!A.wetSet.has(i)) continue;
@@ -599,7 +602,7 @@ STAGE.ambient = {
       A.talk = [[() => pick(A.crowd), ['My cellar\'s full!', 'Sandbags! More sandbags!', 'It\'s up to my knees!', 'Get the flour upstairs!', 'Mind the boat!'], 1]]; }
     else if (ev === 'storm'){      // roofs torn: slates gone, slates in the street, carpenters up ladders
       const near = c.closed.filter(b => b.out && b.out.length && b.spec && b.spec.kind === 'house').map(b => [b, Math.abs(b.x + b.w/2 - x) + Math.abs(b.y + b.h/2 - y)]).sort((p, q) => p[1] - q[1]).slice(0, 3).map(p => p[0]);
-      A.roofs = near; A.crowd = [];
+      A.roofs = near; A.crowd = []; if (near[0]) A.focus = [near[0].x + near[0].w/2, near[0].y + near[0].h + .5];
       near.forEach((b, i) => { const wall = S.near(b.x + b.w - .5, b.y + b.h + .5, 2, true) || S.near(b.x + b.w/2, b.y + b.h + .6, 3, true); if (!wall) return;
         const w = S.pull(A, 1, wall[0], wall[1], {R: 30, f: q => MEN.includes((q.layers || [])[0])})[0] || S.spawn(A, 'tf_man_b', S.entry(wall[0], wall[1])); w.hold = holdHammer; S.go(w, wall[0], wall[1], 1.3); w.wall = wall; A.crowd.push(w);
         A.draws.push({x: wall[0], y: wall[1], dk: -.03, draw: (g2, sx, sy) => { if (!w.lift) return; const X = Math.round(sx), Y = Math.round(sy); g2.fillStyle = '#7a5a38'; g2.fillRect(X - 5, Y - 26, 1, 26); g2.fillRect(X + 4, Y - 26, 1, 26); for (let r = 2; r < 26; r += 5) g2.fillRect(X - 5, Y - r, 10, 1); }});

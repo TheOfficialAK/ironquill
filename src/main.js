@@ -461,7 +461,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
       const rv = (guild.realm.rivals && guild.realm.rivals.list || []).find(q => q.alive);
       const text = at === 'town' ? e.town({P, d: districtName(dk), houseName: 'House Varrow', rivalName: rv ? rv.name : 'another guild'}) : fill(out.text, {hero, d: districtName(dk), folk: 'farmer', gold: 3, place: P.name, house: 'House Varrow', rival: rv ? rv.name : 'another guild', rumour: 'there are lights in the old crypt at night.', cleric: hero});
       const svc = (P0.svc || []).find(sv => P.services.includes(sv)) || null, h = (guild.clock || 0)/(DAY/24);
-      const q = {ev: id, at, place: town.place, h0: h - .02, dur: o.dur || P0.dur || 1, svc, dk, d: districtName(dk), text, v: o.v ?? Math.floor(Math.random()*9999), luck, oi: o.oi, hero, house: Object.keys((await import('./sim/houses.js')).HOUSES)[0], rival: rv ? rv.id : null};
+      const q = {ev: id, at, place: town.place, h0: h - .02 - (o.k0 || 0)*(o.dur || P0.dur || 1), dur: o.dur || P0.dur || 1, svc, dk, d: districtName(dk), text, v: o.v ?? Math.floor(Math.random()*9999), luck, oi: o.oi, hero, house: Object.keys((await import('./sim/houses.js')).HOUSES)[0], rival: rv ? rv.id : null};
       town.stage.tests.push(q); pendingWatch = {key: happenKey(q), place: town.place, n: 0}; hud.happenWatch = happenKey(q); return happenKey(q); },
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
     testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party || Object.keys(guild.heroes).slice(0, 4));
