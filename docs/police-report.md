@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-045`, 2026-10-29 20:04 UTC, 24 s. Layers: static, data, sim, world, live, advise (quick).
+Build `iq-m5-045`, 2026-10-29 20:07 UTC, 27 s. Layers: static, data, sim, world, live, advise (quick).
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 44 notes · 6 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 45 notes · 6 proposals (what to build or change next).
 
 ## Notes
 
@@ -14,6 +14,8 @@ Build `iq-m5-045`, 2026-10-29 20:04 UTC, 24 s. Layers: static, data, sim, world,
   _where:_ contract at Miller's Barrow (grade 1), party: founders
 - **household** · 2 guilds, 14 days: 15 helpers taken on, 5 pieces bought in person away from the hall, the pack held at most 20 pieces, 3 lost or left behind.  
   _where:_ tools/police/household.mjs
+- **how** · 727 tips say how to get, use or complete their thing (41 only describe); 34 handbook pages, 68 features each with a page; 763 tips lead to their page.  
+  _where:_ src/view/tips.js
 - **kings lists** · Highmoor: 8 bouts in 8 stays, 7 won.  
   _where:_ src/sim/placescenes.js
 - **legends** · Cinderhold: its legend heard; looked into.  
@@ -52,7 +54,7 @@ Build `iq-m5-045`, 2026-10-29 20:04 UTC, 24 s. Layers: static, data, sim, world,
   _where:_ tools/lifetest.mjs
 - **place first** · Gullhaven: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **tooltips** · 767 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 768 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **treasury** · the player's hand, seed 6100, 30 days: spent works 17,522, rebuild 4,055, chapter 49,927, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000; works 3 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
   _where:_ the player's hand, seed 6100

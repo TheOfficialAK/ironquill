@@ -430,7 +430,7 @@ const HOW = {
   forwardCamp: 'When the Company stays in a city or town far from the hall, a card asks whether to set one up; farther still the Steward sets one up and tells you.',
   campStash: 'It fills by itself from dungeons near the camp; open STASH on the camp\'s card to see it.',
   messenger: 'Comes with every forward camp and rides by itself.',
-  chapterHouse: 'Not for sale yet: chapter houses come with the Treasury. Until then, forward camps serve far cities.',
+  chapterHouse: 'Buy one on the Treasury sheet (TREASURY on the Guild screen): one each in Highmoor, Saltmere, Cinderhold and Hrimgard, fitted out in 10 days. The Steward may buy one by the Build purse.',
   services: 'Open SERVICES on a town\'s card while the Company stays there, or send a courier from the Guild screen\'s COURIERS tab.',
   inPerson: 'Make the town the Company\'s next stop; while it stays there, SERVICES opens over the counter.',
   draughts: 'Buy them at an apothecary or the Greywater merchant, in person or by courier; the Steward stocks up before each contract.',

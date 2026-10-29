@@ -181,6 +181,12 @@ export const HANDBOOK = [
     'Houses post patron contracts from Acquainted. Beating off the Cult\'s assault on the hall wins their favour too.',
     'At Trusted (600 favour) a house\'s perk is the guild\'s for good: Varrow\'s cheaper recruits, Ashcombe\'s coach, Morrandt\'s ward on the vault.',
     'The Guild Board, HOUSES tab.'),
+  P('treasury', 'The Treasury',
+    'Where the guild\'s spare gold goes once it is doing well: town works, rebuilding places the Cult burned, master commissions, scar care, chapter houses, the Highmoor auction, the Ironquill Games and the crusade fund.',
+    'Open TREASURY on the Guild screen to fund a work, order a commission, tend a scar, buy a chapter house or give to the crusade fund. Town works are paid in person or by a letter of credit sent by courier; bid at the auction from rank C.',
+    'The Steward spends by the Charter\'s Purse, one Treasury act a day, never below twice the reserve: Build favours works, rebuilding and chapter houses; Arm favours commissions; Save spends only on the crusade fund.',
+    'Nothing to finish: each town has its own works, every master can make one piece at a time, and the Games come once a season. Spending gives standing and small, capped renown, never levels.',
+    'TREASURY on the Guild screen; a town\'s WORKS chip; the AUCTION chip in Highmoor; the ledger\'s Treasury line.'),
   P('cult', 'The Ashen Cult',
     'A cult gathering in the realm\'s shadows. Its threat runs from 0 to 100: at 40 it raids the roads, at 70 prices rise, at 90 it gathers, and at 100 it assaults the hall.',
     'Clear Grade III and harder sites, stirring ones most of all, and answer urgent notices. Guard the hall when it gathers.',
@@ -218,13 +224,13 @@ export const FEATURES = {company: 'company', 'next stop': 'company', steward: 's
   gear: 'gear', stash: 'gear', forge: 'forge', gems: 'forge', masters: 'forge', hall: 'hall', rooms: 'hall', household: 'household', ledger: 'money', wages: 'money', 'treasure room': 'vault', raids: 'vault',
   relics: 'relics', trophies: 'relics', bestiary: 'bestiary', 'named monsters': 'bestiary', squads: 'squads', towns: 'towns', services: 'towns', 'town standing': 'towns', couriers: 'couriers',
   'forward camps': 'camps', pack: 'pack', curios: 'curios', signatures: 'feasts', feasts: 'feasts', 'the deep seam': 'feasts', 'the Long Hunt': 'feasts', "the King's Lists": 'feasts', legends: 'legends',
-  journal: 'journal', quests: 'journal', houses: 'houses', cult: 'cult', rivals: 'rivals', requests: 'rivals', travel: 'travel', mounts: 'travel', 'map room': 'travel', events: 'events', 'changing world': 'world'};
+  journal: 'journal', quests: 'journal', houses: 'houses', cult: 'cult', treasury: 'treasury', 'town works': 'treasury', rebuilding: 'treasury', commissions: 'treasury', 'scar care': 'treasury', 'chapter houses': 'treasury', auction: 'treasury', 'the Games': 'treasury', 'crusade fund': 'treasury', rivals: 'rivals', requests: 'rivals', travel: 'travel', mounts: 'travel', 'map room': 'travel', events: 'events', 'changing world': 'world'};
 /* the page a tip leads to: by its key, then by its prefix */
-const KEY_PAGE = {gold: 'money', renown: 'rank', rank: 'rank', leaderboard: 'rivals', standing: 'towns', provingClear: 'rank', level: 'heroes', xp: 'heroes', acumen: 'heroes', mood: 'heroes', bonds: 'heroes',
+const KEY_PAGE = {treasury: 'treasury', treFloor: 'treasury', treRenown: 'treasury', gold: 'money', renown: 'rank', rank: 'rank', leaderboard: 'rivals', standing: 'towns', provingClear: 'rank', level: 'heroes', xp: 'heroes', acumen: 'heroes', mood: 'heroes', bonds: 'heroes',
   traits: 'heroes', scars: 'wounds', gearPower: 'gear', power: 'gear', stash: 'gear', rarity: 'gear', affix: 'gear', locked: 'vault', lockSlots: 'vault', sell: 'gear', salvage: 'gear', materials: 'forge',
   supplies: 'contracts', relics: 'relics', podium: 'relics', trophies: 'relics', bestiary: 'bestiary', champion: 'bestiary', named: 'bestiary', roles: 'bestiary', charter: 'steward', temperament: 'steward',
   purse: 'steward', care: 'steward', edicts: 'steward', buildHire: 'steward', steward: 'steward', wages: 'money', upkeep: 'money', repairs: 'money', reserve: 'money', ledger: 'money', thisWeek: 'money',
-  couriers: 'couriers', courierFee: 'couriers', forwardCamp: 'camps', campStash: 'camps', messenger: 'camps', chapterHouse: 'camps', services: 'towns', inPerson: 'towns', draughts: 'towns', recruits: 'heroes',
+  couriers: 'couriers', courierFee: 'couriers', forwardCamp: 'camps', campStash: 'camps', messenger: 'camps', chapterHouse: 'treasury', services: 'towns', inPerson: 'towns', draughts: 'towns', recruits: 'heroes',
   beds: 'hall', mounts: 'travel', hone: 'towns', mend: 'wounds', notices: 'contracts', urgent: 'cult', rumours: 'travel', skillBook: 'skills', treasureRoom: 'vault', defence: 'vault', homeAdvantage: 'vault',
   safeGold: 'vault', guards: 'vault', raids: 'vault', scouts: 'vault', protection: 'vault', stolen: 'vault', cult: 'cult', houses: 'houses', patron: 'houses', ball: 'houses', fair: 'houses', rivals: 'rivals',
   wall: 'rivals', request: 'rivals', company: 'company', standIn: 'company', squads: 'squads', nextStop: 'company', ready: 'company', wounded: 'wounds', graveWound: 'wounds', jobs: 'heroes', skills: 'skills',
@@ -234,7 +240,7 @@ const KEY_PAGE = {gold: 'money', renown: 'rank', rank: 'rank', leaderboard: 'riv
   journeyman: 'forge', smiths: 'forge', socket: 'forge', temper: 'forge', gems: 'forge', curio: 'curios', curios: 'curios', cabinet: 'curios', curioSet: 'curios', household: 'household',
   householdLodge: 'household', lodge: 'household', householdWages: 'household', pack: 'pack', packLoad: 'pack', wornAtOnce: 'pack', road: 'travel', pstanding: 'towns', feasts: 'feasts', seamMeter: 'feasts',
   kingsLists: 'feasts', champLaurel: 'feasts', longHunt: 'feasts', hiddenWay: 'legends', legends: 'legends', fortune: 'feasts', handbook: 'play'};
-const PREFIX_PAGE = {'temperament:': 'steward', 'purse:': 'steward', 'care:': 'steward', 'edict:': 'steward', 'steward:': 'steward', 'feasts:': 'feasts', 'supply:': 'contracts', 'mat:': 'forge',
+const PREFIX_PAGE = {'tre:': 'treasury', 'out:treasury': 'treasury', 'temperament:': 'steward', 'purse:': 'steward', 'care:': 'steward', 'edict:': 'steward', 'steward:': 'steward', 'feasts:': 'feasts', 'supply:': 'contracts', 'mat:': 'forge',
   'in:': 'money', 'out:': 'money', 'use:': 'hall', 'helper:': 'household', 'rarity:': 'gear', 'kind:': 'gear', 'gem:': 'forge', 'relic:': 'relics', 'skill:': 'skills', 'skilltier:': 'skills',
   'fam:': 'bestiary', 'role:': 'bestiary', 'maffix:': 'bestiary', 'el:': 'bestiary', 'btier:': 'bestiary', 'place:': 'towns', 'region:': 'travel', 'svc:': 'towns', 'bld:': 'feasts', 'room:': 'hall',
   'trait:': 'heroes', 'scar:': 'wounds', 'stat:': 'gear', 'unique:': 'gear', 'recipe:': 'forge', 'master:': 'forge', 'house:': 'houses', 'rep:': 'houses', 'rank:': 'rank', 'grade:': 'rank',

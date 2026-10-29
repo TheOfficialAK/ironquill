@@ -23,7 +23,7 @@ const FEATURE_FILES = {company: 'src/sim/company.js', 'next stop': 'src/sim/comp
   bestiary: 'src/sim/monsters.js', 'named monsters': 'src/sim/monsters.js', squads: 'src/sim/squads.js', towns: 'src/sim/life.js', services: 'src/sim/services.js', 'town standing': 'src/sim/places.js',
   couriers: 'src/sim/couriers.js', 'forward camps': 'src/sim/camps.js', pack: 'src/sim/pack.js', curios: 'src/sim/curios.js', signatures: 'src/sim/places.js', feasts: 'src/sim/places.js',
   'the deep seam': 'src/sim/placescenes.js', 'the Long Hunt': 'src/sim/placescenes.js', "the King's Lists": 'src/sim/placescenes.js', legends: 'src/sim/legends.js', journal: 'src/sim/arcs.js',
-  quests: 'src/sim/life.js', houses: 'src/sim/houses.js', cult: 'src/sim/cult.js', rivals: 'src/sim/rivals.js', requests: 'src/sim/rivals.js', travel: 'src/sim/travel.js', mounts: 'src/sim/town.js',
+  quests: 'src/sim/life.js', houses: 'src/sim/houses.js', cult: 'src/sim/cult.js', treasury: 'src/sim/treasury.js', 'town works': 'src/sim/works.js', rebuilding: 'src/sim/works.js', commissions: 'src/sim/forge.js', 'scar care': 'src/sim/town.js', 'chapter houses': 'src/sim/chapter.js', auction: 'src/sim/auction.js', 'the Games': 'src/sim/games.js', 'crusade fund': 'src/sim/cult.js', rivals: 'src/sim/rivals.js', requests: 'src/sim/rivals.js', travel: 'src/sim/travel.js', mounts: 'src/sim/town.js',
   'map room': 'src/sim/hall.js', events: 'src/sim/events.js', 'changing world': 'src/sim/changes.js'};
 /* the screens, tabs and buttons a player is sent to: each must be named where a page says where to look */
 const PLACES_ON_SCREEN = ['GUILD', 'HEROES', 'REALM', 'DELVE', 'STASH', 'ROOMS', 'CHARTER', 'VAULT', 'LEDGER', 'HOUSEHOLD', 'JOURNAL', 'COURIERS', 'BESTIARY', 'HOUSES', 'WALL', 'PACK', 'SQUADS',
