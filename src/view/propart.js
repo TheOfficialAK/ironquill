@@ -12,7 +12,7 @@
    guild's gear: weapon racks, armour stands, archery targets, training dummies, banner poles, the sparring ring's
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
 import { hashSeed } from '../sim/rng.js';
-import { footOf, modelOf } from '../world/catalogue.js';
+import { footOf, modelOf, rotOf, lookOf } from '../world/catalogue.js';
 import { PixelLru } from '../gfx/lru.js';
 import { SHADE, blurA, shadeCanvas } from '../gfx/shade.js';
 
@@ -377,7 +377,9 @@ function awning(x0, y0, x1, y1, zHi, zLo, m1, m2, out, keep){ const n = Math.max
     out.push(pent(a, y0, b, y1, zHi, zLo, 'y', m, o), box(a, y1 - .015, zLo - 4.6, b, y1 + .015, zLo, m, Object.assign({noLine: true}, o || {})));
     out.push(ell((a + b)/2, y1, zLo - 4.6, sw*.5, .02, 1.8, m, Object.assign({noLine: true, noShadow: true}, o || {}))); }
   out.push(rod([x0, y1 + .01, zLo - .4], [x1, y1 + .01, zLo - .4], .7, 'oak', {noLine: true})); }
-const turn = (list, rot) => rot ? list.map(swapXY) : list;
+/* every model is built facing as it was first drawn (its front, src/world/catalogue.js FRONT); its turns are made from
+   that build by art() (turnModel), so old calls that built their own quarter-turn (turn(s, v >= 4)) keep it as built */
+const turn = (list) => list;
 /* a crown of leaves (iq-m5-029): a core and clumps round it and on top, each its own rounded mass so the crown reads as
    lumps of foliage lit from above with shade between them; (cx, cy) tiles, z px the crown's middle, R tiles, Rz px */
 function crown(cx, cy, z, R, Rz, n, m, sd, out, o){ o = o || {};
@@ -483,7 +485,7 @@ export const MODELS = {
     s.push(box(.08, .44, 0, .16, .56, 30, 'oak'), box(.84, .44, 0, .92, .56, 30, 'oak'), rod([.1, .5, 24], [.9, .5, 24], 1.8, 'wood'), gable(-.04, .14, 1.04, .86, 29, 39, 'x', v % 2 ? 'thatch' : 'tile'), rod([.5, .5, 23], [.5, .5, 14], .4, 'rope', {noLine: true}), cyl(.5, .5, .1, 11, 15, 'oak'));
     return {w: 1, h: 1, solids: s}; },
   trough: (v) => { const s = [box(.08, .2, 0, 1.92, .8, 7, v % 2 ? 'stone' : 'oak', {cut: [box(.18, .3, 2.5, 1.82, .7, 20, 'stone')]}), box(.18, .3, 0, 1.82, .7, 5.5, 'water', {noShadow: true, noLine: true})];
-    return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4)}; },
+    return {w: 2, h: 1, solids: turn(s, v >= 4)}; },
   pillory: () => { const s = [box(.05, .05, 0, .95, .95, 4, 'oak'), box(.42, .42, 4, .58, .58, 30, 'oak'), box(.2, .44, 22, .8, .56, 27, 'oak'), box(.46, .4, 30, .54, .6, 32, 'oak')];
     return {w: 1, h: 1, solids: s}; },
   gallows: () => { const s = [box(.1, .1, 0, 1.9, 1.9, 9, 'oak'), box(.1, 1.9, 0, .5, 2.3, 3, 'oak'), box(.1, 2.3, 0, .5, 2.6, 1.5, 'oak'), box(.25, .9, 9, .4, 1.05, 52, 'oak'), box(1.6, .9, 9, 1.75, 1.05, 52, 'oak'), box(.2, .9, 49, 1.8, 1.05, 54, 'oak'),
@@ -505,9 +507,9 @@ export const MODELS = {
   // a costermonger's handcart (1x1): two wheels, a boarded bed at the hip, handles out behind; goods by v % 4
   handcart: (v, sd) => { const s = []; cart({x0: .1, len: .64, y0: .2, wid: .6, kind: ['crates', 'sacks', 'produce', 'barrels'][v % 4], sd, bz: 9, wheel: 7.5, side: 4.5, hand: 1}, s); s.forEach(q => q.bb[3] = Math.min(q.bb[3], 1.4)); return {w: 1, h: 1, solids: turn(s, v >= 4), dims: {bed: 9 + 1.6 + 4.5}}; },
   // a haywain (2x1): four wheels, hay racks and end ladders, a load of hay (or logs chained down, v % 3 = 2); its pole down
-  haywain: (v, sd) => { const s = []; cart({x0: .14, len: 1.42, y0: .16, wid: .68, kind: v % 3 === 2 ? 'logs' : 'hay', four: 1, sd, bz: 13, wheel: 11, side: 4, pole: 1}, s); return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4), dims: {bed: 13 + 1.6 + 4}}; },
+  haywain: (v, sd) => { const s = []; cart({x0: .14, len: 1.42, y0: .16, wid: .68, kind: v % 3 === 2 ? 'logs' : 'hay', four: 1, sd, bz: 13, wheel: 11, side: 4, pole: 1}, s); return {w: 2, h: 1, solids: turn(s, v >= 4), dims: {bed: 13 + 1.6 + 4}}; },
   // a carrier's wagon (2x1): four wheels, boarded sides, a canvas tilt on hoops (or barrels, or crates) and its pole down
-  wagon: (v, sd) => { const s = []; cart({x0: .08, len: 1.52, y0: .15, wid: .7, kind: ['cover', 'barrels', 'crates'][v % 3], four: 1, sd, bz: 13, wheel: 11, side: 6, pole: 1}, s); return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4), dims: {bed: 13 + 1.6 + 6}}; },
+  wagon: (v, sd) => { const s = []; cart({x0: .08, len: 1.52, y0: .15, wid: .7, kind: ['cover', 'barrels', 'crates'][v % 3], four: 1, sd, bz: 13, wheel: 11, side: 6, pole: 1}, s); return {w: 2, h: 1, solids: turn(s, v >= 4), dims: {bed: 13 + 1.6 + 6}}; },
   // a market cart (2x1): a costermonger's barrow on two big wheels, its shafts propped level on a stick, goods set out in
   // baskets, crates and sacks under a striped canopy on four poles; goods by v % 3, the canopy's colours by v % 4
   marketcart: (v, sd) => { const s = [], x0 = .08, len = 1.28, y0 = .17, wid = .66, x1 = x0 + len, y1 = y0 + wid, [m1, m2] = [['red', 'cream'], ['green', 'cream'], ['blue', 'cream'], ['ochre', 'cream']][v % 4];
@@ -515,7 +517,7 @@ export const MODELS = {
     for (const [x, y, z] of [[x0 + .03, y0 + .03, 45], [x1 - .03, y0 + .03, 45], [x0 + .03, y1 - .03, 37], [x1 - .03, y1 - .03, 37]]) s.push(box(x - .025, y - .025, 13, x + .025, y + .025, z, 'oak'));
     awning(x0 - .04, y0 - .06, x1 + .04, y1 + .12, 46, 36, m1, m2, s);
     s.push(box(x0 + .25, y0 + .02, 30, x0 + .7, y0 + .05, 37, 'cream'), box(x0 + .27, y0 + .015, 32, x0 + .68, y0 + .02, 35, m1, {noLine: true}));        // the trader's board
-    return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4), dims: {bed: 13 + 1.6 + 4.6, clear: 36}}; },
+    return {w: 2, h: 1, solids: turn(s, v >= 4), dims: {bed: 13 + 1.6 + 4.6, clear: 36}}; },
   // the docks' treadwheel crane: a timber tower, the great wheel, a jib out over the water with a load on its rope
   crane: (v) => { const s = []; s.push(box(.1, .1, 0, 1.9, 1.9, 4, 'oak'));          // 30 Oct: as tall as the warehouses, the treadwheel a man's height and more
     for (const [x, y] of [[.3, .3], [1.7, .3], [.3, 1.7], [1.7, 1.7]]) s.push(box(x - .08, y - .08, 4, x + .08, y + .08, 64, 'oak'));
@@ -554,7 +556,7 @@ export const MODELS = {
   kennel: () => ({w: 1, h: 1, solids: [box(.15, .2, 0, .85, .8, 9, 'wood', {cut: [box(.38, .7, 0, .62, 1, 6.5, 'wood')]}), box(.16, .22, 0, .84, .78, 1, 'soot'), gable(.08, .12, .92, .88, 8.5, 15, 'x', 'wood')]}),
   privy: (v) => ({w: 1, h: 1, solids: [box(.18, .18, 0, .82, .82, 31, v % 2 ? 'wood' : 'grey'), box(.38, .82, 1, .66, .84, 28, 'oak'), sph(.62, .85, 14, .6, 'iron'), pent(.12, .12, .88, .88, 37, 31, 'y', 'wood'), box(.48, .83, 23, .56, .845, 25, 'soot', {noLine: true})], dims: {door: 28}}),
   shed: (v) => { const s = [box(.08, .15, 0, 1.92, .85, 30, v % 2 ? 'wood' : 'grey'), pent(.02, .1, 1.98, .92, 39, 29, 'y', v % 3 ? 'wood' : 'thatch'), box(.3, .85, 0, .78, .87, 28, 'oak'), box(1.2, .85, 12, 1.6, .865, 20, 'soot', {noLine: true})];
-    return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4), dims: {door: 28}}; },
+    return {w: 2, h: 1, solids: turn(s, v >= 4), dims: {door: 28}}; },
   woodstack: (v) => { const s = [box(.05, .2, 0, .95, .8, 1, 'oak')]; for (let r = 0; r < 4; r++) for (let k = 0; k < 4 - (r > 2 ? 1 : 0); k++) s.push(rod([.08, .3 + k*.14 + (r & 1)*.07, 3 + r*4.2], [.92, .3 + k*.14 + (r & 1)*.07, 3 + r*4.2], 2.2, 'oak', {noLine: true}));
     s.push(pent(0, .1, 1, .9, 22, 18, 'y', 'wood')); s.push(box(.06, .16, 0, .12, .22, 22, 'oak'), box(.88, .16, 0, .94, .22, 22, 'oak'));
     return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
@@ -568,7 +570,7 @@ export const MODELS = {
   paling: (v) => { const s = [], r = v >= 4; for (let x = .06; x < 1; x += .16) s.push(box(x - .04, .46, 0, x + .04, .54, 10 + (x * 10 % 2), 'wood', {noLine: true})); s.push(box(0, .44, 6, 1, .46, 7.5, 'oak', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },
   lychgate: (v) => { const s = []; for (const [x, y] of [[.15, .15], [1.85, .15], [.15, .85], [1.85, .85]]) s.push(box(x - .07, y - .07, 0, x + .07, y + .07, 35, 'oak'));      // 30 Oct: a head of room under the beam
     s.push(box(.05, .08, 33, 1.95, .92, 35.5, 'oak'), gable(-.1, -.12, 2.1, 1.12, 35, 52, 'x', v % 2 ? 'slate' : 'tile'), box(.7, .47, 0, 1.3, .53, 12, 'oak', {noLine: true}));
-    return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4), gate: true, dims: {clear: 33}}; },
+    return {w: 2, h: 1, solids: turn(s, v >= 4), gate: true, dims: {clear: 33}}; },
   // the churchyard: a headstone (rounded or square), a cross, a tomb chest, a mound
   grave: (v) => { const s = [], k = v % 6, m = k === 4 ? 'dark' : 'stone';
     if (k !== 3) s.push(ell(.5, .58, 0, .22, .36, 2.6, 'turf', {noShadow: true}));
@@ -691,7 +693,7 @@ export const MODELS = {
   // a market stall (2x1, redrawn 30 Oct): boards on trestles at a trader's waist, a cloth hung down the front in folds, a
   // shelf of stock at the back, a striped awning with a scalloped valance on posts a head above the people at the counter;
   // goods by trade: apples (0), greens (1), fish (2), cloth (3), pots and bread (4); v >= 5 turned
-  stall: (v, sd, cond) => { const rot = v >= 5, s = []; stallBody(s, .06, 1.94, v % 5, v, sd, cond); return {w: rot ? 1 : 2, h: rot ? 2 : 1, solids: turn(s, rot), dims: {counter: ST.cz, clear: ST.low - 4.6}}; },
+  stall: (v, sd, cond) => { const rot = v >= 5, s = []; stallBody(s, .06, 1.94, v % 5, v, sd, cond); return {w: 2, h: 1, solids: turn(s, rot), dims: {counter: ST.cz, clear: ST.low - 4.6}}; },
   // a single trader's booth (1x1): the same stall made small, for the fairs' and the fish market's rows; trade by v % 4
   // (apples on red, greens on green, fish on blue, pots and bread on yellow), as the old flat stalls were coloured
   booth: (v, sd, cond) => { const s = []; stallBody(s, .08, .92, [0, 1, 2, 4][v % 4], v, sd, cond); return {w: 1, h: 1, solids: s, dims: {counter: ST.cz, clear: ST.low - 4.6}}; },
@@ -798,7 +800,7 @@ export const MODELS = {
   hitchrail: (v) => { const s = [box(.08, .08, 0, .18, .18, 20, 'oak'), box(1.82, .08, 0, 1.92, .18, 20, 'oak'), rod([.08, .13, 18], [1.92, .13, 18], 1.3, 'oak')], rot = v >= 8;
     if (v % 2){ const coat = ['bay', 'chestnut', 'dapple', 'black'][(v >> 1) % 4]; horse(.16, .56, coat, 0, s); s.push(ell(.8, .56, 30.5, .24, .28, 2.6, 'leather'), box(.66, .27, 22, .94, .29, 30, 'red', {noLine: true}), rod([1.66, .5, 31], [1.5, .13, 18.5], .4, 'leather', {noLine: true})); }
     else s.push(cone(.6, .5, .1, .13, 0, 7, 'oak', {cut: [cyl(.6, .5, .1, 2, 12, 'oak')]}), cyl(.6, .5, .1, 0, 5.6, 'water', {noShadow: true, noLine: true}), ell(1.25, .13, 17.5, .2, .1, 4, 'leather'), box(1.12, .07, 9, 1.38, .09, 17, 'red', {noLine: true}), ell(1.4, .6, 1.5, .22, .18, 3.2, 'hay', {noShadow: true}));
-    return {w: rot ? 1 : 2, h: rot ? 2 : 1, solids: turn(s, rot)}; },
+    return {w: 2, h: 1, solids: turn(s, rot)}; },
   // a tent (2x2): a ridge tent (v < 4) or a round pavilion with a pennant (v >= 4), its cloth by v % 4
   tent: (v) => { const s = [], m = ['canvas', 'red', 'blue', 'ochre'][v % 4];
     if (v < 4){ s.push(gable(.15, .3, 1.85, 1.7, 0, 30, 'x', m), gable(1.84, .72, 1.88, 1.28, 0, 17, 'x', 'soot', {noLine: true}), rod([1.86, .7, 1], [1.86, .78, 16], 1.6, m), rod([.1, 1, 30], [1.9, 1, 30], 1, 'oak'), rod([1.9, 1, 0], [1.9, 1, 32], .9, 'oak'), rod([.1, 1, 0], [.1, 1, 32], .9, 'oak'));
@@ -865,7 +867,7 @@ export const MODELS = {
     if (v % 2) s.push(box(.1, .42, 13.4, 1.9, .58, 13.9, 'red', {noLine: true}));
     for (let k = 0; k < 4; k++){ const x = .35 + k*.42; for (const y of [.37, .63]) s.push(cyl(x, y, .07, 13.4, 14.2, 'pale', {noLine: true})); s.push(cyl(x + .14, k % 2 ? .4 : .6, .035, 13.4, 17, k % 2 ? 'pale' : 'iron')); }
     s.push(ell(.95, .5, 15.5, .14, .07, 2.4, 'bread'), cyl(1.18, .5, .025, 13.9, 19, 'cream'), box(1.165, .485, 19, 1.195, .515, 21, 'fire', {noShadow: true}));
-    return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4)}; },
+    return {w: 2, h: 1, solids: turn(s, v >= 4)}; },
 };
 
 /* trees stood taller (30 Oct, the user: "the realism engine needs to look at scaling of things"): a grown tree tops a
@@ -885,10 +887,24 @@ for (const [id, f] of Object.entries(TALLER)){ const fn = MODELS[id]; MODELS[id]
    least recently drawn painted again when it is wanted again) */
 const ART = new PixelLru('props 3D', 4e6, A => A.px + (A.sh ? A.sh.cv.width*A.sh.cv.height : 0));
 export function art(type, v, cond, season){ v = v | 0; type = modelOf(type); const c = cond === 'burned' || cond === 'ruined' ? cond : '', se = season && SEASONAL.has(type) && season !== 'summer' ? season : '';
-  const k = type + ':' + v + (c ? ':' + c : '') + (se ? '~' + se : ''); let A = ART.get(k);
-  if (!A){ const md = MODELS[type](type === 'fir' && se === 'winter' ? v | 1 : v, hashSeed('prop', type, v), c); md.seed = hashSeed(type, v); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (se) md.solids = seasonal(md.solids, se, md.seed);
-    A = paintModel(md); A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; ART.set(k, A); }
+  const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : ''); let A = ART.get(k);      // one painting per look and turn, however the variant says it
+  if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (se) md.solids = seasonal(md.solids, se, md.seed);
+    turnModel(md, rotOf(type, v)); A = paintModel(md); A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); ART.set(k, A); }
   return A; }
+/* a model turned rot quarters about its footprint (30 Oct, the user: "there should be more than 1 direction it faces"):
+   one quarter takes +y to +x, +x to -y and so on round (a true turn, not a mirror), its footprint swapped; its water jets,
+   smoke and perches turn with it. The light, the shade, the outline and the shadow are all painted after the turn, so
+   every facing is lit from the same sun as everything else (depth everywhere) */
+export function turnModel(md, rot){ rot &= 3; if (!rot) return md; const W = md.w, H = md.h;
+  const P = rot === 1 ? (x, y) => [y, W - x] : rot === 2 ? (x, y) => [W - x, H - y] : (x, y) => [H - y, x];
+  md.solids = md.solids.map(s => rot === 1 ? mirror(swapXY(s), 1, W) : rot === 2 ? mirror(mirror(s, 0, W), 1, H) : mirror(swapXY(s), 0, H));
+  const da = -rot*Math.PI/2;
+  if (md.jets) md.jets = md.jets.map(j => { const [x, y] = P(j[0], j[1]), q = [x, y, ...j.slice(2)]; if (j[3] === 2 && j[4] != null) q[4] = j[4] + da; return q; });
+  if (md.chim) md.chim = md.chim.map(c => [...P(c[0], c[1]), ...c.slice(2)]);
+  if (md.perch) md.perch = md.perch.map(r => [...P(r[0], r[1]), r[2], ...P(r[3], r[4]), r[5]]);
+  if (rot & 1){ md.w = H; md.h = W; } return md; }
+/* the model as placed: built as drawn, then turned (the policing and the scale checks read it) */
+export function buildModel(type, v, sd){ type = modelOf(type); const md = MODELS[type](lookOf(v), sd || 1); return turnModel(md, rotOf(type, v)); }
 /* the seasons on the living things (ready for M6, src/world/rules.js SEASON): autumn's reds and golds, winter's bare
    boughs with snow on them (the firs snowy), spring's blossom on the green */
 export const SEASONAL = new Set(['oak', 'birch', 'willow', 'poplar', 'autumntree', 'blossomtree', 'fir', 'yew', 'fruittree', 'hedge', 'hedgetall', 'topiary', 'flowerbed']);
@@ -920,7 +936,7 @@ export const hasArt = type => !!MODELS[modelOf(type)];
    w and h must agree (the policing checks every variant: tools/police/world.mjs) */
 export function footprint(type, v){ return footOf(type, v); }
 /* the model's own footprint, as it builds itself (for the check) */
-export function modelFoot(type, v){ const md = MODELS[modelOf(type)](v | 0, 1); return [md.w, md.h]; }
+export function modelFoot(type, v){ const md = buildModel(type, v | 0, 1); return [md.w, md.h]; }
 
 /* a cart on the move: the four ways it can face, two strides each. dir: 0 +x, 1 +y, 2 -x, 3 -y. Returns {cv, ax, ay}
    with (ax, ay) the point of the canvas on the ground under the cart's middle */
@@ -960,5 +976,6 @@ export function groundArt(type, v){ const k = type + ':' + (v | 0); let C = GD.g
   for (let py = 0; py < 16; py++) for (let px = 0; px < 32; px++){ const sx = px - 16 + .5, sy = py + .5, x = (sy/8 + sx/16)/2, y = (sy/8 - sx/16)/2; if (x < 0 || y < 0 || x >= 1 || y >= 1) continue;
     const c = fn(x, y, v | 0); if (c){ const [r, g, b] = hexRGB(c); u[py*32 + px] = pack(r, g, b); } }
   q.putImageData(im, 0, 0); GD.set(k, cv); return cv; }
-export const artReady = (type, v, cond, season) => ART.has(modelOf(type) + ':' + (v | 0) + (cond === 'burned' || cond === 'ruined' ? ':' + cond : '') + (season && SEASONAL.has(modelOf(type)) && season !== 'summer' ? '~' + season : ''));
+const artKey = (type, v) => { const r = rotOf(type, v); return type + ':' + lookOf(v) + (r ? '@' + r : ''); };
+export const artReady = (type, v, cond, season) => ART.has(artKey(modelOf(type), v) + (cond === 'burned' || cond === 'ruined' ? ':' + cond : '') + (season && SEASONAL.has(modelOf(type)) && season !== 'summer' ? '~' + season : ''));
 export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);

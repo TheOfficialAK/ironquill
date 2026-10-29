@@ -81,7 +81,7 @@ export function buildCity(placeId, works){
   /* everything stands through the World Builder engine's placer (src/world/place.js), by its catalogue: what blocks,
      what gives light, the footprint of a 3D thing turned with its variant. Nothing skips the checks: where a thing must
      stand by something (a brazier at a gate, the notice board on the green), it takes the nearest free cell (near) */
-  const PL = placer({W, H, tiles, used, block, props, objs, view: 'city'});
+  const PL = placer({W, H, tiles, used, block, props, objs, view: 'city', lane: i => street[i] > 0 && tiles[i] === T.FLOOR});      // lane: what a thing with a front faces (src/world/place.js)
   const put = (type, x, y, o) => PL.put(type, x, y, 0, o);
   const nearPut = (type, x, y, v, o, R) => PL.near(type, x, y, v, o, R || 2);
   const putOn = (type, x, y) => PL.put(type, x, y, 0, {water: true});      // on water: a boat, a ship
@@ -383,7 +383,7 @@ export function buildCity(placeId, works){
         for (let x = A.x + 1; x < A.x + A.w - 1; x++) for (const y of [A.y + 1, A.y + A.h - 2]) if (Math.abs(x - (A.x + A.w/2)) > 1) wall(x, y, 1);
         for (let y = A.y + 1; y < A.y + A.h - 1; y++) for (const x of [A.x + 1, A.x + A.w - 2]) if (Math.abs(y - (A.y + A.h/2)) > 1) wall(x, y, 1);
         const B = openRoom('arena', A.x, A.y, A.w, A.h); B.ix = A.x + 2; B.iy = A.y + 2; B.iw = A.w - 4; B.ih = A.h - 4;
-        for (let x = A.x + 3; x < A.x + A.w - 3; x += 2){ put('f_bench', x, A.y); put('f_bench', x, A.y + A.h - 1); }
+        PL.within({centre: [A.x + A.w/2, A.y + A.h/2], tag: 'arena'}, () => { for (let x = A.x + 3; x < A.x + A.w - 3; x += 2){ put('f_bench', x, A.y); put('f_bench', x, A.y + A.h - 1); } });      // the benches face the sand
         put('f_standard', A.x + 2, A.y + 2); put('f_standard', A.x + A.w - 3, A.y + A.h - 3); obj('weaponrack', A.x + 2, A.y + A.h - 3, 1) || put('f_rack', A.x + 2, A.y + A.h - 3); obj('dummy', A.x + A.w - 3, A.y + 2, 1) || put('f_dummy', A.x + A.w - 3, A.y + 2); } }
     // the public gardens: hedges, gravel walks, a fountain, flower beds, topiary, benches and trees
     if (has('gardens') && !village){ const gw = kind === 'capital' ? 15 : 12, gh = kind === 'capital' ? 13 : 10;
@@ -399,7 +399,7 @@ export function buildCity(placeId, works){
         for (let y = cy - 1; y <= cy + 2; y++) for (let x = cx - 1; x <= cx + 2; x++) used[at(x, y)] = 0;
         obj('fountain_small', cx, cy, 0) || obj('statue_small', cx, cy, 0);
         for (let y = cy - 1; y <= cy + 2; y++) for (let x = cx - 1; x <= cx + 2; x++){ const i = at(x, y); if (!block[i]){ open(x, y, FK.sand, true); used[i] = 1; } }
-        for (const [x, y, v] of [[cx - 2, cy - 2, 0], [cx + 3, cy + 3, 4], [cx - 2, cy + 3, 0], [cx + 3, cy - 2, 4]]) obj('bench', x, y, v);      // benches round the fountain first
+        PL.within({centre: [cx + 1, cy + 1], tag: 'gardens'}, () => { for (const [x, y, v] of [[cx - 2, cy - 2, 0], [cx + 3, cy + 3, 4], [cx - 2, cy + 3, 0], [cx + 3, cy - 2, 4]]) obj('bench', x, y, v); });      // benches round the fountain first, each facing it
         for (let y = R.y + 3; y < R.y + R.h - 3; y++) for (let x = R.x + 3; x < R.x + R.w - 3; x++){ const i = at(x, y); if (used[i]) continue; const k = hashSeed('gd', x, y) % 10;
           if ((x === R.x + 3 || x === R.x + R.w - 4) && (y === R.y + 3 || y === R.y + R.h - 4)) obj('topiary', x, y, k); else if (k < 5) obj('flowerbed', x, y, k); else if (k < 7) obj('topiary', x, y, k); else decal('g_flowers', x, y, k); }
         for (const [x, y] of [[R.x + 1, R.y + 1], [R.x + R.w - 2, R.y + 1], [R.x + 1, R.y + R.h - 2], [R.x + R.w - 2, R.y + R.h - 2]]){ used[at(x, y)] = 0; if (!tree(x, y, 'garden', hashSeed('gt', P.id) + (x > R.x + 2 ? 1 : 0))) put(kind === 'hold' ? 'f_pine_snow' : 'f_tree', x, y); }
@@ -408,7 +408,7 @@ export function buildCity(placeId, works){
     // the stage: a little square with a platform and benches
     if (has('stage') && !village){ const R = reserve(9, 8, (x, y) => -Math.abs(dsq(x, y) - 16), 4); if (R){ fill(R, FK.flag, true); mark(R.x, R.y, R.w, R.h, 1);
         const S0 = R, px0 = S0.x + Math.floor(S0.w/2) - 2, py0 = S0.y + 1; for (let y = py0; y < py0 + 3; y++) for (let x = px0; x < px0 + 5; x++) open(x, y, FK.plank, true);
-        put('f_standard', px0, py0); put('f_standard', px0 + 4, py0); for (let y = py0 + 4; y < S0.y + S0.h - 1; y += 2) for (let x = S0.x + 1; x < S0.x + S0.w - 1; x += 2) put('f_bench', x, y);
+        put('f_standard', px0, py0); put('f_standard', px0 + 4, py0); PL.within({centre: [px0 + 2.5, py0 + 1.5], tag: 'stage'}, () => { for (let y = py0 + 4; y < S0.y + S0.h - 1; y += 2) for (let x = S0.x + 1; x < S0.x + S0.w - 1; x += 2) put('f_bench', x, y); });      // the benches face the stage
         for (let y = S0.y; y < S0.y + S0.h; y++) for (let x = S0.x; x < S0.x + S0.w; x++) street[at(x, y)] = Math.max(street[at(x, y)], 2);
         openRoom('stage', S0.x, S0.y, S0.w, S0.h); } }
     // the mine heads under the cliff
@@ -479,7 +479,7 @@ export function buildCity(placeId, works){
     let green = null;
     if (village){ const gx = Math.min(x1 - 10, sx + MW + 1), gy = Math.max(cy0 + 2, wy - 8), g = {x: gx, y: gy, w: 9, h: 7};
       if (isFree(g.x, g.y, g.w, g.h)){ green = g; fill(g, FK.grass, true); mark(g.x, g.y, g.w, g.h, 1); for (let y = g.y; y < g.y + g.h; y++) for (let x = g.x; x < g.x + g.w; x++) street[at(x, y)] = 2;
-        obj('well', g.x + 3, g.y + 3, 1); tree(g.x + 6, g.y + 1, 'green', 0, true) || put('f_tree', g.x + 6, g.y + 2); obj('bench', g.x + 5, g.y + 3, 0) || obj('bench', g.x + 5, g.y + 2, 0); obj('trough', g.x + 1, g.y + 5, 1); market = g; } }
+        obj('well', g.x + 3, g.y + 3, 1); tree(g.x + 6, g.y + 1, 'green', 0, true) || put('f_tree', g.x + 6, g.y + 2); PL.within({centre: [g.x + 3.5, g.y + 3.5], tag: 'green'}, () => obj('bench', g.x + 5, g.y + 3, 0) || obj('bench', g.x + 5, g.y + 2, 0)); obj('trough', g.x + 1, g.y + 5, 1); market = g; } }
 
     // ---------------- the services on the street fronts, then the houses; each with its yard behind
     const zoneAt = (x, y) => { if (village) return 'village'; if (stilt) return 'stilt'; if (kind === 'hold') return 'hold'; const u = U(x), v = Vv(y);
@@ -596,18 +596,22 @@ export function buildCity(placeId, works){
       const centre = kind === 'capital' ? ['fountain_grand', 6] : kind === 'port' ? ['fountain', 5] : kind === 'town' || kind === 'mining' ? ['buttercross', 4] : kind === 'stilt' ? ['cross', 2] : ['well', 1];      // sizes from the catalogue's footprints (src/world/rules.js SCALE)
       const c0 = obj(centre[0], cxm - Math.floor(centre[1]/2), cym - Math.floor(centre[1]/2), kind === 'capital' ? hashSeed(P.id) % 2 : 0);
       if (centre[0] === 'well') obj('trough', cxm + 1, cym - 1, 0);
+      // everything with a front on the square faces its middle (the user, 30 Oct: "there should be more than 1 direction
+      // it faces"): the stalls and carts round the edges, the benches round the centrepiece, the notice board, the
+      // pillory and the gallows; the far rows show their counters, the near ones their backs, the sides each their own
+      const sqCtx = {centre: c0 ? [c0.x + c0.w/2, c0.y + c0.h/2] : [q.x + q.w/2, q.y + q.h/2], tag: 'square'};
+      PL.within(sqCtx, () => {
       // the stalls: a ring round the edges, a cell in from the houses, gaps where the streets come in
       const stalls = ['f_stall_r', 'f_stall_g', 'f_stall_b', 'f_stall_y']; let k = 0;
       const ring = []; for (let x = q.x + 1; x < q.x + q.w - 1; x += 2){ ring.push([x, q.y + 1], [x, q.y + q.h - 2]); } for (let y = q.y + 3; y < q.y + q.h - 3; y += 2){ ring.push([q.x + 1, y], [q.x + q.w - 2, y]); }
       const entry = (x, y) => [[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => { for (let t = 1; t <= 2; t++){ const i = at(x + dx*t, y + dy*t); if (i >= 0 && street[i] >= 2 && street[i] !== 4 && ZN[i] === 1) return true; } return false; });
-      // the far rows (north and west) are striped stalls in 3D facing the square, their goods by trade; the near ones stay
-      // low (the square is seen over them); barrels and crates stacked between
+      // striped stalls in 3D facing the square, their goods by trade; barrels and crates stacked between
       for (const [x, y] of ring){ if (entry(x, y) || entry(x + 1, y) || entry(x - 1, y) || entry(x, y + 1) || entry(x, y - 1)) continue; const roll = r(), gk = hashSeed('st', P.id, x, y);
-        // every stall on the square is drawn the one way, in 3D (iq-m5-034): along the rows they run east-west, down the sides
-        // north-south; where one will not fit, goods stacked instead
+        // along the rows they run east-west, down the sides north-south, each turned to face the middle (src/world/place.js);
+        // where one will not fit, goods stacked instead
         if (roll < .8){ const row = y === q.y + 1 || y === q.y + q.h - 2; if (row && !entry(x + 2, y) && obj('stall', x, y, gk % 5)) { k++; continue; } if (!row && !entry(x, y + 2) && obj('stall', x, y, 5 + gk % 5)) { k++; continue; } obj(gk % 2 ? 'barrelstack' : 'cratestack', x, y, gk % 3) || put(r.pick(['f_barrels', 'f_sacks', 'f_kegs']), x, y); k++; }
         else if (gk % 3 === 0) obj(gk % 2 ? 'barrelstack' : 'cratestack', x, y, gk % 3) || put('f_barrels', x, y); else put(r.pick(['f_barrels', 'f_sacks', 'f_kegs', 'icrate']), x, y); }
-      if (P.services.includes('board')){ const b0 = nearPut('noticeboard', cxm - Math.ceil(centre[1]/2) - 2, cym + 1, 0, null, 2) || nearPut('f_lectern', cxm - Math.ceil(centre[1]/2) - 2, cym + 1, 0, null, 2);
+      if (P.services.includes('board')){ const b0 = nearPut('noticeboard', cxm - Math.ceil(centre[1]/2) - 2, cym + 1, 0, {face: 'centre'}, 2) || nearPut('f_lectern', cxm - Math.ceil(centre[1]/2) - 2, cym + 1, 0, null, 2);
         const bx = b0 ? Math.floor(b0.x) : cxm - Math.ceil(centre[1]/2) - 2, by = b0 ? Math.floor(b0.y) : cym + 1; const nm = nameFor('board'); rooms[nm.id] = {id: nm.id, name: nm.name, x: bx, y: by, w: 1, h: 1, service: 'board'}; bld.push({svc: 'board', id: nm.id, name: nm.name, x: bx - 1, y: by - 1, w: 3, h: 3, ix: bx - 1, iy: by - 1, iw: 3, ih: 3, open: true}); }
       if (P.id !== 'town'){ const nm = nameFor('market'); rooms[nm.id] = {id: nm.id, name: `${P.name} market`, x: q.x, y: q.y, w: q.w, h: q.h, service: 'market'};
         bld.push({svc: 'market', id: nm.id, name: rooms[nm.id].name, x: q.x, y: q.y, w: q.w, h: q.h, ix: q.x, iy: q.y, iw: q.w, ih: q.h, open: true}); }
@@ -618,6 +622,7 @@ export function buildCity(placeId, works){
       if (kind === 'capital') obj('gallows', q.x + q.w - 4, q.y + 2, 0);
       if (kind === 'capital' || kind === 'port') obj('monument', q.x + 3, q.y + 3, hashSeed(P.id, 's') % 3);
       for (let t = 0, n = 0; t < 40 && n < (kind === 'capital' ? 3 : 2); t++){ const v = r.int(0, 7), x = v >= 4 ? r.pick([q.x + 2, q.x + q.w - 3]) : r.int(q.x + 3, q.x + q.w - 5), y = v >= 4 ? r.int(q.y + 3, q.y + q.h - 5) : r.pick([q.y + 2, q.y + q.h - 3]); if (obj('marketcart', x, y, v)) n++; }
+      });
       for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (hashSeed('sq', x, y) % 23 === 0) decal(r.pick(['d_straw', 'd_crack', 'd_stain']), x, y); }
 
     // ---------------- street dressing: lamps and (in a capital) trees along the main streets; a trough by the inn,
@@ -734,14 +739,16 @@ export function buildCity(placeId, works){
     if (!fair){ const g0 = spot(9, 4, false); if (g0){ for (let x = g0.x; x < g0.x + 9; x++) obj('fence', x, g0.y, 0);
       for (let k = 0; k < 4; k++) horses.push([g0.x + 1 + k*2 + .5, g0.y + 1.6]); obj('haystack', g0.x, g0.y + 2, 0); obj('trough', g0.x + 6, g0.y + 2, 0) || put('f_bucket', g0.x + 8, g0.y + 2);
       if (svcs.includes('stables')) openRoom('stables', g0.x, g0.y, 9, 4); } }
-    // the market: stalls round the clearing; the notice board on its edge
-    const cx = c, cy = c; let k = 0;
+    // the market: stalls round the clearing, each a trader's stall in 3D facing its middle (the user, 30 Oct: a market
+    // seen from all sides); the notice board on its edge. From here on everything with a front faces the clearing (the
+    // booths, the carts, the small tents' doors) or, for a wagon, runs along its track (src/world/place.js)
+    const cx = c, cy = c; let k = 0; PL.ctx = {centre: [c + .5, c + .5], tag: fair ? 'fair' : 'camp'};
     for (let y = market.y; y < market.y + market.h; y += 3) for (let x = market.x; x < market.x + market.w; x += 3){ if (Math.abs(x - cx) < 2 && Math.abs(y - cy) < 2) continue;
       if (street[at(x, y)] !== 4 || (x >= c - 1 && x <= c + 1) || (y >= c - 1 && y <= c + 1)) continue;
-      if (fair || svcs.includes('market') || svcs.includes('tradepost')) { if (r() < .75) put(['f_stall_r', 'f_stall_g', 'f_stall_b', 'f_stall_y'][(k++ + x) % 4], x, y); else obj('handcart', x, y, r.int(0, 7)) || obj(x % 2 ? 'barrelstack' : 'cratestack', x, y, y % 3) || put(r.pick(['icrate', 'f_barrels', 'f_sacks']), x, y); } }
+      if (fair || svcs.includes('market') || svcs.includes('tradepost')) { if (r() < .75){ const look = (k++ + x) % 4; obj('stall', x, y, [0, 1, 2, 4][look], {face: 'centre'}) || obj('booth', x, y, look, {face: 'centre'}) || put(['f_stall_r', 'f_stall_g', 'f_stall_b', 'f_stall_y'][look], x, y); } else obj('handcart', x, y, r.int(0, 7), {face: 'centre'}) || obj(x % 2 ? 'barrelstack' : 'cratestack', x, y, y % 3) || put(r.pick(['icrate', 'f_barrels', 'f_sacks']), x, y); } }
     nearPut(fair ? 'f_cityflag' : 'campfire', cx, cy, 0, null, 1);
     if (svcs.includes('market') || fair) openRoom('market', market.x, market.y, market.w, market.h, fair ? `${P.name} fairground` : 'Market');
-    if (svcs.includes('board')){ const b0 = nearPut('noticeboard', market.x, market.y + market.h - 1, 0, null, 2) || nearPut('f_lectern', market.x, market.y + market.h - 1, 0, null, 2), bx = b0 ? Math.floor(b0.x) : market.x, by = b0 ? Math.floor(b0.y) : market.y + market.h - 1;
+    if (svcs.includes('board')){ const b0 = nearPut('noticeboard', market.x, market.y + market.h - 1, 0, {face: 'centre'}, 2) || nearPut('f_lectern', market.x, market.y + market.h - 1, 0, null, 2), bx = b0 ? Math.floor(b0.x) : market.x, by = b0 ? Math.floor(b0.y) : market.y + market.h - 1;
       openRoom('board', bx - 1, by - 1, 3, 3); rooms.board.x = bx; rooms.board.y = by; rooms.board.w = 1; rooms.board.h = 1; }
     // the tents: the services' big ones nearest the clearing, then the sleeping tents
     const big = svcs.filter(sv => !['market', 'stage', 'arena', 'board', 'stables', 'docks', 'fishmarket'].includes(sv));
@@ -753,11 +760,12 @@ export function buildCity(placeId, works){
     // fires between the tents, wagons on the edge, goods by the trading post, drill at a war camp
     for (let t = 0, n = 0; t < 200 && n < (fair ? 4 : 7); t++){ const x = r.int(3, W - 4), y = r.int(3, H - 4), i = at(x, y); if (taken[i] || street[i] || dist[i] > 3) continue; if (put('campfire', x, y)){ n++; taken[i] = 1; for (const [dx, dy] of [[1, 0], [0, 1]]) put(r.pick(['f_bench', 'f_woodpile', 'f_stool', 'f_bedroll']), x + dx*2, y + dy*2); } }
     for (let t = 0, n = 0; t < 300 && n < (fair ? 3 : 6); t++){ const x = r.int(2, W - 4), y = r.int(2, H - 4), i = at(x, y); if (taken[i] || street[i] || dist[i] < 2 || dist[i] > 6) continue;
-      const kd = r(), o = obj(kd < .5 ? 'wagon' : kd < .75 ? 'haywain' : 'handcart', x, y, r.int(0, 7)); if (o){ n++; for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) taken[at(xx, yy)] = 1; } }
+      const kd = r(), o = obj(kd < .5 ? 'wagon' : kd < .75 ? 'haywain' : 'handcart', x, y, r.int(0, 7), {face: 'lane'}); if (o){ n++; for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) taken[at(xx, yy)] = 1; } }
     for (let t = 0, n = 0; t < 200 && n < 10; t++){ const x = r.int(market.x - 3, market.x + market.w + 2), y = r.int(market.y - 3, market.y + market.h + 2), i = at(x, y); if (i < 0 || taken[i] || street[i]) continue; if (r() < .4 ? obj('cargo', x, y, r.int(0, 3)) : put(r.pick(['icrate', 'f_barrels', 'f_sacks', 'f_kegs']), x, y)) n++; }
     if (svcs.includes('barracks')){ const g0 = spot(7, 5, false); if (g0){ for (let x = g0.x; x < g0.x + 7; x += 2){ obj('dummy', x, g0.y + 1, (x - g0.x)/2 % 3) || put('f_dummy', x, g0.y + 1); obj('weaponrack', x, g0.y + 4, (x - g0.x)/2 % 4) || put('f_rack', x, g0.y + 4); } obj('target', g0.x + 6, g0.y + 2, 4) || put('f_butt', g0.x + 6, g0.y + 2); obj('bannerpole', g0.x, g0.y + 2, hashSeed(P.id) % 4); } }
     // small tents of their own between the big ones: ridge tents at a camp, round pavilions at a fair (iq-m5-029)
     for (let t = 0, n = 0; t < 12 && n < (fair ? 4 : 5); t++){ const g0 = spot(2, 2, fair); if (!g0) break; if (obj('tent', g0.x, g0.y, (fair ? 4 : 0) + (fair ? r.int(0, 3) : r.pick([0, 0, 3, 1])))) n++; }
+    PL.ctx = null;
     for (const x of [c - 3, c + 3]) nearPut('f_cityflag', x, H - 3, 0, null, 1);
     // the ground round about
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (tiles[i] !== T.FLOOR || !sky[i] || street[i] || used[i]) continue; const h0 = hashSeed('c', P.id, x, y) % 1000;

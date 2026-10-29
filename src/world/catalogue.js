@@ -79,6 +79,8 @@ for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['founta
   ['cartgo', 4, 1], ['oak', 2, 2], ['willow', 2, 2], ['stall', 2, 1], ['hitchrail', 2, 1], ['tent', 2, 2], ['longtable', 2, 1]]) set(id, {foot: [w, h]});
 for (const id of ['trough', 'haywain', 'wagon', 'marketcart', 'shed', 'lychgate', 'longtable', 'washline', 'orecart']) set(id, {turn: 4});
 set('stall', {turn: 5}); set('hitchrail', {turn: 8});
+// the 1x1 things that were drawn turned from variant 4 (their footprint does not change, but their facing does)
+for (const id of ['handcart', 'woodstack', 'hedge', 'hedgetall', 'wall_lo', 'fence', 'paling', 'bench', 'counter', 'noticeboard', 'barrow', 'innsign', 'stonebench', 'ringrope', 'weaponrack', 'target']) set(id, {turn: 4});
 // walked under or through; low enough to be drawn into the ground; trees and their crowns
 set('lychgate', {b: 'walk', aff: ['churchyard']});
 for (const id of ['hedge', 'fence', 'paling', 'wall_lo', 'wall_post', 'grave', 'flowerbed']) set(id, {low: true});
@@ -157,6 +159,41 @@ C.bld_chapterhouse.unused = 'a guild\'s chapter house in a city (the Treasury, i
 // a work site while something is built (src/world/works.js): its scaffolding and its dressed stone, in 3D
 M('set', 'scaffold stonepile', {life: {workers: true}});
 
+/* ------------------------------------------------------------------ facing (30 Oct, the user: "like for market carts in
+   town, there should be more than 1 direction it faces right? assuming there is a round market area, a 3 or 4 side cart
+   should be designed, likewise for any other asset, this falls under an engine no"). Every directional thing is drawn in
+   all four turns (view/propart.js turns the model itself, so each turn has its own light, shade and shadows), and the
+   placer (src/world/place.js) turns it to face its context, never all one way. The four ways a front can face, in the
+   map's own terms: 0 +y (towards the eye, down and to the left), 1 +x (towards the eye, down and to the right), 2 -y
+   (away, its back to the eye), 3 -x (away). An entry's front is the way its front faces as built (the stall's counter,
+   the bench's seat, the notice board's notices, the sign's board out over the street; a cart's goods side, so a cart
+   that faces a lane runs along it); facing is what it turns to by default:
+     centre  the middle of what it stands round (the placer's context: a square's fountain, a fair's clearing, a camp's
+             fire); with no centre, as lane
+     lane    the nearest street, road or kept walk
+     wall    its back to the nearest wall (troughs and hitching rails along a building, a rack against the barracks wall)
+     free    nothing to face (round, or set by its own pattern: a fence's run, the graves' rows)
+   Sprites with no 3D model (a bunk, a throne, a hearth) are mirrored (mirror: true) so they can back onto either of the
+   two walls the eye sees; the walls nearest the eye are cut away indoors, so no back view is ever wanted. */
+export const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+const FRONT = {
+  // the market's and the street's
+  stall: [0, 'centre'], booth: [0, 'centre'], marketcart: [0, 'centre'], handcart: [0, 'lane'], wagon: [0, 'lane'], haywain: [0, 'lane'], barrow: [0, 'lane'],
+  bench: [2, 'centre'], stonebench: [0, 'centre'], noticeboard: [0, 'lane'], innsign: [1, 'lane'], milestone: [0, 'lane'], shrine: [0, 'lane'], pump: [0, 'lane'], lamppost: [0, 'lane'],
+  trough: [0, 'wall'], hitchrail: [0, 'wall'], gallows: [0, 'centre'], pillory: [0, 'centre'], bannerpole: [0, 'free'],
+  // the yards'
+  privy: [0, 'lane'], kennel: [0, 'lane'], coop: [0, 'lane'], shed: [0, 'lane'], woodstack: [0, 'wall'], tent: [v => (v & 1023) >= 4 ? 0 : 1, 'centre'],
+  // the guild's gear and indoors
+  weaponrack: [0, 'wall'], armourstand: [0, 'wall'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
+  // set by their own pattern (a run of fence, the rows of graves, a table with its benches): drawn every way, turned by the caller
+  hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
+  orecart: [0, 'free'], counter: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
+  // the sprites drawn as a 3D model outdoors take their model's (as3d); mirrored sprites back onto a wall
+  f_bench: [2, 'centre'], f_cart: [0, 'lane'], f_stall_r: [0, 'centre'], f_stall_g: [0, 'centre'], f_stall_b: [0, 'centre'], f_stall_y: [0, 'centre'], f_wagon: [0, 'lane'],
+  f_bunk: [1, 'wall', 1], f_cot: [1, 'wall', 1], f_throne: [0, 'wall', 1], f_hearth: [0, 'wall', 1], f_stove: [0, 'wall', 1], f_altar: [0, 'wall', 1], f_screen: [0, 'wall', 1], f_apothecary: [0, 'wall', 1],
+  f_sauna_bench: [0, 'wall', 1]};
+for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});
+
 /* ------------------------------------------------------------------ the reading side */
 export const CATALOGUE = C;
 export const entry = id => C[id] || null;
@@ -164,10 +201,32 @@ export const entry = id => C[id] || null;
 export const blockOf = id => (C[id] && C[id].b) || 'solid';
 export const isSolid = id => blockOf(id) === 'solid';
 export const isSoft = id => blockOf(id) === 'soft';
+/* a variant that says its turn (src/world/place.js faces things): the look in its low bits, then the turn, 0 to 3 quarters
+   (each quarter takes the front one way round: +y, +x, -y, -x). An old variant from an entry's turn on is a quarter
+   turned (its footprint swapped), as before */
+const FACED = 4096;
+export const faced = (look, rot) => (lookOf(look) & 1023) | FACED | ((rot & 3) << 10);
+export const isFaced = v => ((v | 0) & FACED) !== 0;
+/* the look a variant draws (its goods, its colours), without its turn */
+export const lookOf = v => ((v | 0) & FACED) ? (v | 0) & 1023 : v | 0;
+/* how many quarters variant v of id is turned */
+export function rotOf(id, v){ v = v | 0; if (v & FACED) return (v >> 10) & 3; const e = C[id]; return e && e.turn != null && v >= e.turn ? 1 : 0; }
 /* is variant v of a model turned a quarter (its footprint swapped)? */
-export const turned = (id, v) => { const e = C[id]; return !!(e && e.turn != null && (v | 0) >= e.turn); };
+export const turned = (id, v) => (rotOf(id, v) & 1) === 1;
 /* the cells a thing takes, [w, h], after its turn */
 export function footOf(id, v){ const e = C[id], f = (e && e.foot) || [1, 1]; return turned(id, v) ? [f[1], f[0]] : [f[0], f[1]]; }
+/* has it a front (a way it faces)? and which way its front faces as built, and as placed (variant v): 0 +y, 1 +x, 2 -y, 3 -x */
+export const facingOf = id => (C[id] && C[id].facing) || null;
+export const directional = id => !!(C[id] && C[id].facing && C[id].facing !== 'free');
+export function frontOf(id, v){ const e = C[id]; if (!e || e.front == null) return null; const f0 = typeof e.front === 'function' ? e.front(lookOf(v)) : e.front; return (f0 + rotOf(id, v)) & 3; }
+/* the turn that faces id's front most nearly along (tx, ty), from the turns allowed (rots); ties go to the first */
+export function rotToward(id, look, tx, ty, rots){ const e = C[id]; if (!e || e.front == null) return 0; const f0 = typeof e.front === 'function' ? e.front(lookOf(look)) : e.front;
+  let best = rots[0], bs = -1e9; for (const r of rots){ const [dx, dy] = DIRS[(f0 + r) & 3], s = dx*tx + dy*ty; if (s > bs + 1e-9){ bs = s; best = r; } } return best; }
+/* the turns, best first, that face id towards (tx, ty) */
+export function rotsToward(id, look, tx, ty, rots){ const e = C[id], f0 = e && e.front != null ? (typeof e.front === 'function' ? e.front(lookOf(look)) : e.front) : 0;
+  return rots.map((r, k) => { const [dx, dy] = DIRS[(f0 + r) & 3]; return [r, dx*tx + dy*ty, k]; }).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(q => q[0]); }
+/* a mirrored sprite faces its front the other way of the two the eye sees (+y and +x swap); away-facing ones cannot */
+export const mirrorOf = d => d === 0 ? 1 : d === 1 ? 0 : d;
 /* the light a placed thing gives, in the props' own terms ('candle', 'lamp', 'hearth', 1 for a fire), or null */
 export function lightOf(id){ const L = C[id] && C[id].light; if (!L) return null; return L.k === 'fire' ? 1 : L.k === 'torch' ? null : L.k; }
 export const lightSpec = id => (C[id] && C[id].light) || null;
@@ -183,7 +242,11 @@ export const stopsLight = id => !!(C[id] && C[id].opaque);
 export function as3d(props, outdoor, trees){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.as3d || p.r3 === false || e.tree3d && !trees) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!outdoor(x, y)) continue;
   p.r3 = true; const V = e.as3d[1], hv = ((x*7 + y*13) >>> 0), v = Array.isArray(V) ? V[hv % V.length] : V + (e.as3d[2] ? hv % e.as3d[2] : 0);
   if (e.tree3d){ const [fw, fh] = footOf(e.as3d[0], v); out.push({type: e.as3d[0], v, x: x - (fw - 1)/2, y: y - (fh - 1)/2, w: fw, h: fh, from: p, tree: true, season: e.season3d || null}); continue; }      // a 2x2 crown centred on the sprite's cell
-  out.push({type: e.as3d[0], v, x, y, w: 1, h: 1, from: p}); } return out; }
+  out.push({type: e.as3d[0], v: p.face != null ? faceAs(e.as3d[0], v, p.face) : v, x, y, w: 1, h: 1, from: p}); } return out; }
+/* a sprite drawn as its model, turned so its front faces the way the placer chose for the sprite (p.face); a model that
+   is not square keeps its footprint's run (it is drawn on the sprite's own cell) */
+function faceAs(m, v, dir){ const e = C[m]; if (!e || e.front == null) return v; const [w, h] = (e.foot || [1, 1]), base = rotOf(m, v), rots = w === h ? [0, 1, 2, 3] : [base, base + 2 & 3];
+  const f0 = typeof e.front === 'function' ? e.front(lookOf(v)) : e.front, r = rots.find(q => ((f0 + q) & 3) === dir); return faced(lookOf(v), r != null ? r : rotToward(m, v, DIRS[dir][0], DIRS[dir][1], rots)); }
 /* a dungeon floor's things drawn in 3D (d3): marks each (p.r3) and returns the models to draw, with their condition */
 export function dungeon3d(props){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;
   out.push({type: e.d3[0], v: e.d3[1], cond: e.d3[2] || null, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); } return out; }
