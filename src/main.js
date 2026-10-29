@@ -6,6 +6,7 @@ import { tally, since, reconcile } from './sim/ledger.js';
 import { as3d, dungeon3d } from './world/catalogue.js';
 import { SEASON } from './world/rules.js';
 import { worksOf, worksKey } from './world/works.js';
+import { placeById as placeOf } from './sim/world.js';      // (a guild village's stage keys its town scene, Treasury II)
 import { ready } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
@@ -53,8 +54,9 @@ let campMap = null;                                           // the forward cam
 // a town's view, built again when a work there begins or is finished (src/world/works.js)
 // (a city being built a stage at a time behind the arrival's cover: building, by place; townOf finishes one at once if it
 // is wanted before it is done)
-const towns = new Map(), building = new Map(), townOf = id => { const W = worksOf(guild, id), k = worksKey(W); let c = towns.get(id);
-  if (!c || c.worksKey !== k){ const b = building.get(id); c = b && b.k === k ? b.B.finish() : new CityMap(id, W); building.delete(id); towns.set(id, c); } return c; };
+const stageOf = id => { const P = placeOf(id); return P && P.guild ? P.stage || 0 : null; };      // (the guild's own village grows: its scene with it, sim/villages.js)
+const towns = new Map(), building = new Map(), townOf = id => { const W = worksOf(guild, id), k = worksKey(W), st = stageOf(id); let c = towns.get(id);
+  if (!c || c.worksKey !== k || (c._stage ?? null) !== st){ const b = building.get(id); c = b && b.k === k && !c ? b.B.finish() : new CityMap(id, W); c._stage = st; building.delete(id); towns.set(id, c); } return c; };
 const curTown = () => townOf(hud.townPlace || 'town');
 /* a city not seen before is built one frame after its cover shows, then painted about 20 ms a frame until ready */
 /* (a great city's layout takes a quarter of a second and more: it is built about 12 ms a frame, view/citymap.js

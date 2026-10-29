@@ -148,6 +148,10 @@ function chat(g, q, key, vars, r){
 }
 /* a post from a rival about a raid on the guild's hall (sim/vault.js) */
 export function rivalChat(g, q, key, r){ chat(g, q, key, {}, r); }
+/* a post from a rival about something the guild did, with its words filled in (the Treasury's statues, iq-m5-046) */
+export function rivalSays(g, q, key, vars, r){ chat(g, q, key, vars, r); }
+CHAT.statue = ['saw the new statue in {town}. bit much', 'ironquill put up a statue of themselves in {town}. we should do that', 'pigeons love the new statue in {town}', 'the statue in {town} looks nothing like them',
+  'they unveiled a statue in {town} today. there was cake', 'went to {town} and everyone kept pointing at the statue', 'if we save {town} next time do we get a statue too', 'that statue in {town} is taller than they are'];
 /* an hour of chatter: online rivals post now and then, and react to what the guild has done */
 export function wallHour(g){
   const R = g.realm; if (!R.rivals) return; const hour = Math.floor(((g.clock || 0) % DAY) / HOUR), r = rng(hashSeed('wall', (g.clock / HOUR) | 0, R.seed));

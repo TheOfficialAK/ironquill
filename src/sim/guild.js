@@ -63,7 +63,7 @@ export function fixGuild(g){
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
 export function startOf(g, site, names){
   names = names || chooseParty(g, site);
-  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), rare: rareFor(g, h), loadout: (h.loadout || []).slice()}; }) : null;
+  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice()}; }) : null;
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
   return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * 100) / 100,

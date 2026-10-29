@@ -147,7 +147,7 @@ export function rareMet(h, id, g){
 export function known(h, g){
   const out = {}, S = SKILLS[h.cls] || {}, books = h.books || {};
   for (const [id, row] of Object.entries(S)){ const lv = row[1], read = books[id] || 0;
-    if ((lv && (h.lv || 1) >= lv) || read){ const base = lv ? 1 + ((h.lv || 1) >= (RANK2[lv] || lv + 30) ? 1 : 0) : 1; out[id] = Math.min(MAX_RANK, base + Math.max(0, read - (lv ? 0 : 1))); } }
+    if ((lv && (h.lv || 1) >= lv) || read){ const base = lv ? 1 + ((h.lv || 1) >= (RANK2[lv] || lv + 30) ? 1 : 0) : 1; out[id] = Math.min(MAX_RANK, base + Math.max(0, read - (lv ? 0 : 1)) + (lv ? ((h.lessons || {})[id] || 0) : 0)); } }      // a famous trainer's lessons (Treasury II, sim/trainers.js)
   for (const id of Object.keys(RARE[h.cls] || {})) if (rareMet(h, id, g)){ const T = RARE[h.cls][id][1], R = g ? rareFor(g, h) : rareOf(h);
     out[id] = T === 'M' ? Math.min(MAX_RANK, (R.tomes || {})[id] || 1) : T === 'L' ? Math.min(MAX_RANK, 1 + Math.floor(((h.lv || 1) - 50)/12)) : 1; }
   return out;

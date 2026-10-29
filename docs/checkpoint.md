@@ -8,8 +8,9 @@ The single list to resume from. `CLAUDE.md` holds the standing rules and the cod
 
 3. **Treasury I done (iq-m5-045, 31 Oct):** W1 town works, W2 rebuilding Cult-burned places, C1 master commissions, C2 scar care, H2 chapter houses, K3 the Highmoor auction, F1 the Ironquill Games, P2 the crusade fund; every engine's pass (`tools/police/treasury.mjs`, continuity, the UI audit, `tools/treasuryshots.cjs`, `tools/treasurybal.mjs`). Details in `docs/m5-living.md`. Open choices for the user (conservative calls made, listed there and below): a squad based at a chapter house (deferred), bridges (left for W4), full town walls (a gatehouse stands for them), the bouts settled as summaries, the auction from rank C, relic lots about one week in eight, the Steward strictly by its Purse (under Build gold still piles up late until Treasury II's Build sinks come).
 
+4. **Treasury II done (iq-m5-046, 31 Oct):** W3 found a village, W4 roads/bridges/waystations, C3 famous trainers, C4 heroes' wishes, C5 squires, H1 new wings, H3 estates, H4 livery and decor, P1 patron of a house, K1 scholars and cartographers, K4 trade ventures, F2 monuments; the spec's Treasury II section (`docs/m5-treasury-spec.md`), every engine's pass, the Treasury sheet in five tabs. Details, balance and the open choices for the user in `docs/m5-living.md` (Treasury II).
+
 ## Next, in the agreed order
-4. **Treasury II (iq-m5-046):** W3 found a village, W4 roads/bridges/waystations, C3 famous trainers, C4 heroes' wishes, C5 squires, H1 new wings, H3 estates, H4 livery and decor, P1 patron of a house, K1 scholars and cartographers, K4 trade ventures, F2 monuments.
 5. **The rest of the place ideas** (`docs/m5-places-ideas.json`, 49 after the first batch) plus many more special buildings and things heroes can do in town (adult places tasteful and off-screen); local names for heroes; proposals to the user for sign-off before building.
 
 ## Still open from earlier rounds
@@ -21,6 +22,7 @@ The single list to resume from. `CLAUDE.md` holds the standing rules and the cod
 - Two map/town river mismatches: Greywater's river, and the Sallow at Cinderhold (no river in town). Offered to the user, no answer yet.
 - Lone travellers on the realm map for `g.realm.rejoin` (optional).
 - Rough edges from iq-m5-043: no elk sprite (the old tusker stands in); the mine gallery reuses crypt walls; duels lean on class (only knights and rangers enter the Lists); the hunt is rarely lost; the UI audit does not yet reach the three new scenes; a herald's line is long for a bubble. The King's Tiltyard is drawn as a roofed hall: a tiltyard is usually open ground (raise with the user).
+- Treasury II's open choices (conservative calls made; listed in `docs/m5-living.md`): a standing late-game Build sink once everything is bought (gold can still grow late under Build); bridges inside towns' river districts; squires not drawn; wishes granted by the Steward only under Arm; the wings' plots; the Steward never picks colours; surveys not read by time away; ventures a little under the stake on average.
 - The guild card still says "Tap the rank for more" (a tap hint; the rule bans tap hints on buildings and headers; worth rewording).
 
 ## After M5

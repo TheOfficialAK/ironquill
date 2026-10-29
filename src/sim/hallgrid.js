@@ -13,6 +13,8 @@ import { ROOMS, maxTier } from './hall.js';
 import { RANKS, rankIndex } from './realm.js';
 import { placer, keepLedger } from '../world/place.js';
 import { faced } from '../world/catalogue.js';
+import { wingState } from './wings.js';
+import { memorialState } from './monuments.js';
 
 /* floor and wall looks (world.js): 0 crypt cobbles, 1 flagstones, 2 oak planks, 3 courtyard cobbles, 4 grass, 5 sand */
 export const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
@@ -64,9 +66,19 @@ export const GROUNDS_B = {
   gatelodge: o({x: 19, y: 58, w: 7,  h: 5, door: 'E', svc: 'g_gatelodge', name: 'Gate lodge', rank: 2}),
   stables:   o({x: 47, y: 46, w: 10, h: 6, door: 'S', svc: 'g_stables', name: 'Stables', rank: 4})
 };
+/* the Treasury's new wings (Treasury II, H1, iq-m5-046; sim/wings.js): new buildings on ground the old estate never
+   built on, each two cells or more clear of every other building, lane and ground: the library beside the archive and
+   the observatory's tower east of the map room inside the wall; the bathhouse, the hall of heroes and the menagerie
+   outside it, either side of the road out of the gate. Open meadow until the guild pays for one */
+export const WINGS_B = {
+  library:     o({x: 39, y: 3,  w: 6,  h: 8, door: 'S', svc: 'g_library', name: 'Library'}),
+  observatory: o({x: 56, y: 14, w: 5,  h: 6, door: 'W', svc: 'g_observatory', name: 'Observatory'}),
+  bathhouse:   o({x: 3,  y: 66, w: 8,  h: 6, door: 'E', svc: 'g_bathhouse', name: 'Bathhouse'}),
+  heroes:      o({x: 16, y: 66, w: 10, h: 7, door: 'E', svc: 'g_heroes', name: 'Hall of heroes'}),
+  menagerie:   o({x: 38, y: 66, w: 10, h: 7, door: 'W', svc: 'g_menagerie', name: 'Menagerie'})};
 /* the open ground: lanes (kept clear), the square, the training field, the range, the orchard, the kitchen garden, the
    pond and the paddock */
-const LANES = [[3, 12, 58, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 58, 2], [30, 44, 4, QH - 44 - OY], [20, 32, 24, 1]].map(([x, y, w, h]) => [x + OX, y + OY, w, h]);
+export const LANES = [[3, 12, 58, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 58, 2], [30, 44, 4, QH - 44 - OY], [20, 32, 24, 1]].map(([x, y, w, h]) => [x + OX, y + OY, w, h]);
 const SQUARE = o({x: 28, y: 33, w: 8, h: 11}), YARD = o({x: 3, y: 47, w: 13, h: 14}), RANGE = o({x: 17, y: 47, w: 11, h: 10}),
   ORCHARD = o({x: 35, y: 47, w: 10, h: 7}), GARDEN = o({x: 35, y: 55, w: 10, h: 7}), POND = o({x: 4, y: 37, w: 7, h: 6}), PADDOCK = o({x: 47, y: 53, w: 10, h: 9});
 const WALL_RING = o({x: 1, y: 1, w: 62, h: 63}), GATE = {x: 30 + OX, w: 4};
@@ -211,12 +223,23 @@ export function buildHall(g, opts){
       deco.push({c: b.x + 2, r: f.y, face: 'L', type: 'itorch'}, {c: b.x + 6, r: f.y, face: 'L', type: 'ibanner_l'}); }
     if (id === 'guest'){ put('f_bunk', b.x, b.y); put('f_bunk', b.x + 2, b.y); put('f_table', b.x + 1, b.y + b.h - 2); put('f_stool', b.x + 2, b.y + b.h - 2); deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}); }
   }
+  // ---------------- the Treasury's new wings (sim/wings.js): open meadow until paid for, scaffolding while raised
+  for (const [id, f] of Object.entries(WINGS_B)){
+    const st = wingState(g, id); if (!st) continue;
+    const B = raise(id, f, st, f.name, 1), b = inner(f);
+    rooms[id] = {id, name: f.name, x: b.x, y: b.y, w: b.w, h: b.h, tier: st === 'built' ? 1 : 0, state: st, grounds: true, wing: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms[id];
+    if (st === 'built') furnishWing(id, b, put, deco); }
   // ---------------- the open ground
   // the square: rubble and a dry well in the ruin, a well once the lanes are cleared, a fountain at rank A
   rooms.court = {id: 'court', name: 'The square', x: SQUARE.x, y: SQUARE.y, w: SQUARE.w, h: SQUARE.h, tier: 1};
   const sqx = SQUARE.x + 1, sqy = SQUARE.y + Math.floor(SQUARE.h/2) - 1;
   if (CP) putV(CP.id, CP.x, CP.y, 0, {why: 'structure'}); else { put('f_rubble', sqx, sqy); put('f_rubble', sqx + 5, sqy + 3); }
   if (r >= 2){ put('statue', SQUARE.x, SQUARE.y + 1); put('statue', SQUARE.x + SQUARE.w - 1, SQUARE.y + 1); }
+  // the founders' memorial (Treasury II, F2; sim/monuments.js): the Company in stone on the square's east side, clear of
+  // the way through and of the centrepiece; a plot in scaffolding while the masons work
+  { const ms = memorialState(g), mx = SQUARE.x + SQUARE.w - 2, my = SQUARE.y + 6;
+    if (ms === 'built') putV('monument', mx, my, 0, {why: 'structure', cond: 'new'});
+    else if (ms === 'raising'){ put('f_scaffold', mx, my); put('f_scaffold', mx + 1, my + 1); put('f_rubble', mx, my + 2); } }
   if (c >= 3) for (const [x, y] of [[SQUARE.x, SQUARE.y + SQUARE.h - 2], [SQUARE.x + SQUARE.w - 1, SQUARE.y + SQUARE.h - 2]]) put('f_lamp', x, y, {light: 'lamp'});
   // the training field (the yard room): an overgrown paddock in the ruin; sand, dummies, butts and racks as it is built
   const yard = R.yard || 0, ringX = YARD.x + 1, ringY = YARD.y + 1, ringW = YARD.w - 2, ringH = YARD.h - 2;
@@ -291,6 +314,15 @@ export function buildHall(g, opts){
   keepLedger('hall', `${r}/${c}/${vt}${opts && opts.raid ? '/raid' : ''}`, PL, hd);
   return {d: hd, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, cond: c, stage: hallStage(g), zoneX: UX - 4, bld,
     keep};      // the cells kept clear (doorways, the lanes): the hall view dresses round them (view/hallmap.js)
+}
+/* ---------------- a new wing's furniture (Treasury II, H1): along its back and side walls, the doorway kept clear */
+function furnishWing(id, b, put, deco){
+  const {x, y, w, h} = b, X = x + w - 1, Y = y + h - 1, top = (type, k) => deco.push({c: x + k, r: y - 1, face: 'L', type});
+  if (id === 'library'){ for (let k = 0; k < w; k += 2) put(k % 4 ? 'f_bookcase_r' : 'f_bookcase_l', x + k, y); put('f_desk', x + 1, y + 2); put('f_lectern', X - 1, y + 2); put('f_candelabra', x, Y - 1); put('f_desk', x + 1, Y - 2); top('itorch', 1); }
+  else if (id === 'observatory'){ put('f_globe', x + 1, y + 1); put('f_maptable', X - 1, y); put('f_desk', X, Y); put('f_candelabra', x, Y); top('itorch', 1); }
+  else if (id === 'heroes'){ for (let k = 0; k < w; k += 2) put('statue', x + k, y); put('f_standard', x, Y); put('pedestal', x + 2, y + 2); put('pedestal', x + 5, y + 2); put('f_candelabra', X - 1, Y); top('itapestry_l', 1); top('itorch', 4); }
+  else if (id === 'menagerie'){ for (let k = 1; k < w; k += 3) put('f_cage', x + k, y); put('f_hay', X, Y); put('f_bucket', X - 1, Y); put('f_hay', X, y + 2); top('itorch', 2); }
+  else if (id === 'bathhouse'){ put('f_stove', x, y, {light: 'hearth'}); put('f_sauna_bench', x + 1, y); put('f_tub', x + 3, y); put('f_tub', x + 5, y); put('f_towels', x, Y); put('f_spa_bucket', x + 1, Y); top('itorch', 3); }
 }
 /* ---------------- the furniture of each room, laid out to its size and tier; the doorway and the way in stay clear */
 function furnish(id, b, t, put, deco, decals, K){

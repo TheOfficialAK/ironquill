@@ -1259,7 +1259,7 @@ function held(g, R, L, face, fr, hx, hy, Y, ay, sit, walk){
   if (h === 'spear'){ R(x, top - 2, 1, 2, STEEL[0]); R(x, top, 1, 1, STEEL[2]); }
   if (h === 'staff'){ R(x - 1, top - 1, 3, 2, OUT); R(x, top - 2, 1, 1, OUT); R(x, top - 1, 1, 1, L.gem); R(x, top, 1, 1, mix(L.gem, '#000000', .3)); }
   if (h === 'crook'){ R(x + (side ? 1 : -1), top - 1, 1, 1, wood); R(x + (side ? 2 : -2), top, 1, 2, wood); R(x, top - 1, 1, 1, wood); }
-  if (h === 'banner'){ const [c1, c2] = L.flag, dir = side ? -1 : face === 'b' ? 1 : -1, wave = fr & 1, fw = 6, fh = 5;
+  if (h === 'banner'){ const [c1, c2] = L.flag, dir = side ? -1 : face === 'b' ? 1 : -1, wave = fr & 1, big = L.flag[2] === 's', fw = big ? 8 : 6, fh = big ? 6 : 5;      // ('s': the Company's own standard, a size up with a gilt fringe, Treasury II)
     R(x, top - 1, 1, 1, '#e8c860');
     if (L.flag[2] === 'p'){ // a pennant: a long tapering tongue of cloth, the guild's blue over the squad's colours
       for (let i = 1; i <= 8; i++){ const xx = x + dir*i, hh = Math.max(1, 5 - Math.floor(i*4/8)), dy = (i > 3 && ((i + wave) & 1)) ? 1 : 0;
@@ -1267,7 +1267,7 @@ function held(g, R, L, face, fr, hx, hy, Y, ay, sit, walk){
       R(x + dir*9, top + 1 + wave, 1, 1, OUT); return; }
     // the cloth streams back from the pole, its free edge rippling and cut in a swallowtail; a band in the second colour
     for (let i = 1; i <= fw; i++){ const xx = x + dir*i, dy = (i > 2 && ((i + wave) & 1)) ? 1 : 0, tail = i === fw;
-      R(xx, top + dy - 1, 1, fh + 2, OUT); R(xx, top + dy, 1, fh, i === 1 ? mix(c1, '#ffffff', .2) : c1); R(xx, top + dy + 2, 1, 1, c2); if (tail) R(xx, top + dy + 2, 1, 1, OUT); }
+      R(xx, top + dy - 1, 1, fh + 2, OUT); R(xx, top + dy, 1, fh, i === 1 ? mix(c1, '#ffffff', .2) : c1); R(xx, top + dy + 2, 1, big ? 2 : 1, c2); if (big) R(xx, top + dy + fh - 1, 1, 1, '#e8c860'); if (tail) R(xx, top + dy + 2, 1, 1, OUT); }
     R(x + dir*(fw + 1), top + 1 + ((fw + 1 + wave) & 1), 1, fh - 2, OUT); }
 }
 

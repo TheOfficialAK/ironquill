@@ -84,7 +84,7 @@ const hasDone = (g, placeId, k) => finished(g, placeId).some(w => w.kind === k);
 /* the works this place offers now: [{kind, cost, days, gives}] */
 export function offers(g, placeId){
   const P = placeById(placeId); if (!P || P.dyn || !TOWNS[placeId]) return [];
-  const can = new Set(TOWNS[placeId].canBuild || []), had = new Set(worksIn(g, placeId).map(w => w.kind)), built = worksIn(g, placeId).filter(w => w.kind !== 'rebuild' && w.kind !== 'chapterhouse').length;
+  const can = new Set(TOWNS[placeId].canBuild || []), had = new Set(worksIn(g, placeId).map(w => w.kind)), built = worksIn(g, placeId).filter(w => w.kind !== 'rebuild' && w.kind !== 'chapterhouse' && w.kind !== 'monument').length;
   if (built >= (MAX_WORKS[P.kind] || 3)) return [];
   return ORDER.filter(k => !had.has(k) && can.has(k) && fits(P, k)).map(k => ({kind: k, name: workName(k), cost: workCost(g, placeId, k), days: workDays(placeId, k), gives: WORKS[k].gives}));
 }
@@ -162,7 +162,7 @@ export function worksDay(g){
   const R = g.realm; if (!R || !R.works) { selfRebuild(g); return; }
   const H = nowHour(g);
   for (const [placeId, L] of Object.entries(R.works)) for (const w of L){
-    if (w.done != null || w.kind === 'chapterhouse' || w.until == null) continue;
+    if (w.done != null || w.kind === 'chapterhouse' || w.kind === 'monument' || w.until == null) continue;      // (a statue is the Treasury's monuments', sim/monuments.js)
     if (w.over && !w.late && H >= w.due && H < w.until){ w.late = true; const P = placeById(placeId); if (P) treFeed(g, `${workName(w.kind)} in ${P.name} runs late: ${lateWhy(g, placeId, w)}. A few more days, at no more cost.`); }
     if (H >= w.until) finish(g, placeId, w);
   }
@@ -206,7 +206,7 @@ function selfRebuild(g){
 export function stewardWorkPick(g){
   const known = Object.entries((g.life && g.life.places) || {}).filter(([id, rec]) => placeById(id) && !placeById(id).dyn && TOWNS[id] && (rec.visits || 0) > 0).sort((a, b) => (b[1].regard || 0) - (a[1].regard || 0) || (b[1].visits || 0) - (a[1].visits || 0) || (a[0] < b[0] ? -1 : 1));
   for (const [id] of known) if (scorched(g, id) && !rebuilding(g, id)) return {place: id, kind: 'rebuild', cost: rebuildCost(g, id)};
-  if (Object.values(g.realm.works || {}).some(L => L.some(w => w.by === 'steward' && w.done == null && w.kind !== 'chapterhouse'))) return null;      // one at a time
+  if (Object.values(g.realm.works || {}).some(L => L.some(w => w.by === 'steward' && w.done == null && w.kind !== 'chapterhouse' && w.kind !== 'monument'))) return null;      // one at a time
   for (const [id] of known){ if (underWay(g, id)) continue; const o = offers(g, id)[0]; if (o) return {place: id, kind: o.kind, cost: o.cost}; }
   return null;
 }

@@ -56,7 +56,7 @@ export function housesDay(g){
   if (H.nextBall == null) H.nextBall = day + 3 + r.int(0, 3);
   if (H.nextFair == null) H.nextFair = day + 6 + r.int(0, 4);
   if (day === H.nextBall){ const keys = Object.keys(HOUSES), host = keys[(H.balls || 0) % keys.length];
-    H.ball = {host, day, from: Math.floor(g.clock / DAY)*DAY + 18*HOUR, to: Math.floor(g.clock / DAY)*DAY + 24*HOUR - 1, guests: guests(g, r, 6)}; H.balls = (H.balls || 0) + 1; H.nextBall = day + 9 + r.int(0, 3);
+    H.ball = {host, day, from: Math.floor(g.clock / DAY)*DAY + 18*HOUR, to: Math.floor(g.clock / DAY)*DAY + 24*HOUR - 1, guests: guests(g, r, 6 + ((H.sponsor || {})[host] === day ? PATRON.guests : 0))}; H.balls = (H.balls || 0) + 1; H.nextBall = day + 9 + r.int(0, 3);      // (a ball the guild sponsors draws two more guilds)
     feed(g, `Tonight ${HOUSES[host].name} holds its Guild Ball in Greywater's square. ${H.ball.guests.length} guilds are coming.`, {good: true, col: HOUSES[host].cols[0], event: 'ball'}); }
   if (day === H.nextFair){ H.fair = {day, from: Math.floor(g.clock / DAY)*DAY + 8*HOUR, to: Math.floor(g.clock / DAY)*DAY + 20*HOUR, guests: guests(g, r, 4)}; H.nextFair = day + 14 + r.int(0, 4);
     feed(g, 'The Harvest Fair fills Greywater\'s square today: stalls, games, and every guild in reach.', {good: true, event: 'fair'}); }
@@ -89,4 +89,45 @@ export function housesHour(g, away){
       for (const q of rv) if (r() < .3) q.stand = Math.min(100, q.stand + 3);
     }
   }
+}
+
+/* ---------------------------------------------------------------- patronage (Treasury II, P1, iq-m5-046)
+   Once a house counts the guild as Sworn (its favour at 1,000, earned by deeds: favour is never bought), the guild may
+   become its patron: a gift (+100 patronage), sponsoring the house's next Guild Ball (+250; once a ball, and two more
+   guilds come), a dowry for a match with a friend of the guild (+400; once a house). At 1,000 patronage the house grants
+   a title, a perk and a seat at its table; the perk sleeps while its favour is under Trusted (600). The Steward plays the
+   patron only by the Save Purse, out of what is left over (sim/treasuryhub.js). Each perk is small and
+   apart from the Trusted perks and the crusade fund:
+     Varrow    Knight-Captain of Varrow          the hall's keep 5% less (Varrow's granaries; sim/steward.js upkeepDue)
+     Ashcombe  Warden of the Ashcombe Roads      dangers on every road a fifth rarer (sim/events.js)
+     Morrandt  Shield of Morrandt                the Ashen Cult rises a tenth slower (a voice at the war council; sim/cult.js)
+   State: g.realm.houses.pat {house: n}, .titles {house: day}, .dowry {house: day}, .sponsor {house: the ball's day}. */
+export const PATRON = {gift: {base: 6000, pts: 100, name: 'A gift'}, ball: {base: 20000, pts: 250, name: 'Sponsoring the Guild Ball'}, dowry: {base: 60000, pts: 400, name: 'A dowry for a match'}, title: 1000, guests: 2};
+export const TITLES = {varrow: {title: 'Knight-Captain of Varrow', perk: 'The hall\'s keep is 5% less: Varrow\'s granaries feed the guild.'},
+  ashcombe: {title: 'Warden of the Ashcombe Roads', perk: 'Dangers on every road are a fifth rarer: Ashcombe\'s wardens ride under the guild\'s name.'},
+  morrandt: {title: 'Shield of Morrandt', perk: 'The Ashen Cult rises a tenth slower: a voice at Morrandt\'s war council.'}};
+const fixPat = g => { const H = fixHouses(g); for (const k of ['pat', 'titles', 'dowry', 'sponsor']) if (!H[k]) H[k] = {}; return H; };
+/* a title the guild holds, its perk awake (favour at Trusted or above) */
+export const titleOn = (g, k) => { const H = ((g || {}).realm || {}).houses; return !!(H && H.titles && H.titles[k] != null && (H.rep || {})[k] >= 600); };
+export const patronage = (g, k) => (fixPat(g).pat[k] || 0);
+export const patronOpen = (g, k) => (fixHouses(g).rep[k] || 0) >= 1000;
+/* the house that hosts the next Guild Ball */
+export const nextHost = g => { const H = fixHouses(g), keys = Object.keys(HOUSES); return keys[(H.balls || 0) % keys.length]; };
+/* why the guild may not do this for a house now, or null (cost: the gold, by the Treasury's price scale) */
+export function whyNotPatron(g, k, act, cost){
+  const H = fixPat(g); if (!HOUSES[k]) return 'No such house.'; if (!patronOpen(g, k)) return `${HOUSES[k].name} must count the guild as Sworn first.`;
+  if (H.titles[k] != null) return `The guild is ${TITLES[k].title} already; the house's table is always laid for it.`;
+  if (act === 'dowry' && H.dowry[k] != null) return 'A dowry has been given already.';
+  if (act === 'ball'){ if (nextHost(g) !== k || H.nextBall == null) return `${HOUSES[k].name} does not host the next Guild Ball.`; if (H.sponsor[k] === H.nextBall) return 'The guild sponsors that ball already.'; }
+  if ((g.gold || 0) < cost) return 'Not enough gold.'; return null;
+}
+/* a patron's act: 'gift', 'ball' or 'dowry'; pay: the Treasury's (sim/treasury.js trePay, passed in, so the books hold it); null when done */
+export function patronAct(g, k, act, cost, pay, by){
+  const why = whyNotPatron(g, k, act, cost); if (why) return why; const H = fixPat(g), P = PATRON[act], h = HOUSES[k];
+  pay(g, cost, `${P.name} for ${h.name}`); H.pat[k] = (H.pat[k] || 0) + P.pts;
+  if (act === 'dowry') H.dowry[k] = dayNo(g); if (act === 'ball') H.sponsor[k] = H.nextBall;
+  const lead = by === 'steward' ? 'The Steward' : 'The guild', gold = Math.round(cost).toLocaleString('en');
+  feed(g, act === 'gift' ? `${lead} sends ${h.name} a gift worthy of a sworn friend: ${gold} gold.` : act === 'ball' ? `${lead} sponsors ${h.name}'s next Guild Ball in Greywater (${gold} gold): more lanterns, more musicians and more guilds.` : `${lead} gives the dowry for a match between ${h.name} and an old friend of the guild (${gold} gold). The house will not forget it.`, {good: true, col: h.cols[0]});
+  if (H.titles[k] == null && H.pat[k] >= PATRON.title){ H.titles[k] = dayNo(g); feed(g, `${h.name} names the guild ${TITLES[k].title}, with a seat at its table. ${TITLES[k].perk}`, {good: true, col: h.cols[0]}); }
+  return null;
 }

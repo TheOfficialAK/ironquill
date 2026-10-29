@@ -44,7 +44,9 @@ export const traitsOf = h => { const base = (PERSONA[h.name] && PERSONA[h.name].
 export const hasTrait = (h, t) => traitsOf(h).includes(t);
 
 /* mood runs from -1 (broken) to 1 (inspired); each hero drifts back towards a resting point set by their traits */
-export function restingMood(h){ let m = .1; if (hasTrait(h, 'grumpy')) m -= .2; if (hasTrait(h, 'cheerful')) m += .25; return m; }
+export function restingMood(h){ let m = .1; if (hasTrait(h, 'grumpy')) m -= .2; if (hasTrait(h, 'cheerful')) m += .25; return m + GRANTED[Math.min(2, h.granted || 0)]; }
+/* a hero whose wishes the guild granted rests a little higher (Treasury II, sim/wishes.js WISH_TUNE.rest) */
+export const GRANTED = [0, .03, .05];
 export function moodWord(m){ return m > .55 ? 'Inspired' : m > .2 ? 'In good spirits' : m > -.2 ? 'Steady' : m > -.55 ? 'Uneasy' : 'Shaken'; }
 const MOOD = {
   ally_down: -.18, self_down: -.25, near_death: -.12, boss_down: .25, lieutenant_down: .2, great_loot: .1, equip: .06,

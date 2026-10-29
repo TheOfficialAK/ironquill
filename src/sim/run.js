@@ -139,7 +139,7 @@ export function newRun(opts){
       bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null,
       fol: {phase: gr() * 6.28, rate: .5 + gr()*.35, side: gr() < .5 ? -1 : 1, spd: .94 + gr()*.12, look: 0, gap: gr()*.3}};
     if (opts.gearBoost) for (const sl of SLOTS) h.gear[sl].power = Math.round(h.gear[sl].power * opts.gearBoost);
-    if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice(); if (p.scarCare) h.scarCare = Object.assign({}, p.scarCare);
+    if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice(); if (p.scarCare) h.scarCare = Object.assign({}, p.scarCare); if (p.granted) h.granted = p.granted;      // (a granted wish: their mood rests higher, sim/wishes.js)
     // the hero's four skills (sim/skills.js), each with its own cooldown, first uses staggered a little
     h.skills = run.useSkills ? loadout(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})) : [];
     h.buffs = []; h.dots = [];
@@ -154,6 +154,7 @@ export function newRun(opts){
   if (mods){ if (mods.hp) for (const h of run.heroes) h.hp = Math.min(h.hp, Math.round(h.maxHp*mods.hp)); if (mods.pot) run.supplies.pot_hp += mods.pot;
     if (mods.sup) for (const [k, n] of Object.entries(mods.sup)) if (run.supplies[k] != null) run.supplies[k] += n;      // the household's porters packed one more of each supply that ran short (sim/household.js)
     if (mods.fortune) run.fortune = mods.fortune;      // a fortune-teller's true warning (sim/life.js): the first trap of each floor is known
+    if (mods.survey) run.survey = true;      // a cartographer's survey (Treasury II, sim/scholars.js): the first two traps of each floor known, the lair door read surer
     if (mods.hpOf) for (const h of run.heroes) if (mods.hpOf[h.name] != null) h.hp = Math.min(h.hp, Math.max(1, Math.round(h.maxHp*mods.hpOf[h.name]))); }      // a fight on the road (sim/scene.js): each hero's own hurts
   if (!run.best && opts.guild && opts.guild.best) run.best = opts.guild.best;
   run.order = run.heroes.slice(1).map(h => h.id);
@@ -232,6 +233,7 @@ function enterFloor(run, idx){
   const d = run.d = generateFloor(run.seed, idx, {floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts});
   run.explored = new Uint8Array(d.W*d.H); run.visible = new Uint8Array(d.W*d.H);
   if (run.fortune === 'trap' && d.traps && d.traps.length) d.traps[0].seen = true;
+  if (run.survey && d.traps) for (const tp of d.traps.slice(0, 2)) tp.seen = true;      // (the same traps a fortune marks are not marked twice)
   run.roomSeen = new Uint8Array(d.rooms.length);
   run.keyHeld = false; run.gateOpen = false; run.gateApproach = null; run.goal = null;
   run.foes = []; run.shots = []; run.drops = []; run.busy = null; run.floorStart = run.t; run.trail = [];
@@ -467,7 +469,7 @@ export const DOOR_T = 12;
 const andList = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
 function startDoor(run){
   const party = run.heroes.filter(h => !h.dead && !h.grave), kit = bossKit(run.finalBoss), hp = avgHp(run);
-  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true)*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0);
+  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true)*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js)
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'door')));
   run.door = {t: DOOR_T, call, odds}; run.goal = null;
   logLine(run, `The party gathers at the lair door. ${The(run.bossName)} waits beyond. The odds look ${call.word}.`, 'warn');

@@ -167,8 +167,17 @@ const STATES = [
     WK.fundWork(G, 'town', 'gatehouse', 'you'); WK.afterRaid(G, 'millbrook'); WK.afterRaid(G, 'cinderhold'); WK.fundWork(G, 'cinderhold', 'rebuild', 'you'); CH.buyChapter(G, 'saltmere', 'you'); CH.buyChapter(G, 'highmoor', 'you');
     FO.orderCommission(G, 'hulda', hs[0], 'weapon', 'you'); GA.hostGames(G, 'highmoor', 'you'); CU.giveCrusade(G, 40000, 'you'); TO.beginScarCare(G, hs[1], 'scar_jaw', 'hall', 'you');
     for (let k = 0; k < 3; k++) q.advance(75); const AU = await import('/src/sim/auction.js'); for (const lot of AU.lotsFor(G)) AU.setBid(G, lot.id, lot.reserve*2, 'you'); q.hud.open({k: 'treasury', back: 'hallmap'}); q.hud.note = null;`],
-  ['treasury-2', `q.hud.open({k: 'treasury', back: 'hallmap', pg: {treasury: 1}});`],
-  ['treasury-3', `q.hud.open({k: 'treasury', back: 'hallmap', pg: {treasury: 2}});`],
+  // iq-m5-046: Treasury II, with something under way in every item, then each tab and its pages
+  ['treasury-ii', `const G = q.guild, V = await import('/src/sim/villages.js'), RD = await import('/src/sim/roads.js'), MO = await import('/src/sim/monuments.js'), WI = await import('/src/sim/wings.js'), ES = await import('/src/sim/estates.js'), LV = await import('/src/sim/livery.js'),
+    TR = await import('/src/sim/trainers.js'), SQ = await import('/src/sim/squires.js'), SC = await import('/src/sim/scholars.js'), VE = await import('/src/sim/ventures.js'), HUB = await import('/src/sim/treasuryhub.js'), WS = await import('/src/sim/wishes.js'), CO = await import('/src/sim/company.js');
+    G.realm.dyn.raids = (G.realm.dyn.raids || []).concat([{day: 1, place: 'saltmere', held: true}]); G.realm.houses.rep.varrow = 1000; G.realm.houses.rep.morrandt = 1000; G.realm.houses.titles = {morrandt: 2};
+    const used = RD.usedStretches(G), C = CO.fixCompany(G).members; V.foundVillage(G, 0, null, 'you'); RD.fundRoad(G, used[0].id, 'pave', 'you'); MO.fundMonument(G, 'saltmere', 'you'); MO.fundMemorial(G, 'you'); WI.buildWing(G, 'library', 'you');
+    ES.buyEstate(G, 'town', 'farm', 'you'); LV.setColours(G, 'crimson', 'you'); LV.buyDecor(G, 'lanes', 'you'); TR.hireTrainer(G, G.heroes[C[0]].cls, 'you'); SQ.takeSquire(G, C[0], 'you'); SC.orderStudy(G, 'undead', 'you'); VE.backVenture(G, 0, 'large', 'you'); HUB.doPatron(G, 'varrow', 'gift', 'you');
+    const d = Math.floor(G.clock/1800) + 1; WS.fixWishes(G).push({id: C[1] + ':a', hero: C[1], kind: 'house', day: d, until: d + 30, cost: WS.wishCost(G, 'house'), state: 'open'}, {id: C[2] + ':a', hero: C[2], kind: 'nephew', day: d, until: d + 30, cost: WS.wishCost(G, 'nephew'), state: 'open'});
+    q.advance(75); q.hud.open({k: 'treasury', back: 'hallmap'}); q.hud.note = null;`],
+  ...['world', 'company', 'holdings', 'power'].flatMap(t => [0, 1, 2].map(p => [`treasury-${t}-${p + 1}`, `q.hud.open({k: 'treasury', tab: '${t}', back: 'hallmap', pg: {treasury_${t}: ${p}}});`])),
+  ['treasury-books', `q.hud.open({k: 'treasury', tab: 'books', back: 'hallmap'});`],
+  ['works-saltmere-statue', `q.hud.open({k: 'works', place: 'saltmere', back: 'hallmap'});`],
   ['guild-treasury', `q.hud.open({k: 'guild'});`],
   ['works-town', `q.hud.open({k: 'works', place: 'town', back: 'hallmap'});`],
   ['works-highmoor', `q.hud.open({k: 'works', place: 'highmoor', back: 'hallmap'});`],

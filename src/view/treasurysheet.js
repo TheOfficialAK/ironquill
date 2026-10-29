@@ -25,49 +25,37 @@ import { fixFund, crusadeDays, crusadeDaily, giveCrusade, crusadeOn, CRUSADE } f
 import { SCARS } from '../sim/people.js';
 import { rankIndex } from '../sim/realm.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', ORANGE = '#ffb070';
-const n = v => Math.round(v).toLocaleString('en');
-const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
-const say = (h, text) => { h.note = {text, t: 0}; };
-const save = h => { h.onGuild && h.onGuild(); };
-function panel(g, x, y, w, h, title){
-  nine(g, 'slate', x, y, w, h);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
-}
-/* a button whose hit runs fn */
-const btn = (h, g, x, y, w, label, fn, col) => { h.button(g, x, y, w, label, null, col); h.hits[h.hits.length - 1].fn = fn; };
-/* a heading row (with its tip) */
-const head = (h, g, x, w, text, tip, right, rcol) => ({h: 13, head: true, draw: by => { h.tipT(g, text, x + 10, by + 1, GOLD, 'left', tip); if (right) T(g, right, x + w - 10, by + 1, rcol || DIM, 'right'); }});
-/* a heading kept on the same page as what follows it */
-const keep = L => { const out = []; for (let i = 0; i < L.length; i++){ const b = L[i], c = L[i + 1]; if (b.head && c && !c.head){ out.push({h: b.h + c.h, draw: by => { b.draw(by); c.draw(by + b.h); }}); i++; } else out.push(b); } return out; };
-const soon = hrs => hrs >= 36 ? `in about ${Math.round(hrs/24)} days` : `in about ${Math.max(1, Math.round(hrs))} hours`;
-/* a bar of progress */
-const bar = (g, x, y, w, f, col) => { g.fillStyle = '#121018'; g.fillRect(x, y, w, 4); g.fillStyle = col || '#c9a24a'; g.fillRect(x, y, Math.round(w*Math.max(0, Math.min(1, f))), 4); };
-/* a card: text lines on the dark band, an optional button at its right, tappable as a whole */
-function card(h, g, x, w, lines, o){
-  o = o || {}; const bw = o.btn ? (o.bw || 74) : 0, L = []; for (const [t, col] of lines) for (const l of wrap(t, w - 30 - (bw ? bw + 8 : 0))) L.push([l, col]);
-  const ch = Math.max(o.btn ? 24 : 0, L.length*10 + 6) + (o.bar != null ? 7 : 0);
-  return {h: ch + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, ch);
-    L.forEach(([l, col], i) => T(g, l, x + 14, by + 1 + i*10, col));
-    if (o.bar != null) bar(g, x + 14, by + L.length*10 + 3, w - 30 - (bw ? bw + 8 : 0), o.bar, o.barCol);
-    if (o.tap) h.hits.push({x: x + 8, y: by - 2, w: w - 16 - (bw ? bw + 10 : 0), h: ch, fn: o.tap, tip: o.tip || null}); else if (o.tip) h.tipHit(x + 8, by - 2, w - 16 - (bw ? bw + 10 : 0), ch, o.tip);
-    if (o.btn) btn(h, g, x + w - 14 - bw, by + Math.max(0, Math.round((ch - 24)/2)), bw, o.btn, o.fn, o.col); }};
-}
-const hourNow = G => G.realm.lastHour != null ? G.realm.lastHour : Math.floor((G.clock || 0)/HOUR);
-const daysLeft = (G, until) => Math.max(0, (until - hourNow(G))/24);
-const dayWord = d => d < 1 ? 'less than a day' : `${Math.ceil(d)} day${Math.ceil(d) === 1 ? '' : 's'}`;
+import { CREAM, DIM, FAINT, GOLD, GREEN, ORANGE, n, cap, say, save, panel, btn, head, keep, soon, bar, card, hourNow, daysLeft, dayWord } from './trecards.js';
+import { villageBlocks, roadBlocks, monumentBlocks, wishBlocks, trainerBlocks, squireBlocks, wingBlocks, estateBlocks, liveryBlocks, patronBlocks, scholarBlocks, ventureBlocks, statueCard } from './treasury2sheet.js';
 const known = G => Object.entries((G.life && G.life.places) || {}).filter(([id, rec]) => placeById(id) && !placeById(id).dyn && (rec.visits || 0) > 0).map(([id]) => id).concat(['town']).filter((v, i, a) => a.indexOf(v) === i);
 
 /* ---------------------------------------------------------------- the Guild screen's TREASURY tab */
+/* five tabs (Treasury II, iq-m5-046): BOOKS (the season's spending, the Steward's floor, the last acts), WORLD (town works,
+   villages, roads, statues), COMPANY (commissions, scar care, wishes, trainers, squires), HOLDINGS (chapter houses, wings,
+   estates, livery), POWER (patronage, scholars, ventures, the auction, the Games, the crusade fund) */
+export const TRE_TABS = [['books', 'BOOKS', 'treasury'], ['world', 'WORLD', 'tre:works'], ['company', 'COMPANY', 'tre:commission'], ['holdings', 'HOLDINGS', 'tre:chapter'], ['power', 'POWER', 'tre:crusade']];
 export function treasuryTab(h, g, x, y, w, ht){
-  const G = h.guild, B = [], T0 = fixTreasury(G), books = treBooks(G), total = books.reduce((a, [, v]) => a + v, 0), room = renownRoom(G);
+  const G = h.guild, m = h.modal, tab = m.tab && TRE_TABS.some(t => t[0] === m.tab) ? m.tab : 'books';
+  h.tabs(g, x + 10, y, w - 54, TRE_TABS, tab, k => { m.tab = k; m.tip = null; }); y += 22; ht -= 22;      // (clear of the sheet's close mark, as every sheet's tabs)
+  const B = tab === 'books' ? booksBlocks(h, g, x, w) : tab === 'world' ? worldBlocks(h, g, x, w) : tab === 'company' ? companyBlocks(h, g, x, w) : tab === 'holdings' ? holdingsBlocks(h, g, x, w) : powerBlocks(h, g, x, w);
+  h.pagedBlocks(g, 'treasury_' + tab, keep(B), x, y, w, y + ht - 8);
+}
+function booksBlocks(h, g, x, w){
+  const G = h.guild, B = [], books = treBooks(G), total = books.reduce((a, [, v]) => a + v, 0), room = renownRoom(G);
   B.push(h.tb(g, purseLine(G), x + 10, w - 20, DIM, 4, 'treasury'));
   B.push(head(h, g, x, w, 'THIS SEASON', 'out:treasury', `${n(total)} GOLD`, total ? CREAM : FAINT));
   if (!books.length) B.push(h.tb(g, 'Nothing spent from the Treasury this season.', x + 10, w - 20, FAINT, 2));
   for (const [k, v] of books.sort((a, b) => b[1] - a[1])) B.push({h: 10, draw: by => { h.tipT(g, TRE_ITEMS[k].name, x + 18, by, CREAM, 'left', 'tre:' + k); T(g, n(v), x + w - 10, by, DIM, 'right'); }});
   B.push(h.tb(g, `The Steward keeps ${n(treFloor(G))} gold before any of it. Renown from the Treasury this season: ${room.got} of at most ${room.cap}.`, x + 10, w - 20, FAINT, 6, 'treFloor'));
+  // what happened lately
+  const log = treLogSince(G, 21).slice(-6).reverse(); B.push(head(h, g, x, w, 'LATELY')); if (!log.length) B.push(h.tb(g, 'Nothing from the Treasury these three weeks.', x + 10, w - 20, FAINT, 2));
+  for (const e of log) B.push(h.tb(g, `Day ${e.day}: ${e.text}${e.gold ? ` (${n(e.gold)} gold)` : ''}.`, x + 10, w - 20, FAINT, 2));
+  return B;
+}
+function worldBlocks(h, g, x, w){
+  const G = h.guild, B = [];
   // town works and rebuilding
-  const works = []; for (const [pl, L] of Object.entries(G.realm.works || {})) for (const wk of L) if (wk.done == null && wk.kind !== 'chapterhouse') works.push([pl, wk]);
+  const works = []; for (const [pl, L] of Object.entries(G.realm.works || {})) for (const wk of L) if (wk.done == null && wk.kind !== 'chapterhouse' && wk.kind !== 'monument') works.push([pl, wk]);      // (statues: MONUMENTS below)
   B.push(head(h, g, x, w, 'TOWN WORKS', 'tre:works'));
   for (const [pl, wk] of works){ const P = placeById(pl), began = hourNow(G) >= (wk.begin || 0), f = began ? (hourNow(G) - wk.begin)/Math.max(1, wk.until - wk.begin) : 0;
     B.push(card(h, g, x, w, [[`${workName(wk.kind)} in ${P ? P.name : pl}`, CREAM], [began ? `${dayWord(daysLeft(G, wk.late ? wk.until : wk.due || wk.until))} to go${wk.late ? ', running late' : ''}` : 'The letter of credit is on its way', DIM]], {bar: f, tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'tre:' + (wk.kind === 'rebuild' ? 'rebuild' : 'works')})); }
@@ -76,12 +64,22 @@ export function treasuryTab(h, g, x, y, w, ht){
   { const towns = known(G).filter(pl => offers(G, pl).length || scorched(G, pl)); const L = wrap(towns.length ? `Works to be had in ${towns.map(pl => placeById(pl).name).join(', ')}. Each town's card lists its works.` : 'The towns the Company has stayed in have nothing more to build.', w - 20);
     B.push({h: L.length*10 + 4, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT))});
     for (const pl of towns) B.push(card(h, g, x, w, [[placeById(pl).name, CREAM], [`${offers(G, pl).length} work${offers(G, pl).length === 1 ? '' : 's'} offered${underWay(G, pl) ? '  ·  one under way' : ''}${scorched(G, pl) ? '  ·  burned' : ''}`, DIM]], {tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'place:' + pl})); }
+  B.push(...villageBlocks(h, g, x, w), ...roadBlocks(h, g, x, w), ...monumentBlocks(h, g, x, w));
+  return B;
+}
+function holdingsBlocks(h, g, x, w){
+  const G = h.guild, B = [];
   // chapter houses
   B.push(head(h, g, x, w, 'CHAPTER HOUSES', 'tre:chapter'));
   const ch = Object.keys(G.realm.chapters || {});
   if (!ch.length) B.push(h.tb(g, 'None yet. Buy one from a city\'s works: Highmoor, Saltmere, Cinderhold or Hrimgard.', x + 10, w - 20, FAINT, 4));
   for (const pl of ch){ const C = chapterRec(G, pl), P = placeById(pl), st = C.shut ? 'shut up until its keep is paid' : C.opened ? 'open' : `being fitted out, ${dayWord(daysLeft(G, C.ready))} to go`;
     B.push(card(h, g, x, w, [[`${P.name}: ${st}`, C.shut ? ORANGE : CREAM], [`${n(chapterDaily(G, pl))} gold a day to keep.`, DIM]], {tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'tre:chapter'})); }
+  B.push(...wingBlocks(h, g, x, w), ...estateBlocks(h, g, x, w), ...liveryBlocks(h, g, x, w));
+  return B;
+}
+function companyBlocks(h, g, x, w){
+  const G = h.guild, B = [];
   // commissions
   const F = fixForge(G), CO = commissionsOut(G);
   B.push(head(h, g, x, w, 'COMMISSIONS', 'tre:commission'));
@@ -95,15 +93,19 @@ export function treasuryTab(h, g, x, y, w, ht){
   for (const nm of scarred){ const sc = untended(G, nm)[0], S = SCARS[sc], here = careHere(G, 'hall') && heroAt(G, nm, 'hall');
     B.push(card(h, g, x, w, [[`${nm}: ${S[0]}`, CREAM], [here ? `Tended at the hall's chapel for ${n(scarCareCost(G))} gold.` : careHere(G, 'hall') ? 'Tended at the hall\'s chapel once home, or at a temple where the Company stays.' : 'Tended at a temple where the Company stays, or at the hall once its chapel is built.', DIM]],
       here ? {btn: 'TEND', bw: 56, fn: () => { const why = beginScarCare(G, nm, sc, 'hall', 'you'); if (why) say(h, why); else { save(h); say(h, `${nm} is tended in the chapel.`); } }, tip: 'scar:' + sc} : {tip: 'scar:' + sc})); }
+  B.push(...wishBlocks(h, g, x, w), ...trainerBlocks(h, g, x, w), ...squireBlocks(h, g, x, w));
+  return B;
+}
+function powerBlocks(h, g, x, w){
+  const G = h.guild, B = [];
+  B.push(...patronBlocks(h, g, x, w), ...scholarBlocks(h, g, x, w), ...ventureBlocks(h, g, x, w));
   // the auction, the Games, the crusade
   B.push(head(h, g, x, w, 'THE AUCTION', 'tre:auction'));
   B.push(card(h, g, x, w, [[rankIndex(G.realm.rank) < AUCTION.rank ? 'The Highmoor auctioneers deal with guilds of rank C and up.' : `The next sale in Highmoor is ${soon(hoursToSale(G))}; ${lotsFor(G).length} lots.`, DIM]], rankIndex(G.realm.rank) < AUCTION.rank ? {} : {btn: 'OPEN', bw: 56, fn: () => h.open({k: 'auction', prev: h.modal})}));
   B.push(head(h, g, x, w, 'THE IRONQUILL GAMES', 'tre:games'));
   { const GM = fixGames(G), N = GM.next, last = lastGames(G); B.push(card(h, g, x, w, [[N ? `Called in ${placeById(N.place).name}: ${hourNow(G) < N.start ? `they open in about ${Math.ceil((N.start - hourNow(G))/24)} day${Math.ceil((N.start - hourNow(G))/24) === 1 ? '' : 's'}` : 'on now'}.` : last ? `Last held in ${(placeById(last.place) || {name: 'a city'}).name} on day ${last.day}: ${last.wins} laurel${last.wins === 1 ? '' : 's'} for the guild.` : 'Never held yet. Once a season the guild may host them in a city.', DIM]], {btn: 'GAMES', bw: 64, fn: () => h.open({k: 'games', prev: h.modal})})); }
   B.push(...crusadeBlocks(h, g, x, w));
-  // what happened lately
-  const log = treLogSince(G, 14).slice(-3).reverse(); if (log.length){ B.push(head(h, g, x, w, 'LATELY')); for (const e of log) B.push(h.tb(g, `Day ${e.day}: ${e.text}${e.gold ? ` (${n(e.gold)} gold)` : ''}.`, x + 10, w - 20, FAINT, 2)); }
-  h.pagedBlocks(g, 'treasury', keep(B), x, y, w, y + ht - 8);
+  return B;
 }
 /* the crusade fund: the meter (a season of campaign), what it does, and the gifts */
 export function crusadeBlocks(h, g, x, w){
@@ -127,14 +129,15 @@ export function worksSheet(h, g, x, y, w, ht, closeBtn){
     B.push(head(h, g, x, w, 'REBUILDING', 'tre:rebuild'));
     B.push(card(h, g, x, w, [[busy ? 'The guild\'s builders are at work.' : `The Cult burned it. On its own the town has it rebuilt by day ${rec.selfDay || '?'}.`, busy ? CREAM : ORANGE], [busy ? '' : `${n(cost)} gold, about ${workDays(m.place, 'rebuild')} days. ${WORKS.rebuild.gives}`, DIM]].filter(q => q[0]), busy ? {} : {btn: 'REBUILD', bw: 72, fn: fund('rebuild', 'The rebuilding'), col: G.gold >= cost ? GOLD : FAINT})); }
   // under way, and what is built
-  const now = underWay(G, m.place), done = finished(G, m.place).filter(q => q.kind !== 'chapterhouse');
+  const now = underWay(G, m.place), done = finished(G, m.place).filter(q => q.kind !== 'chapterhouse' && q.kind !== 'monument');
   B.push(head(h, g, x, w, 'WORKS', 'tre:works'));
-  if (now && now.kind !== 'rebuild'){ const began = hourNow(G) >= (now.begin || 0); const end = now.late ? now.until : now.due || now.until; B.push(card(h, g, x, w, [[`${workName(now.kind)}: ${began ? `${dayWord(daysLeft(G, end))} to go${now.late ? ', running late' : ''}` : 'the letter of credit is on its way'}`, CREAM], [WORKS[now.kind].gives, DIM]], {bar: began ? (hourNow(G) - now.begin)/Math.max(1, end - now.begin) : 0})); }
+  if (now && now.kind !== 'rebuild' && WORKS[now.kind]){ const began = hourNow(G) >= (now.begin || 0); const end = now.late ? now.until : now.due || now.until; B.push(card(h, g, x, w, [[`${workName(now.kind)}: ${began ? `${dayWord(daysLeft(G, end))} to go${now.late ? ', running late' : ''}` : 'the letter of credit is on its way'}`, CREAM], [WORKS[now.kind].gives, DIM]], {bar: began ? (hourNow(G) - now.begin)/Math.max(1, end - now.begin) : 0})); }
   if (done.length) B.push(h.tb(g, `Built by the guild: ${done.map(q => workName(q.kind).toLowerCase().replace(/^a |^an /, '')).join(', ')}.`, x + 10, w - 20, GREEN, 4));
   const O = offers(G, m.place);
   if (!O.length) B.push(h.tb(g, done.length ? 'Nothing more to build here for now.' : 'Nothing the town needs that the guild could build.', x + 10, w - 20, FAINT, 4));
   for (const o of O){ const cost = o.cost + L.fee, why = whyNotWork(G, m.place, o.kind);
     B.push(card(h, g, x, w, [[`${o.name}  ·  ${n(cost)} gold  ·  ${o.days} days`, CREAM], [o.gives, DIM]], {btn: 'FUND', bw: 56, fn: why ? () => say(h, why) : fund(o.kind, o.name), col: !why && G.gold >= cost ? GOLD : FAINT, tip: 'tre:works'})); }
+  B.push(...statueCard(h, g, x, w, m.place));      // the guild's statue, in a town the Company saved (Treasury II, F2)
   // the guild's chapter house (cities)
   const C = chapterRec(G, m.place);
   if (C || chapterFits(G, m.place)){ B.push(head(h, g, x, w, 'CHAPTER HOUSE', 'tre:chapter'));

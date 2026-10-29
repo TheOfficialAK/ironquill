@@ -7,6 +7,7 @@
 import { NODES, ROADS, weatherAt, pathLen } from './realm.js';
 import { RIVERS, SEA_LANES, COACH_LINES, TRAVEL, REGIONS } from './world.js';
 import { hasPerk } from './houses.js';
+import { roadK, roadsKey } from './roads.js';      // the guild's paved roads and bridges (Treasury II, W4)
 
 const FOOT = 95;                                               // map px an hour on foot
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -42,7 +43,7 @@ function edgeHours(g, mode, len, dir, pts){
    boats and ships may be used (a fare per hour of each, at local prices) */
 const PLANS = new Map();
 export function planTrip(g, a, b, paid, priceK, startPt, endPt){
-  const W = weatherAt(g), ck = [a, b, paid ? 1 : 0, W.k, W.sev, (g.realm || {}).stable || 0, hasPerk(g, 'coach') ? 1 : 0, startPt || '', endPt || '', Math.round((priceK || 1)*100)].join('|');
+  const W = weatherAt(g), ck = [a, b, paid ? 1 : 0, W.k, W.sev, (g.realm || {}).stable || 0, hasPerk(g, 'coach') ? 1 : 0, startPt || '', endPt || '', Math.round((priceK || 1)*100), roadsKey(g)].join('|');
   if (PLANS.has(ck)) return PLANS.get(ck);
   const out = plan0(g, a, b, paid, priceK, startPt, endPt); if (PLANS.size > 500) PLANS.clear(); PLANS.set(ck, out); return out;
 }
@@ -54,7 +55,7 @@ function plan0(g, a, b, paid, priceK, startPt, endPt){
     let k = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[k][0]) k = i; const [h, n, m] = Q.splice(k, 1)[0];
     const cur = best.get(key(n, m)); if (!cur || h > cur.h + 1e-9) continue; if (n === b) break;
     for (const e of ADJ().get(n) || []){ const [, to, mode, pts, dir] = e; if (mode !== 'foot' && !paid) continue;
-      const hh = h + edgeHours(g, mode, pathLen(pts), dir, pts) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
+      const hh = h + edgeHours(g, mode, pathLen(pts), dir, pts)*roadK(g, n, to, mode) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
       if (!best.has(kk) || hh < best.get(kk).h - 1e-9){ best.set(kk, {h: hh, prev: [n, m, e]}); Q.push([hh, to, mode]); } }
   }
   let end = null; for (const m of Object.keys(TRAVEL)){ const v = best.get(key(b, m)); if (v && (!end || v.h < end.v.h)) end = {m, v}; }
@@ -65,7 +66,7 @@ function plan0(g, a, b, paid, priceK, startPt, endPt){
   if (startPt && dist(startPt, NODES[a]) > .5) steps.unshift([null, a, 'foot', [startPt, NODES[a]], 0]);
   if (endPt && dist(endPt, NODES[b]) > .5) steps.push([b, null, 'foot', [NODES[b], endPt], 0]);
   const pts = [steps.length ? steps[0][3][0] : NODES[a]], legs = []; let hours = 0, fare = 0, len = 0;
-  for (const e of steps){ const [, , mode, epts, dir] = e, el = pathLen(epts), eh = edgeHours(g, mode, el, dir, epts) + (legs.length && legs[legs.length - 1].mode !== mode && mode !== 'foot' ? TRAVEL[mode].board : !legs.length && mode !== 'foot' ? TRAVEL[mode].board : 0);
+  for (const e of steps){ const [ea, eb, mode, epts, dir] = e, el = pathLen(epts), eh = edgeHours(g, mode, el, dir, epts)*roadK(g, ea, eb, mode) + (legs.length && legs[legs.length - 1].mode !== mode && mode !== 'foot' ? TRAVEL[mode].board : !legs.length && mode !== 'foot' ? TRAVEL[mode].board : 0);
     for (let i = 1; i < epts.length; i++) pts.push(epts[i]);
     const last = legs[legs.length - 1];
     if (last && last.mode === mode){ last.h += eh; last.l += el; } else legs.push({mode, h: eh, l: el});
