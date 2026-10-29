@@ -252,7 +252,7 @@ export class WorldView {
     // (view/ground.js): a chunk is baked again from its kept painted ground only as more of it is explored
     const homeB = run.home && !run.raid;
     if (homeB || GROUND.on){
-      const CH = 24, FC = this.floorChunks || (this.floorChunks = {home: new WeakMap(), run: new WeakMap()}), FM = homeB ? FC.home : FC.run; let cache = FM.get(d); if (!cache){ cache = new Map(); FM.set(d, cache); }
+      const CH = 24, FC = this.floorChunks || (this.floorChunks = {}), FK = (homeB ? 'home' : 'run') + (GROUND.on ? '' : '0'), FM = FC[FK] || (FC[FK] = new WeakMap()); let cache = FM.get(d); if (!cache){ cache = new Map(); FM.set(d, cache); }
       const deadline = performance.now() + (cache.seen ? GROUND.budget : GROUND.first); cache.seen = true; if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
       // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
       // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
