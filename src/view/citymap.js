@@ -23,6 +23,7 @@ import { population, lifeNow } from '../sim/life.js';
 import { speak } from '../sim/voices.js';
 import { makeSpec, painted, isPainted } from './buildart.js';
 import { art, artReady, footprint, cartArt, cartReady } from './propart.js';
+import { warmGround } from './ground.js';
 
 const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
 const SIZE = {capital: 140, port: 122, mining: 112, hold: 98, stilt: 84, town: 90, village: 58, camp: 40, fair: 40};
@@ -1033,7 +1034,8 @@ export class CityMap {
       for (const o of L.d.low || []) if (this.inWin(o.x, o.y, 4)) once(o, () => art(o.type, o.v));
       this.warmList = todo; this.warmI = 0; }
     while (this.warmI < this.warmList.length && performance.now() - t0 < ms) this.warmList[this.warmI++]();
-    if (this.warmI >= this.warmList.length){ this.ready = true; this.warmList = null; } return !!this.ready; }
+    // then the ground round the camera (view/ground.js), so the city opens on it
+    if (this.warmI >= this.warmList.length && warmGround(this.L.d, this.cam[0], this.cam[1], t0 + ms)){ this.ready = true; this.warmList = null; } return !!this.ready; }
   view(g){
     const L = this.L, d = L.d; this.setWin();
     // the buildings near the camera, painted (nearest first) within a few milliseconds a frame, all at once when the city opens

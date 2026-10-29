@@ -1,0 +1,392 @@
+/* The ground, painted (the user, 28 Oct: "the paths seem a bit too unrealistic where it's angled"; "the grass looks
+   weird like a carpet, same for the dungeons").
+
+   Every floor used to be one small tile stamped cell by cell (a 4x4 set per kind), so grass, sand and stone repeated
+   like a carpet and a road laid cell by cell showed as a staircase of diamonds. Here each pixel's colour comes from its
+   own place in the world: an iso pixel maps linearly to world (u, v) inside its cell, so neighbouring cells join with
+   no seam and nothing repeats.
+   - grass: broad lighter and darker patches, yellower and bluer greens, clumps, blades, clover, dry patches and flowers
+     in drifts of one colour; darker under and beside trees, worn near paths and roads;
+   - dirt and sand: packed, scuffed, with pebbles; a road has two wheel ruts, a crown that grass creeps onto, and soft
+     edges where the verge grows in;
+   - stone (the dungeons' cobbles, the hall's flags, the courtyard's cobbles) keeps the tiles' own patterns and palettes
+     (tools/art/iso_sprites.py, hallart.py) but every stone has its own tone, and the floor varies across the room:
+     wear in the open, damp and grime along the walls, moss in the joints of corners, stains and the odd crack. Each
+     stone is lit on its upper left and shaded on its lower right (look C's bevel, per stone instead of per cell);
+   - planks: boards of their own lengths and tones, with grain;
+   - water: depth, ripples and glints; a ford is shallow water over stepping stones.
+   Where soft ground meets soft ground (grass, sand, cobbles, water) the border is taken from a blend of the four
+   nearest cells at a slightly warped point, so a path or a pond has a natural, irregular edge rather than a staircase.
+   A scene's road (sim/scene.js d.line) is drawn from its smooth centreline, at any angle; the grid cells the sim walks
+   on are unchanged.
+
+   Pixel art: every colour comes from the tiles' palettes (or a few shades next to them), steps are dithered with a 4x4
+   ordered pattern, never blended. Painted once per chunk of cells into a pixel buffer (cached, least recently used
+   first out), never per frame. Cosmetic only: reads the map, never changes it. */
+import { T as TILE } from '../sim/dungeon.js';
+
+/* on: painted ground (off: the old tiles); budget: milliseconds a frame for painting ground, first: the first frame a
+   place is seen; bufPx, cvPx: the pixels kept painted (ground) and stamped (world.js chunks) before the oldest go */
+export const GROUND = {on: true, budget: 7, first: 140, bufPx: 6e6, cvPx: 10e6};
+const STATS = globalThis.__IQ_GROUND = {bakes: 0, ms: 0, px: 0, maxMs: 0, bufPx: 0, cvPx: 0};
+
+/* ------------------------------------------------------------------ the iso tile's pixels */
+/* a 32x16 diamond with its top vertex at (16, 0): which pixels are in it, and where each sits in its cell (u along +c,
+   v along +r); the same test as the tiles' (tools/art/hallart.py tile_from), so cells tile the screen exactly */
+const TIN = [], TU = new Float32Array(512), TV = new Float32Array(512);
+for (let y = 0; y < 16; y++) for (let x = 0; x < 32; x++){ if (Math.abs(x + .5 - 16)/16 + Math.abs(y + .5 - 8)/8 > 1) continue;
+  const a = (x + .5 - 16)/16, b = (y + .5)/8, k = y*32 + x; TU[k] = (a + b)/2; TV[k] = (b - a)/2; TIN.push(k); }
+const TINA = Int16Array.from(TIN);
+/* each pixel's weights for blending what is worked out at the cell's corners (c, r) (c+1, r) (c, r+1) (c+1, r+1) */
+const QA = new Float32Array(512), QB = new Float32Array(512), QC = new Float32Array(512), QD = new Float32Array(512);
+for (const k of TIN){ const u = TU[k], v = TV[k]; QA[k] = (1 - u)*(1 - v); QB[k] = u*(1 - v); QC[k] = (1 - u)*v; QD[k] = u*v; }
+
+/* ------------------------------------------------------------------ noise */
+function h2(x, y, s){ let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b1);
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0)/4294967296; }
+/* value noise on a 256-periodic lattice of random values (a table, not a hash: it is the inner loop), each seed s
+   reading its own far-off part of the lattice */
+const PERM = new Uint8Array(512), RV = new Float32Array(256);
+{ let z = 0x2545f491; const nx = () => { z ^= z << 13; z ^= z >>> 17; z ^= z << 5; return (z >>> 0)/4294967296; };
+  const p = Array.from({length: 256}, (_, i) => i); for (let i = 255; i > 0; i--){ const j = Math.floor(nx()*(i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+  for (let i = 0; i < 512; i++) PERM[i] = p[i & 255]; for (let i = 0; i < 256; i++) RV[i] = nx(); }
+function vn(x, y, s){ const o = Math.imul(s | 0, 0x9e3779b1) >>> 22; x += o*.7316; y += o*.5171;
+  const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx*fx*(3 - 2*fx); fy = fy*fy*(3 - 2*fy);
+  const X0 = xi & 255, X1 = (xi + 1) & 255, Y0 = yi & 255, Y1 = (yi + 1) & 255, pa = PERM[X0], pb = PERM[X1];
+  const a = RV[PERM[pa + Y0]], b = RV[PERM[pb + Y0]], c = RV[PERM[pa + Y1]], e = RV[PERM[pb + Y1]];
+  return a + (b - a)*fx + (c - a)*fy + (a - b - c + e)*fx*fy; }
+const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5)/16 - .5);       // ordered dither, -.5..+.5
+/* Voronoi in a grid of one jittered point per unit: the nearest and second nearest, the nearest's cell and offset */
+let V1 = 0, V2 = 0, VX = 0, VY = 0, VOX = 0, VOY = 0;
+function vor(gx, gy, s){ const ix = Math.floor(gx), iy = Math.floor(gy); let d1 = 9, d2 = 9;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const cx = ix + dx, cy = iy + dy, px = cx + .15 + h2(cx, cy, s)*.7, py = cy + .15 + h2(cx, cy, s + 1)*.7, ox = gx - px, oy = gy - py, dd = Math.sqrt(ox*ox + oy*oy);
+    if (dd < d1){ d2 = d1; d1 = dd; VX = cx; VY = cy; VOX = ox; VOY = oy; } else if (dd < d2) d2 = dd; }
+  V1 = d1; V2 = d2; }
+
+/* ------------------------------------------------------------------ colours */
+const hex = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+const pack = (r, g, b) => (0xff000000 | (Math.max(0, Math.min(255, b | 0)) << 16) | (Math.max(0, Math.min(255, g | 0)) << 8) | Math.max(0, Math.min(255, r | 0))) >>> 0;
+const P = s => { const [r, g, b] = hex(s); return pack(r, g, b); };
+const ramp = a => a.map(P);
+/* a colour scaled by f (stone tones), rounded to steps so a stone stays one flat tone */
+const scale = (c, f) => pack((c & 255)*f, ((c >>> 8) & 255)*f, ((c >>> 16) & 255)*f);
+const mix = (c, d, k) => pack((c & 255)*(1 - k) + (d & 255)*k, ((c >>> 8) & 255)*(1 - k) + ((d >>> 8) & 255)*k, ((c >>> 16) & 255)*(1 - k) + ((d >>> 16) & 255)*k);
+
+// grass: the tiles' greens (#3c652c #4a7a36 #5a9040 #6fa64a) with a shade either side, a yellower and a bluer run, and dry grass
+const GRASS = [ramp(['#33572a', '#3c652c', '#4a7a36', '#5a9040', '#6fa64a', '#80b456']),        // the tiles' own
+  ramp(['#3c5626', '#4a662c', '#5b7a34', '#6e8e3c', '#84a246', '#98b252']),                      // yellower (sun, meadow)
+  ramp(['#2c5030', '#355e36', '#427242', '#4f854e', '#62995a', '#76aa68']),                      // bluer (shade, damp)
+  ramp(['#4e5a30', '#5e6a36', '#727c40', '#87904a', '#9ca456', '#b0b462'])];                     // dry
+const FLOWER = ramp(['#f2e6a0', '#e8a0b8', '#f0eee4', '#a8bce8', '#e07a5a', '#d8c8f0']);
+const SOIL = ramp(['#3a2e22', '#4e3e2c']);
+// dirt and sand: the tiles' sand (#c8ae7e #d4bc8c #e6d2a4, specks #9a8460) and the packed earth of a road below it
+const DIRT = ramp(['#5e4c36', '#74604a', '#8a7456', '#9a8460', '#b09670', '#c8ae7e', '#d4bc8c', '#e6d2a4']);
+const PEB = ramp(['#6a5e4c', '#b4ac9c', '#d8d0c0']);
+// dungeon cobbles (iso_sprites.py COB, light/mid/dark per tone) and grout
+const COB = [['#8a8790', '#6f6c75', '#55525b'], ['#85827f', '#6b6865', '#524f4d'], ['#7f8590', '#666b76', '#4d525c'], ['#8e8a86', '#74706b', '#5a5652']].map(ramp);
+const GROUT = P('#2a282d'), MOSS = ramp(['#2e3e24', '#3c5228', '#4f6a34', '#5e7a3c']);
+// the hall's flags (hallart.py FLAG) and mortar
+const FLAG = [['#c9b48e', '#b49e78', '#9a8462'], ['#c3ad8a', '#ad9774', '#937d5d'], ['#cdb996', '#b8a27e', '#9d8766'], ['#bfa985', '#a8926f', '#8e7858']].map(ramp);
+const MORTAR = P('#6e5e48'), MORTAR_D = P('#5a4c3a');
+// planks (hallart.py PLANK)
+const PLANK = [['#b07a4a', '#966236', '#7a4c28'], ['#a87244', '#8e5a32', '#724424'], ['#b88252', '#9c683c', '#80502c']].map(ramp);
+const GAP = P('#4e3018'), JOINT = P('#5e3a1e');
+// courtyard cobbles (hallart.py CC) and their joints
+const CC = [['#a39a8c', '#8a8174', '#6e665b'], ['#9c958c', '#837c73', '#686259'], ['#a89e8e', '#8e8476', '#72695d'], ['#958f86', '#7c766e', '#625d56']].map(ramp);
+const CJ = ramp(['#4f6a34', '#3c5228', '#5a5246', '#4a443a']);
+// water (the iwater tile: #1c4060 #24506f #2e5f86) and the shallows
+const WATER = ramp(['#183856', '#1c4060', '#24506f', '#2e5f86', '#3a6e94', '#5a8cb4', '#a8d0ec']);
+const SHALLOW = ramp(['#2e5a72', '#3a6c80', '#4a7e8e', '#6a9aa0', '#8eb4b0']);
+
+/* materials: the floor kinds (sim/scene.js SFK, sim/hallgrid.js FK) and water, a ford and a road */
+const M_STONE = 0, M_FLAG = 1, M_PLANK = 2, M_COBBLE = 3, M_GRASS = 4, M_SAND = 5, M_WATER = 6, M_FORD = 7, M_ROAD = 8;
+const SOFT = [false, false, false, true, true, true, true, true, true];
+const TREE = /^(f_)?(oak|tree|tree2|birch|birch_snow|autumn|autumn2|autumntree|blossomtree|poplar|pine|pine_snow|spruce|sapling|willow|deadtree|charred|fir|yew|fruittree|broad)$/;
+const BUSH = /^f_(bush|bush_berry|bush_flower|bracken|tallgrass|fern)$/;
+
+/* ------------------------------------------------------------------ what a map gives the painter */
+const INFO = new WeakMap();
+function info(d){
+  let I = INFO.get(d); if (I) return I;
+  const W = d.W, H = d.H, N = W*H, tiles = d.tiles;
+  const flo = i => { const t = tiles[i]; return t === TILE.FLOOR || t === TILE.STAIRS || t === TILE.GATE; };
+  // how far each cell is from a wall (8-way, in cells, up to 4) and how many of its 8 neighbours are wall: damp, grime, moss
+  const wd = new Float32Array(N), wn = new Uint8Array(N);
+  for (let i = 0; i < N; i++) wd[i] = flo(i) || tiles[i] === TILE.WATER ? 4 : 0;
+  for (let pass = 0; pass < 2; pass++){
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; let v = wd[i]; if (!v) continue;
+      if (x > 0) v = Math.min(v, wd[i - 1] + 1); if (y > 0) v = Math.min(v, wd[i - W] + 1); if (x > 0 && y > 0) v = Math.min(v, wd[i - W - 1] + 1.41); if (x < W - 1 && y > 0) v = Math.min(v, wd[i - W + 1] + 1.41); wd[i] = v; }
+    for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--){ const i = y*W + x; let v = wd[i]; if (!v) continue;
+      if (x < W - 1) v = Math.min(v, wd[i + 1] + 1); if (y < H - 1) v = Math.min(v, wd[i + W] + 1); if (x < W - 1 && y < H - 1) v = Math.min(v, wd[i + W + 1] + 1.41); if (x > 0 && y < H - 1) v = Math.min(v, wd[i + W - 1] + 1.41); wd[i] = v; } }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ if (!dx && !dy) continue; const xx = x + dx, yy = y + dy;
+    if (xx < 0 || yy < 0 || xx >= W || yy >= H || tiles[yy*W + xx] === TILE.VOID) n++; } wn[y*W + x] = n; }
+  // the shade of trees (and a little of bushes), cast a touch to the lower right like their shadows
+  const sh = new Float32Array(N), add = (tx, ty, R, k) => { for (let y = Math.max(0, Math.floor(ty - R - 1)); y <= Math.min(H - 1, ty + R + 1); y++) for (let x = Math.max(0, Math.floor(tx - R - 1)); x <= Math.min(W - 1, tx + R + 1); x++){
+    const dd = Math.hypot(x + .5 - tx, y + .5 - ty); if (dd < R) sh[y*W + x] = Math.min(1, sh[y*W + x] + k*Math.pow(1 - dd/R, 1.3)); } };
+  for (const p of d.props || []) if (TREE.test(p.type)) add(p.x + .35, p.y + .1, 2.1, .85); else if (BUSH.test(p.type)) add(p.x + .2, p.y, 1.1, .35);
+  for (const o of d.objs || []) if (TREE.test(o.type)){ const w = o.w || 1, h = o.h || 1; add(o.x + w/2 + .35, o.y + h/2 + .1, 1.6 + w*.6, .85); }
+  const ford = d.ford ? new Uint8Array(N) : null; if (ford) for (const i of d.ford) ford[i] = 1;
+  let seed = 7; for (let i = 0; i < N; i += 7) seed = (Math.imul(seed, 31) + tiles[i] + (d.fk ? d.fk[i] : 0)) | 0; seed = (seed ^ Math.imul(W, 977) ^ Math.imul(H, 1013)) | 0;
+  I = {d, W, H, tiles, fk: d.fk || null, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene'};
+  INFO.set(d, I); return I;
+}
+/* the material of cell i (-1: no floor) */
+function matOf(I, i){ const t = I.tiles[i]; if (t === TILE.WATER) return M_WATER; if (t !== TILE.FLOOR && t !== TILE.STAIRS && t !== TILE.GATE) return -1;
+  if (I.ford && I.ford[i]) return M_FORD; const m = I.fk ? I.fk[i] : M_STONE; return I.line && I.road && I.road[i] && m === M_SAND ? I.ground : m; }
+/* a per-cell field at a world point, blended between cell centres */
+function field(I, F, x, y){ x -= .5; y -= .5; const W = I.W, H = I.H; let x0 = Math.floor(x), y0 = Math.floor(y); const fx = x - x0, fy = y - y0;
+  const xa = Math.max(0, Math.min(W - 1, x0)), xb = Math.max(0, Math.min(W - 1, x0 + 1)), ya = Math.max(0, Math.min(H - 1, y0)), yb = Math.max(0, Math.min(H - 1, y0 + 1));
+  return (F[ya*W + xa]*(1 - fx) + F[ya*W + xb]*fx)*(1 - fy) + (F[yb*W + xa]*(1 - fx) + F[yb*W + xb]*fx)*fy; }
+const VOTE = new Float32Array(9);
+/* soft ground meeting soft ground: the material most of the four nearest cells have, at a gently warped point */
+function softMat(I, own, wc, wr){
+  const s = I.seed, amp = own === M_WATER || own === M_FORD ? .32 : .42;
+  const wx = wc + (vn(wc*1.15, wr*1.15, s + 61) - .5)*amp*2 + (vn(wc*3.1, wr*3.1, s + 63) - .5)*.18, wy = wr + (vn(wc*1.15, wr*1.15, s + 62) - .5)*amp*2 + (vn(wc*3.1, wr*3.1, s + 64) - .5)*.18;
+  const x = wx - .5, y = wy - .5, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, W = I.W, H = I.H;
+  VOTE.fill(0); let other = 0;
+  for (let k = 0; k < 4; k++){ const cx = x0 + (k & 1), cy = y0 + (k >> 1), w = ((k & 1) ? fx : 1 - fx)*((k >> 1) ? fy : 1 - fy);
+    let m = cx < 0 || cy < 0 || cx >= W || cy >= H ? -1 : matOf(I, cy*W + cx); if (m < 0 || !SOFT[m]) m = own; VOTE[m] += w; if (m !== own) other += w; }
+  let best = own, bw = VOTE[own]; for (let m = 3; m < 8; m++) if (VOTE[m] > bw + 1e-6){ bw = VOTE[m]; best = m; }
+  WEAR = other; return best;
+}
+let WEAR = 0;
+
+/* ------------------------------------------------------------------ the scene's road */
+/* signed distance (cells) across the nearest road from its centreline, and the band's half width there; ROADN: along */
+let ROADS = 0, ROADHW = 0;
+function roadAt(L, wc, wr, s){
+  const a = (wc - .5)*L.f + L.ph, cy = L.y0 + Math.sin(a)*L.amp, slope = Math.cos(a)*L.amp*L.f;
+  let sd = (wr - cy)/Math.sqrt(1 + slope*slope), along = wc;
+  if (L.cross != null){ const b = wr*.3 + L.ph*1.7, cx = L.cross + Math.sin(b)*.22, s2 = (wc - cx)/Math.sqrt(1 + (Math.cos(b)*.066)**2); if (Math.abs(s2) < Math.abs(sd)){ sd = s2; along = wr + 500; } }
+  ROADS = sd; ROADHW = L.hw + (vn(along*.55, 3.7, s + 71) - .5)*.34 + (vn(along*2.3, 9.1, s + 72) - .5)*.14;
+}
+
+/* ------------------------------------------------------------------ fields at a cell's corners */
+/* the slowly changing fields (broad patches, the green's hue, dry grass, drifts of flowers, tree shade, how near the
+   walls) are worked out at the four corners of a cell and blended across it: the same at a shared corner, so they run
+   on unbroken from cell to cell, and a cell costs four looks instead of one for each of its 256 pixels */
+const F_N1 = 0, F_N2 = 1, F_HUE = 2, F_DRY = 3, F_FP = 4, F_SH = 5, F_FC = 6, F_NEAR = 7, F_CORN = 8, F_MOSS = 9, F_STAIN = 10, F_TONE = 11, F_DIRT = 12, F_WAT = 13, F_JNT = 14, NF = 15;
+const CF = new Float32Array(NF*4);
+let Q0 = 0, Q1 = 0, Q2 = 0, Q3 = 0;
+const L = f => CF[f*4]*Q0 + CF[f*4 + 1]*Q1 + CF[f*4 + 2]*Q2 + CF[f*4 + 3]*Q3;
+const GRASS_F = [F_N1, F_N2, F_HUE, F_DRY, F_FP, F_SH, F_FC], DIRT_F = [F_DIRT], STONE_F = [F_NEAR, F_CORN, F_MOSS, F_STAIN, F_TONE], WOOD_F = [F_NEAR, F_TONE, F_STAIN], COB_F = [F_TONE, F_JNT], WAT_F = [F_WAT];
+const NEEDS = [STONE_F, WOOD_F, WOOD_F, COB_F, GRASS_F, DIRT_F, WAT_F, WAT_F, DIRT_F];
+function cornerField(I, f, x, y){ const s = I.seed;
+  switch (f){
+    case F_N1: return vn(x*.085, y*.085, s + 1);
+    case F_N2: return vn(x*.3, y*.3, s + 2);
+    case F_HUE: return vn(x*.05, y*.05, s + 4);
+    case F_DRY: return vn(x*.13, y*.13, s + 5);
+    case F_FP: return vn(x*.16, y*.16, s + 6);
+    case F_SH: return field(I, I.sh, x, y);
+    case F_FC: return vn(x*.09, y*.09, s + 7);
+    case F_NEAR: return Math.max(0, Math.min(1, (2.1 - field(I, I.wd, x, y))/1.6));
+    case F_CORN: return Math.max(0, field(I, I.wn, x, y) - 3)/5;
+    case F_MOSS: return vn(x*.45, y*.45, s + 33);
+    case F_STAIN: return vn(x*.32, y*.32, s + 40);
+    case F_TONE: return vn(x*.15, y*.15, s + 38);
+    case F_DIRT: return vn(x*.35, y*.35, s + 21);
+    case F_WAT: return vn(x*.4, y*.4, s + 95);
+    case F_JNT: return vn(x*.5, y*.5, s + 83);
+  } return 0; }
+const NEED = new Uint8Array(NF);
+function corners(I, c, r, list){ for (const f of list){ if (NEED[f]) continue; NEED[f] = 1; CF[f*4] = cornerField(I, f, c, r); CF[f*4 + 1] = cornerField(I, f, c + 1, r); CF[f*4 + 2] = cornerField(I, f, c, r + 1); CF[f*4 + 3] = cornerField(I, f, c + 1, r + 1); } }
+
+/* a scene's stream (sim/scene.js d.stream): signed distance (cells) across it from its winding middle, and its half width */
+let STRS = 0, STRHW = 0;
+function streamAt(St, wc, wr, s){ const a = (wr - .5)*St.f + St.ph, cx = St.x0 + Math.sin(a)*St.amp, sl = Math.cos(a)*St.amp*St.f;
+  STRS = (wc - cx)/Math.sqrt(1 + sl*sl); STRHW = St.hw + (vn(wr*.7, 5.3, s + 101) - .5)*.4 + (vn(wr*2.6, 1.9, s + 102) - .5)*.16; }
+
+/* ------------------------------------------------------------------ the materials */
+function grass(I, wc, wr, X, Y, wear){
+  const s = I.seed, B = h2(X, Y, s + 8) - .5, sh = L(F_SH), n2 = L(F_N2), n3 = vn(wc*1.3, wr*1.3, s + 3);
+  // the odd bare spot, darker earth under the trees, a path's wear
+  const hp = h2(X, Y, s + 12);
+  if (wear > 0 && hp < wear*.3*(1.2 - n3)) return DIRT[hp < wear*.08 ? 4 : 5];
+  if (sh > .35 && hp < (sh - .35)*.08) return SOIL[hp < (sh - .35)*.035 ? 0 : 1];
+  let t = .62 + (L(F_N1) - .5)*.7 + (n2 - .5)*.45 + (n3 - .5)*.4 - sh*.5 - wear*.1 + B*.3;
+  // the green: the tiles' own, yellower in sun and meadow, bluer in shade and damp; dry where it is open and worn
+  const hu = L(F_HUE) + (n2 - .5)*.35 - sh*.3 + B*.16, dry = L(F_DRY) + wear*.2 - sh*.6 + (n3 - .5)*.2 + B*.1;
+  const R = dry > .86 ? GRASS[3] : hu < .3 ? GRASS[2] : hu > .7 ? GRASS[1] : GRASS[0];
+  // clover: small round light leaves in patches
+  const cl = vn(wc*.85, wr*.85, s + 11); if (cl > .76 && sh < .5 && ((X + (Y >> 1)) % 3) !== 0) t = Math.max(t, .62 + B*.1);
+  let lv = Math.max(0, Math.min(5, Math.floor(t*6)));
+  // blades: a light tip, the blade, a dark root, three pixels standing up
+  const bl = .07 + (n3 - .5)*.05; if (h2(X, Y, s + 9) < bl) lv = Math.min(5, lv + 2); else if (h2(X, Y - 1, s + 9) < bl) lv = Math.min(5, lv + 1); else if (h2(X, Y - 2, s + 9) < bl) lv = Math.max(0, lv - 1);
+  // flowers in drifts of one colour; white clover heads in the clover
+  if (sh < .4){ const fp = L(F_FP), hf = h2(X, Y, s + 10);
+    if (fp > .6 && hf < (fp - .6)*.15) return FLOWER[Math.min(FLOWER.length - 1, Math.floor(L(F_FC)*FLOWER.length))];
+    if (cl > .8 && hf > .985) return FLOWER[2];
+    if (hf > .9965) return FLOWER[(hf*1e5 | 0) % 2]; }
+  return R[lv];
+}
+function dirt(I, wc, wr, X, Y, lift, rut){
+  const s = I.seed, B = h2(X, Y, s + 14) - .5;
+  const t = .5 + lift + (L(F_DIRT) - .5)*.5 + (vn(wc*1.7, wr*1.7, s + 22) - .5)*.32 + B*.2 - rut;
+  const hp = h2(X, Y, s + 13);
+  if (hp < .011) return PEB[hp < .004 ? 2 : 1];                            // a pebble: lit on its upper left, a shadow below right
+  if (h2(X - 1, Y - 1, s + 13) < .011) return PEB[0];
+  if (hp > .985) return DIRT[Math.max(0, Math.min(7, Math.floor(t*8) - 1))];    // scuffs and specks
+  return DIRT[Math.max(0, Math.min(7, Math.floor(t*8)))];
+}
+function road(I, wc, wr, X, Y){
+  const s = I.seed, a = Math.abs(ROADS), edge = ROADHW - a;
+  // the verge creeps in at the edges in tufts
+  if (edge < .3){ const n = vn(wc*2.4, wr*2.4, s + 74)*.65 + h2(X, Y, s + 75)*.35; if (n < (1 - edge/.3)*.95) return -1; }
+  // two wheel ruts, a little darker, with a lighter lip; the crown between them greens over in places
+  const rd = Math.abs(a - .4 - (vn(wc*.7, wr*.7, s + 76) - .5)*.08); let rut = rd < .05 ? .19 : rd < .085 ? .07 : rd < .12 ? -.04 : 0;
+  if (a < .14){ const g = vn(wc*1.6, wr*1.6, s + 77); if (g > .64 && h2(X, Y, s + 78) < (g - .64)*2) return -1; }
+  return dirt(I, wc, wr, X, Y, (I.ground === M_SAND ? .04 : .1) - Math.max(0, .3 - edge)*.2, rut);
+}
+function stone(I, wc, wr, X, Y){
+  // the dungeon's cobbles: about three stones a cell (iso_sprites.py cobble), each with its own tone
+  const s = I.seed; vor(wc*3, wr*3, s + 31); const edge = V2 - V1, sx = VX, sy = VY;
+  const near = L(F_NEAR), moss = near*.55 + L(F_CORN)*.9 + (L(F_MOSS) - .5)*.7;
+  if (edge < .09){ const hm = h2(X, Y, s + 34); return moss > .62 && hm < (moss - .62)*2.4 ? MOSS[hm < .3 ? 1 : 2] : moss > .45 && hm < .2 ? MOSS[0] : GROUT; }
+  const T = COB[Math.floor(h2(sx, sy, s + 35)*4)], k = (-VOX - VOY)/(Math.sqrt(VOX*VOX + VOY*VOY) + 1e-6);
+  let c = edge < .22 && k > .35 ? T[0] : edge < .22 && k < -.35 ? T[2] : T[1];
+  // a crack across some stones
+  if (h2(sx, sy, s + 36) < .09){ const an = h2(sx, sy, s + 37)*3.14, px = sx + .5, py = sy + .5; if (Math.abs((wc*3 - px)*Math.sin(an) - (wr*3 - py)*Math.cos(an)) < .045 && edge > .13) return GROUT; }
+  // the stone's own tone: worn lighter out in the open, darker and damp by the walls, in broad drifts across the room
+  let f = 1 + (L(F_TONE) - .5)*.3 + (h2(sx, sy, s + 39) - .5)*.16 - near*.14 + (1 - near)*.03;
+  f = Math.round(f/.05)*.05; c = scale(c, f);
+  // stains: dark blots that run over several stones, dithered at their edge
+  const st = L(F_STAIN) + B4[(Y & 3)*4 + (X & 3)]*.08; if (st > .74) c = scale(c, st > .8 ? .8 : .88);
+  if (moss > .7 && edge < .14 && h2(X, Y, s + 41) < .5) c = mix(c, MOSS[2], .45);
+  return c;
+}
+function flag(I, wc, wr, X, Y){
+  // the hall's flags (hallart.py flag): courses of slabs, each course set off by its own amount, some slabs halved
+  const s = I.seed, row = Math.floor(wr*1.5), fv = wr*1.5 - row, gu = wc + h2(row, 7, s + 41), col = Math.floor(gu); let fu = gu - col;
+  let id = col*2; const half = h2(col, row, s + 42) < .22;
+  if (half){ if (Math.abs(fu - .5) < .025) return MORTAR; if (fu >= .5){ id++; fu = (fu - .5)*2; } else fu *= 2; }
+  const near = L(F_NEAR), lu = half ? .2 : .1, ru = half ? .9 : .95;
+  if (fu < .05 || fv < .07) return near > .5 && h2(X, Y, s + 43) < .4 ? MORTAR_D : MORTAR;
+  const T = FLAG[Math.floor(h2(id, row, s + 44)*4)];
+  let c = fv < .16 || fu < lu ? T[0] : fv > .9 || fu > ru ? T[2] : T[1];
+  if (h2(X, Y, s + 45) < .03) c = T[2];                                     // wear and specks
+  if (h2(id, row, s + 46) < .05){ const an = h2(id, row, s + 47)*3.14, along = (fu - .5)*Math.cos(an) + (fv - .5)*.67*Math.sin(an); if (Math.abs(along) < .28 && Math.abs((fu - .5)*Math.sin(an) - (fv - .5)*.67*Math.cos(an)) < .03) return MORTAR; }
+  let f = 1 + (L(F_TONE) - .5)*.18 + (h2(id, row, s + 49) - .5)*.1 - near*.1;
+  f = Math.round(f/.04)*.04; c = scale(c, f);
+  if (L(F_STAIN) + B4[(Y & 3)*4 + (X & 3)]*.08 > .78) c = scale(c, .9);
+  return c;
+}
+function plank(I, wc, wr, X, Y){
+  const s = I.seed, board = Math.floor(wr*3), fv = wr*3 - board, gu = wc*.75 + h2(board, 3, s + 51)*4, joint = Math.floor(gu), fu = gu - joint;
+  if (fv < .1) return GAP; if (fu < .03) return JOINT;
+  const T = PLANK[Math.floor(h2(board, joint, s + 52)*3)];
+  const g = Math.sin(wc*31 + board*2.3 + h2(board, joint, s + 53)*5 + Math.sin(wc*2.1 + board)*1.5)*.5 + .5;
+  let c = fv < .22 ? T[0] : fv > .86 ? T[2] : g > .93 ? T[2] : T[1];
+  if (h2(board, joint, s + 54) < .12 && Math.abs(fu - h2(board, joint, s + 55)*.8 - .1) < .012) c = T[2];      // a knot
+  let f = 1 + (L(F_TONE) - .5)*.16 + (h2(board, joint, s + 57) - .5)*.08 - L(F_NEAR)*.08;
+  f = Math.round(f/.04)*.04; return scale(c, f);
+}
+function cobble(I, wc, wr, X, Y){
+  // the courtyard's rounder cobbles (hallart.py cob2), grass and moss in the joints
+  const s = I.seed; vor(wc*2.1, wr*2.1, s + 81); const edge = V2 - V1, sx = VX, sy = VY;
+  if (edge < .1){ const h = h2(X, Y, s + 82), m = L(F_JNT); return CJ[h < m*.7 ? (h < m*.3 ? 1 : 0) : h < .8 ? 2 : 3]; }
+  const T = CC[Math.floor(h2(sx, sy, s + 84)*4)], k = (-VOX - VOY)/(Math.sqrt(VOX*VOX + VOY*VOY) + 1e-6);
+  const c = edge < .24 && k > .35 ? T[0] : edge < .24 && k < -.35 ? T[2] : T[1];
+  let f = 1 + (L(F_TONE) - .5)*.2 + (h2(sx, sy, s + 86) - .5)*.14;
+  f = Math.round(f/.05)*.05; return scale(c, f);
+}
+function water(I, wc, wr, X, Y, shallow){
+  const s = I.seed, B = B4[(Y & 3)*4 + (X & 3)];
+  if (shallow){ vor(wc*1.6, wr*1.6, s + 91); if (V2 - V1 > .16 && V1 < .3) return V1 < .16 && (-VOX - VOY) > 0 ? PEB[2] : PEB[1];       // stepping stones
+    const t = .45 + (L(F_WAT) - .5)*.5 + B*.3; if (Math.sin((wc + wr)*7 + L(F_WAT)*8) > .88 && vn(wc*2, wr*2, s + 93) > .5 && h2(X, Y, s + 94) < .6) return SHALLOW[4];
+    return SHALLOW[Math.max(0, Math.min(3, Math.floor(t*4)))]; }
+  const t = .5 + (L(F_WAT) - .5)*.6 + (vn(wc*1.5, wr*1.5, s + 96) - .5)*.3 + B*.25;
+  // glints: short level streaks (the light on ripples), broken up
+  if (Math.sin((wc + wr)*6.5 + L(F_WAT)*9) > .9 && vn(wc*1.8, wr*1.8, s + 97) > .58 && h2(X, Y, s + 98) < .75) return WATER[5];
+  if (h2(X, Y, s + 99) < .004) return WATER[6];
+  return WATER[Math.max(0, Math.min(4, Math.floor(t*5)))];
+}
+
+/* ------------------------------------------------------------------ chunks */
+/* a small least-recently-used store with a pixel budget; drop(entry) frees what it holds */
+class Lru { constructor(budget, stat){ this.map = new Map(); this.px = 0; this.budget = budget; this.stat = stat; }
+  get(k){ const e = this.map.get(k); if (e){ this.map.delete(k); this.map.set(k, e); } return e; }
+  set(k, e, px, drop){ const o = this.map.get(k); if (o){ this.px -= o._px; this.map.delete(k); if (o !== e && o._drop) o._drop(o); }
+    e._px = px; e._drop = drop; this.map.set(k, e); this.px += px;
+    for (const [k2, e2] of this.map){ if (this.px <= this.budget() || k2 === k) break; this.map.delete(k2); this.px -= e2._px; if (e2._drop) e2._drop(e2); }
+    STATS[this.stat] = this.px; } }
+const BUF = new Lru(() => GROUND.bufPx, 'bufPx'), dropGround = e => { if (e.cv){ e.cv.width = 0; e.cv.height = 0; } e.px = null; };
+export const CANVAS = new Lru(() => GROUND.cvPx, 'cvPx');
+const IDS = new WeakMap(); let NEXT = 1; const idOf = d => { let k = IDS.get(d); if (!k){ k = NEXT++; IDS.set(d, k); } return k; };
+
+/* one cell's pixels into buf (w wide), (bx, by) the top left of its 32x16 box in buf, (X0, Y0) the same on the iso plane */
+function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
+  const W = I.W, H = I.H, i = r*W + c, own = matOf(I, i); if (own < 0) return;
+  // soft ground with other soft ground within reach of the warp: each pixel votes; else the cell is all its own
+  let edge = false;
+  if (SOFT[own]) for (let dy = -2; dy <= 2 && !edge; dy++) for (let dx = -2; dx <= 2; dx++){ const x = c + dx, y = r + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue; const m = matOf(I, y*W + x); if (m >= 0 && m !== own && SOFT[m]){ edge = true; break; } }
+  // the road: only cells near enough to it look
+  let nearRoad = false; const Ln = I.line;
+  if (Ln && (own === M_GRASS || own === M_SAND || edge)){ roadAt(Ln, c + .5, r + .5, I.seed); nearRoad = Math.abs(ROADS) < Ln.hw + 2.4; }
+  // the stream: its banks follow its winding middle rather than the cells
+  let nearStream = false; const St = I.stream;
+  if (St && own !== M_PLANK && SOFT[own]){ streamAt(St, c + .5, r + .5, I.seed); nearStream = Math.abs(STRS) < St.hw + 2.2; if (nearStream){ edge = true; if (Ln && !nearRoad){ roadAt(Ln, c + .5, r + .5, I.seed); nearRoad = Math.abs(ROADS) < Ln.hw + 2.4; } } }
+  NEED.fill(0); corners(I, c, r, NEEDS[own]); if (edge || nearRoad){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
+  for (let n = 0; n < TINA.length; n++){ const k = TINA[n], px = k & 31, py = k >> 5, x = bx + px, y = by + py; if (x < 0 || y < 0 || x >= w || y >= h) continue;
+    const wc = c + TU[k], wr = r + TV[k], X = X0 + px, Y = Y0 + py; Q0 = QA[k]; Q1 = QB[k]; Q2 = QC[k]; Q3 = QD[k];
+    let m = own, wear = 0;
+    if (edge){ m = softMat(I, own, wc, wr); if (m === M_GRASS) wear = Math.min(1, WEAR*1.3); }
+    if (nearStream){ streamAt(St, wc, wr, I.seed); const a = Math.abs(STRS);
+      if (a < STRHW){ m = M_WATER; if (Ln){ roadAt(Ln, wc, wr, I.seed); if (Math.abs(ROADS) < ROADHW) m = I.d.map === 'bridge' ? I.ground : M_FORD; } }
+      else { if (m === M_WATER || m === M_FORD) m = I.ground; if (m === M_GRASS) wear = Math.max(wear, a < STRHW + .3 ? .55 : 0); } }
+    let col = -1;
+    if (nearRoad && (m === M_GRASS || m === M_SAND)){ roadAt(Ln, wc, wr, I.seed); const a = Math.abs(ROADS);
+      if (a < ROADHW) col = road(I, wc, wr, X, Y);
+      else if (a < ROADHW + .55 && m === M_GRASS) wear = Math.max(wear, (1 - (a - ROADHW)/.55)*.7); }
+    if (col < 0) switch (m){
+      case M_GRASS: col = grass(I, wc, wr, X, Y, wear); break;
+      case M_SAND: col = dirt(I, wc, wr, X, Y, .16, 0); break;
+      case M_STONE: col = stone(I, wc, wr, X, Y); break;
+      case M_FLAG: col = flag(I, wc, wr, X, Y); break;
+      case M_PLANK: col = plank(I, wc, wr, X, Y); break;
+      case M_COBBLE: col = cobble(I, wc, wr, X, Y); break;
+      case M_WATER: col = water(I, wc, wr, X, Y, false); break;
+      case M_FORD: col = water(I, wc, wr, X, Y, true); break;
+      default: col = 0; }
+    buf[y*w + x] = col; }
+}
+/* the painted ground of cells [c0, c0 + CH) x [r0, r0 + CH) of map d, as pixels of a w x h buffer whose (0, 0) is
+   iso point (u0, v0); sig: the chunk's tiles' signature (a door opened, a wall fell: painted again). Painted a row of
+   cells at a time until performance.now() passes the deadline, then carried on next time: null until it is done.
+   Cached, least recently used let go first. */
+export function groundChunk(d, c0, r0, CH, u0, v0, w, h, sig, deadline){
+  const key = idOf(d) + ':' + c0 + ',' + r0; let e = BUF.get(key);
+  if (e && e.sig === sig && e.w === w && e.h === h && e.done) return e.cv || e.px;
+  if (!e || e.sig !== sig || e.w !== w || e.h !== h){ e = {px: new Uint32Array(w*h), cv: null, sig, w, h, row: r0, done: false, ms: 0}; BUF.set(key, e, w*h, dropGround); }
+  const t0 = performance.now(), I = info(d), buf = e.px, rEnd = Math.min(I.H, r0 + CH), cEnd = Math.min(I.W, c0 + CH);
+  while (e.row < rEnd){ const r = e.row++;
+    for (let c = c0; c < cEnd; c++){ const X0 = (c - r)*16 - 16, Y0 = (c + r)*8; paintCell(I, c, r, buf, w, h, X0 - u0, Y0 - v0, X0, Y0); }
+    if (deadline != null && performance.now() > deadline) break; }
+  const ms = performance.now() - t0; e.ms += ms; STATS.ms += ms;
+  if (e.row < rEnd) return null;
+  e.done = true; STATS.bakes++; STATS.px += w*h; STATS.maxMs = Math.max(STATS.maxMs, e.ms);
+  // done: kept as a canvas (stamped with drawImage), the pixels let go
+  if (typeof document !== 'undefined'){ const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf.buffer), w, h), 0, 0); e.cv = cv; e.px = null; return cv; }
+  return buf;
+}
+/* where world.js puts chunk (c0, r0) of CH cells on the iso plane: [u0, v0, u1, v1] */
+export const chunkBox = (c0, r0, CH) => [(c0 - (r0 + CH - 1))*16 - 24, (c0 + r0)*8 - 48, ((c0 + CH - 1) - r0)*16 + 24, (c0 + CH - 1 + r0 + CH - 1)*8 + 40];
+/* paint ahead the ground of the chunks a phone's screen round cell (cx, cy) shows (a city's first-open pause), nearest
+   first, until the deadline: true when they are all done */
+export function warmGround(d, cx, cy, deadline, CH = 24, hw = 300, hh = 520){
+  if (!GROUND.on) return true; const X = (cx - cy)*16, Y = (cx + cy)*8, todo = [];
+  for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){ const [u0, v0, u1, v1] = chunkBox(c0, r0, CH);
+    if (u1 < X - hw || u0 > X + hw || v1 < Y - hh || v0 > Y + hh) continue; todo.push([Math.hypot((u0 + u1)/2 - X, (v0 + v1)/2 - Y), c0, r0, u0, v0, u1, v1]); }
+  todo.sort((a, b) => a[0] - b[0]);
+  for (const [, c0, r0, u0, v0, u1, v1] of todo){ if (performance.now() > deadline) return false;
+    let sig = 0; for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) sig = (Math.imul(sig, 31) + d.tiles[r*d.W + c]) | 0;
+    if (!groundChunk(d, c0, r0, CH, u0, v0, u1 - u0, v1 - v0, sig, deadline)) return false; }
+  return true;
+}
+/* is this chunk's ground already painted (nothing to compute)? */
+export function groundReady(d, c0, r0, sig){ const e = BUF.map.get(idOf(d) + ':' + c0 + ',' + r0); return !!e && e.sig === sig && e.done; }
+/* a cell's diamond, exactly the pixels it paints, in white: a mask to stamp the explored cells of a chunk */
+let DIAMOND = null;
+export function diamond(){ if (DIAMOND) return DIAMOND; const c = document.createElement('canvas'); c.width = 32; c.height = 16; const q = c.getContext('2d'), im = q.createImageData(32, 16);
+  for (const k of TIN) im.data.fill(255, k*4, k*4 + 4); q.putImageData(im, 0, 0); return (DIAMOND = c); }
+export const groundStats = () => STATS;
