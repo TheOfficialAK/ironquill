@@ -63,3 +63,13 @@ export async function docs(){
   for (const m of md.matchAll(/`(tools\/[a-z0-9_./-]+\.(?:mjs|cjs|js|py))`/g)) if (!fs.existsSync(path.join(ROOT, m[1]))) out.push(F('warn', 'docs', `CLAUDE.md names ${m[1]}, which does not exist.`, 'CLAUDE.md'));
   for (const f of srcFiles()){ const short = f.replace(/^src\//, ''); if (/firebase-config|net\//.test(short)) continue; if (!md.includes(short) && !md.includes(path.basename(short))) out.push(F('info', 'docs', `${f} is not in CLAUDE.md's code map.`, 'CLAUDE.md', 'Keep the handoff current.')); }
   return out; }
+
+/* every source file parses (a slip in a view file breaks the page but not the sim's tools: the realm map was broken once
+   by a misplaced comment that only loading the page showed, 30 Oct) */
+export async function syntax(){
+  const { execFileSync } = await import('child_process'), out = [];
+  const walk = d => fs.readdirSync(d, {withFileTypes: true}).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.m?js$/.test(e.name) ? [path.join(d, e.name)] : []);
+  for (const f of [...walk(path.join(ROOT, 'src')), path.join(ROOT, 'sw.js')]){
+    try { execFileSync(process.execPath, ['--check', f], {stdio: 'pipe'}); }
+    catch (e){ const msg = String(e.stderr || e.message).split('\n').filter(Boolean).slice(0, 3).join(' | '); out.push(F('error', 'static', `${path.relative(ROOT, f)} does not parse: ${msg}`, path.relative(ROOT, f))); } }
+  return out; }
