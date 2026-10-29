@@ -46,9 +46,9 @@ const why = r => ({cost: 'Not enough gold.', gone: 'Someone else got there first
 export function svcsSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, P = placeById(m.place), person = m.via === 'person' && inPerson(G, m.place), B = [];
   panel(g, x, y, w, ht, `${P.name.toUpperCase()}${person ? '' : '  ·  BY COURIER'}`); closeBtn();
-  if (m.via === 'person' && !person) B.push(h.tb(g, `The Company is not in ${P.name} any more. Its services are open by courier from the Guild screen.`, x + 10, w - 20, FAINT, 6));
-  else if (person) B.push(h.tb(g, `The Company is here: buy, hire and have things done in person.`, x + 10, w - 20, DIM, 6));
-  else { const C = courierPlan(G, m.place); B.push(h.tb(g, `A courier rides from the hall: about ${Math.round(C.out.hours)} h there and ${Math.round(C.back.hours)} h back, for a fee of ${n(C.fee)} gold. Goods are paid for in ${P.name} if they are still there, and travel back with the courier; recruits ride beside it.`, x + 10, w - 20, DIM, 6)); }
+  if (m.via === 'person' && !person) B.push(h.tb(g, `The Company is not in ${P.name} any more. Its services are open by courier from the Guild screen.`, x + 10, w - 44, FAINT, 6));
+  else if (person) B.push(h.tb(g, `The Company is here: buy, hire and have things done in person.`, x + 10, w - 44, DIM, 6));
+  else { const C = courierPlan(G, m.place); B.push(h.tb(g, `A courier rides from the hall: about ${Math.round(C.out.hours)} h there and ${Math.round(C.back.hours)} h back, for a fee of ${n(C.fee)} gold. Goods are paid for in ${P.name} if they are still there, and travel back with the courier; recruits ride beside it.`, x + 10, w - 44, DIM, 6)); }
   for (const S of servicesAt(m.place)){ if (!person && S.personal) continue;
     const sub = wrap(S.label, w - 120);
     B.push({h: 10 + sub.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 8 + sub.length*10 + 4);
@@ -75,7 +75,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, P = placeById(m.place), U = SERVICE_USE[m.svc] || {}, person = m.via === 'person', here = inPerson(G, m.place), B = [];
   panel(g, x, y, w, ht, serviceName(m.place, m.svc).toUpperCase()); closeBtn();
   const save = () => h.onGuild && h.onGuild(), sub = person ? (here ? `In ${P.name}, in person.` : `The Company has left ${P.name}.`) : `By courier from the hall.`;
-  B.push(h.tb(g, sub, x + 10, w - 20, FAINT, 4));
+  B.push(h.tb(g, sub, x + 10, w - 44, FAINT, 4));
   const act = (o, label) => person ? () => { if (!here){ say(h, why('away')); return; } const r = buyHere(G, m.place, m.svc, o, it => addToStash(G, it), rec => walkHome(G, m.place, rec)); save(); say(h, r === 'ok' ? label : why(r)); } : null;
   const add = (line, test, label) => () => { toggle(h, m.place, line, test); say(h, inBasket(h, m.place, test) ? `${label} goes on the courier's order.` : `${label} comes off the order.`); };
   if (U.what === 'gear' || U.what === 'post'){ const items = shelf(G, m.place, m.svc);
@@ -176,7 +176,7 @@ export function campStashSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, C = theCamp(G), B = [];
   panel(g, x, y, w, ht, 'THE CAMP\'S STASH'); closeBtn();
   if (!C) B.push(h.tb(g, 'The camp has packed up; what it held went to the hall.', x + 10, w - 20, FAINT));
-  else { B.push(h.tb(g, `What the Company brings out of nearby dungeons waits here. At the camp the Company takes what fits it better; the messenger rides the rest to the hall's stash once a day.`, x + 10, w - 20, DIM, 6));
+  else { B.push(h.tb(g, `What the Company brings out of nearby dungeons waits here. At the camp the Company takes what fits it better; the messenger rides the rest to the hall's stash once a day.`, x + 10, w - 44, DIM, 6));
     if (!C.stash.length) B.push(h.tb(g, 'Nothing here now.', x + 10, w - 20, FAINT));
     for (const it of C.stash){ const nl = wrap(`${it.name}  ·  ${it.power}`, w - 50);
       B.push({h: Math.max(22, nl.length*10 + 4), draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, 'ic_' + it.ic, x + 11, by + 1); nl.forEach((l, i) => T(g, l, x + 34, by + 3 + i*10, RCOL[it.rar] || CREAM)); }}); } }

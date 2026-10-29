@@ -200,7 +200,7 @@ export class Hud {
     // the left column's cards share the width left over by the map, so nothing runs under it on narrow phones
     const cw = this.cw = Math.min(176, W - 107 - 8);
     let cardH = 50;
-    if (boss){ cardH = this.bossCard(g, run, boss, y0, cw); }
+    if (boss){ cardH = this.bossCard(g, run, boss, y0 + 8, cw) + 8; }
     else {
     // the dungeon card: the grade and floor, who waits below, the weather, the slain and the time (never how many rooms:
     // the dungeon keeps its mystery, 29 Oct)
@@ -933,10 +933,14 @@ export class Hud {
   }
   /* the forward camp question (sim/camps.js): asked while the Company stays in a major place far from the hall; the
      answer is kept on the guild and acted on in the next hour. Returns the bottom of the card (or y) */
-  campAskCard(g, W, H, y){
-    const G = this.guild, A = G && G.realm && G.realm.campAsk; if (!A || A.answer) return y;
+  /* where the camp question's card goes (null when there is no question): the map's labels keep out of it */
+  campAskGeom(W, y){
+    const G = this.guild, A = G && G.realm && G.realm.campAsk; if (!A || A.answer) return null;
     const P = placeById(A.place), w = Math.min(W - 16, 300), x = Math.round((W - w)/2), c = A.cost || {setup: 0, daily: 0};
     const L = wrap(`The Company is staying in ${P.name}, ${A.hours} hours' walk from the hall. A camp outside the gate costs ${c.setup.toLocaleString('en')} gold to set up and ${c.daily.toLocaleString('en')} a day: rest and mending, a small stash, a travelling smith and a messenger to the hall. It packs up when the Company moves on, or after ${CAMP_TUNE.idle} days unused.`, w - 20);
+    return {x, y: y - 1, w, h: 18 + L.length*10 + 26 + 10, L}; }
+  campAskCard(g, W, H, y){
+    const Q = this.campAskGeom(W, y); if (!Q) return y; const {x, w, L} = Q;
     const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, 'A FORWARD CAMP?');
     L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
     const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
@@ -1177,7 +1181,7 @@ export class Hud {
     // the map's labels: the site's grade and level always, its name where there is room
     const banner = this.arrived && this.live && this.arrived.t < 7 && !this.catchUp ? {x: Math.round(W/2 - 100), y: Math.round(H*.36) - 8, w: 200, h: 48} : null;
     const cuBox = this.catchUp ? {x: Math.round(W/2 - 130), y: Math.round(H*.42) - 14, w: 260, h: 62} : null;
-    if (M){ const placed = [banner, cuBox].filter(Boolean), free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
+    if (M){ const placed = [banner, cuBox, this.catchUp ? null : this.campAskGeom(W, cardB + 4)].filter(Boolean), free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
       const order = M.labels.slice().sort((a, b) => (b.here ? 2 : 0) + (b.town ? 1 : 0) - (a.here ? 2 : 0) - (a.town ? 1 : 0));
       for (const l of order){ if (l.bubble) continue; const x = Math.round(l.x*k), y = Math.round(l.y*k);
         if (y < cardB || y > navY - 26 - fh - (R.request ? 20 : 0) - (this.threat() ? 18 : 0) - (gathering(G) ? 18 : 0)) continue;

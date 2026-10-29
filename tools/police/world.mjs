@@ -39,7 +39,7 @@ async function samples(quick){
   const SC = await imp('src/sim/scene.js'), DG = await imp('src/sim/dungeon.js'), HG = await imp('src/sim/hallgrid.js'), HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js');
   const CM = await imp('src/view/citymap.js'), W = await imp('src/sim/world.js'), R = await imp('src/world/rules.js');
   const out = [];
-  const MAPS = ['road', 'woods', 'camp', 'ford', 'bridge', 'shrine', 'crossroads', 'ruin', 'pass', 'fen', 'farm', 'battle', 'barn'];
+  const MAPS = ['road', 'woods', 'camp', 'ford', 'bridge', 'shrine', 'crossroads', 'ruin', 'pass', 'fen', 'farm', 'battle', 'barn', 'base'];      // base: a forward camp (iq-m5-035)
   const LANDS = [{terrain: 'farm', region: 'vellmarch'}, {terrain: 'farm', region: 'heartland'}, {terrain: 'hills', region: 'heartland'}, {terrain: 'marsh', region: 'gloamfen'}, {terrain: 'ash', region: 'cinder'}, {terrain: 'peaks', region: 'frostspine'}];
   for (const m of MAPS) for (const [li, land] of LANDS.entries()) for (let s = 1; s <= (quick ? 1 : 3); s++){ const d = SC.buildArea(s*7919 + li, m, land);
     out.push({view: 'scene', key: `scene ${m} in ${land.region}/${land.terrain} #${s}`, d, objs: d.objs, country: R.countryOf(land.region, land.terrain, m), ledger: P.LEDGERS.list[P.LEDGERS.list.length - 1]}); }

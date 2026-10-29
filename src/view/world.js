@@ -131,7 +131,7 @@ export class WorldView {
     g.globalAlpha = 1;
     // the Company's name tags: stacked upward when heroes stand close, so every name stays readable (front ones first)
     { const placed = [], names = this.labels.filter(l => l.kind === 'name').sort((a, b) => b.y - a.y);
-      for (const l of names){ const tw = textWidth(l.text) + 4, th = 9; let x0 = Math.round(l.x*k - tw/2), y0 = Math.round(l.y*k) - 3;
+      for (const l of names){ const tw = textWidth(l.text) + 4, th = 9; let x0 = Math.round(l.x*k - tw/2), y0 = Math.round(l.y*k) - 3; if ((this.maxLabelY && y0 + th > this.maxLabelY) || (this.minLabelY && y0 < this.minLabelY)) continue;
         for (let n = 0; n < 6; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break; y0 = hit.y - th - 1; }
         placed.push({x: x0, y: y0, w: tw, h: th}); T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
     // the heroes themselves, as tap targets (a little larger than the sprite, for a thumb)
@@ -162,7 +162,7 @@ export class WorldView {
     for (const b of this.labels.filter(l => l.kind === 'bubble').sort((p, q) => q.hy - p.hy)){
       const lines = wrap(b.text, 118), tw = Math.max(...lines.map(l => textWidth(l))) + 8, th = lines.length*9 + 3;
       const x = Math.round(b.x*k), y = Math.round(b.y*k);
-      if (x < -8 || x > W + 8 || y < 0 || y > g.canvas.height) continue;      // the speaker is off screen: so is what they say
+      if (x < -8 || x > W + 8 || y < 0 || y > g.canvas.height || (this.maxLabelY && y > this.maxLabelY)) continue;      // the speaker is off screen (or behind the bottom cards): so is what they say
       g.globalAlpha = Math.min(1, b.t*4);
       const bx = Math.max(2, Math.min(W - tw - 2, Math.round(x - tw/2))); let by = y - 6 - th;
       for (let n = 0; n < 4; n++){ const hit = placed.find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 3 && by + th + 3 > q.y); if (!hit) break; by = hit.y - th - 4; }

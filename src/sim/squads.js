@@ -123,7 +123,7 @@ function settleSquad(g, q, know){
   for (const e of R.feed.filter(e => !before.has(e))) e.text = /^The (party|Company) /.test(e.text) ? e.text.replace(/^The (party|Company) /, `${q.name} `) : /^(First clear of|Cleared) /.test(e.text) ? `${q.name}: ${e.text[0].toLowerCase()}${e.text.slice(1)}` : e.text;
   // a squad keeps most of its takings as its own pay and upkeep and hands the guild its share (so the guild's gold grows
   // at the pace it did before the squads: iq-m5-013, the user's ask); the Banner of the First Company raises the share
-  { const earned = g.gold - gold0, keep = Math.round(earned * (1 - Math.min(1, SQ_TUNE.share * (1 + relicPower(g, 'squad'))))); if (keep > 0) earn(g, -keep, 'squads'); }
+  { const earned = g.gold - gold0, keep = Math.round(earned * (1 - Math.min(1, SQ_TUNE.share * (1 + relicPower(g, 'squad'))))); if (keep > 0){ const ks = Math.min(keep, Math.round(keep * Math.max(0, res.result.gold || 0) / Math.max(1, earned))); earn(g, -ks, 'squads'); if (keep > ks) earn(g, -(keep - ks), 'sales'); } }      // the books: the squad's pay, from its contract's gold and its sales alike
   const won = res.result.won; q.record[won ? 'won' : 'lost']++; q.record.gold += g.gold - gold0; q.record.renown += R.renown - rn0;
   q.last = {day: dayNo(g), site: site.id, won, gold: g.gold - gold0};
   for (const n of res.result.fallen || []) q.members = q.members.filter(m => m !== n);

@@ -36,16 +36,18 @@ import * as SI from './police/sim.mjs';
 import * as LI from './police/live.mjs';
 import * as AD from './police/advise.mjs';
 import * as WO from './police/world.mjs';
+import * as BA from './police/bases.mjs';
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const only = val('only', null), quick = has('quick'), full = has('full');
 const CHECKS = [
   ['static', 'text rules', () => ST.textRules()], ['static', 'art references', () => ST.artRefs()], ['static', 'offline shell and version', () => ST.shell()], ['static', 'handoff code map', () => ST.docs()],
-  ['data', 'events and scenes', () => DA.events()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()],
+  ['data', 'events and scenes', () => DA.events()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()],
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
+  ['sim', 'ledger, couriers, camps', () => BA.sim({guilds: quick ? 2 : 4, days: quick ? 12 : 30})],
   ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
   ['world', 'catalogue and art', () => WO.catalogue()], ['world', 'places as built', () => WO.layouts({quick})], ['world', 'works, repair, seasons', () => WO.hooks({quick})],
-  ['advise', 'proposals from play', () => AD.measure({guilds: quick ? 1 : 3, days: quick ? 30 : 60})], ['advise', 'the world builder', () => WO.advise({quick})],
+  ['advise', 'proposals from play', () => AD.measure({guilds: quick ? 1 : 3, days: quick ? 30 : 60})], ['advise', 'couriers and camps', () => BA.advise({guilds: quick ? 1 : 2, days: quick ? 30 : 60})], ['advise', 'the world builder', () => WO.advise({quick})],
   ['advise', 'the long road', () => full ? AD.longRoad({days: +val('road', 1500)}) : []],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
@@ -53,9 +55,9 @@ function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROO
   const rd = (sh('node tools/raiddet.mjs').match(/same/g) || []).length; if (rd !== 3) out.push(F('error', 'determinism', `Raid replays: "same" ${rd} times, not 3.`, 'tools/raiddet.mjs'));
   const rt = sh('node tools/raidtest.mjs'); if (/FAIL/.test(rt) || !/PASS/.test(rt)) out.push(F('error', 'balance', `Raid pass bands fail: ${(rt.match(/pass bands:.*$/m) || [''])[0]}`, 'tools/raidtest.mjs'));
   const lt = sh('node tools/lifetest.mjs'); if (!/replay same/.test(lt)) out.push(F('error', 'determinism', 'The life engine does not replay the same.', 'tools/lifetest.mjs'));
-  let up = false; try { execSync('curl -s -o /dev/null http://localhost:8765/', {timeout: 3000}); up = true; } catch (e) {}
+  const port = process.env.PORT || 8765; let up = false; try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); up = true; } catch (e) {}
   if (up){ const ua = sh('node tools/uiaudit.cjs /tmp/police-ui'); if (!/no overlaps or clipped text/.test(ua)) out.push(F('error', 'ui', `The UI audit found problems:\n${ua.split('\n').slice(-12).join('\n')}`, 'tools/uiaudit.cjs')); }
-  else out.push(F('info', 'ui', 'The UI audit was skipped (start python3 -m http.server 8765 to include it).', 'tools/uiaudit.cjs'));
+  else out.push(F('info', 'ui', `The UI audit was skipped (serve the folder with python3 -m http.server ${port}, and set PORT, to include it).`, 'tools/uiaudit.cjs'));
   return out; }
 
 const t0 = Date.now(), all = [], ran = [];

@@ -518,6 +518,6 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
     testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party || Object.keys(guild.heroes).slice(0, 4));
       run = newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts)); run.ropts = opts; run.site = site.id; run.guildStart = gs;
-      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud, hall, realm, get town(){ return curTown(); }, townOf, startRun, know: () => know};
+      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, get safeTop(){ return safeTop; }, get campMap(){ return campMap; }, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud, hall, realm, get town(){ return curTown(); }, townOf, startRun, know: () => know};
   requestAnimationFrame(t => { last = t; frame(t); });
 });
