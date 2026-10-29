@@ -138,12 +138,13 @@ export async function layouts({quick} = {}){
   const out = [], C = await imp('src/world/catalogue.js'), S = await samples(quick), seen = new Set(), stats = {};
   for (const s of S){ const before = out.length; let r; try { r = check(s, C, out, seen); } catch (e){ out.push(F('error', 'police', `World check on ${s.key} failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); continue; }
     (stats[s.view] = stats[s.view] || {n: 0, things: 0, open: 0, bad: 0}); stats[s.view].n++; stats[s.view].things += r.things; stats[s.view].open += r.open; if (out.length > before) stats[s.view].bad++; }
-  out.push(F('info', 'world', `Checked ${Object.entries(stats).map(([v, q]) => `${q.n} ${v}${q.n > 1 ? 's' : ''} (${(q.things/q.open*100).toFixed(0)}% of the ground taken)`).join(', ')}.`, 'tools/police/world.mjs'));
+  const PLURAL = {city: 'towns', scene: 'road scenes', dungeon: 'dungeon floors', hall: 'halls'};
+  out.push(F('info', 'world', `Checked ${Object.entries(stats).map(([v, q]) => `${q.n} ${PLURAL[v] || v} (${(q.things/q.open*100).toFixed(0)}% of the ground taken)`).join(', ')}.`, 'tools/police/world.mjs'));
   // the map matches the towns (iq-m5-034): the realm map draws each lasting place from src/world/towns.js, which must
   // still agree with the town's own layout; every district the world names has a place in the town
   try { const { TOWNS } = await imp('src/world/towns.js'), R = await imp('src/world/rules.js');
     for (const s of S.filter(q => q.view === 'city')){ const P = s.place, L = s.L;
-      if (!P.dyn){ const now = R.layoutSummary(L), was = TOWNS[P.id]; if (!was) out.push(F('warn', 'world', `${s.key} has no summary in src/world/towns.js: the realm map cannot draw it as it is.`, 'tools/townsummary.mjs', 'Run node tools/townsummary.mjs.'));
+      if (!P.dyn){ const now = R.layoutSummary(L), was = TOWNS[P.id] && Object.assign({}, TOWNS[P.id]); if (was) delete was.canBuild; if (!was) out.push(F('warn', 'world', `${s.key} has no summary in src/world/towns.js: the realm map cannot draw it as it is.`, 'tools/townsummary.mjs', 'Run node tools/townsummary.mjs.'));
         else if (JSON.stringify(now) !== JSON.stringify(was)) out.push(F('warn', 'world', `${s.key}: the realm map's summary (src/world/towns.js) no longer matches the town (${Object.keys(now).filter(k => JSON.stringify(now[k]) !== JSON.stringify(was[k])).join(', ')}).`, 'src/world/towns.js', 'Run node tools/townsummary.mjs.')); }
       for (const k of P.districts || []){ const D = L.districts && L.districts[k]; if (!D){ out.push(F('error', 'world', `${s.key}: the district "${k}" has no place in the town, so a happening there has nowhere to happen.`, 'view/citymap.js districts')); continue; }
         const i = Math.floor(D.at[1])*s.d.W + Math.floor(D.at[0]); if (s.d.tiles[i] !== 1 || s.d.block[i]) out.push(F('error', 'world', `${s.key}: the district "${k}" is placed on ground no one can stand on.`, 'view/citymap.js districts')); } } }
@@ -171,4 +172,35 @@ export async function advise({quick} = {}){
     for (const p of d.props) mark(Math.floor(p.x), Math.floor(p.y), 3); for (const o of s.objs) mark(o.x, o.y, 3 + Math.max(o.w, o.h)); for (const b of s.bld) mark(b.x + (b.w >> 1), b.y + (b.h >> 1), Math.max(b.w, b.h));
     let bare = 0, open = 0; for (let i = 0; i < W*H; i++){ if (d.tiles[i] !== 1 || !d.sky[i]) continue; open++; if (!near[i]) bare++; }
     if (open && bare/open > .12) out.push(F('idea', 'world', `${s.key}: ${(bare/open*100).toFixed(0)}% of its open ground has nothing within three cells (${bare} cells). The rules could give it life there: a grove, a pasture with a haystack, a shrine by the road.`, 'src/world/rules.js')); }
+  return out; }
+
+/* ------------------------------------------------------------------ the hooks for the Treasury (phase 4) */
+/* works: each kind, building and finished, stands in the same place, on ground that takes it, with nothing under it;
+   a finished building can be walked into; condition repair; the seasons reach every seasonal thing; the dungeon's 3D */
+export async function hooks({quick} = {}){
+  const out = [], CM = await imp('src/view/citymap.js'), WK = await imp('src/world/works.js'), C = await imp('src/world/catalogue.js'), R = await imp('src/world/rules.js'), PA = await imp('src/view/propart.js'), WD = await imp('src/sim/world.js');
+  const seen = new Set();
+  for (const P of WD.PLACES.filter(p => !p.dyn).slice(0, quick ? 3 : 99)){
+    const ws = Object.keys(WK.WORK_KINDS).map((k, i) => ({id: k + '1', kind: k, start: i, done: false}));
+    const A = CM.buildCity(P.id, ws), B = CM.buildCity(P.id, ws.map(w => Object.assign({}, w, {done: true})));
+    for (const k of Object.keys(WK.WORK_KINDS)){ const a = A.works.find(q => q.work.kind === k), b = B.works.find(q => q.work.kind === k);
+      if (!a || !b){ if (!WK.WORK_KINDS[k].ground && !/monument|fountain/.test(k)) out.push(F('info', 'world', `${P.name}: no room for ${WK.WORK_KINDS[k].name.toLowerCase()} (the Treasury should not offer it there).`, 'src/world/works.js')); continue; }
+      if (JSON.stringify(a.rect) !== JSON.stringify(b.rect)) out.push(F('error', 'world', `${P.name}: ${k} is built in one place and finished in another (${JSON.stringify(a.rect)} and ${JSON.stringify(b.rect)}).`, 'src/world/works.js planWorks'));
+      if (a.site && !WK.WORK_KINDS[k].ground && (!a.spots || !a.spots.length)) out.push(F('warn', 'world', `${P.name}: the ${k} site has nowhere for its builders to stand.`, 'src/world/works.js'));
+      if (b.b && !b.b.out.length) out.push(F('error', 'world', `${P.name}: the finished ${k} has no way in.`, 'src/world/works.js')); }
+    for (const L of [A, B]){ const s = {view: 'city', key: `${P.name} with works ${L === A ? 'building' : 'finished'}`, d: L.d, objs: L.objs, bld: L.bld, place: P, country: R.placeCountry(P), L};
+      const before = out.length; check(s, C, out, seen); for (let i = before; i < out.length; i++) if (out[i].sev === 'warn' && /bare|crowded/.test(out[i].text)) out.splice(i--, 1); } }
+  // condition repair: scorched until rebuilt, then new for a while
+  { const g = {clock: 100*75, life: {places: {}}}; R.scorch(g, 'town'); const a = R.placeState(g, 'town', false); g.clock += 10*75; R.repairPlace(g, 'town', 'guild'); const b = R.placeState(g, 'town', false);
+    if (!a.scorched || b.scorched || !b.renewed) out.push(F('error', 'world', `Condition repair does not hold: scorched ${a.scorched} then ${b.scorched}, renewed ${b.renewed}.`, 'src/world/rules.js repairPlace')); }
+  // the seasons: every seasonal 3D thing has its seasonal looks; sprites wait for theirs
+  const waiting = [];
+  for (const [id, e] of Object.entries(C.CATALOGUE)){ if (!e.season || e.unused) continue; if (e.k === 'model' && !PA.SEASONAL.has(id)) out.push(F('warn', 'world', `"${id}" is seasonal in the catalogue but has no seasonal look (view/propart.js SEASONAL).`, 'src/view/propart.js'));
+    if (e.k === 'sprite') waiting.push(id); }
+  if (waiting.length) out.push(F('info', 'world', `Seasons (M6): ${waiting.length} sprite trees wait for seasonal art (${waiting.slice(0, 6).join(', ')}...); the 3D trees, hedges, beds and roofs are ready.`, 'tools/art'));
+  // the dungeon's 3D pieces stand where their sprites did, and nothing else moves
+  { const DG = await imp('src/sim/dungeon.js'); let n = 0; for (let s = 1; s <= 6; s++){ const d = DG.generateFloor(s*31 + 7, 1, {floors: 3, grade: 3}), L = C.dungeon3d(d.props); n += L.length;
+      for (const q of L){ if (!PA.MODELS[q.type]) out.push(F('error', 'world', `The dungeon's 3D piece ${q.type} has no model.`, 'src/world/catalogue.js')); if (!q.from.r3) out.push(F('error', 'world', 'A dungeon piece drawn in 3D is also drawn as a sprite.', 'src/world/catalogue.js dungeon3d')); }
+      for (const p of d.props) delete p.r3; }
+    out.push(F('info', 'world', `The dungeons' first 3D pieces: ${n} columns and anvils across 6 floors.`, 'src/world/catalogue.js')); }
   return out; }

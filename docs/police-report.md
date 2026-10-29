@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-033`, 2026-10-29 02:58 UTC, 9 s. Layers: static, data, sim, live, world, advise (quick).
+Build `iq-m5-033`, 2026-10-29 03:10 UTC, 11 s. Layers: static, data, sim, live, world, advise (quick).
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 9 notes · 5 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 12 notes · 5 proposals (what to build or change next).
 
 ## Notes
 
@@ -23,12 +23,19 @@ Build `iq-m5-033`, 2026-10-29 02:58 UTC, 9 s. Layers: static, data, sim, live, w
 - **docs** · src/world/towns.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
-- **world** · Checked 78 scenes (11% of the ground taken), 12 dungeons (9% of the ground taken), 12 halls (15% of the ground taken), 7 citys (22% of the ground taken).  
+- **docs** · src/world/works.js is not in CLAUDE.md's code map.  
+  _where:_ CLAUDE.md  
+  _fix:_ Keep the handoff current.
+- **world** · Checked 78 road scenes (11% of the ground taken), 12 dungeon floors (9% of the ground taken), 12 halls (15% of the ground taken), 7 towns (22% of the ground taken).  
   _where:_ tools/police/world.mjs
 - **world** · Greywater (town): a Cult raid burns 7 buildings and 5 stalls, carts and sheds about its square.  
   _where:_ view/citymap.js
 - **world** · Highmoor (capital): a Cult raid burns 10 buildings and 25 stalls, carts and sheds about its square.  
   _where:_ view/citymap.js
+- **world** · Seasons (M6): 15 sprite trees wait for seasonal art (f_pine_snow, f_birch_snow, f_spruce, f_pine, f_charred, f_deadtree...); the 3D trees, hedges, beds and roofs are ready.  
+  _where:_ tools/art
+- **world** · The dungeons' first 3D pieces: 12 columns and anvils across 6 floors.  
+  _where:_ src/world/catalogue.js
 
 ## Proposals (the advisor)
 
@@ -44,6 +51,6 @@ Build `iq-m5-033`, 2026-10-29 02:58 UTC, 9 s. Layers: static, data, sim, live, w
 - **scenes** · 8 road events stay a line in the feed: bridge, ashsquall, shoe, herbs, fog, frost, shadow, pass.  
   _where:_ src/sim/scene.js  
   _fix:_ Small finds and weather can stay text; anything with a person in it should be a scene.
-- **world** · 9 catalogued things were never placed in any sampled scene, town, hall or floor: f_stall_r, f_stall_g, f_stall_y, f_cityflag, f_cookfire, shrine, lamp, dovecote, tent. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
+- **world** · 11 catalogued things were never placed in any sampled scene, town, hall or floor: f_stall_r, f_stall_g, f_stall_y, f_cityflag, f_cookfire, shrine, lamp, dovecote, tent, scaffold, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
   _where:_ src/world/catalogue.js
 

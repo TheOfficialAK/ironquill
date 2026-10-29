@@ -101,6 +101,9 @@ for (const id of ['fountain_grand', 'fountain', 'fountain_small', 'buttercross',
 // as their 3D model, so a square never has a sprite bench beside a 3D one (the thing itself, and what blocks, is unchanged)
 for (const [id, m, v] of [['f_well', 'well', 1], ['f_bench', 'bench', 0], ['f_lamp', 'lamp', 0], ['f_cart', 'handcart', 1], ['f_fence_u', 'fence', 0], ['f_fence_v', 'fence', 4],
   ['f_hay', 'haystack', 0], ['f_sign', 'signpost', 0], ['f_woodpile', 'firewood', 0]]) set(id, {as3d: [m, v]});
+// the dungeon's first 3D pieces (iq-m5-034): a crypt's pillars stand as dark stone columns (a broken one fallen in), its
+// anvils in 3D; the floor plan, what blocks and every fight are exactly as before (drawn so, not placed so)
+set('ipillar', {d3: ['column', 1]}); set('f_pillar_broken', {d3: ['column', 1, 'ruined']}); set('ianvil', {d3: ['anvil', 0]});
 // made, and kept back on purpose
 set('cartgo', {unused: 'drawn only as a moving cart (view/propart.js cartArt), never placed'});
 
@@ -137,8 +140,8 @@ const USES = {home: [4, 4], inn: [8, 6], tavern: [7, 6], smithy: [6, 5], forge: 
   shrine: [5, 5], temple: [11, 8], manor: [11, 8], store: [8, 7], castle: [11, 8], chapterhouse: [9, 8]};
 for (const [use, foot] of Object.entries(USES)) C['bld_' + use] = {id: 'bld_' + use, k: 'building', g: 'building', b: 'solid', art: use, foot, cond: true, season: true, aff: [use]};
 C.bld_chapterhouse.unused = 'a guild\'s chapter house in a city (the Treasury, iq-m5-035); placed through addWork';
-// a work site while something is built (scaffolding, workers, carts of stone): src/world/place.js addWork
-C.works = {id: 'works', k: 'set', g: 'set', b: 'solid', art: 'f_scaffold', life: {workers: true}};
+// a work site while something is built (src/world/works.js): its scaffolding and its dressed stone, in 3D
+M('set', 'scaffold stonepile', {life: {workers: true}});
 
 /* ------------------------------------------------------------------ the reading side */
 export const CATALOGUE = C;
@@ -165,6 +168,9 @@ export const stopsLight = id => !!(C[id] && C[id].opaque);
 /* the sprite things that stand outdoors drawn as their 3D model instead: marks each (p.r3) and returns the models to draw */
 export function as3d(props, outdoor){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.as3d || p.r3 === false) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!outdoor(x, y)) continue;
   p.r3 = true; out.push({type: e.as3d[0], v: e.as3d[1], x, y, w: 1, h: 1, from: p}); } return out; }
+/* a dungeon floor's things drawn in 3D (d3): marks each (p.r3) and returns the models to draw, with their condition */
+export function dungeon3d(props){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;
+  out.push({type: e.d3[0], v: e.d3[1], cond: e.d3[2] || null, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); } return out; }
 /* the dungeon's furniture table (sim/dungeon.js): what blocks, what is searched and its look after, what gives light */
 export function furn(id){ const e = C[id]; if (!e) return {}; const o = {}; if (e.b === 'solid') o.solid = 1; if (e.search){ o.search = e.search; o.after = e.after; } const L = lightOf(id); if (L) o.light = L; return o; }
 /* every id of a kind ('sprite', 'model', 'wall', 'decal', 'ground', 'building'...) */

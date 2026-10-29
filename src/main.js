@@ -2,7 +2,9 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
-import { as3d } from './world/catalogue.js';
+import { as3d, dungeon3d } from './world/catalogue.js';
+import { SEASON } from './world/rules.js';
+import { worksOf, worksKey } from './world/works.js';
 import { ready } from './gfx/draw.js';
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
 import { WorldView } from './view/world.js';
@@ -40,7 +42,8 @@ const world = document.createElement('canvas'), wg = world.getContext('2d');
 const ui = document.createElement('canvas'), ug = ui.getContext('2d');
 const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView();
 /* every city, town and village is its own scene (view/citymap.js), built the first time it is shown; Greywater is 'town' */
-const towns = new Map(), townOf = id => { if (!towns.has(id)) towns.set(id, new CityMap(id)); return towns.get(id); };
+// a town's view, built again when a work there begins or is finished (src/world/works.js)
+const towns = new Map(), townOf = id => { const W = worksOf(guild, id), k = worksKey(W); let c = towns.get(id); if (!c || c.worksKey !== k){ c = new CityMap(id, W); towns.set(id, c); } return c; };
 const curTown = () => townOf(hud.townPlace || 'town');
 /* a city not seen before is built one frame after its cover shows, then painted about 20 ms a frame until ready */
 const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
@@ -339,6 +342,8 @@ function frame(now){
   } else if (mode === 'scene'){                               // an event on the road, played out where it happens
     sceneWV.tick(dt * Math.max(speed, 1) * PACE); sceneWV.draw(wg, sceneFrame(sv), 1, now / 1000); sceneWV.minLabelY = safeTop + 40; sceneWV.drawLabels(ug, k, ui.width); hud.tagHits = [];
   } else {
+    if (run && run.d){ const d = run.d; if (!d._d3) d._d3 = dungeon3d(d.props);      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js)
+      run.buildings = d._d3.length ? d._d3.filter(q => run.explored[q.y*d.W + q.x]).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
     view.draw(wg, run, alpha, now / 1000);
     view.drawLabels(ug, k, ui.width);
   }
@@ -468,6 +473,6 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
     testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party || Object.keys(guild.heroes).slice(0, 4));
       run = newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts)); run.ropts = opts; run.site = site.id; run.guildStart = gs;
-      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, cloud, hud, hall, realm, get town(){ return curTown(); }, townOf, startRun, know: () => know};
+      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud, hall, realm, get town(){ return curTown(); }, townOf, startRun, know: () => know};
   requestAnimationFrame(t => { last = t; frame(t); });
 });

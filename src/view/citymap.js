@@ -25,7 +25,8 @@ import { makeSpec, painted, isPainted } from './buildart.js';
 import { art, artReady, cartArt, cartReady } from './propart.js';
 import { footOf, lightSpec, lightOf, as3d, entry } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
-import { townFlora, scorchedAt } from '../world/rules.js';
+import { townFlora, scorchedAt, placeState, seasonOf } from '../world/rules.js';
+import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
 import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 
@@ -65,7 +66,7 @@ const fpOf = footOf;          // a 3D thing's footprint, turned with its variant
 const pickW = (L, h) => { let t = 0; for (const e of L) t += e[1]; let u = ((h >>> 0) % 1000)/1000*t; for (const e of L){ u -= e[1]; if (u < 0) return e[0]; } return L[0][0]; };
 
 /* ------------------------------------------------------------------ the layout */
-export function buildCity(placeId){
+export function buildCity(placeId, works){
   const P = placeById(placeId) || placeById('town'), kind = P.kind, N = SIZE[kind] || 60, W = N, H = N, r = rng(hashSeed('city', P.id));
   const tiles = new Uint8Array(W*H), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(1), sky = new Uint8Array(W*H), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], deco = [], decals = [], rooms = {}, bld = [], doorOut = [], horses = [], objs = [];
@@ -143,6 +144,16 @@ export function buildCity(placeId){
 
   // ---------------- furnish every building for what it is
   for (const b of bld) if (!b.open) furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props});
+  // the works begun here (src/world/works.js, the Treasury's town works): a work site, then the finished piece, each in
+  // its own place, worked out from the place and the works before it
+  const workSites = [];
+  if (works && works.length){ const api = {P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK,
+      building: (x, y, w, h, svc, o) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 0; } const b = building(x, y, w, h, svc, o);
+        if (b && o && o.chapter){ b.name = 'The guild\'s chapter house'; if (b.id && rooms[b.id]) rooms[b.id].name = b.name; b.chapter = true; }
+        else if (b && o && o.name){ b.name = o.name; if (b.id && rooms[b.id]) rooms[b.id].name = o.name; } return b; },
+      furnish: b => furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props})};
+    for (const {work, rect} of planWorks(api, works.filter(w => !WORK_KINDS[w.kind].ground))){ const got = placeWork(api, work, {rect}); if (got) workSites.push(got); }
+    for (const w of works.filter(q => WORK_KINDS[q.kind] && WORK_KINDS[q.kind].ground)){ const got = placeWork(api, w); if (got) workSites.push(got); } }
 
   // every building can be reached: one that cannot gets a door onto ground people can reach
   for (const p of props) if (p.solid){ const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0 && tiles[i] === T.FLOOR) block[i] = 1; }
@@ -238,7 +249,7 @@ export function buildCity(placeId){
     let best = null, bd = 1e9; for (const i of cells){ if (!outFree(i)) continue; const x = i % W, y = (i / W) | 0, dd = Math.hypot(x + .5 - cx, y + .5 - cy); if (dd < bd){ bd = dd; best = [x + .5, y + .5]; } }
     if (best) districts[k] = {name: k, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, at: best, n: cells.length}; }
   return {d, rooms, bld, objs, streets, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P,
-    kind, market, horses, districts, walled: walled_, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
+    kind, market, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
     coops: objs.filter(o => o.type === 'coop').map(o => [o.x + .5, o.y + .5]), kennels: objs.filter(o => o.type === 'kennel').map(o => [o.x + .5, o.y + 1.2])};
 
   /* ================================================================ a planned town (anything that is not a camp) */
@@ -919,8 +930,8 @@ const PORT_LOOKS = ['tf_porter', 'tf_man_d', 'tf_docker'];
 /* buildings drawn closed (iq-m5-018); off shows every building cut away as before (a debug switch) */
 export const CITY = {closed: true};
 export class CityMap {
-  constructor(placeId){
-    this.place = placeId || 'town'; this.L = buildCity(this.place); this.P = this.L.place;
+  constructor(placeId, works){
+    this.place = placeId || 'town'; this.works = works || []; this.worksKey = worksKey(this.works); this.L = buildCity(this.place, this.works); this.P = this.L.place;
     this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 2; this.clock = 0; this.win = null; this.warm = false;
     this.stage = new TownStage(this);      // street and town events played here (view/townstage.js)
     const L = this.L, d = L.d, homes = L.bld.filter(b => b.svc === 'home'), bySvc = {};
@@ -956,6 +967,9 @@ export class CityMap {
     this.wide = []; for (let i = 0; i < d.W*d.H; i++) if (L.wide[i]) this.wide.push(i);
     for (let k = 0; k < (L.kind === 'stilt' || !this.wide.length ? 0 : E.carts); k++){ const i = this.wide[Math.floor(R('ca' + k)*this.wide.length)], v = (hsh(this.place, 'cart', k) % 24) | 0;
       const w = this.walker('ca' + k, '', null, i % d.W + .5, Math.floor(i / d.W) + .5, {cart: true, speed: 1.05, wait: R('cw' + k)*10, art: (dir, fr) => cartArt(v, dir, fr), cartV: v}); delete w.layers; this.walkers.set('ca' + k, w); }
+    // the works' builders: masons and labourers at the site by day (src/world/works.js)
+    (L.works || []).filter(q => q.site && q.spots && q.spots.length).forEach((q, n) => { for (let k = 0; k < 3; k++){ const at = q.spots[(k*5 + n) % q.spots.length], id = 'wk' + n + '_' + k;
+      this.walkers.set(id, this.walker(id, '', [['tf_porter', 'tf_cart', 'tf_man_d'][k]], at[0], at[1], {worker: q, role: 'porter', wait: k})); } });
     this.lamps = L.lamps || [];
     for (let k = 0; k < (this.lamps.length ? E.lighters : 0); k++){ const [x, y] = sAt('ll' + k); this.walkers.set('ll' + k, this.walker('ll' + k, '', ['tf_lamplighter'], x, y, {lighter: k, role: 'common', wait: 2})); }
     this.goods = [...(bySvc.market || []), ...(bySvc.docks || []), ...(bySvc.tradepost || []), ...(bySvc.inn || []), ...(bySvc.tavern || []), ...(bySvc.smithy || []), ...(bySvc.fishmarket || []), ...(bySvc.mine || [])];
@@ -1011,6 +1025,7 @@ export class CityMap {
       if (w.animal === 'dog' && rnd < .5){ const ppl = [...this.walkers.values()].filter(q => q.person && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 10); const q = ppl.length && pick(ppl); if (q) return [q.x + .6, q.y + .4]; }
       return this.street(w.x, w.y, w.animal === 'cat' ? 7 : 12); }
     if (w.cart){ if (shelter || night) return this.L.gate.slice(); const W0 = this.L.d.W; for (let t = 0; t < 8; t++){ const i = this.wide[Math.floor(Math.random()*this.wide.length)], x = i % W0 + .5, y = Math.floor(i / W0) + .5; if (Math.abs(x - w.x) + Math.abs(y - w.y) > 10) return [x, y]; } return null; }
+    if (w.worker){ w.anim.work = null; if (shelter || night) return this.near(r0(taverns) || null); const sp = w.worker.spots; return sp[Math.floor(rnd*sp.length)].slice(); }      // at the work site by day
     if (w.porter){ if (shelter || night) return this.near(r0(taverns) || null); const B = r0(this.goods); return B ? this.doorstep(B) : this.street(w.x, w.y, 30); }
     if (w.crowd){ if (shelter || night || evening && rnd < .3) return null; return this.mcells.length ? pick(this.mcells).slice() : null; }
     if (w.lighter != null){ const lamp = this.nextLamp(w); if (lamp) return [lamp.x + .6, lamp.y + .6]; return night || shelter ? this.near(r0(taverns)) : this.street(w.x, w.y, 20); }
@@ -1075,7 +1090,7 @@ export class CityMap {
     const pts = []; for (let k = 0; k < out.length; k++){ const a = k ? out[k - 1] : s, b = out[k], c2 = out[k + 1]; if (c2 == null || (b - a) !== (c2 - b)) pts.push([b % W0 + .5, Math.floor(b / W0) + .5]); }
     return pts; }
   /* a lamplighter reaching a lamp lights it */
-  arrive(w){ if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ p.lit = this.day; p.claim = null; } }
+  arrive(w){ if (w.worker){ w.anim.work = 'pry'; w.wait = 4 + Math.random()*6; return; } if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ p.lit = this.day; p.claim = null; } }
   /* is w inside a building that is shut (and so not seen)? */
   inside(w){ const d = this.L.d, x = Math.floor(w.x), y = Math.floor(w.y); if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = this.owner[y*d.W + x]; return i >= 0 && this.closed[i].hidden; }
   /* only the part of the city near the camera is drawn (and lit): a window, moved when the camera moves a cell */
@@ -1102,9 +1117,10 @@ export class CityMap {
     const dc = b => Math.abs(b.x + b.w/2 - this.cam[0]) + Math.abs(b.y + b.h/2 - this.cam[1]); near.sort((a, b) => dc(a) - dc(b));
     const buildings = [], burnt = this.scorched(g), burning = [];
     if (!CITY.closed) near.length = ahead.length = 0;
-    for (const b of near){ const key = burnt && burnt.bld.has(b) ? b.key + ':burned' : b.key; if (!isPainted(key) && performance.now() - t0 > budget) continue;
-      const B = painted(key, key === b.key ? b.spec : b.burnSpec || (b.burnSpec = Object.assign({}, b.spec, {cond: 'burned'}))); b.painted = true; b._B = B;
-      if (key !== b.key && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
+    const season = seasonOf();
+    for (const b of near){ const cond = burnt && burnt.bld.has(b) ? (burnt.renewed ? 'new' : 'burned') : null, key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : ''); if (!isPainted(key) && performance.now() - t0 > budget) continue;
+      const B = painted(key, !cond && !season ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {})); b.painted = true; b._B = B;
+      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
     if (this.warm) for (const b of ahead){ if (performance.now() - t0 > 4) break; if (!isPainted(b.key)) painted(b.key, b.spec); }
     // the carts' other ways and strides, painted ahead a few at a time so a cart turning a corner never waits on its picture
     if (this.warm && performance.now() - t0 < 3) for (const w of this.walkers.values()){ if (!w.cart || w.cartDone) continue; let all = true;
@@ -1117,10 +1133,10 @@ export class CityMap {
       if (!near.includes(b)) b.painted = false; }
     // the things drawn in 3D: fountains, carts, crosses, hedges, graves, furniture (shown only while its building is open)
     for (const o of (L.objs || []).concat(L.r3 || [])){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) continue;
-      const cond = burnt && burnt.objs.has(o) ? 'burned' : null;
-      if (!artReady(o.type, o.v, cond) && performance.now() - t0 > budget + 3) continue;
+      const cond = burnt && !burnt.renewed && burnt.objs.has(o) ? 'burned' : null, sea = !o.in ? season : null;
+      if (!artReady(o.type, o.v, cond, sea) && performance.now() - t0 > budget + 3) continue;
       if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
-      buildings.push({x: o.x, y: o.y, B: art(o.type, o.v, cond), a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond}); }
+      buildings.push({x: o.x, y: o.y, B: art(o.type, o.v, cond, sea), a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea}); }
     // a happening's own things: stalls, the gallows, a circus tent (3D), flames, buckets, lanterns, flood water
     const SV = this.stage.view(); for (const o of SV.objs){ if (!this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y) && !this.inside(w)) heroes.push(w);
@@ -1133,7 +1149,9 @@ export class CityMap {
   }
   /* a town the Ashen Cult raided burns about its square (src/world/rules.js scorchedAt): which buildings, stalls and carts,
      worked out once for the layout; null while the town is not scorched */
-  scorched(g){ if (!raidedNow(g, this.place)) return null; if (this._burn) return this._burn; const L = this.L, sq = L.square, P = this.P;
+  scorched(g){ const st = placeState(g, this.place, raidedNow(g, this.place)); this.renewed = st.renewed && !st.scorched; if (!st.scorched && !this.renewed) return null;
+    const B = this.burnSet(); return st.scorched ? B : Object.assign({renewed: true}, B); }
+  burnSet(){ if (this._burn) return this._burn; const L = this.L, sq = L.square, P = this.P;
     const reach = {capital: 26, port: 22, mining: 18, hold: 14, town: 17, stilt: 12, village: 11}[L.kind] || 12, bld = new Set(), objs = new Set();
     for (const b of this.closed) if (scorchedAt(P.id, b.x, b.y, b.w, b.h, sq, reach)) bld.add(b);
     for (const o of L.objs) if ((entry(o.type) || {}).cond && !o.in && scorchedAt(P.id, o.x, o.y, o.w, o.h, sq, reach*1.15)) objs.add(o);

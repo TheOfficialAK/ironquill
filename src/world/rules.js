@@ -120,3 +120,25 @@ export function layoutSummary(L){
     docks: has('docks'), mine: has('mine'), inn: has('inn') || has('tavern'), market: has('market'), windmill: n('windmill') > 0, walls: !!L.walled, cranes: n('crane'), manors: L.bld.filter(b => b.svc === 'manor').length,
     stalls: n('stall'), centre: c0 ? c0.type : null, tents: closed.filter(b => b.spec.kind === 'tent').length,
     roofs: count(closed.map(b => b.spec.roofMat)), walling: count(closed.map(b => b.spec.wall))}; }
+
+/* ------------------------------------------------------------------ condition repair (phase 4, for the Treasury's rebuilding) */
+/* A place the Cult burned is scorched until it is rebuilt: scorch marks it (the Treasury's W2 calls it when a raid
+   burns a place), repairPlace puts it right (when the town or the guild has rebuilt it). For a fortnight after, what
+   burned stands new: fresh thatch and timber, clean walls (view/buildart.js 'new'). The view reads placeState. */
+export const NEW_FOR = 14;      // days a rebuilt place looks new
+const recOf = (g, placeId) => { const L = g.life || (g.life = {}), P = L.places || (L.places = {}); return P[placeId] || (P[placeId] = {}); };
+export function scorch(g, placeId){ const rec = recOf(g, placeId); rec.scorched = true; rec.raidedAt = Math.floor((g.clock || 0)/75); return rec; }
+export function repairPlace(g, placeId, by){ const rec = recOf(g, placeId); rec.scorched = false; rec.rebuilt = Math.floor((g.clock || 0)/75); if (by) rec.rebuiltBy = by; return rec; }
+/* the state of a place for the views: scorched (a raid's fires not yet put right), renewed (rebuilt in the last fortnight) */
+export function placeState(g, placeId, raidedNow){
+  const rec = g && g.life && g.life.places ? g.life.places[placeId] : null, now = Math.floor(((g && g.clock) || 0)/75);
+  const scorched = !!(rec && (raidedNow || rec.scorched) && !(rec.rebuilt && rec.rebuilt >= (rec.raidedAt || 0) && !raidedNow));
+  return {scorched, renewed: !!(rec && rec.rebuilt && now - rec.rebuilt < NEW_FOR*24), now}; }
+
+/* ------------------------------------------------------------------ seasons (phase 4, ready for M6) */
+/* The season the world is drawn in: null draws it as it has always been (a green summer). M6's seasons set it; the 3D
+   trees, hedges and flower beds (view/propart.js), the buildings' roofs (view/buildart.js) and the catalogue's season
+   entries take their look from it. __iq.season(name) previews one. */
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+export const SEASON = {now: null};
+export const seasonOf = () => SEASON.now;

@@ -9,7 +9,10 @@ const { buildCity } = await import(path.join(ROOT, 'src/view/citymap.js'));
 const { layoutSummary } = await import(path.join(ROOT, 'src/world/rules.js'));
 const { PLACES } = await import(path.join(ROOT, 'src/sim/world.js'));
 const out = {};
-for (const P of PLACES.filter(p => !p.dyn)) out[P.id] = layoutSummary(buildCity(P.id));
+const { WORK_KINDS } = await import(path.join(ROOT, 'src/world/works.js'));
+// and which works the place has room for (the Treasury offers only those): each tried on its own
+const canBuild = id => Object.keys(WORK_KINDS).filter(k => buildCity(id, [{id: k + '1', kind: k, start: 0, done: true}]).works.length > 0);
+for (const P of PLACES.filter(p => !p.dyn)) out[P.id] = Object.assign(layoutSummary(buildCity(P.id)), {canBuild: canBuild(P.id)});
 const body = Object.entries(out).map(([id, s]) => `  ${JSON.stringify(id)}: ${JSON.stringify(s)}`).join(',\n');
 fs.writeFileSync(path.join(ROOT, 'src/world/towns.js'), `/* Every lasting place's layout in brief (iq-m5-034): what view/citymap.js builds, summed up by src/world/rules.js
    layoutSummary, so the realm map draws each town as the town you walk into (its buildings, landmarks, roofs and

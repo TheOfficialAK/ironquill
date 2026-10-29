@@ -14,6 +14,10 @@ const SHOTS = [
   ['town-night', `const g = q.guild, D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + 21.5*D/24; q.advance(1); await wait(2500);`],
   ['capital', `q.hud.open({k: 'town', place: 'highmoor'}); await wait(7000); q.zoom(1.2, 'town'); await wait(1500);`],
   ['raided', `const g = q.guild, D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + 13*D/24; q.advance(1); g.life.places.town = g.life.places.town || {}; g.life.places.town.raided = Math.floor(g.clock/75) + 24; q.hud.open({k: 'town'}); await wait(3000); q.town.cam = q.town.L.square.slice(); q.zoom(1.4, 'town'); await wait(2500);`],
+  ['works', `const g = q.guild, D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + 11*D/24; q.advance(1); g.life.places.town = {}; g.realm.works = {town: [{id: 'chapel1', kind: 'chapel', start: 1, done: null}, {id: 'fountain1', kind: 'fountain', start: 2, done: null}]};
+    q.hud.open({k: 'town'}); await wait(3500); const w = q.town.L.works[0]; q.town.cam = [w.rect.x + w.rect.w/2, w.rect.y + w.rect.h/2]; q.zoom(1.6, 'town'); await wait(2500);`],
+  ['works-done', `const g = q.guild; for (const w of g.realm.works.town) w.done = 5; q.hud.open({k: 'town'}); await wait(3500); const w = q.town.L.works[0]; q.town.cam = [w.rect.x + w.rect.w/2, w.rect.y + w.rect.h/2]; q.zoom(1.6, 'town'); await wait(2500);`],
+  ['winter', `q.guild.realm.works = {}; q.season('winter'); q.hud.open({k: 'town'}); await wait(9000); q.town.cam = q.town.L.square.slice(); q.zoom(1.4, 'town'); await wait(2500);`],
   ['hall-0', hallAt(0, 'F')],
   ['hall-5', hallAt(3, 'S')],
   ['dungeon', `q.hud.modal = null; q.testRun({seed: 4242, site: 'palewatch'}); q.step(260); q.hud.modal = null; q.zoom(1.6, 'run'); await wait(1800);`],

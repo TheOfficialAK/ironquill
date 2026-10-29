@@ -389,7 +389,8 @@ export function paint(sp){
     if (sp.ridge === 'y' || sp.roof === 'hip') face([[w + oh, h + ox, Ze], [w + oh, -ox, Ze], [w + oh, -ox, Ze - 7], [w + oh, h + ox, Ze - 7]], (x, y, z) => { const u = Math.floor(y*16), l = 2 + Math.floor(hh(u, 3, sd)*6); return Ze - z <= l && hh(u, 4, sd) < .5 ? Ic[Ze - z > l - 1.5 ? 2 : 1] : 0; }, .05); }
 
   // ---------------- its condition: burned (a raid's fire), ruined (fallen in), worn (old and weathered)
-  if (sp.cond && sp.cond !== 'new'){ aged(buf, tb, CW, sp.cond, sd); if (sp.cond !== 'worn') for (const wv of wins) wv.lit = false; }
+  if (sp.cond){ aged(buf, tb, CW, sp.cond, sd); if (sp.cond === 'burned' || sp.cond === 'ruined') for (const wv of wins) wv.lit = false; }
+  if (sp.season) seasoned(buf, tb, CW, sp.season, sd, sp.roofMat);
 
   // ---------------- out to a canvas; the strips it is cut into, each with the depth of the front-most tile it covers
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const q = cv.getContext('2d'), im = q.createImageData(CW, CH);
@@ -430,7 +431,17 @@ function aged(buf, tb, CW, cond, sd){
       if (t === 2){ const n = vnoise(x, y*1.6, 9, sd + 8); if (n < .38){ buf[i] = (x + 2*y) % 11 < 1.2 ? pack(92, 74, 56) : pack(30, 26, 28); continue; } r = l*.62 + 26; g = l*.62 + 30; b = l*.6 + 26; }
       else if (t === 3){ buf[i] = pack(26, 22, 26); continue; }
       else { const m = hh(x >> 1, y >> 1, sd + 9); r = l*.7 + 14; g = l*.72 + 16; b = l*.68 + 14; if (m < .1){ r *= .7; g *= .9; b *= .66; } } }
+    else if (cond === 'new'){ const k = t === 2 ? 1.1 : 1.06; r = (r - l)*1.15 + l; g = (g - l)*1.15 + l; b = (b - l)*1.15 + l; r *= k; g *= k; b *= k; }      // fresh thatch and timber, clean walls
     else { if (t === 2){ r = r*.86 + l*.14; g = g*.86 + l*.14; b = b*.86 + l*.14; if (hh(x, y, sd + 10) < .05){ r = r*.7; g = g*.86; b = b*.62; } } }
+    buf[i] = pack(r, g, b); } }
+/* the season on a building (ready for M6): snow lying on the roofs in winter, wet dark roofs in autumn, the lighter
+   green of spring moss on old thatch; summer is as painted */
+function seasoned(buf, tb, CW, season, sd, roofMat){
+  if (season === 'summer' || roofMat === 'snow') return;
+  for (let i = 0; i < buf.length; i++){ const c = buf[i]; if (!c || tb[i] !== 2) continue; const x = i % CW, y = (i / CW) | 0; let r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255; const l = r*.3 + g*.59 + b*.11;
+    if (season === 'winter'){ const n = vnoise(x, y*1.4, 22, sd + 21) + vnoise(x, y, 6, sd + 23)*.1; if (n > .14){ const k = .8 + l/255*.28; r = 232*k; g = 238*k; b = 250*k; } else { r *= .78; g *= .8; b *= .88; } }      // a blanket of snow, the courses showing faintly through it
+    else if (season === 'autumn'){ r = r*.82 + l*.08; g = g*.8 + l*.08; b = b*.84 + l*.1; }
+    else if (season === 'spring' && roofMat === 'thatch' && vnoise(x, y, 3, sd + 22) < .2){ r = r*.7; g = g*.95; b = b*.6; }
     buf[i] = pack(r, g, b); } }
 
 /* the night layer: the lit windows' glass, warm */
