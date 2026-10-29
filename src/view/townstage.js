@@ -299,7 +299,7 @@ STAGE.fire = {
     let pts = path && path.length > 2 && path.length < 70 ? [s0, ...path] : [S.near(door[0] + 2, door[1] + 2, 4, true) || door, door];
     if (!path || path.length < 2) pts = [S.near(door[0] + 3, door[1] + 1, 4, true) || [door[0] + 3, door[1] + 1], door];
     const n = clamp(Math.round(pts.length/1.6), 4, 9); A.line = []; for (let i = 0; i < n; i++){ const t = n > 1 ? i/(n - 1) : 0, j = Math.min(pts.length - 1, Math.round(t*(pts.length - 1)*.92)); A.line.push(pts[j].slice()); }
-    A.src = pts[0];
+    A.src = pts[0]; { const m = A.line[Math.floor(A.line.length*.6)] || door; A.focus = [(m[0] + door[0])/2, (m[1] + door[1])/2]; }      // the line and the door in one view
     const ppl = S.pull(A, n - (A.hero ? 1 : 0), door[0], door[1], {R: 24});
     // the hero takes the place nearest the house but one; at a town's fire, a guild hero close by joins in
     if (!A.hero && A.q.at === 'town'){ const h = [...c.walkers.values()].filter(w => w.hero && !w.cast && !w.hurt && Math.abs(w.x - door[0]) + Math.abs(w.y - door[1]) < 18)[0]; if (h){ A.hero = S.take(A, h); A.townHero = true; } }

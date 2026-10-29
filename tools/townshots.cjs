@@ -6,7 +6,7 @@ const OUT = process.argv[2] || 'shots/town', PORT = process.env.PORT || 8765, ON
 /* [file, event, opts, seconds to watch, hour of day to set] */
 const SHOTS = [
   ['brawl', 'brawl', {luck: 1}, 9, 21.5], ['brawl-lost', 'brawl', {luck: -1}, 12, 21.5], ['chase-thief', 'thief', {luck: 1}, 6, 11], ['horse', 'horse', {luck: -1}, 7, 10],
-  ['fire', 'fire', {at: 'town', dur: 2.5, k0: .15}, 9, 15], ['chimney', 'bucket', {}, 9, 11], ['preacher', 'preacher', {at: 'town', dur: 3}, 9, 11], ['heckle', 'heckle', {luck: 1}, 12, 11],
+  ['fire', 'fire', {at: 'town', dur: 2.5, k0: .15}, 14, 15], ['chimney', 'bucket', {}, 14, 11], ['preacher', 'preacher', {at: 'town', dur: 3}, 9, 11], ['heckle', 'heckle', {luck: 1}, 12, 11],
   ['procession', 'procession', {at: 'town', dur: 1.5}, 14, 12], ['meet-child', 'child', {}, 6, 10], ['meet-swindle', 'swindle', {luck: 1}, 9, 11], ['market', 'market', {at: 'town', dur: 8}, 8, 9],
   ['circus', 'circus', {at: 'town', dur: 7}, 10, 15], ['lanterns', 'lanterns', {at: 'town', dur: 4}, 10, 20.5], ['execution', 'execution', {at: 'town', dur: 1.5}, 14, 12], ['flood', 'flood', {at: 'town', dur: 9, k0: .3}, 8, 13],
   ['storm', 'storm', {at: 'town', dur: 8}, 14, 13], ['fever', 'fever', {at: 'town', dur: 10}, 8, 10], ['tourney', 'tourney', {at: 'town', dur: 5}, 9, 12], ['saintsday', 'saintsday', {at: 'town', dur: 11}, 8, 20], ['bout', 'bout', {luck: 1}, 9, 12]
