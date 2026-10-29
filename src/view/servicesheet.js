@@ -51,7 +51,7 @@ export function svcsSheet(h, g, x, y, w, ht, closeBtn){
   if (m.via === 'person' && !person) B.push(h.tb(g, `The Company is not in ${P.name} any more. Its services are open by courier from the Guild screen.`, x + 10, w - 44, FAINT, 6, 'couriers'));
   else if (person) B.push(h.tb(g, `The Company is here: buy, hire and have things done in person.`, x + 10, w - 44, DIM, 6, 'inPerson'));
   else { const C = courierPlan(G, m.place); B.push(h.tb(g, `A courier rides from the hall: about ${Math.round(C.out.hours)} h there and ${Math.round(C.back.hours)} h back, for a fee of ${n(C.fee)} gold. Goods are paid for in ${P.name} if they are still there, and travel back with the courier; recruits ride beside it.`, x + 10, w - 44, DIM, 6)); }
-  for (const S of servicesAt(m.place)){ if (!person && S.personal) continue;
+  for (const S of servicesAt(m.place, G)){ if (!person && S.personal) continue;
     const sub = wrap(S.label, w - 120);
     B.push({h: 10 + sub.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 8 + sub.length*10 + 4);
       T(g, serviceName(m.place, S.svc), x + 14, by + 1, CREAM); sub.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, FAINT)); T(g, 'OPEN', x + w - 14, by + 1, GOLD, 'right');
@@ -169,7 +169,7 @@ export function ledgerSheet(h, g, x, y, w, ht, closeBtn){
     B.push({h: 6, draw: () => {}}); };
   rows('MONEY IN', IN_KINDS, P.i, GREEN, P.inT); rows('MONEY OUT', OUT_KINDS, P.o, '#ffb070', P.outT);
   B.push({h: 12, draw: by => { T(g, P.net >= 0 ? 'UP' : 'DOWN', x + 10, by, P.net >= 0 ? GREEN : '#ffb070'); T(g, n(Math.abs(P.net)), x + w - 10, by, P.net >= 0 ? GREEN : '#ffb070', 'right'); }});
-  B.push(h.tb(g, `Other money in: ${KIND_NOTE['i.other']}. Couriers and camps: ${KIND_NOTE.couriers}. Purchases: ${KIND_NOTE.purchases}. Other money out: ${KIND_NOTE['o.other']}.`, x + 10, w - 20, FAINT, 2));
+  B.push(h.tb(g, `Other money in: ${KIND_NOTE['i.other']}. Couriers and camps: ${KIND_NOTE.couriers}. Purchases: ${KIND_NOTE.purchases}. The Treasury: ${KIND_NOTE.treasury}. Other money out: ${KIND_NOTE['o.other']}.`, x + 10, w - 20, FAINT, 2));
   h.pagedBlocks(g, 'ledger_' + tab, B, x, y + 34, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

@@ -34,6 +34,7 @@ import { wrap } from '../gfx/font.js';
 import { HOUSEHOLD_TIPS, ROLES as HROLES } from '../sim/household.js';
 import { pageFor, pageById } from './handbook.js';
 import { PACK_TIPS } from '../sim/pack.js';
+import { TREASURY_TIPS } from '../sim/treasury.js';
 import { placeTips } from './placetips.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
@@ -607,6 +608,7 @@ export function tipOf(s){
   return null;
 }
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
+addTips(TREASURY_TIPS);      // the Treasury, part I (iq-m5-045): its items, the floor, its renown, and the ledger's line
 /* a tip with its HOW and its handbook page filled in (a copy: the tables' own objects are never changed) */
 function withHow(key, t){ if (!t) return t; const how = t.how || howFor(key, t), page = t.page || pageFor(key);
   return how === t.how && page === t.page ? t : Object.assign({}, t, how ? {how} : {}, page && pageById(page) ? {page} : {}); }

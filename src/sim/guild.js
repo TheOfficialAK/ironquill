@@ -63,7 +63,7 @@ export function fixGuild(g){
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
 export function startOf(g, site, names){
   names = names || chooseParty(g, site);
-  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), books: Object.assign({}, h.books || {}), rare: rareFor(g, h), loadout: (h.loadout || []).slice()}; }) : null;
+  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), rare: rareFor(g, h), loadout: (h.loadout || []).slice()}; }) : null;
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
   return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * 100) / 100,
@@ -132,7 +132,7 @@ export function clearStash(g){
   // guild needs (the next rooms, the forge's working stock) and sells the rest; without one, the old rule by rarity
   const smith = ((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0, need = smith ? matNeed(g) : null;
   const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]);      // the richest salvage first
-  for (const it of order){ if (it.locked || wanted(g, it)) continue;
+  for (const it of order){ if (it.locked || wanted(g, it) || (it.forHero && g.heroes[it.forHero])) continue;      // (a commissioned piece waits for its hero: sim/forge.js)
     if (need){ const y = salvageYield(it), use = Object.keys(y).some(k => (need[k] || 0) > 0);
       if (use){ const got = salvage(g, it.uid) || {}; for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; } else { gold += sell(g, it.uid); sold++; } continue; }
     if (VALUE_RANK[it.rar] <= (g.charter.purse === 'Save' ? 0 : g.charter.purse === 'Build' ? 3 : 2)){ salvage(g, it.uid); salvaged++; } else { gold += sell(g, it.uid); sold++; } }
@@ -255,7 +255,7 @@ export function stewardEquip(g){
   for (const [name, hero] of Object.entries(g.heroes)){
     if (away.has(name)) continue;
     for (const it of g.stash.slice().sort((a, b) => b.power - a.power)){
-      if (!canUse(hero.cls, it, hero.lv)) continue;
+      if (!canUse(hero.cls, it, hero.lv) || (it.forHero && it.forHero !== name && g.heroes[it.forHero])) continue;      // (a commissioned piece is its hero's)
       const h = {cls: hero.cls, gear: hero.gear}, sl = slotFor(h, it), cur = hero.gear[sl];
       if (cur && cur.pinned) continue;
       if (score(it, hero.cls) > score(cur, hero.cls) * 1.02){ equip(g, it.uid, name); delete hero.gear[sl].pinned; n++; }

@@ -1,0 +1,207 @@
+/* The Treasury's sheets (Treasury I, iq-m5-045), drawn in the HUD's own style by the UI engine's rules (sized to what
+   they hold, paged when long, text wrapped and never cut short; the HUD adds the BACK bar):
+   - treasuryTab: the Guild screen's TREASURY tab: this season's books by item, what the Steward keeps and does, the works
+     under way, the chapter houses, the commissions, scar care, the auction, the Games and the crusade fund;
+   - worksSheet: a town's WORKS (m.place): its rebuilding, the works under way and offered, its chapter house, scar care
+     at its temple; in person while the Company is there, else by a letter of credit that goes by courier;
+   - auctionSheet: this week's lots in Highmoor, the guild's highest bids, the last sale;
+   - gamesSheet: calling the Ironquill Games in a city, and the last Games' results;
+   - commissionSheet: a commission from each master the guild employs, for the hero it helps most;
+   - crusadeBlocks: the crusade fund's meter and gifts (the TREASURY tab and the board's HOUSES tab).
+   Nothing here changes the guild except through the sim's own calls (fundWork, buyChapter, orderCommission,
+   beginScarCare, setBid, hostGames, giveCrusade), each of which books its gold. */
+import { nine } from '../gfx/draw.js';
+import { text as T, textWidth, wrap } from '../gfx/font.js';
+import { placeById } from '../sim/world.js';
+import { dayNo, HOUR } from '../sim/realm.js';
+import { TRE_ITEMS, fixTreasury, treBooks, treFloor, renownRoom, purseLine, treLogSince } from '../sim/treasury.js';
+import { offers, worksIn, underWay, finished, workName, fundWork, whyNotWork, letterOf, rebuildCost, workDays, scorched, rebuilding, WORKS, scorchedPlaces } from '../sim/works.js';
+import { chapterRec, chapterOpen, chapterFits, chapterCost, chapterDaily, buyChapter, CHAPTER_TUNE } from '../sim/chapter.js';
+import { MASTERS, fixForge, commissionsOut, commBusy, commCost, commGain, orderCommission, slotWord, fixComm } from '../sim/forge.js';
+import { untended, careHere, heroAt, beginScarCare, scarCareCost, fixScarCare } from '../sim/town.js';
+import { lotsFor, bidOn, setBid, lastSale, hoursToSale, fixAuction, AUCTION, LOT_WORD } from '../sim/auction.js';
+import { gamesPlaces, gamesCost, hostGames, whyNotGames, fixGames, lastGames, gamesOn, EVENTS } from '../sim/games.js';
+import { fixFund, crusadeDays, crusadeDaily, giveCrusade, crusadeOn, CRUSADE } from '../sim/cult.js';
+import { SCARS } from '../sim/people.js';
+import { rankIndex } from '../sim/realm.js';
+
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', ORANGE = '#ffb070';
+const n = v => Math.round(v).toLocaleString('en');
+const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+const say = (h, text) => { h.note = {text, t: 0}; };
+const save = h => { h.onGuild && h.onGuild(); };
+function panel(g, x, y, w, h, title){
+  nine(g, 'slate', x, y, w, h);
+  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
+}
+/* a button whose hit runs fn */
+const btn = (h, g, x, y, w, label, fn, col) => { h.button(g, x, y, w, label, null, col); h.hits[h.hits.length - 1].fn = fn; };
+/* a heading row (with its tip) */
+const head = (h, g, x, w, text, tip, right, rcol) => ({h: 13, head: true, draw: by => { h.tipT(g, text, x + 10, by + 1, GOLD, 'left', tip); if (right) T(g, right, x + w - 10, by + 1, rcol || DIM, 'right'); }});
+/* a heading kept on the same page as what follows it */
+const keep = L => { const out = []; for (let i = 0; i < L.length; i++){ const b = L[i], c = L[i + 1]; if (b.head && c && !c.head){ out.push({h: b.h + c.h, draw: by => { b.draw(by); c.draw(by + b.h); }}); i++; } else out.push(b); } return out; };
+const soon = hrs => hrs >= 36 ? `in about ${Math.round(hrs/24)} days` : `in about ${Math.max(1, Math.round(hrs))} hours`;
+/* a bar of progress */
+const bar = (g, x, y, w, f, col) => { g.fillStyle = '#121018'; g.fillRect(x, y, w, 4); g.fillStyle = col || '#c9a24a'; g.fillRect(x, y, Math.round(w*Math.max(0, Math.min(1, f))), 4); };
+/* a card: text lines on the dark band, an optional button at its right, tappable as a whole */
+function card(h, g, x, w, lines, o){
+  o = o || {}; const bw = o.btn ? (o.bw || 74) : 0, L = []; for (const [t, col] of lines) for (const l of wrap(t, w - 30 - (bw ? bw + 8 : 0))) L.push([l, col]);
+  const ch = Math.max(o.btn ? 24 : 0, L.length*10 + 6) + (o.bar != null ? 7 : 0);
+  return {h: ch + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, ch);
+    L.forEach(([l, col], i) => T(g, l, x + 14, by + 1 + i*10, col));
+    if (o.bar != null) bar(g, x + 14, by + L.length*10 + 3, w - 30 - (bw ? bw + 8 : 0), o.bar, o.barCol);
+    if (o.tap) h.hits.push({x: x + 8, y: by - 2, w: w - 16 - (bw ? bw + 10 : 0), h: ch, fn: o.tap, tip: o.tip || null}); else if (o.tip) h.tipHit(x + 8, by - 2, w - 16 - (bw ? bw + 10 : 0), ch, o.tip);
+    if (o.btn) btn(h, g, x + w - 14 - bw, by + Math.max(0, Math.round((ch - 24)/2)), bw, o.btn, o.fn, o.col); }};
+}
+const hourNow = G => G.realm.lastHour != null ? G.realm.lastHour : Math.floor((G.clock || 0)/HOUR);
+const daysLeft = (G, until) => Math.max(0, (until - hourNow(G))/24);
+const dayWord = d => d < 1 ? 'less than a day' : `${Math.ceil(d)} day${Math.ceil(d) === 1 ? '' : 's'}`;
+const known = G => Object.entries((G.life && G.life.places) || {}).filter(([id, rec]) => placeById(id) && !placeById(id).dyn && (rec.visits || 0) > 0).map(([id]) => id).concat(['town']).filter((v, i, a) => a.indexOf(v) === i);
+
+/* ---------------------------------------------------------------- the Guild screen's TREASURY tab */
+export function treasuryTab(h, g, x, y, w, ht){
+  const G = h.guild, B = [], T0 = fixTreasury(G), books = treBooks(G), total = books.reduce((a, [, v]) => a + v, 0), room = renownRoom(G);
+  B.push(h.tb(g, purseLine(G), x + 10, w - 20, DIM, 4, 'treasury'));
+  B.push(head(h, g, x, w, 'THIS SEASON', 'out:treasury', `${n(total)} GOLD`, total ? CREAM : FAINT));
+  if (!books.length) B.push(h.tb(g, 'Nothing spent from the Treasury this season.', x + 10, w - 20, FAINT, 2));
+  for (const [k, v] of books.sort((a, b) => b[1] - a[1])) B.push({h: 10, draw: by => { h.tipT(g, TRE_ITEMS[k].name, x + 18, by, CREAM, 'left', 'tre:' + k); T(g, n(v), x + w - 10, by, DIM, 'right'); }});
+  B.push(h.tb(g, `The Steward keeps ${n(treFloor(G))} gold before any of it. Renown from the Treasury this season: ${room.got} of at most ${room.cap}.`, x + 10, w - 20, FAINT, 6, 'treFloor'));
+  // town works and rebuilding
+  const works = []; for (const [pl, L] of Object.entries(G.realm.works || {})) for (const wk of L) if (wk.done == null && wk.kind !== 'chapterhouse') works.push([pl, wk]);
+  B.push(head(h, g, x, w, 'TOWN WORKS', 'tre:works'));
+  for (const [pl, wk] of works){ const P = placeById(pl), began = hourNow(G) >= (wk.begin || 0), f = began ? (hourNow(G) - wk.begin)/Math.max(1, wk.until - wk.begin) : 0;
+    B.push(card(h, g, x, w, [[`${workName(wk.kind)} in ${P ? P.name : pl}`, CREAM], [began ? `${dayWord(daysLeft(G, wk.late ? wk.until : wk.due || wk.until))} to go${wk.late ? ', running late' : ''}` : 'The letter of credit is on its way', DIM]], {bar: f, tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'tre:' + (wk.kind === 'rebuild' ? 'rebuild' : 'works')})); }
+  for (const s of scorchedPlaces(G).filter(q => !q.rebuilding)){ const P = placeById(s.place);
+    B.push(card(h, g, x, w, [[`${P.name} is burned`, ORANGE], [`The town will have it rebuilt by day ${s.selfDay}; the guild could do it in days.`, DIM]], {tap: () => h.open({k: 'works', place: s.place, prev: h.modal}), tip: 'tre:rebuild'})); }
+  { const towns = known(G).filter(pl => offers(G, pl).length || scorched(G, pl)); const L = wrap(towns.length ? `Works to be had in ${towns.map(pl => placeById(pl).name).join(', ')}. Tap a town for its works.` : 'The towns the Company has stayed in have nothing more to build.', w - 20);
+    B.push({h: L.length*10 + 4, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT))});
+    for (const pl of towns) B.push(card(h, g, x, w, [[placeById(pl).name, CREAM], [`${offers(G, pl).length} work${offers(G, pl).length === 1 ? '' : 's'} offered${underWay(G, pl) ? '  ·  one under way' : ''}${scorched(G, pl) ? '  ·  burned' : ''}`, DIM]], {tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'place:' + pl})); }
+  // chapter houses
+  B.push(head(h, g, x, w, 'CHAPTER HOUSES', 'tre:chapter'));
+  const ch = Object.keys(G.realm.chapters || {});
+  if (!ch.length) B.push(h.tb(g, 'None yet. Buy one from a city\'s works: Highmoor, Saltmere, Cinderhold or Hrimgard.', x + 10, w - 20, FAINT, 4));
+  for (const pl of ch){ const C = chapterRec(G, pl), P = placeById(pl), st = C.shut ? 'shut up until its keep is paid' : C.opened ? 'open' : `being fitted out, ${dayWord(daysLeft(G, C.ready))} to go`;
+    B.push(card(h, g, x, w, [[`${P.name}: ${st}`, C.shut ? ORANGE : CREAM], [`${n(chapterDaily(G, pl))} gold a day to keep.`, DIM]], {tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'tre:chapter'})); }
+  // commissions
+  const F = fixForge(G), CO = commissionsOut(G);
+  B.push(head(h, g, x, w, 'COMMISSIONS', 'tre:commission'));
+  for (const c of CO){ const M = MASTERS[c.master]; B.push(card(h, g, x, w, [[`${M.name}: ${slotWord(c.slot)} for ${c.hero}`, CREAM], [`${dayWord(Math.max(0, (c.until - (G.clock || 0))/1800))} to go`, DIM]], {bar: ((G.clock || 0) - c.start)/Math.max(1, c.until - c.start), tip: 'tre:commission'})); }
+  B.push(card(h, g, x, w, [[F.masters.length ? `${F.masters.length} master${F.masters.length === 1 ? '' : 's'} at the forge${CO.length ? `, ${CO.length} at work on a commission` : ''}.` : 'No master works the forge yet: a commission needs one.', F.masters.length ? DIM : FAINT]], F.masters.length ? {btn: 'ORDER', bw: 64, fn: () => h.open({k: 'commission', prev: h.modal})} : {}));
+  // scar care
+  B.push(head(h, g, x, w, 'SCAR CARE', 'tre:scar'));
+  for (const q of fixScarCare(G)){ const S = SCARS[q.sc] || ['a scar']; B.push(card(h, g, x, w, [[`${q.hero}: ${S[0]}, at ${q.place === 'hall' ? 'the hall\'s chapel' : (placeById(q.place) || {name: 'a temple'}).name}`, CREAM], [heroAt(G, q.hero, q.place) ? 'Being tended now.' : `Waits for ${q.hero} to be there.`, DIM]], {bar: q.got/q.need, tip: 'tre:scar'})); }
+  const scarred = Object.keys(G.heroes).filter(nm => untended(G, nm).length);
+  if (!scarred.length && !fixScarCare(G).length) B.push(h.tb(g, 'Nobody carries an untended scar.', x + 10, w - 20, FAINT, 4));
+  for (const nm of scarred){ const sc = untended(G, nm)[0], S = SCARS[sc], here = careHere(G, 'hall') && heroAt(G, nm, 'hall');
+    B.push(card(h, g, x, w, [[`${nm}: ${S[0]}`, CREAM], [here ? `Tended at the hall's chapel for ${n(scarCareCost(G))} gold.` : careHere(G, 'hall') ? 'Tended at the hall\'s chapel once home, or at a temple where the Company stays.' : 'Tended at a temple where the Company stays, or at the hall once its chapel is built.', DIM]],
+      here ? {btn: 'TEND', bw: 56, fn: () => { const why = beginScarCare(G, nm, sc, 'hall', 'you'); if (why) say(h, why); else { save(h); say(h, `${nm} is tended in the chapel.`); } }, tip: 'scar:' + sc} : {tip: 'scar:' + sc})); }
+  // the auction, the Games, the crusade
+  B.push(head(h, g, x, w, 'THE AUCTION', 'tre:auction'));
+  B.push(card(h, g, x, w, [[rankIndex(G.realm.rank) < AUCTION.rank ? 'The Highmoor auctioneers deal with guilds of rank C and up.' : `The next sale in Highmoor is ${soon(hoursToSale(G))}; ${lotsFor(G).length} lots.`, DIM]], rankIndex(G.realm.rank) < AUCTION.rank ? {} : {btn: 'OPEN', bw: 56, fn: () => h.open({k: 'auction', prev: h.modal})}));
+  B.push(head(h, g, x, w, 'THE IRONQUILL GAMES', 'tre:games'));
+  { const GM = fixGames(G), N = GM.next, last = lastGames(G); B.push(card(h, g, x, w, [[N ? `Called in ${placeById(N.place).name}: ${hourNow(G) < N.start ? `they open in about ${Math.ceil((N.start - hourNow(G))/24)} day${Math.ceil((N.start - hourNow(G))/24) === 1 ? '' : 's'}` : 'on now'}.` : last ? `Last held in ${(placeById(last.place) || {name: 'a city'}).name} on day ${last.day}: ${last.wins} laurel${last.wins === 1 ? '' : 's'} for the guild.` : 'Never held yet. Once a season the guild may host them in a city.', DIM]], {btn: 'GAMES', bw: 64, fn: () => h.open({k: 'games', prev: h.modal})})); }
+  B.push(...crusadeBlocks(h, g, x, w));
+  // what happened lately
+  const log = treLogSince(G, 14).slice(-3).reverse(); if (log.length){ B.push(head(h, g, x, w, 'LATELY')); for (const e of log) B.push(h.tb(g, `Day ${e.day}: ${e.text}${e.gold ? ` (${n(e.gold)} gold)` : ''}.`, x + 10, w - 20, FAINT, 2)); }
+  h.pagedBlocks(g, 'treasury', keep(B), x, y, w, y + ht - 8);
+}
+/* the crusade fund: the meter (a season of campaign), what it does, and the gifts */
+export function crusadeBlocks(h, g, x, w){
+  const G = h.guild, Fd = fixFund(G), d = crusadeDays(G), on = crusadeOn(G), day = crusadeDaily(G), out = [];
+  out.push(head(h, g, x, w, 'THE CRUSADE FUND', 'tre:crusade', on ? `${d} DAY${d === 1 ? '' : 'S'} LEFT` : 'NOT RUNNING', on ? GREEN : FAINT));
+  out.push({h: 9, draw: by => bar(g, x + 10, by, w - 20, Math.min(1, d/28), '#d07a3a')});
+  out.push(h.tb(g, on ? `Soldiers on the roads, wardens at the temples, spies in the hills: the Cult rises two fifths slower, raids the roads and towns less, and its last tale comes sooner. It spends ${n(day)} gold a day.` : `Paid in, it keeps soldiers on the roads and wardens at the temples against the Ashen Cult, at ${n(day)} gold a day. ${n(Fd.paid)} given so far.`, x + 10, w - 20, DIM, 4));
+  out.push({h: 26, draw: by => { const bw = Math.floor((w - 28)/2);
+    for (const [i, days] of [[0, 7], [1, 28]]){ const amt = days*day; btn(h, g, x + 10 + i*(bw + 8), by, bw, `GIVE ${n(amt)}`, () => { const why = giveCrusade(G, amt, 'you'); if (why) say(h, why); else { save(h); say(h, `${days} more days of the crusade.`); } }, G.gold >= amt ? GOLD : FAINT); } }});
+  return out;
+}
+
+/* ---------------------------------------------------------------- a town's WORKS */
+export function worksSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, m = h.modal, P = placeById(m.place), B = [], L = letterOf(G, m.place);
+  panel(g, x, y, w, ht, `${P.name.toUpperCase()}  ·  WORKS`); closeBtn();
+  B.push(h.tb(g, L.person ? 'The Company is here: what the guild funds starts today, paid at once.' : `By a letter of credit: it goes by courier (${n(L.fee)} gold, about ${L.hours} h), and the builders start when it arrives.`, x + 10, w - 44, DIM, 6, 'tre:works'));
+  const fund = (k, label) => () => { const why = fundWork(G, m.place, k, 'you'); if (why) say(h, why); else { save(h); say(h, `${label}: paid. ${L.person ? 'The builders start today.' : 'The letter is on its way.'}`); } };
+  // the rebuilding
+  if (scorched(G, m.place)){ const rec = ((G.life && G.life.places) || {})[m.place] || {}, busy = rebuilding(G, m.place), cost = rebuildCost(G, m.place) + L.fee;
+    B.push(head(h, g, x, w, 'REBUILDING', 'tre:rebuild'));
+    B.push(card(h, g, x, w, [[busy ? 'The guild\'s builders are at work.' : `The Cult burned it. On its own the town has it rebuilt by day ${rec.selfDay || '?'}.`, busy ? CREAM : ORANGE], [busy ? '' : `${n(cost)} gold, about ${workDays(m.place, 'rebuild')} days. ${WORKS.rebuild.gives}`, DIM]].filter(q => q[0]), busy ? {} : {btn: 'REBUILD', bw: 72, fn: fund('rebuild', 'The rebuilding'), col: G.gold >= cost ? GOLD : FAINT})); }
+  // under way, and what is built
+  const now = underWay(G, m.place), done = finished(G, m.place).filter(q => q.kind !== 'chapterhouse');
+  B.push(head(h, g, x, w, 'WORKS', 'tre:works'));
+  if (now && now.kind !== 'rebuild'){ const began = hourNow(G) >= (now.begin || 0); const end = now.late ? now.until : now.due || now.until; B.push(card(h, g, x, w, [[`${workName(now.kind)}: ${began ? `${dayWord(daysLeft(G, end))} to go${now.late ? ', running late' : ''}` : 'the letter of credit is on its way'}`, CREAM], [WORKS[now.kind].gives, DIM]], {bar: began ? (hourNow(G) - now.begin)/Math.max(1, end - now.begin) : 0})); }
+  if (done.length) B.push(h.tb(g, `Built by the guild: ${done.map(q => workName(q.kind).toLowerCase().replace(/^a |^an /, '')).join(', ')}.`, x + 10, w - 20, GREEN, 4));
+  const O = offers(G, m.place);
+  if (!O.length) B.push(h.tb(g, done.length ? 'Nothing more to build here for now.' : 'Nothing the town needs that the guild could build.', x + 10, w - 20, FAINT, 4));
+  for (const o of O){ const cost = o.cost + L.fee, why = whyNotWork(G, m.place, o.kind);
+    B.push(card(h, g, x, w, [[`${o.name}  ·  ${n(cost)} gold  ·  ${o.days} days`, CREAM], [o.gives, DIM]], {btn: 'FUND', bw: 56, fn: why ? () => say(h, why) : fund(o.kind, o.name), col: !why && G.gold >= cost ? GOLD : FAINT, tip: 'tre:works'})); }
+  // the guild's chapter house (cities)
+  const C = chapterRec(G, m.place);
+  if (C || chapterFits(G, m.place)){ B.push(head(h, g, x, w, 'CHAPTER HOUSE', 'tre:chapter'));
+    if (C) B.push(card(h, g, x, w, [[C.shut ? 'Shut up until its keep is paid.' : C.opened ? 'The guild\'s own house: the Company rests and mends here as at the hall.' : `Being fitted out: ${dayWord(daysLeft(G, C.ready))} to go.`, C.shut ? ORANGE : CREAM], [`${n(chapterDaily(G, m.place))} gold a day to keep.`, DIM]], {}));
+    else { const cost = chapterCost(G, m.place) + L.fee; B.push(card(h, g, x, w, [[`A guildhouse here  ·  ${n(cost)} gold, then ${n(chapterDaily(G, m.place))} a day`, CREAM], [`Fitted out in about ${CHAPTER_TUNE.fit} days; the Company rests and mends there as at the hall, and no forward camp is needed here.`, DIM]],
+      {btn: 'BUY', bw: 52, fn: () => { const why = buyChapter(G, m.place, 'you'); if (why) say(h, why); else { save(h); say(h, 'The house is the guild\'s.'); } }, col: G.gold >= cost ? GOLD : FAINT})); } }
+  // scar care at the temple here, while the Company is here
+  const scarred = L.person && careHere(G, m.place) ? Object.keys(G.heroes).filter(nm => untended(G, nm).length && heroAt(G, nm, m.place)) : [];
+  if (scarred.length){ B.push(head(h, g, x, w, 'SCAR CARE AT THE TEMPLE', 'tre:scar'));
+    for (const nm of scarred){ const sc = untended(G, nm)[0], S = SCARS[sc];
+      B.push(card(h, g, x, w, [[`${nm}: ${S[0]}`, CREAM], [`${n(scarCareCost(G))} gold; tended while ${nm} stays here.`, DIM]], {btn: 'TEND', bw: 56, fn: () => { const why = beginScarCare(G, nm, sc, m.place, 'you'); if (why) say(h, why); else { save(h); say(h, `${nm} goes to the temple's healers.`); } }, tip: 'scar:' + sc})); } }
+  h.pagedBlocks(g, 'works_' + m.place, keep(B), x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+
+/* ---------------------------------------------------------------- the auction */
+export function auctionSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, B = [], lots = lotsFor(G), hrs = Math.max(0, Math.round(hoursToSale(G)));
+  panel(g, x, y, w, ht, 'THE HIGHMOOR AUCTION'); closeBtn();
+  const when = hrs >= 36 ? `in about ${Math.round(hrs/24)} days` : `in about ${hrs} hours`, sd = dayNo(G) + Math.floor((hourNow(G) % 24 + hrs)/24);
+  B.push(h.tb(g, `The sale is on day ${sd} at eight in the evening, ${when}. Set the most you would pay: you pay only if you win, a step over the next bid. Rival guilds bid too. What is won goes to the hall with the auction house's carrier.`, x + 10, w - 44, DIM, 6, 'tre:auction'));
+  if (!lots.length) B.push(h.tb(g, 'This week\'s lots are not yet announced.', x + 10, w - 20, FAINT, 4));
+  for (const lot of lots){ const mine = bidOn(G, lot.id), by = (fixAuction(G).bids[lot.id] || {}).by, next = mine ? Math.round(mine*1.25) : Math.round(lot.reserve*1.2);
+    const tip = lot.k === 'gem' ? {gem: lot.gem} : lot.k === 'item' ? {item: lot.item} : lot.k === 'tome' ? 'skill:' + lot.tome : lot.k === 'relic' ? 'relic:' + lot.relic : lot.k === 'master' ? 'master:' + lot.master : null;
+    const lines = [[cap(lot.name), CREAM], [`${LOT_WORD[lot.k]}  ·  reserve ${n(lot.reserve)}`, DIM], [mine ? `${by === 'steward' ? 'The Steward\'s' : 'Your'} highest bid: ${n(mine)}` : 'No bid from the guild.', mine ? GREEN : FAINT]];
+    const L = []; for (const [t, col] of lines) for (const l of wrap(t, w - 134)) L.push([l, col]); const ch = Math.max(mine ? 50 : 26, L.length*10 + 6);
+    B.push({h: ch + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, ch); L.forEach(([l, col], i) => T(g, l, x + 14, by + 1 + i*10, col)); if (tip) h.tipHit(x + 8, by - 2, w - 126, ch, tip);
+      btn(h, g, x + w - 110, by, 96, mine ? `RAISE ${n(next)}` : `BID ${n(next)}`, () => { const why = setBid(G, lot.id, next, 'you'); if (why) say(h, why); else { save(h); say(h, `Highest bid ${n(next)}.`); } }, G.gold >= next ? GOLD : FAINT);
+      if (mine) btn(h, g, x + w - 110, by + 24, 96, 'WITHDRAW', () => { setBid(G, lot.id, 0); save(h); say(h, 'Bid withdrawn.'); }, DIM); }}); }
+  const S = lastSale(G); if (S){ B.push(head(h, g, x, w, `THE LAST SALE, DAY ${S.day}`));
+    for (const q of S.lots) B.push(h.tb(g, `${cap(q.name)}: ${q.winner ? `${q.winner === 'us' ? 'the guild' : q.winner}, ${n(q.price)}` : 'unsold'}`, x + 10, w - 20, q.winner === 'us' ? GREEN : FAINT, 2)); }
+  h.pagedBlocks(g, 'auction', keep(B), x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+
+/* ---------------------------------------------------------------- the Games */
+export function gamesSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, B = [], GM = fixGames(G), N = GM.next;
+  panel(g, x, y, w, ht, 'THE IRONQUILL GAMES'); closeBtn();
+  B.push(h.tb(g, 'Two days of tourney, archery, a melee and a fair, once a season, in a city of your choosing. Rival guilds send their best; the Company competes if it is there when they open. Regard everywhere, a little renown, laurels for the trophy hall.', x + 10, w - 44, DIM, 6, 'tre:games'));
+  if (N){ const P = placeById(N.place); B.push(card(h, g, x, w, [[`Called in ${P.name}`, GOLD], [hourNow(G) < N.start ? `They open in about ${Math.ceil((N.start - hourNow(G))/24)} days. The Steward brings the Company if it is in reach.` : 'On now: watch them in the town.', DIM]], {})); }
+  else for (const pl of gamesPlaces()){ const P = placeById(pl), cost = gamesCost(G, pl) + letterOf(G, pl).fee, why = whyNotGames(G, pl);
+    B.push(card(h, g, x, w, [[`${P.name}  ·  ${n(cost)} gold`, CREAM], [why && why !== 'Not enough gold.' ? why : 'Heralds cry them for three days, then two days of Games.', DIM]], {btn: 'HOST', bw: 56, fn: () => { const r = hostGames(G, pl, 'you'); if (r) say(h, r); else { save(h); say(h, `The Games are called in ${P.name}.`); } }, col: why ? FAINT : GOLD, tip: 'place:' + pl})); }
+  const last = lastGames(G); if (last){ B.push(head(h, g, x, w, `LAST HELD IN ${(placeById(last.place) || {name: 'a city'}).name.toUpperCase()}, DAY ${last.day}`));
+    for (const r of last.results){ const E = EVENTS.find(e => e.k === r.ev); B.push(h.tb(g, `${cap(E.name)}: ${r.winner ? `${r.winner}${r.us ? ' of the guild' : ` of ${r.guild}`}` : 'no field'}`, x + 10, w - 20, r.us ? GREEN : FAINT, 2)); } }
+  h.pagedBlocks(g, 'games', keep(B), x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+
+/* ---------------------------------------------------------------- commissions */
+export function commissionSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, B = [], F = fixForge(G), Cm = (G.company && G.company.members) || [];
+  panel(g, x, y, w, ht, 'COMMISSIONS'); closeBtn();
+  B.push(h.tb(g, 'A named piece for one hero, made at the hall\'s forge over two weeks or more: the best rarity the hero\'s grade allows, at the most power their level can wear. One at a time for each master.', x + 10, w - 44, DIM, 6, 'tre:commission'));
+  for (const id of F.masters){ const M = MASTERS[id]; if (!M) continue;
+    B.push(head(h, g, x, w, M.name.toUpperCase(), 'master:' + id));
+    if (!M.slots.length){ B.push(h.tb(g, 'A gemcutter makes no pieces of their own.', x + 10, w - 20, FAINT, 4)); continue; }
+    const busy = commissionsOut(G).find(c => c.master === id);
+    if (busy){ B.push(h.tb(g, `At work: ${slotWord(busy.slot)} for ${busy.hero}, ${dayWord(Math.max(0, (busy.until - (G.clock || 0))/1800))} to go.`, x + 10, w - 20, CREAM, 4)); continue; }
+    const cands = []; for (const [nm, hh] of Object.entries(G.heroes)) for (const s of M.slots){ const gain = commGain(G, nm, s); if (gain > 0) cands.push({nm, s, gain: gain + (Cm.includes(nm) ? .001 : 0)}); }
+    cands.sort((a, b) => b.gain - a.gain);
+    if (!cands.length) B.push(h.tb(g, 'Nobody would gain from a piece of theirs now.', x + 10, w - 20, FAINT, 4));
+    for (const c of cands.slice(0, 3)){ const cost = commCost(G, G.heroes[c.nm], c.s), tot = cost.gold + cost.buy;
+      B.push(card(h, g, x, w, [[`${c.nm}: ${slotWord(c.s)}`, CREAM], [`About ${Math.round(c.gain*100)}% better  ·  ${n(tot)} gold  ·  ${cost.days} days${cost.buy ? '  ·  with materials sent for' : ''}`, DIM]],
+        {btn: 'ORDER', bw: 60, fn: () => { const why = orderCommission(G, id, c.nm, c.s, 'you'); if (why) say(h, why); else { save(h); say(h, `${M.name} takes the commission.`); } }, col: G.gold >= tot ? GOLD : FAINT, tip: 'tre:commission'})); } }
+  if (!F.masters.length) B.push(h.tb(g, 'No master works the forge yet. Masters pass through Greywater now and then, or share a fire with the Company on the road.', x + 10, w - 20, FAINT, 4));
+  const done = fixComm(G).filter(c => c.done).slice(-3).reverse(); if (done.length){ B.push(head(h, g, x, w, 'MADE')); for (const c of done) B.push(h.tb(g, `Day ${c.done}: ${slotWord(c.slot)} for ${c.hero}, by ${(MASTERS[c.master] || {name: 'a master'}).name}.`, x + 10, w - 20, FAINT, 2)); }
+  h.pagedBlocks(g, 'commission', keep(B), x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}

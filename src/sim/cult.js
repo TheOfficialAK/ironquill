@@ -9,6 +9,8 @@ import { SITES, dayNo, DAY, HOUR, rankIndex } from './realm.js';
 import { guildLevel } from './hall.js';
 import { addRep, HOUSES } from './houses.js';
 import { relicPower } from './relics.js';
+import { trePay } from './treasury.js';
+import { priceScale } from './town.js';
 
 export const CULT = {name: 'the Ashen Cult', cols: ['#3a0e0e', '#ff7a3a']};
 export const CULT_AT = {roads: 40, prices: 70, gathers: 90, assault: 100};
@@ -17,7 +19,7 @@ export function fixCult(g){ const R = g.realm; if (!R) return {threat: 0}; R.cul
 const defaults = (o, d) => { o = o || {}; for (const k in d) if (o[k] === undefined) o[k] = d[k]; return o; };
 export const cultThreat = g => fixCult(g).threat;
 /* what the cult's strength does to the realm now */
-export const roadMult = g => cultThreat(g) >= CULT_AT.roads ? 2 : 1;
+export const roadMult = g => cultThreat(g) >= CULT_AT.roads ? (crusadeOn(g) ? CRUSADE.road : 2) : 1;      // the crusade's soldiers on the roads (below)
 export const priceMult = g => cultThreat(g) >= CULT_AT.prices ? 1.2 : 1;
 export function cultEffects(g){ const t = cultThreat(g), out = [];
   if (t >= CULT_AT.roads) out.push('cultists raid the roads'); if (t >= CULT_AT.prices) out.push('Greywater\'s prices up a fifth'); if (t >= CULT_AT.gathers) out.push('it gathers to strike the hall');
@@ -36,7 +38,7 @@ export function cultDay(g){
   const stirring = SITES.filter(s => s.grade >= 3 && R.sites[s.id] && R.sites[s.id].state === 'charted' && (R.sites[s.id].grown || 0) > 0).length;
   const rivalWork = R.rivals ? Math.min(.8, R.rivals.list.filter(q => q.alive && q.best >= 3).length * .06) : 0;      // other guilds fight it too
   // the guild's renown draws the Cult's eye: slow while the guild is small, faster as it rises
-  { const rise = 1.2 + .35*rankIndex(R.rank) + .5*stirring - rivalWork; shiftThreat(g, rise > 0 ? rise*(1 - relicPower(g, 'cult')) : rise, 'day'); }      // the Cinderfield Brand slows it
+  { const rise = 1.2 + .35*rankIndex(R.rank) + .5*stirring - rivalWork; shiftThreat(g, rise > 0 ? rise*(1 - relicPower(g, 'cult'))*(crusadeOn(g) ? CRUSADE.rise : 1) : rise, 'day'); }      // and the crusade fund slows it (below)      // the Cinderfield Brand slows it
   C.log.push({day, t: C.threat}); if (C.log.length > 30) C.log.shift();
   // at the top of the meter the assault is planned (it waits out any raid already coming and the guild's protection)
   const RD = R.raids; if (C.threat >= CULT_AT.assault && RD && !RD.plan && !RD.live && (g.clock || 0) >= (RD.protectUntil || 0)){
@@ -64,4 +66,36 @@ export function cultAfterContract(g, site, R){
   const cultists = ((R.monsters && R.monsters.slain) || []).filter(s => s.fam === 'cultist').length + Math.round(((R.monsters && R.monsters.kills) || {}).cultist || 0);
   d -= Math.min(5, cultists*.02);
   if (d) shiftThreat(g, d, 'contract');
+}
+
+/* ---------------------------------------------------------------- the crusade fund (Treasury P2, iq-m5-045) */
+/* A realm-wide campaign against the Ashen Cult the guild pays into, any amount (the player from the TREASURY tab or the
+   board's HOUSES; the Steward under the Save Purse, out of what is left over). The fund pays soldiers on the roads,
+   wardens at the temples and spies in the hills, and is spent a little each day (by the guild's price scale). While it
+   holds gold: the Cult's daily rise is slowed by two fifths, its road raids are fewer (half again instead of twice the
+   ambushes), its raids on towns a third rarer (the wardens), and the spies bring its last tale on sooner (the Ash
+   Preacher's arc opens at a threat of 35 instead of 50, sim/arcs.js). State: R.cult.fund = {pool, paid, days, last}. */
+export const CRUSADE = {daily: 300, rise: .6, road: 1.5, towns: .65, preacher: 35};
+export const fixFund = g => { const C = fixCult(g); if (!C.fund) C.fund = {pool: 0, paid: 0, days: 0, last: null}; return C.fund; };
+export const crusadeDaily = g => Math.max(10, Math.round(CRUSADE.daily * priceScale(g)));
+/* is the campaign running (the fund holds gold) */
+export const crusadeOn = g => !!(g && g.realm && g.realm.cult && g.realm.cult.fund && g.realm.cult.fund.pool > 0);
+/* days of campaign the fund holds */
+export const crusadeDays = g => Math.floor(fixFund(g).pool / crusadeDaily(g));
+/* give to the fund: 'you' or 'steward'; returns null, or why not */
+export function giveCrusade(g, n, by){
+  n = Math.round(n); if (!(n > 0)) return 'Nothing to give.'; if (g.gold < n) return 'Not enough gold.';
+  const F = fixFund(g), was = F.pool > 0; trePay(g, n, 'crusade', `${n.toLocaleString('en')} to the crusade fund`); F.pool += n; F.paid += n;
+  feed(g, `${by === 'steward' ? 'The Steward pays' : 'The guild pays'} ${n.toLocaleString('en')} gold into the crusade against the Ashen Cult: ${crusadeDays(g)} days of soldiers on the roads, wardens at the temples and spies in the hills.${was ? '' : ' The campaign begins.'}`, {good: true, col: CULT.cols[1]});
+  return null;
+}
+/* each day: the campaign spends its keep; when the fund runs dry the soldiers go home */
+export function crusadeDay(g){
+  const F = fixFund(g); if (!(F.pool > 0)) return; const d = crusadeDaily(g); F.pool = Math.max(0, F.pool - d); F.days++;
+  if (!F.pool){ F.last = dayNo(g); feed(g, 'The crusade fund is spent: the soldiers go home from the roads and the wardens from the temples.', {col: CULT.cols[1]}); }
+}
+/* the Steward (Save): keeps the campaign going, a fortnight at a time, out of what is left over */
+export function stewardCrusade(g, may, acted){
+  if (crusadeDays(g) > 4 || cultThreat(g) < 20) return false; const n = 14*crusadeDaily(g);
+  if (!may(g, 'crusade', n)) return false; if (giveCrusade(g, n, 'steward')) return false; acted(g); return true;
 }

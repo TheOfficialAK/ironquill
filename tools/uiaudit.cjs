@@ -159,6 +159,26 @@ const STATES = [
   ['courier-basket', `const S = await import('/src/sim/services.js'); const it = S.shelf(q.guild, 'highmoor', 'market')[0]; q.hud.basket = q.hud.basket || {place: 'highmoor', lines: []}; if (it) q.hud.basket.lines.push({k: 'item', svc: 'market', uid: it.uid, name: it.name}); q.hud.basket.lines.push({k: 'draughts', n: 4}); q.hud.open({k: 'svcs', place: 'highmoor', via: 'courier', back: 'hallmap'});`],
   ['courier-sent', `const C = await import('/src/sim/couriers.js'); C.sendCourier(q.guild, 'highmoor', q.hud.basket.lines.slice(), 'you'); q.hud.basket = null; q.advance(75*10); q.hud.open({k: 'guild', tab: 'couriers'});`],
   ['follow-hall', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 600)); const w = [...q.hall.walkers.values()].find(z => typeof z.id === 'string' && z.id.startsWith('h_')); if (w) q.hud.onFollow(w.name); await new Promise(r => setTimeout(r, 800));`],
+  // iq-m5-045: the Treasury, part I (its sheet, a town's works in person and by letter, the auction, the Games, commissions, the crusade fund)
+  ['treasury', `const G = q.guild, FO = await import('/src/sim/forge.js'), WK = await import('/src/sim/works.js'), CH = await import('/src/sim/chapter.js'), GA = await import('/src/sim/games.js'), CU = await import('/src/sim/cult.js'), TO = await import('/src/sim/town.js');
+    G.realm.rank = 'A'; G.realm.renown = 260000; G.gold = 2500000; (await import('/src/sim/ledger.js')).books(G).bal = G.gold; FO.fixForge(G).masters = ['hulda', 'brannoch', 'odo', 'ysolde']; G.rooms.chapel = 3; G.charter.stewardBuilds = false;
+    const L = G.life.places; for (const id of ['town', 'highmoor', 'saltmere', 'millbrook', 'reedmarsh', 'cinderhold']) L[id] = Object.assign({visits: 3, regard: 20, price: 1, fest: -1, last: -1}, L[id] || {});
+    const hs = Object.keys(G.heroes); G.heroes[hs[0]].scars = ['scar_haunted', 'scar_touched']; G.heroes[hs[1]].scars = ['scar_jaw'];
+    WK.fundWork(G, 'town', 'gatehouse', 'you'); WK.afterRaid(G, 'millbrook'); WK.afterRaid(G, 'cinderhold'); WK.fundWork(G, 'cinderhold', 'rebuild', 'you'); CH.buyChapter(G, 'saltmere', 'you'); CH.buyChapter(G, 'highmoor', 'you');
+    FO.orderCommission(G, 'hulda', hs[0], 'weapon', 'you'); GA.hostGames(G, 'highmoor', 'you'); CU.giveCrusade(G, 40000, 'you'); TO.beginScarCare(G, hs[1], 'scar_jaw', 'hall', 'you');
+    for (let k = 0; k < 3; k++) q.advance(75); const AU = await import('/src/sim/auction.js'); for (const lot of AU.lotsFor(G)) AU.setBid(G, lot.id, lot.reserve*2, 'you'); q.hud.open({k: 'treasury', back: 'hallmap'}); q.hud.note = null;`],
+  ['treasury-2', `q.hud.open({k: 'treasury', back: 'hallmap', pg: {treasury: 1}});`],
+  ['treasury-3', `q.hud.open({k: 'treasury', back: 'hallmap', pg: {treasury: 2}});`],
+  ['guild-treasury', `q.hud.open({k: 'guild'});`],
+  ['works-town', `q.hud.open({k: 'works', place: 'town', back: 'hallmap'});`],
+  ['works-highmoor', `q.hud.open({k: 'works', place: 'highmoor', back: 'hallmap'});`],
+  ['works-millbrook', `q.hud.open({k: 'works', place: 'millbrook', back: 'hallmap'});`],
+  ['works-cinderhold', `q.hud.open({k: 'works', place: 'cinderhold', back: 'hallmap'});`],
+  ['auction', `q.hud.open({k: 'auction', back: 'hallmap'});`],
+  ['games', `q.hud.open({k: 'games', back: 'hallmap'});`],
+  ['games-host', `const GA = await import('/src/sim/games.js'), GM = GA.fixGames(q.guild); GM.next = null; GM.held = []; q.hud.open({k: 'games', back: 'hallmap'});`],
+  ['commission', `q.hud.open({k: 'commission', back: 'hallmap'});`],
+  ['houses-crusade', `q.hud.open({k: 'board', tab: 'houses', back: 'hallmap'});`],
   ['header-dungeon', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'palewatch'}); q.step(40); q.hud.modal = null;`],
   ['conflict', `q.run.result = null; q.cloud.overlay = {kind: 'conflict', local: {seed: 1, ticks: 9000, at: Date.now() - 3600e3}, remote: {seed: 2, ticks: 30000, at: Date.now() - 86400e3*3}};`],
   ['elsewhere', `q.cloud.overlay = {kind: 'elsewhere'};`],

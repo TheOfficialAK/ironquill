@@ -8,8 +8,10 @@
    Everything here runs on the hall clock and is seeded from it, so it replays exactly. */
 import { awayNames } from './company.js';
 import { rng, hashSeed } from './rng.js';
-import { makeItem, STATS, SLOTS, ARMOUR, score, canUse } from './items.js';
-import { powerAt, powerCap, dayNo } from './realm.js';
+import { makeItem, STATS, SLOTS, ARMOUR, score, canUse, slotFor } from './items.js';
+import { powerAt, powerCap, dayNo, capRarity, gradeOfLevel } from './realm.js';
+import { trePay, treNote } from './treasury.js';
+import { matPrice, MAT_STOCK } from './steward.js';
 import { DAY, injured, guildLevel } from './hall.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
@@ -246,3 +248,104 @@ export function addGems(g, list){ const F = fixForge(g); for (const q of list ||
 
 function feed(g, text, good){ if (g.realm) g.realm.feed.push({day: dayNo(g), text, good: !!good}); note(g, text); }
 function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
+
+/* ---------------------------------------------------------------- commissions (Treasury C1, iq-m5-045) */
+/* With a master employed, the guild orders a named piece for one hero and one slot the master works (the weaponsmith
+   weapons and off-hands, the armourer helms, chests, gloves and boots, the runesmith jewellery; the gemcutter makes
+   none). Weeks of work at the hall's forge, materials sent for when the guild is short (at the merchants' price, as the
+   Steward buys them), and a story at the handover. The piece is the best rarity the hero's grade allows, at the most
+   power their level can wear (level + 5), with a name of its own and a line of history. One commission at a time per
+   master. Paid from the Treasury (sim/treasury.js: Arm). The piece exists once (it carries its commission's id). */
+export const COMM_TUNE = {base: 18000, days: 14, ancDays: 21, rarK: {rar: .4, epi: .6, leg: 1, anc: 1.6}, mats: {dust: 10, essence: 6, ember: 2}};
+const COMM_EPI = ['Oathkeeper', 'Dawnwarden', 'Gravebane', 'Emberheart', 'Stormcaller', 'Ironvow', 'Hearthguard', 'Ashbreaker', 'Lanternbearer', 'Wolfsbane', 'Kingsward', 'Truesilver', 'Mournbreaker', 'Stillwater', 'Brightoath', 'Longwatch'];
+const COMM_NOUN = {sword: 'Blade', axe: 'Axe', bow: 'Bow', staff: 'Staff', mace: 'Mace', shield: 'Shield', quiver: 'Quiver', tome: 'Tome', amulet: 'Torc', ring: 'Ring', trinket: 'Charm',
+  helm: {plate: 'Helm', leather: 'Hood', cloth: 'Circlet'}, chest: {plate: 'Hauberk', leather: 'Jerkin', cloth: 'Robe'}, gloves: {plate: 'Gauntlets', leather: 'Bracers', cloth: 'Gloves'}, boots: {plate: 'Greaves', leather: 'Boots', cloth: 'Sandals'}};
+const COMM_KIT = {knight: {weapon: 'sword', offhand: 'shield', armour: 'plate'}, ranger: {weapon: 'bow', offhand: 'quiver', armour: 'leather'}, mage: {weapon: 'staff', offhand: 'tome', armour: 'cloth'}, cleric: {weapon: 'mace', offhand: 'shield', armour: 'cloth'}};
+export function fixComm(g){ const F = fixForge(g); if (!Array.isArray(F.comm)) F.comm = []; if (F.commN == null) F.commN = 1; return F.comm; }
+/* the commissions under way */
+export const commissionsOut = g => fixComm(g).filter(c => !c.done);
+/* the master busy with a commission now (one at a time each) */
+export const commBusy = (g, id) => commissionsOut(g).some(c => c.master === id);
+/* the rarity a commission for this hero comes out at: the best the hero's grade allows */
+export const commRar = h => capRarity(Math.max(1, gradeOfLevel(h.lv || 1)), 'anc');
+/* what a commission costs: {gold, mats, buy (gold for the materials the guild is short of), days} */
+export function commCost(g, h, slot){
+  const rar = commRar(h), gold = Math.max(300, Math.round(COMM_TUNE.base * ps(g) * (COMM_TUNE.rarK[rar] || 1))), mats = Object.assign({}, COMM_TUNE.mats);
+  // what the forge's working stock can spare (sim/steward.js MAT_STOCK: the forge keeps its own), the rest sent for
+  let buy = 0; const from = {}; for (const [k, n] of Object.entries(mats)){ const spare = Math.max(0, ((g.materials || {})[k] || 0) - (MAT_STOCK[k] || 0)*(1 + tierOf(g))); from[k] = Math.min(n, spare); buy += (n - from[k]) * matPrice(g, k); }
+  return {gold, mats, from, buy, rar, days: rar === 'anc' ? COMM_TUNE.ancDays : COMM_TUNE.days};
+}
+/* the slot's kind for a hero's calling (a knight's sword, a mage's robe) */
+const kindFor = (cls, slot) => { const K = COMM_KIT[cls] || COMM_KIT.knight; return slot === 'weapon' ? K.weapon : slot === 'offhand' ? K.offhand : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? K.armour : slot === 'ring2' ? 'ring' : slot; };
+const RARITY_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
+/* how much better a commission would be than what the hero wears there (a share: 0.25 is a quarter more power) */
+export function commGain(g, name, slot){ const h = g.heroes[name]; if (!h) return 0; const rar = commRar(h), est = Math.min(powerCap(h.lv || 1), Math.round(powerAt((h.lv || 1) + 5) * ({com: .72, unc: .78, rar: .86, epi: .93, leg: 1, anc: 1.1})[rar])), cur = (h.gear || {})[slot];
+  return cur ? est / Math.max(1, cur.power) - 1 + (RARITY_RANK[rar] > RARITY_RANK[cur.rar] ? .1 : 0) : 1; }
+/* why a commission cannot be ordered now (or null) */
+export function whyNotComm(g, masterId, name, slot){
+  if (!fixForge(g).masters.includes(masterId)) return 'That master does not work for the guild.';
+  if (commBusy(g, masterId)) return `${MASTERS[masterId].name} is at work on a commission already.`;
+  if (!MASTERS[masterId].slots.includes(slot)) return `${MASTERS[masterId].name} does not make that.`;
+  const h = g.heroes[name]; if (!h) return 'No such hero.';
+  if (commissionsOut(g).some(c => c.hero === name && c.slot === slot)) return 'One is already being made for that slot.';
+  const c = commCost(g, h, slot); if (g.gold < c.gold + c.buy) return 'Not enough gold.';
+  return null;
+}
+/* order a commission: by 'you' or 'steward'; returns null when ordered, else why not */
+export function orderCommission(g, masterId, name, slot, by){
+  const why = whyNotComm(g, masterId, name, slot); if (why) return why;
+  const h = g.heroes[name], c = commCost(g, h, slot), F = fixForge(g), L = fixComm(g), M = MASTERS[masterId];
+  if (c.buy) trePay(g, c.buy, 'commission', null);      // what the forge's stock could not spare, sent for at the merchants' price
+  for (const [k, n] of Object.entries(c.from)) g.materials[k] = (g.materials[k] || 0) - n;
+  trePay(g, c.gold, 'commission', `${M.name}: a commission for ${name}`);
+  const id = 'c' + (F.commN++), now = g.clock || 0;
+  L.push({id, master: masterId, hero: name, slot, rar: c.rar, start: now, until: now + c.days*DAY, cost: c.gold + c.buy, by, done: false});
+  feed(g, `${by === 'steward' ? 'The Steward commissions' : 'The guild commissions'} ${M.name} to make ${name} a piece of their own (${SLOT_WORD[slot] || slot}): ${Math.round(c.gold + c.buy).toLocaleString('en')} gold${c.buy ? ', with the materials the forge lacked sent for' : ''}, about ${c.days} days of work.`, true);
+  return null;
+}
+const SLOT_WORD = {weapon: 'a weapon', offhand: 'an off-hand', helm: 'a helm', chest: 'armour for the body', gloves: 'gloves', boots: 'boots', amulet: 'an amulet', ring: 'a ring', ring2: 'a ring', trinket: 'a trinket'};
+export const slotWord = s => SLOT_WORD[s] || s;
+/* each day: a commission whose time has come is finished and handed over */
+export function commDay(g){
+  for (const c of fixComm(g)){ if (c.done || (g.clock || 0) < c.until) continue; c.done = dayNo(g);
+    const h = g.heroes[c.hero], M = MASTERS[c.master] || {name: 'The master'};
+    const it = commPiece(g, c, h); g.stash.push(it);
+    const away = new Set(awayNames(g)), home = h && !away.has(c.hero), worn = home && canUse(h.cls, it, h.lv) && handOver(g, c.hero, it);
+    const story = !h ? `${M.name} finishes ${it.name}, but ${c.hero} is no longer with the guild; it goes into the stash.` : worn ? `${M.name} hands ${c.hero} ${it.name} at the forge, still warm from the quench. ${it.made.line}` : home ? `${M.name} finishes ${it.name} for ${c.hero}, who has found better in the meantime; it goes into the stash.` : `${M.name} finishes ${it.name} for ${c.hero}; it waits at the hall for them to come home.`;
+    feed(g, story, true);
+    if (g.realm) g.realm.treNote = {at: g.clock || 0, text: `${it.name} is finished for ${c.hero}.`};
+    treNote(g, 'commission', `${it.name} made for ${c.hero}`); }
+}
+/* the piece goes on its hero when it is better than what they wear there (what they wore goes back into the stash); it is
+   not pinned, so the Steward may still fit something better over it later. Returns true when worn */
+export function handOver(g, name, it){ const h = g.heroes[name], i = g.stash.indexOf(it); if (!h || i < 0) return false; const sl = slotFor({cls: h.cls, gear: h.gear}, it), old = h.gear[sl];
+  delete it.forHero; if (old && score(old, h.cls) >= score(it, h.cls)) return false;      // (they found better while it was being made: it stays in the stash)
+  g.stash.splice(i, 1); h.gear[sl] = it; if (old){ delete old.pinned; g.stash.push(old); } return true; }
+/* each hour: a piece waiting at the hall goes on its hero once they are home */
+export function commHour(g){ const away = new Set(awayNames(g));
+  for (const it of g.stash.filter(q => q.forHero && q.cid)){ const h = g.heroes[it.forHero]; if (!h){ delete it.forHero; continue; } if (away.has(it.forHero) || !canUse(h.cls, it, h.lv)) continue;
+    const M = MASTERS[(fixComm(g).find(c => c.id === it.cid) || {}).master] || {name: 'The master'}, nm = it.forHero;
+    if (handOver(g, nm, it)) feed(g, `${nm} is home, and ${M.name} hands over ${it.name} at the forge. ${it.made ? it.made.line : ''}`.trim(), true); } }      // (one no longer an upgrade stays in the stash for the Steward)
+/* the piece itself: the hero's calling's kind for the slot, the rarity their grade allows, the most power they can wear */
+function commPiece(g, c, h){
+  const r = rng(hashSeed('commission', (g.realm && g.realm.seed) || 0, c.id)), cls = h ? h.cls : 'knight', lv = h ? h.lv || 1 : 1, slot = c.slot === 'ring2' ? 'ring' : c.slot;
+  const it = makeItem(r, lv + 5, 0, c.rar, {slot, kind: kindFor(cls, c.slot)}); it.power = Math.min(it.power, powerCap(lv));
+  const kind = it.kind || slot, noun = typeof COMM_NOUN[slot] === 'object' ? COMM_NOUN[slot][kind] || 'Piece' : COMM_NOUN[kind] || COMM_NOUN[slot] || 'Piece';
+  const M = MASTERS[c.master] || {name: 'a master'};
+  it.name = `${r.pick(COMM_EPI)} ${noun}`; it.uid = 'i' + (g.nextItem++); it.cid = c.id; if (h) it.forHero = c.hero;
+  it.made = {by: M.name, for: c.hero, day: dayNo(g), line: `Made by ${M.name} for ${c.hero} in the guild's forge on day ${dayNo(g)}, from grave essence and ember shards.`};
+  return it;
+}
+/* the Steward (Arm): for each master free, the commission that helps most (the Company first), out of what is left over */
+export function stewardCommission(g, may, acted){
+  const C = (g.company && g.company.members) || [], F = fixForge(g);
+  for (const id of F.masters){ if (!MASTERS[id] || commBusy(g, id)) continue;
+    let best = null;
+    for (const [n, h] of Object.entries(g.heroes)) for (const s of MASTERS[id].slots){
+      const gain = commGain(g, n, s) + (C.includes(n) ? .15 : 0); if (gain < .2 || commissionsOut(g).some(c => c.hero === n && c.slot === s)) continue;
+      if (!best || gain > best.gain || (gain === best.gain && n < best.n)) best = {n, s, gain}; }
+    if (!best) continue; const c = commCost(g, g.heroes[best.n], best.s);
+    if (!may(g, 'commission', c.gold + c.buy)) return false;
+    if (!orderCommission(g, id, best.n, best.s, 'steward')){ acted(g); return true; } }
+  return false;
+}

@@ -18,6 +18,7 @@ import { stewardCourier } from './couriers.js';
 import { pendingRecruits } from './services.js';
 import { placeName } from './company.js';
 import { hhFx, householdWages, householdDay } from './household.js';
+import { treasuryDay } from './treasuryhub.js';
 
 /* the tuning: a hero's wage is about three times a guard's post pay, and grows with the hero's level as the gold found
    does; a day's upkeep is 0.25% of what the built rooms cost, more as the guild rises (servants, stores and prices at its
@@ -130,7 +131,8 @@ function pickRecruit(g){
 }
 
 /* ---------------------------------------------------------------- once a day */
-export function stewardDay(g){
+export function stewardDay(g){ stewardDay0(g); if (g && g.realm) treasuryDay(g); }      // then the Treasury's day (sim/treasuryhub.js): its works, houses, commissions and the Steward's one act by the Purse
+function stewardDay0(g){
   const S = fixSteward(g); if (!S) return; const b = book(g), day = dayNo(g);
   // wages and upkeep come first; a hero left unpaid sulks, an unkept hall waits for better days
   const unpaid = [];
@@ -165,10 +167,10 @@ function lacking(g){ const n = c => Object.values(g.heroes).filter(h => h.cls ==
 
 /* everything since the books began (the balance tools read it) */
 export function allBooks(g){ const S = fixSteward(g), T = {}; addInto(T, S.tot || {}); for (const b of S.days) addInto(T, b); return T; }
-/* the week in the day books, for the Guild screen: income, wages (guards' too), upkeep, repairs, building and hiring */
+/* the week in the day books, for the Guild screen: income, wages (guards' too), upkeep, repairs, building and hiring, the Treasury */
 export function weekBooks(g){
-  const S = fixSteward(g); if (!S) return null; const day = dayNo(g), W = {inc: 0, wages: 0, upkeep: 0, repairs: 0, build: 0, hire: 0, guards: 0, days: 0};
-  for (const b of S.days) if (day - b.day < 7){ W.days++; for (const k of ['inc', 'wages', 'upkeep', 'repairs', 'build', 'hire']) W[k] += b[k] || 0; }
+  const S = fixSteward(g); if (!S) return null; const day = dayNo(g), W = {inc: 0, wages: 0, upkeep: 0, repairs: 0, build: 0, hire: 0, tre: 0, guards: 0, days: 0};
+  for (const b of S.days) if (day - b.day < 7){ W.days++; for (const k of ['inc', 'wages', 'upkeep', 'repairs', 'build', 'hire', 'tre']) W[k] += b[k] || 0; }      // (tre: the Treasury, sim/treasury.js)
   for (const e of ((g.realm.raids || {}).ledger || [])) if (e.text === 'Guard wages' && day - e.day < 7) W.guards -= e.gold || 0;
   return W;
 }
