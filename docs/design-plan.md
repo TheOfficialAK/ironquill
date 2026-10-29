@@ -599,6 +599,7 @@ Alastair confirmed these on 24 Oct 2026.
 | Hero reactions | Mild and short-lived, never heavily penalising (25 Oct). |
 | Levels | 1–100 on a steepening curve, then endless Ascension ranks with unique skills and buffs (25 Oct). |
 | Ageing | None. Heroes serve forever; retiring is a choice and a reward (25 Oct). |
+| The Treasury | Late-game gold sinks: every idea on the Treasury page except bounties, built in order: Treasury I (town works, rebuilding Cult-burned villages, master commissions, scar care, chapter houses, the auction house, the Ironquill Games, the crusade fund), Treasury II (founding a village, roads and waystations, trainers, heroes' wishes, squires, new wings, estates, livery, house patronage, scholars and cartographers, trade ventures, monuments), defence and raid sinks with M6, legacy sinks after the end game. Costs scale with the guild; gold never shortens the three-month road (29 Oct). |
 | Story | Five acts leading into an endless endgame of Rifts, raids, world bosses and seasons (25 Oct). |
 | Monsters | Built from parts by a monster builder so encounters don't repeat (25 Oct). |
 | Movement | Live, free-moving roguelike action, not tile-based; tiles are only how the world is drawn (25 Oct). |
