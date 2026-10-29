@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-034`, 2026-10-29 04:36 UTC, 376 s. Layers: static, data, sim, live, world, advise, tools.
+Build `iq-m5-035`, 2026-10-29 04:50 UTC, 364 s. Layers: static, data, sim, live, world, advise, tools.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 21 notes · 7 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 14 notes · 7 proposals (what to build or change next).
 
 ## Notes
 
@@ -12,27 +12,6 @@ Build `iq-m5-034`, 2026-10-29 04:36 UTC, 376 s. Layers: static, data, sim, live,
   _where:_ contract at The Quiet Bells (grade 5), party: two knights
 - **dialogue** · A mage's line is 101 letters long for a bubble: "Ah, the Sexton's Talisman. Respectable workmanship, Sefa. La..." (seen 3 times)  
   _where:_ contract at Miller's Barrow (grade 1), party: founders
-- **docs** · src/sim/camps.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/sim/couriers.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/sim/ledger.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/sim/services.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/view/campmap.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/view/header.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/view/servicesheet.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
 - **long road** · rank E on day 18 (0 real days), lv20 on day 131 (3 real days), rank D on day 138 (3 real days), rank C on day 380 (8 real days), lv40 on day 481 (10 real days), rank B on day 803 (16 real days), lv60 on day 1111 (22 real days); at day 1500: rank B, renown 152,554, top level 64, gold 300,834.  
   _where:_ seed 4100, 1500 days, no player input
 - **world** · Checked 252 road scenes (11% of the ground taken), 36 dungeon floors (9% of the ground taken), 18 halls (13% of the ground taken), 15 towns (22% of the ground taken).  

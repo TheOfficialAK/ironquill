@@ -831,6 +831,94 @@ The user's roadmap item: "Play them inside the town (a brawl in the tavern, a th
 
 - **Told when it happens.** A town event's feed line comes at its start hour (a fire at one in the afternoon is told then), and only if the Company is in that town then.
 
+## Buildings and services, couriers, forward camps, following a hero, the headers and the hall's ledger (iq-m5-035, 29 Oct)
+
+The user's 29 Oct list, built as one release.
+
+**Buildings stay shut.** In every town, city, village, camp and fair (`view/citymap.js`) a closed building opens to view
+only while the hero the player follows is inside it or within a step of its door, or while a hero of the Company is
+inside (`CityMap.openFor`); when they leave it shuts. Homes never open. The guild's own buildings (`b.chapter`, the
+Treasury's chapter houses from iq-m5-036) are always open, as are the hall and the forward camp. Greywater's resting
+heroes no longer open what they walk past. Tapping a building's name does nothing unless the Company is in that town:
+then a service's building opens its counter and any other named building what the guild knows of it. No hint says
+"Tap a building" (the policing engine forbids it).
+
+**Town services by place** (`sim/services.js`). What a place offers comes from its buildings (`PLACES[].services`):
+tavern, inn or longhouse: people looking for a guild (from the guild's Known standing; 1 in a village to 4 in the
+capital, new faces every 2, 3 or 4 days by size); market, armourer and the great forge: gear at the guild's level
+(the forge one level up and one rarity better); apothecary: healing draughts; temple: mending (the shrine halves what is
+left of a wound); smithy: honing the Company's gear (once; twice at Cinderhold's great forge); stables: the next mount;
+notice board: work posted in the region (tap to make it the next stop); jeweller: gems (better in the mining town);
+library: a skill book some weeks; trading post: other guilds' finds (`sim/changes.js`). Prices: the guild's level
+(`priceScale`), the kind of place (`KIND_PRICE`: capital ×1.15 to village ×0.9; a mining town's smiths ×0.85), and the
+place's own prices this week (the life engine's `placeRec.price`). Greywater keeps its merchant (with materials), temple,
+stables and guild board (`sim/town.js`). Everything is seeded per place and window; reading an offer writes nothing.
+In person only while the Company is there (`inPerson`): a recruit hired in a far town walks to the hall on their own
+(`walkHome`) and joins on arrival. The guild board (notices, wall, Bestiary, houses) is now also on the Guild screen.
+
+**Couriers** (`sim/couriers.js`). From the Guild screen's COURIERS tab the player picks a town the guild knows
+(Greywater and every place the Company has stayed), puts an order together (gear, recruits, draughts, gems, a book, a
+mount) and sends a rider: the fee is paid on setting out (`COURIER`: 10 + 1.2 gold an hour on the road, by the guild's
+level; 3 gold to Greywater, about 8 to 50 to the far cities), it rides the real roads by day at 0.6 of the Company's
+time, shops for 2 hours, buys what is still there and pays for it then, and rides home; the goods are added and the
+recruits join when it reaches the hall. Greywater about 3 to 6 hours there and back; Highmoor about 28 to 50; Saltmere
+about 80. At most 3 couriers out. The Steward sends one by the Purse when the guild lacks a calling (a knight or a
+cleric always; any calling unless the Purse is Save) and the hall's tavern has none, never below the reserve, one hire
+a week. Couriers, walking recruits and the camp's messenger are riders and walkers on the realm map inside its crowd
+budget, under the guild's colours.
+
+**Forward camps** (`sim/camps.js`, `view/campmap.js`). When the Company stays in a major city or town (not a village,
+fair or Greywater) at least 12 hours' walk from the hall (`CAMP_TUNE.far`) with work at its level nearby, a card asks
+SET UP CAMP / NOT NOW (in the town, on the realm map and in the hall); from 30 hours (`need`: Saltmere, Cinderhold)
+the Steward sets one up itself when the Purse is not Save and the coffers hold the reserve, the setup and a week's keep,
+and says so in the feed. Cost: about 55 gold × the guild's price scale × 10 to set up and 11 a day (a capital ×1.2;
+about 130 and 26 at level 30). The camp stands outside the city's gate on the road home (`camp:<place>`, a stop like
+the hall): the Company rests there (its run of contracts starts again, the wounded it carries have their wounds halved,
+spirits lift a little), the Steward finds work near it first (`campWork`), its smith mends the Company's gear at 0.75 of
+the price, the haul from nearby dungeons waits in its small stash (the Company takes the upgrades there) and the
+messenger rides the rest to the hall's stash once a day. It packs up when the Company moves on (sets out for somewhere
+the camp does not serve), after 4 days unused, when its keep cannot be paid, or when a chapter house stands in the city.
+One camp at a time. Its scene (`buildArea(..., 'base')` in `sim/scene.js`): two tents, the banner, a fire with bedrolls,
+the supply wagon, barrels and the strongbox, the smith's anvil and grindstone, the messenger's horse at the rail, all
+placed by the World Builder's placer; the keeper, the smith and the messenger at work, the Company round the fire.
+Overlap rule (`BASES`): the hall alone holds raids, the vault, the forge and building rooms; a camp is never set where
+a chapter house stands.
+
+**Following a hero.** In a town or the hall, a tap anywhere on a hero (`world.js` sprite hits) or their name follows
+them: the camera eases after them, a card says what they are doing now (the life engine's activity and who with, a
+happening they are caught up in, or their time off) and where (in or at the door of which building), with STOP
+FOLLOWING and NEXT HERO; a drag lets go. THE COMPANY HERE's rows follow too.
+
+**Headers, layout A** (`view/header.js`). Every screen (town, realm, hall, dungeon, road scene, raid, forward camp and
+every sheet over them) has one strip: the place, gold, Day · time · weather, and the save light (green saved, amber
+saving, red with a line saying what is wrong; tap it to read where the guild is kept). Under it one card with what
+matters there; speed at its right on the realm, in a dungeon and on the road. The strip sits under the safe-area inset
+plus a margin; the UI audit emulates the iPhone 17 Pro and Pro Max insets and flags anything drawn above it. Town:
+"Standing: Strangers", a bar, "300 renown to Known". The dungeon's LOCAL SAVE panel is gone. First visits show one tip
+(stored per device). Map labels, bubbles and name tags keep clear of the header and the bottom cards.
+
+**No room counts.** The dungeon card and the map sheet no longer count rooms; the policing engine fails any player
+text that does.
+
+**The hall's ledger** (`sim/ledger.js`, LEDGER on the hall's card). Every change of the guild's gold goes through
+`earn`/`spend`/`move` with a kind; money in: contracts, squads, sales, quests and events, other; money out: wages,
+upkeep, repairs, building, hiring, the forge, couriers and camps, purchases, other. The pages are the Steward's day
+books (`g.realm.steward.days`, 8 kept) plus a page per season (28 days, 4 kept), each with the balance it opened and
+closed on. The sheet shows TODAY, THIS WEEK and THIS SEASON: the balance, money in and out by kind, and a line on what
+changed most. An hourly `reconcile` books any unbooked change to Other and counts it; the policing engine fails on it.
+
+**Engines.** Continuity (`sim/continuity.js`): every new hero came to the hall somehow (`h.came`), a recruit from a town
+only after the journey; no courier buys before it arrives or delivers before it is home; the Company rests at a camp
+only while it stands; no camp where a chapter house is; the ledger balances; camp stashes and courier loads are in the
+duplicate-item check. `tools/continuity.mjs` now plays a player's hand in odd guilds (yes to camps, couriers, hires in
+person) and seasoned guilds that travel to Highmoor. Policing (`tools/police/bases.mjs`): data (services by size and
+kind, prices against Greywater's and the hall's, the camp only where it may stand, the bases' rule, the camp's layout
+in every country), sim (the books every hour, couriers, camps against the reserve, sinks under 10% of income), advisor
+proposals; static (room counts, "Tap a building"); world (the camp map). UI audit: 30 new states, the top-fade check,
+`ONLY=` to run a few states.
+- **Raided towns redesigned.** The user found the burned look ugly; burned buildings now show real fire damage in three levels by the building's seed (scorched, holed, gutted): roofs burned through along whole courses with charred rafters and the dark ash-floored inside, soot rising from windows and doors, blackened framing, fallen plaster showing lath, broken windows and boarded doors, ash and fallen timber at the walls and puddles from the bucket line; stalls with ragged burned awnings on snapped poles; thin smoke from about half the ruins; embers inside for ten hours, lighting the street at night; townsmen clearing the rubble by day. Rebuilt places look new.
+
+
 ## The World Builder engine (iq-m5-034, 29 Oct)
 The user: "a world builder engine, which governs the creation of (new) environmental assets ... and how and where it is placed, working closely with the other engines." Everything placed in the world now goes through one catalogue and one placer (spec: `docs/m5-worldbuilder-spec.md`).
 - `src/world/catalogue.js` says what each thing is (solid or soft, its light, its footprint and turn, its country, its 3D model); `src/world/place.js` puts things down by the same checks everywhere (road scenes, dungeons, the hall, towns); seeded layouts replay; an exception needs a stated reason.
