@@ -968,6 +968,15 @@ The user's notes after iq-m5-036, each built:
 
 Also: the square's well (from rank E) and fountain (from rank A) drawn as real 3D models; the policing checks every file parses.
 
+## Polish and facing (iq-m5-038, 30 Oct)
+The user: "can we do a quick sweep to ensure there are not weird looking assets that dont look polished? and like for market carts in town, there should be more than 1 direction it faces right? … this falls under an engine no". Both now belong to the World Builder engine (a standing rule in CLAUDE.md).
+- **Every directional asset in four facings** (`turnModel` in `view/propart.js`): carts, stalls, wagons, benches, booths, signs, troughs, rails, tents, privies and the rest are built once and turned a true quarter turn (footprint, water jets, smoke and perches turned too), lit after the turn so every side keeps its depth. Indoor sprites without a 3D model (bunks, cots, hearths, altars, the throne) get a mirrored variant to back onto either wall the camera sees.
+- **Facing their context** (`front`/`facing` per catalogue entry: centre, lane, wall or free; `face` in `put`/`near`/`ring`; `PL.within` gives an area its middle): stalls, carts and benches round a square face its middle; carts and wagons run along the street; troughs and hitching rails back onto their building; inn signs hang over the street; a fair's market is a ring of 3D stalls facing the clearing; the market happening's stalls face the crier; the Guild Quarter's training gear faces the field. Deterministic; sim footprints and blocking unchanged.
+- **The policing** (`facing()` in the world layer): a warning when a directional thing could face its context better, an error when a square, market, fair, field, arena, garden, stage or green has everything facing one way.
+- **The polish sweep** (`tools/art/polish.py`, a small ray-caster run by `sprites.py`): the earliest flat props redrawn as lit solids: the founders' woodpile (it read as loaves), bedrolls, the ruined wall tops (no more stud holes), rubble, the broken crate, a fluted column, bucket, weeds, broken table, the old road-scene trees, bunks, benches, broken urns, scaffolding, a stump with its axe, crates, workbenches, kegs, sacks, the rowing boat, a two-masted cog, the archery butt, and the floor's cracks, pebbles, moss and weeds. Every sprite name kept.
+- **Part 2:** the low walls round every foundation and the estate (`lowWall()`: stones in courses, broken tops, moss, ivy, fallen stones; each run rises and falls as one wall; broken in the ruin, patched at rank E, mended with coping from D); the small statue (a knight on his sword or a hooded saint with a book, on a moulded plinth); the blossom tree and the orchard's fruit trees (branching trunks, crowns of clumps, fruit, windfalls and petals); the ruin's floor edges slab by slab with grass in the joints instead of square steps.
+- Paint cost: a few milliseconds more per model, painted once and cached; frame time unchanged.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).
