@@ -419,6 +419,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     if (!p && T) p = T.phase === 'home' ? placePt(T.place) : T.site && siteById(T.site) ? [siteById(T.site).x, siteById(T.site).y] : null;
     if (p) realm.focus(p[0], p[1]); };
   hud.onAnswer = yes => answer(yes);
+  hud.onDoor = k => { if (run && run.door){ run.doorPick = k; if (run.ropts) run.ropts.door = k; save(); } };      // the lair door: your word, kept in the run's options so a replay goes the same way
   hud.onWatch = () => { hud.open(null); hud.modal = null; };
   hud.onBelow = () => hall.toggleBelow();
   // renaming the guild: a text field over the game, closed with Enter, Done or a tap elsewhere

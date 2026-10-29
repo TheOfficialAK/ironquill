@@ -10,20 +10,21 @@ import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
 import { entState } from './realm.js';
+import { The } from './words.js';
 import { freshRealm, chart, rankUp, renownFor, siteById, SITES, dayNo, DAY as RDAY, RANKS } from './realm.js';
 import { fixTown, urgentBonus } from './town.js';
 import { fixVault, addTrophy, lockSlots, lockedCount } from './vault.js';
 import { HALL_GROWTH } from './hallgrid.js';
 import { rankIndex } from './realm.js';
 import { fixMonsters, bestiaryBonus, settleMonsters } from './monsters.js';
-import { fixForge, addGems } from './forge.js';
+import { fixForge, addGems, smiths } from './forge.js';
 import { fixHouses, addRep, houseOf, patronBonus } from './houses.js';
 import { fixCult, cultAfterContract } from './cult.js';
 import { nameRivals } from './names.js';
 import { rng, hashSeed } from './rng.js';
 import { PLACES } from './world.js';
 import { placePt } from './company.js';
-import { stewardSettle } from './steward.js';
+import { stewardSettle, matNeed } from './steward.js';
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -113,7 +114,13 @@ export function settle(g, run){
 const wanted = (g, it) => Object.values(g.heroes).some(h => canUse(h.cls, it, (h.lv || 1) + 5) && score(it, h.cls) > score(h.gear[slotFor({cls: h.cls, gear: h.gear || {}}, it)], h.cls));
 export function clearStash(g){
   let salvaged = 0, sold = 0, gold = 0;
-  for (const it of g.stash.slice()){ if (it.locked || wanted(g, it)) continue;
+  // with a smith on site (the forge built, or someone at the anvil) the logic engine salvages what yields materials the
+  // guild needs (the next rooms, the forge's working stock) and sells the rest; without one, the old rule by rarity
+  const smith = ((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0, need = smith ? matNeed(g) : null;
+  const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]);      // the richest salvage first
+  for (const it of order){ if (it.locked || wanted(g, it)) continue;
+    if (need){ const y = salvageYield(it), use = Object.keys(y).some(k => (need[k] || 0) > 0);
+      if (use){ const got = salvage(g, it.uid) || {}; for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; } else { gold += sell(g, it.uid); sold++; } continue; }
     if (VALUE_RANK[it.rar] <= (g.charter.purse === 'Save' ? 0 : g.charter.purse === 'Build' ? 3 : 2)){ salvage(g, it.uid); salvaged++; } else { gold += sell(g, it.uid); sold++; } }
   if (salvaged || sold) note(g, `The Steward cleared out what nobody can use: ${salvaged ? `${salvaged} salvaged` : ''}${salvaged && sold ? ', ' : ''}${sold ? `${sold} sold for ${gold} gold` : ''}.`);
 }
@@ -139,6 +146,10 @@ function settleSite(g, run){
   if (run.ropts && run.ropts.ent != null){ const es = entState(g, s, run.ropts.ent); es.last = dayNo(g); if (R.won){ es.clears++; es.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; es.by = null; } }
   if (first) addTrophy(g, s);
   if (R.won){ st.clears++; st.grown = 0; st.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; }
+  // a Deathmark call: turned back at the lair door, or fell back out of the arena (the boss heals, and remembers them)
+  if (R.won) st.remember = 0;
+  else if (R.fellBack){ st.remember = Math.min(3, (st.remember || 0) + 1); RL.feed.push({day: dayNo(g), text: `The party fell back out of the lair at ${s.name}, leaving part of the haul behind. ${run.bossName ? The(run.bossName) : 'Its master'} will be ready for them next time.`, bad: true}); }
+  else if (R.doorBack) RL.feed.push({day: dayNo(g), text: `At the lair door in ${s.name} the Steward judged the odds too long and turned the party back. They watched it from the door, and know it a little better.`});
   // a rival met inside: they remember how it went
   if (run.rival && RL.rivals){ const q = RL.rivals.list.find(z => z.id === run.rival.id); if (q){ const d = run.rival.kind === 'help' ? (R.won ? 10 : 4) : run.rival.kind === 'race' ? -8 : R.won ? 25 : 0; q.stand = Math.max(-100, Math.min(100, q.stand + d));
     if (run.rival.kind === 'rescue' && R.won){ RL.renown += 2*s.grade; RL.feed.push({day: dayNo(g), text: `The guild brought a trapped ${q.name} party out of ${s.name}. They won't forget it.`, good: true}); }
@@ -162,7 +173,7 @@ function settleSite(g, run){
 function settleBeasts(g, run){
   const RL = g.realm; if (!RL || !run.result || !run.result.monsters) return;
   const grade = run.grade || (run.ropts && run.ropts.grade) || 1;
-  settleMonsters(g, run, (text, good, mult) => { const rn = mult ? Math.round(3*grade*grade*mult*(run.renownShare == null ? 1 : run.renownShare)) : 0; if (rn){ RL.renown += rn; run.result.renown = (run.result.renown || 0) + rn; }
+  settleMonsters(g, run, (text, good, mult) => { const rn = mult ? Math.round(3*Math.pow(grade, 1.5)*mult*(run.renownShare == null ? 1 : run.renownShare)) : 0; if (rn){ RL.renown += rn; run.result.renown = (run.result.renown || 0) + rn; }
       RL.feed.push({day: dayNo(g), text: text + (rn ? ` +${rn} renown.` : ''), good: !!good, bad: good === false}); },
     t => { fixVault(g); g.trophies.push({site: 'named:' + t.name, name: t.name, grade: t.grade, day: dayNo(g), named: true, fam: t.fam || null}); });
   const rk0 = RL.rank; rankUp(g); if (RL.rank !== rk0 && HALL_GROWTH[rankIndex(RL.rank)]) RL.feed.push({day: dayNo(g), text: `Rank ${RL.rank}. ${HALL_GROWTH[rankIndex(RL.rank)]}`, good: true});

@@ -160,3 +160,18 @@ export function weekBooks(g){
   for (const e of ((g.realm.raids || {}).ledger || [])) if (e.text === 'Guard wages' && day - e.day < 7) W.guards -= e.gold || 0;
   return W;
 }
+
+/* what materials the guild wants now (the logic engine's view, the user 28 Oct: "salvaging unused gear, not always
+   selling, since we have a blacksmith on site"): the next rooms on the Steward's list, and a working stock for the
+   forge that grows with its tier. {scrap, dust, essence, ember}: how many more of each are wanted. */
+export const MAT_STOCK = {scrap: 30, dust: 14, essence: 4, ember: 1};
+export function matNeed(g){
+  const want = {}, purse = (g.charter || {}).purse || 'Arm', ft = (g.rooms || {}).forge || 0;
+  for (const k in MAT_STOCK) want[k] = MAT_STOCK[k]*(1 + ft);
+  for (const w of wishList(g).slice(0, 2)){ const c = projectCost(g, w.room, {materials: true}); if (!c) continue; for (const k in c.mats) want[k] = Math.max(want[k] || 0, (c.mats[k] || 0) + (c.extra[k] || 0) + (k in MAT_STOCK ? MAT_STOCK[k] : 0)); }
+  const out = {}; for (const k in want){ const n = Math.ceil(want[k] - ((g.materials || {})[k] || 0)); if (n > 0) out[k] = n; }
+  return out; }
+/* the player buys materials in Greywater at the price the Steward pays (2.5 times their worth) */
+export function buyMat(g, k, n){
+  const cost = (MAT_PRICE[k] || 0)*n; if (!cost) return 'none'; if (g.gold < cost) return 'gold';
+  g.gold -= cost; g.materials[k] = (g.materials[k] || 0) + n; return 'ok'; }

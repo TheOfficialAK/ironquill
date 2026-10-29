@@ -59,7 +59,8 @@ export const CASUAL_DAYS_PER_REAL_DAY = 50, END_TARGET = 4500;
 export async function longRoad(opts){
   const out = [], DAYS = opts.days || 1500, {g, advance, M} = await player(opts.seed || 4100), Re = M.Re, G8 = Re.GRADES[8].lv[0];
   const at = {}; let lastRank = g.realm.rank;
-  for (let d = 1; d <= DAYS; d++){ for (let h = 0; h < 24; h++) advance(Re.HOUR);
+  // count real game days (contracts move the clock on as well as the hours stepped through)
+  while (Re.dayNo(g) < DAYS){ advance(Re.HOUR); const d = Re.dayNo(g);
     if (g.realm.rank !== lastRank){ lastRank = g.realm.rank; at['rank ' + lastRank] = d; }
     const top = Math.max(...Object.values(g.heroes).map(h => h.lv)); for (const L of [20, 40, 60, G8]) if (top >= L && !at['lv' + L]) at['lv' + L] = d; }
   const real = d => (d/CASUAL_DAYS_PER_REAL_DAY).toFixed(0) + ' real days', lv = Math.max(...Object.values(g.heroes).map(h => h.lv));

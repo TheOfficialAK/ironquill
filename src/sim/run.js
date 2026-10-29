@@ -17,6 +17,7 @@ import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES } from
 import { rollGem, gemName } from './forge.js';
 import { buildArea, sceneSpec, sceneTitle } from './scene.js';
 import { the, The } from './words.js';
+import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from './away.js';
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
 export const DT = 0.05;
@@ -104,7 +105,7 @@ export function newRun(opts){
   const run = {
     seed, grade: opts.grade || 8, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0,
     level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
-    best: opts.best || null, arena: false, xpLog: [],
+    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null,
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
     heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3},
@@ -286,6 +287,7 @@ function spawnFoe(run, kind, x, y, room, o){
     const grade = run.bossF, P = partyStrength(run);
     hp = k.hp * grade * (1 + .3*run.dep) * P.off * tune(k.kit, 'hp'); sc = grade * (1 + .15*run.dep) * P.def * tune(k.kit, 'dmg');
     o.p0 = P; f0gear = P.adds;
+    if (o.boss && run.remember){ hp *= 1 + .06*run.remember; sc *= 1 + .04*run.remember; }      // it saw them off before, and is ready for them
   }
   if (run.useSkills){ const t = Math.max(0, Math.min(1, (SKILL_TUNE.fadeLv - (run.level || 1)) / 45)); hp *= 1 + SKILL_TUNE.foeHp*t; sc *= 1 + SKILL_TUNE.foeDmg*t; }      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
@@ -426,8 +428,8 @@ function reveal(run){
       decide(run);
     }
     if (rm >= 0 && d.rooms[rm].type === 'boss' && !run.arena && run.engaging){
-      run.arena = true;
-      if (run.deathmarkOn){ run.deathmark = true; logLine(run, 'Deathmark battle: the Steward commits the party. Anyone who falls here is lost.', 'warn'); run.events.push({type: 'deathmark'}); }
+      run.arena = true; { const up = standing(run); if (up.length) run.arenaEntry = [up.reduce((a, h) => a + h.x, 0)/up.length, up.reduce((a, h) => a + h.y, 0)/up.length]; }
+      if (run.deathmarkOn){ run.deathmark = true; logLine(run, 'Deathmark battle: the Steward commits the party. Anyone who falls here is gravely wounded.', 'warn'); run.events.push({type: 'deathmark'}); }
       else { logLine(run, `The party goes in after ${run.bossName.replace(/^The /, 'the ')}.`, 'warn'); run.events.push({type: 'arena'}); }
       for (const f of run.foes) if (f.alive && f.room === rm) f.aware = true;
     }
@@ -437,7 +439,7 @@ function reveal(run){
 
 /* ------------------------------------------------------------------ deciding when this floor is done */
 function decide(run, force){
-  if (run.descending || run.engaging) return;
+  if (run.descending || run.engaging || run.door) return;
   const d = run.d, known = d.lastFloor ? run.arenaSeen : run.stairsSeen;
   if (!known) return;
   const rooms = d.rooms.filter(rm => rm.type !== 'vault'), frac = rooms.filter(rm => run.roomSeen[rm.id]).length / rooms.length;
@@ -448,9 +450,56 @@ function decide(run, force){
   if (force || ft > .82) p = 1;
   if (run.r() >= p) return;
   const L = leader(run);
+  if (d.lastFloor && run.deathmarkOn && run.site && !run.doorDone){ startDoor(run); return; }      // test runs without a site keep the M1 tuning
   if (d.lastFloor){ run.engaging = true; logLine(run, `The party makes ready to face ${run.bossName.replace(/^The /, 'the ')}.`, 'warn'); ctx(run, 'boss', 5, 12); }
   else { run.descending = true; logLine(run, `${L ? L.name : 'The party'} decides they have seen enough of this floor.`); ctx(run, 'descend', 5, 10); }
   run.goal = null;
+}
+
+/* ------------------------------------------------------------------ the Deathmark call (the user, 28 Oct)
+   At the lair door the party gathers while the Steward weighs the odds against the Charter's bar; a player watching is
+   asked (GO IN / FALL BACK, run.doorPick, kept in the run's options so a replay takes the same road), else the
+   Steward's call stands. The pause is always the same length, so the answer never shifts the replay. */
+export const DOOR_T = 12;
+const andList = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
+function startDoor(run){
+  const party = run.heroes.filter(h => !h.dead && !h.grave), kit = bossKit(run.finalBoss), hp = avgHp(run);
+  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true)*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0);
+  const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'door')));
+  run.door = {t: DOOR_T, call, odds}; run.goal = null;
+  logLine(run, `The party gathers at the lair door. ${The(run.bossName)} waits beyond. The odds look ${call.word}.`, 'warn');
+  run.events.push({type: 'door', word: call.word, back: call.back});
+}
+function doorStep(run){
+  const D = run.door; D.t -= DT; if (D.t > 0) return;
+  run.door = null; run.doorDone = true; const back = run.doorPick ? run.doorPick === 'back' : D.call.back;
+  if (back){ run.doorBack = true; run.state = 'lost'; run.endT = 3;
+    // they watched it from the door: a little of every move learned
+    const kit = bossKit(run.finalBoss); for (const h of run.heroes) for (const m of BOSS_MOVES[kit] || []){ const k = h.name + '.' + m, n = Math.min(3, (run.know[k] || 0) + .175); run.know[k] = n; run.events.push({type: 'lesson', key: k, n}); }
+    logLine(run, run.doorPick ? 'On your word, the party turns back from the lair unfought.' : 'The Steward judges the odds too long. The party turns back from the lair unfought.', 'warn'); return; }
+  logLine(run, run.doorPick ? 'On your word, the party goes in.' : 'The Steward weighs it, and sends them in.', 'warn');
+  decide(run, true);
+}
+/* once a Deathmark fight turns, the party tries to fall back, carrying its fallen; it does not always get out */
+function fallBack(run){
+  if ((run.fbTries || 0) >= 2 || run.t < (run.fbNext || 0)) return;
+  const all = run.heroes.filter(h => !h.dead), up = standing(run), down = all.filter(h => h.downed), boss = run.foes.find(f => f.alive && f.kit && f.boss) || run.foes.find(f => f.alive && f.kit);
+  if (!boss || !up.length) return;
+  const T0 = run.charter.temperament, bossF = boss.hp/boss.maxHp, hpUp = up.reduce((a, h) => a + h.hp/h.maxHp, 0)/up.length;
+  const need = T0 === 'Bold' ? all.length - 1 : T0 === 'Careful' ? 1 : Math.ceil(all.length/2);
+  if (!((down.length >= need && bossF > .3) || (hpUp < .3 && bossF > .5))) return;
+  run.fbTries = (run.fbTries || 0) + 1; run.fbNext = run.t + 10;
+  const E = run.arenaEntry || [up[0].x, up[0].y], cx = up.reduce((a, h) => a + h.x, 0)/up.length, cy = up.reduce((a, h) => a + h.y, 0)/up.length, bd = Math.hypot(boss.x - E[0], boss.y - E[1]);
+  const blocked = bd < 3.5 && bd < Math.hypot(cx - E[0], cy - E[1]);
+  const pinned = up.find(h => h.hp < h.maxHp*.35 && run.foes.some(f => f.alive && Math.hypot(f.x - h.x, f.y - h.y) < 1.3));
+  const p = fallbackChance(T0, all.length, {quick: up.some(h => h.cls === 'ranger'), blocked, pinned: !!pinned, carry: down.length});
+  const L = leader(run) || up[0];
+  if (run.r() < p){ run.fellBack = true; run.state = 'lost'; run.endT = 3;
+    logLine(run, `${L.name} calls the fall back${down.length ? ` and they drag ${andList(down.map(h => h.name))} out of the lair` : ''}. They get clear.`, 'warn'); run.events.push({type: 'fallback', ok: true}); return; }
+  logLine(run, blocked ? `${L.name} calls the fall back, but ${the(run.bossName)} stands between them and the door. They fight on.`
+    : pinned ? `${L.name} calls the fall back, but ${pinned.name} is pinned and the others will not leave them. They fight on.`
+    : `${L.name} calls the fall back, but there is no gap to break away through. They fight on.`, 'bad');
+  run.events.push({type: 'fallback', ok: false});
 }
 
 /* ------------------------------------------------------------------ the leader's goals */
@@ -1525,6 +1574,7 @@ export function step(run){
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
   if (run.state === 'won' || run.state === 'lost'){ run.endT -= DT; if (run.endT <= 0 && !run.result) finish(run); return; }
   if (run.fade > 0){ run.fade -= DT; if (run.fade <= 0) enterFloor(run, run.floorIdx + 1); return; }
+  if (run.door){ doorStep(run); return; }
   const d = run.d, heroes = standing(run);
   const foesAware = run.foes.filter(f => f.alive && f.aware);
   const near = foesAware.filter(f => heroes.some(h => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y))));
@@ -1534,6 +1584,7 @@ export function step(run){
   if (!fighting && run.state === 'run' && run.arena && run.deathmark){ run.stallT = (run.stallT || 0) + DT;
     if (run.stallT > 60){ run.state = 'lost'; run.endT = 3; logLine(run, 'The party will not go back into the arena. The Steward calls the retreat.', 'bad'); return; } }
   else run.stallT = 0;
+  if (fighting && run.state === 'run' && run.arena && run.deathmark && run.site){ fallBack(run); if (run.state !== 'run') return; }
   if (fighting && !run.inFight){ run.inFight = true; run.fightNo = (run.fightNo || 0) + 1; const L = leader(run); if (L) say(run, L, 'fight'); for (const h of heroes){ h.patient = null; h.saveBash = null; h.addsCall = 0; if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; } } }
   if (!fighting && run.inFight){ run.inFight = false; afterFight(run); }
   // someone dropped outside a fight (a trap, burning ash): the party sees to them once things are quiet
@@ -1708,10 +1759,12 @@ function finish(run){
   if (run.state !== 'won') mem.push({text: `the retreat from ${the(run.name)}`});
   const bonds = Object.assign({}, run.bonds); for (const k in run.bondTalk || {}) bonds[k] = Math.max(-1, Math.min(1, (bonds[k] || 0) + run.bondTalk[k]));
   // nobody left standing: who comes for them (the guild settles the cost, sim/guild.js rescue)
+  // falling back costs: part of the haul is dropped in the scramble out
+  if (run.fellBack){ const lose = Math.floor(run.items.length*.25); for (let i = 0; i < lose; i++) run.items.splice(Math.floor(run.r()*run.items.length), 1); run.gold = Math.round(run.gold*.8); logLine(run, 'In the scramble out, part of the haul is left behind.'); }
   if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
   run.result = {won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name), grave: run.heroes.filter(h => h.grave && !h.dead).map(h => h.name),
-    gems: (run.gems || []).slice(),
+    gems: (run.gems || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
     stats: Object.assign({}, run.stats), grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])), bonds, memory: mem.slice(0, 4)};
   run.events.push({type: 'end', result: run.result});

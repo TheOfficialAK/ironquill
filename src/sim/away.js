@@ -11,7 +11,7 @@ import { summaryMonsters } from './monsters.js';
 import { rollGem } from './forge.js';
 
 /* each boss's moves, for reading what the party has learned of it */
-const MOVES = {gravecaller: ['bolt', 'adds', 'hands'], sentinel: ['sweep', 'charge', 'brand', 'bulwark', 'stomp'], warden: ['slam', 'prison', 'ward', 'rot']};
+export const MOVES = {gravecaller: ['bolt', 'adds', 'hands'], sentinel: ['sweep', 'charge', 'brand', 'bulwark', 'stomp'], warden: ['slam', 'prison', 'ward', 'rot']};
 const KIT = {gravecaller: 'gravecaller', sentinel: 'sentinel', boss: 'warden'};
 /* calibration (tools/awaycal.mjs): win odds against each boss are logistic in the party's strength and knowledge */
 export const CAL = {
@@ -34,6 +34,23 @@ export function knowledge(party, know, kit){
   return n ? s / n : 0;
 }
 
+/* the odds of beating a floor's guardian, as the summary model and the Steward at the lair door read them */
+export const bossKit = name => KIT[name] || name;
+export function bossOdds(party, level, know, kit, floor, grade, last){
+  const G = GRADES[grade] || GRADES[8], S = strength(party, level), K = knowledge(party, know, kit), c = CAL.pass[kit + (last ? ':final' : ':lt')] || CAL.pass['warden:final'];
+  return sig(c.a + CAL.s*S + c.k*K*2 - .12*floor - .9*Math.max(0, floor - 2) + Math.log(1 / (G.bossF || 1))*1.5);   // deep floors wear a party down
+}
+/* the Steward's call at a Deathmark lair door: its read of the odds (a little off, it is a judgement) against the
+   Charter's bar. Bold goes in on long odds, Careful wants better than even. */
+export const DOOR_BAR = {Bold: .22, Steady: .33, Careful: .48};
+export function doorCall(odds, temperament, r){
+  const read = Math.max(.01, Math.min(.99, odds + (r() - .5)*.16)), bar = DOOR_BAR[temperament] || DOOR_BAR.Steady;
+  return {read, bar, back: read < bar, word: read < .3 ? 'poor' : read < .5 ? 'uncertain' : read < .7 ? 'fair' : 'good'};
+}
+/* the chance a party gets out of a Deathmark arena once it turns: cornered, the boss in the way, the slowest pinned */
+export const fallbackChance = (temperament, n, o) => { o = o || {};
+  let p = .5 + ({Bold: -.05, Steady: 0, Careful: .1})[temperament || 'Steady'] + (o.quick ? .12 : 0) - (o.blocked ? .25 : 0) - (o.pinned ? .15 : 0) - .06*Math.max(0, (o.carry || 1) - 1);
+  return Math.max(.1, Math.min(.85, p)); };
 /* play a contract out by the summary model. gs is startOf() for the party; opts are the contract's (contractOpts) */
 export function resolveContract(gs, opts, seed, know){
   const r = rng(hashSeed(seed, 'away')), G = GRADES[opts.grade], L = opts.level;
@@ -41,7 +58,7 @@ export function resolveContract(gs, opts, seed, know){
     const gear = Object.assign({}, kit, JSON.parse(JSON.stringify(gh.gear || {}))); for (const sl of SLOTS) if (!gear[sl]) gear[sl] = kit[sl];
     return {name: p.name, cls: p.cls, lv: p.lv, xp: p.xp || 0, perks: (p.perks || []).slice(), acumen: p.acumen || .65, traits: p.traits, gear, downed: false, dead: false, mood: gh.mood || 0}; });
   const items = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
-  let gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [];
+  let gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
   const gs2 = powerAt(L) / 720;
   const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L);
     for (const h of party){ if (h.dead) continue; h.xp += wt*u*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
@@ -57,8 +74,10 @@ export function resolveContract(gs, opts, seed, know){
     if (r() < .35){ stats.caches++; earn(XPW.cache); }
     // the guardian of the floor: a lieutenant, or the final boss
     met.push(kit);
-    const S = strength(party, L), K = knowledge(party, know, kit), c = CAL.pass[kit + (last ? ':final' : ':lt')] || CAL.pass['warden:final'];
-    const pWin = sig(c.a + CAL.s*S + c.k*K*2 - .12*floor - .9*Math.max(0, floor - 2) + Math.log(1 / (G.bossF || 1))*1.5);   // deep floors wear a party down
+    const pWin = bossOdds(party, L, know, kit, floor, opts.grade, last)*Math.pow(.88, opts.remember || 0);      // a boss that saw them off before is ready for them
+    // the lair door of a Deathmark battle: the Steward weighs the odds against the Charter's bar (round 3, 28 Oct)
+    if (last && opts.deathmark){ const call = doorCall(pWin, opts.temperament, rng(hashSeed(seed, 'door')));
+      if (call.back){ doorBack = true; learn(party, know, kit, .5); t += CAL.floorSpan*.2; break; } }
     t += CAL.floorSpan*(1 + .1*floor)*(.85 + r()*.3);
     learn(party, know, kit);
     if (r() < pWin){
@@ -74,16 +93,22 @@ export function resolveContract(gs, opts, seed, know){
       // routed: some go down; in a Deathmark arena, those who fall there are lost
       t -= CAL.floorSpan*.4;
       const downs = last ? 2 + Math.floor(r()*3) : 1 + Math.floor(r()*3);
-      for (const h of r.shuffle(party.slice()).slice(0, downs)){ h.downed = true; if (last && opts.deathmark && r() < CAL.deathOnLoss) h.grave = true; }      // a Deathmark fall: gravely wounded, never killed (round 3)
+      // in a Deathmark arena the party tries to fall back when it turns; it does not always get out (the user, 28 Oct)
+      const fr = rng(hashSeed(seed, 'fallback')), fb = last && opts.deathmark && fr() < fallbackChance(opts.temperament, party.length);
+      const n = fb ? 1 + Math.floor(fr()*2) : downs;
+      for (const h of r.shuffle(party.slice()).slice(0, n)){ h.downed = true; if (last && opts.deathmark && r() < CAL.deathOnLoss) h.grave = true; }      // a Deathmark fall: gravely wounded, never killed (round 3)
+      if (fb) fellBack = true;
       break;
     }
   }
+  // falling back costs: part of the haul is dropped on the way out
+  if (fellBack){ gold = Math.round(gold*.8); const lose = Math.floor(items.length*.25); for (let i = 0; i < lose; i++) items.splice(Math.floor(r()*items.length), 1); }
   const floorsDone = Math.min(opts.floors, floor + 1);
   for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + (won ? .35 : -.3)));
   const result = {won, floors: floorsDone, slain, gold, items: items.slice(), upgrades: 0, time: Math.max(60, t),
     fallen: party.filter(h => h.dead).map(h => h.name), injured: party.filter(h => h.downed && !h.dead).map(h => h.name), grave: party.filter(h => h.grave).map(h => h.name),
     stats, grow: Object.fromEntries(party.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])),
-    moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true};
+    moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true, doorBack, fellBack, remember: fellBack};
   // gems from Grade III, about one a floor in three
   if (opts.monsters && opts.grade >= 3){ const gr = rng(hashSeed(seed, 'gems')); result.gems = []; for (let f = 0; f < floorsDone; f++) if (gr() < .35) result.gems.push(rollGem(gr, opts.grade)); }
   if (opts.monsters) result.monsters = summaryMonsters(opts.monsters, won, seed, opts.monsters.champ, party.filter(h => h.downed || h.dead).map(h => h.name), slain);
@@ -95,7 +120,7 @@ function upgrade(party, it, items){
   if (best){ const old = best.h.gear[best.sl]; best.h.gear[best.sl] = it; if (old) items.push(old); } else items.push(it);
 }
 /* meeting a boss teaches the party a little of every move, as a real fight does */
-function learn(party, know, kit){
+function learn(party, know, kit, f = 1){
   if (!know) return; know[kit] = (know[kit] || 0) + 1;
-  for (const h of party) for (const m of MOVES[kit] || []){ const k = h.name + '.' + m; know[k] = Math.min(3, (know[k] || 0) + .35); }
+  for (const h of party) for (const m of MOVES[kit] || []){ const k = h.name + '.' + m; know[k] = Math.min(3, (know[k] || 0) + .35*f); }
 }

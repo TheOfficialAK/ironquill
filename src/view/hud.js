@@ -13,7 +13,7 @@ import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/g
 import { TRAITS, traitsOf, moodWord, bondWord, pairKey } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage } from '../sim/vault.js';
-import { fixSteward, stewardPlan, weekBooks } from '../sim/steward.js';
+import { fixSteward, stewardPlan, weekBooks, MAT_PRICE, buyMat } from '../sim/steward.js';
 import { hallCondition, CONDITION, CONDITION_HINT } from '../sim/hallgrid.js';
 import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, buyItem, buyDraughts, buyStable, mend, restock, fixTown } from '../sim/town.js';
 import { addToStash } from '../sim/guild.js';
@@ -227,6 +227,14 @@ export class Hud {
     if (this.banner){ const b = this.banner, a = Math.min(1, b.t * 3, (3.2 - b.t) * 2); g.globalAlpha = Math.max(0, a);
       const w = Math.max(textWidth(b.sub), textWidth(b.text)*2) + 24, x = Math.round((W - w)/2), y = Math.round(H*.30);
       panel(g, x, y, w, 30); big(g, b.text, W/2 - textWidth(b.text), y + 3, b.text.startsWith('DEATH') ? '#ff7a6a' : GOLD, 'left'); T(g, b.sub, W/2, y + 19, DIM, 'center'); g.globalAlpha = 1; }
+    // the lair door of a Deathmark battle: the Steward's call, yours to change while the party gathers (sim/run.js startDoor)
+    if (run.door && run.state === 'run'){ const D = run.door, w = Math.min(W - 24, 250), x = Math.round((W - w)/2), y = Math.round(H*.36), pick = run.doorPick;
+      const L = wrap(`${run.bossName} waits beyond the door. The odds look ${D.call.word}. The Steward says ${D.call.back ? 'fall back' : 'go in'}.`, w - 20), by = y + 16 + L.length*10, bw = Math.floor((w - 30)/2);
+      panel(g, x, y, w, L.length*10 + 46, 'THE LAIR DOOR'); L.forEach((l, i) => T(g, l, x + 10, y + 12 + i*10, CREAM));
+      [['in', 'GO IN'], ['back', 'FALL BACK']].forEach(([k, t], i) => { const bx = x + 10 + i*(bw + 10), on = pick ? pick === k : (D.call.back ? k === 'back' : k === 'in');
+        g.fillStyle = on ? '#4a4460' : '#2a2638'; g.fillRect(bx, by, bw, 16); T(g, t, bx + bw/2, by + 4, on ? GOLD : DIM, 'center');
+        this.hits.unshift({x: bx, y: by, w: bw, h: 16, fn: () => this.onDoor && this.onDoor(k)}); });
+      g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 21, w - 20, 2); g.fillStyle = GOLD; g.fillRect(x + 10, by + 21, Math.round((w - 20)*Math.max(0, D.t)/12), 2); }
 
     // bottom: ticker, party, supplies, nav
     const navY = H - 40 - (this.bottom || 0), beltY = navY - 34, partyY = beltY - 72;
@@ -1004,7 +1012,12 @@ export class Hud {
     T(g, `GOLD  ${G.gold.toLocaleString('en')}`, x + 10, ly, GOLD); T(g, `STOCK FOR ${STANDING_NAME[standing(G)].toUpperCase()} GUILDS`, x + w - 30, ly, DIM, 'right'); ly += 14;
     const p = draughtPrice(G); T(g, 'Healing draughts', x + 10, ly, CREAM); wrap(`${Tn.draughts} packed  ·  ${p} gold each`, w - 110).forEach((l, i) => T(g, l, x + 10, ly + 10 + i*10, FAINT));
     this.button(g, x + w - 84, ly + 1, 74, `BUY 4  ${p*4}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = buyDraughts(G, 4); save(); this.note = {text: r === 'ok' ? 'Four draughts go with the Company on its next contract.' : 'Not enough gold.', t: 0}; };
-    ly += 28; ly = para(`The Steward buys draughts and clear upgrades here before each contract when the Purse is set to Arm. New stock every two days.`, x + 10, ly, w - 20, FAINT) + 6;
+    ly += 28;
+    // materials, at the price the Steward pays when a room is short (2.5 times their worth)
+    T(g, 'Materials', x + 10, ly, CREAM); ly += 10; { const mk = Object.keys(MAT_PRICE), bw = Math.floor((w - 20 - (mk.length - 1)*4)/mk.length);
+      mk.forEach((k, i) => { const bx = x + 10 + i*(bw + 4); T(g, MATERIALS[k].split(' ')[1].replace(/^./, c => c.toUpperCase()), bx, ly, FAINT); T(g, `${G.materials[k] || 0} held`, bx, ly + 10, DIM);
+        this.button(g, bx, ly + 21, bw, `1 · ${MAT_PRICE[k]}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = buyMat(G, k, 1); save(); this.note = {text: r === 'ok' ? `One ${MATERIALS[k].toLowerCase()} bought.` : 'Not enough gold.', t: 0}; }; }); ly += 44; }
+    ly = para(`The Steward buys draughts and clear upgrades here before each contract when the Purse is set to Arm, and materials when a room is short of them. New stock every two days.`, x + 10, ly, w - 20, FAINT) + 6;
     const blocks = Tn.stock.map(it => { const b = bestFor(G, it), up = b && b.up > 0 ? `+${Math.round(b.up)} ${b.name}` : 'no upgrade', nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up}`, w - 130);
       return {h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => {
         blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, 'ic_' + it.ic, x + 11, by + 1);

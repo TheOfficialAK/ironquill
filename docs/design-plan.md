@@ -681,6 +681,9 @@ Alastair confirmed these on 24 Oct 2026.
 | The Steward builds | The Steward builds rooms and hires recruits by the Charter's Purse, with gold sinks (hero wages, hall upkeep, repairs) shown on the Guild screen, and a Charter switch to keep building in the player's hands (round 3, 28 Oct). |
 | End game pace | A casual player (about an hour a day plus time away) reaches the end game in about three months; renown is paced to that, rank thresholds unchanged (round 3, 28 Oct). |
 | Hard but fair | Setbacks cost time, gold, mood and pride and leave marks, but never take a hero or a keepsake for good without a way back (28 Oct). |
+| Deathmark calls | The Steward weighs the odds at the lair door against the Charter's bar; when you are watching, a card asks GO IN / FALL BACK and defaults to its call. Inside, the party tries to fall back when the fight turns, carrying its fallen, but not always successfully (cornered, the boss in the way, the slowest pinned). A retreat costs a share of the loot; the boss heals and remembers them (28 Oct). |
+| Materials and salvage | The Steward buys short materials in Greywater at 2.5× their worth, and so can you. With a smith on site, unused gear is salvaged when the guild needs materials and sold when it doesn't (28 Oct). |
+| Ageing | Dynasty, gentle (after M6): heroes age slowly over years of game time and retire with honours, never dying of age; an heir or apprentice inherits part of their level, a keepsake and the story; founders may stay on as mentors (28 Oct). |
 
 | Decision | Confirmed |
 |---|---|

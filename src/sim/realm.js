@@ -13,9 +13,9 @@ export const MAX_LV = 100;
 export const xpNeed = L => Math.round(100 * Math.pow(L, 1.9) * Math.pow(1.035, L));
 /* how many at-level, three-floor-sized contracts a level should take (tune) */
 const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a)/(b - a))); return t*t*(3 - 2*t); };
-/* the end game in about three months for a casual player (round 3, 28 Oct): the early levels keep their pace (level 10
-   in about a real day, 20 in about three), the middle levels take longer, easing again near 100 */
-export const LATE = L => 1 + .7*ss(30, 60, L) - .4*ss(75, 95, L);
+/* level 100 in about two and a half months for a casual player (round 1, 28 Oct): the last levels ease a little so the
+   top stays in reach; the end game's three months (round 3) is paced by renown, not levels */
+export const LATE = L => 1 - .35*ss(85, 100, L);
 export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L)*LATE(L);      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
 /* the expected XP "weight" of a three-floor contract (kills, floors, rooms, caches); measured with tools/xpweight.mjs */
 export const WREF = 330;
@@ -69,8 +69,10 @@ export const rankIndex = r => RANKS.findIndex(q => q[0] === r);
 /* renown for a finished contract */
 export function renownFor(site, R, first){
   const g = site.grade; let n = 0;
-  if (R.won){ n = 5*g*g; if (first) n *= 3; if (R.flawlessBoss) n *= 1.5; }
-  else n = Math.max(1, Math.round(g*g*.6*(R.floors / site.floors)));
+  // renown grows with the grade as g^1.5, not g² (round 3, 28 Oct: rank S late in a three-month road, thresholds unchanged)
+  const G2 = Math.pow(g, 1.5);
+  if (R.won){ n = 5*G2; if (first) n *= 3; if (R.flawlessBoss) n *= 1.5; }
+  else n = Math.max(1, Math.round(G2*.6*(R.floors / site.floors)));
   n += 2*g*(R.stats && R.stats.lts || 0);
   return Math.round(n);
 }
