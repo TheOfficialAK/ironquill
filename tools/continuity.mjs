@@ -45,7 +45,11 @@ for (let k = 0; k < GUILDS; k++){
     for (let i = 0; i < 4; i++){ const r = tripStep(g); if (!r) break;
       if (r === 'delve'){ const T = g.realm.trip, site = siteById(T.site), opts = contractOpts(g, site), gs = startOf(g, site, T.party);
         for (const b of checkDelve(g, T.party)) all.push(Object.assign({guild: k}, b));
-        const S = resolveContract(gs, opts, T.seed, know); S.ropts = opts; tickHall(g, S.t, T.party); settle(g, S); tripBack(g); } }
+        const S = resolveContract(gs, opts, T.seed, know); S.ropts = opts; tickHall(g, S.t, T.party); settle(g, S);
+        // every third guild: the third contract leaves one of the party gravely wounded (about a week), so the trip to the
+        // healers and the road back to the Company are checked (sim/rejoin.js)
+        if (k % 3 === 2 && g.contracts === 3 && T.party.length){ const n = T.party[T.party.length - 1], hh = g.heroes[n]; hh.injuredUntil = hh.graveUntil = g.clock + 6*DAY; graves++; }
+        tripBack(g); } }
   };
   // a player's hand in odd guilds (iq-m5-035): yes to every forward camp, a courier every three days to a town it knows,
   // and a hire in person now and then, so the journeys of couriers, recruits and camps are checked too
@@ -63,13 +67,17 @@ for (let k = 0; k < GUILDS; k++){
       if (lines.length) sendCourier(g, pl, lines, 'you'); }
     const T = g.realm.trip; if (hr % 96 === 50 && T && T.phase === 'home' && T.place && inPerson(g, T.place)){ const rs = servicesAt(T.place).find(q => q.what === 'recruits');
       if (rs){ const p = recruitsAt(g, T.place, rs.svc)[0]; if (p) buyHere(g, T.place, rs.svc, {key: p.key}, null, rec => walkHome(g, T.place, rec)); } } };
-  let prev = snapshot(g);
+  let prev = snapshot(g), graves = 0, leftBehind = 0, rjSeen = 0, rjHours = 0;
   for (let h = 0; h < DAYS*24; h++){
-    try { play(); advance(HOUR); } catch (e){ all.push({guild: k, k: 'crash', text: e.stack.split('\n').slice(0, 3).join(' | '), day: dayNo(g)}); break; }
+    // every third guild, the first time the Company rests out at a camp: a member is left behind at the hall (an old
+    // save's state, the user's report of 30 Oct); they must travel out to it and the Company must not wait forever
+    if (k % 3 === 1 && !leftBehind){ const T = g.realm.trip; if (T && T.phase === 'home' && T.place && T.place !== 'hall' && T.party.length > 3){ const n = T.party.find(m => g.heroes[m].cls === 'knight') || T.party[0]; T.party = T.party.filter(m => m !== n); leftBehind = 1; prev = snapshot(g); } }
+    try { play(); advance(HOUR); const nRJ = (g.realm.rejoin || []).length; if (nRJ){ rjSeen = Math.max(rjSeen, nRJ); rjHours++; if (process.env.RJ) console.log('   h', h, JSON.stringify((g.realm.rejoin || []).map(q => [q.name, q.phase, q.from, q.to, ((q.end - g.clock)/HOUR).toFixed(1)])), g.realm.trip.phase, g.realm.trip.place || g.realm.trip.dest || g.realm.trip.site); } } catch (e){ all.push({guild: k, k: 'crash', text: e.stack.split('\n').slice(0, 3).join(' | '), day: dayNo(g)}); break; }
     for (const b of continuity(g, prev)) all.push(Object.assign({guild: k}, b));
     prev = snapshot(g);
   }
-  const lv = Object.values(g.heroes).map(h => h.lv);
+  const lv = Object.values(g.heroes).map(h => h.lv), RJ = rjHours;
+  if (graves || leftBehind) console.log(`  guild ${k}: ${graves ? 'a grave wound' : 'a member left behind'}; ${rjSeen ? `away from the Company ${RJ} hours, then back with it` : 'no journey'}; ${(g.realm.rejoin || []).length} still on the way`);
   const CL = g.realm.couriers || {list: [], log: []}, camps = (g.realm.orders || []).filter(o => o.k === 'camp').length;
   console.log(`guild ${k}: day ${dayNo(g)}, ${g.contracts} contracts, levels ${lv.join('/')}, gold ${g.gold}, rank ${g.realm.rank}, couriers and walkers ${CL.list.length + CL.log.length}, camps answered ${camps}${g.realm.camp ? ', a camp standing' : ''}`);
 }

@@ -23,6 +23,7 @@ import { relicPower } from './relics.js';
 import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac } from './company.js';
 import { spend } from './ledger.js';
 import { isCamp, campStands, campArrive, campWork } from './camps.js';
+import { rejoinOf, sendToMend } from './rejoin.js';
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -72,6 +73,10 @@ function fieldable(g, place){
     if (lack.length || names.length < 3) return {names: null, hurt, present, why: hurt.length ? `waits for ${listNames(hurt)} to mend` : 'is short of hands'};
     return {names, stand, hurt, present};
   }
+  // at the hall the Company waits for every member to be fit and home: they come and go together (the user, 30 Oct);
+  // stand-ins fill only seats the Company has no member for
+  { const C = fixCompany(g), mending = C.members.filter(n => H(n) && injured(g, H(n)) && !rejoinOf(g, n)), coming = C.members.filter(n => H(n) && rejoinOf(g, n));
+    if (mending.length || coming.length) return {names: null, why: [mending.length ? `waits for ${listNames(mending)} to mend` : '', coming.length ? `waits for ${listNames(coming)} to come home` : ''].filter(Boolean).join(' and ') + ' (the Company sets out together)'}; }
   const P = companyParty(g), names = P.names;
   const lack = ['knight', 'cleric'].filter(c => !names.some(n => H(n).cls === c));
   if (lack.length) return {names: null, why: waitWhy(g, lack)};
@@ -121,6 +126,11 @@ export function tripStep(g){
       // away and unable to fight: carry the wounded to the nearest temple or the hall when that is quicker than waiting
       const go = place !== 'hall' && F.hurt && F.hurt.length ? mendTrip(g, place, F.hurt) : null;
       if (go){ moveTo(g, place, go.place, F.present.filter(n => !injured(g, g.heroes[n])), F.hurt, T && T.stand, `${listNames(F.hurt)} need${F.hurt.length > 1 ? '' : 's'} a healer`); return 'out'; }
+      // a member away mending (sim/rejoin.js): when they will be a while, the Company goes to them; else it waits for them here
+      if (place !== 'hall' && F.present){ const away = fixCompany(g).members.map(n => rejoinOf(g, n)).filter(Boolean);
+        const far = away.find(q => q.phase === 'mend' && q.to !== place && g.heroes[q.name] && (g.heroes[q.name].injuredUntil - g.clock) > DAY);
+        if (far){ moveTo(g, place, far.to, F.present.filter(n => !injured(g, g.heroes[n])), F.hurt || [], T && T.stand, `goes to ${far.name} at the healers`); return 'out'; }
+        if (away.length){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, why: `waits for ${listNames(away.map(q => q.name))} to rejoin it`}); return null; } }
       R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, why: F.why}); return null; }
     // the next stop: the player's pick, else the Steward's
     const pick = nextStop(g); let dest = pick ? pick.place : null, why = null;
@@ -178,7 +188,11 @@ export function tripStep(g){
 export function tripBack(g){
   const R = g.realm, T = R.trip; if (!T || T.phase !== 'delve') return;
   const site = siteById(T.site), C = fixCompany(g);
-  const hurt = T.party.filter(n => g.heroes[n] && injured(g, g.heroes[n]));
+  // a hero gravely wounded (about a week to mend) goes to the nearest healers and later travels back to the Company
+  // (sim/rejoin.js); the lightly wounded stay with it and mend at camp
+  const grave = T.party.filter(n => g.heroes[n] && injured(g, g.heroes[n]) && g.heroes[n].graveUntil && g.heroes[n].injuredUntil - g.clock > DAY*1.1);
+  for (const n of grave) sendToMend(g, n, site ? site.id : 'hall', !C.members.includes(n));
+  const hurt = T.party.filter(n => g.heroes[n] && injured(g, g.heroes[n]) && !grave.includes(n));
   T.party = T.party.filter(n => g.heroes[n] && !injured(g, g.heroes[n])); T.carry = [...new Set([...(T.carry || []), ...hurt])].filter(n => g.heroes[n]);
   if (hurt.length) R.feed.push({day: dayNo(g), text: `${listNames(hurt)} ${hurt.length > 1 ? 'are' : 'is'} wounded; the Company dresses the wounds at camp.`});
   C.since = (C.since || 0) + 1;

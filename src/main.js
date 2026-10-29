@@ -2,6 +2,7 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
+import { tally, since } from './sim/ledger.js';
 import { as3d, dungeon3d } from './world/catalogue.js';
 import { SEASON } from './world/rules.js';
 import { worksOf, worksKey } from './world/works.js';
@@ -184,7 +185,7 @@ function sceneFrame(sr){
 /* the hall's clock: in-game days pass while you play, not while paused */
 function hallTime(){
   const now = Date.now(), d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
-  if (paused || cloud.gate || !d || catchUp) return;
+  if (paused || cloud.gate || !d || catchUp || hud.deciding) return;      // a decision card open: time waits for the answer
   advance(d * (speed || 0) * PACE);
 }
 function saveHeard(){ try { localStorage.setItem(HEARD, JSON.stringify(heard)); } catch (e) {} }
@@ -211,7 +212,7 @@ function awayPace(secs){ let left = secs, from = 0, out = 0; for (const [to, k] 
 function beginAway(secs){
   secs = Math.min(AWAY_MAX, secs); if (secs < 30) return; const real = secs; secs = awayPace(secs);
   catchUp = {left: secs*PACE, total: secs*PACE, real, from: guild.clock || 0, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
-    gold0: guild.gold, renown0: guild.realm.renown, rank0: guild.realm.rank, feed0: guild.realm.feed.length, rooms0: JSON.stringify(guild.rooms), heroes0: Object.keys(guild.heroes)};
+    gold0: guild.gold, books0: tally(guild), renown0: guild.realm.renown, rank0: guild.realm.rank, feed0: guild.realm.feed.length, rooms0: JSON.stringify(guild.rooms), heroes0: Object.keys(guild.heroes)};
 }
 function awayStep(){
   const C = catchUp, t0 = performance.now();
@@ -235,7 +236,7 @@ function finishAway(){
   const C = catchUp; catchUp = null;
   const lv = Object.entries(guild.heroes).filter(([n, h]) => C.lv0[n] != null && h.lv > C.lv0[n]).map(([n, h]) => [n, C.lv0[n], h.lv]);
   const gone = C.heroes0.filter(n => !guild.heroes[n]);
-  guild.realm.report = {hours: (C.real || C.total/PACE)/3600, lived: (C.total/PACE)/3600, days: dayNo(guild) - C.day0, log: C.log, levels: lv, gold: guild.gold - C.gold0, renown: guild.realm.renown - C.renown0,
+  guild.realm.report = {hours: (C.real || C.total/PACE)/3600, lived: (C.total/PACE)/3600, days: dayNo(guild) - C.day0, log: C.log, levels: lv, gold: guild.gold - C.gold0, books: since(guild, C.books0), renown: guild.realm.renown - C.renown0,
     rank: guild.realm.rank !== C.rank0 ? guild.realm.rank : null, rooms: C.rooms0 !== JSON.stringify(guild.rooms), feed: guild.realm.feed.slice(C.feed0), gone, at: Date.now()};
   if (C.log.length || lv.length || (C.total/PACE) > 600) hud.open({k: 'away'});
   saveGuild(); save(); last = performance.now(); acc = 0;
@@ -310,7 +311,7 @@ function frame(now){
   if (catchUp && !paused) awayStep();
   hallTime();
   const L = live();
-  if (L && !paused && !catchUp) acc += dt * speed * PACE;
+  if (L && !paused && !catchUp && !hud.deciding) acc += dt * speed * PACE;      // a decision card open: the fight waits for the answer
   let n = 0;
   if (L) while (acc >= DT && n < 40){ step(run); noteHeard(run); view.ingest(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
   else acc = 0;

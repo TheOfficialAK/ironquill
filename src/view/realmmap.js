@@ -714,7 +714,8 @@ export class RealmMap {
     // quest marks: a bobbing pennant over each place or site an open quest wants (gold for the story)
     for (const q of arcMarks(g)){ const p = QP[q.id]; if (!p) continue; const bob = Math.round(Math.sin(t*3 + p[0]*.1)*2), X = Math.round(p[0]) + 8, Y = Math.round(p[1]) + bob;
       glow(c, X, Y - 4, 12, q.main ? '255,210,90' : '210,220,255', .45); c.fillStyle = P.out; c.fillRect(X - 4, Y - 10, 9, 11); c.fillStyle = q.main ? '#e8b04a' : '#d8d0c0'; c.fillRect(X - 3, Y - 9, 7, 9);
-      c.fillStyle = q.main ? '#5a3a10' : '#2a2840'; c.fillRect(X, Y - 8, 1, 4); c.fillRect(X, Y - 3, 1, 1); }
+      c.fillStyle = q.main ? '#5a3a10' : '#2a2840'; c.fillRect(X, Y - 8, 1, 4); c.fillRect(X, Y - 3, 1, 1);
+      this.hits.unshift({id: 'quest:' + q.arc, place: q.id, x: X - 9, y: Y - 14, w: 18, h: 18}); }      // tap a quest mark: the quest, and the Company sent there (hud.js placeSheet)
     TRACK = [];
     // the shepherds' flocks on the pasture, then the traffic on the roads
     const lit = night || dusk, W1 = weatherAt(g), rainy = W1.k === 'rain' || W1.k === 'storm', lamps = this.lamps; lamps.length = 0;

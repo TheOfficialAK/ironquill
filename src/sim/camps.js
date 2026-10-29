@@ -23,6 +23,7 @@ import { reserve } from './steward.js';
 import { sendMessenger, couriersHour } from './couriers.js';
 import { reconcile } from './ledger.js';
 import { pruneSvc } from './services.js';
+import { rejoinHour } from './rejoin.js';
 
 /* the tuning: far (hours on foot from the hall) and need (the Steward sets one up without
    asking); setup and daily (gold, by the guild's level like every price, and by the kind of place); packs up after
@@ -177,7 +178,7 @@ export function campArrive(g, T){
 /* ---------------------------------------------------------------- every hour: the camp, the couriers, the books */
 export function basesHour(g){
   if (!g || !g.realm) return;
-  campHour(g); couriersHour(g); pruneSvc(g);
+  campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g);      // heroes mending away from the Company and travelling back to it (sim/rejoin.js)
   reconcile(g);      // the ledger's balance is the gold in the coffers (sim/ledger.js)
 }
 export { HOUR };

@@ -283,16 +283,18 @@ def slate():
     return s
 reg('slate', slate(), 0, 0)
 def plate():
+    # a button (the user, 30 Oct: the old one had cut top corners and square feet, like a tab): even rounded corners, a
+    # dark outline all round, a light top edge, the face, and a shaded foot so it sits on the bar
     s = S(15, 13, False)
     for y in range(13):
         for x in range(15):
-            if y < 12 and (x >= (3 - y) if y < 3 else True) and (x <= 11 + y if y < 3 else True):
-                s.p(x, y, SL['out'])
-    for y in range(1, 12):
-        for x in range(1, 14):
-            if (y >= 3 or (x >= 4 - y and x <= 10 + y)): s.p(x, y, SL['mid'] if y > 1 else SL['hi'])
-    for x in range(3, 12): s.p(x, 1, SL['hi'])
-    s.rect(2, 3, 11, 8, '#4a4460'); s.rect(2, 3, 11, 1, '#5e5778')
+            if (x in (0, 14) and y in (0, 12)): continue
+            s.p(x, y, SL['out'])
+    for x in range(1, 14): s.p(x, 1, SL['hi'])
+    for y in range(2, 11):
+        s.p(1, y, SL['mid']); s.p(13, y, SL['mid'])
+        for x in range(2, 13): s.p(x, y, '#5e5778' if y == 2 else '#4a4460')
+    for x in range(1, 14): s.p(x, 10, '#3a3550'); s.p(x, 11, '#2c2840')
     return s
 reg('plate', plate(), 0, 0)
 def sslot():

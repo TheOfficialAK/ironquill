@@ -80,7 +80,8 @@ export function movedFrac(T, clock){ const span = Math.max(1, T.end - T.start); 
   return Math.max(0, Math.min(1, (clock - T.start - stood) / Math.max(1, span - halt))); }
 const nightHalt = (g, T) => !!(T.legs && legAt(T.legs, movedFrac(T, g.clock || 0)).mode === 'camp');
 export function heroWhere(g, n){
-  const T = g.realm && g.realm.trip;
+  const T = g.realm && g.realm.trip, rq = ((g.realm && g.realm.rejoin) || []).find(q => q.name === n);
+  if (rq) return rq.phase === 'mend' ? 'WITH THE HEALERS' : rq.phase === 'wait' ? 'WAITING FOR THE COMPANY' : 'ON THE ROAD ALONE';
   if (T && (T.carry || []).includes(n) && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){
     if (T.phase === 'delve') return 'WOUNDED, AT CAMP';
     if (T.phase === 'out' || T.phase === 'back') return nightHalt(g, T) ? 'WOUNDED, CAMPED BY THE ROAD' : 'WOUNDED, ON THE ROAD';
@@ -95,6 +96,7 @@ export function heroWhere(g, n){
 }
 export function awayNames(g){
   const T = g.realm && g.realm.trip, out = new Set();
+  for (const q of (g.realm && g.realm.rejoin) || []) if (!(q.to === 'hall' && (q.phase === 'mend' || q.phase === 'wait'))) out.add(q.name);      // mending away or on the road back (sim/rejoin.js)
   if (T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')) for (const n of [...T.party, ...(T.carry || [])]) out.add(n);
   for (const s of (g.squads && g.squads.list) || []) if (s.trip) for (const n of s.trip.party || s.members) out.add(n);
   return [...out];

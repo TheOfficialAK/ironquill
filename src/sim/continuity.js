@@ -24,6 +24,7 @@ import { injured } from './hall.js';
 import { SLOTS } from './items.js';
 import { isCamp, campStands, chapterAt, theCamp } from './camps.js';
 import { ledgerFaults } from './ledger.js';
+import { rejoinPt } from './rejoin.js';
 
 const SPEED = 320;                 // map px an hour: a little over the fastest ship (95 px/h x 3.2)
 
@@ -39,6 +40,8 @@ export function whereAll(g){
     else { at = T.place || 'hall'; k = at === 'hall' ? 'hall' : siteById(at) ? 'camp' : 'place'; pt = placePt(at); }
     if (!(k === 'hall')){ for (const n of T.party) put(n, {k, at, pt, with: 'company'}); for (const n of T.carry || []) put(n, {k: k === 'dungeon' ? 'camp' : k, at, pt, with: 'company', hurt: true}); }
   }
+  // a hero mending away from the Company, or on the road back to it (sim/rejoin.js): where they really are
+  for (const q of (g.realm && g.realm.rejoin) || []) if (g.heroes[q.name]){ if (out[q.name] && out[q.name].with) out[q.name].dup = (out[q.name].dup || []).concat('a journey of their own'); else out[q.name] = {k: 'rejoin', at: q.to, pt: rejoinPt(g, q), with: null, phase: q.phase}; }
   for (const q of (g.squads && g.squads.list) || []){ if (!q.trip) continue; const a = squadAt(g, q); if (!a) continue; const s = siteById(q.trip.site);
     let pt; if (a.phase === 'delve') pt = s ? [s.x, s.y] : [HALL.x, HALL.y];
     else { const p = q.trip.path || (s ? [[HALL.x, HALL.y], [s.x, s.y]] : [[HALL.x, HALL.y]]); pt = q.trip.recalled ? along(p, (a.f0 || 0)*(1 - a.f)).slice(0, 2) : along(a.back ? p.slice().reverse() : p, Math.max(0, Math.min(1, a.f))).slice(0, 2); }
@@ -64,8 +67,8 @@ export function continuity(g, prev){
       const d = Math.hypot(w.pt[0] - p.pt[0], w.pt[1] - p.pt[1]); if (d > SPEED*hrs + 40) add('teleport', n, `${n} went from ${p.k} (${p.at}) to ${w.k} (${w.at}), ${Math.round(d)} map px in ${hrs.toFixed(1)} h`); }
     // while the Company is away from the hall, nobody leaves it or joins it: they would have to cross the map alone
     if (prev.away && awayCo(g)){ const now = withCo(W);
-      for (const n of prev.co) if (!now.has(n) && g.heroes[n]) add('teleport', n, `${n} left the Company at ${prev.where[n].at} and is now at ${W[n].k} (${W[n].at})`);
-      for (const n of now) if (!prev.co.has(n)) add('teleport', n, `${n} joined the Company at ${W[n].at}, coming from ${(prev.where[n] || {}).k || 'nowhere'}`); } }
+      for (const n of prev.co) if (!now.has(n) && g.heroes[n] && W[n].k !== 'rejoin') add('teleport', n, `${n} left the Company at ${prev.where[n].at} and is now at ${W[n].k} (${W[n].at})`);
+      for (const n of now) if (!prev.co.has(n) && (prev.where[n] || {}).k !== 'rejoin') add('teleport', n, `${n} joined the Company at ${W[n].at}, coming from ${(prev.where[n] || {}).k || 'nowhere'}`); } }
   for (const [n, h] of Object.entries(g.heroes || {})){
     if (injured(g, h) && h.injuredUntil - (g.clock || 0) > DAY*1.02 && !(h.graveUntil && h.graveUntil >= h.injuredUntil)) add('long-wound', n, `${n}'s wound lasts ${((h.injuredUntil - g.clock)/HOUR).toFixed(1)} h`);
     if (!(h.lv >= 1 && h.lv <= 100) || !Number.isFinite(h.xp || 0)) add('numbers', n, `${n} has level ${h.lv}, XP ${h.xp}`); }

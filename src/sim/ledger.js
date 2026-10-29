@@ -61,6 +61,7 @@ function book(g, side, kind, n){
   const L = side === 'i' ? IN_KINDS : OUT_KINDS; if (!L[kind]) kind = 'other';
   const b = page(g), s = seasonPage(g);
   b[side][kind] = (b[side][kind] || 0) + n; s[side][kind] = (s[side][kind] || 0) + n;
+  const A = S.tot || (S.tot = {i: {}, o: {}}); A[side][kind] = (A[side][kind] || 0) + n;      // running totals since the books began (Since you left)
   S.bal += side === 'i' ? n : -n; b.close = S.bal; s.close = S.bal;
 }
 /* money in: the coffers grow by n (n may be negative: a share handed back) */
@@ -91,6 +92,12 @@ export function period(g, which){
   out.inT = sum(out.i); out.outT = sum(out.o); out.net = out.inT - out.outT;
   return out;
 }
+/* the running totals now, to keep (tally) and to compare later (since): what came in and went out between, by kind */
+export const tally = g => { const S = books(g); return S && S.tot ? JSON.parse(JSON.stringify(S.tot)) : {i: {}, o: {}}; };
+export function since(g, then){
+  const S = books(g), now = (S && S.tot) || {i: {}, o: {}}, out = {i: {}, o: {}}; then = then || {i: {}, o: {}};
+  for (const side of ['i', 'o']) for (const [k, v] of Object.entries(now[side])){ const d = v - ((then[side] || {})[k] || 0); if (Math.round(d)) out[side][k] = d; }
+  out.inT = sum(out.i); out.outT = sum(out.o); out.net = out.inT - out.outT; return out; }
 const money = n => Math.round(Math.abs(n)).toLocaleString('en');
 const nameOf = (side, k) => (side === 'i' ? IN_KINDS : OUT_KINDS)[k].toLowerCase().replace(/^the /, 'the ');
 /* what changed most, in a plain-English line */

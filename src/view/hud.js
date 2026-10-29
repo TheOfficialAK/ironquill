@@ -14,6 +14,8 @@ import { TRAITS, traitsOf, moodWord, bondWord, pairKey } from '../sim/people.js'
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage } from '../sim/vault.js';
 import { fixSteward, stewardPlan, weekBooks, MAT_PRICE, buyMat } from '../sim/steward.js';
+import { rejoinOf, rejoinLine } from '../sim/rejoin.js';
+import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
 import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, buyItem, buyDraughts, buyStable, mend, restock, fixTown } from '../sim/town.js';
 import { addToStash } from '../sim/guild.js';
@@ -114,6 +116,7 @@ const DUTY_NOTE = {party: (G, n) => `${n} joins the squads.`, train: (G, n) => (
 const gearPower = hh => { const v = Object.values(hh.gear || {}).filter(Boolean).map(it => it.power || 0); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : 0; };
 /* what a hero is doing right now, in a few words */
 function heroActivity(G, n, hh, out, shift){
+  { const rq = rejoinOf(G, n); if (rq) return rejoinLine(G, rq); }      // mending away from the Company, or travelling back to it (sim/rejoin.js)
   if (out.has(n) && injured(G, hh)){ const hrs = Math.max(1, Math.round((hh.injuredUntil - G.clock) / DAY * 24)), w = heroWhere(G, n) || '';
     return `Wounded, ${/CAMPED/.test(w) ? 'resting by the road with the Company' : /ROAD/.test(w) ? 'travelling with the Company' : /^WOUNDED, IN /.test(w) ? 'resting in ' + w.slice(12).toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : 'resting at camp with the Company'} (heals in ${hrs} h)`; }
   if (out.has(n)) { const w = heroWhere(G, n); if (w && /^IN /.test(w)) return `In ${w.slice(3).toLowerCase().replace(/\b\w/g, c => c.toUpperCase())} with the Company`; }
@@ -159,6 +162,7 @@ export class Hud {
 
   draw(g, run, W, H, top, speed, cloud){
     const A = this.anim; this.cloudRef = cloud;
+    this.deciding = false;      // set by any decision card drawn this frame: time stands still until the player answers (main.js; the user, 30 Oct)
     if (this.mode !== this.lastMode){ if (this.lastMode) A.mode = 0; this.lastMode = this.mode; }
     if (this.mode === 'town' && this.arriving){ A.mode = 0; g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H); T(g, `Entering ${placeName(this.arriving)}`, W/2, H/2 - 4, DIM, 'center'); return; }
     // a change of scene (realm, hall, town, dungeon) fades in from dark rather than cutting
@@ -228,7 +232,7 @@ export class Hud {
       const w = Math.max(textWidth(b.sub), textWidth(b.text)*2) + 24, x = Math.round((W - w)/2), y = Math.round(H*.30);
       panel(g, x, y, w, 30); big(g, b.text, W/2 - textWidth(b.text), y + 3, b.text.startsWith('DEATH') ? '#ff7a6a' : GOLD, 'left'); T(g, b.sub, W/2, y + 19, DIM, 'center'); g.globalAlpha = 1; }
     // the lair door of a Deathmark battle: the Steward's call, yours to change while the party gathers (sim/run.js startDoor)
-    if (run.door && run.state === 'run'){ const D = run.door, w = Math.min(W - 24, 250), x = Math.round((W - w)/2), y = Math.round(H*.36), pick = run.doorPick;
+    if (run.door && run.state === 'run'){ const D = run.door, w = Math.min(W - 24, 250), x = Math.round((W - w)/2), y = Math.round(H*.36), pick = run.doorPick; if (!pick) this.deciding = true;
       const L = wrap(`${run.bossName} waits beyond the door. The odds look ${D.call.word}. The Steward says ${D.call.back ? 'fall back' : 'go in'}.`, w - 20), by = y + 16 + L.length*10, bw = Math.floor((w - 30)/2);
       panel(g, x, y, w, L.length*10 + 46, 'THE LAIR DOOR'); L.forEach((l, i) => T(g, l, x + 10, y + 12 + i*10, CREAM));
       [['in', 'GO IN'], ['back', 'FALL BACK']].forEach(([k, t], i) => { const bx = x + 10 + i*(bw + 10), on = pick ? pick === k : (D.call.back ? k === 'back' : k === 'in');
@@ -522,7 +526,8 @@ export class Hud {
         al.forEach((l, i) => T(g, l, x + 36, ry + 20 + i*10, hurt ? '#ffb070' : out.has(n) ? GREEN : FAINT));
         if (right === 'status'){ const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock) / DAY * 24));
           g.fillStyle = hurt ? '#6a4a2a' : '#3a5a2a'; g.fillRect(px, ry + 1, PW, 24); g.fillStyle = hurt ? '#2e2016' : '#1e2a1a'; g.fillRect(px + 1, ry + 2, PW - 2, 22);
-          T(g, hurt ? 'WOUNDED' : 'READY', px + PW/2, ry + 5, hurt ? '#ffb070' : GREEN, 'center'); T(g, hurt ? `heals in ${hrs} h` : 'to fight', px + PW/2, ry + 15, hurt ? '#c08a5a' : '#6e8a5a', 'center'); }
+          T(g, hurt ? 'WOUNDED' : 'READY', px + PW/2, ry + 5, hurt ? '#ffb070' : GREEN, 'center'); T(g, hurt ? `heals in ${hrs} h` : 'pick next stop', px + PW/2, ry + 15, hurt ? '#c08a5a' : '#6e8a5a', 'center');
+          if (!hurt) this.hits.push({x: px - 2, y: ry - 1, w: PW + 4, h: 28, fn: () => this.open({k: 'company', tab: 'next', prev: m})}); }      // the Company's next stop, from its READY chip (the user, 30 Oct)
         else { nine(g, 'plate', px, ry + 1, PW, 24, 4); T(g, JOB_WORD[hh.duty || 'party'], px + PW/2, ry + 5, GOLD, 'center'); T(g, 'change job', px + PW/2, ry + 15, DIM, 'center');
           this.hits.push({x: px - 2, y: ry - 1, w: PW + 4, h: 28, fn: () => { m.duty = n; }}); }
         this.hits.push({x: x + 4, y: ry, w: px - x - 8, h: rh - 2, fn: () => this.open({k: 'ghero', name: n, prev: m})}); }}); };
@@ -565,7 +570,7 @@ export class Hud {
         else { const ek = META['ic_' + EMPTY_IC[sl]]; if (ek){ g.save(); g.globalAlpha = .22; g.drawImage(atlas, ek[0], ek[1], 16, 16, sx + 5, sy + 5, 16, 16); g.restore(); } }
         if (better(sl)){ g.fillStyle = GREEN; g.fillRect(sx + 2, sy + 4, 3, 1); g.fillRect(sx + 1, sy + 5, 5, 1); g.fillRect(sx + 3, sy + 2, 1, 2); }
         if (m.slot === sl){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, 27, 27); }
-        this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { m.slot = sl; }}); };
+        this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { m.slot = sl; m.pop = {k: 'slot', id: sl}; }}); };
       LEFT.forEach((sl, i) => slot(sl, x + 14, by + 4 + i*30)); RIGHT.forEach((sl, i) => slot(sl, x + w - 14 - 26, by + 4 + i*30, true));
       // the hero, twice the size, on a patch of floor
       const fx = Math.round(x + w/2 - 26), fy = by + 20; g.fillStyle = '#2a2418'; g.fillRect(fx + 6, fy + 70, 40, 6);
@@ -575,20 +580,11 @@ export class Hud {
     // the hero's numbers at their own level: health, damage per blow, armour, and a healer's prayer
     { const S0 = heroSheetStats(Object.assign({}, hh, {gear})), parts = [`HEALTH ${S0.hp}`, `DAMAGE ${S0.dmg} A BLOW`, `ARMOUR ${S0.armour}%`].concat(S0.heal ? [`HEALS ${S0.heal} A PRAYER`] : []);
       const L = wrap(parts.join('  ·  '), w - 20); B.push({h: L.length*10 + 6, draw: by => L.forEach((l, i) => T(g, l, x + w/2, by + 2 + i*10, CREAM, 'center'))}); }
-    // the piece picked: what it is, and the better one waiting in the stash
-    { const it = gear[m.slot], b = better(m.slot), lines = it ? [it.name, ...((it.affixes || []).map(affixText))] : [`Nothing worn as ${m.slot === 'ring2' ? 'a second ring' : m.slot}.`];
-      if (b){ const A0 = heroSheetStats(Object.assign({}, hh, {gear})), A1 = heroSheetStats(Object.assign({}, hh, {gear: Object.assign({}, gear, {[m.slot]: b})})), d = [];
-        for (const [k, nm] of [['hp', 'health'], ['dmg', 'damage'], ['armour', 'armour'], ['heal', 'healing']]) if (A1[k] != null && A1[k] !== A0[k]) d.push(`${A1[k] > A0[k] ? '+' : ''}${A1[k] - A0[k]}${k === 'armour' ? '%' : ''} ${nm}`);
-        if (d.length) lines.push(`The better piece: ${d.join(', ')}.`); }
-      const L = lines.flatMap((l, i) => wrap(l, w - 36).map(t => [t, i]));
-      B.push({h: L.length*10 + 10 + (b ? 26 : 0), draw: by => { g.fillStyle = '#2a2418'; g.fillRect(x + 8, by, w - 16, L.length*10 + 6 + (b ? 26 : 0));
-        L.forEach(([t, i], k) => T(g, t, x + 14, by + 3 + k*10, i ? DIM : it ? RCOL[it.rar] || CREAM : FAINT)); if (it) T(g, String(it.power), x + w - 14, by + 3, CREAM, 'right');
-        if (b){ const bx = x + 14, bw = w - 28, yy = by + L.length*10 + 6; nine(g, 'plate', bx, yy, bw, 20, 4); T(g, fit(`WEAR ${b.name.toUpperCase()} (${b.power}) FROM THE STASH`, bw - 8), bx + bw/2, yy + 7, GREEN, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 20, fn: () => { equipFrom(G, b.uid, n); this.onGuild && this.onGuild(); this.note = {text: `${n} now wears ${the(b.name)}.`, t: 0}; }}); } }}); }
     // skills: every skill of the calling as a tile, the carried ones lit; tap a known one to carry it or set it down
-    { const K = known(hh, G), Ld = loadout(hh, G).map(z => z.id), all = Object.keys(SKILLS[hh.cls] || {}).map(id => skillOf(id)).sort((a, b) => (a.lv || 999) - (b.lv || 999)).concat(Object.keys(RARE[hh.cls] || {}).map(id => skillOf(id)));
+    { const K = known(hh, G), Ld = loadout(hh, G).map(z => z.id), all = Object.keys(SKILLS[hh.cls] || {}).map(id => skillOf(id)).sort((a, b) => (a.lv || 999) - (b.lv || 999)).concat(Object.keys(RARE[hh.cls] || {}).map(id => skillOf(id)))
+        .filter(S => K[S.id] || (S.lv && !S.tier));      // skills from books, tomes and deeds stay unseen until learned: a surprise when they come (the user, 30 Oct)
       if (!m.skill || !all.some(z => z.id === m.skill)) m.skill = Ld[0] || (all[0] && all[0].id);
-      B.push({h: 16, draw: by => { T(g, 'SKILLS', x + 10, by + 3, GOLD); T(g, `${Ld.length} of 4 carried · tap to carry or set down`, x + 16 + textWidth('SKILLS'), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+      B.push({h: 16, draw: by => { T(g, 'SKILLS', x + 10, by + 3, GOLD); T(g, `${Ld.length} of 4 carried · tap one for more`, x + 16 + textWidth('SKILLS'), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
       const per = Math.max(1, Math.floor((w - 20 + 4)/34)), TIERC = {M: '#6aa0ff', L: '#ff9a3a', A: '#f0e0a0'};
       const tiles = list => { const rowsN = Math.ceil(list.length/per);
         B.push({h: rowsN*46 + 2, draw: by => list.forEach((S, i) => { const sx = x + 10 + (i % per)*34, sy = by + Math.floor(i/per)*46, kn = K[S.id], on = Ld.includes(S.id);
@@ -599,18 +595,40 @@ export class Hud {
         if (kn) for (let r = 0; r < 5; r++){ g.fillStyle = r < K[S.id] ? (on ? GOLD : DIM) : '#2c2839'; g.fillRect(sx + 1 + r*6, sy + 34, 4, 3); }   // rank pips, 1 to 5
         else T(g, S.tier ? ({M: 'TOME', L: 'DEED', A: 'LV 100'})[S.tier] : S.lv ? `LV ${S.lv}` : 'BOOK', sx + 15, sy + 33, FAINT, 'center');
         if (m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx - 1.5, sy - 1.5, 33, 33); }
-        this.hits.push({x: sx - 2, y: sy - 2, w: 34, h: 42, fn: () => { if (m.skill === S.id && kn){ const r = toggleSkill(hh, S.id, G); this.onGuild && this.onGuild(); this.note = {text: r === 'off' ? `${n} sets ${S.name} aside.` : r === 'swap' ? `${n} carries ${S.name} in place of another skill.` : `${n} carries ${S.name}.`, t: 0}; } m.skill = S.id; }}); })}); };
+        this.hits.push({x: sx - 2, y: sy - 2, w: 34, h: 42, fn: () => { m.skill = S.id; m.pop = {k: 'skill', id: S.id}; }}); })}); };
       tiles(all.filter(z => !z.tier));
-      B.push({h: 14, draw: by => { T(g, 'RARE SKILLS', x + 10, by + 3, GOLD); T(g, 'mastery, legendary, ascended', x + 16 + textWidth('RARE SKILLS'), by + 3, FAINT); }});
-      tiles(all.filter(z => z.tier));
-      const S = skillOf(m.skill); if (S){ const kn = K[S.id], on = Ld.includes(S.id);
-        const how = S.tier === 'M' ? `from a mastery tome, read at level ${S.lv} or more` : S.tier === 'L' ? `a deed from level 50: ${DEED_WORD[S.deed] || S.deed}` : S.tier === 'A' ? 'level 100 and the rite at the Ashgate' : '';
-        const head = S.tier ? `${S.name} (${TIER_WORD[S.tier]}; ${kn ? `rank ${K[S.id]} of 5` : how})` : `${S.name}${kn ? ` (rank ${K[S.id]} of 5)` : S.lv ? ` (learned at level ${S.lv})` : ' (only from a skill book)'}`;
-        B.push(this.tb(g, `${head}: ${S.desc}${kn ? (on ? ' Carried: tap it again to set it down.' : ' Tap it again to carry it.') : ''}`, x + 10, w - 20, DIM, 6)); } }
+      if (all.some(z => z.tier)){ B.push({h: 14, draw: by => { T(g, 'RARE SKILLS', x + 10, by + 3, GOLD); T(g, 'mastery, legendary, ascended', x + 16 + textWidth('RARE SKILLS'), by + 3, FAINT); }});
+        tiles(all.filter(z => z.tier)); }
+    }
     const bonds = Object.entries(G.bonds || {}).filter(([k]) => k.split('|').includes(n)).sort((a, b) => b[1] - a[1]).slice(0, 4);
     if (bonds.length) B.push(this.tb(g, `Close to: ${bonds.map(([k, v]) => `${k.split('|').find(z => z !== n)} (${bondWord(v).toLowerCase()})`).join(', ')}.`, x + 10, w - 20, FAINT, 4));
     this.pagedBlocks(g, 'gh', B, x, y + 12, w, y + h - 8);      // jobs are changed on the Heroes list, not here
+    if (m.pop) this.heroPop(g, m, hh, n, x, y, w, h);
     this.hits.push({x, y, w, h, fn: () => {}});
+  }
+  /* the hero page's brief popup (the user, 30 Oct: one page, more as a popup): a gear slot's piece with the better one
+     waiting in the stash and WEAR, or a skill's words with CARRY or SET DOWN. Tap anywhere else to close it */
+  heroPop(g, m, hh, n, x, y, w, h){
+    const G = this.guild, lv = hh.lv || 1, gear = hh.gear || {}, rows = [], pw = w - 24, px = x + 12; let btn = null;
+    const add = (t, col) => { for (const l of wrap(t, pw - 16)) rows.push([l, col]); };
+    if (m.pop.k === 'slot'){ const sl = m.pop.id, it = gear[sl];
+      let b = null; for (const q of G.stash || []){ if (!canUse(hh.cls, q, lv)) continue; if (!(q.slot === sl || (q.slot === 'ring' && sl === 'ring2'))) continue; if (score(q, hh.cls) > score(it, hh.cls)*1.02 && (!b || score(q, hh.cls) > score(b, hh.cls))) b = q; }
+      if (it){ add(`${it.name}  ·  ${it.power}`, RCOL[it.rar] || CREAM); for (const a of it.affixes || []) add(affixText(a), DIM); } else add(`Nothing worn as ${sl === 'ring2' ? 'a second ring' : sl}.`, FAINT);
+      if (b){ const A0 = heroSheetStats(Object.assign({}, hh, {gear})), A1 = heroSheetStats(Object.assign({}, hh, {gear: Object.assign({}, gear, {[sl]: b})})), d = [];
+        for (const [k, nm] of [['hp', 'health'], ['dmg', 'damage'], ['armour', 'armour'], ['heal', 'healing']]) if (A1[k] != null && A1[k] !== A0[k]) d.push(`${A1[k] > A0[k] ? '+' : ''}${A1[k] - A0[k]}${k === 'armour' ? '%' : ''} ${nm}`);
+        add(`In the stash: ${b.name} (${b.power})${d.length ? `, ${d.join(', ')}` : ''}.`, GREEN);
+        btn = {label: `WEAR ${b.name.toUpperCase()}`, col: GREEN, fn: () => { equipFrom(G, b.uid, n); this.onGuild && this.onGuild(); this.note = {text: `${n} now wears ${the(b.name)}.`, t: 0}; m.pop = null; }}; } }
+    else { const S = skillOf(m.pop.id); if (!S){ m.pop = null; return; } const K = known(hh, G), kn = K[S.id], on = loadout(hh, G).some(z => z.id === S.id);
+      const how = S.tier === 'M' ? `from a mastery tome, read at level ${S.lv} or more` : S.tier === 'L' ? `a deed: ${DEED_WORD[S.deed] || S.deed}` : S.tier === 'A' ? 'level 100 and the rite at the Ashgate' : S.lv ? `learned at level ${S.lv}` : 'only from a skill book';
+      add(`${S.name}${kn ? `  ·  rank ${K[S.id]} of 5` : `  ·  ${how}`}`, S.tier ? GOLD : CREAM); add(S.desc, DIM);
+      if (kn) btn = {label: on ? 'SET IT DOWN' : 'CARRY IT', col: on ? DIM : GOLD, fn: () => { const r = toggleSkill(hh, S.id, G); this.onGuild && this.onGuild(); this.note = {text: r === 'off' ? `${n} sets ${S.name} aside.` : r === 'swap' ? `${n} carries ${S.name} in place of another skill.` : `${n} carries ${S.name}.`, t: 0}; m.pop = null; }}; }
+    const ph = rows.length*10 + 12 + (btn ? 26 : 0), py = y + h - ph - 14;
+    g.fillStyle = 'rgba(7,6,10,.55)'; g.fillRect(x + 2, y + 12, w - 4, h - 14);
+    nine(g, 'slate', px, py, pw, ph, 4); rows.forEach(([l, col], i) => T(g, l, px + 8, py + 6 + i*10, col));
+    const H = [];
+    if (btn){ const bx = px + 8, bw = pw - 16, by = py + rows.length*10 + 10; nine(g, 'plate', bx, by, bw, 20, 4); T(g, fit(btn.label, bw - 8), bx + bw/2, by + 7, btn.col, 'center'); H.push({x: bx, y: by, w: bw, h: 20, fn: btn.fn}); }
+    H.push({x: px, y: py, w: pw, h: ph, fn: () => {}}, {x, y, w, h, fn: () => { m.pop = null; }});
+    this.hits.unshift(...H);
   }
   recruitSheet(g, run, x, y, w, h, closeBtn, para){
     const G = this.guild, save = () => { this.onGuild && this.onGuild(); };
@@ -857,6 +875,7 @@ export class Hud {
       this.minimap(g, run, x + w/2, y + 14, w - 20, mh - 50);
       T(g, `Floor ${run.floorIdx + 1} of ${run.floors}`, x + w/2, y + mh - 14, DIM, 'center');
       this.hits.push({x, y, w, h: mh, fn: () => {}});
+    } else if (m.k === 'place'){ this.placeSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'site'){ this.siteSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'company'){ this.companySheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'ghero'){ this.gheroSheet(g, x, y, w, h, closeBtn, para);
@@ -941,7 +960,7 @@ export class Hud {
     const L = wrap(`The Company is staying in ${P.name}, ${A.hours} hours' walk from the hall. A camp outside the gate costs ${c.setup.toLocaleString('en')} gold to set up and ${c.daily.toLocaleString('en')} a day: rest and mending, a small stash, a travelling smith and a messenger to the hall. It packs up when the Company moves on, or after ${CAMP_TUNE.idle} days unused.`, w - 20);
     return {x, y: y - 1, w, h: 18 + L.length*10 + 26 + 10, L}; }
   campAskCard(g, W, H, y){
-    const Q = this.campAskGeom(W, y); if (!Q) return y; const {x, w, L} = Q;
+    const Q = this.campAskGeom(W, y); if (!Q) return y; const {x, w, L} = Q; this.deciding = true;
     const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, 'A FORWARD CAMP?');
     L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
     const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
@@ -990,7 +1009,7 @@ export class Hud {
 
 
   requestSheet(g, x, y, w, h, closeBtn, para){
-    const G = this.guild, Q = G.realm.request; if (!Q){ this.modal = {k: 'realm'}; return; }
+    const G = this.guild, Q = G.realm.request; if (!Q){ this.modal = {k: 'realm'}; return; } this.deciding = true;
     const ph = 120; panel(g, x, y, w, ph, 'A REQUEST'); closeBtn(); let ly = y + 12;
     g.fillStyle = Q.col; g.fillRect(x + 10, ly, 4, 7); T(g, Q.name, x + 18, ly, GOLD); ly += 13;
     ly = para(Q.text, x + 10, ly, w - 20, CREAM) + 6;
@@ -1201,7 +1220,7 @@ export class Hud {
       const b = M.labels.find(l => l.bubble && l.x*k > -8 && l.x*k < W + 8 && l.y*k > cardB && l.y*k < navY); if (b){ const lines = wrap(b.text, 150), bw = Math.max(...lines.map(l => textWidth(l))) + 10, bh = lines.length*10 + 4, bx = Math.max(4, Math.min(W - bw - 4, Math.round(b.x*k - bw/2))), by = Math.round(b.y*k) - bh;
         if (by > cardB){ g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, bw + 2, bh + 2); g.fillStyle = '#211d2c'; g.fillRect(bx, by, bw, bh); lines.forEach((l, i) => T(g, l, bx + 5, by + 3 + i*10, CREAM)); } }
       for (const h of M.hits){ const hx = h.x*k, hy = h.y*k, hw = h.w*k, hh = h.h*k; if (hy < cardB || hy + hh > navY - fh) continue;
-        this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, fn: () => { if (h.id === 'hall') this.open({k: 'hallmap'}); else if (String(h.id).startsWith('camp:')) this.open({k: 'camp', back: 'realm'}); else if (isSettlement(h.id)) this.open({k: 'town', place: h.id}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }
+        this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, fn: () => { if (String(h.id).startsWith('quest:')) this.open({k: 'place', id: h.place, arc: h.id.slice(6), back: 'realm'}); else if (h.id === 'hall') this.open({k: 'hallmap'}); else if (String(h.id).startsWith('camp:')) this.open({k: 'camp', back: 'realm'}); else if (isSettlement(h.id)) this.open({k: 'place', id: h.id, back: 'realm'}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }
     // the card
     panel(g, 4, y0, cw, ph); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     let ly = y0 + 6; const ri = rankIndex(R.rank), next = RANKS[ri + 1];
@@ -1537,6 +1556,25 @@ export class Hud {
     this.pagedBlocks(g, 'relics', B, x, y + 12, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
+  /* a town or a quest's place, tapped on the realm map (the user, 30 Oct): what it is, the quest that wants it, how far
+     the Company is, and LOOK IN or COMPANY: GO HERE NEXT. A quest at a dungeon site opens the site's own sheet from here */
+  placeSheet(g, x, y, w, h, closeBtn, para){
+    const G = this.guild, m = this.modal, id = m.id, P = placeById(id), S = !P && siteById(id), name = P ? P.name : S ? S.name : placeName(id), T0 = G.realm.trip;
+    panel(g, x, y, w, h, name.toUpperCase()); closeBtn(); let ly = y + 12;
+    if (P) ly = para(`${({capital: 'A capital', port: 'A port', town: 'A town', village: 'A village', mining: 'A mining town', hold: 'A hold', stilt: 'A fen town', camp: 'A camp', fair: 'A fair'})[P.kind] || 'A place'}${P.region && REGIONS[P.region] ? ' in ' + REGIONS[P.region].name : ''}. ${(P.services || []).map(k => SERVICES[k]).filter(Boolean).slice(0, 6).join(', ')}.`, x + 10, ly, w - 20, DIM) + 4;
+    const Q = m.arc ? journal(G).open.find(a => a.id === m.arc) : null, here = journal(G).open.filter(a => a.id !== m.arc && arcMarks(G).some(q => q.arc === a.id && q.id === id));
+    if (Q){ T(g, KIND_WORD[Q.kind] || 'A QUEST', x + 10, ly, GOLD); ly += 10; ly = para(`${Q.title}: ${Q.now}`, x + 10, ly, w - 20, CREAM) + 4; }
+    for (const a of here) ly = para(`Also here: ${a.title}.`, x + 10, ly, w - 20, FAINT) + 2;
+    const at = companyPlace(G);
+    if (at === id) ly = para('The Company is here now.', x + 10, ly, w - 20, GREEN) + 4;
+    else { const from = at || (T0 && (T0.dest || T0.site)) || 'hall', hrs = legHours(G, pathBetween(from, id, G)); ly = para(`About ${Math.max(1, Math.round(hrs))} hours from the Company${at ? '' : ' (once it is done where it is going)'}.`, x + 10, ly, w - 20, DIM) + 4; }
+    const N = nextStop(G), on = N && N.place === id, bw = Math.min(170, w - 20), bx = Math.round(x + w/2 - bw/2); ly += 4;
+    if (at !== id){ this.button(g, bx, ly, bw, on ? 'NEXT STOP: CANCEL' : 'COMPANY: GO HERE NEXT', null, on ? GREEN : GOLD);
+      this.hits[this.hits.length - 1].fn = () => { if (!on && !setNext(G, id)){ this.note = {text: 'The Company can\'t go there yet.', t: 0}; return; } if (on) setNext(G, null); this.onGuild && this.onGuild(); this.note = {text: on ? 'The Steward chooses the Company\'s next stop again.' : `The Company goes to ${name} next${T0 && T0.phase === 'delve' ? ', once out of the dungeon' : ''}.`, t: 0}; }; ly += 26; }
+    if (P){ this.button(g, bx, ly, bw, 'LOOK IN', null, DIM); this.hits[this.hits.length - 1].fn = () => this.open({k: 'town', place: id}); ly += 26; }
+    else if (S){ this.button(g, bx, ly, bw, 'THE SITE', null, DIM); this.hits[this.hits.length - 1].fn = () => this.open({k: 'site', id, back: 'realm'}); ly += 26; }
+    this.hits.push({x, y, w, h, fn: () => {}});
+  }
   siteSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, s = siteById(this.modal.id), st = G.realm.sites[s.id] || {}, Gr = GRADES[s.grade], rum = st.state === 'rumour', T0 = G.realm.trip;
     const LX = 10 + textWidth('BEST DROP') + 8, ph = Math.min(h, rum ? 70 : 92 + (s.dyn ? 24 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
@@ -1577,7 +1615,12 @@ export class Hud {
     const won = Rp.log.filter(e => e.won).length; let ly = y + 12;
     ly = para(`Away ${Rp.hours < 1 ? Math.round(Rp.hours*60) + ' minutes' : Rp.hours.toFixed(1) + ' hours'}  ·  ${Rp.days} in-game day${Rp.days === 1 ? '' : 's'}`, x + 10, ly, w - 40, GOLD) + 2;
     if (Rp.lived && Rp.lived < Rp.hours - .05) ly = para(`The realm lived ${Rp.lived.toFixed(1)} of those hours: time away slows after 8 hours, and again after 2 days.`, x + 10, ly, w - 20, FAINT) + 2;
-    ly = para(`${Rp.log.length} contract${Rp.log.length === 1 ? '' : 's'}, ${won} cleared  ·  +${Rp.gold.toLocaleString('en')} gold  ·  +${Rp.renown.toLocaleString('en')} renown${Rp.rank ? `  ·  now rank ${Rp.rank}` : ''}`, x + 10, ly, w - 20, CREAM) + 4;
+    ly = para(`${Rp.log.length} contract${Rp.log.length === 1 ? '' : 's'}, ${won} cleared  ·  ${Rp.renown >= 0 ? '+' : '-'}${Math.abs(Rp.renown).toLocaleString('en')} renown${Rp.rank ? `  ·  now rank ${Rp.rank}` : ''}`, x + 10, ly, w - 20, CREAM) + 2;
+    // the gold in plain words: what came in, what went out and on what, and where the coffers ended (the user, 30 Oct: "+-95 gold" was unclear)
+    { const B = Rp.books, m = v => Math.round(Math.abs(v)).toLocaleString('en'), top = side => Object.entries((B || {})[side] || {}).filter(([, v]) => Math.round(v) > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => (side === 'i' ? IN_KINDS : OUT_KINDS)[k].toLowerCase()).join(' and ');
+      const net = Rp.gold, end = net > 0 ? `The coffers are ${m(net)} gold up.` : net < 0 ? `The coffers are ${m(net)} gold down.` : 'The coffers are where they were.';
+      const txt = B && (B.inT || B.outT) ? `Gold: ${m(B.inT)} came in${B.inT ? ` (${top('i')})` : ''}, ${m(B.outT)} went out${B.outT ? ` (${top('o')})` : ''}. ${end}` : `Gold: ${end}`;
+      ly = para(txt, x + 10, ly, w - 20, net < 0 ? '#ffb070' : CREAM) + 4; }
     if (Rp.levels.length) ly = para(Rp.levels.map(([n, a, b]) => `${n} ${a} > ${b}`).join('  ·  '), x + 10, ly, w - 20, GREEN) + 4;
     const fallen = Rp.log.flatMap(e => e.fallen || []); if (fallen.length) ly = para(`Lost in Deathmark battles: ${fallen.join(', ')}`, x + 10, ly, w - 20, RED) + 4;
     if (Rp.rooms) ly = para('Building work went on at the hall.', x + 10, ly, w - 20, DIM) + 4;
