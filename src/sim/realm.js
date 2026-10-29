@@ -12,7 +12,14 @@ export const MAX_LV = 100;
 /* XP to go from level L to L + 1 (the plan's curve) */
 export const xpNeed = L => Math.round(100 * Math.pow(L, 1.9) * Math.pow(1.035, L));
 /* how many at-level, three-floor-sized contracts a level should take (tune) */
-export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L);      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
+const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a)/(b - a))); return t*t*(3 - 2*t); };
+/* level 100 in about two and a half months for a casual player (round 1, 28 Oct): the last levels ease a little so the
+   top stays in reach; the end game's three months (round 3) is paced by renown, not levels */
+export const LATE = L => 1 - .35*ss(85, 100, L);
+/* the pace was first measured on the test harness's step counter, which runs about 1.7 times behind the game's own
+   days (contracts move the clock on too); LV_PACE brings it back to the agreed pace in true game days (29 Oct) */
+export const LV_PACE = .55;
+export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L)*LATE(L)*LV_PACE;      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
 /* the expected XP "weight" of a three-floor contract (kills, floors, rooms, caches); measured with tools/xpweight.mjs */
 export const WREF = 330;
 /* XP for one unit of weight earned in a dungeon of level L */
@@ -65,8 +72,10 @@ export const rankIndex = r => RANKS.findIndex(q => q[0] === r);
 /* renown for a finished contract */
 export function renownFor(site, R, first){
   const g = site.grade; let n = 0;
-  if (R.won){ n = 5*g*g; if (first) n *= 3; if (R.flawlessBoss) n *= 1.5; }
-  else n = Math.max(1, Math.round(g*g*.6*(R.floors / site.floors)));
+  // renown grows with the grade as g^1.35, not g² (round 3, 28 Oct: rank S late in a three-month road, thresholds unchanged)
+  const G2 = Math.pow(g, 1.35);
+  if (R.won){ n = 5*G2; if (first) n *= 3; if (R.flawlessBoss) n *= 1.5; }
+  else n = Math.max(1, Math.round(G2*.6*(R.floors / site.floors)));
   n += 2*g*(R.stats && R.stats.lts || 0);
   return Math.round(n);
 }

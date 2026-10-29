@@ -1,0 +1,177 @@
+/* The Steward's hand on the hall (round 3, signed off 28 Oct): "The Steward builds rooms and hires recruits by the
+   Charter's Purse, with gold sinks (hero wages, hall upkeep, repairs) shown on the Guild screen, and a Charter switch
+   to keep building in the player's hands."
+   Once a day (stewardDay, next to the other daily functions): every hero's wage and the hall's upkeep are paid; then,
+   while the Charter lets it (g.charter.stewardBuilds), the Steward starts the next room the Purse wants when the coffers
+   cover it with a reserve to spare, and hires a recruit (at most one a week) when the barracks has a bed and the guild
+   lacks a calling. After each contract (stewardSettle, from settle) the Company's gear is mended for a small fee.
+   Every coin in and out is kept in a week of day books (g.realm.steward.days) for the Guild screen. Nothing here rolls
+   dice, and none of it touches a contract, so replays stay exact. */
+import { ROOMS, projectCost, canAfford, startProject, rosterCap, hire, guildLevel, maxTier } from './hall.js';
+import { powerAt, dayNo, mapReach, rankIndex, gradeOfLevel, roman, RANKS } from './realm.js';
+import { MATERIALS } from './items.js';
+import { guardWage } from './vault.js';
+import { the } from './words.js';
+
+/* the tuning: a hero's wage is about three times a guard's post pay, and grows with the hero's level as the gold found
+   does; a day's upkeep is 0.25% of what the built rooms cost, more as the guild rises (servants, stores and prices at its
+   level: x0.9 at level 1, x1.8 at level 50, x3.6 at level 90); mending is half a percent of each worn piece's power,
+   twice that for a hero who went down */
+export const STEWARD_TUNE = {wage: 40, upkeep: .0025, upRise: 3, repair: .005};
+const feed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
+const money = n => Math.round(n).toLocaleString('en');
+
+export function fixSteward(g){
+  const R = g.realm; if (!R) return null;
+  const S = R.steward || (R.steward = {}), D = {days: [], last: null, hired: -99}; for (const k in D) if (S[k] === undefined) S[k] = D[k];
+  if (g.charter && g.charter.stewardBuilds === undefined) g.charter.stewardBuilds = true;
+  return S;
+}
+/* today's page in the day book */
+function book(g){
+  const S = fixSteward(g), day = dayNo(g); let b = S.days[S.days.length - 1];
+  if (!b || b.day !== day){ const old = S.days.length >= 8 ? S.days[0] : null; if (old){ const T = S.tot || (S.tot = {}); for (const k in old) if (k !== 'day') T[k] = (T[k] || 0) + old[k]; }
+    b = {day, inc: 0, wages: 0, upkeep: 0, repairs: 0, build: 0, hire: 0}; S.days.push(b); if (S.days.length > 8) S.days.splice(0, S.days.length - 8); }
+  return b;
+}
+
+/* ---------------------------------------------------------------- the sinks */
+/* the level the Company works at: the best four heroes */
+const topLevel = g => { const l = Object.values(g.heroes || {}).map(h => h.lv || 1).sort((a, b) => b - a).slice(0, 4); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : 1; };
+/* a hero's daily wage by level (guards are paid their guard wage in vault.js; the Steward tops it up to this) */
+export const heroWage = h => Math.max(2, Math.round(STEWARD_TUNE.wage * powerAt(h.lv || 1) / 720));
+const owed = h => h.duty === 'guard' ? Math.max(0, heroWage(h) - guardWage(h)) : heroWage(h);
+export const wagesDue = g => Object.values(g.heroes || {}).reduce((a, h) => a + owed(h), 0);
+/* the hall's upkeep: 0.25% a day of what every built tier cost, by the level of the guild's best four */
+export function upkeepDue(g){
+  let s = 0; for (const [id, t] of Object.entries(g.rooms || {})) for (let i = 0; i < Math.min(t || 0, maxTier(id)); i++) s += ROOMS[id].cost[i][0];
+  return Math.round(s * STEWARD_TUNE.upkeep * (.6 + STEWARD_TUNE.upRise * powerAt(topLevel(g)) / 720));
+}
+/* what the Steward never spends below: a week of wages and upkeep, and the Company's fares */
+export const reserve = g => Math.round(7 * (wagesDue(g) + upkeepDue(g)) + 150 + 600 * powerAt(guildLevel(g)) / 720);
+
+/* a contract is settled: its gold is income, and the Company's gear goes to be mended (squads mend their own) */
+export function stewardSettle(g, run){
+  if (!g.realm || !run || !run.result) return; const b = book(g);
+  b.inc += Math.max(0, run.result.gold || 0);
+  if (run.squadName) return;
+  let cost = 0;
+  for (const h of run.heroes || []) for (const it of Object.values(h.gear || {})) if (it && it.power) cost += it.power * STEWARD_TUNE.repair * (h.downed ? 2 : 1);
+  cost = Math.min(Math.round(cost), Math.max(0, g.gold)); if (cost > 0){ g.gold -= cost; b.repairs += cost; }
+}
+
+/* ---------------------------------------------------------------- what to build next */
+/* the order each Purse builds in: [room, tier] */
+const ORDER = {
+  Build: [['barracks', 1], ['tavern', 1], ['infirmary', 1], ['yard', 1], ['chapel', 1], ['forge', 1], ['vault', 1], ['barracks', 2], ['tavern', 2], ['archive', 1], ['trophy', 1], ['infirmary', 2], ['yard', 2], ['chapel', 2], ['forge', 2], ['vault', 2],
+    ['barracks', 3], ['archive', 2], ['trophy', 2], ['tavern', 3], ['infirmary', 3], ['yard', 3], ['chapel', 3], ['forge', 3], ['vault', 3], ['archive', 3], ['trophy', 3], ['vault', 4], ['vault', 5]],
+  Arm: [['barracks', 1], ['forge', 1], ['tavern', 1], ['infirmary', 1], ['yard', 1], ['vault', 1], ['barracks', 2], ['forge', 2], ['yard', 2], ['tavern', 2], ['archive', 1], ['infirmary', 2], ['chapel', 1], ['trophy', 1],
+    ['barracks', 3], ['forge', 3], ['yard', 3], ['vault', 2], ['archive', 2], ['infirmary', 3], ['tavern', 3], ['chapel', 2], ['trophy', 2], ['vault', 3], ['archive', 3], ['chapel', 3], ['trophy', 3], ['vault', 4], ['vault', 5]],
+  Save: [['barracks', 1], ['tavern', 1], ['infirmary', 1], ['vault', 1], ['forge', 1], ['yard', 1], ['barracks', 2], ['vault', 2], ['infirmary', 2], ['tavern', 2], ['chapel', 1], ['archive', 1], ['trophy', 1], ['yard', 2], ['forge', 2],
+    ['vault', 3], ['barracks', 3], ['infirmary', 3], ['yard', 3], ['tavern', 3], ['chapel', 2], ['archive', 2], ['trophy', 2], ['forge', 3], ['vault', 4], ['chapel', 3], ['archive', 3], ['trophy', 3], ['vault', 5]]};
+/* how much more than the price the Purse wants in the coffers before it builds */
+const MARGIN = {Build: 1, Arm: 1.5, Save: 3};
+const REACH = [2, 4, 6, 8];
+/* the Map Room gates progression (the grades the guild can find): the grade the guild needs charted now, and soon */
+function mapNeed(g){
+  const ri = rankIndex(g.realm.rank), lv = topLevel(g), ready = RANKS[ri + 1] && (g.realm.renown || 0) >= RANKS[ri + 1][1],     // renown enough for the next rank: its proving clear needs the next grade
+    now = Math.min(8, Math.max(ri + 1 + (ready ? 1 : 0), gradeOfLevel(lv))), soon = Math.min(8, Math.max(ri + 2, gradeOfLevel(lv + 3)));
+  const tier = REACH.findIndex(r => r >= soon);
+  return {urgent: mapReach(g) < Math.min(8, now), tier: tier < 0 ? 3 : tier, grade: soon};
+}
+const raidsThreaten = g => { const R = g.realm.raids || {}, L = R.last; return !!(R.plan || (L && !L.won && dayNo(g) - (L.day || 0) < 10)); };
+/* the Steward's list for today: the next tier of each room the Purse wants, most wanted first */
+export function wishList(g){
+  const purse = (g.charter || {}).purse || 'Arm', rooms = g.rooms || {}, out = [], has = (id, t) => (rooms[id] || 0) >= t;
+  const add = (id, t, why, urgent) => { if (has(id, t) || (rooms[id] || 0) + 1 !== t || t > maxTier(id) || out.some(o => o.room === id) || (g.project && g.project.room === id)) return; out.push({room: id, tier: t, why, urgent: !!urgent}); };
+  const M = mapNeed(g);
+  if (M.urgent) for (let t = (rooms.maproom || 0) + 1; t <= M.tier; t++) add('maproom', t, `the Company has outgrown the charted sites, and the Map Room will chart them up to Grade ${roman(REACH[t])}`, true);
+  if (raidsThreaten(g)) add('vault', (rooms.vault || 0) + 1, 'raiders have their eye on the hall');
+  const basics = has('barracks', 1) && has('infirmary', 1);
+  for (const [id, t] of ORDER[purse] || ORDER.Arm){
+    if (basics && (rooms.maproom || 0) < M.tier) add('maproom', (rooms.maproom || 0) + 1, `so the Company can find contracts up to Grade ${roman(REACH[(rooms.maproom || 0) + 1])}`);
+    if (id === 'trophy' && (g.trophies || []).length < 2) continue;
+    add(id, t, '');
+  }
+  if ((rooms.maproom || 0) < M.tier) add('maproom', (rooms.maproom || 0) + 1, `so the Company can find contracts up to Grade ${roman(REACH[(rooms.maproom || 0) + 1])}`);
+  return out;
+}
+/* salvage is the only source of grave essence and ember shards, and the Arm Purse sells the epics that give them: when the
+   salvage pile is short, the Steward sends to the Greywater merchants for the rest at two and a half times their worth */
+export const MAT_PRICE = {scrap: 25, dust: 60, essence: 150, ember: 375};
+const shortOf = (g, c) => { const o = {}; for (const k in c.mats){ const n = c.mats[k] + (c.extra[k] || 0) - (g.materials[k] || 0); if (n > 0) o[k] = n; } return o; };
+/* what the Steward would start next and what it needs in the coffers first: {room, tier, cost, want, why, urgent, buy} */
+export function stewardPlan(g){
+  if (!g.realm) return null; const purse = (g.charter || {}).purse || 'Arm', res = reserve(g), opts = {materials: purse !== 'Arm' || (g.materials.scrap || 0) > 200};      // Arm keeps salvage for the forge until the pile is large
+  let first = null;
+  for (const w of wishList(g)){
+    const c = projectCost(g, w.room, opts); if (!c) continue;
+    const short = shortOf(g, c), buy = Object.entries(short).reduce((a, [k, n]) => a + n*MAT_PRICE[k], 0), cost = c.gold + buy;
+    const want = res + Math.round(cost * (w.urgent ? Math.min(1.2, MARGIN[purse] || 1.5) : MARGIN[purse] || 1.5));
+    const p = Object.assign({}, w, {cost, gold: c.gold, short, buy, want, opts, ok: g.gold >= want});
+    if (!first) first = p;
+    if (p.ok) return p;
+    if (w.urgent) return p;           // saving up for what the guild needs most
+  }
+  return first;
+}
+
+/* ---------------------------------------------------------------- recruits */
+const GOOD = {vigilant: .25, loyal: .25, strong: .2, brave: .15, cheerful: .15, pious: .1, curious: .1}, BAD = {lazy: -.35, greedy: -.25, grumpy: -.2, superstitious: -.05};
+function pickRecruit(g){
+  const count = c => Object.values(g.heroes).filter(h => h.cls === c).length, n = Object.keys(g.heroes).length;
+  const score = p => { const have = count(p.cls), want = (p.cls === 'knight' || p.cls === 'cleric') ? Math.ceil((n + 1) / 4) + .3 : Math.ceil((n + 1) / 4);
+    let s = (want - have) * .8 + (p.acumen || .5) * 2 - Math.abs((p.lv || 1) - guildLevel(g)) * .03;
+    for (const t of p.traits || []) s += GOOD[t] || BAD[t] || 0; return s; };
+  return (g.recruits || []).map((p, i) => ({p, i, s: score(p)})).sort((a, b) => b.s - a.s)[0] || null;
+}
+
+/* ---------------------------------------------------------------- once a day */
+export function stewardDay(g){
+  const S = fixSteward(g); if (!S) return; const b = book(g), day = dayNo(g);
+  // wages and upkeep come first; a hero left unpaid sulks, an unkept hall waits for better days
+  const unpaid = [];
+  for (const [n, h] of Object.entries(g.heroes)){ const w = owed(h); if (!w) continue; if (g.gold >= w){ g.gold -= w; b.wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .1); } }
+  if (unpaid.length) feed(g, `The coffers could not cover ${unpaid.length === 1 ? unpaid[0] + '\'s wage' : unpaid.length + ' heroes\' wages'} today.`, {bad: true});
+  const up = Math.min(upkeepDue(g), Math.max(0, g.gold)); if (up > 0){ g.gold -= up; b.upkeep += up; }
+  if (!g.charter.stewardBuilds) return;
+  // building
+  if (!g.project){ const p = stewardPlan(g);
+    if (p && p.ok){ const before = g.gold, keep = Object.assign({}, g.materials);
+      g.gold -= p.buy; for (const k in p.short) g.materials[k] = (g.materials[k] || 0) + p.short[k];
+      if (startProject(g, p.room, p.opts) === 'ok'){ const spent = before - g.gold; b.build += spent;
+        const nm = the(ROOMS[p.room].name), lvl = p.room === 'vault' ? ' (level ' + p.tier + ')' : p.tier > 1 ? ' (tier ' + p.tier + ')' : '';
+        const bought = Object.entries(p.short).map(([k, n]) => `${n} ${MATERIALS[k].toLowerCase()}`), list = bought.length > 1 ? bought.slice(0, -1).join(', ') + ' and ' + bought[bought.length - 1] : bought[0];
+        S.last = {day, text: `The Steward began work on ${nm}${lvl}, ${money(spent)} gold${list ? `, with ${list} sent for from Greywater` : ''}${p.why ? ': ' + p.why : ''}.`}; feed(g, S.last.text); }
+      else { g.gold = before; g.materials = keep; } } }
+  // hiring: a bed free, one a week at most, a calling the guild lacks
+  const beds = rosterCap(g) + ((g.perks || {}).barracks || 0), purse = g.charter.purse || 'Arm';
+  if (Object.keys(g.heroes).length < beds && day - S.hired >= 7){ const c = pickRecruit(g);
+    if (c && g.gold >= reserve(g) + c.p.fee * (purse === 'Save' ? 3 : 1)){ const {name, cls, fee} = c.p;
+      if (hire(g, c.i) === 'ok'){ S.hired = day; b.hire += fee; S.lastHire = {day, text: `The Steward hired ${name}, a ${cls}, for ${money(fee)} gold.`}; feed(g, S.lastHire.text); } } }
+}
+
+/* everything since the books began (the balance tools read it) */
+export function allBooks(g){ const S = fixSteward(g), T = Object.assign({}, S.tot || {}); for (const b of S.days) for (const k in b) if (k !== 'day') T[k] = (T[k] || 0) + b[k]; return T; }
+/* the week in the day books, for the Guild screen: income, wages (guards' too), upkeep, repairs, building and hiring */
+export function weekBooks(g){
+  const S = fixSteward(g); if (!S) return null; const day = dayNo(g), W = {inc: 0, wages: 0, upkeep: 0, repairs: 0, build: 0, hire: 0, guards: 0, days: 0};
+  for (const b of S.days) if (day - b.day < 7){ W.days++; for (const k of ['inc', 'wages', 'upkeep', 'repairs', 'build', 'hire']) W[k] += b[k] || 0; }
+  for (const e of ((g.realm.raids || {}).ledger || [])) if (e.text === 'Guard wages' && day - e.day < 7) W.guards -= e.gold || 0;
+  return W;
+}
+
+/* what materials the guild wants now (the logic engine's view, the user 28 Oct: "salvaging unused gear, not always
+   selling, since we have a blacksmith on site"): the next rooms on the Steward's list, and a working stock for the
+   forge that grows with its tier. {scrap, dust, essence, ember}: how many more of each are wanted. */
+export const MAT_STOCK = {scrap: 30, dust: 14, essence: 4, ember: 1};
+export function matNeed(g){
+  const want = {}, purse = (g.charter || {}).purse || 'Arm', ft = (g.rooms || {}).forge || 0;
+  for (const k in MAT_STOCK) want[k] = MAT_STOCK[k]*(1 + ft);
+  for (const w of wishList(g).slice(0, 2)){ const c = projectCost(g, w.room, {materials: true}); if (!c) continue; for (const k in c.mats) want[k] = Math.max(want[k] || 0, (c.mats[k] || 0) + (c.extra[k] || 0) + (k in MAT_STOCK ? MAT_STOCK[k] : 0)); }
+  const out = {}; for (const k in want){ const n = Math.ceil(want[k] - ((g.materials || {})[k] || 0)); if (n > 0) out[k] = n; }
+  return out; }
+/* the player buys materials in Greywater at the price the Steward pays (2.5 times their worth) */
+export function buyMat(g, k, n){
+  const cost = (MAT_PRICE[k] || 0)*n; if (!cost) return 'none'; if (g.gold < cost) return 'gold';
+  g.gold -= cost; g.materials[k] = (g.materials[k] || 0) + n; return 'ok'; }

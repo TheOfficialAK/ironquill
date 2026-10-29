@@ -36,7 +36,8 @@ export function contractOpts(g, site, entK){
   // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
   const T = g.realm.trip, seed = T && T.site === site.id && T.seed != null ? T.seed : visitSeed(g, site, E.k), ros = directorRoster(g, site, seed);
   return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
-    monsters: {list: ros.list, champ: championSpec(g, ros)}, weather: visitWeather(g, site, seed)};
+    monsters: {list: ros.list, champ: championSpec(g, ros)}, weather: visitWeather(g, site, seed),
+    temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0)};      // a boss that saw the party off before is ready for it
 }
 /* what the weather is like underground this visit: the sky's weather felt below, by the site's terrain; seeded by the
    visit. Nothing falls from the sky in a dungeon:
@@ -106,6 +107,9 @@ function standLines(g, T, stand){
 export function tripStep(g){
   const R = g.realm; let T = R.trip;
   if (!T || T.phase === 'home'){
+    // a fair or a camp that packs up while the Company stays there: they pack up with it and move on (found by the
+    // policing engine's long run: the place vanished under them)
+    if (T && T.place && T.place !== 'hall' && !placeById(T.place) && !siteById(T.place) && g.clock < T.readyAt){ T.readyAt = g.clock; const nm = (((g.life || {}).places || {})[T.place] || {}).name; R.feed.push({day: dayNo(g), text: `${nm ? nm.replace(/^./, c => c.toUpperCase()) : 'The camp they were staying at'} packs up around the Company; they pack up too and move on.`}); }
     if (T && g.clock < T.readyAt) return null;
     const place = T ? (T.place || 'hall') : 'hall', C = fixCompany(g);
     ensureClasses(g);

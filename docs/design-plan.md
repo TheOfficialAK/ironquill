@@ -1,6 +1,6 @@
 # Ironquill — Design Plan
 
-_Exported from the Docs artifact https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr on 27 Oct 2026 (rev 82, with the 27 Oct M4 and world-design decisions; later revisions add the 28 Oct decisions, up to rev 98 with the wider world). The artifact is the live version._
+_Exported from the Docs artifact https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr on 27 Oct 2026 (rev 82, with the 27 Oct M4 and world-design decisions; later revisions add the 28 Oct decisions, up to rev 104 with the round 3 sign-offs). The artifact is the live version._
 
 2026-10-24 · @Alastair
 
@@ -677,6 +677,13 @@ Alastair confirmed these on 24 Oct 2026.
 | Ranks and item power | Approved as proposed: renown thresholds F 0, E 150, D 2,500, C 15,000, B 60,000, A 200,000, S 600,000, with the proving clear; item power 720 × 1.025^L − 90, gear up to the hero's level + 5 (28 Oct). |
 | End game requirements | Reachable with time, the Steward steering towards them: the guild at rank S; the Crypt of Ash cleared; top guild (first among all rival guilds by renown for 7 in-game days running); a particular world boss slain (it appears at random, M6); and one more requirement drawn at random for each realm, changing from realm to realm. Legacy marks stay optional boons (28 Oct). |
 | Zoom and motion | Pinch zoom on every view: dungeon, hall and town 1–3×, realm map 1–4× (starts at 2×), each scene keeping its own; smooth while pinching, easing to a crisp whole-pixel step on release; double tap toggles 2×. Sheets slide and fade in, tabs soften in, scenes fade through dark (iq-m5-011, 27 Oct). |
+| Deathmark falls | A hero who falls in a Deathmark battle is gravely wounded, never killed: carried home, out for about a week, with a lasting scar (a trait with an upside and a downside). Nobody is lost for good in a fight (round 3, 28 Oct). |
+| The Steward builds | The Steward builds rooms and hires recruits by the Charter's Purse, with gold sinks (hero wages, hall upkeep, repairs) shown on the Guild screen, and a Charter switch to keep building in the player's hands (round 3, 28 Oct). |
+| End game pace | A casual player (about an hour a day plus time away) reaches the end game in about three months; renown is paced to that, rank thresholds unchanged (round 3, 28 Oct). |
+| Hard but fair | Setbacks cost time, gold, mood and pride and leave marks, but never take a hero or a keepsake for good without a way back (28 Oct). |
+| Deathmark calls | The Steward weighs the odds at the lair door against the Charter's bar; when you are watching, a card asks GO IN / FALL BACK and defaults to its call. Inside, the party tries to fall back when the fight turns, carrying its fallen, but not always successfully (cornered, the boss in the way, the slowest pinned). A retreat costs a share of the loot; the boss heals and remembers them (28 Oct). |
+| Materials and salvage | The Steward buys short materials in Greywater at 2.5× their worth, and so can you. With a smith on site, unused gear is salvaged when the guild needs materials and sold when it doesn't (28 Oct). |
+| Ageing | Dynasty, gentle (after M6): heroes age slowly over years of game time and retire with honours, never dying of age; an heir or apprentice inherits part of their level, a keepsake and the story; founders may stay on as mentors (28 Oct). |
 
 | Decision | Confirmed |
 |---|---|

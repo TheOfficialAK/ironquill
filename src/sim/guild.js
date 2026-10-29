@@ -8,21 +8,23 @@ import { rollBook, gainBook, rareFor, rareDeeds, rollTome } from './skills.js';
 import { relicPower, withRelics, rollRelic, gainRelic } from './relics.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND } from './hall.js';
-import { traitsOf, FOUNDERS, PERSONA } from './people.js';
+import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
 import { entState } from './realm.js';
+import { The } from './words.js';
 import { freshRealm, chart, rankUp, renownFor, siteById, SITES, dayNo, DAY as RDAY, RANKS } from './realm.js';
 import { fixTown, urgentBonus } from './town.js';
 import { fixVault, addTrophy, lockSlots, lockedCount } from './vault.js';
 import { HALL_GROWTH } from './hallgrid.js';
 import { rankIndex } from './realm.js';
 import { fixMonsters, bestiaryBonus, settleMonsters } from './monsters.js';
-import { fixForge, addGems } from './forge.js';
+import { fixForge, addGems, smiths } from './forge.js';
 import { fixHouses, addRep, houseOf, patronBonus } from './houses.js';
 import { fixCult, cultAfterContract } from './cult.js';
 import { nameRivals } from './names.js';
 import { rng, hashSeed } from './rng.js';
 import { PLACES } from './world.js';
 import { placePt } from './company.js';
+import { stewardSettle, matNeed } from './steward.js';
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -31,7 +33,7 @@ const VALUE_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
 export function newGuild(){ return fixGuild(blank()); }
 function blank(){
   return {v: 1, gold: 0, heroes: {}, stash: [], materials: {scrap: 0, dust: 0, essence: 0, ember: 0}, applied: null, nextItem: 1, notes: [],
-    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []}, bonds: {}, memory: [], contracts: 0,
+    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true}, bonds: {}, memory: [], contracts: 0,
     clock: 0, rooms: {}, project: null, recruits: [], perks: {}, realm: null};
 }
 export function fixGuild(g){
@@ -56,7 +58,7 @@ export function fixGuild(g){
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
 export function startOf(g, site, names){
   names = names || chooseParty(g, site);
-  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, books: Object.assign({}, h.books || {}), rare: rareFor(g, h), loadout: (h.loadout || []).slice()}; }) : null;
+  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), books: Object.assign({}, h.books || {}), rare: rareFor(g, h), loadout: (h.loadout || []).slice()}; }) : null;
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
   return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * 100) / 100,
@@ -78,7 +80,9 @@ export function settle(g, run){
     g.heroes[h.name] = Object.assign(was, {cls: h.cls, gear: clone(h.gear), mood: R.moods ? R.moods[h.name] : 0, traits: traitsOf(h), lv: gr.lv, xp: gr.xp, perks: gr.perks.slice(), acumen: was.acumen, duty: was.duty || 'party'});
     // the wounded stay home to mend; the infirmary shortens it
     if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')); }
-  // fallen in a Deathmark battle: gone for good
+  // gravely wounded in a Deathmark battle (round 3: never killed): home for about a week, and a scar for good
+  for (const h of run.heroes) if (h.grave && !h.dead && g.heroes[h.name]) graveWound(g, g.heroes[h.name], h.name, run);
+  // fallen for good (nothing kills a hero any more; kept for old saves)
   for (const h of run.heroes) if (h.dead){ g.memory.push({text: `when we lost ${h.name}`, n: (g.contracts || 0) + 1}); delete g.heroes[h.name]; for (const k of Object.keys(g.bonds)) if (k.split('|').includes(h.name)) delete g.bonds[k]; }
   // time at the hall: bonds settle a little, moods ease halfway back to normal
   if (R.bonds){ g.bonds = clone(R.bonds); for (const k in g.bonds) g.bonds[k] = Math.round(g.bonds[k]*.97*1000)/1000; }
@@ -93,6 +97,7 @@ export function settle(g, run){
   for (const it of run.items) intoStash(g, it);
   g.gold += run.result.gold;
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ g.gold += rg; run.result.gold += rg; }      // the Crown of the Low Kings
+  stewardSettle(g, run);      // the contract's gold in the day books; the Company's gear mended (sim/steward.js)
   settleSite(g, run);
   if (!run.squadName){ lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
   if (!run.squadName) rareDeeds(g, run);      // deeds that open legendary skills
@@ -109,7 +114,13 @@ export function settle(g, run){
 const wanted = (g, it) => Object.values(g.heroes).some(h => canUse(h.cls, it, (h.lv || 1) + 5) && score(it, h.cls) > score(h.gear[slotFor({cls: h.cls, gear: h.gear || {}}, it)], h.cls));
 export function clearStash(g){
   let salvaged = 0, sold = 0, gold = 0;
-  for (const it of g.stash.slice()){ if (it.locked || wanted(g, it)) continue;
+  // with a smith on site (the forge built, or someone at the anvil) the logic engine salvages what yields materials the
+  // guild needs (the next rooms, the forge's working stock) and sells the rest; without one, the old rule by rarity
+  const smith = ((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0, need = smith ? matNeed(g) : null;
+  const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]);      // the richest salvage first
+  for (const it of order){ if (it.locked || wanted(g, it)) continue;
+    if (need){ const y = salvageYield(it), use = Object.keys(y).some(k => (need[k] || 0) > 0);
+      if (use){ const got = salvage(g, it.uid) || {}; for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; } else { gold += sell(g, it.uid); sold++; } continue; }
     if (VALUE_RANK[it.rar] <= (g.charter.purse === 'Save' ? 0 : g.charter.purse === 'Build' ? 3 : 2)){ salvage(g, it.uid); salvaged++; } else { gold += sell(g, it.uid); sold++; } }
   if (salvaged || sold) note(g, `The Steward cleared out what nobody can use: ${salvaged ? `${salvaged} salvaged` : ''}${salvaged && sold ? ', ' : ''}${sold ? `${sold} sold for ${gold} gold` : ''}.`);
 }
@@ -135,6 +146,10 @@ function settleSite(g, run){
   if (run.ropts && run.ropts.ent != null){ const es = entState(g, s, run.ropts.ent); es.last = dayNo(g); if (R.won){ es.clears++; es.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; es.by = null; } }
   if (first) addTrophy(g, s);
   if (R.won){ st.clears++; st.grown = 0; st.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; }
+  // a Deathmark call: turned back at the lair door, or fell back out of the arena (the boss heals, and remembers them)
+  if (R.won) st.remember = 0;
+  else if (R.fellBack){ st.remember = Math.min(3, (st.remember || 0) + 1); RL.feed.push({day: dayNo(g), text: `The party fell back out of the lair at ${s.name}, leaving part of the haul behind. ${run.bossName ? The(run.bossName) : 'Its master'} will be ready for them next time.`, bad: true}); }
+  else if (R.doorBack) RL.feed.push({day: dayNo(g), text: `At the lair door in ${s.name} the Steward judged the odds too long and turned the party back. They watched it from the door, and know it a little better.`});
   // a rival met inside: they remember how it went
   if (run.rival && RL.rivals){ const q = RL.rivals.list.find(z => z.id === run.rival.id); if (q){ const d = run.rival.kind === 'help' ? (R.won ? 10 : 4) : run.rival.kind === 'race' ? -8 : R.won ? 25 : 0; q.stand = Math.max(-100, Math.min(100, q.stand + d));
     if (run.rival.kind === 'rescue' && R.won){ RL.renown += 2*s.grade; RL.feed.push({day: dayNo(g), text: `The guild brought a trapped ${q.name} party out of ${s.name}. They won't forget it.`, good: true}); }
@@ -158,7 +173,7 @@ function settleSite(g, run){
 function settleBeasts(g, run){
   const RL = g.realm; if (!RL || !run.result || !run.result.monsters) return;
   const grade = run.grade || (run.ropts && run.ropts.grade) || 1;
-  settleMonsters(g, run, (text, good, mult) => { const rn = mult ? Math.round(3*grade*grade*mult*(run.renownShare == null ? 1 : run.renownShare)) : 0; if (rn){ RL.renown += rn; run.result.renown = (run.result.renown || 0) + rn; }
+  settleMonsters(g, run, (text, good, mult) => { const rn = mult ? Math.round(3*Math.pow(grade, 1.35)*mult*(run.renownShare == null ? 1 : run.renownShare)) : 0; if (rn){ RL.renown += rn; run.result.renown = (run.result.renown || 0) + rn; }
       RL.feed.push({day: dayNo(g), text: text + (rn ? ` +${rn} renown.` : ''), good: !!good, bad: good === false}); },
     t => { fixVault(g); g.trophies.push({site: 'named:' + t.name, name: t.name, grade: t.grade, day: dayNo(g), named: true, fam: t.fam || null}); });
   const rk0 = RL.rank; rankUp(g); if (RL.rank !== rk0 && HALL_GROWTH[rankIndex(RL.rank)]) RL.feed.push({day: dayNo(g), text: `Rank ${RL.rank}. ${HALL_GROWTH[rankIndex(RL.rank)]}`, good: true});
@@ -172,6 +187,18 @@ export function salvage(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return null;
   const y = salvageYield(g.stash[i]), f = (1 + .25*((g.rooms || {}).forge || 0) + .1*((g.perks || {}).forge || 0)) * (1 + relicPower(g, 'salvage')); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }
   g.stash.splice(i, 1); return y;
+}
+/* a grave wound: out for about a week (the infirmary and the Heart's relic shorten it), a scar chosen from the contract's
+   seed among those the hero does not have, a memory, a line in the feed */
+export const GRAVE_DAYS = 7;
+function graveWound(g, hero, name, run){
+  const days = GRAVE_DAYS*(1 - .1*((g.rooms || {}).infirmary || 0))*(1 - relicPower(g, 'mend'));
+  hero.injuredUntil = (g.clock || 0) + days*DAY; hero.graveUntil = hero.injuredUntil;
+  const have = new Set(hero.scars || []), pool = Object.keys(SCARS).filter(k => !have.has(k)), r = rng(hashSeed('scar', run.seed >>> 0, name));
+  const sc = pool.length ? pool[Math.floor(r()*pool.length)] : null; if (sc) hero.scars = [...(hero.scars || []), sc];
+  const site = siteById(run.site);
+  g.memory.push({text: `when ${name} nearly died in the Deathmark battle${site ? ' at ' + site.name : ''}`, n: (g.contracts || 0) + 1});
+  g.realm.feed.push({day: dayNo(g), text: `${name} fell in the Deathmark battle${site ? ` at ${site.name}` : ''} and was carried out gravely wounded: about ${Math.round(days)} days to mend${sc ? `, and a scar to keep: ${SCARS[sc][0]} (${SCARS[sc][1].replace(/^[^:]*: /, '')})` : ''}.`, bad: true});
 }
 /* who carries a fallen party out, and what it costs: a rival party in the same dungeon (for a share of the haul), the
    guild's own squad at the same site (for nothing), else bearers from the nearest village or town, sent in with litters

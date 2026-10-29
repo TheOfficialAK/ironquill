@@ -29,8 +29,8 @@ export async function measure(opts){
   if (avg(agg.rooms) < 1) out.push(I('steward', `After ${DAYS} days the guild has built ${avg(agg.rooms).toFixed(1)} room tiers on its own; gold sits at ${Math.round(avg(agg.gold)).toLocaleString('en')}.`, where, 'Let the Steward build by the Charter\'s Purse (Build: rooms first; Arm: the forge and the armoury; Save: only what pays for itself), and tell it in the feed. The hall is half the game and it stays a ruin unless the player taps.'));
   if (avg(agg.heroes) <= 4) out.push(I('steward', `After ${DAYS} days the guild still has ${avg(agg.heroes).toFixed(1)} heroes: the Steward never recruits, so there are no squads, guards or smiths.`, where, 'Let the Steward hire a recruit when the barracks has room and the purse allows (one a week at most), choosing callings the guild lacks.'));
   if (avg(agg.gold) > 8000) out.push(I('economy', `Gold piles up: ${Math.round(avg(agg.gold)).toLocaleString('en')} on average at day ${DAYS} with little to spend it on.`, where, 'Add steady sinks that make sense: hero wages by level, hall upkeep by size, gear repairs after contracts, a tithe to the temple for mending, tolls on the roads. Each should be visible on the Guild screen.'));
-  const days = (600000 - avg(agg.renown))/Math.max(1, avg(agg.slope));
-  if (days > 365) out.push(I('end game', `At the current pace rank S (600,000 renown) is about ${Math.round(days).toLocaleString('en')} in-game days away (${(days/72).toFixed(0)} real days at 20 minutes a day); renown is ${Math.round(avg(agg.renown))} at day ${DAYS}, rising ${Math.round(avg(agg.slope))} a day.`, where, 'The user\'s rule: the end game must be reachable by a casual player with time. Either renown should grow with the grade more steeply, or rank S should need less, or later contracts and world bosses should pay renown in proportion; measure again with the Steward building and recruiting.'));
+  // the road to rank S is measured by the long road (longRoad, --full): renown grows faster as the grades rise, so a
+  // straight line from the first weeks says nothing
   // where the Company's hours go
   const idle = agg.idle/Math.max(1, agg.hours); if (idle > .1) out.push(I('pace', `${(idle*100).toFixed(0)}% of the Company's hours are spent waiting with nothing to do.`, where, 'Give waiting time something to show: training at camp, hunting, helping the nearest village (a scene), scouting the next dungeon (better intel).'));
   // what happens and what never does
@@ -41,11 +41,33 @@ export async function measure(opts){
   out.push(I('scenes', `Street events (${street.length}) and town events (${town.length}) are still lines in the feed, not played in the town scenes.`, 'src/sim/events.js', 'Play them inside the town (a brawl in the tavern, a thief running across the square, a fire with a bucket line), as the road events are on the road.'));
   if (agg.arcsDone/N < 1) out.push(I('story', `Story arcs finished in ${DAYS} days: ${(agg.arcsDone/N).toFixed(1)} per guild (${(agg.arcsOn/N).toFixed(1)} open).`, where, 'Quest dungeons (the Events engine\'s step 4) would let arcs end in something worth watching.'));
   // what is lost for good
-  if (agg.deaths) out.push(I('difficulty', `${agg.deaths} heroes died for good in ${agg.contracts} contracts (Deathmark battles).`, where, 'The user wants difficulty without permanent punishment. Proposal for sign-off: a hero who falls in a Deathmark battle is gravely wounded, not dead: carried home, out for a week, with a lasting scar (a trait); or dead, but the temple\'s rite can bring them back within 3 days for a heavy price.'));
+  if (agg.deaths) out.push(F('error', 'difficulty', `${agg.deaths} heroes died for good in ${agg.contracts} contracts. Nobody is lost for good in a fight (the user, 28 Oct: a Deathmark fall is a grave wound and a scar).`, where));
   if (agg.rescues) out.push(I('difficulty', `The whole party went down ${agg.rescues} times in ${agg.contracts} contracts; each time they were carried out (a fee, loot left behind, hours lost).`, where, 'Measured, not a problem. If it happens often at a grade, the Steward should pick easier contracts after a rout.'));
   // facts from the code
   const run = read('src/sim/run.js'); for (const [k, word] of [['torch', 'torches'], ['scroll', 'scrolls'], ['bomb', 'powder bombs'], ['pot_mp', 'mana draughts']]) if (!new RegExp(`supplies\\.${k}\\s*(--|-=)`).test(run)) out.push(I('supplies', `The party packs and finds ${word}, but nothing uses them.`, 'src/sim/run.js', ({torch: 'Light: deep floors are dark; a torch widens sight (the fog of war) and holds off a shade.', scroll: 'A scroll: read once to reveal a floor\'s map, or to break a ward.', bomb: 'A bomb: thrown at a pack of adds or to blast a cracked wall open (a secret room).', pot_mp: 'A mana draught: a caster drinks one to cast a skill again at once.'})[k] + ' Or stop packing them, and drop the line that says they come later.'));
   if (!/\.rite\s*=|rite:\s*true/.test(read('src/sim/skills.js') + read('src/sim/arcs.js') + read('src/sim/guild.js'))) out.push(I('skills', 'Ascended rare skills need the rite at the Ashgate, which nothing ever grants: they can never be learned.', 'src/sim/skills.js', 'Grant the rite at the end of the main story (Act V), or as the reward of a world boss.'));
   if (!/revenge|retake|takeBack/i.test(read('src/sim/vault.js'))) out.push(I('raids', 'Stolen gold and items show a countdown to take them back, but there is no way to take them back: they are lost for good.', 'src/sim/vault.js', 'The revenge raid (M6): within 3 days, send the Company or a squad against the raiders\' hall to recover what they took.'));
-  if (!/endGame|end game|ENDGAME/i.test(read('src/sim/realm.js') + read('src/sim/guild.js') + read('src/sim/arcs.js'))) out.push(I('end game', 'Nothing tracks the end game\'s five requirements (rank S, the Crypt of Ash cleared, top guild by renown 7 days running, the world boss, the random requirement).', 'src/sim', 'Track them, show them on the Guild screen without counts that give away the road (each one ticks when met), and end the realm when all five are met.'));
+  let endSrc = ''; try { endSrc = read('src/sim/endgame.js'); } catch (e) {}
+  if (!/export function endDay/.test(endSrc)) out.push(I('end game', 'Nothing tracks the end game\'s five requirements (rank S, the Crypt of Ash cleared, top guild by renown 7 days running, the world boss, the random requirement).', 'src/sim', 'Track them, show them on the Guild screen without counts that give away the road (each one ticks when met), and end the realm when all five are met.'));
+  return out; }
+
+/* the long road (the user, 28 Oct: a casual player, about an hour a day plus time away, reaches the end game in about
+   three months; renown paced to that, rank thresholds unchanged). One guild, played with no input for years of game
+   time; measured against the casual clock: about 50 in-game days a real day (an hour of play, then time away that
+   slows after 8 hours), so three months is about 4,500 in-game days. */
+export const CASUAL_DAYS_PER_REAL_DAY = 50, END_TARGET = 4500;
+export async function longRoad(opts){
+  const out = [], DAYS = opts.days || 1500, {g, advance, M} = await player(opts.seed || 4100), Re = M.Re, G8 = Re.GRADES[8].lv[0];
+  const at = {}; let lastRank = g.realm.rank;
+  // count real game days (contracts move the clock on as well as the hours stepped through)
+  while (Re.dayNo(g) < DAYS){ advance(Re.HOUR); const d = Re.dayNo(g);
+    if (g.realm.rank !== lastRank){ lastRank = g.realm.rank; at['rank ' + lastRank] = d; }
+    const top = Math.max(...Object.values(g.heroes).map(h => h.lv)); for (const L of [20, 40, 60, G8]) if (top >= L && !at['lv' + L]) at['lv' + L] = d; }
+  const real = d => (d/CASUAL_DAYS_PER_REAL_DAY).toFixed(0) + ' real days', lv = Math.max(...Object.values(g.heroes).map(h => h.lv));
+  const line = Object.entries(at).map(([k, d]) => `${k} on day ${d} (${real(d)})`).join(', '), where = `seed ${opts.seed || 4100}, ${DAYS} days, no player input`;
+  out.push(F('info', 'long road', `${line || 'nothing reached'}; at day ${DAYS}: rank ${g.realm.rank}, renown ${Math.round(g.realm.renown).toLocaleString('en')}, top level ${lv}, gold ${Math.round(g.gold).toLocaleString('en')}.`, where));
+  const sDay = at['rank S'], gDay = at['lv' + G8];
+  if (sDay && sDay < END_TARGET*.6) out.push(I('end game', `Rank S comes on day ${sDay} (${real(sDay)} for a casual player): well before the three months agreed (about ${END_TARGET} in-game days).`, where, 'Slow renown (its pay per contract, squads\' share, quests) so that rank S lands in the last third of the road; the thresholds stay as signed off.'));
+  if (gDay && gDay < END_TARGET*.6) out.push(I('end game', `A hero reaches level ${G8} (Grade VIII, the Crypt of Ash) on day ${gDay} (${real(gDay)}): well before the three months agreed.`, where, 'Slow the XP curve past level 40 so that Grade VIII opens near the end of the road.'));
+  if (!sDay && DAYS >= END_TARGET) out.push(I('end game', `No rank S in ${DAYS} days: the end game is out of reach for a casual player.`, where, 'Renown or the Map Room\'s reach is holding the guild back; see the long-road line above.'));
   return out; }

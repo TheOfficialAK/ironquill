@@ -192,7 +192,14 @@ function applyFx(g, fx, a, st, hero){
   if (fx.heroMood){ const n = (st && st.own) || A.touched; if (n && g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + fx.heroMood); }
   if (fx.stand && st && st.rivalId){ const q = ((R.rivals || {}).list || []).find(x => x.id === st.rivalId); if (q) q.stand = Math.max(-100, (q.stand || 0) + fx.stand); }
   if (fx.touch){ const M = ((g.company || {}).members || []).filter(n => g.heroes[n]); if (M.length && !A.touched){ const r = rng(hashSeed('touched', g.realm.seed)); A.touched = M[Math.floor(r()*M.length)]; } }
-  if (fx.mainDone) A.mainDone = dayNo(g);
+  if (fx.mainDone){ A.mainDone = dayNo(g); riteAt(g); }
+}
+/* the rite at the Ashgate (the Ascended rare skills, sim/skills.js): the Company that shut the gate takes it there; any
+   hero who later stands with the Company in a won fight at the Crypt of Ash takes it too */
+function riteAt(g){
+  const got = [];
+  for (const n of ((g.company || {}).members || [])){ const h = g.heroes[n]; if (!h) continue; h.rare = h.rare || {}; if (!h.rare.rite){ h.rare.rite = dayNo(g); got.push(n); } }
+  if (got.length) feed(g, `At the shut Ashgate, ${got.length > 1 ? got.slice(0, -1).join(', ') + ' and ' + got[got.length - 1] : got[0]} take${got.length > 1 ? '' : 's'} the old rite of the Ascended. At the height of their craft, the rarest skills will open to them.`, {good: true});
 }
 /* move an arc on a step; told already when quiet */
 function advance(g, id, quiet, extra){
@@ -227,7 +234,8 @@ export function arcHour(g, place){
 }
 /* after a Company contract */
 export function arcAfterContract(g, siteId, won){
-  if (!won) return; const A = fixArcs(g); for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (s && s.k === 'clear' && s.site === siteId) advance(g, id); }
+  if (!won) return; const A = fixArcs(g); if (A.mainDone && siteId === 'ash') riteAt(g);
+  for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (s && s.k === 'clear' && s.site === siteId) advance(g, id); }
 }
 /* on the road: an arc's road step in this region, for the event director to tell (sim/events.js) */
 export function arcRoad(g, region){
