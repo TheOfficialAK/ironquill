@@ -102,7 +102,7 @@ const worksAt = (placeId, service) => population(placeId).filter(p => p.work ===
 
 /* ------------------------------------------------------------------ the guild's life record */
 export function fixLife(g){
-  const L = g.life || (g.life = {}), D = {v: 1, place: null, since: 0, acts: {}, log: [], quests: [], qn: 1, npcs: {}, places: {}, news: [], lastDay: -1, stays: 0, tally: {gold: 0, invest: 0, xp: 0, items: 0, renown: 0, quests: 0}};
+  const L = g.life || (g.life = {}), D = {v: 1, place: null, since: 0, acts: {}, log: [], quests: [], qn: 1, npcs: {}, places: {}, news: [], happen: [], lastDay: -1, stays: 0, tally: {gold: 0, invest: 0, xp: 0, items: 0, renown: 0, quests: 0}};
   for (const k in D) if (L[k] === undefined) L[k] = D[k]; return L;
 }
 const placeRec = (L, id) => L.places[id] || (L.places[id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1});

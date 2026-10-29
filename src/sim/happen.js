@@ -1,0 +1,90 @@
+/* Happenings in towns (iq-m5-033): the Events and Quest Engine's street events and a town's event of the day, recorded
+   so the town scene can play them where they happen (view/townstage.js), as the road events are played on the road.
+
+   The user's ask: "Play them inside the town (a brawl in the tavern, a thief running across the square, a fire with a
+   bucket line), as the road events are on the road."
+
+   A record is data only: which event, where (the place, the building it belongs to, the district), when (the hour it
+   starts and how many hours it lasts), who (the hero, for a street event), how it went (luck and, for weighted
+   outcomes, which one), and its line. It takes nothing from the event's own random stream: anything new (the hour a
+   fair opens, which building) comes from its own stream, so no existing result changes.
+
+   PIECES names the set piece each event is played as (fight, chase, fire, crowd, meet, ambient; some depend on how it
+   went), the buildings it belongs to, its hours, and the words on the WATCH chip. Every street and town event must have
+   one (tools/police/data.mjs checks it). */
+import { rng, hashSeed } from './rng.js';
+import { HOUR } from './realm.js';
+
+/* k: the set piece (or {won, lost} by the outcome); svc: the buildings it belongs to, the first the place has (else the
+   square); dur: hours; start: [earliest, latest] hour of the day for a town's event (else it starts when it fires);
+   title: the chip's words, plain English */
+export const PIECES = {
+  // ---- in the street: one of the Company, about an hour
+  'street:purse': {k: 'chase', title: 'a cutpurse'},
+  'street:brawl': {k: 'fight', svc: ['tavern', 'inn'], title: 'a brawl'},
+  'street:rivals': {k: 'meet', svc: ['tavern', 'inn'], title: 'another guild'},
+  'street:child': {k: 'meet', title: 'a lost child'},
+  'street:urchin': {k: 'meet', title: 'an urchin with a rumour'},
+  'street:swindle': {k: 'meet', svc: ['market'], title: 'a shell game'},
+  'street:footman': {k: 'meet', svc: ['manor', 'castle'], title: 'a footman calling'},
+  'street:admirer': {k: 'meet', title: 'an admirer'},
+  'street:bout': {k: 'fight', svc: ['arena', 'barracks', 'tavern'], title: 'a friendly bout'},
+  'street:bucket': {k: 'fire', title: 'a chimney fire'},
+  'street:horse': {k: 'chase', svc: ['market', 'stables'], title: 'a runaway horse'},
+  'street:heckle': {k: 'crowd', svc: ['market'], title: 'a Cult preacher'},
+  'street:bard': {k: 'crowd', svc: ['tavern'], title: 'a bard singing'},
+  'street:debt': {k: 'meet', title: 'a debt collector'},
+  'street:ring': {k: 'meet', svc: ['manor', 'castle', 'market'], title: 'a lost ring'},
+  'street:eel': {k: 'meet', svc: ['market', 'fishmarket', 'bakery'], title: 'fried eel'},
+  'street:apprentice': {k: 'meet', svc: ['smithy', 'armoury', 'forge'], title: "a smith's apprentice"},
+  'street:dice': {k: 'meet', svc: ['tavern', 'inn'], title: 'a dice game'},
+  'street:veteran': {k: 'meet', svc: ['tavern', 'inn'], title: 'an old soldier'},
+  'street:rats': {k: 'meet', svc: ['inn', 'tavern'], title: 'rats in the cellar'},
+  'street:watch': {k: 'fight', title: 'the night watch'},
+  'street:children': {k: 'crowd', title: 'children at play'},
+  'street:sickbed': {k: 'meet', dur: 2, title: 'a sickbed'},
+  'street:insult': {k: {won: 'meet', lost: 'fight'}, svc: ['manor', 'castle'], title: 'a rude lordling'},
+  'street:thief': {k: 'chase', svc: ['market'], title: 'a thief'},
+  // ---- a town's event of the day: anyone may see it, hours long
+  'town:market': {k: 'crowd', svc: ['market'], start: [7, 8], dur: 8, title: 'market day'},
+  'town:tourney': {k: 'crowd', svc: ['arena'], start: [10, 12], dur: 5, title: 'a tournament'},
+  'town:fire': {k: 'fire', start: [6, 21], dur: 2.5, title: 'a fire'},
+  'town:fever': {k: 'ambient', svc: ['temple', 'shrine'], start: [7, 9], dur: 10, title: 'a fever'},
+  'town:procession': {k: 'crowd', svc: ['castle', 'manor'], start: [10, 14], dur: 1.5, title: 'a noble procession'},
+  'town:preacher': {k: 'crowd', svc: ['market'], start: [9, 15], dur: 3, title: 'a Cult preacher'},
+  'town:flood': {k: 'ambient', svc: ['docks'], start: [0, 0], dur: 9, title: 'a flood'},
+  'town:saintsday': {k: 'crowd', svc: ['temple', 'shrine'], start: [8, 9], dur: 11, title: "a saint's day"},
+  'town:execution': {k: 'crowd', svc: ['market'], start: [11, 12], dur: 1.5, title: 'a hanging'},
+  'town:horsefair': {k: 'crowd', svc: ['stables', 'market'], start: [7, 9], dur: 7, title: 'a horse fair'},
+  'town:rats': {k: 'ambient', svc: ['store', 'bakery', 'market'], start: [6, 8], dur: 12, title: 'rats in the grain'},
+  'town:recruiting': {k: 'crowd', svc: ['tavern', 'guild', 'inn'], start: [10, 13], dur: 5, title: 'a guild recruiting'},
+  'town:storm': {k: 'ambient', start: [0, 0], dur: 8, title: 'storm damage'},
+  'town:lanterns': {k: 'crowd', svc: ['docks', 'market'], start: [19, 20], dur: 4, title: 'a lantern festival'},
+  'town:circus': {k: 'crowd', svc: ['market', 'arena'], start: [12, 14], dur: 7, title: 'a travelling circus'},
+  'town:council': {k: 'crowd', svc: ['guild', 'tavern', 'inn'], start: [16, 18], dur: 4, title: 'a town council'}
+};
+/* the set piece a record is played as */
+export const pieceOf = q => { const P = PIECES[q.at + ':' + q.ev]; if (!P) return null; return typeof P.k === 'string' ? P.k : q.luck < 0 ? P.k.lost : P.k.won; };
+/* every set piece an event can be played as (for the policing engine) */
+export const piecesFor = key => { const P = PIECES[key]; return !P ? [] : typeof P.k === 'string' ? [P.k] : [P.k.won, P.k.lost]; };
+
+/* record one happening (called from sim/events.js when a street or town event fires). o: {at, ev, place, P (the place),
+   H (the hour it fired), hero, luck, oi (which weighted outcome), dk (the district's key), d (its name), text, house, rival} */
+export function noteHappen(g, L, o){
+  const P = PIECES[o.at + ':' + o.ev]; if (!P || !o.P) return null;
+  const r = rng(hashSeed('happen', (g.realm && g.realm.seed) || 0, o.H, o.place, o.ev));
+  let h0 = o.H; const dur = P.dur || 1;
+  if (P.start){ const day = Math.floor(o.H/24), [a, b] = P.start; h0 = Math.max(o.H, day*24 + (a === 0 && b === 0 ? o.H % 24 : r.int(a, b))); }
+  const svcs = (P.svc || []).filter(s => (o.P.services || []).includes(s)), svc = svcs.length ? svcs[0] : null;
+  const q = {ev: o.ev, at: o.at, place: o.place, h0, dur, svc, dk: o.dk || null, d: o.d || '', text: o.text || '', v: r.int(0, 9999)};
+  if (o.hero) q.hero = o.hero; if (o.luck) q.luck = o.luck; if (o.oi != null && o.oi >= 0) q.oi = o.oi; if (o.house) q.house = o.house; if (o.rival != null) q.rival = o.rival;
+  const list = L.happen || (L.happen = []); list.push(q); if (list.length > 20) list.splice(0, list.length - 20);
+  return q;
+}
+/* the happenings playing in a place now, by the hall clock (hours, a fraction of one included) */
+export function happenNow(g, place){
+  const L = g && g.life; if (!L || !L.happen) return [];
+  const h = (g.clock || 0)/HOUR; return L.happen.filter(q => q.place === place && h >= q.h0 && h < q.h0 + q.dur);
+}
+/* the chip's words for a happening: "A BRAWL" */
+export const happenTitle = q => ((PIECES[q.at + ':' + q.ev] || {}).title || 'something').toUpperCase();
