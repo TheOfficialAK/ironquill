@@ -248,7 +248,7 @@ export class WorldView {
     // floors, the contact shade where floor meets the back walls, and floor wear (cracks, moss, straw, rugs, stains):
     // in the hall, the towns and the cities these never change, so they are baked once into chunks and stamped each
     // frame (a big city redraws only what moved); dungeons, revealed as they are explored, draw them each frame
-    const FKP = ['if', 'hf', 'pf', 'cf', 'gr', 'sf'];                       // the hall's floors: flagstones, planks, cobbles, grass, sand
+    const FKP = ['if', 'hf', 'pf', 'cf', 'gr', 'sf', , , , 'hf'];                       // the hall's floors: flagstones, planks, cobbles, grass, sand (9: a round market's flags)
     const fp = (c, r) => FKP[d.fk ? d.fk[r*d.W + c] : 0] || 'if';
     // painted: the ground (view/ground.js) is already under these cells; only the stairs' dark steps go on it
     const steps = (g, x, y) => { for (let s = 0; s < 4; s++){ g.fillStyle = `rgba(6,5,8,${.3 + s*.17})`; g.beginPath(); g.moveTo(x - 16 + s*4, y + 8 + s*2); g.lineTo(x + s*4, y + s*2); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16 - s*0); g.closePath(); g.fill(); } };

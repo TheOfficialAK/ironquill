@@ -805,6 +805,13 @@ export const MODELS = {
     else if (k === 1){ for (const [x, y, m] of [[.3, .3, 'canvas'], [.62, .3, 'cloth'], [.32, .64, 'cloth'], [.66, .66, 'canvas']]) sack(x, y, 0, .14, true, m, s); }
     else { sack(.36, .4, 0, .15, false, 'canvas', s); sack(.38, .7, 0, .14, false, 'canvas', s); sack(.72, .38, 0, .13, true, 'cloth', s); s.push(ell(.62, .74, .6, .14, .1, 1.2, 'cream', {noShadow: true, noLine: true})); }
     return {w: 1, h: 1, solids: s}; },
+  // baskets of a market stall's goods, set down behind it (the round market, 30 Oct): apples (0), greens and turnips (1), fish (2)
+  baskets: (v) => { const s = [], k = v % 3, fill = [['apple', 'pumpkin', 'apple'], ['cabbage', 'cabbage', 'pumpkin'], ['fish', 'fish', 'fish']][k];
+    for (const [x, y, r, h, i] of [[.3, .32, .17, 8, 0], [.68, .42, .15, 7, 1], [.42, .7, .16, 7.5, 2]]){
+      s.push(cone(x, y, r*.78, r, 0, h, 'straw', {cut: [cyl(x, y, r*.84, h - 2.2, h + 9, 'straw')]}), cyl(x, y, r + .012, h - 1.1, h, 'oak', {noLine: true}));
+      for (let j = 0; j < 4; j++){ const a = j*1.7 + i, rr = r*.42; s.push(fill[i] === 'fish' ? ell(x + Math.cos(a)*rr*.5, y + Math.sin(a)*rr*.7, h - .5, r*.48, r*.17, 1.3, 'fish') : sph(x + Math.cos(a)*rr, y + Math.sin(a)*rr, h - .3, 2.1, fill[i])); } }
+    s.push(rod([.17, .32, 7.6], [.3, .32, 13.2], .5, 'straw', {noLine: true}), rod([.3, .32, 13.2], [.43, .32, 7.6], .5, 'straw', {noLine: true}));      // the big one's handle
+    return {w: 1, h: 1, solids: s}; },
   crate: (v) => { const s = [], k = v % 3; crate2(.2, .2, 0, .58, .58, 12, s, k === 2 ? 'apple' : null); if (k === 1) crate2(.28, .26, 13, .4, .4, 9, s, null, 'oak'); return {w: 1, h: 1, solids: s}; },
   washline: (v, sd) => { const s = [], C = ['cream', 'blue', 'red', 'ochre', 'cloth', 'green', 'cream'];
     for (const x of [.06, .94]) s.push(box(x - .035, .465, 0, x + .035, .535, 34, 'oak'), box(x - .035, .4, 31, x + .035, .6, 33, 'oak'));

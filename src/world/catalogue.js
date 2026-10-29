@@ -66,7 +66,7 @@ def('walker', 'animal', 'a_hen a_chicken a_dog a_cat a_horse a_horse_b a_horse_c
 const M = (g, list, base) => def('model', g, list, base);
 M('street', 'fountain_grand fountain fountain_small buttercross cross pillory gallows monument statue_small well pump trough noticeboard signpost milestone innsign shrine stonebench lamp lamppost bench stall booth marketcart');
 M('vehicle', 'handcart haywain wagon cartgo');
-M('street', 'crane cargo barrelstack cratestack rainbarrel planter pot barrow firewood woodstack haystack sacks crate washline bollard orecart');
+M('street', 'crane cargo barrelstack cratestack rainbarrel planter pot barrow firewood woodstack haystack sacks crate washline bollard orecart baskets');
 M('home', 'dovecote beehives kennel coop');
 M('building', 'privy shed tower windmill tent lychgate');
 M('wall', 'hedge hedgetall wall_lo wall_post fence paling');

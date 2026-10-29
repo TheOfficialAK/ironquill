@@ -103,8 +103,8 @@ const WATER = ramp(['#183856', '#1c4060', '#24506f', '#2e5f86', '#3a6e94', '#5a8
 const SHALLOW = ramp(['#2e5a72', '#3a6c80', '#4a7e8e', '#6a9aa0', '#8eb4b0']);
 
 /* materials: the floor kinds (sim/scene.js SFK, sim/hallgrid.js FK) and water, a ford and a road */
-const M_STONE = 0, M_FLAG = 1, M_PLANK = 2, M_COBBLE = 3, M_GRASS = 4, M_SAND = 5, M_WATER = 6, M_FORD = 7, M_ROAD = 8;
-const SOFT = [false, false, false, true, true, true, true, true, true];
+const M_STONE = 0, M_FLAG = 1, M_PLANK = 2, M_COBBLE = 3, M_GRASS = 4, M_SAND = 5, M_WATER = 6, M_FORD = 7, M_ROAD = 8, M_RING = 9;
+const SOFT = [false, false, false, true, true, true, true, true, true, false];
 const TREE = {test: isTree}, BUSH = {test: isBush};          // from the World Builder engine's catalogue
 
 /* ------------------------------------------------------------------ what a map gives the painter */
@@ -130,7 +130,7 @@ function info(d){
   for (const o of d.objs || []) if (TREE.test(o.type)){ const w = o.w || 1, h = o.h || 1; add(o.x + w/2 + .35, o.y + h/2 + .1, 1.6 + w*.6, .85); }
   const ford = d.ford ? new Uint8Array(N) : null; if (ford) for (const i of d.ford) ford[i] = 1;
   let seed = 7; for (let i = 0; i < N; i += 7) seed = (Math.imul(seed, 31) + tiles[i] + (d.fk ? d.fk[i] : 0)) | 0; seed = (seed ^ Math.imul(W, 977) ^ Math.imul(H, 1013)) | 0;
-  I = {d, W, H, tiles, fk: d.fk || null, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
+  I = {d, W, H, tiles, fk: d.fk || null, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
   INFO.set(d, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -187,7 +187,7 @@ const CF = new Float32Array(NF*4);
 let Q0 = 0, Q1 = 0, Q2 = 0, Q3 = 0;
 const L = f => CF[f*4]*Q0 + CF[f*4 + 1]*Q1 + CF[f*4 + 2]*Q2 + CF[f*4 + 3]*Q3;
 const GRASS_F = [F_N1, F_N2, F_HUE, F_DRY, F_FP, F_SH, F_FC, F_RL], DIRT_F = [F_DIRT, F_RL], STONE_F = [F_NEAR, F_CORN, F_MOSS, F_STAIN, F_TONE], WOOD_F = [F_NEAR, F_TONE, F_STAIN], COB_F = [F_TONE, F_JNT], WAT_F = [F_WAT];
-const NEEDS = [STONE_F, WOOD_F, WOOD_F, COB_F, GRASS_F, DIRT_F, WAT_F, WAT_F, DIRT_F];
+const NEEDS = [STONE_F, WOOD_F, WOOD_F, COB_F, GRASS_F, DIRT_F, WAT_F, WAT_F, DIRT_F, STONE_F.concat(COB_F)];
 function cornerField(I, f, x, y){ const s = I.seed;
   switch (f){
     case F_N1: return vn(x*.085, y*.085, s + 1);
@@ -278,6 +278,38 @@ function stone(I, wc, wr, X, Y){
   // stains: dark blots that run over several stones, dithered at their edge
   const st = L(F_STAIN) + B4[(Y & 3)*4 + (X & 3)]*.08; if (st > .74) c = scale(c, st > .8 ? .8 : .88);
   if (moss > .7 && edge < .14 && h2(X, Y, s + 41) < .5) c = mix(c, MOSS[2], .45);
+  return c;
+}
+/* a round market (view/citymap.js ROUND): flags laid in rings round its middle, courses of slabs each set off from the
+   next, every few courses a band of darker setts, and at the rim a kerb of dark granite setts on end; past the rim the
+   town's cobbles. Each slab its own tone, lit on the side towards the light and shaded on the other (look C's bevel, as
+   the hall's flags), worn paler where the crowd walks between the stalls and the fountain */
+const KERB = [['#8c8892', '#6e6a76', '#55515c'], ['#86828a', '#69656f', '#4f4c56']].map(ramp), KJ = P('#2e2c32');
+const SETT = [['#a8a29a', '#8e8880', '#726d66'], ['#a29a90', '#878077', '#6c665e']].map(ramp);
+function ring(I, wc, wr, X, Y){
+  const s = I.seed, Pz = I.plaza, dx = wc - Pz.x, dy = wr - Pz.y, rho = Math.hypot(dx, dy), R = Pz.R;
+  if (rho >= R) return cobble(I, wc, wr, X, Y);
+  const th = Math.atan2(dy, dx), ux = rho ? dx/rho : 1, uy = rho ? dy/rho : 0;
+  // which way a stone's offset (radial, along) from its middle faces the light: up and to the left, as the bevels elsewhere
+  const lit = (orad, oalong) => { const ox = orad*ux - oalong*uy, oy = orad*uy + oalong*ux; return (-ox - oy)/(Math.hypot(ox, oy) + 1e-6); };
+  if (rho > R - .42){ // the kerb: setts on end, about two to a cell along the rim
+    const fv = (R - rho)/.42, n = Math.max(8, Math.round(R*Math.PI*2/.5)), ga = (th/(Math.PI*2) + .5)*n, id = Math.floor(ga), fu = ga - id;
+    if (fv < .06 || fv > .93 || fu < .07) return KJ;
+    const T = KERB[Math.floor(h2(id, 3, s + 201)*2)], k = lit((.5 - fv)*.42, (fu - .5)*.5);
+    let c = k > .45 && (fv > .74 || fu < .22) ? T[0] : k < -.45 && (fv < .26 || fu > .8) ? T[2] : T[1];
+    const f = Math.round((1 + (h2(id, 5, s + 202) - .5)*.16 + (L(F_TONE) - .5)*.12)/.04)*.04; return scale(c, f); }
+  // the courses inside it, from the middle out
+  const W0 = .62, rr = R - .42 - rho, n = Math.floor(rr/W0), fv = rr/W0 - n, band = n % 4 === 2;
+  const rmid = R - .42 - (n + .5)*W0, len = band ? .34 : .78, cnt = Math.max(5, Math.round(Math.max(.3, rmid)*Math.PI*2/len));
+  const ga = (th/(Math.PI*2) + .5)*cnt + h2(n, 9, s + 203)*cnt, id = ((Math.floor(ga) % cnt) + cnt) % cnt, fu = ga - Math.floor(ga), ju = .05/len;
+  if (fv < .07 || fu < ju) return h2(X, Y, s + 204) < L(F_MOSS)*.25 ? MOSS[1] : MORTAR;
+  const T = band ? SETT[Math.floor(h2(id, n, s + 205)*2)] : FLAG[Math.floor(h2(id, n, s + 206)*4)], k = lit((fv - .5)*W0, (fu - .5)*len);
+  let c = k > .45 && (fv < .2 || fv > .8 || fu < .18 || fu > .82) ? T[0] : k < -.45 && (fv < .2 || fv > .8 || fu < .18 || fu > .82) ? T[2] : T[1];
+  if (h2(X, Y, s + 207) < .025) c = T[2];                                  // wear and specks
+  // the walk worn pale between the stalls and the middle, the odd slab a shade off, stains
+  const walk = Math.max(0, 1 - Math.abs(rho - R*.5)/(R*.28));
+  let f = 1 + (L(F_TONE) - .5)*.16 + (h2(id, n, s + 208) - .5)*.1 + walk*.05; f = Math.round(f/.04)*.04; c = scale(c, f);
+  if (L(F_STAIN) + B4[(Y & 3)*4 + (X & 3)]*.08 > .79) c = scale(c, .9);
   return c;
 }
 /* which slab of the flags (wc, wr) is on: its id, course and middle (SLAB_*), and where in it (SLAB_FU, SLAB_FV) */
@@ -385,6 +417,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       case M_FLAG: col = flag(I, wc, wr, X, Y); break;
       case M_PLANK: col = plank(I, wc, wr, X, Y); break;
       case M_COBBLE: col = cobble(I, wc, wr, X, Y); break;
+      case M_RING: col = I.plaza ? ring(I, wc, wr, X, Y) : flag(I, wc, wr, X, Y); break;
       case M_WATER: col = water(I, wc, wr, X, Y, false); break;
       case M_FORD: col = water(I, wc, wr, X, Y, true); break;
       default: col = 0; }

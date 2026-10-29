@@ -23,14 +23,28 @@ import { population, lifeNow } from '../sim/life.js';
 import { speak } from '../sim/voices.js';
 import { makeSpec, painted, isPainted } from './buildart.js';
 import { art, artReady, cartArt, cartReady } from './propart.js';
-import { footOf, lightSpec, lightOf, as3d, entry } from '../world/catalogue.js';
+import { footOf, lightSpec, lightOf, as3d, entry, faced, rotsToward, frontOf, DIRS } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { townFlora, scorchedAt, placeState, seasonOf } from '../world/rules.js';
 import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
 import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 
-const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
+const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5, ring: 9};      // ring: a round market's flags, laid in rings (view/ground.js)
+/* the round market (the user, 30 Oct: "yes build the round market too"): the capital and the big port lay their market
+   out as a round plaza instead of a square: flags laid in rings round the centrepiece with a kerb of dark setts at the
+   rim (view/ground.js), the main streets coming in on its four radii and kept clear, the frontage standing back on an
+   octagon (a house across each corner, a lane behind it, never wall to wall), 8 to 12 stalls, booths and market carts on
+   a ring between the centrepiece and the rim, each facing the middle (so every side of them shows round the ring), the
+   goods stacked behind them, benches facing the fountain, lamps round the rim. R: the plaza's radius in cells; m: the
+   cobbled ground between the rim and the frontage at the streets' mouths; ring: the stalls' radius; n: how many stand on
+   it; centre: the centrepiece (a port's market cross stands beside its fountain); odd: the plaza is centred on a cell
+   (an odd centrepiece) rather than on a corner. Everything else in a town stays as it was */
+export const ROUND = {capital: {R: 9, m: 4, ring: 6.9, n: 12, centre: 'fountain_grand', odd: false},
+  port: {R: 8, m: 4, ring: 5.9, n: 10, centre: 'fountain', cross: true, odd: true}};
+/* which places have one: a capital, and a port of the bigger sort (size 4 and up); never a camp, a fair or a place that
+   comes and goes; the market square stays square everywhere else */
+export const roundOf = P => !P || P.dyn ? null : P.kind === 'capital' ? ROUND.capital : P.kind === 'port' && (P.size || 0) >= 4 ? ROUND.port : null;
 const SIZE = {capital: 140, port: 122, mining: 112, hold: 98, stilt: 84, town: 90, village: 58, camp: 40, fair: 40};
 /* the open places laid out by hand ('open'), the castle ('keep'); everything else is a building on a plot */
 const NEED = {market: 'open', arena: 'open', docks: 'open', mine: 'open', board: 'open', stage: 'open', castle: 'keep', fishmarket: 'open', gardens: 'open', cemetery: 'open'};
@@ -107,7 +121,7 @@ export function buildCity(placeId, works){
   const m = kind === 'village' ? 13 : kind === 'town' ? 14 : camp ? 3 : kind === 'stilt' ? 8 : 14, x0 = m + (walled ? 2 : 0), y0 = m + (walled ? 2 : 0);
   let x1 = W - m - (walled ? 2 : 0), y1 = H - m - (walled ? 2 : 0);
   const cliff = kind === 'mining' ? 12 : 0, street = new Uint8Array(W*H);
-  let market = null, midX = Math.floor(W/2) - 1, gateAt = null;
+  let market = null, midX = Math.floor(W/2) - 1, gateAt = null, roundInfo = null;
   const fill = (b, f, isSky) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) open(x, y, f, isSky); };
   const NAMES = {inn: r.shuffle(INN_NAMES.slice()), tavern: r.shuffle(TAV_NAMES.slice())}, count = {};
   const nameFor = s => { const n = (count[s] = (count[s] || 0) + 1); if (P.id === 'town'){ const id = GREYWATER_IDS[s] || s; return {id: n > 1 ? id + '-' + n : id, name: GREYWATER_NAMES[id] || (s === 'market' ? 'Market' : SERVICES[s])}; }
@@ -147,7 +161,10 @@ export function buildCity(placeId, works){
   // the works begun here (src/world/works.js, the Treasury's town works): a work site, then the finished piece, each in
   // its own place, worked out from the place and the works before it
   const workSites = [];
-  if (works && works.length){ const api = {P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK,
+  // a round market's disc and its streets' way in take no works (the Treasury's fountain or statue stands out on its cobbles)
+  const noWork = roundInfo && (() => { const a = new Uint8Array(W*H), [X, Y] = roundInfo.c, q = market; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++){ const dx = x + .5 - X, dy = y + .5 - Y;
+    if (Math.hypot(dx, dy) < roundInfo.R + 1.5 || Math.abs(dx) < roundInfo.hw + .6 || Math.abs(dy) < roundInfo.hw + .6) a[at(x, y)] = 1; } return a; })();
+  if (works && works.length){ const api = {P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork,
       building: (x, y, w, h, svc, o) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 0; } const b = building(x, y, w, h, svc, o);
         if (b && o && o.chapter){ b.name = 'The guild\'s chapter house'; if (b.id && rooms[b.id]) rooms[b.id].name = b.name; b.chapter = true; }
         else if (b && o && o.name){ b.name = o.name; if (b.id && rooms[b.id]) rooms[b.id].name = o.name; } return b; },
@@ -204,6 +221,7 @@ export function buildCity(placeId, works){
   for (const o of objs) if (LOWT.test(o.type) && !o.in && o.w === 1 && o.h === 1){ let ok = true;
     for (const [dx, dy] of [[-1, 0], [0, -1], [-1, -1], [1, -1], [-1, 1]]){ const j = at(o.x + dx, o.y + dy); if (j >= 0 && street[j] && tiles[j] === T.FLOOR && !block[j]) ok = false; } o.low = ok; }
   const d = {W, H, tiles, block, props, deco, decals, sky, fk, wk, traps: [], gates: [], rooms: Object.values(rooms), lastFloor: false, low: objs.filter(o => !o.in), objs};      // (the low ones drawn there, every outdoor one's shadow; objs: the grass is shaded under the trees, view/ground.js)
+  if (roundInfo) d.plaza = {x: roundInfo.c[0], y: roundInfo.c[1], R: roundInfo.R};      // the round market's rings and kerb (view/ground.js)
   // the 3D things that give light (lamps and lamp posts, a wayside shrine's candles, a baker's oven), lit like the lamps (iq-m5-034)
   d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (!ls) continue; const q = {type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z, sched: ls.sched, o};
     if (ls.street && !o.in) q.street = true; d.olights.push(q); }
@@ -249,7 +267,7 @@ export function buildCity(placeId, works){
     let best = null, bd = 1e9; for (const i of cells){ if (!outFree(i)) continue; const x = i % W, y = (i / W) | 0, dd = Math.hypot(x + .5 - cx, y + .5 - cy); if (dd < bd){ bd = dd; best = [x + .5, y + .5]; } }
     if (best) districts[k] = {name: k, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, at: best, n: cells.length}; }
   return {d, rooms, bld, objs, streets, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P,
-    kind, market, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
+    kind, market, round: roundInfo, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
     coops: objs.filter(o => o.type === 'coop').map(o => [o.x + .5, o.y + .5]), kennels: objs.filter(o => o.type === 'kennel').map(o => [o.x + .5, o.y + 1.2])};
 
   /* ================================================================ a planned town (anything that is not a camp) */
@@ -271,7 +289,8 @@ export function buildCity(placeId, works){
     const mark = (x, y, w, h, z) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i >= 0) ZN[i] = z; } };
 
     // ---------------- the square, and the main streets from the gates to it
-    const [sqw, sqh] = SQUARE[kind] || [10, 8], MW = kind === 'capital' ? 4 : stilt || village ? 2 : 3;
+    const RM = roundOf(P), RD = RM ? 2*(RM.R + RM.m) + (RM.odd ? 1 : 0) : 0;      // a round market: its square is the plaza's bounding square
+    const [sqw, sqh] = RM ? [RD, RD] : SQUARE[kind] || [10, 8], MW = kind === 'capital' ? 4 : stilt || village ? 2 : 3;
     const ccx = kind === 'port' ? x0 + (x1 - x0)*.52 : (x0 + x1)/2, ccy = kind === 'mining' ? cy0 + (y1 - cy0)*.52 : (cy0 + y1)/2 + (kind === 'capital' || kind === 'hold' ? 3 : 0);
     const sqx = Math.round(ccx - sqw/2) + r.int(-2, 2), sqy = Math.round(ccy - sqh/2) + r.int(-1, 2);
     market = {x: sqx, y: sqy, w: sqw, h: sqh};
@@ -279,7 +298,10 @@ export function buildCity(placeId, works){
     const qU0 = market.x - (market.y + market.h), qU1 = market.x + market.w - market.y, qV = market.x + market.w + market.y + market.h;
     const band = Rt => !!Rt && Rt.x - Rt.y + Rt.w > qU0 - 2 && Rt.x - (Rt.y + Rt.h) < qU1 + 2 && Rt.x + Rt.y + Rt.w + Rt.h >= qV - 2 && Rt.x + Rt.y < qV + 16;
     const hasCastle = P.services.includes('castle'), castleW = kind === 'capital' ? 26 : 20, castleH = kind === 'capital' ? 19 : 15;
-    const sx = sqx + r.int(2, sqw - MW - 2), nx = hasCastle ? Math.round(sqx + sqw/2 - MW/2) : Math.min(sqx + sqw - MW - 1, Math.max(sqx + 1, sx + r.pick([-4, -3, 3, 4]))), wy = sqy + r.int(1, sqh - MW - 1), ey = Math.min(sqy + sqh - MW - 1, Math.max(sqy + 1, wy + r.pick([-3, -2, 2, 3])));
+    let sx = sqx + r.int(2, sqw - MW - 2), nx = hasCastle ? Math.round(sqx + sqw/2 - MW/2) : Math.min(sqx + sqw - MW - 1, Math.max(sqx + 1, sx + r.pick([-4, -3, 3, 4]))), wy = sqy + r.int(1, sqh - MW - 1), ey = Math.min(sqy + sqh - MW - 1, Math.max(sqy + 1, wy + r.pick([-3, -2, 2, 3])));
+    // a round market's streets come in on its four radii, so each runs straight to the centrepiece
+    const RC = RM ? [sqx + RD/2, sqy + RD/2] : null;
+    if (RM){ sx = nx = Math.round(RC[0] - MW/2); wy = ey = Math.round(RC[1] - MW/2); }
     midX = sx;
     const ox0 = walled ? x0 - 2 : 0, oy0 = walled ? (cliff || y0 - 2) : 0, ox1 = walled ? x1 + 1 : W - 1, oy1 = walled ? y1 + 1 : H - 1;
     // the walls (a port's stop at the quay), corner towers and the gates' towers
@@ -297,6 +319,21 @@ export function buildCity(placeId, works){
     if (hasCastle) carve(nx, cy0 + castleH, MW, sqy - (cy0 + castleH), 3);
     else if (cliff) carve(nx, cy0, MW, sqy - cy0, 3);
     else carve(nx, 0, MW, sqy, 3);
+    // the round market's ground: flags in rings over the disc (its kerb at the rim, view/ground.js), cobbles round it
+    // to the frontage; and the frontage itself on an octagon: a house across each corner, standing well back from the
+    // rim, with a lane round its back that opens onto the plaza at both ends (never wall to wall with the houses on the
+    // sides, which line the plaza's four straight sides by the usual plots)
+    if (RM){ const [X, Y] = RC;
+      for (let y = sqy; y < sqy + RD; y++) for (let x = sqx; x < sqx + RD; x++){ const qx = Math.max(x, Math.min(X, x + 1)), qy = Math.max(y, Math.min(Y, y + 1)); fk[at(x, y)] = Math.hypot(qx - X, qy - Y) < RM.R ? FK.ring : FK.cobble; }
+      const clr = RM.R + 1.6, SIZES = [[6, 5], [5, 6], [7, 4], [4, 7], [5, 5], [6, 4], [4, 6], [5, 4], [4, 5], [4, 4]];
+      for (const [kx, ky] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){
+        const rect = ([w, h]) => ({x: kx < 0 ? sqx : sqx + RD - w, y: ky < 0 ? sqy : sqy + RD - h, w, h});
+        const fit = SIZES.map(rect).filter(b => Math.hypot(Math.max(b.x, Math.min(X, b.x + b.w)) - X, Math.max(b.y, Math.min(Y, b.y + b.h)) - Y) >= clr);
+        if (!fit.length) continue; const top = fit.filter(b => b.w*b.h === Math.max(...fit.map(q => q.w*q.h))), b = top[hashSeed('rmc', P.id, kx, ky) % top.length];
+        for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const i = at(x, y); street[i] = 0; ZN[i] = 0; }
+        const B = building(b.x, b.y, b.w, b.h, 'home', {low: kx > 0 && ky > 0 || band(b)}); if (!B){ for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ street[at(x, y)] = 4; ZN[at(x, y)] = 1; } continue; }
+        mark(b.x, b.y, b.w, b.h, 2); B.round = true;
+        carve(b.x - 1, ky < 0 ? b.y - 1 : b.y + b.h, b.w + 2, 1, 1, null, true); carve(kx < 0 ? b.x - 1 : b.x + b.w, b.y - 1, 1, b.h + 2, 1, null, true); } }
     if (stilt){ // the boardwalks over the fen: only where there is water, and the market platform; the road ends at the landing
       for (let i = 0; i < W*H; i++) if (street[i] && !(i % W >= x0 && i % W < x1 && ((i / W) | 0) >= cy0 && ((i / W) | 0) < y1) && fk[i] === FK.plank && (i % W < x0 - 6 || i % W >= x1 + 6 || ((i / W) | 0) < cy0 - 6)) { water(i % W, (i / W) | 0); street[i] = 0; } }
     // the gates where the main streets meet the walls: towers either side, braziers and the city's flags
@@ -592,7 +629,8 @@ export function buildCity(placeId, works){
 
     // ---------------- the square: its centrepiece, the notice board, stalls round the edges, lamps, benches
     const q = market;
-    if (!village){ const cxm = Math.floor(q.x + q.w/2), cym = Math.floor(q.y + q.h/2);
+    if (RM) roundSquare();
+    else if (!village){ const cxm = Math.floor(q.x + q.w/2), cym = Math.floor(q.y + q.h/2);
       const centre = kind === 'capital' ? ['fountain_grand', 6] : kind === 'port' ? ['fountain', 5] : kind === 'town' || kind === 'mining' ? ['buttercross', 4] : kind === 'stilt' ? ['cross', 2] : ['well', 1];      // sizes from the catalogue's footprints (src/world/rules.js SCALE)
       const c0 = obj(centre[0], cxm - Math.floor(centre[1]/2), cym - Math.floor(centre[1]/2), kind === 'capital' ? hashSeed(P.id) % 2 : 0);
       if (centre[0] === 'well') obj('trough', cxm + 1, cym - 1, 0);
@@ -706,6 +744,86 @@ export function buildCity(placeId, works){
         for (let x = W - 7; x < W - 1; x++) for (let t = 0; t < 2; t++){ open(x, c + t, FK.plank, true); street[at(x, c + t)] = 2; } putOn('f_boat', W - 3, c - 2); putOn('f_boat', W - 4, c + 3);
         openRoom('docks', W - 6, c, 5, 2, 'The jetty');
         if (has('fishmarket')){ nearPut('f_stall_b', W - 9, c - 1, 0, null, 1); nearPut('f_stall_b', W - 9, c + 2, 0, null, 1); const nm2 = nameFor('fishmarket'); rooms[nm2.id] = {id: nm2.id, name: 'Fish stalls', x: W - 9, y: c - 1, w: 1, h: 4, service: 'fishmarket'}; bld.push({svc: 'fishmarket', id: nm2.id, name: 'Fish stalls', x: W - 10, y: c - 1, w: 2, h: 4, ix: W - 10, iy: c - 1, iw: 2, ih: 4, open: true}); } } }
+
+    /* ---------------- the round market's furniture (ROUND): the centrepiece (and a port's market cross), benches
+       round it facing it, the notice board, the ring of stalls, booths and market carts each facing the middle with its
+       goods stacked behind it and room for its trader, lamps round the rim, the square's old landmarks (the pillory,
+       the gallows, the monument) out on the cobbles; the four streets' way in kept clear to the centrepiece. Chosen by
+       hashes and geometry, not the town's stream, so the rest of the town is laid out the same whatever stands here */
+    function roundSquare(){
+      const [X, Y] = RC, R0 = RM.R, hw = MW/2 + .4, Q = market, TAU = Math.PI*2;
+      const onPlaza = (x, y) => { const i = at(x, y); return i >= 0 && street[i] === 4 && sky[i] && tiles[i] === T.FLOOR && !used[i] && !block[i]; };
+      const offWay = (x, y) => { const dx = x + .5 - X, dy = y + .5 - Y; return Math.abs(dx) >= hw && Math.abs(dy) >= hw; };      // off the four streets' way in
+      const clearOf = (x, y, w, h) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (!onPlaza(xx, yy) || !offWay(xx, yy)) return false; return true; };
+      const angDiff = (a, b) => { let d = Math.abs(a - b) % TAU; return d > Math.PI ? TAU - d : d; };
+      const info = roundInfo = {c: [X, Y], R: R0, ring: RM.ring, hw, mw: MW, stalls: [], crier: null, centre: null, cross: null, lamps: 0};
+      // the best free spot for id between radii rMin and rMax, nearest the angle a0
+      const spot = (id, v, rMin, rMax, a0) => { const [w, h] = footOf(id, v); let best = null;
+        for (let y = Q.y; y + h <= Q.y + Q.h; y++) for (let x = Q.x; x + w <= Q.x + Q.w; x++){ const cx = x + w/2, cy = y + h/2, d0 = Math.hypot(cx - X, cy - Y);
+          if (d0 < rMin || d0 > rMax || !clearOf(x, y, w, h) || PL.fits(id, x, y, v)) continue;
+          const s = angDiff(Math.atan2(cy - Y, cx - X), a0) + Math.abs(d0 - (rMin + rMax)/2)*.04; if (!best || s < best.s) best = {x, y, s}; }
+        return best; };
+      const hk = (...a) => hashSeed('rm', P.id, ...a);
+      PL.within({centre: [X, Y], tag: 'round market'}, () => {
+        // the centrepiece in the middle, and a port's market cross on the far side of its fountain (it never hides it)
+        const f = footOf(RM.centre, 0)[0], fr = f/2;
+        info.centre = obj(RM.centre, Math.round(X - fr), Math.round(Y - fr), kind === 'capital' ? hashSeed(P.id) % 2 : 0);
+        const crossA = -Math.PI*3/4;
+        if (RM.cross){ const s = spot('cross', 0, fr + 1.6, fr + 2.6, crossA); if (s) info.cross = obj('cross', s.x, s.y, 0); }
+        // benches round the centrepiece, on its diagonals, each facing it
+        for (let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2; if (info.cross && angDiff(a, crossA) < .5) continue; const s = spot('bench', 0, fr + 1.1, fr + 2, a); if (s) obj('bench', s.x, s.y, 0); }
+        // the notice board by the fountain, turned out to the crowd; the crier stands in front of it
+        if (P.services.includes('board')){ const a = kind === 'capital' ? -Math.PI/2 - .55 : -Math.PI/2 + .55, s = spot('noticeboard', 0, fr + 1.1, fr + 2.4, a);
+          if (s){ const b0 = obj('noticeboard', s.x, s.y, 0, {face: [X + (s.x + .5 - X)*4, Y + (s.y + .5 - Y)*4]}), bx = s.x, by = s.y;
+            if (b0){ const [fx, fy] = DIRS[frontOf('noticeboard', b0.v)]; info.crier = [bx + .5 + fx*.9, by + .5 + fy*.9]; }
+            const nm = nameFor('board'); rooms[nm.id] = {id: nm.id, name: nm.name, x: bx, y: by, w: 1, h: 1, service: 'board'}; bld.push({svc: 'board', id: nm.id, name: nm.name, x: bx - 1, y: by - 1, w: 3, h: 3, ix: bx - 1, iy: by - 1, iw: 3, ih: 3, open: true}); } }
+        // the ring: n pieces in the four quarters between the streets, a walk's width between each, every one facing the
+        // middle; its awning's colour never the same as the one beside it; a port's has its fish
+        const SEQ = kind === 'capital' ? ['stall', 'booth', 'stall', 'marketcart', 'stall', 'booth', 'stall', 'marketcart', 'booth', 'stall', 'stall', 'marketcart']
+          : ['stall', 'booth', 'marketcart', 'stall', 'stall', 'booth', 'marketcart', 'stall', 'booth', 'stall'];
+        const LEN = {stall: 2, booth: 1, marketcart: 2}, LOOK = {0: 0, 1: 1, 2: 2, 4: 3}, per = [0, 0, 0, 0], gap = 1.5;
+        for (let k = 0; k < RM.n; k++) per[k % 4]++;
+        const base = hk('col') % 5; let prevG = -1, firstG = -1, k = 0;
+        const pickG = (type, k, last) => { const fish = kind === 'port' && type === 'stall' && k % 3 === 0; for (let t = 0; t < 10; t++){ const g = fish && t === 0 ? 2 : (base + 2*k + t) % 5;
+            if (type !== 'stall' && g === 3 || g === prevG || last && g === firstG) continue; return g; } return 0; };
+        const placed = [], touches = (x, y, w, h) => placed.some(o => x <= o.x + o.w && o.x <= x + w && y <= o.y + o.h && o.y <= y + h);      // a walk's width between pieces
+        for (let qd = 0; qd < 4; qd++){ const list = []; for (let j = 0; j < per[qd]; j++) list.push(SEQ[k + j]);
+          const arc = list.reduce((s, t) => s + LEN[t], 0) + gap*(list.length - 1), mid = Math.PI/4 + qd*Math.PI/2; let along = -arc/2;
+          for (const type of list){ const len = LEN[type], g = pickG(type, k, k === RM.n - 1), look = type === 'stall' ? g : LOOK[g]; k++; along += len/2;
+            let got = null;
+            for (const [nudge, dr] of [0, .06, -.06, .12, -.12, .18, -.18, .26, -.26, .34, -.34].flatMap(n => [[n, 0], [n, .8], [n, -.5]])){ const a = mid + along/RM.ring + nudge, px = X + Math.cos(a)*(RM.ring + dr), py = Y + Math.sin(a)*(RM.ring + dr);
+              const rot = rotsToward(type, look, X - px, Y - py, [0, 1, 2, 3])[0], v = faced(look, rot), [w, h] = footOf(type, v);
+              for (const [ox, oy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]){ const x = Math.round(px - w/2) + ox, y = Math.round(py - h/2) + oy;
+                if (!clearOf(x, y, w, h) || touches(x, y, w, h) || rotsToward(type, look, X - x - w/2, Y - y - h/2, [0, 1, 2, 3])[0] !== rot) continue;      // as it stands, it still faces the middle best
+                // room behind it for its trader (and its goods), on the plaza
+                const [fx, fy] = DIRS[(frontOf(type, v))], back = []; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const bx = xx - fx, by = yy - fy; if ((bx < x || bx >= x + w || by < y || by >= y + h) && onPlaza(bx, by)) back.push([bx, by]); }
+                if (!back.length) continue;
+                const o = obj(type, x, y, v); if (!o){ continue; } got = {o, back, fx, fy, a}; break; }
+              if (got) break; }
+            along += len/2 + gap;
+            if (!got) continue; prevG = g; if (firstG < 0) firstG = g;
+            const {o, back, fx, fy, a} = got; placed.push(o); o.ring = true;
+            // its trader's place behind the counter (kept clear), its goods beside them
+            const [tx, ty] = back[hk('t', o.x, o.y) % back.length]; used[at(tx, ty)] = 1;
+            const GOODS = [[['baskets', 0], ['crate', 2]], [['sacks', 0], ['baskets', 1]], [['barrelstack', 2], ['baskets', 2]], [['cratestack', 0], ['sacks', 2]], [['sacks', 1], ['barrelstack', 0]]][g];
+            const side = [[tx + fy, ty - fx], [tx - fy, ty + fx]].concat(back.filter(([bx, by]) => bx !== tx || by !== ty));
+            for (const [gx, gy] of side){ if (!clearOf(gx, gy, 1, 1) || placed.some(p => p !== o && gx <= p.x + p.w && p.x <= gx + 1 && gy <= p.y + p.h && p.y <= gy + 1)) continue;
+              const [gt, gv] = GOODS[hk('g', o.x, o.y) % 2], gd = obj(gt, gx, gy, gv); if (gd){ placed.push(gd); break; } }
+            const cx = o.x + o.w/2, cy = o.y + o.h/2, ext = (fx ? o.w : o.h)/2;
+            info.stalls.push({type, look, g, x: o.x, y: o.y, w: o.w, h: o.h, a, front: [cx + fx*(ext + .7), cy + fy*(ext + .7)], back: [tx + .5, ty + .5], o}); } }
+        // lamps round the rim, just past the kerb, off the streets' way in
+        for (let k = 0; k < 8; k++){ const a = Math.PI/8 + k*Math.PI/4, px = X + Math.cos(a)*(R0 + .7), py = Y + Math.sin(a)*(R0 + .7);
+          for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]){ const x = Math.floor(px) + ox, y = Math.floor(py) + oy; if (clearOf(x, y, 1, 1) && put('f_lamp', x, y)){ info.lamps++; break; } } }
+        // the square's old landmarks, out on the cobbles between the rim and the houses
+        const marks = kind === 'capital' ? [['monument', hk('m') % 3, -1.95], ['gallows', 0, -.4], ['pillory', 0, 2.3]] : [['monument', hk('m') % 3, -1.2], ['pillory', 0, 2.3]];
+        for (const [id, v, a0] of marks){ const s = spot(id, v, R0 + 1.4, R0 + RM.m + 2, a0); if (s) obj(id, s.x, s.y, v); }
+      });
+      // the market: the whole plaza, its stalls and its ring
+      const nm = nameFor('market'); rooms[nm.id] = {id: nm.id, name: `${P.name} market`, x: Q.x, y: Q.y, w: Q.w, h: Q.h, service: 'market'};
+      bld.push({svc: 'market', id: nm.id, name: rooms[nm.id].name, x: Q.x, y: Q.y, w: Q.w, h: Q.h, ix: Q.x, iy: Q.y, iw: Q.w, ih: Q.h, open: true, round: true});
+      // straw and the odd stain on the flags, where the stalls stand
+      for (let y = Q.y; y < Q.y + Q.h; y++) for (let x = Q.x; x < Q.x + Q.w; x++){ const dd = Math.hypot(x + .5 - X, y + .5 - Y); if (dd < R0 - .6 && dd > RM.ring - 1.6 && !used[at(x, y)] && hashSeed('rq', P.id, x, y) % 17 === 0) decal(hashSeed('rq2', x, y) % 3 ? 'd_straw' : 'd_stain', x, y); }
+    }
   }
 
   /* a camp (a caravan's or an army's) or a travelling fair: tents round a clearing where two tracks cross, the open
@@ -954,12 +1072,19 @@ export class CityMap {
       const looks = LOOK[p.role] || COMMON, look = looks[(h >>> 3) % looks.length];
       const [x, y] = this.near(work || home) || L.square;
       this.walkers.set(p.id, this.walker(p.id, p.name, [look], x, y, {person: p, role: p.role, work, home, cls: p.cls, wait: (h % 100)/20}));
+      if (work && work.round && L.round && L.round.stalls.length) this.walkers.get(p.id).stall = L.round.stalls[(h >>> 5) % L.round.stalls.length];      // a round market's traders keep their own stalls
     }
     // the extra life
     const E = LIFE[L.kind] || LIFE.town, R = (k) => (hsh(this.place, k) % 1000)/1000;
     const mk = L.market, mcells = []; if (mk) for (let y = mk.y; y < mk.y + mk.h; y++) for (let x = mk.x; x < mk.x + mk.w; x++){ const i = y*d.W + x; if (d.tiles[i] === T.FLOOR && !d.block[i]) mcells.push([x + .5, y + .5]); }
-    this.mcells = mcells;
-    for (let k = 0; k < (mcells.length ? E.crowd : 0); k++){ const [x, y] = mcells[Math.floor(R('c' + k)*mcells.length)]; this.walkers.set('cw' + k, this.walker('cw' + k, '', [COMMON[k % COMMON.length]], x, y, {crowd: true, role: k % 5 === 0 ? 'trader' : 'common', wait: R('w' + k)*6})); }
+    // a round market (buildCity ROUND): the crowd walks the flagged disc; each stall has a place for its trader behind the
+    // counter and one in front of it for a customer (the nearest free ground, should a bench stand there)
+    const RL = L.round, freeAt = (x, y) => { const i = Math.floor(y)*d.W + Math.floor(x); return i >= 0 && i < d.W*d.H && d.tiles[i] === T.FLOOR && !d.block[i]; };
+    this.mcells = RL ? mcells.filter(([x, y]) => Math.hypot(x - RL.c[0], y - RL.c[1]) < RL.R - .4) : mcells;
+    if (RL) for (const s of RL.stalls){ s.stand = freeAt(s.front[0], s.front[1]) ? s.front.slice() : null;
+      if (!s.stand){ let bd = 1e9; for (const c of this.mcells){ const dd = Math.hypot(c[0] - s.front[0], c[1] - s.front[1]); if (dd < bd){ bd = dd; s.stand = c.slice(); } } } }
+    for (let k = 0; k < (this.mcells.length ? E.crowd : 0); k++){ const [x, y] = this.mcells[Math.floor(R('c' + k)*this.mcells.length)]; this.walkers.set('cw' + k, this.walker('cw' + k, '', [COMMON[k % COMMON.length]], x, y, {crowd: true, role: k % 5 === 0 ? 'trader' : 'common', wait: R('w' + k)*6}));
+      if (RL && RL.stalls.length && k % 5 === 0) this.walkers.get('cw' + k).stall = RL.stalls[(k/5) % RL.stalls.length]; }
     const streets = L.streets, sAt = k => streets.length ? streets[Math.floor(R(k)*streets.length)] : L.square;
     const animal = (id, sprite, kind, speed, at) => { const [x, y] = at; const w = this.walker(id, '', [sprite], x, y, {animal: kind, speed, wait: R(id)*8}); w.small = kind !== 'horse'; this.walkers.set(id, w); };
     for (let k = 0; k < E.cats; k++) animal('cat' + k, 'a_cat', 'cat', 1.1, sAt('cat' + k));
@@ -1035,16 +1160,25 @@ export class CityMap {
     if (w.cart){ if (shelter || night) return this.L.gate.slice(); const W0 = this.L.d.W; for (let t = 0; t < 8; t++){ const i = this.wide[Math.floor(Math.random()*this.wide.length)], x = i % W0 + .5, y = Math.floor(i / W0) + .5; if (Math.abs(x - w.x) + Math.abs(y - w.y) > 10) return [x, y]; } return null; }
     if (w.worker){ w.anim.work = null; if (shelter || night) return this.near(r0(taverns) || null); const sp = w.worker.spots; return sp[Math.floor(rnd*sp.length)].slice(); }      // at the work site by day
     if (w.porter){ if (shelter || night) return this.near(r0(taverns) || null); const B = r0(this.goods); return B ? this.doorstep(B) : this.street(w.x, w.y, 30); }
-    if (w.crowd){ if (shelter || night || evening && rnd < .3) return null; return this.mcells.length ? pick(this.mcells).slice() : null; }
+    if (w.crowd){ if (shelter || night || evening && rnd < .3) return null; if (w.stall && !evening) return this.atStall(w.stall); if (this.L.round) return this.shop(w); return this.mcells.length ? pick(this.mcells).slice() : null; }
     if (w.lighter != null){ const lamp = this.nextLamp(w); if (lamp) return [lamp.x + .6, lamp.y + .6]; return night || shelter ? this.near(r0(taverns)) : this.street(w.x, w.y, 20); }
     const role = w.role;
     if (shelter) return this.near(w.work || w.home || r0(taverns));
     if (night) return role === 'guard' ? this.street(w.x, w.y, 30) : evening && rnd < .3 ? this.near(r0(taverns)) : this.near(w.home);
     if (evening) return rnd < .4 ? this.near(r0(taverns)) : rnd < .65 ? this.street(w.x, w.y, 14) : rnd < .8 && this.mcells.length ? pick(this.mcells).slice() : this.near(w.home);
+    if (w.stall && rnd < .85) return this.atStall(w.stall);      // behind the counter of a round market's stall
     if (w.work && w.work.spec){ if (rnd < .4) return this.near(w.work); if (rnd < .7) return this.doorstep(w.work); }
     else if (w.work && rnd < .7) return this.near(w.work);
     return rnd < .45 && this.mcells.length ? pick(this.mcells).slice() : rnd < .6 && this.homes.length ? this.doorstep(r0(this.homes)) : this.street(w.x, w.y, 16);
   }
+  /* a round market: behind a stall's counter (its trader), and the shoppers drifting round the ring, a stall or two on
+     each time, so the crowd circulates rather than milling */
+  atStall(s){ return [s.back[0] + (Math.random() - .5)*.3, s.back[1] + (Math.random() - .5)*.3]; }
+  shop(w){ const RL = this.L.round, S = RL.stalls.filter(s => s.stand);
+    if (S.length && Math.random() < .6){ const a = Math.atan2(w.y - RL.c[1], w.x - RL.c[0]) + .3 + Math.random()*1.1; let best = S[0], bd = 1e9;
+      for (const s of S){ const da = Math.abs(Math.atan2(Math.sin(s.a - a), Math.cos(s.a - a))); if (da < bd){ bd = da; best = s; } }
+      return [best.stand[0] + (Math.random() - .5)*.7, best.stand[1] + (Math.random() - .5)*.7]; }
+    return this.mcells.length ? pick(this.mcells).slice() : null; }
   /* the lamplighter's round: the nearest lamp not lit tonight */
   nextLamp(w){ if (!this.dusk) return null; let best = null, bd = 1e9; for (const p of this.lamps){ if (p.lit === this.day) continue; const dd = Math.abs(p.x - w.x) + Math.abs(p.y - w.y) + (p.claim && p.claim !== w.id ? 40 : 0); if (dd < bd){ bd = dd; best = p; } } if (best) best.claim = w.id; return best; }
   tick(g, dt){

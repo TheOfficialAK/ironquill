@@ -38,7 +38,7 @@ const CLEARABLE = new Set(['nature', 'decor', 'street', 'home', 'wall', 'animal'
 const clearable = t => { const e = entry(t); return !e || (CLEARABLE.has(e.g) && !e.solo && e.k !== 'building'); };
 
 /* place one work on a town's layout. api (view/citymap.js): {P, W, H, at, tiles, sky, street, fk, used, block, props,
-   objs, bld, market, gate, PL (the placer), building(x, y, w, h, svc, opts), furnish(b), FK}. Returns {work, rect, site}
+   objs, bld, market, gate, PL (the placer), building(x, y, w, h, svc, opts), furnish(b), FK, noWork (cells kept from works, or null)}. Returns {work, rect, site}
    (site: still being built, with where its workers stand), or null when the town has no room for it */
 /* where each of a place's works goes, in order, every plot (and the ground round it the site takes) kept from the works
    after it: whether a work is still building or finished never moves the next one */
@@ -60,7 +60,7 @@ export function placeWork(api, w, o){
   const keepOut = new Set(o && o.taken ? o.taken : []); for (const o of api.objs) if (!clearable(o.type)) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) keepOut.add(at(x, y));
   for (const p of api.props) if (!clearable(p.type)) keepOut.add(at(Math.floor(p.x), Math.floor(p.y)));
   const sq = api.market || {x: W/2 - 4, y: H/2 - 4, w: 8, h: 8}, SQ = [sq.x + sq.w/2, sq.y + sq.h/2];
-  const okCell = (x, y, inSquare) => { const i = at(x, y); if (i < 0 || tiles[i] !== 1 || !sky[i] || inBld[i] || keepOut.has(i)) return false; if (inSquare) return true; return !street[i]; };
+  const okCell = (x, y, inSquare) => { const i = at(x, y); if (i < 0 || tiles[i] !== 1 || !sky[i] || inBld[i] || keepOut.has(i) || api.noWork && api.noWork[i]) return false; if (inSquare) return true; return !street[i]; };
   let best = null;
   // a square's work in a place with no square (or no room left in it) stands on open ground near the town's heart
   for (const pass of K.where === 'square' || K.where === 'green' ? [1, 0] : [0]){ if (best) break;

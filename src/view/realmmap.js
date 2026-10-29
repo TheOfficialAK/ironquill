@@ -31,7 +31,7 @@ const P = {
   marsh: ['#34452f', '#43573a', '#566b44', '#6b7f52'], ash: ['#36302c', '#48413b', '#5c544c', '#726960'], rock: ['#4a4652', '#5f5a68', '#7a7484', '#948e9e'],
   snow: ['#bcc6d8', '#d4dbea', '#e8edf6', '#f6f8fc'], sand: ['#a89466', '#c0aa7c', '#d4c092', '#e4d4aa'],
   sea: ['#14304c', '#1a3c5e', '#214a72', '#2a5a86', '#3a6e9a'], river: ['#1d3a58', '#27506e', '#336486', '#5f8fb8'], pool: ['#2a4650', '#33545e', '#3f6470', '#6a92a0'],
-  road: ['#4a3624', '#6a4e32', '#86683f', '#a08254'], cobble: ['#4e4a52', '#66606a', '#7e7884', '#9a94a0'], boards: ['#4a3220', '#6a4a2c', '#8a6238'],
+  road: ['#4a3624', '#6a4e32', '#86683f', '#a08254'], cobble: ['#4e4a52', '#66606a', '#7e7884', '#9a94a0'], plaza: ['#46424c', '#6e6458', '#a8987a', '#bcac8c', '#cebf9f', '#8a8478'], boards: ['#4a3220', '#6a4a2c', '#8a6238'],
   wheat: ['#867234', '#9c8840', '#b49e50', '#c6b064'], crop: ['#3e5a24', '#4e7030', '#61863a', '#76a046'], plough: ['#4a3420', '#5e442a', '#725434', '#86663e'],
   hedge: ['#1e3418', '#2a4620', '#36582a'], bank: '#3e3020', out: '#1a120c'
 };
@@ -192,10 +192,19 @@ function layoutPlaces(seed, biome, keep = []){
       for (let t = 0; t < 8 && wantMill; t++){ const a = r()*Math.PI*2, mx = cx + Math.cos(a)*R*.9, my = cy + Math.sin(a)*R*.9;
         if (free(mx, my, 6, 6, 3)){ foot.push([mx, my, 6, 6]); const m = A.windmill(pl.id.length); add(mx, my, m, mx + my + 12); out.mills.push({x: IX(mx, my) + 3, y: IY(mx, my) - 16 - 3, ph: r()*6}); break; } }
       const ix0 = cx - sq - 18, iy0 = cy + 2; if ((pl.kind === 'village' || pl.kind === 'town') && has('inn') !== false && free(ix0, iy0, 15, 10, 2)){ building(ix0, iy0, 15, 10, 9, 6, {wall: style.wall, roof: 'brown', chimney: true, timber: true, snow}, 99); made++; } }
+    // a round market (view/citymap.js ROUND, src/world/towns.js round): the plaza in little near the town's heart, on dry
+    // ground (clear of the river through Highmoor): flags in rings with its kerb, the fountain in the middle, the stalls
+    // in a ring round it, each turned in
+    if (TS && TS.round){ const pr = sq*1.1, dryC = (x, y) => { for (let k = 0; k <= 12; k++){ const a = k/12*Math.PI*2, rr = k === 12 ? 0 : pr + 2; const b = biome(x + Math.cos(a)*rr, y + Math.sin(a)*rr); if (b === 'water' || b === 'sea') return false; } return true; };
+      let at = null; for (let k = 0; k < 64 && !at; k++){ const a = k*2.39996, rr = k ? 4 + Math.sqrt(k)*4.5 : 0, x = cx + Math.cos(a)*rr, y = cy + Math.sin(a)*rr; if (dryC(x, y)) at = [x, y]; }
+      if (at){ const [px, py] = at; out.pave.push({k: 'plaza', circ: [px, py, pr]}); foot.push([px - pr, py - pr, pr*2, pr*2]);
+        const ce = TS.centre || 'fountain'; out.structs.push({x: px + 2, y: py + 2, s: /fountain/.test(ce) ? A.fountain(ce === 'fountain_grand') : A.marketCross(), d: px + py + 4});
+        const n = Math.max(4, Math.round(pr/4)); for (let k = 0; k < n; k++){ const a = (k + .5)/n*Math.PI*2, sx = px + Math.cos(a)*pr*.7, sy = py + Math.sin(a)*pr*.7; out.structs.push({x: sx, y: sy, s: A.stall(k), d: sx + sy}); }
+        for (let k = 0; k < n; k++){ const a = k/n*Math.PI*2, lx = px + Math.cos(a)*pr*.94, ly = py + Math.sin(a)*pr*.94; out.windows.push([IX(lx, ly), IY(lx, ly) - 4]); } } }      // its lamps round the rim, lit at night like the windows
     // the square's centrepiece, as the town has it: a well, a fountain, a market cross
-    { const ce = TS ? TS.centre : pl.kind === 'village' || pl.kind === 'town' ? 'well' : null; if (ce && biome(cx + 2, cy + 2) !== 'water') out.structs.push({x: cx + 2, y: cy + 2, s: ce === 'well' ? A.well() : /fountain/.test(ce) ? A.fountain(ce === 'fountain_grand') : A.marketCross(), d: cx + cy + 4}); }
+    else { const ce = TS ? TS.centre : pl.kind === 'village' || pl.kind === 'town' ? 'well' : null; if (ce && biome(cx + 2, cy + 2) !== 'water') out.structs.push({x: cx + 2, y: cy + 2, s: ce === 'well' ? A.well() : /fountain/.test(ce) ? A.fountain(ce === 'fountain_grand') : A.marketCross(), d: cx + cy + 4}); }
     // stalls in the square of the bigger places
-    const nSt = TS ? Math.min(8, Math.round(TS.stalls/3)) : R >= 58 ? (pl.kind === 'capital' ? 8 : 4) : 0;
+    const nSt = TS && TS.round ? 0 : TS ? Math.min(8, Math.round(TS.stalls/3)) : R >= 58 ? (pl.kind === 'capital' ? 8 : 4) : 0;
     for (let k = 0; k < nSt; k++){ const a = k/nSt*Math.PI*2 + .3, sx = cx + Math.cos(a)*sq*.6, sy = cy + Math.sin(a)*sq*.6; if (biome(sx, sy) !== 'water' && biome(sx + 6, sy + 4) !== 'water') out.structs.push({x: sx, y: sy, s: A.stall(k), d: sx + sy}); }
     // houses: frontage along every street, then infill; bigger places are denser
     const want = TS ? TS.buildings : {capital: 230, port: 150, mining: 120, hold: 60, stilt: 60, town: 60, village: 14}[pl.kind] || 10;      // as many buildings as the town has
@@ -347,7 +356,10 @@ class World {
       if (rd < rw){ put(i4, RGB.river[rd < rw*.45 ? (t > .72 ? 3 : 1) : 2]); continue; }
       if (rd < rw + 1.6){ put(i4, BANK); continue; }
       // the places: paved streets and squares, boardwalks, the stilt town's water
-      let pv = null; for (const p of pv3){ const bb = p.b; if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; if (p.seg){ const [x1, y1, x2, y2, w] = p.seg; if (segDist(x, y, x1, y1, x2, y2) < w) pv = p.k; } else { const [qx, qy, qr] = p.circ; if (Math.hypot(x - qx, y - qy) < qr) pv = pv && p.k === 'pool' ? pv : p.k; } }
+      let pv = null, pq = null; for (const p of pv3){ const bb = p.b; if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; if (p.seg){ const [x1, y1, x2, y2, w] = p.seg; if (segDist(x, y, x1, y1, x2, y2) < w) pv = p.k; } else { const [qx, qy, qr] = p.circ; if (Math.hypot(x - qx, y - qy) < qr){ pv = pv && p.k === 'pool' ? pv : p.k; if (p.k === 'plaza') pq = p; } } }
+      if (pv === 'plaza' && pq){ // a round market's flags in rings round its middle, a dark kerb at the rim, a band of setts
+        const [qx, qy, qr] = pq.circ, d0 = Math.hypot(x - qx, y - qy), u = (qr - 1.4 - d0)/2.2, rg = Math.floor(u), fu = u - rg, n = Math.max(6, Math.round(Math.max(1, d0)*Math.PI*2/3.2)), ga = (Math.atan2(y - qy, x - qx)/(Math.PI*2) + .5)*n + rg*.5, id = Math.floor(ga), fa = ga - id;
+        put(i4, u < 0 ? RGB.plaza[hsh(Math.floor(x), Math.floor(y), 6) < .3 ? 0 : 5] : fu < .16 || fa < .1 ? RGB.plaza[1] : rg % 4 === 2 ? RGB.plaza[5] : RGB.plaza[2 + Math.floor(hsh(id % n, rg, 7)*3)]); continue; }
       if (pv === 'pool'){ put(i4, RGB.pool[t > .8 ? 3 : t < .5 ? 1 : 2]); continue; }
       if (pv === 'cobble'){ const s = ((Math.floor(x/2.5) + Math.floor(y/2.5)*3) % 4); put(i4, RGB.cobble[hsh(Math.floor(x/2.5), Math.floor(y/2.5), 4) < .15 ? 0 : s < 2 ? 2 : s === 2 ? 1 : 3]); continue; }
       if (pv === 'boards'){ put(i4, RGB.boards[(Math.floor(x/2) + Math.floor(y/2)) % 2 ? 1 : 2]); continue; }

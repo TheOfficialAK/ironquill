@@ -132,6 +132,7 @@ function check(S, C, out, seen){
   for (let a = 0; a < solo.length; a++) for (let b = a + 1; b < solo.length; b++){ const A = solo[a], B = solo[b]; if (A[0] !== B[0]) continue;
     if (A[1] <= B[1] + B[3] && B[1] <= A[1] + A[3] && A[2] <= B[2] + B[4] && B[2] <= A[2] + A[4]) say('warn', `two ${A[0]}s stand side by side at ${A[1]},${A[2]} and ${B[1]},${B[2]}.`); }
   facing(S, C, say);
+  if (view === 'city' && S.L && S.L.round) roundMarket(S, C, say);
   const deco = new Map(); for (const q of d.deco || []) deco.set(q.c + ',' + q.r + q.face, q.type);
   for (const q of d.deco || []){ if (q.type === 'itorch') continue; const nb = q.face === 'L' ? (q.c + 1) + ',' + q.r + q.face : q.c + ',' + (q.r + 1) + q.face; if (deco.get(nb) === q.type) say('warn', `the wall piece ${q.type} is hung twice running at ${q.c},${q.r}.`); }
   return {things, open}; }
@@ -164,11 +165,44 @@ function facing(S, C, say){
     if (back*4 > L.length) say('error', `the ${ctx.tag}: ${back} of its ${L.length} stalls, carts and benches turn their backs on its middle.`, 'Place them within the square (PL.within) so each faces its middle.'); }
   return n; }
 
+/* a round market (view/citymap.js ROUND, the user, 30 Oct: "yes build the round market too"): its centrepiece stands in
+   the middle and is in scale with the plaza; every stall, booth and cart on the ring faces the middle; the four streets'
+   way in is clear from the rim to the centrepiece; the pieces stand a walk apart, each with room behind its counter for
+   its trader; the disc is paved in rings; lamps stand round the rim */
+function roundMarket(S, C, say){
+  const d = S.d, W = d.W, H = d.H, RL = S.L.round, [X, Y] = RL.c, R = RL.R, at = (x, y) => y*W + x, CAT = C.CATALOGUE;
+  const c0 = RL.centre, fw = c0 ? Math.max(c0.w, c0.h) : 0;
+  if (!c0 || Math.hypot(c0.x + c0.w/2 - X, c0.y + c0.h/2 - Y) > 1) say('error', 'the round market has no centrepiece in its middle.', 'view/citymap.js roundSquare');
+  else if (fw/(2*R) < .25 || fw/(2*R) > .45) say('error', `the round market's ${c0.type} spans ${fw} cells of a plaza ${2*R} across: out of scale (a quarter to nearly half of it).`, 'view/citymap.js ROUND');
+  // every piece on the ring faces the middle
+  const ring = (S.objs || []).filter(o => o.ring), n = ring.length;
+  for (const o of ring){ const f = C.frontOf(o.type, o.v), tx = X - (o.x + o.w/2), ty = Y - (o.y + o.h/2), L = Math.hypot(tx, ty) || 1, dot = (C.DIRS[f][0]*tx + C.DIRS[f][1]*ty)/L;
+    if (f == null || dot < .69) say('error', `the round market's ${o.type} at ${o.x},${o.y} does not face the middle (its front ${['+y', '+x', '-y', '-x'][f]}).`, 'Place it within the ring so it turns to the centrepiece (src/world/place.js).'); }
+  if (n < 8 || n > 12) say('warn', `the round market has ${n} stalls, booths and carts on its ring (8 to 12 wanted).`, 'view/citymap.js ROUND');
+  // a walk's width between them, and room behind each counter for its trader
+  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++){ const A = ring[a], B = ring[b]; if (A.x < B.x + B.w && B.x < A.x + A.w && A.y < B.y + B.h && B.y < A.y + A.h) say('error', `the round market's ${A.type} at ${A.x},${A.y} overlaps the ${B.type} at ${B.x},${B.y}.`);
+    else if (A.x <= B.x + B.w && B.x <= A.x + A.w && A.y <= B.y + B.h && B.y <= A.y + A.h) say('warn', `the round market's ${A.type} at ${A.x},${A.y} and ${B.type} at ${B.x},${B.y} stand with no walk between them.`); }
+  for (const s of RL.stalls){ const i = at(Math.floor(s.back[0]), Math.floor(s.back[1])); if (d.tiles[i] !== 1 || d.block[i]) say('warn', `the trader of the ${s.type} at ${s.x},${s.y} has nowhere to stand behind the counter.`); }
+  // never two awnings of one colour side by side round the ring
+  const round = RL.stalls.slice().sort((a, b) => a.a - b.a); for (let k = 0; k < round.length && round.length > 1; k++){ const A = round[k], B = round[(k + 1) % round.length]; if (A.g === B.g) say('warn', `the round market's ${A.type} at ${A.x},${A.y} and ${B.type} at ${B.x},${B.y} beside it are the same colour.`, 'view/citymap.js roundSquare pickG'); }
+  // the streets come in on the four radii: their width kept clear from beyond the rim to the centrepiece
+  const hw = RL.mw/2, shut = new Set();
+  for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let t = fw/2 + .6; t < R + 2; t += .5) for (let p = -hw + .5; p < hw; p += 1){
+    const x = Math.floor(X + ux*t - uy*p), y = Math.floor(Y + uy*t + ux*p); if (x < 0 || y < 0 || x >= W || y >= H) continue; const i = at(x, y);
+    if (d.tiles[i] !== 1 || d.block[i]){ const k = ux + ',' + uy; if (!shut.has(k)){ shut.add(k); say('error', `the round market's way in from the ${uy > 0 ? 'south-west' : uy < 0 ? 'north-east' : ux > 0 ? 'south-east' : 'north-west'} street is blocked at ${x},${y}.`, 'Keep the streets\' radii clear (view/citymap.js roundSquare offWay).'); } } }
+  // paved in rings to the rim, the town's cobbles past it; lamps round the rim
+  let bad = 0; for (let y = Math.floor(Y - R); y < Y + R; y++) for (let x = Math.floor(X - R); x < X + R; x++){ const qx = Math.max(x, Math.min(X, x + 1)), qy = Math.max(y, Math.min(Y, y + 1)); if (Math.hypot(qx - X, qy - Y) < R - .01 && d.tiles[at(x, y)] === 1 && d.fk[at(x, y)] !== 9) bad++; }
+  if (bad) say('error', `${bad} cells of the round market's disc are not paved in its rings.`, 'view/citymap.js (FK.ring)');
+  const lamps = (d.olights || []).concat(d.props.filter(p => p.light)).filter(q => Math.abs(Math.hypot(q.x - X, q.y - Y) - R - .5) < 1.6 && CAT[q.type] && CAT[q.type].light && CAT[q.type].light.street).length;
+  if (lamps < 6) say('warn', `the round market has ${lamps} lamps round its rim (6 or more wanted).`, 'view/citymap.js roundSquare');
+  return n; }
+
 export async function layouts({quick} = {}){
   const out = [], C = await imp('src/world/catalogue.js'), S = await samples(quick), seen = new Set(), stats = {};
   for (const s of S){ const before = out.length; let r; try { r = check(s, C, out, seen); } catch (e){ out.push(F('error', 'police', `World check on ${s.key} failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); continue; }
     (stats[s.view] = stats[s.view] || {n: 0, things: 0, open: 0, bad: 0}); stats[s.view].n++; stats[s.view].things += r.things; stats[s.view].open += r.open; if (out.length > before) stats[s.view].bad++; }
   const PLURAL = {city: 'towns', scene: 'road scenes', dungeon: 'dungeon floors', hall: 'halls'};
+  for (const s of S.filter(q => q.view === 'city' && q.L.round)){ const RL = s.L.round; out.push(F('info', 'world', `${s.key}: a round market ${RL.R*2} cells across round its ${RL.centre ? RL.centre.type : 'middle'}${RL.cross ? ' and market cross' : ''}, ${(s.objs || []).filter(o => o.ring).length} stalls, booths and carts on its ring facing in, ${RL.lamps} lamps round the rim.`, 'view/citymap.js ROUND')); }
   out.push(F('info', 'world', `Checked ${Object.entries(stats).map(([v, q]) => `${q.n} ${PLURAL[v] || v} (${(q.things/q.open*100).toFixed(0)}% of the ground taken)`).join(', ')}.`, 'tools/police/world.mjs'));
   // the map matches the towns (iq-m5-034): the realm map draws each lasting place from src/world/towns.js, which must
   // still agree with the town's own layout; every district the world names has a place in the town

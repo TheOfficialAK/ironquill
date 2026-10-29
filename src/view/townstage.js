@@ -475,13 +475,19 @@ const CROWD = {
     A.kids = kids; A.crowd = kids.slice(); A.centre = [x, y]; A.focus = [x, y]; if (A.hero) S.go(A.hero, x - 1.6, y + 1.6, 1.4);
     A.tick = (dt) => { if ((A.play = (A.play || 1) - dt) <= 0 && !A.over){ A.play = .7 + rnd()*.8; const a = pick(kids), b = pick(kids.filter(k => k !== a)); if (a && b){ S.swing(a, b); if (rnd() < .3){ const p = S.near(a.x + (rnd() - .5)*2, a.y + (rnd() - .5)*2, 1, true); if (p) S.go(a, p[0], p[1], 2.2); } } } };
     S.script(A, lines(S, A, g, [[1, () => S.say(kids[0], `I'm ${hName(A)}! Have at you!`)], [2.2, () => S.say(kids[1], 'You\'re dead! Fall down!')], [2, () => S.say(kids[0], 'Never! The guild never falls!')], [3, 'h', 'Keep your guard higher.'], [2, () => S.say(kids[2], 'It\'s really them! It\'s really them!')], [2.4, () => S.say(kids[0], 'Did I get it right?')], [2.2, 'h', 'Nearly. Very nearly.'], [8, () => { A.over = true; for (const w of [...A.all]) S.release(A, w); }]])); A.ready = true; },
-  market(S, A, g, x, y){ A.focus = [x, y]; A.stalls = [];
-    // a ring of stalls round the crier, each turned to face the middle (the user, 30 Oct: a market seen from all sides),
-    // its trader behind the counter
-    for (let i = 0; i < 4; i++){ const a = i*1.57 + .4, look = ((A.q.v || 0) + i) % 5, v = faced(look, rotToward('stall', look, -Math.cos(a), -Math.sin(a), [0, 1, 2, 3])), [fw, fh] = footOf('stall', v);
+  market(S, A, g, x, y){ A.stalls = [];
+    // a round market (view/citymap.js ROUND) holds market day at its own ring of stalls: the traders come out to them
+    // and stand behind their counters, the crier calls by the fountain, the shoppers go from stall to stall round it
+    const RL = S.c.L.round;
+    if (RL && RL.stalls.length){ if (RL.crier){ x = RL.crier[0]; y = RL.crier[1]; } A.focus = [x, y];
+      for (const s of RL.stalls.filter((q, i) => i % 2 === (A.q.v || 0) % 2).slice(0, 6)){ const from = S.entry(s.back[0], s.back[1], 'shop'), t = S.spawn(A, pick(['tf_merchant', 'tf_farmer', 'tf_fishwife', 'tf_woman_d']), from, {extra: true});
+        t.exit = from.slice(); S.go(t, s.back[0], s.back[1], 1.5); A.stalls.push({o: {on: true}, t, f: (s.stand || s.front).slice()}); } }
+    // elsewhere a ring of stalls goes up round the crier, each turned to face the middle (the user, 30 Oct: a market
+    // seen from all sides), its trader behind the counter
+    else { A.focus = [x, y]; for (let i = 0; i < 4; i++){ const a = i*1.57 + .4, look = ((A.q.v || 0) + i) % 5, v = faced(look, rotToward('stall', look, -Math.cos(a), -Math.sin(a), [0, 1, 2, 3])), [fw, fh] = footOf('stall', v);
       const o = placeProp(S, A, 'stall', v, x + Math.cos(a)*3.2 - (fw - 1)/2, y + Math.sin(a)*3.2 - (fh - 1)/2, fw, fh, 3); if (!o) continue; o.on = false;
       const [bx, by] = DIRS[frontOf('stall', v)], bk = [o.x + o.w/2 - bx*(o.w/2 + .6), o.y + o.h/2 - by*(o.h/2 + .6)];
-      const t = S.spawn(A, pick(['tf_merchant', 'tf_farmer', 'tf_fishwife', 'tf_woman_d']), S.c.L.gate.slice(), {extra: true}); t.exit = S.c.L.gate.slice(); const f = S.near(bk[0], bk[1], 2, true) || bk; S.go(t, f[0], f[1], 1.5); A.stalls.push({o, t, f}); }
+      const t = S.spawn(A, pick(['tf_merchant', 'tf_farmer', 'tf_fishwife', 'tf_woman_d']), S.c.L.gate.slice(), {extra: true}); t.exit = S.c.L.gate.slice(); const f = S.near(bk[0], bk[1], 2, true) || bk; S.go(t, f[0], f[1], 1.5); A.stalls.push({o, t, f}); } }
     gather(S, A, 9, x, y, 2.4); A.cr = S.spawn(A, 'tf_man_c', S.entry(x, y), {extra: true}); S.go(A.cr, x, y, 1.3);
     A.talk = [[() => pick(A.stalls).t, TRADE, 3], [() => pick(A.crowd), MARKET, 2], [() => A.cr, ['Market\'s open! Stalls from three valleys!', 'Fresh from the farms!', 'Mind your purses, good people!'], 1]];
     A.tick = () => { for (const s of A.stalls) if (!s.o.on && S.there(s.t, 1.5)) s.o.on = true;      // a stall goes up when its trader is there
