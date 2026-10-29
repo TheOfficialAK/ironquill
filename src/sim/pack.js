@@ -60,7 +60,8 @@ function wearNow(g, it){
   if (old){ delete old.pinned; stow(g, old); }
   return best.n;
 }
-function stow(g, it){ const P = fixPack(g); if (!it.got) it.got = {at: g.clock || 0, where: companySpot(g), how: 'worn'}; P.items.push(it); }      // a piece taken off far from the hall travels home too
+function stow(g, it){ const P = fixPack(g); if (!it.uid) it.uid = 'i' + (g.nextItem++);      // (gear worn since the start has no id yet: without one the Steward could not sell it at home)
+  if (!it.got) it.got = {at: g.clock || 0, where: companySpot(g), how: 'worn'}; P.items.push(it); }      // a piece taken off far from the hall travels home too
 /* a piece of gear (or a curio, kind 'curio') the Company bought or found away from the hall: worn at once when it is an
    upgrade for someone with the Company, else into the pack. how: 'bought', 'found', 'haul'. Returns who wore it, or null */
 export function packGear(g, it, how, from){

@@ -96,7 +96,7 @@ export async function guilds(opts){
       // the stash keeps only upgrades (the user, 28 Oct): anything new in it must be wanted by someone, or locked
       for (const it of g.stash || []){ if (stashSeen.has(it.uid)) continue; stashSeen.add(it.uid); if (it.locked) continue;
         const want = Object.values(g.heroes).some(hh => It.canUse(hh.cls, it, (hh.lv || 1) + 5) && It.score(it, hh.cls) > It.score((hh.gear || {})[It.slotFor({cls: hh.cls, gear: hh.gear || {}}, it)], hh.cls));
-        if (!want) add('warn', 'stash', `${it.name} went into the stash though nobody would wear it.`, where, 'The stash keeps only upgrades; sell or salvage the rest.'); }
+        if (!want) add('warn', 'stash', `${it.name} went into the stash though nobody would wear it${it.forged ? ' (forged)' : it.via ? ' (via ' + it.via + ')' : it.got ? ' (' + it.got + ')' : ''}.`, where, 'The stash keeps only upgrades; sell or salvage the rest.'); }
       // the journal never counts the road to the end
       if (h % 24 === 0){ const J = A.journal(g); for (const o of J.open) if (/\b\d+\s*(of|\/)\s*\d+\b|\bstep \d/i.test(o.now || '')) add('warn', 'journal', `The journal shows a count: "${o.now}"`, where); }
     }

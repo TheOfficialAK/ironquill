@@ -50,7 +50,7 @@ export const ELEMENT = {physical: {name: '', tint: null}, fire: {name: 'Burning'
   poison: {name: 'Plague', tint: '#8ae04a', glow: '130,220,80'}, shadow: {name: 'Shadow', tint: '#a070f0', glow: '160,110,240'}};
 export const AFFIX = {vampiric: 'Vampiric', splitting: 'Splitting', frenzied: 'Frenzied', shielded: 'Shielded', volatile: 'Volatile', blinking: 'Blinking', commander: 'Commander'};
 export const monKey = m => `${m.fam}|${m.look}|${m.role}|${m.el}`;
-export function monName(m){ const n = (NOUN[m.look] || {})[m.role] || ROLE_NAME[m.role], e = ELEMENT[m.el].name; return e ? `${e} ${n.charAt(0).toLowerCase() + n.slice(1)}` : n; }
+export function monName(m){ const n = (NOUN[m.look] || {})[m.role] || ROLE_NAME[m.role], e = ELEMENT[m.el].name; return e && !n.toLowerCase().split(' ').includes(e.toLowerCase()) ? `${e} ${n.charAt(0).toLowerCase() + n.slice(1)}` : n; }      // never "plague plague beetle"
 
 /* the base the slots were tuned on (the M1 crypt's skeleton, bone archer and ashen guard) */
 const SLOT = {front: {hp: 120, dmg: [12, 18], range: 1.05, rate: 1.3, speed: 1.6, armour: .05},
