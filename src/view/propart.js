@@ -746,21 +746,27 @@ export const MODELS = {
     const n = 3 + v % 3; for (let k = 0; k < n; k++){ const x = .22 + k*(.56/(n - 1)); s.push(ell(x, .5 + (k % 2 ? .09 : -.09), 16, .06, .2, 1.5, k % 4 === 3 ? 'red' : 'fish', {noLine: true})); }
     s.push(box(.06, .82, 0, .34, .98, 7, 'wood'), box(.1, .85, 7, .3, .95, 8, 'fish', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
-  eeltrap: (v) => { const s = [], y1 = .34, y2 = .68;
-    for (const [y, z] of [[y1, 4.5], [y2, 4]]){ s.push(rod([.12, y, z], [.5, y, z], 4.6, 'straw'), rod([.5, y, z], [.8, y, z - .5], 3.2, 'straw'), rod([.8, y, z - .5], [.92, y, z - .8], 1.6, 'straw'));
-      for (const x of [.2, .38, .56, .72]) s.push(rod([x, y - .02, z + 3.9 - x*2], [x, y + .02, z + 3.9 - x*2], .7, 'rope', {noLine: true})); }
-    s.push(ell(.24, .9, 1.4, .16, .08, 1.4, 'rope', {noLine: true}));
+  // an eel trap: a long wicker cone on its side, its willow ribs over a dark hollow, a black mouth at the wide end, a
+  // coil of net beside the pair (built as a cage, not a lump: ribs and a mouth, so it never reads as a loaf)
+  eeltrap: (v) => { const s = [];
+    for (const [y, z, R] of [[.32, 5, 4.2], [.7, 4.4, 3.8]]){
+      s.push(rod([.14, y, z], [.86, y, z - 1.2], R*.62, 'soot', {noLine: true}));      // the hollow seen between the ribs
+      for (let k = 0; k < 6; k++){ const a = k/6*Math.PI*2, dy = Math.cos(a)*R/19.6, dz = Math.sin(a)*R; s.push(rod([.12, y + dy, z + dz], [.9, y + dy*.25, z - 1.2 + dz*.25], .8, 'wood', {noLine: true})); }
+      for (const t of [.06, .4, .7]){ const x = .12 + t*.78, rr = R*(1 - t*.75), zc = z - t*1.2, P = k => { const a = k/8*Math.PI*2; return [x, y + Math.cos(a)*rr/19.6, zc + Math.sin(a)*rr]; };
+        for (let k = 0; k < 8; k++) s.push(rod(P(k), P(k + 1), .9, 'straw', {noLine: true})); }      // the hoops
+      s.push(ell(.11, y, z, .015, R*.8/19.6, R*.8, 'black', {noLine: true})); }      // the mouth
+    s.push(ell(.3, .92, 1.2, .16, .06, 1.2, 'rope', {noLine: true}), ell(.3, .92, 2.4, .12, .05, .9, 'rope', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
   weir: (v) => { const s = []; for (const x of [.08, .5, .92]) s.push(box(x - .04, .46, -6, x + .04, .54, 14, 'oak'));
     s.push(box(.08, .47, -4, .92, .53, 8, 'straw', {noLine: true}), box(.08, .45, 8, .92, .55, 9, 'oak', {noLine: true}));
     s.push(box(.46, .44, 14, .54, .56, 17, 'fire', {noLine: true}), box(.45, .43, 17, .55, .57, 18, 'iron'));
     return {w: 1, h: 1, solids: s}; },
   curio_cabinet: (v) => { const s = [], n = Math.min(12, v & 31);
-    s.push(box(.1, .4, 0, .9, .74, 3, 'oak'), box(.12, .64, 3, .88, .74, 36, 'oak'), box(.1, .4, 3, .16, .74, 36, 'oak'), box(.84, .4, 3, .9, .74, 36, 'oak'), box(.06, .36, 36, .94, .78, 39, 'oak'), box(.1, .4, 39, .9, .74, 40, 'gold', {noLine: true}));
-    const shelves = [3, 13, 23]; for (const z of shelves.slice(1)) s.push(box(.16, .42, z - 1, .84, .64, z, 'wood', {noLine: true}));
+    s.push(box(.1, .26, 0, .9, .6, 3, 'oak'), box(.12, .26, 3, .88, .36, 36, 'oak'), box(.1, .26, 3, .16, .6, 36, 'oak'), box(.84, .26, 3, .9, .6, 36, 'oak'), box(.06, .22, 36, .94, .64, 39, 'oak'), box(.06, .62, 36.5, .94, .65, 38, 'gold', {noLine: true}), cyl(.24, .44, .04, 39, 43, 'cream', {noLine: true}), box(.22, .42, 43, .26, .46, 45.5, 'fire', {noLine: true}));      // a gilt beading along the cornice's front; a candle on top that lights the shelves a gilt beading along the cornice's front
+    const shelves = [3, 13, 23]; for (const z of shelves.slice(1)) s.push(box(.16, .36, z - 1, .84, .58, z, 'wood', {noLine: true}));      // open to the front (+y), its back to the wall
     const MATS = ['gold', 'red', 'blue', 'green', 'purple', 'fish', 'pale', 'ochre', 'bronze', 'snow', 'clay', 'iron'];
     for (let k = 0; k < n; k++){ const sh = shelves[Math.floor(k/4)], x = .24 + (k % 4)*.17, m = MATS[(k*5 + 3) % MATS.length];
-      s.push(k % 3 === 0 ? sph(x, .53, sh + 2.6, 2.4, m, {noLine: true}) : k % 3 === 1 ? box(x - .05, .49, sh, x + .05, .57, sh + 5.5, m, {noLine: true}) : ell(x, .53, sh + 1.8, .06, .05, 1.8, m, {noLine: true})); }
+      s.push(k % 3 === 0 ? sph(x, .47, sh + 2.6, 2.4, m, {noLine: true}) : k % 3 === 1 ? box(x - .05, .43, sh, x + .05, .51, sh + 5.5, m, {noLine: true}) : ell(x, .47, sh + 1.8, .06, .05, 1.8, m, {noLine: true})); }
     return {w: 1, h: 1, solids: s}; },
   counter: (v) => ({w: 1, h: 1, solids: turn([box(0, .3, 0, 1, .7, 14, 'oak'), box(-.02, .26, 14, 1.02, .74, 16, 'wood'), box(.3, .38, 16, .5, .6, 18, 'gold'), box(.6, .36, 16, .72, .5, 20, 'gold')], v >= 4)}),
   // a horse and cart on the move (frame: legs), along +x; the caller turns it for the other ways

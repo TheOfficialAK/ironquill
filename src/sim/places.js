@@ -139,7 +139,7 @@ export const topOf = P => P ? TOP[P.id] || (P.kind === 'village' ? TOP.village :
 const recOf = (g, id) => (g && g.life && g.life.places && g.life.places[id]) || null;
 /* a place's standing now: {step, name, regard, frac (to the next step), next (its name), lo, hi} */
 export function standingAt(g, placeId){
-  const rec = recOf(g, placeId), regard = rec ? rec.regard : 0, step = stepOf(regard), lo = step ? STEP_AT[step] : -50, hi = STEP_AT[step + 1];
+  const rec = recOf(g, placeId), regard = rec ? rec.regard : 0, step = stepOf(regard), lo = step ? STEP_AT[step] : 0, hi = STEP_AT[step + 1];      // (a town cool towards the guild shows an empty bar)
   return {step, name: STEPS[step], regard, next: STEPS[step + 1] || null, frac: hi == null ? 1 : Math.max(0, Math.min(1, (regard - lo)/(hi - lo))), lo, hi: hi == null ? 100 : hi};
 }
 export const stepAt = (g, placeId) => standingAt(g, placeId).step;

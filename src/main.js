@@ -38,6 +38,7 @@ import { awayNames, companyPlace, fixCompany, placePt } from './sim/company.js';
 import { squadsHour } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
 import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
+import { hasBuilding } from './sim/places.js';
 import { basesHour, theCamp, answerCamp } from './sim/camps.js';
 import { CampMap } from './view/campmap.js';
 import { regionAt } from './sim/services.js';
@@ -534,10 +535,10 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
       const at = o.at || (PIECES['street:' + id] && !(o.town) ? 'street' : 'town'), P0 = PIECES[at + ':' + id]; if (!P0) return null;
       const town = curTown(), P = placeById(town.place) || placeById('town'), e = EVENTS.find(q => q.at === at && q.id === id), luck = o.luck ?? 1;
       const heroes = [...town.walkers.values()].filter(w => w.hero).map(w => w.name), hero = at === 'street' ? o.hero || heroes[0] || Object.keys(guild.heroes)[0] : null;
-      const dk = o.dk || P.districts[0], out = e.test ? (luck < 0 ? e.bad : e.ok) : Array.isArray(e.out) ? e.out[o.oi || 0][1] : typeof e.out === 'function' ? {text: '{hero} meets heroes of {rival} in {d}.'} : e.out;
+      const dk = o.dk || P.districts[0], out = !e ? {text: o.text || P0.title} : e.test ? (luck < 0 ? e.bad : e.ok) : Array.isArray(e.out) ? e.out[o.oi || 0][1] : typeof e.out === 'function' ? {text: '{hero} meets heroes of {rival} in {d}.'} : e.out;
       const rv = (guild.realm.rivals && guild.realm.rivals.list || []).find(q => q.alive);
-      const text = at === 'town' ? e.town({P, d: districtName(dk), houseName: 'House Varrow', rivalName: rv ? rv.name : 'another guild'}) : fill(out.text, {hero, d: districtName(dk), folk: 'farmer', gold: 3, place: P.name, house: 'House Varrow', rival: rv ? rv.name : 'another guild', rumour: 'there are lights in the old crypt at night.', cleric: hero});
-      const svc = (P0.svc || []).find(sv => P.services.includes(sv)) || null, h = (guild.clock || 0)/(DAY/24);
+      const text = at === 'sig' ? out.text : at === 'town' ? e.town({P, d: districtName(dk), houseName: 'House Varrow', rivalName: rv ? rv.name : 'another guild'}) : fill(out.text, {hero, d: districtName(dk), folk: 'farmer', gold: 3, place: P.name, house: 'House Varrow', rival: rv ? rv.name : 'another guild', rumour: 'there are lights in the old crypt at night.', cleric: hero});
+      const svc = (P0.svc || []).find(sv => hasBuilding(P, sv)) || null, h = (guild.clock || 0)/(DAY/24);      // a signature's own building too (sim/places.js)
       const q = {ev: id, at, place: town.place, h0: h - .02 - (o.k0 || 0)*(o.dur || P0.dur || 1), dur: o.dur || P0.dur || 1, svc, dk, d: districtName(dk), text, v: o.v ?? Math.floor(Math.random()*9999), luck, oi: o.oi, hero, house: Object.keys((await import('./sim/houses.js')).HOUSES)[0], rival: rv ? rv.id : null};
       town.stage.tests.push(q); pendingWatch = {key: happenKey(q), place: town.place, n: 0}; hud.happenWatch = happenKey(q); return happenKey(q); },
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)

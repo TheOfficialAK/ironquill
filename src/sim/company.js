@@ -165,12 +165,12 @@ export function stewardFeast(g, from){
   const H = R.lastHour != null ? R.lastHour : Math.floor((g.clock || 0) / 1800 * 24), day = Math.floor(H/24), seen = R.feasts || {};
   // at a feast now, or one starting in the next hours here: stay for it
   if (from && from !== 'hall' && placeById(from)){ const q = feastAt(R.seed, from, H) || feastsAhead(R.seed, H, FEAST_TUNE.wait).find(f => f.place === from);
-    if (q && H < q.end - 1) return {q, here: true, hours: 0, why: `stays in ${placeById(from).name} for ${q.name}${q.start > H ? ', which starts soon' : ''}: ${feastFor(q)}`}; }
+    if (q && H < q.end - 1) return {q, here: true, hours: 0, why: `stays in ${placeById(from).name} for ${q.name}${q.start > H ? ', which starts soon' : ''} (${feastFor(q)})`}; }
   if (R.feastSteer != null && day - R.feastSteer < FEAST_TUNE.steer) return null;      // a feast now and then, not every week
   for (const q of feastsAhead(R.seed, H, FEAST_TUNE.ahead)){ if (q.place === from) continue; if (seen[q.k + ':' + q.place] != null && day - seen[q.k + ':' + q.place] < FEAST_TUNE.again) continue;
     const hrs = legHours(g, pathBetween(from || 'hall', q.place, g)); if (hrs > FEAST_TUNE.reach) continue;
     if (H + hrs + 1 > q.end - 2) continue;      // too late to see it
-    return {q, here: false, hours: hrs, why: `for ${feastName(q)}: ${feastFor(q)}`}; }
+    return {q, here: false, hours: hrs, why: `for ${q.name} (${feastFor(q)})`}; }
   return null;
 }
 export { SITES, GRADES, NODES };

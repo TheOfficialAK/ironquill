@@ -77,7 +77,7 @@ M('nature', 'oak birch willow poplar autumntree blossomtree fir yew fruittree');
 // the archive's cabinet of curiosities
 M('street', 'fishslab eeltrap'); M('water', 'weir', {water: true}); M('furniture', 'curio_cabinet');
 set('fishslab', {aff: ['fishhall', 'docks', 'market'], life: {trade: 'fish'}}); set('eeltrap', {aff: ['weirs', 'docks']}); set('weir', {aff: ['weirs'], low: false});
-set('curio_cabinet', {aff: ['archive'], solo: true});
+set('curio_cabinet', {aff: ['archive'], solo: true, light: Object.assign({}, LIGHT.candle, {z: 44})});      // its candle lights the shelves
 // footprints (cells across x and y), and the variant from which a model is turned a quarter (its footprint swaps)
 for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['fountain_small', 2, 2], ['cross', 2, 2], ['buttercross', 4, 4], ['trough', 2, 1], ['gallows', 2, 3], ['monument', 2, 2],
   ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],

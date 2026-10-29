@@ -542,7 +542,7 @@ function finish(g, L, name, a, H){
   if (fx.questStep) v.questline = questStep(g, L, place, name, H, r) || `${name} asks around ${P.name}, without luck.`;
   // a curio (sim/curios.js): the places' own things now and then turn one up; it goes in the Company's pack
   { const own = ownOf(P).includes(a.id), p = fx.dolly ? 1 : fx.curio != null ? fx.curio : own ? (CURIO_P[a.id] || .03) : 0;
-    if (p > 0 && (r() < p || (top && place === 'saltmere' && a.id === 'nightmarket' && !L.firstPick))){ if (top && place === 'saltmere' && a.id === 'nightmarket') L.firstPick = L.since || 1;
+    if (p > 0 && (r() < p || (top && place === 'saltmere' && a.id === 'nightmarket' && L.firstPick !== L.since))){ if (top && place === 'saltmere' && a.id === 'nightmarket') L.firstPick = L.since;      // first pick: once a stay
       const c = findCurio(g, place, a.id, r, name, `${fx.dolly ? 'Given to' : 'Found by'} ${name} ${fx.dolly ? 'at Harvest Home' : tpl.title} in ${P.name}`);
       if (c){ done.push(`${The(c.name)} goes in the Company's pack for the cabinet.`); L.tally.curios = (L.tally.curios || 0) + 1; } } }
   if (fx.dolly && top && P.kind === 'village') for (const [n2, h2] of Object.entries(g.heroes)) if (!((T && T.party) || []).includes(n2)) h2.mood = clamp((h2.mood || 0) + .05, -1, 1);      // the head of the harvest table

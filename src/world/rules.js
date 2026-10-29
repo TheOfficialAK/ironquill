@@ -194,7 +194,7 @@ export const SCALE = {
   strongbox: {h: [.3, .5]}, spapool: {h: [.1, .2]}, hotspring: {h: [.2, .35]},
   // the signatures' (iq-m5-042): an iced slab at a counter's height, eel traps knee high, a weir's stakes and lantern a
   // little over half a man out of the water, the cabinet of curiosities a head taller than its keeper's waist
-  fishslab: {h: [.5, .65]}, eeltrap: {h: [.25, .45]}, weir: {h: [.5, .7]}, curio_cabinet: {h: [1.2, 1.5]}};
+  fishslab: {h: [.5, .65]}, eeltrap: {h: [.25, .45]}, weir: {h: [.5, .7]}, curio_cabinet: {h: [1.2, 1.6]}};
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */
 export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what: 'rule', got: null, want: null}]; const out = [];
