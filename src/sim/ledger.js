@@ -11,12 +11,12 @@ const DAY = 1800;                                             // one in-game day
 export const SEASON_DAYS = 28;                                // a season in the ledger: four weeks of game days
 /* where money comes from, and where it goes (in the order the ledger lists them) */
 export const IN_KINDS = {contracts: 'Contracts', squads: 'Squads', sales: 'Sales', quests: 'Quests and events', other: 'Other'};
-export const OUT_KINDS = {wages: 'Wages', household: 'Household', upkeep: 'Upkeep', repairs: 'Repairs', building: 'Building', hiring: 'Hiring', forge: 'The forge', couriers: 'Couriers and camps', purchases: 'Purchases', other: 'Other'};
+export const OUT_KINDS = {wages: 'Wages', household: 'Household', upkeep: 'Upkeep', repairs: 'Repairs', building: 'Building', hiring: 'Hiring', forge: 'The forge', couriers: 'Couriers and camps', purchases: 'Purchases', treasury: 'The Treasury', other: 'Other'};
 /* what each kind holds, in a few words (the ledger sheet's notes) */
 export const KIND_NOTE = {
   contracts: 'the Company\'s contracts, with urgent and patron bonuses', squads: 'the share the squads hand the guild', sales: 'gear sold from the stash', quests: 'quest rewards, road and town events, fair prizes', 'i.other': 'a hero lent to another guild, and the like',
   wages: 'heroes\' and guards\' daily pay', household: 'the household\'s daily wages and board', upkeep: 'the hall\'s daily keep', repairs: 'mending the Company\'s gear', building: 'rooms, and materials for them', hiring: 'recruits\' fees',
-  forge: 'forge work and smiths\' wages', couriers: 'couriers\' fees, forward camps and their upkeep', purchases: 'shops, temples, stables, trainers and the trading post', 'o.other': 'fares, rescues, losses to raiders and thieves'};
+  forge: 'forge work and smiths\' wages', couriers: 'couriers\' fees, forward camps and their upkeep', purchases: 'shops, temples, stables, trainers and the trading post', treasury: 'town works, rebuilding, chapter houses, commissions, scar care, the auction, the Games and the crusade fund', 'o.other': 'fares, rescues, losses to raiders and thieves'};
 const dayOf = g => Math.floor((g.clock || 0) / DAY) + 1;
 export const seasonOfDay = d => Math.floor((Math.max(1, d) - 1) / SEASON_DAYS);
 

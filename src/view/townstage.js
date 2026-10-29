@@ -521,6 +521,16 @@ const CROWD = {
     A.tick = (dt) => { if (!S.there(A.k1, 1) || !S.there(A.k2, 1)) return; A.bt = (A.bt == null ? 2 : A.bt) - dt; if (A.bt > 0) return; A.n = (A.n || 0) + 1;
       const [p, q] = rnd() < .5 ? [A.k1, A.k2] : [A.k2, A.k1]; if (A.down){ A.down.downed = false; A.down = null; A.bt = 1.5; return; }
       if (A.n % 6 === 0){ q.downed = true; A.down = q; A.bt = 2.4; S.say(A.hd, 'Down! The bout is won!'); return; } S.swing(p, q); A.bt = .55 + rnd()*.4; }; A.ready = true; },
+  // the Ironquill Games (the Treasury, sim/games.js): the fair's ring of stalls round the square, two champions at the
+  // lists in the middle under the guild's blue and gold, a herald with the guild's banner, the crowd cheering
+  games(S, A, g, x, y){ CROWD.market(S, A, g, x, y); const mt = A.tick, cols = ['#2c3a78', '#f2c55e'], from = S.entry(x, y, 'shop'); A.focus = [x, y];
+    A.k1 = S.spawn(A, 'tf_guard', from.slice()); A.k2 = S.spawn(A, 'tf_guard_b', from.slice()); A.hd = S.spawn(A, 'tf_noble_m', from.slice()); for (const w of [A.k1, A.k2, A.hd]) w.exit = from.slice();
+    A.hd.hold = holdBanner(cols); A.k1.banner = cols; A.k2.banner = ['#3a3a48', '#c8c8d8'];
+    S.go(A.k1, x - .5, y + .5, 1.5); S.go(A.k2, x + .5, y - .5, 1.5); S.go(A.hd, x + 1.6, y + 1.4, 1.3); gather(S, A, 6, x, y, 2.2);
+    A.talk = A.talk.concat([[() => A.hd, ['The Ironquill Games! Take your places!', 'A hit! A clean hit!', 'For the guild that paid for it all!', 'Next bout, and the archers after!'], 1], [() => pick(A.crowd), CHEER.concat(['Huzzah for the guild!', 'Again! Again!']), 2]]);
+    A.tick = (dt) => { if (mt) mt(dt); if (!S.there(A.k1, 1) || !S.there(A.k2, 1)) return; A.bt = (A.bt == null ? 2 : A.bt) - dt; if (A.bt > 0) return; A.n = (A.n || 0) + 1;
+      const [p, q] = rnd() < .5 ? [A.k1, A.k2] : [A.k2, A.k1]; if (A.down){ A.down.downed = false; A.down = null; A.bt = 1.5; return; }
+      if (A.n % 6 === 0){ q.downed = true; A.down = q; A.bt = 2.4; S.say(A.hd, 'Down! The bout is won!'); return; } S.swing(p, q); A.bt = .55 + rnd()*.4; }; A.ready = true; },
   procession(S, A, g, x, y){ const c = S.c, hs = houseOf(A.q.house), gate = c.L.gate, door = A.b && A.b.out && A.b.out[0] ? A.b.out[0] : null, sq = S.near(c.L.square[0], c.L.square[1], 6, true) || c.L.square;
     const p1 = findPath(c.L.d, gate[0], gate[1], sq[0], sq[1]) || [], p2 = door ? findPath(c.L.d, sq[0], sq[1], door[0], door[1]) || [] : [];
     A.route = [gate.slice(), ...p1, ...p2]; if (A.route.length < 4){ A.dead = true; return; }

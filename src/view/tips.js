@@ -33,6 +33,7 @@ import { STAGES, CONDITION, CONDITION_HINT } from '../sim/hallgrid.js';
 import { wrap } from '../gfx/font.js';
 import { HOUSEHOLD_TIPS } from '../sim/household.js';
 import { PACK_TIPS } from '../sim/pack.js';
+import { TREASURY_TIPS } from '../sim/treasury.js';
 import { placeTips } from './placetips.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
@@ -374,6 +375,7 @@ export function tipOf(s){
   return null;
 }
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
+addTips(TREASURY_TIPS);      // the Treasury, part I (iq-m5-045): its items, the floor, its renown, and the ledger's line
 export const tipKeys = () => [...new Set([...Object.keys(TIPS), ...Object.keys(EXTRA_TIPS)])];
 /* the limits a tip is held to (the policing checks them; the card wraps within these) */
 export const TIP_LIMIT = {title: 44, what: 230, forWhat: 230, more: 180, all: 520};

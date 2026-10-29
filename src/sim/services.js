@@ -28,6 +28,7 @@ import { spend } from './ledger.js';
 import { the, The } from './words.js';
 import { priceAt, stepAt } from './places.js';
 import { gemsFound } from './pack.js';
+import { worksServices, worksPrice } from './works.js';
 
 /* what each kind of building offers the guild: what (the offer), courier (can a courier buy it), inPerson only */
 export const SERVICE_USE = {
@@ -51,9 +52,10 @@ const SHELF = {village: 3, town: 4, stilt: 4, hold: 4, mining: 5, port: 5, capit
 const RECRUITS = {village: 1, town: 2, stilt: 2, hold: 2, mining: 2, port: 3, capital: 4, fair: 1, camp: 1};
 
 /* the services a place offers the guild, in the order they are listed: [{svc, what, label}] */
-export function servicesAt(placeId){
+export function servicesAt(placeId, g){
   const P = placeById(placeId); if (!P) return [];
-  return P.services.filter(s => SERVICE_USE[s] && (s !== 'tradepost' || hasPost(placeId))).map(s => Object.assign({svc: s, name: serviceName(placeId, s)}, SERVICE_USE[s]));
+  const list = g ? P.services.concat(worksServices(g, placeId)) : P.services;      // with the guild, what its town works added (a village's new chapel: sim/works.js)
+  return list.filter(s => SERVICE_USE[s] && (s !== 'tradepost' || hasPost(placeId))).map(s => Object.assign({svc: s, name: serviceName(placeId, s)}, SERVICE_USE[s]));
 }
 /* a building's name as the guild knows it (Greywater's have their own) */
 const GREY = {tavern: 'The Drowned Lantern', market: 'The merchant', temple: 'The temple', stables: 'The stables', board: 'The guild board', inn: 'The inn', smithy: 'The smithy', apothecary: 'The apothecary', tradepost: 'The trading post'};
@@ -73,7 +75,7 @@ export function knownPlaces(g){
 /* ---------------------------------------------------------------- prices */
 const placePrice = (g, placeId) => { const rec = g.life && g.life.places && g.life.places[placeId]; return rec && rec.price ? rec.price : 1; };
 /* what something costs here: the guild's level (priceScale), the kind of place, the service, this week's prices */
-export function priceK(g, placeId, svc){ const P = placeById(placeId) || {kind: 'town'}; return (KIND_PRICE[P.kind] || 1) * ((SVC_PRICE[P.kind] || {})[svc] || 1) * placePrice(g, placeId) * priceAt(g, placeId); }      // a few per cent less for each step of the town's standing (sim/places.js)
+export function priceK(g, placeId, svc){ const P = placeById(placeId) || {kind: 'town'}; return (KIND_PRICE[P.kind] || 1) * ((SVC_PRICE[P.kind] || {})[svc] || 1) * placePrice(g, placeId) * priceAt(g, placeId) * worksPrice(g, placeId, svc); }      // and what the guild built there (sim/works.js)      // a few per cent less for each step of the town's standing (sim/places.js)
 export const windowOf = (g, placeId) => { const P = placeById(placeId) || {kind: 'town', size: 2}; return Math.floor((g.clock || 0) / (WINDOW(P)*DAY)); };
 /* the state of the guild's dealings with towns: what was bought or hired this window, who is on the way */
 export function fixSvc(g){ const R = g.realm; if (!R) return null; const S = R.svc || (R.svc = {taken: {}, honed: {}}); if (!S.taken) S.taken = {}; if (!S.honed) S.honed = {}; return S; }

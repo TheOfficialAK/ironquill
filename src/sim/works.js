@@ -1,0 +1,218 @@
+/* The Treasury's town works and rebuilding (W1 and W2, iq-m5-045; the spec docs/m5-treasury-spec.md).
+
+   W1 Town works. Each lasting place offers works by its kind, size and services (OFFER): a well (a village without
+   one), a fountain (a town or city whose square has none), paved streets, a new chapel (a village with only a shrine:
+   its wounded are tended as at a temple from then on), a new roof for the temple, a watchtower, a gatehouse (a town
+   with no walls: walls at its gate, the rest of the wall is left for later), and in the cities a market hall and a
+   craft hall (the market quarter and the craft quarter in one building each). Each has a cost (a base, by the place's
+   size and the guild's price scale), days to build (the town's own masons and carpenters: a work site with scaffolding
+   and workers in the town scene, src/world/works.js and view/citymap.js), and what it gives: regard in that town, a
+   little off its prices, a new service where it makes sense, and fewer Cult raids behind a gatehouse or a watchtower.
+   Only works the town's layout has room for are offered (src/world/towns.js canBuild, written by
+   tools/townsummary.mjs), at most so many to a place, one under way at a time. The guild pays at once: in person
+   while the Company is in the town, else by a letter of credit that goes by courier (its fee; the work begins when the
+   letter arrives). A work can overrun (bad ground, a hard winter for the carts): it takes longer, never costs more.
+
+   W2 Rebuilding. A place the Ashen Cult raided while the Company was away (sim/changes.js) stays scorched until it is
+   rebuilt (src/world/rules.js scorch, repairPlace): by the town itself over four or five weeks, or in days with the
+   guild's gold. Rebuilt with the guild's gold, the place remembers: regard, a wayside shrine on its square with the
+   Company's names, a little renown (capped, sim/treasury.js), and a local who asks to join the guild when there is a
+   bed for them. A place being rebuilt is not raided again until it is done (the overlap rule).
+
+   State: g.realm.works[place] = [{id, kind, start, done, until, begin, cost, by, over, late, names}] (the World
+   Builder's record, src/world/works.js, with the Treasury's fields). Nothing here draws. */
+import { placeById, PLACES } from './world.js';
+import { TOWNS } from '../world/towns.js';
+import { WORK_KINDS, addWork, finishWork } from '../world/works.js';
+import { scorch, repairPlace, placeState } from '../world/rules.js';
+import { HOUR, DAY, dayNo } from './realm.js';
+import { rng, hashSeed } from './rng.js';
+import { addRegard } from './places.js';
+import { trePrice, trePay, treNote, treFeed, treRenown, stewardMay, stewardActed, fixTreasury } from './treasury.js';
+import { courierPlan, walkHome } from './couriers.js';
+import { heroName, namesInUse } from './names.js';
+import { TRAITS } from './people.js';
+import { guildLevel, rosterCap } from './hall.js';
+import { fixCompany } from './company.js';
+
+/* each work: base (gold at price scale 1, a town), days (a town), regard, price (off this place's prices, or {svc: off}),
+   svc (a service it adds where the place lacks it), guard (the share of Cult raids it turns away), what it gives in words */
+export const WORKS = {
+  well: {base: 5000, days: 4, regard: 6, price: .01, gives: 'Clean water on the green: regard, and a little off the prices.'},
+  fountain: {base: 14000, days: 8, regard: 8, price: .015, gives: 'A fountain for the square: regard, and a little off the prices.'},
+  paving: {base: 9000, days: 10, regard: 6, price: .02, gives: 'Cobbled streets for the carts: regard, and 2% off the prices.'},
+  chapel: {base: 16000, days: 14, regard: 10, svc: 'temple', gives: 'A chapel with a healer: the wounded are tended here as at a temple, and regard.'},
+  roof: {base: 9000, days: 6, regard: 6, gives: 'A new roof for the temple before the winter: regard.'},
+  watchtower: {base: 11000, days: 9, regard: 5, guard: .25, gives: 'A watch on the roads: a quarter of the Cult\'s raids on this place turn away.'},
+  gatehouse: {base: 26000, days: 16, regard: 8, guard: .5, gives: 'Walls at the gate, kept day and night: half the Cult\'s raids on this place turn away.'},
+  markethall: {base: 30000, days: 20, regard: 8, price: {market: .1, tradepost: .05}, gives: 'A market hall for the market quarter: 10% off the market\'s gear, and regard.'},
+  crafthall: {base: 30000, days: 20, regard: 8, price: {smithy: .1, armoury: .08, forge: .08}, gives: 'A craft hall for the craft quarter: 10% off honing, 8% off the armourers, and regard.'},
+  rebuild: {base: 10000, days: 6, regard: 15, gives: 'What the Cult burned, put right in days: regard, a shrine with the Company\'s names, and often a recruit.'}};
+/* how a place's size weighs on cost and days */
+const SIZE_K = {village: .6, town: 1, stilt: .9, hold: 1.2, mining: 1.3, port: 1.4, capital: 1.7};
+const CITY = new Set(['capital', 'port', 'mining', 'hold']);
+/* how many works a place takes in all (its layout's room), by kind */
+const MAX_WORKS = {village: 3, town: 4, stilt: 3, hold: 4, mining: 5, port: 5, capital: 5};
+/* the order works are offered in */
+const ORDER = ['well', 'fountain', 'paving', 'chapel', 'roof', 'watchtower', 'gatehouse', 'markethall', 'crafthall'];
+/* what each kind of place is offered (before the layout's room and what is already built) */
+function fits(P, k){
+  const T = TOWNS[P.id] || {}, centre = T.centre || '', sv = P.services || [];
+  switch (k){
+    case 'well': return P.kind === 'village' && centre !== 'well';
+    case 'fountain': return P.kind !== 'village' && !/fountain/.test(centre);
+    case 'paving': return P.kind !== 'stilt';
+    case 'chapel': return !sv.includes('temple') && sv.includes('shrine');
+    case 'roof': return sv.includes('temple');
+    case 'watchtower': return true;
+    case 'gatehouse': return (P.kind === 'town') && !T.walls;
+    case 'markethall': return CITY.has(P.kind);
+    case 'crafthall': return CITY.has(P.kind) && P.kind !== 'port';
+  }
+  return false;
+}
+const KIND_NAME = {well: 'A well', fountain: 'A fountain', paving: 'Paved streets', chapel: 'A new chapel', roof: 'A new temple roof', watchtower: 'A watchtower', gatehouse: 'A gatehouse', markethall: 'A market hall', crafthall: 'A craft hall', rebuild: 'Rebuilding'};
+export const workName = k => KIND_NAME[k] || (WORK_KINDS[k] || {}).name || k;
+
+/* ---------------------------------------------------------------- reading the works */
+const nowHour = g => Math.floor((g.clock || 0) / HOUR);
+export const worksIn = (g, placeId) => ((g.realm && g.realm.works) || {})[placeId] || [];
+/* a work begun and not yet finished (begun: its letter has arrived) */
+export const underWay = (g, placeId) => worksIn(g, placeId).find(w => w.done == null && w.kind !== 'chapterhouse') || null;
+export const finished = (g, placeId) => worksIn(g, placeId).filter(w => w.done != null);
+const hasDone = (g, placeId, k) => finished(g, placeId).some(w => w.kind === k);
+/* the works this place offers now: [{kind, cost, days, gives}] */
+export function offers(g, placeId){
+  const P = placeById(placeId); if (!P || P.dyn || !TOWNS[placeId]) return [];
+  const can = new Set(TOWNS[placeId].canBuild || []), had = new Set(worksIn(g, placeId).map(w => w.kind)), built = worksIn(g, placeId).filter(w => w.kind !== 'rebuild' && w.kind !== 'chapterhouse').length;
+  if (built >= (MAX_WORKS[P.kind] || 3)) return [];
+  return ORDER.filter(k => !had.has(k) && can.has(k) && fits(P, k)).map(k => ({kind: k, name: workName(k), cost: workCost(g, placeId, k), days: workDays(placeId, k), gives: WORKS[k].gives}));
+}
+export const workCost = (g, placeId, k) => trePrice(g, WORKS[k].base, SIZE_K[(placeById(placeId) || {}).kind] || 1, 200);
+export const workDays = (placeId, k) => Math.max(2, Math.round(WORKS[k].days * Math.sqrt(SIZE_K[(placeById(placeId) || {}).kind] || 1)));
+/* prices here after the works: a factor (1, or a little under) for a service at this place */
+export function worksPrice(g, placeId, svc){
+  let k = 1; for (const w of finished(g, placeId)){ const p = (WORKS[w.kind] || {}).price; if (!p) continue; k *= 1 - (typeof p === 'number' ? p : (svc && p[svc]) || 0); }
+  return Math.max(.8, k); }
+/* the services the works have added here (a village's new chapel: its healer) */
+export const worksServices = (g, placeId) => { const P = placeById(placeId) || {services: []}, out = []; for (const w of finished(g, placeId)){ const s = (WORKS[w.kind] || {}).svc; if (s && !P.services.includes(s) && !out.includes(s)) out.push(s); } return out; };
+/* does this place have healers now (a temple, or the chapel the guild built) */
+export const hasTemple = (g, placeId) => { const P = placeById(placeId); return !!P && (P.services.includes('temple') || (g && worksServices(g, placeId).includes('temple'))); };
+export const templePlaces = g => PLACES.filter(q => hasTemple(g, q.id)).map(q => q.id);
+/* the share of the Cult's raids the works turn away from this place */
+export const raidGuard = (g, placeId) => finished(g, placeId).reduce((a, w) => Math.max(a, (WORKS[w.kind] || {}).guard || 0), 0);
+/* is a place being rebuilt (the overlap rule: never raided again until it is done) */
+export const rebuilding = (g, placeId) => worksIn(g, placeId).some(w => w.kind === 'rebuild' && w.done == null);
+/* is a place scorched now (a raid's fires not yet put right) */
+export const scorched = (g, placeId) => placeState(g, placeId, false).scorched;
+/* the places scorched now, and when the town alone will have rebuilt each: [{place, selfDay}] */
+export function scorchedPlaces(g){
+  const out = []; for (const [id, rec] of Object.entries((g.life && g.life.places) || {})) if (rec && rec.scorched && placeById(id) && !placeById(id).dyn) out.push({place: id, selfDay: rec.selfDay || null, rebuilding: rebuilding(g, id)});
+  return out; }
+
+/* ---------------------------------------------------------------- funding */
+/* why a work cannot be funded here now (or null): the gold, one at a time, the layout's room */
+export function whyNotWork(g, placeId, k){
+  if (k === 'rebuild'){ if (!scorched(g, placeId)) return 'Nothing here is burned.'; if (rebuilding(g, placeId)) return 'The rebuilding is under way.'; }
+  else { if (underWay(g, placeId)) return 'One work at a time: the town\'s builders are busy.'; if (!offers(g, placeId).some(o => o.kind === k)) return 'Not offered here.'; }
+  return null;
+}
+/* the letter of credit's fee when the Company is not in the town (0 in person), and the hours before the work begins */
+export function letterOf(g, placeId){ const T = g.realm.trip, here = T && T.phase === 'home' && T.place === placeId;
+  if (here) return {fee: 0, hours: 0, person: true}; const C = courierPlan(g, placeId); return {fee: C.fee, hours: Math.round(C.out.hours), person: false}; }
+/* fund a work (or the rebuilding) at a place: 'you' or 'steward'. Returns null when done, else why not */
+export function fundWork(g, placeId, k, by){
+  const why = whyNotWork(g, placeId, k); if (why) return why;
+  const P = placeById(placeId), cost = k === 'rebuild' ? rebuildCost(g, placeId) : workCost(g, placeId, k), L = letterOf(g, placeId);
+  if (g.gold < cost + L.fee) return 'Not enough gold.';
+  if (L.fee) trePay(g, L.fee, k === 'rebuild' ? 'rebuild' : 'works', null);
+  trePay(g, cost, k === 'rebuild' ? 'rebuild' : 'works', `${workName(k)} for ${P.name}`);
+  const H = nowHour(g), begin = H + L.hours, r = rng(hashSeed('workover', g.realm.seed, placeId, k, H)), over = r() < .3 ? Math.round((.3 + r()*.3)*100)/100 : 0;
+  const days = k === 'rebuild' ? workDays(placeId, 'rebuild') : workDays(placeId, k), until = begin + Math.round(days*24*(1 + over));
+  const w = addWork(g, placeId, {kind: k, id: k + (worksIn(g, placeId).length + 1), start: begin});
+  if (!w) return 'That cannot be done now.';
+  Object.assign(w, {until, due: begin + days*24, begin, cost, by, over, names: k === 'rebuild' ? companyNames(g) : null});
+  const lead = by === 'steward' ? 'The Steward funds' : 'The guild funds', when = L.person ? 'the town\'s builders start today' : `a letter of credit goes by courier, and the builders start when it arrives (about ${L.hours} h)`;
+  treFeed(g, `${lead} ${k === 'rebuild' ? `the rebuilding of ${P.name}` : `${workName(k).replace(/^A /, 'a ').replace(/^Paved/, 'paved')} in ${P.name}`}: ${money(cost)} gold; ${when}, about ${days} days of work.`, {good: true});
+  return null;
+}
+const money = n => Math.round(n).toLocaleString('en');
+const companyNames = g => (fixCompany(g).members || []).filter(n => g.heroes[n]).slice(0, 4);
+/* what rebuilding a burned place with the guild's gold costs */
+export const rebuildCost = (g, placeId) => workCost(g, placeId, 'rebuild');
+/* how many days the town needs to rebuild on its own */
+export const SELF_DAYS = {village: 35, town: 28, stilt: 32, hold: 28, mining: 24, port: 24, capital: 21};
+
+/* ---------------------------------------------------------------- the Cult's raids (sim/changes.js calls these) */
+/* before a raid on a place: may the Cult raid it? (never while it is being rebuilt; its gatehouse or watchtower turns
+   some away); returns null to raid, else the reason it did not */
+export function raidCheck(g, placeId, day){
+  if (rebuilding(g, placeId)) return 'rebuilding';
+  const gd = raidGuard(g, placeId); if (gd && hashSeed('raidguard', g.realm.seed, placeId, day) % 1000 < gd*1000) return 'guarded';
+  return null;
+}
+/* after a raid the Company was not there to stop: the place stays scorched until rebuilt */
+export function afterRaid(g, placeId){
+  const P = placeById(placeId); if (!P || P.dyn) return;
+  const rec = scorch(g, placeId); rec.selfDay = dayNo(g) + (SELF_DAYS[P.kind] || 28);
+}
+
+/* ---------------------------------------------------------------- each day */
+export function worksDay(g){
+  const R = g.realm; if (!R || !R.works) { selfRebuild(g); return; }
+  const H = nowHour(g);
+  for (const [placeId, L] of Object.entries(R.works)) for (const w of L){
+    if (w.done != null || w.kind === 'chapterhouse' || w.until == null) continue;
+    if (w.over && !w.late && H >= w.due && H < w.until){ w.late = true; const P = placeById(placeId); if (P) treFeed(g, `${workName(w.kind)} in ${P.name} runs late: ${lateWhy(g, placeId, w)}. A few more days, at no more cost.`); }
+    if (H >= w.until) finish(g, placeId, w);
+  }
+  selfRebuild(g);
+}
+const FIN = {well: 'the village draws clean water from it', fountain: 'the square has its fountain at last', paving: 'the carts run on cobbles now', chapel: 'its bell rings for the first time', roof: 'the temple is dry for the winter',
+  watchtower: 'a watch is kept on the roads', gatehouse: 'the gate is barred and watched at night', markethall: 'the traders move in under its roof', crafthall: 'the smiths light its forges'};
+const LATE = ['the masons found bad ground under the plot', 'the stone carts are held up on the roads', 'a week of rain stopped the work', 'the timber came in green and had to season'];
+const lateWhy = (g, placeId, w) => LATE[hashSeed('late', placeId, w.id) % LATE.length];
+/* a work is finished: what it gives */
+function finish(g, placeId, w){
+  finishWork(g, placeId, w.id); const P = placeById(placeId), K = WORKS[w.kind] || {}, rec = recOf(g, placeId);
+  if (!P) return; addRegard(rec, K.regard || 0);
+  if (w.kind === 'rebuild'){ repairPlace(g, placeId, 'guild'); const rn = treRenown(g, 4 + (P.size || 1)*3), joined = rebuildRecruit(g, placeId, w);
+    const names = (w.names || []).filter(n => g.heroes[n]), nm = names.length ? `the names of ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]}` : 'the guild\'s name';
+    treFeed(g, `${P.name} is rebuilt with the guild's gold. The town raises a shrine on its square with ${nm}${rn ? `, and the guild's name is spoken across the realm (+${rn} renown)` : ''}.${joined ? ` ${joined}` : ''}`, {good: true});
+    treNote(g, 'rebuild', `${P.name} rebuilt`); return; }
+  const add = (K.svc && !P.services.includes(K.svc)) ? ` ${P.name} has its own healer now.` : '';
+  treFeed(g, `${workName(w.kind)} in ${P.name} is finished: ${FIN[w.kind] || 'the town has it now'}. The town thanks the guild.${add}`, {good: true});
+  treNote(g, 'works', `${workName(w.kind)} in ${P.name} finished`);
+}
+const recOf = (g, id) => { const L = g.life || (g.life = {}), P = L.places || (L.places = {}); return P[id] || (P[id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}); };
+/* a rebuilt place's gift: a local who asks to join the guild, when a bed is free (they walk to the hall) */
+function rebuildRecruit(g, placeId, w){
+  const used = Object.keys(g.heroes || {}).length + (((g.realm.couriers || {}).list || []).filter(c => c.state !== 'done' && c.recruits && c.recruits.length).length);
+  if (used >= rosterCap(g) + ((g.perks || {}).barracks || 0)) return '';
+  const r = rng(hashSeed('rebuiltrecruit', g.realm.seed, placeId, w.id)), cls = r.pick(['knight', 'ranger', 'mage', 'cleric']), name = heroName(r, cls, namesInUse(g)), T = Object.keys(TRAITS).filter(t => ['brave', 'loyal', 'cheerful', 'pious', 'vigilant', 'strong', 'curious'].includes(t));
+  const rec = {key: `rebuilt:${placeId}:${w.id}`, name, cls, traits: [r.pick(T.length ? T : ['loyal'])], acumen: Math.round((.5 + r()*.2)*100)/100, lv: Math.max(1, guildLevel(g) - 2), fee: 0};
+  walkHome(g, placeId, rec); return `${name}, a ${cls} of the town, asks to serve the guild that rebuilt it, and sets out for the hall.`;
+}
+/* the towns rebuild on their own, slowly */
+function selfRebuild(g){
+  const day = dayNo(g);
+  for (const s of scorchedPlaces(g)){ if (s.rebuilding || !s.selfDay || day < s.selfDay) continue; const P = placeById(s.place);
+    repairPlace(g, s.place, 'town'); treFeed(g, `${P.name} has rebuilt what the Ashen Cult burned, on its own, a little poorer for it.`); }
+}
+
+/* ---------------------------------------------------------------- the Steward (Build) */
+/* the town the Steward would fund next: a burned place first (the guild's friends first), else a work in the town the
+   Company knows best; {place, kind, cost} or null */
+export function stewardWorkPick(g){
+  const known = Object.entries((g.life && g.life.places) || {}).filter(([id, rec]) => placeById(id) && !placeById(id).dyn && TOWNS[id] && (rec.visits || 0) > 0).sort((a, b) => (b[1].regard || 0) - (a[1].regard || 0) || (b[1].visits || 0) - (a[1].visits || 0) || (a[0] < b[0] ? -1 : 1));
+  for (const [id] of known) if (scorched(g, id) && !rebuilding(g, id)) return {place: id, kind: 'rebuild', cost: rebuildCost(g, id)};
+  if (Object.values(g.realm.works || {}).some(L => L.some(w => w.by === 'steward' && w.done == null && w.kind !== 'chapterhouse'))) return null;      // one at a time
+  for (const [id] of known){ if (underWay(g, id)) continue; const o = offers(g, id)[0]; if (o) return {place: id, kind: o.kind, cost: o.cost}; }
+  return null;
+}
+export function stewardWorks(g){
+  const p = stewardWorkPick(g); if (!p) return false; const item = p.kind === 'rebuild' ? 'rebuild' : 'works', L = letterOf(g, p.place);
+  if (!stewardMay(g, item, p.cost + L.fee)) return false;
+  if (fundWork(g, p.place, p.kind, 'steward')) return false; stewardActed(g); return true;
+}
+export { fixTreasury, DAY };

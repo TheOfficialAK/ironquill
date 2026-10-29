@@ -7,6 +7,8 @@
    a real journey with its own hours (sim/travel.js via pathBetween). Deterministic: no random numbers.
    State g.realm.rejoin: [{name, phase: 'healers' (on the way to the healers) | 'mend' | 'road' | 'wait', from, to,
    start, end, path, home (go to the hall, not the Company)}]. Called hourly from basesHour (sim/camps.js). */
+import { hasTemple, templePlaces } from './works.js';
+import { chapterOpen, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
 import { DAY, HOUR, dayNo, siteById } from './realm.js';
 import { placeById, PLACES } from './world.js';
 import { injured } from './hall.js';
@@ -27,7 +29,7 @@ const restsAt = (g, p) => { const T = g.realm.trip; return !T ? p === 'hall' : T
 /* the nearest healers from place `from`: a temple town, the guild's forward camp, or the hall */
 function healers(g, from){
   const C = g.realm.camp && !g.realm.camp.packed ? g.realm.camp : null;
-  const list = PLACES.filter(q => (q.services || []).includes('temple')).map(q => q.id).concat(['hall'], C && C.place ? ['camp:' + C.place] : []);
+  const list = templePlaces(g).concat(chaptersOpen(g).filter(id => !hasTemple(g, id)), ['hall'], C && C.place ? ['camp:' + C.place] : []);      // (a village chapel the guild built, a chapter house: the Treasury)
   let best = null;
   for (const p of list){ if (p === from) return {place: p, path: null, h: 0};
     const path = pathBetween(from, p, g), h = legHours(g, path); if (!best || h < best.h) best = {place: p, path, h}; }
@@ -62,7 +64,8 @@ export function rejoinHour(g){
   for (const q of L.slice()){
     const h = g.heroes[q.name]; if (!h){ L.splice(L.indexOf(q), 1); continue; }
     if (q.phase === 'healers' && g.clock >= q.end){ q.phase = 'mend'; q.from = q.to; q.path = null;
-      const P = placeById(q.to); if (P && (P.services || []).includes('temple') && injured(g, h)) h.injuredUntil = g.clock + (h.injuredUntil - g.clock)/2;      // the temple's healers halve what is left
+      const P = placeById(q.to); if (P && hasTemple(g, q.to) && injured(g, h)) h.injuredUntil = g.clock + (h.injuredUntil - g.clock)/2;      // the temple's healers halve what is left
+      else if (P && chapterOpen(g, q.to) && injured(g, h)) h.injuredUntil = g.clock + (h.injuredUntil - g.clock)*CHAPTER_TUNE.mend;      // the chapter house tends them as an infirmary would
       feed(g, `${q.name} reaches the healers at ${where(q.to)}.`); }
     if (q.phase === 'mend'){
       // the Company came to them: they join it where it rests, still mending (they travel together from here)

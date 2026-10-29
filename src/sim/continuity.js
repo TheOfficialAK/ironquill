@@ -17,6 +17,8 @@
    - pack: goods follow the Company (iq-m5-041, sim/pack.js): nothing bought or found away reaches the hall's stash before
      the Company (or a carrier or the camp's messenger) brings it; the pack is empty once the Company is home; its load
      stays within bounds;
+   - chapter, works, dup-item (the Treasury, iq-m5-045): the Company rests only at a chapter house that stands, a
+     commissioned piece exists once, a work never finishes before it begins, a place being rebuilt is not raided;
    - household: a helper is in one place at a time (in the Quarter, on an errand, walking in) and the household fits its
      beds (sim/household.js).
    It changes nothing (it only reads), so it can run in the game (window.__iq.continuity()) and in tools/continuity.mjs,
@@ -29,6 +31,7 @@ import { injured } from './hall.js';
 import { SLOTS } from './items.js';
 import { isCamp, campStands, chapterAt, theCamp } from './camps.js';
 import { ledgerFaults } from './ledger.js';
+import { chapterOpen } from './chapter.js';
 import { rejoinPt } from './rejoin.js';
 import { packFaults, companyAway } from './pack.js';
 import { members as householdOf, beds as householdBeds, errandsOut } from './household.js';
@@ -113,6 +116,13 @@ export function continuity(g, prev){
     if (!companyAway(g) && ((P.items || []).length || (P.gems || []).length || (P.relics || []).length)) add('pack', null, `the Company is home at the hall but its pack still holds ${(P.items || []).length} pieces`); }
   for (const it of g.stash || []){ if (it.got && it.home == null) add('pack', null, `${it.name}, got at ${it.got.where}, is in the hall's stash without having travelled home`);
     if (prev && prev.stash && !prev.stash.has(it.uid) && it.via === 'company' && !((P && P.homes) || []).includes(it.home)) add('pack', null, `${it.name} reached the hall's stash with the Company, but the Company did not come home then`); }
+  // the Treasury (iq-m5-045): the Company rests only at a chapter house that stands; a commissioned piece exists once;
+  // nothing a work builds is seen before its letter of credit arrives; a place being rebuilt is not raided
+  if (T && T.phase === 'home' && /chapter house/.test(T.why || '') && !chapterOpen(g, T.place) && (g.clock || 0) < (T.readyAt || 0)) add('chapter', null, `the Company rests at a chapter house in ${T.place} that is not open`);
+  { const cid = new Map(); const look = (it, where) => { if (!it || !it.cid) return; if (cid.has(it.cid)) add('dup-item', null, `the commissioned ${it.name} is both ${cid.get(it.cid)} and ${where}`); else cid.set(it.cid, where); };
+    for (const it of g.stash || []) look(it, 'in the stash'); for (const [n, h] of Object.entries(g.heroes || {})) for (const s of SLOTS) look((h.gear || {})[s], `worn by ${n}`); for (const it of (P && P.items) || []) look(it, 'in the pack'); }
+  { const H = Math.floor((g.clock || 0)/HOUR); for (const [pl, L] of Object.entries((g.realm && g.realm.works) || {})) for (const w of L){ if (w.done != null && w.begin != null && w.done < w.begin) add('works', null, `${w.kind} in ${pl} finished before it began`);
+      if (w.kind === 'rebuild' && w.done == null && w.begin <= H) for (const rd of ((g.realm.dyn || {}).raids || [])) if (rd.place === pl && !rd.held && rd.day*24 > w.begin) add('works', null, `${pl} was raided while being rebuilt`); } }
   // the household: one place at a time, and no more than the beds
   { const HL = householdOf(g), E = errandsOut(g);
     if (HL.length > Math.max(householdBeds(g), 0) && HL.length) add('household', null, `the household has ${HL.length} helpers and ${householdBeds(g)} beds`);

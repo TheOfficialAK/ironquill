@@ -11,6 +11,11 @@ import { priceMult, shiftThreat } from './cult.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { hhFx } from './household.js';
+import { trePay, treNote } from './treasury.js';
+import { hasTemple } from './works.js';
+import { awayNames } from './company.js';
+import { SCARS } from './people.js';
+import { placeById } from './world.js';
 
 /* the town's standing with the guild: 1 to 6, from renown */
 const STANDING = [0, 300, 3000, 20000, 100000, 400000];
@@ -89,3 +94,58 @@ export function urgentBonus(g, siteId, won){
 }
 function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 export { siteLevel, HOUR };
+
+/* ---------------------------------------------------------------- scar care (Treasury C2, iq-m5-045) */
+/* A hero scarred in a Deathmark fall (round 3: a scar with an upside and a downside) can be tended over days at a
+   temple (any place with one, or the chapel the guild built in a village) or in the hall's own chapel: the downside
+   fades for good, the upside stays (h.scarCare[scar] = 'done'; sim/run.js leaves out the scar's harm). The tending goes
+   on only while the hero is there: at the hall while they are home, at a temple while the Company rests in that town
+   (or while they mend there on their own, sim/rejoin.js); it waits while they are away, and picks up when they are back.
+   Paid once from the Treasury (Arm), by the guild's price scale. State: g.realm.scarCare = [{hero, sc, place, need, got}]. */
+export const SCAR_TUNE = {base: 4000, hours: 36, hallHours: 48};
+export const scarCareCost = g => Math.max(60, Math.round(SCAR_TUNE.base * priceScale(g)));
+export const fixScarCare = g => { const R = g.realm; if (!R) return []; if (!Array.isArray(R.scarCare)) R.scarCare = []; return R.scarCare; };
+/* a hero's scars not yet tended, and not being tended now */
+export const untended = (g, name) => { const h = g.heroes[name]; if (!h) return []; return (h.scars || []).filter(sc => !(h.scarCare || {})[sc] && !fixScarCare(g).some(q => q.hero === name && q.sc === sc)); };
+/* where scar care is given: the hall once its chapel stands, and every place with healers */
+export const careHere = (g, place) => place === 'hall' ? ((g.rooms || {}).chapel || 0) > 0 : hasTemple(g, place);
+/* is a hero at a place now (at the hall: home; elsewhere: resting there with the Company, or mending there alone) */
+export function heroAt(g, name, place){
+  const T = g.realm.trip, R = g.realm;
+  if (place === 'hall') return !awayNames(g).includes(name);
+  if (T && T.phase === 'home' && T.place === place && ((T.party || []).includes(name) || (T.carry || []).includes(name))) return true;
+  return ((R.rejoin) || []).some(q => q.name === name && q.to === place && q.phase === 'mend');
+}
+/* begin tending a hero's scar at a place: 'you' or 'steward'; returns null when begun, else why not */
+export function beginScarCare(g, name, sc, place, by){
+  const h = g.heroes[name]; if (!h || !(h.scars || []).includes(sc)) return 'No such scar.';
+  if (!untended(g, name).includes(sc)) return 'That scar is tended already, or being tended.';
+  if (!careHere(g, place)) return place === 'hall' ? 'The hall needs its chapel for that.' : 'There are no healers here.';
+  if (!heroAt(g, name, place)) return `${name} must be there to be tended.`;
+  const cost = scarCareCost(g); if (g.gold < cost) return 'Not enough gold.';
+  trePay(g, cost, 'scar', `Scar care for ${name}`);
+  const need = place === 'hall' ? SCAR_TUNE.hallHours : SCAR_TUNE.hours;
+  fixScarCare(g).push({hero: name, sc, place, need, got: 0, start: g.clock || 0, by});
+  const S = SCARS[sc] || ['a scar'], where = place === 'hall' ? 'the hall\'s chapel' : `the temple in ${placeById(place) ? placeById(place).name : 'town'}`;
+  tFeed(g, `${by === 'steward' ? 'The Steward pays' : 'The guild pays'} ${money(cost)} gold for ${name}'s scar (${S[0]}) to be tended at ${where}: about ${Math.round(need/24*10)/10} days while ${name} stays there.`);
+  return null;
+}
+const money = n => Math.round(n).toLocaleString('en');
+const tFeed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
+/* each hour: those being tended who are there get an hour's care; a scar fully tended loses its harm */
+export function scarHour(g){
+  const L = fixScarCare(g);
+  for (const q of L.slice()){ const h = g.heroes[q.hero]; if (!h || !(h.scars || []).includes(q.sc)){ L.splice(L.indexOf(q), 1); continue; }
+    if (!heroAt(g, q.hero, q.place)) continue; q.got++;
+    if (q.got >= q.need){ L.splice(L.indexOf(q), 1); h.scarCare = Object.assign({}, h.scarCare || {}, {[q.sc]: 'done'}); const S = SCARS[q.sc] || ['The scar', ''];
+      tFeed(g, `${q.hero}'s scar is tended: ${S[0]} keeps its upside, and the old harm is gone.`, {good: true}); treNote(g, 'scar', `${q.hero}'s scar tended`); } }
+}
+/* the Steward (Arm): a scarred hero at a place that can tend them, out of what is left over */
+export function stewardScar(g, may, acted){
+  const cost = scarCareCost(g);
+  for (const name of Object.keys(g.heroes)){ const L = untended(g, name); if (!L.length) continue;
+    const T = g.realm.trip, places = ['hall'].concat(T && T.phase === 'home' && T.place && T.place !== 'hall' ? [T.place] : []);
+    for (const p of places){ if (!careHere(g, p) || !heroAt(g, name, p)) continue; if (!may(g, 'scar', cost)) return false;
+      if (!beginScarCare(g, name, L[0], p, 'steward')){ acted(g); return true; } } }
+  return false;
+}

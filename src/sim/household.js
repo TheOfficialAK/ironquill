@@ -153,7 +153,7 @@ export function hireHelper(g, role, by){
   // the walk in from Greywater, a real journey (on the realm map like the couriers)
   const e = errand(g, m, 'come', 'town', m.post || 'hall', now, 0, null);
   m.at = e.end;
-  feed(g, `${by === 'you' ? 'You take on' : 'The Steward takes on'} ${name} as a ${ROLES[role].one} for the household (${wageWord(role)}); ${name.split(' ')[0]} walks over from Greywater.`);
+  feed(g, `${by === 'you' ? 'You take on' : 'The Steward takes on'} ${name} as ${/^[aeiou]/.test(ROLES[role].one) ? 'an' : 'a'} ${ROLES[role].one} for the household (${wageWord(role)}); ${name.split(' ')[0]} walks over from Greywater.`);
   return m;
 }
 /* let a helper of this kind go (the one hired last); returns the name or null */

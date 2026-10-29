@@ -28,6 +28,8 @@ import { tidy } from './guild.js';
 import { STABLE } from './town.js';
 import { order as logOrder } from './camps.js';
 import { hhFx } from './household.js';
+import { gainRelic } from './relics.js';
+import { fixForge, MASTERS } from './forge.js';
 
 /* the tuning: the fee is base gold plus perHour for every hour on the road (by the guild's level, like every price),
    min at the least; a rider is pace of the Company's time on the same roads; shop: hours in the town; at most max out
@@ -111,6 +113,14 @@ export function sendCarrier(g, from, items, fee){
   const c = {id: C.n++, kind: 'carrier', by: 'company', place: from, from, start: now, end: now + L.hours*HOUR, back: L, cargo: {items}, state: 'back', fee: fee || 0};
   C.list.push(c); return c;
 }
+/* the auction house's carrier (the Treasury's auction, sim/auction.js): what the guild won rides from the sale to the
+   hall (cargo: {items, gems, tomes, relics, masters}); its fee is in the price */
+export function sendGoods(g, from, cargo, kind){
+  const C = fixCouriers(g), now = g.clock || 0, L = leg(g, from, 'hall', now, COURIER.pace);
+  const c = {id: C.n++, kind: kind || 'auction', by: kind || 'auction', place: from, from, start: now, end: now + L.hours*HOUR, back: L, cargo: Object.assign({items: []}, cargo), state: 'back'};
+  for (const it of c.cargo.items) it.uid = it.uid || 'i' + (g.nextItem++);
+  C.list.push(c); return c;
+}
 /* what a carrier home from a place costs now */
 export const carrierFee = (g, from) => { const L = leg(g, from, 'hall', g.clock || 0, COURIER.pace); return Math.max(COURIER.min, Math.round((COURIER.base + COURIER.perHour*L.hours) * priceScale(g) * hhFx(g).courierFee)); };
 
@@ -151,6 +161,10 @@ function arrive(g, c){
   if (K.draughts){ const T = fixTown(g); T.draughts = Math.min(DRAUGHT_CAP, (T.draughts || 0) + K.draughts); done.push(`${K.draughts} healing draughts`); }
   if ((K.gems || []).length){ addGems(g, K.gems); done.push(K.gems.length === 1 ? 'a gem' : `${K.gems.length} gems`); }
   for (const b of K.books || []) gainBook(g, rng(hashSeed('courierbook', b.key, g.realm.seed)), `Brought by courier from the library in ${placeName(c.place)}`, b.cls);
+  // won at the auction (sim/auction.js): a mastery tome for the archive shelf, a relic for a podium, a master for the forge
+  for (const id of K.tomes || []){ (g.tomes = g.tomes || []).push({id, day: dayNo(g)}); done.push('a mastery tome for the archive shelf'); }
+  for (const r of K.relics || []){ gainRelic(g, r.id, r.from); done.push('a relic'); }
+  for (const id of K.masters || []){ const F = fixForge(g); if (!F.masters.includes(id)){ F.masters.push(id); done.push(`${MASTERS[id].name}, who takes the forge`); } }
   if (K.mount && (g.realm.stable || 0) < K.mount.tier){ g.realm.stable = K.mount.tier; done.push(K.mount.name.toLowerCase()); }
   const joined = [];
   for (const p of (K.recruits || []).concat(c.recruits || [])){ if (Object.keys(g.heroes).length >= rosterCap(g) + ((g.perks || {}).barracks || 0)){ feed(g, `${p.name} reaches the hall, finds no bed free and goes home again.`, {bad: true}); continue; }
@@ -160,6 +174,7 @@ function arrive(g, c){
   const nm = placeName(c.place), what = done.filter(Boolean);
   c.text = c.kind === 'walk' ? `${listOf(joined)} walked into the hall from ${nm} and joined the guild.`
     : c.kind === 'carrier' ? `A carrier from ${nm} brought ${(K.items || []).length === 1 ? 'a piece' : `${(K.items || []).length} pieces`} from the Company's pack to the hall.`
+    : c.kind === 'auction' ? `The auction house's carrier from ${nm} reached the hall with ${listOf(what) || 'what the guild won'}.`
     : c.kind === 'messenger' ? `The forward camp's messenger brought ${(K.items || []).length === 1 ? 'a piece' : `${(K.items || []).length} pieces`} to the hall${c.what ? ` (${c.what})` : ''}.`
     : `The courier is back from ${nm}${what.length || joined.length ? ` with ${listOf([...what, ...joined.map(n => `${n}, who joins the guild`)])}` : ', empty-handed'}.`;
   if (c.kind !== 'messenger' || c.what) feed(g, c.text, {good: c.kind !== 'messenger' && (what.length > 0 || joined.length > 0)});      // the camp's daily rides go unremarked

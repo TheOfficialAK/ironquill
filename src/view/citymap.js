@@ -25,7 +25,7 @@ import { makeSpec, painted, isPainted, shadeOf } from './buildart.js';
 import { art, artSteps, artReady, cartArt, cartReady } from './propart.js';
 import { footOf, lightSpec, lightOf, as3d, entry, faced, rotsToward, frontOf, DIRS } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
-import { townFlora, scorchedAt, placeState, seasonOf } from '../world/rules.js';
+import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR } from '../world/rules.js';
 import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
 import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
@@ -1618,7 +1618,9 @@ export class CityMap {
     const buildings = [], burnt = this.scorched(g), burning = [];
     if (!CITY.closed) near.length = ahead.length = 0;
     const season = seasonOf();
-    for (const b of near){ const cond = burnt && burnt.bld.has(b) ? (burnt.renewed ? 'new' : 'burned') : null, key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : ''); if (!isPainted(key) && performance.now() - t0 > budget){ this.skipped = true; continue; }
+    const nowH = Math.floor((g.clock || 0)/75);
+    for (const b of near){ const cond = burnt && burnt.bld.has(b) ? (burnt.renewed ? 'new' : 'burned') : b.renewAt != null && nowH - b.renewAt < NEW_FOR*24 ? 'new' : null,      // (a temple under its new roof, the Treasury's works: fresh for a fortnight)
+      key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : ''); if (!isPainted(key) && performance.now() - t0 > budget){ this.skipped = true; continue; }
       const B = painted(key, !cond && !season ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {})); b.painted = true; b._B = B;
       if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
     if (this.warm) for (const b of ahead){ if (performance.now() - t0 > 4) break; if (!isPainted(b.key)) painted(b.key, b.spec); }
@@ -1655,7 +1657,7 @@ export class CityMap {
     const B = this.burnSet(); return st.scorched ? B : Object.assign({renewed: true}, B); }
   burnSet(){ if (this._burn) return this._burn; const L = this.L, sq = L.square, P = this.P;
     const reach = {capital: 26, port: 22, mining: 18, hold: 14, town: 17, stilt: 12, village: 11}[L.kind] || 12, bld = new Set(), objs = new Set();
-    for (const b of this.closed) if (scorchedAt(P.id, b.x, b.y, b.w, b.h, sq, reach)) bld.add(b);
+    for (const b of this.closed) if (!b.chapter && scorchedAt(P.id, b.x, b.y, b.w, b.h, sq, reach)) bld.add(b);      // (the guild's own chapter house is kept: its steward and the Company's friends put the fire out)
     for (const o of L.objs) if ((entry(o.type) || {}).cond && !o.in && scorchedAt(P.id, o.x, o.y, o.w, o.h, sq, reach*1.15)) objs.add(o);
     return (this._burn = {bld, objs}); }
   pan(sx, sy){ if (!this.cam) return; this.stage.follow = false; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2, d = this.L.d;

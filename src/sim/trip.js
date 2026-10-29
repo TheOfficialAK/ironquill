@@ -26,6 +26,8 @@ import { isCamp, campStands, campArrive, campWork } from './camps.js';
 import { rejoinOf, sendToMend } from './rejoin.js';
 import { groomed, porterSupplies } from './household.js';
 import { unpackHall, unpackCamp } from './pack.js';
+import { chapterOpen, chapterArrive, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
+import { hasTemple, templePlaces } from './works.js';
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -186,13 +188,13 @@ export function tripStep(g){
     if (T.phase === 'out' && T.kind !== 'move'){ T.phase = 'delve'; T.at = g.clock; return 'delve'; }
     // arrived at the hall or Greywater (or home from an old walk back): rest there
     const place = T.phase === 'back' ? 'hall' : T.dest;
-    const base = isCamp(place) ? campArrive(g, T) : null;      // a forward camp: rest and mending as at the hall (sim/camps.js)
-    const stay = base ? base.stay : stayHours(place);      // in a city, town or village the Company stays a while and lives there (sim/life.js)
+    const base = isCamp(place) ? campArrive(g, T) : chapterOpen(g, place) ? chapterArrive(g, T) : null;      // a forward camp, or the guild's chapter house in a city (sim/chapter.js): rest and mending as at the hall
+    const stay = base && base.stay != null ? base.stay : stayHours(place);      // in a city, town or village the Company stays a while and lives there (sim/life.js)
     Object.assign(T, {phase: 'home', place, arrived: g.clock, readyAt: g.clock + (REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest')) + stay)*HOUR, why: base ? base.why : stay ? `stays in ${placeName(place)}` : `rests at ${placeName(place)}`});
-    if (base && base.tended.length) R.feed.push({day: dayNo(g), text: `At the forward camp the wounds of ${listNames(base.tended)} are cleaned and dressed.`, good: true});
+    if (base && base.tended.length) R.feed.push({day: dayNo(g), text: `At ${isCamp(place) ? 'the forward camp' : 'the chapter house'} the wounds of ${listNames(base.tended)} are cleaned and dressed.`, good: true});
     if (place === 'hall'){ fixCompany(g).since = 0; T.carry = []; unpackHall(g); }      // home: the pack is unpacked into the stash (sim/pack.js)
-    else if (base) unpackCamp(g);      // at the forward camp, the gear goes into its small stash
-    else if (T.carry && T.carry.length && placeById(place) && placeById(place).services.includes('temple')){ const tended = T.carry.filter(n => g.heroes[n] && injured(g, g.heroes[n]));
+    else if (base && isCamp(place)) unpackCamp(g);      // at the forward camp, the gear goes into its small stash (a chapter house keeps none: the pack stays with the Company)
+    else if (!base && T.carry && T.carry.length && placeById(place) && hasTemple(g, place)){ const tended = T.carry.filter(n => g.heroes[n] && injured(g, g.heroes[n]));
       for (const n of tended){ const h = g.heroes[n]; h.injuredUntil = g.clock + (h.injuredUntil - g.clock)/2; }      // the temple's healers halve what is left of a wound
       if (tended.length) R.feed.push({day: dayNo(g), text: `The temple in ${placeName(place)} tends to ${listNames(tended)}.`, good: true}); }
     note(g, `The Company is at ${placeName(place)}.`);
@@ -233,10 +235,10 @@ function moveTo(g, place, dest, party, carry, stand, why, asked){
 export function mendTrip(g, place, hurt){
   const wait = Math.max(...hurt.map(n => ((g.heroes[n].injuredUntil || 0) - g.clock)/HOUR));
   let best = null;
-  for (const p of ['hall', ...PLACES.filter(q => q.services.includes('temple')).map(q => q.id)]){ if (p === place) continue;
-    const h = legHours(g, pathBetween(place, p, g)), done = p === 'hall' ? Math.max(h, wait) : h + Math.max(0, wait - h)/2;
+  for (const p of ['hall', ...templePlaces(g), ...chaptersOpen(g)]){ if (p === place) continue;      // a temple (or the chapel the guild built), the guild's chapter houses
+    const h = legHours(g, pathBetween(place, p, g)), done = p === 'hall' ? Math.max(h, wait) : chapterOpen(g, p) && !hasTemple(g, p) ? h + Math.max(0, wait - h)*CHAPTER_TUNE.mend : h + Math.max(0, wait - h)/2;
     if (!best || done < best.done) best = {place: p, done, h}; }
-  if (placeById(place) && placeById(place).services.includes('temple')) return null;      // already where the healers are
+  if (placeById(place) && (hasTemple(g, place) || chapterOpen(g, place))) return null;      // already where the healers are
   if (isCamp(place) && campStands(g, place)) return null;                                 // the forward camp tends its wounded
   return best && best.done < wait - 2 ? best : null;
 }

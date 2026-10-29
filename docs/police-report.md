@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-043`, 2026-10-29 18:53 UTC, 20 s. Layers: static, data, sim, world, live, advise (quick).
+Build `iq-m5-045`, 2026-10-29 20:04 UTC, 24 s. Layers: static, data, sim, world, live, advise (quick).
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 38 notes · 6 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 44 notes · 6 proposals (what to build or change next).
 
 ## Notes
 
@@ -52,8 +52,16 @@ Build `iq-m5-043`, 2026-10-29 18:53 UTC, 20 s. Layers: static, data, sim, world,
   _where:_ tools/lifetest.mjs
 - **place first** · Gullhaven: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **tooltips** · 755 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 767 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
+- **treasury** · the player's hand, seed 6100, 30 days: spent works 17,522, rebuild 4,055, chapter 49,927, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000; works 3 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
+  _where:_ the player's hand, seed 6100
+- **treasury** · the Steward by the Build Purse, seed 7077, 30 days: spent works 31,915, games 36,365; works 3 finished; chapter houses 0; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 13.  
+  _where:_ the Steward by the Build Purse, seed 7077
+- **treasury** · the Steward by the Arm Purse, seed 8054, 30 days: spent commission 141,225, auction 138,478; works 0 finished; chapter houses 0; commissions done 4; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
+  _where:_ the Steward by the Arm Purse, seed 8054
+- **treasury** · the Steward by the Save Purse, seed 9031, 30 days: spent crusade 5,656; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 5,656 paid; renown from the Treasury 0.  
+  _where:_ the Steward by the Save Purse, seed 9031
 - **world** · Grandeur: the capital 272 cells across with 404 buildings, its tallest 334 px (11.5 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
 - **world** · Highmoor (capital): a great city 272 cells across, 404 buildings in its quarters (craft 54, mid 116, merchant 53, old 42, poor 60, noble 54, suburb 14); squares: market, palace, cathedral; landmarks: palace, cathedral, lake; its river under 3 bridges; 14 suburban houses.  
@@ -76,6 +84,10 @@ Build `iq-m5-043`, 2026-10-29 18:53 UTC, 20 s. Layers: static, data, sim, world,
   _where:_ view/citymap.js
 - **world** · Highmoor (capital): a Cult raid burns 5 buildings and 16 stalls, carts and sheds about its square.  
   _where:_ view/citymap.js
+- **world** · Highmoor: no room for a gatehouse (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Saltmere: no room for a gatehouse (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
 - **world** · Seasons (M6): 15 sprite trees wait for seasonal art (f_pine_snow, f_birch_snow, f_spruce, f_pine, f_charred, f_deadtree...); the 3D trees, hedges, beds and roofs are ready.  
   _where:_ tools/art
 - **world** · The dungeons' first 3D pieces: 12 columns and anvils across 6 floors.  

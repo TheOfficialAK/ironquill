@@ -19,11 +19,21 @@ export const WORK_KINDS = {
   watchtower: {name: 'A watchtower', piece: ['tower', 0], foot: [3, 3], where: 'edge', site: 1},
   chapel: {name: 'A chapel', label: 'The new chapel', use: 'shrine', foot: [6, 6], where: 'street', site: 1},
   chapterhouse: {name: 'A chapter house', use: 'chapterhouse', foot: [9, 8], where: 'street', site: 1},
-  paving: {name: 'Paved streets', ground: 'cobble', where: 'lanes'}};
+  paving: {name: 'Paved streets', ground: 'cobble', where: 'lanes'},
+  // the Treasury's town works (iq-m5-045, sim/works.js): the temple's new roof (scaffolding round the temple, then the
+  // temple fresh for a while), a gatehouse (two towers either side of the road in at the gate), the cities' market and
+  // craft halls (new buildings on a street front), and a burned town rebuilt (a wayside shrine with the Company's names
+  // on its square once it is done)
+  roof: {name: 'A new temple roof', svc: 'temple', foot: [1, 1], where: 'service', site: 1},
+  gatehouse: {name: 'A gatehouse', piece: ['tower', 0], foot: [3, 3], where: 'gate', site: 1},
+  markethall: {name: 'A market hall', label: 'The market hall', use: 'market', foot: [8, 6], where: 'street', site: 1},
+  crafthall: {name: 'A craft hall', label: 'The craft hall', use: 'smithy', foot: [7, 6], where: 'street', site: 1},
+  rebuild: {name: 'Rebuilding', piece: ['shrine', 0], foot: [1, 1], where: 'square', site: 1}};
 
 /* a place's works, as the views need them: the records in order of their beginning (then id), with their kind's facts */
-export function worksOf(g, placeId){ const L = (g && g.realm && g.realm.works && g.realm.works[placeId]) || [];
-  return L.filter(w => w && WORK_KINDS[w.kind]).slice().sort((a, b) => (a.start || 0) - (b.start || 0) || String(a.id).localeCompare(String(b.id))).map(w => ({id: String(w.id), kind: w.kind, start: w.start || 0, done: w.done != null && w.done !== false})); }
+export function worksOf(g, placeId){ const L = (g && g.realm && g.realm.works && g.realm.works[placeId]) || [], H = Math.floor(((g && g.clock) || 0)/75);
+  // (a work paid for by a letter of credit begins when the letter arrives: nothing is seen before, sim/works.js)
+  return L.filter(w => w && WORK_KINDS[w.kind] && !(w.begin != null && w.begin > H)).slice().sort((a, b) => (a.start || 0) - (b.start || 0) || String(a.id).localeCompare(String(b.id))).map(w => ({id: String(w.id), kind: w.kind, start: w.start || 0, done: w.done != null && w.done !== false, at: w.done != null && w.done !== false ? w.done : null})); }
 /* what a town's look depends on: the works and whether each is finished (a new one, or one finished, rebuilds it) */
 export const worksKey = list => list.map(w => w.id + ':' + w.kind + (w.done ? '+' : '-')).join('|');
 /* the Treasury's call: record a work begun in a place (it appears as a work site the next time the town is drawn) */
@@ -43,7 +53,11 @@ const clearable = t => { const e = entry(t); return !e || (CLEARABLE.has(e.g) &&
 /* where each of a place's works goes, in order, every plot (and the ground round it the site takes) kept from the works
    after it: whether a work is still building or finished never moves the next one */
 export function planWorks(api, works){ const taken = new Set(), out = [];
-  for (const w of works){ const R = placeWork(api, w, {plan: true, taken}); if (!R) continue; out.push({work: w, rect: R});
+  // the gate's plot is kept for a gatehouse whether or not one is ever built, so no other work stands in its way and
+  // nothing moves when one is begun (the Treasury's town works, sim/works.js)
+  const G0 = placeWork(api, {id: '_gate', kind: 'gatehouse'}, {plan: true, taken: new Set()}), gate = new Set();
+  if (G0) for (let y = G0.y - 1; y <= G0.y + G0.h; y++) for (let x = G0.x - 1; x <= G0.x + G0.w; x++) gate.add(api.at(x, y));
+  for (const w of works){ const R = placeWork(api, w, {plan: true, taken: WORK_KINDS[w.kind].where === 'gate' ? taken : new Set([...taken, ...gate])}); if (!R) continue; out.push({work: w, rect: R});
     for (let y = R.y - 1; y <= R.y + R.h; y++) for (let x = R.x - 1; x <= R.x + R.w; x++) taken.add(api.at(x, y)); }
   return out; }
 export function placeWork(api, w, o){
@@ -56,9 +70,12 @@ export function placeWork(api, w, o){
   const [fw, fh] = K.foot, m = K.use ? 0 : 1, mx = fw + 2*m, my = fh + 2*m;
   // the plot: every cell open ground out of doors, off the streets (a building's front touches one), no building on it
   const inBld = new Uint8Array(W*H); for (const b of api.bld.filter(q => !q.open)) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const i = at(x, y); if (i >= 0) inBld[i] = 1; }
-  if (o && o.rect && !K.ground) return applyWork(api, w, K, o.rect, null);
+  if (o && o.rect && !K.ground) return K.where === 'gate' || K.where === 'service' ? applySpecial(api, w, K, o.rect) : applyWork(api, w, K, o.rect, null);
   const keepOut = new Set(o && o.taken ? o.taken : []); for (const o of api.objs) if (!clearable(o.type)) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) keepOut.add(at(x, y));
   for (const p of api.props) if (!clearable(p.type)) keepOut.add(at(Math.floor(p.x), Math.floor(p.y)));
+  // the Treasury's works on a building the town has (the temple's roof) and at its gate (a gatehouse's two towers)
+  if (K.where === 'service'){ const b = api.bld.find(q => q.svc === K.svc && !q.open); if (!b) return null; const R = {x: b.x, y: b.y, w: b.w, h: b.h}; return o && o.plan ? R : applySpecial(api, w, K, R); }
+  if (K.where === 'gate'){ const R = gatePlot(api, keepOut, inBld); if (!R) return null; return o && o.plan ? R : applySpecial(api, w, K, R); }
   const sq = api.market || {x: W/2 - 4, y: H/2 - 4, w: 8, h: 8}, SQ = [sq.x + sq.w/2, sq.y + sq.h/2];
   const okCell = (x, y, inSquare) => { const i = at(x, y); if (i < 0 || tiles[i] !== 1 || !sky[i] || inBld[i] || keepOut.has(i) || api.noWork && api.noWork[i]) return false; if (inSquare) return true; return !street[i]; };
   const bAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && inBld[i]; }, gapAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && tiles[i] === 1 && !inBld[i]; };
@@ -89,7 +106,7 @@ function applyWork(api, w, K, R, keepOut){ const {at, tiles} = api, m = K.use ? 
   for (let k = api.objs.length - 1; k >= 0; k--){ const o = api.objs[k]; if (o.x + o.w > R.x - m && o.x < R.x + R.w + m && o.y + o.h > R.y - m && o.y < R.y + R.h + m){ for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ const i = at(x, y); api.used[i] = 0; api.block[i] = 0; } api.objs.splice(k, 1); } }
   for (let y = R.y - m; y < R.y + R.h + m; y++) for (let x = R.x - m; x < R.x + R.w + m; x++){ const i = at(x, y); if (i >= 0 && !keepOut.has(i)) api.used[i] = 0; }
   if (w.done){
-    if (K.use){ const b = api.building(R.x, R.y, R.w, R.h, K.use === 'chapterhouse' ? 'guild' : K.use, {doors: 1, work: w.id, chapter: K.use === 'chapterhouse', name: K.label}); if (b){ api.furnish(b); b.work = w.id; } return {work: w, rect: R, site: false, b}; }
+    if (K.use){ const b = api.building(R.x, R.y, R.w, R.h, K.use === 'chapterhouse' ? 'guild' : K.use, {doors: 1, work: w.id, chapter: K.use === 'chapterhouse', name: K.label}); if (b){ api.furnish(b); b.work = w.id; for (const [x, y, sx, sy] of b.doors || []) clearPlot(api, x + sx, y + sy, 1, 1, true); } return {work: w, rect: R, site: false, b}; }      // (nothing the yard's things put down stands in its doorway)
     const o = api.PL.put(K.piece[0], R.x, R.y, K.piece[1], {cond: 'new'}); return {work: w, rect: R, site: false, piece: o}; }
   // the site: the plot marked out (sand), scaffolding at its corners, dressed stone and timber, a cart of stone
   for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++){ const i = at(x, y); api.fk[i] = api.FK.sand; api.decals.push({c: x, r: y, type: 'd_dirt'}); }
@@ -100,4 +117,43 @@ function applyWork(api, w, K, R, keepOut){ const {at, tiles} = api, m = K.use ? 
   for (let k = 0; k < ring.length; k++){ const [x, y] = ring[(k*7 + 3) % ring.length]; if (api.PL.put('handcart', x, y, 0)) break; }
   if (R.w < 3) api.PL.put('scaffold', R.x, R.y, 0);
   const spots = []; for (const [x, y] of ring){ const i = at(x, y); if (i >= 0 && tiles[i] === 1 && !api.block[i]) spots.push([x + .5, y + .5]); }
+  return {work: w, rect: R, site: true, spots}; }
+
+/* the gatehouse's plot: the main road in from the gate, a few cells inside, with room for a tower (3 x 3) a cell clear of
+   the road on either side; the rect spans both towers and the road between ({x, y, w, h, a: [x, y], b: [x, y]}) */
+function gatePlot(api, keepOut, inBld){
+  const {W, H, at, tiles, sky, street} = api, gx = Math.floor(api.gate[0]), gy = Math.floor(api.gate[1]);
+  const free = (x0, y0) => { for (let y = y0; y < y0 + 3; y++) for (let x = x0; x < x0 + 3; x++){ const i = at(x, y); if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || i < 0 || tiles[i] !== 1 || !sky[i] || inBld[i] || keepOut.has(i) || street[i] || api.noWork && api.noWork[i]) return false; } return true; };
+  for (let y = gy - 1; y > gy - 16 && y > 2; y--){ const i0 = at(gx, y); if (i0 < 0 || !(street[i0] >= 1)) continue;
+    let xa = gx, xb = gx; while (xa - 1 > 0 && street[at(xa - 1, y)] >= 1) xa--; while (xb + 1 < W - 1 && street[at(xb + 1, y)] >= 1) xb++;
+    if (xb - xa > 7) continue;      // a square or a cross street here, not the road in
+    for (const g of [1, 2]){ const a = [xa - g - 3, y - 1], b = [xb + g + 1, y - 1]; if (free(a[0], a[1]) && free(b[0], b[1])) return {x: a[0], y: a[1], w: b[0] + 3 - a[0], h: 3, a, b}; } }
+  return null; }
+/* clear a plot of what may be cleared (a yard's things, a hedge, a tree), keeping anything that may not */
+function clearPlot(api, x0, y0, w, h, door){ const {at} = api;
+  for (let k = api.props.length - 1; k >= 0; k--){ const p = api.props[k], px = Math.floor(p.x), py = Math.floor(p.y); if (px >= x0 && px < x0 + w && py >= y0 && py < y0 + h && (door || clearable(p.type))){ const i = at(px, py); api.used[i] = 0; api.block[i] = 0; api.props.splice(k, 1); } }
+  for (let k = api.objs.length - 1; k >= 0; k--){ const o = api.objs[k]; if (o.x + o.w > x0 && o.x < x0 + w && o.y + o.h > y0 && o.y < y0 + h && clearable(o.type)){ for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ const i = at(x, y); api.used[i] = 0; api.block[i] = 0; } api.objs.splice(k, 1); } } }
+/* where builders stand round a rect: open ground a cell out */
+function ringSpots(api, R){ const {at, tiles} = api, out = []; for (let x = R.x - 1; x <= R.x + R.w; x++) for (const y of [R.y - 1, R.y + R.h]){ const i = at(x, y); if (i >= 0 && tiles[i] === 1 && !api.block[i]) out.push([x + .5, y + .5]); }
+  for (let y = R.y; y < R.y + R.h; y++) for (const x of [R.x - 1, R.x + R.w]){ const i = at(x, y); if (i >= 0 && tiles[i] === 1 && !api.block[i]) out.push([x + .5, y + .5]); } return out; }
+function applySpecial(api, w, K, R){
+  if (K.where === 'service'){ const b = api.bld.find(q => q.svc === K.svc && !q.open && q.x === R.x && q.y === R.y) || api.bld.find(q => q.svc === K.svc && !q.open); if (!b) return null;
+    if (w.done){ b.renewAt = w.at != null ? w.at : 0; return {work: w, rect: R, site: false, b}; }
+    // the temple in scaffolding: a frame at each corner, stone and timber stacked by its walls, a cart of slates
+    // (along the two faces seen from the street, the south and the east, every few cells, and at the corners)
+    let sc = 0; const face = []; for (let k = 1; k < R.w - 1; k += 3) face.push([R.x + k, R.y + R.h]); for (let k = 1; k < R.h - 1; k += 3) face.push([R.x + R.w, R.y + k]);
+    // (on the street too, where a temple usually stands, but never before a door)
+    const doorOut = new Set((b.doors || []).flatMap(([x, y, sx, sy]) => [api.at(x + sx, y + sy), api.at(x + 2*sx, y + 2*sy), api.at(x + sx + sy, y + sy + sx), api.at(x + sx - sy, y + sy - sx)])), may = (x, y) => !doorOut.has(api.at(x, y));
+    for (const [x, y] of face.concat([[R.x + R.w, R.y + R.h], [R.x - 1, R.y + R.h], [R.x + R.w, R.y - 1], [R.x - 1, R.y - 1]])){ if (sc >= 5) break; if (may(x, y) && api.PL.put('scaffold', x, y, sc, {road: true})) sc++; }
+    const ring = ringSpots(api, R).filter(([x, y]) => may(Math.floor(x), Math.floor(y))); let n = 0; for (let k = 0; k < ring.length && n < 3; k++){ const [x, y] = ring[(k*5 + 2) % ring.length]; if (api.PL.put(n === 2 ? 'firewood' : 'stonepile', Math.floor(x), Math.floor(y), n, {road: true})) n++; }
+    for (let k = 0; k < ring.length; k++){ const [x, y] = ring[(k*7 + 1) % ring.length]; if (api.PL.put('handcart', Math.floor(x), Math.floor(y), 0, {road: true})) break; }
+    return {work: w, rect: R, site: true, spots: ringSpots(api, R), b}; }
+  // the gatehouse: two towers either side of the road in
+  const a = R.a || [R.x, R.y], b = R.b || [R.x + R.w - 3, R.y];
+  for (const [x, y] of [a, b]) clearPlot(api, x, y, 3, 3);
+  if (w.done){ const p1 = api.PL.put(K.piece[0], a[0], a[1], K.piece[1], {cond: 'new'}), p2 = api.PL.put(K.piece[0], b[0], b[1], K.piece[1], {cond: 'new'}); return {work: w, rect: R, site: false, piece: p1 && p2 ? p1 : null}; }
+  for (const [x, y] of [a, b]){ for (let yy = y; yy < y + 3; yy++) for (let xx = x; xx < x + 3; xx++){ const i = api.at(xx, yy); api.fk[i] = api.FK.sand; api.decals.push({c: xx, r: yy, type: 'd_dirt'}); }
+    api.PL.put('scaffold', x, y, 0); api.PL.put('scaffold', x + 2, y + 2, 1); }
+  let n = 0; for (const [x, y] of [[a[0] - 1, a[1] + 1], [b[0] + 3, b[1] + 1], [a[0] + 1, a[1] - 1], [b[0] + 1, b[1] - 1]]) if (n < 3 && api.PL.put(n === 2 ? 'firewood' : 'stonepile', x, y, n)) n++;
+  const spots = ringSpots(api, {x: a[0], y: a[1], w: 3, h: 3}).concat(ringSpots(api, {x: b[0], y: b[1], w: 3, h: 3}));
   return {work: w, rect: R, site: true, spots}; }

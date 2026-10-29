@@ -14,6 +14,8 @@ import { placeById } from './world.js';
 import { planTrip, legAt } from './travel.js';
 import { priceScale } from './town.js';
 import { baseFor } from './camps.js';
+import { chapterOpen } from './chapter.js';
+import { gamesSteer } from './games.js';
 import { feastsAhead, feastAt, feastName, feastFor, FEASTS } from './places.js';
 
 export const COMPANY_MAX = 4;
@@ -146,12 +148,13 @@ export function stewardNext(g, place){
     const runLen = {Push: 4, Balanced: 3, Protect: 2}[(g.charter || {}).care || 'Balanced'];
     // a forward camp nearer than the hall (sim/camps.js) is where the Company rests and mends; a proper rest for low
     // spirits is the hall's
-    const base = baseFor(g, place), atBase = isCampId(place);
-    if (hurt >= 2) return atBase ? {place, wait: true, why: 'rests at the forward camp while the wounded mend'} : base ? {place: base, why: 'two of the Company are hurt, and the forward camp is nearer than the hall'} : {place: 'hall', why: 'two of the Company are hurt'};
+    const base = baseFor(g, place), atBase = isCampId(place) || chapterOpen(g, place), bw = id => isCampId(id) ? 'the forward camp' : `the guild's chapter house in ${placeName(id)}`;      // (a chapter house, Treasury H2: sim/chapter.js)
+    if (hurt >= 2) return atBase ? {place, wait: true, why: `rests at ${isCampId(place) ? 'the forward camp' : 'the chapter house'} while the wounded mend`} : base ? {place: base, why: `two of the Company are hurt, and ${bw(base)} is nearer than the hall`} : {place: 'hall', why: 'two of the Company are hurt'};
     if (mood < -.35) return {place: 'hall', why: 'the Company needs a proper rest'};
-    if (C.since >= runLen) return base ? {place: base, why: 'it has been out a while, and the forward camp is nearer than the hall'} : {place: 'hall', why: 'it has been out a while'};
+    if (C.since >= runLen) return base ? {place: base, why: `it has been out a while, and ${bw(base)} is nearer than the hall`} : {place: 'hall', why: 'it has been out a while'};
   }
   const av = arcVisit(g, place); if (av) return av;      // a quest takes the Company somewhere (sim/arcs.js), as the Charter allows
+  const GS = gamesSteer(g, place); if (GS) return GS;      // the guild's own Games about to open in reach: the Company competes (sim/games.js)
   // a feast within reach (iq-m5-042; the user, 30 Oct: the Steward may steer the Company to a feast or signature event,
   // and must say what it is and what it is for): stay for one that is on or about to be, else go to one in time
   const F = stewardFeast(g, place); if (F) return F.here ? {place, wait: true, why: F.why, feast: F.q} : {place: F.q.place, why: F.why, feast: F.q};

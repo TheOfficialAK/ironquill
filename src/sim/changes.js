@@ -9,6 +9,7 @@
    All of it lives in g.realm.dyn and is seeded, like the rest of the sim. Dynamic sites and places are added to the
    shared SITES and PLACES lists (syncDyn); a site that goes stays listed as gone for a while, so any contract, notice
    or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
+import { raidCheck, afterRaid } from './works.js';
 import { arcDay } from './arcs.js';
 import { endDay } from './endgame.js';
 import { rng, hashSeed } from './rng.js';
@@ -17,7 +18,7 @@ import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById } from './world.js';
 import { HOUSES } from './houses.js';
 import { FAMILIES } from './monsters.js';
 import { makeItem, sellPrice, canUse, score, slotFor } from './items.js';
-import { cultThreat, shiftThreat } from './cult.js';
+import { cultThreat, shiftThreat, crusadeOn, CRUSADE } from './cult.js';
 import { fixLife } from './life.js';
 import { addRegard } from './places.js';
 import { the, The } from './words.js';
@@ -133,10 +134,13 @@ export function worldDay(g){
 
 /* ------------------------------------------------------------------ the Ashen Cult raids a town */
 function cultRaids(g, D, r, day){
-  if (cultThreat(g) < 60 || r() >= .15) return;
+  if (cultThreat(g) < 60 || r() >= .15*(crusadeOn(g) ? CRUSADE.towns : 1)) return;      // the crusade's wardens make it rarer (sim/cult.js)
   const T = g.realm.trip, here = T && T.phase === 'home' ? T.place : null;
   const towns = PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair');
   const P = here && placeById(here) && r() < .35 ? placeById(here) : r.pick(towns); if (!P) return;
+  // the Treasury's works (sim/works.js): a place being rebuilt is never raided again until it is done, and a gatehouse or
+  // a watchtower the guild built turns some raids away
+  { const no = raidCheck(g, P.id, day); if (no){ if (no === 'guarded') feed(g, `The Ashen Cult came for ${P.name} in the night, found the watch the guild paid for on the walls, and melted back into the dark.`, {good: true}); return; } }
   const L = fixLife(g), rec = L.places[P.id] || (L.places[P.id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}), H = Math.floor((g.clock || 0)/HOUR);
   rec.raided = H + 24;
   if (here === P.id){
@@ -148,8 +152,8 @@ function cultRaids(g, D, r, day){
     feed(g, `The Ashen Cult fell on ${P.name} in the night, and the Company was there: the cultists were driven off${hurt && g.heroes[hurt].injuredUntil > g.clock ? `, ${hurt} hurt in the fighting` : ''}. ${P.name} will not forget it.`, {good: true});
   } else {
     rec.price = Math.min(1.25, rec.price + .06); rec.regard = Math.max(-50, rec.regard - (rec.visits ? 3 : 0));
-    D.raids.push({day, place: P.id, held: false});
-    feed(g, `The Ashen Cult raided ${P.name}: stalls burned and the granary looted. Prices there are up.`);
+    D.raids.push({day, place: P.id, held: false}); afterRaid(g, P.id);      // it stays scorched until rebuilt (W2)
+    feed(g, `The Ashen Cult raided ${P.name}: stalls and roofs burned and the granary looted. Prices there are up, and the town will be weeks rebuilding unless someone pays to hurry it.`);
   }
   if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20);
 }

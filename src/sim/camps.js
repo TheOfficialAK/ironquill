@@ -26,6 +26,8 @@ import { reconcile } from './ledger.js';
 import { pruneSvc } from './services.js';
 import { rejoinHour } from './rejoin.js';
 import { householdHour } from './household.js';
+import { chaptersOpen } from './chapter.js';
+import { treasuryHour } from './treasuryhub.js';
 
 /* the tuning: far (hours on foot from the hall) and need (the Steward sets one up without
    asking); setup and daily (gold, by the guild's level like every price, and by the kind of place); packs up after
@@ -65,9 +67,13 @@ export function campFits(g, placeId){
 }
 /* the base nearer than the hall for the Company at `place` (a camp now; a chapter house from iq-m5-036), or null */
 export function baseFor(g, place){
-  const C = theCamp(g); if (!C || place === C.id || place === 'hall') return null;
-  const toCamp = legHours(g, pathBetween(place, C.id, g)), toHall = legHours(g, pathBetween(place, 'hall', g));
-  return toCamp < toHall * CAMP_TUNE.reach ? C.id : null;
+  if (place === 'hall') return null;
+  // the forward camp, and the guild's own chapter houses (Treasury H2, sim/chapter.js): the nearest that is well nearer than the hall
+  const C = theCamp(g), list = (C ? [C.id] : []).concat(chaptersOpen(g)).filter(id => id !== place);
+  if (!list.length || (C && place === C.id)) return null;
+  const toHall = legHours(g, pathBetween(place, 'hall', g)); let best = null;
+  for (const id of list){ const h = legHours(g, pathBetween(place, id, g)); if (h < toHall * CAMP_TUNE.reach && (!best || h < best.h)) best = {id, h}; }
+  return best ? best.id : null;
 }
 /* is a destination in the camp's country (the Company is still working from it)? */
 function nearCamp(g, C, dest){
@@ -183,6 +189,7 @@ export function basesHour(g){
   if (!g || !g.realm) return;
   campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g);      // heroes mending away from the Company and travelling back to it (sim/rejoin.js)
   householdHour(g);      // the household: helpers walking in, errands, the healers' aides (sim/household.js)
+  treasuryHour(g);      // the Treasury: scar care at the temples, the auction's sale, the Games (sim/treasuryhub.js)
   reconcile(g);      // the ledger's balance is the gold in the coffers (sim/ledger.js)
 }
 export { HOUR };

@@ -17,7 +17,7 @@ import { dayNo, siteById, rankIndex, GRADES, SITES } from './realm.js';
 import { placeById } from './world.js';
 import { addRegard } from './places.js';
 import { addRep, HOUSES } from './houses.js';
-import { shiftThreat } from './cult.js';
+import { shiftThreat, crusadeOn, CRUSADE } from './cult.js';      // (the crusade fund's spies bring the Cult's tale on sooner)
 import { move } from './ledger.js';
 
 const V = (place, text, done, fx) => ({k: 'visit', place, text, done, fx});
@@ -135,7 +135,7 @@ export const ARCS = [
     reward: {gold: 1200, renown: 15}, end: 'The Tallow-gold debt is paid.'},
 
   // ---------------------------------------------------------------- the Cult, a rival, the Company's own
-  {id: 'cult_preacher', kind: 'cult', title: 'The Ash Preacher', region: null, gr: 4, when: g => ((g.realm.cult || {}).threat || 0) >= 50, steps: [
+  {id: 'cult_preacher', kind: 'cult', title: 'The Ash Preacher', region: null, gr: 4, when: g => ((g.realm.cult || {}).threat || 0) >= (crusadeOn(g) ? CRUSADE.preacher : 50), steps: [
     V('town', 'The Ash Preacher has been seen in Greywater\'s lanes. Go and find out where he sleeps.', 'In Greywater a beggar points the Company to a door in the lanes with ash on its step.'),
     RD(null, 'Follow the preacher\'s trail out of town.', 'On the road {hero} finds the preacher\'s trail: ash handprints on every milestone, pointing east.'),
     C('sixthdawn', 'Corner the Ash Preacher in the Sixth Dawn Sepulchre.', 'The Ash Preacher is cornered in the Sixth Dawn Sepulchre and preaches no more.', {cult: -15})],
