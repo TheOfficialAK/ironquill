@@ -86,5 +86,7 @@ export function happenNow(g, place){
   const L = g && g.life; if (!L || !L.happen) return [];
   const h = (g.clock || 0)/HOUR; return L.happen.filter(q => q.place === place && h >= q.h0 && h < q.h0 + q.dur);
 }
+/* a happening's key: the same in the sim, the town scene and the HUD */
+export const happenKey = q => q.place + ':' + q.h0 + ':' + q.at + ':' + q.ev;
 /* the chip's words for a happening: "A BRAWL" */
 export const happenTitle = q => ((PIECES[q.at + ':' + q.ev] || {}).title || 'something').toUpperCase();

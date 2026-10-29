@@ -39,6 +39,15 @@ export async function events(){
       if (kind === 'fight'){ const foes = S.foes ? S.foes({luck: k === 'bad' ? -1 : 1, branch: +k || 0}) : []; if (!foes.length) out.push(F('error', 'scenes', `Scene "${id}" (${k}): a fight with nobody to fight.`, at)); } } }
   for (const id of road) if (!SC.SCENES[id] && !SC.TEXT_ONLY.has(id)) out.push(F('info', 'scenes', `Road event "${id}" has no scene, so it stays a line in the feed.`, 'src/sim/scene.js', 'Stage it, or add it to TEXT_ONLY if it is a small find or weather.'));
   for (const id of arcRoad) if (!SC.SCENES[id]) out.push(F('info', 'scenes', `Story step "${id}" on the road has no scene.`, 'src/sim/scene.js'));
+  // town happenings (iq-m5-033): every street and town event is played in the town it happens in, so none is left as text
+  const HP = await imp('src/sim/happen.js'), TS = await imp('src/view/townstage.js');
+  for (const e of E.EVENTS){ if (e.at !== 'street' && e.at !== 'town') continue; const key = e.at + ':' + e.id, at = `src/sim/happen.js (${key})`, P = HP.PIECES[key];
+    if (!P){ out.push(F('error', 'happen', `${e.at === 'street' ? 'Street' : 'Town'} event "${e.id}" has no set piece: it would only ever be a line in the feed.`, at, 'Add it to PIECES with a set piece, and stage it in view/townstage.js.')); continue; }
+    if (!P.title || /\d/.test(P.title)) out.push(F('error', 'happen', `Event "${key}" has no plain words for its WATCH chip.`, at));
+    if (e.at === 'town' && !P.start) out.push(F('warn', 'happen', `Town event "${e.id}" has no hours of the day: it starts at midnight.`, at));
+    for (const k of HP.piecesFor(key)){ if (!TS.STAGED.includes(k)) out.push(F('error', 'happen', `Event "${key}" is played as "${k}", which is not a set piece.`, at));
+      else if (!(TS.SCRIPTED[k] || []).includes(e.id)) out.push(F('error', 'happen', `Event "${key}" is played as a ${k}, but the ${k} has no staging of its own for it.`, 'src/view/townstage.js')); } }
+  for (const key of Object.keys(HP.PIECES)) if (!E.EVENTS.some(e => e.at + ':' + e.id === key)) out.push(F('warn', 'happen', `A set piece for "${key}", which is not an event.`, 'src/sim/happen.js'));
   return out; }
 
 export async function arcs(){

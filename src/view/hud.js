@@ -884,10 +884,24 @@ export class Hud {
     nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 26, w: 96, h: 22, fn: () => this.open({k: 'realm'})});
     // the Company's life here (sim/life.js): what each member is doing, the quests, the people the guild knows
     if (here){ const bw = 118, bx = W - 12 - bw; nine(g, 'plate', bx, navY - 22, bw, 16, 4); T(g, 'THE COMPANY HERE', bx + bw/2, navY - 17, GOLD, 'center'); this.hits.push({x: bx - 4, y: navY - 26, w: bw + 8, h: 22, fn: () => this.open({k: 'life', place, back: 'town'})}); }
+    const chipTop = this.happenChip(g, W, navY - 44);      // a street or town event playing here: watch it, and read what happened
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
-    this.drawNote(g, W, navY - 26);
+    this.drawNote(g, W, Math.min(navY - 26, chipTop));
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
   }
+  /* IN TOWN: A BRAWL  ·  WATCH (view/townstage.js). Tapped, the camera goes to it and follows it, and its story is shown
+     above the chip in full; tapped again, the next one playing here (if there is one). Returns the top of what it drew. */
+  happenChip(g, W, ry){
+    const L = this.townHappen || []; if (!L.length) return ry + 18; const cur = L[0], on = this.happenWatch === cur.key, next = L.find(q => q.key !== cur.key);
+    const txt = `IN TOWN: ${cur.title}  ·  ${on ? (next ? 'NEXT' : 'WATCHING') : 'WATCH'}`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
+    g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
+    T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD);
+    this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { const k = on && next ? next.key : cur.key; this.happenWatch = k; this.happenHide = null; this.onWatchHappen && this.onWatchHappen(k); }});
+    let top = ry - 2;
+    if (on && cur.text && this.happenHide !== cur.key){ const lines = wrap(cur.text, W - 32), ch = lines.length*10 + 6, cy = ry - 6 - ch;
+      g.fillStyle = '#0c0a12'; g.fillRect(8, cy - 1, W - 16, ch + 2); g.fillStyle = '#1c1924'; g.fillRect(9, cy, W - 18, ch);
+      lines.forEach((l, i) => T(g, l, 16, cy + 4 + i*10, CREAM)); this.hits.push({x: 8, y: cy - 2, w: W - 16, h: ch + 4, fn: () => { this.happenHide = cur.key; }}); top = cy - 2; }
+    return top; }
 
 
   requestSheet(g, x, y, w, h, closeBtn, para){
@@ -1163,10 +1177,15 @@ export class Hud {
     if (this.sceneLive && !this.watchScene){ const txt = `ON THE ROAD: ${this.sceneLive.toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
       g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
       T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { this.watchScene = true; this.modal = null; }}); return 18; }
-    const E = this.guild && this.guild.realm && gathering(this.guild); if (!E) return 0;
+    const E = this.guild && this.guild.realm && gathering(this.guild); if (!E) return this.companyChip(g, W, ry);
     const txt = E.kind === 'ball' ? `${HOUSES[E.host].name.replace('House ', '').toUpperCase()} GUILD BALL IN GREYWATER  ·  WATCH` : 'HARVEST FAIR IN GREYWATER  ·  WATCH', tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
     g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#262236'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = E.kind === 'ball' ? HOUSES[E.host].cols[1] : '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
     T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => this.open({k: 'town'})}); return 18; }
+  /* the Company's town has something going on (view/townstage.js): IN THORNBY: A BRAWL  ·  WATCH */
+  companyChip(g, W, ry){
+    const C = this.companyHappen; if (!C) return 0; const txt = `IN ${String(placeName(C.place)).toUpperCase()}: ${C.title}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
+    g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
+    T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { this.happenWatch = C.key; this.happenHide = null; this.onWatchHappen && this.onWatchHappen(C.key, C.place); }}); return 18; }
   threatChip(g, W, ry, back){
     const R = this.threat(); if (!R) return; const G = this.guild, live = !!R.live, Q = live ? R.live : R.plan;
     const cult = Q.cult || Q.by === 'cult', hrs = Math.max(0, ((Q.at || 0) - G.clock) / (DAY/24)), when = hrs < 1 ? 'ANY MOMENT' : `IN ${Math.round(hrs)} H`;
