@@ -341,7 +341,7 @@ const tally = (run, k) => { run.used = run.used || {torch: 0, scroll: 0, bomb: 0
 /* poor light: fog or mist, a flooded floor, or the deeper half of the dungeon */
 function darkWhy(run){
   const k = run.weather && (WX_OLD[run.weather.k] || run.weather.k);
-  return k === 'fog' ? 'against the fog' : k === 'mist' ? 'against the mist' : k === 'flood' ? 'over the black water' : run.dep >= 1 ? 'against the dark this deep' : null;
+  return k === 'fog' ? 'against the fog' : k === 'mist' ? 'against the mist' : k === 'flood' ? 'over the black water' : null;      // only where sight is cut (29 Oct: lit on every deep floor it changed the route and cost Grade III wins)
 }
 /* out of a fight, on dark going and with no torch burning, the ranger (else the leader) lights one */
 function torchStep(run, heroes){
@@ -399,7 +399,7 @@ function bombStep(run, h, foesNear){
 function manaStep(run, h, foesNear){
   if (run.supplies.pot_mp <= 0 || h.mpFight === run.fightNo || !h.skills || !h.skills.length || (h.cls !== 'mage' && h.cls !== 'cleric') || run.raid || run.scene) return;
   const pack = foesNear.filter(f => f.alive && f.kind !== 'cage');
-  if (!(run.arena || pack.some(f => f.boss) || ((pack.some(f => f.kit || f.lt || f.rank === 'champion') || pack.length >= 5) && run.supplies.pot_mp > 2))) return;
+  if (!(run.arena || pack.some(f => f.boss))) return;      // kept for the boss (29 Oct: spent on packs it cost Grade III wins)
   const low = standing(run).some(a => a.hp < a.maxHp*.55);
   const q = h.skills.filter(s => !['passive', 'intercept', 'miracle', 'form'].includes(s.kind) && s.cd >= 8 && s.cdT > 4 && (!HEALK.has(s.kind) || low)).sort((a, b) => b.cd - a.cd)[0];
   if (!q) return;
