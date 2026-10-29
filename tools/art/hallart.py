@@ -150,20 +150,7 @@ def dummy():
     reg('f_dummy', s, O[0], O[1] + 8)
 dummy()
 
-def butt():
-    w, h = 34, 34; s = S(w, h + 19); O = (w // 2, h + 1)
-    x, y = P_(O, .5, .5, 0)
-    s.line(x - 7, y + 1, x - 3, y - 20, WOOD[2]); s.line(x - 6, y + 1, x - 2, y - 20, WOOD[1])      # the easel
-    s.line(x + 7, y + 1, x + 3, y - 20, WOOD[2]); s.line(x + 6, y + 1, x + 2, y - 20, WOOD[1])
-    s.line(x + 1, y - 2, x + 4, y - 14, WOOD[3])
-    for rad, col in ((9, STRAWP[1]), (7.5, '#f0ece0'), (6, RED[1]), (4.3, '#f0ece0'), (2.8, RED[1]), (1.4, GOLD[1])):
-        s.ell(x, y - 16, rad, rad * 1.08, col)
-    for a in range(0, 360, 30):
-        r0 = 9; s.p(int(x + math.cos(math.radians(a)) * r0), int(y - 16 + math.sin(math.radians(a)) * r0), STRAWP[2])
-    s.line(x + 2, y - 18, x + 8, y - 22, WOOD[0]); s.p(x + 8, y - 22, '#f0ece0'); s.p(x + 9, y - 23, '#f0ece0')   # an arrow in it
-    s.line(x - 3, y - 13, x - 9, y - 15, WOOD[0]); s.p(x - 9, y - 15, '#f0ece0')
-    reg('f_butt', s, O[0], O[1] + 8)
-butt()
+# f_butt: redrawn by the polish sweep (30 Oct) in polish.py
 
 def hearth():
     w, h = 44, 44; s = S(w, h + 19); O = (w // 2, h + 1)
@@ -211,27 +198,8 @@ def fountain():
 fountain()
 
 LEAF = ['#8cc860', '#5fa240', '#43802f', '#2c5c22']
-def tree(seed, name, big=1.0):
-    r = random.Random(seed); w, h = 48, 64; s = S(w, h); x, y = w // 2, h - 6
-    s.rect(x - 2, y - 22, 5, 22, WOOD[2]); s.rect(x - 2, y - 22, 2, 22, WOOD[1]); s.rect(x + 2, y - 22, 1, 22, WOOD[3])
-    s.ell(x, y + 1, 9, 3, '#3a3020')
-    blobs = [(0, -34, 15), (-9, -28, 10), (9, -29, 11), (-5, -42, 10), (6, -43, 9), (0, -24, 9)]
-    for (bx, by, rr) in blobs:
-        rr *= big; pts = s.ell(x + bx, y + by, rr, rr * .85, LEAF[1]); s.shade(pts, [LEAF[0], LEAF[1], LEAF[2]])
-    for k in range(70):
-        a = r.random() * 6.28; d = r.random() * 15 * big
-        px, py = int(x + math.cos(a) * d), int(y - 34 + math.sin(a) * d * .85)
-        if s.get(px, py): s.p(px, py, LEAF[0] if r.random() < .4 else LEAF[3])
-    for k in range(5):
-        px, py = x + r.randint(-10, 10), y - 34 + r.randint(-10, 8)
-        if s.get(px, py): s.p(px, py, '#f0c050' if seed % 2 else '#e86a5a')
-    reg(name, s, x, y)
-tree(5, 'f_tree'); tree(8, 'f_tree2', .85)
+# redrawn by the polish sweep (30 Oct) in polish.py: f_tree, f_tree2, f_bench, d_weeds, f_weeds, f_weeds2, f_bedroll, f_brokentable, f_scaffold, f_woodpile, f_stump, f_bucket, f_kegs
 
-def bench():
-    legs = [(u, v, 0, .08, .14, 5, flat(DARKW)) for u in (.14, .78) for v in (.43,)]
-    mk('f_bench', 8, legs + [(.1, .4, 5, .8, .2, 2, wood_paint(OAK, along='v'))])
-bench()
 
 def planter():
     w, h = 34, 24; s = S(w, h + 19); O = (w // 2, h + 1)
@@ -293,87 +261,73 @@ runner_tile()
 # site; and the touches of a hall that is lived in and prospering: flower beds, lamp posts, kegs, a map table, a globe,
 # tapestries. And the animals that wander the courtyard: chickens, a dog, a cat.
 MOSS = ['#7a9a4a', '#5a7a36', '#44602a']
+def _vnoise(seed):
+    """smooth value noise in [-1, 1] (bilinear over a lattice), for the weathering below"""
+    r = random.Random(seed); g = {}
+    def v(i, j):
+        if (i, j) not in g: g[(i, j)] = r.random() * 2 - 1
+        return g[(i, j)]
+    def n(x, y, sc=4.0):
+        fx, fy = x / sc, y / sc; i, j = math.floor(fx), math.floor(fy); tx, ty = fx - i, fy - j
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+        a = v(i, j) + (v(i + 1, j) - v(i, j)) * tx; b = v(i, j + 1) + (v(i + 1, j + 1) - v(i, j + 1)) * tx
+        return a + (b - a) * ty
+    return n
+RCORE = [('#d4c8ac', '#b8ab8e', '#998c70'), ('#ccc0a2', '#ad9f82', '#8e8166'), ('#c4b89c', '#a69a7e', '#877a60'), ('#d8cdb4', '#bcb096', '#9c9078')]
 def worn(s, seed, h):
-    """weather a hall wall: stained and mossy stones, cracks, chipped coping"""
-    r = random.Random(seed)
-    for y in range(s.h):
-        for x in range(s.w):
+    """weather a hall wall for the ruin (30 Oct polish: the cap no longer has dark stud holes): the coping is gone, so
+    the top shows the wall's rubble core, irregular stones in their mortar, each lit on its upper left, with moss in
+    the joints and grass and weeds rooted in it; rain streaks run down the face from the top; moss creeps up from the
+    foot in patches; cracks on the tall walls"""
+    r = random.Random(seed); nz = _vnoise(seed * 7 + 1); nz2 = _vnoise(seed * 7 + 3)
+    # the core: stones as cells round jittered points in the cap's own (u, v) frame
+    pts = [((i + .5 + r.uniform(-.32, .32)) / 4.6, (j + .5 + r.uniform(-.32, .32)) / 4.6, r.randrange(4)) for i in range(-1, 6) for j in range(-1, 6)]
+    for y in range(TH):
+        for x in range(TW):
+            e = abs(x + .5 - 16) / 16 + abs(y + .5 - 8) / 8
+            if e > 1.0 or s.get(x, y) is None: continue
+            u, v = iso_uv(x, y)
+            ds = sorted(((u - a) ** 2 + (v - b) ** 2, a, b, k) for (a, b, k) in pts)[:2]
+            d1, d2 = math.sqrt(ds[0][0]), math.sqrt(ds[1][0]); _, a, b, k = ds[0]
+            lt, md, dk = RCORE[k]
+            if d2 - d1 < .028: c = '#5e6a3a' if nz(x * 2, y * 3, 3) > .25 else '#7a6c56'                 # mortar, mossy in places
+            else:
+                side = (u - a) + (v - b)                                                              # towards the viewer: the stone's lower edge
+                c = lt if side < -.06 else dk if side > .07 else md
+            if e > .9 and y >= 8: c = '#b8aa8c' if (x + seed) % 5 else '#958870'                    # the broken front edge of the core
+            if nz2(x * 1.5, y * 3, 3.5) > .55 and e < .9: c = MOSS[0] if (x + y) % 3 else MOSS[1]     # moss over the top
+            s.p(x, y, c)
+    for _ in range(3):                                                                               # grass and weeds rooted in the top
+        u, v = r.uniform(.2, .8), r.uniform(.2, .8); x0, y0 = int(16 + (u - v) * 16), int((u + v) * 8)
+        for b in range(r.randint(2, 4)):
+            hh = r.randint(2, 4); bx = x0 + r.randint(-2, 2)
+            for t in range(hh):
+                if 0 <= y0 - t < s.h: s.p(bx + (1 if t == hh - 1 and b % 2 else 0), y0 - t, MOSS[0] if t > hh // 2 else MOSS[1])
+    # the faces: streaks where rain ran down from the broken top, moss creeping up from the foot, the odd crack
+    for x in range(TW):
+        streak = nz(x * 3, 0, 5) > .35
+        for y in range(TH, s.h):
             c = s.get(x, y)
             if c is None: continue
-            k = (x * 7 + y * 13 + seed) % 23
-            if y > s.h - 14 and r.random() < .35: s.p(x, y, MOSS[r.randrange(3)])                  # moss creeping up from the floor
-            elif y < 9 and r.random() < .18: s.p(x, y, '#8a7c66')                                    # chipped coping
-            elif k == 0: s.p(x, y, '#9a8c72')                                                        # stains
-            elif k == 1 and y > 16: s.p(x, y, '#86784f')
+            fromtop = y - (8 + abs(x + .5 - 16) * .5); fromfoot = s.h - y
+            if streak and fromtop < 14 + 8 * nz(x, 9, 4) and r.random() < .7: s.p(x, y, '#9e9076' if x < 16 else '#8a7c62')
+            reach = 9 + 7 * nz(x * 1.3, 40, 6)
+            if fromfoot < reach and nz2(x * 2, y * 2, 2.5) > -.55 + fromfoot / reach * 1.1:
+                s.p(x, y, MOSS[0] if fromfoot > reach * .6 else MOSS[1] if nz(x * 4, y * 4, 2) > 0 else MOSS[2])
     for _ in range(3 if s.h > 34 else 0):                                                            # cracks (tall walls only)
         x, y = r.randint(3, s.w - 4), r.randint(18, s.h - 10)
         for _ in range(7):
-            if s.get(x, y) is not None: s.p(x, y, '#5a4e3c')
+            if s.get(x, y) is not None: s.p(x, y, '#6a5c46')
             x += r.choice([-1, 0, 1]); y += 1
-    for _ in range(2):                                                                               # a missing stone or two in the cap
-        x, y = r.randint(6, s.w - 8), r.randint(2, 7)
-        for dx in range(4):
-            for dy in range(2):
-                if s.get(x + dx, y + dy) is not None: s.p(x + dx, y + dy, '#4e4434')
     return s
 for k in range(4): reg(f'hwr_{k}', worn(hall_wall(1800 + k, WH, False), 40 + k, WH + TH), 16, 0)
 for k in range(2): reg(f'hwsr_{k}', worn(hall_wall(1900 + k, 8), 60 + k, 8 + TH), 16, 0)
 
-def weeds(name, seed, tall=1.0):
-    r = random.Random(seed); w, h = 34, 30; s = S(w, h); cx, cy = 17, 24
-    for k in range(9):
-        x = cx + r.randint(-8, 8); y = cy + r.randint(-2, 3); hh = int(r.randint(6, 13) * tall)
-        col = r.choice(['#6f9a40', '#5a8236', '#7aa848', '#4e6e2c'])
-        for t in range(hh): s.p(x + int(math.sin(t / 3 + k) * 1.2), y - t, col)
-        if r.random() < .3: s.p(x, y - hh, r.choice(['#f2e6a0', '#e8e0d0', '#c8a0e0']))
-    reg(name, s, cx, cy + 1)
-weeds('f_weeds', 3); weeds('f_weeds2', 9, .7)
 # a tuft of weeds pushing through the flagstones (a decal)
-def weed_decal(u, v, r):
-    for (a, b) in ((.3, .4), (.62, .58), (.45, .75)):
-        d = math.hypot(u - a, v - b)
-        if d < .07: return '#5a7a36' if d > .03 else '#7aa848'
-decal('d_weeds', weed_decal, 21)
 
-def bedroll():
-    w, h = 34, 10; s = S(w, h + 19); O = (w // 2, h + 1)
-    def roll(f, u, v, z):
-        if f == 't' and u < .25: return CLOTH[1]                                                     # the pillow end
-        base = ['#8a5a3a', '#6e4428', '#56321c'][0 if f == 't' else 1 if f == 'l' else 2]
-        return '#a87a4a' if f == 't' and int(u * 12) % 4 == 0 else base
-    solid(s, O, [(.12, .32, 0, .78, .36, 3, roll), (.14, .34, 3, .18, .32, 2, flat([CLOTH[0], CLOTH[1], CLOTH[2]]))])
-    reg('f_bedroll', s, O[0], O[1] + 8)
-bedroll()
 
-def broken_table():
-    w, h = 34, 16; s = S(w, h + 19); O = (w // 2, h + 1)
-    solid(s, O, [(.12, .2, 0, .76, .14, 12, wood_paint(OAK)),                                       # the top, knocked over on its side
-                 (.2, .34, 0, .08, .4, 2, flat(DARKW)), (.66, .34, 0, .08, .3, 2, flat(DARKW)),      # two legs sticking out
-                 (.5, .62, 0, .22, .08, 1, flat(DARKW))])                                            # a snapped leg on the floor
-    reg('f_brokentable', s, O[0], O[1] + 8)
-broken_table()
 
-def scaffold():
-    w, h = 36, 46; s = S(w, h); x0, y0 = 6, h - 3
-    for dx in (0, 22):
-        s.line(x0 + dx, y0, x0 + dx + 2, y0 - 38, WOOD[2]); s.line(x0 + dx + 1, y0, x0 + dx + 3, y0 - 38, WOOD[1])
-    for yy in (y0 - 12, y0 - 26):
-        s.rect(x0 - 2, yy, 28, 2, WOOD[1]); s.rect(x0 - 2, yy, 28, 1, WOOD[0])
-    s.line(x0, y0 - 2, x0 + 23, y0 - 24, WOOD[3])                                                     # a brace
-    s.rect(x0 + 4, y0 - 31, 6, 5, STONE[2]); s.rect(x0 + 4, y0 - 31, 6, 1, STONE[1])                  # a block waiting to be set
-    s.rect(x0 + 14, y0 - 16, 3, 4, '#8a6a4a'); s.p(x0 + 15, y0 - 17, '#c8c8d0')                       # a bucket of mortar
-    reg('f_scaffold', s, 17, y0)
-scaffold()
 
-def woodpile():
-    s = S(34, 24); r = random.Random(5)
-    for row, (n, y) in enumerate(((5, 19), (4, 14), (3, 9))):
-        for k in range(n):
-            x = 7 + k * 5 + row * 2.5
-            pts = s.ell(x, y, 2.6, 2.4, WOOD[1]); s.shade(pts, [WOOD[0], WOOD[1], WOOD[2]])
-            s.p(int(x), int(y), '#d8b080'); s.p(int(x) - 1, int(y), '#e8c898')
-    reg('f_woodpile', s, 17, 21)
-woodpile()
 
 def cart():
     w, h = 36, 28; s = S(w, h); r = random.Random(2)
@@ -387,15 +341,6 @@ def cart():
     reg('f_cart', s, 18, 26)
 cart()
 
-def stump():
-    w, h = 34, 14; s = S(w, h + 19); O = (w // 2, h + 1)
-    def top(f, u, v, z):
-        if f == 't': d = math.hypot(u - .5, v - .5); return '#d8b080' if int(d * 20) % 3 else '#a87a4a'
-        return wood_paint(DARKW, along='v')(f, u, v, z)
-    solid(s, O, [(.28, .28, 0, .44, .44, 7, top)])
-    x, y = P_(O, .55, .45, 7); s.line(x, y, x + 6, y - 8, WOOD[0]); s.rect(x + 4, y - 11, 5, 3, IRON[1]); s.p(x + 4, y - 11, IRON[0])   # an axe in it
-    reg('f_stump', s, O[0], O[1] + 8)
-stump()
 
 def fence(name, along):
     w, h = 34, 22; s = S(w, h + 19); O = (w // 2, h + 1)
@@ -404,11 +349,6 @@ def fence(name, along):
     solid(s, O, boxes); reg(name, s, O[0], O[1] + 8)
 fence('f_fence_u', 'u'); fence('f_fence_v', 'v')
 
-def bucket():
-    s = S(14, 14); s.rect(3, 5, 8, 7, WOOD[1]); s.rect(3, 5, 2, 7, WOOD[0]); s.rect(9, 5, 2, 7, WOOD[2]); s.rect(3, 7, 8, 1, IRON[2]); s.rect(3, 10, 8, 1, IRON[2])
-    s.ell(7, 5, 4, 1.6, '#2e5f86'); s.line(3, 4, 7, 1, IRON[1]); s.line(7, 1, 11, 4, IRON[1])
-    reg('f_bucket', s, 7, 12)
-bucket()
 
 def flowers():
     w, h = 34, 14; s = S(w, h + 19); O = (w // 2, h + 1); r = random.Random(14)
@@ -426,15 +366,6 @@ def lamp():
     reg('f_lamp', s, x, 42)
 lamp()
 
-def kegs():
-    w, h = 34, 24; s = S(w, h + 19); O = (w // 2, h + 1)
-    solid(s, O, [(.1, .3, 0, .8, .4, 3, flat(DARKW))])
-    for k, u in enumerate((.25, .55, .8)):
-        x, y = P_(O, u, .5, 3)
-        pts = s.ell(x, y - 6, 5, 6, WOOD[1]); s.shade(pts, [WOOD[0], WOOD[1], WOOD[2]])
-        s.ell(x, y - 6, 2.5, 3, WOOD[2]); s.p(x, y - 6, '#2a1a10'); s.rect(x - 5, y - 9, 11, 1, IRON[2]); s.rect(x - 5, y - 3, 11, 1, IRON[2])
-    reg('f_kegs', s, O[0], O[1] + 8)
-kegs()
 
 def maptable():
     def extra(s, O):

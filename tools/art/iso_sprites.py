@@ -106,18 +106,7 @@ for k in range(4): reg(f'iw_{k}', wall_block(600 + k, WH, k == 2), 16, 0)
 for k in range(2): reg(f'iws_{k}', wall_block(700 + k, 8), 16, 0)
 
 # ---------------- props
-def pillar_iso():
-    s = S(16, 58)
-    st = ['#a9a7ae', '#8b8990', '#6e6c73', '#55535a']
-    for y in range(8, 50):
-        for x in range(2, 14):
-            s.p(x, y, st[0] if x <= 4 else st[1] if x <= 8 else st[2] if x <= 11 else st[3])
-        if y % 9 == 0:
-            for x in range(2, 14): s.p(x, y, st[3])
-    s.rect(0, 2, 16, 6, st[1]); s.rect(0, 2, 16, 1, st[0]); s.rect(1, 7, 14, 1, st[3])
-    s.rect(0, 50, 16, 6, st[2]); s.rect(0, 50, 16, 1, st[1]); s.rect(1, 55, 14, 1, st[3])
-    return s
-reg('ipillar', pillar_iso(), 8, 55)
+# redrawn by the polish sweep (30 Oct) in polish.py: ipillar, icrate, itable0, itable1
 
 def brazier():
     s = S(18, 22)
@@ -208,16 +197,6 @@ def chest_iso():
     return s
 reg('ichest', chest_iso(), None, None)
 SPR['ichest'] = (SPR['ichest'][0], SPR['ichest'][0].width // 2, SPR['ichest'][0].height - 1)
-def crate_iso():
-    s, P = iso_box(.42, .42, 13, '#9a7650', '#74522f', '#583c22')
-    for (a, b) in ((0, 0), (.42, .42)):
-        pass
-    for u in (0.02, .4):
-        for z in range(13): x, y = P(u, .42, z); s.p(x, y, '#5a3a1e')
-    for z in (1, 12):
-        for k in range(14): x, y = P(k * .03, .42, z); s.p(x, y, '#5a3a1e')
-    return s
-c = crate_iso(); reg('icrate', c, c.w // 2, c.h - 1)
 def tomb():
     s, P = iso_box(1.1, .5, 12, '#8e8c94', '#6e6c74', '#56545c')
     # carved lid figure
@@ -388,19 +367,6 @@ def anvil():
     s.p(10, 1, FIRE[1]); s.p(12, 1, FIRE[2]); s.no.update({(10, 1), (12, 1)})
     return s
 reg('ianvil', anvil(), 11, 15)
-def table_iso(seed):
-    s, P = iso_box(1.1, .55, 9, '#9a7048', '#6e4c2e', '#563a22')
-    r = random.Random(seed)
-    for y in range(s.h):
-        for x in range(s.w):
-            if s.get(x, y) == '#9a7048' and (x + 2 * y) % 7 == 0: s.p(x, y, '#86603c')
-    # things on the table: a bowl, tongs, a hammer, ingots
-    x, y = P(.3, .25, 9); s.rect(x - 2, y - 2, 5, 2, '#8a92a0'); s.p(x - 1, y - 3, '#c3cad6')
-    x, y = P(.7, .3, 9); s.line(x - 3, y, x + 3, y - 2, '#3e4452'); s.rect(x + 2, y - 4, 3, 2, '#5a606e')
-    x, y = P(.95, .2, 9); s.rect(x - 2, y - 2, 4, 2, GOLD[2]); s.p(x - 2, y - 2, GOLD[0])
-    return s
-for k in range(2):
-    t = table_iso(k); reg(f'itable{k}', t, t.w // 2, t.h - 1)
 def armour_stand():
     s = S(20, 40)
     s.rect(9, 10, 2, 28, WOOD[2]); s.rect(5, 37, 10, 2, WOOD[3]); s.rect(5, 37, 10, 1, WOOD[1])

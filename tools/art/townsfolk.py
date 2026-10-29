@@ -208,35 +208,8 @@ stall('f_stall_g', AWN['g'], ['#c8b48a', '#e2d0a8', '#a08c66'])                 
 stall('f_stall_b', AWN['b'], ['#a8c4d8', '#6a8aa0', '#d0e0ec'])                      # fish
 stall('f_stall_y', AWN['y'], ['#c060a0', '#5a9ad8', '#e0a040', '#7ac06a'])           # cloth and trinkets
 
-def boat():
-    w, h = 44, 24; s = S(w, h)
-    for y in range(10, 20):
-        half = 20 - (y - 10)*1.2
-        for x in range(int(22 - half), int(22 + half)): s.p(x, y, WOOD[1] if y < 13 else WOOD[2] if y < 17 else WOOD[3])
-    for x in range(4, 40): s.p(x, 10, WOOD[0])
-    for k in range(3): s.rect(12 + k*8, 11, 2, 4, WOOD[3])                                                 # thwarts
-    s.line(26, 12, 38, 5, WOOD[2]); s.line(18, 12, 6, 6, WOOD[2])                                           # oars
-    reg('f_boat', s, 22, 17)
-boat()
+# redrawn by the polish sweep (30 Oct) in polish.py: f_boat, f_ship
 
-def ship():
-    w, h = 84, 86; s = S(w, h); r = random.Random(11)
-    for y in range(58, 76):                                                                                # the hull
-        half = 38 - (y - 58)*1.4
-        for x in range(int(42 - half), int(42 + half)): s.p(x, y, WOOD[1] if y < 62 else WOOD[2] if y < 70 else WOOD[3])
-    for x in range(5, 80): s.p(x, 58, WOOD[0])
-    for k in range(5): s.rect(16 + k*12, 64, 4, 3, '#2a1a10')                                                # gun ports and portholes
-    s.rect(10, 52, 12, 6, WOOD[1]); s.rect(10, 52, 12, 1, WOOD[0])                                          # the stern castle
-    for mx, top, sw in ((32, 6, 22), (54, 14, 18)):                                                         # two masts and their sails
-        s.rect(mx, top, 2, 52, WOOD[2])
-        for y in range(top + 4, top + 34):
-            bulge = int(math.sin((y - top - 4)/30*math.pi)*3)
-            for x in range(mx - sw//2 - bulge, mx + sw//2 + bulge):
-                s.p(x, y, CLOTH[0] if x < mx else CLOTH[1] if (y % 9) else CLOTH[2])
-        s.rect(mx - sw//2 - 2, top + 3, sw + 4, 1, WOOD[2]); s.rect(mx - 1, top - 3, 4, 3, RED[1])           # a yard and a pennant
-    s.line(33, 6, 6, 56, '#6a5a44'); s.line(55, 14, 80, 56, '#6a5a44')                                       # rigging
-    reg('f_ship', s, 42, 70)
-ship()
 
 def signpost():
     s = S(30, 44); x = 15

@@ -139,8 +139,7 @@ def urn(broken=False, big=1.0, name='f_urn', glaze=CLAY):
         s.ell(17, 25, 4, 1.6, '#3a2a1e')
         for k in range(3): s.p(14 + k * 3, 24, BONE[2])
     reg(name, s, 17, 25)
-urn(); urn(True, name='f_urn_broken')
-urn(big=.75, name='f_urn_s', glaze=BRONZE); urn(True, name='f_urn_s_broken', glaze=BRONZE)
+urn(); urn(big=.75, name='f_urn_s', glaze=BRONZE)      # the broken ones: polish.py
 
 def skulls():
     s = S(34, 30)
@@ -250,18 +249,7 @@ def altar():
 altar()
 
 # ---------------- guard post / barracks
-def bunk():
-    def p(f, u, v, z):
-        if f == 't' and z >= 6:
-            if u < .18: return CLOTH[0] if f == 't' else CLOTH[1]
-            if u > .45: return BLANK[0] if (int(u * 20) + int(v * 10)) % 3 else BLANK[1]
-            return STRAW[0]
-        return wood_paint(OAK)(f, u, v, z)
-    def blanket_side(f, u, v, z):
-        if u > .45 and z > 2: return BLANK[1] if f == 'l' else BLANK[2]
-        return STRAW[1] if f == 'l' else STRAW[2]
-    mk('f_bunk', 10, [(.06, .25, 0, .88, .5, 4, wood_paint(DARKW)), (.08, .27, 4, .84, .46, 2, blanket_side), (.08, .27, 6, .84, .46, 0.01, p)])
-bunk()
+# redrawn by the polish sweep (30 Oct) in polish.py: f_bunk, f_sacks, f_rubble, d_crack, d_rubble, d_moss, f_crate_broken, f_urn_broken, f_urn_s_broken
 
 def table():
     def extra(s, O):
@@ -293,23 +281,7 @@ def barrels():
     reg('f_barrels', s, 17, 27)
 barrels()
 
-def sacks():
-    s = S(34, 26)
-    for (cx, cy, rx, ry) in ((11, 19, 6, 4.5), (22, 20, 6.5, 4.5), (16, 13, 5.5, 4.2)):
-        pts = s.ell(cx, cy, rx, ry, '#c8b48a'); s.shade(pts, ['#e2d0a8', '#c8b48a', '#a08c66'])
-        s.rect(int(cx) - 1, int(cy - ry), 3, 2, '#8a7650')
-    reg('f_sacks', s, 17, 22)
-sacks()
 
-def rubble():
-    s = S(34, 26)
-    for (cx, cy, rx, ry) in ((10, 20, 4, 3), (21, 19, 6, 4), (16, 15, 4.5, 3.4), (25, 22, 3, 2)):
-        pts = s.ell(cx, cy, rx, ry, STONE[2]); s.shade(pts, [STONE[1], STONE[2], STONE[3]])
-    x, y = 18, 6
-    pil = [(x0, y0) for x0 in range(14, 22) for y0 in range(8, 16)]
-    s.rect(14, 9, 8, 7, STONE[2]); s.rect(14, 9, 2, 7, STONE[1]); s.rect(20, 9, 2, 7, STONE[3]); s.rect(14, 8, 8, 1, STONE[0])
-    reg('f_rubble', s, 17, 21)
-rubble()
 
 def rack():
     s = S(30, 34)
@@ -338,19 +310,8 @@ def blob(cx, cy, rad, col, jitter=.2, edge=None):
         if d < rad * (1 - jitter * r.random()): return col if not edge or d < rad * .7 else edge
     return f
 decal('d_stain', blob(.5, .5, .32, '#3a1e1e', .4, '#4a2a26'), 3)
-decal('d_moss', lambda u, v, r: ('#4a6a3a' if r.random() < .5 else '#3a5a30') if (math.sin(u * 13) + math.cos(v * 11) > .9 and r.random() < .7) else None, 4)
 decal('d_puddle', blob(.5, .55, .3, '#26323e', .1, '#344452'), 5)
 decal('d_ash', blob(.5, .5, .34, '#2a2624', .5, '#3a3430'), 6)
-def crack(u, v, r):
-    for (a, b, c, d) in ((.2, .3, .55, .5), (.55, .5, .8, .45), (.55, .5, .6, .82)):
-        t = max(0, min(1, ((u - a) * (c - a) + (v - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)))
-        if math.hypot(u - (a + t * (c - a)), v - (b + t * (d - b))) < .022: return '#26242a'
-decal('d_crack', crack, 7)
-def pebbles(u, v, r):
-    for (a, b) in ((.3, .3), (.6, .4), (.45, .7), (.75, .75), (.2, .6)):
-        dd = math.hypot(u - a, v - b)
-        if dd < .07: return STONE[2] if dd > .03 else STONE[1]
-decal('d_rubble', pebbles, 8)
 def scattered_bones(u, v, r):
     for (a, b, c, d) in ((.2, .3, .45, .4), (.5, .6, .8, .55), (.3, .7, .35, .9)):
         t = max(0, min(1, ((u - a) * (c - a) + (v - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)))
@@ -418,16 +379,6 @@ def niche():
     return s
 nimg = niche().img(); SPR['niche_l'] = (shear(nimg, .5), 0, 0); SPR['niche_r'] = (shear(nimg, -.5), 0, 0)
 
-def crate_broken():
-    s = S(34, 22)
-    r = random.Random(21)
-    for k in range(6):
-        x, y = 8 + r.randint(0, 16), 10 + r.randint(0, 8); l = r.randint(4, 8)
-        s.line(x, y, x + l, y + r.randint(-2, 2), WOOD[1]); s.p(x, y, WOOD[0])
-    s.ell(17, 15, 5, 2, '#3a2a1e')
-    for k in range(3): s.p(14 + k * 3, 14, STRAW[1])
-    reg('f_crate_broken', s, 17, 15)
-crate_broken()
 
 # ---------------- hidden cache: a lifted flagstone beside a strongbox in the floor, found only by a hero who spots it
 def cache(open_=False):
