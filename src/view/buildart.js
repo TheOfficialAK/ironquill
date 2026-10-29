@@ -8,6 +8,7 @@
    first), with what the city needs to draw it: the strips it is cut into for depth sorting (`strips`), its windows
    (lit at night), its chimneys (smoke), its ridges (birds) and its ground shadow. Cosmetic only. */
 import { hashSeed } from '../sim/rng.js';
+import { PLACE_STYLE as STYLE, styleOf } from '../world/rules.js';
 
 export const SH = 30;                                        // a storey, in pixels (a townsman is about 30 tall)
 const TW = 16, TH = 8;
@@ -36,24 +37,9 @@ const SHUTTER = ['#4a7a5a', '#4a6a9a', '#9a4a3a', '#6a5a3a', '#3a6a6a', '#7a5a8a
 const BANNER = [['#b83a3a', '#f2c55e'], ['#3a5aa8', '#f2e8d0'], ['#2e7a4e', '#f2c55e'], ['#6a3a8a', '#e8dcc0'], ['#1e1e2a', '#c8402e'], ['#c8962e', '#3a2414']];
 const STRIPE = [['#d8483c', '#f4ecd8'], ['#3a6ab8', '#f2d266'], ['#3a8a5a', '#f4ecd8'], ['#8a4aa8', '#f2d266'], ['#e08a2a', '#7a2a2a']];
 
-/* ------------------------------------------------------------------ the look of each place */
-const STYLE = {
-  town: {wall: 'plaster', base: 'stone', timber: true, roofs: ['tilebrown', 'tilebrown', 'tile', 'thatch'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'wattle', roof: 'thatch'}},
-  capital: {wall: 'plaster', base: 'stone', timber: true, roofs: ['tile', 'slate', 'tile', 'tilebrown'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'wattle', roof: 'thatch'}, tall: 1},
-  port: {wall: 'whitewash', base: 'whitewash', roofs: ['blue', 'blue', 'tile', 'blue'], imp: {wall: 'whitewash', roof: 'blue'}, poor: {wall: 'whitewash', roof: 'tilebrown'}},
-  mining: {wall: 'darkstone', base: 'darkstone', roofs: ['darkslate', 'darkslate', 'slate'], imp: {wall: 'darkstone', roof: 'darkslate'}, poor: {wall: 'planks', roof: 'darkslate'}, soot: true},
-  hold: {wall: 'logs', base: 'stone', roofs: ['snow'], imp: {wall: 'logs', roof: 'snow'}, poor: {wall: 'logs', roof: 'snow'}, steep: 1.25},
-  stilt: {wall: 'planks', base: 'planks', roofs: ['thatch'], imp: {wall: 'planks', roof: 'thatch'}, poor: {wall: 'planks', roof: 'thatch'}},
-  village: {wall: 'wattle', base: 'stone', timber: true, roofs: ['thatch', 'thatch', 'tilebrown'], imp: {wall: 'stone', roof: 'thatch'}, poor: {wall: 'wattle', roof: 'thatch'}},
-  camp: {tent: true}, fair: {tent: true, stripes: true}};
-/* a place's style: its kind, but villages, camps and fairs take after their region (snow and logs in the Frostspine,
-   dark stone in the Cinder Reach, planks and thatch on the fen) */
-export function styleOf(P){
-  const k = P.kind; if (k === 'camp' || k === 'fair') return STYLE[k];
-  if (k === 'village' || !STYLE[k]) return P.region === 'frostspine' ? STYLE.hold : P.region === 'cinder' ? STYLE.mining : P.region === 'gloamfen' ? STYLE.stilt : STYLE.village;
-  return STYLE[k];
-}
-
+/* ------------------------------------------------------------------ the look of each place: the World Builder engine's
+   rules (src/world/rules.js PLACE_STYLE, styleOf), shared with the realm map so a town looks the same on the map */
+export { styleOf };
 /* how each kind of building is built: storeys [min, max], roof shape, a tower, chimneys, a sign, an awning, a banner */
 const USE = {
   home: {st: [1, 2], chim: 1}, inn: {st: [2, 3], chim: 2, sign: 'bed', flowers: 1}, tavern: {st: [2, 2], chim: 1, sign: 'mug'},

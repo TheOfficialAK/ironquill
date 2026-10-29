@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-033`, 2026-10-29 02:51 UTC, 10 s. Layers: static, data, sim, live, world, advise (quick).
+Build `iq-m5-033`, 2026-10-29 02:58 UTC, 9 s. Layers: static, data, sim, live, world, advise (quick).
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 8 notes · 5 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 9 notes · 5 proposals (what to build or change next).
 
 ## Notes
 
@@ -18,6 +18,9 @@ Build `iq-m5-033`, 2026-10-29 02:51 UTC, 10 s. Layers: static, data, sim, live, 
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
 - **docs** · src/world/rules.js is not in CLAUDE.md's code map.  
+  _where:_ CLAUDE.md  
+  _fix:_ Keep the handoff current.
+- **docs** · src/world/towns.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
 - **world** · Checked 78 scenes (11% of the ground taken), 12 dungeons (9% of the ground taken), 12 halls (15% of the ground taken), 7 citys (22% of the ground taken).  

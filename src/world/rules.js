@@ -83,3 +83,40 @@ const h01 = (...a) => { let h = 2166136261; for (const ch of a.join('|')){ h ^= 
 export function scorchedAt(placeId, x, y, w, h, square, reach){
   const d = Math.hypot(x + w/2 - square[0], y + h/2 - square[1]); if (d > reach) return false;
   return h01('burn', placeId, x, y) < .9 - .6*d/reach; }
+
+/* ------------------------------------------------------------------ the look of a place (phase 3) */
+/* each kind of place's walls and roofs (the buildings in view/buildart.js), and the same on the realm map, so the
+   town you walk into is the town you saw on the map */
+export const PLACE_STYLE = {
+  town: {wall: 'plaster', base: 'stone', timber: true, roofs: ['tilebrown', 'tilebrown', 'tile', 'thatch'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'wattle', roof: 'thatch'}},
+  capital: {wall: 'plaster', base: 'stone', timber: true, roofs: ['tile', 'slate', 'tile', 'tilebrown'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'wattle', roof: 'thatch'}, tall: 1},
+  port: {wall: 'whitewash', base: 'whitewash', roofs: ['blue', 'blue', 'tile', 'blue'], imp: {wall: 'whitewash', roof: 'blue'}, poor: {wall: 'whitewash', roof: 'tilebrown'}},
+  mining: {wall: 'darkstone', base: 'darkstone', roofs: ['darkslate', 'darkslate', 'slate'], imp: {wall: 'darkstone', roof: 'darkslate'}, poor: {wall: 'planks', roof: 'darkslate'}, soot: true},
+  hold: {wall: 'logs', base: 'stone', roofs: ['snow'], imp: {wall: 'logs', roof: 'snow'}, poor: {wall: 'logs', roof: 'snow'}, steep: 1.25},
+  stilt: {wall: 'planks', base: 'planks', roofs: ['thatch'], imp: {wall: 'planks', roof: 'thatch'}, poor: {wall: 'planks', roof: 'thatch'}},
+  village: {wall: 'wattle', base: 'stone', timber: true, roofs: ['thatch', 'thatch', 'tilebrown'], imp: {wall: 'stone', roof: 'thatch'}, poor: {wall: 'wattle', roof: 'thatch'}},
+  camp: {tent: true}, fair: {tent: true, stripes: true}};
+/* a place's style: its kind, but villages, camps and fairs take after their region (snow and logs in the Frostspine,
+   dark stone in the Cinder Reach, planks and thatch on the fen) */
+export function styleOf(P){
+  const S = PLACE_STYLE, k = P.kind; if (k === 'camp' || k === 'fair') return S[k];
+  if (k === 'village' || !S[k]) return P.region === 'frostspine' ? S.hold : P.region === 'cinder' ? S.mining : P.region === 'gloamfen' ? S.stilt : S.village;
+  return S[k]; }
+/* the realm map's names for the same walls and roofs (view/realmart.js PAL) */
+export const REALM_ROOF = {tile: 'red', tilebrown: 'brown', thatch: 'straw', slate: 'slate', blue: 'blue', darkslate: 'dark', snow: 'turf', canvas: 'straw'};
+export const REALM_WALL = {plaster: 'timber', whitewash: 'white', darkstone: 'dark', logs: 'wood', planks: 'wood', wattle: 'timber', stone: 'stone', canvas: 'white'};
+
+/* ------------------------------------------------------------------ a town in brief (phase 3) */
+/* What a town's layout holds, for the realm map to draw the same place in little: how many buildings and homes, its
+   landmarks (temple, castle, arena, gardens, docks and cranes, mines, a windmill, walls, the square's centrepiece,
+   manors), and the roofs and walls its buildings have. Worked out from the town's own layout (view/citymap.js);
+   src/world/towns.js keeps it for the places that never change (tools/townsummary.mjs), checked by the policing. */
+export function layoutSummary(L){
+  const closed = L.bld.filter(b => b.spec), has = s => L.bld.some(b => b.svc === s), n = t => L.objs.filter(o => o.type === t).length;
+  const count = list => { const o = {}; for (const x of list) if (x) o[x] = (o[x] || 0) + 1; return o; };
+  const q = L.market, mid = q ? [q.x + q.w/2, q.y + q.h/2] : L.square;
+  const c0 = q ? L.objs.find(o => mid[0] >= o.x - 1 && mid[0] < o.x + o.w + 1 && mid[1] >= o.y - 1 && mid[1] < o.y + o.h + 1 && /fountain|cross|well/.test(o.type)) : null;
+  return {buildings: closed.length, homes: closed.filter(b => b.svc === 'home').length, temple: has('temple') || has('shrine'), castle: has('castle'), arena: has('arena'), gardens: has('gardens'),
+    docks: has('docks'), mine: has('mine'), inn: has('inn') || has('tavern'), market: has('market'), windmill: n('windmill') > 0, walls: !!L.walled, cranes: n('crane'), manors: L.bld.filter(b => b.svc === 'manor').length,
+    stalls: n('stall'), centre: c0 ? c0.type : null, tents: closed.filter(b => b.spec.kind === 'tent').length,
+    roofs: count(closed.map(b => b.spec.roofMat)), walling: count(closed.map(b => b.spec.wall))}; }

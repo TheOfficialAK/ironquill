@@ -17,8 +17,9 @@ const SHOTS = [
   ['hall-0', hallAt(0, 'F')],
   ['hall-5', hallAt(3, 'S')],
   ['dungeon', `q.hud.modal = null; q.testRun({seed: 4242, site: 'palewatch'}); q.step(260); q.hud.modal = null; q.zoom(1.6, 'run'); await wait(1800);`],
-  ['realm', `q.hud.open({k: 'realm'}); q.realm.setZoom(4); await wait(1800);`],
-  ['realm-town', `const W = q.realm.world || null; q.realm.setZoom(3); await wait(1500);`],
+  ['realm', `const g = q.guild; for (const id of Object.keys(g.rooms || {})) g.rooms[id] = 0; g.realm.rank = 'F'; q.hud.open({k: 'realm'}); const R = await import('/src/sim/realm.js'); q.realm.setZoom(4); q.realm.focus(R.HALL.x, R.HALL.y); q.realm.follow = false; await wait(2200);`],
+  ['realm-town', `const R = await import('/src/sim/realm.js'), Wo = await import('/src/sim/world.js'), P = Wo.PLACES.find(p => p.id === 'town'), n = R.NODES[P.node]; q.realm.setZoom(3); q.realm.focus(n[0], n[1]); q.realm.follow = false; await wait(2500);`],
+  ['realm-capital', `const R = await import('/src/sim/realm.js'), Wo = await import('/src/sim/world.js'), P = Wo.PLACES.find(p => p.id === 'highmoor'), n = R.NODES[P.node]; q.realm.setZoom(2); q.realm.focus(n[0], n[1]); q.realm.follow = false; await wait(3500);`],
 ];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});

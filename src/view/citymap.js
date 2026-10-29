@@ -71,7 +71,11 @@ export function buildCity(placeId){
   const props = [], deco = [], decals = [], rooms = {}, bld = [], doorOut = [], horses = [], objs = [];
   const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x, inB = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const open = (x, y, f, isSky) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.FLOOR; fk[i] = f; sky[i] = isSky ? 1 : 0; };
-  const water = (x, y) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.WATER; sky[i] = 1; };
+  // water poured over ground already furnished (a village's cove, dug last) takes what stood there with it: nothing stands in the sea
+  const water = (x, y) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.WATER; sky[i] = 1;
+    if (used[i]){ for (let k = props.length - 1; k >= 0; k--) if (Math.floor(props[k].x) === x && Math.floor(props[k].y) === y && !(entry(props[k].type) || {}).water) props.splice(k, 1);
+      for (let k = objs.length - 1; k >= 0; k--){ const o = objs[k]; if (x < o.x || x >= o.x + o.w || y < o.y || y >= o.y + o.h) continue; for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++){ const j = at(xx, yy); used[j] = 0; block[j] = 0; } objs.splice(k, 1); }
+      used[i] = 0; block[i] = 0; } };
   const wall = (x, y, k) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.VOID; sky[i] = 0; if (k != null) wk[i] = k; };
   /* everything stands through the World Builder engine's placer (src/world/place.js), by its catalogue: what blocks,
      what gives light, the footprint of a 3D thing turned with its variant. Nothing skips the checks: where a thing must
@@ -200,10 +204,41 @@ export function buildCity(placeId){
   const streets = []; for (let i = 0; i < W*H; i++) if (street[i] && tiles[i] === T.FLOOR && !block[i]) streets.push([i % W + .5, Math.floor(i / W) + .5]);
   // where carts can go: the wide streets, the square and the road out
   const wide = new Uint8Array(W*H); for (let i = 0; i < W*H; i++) if (street[i] >= 2 && tiles[i] === T.FLOOR && !block[i]) wide[i] = 1;
-  const gate = camp ? [midX + 1.5, H - 2.5] : gateAt || [midX + 1.5, Math.min(H - 2, y1 + 3) + .5];
+  const gate = camp ? [midX + 1.5, H - 2.5] : gateAt || [midX + 1.5, Math.min(H - 2, y1 + 3) + .5], walled_ = walled;
   keepLedger('city', P.id, PL, d);
+  // the districts the world names (sim/world.js PLACES[].districts) given a real place in the layout (iq-m5-034), so a
+  // happening placed by district happens there: a riverside flood on the riverbank, a fire in the poor quarter's lanes
+  const districts = {}, outFree = i => i >= 0 && tiles[i] === T.FLOOR && !block[i] && sky[i];
+  const svcs = (...k) => bld.filter(b => k.includes(b.svc));
+  const doorCells = list => { const c = []; for (const b of list){ if (b.open){ for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) c.push(at(x, y)); } else for (const [x, y] of b.out || []) c.push(at(Math.floor(x), Math.floor(y))); } return c; };
+  const SQ = market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2];
+  const cellsOf = k => { switch (k){
+      case 'square': case 'market': case 'fairground': case 'camp': case 'green': { const c = []; if (market) for (let y = market.y; y < market.y + market.h; y++) for (let x = market.x; x < market.x + market.w; x++) c.push(at(x, y)); return c; }
+      case 'riverside': case 'landing': case 'boardwalks': { const c = []; for (let i = 0; i < W*H; i++){ if (!outFree(i)) continue; const x = i % W, y = (i / W) | 0;
+          const wet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const j = at(x + dx, y + dy); return j >= 0 && tiles[j] === T.WATER; });
+          if (k === 'boardwalks' ? fk[i] === FK.plank && street[i] : wet) c.push(i); }
+        if (k === 'landing'){ const L0 = rooms.docks; if (L0) return c.filter(i => { const x = i % W, y = (i / W) | 0; return x >= L0.x - 2 && x < L0.x + L0.w + 2 && y >= L0.y - 2 && y < L0.y + L0.h + 2; }); }
+        return c; }
+      case 'lanes': { const c = []; for (let i = 0; i < W*H; i++) if (street[i] === 1 && outFree(i)) c.push(i); return c; }
+      case 'gate': return [at(Math.floor(gate[0]), Math.floor(gate[1]))];
+      case 'poor': return doorCells(bld.filter(b => b.svc === 'home' && b.poor).concat(svcs('poorhouse')));
+      case 'noble': return doorCells(svcs('manor'));
+      case 'temple': return doorCells(svcs('temple', 'shrine', 'cemetery'));
+      case 'guildrow': return doorCells(svcs('guild'));
+      case 'arena': return doorCells(svcs('arena'));
+      case 'castle': case 'keep': return doorCells(svcs('castle', 'barracks'));
+      case 'docks': return doorCells(svcs('docks', 'fishmarket'));
+      case 'forges': return doorCells(svcs('forge', 'smithy'));
+      case 'mines': return doorCells(svcs('mine'));
+      case 'longhouse': return doorCells(svcs('longhouse'));
+      default: return []; } };
+  for (const k of P.districts || []){ const cells = cellsOf(k).filter(i => i >= 0); if (!cells.length) continue;
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, cx = 0, cy = 0; for (const i of cells){ const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); cx += x; cy += y; }
+    cx /= cells.length; cy /= cells.length; if (k === 'riverside' || k === 'boardwalks'){ cx = (cx + SQ[0])/2; cy = (cy + SQ[1])/2; }      // the stretch of bank nearest the town's heart
+    let best = null, bd = 1e9; for (const i of cells){ if (!outFree(i)) continue; const x = i % W, y = (i / W) | 0, dd = Math.hypot(x + .5 - cx, y + .5 - cy); if (dd < bd){ bd = dd; best = [x + .5, y + .5]; } }
+    if (best) districts[k] = {name: k, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, at: best, n: cells.length}; }
   return {d, rooms, bld, objs, streets, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P,
-    kind, market, horses, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
+    kind, market, horses, districts, walled: walled_, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
     coops: objs.filter(o => o.type === 'coop').map(o => [o.x + .5, o.y + .5]), kennels: objs.filter(o => o.type === 'kennel').map(o => [o.x + .5, o.y + 1.2])};
 
   /* ================================================================ a planned town (anything that is not a camp) */

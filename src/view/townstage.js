@@ -105,7 +105,9 @@ export class TownStage {
   /* where a happening is: its building (by its service, else by its district), the spot in front of it */
   anchor(q){
     const c = this.c, L = c.L, bs = c.bySvc, v = q.v || 0; let b = q.svc && bs[q.svc] ? bs[q.svc][v % bs[q.svc].length] : null, at = null;
-    if (!b){ const k = DK[q.dk];
+    const D = q.dk && L.districts && L.districts[q.dk];      // the district's own place in the town (view/citymap.js buildCity)
+    if (!b && D && !Array.isArray(DK[q.dk])) at = D.at.slice();      // open ground (a riverbank, the lanes, the gate); a building district keeps its building
+    if (!b && !at){ const k = DK[q.dk];
       if (Array.isArray(k)){ for (const s of k) if (bs[s]){ b = bs[s][v % bs[s].length]; break; } }
       else if (k === 'gate') at = L.gate.slice();
       else if (k === 'poor' || k === 'home'){ const hs = c.homes.filter(h => k === 'home' || h.poor), list = hs.length ? hs : c.homes; const hb = list.length ? list[v % list.length] : null; if (hb && hb.out && hb.out.length) at = hb.out[0].slice(); }

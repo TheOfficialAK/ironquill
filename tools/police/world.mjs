@@ -139,6 +139,15 @@ export async function layouts({quick} = {}){
   for (const s of S){ const before = out.length; let r; try { r = check(s, C, out, seen); } catch (e){ out.push(F('error', 'police', `World check on ${s.key} failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); continue; }
     (stats[s.view] = stats[s.view] || {n: 0, things: 0, open: 0, bad: 0}); stats[s.view].n++; stats[s.view].things += r.things; stats[s.view].open += r.open; if (out.length > before) stats[s.view].bad++; }
   out.push(F('info', 'world', `Checked ${Object.entries(stats).map(([v, q]) => `${q.n} ${v}${q.n > 1 ? 's' : ''} (${(q.things/q.open*100).toFixed(0)}% of the ground taken)`).join(', ')}.`, 'tools/police/world.mjs'));
+  // the map matches the towns (iq-m5-034): the realm map draws each lasting place from src/world/towns.js, which must
+  // still agree with the town's own layout; every district the world names has a place in the town
+  try { const { TOWNS } = await imp('src/world/towns.js'), R = await imp('src/world/rules.js');
+    for (const s of S.filter(q => q.view === 'city')){ const P = s.place, L = s.L;
+      if (!P.dyn){ const now = R.layoutSummary(L), was = TOWNS[P.id]; if (!was) out.push(F('warn', 'world', `${s.key} has no summary in src/world/towns.js: the realm map cannot draw it as it is.`, 'tools/townsummary.mjs', 'Run node tools/townsummary.mjs.'));
+        else if (JSON.stringify(now) !== JSON.stringify(was)) out.push(F('warn', 'world', `${s.key}: the realm map's summary (src/world/towns.js) no longer matches the town (${Object.keys(now).filter(k => JSON.stringify(now[k]) !== JSON.stringify(was[k])).join(', ')}).`, 'src/world/towns.js', 'Run node tools/townsummary.mjs.')); }
+      for (const k of P.districts || []){ const D = L.districts && L.districts[k]; if (!D){ out.push(F('error', 'world', `${s.key}: the district "${k}" has no place in the town, so a happening there has nowhere to happen.`, 'view/citymap.js districts')); continue; }
+        const i = Math.floor(D.at[1])*s.d.W + Math.floor(D.at[0]); if (s.d.tiles[i] !== 1 || s.d.block[i]) out.push(F('error', 'world', `${s.key}: the district "${k}" is placed on ground no one can stand on.`, 'view/citymap.js districts')); } } }
+  catch (e){ out.push(F('error', 'police', `The map-and-town check failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); }
   // a raided town burns about its square (view/citymap.js scorched, src/world/rules.js scorchedAt)
   try { const CM = await imp('src/view/citymap.js'), g = {clock: 900000, life: {places: {}}, realm: {}};
     for (const s of S.filter(q => q.view === 'city' && /capital|town|port/.test(q.place.kind)).slice(0, 2)){ g.life.places[s.place.id] = {raided: 1e9};
