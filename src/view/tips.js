@@ -235,7 +235,7 @@ for (const [k, [title, what, forWhat]] of Object.entries(USE_TIPS)) TIPS['use:' 
 
 /* ready for what other helpers are building now: curios, the household and the Company's pack (they add more with addTips) */
 Object.assign(TIPS, {
-  curio: {title: 'Curios', what: 'Odd and wonderful things found on the road and in dungeons: a saint\'s tooth, a map in a bottle, a jar of marsh light.', forWhat: 'Shown in the cabinet of curiosities at the hall. Some belong to sets, and a full set brings the guild a small boon.'},
+  curio: {title: 'Curios', what: 'Odd and wonderful keepsakes the Company comes across through each place\'s own trades and feasts: a saint\'s tooth, a map in a bottle, a jar of marsh light.', forWhat: 'They travel home in the pack to the cabinet in the archive. Each belongs to a set, and a complete set gives a small bonus that lasts.'},
   cabinet: {title: 'The cabinet of curiosities', what: 'Glass cases in the hall where the guild shows its curios.', forWhat: 'Every curio on show is part of the guild\'s story; visitors come to see them.'},
   curioSet: {title: 'Curio sets', what: 'Curios that belong together, like the four bells of the drowned church.', forWhat: 'Gather a whole set for its boon. The cabinet shows how many of a set are still out there.'},
   household: {title: 'The household', what: 'The guild\'s helpers: acolytes, porters, cooks, clerks, couriers, scouts and more. Never in a fight.', forWhat: 'They do odds and ends for and on behalf of the guild; every errand is a real journey and their wages are in the ledger.'},

@@ -1,42 +1,38 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-042`, 2026-10-29 16:02 UTC, 470 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-042`, 2026-10-29 16:56 UTC, 17 s. Layers: static, data, sim, world, live, advise (quick).
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 37 notes · 4 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 30 notes · 5 proposals (what to build or change next).
 
 ## Notes
 
-- **bases** · 4 guilds, 30 days with a player's hand: 4 forward camps, 40 couriers and walkers home, couriers and camps 1.6% of income.  
+- **bases** · 2 guilds, 12 days with a player's hand: 0 forward camps, 6 couriers and walkers home, couriers and camps 0.5% of income.  
   _where:_ tools/police/bases.mjs
-- **dialogue** · A ranger's line is 93 letters long for a bubble: "Is that the Saint's Relic of the Sixth Dawn? Gerrit, I take ..." (seen 2 times)  
-  _where:_ contract at The Quiet Bells (grade 5), party: two knights
-- **dialogue** · A mage's line is 101 letters long for a bubble: "Ah, the Sexton's Talisman. Respectable workmanship, Sefa. La..." (seen 3 times)  
+- **dialogue** · A mage's line is 101 letters long for a bubble: "Ah, the Sexton's Talisman. Respectable workmanship, Sefa. La..."  
   _where:_ contract at Miller's Barrow (grade 1), party: founders
-- **household** · 4 guilds, 30 days: 47 helpers taken on, 15 pieces bought in person away from the hall, the pack held at most 23 pieces, 0 lost or left behind.  
+- **household** · 2 guilds, 14 days: 16 helpers taken on, 6 pieces bought in person away from the hall, the pack held at most 23 pieces, 0 lost or left behind.  
   _where:_ tools/police/household.mjs
-- **long road** · rank E on day 14 (0 real days), rank D on day 165 (3 real days), lv20 on day 165 (3 real days), rank C on day 440 (9 real days), lv40 on day 534 (11 real days), rank B on day 901 (18 real days), lv60 on day 1188 (24 real days); at day 1500: rank B, renown 131,018, top level 64, gold 232,708.  
-  _where:_ seed 4100, 1500 days, no player input
-- **place first** · Greywater: 21% of a stay on its own things.  
+- **place first** · Greywater: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Highmoor: 29% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Saltmere: 26% of a stay on its own things.  
+- **place first** · Saltmere: 25% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Cinderhold: 26% of a stay on its own things.  
+- **place first** · Cinderhold: 30% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Hrimgard: 28% of a stay on its own things.  
+- **place first** · Hrimgard: 26% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Reedmarsh: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Millbrook: 29% of a stay on its own things.  
+- **place first** · Millbrook: 28% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Thornby: 21% of a stay on its own things.  
+- **place first** · Thornby: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Fenwick: 22% of a stay on its own things.  
+- **place first** · Fenwick: 19% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Ashby: 24% of a stay on its own things.  
+- **place first** · Ashby: 26% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Coldwater: 24% of a stay on its own things.  
+- **place first** · Coldwater: 27% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Gullhaven: 25% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
@@ -54,7 +50,7 @@ Build `iq-m5-042`, 2026-10-29 16:02 UTC, 470 s. Layers: static, data, sim, world
   _where:_ view/citymap.js ROUND
 - **world** · Saltmere (port): a round market 16 cells across round its fountain and market cross, 9 stalls, booths and carts on its ring facing in, 8 lamps round the rim.  
   _where:_ view/citymap.js ROUND
-- **world** · Checked 252 road scenes (11% of the ground taken), 36 dungeon floors (9% of the ground taken), 18 halls (12% of the ground taken), 15 towns (19% of the ground taken).  
+- **world** · Checked 84 road scenes (11% of the ground taken), 12 dungeon floors (9% of the ground taken), 12 halls (12% of the ground taken), 7 towns (19% of the ground taken).  
   _where:_ tools/police/world.mjs
 - **world** · Street widths in cells (main, side, lane): capital 6/3/2, port 5/3/2, mining 5/3/2, town 4/3/2, hold 4/3/2, stilt 3/3/2, village 3/3/2, camp 3/3/2, fair 3/3/2; checked in all 12 lasting places.  
   _where:_ view/citymap.js STREETW
@@ -64,16 +60,6 @@ Build `iq-m5-042`, 2026-10-29 16:02 UTC, 470 s. Layers: static, data, sim, world
   _where:_ view/citymap.js
 - **world** · Highmoor (capital): a Cult raid burns 6 buildings and 14 stalls, carts and sheds about its square.  
   _where:_ view/citymap.js
-- **world** · Reedmarsh: no room for a watchtower (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Reedmarsh: no room for a chapel (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Reedmarsh: no room for a chapter house (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Fenwick: no room for a chapter house (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Gullhaven: no room for a chapter house (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
 - **world** · Seasons (M6): 15 sprite trees wait for seasonal art (f_pine_snow, f_birch_snow, f_spruce, f_pine, f_charred, f_deadtree...); the 3D trees, hedges, beds and roofs are ready.  
   _where:_ tools/art
 - **world** · The dungeons' first 3D pieces: 12 columns and anvils across 6 floors.  
@@ -83,8 +69,11 @@ Build `iq-m5-042`, 2026-10-29 16:02 UTC, 470 s. Layers: static, data, sim, world
 
 ## Proposals (the advisor)
 
-- **events** · 17 of 75 road and street events never happened in 180 guild-days: ford, waystone, defiled, fog, frost, shadow, heckle, debt, eel, watch, sickbed, insult….  
-  _where:_ 3 fresh guilds, 60 days, no player input  
+- **camps** · No forward camp was asked for or set up in 30 days without a player: the Company seldom stays far from the hall that early.  
+  _where:_ 1 guilds, 30 days, no player input  
+  _fix:_ Measured, not a problem: camps are a mid-game tool. A first-visit tip in a far city could tell the player they exist.
+- **events** · 42 of 75 road and street events never happened in 30 guild-days: bridge, master, book, shelter, rockfall, pilgrims, wedding, ford, bear, waystone, wreck, defiled….  
+  _where:_ 1 fresh guilds, 30 days, no player input  
   _fix:_ Check their conditions (region, weather, rank, needs) and weights; an event the player never meets is wasted work.
 - **raids** · Stolen gold and items show a countdown to take them back, but there is no way to take them back: they are lost for good.  
   _where:_ src/sim/vault.js  
@@ -92,6 +81,6 @@ Build `iq-m5-042`, 2026-10-29 16:02 UTC, 470 s. Layers: static, data, sim, world
 - **scenes** · 8 road events stay a line in the feed: bridge, ashsquall, shoe, herbs, fog, frost, shadow, pass.  
   _where:_ src/sim/scene.js  
   _fix:_ Small finds and weather can stay text; anything with a person in it should be a scene.
-- **world** · 9 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, f_sign, shrine, lamp, washline, bollard, orecart, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
+- **world** · 12 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, f_sign, f_cityflag, f_cookfire, shrine, lamp, washline, bollard, orecart, longtable, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
   _where:_ src/world/catalogue.js
 

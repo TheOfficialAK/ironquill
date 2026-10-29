@@ -141,13 +141,14 @@ export class WorldView {
   /* text that rides on the world (damage numbers, cast names, speech) drawn on the sharper UI grid; k = world px to UI px */
   drawLabels(g, k, W){
     this.tagHits = [];      // the room plates and the Company's name tags, as tap targets
+    const keep = [];      // what speech must keep clear of (the user, 31 Oct): building and room plates, the Company's name tags
     for (const l of this.labels) if (l.kind === 'text'){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; T(g, l.text, Math.round(l.x*k), Math.round(l.y*k) - (l.up || 0), l.col, 'center', '#1a0e08'); }
     g.globalAlpha = 1;
     // the Company's name tags: stacked upward when heroes stand close, so every name stays readable (front ones first)
     { const placed = [], names = this.labels.filter(l => l.kind === 'name').sort((a, b) => b.y - a.y);
       for (const l of names){ const tw = textWidth(l.text) + 4, th = 9; let x0 = Math.round(l.x*k - tw/2), y0 = Math.round(l.y*k) - 3; if ((this.maxLabelY && y0 + th > this.maxLabelY) || (this.minLabelY && y0 < this.minLabelY)) continue;
         for (let n = 0; n < 6; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break; y0 = hit.y - th - 1; }
-        placed.push({x: x0, y: y0, w: tw, h: th}); T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
+        placed.push({x: x0, y: y0, w: tw, h: th}); keep.push({x: x0, y: y0, w: tw, h: th}); T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
     // the heroes themselves, as tap targets (a little larger than the sprite, for a thumb)
     for (const l of this.labels) if (l.kind === 'hit'){ const w = Math.max(18, 16*k), h = Math.max(26, 32*k); this.tagHits.push({id: 'hero:' + l.who, x: Math.round(l.x*k - w/2), y: Math.round(l.y*k - h + 2*k), w, h, sprite: true}); }
     // dice: a small dark tag with a d20 and the result, stacked so rolls from heroes standing together stay readable
@@ -171,7 +172,7 @@ export class WorldView {
       T(g, l.text, bx + tw/2, by + 3, l.busy ? '#f2c55e' : l.tier ? '#e8e2f2' : '#6f6888', 'center', false);
       if (!named){ const n = l.max || 3; for (let i = 0; i < n; i++){ g.fillStyle = i < l.tier ? '#f2c55e' : '#3a3448'; g.fillRect(Math.round(bx + tw/2 - (n*7 - 2)/2 + i*7), by + 13, 5, 3); } }
       if (l.busy){ g.fillStyle = '#f2c55e'; g.fillRect(bx, by + th - 1, tw, 1); }
-      this.tagHits.push({id: l.id, x: bx, y: by, w: tw, h: th}); }
+      this.tagHits.push({id: l.id, x: bx, y: by, w: tw, h: th}); keep.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2}); }
     const placed = [];
     for (const b of this.labels.filter(l => l.kind === 'bubble').sort((p, q) => q.hy - p.hy)){
       const lines = wrap(b.text, 118), tw = Math.max(...lines.map(l => textWidth(l))) + 8, th = lines.length*9 + 3;
@@ -179,7 +180,9 @@ export class WorldView {
       if (x < -8 || x > W + 8 || y < 0 || y > g.canvas.height || (this.maxLabelY && y > this.maxLabelY)) continue;      // the speaker is off screen (or behind the bottom cards): so is what they say
       g.globalAlpha = Math.min(1, b.t*4);
       const bx = Math.max(2, Math.min(W - tw - 2, Math.round(x - tw/2))); let by = y - 6 - th;
-      for (let n = 0; n < 4; n++){ const hit = placed.find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 3 && by + th + 3 > q.y); if (!hit) break; by = hit.y - th - 4; }
+      const clash = () => placed.concat(keep).find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 3 && by + th + 3 > q.y);
+      for (let n = 0; n < 6; n++){ const hit = clash(); if (!hit) break; by = hit.y - th - 4; }
+      if (clash() || (this.minLabelY && by < this.minLabelY)){ g.globalAlpha = 1; continue; }      // no clear room near the speaker: unsaid for now
       placed.push({x: bx, y: by, w: tw, h: th});
       g.fillStyle = '#121018'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = '#e8e2f2'; g.fillRect(bx, by, tw, th);
       if (by + th >= y - 10){ const tx = Math.max(bx + 3, Math.min(bx + tw - 4, x)); g.fillStyle = '#121018'; g.fillRect(tx - 1, by + th, 3, 2); g.fillStyle = '#e8e2f2'; g.fillRect(tx, by + th, 1, 1); }

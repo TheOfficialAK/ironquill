@@ -14,7 +14,7 @@ function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h);
 export function cabinetSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, B = [], sh = shelf(G), ca = carried(G);
   panel(g, x, y, w, ht, 'THE CABINET OF CURIOSITIES'); closeBtn();
-  B.push(h.tb(g, 'Curios the Company finds in the places it stays ride home in its pack and stand here with where they came from. A whole set gives a small boon for good.', x + 10, w - 20, FAINT, 6, 'cabinet'));
+  B.push(h.tb(g, 'Curios are keepsakes the Company comes across on its stays. They travel home in its pack and are kept here, each labelled with where it was found. Complete a set for a small bonus that lasts.', x + 10, w - 20, FAINT, 6, 'cabinet'));
   const cell = 26, per = Math.max(4, Math.floor((w - 20)/cell));
   for (const k of Object.keys(SETS)){ const S = SETS[k], waiting = Object.assign({}, tipOf('curioset:' + k), {title: 'Not found yet', more: 'The places\' own trades and feasts turn curios up, never a shop.'}), st = setState(G, k), L = setOf(k), rows = Math.ceil(L.length/per), bl = wrap(st.whole ? `Whole: ${boonText(k)}.` : `When whole: ${boonText(k)}.`, w - 20);
     B.push({h: 12 + bl.length*10 + rows*cell + 8, draw: by => {

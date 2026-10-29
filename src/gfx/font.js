@@ -62,8 +62,22 @@ export function text(g, str, x, y, col, align, shadow){
 /* marks a line with the width it has: text() draws it whole, tightening its word gaps if it runs long (nothing is ever cut) */
 export function fit(str, width){ const s = new String(String(str)); s.maxw = width; return s; }
 /* wraps to a pixel width; returns lines */
+/* lines broken the way a typesetter would (the UI engine's rule, the user, 31 Oct): a short word that leans on the next
+   one (a, an, the, of, to, in, on, at, by, and, or, I) never ends a line but goes down with the word it belongs to, and
+   a last line is not left with one lonely word when the line above can spare one */
+export const BINDS = /^(a|an|the|of|to|in|on|at|by|as|or|and|is|for|I|&)$/i;
 export function wrap(str, width){
-  const words = String(str).split(' '), lines = []; let cur = '';
-  for (const w of words){ const t = cur ? cur + ' ' + w : w; if (textWidth(t) > width && cur){ lines.push(cur); cur = w; } else cur = t; }
-  if (cur) lines.push(cur); return lines;
+  const words = String(str).split(' '), lines = []; let cur = [];
+  const fits = a => textWidth(a.join(' ')) <= width;
+  for (const w of words){ const t = cur.concat(w);
+    if (cur.length && !fits(t)){ let carry = [];
+      while (cur.length > 1 && BINDS.test(cur[cur.length - 1])) carry.unshift(cur.pop());
+      if (carry.length && !fits(carry.concat(w))){ cur = cur.concat(carry); carry = []; }
+      lines.push(cur.join(' ')); cur = carry.concat(w); }
+    else cur = t; }
+  if (cur.length) lines.push(cur.join(' '));
+  const n = lines.length;
+  if (n >= 2 && !lines[n - 1].includes(' ')){ const prev = lines[n - 2].split(' ');
+    if (prev.length >= 3 && !BINDS.test(prev[prev.length - 2])){ const nl = prev[prev.length - 1] + ' ' + lines[n - 1]; if (textWidth(nl) <= width){ prev.pop(); lines[n - 2] = prev.join(' '); lines[n - 1] = nl; } } }
+  return lines;
 }
