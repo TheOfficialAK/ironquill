@@ -6,6 +6,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - `docs/m4-realm.md`: what M4 built.
 - `docs/m5-living-spec.md`: the M5 spec, **approved 27 Oct** with the user's changes (rivals rise and fall, sites have several entrances, monsters are open-ended).
 - `docs/m5-living.md`: what M5 has built so far, and what's next.
+- `docs/m5-treasury-spec.md`: the Treasury (late-game gold sinks), signed off 29 Oct, with the build order and every engine's pass.
 - `README.md` (M1), `docs/loot.md` (M2), `docs/m3-people.md` (M3), `docs/boss-playbook.md`: what each earlier milestone built.
 - `docs/ai-engine-v2.html`: the hero AI engine design.
 
