@@ -281,11 +281,14 @@ export class WorldView {
           if (G){ if (seen < all){ const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y); q.globalCompositeOperation = 'source-in'; } q.drawImage(G, 0, 0); q.globalCompositeOperation = 'source-over'; painted = true; }
           paintFloor(q, list, Sx, decals, painted);
           lowThings(q, Sx, c0, r0);
-          ck = {cv, seen, sig}; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, e => { e.cv.width = 0; e.cv.height = 0; }); }
+          // the same entry when its canvas is reused: a new entry made the cache let go of the old one, blanking this very canvas
+          if (ck){ ck.seen = seen; ck.sig = sig; } else ck = {cv, seen, sig}; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, e => { e.cv.width = 0; e.cv.height = 0; }); }
         else if (GROUND.on) CANVAS.get(cache.id + key);
         g.drawImage(ck.cv, u0 + ox, v0 + oy); }
     } else paintFloor(g, cells, S, (d.decals || []).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
     drawGroundWeather(g, run, cells, now, isFloor, S);      // standing water, puddles under drips, rime (view/weather.js)
+    const HELP = {spr, glow, blit, V: this, S};      // what a town's set piece draws with (view/townstage.js)
+    if (run.stageGround) for (const f of run.stageGround) f(g, now, HELP);      // a town's happening on the ground: flood water, soot, spilt slates
     // cities: the buildings stand closed (view/buildart.js); each throws a soft shadow to the lower right, away from the light
     const BL = run.buildings || null, hid = d.hide || null;
     if (BL){ g.fillStyle = 'rgba(20,16,34,.2)';
@@ -386,13 +389,15 @@ export class WorldView {
       const ph = ((Math.floor(p.x)*7 + Math.floor(p.y)*13) % 97)/97;
       add(p.x + p.y - .3, () => { g.fillStyle = 'rgba(16,10,8,.75)'; g.beginPath(); g.ellipse(x, y + 1, 15, 6, 0, 0, Math.PI*2); g.fill(); });
       add(p.x + p.y + .6, () => this.burning(g, x, y, ph, now)); }
+    // a town's happening (view/townstage.js): flames on a roof, buckets passed down a line, a preacher's box, lanterns
+    for (const st of run.stage || []){ const [x, y] = S(st.x, st.y); if (x < -120 || x > W + 120 || y < -200 || y > H + 60) continue; add(st.x + st.y + (st.dk || 0), () => st.draw(g, x, y, now, HELP)); }
     // units
     const unit = (e, foe) => {
       if (e.kind === 'cage') return;
       const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'); const [x, y] = S(x0, y0);
       const dead = foe && !e.alive; const fade = dead ? this.dead.get(e.id) || 0 : 0; if (dead && fade > 1.2) return;
       // who counts: the guild's heroes, rival heroes, the people in a scene, and foes in sight; not townsfolk, staff or animals
-      if (!dead && !e.hidden && (foe || !(e.staff || e.animal || e.crowd || e.cart || e.porter || e.lighter || e.person))){ const s0 = e.kind === 'boss' ? 2 : e.big || 1; focusR.push([x - 9*s0, y - 34*s0, x + 9*s0, y + 2, x0 + y0]); }
+      if (!dead && !e.hidden && (foe || !(e.staff || e.animal || e.crowd || e.cart || e.porter || e.lighter || e.person || e.extra))){ const s0 = e.kind === 'boss' ? 2 : e.big || 1; focusR.push([x - 9*s0, y - 34*s0, x + 9*s0, y + 2, x0 + y0]); }
       add(x0 + y0, () => {
         const sc = e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12;      // a shade on the road (sim/scene.js)
@@ -404,12 +409,14 @@ export class WorldView {
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
         else if (e.anim.work === 'pry' || e.anim.work === 'rummage' || e.anim.work === 'browse'){ by += Math.round(Math.abs(Math.sin(now*7))*1.4); bx += e.facing*Math.round(Math.abs(Math.sin(now*7))); }
         if (e.anim.atk > 0) bx += e.facing * Math.sin(e.anim.atk / .3 * Math.PI) * 3;
+        if (e.lift) by -= e.lift;      // stood on a box, a ladder or a scaffold (a town's happening)
         const layers = foe && !e.gear && !e.layers ? [e.sprite] : heroLayers(e);                // raiders are heroes of another guild; built monsters are layered
         if (e.downed){
           g.translate(Math.round(x), Math.round(y - 3)); g.rotate(-Math.PI/2*e.facing); for (const n of layers) spr(g, n, 0, 0, e.facing < 0); g.restore(); return;
         }
         if (e.kind === 'cage') { g.restore(); return; }
         for (const n of layers) spr(g, n, bx, by, e.facing < 0, sc);
+        if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});      // what they carry in a town's happening: a bucket, a lantern, a drum, a wooden sword, a rider
         // a legendary or ancestral weapon glows in its own colour (weapons take no dark edge; src/gfx/depth.js)
         { const wpn = e.gear && e.gear.weapon, wl = layers.find(n => n.startsWith('hw_')); if (wpn && wl && (wpn.rar === 'leg' || wpn.rar === 'anc')) weaponGlow(g, wl, bx, by, e.facing < 0, sc, wpn.rar, now); }
         if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); for (const n of layers) sprTint(g, n, bx, by, e.facing < 0, sc, '#ffffff'); }
@@ -473,6 +480,7 @@ export class WorldView {
     for (const f of this.fx) if (f.k === 'pray' || f.k === 'equip'){ const e = run.heroes.find(h => h.id === f.id); if (e){ const [x, y] = S(e.x, e.y); lamp(x, y - 12, 50, '255,220,140', .8*(1 - f.t/f.life)); } }
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y), f = fire(dc.c*2.3 + dc.r*5.1), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; olamp(ox, oy, fx, fy - 3, 78*f, 78, '255,150,70', .8*f, 't' + dc.c + ',' + dc.r); }      // a wall torch lights from just in front of its wall
     for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); lamp(x, y, 48, RG[dr.rar], .7); }
+    for (const l of run.stageLights || []){ const [x, y] = S(l.x, l.y), f = l.flick ? fire(l.x*3.1 + l.y*1.7, l.flick) : 1; lamp(x, y - (l.z || 0), l.r*f, l.c, Math.min(1, l.a*f)); }      // a town's happening: a burning roof, lanterns
     // lit windows at night: their glass glows and spills a little warm light on the wall round it
     if (night) for (const b of BL){ const B = b.B; if ((b.a == null ? 1 : b.a) < .5) continue; const [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;

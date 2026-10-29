@@ -24,6 +24,7 @@ import { speak } from '../sim/voices.js';
 import { makeSpec, painted, isPainted } from './buildart.js';
 import { art, artReady, footprint, cartArt, cartReady } from './propart.js';
 import { warmGround } from './ground.js';
+import { TownStage } from './townstage.js';
 
 const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
 const SIZE = {capital: 140, port: 122, mining: 112, hold: 98, stilt: 84, town: 90, village: 58, camp: 40, fair: 40};
@@ -873,6 +874,7 @@ export class CityMap {
   constructor(placeId){
     this.place = placeId || 'town'; this.L = buildCity(this.place); this.P = this.L.place;
     this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 2; this.clock = 0; this.win = null; this.warm = false;
+    this.stage = new TownStage(this);      // street and town events played here (view/townstage.js)
     const L = this.L, d = L.d, homes = L.bld.filter(b => b.svc === 'home'), bySvc = {};
     for (const b of L.bld) (bySvc[b.svc] = bySvc[b.svc] || []).push(b);
     this.bySvc = bySvc; this.homes = homes;
@@ -946,6 +948,7 @@ export class CityMap {
   /* where a walker goes next, by the hour, the weather and who they are */
   goal(w, o){
     const {night, evening, dusk, shelter, taverns} = o, bs = this.bySvc, rnd = Math.random();
+    if (w.cast) return null;      // taken up by a happening (view/townstage.js), which moves them itself
     if (w.hero){ const a = this.life && this.life[w.name]; const B = a && a.service && bs[a.service] ? nearestB(bs[a.service], w) : null;      // the nearest of its kind
       w.say = a && a.say;
       if (w.hurt){ const rest = r0(bs.inn) || r0(bs.temple) || r0(bs.longhouse) || r0(taverns); return rest ? this.near(rest) : this.near(r0(bs.market)); }      // the wounded rest at the inn
@@ -982,6 +985,7 @@ export class CityMap {
       if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), sp = (w.speed || 1.4)*pace*dt;
         if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); } else { w.x += dx/dist*sp; w.y += dy/dist*sp; }
         w.facing = (dx - dy) >= 0 ? 1 : -1; w.anim.walk += dt; if (!w.path.length) this.arrive(w); continue; }
+      if (w.cast) continue;      // in a happening: it says where they go
       if ((w.wait -= dt) > 0) continue;
       const tgt = this.goal(w, o); w.away = !tgt && w.crowd;
       if (!tgt){ w.wait = 4; continue; }
@@ -992,12 +996,13 @@ export class CityMap {
       w.wait = w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.cart ? 4 + Math.random()*6 : w.crowd ? 2 + Math.random()*7
         : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : 5 + Math.random()*12; }
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
+    this.stage.tick(g, dt);      // the town's happenings: after everyone has moved, so those it moves itself walk too
     // a hero inside a shop, the inn or a hall, or walking right past it, opens it up to show the inside; homes stay shut
     const heroes = [...this.walkers.values()].filter(w => w.hero), d = this.L.d, near = new Set();
     for (const w of heroes){ const cx = Math.floor(w.x), cy = Math.floor(w.y); for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++){ if (x < 0 || y < 0 || x >= d.W || y >= d.H) continue; const i = this.owner[y*d.W + x]; if (i >= 0) near.add(i); } }
     this.closed.forEach((b, i) => { const want = b.svc !== 'home' && near.has(i) ? 1 : 0; b.openK += Math.max(-dt*2.2, Math.min(dt*2.2, want - b.openK)); });
     if ((this.chat -= dt) <= 0){ this.chat = 1.2 + Math.random()*2.4;
-      const all = [...this.walkers.values()].filter(q => !q.animal && !q.cart && !q.away && !this.inside(q) && this.inWin(q.x, q.y, -6) && !this.bubbles.some(b => b.id === q.id));
+      const all = [...this.walkers.values()].filter(q => !q.animal && !q.cart && !q.away && !q.cast && !this.inside(q) && this.inWin(q.x, q.y, -6) && !this.bubbles.some(b => b.id === q.id));
       const w = all.length && pick(all);
       if (w){ const E = this.event; let text;
         // the Company and rival heroes speak in their own voices (sim/voices.js); townsfolk by their trade
@@ -1045,7 +1050,7 @@ export class CityMap {
     const buildings = [];
     if (!CITY.closed) near.length = ahead.length = 0;
     for (const b of near){ if (!isPainted(b.key) && performance.now() - t0 > budget) continue;
-      const B = painted(b.key, b.spec); b.painted = true; buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
+      const B = painted(b.key, b.spec); b.painted = true; b._B = B; buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
     if (this.warm) for (const b of ahead){ if (performance.now() - t0 > 4) break; if (!isPainted(b.key)) painted(b.key, b.spec); }
     // the carts' other ways and strides, painted ahead a few at a time so a cart turning a corner never waits on its picture
     if (this.warm && performance.now() - t0 < 3) for (const w of this.walkers.values()){ if (!w.cart || w.cartDone) continue; let all = true;
@@ -1060,15 +1065,17 @@ export class CityMap {
     for (const o of L.objs || []){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) continue;
       if (!artReady(o.type, o.v) && performance.now() - t0 > budget + 3) continue;
       buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: o.birds || 0, baked: !o.in}); }
+    // a happening's own things: stalls, the gallows, a circus tent (3D), flames, buckets, lanterns, flood water
+    const SV = this.stage.view(); for (const o of SV.objs){ if (!this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y) && !this.inside(w)) heroes.push(w);
     const tags = []; const placed = [];
     for (const rm of d.rooms){ const b = this.closed.find(q => q.id === rm.id), x = rm.x + rm.w/2, y = b ? rm.y + rm.h/2 : rm.y; if (!this.inWin(x, y, -4)) continue;
       const lift = b && b.painted ? Math.round(b.spec.hz*.9 + 14) : 0, sx = (x - y)*16, sy = (x + y)*8 - lift;
       if (placed.some(([px, py]) => Math.abs(px - sx) < 96 && Math.abs(py - sy) < 22)) continue;        // labels that would sit on each other: the first wins
       placed.push([sx, sy]); tags.push({id: rm.id, name: rm.name, tier: -1, x, y, lift, service: rm.service}); }
-    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, town: true, place: this.place, raided: raidedNow(g, this.place), buildings};
+    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, town: true, place: this.place, raided: raidedNow(g, this.place), buildings, stage: SV.stage, stageGround: SV.ground, stageLights: SV.lights};
   }
-  pan(sx, sy){ if (!this.cam) return; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2, d = this.L.d;
+  pan(sx, sy){ if (!this.cam) return; this.stage.follow = false; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2, d = this.L.d;
     this.cam[0] = Math.max(2, Math.min(d.W - 2, this.cam[0] - dX)); this.cam[1] = Math.max(2, Math.min(d.H - 2, this.cam[1] - dY)); }
 }
 const r0 = a => a && a.length ? a[Math.floor(Math.random()*a.length)] : null;

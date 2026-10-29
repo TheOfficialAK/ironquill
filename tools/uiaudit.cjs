@@ -40,6 +40,8 @@ const STATES = [
   ['away', `const L = []; for (let i = 0; i < 40; i++) L.push({day: 2 + Math.floor(i/6), name: ["Miller's Barrow", "Sexton's Cellar", 'Hollow Oak Tomb', 'Greywater Catacombs'][i % 4], won: i % 5 !== 0, floors: 1, gold: 120 + i*7, items: 4, best: i % 7 === 0 ? {name: 'Whisperthorn', rar: 'leg', power: 120} : null, fallen: [], injured: []});
     q.guild.realm.report = {hours: 61.5, days: 184, log: L, levels: [['Brann', 4, 9], ['Wren', 4, 9], ['Odrin', 4, 8], ['Sefa', 4, 9]], gold: 18350, renown: 640, rank: 'E', rooms: true, feed: [], gone: []}; q.hud.open({k: 'away'});`],
   ['town', `q.guild.gold = 5000; q.guild.realm.renown = 400; q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 1500));`],
+  ['town-happen', `await q.testHappen('brawl', {luck: -1}); await new Promise(r => setTimeout(r, 1200));`],
+  ['town-happen-caption', `q.hud.happenWatch = q.hud.townHappen && q.hud.townHappen[0] && q.hud.townHappen[0].key; await new Promise(r => setTimeout(r, 300));`],
   ['board', `q.hud.open({k: 'board', back: 'town'});`],
   ['merchant', `q.hud.open({k: 'merchant', back: 'town'});`],
   ['temple', `const n = Object.keys(q.guild.heroes)[0]; q.guild.heroes[n].injuredUntil = q.guild.clock + 3000; q.hud.open({k: 'temple', back: 'town'});`],
@@ -107,7 +109,7 @@ const STATES = [
   for (const [phone, w, h, dpr] of PHONES){
     const c = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true}); const p = await c.newPage();
     const errs = []; p.on('pageerror', e => errs.push(String(e)));
-    await p.goto('http://localhost:8765/?dev=1'); await p.waitForTimeout(1500);
+    await p.goto(`http://localhost:${process.env.PORT || 8765}/?dev=1`); await p.waitForTimeout(1500);
     await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
     // play one contract so the stash has items, then start the next
     await p.evaluate(() => { const q = window.__iq; q.setSpeed(0); let k = 0; while (!q.run && k++ < 300) q.advance(300);

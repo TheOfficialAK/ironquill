@@ -25,6 +25,7 @@ import { resolveScene } from './run.js';
 import { sceneSpec, TEXT_ONLY } from './scene.js';
 import { arcRoad, arcRoadDone } from './arcs.js';
 import { traitsOf } from './people.js';
+import { noteHappen } from './happen.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* ---------------------------------------------------------------- the library */
@@ -335,10 +336,12 @@ export function streetEvent(g, L, place, H, party, K){
   if (r() >= clamp(.045*phase(g)*(1 + T.street*.15), .02, .09)){ T.street = Math.min(4, T.street + .05); return; }
   T.street = 0; c.hero = pick(r, party); const e = choose(c, r); if (!e) return; mark(c, e);
   const rv = RIV(g); c.rival = rv.length ? pick(r, rv) : null;
-  const res = resolve(c, e, r), U = Math.max(2, Math.round(25*K.priceScale(g))), v = varsFor(g, c, res, r, {d: K.districtName(pick(r, P.districts)), folk: pick(r, K.FOLK[P.kind] || K.FOLK.town), place: P.name});
+  const res = resolve(c, e, r), U = Math.max(2, Math.round(25*K.priceScale(g))), dk = pick(r, P.districts), folk = pick(r, K.FOLK[P.kind] || K.FOLK.town), v = varsFor(g, c, res, r, {d: K.districtName(dk), folk, place: P.name});
   if (res.text.includes('{rumour}')) v.rumour = K.rumourText(g, L, place, r);
   applyFx(g, c, res, {U, grade: 1, r, v, L, rec: K.placeRec(L, place), place});
   const text = fill(res.text, v); K.log(L, H, place, text, res.luck, null, res.hero); logEv(g, 'street', e.id, text);
+  // kept for the town scene to play where it happens (sim/happen.js, view/townstage.js); takes nothing from r
+  noteHappen(g, L, {at: 'street', ev: e.id, place, P, H, hero: res.hero, luck: res.luck, oi: Array.isArray(e.out) ? e.out.findIndex(q => q[1].text === res.text) : -1, dk, d: v.d, text, house: c.houseKey, rival: c.rival && c.rival.id});
 }
 /* a town's event of the day: at most one in each known place, about one day in three */
 export function townEvent(g, L, id, P, rec, H, day, K){
@@ -347,11 +350,14 @@ export function townEvent(g, L, id, P, rec, H, day, K){
   const c = ctxOf(g, 'town', {P, place: id, party: [], region: P.region}); c.D.seen = c.D.seen || {};
   const seenKey = e => 'town:' + id + ':' + e.id, ok = EVENTS.filter(e => e.at === 'town' && (!e.need || e.need(c)) && !(c.D.seen[seenKey(e)] != null && day - c.D.seen[seenKey(e)] < e.cool));
   if (!ok.length) return; const e = r.weighted(ok.map(q => [q, q.w])); c.D.seen[seenKey(e)] = day;
-  c.d = K.districtName(pick(r, P.districts)); c.houseName = HOUSES[pick(r, Object.keys(HOUSES))].name; const rv = RIV(g); c.rivalName = rv.length ? pick(r, rv).name : 'another guild';
+  const dk = pick(r, P.districts), hk = pick(r, Object.keys(HOUSES)), rv = RIV(g), rq = rv.length ? pick(r, rv) : null;
+  c.d = K.districtName(dk); c.houseName = HOUSES[hk].name; c.rivalName = rq ? rq.name : 'another guild';
   rec.event = {k: e.id, until: H + 24, day}; if (e.price) rec.price = clamp(rec.price + e.price, .85, 1.25);
   const text = e.town(c); L.news.push({day, place: id, text, kind: 'event'}); if (L.news.length > 40) L.news.shift();
-  if (L.place === id) K.feed(g, `${text} The Company is there.`, {good: !e.bad});
   logEv(g, 'town', e.id, text);
+  // the feed tells it when it happens (its own hour, sim/happen.js), and only if the Company is there then
+  const q = noteHappen(g, L, {at: 'town', ev: e.id, place: id, P, H, dk, d: c.d, text, house: hk, rival: rq && rq.id});
+  if (q) q.tell = {good: !e.bad}; else if (L.place === id) K.feed(g, `${text} The Company is there.`, {good: !e.bad});
 }
 
 /* ---------------------------------------------------------------- effects */

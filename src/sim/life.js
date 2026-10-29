@@ -102,7 +102,7 @@ const worksAt = (placeId, service) => population(placeId).filter(p => p.work ===
 
 /* ------------------------------------------------------------------ the guild's life record */
 export function fixLife(g){
-  const L = g.life || (g.life = {}), D = {v: 1, place: null, since: 0, acts: {}, log: [], quests: [], qn: 1, npcs: {}, places: {}, news: [], lastDay: -1, stays: 0, tally: {gold: 0, invest: 0, xp: 0, items: 0, renown: 0, quests: 0}};
+  const L = g.life || (g.life = {}), D = {v: 1, place: null, since: 0, acts: {}, log: [], quests: [], qn: 1, npcs: {}, places: {}, news: [], happen: [], lastDay: -1, stays: 0, tally: {gold: 0, invest: 0, xp: 0, items: 0, renown: 0, quests: 0}};
   for (const k in D) if (L[k] === undefined) L[k] = D[k]; return L;
 }
 const placeRec = (L, id) => L.places[id] || (L.places[id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1});
@@ -551,6 +551,8 @@ export function lifeHour(g){
   if (!g || !g.realm || !g.heroes) return;
   const L = fixLife(g), H = hourOf(g);
   worldDay(g, L, H);
+  // a town's happening of the day is told when it starts, if the Company is there to see it (iq-m5-033)
+  for (const q of L.happen || []) if (q.tell && H >= q.h0){ if (L.place === q.place) feed(g, `${q.text} The Company is there.`, q.tell); delete q.tell; }
   const place0 = stayingAt(g), place = place0 && placeById(place0) ? place0 : null;      // a place that has gone (a fair packed up) is no stay
   if (!place){ if (L.place) endStay(g, L, H); return; }
   if (L.place !== place) beginStay(g, L, place, H);

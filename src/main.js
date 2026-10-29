@@ -32,6 +32,7 @@ import { nameRivals } from './sim/names.js';
 import { awayNames, companyPlace, fixCompany, placePt } from './sim/company.js';
 import { squadsHour } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
+import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
@@ -47,6 +48,7 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
   hud.arriving = id; return !c.warmStep(20); };
 let run = null, speed = 1, acc = 0, last = performance.now(), dev = {}, safeTop = 0, paused = false, base = {v: 0, seed: null};
 let catchUp = null;                                           // time away still being worked through
+let pendingWatch = null;                                      // a happening to show when its town opens (view/townstage.js)
 
 const SAVE = 'ironquill.m1.run', HEARD = 'ironquill.heard';
 /* the standard game speed: "1x" on the speed bar runs the simulation at 1.5 times its base rate */
@@ -308,6 +310,8 @@ function frame(now){
   const alpha = speed ? acc / DT : 1;
   ug.clearRect(0, 0, ui.width, ui.height);
   hud.guild = guild; hud.catchUp = catchUp || hud.catchUpTest || null; hud.live = L; hud.speed = speed;
+  { const cp = companyPlace(guild), hq = cp && cp !== 'hall' ? happenNow(guild, cp).sort((a, b) => (b.at === 'street') - (a.at === 'street')) : [], q = hq[0];
+    hud.companyHappen = q && !(hud.inTown && (hud.townPlace || 'town') === cp) ? {place: cp, key: happenKey(q), title: happenTitle(q)} : null; }
   const sv = sceneView(); hud.sceneRun = sv; hud.sceneLive = sv ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
   if (!sv && hud.watchScene){ hud.watchScene = false; if (sceneAuto || !hud.modal) hud.open({k: 'realm'}); sceneAuto = false; }
   const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
@@ -322,6 +326,9 @@ function frame(now){
     wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hud.tagHits = [];
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
     hud.arriving = null; const town = curTown(); town.sync(guild, townAway(town.place || 'town')); town.tick(guild, dt); townView.tick(dt);
+    hud.townHappen = town.stage.live(guild);
+    if (pendingWatch && pendingWatch.place === town.place){ const f = town.stage.focus(pendingWatch.key); if (f){ town.cam = f; town.stage.follow = true; pendingWatch = null; zoomT.town = clampZ('town', Math.max(zoomT.town, 1.6)); } else if (++pendingWatch.n > 90) pendingWatch = null; }
+    if (town.stage.follow && town.stage.watch){ const A = town.stage.acts.get(town.stage.watch), f = A && !A.over && (A.focus || A.spot); if (f && town.cam){ town.cam[0] += (f[0] - town.cam[0])*Math.min(1, dt*2.5); town.cam[1] += (f[1] - town.cam[1])*Math.min(1, dt*2.5); } }
     const tv = town.view(guild); tv.sky = weatherAt(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), tv.sky); townView.draw(wg, tv, 1, now / 1000); townView.minLabelY = safeTop + 76; townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
@@ -419,6 +426,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     if (!p && T) p = T.phase === 'home' ? placePt(T.place) : T.site && siteById(T.site) ? [siteById(T.site).x, siteById(T.site).y] : null;
     if (p) realm.focus(p[0], p[1]); };
   hud.onAnswer = yes => answer(yes);
+  // a street or town event playing in a town: go there (if need be) and follow it (view/townstage.js)
+  hud.onWatchHappen = (key, place) => { const p = place || hud.townPlace || 'town'; if (!hud.inTown || (hud.townPlace || 'town') !== p) hud.open({k: 'town', place: p}); pendingWatch = {key, place: p, n: 0}; };
   hud.onDoor = k => { if (run && run.door){ run.doorPick = k; if (run.ropts) run.ropts.door = k; save(); } };      // the lair door: your word, kept in the run's options so a replay goes the same way
   hud.onWatch = () => { hud.open(null); hud.modal = null; };
   hud.onBelow = () => hall.toggleBelow();
@@ -443,6 +452,17 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
       const o = {seed: 1000 + id.length*77 + (luck ?? 1), id, map: S.map, land: {terrain: 'farm', region: 'vellmarch'}, level, party, luck: sc.luck, branch: sc.branch, grade: 2, foes: S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [],
         vars: {hero: names[1] || names[0], dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn', rivalCols: ['#c43a3a', '#f2c55e']}};
       forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
+    // test harness: play a street or town event in the town on screen now (view/townstage.js): __iq.testHappen('brawl', {luck: -1})
+    testHappen: async (id, o) => { o = o || {}; const {EVENTS, fill} = await import('./sim/events.js'), {placeById} = await import('./sim/world.js'), {districtName} = await import('./sim/life.js');
+      const at = o.at || (PIECES['street:' + id] && !(o.town) ? 'street' : 'town'), P0 = PIECES[at + ':' + id]; if (!P0) return null;
+      const town = curTown(), P = placeById(town.place) || placeById('town'), e = EVENTS.find(q => q.at === at && q.id === id), luck = o.luck ?? 1;
+      const heroes = [...town.walkers.values()].filter(w => w.hero).map(w => w.name), hero = at === 'street' ? o.hero || heroes[0] || Object.keys(guild.heroes)[0] : null;
+      const dk = o.dk || P.districts[0], out = e.test ? (luck < 0 ? e.bad : e.ok) : Array.isArray(e.out) ? e.out[o.oi || 0][1] : typeof e.out === 'function' ? {text: '{hero} meets heroes of {rival} in {d}.'} : e.out;
+      const rv = (guild.realm.rivals && guild.realm.rivals.list || []).find(q => q.alive);
+      const text = at === 'town' ? e.town({P, d: districtName(dk), houseName: 'House Varrow', rivalName: rv ? rv.name : 'another guild'}) : fill(out.text, {hero, d: districtName(dk), folk: 'farmer', gold: 3, place: P.name, house: 'House Varrow', rival: rv ? rv.name : 'another guild', rumour: 'there are lights in the old crypt at night.', cleric: hero});
+      const svc = (P0.svc || []).find(sv => P.services.includes(sv)) || null, h = (guild.clock || 0)/(DAY/24);
+      const q = {ev: id, at, place: town.place, h0: h - .02 - (o.k0 || 0)*(o.dur || P0.dur || 1), dur: o.dur || P0.dur || 1, svc, dk, d: districtName(dk), text, v: o.v ?? Math.floor(Math.random()*9999), luck, oi: o.oi, hero, house: Object.keys((await import('./sim/houses.js')).HOUSES)[0], rival: rv ? rv.id : null};
+      town.stage.tests.push(q); pendingWatch = {key: happenKey(q), place: town.place, n: 0}; hud.happenWatch = happenKey(q); return happenKey(q); },
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
     testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party || Object.keys(guild.heroes).slice(0, 4));
       run = newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts)); run.ropts = opts; run.site = site.id; run.guildStart = gs;
