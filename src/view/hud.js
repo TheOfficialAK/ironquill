@@ -791,7 +791,7 @@ export class Hud {
     // the height when a tab or page changes it, so the sheet grows or shrinks instead of snapping
     if (!this._measuring && !FULL_SHEETS.has(m.k)){ const need = this.measureSheet(run, W, H, y0, navY, top0); if (need){ h = Math.min(need, full); foot = true; } }
     const hc = this._measuring ? h : sheetHeight(this.anim, m, h), bottom = foot ? navY - 8 - SHEET_FOOT : top0 + h;
-    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot;
+    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc;
     if (hc !== h){ g.save(); g.beginPath(); g.rect(0, bottom - hc - 16, W, hc + 16); g.clip(); }
     this.drawSheet(g, run, W, H, y0, navY); this._geo = null; this._pageSlack = 0;
     if (hc !== h) g.restore();
@@ -1519,7 +1519,8 @@ export class Hud {
     this.withTip('treasureRoom'); this.button(g, x + 18 + bw, by, bw, 'SET GUARDS', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'roster', prev: this.modal}); this.withTip('guards');
     this.hits.push({x, y, w, h, fn: () => {}});
   }
-  drawNote(g, W, navY){ if (!this.note) return; const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), ny = navY - 8 - th - (isSheet(this._modal) && this.footOn ? SHEET_FOOT + 2 : 0);
+  drawNote(g, W, navY){ if (!this.note) return; const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), up = isSheet(this._modal) && this.sheetTop != null ? this.sheetTop - 16 - th : -1,
+      ny = up >= (this.headerB || 60) ? up : navY - 8 - th - (isSheet(this._modal) && this.footOn ? SHEET_FOOT + 2 : 0);      // above the sheet where there is room (never over its last rows), else above its BACK bar
     g.globalAlpha = Math.max(0, Math.min(1, (3.2 - this.note.t)*3)); panel(g, x, ny, tw, th); lines.forEach((l, i) => T(g, l, W/2, ny + 4 + i*10, CREAM, 'center')); g.globalAlpha = 1; }
   catchUpCard(g, W, H){
     const C = this.catchUp, v = 1 - C.left / C.total, bw = Math.min(W - 24, 250), x = Math.round(W/2 - bw/2), y = Math.round(H*.42);

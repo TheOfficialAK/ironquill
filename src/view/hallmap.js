@@ -15,7 +15,7 @@ import { moodWord } from '../sim/people.js';
 import { voiceFor, speak } from '../sim/voices.js';
 import { art } from './propart.js';
 import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
-import { footOf, isTree, as3d, isSolid } from '../world/catalogue.js';
+import { footOf, isTree, as3d, isSolid, lightSpec, lightOf } from '../world/catalogue.js';
 import { NATURE } from '../world/rules.js';
 import { placer, keepLedger } from '../world/place.js';
 import { members as householdOf, stateOf, ROLES as HROLES, hhFx, shelterOf } from '../sim/household.js';
@@ -251,6 +251,8 @@ export class HallMap {
     d.low = objs;          // their shadows are baked into the floor (view/world.js)
     d.objs = objs;         // and the grass is shaded under the trees (view/ground.js)
     keepLedger('hall3d', this.key, PL, d);
+    // the lights the hall's 3D things carry (the cabinet's candle, iq-m5-042): lit and drawn with a flame like the towns' (view/world.js)
+    d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (ls) d.olights.push({type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z, sched: ls.sched, o}); }
   }
   /* activity spots, found from the furniture once per layout */
   spots(){
