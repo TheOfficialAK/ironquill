@@ -10,6 +10,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - `docs/m5-treasury-spec.md`: the Treasury (late-game gold sinks), signed off 29 Oct, with the build order and every engine's pass.
 - `README.md` (M1), `docs/loot.md` (M2), `docs/m3-people.md` (M3), `docs/boss-playbook.md`: what each earlier milestone built.
 - `docs/ai-engine-v2.html`: the hero AI engine design.
+- `docs/checkpoint.md`: **resume here**: what is in flight and what comes next, in order (kept current).
 
 ## What it is
 - Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
