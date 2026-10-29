@@ -1,6 +1,6 @@
 ---
 name: pixel-world-design
-description: The World Builder's design language for pixel-art games of any theme (fantasy, sci-fi, cyberpunk, desert, arctic, horror, post-apocalyptic, tropical, steampunk) and any camera (isometric, 3/4 top-down, top-down, side view). Use it whenever you design, draw, generate, redraw, review or place pixel-art people, characters, NPCs, monsters, animals, props, furniture, vehicles, trees, buildings, ground tiles, water, lighting, shadows, weather, map icons or whole towns and levels, including procedural or code-generated sprites, sprite sheets, palettes, tilesets and atlases, and whenever someone says art looks flat, painted on, unpolished, like stickers, too samey, wrongly scaled, badly lit or "weird". Covers palettes and hue-shifted ramps, banded shading, coloured outlines, figure construction and paper-doll gear, props built from ray-cast solids in four facings, buildings, natural ground, soft lights and shadows, scale against a reference figure, facing and placement rules, theme and projection transfer, and a quality gate with scripts that draw, render and lint.
+description: The World Builder's design language for pixel-art games of any theme (fantasy, sci-fi, cyberpunk, desert, arctic, horror, post-apocalyptic, tropical, steampunk) and any camera (isometric, 3/4 top-down, top-down, side view). Use it whenever you design, draw, generate, redraw, review or place pixel-art people, characters, NPCs, monsters, animals, props, furniture, vehicles, trees, buildings, ground tiles, water, lighting, shadows, weather, map icons or whole towns and levels, including procedural or code-generated sprites, sprite sheets, palettes, tilesets and atlases, and whenever someone says art looks flat, painted on, unpolished, like stickers, too samey, wrongly scaled, badly lit or "weird". Covers hue-shifted ramps, banded shading, coloured outlines, figures and paper-doll gear, props as ray-cast solids in four facings, buildings, ground, soft light and shadow, scale, facing and placement, theme transfer, and a quality gate, with scripts that draw, render and lint.
 ---
 
 # The World Builder's pixel design language
@@ -131,23 +131,35 @@ If the project has nothing yet, start from these and adjust:
 
 ## The tools
 
-All in `scripts/` (see `scripts/README.md`); Python 3 with Pillow and numpy, deterministic.
+All in `scripts/` (see `scripts/README.md`); Python 3 with Pillow and numpy, deterministic (seeded hashes, no
+`random`). Run them from `scripts/`, since they import each other. They reproduce the shipped game's methods
+exactly: rebuilding one of Ironquill's townsfolk with `pixelkit` gives a pixel-identical sprite, and a plain box
+from `solids` gets the same three tones as the game's 3D props.
 
 | Script | What it does |
 |---|---|
-| `ramps.py` | hue-shifted ramps from a base colour; theme palettes from JSON; swatch sheets; starter themes in `scripts/themes/` (medieval, desert, arctic, scifi, cyberpunk, postapoc, gothic, tropical) |
-| `pixelkit.py` | a sprite canvas with shapes, edge-in shading, selective coloured outline, glow pixels; baked rim light; cast and contact shadows; paper-doll compose; atlas packing; contact sheets |
-| `solids.py` | the 3D prop painter: iso, 3/4 top-down and side projections; box, cylinder, cone, ellipsoid, rod, prism, gable primitives with cuts; banded light, seams, outline, ground shadow; four facings by rotation; builders (wheel, crate, barrel, crown, cart, stall, bench, lamp, tree, low wall, fountain, sci-fi pods and kiosks) |
-| `lint.py` | the quality gate: stray pixels, pure black, anti-aliasing, outline gaps, jaggies, colour count, scale against the reference figure; readability sheets (1x, 2x, silhouette, greyscale) |
-| `examples.py` | an end-to-end set (a figure in two themes, a cart and crate in four facings, a tree, a wall run, a sci-fi pod), linted, packed and sheeted |
+| `ramps.py` | `ramp(base_hex, n)` hue-shifted ramps (warm lights, cool darks, never black); `theme_ramps`, `load_theme`, `swatch`; starter themes in `scripts/themes/` (medieval = Ironquill's exact ramps, desert, arctic, scifi, cyberpunk, postapoc, gothic, tropical), each with 21-26 materials, a light block and a shadow colour |
+| `pixelkit.py` | `Sprite(w, h)` with `p rect ell poly line stamp`, edge-in `shade(pixels, ramp, li, mid, dk)`, `glow`, the selective coloured `outline`, `img`, `mirror`; `bake_light` (rim light, rim shade, grounded lower third); `cast_shadow`, `contact_shadow`, `stage` (all three at once); `compose` (paper doll); `Atlas` (shelf packing, stable slots); `contact_sheet` (on grass, dirt, stone, sand, snow or asphalt, with a 1x row) |
+| `solids.py` | the prop painter: `iso()`, `topdown()`, `side()`; `box cyl cone ell sph rod prism gable pent obox` with `cut=`, `noLine`, `noShadow`, `noSelf`, `glow`, `dots`; `Material` with textures (block, grain, straw, bands, tiles, brick, leaf, soil, water, rough, birch, panel, neon); `paint` (banded light, seams, coloured outline, sun and contact shadow) → `(sprite, shadow, anchor)`; `turn`, `four_facings`, `turntable_sheet`; `height_people`; builders `wheel crown awning crate barrel bench lamp cart stall tree low_wall fountain cargo_pod street_terminal` |
+| `lint.py` | the quality gate: stray pixels, orphan outline, pure black, colour budget, semi-transparency, jaggies, pillow shading, missing outline, anchor, height in people; `readability()` strip (1x, 2x, silhouette, greyscale); exits 1 on errors |
+| `examples.py` | an end-to-end set: a townsperson in medieval and cyberpunk (same body, re-themed), a cart and crate in four facings, an oak, a wall run, a sci-fi cargo pod, a desert cart; linted, packed into an atlas, contact sheet |
 
-Typical loop:
+Typical loop (from `scripts/`):
 ```bash
-python scripts/ramps.py --theme scripts/themes/desert.json --out out/palette.png
-python scripts/solids.py demo --out out/props           # see how solids, facings and shadows look
-python scripts/lint.py out/props/cart_0.png --kind prop --ref-h 29 --people 1.3,1.9
-python scripts/lint.py --sheet out/props                 # lint a whole folder
+python ramps.py --theme desert --out out/palette.png                  # the theme's palette
+python solids.py demo --out out/demo                                   # every builder in four facings (~15 s)
+python solids.py render cart --proj iso --theme desert --each --out out/cart.png
+#   out/cart.png is an enlarged review sheet; --each also writes cart_r0..r3.png at 1x with separate
+#   _shadow layers and prints each anchor and the model's true height in people
+python lint.py out/cart_r0.png --anchor 46,59 --kind prop --readability out/cart_read.png
+python lint.py --sheet out/demo --kind prop                            # every sprite in a folder (skips *_shadow)
+python examples.py --out out/examples                                  # the whole method end to end
 ```
+
+Two things to know: (1) check a prop's height against a scale table with `height_people(model)`, not with lint's
+`--people` (an iso prop's screen height also includes half its footprint's depth; `--people` is right for figures
+and flat sprites); (2) lint sprites, not review sheets (sheets carry labels and backgrounds). Jaggy warnings on
+organic props are common and are only warnings.
 
 When the project has its own renderer (a game engine, a canvas renderer), port the *method* (banded light, seams,
 outline, shadows, turns) into it rather than shipping pre-rendered images, so props can be re-lit and re-themed.

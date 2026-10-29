@@ -1,0 +1,106 @@
+{
+ "name": "gothic",
+ "description": "Moonlit dark fantasy: cold dark stone, crimson and purple velvet, bone, tarnished gold, candle glow.",
+ "light": {
+  "dir": [
+   -0.62,
+   -0.2,
+   0.76
+  ],
+  "from": "upper left (moon)",
+  "warm_cool": 0.6,
+  "light_hue": 8,
+  "dark_hue": -26,
+  "sat": [
+   -0.28,
+   0.08
+  ]
+ },
+ "shadow_rgb": [
+  16,
+  12,
+  30
+ ],
+ "n": 5,
+ "materials": {
+  "skin": {
+   "base": "#e2c8be",
+   "sat": [
+    -0.2,
+    0.1
+   ]
+  },
+  "skin_deep": "#8a6458",
+  "hair": "#2a2230",
+  "hair_silver": "#c4c4d0",
+  "velvet": "#8a1e34",
+  "velvet_purple": "#4e2a6a",
+  "linen": "#d8d2c4",
+  "leather": "#5a3a2e",
+  "iron": "#5a5a68",
+  "gold": {
+   "base": "#b8944a",
+   "sat": [
+    -0.3,
+    0.05
+   ]
+  },
+  "darkstone": {
+   "base": "#5e5a68",
+   "tex": "block"
+  },
+  "marble": {
+   "ramp": [
+    "#ffffff",
+    "#e8e6ee",
+    "#cecbd8",
+    "#a8a4b8",
+    "#7a7690"
+   ]
+  },
+  "slate": {
+   "base": "#4a5064",
+   "tex": "tiles"
+  },
+  "oak": {
+   "base": "#5e4436",
+   "tex": "grain"
+  },
+  "bone": "#e0d6be",
+  "yew": {
+   "base": "#2e4a3a",
+   "tex": "leaf"
+  },
+  "moss": {
+   "base": "#5a6e3e",
+   "tex": "leaf"
+  },
+  "mist_water": {
+   "base": "#4a5a74",
+   "tex": "water"
+  },
+  "glow": {
+   "ramp": [
+    "#fffae0",
+    "#ffe08a",
+    "#ffb04a",
+    "#e0782a",
+    "#9a4418"
+   ],
+   "glow": true
+  },
+  "sky": [
+   "#5a6488",
+   "#444c72",
+   "#323a5c",
+   "#242a48",
+   "#181c34"
+  ],
+  "outline": [
+   "#160f1e"
+  ],
+  "shadow": [
+   "#100c1e"
+  ]
+ }
+}
