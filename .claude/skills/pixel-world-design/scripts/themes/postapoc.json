@@ -1,0 +1,100 @@
+{
+ "name": "postapoc",
+ "description": "Dust, rust and scrap under a hazy orange sun: khaki, tarp canvas, dead grass, a toxic green glow.",
+ "light": {
+  "dir": [
+   -0.6,
+   -0.2,
+   0.77
+  ],
+  "from": "hazy upper left",
+  "warm_cool": 0.9,
+  "light_hue": 16,
+  "dark_hue": -16
+ },
+ "shadow_rgb": [
+  40,
+  28,
+  30
+ ],
+ "n": 5,
+ "materials": {
+  "skin": "#d09a74",
+  "skin_deep": "#8a5a40",
+  "hair": "#5a4434",
+  "khaki": "#9a8e62",
+  "tarp": {
+   "base": "#7a8a6a",
+   "tex": "grain"
+  },
+  "canvas": "#c4b48e",
+  "leather": "#7a5236",
+  "rust": {
+   "base": "#a0583a",
+   "tex": "rough"
+  },
+  "scrap": {
+   "base": "#7e7a74",
+   "tex": "panel"
+  },
+  "weathered": {
+   "base": "#9a8a74",
+   "tex": "grain"
+  },
+  "concrete": {
+   "base": "#a29a8e",
+   "tex": "block"
+  },
+  "rubber": "#3e3a38",
+  "bone": "#d8ccae",
+  "dust": {
+   "base": "#c4a47a",
+   "tex": "soil"
+  },
+  "dead_grass": {
+   "base": "#b4a060",
+   "tex": "straw"
+  },
+  "scrub": {
+   "base": "#6e7444",
+   "tex": "leaf"
+  },
+  "murk": {
+   "base": "#5e6a48",
+   "tex": "water"
+  },
+  "toxic": {
+   "ramp": [
+    "#f4ffd8",
+    "#d4ff6a",
+    "#9ae83a",
+    "#5aaa2a",
+    "#2e6a1e"
+   ],
+   "glow": true
+  },
+  "glow": {
+   "ramp": [
+    "#fff4d0",
+    "#ffd070",
+    "#ff9a3a",
+    "#d85e22",
+    "#963414"
+   ],
+   "glow": true
+  },
+  "sky": [
+   "#fbe2c0",
+   "#f0c898",
+   "#dcaa7a",
+   "#c08a62",
+   "#9a6a4c"
+  ],
+  "outline": [
+   "#30201a"
+  ],
+  "shadow": [
+   "#28181e"
+  ]
+ }
+}

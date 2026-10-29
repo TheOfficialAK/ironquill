@@ -1,0 +1,105 @@
+{
+ "name": "arctic",
+ "description": "Snowfields, blue ice and dark spruce under a low pale sun; furs, red wool and aurora glows.",
+ "light": {
+  "dir": [
+   -0.7,
+   -0.3,
+   0.65
+  ],
+  "from": "low upper left",
+  "warm_cool": 0.7,
+  "light_hue": 10,
+  "dark_hue": -24
+ },
+ "shadow_rgb": [
+  28,
+  40,
+  78
+ ],
+ "n": 5,
+ "materials": {
+  "skin": "#e8b898",
+  "skin_deep": "#a8745a",
+  "hair": "#d8c8a0",
+  "hair_dark": "#3a3036",
+  "wool_red": "#b8343c",
+  "wool_blue": "#3a5a8a",
+  "fur_pale": {
+   "base": "#d8d0c0",
+   "tex": "straw"
+  },
+  "fur_brown": {
+   "base": "#7a5a42",
+   "tex": "straw"
+  },
+  "leather": "#7e5634",
+  "iron": "#7a8494",
+  "bone": "#ddd4bc",
+  "snow": {
+   "ramp": [
+    "#ffffff",
+    "#eef4fa",
+    "#d4e2f0",
+    "#b0c4dc",
+    "#8298b8"
+   ],
+   "tex": "soil"
+  },
+  "ice": {
+   "base": "#9ad0e8",
+   "tex": "water",
+   "light_hue": -10
+  },
+  "granite": {
+   "base": "#8a8c94",
+   "tex": "rough"
+  },
+  "spruce": {
+   "base": "#2e5a4a",
+   "tex": "leaf",
+   "dark_hue": -14
+  },
+  "logwood": {
+   "base": "#8a6448",
+   "tex": "grain"
+  },
+  "water": {
+   "base": "#2e5e86",
+   "tex": "water"
+  },
+  "aurora": {
+   "ramp": [
+    "#eaffe8",
+    "#9cffc8",
+    "#4ae8a0",
+    "#22b48a",
+    "#167a6c"
+   ],
+   "glow": true
+  },
+  "glow": {
+   "ramp": [
+    "#fff6c8",
+    "#ffd870",
+    "#ff9e3a",
+    "#e0602a",
+    "#9a3418"
+   ],
+   "glow": true
+  },
+  "sky": [
+   "#f4f8fc",
+   "#dce8f4",
+   "#bed2ea",
+   "#9cb6da",
+   "#7a96c4"
+  ],
+  "outline": [
+   "#1e2236"
+  ],
+  "shadow": [
+   "#1c284e"
+  ]
+ }
+}

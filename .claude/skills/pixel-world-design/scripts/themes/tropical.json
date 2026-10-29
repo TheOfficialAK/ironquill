@@ -1,0 +1,98 @@
+{
+ "name": "tropical",
+ "description": "Bright island light: white sand, lagoon turquoise, palm and jungle greens, coral, hibiscus, bamboo and thatch.",
+ "light": {
+  "dir": [
+   -0.5,
+   -0.2,
+   0.84
+  ],
+  "from": "high upper left",
+  "warm_cool": 1.0,
+  "light_hue": 14,
+  "dark_hue": -22
+ },
+ "shadow_rgb": [
+  16,
+  34,
+  52
+ ],
+ "n": 5,
+ "materials": {
+  "skin": "#b4764e",
+  "skin_light": "#e8b48c",
+  "hair": "#2e2220",
+  "cloth_red": "#e04a3a",
+  "cloth_teal": "#2aa4a0",
+  "hibiscus": "#f0507a",
+  "gold": "#e8b83a",
+  "bamboo": {
+   "base": "#c8b46a",
+   "tex": "grain"
+  },
+  "palm_bark": {
+   "base": "#8a6a4e",
+   "tex": "grain"
+  },
+  "palm_leaf": {
+   "base": "#5aaa3a",
+   "tex": "leaf"
+  },
+  "jungle": {
+   "base": "#2e7e4a",
+   "tex": "leaf"
+  },
+  "thatch": {
+   "base": "#d4b06a",
+   "tex": "straw"
+  },
+  "mahogany": {
+   "base": "#8a4a32",
+   "tex": "grain"
+  },
+  "coral": {
+   "base": "#f08a72",
+   "tex": "rough"
+  },
+  "volcanic": {
+   "base": "#4e4650",
+   "tex": "rough"
+  },
+  "sand": {
+   "base": "#f2e2b4",
+   "tex": "soil",
+   "spread": 0.4
+  },
+  "lagoon": {
+   "base": "#3ac4c8",
+   "tex": "water"
+  },
+  "deep_sea": {
+   "base": "#1e6aa4",
+   "tex": "water"
+  },
+  "glow": {
+   "ramp": [
+    "#fff8d8",
+    "#ffdc72",
+    "#ffa83a",
+    "#f06a24",
+    "#a83a14"
+   ],
+   "glow": true
+  },
+  "sky": [
+   "#f0fbff",
+   "#c8f0fc",
+   "#96dcf6",
+   "#62c0ec",
+   "#3a9ad8"
+  ],
+  "outline": [
+   "#1e2a22"
+  ],
+  "shadow": [
+   "#10223a"
+  ]
+ }
+}

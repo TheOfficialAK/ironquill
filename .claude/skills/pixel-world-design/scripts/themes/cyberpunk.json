@@ -1,0 +1,118 @@
+{
+ "name": "cyberpunk",
+ "description": "Rain-slick night city: desaturated darks, magenta shadows, cool lights, and neon accents used only for glow pixels.",
+ "light": {
+  "dir": [
+   -0.5,
+   -0.35,
+   0.79
+  ],
+  "from": "upper left (sky glow, cyan lights, magenta shade)",
+  "warm_cool": 1.0,
+  "light_hue": 10,
+  "dark_hue": -24,
+  "light_pole": 196,
+  "dark_pole": 300
+ },
+ "shadow_rgb": [
+  36,
+  14,
+  48
+ ],
+ "n": 5,
+ "materials": {
+  "skin": "#d49a7c",
+  "skin_deep": "#7e5040",
+  "hair": {
+   "base": "#d43a9a",
+   "light_hue": -8
+  },
+  "hair_dark": "#2a2434",
+  "jacket": {
+   "base": "#3a3446",
+   "spread": 0.6
+  },
+  "jacket_synth": "#6a3a9a",
+  "denim": "#3a4e72",
+  "trousers": "#2e2c38",
+  "chrome": {
+   "ramp": [
+    "#ffffff",
+    "#c8d0e0",
+    "#8a94ae",
+    "#545c78",
+    "#2c3048"
+   ]
+  },
+  "rust_steel": {
+   "base": "#6a5a5a",
+   "tex": "rough"
+  },
+  "concrete": {
+   "base": "#6e6c74",
+   "tex": "block"
+  },
+  "asphalt": {
+   "base": "#3c3a44",
+   "tex": "soil"
+  },
+  "plastic": "#c8c4bc",
+  "glass_dark": {
+   "base": "#2c4a5e",
+   "tex": "water"
+  },
+  "rain_water": {
+   "base": "#3a5470",
+   "tex": "water"
+  },
+  "foliage": {
+   "base": "#4a7a5a",
+   "tex": "leaf"
+  },
+  "neon_pink": {
+   "ramp": [
+    "#fff0fa",
+    "#ff9ae0",
+    "#ff4ac0",
+    "#d41e94",
+    "#8a0e62"
+   ],
+   "glow": true,
+   "tex": "neon"
+  },
+  "neon_cyan": {
+   "ramp": [
+    "#f0ffff",
+    "#9af8ff",
+    "#3ae4ff",
+    "#14a8d4",
+    "#0a6a94"
+   ],
+   "glow": true,
+   "tex": "neon"
+  },
+  "neon_amber": {
+   "ramp": [
+    "#fff8e0",
+    "#ffd88a",
+    "#ffaa3a",
+    "#d4741e",
+    "#8a4410"
+   ],
+   "glow": true
+  },
+  "sky": [
+   "#3a2a52",
+   "#2c2244",
+   "#221a36",
+   "#18142a",
+   "#100e1e"
+  ],
+  "outline": [
+   "#1a1024"
+  ],
+  "shadow": [
+   "#240e30"
+  ]
+ }
+}

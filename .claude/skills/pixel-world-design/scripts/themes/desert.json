@@ -1,0 +1,99 @@
+{
+ "name": "desert",
+ "description": "Sun-bleached sand and adobe, hot near-white lights, deep blue-violet shade; indigo and saffron cloth.",
+ "light": {
+  "dir": [
+   -0.55,
+   -0.15,
+   0.82
+  ],
+  "from": "high upper left",
+  "warm_cool": 1.0,
+  "light_hue": 14,
+  "dark_hue": -22,
+  "sat": [
+   -0.25,
+   0.06
+  ]
+ },
+ "shadow_rgb": [
+  34,
+  22,
+  58
+ ],
+ "n": 5,
+ "materials": {
+  "skin": "#c98a5e",
+  "skin_light": "#e6b48a",
+  "hair": "#3a2a26",
+  "indigo": {
+   "base": "#4e5e9c",
+   "sat": [
+    -0.3,
+    0.12
+   ]
+  },
+  "saffron": "#e0a43a",
+  "linen": {
+   "base": "#e8dcc4",
+   "spread": 0.45
+  },
+  "leather": "#9a6640",
+  "brass": "#d4a84a",
+  "turquoise": "#3eaaa0",
+  "palmwood": {
+   "base": "#a07a52",
+   "tex": "grain"
+  },
+  "palmleaf": {
+   "base": "#7ea24a",
+   "tex": "leaf"
+  },
+  "sandstone": {
+   "base": "#d8a878",
+   "tex": "block"
+  },
+  "adobe": {
+   "base": "#d49a72",
+   "tex": "rough"
+  },
+  "clay": "#c4704a",
+  "sand": {
+   "base": "#e8c890",
+   "tex": "soil",
+   "spread": 0.45
+  },
+  "scrub": {
+   "base": "#9a9a5a",
+   "tex": "leaf"
+  },
+  "rust": "#9a5434",
+  "water": {
+   "base": "#4aa8b8",
+   "tex": "water"
+  },
+  "glow": {
+   "ramp": [
+    "#fff8d0",
+    "#ffe07a",
+    "#ffb040",
+    "#f07a28",
+    "#b04416"
+   ],
+   "glow": true
+  },
+  "sky": [
+   "#fdf4e0",
+   "#f6e2bc",
+   "#e8cfa0",
+   "#d4b488",
+   "#b8946e"
+  ],
+  "outline": [
+   "#3c2216"
+  ],
+  "shadow": [
+   "#22163a"
+  ]
+ }
+}

@@ -1,0 +1,109 @@
+{
+ "name": "scifi",
+ "description": "Clean spacefaring hard sci-fi: white and grey hull panels, hazard stripes, suit colours, cyan status lights.",
+ "light": {
+  "dir": [
+   -0.6,
+   -0.25,
+   0.76
+  ],
+  "from": "upper left (cold white key light)",
+  "warm_cool": 0.8,
+  "light_hue": 8,
+  "dark_hue": -18,
+  "light_pole": 205,
+  "dark_pole": 236
+ },
+ "shadow_rgb": [
+  18,
+  22,
+  36
+ ],
+ "n": 5,
+ "materials": {
+  "skin": "#e0aa86",
+  "skin_deep": "#8e5e44",
+  "hair": "#4a3a34",
+  "suit": "#e07a2e",
+  "suit_blue": "#3e64b0",
+  "visor": {
+   "base": "#d8a83a",
+   "light_hue": 20
+  },
+  "hull": {
+   "ramp": [
+    "#ffffff",
+    "#e8ecf0",
+    "#c8d0d8",
+    "#98a2b0",
+    "#646e80"
+   ],
+   "tex": "panel"
+  },
+  "hull_grey": {
+   "base": "#8c96a4",
+   "tex": "panel"
+  },
+  "plating": {
+   "base": "#4e5664",
+   "tex": "panel"
+  },
+  "titanium": "#b4b8c0",
+  "rubber": "#3a3c44",
+  "hazard": "#f0c43a",
+  "glass": {
+   "base": "#6ac8e0",
+   "tex": "water"
+  },
+  "regolith": {
+   "base": "#a89482",
+   "tex": "soil"
+  },
+  "alien_rock": {
+   "base": "#b46a52",
+   "tex": "rough"
+  },
+  "alien_leaf": {
+   "base": "#3aa898",
+   "tex": "leaf"
+  },
+  "coolant": {
+   "base": "#3a8ac8",
+   "tex": "water"
+  },
+  "glow": {
+   "ramp": [
+    "#eaffff",
+    "#9af4ff",
+    "#4ad8f4",
+    "#22a6d0",
+    "#16709a"
+   ],
+   "glow": true,
+   "tex": "neon"
+  },
+  "glow_red": {
+   "ramp": [
+    "#ffe8e0",
+    "#ff9a86",
+    "#f24e4a",
+    "#c42a36",
+    "#801a28"
+   ],
+   "glow": true
+  },
+  "sky": [
+   "#38426e",
+   "#283058",
+   "#1c2244",
+   "#121630",
+   "#0a0c1a"
+  ],
+  "outline": [
+   "#1a1e2c"
+  ],
+  "shadow": [
+   "#12162a"
+  ]
+ }
+}
