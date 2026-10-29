@@ -72,8 +72,8 @@ export const rankIndex = r => RANKS.findIndex(q => q[0] === r);
 /* renown for a finished contract */
 export function renownFor(site, R, first){
   const g = site.grade; let n = 0;
-  // renown grows with the grade as g^1.25, not g² (round 3, 28 Oct: rank S late in a three-month road, thresholds unchanged)
-  const G2 = Math.pow(g, 1.25);
+  // renown grows with the grade as g^1.35, not g² (round 3, 28 Oct: rank S late in a three-month road, thresholds unchanged)
+  const G2 = Math.pow(g, 1.35);
   if (R.won){ n = 5*G2; if (first) n *= 3; if (R.flawlessBoss) n *= 1.5; }
   else n = Math.max(1, Math.round(G2*.6*(R.floors / site.floors)));
   n += 2*g*(R.stats && R.stats.lts || 0);
