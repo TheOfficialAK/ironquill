@@ -1008,6 +1008,9 @@ Signed off by the user in round 4: the household of the Guild Quarter (every eff
 - **The UI:** the Guild screen's HOUSEHOLD tab (the lodge, who hires, each kind with how many, wage and effect, HIRE and LET GO in your hands, who is on the road, the week's wages); the Company sheet's PACK tab (each piece and who it is for, gems, relics, curios, what happened lately). Tapping a kind, the lodge, the wages or the pack shows a brief popup from `HOUSEHOLD_TIPS` and `PACK_TIPS`.
 - **Balance** (`tools/householdbal.mjs`, a season with and without the household, same seeds): restored, 6 helpers, 8 gold a day, the coffers 120 down over the season; the grounds, 18 helpers, 22 a day, 939 up; the seat, 37 helpers, 48 a day (about one and a half seasoned heroes), 1,037 down on 109,000 income. About even, as asked.
 
+## See-through in towns fixed (iq-m5-041b, 31 Oct)
+The user: buildings in towns went faint with nobody of interest behind them, and furniture inside a building went faint too. Rival guild guests walking the streets counted as people of interest, and a building faded whenever its whole picture's box touched one. Now (`world.js`): in a town only the Company and the hero being followed count (`run.follow` from `citymap.js`); a building fades only where its walls (its strips in front of the person) hide at least half of them, decided once per building; any other thing (furniture, trees, props) only when it hides at least half of the person, so a table in front of a hero's legs stays solid. The UI audit fails a town screen where something went faint for anyone else (`__IQ_FADE`). Also: the realm map's region names step aside from the HUD's bottom cards (iPhone SE).
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

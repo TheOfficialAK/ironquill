@@ -1,6 +1,6 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-041`, 2026-10-29 15:34 UTC, 15 s. Layers: static, data, sim, live, world, advise (quick).
+Build `iq-m5-041`, 2026-10-29 15:47 UTC, 18 s. Layers: static, data, sim, live, world, advise (quick).
 
 **0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 18 notes · 7 proposals (what to build or change next).
 

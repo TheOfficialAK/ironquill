@@ -172,9 +172,11 @@ const STATES = [
       let res; try { res = await p.evaluate(async ([js, TIPS_ON]) => {
         const q = window.__iq; q.hud.note = null; const stage = async kit => { const m = await import('/src/sim/run.js'); m.stageBoss(q.run, kit); q.step(200); };
         await (new Function('q', 'stage', 'return (async () => {' + js + '})()'))(q, stage);
-        globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()};
+        globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()}; globalThis.__IQ_FADE = [];
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const A = globalThis.__IQ_AUDIT; A.on = false; const W = A.texts.length ? A.texts[0].c : 0;
+        const A = globalThis.__IQ_AUDIT, FD = globalThis.__IQ_FADE || []; globalThis.__IQ_FADE = null;
+        // see-through (the user, 31 Oct): in a town only the Company and the hero being followed may make a building or prop go faint
+        const seen = [...new Set(FD.filter(f => !f.poi).map(f => `faded for ${f.who}, who is not with the Company nor followed`))]; A.on = false; const W = A.texts.length ? A.texts[0].c : 0;
         const T = A.texts.filter(t => t.str.trim());
         const over = [], off = [];
         for (let i = 0; i < T.length; i++){ const a = T[i];
@@ -203,11 +205,11 @@ const STATES = [
           const outside = B.texts.filter(t => t.str.trim() && !TT.includes(t) && t.x < Q.x + Q.w && Q.x < t.x + t.w && t.y < Q.y + Q.h && Q.y < t.y + t.h); if (outside.length) tipsBad.push(`tip "${nm}": text spills out of its card: ${outside[0].str}`);
           for (let i = 0; i < TT.length; i++) for (let j = i + 1; j < TT.length; j++){ const a = TT[i], b2 = TT[j]; if (a.x < b2.x + b2.w && b2.x < a.x + a.w && a.y < b2.y + b2.h && b2.y < a.y + a.h) tipsBad.push(`tip "${nm}": ${a.str} <-> ${b2.str}`); }
           for (const c of B.cut || []) tipsBad.push(`tip "${nm}" cut short: ${c}`); B.missing.forEach(m => A.missing.add(m)); }
-        return {over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad};
+        return {over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen};
       }, [js, process.env.TIPS !== '0']); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));
-      if (res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
+      if (res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
         await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`}); }
       else if (process.env.ALL) await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`});
     }

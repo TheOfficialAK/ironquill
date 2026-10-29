@@ -426,7 +426,7 @@ export class WorldView {
       const ea = B.burn && B.burn.emb && run.burnAge != null && run.burnAge < EMBER_H ? Math.min(1, (1 - run.burnAge/EMBER_H)*(night ? 1.15 : .8))*(.72 + .28*Math.sin(now*1.6 + B.burn.ph*5)) : 0, em = ea > .02 ? cachedEmber(B) : null;
       if (B.obj && B.w + B.h <= 3){ add(base + B.w + B.h - 1 - .01, () => g.drawImage(B.cv, X, Y), [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      // a one- or two-tile thing: one image
       if (B.jets) for (const [jx, jy, kind, rr] of B.jets){ const st = B.strips.find(q => jx >= q.x && jx < q.x + TW) || B.strips[0]; add(base + st.k - .004, () => this.jet(g, X + jx, Y + jy, kind, rr, now, b.x*7 + b.y)); }
-      const bbox = [X, Y, X + B.cv.width, Y + B.cv.height];      // a building fades as a whole where it stands in front of someone
+      const bbox = {many: B.strips.map(st => [X + st.x, Y + st.y0, X + st.x + TW, Y + st.y1, base + st.k])};      // a building fades as a whole where its walls (its strips in front of them) hide someone
       for (const st of B.strips){ const sx = X + st.x; if (sx > W || sx + TW < 0) continue; const k = base + st.k, hgt = st.y1 - st.y0;
         add(k - .01, () => { const a0 = g.globalAlpha; if (a < 1) g.globalAlpha = a*a0; g.drawImage(B.cv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (nv && st.g) g.drawImage(nv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (em){ g.globalAlpha = a0*a*ea; g.drawImage(em, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); } g.globalAlpha = a0; }, a > .5 ? bbox : null);
         if (a > .5){ const ci = Math.round((sx - ox)/TW); let l = colStrips.get(ci); if (!l) colStrips.set(ci, l = []); l.push([Y + st.y0, Y + st.y1, k]); } }
@@ -453,7 +453,8 @@ export class WorldView {
       const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'); const [x, y] = S(x0, y0);
       const dead = foe && !e.alive; const fade = dead ? this.dead.get(e.id) || 0 : 0; if (dead && fade > 1.2) return;
       // who counts: the guild's heroes, rival heroes, the people in a scene, and foes in sight; not townsfolk, staff or animals
-      if (!dead && !e.hidden && (foe || !(e.staff || e.animal || e.crowd || e.cart || e.porter || e.lighter || e.person || e.extra))){ const s0 = e.kind === 'boss' ? 2 : e.big || 1; focusR.push([x - 9*s0, y - 34*s0, x + 9*s0, y + 2, x0 + y0]); }
+      // (in a town only the Company and the hero being followed: the user, 31 Oct, buildings went faint for rival guests walking behind them)
+      if (!dead && !e.hidden && (foe || !(e.staff || e.animal || e.crowd || e.cart || e.porter || e.lighter || e.person || e.extra)) && (!run.town || e.company || e.id === run.follow)){ const s0 = e.kind === 'boss' ? 2 : e.big || 1; focusR.push([x - 9*s0, y - 34*s0, x + 9*s0, y + 2, x0 + y0, e]); }
       add(x0 + y0, () => {
         const sc = e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12;      // a shade on the road (sim/scene.js)
@@ -549,11 +550,14 @@ export class WorldView {
         throwFrom(p.x, p.y, sx, sy, null, 10, Math.min(22, m[2]*.7), .5); } }
     { const P = globalThis.__IQ_LIGHT; if (P) P.shadow = (P.shadow || 0) + performance.now() - tS0; }      // tools: the shadows' time
     D.sort((a, b) => a[0] - b[0]);
-    const covers = (b, F) => b[0] < F[2] && F[0] < b[2] && b[1] < F[3] && F[1] < b[3];
+    // see-through: faded only where it hides at least half of the person (a table before a hero's legs stays solid)
+    const hidden = (bs, F) => { let a = 0; for (const b of bs) a += Math.max(0, Math.min(b[2], F[2]) - Math.max(b[0], F[0]))*Math.max(0, Math.min(b[3], F[3]) - Math.max(b[1], F[1])); return a/((F[2] - F[0])*(F[3] - F[1])); };
+    const fadeFor = (box, k) => { if (!box) return null; if (box.many){ if (box.memo === undefined) box.memo = focusR.find(F => hidden(box.many.filter(b => b[4] > F[4] + .02), F) >= .5) || null; return box.memo; }
+      return focusR.find(F => F[4] < k - .02 && hidden([box], F) >= .5) || null; };
     // (behind a city's arrival cover: what is drawn the first time, a frame's worth at a time, each frame at least one
     // further than the last, those before already cheap)
     const drawBy = run.warming ? performance.now() + run.warming : Infinity; if (!run.warming) this.drawnTo = 0; let di = 0;
-    for (const [k, f, box] of D){ if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } if (box && focusR.some(F => F[4] < k - .02 && covers(box, F))){ g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f(); }
+    for (const [k, f, box] of D){ if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f(); }
 
     // ---------------- light
     const tL0 = performance.now(), L = this.light.getContext('2d');
