@@ -21,6 +21,8 @@ import { HOUSES } from '../sim/houses.js';
 import { realmWoods, styleOf, REALM_ROOF, REALM_WALL } from '../world/rules.js';
 import { TOWNS } from '../world/towns.js';
 import { hallCondition } from '../sim/hallgrid.js';
+import { theCamp } from '../sim/camps.js';
+import { couriersOut, courierAt } from '../sim/couriers.js';
 const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
 
@@ -689,6 +691,15 @@ export class RealmMap {
         const fx = x + 2, fy = y + 2; c.fillStyle = Math.sin(this.t*12 + v) > 0 ? '#ffb040' : '#ff7a2a'; c.fillRect(fx - 1, fy - 2, 3, 2); glow(c, fx, fy - 2, 10, '255,170,80', night ? .5 : .25); }
       this.labels.push({x, y: y + 16, text: pl.name.toUpperCase(), town: true}); this.hits.push({id: pl.id, x: x - 28, y: y - 26, w: 56, h: 40});
       if (T && T.phase === 'home' && T.place === pl.id) this.labels.push({x, y: y + 28, text: 'THE COMPANY', town: true}); }
+    // the forward camp (sim/camps.js): its tents, the guild's banner and the fire outside its city's gate; the Company
+    // round the fire when it rests there
+    { const C = theCamp(g); if (C){ const [x, y] = S(C.pt[0], C.pt[1]); if (!(x < -60 || x > vw + 60 || y < -60 || y > vh + 60)){
+      if (T && T.phase === 'home' && T.place === C.id){ /* drawn below with the Company round the fire (campScene) */ }
+      else { const list = [{y: y - 6, d: () => putSprite(c, A.camptent(0, A.GUILD), x - 10, y - 6, false, 0)}, {y: y - 10, d: () => putSprite(c, A.camptent(1), x + 12, y - 10, false, 0)}];
+        list.push({y: y + 3, d: () => { putSprite(c, A.campfire(Math.floor(t*9) % 3), x + 2, y + 3, false, 0); glow(c, x + 2, y, 10, '255,170,80', night ? .45 : .2); }});
+        list.push({y: y - 1, d: () => { c.fillStyle = P.out; c.fillRect(x - 1, y - 20, 1, 19); c.fillStyle = A.GUILD[0]; c.fillRect(x, y - 20, 6, 5); c.fillStyle = A.GUILD[1]; c.fillRect(x + 1, y - 18, 4, 1); }});
+        list.sort((p, q) => p.y - q.y); for (const it of list) it.d(); this.labels.push({x, y: y + 12, text: 'FORWARD CAMP', town: true}); }
+      this.hits.push({id: C.id, x: x - 22, y: y - 26, w: 44, h: 38}); } } }
     // the places: names, tap targets, the Company's banner when it is staying there
     for (const h of Wd.places.hits){ const [x, y] = S(h.x, h.y); if (x < -h.R*2 || x > vw + h.R*2 || y < -h.R || y > vh + h.R) continue; const ry = Math.round(h.R*.55);
       this.labels.push({x, y: y + ry, text: h.name.toUpperCase(), town: true}); this.hits.push({id: h.id, x: x - h.R*.9, y: y - h.R*.6, w: h.R*1.8, h: h.R*1.15}); QP[h.id] = [x, y - Math.round(h.R*.6) - 6];
@@ -710,7 +721,14 @@ export class RealmMap {
     // night for a phone's view, more when zoomed out), the same ones kept from frame to frame, so the roads look used,
     // not busy as a fair (the user, 28 Oct)
     const area = Math.max(1, Math.min(3, (vw*vh)/(400*560))), crowd = Math.round((lit ? 2 : 4)*area), onScreen = this.carts.filter(cv => { const [wx, wy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); return !(x < -40 || x > vw + 40 || y < -30 || y > vh + 30); });
-    const shown = new Set(onScreen.sort((a, b) => a.ph - b.ph).slice(0, crowd));
+    // the guild's couriers, the recruits walking to the hall and the camp's messenger are travellers too: they come out of
+    // the same budget (iq-m5-035), at least one shown when any is on screen
+    const ours = couriersOut(g).map(q => ({q, at: courierAt(g, q)})).filter(o => o.at && !o.at.town).map(o => Object.assign(o, {s: S(o.at.x, o.at.y)})).filter(o => !(o.s[0] < -40 || o.s[0] > vw + 40 || o.s[1] < -30 || o.s[1] > vh + 30)).slice(0, Math.max(1, crowd - 1));
+    const shown = new Set(onScreen.sort((a, b) => a.ph - b.ph).slice(0, Math.max(0, crowd - ours.length)));
+    for (const o of ours){ const [x, y] = o.s, fl = IX(o.at.dx, o.at.dy) < 0, fr = Math.floor(t*7 + o.q.id) & 3, walk = o.q.kind === 'walk';
+      if (walk){ const p = (o.q.recruits || [])[0]; putPerson(c, heroLook(p ? p.cls : 'knight', p ? p.name : 'recruit'), x, y, o.at.dx, o.at.dy, t, o.q.id, rainy ? {rain: true} : null, null, o.at.mode === 'camp'); }
+      else putSprite(c, A.horse(o.q.id, o.at.mode === 'camp' ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${o.q.id % 6}`), x, y, fl, 11);
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${o.q.kind === 'walk' ? 'RECRUIT' : o.q.kind === 'messenger' ? 'MESSENGER' : 'COURIER'}`, col: A.GUILD[1]}); }
     for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
       if (k === 'coach'){ const sp = A.coach(v % 6, fr), jig = Math.sin(t*14 + v) > .6 ? 1 : 0; c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x - 12, y, 24, 2); putSprite(c, sp, x, y - jig, fl, 0); if (lit) lamps.push([x + (fl ? -2 : 1), y - 14, 0]); continue; }
       if (k === 'cart'){ const sp = A.wagon(v % 6, A.wagonDir(dx, dy), fr, lit); putSprite(c, A.shadow(20), x, y + 2, false, 0); c.drawImage(sp.c, x - sp.ax, y - sp.ay); TRACK.push({x: x - sp.ax, y: y - sp.ay, w: sp.c.width, h: sp.c.height, fy: y}); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); continue; }
@@ -778,6 +796,7 @@ export class RealmMap {
       glow(c, fx, fy - 3, 12, '255,170,80', night ? .5 : .25); if (lit) lamps.push([fx, fy - 3, 2]);
       this.labels.push({x: x0 - 8, y: y + 22, text: 'THE COMPANY', town: true}); };
     if (T && T.phase === 'home' && T.place && T.place !== 'hall' && !placeById(T.place)){ const s = siteById(T.place); if (s){ const [x0, y0] = S(s.x, s.y); campScene(x0, y0, x0 - 18, y0 + 14); } }
+    { const C = theCamp(g); if (C && T && T.phase === 'home' && T.place === C.id){ const [x0, y0] = S(C.pt[0], C.pt[1]); campScene(x0, y0, x0 - 18, y0 + 14); } }      // resting at the forward camp
     // the Company on the road: on foot in file behind the knight with the banner, a wounded member in a handcart, dust at
     // their heels; or riding a coach, riverboat or ship
     this.partyWorld = party ? [party.x, party.y] : null;

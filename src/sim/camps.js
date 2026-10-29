@@ -13,7 +13,7 @@
    The overlap rule (no overlap with the hall or the Treasury's chapter houses) is the BASES table below: the hall alone
    holds the vault, the forge, the rooms and the raids; a camp is never set where a chapter house stands. */
 import { placeById } from './world.js';
-import { DAY, HOUR, dayNo, siteById, SITES, siteLevel, blocked } from './realm.js';
+import { DAY, HOUR, dayNo, siteById, SITES, siteLevel, blocked, pathLen } from './realm.js';
 import { injured } from './hall.js';
 import { priceScale } from './town.js';
 import { fixCompany, pathBetween, legHours, placeName, campPt } from './company.js';
@@ -24,12 +24,12 @@ import { sendMessenger, couriersHour } from './couriers.js';
 import { reconcile } from './ledger.js';
 import { pruneSvc } from './services.js';
 
-/* the tuning: far (hours from the hall by the quickest way the purse allows) and need (the Steward sets one up without
+/* the tuning: far (hours on foot from the hall) and need (the Steward sets one up without
    asking); setup and daily (gold, by the guild's level like every price, and by the kind of place); packs up after
    idle days unused; a stash of so many pieces; the camp counts as nearer than the hall when the way there is under
    reach of the way home; its smith mends at repair of the usual price; a camp rest is stay hours; a camp's tending
    halves what is left of a wound (mend) */
-export const CAMP_TUNE = {far: 12, need: 32, setup: 55, daily: 11, idle: 4, stash: 6, reach: .6, repair: .75, stay: 4, mend: .5, minSetup: 12, minDaily: 3};
+export const CAMP_TUNE = {far: 12, need: 30, setup: 55, daily: 11, idle: 4, stash: 6, reach: .6, repair: .75, stay: 4, mend: .5, minSetup: 12, minDaily: 3};
 /* a major place: a city or a town that stays (not a village, a fair or a war camp that comes and goes) */
 export const CAMP_KINDS = new Set(['capital', 'port', 'mining', 'hold', 'stilt', 'town']);
 const KIND_K = {capital: 1.2, port: 1.1, mining: 1, hold: 1.05, stilt: .95, town: .9};
@@ -47,8 +47,9 @@ export const chapterAt = (g, placeId) => ((g && g.realm && g.realm.chapters) || 
 /* the camp standing now, or null */
 export const theCamp = g => (g && g.realm && g.realm.camp && !g.realm.camp.packed) ? g.realm.camp : null;
 export const campStands = (g, id) => { const C = theCamp(g); return !!(C && C.id === id); };
-/* how far a place is from the hall, in hours of the guild's own journey there */
-export const hoursFromHall = (g, placeId) => legHours(g, pathBetween('hall', placeId, g));
+/* how far a place is from the hall: hours on foot along the roads (a measure that does not change with the purse, the
+   mounts or the weather) */
+export const hoursFromHall = (g, placeId) => Math.round(pathLen(pathBetween('hall', placeId)) / 95 * 10) / 10;
 /* what a camp costs here: {setup, daily} */
 export function campCost(g, placeId){ const P = placeById(placeId) || {kind: 'town'}, k = (KIND_K[P.kind] || 1) * priceScale(g);
   return {setup: Math.max(CAMP_TUNE.minSetup, Math.round(CAMP_TUNE.setup * k * 10)), daily: Math.max(CAMP_TUNE.minDaily, Math.round(CAMP_TUNE.daily * k * 10))}; }
@@ -107,7 +108,7 @@ function setUp(g, placeId, by){
   spend(g, c.setup, 'couriers');
   g.realm.camp = {id: campId(placeId), place: placeId, at: g.clock || 0, last: g.clock || 0, paidDay: dayNo(g), setup: c.setup, daily: c.daily, stash: [], by, pt: campPt(placeId), msgDay: dayNo(g)};
   const hrs = Math.round(hoursFromHall(g, placeId));
-  feed(g, by === 'steward' ? `The Steward has set up a forward camp outside ${P.name}, ${hrs} hours from the hall: ${money(c.setup)} gold, then ${money(c.daily)} a day. The Company can rest there instead of the long road home.`
+  feed(g, by === 'steward' ? `The Steward has set up a forward camp outside ${P.name}, ${hrs} hours' walk from the hall: ${money(c.setup)} gold, then ${money(c.daily)} a day. The Company can rest there instead of the long road home.`
     : `A forward camp goes up outside ${P.name}, as you asked: ${money(c.setup)} gold, then ${money(c.daily)} a day.`, {good: true});
   g.realm.campNote = {at: g.clock || 0, text: by === 'steward' ? `The Steward set up a forward camp outside ${P.name}.` : `The forward camp outside ${P.name} is up.`};
   return true;

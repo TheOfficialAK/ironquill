@@ -1065,10 +1065,10 @@ export class CityMap {
         : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : 5 + Math.random()*12; }
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
     this.stage.tick(g, dt);      // the town's happenings: after everyone has moved, so those it moves itself walk too
-    // a hero inside a shop, the inn or a hall, or walking right past it, opens it up to show the inside; homes stay shut
-    const heroes = [...this.walkers.values()].filter(w => w.hero), d = this.L.d, near = new Set();
-    for (const w of heroes){ const cx = Math.floor(w.x), cy = Math.floor(w.y); for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++){ if (x < 0 || y < 0 || x >= d.W || y >= d.H) continue; const i = this.owner[y*d.W + x]; if (i >= 0) near.add(i); } }
-    this.closed.forEach((b, i) => { const want = b.svc !== 'home' && near.has(i) ? 1 : 0; b.openK += Math.max(-dt*2.2, Math.min(dt*2.2, want - b.openK)); });
+    // buildings stay shut (the user's standing rule, 29 Oct): one opens to view only while the hero the player follows is
+    // in it or at its door, or while a hero of the Company is inside; when they leave it shuts again. Homes stay shut. The
+    // guild's own (a chapter house, from the Treasury: b.chapter) is always open
+    const open = this.openFor(); this.closed.forEach((b, i) => { const want = b.svc !== 'home' && (b.chapter || b.guild || open.has(i)) ? 1 : 0; b.openK += Math.max(-dt*2.2, Math.min(dt*2.2, want - b.openK)); });
     if ((this.chat -= dt) <= 0){ this.chat = 1.2 + Math.random()*2.4;
       const all = [...this.walkers.values()].filter(q => !q.animal && !q.cart && !q.away && !q.cast && !this.inside(q) && this.inWin(q.x, q.y, -6) && !this.bubbles.some(b => b.id === q.id));
       const w = all.length && pick(all);
@@ -1091,6 +1091,19 @@ export class CityMap {
     return pts; }
   /* a lamplighter reaching a lamp lights it */
   arrive(w){ if (w.worker){ w.anim.work = 'pry'; w.wait = 4 + Math.random()*6; return; } if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ p.lit = this.day; p.claim = null; } }
+  /* which closed buildings are open now (by index): the followed hero's (inside, or within a step of its door) and every
+     building a Company hero is inside */
+  openFor(){
+    const d = this.L.d, out = new Set(), cell = (x, y) => x < 0 || y < 0 || x >= d.W || y >= d.H ? -1 : this.owner[y*d.W + x];
+    const f = this.followId && this.walkers.get(this.followId);
+    if (f && !f.away){ const cx = Math.floor(f.x), cy = Math.floor(f.y); for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++){ const i = cell(x, y); if (i >= 0) out.add(i); } }
+    for (const w of this.walkers.values()) if (w.hero && w.company && !w.away){ const i = cell(Math.floor(w.x), Math.floor(w.y)); if (i >= 0) out.add(i); }
+    return out; }
+  /* the building a walker is in or at the door of: {name, inside} or null */
+  buildingOf(w){ const d = this.L.d, cx = Math.floor(w.x), cy = Math.floor(w.y), cell = (x, y) => x < 0 || y < 0 || x >= d.W || y >= d.H ? -1 : this.owner[y*d.W + x];
+    const own = cell(cx, cy); if (own >= 0){ const b = this.closed[own]; return b.svc === 'home' ? {name: 'a house', inside: true} : {name: b.name || 'a building', inside: true}; }
+    for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++){ const i = cell(x, y); if (i >= 0 && this.closed[i].svc !== 'home') return {name: this.closed[i].name || 'a building', inside: false}; }
+    return null; }
   /* is w inside a building that is shut (and so not seen)? */
   inside(w){ const d = this.L.d, x = Math.floor(w.x), y = Math.floor(w.y); if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = this.owner[y*d.W + x]; return i >= 0 && this.closed[i].hidden; }
   /* only the part of the city near the camera is drawn (and lit): a window, moved when the camera moves a cell */

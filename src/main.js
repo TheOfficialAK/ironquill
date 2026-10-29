@@ -36,12 +36,16 @@ import { awayNames, companyPlace, fixCompany, placePt } from './sim/company.js';
 import { squadsHour } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
 import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
-import { basesHour } from './sim/camps.js';
+import { basesHour, theCamp, answerCamp } from './sim/camps.js';
+import { CampMap } from './view/campmap.js';
+import { regionAt } from './sim/services.js';
+import { lifeNow, personById } from './sim/life.js';
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
 const ui = document.createElement('canvas'), ug = ui.getContext('2d');
-const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView();
+const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView(), campView = new WorldView();
+let campMap = null;                                           // the forward camp's scene (view/campmap.js), built when it is first shown
 /* every city, town and village is its own scene (view/citymap.js), built the first time it is shown; Greywater is 'town' */
 // a town's view, built again when a work there begins or is finished (src/world/works.js)
 const towns = new Map(), townOf = id => { const W = worksOf(guild, id), k = worksKey(W); let c = towns.get(id); if (!c || c.worksKey !== k){ c = new CityMap(id, W); towns.set(id, c); } return c; };
@@ -74,7 +78,7 @@ function noteHeard(run){ for (const e of run.events){
   if (e.type === 'bossmet'){ know[e.kit] = (know[e.kit] || 0) + 1; saveKnow(); } } }
 /* the guild between contracts: the heroes' gear, the stash, gold and materials, the hall and the realm */
 let guild = fixGuild((() => { try { return JSON.parse(localStorage.getItem('ironquill.guild') || 'null'); } catch (e) { return null; } })());
-function saveGuild(){ try { localStorage.setItem('ironquill.guild', JSON.stringify(guild)); } catch (e) {} }
+function saveGuild(){ try { localStorage.setItem('ironquill.guild', JSON.stringify(guild)); hud.saveErr = null; } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
 const trip = () => guild.realm.trip;
 const live = () => !!(run && !run.result && trip() && trip().phase === 'delve' && run.seed === trip().seed);
 /* the heroes who are out of the hall: on the road or in a dungeon */
@@ -265,7 +269,7 @@ function layout(){
   world.width = Math.ceil(W / ws); world.height = Math.ceil(H / ws);
   ui.width = Math.ceil(W / us); ui.height = Math.ceil(H / us);
   dev = {W, H, ws, us, dpr};
-  view.resize(world.width, world.height); hallView.resize(world.width, world.height); townView.resize(world.width, world.height); sceneWV.resize(world.width, world.height);
+  view.resize(world.width, world.height); hallView.resize(world.width, world.height); townView.resize(world.width, world.height); sceneWV.resize(world.width, world.height); campView.resize(world.width, world.height);
   // iOS paints a soft fade below the status bar; keep every panel clear of it (inset + a 20pt band), and clear of the home indicator
   const probe = document.getElementById('safe'), probeB = document.getElementById('safeb');
   const insetTop = probe.getBoundingClientRect().height, insetBottom = probeB ? probeB.getBoundingClientRect().height : 0;
@@ -277,7 +281,7 @@ function layout(){
 /* zoom: each scene keeps its own, as a multiple of the base world scale, between its limits. While fingers pinch it
    follows them smoothly; let go and it eases to the nearest step where a world pixel is a whole number of screen
    pixels, so the pixel art rests crisp. The realm map starts at 2x (its old close view) and can pull back to 1x. */
-const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1.6], run: [.8, 3, .8], hall: [.8, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6]};      // the scenes rest at 0.8 of their old size by default
+const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1.6], run: [.8, 3, .8], hall: [.8, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6], camp: [.8, 3, 1.8]};      // the scenes rest at 0.8 of their old size by default
 const zoomT = {}, zoomC = {}; for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
 const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
 // rest on a whole number of screen pixels per world pixel, or on the scene's default when that is nearer
@@ -292,7 +296,7 @@ function sceneScale(mode, dt){
 function fitWorld(s){
   const w = Math.ceil(dev.W / s), h = Math.ceil(dev.H / s); if (world.width === w && world.height === h) return;
   world.width = w; world.height = h; wg.imageSmoothingEnabled = false;
-  view.resize(w, h); hallView.resize(w, h); townView.resize(w, h); sceneWV.resize(w, h);
+  view.resize(w, h); hallView.resize(w, h); townView.resize(w, h); sceneWV.resize(w, h); campView.resize(w, h);
 }
 
 function frame(now){
@@ -320,14 +324,15 @@ function frame(now){
     hud.companyHappen = q && !(hud.inTown && (hud.townPlace || 'town') === cp) ? {place: cp, key: happenKey(q), title: happenTitle(q)} : null; }
   const sv = sceneView(); hud.sceneRun = sv; hud.sceneLive = sv ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
   if (!sv && hud.watchScene){ hud.watchScene = false; if (sceneAuto || !hud.modal) hud.open({k: 'realm'}); sceneAuto = false; }
-  const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
+  const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inCamp ? 'camp' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
   hud.mode = mode; realm.zoom = 1;
   const s = sceneScale(mode, dt), k = s / dev.us; fitWorld(s); dev.s = s;
   if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.sync(guild, new Set(outNames())); hall.tick(guild, dt); hallView.tick(dt);
     const rv = raidView(); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
     let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = weatherAt(guild); } else { rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient(); rv.buildings = hall.raidDressing(rv); }
-    hallView.draw(wg, hv, 1, now / 1000); hallView.drawLabels(ug, k, ui.width); hud.tagHits = hallView.tagHits;
+    if (!rv) followIn('hall', [...hall.walkers.values()].filter(w => typeof w.id === 'string' && w.id.startsWith('h_')), w => hallDoing(w), w => null, dt, hall);
+    hallView.draw(wg, hv, 1, now / 1000); hallView.minLabelY = (hud.headerB || 0) + 2; hallView.maxLabelY = hud.footerT || 0; hallView.drawLabels(ug, k, ui.width); hud.tagHits = hallView.tagHits;
   } else if (mode === 'town' && arriving()){                 // a city opened for the first time: a dark cover while it is built and painted
     wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hud.tagHits = [];
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
@@ -335,13 +340,19 @@ function frame(now){
     hud.townHappen = town.stage.live(guild);
     if (pendingWatch && pendingWatch.place === town.place){ const f = town.stage.focus(pendingWatch.key); if (f){ town.cam = f; town.stage.follow = true; pendingWatch = null; zoomT.town = clampZ('town', Math.max(zoomT.town, 1.6)); } else if (++pendingWatch.n > 90) pendingWatch = null; }
     if (town.stage.follow && town.stage.watch){ const A = town.stage.acts.get(town.stage.watch), f = A && !A.over && (A.focus || A.spot); if (f && town.cam){ town.cam[0] += (f[0] - town.cam[0])*Math.min(1, dt*2.5); town.cam[1] += (f[1] - town.cam[1])*Math.min(1, dt*2.5); } }
-    const tv = town.view(guild); tv.sky = weatherAt(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), tv.sky); townView.draw(wg, tv, 1, now / 1000); townView.minLabelY = safeTop + 76; townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
+    town.followId = null; followIn('town', [...town.walkers.values()].filter(w => w.hero), w => townDoing(town, w), w => townWhere(town, w), dt, town);
+    const tv = town.view(guild); tv.sky = weatherAt(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), tv.sky); townView.draw(wg, tv, 1, now / 1000); townView.minLabelY = (hud.headerB || safeTop + 60) + 4; townView.maxLabelY = hud.footerT || 0; townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
+  } else if (mode === 'camp'){                                // the forward camp (view/campmap.js): the guild's own, always open
+    const C = theCamp(guild); if (C && (!campMap || campMap.id !== C.id || campMap.at !== C.at)){ campMap = new CampMap(C); campMap.at = C.at; campView.cam = null; }
+    if (C){ campMap.sync(guild); campMap.tick(guild, dt); campView.tick(dt); const cv = campMap.view(); cv.sky = weatherAt(guild); cv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), cv.sky); campView.draw(wg, cv, 1, now / 1000); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.drawLabels(ug, k, ui.width); }
+    else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); } hud.tagHits = [];
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
     realm.tick(guild, dt * Math.max(1, speed), hour); realm.draw(wg, guild, world.width, world.height, now / 1000);
+    { const T = trip(), pt = realm.partyWorld || placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); hud.realmPlace = pt ? regionAt(pt[0], pt[1]) : 'vellmarch'; }
     hud.realmMap = realm; hud.realmK = k;
   } else if (mode === 'scene'){                               // an event on the road, played out where it happens
-    sceneWV.tick(dt * Math.max(speed, 1) * PACE); sceneWV.draw(wg, sceneFrame(sv), 1, now / 1000); sceneWV.minLabelY = safeTop + 40; sceneWV.drawLabels(ug, k, ui.width); hud.tagHits = [];
+    sceneWV.tick(dt * Math.max(speed, 1) * PACE); sceneWV.draw(wg, sceneFrame(sv), 1, now / 1000); sceneWV.minLabelY = (hud.headerB || safeTop + 30) + 4; sceneWV.drawLabels(ug, k, ui.width); hud.tagHits = [];
   } else {
     if (run && run.d){ const d = run.d; if (!d._d3) d._d3 = dungeon3d(d.props);      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js)
       run.buildings = d._d3.length ? d._d3.filter(q => run.explored[q.y*d.W + q.x]).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
@@ -355,13 +366,40 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
+/* following a hero: the camera eases to them, the card says what they are up to, the next hero is ready for NEXT HERO.
+   list: the heroes walking this scene; doing(w), where(w): the card's two lines; map: the scene (its cam) */
+function followIn(mode, list, doing, where, dt, map){
+  const F = hud.follow; if (!F || F.mode !== mode){ if (F && F.mode !== mode && hud.mode !== F.mode) hud.follow = null; return; }
+  const names = list.map(w => w.name).filter(Boolean).sort(), i = names.indexOf(F.name); hud.followNext = names.length ? names[(i + 1) % names.length] : null;
+  const w = list.find(q => q.name === F.name);
+  if (!w){ hud.followInfo = {doing: `${F.name} is not here now.`, where: null}; if (performance.now()/1000 - F.at > 3) hud.follow = null; return; }
+  F.at = performance.now()/1000; if (map.cam){ const k = Math.min(1, dt*3); map.cam[0] += (w.x - map.cam[0])*k; map.cam[1] += (w.y - map.cam[1])*k; }
+  if (mode === 'town') map.followId = w.id;
+  hud.followInfo = {doing: doing(w), where: where(w)};
+}
+const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+/* what a hero in a town is doing now: a happening they are caught up in, the Company's activity (the life engine), or
+   their time off from the hall */
+function townDoing(town, w){
+  if (w.cast){ const q = (hud.townHappen || []).find(z => z.key === w.cast); return q ? `Caught up in ${String(q.title).toLowerCase()}.` : 'Caught up in something in the street.'; }
+  const a = town.life && town.life[w.name];
+  if (a){ const p = personById(a.npc); return `${cap(a.title)}${p ? `, with ${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}` : ''}.`; }
+  if (w.hurt) return 'Resting a wound.';
+  const h = guild.heroes[w.name]; return w.company ? 'With the Company, looking about the town.' : `Off duty from the hall: ${h && h.duty === 'rest' ? 'resting' : 'between contracts'}, out in ${town.P.name}.`;
+}
+/* where in the town they are: in a building, at its door, or on the streets */
+function townWhere(town, w){ const b = town.buildingOf(w); if (b) return b.inside ? `In ${b.name}.` : `At the door of ${b.name}.`; return w.path && w.path.length ? `Walking the streets of ${town.P.name}.` : `Out in ${town.P.name}.`; }
+const HALL_ACT = {strike: 'Striking the training dummy.', shoot: 'Shooting at the butts.', spar: 'Sparring in the yard.', sleep: 'Asleep in the bunks.', read: 'Reading in the archive.', pray: 'Praying in the chapel.', hammer: 'Working at the forge.',
+  spa: 'Soaking in the baths.', rest: 'Resting.', hearth: 'Warming up by the hearth.', count: 'Counting the coffers.', stand: 'On guard.', idle: 'Taking it easy in the hall.', hurt: 'Laid up in the infirmary.', tend: 'Tending the wounded.', nurse: 'Being nursed.'};
+function hallDoing(w){ const J = w.job, h = guild.heroes[w.name]; if (h && h.injuredUntil > guild.clock) return 'Mending a wound.'; return (J && HALL_ACT[J.act]) || (w.path && w.path.length ? 'Crossing the hall.' : 'At the hall.'); }
+
 /* on the hall and the realm maps, a drag looks around; a drag never counts as a tap */
 let drag = null, lastTap = 0;
 const pts = new Map(); let pinch = null;
-const draggable = () => hud.modal && (hud.modal.k === 'hallmap' || hud.modal.k === 'realm' || hud.modal.k === 'town');
+const draggable = () => hud.modal && (hud.modal.k === 'hallmap' || hud.modal.k === 'realm' || hud.modal.k === 'town' || hud.modal.k === 'camp');
 const zoomable = () => draggable() || (!hud.modal && (hud.mode === 'run' || hud.mode === 'scene'));        // the maps, and the dungeon when no sheet is open
 /* pan the map of this mode by world pixels (the dungeon's camera follows the party, so it has none) */
-function panMode(mode, wx, wy){ if (mode === 'hall') hall.pan(wx, wy); else if (mode === 'realm') realm.pan(wx, wy); else if (mode === 'town') curTown().pan(wx, wy); }
+function panMode(mode, wx, wy){ if (mode === 'hall') hall.pan(wx, wy); else if (mode === 'realm') realm.pan(wx, wy); else if (mode === 'town') curTown().pan(wx, wy); else if (mode === 'camp' && campMap) campMap.pan(wx, wy); }
 /* change a map's zoom and keep the world point under the focus (device pixels) where it is on screen */
 function zoomAbout(mode, z, fx, fy){
   const s0 = dev.ws * zoomC[mode], s1 = dev.ws * z, ox = fx - dev.W/2, oy = fy - dev.H/2;
@@ -388,6 +426,8 @@ function move(ev){
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'hallmap') hall.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'realm') realm.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'town') curTown().pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
+  if (drag.moved > 6 && hud.modal && hud.modal.k === 'camp' && campMap) campMap.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
+  if (drag.moved > 6 && hud.follow) hud.follow = null;      // looking around lets go of the hero being followed
 }
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
 function cancel(ev){ pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
@@ -434,6 +474,10 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     if (!p && T) p = T.phase === 'home' ? placePt(T.place) : T.site && siteById(T.site) ? [siteById(T.site).x, siteById(T.site).y] : null;
     if (p) realm.focus(p[0], p[1]); };
   hud.onAnswer = yes => answer(yes);
+  // follow a hero (the user, 29 Oct): tap them anywhere in a town or the hall; null stops following
+  hud.onFollow = n => { if (!n){ hud.follow = null; hud.followInfo = null; return; } hud.follow = {name: n, mode: hud.mode, at: performance.now()/1000}; if (hud.mode === 'town') curTown().stage.follow = false; };
+  // the forward camp question (sim/camps.js): the answer is kept on the guild and acted on in the next hour
+  hud.onCampAnswer = yes => { if (answerCamp(guild, yes)){ hud.note = {text: yes ? 'The Steward will see the camp set up within the hour.' : 'No camp this time.', t: 0}; saveGuild(); save(); } };
   // a street or town event playing in a town: go there (if need be) and follow it (view/townstage.js)
   hud.onWatchHappen = (key, place) => { const p = place || hud.townPlace || 'town'; if (!hud.inTown || (hud.townPlace || 'town') !== p) hud.open({k: 'town', place: p}); pendingWatch = {key, place: p, n: 0}; };
   hud.onDoor = k => { if (run && run.door){ run.doorPick = k; if (run.ropts) run.ropts.door = k; save(); } };      // the lair door: your word, kept in the run's options so a replay goes the same way

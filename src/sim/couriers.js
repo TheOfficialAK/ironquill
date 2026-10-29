@@ -155,6 +155,7 @@ export function courierAt(g, c){
   else if (c.kind === 'courier' && now < c.leave) return Object.assign({town: true}, pt(placePt(c.place)));
   else { L = c.back; const t0 = c.kind === 'courier' ? c.leave : c.start; f = (now - t0)/Math.max(1, c.end - t0); }
   if (!L || !L.pts) return null; f = Math.max(0, Math.min(1, f)); const at = legAt(L.legs, f), p = along(L.pts, at.l);
+  if (at.mode === 'camp' && (at.l < .01 || at.l > .99)) return Object.assign({town: true}, pt(at.l < .5 ? L.pts[0] : L.pts[L.pts.length - 1]));      // waiting for dawn where it set out, or where it is bound
   return {x: p[0], y: p[1], dx: p[2] || 0, dy: p[3] || 0, mode: at.mode, back: c.state !== 'out'};
 }
 const pt = p => ({x: p[0], y: p[1], dx: 0, dy: 0, mode: 'town'});
