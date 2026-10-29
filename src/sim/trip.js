@@ -21,6 +21,8 @@ import { directorRoster, championSpec } from './monsters.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
 import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac } from './company.js';
+import { spend } from './ledger.js';
+import { isCamp, campStands, campArrive, campWork } from './camps.js';
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -109,7 +111,8 @@ export function tripStep(g){
   if (!T || T.phase === 'home'){
     // a fair or a camp that packs up while the Company stays there: they pack up with it and move on (found by the
     // policing engine's long run: the place vanished under them)
-    if (T && T.place && T.place !== 'hall' && !placeById(T.place) && !siteById(T.place) && g.clock < T.readyAt){ T.readyAt = g.clock; const nm = (((g.life || {}).places || {})[T.place] || {}).name; R.feed.push({day: dayNo(g), text: `${nm ? nm.replace(/^./, c => c.toUpperCase()) : 'The camp they were staying at'} packs up around the Company; they pack up too and move on.`}); }
+    if (T && T.place && isCamp(T.place) && !campStands(g, T.place) && g.clock < T.readyAt){ T.readyAt = g.clock; R.feed.push({day: dayNo(g), text: 'The forward camp is struck around the Company; they load the wagon and move on.'}); }
+    if (T && T.place && T.place !== 'hall' && !isCamp(T.place) && !placeById(T.place) && !siteById(T.place) && g.clock < T.readyAt){ T.readyAt = g.clock; const nm = (((g.life || {}).places || {})[T.place] || {}).name; R.feed.push({day: dayNo(g), text: `${nm ? nm.replace(/^./, c => c.toUpperCase()) : 'The camp they were staying at'} packs up around the Company; they pack up too and move on.`}); }
     if (T && g.clock < T.readyAt) return null;
     const place = T ? (T.place || 'hall') : 'hall', C = fixCompany(g);
     ensureClasses(g);
@@ -122,6 +125,7 @@ export function tripStep(g){
     // the next stop: the player's pick, else the Steward's
     const pick = nextStop(g); let dest = pick ? pick.place : null, why = null;
     if (dest && !isStop(dest) && blocked(g, siteById(dest))){ R.next = null; dest = null; }
+    if (dest && isCamp(dest) && !campStands(g, dest)){ R.next = null; dest = null; }      // a forward camp since packed up
     if (!dest){ const sn = stewardNext(g, place); if (sn.wait){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, why: sn.why}); return null; } dest = sn.place; why = sn.why; }
     if (dest === place && isStop(dest)){ R.next = null; dest = null; why = null; }
     stewardShop(g, it => addToStash(g, it)); stewardEquip(g);
@@ -136,7 +140,7 @@ export function tripStep(g){
     const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
     const qsite = dest ? null : arcSites(g).concat(questSites(g)).map(siteById).find(q => q && !blocked(g, q) && Math.abs(siteLevel(g, q) - lv) <= 6);
-    const site = dest ? siteById(dest) : qsite || pickContract(g, lv, null, placePt(place));
+    const site = dest ? siteById(dest) : qsite || campWork(g, lv) || pickContract(g, lv, null, placePt(place));      // working from a forward camp: work near it first (sim/camps.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
     const path = withNights(pathBetween(place, site.id, g), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names);
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)
@@ -156,8 +160,10 @@ export function tripStep(g){
     if (T.phase === 'out' && T.kind !== 'move'){ T.phase = 'delve'; T.at = g.clock; return 'delve'; }
     // arrived at the hall or Greywater (or home from an old walk back): rest there
     const place = T.phase === 'back' ? 'hall' : T.dest;
-    const stay = stayHours(place);      // in a city, town or village the Company stays a while and lives there (sim/life.js)
-    Object.assign(T, {phase: 'home', place, arrived: g.clock, readyAt: g.clock + (REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest')) + stay)*HOUR, why: stay ? `stays in ${placeName(place)}` : `rests at ${placeName(place)}`});
+    const base = isCamp(place) ? campArrive(g, T) : null;      // a forward camp: rest and mending as at the hall (sim/camps.js)
+    const stay = base ? base.stay : stayHours(place);      // in a city, town or village the Company stays a while and lives there (sim/life.js)
+    Object.assign(T, {phase: 'home', place, arrived: g.clock, readyAt: g.clock + (REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest')) + stay)*HOUR, why: base ? base.why : stay ? `stays in ${placeName(place)}` : `rests at ${placeName(place)}`});
+    if (base && base.tended.length) R.feed.push({day: dayNo(g), text: `At the forward camp the wounds of ${listNames(base.tended)} are cleaned and dressed.`, good: true});
     if (place === 'hall'){ fixCompany(g).since = 0; T.carry = []; }
     else if (T.carry && T.carry.length && placeById(place) && placeById(place).services.includes('temple')){ const tended = T.carry.filter(n => g.heroes[n] && injured(g, g.heroes[n]));
       for (const n of tended){ const h = g.heroes[n]; h.injuredUntil = g.clock + (h.injuredUntil - g.clock)/2; }      // the temple's healers halve what is left of a wound
@@ -200,6 +206,7 @@ export function mendTrip(g, place, hurt){
     const h = legHours(g, pathBetween(place, p, g)), done = p === 'hall' ? Math.max(h, wait) : h + Math.max(0, wait - h)/2;
     if (!best || done < best.done) best = {place: p, done, h}; }
   if (placeById(place) && placeById(place).services.includes('temple')) return null;      // already where the healers are
+  if (isCamp(place) && campStands(g, place)) return null;                                 // the forward camp tends its wounded
   return best && best.done < wait - 2 ? best : null;
 }
 /* what happens on the road */
@@ -221,6 +228,6 @@ export function sceneNow(g){ const T = g.realm && g.realm.trip; if (!T || (T.pha
   for (const e of T.events || []) if (e.scene && e.firedAt != null && g.clock - e.firedAt < e.scene.time + 2) return {e, at: g.clock - e.firedAt}; return null; }
 
 /* the fare for coaches, boats and ships on a planned path, paid on setting out */
-function payFare(g, path){ if (path && path.fare > 0 && g.gold >= path.fare){ g.gold -= path.fare; } }
+function payFare(g, path){ if (path && path.fare > 0 && g.gold >= path.fare){ spend(g, path.fare, 'other'); } }
 /* how the Company goes, for the feed: by coach, by riverboat... (on foot says nothing) */
 function howGo(path){ const nights = (path && path.legs || []).filter(L => L.mode === 'camp').length, ms = [...new Set((path && path.legs || []).map(L => L.mode).filter(m => m !== 'foot' && m !== 'camp'))]; return ms.length ? ` ${ms.map(modeName).join(', then ')}${path.fare ? ` (${path.fare} gold)` : ''}` : ''; }

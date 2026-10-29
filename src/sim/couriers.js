@@ -1,0 +1,186 @@
+/* Couriers (iq-m5-035, the user, 29 Oct): "from the hall or the Guild screen the player can send a courier to a known
+   town's services (buy, hire, order): slower, a fee, and the goods or recruits travel back along the real roads",
+   "seen as a lone rider within the realm map's crowd budget. On arrival they are added; a recruit walks into the hall."
+   "The Steward may use couriers by the Purse." "Continuity: nothing arrives without travelling."
+   Three kinds of traveller go through here (g.realm.couriers.list):
+   - courier: a rider from the hall to a town and back. The fee is paid when it sets out; at the town it buys what was
+     asked for if it is still there (stock changes with the window) and pays for it then; it rides home with the goods
+     and any recruits riding beside it; on reaching the hall they are added (the stash, the draughts, the gem pouch,
+     the skill book, the stables) and the recruits join the guild.
+   - walk: a recruit hired in person in a town, making their own way to the hall by road and coach; they join on arrival.
+   - messenger: the forward camp's rider (sim/camps.js), taking what the Company does not need to the hall's stash.
+   Times follow sim/travel.js: the same roads, coaches and nights as the Company (a lone rider on a good horse covers
+   the ground quicker: COURIER.pace). Everything is decided when it happens from the guild's state, and nothing rolls
+   dice, so a courier's journey plays the same whether watched, fast-forwarded or caught up after time away. */
+import { placeById } from './world.js';
+import { DAY, HOUR, dayNo, along } from './realm.js';
+import { rosterCap } from './hall.js';
+import { priceScale, fixTown } from './town.js';
+import { pathBetween, legHours, placeName, placePt } from './company.js';
+import { withNights, legAt } from './travel.js';
+import { spend } from './ledger.js';
+import { reserve } from './steward.js';
+import { addGems } from './forge.js';
+import { gainBook } from './skills.js';
+import { rng, hashSeed } from './rng.js';
+import { shelf, recruitsAt, gemsAt, bookAt, mountAt, draughtCost, DRAUGHT_CAP, fixSvc, joinGuild, bedsFree, knownPlaces, servicesAt, SERVICE_USE } from './services.js';
+import { tidy } from './guild.js';
+import { STABLE } from './town.js';
+import { order as logOrder } from './camps.js';
+
+/* the tuning: the fee is base gold plus perHour for every hour on the road (by the guild's level, like every price),
+   min at the least; a rider is pace of the Company's time on the same roads; shop: hours in the town; at most max out
+   at once */
+export const COURIER = {base: 10, perHour: 1.2, min: 3, pace: .6, shop: 2, max: 3};
+export function fixCouriers(g){ const R = g.realm; if (!R) return null; const C = R.couriers || (R.couriers = {n: 1, list: [], log: []}); if (!C.list) C.list = []; if (!C.log) C.log = []; return C; }
+const hourOfDay = t => ((t || 0) % DAY) / HOUR;
+const feed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
+const listOf = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
+/* a leg of a journey at a rider's pace (or a walker's), with the nights by the road: {pts, legs, hours} */
+function leg(g, a, b, at, pace){
+  const p = pathBetween(a, b, g), q = p.slice(); q.legs = p.legs; q.hours = legHours(g, p) * (pace || 1); q.fare = p.fare;
+  const w = withNights(q, hourOfDay(at)); return {pts: p.map(x => x.slice()), legs: w.legs || null, hours: Math.max(.5, w.hours || q.hours)};
+}
+/* what a courier to a place would cost and take now: {fee, out, back, hours} (hours there and back with the shopping) */
+export function courierPlan(g, place){
+  const now = g.clock || 0, out = leg(g, 'hall', place, now, COURIER.pace), back = leg(g, place, 'hall', now + (out.hours + COURIER.shop)*HOUR, COURIER.pace);
+  const fee = Math.max(COURIER.min, Math.round((COURIER.base + COURIER.perHour*(out.hours + back.hours)) * priceScale(g)));
+  return {fee, out, back, hours: out.hours + COURIER.shop + back.hours};
+}
+/* the couriers out now (and the walkers and messengers) */
+export const couriersOut = g => (fixCouriers(g) || {list: []}).list.filter(c => c.state !== 'done');
+export const riders = g => couriersOut(g).filter(c => c.kind === 'courier').length;
+/* what an order line costs at the town now (null when it is gone): the order lines are {k, svc, uid|key|n} */
+export function lineNow(g, place, o){
+  if (o.k === 'item'){ const it = shelf(g, place, o.svc).find(q => q.uid === o.uid); return it ? {price: it.price, it} : null; }
+  if (o.k === 'recruit'){ const p = recruitsAt(g, place, o.svc).find(q => q.key === o.key); return p ? {price: p.fee, rec: p} : null; }
+  if (o.k === 'draughts') return {price: draughtCost(g, place) * o.n};
+  if (o.k === 'gem'){ const q = gemsAt(g, place).find(z => z.key === o.key); return q ? {price: q.price, gem: q} : null; }
+  if (o.k === 'book'){ const b = bookAt(g, place); return b && b.key === o.key ? {price: b.price, book: b} : null; }
+  if (o.k === 'mount'){ const m = mountAt(g, place); return m && m.tier === o.tier ? {price: m.price, mount: m} : null; }
+  return null;
+}
+/* why a courier cannot go now, or null */
+export function whyNoCourier(g, place, lines){
+  if (!knownPlaces(g).includes(place)) return 'The guild does not know that town yet.';
+  if (riders(g) >= COURIER.max) return `${COURIER.max} couriers are already on the road.`;
+  if (!lines || !lines.length) return 'Choose something for the courier to buy, hire or order.';
+  const P = courierPlan(g, place); if (g.gold < P.fee) return 'Not enough gold for the courier\'s fee.';
+  const hires = lines.filter(o => o.k === 'recruit').length; if (hires > bedsFree(g)) return 'No free beds at the hall for that many recruits.';
+  return null;
+}
+/* send a courier (the player's order, or the Steward's): pays the fee, sets out from the hall now; returns the courier
+   or null (why: whyNoCourier) */
+export function sendCourier(g, place, lines, by){
+  const why = whyNoCourier(g, place, lines); if (why) return null;
+  const C = fixCouriers(g), P = courierPlan(g, place), now = g.clock || 0;
+  spend(g, P.fee, 'couriers');
+  const orders = lines.map(o => { const L = lineNow(g, place, o); return Object.assign({}, o, {name: o.name || (L && (L.it ? L.it.name : L.rec ? L.rec.name : L.gem ? L.gem.name : L.book ? `a ${L.book.cls}'s skill book` : L.mount ? L.mount.name : null)) || o.name, price: L ? L.price : o.price, rec: L && L.rec ? L.rec : o.rec || null}); });
+  const c = {id: C.n++, kind: 'courier', by: by || 'you', place, start: now, arrive: now + P.out.hours*HOUR, leave: now + (P.out.hours + COURIER.shop)*HOUR, end: now + P.hours*HOUR,
+    out: P.out, back: P.back, fee: P.fee, orders, cargo: null, state: 'out'};
+  C.list.push(c); if (by !== 'steward') logOrder(g, {k: 'courier', place, lines: orders.map(o => o.k)});
+  feed(g, `${by === 'steward' ? 'The Steward sends' : 'You send'} a courier to ${placeName(place)} for ${listOf(orders.map(lineWord))}: ${P.fee} gold, back in about ${Math.round(P.hours)} hours.`);
+  return c;
+}
+const lineWord = o => o.k === 'draughts' ? `${o.n} healing draughts` : o.k === 'recruit' ? `${o.name || 'a recruit'} (a ${o.rec ? o.rec.cls : 'recruit'})` : o.k === 'mount' ? (o.name || 'a mount').toLowerCase() : o.name || 'an order';
+/* a recruit hired in person makes their own way to the hall */
+export function walkHome(g, place, rec){
+  const C = fixCouriers(g), now = g.clock || 0, L = leg(g, place, 'hall', now, 1);
+  const c = {id: C.n++, kind: 'walk', by: 'you', place, start: now, end: now + L.hours*HOUR, back: L, recruits: [rec], state: 'back'};
+  C.list.push(c); feed(g, `${rec.name}, a ${rec.cls}, is hired in ${placeName(place)} and sets out for the hall: about ${Math.round(L.hours)} hours on the road.`);
+  return c;
+}
+/* the forward camp's messenger rides to the hall with pieces for the stash (sim/camps.js) */
+export function sendMessenger(g, camp, items, what){
+  const C = fixCouriers(g), now = g.clock || 0, L = leg(g, camp.id, 'hall', now, COURIER.pace);
+  const c = {id: C.n++, kind: 'messenger', by: 'camp', place: camp.place, from: camp.id, start: now, end: now + L.hours*HOUR, back: L, cargo: {items}, state: 'back', what: what || null};
+  C.list.push(c); return c;
+}
+
+/* ---------------------------------------------------------------- the hour */
+export function couriersHour(g){
+  const C = fixCouriers(g); if (!C) return; const now = g.clock || 0;
+  for (const c of C.list){
+    if (c.state === 'out' && now >= c.arrive) shop(g, c);
+    if (c.state === 'back' && now >= c.end) arrive(g, c);
+  }
+  // the finished ones stay a day for the Guild screen, then go to the log
+  for (const c of C.list.filter(q => q.state === 'done' && now - q.doneAt > DAY)){ C.log.push({id: c.id, kind: c.kind, place: c.place, by: c.by, at: c.doneAt, text: c.text}); C.list.splice(C.list.indexOf(c), 1); }
+  if (C.log.length > 16) C.log.splice(0, C.log.length - 16);
+}
+/* at the town: buy what is still there, and pay for it now */
+function shop(g, c){
+  const S = fixSvc(g), got = {items: [], recruits: [], draughts: 0, gems: [], books: [], mount: null}, missed = [];
+  for (const o of c.orders){ const L = lineNow(g, c.place, o);
+    if (!L){ missed.push(lineWord(o)); continue; }
+    if (g.gold < L.price){ missed.push(lineWord(o) + ' (not gold enough)'); continue; }
+    spend(g, L.price, o.k === 'recruit' ? 'hiring' : 'purchases');
+    if (o.k === 'item'){ if (o.svc === 'tradepost'){ const st = (g.realm.dyn && g.realm.dyn.post && g.realm.dyn.post.stock && g.realm.dyn.post.stock[c.place]) || []; const i = st.findIndex(q => q.uid === o.uid); if (i >= 0) st.splice(i, 1); }
+      else if (c.place === 'town' && o.svc === 'market'){ const T = fixTown(g), i = T.stock.findIndex(q => q.uid === o.uid); if (i >= 0) T.stock.splice(i, 1); }
+      else S.taken[o.uid] = g.clock || 0;
+      const it = Object.assign({}, L.it); delete it.price; delete it.seller; got.items.push(it); }
+    else if (o.k === 'recruit'){ S.taken[o.key] = g.clock || 0; got.recruits.push(L.rec); }
+    else if (o.k === 'draughts') got.draughts += o.n;
+    else if (o.k === 'gem'){ S.taken[o.key] = g.clock || 0; got.gems.push(L.gem.gem); }
+    else if (o.k === 'book'){ S.taken[o.key] = g.clock || 0; got.books.push(L.book); }
+    else if (o.k === 'mount') got.mount = L.mount; }
+  c.cargo = got; c.missed = missed; c.state = 'back'; c.shopped = g.clock || 0;
+  if (missed.length) feed(g, `The courier in ${placeName(c.place)} could not get ${listOf(missed)}: ${missed.length > 1 ? 'they were' : 'it was'} gone before it got there.`);
+}
+/* home at the hall: everything it carried is added, the recruits join */
+function arrive(g, c){
+  const K = c.cargo || {}, done = [], now = g.clock || 0;
+  for (const it of K.items || []){ const s = Object.assign({}, it); if (!s.uid || c.kind !== 'messenger') s.uid = 'i' + (g.nextItem++); g.stash.push(s); done.push(c.kind === 'messenger' ? null : it.name); }
+  if (K.draughts){ const T = fixTown(g); T.draughts = Math.min(DRAUGHT_CAP, (T.draughts || 0) + K.draughts); done.push(`${K.draughts} healing draughts`); }
+  if ((K.gems || []).length){ addGems(g, K.gems); done.push(K.gems.length === 1 ? 'a gem' : `${K.gems.length} gems`); }
+  for (const b of K.books || []) gainBook(g, rng(hashSeed('courierbook', b.key, g.realm.seed)), `Brought by courier from the library in ${placeName(c.place)}`, b.cls);
+  if (K.mount && (g.realm.stable || 0) < K.mount.tier){ g.realm.stable = K.mount.tier; done.push(K.mount.name.toLowerCase()); }
+  const joined = [];
+  for (const p of (K.recruits || []).concat(c.recruits || [])){ if (Object.keys(g.heroes).length >= rosterCap(g) + ((g.perks || {}).barracks || 0)){ feed(g, `${p.name} reaches the hall, finds no bed free and goes home again.`, {bad: true}); continue; }
+    joined.push(joinGuild(g, p, {by: c.kind, id: c.id, from: c.place, at: now})); }
+  if ((K.items || []).length) tidy(g);      // the stash keeps only upgrades (the rest to market or the salvage pile)
+  c.state = 'done'; c.doneAt = now;
+  const nm = placeName(c.place), what = done.filter(Boolean);
+  c.text = c.kind === 'walk' ? `${listOf(joined)} walked into the hall from ${nm} and joined the guild.`
+    : c.kind === 'messenger' ? `The forward camp's messenger brought ${(K.items || []).length === 1 ? 'a piece' : `${(K.items || []).length} pieces`} to the hall${c.what ? ` (${c.what})` : ''}.`
+    : `The courier is back from ${nm}${what.length || joined.length ? ` with ${listOf([...what, ...joined.map(n => `${n}, who joins the guild`)])}` : ', empty-handed'}.`;
+  if (c.kind !== 'messenger' || c.what) feed(g, c.text, {good: c.kind !== 'messenger' && (what.length > 0 || joined.length > 0)});      // the camp's daily rides go unremarked
+}
+
+/* where a traveller is on the map now: {x, y, dx, dy, mode, back} (map pixels) or null */
+export function courierAt(g, c){
+  const now = g.clock || 0; if (c.state === 'done') return null;
+  let L, f;
+  if (c.kind === 'courier' && c.state === 'out'){ L = c.out; f = (now - c.start)/Math.max(1, c.arrive - c.start); }
+  else if (c.kind === 'courier' && now < c.leave) return Object.assign({town: true}, pt(placePt(c.place)));
+  else { L = c.back; const t0 = c.kind === 'courier' ? c.leave : c.start; f = (now - t0)/Math.max(1, c.end - t0); }
+  if (!L || !L.pts) return null; f = Math.max(0, Math.min(1, f)); const at = legAt(L.legs, f), p = along(L.pts, at.l);
+  if (at.mode === 'camp' && (at.l < .01 || at.l > .99)) return Object.assign({town: true}, pt(at.l < .5 ? L.pts[0] : L.pts[L.pts.length - 1]));      // waiting for dawn where it set out, or where it is bound
+  return {x: p[0], y: p[1], dx: p[2] || 0, dy: p[3] || 0, mode: at.mode, back: c.state !== 'out'};
+}
+const pt = p => ({x: p[0], y: p[1], dx: 0, dy: 0, mode: 'town'});
+/* a courier's state in words, for the Guild screen */
+export function courierLine(g, c){
+  const now = g.clock || 0, h = t => Math.max(1, Math.round((t - now)/HOUR)), nm = placeName(c.place);
+  if (c.kind === 'walk') return `${listOf((c.recruits || []).map(p => p.name))} on the way from ${nm}: at the hall in about ${h(c.end)} h.`;
+  if (c.kind === 'messenger') return `The forward camp's messenger, riding to the hall: about ${h(c.end)} h.`;
+  if (c.state === 'out') return `A courier riding to ${nm} for ${listOf(c.orders.map(lineWord))}: there in about ${h(c.arrive)} h, home in about ${h(c.end)} h.`;
+  if (c.state === 'back') return now < c.leave ? `A courier in ${nm}, buying: home in about ${h(c.end)} h.` : `A courier riding home from ${nm}: at the hall in about ${h(c.end)} h.`;
+  return c.text || '';
+}
+
+/* ---------------------------------------------------------------- the Steward's courier (by the Purse) */
+/* when a bed is free and the guild lacks a calling the hall's tavern cannot supply, the Steward sends to the nearest
+   known town that has one (a knight or a cleric always; any calling unless the Purse is Save), never below the reserve,
+   and no more than one hire a week (with its own hiring, sim/steward.js) */
+export function stewardCourier(g, lackCls){
+  const purse = (g.charter || {}).purse || 'Arm'; if (!lackCls || (purse === 'Save' && lackCls !== 'knight' && lackCls !== 'cleric')) return null;
+  if (bedsFree(g) <= 0 || couriersOut(g).some(c => c.by === 'steward')) return null;
+  let best = null;
+  for (const pl of knownPlaces(g)){ for (const s of servicesAt(pl).filter(q => SERVICE_USE[q.svc].what === 'recruits')){ for (const p of recruitsAt(g, pl, s.svc)){ if (p.cls !== lackCls) continue;
+    const P = courierPlan(g, pl), cost = P.fee + p.fee; if (g.gold < reserve(g) + cost * (purse === 'Save' ? 3 : 1.5)) continue;
+    if (!best || P.hours < best.P.hours) best = {pl, svc: s.svc, p, P}; } } }
+  if (!best) return null;
+  return sendCourier(g, best.pl, [{k: 'recruit', svc: best.svc, key: best.p.key, name: best.p.name, rec: best.p}], 'steward');
+}
+export { STABLE };

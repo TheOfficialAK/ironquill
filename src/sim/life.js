@@ -43,6 +43,7 @@ import { addGems, rollGem, maxTempers } from './forge.js';
 import { fixMonsters } from './monsters.js';
 import { RELICS, holders, gainRelic } from './relics.js';
 import { the, The } from './words.js';
+import { earn, spend, move } from './ledger.js';
 
 /* ------------------------------------------------------------------ the people */
 const FIRST = ['Ada', 'Aldo', 'Alys', 'Bram', 'Bertha', 'Cass', 'Cuthbert', 'Dov', 'Dagny', 'Edda', 'Elric', 'Finn', 'Fenna', 'Greta', 'Godric', 'Hal', 'Hesper', 'Ines', 'Ivo', 'Jory',
@@ -392,7 +393,7 @@ function finish(g, L, name, a, H){
   // effects
   if (fx.mood) h.mood = clamp((h.mood || 0) + fx.mood, -1, 1);
   if (fx.xp){ const xp = Math.round(xpNeed(h.lv || 1) * fx.xp); const up = gainXp(h, name, xp); L.tally.xp += xp; if (up) done.push(`${name} reaches level ${h.lv}!`); }
-  if (fx.gold){ const d = Math.round(fx.gold * U * (fx.gold < 0 ? placeRec(L, place).price : 1)); const paid = fx.gold < 0 ? -Math.min(g.gold, -d) : d; g.gold += paid; L.tally.gold += paid; }
+  if (fx.gold){ const d = Math.round(fx.gold * U * (fx.gold < 0 ? placeRec(L, place).price : 1)); const paid = fx.gold < 0 ? -Math.min(g.gold, -d) : d; move(g, paid, 'quests', 'purchases'); L.tally.gold += paid; }
   const DBG = globalThis.__LIFE_DEBUG, g0 = g.gold;      // what things cost follows the place's prices this week
   if (fx.renown){ const n = Math.max(1, Math.round(fx.renown * Math.max(1, gradeOfLevel(h.lv || 1)/2))); g.realm.renown = (g.realm.renown || 0) + n; L.tally.renown += n; }
   if (fx.rep) addRep(g, houseFor(h), fx.rep, 'life');
@@ -406,14 +407,14 @@ function finish(g, L, name, a, H){
   if (fx.draughts){ const FT = fixTown(g); FT.draughts = Math.min(8, (FT.draughts || 0) + fx.draughts); }
   if (fx.cult) shiftThreat(g, fx.cult, 'life');
   if (fx.temper){ const depth = P.services.includes('forge') ? 2 : 1, it = SLOTS.map(s => h.gear && h.gear[s]).filter(it => it && (it.temper || 0) < Math.min(depth, maxTempers(g, it)) && Math.round(it.power*1.05) <= powerCap(h.lv || 1)).sort((x, y) => y.power - x.power)[0];
-    if (it){ const cost = Math.round(U*2.5); if (g.gold >= cost){ g.gold -= cost; L.tally.gold -= cost; L.tally.invest = (L.tally.invest || 0) + cost; it.power = Math.min(powerCap(h.lv || 1), Math.round(it.power*1.05)); it.temper = (it.temper || 0) + 1; v.item = it.name; done.push(`Power ${it.power} now (tempered ${it.temper} of ${maxTempers(g, it)}).`); } else v.item = it.name; }
+    if (it){ const cost = Math.round(U*2.5); if (g.gold >= cost){ spend(g, cost, 'purchases'); L.tally.gold -= cost; L.tally.invest = (L.tally.invest || 0) + cost; it.power = Math.min(powerCap(h.lv || 1), Math.round(it.power*1.05)); it.temper = (it.temper || 0) + 1; v.item = it.name; done.push(`Power ${it.power} now (tempered ${it.temper} of ${maxTempers(g, it)}).`); } else v.item = it.name; }
     else v.item = 'blade'; }
   if (!v.item) v.item = (h.gear && h.gear.weapon && h.gear.weapon.name) || 'blade';
   if (fx.gem && r() < fx.gem){ const q = rollGem(r, gradeOfLevel(h.lv || 1)); addGems(g, [q]); if (fx.gem < 1) done.push('A gem for the guild\'s sockets.'); }
   if (fx.book && r() < fx.book){ const b = gainBook(g, r, `From ${v.npc} in ${P.name}`, h.cls); if (b) done.push(''); }
   if (fx.item === 'gear' && g.gold > U*30){ const slot = SLOTS.filter(s => s !== 'ring2').sort((x, y) => ((h.gear[x] || {}).power || 0) - ((h.gear[y] || {}).power || 0))[0];
     const rar = r.weighted([['unc', 6], ['rar', 3], ['epi', .4]]), it = makeItem(r, h.lv || 1, 0, rar, {slot}), cost = Math.round(U * ({unc: 4, rar: 9, epi: 18})[rar]);
-    if (canUse(h.cls, it, h.lv || 1) && score(it, h.cls) > score(h.gear[slotFor(h, it)], h.cls) && g.gold >= cost){ g.gold -= cost; L.tally.gold -= cost; L.tally.invest = (L.tally.invest || 0) + cost; addToStash(g, it); L.tally.items++; v.itemname = it.name; done.push(`${name} buys ${the(it.name)} for ${cost} gold.`); }
+    if (canUse(h.cls, it, h.lv || 1) && score(it, h.cls) > score(h.gear[slotFor(h, it)], h.cls) && g.gold >= cost){ spend(g, cost, 'purchases'); L.tally.gold -= cost; L.tally.invest = (L.tally.invest || 0) + cost; addToStash(g, it); L.tally.items++; v.itemname = it.name; done.push(`${name} buys ${the(it.name)} for ${cost} gold.`); }
     else v.itemname = it.name.toLowerCase().replace(/^(an?|the) /, ''); }
   if (fx.item === 'trinket'){ v.ware = pick(r, W.ware); }
   if (fx.recruit){ const R0 = g.recruits || (g.recruits = []); if (R0.length < 6){ const cls = v.cls, lv = Math.max(1, (h.lv || 1) - r.int(4, 12)); const nm = `${pick(r, FIRST)} ${pick(r, FAMILY)}`; if (!g.heroes[nm] && !R0.some(p => p.name === nm)){ R0.push({name: nm, cls, traits: [pick(r, Object.keys({brave: 1, cautious: 1, curious: 1, loyal: 1, strong: 1, cheerful: 1}))], acumen: Math.round((.45 + r()*.3)*100)/100, lv, fee: Math.round(U*(6 + lv/2))}); done.push(`${nm}, a ${cls}, will come to the hall to join.`); } } }
@@ -467,7 +468,7 @@ function advance(g, L, q, H, r){
   q.step++; if (q.step < q.steps.length) return;
   q.state = 'done'; q.end = H; L.tally.quests++;
   const Rw = Q[q.kind].reward, giver = personById(q.giver), U = Math.max(2, Math.round(25*priceScale(g))), C = (g.company && g.company.members) || [], lead = g.heroes[C[0]] ? C[0] : Object.keys(g.heroes)[0], h = g.heroes[lead], got = [];
-  if (Rw.gold){ const d = Math.round(Rw.gold*U); g.gold += d; L.tally.gold += d; got.push(`${d} gold`); }
+  if (Rw.gold){ const d = Math.round(Rw.gold*U); earn(g, d, 'quests'); L.tally.gold += d; got.push(`${d} gold`); }
   if (Rw.renown){ const n = Math.round(Rw.renown * Math.max(1, gradeOfLevel((h && h.lv) || 1)/2)); g.realm.renown += n; L.tally.renown += n; got.push(`${n} renown`); }
   if (Rw.rep && h) addRep(g, houseFor(h), Rw.rep, 'quest');
   if (Rw.regard){ const rec = placeRec(L, q.place); rec.regard = clamp(rec.regard + Rw.regard, -50, 100); got.push(`the thanks of ${pn(q.place)}`); }

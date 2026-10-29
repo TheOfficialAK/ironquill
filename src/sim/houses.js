@@ -8,6 +8,7 @@
 import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, siteById, blocked, dayNo, DAY, HOUR } from './realm.js';
 import { injured } from './hall.js';
+import { earn } from './ledger.js';
 
 export const HOUSES = {
   varrow:   {name: 'House Varrow', seat: 'Varrow Mill', band: [1, 2, 3], cols: ['#2f5a2a', '#e8d070'], perk: 'recruits', perkText: 'Recruits ask a quarter less to join.', words: 'Bread before banners'},
@@ -83,7 +84,7 @@ export function housesHour(g, away){
       feed(g, `At the ${HOUSES[E.host].name.replace('House ', '')} Ball: ${lines.join('; ')}.`, {good: true, col: HOUSES[E.host].cols[0]});
       if (r() < .3 && !H.patron[E.host] && H.rep[E.host] >= 100){ const cands = SITES.filter(s => HOUSES[E.host].band.includes(s.grade) && !blocked(g, s)); if (cands.length){ const s = r.pick(cands); H.patron[E.host] = {site: s.id, until: g.clock + 3*DAY, posted: dayNo(g)}; feed(g, `Before the night was out, ${HOUSES[E.host].name} asked the guild to clear ${s.name} within three days.`, {col: HOUSES[E.host].cols[0]}); } }
     } else {
-      const gold = Math.round(20 + 10*went.length*(1 + r())); g.gold += gold;
+      const gold = Math.round(20 + 10*went.length*(1 + r())); earn(g, gold, 'quests');
       feed(g, `At the Harvest Fair ${r.pick(went)} won the ${r.pick(['archery', 'arm-wrestling', 'pie-eating', 'riddle', 'caber'])} contest; the guild comes home ${gold} gold richer and in good spirits.`, {good: true});
       for (const q of rv) if (r() < .3) q.stand = Math.min(100, q.stand + 3);
     }

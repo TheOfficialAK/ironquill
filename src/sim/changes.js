@@ -20,6 +20,7 @@ import { makeItem, sellPrice, canUse, score, slotFor } from './items.js';
 import { cultThreat, shiftThreat } from './cult.js';
 import { fixLife } from './life.js';
 import { the, The } from './words.js';
+import { spend } from './ledger.js';
 
 export const DYN_KINDS = {caravan: 'Caravan camp', war: 'War camp', fair: 'Travelling fair', lair: 'Monster lair', ruin: 'Newly found ruins', village: 'New village'};
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
@@ -176,7 +177,7 @@ const placePrice = (g, id) => { const rec = g.life && g.life.places[id]; return 
 export function buyPost(g, placeId, uid, intoStash){
   const st = postStock(g, placeId), i = st.findIndex(it => it.uid === uid); if (i < 0) return 'gone';
   const it = st[i]; if ((g.gold || 0) < it.price) return 'cost';
-  g.gold -= it.price; st.splice(i, 1); const c = Object.assign({}, it); delete c.price; delete c.seller; intoStash(c);
+  spend(g, it.price, 'purchases'); st.splice(i, 1); const c = Object.assign({}, it); delete c.price; delete c.seller; intoStash(c);
   feed(g, `Bought ${the(it.name)} at the trading post in ${placeById(placeId).name} from ${it.seller}, for ${it.price} gold.`); return 'ok';
 }
 /* the Steward looks over the post once a stay, and buys the clearest upgrade for a Company member when the Purse is Arm */

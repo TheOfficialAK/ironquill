@@ -1,0 +1,66 @@
+/* Screen headers, layout A (decided 29 Oct, the user's pick on https://claude.ai/artifact/7MEWDdnhPUEHUF9KWMuKrt):
+   one slim status strip across the top of every screen (where you are, gold, the day, time and weather, and a small
+   save light: green saved, amber saving, red a problem with a line saying what; tap it to read where it is saved), then
+   one card for what matters on that screen, with speed controls at its right where time can be sped up. The strip
+   sits below the iOS top fade on every phone (main.js layout: the safe-area inset plus a margin).
+   Takes the Hud (h) for its hits and helpers; draws only text and panels. Nothing here changes the guild. */
+import { nine } from '../gfx/draw.js';
+import { text as T, textWidth, wrap } from '../gfx/font.js';
+import { dayOf } from '../sim/hall.js';
+import { weatherAt } from '../sim/realm.js';
+
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER = '#f0a53c';
+export const STRIP_H = 13;
+/* the clock as the strip shows it: Day 4 · 11:20 · Overcast (minutes to the ten, so it does not flicker) */
+export function clockLine(G){ const DAYS = 1800, s = (G.clock || 0) % DAYS, hr = s / DAYS * 24, hh = Math.floor(hr), mm = Math.floor((hr - hh)*6)*10;
+  return `Day ${dayOf(G)}  ·  ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}  ·  ${weatherAt(G).name}`; }
+/* the save: {col, problem, where} from the cloud (src/net/cloud.js) and the local save (main.js) */
+export function saveState(h, cloud){
+  const now = performance.now()/1000, saving = h.savedAt && now - h.savedAt < .6, err = h.saveErr;
+  if (err) return {col: RED, problem: err, where: 'The guild could not be saved on this device. Free some space in the browser\'s storage, then it saves again.'};
+  if (!cloud) return {col: saving ? AMBER : GREEN, where: 'Saved on this device.'};
+  const st = cloud.status, mode = cloud.mode;
+  if (mode === 'error') return {col: RED, problem: 'No connection: saved on this device until it is back.', where: 'Saved on this device. The cloud cannot be reached.'};
+  if (mode === 'signedout') return {col: AMBER, problem: null, where: 'Saved on this device. Sign in to keep it in the cloud.'};
+  if (mode === 'connecting') return {col: AMBER, where: 'Saved on this device; connecting to the cloud.'};
+  if (mode === 'google'){ const who = (cloud.user && (cloud.user.displayName || cloud.user.email)) || 'your account';
+    if (st === 'OFFLINE') return {col: RED, problem: 'Offline: saved on this device until the connection is back.', where: `Saved on this device. The cloud copy for ${who} catches up when you are online.`};
+    if (st === 'RETRYING') return {col: RED, problem: 'The cloud did not take the last save; trying again.', where: `Saved on this device; the cloud copy for ${who} is being retried.`};
+    if (st === 'SYNCING' || saving) return {col: AMBER, where: `Saving to the cloud for ${who}.`};
+    return {col: GREEN, where: `Saved in the cloud for ${who}, and on this device.`}; }
+  return {col: saving ? AMBER : GREEN, where: 'Saved on this device.'};
+}
+/* a small gold coin (the font has no diamond) */
+function coin(g, x, y){ g.fillStyle = '#7a5a12'; g.fillRect(x, y + 1, 5, 4); g.fillRect(x + 1, y, 3, 6); g.fillStyle = GOLD; g.fillRect(x + 1, y + 1, 3, 4); g.fillStyle = '#fff2b0'; g.fillRect(x + 1, y + 1, 1, 1); }
+/* the strip: returns the y under it. o: {place, cloud} */
+export function statusStrip(h, g, W, top, o){
+  const G = h.guild; if (!G) return top;
+  const place = String(o.place || '').toUpperCase(), gold = (G.gold || 0).toLocaleString('en'), clock = clockLine(G), S = saveState(h, o.cloud);
+  const pw = textWidth(place), gw = textWidth(gold) + 8, cw = textWidth(clock), need = 8 + pw + 10 + gw + 10 + cw + 12 + 8;
+  const one = need <= W, rows = (one ? 1 : 2) + (S.problem ? 1 : 0), H0 = STRIP_H + (rows - 1)*10;
+  g.fillStyle = 'rgba(16,13,22,.94)'; g.fillRect(0, top, W, H0); g.fillStyle = '#4a4460'; g.fillRect(0, top + H0, W, 1);
+  if (globalThis.__IQ_AUDIT) globalThis.__IQ_AUDIT.boxes.push({n: 'strip', x: 0, y: top, w: W, h: H0});
+  const ty = top + 3;
+  T(g, place, 8, ty, GOLD);
+  // the save light at the right edge; tap it to read where the guild is kept
+  const lx = W - 12; g.fillStyle = '#0c0a12'; g.fillRect(lx - 1, ty, 6, 6); g.fillStyle = S.col; g.fillRect(lx, ty + 1, 4, 4);
+  const lineY = one ? ty : ty + 10, gx = one ? W - 18 - cw - 10 - gw : 8, cx = one ? W - 18 - cw : 8 + gw + 10;
+  coin(g, gx, lineY + 1); T(g, gold, gx + 8, lineY, GOLD); T(g, clock, cx, lineY, DIM);
+  if (S.problem){ const L = wrap(S.problem, W - 16)[0]; T(g, L, 8, top + 3 + (rows - 1)*10, RED); }
+  h.hits.unshift({x: W - 40, y: top, w: 40, h: H0 + 4, fn: () => { h.note = {text: S.where, t: 0}; }});
+  h.stripH = H0;
+  return top + H0 + 1;
+}
+/* the card under the strip: rows of {text, col} or {draw(y)} blocks, chips, a right column for speed (and a map);
+   returns {y (under the card), x, w} */
+export function speedBox(h, g, x, y, w){
+  const sp = h.speed; nine(g, 'slate', x, y, w, 18);
+  ['II', '1x', '2x', '4x'].forEach((t, i) => { const bw = Math.floor((w - 8)/4), bx = x + 4 + i*bw, on = (i === 0 && sp === 0) || (i === 1 && sp === 1) || (i === 2 && sp === 2) || (i === 3 && sp === 4);
+    if (on){ g.fillStyle = '#4a4460'; g.fillRect(bx + 1, y + 3, bw - 2, 12); } T(g, t, bx + bw/2, y + 5, on ? GOLD : DIM, 'center'); h.hits.push({x: bx, y: y - 2, w: bw, h: 22, act: 'speed', v: [0, 1, 2, 4][i]}); });
+  return y + 18;
+}
+/* a chip: a small plate with a label, tapped for fn; returns its width */
+export function chip(h, g, x, y, label, fn, col){ const w = textWidth(label) + 12; nine(g, 'plate', x, y, w, 14, 4); T(g, label, x + w/2, y + 4, col || GOLD, 'center'); if (fn) h.hits.push({x: x - 2, y: y - 3, w: w + 4, h: 20, fn}); return w; }
+/* a small bar: v from 0 to 1 */
+export function bar(g, x, y, w, v, col){ g.fillStyle = '#121018'; g.fillRect(x, y, w, 4); g.fillStyle = col || '#c9a24a'; g.fillRect(x + 1, y + 1, Math.round((w - 2)*Math.max(0, Math.min(1, v))), 2); }
+export { CREAM, DIM, FAINT, GOLD, RED, GREEN };

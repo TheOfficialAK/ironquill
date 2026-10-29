@@ -13,6 +13,9 @@ export async function textRules(){
   for (const f of srcFiles()){ const src = read(f);
     for (const {s, line, q} of literals(src)){
       if (q === '`' && /\b[Tt]he \$\{[^}]*\.(name|title)\}/.test(s)) out.push(F('warn', 'text', `"the" before a name that may already start with "The" ("into the The Quiet Bells"): ${s.slice(0, 70)}`, `${f}:${line}`, 'Use the()/The() from src/sim/words.js.'));
+      { const at0 = `${f}:${line}`;      // dungeons keep their mystery (29 Oct): no room counts; hints describe only what works
+        if ((q === '`' && /\brooms?\b/i.test(s) && /\$\{[^}]*(rooms\.length|roomSeen|roomsLeft)[^}]*\}/.test(s)) || /\b\d+\s*(of|\/)\s*\d+\s*rooms\b|\brooms (seen|left)\b/i.test(s)) out.push(F('error', 'text', `Player text shows how many rooms a floor has or has left: "${s.slice(0, 80)}"`, at0, 'Dungeons keep their mystery (the user, 29 Oct): never count rooms.'));
+        if (/\btap a building\b/i.test(s)) out.push(F('error', 'text', `A hint says "Tap a building": "${s.slice(0, 80)}"`, at0, 'Buildings stay shut (29 Oct); hints describe only what works.')); }
       if (!prose(s)) continue; const at = `${f}:${line}`;
       if (/\bnatural (20|1)\b|\bDC ?\d|\bd20\b|saving throw|perception check|\bspell slot/i.test(s)) out.push(F('warn', 'text', `D&D jargon the player reads: "${s.slice(0, 80)}"`, at, 'Say it in plain English (LUCKY!, SPOTTED IT, SHRUGS IT OFF), per the dice rule.'));
       if (/\b(football|soccer|offside|striker|goalkeeper|penalty kick|premier league)\b/i.test(s)) out.push(F('error', 'text', `Football content: "${s.slice(0, 80)}"`, at, 'The user asked for no football content.'));

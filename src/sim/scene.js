@@ -27,7 +27,7 @@ export const SW = 46, SH = 32;      // big enough that the edge of the world is 
 /* the country's trees and undergrowth (tools/art/flora.py), by kind of land: the World Builder engine's one nature
    table (src/world/rules.js NATURE), drawn here as sprites */
 /* ------------------------------------------------------------------ the area */
-/* map: road | woods | camp | ford | bridge | shrine | crossroads | ruin | pass | fen | farm | battle | barn
+/* map: road | woods | camp | ford | bridge | shrine | crossroads | ruin | pass | fen | farm | battle | barn | base (a forward camp)
    land: {terrain, region}; night: a fire is lit at a camp */
 export function buildArea(seed, map, land){
   const W = SW, H = SH, r = rng(hashSeed('area', seed, map));
@@ -70,6 +70,20 @@ export function buildArea(seed, map, land){
     if (map === 'camp'){ put('campfire', cx, cy, {light: 1}); for (const [dx, dy] of [[-2, -1], [2, -1], [-2, 1], [2, 1]]) put('f_bedroll', cx + dx, cy + dy); obj('woodstack', cx + 3, cy - 2, 0); put('f_sacks', cx - 3, cy + 2); }
     else { obj('shed', cx - 1, cy + 2, 1); obj('haystack', cx + 2, cy + 2, 0); obj('haystack', cx + 3, cy + 1, 1); put('f_hay', cx - 2, cy); obj('trough', cx - 3, cy - 1, 0); }
     spots.set = [cx + .5, cy - .5]; spots.camp = [cx + .5, cy + .5]; keepFor(cx - 3, cy - 2, cx + 3, cy + 2); }
+  // a forward camp (sim/camps.js, iq-m5-035): a trampled clearing beside the road with the guild's tent and the hands'
+  // tent, the banner, a fire ringed with bedrolls, the supply wagon and the camp's small stash, the travelling smith's
+  // anvil and grindstone, and the messenger's horse at the rail; every piece through the World Builder's placer
+  if (map === 'base'){ const cy = sideY(mid, 3), cx = mid;
+    for (let y = cy - 2; y <= cy + 4; y++) for (let x = cx - 8; x <= cx + 8; x++){ const i = at(x, y); if (i >= 0 && !road[i]){ used[i] = 0; if (Math.abs(x - cx) + Math.abs(y - cy - 1)*1.6 < 7) fk[i] = SFK.sand; } }
+    const clear = (x, w) => Math.max(cy - 2, ...Array.from({length: w + 2}, (_, k) => ry(x - 1 + k) + 2));      // the road wanders: the back row keeps a cell off it
+    obj('tent', cx - 6, clear(cx - 6, 2), 0); obj('tent', cx + 4, clear(cx + 4, 2), 1); obj('bannerpole', cx - 2, clear(cx - 2, 1), 0); obj('hitchrail', cx + 1, clear(cx + 1, 2), 0);
+    put('campfire', cx, cy + 1, {light: 1}); for (const [dx, dy] of [[-2, 0], [2, 0], [-2, 2], [2, 2]]) put('f_bedroll', cx + dx, cy + 1 + dy);
+    obj('wagon', cx - 7, cy + 3, 0); obj('barrelstack', cx - 4, cy + 4, 0); put('f_sacks', cx - 5, cy + 2); obj('strongbox', cx - 3, cy + 3, 0);
+    obj('anvil', cx + 5, cy + 2, 0); obj('grindstone', cx + 6, cy + 4, 0); obj('firewood', cx + 3, cy + 4, 0);
+    spots.fire = [cx + .5, cy + 1.5]; spots.seats = [[cx - 1.4, cy + .6], [cx + 2.4, cy + .6], [cx - 1.4, cy + 2.6], [cx + 2.4, cy + 2.6]];
+    spots.anvil = [cx + 4.6, cy + 2.6]; spots.wagon = [cx - 4.4, cy + 3.6]; spots.horse = [cx + 3.4, cy - .9]; spots.rail = [cx + 1.5, cy - .8];
+    spots.tentA = [cx - 4.6, cy + .6]; spots.tentB = [cx + 4.4, cy + .6]; spots.set = [cx + .5, cy + .5]; spots.camp = [cx + .5, cy + 1.5];
+    keepFor(cx - 8, cy - 2, cx + 8, cy + 4); }
   if (map === 'ruin'){ const y0 = sideY(mid, -9), x0 = mid - 3;
     for (let y = y0; y < y0 + 7; y++) for (let x = x0; x < x0 + 8; x++){ const edge = x === x0 || y === y0 || x === x0 + 7 || y === y0 + 6, i = at(x, y); if (i < 0) continue;
       if (edge && !(y === y0 + 6 && (x === x0 + 3 || x === x0 + 4)) && r() < .82) wall(x, y); else { fk[i] = SFK.flag; if (!edge && r() < .25) decal(r.pick(['d_rubble', 'd_moss', 'd_crack', 'd_leaves']), x, y); } }

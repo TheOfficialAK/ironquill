@@ -18,6 +18,7 @@ import { addToStash, tidy } from './guild.js';
 import { hallCondition } from './hallgrid.js';
 import { relicPower, stealRelic, RELICS } from './relics.js';
 import { the, The } from './words.js';
+import { spend } from './ledger.js';
 /* relics the Ashen Cult carried off: kept by the Cult (the end game will want them back) */
 const fixCultRelics = g => { const R = g.realm; R.cult = R.cult || {}; return R.cult.relics || (R.cult.relics = []); };
 
@@ -94,11 +95,11 @@ export function defence(g, hour, away){
 export function vaultDay(g){
   const R = fixVault(g); if (!R) return; const r = rng(hashSeed('vaultday', dayNo(g), g.realm.seed)), gs = powerAt(guildLevel(g)) / 720;
   let wages = 0; const unpaid = [];
-  for (const [n, h] of Object.entries(g.heroes)) if (h.duty === 'guard'){ const w = guardWage(h); if (g.gold >= w){ g.gold -= w; wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .15); } }
+  for (const [n, h] of Object.entries(g.heroes)) if (h.duty === 'guard'){ const w = guardWage(h); if (g.gold >= w){ spend(g, w, 'wages'); wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .15); } }
   if (wages) ledger(g, 'Guard wages', -wages);
   if (unpaid.length) ledger(g, `No gold for ${unpaid.join(', ')}'s wages`, 0, true);
   for (const [n, h] of Object.entries(g.heroes)) if (h.duty === 'guard' && hasTrait(h, 'greedy') && !injured(g, h) && r() < .3){
-    const amt = Math.round(Math.min(exposedGold(g)*.02, 40*gs)); if (amt >= 1){ g.gold -= amt; ledger(g, `${n} skimmed from the coffers`, -amt, true); } }
+    const amt = Math.round(Math.min(exposedGold(g)*.02, 40*gs)); if (amt >= 1){ spend(g, amt, 'other'); ledger(g, `${n} skimmed from the coffers`, -amt, true); } }
   R.stolen = R.stolen.filter(s => { if (s.until > g.clock) return true; feed(g, `What ${s.name} took from the hall is beyond recovery now.`, {bad: true}); return false; });
 }
 
@@ -194,7 +195,7 @@ export function settleRaid(g){
   } else {
     // the plan: 15-35% of the gold above the reserve and 2-5 unlocked items, best first; a trophy; some renown
     const k = Math.min(1, res.share * 1.5), pct = .15 + .2*k, nItems = 2 + Math.round(3*k);
-    out.gold = Math.round(exposedGold(g) * pct); g.gold -= out.gold;
+    out.gold = Math.round(exposedGold(g) * pct); spend(g, out.gold, 'other');
     const take = exposedItems(g).slice(0, nItems), ids = new Set(take.map(it => it.uid)); g.stash = g.stash.filter(it => !ids.has(it.uid)); out.items = take.map(it => it.name);
     if (g.trophies.length){ out.trophy = g.trophies.splice(g.trophies.length - 1 - r.int(0, Math.min(2, g.trophies.length - 1)), 1)[0]; }
     out.renown = Math.min(RL.renown, Math.round(RL.renown*.03 + 2*gr*gr)); RL.renown -= out.renown;

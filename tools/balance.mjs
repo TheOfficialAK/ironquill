@@ -20,9 +20,10 @@ import { nameRivals } from '../src/sim/names.js';
 import { awayNames, fixCompany } from '../src/sim/company.js';
 import { squadsHour } from '../src/sim/squads.js';
 import { fixRelics, seedRivalRelics } from '../src/sim/relics.js';
+import { basesHour } from '../src/sim/camps.js';
 
 const GUILDS = +(process.argv[2] || 6), DAYS = +(process.argv[3] || 60), STEP = +(process.argv[4] || 10);
-const KEYS = ['contracts', 'squads', 'life', 'post', 'trips', 'hall', 'days', 'steward', 'raids', 'requests'];
+const KEYS = ['contracts', 'squads', 'life', 'post', 'trips', 'hall', 'days', 'steward', 'raids', 'requests', 'bases'];
 const rows = [];      // per checkpoint, summed over guilds
 const hours = {};     // where the Company's hours go, over all guilds and days
 for (let k = 0; k < GUILDS; k++){
@@ -35,7 +36,7 @@ for (let k = 0; k < GUILDS; k++){
     const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; track('days', () => { realmDay(g); townDay(g); vaultDay(g); forgeDay(g); housesDay(g); cultDay(g); worldDay(g); }); track('steward', () => stewardDay(g)); }
     const hr = Math.floor(g.clock / HOUR); if (g.realm.lastHour == null) g.realm.lastHour = hr - 1;
     for (let i = 0; g.realm.lastHour < hr && i < 48; i++){ g.realm.lastHour++; fixCompany(g); fixRelics(g); seedRivalRelics(g);
-      track('squads', () => squadsHour(g, know)); track('life', () => lifeHour(g)); track('post', () => postHour(g, it => addToStash(g, it)));
+      track('squads', () => squadsHour(g, know)); track('life', () => lifeHour(g)); track('post', () => postHour(g, it => addToStash(g, it))); track('bases', () => basesHour(g));
       rivalsHour(g); wallHour(g); track('raids', () => raidHour(g, g.realm.lastHour, awayNames(g))); housesHour(g, awayNames(g)); }
     nameRivals(g);
     if (g.realm.request && g.clock > g.realm.request.until) track('requests', () => answerRequest(g, charterAnswer(g), it => addToStash(g, it), () => null));
@@ -52,7 +53,9 @@ for (let k = 0; k < GUILDS; k++){
       const lvs = Object.values(g.heroes).map(h => h.lv || 1), co = fixCompany(g).members.map(n => (g.heroes[n] || {}).lv || 0);
       R.n++; R.gold += g.gold; R.renown += g.realm.renown || 0; R.rank += rankIndex(g.realm.rank); R.lv += co.reduce((a, b) => a + b, 0)/Math.max(1, co.length); R.lvMax = Math.max(R.lvMax, ...lvs);
       R.contracts += g.contracts || 0; R.heroes += lvs.length; R.rooms = (R.rooms || 0) + Object.values(g.rooms || {}).reduce((a, v) => a + (v || 0), 0);
-      { const B = allBooks(g); R.books = R.books || {}; for (const q of ['wages', 'upkeep', 'repairs', 'build', 'hire']) R.books[q] = (R.books[q] || 0) + (B[q] || 0); }
+      { const B = allBooks(g); R.books = R.books || {}; for (const q of ['wages', 'upkeep', 'repairs', 'build', 'hire']) R.books[q] = (R.books[q] || 0) + (B[q] || 0);
+        R.led = R.led || {i: {}, o: {}}; for (const side of ['i', 'o']) for (const [q, v] of Object.entries(B[side] || {})) R.led[side][q] = (R.led[side][q] || 0) + v;
+        const Rr = g.realm; R.camps = (R.camps || 0) + ((Rr.orders || []).length ? 0 : 0) + (Rr.camp ? 1 : 0); R.couriers = (R.couriers || 0) + ((Rr.couriers && (Rr.couriers.list.length + Rr.couriers.log.length)) || 0); R.unbooked = (R.unbooked || 0) + ((Rr.steward && Rr.steward.unbooked) || 0); }
       for (const q of KEYS){ R.flow[q].in += flow[q].in; R.flow[q].out += flow[q].out; }
       for (const [gr, b] of Object.entries(byGrade)){ const t = R.grades[gr] || (R.grades[gr] = {won: 0, lost: 0}); t.won += b.won; t.lost += b.lost; } }
   }
@@ -62,6 +65,7 @@ console.log(`${GUILDS} guilds, ${DAYS} days (averages per guild; gold flows cumu
 for (const R of rows){ const n = R.n;
   console.log(`day ${R.day}: Company level ${(R.lv/n).toFixed(1)} (best ${R.lvMax}), rank ${RK[Math.round(R.rank/n)]}, renown ${f(R.renown/n)}, gold ${f(R.gold/n)}, contracts ${f(R.contracts/n)}, heroes ${(R.heroes/n).toFixed(1)}, room tiers ${((R.rooms || 0)/n).toFixed(1)}`);
   if (R.books) console.log('   steward : ' + Object.entries(R.books).map(([q, v]) => `${q} ${f(v/n)}`).join(', ') + ' (repairs come out of contracts)');
+  if (R.led){ console.log('   ledger in : ' + Object.entries(R.led.i).map(([q, v]) => `${q} ${f(v/n)}`).join(', ')); console.log('   ledger out: ' + Object.entries(R.led.o).map(([q, v]) => `${q} ${f(v/n)}`).join(', ') + `  (camps standing ${R.camps}/${n}, couriers so far ${f(R.couriers/n)}, unbooked ${f(R.unbooked/n)})`); }
   console.log('   gold in : ' + KEYS.filter(q => R.flow[q].in).map(q => `${q} ${f(R.flow[q].in/n)}`).join(', '));
   console.log('   gold out: ' + KEYS.filter(q => R.flow[q].out).map(q => `${q} ${f(R.flow[q].out/n)}`).join(', '));
   console.log('   by grade: ' + Object.entries(R.grades).map(([gr, b]) => `${gr}: ${b.won}/${b.won + b.lost} won`).join(', ')); }

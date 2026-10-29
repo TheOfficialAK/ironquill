@@ -5,6 +5,7 @@
    their heroes or their gold. Everything is seeded from the hall clock, so it replays exactly. */
 import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, RANKS, rankIndex, xpNeed, perLevel, powerAt, levelFactor, renownFor, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
+import { earn, spend } from './ledger.js';
 
 const A = ['Black', 'Sable', 'Iron', 'Crimson', 'Grey', 'Silver', 'Ash', 'Oak', 'Storm', 'Raven', 'Gilded', 'Hollow', 'Ember', 'Frost', 'Bone', 'Thorn', 'Wild', 'Pale', 'Red', 'Golden', 'Night', 'Salt', 'Copper', 'Willow'];
 const B = ['horn', ' Lantern', ' Wolves', ' Oath', ' Company', 'shield', ' Banner', ' Blades', 'hand', ' Crows', ' Lions', ' Spears', ' Watch', ' Pact', ' Hounds', ' Keys', ' Torches', ' Wardens', ' Knives', 'mere', 'wood', ' Stag', ' Rose', ' Anvil'];
@@ -167,8 +168,8 @@ export function answerRequest(g, yes, intoStash, makeChest){
   const q = R.rivals.list.find(z => z.id === Q.from), say = t => R.feed.push({day: dayNo(g), text: t, col: Q.col});
   if (!yes){ if (q) q.stand = Math.max(-100, q.stand - (Q.kind === 'truce' ? 10 : 3)); say(`The guild turned down ${Q.name}.`); return; }
   if (Q.kind === 'lend'){ const free = Object.entries(g.heroes).filter(([, h]) => h.duty !== 'party' || true).map(([n]) => n).filter(n => !(R.trip && R.trip.party.includes(n)));
-    if (!free.length){ say(`No hero was free to lend ${Q.name}.`); return; } const n = free[free.length - 1]; g.heroes[n].injuredUntil = Math.max(g.heroes[n].injuredUntil || 0, g.clock + DAY); g.gold += Q.gold; if (q) q.stand = Math.min(100, q.stand + 15); say(`${n} spends a day with ${Q.name}: +${Q.gold} gold, and a favour owed.`); }
-  else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } g.gold -= Q.gold; const it = makeChest(Q); intoStash(it); if (q) q.stand = Math.min(100, q.stand + 5); say(`Bought ${Q.name}'s chest: ${it.name}.`); }
+    if (!free.length){ say(`No hero was free to lend ${Q.name}.`); return; } const n = free[free.length - 1]; g.heroes[n].injuredUntil = Math.max(g.heroes[n].injuredUntil || 0, g.clock + DAY); earn(g, Q.gold, 'other'); if (q) q.stand = Math.min(100, q.stand + 15); say(`${n} spends a day with ${Q.name}: +${Q.gold} gold, and a favour owed.`); }
+  else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } spend(g, Q.gold, 'purchases'); const it = makeChest(Q); intoStash(it); if (q) q.stand = Math.min(100, q.stand + 5); say(`Bought ${Q.name}'s chest: ${it.name}.`); }
   else if (Q.kind === 'tip'){ const s = siteById(Q.site), st = R.sites[s.id]; if (st){ st.grown = Math.max(st.grown || 0, 1); } if (q) q.stand = Math.min(100, q.stand + 8); say(`${Q.name}'s tip: ${s.name} is richer than it looks.`); }
   else if (Q.kind === 'truce'){ if (q) q.stand = Math.max(q.stand, 25); say(`A truce with ${Q.name}.`); }
 }

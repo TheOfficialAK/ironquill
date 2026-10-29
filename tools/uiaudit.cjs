@@ -1,9 +1,11 @@
 // UI layout audit: drives every screen at several phone sizes and reports text that overlaps other text, runs off the
 // screen, or uses a character the font lacks. Needs the local server (python3 -m http.server 8765) and Playwright.
-// Usage: node tools/uiaudit.cjs [outdir]   (screenshots of anything flagged go to outdir)
+// Usage: node tools/uiaudit.cjs [outdir]   (screenshots of anything flagged go to outdir; PORT picks the server's port)
+// Each phone has its top inset (the iPhone 17 Pro and Pro Max: the Dynamic Island; iOS paints a fade below it): the
+// header must sit below it (iq-m5-035, the user's layout A), and any text above it is flagged.
 const { chromium } = require('playwright');
-const OUT = process.argv[2] || '/tmp/uiaudit';
-const PHONES = [['iPhone 17 Pro', 402, 874, 3], ['iPhone SE', 375, 667, 2], ['Pro Max', 440, 956, 3], ['Android small', 360, 780, 3]];
+const OUT = process.argv[2] || '/tmp/uiaudit', ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;      // ONLY=a,b: just those states (and what they need before them)
+const PHONES = [['iPhone 17 Pro', 402, 874, 3, 62, 34], ['iPhone SE', 375, 667, 2, 20, 0], ['Pro Max', 440, 956, 3, 62, 34], ['Android small', 360, 780, 3, 24, 0]];
 const STATES = [
   ['hud', `q.hud.modal = null;`],
   ['hud+toast', `q.hud.modal = null; const it = q.run.heroes[1].gear.weapon; q.hud.toast = {drop: Object.assign({}, it, {rar: 'leg', name: 'Heart of Hollowmere'}), up: 120, who: 'Wren', t: 0};`],
@@ -100,6 +102,40 @@ const STATES = [
   ['catchup', `q.hud.open({k: 'realm'}); q.hud.catchUpTest = {left: 40000, total: 90000, log: [1, 2, 3]};`],
   ['realm-after', `q.hud.catchUpTest = null; q.hud.open({k: 'realm'});`],
   ['results-won2', `q.hud.modal = null; q.hud.showResult = q.run.seed; q.guild.applied = q.run.seed; q.run.result = {renown: 45, stats: {levels: 2}, grow: {Brann: {lv: 9}, Wren: {lv: 9}}, won: true, floors: 3, slain: 213, gold: 12345, items: q.guild.stash.slice(0, 8), upgrades: 17, time: 1999, fallen: ['Odrin'], injured: ['Brann', 'Wren', 'Sefa']};`],
+  // iq-m5-035: the hall's ledger, couriers, services in another town, the forward camp, following a hero, the headers
+  ['ledger', `q.hud.open({k: 'ledger', back: 'hallmap'});`],
+  ['ledger-today', `q.hud.open({k: 'ledger', back: 'hallmap', tab: 'today'});`],
+  ['ledger-season', `q.hud.open({k: 'ledger', back: 'hallmap', tab: 'season'});`],
+  ['guild-couriers', `q.hud.open({k: 'guild', tab: 'couriers'});`],
+  ['highmoor', `const G = q.guild, R = G.realm, M = await import('/src/sim/realm.js'), I = await import('/src/sim/items.js'), rng = (await import('/src/sim/rng.js')).rng; q.run.result = q.run.result || null;
+    for (const [n, h] of Object.entries(G.heroes)){ h.lv = 24; h.gear = I.starterKit(rng(n.length*7), h.cls, 24); } R.renown = 16000; R.rank = 'C'; G.rooms.maproom = 3; G.rooms.barracks = 3; M.chart(G); G.gold = 9000;
+    const L = (await import('/src/sim/life.js')).fixLife(G); L.places.highmoor = Object.assign(L.places.highmoor || {}, {visits: 1, regard: 5, price: 1, fest: -1, last: 0, name: 'Highmoor'});
+    const party = (G.company.members || Object.keys(G.heroes).slice(0, 4)).slice(); G.heroes[party[2]].injuredUntil = G.clock + 900; R.trip = {phase: 'home', place: 'highmoor', party: party.filter((n, i) => i !== 2), carry: [party[2]], stand: {}, arrived: G.clock, readyAt: G.clock + 40*75, why: 'stays in Highmoor', events: [], mods: {}};
+    R.next = null; R.campAsk = null; q.advance(80); q.advance(80); q.hud.open({k: 'town', place: 'highmoor'}); await new Promise(r => setTimeout(r, 2500));`],
+  ['svcs-person', `q.hud.open({k: 'svcs', place: 'highmoor', via: 'person', back: 'town'});`],
+  ['svc-tavern', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'tavern', via: 'person', back: 'town'});`],
+  ['svc-market', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'market', via: 'person', back: 'town'});`],
+  ['svc-armoury', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'armoury', via: 'person', back: 'town'});`],
+  ['svc-temple', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'temple', via: 'person', back: 'town'});`],
+  ['svc-smithy', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'smithy', via: 'person', back: 'town'});`],
+  ['svc-board', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'board', via: 'person', back: 'town'});`],
+  ['svc-apothecary', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'apothecary', via: 'person', back: 'town'});`],
+  ['svc-jeweller', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'jeweller', via: 'person', back: 'town'});`],
+  ['svc-library', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'library', via: 'person', back: 'town'});`],
+  ['svc-stables', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'stables', via: 'person', back: 'town'});`],
+  ['svc-tradepost', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'tradepost', via: 'person', back: 'town'});`],
+  ['camp-ask', `q.hud.open({k: 'town', place: 'highmoor'}); await new Promise(r => setTimeout(r, 300));`],
+  ['camp-ask-realm', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
+  ['follow', `q.hud.open({k: 'town', place: 'highmoor'}); q.hud.onFollow(q.guild.realm.trip.party[1]); await new Promise(r => setTimeout(r, 1500));`],
+  ['camp-scene', `q.hud.onFollow(null); q.hud.onCampAnswer(true); q.advance(80); q.advance(80); const C = q.guild.realm.camp, T = q.guild.realm.trip; if (C) Object.assign(T, {place: C.id, arrived: q.guild.clock, readyAt: q.guild.clock + 20*75}); q.advance(80); q.hud.open({k: 'camp', back: 'realm'}); await new Promise(r => setTimeout(r, 1500));`],
+  ['camp-stash', `const C = q.guild.realm.camp; if (C) C.stash.push(Object.assign({}, q.guild.stash[0] || Object.values(q.guild.heroes)[0].gear.weapon, {uid: 'ctest'})); q.hud.open({k: 'campstash', back: 'camp'});`],
+  ['camp-realm', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600));`],
+  ['courier-svcs', `Object.assign(q.guild.realm.trip, {place: 'hall'}); q.hud.basket = null; q.hud.open({k: 'svcs', place: 'highmoor', via: 'courier', back: 'hallmap'});`],
+  ['courier-tavern', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'tavern', via: 'courier', back: 'hallmap'}); const S = await import('/src/sim/services.js'); const r = S.recruitsAt(q.guild, 'highmoor', 'tavern')[0]; if (r) q.hud.basket = {place: 'highmoor', lines: [{k: 'recruit', svc: 'tavern', key: r.key, name: r.name, rec: r}]};`],
+  ['courier-basket', `const S = await import('/src/sim/services.js'); const it = S.shelf(q.guild, 'highmoor', 'market')[0]; q.hud.basket = q.hud.basket || {place: 'highmoor', lines: []}; if (it) q.hud.basket.lines.push({k: 'item', svc: 'market', uid: it.uid, name: it.name}); q.hud.basket.lines.push({k: 'draughts', n: 4}); q.hud.open({k: 'svcs', place: 'highmoor', via: 'courier', back: 'hallmap'});`],
+  ['courier-sent', `const C = await import('/src/sim/couriers.js'); C.sendCourier(q.guild, 'highmoor', q.hud.basket.lines.slice(), 'you'); q.hud.basket = null; q.advance(75*10); q.hud.open({k: 'guild', tab: 'couriers'});`],
+  ['follow-hall', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 600)); const w = [...q.hall.walkers.values()].find(z => typeof z.id === 'string' && z.id.startsWith('h_')); if (w) q.hud.onFollow(w.name); await new Promise(r => setTimeout(r, 800));`],
+  ['header-dungeon', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'palewatch'}); q.step(40); q.hud.modal = null;`],
   ['conflict', `q.run.result = null; q.cloud.overlay = {kind: 'conflict', local: {seed: 1, ticks: 9000, at: Date.now() - 3600e3}, remote: {seed: 2, ticks: 30000, at: Date.now() - 86400e3*3}};`],
   ['elsewhere', `q.cloud.overlay = {kind: 'elsewhere'};`],
 ];
@@ -110,11 +146,13 @@ const STATES = [
     const c = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true}); const p = await c.newPage();
     const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.goto(`http://localhost:${process.env.PORT || 8765}/?dev=1`); await p.waitForTimeout(1500);
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
+    await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1200);
+    await p.addStyleTag({content: `#safe{height:${PHONES.find(q => q[0] === phone)[4]}px !important} #safeb{height:${PHONES.find(q => q[0] === phone)[5]}px !important}`});
+    await p.evaluate(() => { window.dispatchEvent(new Event('resize')); try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1})); } catch (e) {} }); await p.waitForTimeout(1300);
     // play one contract so the stash has items, then start the next
     await p.evaluate(() => { const q = window.__iq; q.setSpeed(0); let k = 0; while (!q.run && k++ < 300) q.advance(300);
       while (q.run && !q.run.result) q.step(200); let j = 0; while ((!q.run || q.run.result) && j++ < 600) q.advance(300); q.step(600); q.hud.modal = null; q.hud.showResult = null; });
-    for (const [name, js] of STATES){
+    for (const [name, js] of STATES){ if (ONLY && !ONLY.has(name)) continue;
       let res; try { res = await p.evaluate(async js => {
         const q = window.__iq; q.hud.note = null; const stage = async kit => { const m = await import('/src/sim/run.js'); m.stageBoss(q.run, kit); q.step(200); };
         await (new Function('q', 'stage', 'return (async () => {' + js + '})()'))(q, stage);
@@ -134,11 +172,13 @@ const STATES = [
           const inter = t.x < bx.x + bx.w && bx.x < t.x + t.w && t.y < bx.y + bx.h && bx.y < t.y + t.h;
           const inside = t.x >= bx.x - 1 && t.x + t.w <= bx.x + bx.w + 1 && t.y >= bx.y - 1 && t.y + t.h <= bx.y + bx.h + 1;
           if (inter && !inside) edge.push(`"${t.str}" crosses a ${bx.n} at ${bx.x},${bx.y} ${bx.w}x${bx.h}`); }
-        return {over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])]};
+        // nothing is drawn under the iOS top fade (the header sits below the inset plus a margin)
+        const top = q.safeTop || 0, fade = T.filter(t => t.y < top - 1).map(t => t.str);
+        return {over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade};
       }, js); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));
-      if (res.over.length || res.off.length || res.edge.length || res.cut.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
+      if (res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
         await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`}); }
       else if (process.env.ALL) await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`});
     }

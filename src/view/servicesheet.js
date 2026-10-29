@@ -1,0 +1,186 @@
+/* The sheets of iq-m5-035, drawn in the HUD's own style by the UI engine's rules (sized to what they hold, paged when
+   long; the HUD adds the BACK bar):
+   - svcsSheet: a town's services (m.place, m.via 'person' while the Company is there, else 'courier'); by courier it
+     also holds the order (the HUD's basket), what it costs and how long it takes, and SEND COURIER;
+   - svcSheet: one service (m.svc): the shelf, the people looking for a guild, draughts, mending, honing, mounts, local
+     work, gems, books; bought in person, or added to the courier's order;
+   - couriersTab: the Guild screen's COURIERS tab: who is on the road, and the towns a courier can go to;
+   - ledgerSheet: the hall's ledger (sim/ledger.js): today, this week, this season; money in and out by kind, the
+     running balance and what changed most;
+   - campStashSheet: the forward camp's small stash.
+   Every sheet takes the Hud (h) for its helpers and draws only text, panels and the atlas's icons. */
+import { nine, blit, spr, META } from '../gfx/draw.js';
+import { text as T, textWidth, wrap } from '../gfx/font.js';
+import { placeById } from '../sim/world.js';
+import { servicesAt, SERVICE_USE, inPerson, knownPlaces, shelf, recruitsAt, draughtCost, DRAUGHT_CAP, woundedHere, mendHere, honeable, honeCost, mountAt, noticesAt, gemsAt, bookAt, buyHere, bedsFree, upgradeFor, serviceName, companyIn } from '../sim/services.js';
+import { courierPlan, whyNoCourier, sendCourier, couriersOut, courierLine, lineNow, walkHome, COURIER, fixCouriers } from '../sim/couriers.js';
+import { period, ledgerLine, IN_KINDS, OUT_KINDS, KIND_NOTE, SEASON_DAYS } from '../sim/ledger.js';
+import { theCamp } from '../sim/camps.js';
+import { fixTown } from '../sim/town.js';
+import { addToStash } from '../sim/guild.js';
+import { siteLevel } from '../sim/realm.js';
+import { setNext, placeName } from '../sim/company.js';
+import { TRAITS } from '../sim/people.js';
+import { lifeNow, fixLife, population, relWord } from '../sim/life.js';
+import { heroLayers } from './world.js';
+import { the, The } from '../sim/words.js';
+
+const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+function panel(g, x, y, w, h, title){
+  nine(g, 'slate', x, y, w, h);
+  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
+}
+const n = v => Math.round(v).toLocaleString('en');
+/* the courier's order, kept on the Hud while it is being put together (it is the player's, not the guild's, until sent) */
+const basketOf = (h, place) => { if (!h.basket || h.basket.place !== place) h.basket = {place, lines: []}; return h.basket; };
+const inBasket = (h, place, test) => basketOf(h, place).lines.some(test);
+const toggle = (h, place, line, test) => { const B = basketOf(h, place), i = B.lines.findIndex(test); if (i >= 0) B.lines.splice(i, 1); else B.lines.push(line); };
+/* a button whose hit runs fn */
+const btn = (h, g, x, y, w, label, fn, col) => { h.button(g, x, y, w, label, null, col); h.hits[h.hits.length - 1].fn = fn; };
+const say = (h, text) => { h.note = {text, t: 0}; };
+const why = r => ({cost: 'Not enough gold.', gone: 'Someone else got there first.', away: 'Only while the Company is here.', beds: 'No free beds at the hall. Build up the Barracks.', full: 'The Company carries all the draughts it can.'})[r] || 'That cannot be done now.';
+
+/* ---------------------------------------------------------------- a town's services */
+export function svcsSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, m = h.modal, P = placeById(m.place), person = m.via === 'person' && inPerson(G, m.place), B = [];
+  panel(g, x, y, w, ht, `${P.name.toUpperCase()}${person ? '' : '  ·  BY COURIER'}`); closeBtn();
+  if (m.via === 'person' && !person) B.push(h.tb(g, `The Company is not in ${P.name} any more. Its services are open by courier from the Guild screen.`, x + 10, w - 44, FAINT, 6));
+  else if (person) B.push(h.tb(g, `The Company is here: buy, hire and have things done in person.`, x + 10, w - 44, DIM, 6));
+  else { const C = courierPlan(G, m.place); B.push(h.tb(g, `A courier rides from the hall: about ${Math.round(C.out.hours)} h there and ${Math.round(C.back.hours)} h back, for a fee of ${n(C.fee)} gold. Goods are paid for in ${P.name} if they are still there, and travel back with the courier; recruits ride beside it.`, x + 10, w - 44, DIM, 6)); }
+  for (const S of servicesAt(m.place)){ if (!person && S.personal) continue;
+    const sub = wrap(S.label, w - 120);
+    B.push({h: 10 + sub.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 8 + sub.length*10 + 4);
+      T(g, serviceName(m.place, S.svc), x + 14, by + 1, CREAM); sub.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, FAINT)); T(g, 'OPEN', x + w - 14, by + 1, GOLD, 'right');
+      h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 8 + sub.length*10 + 4, fn: () => h.open({k: 'svc', place: m.place, svc: S.svc, via: person ? 'person' : 'courier', prev: m})}); }}); }
+  if (!person){ const K = basketOf(h, m.place), C = courierPlan(G, m.place);
+    B.push({h: 14, draw: by => T(g, 'THE ORDER', x + 10, by + 2, GOLD)});
+    if (!K.lines.length) B.push(h.tb(g, 'Nothing yet. Open a service and add what the courier should buy or hire.', x + 10, w - 20, FAINT, 4));
+    let est = 0; for (const o of K.lines){ const L = lineNow(G, m.place, o); est += L ? L.price : 0; B.push(h.tb(g, `${lineLabel(o)}${L ? `  ·  about ${n(L.price)} gold` : '  ·  gone already'}`, x + 10, w - 20, L ? CREAM : FAINT, 1)); }
+    const no = whyNoCourier(G, m.place, K.lines);
+    B.push(h.tb(g, `${K.lines.length ? `About ${n(est)} gold for the goods, paid in ${P.name}, and ` : ''}${n(C.fee)} gold for the courier now. Home in about ${Math.round(C.hours)} hours.`, x + 10, w - 20, DIM, 4));
+    if (no && K.lines.length) B.push(h.tb(g, no, x + 10, w - 20, '#ffb070', 4));
+    B.push({h: 26, draw: by => { const bw = Math.floor((w - 30)/2);
+      btn(h, g, x + 10, by + 2, bw, 'SEND COURIER', () => { const c = sendCourier(G, m.place, K.lines.slice(), 'you'); if (!c){ say(h, whyNoCourier(G, m.place, K.lines) || 'The courier cannot go.'); return; }
+        h.basket = null; h.onGuild && h.onGuild(); say(h, `The courier rides for ${P.name}: home in about ${Math.round(c.out.hours + COURIER.shop + c.back.hours)} hours.`); h.modal = m.prev || (m.back ? {k: m.back} : null); }, no ? FAINT : GOLD);
+      btn(h, g, x + 20 + bw, by + 2, bw, 'CLEAR', () => { K.lines.length = 0; }, DIM); }}); }
+  h.pagedBlocks(g, 'svcs', B, x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+const lineLabel = o => o.k === 'draughts' ? `${o.n} healing draughts` : o.k === 'recruit' ? `Hire ${o.name}` : o.k === 'mount' ? o.name : o.name || 'An order';
+
+/* ---------------------------------------------------------------- one service */
+export function svcSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, m = h.modal, P = placeById(m.place), U = SERVICE_USE[m.svc] || {}, person = m.via === 'person', here = inPerson(G, m.place), B = [];
+  panel(g, x, y, w, ht, serviceName(m.place, m.svc).toUpperCase()); closeBtn();
+  const save = () => h.onGuild && h.onGuild(), sub = person ? (here ? `In ${P.name}, in person.` : `The Company has left ${P.name}.`) : `By courier from the hall.`;
+  B.push(h.tb(g, sub, x + 10, w - 44, FAINT, 4));
+  const act = (o, label) => person ? () => { if (!here){ say(h, why('away')); return; } const r = buyHere(G, m.place, m.svc, o, it => addToStash(G, it), rec => walkHome(G, m.place, rec)); save(); say(h, r === 'ok' ? label : why(r)); } : null;
+  const add = (line, test, label) => () => { toggle(h, m.place, line, test); say(h, inBasket(h, m.place, test) ? `${label} goes on the courier's order.` : `${label} comes off the order.`); };
+  if (U.what === 'gear' || U.what === 'post'){ const items = shelf(G, m.place, m.svc);
+    if (!items.length) B.push(h.tb(g, 'The shelves are bare until the next delivery.', x + 10, w - 20, FAINT));
+    for (const it of items){ const up = upgradeFor(G, it), nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up ? `+${Math.round(up.up)} for ${up.name}` : 'no upgrade'}${it.seller ? `  ·  from ${it.seller}` : ''}`, w - 130);
+      const test = q => q.k === 'item' && q.uid === it.uid, on = !person && inBasket(h, m.place, test);
+      B.push({h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, 'ic_' + it.ic, x + 11, by + 1);
+        nl.forEach((l, i) => T(g, l, x + 34, by + i*10, RCOL[it.rar] || CREAM)); dl.forEach((l, i) => T(g, l, x + 34, by + (nl.length + i)*10, up ? GREEN : FAINT));
+        btn(h, g, x + w - 84, by, 74, person ? `${n(it.price)}G` : on ? 'ADDED' : `ADD ${n(it.price)}G`, person ? act({uid: it.uid}, `${The(it.name)} goes to the stash.`) : add({k: 'item', svc: m.svc, uid: it.uid, name: it.name}, test, The(it.name)), on ? GREEN : GOLD); }}); }
+    B.push(h.tb(g, 'New stock comes in every few days.', x + 10, w - 20, FAINT, 6)); }
+  else if (U.what === 'recruits'){ const R = recruitsAt(G, m.place, m.svc), free = bedsFree(G);
+    B.push(h.tb(g, `${free > 0 ? `${free} bed${free === 1 ? '' : 's'} free at the hall.` : 'No bed free at the hall.'} ${person ? 'A recruit hired here makes their own way to the hall.' : 'Hired recruits ride back with the courier.'}`, x + 10, w - 20, DIM, 4));
+    if (!R.length) B.push(h.tb(g, (G.realm.renown || 0) < 300 ? `Nobody in ${P.name} has heard enough of the guild to want to join it yet.` : 'Nobody is looking for a guild here just now. New faces come in every few days.', x + 10, w - 20, FAINT));
+    for (const p of R){ const test = q => q.k === 'recruit' && q.key === p.key, on = !person && inBasket(h, m.place, test), tl = wrap(p.traits.map(t => (TRAITS[t] || [t])[0]).join(' · '), w - 140);
+      B.push({h: 34 + tl.length*9, draw: by => { nine(g, 'slate', x + 8, by, w - 16, 30 + tl.length*9);
+        g.fillStyle = '#16131e'; g.fillRect(x + 14, by + 4, 18, 22 + tl.length*9 - 4); for (const L of heroLayers({cls: p.cls, gear: {}})) if (META[L]) spr(g, L, x + 23, by + 24 + tl.length*9 - 4, false, 1);
+        T(g, p.name, x + 38, by + 4, CREAM); T(g, `${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  ACUMEN ${p.acumen.toFixed(2)}`, x + 38, by + 14, DIM); tl.forEach((l, i) => T(g, l, x + 38, by + 24 + i*9, GOLD));
+        btn(h, g, x + w - 84, by + 5, 70, person ? `${n(p.fee)}G` : on ? 'ADDED' : `ADD ${n(p.fee)}G`, person ? act({key: p.key}, `${p.name} is hired and sets out for the hall.`) : add({k: 'recruit', svc: m.svc, key: p.key, name: p.name, rec: p}, test, p.name), on ? GREEN : GOLD); }}); } }
+  else if (U.what === 'draughts'){ const c = draughtCost(G, m.place), T0 = fixTown(G), test = q => q.k === 'draughts', on = !person && inBasket(h, m.place, test);
+    B.push(h.tb(g, `Healing draughts at ${n(c)} gold each. The guild has ${T0.draughts || 0} packed for the Company's next contract (${DRAUGHT_CAP} at most).`, x + 10, w - 20, CREAM, 6));
+    B.push({h: 26, draw: by => btn(h, g, x + 10, by, 120, person ? `BUY 4  ${n(c*4)}G` : on ? 'ADDED' : `ADD 4  ${n(c*4)}G`, person ? act({n: 4}, 'Draughts packed for the Company.') : add({k: 'draughts', n: 4}, test, 'Four draughts'), on ? GREEN : GOLD)}); }
+  else if (U.what === 'mend'){ const W0 = woundedHere(G, m.place);
+    B.push(h.tb(g, m.svc === 'shrine' ? 'The shrine\'s keeper cleans and dresses wounds: what is left of one heals twice as fast.' : 'The temple\'s healers mend the Company\'s wounded for an offering.', x + 10, w - 20, DIM, 6));
+    if (!W0.length) B.push(h.tb(g, here ? 'Nobody with the Company here needs mending.' : 'Only the wounded who are here can be mended.', x + 10, w - 20, FAINT));
+    for (const nm of W0){ const c = mendHere(G, m.place, m.svc, nm), hh = G.heroes[nm], left = Math.max(0, (hh.injuredUntil - G.clock)/75);
+      B.push({h: 26, draw: by => { T(g, nm, x + 10, by + 3, CREAM); T(g, `${left.toFixed(1)} h to mend`, x + 10, by + 13, '#ffb070'); btn(h, g, x + w - 92, by + 2, 82, `MEND  ${n(c)}G`, act({name: nm}, `${nm} is tended.`)); }}); } }
+  else if (U.what === 'hone'){ const L = honeable(G, m.place), c = honeCost(G, m.place);
+    B.push(h.tb(g, `The smith hones a piece once${P.services.includes('forge') ? ' (twice at the great forge)' : ''}, for ${n(c)} gold: five in a hundred more power. Deeper work is the guild forge's.`, x + 10, w - 20, DIM, 6));
+    if (!L.length) B.push(h.tb(g, 'Nothing the Company carries can be honed here.', x + 10, w - 20, FAINT));
+    for (const q of L.slice(0, 12)){ const nl = wrap(`${q.hero}: ${q.it.name} (${q.it.power})`, w - 110);
+      B.push({h: Math.max(24, nl.length*10 + 4), draw: by => { nl.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, RCOL[q.it.rar] || CREAM)); btn(h, g, x + w - 84, by, 74, `${n(c)}G`, act({hero: q.hero, slot: q.slot}, `${The(q.it.name)} is honed.`)); }}); } }
+  else if (U.what === 'mounts'){ const M0 = mountAt(G, m.place), test = q => q.k === 'mount', on = !person && inBasket(h, m.place, test);
+    if (!M0) B.push(h.tb(g, 'The guild travels by coach already. Nothing faster can be had.', x + 10, w - 20, GOLD));
+    else { B.push(h.tb(g, `${M0.name}: the Company travels ${Math.round((1 - M0.speed)*100)}% faster on foot. ${n(M0.price)} gold here.`, x + 10, w - 20, CREAM, 6));
+      B.push({h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(M0.price)}G` : on ? 'ADDED' : `ADD  ${n(M0.price)}G`, person ? act({}, `${M0.name} joins the guild.`) : add({k: 'mount', tier: M0.tier, name: M0.name}, test, M0.name), on ? GREEN : GOLD)}); } }
+  else if (U.what === 'notices'){ const S0 = noticesAt(G, m.place);
+    B.push(h.tb(g, 'Work posted in the region. Tap one to make it the Company\'s next stop.', x + 10, w - 20, DIM, 6));
+    if (!S0.length) B.push(h.tb(g, 'Nothing posted that the guild can take.', x + 10, w - 20, FAINT));
+    for (const s of S0){ const L = wrap(`${s.name}  ·  Grade ${ROMAN[s.grade]}, level ${siteLevel(G, s)}`, w - 30);
+      B.push({h: L.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 4); L.forEach((l, i) => T(g, l, x + 14, by + i*10, CREAM));
+        h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: L.length*10 + 4, fn: () => { if (!here){ say(h, why('away')); return; } setNext(G, s.id); save(); say(h, `Next stop: ${s.name}.`); }}); }}); } }
+  else if (U.what === 'gems'){ const Q = gemsAt(G, m.place);
+    if (!Q.length) B.push(h.tb(g, 'The jeweller\'s tray is empty until the next delivery.', x + 10, w - 20, FAINT));
+    for (const q of Q){ const test = z => z.k === 'gem' && z.key === q.key, on = !person && inBasket(h, m.place, test);
+      B.push({h: 24, draw: by => { T(g, q.name.replace(/^./, c => c.toUpperCase()), x + 10, by + 6, CREAM); btn(h, g, x + w - 84, by, 74, person ? `${n(q.price)}G` : on ? 'ADDED' : `ADD ${n(q.price)}G`, person ? act({key: q.key}, 'The gem goes in the pouch.') : add({k: 'gem', key: q.key, name: `a ${q.name}`}, test, 'The gem'), on ? GREEN : GOLD); }}); } }
+  else if (U.what === 'books'){ const b = bookAt(G, m.place);
+    if (!b) B.push(h.tb(g, 'No skill book for sale this week.', x + 10, w - 20, FAINT));
+    else { const test = z => z.k === 'book', on = !person && inBasket(h, m.place, test);
+      B.push(h.tb(g, `A ${b.cls}'s skill book, ${n(b.price)} gold. The guild's best ${b.cls} who can learn from it does.`, x + 10, w - 20, CREAM, 6));
+      B.push({h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(b.price)}G` : on ? 'ADDED' : `ADD  ${n(b.price)}G`, person ? act({key: b.key}, 'The book is the guild\'s.') : add({k: 'book', key: b.key, name: `a ${b.cls}'s skill book`}, test, 'The book'), on ? GREEN : GOLD)}); } }
+  // who works here, and what the Company has done here (the life engine), when it is here
+  if (here && person){ const staff = population(m.place).filter(p => p.work === m.svc).slice(0, 4), L = fixLife(G);
+    if (staff.length){ B.push({h: 4, draw: () => {}}); B.push(h.tb(g, 'WHO WORKS HERE', x + 10, w - 20, FAINT, 2)); for (const p of staff){ const r0 = L.npcs[p.id], best = r0 ? Object.entries(r0.rel).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] : null; B.push(h.tb(g, `${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}${best ? `  ·  ${relWord(best[1])} to ${best[0]}` : ''}`, x + 10, w - 20, CREAM, 1)); } } }
+  if (!person){ const K = basketOf(h, m.place); B.push(h.tb(g, `On the order: ${K.lines.length ? K.lines.map(lineLabel).join(', ') : 'nothing yet'}.`, x + 10, w - 20, DIM, 4)); }
+  h.pagedBlocks(g, 'svc', B, x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+
+/* ---------------------------------------------------------------- the Guild screen's COURIERS tab */
+export function couriersTab(h, g, x, y, w, ht){
+  const G = h.guild, B = [], out = couriersOut(G), C = fixCouriers(G);
+  B.push(h.tb(g, 'ON THE ROAD', x + 10, w - 20, FAINT, 2));
+  if (!out.length) B.push(h.tb(g, 'No courier is out.', x + 10, w - 20, DIM, 4));
+  for (const c of out) B.push(h.tb(g, courierLine(G, c), x + 10, w - 20, CREAM, 3));
+  const last = (C.log || []).slice(-3).reverse(); for (const e of last) if (e.text) B.push(h.tb(g, e.text, x + 10, w - 20, FAINT, 2));
+  B.push(h.tb(g, 'SEND A COURIER TO', x + 10, w - 20, FAINT, 2));
+  const here = companyIn(G);
+  for (const pl of knownPlaces(G)){ const P = placeById(pl), plan = courierPlan(G, pl), L = wrap(`${P.name}  ·  about ${Math.round(plan.hours)} h there and back  ·  ${n(plan.fee)} gold${pl === here ? '  ·  the Company is there' : ''}`, w - 30);
+    B.push({h: L.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 4); L.forEach((l, i) => T(g, l, x + 14, by + i*10, i ? DIM : CREAM));
+      h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: L.length*10 + 4, fn: () => h.open({k: 'svcs', place: pl, via: pl === here ? 'person' : 'courier', prev: h.modal})}); }}); }
+  B.push(h.tb(g, `A courier buys, hires or orders at a town the guild knows and rides back with it. At most ${COURIER.max} are out at once.`, x + 10, w - 20, FAINT, 2));
+  h.pagedBlocks(g, 'couriers', B, x, y, w, y + ht - 8);
+}
+
+/* ---------------------------------------------------------------- the ledger */
+export function ledgerSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, m = h.modal, tab = m.tab || 'week', B = [];
+  panel(g, x, y, w, ht, 'THE LEDGER'); closeBtn();
+  h.tabs(g, x + 10, y + 10, w - 54, [['today', 'TODAY'], ['week', 'THIS WEEK'], ['season', 'THIS SEASON']], tab, k => { m.tab = k; });
+  const P = period(G, tab), label = {today: 'today', week: 'this week', season: 'this season'}[tab];
+  if (!P){ B.push(h.tb(g, 'The books are not open yet.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'ledger', B, x, y + 34, w, y + ht - 8); return; }
+  const span = tab === 'season' ? `Days ${P.from || 1} to ${P.to || SEASON_DAYS}` : tab === 'week' ? 'The last seven days' : 'Since dawn';
+  B.push({h: 24, draw: by => { T(g, span.toUpperCase(), x + 10, by, FAINT); T(g, 'BALANCE', x + 10, by + 11, DIM); T(g, `${n(P.open)}  to  ${n(P.close)}`, x + w - 10, by + 11, GOLD, 'right'); }});
+  B.push(h.tb(g, ledgerLine(P, label), x + 10, w - 20, CREAM, 6));
+  const rows = (title, kinds, vals, col, total) => { B.push({h: 12, draw: by => { T(g, title, x + 10, by, GOLD); T(g, n(total), x + w - 10, by, col, 'right'); }});
+    for (const [k, nm] of Object.entries(kinds)){ const v = vals[k] || 0; if (!Math.round(v)) continue;
+      B.push({h: 10, draw: by => { T(g, nm, x + 18, by, CREAM); T(g, `${v < 0 ? '-' : ''}${n(Math.abs(v))}`, x + w - 10, by, v < 0 ? '#ffb070' : DIM, 'right'); }}); }
+    B.push({h: 6, draw: () => {}}); };
+  rows('MONEY IN', IN_KINDS, P.i, GREEN, P.inT); rows('MONEY OUT', OUT_KINDS, P.o, '#ffb070', P.outT);
+  B.push({h: 12, draw: by => { T(g, P.net >= 0 ? 'UP' : 'DOWN', x + 10, by, P.net >= 0 ? GREEN : '#ffb070'); T(g, n(Math.abs(P.net)), x + w - 10, by, P.net >= 0 ? GREEN : '#ffb070', 'right'); }});
+  B.push(h.tb(g, `Other money in: ${KIND_NOTE['i.other']}. Couriers and camps: ${KIND_NOTE.couriers}. Purchases: ${KIND_NOTE.purchases}. Other money out: ${KIND_NOTE['o.other']}.`, x + 10, w - 20, FAINT, 2));
+  h.pagedBlocks(g, 'ledger_' + tab, B, x, y + 34, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+
+/* ---------------------------------------------------------------- the forward camp's stash */
+export function campStashSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, C = theCamp(G), B = [];
+  panel(g, x, y, w, ht, 'THE CAMP\'S STASH'); closeBtn();
+  if (!C) B.push(h.tb(g, 'The camp has packed up; what it held went to the hall.', x + 10, w - 20, FAINT));
+  else { B.push(h.tb(g, `What the Company brings out of nearby dungeons waits here. At the camp the Company takes what fits it better; the messenger rides the rest to the hall's stash once a day.`, x + 10, w - 44, DIM, 6));
+    if (!C.stash.length) B.push(h.tb(g, 'Nothing here now.', x + 10, w - 20, FAINT));
+    for (const it of C.stash){ const nl = wrap(`${it.name}  ·  ${it.power}`, w - 50);
+      B.push({h: Math.max(22, nl.length*10 + 4), draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, 'ic_' + it.ic, x + 11, by + 1); nl.forEach((l, i) => T(g, l, x + 34, by + 3 + i*10, RCOL[it.rar] || CREAM)); }}); } }
+  h.pagedBlocks(g, 'campstash', B, x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+export { placeName };
