@@ -1,6 +1,6 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-037`, 2026-10-29 08:54 UTC, 11 s. Layers: static, data, sim, live, world, advise (quick).
+Build `iq-m5-037`, 2026-10-29 09:56 UTC, 12 s. Layers: static, data, sim, live, world, advise (quick).
 
 **0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 8 notes · 7 proposals (what to build or change next).
 
@@ -43,6 +43,6 @@ Build `iq-m5-037`, 2026-10-29 08:54 UTC, 11 s. Layers: static, data, sim, live, 
 - **scenes** · 8 road events stay a line in the feed: bridge, ashsquall, shoe, herbs, fog, frost, shadow, pass.  
   _where:_ src/sim/scene.js  
   _fix:_ Small finds and weather can stay text; anything with a person in it should be a scene.
-- **world** · 19 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, f_stall_r, f_stall_g, f_stall_y, f_cityflag, f_cookfire, shrine, lamp, booth, sacks, crate, washline, bollard, orecart, dovecote, longtable, scaffold, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
+- **world** · 16 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, f_cityflag, f_cookfire, shrine, lamp, booth, sacks, crate, washline, bollard, orecart, dovecote, longtable, scaffold, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
   _where:_ src/world/catalogue.js
 

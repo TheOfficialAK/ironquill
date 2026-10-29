@@ -17,6 +17,9 @@
    - water: depth, ripples and glints; a ford is shallow water over stepping stones.
    Where soft ground meets soft ground (grass, sand, cobbles, water) the border is taken from a blend of the four
    nearest cells at a slightly warped point, so a path or a pond has a natural, irregular edge rather than a staircase.
+   In the Guild Quarter (sim/hallgrid.js) the old flags meet the grass the same way (the polish sweep, 30 Oct): each
+   flag is kept or gone by how much of the floor round it is still paved, so the edge runs slab by slab, never along the
+   cells; grass grows in the joints near it, a slab here and there lifted to bare earth or sunk a shade darker.
    A scene's road (sim/scene.js d.line) is drawn from its smooth centreline, at any angle; the grid cells the sim walks
    on are unchanged.
 
@@ -127,7 +130,7 @@ function info(d){
   for (const o of d.objs || []) if (TREE.test(o.type)){ const w = o.w || 1, h = o.h || 1; add(o.x + w/2 + .35, o.y + h/2 + .1, 1.6 + w*.6, .85); }
   const ford = d.ford ? new Uint8Array(N) : null; if (ford) for (const i of d.ford) ford[i] = 1;
   let seed = 7; for (let i = 0; i < N; i += 7) seed = (Math.imul(seed, 31) + tiles[i] + (d.fk ? d.fk[i] : 0)) | 0; seed = (seed ^ Math.imul(W, 977) ^ Math.imul(H, 1013)) | 0;
-  I = {d, W, H, tiles, fk: d.fk || null, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene'};
+  I = {d, W, H, tiles, fk: d.fk || null, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
   INFO.set(d, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -150,6 +153,20 @@ function softMat(I, own, wc, wr){
   WEAR = other; return best;
 }
 let WEAR = 0;
+/* the old flags breaking up into the grass (the Guild Quarter): how much of the floor about (x, y) is flagged, blended
+   between cell centres (walls count as paved, the flags' own edge) */
+const isFlagged = (I, cx, cy) => { if (cx < 0 || cy < 0 || cx >= I.W || cy >= I.H) return 0; const m = matOf(I, cy*I.W + cx); return m === M_FLAG || m < 0 ? 1 : 0; };
+function flagFrac(I, x, y){ x -= .5; y -= .5; const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+  return (isFlagged(I, x0, y0)*(1 - fx) + isFlagged(I, x0 + 1, y0)*fx)*(1 - fy) + (isFlagged(I, x0, y0 + 1)*(1 - fx) + isFlagged(I, x0 + 1, y0 + 1)*fx)*fy; }
+/* a pixel where flags and grass meet: the flag's colour if its slab is still there, else -1 (soft ground: grass with
+   wear) or -2 (grass grown up in the joint of a slab that is there) */
+function flagEdge(I, wc, wr, X, Y){
+  const s = I.seed; flagSlab(s, wc, wr);
+  const id = SLAB_ID, row = SLAB_ROW, w = (vn(SLAB_C*1.7, SLAB_R*1.7, s + 92) - .5)*.5;
+  const f = flagFrac(I, SLAB_C + w*.6, SLAB_R - w*.6), n = h2(id, row, s + 90), keep = f + (n - .5)*.6 + w*.5;
+  if (keep <= .5) return f > .25 && h2(id, row, s + 91) < .35 ? dirt(I, wc, wr, X, Y, .08, 0) : -1;          // a slab gone: bare earth where it was lifted, else grass
+  const c = flag(I, wc, wr, X, Y); if (FLAGJ && f < .9 && h2(X, Y, s + 93) < 1.4 - f) return -2;
+  return keep < .62 && h2(id, row, s + 94) < .5 ? scale(c, .9) : c; }                                         // one sunk at the edge, a shade darker
 
 /* ------------------------------------------------------------------ the scene's road */
 /* signed distance (cells) across the nearest road from its centreline, and the band's half width there; ROADN: along */
@@ -263,13 +280,19 @@ function stone(I, wc, wr, X, Y){
   if (moss > .7 && edge < .14 && h2(X, Y, s + 41) < .5) c = mix(c, MOSS[2], .45);
   return c;
 }
+/* which slab of the flags (wc, wr) is on: its id, course and middle (SLAB_*), and where in it (SLAB_FU, SLAB_FV) */
+let SLAB_ID = 0, SLAB_ROW = 0, SLAB_C = 0, SLAB_R = 0, SLAB_FU = 0, SLAB_FV = 0, SLAB_HALF = false, FLAGJ = false;
+function flagSlab(s, wc, wr){ const row = Math.floor(wr*1.5), o = h2(row, 7, s + 41), gu = wc + o, col = Math.floor(gu); let fu = gu - col, id = col*2, cu = col + .5;
+  const half = h2(col, row, s + 42) < .22; if (half){ if (fu >= .5){ id++; fu = (fu - .5)*2; cu = col + .75; } else { fu *= 2; cu = col + .25; } }
+  SLAB_ID = id; SLAB_ROW = row; SLAB_C = cu - o; SLAB_R = (row + .5)/1.5; SLAB_FU = fu; SLAB_FV = wr*1.5 - row; SLAB_HALF = half; }
 function flag(I, wc, wr, X, Y){
   // the hall's flags (hallart.py flag): courses of slabs, each course set off by its own amount, some slabs halved
   const s = I.seed, row = Math.floor(wr*1.5), fv = wr*1.5 - row, gu = wc + h2(row, 7, s + 41), col = Math.floor(gu); let fu = gu - col;
-  let id = col*2; const half = h2(col, row, s + 42) < .22;
+  let id = col*2; const half = h2(col, row, s + 42) < .22; FLAGJ = true;
   if (half){ if (Math.abs(fu - .5) < .025) return MORTAR; if (fu >= .5){ id++; fu = (fu - .5)*2; } else fu *= 2; }
   const near = L(F_NEAR), lu = half ? .2 : .1, ru = half ? .9 : .95;
   if (fu < .05 || fv < .07) return near > .5 && h2(X, Y, s + 43) < .4 ? MORTAR_D : MORTAR;
+  FLAGJ = false;
   const T = FLAG[Math.floor(h2(id, row, s + 44)*4)];
   let c = fv < .16 || fu < lu ? T[0] : fv > .9 || fu > ru ? T[2] : T[1];
   if (h2(X, Y, s + 45) < .03) c = T[2];                                     // wear and specks
@@ -328,13 +351,19 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
   // soft ground with other soft ground within reach of the warp: each pixel votes; else the cell is all its own
   let edge = false;
   if (SOFT[own]) for (let dy = -2; dy <= 2 && !edge; dy++) for (let dx = -2; dx <= 2; dx++){ const x = c + dx, y = r + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue; const m = matOf(I, y*W + x); if (m >= 0 && m !== own && SOFT[m]){ edge = true; break; } }
+  // the old flags breaking up into the grass (the Guild Quarter): flags and grass or earth within reach of each other
+  let rag = false;
+  if (I.ragged && (own === M_FLAG || own === M_GRASS || own === M_SAND)){ let fl = own === M_FLAG, gr = !fl;
+    for (let dy = -1; dy <= 1 && !(fl && gr); dy++) for (let dx = -1; dx <= 1; dx++){ const x = c + dx, y = r + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue; const m = matOf(I, y*W + x); if (m === M_FLAG) fl = true; else if (m === M_GRASS || m === M_SAND) gr = true; }
+    rag = fl && gr; }
   // the road: only cells near enough to it look
   let nearRoad = false; const Ln = I.line;
   if (Ln && (own === M_GRASS || own === M_SAND || edge)){ roadAt(Ln, c + .5, r + .5, I.seed); nearRoad = Math.abs(ROADS) < Ln.hw + 2.4; }
   // the stream: its banks follow its winding middle rather than the cells
   let nearStream = false; const St = I.stream;
   if (St && own !== M_PLANK && SOFT[own]){ streamAt(St, c + .5, r + .5, I.seed); nearStream = Math.abs(STRS) < St.hw + 2.2; if (nearStream){ edge = true; if (Ln && !nearRoad){ roadAt(Ln, c + .5, r + .5, I.seed); nearRoad = Math.abs(ROADS) < Ln.hw + 2.4; } } }
-  NEED.fill(0); corners(I, c, r, NEEDS[own]); if (edge || nearRoad){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
+  NEED.fill(0); corners(I, c, r, NEEDS[own]); if (rag){ corners(I, c, r, STONE_F); corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); }
+  if (edge || nearRoad){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
   for (let n = 0; n < TINA.length; n++){ const k = TINA[n], px = k & 31, py = k >> 5, x = bx + px, y = by + py; if (x < 0 || y < 0 || x >= w || y >= h) continue;
     const wc = c + TU[k], wr = r + TV[k], X = X0 + px, Y = Y0 + py; Q0 = QA[k]; Q1 = QB[k]; Q2 = QC[k]; Q3 = QD[k];
     let m = own, wear = 0;
@@ -343,6 +372,9 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       if (a < STRHW){ m = M_WATER; if (Ln){ roadAt(Ln, wc, wr, I.seed); if (Math.abs(ROADS) < ROADHW) m = I.d.map === 'bridge' ? I.ground : M_FORD; } }
       else { if (m === M_WATER || m === M_FORD) m = I.ground; if (m === M_GRASS) wear = Math.max(wear, a < STRHW + .3 ? .55 : 0); } }
     let col = -1;
+    if (rag){ const q = flagEdge(I, wc, wr, X, Y);
+      if (q >= 0) col = q;
+      else { if (m === M_FLAG) m = softMat(I, M_GRASS, wc, wr); if (m === M_GRASS) wear = Math.max(wear, q === -2 ? .25 : .5*(1 - flagFrac(I, wc, wr))); } }
     if (nearRoad && (m === M_GRASS || m === M_SAND)){ roadAt(Ln, wc, wr, I.seed); const a = Math.abs(ROADS);
       if (a < ROADHW) col = road(I, wc, wr, X, Y);
       else if (a < ROADHW + .55 && m === M_GRASS) wear = Math.max(wear, (1 - (a - ROADHW)/.55)*.7); }

@@ -12,6 +12,7 @@ import { T } from './dungeon.js';
 import { ROOMS, maxTier } from './hall.js';
 import { RANKS, rankIndex } from './realm.js';
 import { placer, keepLedger } from '../world/place.js';
+import { faced } from '../world/catalogue.js';
 
 /* floor and wall looks (world.js): 0 crypt cobbles, 1 flagstones, 2 oak planks, 3 courtyard cobbles, 4 grass, 5 sand */
 export const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
@@ -93,6 +94,13 @@ export function buildHall(g, opts){
   const place = (type, x, y, extra) => PL.put(type, x, y, 0, {why: 'structure', extra});
   const put = (type, x, y, extra) => PL.put(type, x, y, 0, {extra});
   const putV = (type, x, y, v, o) => PL.put(type, x, y, v, o);
+  // the low walls' looks (cosmetic, the polish sweep, 30 Oct; view/propart.js lowWall): a broken wall's height at each
+  // end comes from the cell boundary it shares with the next (two courses or three), so a run rises and falls as one
+  // wall; a dip in the middle of some. The estate's wall is patched at rank E (some lengths mended, some still broken)
+  // and mended from rank D. (A wall along y is the model turned a quarter: its start is the cell's far end.)
+  const endHi = (x, y, vert) => hsh(x, y, vert ? 18 : 17) < .5;
+  const lowV = (x, y, vert, broken) => faced(broken ? 8 + (endHi(x, vert ? y + 1 : y, vert) ? 1 : 0) + (endHi(vert ? x : x + 1, y, vert) ? 2 : 0) + (hsh(x, y, 15) < .3 ? 4 : 0)
+    : Math.floor(hsh(x, y, 15)*4), vert ? 1 : 0);
   // ---------------- the ground: meadow round the estate, grass inside, the lanes, the square
   rect(0, 0, QW, QH, FK.grass);
   const laneKind = r >= 3 ? FK.cobble : FK.sand;
@@ -116,8 +124,8 @@ export function buildHall(g, opts){
       rect(f.x, f.y, f.w, f.h, FK.grass);
       for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (hsh(x, y, 3) < .55) fk[at(x, y)] = floor === FK.plank ? FK.sand : floor;
       const isDoor = (x, y) => dc.some(([dx, dy]) => dx === x && dy === y);
-      for (let x = f.x; x < f.x + f.w; x++) for (const y of [f.y, f.y + f.h - 1]) if (!isDoor(x, y) && hsh(x, y, 4) < .7) putV('wall_lo', x, y, 0, {why: 'structure'});
-      for (let y = f.y + 1; y < f.y + f.h - 1; y++) for (const x of [f.x, f.x + f.w - 1]) if (!isDoor(x, y) && hsh(x, y, 4) < .7) putV('wall_lo', x, y, 4, {why: 'structure'});
+      for (let x = f.x; x < f.x + f.w; x++) for (const y of [f.y, f.y + f.h - 1]) if (!isDoor(x, y) && hsh(x, y, 4) < .7) putV('wall_lo', x, y, lowV(x, y, false, true), {why: 'structure'});
+      for (let y = f.y + 1; y < f.y + f.h - 1; y++) for (const x of [f.x, f.x + f.w - 1]) if (!isDoor(x, y) && hsh(x, y, 4) < .7) putV('wall_lo', x, y, lowV(x, y, true, true), {why: 'structure'});
       for (const [fx, fy] of [[.2, .3], [.7, .7]]) put('f_rubble', b.x + Math.floor(b.w*fx), b.y + Math.floor(b.h*fy));
       for (const [fx, fy] of [[.4, .3], [.6, .6], [.25, .55], [.75, .2]]) decals.push({c: b.x + Math.floor(b.w*fx), r: b.y + Math.floor(b.h*fy), type: hsh(fx*10, fy*10, 5) < .5 ? 'd_crack' : 'd_moss'});
       for (const [x, y, sx, sy] of dc) K(x + sx, y + sy);
@@ -150,10 +158,10 @@ export function buildHall(g, opts){
       for (let x = f.x; x < f.x + 10; x++) wallAt(x, f.y, 2);
       for (let y = f.y; y < f.y + 8; y++) wallAt(f.x, y, 2);
       const dc = doorCells(f, true), isDoor = (x, y) => dc.some(([dx, dy]) => dx === x && dy === y);
-      for (let x = f.x + 10; x < f.x + f.w; x++) if (hsh(x, f.y, 6) < .7) putV('wall_lo', x, f.y, 0, {why: 'structure'});
-      for (let x = f.x; x < f.x + f.w; x++) if (!isDoor(x, f.y + f.h - 1) && hsh(x, f.y + f.h - 1, 6) < .6) putV('wall_lo', x, f.y + f.h - 1, 0, {why: 'structure'});
-      for (let y = f.y + 8; y < f.y + f.h - 1; y++) if (hsh(f.x, y, 6) < .7) putV('wall_lo', f.x, y, 4, {why: 'structure'});
-      for (let y = f.y + 1; y < f.y + f.h - 1; y++) if (hsh(f.x + f.w - 1, y, 6) < .65) putV('wall_lo', f.x + f.w - 1, y, 4, {why: 'structure'});
+      for (let x = f.x + 10; x < f.x + f.w; x++) if (hsh(x, f.y, 6) < .7) putV('wall_lo', x, f.y, lowV(x, f.y, false, true), {why: 'structure'});
+      for (let x = f.x; x < f.x + f.w; x++) if (!isDoor(x, f.y + f.h - 1) && hsh(x, f.y + f.h - 1, 6) < .6) putV('wall_lo', x, f.y + f.h - 1, lowV(x, f.y + f.h - 1, false, true), {why: 'structure'});
+      for (let y = f.y + 8; y < f.y + f.h - 1; y++) if (hsh(f.x, y, 6) < .7) putV('wall_lo', f.x, y, lowV(f.x, y, true, true), {why: 'structure'});
+      for (let y = f.y + 1; y < f.y + f.h - 1; y++) if (hsh(f.x + f.w - 1, y, 6) < .65) putV('wall_lo', f.x + f.w - 1, y, lowV(f.x + f.w - 1, y, true, true), {why: 'structure'});
       for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (hsh(x, y, 7) < .35) fk[at(x, y)] = FK.grass;
       for (const [x, y, sx, sy] of dc){ K(x + sx, y + sy); }
       // the founders' camp in the corner: a fire, bedrolls round it, firewood and a bucket
@@ -243,7 +251,8 @@ export function buildHall(g, opts){
   // ---------------- the low wall round the estate: broken in the ruin, patched at rank E, whole from rank D, posts at C
   const broken = [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
   const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (r >= 6 && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
-    if (hsh(x, y, 11) < broken){ if (hsh(x, y, 12) < .2) put('f_rubble', x, y); return; } putV(r >= 3 && (x - WALL_RING.x) % 8 === 0 && (y === WALL_RING.y || y === gy) ? 'wall_post' : 'wall_lo', x, y, v, {why: 'structure'}); };
+    if (hsh(x, y, 11) < broken){ if (hsh(x, y, 12) < .2) put('f_rubble', x, y); return; } const post = r >= 3 && (x - WALL_RING.x) % 8 === 0 && (y === WALL_RING.y || y === gy);
+    putV(post ? 'wall_post' : 'wall_lo', x, y, post ? v : lowV(x, y, v === 4, r === 0 || r === 1 && hsh(x, y, 16) < .45), {why: 'structure'}); };
   for (let x = WALL_RING.x; x < WALL_RING.x + WALL_RING.w; x++){ wallSeg(x, WALL_RING.y, 0); wallSeg(x, gy, 0); }
   for (let y = WALL_RING.y + 1; y < gy; y++){ wallSeg(WALL_RING.x, y, 4); wallSeg(WALL_RING.x + WALL_RING.w - 1, y, 4); }
   // ---------------- an estate going back to the wild: fallen stones, moss and weeds about the grounds, less with each rank

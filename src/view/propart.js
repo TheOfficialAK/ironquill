@@ -57,7 +57,15 @@ const MAT = {
   bark: {r: R5('#8e6e56', '#725640', '#5a4230', '#423022', '#2a1c12'), tex: 'grain'}, clay: {r: R5('#f2ac7c', '#da8c5e', '#bc6e46', '#925232', '#62341e')},
   char: {r: R5('#7e6452', '#624c3c', '#4a382c', '#33261e', '#1e1610'), tex: 'grain'}, ember: {r: R5('#ffd27a', '#ff9a3a', '#e8602a', '#b03a18', '#6a2010'), glow: 1},
   ash: {r: R5('#8a847c', '#77716a', '#625d57', '#4f4a45', '#3c3835')},
-  fish: {r: R5('#eef4f8', '#c8d6e0', '#9eb2c2', '#788ea0', '#4e6274')}, steel: {r: R5('#e6eaf2', '#c0c6d2', '#969cab', '#6e7482', '#484c58')}};
+  fish: {r: R5('#eef4f8', '#c8d6e0', '#9eb2c2', '#788ea0', '#4e6274')}, steel: {r: R5('#e6eaf2', '#c0c6d2', '#969cab', '#6e7482', '#484c58')},
+  // the polish sweep (30 Oct): old dry stone in the tones of the ruined hall walls (tools/art/hallart.py RCORE), each stone
+  // its own; the mortar and rubble core between them; moss; a weathered limestone for statues; fallen petals; a dark
+  // gnarled bark for the orchard's and the blossom's trees
+  rstone: {r: R5('#e4dac2', '#d4c8ac', '#b8ab8e', '#998c70', '#74684f'), tex: 'rough'}, rstone2: {r: R5('#dcd2b8', '#ccc0a2', '#ad9f82', '#8e8166', '#6a5f48'), tex: 'rough'},
+  rstone3: {r: R5('#d6ccb2', '#c4b89c', '#a69a7e', '#877a60', '#645a44'), tex: 'rough'}, rnew: {r: R5('#f0e8d6', '#e2d8c0', '#c8bca2', '#a89c82', '#80765e'), tex: 'rough'},
+  mortar: {r: R5('#b0a286', '#9c8e72', '#867a60', '#6e634e', '#524a3a'), tex: 'soil'}, moss: {r: R5('#94b45c', '#7a9a4a', '#5a7a36', '#44602a', '#30461e'), tex: 'leaf'},
+  lime: {r: R5('#eee8da', '#dcd4c2', '#c2b8a2', '#a09682', '#746c5c'), tex: 'rough'}, petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
+  gnarl: {r: R5('#8a7262', '#6e5a4a', '#584638', '#42342a', '#2a201a'), tex: 'grain'}};
 const FLOWERS = ['#f25a6a', '#f2d266', '#ffffff', '#e86aa8', '#9a6ae8', '#f29a4a', '#6ab0f2'].map(hexRGB);
 
 /* ------------------------------------------------------------------ the solids (x, y in tiles, z in pixels) */
@@ -170,6 +178,7 @@ function texIdx(m, x, y, z, n, i, sd){
     case 'brick': { const c = Math.floor(z/3), u = (x + y)*16 + (c & 1)*3; return z % 3 < .8 || u % 6 < .8 ? i + 1 : i; }
     case 'water': { const k = hh(Math.floor(x*16/3), Math.floor(y*16), 7); return k < .08 ? 0 : k < .3 ? Math.max(1, i - 1) : i; }
     case 'dapple': return hh(Math.floor(x*16/2), Math.floor(z/2), sd) < .25 ? i + 1 : i;
+    case 'rough': { const k = hh(Math.floor((x + y)*16/1.5), Math.floor(z/1.5) + Math.floor((x - y)*16/1.5)*13, sd + 3); return k < .08 ? i + 1 : k > .95 ? Math.max(0, i - 1) : i; }      // weathered stone: pits and a lighter grain
     case 'birch': { const k = hh(Math.floor((x - y)*16/1.5), Math.floor(z/1.4), sd); return k < .2 ? Math.min(4, i + 3) : k < .3 ? i + 1 : i; }
   }
   return i;
@@ -389,6 +398,45 @@ function crown(cx, cy, z, R, Rz, n, m, sd, out, o){ o = o || {};
   const t = R*.44; out.push(ell(cx + (hh(9, sd, 5) - .5)*R*.3, cy + (hh(9, sd, 6) - .5)*R*.3, z + Rz*.62, t, t, t*K*(o.flat || .8), m, o.dots ? {dots: o.dots} : null)); }
 /* leaves or petals fallen round a tree: flat flecks on the ground */
 function fallen(cx, cy, R, m, sd, n, out){ for (let k = 0; k < n; k++){ const a = hh(k, sd, 7)*Math.PI*2, rr = R*(.3 + .6*hh(k, sd, 8)); out.push(ell(cx + Math.cos(a)*rr, cy + Math.sin(a)*rr, 0, .07, .05, .7, m, {noShadow: true, noLine: true})); } }
+/* a low stone wall a tile long along x (the polish sweep, 30 Oct): stones laid in courses on their mortar and rubble
+   core, each stone its own length and tone with the joints showing between, moss up from the foot and grass at it.
+   look & 15: 0-7 whole (a town's garden or churchyard wall; the Guild Quarter's estate wall mended): a neat coping
+   along the top; look % 4: 0 as built, 1 patched with new stones, 2 mossy, 3 ivy up its face. 8-15 broken (an old
+   foundation's wall, the estate's wall in the ruin): the top broken down unevenly, a stone gone from the face here and
+   there, moss over the top, grass and weeds rooted in it, a stone or two fallen out on the grass, as the ruined hall
+   walls are drawn (tools/art/hallart.py worn). A broken wall's height at each end is the look's (bit 1 the start, bit 2
+   the end: two courses or three) and bit 4 a dip in its middle, so src/sim/hallgrid.js, choosing each cell's ends from
+   the cell boundaries it shares, lays a run that rises and falls along its length as one wall gone to ruin */
+const WALL = {y0: .3, y1: .7}, STONES = ['rstone', 'rstone2', 'rstone3', 'rstone', 'rstone2'];
+const smooth = t => t*t*(3 - 2*t);
+function lowWall(look, s){ look &= 15; const ruin = look >= 8, k = look & 7, h = (a, b) => hh(a, b, 300 + look);
+  const L = k & 1 ? 3.3 : 2.2, R = k & 2 ? 3.3 : 2.2, dip = k & 4, xs = .25 + h(7, 7)*.5;
+  const prof = !ruin ? () => 3 : x => L + (R - L)*smooth(x) - (dip ? 1.25*Math.exp(-(((x - .5)/.16)**2)) : 0) + (L + R < 5 && !dip ? 1.1*Math.exp(-(((x - xs)/.12)**2)) : 0);
+  const mos = ruin ? [.1, .03, 0, 0] : k % 4 === 2 ? [.18, .07, 0, 0] : [.06, 0, 0, 0], CH = 4, top = [];
+  s.push(ell(.5, .5, 0, .5, .3, ruin || k % 4 === 2 ? 1.6 : 1.1, 'turf', {noShadow: true, noLine: true}));               // the grass grown up at its foot
+  for (let c = 0; c < 4; c++){ const z0 = c ? c*CH + .9 : 0, z1 = (c + 1)*CH; let x = c % 2 ? -(.12 + h(c, 9)*.1) : 0, i = 0, run = null;
+    const core = () => { if (run) s.push(box(run[0], WALL.y0 + .035, Math.max(0, z0 - 1), run[1], WALL.y1 - .035, z1 - .4, 'mortar', {noLine: true})); run = null; };
+    while (x < 1 - 1e-6){ const len = .26 + .16*h(c, i), a = Math.max(0, x), b = Math.min(1, x + len), mid = (a + b)/2, n = prof(mid) + (ruin && c >= 2 ? (h(c, i + 40) - .5)*.6 : 0); x += len; i++;
+      if (b - a < .05 || n < c + 1){ core(); continue; }
+      const ga = a > 0 || c % 2 === 0 ? .022 : 0, gb = b < 1 || c % 2 === 0 ? .022 : 0, last = ruin && n < c + 2, hole = ruin && !last && c === 1 && h(c, i + 70) < .1;
+      const m = !ruin && k % 4 === 1 && h(c, i + 90) < .3 ? 'rnew' : STONES[Math.floor(h(c, i + 20)*5)], j0 = h(c, i + 30)*.02, j1 = h(c, i + 50)*.02;
+      const zt = z1 - (last ? h(c, i + 60)*1.1 : 0), dt = mos[c] || last ? {dots: ['moss', Math.max(mos[c], last ? .1 : 0)]} : null;
+      if (hole) s.push(box(a + ga, WALL.y0 - j0 + .08, z0, b - gb, WALL.y1 - .1, zt, 'mortar'));                                // a stone gone from the face
+      else s.push(box(a + ga, WALL.y0 - j0, z0, b - gb, WALL.y1 + j1, zt, m, dt));
+      if (!run) run = [a, b]; else run[1] = b;
+      if (last) top.push([mid, zt, b - a]); }
+    core(); }
+  if (!ruin){ for (let q = 0; q < 2; q++){ const a = q*.5 + .016, b = q*.5 + .484, m = k % 4 === 1 && q ? 'rnew' : 'rstone';      // the coping: slabs over the top, weathered round
+      s.push(box(a - .016, .27, 12, b + .016, .73, 13.6, m, k % 4 === 2 ? {dots: ['moss', .12]} : null), box(a, .32, 13.6, b, .68, 14.6, m)); }
+    if (k % 4 === 3) for (let i = 0; i < 9; i++){ const x = .08 + h(i, 111)*.84, z = 1 + h(i, 112)*9; s.push(ell(x, WALL.y1 + .03, z, .07, .025, 1.6 + h(i, 113), i % 3 ? 'hedge' : 'yew', {noLine: i % 2 === 1})); } }
+  // grass and weeds at the foot, and (broken) rooted in the top; a stone or two fallen out of it lying on the grass
+  for (let i = 0, n = ruin ? 3 : 2; i < n; i++){ const x = .1 + h(i, 121)*.8, y = h(i, 122) < .6 ? WALL.y1 + .06 : WALL.y0 - .06, l = 2.5 + h(i, 123)*2.5;
+    s.push(rod([x, y, 0], [x + (h(i, 124) - .5)*.08, y + (y > .5 ? .05 : -.05), l], .5, i % 2 ? 'hedge' : 'moss', {noLine: true})); }
+  if (ruin){ top.forEach(([x, z, w], i) => { const q = h(i, 131); if (q < .3) s.push(rod([x - w*.2, .5, z], [x - w*.2 + (h(i, 132) - .5)*.06, .5 + (h(i, 133) - .5)*.1, z + 2 + h(i, 134)*3], .5, 'hedge', {noLine: true}));
+      else if (q < .55) s.push(ell(x, .5, z + .4, w*.3, .1, 1, 'moss', {noLine: true})); });
+    for (let i = 0, nr = dip ? 2 : 1; i < nr; i++){ const a = h(i, 141)*Math.PI, x = .2 + h(i, 142)*.6, y = h(i, 143) < .7 ? .84 + h(i, 144)*.06 : .1 + h(i, 144)*.06, hu = (.08 + h(i, 145)*.04)*K, hv = (.05 + h(i, 146)*.02)*K, hw = 1.3 + h(i, 147)*.5;
+      s.push(obox([x, y, hw - .3], [Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], hu, hv, hw, STONES[i % 3], {dots: ['moss', .15]})); } }
+  return s; }
 /* a barrel standing (iron hoops, a lid) */
 function barrel(x, y, z, r, h, out, m){ out.push(cone(x, y, r*.9, r, z, z + h/2, m || 'oak'), cone(x, y, r, r*.9, z + h/2, z + h, m || 'oak'), cyl(x, y, r*1.02, z + h*.18, z + h*.18 + 1.2, 'iron', {noLine: true}), cyl(x, y, r*1.02, z + h*.78, z + h*.78 + 1.2, 'iron', {noLine: true}), cyl(x, y, r*.86, z + h, z + h + .6, 'wood', {noLine: true})); }
 /* a crate (planks, a darker frame) */
@@ -446,6 +494,32 @@ function figure(c, cy, z, H, kind, m, out){ const u = H/31;
   if (kind === 1){ out.push(cone(c, cy, .3*u, .18*u, z, z + 20*u, m), ell(c, cy, z + 21*u, .2*u, .16*u, 3.6*u, m), sph(c, cy, z + 25*u, 3.2*u, m), cone(c, cy, .12*u, .04*u, z + 27*u, z + 30*u, m), rod([c + .12*u, cy + .1*u, z + 18*u], [c + .2*u, cy + .2*u, z + 15*u], 1.6*u, m), box(c + .12*u, cy + .14*u, z + 13*u, c + .28*u, cy + .3*u, z + 17*u, m === 'marble' ? 'stone' : 'oak')); return; }
   if (kind === 2){ out.push(cone(c, cy, .34*u, .16*u, z, z + 22*u, m), ell(c, cy, z + 22*u, .18*u, .14*u, 3*u, m), sph(c, cy, z + 27*u, 3.2*u, m), cone(c, cy, .12*u, .14*u, z + 29*u, z + 32*u, 'gold'), rod([c + .14*u, cy, z + 18*u], [c + .24*u, cy + .1*u, z + 21*u], 1.5*u, m), sph(c + .26*u, cy + .12*u, z + 23*u, 2*u, 'gold')); return; }
   out.push(cone(c, cy, .2*u, .12*u, z, z + 18*u, m), ell(c, cy, z + 19*u, .16*u, .12*u, 4*u, m), sph(c, cy, z + 25*u, 3*u, m), rod([c + .1*u, cy, z + 20*u], [c + .22*u, cy + .06*u, z + 24*u], 1.3*u, m), cone(c + .26*u, cy + .1*u, .1*u, .06*u, z + 22*u, z + 27*u, m)); }
+/* a statue's figure on its plinth (statue_small, the polish sweep): life-size (a man is 29 px), facing +y, in
+   weathered limestone; kind 0 a knight in armour, both hands on the pommel of his sword stood point down before him,
+   pauldrons, a crested helm, a cloak down his back; kind 1 a hooded saint in a robe that falls in folds, a staff in
+   one hand and a book held to the chest in the other. Each reads from every side: a shape at the front, a shape behind */
+function statueFig(c, cy, z, kind, out){ const m = 'lime';
+  if (kind === 0){
+    for (const sx of [-1, 1]) out.push(box(c + sx*.075 - .045, cy - .03, z, c + sx*.075 + .045, cy + .1, z + 2.2, m), rod([c + sx*.075, cy + .02, z + 1.6], [c + sx*.07, cy, z + 11.5], 2.1, m));      // sabatons, greaves and thighs
+    out.push(cone(c, cy, .15, .125, z + 7.5, z + 13.5, m), cyl(c, cy, .13, z + 12.6, z + 13.8, m), ell(c, cy, z + 18, .15, .11, 5.6, m));          // the tabard's skirt, the belt, the breastplate
+    out.push(ell(c, cy - .09, z + 12.5, .17, .05, 10.5, m), ell(c, cy - .05, z + 21.5, .17, .08, 2.2, m));                                        // the cloak down his back, over the shoulders
+    for (const sx of [-1, 1]){ out.push(ell(c + sx*.14, cy, z + 21.2, .1, .1, 2.2, m), rod([c + sx*.16, cy + .01, z + 20.5], [c + sx*.14, cy + .09, z + 16], 1.5, m), rod([c + sx*.14, cy + .09, z + 16], [c + sx*.04, cy + .17, z + 14.8], 1.3, m), sph(c + sx*.035, cy + .17, z + 14.7, 1.35, m)); }
+    out.push(cyl(c, cy, .055, z + 22.5, z + 24, m), ell(c, cy, z + 26, .1, .1, 3.2, m), rod([c, cy - .08, z + 27.4], [c, cy + .05, z + 29.4], .8, m));   // the helm and its crest
+    out.push(box(c - .022, cy + .158, z + .4, c + .022, cy + .182, z + 12.2, m), box(c - .09, cy + .152, z + 12.2, c + .09, cy + .188, z + 13.3, m), cyl(c, cy + .17, .022, z + 13.3, z + 15.6, m), sph(c, cy + .17, z + 16.1, 1.1, m));   // the sword
+    return; }
+  out.push(cone(c, cy, .17, .14, z + 1, z + 15, m), ell(c, cy, z + 1.4, .185, .17, 1.6, m), ell(c, cy, z + 18, .14, .105, 5, m));                    // the robe, its hem on the plinth, the body
+  for (let k = 0; k < 6; k++){ const a = (k + .5)/6*Math.PI*2; out.push(rod([c + Math.cos(a)*.17, cy + Math.sin(a)*.16, z + 1], [c + Math.cos(a)*.14, cy + Math.sin(a)*.13, z + 14.5], .8, m, {noLine: true})); }   // its folds
+  out.push(ell(c, cy, z + 21, .185, .125, 2.3, m), cyl(c, cy, .05, z + 22, z + 23.6, m), sph(c, cy + .015, z + 25.4, 2.6, m), ell(c, cy - .04, z + 25.8, .115, .1, 3.2, m));   // the mantle, the neck, the face, the hood behind it
+  out.push(rod([c + .15, cy, z + 21], [c + .25, cy + .05, z + 18.5], 1.3, m), sph(c + .25, cy + .05, z + 18.5, 1.3, m), rod([c + .25, cy + .05, z], [c + .25, cy + .05, z + 32.5], .8, m), rod([c + .25, cy + .05, z + 32.5], [c + .2, cy + .05, z + 34], .7, m));   // the staff in the right hand, its crook
+  out.push(rod([c - .15, cy, z + 21], [c - .07, cy + .15, z + 17.4], 1.3, m), box(c - .13, cy + .14, z + 16.2, c + .04, cy + .22, z + 17.6, m), sph(c - .04, cy + .17, z + 17.8, 1.1, m)); }   // the book held out open before it
+/* solids widened (or narrowed) by f across the ground about (cx, cy) tiles, heights unchanged */
+function scaleXY(S, f, cx, cy){ const X = cx*K, Y = cy*K; return S.map(q => { const t = Object.assign({}, q), b = q.bb; t.bb = [cx + (b[0] - cx)*f, cy + (b[1] - cy)*f, b[2], cx + (b[3] - cx)*f, cy + (b[4] - cy)*f, b[5]];
+  if (q.k === 'poly') t.pl = q.pl.map(([a, b2, c, d]) => { const na = a/f, nb = b2/f, dd = d - a*X - b2*Y + na*X + nb*Y, l = Math.hypot(na, nb, c); return [na/l, nb/l, c/l, dd/l]; });
+  else if (q.k === 'cone'){ t.cx = X + (q.cx - X)*f; t.cy = Y + (q.cy - Y)*f; t.r0 = q.r0*f; t.r1 = q.r1*f; }
+  else if (q.k === 'ell'){ t.c = [X + (q.c[0] - X)*f, Y + (q.c[1] - Y)*f, q.c[2]]; t.r = [q.r[0]*f, q.r[1]*f, q.r[2]]; }
+  else if (q.k === 'rod'){ const P = [X + (q.p[0] - X)*f, Y + (q.p[1] - Y)*f, q.p[2]], E = [q.p[0] + q.a[0]*q.L, q.p[1] + q.a[1]*q.L, q.p[2] + q.a[2]*q.L], Q = [X + (E[0] - X)*f, Y + (E[1] - Y)*f, E[2]], D = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], L = Math.hypot(...D);
+    t.p = P; t.L = L; t.a = D.map(v => v/L); t.r = q.r*Math.sqrt(f); }
+  if (q.cut) t.cut = scaleXY(q.cut, f, cx, cy); return t; }); }
 /* every model: (variant, seed) -> {w, h, solids, jets?, chim?} (footprint in tiles) */
 export const MODELS = {
   // the grand fountain of a capital's square (6x6, 30 Oct: grander, "a realistic sense of grandeur"): a wide octagonal
@@ -499,9 +573,14 @@ export const MODELS = {
     s.push(box(.7, 1.585, 12, 1.3, 1.6, 21, 'stone', {noLine: true}), box(1.585, .7, 12, 1.6, 1.3, 21, 'stone', {noLine: true}));
     figure(c, c, 31, 36, v % 3, m, s);
     return {w: 2, h: 2, solids: s}; },
-  // a statue on a pedestal (1x1): a life-size figure on a plinth to a man's chest, so it stands over the passers-by
-  statue_small: (v) => { const s = [], c = .5; s.push(box(.14, .14, 0, .86, .86, 2.4, 'stone'), box(.2, .2, 2.4, .8, .8, 15, 'pale'), box(.16, .16, 15, .84, .84, 17, 'stone'));
-    figure(c, c, 17, 30, v % 2 ? 1 : 2, 'marble', s);
+  // a statue on a pedestal (1x1, redrawn in the polish sweep, 30 Oct): a life-size figure in weathered limestone on a
+  // moulded plinth to a man's chest, so it stands over the passers-by: an armoured knight resting on his sword, cloak
+  // down his back (v even), or a hooded saint with a staff and a book (v odd); lichen on the plinth, grass at its foot
+  statue_small: (v) => { const s = [], c = .5;
+    s.push(ell(c, c, 0, .46, .46, 1.2, 'turf', {noShadow: true, noLine: true}), box(.1, .1, 0, .9, .9, 2.2, 'rstone2', {dots: ['moss', .12]}), box(.15, .15, 2.2, .85, .85, 3.6, 'lime', {dots: ['moss', .06]}),
+      box(.21, .21, 3.6, .79, .79, 13, 'lime', {dots: ['moss', .025]}), box(.18, .18, 13, .82, .82, 14.2, 'lime'), box(.15, .15, 14.2, .85, .85, 15.6, 'lime'), box(.2, .2, 15.6, .8, .8, 17, 'lime'));
+    s.push(box(.32, .786, 6, .68, .794, 10.6, 'rstone3', {noLine: true}), box(.786, .32, 6, .794, .68, 10.6, 'rstone3', {noLine: true}));      // the inscribed panels
+    const f = []; statueFig(c, c, 17, v % 2, f); s.push(...scaleXY(f, 1.4, c, c));          // the figure broadened to a man's build on its plinth
     return {w: 1, h: 1, solids: s}; },
   // carts, standing: rot turns them along y
   // a costermonger's handcart (1x1): two wheels, a boarded bed at the hip, handles out behind; goods by v % 4
@@ -564,7 +643,7 @@ export const MODELS = {
   // hedges and walls, a tile at a time, along u (x) or v (y)
   hedge: (v) => { const s = [], r = v >= 4; for (const t of [.25, .75]) s.push(ell(t, .5, 7, .34, .3, 7, 'hedge')); s.push(box(.05, .26, 0, .95, .74, 7, 'hedge')); return {w: 1, h: 1, solids: turn(s, r)}; },
   hedgetall: (v) => { const s = [], r = v >= 4; s.push(box(.02, .22, 0, .98, .78, 16, 'hedge'), ell(.5, .5, 16, .5, .28, 4, 'hedge')); return {w: 1, h: 1, solids: turn(s, r)}; },
-  wall_lo: (v) => { const s = [box(0, .32, 0, 1, .68, 10, 'stone'), box(-.02, .28, 10, 1.02, .72, 12.4, 'pale')]; return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
+  wall_lo: (v) => ({w: 1, h: 1, solids: lowWall(v, [])}),          // whole or broken by its look (lowWall); its turn from the variant (art)
   wall_post: () => ({w: 1, h: 1, solids: [box(.28, .28, 0, .72, .72, 15, 'stone'), box(.24, .24, 15, .76, .76, 17.5, 'pale'), sph(.5, .5, 20, 2.6, 'pale')]}),
   fence: (v) => { const s = [], r = v >= 4; for (const x of [.1, .9]) s.push(box(x - .05, .45, 0, x + .05, .55, 11, 'grey')); s.push(box(0, .47, 4, 1, .53, 5.5, 'grey', {noLine: true}), box(0, .47, 8, 1, .53, 9.5, 'grey', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },
   paling: (v) => { const s = [], r = v >= 4; for (let x = .06; x < 1; x += .16) s.push(box(x - .04, .46, 0, x + .04, .54, 10 + (x * 10 % 2), 'wood', {noLine: true})); s.push(box(0, .44, 6, 1, .46, 7.5, 'oak', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },
@@ -581,7 +660,21 @@ export const MODELS = {
     else s.push(box(.36, .2, 0, .64, .28, 9, 'dark'), ell(.5, .6, 0, .2, .3, 3.5, 'earth'));
     return {w: 1, h: 1, solids: s}; },
   yew: (v) => ({w: 1, h: 1, solids: [cyl(.5, .5, .1, 0, 8, 'oak'), ell(.5, .5, 18, .42, .42, 14, 'yew'), ell(.5, .5, 30, .3, .3, 10, 'yew'), ell(.5, .5, 39, .16, .16, 6, 'yew')]}),
-  fruittree: (v) => { const bl = v % 4 === 3; return {w: 1, h: 1, solids: [rod([.5, .5, 0], [.5, .5, 20], 2.2, 'oak'), rod([.5, .5, 14], [.3, .45, 24], 1.5, 'oak'), rod([.5, .5, 16], [.68, .56, 25], 1.3, 'oak'), ell(.5, .5, 30.5, .47, .47, 13, bl ? 'blossom' : 'leaf', {dots: bl ? null : [v % 2 ? 'apple' : 'ochre', .1]})]}; },
+  // an orchard tree (redrawn in the polish sweep, 30 Oct): a short gnarled trunk that splits low into crooked boughs,
+  // a wide low crown of clumps with apples (v odd) or pears (v even) among the leaves and hanging under them, windfalls
+  // in the grass; in blossom (v % 4 = 3) with its petals fallen
+  fruittree: (v, sd) => { const s = [], c = .5, k4 = v % 4, bl = k4 === 3, m = bl ? 'blossom' : 'leaf', fr = v % 2 ? 'apple' : 'ochre', h = (a, b) => hh(a, b, 400 + k4), d = bl ? null : [fr, .07];
+    s.push(ell(c, c, 0, .44, .44, 1, 'turf', {noShadow: true, noLine: true}), ell(c, c, .6, .13, .11, 1.8, 'gnarl'));
+    const t1 = [c + (h(1, 1) - .5)*.08, c + (h(1, 2) - .5)*.08, 5], t2 = [c + (h(2, 1) - .5)*.06, c + (h(2, 2) - .5)*.06, 9];
+    s.push(rod([c, c, 0], t1, 2.7, 'gnarl'), rod(t1, t2, 2.4, 'gnarl'), ell(t1[0] + .05, t1[1] + .04, 6, .05, .04, 1.4, 'gnarl'));                  // the trunk, a burr on it
+    const n = 5; for (let k = 0; k < n; k++){ const a = (k + .2 + h(k, 3)*.6)/n*Math.PI*2, r = .34 + h(k, 4)*.08, bz = 18 + h(k, 5)*4, mid = [c + Math.cos(a)*.17, c + Math.sin(a)*.17, 12 + h(k, 6)*2], tip = [c + Math.cos(a)*r, c + Math.sin(a)*r, bz];
+      s.push(rod(t2, mid, 1.8, 'gnarl'), rod(mid, tip, 1.2, 'gnarl'));
+      crown(tip[0], tip[1], bz + 5, .28, 6, 4, m, sd + k*17, s, {flat: .7, dots: d});
+      if (!bl) for (let j = 0; j < 2; j++) s.push(sph(tip[0] + (h(k, 7 + j) - .5)*.2, tip[1] + (h(k, 9 + j) - .5)*.2, bz - .5 - j*1.5, 1.3, fr)); }      // fruit hanging under the leaves
+    crown(c, c, 32, .38, 7, 6, m, sd + 91, s, {flat: .7, dots: d});
+    if (bl) fallen(c, c, .6, 'petal', sd, 12, s);
+    else for (let k = 0; k < 4; k++){ const a = h(k, 20)*Math.PI*2, r = .2 + h(k, 21)*.24; s.push(sph(c + Math.cos(a)*r, c + Math.sin(a)*r, 1.1, 1.15, fr, {noShadow: true})); }      // windfalls
+    return {w: 1, h: 1, solids: s}; },
   flowerbed: (v) => { const s = [box(.06, .06, 0, .94, .94, 3, v % 2 ? 'stone' : 'oak', {cut: [box(.14, .14, 2, .86, .86, 9, 'stone')]}), box(.12, .12, 0, .88, .88, 3.4, 'flowers', {noShadow: true, noLine: true})];
     for (let k = 0; k < 6; k++){ const x = .22 + hh(k, v, 1)*.56, y = .22 + hh(k, v, 2)*.56; s.push(sph(x, y, 5, 1.8, 'flowers', {noLine: true})); }
     return {w: 1, h: 1, solids: s}; },
@@ -663,12 +756,20 @@ export const MODELS = {
     crown(c, c, 31, .56, 12, 6, m, sd, s, {dots: [['rust', 'goldleaf', 'autumn'][v % 3], .07]});
     fallen(c, c, .55, m, sd, 10, s);
     return {w: 1, h: 1, solids: s}; },
-  // a blossom tree in spring: a crooked dark trunk, spreading boughs, pink (v even) or white (v odd) flowers
-  blossomtree: (v, sd) => { const s = [], c = .5, m = v % 2 ? 'wblossom' : 'blossom';
-    s.push(rod([c, c, 0], [c + .06, c + .03, 10], 2.6, 'bark'), rod([c + .06, c + .03, 10], [c - .01, c, 18], 2.2, 'bark'));
-    for (let k = 0; k < 3; k++){ const a = k*2.2 + .8; s.push(rod([c, c, 16], [c + Math.cos(a)*.32, c + Math.sin(a)*.32, 25 + k], 1.3, 'bark')); }
-    crown(c, c, 28, .6, 10, 7, m, sd, s, {flat: .62, dots: ['leaf', .05]});
-    fallen(c, c, .6, m, sd, 12, s);
+  // a blossom tree in spring (redrawn in the polish sweep, 30 Oct, as the oaks and birches are): a flared foot, a
+  // crooked dark trunk that forks into two leaders, boughs out to a layered crown of blossom in clumps (a clump at each
+  // bough's end, one over the top), the new leaves showing among the flowers; pink (v even) or white (v odd); petals
+  // fallen in the grass beneath
+  blossomtree: (v, sd) => { const s = [], c = .5, m = v % 2 ? 'wblossom' : 'blossom', h = (a, b) => hh(a, b, 500 + v % 2);
+    for (let k = 0; k < 3; k++){ const a = k*2.1 + .5; s.push(ell(c + Math.cos(a)*.08, c + Math.sin(a)*.08, .8, .08, .08, 1.8, 'bark')); }
+    s.push(cone(c, c, .1, .08, 0, 7, 'bark'));
+    const L = [[c + .12, c + .05, 14], [c - .1, c - .06, 15]];
+    s.push(rod([c, c, 6], L[0], 2.1, 'bark'), rod([c, c, 6], L[1], 2, 'bark'));
+    const tips = []; for (let k = 0; k < 6; k++){ const a = (k + h(k, 1)*.5)/6*Math.PI*2, r = .36 + h(k, 2)*.14, z = 19 + h(k, 3)*6, from = L[k % 2], tip = [c + Math.cos(a)*r, c + Math.sin(a)*r, z];
+      s.push(rod(from, tip, 1.2, 'bark'), rod(tip, [tip[0] + Math.cos(a)*.08, tip[1] + Math.sin(a)*.08, z + 2.5], .6, 'bark', {noLine: true})); tips.push(tip); }
+    tips.forEach((t, k) => crown(t[0], t[1], t[2] + 3.5, .27 + h(k, 4)*.06, 5.5, 4, m, sd + k*7, s, {flat: .72, dots: [k % 2 ? 'leaf' : m === 'blossom' ? 'petal' : 'blossom', .06]}));
+    crown(c, c, 28, .36, 6.5, 6, m, sd + 50, s, {flat: .72, dots: ['leaf', .05]});
+    fallen(c, c, .9, 'petal', sd, 22, s);
     return {w: 1, h: 1, solids: s}; },
   // a fir: tiers of boughs; snow on them (v odd)
   fir: (v, sd) => { const s = [], c = .5, snow = v % 2 === 1, tall = (v >> 1) % 2;
