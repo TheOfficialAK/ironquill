@@ -68,6 +68,7 @@ const USE = {
   bakery: {st: [2, 2], sign: 'bread', chim: 2, awning: 1}, bank: {st: [2, 3], imp: 1, roof: 'hip', sign: 'coin', banner: 1, chim: 1}, store: {st: [2, 3], wide: 1}};
 
 /* the plan of a building (b: its footprint and doors from the layout; P: its place); seeded, so it never changes */
+export const USES = Object.keys(USE);
 export function makeSpec(b, P){
   const st = styleOf(P), u = USE[b.svc] || USE.home, seed = hashSeed('bld', P.id, b.x, b.y), h0 = n => ((seed >>> (n % 24)) ^ (seed * (n + 7))) >>> 0;
   const rf = k => (h0(k) % 1000) / 1000;

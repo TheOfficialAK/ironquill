@@ -1,0 +1,119 @@
+/* The World Builder engine's placer (iq-m5-034): the one kernel every view builds through. A placer is made over a
+   view's grid (a road scene, a dungeon floor, the hall, a town) and puts things on it by the catalogue
+   (src/world/catalogue.js): it checks the footprint (turned with its variant), the ground, the cells already taken,
+   the cells kept clear (doorways, walks, the road), reserved ground (a clearing, a set piece, a work site), spacing
+   from others of its kind and from other lights, no repeat side by side, and any check the caller adds (a room that
+   must stay walkable); and it says why when it refuses. Nothing skips the checks: a thing that must stand where
+   others may not names a reason from the rules (src/world/rules.js REASONS), which lifts only the checks it names.
+   It takes no random numbers of its own: the caller's stream (sim layouts) or a hash (views) chooses, so a layout
+   replays exactly. Every placement goes in a ledger the policing reads (tools/police/world.mjs). No DOM. */
+import { entry, blockOf, footOf, lightOf, isLow } from './catalogue.js';
+import { REASONS } from './rules.js';
+
+const FLOOR = 1;
+/* G: {W, H, tiles, used, block, props, objs, decals, deco, keep, road, res, open(i), view}
+   used/block/keep/road/res are per-cell arrays (keep may be a Set of cell indices); open(i) says the ground takes a
+   thing (default: a floor cell) */
+export function placer(G){
+  const W = G.W, H = G.H, at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
+  const kept = i => G.keep ? (G.keep.has ? G.keep.has(i) : !!G.keep[i]) : false;
+  const open = G.open || (i => G.tiles[i] === FLOOR);
+  const P = {G, at, why: null, ledger: [], refused: {}, lights: []};
+  const lift = o => { if (!o || !o.why) return null; const R = REASONS[o.why]; if (!R) throw new Error(`placer: no reason "${o.why}" in the rules`); return R.lifts; };
+  /* why (x, y) will not take id (variant v), or null when it will */
+  P.fits = (id, x, y, v, o) => {
+    o = o || {}; const L = lift(o) || [], [w, h] = o.foot || footOf(id, v), E = entry(id);
+    if (!E && !o.any) return 'unknown';
+    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0) return 'out';
+      if (!(o.water ? G.tiles[i] === 2 || (E && E.wet && open(i)) : open(i)) && !L.includes('ground')) return 'ground';
+      if (G.used && G.used[i] && !L.includes('taken')) return 'taken';
+      if (kept(i) && !L.includes('kept')) return 'kept';
+      if (G.road && G.road[i] && !o.road && !L.includes('road')) return 'road';
+      if (G.res && G.res[i] && G.res[i] !== o.into && !L.includes('reserved')) return 'reserved'; }
+    const sp = o.space != null ? o.space : E && E.space;
+    if (sp) for (const q of P.ledger) if (q.id === id && Math.hypot(q.x + q.w/2 - x - w/2, q.y + q.h/2 - y - h/2) < sp) return 'spacing';
+    if (o.lightGap && lightOf(id) != null) for (const [lx, ly] of P.lights) if (Math.hypot(lx - x - .5, ly - y - .5) < o.lightGap) return 'light spacing';
+    if (o.noRepeat || E && E.solo) for (const q of P.ledger) if (q.id === id && q.x <= x + w && x <= q.x + q.w && q.y <= y + h && y <= q.y + q.h) return 'repeat';
+    if (o.test){ const r = o.test(x, y, w, h); if (r) return r === true ? 'test' : r; }
+    return null; };
+  /* put id at (x, y): a sprite thing on its cell, a model on its footprint, a decal flat on the floor. Returns what was
+     placed, or null (P.why says why) */
+  P.put = (id, x, y, v, o) => {
+    o = o || {}; v = v | 0; const r = P.fits(id, x, y, v, o);
+    if (r){ P.why = r; P.refused[r] = (P.refused[r] || 0) + 1; return null; }
+    const E = entry(id) || {k: 'sprite'}, [w, h] = o.foot || footOf(id, v), cells = [];
+    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) cells.push(at(xx, yy));
+    let item;
+    if (E.k === 'model' || E.k === 'building' || E.k === 'set'){
+      item = {type: id, v, x, y, w, h}; const walk = o.walk || blockOf(id) === 'walk';
+      for (const i of cells){ if (G.used) G.used[i] = 1; if (!walk && G.block && !o.noBlock) G.block[i] = 1; }
+      if (isLow(id) && G.view !== 'city') item.low = true;
+      if (o.in) item.in = o.in; if (o.birds) item.birds = o.birds; if (o.cond) item.cond = o.cond;
+      if (G.objs) G.objs.push(item);
+    } else if (E.k === 'decal' || E.k === 'ground'){
+      item = o.dv == null ? {c: x, r: y, type: id} : {c: x, r: y, type: id, v: o.dv}; if (G.decals) G.decals.push(item);
+      P.ledger.push({id, x, y, v, w: 1, h: 1, k: 'decal'}); return item;
+    } else {
+      const i = cells[0]; item = {type: id, x: (o.fx != null ? o.fx : x + .5), y: (o.fy != null ? o.fy : y + .5)};
+      const solid = o.solid != null ? !!o.solid : blockOf(id) === 'solid';
+      if (solid){ item.solid = true; if (G.block && !o.noBlock) G.block[i] = 1; }
+      const L = o.light !== undefined ? o.light : lightOf(id); if (L != null && L !== false) item.light = L;
+      if (o.extra) Object.assign(item, o.extra);
+      if (G.used && !o.noUse) G.used[i] = 1; if (o.cond) item.cond = o.cond;
+      if (G.props) G.props.push(item);
+    }
+    if (item.light) P.lights.push([x + .5, y + .5]);
+    P.ledger.push({id, x, y, v, w, h, k: E.k, why: o.why || null, item});
+    return item; };
+  /* take a placed thing back out (a check after placing failed) */
+  P.undo = item => { const k = P.ledger.findIndex(q => q.item === item); if (k < 0) return; const q = P.ledger[k]; P.ledger.splice(k, 1);
+    const list = q.k === 'model' || q.k === 'building' || q.k === 'set' ? G.objs : G.props, j = list ? list.lastIndexOf(item) : -1; if (j >= 0) list.splice(j, 1);
+    for (let yy = q.y; yy < q.y + q.h; yy++) for (let xx = q.x; xx < q.x + q.w; xx++){ const i = at(xx, yy); if (G.used) G.used[i] = 0; if (G.block) G.block[i] = 0; }
+    if (item.light){ const li = P.lights.findIndex(([lx, ly]) => lx === q.x + .5 && ly === q.y + .5); if (li >= 0) P.lights.splice(li, 1); } };
+  /* the first cell within R of (x, y), nearest first, that takes id: for things that must stand by somewhere (a brazier
+     at a gate, a notice board on the green) but not on what is already there */
+  P.near = (id, x, y, v, o, R) => { const got = P.put(id, x, y, v, o); if (got) return got;
+    for (let rr = 1; rr <= (R || 2); rr++){ const ring = []; for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === rr) ring.push([dx, dy]);
+      ring.sort((a, b) => Math.hypot(...a) - Math.hypot(...b) || a[1] - b[1] || a[0] - b[0]);
+      for (const [dx, dy] of ring){ const q = P.put(id, x + dx, y + dy, v, o); if (q) return q; } }
+    return null; };
+  /* scatter over cells: pick(x, y) names what (or null), at density (a chance the caller's stream rolls) */
+  P.scatter = (cells, pick, density, roll, o) => { let n = 0; for (const [x, y] of cells){ if (roll() >= density) continue; const t = pick(x, y); if (t && P.put(t[0], x, y, t[1] || 0, o)) n++; } return n; };
+  /* along a line of cells, one every `gap` cells or more by distance (corners included), never closer to another of its
+     kind than the catalogue's spacing: lamps and avenue trees */
+  P.avenue = (cells, make, gap, o) => { let last = null, n = 0; for (const [x, y] of cells){ if (last && Math.hypot(x - last[0], y - last[1]) < gap) continue; const t = make(x, y); if (!t) continue; if (P.put(t[0], x, y, t[1] || 0, Object.assign({}, o, t[2]))){ last = [x, y]; n++; } } return n; };
+  /* round a rectangle (a hedge, a low wall, a fence), gaps left open; variant by side */
+  P.ring = (R, id, gaps, v0) => { const gap = (x, y) => gaps.some(([gx, gy]) => gx === x && gy === y);
+    const seg = (x, y, vert) => { if (!gap(x, y)) P.put(id, x, y, (vert ? 4 : 0) + (v0 || 0)); };
+    for (let x = R.x; x < R.x + R.w; x++){ seg(x, R.y, false); seg(x, R.y + R.h - 1, false); } for (let y = R.y + 1; y < R.y + R.h - 1; y++){ seg(R.x, y, true); seg(R.x + R.w - 1, y, true); } };
+  /* a stand of one kind of tree about a centre: the trees want their crowns clear of each other */
+  P.grove = (cx, cy, r, pick, roll, o) => { let n = 0; for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++){ if (Math.hypot(x - cx, y - cy) > r || roll() > .45) continue; const t = pick(x, y); if (t && P.put(t[0], x, y, t[1] || 0, Object.assign({space: 1.5}, o))) n++; } return n; };
+  /* wall dressing along a back wall (slots: the wall cells in order, face 'L' or 'R'): torches spread out (one every five
+     or so, at least four apart), other pieces with a gap either side and never the same piece twice running. rnd is the
+     caller's stream; returns the pieces in slot order */
+  P.wallDeco = (slots, face, weights, density, rnd) => {
+    const n = slots.length; if (!n) return []; const torchW = (weights.find(([t]) => t === 'itorch') || [0, 0])[1], other = weights.filter(([t]) => t !== 'itorch');
+    const taken = new Array(n).fill(null), sfx = face === 'L' ? '_l' : '_r';
+    if (torchW && n >= 3){ const k = Math.max(1, Math.round(n / 5 * Math.min(1.4, density*3.2))), step = n / k;
+      for (let i = 0; i < k; i++){ const at0 = Math.min(n - 1, Math.max(0, Math.round(step*(i + .5) + rnd.int(-1, 1))));
+        if (taken.some((t, j) => t === 'itorch' && Math.abs(j - at0) < 4)) continue; taken[at0] = 'itorch'; } }
+    if (other.length){ const want = Math.round(n*density*.6);
+      for (const i of rnd.shuffle([...Array(n).keys()]).slice(0, Math.max(want*3, 0))){ if (taken.filter(t => t && t !== 'itorch').length >= want) break;
+        if (taken[i] || (i > 0 && taken[i - 1]) || (i < n - 1 && taken[i + 1])) continue;
+        let near = null; for (let j = i - 1; j >= 0; j--) if (taken[j]){ near = taken[j]; break; } let after = null; for (let j = i + 1; j < n; j++) if (taken[j]){ after = taken[j]; break; }
+        const pool = other.filter(([t]) => t !== near && t !== after); if (!pool.length) continue; taken[i] = rnd.weighted(pool); } }
+    const out = []; taken.forEach((t, i) => { if (!t) return; const d = {c: slots[i][0], r: slots[i][1], face, type: t === 'itorch' ? t : t + sfx}; out.push(d); if (G.deco) G.deco.push(d); P.ledger.push({id: t, x: d.c, y: d.r, v: 0, w: 1, h: 1, k: 'wall'}); });
+    return out; };
+  /* keep ground for something (a clearing, a set piece, a work site): only what is placed `into` it may stand there */
+  P.reserve = (cells, tag) => { if (!G.res) G.res = new Uint8Array(W*H); const t = RES_TAGS[tag] || (RES_TAGS[tag] = Object.keys(RES_TAGS).length + 1); for (const [x, y] of cells){ const i = at(x, y); if (i >= 0) G.res[i] = t; } return t; };
+  P.tagOf = tag => RES_TAGS[tag];
+  /* record what a routine laid down by itself (a pattern the placer did not choose) so the checks see it too */
+  P.note = (id, x, y, v, w, h, item) => P.ledger.push({id, x, y, v: v | 0, w: w || 1, h: h || 1, k: (entry(id) || {}).k || 'sprite', item});
+  return P;
+}
+const RES_TAGS = {};
+
+/* ------------------------------------------------------------------ the ledgers, for the checks (tools/police/world.mjs) */
+/* the last few placers' ledgers by view, so the policing can read what a build laid down */
+export const LEDGERS = {on: false, list: []};
+export function keepLedger(view, key, P, G){ if (!LEDGERS.on) return; LEDGERS.list.push({view, key, ledger: P.ledger, refused: P.refused, G}); if (LEDGERS.list.length > 400) LEDGERS.list.shift(); }

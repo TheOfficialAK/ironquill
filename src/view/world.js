@@ -11,6 +11,7 @@ import { drawMount, drawStanding } from './trophyart.js';
 import { drawSkillFx, drawLasting, animLife } from './skillfx.js';
 import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
+import { spriteOf, stopsLight } from '../world/catalogue.js';
 
 const TW = 16, TH = 8, WALL = 44;
 const RG = {anc: '255,207,90', leg: '243,154,72', epi: '199,104,236', rar: '90,160,240', unc: '111,195,90', com: '190,184,204'};
@@ -344,7 +345,7 @@ export class WorldView {
       if (p.key && p.taken){ const [x, y] = S(p.x, p.y); add(p.x + p.y, () => spr(g, 'pedestal', x, y + 6)); continue; }
       const [x, y] = S(p.x, p.y);
       if (p.type === 'gone') continue;
-      if (p.type.startsWith('f_')){ const flat = !p.solid; add(p.x + p.y - (flat ? .6 : 0), () => spr(g, p.type, x, y), flat ? null : boxOf(p.type, x, y)); continue; }
+      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = spriteOf(p.type); add(p.x + p.y - (flat ? .6 : 0), () => spr(g, sn, x, y), flat ? null : boxOf(sn, x, y)); continue; }
       const name = p.type === 'irack_l' ? 'rack' : p.type;
       add(p.x + p.y, () => spr(g, name, x, y + 6), boxOf(name, x, y + 6));
     }
@@ -459,7 +460,7 @@ export class WorldView {
     // light stopped by walls and tall pieces (view/lightcast.js): each light fills only what its rays reach, softly, plus
     // a little bounce everywhere in its reach so nothing is cut hard
     if (!d._lid){ d._lid = ++LIGHT_ID; }
-    if (d._tallN !== d.props.length){ d._tallN = d.props.length; d._tall = new Set(d.props.filter(p => p.solid && /pillar|statue/.test(p.type)).map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); }
+    if (d._tallN !== d.props.length){ d._tallN = d.props.length; d._tall = new Set(d.props.filter(p => p.solid && stopsLight(p.type)).map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); }
     const blocked = (c, r) => !isFloor(c, r) || d._tall.has(r*d.W + c);
     const shaped = (L2, tx, ty, x, y, r, rBase, c, a, key, Sx) => { const shapes = lightShape(blocked, tx, ty, rBase/17, key);
       for (const pts of shapes){ L2.save(); tracePath(L2, pts, Sx, WALL); L2.clip(); lampOn(L2, x, y, r, c, a*.27); L2.restore(); }

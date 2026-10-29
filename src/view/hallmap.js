@@ -12,7 +12,9 @@ import { guardShift, trophyDisplay, trophyLook } from '../sim/vault.js';
 export { buildHall };
 import { moodWord } from '../sim/people.js';
 import { voiceFor, speak } from '../sim/voices.js';
-import { art, footprint } from './propart.js';
+import { art } from './propart.js';
+import { footOf, isTree } from '../world/catalogue.js';
+import { placer, keepLedger } from '../world/place.js';
 
 
 /* what a hero at home says now and then, by what they are doing and by their voice (sim/voices.js: voiceFor) */
@@ -115,7 +117,7 @@ const STAFF = [
 const ANIMALS = [{id: 'a_c1', sprite: 'a_chicken', kind: 'chicken', rooms: ['court', 'garden'], speed: .7, until: 3}, {id: 'a_c2', sprite: 'a_hen', kind: 'chicken', rooms: ['court', 'garden'], speed: .7, until: 3},
   {id: 'a_c3', sprite: 'a_chicken', kind: 'chicken', rooms: ['garden', 'court'], speed: .7, until: 2}, {id: 'a_c4', sprite: 'a_hen', kind: 'chicken', rooms: ['court'], speed: .7, until: 1},
   {id: 'a_dog', sprite: 'a_dog', kind: 'dog', rooms: ['great', 'court', 'garden', 'yard'], speed: 1.9, until: 5}, {id: 'a_cat', sprite: 'a_cat', kind: 'cat', rooms: ['tavern', 'great', 'archive'], speed: 1.2, until: 5, needs: 'tavern'}];
-const FP = new Map(), footprintOf = (t, v) => { const k = t + ':' + v; if (!FP.has(k)) FP.set(k, footprint(t, v)); return FP.get(k); };
+const footprintOf = footOf;
 const night = hr => hr < 6 || hr >= 22;
 const SHOT_KIND = {ranger: 'arrow', mage: 'fireball', knight: 'arrow', cleric: 'arrow'};
 
@@ -143,12 +145,14 @@ export class HallMap {
     for (const k of Object.keys(S0)) for (const sp of S0[k]) if (sp.at) held.add(Math.floor(sp.at[1])*W + Math.floor(sp.at[0]));
     for (const sp of S0.butt){ const y = Math.floor(sp.at[1]); for (let x = Math.floor(sp.at[0]); x <= Math.floor(sp.face.x); x++) held.add(y*W + x); }
     let base = reach();
-    const TREE = /^(oak|birch|willow|poplar|autumntree|blossomtree|fir)$/;
-    const put = (type, x, y, v) => { const [w, h] = footprintOf(type, v), cells = [], tr = TREE.test(type);
-      for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = yy*W + xx; if (xx < 0 || yy < 0 || xx >= zx || yy >= d.H || d.tiles[i] !== 1 || d.block[i] || keep.has(i) || held.has(i)) return null; cells.push(i); }
-      if (tr) for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++){ const i = yy*W + xx; if (d.props.some(p => Math.floor(p.x) === xx && Math.floor(p.y) === yy && p.solid) || objs.some(o => xx >= o.x && xx < o.x + o.w && yy >= o.y && yy < o.y + o.h)) return null; }      // a tree's crown wants room
-      for (const i of cells) d.block[i] = 1; const n = reach(); if (n < base - cells.length){ for (const i of cells) d.block[i] = 0; return null; }
-      base = n; for (const i of cells) held.add(i); const o = {type, v, x, y, w, h}; objs.push(o); return o; };
+    // through the World Builder engine's placer (src/world/place.js): on open floor in the hall's half, never on a kept
+    // walk or a doorway, nor where something stands or someone works; a tree's crown wants room; the way must stay open
+    const used = new Uint8Array(W*d.H); for (const i of held) used[i] = 1;
+    const PL = placer({W, H: d.H, tiles: d.tiles, used, block: d.block, keep, objs, view: 'hall', open: i => i % W < zx && d.tiles[i] === 1 && !d.block[i]});
+    const crown = (x, y, w, h) => { for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++){ if (d.props.some(p => Math.floor(p.x) === xx && Math.floor(p.y) === yy && p.solid) || objs.some(o => xx >= o.x && xx < o.x + o.w && yy >= o.y && yy < o.y + o.h)) return 'crown'; } return null; };
+    const put = (type, x, y, v) => { const o = PL.put(type, x, y, v, isTree(type) ? {test: crown} : null); if (!o) return null;
+      const n = reach(); if (n < base - o.w*o.h){ PL.undo(o); return null; } base = n; for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.add(yy*W + xx); return o; };
+    this.PL = PL;
     // along a room's walls (inside), the first free cell from a seeded start: for pots, racks and the like
     const byWall = (id, type, v, salt) => { const b = R[id]; if (!b) return null; const ring = [];
       for (let x = b.x; x < b.x + b.w; x++) ring.push([x, b.y], [x, b.y + b.h - 1]); for (let y = b.y + 1; y < b.y + b.h - 1; y++) ring.push([b.x, y], [b.x + b.w - 1, y]);
@@ -185,6 +189,8 @@ export class HallMap {
     if (t('chapel') >= 2){ byWall('chapel', 'pot', 0, 7); byWall('chapel', 'pot', 0, 8); }
     for (const [id, v] of [['archive', 3], ['maproom', 1], ['infirmary', 0]]) if (t(id) >= 2) byWall(id, 'pot', v, 9);
     d.low = objs;          // their shadows are baked into the floor (view/world.js)
+    d.objs = objs;         // and the grass is shaded under the garden's trees (view/ground.js)
+    keepLedger('hall3d', this.key, PL, d);
   }
   /* activity spots, found from the furniture once per layout */
   spots(){
@@ -342,10 +348,26 @@ export class HallMap {
   /* daylight in the hall by the hour; the vault level is always dark */
   ambient(){ return this.below ? 'rgb(84,78,102)' : daylight(this.hour || 12, this.sky); }
   /* the relics on display, each on a podium: in the Trophy hall once it is built, else along the great hall's dais */
+  /* the podiums and the trophies stand on the floor like anything else (iq-m5-034): never on a kept walk or a doorway, on
+     a 3D piece or where someone works, and they block the way in this view (walkers go round them). Worked out when
+     what is shown changes, not every frame */
+  standing(kind, key, make){ const S = this._stand || (this._stand = {}), o = S[kind];
+    if (o && o.key === key && o.lk === this.key) return o.out; const d = this.L.d;
+    if (o && o.lk === this.key) for (const i of o.cells) d.block[i] = 0;
+    const out = make(), cells = [];
+    for (const q of out) if (q.k !== 'mount'){ const i = Math.floor(q.y)*d.W + Math.floor(q.x); if (d.tiles[i] === 1 && !d.block[i]){ d.block[i] = 1; cells.push(i); } if (q.k === 'chest' && q.x % 1 === .5){ /* the chest beside a rack */ } }
+    S[kind] = {key, lk: this.key, out, cells}; return out; }
+  freeFloor(){ const L = this.L, d = L.d, keep = L.keep || new Set(), objAt = new Set();
+    for (const o of this.objs || []) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) objAt.add(y*d.W + x);
+    for (const sp of Object.values(this.S || {})) for (const q of sp) if (q && q.at) objAt.add(Math.floor(q.at[1])*d.W + Math.floor(q.at[0]));
+    return i => d.tiles[i] === 1 && !keep.has(i) && !objAt.has(i); }
   podiumSpots(){
     const L = this.L, g = this.g; if (!g || !g.relics || !(g.relics.shown || []).length) return [];
-    const d = L.d, taken = new Set(d.props.map(p => Math.floor(p.y)*d.W + Math.floor(p.x))), room = (g.rooms || {}).trophy && L.rooms.trophy ? L.rooms.trophy : L.rooms.great, out = [];
-    const free = (c, r) => c > room.x && c < room.x + room.w - 1 && r > room.y && r < room.y + room.h - 1 && !taken.has(r*d.W + c) && d.tiles[r*d.W + c] === 1;
+    return this.standing('podium', JSON.stringify(g.relics.shown) + (g.rooms || {}).trophy, () => this.podiumsNow()); }
+  podiumsNow(){
+    const L = this.L, g = this.g;
+    const d = L.d, taken = new Set(d.props.map(p => Math.floor(p.y)*d.W + Math.floor(p.x))), room = (g.rooms || {}).trophy && L.rooms.trophy ? L.rooms.trophy : L.rooms.great, out = [], ok = this.freeFloor();
+    const free = (c, r) => c > room.x && c < room.x + room.w - 1 && r > room.y && r < room.y + room.h - 1 && !taken.has(r*d.W + c) && ok(r*d.W + c);
     for (let r = room.y + 1; r < room.y + room.h - 1 && out.length < g.relics.shown.length; r += 2)
       for (let c = room.x + 1; c < room.x + room.w - 1 && out.length < g.relics.shown.length; c += 2) if (free(c, r)) out.push({id: g.relics.shown[out.length], x: c + .5, y: r + .5});
     return out;
@@ -357,13 +379,16 @@ export class HallMap {
   trophySpots(){
     const L = this.L, g = this.g; if (!g || !L) return [];
     const D = trophyDisplay(g); if (!D.mounts.length && !D.peds.length && !D.centre && !D.chest) return [];
+    return this.standing('trophy', JSON.stringify(D) + JSON.stringify((g.relics || {}).shown || []), () => this.trophiesNow(D)); }
+  trophiesNow(D){
+    const L = this.L, g = this.g, ok = this.freeFloor();
     const d = L.d, room = D.tier && L.rooms.trophy ? L.rooms.trophy : L.rooms.great; if (!room) return [];
     const decoAt = new Set(d.deco.map(q => q.c + ',' + q.r)), cells = [], out = [];
     if (D.rack){ // a rough wooden rack standing by the hearth: up to three plaques side by side, the chest beside it
       const hearth = d.props.find(p => (p.light === 'hearth' || /hearth|fireplace|campfire/.test(p.type)) && p.x >= room.x - 2 && p.x < room.x + room.w + 2 && p.y >= room.y - 2 && p.y < room.y + room.h + 2) || {x: room.x + room.w/2, y: room.y + 2};
       const busy = new Set(d.props.map(p => Math.floor(p.y)*d.W + Math.floor(p.x))), spots = [];
       for (let r = Math.floor(hearth.y) - 3; r <= hearth.y + 3; r++) for (let c = Math.floor(hearth.x) - 3; c <= hearth.x + 3; c++){ const i = r*d.W + c; if (r < 1 || c < 1 || r >= d.H - 1 || c >= d.W - 1) continue;
-        if (d.tiles[i] === 1 && !busy.has(i) && d.tiles[i + 1] === 1 && !busy.has(i + 1) && Math.hypot(c + .5 - hearth.x, r + .5 - hearth.y) >= 1.6) spots.push([c, r]); }
+        if (ok(i) && !busy.has(i) && ok(i + 1) && !busy.has(i + 1) && Math.hypot(c + .5 - hearth.x, r + .5 - hearth.y) >= 1.6) spots.push([c, r]); }
       spots.sort((a, b) => Math.hypot(a[0] + .5 - hearth.x, a[1] + .5 - hearth.y) - Math.hypot(b[0] + .5 - hearth.x, b[1] + .5 - hearth.y));
       const at = spots[0]; if (!at) return [];
       out.push({k: 'rack', x: at[0] + .5, y: at[1] + .5});
@@ -377,7 +402,7 @@ export class HallMap {
     let over = 0; D.mounts.forEach((t, i) => { const s = slots[i]; if (!s){ if (!t.taken) over++; return; } const [x, y] = wallPt(s); out.push({k: 'mount', x, y, lift: 20 + s.row*14, look: trophyLook(t), taken: !!t.taken, by: t.by, name: t.name}); });
     D.chest += over;      // a wall too short for its mounts: the rest wait in the chest, never crammed
     const used = new Set(d.props.map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); for (const p of this.podiumSpots()) used.add(Math.floor(p.y)*d.W + Math.floor(p.x));
-    const free = (c, r) => c > room.x && c < room.x + room.w - 1 && r > room.y && r < room.y + room.h - 1 && !used.has(r*d.W + c) && d.tiles[r*d.W + c] === 1;
+    const free = (c, r) => c > room.x && c < room.x + room.w - 1 && r > room.y && r < room.y + room.h - 1 && !used.has(r*d.W + c) && ok(r*d.W + c);
     const take = (c, r) => { used.add(r*d.W + c); return [c + .5, r + .5]; };
     if (D.centre){ const cx = room.x + Math.floor(room.w/2), cy = room.y + Math.floor(room.h/2); let at = null;
       for (let rr = 0; rr < 3 && !at; rr++) for (let dy = -rr; dy <= rr && !at; dy++) for (let dx = -rr; dx <= rr && !at; dx++) if (free(cx + dx, cy + dy)) at = take(cx + dx, cy + dy);
@@ -387,6 +412,13 @@ export class HallMap {
     if (D.chest > 0){ let at = null; for (let r = room.y + room.h - 2; r > room.y && !at; r--) if (free(room.x + 1, r)) at = take(room.x + 1, r); if (at) out.push({k: 'chest', x: at[0], y: at[1], n: D.chest}); }
     return out;
   }
+  /* the hall's 3D dressing (racks, stands, banner poles, the garden's trees) stays during a raid's replay (iq-m5-034):
+     the raid is fought on the hall as the sim knows it, so where a raider or a defender crosses a piece, the piece is
+     drawn faint (knocked aside in the fight) rather than walked through */
+  raidDressing(run){ const objs = this.objs || [], d = run.d, W = d.W; if (!objs.length) return [];
+    const at = new Set(); for (const e of run.heroes.concat(run.foes)) if (e.alive !== false || e.downed) at.add(Math.floor(e.y)*W + Math.floor(e.x));
+    return objs.map(o => { let a = 1; for (let y = o.y - 1; y <= o.y + o.h && a === 1; y++) for (let x = o.x - 1; x <= o.x + o.w; x++) if (at.has(y*W + x) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h){ a = .35; break; }
+      return {x: o.x, y: o.y, B: art(o.type, o.v), a, birds: 0, baked: false}; }); }
   /* the stand-in run the world view draws */
   view(focus){
     const L = this.L, heroes = [...this.walkers.values()], d = L.d, co = new Set(((this.g && this.g.company) || {}).members || []);

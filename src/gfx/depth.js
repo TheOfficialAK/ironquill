@@ -7,6 +7,7 @@
    - weapons are left as drawn (no extra dark edge); a legendary or ancestral one glows in its own colour instead
      (`weaponGlow`). Cosmetic only. */
 import { META, atlas } from './draw.js';
+import { PixelLru } from './lru.js';
 
 export const DEPTH = {on: true};
 const WEAPON = /^(hw_(knight|ranger|mage|cleric)_|mw_|slash|arrow|fireball|heal|mote|spark|burst)/;
@@ -19,7 +20,9 @@ const STONE = /^(floor\d|if_|hf_|cf_)/;
 let SRC = null;            // the atlas's pixels, read once
 function pixels(){ if (SRC) return SRC; const c = document.createElement('canvas'); c.width = atlas.width; c.height = atlas.height; const q = c.getContext('2d'); q.drawImage(atlas, 0, 0); SRC = q.getImageData(0, 0, c.width, c.height); return SRC; }
 const kind = n => WEAPON.test(n) ? null : FIGURE.test(n) ? 'fig' : PROP.test(n) ? 'prop' : WALL.test(n) ? 'wall' : STONE.test(n) ? 'stone' : null;
-const CACHE = new Map();
+/* the lit copies, kept within a pixel budget (about 2.5 million pixels, 10 MB; iq-m5-034), the least recently drawn
+   lit again when it is wanted again */
+const CACHE = new PixelLru('lit sprites', 2.5e6, o => o ? o.c.width*o.c.height + (o.sh ? o.sh.width*o.sh.height : 0) : 1);
 /* the lit copy of sprite n (mirrored when flip), with its cast shadow; null when n is drawn as it is */
 export function lit(n, flip){
   const key = flip ? n + '|f' : n; if (CACHE.has(key)) return CACHE.get(key);
@@ -57,7 +60,7 @@ function build(n, m, flip, k){
 }
 /* a legendary or ancestral weapon glows along its outline in its rarity's colour, gently pulsing */
 const RGL = {leg: '243,154,72', anc: '255,207,90', epi: '208,138,240'};
-const GLOW = new Map();
+const GLOW = new PixelLru('weapon glow', 4e5, o => o ? o.width*o.height : 1);
 export function weaponGlow(g, n, x, y, flip, s, rar, now){
   const rgb = RGL[rar]; if (!rgb) return; const m = META[n]; if (!m) return; const key = n + (flip ? '|f|' : '|') + rar;
   let o = GLOW.get(key);

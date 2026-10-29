@@ -3,8 +3,11 @@
    baked once into small canvases. The map is isometric like the hall: a map point (x, y) shows at (x - y, (x + y)/2),
    so a building's footprint in map pixels becomes a diamond-sided box on screen. Cosmetic only. */
 
+import { PixelLru } from '../gfx/lru.js';
 export const OUT = '#1a120c';
-const CACHE = new Map();
+/* every sprite drawn once and kept within a pixel budget (about 3 million pixels, 12 MB; iq-m5-034): the least recently
+   asked for is dropped and drawn again if it is wanted again (the map's baked chunks keep their own copies) */
+const CACHE = new PixelLru('realm art', 3e6, s => s && s.c ? s.c.width*s.c.height : 1);
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 export const iso = (x, y) => [x - y, (x + y)/2];
 /* a seeded little random, so the same sprite key always draws the same */
@@ -28,7 +31,7 @@ export function outline(c, col){
 }
 const px = (g, x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
 function disc(g, cx, cy, r, col){ g.fillStyle = col; for (let y = -r; y <= r; y++){ const w = Math.floor(Math.sqrt(r*r - y*y + r*.6)); g.fillRect(Math.round(cx - w), Math.round(cy + y), w*2 + 1, 1); } }
-const memo = (key, make) => { let s = CACHE.get(key); if (!s){ s = make(); CACHE.set(key, s); } return s; };
+const memo = (key, make) => CACHE.take(key, make);
 /* a sprite: a canvas and the point in it that sits on the ground (ax, ay) */
 const S = (c, ax, ay) => ({c, ax, ay, w: c.width, h: c.height});
 

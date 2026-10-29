@@ -11,6 +11,7 @@
 import { T } from './dungeon.js';
 import { ROOMS, maxTier } from './hall.js';
 import { RANKS, rankIndex } from './realm.js';
+import { placer, keepLedger } from '../world/place.js';
 
 /* floor and wall looks (world.js): 0 crypt cobbles, 1 flagstones, 2 oak planks, 3 courtyard cobbles, 4 grass, 5 sand */
 export const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
@@ -56,13 +57,13 @@ export function buildHall(g, opts){
   const rooms = {}, props = [], deco = [], decals = [], R = (g && g.rooms) || {};
   const open = (x, y, kind, light) => { if (x < 0 || y < 0 || x >= W || y >= H) return; tiles[y*W + x] = T.FLOOR; fk[y*W + x] = kind; if (light) lit[y*W + x] = 1; };
   const rect = (x0, y0, w, h, kind, light) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) open(x, y, kind, light); };
-  const isOpen = (x, y) => x >= 0 && y >= 0 && x < W && y < H && tiles[y*W + x] !== T.VOID;
-  const taken = (x, y) => props.some(p => Math.floor(p.x) === x && Math.floor(p.y) === y);
-  const NONSOLID = new Set(['f_stool', 'f_gold', 'f_urn', 'f_rubble', 'f_bench', 'f_bedroll', 'f_weeds', 'f_weeds2', 'f_bucket', 'campfire', 'f_spa_bucket', 'f_spa_candles']);
-  const place = (type, x, y, extra) => { if (!isOpen(x, y) || taken(x, y)) return false; const solid = !NONSOLID.has(type);
-    props.push(Object.assign({type, x: x + .5, y: y + .5}, solid ? {solid: true} : {}, type === 'f_candelabra' ? {light: 'candle'} : type === 'brazier' ? {light: 1} : type === 'f_hearth' ? {light: 'hearth'} : {}, extra || {})); return true; };
-  const keep = new Set(), K = (x, y) => keep.add(y*W + x), kept = (x, y) => keep.has(y*W + x);
-  const put = (type, x, y, extra) => kept(x, y) ? false : place(type, x, y, extra);
+  // everything stands through the World Builder engine's placer (src/world/place.js) by its catalogue: what blocks, what
+  // gives light. The hall's own fixtures (pillars, the high seat, the gate's braziers, the vault level's fittings) are
+  // part of the building and stand where they stand; its furniture keeps clear of the ways in (keep)
+  const keep = new Set(), K = (x, y) => keep.add(y*W + x);
+  const PL = placer({W, H, tiles, used: new Uint8Array(W*H), keep, props, deco, decals, view: 'hall'});
+  const place = (type, x, y, extra) => PL.put(type, x, y, 0, {why: 'structure', extra});
+  const put = (type, x, y, extra) => PL.put(type, x, y, 0, {extra});
   // ---------------- the great hall: nave, aisles and the transept, all one open space
   const inX = D.LAx, inW = D.RX - 1 - D.LAx, inY = D.TrY, inH = D.HB - D.TrY;
   rect(inX, inY, inW, inH, FK.flag, true); rect(D.LX, D.TrY, D.HW - 2, D.TT, FK.flag, true);          // the transept runs the full width
@@ -118,6 +119,8 @@ export function buildHall(g, opts){
     if (b.door === 'W') for (const y of [dy, dy + 1]){ open(b.x - 1, y, kind, true); K(b.x, y); K(b.x + 1, y); }
     if (b.door === 'S') for (const x of [dx, dx + 1]){ open(x, b.y + b.h, kind, true); K(x, b.y + b.h - 1); K(x, b.y + b.h - 2); }
     rooms[id].door = b.door;
+    // the treasure room's stairs down to the vault level, kept clear before anything is put in the room
+    if (id === 'vault'){ const su = [b.x + b.w - 2, b.y + 1]; tiles[su[1]*W + su[0]] = T.STAIRS; K(su[0], su[1]); K(su[0] - 1, su[1]); K(su[0], su[1] + 1); }
     if (tier > 0) furnish(id, b, tier, put, deco, decals, K);
     else { for (const [fx, fy] of [[.15, .2], [.8, .3], [.3, .8], [.7, .75]]) put('f_rubble', b.x + Math.floor(b.w*fx), b.y + Math.floor(b.h*fy));
       deco.push({c: b.x + 1, r: b.y - 1, face: 'L', type: 'web_l'}); for (const [fx, fy] of [[.4, .3], [.6, .6], [.25, .5]]) decals.push({c: b.x + Math.floor(b.w*fx), r: b.y + Math.floor(b.h*fy), type: 'd_crack'}); }
@@ -125,7 +128,6 @@ export function buildHall(g, opts){
   }
   // the treasure room's stairs down to the vault level
   const vb = box.vault, stairsUp = [vb.x + vb.w - 2, vb.y + 1];
-  tiles[stairsUp[1]*W + stairsUp[0]] = T.STAIRS; K(stairsUp[0] - 1, stairsUp[1]); K(stairsUp[0], stairsUp[1] + 1);
   // ---------------- the courtyard: the training ground on the left, the garden on the right, a path up the middle. In a
   // ruin it is overgrown, the path a dirt track, a broken cart in the weeds and chickens about; it is tidied, cobbled,
   // planted and lit as the hall is restored
@@ -183,7 +185,9 @@ export function buildHall(g, opts){
   }
   const raid = {entry: [mid, D.HH - 1], stairsUp, landing: V.landing, door: V.door, traps: V.traps, loot: V.loot, collapse: V.collapse, posts: V.posts, maze: V.maze, zoneX: UX - 4,
     hallDoor: [mid + .5, D.HB + .5], vaultRoom: box.vault};
-  return {d: {W, H, tiles, block, props, deco, decals, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid}, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, cond: c, dims: D, zoneX: UX - 4,
+  const hd = {W, H, tiles, block, props, deco, decals, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid};
+  keepLedger('hall', `${r}/${c}/${vt}${opts && opts.raid ? '/raid' : ''}`, PL, hd);
+  return {d: hd, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, cond: c, dims: D, zoneX: UX - 4,
     keep};      // the cells kept clear (doorways, the walks): the hall view dresses round them (view/hallmap.js)
 }
 

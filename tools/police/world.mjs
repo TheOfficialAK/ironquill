@@ -1,0 +1,149 @@
+// World checks (iq-m5-034, the World Builder engine): everything the world builds is where it can be. The catalogue
+// agrees with the art (every entry drawn, every drawing catalogued or kept back on purpose, every footprint right after
+// its turn), and the places built from it hold together: scenes of every map in every country, a sample of every kind
+// of place, the hall at every condition, dungeon floors and the realm map's places. On each: no overlaps, nothing on the
+// wrong ground, footprints still right after rotation, doors and paths clear, nature that fits the country, density
+// within bounds, no landmark repeated side by side, lights where the catalogue says. The advisor (proposals) names
+// thin ground that wants more life, assets never placed, and places where the map and the town disagree.
+import path from 'path';
+import { ROOT, F } from './lib.mjs';
+const imp = f => import(path.join(ROOT, f));
+
+const VIEW_DENSITY = {scene: [.02, .35], city: [.03, .5], hall: [.02, .45], dungeon: [.02, .32]};
+
+/* ------------------------------------------------------------------ the catalogue and the art */
+export async function catalogue(){
+  const out = [], C = await imp('src/world/catalogue.js'), { META } = await imp('src/gfx/atlas-meta.js'), PA = await imp('src/view/propart.js'), CAT = C.CATALOGUE;
+  const at = 'src/world/catalogue.js';
+  for (const [id, e] of Object.entries(CAT)){
+    if (e.k === 'sprite' || e.k === 'walker' || e.k === 'light' || e.k === 'trap'){ const sn = C.spriteOf(id); if (!META[sn] && !META[sn + '_l'] && !e.unused) out.push(F('error', 'world', `The catalogue's "${id}" is drawn with the sprite "${sn}", which is not in the atlas.`, at)); }
+    if (e.k === 'model'){ if (!PA.MODELS[C.modelOf(id)]){ out.push(F('error', 'world', `The catalogue's model "${id}" has no 3D model in view/propart.js.`, at)); continue; }
+      for (let v = 0; v < 16; v++){ const a = C.footOf(id, v), b = PA.modelFoot(id, v); if (a[0] !== b[0] || a[1] !== b[1]){ out.push(F('error', 'world', `"${id}" variant ${v}: the catalogue's footprint ${a.join('x')} is not the model's ${b.join('x')} (turned things must swap their footprint).`, 'src/view/propart.js', 'Return w and h swapped for turned variants, and give the catalogue entry its turn.')); break; } } }
+    if (e.k === 'wall' && !META[id] && !META[id + '_l'] && !e.unused) out.push(F('error', 'world', `The wall piece "${id}" has no sprite (${id} or ${id}_l).`, at));
+    if (e.k === 'decal' && !META[id]) out.push(F('error', 'world', `The decal "${id}" is not in the atlas.`, at));
+    if (e.k === 'ground' && !PA.GROUND_KINDS.includes(id.slice(2))) out.push(F('error', 'world', `The ground art "${id}" is not painted by view/propart.js.`, at));
+    if (e.light && !['candle', 'lamp', 'hearth', 'fire', 'torch'].includes(e.light.k)) out.push(F('error', 'world', `"${id}" gives a light of a kind nothing draws: ${e.light.k}.`, at));
+    if (e.unused && typeof e.unused !== 'string') out.push(F('warn', 'world', `"${id}" is kept back without saying why.`, at)); }
+  // every drawing has an entry (or is kept back on purpose)
+  const ENV = /^(f_|d_|a_)|^(itorch|ibanner|iswords|ishelf|itapestry|iherbs|icross|chains|web|niche|idoor|irack)_?|^(ipillar|brazier|campfire|ichest|icrate|itomb|candles|iforge|ianvil|itable0|itable1|istand|statue|boulder|pedestal|spikes|pendulum|portcullis|pillar|rug|arch)$/;
+  const known = new Set(); for (const [id, e] of Object.entries(CAT)){ known.add(id); known.add(C.spriteOf(id)); if (e.k === 'wall'){ known.add(id + '_l'); known.add(id + '_r'); } }
+  for (const n of Object.keys(META)) if (ENV.test(n) && !known.has(n)) out.push(F('warn', 'world', `The atlas sprite "${n}" has no catalogue entry: nothing can place it by the rules.`, at, 'Add it to src/world/catalogue.js (or list it as unused on purpose, with why).'));
+  for (const m of Object.keys(PA.MODELS)) if (!CAT[m]) out.push(F('warn', 'world', `The 3D model "${m}" has no catalogue entry.`, 'src/view/propart.js'));
+  for (const k of PA.GROUND_KINDS) if (!CAT['g_' + k]) out.push(F('warn', 'world', `The ground art "g_${k}" has no catalogue entry.`, 'src/view/propart.js'));
+  const B = await imp('src/view/buildart.js'); for (const u of B.USES) if (!CAT['bld_' + u]) out.push(F('warn', 'world', `The building use "${u}" (view/buildart.js) has no catalogue entry.`, at));
+  return out; }
+
+/* ------------------------------------------------------------------ building the samples */
+async function samples(quick){
+  const P = await imp('src/world/place.js'); P.LEDGERS.on = true; P.LEDGERS.list.length = 0;
+  const SC = await imp('src/sim/scene.js'), DG = await imp('src/sim/dungeon.js'), HG = await imp('src/sim/hallgrid.js'), HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js');
+  const CM = await imp('src/view/citymap.js'), W = await imp('src/sim/world.js'), R = await imp('src/world/rules.js');
+  const out = [];
+  const MAPS = ['road', 'woods', 'camp', 'ford', 'bridge', 'shrine', 'crossroads', 'ruin', 'pass', 'fen', 'farm', 'battle', 'barn'];
+  const LANDS = [{terrain: 'farm', region: 'vellmarch'}, {terrain: 'farm', region: 'heartland'}, {terrain: 'hills', region: 'heartland'}, {terrain: 'marsh', region: 'gloamfen'}, {terrain: 'ash', region: 'cinder'}, {terrain: 'peaks', region: 'frostspine'}];
+  for (const m of MAPS) for (const [li, land] of LANDS.entries()) for (let s = 1; s <= (quick ? 1 : 3); s++){ const d = SC.buildArea(s*7919 + li, m, land);
+    out.push({view: 'scene', key: `scene ${m} in ${land.region}/${land.terrain} #${s}`, d, objs: d.objs, country: R.countryOf(land.region, land.terrain, m), ledger: P.LEDGERS.list[P.LEDGERS.list.length - 1]}); }
+  for (let s = 1; s <= (quick ? 4 : 12); s++) for (let f = 0; f < 3; f++){ const d = DG.generateFloor(s*31 + 7, f, {floors: 3, grade: 1 + (s % 8)}); out.push({view: 'dungeon', key: `dungeon floor ${s*31 + 7}/${f}`, d, objs: [], ledger: P.LEDGERS.list[P.LEDGERS.list.length - 1]}); }
+  // the hall at every condition (room tiers built up), at three ranks, with relics and trophies to stand
+  const ids = Object.keys(H.ROOMS);
+  for (const rank of quick ? ['F', 'B'] : ['F', 'C', 'S']) for (let t = 0; t <= 5; t++){ const rooms = {}; ids.forEach((id, k) => rooms[id] = Math.min(H.maxTier ? H.maxTier(id) : 3, Math.floor(t*(k % 3 === 0 ? 1 : .8)))); rooms.vault = Math.min(5, t);
+    const g = {rooms, realm: {rank}, rank, heroes: {}, clock: 5000, relics: {owned: ['crown', 'horn'], shown: ['crown', 'horn']}, trophies: [], vault: {trophies: []}};
+    const HV = new HM.HallMap(); HV.sync(g, new Set()); const relics = HV.podiumSpots(), trophies = HV.trophySpots();
+    out.push({view: 'hall', key: `hall rank ${rank}, condition ${HV.L.cond}`, d: HV.L.d, objs: HV.objs, keep: HV.L.keep, stand: relics.concat(trophies.filter(q => q.k !== 'mount')), ledger: P.LEDGERS.list.filter(q => q.view === 'hall').pop(), cond: HV.L.cond}); }
+  // every place (and a new village, a camp and a fair, as the changing world makes them)
+  const places = W.PLACES.filter(p => !p.dyn).slice(0, quick ? 6 : 99), extra = [
+    {id: 'wbtest_v', name: 'Brightwell', kind: 'village', region: 'heartland', node: 'town', size: 1, pop: 18, districts: ['green'], services: ['inn', 'shrine', 'board'], dyn: 'village', x: 0, y: 0},
+    {id: 'wbtest_c', name: 'The Pell caravan', kind: 'camp', region: 'vellmarch', node: 'town', size: 1, pop: 16, districts: ['camp'], services: ['tradepost', 'market', 'stables', 'board'], dyn: 'caravan', x: 0, y: 0},
+    {id: 'wbtest_f', name: 'Rook\'s Fair', kind: 'fair', region: 'heartland', node: 'town', size: 1, pop: 30, districts: ['fairground'], services: ['market', 'stage', 'arena', 'tavern', 'board'], dyn: 'fair', x: 0, y: 0}];
+  for (const p of extra) W.PLACES.push(p);
+  try { for (const p of places.concat(quick ? extra.slice(0, 1) : extra)){ const L = CM.buildCity(p.id), kind = p.kind;
+      const terrain = kind === 'hold' ? 'peaks' : kind === 'mining' ? 'ash' : kind === 'stilt' ? 'stilt' : 'farm';
+      out.push({view: 'city', key: `${p.name} (${p.kind})`, d: L.d, objs: L.objs, bld: L.bld, place: p, country: R.countryOf(p.region, terrain), ledger: P.LEDGERS.list.filter(q => q.view === 'city').pop(), L}); } }
+  finally { for (const p of extra){ const i = W.PLACES.indexOf(p); if (i >= 0) W.PLACES.splice(i, 1); } }
+  return out; }
+
+/* ------------------------------------------------------------------ the checks on one layout */
+function check(S, C, out, seen){
+  const {d, view, key} = S, W = d.W, H = d.H, CAT = C.CATALOGUE, at = (x, y) => y*W + x, where = `${key}`;
+  const say = (sev, text, fix) => { if (out.length < 400) out.push(F(sev, 'world', `${key}: ${text}`, where, fix)); };
+  const taker = new Map(), groundOk = (i, water) => water ? d.tiles[i] === 2 : d.tiles[i] === 1 || d.tiles[i] === 4;
+  const take = (i, what) => { const o = taker.get(i); if (o) return o; taker.set(i, what); return null; };
+  let things = 0;
+  // the 3D things: footprint after the turn, ground, overlaps
+  for (const o of S.objs || []){ const e = CAT[o.type]; seen.add(o.type);
+    if (!e){ say('error', `"${o.type}" is placed but the catalogue does not know it.`); continue; }
+    const [w, h] = C.footOf(o.type, o.v); if (o.w !== w || o.h !== h) say('error', `${o.type} (variant ${o.v}) at ${o.x},${o.y} takes ${o.w}x${o.h} cells, but turned it is ${w}x${h}.`);
+    for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ if (x < 0 || y < 0 || x >= W || y >= H){ say('error', `${o.type} at ${o.x},${o.y} hangs off the map.`); continue; }
+      const i = at(x, y); if (!groundOk(i)) say('error', `${o.type} at ${o.x},${o.y} stands on ${d.tiles[i] === 2 ? 'water' : 'a wall'}.`);
+      const other = take(i, o.type); if (other && !(e.b === 'walk')) say('error', `${o.type} at ${o.x},${o.y} overlaps ${other}.`); }
+    things += o.w*o.h; }
+  // the sprite things
+  for (const p of d.props){ if (p.type === 'gone') continue; const e = CAT[p.type]; seen.add(p.type);
+    if (!e){ say('error', `"${p.type}" is placed but the catalogue does not know it.`); continue; }
+    const x = Math.floor(p.x), y = Math.floor(p.y), i = at(x, y); if (x < 0 || y < 0 || x >= W || y >= H){ say('error', `${p.type} stands off the map.`); continue; }
+    if (!groundOk(i, e.water) && !(e.wet && d.tiles[i] === 2)) say('error', `${p.type} at ${x},${y} stands on ${d.tiles[i] === 2 ? 'water' : d.tiles[i] === 0 ? 'a wall' : 'the wrong ground'}.`);
+    if (!e.water && p.x % 1 === .5 && p.y % 1 === .5){ const other = take(i, p.type); if (other && (p.solid || CAT[other] && CAT[other].b === 'solid')) say('error', `${p.type} at ${x},${y} overlaps ${other}.`); }
+    if (C.blockOf(p.type) === 'solid' && !p.solid && !p.key && view !== 'scene-dressing') say('warn', `${p.type} at ${x},${y} is solid in the catalogue but does not block.`);
+    if (C.blockOf(p.type) !== 'solid' && p.solid && !p.key && !p.chest) say('warn', `${p.type} at ${x},${y} blocks, but the catalogue says it is walked over.`);
+    // lights where the catalogue says
+    const L = C.lightOf(p.type); if (L != null && p.light == null && !p.unlit) say('warn', `${p.type} at ${x},${y} should give light (${L}) and does not.`);
+    if (p.light != null && L == null) say('warn', `${p.type} at ${x},${y} gives light, but the catalogue says it gives none.`);
+    things++; }
+  // the hall's podiums and trophies
+  for (const q of S.stand || []){ const i = at(Math.floor(q.x), Math.floor(q.y)); if (S.keep && S.keep.has(i)) say('error', `a ${q.k || 'podium'} stands on a kept walk or doorway at ${Math.floor(q.x)},${Math.floor(q.y)}.`);
+    const other = take(i, q.k || 'podium'); if (other && q.k !== 'chest') say('error', `a ${q.k || 'podium'} at ${Math.floor(q.x)},${Math.floor(q.y)} overlaps ${other}.`); }
+  // doors and paths clear
+  if (view === 'scene' && d.road) for (const [i, w] of taker){ if (d.road[i] && CAT[w] && CAT[w].b === 'solid') say('error', `${w} blocks the road at ${i % W},${(i / W) | 0}.`); }
+  if (view === 'hall' && S.ledger){ for (const q of S.ledger.ledger){ if (q.why === 'structure' || q.k === 'wall') continue; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (S.keep && S.keep.has(at(x, y))) say('error', `${q.id} stands on a kept walk or doorway at ${x},${y}.`); } }
+  if (view === 'hall') for (const o of S.objs || []) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (S.keep && S.keep.has(at(x, y))) say('error', `the 3D ${o.type} stands on a kept walk at ${x},${y}.`);
+  if (view === 'city' && S.bld){ // every closed building can be walked into from the square
+    const pass = i => d.tiles[i] === 1 && !d.block[i], R = new Uint8Array(W*H), q = []; const sq = S.L.square, s0 = at(Math.floor(sq[0]), Math.floor(sq[1]));
+    let st = pass(s0) ? s0 : -1; for (let i = 0; i < W*H && st < 0; i++) if (S.L.wide[i]) st = i; if (st >= 0){ R[st] = 1; q.push(st); }
+    while (q.length){ const i = q.pop(), x = i % W; for (const j of [i + 1, i - 1, i + W, i - W]){ if (j < 0 || j >= W*H || R[j] || Math.abs(j % W - x) > 1 || !pass(j)) continue; R[j] = 1; q.push(j); } }
+    let shut = 0; for (const b of S.bld){ if (b.open || !b.cells || !b.cells.length) continue; if (!b.cells.some(([x, y]) => R[at(Math.floor(x), Math.floor(y))])) shut++; }
+    if (shut) say('error', `${shut} building${shut > 1 ? 's' : ''} cannot be walked into from the square.`); }
+  if (view === 'dungeon') for (const rm of d.rooms){ for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const i = at(x, y); if (!d.block[i]) continue;
+      const door = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const xx = x + dx, yy = y + dy; return !(xx >= rm.x && xx < rm.x + rm.w && yy >= rm.y && yy < rm.y + rm.h) && d.tiles[at(xx, yy)] === 1 && d.roomOf[at(xx, yy)] < 0; });
+      if (door){ const p = d.props.find(q => Math.floor(q.x) === x && Math.floor(q.y) === y); if (p && !p.key && !p.chest) say('error', `${p.type} blocks a doorway of room ${rm.id} at ${x},${y}.`); } } }
+  // nature that fits the country
+  // (outdoors only: a potted fern in a bathhouse is not the country's)
+  const wet = (x, y) => { for (let yy = y - 3; yy <= y + 3; yy++) for (let xx = x - 3; xx <= x + 3; xx++) if (xx >= 0 && yy >= 0 && xx < W && yy < H && d.tiles[at(xx, yy)] === 2) return true; return false; };
+  if (S.country) for (const q of [...(S.objs || []).map(o => [o.type, o.x, o.y]), ...d.props.map(p => [p.type, Math.floor(p.x), Math.floor(p.y)])]){ const [t, x, y] = q, e = CAT[t]; if (!e || !e.biomes || e.g !== 'nature') continue;
+    if (d.sky && !d.sky[at(x, y)]) continue; if (e.biomes.includes(S.country) || (e.aff || []).includes('water') && wet(x, y)) continue;
+    say('warn', `${t} grows at ${x},${y}, but it belongs to ${e.biomes.join(', ')}, not ${S.country}.`); break; }
+  // density
+  let open = 0; for (let i = 0; i < W*H; i++) if (d.tiles[i] === 1) open++;
+  const [lo, hi] = VIEW_DENSITY[view] || [0, 1], k = open ? things/open : 0;
+  if (k > hi) say('warn', `crowded: things take ${(k*100).toFixed(0)}% of the open ground (at most ${(hi*100).toFixed(0)}%).`);
+  if (k < lo && open > 200) say('warn', `bare: things take only ${(k*100).toFixed(1)}% of the open ground (at least ${(lo*100).toFixed(0)}%).`);
+  // landmarks never repeated side by side; wall pieces never the same twice running
+  const solo = []; for (const o of S.objs || []) if (CAT[o.type] && CAT[o.type].solo) solo.push([o.type, o.x, o.y, o.w, o.h]); for (const p of d.props) if (CAT[p.type] && CAT[p.type].solo) solo.push([p.type, Math.floor(p.x), Math.floor(p.y), 1, 1]);
+  for (let a = 0; a < solo.length; a++) for (let b = a + 1; b < solo.length; b++){ const A = solo[a], B = solo[b]; if (A[0] !== B[0]) continue;
+    if (A[1] <= B[1] + B[3] && B[1] <= A[1] + A[3] && A[2] <= B[2] + B[4] && B[2] <= A[2] + A[4]) say('warn', `two ${A[0]}s stand side by side at ${A[1]},${A[2]} and ${B[1]},${B[2]}.`); }
+  const deco = new Map(); for (const q of d.deco || []) deco.set(q.c + ',' + q.r + q.face, q.type);
+  for (const q of d.deco || []){ if (q.type === 'itorch') continue; const nb = q.face === 'L' ? (q.c + 1) + ',' + q.r + q.face : q.c + ',' + (q.r + 1) + q.face; if (deco.get(nb) === q.type) say('warn', `the wall piece ${q.type} is hung twice running at ${q.c},${q.r}.`); }
+  return {things, open}; }
+
+export async function layouts({quick} = {}){
+  const out = [], C = await imp('src/world/catalogue.js'), S = await samples(quick), seen = new Set(), stats = {};
+  for (const s of S){ const before = out.length; let r; try { r = check(s, C, out, seen); } catch (e){ out.push(F('error', 'police', `World check on ${s.key} failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); continue; }
+    (stats[s.view] = stats[s.view] || {n: 0, things: 0, open: 0, bad: 0}); stats[s.view].n++; stats[s.view].things += r.things; stats[s.view].open += r.open; if (out.length > before) stats[s.view].bad++; }
+  out.push(F('info', 'world', `Checked ${Object.entries(stats).map(([v, q]) => `${q.n} ${v}${q.n > 1 ? 's' : ''} (${(q.things/q.open*100).toFixed(0)}% of the ground taken)`).join(', ')}.`, 'tools/police/world.mjs'));
+  LAST.seen = seen; LAST.samples = S;
+  return out; }
+const LAST = {};
+
+/* ------------------------------------------------------------------ the advisor */
+export async function advise({quick} = {}){
+  const out = [], C = await imp('src/world/catalogue.js'), CAT = C.CATALOGUE;
+  if (!LAST.samples){ await layouts({quick}); }
+  const seen = LAST.seen, S = LAST.samples;
+  // assets made but never placed (and not kept back on purpose)
+  const never = Object.values(CAT).filter(e => !e.unused && !seen.has(e.id) && ['sprite', 'model', 'light'].includes(e.k) && !/^f_(sarc_open|coffin_open|urn_broken|urn_s_broken|dead_looted|crate_broken|cache|cache_open|wagon|scaffold)$/.test(e.id));      // looks after a search, a scene's own props (sim/run.js), the hall's scaffold while a room is built
+  if (never.length) out.push(F('idea', 'world', `${never.length} catalogued things were never placed in any sampled scene, town, hall or floor: ${never.map(e => e.id).join(', ')}. Give each a home in the rules (where it belongs), or list it as unused on purpose.`, 'src/world/catalogue.js'));
+  // thin ground: big stretches of a town's open ground with nothing on or near it
+  for (const s of S.filter(q => q.view === 'city')){ const d = s.d, W = d.W, H = d.H, near = new Uint8Array(W*H), mark = (x, y, r) => { for (let yy = Math.max(0, y - r); yy <= Math.min(H - 1, y + r); yy++) for (let xx = Math.max(0, x - r); xx <= Math.min(W - 1, x + r); xx++) near[yy*W + xx] = 1; };
+    for (const p of d.props) mark(Math.floor(p.x), Math.floor(p.y), 3); for (const o of s.objs) mark(o.x, o.y, 3 + Math.max(o.w, o.h)); for (const b of s.bld) mark(b.x + (b.w >> 1), b.y + (b.h >> 1), Math.max(b.w, b.h));
+    let bare = 0, open = 0; for (let i = 0; i < W*H; i++){ if (d.tiles[i] !== 1 || !d.sky[i]) continue; open++; if (!near[i]) bare++; }
+    if (open && bare/open > .12) out.push(F('idea', 'world', `${s.key}: ${(bare/open*100).toFixed(0)}% of its open ground has nothing within three cells (${bare} cells). The rules could give it life there: a grove, a pasture with a haystack, a shrine by the road.`, 'src/world/rules.js')); }
+  return out; }

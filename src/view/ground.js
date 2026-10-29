@@ -24,6 +24,7 @@
    ordered pattern, never blended. Painted once per chunk of cells into a pixel buffer (cached, least recently used
    first out), never per frame. Cosmetic only: reads the map, never changes it. */
 import { T as TILE } from '../sim/dungeon.js';
+import { isTree, isBush } from '../world/catalogue.js';
 
 /* on: painted ground (off: the old tiles); budget: milliseconds a frame for painting ground, first: the first frame a
    place is seen; bufPx, cvPx: the pixels kept painted (ground) and stamped (world.js chunks) before the oldest go */
@@ -101,8 +102,7 @@ const SHALLOW = ramp(['#2e5a72', '#3a6c80', '#4a7e8e', '#6a9aa0', '#8eb4b0']);
 /* materials: the floor kinds (sim/scene.js SFK, sim/hallgrid.js FK) and water, a ford and a road */
 const M_STONE = 0, M_FLAG = 1, M_PLANK = 2, M_COBBLE = 3, M_GRASS = 4, M_SAND = 5, M_WATER = 6, M_FORD = 7, M_ROAD = 8;
 const SOFT = [false, false, false, true, true, true, true, true, true];
-const TREE = /^(f_)?(oak|tree|tree2|birch|birch_snow|autumn|autumn2|autumntree|blossomtree|poplar|pine|pine_snow|spruce|sapling|willow|deadtree|charred|fir|yew|fruittree|broad)$/;
-const BUSH = /^f_(bush|bush_berry|bush_flower|bracken|tallgrass|fern)$/;
+const TREE = {test: isTree}, BUSH = {test: isBush};          // from the World Builder engine's catalogue
 
 /* ------------------------------------------------------------------ what a map gives the painter */
 const INFO = new WeakMap();

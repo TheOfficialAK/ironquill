@@ -13,6 +13,11 @@
 //            lines and the people they name, the journal, the continuity engine)
 //   live     real contracts and road scenes, tick by tick, with parties built to catch mislabelling (no founders; two
 //            heroes of one calling), every bubble and chronicle line read as the player reads it
+//   world    the World Builder engine (iq-m5-034): the catalogue agrees with the art (every entry drawn, every drawing
+//            catalogued, footprints right after a turn); scenes of every map, a sample of every kind of place, the hall
+//            at every condition and dungeon floors as built: no overlaps, nothing on the wrong ground, doors and paths
+//            clear, nature that fits the country, density within bounds, no landmark side by side, lights where they
+//            should be
 //   advise   the advisor: guilds played for two months, measured for what a player would feel (growth, idle hours,
 //            gold, the road to rank S, events never met, permanent losses, supplies and skills that do nothing), each
 //            finding a proposal of what to build or change (engines propose, not only react)
@@ -30,6 +35,7 @@ import * as DA from './police/data.mjs';
 import * as SI from './police/sim.mjs';
 import * as LI from './police/live.mjs';
 import * as AD from './police/advise.mjs';
+import * as WO from './police/world.mjs';
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const only = val('only', null), quick = has('quick'), full = has('full');
@@ -38,7 +44,8 @@ const CHECKS = [
   ['data', 'events and scenes', () => DA.events()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()],
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
   ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
-  ['advise', 'proposals from play', () => AD.measure({guilds: quick ? 1 : 3, days: quick ? 30 : 60})],
+  ['world', 'catalogue and art', () => WO.catalogue()], ['world', 'places as built', () => WO.layouts({quick})],
+  ['advise', 'proposals from play', () => AD.measure({guilds: quick ? 1 : 3, days: quick ? 30 : 60})], ['advise', 'the world builder', () => WO.advise({quick})],
   ['advise', 'the long road', () => full ? AD.longRoad({days: +val('road', 1500)}) : []],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };

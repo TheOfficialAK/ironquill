@@ -12,6 +12,8 @@
    guild's gear: weapon racks, armour stands, archery targets, training dummies, banner poles, the sparring ring's
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
 import { hashSeed } from '../sim/rng.js';
+import { footOf, modelOf } from '../world/catalogue.js';
+import { PixelLru } from '../gfx/lru.js';
 
 const TW = 16, TH = 8, K = 19.6;                  // K: a tile's length in z pixels, so round things stay round
 const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -329,13 +331,13 @@ export const MODELS = {
     s.push(box(.08, .44, 0, .16, .56, 30, 'oak'), box(.84, .44, 0, .92, .56, 30, 'oak'), rod([.1, .5, 24], [.9, .5, 24], 1.8, 'wood'), gable(-.04, .14, 1.04, .86, 29, 39, 'x', v % 2 ? 'thatch' : 'tile'), rod([.5, .5, 23], [.5, .5, 14], .4, 'rope', {noLine: true}), cyl(.5, .5, .1, 11, 15, 'oak'));
     return {w: 1, h: 1, solids: s}; },
   trough: (v) => { const s = [box(.08, .2, 0, 1.92, .8, 7, v % 2 ? 'stone' : 'oak', {cut: [box(.18, .3, 2.5, 1.82, .7, 20, 'stone')]}), box(.18, .3, 0, 1.82, .7, 5.5, 'water', {noShadow: true, noLine: true})];
-    return {w: 2, h: 1, solids: s}; },
+    return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4)}; },
   pillory: () => { const s = [box(.05, .05, 0, .95, .95, 4, 'oak'), box(.42, .42, 4, .58, .58, 30, 'oak'), box(.2, .44, 22, .8, .56, 27, 'oak'), box(.46, .4, 30, .54, .6, 32, 'oak')];
     return {w: 1, h: 1, solids: s}; },
   gallows: () => { const s = [box(.1, .1, 0, 1.9, 1.9, 9, 'oak'), box(.1, 1.9, 0, .5, 2.3, 3, 'oak'), box(.1, 2.3, 0, .5, 2.6, 1.5, 'oak'), box(.25, .9, 9, .4, 1.05, 52, 'oak'), box(1.6, .9, 9, 1.75, 1.05, 52, 'oak'), box(.2, .9, 49, 1.8, 1.05, 54, 'oak'),
     rod([.32, .97, 40], [.6, .97, 51], 1, 'oak'), rod([1.68, .97, 40], [1.4, .97, 51], 1, 'oak'), rod([1, .97, 49], [1, .97, 33], .5, 'rope', {noLine: true}), ell(1, .97, 31, .06, .02, 2.4, 'rope', {cut: [ell(1, .97, 31, .04, .5, 1.4, 'rope')]})];
     return {w: 2, h: 3, solids: s}; },
-  statue: (v) => { const s = [], c = 1, m = v % 3 === 2 ? 'marble' : 'bronze';
+  monument: (v) => { const s = [], c = 1, m = v % 3 === 2 ? 'marble' : 'bronze';
     s.push(box(.25, .25, 0, 1.75, 1.75, 3, 'stone'), box(.38, .38, 3, 1.62, 1.62, 18, 'pale'), box(.32, .32, 18, 1.68, 1.68, 21, 'stone'));
     // a figure: a knight with a raised sword (0), a robed sage with a book (1), a queen with an orb (2)
     const z = 21; if (v % 3 === 0){ s.push(rod([c - .1, c, z], [c - .1, c, z + 13], 2.2, m), rod([c + .1, c, z], [c + .1, c, z + 13], 2.2, m), ell(c, c, z + 18, .2, .14, 7, m), sph(c, c, z + 28, 3.2, m), cone(c, c, .16, .05, z + 30, z + 33, m), rod([c + .18, c, z + 22], [c + .3, c, z + 32], 1.4, m), rod([c + .3, c, z + 30], [c + .3, c, z + 46], .9, 'marble'), ell(c - .22, c + .05, z + 17, .05, .2, 7, m)); }
@@ -346,9 +348,9 @@ export const MODELS = {
     return {w: 1, h: 1, solids: s}; },
   // carts, standing: rot turns them along y
   handcart: (v, sd) => { const s = []; cart({x0: .12, len: .62, y0: .22, wid: .56, kind: ['crates', 'sacks', 'produce', 'barrels'][v % 4], sd, bz: 7, wheel: 7, hand: 1}, s); s.forEach(q => q.bb[3] = Math.min(q.bb[3], 1.4)); return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
-  haywain: (v, sd) => { const s = []; cart({x0: .1, len: 1.5, y0: .2, wid: .62, kind: v % 3 === 2 ? 'logs' : 'hay', four: 1, sd, bz: 10, wheel: 9}, s); return {w: 2, h: 1, solids: turn(s, v >= 4), rotW: v >= 4}; },
-  wagon: (v, sd) => { const s = []; cart({x0: .1, len: 1.55, y0: .18, wid: .66, kind: v % 3 === 1 ? 'barrels' : 'cover', four: 1, sd, bz: 10, wheel: 9}, s); return {w: 2, h: 1, solids: turn(s, v >= 4)}; },
-  marketcart: (v, sd) => { const s = []; cart({x0: .12, len: 1.1, y0: .2, wid: .6, kind: ['produce', 'sacks', 'crates'][v % 3], sd, bz: 8, wheel: 8}, s); return {w: 2, h: 1, solids: turn(s, v >= 4)}; },
+  haywain: (v, sd) => { const s = []; cart({x0: .1, len: 1.5, y0: .2, wid: .62, kind: v % 3 === 2 ? 'logs' : 'hay', four: 1, sd, bz: 10, wheel: 9}, s); return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4)}; },
+  wagon: (v, sd) => { const s = []; cart({x0: .1, len: 1.55, y0: .18, wid: .66, kind: v % 3 === 1 ? 'barrels' : 'cover', four: 1, sd, bz: 10, wheel: 9}, s); return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4)}; },
+  marketcart: (v, sd) => { const s = []; cart({x0: .12, len: 1.1, y0: .2, wid: .6, kind: ['produce', 'sacks', 'crates'][v % 3], sd, bz: 8, wheel: 8}, s); return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4)}; },
   // the docks' treadwheel crane: a timber tower, the great wheel, a jib out over the water with a load on its rope
   crane: (v) => { const s = []; s.push(box(.1, .1, 0, 1.9, 1.9, 4, 'oak'));
     for (const [x, y] of [[.3, .3], [1.7, .3], [.3, 1.7], [1.7, 1.7]]) s.push(box(x - .08, y - .08, 4, x + .08, y + .08, 40, 'oak'));
@@ -365,7 +367,7 @@ export const MODELS = {
   kennel: () => ({w: 1, h: 1, solids: [box(.15, .2, 0, .85, .8, 9, 'wood', {cut: [box(.38, .7, 0, .62, 1, 6.5, 'wood')]}), box(.16, .22, 0, .84, .78, 1, 'soot'), gable(.08, .12, .92, .88, 8.5, 15, 'x', 'wood')]}),
   privy: (v) => ({w: 1, h: 1, solids: [box(.18, .18, 0, .82, .82, 22, v % 2 ? 'wood' : 'grey'), box(.42, .82, 1, .62, .84, 18, 'oak'), sph(.58, .85, 10, .6, 'iron'), pent(.12, .12, .88, .88, 27, 22, 'y', 'wood'), box(.47, .83, 14, .53, .845, 16, 'soot', {noLine: true})]}),
   shed: (v) => { const s = [box(.08, .15, 0, 1.92, .85, 16, v % 2 ? 'wood' : 'grey'), pent(.02, .1, 1.98, .92, 22, 15, 'y', v % 3 ? 'wood' : 'thatch'), box(.3, .85, 0, .8, .87, 13, 'oak')];
-    return {w: 2, h: 1, solids: turn(s, v >= 4)}; },
+    return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4)}; },
   woodstack: (v) => { const s = [box(.05, .2, 0, .95, .8, 1, 'oak')]; for (let r = 0; r < 4; r++) for (let k = 0; k < 4 - (r > 2 ? 1 : 0); k++) s.push(rod([.08, .3 + k*.14 + (r & 1)*.07, 3 + r*4.2], [.92, .3 + k*.14 + (r & 1)*.07, 3 + r*4.2], 2.2, 'oak', {noLine: true}));
     s.push(pent(0, .1, 1, .9, 22, 18, 'y', 'wood')); s.push(box(.06, .16, 0, .12, .22, 22, 'oak'), box(.88, .16, 0, .94, .22, 22, 'oak'));
     return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
@@ -379,7 +381,7 @@ export const MODELS = {
   paling: (v) => { const s = [], r = v >= 4; for (let x = .06; x < 1; x += .16) s.push(box(x - .04, .46, 0, x + .04, .54, 10 + (x * 10 % 2), 'wood', {noLine: true})); s.push(box(0, .44, 6, 1, .46, 7.5, 'oak', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },
   lychgate: (v) => { const s = []; for (const [x, y] of [[.15, .15], [1.85, .15], [.15, .85], [1.85, .85]]) s.push(box(x - .07, y - .07, 0, x + .07, y + .07, 24, 'oak'));
     s.push(box(.05, .08, 22, 1.95, .92, 24.5, 'oak'), gable(-.1, -.12, 2.1, 1.12, 24, 38, 'x', v % 2 ? 'slate' : 'tile'), box(.7, .47, 0, 1.3, .53, 10, 'oak', {noLine: true}));
-    return {w: 2, h: 1, solids: turn(s, v >= 4), gate: true}; },
+    return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4), gate: true}; },
   // the churchyard: a headstone (rounded or square), a cross, a tomb chest, a mound
   grave: (v) => { const s = [], k = v % 6, m = k === 4 ? 'dark' : 'stone';
     if (k !== 3) s.push(ell(.5, .58, 0, .22, .36, 2.6, 'turf', {noShadow: true}));
@@ -661,18 +663,22 @@ export const MODELS = {
     return {w: v >= 4 ? 1 : 2, h: v >= 4 ? 2 : 1, solids: turn(s, v >= 4)}; },
 };
 
-/* the cache: one painting per model and variant (a few dozen in all) */
-const ART = new Map();
-export function art(type, v){ v = v | 0; const k = type + ':' + v; let A = ART.get(k);
+/* the cache: one painting per model and variant, kept within a pixel budget (about 4 million pixels, 16 MB; the
+   least recently drawn painted again when it is wanted again) */
+const ART = new PixelLru('props 3D', 4e6, A => A.px + (A.sh ? A.sh.cv.width*A.sh.cv.height : 0));
+export function art(type, v){ v = v | 0; type = modelOf(type); const k = type + ':' + v; let A = ART.get(k);
   if (!A){ const md = MODELS[type](v, hashSeed('prop', type, v)); md.seed = hashSeed(type, v); A = paintModel(md); A.type = type; A.gate = !!md.gate; ART.set(k, A); }
   return A; }
-export const hasArt = type => !!MODELS[type];
-/* the footprint a model takes (tiles), before it is painted */
-export function footprint(type, v){ const md = MODELS[type](v | 0, 1); return [md.w, md.h]; }
+export const hasArt = type => !!MODELS[modelOf(type)];
+/* the footprint a model takes (tiles): the catalogue's (src/world/catalogue.js), turned with its variant. The model's own
+   w and h must agree (the policing checks every variant: tools/police/world.mjs) */
+export function footprint(type, v){ return footOf(type, v); }
+/* the model's own footprint, as it builds itself (for the check) */
+export function modelFoot(type, v){ const md = MODELS[modelOf(type)](v | 0, 1); return [md.w, md.h]; }
 
 /* a cart on the move: the four ways it can face, two strides each. dir: 0 +x, 1 +y, 2 -x, 3 -y. Returns {cv, ax, ay}
    with (ax, ay) the point of the canvas on the ground under the cart's middle */
-const GO = new Map();
+const GO = new PixelLru('carts 3D', 6e5, A => A.cv.width*A.cv.height);
 export function cartArt(v, dir, frame){ const k = v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
   const md = MODELS.cartgo((v << 1 | frame) & 255, 7), mid = 1.6;
   // turn the model: +x as built; +y swaps; the reverse ways mirror about the middle
@@ -700,6 +706,7 @@ const GROUND = {
   mound: (x, y, h) => { const dx = x - .5, dy = y - .55; return dx*dx/.06 + dy*dy/.12 < 1 ? (hh(Math.floor(x*16), Math.floor(y*16), h) < .3 ? '#6a9a46' : '#7aaa52') : null; },
   path: (x, y, h) => { const k = hh(Math.floor(x*16), Math.floor(y*16), h); return k < .5 ? '#b89a6a' : k < .8 ? '#a88a5c' : k < .86 ? '#8e744c' : null; },
 };
+export const GROUND_KINDS = Object.keys(GROUND);
 const GD = new Map();
 /* a ground decal 'g_<kind>' (variant v): a canvas the size of a tile, drawn with its top corner at the tile's top corner */
 export function groundArt(type, v){ const k = type + ':' + (v | 0); let C = GD.get(k); if (C) return C;
@@ -707,5 +714,5 @@ export function groundArt(type, v){ const k = type + ':' + (v | 0); let C = GD.g
   for (let py = 0; py < 16; py++) for (let px = 0; px < 32; px++){ const sx = px - 16 + .5, sy = py + .5, x = (sy/8 + sx/16)/2, y = (sy/8 - sx/16)/2; if (x < 0 || y < 0 || x >= 1 || y >= 1) continue;
     const c = fn(x, y, v | 0); if (c){ const [r, g, b] = hexRGB(c); u[py*32 + px] = pack(r, g, b); } }
   q.putImageData(im, 0, 0); GD.set(k, cv); return cv; }
-export const artReady = (type, v) => ART.has(type + ':' + (v | 0));
+export const artReady = (type, v) => ART.has(modelOf(type) + ':' + (v | 0));
 export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);
