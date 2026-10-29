@@ -1,7 +1,7 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
 import { drawWeather, drawGroundWeather, drawSky } from './weather.js';
 import { drawRelic } from './relicart.js';
-import { lightShape, tracePath, LIGHTCAST } from './lightcast.js';
+import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
 import { weaponGlow } from '../gfx/depth.js';
 import { spr, blit, glow, sprTint, META, atlas } from '../gfx/draw.js';
 import { PixelLru } from '../gfx/lru.js';
@@ -9,7 +9,7 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
 import { cachedNight, cachedEmber } from './buildart.js';
 import { drawMount, drawStanding } from './trophyart.js';
-import { drawSkillFx, drawLasting, animLife } from './skillfx.js';
+import { drawSkillFx, drawLasting, animLife, SKILL_ANIM } from './skillfx.js';
 import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
@@ -39,6 +39,7 @@ const flick = now => (ph, amp) => { amp = amp == null ? 1 : amp; return 1 + amp*
    dressing spot, and its cup is the top of the sprite */
 function torchCup(dc, x, y){ const tx = x + (dc.face === 'L' ? -14 : 2), ty = y - WALL + 24; return [tx + 4, ty + 3]; }
 let LIGHT_ID = 0;
+const DYN_MAX = 8, BAKE_MS = 6;      // the soft light: moving lights shaped in full a frame, and the time a frame may spend baking lights that stay put
 /* the little stalls drawn as sprites in a town the Cult burned (iq-m5-035): two in three burn; each is drawn from its own
    sprite with the awning burned to a few ragged scraps (what is left darkened) and the rest charred in three tones */
 const stallBurns = p => /^f_stall/.test(p.type) && (Math.floor(p.x)*7 + Math.floor(p.y)*3) % 3 !== 0;
@@ -114,7 +115,7 @@ export class WorldView {
       else if (e.type === 'smash'){ const parts = []; for (let i = 0; i < 9; i++) parts.push([(Math.random() - .5)*2.4, -1.2 - Math.random()*1.6, Math.random()]); this.fx.push({k: 'smash', x: e.x, y: e.y, t: 0, life: .6, parts, kind: e.kind}); }
       else if (e.type === 'dust' || e.type === 'rise'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: e.type, x: e.x, y: e.y, t: 0, life: e.type === 'rise' ? .9 : .8, parts}); }
       else if (e.type === 'equip'){ this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.ic, rar: e.rar}); this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + e.n, gold: true, dx: 0, dy: 10, follow: true}); }
-      else if (e.type === 'supply' || e.type === 'use') this.fx.push({k: 'pop', x: e.x, y: e.y, t: 0, life: 1.1, ic: 'c_' + e.k});
+      else if (e.type === 'supply' || e.type === 'use'){ if (e.k === 'torch') this.torchBy = e.id; this.fx.push({k: 'pop', x: e.x, y: e.y, t: 0, life: 1.1, ic: 'c_' + e.k}); }
       else if (e.type === 'pray') this.fx.push({k: 'pray', id: e.id, t: 0, life: 2.2});
       else if (e.type === 'interrupt'){ this.fx.push({k: 'interrupt', id: e.foe, t: 0, life: .6}); this.nums.push({id: e.foe, x: 0, y: 0, t: 0, n: 'INTERRUPT', gold: true, dx: 0, dy: 14, follow: true, foe: true}); }
       else if (e.type === 'bash') this.fx.push({k: 'slash', id: e.id, t: 0, life: .22});
@@ -470,63 +471,116 @@ export class WorldView {
     };
     for (const h of run.heroes) unit(h, false);
     for (const f of run.foes){ const ci = Math.floor(f.y)*d.W + Math.floor(f.x); if (vis[ci] || f.aware) unit(f, true); }
+    // ---------------- the lights of this frame, gathered once: what they light (below) and the shadows things throw from them
+    const open = !!run.home && !run.raid, amb = (run.ambient || '').match(/\d+/g), dim = amb ? (+amb[0] + +amb[1] + +amb[2])/3 : 200;
+    const fire = flick(now), soft = LIGHTCAST.on && LIGHTCAST.soft;
+    if (!d._lid){ d._lid = ++LIGHT_ID; }
+    if (d._tallN !== d.props.length){ d._tallN = d.props.length; d._tall = new Set(d.props.filter(p => p.solid && stopsLight(p.type)).map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); }
+    const blocked = (c, r) => !isFloor(c, r) || d._tall.has(r*d.W + c);
+    // a light shaped by what stops it: where it stands (tiles), where its pool centres on the screen, its reach (px, and
+    // rBase before the flame's breath), colour, strength, the key it is baked under when it stays put, the size of its
+    // flame (tiles) and who carries it; pools: plain light with no shadows (loot, embers, a weapon's glow)
+    const LS = [], pools = [], light = (tx, ty, x, y, r, rBase, c, a, key, rad, by) => LS.push({tx, ty, x, y, r, rBase, c, a, key, rad, by}), plainLight = (x, y, r, c, a) => pools.push([x, y, r, c, a]);
+    const torchLit = (run.torchT || 0) > run.t;
+    if (!open){ // the party's light (dungeons and raids): carried by whoever lit the torch (sim/run.js torchStep), else by the first of them standing
+      const bearer = soft ? (torchLit && st.find(h => h.id === this.torchBy)) || st[0] : null, lx = bearer ? lerp(bearer, 'x') : cx, ly = bearer ? lerp(bearer, 'y') : cy;
+      const [x, y] = S(lx, ly), f = fire(7.7, .35)*(torchLit ? 1.15 : 1); light(lx, ly, x, y - 8, 240*f, 240, '255,214,160', Math.min(1, .94*f), null, .3, bearer ? bearer.id : null); }      // a lit torch (run.torchT) reaches a little further
+    // every light where the catalogue puts its flame (src/world/catalogue.js): a candelabra's candles, a cluster on the floor,
+    // a lamp, a hearth, a fire; the 3D lamps, lamp posts, shrine candles and ovens too (d.olights, iq-m5-034)
+    const shine = (p, k) => { const [x, y] = S(p.x, p.y), z = p.z != null ? p.z : zOf(p.type), f = fire(p.x*3.1 + p.y*1.7, p.light === 'lamp' ? .3 : 1);
+      if (p.light === 'candle') light(p.x, p.y, x, y - z, 70*f, 70, '255,180,110', .75*f, k, .12); else if (p.light === 'lamp') light(p.x, p.y, x, y - z, 80*f, 80, '255,200,130', .8*f, k, .14); else if (p.light === 'hearth') light(p.x, p.y, x, y - z, 110*f, 110, '255,150,70', Math.min(1, f), k, .38); else light(p.x, p.y, x, y - z, 95*f, 95, '255,150,70', .9*f, k, .3); };
+    for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])) shine(p, 'p' + p.id);
+    (d.olights || []).forEach((q, n) => { const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (!q.off && exp[ci] && !(hid && hid[ci])) shine(q, 'o' + n); });
+    for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y), f = fire(dc.c*2.3 + dc.r*5.1), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; light(ox, oy, fx, fy - 3, 78*f, 78, '255,150,70', .8*f, 't' + dc.c + ',' + dc.r, .2); }      // a wall torch lights from just in front of its wall
+    if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); light(camp.x, camp.y, x, y - 6, 120*f, 120, '255,160,80', Math.min(1, f), 'camp' + camp.x + ',' + camp.y, .4); }
+    // what moves and gives light: a town's happening (a burning roof, lanterns), a fireball in flight, a burst, a staff
+    // or a holy symbol while its skill is cast, a lamplighter's lantern at dusk; plain pools in the old light
+    for (const l of run.stageLights || []){ const [x, y] = S(l.x, l.y), f = l.flick ? fire(l.x*3.1 + l.y*1.7, l.flick) : 1; if (soft) light(l.x, l.y, x, y - (l.z || 0), l.r*f, l.r, l.c, Math.min(1, l.a*f), null, .15); else plainLight(x, y - (l.z || 0), l.r*f, l.c, Math.min(1, l.a*f)); }
+    for (const s of run.shots) if (s.kind === 'fireball'){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha, [x, y] = soft ? S(x0, y0) : S(s.x, s.y); if (soft) light(x0, y0, x, y - 14, 70, 70, '255,140,50', .85, null, .15); else plainLight(x, y - 14, 40, '255,140,50', .8); }
+    for (const f of this.fx) if (f.k === 'burst'){ const [x, y] = S(f.x, f.y), r = 60 * (1 - f.t/f.life) + 10; if (soft) light(f.x, f.y, x, y - 14, r*1.3, r*1.3, '255,140,50', 1, null, .3); else plainLight(x, y - 14, r, '255,140,50', 1); }
+    if (soft) for (const f of this.fx) if (f.k === 'skillfx' && SKILL_ANIM[f.sid]){ const e = run.heroes.find(h => h.id === f.id); if (!e || !(e.cls === 'mage' || e.cls === 'cleric') || !e.alive) continue;
+      const k = f.t/f.life, a = .9*Math.min(1, k*14)*(1 - k)*(1 - k), ex = lerp(e, 'x'), ey = lerp(e, 'y'), [x, y] = S(ex, ey); if (a > .03) light(ex, ey, x, y - 16, 84, 84, SKILL_ANIM[f.sid][1], a, null, .12, e.id); }
+    if (soft && open && dim < 140) for (const e of run.heroes) if (e.lighter != null && !e.hidden){ const ex = lerp(e, 'x'), ey = lerp(e, 'y'), [x, y] = S(ex, ey); if (x > -60 && x < W + 60 && y > -60 && y < H + 60) light(ex, ey, x, y - 14, 46, 46, '255,190,110', .7*fire(ex + ey, .4), null, .1, e.id); }
+    // a legendary or ancestral weapon's glow lights the ground round its bearer a little (the dark and the night only)
+    if (soft && (!open || dim < 140)) for (const e of run.heroes){ const w = e.gear && e.gear.weapon; if (!w || (w.rar !== 'leg' && w.rar !== 'anc') || !e.alive || e.hidden) continue; const [x, y] = S(lerp(e, 'x'), lerp(e, 'y')); plainLight(x, y - 8, 36, RG[w.rar], .3 + .06*Math.sin(now*2.2 + x)); }
+    // shadows thrown by the lights (the soft light): in the dark, and in the hall, a town or on the road from dusk, everyone
+    // and every solid thing near a light throws a short soft shadow away from the strongest one or two lights that see
+    // them (by day only the sun's own shadow, as ever)
+    const shadeK = soft ? (!open ? 1 : Math.max(0, Math.min(1, (140 - dim)/50))) : 0;
+    const tS0 = performance.now();
+    if (shadeK > 0 && LS.length){
+      const throwFrom = (ex, ey, sx, sy, by, len0, w, k) => { let b1 = null, i1 = 0, b2 = null, i2 = 0;
+        for (const Lq of LS){ if (by != null && Lq.by === by) continue; const R = Lq.r/21, dx = ex - Lq.tx, dy = ey - Lq.ty, dd = dx*dx + dy*dy; if (dd >= R*R || dd < .03) continue;
+          const I = Lq.a*falloff(Math.sqrt(dd)/R); if (I < .05 || I <= i2) continue; if (!sees(blocked, Lq.tx, Lq.ty, ex, ey)) continue;
+          if (I > i1){ b2 = b1; i2 = i1; b1 = Lq; i1 = I; } else { b2 = Lq; i2 = I; } }
+        for (const [Lq, I, m] of [[b1, i1, 1], [b2, i2, .55]]){ if (!Lq) continue; const [lx, ly] = S(Lq.tx, Lq.ty); let ux = sx - lx, uy = sy - ly; const n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n;
+          shadowBlob(g, sx, sy, ux, uy, len0*(.6 + Math.min(.9, Math.hypot(ex - Lq.tx, ey - Lq.ty)*.25)), w, shadeK*m*k*Math.min(1, I*1.6)); } };
+      for (const e of run.heroes.concat(run.foes)){ if (e.kind === 'cage' || e.art || e.hidden || e.away || e.downed || e.alive === false) continue;
+        if (run.foes.includes(e) && !(vis[Math.floor(e.y)*d.W + Math.floor(e.x)] || e.aware)) continue;
+        const ex = lerp(e, 'x'), ey = lerp(e, 'y'), [sx, sy] = S(ex, ey); if (sx < -40 || sx > W + 40 || sy < -20 || sy > H + 40) continue;
+        const sc = e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || (e.small || e.animal ? .6 : 1); throwFrom(ex, ey, sx, sy, e.id, 13*sc, 7*sc, .72); }
+      for (const p of d.props){ if (!p.solid || p.light || p.r3 || p.type === 'gone' || stopsLight(p.type)) continue; const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci]) continue;
+        const [sx, sy] = S(p.x, p.y); if (sx < -40 || sx > W + 40 || sy < -20 || sy > H + 40) continue; const m = META[spriteOf(p.type)] || META[p.type]; if (!m) continue;
+        throwFrom(p.x, p.y, sx, sy, null, 10, Math.min(22, m[2]*.7), .5); } }
+    { const P = globalThis.__IQ_LIGHT; if (P) P.shadow = (P.shadow || 0) + performance.now() - tS0; }      // tools: the shadows' time
     D.sort((a, b) => a[0] - b[0]);
     const covers = (b, F) => b[0] < F[2] && F[0] < b[2] && b[1] < F[3] && F[1] < b[3];
     for (const [k, f, box] of D){ if (box && focusR.some(F => F[4] < k - .02 && covers(box, F))){ g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f(); }
 
     // ---------------- light
-    const L = this.light.getContext('2d');
+    const tL0 = performance.now(), L = this.light.getContext('2d');
     // the hall and the town are seen whole (no torch ring, no vignette, the light lifted); only dungeons and raids keep the dark
-    const open = !!run.home && !run.raid, amb = (run.ambient || '').match(/\d+/g), dim = amb ? (+amb[0] + +amb[1] + +amb[2])/3 : 200;
     // the lift is full by day and smaller at night, so night still reads as night while everything stays visible
     const liftK = dim > 150 ? .5 : dim > 110 ? .62 : .78, lift = c => open ? c.replace(/\d+/g, v => Math.round(255 - (255 - +v)*liftK)) : c;
-    L.globalCompositeOperation = 'source-over'; L.fillStyle = lift(run.ambient || 'rgb(74,68,88)'); L.fillRect(0, 0, W, H);
-    L.globalCompositeOperation = 'lighter';
-    // light pools in warm bands (pixel-art light, not a smooth blur); a flame's pool breathes with it
+    // the soft light is laid in a smaller buffer (about 260 px across) and scaled up smoothly; the old light, full size
+    const lq = soft ? Math.max(1, Math.round(W/260)) : 1; let LL = L, lo = null;
+    if (lq > 1){ lo = this.lightLo || (this.lightLo = document.createElement('canvas')); const lw = Math.ceil(W/lq), lh = Math.ceil(H/lq); if (lo.width !== lw || lo.height !== lh){ lo.width = lw; lo.height = lh; } LL = lo.getContext('2d'); LL.setTransform(1/lq, 0, 0, 1/lq, 0, 0); }
+    LL.globalCompositeOperation = 'source-over'; LL.fillStyle = lift(run.ambient || 'rgb(74,68,88)'); LL.fillRect(0, 0, W, H);
+    LL.globalCompositeOperation = 'lighter';
+    // the old light (LIGHTCAST.soft off): pools in warm bands; a flame's pool breathes with it
     const lampOn = (L, x, y, r, c, a) => { const gr = L.createRadialGradient(x, y, 0, x, y, r);
       for (const [p0, p1, k] of [[0, .28, 1], [.28, .5, .72], [.5, .72, .46], [.72, .9, .22], [.9, 1, .08]]){ gr.addColorStop(p0, `rgba(${c},${a*k})`); gr.addColorStop(p1 - .001, `rgba(${c},${a*k})`); }
       gr.addColorStop(1, `rgba(${c},0)`); L.fillStyle = gr; L.save(); L.translate(x, y); L.scale(1, .62); L.translate(-x, -y); L.fillRect(x - r, y - r, r*2, r*2); L.restore(); };
-    const lamp = (x, y, r, c, a) => lampOn(L, x, y, r, c, a);
-    const fire = flick(now);
-    // light stopped by walls and tall pieces (view/lightcast.js): each light fills only what its rays reach, softly, plus
-    // a little bounce everywhere in its reach so nothing is cut hard
-    if (!d._lid){ d._lid = ++LIGHT_ID; }
-    if (d._tallN !== d.props.length){ d._tallN = d.props.length; d._tall = new Set(d.props.filter(p => p.solid && stopsLight(p.type)).map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); }
-    const blocked = (c, r) => !isFloor(c, r) || d._tall.has(r*d.W + c);
+    const lamp = (x, y, r, c, a) => soft ? softPool(LL, x, y, r, c, a) : lampOn(LL, x, y, r, c, a);
+    // light stopped by walls and tall pieces (view/lightcast.js): each light fills only what its rays reach
     const shaped = (L2, tx, ty, x, y, r, rBase, c, a, key, Sx) => { const shapes = lightShape(blocked, tx, ty, rBase/17, key);
       for (const pts of shapes){ L2.save(); tracePath(L2, pts, Sx, WALL); L2.clip(); lampOn(L2, x, y, r, c, a*.27); L2.restore(); }
       lampOn(L2, x, y, r*.8, c, a*.19); };
-    // a light that does not move is shaped once into its own small image (light sprite), then stamped each frame,
-    // breathing with its flame; the party's light moves, so it is shaped every frame
+    // a light that does not move is shaped once into its own small image (light sprite; the soft one cast from a dozen
+    // points over its flame and blurred), then stamped each frame, breathing with its flame, a few baked a frame at most;
+    // a light that moves is shaped every frame, the nearest few in full (the party's from six points), the rest plain pools
     const SPR = this.lightSprites || (this.lightSprites = new Map());
-    const olamp = (tx, ty, x, y, r, rBase, c, a, key) => {
+    let dyn = 0, bakeMs = 0;
+    const olamp = (tx, ty, x, y, r, rBase, c, a, key, rad) => {
       if (x + r < 0 || x - r > W || y + r*.62 < 0 || y - r*.62 - WALL > H) return; if (!LIGHTCAST.on) return lamp(x, y, r, c, a);
-      if (!key) return shaped(L, tx, ty, x, y, r, rBase, c, a, null, S);
-      const k = d._lid + ':' + key; let sp = SPR.get(k);
-      if (!sp){ const R = rBase*1.12, cw = Math.ceil(R*2 + 4), ch = Math.ceil(R*1.24 + WALL + 6), cxs = cw/2, cys = R*.62 + WALL + 3, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      if (!key){ if (!soft) return shaped(L, tx, ty, x, y, r, rBase, c, a, null, S);
+        if (dyn >= DYN_MAX) return softPool(LL, x, y, r, c, a); const n = dyn++ === 0 && !open ? 5 : 3, qx = Math.round(tx*12)/12, qy = Math.round(ty*12)/12;      // rays cached by where the light stands, to a twelfth of a cell
+        const key = 'd' + d._lid + ':' + qx + ',' + qy + ':' + n + ':' + rad + ':' + rBase + ':' + Math.round(y - S(tx, ty)[1]), [fx, fy] = S(qx, qy), oy = y - S(tx, ty)[1];
+        return movingLight(LL, lightShapes(blocked, qx, qy, rBase/17, n, rad, key, n > 3 ? 96 : 64), key, (px, py) => { const [u, v] = S(px, py); return [u - fx, v - fy - oy]; }, WALL, x, y, r, rBase, c, a, .1); }
+      const k = (soft ? 's' : '') + d._lid + ':' + key; let sp = SPR.get(k);
+      if (sp){ SPR.delete(k); SPR.set(k, sp); }
+      else { if (soft && bakeMs > BAKE_MS) return softPool(LL, x, y, r, c, a*.8);
+        const t0 = performance.now(), R = soft ? rBase : rBase*1.12, pad = soft ? 8 : 2, cw = Math.ceil(R*2 + pad*2), ch = Math.ceil(R*1.24 + WALL + pad*2 + 2), cxs = cw/2, cys = R*.62 + WALL + pad + 1, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
         const q = cv.getContext('2d'); q.globalCompositeOperation = 'lighter'; const [ax, ay] = [x, y], Sx = (px, py) => { const [u, v] = S(px, py); return [u - ax + cxs, v - ay + cys]; };
-        shaped(q, tx, ty, cxs, cys, R, rBase, c, 1, k, Sx); sp = {cv, cxs, cys, R}; if (SPR.size > 400) SPR.clear(); SPR.set(k, sp); }
-      const f = r/sp.R; L.globalAlpha = Math.min(1, a); L.drawImage(sp.cv, Math.round(x - sp.cxs*f), Math.round(y - sp.cys*f), Math.round(sp.cv.width*f), Math.round(sp.cv.height*f)); L.globalAlpha = 1; };
-    if (!open){ const [x, y] = S(cx, cy), f = fire(7.7, .35)*((run.torchT || 0) > run.t ? 1.15 : 1); olamp(cx, cy, x, y - 8, 240*f, 240, '255,214,160', Math.min(1, .94*f)); }      // a lit torch (run.torchT) reaches a little further      // the party's torches (dungeons and raids), reaching only where they can
-    // every light where the catalogue puts its flame (src/world/catalogue.js): a candelabra's candles, a cluster on the floor,
-    // a lamp, a hearth, a fire; the 3D lamps, lamp posts, shrine candles and ovens too (d.olights, iq-m5-034)
-    const shine = (p, k) => { const [x, y] = S(p.x, p.y), z = p.z != null ? p.z : zOf(p.type), f = fire(p.x*3.1 + p.y*1.7, p.light === 'lamp' ? .3 : 1);
-      if (p.light === 'candle') olamp(p.x, p.y, x, y - z, 70*f, 70, '255,180,110', .75*f, k); else if (p.light === 'lamp') olamp(p.x, p.y, x, y - z, 80*f, 80, '255,200,130', .8*f, k); else if (p.light === 'hearth') olamp(p.x, p.y, x, y - z, 110*f, 110, '255,150,70', Math.min(1, f), k); else olamp(p.x, p.y, x, y - z, 95*f, 95, '255,150,70', .9*f, k); };
-    for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])) shine(p, 'p' + p.id);
-    (d.olights || []).forEach((q, n) => { const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (!q.off && exp[ci] && !(hid && hid[ci])) shine(q, 'o' + n); });
+        if (soft){ softShaped(q, lightShapes(blocked, tx, ty, rBase/17, 12, rad || .2, null), Sx, WALL, cxs, cys, R, c, 1, .1); blurLight(cv, 3, c); }
+        else shaped(q, tx, ty, cxs, cys, R, rBase, c, 1, k, Sx);
+        sp = {cv, cxs, cys, R}; if (SPR.size > 400) SPR.delete(SPR.keys().next().value); SPR.set(k, sp); bakeMs += performance.now() - t0; }
+      const f = r/sp.R; LL.globalAlpha = Math.min(1, a);
+      if (soft) LL.drawImage(sp.cv, x - sp.cxs*f, y - sp.cys*f, sp.cv.width*f, sp.cv.height*f); else LL.drawImage(sp.cv, Math.round(x - sp.cxs*f), Math.round(y - sp.cys*f), Math.round(sp.cv.width*f), Math.round(sp.cv.height*f));
+      LL.globalAlpha = 1; };
+    for (const o of LS) olamp(o.tx, o.ty, o.x, o.y, o.r, o.rBase, o.c, o.a, o.key, o.rad);
     for (const f of this.fx) if (f.k === 'pray' || f.k === 'equip'){ const e = run.heroes.find(h => h.id === f.id); if (e){ const [x, y] = S(e.x, e.y); lamp(x, y - 12, 50, '255,220,140', .8*(1 - f.t/f.life)); } }
-    for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y), f = fire(dc.c*2.3 + dc.r*5.1), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; olamp(ox, oy, fx, fy - 3, 78*f, 78, '255,150,70', .8*f, 't' + dc.c + ',' + dc.r); }      // a wall torch lights from just in front of its wall
     for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); lamp(x, y, 48, RG[dr.rar], .7); }
     for (const [x, y, k] of emberL) lamp(x, y + 10, 30, '255,110,40', .55*k);
-    for (const l of run.stageLights || []){ const [x, y] = S(l.x, l.y), f = l.flick ? fire(l.x*3.1 + l.y*1.7, l.flick) : 1; lamp(x, y - (l.z || 0), l.r*f, l.c, Math.min(1, l.a*f)); }      // a town's happening: a burning roof, lanterns
+    for (const [x, y, r, c, a] of pools) lamp(x, y, r, c, a);
+    // the small buffer scaled up smoothly: straight onto the scene, or first into the full-size light when lit windows need it
+    const lit = night && BL && BL.length; if (lo){ LL.setTransform(1, 0, 0, 1, 0, 0); if (lit){ L.globalCompositeOperation = 'copy'; L.imageSmoothingEnabled = true; L.imageSmoothingQuality = 'low'; L.drawImage(lo, 0, 0, lo.width*lq, lo.height*lq); L.globalCompositeOperation = 'lighter'; } }
     // lit windows at night: their glass glows and spills a little warm light on the wall round it
     if (night) for (const b of BL){ const B = b.B; if ((b.a == null ? 1 : b.a) < .5) continue; const [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
       for (const [x, y, w, h, st] of B.winRects){ L.fillStyle = st ? 'rgba(255,220,170,.55)' : 'rgba(255,214,140,.95)'; L.fillRect(X + x, Y + y, w, h); L.fillStyle = 'rgba(255,170,90,.16)'; L.fillRect(X + x - 3, Y + y - 2, w + 6, h + 5); } }
-    if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); olamp(camp.x, camp.y, x, y - 6, 120*f, 120, '255,160,80', Math.min(1, f), 'camp' + camp.x + ',' + camp.y); }
-    for (const s of run.shots) if (s.kind === 'fireball'){ const [x, y] = S(s.x, s.y); lamp(x, y - 14, 40, '255,140,50', .8); }
-    for (const f of this.fx) if (f.k === 'burst'){ const [x, y] = S(f.x, f.y); lamp(x, y - 14, 60 * (1 - f.t/f.life) + 10, '255,140,50', 1); }
-    g.save(); g.globalCompositeOperation = 'multiply'; g.drawImage(this.light, 0, 0); g.restore();
+    g.save(); g.globalCompositeOperation = 'multiply'; if (lo && !lit){ g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low'; g.drawImage(lo, 0, 0, lo.width*lq, lo.height*lq); } else g.drawImage(this.light, 0, 0); g.restore();
+    { const P = globalThis.__IQ_LIGHT; if (P){ const ms = performance.now() - tL0; P.n++; P.ms += ms; P.max = Math.max(P.max, ms); if (P.all.length < 4000) P.all.push(ms); } }      // tools: the light pass's time (set globalThis.__IQ_LIGHT = {n: 0, ms: 0, max: 0, all: []})
     const overFloor = (px, py) => { const u = (px - ox)/TW, v = (py - oy)/TH, c = Math.floor((u + v)/2), r = Math.floor((v - u)/2); return isFloor(c, r) && exp[r*d.W + c]; };      // screen point to the cell under it
     drawWeather(g, run, W, H, now, S(cx, cy), ox, oy, cells, isFloor, S, overFloor);      // the visit's weather, as felt underground (view/weather.js)
     // ground hidden behind a building takes no puddles or splashes

@@ -1,17 +1,26 @@
 /* Light that behaves like light (iq-m5-016): every lamp, torch, brazier and the party's own light casts rays across
    the floor plan, and walls and tall pieces (pillars, statues) stop them. What a light can reach is a polygon on the
    floor; the wall faces its rays strike are lit too, so a corridor beyond a corner falls into shadow and a pillar
-   throws a shadow behind it. The edge is softened by casting from a few points around the flame (a small area light,
-   not a point), and a little light always spills past (bounce), so nothing is cut hard. Cosmetic only. */
+   throws a shadow behind it.
+   Soft light (the user, 30 Oct: "soft instead of a set of rings of different brightness"): a flame is a small area,
+   not a point, so each light is cast from several points spread over its flame (a Vogel disc), each lighting what
+   it can see with an equal share, which gives real penumbrae: a shadow is dark close behind a pillar and greys out
+   with distance. The pool falls off smoothly (inverse square with a soft knee, eased to nothing at its reach) through
+   many gradient stops, never in bands. A light that stays put is baked once into a light sprite and blurred; a light
+   that moves (the party's torch, a fireball, a staff while it casts) is cast every frame into a smaller light buffer,
+   within a budget, and the buffer is scaled up smoothly. Things standing near a light throw short soft shadows away
+   from it (shadowBlob). Cosmetic only. */
 
 const RAYS = 120;
-export const LIGHTCAST = {on: true};      // off: plain round pools (a debug switch, __iq.lightcast)
+/* on: lights stopped by walls (off: plain round pools); soft: the soft light (off: the old banded pools, iq-m5-016).
+   A debug switch: __iq.lightcast(on, soft) */
+export const LIGHTCAST = {on: true, soft: true};
 /* cast from (lx, ly) in tile units out to R tiles; blocked(c, r) says whether a cell stops light. Returns the points
    where the rays stop, each marked when it stopped on a wall (so its face can be lit) */
-export function castLight(blocked, lx, ly, R){
-  const pts = [];
-  for (let i = 0; i < RAYS; i++){
-    const a = i / RAYS * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
+export function castLight(blocked, lx, ly, R, rays){
+  const pts = [], N = rays || RAYS;
+  for (let i = 0; i < N; i++){
+    const a = i / N * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
     let cx = Math.floor(lx), cy = Math.floor(ly), t = 0, wall = false;
     const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
     const tdx = dx ? Math.abs(1 / dx) : Infinity, tdy = dy ? Math.abs(1 / dy) : Infinity;
@@ -26,18 +35,138 @@ export function castLight(blocked, lx, ly, R){
   return pts;
 }
 const CACHE = new Map();
-/* the soft version: rays from the flame and from points a little to each side, cached for lights that do not move */
+const remember = (key, v) => { if (CACHE.size > 600) CACHE.delete(CACHE.keys().next().value); CACHE.set(key, v); return v; };
+/* the old soft version (LIGHTCAST.soft off): rays from the flame and from points a little to each side, cached for lights that do not move */
 export function lightShape(blocked, lx, ly, R, key){
   if (key && CACHE.has(key)) return CACHE.get(key);
   const out = [[0, 0], [.18, .1], [-.14, .16]].map(([ox, oy]) => castLight(blocked, lx + ox, ly + oy, R));
-  if (key){ if (CACHE.size > 600) CACHE.clear(); CACHE.set(key, out); }
-  return out;
+  return key ? remember(key, out) : out;
+}
+/* n points spread evenly over a flame of radius rad (tiles): a Vogel disc, the same every time */
+const DISC = new Map();
+export function flamePoints(n, rad){
+  const k = n + ':' + rad; let P = DISC.get(k); if (P) return P;
+  P = []; for (let i = 0; i < n; i++){ const r = rad*Math.sqrt((i + .5)/n), a = i*2.399963; P.push([Math.cos(a)*r, Math.sin(a)*r]); }
+  DISC.set(k, P); return P;
+}
+/* the soft version: rays cast from n points over the flame; points that fall inside a wall are left out (the flame
+   sits just in front of it), so the shares still add up to the whole light */
+export function lightShapes(blocked, lx, ly, R, n, rad, key, rays){
+  if (key && CACHE.has(key)) return CACHE.get(key);
+  const out = [];
+  for (const [ox, oy] of flamePoints(n, rad)){ const x = lx + ox, y = ly + oy; if (blocked(Math.floor(x), Math.floor(y))) continue; out.push(castLight(blocked, x, y, R, rays)); }
+  if (!out.length) out.push(castLight(blocked, lx, ly, R, rays));
+  return key ? remember(key, out) : out;
 }
 /* fill the area a light reaches (on the floor, and up the wall faces its rays hit) into the current path of ctx L;
    S projects tile units to the screen, wallH is how tall a wall stands on screen */
 export function tracePath(L, pts, S, wallH){
   L.beginPath();
-  pts.forEach(([x, y], i) => { const [px, py] = S(x, y); if (i) L.lineTo(px, py); else L.moveTo(px, py); }); L.closePath();
-  for (let i = 0; i < pts.length; i++){ const a = pts[i], b = pts[(i + 1) % pts.length]; if (!a[2] || !b[2]) continue;
-    const [ax, ay] = S(a[0], a[1]), [bx, by] = S(b[0], b[1]); L.moveTo(ax, ay); L.lineTo(bx, by); L.lineTo(bx, by - wallH); L.lineTo(ax, ay - wallH); L.closePath(); }
+  const n = pts.length, P = pts.map(([x, y]) => S(x, y));
+  P.forEach(([px, py], i) => { if (i) L.lineTo(px, py); else L.moveTo(px, py); }); L.closePath();
+  if (LIGHTCAST.soft){
+    // the wall faces: each run of rays that stopped on a wall is one band, along the run and back down from wallH above it
+    let i0 = 0; while (i0 < n && pts[i0][2]) i0++; if (i0 === n){ i0 = 0; }
+    for (let k = 0; k < n; k++){ const i = (i0 + k) % n; if (!pts[i][2] || pts[(i - 1 + n) % n][2] && k) continue;
+      let j = i, m = 0; while (m < n - 1 && pts[(j + 1) % n][2]){ j = (j + 1) % n; m++; } if (!m) continue;
+      L.moveTo(P[i][0], P[i][1]); for (let t = 1; t <= m; t++){ const q = P[(i + t) % n]; L.lineTo(q[0], q[1]); }
+      for (let t = m; t >= 0; t--){ const q = P[(i + t) % n]; L.lineTo(q[0], q[1] - wallH); } L.closePath(); }
+    return; }
+  for (let i = 0; i < n; i++){ const a = pts[i], b = pts[(i + 1) % n]; if (!a[2] || !b[2]) continue;
+    const [ax, ay] = P[i], [bx, by] = P[(i + 1) % n]; L.moveTo(ax, ay); L.lineTo(bx, by); L.lineTo(bx, by - wallH); L.lineTo(ax, ay - wallH); L.closePath(); }
+}
+
+/* ------------------------------------------------------------------ the falloff
+   How bright a light is at a fraction t of its reach: inverse square with a soft knee (no blinding hot spot at the
+   flame), eased to exactly nothing at the reach so a pool has no edge. */
+const KNEE = 1.6, GAIN = 1.25;
+export const falloff = t => { if (t >= 1) return 0; if (t <= 0) return 1; const u = 1 - t*t; return Math.min(1, GAIN*u*u/(1 + KNEE*t*t)); };
+const STOPS = 24, STOP_T = Array.from({length: STOPS + 1}, (_, i) => Math.pow(i/STOPS, 1.25)), STOP_F = STOP_T.map(falloff);
+/* a pool of light at (x, y) on the screen, reach r, colour c ('r,g,b'), strength a, squashed to the floor's slope;
+   drawn into ctx L (which should be in 'lighter'). poolExact lays the gradient itself (for what is baked once); softPool
+   stamps the same pool painted once per colour, scaled smoothly (far cheaper every frame) */
+export function poolExact(L, x, y, r, c, a){
+  if (r <= 0 || a <= 0) return;
+  const gr = L.createRadialGradient(x, y, 0, x, y, r);
+  for (let i = 0; i <= STOPS; i++) gr.addColorStop(STOP_T[i], `rgba(${c},${Math.min(1, a*STOP_F[i]).toFixed(4)})`);
+  L.fillStyle = gr; L.save(); L.translate(x, y); L.scale(1, .62); L.translate(-x, -y); L.fillRect(x - r, y - r, r*2, r*2); L.restore();
+}
+const POOL = new Map(), PW = 192, PH = Math.round(PW*.62);
+function poolOf(c){ let cv = POOL.get(c); if (cv) return cv; cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
+  poolExact(cv.getContext('2d'), PW/2, PH/2, PW/2, c, 1); if (POOL.size > 48) POOL.delete(POOL.keys().next().value); POOL.set(c, cv); return cv; }
+export function softPool(L, x, y, r, c, a){
+  if (r <= 0 || a <= 0) return; const ga = L.globalAlpha; L.globalAlpha = ga*Math.min(1, a); L.drawImage(poolOf(c), x - r, y - r*.62, r*2, r*1.24); L.globalAlpha = ga;
+}
+/* a light shaped by what stops it, drawn into ctx L (in 'lighter'; for baking): each of the flame's points lights what
+   it sees with an equal share, and a little light bounces everywhere in reach (so nothing is cut hard). The shares are
+   laid as flat fills into a mask, the pool's gradient is laid once through it, and the mask is stamped */
+let MK = null;
+const scratch = (w, h) => { if (!MK) MK = document.createElement('canvas'); if (MK.width < w || MK.height < h){ MK.width = Math.max(MK.width, w); MK.height = Math.max(MK.height, h); } return MK; };
+export function softShaped(L, shapes, Sx, wallH, x, y, r, c, a, bounce){
+  const b = bounce == null ? .1 : bounce, x0 = x - r, y0 = y - r*.62;
+  if (shapes.length){
+    const bw = Math.ceil(r*2) + 2, bh = Math.ceil(r*1.24) + 2, M = scratch(bw, bh), m = M.getContext('2d');
+    m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, bw, bh);
+    m.setTransform(1, 0, 0, 1, -x0, -y0); m.globalCompositeOperation = 'lighter'; m.fillStyle = `rgba(255,255,255,${(1/shapes.length).toFixed(4)})`;
+    for (const pts of shapes){ tracePath(m, pts, Sx, wallH); m.fill(); }
+    m.globalCompositeOperation = 'source-in'; poolExact(m, x, y, r, c, a*(1 - b)); m.globalCompositeOperation = 'source-over'; m.setTransform(1, 0, 0, 1, 0, 0);
+    L.drawImage(M, 0, 0, bw, bh, x0, y0, bw, bh); }
+  if (b > 0) poolExact(L, x, y, r*.75, c, a*b);
+}
+/* a light that moves (the party's torch, a fireball, a staff while it casts): what its flame's points see is laid once
+   into a coverage mask in the light's own space (so the camera moving changes nothing), kept while the light stands on
+   the same spot (key), and each frame the pool, breathing with the flame, is laid through it. Sl maps tile units to
+   the light's own space (its pool's centre at 0, 0); rBase its reach before the breath */
+const COV = new Map();
+export function movingLight(L, shapes, key, Sl, wallH, x, y, r, rBase, c, a, bounce){
+  const b = bounce == null ? .1 : bounce, R = rBase*1.2, s = Math.min(1, 110/rBase);
+  let cov = COV.get(key);
+  if (cov){ COV.delete(key); COV.set(key, cov); }
+  else { const w = Math.ceil(R*2*s) + 2, h = Math.ceil(R*1.24*s) + 2, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const m = cv.getContext('2d');
+    m.setTransform(s, 0, 0, s, R*s + 1, R*.62*s + 1); m.globalCompositeOperation = 'lighter'; m.fillStyle = `rgba(255,255,255,${(1/shapes.length).toFixed(4)})`;
+    for (const pts of shapes){ tracePath(m, pts, Sl, wallH); m.fill(); }
+    cov = {cv, w, h, s, R}; if (COV.size > 24) COV.delete(COV.keys().next().value); COV.set(key, cov); }
+  const M = scratch(cov.w, cov.h), m = M.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0);
+  m.globalCompositeOperation = 'copy'; m.drawImage(cov.cv, 0, 0);
+  m.globalCompositeOperation = 'source-in'; const k = r/rBase, ox = cov.R*cov.s + 1, oy = cov.R*.62*cov.s + 1; softPool(m, ox, oy, r*cov.s, c, a*(1 - b));
+  m.globalCompositeOperation = 'source-over';
+  L.drawImage(M, 0, 0, cov.w, cov.h, x - ox/cov.s, y - oy/cov.s, cov.w/cov.s, cov.h/cov.s);
+  if (b > 0) softPool(L, x, y, r*.75, c, a*b); return k;
+}
+/* blur a light sprite's alpha (a box blur run twice each way, near enough a gaussian) and give every pixel the light's
+   colour, so the edges of its shadows and of the wall faces it lights are soft */
+export function blurLight(cv, rad, rgb){
+  const w = cv.width, h = cv.height; if (!w || !h) return;
+  const q = cv.getContext('2d'), im = q.getImageData(0, 0, w, h), D = im.data, A = new Float32Array(w*h), B = new Float32Array(w*h);
+  for (let i = 0; i < w*h; i++) A[i] = D[i*4 + 3];
+  const pass = (src, dst, n, stride, lines, lstride) => { const k = 1/(2*rad + 1);
+    for (let l = 0; l < lines; l++){ const o = l*lstride; let s = 0;
+      for (let i = -rad; i <= rad; i++) s += src[o + Math.min(n - 1, Math.max(0, i))*stride];
+      for (let i = 0; i < n; i++){ dst[o + i*stride] = s*k; s += src[o + Math.min(n - 1, i + rad + 1)*stride] - src[o + Math.max(0, i - rad)*stride]; } } };
+  for (let p = 0; p < 2; p++){ pass(A, B, w, 1, h, w); pass(B, A, h, w, w, 1); }
+  const [cr, cg, cb] = rgb.split(',').map(Number);
+  for (let i = 0; i < w*h; i++){ D[i*4] = cr; D[i*4 + 1] = cg; D[i*4 + 2] = cb; D[i*4 + 3] = A[i]; }
+  q.putImageData(im, 0, 0);
+}
+
+/* ------------------------------------------------------------------ shadows thrown by a light
+   A soft dark blob, stretched along the floor away from the light; drawn on the ground before what stands there */
+let BLOB = null;
+function blob(){
+  if (BLOB) return BLOB; const cv = document.createElement('canvas'); cv.width = 32; cv.height = 16; const q = cv.getContext('2d');
+  const gr = q.createRadialGradient(16, 8, 0, 16, 8, 16); for (let i = 0; i <= 8; i++){ const t = i/8; gr.addColorStop(t, `rgba(8,6,12,${((1 - t*t)*(1 - t*t)).toFixed(3)})`); }
+  q.fillStyle = gr; q.save(); q.scale(1, .5); q.fillRect(0, 0, 32, 32); q.restore(); return (BLOB = cv);
+}
+/* x, y: the feet on the screen; ux, uy: the way away from the light (screen, unit length); len, w: the shadow's length
+   and width in screen pixels; a: how dark */
+export function shadowBlob(g, x, y, ux, uy, len, w, a){
+  if (a <= .01 || len <= 0) return;
+  const B = blob(), ga = g.globalAlpha; g.save(); g.globalAlpha = ga*Math.min(1, a);
+  g.translate(x + ux*len*.42, y + uy*len*.42); g.rotate(Math.atan2(uy, ux)); g.drawImage(B, -len*.62, -w/2, len*1.24, w); g.restore();
+}
+/* whether a light at (lx, ly) sees the floor at (x, y) (tile units): a walk along the line through the cells */
+export function sees(blocked, lx, ly, x, y){
+  const dx = x - lx, dy = y - ly, n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))*2);
+  for (let i = 1; i < n; i++){ const t = i/n; if (blocked(Math.floor(lx + dx*t), Math.floor(ly + dy*t))) return false; }
+  return true;
 }
