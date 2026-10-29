@@ -185,7 +185,11 @@ function texIdx(m, x, y, z, n, i, sd){
 }
 /* paints a model (a list of solids over a w x h footprint) into a canvas, with its strips for depth sorting, its shadow
    and the points its water jets and smoke come from */
-export function paintModel(md){
+export function paintModel(md){ const g = paintModelSteps(md); let r; while (!(r = g.next()).done); return r.value; }
+/* the same painting a slice at a time (a great city's big things, a tower or the grand fountain, take a tenth of a
+   second: view/citymap.js warmStep paints them a few milliseconds a frame behind the arrival's cover); pixel for pixel
+   the same as paintModel */
+export function* paintModelSteps(md){
   const S = md.solids, fw = md.w, fh = md.h, sd = md.seed || 1;
   // the screen box: every solid's corners, projected
   let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9, hz = 0;
@@ -200,13 +204,14 @@ export function paintModel(md){
     for (let py = Math.max(0, Math.floor(s.sb[1] - OY)); py <= Math.min(CH - 1, Math.ceil(s.sb[3] - OY)); py++)
       for (let px = Math.max(0, Math.floor(s.sb[0] - OX)); px <= Math.min(CW - 1, Math.ceil(s.sb[2] - OX)); px++){
         const sx = px + .5 + OX, sy = py + .5 + OY, O = [K*sx/32, -K*sx/32, -sy], r = seen(s, O, D); if (!r) continue;
-        const i = py*CW + px; if (r[0] <= T[i]) continue; T[i] = r[0]; id[i] = si; NX[i] = r[1][0]; NY[i] = r[1][1]; NZ[i] = r[1][2]; } }
+        const i = py*CW + px; if (r[0] <= T[i]) continue; T[i] = r[0]; id[i] = si; NX[i] = r[1][0]; NY[i] = r[1][1]; NZ[i] = r[1][2]; }
+    yield; }
   // colour: light, the sun's shadow from the model's own parts, the material's tones and texture
   // a ray that misses a solid's box misses the solid: that is tested first, so the sun and shadow passes skip most solids cheaply
   for (const s of S){ const b = s.bb; s.mb = [b[0]*K - 1, b[1]*K - 1, b[2] - 1, b[3]*K + 1, b[4]*K + 1, b[5] + 1]; }
   const sun = (P) => { for (const s of S){ if (s.noShadow || !rayBox(s.mb, P, LS)) continue; const H = hit(s, P, LS); if (H && H[1] > .8 && H[0] < 1e8) return true; } return false; };
   const buf = new Uint32Array(N), lvl = new Int8Array(N).fill(-1);
-  for (let i = 0; i < N; i++){ if (id[i] < 0) continue; const s = S[id[i]], m = MAT[s.m] || MAT.stone, px = i % CW, py = (i / CW) | 0, t = T[i];
+  for (let i = 0; i < N; i++){ if ((i & 2047) === 2047) yield; if (id[i] < 0) continue; const s = S[id[i]], m = MAT[s.m] || MAT.stone, px = i % CW, py = (i / CW) | 0, t = T[i];
     const sx = px + .5 + OX, sy = py + .5 + OY, P = [K*sx/32 + t*D[0], -K*sx/32 + t*D[1], -sy + t*D[2]], n = [NX[i], NY[i], NZ[i]];
     if (m.glow){ const k = hh(px, py, 3); buf[i] = pack(...m.r[k < .3 ? 0 : k < .7 ? 1 : 2]); lvl[i] = 0; continue; }
     let f = shade(n); if (!s.noSelf && (n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2] < .05 || sun([P[0] + n[0]*.6, P[1] + n[1]*.6, P[2] + n[2]*.6]))) f *= .8;
@@ -242,12 +247,12 @@ export function paintModel(md){
     const SX0 = Math.floor(Math.min(...corners.map(c => c[0]))), SX1 = Math.ceil(Math.max(...corners.map(c => c[0]))), SY0 = Math.floor(Math.min(...corners.map(c => c[1]))), SY1 = Math.ceil(Math.max(...corners.map(c => c[1])));
     const sw = SX1 - SX0, shh = SY1 - SY0, SUNF = new Float32Array(sw*shh), AO = new Float32Array(sw*shh), UP = [0, 0, 1]; let any = false;
     const low = S.filter(s2 => !s2.noShadow && s2.bb[2] < 14);
-    for (let py = 0; py < shh; py++) for (let px = 0; px < sw; px++){ const sx = px + .5 + SX0, sy = py + .5 + SY0, s = sy/8, x = (s + sx/16)/2, y = (s - sx/16)/2;
+    for (let py = 0; py < shh; py++){ if ((py & 7) === 7) yield; for (let px = 0; px < sw; px++){ const sx = px + .5 + SX0, sy = py + .5 + SY0, s = sy/8, x = (s + sx/16)/2, y = (s - sx/16)/2;
       if (x < gx0 || y < gy0 || x > gx1 || y > gy1) continue; const i = py*sw + px;
       const G = [x*K, y*K, .5]; for (const s2 of S){ if (s2.noShadow || s2.bb[5] <= 1 || !rayBox(s2.mb, G, LS)) continue; const H = hit(s2, G, LS); if (H && H[1] > 0 && H[0] < 1e8){ SUNF[i] = 1; any = true; break; } }
       // how low the nearest thing overhead is: right on the ground darkest, fading out by 14 px up
       let o = 0; for (const s2 of low){ if (x < s2.bb[0] - .02 || x > s2.bb[3] + .02 || y < s2.bb[1] - .02 || y > s2.bb[4] + .02) continue; const H = hit(s2, G, UP); if (H && H[1] > 0){ const z = Math.max(0, H[0] + .5); o = Math.max(o, 1 - z/14); if (o >= 1) break; } }
-      if (o > 0){ AO[i] = o; any = true; } }
+      if (o > 0){ AO[i] = o; any = true; } } }
     if (any){ blurA(SUNF, sw, shh, 1, 2); blurA(AO, sw, shh, 2, 2); const c2 = shadeCanvas(SUNF, AO, sw, shh, .4, .62); if (c2) sh = {cv: c2, ox: SX0, oy: SY0}; } }
   else if (!md.noShadow){ const reach = hz/24 + .2, gx0 = -.1, gy0 = -.1, gx1 = fw + reach + .3, gy1 = fh + reach*.3 + .3;
     const corners = [[gx0, gy0], [gx1, gy0], [gx0, gy1], [gx1, gy1]].map(([x, y]) => proj(x, y, 0));
@@ -1007,10 +1012,13 @@ for (const [id, f] of Object.entries(TALLER)){ const fn = MODELS[id]; MODELS[id]
 /* the cache: one painting per model and variant, kept within a pixel budget (about 4 million pixels, 16 MB; the
    least recently drawn painted again when it is wanted again) */
 const ART = new PixelLru('props 3D', 4e6, A => A.px + (A.sh ? A.sh.cv.width*A.sh.cv.height : 0));
-export function art(type, v, cond, season){ v = v | 0; type = modelOf(type); const c = cond === 'burned' || cond === 'ruined' ? cond : '', se = season && SEASONAL.has(type) && season !== 'summer' ? season : '';
+export function art(type, v, cond, season){ const g = artSteps(type, v, cond, season); let r; while (!(r = g.next()).done); return r.value; }
+/* the same, a slice at a time (artSteps yields while it paints; done, it returns the painting, cached as art's) */
+export function* artSteps(type, v, cond, season){ v = v | 0; type = modelOf(type); const c = cond === 'burned' || cond === 'ruined' ? cond : '', se = season && SEASONAL.has(type) && season !== 'summer' ? season : '';
   const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : ''); let A = ART.get(k);      // one painting per look and turn, however the variant says it
   if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (se) md.solids = seasonal(md.solids, se, md.seed);
-    turnModel(md, rotOf(type, v)); A = paintModel(md); A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); ART.set(k, A); }
+    turnModel(md, rotOf(type, v)); A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
+    A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); ART.set(k, A); }
   return A; }
 /* a model turned rot quarters about its footprint (30 Oct, the user: "there should be more than 1 direction it faces"):
    one quarter takes +y to +x, +x to -y and so on round (a true turn, not a mirror), its footprint swapped; its water jets,

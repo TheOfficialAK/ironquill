@@ -10,7 +10,7 @@ import { META, atlas } from './draw.js';
 import { PixelLru } from './lru.js';
 import { SHADE, sunPx, blurA, shadeCanvas } from './shade.js';
 
-export const DEPTH = {on: true};
+export const DEPTH = {on: true, left: Infinity, skipped: false};      // left: behind a city's arrival cover, the milliseconds of lighting sprites left this frame (the rest drawn plain, skipped set; main.js)
 const WEAPON = /^(hw_(knight|ranger|mage|cleric)_|mw_|slash|arrow|fireball|heal|mote|spark|burst)/;
 const FIGURE = /^(hb_|hh_|ha_|ho_|mb_|mh_|mx_|mq_|mc_|ms_|a_|npc_|np_|knight|ranger|mage|cleric|skel|gravecaller|sentinel|warden)/;
 const CASTS = /^(hb_|mb_|mq_|mc_|ms_|a_|npc_|np_|knight|ranger|mage|cleric|skel|gravecaller|sentinel|warden|pillar|ipillar|statue|barrel|crate|chest|boulder|pedestal|brazier|f_|ichest|icrate|itomb|irack|istand|iforge|ianvil|itable|ishelf)/;
@@ -27,8 +27,10 @@ const CACHE = new PixelLru('lit sprites', 2.5e6, o => o ? o.c.width*o.c.height +
 /* the lit copy of sprite n (mirrored when flip), with its cast shadow; null when n is drawn as it is */
 export function lit(n, flip){
   const key = flip ? n + '|f' : n; if (CACHE.has(key)) return CACHE.get(key);
-  const k = kind(n), m = META[n]; let out = null;
+  if (DEPTH.left <= 0){ DEPTH.skipped = true; return null; }
+  const k = kind(n), m = META[n], t0 = DEPTH.left !== Infinity ? performance.now() : 0; let out = null;
   if (k && m && atlas.complete && atlas.width){ try { out = build(n, m, flip, k); } catch (e) { out = null; } }
+  if (t0) DEPTH.left -= performance.now() - t0;
   CACHE.set(key, out); return out;
 }
 function build(n, m, flip, k){
