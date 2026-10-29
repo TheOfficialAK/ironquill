@@ -977,6 +977,18 @@ The user: "can we do a quick sweep to ensure there are not weird looking assets 
 - **Part 2:** the low walls round every foundation and the estate (`lowWall()`: stones in courses, broken tops, moss, ivy, fallen stones; each run rises and falls as one wall; broken in the ruin, patched at rank E, mended with coping from D); the small statue (a knight on his sword or a hooded saint with a book, on a moulded plinth); the blossom tree and the orchard's fruit trees (branching trunks, crowns of clumps, fruit, windfalls and petals); the ruin's floor edges slab by slab with grass in the joints instead of square steps.
 - Paint cost: a few milliseconds more per model, painted once and cached; frame time unchanged.
 
+## The round market (iq-m5-039, 30 Oct)
+The user: "yes build the round market too". The capital (Highmoor) and the big port (Saltmere) trade round a circular plaza instead of a square (`ROUND`, `roundOf` in `view/citymap.js`: every capital and any port of size 4 or more; never a camp, fair or passing place). Every other town keeps its square.
+- **The plaza:** 18 cells across in Highmoor round its grand fountain, 16 in Saltmere round a fountain with a market cross on its far side; paved in rings round the centre with bands of darker setts and a kerb of dark granite at the rim (`ground.js` floor kind 9), each stone shaded on its own. The four main streets come in on the radii and stay clear to the centrepiece; the houses stand back in an octagon, one across each corner with a lane behind, never wall to wall.
+- **The ring:** 12 stalls, booths and market carts in Highmoor and 10 in Saltmere, each facing the middle (so every side of the models shows), a walking gap between them, never two awnings of one colour side by side; goods behind each stall (sacks, crates, barrels and a new 3D basket); benches facing the fountain, the notice board beside it, 8 lamps round the rim; the pillory, gallows and statue on the cobbles beyond.
+- **Life:** traders keep their stalls and stand behind the counters, shoppers drift round the ring, the crier stands at the notice board; the market-day happening uses the plaza's own stalls.
+- **The realm map** draws the round plaza for these two towns (rings, kerb, fountain, stalls, lamps lit at night). Treasury works keep off the plaza (`noWork` in `world/works.js`).
+- **Policing:** a round-market check (every stall faces the middle, radial streets clear, no overlaps, centrepiece in scale, the disc paved in rings; warnings for walking gaps, traders' room, awnings side by side, rim lamps).
+- Highmoor has 124 buildings instead of 133 (the plaza is bigger than the old square). Town build time unchanged.
+
+## The pixel-world-design skill (30 Oct)
+The user asked for "a claude skill written by the World Builder Engine on how to draw and design pixel art people and assets … a generic design language skill that can be used to draw or design other themed games". It lives in `.claude/skills/pixel-world-design/`: the method, twenty laws and a quality gate (`SKILL.md`), eleven references (projection and scale; colour, light and shading; people and creatures; props as solids; buildings; ground, water and nature; light, shadow and weather; world building and placement; themes and projections; quality and review; Ironquill's exact values) and scripts that draw, render and lint (`ramps.py` with theme palettes, `pixelkit.py`, `solids.py`, `lint.py`, `examples.py`).
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).
