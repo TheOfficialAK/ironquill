@@ -159,12 +159,12 @@ export function stewardNext(g, place){
 }
 /* the feast the Steward would take the Company to from where it is (by the Charter's FEASTS AND FESTIVALS), or null:
    {q (the feast), why (what it is and what it is for, said on the next-stop card and in the feed), here, hours} */
-export const FEAST_TUNE = {ahead: 36, reach: 30, again: 21, steer: 6};
+export const FEAST_TUNE = {ahead: 24, reach: 12, again: 28, steer: 16, wait: 6};
 export function stewardFeast(g, from){
   const R = g.realm; if (!R || (g.charter || {}).feasts === false) return null;
   const H = R.lastHour != null ? R.lastHour : Math.floor((g.clock || 0) / 1800 * 24), day = Math.floor(H/24), seen = R.feasts || {};
   // at a feast now, or one starting in the next hours here: stay for it
-  if (from && from !== 'hall' && placeById(from)){ const q = feastAt(R.seed, from, H) || feastsAhead(R.seed, H, 14).find(f => f.place === from);
+  if (from && from !== 'hall' && placeById(from)){ const q = feastAt(R.seed, from, H) || feastsAhead(R.seed, H, FEAST_TUNE.wait).find(f => f.place === from);
     if (q && H < q.end - 1) return {q, here: true, hours: 0, why: `stays in ${placeById(from).name} for ${q.name}${q.start > H ? ', which starts soon' : ''}: ${feastFor(q)}`}; }
   if (R.feastSteer != null && day - R.feastSteer < FEAST_TUNE.steer) return null;      // a feast now and then, not every week
   for (const q of feastsAhead(R.seed, H, FEAST_TUNE.ahead)){ if (q.place === from) continue; if (seen[q.k + ':' + q.place] != null && day - seen[q.k + ':' + q.place] < FEAST_TUNE.again) continue;

@@ -29,6 +29,7 @@ import { townFlora, scorchedAt, placeState, seasonOf } from '../world/rules.js';
 import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
 import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
+import { BUILDINGS, sigBuildings } from '../sim/places.js';
 
 const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5, ring: 9};      // ring: a round market's flags, laid in rings (view/ground.js)
 /* the round market (the user, 30 Oct: "yes build the round market too"): the capital and the big port lay their market
@@ -104,8 +105,12 @@ const SVC = {inn: [10, 8, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [
   barracks: [9, 7, {r: [0, 1, 3, 4, 1], near: 'gate', k: .5}], tradepost: [8, 7, {r: [0, 1, 3, 4, 3], near: 'trade', k: .5}], armoury: [7, 7, {r: [0, 2, 3, 4, 3], near: 'gate', k: .3}],
   spa: [10, 8, {r: [1, 3, 4, 3, 2]}], tailor: [5, 6, {r: [0, 2, 3, 4, 5]}], bakery: [6, 6, {r: [1, 3, 4, 4, 3]}], bank: [8, 7, {r: [0, 0, 1, 4, 6]}],
   market: [7, 6, {r: [0, 0, 0, 1, 9]}], longhouse: [15, 8, {r: [0, 0, 2, 4, 5]}], shrine: [5, 5, {r: [1, 2, 3, 3, 2]}], temple: [11, 8, {r: [0, 1, 3, 4, 5]}],
-  manor: [11, 8, {r: [1, 2, 4, 3, 1], near: 'noble', k: .5}], store: [8, 7, {r: [0, 1, 3, 3, 0], near: 'water', k: .5}]};
-const VILLAGE_SVC = {inn: [8, 6], smithy: [6, 5], shrine: [5, 5], stables: [7, 5], apothecary: [5, 5], tradepost: [6, 5]};
+  manor: [11, 8, {r: [1, 2, 4, 3, 1], near: 'noble', k: .5}], store: [8, 7, {r: [0, 1, 3, 3, 0], near: 'water', k: .5}],
+  // the signatures' own buildings (iq-m5-042, sim/places.js BUILDINGS): the night fish market's hall by the water, the
+  // eel weirs on the channels, the tale room and the parlour on busy streets, a harvest barn, a fortune-teller's tent
+  fishhall: [12, 8, {r: [0, 1, 3, 4, 2], near: 'water', k: .6}], weirs: [8, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: .8}], taleroom: [8, 7, {r: [1, 3, 4, 4, 3]}],
+  parlour: [7, 6, {r: [1, 3, 4, 4, 3]}], barn: [9, 7, {r: [1, 2, 3, 3, 1]}], fortune: [6, 5, {r: [1, 2, 3, 3, 3]}]};
+const VILLAGE_SVC = {inn: [8, 6], smithy: [6, 5], shrine: [5, 5], stables: [7, 5], apothecary: [5, 5], tradepost: [6, 5], parlour: [7, 5], barn: [9, 7]};
 const fpOf = footOf;          // a 3D thing's footprint, turned with its variant (src/world/catalogue.js)
 /* a weighted pick by a hash (h), for the cosmetic dressing: [[id, weight]...] */
 const pickW = (L, h) => { let t = 0; for (const e of L) t += e[1]; let u = ((h >>> 0) % 1000)/1000*t; for (const e of L){ u -= e[1]; if (u < 0) return e[0]; } return L[0][0]; };
@@ -160,8 +165,8 @@ export function* buildCitySteps(placeId, works){
   let market = null, midX = Math.floor(W/2) - 1, gateAt = null, roundInfo = null, metro = null;      // metro: a great city's plan (METRO): its quarters, squares, river and landmarks
   const fill = (b, f, isSky) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) open(x, y, f, isSky); };
   const NAMES = {inn: r.shuffle(INN_NAMES.slice()), tavern: r.shuffle(TAV_NAMES.slice())}, count = {};
-  const nameFor = s => { const n = (count[s] = (count[s] || 0) + 1); if (P.id === 'town'){ const id = GREYWATER_IDS[s] || s; return {id: n > 1 ? id + '-' + n : id, name: GREYWATER_NAMES[id] || (s === 'market' ? 'Market' : SERVICES[s])}; }
-    const id = n > 1 ? `${s}-${n}` : s; let name = SERVICES[s] || (s === 'tradepost' ? 'Trading post' : s);
+  const nameFor = s => { const n = (count[s] = (count[s] || 0) + 1); if (P.id === 'town'){ const id = GREYWATER_IDS[s] || s; return {id: n > 1 ? id + '-' + n : id, name: GREYWATER_NAMES[id] || (s === 'market' ? 'Market' : SERVICES[s] || (BUILDINGS[s] && BUILDINGS[s].name))}; }
+    const id = n > 1 ? `${s}-${n}` : s; let name = SERVICES[s] || (BUILDINGS[s] && BUILDINGS[s].name) || (s === 'tradepost' ? 'Trading post' : s);
     if (camp && CAMP_NAMES[s]) return {id, name: CAMP_NAMES[s]};
     if (s === 'inn' || s === 'tavern') name = NAMES[s][(n - 1) % NAMES[s].length]; if (s === 'temple') name = TEMPLE_NAMES[kind] || name;
     if (s === 'guild') name = ['The Lantern Guild', 'The Sable Lantern', 'The Ninefold', 'The Crimson Wolves', 'The Gilded Hand'][(n - 1 + P.id.length) % 5] + '\'s hall';
@@ -196,6 +201,18 @@ export function* buildCitySteps(placeId, works){
 
   // ---------------- furnish every building for what it is
   { let n = 0; for (const b of bld){ if (!b.open) furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props}); if (++n % 40 === 0) yield 'furnish'; } }
+  // the signatures' own buildings dressed outside (iq-m5-042): weirs across the channels by the eel weirs and traps at
+  // its door, the harvest barn's ricks and its haywain, iced slabs on the quay before the night fish market, a sign
+  // hung over the tale room's and the parlour's doors; each through the placer, faced to its street
+  for (const b of bld){ if (b.open || !BUILDINGS[b.svc]) continue; const d0 = b.doors && b.doors[0]; if (!d0) continue; const ox = d0[0] + d0[2]*2, oy = d0[1] + d0[3]*2;
+    if (b.svc === 'weirs'){ let n = 0; const mx = b.x + Math.floor(b.w/2), my = b.y + Math.floor(b.h/2);
+      for (let rr = 2; rr < 12 && n < 3; rr++) for (let dy = -rr; dy <= rr && n < 3; dy++) for (let dx = -rr; dx <= rr && n < 3; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue; const x = mx + dx, y = my + dy, i = at(x, y);
+        if (i < 0 || tiles[i] !== T.WATER || used[i]) continue; const wet = (xx, yy) => { const j = at(xx, yy); return j >= 0 && tiles[j] === T.WATER; };
+        if (!(wet(x - 1, y) && wet(x + 1, y)) && !(wet(x, y - 1) && wet(x, y + 1))) continue; if (PL.put('weir', x, y, wet(x - 1, y) && wet(x + 1, y) ? 0 : 4, {water: true})) n++; }
+      nearPut('eeltrap', ox, oy, 0, {face: 'wall'}, 2); nearPut('eeltrap', ox + d0[3], oy + d0[2], 1, {face: 'wall'}, 2); }
+    else if (b.svc === 'barn'){ nearPut('haystack', ox + 1, oy, 0, null, 2); nearPut('haystack', ox - 1, oy + 1, 0, null, 2); nearPut('haywain', ox + 2, oy + 1, 0, {face: 'lane'}, 3); }
+    else if (b.svc === 'fishhall'){ nearPut('fishslab', ox, oy, 0, {face: 'lane'}, 2); nearPut('fishslab', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 1, {face: 'lane'}, 2); nearPut('cratestack', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 1, null, 2); }
+    else if (b.svc === 'taleroom' || b.svc === 'parlour') nearPut('innsign', ox, oy, 0, {face: 'lane'}, 1); }
   // the works begun here (src/world/works.js, the Treasury's town works): a work site, then the finished piece, each in
   // its own place, worked out from the place and the works before it
   const workSites = [];
@@ -797,7 +814,7 @@ export function* buildCitySteps(placeId, works){
     const runsS = runs();
     // the services first, each where it fits best
     // (Greywater keeps its merchant's shop on the square)
-    const queue = []; for (const s of P.services){ if (s === 'market' ? P.id !== 'town' : NEED[s] || s === 'temple' && templeR || s === 'manor' && manors.length || s === 'board') continue; for (let k = 0; k < (MANY_[s] || 1); k++) queue.push(s); }
+    const queue = []; for (const s of P.services.concat(sigBuildings(P))){ if (s === 'market' ? P.id !== 'town' : NEED[s] || s === 'temple' && templeR || s === 'manor' && manors.length || s === 'board') continue; for (let k = 0; k < (MANY_[s] || 1); k++) queue.push(s); }
     if (kind === 'port') for (let k = 0; k < (BIG ? BIG.stores : 5); k++) queue.push('store');
     if (village) queue.sort((a, b) => (a === 'inn' ? -1 : 0) - (b === 'inn' ? -1 : 0));
     else queue.sort((a, b) => (SVC[b] ? SVC[b][0]*SVC[b][1] : 0) - (SVC[a] ? SVC[a][0]*SVC[a][1] : 0));
@@ -1110,7 +1127,7 @@ export function* buildCitySteps(placeId, works){
         let dm = 999; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) dm = Math.min(dm, dist[at(xx, yy)]);
         const sc = (dm <= 1 ? 0 : dm) + (near ? Math.hypot(x + w/2 - c, y + h/2 - c)*.15 : r()*2); if (!best || sc < best.sc) best = {x, y, sc}; }
       if (best) claim(best.x, best.y, w, h); return best; };
-    const svcs = P.services || [];
+    const svcs = (P.services || []).concat(sigBuildings(P));
     claim(market.x, market.y, market.w, market.h);
     // the open grounds first
     if (svcs.includes('stage')){ const g0 = spot(8, 7, true); if (g0){ const S0 = {x: g0.x, y: g0.y, w: 8, h: 7}; fill(S0, FK.flag, true);
@@ -1260,6 +1277,28 @@ function furnish(b, C){
     case 'poorhouse': {
       for (let y = iy; y <= Y1; y += 2) for (let x = ix; x <= X1; x += 2) if (!(x === cx && y === cy)) put(r() < .6 ? 'f_bedroll' : 'f_cot', x, y); back('f_stove'); any('f_bucket');
       wallDeco(['niche', 'web']); break; }
+    // the signatures' own (iq-m5-042): open to view only while the Company is in them, like every closed building
+    case 'fishhall': {       // the night fish market's hall: rows of iced slabs with the catch, crates and barrels, lamps
+      for (let y = iy + 1; y < Y1; y += 2) for (let x = ix + 1; x < X1; x += 3) inObj('fishslab', x, y, (x + y) % 3) || put('f_table', x, y);
+      put('f_barrels', ix, iy); put('f_barrels', X1, iy); put('icrate', ix, Y1); put('f_kegs', X1, Y1); put('f_candelabra', cx, iy);
+      for (let k = 0; k < 4; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_puddle'});
+      wallDeco(['itorch', 'ishelf']); break; }
+    case 'weirs': {          // the weir-keepers' house: traps, nets on the rack, the smoking hearth, the day's eels in barrels
+      inObj('eeltrap', ix, iy, 0) || put('f_sacks', ix, iy); inObj('eeltrap', X1, iy, 1) || put('f_sacks', X1, iy); back('f_hearth'); put('f_rack', ix, Y1); put('f_barrels', X1, Y1);
+      put('f_table', cx, cy); put('f_stool', cx - 1, cy); put('f_bucket', cx + 1, cy + 1); wallDeco(['iherbs', 'itorch']); break; }
+    case 'taleroom': {       // the Drowned Lantern's tale room: the teller's bench under the lantern, benches for the room, the fire
+      back('f_hearth'); put('f_bench', cx, iy + 1); put('f_candelabra', cx - 1, iy); put('f_candelabra', cx + 1, iy);
+      for (let y = iy + 3; y <= Y1; y += 2) for (let x = ix; x <= X1; x += 2) put('f_bench', x, y);
+      put('f_kegs', X1, iy); decals.push({c: cx, r: iy + 2, type: 'd_rug'}); wallDeco(['ibanner', 'itorch', 'ishelf']); break; }
+    case 'parlour': {        // the travellers' parlour: the fire and its settle, a table, books and a globe for the learned guest
+      back('f_hearth'); put('f_bench', cx, cy); put('f_table', cx, cy + 1); put('f_stool', cx - 1, cy + 1); put('f_bookcase_l', ix, iy); put('f_candelabra', X1, iy); put('f_globe', X1, Y1);
+      decals.push({c: cx, r: cy, type: 'd_rug'}); wallDeco(['itapestry', 'ishelf', 'itorch']); break; }
+    case 'barn': {           // the harvest barn: hay, a rick, the long table for Harvest Home's supper, sacks of grain
+      any('f_hay', 3); anyObj('haystack', 1, 0); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_bench', cx - 1, cy + 1); put('f_bench', cx, cy + 1);
+      put('f_sacks', ix, iy); put('f_sacks', X1, iy); put('f_barrels', X1, Y1); put('f_candelabra', ix, Y1);
+      for (let k = 0; k < 5; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['iherbs', 'itorch']); break; }
+    case 'fortune': {        // the fortune-teller's tent: her table and the client's stool, candles, the crystal on its stand
+      put('f_table', cx, cy); put('f_stool', cx - 1, cy); put('f_stool', cx + 1, cy); put('f_candles', cx, cy - 1); put('f_globe', ix, iy); decals.push({c: cx, r: cy, type: 'd_rug'}); break; }
     default: { any('f_table'); any('f_barrels'); wallDeco(['itorch']); }
   }
 }

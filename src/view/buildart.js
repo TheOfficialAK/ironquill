@@ -57,7 +57,18 @@ const USE = {
   bathhouse: {st: [1, 1], chim: 2, steam: 1}, poorhouse: {st: [2, 2], poor: 1, chim: 1}, longhouse: {st: [1, 1], tall: 1.5, chim: 2, steep: 1.3, banner: 1},
   market: {st: [2, 2], sign: 'scales', awning: 1, chim: 1}, tradepost: {st: [2, 2], sign: 'scales', awning: 2, chim: 1, banner: 1},
   armoury: {st: [2, 2], sign: 'shield', banner: 1, chim: 1, soot: 1}, spa: {st: [1, 2], chim: 2, steam: 1, roof: 'hip', flowers: 1, imp: 1}, tailor: {st: [2, 3], sign: 'shears', awning: 1, flowers: 1, chim: 1},
-  bakery: {st: [2, 2], sign: 'bread', chim: 2, awning: 1}, bank: {st: [2, 3], imp: 1, roof: 'hip', sign: 'coin', banner: 1, chim: 1}, store: {st: [2, 3], wide: 1}};
+  bakery: {st: [2, 2], sign: 'bread', chim: 2, awning: 1}, bank: {st: [2, 3], imp: 1, roof: 'hip', sign: 'coin', banner: 1, chim: 1}, store: {st: [2, 3], wide: 1},
+  // the signatures' own buildings (iq-m5-042, the user: "ensure there are also new unique buildings"): the night fish
+  // market's long hall on the quays (tall and open-fronted under two awnings, no chimney: it is kept cold), the eel
+  // weirs' keeper's house with its smoke-hole, the Drowned Lantern's tale room (a lantern for a sign), Millbrook's
+  // travellers' parlour (the coach horn over the door), a village's great harvest barn (steep, tall, a sheaf over its
+  // doors) and the fortune-teller's striped tent at a fair
+  fishhall: {st: [1, 1], tall: 1.5, roof: 'hip', sign: 'fish', awning: 2, chim: 0, wide: 1, steep: .9},
+  weirs: {st: [1, 1], tall: 1.15, chim: 1, steam: 1, sign: 'eel', wide: 1},
+  taleroom: {st: [1, 2], tall: 1.1, chim: 2, sign: 'lantern', flowers: 1},
+  parlour: {st: [2, 2], chim: 2, sign: 'horn', flowers: 1, dormers: 1},
+  barn: {st: [1, 1], tall: 1.75, steep: 1.3, sign: 'sheaf', chim: 0, wide: 1},
+  fortune: {st: [1, 1], sign: 'eye'}};
 
 /* a great city's landmarks (view/citymap.js METRO, the user, 30 Oct: "being expansive ... creates a sense of awe"):
    Highmoor's cathedral (its west tower and a spire seen from across the city, the tallest thing in the realm), its
@@ -150,10 +161,10 @@ function guildSpec(b, P, st, seed, h0){
 export function guildKey(b, P){ const sp = makeSpec(b, P);
   return (P.id || 'hall') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.raising ? ':r' + sp.raising : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join(''); }
 function tentSpec(b, P, st, seed, u, rf){
-  const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage';
+  const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune';
   const ground = P.region === 'frostspine';
   return {kind: 'tent', w: b.w, h: b.h, svc: b.svc, seed, hz: big ? 14 : 8, roof: big && rf(1) < .5 ? 'hip' : 'gable', ridge: b.w >= b.h ? 'x' : 'y', steep: big ? 1.15 : 1.3, storeys: 1,
-    wall: 'canvas', base: 'canvas', roofMat: 'canvas', stripes: stripes ? STRIPE[(seed >>> 4) % STRIPE.length] : null, snow: ground, pennant: BANNER[(seed >>> 6) % BANNER.length],
+    wall: 'canvas', base: 'canvas', roofMat: 'canvas', stripes: stripes ? (b.svc === 'fortune' ? STRIPE[3] : STRIPE[(seed >>> 4) % STRIPE.length]) : null, snow: ground, pennant: BANNER[(seed >>> 6) % BANNER.length],
     doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + .5 : dy - b.y + .5})).filter(d => d.side), chim: b.svc === 'smithy' || b.svc === 'inn' ? 1 : 0, imp: false};
 }
 
@@ -166,7 +177,10 @@ const ICON = {
   gem: ['.####.', '######', '.####.', '..##..', '......', '......'], scales: ['..#...', '######', '#.#..#', '#.#..#', '..#...', '.###..'],
   shield: ['######', '######', '######', '.####.', '.####.', '..##..'], shears: ['#....#', '.#..#.', '..##..', '..##..', '.#..#.', '##..##'],
   bread: ['......', '.####.', '######', '#.#.##', '######', '.####.'], coin: ['.####.', '##..##', '#.##.#', '#.##.#', '##..##', '.####.'],
-  cross: ['..##..', '..##..', '######', '######', '..##..', '..##..']};
+  cross: ['..##..', '..##..', '######', '######', '..##..', '..##..'],
+  fish: ['......', '.##..#', '######', '######', '.##..#', '......'], eel: ['.###..', '#.....', '.##...', '...##.', '.....#', '..###.'],
+  lantern: ['..##..', '.####.', '.#..#.', '.#..#.', '.####.', '..##..'], horn: ['#.....', '##....', '.###..', '..####', '..####', '...##.'],
+  sheaf: ['#.##.#', '.####.', '..##..', '..##..', '.####.', '#.##.#'], eye: ['......', '.####.', '#.##.#', '#.##.#', '.####.', '......']};
 
 /* paints spec sp into a canvas: returns {cv, ox, oy (the canvas's top-left relative to the footprint's top corner on
    screen), strips [{x, y0, y1, k}], wins [x, y, w, h], glass, chim [x, y, soot], ridges [[x0, y0, x1, y1]], px} */

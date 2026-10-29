@@ -736,6 +736,32 @@ export const MODELS = {
   column: (v) => v % 2 ? {w: 1, h: 1, solids: [box(.18, .18, 0, .82, .82, 5, 'dark'), cyl(.5, .5, .24, 5, 52, 'stone', {dots: ['dark', .08]}), box(.2, .2, 52, .8, .8, 55, 'dark'), box(.14, .14, 55, .86, .86, 58, 'stone')]}
     : {w: 1, h: 1, solids: [box(.2, .2, 0, .8, .8, 4, 'pale'), cyl(.5, .5, .22, 4, 50, 'marble'), box(.18, .18, 50, .82, .82, 55, 'pale')]},
   strongbox: () => ({w: 1, h: 1, solids: [box(.2, .25, 0, .8, .75, 10, 'iron'), box(.18, .23, 10, .82, .77, 12, 'dark'), box(.46, .74, 4, .54, .78, 8, 'gold')]}),
+  // the signatures' furniture (iq-m5-042): the night fish market's iced slabs (a trestle, a tray of crushed ice and the
+  // catch laid on it, a crate at its foot), the eel weirs' wicker traps (two tapering baskets on their sides and a coil
+  // of net), a weir across a channel (oak stakes, wattle hurdles between them, a lantern on the middle stake), and the
+  // archive's cabinet of curiosities (an oak cabinet with a cornice and three shelves, the curios on them by how many the
+  // guild has: v's low bits)
+  fishslab: (v) => { const s = []; for (const x of [.14, .86]) for (const y of [.26, .74]) s.push(box(x - .04, y - .04, 0, x + .04, y + .04, 11, 'oak'));
+    s.push(box(.08, .2, 11, .92, .8, 13, 'wood'), box(.12, .24, 13, .88, .76, 15, 'snow', {dots: ['water', .12]}));
+    const n = 3 + v % 3; for (let k = 0; k < n; k++){ const x = .22 + k*(.56/(n - 1)); s.push(ell(x, .5 + (k % 2 ? .09 : -.09), 16, .06, .2, 1.5, k % 4 === 3 ? 'red' : 'fish', {noLine: true})); }
+    s.push(box(.06, .82, 0, .34, .98, 7, 'wood'), box(.1, .85, 7, .3, .95, 8, 'fish', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  eeltrap: (v) => { const s = [], y1 = .34, y2 = .68;
+    for (const [y, z] of [[y1, 4.5], [y2, 4]]){ s.push(rod([.12, y, z], [.5, y, z], 4.6, 'straw'), rod([.5, y, z], [.8, y, z - .5], 3.2, 'straw'), rod([.8, y, z - .5], [.92, y, z - .8], 1.6, 'straw'));
+      for (const x of [.2, .38, .56, .72]) s.push(rod([x, y - .02, z + 3.9 - x*2], [x, y + .02, z + 3.9 - x*2], .7, 'rope', {noLine: true})); }
+    s.push(ell(.24, .9, 1.4, .16, .08, 1.4, 'rope', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  weir: (v) => { const s = []; for (const x of [.08, .5, .92]) s.push(box(x - .04, .46, -6, x + .04, .54, 14, 'oak'));
+    s.push(box(.08, .47, -4, .92, .53, 8, 'straw', {noLine: true}), box(.08, .45, 8, .92, .55, 9, 'oak', {noLine: true}));
+    s.push(box(.46, .44, 14, .54, .56, 17, 'fire', {noLine: true}), box(.45, .43, 17, .55, .57, 18, 'iron'));
+    return {w: 1, h: 1, solids: s}; },
+  curio_cabinet: (v) => { const s = [], n = Math.min(12, v & 31);
+    s.push(box(.1, .4, 0, .9, .74, 3, 'oak'), box(.12, .64, 3, .88, .74, 36, 'oak'), box(.1, .4, 3, .16, .74, 36, 'oak'), box(.84, .4, 3, .9, .74, 36, 'oak'), box(.06, .36, 36, .94, .78, 39, 'oak'), box(.1, .4, 39, .9, .74, 40, 'gold', {noLine: true}));
+    const shelves = [3, 13, 23]; for (const z of shelves.slice(1)) s.push(box(.16, .42, z - 1, .84, .64, z, 'wood', {noLine: true}));
+    const MATS = ['gold', 'red', 'blue', 'green', 'purple', 'fish', 'pale', 'ochre', 'bronze', 'snow', 'clay', 'iron'];
+    for (let k = 0; k < n; k++){ const sh = shelves[Math.floor(k/4)], x = .24 + (k % 4)*.17, m = MATS[(k*5 + 3) % MATS.length];
+      s.push(k % 3 === 0 ? sph(x, .53, sh + 2.6, 2.4, m, {noLine: true}) : k % 3 === 1 ? box(x - .05, .49, sh, x + .05, .57, sh + 5.5, m, {noLine: true}) : ell(x, .53, sh + 1.8, .06, .05, 1.8, m, {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
   counter: (v) => ({w: 1, h: 1, solids: turn([box(0, .3, 0, 1, .7, 14, 'oak'), box(-.02, .26, 14, 1.02, .74, 16, 'wood'), box(.3, .38, 16, .5, .6, 18, 'gold'), box(.6, .36, 16, .72, .5, 20, 'gold')], v >= 4)}),
   // a horse and cart on the move (frame: legs), along +x; the caller turns it for the other ways
   cartgo: (v, sd) => { const s = [], kind = ['hay', 'barrels', 'cover', 'produce', 'sacks', 'crates'][(v >> 1) % 6]; cart({x0: 0, len: 1.4, y0: .18, wid: .66, kind, four: kind === 'hay' || kind === 'cover', sd, bz: 12, wheel: 10, side: kind === 'hay' ? 3 : 5, horse: 1, coat: ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) % 4], frame: v & 1, driver: ['blue', 'red', 'green', 'ochre'][(v >> 2) % 4]}, s);

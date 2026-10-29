@@ -120,6 +120,8 @@ export function newSets(g){ const S = g.cabinetSets || (g.cabinetSets = []), out
 export function curioBoon(g, region){ const S = g.cabinetSets; if (!S || !S.length) return {gold: 0, renown: 0}; let gold = 0, renown = 0;
   for (const k of S){ const T = SETS[k]; if (!T) continue; if (T.region && T.region !== region) continue; gold += T.boon.gold; renown += T.boon.renown; }
   return {gold: Math.min(BOON_CAP, gold), renown: Math.min(BOON_CAP, renown)}; }
+/* the region a dungeon site lies in (the nearest region's heart, by its reach) */
+export function siteRegion(s){ let best = 'vellmarch', bd = 1e9; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(s.x - R.at[0], s.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 /* how a set stands: found (on the shelf), carried (in the pack), of n */
 export function setState(g, k){ const L = setOf(k), sh = shelf(g), ca = carried(g);
   return {n: L.length, found: L.filter(c => sh.some(s => s.id === c.id)).length, carried: L.filter(c => ca.some(s => s.id === c.id)).length, whole: (g.cabinetSets || []).includes(k)}; }

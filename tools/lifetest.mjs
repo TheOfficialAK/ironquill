@@ -9,7 +9,7 @@ import { xpNeed, HOUR, chart } from '../src/sim/realm.js';
 import { makeItem, SLOTS } from '../src/sim/items.js';
 import { rng } from '../src/sim/rng.js';
 import { ownOf, PLACE_TUNE, standingAt, STEPS } from '../src/sim/places.js';
-import { fixCurios, packOf } from '../src/sim/curios.js';
+import { shelf, carried } from '../src/sim/curios.js';
 
 const STAYS = +(process.argv[2] || 50), LV = +(process.argv[3] || 30);
 function guildAt(lv, seed){
@@ -65,7 +65,7 @@ export function placeShare(id, n, lv, seed){
     g.realm.trip = {phase: 'out', kind: 'move', party}; lifeHour(g);
     const days = 2 + (i % 3); for (let k = 0; k < days*24; k++){ g.clock += HOUR; g.realm.lastHour++; lifeHour(g); } }
   const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v/tot*100)}%`).join(', ');
-  return {share: mine/Math.max(1, tot), gold: (T0() - e0)/n, invest: (g.gold - gold0)/n, curios: fixCurios(g).shelf.length + packOf(g).curios.length, standing: standingAt(g, id), top};
+  return {share: mine/Math.max(1, tot), gold: (T0() - e0)/n, invest: (g.gold - gold0)/n, curios: shelf(g).length + carried(g).length, standing: standingAt(g, id), top};
 }
 const PER = +(process.argv[4] || 24);
 if (PER > 0){

@@ -153,6 +153,7 @@ export function newRun(opts){
   const mods = opts.guild && opts.guild.mods;
   if (mods){ if (mods.hp) for (const h of run.heroes) h.hp = Math.min(h.hp, Math.round(h.maxHp*mods.hp)); if (mods.pot) run.supplies.pot_hp += mods.pot;
     if (mods.sup) for (const [k, n] of Object.entries(mods.sup)) if (run.supplies[k] != null) run.supplies[k] += n;      // the household's porters packed one more of each supply that ran short (sim/household.js)
+    if (mods.fortune) run.fortune = mods.fortune;      // a fortune-teller's true warning (sim/life.js): the first trap of each floor is known
     if (mods.hpOf) for (const h of run.heroes) if (mods.hpOf[h.name] != null) h.hp = Math.min(h.hp, Math.max(1, Math.round(h.maxHp*mods.hpOf[h.name]))); }      // a fight on the road (sim/scene.js): each hero's own hurts
   if (!run.best && opts.guild && opts.guild.best) run.best = opts.guild.best;
   run.order = run.heroes.slice(1).map(h => h.id);
@@ -230,6 +231,7 @@ function enterFloor(run, idx){
   run.dep = idx * Math.min(1, 2 / Math.max(1, run.floors - 1));
   const d = run.d = generateFloor(run.seed, idx, {floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts});
   run.explored = new Uint8Array(d.W*d.H); run.visible = new Uint8Array(d.W*d.H);
+  if (run.fortune === 'trap' && d.traps && d.traps.length) d.traps[0].seen = true;
   run.roomSeen = new Uint8Array(d.rooms.length);
   run.keyHeld = false; run.gateOpen = false; run.gateApproach = null; run.goal = null;
   run.foes = []; run.shots = []; run.drops = []; run.busy = null; run.floorStart = run.t; run.trail = [];

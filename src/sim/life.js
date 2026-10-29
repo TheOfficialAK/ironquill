@@ -289,7 +289,7 @@ act('talltales', 'telling a tale at the Drowned Lantern', 'taleroom', [3, 4], 'n
   [.9, {mood: .08, bondAll: .02}, '{hero} tells the tale of {site} on the tale night at the Drowned Lantern; {npc} tells a better one, and buys {hero} a drink for the trying.'],
   [.45, {mood: -.06}, '{hero}\'s tale of {site} falls flat at the Drowned Lantern; the room jeers, kindly enough.', -1]],
   {feast: 'talltales', say: ['Quiet! Quiet, all of you!', 'It was a dark night...', 'Forty of them, at least!', 'Hear me out!', 'And THAT is how we got out.', 'Another round for the teller!']});
-act('quay', 'with the bargemen on the quay', null, [2, 3], 'day', {coin: .9, fun: .4}, [[1, {gold: 1, mood: .03, regard: 1}, '{hero} helps the bargemen of {place} warp a barge in to the quay; {npc} pays in coin and river gossip.'],
+act('quay', 'with the bargemen on the quay', null, [2, 3], 'day', {coin: .9, fun: .4}, [[1, {gold: .8, mood: .03, regard: 1}, '{hero} helps the bargemen of {place} warp a barge in to the quay; {npc} pays in coin and river gossip.'],
   [.4, {mood: .05, rumour: 1}, 'On the quay at {place}, a bargeman just down the Grey tells {hero}: {rumour}']], {cond: c => c.P.id === 'town', say: ['Heave!', 'Mind the rope!', 'Easy, easy...', 'Where\'s this one from?']});
 // Saltmere: the night fish market in its market hall by the quays
 act('nightmarket', 'at the night fish market', 'fishhall', [2, 3], 'night', {coin: .6, gear: .6, fun: .9, lore: .3}, [[1, {gold: -.6, draughts: 1, mood: .04}, '{hero} haggles with {npc} under the lanterns of the night fish market; a crock of salt cod and two flasks of fish-oil draught for the road.'],
@@ -298,17 +298,17 @@ act('nightmarket', 'at the night fish market', 'fishhall', [2, 3], 'night', {coi
   [.25, {gold: -.5, mood: -.03}, '{hero} buys a crate of the catch at the night fish market; by dawn it smells of yesterday.', -1]],
   {cond: c => c.hr < 6, say: ['How much for the lot?', 'Still twitching!', 'Ice. Lovely, freezing ice.', 'What in the world is that?', 'Half that, and I\'ll take two.', 'Smells like the sea. Mostly.']});
 // Reedmarsh: the eel weirs, and the Eel Run at the dark of the moon
-act('weirs', 'tending the eel weirs', 'weirs', [2, 3], 'day', {coin: .8, fun: .5}, [[1, {gold: 1.2, regard: 1, mood: .02}, '{hero} helps {npc} lift the traps at the eel weirs of {place}: wet to the waist and paid in eels and coin.'],
+act('weirs', 'tending the eel weirs', 'weirs', [2, 3], 'day', {coin: .8, fun: .5}, [[1, {gold: 1, regard: 1, mood: .02}, '{hero} helps {npc} lift the traps at the eel weirs of {place}: wet to the waist and paid in eels and coin.'],
   [.35, {gold: .8, wound: 1, mood: -.02}, 'An eel the length of a man bites {hero} at the weirs. {npc} laughs until they cry.', -1]],
   {say: ['Pull!', 'It\'s slippery!', 'Another one!', 'They\'re biting. Literally.', 'Where does it all go?']});
-act('eelrun', 'working the weirs at the Eel Run', 'weirs', [5, 7], 'night', {coin: 1, fun: 1.5, fame: .6}, [[1, {gold: 2.6, regard: 3, mood: .1, bondAll: .02, curio: .35}, 'The Eel Run! {hero} works the weirs of {place} all night with the stilt-folk, lanterns on the water and the nets heaving.', 1],
+act('eelrun', 'working the weirs at the Eel Run', 'weirs', [5, 7], 'night', {coin: 1, fun: 1.5, fame: .6}, [[1, {gold: 2.2, regard: 3, mood: .1, bondAll: .02, curio: .35}, 'The Eel Run! {hero} works the weirs of {place} all night with the stilt-folk, lanterns on the water and the nets heaving.', 1],
   [.4, {gold: 2, regard: 3, mood: .08, rumour: 1, curio: .35}, 'At the Eel Run something drowned and still moving comes up in {hero}\'s net and slides back into the dark. {npc} says it has a name: {rumour}'],
   [.2, {gold: 1.6, regard: 2, wound: 3, mood: -.02}, 'Cold, wet and bitten: {hero} slips off a weir at the Eel Run and is fished out by {npc}.', -1]],
   {feast: 'eelrun', say: ['Here they come!', 'Lanterns up!', 'The nets! The nets!', 'Hold the weir!', 'Thousands of them!', 'Mind your feet!']});
 // Millbrook: who's at the inn tonight, in the travellers' parlour; the mill
 act('notables', 'in the travellers\' parlour', 'parlour', [2, 3], 'night', {fun: 1, lore: .8, fame: .4}, [[1, {notable: 1}, '{notable}']],
   {say: ['Who\'s that by the fire?', 'Good evening, sir.', 'Room for one more?', 'Off the Highmoor coach?', 'Tell us the news.']});
-act('mill', 'at the mill', null, [2, 3], 'day', {coin: .8, fame: .3}, [[1, {gold: 1, regard: 2, mood: .03}, '{hero} hauls sacks for the miller of {place} while the wheel turns; paid in coin and new bread.'],
+act('mill', 'at the mill', null, [2, 3], 'day', {coin: .8, fame: .3}, [[1, {gold: .8, regard: 2, mood: .03}, '{hero} hauls sacks for the miller of {place} while the wheel turns; paid in coin and new bread.'],
   [.3, {gold: .5, xp: .002, regard: 2}, 'The millrace jams with branches; {hero} wades in to free the wheel, and {place} cheers.', 1]], {cond: c => c.P.id === 'millbrook'});
 // every village: Harvest Home in its harvest barn
 act('harvesthome', 'at Harvest Home', 'barn', [5, 7], 'day', {fun: 2, bond: 1, faith: .4}, [[1, {mood: .14, bondAll: .04, regard: 4, dolly: 1}, '{hero} works the last field of {place} with the village, cuts the last sheaf and stays for supper in the harvest barn; the corn dolly goes up over the door.', 1],
@@ -317,19 +317,19 @@ act('harvesthome', 'at Harvest Home', 'barn', [5, 7], 'day', {fun: 2, bond: 1, f
 // every fair: the fortune-teller's tent
 act('fortune', 'at the fortune-teller\'s tent', 'fortune', [1, 1], 'any', {lore: 1, fun: .8}, [[1, {gold: -.2, fortune: 1}, '{fortune}']], {cond: c => !c.readThisFair, say: ['Cross your palm with silver?', 'Is it good news?', 'Tell me true.', 'I don\'t believe in this. Much.']});
 // the villages' own trades, and the towns' that had too little of their own
-act('coaching', 'changing horses for the coach', 'stables', [2, 2], 'day', {coin: .8, lore: .4}, [[1, {gold: 1, rumour: 1}, '{hero} helps {npc} change the horses of the Kingsroad coach at {place}; the guard has news: {rumour}'],
+act('coaching', 'changing horses for the coach', 'stables', [2, 2], 'day', {coin: .8, lore: .4}, [[1, {gold: .8, rumour: 1}, '{hero} helps {npc} change the horses of the Kingsroad coach at {place}; the guard has news: {rumour}'],
   [.4, {gold: 1.2, mood: .04}, 'The coach comes in late and the ostler is short-handed; {hero} harnesses a team in record time.']], {cond: c => c.P.id === 'thornby'});
-act('reedcut', 'cutting reeds on the fen', null, [2, 3], 'day', {coin: .8, fun: .3}, [[1, {gold: 1, mood: .02}, '{hero} cuts reeds with the fen-folk of {place} until the light goes; the bundles will thatch a roof by spring.'],
+act('reedcut', 'cutting reeds on the fen', null, [2, 3], 'day', {coin: .8, fun: .3}, [[1, {gold: .8, mood: .02}, '{hero} cuts reeds with the fen-folk of {place} until the light goes; the bundles will thatch a roof by spring.'],
   [.3, {mood: -.04, wound: 1}, 'Leeches. {hero} comes out of the fen at {place} with six of them, and a new respect for the leech-gatherers.', -1]], {cond: c => c.P.id === 'fenwick'});
-act('charcoal', 'with the charcoal burners', null, [2, 3], 'day', {coin: .9, train: .3}, [[1, {gold: 1.1, xp: .002}, '{hero} helps the charcoal burners of {place} stack a clamp and cover it with turf; black to the eyebrows by noon.'],
+act('charcoal', 'with the charcoal burners', null, [2, 3], 'day', {coin: .9, train: .3}, [[1, {gold: .9, xp: .002}, '{hero} helps the charcoal burners of {place} stack a clamp and cover it with turf; black to the eyebrows by noon.'],
   [.3, {gold: .8, mood: .05, rel: .08}, '{npc} lets {hero} watch the clamp all night; smoke, stars and the burner\'s stories.']], {cond: c => c.P.id === 'ashby'});
 act('passwatch', 'riding the pass', 'stables', [2, 4], 'any', {fame: .7, train: .5}, [[1, {xp: .004, regard: 2, rumour: 1}, '{hero} rides up the pass with the riders of {place}; from the top they can see the weather coming, and {npc} has news: {rumour}'],
   [.3, {xp: .004, regard: 3, renown: 1}, '{hero} and the pass-riders bring a frozen traveller down off the pass on a sled. {place} will remember it.', 1]], {cond: c => c.P.id === 'coldwater'});
-act('nets', 'mending nets in the cove', 'docks', [2, 3], 'day', {coin: .7, rest: .3}, [[1, {gold: .9, mood: .04}, '{hero} mends nets with the women of {place} on the shingle, listening to the gulls and the gossip.'],
+act('nets', 'mending nets in the cove', 'docks', [2, 3], 'day', {coin: .7, rest: .3}, [[1, {gold: .7, mood: .04}, '{hero} mends nets with the women of {place} on the shingle, listening to the gulls and the gossip.'],
   [.3, {gold: 1.2, rel: .08}, '{npc} takes {hero} out in the boat at dawn; they come back low in the water with mackerel.']], {cond: c => c.P.id === 'gullhaven'});
 act('eelpots', 'setting eel pots on the fen', null, [2, 3], 'day', {coin: .7, fun: .4}, [[1, {gold: .9, mood: .03}, '{hero} sets wicker eel pots along the fen\'s edge at {place} with {npc}, and lifts last night\'s.'],
   [.3, {gold: 1.3, rel: .08}, '{npc} shows {hero} the old eel-fisher\'s trick with a lantern and a fork; the bucket fills by dusk.', 1]], {cond: c => c.P.id === 'fenwick'});
-act('carters', 'with the carters on the mine road', null, [2, 3], 'day', {coin: .9, train: .3}, [[1, {gold: 1, mood: .02, rumour: 1}, '{hero} helps the carters of {place} load ore wagons for the Cinderhold road; the drovers have news: {rumour}'],
+act('carters', 'with the carters on the mine road', null, [2, 3], 'day', {coin: .9, train: .3}, [[1, {gold: .8, mood: .02, rumour: 1}, '{hero} helps the carters of {place} load ore wagons for the Cinderhold road; the drovers have news: {rumour}'],
   [.3, {gold: 1.3, regard: 1}, 'A wagon slips its brake on the hill above {place}; {hero} chocks the wheel before it takes the smithy with it.', 1]], {cond: c => c.P.id === 'ashby'});
 act('slaghills', 'picking over the slag hills', null, [2, 3], 'day', {coin: .6, lore: .4}, [[1, {gold: .6, mood: .02}, '{hero} picks over the slag hills above {place} with the children who know where the good bits wash out.'],
   [.25, {gem: .5, mood: .04}, 'On the slag hills {hero} turns over a clinker and finds a stone fused in it.', 1]], {cond: c => c.P.id === 'cinderhold'});
