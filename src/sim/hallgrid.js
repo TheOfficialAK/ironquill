@@ -35,6 +35,13 @@ export const CONDITION = ['A ruin', 'Patched up', 'Kept', 'Comfortable', 'Fine',
 export const CONDITION_HINT = ['Every room built restores the hall.', 'The worst of the rubble is cleared. Keep building.', 'Swept and lit, with tables in the great hall.',
   'Banners up and the high seat restored.', 'A fine hall: statues, flowers and lamps.', 'The pride of the guild.'];
 export function hallCondition(g){ const R = (g && g.rooms) || {}; let t = 0; for (const v of Object.values(R)) t += v || 0; return Math.max(0, Math.min(5, Math.floor((t + rankOf(g)) / 4))); }
+/* the guild's seat in four stages (the user's pick, 29 Oct: B, the Guild Quarter): 0 the old seat in ruins (the founders
+   camp in the great hall's one standing corner), 1 the hall restored (ranks E to D), 2 the grounds (ranks C to B: a
+   house for each room), 3 the seat of the guild (ranks A to S: the square, the orchard, the pond, the paddock, the
+   range). The great hall's own state (hallCondition) holds a stage back until the hall is mended enough for it */
+export const STAGES = ['The old seat in ruins', 'The hall restored', 'The grounds', 'The seat of the guild'];
+export function hallStage(g){ const c = hallCondition(g), r = rankOf(g); if (c === 0) return 0;
+  return Math.min(r <= 2 ? 1 : r <= 4 ? 2 : 3, 1 + Math.floor(c/2)); }
 /* where each room stands: left column, right column, and the three across the top */
 function roomBoxes(D){
   const {RW, RH, LX, RX, TY, SY, NAVx, GW, GAL} = D, total = 3*RH;
