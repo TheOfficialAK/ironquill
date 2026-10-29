@@ -27,7 +27,7 @@ const FEATURE_FILES = {'founded villages': 'src/sim/villages.js', roads: 'src/si
   quests: 'src/sim/life.js', houses: 'src/sim/houses.js', cult: 'src/sim/cult.js', treasury: 'src/sim/treasury.js', 'town works': 'src/sim/works.js', rebuilding: 'src/sim/works.js', commissions: 'src/sim/forge.js', 'scar care': 'src/sim/town.js', 'chapter houses': 'src/sim/chapter.js', auction: 'src/sim/auction.js', 'the Games': 'src/sim/games.js', 'crusade fund': 'src/sim/cult.js', rivals: 'src/sim/rivals.js', requests: 'src/sim/rivals.js', travel: 'src/sim/travel.js', mounts: 'src/sim/town.js',
   'map room': 'src/sim/hall.js', events: 'src/sim/events.js', 'changing world': 'src/sim/changes.js'};
 /* the screens, tabs and buttons a player is sent to: each must be named where a page says where to look */
-const PLACES_ON_SCREEN = ['GUILD', 'HEROES', 'REALM', 'DELVE', 'STASH', 'ROOMS', 'CHARTER', 'VAULT', 'LEDGER', 'HOUSEHOLD', 'JOURNAL', 'COURIERS', 'BESTIARY', 'HOUSES', 'WALL', 'PACK', 'SQUADS',
+const PLACES_ON_SCREEN = ['GUILD', 'HEROES', 'REALM', 'ADVENTURE', 'STASH', 'ROOMS', 'CHARTER', 'VAULT', 'LEDGER', 'HOUSEHOLD', 'JOURNAL', 'COURIERS', 'BESTIARY', 'HOUSES', 'WALL', 'PACK', 'SQUADS',
   'SERVICES', 'LEGENDS', 'RELICS', 'COMPANY', 'READY', 'WATCH', 'FORWARD CAMP', 'THE CABINET OF CURIOSITIES', 'OPEN THE FORGE'];
 const COUNTS = /\b\d+\s*(of|\/)\s*\d+\s*(steps?|rooms?|acts?)\b|\b(rooms?|steps?) (left|to go|remain)|\bhow many (rooms|steps) (are )?(left|remain)|\bstep \d+ of\b/i;
 const AMERICAN = /\b(armor|honor|colors?|favor|gray|neighbor|theater|defense|traveler|marveled|center)\b/;

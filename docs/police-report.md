@@ -1,13 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-046b`, 2026-10-29 23:23 UTC, 46 s. Layers: static, data, sim, world, live, advise (quick).
+Build `iq-m5-046b`, 2026-10-29 23:24 UTC, 57 s. Layers: static, data, sim, world, live, advise (quick).
 
-**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 45 notes · 6 proposals (what to build or change next).
-
-## Warnings
-
-- **handbook** · No handbook page sends the player to DELVE.  
-  _where:_ src/view/handbook.js
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 45 notes · 6 proposals (what to build or change next).
 
 ## Notes
 
