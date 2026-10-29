@@ -67,13 +67,13 @@ export function buildArea(seed, map, land){
   const decal = (type, x, y) => decals.push({c: x, r: y, type});
   const water = (x, y) => { const i = at(x, y); if (i < 0 || road[i]) return; tiles[i] = T.WATER; used[i] = 1; };
   const wall = (x, y) => { const i = at(x, y); if (i < 0 || road[i]) return; tiles[i] = T.VOID; used[i] = 1; wk[i] = 2; };
-  const spots = {};
+  const spots = {}, ford = [];          // ford: the road's cells in the stream (shallow water over stones, drawn by view/ground.js)
   // the set piece, beside the road at the middle
   const sideY = (x, k) => ry(x) + (k < 0 ? k : k + 1);           // k cells off the road: negative above (north), positive below
   if (map === 'ford' || map === 'bridge'){
     // a stream across the road: the road fords it on stepping stones, or crosses on planks
     for (let y = 0; y < H; y++){ const xc = mid + Math.round(Math.sin(y*.5 + s0)*.8); for (const xx of [xc - 1, xc, xc + 1]){ const i = at(xx, y); if (i < 0) continue;
-      if (road[i]){ if (map === 'bridge') fk[i] = SFK.plank; else decal('d_puddle', xx, y); } else water(xx, y); } }
+      if (road[i]){ if (map === 'bridge') fk[i] = SFK.plank; else ford.push(i); } else water(xx, y); } }
     for (let k = 0; k < 8; k++){ const y = r.int(0, H - 1), xx = mid + r.int(-3, 3); if (!onRoad(xx, y) && tiles[at(xx, y)] === T.FLOOR) put('f_reeds', xx, y); }
     spots.set = [mid + .5, ry(mid) + 1];
   }
@@ -132,7 +132,10 @@ export function buildArea(seed, map, land){
   r.shuffle(cover); spots.cover = cover.slice(0, 16);
   const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map,
     bg: snowy ? '#3c4048' : ashy ? '#2a2420' : fen ? '#18241c' : '#1c2816',
-    rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road};
+    rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road,
+    // how the road looks (cosmetic, view/ground.js): ry's wander unrounded, so it is drawn as a smooth band at any angle
+    // while the sim walks the rounded cells; a crossroads' second road runs down the middle
+    line: {y0: H/2, amp: 1.3, f: .21, ph: s0, hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground}, ford};
   return d;
 }
 

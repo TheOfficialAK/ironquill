@@ -10,6 +10,7 @@ import { cachedNight } from './buildart.js';
 import { drawMount, drawStanding } from './trophyart.js';
 import { drawSkillFx, drawLasting, animLife } from './skillfx.js';
 import { groundArt, art } from './propart.js';
+import { GROUND, groundChunk, groundReady, copyCells, CANVAS } from './ground.js';
 
 const TW = 16, TH = 8, WALL = 44;
 const RG = {anc: '255,207,90', leg: '243,154,72', epi: '199,104,236', rar: '90,160,240', unc: '111,195,90', com: '190,184,204'};
@@ -231,36 +232,56 @@ export class WorldView {
     // frame (a big city redraws only what moved); dungeons, revealed as they are explored, draw them each frame
     const FKP = ['if', 'hf', 'pf', 'cf', 'gr', 'sf'];                       // the hall's floors: flagstones, planks, cobbles, grass, sand
     const fp = (c, r) => FKP[d.fk ? d.fk[r*d.W + c] : 0] || 'if';
-    const paintFloor = (g, list, Sx, decals) => {
+    // painted: the ground (view/ground.js) is already under these cells; only the stairs' dark steps go on it
+    const steps = (g, x, y) => { for (let s = 0; s < 4; s++){ g.fillStyle = `rgba(6,5,8,${.3 + s*.17})`; g.beginPath(); g.moveTo(x - 16 + s*4, y + 8 + s*2); g.lineTo(x + s*4, y + s*2); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16 - s*0); g.closePath(); g.fill(); } };
+    const paintFloor = (g, list, Sx, decals, painted) => {
       for (const [c, r, x, y] of list){
         const t = at(c, r);
+        if (painted){ if (t === TILE.STAIRS) steps(g, x, y); continue; }
         if (t === TILE.FLOOR || t === TILE.GATE) spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y);
         else if (t === TILE.WATER) spr(g, 'iwater', x, y);
-        else if (t === TILE.STAIRS){ spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y); for (let s = 0; s < 4; s++){ g.fillStyle = `rgba(6,5,8,${.3 + s*.17})`; g.beginPath(); g.moveTo(x - 16 + s*4, y + 8 + s*2); g.lineTo(x + s*4, y + s*2); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16 - s*0); g.closePath(); g.fill(); } }
+        else if (t === TILE.STAIRS){ spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y); steps(g, x, y); }
       }
       g.fillStyle = 'rgba(10,8,12,.35)';
       for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
         if (!isFloor(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1), 1, 3);
         if (!isFloor(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1), 1, 3); }
       for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else spr(g, dc.type, x, y); } };      // g_*: ground painted by view/propart.js
-    if (run.home && !run.raid){
-      const CH = 24, FC = this.floorChunks || (this.floorChunks = new WeakMap()); let cache = FC.get(d); if (!cache){ cache = new Map(); FC.set(d, cache); }
+    // the floor is baked once into chunks and stamped each frame (a big city redraws only what moved): in the hall, the
+    // towns and the cities with their low things on the ground; in dungeons and scenes too now the ground is painted
+    // (view/ground.js): a chunk is baked again from its kept painted ground only as more of it is explored
+    const homeB = run.home && !run.raid;
+    if (homeB || GROUND.on){
+      const CH = 24, FC = this.floorChunks || (this.floorChunks = {home: new WeakMap(), run: new WeakMap()}), FM = homeB ? FC.home : FC.run; let cache = FM.get(d); if (!cache){ cache = new Map(); FM.set(d, cache); }
+      const deadline = performance.now() + (cache.size ? GROUND.budget : GROUND.first); if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
+      // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
+      // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
+      const lowThings = (q, Sx, c0, r0) => { if (!homeB || !d.low) return;
+        const L2 = d.low.filter(o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH && exp[o.y*d.W + o.x]).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v));
+        L2.forEach((o, i) => { const B = arts[i], [sx, sy] = Sx(o.x, o.y); if (B.sh && (o.low || bakedShade(o, B))) q.drawImage(B.sh.cv, sx + B.sh.ox, sy + B.sh.oy); });
+        L2.forEach((o, i) => { if (!o.low) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); };
       for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
         const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40;
         if (u1 + ox < 0 || u0 + ox > W || v1 + oy < 0 || v0 + oy > H) continue;
-        let seen = 0; for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (exp[r*d.W + c]) seen++;
+        let seen = 0, all = 0, sig = 0; for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++){ const i = r*d.W + c; all++; if (exp[i]) seen++; sig = (Math.imul(sig, 31) + d.tiles[i]) | 0; }
         if (!seen) continue;
         const key = c0 + ',' + r0; let ck = cache.get(key);
-        if (!ck || ck.seen !== seen){ const cv = (ck && ck.cv) || document.createElement('canvas'); cv.width = u1 - u0; cv.height = v1 - v0; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
+        if (ck && ck.cv.width === 0) ck = null;                              // let go to save memory (view/ground.js CANVAS)
+        if (!ck || ck.seen !== seen || ck.sig !== sig){
           const Sx = (c, r) => [(c - r)*TW - u0, (c + r)*TH - v0], list = [];
           for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (exp[r*d.W + c]){ const [x, y] = Sx(c, r); list.push([c, r, x, y]); }
-          paintFloor(q, list, Sx, (d.decals || []).filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && exp[dc.r*d.W + dc.c]));
-          // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
-          // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
-          if (d.low){ const L2 = d.low.filter(o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH && exp[o.y*d.W + o.x]).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v));
-            L2.forEach((o, i) => { const B = arts[i], [sx, sy] = Sx(o.x, o.y); if (B.sh && (o.low || bakedShade(o, B))) q.drawImage(B.sh.cv, sx + B.sh.ox, sy + B.sh.oy); });
-            L2.forEach((o, i) => { if (!o.low) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); }
-          ck = {cv, seen}; cache.set(key, ck); }
+          const decals = (d.decals || []).filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && exp[dc.r*d.W + dc.c]);
+          // the ground is painted a few milliseconds a frame (more the first time a place is seen): till this chunk's is
+          // done it is drawn the old way, cell by cell
+          const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
+          if (GROUND.on && !G){ paintFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy]), S, decals); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
+          const cv = (ck && ck.cv) || document.createElement('canvas'); cv.width = cw; cv.height = chh; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
+          let painted = false;
+          if (G){ const img = q.createImageData(cw, chh), B = new Uint32Array(img.data.buffer); if (seen === all) B.set(G); else copyCells(B, G, cw, chh, list); q.putImageData(img, 0, 0); painted = true; }
+          paintFloor(q, list, Sx, decals, painted);
+          lowThings(q, Sx, c0, r0);
+          ck = {cv, seen, sig}; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, e => { e.cv.width = 0; e.cv.height = 0; }); }
+        else if (GROUND.on) CANVAS.get(cache.id + key);
         g.drawImage(ck.cv, u0 + ox, v0 + oy); }
     } else paintFloor(g, cells, S, (d.decals || []).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
     drawGroundWeather(g, run, cells, now, isFloor, S);      // standing water, puddles under drips, rime (view/weather.js)
