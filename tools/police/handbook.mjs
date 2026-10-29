@@ -1,0 +1,80 @@
+// HOW and the Guild's Handbook (iq-m5-044; the user, 31 Oct: "what exactly is a curio and how do we get them? please
+// ensure each feature or part of the game is well explained so we know how to actually play or complete").
+//   how       every tip the player can meet says how to get it, use it or complete it (its HOW), unless it is of a kind
+//             that only describes (tips.js NO_HOW: the weather, elements, monster traits, ledger lines); every HOW
+//             is in the font's letters, ends its sentence, and keeps the text rules
+//   pages     every handbook page has its five parts (what it is, what you do, what the guild does, how to progress,
+//             where to look), each a sentence or three; "How Ironquill plays" comes first
+//   features  every feature of the game (FEATURE_FILES below: each with the system that runs it) has a page, and every
+//             tab and button the pages send the player to is named on some page's WHERE TO LOOK
+//   wording   no "tap a building", no counts of quest steps or dungeon rooms (the road and the dungeons keep their
+//             mystery), British spelling, no "...", plain words (no dice jargon)
+//   links     every page a tip links to exists, and most tips link to one
+import fs from 'fs';
+import path from 'path';
+import { ROOT, F } from './lib.mjs';
+const imp = f => import(path.join(ROOT, f));
+const GLYPHS = /^[A-Za-z0-9 .,:;\-–+%/()!?"·×*[\]=<>&#']*$/;
+/* every feature, the page it must have, and the system that runs it (a feature whose system is gone is flagged too) */
+const FEATURE_FILES = {company: 'src/sim/company.js', 'next stop': 'src/sim/company.js', speed: 'src/main.js', renown: 'src/sim/realm.js', grades: 'src/sim/realm.js', jobs: 'src/sim/hall.js', scars: 'src/sim/people.js', wages: 'src/sim/steward.js', steward: 'src/sim/steward.js', charter: 'src/sim/steward.js', 'time away': 'src/main.js', rank: 'src/sim/realm.js', 'end game': 'src/sim/endgame.js',
+  contracts: 'src/sim/run.js', 'Deathmark battles': 'src/sim/run.js', heroes: 'src/sim/people.js', wounds: 'src/sim/rejoin.js', skills: 'src/sim/skills.js', 'skill books': 'src/sim/skills.js',
+  gear: 'src/sim/items.js', stash: 'src/sim/guild.js', forge: 'src/sim/forge.js', gems: 'src/sim/forge.js', masters: 'src/sim/forge.js', hall: 'src/sim/hallgrid.js', rooms: 'src/sim/hall.js',
+  household: 'src/sim/household.js', ledger: 'src/sim/ledger.js', 'treasure room': 'src/sim/vault.js', raids: 'src/sim/vault.js', relics: 'src/sim/relics.js', trophies: 'src/sim/vault.js',
+  bestiary: 'src/sim/monsters.js', 'named monsters': 'src/sim/monsters.js', squads: 'src/sim/squads.js', towns: 'src/sim/life.js', services: 'src/sim/services.js', 'town standing': 'src/sim/places.js',
+  couriers: 'src/sim/couriers.js', 'forward camps': 'src/sim/camps.js', pack: 'src/sim/pack.js', curios: 'src/sim/curios.js', signatures: 'src/sim/places.js', feasts: 'src/sim/places.js',
+  'the deep seam': 'src/sim/placescenes.js', 'the Long Hunt': 'src/sim/placescenes.js', "the King's Lists": 'src/sim/placescenes.js', legends: 'src/sim/legends.js', journal: 'src/sim/arcs.js',
+  quests: 'src/sim/life.js', houses: 'src/sim/houses.js', cult: 'src/sim/cult.js', rivals: 'src/sim/rivals.js', requests: 'src/sim/rivals.js', travel: 'src/sim/travel.js', mounts: 'src/sim/town.js',
+  'map room': 'src/sim/hall.js', events: 'src/sim/events.js', 'changing world': 'src/sim/changes.js'};
+/* the screens, tabs and buttons a player is sent to: each must be named where a page says where to look */
+const PLACES_ON_SCREEN = ['GUILD', 'HEROES', 'REALM', 'DELVE', 'STASH', 'ROOMS', 'CHARTER', 'VAULT', 'LEDGER', 'HOUSEHOLD', 'JOURNAL', 'COURIERS', 'BESTIARY', 'HOUSES', 'WALL', 'PACK', 'SQUADS',
+  'SERVICES', 'LEGENDS', 'RELICS', 'COMPANY', 'READY', 'WATCH', 'FORWARD CAMP', 'THE CABINET OF CURIOSITIES', 'OPEN THE FORGE'];
+const COUNTS = /\b\d+\s*(of|\/)\s*\d+\s*(steps?|rooms?|acts?)\b|\b(rooms?|steps?) (left|to go|remain)|\bhow many (rooms|steps) (are )?(left|remain)|\bstep \d+ of\b/i;
+const AMERICAN = /\b(armor|honor|colors?|favor|gray|neighbor|theater|defense|traveler|marveled|center)\b/;
+export async function data(){
+  const out = [], T = await imp('src/view/tips.js'), H = await imp('src/view/handbook.js'), at = 'src/view/tips.js', hb = 'src/view/handbook.js';
+  const words = (where, s, key) => { const v = String(s);
+    if (/\btap a building\b/i.test(v)) out.push(F('error', 'how', `${key} says "tap a building": buildings stay shut; hints describe only what works.`, where));
+    if (COUNTS.test(v)) out.push(F('error', 'how', `${key} counts quest steps or dungeon rooms: "${v.slice(0, 90)}"`, where, 'The road and the dungeons keep their mystery: say how to look, never how many.'));
+    if (AMERICAN.test(v)) out.push(F('warn', 'how', `${key} uses American spelling: "${v.slice(0, 80)}"`, where));
+    if (/\.\.\.|…/.test(v)) out.push(F('error', 'how', `${key} uses "...": every text is shown in full.`, where));
+    if (!GLYPHS.test(v)) out.push(F('error', 'how', `${key} has a letter the font lacks: "${[...v].filter(c => !GLYPHS.test(c)).join('')}".`, where));
+    if (/undefined|null|NaN|\[object/.test(v)) out.push(F('error', 'how', `${key} shows "${(v.match(/undefined|null|NaN|\[object/) || [''])[0]}".`, where));
+    if (/\bnatural (20|1)\b|\bDC ?\d|\bd20\b|saving throw|perception check/i.test(v)) out.push(F('warn', 'how', `${key} uses dice jargon: "${v.slice(0, 80)}"`, where)); };
+  // how: every tip that is not of a describing kind
+  let withHow = 0, linked = 0; const keys = T.tipKeys(), noHow = [];
+  for (const k of keys){ const t = T.tipOf(k); if (!t) continue; if (t.page) linked++;
+    if (t.page && !H.pageById(t.page)) out.push(F('error', 'how', `The tip "${k}" leads to a handbook page "${t.page}" that does not exist.`, at));
+    if (T.NO_HOW.some(p => k.startsWith(p))) continue;
+    if (!t.how){ noHow.push(k); continue; } withHow++;
+    words(at, t.how, `The HOW of "${k}"`);
+    if (!/[.!?"]$/.test(String(t.how).trim())) out.push(F('warn', 'how', `The HOW of "${k}" does not end its sentence.`, at)); }
+  for (const k of noHow) out.push(F('error', 'how', `"${k}" can be got, used or completed but its tip has no HOW: the player cannot learn how.`, at, 'Add it to HOW in src/view/tips.js, or make howFor cover its kind.'));
+  // an item, a gem and every skill as the game makes them
+  { const IT = await imp('src/sim/items.js'), RNG = await imp('src/sim/rng.js'), r = RNG.rng(11);
+    for (const slot of IT.SLOTS){ const it = IT.makeItem(r, 40, 0, 'epi', {slot}), t = T.tipOf({item: it}); if (!t || !t.how) out.push(F('error', 'how', `The item ${it.name} has no HOW.`, at)); }
+    if (!(T.tipOf({gem: {k: 'onyx', t: 2, fam: 'beast'}}) || {}).how) out.push(F('error', 'how', 'A gem\'s tip has no HOW.', at)); }
+  // the pages: five parts each, in order, "How Ironquill plays" first
+  const ids = new Set();
+  if (!H.HANDBOOK.length || H.HANDBOOK[0].id !== 'play') out.push(F('error', 'handbook', 'The handbook does not start with "How Ironquill plays".', hb));
+  for (const p of H.HANDBOOK){
+    if (ids.has(p.id)) out.push(F('error', 'handbook', `Two handbook pages share the id "${p.id}".`, hb)); ids.add(p.id);
+    if (!p.title) out.push(F('error', 'handbook', `The page "${p.id}" has no title.`, hb));
+    for (const [k, label] of H.PARTS){ const v = p[k];
+      if (!v || !String(v).trim()){ out.push(F('error', 'handbook', `The page "${p.title}" is missing its part ${label}.`, hb)); continue; }
+      if (String(v).length > 330) out.push(F('warn', 'handbook', `The page "${p.title}": ${label} is ${String(v).length} letters (at most 330: concise).`, hb));
+      if (!/[.!?"]$/.test(String(v).trim())) out.push(F('warn', 'handbook', `The page "${p.title}": ${label} does not end its sentence.`, hb));
+      words(hb, v, `The page "${p.title}" (${label})`); } }
+  // every feature has its page, and its system still exists
+  for (const [f, file] of Object.entries(FEATURE_FILES)){
+    const id = H.FEATURES[f]; if (!id || !H.pageById(id)) out.push(F('error', 'handbook', `The feature "${f}" has no handbook page.`, hb, 'Add a page to HANDBOOK and map it in FEATURES.'));
+    if (!fs.existsSync(path.join(ROOT, file))) out.push(F('warn', 'handbook', `The feature "${f}" names ${file}, which is gone: is the page still true?`, 'tools/police/handbook.mjs')); }
+  for (const f of Object.keys(H.FEATURES)) if (!FEATURE_FILES[f]) out.push(F('info', 'handbook', `The handbook maps "${f}", which the policing's feature list does not know.`, 'tools/police/handbook.mjs'));
+  const whereAll = H.HANDBOOK.map(p => p.where + ' ' + p.you).join(' ');
+  for (const s of PLACES_ON_SCREEN) if (!whereAll.includes(s)) out.push(F('warn', 'handbook', `No handbook page sends the player to ${s}.`, hb));
+  // the page links: every one exists
+  for (const [k, id] of Object.entries(H.PAGE_KEYS.KEY_PAGE)) if (!H.pageById(id)) out.push(F('error', 'handbook', `The tip "${k}" is mapped to a page "${id}" that does not exist.`, hb));
+  for (const [k, id] of Object.entries(H.PAGE_KEYS.PREFIX_PAGE)) if (!H.pageById(id)) out.push(F('error', 'handbook', `Tips "${k}..." are mapped to a page "${id}" that does not exist.`, hb));
+  if (linked < keys.length*.9) out.push(F('warn', 'handbook', `Only ${linked} of ${keys.length} tips lead to a handbook page.`, hb));
+  if (!out.some(f => f.sev === 'error')) out.push(F('info', 'how', `${withHow} tips say how to get, use or complete their thing (${keys.length - withHow - noHow.length} only describe); ${H.HANDBOOK.length} handbook pages, ${Object.keys(FEATURE_FILES).length} features each with a page; ${linked} tips lead to their page.`, at));
+  return out;
+}

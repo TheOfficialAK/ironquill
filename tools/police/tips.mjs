@@ -69,18 +69,18 @@ export async function data(){
   // every tip: complete, short enough for the card on a small phone, in the font's letters, never cut, ending its sentences
   function check(key, t){
     if (!t || !t.title || !t.what || !t.forWhat){ out.push(F('error', 'tooltips', `The tip "${key}" is missing its ${!t ? 'everything' : !t.title ? 'title' : !t.what ? 'what it is' : 'what it is for'}.`, at)); return; }
-    const L = T.TIP_LIMIT, all = [t.title, t.what, t.forWhat, t.more].filter(Boolean);
-    for (const f of ['title', 'what', 'forWhat', 'more']) if (t[f] && String(t[f]).length > L[f]) out.push(F('warn', 'tooltips', `The tip "${key}": its ${f} is ${String(t[f]).length} letters (at most ${L[f]}).`, at));
+    const L = T.TIP_LIMIT, all = [t.title, t.what, t.forWhat, t.how, t.more].filter(Boolean);
+    for (const f of ['title', 'what', 'forWhat', 'how', 'more']) if (t[f] && String(t[f]).length > L[f]) out.push(F('warn', 'tooltips', `The tip "${key}": its ${f} is ${String(t[f]).length} letters (at most ${L[f]}).`, at));
     if (all.join(' ').length > L.all) out.push(F('warn', 'tooltips', `The tip "${key}" is too long for the card (${all.join(' ').length} letters).`, at));
     if (textWidth(String(t.title)) > T.TIP_W - 16) out.push(F('warn', 'tooltips', `The tip "${key}": its title takes two lines.`, at));
     const rows = T.tipLines(t, 200);                 // the narrowest card (a 360 px phone at the UI scale, with margins)
-    if (rows.length > 13) out.push(F('warn', 'tooltips', `The tip "${key}" runs to ${rows.length} lines on a small phone (at most 13).`, at));
+    if (rows.length > 22) out.push(F('warn', 'tooltips', `The tip "${key}" runs to ${rows.length} lines on a small phone (at most 22 with its HOW and handbook line).`, at));
     for (const s of all){ const v = String(s);
       if (/\.\.\.|…/.test(v)) out.push(F('error', 'tooltips', `The tip "${key}" uses "...": every text is shown in full.`, at));
       if (!GLYPHS.test(v)) out.push(F('error', 'tooltips', `The tip "${key}" has a letter the font lacks: "${[...v].filter(c => !GLYPHS.test(c)).join('')}".`, at));
       if (/undefined|null|NaN|\[object/.test(v)) out.push(F('error', 'tooltips', `The tip "${key}" shows "${(v.match(/undefined|null|NaN|\[object/) || [''])[0]}".`, at));
       if (/\btap a building\b|\bDC ?\d|natural 20/i.test(v)) out.push(F('warn', 'tooltips', `The tip "${key}" breaks a text rule: "${v}".`, at)); }
-    for (const f of ['what', 'forWhat', 'more']) if (t[f] && !/[.!?"]$/.test(String(t[f]).trim())) out.push(F('warn', 'tooltips', `The tip "${key}": its ${f} does not end its sentence.`, at));
+    for (const f of ['what', 'forWhat', 'how', 'more']) if (t[f] && !/[.!?"]$/.test(String(t[f]).trim())) out.push(F('warn', 'tooltips', `The tip "${key}": its ${f} does not end its sentence.`, at));
   }
   for (const k of T.tipKeys()) check(k, T.tipOf(k));
   if (!out.length) out.push(F('info', 'tooltips', `${T.tipKeys().length} tips in the glossary, every one complete and within the card.`, at));

@@ -13,7 +13,7 @@ import { spend } from './ledger.js';
 import { hhFx } from './household.js';
 
 /* the town's standing with the guild: 1 to 6, from renown */
-const STANDING = [0, 300, 3000, 20000, 100000, 400000];
+export const STANDING = [0, 300, 3000, 20000, 100000, 400000];
 export const STANDING_NAME = ['', 'Strangers', 'Known', 'Trusted', 'Honoured', 'Revered', 'Legendary'];
 export function standing(g){ const r = (g.realm && g.realm.renown) || 0; let s = 1; for (let i = 1; i < STANDING.length; i++) if (r >= STANDING[i]) s = i + 1; return s; }
 export const nextStanding = g => STANDING[standing(g)] ?? null;
