@@ -322,6 +322,7 @@ function frame(now){
   hud.guild = guild; hud.catchUp = catchUp || hud.catchUpTest || null; hud.live = L; hud.speed = speed;
   { const cp = companyPlace(guild), hq = cp && cp !== 'hall' ? happenNow(guild, cp).sort((a, b) => (b.at === 'street') - (a.at === 'street')) : [], q = hq[0];
     hud.companyHappen = q && !(hud.inTown && (hud.townPlace || 'town') === cp) ? {place: cp, key: happenKey(q), title: happenTitle(q)} : null; }
+  { const CN = guild.realm.campNote; if (CN && hud.campNoteAt !== CN.at && !catchUp){ hud.campNoteAt = CN.at; if (guild.clock - CN.at < DAY/4) hud.note = {text: CN.text, t: 0}; } }      // the Steward's forward camp, told when it goes up (sim/camps.js)
   const sv = sceneView(); hud.sceneRun = sv; hud.sceneLive = sv ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
   if (!sv && hud.watchScene){ hud.watchScene = false; if (sceneAuto || !hud.modal) hud.open({k: 'realm'}); sceneAuto = false; }
   const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inCamp ? 'camp' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
