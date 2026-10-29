@@ -3,6 +3,8 @@
 // Usage: node tools/uiaudit.cjs [outdir]   (screenshots of anything flagged go to outdir; PORT picks the server's port)
 // Each phone has its top inset (the iPhone 17 Pro and Pro Max: the Dynamic Island; iOS paints a fade below it): the
 // header must sit below it (iq-m5-035, the user's layout A), and any text above it is flagged.
+// On every screen a sample of its tooltips is opened too (the first, a middle and the last thing with a tip): each card
+// on screen below the fade, every line in full, nothing overlapping (TIPS=0 skips them).
 const { chromium } = require('playwright');
 const OUT = process.argv[2] || '/tmp/uiaudit', ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;      // ONLY=a,b: just those states (and what they need before them)
 const PHONES = [['iPhone 17 Pro', 402, 874, 3, 62, 34], ['iPhone SE', 375, 667, 2, 20, 0], ['Pro Max', 440, 956, 3, 62, 34], ['Android small', 360, 780, 3, 24, 0]];
@@ -148,12 +150,12 @@ const STATES = [
     await p.goto(`http://localhost:${process.env.PORT || 8765}/?dev=1`); await p.waitForTimeout(1500);
     await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1200);
     await p.addStyleTag({content: `#safe{height:${PHONES.find(q => q[0] === phone)[4]}px !important} #safeb{height:${PHONES.find(q => q[0] === phone)[5]}px !important}`});
-    await p.evaluate(() => { window.dispatchEvent(new Event('resize')); try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1})); } catch (e) {} }); await p.waitForTimeout(1300);
+    await p.evaluate(() => { window.dispatchEvent(new Event('resize')); try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {} }); await p.waitForTimeout(1300);
     // play one contract so the stash has items, then start the next
     await p.evaluate(() => { const q = window.__iq; q.setSpeed(0); let k = 0; while (!q.run && k++ < 300) q.advance(300);
       while (q.run && !q.run.result) q.step(200); let j = 0; while ((!q.run || q.run.result) && j++ < 600) q.advance(300); q.step(600); q.hud.modal = null; q.hud.showResult = null; });
     for (const [name, js] of STATES){ if (ONLY && !ONLY.has(name)) continue;
-      let res; try { res = await p.evaluate(async js => {
+      let res; try { res = await p.evaluate(async ([js, TIPS_ON]) => {
         const q = window.__iq; q.hud.note = null; const stage = async kit => { const m = await import('/src/sim/run.js'); m.stageBoss(q.run, kit); q.step(200); };
         await (new Function('q', 'stage', 'return (async () => {' + js + '})()'))(q, stage);
         globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()};
@@ -174,11 +176,24 @@ const STATES = [
           if (inter && !inside) edge.push(`"${t.str}" crosses a ${bx.n} at ${bx.x},${bx.y} ${bx.w}x${bx.h}`); }
         // nothing is drawn under the iOS top fade (the header sits below the inset plus a margin)
         const top = q.safeTop || 0, fade = T.filter(t => t.y < top - 1).map(t => t.str);
-        return {over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade};
-      }, js); } catch (e) { problems++; console.log(`${phone} · ${name}
+        // a sample of the screen's tooltips (the user, 30 Oct): the first, a middle and the last thing with a tip, each
+        // opened in turn; its card must sit on screen below the top fade, with every line in full and nothing overlapping
+        const tipsBad = [], TH = TIPS_ON && !q.hud.arriving ? q.hud.hits.filter(z => z.tip) : [], pick = [...new Set([TH[0], TH[Math.floor(TH.length/2)], TH[TH.length - 1]].filter(Boolean))];
+        for (const h of pick){ if (!q.hud.tip(h.tip, h)) continue;
+          globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()};
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const B = globalThis.__IQ_AUDIT, Q = B.tip, nm = (q.hud.tipOpen && q.hud.tipOpen.t.title) || '?'; B.on = false; q.hud.tipClose();
+          if (!Q){ tipsBad.push(`tip "${nm}" was not drawn`); continue; }
+          const TT = B.texts.filter(t => t.str.trim() && t.x >= Q.x - 1 && t.x + t.w <= Q.x + Q.w + 1 && t.y >= Q.y - 1 && t.y + t.h <= Q.y + Q.h + 1);
+          if (Q.x < 0 || Q.x + Q.w > W || Q.y < top - 1) tipsBad.push(`tip "${nm}" lies off screen or under the top fade`);
+          const outside = B.texts.filter(t => t.str.trim() && !TT.includes(t) && t.x < Q.x + Q.w && Q.x < t.x + t.w && t.y < Q.y + Q.h && Q.y < t.y + t.h); if (outside.length) tipsBad.push(`tip "${nm}": text spills out of its card: ${outside[0].str}`);
+          for (let i = 0; i < TT.length; i++) for (let j = i + 1; j < TT.length; j++){ const a = TT[i], b2 = TT[j]; if (a.x < b2.x + b2.w && b2.x < a.x + a.w && a.y < b2.y + b2.h && b2.y < a.y + a.h) tipsBad.push(`tip "${nm}": ${a.str} <-> ${b2.str}`); }
+          for (const c of B.cut || []) tipsBad.push(`tip "${nm}" cut short: ${c}`); B.missing.forEach(m => A.missing.add(m)); }
+        return {over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad};
+      }, [js, process.env.TIPS !== '0']); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));
-      if (res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
+      if (res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
         await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`}); }
       else if (process.env.ALL) await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`});
     }

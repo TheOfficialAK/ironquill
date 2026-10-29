@@ -410,9 +410,13 @@ function zoomAbout(mode, z, fx, fy){
   panMode(mode, -(ox/s0 - ox/s1), -(oy/s0 - oy/s1));
 }
 const focus = {};               // the last pinch's centre, per mode: the release ease zooms about it too
+/* a long press (a finger resting about half a second without moving) opens the tip of what is under it (hud.holdAt) */
+let holdT = 0;
 function press(ev){
   if (ev.isPrimary) pts.clear();          // a fresh touch: forget any finger the browser never told us had lifted
   pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = {x: ev.clientX, y: ev.clientY, moved: 0};
+  clearTimeout(holdT); { const d0 = drag, hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us;
+    holdT = setTimeout(() => { if (drag !== d0 || d0.moved > 6 || pts.size !== 1) return; if (hud.holdAt(hx, hy)) d0.held = true; }, 450); }
   try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
   if (pts.size === 2 && zoomable()){ const [a, b] = [...pts.values()]; pinch = {d: Math.max(8, Math.hypot(a[0] - b[0], a[1] - b[1])), z: zoomC[hud.mode], mode: hud.mode, mx: (a[0] + b[0])/2, my: (a[1] + b[1])/2}; drag.moved = 99; } }
 function move(ev){
@@ -433,9 +437,10 @@ function move(ev){
   if (drag.moved > 6 && hud.follow) hud.follow = null;      // looking around lets go of the hero being followed
 }
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
-function cancel(ev){ pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
+function cancel(ev){ clearTimeout(holdT); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
 function tap(ev){
-  const wasPinch = !!pinch || pts.size > 1;
+  const wasPinch = !!pinch || pts.size > 1; clearTimeout(holdT);
+  if (drag && drag.held){ pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      // the long press opened a tip: lifting the finger leaves it open
   pts.delete(ev.pointerId); if (pts.size < 2) pinch = null;
   // the finger still down after a pinch carries on as a drag from where it is now, without a jump
   if (pts.size === 1){ const [p] = [...pts.values()]; drag = {x: p[0], y: p[1], moved: 99}; return; }
@@ -447,6 +452,7 @@ function tap(ev){
   const x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;
   for (const h of hud.hits) if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h){
     if (h.fn){ h.fn(); ev.preventDefault(); return; }
+    if (hud.tapTip(h)){ ev.preventDefault(); return; }      // a term, stat or icon: its tip
     if (h.act === 'speed'){ speed = h.v; save(); }
     if (h.act === 'signin') cloud.signIn();
     if (h.act === 'retry') cloud.retry();

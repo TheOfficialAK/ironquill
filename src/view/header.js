@@ -47,7 +47,11 @@ export function statusStrip(h, g, W, top, o){
   const lineY = one ? ty : ty + 10, gx = one ? W - 18 - cw - 10 - gw : 8, cx = one ? W - 18 - cw : 8 + gw + 10;
   coin(g, gx, lineY + 1); T(g, gold, gx + 8, lineY, GOLD); T(g, clock, cx, lineY, DIM);
   if (S.problem){ const L = wrap(S.problem, W - 16)[0]; T(g, L, 8, top + 3 + (rows - 1)*10, RED); }
-  h.hits.unshift({x: W - 40, y: top, w: 40, h: H0 + 4, fn: () => { h.note = {text: S.where, t: 0}; }});
+  h.hits.unshift({x: W - 40, y: top, w: 40, h: H0 + 4, fn: () => { if (!h.tip || !h.tip({title: S.problem ? 'A problem saving' : 'Saved', what: S.problem ? `${S.problem} ${S.where}` : S.where, forWhat: 'The light: green saved, amber saving, red a problem, with a line saying what.'}, {x: W - 40, y: top, w: 40, h: H0})) h.note = {text: S.where, t: 0}; }});
+  // the strip's words have tips too (the user, 30 Oct): where you are, the gold, the day and the weather
+  { const W0 = weatherAt(G), at = (x, y, w, hh, tip) => { if (tip) h.hits.unshift({x, y, w, h: hh, tip}); };      // first, so a sheet under the strip never takes the tap
+    at(4, top, pw + 8, ty + 8 - top, o.tip); at(gx - 3, lineY - 3, gw + 6, 13, 'gold');
+    at(cx - 3, lineY - 3, textWidth(clock.replace(/  ·  [^·]*$/, '')) + 6, 13, 'day'); at(cx + textWidth(clock.replace(/[^·]*$/, '')), lineY - 3, textWidth(W0.name) + 6, 13, 'weather:' + W0.k); }
   h.stripH = H0;
   return top + H0 + 1;
 }
