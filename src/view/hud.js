@@ -14,7 +14,7 @@ import { TRAITS, traitsOf, moodWord, bondWord, pairKey } from '../sim/people.js'
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage } from '../sim/vault.js';
 import { fixSteward, stewardPlan, weekBooks, MAT_PRICE, buyMat } from '../sim/steward.js';
-import { hallCondition, CONDITION, CONDITION_HINT } from '../sim/hallgrid.js';
+import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
 import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, buyItem, buyDraughts, buyStable, mend, restock, fixTown } from '../sim/town.js';
 import { addToStash } from '../sim/guild.js';
 import { leaderboard, standWord, charterAnswer } from '../sim/rivals.js';
@@ -305,7 +305,7 @@ export class Hud {
     if (RR){ const up = RR.foes.filter(f => f.alive).length, def = RR.heroes.filter(hh => hh.alive && !hh.downed).length, last = RR.log[RR.log.length - 1];
       add(`RAID  ·  ${up} raider${up === 1 ? '' : 's'} in the hall  ·  ${def} defender${def === 1 ? '' : 's'} standing`, '#ff9a8a'); if (last) add(last.text, CREAM); }
     else if (P){ const R = ROOMS[P.room], left = Math.max(0, (P.days - P.done) / buildSpeed(G)); add(`Building ${R.name}${P.tier > 1 ? ', tier ' + P.tier : ''}`, CREAM, w - 90); bar = {left, f: Math.min(1, P.done / P.days)}; }
-    else { const c = hallCondition(G); add(`${CONDITION[c]}.${c < 5 ? ' ' + CONDITION_HINT[c] : ''}`, c < 2 ? '#c8a878' : FAINT); }
+    else { const c = hallCondition(G), st = hallStage(G); add(c === 0 ? `${STAGES[0]}. ${CONDITION_HINT[0]}` : `${STAGES[st]}. The great hall is ${CONDITION[c].toLowerCase()}.${c < 5 ? ' ' + CONDITION_HINT[c] : ''}`, c < 2 ? '#c8a878' : FAINT); }
     const ph = 8 + rows.length*10 + (bar ? 8 : 0) + 22; panel(g, 4, y0, w, ph);
     let ly = y0 + 6;
     rows.forEach((r, i) => { T(g, r.l, 12, ly, r.col); if (bar && i === 0) T(g, `${bar.left.toFixed(1)} DAYS LEFT`, 4 + w - 8, ly, DIM, 'right'); ly += 10; });
@@ -462,6 +462,7 @@ export class Hud {
     const G = this.guild, m = this.modal, R = ROOMS[m.id], t = G.rooms[m.id] || 0, save = () => { this.onGuild && this.onGuild(); };
     panel(g, x, y, w, h, R.name.toUpperCase()); closeBtn();
     let ly = y + 12; const tl = t ? `${m.id === 'vault' ? 'LEVEL' : 'TIER'} ${t} OF ${maxTier(m.id)}` : 'NOT BUILT'; T(g, tl, x + w - 30, ly, t ? GOLD : FAINT, 'right'); ly = para(R.what, x + 10, ly, w - 50 - textWidth(tl), DIM) + 4;
+    if (!t && !(G.project && G.project.room === m.id)) ly = para('Its old foundation stands in the grounds, roofless and overgrown, ready to be raised again.', x + 10, ly, w - 20, FAINT) + 4;
     T(g, 'NOW', x + 10, ly, FAINT); ly = para(R.eff(t), x + 46, ly, w - 56, CREAM) + 4;
     if ((G.perks || {})[m.id]) { T(g, 'PERK', x + 10, ly, FAINT); ly = para(PERKS[m.id], x + 46, ly, w - 56, GREEN) + 4; }
     if (m.id === 'forge' && t){ this.button(g, x + 10, ly, w - 20, 'OPEN THE FORGE', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'forge', prev: m, back: m.back}); ly += 26; }

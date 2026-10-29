@@ -1937,11 +1937,11 @@ export function raidStep(run){
   if (R.endT > 0){ R.endT -= DT; if (R.endT <= 0) finishRaid(run); return; }
   const heroes = standing(run), raiders = run.foes.filter(f => f.alive);
   // the alarm: a guard on post makes a perception check now and then (Vigilant guards are sharper); a raider seen by a
-  // hero at home raises it; so does the first blow; the ward (Warded vault and up) raised it the moment they came in
+  // hero at home (or heard close by through a wall or a window: the Guild Quarter's houses stand apart) raises it; so does the first blow; the ward (Warded vault and up) raised it the moment they came in
   if (R.alarm == null && heroes.some(h => h.hp < h.maxHp)) raiseAlarm(run, 'Steel in the hall: the raiders are found!');
   if (R.alarm == null && run.tick % 20 === 0){
     for (const h of heroes){ if (R.alarm != null) break;
-      const near = raiders.filter(f => zoneOf(run, f) === zoneOf(run, h) && dist(f, h) < (h.post === 'guard' ? 11 : 7) && (h.post === 'guard' || los(d, h.x, h.y, f.x, f.y)));
+      const near = raiders.filter(f => zoneOf(run, f) === zoneOf(run, h) && dist(f, h) < (h.post === 'guard' ? 11 : 9) && (h.post === 'guard' || dist(f, h) < 6 || los(d, h.x, h.y, f.x, f.y)));
       if (!near.length || h.post === 'sleep') continue;
       if (h.post !== 'guard' || check(run, h, 'spot', null, 15 - Math.round((11 - dist(near[0], h)) / 3))) raiseAlarm(run, `${h.name} spots the raiders and raises the alarm!`, h); } }
   // the defenders

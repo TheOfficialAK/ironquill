@@ -331,6 +331,7 @@ function frame(now){
   if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.sync(guild, new Set(outNames())); hall.tick(guild, dt); hallView.tick(dt);
     const rv = raidView(); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
+    hall.peekId = hud.modal && hud.modal.k === 'room' ? hud.modal.id : null;      // a room's sheet open: its building stands open
     let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = weatherAt(guild); } else { rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient(); rv.buildings = hall.raidDressing(rv); }
     if (!rv) followIn('hall', [...hall.walkers.values()].filter(w => typeof w.id === 'string' && w.id.startsWith('h_')), w => hallDoing(w), w => null, dt, hall);
     hallView.draw(wg, hv, 1, now / 1000); hallView.minLabelY = (hud.headerB || 0) + 2; hallView.maxLabelY = hud.footerT || 0; hallView.drawLabels(ug, k, ui.width); hud.tagHits = hallView.tagHits;

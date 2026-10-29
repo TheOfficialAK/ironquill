@@ -95,7 +95,9 @@ export const PLACE_STYLE = {
   hold: {wall: 'logs', base: 'stone', roofs: ['snow'], imp: {wall: 'logs', roof: 'snow'}, poor: {wall: 'logs', roof: 'snow'}, steep: 1.25},
   stilt: {wall: 'planks', base: 'planks', roofs: ['thatch'], imp: {wall: 'planks', roof: 'thatch'}, poor: {wall: 'planks', roof: 'thatch'}},
   village: {wall: 'wattle', base: 'stone', timber: true, roofs: ['thatch', 'thatch', 'tilebrown'], imp: {wall: 'stone', roof: 'thatch'}, poor: {wall: 'wattle', roof: 'thatch'}},
-  camp: {tent: true}, fair: {tent: true, stripes: true}};
+  camp: {tent: true}, fair: {tent: true, stripes: true},
+  // the guild's own estate, the Guild Quarter (iq-m5-036): grey dressed stone and slate, no timber framing
+  guild: {wall: 'greystone', base: 'greystone', roofs: ['guildslate'], imp: {wall: 'greystone', roof: 'guildslate'}, poor: {wall: 'greystone', roof: 'guildslate'}}};
 /* a place's style: its kind, but villages, camps and fairs take after their region (snow and logs in the Frostspine,
    dark stone in the Cinder Reach, planks and thatch on the fen) */
 export function styleOf(P){
@@ -103,8 +105,8 @@ export function styleOf(P){
   if (k === 'village' || !S[k]) return P.region === 'frostspine' ? S.hold : P.region === 'cinder' ? S.mining : P.region === 'gloamfen' ? S.stilt : S.village;
   return S[k]; }
 /* the realm map's names for the same walls and roofs (view/realmart.js PAL) */
-export const REALM_ROOF = {tile: 'red', tilebrown: 'brown', thatch: 'straw', slate: 'slate', blue: 'blue', darkslate: 'dark', snow: 'turf', canvas: 'straw'};
-export const REALM_WALL = {plaster: 'timber', whitewash: 'white', darkstone: 'dark', logs: 'wood', planks: 'wood', wattle: 'timber', stone: 'stone', canvas: 'white'};
+export const REALM_ROOF = {tile: 'red', tilebrown: 'brown', thatch: 'straw', slate: 'slate', blue: 'blue', darkslate: 'dark', snow: 'turf', canvas: 'straw', guildslate: 'slate'};
+export const REALM_WALL = {plaster: 'timber', whitewash: 'white', darkstone: 'dark', logs: 'wood', planks: 'wood', wattle: 'timber', stone: 'stone', canvas: 'white', greystone: 'stone'};
 
 /* ------------------------------------------------------------------ a town in brief (phase 3) */
 /* What a town's layout holds, for the realm map to draw the same place in little: how many buildings and homes, its

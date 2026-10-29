@@ -13,6 +13,7 @@ export { buildHall };
 import { moodWord } from '../sim/people.js';
 import { voiceFor, speak } from '../sim/voices.js';
 import { art } from './propart.js';
+import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
 import { footOf, isTree, as3d, isSolid } from '../world/catalogue.js';
 import { NATURE } from '../world/rules.js';
 import { placer, keepLedger } from '../world/place.js';
@@ -117,7 +118,9 @@ const STAFF = [
 /* the animals about the place: chickens in a hall still finding its feet, a dog always, the tavern's cat */
 const ANIMALS = [{id: 'a_c1', sprite: 'a_chicken', kind: 'chicken', rooms: ['court', 'garden'], speed: .7, until: 3}, {id: 'a_c2', sprite: 'a_hen', kind: 'chicken', rooms: ['court', 'garden'], speed: .7, until: 3},
   {id: 'a_c3', sprite: 'a_chicken', kind: 'chicken', rooms: ['garden', 'court'], speed: .7, until: 2}, {id: 'a_c4', sprite: 'a_hen', kind: 'chicken', rooms: ['court'], speed: .7, until: 1},
-  {id: 'a_dog', sprite: 'a_dog', kind: 'dog', rooms: ['great', 'court', 'garden', 'yard'], speed: 1.9, until: 5}, {id: 'a_cat', sprite: 'a_cat', kind: 'cat', rooms: ['tavern', 'great', 'archive'], speed: 1.2, until: 5, needs: 'tavern'}];
+  {id: 'a_dog', sprite: 'a_dog', kind: 'dog', rooms: ['great', 'court', 'garden', 'yard'], speed: 1.9, until: 5},
+  // the guild's horses in the paddock once the stables are raised (rank B)
+  {id: 'a_h1', sprite: 'a_horse', kind: 'horse', rooms: ['paddock'], speed: .8, until: 5, rank: 4}, {id: 'a_h2', sprite: 'a_horse_b', kind: 'horse', rooms: ['paddock'], speed: .8, until: 5, rank: 4}, {id: 'a_h3', sprite: 'a_horse_c', kind: 'horse', rooms: ['paddock'], speed: .8, until: 5, rank: 5}, {id: 'a_cat', sprite: 'a_cat', kind: 'cat', rooms: ['tavern', 'great', 'archive'], speed: 1.2, until: 5, needs: 'tavern'}];
 const footprintOf = footOf;
 const night = hr => hr < 6 || hr >= 22;
 const SHOT_KIND = {ranger: 'arrow', mage: 'fireball', knight: 'arrow', cleric: 'arrow'};
@@ -129,12 +132,13 @@ export function daylight(hr, wx){ const k = hr >= 7 && hr < 18 ? 1 : hr >= 5 && 
   const mix = (a, b) => Math.round((a + (b - a)*k)*(1 - (1 - dim)*k)); return `rgb(${mix(78, 196) - cool},${mix(72, 184)},${Math.min(255, mix(102, 164) + cool)})`; }
 export class HallMap {
   constructor(){ this.key = null; this.L = null; this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 4; this.events = []; this.shots = []; this.clock = 0; this.below = false; }
-  /* the hall's things drawn in 3D (iq-m5-029, view/propart.js), dressed by the hall's rank, its condition and its rooms'
-     tiers: weapon racks, an armour stand, banner poles, a pell and a padded dummy, a target, a grindstone in the training
-     yard; banners before the great doors and the gate; trees of several kinds, firewood and a horse at the rail in the
-     garden; a barrow in a ruin; racks, stands, a grindstone and potted plants in the rooms. Only this view's copy of the
-     grid is blocked by them (sim/hallgrid.js stays as the raids know it), never on a kept walk, a doorway or the spot
-     someone works at, and never where it would cut anyone's way */
+  /* the Guild Quarter's things drawn in 3D (view/propart.js), by the rank, the great hall's condition and the rooms'
+     tiers: racks, stands, banner poles, dummies, a target and a grindstone on the training field; banners before the
+     great doors and at the gate; the kitchen garden's beds, hives and the hens' coop; the orchard's fruit trees in rows
+     (rank C); the stables' rail and the paddock's hay (rank B); reeds at the pond; benches in the square; poplars down
+     the avenue and trees on the greens; and the estate's undergrowth, thick in the ruin and thinning with each rank.
+     The low walls, fences and towers are the sim's (sim/hallgrid.js); these are only this view's, never on a kept lane, a
+     doorway or the spot someone works at, and never where they would cut anyone's way */
   dress(){
     const L = this.L, d = L.d, W = d.W, R = L.rooms, c = L.cond || 0, rk = L.rank || 0, keep = L.keep || new Set(), zx = d.raid.zoneX, objs = this.objs;
     const pass = i => (d.tiles[i] === 1 || d.tiles[i] === 3) && !d.block[i];
@@ -145,43 +149,40 @@ export class HallMap {
     const held = new Set(d.props.map(p => Math.floor(p.y)*W + Math.floor(p.x))), S0 = this.spots();
     for (const k of Object.keys(S0)) for (const sp of S0[k]) if (sp.at) held.add(Math.floor(sp.at[1])*W + Math.floor(sp.at[0]));
     for (const sp of S0.butt){ const y = Math.floor(sp.at[1]); for (let x = Math.floor(sp.at[0]); x <= Math.floor(sp.face.x); x++) held.add(y*W + x); }
+    // the buildings' footprints (raised or not) take no dressing from outside; the ground round them is the estate's
+    const inB = (x, y) => (L.bld || []).some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
     let base = reach();
     // through the World Builder engine's placer (src/world/place.js): on open floor in the hall's half, never on a kept
     // walk or a doorway, nor where something stands or someone works; a tree's crown wants room; the way must stay open
-    const used = new Uint8Array(W*d.H); for (const i of held) used[i] = 1;
+    const used = new Uint8Array(W*d.H); for (const i of held) used[i] = 1; for (const o of objs) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) used[y*W + x] = 1;
     const PL = placer({W, H: d.H, tiles: d.tiles, used, block: d.block, keep, objs, view: 'hall', open: i => i % W < zx && d.tiles[i] === 1 && !d.block[i]});
-    const crown = (x, y, w, h) => { for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++){ if (d.props.some(p => Math.floor(p.x) === xx && Math.floor(p.y) === yy && p.solid) || objs.some(o => xx >= o.x && xx < o.x + o.w && yy >= o.y && yy < o.y + o.h)) return 'crown'; } return null; };
+    const crown = (x, y, w, h) => { for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++){ if (inB(xx, yy) || d.props.some(p => Math.floor(p.x) === xx && Math.floor(p.y) === yy && p.solid) || objs.some(o => o.type !== 'wall_lo' && xx >= o.x && xx < o.x + o.w && yy >= o.y && yy < o.y + o.h)) return 'crown'; } return null; };
     const put = (type, x, y, v) => { const o = PL.put(type, x, y, v, isTree(type) ? {test: crown} : null); if (!o) return null;
       const n = reach(); if (n < base - o.w*o.h){ PL.undo(o); return null; } base = n; for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.add(yy*W + xx); return o; };
     this.PL = PL;
+    const hv = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul((k | 0) + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
     // along a room's walls (inside), the first free cell from a seeded start: for pots, racks and the like
     const byWall = (id, type, v, salt) => { const b = R[id]; if (!b) return null; const ring = [];
       for (let x = b.x; x < b.x + b.w; x++) ring.push([x, b.y], [x, b.y + b.h - 1]); for (let y = b.y + 1; y < b.y + b.h - 1; y++) ring.push([b.x, y], [b.x + b.w - 1, y]);
       const k0 = (salt*7 + b.x*3 + b.y) % ring.length; for (let k = 0; k < ring.length; k++){ const [x, y] = ring[(k0 + k) % ring.length]; const o = put(type, x, y, v); if (o) return o; } return null; };
-    const Y = R.yard, yt = Y ? Y.tier : 0, court = R.court, gd = R.garden, gate = R.gate, mid = gate ? gate.x + 1 : 0;
-    // the training yard
+    const Y = R.yard, yt = Y ? Y.tier : 0, gd = R.garden, gate = R.gate, G = R.great, gx0 = G.x + Math.floor(G.w/2) - 2, gfront = G.y + G.h + 1;
+    // the training field
     if (Y && yt > 0){ const bot = Y.y + Y.h - 1;
-      // along the near side, a cell apart from the old rack and stands (ringX, +2, +4): racks, stands, the grindstone by the hay
       const gap = x => !d.props.some(p => Math.floor(p.y) === bot && Math.abs(Math.floor(p.x) - x) === 1) && !objs.some(o => o.y === bot && Math.abs(o.x - x) <= 1);
       const along = (type, x, v) => x < Y.x + Y.w - 2 && gap(x) && put(type, x, bot, v);
       along('weaponrack', Y.x + 6, 0); if (c >= 2) put('bannerpole', Y.x, Y.y + 1, 0);
       if (yt >= 2){ along('armourstand', Y.x + 8, 0); if (gap(Y.x + Y.w - 3)) put('grindstone', Y.x + Y.w - 3, bot, rk % 2); put('dummy', Y.x + 7, Y.y + 1, 2); }
-      if (yt >= 3){ put('dummy', Y.x + 7, Y.y + 3, 1); along('weaponrack', Y.x + 10, 1); along('armourstand', Y.x + 12, rk >= 5 ? 2 : 1); if (Y.h >= 7) put('target', Y.x + Y.w - 3, Y.y, 0); if (Y.h >= 6) put('bannerpole', Y.x + Y.w - 1, Y.y + Y.h - 3, 0); } }
+      if (yt >= 3){ put('dummy', Y.x + 7, Y.y + 3, 1); along('weaponrack', Y.x + 10, 1); if (Y.h >= 7) put('target', Y.x + Y.w - 3, Y.y, 0); if (Y.h >= 6) put('bannerpole', Y.x + Y.w - 1, Y.y + Y.h - 3, 0); } }
     else if (Y){ put('barrow', Y.x + 2, Y.y + 1, 1); put('firewood', Y.x + Y.w - 2, Y.y + Y.h - 1, 1); }
-    // banners before the great doors, and at the gate
-    if (court && c >= 2){ put('bannerpole', mid - 2, court.y + 1, 0); put('bannerpole', mid + 3, court.y + 1, 0); }
-    if (gate && c >= 3){ put('bannerpole', mid - 5, gate.y - 1, 0); put('bannerpole', mid + 6, gate.y - 1, 0); }
-    // the garden: trees of several kinds, firewood by the well, a horse at the rail; a barrow of logs in a ruin
-    if (gd){ const gx = gd.x, gy = gd.y, gw = gd.w, gh = gd.h;
-      if (c <= 1){ put('barrow', gx + Math.floor(gw/2) + 2, gy + Math.floor(gh/2), 2); put('firewood', gx + gw - 3, gy + gh - 1, 0); }
-      else {      // somewhere in a part of the garden (fractions of it), the first place that fits, from a seeded start
-      const scan = (type, v, f0, g0, f1, g1, salt) => { const out = []; for (let y = gy + Math.floor(gh*g0); y <= gy + Math.floor((gh - 1)*g1); y++) for (let x = gx + Math.floor(gw*f0); x <= gx + Math.floor((gw - 1)*f1); x++) out.push([x, y]);
-        for (let k = 0; k < out.length; k++){ const [x, y] = out[(k + salt*5 + rk*3) % out.length]; if (put(type, x, y, v)) return true; } return false; };
-      put('firewood', gx + gw - 3, gy + gh - 1, 0); scan('birch', 1, .6, .2, 1, .7, 1);
-      if (c >= 3){ scan('blossomtree', 0, 0, 0, .45, .5, 2); scan('poplar', 0, 0, .5, .3, 1, 3); }
-      if (c >= 4 && gw >= 8) scan('oak', 0, .5, .45, 1, 1, 4) || scan('autumntree', 1, .5, .4, 1, 1, 5);
-      if (rk >= 5 && c >= 4) scan('willow', 0, .3, .5, .8, 1, 6);
-        if (rk >= 3 && c >= 3) put('hitchrail', gx + 1, gy + gh - 3, 1 + 2*(rk % 4)); } }
+    // a sparring ring roped off in the field once it is well kept: posts at the corners, ropes between
+    if (Y && yt >= 2 && c >= 2){ const rx = Y.x + Math.floor(Y.w/2) - 1, ry = Y.y + Math.floor(Y.h/2), ring = [];
+      for (let k = 0; k < 4; k++){ ring.push(['ringrope', rx + k, ry - 1, k === 0 || k === 3 ? 1 : 0], ['ringrope', rx + k, ry + 3, k === 0 || k === 3 ? 1 : 0]); }
+      for (let k = 0; k < 3; k++) ring.push(['ringrope', rx - 1, ry + k, 4], ['ringrope', rx + 4, ry + k, 4]);
+      const placed = []; for (const [ty, x, y, v] of ring){ const o = put(ty, x, y, v); if (o) placed.push(o); }
+      if (placed.length < ring.length*.75){ for (const o of placed){ PL.undo(o); for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.delete(yy*W + xx); } base = reach(); } }
+    // banners before the great doors once the hall is kept, and at the gate as the guild grows
+    if (c >= 2){ put('bannerpole', gx0 - 2, gfront, 0); put('bannerpole', gx0 + 5, gfront, 0); }
+    if (gate && c >= 3 && rk >= 2){ put('bannerpole', gate.x - 3, gate.y - 1, 0); put('bannerpole', gate.x + gate.w + 2, gate.y - 1, 0); }
     // the rooms
     const t = id => (R[id] && R[id].tier) || 0;
     if (t('barracks') >= 2) byWall('barracks', 'weaponrack', 4, 1); if (t('barracks') >= 3) byWall('barracks', 'armourstand', 1, 2);
@@ -189,27 +190,38 @@ export class HallMap {
     if (t('tavern') >= 1) byWall('tavern', 'pot', 1, 5); if (t('tavern') >= 3) byWall('tavern', 'barrelstack', 2, 6);
     if (t('chapel') >= 2){ byWall('chapel', 'pot', 0, 7); byWall('chapel', 'pot', 0, 8); }
     for (const [id, v] of [['archive', 3], ['maproom', 1], ['infirmary', 0]]) if (t(id) >= 2) byWall(id, 'pot', v, 9);
-    // the hens' coop in the garden while the hall still keeps chickens (iq-m5-034: wildlife homes; they walk round it)
-    if (gd && c <= 2){ for (const [fx, fy] of [[.15, .7], [.25, .5], [.1, .3], [.4, .8]]) if (put('coop', gd.x + Math.floor(gd.w*fx), gd.y + Math.floor(gd.h*fy), c)){ this.coopAt = [gd.x + Math.floor(gd.w*fx) + .5, gd.y + Math.floor(gd.h*fy) + 1.2]; break; } }
-    // a sparring ring roped off in the training yard once it is well kept: posts at the corners, ropes between
-    if (Y && yt >= 2 && c >= 2){ const rx = Y.x + Math.floor(Y.w/2) - 1, ry = Y.y + Math.floor(Y.h/2) - 1, ring = [];
-      for (let k = 0; k < 4; k++){ ring.push(['ringrope', rx + k, ry - 1, k === 0 || k === 3 ? 1 : 0], ['ringrope', rx + k, ry + 3, k === 0 || k === 3 ? 1 : 0]); }
-      for (let k = 0; k < 3; k++) ring.push(['ringrope', rx - 1, ry + k, 4], ['ringrope', rx + 4, ry + k, 4]);
-      const placed = []; for (const [ty, x, y, v] of ring){ const o = put(ty, x, y, v); if (o) placed.push(o); }
-      if (placed.length < ring.length*.75){ for (const o of placed){ PL.undo(o); for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.delete(yy*W + xx); } base = reach(); } }      // half a ring is no ring: none at all
-    // a long table out in a fine garden, for summer evenings
-    if (gd && c >= 4) for (const [fx, fy] of [[.3, .75], [.55, .3], [.2, .35]]){ if (put('longtable', gd.x + Math.floor(gd.w*fx), gd.y + Math.floor(gd.h*fy), rk % 2)) break; }
-    // a ruined courtyard is overgrown: the country's own undergrowth (src/world/rules.js NATURE), less with every step of repair
-    if (c <= 2){ const soft = NATURE.wood.under.filter(([id]) => !isSolid(id)), dens = [.12, .07, .025][c];
-      for (const rm of [court, gd, Y].filter(Boolean)) for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const i = y*W + x, h = ((x*73856093) ^ (y*19349663)) >>> 0;
-        if ((h % 1000)/1000 >= dens || d.tiles[i] !== 1 || d.block[i] || keep.has(i) || held.has(i) || objs.some(o => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h)) continue;
-        let u = (h >>> 10) % 100/100*soft.reduce((a, q) => a + q[1], 0), pick = soft[0][0]; for (const [id, w] of soft){ u -= w; if (u < 0){ pick = id; break; } }
+    // ---------------- the grounds (cosmetic: nothing here changes the sim)
+    const box = (q, f) => { for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) f(x, y); };
+    // the kitchen garden: beds once the hall is kept, hives and a coop of hens while it is still finding its feet
+    if (gd){ if (c >= 2){ for (let x = gd.x + 1; x < gd.x + gd.w - 1; x += 3) put('flowerbed', x, gd.y + gd.h - 1, (x >> 1) % 4); put('beehives', gd.x + gd.w - 2, gd.y + gd.h - 1, 0); if (rk >= 2) put('rainbarrel', gd.x, gd.y + 2, 0); }
+      if (c <= 2){ for (const [fx, fy] of [[.15, .7], [.25, .5], [.1, .3], [.4, .8]]) if (put('coop', gd.x + Math.floor(gd.w*fx), gd.y + Math.floor(gd.h*fy), c)){ this.coopAt = [gd.x + Math.floor(gd.w*fx) + .5, gd.y + Math.floor(gd.h*fy) + 1.2]; break; } } }
+    // the orchard: fruit trees in rows once the grounds are restored (rank C), a few old gnarled ones before
+    const O = R.orchard; if (O){ if (O.tier > 0){ for (let y = O.y; y < O.y + O.h - 1; y += 2) for (let x = O.x + ((y >> 1) % 2); x < O.x + O.w - 1; x += 2) put('fruittree', x, y, (x + y) % 4); put('beehives', O.x + O.w - 1, O.y + O.h - 1, 1); }
+      else for (const [fx, fy, k] of [[.2, .3, 0], [.7, .6, 1], [.45, .8, 2]]) put('autumntree', O.x + Math.floor(O.w*fx), O.y + Math.floor(O.h*fy), k); }
+    // the stables and the paddock (rank B): a hitching rail, a trough, hay
+    if (R.stables && R.stables.tier > 0){ const S = R.stables; put('hitchrail', S.x - 1, S.y + S.h + 2, 1); put('trough', S.x + S.w - 2, S.y + S.h + 3, 0); }
+    if (R.paddock && R.paddock.tier > 0){ const P = R.paddock; put('haystack', P.x + P.w - 3, P.y + P.h - 3, 0); put('trough', P.x + 2, P.y + P.h - 2, 0); }
+    // the pond: reeds at its edge; a reedy hollow before it is dug out
+    if (R.pond){ const P = R.pond; for (let k = 0; k < 7; k++){ const x = P.x + Math.floor(hv(k, 1, 21)*P.w), y = P.y + Math.floor(hv(k, 2, 21)*P.h), i = y*W + x; if (d.tiles[i] === 1 && !d.block[i] && !held.has(i)){ d.props.push({type: 'f_reeds', x: x + .5, y: y + .5, view: true}); held.add(i); } } }
+    // the square: stone benches and planters once the hall is cared for
+    if (R.court && c >= 3){ const Q = R.court; put('stonebench', Q.x, Q.y + Math.floor(Q.h/2) + 2, 4); put('stonebench', Q.x + Q.w - 1, Q.y + Math.floor(Q.h/2) + 2, 4); put('planter', Q.x + 1, Q.y + Q.h - 1, 0); put('planter', Q.x + Q.w - 2, Q.y + Q.h - 1, 1); }
+    // trees about the estate: along the avenue once the grounds are restored, and here and there on the greens (more as
+    // the place is cared for, wilder in the ruin: saplings and old trees run to seed)
+    if (rk >= 3 && R.range) for (let y = R.range.y; y < gate.y - 2; y += 4){ put('poplar', gate.x - 2, y, 0); put('poplar', gate.x + gate.w + 1, y, 0); }
+    const kinds = rk <= 1 ? [['birch', 1], ['autumntree', 1], ['yew', 0], ['fir', 0]] : [['oak', 0], ['birch', 0], ['blossomtree', 0], ['yew', 0], ['willow', 0]];
+    for (let k = 0, n = rk <= 1 ? 46 : 30 + rk*2; k < n; k++){ const x = 1 + Math.floor(hv(k, 3, 22)*(W - 2)), y = 1 + Math.floor(hv(k, 4, 22)*(d.H - 2)); if (x >= zx - 6 || inB(x, y) || inB(x + 1, y + 1)) continue;
+      if (Object.values(R).some(q => q.grounds && q.tier > 0 && x >= q.x - 1 && x < q.x + q.w + 1 && y >= q.y - 1 && y < q.y + q.h + 1)) continue;
+      const [kind, v] = kinds[Math.floor(hv(k, 5, 22)*kinds.length)]; put(kind, x, y, v); }
+    // the wild: the estate's own undergrowth, thinning with each rank as the grounds are restored
+    { const soft = NATURE.wood.under.filter(([id]) => !isSolid(id)), dens = [.11, .06, .03, .014, .008, .005, .004][rk] || .004, tot = soft.reduce((a, q) => a + q[1], 0);
+      for (let y = 1; y < d.H - 1; y++) for (let x = 1; x < zx - 6; x++){ const i = y*W + x, h = ((x*73856093) ^ (y*19349663)) >>> 0;
+        if ((h % 1000)/1000 >= dens || d.tiles[i] !== 1 || d.block[i] || keep.has(i) || held.has(i) || used[i] || inB(x, y)) continue;
+        let u = (h >>> 10) % 100/100*tot, pick = soft[0][0]; for (const [id, w] of soft){ u -= w; if (u < 0){ pick = id; break; } }
         d.props.push({type: pick, x: x + .5, y: y + .5, view: true}); held.add(i); } }
-    // outdoors, a well, a bench, a lamp, a cart, a fence, hay and firewood are drawn in 3D like the rest of the courtyard (src/world/catalogue.js as3d)
-    const out = new Set(['court', 'garden', 'yard', 'gate']), roomAt = (x, y) => { const k = d.roomOf[y*W + x]; return k >= 0 ? d.rooms[k].id : null; };
-    this.r3 = as3d(d.props, (x, y) => out.has(roomAt(x, y)));
+    // outdoors, a well, a bench, a lamp, a cart, a fence, hay and firewood are drawn in 3D like the rest of the grounds (src/world/catalogue.js as3d)
+    this.r3 = as3d(d.props, (x, y) => !inB(x, y));
     d.low = objs;          // their shadows are baked into the floor (view/world.js)
-    d.objs = objs;         // and the grass is shaded under the garden's trees (view/ground.js)
+    d.objs = objs;         // and the grass is shaded under the trees (view/ground.js)
     keepLedger('hall3d', this.key, PL, d);
   }
   /* activity spots, found from the furniture once per layout */
@@ -293,11 +305,26 @@ export class HallMap {
     const [sx, sy] = z ? P.landing : P.stairsUp; const p = findPath(d, w.x, w.y, sx + .5, sy + .5) || [];
     p.push(['stairs', z]); return p;
   }
+  /* the Guild Quarter's buildings drawn whole, roof and all, in grey stone and slate (view/buildart.js, the guild's own
+     style): every raised building, and one being raised (bare walls in scaffolding). The guild's own houses are never
+     shut to the player (the user's rule, 29 Oct): a building opens (its roof and walls fade) while anyone is inside it,
+     and while its sheet is open; the great hall's ruin and the old foundations have no roof to lift */
+  closeUp(){ const L = this.L, d = L.d, P = {id: 'hall', kind: 'guild'};
+    this.closed = (L.bld || []).filter(b => b.state !== 'ruin').map(b => { const sb = {svc: b.svc, x: b.x, y: b.y, w: b.w, h: b.h, doors: b.doors, tier: Math.max(1, b.tier || 1)}; if (b.state === 'raising') sb.raising = .5; if (b.cond) sb.cond = b.cond;
+      return {id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, spec: makeSpec(sb, P), key: guildKey(sb, P), openK: 0, hidden: false, room: b.room}; });
+    this.owner = new Int16Array(d.W*d.H).fill(-1); d.hide = new Uint8Array(d.W*d.H);
+    this.closed.forEach((b, i) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) this.owner[y*d.W + x] = i; }); }
+  /* each building opens while someone is in it (or its sheet is open), and closes after them */
+  openStep(dt){ if (!this.closed) return; const d = this.L.d, inside = new Set();
+    for (const w of this.walkers.values()){ if (w.animal || w.away) continue; const x = Math.floor(w.x), y = Math.floor(w.y); if (x < 0 || y < 0 || x >= d.W || y >= d.H) continue; const i = this.owner[y*d.W + x]; if (i >= 0) inside.add(i); }
+    this.closed.forEach((b, i) => { const want = inside.has(i) || this.peekId === b.id; b.openK = Math.max(0, Math.min(1, b.openK + (want ? 3 : -1.6)*dt)); }); }
+  /* is w inside a building shown shut (and so not seen)? */
+  inside(w){ const d = this.L.d, x = Math.floor(w.x), y = Math.floor(w.y); if (!this.owner || x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = this.owner[y*d.W + x]; return i >= 0 && this.closed[i].hidden; }
   /* bring the map in line with the guild: rebuild when rooms, the rank or the project change; a walker for everyone home */
   sync(g, away){
     this.g = g;
     const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank]);
-    if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = []; this.coopAt = null; this.dress(); this.S = this.spots(); this.shots = []; for (const w of this.walkers.values()){ w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
+    if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.spots(); this.shots = []; for (const w of this.walkers.values()){ w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
     const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
@@ -305,15 +332,15 @@ export class HallMap {
     for (const st of STAFF){ const here = st.room === 'gate' || st.room === 'garden' || (R[st.room] && R[st.room].tier >= (st.tier || 1));
       if (here && !this.walkers.has(st.id)){ const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; if (st.layers) w.layers = st.layers; this.walkers.set(st.id, w); }
       if (!here) this.walkers.delete(st.id); }
-    for (const A of ANIMALS){ const here = (this.L.cond || 0) <= A.until && (!A.needs || (R[A.needs] && R[A.needs].tier > 0));
-      if (here && !this.walkers.has(A.id)){ const [x, y] = this.spot(A.rooms[0]); const w = this.walker(A.id, A.kind, 'knight', {}, x, y); w.animal = A; w.layers = [A.sprite]; w.small = true; w.speed = A.speed; this.walkers.set(A.id, w); }
+    for (const A of ANIMALS){ const here = (this.L.cond || 0) <= A.until && (!A.needs || (R[A.needs] && R[A.needs].tier > 0)) && (!A.rank || (this.L.rank || 0) >= A.rank);
+      if (here && !this.walkers.has(A.id)){ const [x, y] = this.spot(A.rooms[0]); const w = this.walker(A.id, A.kind, 'knight', {}, x, y); w.animal = A; w.layers = [A.sprite]; w.small = A.kind !== 'horse'; w.speed = A.speed; this.walkers.set(A.id, w); }
       if (!here) this.walkers.delete(A.id); }
     for (const k of [...this.walkers.keys()]){ const w = this.walkers.get(k); if (!w.staff && !w.animal && !home.some(([m]) => m === k)) this.walkers.delete(k); }
     for (const [n, h] of home){ const w = this.walkers.get(n); w.gear = h.gear; w.cls = h.cls; w.mood = h.mood; }
   }
   walker(id, name, cls, gear, x, y){ return {id, name, cls, gear, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}, path: null, wait: Math.random()*2, job: null, t: 0}; }
   tick(g, dt){
-    this.clock += dt; this.events = [];
+    this.clock += dt; this.events = []; this.openStep(dt);
     for (const [k, w] of this.walkers){ const h = w.staff || w.animal ? null : g.heroes[k]; if (!w.staff && !w.animal && !h) continue;
       w.px = w.x; w.py = w.y; for (const a of ['atk', 'hit', 'cast']) w.anim[a] = Math.max(0, w.anim[a] - dt);
       if (w.path && w.path.length){ const step = w.path[0];
@@ -437,21 +464,30 @@ export class HallMap {
   /* the hall's 3D dressing (racks, stands, banner poles, the garden's trees) stays during a raid's replay (iq-m5-034):
      the raid is fought on the hall as the sim knows it, so where a raider or a defender crosses a piece, the piece is
      drawn faint (knocked aside in the fight) rather than walked through */
-  raidDressing(run){ const d = run.d, W = d.W, out = new Set(['court', 'garden', 'yard', 'gate']);
-    if (!d._r3) d._r3 = as3d(d.props, (x, y) => { const k = d.roomOf[y*W + x]; return k >= 0 && out.has(d.rooms[k].id); });
+  raidDressing(run){ const d = run.d, W = d.W, B = (this.L && this.L.bld) || [];
+    if (!d._r3) d._r3 = as3d(d.props, (x, y) => x < d.raid.zoneX && !B.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h));
     const objs = (this.objs || []).concat(d._r3); if (!objs.length) return [];
     const at = new Set(); for (const e of run.heroes.concat(run.foes)) if (e.alive !== false || e.downed) at.add(Math.floor(e.y)*W + Math.floor(e.x));
     return objs.map(o => { let a = 1; for (let y = o.y - 1; y <= o.y + o.h && a === 1; y++) for (let x = o.x - 1; x <= o.x + o.w; x++) if (at.has(y*W + x) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h){ a = .35; break; }
       return {x: o.x, y: o.y, B: art(o.type, o.v), a, birds: 0, baked: false}; }); }
   /* the stand-in run the world view draws */
   view(focus){
-    const L = this.L, heroes = [...this.walkers.values()], d = L.d, co = new Set(((this.g && this.g.company) || {}).members || []);
+    const L = this.L, heroes = [...this.walkers.values()].filter(w => !this.inside(w)), d = L.d, co = new Set(((this.g && this.g.company) || {}).members || []);
     for (const w of heroes) w.nameTag = typeof w.id === 'string' && w.id.startsWith('h_') && co.has(w.name);      // the Company is named over its heads
     if (!this.cam){ const r = L.rooms.great; this.cam = [r.x + r.w/2, r.y + r.h - 3]; }
     if (focus && L.rooms[focus]){ const r = L.rooms[focus]; this.cam = [r.x + r.w/2, r.y + r.h/2]; }
     this.below = this.cam[0] >= d.raid.zoneX;
-    const tags = Object.values(L.rooms).filter(r => r.max).map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: r.x + r.w/2, y: r.y}));
-    const buildings = (this.objs || []).concat(this.r3 || []).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
+    // the closed buildings: painted once each (a few milliseconds a frame until all are ready), drawn with their roofs as
+    // they fade open; a building shown shut hides its inside (walls, furniture, lights) as the towns do
+    const t0 = performance.now(), shown = [], below = this.below;
+    for (const b of this.closed || []){ if (below){ b.painted = false; continue; } if (!isPainted(b.key) && performance.now() - t0 > (this.warm ? 6 : 400)) { b.painted = false; continue; }
+      const B = painted(b.key, b.spec); b.painted = true; if (b.openK < 1) shown.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: (b.x*7 + b.y*13) % 5 === 0 ? 2 : 0}); }
+    this.warm = true;
+    for (const b of this.closed || []){ const shut = !!b.painted && b.openK <= 0;
+      if (shut !== b.hidden){ b.hidden = shut; for (let y = b.y; y < b.y + b.h; y++) d.hide.fill(shut ? 1 : 0, y*d.W + b.x, y*d.W + b.x + b.w); } }
+    const liftOf = id => { const b = (this.closed || []).find(q => q.id === id); return b && b.painted && b.openK < .5 ? Math.round(b.spec.hz*.9 + 14) : 0; };
+    const tags = Object.values(L.rooms).filter(r => r.max).map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: r.x + r.w/2, y: r.y, lift: liftOf(r.id)}));
+    const buildings = shown.concat((this.objs || []).concat(this.r3 || []).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from})));
     return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};
   }
   /* go down to the vault level, or back up to the hall */
