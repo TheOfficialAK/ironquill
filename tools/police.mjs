@@ -46,7 +46,7 @@ const CHECKS = [
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
   ['sim', 'ledger, couriers, camps', () => BA.sim({guilds: quick ? 2 : 4, days: quick ? 12 : 30})],
   ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
-  ['world', 'catalogue and art', () => WO.catalogue()], ['world', 'places as built', () => WO.layouts({quick})], ['world', 'works, repair, seasons', () => WO.hooks({quick})],
+  ['world', 'catalogue and art', () => WO.catalogue()], ['world', 'scale against a person', () => WO.scale()], ['world', 'places as built', () => WO.layouts({quick})], ['world', 'works, repair, seasons', () => WO.hooks({quick})],
   ['advise', 'proposals from play', () => AD.measure({guilds: quick ? 1 : 3, days: quick ? 30 : 60})], ['advise', 'couriers and camps', () => BA.advise({guilds: quick ? 1 : 2, days: quick ? 30 : 60})], ['advise', 'the world builder', () => WO.advise({quick})],
   ['advise', 'the long road', () => full ? AD.longRoad({days: +val('road', 1500)}) : []],
   ['tools', 'release checks', () => tools()]];

@@ -64,9 +64,9 @@ def('walker', 'animal', 'a_hen a_chicken a_dog a_cat a_horse a_horse_b a_horse_c
 
 /* ------------------------------------------------------------------ 3D models (src/view/propart.js) */
 const M = (g, list, base) => def('model', g, list, base);
-M('street', 'fountain_grand fountain fountain_small buttercross cross pillory gallows monument statue_small well pump trough noticeboard signpost milestone innsign shrine stonebench lamp lamppost bench stall marketcart');
+M('street', 'fountain_grand fountain fountain_small buttercross cross pillory gallows monument statue_small well pump trough noticeboard signpost milestone innsign shrine stonebench lamp lamppost bench stall booth marketcart');
 M('vehicle', 'handcart haywain wagon cartgo');
-M('street', 'crane cargo barrelstack cratestack rainbarrel planter pot barrow firewood woodstack haystack');
+M('street', 'crane cargo barrelstack cratestack rainbarrel planter pot barrow firewood woodstack haystack sacks crate washline bollard orecart');
 M('home', 'dovecote beehives kennel coop');
 M('building', 'privy shed tower windmill tent lychgate');
 M('wall', 'hedge hedgetall wall_lo wall_post fence paling');
@@ -74,10 +74,10 @@ M('decor', 'grave flowerbed topiary column strongbox counter oven breadrack dres
 M('furniture', 'weaponrack armourstand target dummy bannerpole ringrope anvil grindstone hitchrail');
 M('nature', 'oak birch willow poplar autumntree blossomtree fir yew fruittree');
 // footprints (cells across x and y), and the variant from which a model is turned a quarter (its footprint swaps)
-for (const [id, w, h] of [['fountain_grand', 4, 4], ['fountain', 3, 3], ['fountain_small', 2, 2], ['cross', 2, 2], ['buttercross', 3, 3], ['trough', 2, 1], ['gallows', 2, 3], ['monument', 2, 2],
+for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['fountain_small', 2, 2], ['cross', 2, 2], ['buttercross', 4, 4], ['trough', 2, 1], ['gallows', 2, 3], ['monument', 2, 2],
   ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
   ['cartgo', 4, 1], ['oak', 2, 2], ['willow', 2, 2], ['stall', 2, 1], ['hitchrail', 2, 1], ['tent', 2, 2], ['longtable', 2, 1]]) set(id, {foot: [w, h]});
-for (const id of ['trough', 'haywain', 'wagon', 'marketcart', 'shed', 'lychgate', 'longtable']) set(id, {turn: 4});
+for (const id of ['trough', 'haywain', 'wagon', 'marketcart', 'shed', 'lychgate', 'longtable', 'washline', 'orecart']) set(id, {turn: 4});
 set('stall', {turn: 5}); set('hitchrail', {turn: 8});
 // walked under or through; low enough to be drawn into the ground; trees and their crowns
 set('lychgate', {b: 'walk', aff: ['churchyard']});
@@ -91,7 +91,7 @@ set('lamp', {light: LIGHT.lamp3d, space: 4}); set('lamppost', {light: LIGHT.lant
 set('grave', {aff: ['churchyard', 'shrine']}); set('yew', {aff: ['churchyard', 'garden', 'green']}); set('fountain_grand', {aff: ['square']}); set('fountain', {aff: ['square', 'garden']}); set('fountain_small', {aff: ['garden', 'square', 'court']});
 set('well', {aff: ['square', 'green', 'court', 'yard']}); set('buttercross', {aff: ['square']}); set('pillory', {aff: ['square']}); set('gallows', {aff: ['square', 'crossroads']});
 set('hitchrail', {aff: ['inn', 'stables', 'garden']}); set('innsign', {aff: ['inn', 'tavern']}); set('crane', {aff: ['docks']}); set('trough', {aff: ['inn', 'stables', 'square', 'green', 'court', 'farm']});
-set('stall', {cond: true, aff: ['square', 'market']}); set('marketcart', {cond: true, aff: ['square', 'market']}); set('tent', {cond: true});
+set('stall', {cond: true, aff: ['square', 'market']}); set('booth', {cond: true, aff: ['square', 'market', 'docks']}); set('marketcart', {cond: true, aff: ['square', 'market']}); set('tent', {cond: true});
 for (const id of ['shed', 'privy', 'dovecote', 'kennel', 'beehives', 'woodstack', 'haystack', 'barrow', 'firewood']) set(id, {cond: true});
 set('dovecote', {life: {perch: true, home: 'dove'}}); set('kennel', {life: {home: 'dog'}}); set('beehives', {life: {home: 'bees'}}); set('coop', {life: {home: 'hen'}, aff: ['yard', 'farm', 'green', 'court'], cond: true});
 // landmarks that never stand side by side with another of their kind (the policing checks)
@@ -99,8 +99,13 @@ for (const id of ['fountain_grand', 'fountain', 'fountain_small', 'buttercross',
   'crane', 'windmill', 'dovecote', 'lamppost', 'lamp']) set(id, {solo: true});
 // one thing drawn one way (iq-m5-034): outdoors in a town, the hall's courtyard or a road scene, these sprites are drawn
 // as their 3D model, so a square never has a sprite bench beside a 3D one (the thing itself, and what blocks, is unchanged)
-for (const [id, m, v] of [['f_well', 'well', 1], ['f_bench', 'bench', 0], ['f_lamp', 'lamp', 0], ['f_cart', 'handcart', 1], ['f_fence_u', 'fence', 0], ['f_fence_v', 'fence', 4],
-  ['f_hay', 'haystack', 0], ['f_sign', 'signpost', 0], ['f_woodpile', 'firewood', 0]]) set(id, {as3d: [m, v]});
+// (30 Oct, the user: "some town assets ... look odd, like the earliest design is still being used"): the market's flat
+// stalls stand as 3D booths in their colours, the yards' barrels, kegs, crates and sacks, washing lines, bollards, ore
+// tubs, planters, statues and the escort's wagon in 3D too; a third number varies the look from cell to cell
+for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'bench', 0], ['f_lamp', 'lamp', 0], ['f_cart', 'handcart', 0, 4], ['f_fence_u', 'fence', 0], ['f_fence_v', 'fence', 4],
+  ['f_hay', 'haystack', 0], ['f_sign', 'signpost', 0], ['f_woodpile', 'firewood', 0],
+  ['f_stall_r', 'booth', 0], ['f_stall_g', 'booth', 1], ['f_stall_b', 'booth', 2], ['f_stall_y', 'booth', 3], ['f_barrels', 'barrelstack', 0, 3], ['f_kegs', 'barrelstack', 1], ['icrate', 'crate', 0, 3],
+  ['f_sacks', 'sacks', 0, 3], ['f_washline', 'washline', 0, 2], ['f_bollard', 'bollard', 0, 2], ['f_orecart', 'orecart', 0], ['f_planter', 'planter', 0, 4], ['statue', 'statue_small', 0, 2], ['f_wagon', 'wagon', 0]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
 // the dungeon's first 3D pieces (iq-m5-034): a crypt's pillars stand as dark stone columns (a broken one fallen in), its
 // anvils in 3D; the floor plan, what blocks and every fight are exactly as before (drawn so, not placed so)
 set('ipillar', {d3: ['column', 1]}); set('f_pillar_broken', {d3: ['column', 1, 'ruined']}); set('ianvil', {d3: ['anvil', 0]});
@@ -167,7 +172,7 @@ export const isLow = id => !!(C[id] && C[id].low);
 export const stopsLight = id => !!(C[id] && C[id].opaque);
 /* the sprite things that stand outdoors drawn as their 3D model instead: marks each (p.r3) and returns the models to draw */
 export function as3d(props, outdoor){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.as3d || p.r3 === false) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!outdoor(x, y)) continue;
-  p.r3 = true; out.push({type: e.as3d[0], v: e.as3d[1], x, y, w: 1, h: 1, from: p}); } return out; }
+  p.r3 = true; out.push({type: e.as3d[0], v: e.as3d[1] + (e.as3d[2] ? ((x*7 + y*13) >>> 0) % e.as3d[2] : 0), x, y, w: 1, h: 1, from: p}); } return out; }
 /* a dungeon floor's things drawn in 3D (d3): marks each (p.r3) and returns the models to draw, with their condition */
 export function dungeon3d(props){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;
   out.push({type: e.d3[0], v: e.d3[1], cond: e.d3[2] || null, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); } return out; }

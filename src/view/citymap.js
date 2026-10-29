@@ -593,7 +593,7 @@ export function buildCity(placeId, works){
     // ---------------- the square: its centrepiece, the notice board, stalls round the edges, lamps, benches
     const q = market;
     if (!village){ const cxm = Math.floor(q.x + q.w/2), cym = Math.floor(q.y + q.h/2);
-      const centre = kind === 'capital' ? ['fountain_grand', 4] : kind === 'port' ? ['fountain', 3] : kind === 'town' || kind === 'mining' ? ['buttercross', 3] : kind === 'stilt' ? ['cross', 2] : ['well', 1];
+      const centre = kind === 'capital' ? ['fountain_grand', 6] : kind === 'port' ? ['fountain', 5] : kind === 'town' || kind === 'mining' ? ['buttercross', 4] : kind === 'stilt' ? ['cross', 2] : ['well', 1];      // sizes from the catalogue's footprints (src/world/rules.js SCALE)
       const c0 = obj(centre[0], cxm - Math.floor(centre[1]/2), cym - Math.floor(centre[1]/2), kind === 'capital' ? hashSeed(P.id) % 2 : 0);
       if (centre[0] === 'well') obj('trough', cxm + 1, cym - 1, 0);
       // the stalls: a ring round the edges, a cell in from the houses, gaps where the streets come in

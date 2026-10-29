@@ -11,6 +11,9 @@ import { hashSeed } from '../sim/rng.js';
 import { PLACE_STYLE as STYLE, styleOf } from '../world/rules.js';
 
 export const SH = 30;                                        // a storey, in pixels (a townsman is about 30 tall)
+/* doors (30 Oct, the scale rules in src/world/rules.js SCALE): a man walks in under the lintel, a great door and a
+   stable door stand taller (they were 22, 26 and 20: shorter than the people going in) */
+export const DOOR = {h: 27, great: 29, stable: 27};
 const TW = 16, TH = 8;
 
 /* ------------------------------------------------------------------ colours */
@@ -543,7 +546,7 @@ export function paint(sp){
         if (side === 'A') face([[a0 - .05, plane + .02, z0], [a1 + .05, plane + .02, z0], [a1 + .05, plane + .02, z0 - 4], [a0 - .05, plane + .02, z0 - 4]], (x, y, z) => fb(x*16, z), .04);
         else face([[plane + .02, h - a0 + .05, z0], [plane + .02, h - a1 - .05, z0], [plane + .02, h - a1 - .05, z0 - 4], [plane + .02, h - a0 + .05, z0 - 4]], (x, y, z) => fb((h - y)*16, z), .04); } }
   }
-  const door = (side, at, two, arched) => { const dw = two ? 1.25 : .72, dh = arched || two ? 26 : 22, a0 = at - dw/2, a1 = at + dw/2, Dw = ramp(MAT.timber, side === 'A' ? 1.1 : .88), Fr = ramp(MAT[sp.guild ? sp.wall : 'stone'], side === 'A' ? 1 : .8), Ir = col('#2a2a30');
+  const door = (side, at, two, arched) => { const dw = two ? 1.25 : .76, dh = arched || two ? DOOR.great : DOOR.h, a0 = at - dw/2, a1 = at + dw/2, Dw = ramp(MAT.timber, side === 'A' ? 1.1 : .88), Fr = ramp(MAT[sp.guild ? sp.wall : 'stone'], side === 'A' ? 1 : .8), Ir = col('#2a2a30');
     /* burned (iq-m5-035): the door charred; or gone in, boarded up with fresh planks; or hanging open off one hinge */
     const mode = !BURN ? null : BURN.lv < 2 ? 'char' : hh(sd, Math.round(at*10), 3) < .5 ? 'board' : 'hang';
     if (BURN) OPEN.push({side, u0: a0*16, u1: a1*16, z0: 0, z1: dh, brk: BURN.lv > 1, door: true});
@@ -637,7 +640,7 @@ export function paint(sp){
     if (side === 'A'){ face([[at - hw, h + .06, z1], [at + hw, h + .06, z1], [at + hw, h + .06, z0], [at - hw, h + .06, z0]], (x, y, z) => fn((x - at + hw)*16, z - z0), .06); face([[at - hw - .08, h + .07, z1 + 1], [at + hw + .08, h + .07, z1 + 1], [at + hw + .08, h + .07, z1 - 1], [at - hw - .08, h + .07, z1 - 1]], () => Rod, .07); }
     else { face([[w + .06, h - at + hw, z1], [w + .06, h - at - hw, z1], [w + .06, h - at - hw, z0], [w + .06, h - at + hw, z0]], (x, y, z) => fn((h - at + hw - y)*16, z - z0), .06); face([[w + .07, h - at + hw + .08, z1 + 1], [w + .07, h - at - hw - .08, z1 + 1], [w + .07, h - at - hw - .08, z1 - 1], [w + .07, h - at + hw + .08, z1 - 1]], () => Rod, .07); } }
   /* the stables' front: a row of stable doors, split in two, the top halves of some open on the dark stalls; a loft door in the gable */
-  function stalls(){ const Dw = ramp(['#9a7048', '#84603c', '#6e4e30', '#523822'], 1), Ir = col('#2a2a30'), Dk = col('#1e1a1c'), dw = .74, dh = 20, n = Math.max(1, Math.floor((w - .6)/1.5)), s0 = (w - (n - 1)*1.5)/2;
+  function stalls(){ const Dw = ramp(['#9a7048', '#84603c', '#6e4e30', '#523822'], 1), Ir = col('#2a2a30'), Dk = col('#1e1a1c'), dw = .74, dh = DOOR.stable, n = Math.max(1, Math.floor((w - .6)/1.5)), s0 = (w - (n - 1)*1.5)/2;
     for (let k = 0; k < n; k++){ const at = s0 + k*1.5; if (sp.doors.some(d => d.side === 'A' && Math.abs(d.at - at) < 1.1)) continue; const a0 = at - dw/2, open = hh(k, 9, sd) < .5;
       if (RAISE){ hole('A', at, 0, dw, Math.min(dh, zt - 1), h); continue; }
       face([[a0, h, dh], [a0 + dw, h, dh], [a0 + dw, h, 0], [a0, h, 0]], (x, y, z) => { const lu = (x - a0)*16; if (lu < 1 || lu > dw*16 - 1 || z > dh - 1.2) return Dw[3]; if (Math.abs(z - 10.5) < .7) return Dw[3];

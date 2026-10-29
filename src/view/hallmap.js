@@ -203,6 +203,12 @@ export class HallMap {
     if (R.paddock && R.paddock.tier > 0){ const P = R.paddock; put('haystack', P.x + P.w - 3, P.y + P.h - 3, 0); put('trough', P.x + 2, P.y + P.h - 2, 0); }
     // the pond: reeds at its edge; a reedy hollow before it is dug out
     if (R.pond){ const P = R.pond; for (let k = 0; k < 7; k++){ const x = P.x + Math.floor(hv(k, 1, 21)*P.w), y = P.y + Math.floor(hv(k, 2, 21)*P.h), i = y*W + x; if (d.tiles[i] === 1 && !d.block[i] && !held.has(i)){ d.props.push({type: 'f_reeds', x: x + .5, y: y + .5, view: true}); held.add(i); } } }
+    // the square's fountain (rank A) stands as a town's fountain in 3D round the sim's own one-cell fountain (30 Oct: the
+    // old flat sprite was a basin no wider than a man); the sim's cell stays solid, the sprite is not drawn
+    const ft = R.court && d.props.find(p => p.type === 'f_fountain');
+    if (ft){ const fx = Math.floor(ft.x), fy = Math.floor(ft.y), i = fy*W + fx, was = [held.has(i), used[i], d.block[i]]; held.delete(i); used[i] = 0; d.block[i] = 0;
+      let o = null; for (const [ty, dx, dy] of [['fountain', 2, 2], ['fountain', 1, 2], ['fountain', 2, 1], ['fountain', 1, 1], ['fountain_small', 0, 0], ['fountain_small', 1, 0], ['fountain_small', 0, 1], ['fountain_small', 1, 1]]) if ((o = put(ty, fx - dx, fy - dy, 0))) break;
+      if (o) ft.r3 = true; else { if (was[0]) held.add(i); used[i] = was[1]; } d.block[i] = 1; }
     // the square: stone benches and planters once the hall is cared for
     if (R.court && c >= 3){ const Q = R.court; put('stonebench', Q.x, Q.y + Math.floor(Q.h/2) + 2, 4); put('stonebench', Q.x + Q.w - 1, Q.y + Math.floor(Q.h/2) + 2, 4); put('planter', Q.x + 1, Q.y + Q.h - 1, 0); put('planter', Q.x + Q.w - 2, Q.y + Q.h - 1, 1); }
     // trees about the estate: along the avenue once the grounds are restored, and here and there on the greens (more as
@@ -219,7 +225,7 @@ export class HallMap {
         let u = (h >>> 10) % 100/100*tot, pick = soft[0][0]; for (const [id, w] of soft){ u -= w; if (u < 0){ pick = id; break; } }
         d.props.push({type: pick, x: x + .5, y: y + .5, view: true}); held.add(i); } }
     // outdoors, a well, a bench, a lamp, a cart, a fence, hay and firewood are drawn in 3D like the rest of the grounds (src/world/catalogue.js as3d)
-    this.r3 = as3d(d.props, (x, y) => !inB(x, y));
+    this.r3 = as3d(d.props, (x, y) => !inB(x, y)).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3), () => true));      // statues in 3D indoors too, so a pair never differs
     d.low = objs;          // their shadows are baked into the floor (view/world.js)
     d.objs = objs;         // and the grass is shaded under the trees (view/ground.js)
     keepLedger('hall3d', this.key, PL, d);
@@ -465,7 +471,7 @@ export class HallMap {
      the raid is fought on the hall as the sim knows it, so where a raider or a defender crosses a piece, the piece is
      drawn faint (knocked aside in the fight) rather than walked through */
   raidDressing(run){ const d = run.d, W = d.W, B = (this.L && this.L.bld) || [];
-    if (!d._r3) d._r3 = as3d(d.props, (x, y) => x < d.raid.zoneX && !B.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h));
+    if (!d._r3) d._r3 = as3d(d.props, (x, y) => x < d.raid.zoneX && !B.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3 && p.x < d.raid.zoneX), () => true));
     const objs = (this.objs || []).concat(d._r3); if (!objs.length) return [];
     const at = new Set(); for (const e of run.heroes.concat(run.foes)) if (e.alive !== false || e.downed) at.add(Math.floor(e.y)*W + Math.floor(e.x));
     return objs.map(o => { let a = 1; for (let y = o.y - 1; y <= o.y + o.h && a === 1; y++) for (let x = o.x - 1; x <= o.x + o.w; x++) if (at.has(y*W + x) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h){ a = .35; break; }

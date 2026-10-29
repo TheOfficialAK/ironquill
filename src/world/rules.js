@@ -146,3 +146,53 @@ export function placeState(g, placeId, raidedNow){
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 export const SEASON = {now: null};
 export const seasonOf = () => SEASON.now;
+
+/* ------------------------------------------------------------------ scale (30 Oct, the user's point 10) */
+/* "The realism engine needs to look at scaling of things, like the size of a gazebo or fountain in town, so we get a
+   more realistic sense of grandeur for the world." Every 3D thing's painted height measured in people: a townsman or
+   a hero stands PERSON px tall at 1x (the tf_ and hero sprites, 28 to 29 px; a storey, view/buildart.js SH, is about
+   one). Each entry: h [least, most] in people for the whole thing (every variant), across [least, most] cells for its
+   longer side, and the named heights a model reports (md.dims): bed (a cart's side boards: a little over a man's
+   waist), counter (a stall's boards: at the waist), clear (headroom under an awning, a roof or a gate: over a man's
+   head), door (a doorway's lintel: a man walks in under it). The policing measures every model against it
+   (tools/police/world.mjs scale) and flags outliers and any model with no rule; view/buildart.js DOOR is held to
+   DOORWAY. Grandeur by place: a capital's centrepiece is a grand fountain several cells across with a tiered column
+   well over a man, a port's a fountain, a town's a roofed market cross with a head of room, a village's a well. */
+export const PERSON = 29;
+const WAIST = [.5, .82], HEAD = [1.02, 1.6];
+export const DOORWAY = [.92, 1.2];
+export const SCALE = {
+  // the square's centrepieces, by the place's size
+  fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
+  buttercross: {h: [2.4, 3.4], across: [4, 5], clear: HEAD}, cross: {h: [1.4, 2.2], across: [2, 2]}, well: {h: [1.1, 1.6], across: [1, 1]},
+  monument: {h: [2.2, 3.2], across: [2, 3]}, statue_small: {h: [1.3, 1.9]}, pillory: {h: [1, 1.4]}, gallows: {h: [1.6, 2.2]},
+  // the street's furniture
+  pump: {h: [1, 1.5]}, trough: {h: [.18, .4]}, noticeboard: {h: [1.1, 1.6]}, signpost: {h: [1.2, 1.8]}, milestone: {h: [.3, .9]}, innsign: {h: [1.3, 1.9]},
+  shrine: {h: [.9, 1.5]}, stonebench: {h: [.25, .5]}, bench: {h: [.4, .7]}, lamp: {h: [1.4, 2.1]}, lamppost: {h: [1.4, 2.1]}, bollard: {h: [.4, .7]},
+  // the market: stalls and booths at the waist with headroom under the awning; carts' beds a little over the waist
+  stall: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD}, booth: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD},
+  marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [1, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]},
+  // goods stood about
+  barrelstack: {h: [.5, 1.1]}, cratestack: {h: [.35, 1]}, cargo: {h: [.3, .9]}, sacks: {h: [.35, .7]}, crate: {h: [.35, .9]}, barrow: {h: [.4, .8]}, rainbarrel: {h: [.4, .7]},
+  planter: {h: [.25, .9]}, pot: {h: [.4, 1.2]}, firewood: {h: [.45, .9]}, woodstack: {h: [.5, 1]}, haystack: {h: [.8, 1.6]}, washline: {h: [1, 1.4]}, orecart: {h: [.45, .75]},
+  // yards and outbuildings: a man goes in under the lintel
+  privy: {h: [1.15, 1.6], door: DOORWAY}, shed: {h: [1.1, 1.6], door: DOORWAY}, kennel: {h: [.4, .7]}, coop: {h: [.6, 1]}, beehives: {h: [.4, .7]}, dovecote: {h: [1.8, 2.6]},
+  lychgate: {h: [1.5, 2.1], clear: HEAD}, tent: {h: [1, 1.9]}, scaffold: {h: [1.3, 1.8]}, stonepile: {h: [.3, .6]},
+  // the great things of a town: as tall as the houses and taller
+  crane: {h: [2.4, 3.2]}, windmill: {h: [3.2, 4.5]}, tower: {h: [2.5, 4.5]}, column: {h: [1.6, 2.2]}, bannerpole: {h: [2, 3]},
+  // trees: a grown tree tops a cottage's eaves, a fruit tree half again a man
+  oak: {h: [2.1, 3]}, birch: {h: [1.8, 2.6]}, willow: {h: [1.9, 2.6]}, poplar: {h: [2.2, 3]}, autumntree: {h: [1.7, 2.4]}, blossomtree: {h: [1.5, 2.2]}, fir: {h: [2.1, 3]}, yew: {h: [1.7, 2.3]}, fruittree: {h: [1.3, 1.9]},
+  // the low things: hedges, walls and fences (a paddock's rail at a man's waist at most)
+  hedge: {h: [.35, .7]}, hedgetall: {h: [.6, 1.1]}, wall_lo: {h: [.3, .6]}, wall_post: {h: [.6, .9]}, fence: {h: [.3, .6]}, paling: {h: [.3, .6]}, grave: {h: [.25, .7]}, flowerbed: {h: [.15, .3]}, topiary: {h: [.7, 1.2]},
+  // the guild's gear and things indoors
+  weaponrack: {h: [.8, 1.7]}, armourstand: {h: [1, 1.6]}, target: {h: [.8, 1.2]}, dummy: {h: [1, 1.4]}, ringrope: {h: [.5, .9]}, anvil: {h: [.6, .9]}, grindstone: {h: [.8, 1.1]},
+  longtable: {h: [.6, .8]}, hitchrail: {h: [.6, 1.4]}, oven: {h: [.9, 1.3]}, breadrack: {h: [.8, 1.1]}, dressform: {h: [.9, 1.2]}, clothtable: {h: [.6, .9]}, counter: {h: [.6, .8]},
+  strongbox: {h: [.3, .5]}, spapool: {h: [.1, .2]}, hotspring: {h: [.2, .35]}};
+/* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
+   when the model has none) */
+export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what: 'rule', got: null, want: null}]; const out = [];
+  let hz = 0; for (const s of md.solids) hz = Math.max(hz, s.bb[5]); const h = hz/PERSON, a = Math.max(md.w, md.h);
+  if (h < R.h[0] - 1e-6 || h > R.h[1] + 1e-6) out.push({what: 'height', got: +h.toFixed(2), want: R.h});
+  if (R.across && (a < R.across[0] || a > R.across[1])) out.push({what: 'across', got: a, want: R.across});
+  for (const k of ['bed', 'counter', 'clear', 'door']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
+  return out; }

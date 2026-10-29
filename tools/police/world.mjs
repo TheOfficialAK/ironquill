@@ -204,3 +204,32 @@ export async function hooks({quick} = {}){
       for (const p of d.props) delete p.r3; }
     out.push(F('info', 'world', `The dungeons' first 3D pieces: ${n} columns and anvils across 6 floors.`, 'src/world/catalogue.js')); }
   return out; }
+
+/* ------------------------------------------------------------------ scale: the realism engine's sense of size (30 Oct) */
+// The user (30 Oct): "the realism engine needs to look at scaling of things ... so we get a more realistic sense of
+// grandeur." Every 3D model, every variant, measured against src/world/rules.js SCALE in people: its painted height,
+// how many cells it spans, and the heights it names (a cart's bed and a stall's counter at the waist, headroom under an
+// awning or a roof, a doorway's lintel). Doors on the buildings (view/buildart.js DOOR) are held to DOORWAY; a place's
+// centrepiece grows with the place (village well < town cross < port fountain < capital's grand fountain). Outdoors in a
+// town nothing is left drawn as an old flat sprite where a 3D one exists for its kind (the user's point 1).
+const FLAT_OK = /^(f_(tree|tree2|pine|pine_snow|spruce|birch|birch_snow|oak|poplar|autumn|autumn2|sapling|charred|deadtree|willow|stump|log|rocks?|rock_snow|rock_moss|reeds|tallgrass|shrooms|bracken|bush|bush_berry|bush_flower|deadbush|fern|weeds|weeds2|flowers|rubble|bucket|bedroll|boat|ship|cookfire|minehead|standard|gold|bones|skulls|web|cityflag|fountain)|boulder|campfire|brazier|a_.*)$/;
+export async function scale(){
+  const out = [], PA = await imp('src/view/propart.js'), R = await imp('src/world/rules.js'), B = await imp('src/view/buildart.js'), C = await imp('src/world/catalogue.js');
+  for (const id of Object.keys(PA.MODELS)){ const bad = new Map();
+    for (let v = 0; v < 16; v++){ let md; try { md = PA.MODELS[id](v, 1); } catch (e) { continue; }
+      for (const f of R.scaleFaults(id, md)){ const k = f.what; if (!bad.has(k)) bad.set(k, Object.assign({vs: []}, f)); bad.get(k).vs.push(v); } }
+    for (const f of bad.values()){
+      if (f.what === 'rule') { out.push(F('warn', 'world', `The 3D model "${id}" has no scale rule: nothing says how big it should stand against a person.`, 'src/world/rules.js', 'Add it to SCALE with its height in people.')); continue; }
+      const what = {height: 'stands', across: 'spans (cells)', bed: 'has its bed at', counter: 'has its counter at', clear: 'has headroom of', door: 'has its door at'}[f.what];
+      out.push(F('error', 'world', `"${id}" (variant${f.vs.length > 1 ? 's' : ''} ${f.vs.slice(0, 6).join(', ')}${f.vs.length > 6 ? '…' : ''}) ${what} ${f.got == null ? 'nothing it reports' : f.got + (f.what === 'across' ? '' : ' people')}; the rule is ${f.want[0]} to ${f.want[1]}${f.what === 'across' ? ' cells' : ''}.`, 'src/view/propart.js', f.got == null ? 'Report it in the model\'s dims.' : 'Rescale the model (or, if the rule is wrong, the rule in src/world/rules.js SCALE).')); } }
+  for (const [k, v] of Object.entries(B.DOOR || {})){ const p = v/R.PERSON; if (p < R.DOORWAY[0] || p > R.DOORWAY[1] + .1) out.push(F('error', 'world', `Buildings' ${k} doors stand ${p.toFixed(2)} people tall; a doorway is ${R.DOORWAY[0]} to ${R.DOORWAY[1]}.`, 'src/view/buildart.js')); }
+  // the centrepiece grows with the place
+  const tall = id => { const md = PA.MODELS[id](0, 1); let hz = 0; for (const s of md.solids) hz = Math.max(hz, s.bb[5]); return hz*md.w*md.h; };      // its bulk: height by ground
+  const order = ['well', 'cross', 'buttercross', 'fountain', 'fountain_grand'];
+  for (let i = 1; i < order.length; i++) if (!(tall(order[i]) > tall(order[i - 1]))) out.push(F('error', 'world', `The square's centrepiece "${order[i]}" is no grander than "${order[i - 1]}", though it stands in a bigger place.`, 'src/view/propart.js'));
+  // no old flat sprites outdoors in the towns where a 3D one exists for the kind
+  const CM = await imp('src/view/citymap.js'), W = await imp('src/sim/world.js'), flat = {};
+  for (const P of W.PLACES.filter(p => !p.dyn && p.kind !== 'camp')){ const L = CM.buildCity(P.id), d = L.d;
+    for (const p of d.props){ if (p.r3 || FLAT_OK.test(p.type)) continue; const i = Math.floor(p.y)*d.W + Math.floor(p.x); if (!d.sky || !d.sky[i]) continue; const e = C.CATALOGUE[p.type]; if (e && (e.g === 'nature' || e.g === 'animal' || e.g === 'water' || e.g === 'light')) continue; (flat[p.type] = flat[p.type] || new Set()).add(P.id); } }
+  for (const [t, ps] of Object.entries(flat)) out.push(F('warn', 'world', `"${t}" still stands outdoors as an old flat sprite in ${[...ps].slice(0, 4).join(', ')}${ps.size > 4 ? '…' : ''}.`, 'src/world/catalogue.js', 'Draw it in 3D outdoors (as3d) or add it to the realism check\'s FLAT_OK with why.'));
+  return out; }
