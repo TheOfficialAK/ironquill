@@ -241,10 +241,13 @@ export class WorldView {
     const seenFloor = (c, r) => isFloor(c, r) && exp[r*d.W + c];
     // cells on screen
     const cells = [];
-    for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){
+    // (only the columns of each row that can reach the screen are tried: a great city is 256 cells across, view/citymap.js
+    // METRO, and the screen sees a few thousand of its 65,000 cells; the same cells in the same order as testing them all)
+    for (let r = 0; r < d.H; r++){ const cLo = Math.max(0, Math.floor(Math.max(r + (-40 - ox)/TW, (-70 - oy)/TH - r)) - 1), cHi = Math.min(d.W - 1, Math.ceil(Math.min(r + (W + 40 - ox)/TW, (H + 30 - oy)/TH - r)) + 1);
+      for (let c = cLo; c <= cHi; c++){
       const [x, y] = S(c, r); if (x < -40 || x > W + 40 || y < -70 || y > H + 30) continue;
       if (!exp[r*d.W + c]) continue; cells.push([c, r, x, y]);
-    }
+    } }
     // floors, the contact shade where floor meets the back walls, and floor wear (cracks, moss, straw, rugs, stains):
     // in the hall, the towns and the cities these never change, so they are baked once into chunks and stamped each
     // frame (a big city redraws only what moved); dungeons, revealed as they are explored, draw them each frame

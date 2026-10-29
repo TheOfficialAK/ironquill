@@ -694,6 +694,19 @@ export const MODELS = {
     if (v < 2) s.push(cone(c, c, R - .1, .05, Ht + 2, Ht + 46, 'slate'), cyl(c, c, .04, Ht + 46, Ht + 54, 'iron'));
     for (const z of [22, 46]) s.push(box(c + .3, c + R - .05, z, c + .45, c + R + .02, z + 9, 'soot', {noLine: true}), box(c + R - .05, c + .1, z + 6, c + R + .02, c + .25, z + 15, 'soot', {noLine: true}));
     return {w: 3, h: 3, solids: s, perch: v < 2 ? [] : [[c - R, c + R, Ht + 10, c + R, c + R, Ht + 10]]}; },
+  // a lighthouse at the head of a great port's mole (3x3, view/citymap.js METRO): a round tapering tower of whitewashed
+  // stone banded red, its door at the foot, a gallery with an iron rail, the lantern lit inside its iron frame, a slate
+  // cap and a vane; taller than any wall tower, so it is seen from the whole harbour
+  lighthouse: () => { const s = [], c = 1.5, H0 = 96, rAt = z => 1.18 - .36*(z - 5)/(H0 - 5);
+    s.push(cyl(c, c, 1.42, 0, 5, 'stone'), cone(c, c, 1.18, .82, 5, H0, 'pale', {dots: ['soot', .003]}));
+    for (const [z0, z1] of [[26, 36], [58, 68]]) s.push(cone(c, c, rAt(z0) + .03, rAt(z1) + .03, z0, z1, 'red', {noLine: true}));
+    s.push(box(c - .22, c + .9, 0, c + .22, c + 1.21, 14, 'oak'));
+    s.push(cyl(c, c, 1.04, H0, H0 + 3, 'stone'));
+    for (let k = 0; k < 12; k++){ const a = k/12*Math.PI*2; s.push(rod([c + Math.cos(a)*.98, c + Math.sin(a)*.98, H0 + 3], [c + Math.cos(a)*.98, c + Math.sin(a)*.98, H0 + 8], .5, 'iron', {noLine: true})); }
+    s.push(cyl(c, c, .58, H0 + 3, H0 + 16, 'fire', {noLine: true}));
+    for (let k = 0; k < 6; k++){ const a = k/6*Math.PI*2; s.push(box(c + Math.cos(a)*.6 - .04, c + Math.sin(a)*.6 - .04, H0 + 3, c + Math.cos(a)*.6 + .04, c + Math.sin(a)*.6 + .04, H0 + 16, 'iron', {noLine: true})); }
+    s.push(cone(c, c, .74, .06, H0 + 16, H0 + 28, 'slate'), cyl(c, c, .04, H0 + 28, H0 + 34, 'iron'));
+    return {w: 3, h: 3, solids: s}; },
   windmill: (v) => { const s = [], c = 1.5;
     s.push(cone(c, c, 1.15, .82, 0, 56, v % 2 ? 'plaster' : 'stone'), cone(c, c, .95, .3, 55, 70, 'thatch'), box(c + .3, c + .7, 0, c + .7, c + 1.16, 18, 'oak'));
     const hub = [c + .62, c + .62, 60], r2 = Math.SQRT1_2; s.push(rod([c + .2, c + .2, 60], hub, 2.4, 'oak'));

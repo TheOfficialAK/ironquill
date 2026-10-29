@@ -121,7 +121,11 @@ export function layoutSummary(L){
   return {buildings: closed.length, homes: closed.filter(b => b.svc === 'home').length, temple: has('temple') || has('shrine'), castle: has('castle'), arena: has('arena'), gardens: has('gardens'),
     docks: has('docks'), mine: has('mine'), inn: has('inn') || has('tavern'), market: has('market'), windmill: n('windmill') > 0, walls: !!L.walled, cranes: n('crane'), manors: L.bld.filter(b => b.svc === 'manor').length,
     stalls: n('stall'), centre: c0 ? c0.type : null, tents: closed.filter(b => b.spec.kind === 'tent').length,
-    roofs: count(closed.map(b => b.spec.roofMat)), walling: count(closed.map(b => b.spec.wall)), ...(L.round ? {round: L.round.R} : {})}; }      // round: a round market's radius (view/citymap.js ROUND)
+    roofs: count(closed.map(b => b.spec.roofMat)), walling: count(closed.map(b => b.spec.wall)), ...(L.round ? {round: L.round.R} : {}),      // round: a round market's radius (view/citymap.js ROUND)
+    // a great city's plan (view/citymap.js METRO): its quarters, the river and its bridges, the old town's wall, the park's
+    // lake, the harbour's lighthouse and shipyard, the terraces, the suburbs and gatehouses, its landmarks; and its size
+    ...(L.plan ? {size: L.d.W, quarters: Object.keys(L.plan.quarters).sort(), river: L.plan.river, bridges: L.plan.bridges, inner: L.plan.inner, lake: L.plan.lake, lighthouse: L.plan.lighthouse, shipyard: L.plan.shipyard,
+      terraces: L.plan.terraces, suburbs: L.plan.suburbs, gatehouses: L.plan.gatehouses, squares: L.plan.squares.map(q => q.name), landmarks: L.plan.landmarks.slice()} : {})}; }
 
 /* ------------------------------------------------------------------ condition repair (phase 4, for the Treasury's rebuilding) */
 /* A place the Cult burned is scorched until it is rebuilt: scorch marks it (the Treasury's W2 calls it when a raid
@@ -179,7 +183,7 @@ export const SCALE = {
   privy: {h: [1.15, 1.6], door: DOORWAY}, shed: {h: [1.1, 1.6], door: DOORWAY}, kennel: {h: [.4, .7]}, coop: {h: [.6, 1]}, beehives: {h: [.4, .7]}, dovecote: {h: [1.8, 2.6]},
   lychgate: {h: [1.5, 2.1], clear: HEAD}, tent: {h: [1, 1.9]}, scaffold: {h: [1.3, 1.8]}, stonepile: {h: [.3, .6]},
   // the great things of a town: as tall as the houses and taller
-  crane: {h: [2.4, 3.2]}, windmill: {h: [3.2, 4.5]}, tower: {h: [2.5, 4.5]}, column: {h: [1.6, 2.2]}, bannerpole: {h: [2, 3]},
+  crane: {h: [2.4, 3.2]}, windmill: {h: [3.2, 4.5]}, tower: {h: [2.5, 4.5]}, lighthouse: {h: [4.2, 5.6], across: [3, 3]}, column: {h: [1.6, 2.2]}, bannerpole: {h: [2, 3]},
   // trees: a grown tree tops a cottage's eaves, a fruit tree half again a man
   oak: {h: [2.1, 3]}, birch: {h: [1.8, 2.6]}, willow: {h: [1.9, 2.6]}, poplar: {h: [2.2, 3]}, autumntree: {h: [1.7, 2.4]}, blossomtree: {h: [1.5, 2.2]}, fir: {h: [2.1, 3]}, yew: {h: [1.7, 2.3]}, fruittree: {h: [1.3, 1.9]},
   // the low things: hedges, walls and fences (a paddock's rail at a man's waist at most)
@@ -220,7 +224,10 @@ export const REALM_SCALE = {
   riverboat: {len: 13, beam: 3.2, mast: 13},                           // a sailing barge on the rivers
   cog: {len: 20, beam: 5.6, mast: 19},                                 // the smaller ship at sea
   carrack: {len: 30, beam: 8, mast: 27},                               // the great ship at sea
-  house: {wall: [7, 9], roof: [4, 6], foot: [8, 14]}                   // a town's houses on the map
+  house: {wall: [7, 9], roof: [4, 6], foot: [8, 14]},                  // a town's houses on the map
+  // a great city's landmarks on the map (view/citymap.js METRO): their tops (screen pixels) by grandeur, the capital's
+  // cathedral spire highest, then its palace, the port's lighthouse, the mining guilds' hall; all far over the houses
+  landmark: {spire: 62, palace: 50, lighthouse: 40, guildhall: 32}
 };
 /* the rules the realism engine holds the realm map to: each says what it keeps in proportion */
 export const SCALE_RULES = {
@@ -231,6 +238,7 @@ export const SCALE_RULES = {
   shipOverBoat: 'a ship at sea is far bigger than a riverboat (the great ship at least twice its length), and a riverboat far bigger than a rowing boat',
   shipOverHouse: 'a great ship is longer than a town\'s biggest house',
   personHouse: 'a person stands lower than the ridge of the smallest house',
+  landmarks: 'a great city\'s landmarks stand by grandeur: the capital\'s spire over its palace, over the port\'s lighthouse, over the mining guilds\' hall, all over the tallest house',
   horsePerson: 'a horse stands taller than a person, but less than half as tall again',
   cartRoad: 'a wagon and a coach are narrower than the road they travel',
   cartBridge: 'a bridge\'s deck takes a wagon and a coach'

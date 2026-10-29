@@ -133,6 +133,7 @@ function check(S, C, out, seen){
     if (A[1] <= B[1] + B[3] && B[1] <= A[1] + A[3] && A[2] <= B[2] + B[4] && B[2] <= A[2] + A[4]) say('warn', `two ${A[0]}s stand side by side at ${A[1]},${A[2]} and ${B[1]},${B[2]}.`); }
   facing(S, C, say);
   if (view === 'city' && S.L && S.L.round) roundMarket(S, C, say);
+  if (view === 'city' && S.L && S.L.plan) metroPlan(S, C, say);
   const deco = new Map(); for (const q of d.deco || []) deco.set(q.c + ',' + q.r + q.face, q.type);
   for (const q of d.deco || []){ if (q.type === 'itorch') continue; const nb = q.face === 'L' ? (q.c + 1) + ',' + q.r + q.face : q.c + ',' + (q.r + 1) + q.face; if (deco.get(nb) === q.type) say('warn', `the wall piece ${q.type} is hung twice running at ${q.c},${q.r}.`); }
   return {things, open}; }
@@ -165,6 +166,32 @@ function facing(S, C, say){
     if (back*4 > L.length) say('error', `the ${ctx.tag}: ${back} of its ${L.length} stalls, carts and benches turn their backs on its middle.`, 'Place them within the square (PL.within) so each faces its middle.'); }
   return n; }
 
+/* a great city (view/citymap.js METRO, the user, 30 Oct: "the capital or larger cities can be larger than you'd think"):
+   each of its quarters has buildings and can be walked to from the market; each of its squares has its centrepiece
+   and can be walked onto; the avenues are clear (a cart can drive in from the gate to the market on the wide streets
+   alone); its landmarks stand (the capital's palace, cathedral and the park's lake, the port's lighthouse and shipyard,
+   the mining town's guildhall and terraces) */
+const METRO_WANTS = {capital: ['palace', 'cathedral', 'lake'], port: ['lighthouse', 'shipyard'], mining: ['guildhall']};
+function metroPlan(S, C, say){
+  const d = S.d, W = d.W, H = d.H, L = S.L, M = L.plan, at = (x, y) => Math.floor(y)*W + Math.floor(x), pass = i => d.tiles[i] === 1 && !d.block[i];
+  const flood = (start, ok) => { const R = new Uint8Array(W*H), q = []; if (start >= 0 && ok(start)){ R[start] = 1; q.push(start); }
+    while (q.length){ const i = q.pop(), x = i % W; for (const j of [i + 1, i - 1, i + W, i - W]){ if (j < 0 || j >= W*H || R[j] || Math.abs(j % W - x) > 1 || !ok(j)) continue; R[j] = 1; q.push(j); } } return R; };
+  const near = (c, R) => { for (let r = 0; r <= 2; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const i = at(c[0] + dx, c[1] + dy); if (i >= 0 && i < W*H && R[i]) return true; } return false; };
+  let s0 = at(L.square[0], L.square[1]); if (!pass(s0)) for (const c of L.streets){ const i = at(c[0], c[1]); if (Math.hypot(c[0] - L.square[0], c[1] - L.square[1]) < 14 && pass(i)){ s0 = i; break; } }
+  const R = flood(s0, pass);
+  const Q = Object.entries(M.quarters || {}); if (Q.length < 3) say('error', `a great city with only ${Q.length} quarters (${Q.map(q => q[0]).join(', ')}): its quarters do not read apart.`, 'view/citymap.js METRO quarterAt');
+  for (const [k, q] of Q){ if (q.n < 4) say('warn', `its ${k} quarter has only ${q.n} buildings.`, 'view/citymap.js METRO');
+    if (!q.at || !near(q.at, R)) say('error', `its ${k} quarter cannot be walked to from the market.`, 'view/citymap.js METRO'); }
+  for (const q of M.squares || []){ const r = q.rect, inR = o => o && o.x >= r.x - 1 && o.x < r.x + r.w + 1 && o.y >= r.y - 1 && o.y < r.y + r.h + 1;
+    if (!inR(q.centre)) say('error', `the ${q.label || q.name} has no centrepiece in it.`, 'view/citymap.js dressSquare');
+    if (!(q.cells || []).some(c => near(c, R))) say('error', `the ${q.label || q.name} cannot be walked onto from the market.`, 'view/citymap.js METRO'); }
+  // the avenues: from the gate to the market on the wide streets alone (where carts go)
+  const wide = i => !!L.wide[i], g0 = (() => { const g = L.gate; for (let r = 0; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const i = at(g[0] + dx, g[1] + dy); if (i >= 0 && i < W*H && wide(i)) return i; } return -1; })();
+  const RW = flood(g0, wide), m = L.market; let hit = false; if (m) for (let y = m.y - 1; y <= m.y + m.h && !hit; y++) for (let x = m.x - 1; x <= m.x + m.w && !hit; x++){ const i = y*W + x; if (i >= 0 && i < W*H && RW[i]) hit = true; }
+  if (!hit) say('error', 'its avenue from the gate to the market is not clear: a cart cannot drive in on the wide streets.', 'view/citymap.js METRO');
+  for (const k of METRO_WANTS[S.place.kind] || []) if (!(M.landmarks || []).includes(k)) say('error', `its ${k} was not built.`, 'view/citymap.js METRO');
+  if (S.place.kind === 'mining' && !M.terraces) say('error', 'its terraces were not laid.', 'view/citymap.js METRO metroFrame');
+  if (M.river && !M.bridges) say('error', 'its river has no bridge.', 'view/citymap.js METRO metroFrame'); }
 /* a round market (view/citymap.js ROUND, the user, 30 Oct: "yes build the round market too"): its centrepiece stands in
    the middle and is in scale with the plaza; every stall, booth and cart on the ring faces the middle; the four streets'
    way in is clear from the rim to the centrepiece; the pieces stand a walk apart, each with room behind its counter for
@@ -202,6 +229,8 @@ export async function layouts({quick} = {}){
   for (const s of S){ const before = out.length; let r; try { r = check(s, C, out, seen); } catch (e){ out.push(F('error', 'police', `World check on ${s.key} failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); continue; }
     (stats[s.view] = stats[s.view] || {n: 0, things: 0, open: 0, bad: 0}); stats[s.view].n++; stats[s.view].things += r.things; stats[s.view].open += r.open; if (out.length > before) stats[s.view].bad++; }
   const PLURAL = {city: 'towns', scene: 'road scenes', dungeon: 'dungeon floors', hall: 'halls'};
+  for (const s of S.filter(q => q.view === 'city' && q.L.plan)){ const M = s.L.plan, n = s.L.bld.filter(b => b.spec).length;
+    out.push(F('info', 'world', `${s.key}: a great city ${s.d.W} cells across, ${n} buildings in its quarters (${Object.entries(M.quarters).map(([k, q]) => `${k} ${q.n}`).join(', ')}); squares: ${['market'].concat(M.squares.map(q => q.name)).join(', ')}; landmarks: ${M.landmarks.join(', ') || 'none'}${M.river ? `; its river under ${M.bridges} bridges` : ''}${M.suburbs ? `; ${M.suburbs} suburban houses` : ''}${M.terraces ? `; ${M.terraces} terraces` : ''}.`, 'view/citymap.js METRO')); }
   for (const s of S.filter(q => q.view === 'city' && q.L.round)){ const RL = s.L.round; out.push(F('info', 'world', `${s.key}: a round market ${RL.R*2} cells across round its ${RL.centre ? RL.centre.type : 'middle'}${RL.cross ? ' and market cross' : ''}, ${(s.objs || []).filter(o => o.ring).length} stalls, booths and carts on its ring facing in, ${RL.lamps} lamps round the rim.`, 'view/citymap.js ROUND')); }
   out.push(F('info', 'world', `Checked ${Object.entries(stats).map(([v, q]) => `${q.n} ${PLURAL[v] || v} (${(q.things/q.open*100).toFixed(0)}% of the ground taken)`).join(', ')}.`, 'tools/police/world.mjs'));
   // the map matches the towns (iq-m5-034): the realm map draws each lasting place from src/world/towns.js, which must
@@ -293,8 +322,21 @@ export async function scale(){
   const tall = id => { const md = PA.MODELS[id](0, 1); let hz = 0; for (const s of md.solids) hz = Math.max(hz, s.bb[5]); return hz*md.w*md.h; };      // its bulk: height by ground
   const order = ['well', 'cross', 'buttercross', 'fountain', 'fountain_grand'];
   for (let i = 1; i < order.length; i++) if (!(tall(order[i]) > tall(order[i - 1]))) out.push(F('error', 'world', `The square's centrepiece "${order[i]}" is no grander than "${order[i - 1]}", though it stands in a bigger place.`, 'src/view/propart.js'));
-  // no old flat sprites outdoors in the towns where a 3D one exists for the kind
+  // grandeur by order across places (view/citymap.js METRO, skill law 3): the capital the biggest and its buildings the
+  // tallest in the realm (its cathedral's spire over every other temple, its palace over every other castle), a great
+  // port and a great mining town bigger than any lesser town
   const CM = await imp('src/view/citymap.js'), W = await imp('src/sim/world.js'), flat = {};
+  { const rows = W.PLACES.filter(p => !p.dyn).map(P => { const L = CM.buildCity(P.id), closed = L.bld.filter(b => b.spec), top = svc => Math.max(0, ...closed.filter(b => !svc || b.svc === svc).map(b => B.tallOf(b.spec)));
+      return {P, n: closed.length, tall: top(), temple: top('temple'), castle: top('castle'), W: L.d.W}; });
+    const cap = rows.find(q => q.P.kind === 'capital'), others = rows.filter(q => q !== cap);
+    if (cap){ for (const q of others){ if (q.n >= cap.n) out.push(F('error', 'world', `Grandeur: ${q.P.name} has ${q.n} buildings, as many as the capital (${cap.n}).`, 'view/citymap.js METRO'));
+        if (q.tall >= cap.tall) out.push(F('error', 'world', `Grandeur: ${q.P.name}'s tallest building (${q.tall} px) stands as tall as the capital's (${cap.tall} px).`, 'view/buildart.js GRAND'));
+        if (q.temple && q.temple >= cap.temple) out.push(F('error', 'world', `Grandeur: ${q.P.name}'s temple (${q.temple} px) stands as tall as the capital's cathedral (${cap.temple} px).`, 'view/buildart.js GRAND'));
+        if (q.castle && q.castle >= cap.castle) out.push(F('error', 'world', `Grandeur: ${q.P.name}'s castle (${q.castle} px) stands as tall as the capital's palace (${cap.castle} px).`, 'view/buildart.js GRAND')); }
+      const great = rows.filter(q => q.P.kind === 'port' && (q.P.size || 0) >= 4 || q.P.kind === 'mining' && (q.P.size || 0) >= 4), lesser = rows.filter(q => q !== cap && !great.includes(q));
+      for (const g of great) for (const q of lesser) if (q.n >= g.n || q.W >= g.W) out.push(F('error', 'world', `Grandeur: ${q.P.name} (${q.W} cells, ${q.n} buildings) is as big as the great city ${g.P.name} (${g.W} cells, ${g.n} buildings).`, 'view/citymap.js METRO'));
+      out.push(F('info', 'world', `Grandeur: the capital ${cap.W} cells across with ${cap.n} buildings, its tallest ${cap.tall} px (${(cap.tall/R.PERSON).toFixed(1)} people: the cathedral's spire), its palace ${cap.castle} px; next ${others.sort((a, b) => b.tall - a.tall).slice(0, 2).map(q => `${q.P.name} ${q.tall} px`).join(', ')}.`, 'view/buildart.js GRAND')); } }
+  // no old flat sprites outdoors in the towns where a 3D one exists for the kind
   for (const P of W.PLACES.filter(p => !p.dyn && p.kind !== 'camp')){ const L = CM.buildCity(P.id), d = L.d;
     for (const p of d.props){ if (p.r3 || FLAT_OK.test(p.type)) continue; const i = Math.floor(p.y)*d.W + Math.floor(p.x); if (!d.sky || !d.sky[i]) continue; const e = C.CATALOGUE[p.type]; if (e && (e.g === 'nature' || e.g === 'animal' || e.g === 'water' || e.g === 'light')) continue; (flat[p.type] = flat[p.type] || new Set()).add(P.id); } }
   for (const [t, ps] of Object.entries(flat)) out.push(F('warn', 'world', `"${t}" still stands outdoors as an old flat sprite in ${[...ps].slice(0, 4).join(', ')}${ps.size > 4 ? '…' : ''}.`, 'src/world/catalogue.js', 'Draw it in 3D outdoors (as3d) or add it to the realism check\'s FLAT_OK with why.'));
@@ -333,12 +375,15 @@ export async function realmScale(){
   // the table against itself
   if (T.carrack.len < 2*T.riverboat.len || T.cog.len <= T.riverboat.len || T.riverboat.len < 2*T.rowboat.len) bad('shipOverBoat', `rowing boat ${T.rowboat.len}, riverboat ${T.riverboat.len}, cog ${T.cog.len}, carrack ${T.carrack.len}.`);
   if (T.carrack.len <= T.house.foot[1]) bad('shipOverHouse', `the carrack (${T.carrack.len}) is no longer than a house (${T.house.foot[1]}).`);
+  { const Lm = T.landmark || {}, order = [['spire', 'the capital\'s spire'], ['palace', 'its palace'], ['lighthouse', 'the port\'s lighthouse'], ['guildhall', 'the mining guilds\' hall']];
+    for (let i = 1; i < order.length; i++) if (!(Lm[order[i - 1][0]] > Lm[order[i][0]])) bad('landmarks', `${order[i - 1][1]} (${Lm[order[i - 1][0]]}) does not stand over ${order[i][1]} (${Lm[order[i][0]]}).`);
+    if (!(Lm.guildhall > T.house.wall[1] + T.house.roof[1])) bad('landmarks', `the least landmark (${Lm.guildhall}) does not stand over the tallest house (${T.house.wall[1] + T.house.roof[1]}).`); }
   if (T.person.h >= T.house.wall[0] + T.house.roof[0]) bad('personHouse', `a person stands ${T.person.h} high, the smallest house's ridge ${T.house.wall[0] + T.house.roof[0]}.`);
   if (!(T.horse.h > T.person.h && T.horse.h < T.person.h*1.5)) bad('horsePerson', `a horse ${T.horse.h} against a person ${T.person.h}.`);
   for (const k of ['wagon', 'coach']){ if (T[k].beam >= 2*T.road.half) bad('cartRoad', `the ${k} (beam ${T[k].beam}) is as wide as the road (${2*T.road.half}).`); if (T[k].beam > T.bridge.deck) bad('cartBridge', `the ${k} (beam ${T[k].beam}) is wider than a bridge's deck (${T.bridge.deck}).`); }
   // the art and the map draw from the table (not numbers of their own)
   const src = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), art = src('src/view/realmart.js'), map = src('src/view/realmmap.js');
-  for (const [txt, f, what] of [[/REALM_SCALE\[kind\]/, art, 'the craft (vessel)'], [/REALM_SCALE\.coach/, art, 'the coach'], [/REALM_SCALE\.wagon/, art, 'the wagon'], [/REALM_SCALE\.bridge/, art, 'the bridge'],
+  for (const [txt, f, what] of [[/REALM_SCALE\[kind\]/, art, 'the craft (vessel)'], [/REALM_SCALE\.coach/, art, 'the coach'], [/REALM_SCALE\.wagon/, art, 'the wagon'], [/REALM_SCALE\.bridge/, art, 'the bridge'], [/REALM_SCALE\.landmark/, art, 'the great cities\' landmarks'],
     [/REALM_SCALE\.road/, map, 'the roads'], [/REALM_SCALE\.house/, map, 'the towns\' houses'], [/riverHalf/, map, 'the rivers'], [/REALM_SCALE\.ferryAt/, map, 'the ferries']])
     if (!txt.test(f)) out.push(F('error', 'world', `Scale: ${what} no longer take${/s$/.test(what) ? '' : 's'} its size from REALM_SCALE (src/world/rules.js), so the realism engine cannot hold it to the rules.`, f === art ? 'src/view/realmart.js' : 'src/view/realmmap.js'));
   if (/A\.(ship|riverboat|boat|raft)\(/.test(map)) out.push(F('error', 'world', 'Scale: the realm map still draws an old side-on craft (A.ship/riverboat/boat/raft), not turned and sized by A.vessel.', 'src/view/realmmap.js'));

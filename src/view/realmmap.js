@@ -136,6 +136,8 @@ const STYLE = {
 /* a town's houses rise to the realism engine's heights (30 Oct: a person on the map stands lower than any house's ridge) */
 const HW = REALM_SCALE.house.wall, HR = REALM_SCALE.house.roof;
 const SIZE = {capital: 150, port: 120, mining: 110, hold: 82, stilt: 86, town: 58, village: 34};
+/* a great city (view/citymap.js METRO, src/world/towns.js size): drawn bigger on the map, as it is bigger to walk into */
+const BIGR = {capital: 215, port: 160, mining: 148};
 const segDist = (x, y, x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - x1)*dx + (y - y1)*dy)/l2)); return Math.hypot(x - x1 - t*dx, y - y1 - t*dy); };
 const RD = REALM_SCALE.road.half;      // a road's half width (the realism engine's, 30 Oct: a cart and a coach fit it)
 function layoutPlaces(seed, biome, keep = []){
@@ -143,14 +145,14 @@ function layoutPlaces(seed, biome, keep = []){
   const add = (x, y, s, depth) => out.structs.push({x, y, s, d: depth == null ? x + y : depth});
   const neighbours = node => { const ns = []; for (const rd of ROADS){ const i = rd.indexOf(node); if (i < 0) continue; if (i > 0) ns.push(NODES[rd[i - 1]]); if (i < rd.length - 1) ns.push(NODES[rd[i + 1]]); } return ns; };
   for (const pl of PLACES){ if (pl.dyn) continue;      // camps, fairs and new villages come and go: drawn live (RealmMap.draw)
-    const [cx, cy] = NODES[pl.node], r = rng(seed + pl.id.length*977 + cx), R = SIZE[pl.kind] || 40, reg = STYLE[pl.region] || STYLE.heartland;
+    const [cx, cy] = NODES[pl.node], r = rng(seed + pl.id.length*977 + cx), MET = TOWNS[pl.id] && TOWNS[pl.id].size ? TOWNS[pl.id] : null, R = MET && BIGR[pl.kind] || SIZE[pl.kind] || 40, reg = STYLE[pl.region] || STYLE.heartland;
     // the town in brief (src/world/towns.js, from the town's own layout): its buildings, landmarks, roofs and walls,
     // so the map shows the town you walk into (iq-m5-034)
     const TS = TOWNS[pl.id] || null, PS = styleOf(pl), wallOf = PS.timber && PS.wall === 'plaster' ? 'timber' : REALM_WALL[PS.wall] || reg.wall;
     const roofBag = TS ? Object.entries(TS.roofs).flatMap(([m, n]) => Array(Math.max(1, Math.round(n/Math.max(1, TS.buildings)*12))).fill(REALM_ROOF[m] || 'red')) : null;
     const style = roofBag && roofBag.length ? {wall: wallOf, roofs: roofBag} : pl.kind === 'port' ? {wall: 'white', roofs: ['blue', 'slate', 'red']} : pl.kind === 'mining' ? STYLE.cinder : pl.kind === 'hold' ? STYLE.frostspine : pl.kind === 'stilt' ? STYLE.gloamfen : pl.kind === 'village' && pl.region !== 'frostspine' ? {wall: reg.wall, roofs: ['straw', 'straw', reg.roofs[0]]} : reg;
     const has = k => TS ? !!TS[k] : null, snow = pl.region === 'frostspine', foot = [], streets = [];
-    out.zones.push({x: cx, y: cy, r: R*1.05, place: pl.id});
+    out.zones.push({x: cx, y: cy, r: R*(MET && MET.suburbs ? 1.22 : 1.05), place: pl.id});
     const free = (x, y, w, d, gap) => { for (const f of foot) if (x < f[0] + f[2] + gap && f[0] < x + w + gap && y < f[1] + f[3] + gap && f[1] < y + d + gap) return false;
       for (const [kx, ky, kr] of keep) if (Math.hypot(x + w/2 - kx, y + d/2 - ky) < kr + Math.max(w, d)*.6) return false;
       for (const [qx, qy] of [[x, y], [x + w, y], [x, y + d], [x + w, y + d]]) if (biome(qx, qy) === 'water' && pl.kind !== 'stilt') return false;
@@ -162,7 +164,7 @@ function layoutPlaces(seed, biome, keep = []){
     // streets: out from the centre along every road that leaves the place, a ring in the larger places, a square in the middle
     const dirs = neighbours(pl.node).map(([nx, ny]) => { const L = Math.hypot(nx - cx, ny - cy) || 1; return [(nx - cx)/L, (ny - cy)/L]; });
     const sw = pl.kind === 'village' ? 2.5 : 3.5, paveK = pl.kind === 'stilt' ? 'boards' : pl.kind === 'village' ? 'road' : 'cobble';
-    for (const [dx, dy] of dirs){ const s = [cx, cy, cx + dx*R*.95, cy + dy*R*.95, sw]; streets.push(s); out.pave.push({k: paveK, seg: s}); }
+    for (const [dx, dy] of dirs){ const s = [cx, cy, cx + dx*R*.95, cy + dy*R*.95, sw]; streets.push(s); out.pave.push({k: paveK, seg: s, big: !!MET}); }      // (big: a great city's streets cross its river on stone bridges)
     if (R >= 80){ const n = 10; for (let i = 0; i < n; i++){ const a1 = i/n*Math.PI*2, a2 = (i + 1)/n*Math.PI*2, rr = R*.55; const s = [cx + Math.cos(a1)*rr, cy + Math.sin(a1)*rr, cx + Math.cos(a2)*rr, cy + Math.sin(a2)*rr, sw - .5]; streets.push(s); out.pave.push({k: paveK, seg: s}); }
       for (let i = 0; i < 6; i++){ const a = (i + .5)/6*Math.PI*2; const s = [cx + Math.cos(a)*R*.2, cy + Math.sin(a)*R*.2, cx + Math.cos(a)*R*.85, cy + Math.sin(a)*R*.85, sw - 1]; streets.push(s); out.pave.push({k: paveK, seg: s}); } }
     const sq = pl.kind === 'capital' ? 22 : pl.kind === 'village' ? 8 : 15; out.pave.push({k: pl.kind === 'stilt' ? 'boards' : pl.kind === 'village' ? 'green' : 'cobble', circ: [cx, cy, sq]}); foot.push([cx - sq, cy - sq, sq*2, sq*2]);
@@ -172,21 +174,72 @@ function layoutPlaces(seed, biome, keep = []){
       for (const f of foot) if (x < f[0] + f[2] && f[0] < x + w && y < f[1] + f[3] && f[1] < y + d) return false; return true; };
     const spot = (x, y, w, d) => { const ox = x + w/2 - cx, oy = y + d/2 - cy; for (let k = 0; k < 12; k++){ const a = k*Math.PI/6*(k % 2 ? 1 : -1)*Math.ceil(k/2)/k || 0, ca = Math.cos(a), sa = Math.sin(a), nx = cx + ox*ca - oy*sa - w/2, ny = cy + ox*sa + oy*ca - d/2; if (dry(nx, ny, w, d)) return [nx, ny]; } return [x, y]; };
     let made = 0;
-    if (pl.kind === 'capital'){
+    if (pl.kind === 'capital' && MET) capitalPlan();
+    else if (pl.kind === 'capital'){
       if (has('castle') !== false){ const [kx, ky] = spot(cx - R*.42 - 10, cy - R*.42 - 10, 44, 44).map(v => v + 10), kp = A.keep(26, 40, 'stone', 3); foot.push([kx - 10, ky - 10, 44, 44]); add(kx, ky, kp, kx + ky + 52); }
       if (has('temple') !== false){ const ch = A.church(5, 'stone'), [chx, chy] = spot(cx + R*.2, cy - R*.45, 24, 14); foot.push([chx, chy, 24, 14]); add(chx, chy, ch, chx + chy + 30); }
       if (has('arena') !== false){ const ar = A.arena(30), [arx, ary] = spot(cx + R*.38, cy + R*.12, 60, 60); foot.push([arx, ary, 60, 60]); add(arx + 30, ary + 30, ar, arx + ary + 60); }
       for (let k = 0; k < (TS ? TS.manors + 1 : 4); k++){ const mx = cx - R*.62 + k*14, my = cy - R*.05 - k*8; if (free(mx, my, 16, 12, 3)){ building(mx, my, 16, 12, 10, 7, {wall: 'stone', roof: 'slate', chimney: true}, k + 40); made++; } }
     }
+    /* a great city's quarter at a map point (view/citymap.js METRO quarters), for its houses' look: the capital's
+       merchants (east) tall under slate and tile, its poor quarter (south-west) low under straw; the port's merchants'
+       hill (north-west) tall under slate; the mining town's miners' rows (north) low */
+    function quarter(hx, hy){ if (!MET) return null; const a = Math.atan2(hy - cy, hx - cx), d = Math.hypot(hx - cx, hy - cy)/R;
+      if (pl.kind === 'capital'){ if (Math.abs(a) < .7 && d > .38) return {hw: HW[1], st: {roof: r() < .5 ? 'slate' : 'red', timber: true}}; if (a > 1.7 && a < 2.9 && d > .38) return {hw: HW[0], st: {roof: 'straw', timber: false, chimney: false}}; }
+      if (pl.kind === 'port' && a < -1.7 && a > -3) return {hw: HW[1], st: {roof: 'slate'}};
+      if (pl.kind === 'mining' && a < -.6 && a > -2.5 && d > .3) return {hw: HW[0], st: {chimney: true}};
+      return null; }
+    /* Highmoor in little (view/citymap.js METRO): the old town's wall round the market with its gate towers, the palace
+       in its walled bailey to the north with its square before the gate, the cathedral and its square to the west, the
+       noble houses north-east, the arena and the park with its lake to the south */
+    function capitalPlan(){
+      // (the ring stands round the round market, which keeps to dry ground: found as the market finds it below)
+      const pr = sq*1.1, dryC = (x, y) => { for (let k = 0; k <= 12; k++){ const a = k/12*Math.PI*2, rr = k === 12 ? 0 : pr + 2; const b = biome(x + Math.cos(a)*rr, y + Math.sin(a)*rr); if (b === 'water' || b === 'sea') return false; } return true; };
+      let oc = [cx, cy]; for (let k = 0; k < 64; k++){ const a = k*2.39996, rr = k ? 4 + Math.sqrt(k)*4.5 : 0, x = cx + Math.cos(a)*rr, y = cy + Math.sin(a)*rr; if (dryC(x, y)){ oc = [x, y]; break; } }
+      const ir = R*.34, n = 10, vs = []; for (let i = 0; i < n; i++){ const a = (i + .5)/n*Math.PI*2; vs.push([oc[0] + Math.cos(a)*ir, oc[1] + Math.sin(a)*ir]); }
+      for (let i = 0; i < n; i++){ const [x1, y1] = vs[i], [x2, y2] = vs[(i + 1) % n], gate = dirs.some(([dx, dy]) => { const c2 = cx + dx*R*1.1, d2 = cy + dy*R*1.1, den = (c2 - cx)*(y2 - y1) - (d2 - cy)*(x2 - x1); if (!den) return false;
+          const t = ((x1 - cx)*(y2 - y1) - (y1 - cy)*(x2 - x1))/den, u = ((x1 - cx)*(d2 - cy) - (y1 - cy)*(c2 - cx))/den; return t >= 0 && t <= 1 && u >= -.05 && u <= 1.05; });      // a main street passes through it: its gate
+        streets.push([x1, y1, x2, y2, 2.5]);
+        if (!gate) add(x1, y1, A.wallRun(x2 - x1, y2 - y1, 8, 'stone'), Math.max(x1 + y1, x2 + y2) - 2);
+        else { const f = .36, ax = x1 + (x2 - x1)*f, ay = y1 + (y2 - y1)*f, bx = x1 + (x2 - x1)*(1 - f), by = y1 + (y2 - y1)*(1 - f);
+          add(x1, y1, A.wallRun(ax - x1, ay - y1, 8, 'stone'), Math.max(x1 + y1, ax + ay) - 2); add(bx, by, A.wallRun(x2 - bx, y2 - by, 8, 'stone'), Math.max(bx + by, x2 + y2) - 2);
+          for (const [tx, ty] of [[ax, ay], [bx, by]]) add(tx - 3, ty - 3, A.tower(6, 16, 'stone', i), tx + ty + 6); }
+        add(x1 - 3, y1 - 3, A.tower(6, 13, 'stone', i + 3), x1 + y1 + 6); }
+      // the palace in its bailey
+      if (has('castle') !== false){ const [px, py] = spot(cx - 16, cy - R*.72 - 11, 34, 24), pc = [px + 13, py + 8], rr = 27; foot.push([pc[0] - rr, pc[1] - rr, rr*2, rr*2]); out.pave.push({k: 'green', circ: [pc[0], pc[1], rr]});
+        const L0 = Math.hypot(cx - pc[0], cy - pc[1]) || 1, gx = pc[0] + (cx - pc[0])/L0*rr, gy = pc[1] + (cy - pc[1])/L0*rr;
+        for (let i = 0; i < 8; i++){ const a1 = i/8*Math.PI*2, a2 = (i + 1)/8*Math.PI*2, x1 = pc[0] + Math.cos(a1)*rr, y1 = pc[1] + Math.sin(a1)*rr, x2 = pc[0] + Math.cos(a2)*rr, y2 = pc[1] + Math.sin(a2)*rr;
+          if (segDist(gx, gy, x1, y1, x2, y2) < 6){ for (const [tx, ty] of [[x1, y1], [x2, y2]]) add(tx - 3, ty - 3, A.tower(6, 18, 'stone', i + 9), tx + ty + 6); continue; }
+          add(x1, y1, A.wallRun(x2 - x1, y2 - y1, 7, 'stone'), Math.max(x1 + y1, x2 + y2) - 2); }
+        add(px, py, A.palace(3), px + py + 48); const sx2 = gx + (cx - pc[0])/L0*13, sy2 = gy + (cy - pc[1])/L0*13; out.pave.push({k: 'cobble', circ: [sx2, sy2, 12]}); foot.push([sx2 - 12, sy2 - 12, 24, 24]); }
+      // the cathedral and its square
+      if (has('temple') !== false){ const [chx, chy] = spot(cx - R*.56 - 14, cy - R*.2 - 8, 46, 24); foot.push([chx - 9, chy - 5, 46, 24]); add(chx, chy, A.cathedral(5), chx + chy + 50);
+        out.pave.push({k: 'cobble', circ: [chx + 12, chy + 26, 11]}); foot.push([chx + 1, chy + 15, 22, 22]); }
+      if (has('arena') !== false){ const ar = A.arena(30), [arx, ary] = spot(cx + R*.42, cy + R*.3, 60, 60); foot.push([arx, ary, 60, 60]); add(arx + 30, ary + 30, ar, arx + ary + 60); }
+      // the park and its lake, trees round it
+      if (MET.lake){ const [lx, ly] = spot(cx - 32 + R*.06, cy + R*.56 - 25, 64, 50), pc = [lx + 32, ly + 25]; foot.push([lx, ly, 64, 50]); out.pave.push({k: 'green', circ: [pc[0], pc[1], 27]}, {k: 'pool', circ: [pc[0], pc[1], 12]});
+        for (let k = 0; k < 14; k++){ const a = (k + .3)/14*Math.PI*2, d = 18 + (k % 3)*3, tx = pc[0] + Math.cos(a)*d, ty = pc[1] + Math.sin(a)*d; add(tx, ty, k % 3 === 0 ? A.willow(1, k) : A.tree(k % 2, k % 4 === 1 ? 5 : 0, k + 40), tx + ty); } }
+      for (let k = 0; k < (TS.manors || 0) + 1; k++){ const mx = cx + R*.32 + (k % 3)*20, my = cy - R*.62 + Math.floor(k/3)*18 + (k % 3)*4; if (free(mx, my, 16, 12, 3)){ building(mx, my, 16, 12, 10, 7, {wall: 'stone', roof: 'slate', chimney: true}, k + 40); made++; } } }
     if (pl.kind === 'hold' && has('castle') !== false){ const kp = A.keep(20, 32, 'stone', 7), [hx, hy] = spot(cx - R*.3 - 8, cy - R*.3 - 8, 36, 36); foot.push([hx, hy, 36, 36]); add(hx + 8, hy + 8, kp, hx + hy + 16 + 40); }
     if (pl.kind === 'mining'){ if (has('castle') !== false){ const kp = A.keep(16, 26, 'dark', 9), [mkx, mky] = spot(cx - R*.35 - 8, cy - R*.35 - 8, 30, 30); foot.push([mkx, mky, 30, 30]); add(mkx + 8, mky + 8, kp, mkx + mky + 16 + 32); }
-      if (has('mine') !== false) for (let k = 0; k < 4; k++){ const a = -1.2 + k*.55, mx = cx + Math.cos(a)*R*1.15, my = cy + Math.sin(a)*R*1.15; add(mx, my, A.headframe(k)); out.zones.push({x: mx, y: my, r: 14}); add(mx + 16, my + 10, A.slag(k)); out.smoke.push([IX(mx + 16, my + 10), IY(mx + 16, my + 10) - 8]); } }
+      if (has('mine') !== false) for (let k = 0; k < (MET ? 5 : 4); k++){ const a = (MET ? -1.4 : -1.2) + k*.55, mx = cx + Math.cos(a)*R*1.15, my = cy + Math.sin(a)*R*1.15; add(mx, my, A.headframe(k)); out.zones.push({x: mx, y: my, r: 14}); add(mx + 16, my + 10, A.slag(k)); out.smoke.push([IX(mx + 16, my + 10), IY(mx + 16, my + 10) - 8]); } }
     if ((pl.kind === 'town' || pl.kind === 'stilt' || pl.kind === 'port') && has('temple') !== false){ const chx = cx + sq + 6, chy = cy - sq - 18; if (free(chx, chy, 20, 12, 2)){ foot.push([chx, chy, 20, 12]); add(chx, chy, A.church(pl.id.length, pl.kind === 'port' ? 'white' : 'stone'), chx + chy + 32); } }
     if (pl.kind === 'port' && has('docks') !== false){ // docks: piers out into the sea, ships alongside, a lighthouse on the point
       const shore = coastAt(cy) + 8; for (let k = 0; k < 4; k++){ const py = cy - 40 + k*26, px0 = coastAt(py) - 18; const s = [px0, py, px0 + 70, py, 3.5]; out.pave.push({k: 'boards', seg: s, over: true});
         out.ships.push({x: px0 + 46 + k*5, y: py + 9, s: A.vessel(k % 2 === 0 ? 'carrack' : 'cog', k, k % 2 ? 0 : 8), ph: k*1.7}); }      // moored along the pier, at the realism engine's size
-      const lx = shore + 10, ly = cy + 70; add(lx, ly, A.tower(7, 34, 'white', 2), lx + ly + 10); out.lights.push([IX(lx, ly) + 3, IY(lx, ly) - 34]);
-      for (let k = 0; k < 4; k++){ const wx0 = shore - 70, wy0 = cy - 50 + k*24; if (free(wx0, wy0, 22, 10, 2)) building(wx0, wy0, 22, 10, 9, 6, {wall: 'wood', roof: 'slate'}, k + 70); } }
+      if (MET && MET.lighthouse){ // a great port (METRO): its mole out to the lighthouse, more piers, the shipyard at the north end, a row of warehouses
+        const lx = shore + 16, ly = cy + 78, lh = A.lighthouse(); out.pave.push({k: 'boards', seg: [shore - 14, ly + 2, lx + 2, ly + 2, 3], over: true}); add(lx, ly, lh, lx + ly + 10); out.lights.push([IX(lx, ly) + lh.lamp[0], IY(lx, ly) + lh.lamp[1]]);
+        for (let k = 0; k < 2; k++){ const py = cy + 64 - k*130, px0 = coastAt(py) - 18; out.pave.push({k: 'boards', seg: [px0, py, px0 + 64, py, 3.5], over: true}); out.ships.push({x: px0 + 44, y: py + 9, s: A.vessel('cog', k + 4, 8), ph: k*2.3}); }
+        if (MET.shipyard){ const yx = coastAt(cy - 92) - 26, yy = cy - 96; add(yx, yy, A.shipyard(pl.id.length), yx + yy + 20); foot.push([yx, yy, 28, 10]); }
+        for (let k = 0; k < 8; k++){ const wx0 = shore - 74 - (k % 2)*26, wy0 = cy - 70 + Math.floor(k/2)*28; if (free(wx0, wy0, 22, 10, 2)) building(wx0, wy0, 22, 10, 9, 6, {wall: 'wood', roof: 'slate'}, k + 70); } }
+      else { const lx = shore + 10, ly = cy + 70; add(lx, ly, A.tower(7, 34, 'white', 2), lx + ly + 10); out.lights.push([IX(lx, ly) + 3, IY(lx, ly) - 34]);
+      for (let k = 0; k < 4; k++){ const wx0 = shore - 70, wy0 = cy - 50 + k*24; if (free(wx0, wy0, 22, 10, 2)) building(wx0, wy0, 22, 10, 9, 6, {wall: 'wood', roof: 'slate'}, k + 70); } } }
+    // a great mining town (METRO): its foundries smoking under the mine heads, the mining guilds' hall, its terraces
+    if (pl.kind === 'mining' && MET){
+      for (let k = 0; k < 3; k++){ const [fx, fy] = spot(cx - 40 + k*30, cy - R*.55 + (k % 2)*12, 18, 12); if (!free(fx, fy, 18, 12, 2)) continue; const f = A.foundry(k + pl.id.length); foot.push([fx, fy, 18, 12]); add(fx, fy, f, fx + fy + 28);
+        for (const [sx2, sy2] of f.smokes) out.smoke.push([IX(fx, fy) + sx2, IY(fx, fy) + sy2]); }
+      { const [gx, gy] = spot(cx + sq + 8, cy - 8, 18, 14); if (free(gx, gy, 18, 14, 2)){ foot.push([gx, gy, 18, 14]); add(gx, gy, A.guildhall(pl.id.length), gx + gy + 26); } }
+      for (const t of [-.36, -.06]){ const ty = cy + R*t; for (let x = cx - R*.82, k = 0; x < cx + R*.82; x += 18, k++){ if (k % 3 === 2 || Math.abs(x + 9 - cx) < 8) continue; streets.push([x, ty, x + 16, ty, 2.5]); add(x, ty, A.wallRun(16, 0, 5, 'dark'), x + ty + 14); } } }
     if (pl.kind === 'village' || pl.kind === 'town' || has('windmill')){ // a mill on the edge (where the town has one), and an inn by the green
       const near = RIVERS.some(rv => rv.pts.some(([x, y]) => Math.hypot(x - cx, y - cy) < R*1.3)), wantMill = TS ? TS.windmill : !near;
       for (let t = 0; t < 8 && wantMill; t++){ const a = r()*Math.PI*2, mx = cx + Math.cos(a)*R*.9, my = cy + Math.sin(a)*R*.9;
@@ -211,9 +264,9 @@ function layoutPlaces(seed, biome, keep = []){
     for (const [x1, y1, x2, y2] of streets){ const L = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1)/L, ny = (x2 - x1)/L;
       for (let t = sq + 4; t < L - 4 && made < want; t += 11 + r()*4) for (const side of [-1, 1]){ const w = 8 + Math.floor(r()*6), d = 7 + Math.floor(r()*5), off = sw + 2 + Math.max(w, d)*.55;
         const hx = x1 + (x2 - x1)*t/L + nx*side*off - w/2, hy = y1 + (y2 - y1)*t/L + ny*side*off - d/2; if (Math.hypot(hx - cx, hy - cy) > R) continue;
-        if (free(hx, hy, w, d, 1.5)){ building(hx, hy, w, d, HW[0] + Math.floor(r()*3), HR[0] + Math.floor(r()*3), rs(), made++); } } }
+        if (free(hx, hy, w, d, 1.5)){ const q = quarter(hx, hy); building(hx, hy, w, d, q ? q.hw : HW[0] + Math.floor(r()*3), HR[0] + Math.floor(r()*3), q ? Object.assign(rs(), q.st) : rs(), made++); } } }
     for (let k = 0; k < want*6 && made < want; k++){ const a = r()*Math.PI*2, d0 = R*Math.sqrt(r())*.92, w = 8 + Math.floor(r()*7), d = 7 + Math.floor(r()*6), hx = cx + Math.cos(a)*d0 - w/2, hy = cy + Math.sin(a)*d0 - d/2;
-      if (free(hx, hy, w, d, pl.kind === 'village' ? 4 : 1.5)) building(hx, hy, w, d, HW[0] + Math.floor(r()*3), HR[0] + Math.floor(r()*3), rs(), made++); }
+      if (free(hx, hy, w, d, pl.kind === 'village' ? 4 : 1.5)){ const q = quarter(hx, hy); building(hx, hy, w, d, q ? q.hw : HW[0] + Math.floor(r()*3), HR[0] + Math.floor(r()*3), q ? Object.assign(rs(), q.st) : rs(), made++); } }
     // walls with towers round the capital and the hold; the mining town walls only its uphill side
     const wallR = has('walls') === false ? 0 : pl.kind === 'capital' ? R*1.0 : pl.kind === 'hold' ? R*.95 : pl.kind === 'mining' ? R*.98 : pl.kind === 'port' && has('walls') ? R*.98 : 0;
     if (wallR){ const n = pl.kind === 'capital' ? 14 : 9, vs = []; for (let i = 0; i < n; i++){ const a = i/n*Math.PI*2; vs.push([cx + Math.cos(a)*wallR, cy + Math.sin(a)*wallR*.95]); }
@@ -223,8 +276,13 @@ function layoutPlaces(seed, biome, keep = []){
         else { // a gap for the road, flanked by gate towers
           const f = .42, ax = x1 + (x2 - x1)*f, ay = y1 + (y2 - y1)*f, bx = x1 + (x2 - x1)*(1 - f), by = y1 + (y2 - y1)*(1 - f);
           add(x1, y1, A.wallRun(ax - x1, ay - y1, 9, 'stone'), Math.max(x1 + y1, ax + ay) - 2); add(bx, by, A.wallRun(x2 - bx, y2 - by, 9, 'stone'), Math.max(bx + by, x2 + y2) - 2);
-          for (const [tx, ty] of [[ax, ay], [bx, by]]) add(tx - 4, ty - 4, A.tower(8, 20, 'stone', 4), tx + ty + 8); }
+          for (const [tx, ty] of [[ax, ay], [bx, by]]) MET && pl.kind === 'capital' ? add(tx - 5, ty - 5, A.tower(10, 26, 'stone', 4), tx + ty + 10) : add(tx - 4, ty - 4, A.tower(8, 20, 'stone', 4), tx + ty + 8); }
         add(x1 - 4, y1 - 4, A.tower(8, 16, pl.kind === 'mining' ? 'dark' : 'stone', i), x1 + y1 + 8); } }
+    // a great city's suburbs out along its roads beyond the gates, and the capital's barbicans before its gatehouses
+    if (MET && MET.suburbs) for (const [dx, dy] of dirs){ const nx = -dy, ny = dx;
+      if (MET.gatehouses) for (const sd of [-1, 1]){ const tx = cx + dx*R*1.08 + nx*sd*9, ty = cy + dy*R*1.08*.95 + ny*sd*9; add(tx - 4, ty - 4, A.tower(8, 18, 'stone', 6), tx + ty + 8); }
+      for (let t = R*1.12; t < R*1.2; t += 13) for (const sd of [-1, 1]){ const w = 8 + Math.floor(r()*3), d = 7 + Math.floor(r()*2), hx = cx + dx*t + nx*sd*(sw + 6) - w/2, hy = cy + dy*t + ny*sd*(sw + 6) - d/2;
+        if (free(hx, hy, w, d, 2)) building(hx, hy, w, d, HW[0], HR[0] + Math.floor(r()*2), {wall: style.wall, roof: r() < .5 ? 'straw' : 'red', timber: true, chimney: r() < .4, snow}, made++); } }
     out.hits.push({id: pl.id, x: cx, y: cy, R, name: pl.name, kind: pl.kind}); out.made = out.made || {}; out.made[pl.id] = made;
   }
   // the guild's seat: kept live (it grows with the guild, iq-m5-036); keep the scenery off its grounds, which sit a little
@@ -280,13 +338,13 @@ class World {
     this.places = layoutPlaces(seed, (x, y) => lakeAt(x, y) < 1 || onRiver(x, y, 3) ? 'water' : base(x, y), keep);
     // bridges where roads and streets cross rivers; out on the broad lower water a ferry takes the road across instead
     this.bridges = []; this.ferries = [];
-    const crossings = this.roads.map(r => [...r, false]).concat(this.places.pave.filter(q => q.seg && !q.over).map(q => [q.seg[0], q.seg[1], q.seg[2], q.seg[3], true]));
-    for (const [a, b, c, d, street] of crossings) for (const [e, f, g2, h, w] of this.rivers){ const den = (c - a)*(h - f) - (d - b)*(g2 - e); if (!den) continue;
+    const crossings = this.roads.map(r => [...r, false]).concat(this.places.pave.filter(q => q.seg && !q.over).map(q => [q.seg[0], q.seg[1], q.seg[2], q.seg[3], true, q.big]));
+    for (const [a, b, c, d, street, big] of crossings) for (const [e, f, g2, h, w] of this.rivers){ const den = (c - a)*(h - f) - (d - b)*(g2 - e); if (!den) continue;
       const t = ((e - a)*(h - f) - (f - b)*(g2 - e))/den, u = ((e - a)*(d - b) - (f - b)*(c - a))/den; if (t < 0 || t > 1 || u < 0 || u > 1) continue;
       const x = a + (c - a)*t, y = b + (d - b)*t, horiz = Math.abs(c - a) > Math.abs(d - b);
       if (this.bridges.some(q => Math.hypot(q.x - x, q.y - y) < 14) || this.ferries.some(q => Math.hypot(q.x - x, q.y - y) < 30)) continue;
       if (!street && w >= REALM_SCALE.ferryAt){ const L = Math.hypot(c - a, d - b) || 1; this.ferries.push({x, y, ux: (c - a)/L, uy: (d - b)/L, w, ph: (x*7 + y) % 6}); }
-      else this.bridges.push({x, y, horiz, len: Math.round(w*2 + 8)}); }
+      else this.bridges.push({x, y, horiz, len: Math.round(w*2 + 8), stone: !!big}); }
     // the hedged fields of the farmland
     this.FS = 40;
     this.chunks = new Map(); this.order = []; this.vents = []; this.ventSeen = new Set();
@@ -491,7 +549,7 @@ class World {
       place(x, y, A.mountain(sz, Math.floor(hsh(i, j, 23)*5), sz === 2 || y < 1500 ? .38 : sz === 1 ? .22 : 1)); }
     // the places' buildings and the bridges anchored in this chunk
     for (const s of PL.structs) if (s.x >= X0 && s.x < X0 + CH && s.y >= Y0 && s.y < Y0 + CH) items.push(s);
-    for (const b of this.bridges) if (b.x >= X0 && b.x < X0 + CH && b.y >= Y0 && b.y < Y0 + CH) items.push({x: b.x, y: b.y, s: A.bridge(b.len, !b.horiz), d: b.x + b.y - 4, noShadow: true});
+    for (const b of this.bridges) if (b.x >= X0 && b.x < X0 + CH && b.y >= Y0 && b.y < Y0 + CH) items.push({x: b.x, y: b.y, s: b.stone ? A.stoneBridge(b.len, !b.horiz) : A.bridge(b.len, !b.horiz), d: b.x + b.y - 4, noShadow: true});
     for (const L of this.landings) if (L.x >= X0 && L.x < X0 + CH && L.y >= Y0 && L.y < Y0 + CH){ items.push({x: L.x, y: L.y, s: A.jetty(L.len, L.ux, L.uy), d: L.x + L.y + (L.ux + L.uy)*L.len/2, noShadow: true});
       const bt = Math.max(4.6, L.len*.6), bx = L.x + L.ux*bt - L.uy*5, by = L.y + L.uy*bt + L.ux*5; /* the rowing boat alongside, afloat (police: rowInRiver) */ items.push({x: bx, y: by, s: A.vessel('rowboat', L.len, A.headOf(L.ux, L.uy)), d: bx + by, noShadow: true}); }
     items.sort((p, q) => p.d - q.d);

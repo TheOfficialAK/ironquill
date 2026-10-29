@@ -59,6 +59,21 @@ const USE = {
   armoury: {st: [2, 2], sign: 'shield', banner: 1, chim: 1, soot: 1}, spa: {st: [1, 2], chim: 2, steam: 1, roof: 'hip', flowers: 1, imp: 1}, tailor: {st: [2, 3], sign: 'shears', awning: 1, flowers: 1, chim: 1},
   bakery: {st: [2, 2], sign: 'bread', chim: 2, awning: 1}, bank: {st: [2, 3], imp: 1, roof: 'hip', sign: 'coin', banner: 1, chim: 1}, store: {st: [2, 3], wide: 1}};
 
+/* a great city's landmarks (view/citymap.js METRO, the user, 30 Oct: "being expansive ... creates a sense of awe"):
+   Highmoor's cathedral (its west tower and a spire seen from across the city, the tallest thing in the realm), its
+   palace (four storeys and tall corner turrets over the bailey), a guild hall's tower (the mining guilds' great hall):
+   storeys, storey height, a tower, a banner and the towers' measures (tw: s the tower's side in tiles, up how far it
+   rises over the roof, cap the spire's or cap's height; ts, tup, tcap the same for corner turrets) */
+const GRAND = {cathedral: {st: 2, tall: 1.6, tw: {s: 4.4, up: 60, cap: 120}}, palace: {st: 4, banner: 1, tw: {ts: 3, tup: 60, tcap: 40}}, guildhall: {st: 3, tower: 'pyramid', banner: 1, tw: {up: 30, cap: 34}}};
+/* a tower's measures (the spire, the guild's pyramid tower, a bell cote) and the corner turrets', a grand building's by
+   its tw; everything else as it always was */
+const towerOf = (sp, w, h, hz, rise) => { const T = sp.tw || {}, s = T.s || (sp.tower === 'bell' ? 1.6 : Math.min(3.2, Math.max(2.4, Math.min(w, h)*.32)));
+  return {s, tz: sp.tower === 'spire' ? hz + rise + (T.up || 34) : sp.tower === 'pyramid' ? hz + rise + (T.up || 24) : hz + rise + 8, cap: sp.tower === 'spire' ? T.cap || 64 : sp.tower === 'pyramid' ? T.cap || 26 : 14}; };
+const turretsOf = (sp, w, h, hz) => { const T = sp.tw || {}; return {s: T.ts || Math.min(3, Math.max(2, Math.floor(Math.min(w, h)/4))), tz: hz + (T.tup || 34), cap: T.tcap || 30}; };
+/* how tall a building stands at its highest (px over the ground): its roof's ridge, a tower's spire, its turrets */
+export function tallOf(sp){ const {w, h, hz} = sp, run = sp.ridge === 'x' ? h/2 : w/2, rise = sp.roof === 'crenel' ? 6 : Math.round(Math.min(sp.kind === 'tent' ? 40 : sp.guild ? 72 : 50, run*11*sp.steep) + (sp.kind === 'tent' ? 6 : 4));
+  const T = sp.tower ? towerOf(sp, w, h, hz, rise) : null, U = sp.towers ? turretsOf(sp, w, h, hz) : null; return Math.max(hz + rise, T ? T.tz + T.cap : 0, U ? U.tz + U.cap : 0); }
+
 /* the guild's own buildings (iq-m5-036), one per hall room in the Guild Quarter, grey stone and slate (P.kind 'guild').
    b.tier (1..5) adds finish as the room rises, never changing the footprint: banners, a cupola, lamps by the door,
    flowers. Fields: st storeys, tall (storey height), roof, ridge ('y': the gable to the front), steep, chim (n, or by
@@ -89,7 +104,7 @@ const GUILD_SHUTTER = '#46586e';
 /* the plan of a building (b: its footprint and doors from the layout; P: its place); seeded, so it never changes */
 export const USES = Object.keys(USE);
 export function makeSpec(b, P){
-  const st = styleOf(P), u = USE[b.svc] || USE.home, seed = hashSeed('bld', P.id, b.x, b.y), h0 = n => ((seed >>> (n % 24)) ^ (seed * (n + 7))) >>> 0;
+  const st = styleOf(P), u = USE[b.svc] || USE.home, G = b.grand && GRAND[b.grand] || null, seed = hashSeed('bld', P.id, b.x, b.y), h0 = n => ((seed >>> (n % 24)) ^ (seed * (n + 7))) >>> 0;
   const rf = k => (h0(k) % 1000) / 1000;
   if (P.kind === 'guild' && GUILD[b.svc]) return guildSpec(b, P, st, seed, h0);
   if (st.tent) return tentSpec(b, P, st, seed, u, rf);
@@ -100,15 +115,16 @@ export function makeSpec(b, P){
   if (b.svc === 'home'){ storeys = poor || small ? 1 : P.kind === 'capital' ? 2 + (rf(3) < .3 ? 1 : 0) : P.kind === 'village' ? 1 + (rf(3) < .25 ? 1 : 0) : 1 + (rf(3) < .55 ? 1 : 0); }
   if (P.kind === 'hold' || P.kind === 'stilt') storeys = Math.min(storeys, b.svc === 'castle' ? 2 : 2);
   if (P.kind === 'stilt' && b.svc === 'home') storeys = 1;                    // fishers' huts on the fen
+  if (G) storeys = G.st; else if (b.st && !poor) storeys = b.st;          // a great city's: a landmark's storeys, a quarter's (its merchants' three)
   if (b.low) storeys = b.svc === 'home' ? 1 : Math.min(storeys, 2);          // on the near side of a square: low, so the square is seen
-  const hz = Math.round(storeys*SH*(u.tall || 1)) + 4;
+  const hz = Math.round(storeys*SH*(G && G.tall || u.tall || 1)) + 4;
   const roof = u.roof || (area >= 120 && b.svc !== 'longhouse' && b.svc !== 'temple' ? 'hip' : 'gable');
   const ridge = b.svc === 'temple' ? (b.w >= b.h ? 'x' : 'y') : b.w >= b.h ? 'x' : 'y';
   const steep = (st.steep || 1)*(u.steep || 1)*(look.roof === 'thatch' ? 1.12 : 1);
   return {kind: 'house', w: b.w, h: b.h, svc: b.svc, seed, storeys, hz, roof, ridge, steep, imp, poor,
     wall: look.wall, base: imp || poor ? look.wall : st.base || look.wall, timber: !!st.timber && !imp && !(poor && look.wall === 'wattle' && rf(4) < .5), roofMat: look.roof,
-    soot: !!(st.soot || u.soot), chim: u.chim != null ? u.chim : 0, big: !!u.big, sign: u.sign, awning: u.awning, banner: u.banner, flowers: u.flowers || (b.svc === 'home' && !poor && rf(5) < .45 && st.wall !== 'logs'),
-    dormers: u.dormers || (b.svc === 'home' && storeys >= 2 && rf(6) < .35), tower: u.tower, towers: u.towers, arched: u.arched, wide: u.wide, steam: u.steam,
+    soot: !!(st.soot || u.soot), chim: b.chim || (u.chim != null ? u.chim : 0), big: !!u.big, sign: u.sign, awning: u.awning, banner: G && G.banner || u.banner, flowers: u.flowers || (b.svc === 'home' && !poor && rf(5) < .45 && st.wall !== 'logs'),
+    dormers: u.dormers || (b.svc === 'home' && storeys >= 2 && rf(6) < .35), tower: G && G.tower || u.tower, towers: u.towers, ...(G ? {tw: G.tw, grand: b.grand} : {}), arched: u.arched, wide: u.wide, steam: u.steam,
     shutter: SHUTTER[h0(7) % SHUTTER.length], bannerC: BANNER[h0(8) % BANNER.length], doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side),
     snow: look.roof === 'snow'};
 }
@@ -158,7 +174,8 @@ export function paint(sp){
   const {w, h} = sp, hz = sp.hz;
   // the roof's rise and the tallest thing, so the canvas fits
   const run = sp.ridge === 'x' ? h/2 : w/2, rise = sp.roof === 'crenel' ? 6 : Math.round(Math.min(sp.kind === 'tent' ? 40 : sp.guild ? 72 : 50, run*11*sp.steep) + (sp.kind === 'tent' ? 6 : 4));
-  const towerH = sp.towers ? hz + 34 + 30 : sp.tower === 'spire' ? hz + rise + 34 + 64 : sp.tower === 'pyramid' ? hz + rise + 24 + 26 : sp.tower === 'bell' ? hz + rise + 22 : sp.cupola ? hz + rise + 46 : 0;
+  const TW0 = sp.tower ? towerOf(sp, w, h, hz, rise) : null, TU0 = sp.towers ? turretsOf(sp, w, h, hz) : null;
+  const towerH = TU0 ? TU0.tz + TU0.cap : TW0 ? TW0.tz + TW0.cap : sp.cupola ? hz + rise + 46 : 0;
   /* a guild building being raised (iq-m5-036): its walls only this far up (zt), scaffolding round them, no roof until the
      walls are up (then its bare rafters); worn: the great hall only patched up */
   const RAISE = sp.raising || 0, zt = RAISE ? Math.max(9, Math.round(hz*Math.min(1, RAISE))) : hz, WORN = !!sp.worn, RAFT = RAISE >= .8;
@@ -442,15 +459,15 @@ export function paint(sp){
 
   // ---------------- towers: a spire on the temple's west front, a bell-cote on a shrine, the guild's tower, the keep's corners
   const chim = [];
-  if (sp.towers){ const s = Math.min(3, Math.max(2, Math.floor(Math.min(w, h)/4))), tz = hz + 34;
-    for (const [x0, y0] of [[0, 0], [w - s, 0], [0, h - s], [w - s, h - s]]){ box(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, 0, tz, sp.wall); pyramid(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, tz, 30, 'slate');
+  if (sp.towers){ const {s, tz, cap} = TU0;
+    for (const [x0, y0] of [[0, 0], [w - s, 0], [0, h - s], [w - s, h - s]]){ box(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, 0, tz, sp.wall); pyramid(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, tz, cap, 'slate');
       win('A', x0 + s/2, tz - 16, .3, 9, y0 + s + .2); win('B', h - y0 - s/2, tz - 16, .3, 9, x0 + s + .2); } }
-  if (sp.tower){ const s = sp.tower === 'bell' ? 1.6 : Math.min(3.2, Math.max(2.4, Math.min(w, h)*.32)), x0 = sp.tower === 'pyramid' ? w - s - .3 : .3, y0 = sp.tower === 'pyramid' ? .3 : h - s;
-    const tz = sp.tower === 'spire' ? hz + rise + 34 : sp.tower === 'pyramid' ? hz + rise + 24 : hz + rise + 8, base = sp.tower === 'bell' ? hz + rise - 14 : 0;
+  if (sp.tower){ const {s, tz, cap} = TW0, x0 = sp.tower === 'pyramid' ? w - s - .3 : .3, y0 = sp.tower === 'pyramid' ? .3 : h - s, base = sp.tower === 'bell' ? hz + rise - 14 : 0;
     box(x0, y0, x0 + s, y0 + s, base, tz, sp.tower === 'bell' ? sp.wall : 'stone');
     if (sp.tower === 'bell'){ const Bk = col('#2a2228'); quad(x0 + .4, y0 + s, tz - 12, x0 + s - .4, y0 + s, tz - 3, () => Bk, .02); const Br = col('#c8962e'); quad(x0 + .6, y0 + s, tz - 10, x0 + s - .6, y0 + s, tz - 6, () => Br, .03); }
     else { const sw = sp.tower === 'spire'; win('A', x0 + s/2, tz - 20, .32, 12, y0 + s, sw); win('B', h - y0 - s/2, tz - 20, .32, 12, x0 + s, sw); if (sp.tower === 'spire'){ win('A', x0 + s/2, SH + 6, .32, 14, y0 + s, true); } }
-    const apex = pyramid(x0, y0, x0 + s, y0 + s, tz, sp.tower === 'spire' ? 64 : sp.tower === 'pyramid' ? 26 : 14, sp.tower === 'spire' && sp.roofMat === 'slate' ? 'copper' : sp.roofMat === 'thatch' ? 'slate' : sp.roofMat);
+    if (sp.grand === 'cathedral') for (let z = SH*2 + 20; z < tz - 30; z += 34){ win('A', x0 + s/2, z, .4, 18, y0 + s, true); win('B', h - y0 - s/2, z, .4, 18, x0 + s, true); }      // the great tower's belfry and lancets, stage over stage
+    const apex = pyramid(x0, y0, x0 + s, y0 + s, tz, cap, sp.tower === 'spire' && sp.roofMat === 'slate' ? 'copper' : sp.roofMat === 'thatch' ? 'slate' : sp.roofMat);
     if (sp.tower !== 'bell'){ const G = col('#f2c55e'); const [ax, ay] = P(apex[0], apex[1], apex[2]); for (let k = 1; k < 7; k++) setPx(Math.round(ax - .5), Math.round(ay) - k, G); setPx(Math.round(ax) - 2, Math.round(ay) - 4, G); setPx(Math.round(ax) + 1, Math.round(ay) - 4, G); }
     if (sp.tower === 'pyramid' || sp.tower === 'spire'){ ridges.push([x0, y0 + s, tz, x0 + s, y0 + s, tz]); } }
   function setPx(x, y, c){ if (x >= 0 && y >= 0 && x < CW && y < CH){ buf[y*CW + x] = c; zb[y*CW + x] = 1e9; } }
@@ -761,9 +778,8 @@ export function paint(sp){
       else if (sp.ridge === 'x') body.push([-ox, h/2, Zr], [w + ox, h/2, Zr]); else body.push([w/2, -ox, Zr], [w/2, h + ox, Zr]); }
     sv.push(body);
     const tower = (x0, y0, x1, y1, tz, cap) => { const T = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]; sv.push(T.map(([x, y]) => [x, y, 0]).concat(T.map(([x, y]) => [x, y, tz]), [[(x0 + x1)/2, (y0 + y1)/2, tz + cap]])); };
-    if (sp.towers && !RAISE){ const s = Math.min(3, Math.max(2, Math.floor(Math.min(w, h)/4))), tz = hz + 34; for (const [x0, y0] of [[0, 0], [w - s, 0], [0, h - s], [w - s, h - s]]) tower(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, tz, 30); }
-    if (sp.tower && !RAISE){ const s = sp.tower === 'bell' ? 1.6 : Math.min(3.2, Math.max(2.4, Math.min(w, h)*.32)), x0 = sp.tower === 'pyramid' ? w - s - .3 : .3, y0 = sp.tower === 'pyramid' ? .3 : h - s;
-      const tz = sp.tower === 'spire' ? hz + rise + 34 : sp.tower === 'pyramid' ? hz + rise + 24 : hz + rise + 8; tower(x0, y0, x0 + s, y0 + s, tz, sp.tower === 'spire' ? 64 : sp.tower === 'pyramid' ? 26 : 14); }
+    if (sp.towers && !RAISE){ const {s, tz, cap} = TU0; for (const [x0, y0] of [[0, 0], [w - s, 0], [0, h - s], [w - s, h - s]]) tower(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, tz, cap); }
+    if (sp.tower && !RAISE){ const {s, tz, cap} = TW0, x0 = sp.tower === 'pyramid' ? w - s - .3 : .3, y0 = sp.tower === 'pyramid' ? .3 : h - s; tower(x0, y0, x0 + s, y0 + s, tz, cap); }
     if (sp.cupola && !RAISE) tower(w/2 - .7, h/2 - .7, w/2 + .7, h/2 + .7, Zr + 17, 12); }
   return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, glass, winRects, chim, ridges: rid, px: CW*CH + (scar ? scar.cv.width*scar.cv.height : 0), w, h, hz, rise, burn, scar, sv};
 }
