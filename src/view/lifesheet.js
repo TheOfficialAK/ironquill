@@ -8,6 +8,7 @@
    Both take the Hud instance (h) for its helpers (tb, tabs, pagedBlocks, hits, modal) and draw nothing but text and
    panels, so they need no art. */
 import { nine, blit } from '../gfx/draw.js';
+import { itemIcon } from './gearart.js';
 import { postStock, buyPost, hasPost } from '../sim/changes.js';
 import { addToStash } from '../sim/guild.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -84,7 +85,7 @@ export function buildingSheet(h, g, x, y, w, ht, closeBtn, para){
     B.push(head(h, g, x + 10, w - 20, 'FOR SALE'));
     if (!stock.length) B.push(h.tb(g, 'Sold out. New finds come in every three days.', x + 10, w - 20, FAINT, 4));
     for (const it of stock){ const L = wrap(`${it.name} (${it.power}), sold by ${it.seller}`, w - 120);
-      B.push({h: Math.max(22, L.length*10 + 4) + 4, draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, 'ic_' + it.ic, x + 11, by + 1);
+      B.push({h: Math.max(22, L.length*10 + 4) + 4, draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1);
         L.forEach((l, i) => T(g, l, x + 34, by + 2 + i*10, i ? DIM : RCOL[it.rar] || CREAM));
         const ok = there && (G.gold || 0) >= it.price, bw = 74, bx = x + w - 10 - bw; nine(g, 'plate', bx, by, bw, 18, 4); T(g, `${it.price} GOLD`, bx + bw/2, by + 6, ok ? GOLD : FAINT, 'center');
         h.hits.push({x: bx, y: by, w: bw, h: 18, fn: () => { if (!there){ h.note = {text: 'Only the Company, when it is here, can buy at the trading post.', t: 0}; return; }

@@ -23,6 +23,7 @@ import { setNext, placeName } from '../sim/company.js';
 import { TRAITS } from '../sim/people.js';
 import { lifeNow, fixLife, population, relWord } from '../sim/life.js';
 import { heroLayers } from './world.js';
+import { itemIcon } from './gearart.js';
 import { the, The } from '../sim/words.js';
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
@@ -82,7 +83,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     if (!items.length) B.push(h.tb(g, 'The shelves are bare until the next delivery.', x + 10, w - 20, FAINT));
     for (const it of items){ const up = upgradeFor(G, it), nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up ? `+${Math.round(up.up)} for ${up.name}` : 'no upgrade'}${it.seller ? `  ·  from ${it.seller}` : ''}`, w - 130);
       const test = q => q.k === 'item' && q.uid === it.uid, on = !person && inBasket(h, m.place, test);
-      B.push({h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, 'ic_' + it.ic, x + 11, by + 1);
+      B.push({h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1);
         nl.forEach((l, i) => T(g, l, x + 34, by + i*10, RCOL[it.rar] || CREAM)); dl.forEach((l, i) => T(g, l, x + 34, by + (nl.length + i)*10, up ? GREEN : FAINT));
         btn(h, g, x + w - 84, by, 74, person ? `${n(it.price)}G` : on ? 'ADDED' : `ADD ${n(it.price)}G`, person ? act({uid: it.uid}, `${The(it.name)} goes to the stash.`) : add({k: 'item', svc: m.svc, uid: it.uid, name: it.name}, test, The(it.name)), on ? GREEN : GOLD); }}); }
     B.push(h.tb(g, 'New stock comes in every few days.', x + 10, w - 20, FAINT, 6)); }
@@ -179,7 +180,7 @@ export function campStashSheet(h, g, x, y, w, ht, closeBtn){
   else { B.push(h.tb(g, `What the Company brings out of nearby dungeons waits here. At the camp the Company takes what fits it better; the messenger rides the rest to the hall's stash once a day.`, x + 10, w - 44, DIM, 6));
     if (!C.stash.length) B.push(h.tb(g, 'Nothing here now.', x + 10, w - 20, FAINT));
     for (const it of C.stash){ const nl = wrap(`${it.name}  ·  ${it.power}`, w - 50);
-      B.push({h: Math.max(22, nl.length*10 + 4), draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, 'ic_' + it.ic, x + 11, by + 1); nl.forEach((l, i) => T(g, l, x + 34, by + 3 + i*10, RCOL[it.rar] || CREAM)); }}); } }
+      B.push({h: Math.max(22, nl.length*10 + 4), draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1); nl.forEach((l, i) => T(g, l, x + 34, by + 3 + i*10, RCOL[it.rar] || CREAM)); }}); } }
   h.pagedBlocks(g, 'campstash', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

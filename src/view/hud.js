@@ -8,6 +8,7 @@ import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
 import { CLASSES, heroSheetStats } from '../sim/run.js';
 import { heroLayers } from './world.js';
+import { itemIcon } from './gearart.js';
 import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse } from '../sim/items.js';
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
 import { TRAITS, traitsOf, moodWord, bondWord, pairKey } from '../sim/people.js';
@@ -225,7 +226,7 @@ export class Hud {
     if (this.toast){ const dr = this.toast.drop, a = Math.min(1, (6 - this.toast.t) * 2);
       const nl = wrap(dr.name, cw - 35), dl = wrap(this.toast.up ? `${this.toast.who.toUpperCase()} EQUIPS  ·  +${this.toast.up}` : `${RNAME[dr.rar]}  ·  POWER ${dr.power}`, cw - 35);
       const ty = cy + ch;     // under the card
-      g.globalAlpha = a; panel(g, 4, ty, cw, 6 + (nl.length + dl.length)*10); blit(g, 'sslot', 8, ty + 4); if (dr.rar !== 'com') blit(g, 'sring_' + dr.rar, 8, ty + 4); blit(g, 'ic_' + dr.ic, 9, ty + 5);
+      g.globalAlpha = a; panel(g, 4, ty, cw, 6 + (nl.length + dl.length)*10); blit(g, 'sslot', 8, ty + 4); if (dr.rar !== 'com') blit(g, 'sring_' + dr.rar, 8, ty + 4); blit(g, itemIcon(dr), 9, ty + 5);
       nl.forEach((l, i) => T(g, l, 31, ty + 5 + i*10, RCOL[dr.rar])); dl.forEach((l, i) => T(g, l, 31, ty + 5 + (nl.length + i)*10, this.toast.up ? GREEN : DIM)); g.globalAlpha = 1; }
     // banner
     if (this.banner){ const b = this.banner, a = Math.min(1, b.t * 3, (3.2 - b.t) * 2); g.globalAlpha = Math.max(0, a);
@@ -566,7 +567,7 @@ export class Hud {
       if (score(it, hh.cls) > score(cur, hh.cls)*1.02 && (!b || score(it, hh.cls) > score(b, hh.cls))) b = it; } return b; };
     if (!m.slot) m.slot = 'weapon';
     B.push({h: 5*30 + 12, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by, w - 16, 5*30 + 8);
-      const slot = (sl, sx, sy, inR) => { const it = gear[sl]; blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, 'ic_' + it.ic, sx + 5, sy + 5); if (inR) T(g, String(it.power), sx - 3, sy + 17, CREAM, 'right'); else T(g, String(it.power), sx + 29, sy + 17, CREAM); }
+      const slot = (sl, sx, sy, inR) => { const it = gear[sl]; blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); if (inR) T(g, String(it.power), sx - 3, sy + 17, CREAM, 'right'); else T(g, String(it.power), sx + 29, sy + 17, CREAM); }
         else { const ek = META['ic_' + EMPTY_IC[sl]]; if (ek){ g.save(); g.globalAlpha = .22; g.drawImage(atlas, ek[0], ek[1], 16, 16, sx + 5, sy + 5, 16, 16); g.restore(); } }
         if (better(sl)){ g.fillStyle = GREEN; g.fillRect(sx + 2, sy + 4, 3, 1); g.fillRect(sx + 1, sy + 5, 5, 1); g.fillRect(sx + 3, sy + 2, 1, 2); }
         if (m.slot === sl){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, 27, 27); }
@@ -663,7 +664,7 @@ export class Hud {
     for (let i = 0; i < per; i++){
       const it = items[page*per + i], cx = x + 10 + (i % cols)*cw + Math.floor((cw - 26)/2), cy = gy + Math.floor(i / cols)*30;
       blit(g, 'bslot', cx, cy); if (!it) continue;
-      if (frameFor(it)) blit(g, 'bring_' + frameFor(it), cx, cy); blit(g, 'ic_' + it.ic, cx + 5, cy + 5);
+      if (frameFor(it)) blit(g, 'bring_' + frameFor(it), cx, cy); blit(g, itemIcon(it), cx + 5, cy + 5);
       if (it.locked){ g.fillStyle = GOLD; g.fillRect(cx + 21, cy + 2, 3, 3); }
       if (this.sel === it.uid){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx - .5, cy - .5, 27, 27); }
       this.hits.push({x: cx - 2, y: cy - 2, w: 30, h: 30, fn: () => { this.sel = this.sel === it.uid ? null : it.uid; }});
@@ -806,7 +807,7 @@ export class Hud {
       let ey = y + 112; T(g, 'EQUIPMENT', x + 10, ey, FAINT); ey += 10;
       const slots = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'], sw = Math.floor((w - 20) / 5);
       slots.forEach((sl, i) => { const it = hr.gear[sl], sx = x + 10 + (i % 5)*sw + Math.floor((sw - 26)/2), sy = ey + Math.floor(i / 5)*30;
-        blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, 'ic_' + it.ic, sx + 5, sy + 5); }
+        blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); }
         if (this.sel === sl){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, 27, 27); }
         this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { this.sel = this.sel === sl ? null : sl; }}); });
       ey += 62;
@@ -1138,7 +1139,7 @@ export class Hud {
     ly = para(`The Steward buys draughts and clear upgrades here before each contract when the Purse is set to Arm, and materials when a room is short of them. New stock every two days.`, x + 10, ly, w - 20, FAINT) + 6;
     const blocks = Tn.stock.map(it => { const b = bestFor(G, it), up = b && b.up > 0 ? `+${Math.round(b.up)} ${b.name}` : 'no upgrade', nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up}`, w - 130);
       return {h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => {
-        blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, 'ic_' + it.ic, x + 11, by + 1);
+        blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1);
         nl.forEach((l, i) => T(g, l, x + 34, by + i*10, RCOL[it.rar])); dl.forEach((l, i) => T(g, l, x + 34, by + (nl.length + i)*10, b && b.up > 0 ? GREEN : FAINT));
         this.button(g, x + w - 84, by, 74, `${it.price.toLocaleString('en')}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = buyItem(G, it.uid, q => addToStash(G, q)); save(); this.note = {text: r === 'ok' ? `${The(it.name)} goes to the stash.` : r === 'cost' ? 'Not enough gold.' : 'Already sold.', t: 0}; }; }}; });
     if (blocks.length) this.pagedBlocks(g, 'stock', blocks, x, ly, w, y + h - 8);
@@ -1353,7 +1354,7 @@ export class Hud {
       for (const it of G.stash) if (it.rar !== 'com' && it.rar !== 'unc') list.push({it, who: null});
       const cols = 6, rows = 2, per = cols*rows, pages = Math.max(1, Math.ceil(list.length / per)), page = Math.min(m.page || 0, pages - 1), cw = Math.floor((w - 20) / cols);
       for (let i = 0; i < per; i++){ const e = list[page*per + i], cx = x + 10 + (i % cols)*cw + Math.floor((cw - 26)/2), cy = ly + Math.floor(i / cols)*30;
-        blit(g, 'bslot', cx, cy); if (!e) continue; if (frameFor(e.it)) blit(g, 'bring_' + frameFor(e.it), cx, cy); blit(g, 'ic_' + e.it.ic, cx + 5, cy + 5);
+        blit(g, 'bslot', cx, cy); if (!e) continue; if (frameFor(e.it)) blit(g, 'bring_' + frameFor(e.it), cx, cy); blit(g, itemIcon(e.it), cx + 5, cy + 5);
         if (e.who){ g.fillStyle = away.has(e.who) ? '#6a6478' : CREAM; g.fillRect(cx + 2, cy + 2, 3, 3); }
         if ((e.it.sockets || []).length){ g.fillStyle = '#9a8ab0'; g.fillRect(cx + 21, cy + 21, 3, 3); }
         const key = e.it.uid || e.it.fid || e.who + e.it.slot + e.it.name; if (this.sel === key){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx - .5, cy - .5, 27, 27); }
@@ -1708,7 +1709,7 @@ export class Hud {
     big(g, fit(R.won ? `${run.bossName.replace(/^The /, '')} falls` : 'The Company pulls back', w - 24), x + 12, y + 10, R.won ? GOLD : '#ff9a8a');
     head.forEach(([t, c], i) => T(g, t, x + 12, y + 34 + i*11, c));
     T(g, 'BEST OF WHAT CAME HOME', x + 12, y + top + 4, FAINT);
-    let iy = y + top + 14; items.forEach((it, i) => { const yy = iy; iy += rowH[i]; blit(g, 'sslot', x + 12, yy); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 12, yy); blit(g, 'ic_' + it.ic, x + 13, yy + 1);
+    let iy = y + top + 14; items.forEach((it, i) => { const yy = iy; iy += rowH[i]; blit(g, 'sslot', x + 12, yy); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 12, yy); blit(g, itemIcon(it), x + 13, yy + 1);
       rowsOf[i].forEach((l, j) => T(g, l, x + 36, yy + 1 + j*10, RCOL[it.rar])); T(g, RNAME[it.rar] + '  ·  POWER ' + it.power, x + 36, yy + 1 + rowsOf[i].length*10, DIM); });
     let yy = iy + 4;
     for (const [t, c] of lost){ T(g, t, x + 12, yy, c); yy += 11; }

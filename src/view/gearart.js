@@ -1,0 +1,89 @@
+/* What gear looks like (the user's feedback, 30 Oct, point 12): the layers a hero is drawn from, the item icons, and the
+   glow of the finest weapons. The art is in the atlas (tools/art/gear5.py):
+   - a weapon or off-hand's shape comes from its base (Longsword, Broadsword, Arming Sword, War Axe, Bearded Axe, Longbow,
+     Hunting Bow, Recurve, Staff, Rod, Crook, Mace, Flail, Shield, Buckler, Kite Shield, Tome, Grimoire, Quiver), read from
+     its name, and grows with its power (three bands: under 180, under 480, and the finest);
+   - its material comes from its rarity: rusted iron, plain iron, blued steel with silver, bright steel with gold trim, a
+     gem and violet runes; a legendary or ancestral piece is its unique's own design (Emberwake, Kingsbane, Whisperthorn...);
+   - armour grows by the chest piece's band (pauldrons, mantles, collars, a stole, a cape), the finest helms by the helm's.
+   Reads items, never changes them: cosmetic only. */
+import { META, atlas, sprTint } from '../gfx/draw.js';
+import { weaponGlow } from '../gfx/depth.js';
+import { useArt } from './skillfx.js';
+
+export const bandOf = it => !it ? 1 : it.power < 180 ? 1 : it.power < 480 ? 2 : 3;
+const VAR = {sword: [['Broadsword', 'broad'], ['Arming', 'arming'], ['Longsword', 'long']], axe: [['Bearded', 'beard'], ['War Axe', 'war']],
+  bow: [['Hunting', 'hunt'], ['Recurve', 'recurve'], ['Longbow', 'long']], staff: [['Rod', 'rod'], ['Crook', 'crook'], ['Staff', 'staff']],
+  mace: [['Flail', 'flail'], ['Mace', 'mace']], shield: [['Buckler', 'buckler'], ['Kite', 'kite'], ['Shield', 'heater']], tome: [['Grimoire', 'grim'], ['Tome', 'tome']],
+  quiver: [['Quiver', 'quiver']], ring: [['Band', 'band'], ['Signet', 'signet'], ['Ring', 'ring']], amulet: [['Pendant', 'pendant'], ['Talisman', 'talisman'], ['Amulet', 'amulet']],
+  trinket: [['Charm', 'charm'], ['Relic', 'relic'], ['Die', 'die'], ['Coin', 'coin'], ['Token', 'token']]};
+const hashOf = s => { let h = 7; for (const c of String(s)) h = (h*31 + c.charCodeAt(0)) >>> 0; return h; };
+/* the base an item was made from, by its name (a unique's name says nothing of it: the first base of its kind) */
+export function variantOf(it){
+  const V = VAR[it.kind]; if (!V) return null; const nm = it.name || '';
+  for (const [w, v] of V) if (nm.includes(w)) return v;
+  return V[hashOf(nm + it.kind) % V.length][1];
+}
+const mat = it => it ? (it.rar === 'leg' || it.rar === 'anc' ? 'epi' : it.rar || 'unc') : 'unc';
+const plain = it => it ? (it.rar === 'com' ? 'unc' : it.rar) : 'unc';           // commons wear the plain look (body and helm)
+const DEF = {knight: ['sword', 'long'], ranger: ['bow', 'hunt'], mage: ['staff', 'staff'], cleric: ['staff', 'staff']};
+/* the layer for a weapon ('hw') or off-hand ('ho') in a class's hands, or null */
+function held(p, cls, it){
+  if (it.unique && META[`${p}_${cls}_u_${it.unique}_${it.rar}`]) return `${p}_${cls}_u_${it.unique}_${it.rar}`;
+  const v = variantOf(it), b = it.unique ? 3 : bandOf(it), n = `${p}_${cls}_${it.kind}_${v}_${mat(it)}_${b}`;
+  if (META[n]) return n;
+  const old = `${p}_${cls}_${it.kind}_${plain(it)}`; return META[old] ? old : null;           // the older layers (tools/art/heroes4.py)
+}
+/* every layer of a hero, in drawing order: body, helm (portraits take these two), armour by tier, off-hand, weapon */
+export function gearLayers(h){
+  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) : '-').join('|') + h.cls;
+  if (h._lk === key) return h._layers;
+  const L = ['hb_' + h.cls + '_' + plain(g.chest)], hh = 'hh_' + h.cls + '_' + plain(g.helm);
+  L.push(g.helm && bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh);
+  const cb = g.chest ? bandOf(g.chest) : 1; if (cb >= 2) L.push('ha_' + h.cls + '_' + plain(g.chest) + '_' + cb);
+  if (g.offhand){ const o = held('ho', h.cls, g.offhand); if (o) L.push(o); }
+  let w = g.weapon ? held('hw', h.cls, g.weapon) : null;
+  if (!w){ const [k, v] = DEF[h.cls] || []; w = `hw_${h.cls}_${k}_${v}_unc_1`; }
+  L.push(w);
+  h._lk = key; h._layers = L.filter(n => META[n]); return h._layers;
+}
+const ICON_SLOT = {helm: 1, chest: 1, gloves: 1, boots: 1};
+/* the icon for an item: its base in its material, or its unique's own; the older icon when there is none */
+export function itemIcon(it){
+  if (!it) return 'ic_trinket';
+  if (it.unique && META[`ic_u_${it.unique}_${it.rar}`]) return `ic_u_${it.unique}_${it.rar}`;
+  const slot = it.slot === 'ring2' ? 'ring' : it.slot, m = mat(it);
+  const key = ICON_SLOT[slot] ? `${slot}_${it.kind}` : slot === 'ring' || slot === 'amulet' || slot === 'trinket' ? `${slot}_${variantOf(Object.assign({}, it, {kind: slot}))}` : it.kind === 'quiver' ? 'quiver' : `${it.kind}_${variantOf(it)}`;
+  const n = `ic_${key}_${m}`; return META[n] ? n : 'ic_' + it.ic;
+}
+/* the opaque box of a sprite (its pixels from the atlas), for the motes round a weapon */
+const BOX = new Map();
+function boxOf(n){
+  if (BOX.has(n)) return BOX.get(n); let b = null; const m = META[n];
+  if (m && atlas.complete && atlas.width){ try { const [sx, sy, w, h] = m, c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.drawImage(atlas, sx, sy, w, h, 0, 0, w, h);
+    const d = q.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y*w + x)*4 + 3] > 40){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 >= 0) b = [x0, y0, x1, y1]; } catch (e) { b = null; } }
+  BOX.set(n, b); return b;
+}
+const RGB = {anc: '255,190,120', leg: '255,200,110', epi: '214,150,255', rar: '160,210,255'};
+/* the finest gear in hand: a legendary or ancestral weapon glows along its outline in its colour, gently pulsing, and a
+   few motes drift up off it; a unique off-hand glows more softly; an epic weapon catches a glint now and then */
+export function drawGearFx(g, h, layers, x, y, flip, s, now){
+  s = s || 1; const gear = h.gear || {}, wpn = gear.weapon, off = gear.offhand;
+  const wl = layers.find(n => n.startsWith('hw_')), ol = layers.find(n => n.startsWith('ho_'));
+  if (wpn && wl && (wpn.rar === 'leg' || wpn.rar === 'anc')){ weaponGlow(g, wl, x, y, flip, s, wpn.rar, now); motes(g, wl, x, y, flip, s, RGB[wpn.rar], now, wpn.rar === 'anc' ? 4 : 3); }
+  if (off && ol && off.unique && (off.rar === 'leg' || off.rar === 'anc')){ g.save(); g.globalAlpha = .55; weaponGlow(g, ol, x, y, flip, s, off.rar, now + 1.3); g.restore(); motes(g, ol, x, y, flip, s, RGB[off.rar], now + 2.1, 2); }
+  if (wpn && wl && wpn.rar === 'epi'){ const b = boxOf(wl), m = META[wl]; if (b){ const cyc = (now*.45 + (x*.013)) % 2.6; if (cyc < .35){ const k = cyc/.35, [, , w, , ax, ay] = m;
+      const tx = flip ? w - 1 - b[2] : b[2], px = Math.round(x + (tx - (flip ? w - 1 - ax : ax))*s), py = Math.round(y + (b[1] + 1 - ay)*s), r = Math.sin(k*Math.PI)*2.5*s;
+      g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,240,255,${(Math.sin(k*Math.PI)*.9).toFixed(2)})`; g.fillRect(px - Math.round(r), py, Math.round(r*2) + 1, s); g.fillRect(px, py - Math.round(r), s, Math.round(r*2) + 1); g.restore(); } } }
+}
+function motes(g, n, x, y, flip, s, rgb, now, k){
+  const b = boxOf(n), m = META[n]; if (!b || !m) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0, bx0 = flip ? w - 1 - b[2] : b[0], bx1 = flip ? w - 1 - b[0] : b[2];
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < k; i++){ const t = now*.55 + i/k, ph = t % 1, cyc = Math.floor(t), sx = bx0 + ((cyc*7 + i*13) % Math.max(1, bx1 - bx0 + 1)), sy = b[1] + (b[3] - b[1])*(.35 + ((cyc*5 + i*3) % 7)/14);
+    const px = Math.round(x + (sx - ax)*s + Math.sin(now*2 + i*2.1)*s), py = Math.round(y + (sy - ay)*s - ph*12*s), a = Math.sin(ph*Math.PI);
+    g.fillStyle = `rgba(${rgb},${(a*.9).toFixed(2)})`; g.fillRect(px, py, s, s); g.fillStyle = `rgba(${rgb},${(a*.25).toFixed(2)})`; g.fillRect(px - s, py - s, 3*s, 3*s); }
+  g.restore();
+}
+useArt({gearLayers, sprTint});

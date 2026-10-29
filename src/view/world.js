@@ -2,7 +2,8 @@
 import { drawWeather, drawGroundWeather, drawSky } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
-import { weaponGlow } from '../gfx/depth.js';
+import { gearLayers, drawGearFx, itemIcon } from './gearart.js';
+import { drawSwing, drawHit, drawShot, drawBurst, hitFx } from './gearfx.js';
 import { spr, blit, glow, sprTint, META, atlas } from '../gfx/draw.js';
 import { PixelLru } from '../gfx/lru.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -19,17 +20,11 @@ const TW = 16, TH = 8, WALL = 44, EMBER_H = 10;      // EMBER_H: hours a burned 
 const RG = {anc: '255,207,90', leg: '243,154,72', epi: '199,104,236', rar: '90,160,240', unc: '111,195,90', com: '190,184,204'};
 const RCOL = {anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 
-/* what a hero looks like from their gear: outfit colour from the chest piece, headgear from the helm, weapon and off-hand in hand */
+/* what a hero looks like from their gear (view/gearart.js): body by the chest's rarity, helm, armour by tier, off-hand and
+   weapon by base, material and power */
 export function heroLayers(h){
   if (h.layers) return h.layers;                                              // an animal, or anything else drawn from its own sprite
-  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand'].map(k => g[k] ? g[k].id + g[k].rar : '-').join('|');
-  if (h._lk === key) return h._layers;
-  const rar = it => it ? (it.rar === 'com' ? 'unc' : it.rar) : 'unc';   // commons wear the plain look
-  const L = ['hb_' + h.cls + '_' + rar(g.chest), 'hh_' + h.cls + '_' + rar(g.helm)];
-  if (g.offhand && META['ho_' + h.cls + '_' + g.offhand.kind + '_' + rar(g.offhand)]) L.push('ho_' + h.cls + '_' + g.offhand.kind + '_' + rar(g.offhand));
-  const wk = g.weapon && META['hw_' + h.cls + '_' + g.weapon.kind + '_unc'] ? g.weapon.kind : ({knight: 'sword', ranger: 'bow', mage: 'staff', cleric: 'staff'})[h.cls];
-  L.push('hw_' + h.cls + '_' + wk + '_' + rar(g.weapon));
-  h._lk = key; h._layers = L.filter(n => META[n]); return h._layers;
+  return gearLayers(h);
 }
 
 /* a flame's breath: layered waves and a little noise around 1, different for every fire (ph); amp scales it */
@@ -103,22 +98,22 @@ export class WorldView {
 
   ingest(run){
     for (const e of run.events){
-      if (e.type === 'dmg'){ if (this.nums.length > 9) this.nums.shift(); this.nums.push({x: e.x, y: e.y, t: 0, n: Math.round(e.n*(run.ns || 1)), crit: e.crit, blocked: e.blocked, team: e.team, kind: e.kind, dx: (Math.random() - .5)*22, dy: Math.random()*8}); }
+      if (e.type === 'dmg'){ if (this.nums.length > 9) this.nums.shift(); this.nums.push({x: e.x, y: e.y, t: 0, n: Math.round(e.n*(run.ns || 1)), crit: e.crit, blocked: e.blocked, team: e.team, kind: e.kind, dx: (Math.random() - .5)*22, dy: Math.random()*8}); hitFx(this.fx, e); }
       else if (e.type === 'levelup'){ this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: 'LEVEL ' + e.lv, gold: true, dx: 0, dy: 26, follow: true, life: 2.2}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.6}); this.fx.push({k: 'ward', id: e.id, t: 0, life: .8}); }
       else if (e.type === 'heal') { this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + Math.round(e.n*(run.ns || 1)), heal: true, dx: (Math.random() - .5)*10, dy: 0}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); }
       else if (e.type === 'burst') this.fx.push({k: 'burst', x: e.x, y: e.y, t: 0, life: .45});
-      else if (e.type === 'swing') this.fx.push({k: 'slash', id: e.id, t: 0, life: .22});
+      else if (e.type === 'swing') this.fx.push({k: 'slash', id: e.id, t: 0, life: .3});
       else if (e.type === 'trap') this.fx.push({k: 'trap', x: e.x, y: e.y, t: 0, life: .6});
       else if (e.type === 'taunt') this.fx.push({k: 'taunt', id: e.id, t: 0, life: .7});
       else if (e.type === 'slam') this.fx.push({k: 'slam', x: e.x, y: e.y, t: 0, life: .7});
       else if (e.type === 'die') this.dead.set(e.id, 0);
       else if (e.type === 'smash'){ const parts = []; for (let i = 0; i < 9; i++) parts.push([(Math.random() - .5)*2.4, -1.2 - Math.random()*1.6, Math.random()]); this.fx.push({k: 'smash', x: e.x, y: e.y, t: 0, life: .6, parts, kind: e.kind}); }
       else if (e.type === 'dust' || e.type === 'rise'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: e.type, x: e.x, y: e.y, t: 0, life: e.type === 'rise' ? .9 : .8, parts}); }
-      else if (e.type === 'equip'){ this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.ic, rar: e.rar}); this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + e.n, gold: true, dx: 0, dy: 10, follow: true}); }
+      else if (e.type === 'equip'){ this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.drop ? itemIcon(e.drop) : 'ic_' + e.ic, rar: e.rar}); this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + e.n, gold: true, dx: 0, dy: 10, follow: true}); }
       else if (e.type === 'supply' || e.type === 'use'){ if (e.k === 'torch') this.torchBy = e.id; this.fx.push({k: 'pop', x: e.x, y: e.y, t: 0, life: 1.1, ic: 'c_' + e.k}); }
       else if (e.type === 'pray') this.fx.push({k: 'pray', id: e.id, t: 0, life: 2.2});
       else if (e.type === 'interrupt'){ this.fx.push({k: 'interrupt', id: e.foe, t: 0, life: .6}); this.nums.push({id: e.foe, x: 0, y: 0, t: 0, n: 'INTERRUPT', gold: true, dx: 0, dy: 14, follow: true, foe: true}); }
-      else if (e.type === 'bash') this.fx.push({k: 'slash', id: e.id, t: 0, life: .22});
+      else if (e.type === 'bash') this.fx.push({k: 'slash', id: e.id, t: 0, life: .3, bash: true});
       else if (e.type === 'bolt') this.fx.push({k: 'bolt', from: e.from, id: e.id, t: 0, life: .45});
       else if (e.type === 'feast'){ this.fx.push({k: 'feast', id: e.id, t: 0, life: .9}); }
       else if (e.type === 'cleanse' || e.type === 'ward') this.fx.push({k: e.type, id: e.id, t: 0, life: .8});
@@ -376,7 +371,7 @@ export class WorldView {
     const camp = run.busy && run.busy.kind === 'camp' ? run.busy : null;
     if (camp){ const [x, y] = S(camp.x, camp.y); add(camp.x + camp.y - .2, () => { spr(g, 'campfire', x, y); spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 1); }); }
     // loot on the floor
-    for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => { glow(g, x, y + 2, 10, RG[dr.rar], .55); blit(g, 'ic_' + dr.ic, x - 8, y - 12); }); }
+    for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => { glow(g, x, y + 2, 10, RG[dr.rar], .55); blit(g, itemIcon(dr), x - 8, y - 12); }); }
     // relics on their podiums in the hall, glowing
     for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal', x, y + 6); drawRelic(g, rl.id, x, y - 18, now); }); }
     // the trophies (view/hallmap.js trophySpots): plaques on the walls, named heads on pedestals, the centrepiece, the chest
@@ -450,7 +445,7 @@ export class WorldView {
         for (const n of layers) spr(g, n, bx, by, e.facing < 0, sc);
         if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});      // what they carry in a town's happening: a bucket, a lantern, a drum, a wooden sword, a rider
         // a legendary or ancestral weapon glows in its own colour (weapons take no dark edge; src/gfx/depth.js)
-        { const wpn = e.gear && e.gear.weapon, wl = layers.find(n => n.startsWith('hw_')); if (wpn && wl && (wpn.rar === 'leg' || wpn.rar === 'anc')) weaponGlow(g, wl, bx, by, e.facing < 0, sc, wpn.rar, now); }
+        if (e.gear) drawGearFx(g, e, layers, bx, by, e.facing < 0, sc, now);      // the finest gear glows (view/gearart.js)
         if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); for (const n of layers) sprTint(g, n, bx, by, e.facing < 0, sc, '#ffffff'); }
         if (e.m) this.monOverlay(g, e, bx, by, sc, now, dead, layers);
         if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
@@ -608,14 +603,14 @@ export class WorldView {
       g.restore(); }
     this.drawEmbers(g, now);
     for (const s of run.shots){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha; const [x, y] = S(x0, y0);
-      if (s.kind === 'fireball'){ spr(g, 'fireball', x, y - 16); glow(g, x, y - 16, 10, '255,150,60', .6); }
+      if (s.kind !== 'bomb'){ const [tx2, ty2] = S(s.tx, s.ty); drawShot(g, s, x, y, tx2, ty2, now); }      // arrows with fletching, fireballs with a tail (view/gearfx.js)
       else if (s.kind === 'bomb'){ const left = Math.hypot(s.tx - x0, s.ty - y0), arc = Math.sin(Math.PI*Math.max(0, Math.min(1, 1 - left/(s.d0 || 1))))*18, by = y - 12 - arc;      // a lobbed powder bomb: a dark ball on an arc, its fuse spitting
         g.fillStyle = '#1d1a22'; g.beginPath(); g.arc(Math.round(x), Math.round(by), 3, 0, 7); g.fill(); g.fillStyle = '#5a5464'; g.fillRect(Math.round(x) - 1, Math.round(by) - 2, 1, 1);
         glow(g, x + 2, by - 3, 4, '255,190,90', .7 + .3*Math.sin(now*40)); }
-      else { const [tx2] = S(s.tx, s.ty); spr(g, s.kind, x, y - 16, tx2 < x); } }
+      }
     for (const f of this.fx){
       const k = f.t / f.life;
-      if (f.k === 'burst'){ const [x, y] = S(f.x, f.y); g.globalAlpha = 1 - k; spr(g, 'burst', x, y - 16); g.globalAlpha = 1; }
+      if (f.k === 'burst'){ const [x, y] = S(f.x, f.y); drawBurst(g, f, x, y); }
       else if (f.k === 'smash'){ const [x, y] = S(f.x, f.y); const col = f.kind === 'urn' ? ['#a8643a', '#d08a5a'] : ['#9c6a3e', '#c68e5a'];
         for (const [vx, vy, c] of f.parts){ const tt = f.t; const px = x + vx*tt*28, py = y - 8 + (vy*tt + 3.2*tt*tt)*22; g.globalAlpha = 1 - k*.8; g.fillStyle = c < .5 ? col[0] : col[1]; g.fillRect(Math.round(px), Math.round(py), 2, 1); } g.globalAlpha = 1; }
       else if (f.k === 'dust' || f.k === 'rise'){ const [x, y] = S(f.x, f.y);
@@ -627,13 +622,14 @@ export class WorldView {
       else if (f.k === 'pop'){ const [x, y] = S(f.x, f.y); g.globalAlpha = Math.min(1, (1 - k)*2); blit(g, f.ic, x - 8, y - 20 - k*12); g.globalAlpha = 1; }
       else if (f.k === 'trap'){ const [x, y] = S(f.x, f.y); glow(g, x, y, 12, '255,80,60', .6*(1 - k)); }
       else if (f.k === 'skillfx') drawSkillFx(g, f, S, run, now);
+      else if (f.k === 'hit'){ const [x, y] = S(f.x, f.y); drawHit(g, f, x, y); }
       else if (f.k === 'slam'){ const [x, y] = S(f.x, f.y); g.strokeStyle = `rgba(255,200,140,${1 - k})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*60, (10 + k*60)*.5, 0, 0, 7); g.stroke(); }
       else { const e = run.heroes.find(h => h.id === f.id) || run.foes.find(o => o.id === f.id); if (!e) continue; const [x, y] = S(lerp(e, 'x'), lerp(e, 'y'));
         if (f.k === 'heal'){ g.globalAlpha = 1 - k; spr(g, 'heal_ring', x, y); spr(g, 'mote', x - 7, y - 12 - k*14); spr(g, 'mote', x + 6, y - 20 - k*12); g.globalAlpha = 1; }
-        else if (f.k === 'slash'){ g.globalAlpha = 1 - k; spr(g, 'slash', x + e.facing*12, y - 20, e.facing < 0); g.globalAlpha = 1; }
+        else if (f.k === 'slash') drawSwing(g, f, e, x, y, now);      // a trail by the weapon swung (view/gearfx.js)
         else if (f.k === 'equip'){ const c = RG[f.rar] || '255,220,140'; g.globalAlpha = Math.min(1, (1 - k)*1.6);
           for (let i = 0; i < 6; i++){ const a = i/6*6.28 + k*5, rr = 8 + k*4; g.fillStyle = `rgb(${c})`; g.fillRect(Math.round(x + Math.cos(a)*rr), Math.round(y - 14 + Math.sin(a)*rr*.5 - k*10), 1, 1); }
-          blit(g, 'ic_' + f.ic, x - 8, y - 52 - k*8); g.globalAlpha = 1; }
+          blit(g, f.ic, x - 8, y - 52 - k*8); g.globalAlpha = 1; }
         else if (f.k === 'pray'){ g.save(); g.globalCompositeOperation = 'lighter'; const a = Math.sin(k*3.14)*.5; const gr = g.createLinearGradient(0, y - 60, 0, y); gr.addColorStop(0, 'rgba(255,230,160,0)'); gr.addColorStop(1, `rgba(255,230,160,${a})`); g.fillStyle = gr; g.fillRect(x - 5, y - 60, 10, 60); g.restore(); }
         else if (f.k === 'interrupt'){ g.globalAlpha = 1 - k; for (let i = 0; i < 8; i++){ const a = i/8*6.28, rr = 6 + k*16; g.fillStyle = i % 2 ? '#fff6c8' : '#ffd36a'; g.fillRect(Math.round(x + Math.cos(a)*rr), Math.round(y - 24 + Math.sin(a)*rr*.6), 2, 2); } g.globalAlpha = 1; }
         else if (f.k === 'feast'){ g.globalAlpha = 1 - k; g.strokeStyle = '#b88aff'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*24, (10 + k*24)*.5, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
