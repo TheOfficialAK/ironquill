@@ -10,16 +10,17 @@ import { HOUSES } from './houses.js';
 import { RELICS } from './relics.js';
 import { ARCS } from './arcs.js';
 import { hallCondition } from './hallgrid.js';
+import { ROOMS, maxTier } from './hall.js';
 
 const arcsDone = (g, kind) => { const D = ((g.arcs || {}).done) || {}; return ARCS.filter(a => a.kind === kind).every(a => D[a.id]); };
 /* the realm's own requirement, one of these, drawn from the realm's seed */
 export const EXTRA = {
   bestiary: {text: 'Complete every chapter of the Bestiary.', met: g => bestiaryDone(g).length >= Object.keys(FAMILIES).length},
   houses:   {text: 'Be trusted by all three noble houses.', met: g => Object.keys(HOUSES).every(k => ((g.houses || {}).rep || {})[k] >= 600)},
-  hall:     {text: 'Restore the guild hall to its full glory.', met: g => hallCondition(g) >= 5},
+  hall:     {text: 'Restore the guild hall to its full glory, every room at its finest.', met: g => hallCondition(g) >= 5 && Object.keys(ROOMS).every(id => ((g.rooms || {})[id] || 0) >= maxTier(id))},
   relics:   {text: 'Gather half the realm\'s relics in the hall.', met: g => ((g.relics || {}).owned || []).length >= Math.ceil(Object.keys(RELICS).length/2)},
   regions:  {text: 'See every regional tale to its end.', met: g => arcsDone(g, 'region')},
-  cult:     {text: 'Break the Ashen Cult in every tale it tells.', met: g => arcsDone(g, 'cult')},
+  cult:     {text: 'Break the Ashen Cult: end its every tale, and drive its threat to nothing.', met: g => arcsDone(g, 'cult') && ((g.realm.cult || {}).threat ?? 100) <= 5},
   legend:   {text: 'Raise a hero to the height of their craft.', met: g => Object.values(g.heroes || {}).some(h => (h.lv || 1) >= MAX_LV)},
 };
 export const NEEDS = [
