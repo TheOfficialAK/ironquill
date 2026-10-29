@@ -13,6 +13,7 @@
    The overlap rule (no overlap with the hall or the Treasury's chapter houses) is the BASES table below: the hall alone
    holds the vault, the forge, the rooms and the raids; a camp is never set where a chapter house stands. */
 import { placeById } from './world.js';
+import { stepAt } from './places.js';
 import { DAY, HOUR, dayNo, siteById, SITES, siteLevel, blocked, pathLen } from './realm.js';
 import { injured } from './hall.js';
 import { priceScale } from './town.js';
@@ -54,7 +55,8 @@ export const campStands = (g, id) => { const C = theCamp(g); return !!(C && C.id
 export const hoursFromHall = (g, placeId) => Math.round(pathLen(pathBetween('hall', placeId)) / 95 * 10) / 10;
 /* what a camp costs here: {setup, daily} */
 export function campCost(g, placeId){ const P = placeById(placeId) || {kind: 'town'}, k = (KIND_K[P.kind] || 1) * priceScale(g);
-  return {setup: Math.max(CAMP_TUNE.minSetup, Math.round(CAMP_TUNE.setup * k * 10)), daily: Math.max(CAMP_TUNE.minDaily, Math.round(CAMP_TUNE.daily * k * 10))}; }
+  const fr = stepAt(g, placeId) >= 2 ? .8 : 1;      // among Friends, the town helps: a fifth off the setting up (sim/places.js)
+  return {setup: Math.max(CAMP_TUNE.minSetup, Math.round(CAMP_TUNE.setup * k * 10 * fr)), daily: Math.max(CAMP_TUNE.minDaily, Math.round(CAMP_TUNE.daily * k * 10))}; }
 /* may a camp stand at this place at all (major, far, no chapter house) */
 export function campFits(g, placeId){
   const P = placeById(placeId); if (!P || !CAMP_KINDS.has(P.kind) || P.dyn || placeId === 'town') return null;

@@ -26,6 +26,7 @@ import { hasPerk } from './houses.js';
 import { postStock, buyPost, hasPost } from './changes.js';
 import { spend } from './ledger.js';
 import { the, The } from './words.js';
+import { priceAt, stepAt } from './places.js';
 import { gemsFound } from './pack.js';
 
 /* what each kind of building offers the guild: what (the offer), courier (can a courier buy it), inPerson only */
@@ -72,7 +73,7 @@ export function knownPlaces(g){
 /* ---------------------------------------------------------------- prices */
 const placePrice = (g, placeId) => { const rec = g.life && g.life.places && g.life.places[placeId]; return rec && rec.price ? rec.price : 1; };
 /* what something costs here: the guild's level (priceScale), the kind of place, the service, this week's prices */
-export function priceK(g, placeId, svc){ const P = placeById(placeId) || {kind: 'town'}; return (KIND_PRICE[P.kind] || 1) * ((SVC_PRICE[P.kind] || {})[svc] || 1) * placePrice(g, placeId); }
+export function priceK(g, placeId, svc){ const P = placeById(placeId) || {kind: 'town'}; return (KIND_PRICE[P.kind] || 1) * ((SVC_PRICE[P.kind] || {})[svc] || 1) * placePrice(g, placeId) * priceAt(g, placeId); }      // a few per cent less for each step of the town's standing (sim/places.js)
 export const windowOf = (g, placeId) => { const P = placeById(placeId) || {kind: 'town', size: 2}; return Math.floor((g.clock || 0) / (WINDOW(P)*DAY)); };
 /* the state of the guild's dealings with towns: what was bought or hired this window, who is on the way */
 export function fixSvc(g){ const R = g.realm; if (!R) return null; const S = R.svc || (R.svc = {taken: {}, honed: {}}); if (!S.taken) S.taken = {}; if (!S.honed) S.honed = {}; return S; }
@@ -115,14 +116,15 @@ const GOODT = Object.keys(TRAITS);
    town first: nobody asks until the guild is Known there). [{key, name, cls, traits, acumen, lv, fee}] */
 export function recruitsAt(g, placeId, svc){
   const P = placeById(placeId), U = SERVICE_USE[svc]; if (!P || !U || U.what !== 'recruits') return [];
-  if (standing(g) < 2) return [];
+  if (standing(g) < 2 && stepAt(g, placeId) < 1) return [];      // known in town: by renown, or by the town's own standing
+  const friends = stepAt(g, placeId) >= 2;      // among Friends, better recruits come forward
   const win = windowOf(g, placeId), r = rng(hashSeed('townrecruits', g.realm.seed, placeId, svc, win)), lv0 = guildLevel(g), used = new Set(), k = priceK(g, placeId, svc);      // names drawn per list (stable whatever else happens; a clash is renamed on joining)
   let n = RECRUITS[P.kind] || 1; if (U.small) n = Math.min(n, r() < .5 ? 1 : 0);
   const out = [];
   for (let i = 0; i < n; i++){
     const cls = r.pick(['knight', 'ranger', 'mage', 'cleric']), name = heroName(r, cls, used), a = r.pick(GOODT);
     const b = r.pick(GOODT.filter(t => t !== a && !(a === 'brave' && t === 'cautious') && !(a === 'cautious' && t === 'brave') && !(a === 'grumpy' && t === 'cheerful') && !(a === 'cheerful' && t === 'grumpy')));
-    const acumen = Math.round((.42 + r()*.3 + (P.kind === 'capital' ? .04 : 0)) * 100) / 100, lv = Math.max(1, lv0 - 3 + r.int(0, 4) + (P.size >= 4 ? 1 : 0));
+    const acumen = Math.round((.42 + r()*.3 + (P.kind === 'capital' ? .04 : 0) + (friends ? .04 : 0)) * 100) / 100, lv = Math.max(1, lv0 - 3 + r.int(0, 4) + (P.size >= 4 ? 1 : 0) + (friends ? 1 : 0));
     const key = `r:${placeId}:${svc}:${win}:${i}`; if (isTaken(g, key)) continue;
     out.push({key, name, cls, traits: [a, b], acumen, lv, fee: Math.round(recruitFee(acumen, lv) * k * (hasPerk(g, 'recruits') ? .75 : 1))}); }
   return out;

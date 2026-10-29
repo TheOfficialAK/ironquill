@@ -14,6 +14,7 @@ import { placeById } from './world.js';
 import { planTrip, legAt } from './travel.js';
 import { priceScale } from './town.js';
 import { baseFor } from './camps.js';
+import { feastsAhead, feastAt, feastName, feastFor, FEASTS } from './places.js';
 
 export const COMPANY_MAX = 4;
 /* the Company's record on the guild; founders first, then the highest-level heroes */
@@ -151,6 +152,25 @@ export function stewardNext(g, place){
     if (C.since >= runLen) return base ? {place: base, why: 'it has been out a while, and the forward camp is nearer than the hall'} : {place: 'hall', why: 'it has been out a while'};
   }
   const av = arcVisit(g, place); if (av) return av;      // a quest takes the Company somewhere (sim/arcs.js), as the Charter allows
+  // a feast within reach (iq-m5-042; the user, 30 Oct: the Steward may steer the Company to a feast or signature event,
+  // and must say what it is and what it is for): stay for one that is on or about to be, else go to one in time
+  const F = stewardFeast(g, place); if (F) return F.here ? {place, wait: true, why: F.why, feast: F.q} : {place: F.q.place, why: F.why, feast: F.q};
   return {place: null};
+}
+/* the feast the Steward would take the Company to from where it is (by the Charter's FEASTS AND FESTIVALS), or null:
+   {q (the feast), why (what it is and what it is for, said on the next-stop card and in the feed), here, hours} */
+export const FEAST_TUNE = {ahead: 24, reach: 12, again: 28, steer: 16, wait: 6};
+export function stewardFeast(g, from){
+  const R = g.realm; if (!R || (g.charter || {}).feasts === false) return null;
+  const H = R.lastHour != null ? R.lastHour : Math.floor((g.clock || 0) / 1800 * 24), day = Math.floor(H/24), seen = R.feasts || {};
+  // at a feast now, or one starting in the next hours here: stay for it
+  if (from && from !== 'hall' && placeById(from)){ const q = feastAt(R.seed, from, H) || feastsAhead(R.seed, H, FEAST_TUNE.wait).find(f => f.place === from);
+    if (q && H < q.end - 1) return {q, here: true, hours: 0, why: `stays in ${placeById(from).name} for ${q.name}${q.start > H ? ', which starts soon' : ''} (${feastFor(q)})`}; }
+  if (R.feastSteer != null && day - R.feastSteer < FEAST_TUNE.steer) return null;      // a feast now and then, not every week
+  for (const q of feastsAhead(R.seed, H, FEAST_TUNE.ahead)){ if (q.place === from) continue; if (seen[q.k + ':' + q.place] != null && day - seen[q.k + ':' + q.place] < FEAST_TUNE.again) continue;
+    const hrs = legHours(g, pathBetween(from || 'hall', q.place, g)); if (hrs > FEAST_TUNE.reach) continue;
+    if (H + hrs + 1 > q.end - 2) continue;      // too late to see it
+    return {q, here: false, hours: hrs, why: `for ${q.name} (${feastFor(q)})`}; }
+  return null;
 }
 export { SITES, GRADES, NODES };

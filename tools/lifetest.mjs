@@ -8,6 +8,8 @@ import { PLACES, stayHours } from '../src/sim/world.js';
 import { xpNeed, HOUR, chart } from '../src/sim/realm.js';
 import { makeItem, SLOTS } from '../src/sim/items.js';
 import { rng } from '../src/sim/rng.js';
+import { ownOf, PLACE_TUNE, standingAt, STEPS } from '../src/sim/places.js';
+import { shelf, carried } from '../src/sim/curios.js';
 
 const STAYS = +(process.argv[2] || 50), LV = +(process.argv[3] || 30);
 function guildAt(lv, seed){
@@ -51,3 +53,27 @@ console.log('replay', sig(run(77, LV, 12)) === sig(run(77, LV, 12)) ? 'same' : '
 // lifeNow during a stay
 { const g = guildAt(LV, 9); g.realm.trip = {phase: 'home', place: 'highmoor', party: Object.keys(g.heroes).slice(0, 4), readyAt: g.clock + 30*HOUR}; for (let k = 0; k < 5; k++){ g.clock += HOUR; g.realm.lastHour++; lifeHour(g); }
   console.log('lifeNow', JSON.stringify(lifeNow(g)).slice(0, 400)); }
+
+// place first (iq-m5-042): the share of each place's stay spent on its own things (target 20 to 30%), with the life
+// engine's tilt on and off, the gold a stay comes to (about break-even), the curios found and the standing reached.
+// Usage: node tools/lifetest.mjs [stays] [level] [stays per place]
+export function placeShare(id, n, lv, seed){
+  const g = guildAt(lv, seed), P = PLACES.find(p => p.id === id), own = ownOf(P); let tot = 0, mine = 0; const gold0 = g.gold, by = {}, T0 = () => { const t = fixLife(g).tally; return t.gold + (t.invest || 0); }, e0 = T0();
+  for (let i = 0; i < n; i++){ const party = Object.keys(g.heroes).slice(0, 4), hours = 2.5 + stayHours(id);
+    g.realm.trip = {phase: 'home', place: id, party, arrived: g.clock, readyAt: g.clock + hours*HOUR};
+    for (let k = 0; k < Math.ceil(hours); k++){ g.clock += HOUR; g.realm.lastHour++; lifeHour(g); for (const a of Object.values(g.life.acts)){ tot++; by[a.id] = (by[a.id] || 0) + 1; if (own.includes(a.id)) mine++; } }
+    g.realm.trip = {phase: 'out', kind: 'move', party}; lifeHour(g);
+    const days = 2 + (i % 3); for (let k = 0; k < days*24; k++){ g.clock += HOUR; g.realm.lastHour++; lifeHour(g); } }
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v/tot*100)}%`).join(', ');
+  return {share: mine/Math.max(1, tot), gold: (T0() - e0)/n, invest: (g.gold - gold0)/n, curios: shelf(g).length + carried(g).length, standing: standingAt(g, id), top};
+}
+const PER = +(process.argv[4] || 24);
+if (PER > 0){
+  console.log(`--- place first: share of a stay on the place's own things (${PER} stays each, level ${LV}; target 20-30%)`);
+  console.log('  place        own (tilt on)  own (tilt off)  everyday gold a stay (less gear bought)  curios  standing after   most of the stay');
+  const lasting = PLACES.filter(p => !p.dyn); let off = {};
+  PLACE_TUNE.on = false; for (const P of lasting) off[P.id] = placeShare(P.id, PER, LV, 99).share; PLACE_TUNE.on = true;
+  for (const P of lasting){ const R = placeShare(P.id, PER, LV, 99);
+    console.log(`  ${P.name.padEnd(12)} ${(Math.round(R.share*100) + '%').padStart(5)}          ${(Math.round(off[P.id]*100) + '%').padStart(5)}         ${(R.gold >= 0 ? '+' : '') + R.gold.toFixed(1)}`.padEnd(70) + `${String(R.curios).padStart(3)}     ${R.standing.name.padEnd(16)} ${R.top}`); }
+  const a = placeShare('reedmarsh', 6, LV, 5), b = placeShare('reedmarsh', 6, LV, 5); console.log('place replay', JSON.stringify(a) === JSON.stringify(b) ? 'same' : 'DIFFERENT');
+}

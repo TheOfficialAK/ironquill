@@ -6,6 +6,7 @@ import { syncDyn } from './changes.js';
 import { lifeAfterContract } from './life.js';
 import { rollBook, gainBook, rareFor, rareDeeds, rollTome } from './skills.js';
 import { relicPower, withRelics, rollRelic, gainRelic } from './relics.js';
+import { curioBoon, siteRegion } from './curios.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
@@ -105,6 +106,7 @@ export function settle(g, run){
   const ck = run.squadName ? 'squads' : 'contracts';      // the hall's ledger (sim/ledger.js)
   earn(g, run.result.gold, ck);
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ earn(g, rg, ck); run.result.gold += rg; }      // the Crown of the Low Kings
+  const cs = run.site && siteById(run.site), cbo = cs && !run.squadName ? curioBoon(g, siteRegion(cs)) : {gold: 0, renown: 0}, cg = Math.round(run.result.gold*cbo.gold); if (cg){ earn(g, cg, ck); run.result.gold += cg; }      // a full set of curios (sim/curios.js), capped
   stewardSettle(g, run);      // the contract's gold in the day books; the Company's gear mended (sim/steward.js)
   settleSite(g, run);
   if (!run.squadName){ lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
@@ -168,7 +170,7 @@ function settleSite(g, run){
     else RL.feed.push({day: dayNo(g), text: run.rival.kind === 'help' ? `Fought alongside ${q.name} in ${s.name}.` : `Raced ${q.name} through ${s.name}.`}); } }
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
   const u1 = urgentBonus(g, s.id, R.won), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); earn(g, extra, run.squadName ? 'squads' : 'contracts'); R.gold += extra; R.urgent = u1 > 1; }
-  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown'))*(run.renownShare == null ? 1 : run.renownShare)); RL.renown += rn; R.renown = rn;      // a squad's clears count a quarter
+  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown') + (run.squadName ? 0 : curioBoon(g, siteRegion(s)).renown))*(run.renownShare == null ? 1 : run.renownShare)); RL.renown += rn; R.renown = rn;      // a squad's clears count a quarter
   const lv = Object.entries(R.grow || {}).map(([n, q]) => [n, q.lv - ((run.guildStart && run.guildStart.party || []).find(p => p.name === n) || {lv: q.lv}).lv]).filter(([, d]) => d > 0);
   if (R.urgent) RL.feed.push({day: dayNo(g), text: `The urgent notice for ${s.name} is answered: half again the gold and renown.`, good: true});
   RL.feed.push({day: dayNo(g), text: R.won ? `${first ? 'First clear of' : 'Cleared'} ${s.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][s.grade]}): +${rn} renown.` : `The Company fell back from ${s.name} on floor ${R.floors}.`, good: R.won});

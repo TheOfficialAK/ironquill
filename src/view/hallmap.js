@@ -4,6 +4,7 @@
    level below; and the hall's staff at work (the smith at the anvil, the cook at the hearth, the priest at the altar,
    the scribe, the healer, the quartermaster, the gate wardens, the gardener). Daylight follows the hall clock.
    Cosmetic only: it reads the guild and never changes it, so it can use Math.random freely. */
+import { shelf } from '../sim/curios.js';
 import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
 import { buildHall } from '../sim/hallgrid.js';
@@ -207,6 +208,9 @@ export class HallMap {
     if (t('forge') >= 2) byWall('forge', 'grindstone', 0, 3); if (t('forge') >= 3) byWall('forge', 'firewood', 1, 4);
     if (t('tavern') >= 1) byWall('tavern', 'pot', 1, 5); if (t('tavern') >= 3) byWall('tavern', 'barrelstack', 2, 6);
     if (t('chapel') >= 2){ byWall('chapel', 'pot', 0, 7); byWall('chapel', 'pot', 0, 8); }
+    // the archive's cabinet of curiosities (iq-m5-042, sim/curios.js) against its back wall, between the bookcases, its
+    // shelves filling as the Company brings curios home
+    if (t('archive') >= 1){ const A = R.archive; for (let x = A.x + 2; x < A.x + A.w - 1; x++) if (put('curio_cabinet', x, A.y, this.cabN || 0)) break; }
     for (const [id, v] of [['archive', 3], ['maproom', 1], ['infirmary', 0]]) if (t(id) >= 2) byWall(id, 'pot', v, 9);
     // ---------------- the grounds (cosmetic: nothing here changes the sim)
     const box = (q, f) => { for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) f(x, y); };
@@ -373,7 +377,8 @@ export class HallMap {
   sync(g, away){
     this.g = g;
     this.tidy = hhFx(g).tidy;      // the household's gardeners keep the grounds tidy (sim/household.js)
-    const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank, Math.round(this.tidy*4)]);
+    this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
+    const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN]);
     if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.spots(); this.shots = []; for (const w of this.walkers.values()){ w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
     const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;

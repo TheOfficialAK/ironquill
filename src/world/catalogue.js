@@ -73,6 +73,11 @@ M('wall', 'hedge hedgetall wall_lo wall_post fence paling');
 M('decor', 'grave flowerbed topiary column strongbox counter oven breadrack dressform clothtable spapool hotspring longtable');
 M('furniture', 'weaponrack armourstand target dummy bannerpole ringrope anvil grindstone hitchrail');
 M('nature', 'oak birch willow poplar autumntree blossomtree fir yew fruittree');
+// the signatures' furniture (iq-m5-042): the night fish market's slabs, the eel weirs' traps and the weirs in the water,
+// the archive's cabinet of curiosities
+M('street', 'fishslab eeltrap'); M('water', 'weir', {water: true}); M('furniture', 'curio_cabinet');
+set('fishslab', {aff: ['fishhall', 'docks', 'market'], life: {trade: 'fish'}}); set('eeltrap', {aff: ['weirs', 'docks']}); set('weir', {aff: ['weirs'], low: false});
+set('curio_cabinet', {aff: ['archive'], solo: true, light: Object.assign({}, LIGHT.candle, {z: 44})});      // its candle lights the shelves
 // footprints (cells across x and y), and the variant from which a model is turned a quarter (its footprint swaps)
 for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['fountain_small', 2, 2], ['cross', 2, 2], ['buttercross', 4, 4], ['trough', 2, 1], ['gallows', 2, 3], ['monument', 2, 2],
   ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
@@ -153,7 +158,9 @@ C.gone = {id: 'gone', k: 'none', g: 'decor', b: 'soft'};
 /* ------------------------------------------------------------------ buildings (src/view/buildart.js, by use) */
 const USES = {home: [4, 4], inn: [8, 6], tavern: [7, 6], smithy: [6, 5], forge: [12, 9], arms: [11, 8], library: [10, 8], guild: [9, 8], stables: [7, 5], apothecary: [5, 5], jeweller: [5, 6],
   bathhouse: [9, 7], poorhouse: [8, 6], barracks: [9, 7], tradepost: [6, 5], armoury: [7, 7], spa: [10, 8], tailor: [5, 6], bakery: [6, 6], bank: [8, 7], market: [7, 6], longhouse: [15, 8],
-  shrine: [5, 5], temple: [11, 8], manor: [11, 8], store: [8, 7], castle: [11, 8], chapterhouse: [9, 8]};
+  shrine: [5, 5], temple: [11, 8], manor: [11, 8], store: [8, 7], castle: [11, 8], chapterhouse: [9, 8],
+  // the signatures' own buildings (iq-m5-042, sim/places.js BUILDINGS)
+  fishhall: [12, 8], weirs: [8, 6], taleroom: [8, 7], parlour: [7, 6], barn: [9, 7], fortune: [6, 5]};
 for (const [use, foot] of Object.entries(USES)) C['bld_' + use] = {id: 'bld_' + use, k: 'building', g: 'building', b: 'solid', art: use, foot, cond: true, season: true, aff: [use]};
 C.bld_chapterhouse.unused = 'a guild\'s chapter house in a city (the Treasury, iq-m5-035); placed through addWork';
 // a work site while something is built (src/world/works.js): its scaffolding and its dressed stone, in 3D
@@ -187,7 +194,7 @@ const FRONT = {
   weaponrack: [0, 'wall'], armourstand: [0, 'wall'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
   // set by their own pattern (a run of fence, the rows of graves, a table with its benches): drawn every way, turned by the caller
   hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
-  orecart: [0, 'free'], counter: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
+  orecart: [0, 'free'], counter: [0, 'free'], fishslab: [0, 'centre'], eeltrap: [0, 'wall'], curio_cabinet: [0, 'wall'], weir: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
   // the sprites drawn as a 3D model outdoors take their model's (as3d); mirrored sprites back onto a wall
   f_bench: [2, 'centre'], f_cart: [0, 'lane'], f_stall_r: [0, 'centre'], f_stall_g: [0, 'centre'], f_stall_b: [0, 'centre'], f_stall_y: [0, 'centre'], f_wagon: [0, 'lane'],
   f_bunk: [1, 'wall', 1], f_cot: [1, 'wall', 1], f_throne: [0, 'wall', 1], f_hearth: [0, 'wall', 1], f_stove: [0, 'wall', 1], f_altar: [0, 'wall', 1], f_screen: [0, 'wall', 1], f_apothecary: [0, 'wall', 1],

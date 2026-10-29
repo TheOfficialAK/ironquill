@@ -19,6 +19,7 @@ import { FAMILIES } from './monsters.js';
 import { makeItem, sellPrice, canUse, score, slotFor } from './items.js';
 import { cultThreat, shiftThreat } from './cult.js';
 import { fixLife } from './life.js';
+import { addRegard } from './places.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { goods } from './pack.js';
@@ -142,7 +143,7 @@ function cultRaids(g, D, r, day){
     const party = (T.party || []).filter(n => g.heroes[n]), hurt = r.pick(party);
     for (const n of party){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*.04)); }
     if (hurt && r() < .4) g.heroes[hurt].injuredUntil = Math.max(g.heroes[hurt].injuredUntil || 0, g.clock + r.int(6, 14)*HOUR);
-    g.realm.renown = (g.realm.renown || 0) + 20 + 10*P.size; rec.regard = Math.min(100, rec.regard + 12); shiftThreat(g, -5, `the Company drove the Cult out of ${P.name}`);
+    g.realm.renown = (g.realm.renown || 0) + 20 + 10*P.size; addRegard(rec, 12); shiftThreat(g, -5, `the Company drove the Cult out of ${P.name}`);
     D.raids.push({day, place: P.id, held: true});
     feed(g, `The Ashen Cult fell on ${P.name} in the night, and the Company was there: the cultists were driven off${hurt && g.heroes[hurt].injuredUntil > g.clock ? `, ${hurt} hurt in the fighting` : ''}. ${P.name} will not forget it.`, {good: true});
   } else {
