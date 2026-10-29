@@ -165,11 +165,11 @@ function roadAt(L, wc, wr, s){
 /* the slowly changing fields (broad patches, the green's hue, dry grass, drifts of flowers, tree shade, how near the
    walls) are worked out at the four corners of a cell and blended across it: the same at a shared corner, so they run
    on unbroken from cell to cell, and a cell costs four looks instead of one for each of its 256 pixels */
-const F_N1 = 0, F_N2 = 1, F_HUE = 2, F_DRY = 3, F_FP = 4, F_SH = 5, F_FC = 6, F_NEAR = 7, F_CORN = 8, F_MOSS = 9, F_STAIN = 10, F_TONE = 11, F_DIRT = 12, F_WAT = 13, F_JNT = 14, NF = 15;
+const F_N1 = 0, F_N2 = 1, F_HUE = 2, F_DRY = 3, F_FP = 4, F_SH = 5, F_FC = 6, F_NEAR = 7, F_CORN = 8, F_MOSS = 9, F_STAIN = 10, F_TONE = 11, F_DIRT = 12, F_WAT = 13, F_JNT = 14, F_RL = 15, NF = 16;
 const CF = new Float32Array(NF*4);
 let Q0 = 0, Q1 = 0, Q2 = 0, Q3 = 0;
 const L = f => CF[f*4]*Q0 + CF[f*4 + 1]*Q1 + CF[f*4 + 2]*Q2 + CF[f*4 + 3]*Q3;
-const GRASS_F = [F_N1, F_N2, F_HUE, F_DRY, F_FP, F_SH, F_FC], DIRT_F = [F_DIRT], STONE_F = [F_NEAR, F_CORN, F_MOSS, F_STAIN, F_TONE], WOOD_F = [F_NEAR, F_TONE, F_STAIN], COB_F = [F_TONE, F_JNT], WAT_F = [F_WAT];
+const GRASS_F = [F_N1, F_N2, F_HUE, F_DRY, F_FP, F_SH, F_FC, F_RL], DIRT_F = [F_DIRT, F_RL], STONE_F = [F_NEAR, F_CORN, F_MOSS, F_STAIN, F_TONE], WOOD_F = [F_NEAR, F_TONE, F_STAIN], COB_F = [F_TONE, F_JNT], WAT_F = [F_WAT];
 const NEEDS = [STONE_F, WOOD_F, WOOD_F, COB_F, GRASS_F, DIRT_F, WAT_F, WAT_F, DIRT_F];
 function cornerField(I, f, x, y){ const s = I.seed;
   switch (f){
@@ -188,7 +188,15 @@ function cornerField(I, f, x, y){ const s = I.seed;
     case F_DIRT: return vn(x*.35, y*.35, s + 21);
     case F_WAT: return vn(x*.4, y*.4, s + 95);
     case F_JNT: return vn(x*.5, y*.5, s + 83);
+    case F_RL: return relief(x, y, s);
   } return 0; }
+/* the lie of the land (depth everywhere, 30 Oct): soft ground rises and falls a little, lit from the upper left like
+   everything else: a slope facing the sun a touch lighter, one turned away and the hollows a touch darker. A gentle
+   swell over a few cells, worked out at the cells' corners like the other fields, so it costs next to nothing */
+export const RELIEF = {on: true};
+const hgt = (x, y, s) => vn(x*.11, y*.11, s + 130)*.65 + vn(x*.29, y*.29, s + 131)*.35;
+function relief(x, y, s){ const e = .5, sl = (hgt(x - e, y, s) - hgt(x + e, y, s)) + .3*(hgt(x, y - e, s) - hgt(x, y + e, s)), h = hgt(x, y, s);
+  return Math.max(-.08, Math.min(.07, sl*1.5 + (h - .5)*.1)); }
 const NEED = new Uint8Array(NF);
 function corners(I, c, r, list){ for (const f of list){ if (NEED[f]) continue; NEED[f] = 1; CF[f*4] = cornerField(I, f, c, r); CF[f*4 + 1] = cornerField(I, f, c + 1, r); CF[f*4 + 2] = cornerField(I, f, c, r + 1); CF[f*4 + 3] = cornerField(I, f, c + 1, r + 1); } }
 
@@ -348,6 +356,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       case M_WATER: col = water(I, wc, wr, X, Y, false); break;
       case M_FORD: col = water(I, wc, wr, X, Y, true); break;
       default: col = 0; }
+    if (RELIEF.on && (m === M_GRASS || m === M_SAND) && col) col = scale(col, 1 + L(F_RL));
     buf[y*w + x] = col; }
 }
 /* the painted ground of cells [c0, c0 + CH) x [r0, r0 + CH) of map d, as pixels of a w x h buffer whose (0, 0) is

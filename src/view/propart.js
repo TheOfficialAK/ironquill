@@ -14,6 +14,7 @@
 import { hashSeed } from '../sim/rng.js';
 import { footOf, modelOf } from '../world/catalogue.js';
 import { PixelLru } from '../gfx/lru.js';
+import { SHADE, blurA, shadeCanvas } from '../gfx/shade.js';
 
 const TW = 16, TH = 8, K = 19.6;                  // K: a tile's length in z pixels, so round things stay round
 const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -200,6 +201,7 @@ export function paintModel(md){
     const sx = px + .5 + OX, sy = py + .5 + OY, P = [K*sx/32 + t*D[0], -K*sx/32 + t*D[1], -sy + t*D[2]], n = [NX[i], NY[i], NZ[i]];
     if (m.glow){ const k = hh(px, py, 3); buf[i] = pack(...m.r[k < .3 ? 0 : k < .7 ? 1 : 2]); lvl[i] = 0; continue; }
     let f = shade(n); if (!s.noSelf && (n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2] < .05 || sun([P[0] + n[0]*.6, P[1] + n[1]*.6, P[2] + n[2]*.6]))) f *= .8;
+    if (SHADE.on && P[2] < 7 && n[2] < .6 && !s.noShadow) f *= .8 + .2*Math.max(0, P[2])/7;      // a darker foot, where it meets the ground
     let li = f > 1.03 ? 0 : f > .93 ? 1 : f > .8 ? 2 : f > .66 ? 3 : 4;
     const x = P[0]/K, y = P[1]/K, z = P[2];
     if (m.tex === 'flowers' && n[2] > .6 && hh(Math.floor(x*16), Math.floor(y*16), 11) < .42){ const c = FLOWERS[Math.floor(hh(Math.floor(x*16/2), Math.floor(y*16/2), 5)*FLOWERS.length)]; buf[i] = pack(c[0]*(li < 2 ? 1 : .82), c[1]*(li < 2 ? 1 : .82), c[2]*(li < 2 ? 1 : .82)); lvl[i] = li; continue; }
@@ -223,7 +225,22 @@ export function paintModel(md){
     if (best < -1e8) best = fw + fh - 2; strips.push({x: sx, y0, y1: y1 + 1, k: best + 1}); }
   // its shadow on the ground (drawn under everything that stands)
   let sh = null;
-  if (!md.noShadow){ const reach = hz/24 + .2, gx0 = -.1, gy0 = -.1, gx1 = fw + reach + .3, gy1 = fh + reach*.3 + .3;
+  if (!md.noShadow && SHADE.on){
+    /* depth everywhere (30 Oct): the sun's shadow from every part, soft at its edges, and the contact shadow (ambient
+       occlusion) where the thing meets the ground, darkest under what stands on it or hangs low over it */
+    const reach = hz/24 + .2, pad = .32, gx0 = -pad, gy0 = -pad, gx1 = fw + reach + pad + .2, gy1 = fh + reach*.3 + pad + .2;
+    const corners = [[gx0, gy0], [gx1, gy0], [gx0, gy1], [gx1, gy1]].map(([x, y]) => proj(x, y, 0));
+    const SX0 = Math.floor(Math.min(...corners.map(c => c[0]))), SX1 = Math.ceil(Math.max(...corners.map(c => c[0]))), SY0 = Math.floor(Math.min(...corners.map(c => c[1]))), SY1 = Math.ceil(Math.max(...corners.map(c => c[1])));
+    const sw = SX1 - SX0, shh = SY1 - SY0, SUNF = new Float32Array(sw*shh), AO = new Float32Array(sw*shh), UP = [0, 0, 1]; let any = false;
+    const low = S.filter(s2 => !s2.noShadow && s2.bb[2] < 14);
+    for (let py = 0; py < shh; py++) for (let px = 0; px < sw; px++){ const sx = px + .5 + SX0, sy = py + .5 + SY0, s = sy/8, x = (s + sx/16)/2, y = (s - sx/16)/2;
+      if (x < gx0 || y < gy0 || x > gx1 || y > gy1) continue; const i = py*sw + px;
+      const G = [x*K, y*K, .5]; for (const s2 of S){ if (s2.noShadow || s2.bb[5] <= 1 || !rayBox(s2.mb, G, LS)) continue; const H = hit(s2, G, LS); if (H && H[1] > 0 && H[0] < 1e8){ SUNF[i] = 1; any = true; break; } }
+      // how low the nearest thing overhead is: right on the ground darkest, fading out by 14 px up
+      let o = 0; for (const s2 of low){ if (x < s2.bb[0] - .02 || x > s2.bb[3] + .02 || y < s2.bb[1] - .02 || y > s2.bb[4] + .02) continue; const H = hit(s2, G, UP); if (H && H[1] > 0){ const z = Math.max(0, H[0] + .5); o = Math.max(o, 1 - z/14); if (o >= 1) break; } }
+      if (o > 0){ AO[i] = o; any = true; } }
+    if (any){ blurA(SUNF, sw, shh, 1, 2); blurA(AO, sw, shh, 2, 2); const c2 = shadeCanvas(SUNF, AO, sw, shh, .4, .62); if (c2) sh = {cv: c2, ox: SX0, oy: SY0}; } }
+  else if (!md.noShadow){ const reach = hz/24 + .2, gx0 = -.1, gy0 = -.1, gx1 = fw + reach + .3, gy1 = fh + reach*.3 + .3;
     const corners = [[gx0, gy0], [gx1, gy0], [gx0, gy1], [gx1, gy1]].map(([x, y]) => proj(x, y, 0));
     const SX0 = Math.floor(Math.min(...corners.map(c => c[0]))), SX1 = Math.ceil(Math.max(...corners.map(c => c[0]))), SY0 = Math.floor(Math.min(...corners.map(c => c[1]))), SY1 = Math.ceil(Math.max(...corners.map(c => c[1])));
     const sw = SX1 - SX0, shh = SY1 - SY0, sb = new Uint32Array(sw*shh); let any = false; const SC = pack(20, 16, 34, 64);

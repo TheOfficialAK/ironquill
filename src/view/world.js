@@ -8,7 +8,8 @@ import { spr, blit, glow, sprTint, META, atlas } from '../gfx/draw.js';
 import { PixelLru } from '../gfx/lru.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
-import { cachedNight, cachedEmber } from './buildart.js';
+import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
+import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
 import { drawMount, drawStanding } from './trophyart.js';
 import { drawSkillFx, drawLasting, animLife, SKILL_ANIM } from './skillfx.js';
 import { groundArt, art } from './propart.js';
@@ -259,10 +260,11 @@ export class WorldView {
         else if (t === TILE.WATER) spr(g, 'iwater', x, y);
         else if (t === TILE.STAIRS){ spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y); steps(g, x, y); }
       }
-      g.fillStyle = 'rgba(10,8,12,.35)';
-      for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
-        if (!isFloor(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1), 1, 3);
-        if (!isFloor(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1), 1, 3); }
+      // where the floor meets a back wall: the contact shade, deeper and fading out a few pixels (depth everywhere, 30 Oct)
+      for (const [band, a] of SHADE.on ? [[0, .34], [3, .16], [6, .07]] : [[0, .35]]){ g.fillStyle = `rgba(10,8,12,${a})`;
+        for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
+          if (!isFloor(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1) + band, 1, 3);
+          if (!isFloor(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1) + band, 1, 3); } }
       for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else spr(g, dc.type, x, y); } };      // g_*: ground painted by view/propart.js
     // the floor is baked once into chunks and stamped each frame (a big city redraws only what moved): in the hall, the
     // towns and the cities with their low things on the ground; in dungeons and scenes too now the ground is painted
@@ -277,6 +279,19 @@ export class WorldView {
         const L2 = d.low.filter(o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH && exp[o.y*d.W + o.x]).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v));
         L2.forEach((o, i) => { const B = arts[i], [sx, sy] = Sx(o.x, o.y); if (B.sh && (o.low || bakedShade(o, B))) q.drawImage(B.sh.cv, sx + B.sh.ox, sy + B.sh.oy); });
         L2.forEach((o, i) => { if (!o.low) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); };
+      /* outdoors, the walls' own shadows along the sun and a contact shadow at their foot, baked with the ground: a low
+         wall's short one, a standing wall's long one (the old seat's standing corner: d.stand from view/hallmap.js) */
+      const wallShade = (q, Sx, c0, r0, cw, chh) => { if (!homeB || !SHADE.on) return; const tW = performance.now(), WS = globalThis.__IQ_WALLSHADE; try { wallShade0(q, Sx, c0, r0, cw, chh); } finally { if (WS){ const ms = performance.now() - tW; WS.n++; WS.ms += ms; WS.max = Math.max(WS.max, ms); } } };      // tools: its time (set globalThis.__IQ_WALLSHADE = {n: 0, ms: 0, max: 0})
+      const wallShade0 = (q, Sx, c0, r0, cw, chh) => { const k = 2, fw = Math.ceil(cw/k), fh = Math.ceil(chh/k); let sun = null, ao = null;
+        const P2 = (u, v) => { const [x, y] = Sx(u, v); return [x/k, y/k]; };
+        for (let r = Math.max(0, r0 - 2); r < Math.min(d.H, r0 + CH); r++) for (let c = Math.max(0, c0 - 3); c < Math.min(d.W, c0 + CH); c++){ const i = r*d.W + c;
+          if (d.tiles[i] !== TILE.VOID || !exp[i]) continue; let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; } if (!near) continue;
+          const st = d.stand && d.stand.get(i), front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), hg = st || (front && !behind ? WALL : 8);
+          if (!sun){ sun = new Float32Array(fw*fh); ao = new Float32Array(fw*fh); }
+          const pts = []; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) pts.push(P2(c + u, r + v), P2(c + u + hg*SUN.x, r + v + hg*SUN.y));
+          fillPoly(sun, fw, fh, hull(pts), 1); const e = .2; fillPoly(ao, fw, fh, [[c - e, r - e], [c + 1 + e, r - e], [c + 1 + e, r + 1 + e], [c - e, r + 1 + e]].map(([u, v]) => P2(u, v)), 1); }
+        if (!sun) return; blurA(sun, fw, fh, 1, 2); blurA(ao, fw, fh, 2, 2); const sc = shadeCanvas(sun, ao, fw, fh, .4, .5); if (!sc) return;
+        q.save(); q.imageSmoothingEnabled = true; q.drawImage(sc, 0, 0, fw*k, fh*k); q.restore(); };
       for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
         const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40;
         if (u1 + ox < 0 || u0 + ox > W || v1 + oy < 0 || v0 + oy > H) continue;
@@ -297,6 +312,7 @@ export class WorldView {
           // the painted ground under the explored cells: their diamonds stamped, then the ground drawn into them
           if (G){ if (seen < all){ const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y); q.globalCompositeOperation = 'source-in'; } q.drawImage(G, 0, 0); q.globalCompositeOperation = 'source-over'; painted = true; }
           paintFloor(q, list, Sx, decals, painted);
+          wallShade(q, Sx, c0, r0, cw, chh);
           lowThings(q, Sx, c0, r0);
           // the same entry when its canvas is reused: a new entry made the cache let go of the old one, blanking this very canvas
           if (ck){ ck.seen = seen; ck.sig = sig; } else ck = {cv, seen, sig}; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, e => { e.cv.width = 0; e.cv.height = 0; }); }
@@ -308,9 +324,15 @@ export class WorldView {
     if (run.stageGround) for (const f of run.stageGround) f(g, now, HELP);      // a town's happening on the ground: flood water, soot, spilt slates
     // cities: the buildings stand closed (view/buildart.js); each throws a soft shadow to the lower right, away from the light
     const BL = run.buildings || null, hid = d.hide || null;
+    const ambS = (run.ambient || '').match(/\d+/g), sunK = ambS ? Math.max(.55, Math.min(1, (+ambS[0] + +ambS[1] + +ambS[2])/3/170)) : 1;      // by night the moon's shadow, fainter
     if (BL){ g.fillStyle = 'rgba(20,16,34,.2)';
       for (const b of BL){ if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y); g.drawImage(sh.cv, Math.round(tx + sh.ox), Math.round(ty + sh.oy)); } continue; }      // a thing drawn in 3D brings its own shadow
         if (b.B.scar){ const [tx, ty] = S(b.x, b.y), sc = b.B.scar; g.drawImage(sc.cv, Math.round(tx + sc.ox), Math.round(ty + sc.oy)); }      // a burned house: scorched ground, ash, fallen timbers, puddles
+        // its soft shadow along the sun and the contact shadow at its foot (view/buildart.js shadeOf; depth everywhere,
+        // 30 Oct), fading with the building when it opens
+        const SB = SHADE.on ? shadeOf(b.B) : null;
+        if (SB){ const [tx, ty] = S(b.x, b.y), X = tx + SB.ox, Y = ty + SB.oy, Wd = SB.cv.width*SB.k, Ht = SB.cv.height*SB.k; if (X > W || Y > H || X + Wd < 0 || Y + Ht < 0) continue;
+          const a0 = g.globalAlpha; g.globalAlpha = a0*sunK*(b.a == null ? 1 : Math.max(.25, b.a)); g.imageSmoothingEnabled = true; g.drawImage(SB.cv, Math.round(X), Math.round(Y), Wd, Ht); g.imageSmoothingEnabled = false; g.globalAlpha = a0; continue; }
         const s = Math.min(2.4, b.B.hz/24), w = b.B.w, h = b.B.h, pts = [[w, 0], [w + s, s*.3], [w + s, h + s*.3], [s*.45, h + s*.3], [0, h]].map(([u, v]) => S(b.x + u, b.y + v));
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); } }
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
@@ -344,7 +366,9 @@ export class WorldView {
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
       if (!front && !behind && !seenFloor(c + 1, r - 1) && !seenFloor(c - 1, r + 1)) continue;
       const hw = d.wk ? d.wk[r*d.W + c] : 0, tall = ['iw_', 'hw_', 'hwr_'][hw] || 'iw_', low = ['iws_', 'hws_', 'hwsr_'][hw] || 'iws_';   // crypt, dressed or weathered stone
-      if (front && !behind){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => spr(g, n, x, y - WALL), boxOf(n, x, y - WALL)); }
+      const st = d.stand && d.stand.get(r*d.W + c);      // the old seat's standing corner: tall, broken along its top (view/hallmap.js)
+      if (st){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (st >= WALL) return spr(g, n, x, y - WALL); g.save(); g.beginPath(); g.moveTo(x - 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y - 90); g.lineTo(x - 16, y - 90); g.closePath(); g.clip(); spr(g, n, x, y - st); g.restore(); }, boxOf(n, x, y - st)); }
+      else if (front && !behind){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => spr(g, n, x, y - WALL), boxOf(n, x, y - WALL)); }
       else add(c + r + 1, () => spr(g, low + ((c + r) % 2), x, y - 8));
     }
     // gates: iron bars standing on the gate cells until opened
@@ -430,7 +454,8 @@ export class WorldView {
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12;      // a shade on the road (sim/scene.js)
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
           const A = e.art(e._dir || 0, mv ? Math.floor(e.anim.walk*4) % 2 : 0); if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
-        spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
+        if (SHADE.on){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc), Math.max(2, Math.round(2.6*k*sc)), .55); if (cb) g.drawImage(cb, Math.round(x - cb.width/2 + 1), Math.round(y - cb.height/2)); }      // a soft contact shadow: they stand on the ground
+        else spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
         const moving = Math.hypot(e.x - e.px, e.y - e.py) > .002;
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;

@@ -208,7 +208,7 @@ export function buildCity(placeId, works){
   d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (!ls) continue; const q = {type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z, sched: ls.sched, o};
     if (ls.street && !o.in) q.street = true; d.olights.push(q); }
   // the things drawn in 3D where they stand outdoors, so a square never has the same thing drawn two ways (iq-m5-034)
-  const r3 = as3d(props, (x, y) => sky[at(x, y)] && !camp);
+  const r3 = as3d(props, (x, y) => sky[at(x, y)] && !camp, true);      // trees too (depth everywhere, 30 Oct)
   // where people stand: the floor cells of each building, the streets, the squares; how each closed building looks
   for (const b of bld){ b.cells = []; for (let y = b.iy; y < b.iy + b.ih; y++) for (let x = b.ix; x < b.ix + b.iw; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) b.cells.push([x + .5, y + .5]); }
     if (!b.open){ b.spec = makeSpec(b, P); b.key = P.id + ':' + b.x + ',' + b.y; b.out = (b.doors || []).map(([x, y, sx, sy]) => [x + sx + .5, y + sy + .5]).filter(([x, y]) => { const i = at(Math.floor(x), Math.floor(y)); return i >= 0 && tiles[i] === T.FLOOR && !block[i]; }); } }
@@ -1116,7 +1116,7 @@ export class CityMap {
   warmStep(ms){ if (this.ready) return true; const t0 = performance.now(); this.setWin();
     if (!this.warmList){ const L = this.L, todo = [], seen = new Set(), once = (o, fn) => { const k = o.type + ':' + (o.v | 0); if (!seen.has(k)){ seen.add(k); todo.push(fn); } };
       if (CITY.closed) for (const b of this.closed) if (this.inWin(b.x + b.w/2, b.y + b.h/2, 6)) todo.push(() => painted(b.key, b.spec));
-      for (const o of L.objs || []) if (this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) once(o, () => art(o.type, o.v));
+      for (const o of (L.objs || []).concat(L.r3 || [])) if (this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) once(o, () => art(o.type, o.v, null, o.season));
       for (const o of L.d.low || []) if (this.inWin(o.x, o.y, 4)) once(o, () => art(o.type, o.v));
       this.warmList = todo; this.warmI = 0; }
     while (this.warmI < this.warmList.length && performance.now() - t0 < ms) this.warmList[this.warmI++]();
@@ -1146,7 +1146,7 @@ export class CityMap {
       if (!near.includes(b)) b.painted = false; }
     // the things drawn in 3D: fountains, carts, crosses, hedges, graves, furniture (shown only while its building is open)
     for (const o of (L.objs || []).concat(L.r3 || [])){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) continue;
-      const cond = burnt && !burnt.renewed && burnt.objs.has(o) ? 'burned' : null, sea = !o.in ? season : null;
+      const cond = burnt && !burnt.renewed && burnt.objs.has(o) ? 'burned' : null, sea = !o.in ? o.season || season : null;
       if (!artReady(o.type, o.v, cond, sea) && performance.now() - t0 > budget + 3) continue;
       if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
       buildings.push({x: o.x, y: o.y, B: art(o.type, o.v, cond, sea), a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea}); }

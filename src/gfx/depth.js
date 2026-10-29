@@ -8,6 +8,7 @@
      (`weaponGlow`). Cosmetic only. */
 import { META, atlas } from './draw.js';
 import { PixelLru } from './lru.js';
+import { SHADE, sunPx, blurA, shadeCanvas } from './shade.js';
 
 export const DEPTH = {on: true};
 const WEAPON = /^(hw_(knight|ranger|mage|cleric)_|mw_|slash|arrow|fireball|heal|mote|spark|burst)/;
@@ -49,14 +50,25 @@ function build(n, m, flip, k){
   if (k === 'wall') for (let y = 0; y < h; y++){ const f = y / h; const b = f < .5 ? 0 : f < .68 ? -.07 : f < .84 ? -.14 : -.22; if (b) for (let x = 0; x < w; x++) if (op(x, y)) tint(x, y, b); }
   if (k === 'stone') for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ if (!op(x, y)) continue; if (!op(x, y - 1) || !op(x - 1, y - 1)) tint(x, y, .1); else if (!op(x, y + 1) || !op(x + 1, y + 1)) tint(x, y, -.12); }
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(out, w, h), 0, 0);
-  // the cast shadow: the silhouette laid on the ground to the lower right, every other pixel, from the feet
+  // the cast shadow: the silhouette laid on the ground to the lower right, soft, and (props) a contact shadow where it
+  // stands (src/gfx/shade.js; depth everywhere, 30 Oct)
   let sh = null;
+  if (SHADE.on && (CASTS.test(n) && h >= 14 || k === 'prop' && h >= 6)){ const P = 3, [kx, ky] = sunPx(1), sw = w + Math.ceil(h*kx) + 2*P + 2, shH = ay + Math.ceil(ay*ky) + 2*P + 3, N = sw*shH;
+    const sun = new Float32Array(N), ao = new Float32Array(N);
+    if (CASTS.test(n) && h >= 14) for (let y = 0; y <= Math.min(ay, h - 1); y++) for (let x = 0; x < w; x++){ if (!op(x, y)) continue; const hg = ay - y, X = Math.round(x + hg*kx) + P, Y = ay - 1 + Math.round(hg*ky) + P;
+      if (X >= 0 && Y >= 0 && X < sw && Y < shH) sun[Y*sw + X] = 1; }
+    if (k === 'prop'){ let x0 = 1e9, x1 = -1; for (let y = Math.max(0, ay - 3); y <= Math.min(h - 1, ay); y++) for (let x = 0; x < w; x++) if (op(x, y)){ if (x < x0) x0 = x; if (x > x1) x1 = x; }
+      if (x1 >= 0){ const rx = (x1 - x0 + 1)/2 + 1.5, ry = Math.max(1.6, rx*.42), cx = (x0 + x1 + 1)/2 + P + .8, cy = ay + P - .2;
+        for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++){ if (x < 0 || y < 0 || x >= sw || y >= shH) continue; const dx = (x + .5 - cx)/rx, dy = (y + .5 - cy)/ry, d = dx*dx + dy*dy; if (d < 1) ao[y*sw + x] = Math.max(ao[y*sw + x], 1 - d*.7); } } }
+    blurA(sun, sw, shH, 1, 2); blurA(ao, sw, shH, 1, 2);
+    sh = shadeCanvas(sun, ao, sw, shH, k === 'fig' ? .34 : .38, .55);
+    return {c, sh, sp: P, ax, ay}; }
   if (CASTS.test(n) && h >= 14){ const sw = w + Math.ceil(h*.5) + 2, shH = ay + Math.ceil(h*.24) + 3, s = document.createElement('canvas'); s.width = sw; s.height = shH;
     const q = s.getContext('2d'), mark = new Set(); q.fillStyle = 'rgba(8,6,14,.42)';
     for (let y = 0; y <= Math.min(ay, h - 1); y++) for (let x = 0; x < w; x++){ if (!op(x, y)) continue; const hg = ay - y, X = Math.round(x + hg*.48) + 1, Y = ay - 1 + Math.round(hg*.22);
       if (((X + Y) & 1) || X >= sw || Y >= shH || mark.has(X*1000 + Y)) continue; mark.add(X*1000 + Y); q.fillRect(X, Y, 1, 1); }
     sh = s; }
-  return {c, sh, ax, ay};
+  return {c, sh, sp: 0, ax, ay};
 }
 /* a legendary or ancestral weapon glows along its outline in its rarity's colour, gently pulsing */
 const RGL = {leg: '243,154,72', anc: '255,207,90', epi: '208,138,240'};

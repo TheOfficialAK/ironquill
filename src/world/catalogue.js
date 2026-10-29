@@ -106,6 +106,15 @@ for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'bench', 0], ['f
   ['f_hay', 'haystack', 0], ['f_sign', 'signpost', 0], ['f_woodpile', 'firewood', 0],
   ['f_stall_r', 'booth', 0], ['f_stall_g', 'booth', 1], ['f_stall_b', 'booth', 2], ['f_stall_y', 'booth', 3], ['f_barrels', 'barrelstack', 0, 3], ['f_kegs', 'barrelstack', 1], ['icrate', 'crate', 0, 3],
   ['f_sacks', 'sacks', 0, 3], ['f_washline', 'washline', 0, 2], ['f_bollard', 'bollard', 0, 2], ['f_orecart', 'orecart', 0], ['f_planter', 'planter', 0, 4], ['statue', 'statue_small', 0, 2], ['f_wagon', 'wagon', 0]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
+// depth everywhere (30 Oct, the user: "this should be done for all assets across all surfaces"): a town's and the hall's
+// trees drawn as flat sprites stand as the 3D trees of their kind (src/world/rules.js SPECIES: the oak for the broad
+// tree, the birch for the light one, the fir for the pines, snowy where the sprite was), a few variants from cell to
+// cell; the road scenes and the camps keep their sprite woods (their dense forest reads as one, each tree with its own
+// soft shadow and contact shadow, src/gfx/depth.js); saplings, dead and charred trees have no 3D kind and stay sprites
+for (const [id, m, vs] of [['f_tree', 'oak', [0, 1, 2]], ['f_oak', 'oak', [0, 1, 2]], ['f_tree2', 'birch', [0, 1]], ['f_birch', 'birch', [0, 1]], ['f_birch_snow', 'birch', [0, 1]],
+  ['f_autumn', 'autumntree', [0, 1, 2]], ['f_autumn2', 'autumntree', [1, 2]], ['f_poplar', 'poplar', [0]], ['f_pine', 'fir', [0, 2]], ['f_spruce', 'fir', [2]], ['f_pine_snow', 'fir', [1, 3]], ['f_willow', 'willow', [0, 1]]])
+  set(id, {as3d: [m, vs], tree3d: true, season3d: null});
+set('f_birch_snow', {season3d: 'winter'});
 // the dungeon's first 3D pieces (iq-m5-034): a crypt's pillars stand as dark stone columns (a broken one fallen in), its
 // anvils in 3D; the floor plan, what blocks and every fight are exactly as before (drawn so, not placed so)
 set('ipillar', {d3: ['column', 1]}); set('f_pillar_broken', {d3: ['column', 1, 'ruined']}); set('ianvil', {d3: ['anvil', 0]});
@@ -171,8 +180,10 @@ export const isBush = id => !!(C[id] && C[id].bush);
 export const isLow = id => !!(C[id] && C[id].low);
 export const stopsLight = id => !!(C[id] && C[id].opaque);
 /* the sprite things that stand outdoors drawn as their 3D model instead: marks each (p.r3) and returns the models to draw */
-export function as3d(props, outdoor){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.as3d || p.r3 === false) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!outdoor(x, y)) continue;
-  p.r3 = true; out.push({type: e.as3d[0], v: e.as3d[1] + (e.as3d[2] ? ((x*7 + y*13) >>> 0) % e.as3d[2] : 0), x, y, w: 1, h: 1, from: p}); } return out; }
+export function as3d(props, outdoor, trees){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.as3d || p.r3 === false || e.tree3d && !trees) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!outdoor(x, y)) continue;
+  p.r3 = true; const V = e.as3d[1], hv = ((x*7 + y*13) >>> 0), v = Array.isArray(V) ? V[hv % V.length] : V + (e.as3d[2] ? hv % e.as3d[2] : 0);
+  if (e.tree3d){ const [fw, fh] = footOf(e.as3d[0], v); out.push({type: e.as3d[0], v, x: x - (fw - 1)/2, y: y - (fh - 1)/2, w: fw, h: fh, from: p, tree: true, season: e.season3d || null}); continue; }      // a 2x2 crown centred on the sprite's cell
+  out.push({type: e.as3d[0], v, x, y, w: 1, h: 1, from: p}); } return out; }
 /* a dungeon floor's things drawn in 3D (d3): marks each (p.r3) and returns the models to draw, with their condition */
 export function dungeon3d(props){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;
   out.push({type: e.d3[0], v: e.d3[1], cond: e.d3[2] || null, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); } return out; }

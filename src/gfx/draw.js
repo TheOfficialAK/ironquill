@@ -16,7 +16,7 @@ function flipped(n){
 export function spr(g, n, x, y, flip, s){
   const m = META[n]; if (!m) return; const [sx, sy, w, h, ax, ay] = m; s = s || 1;
   // the deeper look: the sprite's lit copy and its cast shadow (src/gfx/depth.js); weapons and effects are drawn as they are
-  if (DEPTH.on){ const L = lit(n, !!flip); if (L){ const X = Math.round(x - L.ax*s), Y = Math.round(y - L.ay*s); if (L.sh) g.drawImage(L.sh, X, Y, L.sh.width*s, L.sh.height*s); g.drawImage(L.c, X, Y, w*s, h*s); return; } }
+  if (DEPTH.on){ const L = lit(n, !!flip); if (L){ const X = Math.round(x - L.ax*s), Y = Math.round(y - L.ay*s); if (L.sh) g.drawImage(L.sh, X - L.sp*s, Y - L.sp*s, L.sh.width*s, L.sh.height*s); g.drawImage(L.c, X, Y, w*s, h*s); return; } }
   if (flip) g.drawImage(flipped(n), 0, 0, w, h, Math.round(x - (w - 1 - ax)*s), Math.round(y - ay*s), w*s, h*s);
   else g.drawImage(atlas, sx, sy, w, h, Math.round(x - ax*s), Math.round(y - ay*s), w*s, h*s);
 }

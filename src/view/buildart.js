@@ -9,6 +9,7 @@
    (lit at night), its chimneys (smoke), its ridges (birds) and its ground shadow. Cosmetic only. */
 import { hashSeed } from '../sim/rng.js';
 import { PLACE_STYLE as STYLE, styleOf } from '../world/rules.js';
+import { SHADE, SUN, blurA, shadeCanvas, fillPoly, hull } from '../gfx/shade.js';
 
 export const SH = 30;                                        // a storey, in pixels (a townsman is about 30 tall)
 /* doors (30 Oct, the scale rules in src/world/rules.js SCALE): a man walks in under the lintel, a great door and a
@@ -201,7 +202,10 @@ export function paint(sp){
 
   // ---------------- wall stuff: what a pixel at u (along the wall, px) and z (up, px) on a wall is
   const baseTop = sp.kind === 'tent' ? 0 : sp.storeys >= 2 && sp.base !== sp.wall ? SH - 1 : 5;
-  const wallFn = (mat, f, u0, len, zTop, frame) => { const R = ramp(MAT[mat], f), T = ramp(MAT.timber, f), Bs = ramp(MAT[sp.base] || MAT[mat], f);
+  /* depth everywhere (30 Oct): a wall darkens towards its foot, where the ground's shade and the damp meet it */
+  const wallFn = (mat, f, u0, len, zTop, frame) => { const fn = wallFn0(mat, f, u0, len, zTop, frame); if (!SHADE.on) return fn;
+    return (u, z) => { const c = fn(u, z); if (z >= 10 || z < 1.2) return c; const k = .74 + .26*Math.pow(z/10, .75); return pack((c & 255)*k, ((c >> 8) & 255)*k, ((c >> 16) & 255)*k + (1 - k)*14); }; };
+  const wallFn0 = (mat, f, u0, len, zTop, frame) => { const R = ramp(MAT[mat], f), T = ramp(MAT.timber, f), Bs = ramp(MAT[sp.base] || MAT[mat], f);
     return (u, z) => {
       SUB = 2; if (z < 1.2 && sp.kind !== 'tent') return Bs[4];
       if (sp.soot && z < 10 && hh(u | 0, z | 0, sd) < .25*(1 - z/10)) return R[4];
@@ -747,7 +751,21 @@ export function paint(sp){
   for (const wv of wins) if (wv.stained){ const pts = wv.side === 'A' ? [P(wv.a0, wv.plane, wv.z0), P(wv.a1, wv.plane, wv.z0 + wv.ht)] : [P(wv.plane, h - wv.a0, wv.z0), P(wv.plane, h - wv.a1, wv.z0 + wv.ht)];
     const x0 = Math.min(pts[0][0], pts[1][0]), x1 = Math.max(pts[0][0], pts[1][0]), y0 = Math.min(pts[0][1], pts[1][1]), y1 = Math.max(pts[0][1], pts[1][1]); winRects.push([Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0), 1]); }
   const rid = ridges.map(([x0, y0, z0, x1, y1, z1]) => [...P(x0, y0, z0), ...P(x1, y1, z1)]);
-  return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, glass, winRects, chim, ridges: rid, px: CW*CH + (scar ? scar.cv.width*scar.cv.height : 0), w, h, hz, rise, burn, scar};
+  /* what throws the building's shadow (depth everywhere, 30 Oct): its body to the eaves, the roof's ridge or apex, its
+     towers; points in tiles with their height in px (shadeOf lays them on the ground along the sun) */
+  const sv = []; { const tent = sp.kind === 'tent', Zr = hz + rise, ox = tent ? .05 : .16, Ze = hz - (tent ? 0 : 3), F = [[0, 0], [w, 0], [0, h], [w, h]], body = F.map(([x, y]) => [x, y, 0]).concat(F.map(([x, y]) => [x, y, zt]));
+    if (!RAISE){ body.push(...[[-ox, -ox], [w + ox, -ox], [-ox, h + ox], [w + ox, h + ox]].map(([x, y]) => [x, y, Ze]));
+      if (sp.roof === 'crenel') body.push(...F.map(([x, y]) => [x, y, hz + 6]));
+      else if (sp.roof === 'pyramid') body.push([w/2, h/2, Zr]);
+      else if (sp.roof === 'hip'){ const r = Math.min(w, h)/2; if (w >= h) body.push([r, h/2, Zr], [w - r, h/2, Zr]); else body.push([w/2, r, Zr], [w/2, h - r, Zr]); }
+      else if (sp.ridge === 'x') body.push([-ox, h/2, Zr], [w + ox, h/2, Zr]); else body.push([w/2, -ox, Zr], [w/2, h + ox, Zr]); }
+    sv.push(body);
+    const tower = (x0, y0, x1, y1, tz, cap) => { const T = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]; sv.push(T.map(([x, y]) => [x, y, 0]).concat(T.map(([x, y]) => [x, y, tz]), [[(x0 + x1)/2, (y0 + y1)/2, tz + cap]])); };
+    if (sp.towers && !RAISE){ const s = Math.min(3, Math.max(2, Math.floor(Math.min(w, h)/4))), tz = hz + 34; for (const [x0, y0] of [[0, 0], [w - s, 0], [0, h - s], [w - s, h - s]]) tower(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, tz, 30); }
+    if (sp.tower && !RAISE){ const s = sp.tower === 'bell' ? 1.6 : Math.min(3.2, Math.max(2.4, Math.min(w, h)*.32)), x0 = sp.tower === 'pyramid' ? w - s - .3 : .3, y0 = sp.tower === 'pyramid' ? .3 : h - s;
+      const tz = sp.tower === 'spire' ? hz + rise + 34 : sp.tower === 'pyramid' ? hz + rise + 24 : hz + rise + 8; tower(x0, y0, x0 + s, y0 + s, tz, sp.tower === 'spire' ? 64 : sp.tower === 'pyramid' ? 26 : 14); }
+    if (sp.cupola && !RAISE) tower(w/2 - .7, h/2 - .7, w/2 + .7, h/2 + .7, Zr + 17, 12); }
+  return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, glass, winRects, chim, ridges: rid, px: CW*CH + (scar ? scar.cv.width*scar.cv.height : 0), w, h, hz, rise, burn, scar, sv};
 }
 
 /* ------------------------------------------------------------------ fire damage (iq-m5-035) */
@@ -871,3 +889,20 @@ export function painted(key, sp){
 }
 export function cachedNight(B){ if (!B.night){ B.night = nightLayer(B); PX += B.px; } return B.night; }
 export const isPainted = key => CACHE.has(key);
+
+/* ------------------------------------------------------------------ the building's shadow on the ground */
+/* depth everywhere (30 Oct, the user: "very painted on and no sense of depth"): each building's own soft shadow, cast
+   along the sun (src/gfx/shade.js SUN) from its body, roof and towers, and a contact shadow along its foot where the
+   walls meet the ground; laid at half size (it is soft) and kept with the building's painting.
+   Returns {cv, ox, oy, k}: drawn at the footprint's top corner + (ox, oy), scaled up k times */
+let SID = 0;
+export function shadeOf(B){ if (B._shade !== undefined) return B._shade; B._shade = null; if (!B.sv || typeof document === 'undefined') return null;
+  const k = 2, gp = ([x, y, z]) => { const gx = x + z*SUN.x, gy = y + z*SUN.y; return [(gx - gy)*TW, (gx + gy)*TH]; };
+  const hulls = B.sv.map(v => hull(v.map(gp))), w = B.w, h = B.h, e = .2, foot = [[-e, -e], [w + e, -e], [w + e, h + e], [-e, h + e]].map(([x, y]) => gp([x, y, 0]));
+  let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9; for (const H of hulls.concat([foot])) for (const [x, y] of H){ if (x < X0) X0 = x; if (y < Y0) Y0 = y; if (x > X1) X1 = x; if (y > Y1) Y1 = y; }
+  const pad = 8; X0 = Math.floor(X0) - pad; Y0 = Math.floor(Y0) - pad; X1 = Math.ceil(X1) + pad; Y1 = Math.ceil(Y1) + pad;
+  const fw = Math.ceil((X1 - X0)/k), fh = Math.ceil((Y1 - Y0)/k), sun = new Float32Array(fw*fh), ao = new Float32Array(fw*fh), at = H => H.map(([x, y]) => [(x - X0)/k, (y - Y0)/k]);
+  for (const H of hulls) fillPoly(sun, fw, fh, at(H), 1);
+  fillPoly(ao, fw, fh, at(foot), 1);
+  blurA(sun, fw, fh, 2, 2); blurA(ao, fw, fh, 2, 2);
+  const cv = shadeCanvas(sun, ao, fw, fh, .36, .58); B._shade = cv ? {cv, ox: X0, oy: Y0, k, id: ++SID} : null; return B._shade; }

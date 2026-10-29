@@ -213,7 +213,9 @@ export async function hooks({quick} = {}){
 // awning or a roof, a doorway's lintel). Doors on the buildings (view/buildart.js DOOR) are held to DOORWAY; a place's
 // centrepiece grows with the place (village well < town cross < port fountain < capital's grand fountain). Outdoors in a
 // town nothing is left drawn as an old flat sprite where a 3D one exists for its kind (the user's point 1).
-const FLAT_OK = /^(f_(tree|tree2|pine|pine_snow|spruce|birch|birch_snow|oak|poplar|autumn|autumn2|sapling|charred|deadtree|willow|stump|log|rocks?|rock_snow|rock_moss|reeds|tallgrass|shrooms|bracken|bush|bush_berry|bush_flower|deadbush|fern|weeds|weeds2|flowers|rubble|bucket|bedroll|boat|ship|cookfire|minehead|standard|gold|bones|skulls|web|cityflag|fountain)|boulder|campfire|brazier|a_.*)$/;
+// (depth everywhere, 30 Oct: the towns' trees stand in 3D now, src/world/catalogue.js tree3d; a sapling, a dead and a
+// charred tree have no 3D kind)
+const FLAT_OK = /^(f_(sapling|charred|deadtree|stump|log|rocks?|rock_snow|rock_moss|reeds|tallgrass|shrooms|bracken|bush|bush_berry|bush_flower|deadbush|fern|weeds|weeds2|flowers|rubble|bucket|bedroll|boat|ship|cookfire|minehead|standard|gold|bones|skulls|web|cityflag|fountain)|boulder|campfire|brazier|a_.*)$/;
 export async function scale(){
   const out = [], PA = await imp('src/view/propart.js'), R = await imp('src/world/rules.js'), B = await imp('src/view/buildart.js'), C = await imp('src/world/catalogue.js');
   for (const id of Object.keys(PA.MODELS)){ const bad = new Map();
