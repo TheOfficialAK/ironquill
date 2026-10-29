@@ -9,8 +9,12 @@ The single list to resume from. `CLAUDE.md` holds the standing rules and the cod
 3. **Treasury I done (iq-m5-045, 31 Oct):** W1 town works, W2 rebuilding Cult-burned places, C1 master commissions, C2 scar care, H2 chapter houses, K3 the Highmoor auction, F1 the Ironquill Games, P2 the crusade fund; every engine's pass (`tools/police/treasury.mjs`, continuity, the UI audit, `tools/treasuryshots.cjs`, `tools/treasurybal.mjs`). Details in `docs/m5-living.md`. Open choices for the user (conservative calls made, listed there and below): a squad based at a chapter house (deferred), bridges (left for W4), full town walls (a gatehouse stands for them), the bouts settled as summaries, the auction from rank C, relic lots about one week in eight, the Steward strictly by its Purse (under Build gold still piles up late until Treasury II's Build sinks come).
 
 ## Next, in the agreed order
-4. **Treasury II (iq-m5-046):** W3 found a village, W4 roads/bridges/waystations, C3 famous trainers, C4 heroes' wishes, C5 squires, H1 new wings, H3 estates, H4 livery and decor, P1 patron of a house, K1 scholars and cartographers, K4 trade ventures, F2 monuments.
+4. **Treasury II (iq-m5-046), in progress (a helper writing the spec sections and building it, 31 Oct):** W3 found a village, W4 roads/bridges/waystations, C3 famous trainers, C4 heroes' wishes, C5 squires, H1 new wings, H3 estates, H4 livery and decor, P1 patron of a house, K1 scholars and cartographers, K4 trade ventures, F2 monuments.
 5. **The rest of the place ideas** (`docs/m5-places-ideas.json`, 49 after the first batch) plus many more special buildings and things heroes can do in town (adult places tasteful and off-screen); local names for heroes; proposals to the user for sign-off before building.
+
+## Awaiting the user
+- Treasury I's open choices (sent 31 Oct): squads at chapter houses; gatehouse for walls; a hall for a district; Games as summaries; auction from rank C, a relic about one week in eight, rivals bid a fifth of their gold; Build still piles gold late; a rebuilt town gives a recruit; chapter houses always open; the prices.
+- Small things noticed: DELVE lit in the bottom bar while the cabinet is open; "Tap the rank for more" on the Guild card.
 
 ## Still open from earlier rounds
 - Dungeon puzzles solved by skills and stats, and sprawling non-linear dungeons (round 2 sign-off).
