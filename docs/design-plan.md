@@ -1,6 +1,6 @@
 # Ironquill — Design Plan
 
-_Exported from the Docs artifact https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr on 27 Oct 2026 (rev 82, with the 27 Oct M4 and world-design decisions; later revisions add the 28 Oct decisions, up to rev 110 with the 30 Oct decisions). The artifact is the live version._
+_Exported from the Docs artifact https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr on 27 Oct 2026 (rev 82, with the 27 Oct M4 and world-design decisions; later revisions add the 28 Oct decisions, up to rev 111 with the 30 Oct decisions). The artifact is the live version._
 
 2026-10-24 · @Alastair
 
@@ -608,6 +608,9 @@ Alastair confirmed these on 24 Oct 2026.
 | The Company together | The Company is a family and comes and goes together. At the hall it waits until every member is fit and home (stand-ins only fill empty seats). In the field the lightly wounded stay with it; a gravely wounded member goes to the nearest healers (a temple town, a forward camp or the hall) by road, coach or boat, mends there, then travels back to wherever the Company is (30 Oct). |
 | Depth everywhere | Every asset on every surface (the hall, towns, scenes, dungeons, the realm) has real depth: cast shadows, contact shadows at the base, light and shade, relief; never painted on (30 Oct). |
 | Decisions and surprises | Time stops while a decision card waits for the player. Skills from books, tomes and deeds stay hidden on the hero page until learned. The hero page is one page, with a brief popup for details (30 Oct). |
+| Expansive cities | The capital and the larger cities are larger than you'd think: districts, several squares, grand avenues and landmarks that inspire awe; streets of realistic width by rank in every town and village (no cramped one-cell alleys) (30 Oct). |
+| The household and the pack | The Guild Quarter's household of helpers (novices, porters, cooks, clerks, couriers, scouts, healers' aides, apprentices, grooms, gardeners, chapter stewards) with small, capped effects and wages in the ledger; the Company carries a pack, so what it buys or finds away travels home with it (30 Oct). |
+| More to do in every place | Every place has its own things to do and its own buildings (first batch: place first, standing in every town, the Cabinet of Curiosities, six signatures, three scenes, local legends; then 49 more and many more special buildings), all autonomous and gently moving the hero, the guild or the story; no feast calendar until M6's seasons; the Steward may steer to feasts and says what each is for; curios travel in the pack (30 Oct). |
 | Story | Five acts leading into an endless endgame of Rifts, raids, world bosses and seasons (25 Oct). |
 | Monsters | Built from parts by a monster builder so encounters don't repeat (25 Oct). |
 | Movement | Live, free-moving roguelike action, not tile-based; tiles are only how the world is drawn (25 Oct). |
