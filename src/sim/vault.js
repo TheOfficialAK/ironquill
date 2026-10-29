@@ -55,7 +55,7 @@ const trophyOf = (s, day) => ({site: s.id, name: `${BOSS_NAME[GRADES[s.grade].fi
    in trophy chests (shown as a count) until a better spot opens. A stolen trophy leaves an empty hook with a tag while
    it can still be won back. Pure: the hall view (view/hallmap.js) places what this returns. */
 export const TROPHY_SHOW = [{mounts: 3, peds: 0, centre: false, rack: true}, {mounts: 6, peds: 0, centre: false}, {mounts: 12, peds: 2, centre: false}, {mounts: 20, peds: 4, centre: true}];
-export const trophyLook = t => t.named ? 'fam:' + (t.fam || 'beast') : t.site && siteById(t.site) ? GRADES[siteById(t.site).grade].final : 'gravecaller';
+export const trophyLook = t => t.look ? t.look : t.named ? 'fam:' + (t.fam || 'beast') : t.site && siteById(t.site) ? GRADES[siteById(t.site).grade].final : 'gravecaller';
 export function trophyDisplay(g){
   fixVault(g); const tier = Math.min(3, (g.rooms || {}).trophy || 0), S = TROPHY_SHOW[tier], all = g.trophies.slice();
   const fame = x => (x.grade || 1)*10 + (x.named ? 4 : 0) + (GRADES[x.grade] && GRADES[x.grade].deathmark ? 2 : 0);

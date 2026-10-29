@@ -62,6 +62,9 @@ const rider = look => (g, x, y, e, now, H) => H.spr(g, look, x, y - 9, e.facing 
 const holdBell = (g, x, y, e, now) => { const sw = Math.round(Math.sin(now*12)*1.5), hx = x + e.facing*5 + sw, hy = y - 22; g.fillStyle = '#5a3a20'; g.fillRect(x + e.facing*5, hy - 4, 1, 4); g.fillStyle = '#d8a83a'; g.fillRect(hx - 2, hy, 5, 3); g.fillRect(hx - 1, hy - 1, 3, 1); g.fillStyle = '#fff2a8'; g.fillRect(hx - 1, hy, 1, 1); g.fillStyle = '#6a4c14'; g.fillRect(hx, hy + 3, 1, 1); };
 const holdNet = (g, x, y, e, now) => { const hx = x + e.facing*5, hy = y - 14 + Math.round(Math.sin(now*3 + x)*1); g.fillStyle = '#7a5a30'; g.fillRect(hx, hy - 8, 1, 10); g.strokeStyle = 'rgba(200,180,140,.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(hx + e.facing*2, hy - 9, 3, 2, 0, 0, 7); g.stroke(); };
 const holdSheaf = (g, x, y, e) => { const hx = x + e.facing*4, hy = y - 22; g.fillStyle = '#c8a44e'; g.fillRect(hx - 1, hy, 3, 9); g.fillStyle = '#f4dc8a'; g.fillRect(hx - 2, hy - 2, 5, 3); g.fillStyle = '#b83a3a'; g.fillRect(hx - 1, hy + 4, 3, 1); };
+/* a hunter's spear (shaft and point) and a miner's pick over the shoulder (iq-m5-043) */
+const holdSpear = (g, x, y, e) => { const hx = x + e.facing*4; g.fillStyle = '#7a5a30'; g.fillRect(hx, y - 40, 1, 32); g.fillStyle = '#c8ccd8'; g.fillRect(hx - 1, y - 44, 3, 4); g.fillRect(hx, y - 46, 1, 2); };
+const holdPick = (g, x, y, e) => { const hx = x - e.facing*3, hy = y - 24; g.fillStyle = '#7a5a30'; g.fillRect(hx, hy, 1, 12); g.fillStyle = '#8a8e9a'; g.fillRect(hx - 3, hy - 1, 7, 2); g.fillStyle = '#5a5e6a'; g.fillRect(hx - 3, hy, 1, 1); g.fillRect(hx + 3, hy, 1, 1); };
 const bearOnLead = (g, x, y, e) => { g.fillStyle = '#5a3a20'; g.fillRect(x - e.facing*4, y - 12, 1, 1); };
 
 /* a tongue of flame, pixel by pixel: wide and bright at the root, red at the tip, swaying (s: its size) */
@@ -641,6 +644,37 @@ const CROWD = {
     ws.forEach((w, i) => { const p = S.near(d[0] + ux*(1.2 + i*.9), d[1] + uy*(1.2 + i*.9), 1, true); if (p) S.go(w, p[0], p[1], 1); w.look = d.slice(); A.crowd.push(w); });
     A.talk = [[() => f, ['Cross my palm with silver.', 'I see a door. Three doors.', 'Someone falls. Someone lifts them.', 'The cards do not lie, dear.', 'Your hand is cold.'], 3], [() => pick(A.crowd), ['Is she any good?', 'She told my sister true.', 'I am next.'], 1]];
     A.lights.push({x: ins[0], y: ins[1], z: 12, r: 22, c: '200,150,255', a: .5, flick: .4}); A.centre = d.slice(); },
+  // ---- part 2 (iq-m5-043): played at their buildings while the places' own scenes are on (the scenes themselves are
+  // watched on their own maps): the shift bell at the pithead, the Long Hunt mustering at the lodge and riding out by the
+  // gate, the crowd gathering at the tiltyard for a bout, and the crowning
+  seam(S, A, g, x, y){ const d = doorOf(A) || [x, y]; A.focus = d.slice(); A.miners = [];
+    const cap = S.spawn(A, 'tf_miner', S.entry(d[0], d[1], 'shop'), {extra: true}); cap.exit = cap.x != null ? [cap.x, cap.y] : d.slice(); cap.hold = holdBell; A.lead = cap; A.waitFor = cap; const cp = S.near(d[0] + .6, d[1] + .6, 1, true) || d; S.go(cap, cp[0], cp[1], 1.3);
+    for (let i = 0; i < 3; i++){ const m = S.spawn(A, i === 1 ? 'tf_man_d' : 'tf_miner', S.entry(d[0], d[1], 'shop'), {extra: true}); m.exit = d.slice(); m.hold = i === 1 ? holdLantern : holdPick; const p = S.near(d[0] + (i - 1)*1.1, d[1] + 1.6, 1, true) || d; S.go(m, p[0], p[1], 1.2); A.miners.push(m); }
+    gather(S, A, 4, d[0] + .5, d[1] + 1.6, 2.2, FRONT); A.crowd.push(...A.miners);
+    A.talk = [[() => cap, ['Shift\'s up! Down we go!', 'Lamps lit? Picks? Good.', 'Mind the cage, it sticks.', 'The seam is close. I can smell it.'], 2], [() => pick(A.miners), ['Bring us back a geode!', 'Another day in the dark.', 'Who\'s down with the guild today?', 'Mind the third prop.'], 2], [() => pick(A.crowd.filter(w => !A.miners.includes(w))), ['Good luck down there!', 'Come back up, mind.', 'Black as a crow, the lot of you.'], 1]];
+    A.tick = () => { if (!cap.lift && S.there(cap, .8)){ cap.lift = 3; cap.facing = 1; } }; A.centre = d.slice(); A.ready = true; },
+  longhunt(S, A, g, x, y){ const d = doorOf(A) || [x, y], gate = S.c.L.gate.slice(); A.focus = d.slice();
+    const mk = (look, o) => { const w = S.spawn(A, look, d.slice(), Object.assign({extra: true}, o || {})); w.exit = gate.slice(); return w; };
+    A.jarl = mk('tf_noble_m'); A.jarl.hold = holdBanner(['#3a5aa8', '#e8e2f2']); A.waitFor = A.jarl; A.hunters = [mk('tf_man_b'), mk('tf_man_d'), mk('tf_man_b')]; A.hunters.forEach(h => { h.hold = holdSpear; });
+    A.dogs = [mk('a_dog', {animal: 'dog'}), mk('a_dog', {animal: 'dog'})]; A.horse = mk('a_horse_c', {animal: 'horse'}); A.horse.small = false;
+    const at = (k, dx, dy) => S.near(d[0] + dx, d[1] + dy, 1, true) || d;
+    S.go(A.jarl, ...at(0, .5, 1.2), 1.2); A.hunters.forEach((h, i) => S.go(h, ...at(i, -1 + i, 2.2), 1.2)); A.dogs.forEach((w, i) => S.go(w, ...at(i, -1.5 + i*3, 2.8), 1.6)); S.go(A.horse, ...at(0, 2, 1.5), 1);
+    gather(S, A, 6, d[0] + .5, d[1] + 2, 3, FRONT);
+    A.talk = [[() => A.jarl, ['To the white! To the Frostspine!', 'Horns! Sound the horns!', 'The beast is in the high corrie.', 'Ride with me, Ironquill!'], 2], [() => pick(A.hunters), ['Spears up!', 'Fresh snow. Good tracking.', 'The dogs have the scent.', 'Wrap up warm, southerners.'], 2], [() => pick(A.crowd), ['Bring it home!', 'Good hunting!', 'Mind the ice on the pass!'], 1]];
+    S.script(A, lines(S, A, g, [[22, () => { S.say(A.jarl, 'Ride out!'); for (const w of [A.jarl, ...A.hunters, ...A.dogs, A.horse]) S.go(w, gate[0] + (rnd() - .5), gate[1] + (rnd() - .5), 1.5); A.talk = [[() => pick(A.crowd), ['There they go.', 'Good hunting!', 'Back by dark, I hope.'], 1]]; }], [30, () => { A.over = true; for (const w of [...A.all]) S.release(A, w); }]]));
+    A.centre = d.slice(); A.ready = false; },
+  lists(S, A, g, x, y){ const d = doorOf(A) || [x, y], ins = inside(S, A.b) || d; A.focus = ins.slice();
+    A.hd = S.spawn(A, 'tf_noble_m', S.entry(d[0], d[1], 'shop'), {extra: true}); A.hd.exit = d.slice(); A.hd.hold = holdBanner(['#c8402e', '#f2c55e']); A.waitFor = A.hd; S.go(A.hd, ...(S.near(d[0] + .6, d[1] + .8, 1, true) || d), 1.3);
+    gather(S, A, 9, d[0] + .5, d[1] + 1.8, 2.6, FRONT);
+    A.talk = [[() => A.hd, ['A bout of the King\'s Lists! Within, within!', 'Places on the board are at stake!', 'Make way for the challenger!', 'Two silver for the stands!'], 2], [() => pick(A.crowd), ['Who is fighting?', 'The guild\'s one, I hear.', 'My money\'s on the knight.', 'Let us in, let us in!', 'Huzzah!'], 2]];
+    A.tick = () => { if (!A.hd.lift && S.there(A.hd, .8)){ A.hd.lift = 3; A.hd.facing = 1; } }; A.centre = d.slice(); A.ready = true; },
+  crowning(S, A, g, x, y){ const d = doorOf(A) || [x, y], from = S.entry(d[0], d[1], 'shop'); A.focus = d.slice();
+    A.hd = S.spawn(A, 'tf_noble_m', from.slice(), {extra: true}); A.h2 = S.spawn(A, 'tf_noble_f', from.slice(), {extra: true}); A.tr = S.spawn(A, 'tf_guard', from.slice(), {extra: true}); A.tr2 = S.spawn(A, 'tf_guard_b', from.slice(), {extra: true});
+    for (const w of [A.hd, A.h2, A.tr, A.tr2]) w.exit = from.slice(); A.hd.hold = holdBanner(['#c8402e', '#f2c55e']); A.h2.hold = holdBanner(['#3a5aa8', '#f2e8d0']); A.tr.banner = ['#c8402e', '#f2c55e']; A.tr2.banner = ['#c8402e', '#f2c55e']; A.waitFor = A.hd;
+    S.go(A.hd, ...(S.near(d[0] - .6, d[1] + .9, 1, true) || d), 1.2); S.go(A.h2, ...(S.near(d[0] + .9, d[1] + .9, 1, true) || d), 1.2); S.go(A.tr, ...(S.near(d[0] - 1.6, d[1] + .4, 1, true) || d), 1.2); S.go(A.tr2, ...(S.near(d[0] + 1.8, d[1] + .4, 1, true) || d), 1.2);
+    gather(S, A, 12, d[0] + .3, d[1] + 2.2, 3.2, FRONT);
+    A.talk = [[() => pick([A.hd, A.h2]), ['Hear the heralds of the King\'s Lists!', 'In third place...', 'In second place...', 'And first! Champion of the Lists!', 'The laurels! Bring the laurels!'], 2], [() => pick(A.crowd), ['Long live the Champion!', 'Huzzah!', 'I said they would!', 'Look at the laurels!', 'Next year, my lad.'], 3]];
+    A.tick = () => { if (!A.hd.lift && S.there(A.hd, .8)){ A.hd.lift = 3; A.hd.facing = 1; } }; A.centre = d.slice(); A.ready = true; },
   standing(S, A, g, x, y){ const c = S.c; A.focus = [x, y]; const cr = S.spawn(A, 'tf_merchant', S.entry(x, y, 'shop'), {extra: true}); cr.exit = S.entry(x, y, 'shop'); cr.hold = holdBell; A.lead = cr; A.waitFor = cr; S.go(cr, x, y, 1.3);
     gather(S, A, 9, x, y, 2.3, FRONT); const msg = chunks(A.q.text || 'Hear ye! The guild!', 34);
     A.talk = [[() => cr, ['Hear ye! Hear ye!'].concat(msg.slice(0, 3)), 3], [() => pick(A.crowd), ['Hurrah for the guild!', 'About time too.', 'They pulled my boy out of the river.', 'Three cheers!', 'Well, I never.'], 2]];

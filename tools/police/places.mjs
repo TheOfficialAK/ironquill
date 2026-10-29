@@ -1,4 +1,10 @@
-// Checks for iq-m5-042: more to do in every place (docs/m5-places-spec.md, first batch, part 1).
+// Checks for iq-m5-042 and iq-m5-043: more to do in every place (docs/m5-places-spec.md, the first batch).
+//   scenes (iq-m5-043) the three scenes to watch and the local legends: every branch the code can pick has its beats,
+//          every foe they send exists and fights, every great beast and trophy has its look, every legend its place,
+//          endings and tip, the keepsakes their curios, no legend counted; the maps (gallery, hunt, lists) built with
+//          every spot their beats walk to, reachable from the way in; played for weeks: the seam breaks through, the
+//          hunt rides out when its feast is on, a bout once a stay, the legends heard and looked into, nobody left behind
+//          by a Company that sets out, wounds only of hours
 //   data   every curio has its tip, a known icon shape and a place it can be found by an activity that exists; every
 //          set its tip; every signature its tip, its building (a closed building's look and sign in view/buildart.js, a
 //          catalogue entry, its own tip) and its activity; every feast its tip and a set piece staged in the town; the
@@ -16,14 +22,14 @@ export async function data(){
   const out = [], CU = await imp('src/sim/curios.js'), PL = await imp('src/sim/places.js'), TI = await imp('src/view/tips.js'), CA = await imp('src/view/curioart.js'), LI = await imp('src/sim/life.js');
   const W = await imp('src/sim/world.js'), EV = await imp('src/sim/events.js'), HP = await imp('src/sim/happen.js'), CT = await imp('src/world/catalogue.js'), BA = await imp('src/view/buildart.js'), TS = await imp('src/view/townstage.js');
   const acts = new Set(LI.ACTIVITIES.map(a => a.id)), at = 'src/sim/curios.js';
-  const n = Object.keys(CU.CURIOS).length; if (n < 55 || n > 70) out.push(F('warn', 'curios', `${n} curios: the spec asks for about 60.`, at));
+  const n = Object.values(CU.CURIOS).filter(c => !CU.SETS[c.set].open).length; if (n < 55 || n > 70) out.push(F('warn', 'curios', `${n} curios: the spec asks for about 60.`, at));
   for (const c of Object.values(CU.CURIOS)){
     if (!TI.tipOf('curio:' + c.id)) out.push(F('error', 'curios', `The curio ${c.name} has no tip.`, 'src/view/placetips.js'));
     if (!CA.CURIO_SHAPES.includes(c.shape)) out.push(F('error', 'curios', `The curio ${c.name} has no icon (shape "${c.shape}").`, 'src/view/curioart.js'));
     if (!CU.SETS[c.set]) out.push(F('error', 'curios', `The curio ${c.name} belongs to no set.`, at));
     for (const a of c.src) if (!acts.has(a)) out.push(F('error', 'curios', `The curio ${c.name} is found by "${a}", which is not an activity.`, at));
     const where = c.where.replace(/^village:/, ''); if (!['fair', '*'].includes(where) && !W.placeById(where)) out.push(F('error', 'curios', `The curio ${c.name} is found in "${where}", which is not a place.`, at));
-    if (!['fair', '*'].includes(where)){ const P = W.placeById(where), own = PL.ownOf(P); if (P && !c.src.some(a => own.includes(a))) out.push(F('warn', 'curios', `The curio ${c.name} is found only by things that are not ${P.name}'s own.`, at)); }
+    if (!['fair', '*'].includes(where) && !CU.SETS[c.set].open){ const P = W.placeById(where), own = PL.ownOf(P); if (P && !c.src.some(a => own.includes(a))) out.push(F('warn', 'curios', `The curio ${c.name} is found only by things that are not ${P.name}'s own.`, at)); }
     for (const s of [c.name, c.what]) if (/\.\.\.|…/.test(s)) out.push(F('error', 'text', `"${s}" is cut short with dots.`, at)); }
   for (const k of Object.keys(CU.SETS)) if (!TI.tipOf('curioset:' + k)) out.push(F('error', 'curios', `The set ${k} has no tip.`, 'src/view/placetips.js'));
   for (const k of ['cabinet', 'curios', 'pstanding', 'feasts', 'feasts:on', 'feasts:off', 'fortune']) if (!TI.tipOf(k)) out.push(F('error', 'tooltips', `No tip for "${k}".`, 'src/view/placetips.js'));
@@ -77,5 +83,79 @@ export async function sim({stays = 10} = {}){
       g.realm.trip = {phase: 'out', kind: 'move', party}; LI.lifeHour(g); for (let k = 0; k < (2 + i % 3)*24; k++){ g.clock += R.HOUR; g.realm.lastHour++; LI.lifeHour(g); } }
     const sh = mine/Math.max(1, tot); if (sh < .17 || sh > .33) out.push(F('warn', 'place first', `${P.name}: ${Math.round(sh*100)}% of a stay on its own things (the target is 20 to 30%).`, 'src/sim/places.js PLACE_TUNE', 'Tune its home weight or reserved block; measure with node tools/lifetest.mjs.'));
     else out.push(F('info', 'place first', `${P.name}: ${Math.round(sh*100)}% of a stay on its own things.`, 'tools/lifetest.mjs')); }
+  return out;
+}
+
+/* ------------------------------------------------------------------ the places' own scenes and the local legends (iq-m5-043) */
+export async function scenes(){
+  const out = [], SC = await imp('src/sim/scene.js'), PS = await imp('src/sim/placescenes.js'), LG = await imp('src/sim/legends.js'), RN = await imp('src/sim/run.js'), CU = await imp('src/sim/curios.js');
+  const TI = await imp('src/view/tips.js'), W = await imp('src/sim/world.js'), TA = await imp('src/view/trophyart.js'), SK = await imp('src/sim/skills.js'), LI = await imp('src/sim/life.js'), PL = await imp('src/sim/places.js');
+  const at = 'src/sim/scene.js', party = [['Brann', 'knight'], ['Sefa', 'cleric'], ['Wren', 'ranger'], ['Odrin', 'mage']].map(([name, cls]) => ({name, cls, lv: 20, traits: []}));
+  const play = (id, branch, foes, map, land) => { const S = SC.SCENES[id]; const run = RN.resolveScene({seed: 31 + id.length, id, map: map || S.map, land: land || S.land, level: 20, party, branch, grade: 3, foes, npcs: S.npcs ? S.npcs({branch}) : [], vars: Object.assign({hero: 'Brann', dest: 'Cinderhold'}, S.vars || {})}); return run; };
+  // every branch the sim can pick has its beats
+  for (const b of ['shift', 'prop', ...PS.PS_TUNE.seam.kinds.map(k => k[0])]) if (!SC.SCENES.seam.beats[b]) out.push(F('error', 'scenes', `The deep seam can come to "${b}", which its scene has no beats for.`, at));
+  for (const b of ['find', 'relic', 'way', 'beast', 'hoax', 'stranger']) if (!SC.SCENES.legend.beats[b]) out.push(F('error', 'scenes', `A legend can turn out "${b}", which its scene has no beats for.`, at));
+  for (const id of SC.PLACE_SCENES) if (!SC.SCENES[id] || !SC.SCENES[id].place) out.push(F('error', 'scenes', `The place's own scene "${id}" is missing or not marked as a place's.`, at));
+  // every foe they send exists and fights to an end; a beast at bay is a beast of the builder at its own size
+  for (const kind of [...PS.SEAM_FOES, ...PS.PS_TUNE.hunt.beasts, ...Object.values(LG.REGION_BEAST), 'champion']){ const id = PS.PS_TUNE.hunt.beasts.includes(kind) ? 'longhunt' : kind === 'champion' ? 'lists' : LG.REGION_BEAST && Object.values(LG.REGION_BEAST).includes(kind) ? 'legend' : 'seam';
+    const branch = id === 'seam' ? 'breach' : id === 'legend' ? 'beast' : null, run = play(id, branch, [{kind, n: id === 'seam' ? 3 : 1, at: id === 'seam' ? null : 'set', name: kind === 'champion' ? 'Ser Aldric of the Palace' : null}]);
+    if (!run.result.fought) out.push(F('error', 'scenes', `The foe "${kind}" (${id}) never appears: sim/run.js SCENE_FOE does not know it.`, 'src/sim/run.js'));
+    else if (run.result.time >= 170) out.push(F('warn', 'scenes', `The ${id} scene against "${kind}" ran to its time limit.`, 'src/sim/run.js'));
+    if (run.heroes.some(h => h.dead)) out.push(F('error', 'scenes', `A hero died in the ${id} scene (nobody dies in a place's scene).`, at)); }
+  for (const b of PS.PS_TUNE.hunt.beasts){ if (!PS.BEAST_NAME[b]) out.push(F('error', 'scenes', `The great beast "${b}" has no name.`, 'src/sim/placescenes.js')); if (!TA.TROPHY_LOOKS.includes(PS.BEAST_LOOK[b])) out.push(F('error', 'trophies', `The great beast "${b}" has no trophy look.`, 'src/view/trophyart.js')); }
+  if (!TA.TROPHY_LOOKS.includes('laurel')) out.push(F('error', 'trophies', 'The Champion\'s Laurel has no look.', 'src/view/trophyart.js'));
+  // the deed: crowned Champion counts as the named-monster deed
+  { const h = {cls: 'knight', lv: 60, rare: {deeds: {champion: 3}}}; if (!SK.rareMet(h, 'k_crown', null) && !Object.keys(SK.RARE.knight).some(id => SK.rareMet(h, id, null))) out.push(F('error', 'skills', 'Crowned Champion of the King\'s Lists opens no legendary skill (the spec: it counts as a deed).', 'src/sim/skills.js')); }
+  // the legends: a place, three endings, a tip for each state, a keepsake for each curio; one or two in every lasting place
+  for (const q of Object.values(LG.LEGENDS)){ const w = `src/sim/legends.js (${q.id})`;
+    if (!W.placeById(q.place)) out.push(F('error', 'legends', `The legend ${q.name} belongs to "${q.place}", which is not a place.`, w));
+    if (!['curio', 'relic', 'way', 'beast'].includes(q.kind)) out.push(F('error', 'legends', `The legend ${q.name} gives "${q.kind}" when true, which nothing knows how to give.`, w));
+    if (q.kind === 'curio' && !CU.CURIOS[LG.keepsakeOf(q)]) out.push(F('error', 'legends', `The legend ${q.name} gives a keepsake that is not a curio.`, w));
+    if (q.how === 'road' && !q.map) out.push(F('error', 'legends', `The legend ${q.name} is looked into out in the country but has no map.`, w));
+    if (!['night', 'search', 'road'].includes(q.how)) out.push(F('error', 'legends', `The legend ${q.name} is looked into by "${q.how}".`, w));
+    for (const k of ['true', 'hoax', 'stranger']){ const t = q.text[k]; if (!t) out.push(F('error', 'legends', `The legend ${q.name} has no ending for "${k}".`, w)); else { if (/\.\.\.|…/.test(t)) out.push(F('error', 'text', `"${t.slice(0, 40)}" is cut short with dots.`, w)); for (const m of t.matchAll(/\{(\w+)\}/g)) if (!['hero', 'site'].includes(m[1])) out.push(F('error', 'legends', `The legend ${q.name} uses {${m[1]}}, which nothing fills.`, w)); } } }
+  for (const P of W.PLACES.filter(p => !p.dyn)){ const n = LG.legendsOf(P, 1).length; if (n < 1 || n > 2) out.push(F('warn', 'legends', `${P.name} has ${n} legends (the spec: one or two per place).`, 'src/sim/legends.js')); }
+  { const P = {id: 'dyn_test', name: 'Hob\'s Fair', kind: 'fair', region: 'heartland', dyn: 'fair', services: []}; const L = LG.legendsOf(P, 7); if (L.length !== 1 || /\{place\}/.test(JSON.stringify(L))) out.push(F('error', 'legends', 'A new place does not get a legend of its own, or its name is left as {place}.', 'src/sim/legends.js')); }
+  for (const k of ['heard', 'looking', 'true', 'hoax', 'stranger', 'gone']) if (!TI.tipOf('legend:' + k)) out.push(F('error', 'tooltips', `No tip for a legend that is ${k}.`, 'src/view/placetips.js'));
+  for (const k of ['legends', 'seamMeter', 'kingsLists', 'longHunt', 'hiddenWay', 'champLaurel', 'curioset:legends']) if (!TI.tipOf(k)) out.push(F('error', 'tooltips', `No tip for "${k}".`, 'src/view/placetips.js'));
+  // the journal never counts: a legend's line has no number in it but a day
+  { const g = {realm: {seed: 3}, life: {legends: {}}}; for (const q of Object.values(LG.LEGENDS)) for (const st of ['heard', 'looking', 'true', 'hoax', 'stranger']){ const t = LG.legendLine(g, q, {state: st, where: q.place, got: 'A keepsake for the archive.'}); if (/\b\d+\b/.test(t) || /\bof \d|\bleft\b/.test(t)) out.push(F('error', 'journal', `A legend's line in the journal counts: "${t.slice(0, 60)}".`, 'src/sim/legends.js')); } }
+  // the activities: each scene has one, and each sits in its building or out of town
+  for (const [id, svc] of [['seam', 'pithead'], ['longhunt', 'lodge'], ['lists', 'tiltyard'], ['crowning', 'tiltyard'], ['legend', null]]){ const a = LI.ACTIVITIES.find(x => x.id === id); if (!a) out.push(F('error', 'signatures', `No activity "${id}".`, 'src/sim/life.js')); else if (a.at !== svc) out.push(F('error', 'signatures', `The activity "${id}" is set in "${a.at}", not ${svc || 'the streets'}.`, 'src/sim/life.js')); }
+  for (const k of ['longhunt', 'crowning']) if (!PL.FEASTS[k]) out.push(F('error', 'feasts', `The feast "${k}" is missing: it would never come round.`, 'src/sim/places.js'));
+  return out;
+}
+/* the scenes' maps: every spot their beats walk to is on open ground the Company can reach from where it comes in */
+export async function sceneMaps(){
+  const out = [], SC = await imp('src/sim/scene.js'), PA = await imp('src/sim/path.js'), { T } = await imp('src/sim/dungeon.js');
+  for (const [map, land] of [['gallery', {terrain: 'ash', region: 'cinder'}], ['gallery', {terrain: 'ash', region: 'cinder', open: true}], ['hunt', {terrain: 'peaks', region: 'frostspine'}], ['lists', {terrain: 'farm', region: 'heartland'}]]) for (const seed of [1, 7, 23]){
+    const d = SC.buildArea(seed, map, land), st = d.spots.start, at = `src/sim/scene.js (${map}${land.open ? ', broken through' : ''})`;
+    for (const [k, p] of Object.entries(d.spots)){ if (k === 'cover' || k === 'seats' || !Array.isArray(p) || Array.isArray(p[0])) continue; const i = Math.floor(p[1])*d.W + Math.floor(p[0]);
+      if (i < 0 || i >= d.W*d.H || d.tiles[i] !== T.FLOOR){ out.push(F('error', 'scenes', `The ${map} map's spot "${k}" is not on open ground.`, at)); continue; }
+      if (!PA.findPath(d, st[0], st[1], p[0], p[1])) out.push(F('error', 'scenes', `The ${map} map's spot "${k}" cannot be reached from the way in.`, at)); }
+    if (map === 'gallery' && !(d.olights || []).length) out.push(F('warn', 'scenes', 'The deep seam\'s gallery has no lamps: it would be pitch dark.', at)); }
+  return out;
+}
+/* played for weeks: the seam breaks through, the hunt rides when its feast is on, one bout a stay, the legends heard and
+   looked into, the Company never sets out with someone still down the seam or out on the hunt, wounds only of hours */
+export async function simScenes({stays = 10} = {}){
+  const out = [], G = await imp('src/sim/guild.js'), LI = await imp('src/sim/life.js'), W = await imp('src/sim/world.js'), R = await imp('src/sim/realm.js'), IT = await imp('src/sim/items.js'), RN = await imp('src/sim/rng.js'), PL = await imp('src/sim/places.js'), TR = await imp('src/sim/trip.js');
+  for (const pid of ['cinderhold', 'hrimgard', 'highmoor', 'reedmarsh', 'coldwater']){ const P = W.placeById(pid);
+    const g = G.newGuild(); g.realm.seed = 41; g.realm.rank = 'D'; g.rooms = {maproom: 3, tavern: 1}; R.chart(g); const r = RN.rng(41);
+    for (const h of Object.values(g.heroes)){ h.lv = 30; h.gear = {}; for (const s of IT.SLOTS) if (s !== 'ring2') h.gear[s] = IT.makeItem(r, 30, 0, 'rar', {slot: s}); }
+    g.gold = 1600; g.clock = 9*R.HOUR; g.realm.lastHour = 9; let bouts = 0, stayN = 0, maxW = 0, left = 0;
+    for (let i = 0; i < stays; i++){ const party = Object.keys(g.heroes).slice(0, 4), hours = 2.5 + W.stayHours(P.id) + (pid === 'hrimgard' ? 40 : 0); g.realm.trip = {phase: 'home', place: P.id, party, readyAt: g.clock + hours*R.HOUR}; stayN++; const b0 = ((g.realm.lists || {}).log || []).length;
+      for (let k = 0; k < Math.ceil(hours) || (k < 60 && TR.sceneHold(g, g.realm.trip)); k++){ g.clock += R.HOUR; g.realm.lastHour++; LI.lifeHour(g); for (const h of Object.values(g.heroes)) if (h.injuredUntil > g.clock) maxW = Math.max(maxW, (h.injuredUntil - g.clock)/R.HOUR); }      // the Company waits as sim/trip.js makes it
+      const S = g.life.scene; if (S && S.o && S.names.some(n => g.life.acts[n] && g.life.acts[n].id === S.act && g.life.acts[n].until > g.realm.lastHour)) left++;
+      bouts = Math.max(bouts, ((g.realm.lists || {}).log || []).length - b0);
+      g.realm.trip = {phase: 'out', kind: 'move', party}; LI.lifeHour(g); for (let k = 0; k < (2 + i % 3)*24; k++){ g.clock += R.HOUR; g.realm.lastHour++; LI.lifeHour(g); } }
+    const L = g.life, heard = Object.values(L.legends || {}).filter(x => x.place === pid), done = heard.filter(x => !['heard', 'looking'].includes(x.state)).length;
+    if (pid === 'cinderhold'){ const S = (g.realm.seam || {}).cinderhold; if (!S || !S.marks) out.push(F('warn', 'deep seam', `${stays} stays in Cinderhold and the deep seam never broke through.`, 'src/sim/placescenes.js PS_TUNE.seam')); else out.push(F('info', 'deep seam', `${stays} stays in Cinderhold: ${S.shifts} shifts, ${S.marks} breakthroughs (${S.finds.map(f => f.k).join(', ')}).`, 'src/sim/placescenes.js')); }
+    if (pid === 'hrimgard'){ const Hn = g.realm.hunt || {}; if (!Hn.n) out.push(F('warn', 'long hunt', `${stays} long stays in Hrimgard and the Company never rode the Long Hunt.`, 'src/sim/places.js FEASTS.longhunt')); else out.push(F('info', 'long hunt', `Hrimgard: the Long Hunt ridden ${Hn.n} times, the beast brought down ${Hn.won}.`, 'src/sim/placescenes.js')); }
+    if (pid === 'highmoor'){ if (bouts > 1) out.push(F('error', 'kings lists', `A stay in Highmoor saw ${bouts} bouts of the King's Lists (one a visit).`, 'src/sim/life.js listsOk')); const lg = (g.realm.lists || {}).log || []; if (!lg.length) out.push(F('warn', 'kings lists', `${stays} stays in Highmoor and no bout of the King's Lists.`, 'src/sim/life.js')); else out.push(F('info', 'kings lists', `Highmoor: ${lg.length} bouts in ${stays} stays, ${lg.filter(q => q.won).length} won.`, 'src/sim/placescenes.js')); }
+    if (!heard.length) out.push(F('warn', 'legends', `${stays} stays in ${P.name} and the Company never heard its legend.`, 'src/sim/life.js beginStay'));
+    else out.push(F('info', 'legends', `${P.name}: ${heard.length > 1 ? 'its legends' : 'its legend'} heard; ${done ? 'looked into' : 'not looked into yet'}.`, 'src/sim/legends.js'));
+    if (left) out.push(F('error', 'continuity', `In ${P.name} the Company set out ${left} time${left > 1 ? 's' : ''} with someone still in a scene (down the seam, out on the hunt).`, 'src/sim/trip.js'));
+    if (maxW > 8) out.push(F('warn', 'hard but fair', `In ${P.name} a hero came out of a place's scene with a wound of ${Math.round(maxW)} hours (a few hours at most).`, 'src/sim/placescenes.js woundOf')); }
   return out;
 }

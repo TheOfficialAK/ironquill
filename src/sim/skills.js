@@ -115,7 +115,7 @@ export const RARE = {
   }
 };
 export const TIER_WORD = {M: 'Mastery', L: 'Legendary', A: 'Ascended'};
-export const DEED_WORD = {named: 'slay a named monster with the Company', deathmark: 'win a Deathmark battle', bestiary: 'complete a chapter of the Bestiary',
+export const DEED_WORD = {named: 'slay a named monster with the Company, or be crowned Champion of the King\'s Lists', deathmark: 'win a Deathmark battle', bestiary: 'complete a chapter of the Bestiary',
   'relic:crown': 'the Crown of the Low Kings on a podium in the hall', 'relic:mirror': 'the Sunless Mirror on a podium in the hall', 'relic:ember': 'the Ember of the Ashgate on a podium in the hall', 'relic:lantern': 'Saint Orra\'s Lantern on a podium in the hall'};
 export const MAX_RANK = 5, SLOTS_EQUIPPED = 4;
 /* rank 2 of a level skill comes at the level it used to before round 2 moved the skills earlier, so ranks still mark the
@@ -139,6 +139,7 @@ export function rareMet(h, id, g){
   if (lv < S.lv) return false; const d = S.deed || '';
   if (d.startsWith('relic:')) return (R.relics || []).includes(d.slice(6));
   if (d === 'bestiary') return !!R.bestiary || !!(R.deeds || {}).bestiary;
+  if (d === 'named') return !!(R.deeds || {}).named || !!(R.deeds || {}).champion;      // crowned Champion of the King's Lists counts as the deed (iq-m5-043)
   return !!(R.deeds || {})[d];
 }
 /* what a hero knows: every skill of their level, and the book skills they have read; with each one's rank; then the

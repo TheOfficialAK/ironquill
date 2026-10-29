@@ -21,10 +21,10 @@ import { hashSeed } from './rng.js';
 /* ------------------------------------------------------------------ place first: each place's own things to do */
 export const OWN = {
   town: ['yarns', 'talltales', 'quay'],
-  highmoor: ['study', 'lore', 'noble', 'gardens', 'feast', 'play', 'song', 'tourney', 'duel', 'wager', 'race', 'arena', 'tailor', 'counting', 'almsgiving'],
+  highmoor: ['study', 'lore', 'noble', 'gardens', 'feast', 'play', 'song', 'tourney', 'duel', 'wager', 'race', 'arena', 'tailor', 'counting', 'almsgiving', 'lists', 'crowning'],
   saltmere: ['docks', 'boat', 'smugglers', 'tattoo', 'fishing', 'nightmarket'],
-  cinderhold: ['masterwork', 'mine', 'jeweller', 'slaghills'],
-  hrimgard: ['longhouse', 'hunt', 'feast', 'furs'],
+  cinderhold: ['masterwork', 'mine', 'jeweller', 'slaghills', 'seam'],
+  hrimgard: ['longhouse', 'hunt', 'feast', 'furs', 'longhunt', 'lodge'],
   reedmarsh: ['boat', 'fishing', 'weirs', 'eelrun'],
   millbrook: ['notables', 'mill'],
   thornby: ['coaching', 'stables'],
@@ -40,7 +40,7 @@ export function ownOf(P){ if (!P) return []; return [...new Set([...(OWN[P.id] |
 export const PLACE_TUNE = {on: true, home: 1.6, block: 3,
   // the weight by place, measured (tools/lifetest.mjs) so each lands in the 20 to 30% band: a capital has a dozen things
   // of its own and needs little help; a village one or two, and its stay is short and mostly asleep
-  homeOf: {highmoor: 1, coldwater: 1, hrimgard: 1.1, cinderhold: 1.25, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.9, gullhaven: 1.8},
+  homeOf: {highmoor: 1, coldwater: 1, hrimgard: 1.1, cinderhold: 1.1, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.9, gullhaven: 1.8},
   blockOf: {village: 2, highmoor: 8, coldwater: 4, hrimgard: 4}};
 
 /* ------------------------------------------------------------------ the signatures and their buildings */
@@ -62,7 +62,17 @@ export const SIGS = {
     forWhat: 'Spirits and bonds, the village\'s thanks, and the village\'s own corn dolly for the cabinet.'},
   'fair-fortune': {name: 'The fortune-teller\'s tent', kind: 'fair', bld: 'fortune',
     what: 'A fortune-teller reads a hero\'s palm and warns them of the next contract in plain words.',
-    forWhat: 'The reading comes true more often than not and helps a little; a gloomy one worries the hero.'}};
+    forWhat: 'The reading comes true more often than not and helps a little; a gloomy one worries the hero.'},
+  // part 2 (iq-m5-043): three scenes to watch, each on a small map of its own (sim/scene.js) with the combat engine
+  'ch-deep-seam': {name: 'The deep seam', place: 'cinderhold', bld: 'pithead', scene: true,
+    what: 'Heroes take shifts down Cinderhold\'s deep seam with the mine captain, and the town\'s seam meter fills shift by shift.',
+    forWhat: 'At each mark the miners break through: an ore pocket, a geode, or an old tunnel into a site nearby; now and then into something that bites.'},
+  'hg-long-hunt': {name: 'The Long Hunt', place: 'hrimgard', bld: 'lodge', scene: true,
+    what: 'Every festival month the jarl leads a hunt into the Frostspine for a great beast, and the Company rides with the hold\'s hunters.',
+    forWhat: 'A trophy for the hall, the Bestiary, the hold\'s thanks and House Morrandt\'s regard; the pelt goes to the furriers.'},
+  'hm-kings-lists': {name: 'The King\'s Lists', place: 'highmoor', bld: 'tiltyard', scene: true,
+    what: 'The capital keeps a table of sixteen champions. Each visit a hero may fight the one a place above in the tiltyard.',
+    forWhat: 'Experience, pride and a little renown; each festival month the top three are crowned, and first place brings the Champion\'s Laurel.'}};
 /* the buildings: a use for the towns' closed buildings (view/buildart.js USE), its name and its tip */
 export const BUILDINGS = {
   fishhall: {name: 'The night fish market', sig: 'sm-night-market', what: 'A long market hall of grey stone on the quays, open-fronted under its awnings, with ice-houses at its back.', forWhat: 'Opens from the small hours while the Company is in Saltmere: the night fish market.'},
@@ -70,7 +80,10 @@ export const BUILDINGS = {
   taleroom: {name: 'The Drowned Lantern\'s tale room', sig: 'gw-tall-tales', what: 'The long room behind the Drowned Lantern, with a bench to stand on and a lantern hung over it.', forWhat: 'Yarns every evening; each week the tale night, where the best tale wins the house\'s round.'},
   parlour: {name: 'The travellers\' parlour', sig: 'mb-notables', what: 'The inn\'s parlour on the Highmoor road, a fire, a settle and whoever came in off the coach.', forWhat: 'Each night someone worth meeting: an offer, a book, a house\'s ear, a rumour, or a fraud.'},
   barn: {name: 'The harvest barn', sig: 'vil-harvest-home', what: 'A village\'s great timber barn on the green, where the harvest is stored and the supper held.', forWhat: 'Shut most of the year; at Harvest Home the Company works the last field and stays for supper.'},
-  fortune: {name: 'The fortune-teller\'s tent', sig: 'fair-fortune', what: 'A striped tent with a painted eye over the flap and a lamp inside.', forWhat: 'Each hero may have their palm read once a fair.'}};
+  fortune: {name: 'The fortune-teller\'s tent', sig: 'fair-fortune', what: 'A striped tent with a painted eye over the flap and a lamp inside.', forWhat: 'Each hero may have their palm read once a fair.'},
+  pithead: {name: 'The deep seam\'s pithead', sig: 'ch-deep-seam', what: 'The winding house over the deep shaft, its great wheel turning in the headframe beside it and the ore tubs on their rails.', forWhat: 'The Company takes its shifts down the seam from here, with the mine captain.'},
+  lodge: {name: 'The hunt lodge', sig: 'hg-long-hunt', what: 'The hold\'s hunt lodge of black logs, antlers over the door, spears and pelts racked along its walls.', forWhat: 'The Long Hunt musters here at dawn and rides back to it with the beast, or without.'},
+  tiltyard: {name: 'The King\'s tiltyard', sig: 'hm-kings-lists', what: 'The walled tiltyard of the capital with its tilt barrier, its stands and the heralds\' great board of champions.', forWhat: 'A hero fights a bout of the King\'s Lists here each visit; the crowning is held here each festival month.'}};
 /* the signature buildings a place has, beside its services */
 export function sigBuildings(P){ if (!P) return []; const out = [];
   for (const S of Object.values(SIGS)) if (S.place ? S.place === P.id : S.kind === P.kind) out.push(S.bld);
@@ -86,7 +99,12 @@ export const FEASTS = {
   harvest: {sig: 'vil-harvest-home', name: 'Harvest Home', at: P => P.kind === 'village', from: 13, len: 10, cycle: (seed, id) => 56 + hashSeed('harvestcycle', seed, id) % 29,
     for: 'the village cuts its last sheaf and holds supper in the harvest barn: spirits, the village\'s thanks and its corn dolly for the cabinet'},
   talltales: {sig: 'gw-tall-tales', name: 'the tale night at the Drowned Lantern', at: P => P.id === 'town', from: 19, len: 5, cycle: () => 7,
-    for: 'heroes tell their last contract to a packed room: spirits, a little renown and people looking for a guild the next day'}};
+    for: 'heroes tell their last contract to a packed room: spirits, a little renown and people looking for a guild the next day'},
+  // part 2 (iq-m5-043): the Long Hunt each festival month, and the King's Lists' crowning
+  longhunt: {sig: 'hg-long-hunt', name: 'the Long Hunt', at: P => P.id === 'hrimgard', from: 6, len: 12, cycle: () => 28,
+    for: 'the jarl leads the hold\'s hunters into the Frostspine after a great beast: a trophy for the hall, the Bestiary and the hold\'s thanks'},
+  crowning: {sig: 'hm-kings-lists', name: 'the crowning of the King\'s Lists', at: P => P.id === 'highmoor', from: 15, len: 4, cycle: () => 28,
+    for: 'the top three of the King\'s Lists are crowned before the crowd in the tiltyard; a hero of the guild among them is famous for a month'}};
 const feastDays = (seed, k, id) => { const F = FEASTS[k], c = F.cycle(seed >>> 0, id), off = hashSeed('feastday', seed >>> 0, k, id) % c; return [c, off]; };
 /* the feast on in a place at hour H (or null): {k, start, end, name} */
 export function feastAt(seed, placeId, H){

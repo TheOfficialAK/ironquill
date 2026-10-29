@@ -9,8 +9,15 @@ const LOOK = {
   boss:        [['o  o  o  o', 'oeoeooeoeo', 'oeeeeeeeeo', ' oooooooo ', 'obbbbbbbbo', 'obeeobeeoo', 'obbbobbbbo', ' obobobobo', '  oooooo  ', '          '], '#e8e0cc', '#e8b840', ''],
   'fam:undead':  [['  oooooo  ', ' obbbbbbo ', 'obbbbbbbbo', 'obeobbeobo', 'obbbaabbbo', 'obbaaaabbo', ' obfffffo ', '  ofofofo ', '   ooooo  ', '          '], '#8a9a88', '#c0ff9a', '#e8e0cc'],
   'fam:beast':   [['o        o', 'oc      co', ' oc oooooo', '  obbbbbbo', ' obebbbebo', ' obbbbbbbo', ' obbaaabbo', '  obfffbo ', '   ooooo  ', '          '], '#8a6a48', '#ffd060', '#f0f0e0'],
-  'fam:cultist': [['oooooooooo', 'obbbbbbbbo', 'obbeeeebbo', 'obeebbeebo', 'obbeeeebbo', 'obbbeebbbo', 'obbbbbbbbo', 'obobobobbo', 'oo o o o o', '          '], '#5a2a2a', '#ff6a2a', '']
+  'fam:cultist': [['oooooooooo', 'obbbbbbbbo', 'obbeeeebbo', 'obeebbeebo', 'obbeeeebbo', 'obbbeebbbo', 'obbbbbbbbo', 'obobobobbo', 'oo o o o o', '          '], '#5a2a2a', '#ff6a2a', ''],
+  // the places' own (iq-m5-043): the Long Hunt's great beasts (a cave bear's head, the white wolf's, the old tusker's
+  // with its tusks) and the King's Lists' Champion's Laurel (a gilt wreath tied with a red ribbon)
+  'hunt:bear':   [[' oo    oo ', 'obbo  obbo', 'obbbbbbbbo', 'obebbbbebo', 'obbbbbbbbo', ' obbaabbo ', ' obaffabo ', '  obaabo  ', '   oooo   ', '          '], '#6a4a30', '#2a1a10', '#d8c8b0'],
+  'hunt:wolf':   [['o        o', 'oco    oco', 'obcoooocbo', 'obbbbbbbbo', 'obebbbbebo', ' obbbbbbo ', '  obaabo  ', '  obffbo  ', '   oooo   ', '          '], '#e8ecf2', '#3a6ab8', '#ffffff'],
+  'hunt:boar':   [['  oooooo  ', ' obbbbbbo ', 'obbbbbbbbo', 'obebbbbebo', 'obbbbbbbbo', 'ofobaabofo', 'of obbo fo', ' o oaao o ', '   oooo   ', '          '], '#6a5040', '#ffd060', '#f2ead8'],
+  laurel:        [['   oooo   ', '  obccbo  ', ' oc    co ', 'ob      bo', 'oc      co', 'ob      bo', ' oc    co ', '  obeebo  ', '   oeeo   ', '    oo    '], '#d8a83a', '#c83a3a', '']
 };
+export const TROPHY_LOOKS = Object.keys(LOOK);
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v)*k : v*(1 + k))))); return `rgb(${c.join(',')})`; };
 const cache = new Map();
 function headArt(look){ let cv = cache.get(look); if (cv) return cv; const L = LOOK[look] || LOOK.gravecaller, [rows, b, e, f] = L;

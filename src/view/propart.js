@@ -768,6 +768,43 @@ export const MODELS = {
     for (let k = 0; k < n; k++){ const sh = shelves[Math.floor(k/4)], x = .24 + (k % 4)*.17, m = MATS[(k*5 + 3) % MATS.length];
       s.push(k % 3 === 0 ? sph(x, .47, sh + 2.6, 2.4, m, {noLine: true}) : k % 3 === 1 ? box(x - .05, .43, sh, x + .05, .51, sh + 5.5, m, {noLine: true}) : ell(x, .47, sh + 1.8, .06, .05, 1.8, m, {noLine: true})); }
     return {w: 1, h: 1, solids: s}; },
+  // the places' own scenes (iq-m5-043): a pit prop in the deep seam's gallery (a stout post, its cap reaching out over the
+  // gallery, a wedge driven under it and a lantern on its hook; look 1 a pick leant on it, look 2 a bucket and a coil
+  // of rope), the hunt lodge's game pole (a timber frame with pelts and the day's hares hung on it), the tiltyard's tilt
+  // barrier (a run of planked barrier under a painted cloth, red or gold by look), its stands (three tiers of benches
+  // under a striped canopy), the heralds' great board of champions (sixteen name plates in two columns under a little
+  // roof, a gilt crown on top), and the deep seam's headframe (four raking legs of timber, braces, the winding wheel
+  // high on its axle, the rope down the shaft); all built to face +y and turned by the placer
+  pitprop: (v) => { const k = v % 3, s = [box(.36, .16, 0, .64, .44, 37, 'oak'), box(.32, .12, 0, .68, .48, 3, 'stone', {noLine: true}), box(.28, .1, 34, .72, .58, 39, 'oak'), obox([.5, .5, 33.5], [1, 0, 0], [0, .8, .6], [0, -.6, .8], 4, 1.6, 1.2, 'wood')];
+    s.push(rod([.5, .44, 26], [.5, .52, 26], .5, 'iron', {noLine: true}), box(.44, .48, 18, .56, .6, 25, 'iron'), box(.46, .5, 19, .54, .58, 24, 'fire', {noLine: true}), cone(.5, .54, .07, .02, 25, 27, 'iron', {noLine: true}));
+    if (k === 1) s.push(rod([.7, .44, 0], [.64, .46, 24], 1, 'oak'), obox([.64, .52, 24], [0, 1, 0], [1, 0, 0], [0, 0, 1], .16*K, 1, 1.4, 'steel'));
+    if (k === 2) s.push(cone(.76, .66, .1, .13, 0, 7, 'wood', {cut: [cyl(.76, .66, .09, 2, 12, 'wood')]}), cyl(.76, .66, .1, 0, 5, 'dwater', {noShadow: true, noLine: true}), ell(.22, .68, 1.4, .14, .1, 1.4, 'rope', {noLine: true}), ell(.22, .68, 2.8, .1, .08, 1.1, 'rope', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  gamepole: (v) => { const s = [box(.1, .44, 0, .2, .56, 38, 'oak'), box(.8, .44, 0, .9, .56, 38, 'oak'), rod([.06, .5, 36], [.94, .5, 36], 1.6, 'oak'), rod([.15, .5, 26], [.3, .5, 36], .8, 'oak', {noLine: true}), rod([.85, .5, 26], [.7, .5, 36], .8, 'oak', {noLine: true})];
+    const pelt = (x, m) => s.push(box(x - .1, .52, 14, x + .1, .56, 35, m), ell(x, .55, 13, .1, .03, 2.4, m, {noLine: true}));
+    pelt(.34, v % 2 ? 'snow' : 'leather'); pelt(.56, 'bay');
+    for (const x of [.72]) s.push(rod([x, .52, 35], [x, .52, 30], .4, 'rope', {noLine: true}), ell(x, .53, 24, .045, .045, 6, 'grey'), ell(x, .53, 17.5, .025, .03, 2, 'grey', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  tiltrail: (v) => { const m = v % 2 ? 'gold' : 'red', s = [box(0, .44, 0, 1, .56, 15, 'oak'), box(0, .42, 15, 1, .58, 17, 'wood'), box(-.01, .41, 4, 1.01, .59, 13, m, {noLine: true})];
+    for (const x of [.25, .75]) s.push(box(x - .02, .405, 4, x + .02, .595, 13, m === 'red' ? 'gold' : 'red', {noLine: true}));
+    return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
+  stand: (v) => { const s = [], [m1, m2] = [['red', 'cream'], ['blue', 'cream'], ['green', 'gold'], ['purple', 'gold']][v % 4];
+    for (const [y0, y1, z] of [[1.3, 1.95, 7], [.7, 1.3, 14], [.1, .7, 21]]){ s.push(box(.02, y0, 0, 2.98, y1, z - 2, 'oak'), box(0, y0 + .08, z - 2, 3, y1, z, 'wood')); }
+    for (const x of [.06, 1.5, 2.94]){ s.push(box(x - .05, .02, 0, x + .05, .12, 46, 'oak'), box(x - .04, 1.86, 0, x + .04, 1.94, 34, 'oak')); }
+    awning(0, .05, 3, 1.95, 47, 37, m1, m2, s);
+    for (const x of [.06, 2.94]) s.push(rod([x, .07, 46], [x, .07, 56], .5, 'oak', {noLine: true}), obox([x + .12, .07, 54], [1, 0, 0], [0, 1, 0], [0, 0, 1], .12*K, .3, 2, m1));
+    return {w: 3, h: 2, solids: s}; },
+  heraldboard: (v, sd) => { const s = [box(.08, .44, 0, .2, .56, 50, 'oak'), box(1.8, .44, 0, 1.92, .56, 50, 'oak'), box(.12, .5, 12, 1.88, .58, 48, 'oak'), box(.14, .58, 13, 1.86, .6, 47, 'blue', {noLine: true}), gable(-.02, .3, 2.02, .8, 49, 58, 'x', 'slate')];
+    for (let k = 0; k < 16; k++){ const col = k >> 3, row = k & 7, x0 = col ? 1.05 : .22, z = 43 - row*3.6; s.push(box(x0, .6, z - 2.6, x0 + .72, .61, z, k < 3 ? 'gold' : 'cream', {noLine: true})); }
+    s.push(box(.9, .56, 58, 1.1, .6, 62, 'gold'), cone(1, .58, .12, .02, 62, 66, 'gold'));
+    return {w: 2, h: 1, solids: s}; },
+  headframe: (v) => { const s = [box(.2, .2, 0, 2.8, 2.8, 3, 'stone'), box(.9, .9, 3, 2.1, 2.1, 4, 'soot', {noLine: true})];
+    for (const [x, y] of [[.35, .35], [2.65, .35], [.35, 2.65], [2.65, 2.65]]) s.push(rod([x, y, 3], [1.5 + (x - 1.5)*.32, 1.5 + (y - 1.5)*.32, 86], 1.9, 'oak'));
+    for (const z of [26, 52]){ const f = 1 - (z - 3)/83*.68; s.push(rod([1.5 - 1.15*f, 1.5 - 1.15*f, z], [1.5 + 1.15*f, 1.5 - 1.15*f, z], 1.1, 'oak', {noLine: true}), rod([1.5 - 1.15*f, 1.5 + 1.15*f, z], [1.5 + 1.15*f, 1.5 + 1.15*f, z], 1.1, 'oak', {noLine: true}), rod([1.5 - 1.15*f, 1.5 - 1.15*f, z], [1.5 - 1.15*f, 1.5 + 1.15*f, z], 1.1, 'oak', {noLine: true}), rod([1.5 + 1.15*f, 1.5 - 1.15*f, z], [1.5 + 1.15*f, 1.5 + 1.15*f, z], 1.1, 'oak', {noLine: true})); }
+    s.push(box(1.05, 1.05, 84, 1.95, 1.95, 88, 'oak'), rod([1.5, 1.2, 96], [1.5, 1.8, 96], 13, 'iron', {cut: [rod([1.5, 1.1, 96], [1.5, 1.9, 96], 11, 'iron')]}), rod([1.5, 1.2, 96], [1.5, 1.8, 96], 2, 'iron'));
+    for (let k = 0; k < 4; k++){ const a = k*Math.PI/4; s.push(rod([1.5 - Math.cos(a)*.56, 1.5, 96 - Math.sin(a)*11], [1.5 + Math.cos(a)*.56, 1.5, 96 + Math.sin(a)*11], .7, 'iron', {noLine: true})); }
+    s.push(rod([1.5 + .66, 1.5, 96], [1.5 + .66, 1.5, 4], .45, 'rope', {noLine: true}), rod([1.5, 1.5, 96], [3.3, 1.5, 30], .45, 'rope', {noLine: true}), box(1.84, 1.32, 10, 2.36, 1.68, 18, 'iron'));
+    return {w: 3, h: 3, solids: s}; },
   counter: (v) => ({w: 1, h: 1, solids: turn([box(0, .3, 0, 1, .7, 14, 'oak'), box(-.02, .26, 14, 1.02, .74, 16, 'wood'), box(.3, .38, 16, .5, .6, 18, 'gold'), box(.6, .36, 16, .72, .5, 20, 'gold')], v >= 4)}),
   // a horse and cart on the move (frame: legs), along +x; the caller turns it for the other ways
   cartgo: (v, sd) => { const s = [], kind = ['hay', 'barrels', 'cover', 'produce', 'sacks', 'crates'][(v >> 1) % 6]; cart({x0: 0, len: 1.4, y0: .18, wid: .66, kind, four: kind === 'hay' || kind === 'cover', sd, bz: 12, wheel: 10, side: kind === 'hay' ? 3 : 5, horse: 1, coat: ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) % 4], frame: v & 1, driver: ['blue', 'red', 'green', 'ochre'][(v >> 2) % 4]}, s);

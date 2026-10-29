@@ -15,7 +15,7 @@
    Seeded, deterministic; the area is sim data (the paths and the fight use it), its look is drawn by view/world.js. */
 import { T } from './dungeon.js';
 import { rng, hashSeed } from './rng.js';
-import { isSolid } from '../world/catalogue.js';
+import { isSolid, lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { sceneFlora } from '../world/rules.js';
 
@@ -103,6 +103,43 @@ export function buildArea(seed, map, land){
       if (q < .35) decal('d_bones', x, y); else if (q < .55) put('f_rubble', x, y); else if (q < .7) put('f_dead_looted', x, y); else if (q < .78) put('f_standard', x, y); else decal('d_weeds', x, y); }
     spots.set = [mid + .5, sideY(mid, -2)]; }
   if (map === 'woods') spots.set = [mid + .5, ry(mid) + 1];
+  // ---- the places' own scenes (iq-m5-043): the deep seam's gallery, the Long Hunt's valley, the King's tiltyard
+  // the deep seam: a gallery cut through the rock under Cinderhold, timbered every few paces, lamps on the props, an ore
+  // tub on its rails by the shaft foot; the working face at the far end, and beyond it (land.open: a breakthrough) the old
+  // tunnel the miners broke into, its flagstones from another age
+  const isGal = map === 'gallery';
+  if (isGal){ const face = mid + 7, open = !!(land && land.open);
+    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++){ const i = at(x, y), d0 = roadD(x, y), cham = Math.hypot((x - (face - 2))*.8, y - ry(face - 2) - .5) < 3.6, shaft = Math.hypot(x - 5, y - ry(5) - .5) < 2.6;
+      if (x > face + 1 && !open){ if (!road[i] || x > face + 2) { tiles[i] = T.VOID; used[i] = 1; road[i] = 0; } continue; }
+      if (d0 > 1.7 && !cham && !shaft) wall(x, y); else fk[i] = x > face + 1 ? SFK.flag : SFK.stone; }
+    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++){ const i = at(x, y); if (tiles[i] === T.FLOOR) fk[i] = x > face + 1 ? SFK.flag : SFK.stone; }
+    for (let x = 9; x < Math.min(W - 2, open ? W - 2 : face); x += 4){ for (const k of [-2, 2]){ const y = ry(x) + (k < 0 ? -1 : 2), i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR || road[i]) continue; obj('pitprop', x, y, faced((x >> 2) % 3, k < 0 ? 0 : 2)); } }
+    obj('orecart', 4, ry(4) + 3, 4); put('f_sacks', 3, ry(3) - 1); put('f_barrels', 7, ry(7) - 1);
+    for (let k = 0; k < 7; k++){ const x = face - 4 + r.int(0, 3), y = ry(face - 2) + r.int(-3, 3), i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !road[i] && !used[i]) put(r() < .5 ? 'f_rocks' : 'f_rubble', x, y); }
+    for (let k = 0; k < 18; k++){ const x = r.int(1, W - 2), y = r.int(1, H - 2), i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR) decal(r.pick(['d_rubble', 'd_crack', 'd_puddle', 'd_stain']), x, y); }
+    spots.set = [face - .5, ry(face) + 1]; spots.shaft = [5.5, ry(5) + 1]; spots.camp = [face - 3.5, ry(face - 3) + 1.4];
+    spots.beyond = open ? [Math.min(W - 6, face + 8) + .5, ry(Math.min(W - 6, face + 8)) + 1] : spots.shaft; }
+  // the Long Hunt: a snowbound valley in the Frostspine, cliffs either side; the hunters' night camp at its foot and the
+  // beast at bay under a crag at its head, a jumble of boulders round it
+  if (map === 'hunt'){ for (let x = 0; x < W; x++){ const y = ry(x); for (let yy = 0; yy < H; yy++){ if (yy < y - 7 - Math.round(Math.sin(x*.5 + s0)*1.6) || yy > y + 8 + Math.round(Math.cos(x*.45 + s0)*1.6)) wall(x, yy); } }
+    const cx = mid - 9, cy = sideY(cx, 3);
+    for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 3; x <= cx + 3; x++){ const i = at(x, y); if (i >= 0 && !road[i] && tiles[i] === T.FLOOR){ fk[i] = SFK.sand; used[i] = 0; } }
+    put('campfire', cx, cy, {light: 1}); for (const [dx, dy] of [[-2, -1], [2, -1], [-2, 1]]) put('f_bedroll', cx + dx, cy + dy); obj('woodstack', cx + 3, cy + 1, 0); obj('gamepole', cx - 3, cy + 1, 0);
+    keepFor(cx - 3, cy - 2, cx + 3, cy + 2);
+    const bx = mid + 9, by = sideY(bx, -3); for (const [dx, dy] of [[-1, -2], [1, -2], [2, -1], [-2, -1], [0, -3]]){ const i = at(bx + dx, by + dy); if (i >= 0 && tiles[i] === T.FLOOR && !road[i]) put(r() < .5 ? 'boulder' : 'f_rock_snow', bx + dx, by + dy); }
+    keepFor(bx - 2, by - 1, bx + 3, by + 3);
+    spots.camp = [cx + .5, cy - .2]; spots.set = [bx + .5, by + .6]; spots.track = [mid + .5, ry(mid) + 1]; }
+  // the King's Lists: the tiltyard, sanded, inside its palings; the tilt barrier down the middle, the stands along the
+  // north side facing it, the heralds' great board of champions by the gate, banners and a pavilion
+  if (map === 'lists'){ road.fill(0); const x0 = 6, x1 = W - 7, y0 = 7, y1 = H - 8, cyy = Math.floor((y0 + y1)/2);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); fk[i] = x >= x0 && x <= x1 && y >= y0 && y <= y1 ? SFK.sand : SFK.cobble; }
+    for (let x = x0 - 1; x <= x1 + 1; x++){ obj('paling', x, y0 - 1, 0); if (Math.abs(x - mid) > 1) obj('paling', x, y1 + 1, 0); }
+    for (let y = y0; y <= y1; y++){ obj('paling', x0 - 1, y, 4); obj('paling', x1 + 1, y, 4); }
+    for (let x = mid - 9; x <= mid + 9; x++) obj('tiltrail', x, cyy, x & 1);
+    for (let x = x0 + 1; x <= x1 - 3; x += 3) obj('stand', x, y0, x % 4);
+    obj('heraldboard', mid + 3, y1 + 3, 0); obj('bannerpole', mid - 3, y1 + 3, 0); obj('bannerpole', x0 + 1, y0 + 3, 1); obj('bannerpole', x1 - 1, y0 + 3, 2); obj('tent', x1 - 4, y1 - 3, 4); obj('weaponrack', x0 + 2, y1 - 1, 0);
+    keepFor(mid - 10, cyy - 4, mid + 10, cyy + 4);
+    spots.start = [mid + .5, y1 + 4.5]; spots.mid = [mid + .5, cyy + 2.5]; spots.set = [mid + 3.5, cyy + 2.5]; spots.north = [mid - 2.5, y0 + 2.8]; spots.south = [mid - 1.5, y1 - 1.5]; spots.end = [mid + .5, y1 + 4.5]; spots.board = [mid + 3.5, y1 + 5]; }
   // the country round about: groves of one kind (an oak wood, a stand of birch, willows by the water, charred trunks in
   // the Reach) running into each other, with bushes, bracken, logs and mossy rocks between; thicker in woods, thin in the
   // pass and the fen
@@ -115,7 +152,8 @@ export function buildArea(seed, map, land){
   // where the scene plays out only what can be walked through grows (no rock or log in the middle of a fight)
   const under = (x, y, open) => { const t = r() < .55 ? grove(x, y).u : r.weighted(UN); return open < 1 && isSolid(t) ? r.weighted(UNSOFT) : t; };
   const lush = country === 'wood' || country === 'fen' || country === 'field' ? .05 : .03;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (used[i] || tiles[i] !== T.FLOOR || road[i]) continue; const d0 = roadD(x, y);
+  const wild = !isGal && map !== 'lists';      // no country underground or in the tiltyard
+  for (let y = 0; y < H && wild; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (used[i] || tiles[i] !== T.FLOOR || road[i]) continue; const d0 = roadD(x, y);
     if (d0 < (map === 'woods' ? 2 : 3)) { if (r() < .05) decal(r.pick(['d_weeds', 'd_leaves', 'd_mud']), x, y); continue; }
     // where the scene plays out (the middle of the road and a few cells either side) the trees stand back, so nothing in
     // it is hidden behind a trunk; further off the country is as thick as it is
@@ -123,20 +161,25 @@ export function buildArea(seed, map, land){
     const q = r(); if (q < dens*open) put(tree(x, y), x, y);
     else if (q < dens + lush) put(under(x, y, open), x, y);
     else if (q < dens + lush + .055) decal(snowy ? r.pick(['d_snow0', 'd_snow1', 'd_snow2']) : ashy ? r.pick(['d_ash', 'd_dirt']) : r.pick(['d_weeds', 'd_leaves', 'd_moss', 'd_dirt']), x, y); }
-  for (let x = 0; x < W; x++) if (r() < .3){ const y = ry(x) + (r() < .5 ? 0 : 1); decal(snowy ? 'd_snow1' : ashy ? 'd_ash' : r.pick(['d_mud', 'd_dirt', 'd_puddle']), x, y); }
+  for (let x = 0; x < W && map !== 'lists'; x++) if (r() < .3){ const y = ry(x) + (r() < .5 ? 0 : 1); decal(isGal ? r.pick(['d_rubble', 'd_puddle']) : snowy ? 'd_snow1' : ashy ? 'd_ash' : r.pick(['d_mud', 'd_dirt', 'd_puddle']), x, y); }
   // where people stand: the way in and out, the middle of the road, the verges, cover by the road for an ambush
-  spots.start = [7.5, ry(7) + 1]; spots.end = [W - 7.5, ry(W - 8) + 1]; spots.mid = [mid + .5, ry(mid) + 1];
+  if (map !== 'lists'){ spots.start = [7.5, ry(7) + 1]; spots.end = isGal ? spots.beyond : [W - 7.5, ry(W - 8) + 1]; spots.mid = [mid + .5, ry(mid) + 1]; }
   spots.set = spots.set || spots.mid;
-  spots.north = [mid + .5, ry(mid) - 2.5]; spots.south = [mid + .5, ry(mid) + 3.5];
+  if (map !== 'lists'){ spots.north = [mid + .5, ry(mid) - (isGal ? -.4 : 2.5)]; spots.south = [mid + .5, ry(mid) + (isGal ? 2.2 : 3.5)]; }
   const cover = []; for (let y = 1; y < H - 1; y++) for (let x = mid - 7; x < mid + 8; x++){ const i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR || block[i] || road[i]) continue; const d0 = roadD(x, y); if (d0 >= 2 && d0 < 5.5) cover.push([x + .5, y + .5]); }
+  // underground, what breaks through comes from the dark beyond the face; in the tiltyard, nobody hides
+  if (isGal){ cover.length = 0; for (let y = 1; y < H - 1; y++) for (let x = mid + 10; x < W - 2; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) cover.push([x + .5, y + .5]); } }
   r.shuffle(cover); spots.cover = cover.slice(0, 16);
-  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map,
-    bg: snowy ? '#3c4048' : ashy ? '#2a2420' : fen ? '#18241c' : '#1c2816',
+  if (isGal){ sky.fill(0); wk.fill(0); }      // underground: no sky, and the walls are the dark rough rock of the deep (the crypt's stone)
+  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map, under: isGal,
+    bg: isGal ? '#0c0a10' : snowy ? '#3c4048' : ashy ? '#2a2420' : fen ? '#18241c' : '#1c2816',
     rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road,
     // how the road looks (cosmetic, view/ground.js): ry's wander unrounded, so it is drawn as a smooth band at any angle
     // while the sim walks the rounded cells; a crossroads' second road runs down the middle
-    line: {y0: H/2, amp: 1.3, f: .21, ph: s0, hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground}, ford,
+    line: isGal || map === 'lists' ? null : {y0: H/2, amp: 1.3, f: .21, ph: s0, hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground}, ford,
     stream: map === 'ford' || map === 'bridge' ? {x0: mid + .5, amp: .8, f: .5, ph: s0, hw: 1.5} : null};
+  // the 3D things that give light (a lantern on a pit prop): lit, like a town's (view/world.js d.olights)
+  d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (ls) d.olights.push({type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z}); }
   keepLedger('scene', seed + '/' + map, PL, d);
   return d;
 }
@@ -148,6 +191,7 @@ export function buildArea(seed, map, land){
    ['npc', i, spot] someone moves; ['wait', secs]; ['fx', kind, spot]; ['fight'] the fight starts; ['duel'] single
    combat; ['flee', i] someone runs off. who: hero (the one the event falls to), cleric, lead, other, npc0, npc1... */
 const B = (...a) => a;
+const SCENE_TITLE_MORE = {};
 export const SCENES = {
   ambush: {map: 'woods', foes: c => [{kind: c.cult ? 'cultist' : 'bandit', n: 3 + (c.grade >= 4 ? 1 : 0) + (c.grade >= 7 ? 1 : 0)}],
     beats: {any: [B('walk', 'mid'), B('say', 'npc', 'Now! Take them!'), B('fight'), B('say', 'lead', 'Anyone hurt? Check the packs.'), B('say', 'other', 'They knew we were coming.')]}},
@@ -242,6 +286,38 @@ export const SCENES = {
   'arc:rival_feud': {map: 'road', npcs: () => [{look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}],
     beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'Ironquill. We have waited.'), B('say', 'lead', 'Then say it.'), B('say', 'npc0', 'Your hall will burn.'), B('say', 'lead', 'Come and try.'), B('walk', 'end')]}}
 };
+/* ---- the places' own scenes (iq-m5-043, sim/placescenes.js and sim/legends.js settle them while the Company stays in a
+   place, the way a road scene is settled when it sets out). Their beats are picked by branch (the shift's turn, the
+   legend's truth); ['if', 'won' | 'lost', beat] plays a beat only when the fight or the bout went that way */
+const ifW = (...b) => ['if', 'won', b], ifL = (...b) => ['if', 'lost', b];
+const SEAM_IN = [B('walk', 'camp'), B('say', 'npc0', 'Lamps up. Mind the props, and mind me.'), B('npc', 1, 'set'), B('act', 'all', 'smash', 5)];
+Object.assign(SCENES, {
+  seam: {map: 'gallery', place: true, land: {terrain: 'ash', region: 'cinder', open: true}, branches: ['shift', 'prop', 'ore', 'geode', 'tunnel', 'breach'], vars: {site: 'Emberdeep'},
+    foes: c => c.branch === 'breach' ? [{kind: 'burrower', n: 3}] : [], npcs: () => [{look: 'tf_miner', at: 'camp', name: 'Mine captain'}, {look: 'tf_miner', at: 'shaft', name: 'Miner'}],
+    beats: {shift: [...SEAM_IN, B('say', 'hero', 'Good rock today. It comes away clean.'), B('act', 'all', 'smash', 4), B('say', 'npc0', 'That is the shift. Up we go.'), B('walk', 'shaft')],
+      prop: [...SEAM_IN, B('fx', 'rocks', 'camp'), B('say', 'other', 'The prop! It is going!'), B('say', 'npc0', 'Out from under it! Dig them out!'), B('act', 'all', 'rummage', 3), B('say', 'hero', 'I am all right. Mostly.'), B('walk', 'shaft')],
+      ore: [...SEAM_IN, B('say', 'hero', 'Wait. Look at the colour of that.'), B('act', 'hero', 'pry', 3), B('fx', 'gold', 'set'), B('say', 'npc0', 'A pocket! Rich ore, from wall to wall!'), B('act', 'all', 'rummage', 3), B('walk', 'shaft')],
+      geode: [...SEAM_IN, B('say', 'hero', 'This rock rings hollow when I strike it.'), B('act', 'hero', 'pry', 3), B('fx', 'gold', 'set'), B('say', 'npc0', 'A geode! Crystal from end to end.'), B('say', 'other', 'It is like looking into ice.'), B('walk', 'shaft')],
+      tunnel: [...SEAM_IN, B('fx', 'rocks', 'set'), B('say', 'other', 'The face fell through! There is air beyond!'), B('walk', 'end'), B('say', 'npc0', 'Old work. Older than the town.'), B('say', 'lead', 'Mark it. That runs towards {site}.')],
+      breach: [...SEAM_IN, B('fx', 'rocks', 'set'), B('say', 'npc0', 'Back! Something is moving in there!'), B('fight', {flee: .8}), ifW('say', 'lead', 'Seal it with timber. Now.'), ifL('say', 'npc0', 'Up the shaft, all of you! We will wall it off!'), B('walk', 'shaft')]}},
+  longhunt: {map: 'hunt', place: true, land: {terrain: 'peaks', region: 'frostspine'}, foes: () => [{kind: 'cavebear', n: 1, at: 'set'}], npcs: () => [{look: 'tf_noble_m', at: 'start', name: 'The jarl'}, {look: 'tf_man_b', at: 'start', name: 'Hunter'}, {look: 'tf_man_d', at: 'start', name: 'Hunter'}, {look: 'dog', at: 'start'}],
+    beats: {any: [B('npc', 0, 'track'), B('npc', 1, 'track'), B('npc', 3, 'track'), B('walk', 'track'), B('say', 'npc1', 'Tracks. Fresh. It came down in the night.'), B('act', 'hero', 'rummage', 3), B('say', 'hero', 'Big. Bigger than a horse.'),
+      B('npc', 0, 'camp'), B('npc', 1, 'camp'), B('npc', 2, 'camp'), B('walk', 'camp'), B('say', 'npc0', 'We rest here. It will not go far in this snow.'), B('wait', 3), B('say', 'npc2', 'Up! It is at bay under the crag!'),
+      B('walk', 'mid'), B('say', 'lead', 'Spread out. Let it come to us.'), B('fight', {flee: 2}), ifW('say', 'npc0', 'A beast for the songs! Well hunted, Ironquill!'), ifW('act', 'all', 'rummage', 3),
+      ifL('say', 'npc0', 'It is away into the rocks. Next month, then.'), B('walk', 'start')]}},
+  lists: {map: 'lists', place: true, land: {terrain: 'farm', region: 'heartland'}, vars: {foe: 'Ser Aldric of the Palace', spot: 'twelfth place'}, foes: () => [{kind: 'champion', n: 1, at: 'set', name: 'Ser Aldric of the Palace'}], npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_woman_b', at: 'north'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_c', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
+    beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The King\'s Lists! {hero} against {foe}, for {spot}!'), B('say', 'foe0', 'Come, then. The crowd is waiting.'), B('say', 'hero', 'For the guild.'),
+      B('duel'), ifW('say', 'npc0', '{hero} takes the place! Change the board!'), ifL('say', 'npc0', '{foe} holds the place! A fine bout!'), ifW('act', 'hero', 'dance', 2), B('npc', 0, 'board'), B('walk', 'end')]}},
+  // a local legend looked into (sim/legends.js): its map is the legend's own (woods, ruin, fen, shrine, pass)
+  legend: {map: 'woods', place: true, branches: ['beast', 'find', 'way', 'relic', 'hoax', 'stranger'], vars: {legend: 'the bog wyrm', site: 'Reedmarsh Crypt'},
+    foes: c => c.branch === 'beast' ? [{kind: 'greyboar', n: 1, at: 'set', name: 'The grey boar'}] : [], beats: {
+    beast: [B('walk', 'mid'), B('say', 'hero', '{legend}... it was here. Look at the ground.'), B('act', 'hero', 'rummage', 3), B('say', 'other', 'Something is watching us.'), B('fight', {flee: 2}), ifW('say', 'lead', 'So the old tale was true.'), ifL('say', 'lead', 'Gone. But it was real. We all saw it.'), B('walk', 'end')],
+    find: [B('walk', 'set'), B('say', 'hero', 'If {legend} is more than talk, it is here.'), B('act', 'hero', 'pry', 4), B('fx', 'gold', 'set'), B('say', 'hero', 'There! Just as they said!'), B('say', 'other', 'I will never doubt an old wife again.'), B('walk', 'end')],
+    way: [B('walk', 'set'), B('say', 'hero', '{legend}. If it is true, there is a way in here.'), B('act', 'all', 'pry', 4), B('fx', 'dust', 'set'), B('say', 'other', 'A door! Under all that!'), B('say', 'lead', 'It runs towards {site}. We will remember it.'), B('walk', 'end')],
+    relic: [B('walk', 'set'), B('say', 'hero', 'Something is carved here, under the moss.'), B('act', 'hero', 'pry', 4), B('say', 'hero', 'A name... and a place. Something holy lay here once.'), B('say', 'lead', 'Then we follow it. Write it down.'), B('walk', 'end')],
+    hoax: [B('walk', 'set'), B('say', 'hero', 'So this is where {legend} lives.'), B('act', 'all', 'rummage', 4), B('say', 'other', 'It is a goat. It was always a goat.'), B('say', 'lead', 'Somebody in town is laughing at us right now.'), B('walk', 'end')],
+    stranger: [B('walk', 'set'), B('fx', 'wisp', 'set'), B('say', 'other', 'Did the air just go cold?'), B('say', 'hero', 'There is nothing here. And yet.'), B('wait', 3), B('fx', 'wisp', 'north'), B('say', 'lead', 'We go. Now. Do not look back.'), B('walk', 'end')]}}});
+Object.assign(SCENE_TITLE_MORE, {seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND'});
 /* weather lines, trivial finds and passing moments stay text (the user's "unless it's like finding gold") */
 export const TEXT_ONLY = new Set(['ashsquall', 'fog', 'frost', 'shadow', 'pass', 'herbs', 'shoe', 'bridge']);
 export const sceneSpec = id => SCENES[id] || null;
@@ -252,4 +328,6 @@ export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE
   hurtknight: 'A WOUNDED KNIGHT', chapel: 'A ROOFLESS CHAPEL', hanged: 'THE GALLOWS CROSSROADS', wedding: 'A VILLAGE WEDDING', ford: 'THE FORD', waystone: 'CULT MARKS', rivalcamp: 'A SHARED FIRE',
   players: 'TRAVELLING PLAYERS', courier: 'A COURIER', battlefield: 'AN OLD BATTLEFIELD', defiled: 'A DEFILED SHRINE', hunter: 'A HUNTER\'S FIRE', seer: 'THE BLIND SEER', dog: 'A STRAY DOG',
   oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN'};
-export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || 'ON THE ROAD';
+export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || SCENE_TITLE_MORE[id] || 'ON THE ROAD';
+/* the places' own scenes, which the Company watches in a town rather than on the road */
+export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend'];

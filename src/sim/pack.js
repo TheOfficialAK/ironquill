@@ -34,7 +34,7 @@ export const PACK_TIPS = {
   cabinet: {title: 'The archive\'s cabinet', what: 'Where the curios the Company brings home are shelved, each with a line of where it came from.', forWhat: 'A full set of a region\'s curios will give a small lasting boon there.'}};
 
 export function fixPack(g){
-  const C = g.company || (g.company = {}), P = C.pack || (C.pack = {}), D = {items: [], gems: [], relics: [], log: [], sold: 0, sent: 0, lost: 0}; for (const k in D) if (P[k] === undefined) P[k] = D[k];
+  const C = g.company || (g.company = {}), P = C.pack || (C.pack = {}), D = {items: [], gems: [], relics: [], mats: {}, log: [], sold: 0, sent: 0, lost: 0}; for (const k in D) if (P[k] === undefined) P[k] = D[k];
   return P;
 }
 /* is the Company away from the hall (then what it gets goes in the pack)? */
@@ -86,6 +86,11 @@ export function packRelic(g, id, from){ const P = fixPack(g); P.relics.push({id,
   feed(g, `A relic! ${from}: ${RELICS[id][0]}. It travels home in the Company's pack, to stand on a podium in the hall.`, {good: true, relic: id}); }
 /* gems found or bought: the pack while the Company is away, the forge's pouch at the hall */
 export const gemsFound = (g, list, from) => companyAway(g) ? packGems(g, list, from) : addGems(g, list);
+/* materials found away (iq-m5-043: the guild's share of an ore pocket in the deep seam): in sacks in the pack while the
+   Company is away, into the hall's stores when it is home */
+export function matsFound(g, mats, from){ const add = (o, k, n) => { if (n > 0) o[k] = (o[k] || 0) + n; };
+  if (!companyAway(g)){ for (const [k, n] of Object.entries(mats)) add(g.materials, k, n); return; }
+  const P = fixPack(g); for (const [k, n] of Object.entries(mats)) add(P.mats, k, n); logIt(g, `Materials from ${from}: ${Object.entries(mats).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(', ')}.`); }
 /* a relic found: the pack while the Company is away (it is on a podium once home), else straight to the hall */
 export const relicFound = (g, id, from) => companyAway(g) ? packRelic(g, id, from) : gainRelic(g, id, from);
 
@@ -127,15 +132,17 @@ export function packFaults(g){
    podiums, curios to the archive's cabinet), then the Steward clears what nobody can use */
 export function unpackHall(g){
   const P = fixPack(g), now = g.clock || 0, n = {gear: 0, gems: 0, relics: [], curios: 0};
-  if (!P.items.length && !P.gems.length && !P.relics.length) return null;
+  const mats = Object.entries(P.mats || {}).filter(([, v]) => v > 0);
+  if (!P.items.length && !P.gems.length && !P.relics.length && !mats.length) return null;
   P.homes = [...(P.homes || []), now].slice(-6);      // when the Company came home with it (the continuity engine checks against these)
   for (const it of P.items){ it.home = now; it.via = 'company';
     if (it.kind === 'curio'){ (g.cabinet || (g.cabinet = [])).push(it); n.curios++; continue; }
     g.stash.push(it); n.gear++; }
   if (P.gems.length){ addGems(g, P.gems.map(q => q.gem)); n.gems = P.gems.length; }
   for (const r of P.relics){ gainRelic(g, r.id, r.from); n.relics.push(RELICS[r.id][0]); }
-  P.items = []; P.gems = []; P.relics = [];
-  const parts = [n.gear ? `${n.gear} piece${n.gear > 1 ? 's' : ''} of gear` : '', n.gems ? `${n.gems} gem${n.gems > 1 ? 's' : ''}` : '', n.curios ? `${n.curios} curio${n.curios > 1 ? 's' : ''} for the archive` : ''].filter(Boolean);
+  for (const [k, v] of mats) g.materials[k] = (g.materials[k] || 0) + v;
+  P.items = []; P.gems = []; P.relics = []; P.mats = {};
+  const parts = [n.gear ? `${n.gear} piece${n.gear > 1 ? 's' : ''} of gear` : '', n.gems ? `${n.gems} gem${n.gems > 1 ? 's' : ''}` : '', n.curios ? `${n.curios} curio${n.curios > 1 ? 's' : ''} for the archive` : '', mats.length ? 'sacks of materials for the forge' : ''].filter(Boolean);
   if (parts.length) feed(g, `Home at the hall, the Company unpacks: ${listOf(parts)}.`);
   logIt(g, `Unpacked at the hall: ${listOf(parts.concat(n.relics)) || 'nothing'}.`);
   if (n.gear) tidy(g);
@@ -170,8 +177,9 @@ export function robPack(g, seed){
 /* the pack in a line (the Company sheet) */
 export function packLine(g){
   const P = fixPack(g), gear = gearIn(P).length, cur = P.items.length - gear;
-  if (!gear && !P.gems.length && !P.relics.length && !cur) return companyAway(g) ? 'The pack is empty.' : 'The Company is at the hall: the pack is unpacked.';
-  const parts = [gear ? `${gear} of ${PACK.gear} pieces of gear` : '', P.gems.length ? `${P.gems.length} gem${P.gems.length > 1 ? 's' : ''}` : '', P.relics.length ? `${P.relics.length === 1 ? 'a relic' : P.relics.length + ' relics'}` : '', cur ? `${cur} curio${cur > 1 ? 's' : ''}` : ''].filter(Boolean);
+  const sacks = Object.values(P.mats || {}).some(v => v > 0);
+  if (!gear && !P.gems.length && !P.relics.length && !cur && !sacks) return companyAway(g) ? 'The pack is empty.' : 'The Company is at the hall: the pack is unpacked.';
+  const parts = [gear ? `${gear} of ${PACK.gear} pieces of gear` : '', P.gems.length ? `${P.gems.length} gem${P.gems.length > 1 ? 's' : ''}` : '', P.relics.length ? `${P.relics.length === 1 ? 'a relic' : P.relics.length + ' relics'}` : '', cur ? `${cur} curio${cur > 1 ? 's' : ''}` : '', sacks ? 'sacks of materials' : ''].filter(Boolean);
   return `In the pack: ${listOf(parts)}.`;
 }
 /* who in the guild a packed piece is for (the best upgrade), for the Company sheet */

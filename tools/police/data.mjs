@@ -24,19 +24,24 @@ export async function events(){
   for (const a of A.ARCS) for (const s of a.steps) if (s.k === 'road') arcRoad.add('arc:' + a.id);
   const SPOTS = new Set(['start', 'end', 'mid', 'set', 'north', 'south', 'cover', 'camp', 'door']), WHO = /^(hero|cleric|lead|other|npc\d?|foe\d|all)$/;
   for (const [id, S] of Object.entries(SC.SCENES)){ const at = `src/sim/scene.js (scene ${id})`;
-    if (!road.has(id) && !arcRoad.has(id)) out.push(F('warn', 'scenes', `Scene "${id}" stages an event that does not exist.`, at));
+    // the places' own scenes (iq-m5-043) are begun by the life engine, not a road event: their spots are their map's own,
+    // and they fill a few more names (the foe on the board, the place at stake, the legend, the site nearby)
+    const own = !!S.place, SP = own ? new Set([...Object.keys(SC.buildArea(1, S.map, S.land).spots), 'cover']) : SPOTS, VR = own ? /\{(dest|house|rival|hero|cleric|foe|spot|legend|site)\}/ : /\{(dest|house|rival|hero|cleric)\}/;
+    if (!own && !road.has(id) && !arcRoad.has(id)) out.push(F('warn', 'scenes', `Scene "${id}" stages an event that does not exist.`, at));
+    if (own && !SC.PLACE_SCENES.includes(id)) out.push(F('warn', 'scenes', `Scene "${id}" is a place's own but not in PLACE_SCENES, so the town never offers to watch it.`, at));
     const lists = Object.entries(S.beats || {}); if (!lists.length) out.push(F('error', 'scenes', `Scene "${id}" has no beats.`, at));
     for (const c of [{luck: 1, branch: 0}, {luck: -1, branch: 1}]){ const npcs = S.npcs ? S.npcs(c) : [], foes = S.foes ? S.foes(c) : [];
       for (const q of npcs) if (!['rival', 'bear', 'dog', 'horse', 'shade', 'hurt'].includes(q.look) && !META[q.look]) out.push(F('error', 'scenes', `Scene "${id}": a bystander looks like "${q.look}", which is not a sprite.`, at)); }
     for (const [k, beats] of lists) for (const b of beats){ const [kind, a1, a2] = b;
-      if (kind === 'walk' && !SPOTS.has(a1)) out.push(F('error', 'scenes', `Scene "${id}" (${k}): walks to "${a1}", which is not a spot.`, at));
+      const br = isNaN(+k) ? k : +k;
+      if (kind === 'walk' && !SP.has(a1)) out.push(F('error', 'scenes', `Scene "${id}" (${k}): walks to "${a1}", which is not a spot.`, at));
       if ((kind === 'say' || kind === 'act') && !WHO.test(a1)) out.push(F('error', 'scenes', `Scene "${id}" (${k}): "${a1}" is not someone in the scene.`, at));
-      if (kind === 'say' && /\{(\w+)\}/.test(a2) && !/\{(dest|house|rival|hero|cleric)\}/.test(a2)) out.push(F('error', 'scenes', `Scene "${id}": a line uses a placeholder nothing fills.`, at));
+      if (kind === 'say' && /\{(\w+)\}/.test(a2) && !VR.test(a2)) out.push(F('error', 'scenes', `Scene "${id}": a line uses a placeholder nothing fills.`, at));
       if (kind === 'say' && a2.length > 52) out.push(F('info', 'scenes', `Scene "${id}": a long bubble (${a2.length} letters): "${a2}"`, at));
       if (kind === 'npc' || kind === 'flee'){ const npcs = S.npcs ? S.npcs({luck: k === 'bad' ? -1 : 1, branch: +k || 0}) : []; if (a1 >= npcs.length) out.push(F('error', 'scenes', `Scene "${id}" (${k}): moves bystander ${a1}, but there are only ${npcs.length}.`, at)); }
       if (kind === 'say' && /^npc(\d)$/.test(a1)){ const npcs = S.npcs ? S.npcs({luck: k === 'bad' ? -1 : 1, branch: +k || 0}) : [], i = +a1.slice(3); if (i >= npcs.length) out.push(F('error', 'scenes', `Scene "${id}" (${k}): bystander ${i} speaks, but there are only ${npcs.length}.`, at)); }
-      if (kind === 'say' && /^foe(\d)$/.test(a1)){ const foes = S.foes ? S.foes({luck: k === 'bad' ? -1 : 1, branch: +k || 0}) : []; if (!foes.length) out.push(F('error', 'scenes', `Scene "${id}" (${k}): a foe speaks, but there are no foes in that outcome.`, at)); }
-      if (kind === 'fight'){ const foes = S.foes ? S.foes({luck: k === 'bad' ? -1 : 1, branch: +k || 0}) : []; if (!foes.length) out.push(F('error', 'scenes', `Scene "${id}" (${k}): a fight with nobody to fight.`, at)); } } }
+      if (kind === 'say' && /^foe(\d)$/.test(a1)){ const foes = S.foes ? S.foes({luck: k === 'bad' ? -1 : 1, branch: br}) : []; if (!foes.length) out.push(F('error', 'scenes', `Scene "${id}" (${k}): a foe speaks, but there are no foes in that outcome.`, at)); }
+      if (kind === 'fight'){ const foes = S.foes ? S.foes({luck: k === 'bad' ? -1 : 1, branch: br}) : []; if (!foes.length) out.push(F('error', 'scenes', `Scene "${id}" (${k}): a fight with nobody to fight.`, at)); } } }
   for (const id of road) if (!SC.SCENES[id] && !SC.TEXT_ONLY.has(id)) out.push(F('info', 'scenes', `Road event "${id}" has no scene, so it stays a line in the feed.`, 'src/sim/scene.js', 'Stage it, or add it to TEXT_ONLY if it is a small find or weather.'));
   for (const id of arcRoad) if (!SC.SCENES[id]) out.push(F('info', 'scenes', `Story step "${id}" on the road has no scene.`, 'src/sim/scene.js'));
   // town happenings (iq-m5-033): every street and town event is played in the town it happens in, so none is left as text

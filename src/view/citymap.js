@@ -109,7 +109,10 @@ const SVC = {inn: [10, 8, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [
   // the signatures' own buildings (iq-m5-042, sim/places.js BUILDINGS): the night fish market's hall by the water, the
   // eel weirs on the channels, the tale room and the parlour on busy streets, a harvest barn, a fortune-teller's tent
   fishhall: [12, 8, {r: [0, 1, 3, 4, 2], near: 'water', k: .6}], weirs: [8, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: .8}], taleroom: [8, 7, {r: [1, 3, 4, 4, 3], near: 'tavern', k: 1}],
-  parlour: [7, 6, {r: [1, 3, 4, 4, 3], near: 'inn', k: 1}], barn: [9, 7, {r: [1, 2, 3, 3, 1]}], fortune: [6, 5, {r: [1, 2, 3, 3, 3]}]};
+  parlour: [7, 6, {r: [1, 3, 4, 4, 3], near: 'inn', k: 1}], barn: [9, 7, {r: [1, 2, 3, 3, 1]}], fortune: [6, 5, {r: [1, 2, 3, 3, 3]}],
+  // part 2 (iq-m5-043): the deep seam's pithead by the mine heads, the hunt lodge by the gate the hunt rides out of, the
+  // King's tiltyard on a main street below the castle
+  pithead: [9, 7, {r: [1, 3, 3, 3, -4], near: 'mines', k: .8}], lodge: [10, 7, {r: [1, 3, 3, 3, 1], near: 'gate', k: .6}], tiltyard: [14, 10, {r: [0, 1, 3, 4, 2], near: 'castle', k: .5}]};
 const VILLAGE_SVC = {inn: [8, 6], smithy: [6, 5], shrine: [5, 5], stables: [7, 5], apothecary: [5, 5], tradepost: [6, 5], parlour: [6, 5], barn: [8, 6]};
 const fpOf = footOf;          // a 3D thing's footprint, turned with its variant (src/world/catalogue.js)
 /* a weighted pick by a hash (h), for the cosmetic dressing: [[id, weight]...] */
@@ -212,7 +215,12 @@ export function* buildCitySteps(placeId, works){
       nearPut('eeltrap', ox, oy, 0, {face: 'wall'}, 2); nearPut('eeltrap', ox + d0[3], oy + d0[2], 1, {face: 'wall'}, 2); }
     else if (b.svc === 'barn'){ nearPut('haystack', ox + 1, oy, 0, null, 2); nearPut('haystack', ox - 1, oy + 1, 0, null, 2); nearPut('haywain', ox + 2, oy + 1, 0, {face: 'lane'}, 3); }
     else if (b.svc === 'fishhall'){ nearPut('fishslab', ox, oy, 0, {face: 'lane'}, 2); nearPut('fishslab', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 1, {face: 'lane'}, 2); nearPut('cratestack', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 1, null, 2); }
-    else if (b.svc === 'taleroom' || b.svc === 'parlour') nearPut('innsign', ox, oy, 0, {face: 'lane'}, 1); }
+    else if (b.svc === 'taleroom' || b.svc === 'parlour') nearPut('innsign', ox, oy, 0, {face: 'lane'}, 1);
+    // part 2 (iq-m5-043): the headframe over the deep shaft beside the pithead, ore tubs on their rails; the hunt lodge's
+    // game pole and its woodstack; the tiltyard's banners either side of its gate and the heralds' board facing the street
+    else if (b.svc === 'pithead'){ nearPut('headframe', ox + d0[3]*4 - 1, oy + d0[2]*4 - 1, 0, null, 4); nearPut('orecart', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 4, {face: 'lane'}, 3); nearPut('barrelstack', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 1, null, 2); }
+    else if (b.svc === 'lodge'){ nearPut('gamepole', ox, oy, b.x % 2, {face: 'wall'}, 2); nearPut('woodstack', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, {face: 'wall'}, 2); }
+    else if (b.svc === 'tiltyard'){ nearPut('bannerpole', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, null, 2); nearPut('bannerpole', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 1, null, 2); nearPut('heraldboard', ox + (d0[3] ? 4 : 0), oy + (d0[2] ? 4 : 0), 0, {face: 'lane'}, 3); } }
   // the works begun here (src/world/works.js, the Treasury's town works): a work site, then the finished piece, each in
   // its own place, worked out from the place and the works before it
   const workSites = [];
@@ -780,7 +788,7 @@ export function* buildCitySteps(placeId, works){
     // which quarter each trade keeps to in a great city (its want.near and how much it cares)
     const QNEAR = !BIG ? {} : kind === 'capital' ? {smithy: ['craft', .5], armoury: ['craft', .5], arms: ['craft', .3], stables: ['gate', .6], guild: ['merchant', .7], bank: ['merchant', .7], jeweller: ['merchant', .6], tailor: ['merchant', .5], tradepost: ['merchant', .5], bakery: ['old', .3], apothecary: ['old', .3], library: ['temple', .4]}
       : kind === 'port' ? {fishhall: ['harbour', 1.2], store: ['harbour', .7], tavern: ['harbour', .3], guild: ['merchant', .5], bank: ['merchant', .6], jeweller: ['noble', .4], tradepost: ['harbour', .5]}
-      : {forge: ['foundry', .8], smithy: ['foundry', .4], armoury: ['foundry', .3], guild: ['square', .4]};
+      : {forge: ['foundry', .8], smithy: ['foundry', .4], armoury: ['foundry', .3], guild: ['square', .4], pithead: ['foundry', .9]};
     const distTo = (key, x, y) => { if (key === 'gate' || key === 'trade' && !near.trade) return Math.min(...gates.map(([gx, gy]) => Math.hypot(gx - x, gy - y))); const q = near[key] || SQC; return Math.hypot(q[0] - x, q[1] - y); };
     const yards = [], plots = [];
     // a yard: grass behind a house, fenced, with what a household keeps there
@@ -1301,6 +1309,19 @@ function furnish(b, C){
       any('f_hay', 3); anyObj('haystack', 1, 0); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_bench', cx - 1, cy + 1); put('f_bench', cx, cy + 1);
       put('f_sacks', ix, iy); put('f_sacks', X1, iy); put('f_barrels', X1, Y1); put('f_candelabra', ix, Y1);
       for (let k = 0; k < 5; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['iherbs', 'itorch']); break; }
+    // part 2 (iq-m5-043): the deep seam's pithead (the shaft head with its windlass, ore tubs, the captain's tally table, picks
+    // and lamps), the hunt lodge (its hearth, the long table, pelts on the game pole, spears racked), the King's tiltyard
+    // (the tilt barrier down its length, the stands along the back wall, the heralds' board by the door)
+    case 'pithead': {
+      put('f_minehead', cx, iy + 1) || put('f_well', cx, iy + 1); inObj('orecart', ix, cy, 4) || put('f_orecart', ix, cy); put('f_table', X1 - 1, Y1); put('f_stool', X1 - 2, Y1); put('f_rack', X1, iy); put('f_barrels', ix, Y1); any('icrate', 2); any('f_sacks', 1);
+      for (let k = 0; k < 5; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: r.pick(['d_rubble', 'd_stain', 'd_crack'])}); wallDeco(['itorch', 'ishelf', 'chains']); break; }
+    case 'lodge': {
+      back('f_hearth'); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_bench', cx - 1, cy + 1); put('f_bench', cx, cy + 1); inObj('gamepole', X1, iy, 0) || put('f_rack', X1, iy); put('f_rack', ix, iy);
+      put('f_barrels', X1, Y1); put('f_sacks', ix, Y1); decals.push({c: cx, r: cy - 1, type: 'd_rug'}); wallDeco(['iswords', 'itorch', 'ibanner']); break; }
+    case 'tiltyard': { const along = iw >= ih;
+      if (along){ for (let x = ix + 2; x <= X1 - 2; x++) inObj('tiltrail', x, cy, x & 1); for (let x = ix + 1; x + 2 <= X1; x += 3) inObj('stand', x, iy, (x >> 1) % 4); }
+      else { for (let y = iy + 2; y <= Y1 - 2; y++) inObj('tiltrail', cx, y, faced(y & 1, 1)); for (let y = iy + 1; y + 2 <= Y1; y += 3) inObj('stand', ix, y, faced((y >> 1) % 4, 1)); }
+      inObj('heraldboard', X1 - 1, Y1, 0) || put('f_table', X1, Y1); inObj('weaponrack', ix + (along ? 0 : 3), Y1, 0); for (let k = 0; k < 6; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['ibanner', 'iswords', 'itorch']); break; }
     case 'fortune': {        // the fortune-teller's tent: her table and the client's stool, candles, the crystal on its stand
       put('f_table', cx, cy); put('f_stool', cx - 1, cy); put('f_stool', cx + 1, cy); put('f_candles', cx, cy - 1); put('f_globe', ix, iy); decals.push({c: cx, r: cy, type: 'd_rug'}); break; }
     default: { any('f_table'); any('f_barrels'); wallDeco(['itorch']); }
@@ -1465,7 +1486,11 @@ export class CityMap {
   goal(w, o){
     const {night, evening, dusk, shelter, taverns} = o, bs = this.bySvc, rnd = Math.random();
     if (w.cast) return null;      // taken up by a happening (view/townstage.js), which moves them itself
-    if (w.hero){ const a = this.life && this.life[w.name]; const B = a && a.service && bs[a.service] ? nearestB(bs[a.service], w) : null;      // the nearest of its kind
+    if (w.hero){ const a = this.life && this.life[w.name];
+      // out of the town (the Long Hunt, iq-m5-043): they walk out by the gate and are gone till they come back by it
+      if (a && a.away && !w.hurt){ const gt = this.L.gate; if (Math.hypot(w.x - gt[0], w.y - gt[1]) < 1.6){ w.outOfTown = true; return null; } return gt.slice(); }
+      w.outOfTown = false;
+      const B = a && a.service && bs[a.service] ? nearestB(bs[a.service], w) : null;      // the nearest of its kind
       w.say = a && a.say;
       if (w.hurt){ const rest = r0(bs.inn) || r0(bs.temple) || r0(bs.longhouse) || r0(taverns); return rest ? this.near(rest) : this.near(r0(bs.market)); }      // the wounded rest at the inn
       return B ? (rnd < .8 ? this.near(B) : this.doorstep(B)) : shelter ? this.near(taverns[0]) : this.near(rnd < .5 ? r0(bs.market) || r0(taverns) : null); }
@@ -1515,7 +1540,7 @@ export class CityMap {
         w.facing = (dx - dy) >= 0 ? 1 : -1; w.anim.walk += dt; if (!w.path.length) this.arrive(w); continue; }
       if (w.cast) continue;      // in a happening: it says where they go
       if ((w.wait -= dt) > 0) continue;
-      const tgt = this.goal(w, o); w.away = !tgt && w.crowd;
+      const tgt = this.goal(w, o); w.away = !tgt && (w.crowd || w.outOfTown);
       if (!tgt){ w.wait = 4; continue; }
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
       if (paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1]); if (p) w.path = p; else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }

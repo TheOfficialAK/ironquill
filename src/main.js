@@ -42,7 +42,7 @@ import { hasBuilding } from './sim/places.js';
 import { basesHour, theCamp, answerCamp } from './sim/camps.js';
 import { CampMap } from './view/campmap.js';
 import { regionAt } from './sim/services.js';
-import { lifeNow, personById } from './sim/life.js';
+import { lifeNow, personById, placeSceneNow } from './sim/life.js';
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
@@ -181,10 +181,13 @@ function raidView(){
 let sceneRun = null, sceneSeen = null, sceneAuto = false, forcedScene = null;      // forcedScene: a test scene (__iq.testScene)
 function sceneView(){
   if (forcedScene && guild.clock - forcedScene.start > forcedScene.e.scene.time + 2) forcedScene = null;
-  const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start} : sceneNow(guild); if (!N){ sceneRun = null; return null; }
-  const o = N.e.scene.o;
+  // the road's scenes, and the places' own (iq-m5-043: the deep seam, the Long Hunt, the King's Lists, a legend out in the
+  // country), played while the Company stays in a place: from the realm map or that town you are brought to it
+  const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : sceneNow(guild) || placeSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
+  const o = N.e.scene.o; hud.scenePlace = N.place || null;
   if (!sceneRun || sceneRun.seed !== (o.seed >>> 0)){ sceneRun = newScene(o); sceneWV.cam = null; sceneWV.dead = new Map();
-    if (sceneSeen !== o.seed){ sceneSeen = o.seed; if (hud.modal && hud.modal.k === 'realm' && !hud.modal.prev){ hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
+    if (sceneSeen !== o.seed){ sceneSeen = o.seed; const m = hud.modal, inTown = N.place && m && m.k === 'town' && (m.place || 'town') === N.place && !m.prev;
+      if (m && ((m.k === 'realm' && !m.prev) || inTown)){ hud.sceneBack = inTown ? {k: 'town', place: N.place} : {k: 'realm'}; hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
   const want = Math.floor(N.at / DT);
   for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 4000; n++){ sceneStep(sceneRun); if (want - sceneRun.tick < 40) sceneWV.ingest(sceneRun); }
   for (const f of sceneRun.foes) if (!f.alive && !sceneWV.dead.has(f.id)) sceneWV.dead.set(f.id, 2);          // fell while nobody was watching
@@ -196,6 +199,8 @@ function sceneFrame(sr){
   for (const h of sr.heroes) h.nameTag = true;
   if (!d._r3) d._r3 = as3d(d.props, () => true);      // the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
   const sky = weatherAt(guild), buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
+  // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
+  if (d.under) return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'});
   return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), sky)}); }
 /* the hall's clock: in-game days pass while you play, not while paused */
 function hallTime(){
@@ -340,7 +345,7 @@ function frame(now){
     hud.companyHappen = q && !(hud.inTown && (hud.townPlace || 'town') === cp) ? {place: cp, key: happenKey(q), title: happenTitle(q)} : null; }
   { const CN = guild.realm.campNote; if (CN && hud.campNoteAt !== CN.at && !catchUp){ hud.campNoteAt = CN.at; if (guild.clock - CN.at < DAY/4) hud.note = {text: CN.text, t: 0}; } }      // the Steward's forward camp, told when it goes up (sim/camps.js)
   const sv = sceneView(); hud.sceneRun = sv; hud.sceneLive = sv ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
-  if (!sv && hud.watchScene){ hud.watchScene = false; if (sceneAuto || !hud.modal) hud.open({k: 'realm'}); sceneAuto = false; }
+  if (!sv && hud.watchScene){ hud.watchScene = false; if (sceneAuto || !hud.modal) hud.open(hud.sceneBack || {k: 'realm'}); sceneAuto = false; hud.sceneBack = null; }
   const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inCamp ? 'camp' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
   hud.mode = mode; realm.zoom = 1;
   const s = sceneScale(mode, dt), k = s / dev.us; fitWorld(s); dev.s = s;
@@ -406,7 +411,7 @@ function townDoing(town, w){
   const h = guild.heroes[w.name]; return w.company ? 'With the Company, looking about the town.' : `Off duty from the hall: ${h && h.duty === 'rest' ? 'resting' : 'between contracts'}, out in ${town.P.name}.`;
 }
 /* where in the town they are: in a building, at its door, or on the streets */
-function townWhere(town, w){ const b = town.buildingOf(w); if (b) return b.inside ? `In ${b.name}.` : `At the door of ${b.name}.`; return w.path && w.path.length ? `Walking the streets of ${town.P.name}.` : `Out in ${town.P.name}.`; }
+function townWhere(town, w){ const a = town.life && town.life[w.name]; if (a && a.away) return `Out of ${town.P.name} with the hunt; back when it is done.`; const b = town.buildingOf(w); if (b) return b.inside ? `In ${b.name}.` : `At the door of ${b.name}.`; return w.path && w.path.length ? `Walking the streets of ${town.P.name}.` : `Out in ${town.P.name}.`; }
 const HALL_ACT = {strike: 'Striking the training dummy.', shoot: 'Shooting at the butts.', spar: 'Sparring in the yard.', sleep: 'Asleep in the bunks.', read: 'Reading in the archive.', pray: 'Praying in the chapel.', hammer: 'Working at the forge.',
   spa: 'Soaking in the baths.', rest: 'Resting.', hearth: 'Warming up by the hearth.', count: 'Counting the coffers.', stand: 'On guard.', idle: 'Taking it easy in the hall.', hurt: 'Laid up in the infirmary.', tend: 'Tending the wounded.', nurse: 'Being nursed.'};
 function hallDoing(w){ const J = w.job, h = guild.heroes[w.name]; if (h && h.injuredUntil > guild.clock) return 'Mending a wound.'; return (J && HALL_ACT[J.act]) || (w.path && w.path.length ? 'Crossing the hall.' : 'At the hall.'); }
@@ -530,6 +535,20 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
       const o = {seed: 1000 + id.length*77 + (luck ?? 1), id, map: S.map, land: {terrain: 'farm', region: 'vellmarch'}, level, party, luck: sc.luck, branch: sc.branch, grade: 2, foes: S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [],
         vars: {hero: names[1] || names[0], dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn', rivalCols: ['#c43a3a', '#f2c55e']}};
       forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
+    // test harness: play one of the places' own scenes now (iq-m5-043): __iq.testPlaceScene('seam', {branch: 'breach'}),
+    // ('longhunt'), ('lists'), ('legend', {id: 'rm-wyrm', branch: 'beast'}); shown as if the Company were in its town
+    testPlaceScene: async (k, o) => { o = o || {}; const PS = await import('./sim/placescenes.js'), LG = await import('./sim/legends.js'), RS = await import('./sim/run.js'), SC = await import('./sim/scene.js');
+      const names = Object.keys(guild.heroes).slice(0, 4), H = Math.floor(guild.clock/(DAY/24)); let sc = null, place = null;
+      if (k === 'seam'){ place = 'cinderhold'; const S = PS.seamOf(guild, place); if (o.branch && o.branch !== 'shift' && o.branch !== 'prop') S.m = 99; sc = PS.seamShift(guild, guild.life || {}, place, H + (o.k || 0), names.slice(0, o.n || 3)); }
+      else if (k === 'longhunt'){ place = 'hrimgard'; sc = PS.huntBegin(guild, {}, place, H + (o.k || 0), names); }
+      else if (k === 'lists'){ place = 'highmoor'; sc = PS.listsBout(guild, {}, place, H + (o.k || 0), names[0]); }
+      else if (k === 'legend'){ const q = LG.legendById(o.id || 'rm-wyrm', guild.realm.seed); place = q.place; const P = (await import('./sim/world.js')).placeById(place), region = P.region;
+        const party = names.slice(0, 3).map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });
+        const lv = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0)/party.length)), br = o.branch || 'beast';
+        const oo = {seed: 4242 + (o.k || 0), id: 'legend', map: q.map || 'woods', land: {terrain: region === 'frostspine' ? 'peaks' : region === 'gloamfen' ? 'marsh' : region === 'cinder' ? 'ash' : 'farm', region}, level: lv, party, branch: br, grade: 2, foes: br === 'beast' ? [{kind: LG.REGION_BEAST[region], n: 1, at: 'set', name: q.name}] : [], foeK: 1.8, npcs: [],
+          vars: {hero: names[0], legend: q.name.replace(/^The /, 'the '), site: 'Reedmarsh Crypt', dest: P.name}, title: q.name.toUpperCase(), sub: `A local legend of ${P.name}`, place};
+        sc = {o: oo, time: RS.resolveScene(oo).result.time}; }
+      if (!sc) return null; forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place}; sceneSeen = null; hud.open({k: 'realm'}); return sc.time; },
     // test harness: play a street or town event in the town on screen now (view/townstage.js): __iq.testHappen('brawl', {luck: -1})
     testHappen: async (id, o) => { o = o || {}; const {EVENTS, fill} = await import('./sim/events.js'), {placeById} = await import('./sim/world.js'), {districtName} = await import('./sim/life.js');
       const at = o.at || (PIECES['street:' + id] && !(o.town) ? 'street' : 'town'), P0 = PIECES[at + ':' + id]; if (!P0) return null;

@@ -10,6 +10,7 @@
 import { placeById, REGIONS } from './world.js';
 import { dayNo } from './realm.js';
 import { packGear, companyAway } from './pack.js';
+import { KEEPSAKES } from './legends.js';
 
 /* [id, name, set, where (a place id, 'village:<id>', 'fair', or '*' for the set's region), the activities that find it,
    the icon's shape and two colours, what it is] */
@@ -80,6 +81,8 @@ const C = [
   ['wd_buckle', 'A prize-ring belt buckle', 'wanderers', 'fair', ['arena', 'duel', 'wager'], 'coin', ['#d8a83a', '#7a2a2a'], 'Won off the fair\'s strongman, who wanted it back.'],
   ['wd_bell', 'A dancing bear\'s bell', 'wanderers', 'fair', ['play', 'song', 'fortune'], 'bell', ['#d8a83a', '#6a3a2a'], 'A brass bell on a frayed collar; the bear has a bigger one now.'],
   ['wd_poster', 'A circus bill', 'wanderers', 'fair', ['play', 'song'], 'card', ['#f2d266', '#d8483c'], 'THE GREATEST SHOW IN FIVE REGIONS, it says, in letters a hand high.']];
+// the keepsakes of the local legends that turn out true (iq-m5-043, sim/legends.js): the legends' own shelf, open-ended
+C.push(...KEEPSAKES);
 export const CURIOS = Object.fromEntries(C.map(([id, name, set, where, src, shape, cols, what]) => [id, {id, name, set, where, src, shape, cols, what}]));
 /* the sets: one for each region, and the wanderers'; a full set's boon, small and capped */
 export const SETS = {
@@ -88,7 +91,9 @@ export const SETS = {
   gloamfen: {name: 'The Gloamfen set', region: 'gloamfen', boon: {gold: .02, renown: .02}},
   cinder: {name: 'The Cinder Reach set', region: 'cinder', boon: {gold: .02, renown: .02}},
   frostspine: {name: 'The Frostspine set', region: 'frostspine', boon: {gold: .02, renown: .02}},
-  wanderers: {name: 'The wanderers\' set', region: null, boon: {gold: .01, renown: 0}}};
+  wanderers: {name: 'The wanderers\' set', region: null, boon: {gold: .01, renown: 0}},
+  // the legends' keepsakes: a shelf, never a set to complete (how many legends there are stays unknown)
+  legends: {name: 'Keepsakes of the legends', region: null, boon: {gold: 0, renown: 0}, open: true}};
 export const BOON_CAP = .05;
 export const setOf = k => Object.values(CURIOS).filter(c => c.set === k);
 const REGION_NAME = k => (REGIONS[k] || {name: 'the realm'}).name;
@@ -112,9 +117,16 @@ export function findCurio(g, placeId, act, r, hero, how){
   if (companyAway(g)) packGear(g, entry, 'found', from); else (g.cabinet || (g.cabinet = [])).push(Object.assign(entry, {home: g.clock || 0}));
   return c;
 }
+/* a particular curio found (a true legend's keepsake): into the Company's pack, or the cabinet at the hall; null if owned */
+export function findCurioId(g, id, placeId, hero, how){
+  const c = CURIOS[id]; if (!c || owned(g, id)) return null; const P = placeById(placeId), from = how || `Found in ${P ? P.name : 'the realm'}`;
+  const entry = {kind: 'curio', id: c.id, name: c.name, from, day: dayNo(g), hero: hero || null, place: placeId};
+  if (companyAway(g)) packGear(g, entry, 'found', from); else (g.cabinet || (g.cabinet = [])).push(Object.assign(entry, {home: g.clock || 0}));
+  return c;
+}
 /* the sets made whole since last asked (the life engine tells each once): [set key] */
 export function newSets(g){ const S = g.cabinetSets || (g.cabinetSets = []), out = [];
-  for (const k of Object.keys(SETS)) if (!S.includes(k) && setOf(k).every(c => shelf(g).some(q => q.id === c.id))){ S.push(k); out.push(k); }
+  for (const k of Object.keys(SETS)) if (!SETS[k].open && !S.includes(k) && setOf(k).every(c => shelf(g).some(q => q.id === c.id))){ S.push(k); out.push(k); }
   return out; }
 /* the boon of the full sets on a contract in a region: {gold, renown}, each capped */
 export function curioBoon(g, region){ const S = g.cabinetSets; if (!S || !S.length) return {gold: 0, renown: 0}; let gold = 0, renown = 0;

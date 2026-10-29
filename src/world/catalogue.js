@@ -78,6 +78,11 @@ M('nature', 'oak birch willow poplar autumntree blossomtree fir yew fruittree');
 M('street', 'fishslab eeltrap'); M('water', 'weir', {water: true}); M('furniture', 'curio_cabinet');
 set('fishslab', {aff: ['fishhall', 'docks', 'market'], life: {trade: 'fish'}}); set('eeltrap', {aff: ['weirs', 'docks']}); set('weir', {aff: ['weirs'], low: false});
 set('curio_cabinet', {aff: ['archive'], solo: true, light: Object.assign({}, LIGHT.candle, {z: 44})});      // its candle lights the shelves
+// the places' own scenes (iq-m5-043): the deep seam's pit props and headframe, the hunt lodge's game pole, the tiltyard's
+// barrier, stands and the heralds' board of champions
+M('furniture', 'pitprop gamepole tiltrail stand heraldboard'); M('building', 'headframe');
+set('pitprop', {aff: ['pithead', 'mine', 'gallery'], light: {k: 'lamp', z: 22, sched: 'always'}}); set('gamepole', {aff: ['lodge', 'camp']}); set('tiltrail', {aff: ['tiltyard']});
+set('stand', {aff: ['tiltyard', 'arena'], foot: [3, 2]}); set('heraldboard', {aff: ['tiltyard'], foot: [2, 1], solo: true}); set('headframe', {aff: ['pithead', 'mine'], foot: [3, 3], solo: true});
 // footprints (cells across x and y), and the variant from which a model is turned a quarter (its footprint swaps)
 for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['fountain_small', 2, 2], ['cross', 2, 2], ['buttercross', 4, 4], ['trough', 2, 1], ['gallows', 2, 3], ['monument', 2, 2],
   ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
@@ -86,6 +91,7 @@ for (const id of ['trough', 'haywain', 'wagon', 'marketcart', 'shed', 'lychgate'
 set('stall', {turn: 5}); set('hitchrail', {turn: 8});
 // the 1x1 things that were drawn turned from variant 4 (their footprint does not change, but their facing does)
 for (const id of ['handcart', 'woodstack', 'hedge', 'hedgetall', 'wall_lo', 'fence', 'paling', 'bench', 'counter', 'noticeboard', 'barrow', 'innsign', 'stonebench', 'ringrope', 'weaponrack', 'target']) set(id, {turn: 4});
+for (const id of ['tiltrail', 'gamepole', 'stand', 'heraldboard', 'pitprop']) set(id, {turn: 4});
 // walked under or through; low enough to be drawn into the ground; trees and their crowns
 set('lychgate', {b: 'walk', aff: ['churchyard']});
 for (const id of ['hedge', 'fence', 'paling', 'wall_lo', 'wall_post', 'grave', 'flowerbed']) set(id, {low: true});
@@ -160,7 +166,9 @@ const USES = {home: [4, 4], inn: [8, 6], tavern: [7, 6], smithy: [6, 5], forge: 
   bathhouse: [9, 7], poorhouse: [8, 6], barracks: [9, 7], tradepost: [6, 5], armoury: [7, 7], spa: [10, 8], tailor: [5, 6], bakery: [6, 6], bank: [8, 7], market: [7, 6], longhouse: [15, 8],
   shrine: [5, 5], temple: [11, 8], manor: [11, 8], store: [8, 7], castle: [11, 8], chapterhouse: [9, 8],
   // the signatures' own buildings (iq-m5-042, sim/places.js BUILDINGS)
-  fishhall: [12, 8], weirs: [8, 6], taleroom: [8, 7], parlour: [7, 6], barn: [9, 7], fortune: [6, 5]};
+  fishhall: [12, 8], weirs: [8, 6], taleroom: [8, 7], parlour: [7, 6], barn: [9, 7], fortune: [6, 5],
+  // part 2 (iq-m5-043): the deep seam's pithead, the Long Hunt's lodge, the King's tiltyard
+  pithead: [9, 7], lodge: [10, 7], tiltyard: [14, 10]};
 for (const [use, foot] of Object.entries(USES)) C['bld_' + use] = {id: 'bld_' + use, k: 'building', g: 'building', b: 'solid', art: use, foot, cond: true, season: true, aff: [use]};
 C.bld_chapterhouse.unused = 'a guild\'s chapter house in a city (the Treasury, iq-m5-035); placed through addWork';
 // a work site while something is built (src/world/works.js): its scaffolding and its dressed stone, in 3D
@@ -198,7 +206,9 @@ const FRONT = {
   // the sprites drawn as a 3D model outdoors take their model's (as3d); mirrored sprites back onto a wall
   f_bench: [2, 'centre'], f_cart: [0, 'lane'], f_stall_r: [0, 'centre'], f_stall_g: [0, 'centre'], f_stall_b: [0, 'centre'], f_stall_y: [0, 'centre'], f_wagon: [0, 'lane'],
   f_bunk: [1, 'wall', 1], f_cot: [1, 'wall', 1], f_throne: [0, 'wall', 1], f_hearth: [0, 'wall', 1], f_stove: [0, 'wall', 1], f_altar: [0, 'wall', 1], f_screen: [0, 'wall', 1], f_apothecary: [0, 'wall', 1],
-  f_sauna_bench: [0, 'wall', 1]};
+  f_sauna_bench: [0, 'wall', 1],
+  // the places' own scenes (iq-m5-043): a pit prop faces the gallery (set by the scene), the game pole and the board the lane, the stands the yard's middle
+  pitprop: [0, 'free'], gamepole: [0, 'wall'], tiltrail: [0, 'free'], stand: [0, 'centre'], heraldboard: [0, 'lane'], headframe: [0, 'free']};
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});
 
 /* ------------------------------------------------------------------ the reading side */
