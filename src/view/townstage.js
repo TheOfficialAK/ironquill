@@ -55,6 +55,7 @@ const holdFire = (g, x, y, e, now, H) => { const on = (now*1.3 + e.x) % 3 < 1; i
   H.glow(g, fx + e.facing*6, fy - 3, 12, '255,160,70', .6); };
 const holdBroom = (g, x, y, e) => { const up = e.anim.atk > 0 ? -3 : 0; g.fillStyle = '#7a5a30'; g.fillRect(x + e.facing*4, y - 20 + up, 1, 14); g.fillStyle = '#c8a860'; g.fillRect(x + e.facing*4 - 2, y - 7 + up, 5, 3); };
 const holdSack = (g, x, y) => { g.fillStyle = '#8a7650'; g.fillRect(x - 4, y - 24, 8, 5); g.fillStyle = '#6a5838'; g.fillRect(x - 4, y - 20, 8, 1); };
+const holdShovel = (g, x, y, e) => { const up = e.anim.atk > 0 ? -3 : 0, hx = x + e.facing*5; g.fillStyle = '#7a5a30'; g.fillRect(hx, y - 21 + up, 1, 14); g.fillStyle = '#8a8a96'; g.fillRect(hx - 1, y - 8 + up, 3, 3); g.fillStyle = '#5a5a66'; g.fillRect(hx - 1, y - 6 + up, 3, 1); };
 const holdHammer = (g, x, y, e) => { const up = e.anim.atk > 0 ? -3 : 0; g.fillStyle = '#6a4a2a'; g.fillRect(x + e.facing*5, y - 19 + up, 1, 6); g.fillStyle = '#9a9aa8'; g.fillRect(x + e.facing*5 - 1, y - 20 + up, 3, 2); };
 const rider = look => (g, x, y, e, now, H) => H.spr(g, look, x, y - 9, e.facing < 0);
 const bearOnLead = (g, x, y, e) => { g.fillStyle = '#5a3a20'; g.fillRect(x - e.facing*4, y - 12, 1, 1); };
@@ -75,9 +76,11 @@ export class TownStage {
   constructor(city){ this.c = city; this.acts = new Map(); this.tests = []; this.watch = null; this.moved = new Set(); this.leaving = new Set(); this.rate = 1.5; this.lastClock = null; }
   /* the records playing here now (the life engine's, and any staged for a test) */
   records(g){ const h = (g.clock || 0)/HOUR, out = happenNow(g, this.c.place).slice(); for (const q of this.tests) if (h >= q.h0 && h < q.h0 + q.dur) out.push(q);
+    // a town the Cult burned: by day its people clear the rubble from the ruins (iq-m5-035; quiet, no chip of its own)
+    const hd = h % 24; if (hd >= 7 && hd < 19 && this.c.scorched && this.c.scorched(g) && !this.c.renewed) out.push({ev: 'rubble', at: 'town', place: this.c.place, h0: Math.floor(h/24)*24 + 7, dur: 12, v: 0, kind: 'ambient', quiet: true});
     this.tests = this.tests.filter(q => h < q.h0 + q.dur); return out; }
   /* what the HUD shows: the happenings live here, the one being watched first, then the Company's own */
-  live(g){ const out = []; for (const A of this.acts.values()) if (!A.over && !A.dead) out.push({key: A.key, q: A.q, title: happenTitle(A.q), text: A.q.text, at: A.focus || A.spot}); out.sort((a, b) => (b.key === this.watch) - (a.key === this.watch) || (b.q.at === 'street') - (a.q.at === 'street') || b.q.h0 - a.q.h0); return out; }
+  live(g){ const out = []; for (const A of this.acts.values()) if (!A.over && !A.dead && !A.q.quiet) out.push({key: A.key, q: A.q, title: happenTitle(A.q), text: A.q.text, at: A.focus || A.spot}); out.sort((a, b) => (b.key === this.watch) - (a.key === this.watch) || (b.q.at === 'street') - (a.q.at === 'street') || b.q.h0 - a.q.h0); return out; }
   focus(key){ const A = this.acts.get(key); if (!A) return null; this.watch = key; return (A.focus || A.spot).slice(); }
   tick(g, dt){
     const c = this.c; if (this.lastClock != null && dt > 0){ const r = ((g.clock || 0) - this.lastClock)/dt; if (r >= 0 && r < 400) this.rate += (r - this.rate)*Math.min(1, dt*2); } this.lastClock = g.clock || 0;
@@ -167,7 +170,7 @@ export class TownStage {
     if (w.temp){ const ex = w.exit || this.entry(w.x, w.y); this.go(w, ex[0], ex[1], w._sp || 1.4); this.leaving.add(w); w.cast = 'leaving'; } }
   end(A){ const S = STAGE[A.kind]; if (S.end) try { S.end(this, A); } catch (e) {} for (const w of A.all) this.release(A, w); A.all.clear(); }
   begin(g, q, key){
-    const kind = pieceOf(q); if (!STAGE[kind]) return null; const an = this.anchor(q);
+    const kind = q.kind || pieceOf(q); if (!STAGE[kind]) return null; const an = this.anchor(q);
     const A = {q, key, kind, ev: q.ev, k: 0, t: 0, all: new Set(), temps: [], b: an.b, spot: an.spot, draws: [], ground: [], lights: [], objs: [], ready: false, pace: 1, g};
     A.hero = q.hero ? this.c.walkers.get('h_' + q.hero) || null : null; if (A.hero) this.take(A, A.hero);
     A.left = Math.max(.5, (q.h0 + q.dur - (g.clock || 0)/HOUR)*HOUR/Math.max(.05, this.rate));
@@ -613,6 +616,17 @@ STAGE.ambient = {
       A.ground.push((g2, now, H) => { for (const b of A.roofs){ for (let k = 0; k < 7; k++){ const fx = b.x + ((k*37 + b.y) % 10)/10*b.w, fy = b.y + b.h + .3 + ((k*13) % 10)/10*1.3, [sx, sy] = H.S(fx, fy); g2.fillStyle = k % 2 ? '#5a5462' : '#6e6878'; g2.fillRect(Math.round(sx), Math.round(sy), 3, 1); } } });
       A.tick = (dt) => { for (const w of A.crowd) if (w.cast === A.key && w.wall && S.there(w, .8)){ w.lift = 14; if ((w.ham = (w.ham || rnd()) - dt) <= 0){ w.ham = .6 + rnd()*.5; w.anim.atk = .25; S.moved.add(w); } w.facing = -1; } };
       A.talk = [[() => pick(A.crowd), ['Hand me the nails!', 'Two crowns, take it or leave it.', 'Half the roof\'s in the street!', 'Mind your heads below!'], 2]]; }
+    else if (ev === 'rubble'){      // after a Cult raid: townsmen at the burned houses, shovelling ash, carrying sacks of rubble to a heap
+      const B = c.burnSet ? c.burnSet() : null, cx = c.cam ? c.cam[0] : x, cy = c.cam ? c.cam[1] : y;
+      const ruins = B ? [...B.bld].filter(b => b.out && b.out.length).map(b => [b, Math.abs(b.x + b.w/2 - cx) + Math.abs(b.y + b.h/2 - cy)]).sort((p, q) => p[1] - q[1]).slice(0, 3).map(p => p[0]) : [];
+      A.crowd = []; if (ruins[0]) A.focus = [ruins[0].x + ruins[0].w/2, ruins[0].y + ruins[0].h + .5];
+      ruins.forEach((b, i) => { const at = S.near(b.x + b.w*(.3 + .4*(i % 2)), b.y + b.h + .6, 2, true) || S.near(b.out[0][0], b.out[0][1], 2, true); if (!at) return;
+        for (let k = 0; k < (i ? 1 : 2); k++){ const w = S.pull(A, 1, at[0], at[1], {R: 30, f: q => MEN.includes((q.layers || [])[0])})[0] || S.spawn(A, pick(['tf_man_a', 'tf_man_b', 'tf_farmer', 'tf_porter']), S.entry(at[0], at[1]));
+          const spot = k ? S.near(at[0] + 1.2, at[1] + .4, 2, true) || at : at; w.job = k ? 'carry' : 'dig'; w.hold = k ? holdSack : holdShovel; w.spot = spot; w.heap = S.near(at[0] - 2.5, at[1] + 1.5, 3, true) || spot; S.go(w, spot[0], spot[1], 1.1); A.crowd.push(w); } });
+      A.tick = (dt) => { for (const w of A.crowd){ if (w.cast !== A.key || !S.there(w, .8)) continue;
+        if (w.job === 'dig'){ if ((w.ham = (w.ham || rnd()) - dt) <= 0){ w.ham = .8 + rnd()*.6; w.anim.atk = .3; S.moved.add(w); } }
+        else if ((w.ham = (w.ham == null ? 2 : w.ham) - dt) <= 0){ w.ham = 3 + rnd()*3; const to = Math.abs(w.x - w.heap[0]) + Math.abs(w.y - w.heap[1]) < 1 ? w.spot : w.heap; w.hold = to === w.heap ? holdSack : null; S.go(w, to[0], to[1], .9); } } };
+      A.talk = [[() => pick(A.crowd), ['Mind that beam, it\'s still warm.', 'Cult scum. Every last one.', 'Pass me the barrow.', 'We\'ll have it up again by spring.', 'Nothing left of the loft.', 'Careful, the floor\'s gone.'], 2]]; }
     else if (ev === 'fever'){      // the temple full: a queue at its door, coughing, a sister letting them in one by one
       const dd = doorOf(A) || [x, y]; A.focus = dd.slice(); A.sis = S.pull(A, 1, x, y, {R: 30, f: w => /priest|acolyte|sister|nun|verger/.test(w.role || '')})[0] || S.spawn(A, 'tf_nun', dd.slice()); A.sis.exit = dd.slice();
       const p = S.near(dd[0] + .4, dd[1] + .4, 1, true) || dd; S.go(A.sis, p[0], p[1], 1.2); const b = A.b, ux = b ? Math.sign(dd[0] - (b.x + b.w/2)) || 0 : 1, uy = ux ? 0 : b ? Math.sign(dd[1] - (b.y + b.h/2)) || 1 : 0;

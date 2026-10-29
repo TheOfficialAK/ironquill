@@ -133,7 +133,9 @@ export function repairPlace(g, placeId, by){ const rec = recOf(g, placeId); rec.
 export function placeState(g, placeId, raidedNow){
   const rec = g && g.life && g.life.places ? g.life.places[placeId] : null, now = Math.floor(((g && g.clock) || 0)/75);
   const scorched = !!(rec && (raidedNow || rec.scorched) && !(rec.rebuilt && rec.rebuilt >= (rec.raidedAt || 0) && !raidedNow));
-  return {scorched, renewed: !!(rec && rec.rebuilt && now - rec.rebuilt < NEW_FOR*24), now}; }
+  // since: hours since the fire (the latest raid, sim/changes.js rec.raided is its hour + 24, or scorch's raidedAt), for the embers and smoke
+  const at = rec ? Math.max(rec.raided != null ? rec.raided - 24 : -1e9, rec.raidedAt != null ? rec.raidedAt : -1e9) : -1e9;
+  return {scorched, renewed: !!(rec && rec.rebuilt && now - rec.rebuilt < NEW_FOR*24), now, since: at > -1e9 ? Math.max(0, now - at) : null}; }
 
 /* ------------------------------------------------------------------ seasons (phase 4, ready for M6) */
 /* The season the world is drawn in: null draws it as it has always been (a green summer). M6's seasons set it; the 3D
