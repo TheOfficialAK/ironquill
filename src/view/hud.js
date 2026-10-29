@@ -63,7 +63,7 @@ const SUPPLY = {
   pot_mp: ['Mana draught', 'In a boss fight or against a big pack, the mage or cleric drinks one so their strongest skill is ready again at once. Each caster drinks at most one a fight.'],
   bandage: ['Bandages', 'After a fight, heroes below 45% health bind their wounds. If the cleric is down, two bandages haul a fallen hero back up.'],
   bread: ['Bread', 'Eaten when the party stops to rest.'],
-  torch: ['Torches', 'Lit in fog, mist, flooded halls and on the deeper floors. A torch burns for a few minutes; the party sees further and spots traps and hidden caches more easily.'],
+  torch: ['Torches', 'Lit in fog, mist, flooded halls and on the deeper floors. A torch burns for a few minutes: fog and mist hide less, and the party spots traps and hidden caches more easily.'],
   scroll: ['Old scrolls', 'Found in libraries and on desks. When the party has wandered a while without finding the way on, a hero reads one: it is a plan of the floor showing the stairs or the lair, the vault key and the vault gate. One a floor.'],
   key: ['Vault key', 'Opens the gated vault on this floor. The party uses it as soon as it finds the vault.'],
   bomb: ['Powder bombs', 'The ranger or the knight lobs one into a tight pack of three or more foes a few paces away, hurting every foe in the blast. One a fight.']

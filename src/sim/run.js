@@ -335,8 +335,8 @@ const WX = run => run.wx || WX0;
    dice stay where they were. Contracts only: raids and road scenes pack none of these. */
 const TORCH_T = 240;                                                   // a torch burns for four minutes
 const torchLit = run => (run.torchT || 0) > run.t;
-/* how far the party sees and spots things: the weather's sight, lifted while a torch burns */
-const lightOf = run => WX(run).sight + (torchLit(run) ? .25 : 0);
+/* how far the party sees and spots things: the weather's sight, given back by a burning torch */
+const lightOf = run => Math.min(1, WX(run).sight + (torchLit(run) ? .25 : 0));      // never past a clear floor's reach: the party still walks the rooms
 const tally = (run, k) => { run.used = run.used || {torch: 0, scroll: 0, bomb: 0, pot_mp: 0}; run.used[k]++; };
 /* poor light: fog or mist, a flooded floor, or the deeper half of the dungeon */
 function darkWhy(run){
@@ -361,7 +361,7 @@ function scrollStep(run, heroes){
   if (run.supplies.scroll <= 0 || run.scrollFloor === run.floorIdx || run.descending || run.engaging || run.raid || run.scene) return;
   if (d.lastFloor ? run.arenaSeen : run.stairsSeen) return;
   const ft = (run.t - run.floorStart) / floorMax(run.floorIdx);
-  if (!(ft > .3 || (d.rooms.length >= BIG_FLOOR && ft > .1))) return;
+  if (!(ft > .45 || (d.rooms.length >= BIG_FLOOR && ft > .3))) return;
   const h = heroes.find(q => hasTrait(q, 'bookish')) || heroes.find(q => q.cls === 'mage') || heroes.find(q => q.cls === 'cleric') || heroes[0]; if (!h) return;
   run.supplies.scroll--; tally(run, 'scroll'); run.scrollFloor = run.floorIdx;
   const mark = (x, y, r) => { for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) if (xx >= 0 && yy >= 0 && xx < d.W && yy < d.H) run.explored[yy*d.W + xx] = 1; };
