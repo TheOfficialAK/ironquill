@@ -2,7 +2,7 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
-import { tally, since } from './sim/ledger.js';
+import { tally, since, reconcile } from './sim/ledger.js';
 import { as3d, dungeon3d } from './world/catalogue.js';
 import { SEASON } from './world/rules.js';
 import { worksOf, worksKey } from './world/works.js';
@@ -210,7 +210,7 @@ function replay(s){
 const AWAY_TIERS = [[8*3600, 1], [48*3600, .5], [Infinity, .25]];
 function awayPace(secs){ let left = secs, from = 0, out = 0; for (const [to, k] of AWAY_TIERS){ const span = Math.min(left, to - from); if (span <= 0) break; out += span*k; left -= span; from = to; } return out; }
 function beginAway(secs){
-  secs = Math.min(AWAY_MAX, secs); if (secs < 30) return; const real = secs; secs = awayPace(secs);
+  secs = Math.min(AWAY_MAX, secs); if (secs < 30) return; const real = secs; secs = awayPace(secs); reconcile(guild);      // the books squared before the tally
   catchUp = {left: secs*PACE, total: secs*PACE, real, from: guild.clock || 0, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
     gold0: guild.gold, books0: tally(guild), renown0: guild.realm.renown, rank0: guild.realm.rank, feed0: guild.realm.feed.length, rooms0: JSON.stringify(guild.rooms), heroes0: Object.keys(guild.heroes)};
 }
