@@ -1,6 +1,6 @@
 # Ironquill — Design Plan
 
-_Exported from the Docs artifact https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr on 27 Oct 2026 (rev 82, with the 27 Oct M4 and world-design decisions; later revisions add the 28 Oct decisions, up to rev 104 with the round 3 sign-offs). The artifact is the live version._
+_Exported from the Docs artifact https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr on 27 Oct 2026 (rev 82, with the 27 Oct M4 and world-design decisions; later revisions add the 28 Oct decisions, up to rev 110 with the 30 Oct decisions). The artifact is the live version._
 
 2026-10-24 · @Alastair
 
@@ -605,6 +605,9 @@ Alastair confirmed these on 24 Oct 2026.
 | Screen headers | One layout on every screen: a slim status strip (the place, gold, day, time, weather, a save light), then one card for what matters there, speed at its right; below the iOS top fade on every phone (29 Oct). |
 | Dungeon mystery | No room counts in dungeons: never how many rooms a floor has or how many are left (29 Oct). |
 | The guild hall's layout | The Guild Quarter in grey stone and slate: the great hall in the middle of separate buildings on lanes and greens inside a low wall, growing into a guild town with a square, gardens, an orchard, a pond, a paddock and an archery range. It begins as the old seat in ruins: the whole estate's wall, lanes and foundations overgrown from day one, the founders camped in the hall's one standing corner; each room is raised on its old foundation whenever the gold allows, and rank restores the wider grounds (29 Oct). |
+| The Company together | The Company is a family and comes and goes together. At the hall it waits until every member is fit and home (stand-ins only fill empty seats). In the field the lightly wounded stay with it; a gravely wounded member goes to the nearest healers (a temple town, a forward camp or the hall) by road, coach or boat, mends there, then travels back to wherever the Company is (30 Oct). |
+| Depth everywhere | Every asset on every surface (the hall, towns, scenes, dungeons, the realm) has real depth: cast shadows, contact shadows at the base, light and shade, relief; never painted on (30 Oct). |
+| Decisions and surprises | Time stops while a decision card waits for the player. Skills from books, tomes and deeds stay hidden on the hero page until learned. The hero page is one page, with a brief popup for details (30 Oct). |
 | Story | Five acts leading into an endless endgame of Rifts, raids, world bosses and seasons (25 Oct). |
 | Monsters | Built from parts by a monster builder so encounters don't repeat (25 Oct). |
 | Movement | Live, free-moving roguelike action, not tile-based; tiles are only how the world is drawn (25 Oct). |

@@ -942,6 +942,32 @@ The user chose layout B, the Guild Quarter, in grey stone and slate, and "the ol
 - **The hall on the realm map** (`hallSeat` in `view/realmart.js`) follows the stage: the broken gable and a campfire with tents, a stone hall with a cottage and a vegetable plot, the hall among houses inside a low wall, then the seat with a cupola, the Map Room tower, a gate lodge between bannered towers, an orchard, a pond and a fountain; banners wave, chimneys smoke and windows light at night.
 - **Tools:** `tools/hallshots.cjs` (every stage, wide and close, and the vault level).
 
+## The user's 12 points, the Company together and depth everywhere (iq-m5-037, 30 Oct)
+The user's notes after iq-m5-036, each built:
+1. **Town props redrawn** (`view/propart.js`): market carts, wagons, stalls, gazebos and the rest painted as small 3D models by the ray-caster, at the size the scale table gives them.
+2. **Time stops on a decision** (`hud.deciding`): while the lair door, a forward-camp question or a rival's request waits, the run and the hall clock stand still until the player answers.
+3. **Soft light** (`view/lightcast.js`): smooth falloff with no bands, area lights cast from several points so shadows have soft edges; every source (wall torches, held torches, casting staffs, fireballs, glowing weapons, lanterns) throws shadows from units and solid props.
+4. **Realm-map sites as small scenes** (`siteSprite` in `view/realmart.js`): barrows, crypts, towers, abbeys, mines, gates, lairs and digs, sinister by grade and calm once cleared, lit and shadowed.
+5. **Hidden skills:** skills from books, tomes and deeds stay off the hero page until learned; the rare row shows only once one is known.
+6. **Since you left, in plain words:** gold earned and spent while away comes from the ledger (`tally`, `since` in `sim/ledger.js`), never "+-95".
+7. **READY picks the next stop**, and **the Company keeps together** (`sim/rejoin.js`): at the hall the Company waits until every member is fit and home (stand-ins only fill empty seats); in the field the lightly wounded stay with it; a gravely wounded member goes to the nearest healers (a temple town, the forward camp or the hall) by road, coach or boat, mends (temples halve the rest), then travels to wherever the Company is, following it if it has moved on. The hero list says where each one is and how long they have to go. Pace about 5% slower, as the Company now waits for its own.
+8. **One-page hero page:** gear and skills as tiles; a tap opens a brief popup with the details.
+9. **Tap a quest mark or a place** on the realm map: a card with what is there and GO HERE NEXT (towns also LOOK IN).
+10. **Scale** (`SCALE`, `PERSON`, `DOORWAY`, `REALM_SCALE` in `world/rules.js`): every model's height in people, doorways a person high, boats sized to their river, ships to the sea lanes; two police checks ("scale against a person", "realm map scale").
+11. **The button plate** redrawn with even rounded corners.
+12. **Gear and skills** (`view/gearart.js`, `view/gearfx.js`, `view/skillfx.js`, `tools/art/gear5.py`): weapons shaped by their base, material by rarity, size by power, unique designs for legendary and ancestral pieces; swings, hits and shots in the weapon's style; each skill cast in three beats (gather, release, impact) with a mark on the ground by element; rare skills add rune circles and shafts of light.
+
+**Depth everywhere** (the user: "the guild quarter looks very painted on … this should be done for all assets across all surfaces"; `src/gfx/shade.js`, switch `SHADE.on`):
+- Buildings cast their own soft shadow from body, roof and towers, with a dark band where the walls meet the ground; walls darken towards their foot. Made once and cached (`shadeOf` in `buildart.js`), fading as a building opens, fainter at night.
+- 3D props get a soft sun shadow, a contact shadow and a darker foot; sprites a blurred sun shadow in the same direction and a contact shadow at the base; everyone a soft shadow underfoot.
+- Outdoor trees in towns and the hall are drawn as 3D trees of their kind (oak, birch, fir, autumn, poplar, willow; snowy where the sprite was).
+- Outdoor walls cast shadows baked into the ground; dungeon walls meet the floor in deeper shade.
+- The ground has a gentle rise and fall lit from the upper left (`RELIEF.on` in `ground.js`).
+- The great hall's standing corner in the ruin stands tall, broken down along each side, with its shadow.
+- Frame time is unchanged within noise; the extra cost is in one-off painting (`tools/depthshots.cjs` measures it and takes before/after shots).
+
+Also: the square's well (from rank E) and fountain (from rank A) drawn as real 3D models; the policing checks every file parses.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

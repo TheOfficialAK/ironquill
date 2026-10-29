@@ -102,7 +102,7 @@ export function buildHall(g, opts){
   for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = SQUARE.x; x < SQUARE.x + SQUARE.w; x++){ fk[at(x, y)] = r >= 2 ? FK.flag : r >= 1 ? FK.sand : (hsh(x, y, 1) < .5 ? FK.sand : FK.grass); }
   // the way across the square is kept clear, round its centrepiece (a well from rank E, a fountain from rank A, drawn in
   // 3D on its real footprint so people walk round it)
-  const CP = r >= 5 ? {id: 'fountain', x: SQUARE.x + 1, y: SQUARE.y + 3, w: 5, h: 5} : r >= 1 ? {id: 'well', x: GATE.x + 1, y: SQUARE.y + Math.floor(SQUARE.h/2), w: 1, h: 1} : null;
+  const CP = r >= 5 ? {id: 'fountain', x: SQUARE.x + 1, y: SQUARE.y + 5, w: 5, h: 5} : r >= 1 ? {id: 'well', x: GATE.x + 1, y: SQUARE.y + Math.floor(SQUARE.h/2), w: 1, h: 1} : null;
   const inCP = (x, y) => CP && x >= CP.x && x < CP.x + CP.w && y >= CP.y && y < CP.y + CP.h;
   for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = GATE.x; x < GATE.x + GATE.w; x++) if (!inCP(x, y)) K(x, y);
   // ---------------- the buildings: raised, being raised, or an old foundation
