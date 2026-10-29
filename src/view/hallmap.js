@@ -319,7 +319,14 @@ export class HallMap {
     this.closed = (L.bld || []).filter(b => b.state !== 'ruin').map(b => { const sb = {svc: b.svc, x: b.x, y: b.y, w: b.w, h: b.h, doors: b.doors, tier: Math.max(1, b.tier || 1)}; if (b.state === 'raising') sb.raising = .5; if (b.cond) sb.cond = b.cond;
       return {id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, spec: makeSpec(sb, P), key: guildKey(sb, P), openK: 0, hidden: false, room: b.room}; });
     this.owner = new Int16Array(d.W*d.H).fill(-1); d.hide = new Uint8Array(d.W*d.H);
-    this.closed.forEach((b, i) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) this.owner[y*d.W + x] = i; }); }
+    this.closed.forEach((b, i) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) this.owner[y*d.W + x] = i; });
+    /* the old seat in ruins (depth everywhere, 30 Oct): the great hall's one standing corner reads as a tall broken wall,
+       to the eaves at the corner and falling away along each side (view/world.js draws d.stand's walls tall, each its
+       height in px, and lays their shadow on the ground) */
+    d.stand = null; const G = L.rooms && L.rooms.great;
+    if (G && G.state === 'ruin' && G.foot && d.wk){ const f = G.foot; d.stand = new Map();
+      for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++){ const i = y*d.W + x; if (d.wk[i] !== 2 || d.tiles[i] !== 0) continue;
+        const run = x - f.x + y - f.y, jag = ((x*7 + y*13) % 3)*3; d.stand.set(i, Math.max(14, Math.min(44, 44 - Math.max(0, run - 3)*5) - (run > 3 ? jag : 0))); } } }
   /* each building opens while someone is in it (or its sheet is open), and closes after them */
   openStep(dt){ if (!this.closed) return; const d = this.L.d, inside = new Set();
     for (const w of this.walkers.values()){ if (w.animal || w.away) continue; const x = Math.floor(w.x), y = Math.floor(w.y); if (x < 0 || y < 0 || x >= d.W || y >= d.H) continue; const i = this.owner[y*d.W + x]; if (i >= 0) inside.add(i); }

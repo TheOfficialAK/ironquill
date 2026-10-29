@@ -8,7 +8,8 @@ import { spr, blit, glow, sprTint, META, atlas } from '../gfx/draw.js';
 import { PixelLru } from '../gfx/lru.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
-import { cachedNight, cachedEmber } from './buildart.js';
+import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
+import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
 import { drawMount, drawStanding } from './trophyart.js';
 import { drawSkillFx, drawLasting, animLife, SKILL_ANIM } from './skillfx.js';
 import { groundArt, art } from './propart.js';
@@ -311,6 +312,11 @@ export class WorldView {
     if (BL){ g.fillStyle = 'rgba(20,16,34,.2)';
       for (const b of BL){ if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y); g.drawImage(sh.cv, Math.round(tx + sh.ox), Math.round(ty + sh.oy)); } continue; }      // a thing drawn in 3D brings its own shadow
         if (b.B.scar){ const [tx, ty] = S(b.x, b.y), sc = b.B.scar; g.drawImage(sc.cv, Math.round(tx + sc.ox), Math.round(ty + sc.oy)); }      // a burned house: scorched ground, ash, fallen timbers, puddles
+        // its soft shadow along the sun and the contact shadow at its foot (view/buildart.js shadeOf; depth everywhere,
+        // 30 Oct), fading with the building when it opens
+        const SB = SHADE.on ? shadeOf(b.B) : null;
+        if (SB){ const [tx, ty] = S(b.x, b.y), X = tx + SB.ox, Y = ty + SB.oy, Wd = SB.cv.width*SB.k, Ht = SB.cv.height*SB.k; if (X > W || Y > H || X + Wd < 0 || Y + Ht < 0) continue;
+          const a0 = g.globalAlpha; g.globalAlpha = a0*(b.a == null ? 1 : Math.max(.25, b.a)); g.imageSmoothingEnabled = true; g.drawImage(SB.cv, Math.round(X), Math.round(Y), Wd, Ht); g.imageSmoothingEnabled = false; g.globalAlpha = a0; continue; }
         const s = Math.min(2.4, b.B.hz/24), w = b.B.w, h = b.B.h, pts = [[w, 0], [w + s, s*.3], [w + s, h + s*.3], [s*.45, h + s*.3], [0, h]].map(([u, v]) => S(b.x + u, b.y + v));
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); } }
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
@@ -430,7 +436,8 @@ export class WorldView {
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12;      // a shade on the road (sim/scene.js)
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
           const A = e.art(e._dir || 0, mv ? Math.floor(e.anim.walk*4) % 2 : 0); if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
-        spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
+        if (SHADE.on){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc), Math.max(2, Math.round(2.6*k*sc)), .55); if (cb) g.drawImage(cb, Math.round(x - cb.width/2 + 1), Math.round(y - cb.height/2)); }      // a soft contact shadow: they stand on the ground
+        else spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
         const moving = Math.hypot(e.x - e.px, e.y - e.py) > .002;
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
