@@ -7,6 +7,7 @@ import { as3d, dungeon3d } from './world/catalogue.js';
 import { SEASON } from './world/rules.js';
 import { worksOf, worksKey } from './world/works.js';
 import { ready } from './gfx/draw.js';
+import { DEPTH } from './gfx/depth.js';
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
 import { WorldView } from './view/world.js';
 import { Hud } from './view/hud.js';
@@ -49,13 +50,26 @@ const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall =
 let campMap = null;                                           // the forward camp's scene (view/campmap.js), built when it is first shown
 /* every city, town and village is its own scene (view/citymap.js), built the first time it is shown; Greywater is 'town' */
 // a town's view, built again when a work there begins or is finished (src/world/works.js)
-const towns = new Map(), townOf = id => { const W = worksOf(guild, id), k = worksKey(W); let c = towns.get(id); if (!c || c.worksKey !== k){ c = new CityMap(id, W); towns.set(id, c); } return c; };
+// (a city being built a stage at a time behind the arrival's cover: building, by place; townOf finishes one at once if it
+// is wanted before it is done)
+const towns = new Map(), building = new Map(), townOf = id => { const W = worksOf(guild, id), k = worksKey(W); let c = towns.get(id);
+  if (!c || c.worksKey !== k){ const b = building.get(id); c = b && b.k === k ? b.B.finish() : new CityMap(id, W); building.delete(id); towns.set(id, c); } return c; };
 const curTown = () => townOf(hud.townPlace || 'town');
 /* a city not seen before is built one frame after its cover shows, then painted about 20 ms a frame until ready */
+/* (a great city's layout takes a quarter of a second and more: it is built about 12 ms a frame, view/citymap.js
+   CityMap.builder, so no frame stalls; then painted as before) */
 const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
-  if (c && c.ready) return false;
-  if (!c){ if (hud.arriving !== id){ hud.arriving = id; return true; } townOf(id); return true; }
-  hud.arriving = id; return !c.warmStep(20); };
+  if (c && c.ready && c.prebaked) return false;
+  if (!c){ if (hud.arriving !== id){ hud.arriving = id; return true; }
+    const W = worksOf(guild, id), k = worksKey(W); let b = building.get(id); if (!b || b.k !== k){ b = {k, B: CityMap.builder(id, W)}; building.set(id, b); }
+    if (b.B.step(12)){ towns.set(id, b.B.finish()); building.delete(id); } return true; }
+  hud.arriving = id; if (!c.warmStep(20)) return true;
+  // then the first frames drawn behind the cover, so the ground's chunks and the buildings' shadows are baked a few a
+  // frame (run.warming in view/world.js) and the city opens on a frame that only stamps them
+  if (!c.prebaked){ c.sync(guild, townAway(id)); const tv = c.view(guild); tv.sky = weatherAt(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), tv.sky); tv.warming = 8;
+    DEPTH.left = 8; DEPTH.skipped = false; try { townView.draw(wg, tv, 1, performance.now()/1000); } finally { DEPTH.left = Infinity; }
+    if (!townView.pending && !DEPTH.skipped && !c.skipped) c.prebaked = true; return true; }
+  return false; };
 let run = null, speed = 1, acc = 0, last = performance.now(), dev = {}, safeTop = 0, paused = false, base = {v: 0, seed: null};
 let catchUp = null;                                           // time away still being worked through
 let pendingWatch = null;                                      // a happening to show when its town opens (view/townstage.js)
@@ -351,7 +365,7 @@ function frame(now){
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); } hud.tagHits = [];
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
-    realm.tick(guild, dt * Math.max(1, speed), hour); realm.draw(wg, guild, world.width, world.height, now / 1000);
+    realm.tick(guild, dt * Math.max(1, speed), hour); realm.uiK = k; realm.draw(wg, guild, world.width, world.height, now / 1000);
     { const T = trip(), pt = realm.partyWorld || placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); hud.realmPlace = pt ? regionAt(pt[0], pt[1]) : 'vellmarch'; }
     hud.realmMap = realm; hud.realmK = k;
   } else if (mode === 'scene'){                               // an event on the road, played out where it happens

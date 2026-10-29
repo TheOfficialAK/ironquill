@@ -20,6 +20,11 @@ export function placer(G){
   const open = G.open || (i => G.tiles[i] === FLOOR);
   const P = {G, at, why: null, ledger: [], refused: {}, lights: []};
   const lift = o => { if (!o || !o.why) return null; const R = REASONS[o.why]; if (!R) throw new Error(`placer: no reason "${o.why}" in the rules`); return R.lifts; };
+  /* the ledger's entries of one kind, indexed as the ledger grows (rebuilt when it was cut back or an entry undone), so
+     the spacing and repeat checks read only their own kind: a great city places thousands (view/citymap.js METRO) */
+  let IX = new Map(), ixN = 0, ixLast = null;
+  const ofKind = id => { const L = P.ledger; if (ixN > L.length || (ixN && L[ixN - 1] !== ixLast)){ IX = new Map(); ixN = 0; }
+    for (; ixN < L.length; ixN++){ const q = L[ixN]; let a = IX.get(q.id); if (!a) IX.set(q.id, a = []); a.push(q); } ixLast = ixN ? L[ixN - 1] : null; return IX.get(id) || []; };
   /* why (x, y) will not take id (variant v), or null when it will */
   P.fits = (id, x, y, v, o) => {
     o = o || {}; const L = lift(o) || [], [w, h] = o.foot || footOf(id, v), E = entry(id);
@@ -31,9 +36,9 @@ export function placer(G){
       if (G.road && G.road[i] && !o.road && !L.includes('road')) return 'road';
       if (G.res && G.res[i] && G.res[i] !== o.into && !L.includes('reserved')) return 'reserved'; }
     const sp = o.space != null ? o.space : E && E.space;
-    if (sp) for (const q of P.ledger) if (q.id === id && Math.hypot(q.x + q.w/2 - x - w/2, q.y + q.h/2 - y - h/2) < sp) return 'spacing';
+    if (sp) for (const q of ofKind(id)) if (q.id === id && Math.hypot(q.x + q.w/2 - x - w/2, q.y + q.h/2 - y - h/2) < sp) return 'spacing';
     if (o.lightGap && lightOf(id) != null) for (const [lx, ly] of P.lights) if (Math.hypot(lx - x - .5, ly - y - .5) < o.lightGap) return 'light spacing';
-    if (o.noRepeat || E && E.solo) for (const q of P.ledger) if (q.id === id && q.x <= x + w && x <= q.x + q.w && q.y <= y + h && y <= q.y + q.h) return 'repeat';
+    if (o.noRepeat || E && E.solo) for (const q of ofKind(id)) if (q.id === id && q.x <= x + w && x <= q.x + q.w && q.y <= y + h && y <= q.y + q.h) return 'repeat';
     if (o.test){ const r = o.test(x, y, w, h); if (r) return r === true ? 'test' : r; }
     return null; };
   /* facing (30 Oct, the user: "there should be more than 1 direction it faces"): the way a thing at (x, y) over w x h

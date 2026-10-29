@@ -20,7 +20,7 @@ const C = {};
 const def = (k, g, list, base) => { for (const raw of list.trim().split(/\s+/)){ const [id, art] = raw.split('='); C[id] = Object.assign({id, k, g, b: 'solid'}, base || {}, art ? {art} : {}); } };
 const set = (id, o) => { if (!C[id]) throw new Error('catalogue: no ' + id); Object.assign(C[id], o); };
 const LIGHT = {candle: {k: 'candle', z: 26, sched: 'always'}, lamp: {k: 'lamp', z: 34, sched: 'dusk', street: true}, hearth: {k: 'hearth', z: 10, sched: 'always'}, fire: {k: 'fire', z: 20, sched: 'always'},
-  campfire: {k: 'fire', z: 8, sched: 'always'}, lantern: {k: 'lamp', z: 40, sched: 'dusk', street: true}, lamp3d: {k: 'lamp', z: 37, sched: 'dusk', street: true}, oven: {k: 'hearth', z: 12, sched: 'day'}, shrine: {k: 'candle', z: 6, sched: 'always'}};
+  campfire: {k: 'fire', z: 8, sched: 'always'}, beacon: {k: 'fire', z: 104, sched: 'dusk'}, lantern: {k: 'lamp', z: 40, sched: 'dusk', street: true}, lamp3d: {k: 'lamp', z: 37, sched: 'dusk', street: true}, oven: {k: 'hearth', z: 12, sched: 'day'}, shrine: {k: 'candle', z: 6, sched: 'always'}};
 
 /* ------------------------------------------------------------------ sprites (assets/atlas.png, tools/art/*.py) */
 // a dungeon's and a hall's furniture
@@ -68,7 +68,7 @@ M('street', 'fountain_grand fountain fountain_small buttercross cross pillory ga
 M('vehicle', 'handcart haywain wagon cartgo');
 M('street', 'crane cargo barrelstack cratestack rainbarrel planter pot barrow firewood woodstack haystack sacks crate washline bollard orecart baskets');
 M('home', 'dovecote beehives kennel coop');
-M('building', 'privy shed tower windmill tent lychgate');
+M('building', 'privy shed tower windmill tent lychgate lighthouse');
 M('wall', 'hedge hedgetall wall_lo wall_post fence paling');
 M('decor', 'grave flowerbed topiary column strongbox counter oven breadrack dressform clothtable spapool hotspring longtable');
 M('furniture', 'weaponrack armourstand target dummy bannerpole ringrope anvil grindstone hitchrail');
@@ -76,7 +76,7 @@ M('nature', 'oak birch willow poplar autumntree blossomtree fir yew fruittree');
 // footprints (cells across x and y), and the variant from which a model is turned a quarter (its footprint swaps)
 for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['fountain_small', 2, 2], ['cross', 2, 2], ['buttercross', 4, 4], ['trough', 2, 1], ['gallows', 2, 3], ['monument', 2, 2],
   ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
-  ['cartgo', 4, 1], ['oak', 2, 2], ['willow', 2, 2], ['stall', 2, 1], ['hitchrail', 2, 1], ['tent', 2, 2], ['longtable', 2, 1]]) set(id, {foot: [w, h]});
+  ['cartgo', 4, 1], ['lighthouse', 3, 3], ['oak', 2, 2], ['willow', 2, 2], ['stall', 2, 1], ['hitchrail', 2, 1], ['tent', 2, 2], ['longtable', 2, 1]]) set(id, {foot: [w, h]});
 for (const id of ['trough', 'haywain', 'wagon', 'marketcart', 'shed', 'lychgate', 'longtable', 'washline', 'orecart']) set(id, {turn: 4});
 set('stall', {turn: 5}); set('hitchrail', {turn: 8});
 // the 1x1 things that were drawn turned from variant 4 (their footprint does not change, but their facing does)
@@ -88,7 +88,7 @@ for (const [id, crown, biomes] of [['oak', 1, ['field', 'wood', 'hills']], ['bir
   ['autumntree', 1, ['ash', 'field', 'wood']], ['blossomtree', 1, ['field', 'fen', 'wood']], ['fir', 1, ['snow', 'hills', 'ash']], ['yew', 1, ['field', 'wood', 'hills', 'snow', 'fen', 'ash']], ['fruittree', 1, ['field', 'wood', 'fen', 'hills']]])
   set(id, {tree: crown, biomes, season: true});
 // lights in 3D (phase 2): the lamps and lanterns, the wayside shrine's candles, the baker's oven
-set('lamp', {light: LIGHT.lamp3d, space: 4}); set('lamppost', {light: LIGHT.lantern, space: 4}); set('shrine', {light: LIGHT.shrine}); set('oven', {light: LIGHT.oven});
+set('lamp', {light: LIGHT.lamp3d, space: 4}); set('lighthouse', {light: LIGHT.beacon, aff: ['docks']}); set('lamppost', {light: LIGHT.lantern, space: 4}); set('shrine', {light: LIGHT.shrine}); set('oven', {light: LIGHT.oven});
 // where things belong (the rules and the checks read these)
 set('grave', {aff: ['churchyard', 'shrine']}); set('yew', {aff: ['churchyard', 'garden', 'green']}); set('fountain_grand', {aff: ['square']}); set('fountain', {aff: ['square', 'garden']}); set('fountain_small', {aff: ['garden', 'square', 'court']});
 set('well', {aff: ['square', 'green', 'court', 'yard']}); set('buttercross', {aff: ['square']}); set('pillory', {aff: ['square']}); set('gallows', {aff: ['square', 'crossroads']});
@@ -98,7 +98,7 @@ for (const id of ['shed', 'privy', 'dovecote', 'kennel', 'beehives', 'woodstack'
 set('dovecote', {life: {perch: true, home: 'dove'}}); set('kennel', {life: {home: 'dog'}}); set('beehives', {life: {home: 'bees'}}); set('coop', {life: {home: 'hen'}, aff: ['yard', 'farm', 'green', 'court'], cond: true});
 // landmarks that never stand side by side with another of their kind (the policing checks)
 for (const id of ['fountain_grand', 'fountain', 'fountain_small', 'buttercross', 'cross', 'pillory', 'gallows', 'monument', 'well', 'pump', 'noticeboard', 'signpost', 'milestone', 'innsign', 'shrine',
-  'crane', 'windmill', 'dovecote', 'lamppost', 'lamp']) set(id, {solo: true});
+  'crane', 'windmill', 'dovecote', 'lamppost', 'lamp', 'lighthouse']) set(id, {solo: true});
 // one thing drawn one way (iq-m5-034): outdoors in a town, the hall's courtyard or a road scene, these sprites are drawn
 // as their 3D model, so a square never has a sprite bench beside a 3D one (the thing itself, and what blocks, is unchanged)
 // (30 Oct, the user: "some town assets ... look odd, like the earliest design is still being used"): the market's flat
@@ -187,7 +187,7 @@ const FRONT = {
   weaponrack: [0, 'wall'], armourstand: [0, 'wall'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
   // set by their own pattern (a run of fence, the rows of graves, a table with its benches): drawn every way, turned by the caller
   hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
-  orecart: [0, 'free'], counter: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
+  orecart: [0, 'free'], counter: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
   // the sprites drawn as a 3D model outdoors take their model's (as3d); mirrored sprites back onto a wall
   f_bench: [2, 'centre'], f_cart: [0, 'lane'], f_stall_r: [0, 'centre'], f_stall_g: [0, 'centre'], f_stall_b: [0, 'centre'], f_stall_y: [0, 'centre'], f_wagon: [0, 'lane'],
   f_bunk: [1, 'wall', 1], f_cot: [1, 'wall', 1], f_throne: [0, 'wall', 1], f_hearth: [0, 'wall', 1], f_stove: [0, 'wall', 1], f_altar: [0, 'wall', 1], f_screen: [0, 'wall', 1], f_apothecary: [0, 'wall', 1],

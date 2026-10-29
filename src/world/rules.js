@@ -121,7 +121,11 @@ export function layoutSummary(L){
   return {buildings: closed.length, homes: closed.filter(b => b.svc === 'home').length, temple: has('temple') || has('shrine'), castle: has('castle'), arena: has('arena'), gardens: has('gardens'),
     docks: has('docks'), mine: has('mine'), inn: has('inn') || has('tavern'), market: has('market'), windmill: n('windmill') > 0, walls: !!L.walled, cranes: n('crane'), manors: L.bld.filter(b => b.svc === 'manor').length,
     stalls: n('stall'), centre: c0 ? c0.type : null, tents: closed.filter(b => b.spec.kind === 'tent').length,
-    roofs: count(closed.map(b => b.spec.roofMat)), walling: count(closed.map(b => b.spec.wall)), ...(L.round ? {round: L.round.R} : {})}; }      // round: a round market's radius (view/citymap.js ROUND)
+    roofs: count(closed.map(b => b.spec.roofMat)), walling: count(closed.map(b => b.spec.wall)), ...(L.round ? {round: L.round.R} : {}),      // round: a round market's radius (view/citymap.js ROUND)
+    // a great city's plan (view/citymap.js METRO): its quarters, the river and its bridges, the old town's wall, the park's
+    // lake, the harbour's lighthouse and shipyard, the terraces, the suburbs and gatehouses, its landmarks; and its size
+    ...(L.plan ? {size: L.d.W, quarters: Object.keys(L.plan.quarters).sort(), river: L.plan.river, ...(L.plan.river ? {riverSide: L.plan.riverSide} : {}), bridges: L.plan.bridges, inner: L.plan.inner, lake: L.plan.lake, lighthouse: L.plan.lighthouse, shipyard: L.plan.shipyard,
+      terraces: L.plan.terraces, suburbs: L.plan.suburbs, gatehouses: L.plan.gatehouses, squares: L.plan.squares.map(q => q.name), landmarks: L.plan.landmarks.slice()} : {})}; }
 
 /* ------------------------------------------------------------------ condition repair (phase 4, for the Treasury's rebuilding) */
 /* A place the Cult burned is scorched until it is rebuilt: scorch marks it (the Treasury's W2 calls it when a raid
@@ -179,7 +183,7 @@ export const SCALE = {
   privy: {h: [1.15, 1.6], door: DOORWAY}, shed: {h: [1.1, 1.6], door: DOORWAY}, kennel: {h: [.4, .7]}, coop: {h: [.6, 1]}, beehives: {h: [.4, .7]}, dovecote: {h: [1.8, 2.6]},
   lychgate: {h: [1.5, 2.1], clear: HEAD}, tent: {h: [1, 1.9]}, scaffold: {h: [1.3, 1.8]}, stonepile: {h: [.3, .6]},
   // the great things of a town: as tall as the houses and taller
-  crane: {h: [2.4, 3.2]}, windmill: {h: [3.2, 4.5]}, tower: {h: [2.5, 4.5]}, column: {h: [1.6, 2.2]}, bannerpole: {h: [2, 3]},
+  crane: {h: [2.4, 3.2]}, windmill: {h: [3.2, 4.5]}, tower: {h: [2.5, 4.5]}, lighthouse: {h: [4.2, 5.6], across: [3, 3]}, column: {h: [1.6, 2.2]}, bannerpole: {h: [2, 3]},
   // trees: a grown tree tops a cottage's eaves, a fruit tree half again a man
   oak: {h: [2.1, 3]}, birch: {h: [1.8, 2.6]}, willow: {h: [1.9, 2.6]}, poplar: {h: [2.2, 3]}, autumntree: {h: [1.7, 2.4]}, blossomtree: {h: [1.5, 2.2]}, fir: {h: [2.1, 3]}, yew: {h: [1.7, 2.3]}, fruittree: {h: [1.3, 1.9]},
   // the low things: hedges, walls and fences (a paddock's rail at a man's waist at most)
@@ -210,6 +214,7 @@ export const REALM_SCALE = {
   road: {half: 3},                                                     // a road's half width (6 wide: two carts can pass)
   river: {'the Grey': [4, 7], 'the Sallow': [4.5, 10], other: [4, 6.5]},   // half widths at the source and at the mouth
   ferryAt: 7,                                                          // where a river is broader (half width) a road crosses by ferry
+  city: {capital: 215, port: 160, mining: 148},                        // a great city's radius on the map (view/citymap.js METRO): drawn bigger, as it is bigger to walk into
   bridge: {deck: 6},                                                   // a bridge's deck, kerb to kerb
   person: {h: 9, w: 4},                                                // the figures (screen pixels)
   horse: {h: 12, len: 9},
@@ -220,7 +225,10 @@ export const REALM_SCALE = {
   riverboat: {len: 13, beam: 3.2, mast: 13},                           // a sailing barge on the rivers
   cog: {len: 20, beam: 5.6, mast: 19},                                 // the smaller ship at sea
   carrack: {len: 30, beam: 8, mast: 27},                               // the great ship at sea
-  house: {wall: [7, 9], roof: [4, 6], foot: [8, 14]}                   // a town's houses on the map
+  house: {wall: [7, 9], roof: [4, 6], foot: [8, 14]},                  // a town's houses on the map
+  // a great city's landmarks on the map (view/citymap.js METRO): their tops (screen pixels) by grandeur, the capital's
+  // cathedral spire highest, then its palace, the port's lighthouse, the mining guilds' hall; all far over the houses
+  landmark: {spire: 62, palace: 50, lighthouse: 40, guildhall: 32}
 };
 /* the rules the realism engine holds the realm map to: each says what it keeps in proportion */
 export const SCALE_RULES = {
@@ -231,6 +239,7 @@ export const SCALE_RULES = {
   shipOverBoat: 'a ship at sea is far bigger than a riverboat (the great ship at least twice its length), and a riverboat far bigger than a rowing boat',
   shipOverHouse: 'a great ship is longer than a town\'s biggest house',
   personHouse: 'a person stands lower than the ridge of the smallest house',
+  landmarks: 'a great city\'s landmarks stand by grandeur: the capital\'s spire over its palace, over the port\'s lighthouse, over the mining guilds\' hall, all over the tallest house',
   horsePerson: 'a horse stands taller than a person, but less than half as tall again',
   cartRoad: 'a wagon and a coach are narrower than the road they travel',
   cartBridge: 'a bridge\'s deck takes a wagon and a coach'
@@ -240,6 +249,20 @@ export const riverHalf = (name, i, n) => { const [w0, w1] = REALM_SCALE.river[na
 /* the coast's line on the map (its x at a y), and the rivers as the map draws them: each from the world's course, one
    that ends short of the sea run on into it, with its widths (view/realmmap.js and the policing share these) */
 export const coastLine = COAST => y => { for (let i = 1; i < COAST.length; i++){ const [x1, y1] = COAST[i - 1], [x2, y2] = COAST[i]; if (y <= y2 || i === COAST.length - 1){ const t = Math.max(0, Math.min(1, (y - y1)/(y2 - y1))); return x1 + (x2 - x1)*t; } } return COAST[0][0]; };
+/* the old town's middle on the realm map for a great city with a river through it (the user's note, 30 Oct: the town you
+   walk into is the town you saw on the map): on the bank the city itself has (towns.js riverSide, 's' when the river runs
+   south of the old town), the whole ring about it (radius ring) clear of the river, the plaza (radius plaza) on dry
+   ground. segs: the rivers' segments near the place as [x1, y1, x2, y2, half width]; wet(x, y): water on the map.
+   Searched outwards from the place's node on a spiral; null when no such spot is near */
+export const oldTownAt = (cx, cy, R, ring, plaza, side, segs, wet) => {
+  const south = (side || 's') === 's', dist = (x, y, q) => { const dx = q[2] - q[0], dy = q[3] - q[1], l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - q[0])*dx + (y - q[1])*dy)/l2)); return Math.hypot(x - q[0] - t*dx, y - q[1] - t*dy); };
+  const near = segs.filter(q => dist(cx, cy, q) < R*1.5); if (!near.length) return null;
+  const ys = x => near.filter(q => (x - q[0])*(x - q[2]) <= 0 && q[0] !== q[2]).map(q => [q[1] + (q[3] - q[1])*(x - q[0])/(q[2] - q[0]), q[4]]);
+  const onBank = (x, y) => { let seen = false; for (let k = 0; k < 16; k++){ const a = k/16*Math.PI*2, px = x + Math.cos(a)*ring, py = y + Math.sin(a)*ring;
+      for (const [ry, w] of ys(px)){ if (Math.abs(ry - y) > R*1.2) continue; if ((south ? ry - py : py - ry) < w + 3) return false; seen = true; } } return seen; };
+  const dry = (x, y) => { for (let j = 0; j <= 8; j++){ const rr = j < 8 ? plaza + 2 : 0; if (wet(x + Math.cos(j/8*Math.PI*2)*rr, y + Math.sin(j/8*Math.PI*2)*rr)) return false; } return true; };
+  for (let k = 0; k < 900; k++){ const a = k*2.39996, d = k ? 4 + Math.sqrt(k)*4.5 : 0, x = cx + Math.cos(a)*d, y = cy + Math.sin(a)*d; if (onBank(x, y) && dry(x, y)) return [x, y]; }
+  return null; };
 export const realmRivers = (rivers, coastAt, mapH) => rivers.map(rv => { const [w0, w1] = REALM_SCALE.river[rv.name] || REALM_SCALE.river.other, pts = rv.pts.map(p => p.slice()), [lx, ly] = pts[pts.length - 1];
   if (ly < mapH - 4 && lx > coastAt(ly) - 400 && lx < coastAt(ly) + 40) pts.push([coastAt(ly + 10) + 70, ly + 10]);
   return {name: rv.name, landings: rv.landings, pts, w0, w1, w: w1}; });

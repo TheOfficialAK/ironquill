@@ -365,6 +365,57 @@ export function church(v, style){
     g.fillStyle = '#e8c860'; g.fillRect(cx0, cy0 - 13, 1, 3);
     outline(c, OUT); return S(c, ox, oy); });
 }
+/* ---------------------------------------------------------------- a great city's landmarks (view/citymap.js METRO)
+   The user, 30 Oct: "the capital or larger cities can be larger than you'd think ... a sense of awe when visiting". The
+   map shows each great city's quarters and landmarks in little, as the city you walk into has them: Highmoor's
+   cathedral with its spire (the highest thing on the map) and its palace with its turrets, Saltmere's lighthouse and
+   shipyard, Cinderhold's foundries and the mining guilds' hall; their heights from REALM_SCALE.landmark, so they keep
+   their grandeur by order. Each piece stands on its own foot, drawn back to front. */
+/* several sprites stood on one footprint, each at its map point (x, y) and height z, drawn in the order given; the
+   anchor is the footprint's map point (0, 0) */
+function compose(parts){ let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const at = p => [p.x - p.y, (p.x + p.y)/2 - (p.z || 0)];
+  for (const p of parts){ const [sx, sy] = at(p); x0 = Math.min(x0, sx - p.s.ax); y0 = Math.min(y0, sy - p.s.ay); x1 = Math.max(x1, sx - p.s.ax + p.s.w); y1 = Math.max(y1, sy - p.s.ay + p.s.h); }
+  const c = cv(x1 - x0 + 2, y1 - y0 + 2), g = c.getContext('2d'), ox = Math.round(-x0 + 1), oy = Math.round(-y0 + 1);
+  for (const p of parts){ const [sx, sy] = at(p); g.drawImage(p.s.c, Math.round(ox + sx - p.s.ax), Math.round(oy + sy - p.s.ay)); }
+  return Object.assign(S(c, ox, oy), {Q: (x, y, z) => [ox + x - y, oy + (x + y)/2 - (z || 0)]}); }
+/* a pointed cap (a spire, a turret's cone): r across, h tall, two tones lit from the left, a gilt finial */
+function needle(r, h, pal, gilt){ return memo(`ND${r}|${h}|${pal}|${gilt ? 1 : 0}`, () => { const P = PAL.roofs[pal] || PAL.roofs.slate, c = cv(r*2 + 4, h + 8), g = c.getContext('2d'), cx = r + 2, by = h + 5;
+  poly(g, [[cx, by - h], [cx + r, by], [cx - r, by]], P[2]); poly(g, [[cx, by - h], [cx + r, by], [cx, by]], P[1]); g.fillStyle = P[3]; g.fillRect(cx - 1, by - h + 2, 1, Math.max(1, h*.5));
+  outline(c, OUT); if (gilt){ g.fillStyle = '#e8c860'; g.fillRect(cx, by - h - 4, 1, 4); g.fillRect(cx - 1, by - h - 3, 3, 1); } return S(c, cx, by); }); }
+/* Highmoor's cathedral: a long nave and its transept in pale stone under slate, the apse at the east end, and at the west
+   end the great tower and its spire, the tallest thing on the map */
+export function cathedral(v){ return memo(`CA${v}`, () => { const L = REALM_SCALE.landmark, th = L.spire - 32;
+  const tw = tower(8, th, 'stone', v + 7), nave = house(28, 11, 13, 9, {wall: 'stone', roof: 'slate'}, v + 300), tr = house(9, 21, 13, 9, {wall: 'stone', roof: 'slate'}, v + 301), apse = tower(6, 12, 'stone', v + 8);
+  return compose([{s: tw, x: -9, y: 1.5}, {s: needle(5, 32, 'slate', true), x: -5, y: 5.5, z: th}, {s: tr, x: 14, y: -5}, {s: nave, x: 0, y: 0}, {s: apse, x: 28, y: 2.5}, {s: needle(3, 7, 'slate'), x: 18.5, y: -4.5, z: 22}]); }); }
+/* Highmoor's palace: a great block of four storeys under slate, a tall keep rising from its middle, a turret with a cone
+   at each corner */
+export function palace(v){ return memo(`PA${v}`, () => { const L = REALM_SCALE.landmark, t = tower(6, 26, 'stone', v + 401), k = tower(10, L.palace - 14, 'stone', v + 402), block = house(26, 16, 16, 8, {wall: 'stone', roof: 'slate', chimney: true}, v + 400), cone = needle(4, 10, 'slate');
+  return compose([{s: t, x: -3, y: -3}, {s: cone, x: 0, y: 0, z: 26}, {s: t, x: 23, y: -3}, {s: cone, x: 26, y: 0, z: 26}, {s: t, x: -3, y: 13}, {s: cone, x: 0, y: 16, z: 26}, {s: block, x: 0, y: 0},
+    {s: k, x: 8, y: 3}, {s: needle(6, 14, 'slate', true), x: 13, y: 8, z: L.palace - 14}, {s: t, x: 23, y: 13}, {s: cone, x: 26, y: 16, z: 26}]); }); }
+/* Saltmere's lighthouse at the head of its mole: a white tower banded red, the lantern lit at the top, a slate cap */
+export function lighthouse(){ return memo('LH', () => { const L = REALM_SCALE.landmark, h = L.lighthouse - 12, s = tower(5, h, 'white', 3), c = compose([{s, x: 0, y: 0}, {s: needle(4, 8, 'slate'), x: 2.5, y: 2.5, z: h + 4}]), g = c.c.getContext('2d');
+  for (const z0 of [h*.35, h*.7]){ poly(g, [c.Q(0, 5, z0), c.Q(5, 5, z0), c.Q(5, 5, z0 + 4), c.Q(0, 5, z0 + 4)], '#b8402e'); poly(g, [c.Q(5, 0, z0), c.Q(5, 5, z0), c.Q(5, 5, z0 + 4), c.Q(5, 0, z0 + 4)], '#8e2e22'); }
+  g.fillStyle = '#ffe08a'; const [lx, ly] = c.Q(2.5, 5, h + 3); g.fillRect(Math.round(lx) - 2, Math.round(ly) - 3, 5, 3); return Object.assign(c, {lamp: [Math.round(lx - c.ax), Math.round(ly - c.ay) - 2]}); }); }
+/* Saltmere's shipyard: a slipway of planks down into the water with a hull in frame on it, its keel and ribs */
+export function shipyard(v){ return memo(`SY${v}`, () => { const c = cv(46, 34), g = c.getContext('2d'), ox = 14, oy = 22, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z], W = PAL.walls.wood;
+  poly(g, [Q(0, 0, 0), Q(28, 0, 0), Q(28, 9, 0), Q(0, 9, 0)], W[1]); g.fillStyle = W[0]; for (let x = 3; x < 28; x += 3){ const [a, b] = Q(x, 0, 0), [a2, b2] = Q(x, 9, 0); for (let s = 0; s <= 1; s += .1) g.fillRect(Math.round(a + (a2 - a)*s), Math.round(b + (b2 - b)*s), 1, 1); }
+  const keel = []; for (let x = 4; x <= 24; x++) keel.push(Q(x, 4.5, 1)); g.fillStyle = W[0]; for (const [a, b] of keel) g.fillRect(Math.round(a), Math.round(b) - 1, 1, 2);
+  for (let x = 5; x <= 23; x += 2){ const hh = 7 - Math.abs(x - 14)*.4, wd = 3.2 - Math.abs(x - 14)*.12; for (const y of [4.5 - wd, 4.5 + wd]){ const [a, b] = Q(x, y, 2), [, b2] = Q(x, y, 2 + hh); g.fillStyle = y < 4.5 ? W[2] : W[0]; g.fillRect(Math.round(a), Math.round(b2), 1, Math.max(1, Math.round(b - b2))); } }
+  outline(c, OUT); return S(c, ox, oy); }); }
+/* Cinderhold's foundry: a long dark hall, its two tall stacks smoking (smokes: where the smoke rises) */
+export function foundry(v){ return memo(`FD${v}`, () => { const st = tower(3, 24, 'dark', v + 30), hall = house(16, 10, 9, 5, {wall: 'dark', roof: 'dark'}, v + 500), c = compose([{s: st, x: 3, y: -1}, {s: st, x: 10, y: -1}, {s: hall, x: 0, y: 0}]);
+  return Object.assign(c, {smokes: [[4.5, .5], [11.5, .5]].map(([x, y]) => { const [a, b] = c.Q(x, y, 26); return [Math.round(a - c.ax), Math.round(b - c.ay)]; })}); }); }
+/* Cinderhold's guildhall of the mining guilds: a dark stone hall with a square tower and its cap */
+export function guildhall(v){ return memo(`GH${v}`, () => { const L = REALM_SCALE.landmark, t = tower(6, L.guildhall - 12, 'dark', v + 41), hall = house(16, 12, 11, 7, {wall: 'dark', roof: 'dark', chimney: true}, v + 600);
+  return compose([{s: hall, x: 0, y: 0}, {s: t, x: 10, y: 6}, {s: needle(4, 10, 'dark', true), x: 13, y: 9, z: L.guildhall - 12}]); }); }
+/* a stone bridge for a great city's streets over its river: a deck on arches, parapets either side */
+export function stoneBridge(len, horiz){ return memo(`SB${len}|${horiz ? 1 : 0}`, () => { const dx = horiz ? len : 0, dy = horiz ? 0 : len, Wd = REALM_SCALE.bridge.deck, nx = horiz ? 0 : Wd, ny = horiz ? Wd : 0, P = PAL.walls.stone;
+  const c = cv(len*1.6 + 18, len + 18), g = c.getContext('2d'), ox = c.width/2 + (horiz ? -len/2 : len/2), oy = c.height/2 - len/4, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
+  poly(g, [Q(nx, ny, -2), Q(dx + nx, dy + ny, -2), Q(dx + nx, dy + ny, 3), Q(nx, ny, 3)], P[1]);
+  for (let t = 3; t < len - 2; t += 6){ const [a, b] = Q((horiz ? t : 0) + nx, (horiz ? 0 : t) + ny, 0); g.fillStyle = '#2a3a4a'; g.fillRect(Math.round(a) - 1, Math.round(b) - 1, 3, 2); }
+  poly(g, [Q(0, 0, 3), Q(dx, dy, 3), Q(dx + nx, dy + ny, 3), Q(nx, ny, 3)], P[2]);
+  g.fillStyle = P[0]; for (let t = 0; t <= len; t++) for (const [ax, ay] of [[0, 0], [nx, ny]]){ const [a, b] = Q((horiz ? t : 0) + ax, (horiz ? 0 : t) + ay, 5); g.fillRect(Math.round(a), Math.round(b), 1, 2); }
+  outline(c, OUT); return S(c, Math.round(ox + (horiz ? len/2 : -len/2)), Math.round(oy + len/4)); }); }
 /* a keep: a great square tower with four corner turrets */
 export function keep(s, hgt, style, v){
   return memo(`K${s}|${hgt}|${style}|${v}`, () => {

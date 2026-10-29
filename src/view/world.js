@@ -241,10 +241,13 @@ export class WorldView {
     const seenFloor = (c, r) => isFloor(c, r) && exp[r*d.W + c];
     // cells on screen
     const cells = [];
-    for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){
+    // (only the columns of each row that can reach the screen are tried: a great city is 256 cells across, view/citymap.js
+    // METRO, and the screen sees a few thousand of its 65,000 cells; the same cells in the same order as testing them all)
+    for (let r = 0; r < d.H; r++){ const cLo = Math.max(0, Math.floor(Math.max(r + (-40 - ox)/TW, (-70 - oy)/TH - r)) - 1), cHi = Math.min(d.W - 1, Math.ceil(Math.min(r + (W + 40 - ox)/TW, (H + 30 - oy)/TH - r)) + 1);
+      for (let c = cLo; c <= cHi; c++){
       const [x, y] = S(c, r); if (x < -40 || x > W + 40 || y < -70 || y > H + 30) continue;
       if (!exp[r*d.W + c]) continue; cells.push([c, r, x, y]);
-    }
+    } }
     // floors, the contact shade where floor meets the back walls, and floor wear (cracks, moss, straw, rugs, stains):
     // in the hall, the towns and the cities these never change, so they are baked once into chunks and stamped each
     // frame (a big city redraws only what moved); dungeons, revealed as they are explored, draw them each frame
@@ -292,6 +295,8 @@ export class WorldView {
           fillPoly(sun, fw, fh, hull(pts), 1); const e = .2; fillPoly(ao, fw, fh, [[c - e, r - e], [c + 1 + e, r - e], [c + 1 + e, r + 1 + e], [c - e, r + 1 + e]].map(([u, v]) => P2(u, v)), 1); }
         if (!sun) return; blurA(sun, fw, fh, 1, 2); blurA(ao, fw, fh, 2, 2); const sc = shadeCanvas(sun, ao, fw, fh, .4, .5); if (!sc) return;
         q.save(); q.imageSmoothingEnabled = true; q.drawImage(sc, 0, 0, fw*k, fh*k); q.restore(); };
+      // (behind a city's arrival cover, run.warming: its chunks baked a few at a time, this.pending till all are; main.js)
+      const bakeBy = run.warming ? performance.now() + run.warming : Infinity; this.pending = false;
       for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
         const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40;
         if (u1 + ox < 0 || u0 + ox > W || v1 + oy < 0 || v0 + oy > H) continue;
@@ -299,7 +304,7 @@ export class WorldView {
         if (!seen) continue;
         const key = c0 + ',' + r0; let ck = cache.get(key);
         if (ck && ck.cv.width === 0) ck = null;                              // let go to save memory (view/ground.js CANVAS)
-        if (!ck || ck.seen !== seen || ck.sig !== sig){
+        if (!ck || ck.seen !== seen || ck.sig !== sig){ if (performance.now() > bakeBy){ this.pending = true; continue; }
           const Sx = (c, r) => [(c - r)*TW - u0, (c + r)*TH - v0], list = [];
           for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (exp[r*d.W + c]){ const [x, y] = Sx(c, r); list.push([c, r, x, y]); }
           const decals = (d.decals || []).filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && exp[dc.r*d.W + dc.c]);
@@ -545,7 +550,10 @@ export class WorldView {
     { const P = globalThis.__IQ_LIGHT; if (P) P.shadow = (P.shadow || 0) + performance.now() - tS0; }      // tools: the shadows' time
     D.sort((a, b) => a[0] - b[0]);
     const covers = (b, F) => b[0] < F[2] && F[0] < b[2] && b[1] < F[3] && F[1] < b[3];
-    for (const [k, f, box] of D){ if (box && focusR.some(F => F[4] < k - .02 && covers(box, F))){ g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f(); }
+    // (behind a city's arrival cover: what is drawn the first time, a frame's worth at a time, each frame at least one
+    // further than the last, those before already cheap)
+    const drawBy = run.warming ? performance.now() + run.warming : Infinity; if (!run.warming) this.drawnTo = 0; let di = 0;
+    for (const [k, f, box] of D){ if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } if (box && focusR.some(F => F[4] < k - .02 && covers(box, F))){ g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f(); }
 
     // ---------------- light
     const tL0 = performance.now(), L = this.light.getContext('2d');
