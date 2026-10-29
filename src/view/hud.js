@@ -44,6 +44,9 @@ import { theCamp, CAMP_TUNE } from '../sim/camps.js';
 import { SERVICE_USE } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { tipOf } from './tips.js';
+import { cabinetSheet } from './cabinetsheet.js';
+import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
+import { stewardFeast } from '../sim/company.js';
 import { drawTipCard } from './tipcard.js';
 
 const TITLE_ICON = new Image(); TITLE_ICON.src = 'icons/icon-512.png';
@@ -430,6 +433,14 @@ export class Hud {
           T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
           this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.stewardBuilds = v; save(); }, tip: v ? 'steward:on' : 'steward:off'}); });
         dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
+    // feasts and festivals (iq-m5-042; the user, 30 Oct: the Steward may steer the Company to a feast, by the Charter)
+    { const on = C.feasts !== false, dl = wrap(on ? 'Now and then the Steward takes the Company to a feast in reach (the Eel Run, a Harvest Home, the tale night) and says what it is for.' : 'The Steward never steers the Company to a feast; pick one yourself as the next stop.', w - 20);
+      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'FEASTS AND FESTIVALS', x + 10, by, DIM, 'left', 'feasts'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
+        [['THE STEWARD MAY GO', true], ['ONLY IF I PICK', false]].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = on === v;
+          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
+          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
+          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.feasts = v; save(); }, tip: v ? 'feasts:on' : 'feasts:off'}); });
+        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
     const ED = [['servants', 'Clear servants first', 'Kill a boss\'s summoned servants before the boss.', 'leader'], ['leader', 'Go for the leader', 'Ignore servants and strike the boss.', 'servants'],
       ['cleric', 'Guard the cleric', 'The back line never strays far from the cleric.'], ['interrupts', 'Save interrupts', 'Shield Bash is kept for boss casts, always.'],
       ['search', 'Search everything', 'Stop for every chest, shelf and coffin.', 'nosearch'], ['nosearch', 'No detours', 'Only search what is on the way.', 'search'], ['potions', 'Drink early', 'Heroes drink draughts sooner.']];
@@ -501,6 +512,7 @@ export class Hud {
     this.tipT(g, 'NOW', x + 10, ly, FAINT, 'left', 'room:' + m.id); ly = para(R.eff(t), x + 46, ly, w - 56, CREAM) + 4;
     if ((G.perks || {})[m.id]) { this.tipT(g, 'PERK', x + 10, ly, FAINT, 'left', 'roomPerk'); ly = para(PERKS[m.id], x + 46, ly, w - 56, GREEN) + 4; }
     if (m.id === 'forge' && t){ this.button(g, x + 10, ly, w - 20, 'OPEN THE FORGE', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'forge', prev: m, back: m.back}); ly += 26; }
+    if (m.id === 'archive'){ this.button(g, x + 10, ly, w - 20, 'THE CABINET OF CURIOSITIES', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'curios', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'cabinet'; ly += 26; }
     if (t >= maxTier(m.id)){ para('Fully built.', x + 10, ly + 4, w - 20, GOLD); this.hits.push({x, y, w, h, fn: () => {}}); return; }
     T(g, 'NEXT', x + 10, ly, FAINT); ly = para(R.eff(t + 1), x + 46, ly, w - 56, GREEN) + 8;
     m.opt = m.opt || {materials: G.charter.purse === 'Build', craftsmen: false};
@@ -915,6 +927,7 @@ export class Hud {
     } else if (m.k === 'site'){ this.siteSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'company'){ this.companySheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'ghero'){ this.gheroSheet(g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'curios'){ cabinetSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'relics'){ this.relicSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'request'){ this.requestSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'ranks'){ this.ranksSheet(g, x, y, w, h, closeBtn, para);
@@ -942,15 +955,18 @@ export class Hud {
     const place = this.townPlace, PL = placeById(place) || placeById('town'), home = place === 'town', here = companyPlace(G) === place;
     const y0 = statusStrip(this, g, W, top, {place: PL.name, cloud, tip: 'place:' + PL.id}) + 3;
     const EV = home ? gathering(G) : null, camp = theCamp(G), campHere = camp && camp.place === place;
-    const nxt = nx != null ? `${Math.max(0, nx - G.realm.renown).toLocaleString('en')} renown to ${STANDING_NAME[st + 1]}` : '';
-    const lead = `Standing: ${STANDING_NAME[st]}`, oneLine = textWidth(lead) + 52 + textWidth(nxt) <= w - 16;
+    // the town's own standing (iq-m5-042: each town keeps its own, Strangers to Heroes of the town), with a bar to the next
+    const PS = standingAt(G, place), nxt = PS.next ? `towards ${PS.next}` : 'the freedom of the town';
+    const lead = `Standing: ${PS.name}`, oneLine = textWidth(lead) + 52 + textWidth(nxt) <= w - 16;
+    const FQ = (() => { const H = G.realm.lastHour != null ? G.realm.lastHour : 0, q = feastAt(G.realm.seed, place, H) || feastNext(G.realm.seed, place, H); return q && q.start < H + 12 ? q : null; })();
     const status = wrap(here ? `The Company is staying here.` : `The Company is not here. Buy, hire or order by courier from the Guild screen.`, w - 16);
-    const evl = EV ? wrap(EV.kind === 'ball' ? `${HOUSES[EV.host].name}'s Guild Ball is on in the square tonight, with ${EV.guests.length} guilds.` : `The Harvest Fair fills the square today, with ${EV.guests.length} guilds.`, w - 16) : [];
+    const evl = (EV ? wrap(EV.kind === 'ball' ? `${HOUSES[EV.host].name}'s Guild Ball is on in the square tonight, with ${EV.guests.length} guilds.` : `The Harvest Fair fills the square today, with ${EV.guests.length} guilds.`, w - 16) : [])
+      .concat(FQ ? wrap(`${FQ.name.replace(/^./, c => c.toUpperCase())} ${FQ.start <= (G.realm.lastHour || 0) ? 'is on now' : 'is on later today'}.`, w - 16) : []);
     const chips = []; if (here) chips.push(['SERVICES', () => this.open({k: 'svcs', place, via: 'person', back: 'town'})]); if (campHere) chips.push(['FORWARD CAMP', () => this.open({k: 'camp', back: 'town'})]);
     const ph = 8 + 10 + (oneLine ? 0 : 10) + status.length*10 + evl.length*10 + (chips.length ? 18 : 0) + 2; panel(g, 4, y0, w, ph);
-    let ly = y0 + 6; this.tipT(g, 'Standing:', 12, ly, DIM, 'left', 'standing'); this.tipT(g, STANDING_NAME[st], 12 + textWidth('Standing: '), ly, CREAM, 'left', 'standing:' + st);
-    if (nx != null){ const lo = [0, 0, 300, 3000, 20000, 100000, 400000][st] || 0, bx = 12 + textWidth(lead) + 6; hbar(g, bx, ly + 2, 40, (G.realm.renown - lo)/Math.max(1, nx - lo));
-      if (oneLine) this.tipT(g, nxt, bx + 46, ly, FAINT, 'left', 'renown'); else { ly += 10; this.tipT(g, nxt, 12, ly, FAINT, 'left', 'renown'); } }
+    let ly = y0 + 6; this.tipT(g, 'Standing:', 12, ly, DIM, 'left', 'pstanding'); this.tipT(g, PS.name, 12 + textWidth('Standing: '), ly, CREAM, 'left', 'pstanding:' + PS.step);
+    { const bx = 12 + textWidth(lead) + 6, nk = PS.next ? 'pstanding:' + (PS.step + 1) : 'ptop:' + PL.id; hbar(g, bx, ly + 2, 40, PS.frac);
+      if (oneLine) this.tipT(g, nxt, bx + 46, ly, FAINT, 'left', nk); else { ly += 10; this.tipT(g, nxt, 12, ly, FAINT, 'left', nk); } }
     ly += 10; status.forEach(l => { T(g, l, 12, ly, here ? CREAM : FAINT); ly += 10; }); evl.forEach(l => { T(g, l, 12, ly, GOLD); ly += 10; });
     if (chips.length){ let cx = 12; for (const [t, fn] of chips){ cx += chip(this, g, cx, ly + 1, t, fn) + 6; this.withTip(t === 'SERVICES' ? 'services' : 'forwardCamp'); } }
     this.headerB = y0 + ph;
@@ -962,7 +978,7 @@ export class Hud {
       if (!here) continue; const svc = t.service || String(t.id).split('-')[0];
       const GW = {market: 'merchant', temple: 'temple', stables: 'stables', board: 'board'};      // Greywater keeps its own counters (sim/town.js)
       const fn = home && GW[svc] ? () => this.open({k: GW[svc], back: 'town'}) : SERVICE_USE[svc] ? () => this.open({k: 'svc', place, svc, via: 'person', back: 'town'}) : () => this.open({k: 'building', place, id: t.id, service: svc, back: 'town'});
-      if (fn) this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn, tip: SERVICES[svc] ? 'svc:' + svc : null}); }
+      if (fn) this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn, tip: SERVICES[svc] || BUILDINGS[svc] ? 'svc:' + svc : null}); }
     nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 26, w: 96, h: 22, fn: () => this.open({k: 'realm'})});
     // the Company's life here (sim/life.js): what each member is doing, the quests, the people the guild knows
     if (here){ const bw = 118, bx = W - 12 - bw; nine(g, 'plate', bx, navY - 22, bw, 16, 4); T(g, 'THE COMPANY HERE', bx + bw/2, navY - 17, GOLD, 'center'); this.hits.push({x: bx - 4, y: navY - 26, w: bw + 8, h: 22, fn: () => this.open({k: 'life', place, back: 'town'}), tip: 'company'}); }
@@ -1230,7 +1246,8 @@ export class Hud {
     const [pLine, prog] = this.partyLine(), pl = wrap(pLine, iw), ri0 = rankIndex(R.rank), next0 = RANKS[ri0 + 1];
     const rkText = next0 ? `Rank ${next0[0]} at ${next0[1].toLocaleString('en')} renown` : 'The highest rank', rkOne = textWidth(`RANK ${R.rank}`) + 44 + textWidth(rkText) <= iw;
     const ct = cultThreat(G), ce = cultEffects(G), gl = wrap(`Ashen Cult ${Math.round(ct)} of 100${ce.length ? ': ' + ce.join(', ') : ', quiet for now'}`, iw).map(l => [l, ct >= 70 ? '#ff9a8a' : ct >= 40 ? '#ffb070' : FAINT]);
-    const N0 = nextStop(G), nx = wrap(`Next stop: ${N0 ? placeName(N0.place) + ' (your pick)' : 'the Steward\'s choice'}`, iw);
+    const F0 = !nextStop(G) && TR && TR.phase === 'home' ? stewardFeast(G, companyPlace(G) || 'hall') : null;      // the Steward's feast, if one is in reach (said with what it is)
+    const N0 = nextStop(G), nx = wrap(`Next stop: ${N0 ? placeName(N0.place) + ' (your pick)' : F0 ? `${feastName(F0.q)}, the Steward's choice` : 'the Steward\'s choice'}`, iw);
     const watch = TR && TR.phase === 'delve' && this.live;
     const ph = 6 + 10 + (rkOne ? 0 : 10) + pl.length*10 + (prog != null ? 6 : 0) + gl.length*10 + nx.length*10 + 20 + 2, cardB = y0 + ph + 4;
     this.headerB = cardB;
@@ -1544,6 +1561,8 @@ export class Hud {
       const N = nextStop(G), here = companyPlace(G);
       B.push(this.tb(g, N ? `Next stop: ${placeName(N.place)}, your pick.${T0 && T0.phase === 'delve' ? ' They go once out of the dungeon.' : T0 && T0.phase === 'out' ? ' They go once they have arrived and rested.' : ''}` : 'Next stop: the Steward chooses (the next contract, or home when the hall needs them, someone is hurt, or they have been out a while).', x + 10, w - 20, N ? GOLD : DIM, 4));
       B.push(this.tb(g, here ? `Now at ${placeName(here)}.` : '', x + 10, w - 20, FAINT, 4));
+      // the Steward's feast (iq-m5-042): what it is and what it is for, before the Company sets out for it
+      { const F = !N && here ? stewardFeast(G, here) : null; if (F) B.push(this.tb(g, F.here ? `The Steward keeps the Company in ${placeName(here)} for ${feastName(F.q)}: ${feastFor(F.q)}.` : `The Steward means to take the Company to ${feastName(F.q)}, about ${Math.max(1, Math.round(F.hours))} hours away: ${feastFor(F.q)}.`, x + 10, w - 20, GOLD, 6, 'feast:' + F.q.k)); }
       B.push({h: 26, draw: by => { const bw = Math.floor((w - 28) / 3);
         [['STEWARD', null], ['THE HALL', 'hall'], ['GREYWATER', 'town']].forEach(([lb, pl], i) => { const on = pl ? N && N.place === pl : !N; this.button(g, x + 10 + i*(bw + 4), by, bw, lb, null, on ? GREEN : GOLD);
           this.hits[this.hits.length - 1].fn = () => { setNext(G, pl); save(); say(pl ? `The Company heads for ${placeName(pl)} next.` : 'The Steward chooses the Company\'s next stop.'); }; }); }});

@@ -110,7 +110,7 @@ const SVC = {inn: [10, 8, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [
   // eel weirs on the channels, the tale room and the parlour on busy streets, a harvest barn, a fortune-teller's tent
   fishhall: [12, 8, {r: [0, 1, 3, 4, 2], near: 'water', k: .6}], weirs: [8, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: .8}], taleroom: [8, 7, {r: [1, 3, 4, 4, 3]}],
   parlour: [7, 6, {r: [1, 3, 4, 4, 3]}], barn: [9, 7, {r: [1, 2, 3, 3, 1]}], fortune: [6, 5, {r: [1, 2, 3, 3, 3]}]};
-const VILLAGE_SVC = {inn: [8, 6], smithy: [6, 5], shrine: [5, 5], stables: [7, 5], apothecary: [5, 5], tradepost: [6, 5], parlour: [7, 5], barn: [9, 7]};
+const VILLAGE_SVC = {inn: [8, 6], smithy: [6, 5], shrine: [5, 5], stables: [7, 5], apothecary: [5, 5], tradepost: [6, 5], parlour: [6, 5], barn: [8, 6]};
 const fpOf = footOf;          // a 3D thing's footprint, turned with its variant (src/world/catalogue.js)
 /* a weighted pick by a hash (h), for the cosmetic dressing: [[id, weight]...] */
 const pickW = (L, h) => { let t = 0; for (const e of L) t += e[1]; let u = ((h >>> 0) % 1000)/1000*t; for (const e of L){ u -= e[1]; if (u < 0) return e[0]; } return L[0][0]; };
@@ -814,16 +814,19 @@ export function* buildCitySteps(placeId, works){
     const runsS = runs();
     // the services first, each where it fits best
     // (Greywater keeps its merchant's shop on the square)
-    const queue = []; for (const s of P.services.concat(sigBuildings(P))){ if (s === 'market' ? P.id !== 'town' : NEED[s] || s === 'temple' && templeR || s === 'manor' && manors.length || s === 'board') continue; for (let k = 0; k < (MANY_[s] || 1); k++) queue.push(s); }
+    const queue = []; for (const s of P.services){ if (s === 'market' ? P.id !== 'town' : NEED[s] || s === 'temple' && templeR || s === 'manor' && manors.length || s === 'board') continue; for (let k = 0; k < (MANY_[s] || 1); k++) queue.push(s); }
     if (kind === 'port') for (let k = 0; k < (BIG ? BIG.stores : 5); k++) queue.push('store');
     if (village) queue.sort((a, b) => (a === 'inn' ? -1 : 0) - (b === 'inn' ? -1 : 0));
     else queue.sort((a, b) => (SVC[b] ? SVC[b][0]*SVC[b][1] : 0) - (SVC[a] ? SVC[a][0]*SVC[a][1] : 0));
-    for (const s of queue){ yield 'service'; const sp = SVC[s] || [6, 6, {r: [1, 2, 3, 3, 3]}], vs = village && VILLAGE_SVC[s], f = vs ? vs[0] : sp[0], d = vs ? vs[1] : sp[1], want = QNEAR[s] ? Object.assign({}, sp[2], {near: QNEAR[s][0], k: QNEAR[s][1]}) : sp[2];
+    // the signatures' own buildings (iq-m5-042) after every service, each scored on its own stream, so the services stand
+    // where they always stood
+    const sigR = rng(hashSeed('sigbld', P.id)); queue.push(...sigBuildings(P));
+    for (const s of queue){ yield 'service'; const rj = BUILDINGS[s] ? sigR : r; const sp = SVC[s] || [6, 6, {r: [1, 2, 3, 3, 3]}], vs = village && VILLAGE_SVC[s], f = vs ? vs[0] : sp[0], d = vs ? vs[1] : sp[1], want = QNEAR[s] ? Object.assign({}, sp[2], {near: QNEAR[s][0], k: QNEAR[s][1]}) : sp[2];
       let best = null;
       rebuild();      // (the summed table of free ground: each plot tested at once, as isFree would; a great city tries thousands)
       const freeR = Rt => Rt.x >= 0 && Rt.y >= 0 && Rt.x + Rt.w <= W && Rt.y + Rt.h <= H && freeN(Rt.x, Rt.y, Rt.w, Rt.h) === Rt.w*Rt.h;
       for (const R0 of runsS) for (const R of subRuns(R0)){ if (R.len < f) continue; for (let p = 0; p + f <= R.len; p++){ const Rt = plotRect(R, p, f, d); if (!freeR(Rt) || slotty(Rt)) continue;
-          const cx = Rt.x + Rt.w/2, cy = Rt.y + Rt.h/2; let sc = (want.r[R.rank] || 0)*6 - (want.near ? distTo(want.near, cx, cy)*want.k : 0) + r()*3;
+          const cx = Rt.x + Rt.w/2, cy = Rt.y + Rt.h/2; let sc = (want.r[R.rank] || 0)*6 - (want.near ? distTo(want.near, cx, cy)*want.k : 0) + rj()*3;
           if (zoneAt(cx, cy) === 'poor' && s !== 'poorhouse' && s !== 'tavern') sc -= 8; if (village) sc -= dsq(cx, cy)*.3;
           if (front(R, Rt) && /^(guild|temple|bank|library|castle|arms|barracks|manor|inn|longhouse|spa|bathhouse|store)$/.test(s)) sc -= 40;
           if (!best || sc > best.sc) best = {R, p, sc}; } }

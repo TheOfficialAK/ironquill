@@ -59,6 +59,9 @@ const holdSack = (g, x, y) => { g.fillStyle = '#8a7650'; g.fillRect(x - 4, y - 2
 const holdShovel = (g, x, y, e) => { const up = e.anim.atk > 0 ? -3 : 0, hx = x + e.facing*5; g.fillStyle = '#7a5a30'; g.fillRect(hx, y - 21 + up, 1, 14); g.fillStyle = '#8a8a96'; g.fillRect(hx - 1, y - 8 + up, 3, 3); g.fillStyle = '#5a5a66'; g.fillRect(hx - 1, y - 6 + up, 3, 1); };
 const holdHammer = (g, x, y, e) => { const up = e.anim.atk > 0 ? -3 : 0; g.fillStyle = '#6a4a2a'; g.fillRect(x + e.facing*5, y - 19 + up, 1, 6); g.fillStyle = '#9a9aa8'; g.fillRect(x + e.facing*5 - 1, y - 20 + up, 3, 2); };
 const rider = look => (g, x, y, e, now, H) => H.spr(g, look, x, y - 9, e.facing < 0);
+const holdBell = (g, x, y, e, now) => { const sw = Math.round(Math.sin(now*12)*1.5), hx = x + e.facing*5 + sw, hy = y - 22; g.fillStyle = '#5a3a20'; g.fillRect(x + e.facing*5, hy - 4, 1, 4); g.fillStyle = '#d8a83a'; g.fillRect(hx - 2, hy, 5, 3); g.fillRect(hx - 1, hy - 1, 3, 1); g.fillStyle = '#fff2a8'; g.fillRect(hx - 1, hy, 1, 1); g.fillStyle = '#6a4c14'; g.fillRect(hx, hy + 3, 1, 1); };
+const holdNet = (g, x, y, e, now) => { const hx = x + e.facing*5, hy = y - 14 + Math.round(Math.sin(now*3 + x)*1); g.fillStyle = '#7a5a30'; g.fillRect(hx, hy - 8, 1, 10); g.strokeStyle = 'rgba(200,180,140,.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(hx + e.facing*2, hy - 9, 3, 2, 0, 0, 7); g.stroke(); };
+const holdSheaf = (g, x, y, e) => { const hx = x + e.facing*4, hy = y - 22; g.fillStyle = '#c8a44e'; g.fillRect(hx - 1, hy, 3, 9); g.fillStyle = '#f4dc8a'; g.fillRect(hx - 2, hy - 2, 5, 3); g.fillStyle = '#b83a3a'; g.fillRect(hx - 1, hy + 4, 3, 1); };
 const bearOnLead = (g, x, y, e) => { g.fillStyle = '#5a3a20'; g.fillRect(x - e.facing*4, y - 12, 1, 1); };
 
 /* a tongue of flame, pixel by pixel: wide and bright at the root, red at the tip, swaying (s: its size) */
@@ -370,6 +373,21 @@ const chunks = (t, n) => { const out = []; let cur = ''; for (const w of String(
 const doorOf = A => A.b && A.b.out && A.b.out[0] ? A.b.out[0].slice() : null;
 const nearHomes = (S, x, y) => S.c.homes.filter(b => b.out && b.out.length).sort((p, q) => Math.abs(p.out[0][0] - x) + Math.abs(p.out[0][1] - y) - Math.abs(q.out[0][0] - x) - Math.abs(q.out[0][1] - y));
 const MEET = {
+  // the local street events (iq-m5-042): snow in the north, ash in the Cinder Reach, gulls by the sea, the fen's black
+  // water, a village's sheep
+  snowball(S, A, g, x, y){ const k1 = S.spawn(A, 'tf_child_a', S.entry(x, y)), k2 = S.spawn(A, 'tf_child_b', S.entry(x, y)); for (const k of [k1, k2]) k.exit = S.entry(x, y); A.a = k1; A.b2 = k2; pair(S, A, k1, x, y); S.go(k2, x + 1.2, y - .6, 1.8);
+    return lines(S, A, g, [[.6, () => { S.swing(k1, A.hero); S.say(k1, 'Got you!'); }], [1.4, () => { S.swing(k2, A.hero); S.say(k2, 'And again!'); }], [1.6, 'h', 'Right. That does it.'], [1, () => S.swing(A.hero, k1)], [1.4, () => S.say(k1, 'No fair, you\'re a hero!')], [2, 'h', 'Truce?'], [1.6, () => S.say(k2, 'Never!')], finish(S, A)]); },
+  ashcough(S, A, g, x, y){ A.a = S.spawn(A, 'tf_woman_c', S.entry(x, y, 'shop')); A.a.exit = S.entry(x, y, 'shop'); pair(S, A, A.a, x, y);
+    return lines(S, A, g, [[.6, 'h', '*cough* *cough*'], [1.8, 'a', 'Here, love. Over your mouth.'], [2, 'h', 'Thank you. Is it always like this?'], [2.2, 'a', 'When the wind\'s off the vents. Keep it.'], [2, 'h', 'I\'ll bring it back.'], [1.8, 'a', 'You won\'t. Nobody does.'], finish(S, A)]); },
+  gulls(S, A, g, x, y){ A.a = S.pull(A, 1, x, y, {R: 16})[0] || S.spawn(A, 'tf_sailor', S.entry(x, y)); pair(S, A, A.a, x, y);
+    A.draws.push({x, y, dk: .1, draw: (g2, sx, sy, now) => { for (let i = 0; i < 3; i++){ const a = now*2 + i*2.1, X = Math.round(sx + Math.cos(a)*14), Y = Math.round(sy - 30 + Math.sin(a*1.3)*4), f = Math.sin(now*14 + i) > 0 ? 1 : 0; g2.fillStyle = '#f2f2ea'; g2.fillRect(X - 3, Y - f, 3, 1); g2.fillRect(X + 1, Y - f, 3, 1); g2.fillRect(X, Y, 2, 1); } }});
+    return lines(S, A, g, [[.6, 'h', 'Get off! That\'s my pie!'], [1.8, 'a', 'Ha! They\'ll have your hat next.'], [2, 'h', 'Thieves, the lot of them.'], [1.8, 'a', 'Worse than the customs men.'], finish(S, A)]); },
+  channel(S, A, g, x, y){ A.a = S.spawn(A, 'tf_child_b', S.entry(x, y)); A.a.exit = S.entry(x, y); A.m = S.spawn(A, 'tf_man_b', S.entry(x, y)); A.m.exit = A.a.exit.slice(); pair(S, A, A.a, x, y); S.go(A.m, x + 1.2, y + .2, 1.8); const won = (A.q.luck || 0) >= 0;
+    return lines(S, A, g, [[.4, 'a', 'Help!'], [1.2, 'm', 'She\'s in the water!'], [1.4, 'h', won ? 'Hold on! I\'ve got you!' : 'Hold on!'], [2, 'm', won ? 'Saints bless you, guild!' : 'The boatman has her!'], [2, 'h', won ? 'Wrap her up warm.' : 'Well. I\'m soaked anyway.'], finish(S, A)]); },
+  sheep(S, A, g, x, y){ A.a = S.spawn(A, 'tf_child_a', S.c.L.gate.slice()); A.a.exit = S.c.L.gate.slice(); pair(S, A, A.a, x, y);
+    A.flock = []; for (let i = 0; i < 5; i++) A.flock.push([x + (rnd() - .5)*3, y + (rnd() - .5)*2, rnd()*6]);
+    A.dyn = list => { for (const f of A.flock){ const fx = f[0] + Math.sin(A.t*.4 + f[2])*.6, fy = f[1] + Math.cos(A.t*.3 + f[2])*.4; if (!S.free(fx, fy)) continue; list.push({x: fx, y: fy, dk: 0, draw: (g2, sx, sy) => { const X = Math.round(sx), Y = Math.round(sy); g2.fillStyle = '#eeeae0'; g2.fillRect(X - 4, Y - 6, 8, 5); g2.fillStyle = '#d6d0c4'; g2.fillRect(X - 4, Y - 2, 8, 1); g2.fillStyle = '#3a3644'; g2.fillRect(X + 3, Y - 7, 2, 3); g2.fillRect(X - 3, Y - 1, 1, 2); g2.fillRect(X + 2, Y - 1, 1, 2); }}); } };
+    return lines(S, A, g, [[.6, 'a', 'They got out again!'], [1.8, 'h', 'This way, you lot. Go on.'], [2, 'a', 'Mind the ram, he butts.'], [2, 'h', 'Noted.'], [2.4, 'a', 'Thank you! Dad\'ll be cross otherwise.'], finish(S, A)]); },
   child(S, A, g, x, y){ A.a = S.spawn(A, 'tf_child_a', S.entry(x, y, 'shop')); pair(S, A, A.a, x, y);
     const hs = nearHomes(S, x, y), home = hs[1 + ((A.q.v || 0) % 3)] || hs[0], door = home ? home.out[0] : S.c.L.gate;
     return lines(S, A, g, [[.4, 'a', 'Have you seen my mum?'], [2, 'h', 'Where do you live, little one?'], [2.2, 'a', 'By the house with the green door.'],
@@ -583,7 +601,50 @@ const CROWD = {
   council(S, A, g, x, y){ const d = doorOf(A) || [x, y]; A.focus = d.slice(); A.cl = S.spawn(A, 'tf_noble_m', d.slice()); A.cl.exit = d.slice(); const p = S.near(d[0] + .5, d[1] + .5, 1, true) || d; S.go(A.cl, p[0], p[1], 1.1);
     gather(S, A, 9, p[0] + .6, p[1] + .6, 2.4, FRONT);
     A.talk = [[() => pick(A.crowd), ['The walls need mending!', 'And who pays for it?', 'Not me, I paid last year!', 'Raise the toll on the bridge!', 'Shame!', 'Hear, hear!', 'Put it to a vote!', 'My cousin could do it cheaper.'], 3], [() => A.cl, ['Order! Order, please!', 'One at a time!', 'The council will consider it.', 'Sit down, Master Hobb.'], 1]];
-    A.tick = () => { if (!A.cl.lift && S.there(A.cl, .8)) A.cl.lift = 3; }; A.ready = true; }
+    A.tick = () => { if (!A.cl.lift && S.there(A.cl, .8)) A.cl.lift = 3; }; A.ready = true; },
+  // ---- the places' signatures (iq-m5-042, sim/places.js): each played at its own building while it is on; the
+  // building opens to view while the Company is in it, so these are seen from inside
+  nightmarket(S, A, g, x, y){ const b = A.b, d = doorOf(A) || [x, y], cells = b && b.cells && b.cells.length ? b.cells : [[x, y]]; A.focus = (inside(S, b) || [x, y]).slice(); A.sellers = [];
+    for (let i = 0; i < 4; i++){ const c0 = cells[Math.floor((i + .5)/4*cells.length)], t = S.spawn(A, i % 2 ? 'tf_sailor' : 'tf_fishwife', d.slice(), {extra: true}); t.exit = d.slice(); t.hold = holdLantern; S.go(t, c0[0], c0[1], 1.2); A.sellers.push(t); }
+    gather(S, A, 5, A.focus[0], A.focus[1], 1.4); for (const w of A.crowd){ const c0 = pick(cells); S.go(w, c0[0], c0[1], 1.1); }
+    A.talk = [[() => pick(A.sellers), ['Fresh off the boats!', 'Cod, ling, a fine skate!', 'Oysters! Who wants oysters?', 'A pearl in every tenth, they say!', 'Half price at first light!', 'Mind the ice, it\'s slippy.'], 3],
+      [() => pick(A.crowd), ['How much for the eel?', 'It\'s still moving!', 'Two of those, please.', 'Is that a squid?', 'Cold in here.', 'Smells of the sea.'], 2]];
+    A.lights.push({x: A.focus[0], y: A.focus[1], z: 22, r: 40, c: '255,190,110', a: .55, flick: .3}); A.ready = true; },
+  eelrun(S, A, g, x, y){ const c = S.c, d = c.L.d; let wat = null; for (let r = 1; r < 14 && !wat; r++) for (let dy = -r; dy <= r && !wat; dy++) for (let dx = -r; dx <= r; dx++){ const X = Math.floor(x) + dx, Y = Math.floor(y) + dy; if (X < 0 || Y < 0 || X >= d.W || Y >= d.H) continue; if (d.tiles[Y*d.W + X] === T.WATER){ wat = [X + .5, Y + .5]; break; } }
+    const at = wat ? S.near(wat[0], wat[1], 4, true) || [x, y] : [x, y]; A.focus = at.slice(); A.water = wat;
+    const ws = gather(S, A, 8, at[0], at[1], 1.7); ws.forEach((w, i) => { w.hold = i % 2 ? holdLantern : holdNet; });
+    A.talk = [[() => pick(A.crowd), ['Here they come!', 'Lanterns up!', 'The nets! The nets!', 'Hold the weir!', 'Thousands of them!', 'Mind your feet!', 'That one\'s as long as my arm!'], 3]];
+    A.tick = (dt) => { for (const w of A.crowd) if (w.cast === A.key && w.hold === holdNet && S.there(w, 1) && rnd() < dt*.6){ w.anim.atk = .35; S.moved.add(w); } };
+    A.dyn = list => { if (!A.water) return; for (let i = 0; i < 7; i++){ const t = (A.t*.5 + i/7) % 1, ex = A.water[0] - 1.5 + t*3, ey = A.water[1] + Math.sin(i*2.1)*.6;
+      list.push({x: ex, y: ey, dk: .05, draw: (g2, sx, sy, now) => { const X = Math.round(sx), Y = Math.round(sy) + 2; g2.fillStyle = 'rgba(40,46,40,.85)'; for (let k = 0; k < 5; k++) g2.fillRect(X - 4 + k*2, Y + Math.round(Math.sin(now*8 + k + i)*1), 2, 1); }}); } };
+    A.lights.push({x: at[0], y: at[1], z: 14, r: 34, c: '255,180,90', a: .7, flick: .5}); A.ready = true; },
+  harvest(S, A, g, x, y){ const d = doorOf(A) || [x, y]; A.focus = d.slice(); const w0 = placeProp(S, A, 'haywain', 0, Math.floor(d[0]) + 1, Math.floor(d[1]) + 1, 2, 1, 4);
+    const ws = gather(S, A, 9, d[0] + .6, d[1] + .9, 2.2, FRONT); ws.forEach((w, i) => { if (i % 3 === 0) w.hold = holdSheaf; });
+    A.talk = [[() => pick(A.crowd), ['Last sheaf!', 'Bring her home!', 'Pass the cider.', 'A dance, a dance!', 'To the harvest!', 'Hang the dolly over the door!', 'Supper in the barn!'], 3]];
+    A.draws.push({x: d[0], y: d[1], dk: -.05, draw: (g2, sx, sy, now) => { const X = Math.round(sx), Y = Math.round(sy) - 34, s = Math.round(Math.sin(now*1.5)); g2.fillStyle = '#c8a44e'; g2.fillRect(X - 1 + s, Y, 3, 8); g2.fillStyle = '#f4dc8a'; g2.fillRect(X - 2 + s, Y - 2, 5, 3); g2.fillStyle = '#b83a3a'; g2.fillRect(X - 1 + s, Y + 3, 3, 1); }});
+    A.tick = (dt) => { if ((A.dn = (A.dn || 2) - dt) <= 0){ A.dn = 1.6 + rnd(); const w = pick(A.crowd); if (w && w.cast === A.key && !(w.path && w.path.length)){ const p = S.near(d[0] + (rnd() - .5)*3, d[1] + 1 + rnd()*1.5, 1, true); if (p) S.go(w, p[0], p[1], 1.2); } } }; A.ready = true; },
+  talltales(S, A, g, x, y){ const b = A.b, ins = inside(S, b) || [x, y], d = doorOf(A); A.focus = ins.slice();
+    const t = S.spawn(A, 'tf_bard', (d || S.entry(x, y, 'shop')).slice(), {extra: true}); t.exit = (d || S.c.L.gate).slice(); A.lead = t; A.waitFor = t; S.go(t, ins[0], ins[1] - .6, 1.3);
+    gather(S, A, 8, ins[0], ins[1], 1.5); const cells = b && b.cells && b.cells.length ? b.cells : [ins]; for (const w of A.crowd){ const c0 = pick(cells); S.go(w, c0[0], c0[1], 1.2); w.look = ins.slice(); }
+    A.talk = [[() => t, ['It was a dark night on the road...', 'Forty of them, at least!', 'And then the floor gave way!', 'Hear me out!', 'And THAT is how we got out.'], 2], [() => pick(A.crowd), ['Rubbish!', 'Tell the bit with the bear!', 'Another round for the teller!', 'Hear, hear!', 'I was there, it was twelve.'], 2]];
+    A.tick = () => { if (!t.lift && S.there(t, .8)){ t.lift = 6; t.facing = 1; } }; A.centre = ins.slice(); },
+  notables(S, A, g, x, y){ const b = A.b, ins = inside(S, b) || [x, y], d = doorOf(A); A.focus = ins.slice(); const N = (g.life && g.life.notable) || {k: 'quiet'};
+    const LOOKS = {bishop: 'tf_priest', smith: 'tf_smith', cartographer: 'tf_scholar', duellist: 'tf_noble_f', lord: 'tf_noble_m', scholar: 'tf_scholar', hopeful: 'tf_man_a', quiet: 'tf_elder'};
+    const SAYS = {bishop: ['Bless this house.', 'The road to Highmoor is long.', 'Pray for me, friends.'], smith: ['Let me see that edge.', 'Bad steel, this. Who forged it?', 'I could teach your smith a thing.'], cartographer: ['Nobody has walked here in years.', 'See this valley? Empty on every map.', 'Mind the ink, it\'s wet.'],
+      duellist: ['Your guard is low.', 'First to touch, a silver.', 'I have never lost in Highmoor.'], lord: ['A share in a silver mine, friend?', 'Ten crowns now, a hundred by spring.', 'Trust me, I am a lord.'], scholar: ['Books! Old books!', 'This one is very rare.', 'Careful with the binding.'],
+      hopeful: ['Is it true you clear dungeons?', 'I can use a bow!', 'Where is the guild hall?'], quiet: ['Quiet night.', 'Pass the salt.', 'Down, boy.']};
+    const n = S.spawn(A, LOOKS[N.k] || 'tf_elder', (d || S.entry(x, y, 'shop')).slice(), {extra: true}); n.exit = (d || S.c.L.gate).slice(); A.lead = n; A.waitFor = n; S.go(n, ins[0] + .5, ins[1] - .4, 1.1);
+    gather(S, A, 3, ins[0], ins[1], 1.2); A.talk = [[() => n, SAYS[N.k] || SAYS.quiet, 3], [() => pick(A.crowd), ['Who is that?', 'Off the Highmoor coach, they say.', 'Another ale, please.'], 1]]; A.centre = ins.slice(); },
+  fortune(S, A, g, x, y){ const b = A.b, ins = inside(S, b) || [x, y], d = doorOf(A) || [x, y]; A.focus = ins.slice();
+    const f = S.spawn(A, 'tf_woman_d', d.slice(), {extra: true}); f.exit = d.slice(); f.hold = holdLantern; A.lead = f; A.waitFor = f; S.go(f, ins[0] + .4, ins[1] - .4, 1);
+    const ux = b ? Math.sign(d[0] - (b.x + b.w/2)) || 0 : 1, uy = ux ? 0 : 1; A.crowd = []; const ws = S.pull(A, 3, d[0], d[1], {R: 20});
+    ws.forEach((w, i) => { const p = S.near(d[0] + ux*(1.2 + i*.9), d[1] + uy*(1.2 + i*.9), 1, true); if (p) S.go(w, p[0], p[1], 1); w.look = d.slice(); A.crowd.push(w); });
+    A.talk = [[() => f, ['Cross my palm with silver.', 'I see a door. Three doors.', 'Someone falls. Someone lifts them.', 'The cards do not lie, dear.', 'Your hand is cold.'], 3], [() => pick(A.crowd), ['Is she any good?', 'She told my sister true.', 'I am next.'], 1]];
+    A.lights.push({x: ins[0], y: ins[1], z: 12, r: 22, c: '200,150,255', a: .5, flick: .4}); A.centre = d.slice(); },
+  standing(S, A, g, x, y){ const c = S.c; A.focus = [x, y]; const cr = S.spawn(A, 'tf_merchant', S.entry(x, y, 'shop'), {extra: true}); cr.exit = S.entry(x, y, 'shop'); cr.hold = holdBell; A.lead = cr; A.waitFor = cr; S.go(cr, x, y, 1.3);
+    gather(S, A, 9, x, y, 2.3, FRONT); const msg = chunks(A.q.text || 'Hear ye! The guild!', 34);
+    A.talk = [[() => cr, ['Hear ye! Hear ye!'].concat(msg.slice(0, 3)), 3], [() => pick(A.crowd), ['Hurrah for the guild!', 'About time too.', 'They pulled my boy out of the river.', 'Three cheers!', 'Well, I never.'], 2]];
+    A.tick = () => { if (!cr.lift && S.there(cr, .8)){ cr.lift = 4; cr.facing = 1; } }; }
 };
 STAGE.crowd = {
   begin(S, A, g){ const [x, y] = A.spot, C = CROWD[A.ev === 'preacher' ? 'preacher' : A.ev]; if (!C){ A.dead = true; return; } C(S, A, g, x, y); if (A.waitFor) A.ready = false; A.cgap = 2; },
