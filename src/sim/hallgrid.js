@@ -56,9 +56,10 @@ export const PLAN = {
   forge:     o({x: 47, y: 35, w: 12, h: 8,  door: 'W', svc: 'g_forge'})
 };
 /* the estate's other buildings, raised as rank restores the grounds (rank: the rank index that raises it). The household
-   lodge stands as a foundation until the household is signed off (the user's sign-off, 29 Oct) */
+   lodge (the household signed off, round 4, 30 Oct; sim/household.js) is raised on its old foundation once the hall is
+   restored (stage: the seat's stage that raises it); its bunks grow with the seat */
 export const GROUNDS_B = {
-  lodge:     o({x: 3,  y: 27, w: 12, h: 7, door: 'E', svc: 'g_lodge', name: 'Household lodge', rank: 99}),
+  lodge:     o({x: 3,  y: 27, w: 12, h: 7, door: 'E', svc: 'g_lodge', name: 'Household lodge', rank: 99, stage: 1}),
   guest:     o({x: 12, y: 36, w: 6,  h: 7, door: 'E', svc: 'g_guest', name: 'Guest house', rank: 5}),
   gatelodge: o({x: 19, y: 58, w: 7,  h: 5, door: 'E', svc: 'g_gatelodge', name: 'Gate lodge', rank: 2}),
   stables:   o({x: 47, y: 46, w: 10, h: 6, door: 'S', svc: 'g_stables', name: 'Stables', rank: 4})
@@ -193,13 +194,21 @@ export function buildHall(g, opts){
       for (let x = b.x + 1, k = 0; x < b.x + b.w - 1; x += 3, k++) deco.push({c: x, r: f.y, face: 'L', type: c === 1 ? (k % 3 ? 'itorch' : 'web_l') : k % 2 ? (c >= 3 ? 'itapestry_l' : 'ibanner_l') : 'itorch'});
       for (let y = b.y + 1, k = 0; y < b.y + b.h - 1; y += 3, k++) deco.push({c: f.x, r: y, face: 'R', type: k % 2 ? 'itorch' : c >= 3 ? 'itapestry_r' : 'ibanner_r'});
     } }
-  // ---------------- the estate's other buildings, raised with rank (the lodge waits on the household's sign-off)
+  // ---------------- the estate's other buildings, raised with rank (the household lodge with the hall's restoration)
+  const stage = hallStage(g);
   for (const [id, f] of Object.entries(GROUNDS_B)){
-    const up = r >= f.rank, B = raise(id, f, up ? 'built' : 'ruin', f.name, up ? 1 : 0), b = inner(f);
+    const up = f.stage ? stage >= f.stage : r >= f.rank, B = raise(id, f, up ? 'built' : 'ruin', f.name, up ? (f.stage ? stage : 1) : 0), b = inner(f);
     rooms[id] = {id, name: f.name, x: b.x, y: b.y, w: b.w, h: b.h, tier: up ? 1 : 0, state: up ? 'built' : 'ruin', grounds: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms[id];
     if (!up) continue;
     if (id === 'gatelodge'){ put('f_table', b.x + 1, b.y + 1); put('f_stool', b.x + 2, b.y + 1); put('f_rack', b.x + b.w - 1, b.y); deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}); }
     if (id === 'stables'){ for (let x = b.x; x < b.x + b.w; x += 2) put('f_hay', x, b.y); put('f_bucket', b.x + b.w - 1, b.y + b.h - 1); deco.push({c: b.x + 2, r: f.y, face: 'L', type: 'itorch'}); }
+    if (id === 'lodge'){
+      // the household's long room: bunks down the back wall (more as the seat grows), a long table, a hearth, pegs by the door
+      for (let k = 0; k < Math.min(b.w - 2, 2 + 2*stage); k += 2) put('f_bunk', b.x + k, b.y);
+      if (stage >= 2) for (let k = 0; k < Math.min(b.w - 3, 2*stage); k += 2) put('f_bunk', b.x + k, b.y + b.h - 1);
+      put('f_table', b.x + 3, b.y + 2); put('f_table', b.x + 4, b.y + 2); put('f_bench', b.x + 3, b.y + 3); put('f_bench', b.x + 4, b.y + 3);
+      put('f_hearth', b.x, b.y + 2); put('f_barrels', b.x + b.w - 2, b.y + 1);
+      deco.push({c: b.x + 2, r: f.y, face: 'L', type: 'itorch'}, {c: b.x + 6, r: f.y, face: 'L', type: 'ibanner_l'}); }
     if (id === 'guest'){ put('f_bunk', b.x, b.y); put('f_bunk', b.x + 2, b.y); put('f_table', b.x + 1, b.y + b.h - 2); put('f_stool', b.x + 2, b.y + b.h - 2); deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}); }
   }
   // ---------------- the open ground

@@ -27,6 +27,7 @@ import { arcRoad, arcRoadDone } from './arcs.js';
 import { traitsOf } from './people.js';
 import { noteHappen } from './happen.js';
 import { move, spend } from './ledger.js';
+import { robPack } from './pack.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* ---------------------------------------------------------------- the library */
@@ -325,6 +326,7 @@ export function fireRoad(g, T, e){
   const said = applyFx(g, c, res, {U, grade, T, r, v, place: null});
   if (said === 'skip') return null;
   const text = fill(res.text, v); g.realm.feed.push({day: dayNo(g), text, good: res.luck > 0 || undefined, bad: res.luck < 0 || undefined}); if (g.realm.feed.length > 80) g.realm.feed.splice(0, g.realm.feed.length - 80);
+  if (e.won === false) robPack(g, hashSeed('robbed', T.start | 0, e.id || e.k));      // beaten on the road: they lose some of the pack too (sim/pack.js)
   T.lastEvent = {text: E.say || '', at: g.clock}; logEv(g, 'road', E.id, text);
   return text;
 }

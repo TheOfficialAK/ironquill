@@ -24,6 +24,8 @@ import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours,
 import { spend } from './ledger.js';
 import { isCamp, campStands, campArrive, campWork } from './camps.js';
 import { rejoinOf, sendToMend } from './rejoin.js';
+import { groomed, porterSupplies } from './household.js';
+import { unpackHall, unpackCamp } from './pack.js';
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -152,12 +154,12 @@ export function tripStep(g){
     const qsite = dest ? null : arcSites(g).concat(questSites(g)).map(siteById).find(q => q && !blocked(g, q) && Math.abs(siteLevel(g, q) - lv) <= 6);
     const site = dest ? siteById(dest) : qsite || campWork(g, lv) || pickContract(g, lv, null, placePt(place));      // working from a forward camp: work near it first (sim/camps.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
-    const path = withNights(pathBetween(place, site.id, g), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names);
+    const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names);      // the household's grooms (sim/household.js)
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)
     fitScenes(events, end - g.clock);
-    const pot = takeDraughts(g);
+    const pot = takeDraughts(g), sup = porterSupplies(g, place);      // the household's porters pack one more of what ran short (sim/household.js)
     const ent = pickEntrance(g, site);
-    R.trip = {phase: 'out', kind: 'contract', from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: pot ? {pot} : {}, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
+    R.trip = {phase: 'out', kind: 'contract', from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);
     note(g, `The Company sets out for ${site.name}.`);
     R.feed.push({day: dayNo(g), text: `${listNames(F.names)} set out for ${site.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][site.grade]})${howGo(path)}${pick && dest ? ', as you asked' : ''}${carry.length ? `; ${listNames(carry)} ${carry.length > 1 ? 'come' : 'comes'} along to mend at the camp` : ''}.`});
@@ -174,7 +176,8 @@ export function tripStep(g){
     const stay = base ? base.stay : stayHours(place);      // in a city, town or village the Company stays a while and lives there (sim/life.js)
     Object.assign(T, {phase: 'home', place, arrived: g.clock, readyAt: g.clock + (REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest')) + stay)*HOUR, why: base ? base.why : stay ? `stays in ${placeName(place)}` : `rests at ${placeName(place)}`});
     if (base && base.tended.length) R.feed.push({day: dayNo(g), text: `At the forward camp the wounds of ${listNames(base.tended)} are cleaned and dressed.`, good: true});
-    if (place === 'hall'){ fixCompany(g).since = 0; T.carry = []; }
+    if (place === 'hall'){ fixCompany(g).since = 0; T.carry = []; unpackHall(g); }      // home: the pack is unpacked into the stash (sim/pack.js)
+    else if (base) unpackCamp(g);      // at the forward camp, the gear goes into its small stash
     else if (T.carry && T.carry.length && placeById(place) && placeById(place).services.includes('temple')){ const tended = T.carry.filter(n => g.heroes[n] && injured(g, g.heroes[n]));
       for (const n of tended){ const h = g.heroes[n]; h.injuredUntil = g.clock + (h.injuredUntil - g.clock)/2; }      // the temple's healers halve what is left of a wound
       if (tended.length) R.feed.push({day: dayNo(g), text: `The temple in ${placeName(place)} tends to ${listNames(tended)}.`, good: true}); }
@@ -204,7 +207,7 @@ export function tripBack(g){
 }
 /* set the Company on the road to a stop: party walks, carry are the wounded travelling with it */
 function moveTo(g, place, dest, party, carry, stand, why, asked){
-  const R = g.realm, path = withNights(pathBetween(place, dest, g), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party);
+  const R = g.realm, path = withNights(groomed(g, place, pathBetween(place, dest, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party);
   let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);
   fitScenes(events, end - g.clock);
   R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why};

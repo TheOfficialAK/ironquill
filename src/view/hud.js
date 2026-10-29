@@ -14,7 +14,8 @@ import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/g
 import { TRAITS, traitsOf, moodWord, bondWord, pairKey } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage } from '../sim/vault.js';
-import { fixSteward, stewardPlan, weekBooks, MAT_PRICE, buyMat } from '../sim/steward.js';
+import { fixSteward, stewardPlan, weekBooks, MAT_PRICE, matPrice, buyMat } from '../sim/steward.js';
+import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine } from '../sim/rejoin.js';
 import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
@@ -369,13 +370,12 @@ export class Hud {
     const ps = nx && provingSite(ri + 1), req = nx ? wrap(`Rank ${nx[0]} needs ${Math.max(0, nx[1] - R.renown).toLocaleString('en')} more renown${ps && R.sites[ps.id] && R.sites[ps.id].clears ? '' : ` and a clear of ${ps.name}`}. Tap the rank for more.`, w - 20) : wrap('The guild holds the highest rank.', w - 20);
     if (nx){ const lo = RANKS[ri][1], v = Math.min(1, (R.renown - lo) / (nx[1] - lo)); g.fillStyle = '#121018'; g.fillRect(x + 10, y + 32, w - 20, 4); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, y + 33, Math.round((w - 22)*v), 2); }
     req.forEach((l, i) => T(g, l, x + 10, y + 40 + i*10, FAINT)); const oy = 30 + req.length*10;
-    const m = this.modal, tab = m.tab || 'hall', tw = Math.floor((w - 32) / 4);
-    [['hall', 'THE HALL'], ['charter', 'CHARTER'], ['journal', 'JOURNAL'], ['couriers', 'COURIERS']].forEach(([k, nm], i) => { const bx = x + 10 + i*(tw + 4), on = tab === k;
-      nine(g, 'plate', bx, y + 24 + oy, tw, 18, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, y + 24.5 + oy, tw - 1, 17); }
-      T(g, nm, bx + tw/2, y + 30 + oy, on ? GOLD : FAINT, 'center'); this.hits.push({x: bx, y: y + 24 + oy, w: tw, h: 18, fn: () => { m.tab = k; }}); });
+    const m = this.modal, tab = m.tab || 'hall';
+    this.tabs(g, x + 10, y + 25 + oy, w - 20, [['hall', 'THE HALL'], ['household', 'HOUSEHOLD'], ['charter', 'CHARTER'], ['journal', 'JOURNAL'], ['couriers', 'COURIERS']], tab, k => { m.tab = k; m.tip = null; });
     if (tab === 'hall'){ this.hallTab(g, run, x, y + 48 + oy, w, h - 48 - oy, para, save); this.hits.push({x, y, w, h, fn: () => {}}); return; }
     if (tab === 'journal'){ this.journalTab(g, x, y + 48 + oy, w, h - 48 - oy); this.hits.push({x, y, w, h, fn: () => {}}); return; }
     if (tab === 'couriers'){ couriersTab(this, g, x, y + 50 + oy, w, h - 50 - oy); this.hits.push({x, y, w, h, fn: () => {}}); return; }
+    if (tab === 'household'){ householdTab(this, g, x, y + 48 + oy, w, h - 48 - oy); householdPop(this, g, x, y, w, h); this.hits.push({x, y, w, h, fn: () => {}}); return; }      // the household of the Guild Quarter (sim/household.js)
     const B = [];
     // the guild's name: tap to change it
     const nl = wrap(G.name || 'Ironquill', w - 130);
@@ -1135,7 +1135,7 @@ export class Hud {
     // materials, at the price the Steward pays when a room is short (2.5 times their worth)
     T(g, 'Materials', x + 10, ly, CREAM); ly += 10; { const mk = Object.keys(MAT_PRICE), bw = Math.floor((w - 20 - (mk.length - 1)*4)/mk.length);
       mk.forEach((k, i) => { const bx = x + 10 + i*(bw + 4); T(g, MATERIALS[k].split(' ')[1].replace(/^./, c => c.toUpperCase()), bx, ly, FAINT); T(g, `${G.materials[k] || 0} held`, bx, ly + 10, DIM);
-        this.button(g, bx, ly + 21, bw, `1 · ${MAT_PRICE[k]}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = buyMat(G, k, 1); save(); this.note = {text: r === 'ok' ? `One ${MATERIALS[k].toLowerCase()} bought.` : 'Not enough gold.', t: 0}; }; }); ly += 44; }
+        this.button(g, bx, ly + 21, bw, `1 · ${matPrice(G, k)}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = buyMat(G, k, 1); save(); this.note = {text: r === 'ok' ? `One ${MATERIALS[k].toLowerCase()} bought.` : 'Not enough gold.', t: 0}; }; }); ly += 44; }
     ly = para(`The Steward buys draughts and clear upgrades here before each contract when the Purse is set to Arm, and materials when a room is short of them. New stock every two days.`, x + 10, ly, w - 20, FAINT) + 6;
     const blocks = Tn.stock.map(it => { const b = bestFor(G, it), up = b && b.up > 0 ? `+${Math.round(b.up)} ${b.name}` : 'no upgrade', nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up}`, w - 130);
       return {h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => {
@@ -1490,7 +1490,7 @@ export class Hud {
       this.hits.push({x, y, w, h, fn: () => {}}); return;
     }
     const tab = m.tab || 'company';
-    this.tabs(g, x + 10, ly, w - 54, [['company', 'COMPANY'], ['next', 'NEXT STOP'], ['squads', `SQUADS ${SQ.list.length}`]], tab, k => { m.tab = k; }); ly += 22;
+    this.tabs(g, x + 10, ly, w - 54, [['company', 'COMPANY'], ['pack', 'PACK'], ['next', 'NEXT STOP'], ['squads', `SQUADS ${SQ.list.length}`]], tab, k => { m.tab = k; m.tip = null; }); ly += 22;
     const B = [], T0 = G.realm.trip;
     if (tab === 'company'){
       const [pl] = this.partyLine(); B.push(this.tb(g, pl, x + 10, w - 20, GOLD, 4));
@@ -1501,6 +1501,7 @@ export class Hud {
         const hh = G.heroes[n], where = heroWhere(G, n) || (injured(G, hh) ? `WOUNDED ${((hh.injuredUntil - G.clock)/DAY).toFixed(1)} DAYS` : 'AT THE HALL'), sub = wrap(`${hh.cls[0].toUpperCase() + hh.cls.slice(1)} ${hh.lv || 1}  ·  ${where}${stand[n] ? `  ·  ${stand[n]} stands in` : ''}`, w - 90);
         B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, injured(G, hh) ? '#ffb070' : FAINT));
           nine(g, 'plate', x + w - 66, by, 54, 16, 4); T(g, 'SWAP', x + w - 39, by + 5, GOLD, 'center'); this.hits.push({x: x + w - 66, y: by - 2, w: 54, h: 20, fn: () => { m.swap = n; }}); }}); }
+    } else if (tab === 'pack'){ packBlocks(this, g, x, w, B);      // what the Company carries home (sim/pack.js)
     } else if (tab === 'next'){
       const N = nextStop(G), here = companyPlace(G);
       B.push(this.tb(g, N ? `Next stop: ${placeName(N.place)}, your pick.${T0 && T0.phase === 'delve' ? ' They go once out of the dungeon.' : T0 && T0.phase === 'out' ? ' They go once they have arrived and rested.' : ''}` : 'Next stop: the Steward chooses (the next contract, or home when the hall needs them, someone is hurt, or they have been out a while).', x + 10, w - 20, N ? GOLD : DIM, 4));
@@ -1534,6 +1535,7 @@ export class Hud {
             this.hits.push({x: x + w - 80, y: by + 8 + ml.length*10, w: 68, h: 20, fn: () => { const back = recall(G, q, 'called home'); save(); say(back ? `${q.name} turns back for the hall.` : `${q.name} comes home once this contract is done.`); }}); } }}); }
     }
     this.pagedBlocks(g, 'co_' + tab, B, x, ly, w, y + h - 8);
+    if (tab === 'pack') packPop(this, g, x, y, w, h);      // a tap anywhere on the sheet closes the pack's popup
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   /* relics: what the guild holds and which stand on podiums, what each does, and who else holds one */

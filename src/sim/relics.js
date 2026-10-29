@@ -38,6 +38,7 @@ export const podiums = g => 2 + 2*((g.rooms || {}).trophy || 0);
 /* every relic's holder: the guild, a rival guild (its id) or nobody yet */
 export function holders(g){
   const out = {}; for (const o of fixRelics(g).owned) out[o.id] = 'guild';
+  for (const o of (g.company && g.company.pack && g.company.pack.relics) || []) out[o.id] = 'guild';      // one the Company carries home in its pack (sim/pack.js)
   for (const q of (g.realm && g.realm.rivals && g.realm.rivals.list) || []) for (const id of q.relics || []) if (!out[id]) out[id] = q.id;
   return out;
 }

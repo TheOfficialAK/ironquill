@@ -86,6 +86,11 @@ const STATES = [
     for (const [cls, n] of C) G.heroes[n] = {cls, lv: 7, xp: 0, perks: [], acumen: .6, traits: ['brave', 'strong'], gear: {}, mood: 0, duty: 'party'};
     co.fixCompany(G); const k = G.company.members[1]; G.heroes[k].injuredUntil = G.clock + 2000; sq.squadsHour(G, {}); const S = sq.fixSquads(G).list[0]; if (S){ S.record = {won: 12, lost: 3, gold: 48211, renown: 300}; S.trip = {site: 'sexton', ent: 0, party: S.members.slice(), seed: 1, start: G.clock - 50, arrive: G.clock + 60, done: G.clock + 200, end: G.clock + 300, path: co.pathBetween('hall', 'sexton')}; }
     G.realm.trip.stand = {[k]: 'Halvard Stroud'}; q.hud.open({k: 'company', back: 'realm'});`],
+  ['company-pack', `const G = q.guild, P = await import('/src/sim/pack.js'), F = await import('/src/sim/forge.js'); const K = P.fixPack(G); K.items = []; K.log = []; const T = G.realm.trip || (G.realm.trip = {}); T.phase = 'home'; T.place = 'highmoor'; T.party = T.party && T.party.length ? T.party : Object.keys(G.heroes).slice(0, 4);
+    { const I = await import('/src/sim/items.js'), r = (await import('/src/sim/rng.js')).rng(77); [['weapon', 'sword', 'rar'], ['chest', 'plate', 'epi'], ['ring', 'ring', 'unc'], ['boots', 'leather', 'com'], ['offhand', 'tome', 'leg']].forEach(([slot, kind, rar], i) => K.items.push(Object.assign(I.makeItem(r, 8 + i, 0, rar, {slot, kind}), {uid: 'pk' + i, got: {at: G.clock, where: i % 2 ? 'saltmere' : 'highmoor', how: i % 2 ? 'found' : 'bought'}}))); }
+    K.items.push({uid: 'pkc1', kind: 'curio', name: 'A mermaid comb from the night market', got: {at: G.clock, where: 'saltmere', how: 'found'}}); K.gems = [{gem: F.rollGem((await import('/src/sim/rng.js')).rng(5), 3), got: {at: G.clock, where: 'highmoor'}}];
+    K.log = [{day: 12, text: 'Sold 3 pieces nobody can use in Highmoor for 214 gold: the pack was full.'}, {day: 13, text: 'Wren wears the Ashwood Longbow at once (bought at Highmoor).'}]; q.hud.open({k: 'company', back: 'realm', tab: 'pack'});`],
+  ['company-pack-tip', `q.hud.open({k: 'company', back: 'realm', tab: 'pack'}); q.hud.modal.tip = 'packLoad';`],
   ['company-next', `q.hud.open({k: 'company', back: 'realm', tab: 'next'}); const co = await import('/src/sim/company.js'); co.setNext(q.guild, 'sexton');`],
   ['company-squads', `q.hud.open({k: 'company', back: 'realm', tab: 'squads'});`],
   ['company-swap', `q.hud.open({k: 'company', back: 'realm', swap: q.guild.company.members[2]});`],
@@ -107,6 +112,10 @@ const STATES = [
   ['ledger-today', `q.hud.open({k: 'ledger', back: 'hallmap', tab: 'today'});`],
   ['ledger-season', `q.hud.open({k: 'ledger', back: 'hallmap', tab: 'season'});`],
   ['guild-couriers', `q.hud.open({k: 'guild', tab: 'couriers'});`],
+  ['guild-household', `const G = q.guild, H = await import('/src/sim/household.js'); G.realm.rank = 'C'; G.realm.renown = 16000; for (const r of ['barracks', 'tavern', 'infirmary', 'forge', 'archive', 'maproom', 'chapel', 'yard']) G.rooms[r] = 2; G.gold = 20000; G.charter.stewardBuilds = true;
+    for (const r of H.ROLE_ORDER) for (let i = H.countOf(G, r); i < H.wantOf(G, r); i++) H.hireHelper(G, r, 'steward'); q.advance(75*20); q.hud.open({k: 'guild', tab: 'household'}); q.hud.note = null;`],
+  ['guild-household-hands', `q.guild.charter.stewardBuilds = false; q.hud.open({k: 'guild', tab: 'household'});`],
+  ['guild-household-tip', `q.guild.charter.stewardBuilds = true; q.hud.open({k: 'guild', tab: 'household'}); q.hud.modal.tip = 'scout';`],
   ['highmoor', `const G = q.guild, R = G.realm, M = await import('/src/sim/realm.js'), I = await import('/src/sim/items.js'), rng = (await import('/src/sim/rng.js')).rng; q.run.result = q.run.result || null;
     for (const [n, h] of Object.entries(G.heroes)){ h.lv = 24; h.gear = I.starterKit(rng(n.length*7), h.cls, 24); } R.renown = 16000; R.rank = 'C'; G.rooms.maproom = 3; G.rooms.barracks = 3; M.chart(G); G.gold = 9000;
     const L = (await import('/src/sim/life.js')).fixLife(G); L.places.highmoor = Object.assign(L.places.highmoor || {}, {visits: 1, regard: 5, price: 1, fest: -1, last: 0, name: 'Highmoor'});

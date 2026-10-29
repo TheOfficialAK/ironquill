@@ -18,6 +18,7 @@ import { period, ledgerLine, IN_KINDS, OUT_KINDS, KIND_NOTE, SEASON_DAYS } from 
 import { theCamp } from '../sim/camps.js';
 import { fixTown } from '../sim/town.js';
 import { addToStash } from '../sim/guild.js';
+import { goods } from '../sim/pack.js';
 import { siteLevel } from '../sim/realm.js';
 import { setNext, placeName } from '../sim/company.js';
 import { TRAITS } from '../sim/people.js';
@@ -77,7 +78,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
   panel(g, x, y, w, ht, serviceName(m.place, m.svc).toUpperCase()); closeBtn();
   const save = () => h.onGuild && h.onGuild(), sub = person ? (here ? `In ${P.name}, in person.` : `The Company has left ${P.name}.`) : `By courier from the hall.`;
   B.push(h.tb(g, sub, x + 10, w - 44, FAINT, 4));
-  const act = (o, label) => person ? () => { if (!here){ say(h, why('away')); return; } const r = buyHere(G, m.place, m.svc, o, it => addToStash(G, it), rec => walkHome(G, m.place, rec)); save(); say(h, r === 'ok' ? label : why(r)); } : null;
+  const act = (o, label) => person ? () => { if (!here){ say(h, why('away')); return; } const r = buyHere(G, m.place, m.svc, o, it => goods(G, it, 'bought', q => addToStash(G, q)), rec => walkHome(G, m.place, rec)); /* bought in person: it travels in the Company's pack (sim/pack.js) */ save(); say(h, r === 'ok' ? label : why(r)); } : null;
   const add = (line, test, label) => () => { toggle(h, m.place, line, test); say(h, inBasket(h, m.place, test) ? `${label} goes on the courier's order.` : `${label} comes off the order.`); };
   if (U.what === 'gear' || U.what === 'post'){ const items = shelf(G, m.place, m.svc);
     if (!items.length) B.push(h.tb(g, 'The shelves are bare until the next delivery.', x + 10, w - 20, FAINT));
@@ -85,7 +86,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
       const test = q => q.k === 'item' && q.uid === it.uid, on = !person && inBasket(h, m.place, test);
       B.push({h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1);
         nl.forEach((l, i) => T(g, l, x + 34, by + i*10, RCOL[it.rar] || CREAM)); dl.forEach((l, i) => T(g, l, x + 34, by + (nl.length + i)*10, up ? GREEN : FAINT));
-        btn(h, g, x + w - 84, by, 74, person ? `${n(it.price)}G` : on ? 'ADDED' : `ADD ${n(it.price)}G`, person ? act({uid: it.uid}, `${The(it.name)} goes to the stash.`) : add({k: 'item', svc: m.svc, uid: it.uid, name: it.name}, test, The(it.name)), on ? GREEN : GOLD); }}); }
+        btn(h, g, x + w - 84, by, 74, person ? `${n(it.price)}G` : on ? 'ADDED' : `ADD ${n(it.price)}G`, person ? act({uid: it.uid}, `${The(it.name)} travels with the Company: worn at once if it suits one of them, else in the pack.`) : add({k: 'item', svc: m.svc, uid: it.uid, name: it.name}, test, The(it.name)), on ? GREEN : GOLD); }}); }
     B.push(h.tb(g, 'New stock comes in every few days.', x + 10, w - 20, FAINT, 6)); }
   else if (U.what === 'recruits'){ const R = recruitsAt(G, m.place, m.svc), free = bedsFree(G);
     B.push(h.tb(g, `${free > 0 ? `${free} bed${free === 1 ? '' : 's'} free at the hall.` : 'No bed free at the hall.'} ${person ? 'A recruit hired here makes their own way to the hall.' : 'Hired recruits ride back with the courier.'}`, x + 10, w - 20, DIM, 4));

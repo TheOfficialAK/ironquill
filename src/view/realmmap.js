@@ -23,6 +23,7 @@ import { TOWNS } from '../world/towns.js';
 import { hallStage } from '../sim/hallgrid.js';
 import { theCamp } from '../sim/camps.js';
 import { couriersOut, courierAt } from '../sim/couriers.js';
+import { errandsOut, errandAt, ROLES as HROLES } from '../sim/household.js';
 const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
 
@@ -752,12 +753,18 @@ export class RealmMap {
     const area = Math.max(1, Math.min(3, (vw*vh)/(400*560))), crowd = Math.round((lit ? 2 : 4)*area), onScreen = this.carts.filter(cv => { const [wx, wy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); return !(x < -40 || x > vw + 40 || y < -30 || y > vh + 30); });
     // the guild's couriers, the recruits walking to the hall and the camp's messenger are travellers too: they come out of
     // the same budget (iq-m5-035), at least one shown when any is on screen
-    const ours = couriersOut(g).map(q => ({q, at: courierAt(g, q)})).filter(o => o.at && !o.at.town).map(o => Object.assign(o, {s: S(o.at.x, o.at.y)})).filter(o => !(o.s[0] < -40 || o.s[0] > vw + 40 || o.s[1] < -30 || o.s[1] > vh + 30)).slice(0, Math.max(1, crowd - 1));
+    // and the household's helpers on their errands (sim/household.js): every errand a journey on the roads
+    const ours = [...couriersOut(g).map(q => ({q, at: courierAt(g, q)})), ...errandsOut(g).map(e => ({q: e, hh: true, at: errandAt(g, e)}))].filter(o => o.at && !o.at.town).map(o => Object.assign(o, {s: S(o.at.x, o.at.y)})).filter(o => !(o.s[0] < -40 || o.s[0] > vw + 40 || o.s[1] < -30 || o.s[1] > vh + 30)).slice(0, Math.max(1, crowd - 1));
     const shown = new Set(onScreen.sort((a, b) => a.ph - b.ph).slice(0, Math.max(0, crowd - ours.length)));
+    const HLOOK = {porter: 'carter', cook: 'drover', clerk: 'merchant', gardener: 'drover', aide: 'pilgrim', apprentice: 'carter', novice: 'pilgrim', groom: 'drover', courier: 'carter', chapter: 'merchant'};
     for (const o of ours){ const [x, y] = o.s, fl = IX(o.at.dx, o.at.dy) < 0, fr = Math.floor(t*7 + o.q.id) & 3, walk = o.q.kind === 'walk';
+      if (o.hh){ const e = o.q, still = o.at.mode === 'camp';
+        if (e.role === 'scout') putSprite(c, A.horse(e.id, still ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${e.id % 6}`), x, y, fl, 11);
+        else putPerson(c, `${HLOOK[e.role] || 'drover'}|||${e.id % 6}`, x, y, o.at.dx, o.at.dy, t, e.id, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, still);
+        this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${HROLES[e.role] ? HROLES[e.role].one.toUpperCase() : 'HELPER'}`, col: A.GUILD[1]}); continue; }
       if (walk){ const p = (o.q.recruits || [])[0]; putPerson(c, heroLook(p ? p.cls : 'knight', p ? p.name : 'recruit'), x, y, o.at.dx, o.at.dy, t, o.q.id, rainy ? {rain: true} : null, null, o.at.mode === 'camp'); }
       else putSprite(c, A.horse(o.q.id, o.at.mode === 'camp' ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${o.q.id % 6}`), x, y, fl, 11);
-      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${o.q.kind === 'walk' ? 'RECRUIT' : o.q.kind === 'messenger' ? 'MESSENGER' : 'COURIER'}`, col: A.GUILD[1]}); }
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${o.q.kind === 'walk' ? 'RECRUIT' : o.q.kind === 'messenger' ? 'MESSENGER' : o.q.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); }
     for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
       if (k === 'coach'){ const sp = A.coach(v % 6, fr, false, A.wagonDir(dx, dy)), jig = Math.sin(t*14 + v) > .6 ? 1 : 0; putSprite(c, A.shadow(22), x, y + 2, false, 0); putSprite(c, sp, x, y - jig, false, 0); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1] - jig, 0]); continue; }
       if (k === 'cart'){ const sp = A.wagon(v % 6, A.wagonDir(dx, dy), fr, lit); putSprite(c, A.shadow(20), x, y + 2, false, 0); c.drawImage(sp.c, x - sp.ax, y - sp.ay); TRACK.push({x: x - sp.ax, y: y - sp.ay, w: sp.c.width, h: sp.c.height, fy: y}); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); continue; }

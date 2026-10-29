@@ -24,6 +24,7 @@ import { sendMessenger, couriersHour } from './couriers.js';
 import { reconcile } from './ledger.js';
 import { pruneSvc } from './services.js';
 import { rejoinHour } from './rejoin.js';
+import { householdHour } from './household.js';
 
 /* the tuning: far (hours on foot from the hall) and need (the Steward sets one up without
    asking); setup and daily (gold, by the guild's level like every price, and by the kind of place); packs up after
@@ -162,7 +163,7 @@ function campEquip(g, C, T){
   for (const n of T.party || []){ const h = g.heroes[n]; if (!h) continue;
     for (const it of C.stash.slice().sort((a, b) => b.power - a.power)){ if (!wants(g, n, it)) continue;
       const sl = slotFor({cls: h.cls, gear: h.gear}, it), old = h.gear[sl]; if (old && old.pinned) continue;
-      C.stash.splice(C.stash.indexOf(it), 1); h.gear[sl] = it; if (old){ delete old.pinned; C.stash.push(old); }
+      C.stash.splice(C.stash.indexOf(it), 1); delete it.got; delete it.home; delete it.via; h.gear[sl] = it; if (old){ delete old.pinned; C.stash.push(old); }
       feed(g, `At the forward camp ${n} takes up ${it.name} from what the Company brought in.`); } }
 }
 /* the Company arrives at the camp: it rests there as at the hall (sim/trip.js) */
@@ -179,6 +180,7 @@ export function campArrive(g, T){
 export function basesHour(g){
   if (!g || !g.realm) return;
   campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g);      // heroes mending away from the Company and travelling back to it (sim/rejoin.js)
+  householdHour(g);      // the household: helpers walking in, errands, the healers' aides (sim/household.js)
   reconcile(g);      // the ledger's balance is the gold in the coffers (sim/ledger.js)
 }
 export { HOUR };

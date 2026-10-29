@@ -9,6 +9,7 @@ import { heroName, namesInUse } from './names.js';
 import { hasPerk } from './houses.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
+import { hhFx } from './household.js';
 
 /* one in-game day is 30 minutes of simulation time, which is 20 minutes of play at 1x (the game runs 1.5x) */
 export const DAY = 1800;
@@ -120,7 +121,7 @@ export function tickHall(g, secs, contractHeroes){
   if (secs <= 0) return; const before = g.clock || 0; g.clock = before + secs; const days = secs / DAY;
   if (g.project){ g.project.done += days * buildSpeed(g); if (g.project.done >= g.project.days) finishProject(g); }
   forgeTick(g, secs, contractHeroes);
-  const away = new Set(contractHeroes || []);
+  const away = new Set(contractHeroes || []), cookK = hhFx(g).mood;
   for (const [name, h] of Object.entries(g.heroes)){
     if (away.has(name)) continue;
     // at home: training sharpens, resting (and the chapel) settles the mood
@@ -128,13 +129,13 @@ export function tickHall(g, secs, contractHeroes){
       const lv = h.lv || 1, gained = gainXp(h, name, [0, .02, .04, .06][g.rooms.yard] * f * days * xpNeed(lv) / perLevel(lv)); if (gained) note(g, `${name} trains up to level ${h.lv}.`); }
     // on guard: a quiet shift earns a little XP
     if (h.duty === 'guard' && !injured(g, h)){ const lv = h.lv || 1, gained = gainXp(h, name, .015 * days * xpNeed(lv) / perLevel(lv)); if (gained) note(g, `${name} reaches level ${h.lv} on guard duty.`); }
-    const calm = (1 + .5*(g.rooms.chapel || 0)) * (1 + .2*((g.perks || {}).chapel || 0)) * (h.duty === 'rest' || h.duty === 'party' ? 1 : .5);
+    const calm = (1 + .5*(g.rooms.chapel || 0)) * (1 + .2*((g.perks || {}).chapel || 0)) * (h.duty === 'rest' || h.duty === 'party' ? 1 : .5) * cookK;      // the household's cooks (sim/household.js)
     const lift = trophyLift(g);      // the Trophy hall: resting moods settle a little above even, not at it
     h.mood = lift + ((h.mood || 0) - lift) * Math.max(0, 1 - .5*days*calm);
   }
   // the tavern brings new faces
   if ((g.rooms.tavern || 0) > 0){ const every = [0, 3, 2.5, 2][g.rooms.tavern] * DAY;
-    if (!g.recruitAt || g.clock >= g.recruitAt){ g.recruitAt = g.clock + every; g.recruits = freshRecruits(g); } }
+    if (!g.recruitAt || g.clock >= g.recruitAt){ g.recruitAt = g.clock + every; g.recruits = [...(g.recruits || []).filter(p => p.novice), ...freshRecruits(g)]; } }      // a novice of the household who asked to train stays on the list
 }
 
 /* ---------------------------------------------------------------- recruits */

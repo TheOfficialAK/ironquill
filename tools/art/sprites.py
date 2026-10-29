@@ -724,6 +724,7 @@ exec(open('/home/claude/ironquill/tools/art/flora.py').read())
 exec(open('/home/claude/ironquill/tools/art/dress.py').read())
 exec(open('/home/claude/ironquill/tools/art/polish.py').read())    # the polish sweep (30 Oct): redraws the earliest flat props
 exec(open('/home/claude/ironquill/tools/art/gear5.py').read())     # last, so the older sprites keep their places
+exec(open('/home/claude/ironquill/tools/art/household.py').read())  # the household of the Guild Quarter (iq-m5-041), after gear5 so nothing moves
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}

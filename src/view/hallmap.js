@@ -17,6 +17,7 @@ import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
 import { footOf, isTree, as3d, isSolid } from '../world/catalogue.js';
 import { NATURE } from '../world/rules.js';
 import { placer, keepLedger } from '../world/place.js';
+import { members as householdOf, stateOf, ROLES as HROLES, hhFx, shelterOf } from '../sim/household.js';
 
 
 /* what a hero at home says now and then, by what they are doing and by their voice (sim/voices.js: voiceFor) */
@@ -121,6 +122,23 @@ const ANIMALS = [{id: 'a_c1', sprite: 'a_chicken', kind: 'chicken', rooms: ['cou
   {id: 'a_dog', sprite: 'a_dog', kind: 'dog', rooms: ['great', 'court', 'garden', 'yard'], speed: 1.9, until: 5},
   // the guild's horses in the paddock once the stables are raised (rank B)
   {id: 'a_h1', sprite: 'a_horse', kind: 'horse', rooms: ['paddock'], speed: .8, until: 5, rank: 4}, {id: 'a_h2', sprite: 'a_horse_b', kind: 'horse', rooms: ['paddock'], speed: .8, until: 5, rank: 4}, {id: 'a_h3', sprite: 'a_horse_c', kind: 'horse', rooms: ['paddock'], speed: .8, until: 5, rank: 5}, {id: 'a_cat', sprite: 'a_cat', kind: 'cat', rooms: ['tavern', 'great', 'archive'], speed: 1.2, until: 5, needs: 'tavern'}];
+/* the household of the Guild Quarter (sim/household.js): each helper at the work of their kind, in the guild's livery
+   (tools/art/household.py), asleep in the lodge at night, barred in the chapel during a raid; one out on an errand is on
+   the road, not here. HWORK: the rooms they work in, what they do there, and a few words of their trade */
+const HWORK = {
+  novice: {rooms: ['court', 'great', 'garden', 'lodge', 'gate'], act: 'sweep', look: 'novice', say: ['Swept it twice. Still dusty.', 'The great hall floor, again?', 'Mind the bucket!', 'One day I\'ll carry a sword.', 'Brother says patience.', 'Fetch, carry, sweep. Repeat.']},
+  porter: {rooms: ['gate', 'vault', 'tavern', 'forge', 'lodge', 'stables'], act: 'carry', look: 'porter', say: ['Heavy one, this.', 'Coming through!', 'Stores from Greywater.', 'Where d\'you want it?', 'Packed the Company\'s kit myself.', 'My back, my poor back.']},
+  cook: {rooms: ['tavern', 'garden'], act: 'cook', look: 'cook', say: ['Supper at sundown!', 'Who wants the crust?', 'Herbs from the garden, quick.', 'Stir it, don\'t splash it.', 'Fresh bread!', 'Taste that. Go on.']},
+  clerk: {rooms: ['archive', 'maproom', 'vault', 'great'], act: 'read', look: 'clerk', say: ['Sign here, please.', 'The ledger balances. For once.', 'Orders for Greywater.', 'Ink. I need more ink.', 'Five per cent off, I told him.', 'Filed under "urgent".']},
+  courier: {rooms: ['gate', 'stables', 'lodge', 'great'], act: 'stand', look: 'courier', say: ['Saddle\'s ready.', 'Letters for the road.', 'Back by dusk.', 'Roads are dry today.', 'Quickest way is the ford.', 'Who\'s got the orders?']},
+  scout: {rooms: ['gate', 'maproom', 'court'], act: 'stand', look: 'scout', say: ['Nobody on the north road.', 'Smoke over the woods.', 'Tracks by the ford.', 'Eyes open.', 'Riders? No. Just carts.', 'I\'ll ride out at noon.']},
+  aide: {rooms: ['infirmary'], act: 'nurse', look: 'aide', say: ['Fresh linen.', 'Broth for the ward.', 'Hold still, nearly done.', 'Healer says rest.', 'Boiled the bandages.', 'There. Better?']},
+  apprentice: {rooms: ['forge'], act: 'hammer', look: 'apprentice', say: ['Bellows! Right away!', 'Hot. Very hot.', 'Master says again.', 'Look, a clean weld!', 'More charcoal?', 'My arms ache.']},
+  groom: {rooms: ['stables', 'paddock', 'gate'], act: 'tend', look: 'groom', say: ['Easy, girl.', 'Saddled at dawn.', 'Hooves picked.', 'He\'s got a temper.', 'Oats, then water.', 'Fine coat on this one.']},
+  gardener: {rooms: ['garden', 'orchard', 'court', 'pond'], act: 'tend', look: 'gardener', say: ['Weeds, weeds.', 'Yarrow for the healers.', 'Apples soon.', 'Mind the beds!', 'Rain\'s good for the beans.', 'Pruned the lot.']},
+  chapter: {rooms: ['great'], act: 'read', look: 'steward', say: ['Off to the chapter house soon.', 'All in order.']}};
+const HH_SEEN = 14;
+const hhStaff = m => { const W0 = HWORK[m.role] || HWORK.novice; return {id: 'hm_' + m.id, name: m.name.split(' ')[0] + ', ' + HROLES[m.role].one, cls: 'cleric', hh: m.role, rooms: W0.rooms, room: W0.rooms[0], act: W0.act, say: W0.say, layers: ['hs_' + W0.look + (m.id % 2 ? '_b' : '')]}; };
 const footprintOf = footOf;
 const night = hr => hr < 6 || hr >= 22;
 const SHOT_KIND = {ranger: 'arrow', mage: 'fireball', knight: 'arrow', cleric: 'arrow'};
@@ -219,7 +237,7 @@ export class HallMap {
       if (Object.values(R).some(q => q.grounds && q.tier > 0 && x >= q.x - 1 && x < q.x + q.w + 1 && y >= q.y - 1 && y < q.y + q.h + 1)) continue;
       const [kind, v] = kinds[Math.floor(hv(k, 5, 22)*kinds.length)]; put(kind, x, y, v); }
     // the wild: the estate's own undergrowth, thinning with each rank as the grounds are restored
-    { const soft = NATURE.wood.under.filter(([id]) => !isSolid(id)), dens = [.11, .06, .03, .014, .008, .005, .004][rk] || .004, tot = soft.reduce((a, q) => a + q[1], 0);
+    { const soft = NATURE.wood.under.filter(([id]) => !isSolid(id)), dens = ([.11, .06, .03, .014, .008, .005, .004][rk] || .004) * (1 - .6*(this.tidy || 0)), tot = soft.reduce((a, q) => a + q[1], 0);
       for (let y = 1; y < d.H - 1; y++) for (let x = 1; x < zx - 6; x++){ const i = y*W + x, h = ((x*73856093) ^ (y*19349663)) >>> 0;
         if ((h % 1000)/1000 >= dens || d.tiles[i] !== 1 || d.block[i] || keep.has(i) || held.has(i) || used[i] || inB(x, y)) continue;
         let u = (h >>> 10) % 100/100*tot, pick = soft[0][0]; for (const [id, w] of soft){ u -= w; if (u < 0){ pick = id; break; } }
@@ -254,6 +272,7 @@ export class HallMap {
       for (let k = 0; k < 8; k++){ const x = cx + (Math.random() - .5)*5, y = cy + (Math.random() - .3)*4, i = Math.floor(y)*d.W + Math.floor(x); if (i >= 0 && i < d.W*d.H && d.tiles[i] === 1 && !d.block[i]) return {spot: {at: [x, y]}, act: 'peck', dur: 2 + Math.random()*5}; } }
     if (w.animal){ const A = w.animal, rooms = A.rooms.filter(id => this.L.rooms[id] && (this.L.rooms[id].tier > 0 || !this.L.rooms[id].max)); return {room: pick(rooms.length ? rooms : ['court']), act: A.kind === 'chicken' ? 'peck' : 'idle', dur: 2 + Math.random()*6}; }
     const R = this.L.rooms, built = id => R[id] && R[id].tier > 0, hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)), S = this.S, any = a => a.length ? pick(a) : null;
+    if (w.staff && w.staff.hh) return this.hhJob(g, w, hr);
     if (w.staff){ const st = w.staff, room = R[st.room] ? st.room : 'great';
       if (st.act === 'hammer' && S.anvil.length) return {spot: any(S.anvil), act: 'hammer', dur: 12};
       if (st.act === 'hearth'){ const hs = S.hearth.filter(s => this.inRoom(s.at, 'tavern')); if (hs.length) return {spot: pick(hs), act: 'idle', dur: 10}; }
@@ -293,6 +312,23 @@ export class HallMap {
       return {room, act: 'rest', dur: 6 + Math.random()*8};
     }
     return {room: pick(cover ? ['great', 'great', ...['tavern', 'trophy'].filter(built)] : ['great', 'great', 'court', 'garden', ...['tavern', 'trophy', 'yard'].filter(built)]), act: 'idle', dur: 4 + Math.random()*7};
+  }
+  /* a helper of the household at work: their kind's rooms and tasks by day, the lodge's bunks by night, the chapel (or the
+     lodge) while raiders are about */
+  hhJob(g, w, hr){
+    const st = w.staff, R = this.L.rooms, S = this.S, ok = id => R[id] && (R[id].tier > 0 || (!R[id].max && !R[id].grounds)), RD = (g.realm || {}).raids || {};
+    if (RD.live || (RD.plan && (RD.plan.at - (g.clock || 0)) < DAY/8)){ const sh = shelterOf(g); return {room: ok(sh) ? sh : 'lodge', act: 'idle', dur: 20}; }
+    if (night(hr)){ const b = S.bunk.filter(q => this.inRoom(q.at, 'lodge')); return b.length ? {spot: pick(b), act: 'sleep', dur: 40} : {room: 'lodge', act: 'idle', dur: 20}; }
+    const cover = this.sky && this.sky.shelter, rooms = st.rooms.filter(id => ok(id) && !(cover && ['court', 'garden', 'orchard', 'pond', 'paddock', 'gate'].includes(id)));
+    const room = rooms.length ? pick(rooms) : pick(['great', 'tavern', 'lodge'].filter(id => ok(id)).concat(['great']));      // driven in by the rain: under a roof
+    if (st.act === 'hammer' && S.anvil.length && Math.random() < .7) return {spot: pick(S.anvil), act: 'hammer', dur: 10};
+    if (st.act === 'cook'){ const hs = S.hearth.filter(q => this.inRoom(q.at, 'tavern')); if (hs.length && Math.random() < .6) return {spot: pick(hs), act: 'tend', dur: 10}; }
+    if (st.act === 'read'){ const ds = S.desk.filter(q => this.inRoom(q.at, room)); if (ds.length) return {spot: pick(ds), act: 'read', dur: 10 + Math.random()*6}; }
+    if (st.act === 'nurse'){ const ws = S.ward.filter(q => this.inRoom(q.at, 'infirmary')); if (ws.length && Math.random() < .7) return {spot: pick(ws), act: 'tend', dur: 6 + Math.random()*6}; }
+    if (st.act === 'carry') return {room, act: 'idle', dur: 1 + Math.random()*2};          // porters keep moving: fetch, carry, set down
+    if (st.act === 'sweep') return {room, act: 'tend', dur: 4 + Math.random()*5};
+    if (st.act === 'stand') return {room, act: 'stand', dur: 8 + Math.random()*10};
+    return {room, act: 'tend', dur: 5 + Math.random()*7};
   }
   /* a free cell beside a prop (a cot, a shelf), to stand at */
   bedside(p){ const d = this.L.d, fx = Math.floor(p.x), fy = Math.floor(p.y);
@@ -336,7 +372,8 @@ export class HallMap {
   /* bring the map in line with the guild: rebuild when rooms, the rank or the project change; a walker for everyone home */
   sync(g, away){
     this.g = g;
-    const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank]);
+    this.tidy = hhFx(g).tidy;      // the household's gardeners keep the grounds tidy (sim/household.js)
+    const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank, Math.round(this.tidy*4)]);
     if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.spots(); this.shots = []; for (const w of this.walkers.values()){ w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
     const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
@@ -348,6 +385,14 @@ export class HallMap {
     for (const A of ANIMALS){ const here = (this.L.cond || 0) <= A.until && (!A.needs || (R[A.needs] && R[A.needs].tier > 0)) && (!A.rank || (this.L.rank || 0) >= A.rank);
       if (here && !this.walkers.has(A.id)){ const [x, y] = this.spot(A.rooms[0]); const w = this.walker(A.id, A.kind, 'knight', {}, x, y); w.animal = A; w.layers = [A.sprite]; w.small = A.kind !== 'horse'; w.speed = A.speed; this.walkers.set(A.id, w); }
       if (!here) this.walkers.delete(A.id); }
+    // the household: everyone in the Quarter now (one on an errand or walking in is on the road, not here)
+    // (at most HH_SEEN about the grounds at once: the rest are at work inside the workshops and the lodge; who is out and
+    // about changes day by day, so nobody pops in or out of sight while the Quarter is awake)
+    { const inQ = new Set(), day = Math.floor((g.clock || 0)/DAY), home = householdOf(g).filter(m => stateOf(g, m) === 'home').sort((a, b) => ((a.id*37 + day*11) % 97) - ((b.id*37 + day*11) % 97)).slice(0, HH_SEEN);
+      for (const m of home){ const st = hhStaff(m); inQ.add(st.id);
+        if (!this.walkers.has(st.id)){ const work = st.rooms.find(id => R[id] && (R[id].tier > 0 || (!R[id].max && !R[id].grounds))) || 'great', [x, y] = this.spot(night(hr) && R.lodge && R.lodge.tier > 0 ? 'lodge' : work);      // found at their work by day, in the lodge by night
+          const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; w.layers = st.layers; w.wait = Math.random()*4; this.walkers.set(st.id, w); } }
+      for (const k of [...this.walkers.keys()]) if (k.startsWith('hm_') && !inQ.has(k)) this.walkers.delete(k); }
     for (const k of [...this.walkers.keys()]){ const w = this.walkers.get(k); if (!w.staff && !w.animal && !home.some(([m]) => m === k)) this.walkers.delete(k); }
     for (const [n, h] of home){ const w = this.walkers.get(n); w.gear = h.gear; w.cls = h.cls; w.mood = h.mood; }
   }

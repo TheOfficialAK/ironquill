@@ -29,6 +29,8 @@ import { starterKit } from '../src/sim/items.js';
 import { rng } from '../src/sim/rng.js';
 import { setNext } from '../src/sim/company.js';
 import { chart } from '../src/sim/realm.js';
+import { goods } from '../src/sim/pack.js';
+import { members as householdOf } from '../src/sim/household.js';
 
 const GUILDS = +(process.argv[2] || 3), DAYS = +(process.argv[3] || 30);
 const all = [];
@@ -66,8 +68,11 @@ for (let k = 0; k < GUILDS; k++){
       const rs = S.find(q => q.what === 'recruits'); if (rs && bedsFree(g) > 0){ const p = recruitsAt(g, pl, rs.svc)[0]; if (p) lines.push({k: 'recruit', svc: rs.svc, key: p.key, name: p.name, rec: p}); }
       if (lines.length) sendCourier(g, pl, lines, 'you'); }
     const T = g.realm.trip; if (hr % 96 === 50 && T && T.phase === 'home' && T.place && inPerson(g, T.place)){ const rs = servicesAt(T.place).find(q => q.what === 'recruits');
-      if (rs){ const p = recruitsAt(g, T.place, rs.svc)[0]; if (p) buyHere(g, T.place, rs.svc, {key: p.key}, null, rec => walkHome(g, T.place, rec)); } } };
-  let prev = snapshot(g), graves = 0, leftBehind = 0, rjSeen = 0, rjHours = 0;
+      if (rs){ const p = recruitsAt(g, T.place, rs.svc)[0]; if (p) buyHere(g, T.place, rs.svc, {key: p.key}, null, rec => walkHome(g, T.place, rec)); } }
+    // and gear bought in person far from the hall: it must travel home in the Company's pack (sim/pack.js)
+    if (hr % 48 === 20 && T && T.phase === 'home' && T.place && inPerson(g, T.place)){ const gs = servicesAt(T.place).find(q => q.what === 'gear');
+      if (gs){ const it = shelf(g, T.place, gs.svc).find(q => q.price < g.gold/3); if (it && buyHere(g, T.place, gs.svc, {uid: it.uid}, c => goods(g, c, 'bought', q => addToStash(g, q)), null) === 'ok') bought++; } } };
+  let prev = snapshot(g), graves = 0, leftBehind = 0, rjSeen = 0, rjHours = 0, bought = 0;
   for (let h = 0; h < DAYS*24; h++){
     // every third guild, the first time the Company rests out at a camp: a member is left behind at the hall (an old
     // save's state, the user's report of 30 Oct); they must travel out to it and the Company must not wait forever
@@ -79,7 +84,8 @@ for (let k = 0; k < GUILDS; k++){
   const lv = Object.values(g.heroes).map(h => h.lv), RJ = rjHours;
   if (graves || leftBehind) console.log(`  guild ${k}: ${graves ? 'a grave wound' : 'a member left behind'}; ${rjSeen ? `away from the Company ${RJ} hours, then back with it` : 'no journey'}; ${(g.realm.rejoin || []).length} still on the way`);
   const CL = g.realm.couriers || {list: [], log: []}, camps = (g.realm.orders || []).filter(o => o.k === 'camp').length;
-  console.log(`guild ${k}: day ${dayNo(g)}, ${g.contracts} contracts, levels ${lv.join('/')}, gold ${g.gold}, rank ${g.realm.rank}, couriers and walkers ${CL.list.length + CL.log.length}, camps answered ${camps}${g.realm.camp ? ', a camp standing' : ''}`);
+  const PK = (g.company && g.company.pack) || {items: []};
+  console.log(`guild ${k}: day ${dayNo(g)}, ${g.contracts} contracts, levels ${lv.join('/')}, gold ${g.gold}, rank ${g.realm.rank}, couriers and walkers ${CL.list.length + CL.log.length}, camps answered ${camps}${g.realm.camp ? ', a camp standing' : ''}; household ${householdOf(g).length}; bought away ${bought}, in the pack now ${PK.items.length} (sold ${PK.sold || 0}, sent home ${PK.sent || 0}, lost ${PK.lost || 0})`);
 }
 if (!all.length) console.log('no breaks');
 else { const by = {}; for (const b of all) (by[b.k] = by[b.k] || []).push(b);
