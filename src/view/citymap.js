@@ -1158,11 +1158,11 @@ export class CityMap {
       const lift = b && b.painted ? Math.round(b.spec.hz*.9 + 14) : 0, sx = (x - y)*16, sy = (x + y)*8 - lift;
       if (placed.some(([px, py]) => Math.abs(px - sx) < 96 && Math.abs(py - sy) < 22)) continue;        // labels that would sit on each other: the first wins
       placed.push([sx, sy]); tags.push({id: rm.id, name: rm.name, tier: -1, x, y, lift, service: rm.service}); }
-    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, town: true, place: this.place, raided: raidedNow(g, this.place), burning, buildings, stage: SV.stage, stageGround: SV.ground, stageLights: SV.lights};
+    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, town: true, place: this.place, raided: raidedNow(g, this.place), burnAge: this.burnAge, burning, buildings, stage: SV.stage, stageGround: SV.ground, stageLights: SV.lights};
   }
   /* a town the Ashen Cult raided burns about its square (src/world/rules.js scorchedAt): which buildings, stalls and carts,
      worked out once for the layout; null while the town is not scorched */
-  scorched(g){ const st = placeState(g, this.place, raidedNow(g, this.place)); this.renewed = st.renewed && !st.scorched; if (!st.scorched && !this.renewed) return null;
+  scorched(g){ const st = placeState(g, this.place, raidedNow(g, this.place)); this.renewed = st.renewed && !st.scorched; this.burnAge = st.scorched ? st.since : null; if (!st.scorched && !this.renewed) return null;
     const B = this.burnSet(); return st.scorched ? B : Object.assign({renewed: true}, B); }
   burnSet(){ if (this._burn) return this._burn; const L = this.L, sq = L.square, P = this.P;
     const reach = {capital: 26, port: 22, mining: 18, hold: 14, town: 17, stilt: 12, village: 11}[L.kind] || 12, bld = new Set(), objs = new Set();

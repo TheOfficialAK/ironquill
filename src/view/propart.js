@@ -54,7 +54,8 @@ const MAT = {
   autumn: {r: R5('#ffd27c', '#f4a64c', '#d67e30', '#aa5c22', '#743c14'), tex: 'leaf'}, rust: {r: R5('#f4966e', '#da6442', '#b2482e', '#863424', '#582016'), tex: 'leaf'},
   goldleaf: {r: R5('#fff2a4', '#f4d464', '#d6aa3c', '#aa802a', '#78581a'), tex: 'leaf'}, wblossom: {r: R5('#ffffff', '#f8f6f2', '#e8e4dc', '#cac4ba', '#9c968c'), tex: 'leaf'},
   bark: {r: R5('#8e6e56', '#725640', '#5a4230', '#423022', '#2a1c12'), tex: 'grain'}, clay: {r: R5('#f2ac7c', '#da8c5e', '#bc6e46', '#925232', '#62341e')},
-  char: {r: R5('#6a5a50', '#52443c', '#3c322c', '#2a221e', '#181210'), tex: 'grain'}, ember: {r: R5('#ffd27a', '#ff9a3a', '#e8602a', '#b03a18', '#6a2010'), glow: 1},
+  char: {r: R5('#7e6452', '#624c3c', '#4a382c', '#33261e', '#1e1610'), tex: 'grain'}, ember: {r: R5('#ffd27a', '#ff9a3a', '#e8602a', '#b03a18', '#6a2010'), glow: 1},
+  ash: {r: R5('#8a847c', '#77716a', '#625d57', '#4f4a45', '#3c3835')},
   fish: {r: R5('#eef4f8', '#c8d6e0', '#9eb2c2', '#788ea0', '#4e6274')}, steel: {r: R5('#e6eaf2', '#c0c6d2', '#969cab', '#6e7482', '#484c58')}};
 const FLOWERS = ['#f25a6a', '#f2d266', '#ffffff', '#e86aa8', '#9a6ae8', '#f29a4a', '#6ab0f2'].map(hexRGB);
 
@@ -524,8 +525,20 @@ export const MODELS = {
     else s.push(box(.38, .38, 0, .62, .62, 18, 'pale'), prismN(.5, .5, .17, 18, 20, 'pale', 4), cone(.5, .5, .12, .01, 20, 25, 'pale'), box(.43, .615, 9, .57, .625, 14, 'soot', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
   // a market stall (2x1): a counter under a striped awning, goods by trade: apples (0), greens (1), fish (2), cloth (3), pots and bread (4); v >= 5 turned
-  stall: (v, sd) => { const g = v % 5, rot = v >= 5, s = [], [m1, m2] = [['red', 'cream'], ['green', 'cream'], ['blue', 'cream'], ['purple', 'ochre'], ['ochre', 'cream']][g];
+  stall: (v, sd, cond) => { const g = v % 5, rot = v >= 5, s = [], [m1, m2] = [['red', 'cream'], ['green', 'cream'], ['blue', 'cream'], ['purple', 'ochre'], ['ochre', 'cream']][g];
     s.push(box(.1, .38, 0, 1.9, .88, 10, 'oak'), box(.06, .34, 10, 1.94, .92, 11.6, 'wood'), box(.12, .87, 1, 1.88, .89, 9, 'wood', {noLine: true}));
+    if (cond === 'burned'){ /* a Cult raid (iq-m5-035): the awning burned to a few ragged scraps on blackened poles (one snapped and down),
+         the goods spilt off the counter and charred, ash under it all */
+      const snap = hh(v, sd, 7) < .5 ? 0 : 1, zAt = y => 41 - (y - .22)/.8*10;
+      s.push(ell(1, .62, 0, .98, .42, .8, 'ash', {noShadow: true, noLine: true, keep: 1}));
+      [.1, 1.9].forEach((x, i) => { s.push(box(x - .04, .3, 0, x + .04, .38, i === snap ? 22 + hh(v, sd, 8)*6 : 40, 'oak'), box(x - .04, .88, 0, x + .04, .96, 31, 'oak')); });
+      const fx = snap ? 1.9 : .1, sz = 22 + hh(v, sd, 8)*6; s.push(rod([fx, .5, 1.5], [fx + (snap ? -.9 : .9), .95, 1.2], 1.6, 'oak'));      // the snapped pole, down
+      s.push(rod([snap ? .1 : 1.9, .34, 40], [snap ? 1.9 : .1, .34, sz], 1.1, 'oak'));      // the back rail, sagging to the broken pole
+      for (let k = 0; k < 6; k++){ if (hh(k, sd, 9) > .42) continue; const x0 = .02 + k*.327, x1 = x0 + .327, m = k % 2 ? m2 : m1, y1 = .36 + hh(k, sd, 10)*.3;
+        const sag = (snap ? x0 : 2 - x1)/2*(40 - sz); s.push(pent(x0, .22, x1, y1, 41 - sag, zAt(y1) - sag, 'y', m, {keep: 1}), pent(x0 - .02, .22, x1 + .02, y1 + .07, 40.4 - sag, zAt(y1 + .07) - .6 - sag, 'y', 'soot', {keep: 1, noLine: true})); }
+      for (let i = 0; i < 7; i++){ const x = .25 + hh(i, sd, 11)*1.5, y = .9 + hh(i, sd, 12)*.08; s.push(sph(x, y, 1.6, 2, g === 2 ? 'fish' : g === 3 ? 'red' : 'apple')); }
+      s.push(obox([.42 + hh(1, sd, 13)*1.1, .82, 3], [.94, 0, .34], [0, 1, 0], [-.34, 0, .94], .2*K, .12*K, 3, 'wood'));
+      return {w: rot ? 1 : 2, h: rot ? 2 : 1, solids: turn(s, rot)}; }
     for (const x of [.1, 1.9]) s.push(box(x - .04, .3, 0, x + .04, .38, 40, 'oak'), box(x - .04, .88, 0, x + .04, .96, 31, 'oak'));
     for (let k = 0; k < 6; k++){ const x0 = .02 + k*.327, x1 = x0 + .327, m = k % 2 ? m2 : m1; s.push(pent(x0, .22, x1, 1.02, 41, 31, 'y', m), box(x0, 1, 27, x1, 1.03, 31, m, {noLine: true})); }
     const z = 11.6;
@@ -692,7 +705,7 @@ export const MODELS = {
 const ART = new PixelLru('props 3D', 4e6, A => A.px + (A.sh ? A.sh.cv.width*A.sh.cv.height : 0));
 export function art(type, v, cond, season){ v = v | 0; type = modelOf(type); const c = cond === 'burned' || cond === 'ruined' ? cond : '', se = season && SEASONAL.has(type) && season !== 'summer' ? season : '';
   const k = type + ':' + v + (c ? ':' + c : '') + (se ? '~' + se : ''); let A = ART.get(k);
-  if (!A){ const md = MODELS[type](type === 'fir' && se === 'winter' ? v | 1 : v, hashSeed('prop', type, v)); md.seed = hashSeed(type, v); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (se) md.solids = seasonal(md.solids, se, md.seed);
+  if (!A){ const md = MODELS[type](type === 'fir' && se === 'winter' ? v | 1 : v, hashSeed('prop', type, v), c); md.seed = hashSeed(type, v); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (se) md.solids = seasonal(md.solids, se, md.seed);
     A = paintModel(md); A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; ART.set(k, A); }
   return A; }
 /* the seasons on the living things (ready for M6, src/world/rules.js SEASON): autumn's reds and golds, winter's bare
@@ -712,11 +725,15 @@ const CLOTHS = new Set(['red', 'green', 'blue', 'ochre', 'purple', 'cream', 'can
 const GOODS = new Set(['cabbage', 'apple', 'pumpkin', 'bread', 'fish', 'clay', 'flowers', 'leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'pine']);
 function aged(S, c, sd, w, h){ const out = [];
   S.forEach((q, i) => { const r = hh(i, sd, 41), t = Object.assign({}, q);
-    if (c === 'burned'){ if (CLOTHS.has(q.m)){ if (r < .5) return; t.m = 'soot'; } else if (WOODS.has(q.m)) t.m = r < .15 ? 'soot' : 'char'; else if (GOODS.has(q.m)) t.m = r < .5 ? 'soot' : 'char'; else if (q.m === 'fire') t.m = 'ember'; }
+    if (q.keep) t.m = q.m === 'ash' || q.m === 'soot' ? q.m : q.m + '_burnt';      // made for the burned look (a scrap of awning keeps its colour, scorched)
+    else if (c === 'burned' && q.k === 'cone' && (q.m === 'hay' || q.m === 'straw' || q.m === 'thatch')){ t.m = r < .3 ? 'soot' : 'char'; t.z0 = q.z0*.45; t.z1 = q.z1*.45; t.r0 = q.r0*1.1; t.r1 = Math.max(q.r1, q.r0*.5); const R = Math.max(t.r0, t.r1)/K; t.bb = [q.cx/K - R, q.cy/K - R, t.z0, q.cx/K + R, q.cy/K + R, t.z1]; }      // a rick burned down to a black heap
+    else if (c === 'burned'){ if (CLOTHS.has(q.m)){ if (q.bb[5] > 14 && r < .75) return; t.m = 'soot'; } else if (WOODS.has(q.m)){ if (q.bb[2] >= 20 && q.bb[3] - q.bb[0] < .12 && S.some(o => o.k === 'cone' && o.m === 'hay')) return; t.m = 'char'; } else if (GOODS.has(q.m)) t.m = 'char'; else if (q.m === 'fire') t.m = 'soot'; }
     else { if (r < .28 && q.bb[2] > 4) return; if (WOODS.has(q.m) || CLOTHS.has(q.m)) t.m = 'grey'; if (GOODS.has(q.m)) return; }
     out.push(t); });
-  if (c === 'burned') for (let k = 0; k < 3; k++){ const x = .2 + hh(k, sd, 42)*(w - .4), y = .2 + hh(k, sd, 43)*(h - .4); out.push(box(x - .05, y - .03, 0, x + .05, y + .03, .8, 'ember', {noShadow: true, noLine: true}), ell(x + .08, y + .05, 0, .12, .09, 1.2, 'soot', {noShadow: true, noLine: true})); }
+  if (c === 'burned' && !S.some(q => q.keep)) out.unshift(ell(w/2, h/2, 0, w*.5, h*.42, .8, 'ash', {noShadow: true, noLine: true}));      // ash under it
   return out; }
+/* the scorched cloths a burned thing keeps (a scrap of awning): its own colour, darkened */
+for (const m of ['red', 'green', 'blue', 'ochre', 'purple', 'cream', 'canvas', 'cloth']) MAT[m + '_burnt'] = {r: MAT[m].r.map(([r, g, b]) => [r*.62 + 8, g*.56 + 6, b*.54 + 6]), tex: MAT[m].tex};
 export const hasArt = type => !!MODELS[modelOf(type)];
 /* the footprint a model takes (tiles): the catalogue's (src/world/catalogue.js), turned with its variant. The model's own
    w and h must agree (the policing checks every variant: tools/police/world.mjs) */

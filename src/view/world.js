@@ -3,10 +3,11 @@ import { drawWeather, drawGroundWeather, drawSky } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { lightShape, tracePath, LIGHTCAST } from './lightcast.js';
 import { weaponGlow } from '../gfx/depth.js';
-import { spr, blit, glow, sprTint, META } from '../gfx/draw.js';
+import { spr, blit, glow, sprTint, META, atlas } from '../gfx/draw.js';
+import { PixelLru } from '../gfx/lru.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
-import { cachedNight } from './buildart.js';
+import { cachedNight, cachedEmber } from './buildart.js';
 import { drawMount, drawStanding } from './trophyart.js';
 import { drawSkillFx, drawLasting, animLife } from './skillfx.js';
 import { groundArt, art } from './propart.js';
@@ -14,7 +15,7 @@ import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
 const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      // how high a thing's flame burns (src/world/catalogue.js)
 
-const TW = 16, TH = 8, WALL = 44;
+const TW = 16, TH = 8, WALL = 44, EMBER_H = 10;      // EMBER_H: hours a burned house's embers glow
 const RG = {anc: '255,207,90', leg: '243,154,72', epi: '199,104,236', rar: '90,160,240', unc: '111,195,90', com: '190,184,204'};
 const RCOL = {anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 
@@ -38,6 +39,21 @@ const flick = now => (ph, amp) => { amp = amp == null ? 1 : amp; return 1 + amp*
    dressing spot, and its cup is the top of the sprite */
 function torchCup(dc, x, y){ const tx = x + (dc.face === 'L' ? -14 : 2), ty = y - WALL + 24; return [tx + 4, ty + 3]; }
 let LIGHT_ID = 0;
+/* the little stalls drawn as sprites in a town the Cult burned (iq-m5-035): two in three burn; each is drawn from its own
+   sprite with the awning burned to a few ragged scraps (what is left darkened) and the rest charred in three tones */
+const stallBurns = p => /^f_stall/.test(p.type) && (Math.floor(p.x)*7 + Math.floor(p.y)*3) % 3 !== 0;
+const BURNT = new PixelLru('burnt stalls', 4e4, c => c.width*c.height);
+function burntStall(g, n, x, y){ const m = META[n]; if (!m || !atlas.complete) return; const [sx, sy, w, h, ax, ay] = m;
+  const c = BURNT.take(n, () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const q = cv.getContext('2d'); q.drawImage(atlas, sx, sy, w, h, 0, 0, w, h);
+    const im = q.getImageData(0, 0, w, h), u = im.data; let top = h; for (let i = 0; i < w*h; i++) if (u[i*4 + 3]) { top = Math.floor(i/w); break; }
+    const band = top + Math.round((h - top)*.42), CH = [[78, 62, 52], [52, 40, 33], [30, 23, 19]];
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++){ const i = (yy*w + xx)*4; if (!u[i + 3]) continue; const r = u[i], gg = u[i + 1], b = u[i + 2], l = r*.3 + gg*.59 + b*.11;
+      if (yy < band){ const col = Math.floor(xx/3), keep = top + 2 + Math.floor(((col*37 + 11) % 17)/17*(band - top)*.7); if (yy > keep || (col*13) % 5 === 0 && yy > top + 2){ u[i + 3] = 0; continue; }
+        u[i] = r*.56 + 8; u[i + 1] = gg*.5 + 6; u[i + 2] = b*.48 + 6; if (yy >= keep - 1){ u[i] = 34; u[i + 1] = 26; u[i + 2] = 22; } continue; }
+      const t = CH[l > 130 ? 0 : l > 70 ? 1 : 2]; u[i] = t[0]; u[i + 1] = t[1]; u[i + 2] = t[2]; }
+    q.putImageData(im, 0, 0); return cv; });
+  g.fillStyle = 'rgba(120,114,106,.55)'; g.beginPath(); g.ellipse(Math.round(x), Math.round(y) + 1, 13, 5, 0, 0, 7); g.fill();      // ash under it
+  g.drawImage(c, Math.round(x - ax), Math.round(y - ay)); }
 /* a city thing's shadow is baked into the ground's chunk when it is short and clear of the chunk's far edges (a longer
    one would run into the next chunk, painted over it); otherwise it is drawn each frame */
 const bakedShade = (o, B) => B.hz <= 24 && o.x % 24 < 22 && o.y % 24 < 22;
@@ -54,16 +70,17 @@ export class WorldView {
   smoke(g, x, y, kind, ph, now){ const n = kind === 1 ? 11 : 9, col = kind === 1 ? '46,42,48' : kind === 2 ? '240,244,250' : '158,156,166';
     for (let i = 0; i < n; i++){ const t = (now*(kind === 1 ? .22 : .14) + i/n + ph) % 1, r = 2.2 + t*(kind === 1 ? 9 : 7), a = (1 - t)*(1 - t)*(kind === 1 ? .78 : .7)*Math.min(1, t*5 + .4);
       g.fillStyle = `rgba(${col},${a.toFixed(2)})`; g.beginPath(); g.arc(x + t*16 + Math.sin(now*1.1 + i*2 + ph*9)*2*t, y - 2 - t*44, r, 0, 7); g.fill(); } }
-  /* a burned stall still smouldering after a Cult raid: low flames along the charred boards, a thick column of black
-     smoke leaning with the wind, sparks rising */
-  burning(g, x, y, ph, now){
-    g.fillStyle = 'rgba(18,12,9,.72)'; for (let i = 0; i < 7; i++){ const bx = x - 14 + Math.floor(((ph*97 + i*37) % 1)*24), by = y - 33 + Math.floor(((ph*53 + i*19) % 1)*7); g.fillRect(bx, by, 4 + i % 3, 2 + (i & 1)); }
-    for (let i = 0; i < 4; i++){ const fx = x - 8 + i*5 + Math.round(Math.sin(now*7 + i*2 + ph*9)), fh = 3 + Math.round((Math.sin(now*11 + i*3 + ph*13) + 1)*2.5);
-      g.fillStyle = '#c8401a'; g.fillRect(fx, y - 6 - fh, 3, fh); g.fillStyle = '#ffb040'; g.fillRect(fx + 1, y - 5 - fh + 1, 1, Math.max(1, fh - 2)); }
-    for (let i = 0; i < 14; i++){ const t = (now*.18 + i/14 + ph) % 1, r = 3.5 + t*15, a = Math.min(.9, (1 - t)*(1 - t)*1.1*Math.min(1, t*6 + .3)), sh = Math.round(34 + t*34);
-      g.fillStyle = `rgba(${sh - 10},${sh - 14},${sh - 12},${a.toFixed(2)})`; g.beginPath(); g.arc(x + t*22 + Math.sin(now*.9 + i*2 + ph*9)*3*t, y - 12 - t*70, r, 0, 7); g.fill(); }
-    for (let i = 0; i < 3; i++){ const t = (now*.7 + i/3 + ph) % 1; g.fillStyle = t < .5 ? '#ffd27a' : '#ff8a3a'; g.fillRect(Math.round(x - 5 + i*5 + t*8), Math.round(y - 10 - t*36), 1, 1); }
-  }
+  /* a burned stall still smouldering after a Cult raid (age: hours since): for the first hour or two a few low flames in
+     the ashes and sparks; embers glowing a while longer; a thin grey wisp of smoke for the rest of the day */
+  burning(g, x, y, ph, now, age){ age = age == null ? 12 : age;
+    if (age < EMBER_H){ const k = (1 - age/EMBER_H)*(.7 + .3*Math.sin(now*1.7 + ph*9)); glow(g, x, y - 4, 9, '255,120,50', .32*k); }
+    if (age < 2) for (let i = 0; i < 3; i++){ const fx = x - 6 + i*5 + Math.round(Math.sin(now*7 + i*2 + ph*9)), fh = 2 + Math.round((Math.sin(now*11 + i*3 + ph*13) + 1)*1.5);
+      g.fillStyle = '#c8401a'; g.fillRect(fx, y - 4 - fh, 2, fh); g.fillStyle = '#ffb040'; g.fillRect(fx, y - 4 - Math.max(1, fh - 1), 1, Math.max(1, fh - 1)); }
+    this.wisp(g, x + 2, y - 8, ph, now, age); }
+  /* thin smoke from a ruin: dark and fuller while it is fresh, a pale grey thread after (age: hours since the fire) */
+  wisp(g, x, y, ph, now, age){ age = age == null ? 12 : age; const fresh = Math.max(0, 1 - age/8), n = 6 + Math.round(fresh*4);
+    for (let i = 0; i < n; i++){ const t = (now*(.12 + fresh*.05) + i/n + ph) % 1, r = 1.5 + t*(5 + fresh*6), a = (1 - t)*(1 - t)*(.42 + fresh*.3)*Math.min(1, t*5 + .3), sh = Math.round(110 - fresh*60 + t*50);
+      g.fillStyle = `rgba(${sh},${sh - 3},${sh},${a.toFixed(2)})`; g.beginPath(); g.arc(x + t*(10 + fresh*8) + Math.sin(now*.8 + i*2 + ph*9)*2*t, y - t*(36 + fresh*24), r, 0, 7); g.fill(); } }
   /* a fountain's water: kind 0 a jet that rises and falls back, 1 a bowl's rim spilling over (rr: its radius in tiles), 2 a
      spout arcing out (rr: its way, radians) */
   jet(g, x, y, kind, rr, now, ph){
@@ -297,6 +314,7 @@ export class WorldView {
     const BL = run.buildings || null, hid = d.hide || null;
     if (BL){ g.fillStyle = 'rgba(20,16,34,.2)';
       for (const b of BL){ if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y); g.drawImage(sh.cv, Math.round(tx + sh.ox), Math.round(ty + sh.oy)); } continue; }      // a thing drawn in 3D brings its own shadow
+        if (b.B.scar){ const [tx, ty] = S(b.x, b.y), sc = b.B.scar; g.drawImage(sc.cv, Math.round(tx + sc.ox), Math.round(ty + sc.oy)); }      // a burned house: scorched ground, ash, fallen timbers, puddles
         const s = Math.min(2.4, b.B.hz/24), w = b.B.w, h = b.B.h, pts = [[w, 0], [w + s, s*.3], [w + s, h + s*.3], [s*.45, h + s*.3], [0, h]].map(([u, v]) => S(b.x + u, b.y + v));
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); } }
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
@@ -348,6 +366,7 @@ export class WorldView {
       if (p.key && p.taken){ const [x, y] = S(p.x, p.y); add(p.x + p.y, () => spr(g, 'pedestal', x, y + 6)); continue; }
       const [x, y] = S(p.x, p.y);
       if (p.type === 'gone') continue;
+      if (run.burnAge != null && stallBurns(p)){ const sn = spriteOf(p.type); add(p.x + p.y, () => burntStall(g, sn, x, y), boxOf(sn, x, y)); continue; }      // a stall burned in a Cult raid
       if (p.type.startsWith('f_')){ const flat = !p.solid, sn = spriteOf(p.type); add(p.x + p.y - (flat ? .6 : 0), () => spr(g, sn, x, y), flat ? null : boxOf(sn, x, y)); continue; }
       const name = p.type === 'irack_l' ? 'rack' : p.type;
       add(p.x + p.y, () => spr(g, name, x, y + 6), boxOf(name, x, y + 6));
@@ -374,29 +393,33 @@ export class WorldView {
     // with the strip they rise from.
     const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, night = !!BL && dim0 < 150;
     const occ = BL ? (this._occ && this._occ.length === d.W*d.H ? this._occ.fill(0) : (this._occ = new Uint8Array(d.W*d.H))) : null, colStrips = BL ? new Map() : null;
+    const emberL = [];      // the burned houses' embers, as light at night
     if (BL) for (const b of BL){ const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
       const a = b.a == null ? 1 : b.a, nv = night && B.glass.length ? cachedNight(B) : null, base = b.x + b.y;
+      // a house burned out in a raid: its embers glow in the ashes for the first hours (view/buildart.js burnWalls)
+      const ea = B.burn && B.burn.emb && run.burnAge != null && run.burnAge < EMBER_H ? Math.min(1, (1 - run.burnAge/EMBER_H)*(night ? 1.15 : .8))*(.72 + .28*Math.sin(now*1.6 + B.burn.ph*5)) : 0, em = ea > .02 ? cachedEmber(B) : null;
       if (B.obj && B.w + B.h <= 3){ add(base + B.w + B.h - 1 - .01, () => g.drawImage(B.cv, X, Y), [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      // a one- or two-tile thing: one image
       if (B.jets) for (const [jx, jy, kind, rr] of B.jets){ const st = B.strips.find(q => jx >= q.x && jx < q.x + TW) || B.strips[0]; add(base + st.k - .004, () => this.jet(g, X + jx, Y + jy, kind, rr, now, b.x*7 + b.y)); }
       const bbox = [X, Y, X + B.cv.width, Y + B.cv.height];      // a building fades as a whole where it stands in front of someone
       for (const st of B.strips){ const sx = X + st.x; if (sx > W || sx + TW < 0) continue; const k = base + st.k, hgt = st.y1 - st.y0;
-        add(k - .01, () => { const a0 = g.globalAlpha; if (a < 1) g.globalAlpha = a*a0; g.drawImage(B.cv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (nv && st.g) g.drawImage(nv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); g.globalAlpha = a0; }, a > .5 ? bbox : null);
+        add(k - .01, () => { const a0 = g.globalAlpha; if (a < 1) g.globalAlpha = a*a0; g.drawImage(B.cv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (nv && st.g) g.drawImage(nv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (em){ g.globalAlpha = a0*a*ea; g.drawImage(em, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); } g.globalAlpha = a0; }, a > .5 ? bbox : null);
         if (a > .5){ const ci = Math.round((sx - ox)/TW); let l = colStrips.get(ci); if (!l) colStrips.set(ci, l = []); l.push([Y + st.y0, Y + st.y1, k]); } }
       const keyAt = px => { let best = B.strips[0]; for (const st of B.strips) if (px >= st.x && px < st.x + TW){ best = st; break; } return base + best.k - .005; };
       if (a > .5) for (const [cx, cy, kind] of B.chim){ const hsh = ((b.x*31 + b.y*17 + cx) % 97)/97; if (kind === 0 && hsh > .72) continue;
         add(keyAt(cx), () => this.smoke(g, X + cx, Y + cy, kind, hsh, now)); }
+      if (ea > .02 && B.burn.at) emberL.push([X + B.burn.at[0], Y + B.burn.at[1], ea]);
+      if (a > .5 && B.burn && B.burn.smoke){ const [cx, cy] = B.burn.smoke, ph = B.burn.ph/6.28; add(keyAt(cx), () => this.wisp(g, X + cx, Y + cy, ph, now, run.burnAge)); }      // a ruin still smoking
       if (a > .5 && !night && b.birds) for (let i = 0; i < b.birds; i++){ const rd = B.ridges[i % B.ridges.length]; if (!rd) break; const t = .2 + ((b.x*7 + b.y*13 + i*29) % 60)/100, bx = rd[0] + (rd[2] - rd[0])*t, by = rd[1] + (rd[3] - rd[1])*t;
         add(keyAt(bx), () => this.bird(g, X + bx, Y + by - 1, b.x*3 + b.y + i*7, now)); } }
-    // a town the Ashen Cult raided in the last day: burned stalls on the square smoke black, embers rising, ash at their feet
-    if (run.raided) for (const p of d.props){ if (!/^f_stall/.test(p.type) || (Math.floor(p.x)*7 + Math.floor(p.y)*3) % 3 === 0) continue; const [x, y] = S(p.x, p.y); if (x < -40 || x > W + 40 || y < -80 || y > H + 20) continue;
+    // a town the Ashen Cult raided in the last day: its little stalls (sprites) burned to their frames, a few smouldering
+    if (run.burnAge != null) for (const p of d.props){ if (!stallBurns(p)) continue; const [x, y] = S(p.x, p.y); if (x < -40 || x > W + 40 || y < -80 || y > H + 20) continue;
       const ph = ((Math.floor(p.x)*7 + Math.floor(p.y)*13) % 97)/97;
-      add(p.x + p.y - .3, () => { g.fillStyle = 'rgba(16,10,8,.75)'; g.beginPath(); g.ellipse(x, y + 1, 15, 6, 0, 0, Math.PI*2); g.fill(); });
-      add(p.x + p.y + .6, () => this.burning(g, x, y, ph, now)); }
-    // and its 3D stalls and carts, and the roofs that burned (view/citymap.js scorched): flames in the ashes, black smoke
-    for (const q of run.burning || []){ const [x, y] = S(q.x, q.y); if (x < -60 || x > W + 60 || y < -160 || y > H + 30) continue;
-      if (q.k === 'stall') add(q.x + q.y + .8, () => this.burning(g, x, y, q.ph, now));
-      else add(q.dk || q.x + q.y + 4, () => { this.smoke(g, x - 6, y - q.lift, 1, q.ph, now); this.smoke(g, x + 8, y - q.lift + 6, 1, (q.ph + .37) % 1, now); }); }
+      if (ph < .45) add(p.x + p.y + .6, () => this.burning(g, x, y, ph, now, run.burnAge)); }
+    // and its 3D stalls and carts (view/citymap.js scorched): a few still smoulder; the roofs' smoke rises from the ruins
+    // themselves (above, from view/buildart.js burnWalls)
+    for (const q of run.burning || []){ if (q.k !== 'stall' || q.ph > .5) continue; const [x, y] = S(q.x, q.y); if (x < -60 || x > W + 60 || y < -160 || y > H + 30) continue;
+      add(q.x + q.y + .8, () => this.burning(g, x, y, q.ph, now, run.burnAge)); }
     // a town's happening (view/townstage.js): flames on a roof, buckets passed down a line, a preacher's box, lanterns
     for (const st of run.stage || []){ const [x, y] = S(st.x, st.y); if (x < -120 || x > W + 120 || y < -200 || y > H + 60) continue; add(st.x + st.y + (st.dk || 0), () => st.draw(g, x, y, now, HELP)); }
     // units
@@ -494,6 +517,7 @@ export class WorldView {
     for (const f of this.fx) if (f.k === 'pray' || f.k === 'equip'){ const e = run.heroes.find(h => h.id === f.id); if (e){ const [x, y] = S(e.x, e.y); lamp(x, y - 12, 50, '255,220,140', .8*(1 - f.t/f.life)); } }
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y), f = fire(dc.c*2.3 + dc.r*5.1), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; olamp(ox, oy, fx, fy - 3, 78*f, 78, '255,150,70', .8*f, 't' + dc.c + ',' + dc.r); }      // a wall torch lights from just in front of its wall
     for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); lamp(x, y, 48, RG[dr.rar], .7); }
+    for (const [x, y, k] of emberL) lamp(x, y + 10, 30, '255,110,40', .55*k);
     for (const l of run.stageLights || []){ const [x, y] = S(l.x, l.y), f = l.flick ? fire(l.x*3.1 + l.y*1.7, l.flick) : 1; lamp(x, y - (l.z || 0), l.r*f, l.c, Math.min(1, l.a*f)); }      // a town's happening: a burning roof, lanterns
     // lit windows at night: their glass glows and spills a little warm light on the wall round it
     if (night) for (const b of BL){ const B = b.B; if ((b.a == null ? 1 : b.a) < .5) continue; const [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);

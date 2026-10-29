@@ -108,6 +108,12 @@ export function paint(sp){
   const buf = new Uint32Array(CW*CH), zb = new Float32Array(CW*CH).fill(-1e9), glassAt = [], wins = [];
   // what each pixel belongs to (1 wall, 2 roof, 3 window, 4 chimney), for the building's condition (iq-m5-034)
   const tb = new Uint8Array(CW*CH); let TAG = 1;
+  /* a burned building (iq-m5-035): how badly it burned, and for each pixel where on which wall it is (side 1 the south
+     face, 2 the east; u along the wall and z up, px), what it is (1 timber, 2 the stone base) and whether it is part of
+     the roof's hole (1 the dark inside, 2 a charred rafter): the walls' soot, the fallen plaster and the embers need them */
+  const BURN = sp.cond === 'burned' ? burnPlan(sp) : null, NPX = BURN ? CW*CH : 0;
+  const ws = BURN ? new Uint8Array(NPX) : null, wu = BURN ? new Float32Array(NPX) : null, wz = BURN ? new Float32Array(NPX) : null, sub = BURN ? new Uint8Array(NPX) : null, hl = BURN ? new Uint8Array(NPX) : null;
+  let WSIDE = 0, RU = 0, RZ = 0, SUB = 0, HOLE = 0; const OPEN = [];
   const P = (x, y, z) => [(x - y)*TW - OX, (x + y)*TH - z - OY];
   /* a flat convex polygon (3D points), each pixel coloured by fn(x, y, z) (0: leave it); bias lifts decals off their wall */
   const face = (pts, fn, bias, glass) => {
@@ -128,7 +134,8 @@ export function paint(sp){
         const dx = xs - s0[0], dy = cy + .5 - s0[1], al = (dx*m11 - m01*dy)/det, be = (m00*dy - dx*m10)/det;
         const x = A[0] + al*e1[0] + be*e2[0], y = A[1] + al*e1[1] + be*e2[1], z = A[2] + al*e1[2] + be*e2[2];
         const i = cy*CW + cx, dep = x + y + b0; if (dep < zb[i]) continue;
-        const c = fn(x, y, z); if (!c) continue; buf[i] = c; zb[i] = dep; tb[i] = TAG; if (glass && c === glass) glassAt.push(i, c);
+        const c = fn(x, y, z); if (!c){ if (HOLE === 3 && hl) hl[i] = 3; HOLE = 0; continue; } buf[i] = c; zb[i] = dep; tb[i] = TAG; if (glass && c === glass) glassAt.push(i, c);
+        if (ws){ ws[i] = WSIDE; hl[i] = HOLE; HOLE = 0; if (WSIDE){ wu[i] = RU; wz[i] = RZ; sub[i] = SUB; } }
       } } };
   const quad = (x0, y0, z0, x1, y1, z1, fn, bias) => {          // an upright rectangle from (x0, y0) to (x1, y1), z0 up to z1
     face([[x0, y0, z1], [x1, y1, z1], [x1, y1, z0], [x0, y0, z0]], fn, bias); };
@@ -138,12 +145,12 @@ export function paint(sp){
   const baseTop = sp.kind === 'tent' ? 0 : sp.storeys >= 2 && sp.base !== sp.wall ? SH - 1 : 5;
   const wallFn = (mat, f, u0, len, zTop, frame) => { const R = ramp(MAT[mat], f), T = ramp(MAT.timber, f), Bs = ramp(MAT[sp.base] || MAT[mat], f);
     return (u, z) => {
-      if (z < 1.2 && sp.kind !== 'tent') return Bs[4];
+      SUB = 2; if (z < 1.2 && sp.kind !== 'tent') return Bs[4];
       if (sp.soot && z < 10 && hh(u | 0, z | 0, sd) < .25*(1 - z/10)) return R[4];
       const eave = z > zTop - 4 && !frame;
       let c;
       if (z < baseTop && frame !== 'no') c = sp.base === 'whitewash' || sp.base === 'planks' || sp.base === 'logs' ? matAt(sp.base, Bs, u, z) : stoneAt(Bs, u, z, 7, 5);
-      else { c = matAt(mat, R, u, z); if (sp.timber && frame !== 'no'){ const t = timberAt(u, z, len, zTop); if (t >= 0) c = T[t]; } }
+      else { SUB = 0; c = matAt(mat, R, u, z); if (sp.timber && frame !== 'no'){ const t = timberAt(u, z, len, zTop); if (t >= 0){ c = T[t]; SUB = 1; } } }
       if (eave && sp.roof !== 'crenel') return dark(c);
       if (u > len - 1 && f >= 1) return R[0];                     // the near corner catches the light
       return c; }; };
@@ -173,17 +180,26 @@ export function paint(sp){
   const fA = 1, fB = .8;
   if (sp.kind === 'tent'){ /* a tent's low side walls */ }
   const wallA = wallFn(sp.wall, fA, 0, w*16, hz), wallB = wallFn(sp.wall, fB, 0, h*16, hz);
-  quad(0, h, 0, w, h, hz, (x, y, z) => wallA(x*16, z));
-  quad(w, h, 0, w, 0, hz, (x, y, z) => wallB((h - y)*16, z));
+  WSIDE = 1; quad(0, h, 0, w, h, hz, (x, y, z) => wallA(RU = x*16, RZ = z));
+  WSIDE = 2; quad(w, h, 0, w, 0, hz, (x, y, z) => wallB(RU = (h - y)*16, RZ = z)); WSIDE = 0;
   const wallN = wallFn(sp.wall, .7, 0, w*16, hz), wallW = wallFn(sp.wall, .7, 0, h*16, hz);
-  quad(0, 0, 0, w, 0, hz, (x, y, z) => wallN(x*16, z));        // the back walls (seen only past a corner)
-  quad(0, h, 0, 0, 0, hz, (x, y, z) => wallW(y*16, z));
+  if (BURN && BURN.open) WSIDE = 3;                              // seen through a burned roof: their inner faces
+  quad(0, 0, 0, w, 0, hz, (x, y, z) => wallN(RU = x*16, RZ = z));        // the back walls (seen only past a corner)
+  quad(0, h, 0, 0, 0, hz, (x, y, z) => wallW(RU = y*16, RZ = z)); WSIDE = 0;
+  if (BURN && BURN.open){ /* the floor of a house burned out, seen through its roof: ash, charred joists fallen across it */
+    TAG = 6; const FL = [col('#2e2824'), col('#423b36'), col('#1a1410'), col('#3e2e22'), col('#241c18')], bm = [];
+    for (let k = 0; k < 3 + BURN.lv; k++){ const ax = hh(k, sd, 61)*w, ay = hh(k, sd, 62)*h, an = hh(k, sd, 63)*Math.PI, ln = .8 + hh(k, sd, 64)*1.4; bm.push([ax, ay, Math.cos(an), Math.sin(an), ln]); }
+    face([[.02, .02, 1], [w - .02, .02, 1], [w - .02, h - .02, 1], [.02, h - .02, 1]], (x, y) => { HOLE = 1;
+      for (const [ax, ay, ux, uy, ln] of bm){ const px = x - ax, py = y - ay, al = px*ux + py*uy; if (al < -ln/2 || al > ln/2) continue; const pr = px*uy - py*ux; if (Math.abs(pr) < .07) return pr < -.03 ? FL[3] : FL[2]; }
+      const n = vnoise(x*16, y*16, 7, sd + 51); return n > .6 ? FL[1] : n < .28 ? FL[4] : FL[0]; });
+    TAG = 1; }
 
   // ---------------- the roof
   TAG = 2;
   const rmat = sp.roofMat, Zr = hz + rise, oh = sp.kind === 'tent' ? .1 : .32, ox = sp.kind === 'tent' ? .05 : .16, Ze = hz - (sp.kind === 'tent' ? 0 : 3);
   const roofFn = (f, len, toS, toT) => { const R = ramp(MAT[rmat], f), slopeLen = Math.hypot(run*12, rise), RC = ramp(MAT[rmat], f*.9)[rmat === 'thatch' ? 3 : 2];
     return (x, y, z) => { const s = toS(x, y), t = toT(x, y), q = t*slopeLen;
+      if (BURN) return burnRoof(x, y, s, q, t, slopeLen, f, t < .035 && sp.kind !== 'tent' ? RC : roofAt(R, s, q, t, slopeLen, f));
       if (t < .035 && sp.kind !== 'tent') return RC;                 // the ridge
       return roofAt(R, s, q, t, slopeLen, f); }; };
   const RS1 = sp.stripes ? ramp([sp.stripes[0], sp.stripes[1], '#2a2420'], 1) : null, RS8 = sp.stripes ? ramp([sp.stripes[0], sp.stripes[1], '#2a2420'], .84) : null, RS7 = sp.stripes ? ramp([sp.stripes[0], sp.stripes[1], '#2a2420'], .7) : null;
@@ -197,9 +213,39 @@ export function paint(sp){
         if ((s + off) % 7 < 1) return R[4]; if (r >= 2.2) return R[3]; const n = hh(ti, course, sd); return R[n < .15 ? 0 : n < .8 ? 1 : 2]; }
       default: { const course = Math.floor(q/4), r = q % 4, off = (course & 1)*3, ti = Math.floor((s + off)/6);
         if ((s + off) % 6 < 1) return R[3]; if (r >= 3) return R[4]; if (r < 1) return R[0]; const n = hh(ti, course, sd); return R[n < .1 ? 3 : n < .7 ? 1 : 2]; } } };
+  /* a burned roof (iq-m5-035): a hole where it fell in, its edge broken along the courses of tiles or slates (whole
+     tiles gone) or wavering through the thatch; the charred rafters and a purlin across it, a few burned through; what
+     is behind (the floor, the far walls, the underside of the far slope) shows through it. Round the hole the covering
+     is sooted in a few broad bands, reaching further up the slope (fire climbs), and a few tiles are gone near its edge */
+  const RAF = [col('#5e4636'), col('#46342a'), col('#33261e')], RAFs = [col('#3a2b22'), col('#2c2119'), col('#211813')];
+  const MELT = [col('#6a5442'), col('#4e3c2e'), col('#2e231b')], BAT = [col('#2a1f19'), col('#45342a')], EDGE = col('#150f0d'), SLATE = rmat === 'slate' || rmat === 'darkslate' || rmat === 'blue';
+  const burnRoof = (x, y, s, q, t, L, f, c) => {
+    const B = BURN, mr = Math.min(B.rx, B.ry), lit = f >= 1 ? 0 : f > .8 ? 1 : 2; let j, TI, CO;
+    if (B.thatch){ j = .07*Math.sin(s*.19 + B.ph) + .05*Math.sin(s*.47 + B.ph*2) + .04*Math.sin(q*.31 + B.ph*3); TI = Math.floor(s/5); CO = Math.floor(q/7); }
+    else { const ch = SLATE ? 3 : 4, cw = SLATE ? 7 : 6; CO = Math.floor(q/ch); TI = Math.floor((s + (CO & 1)*(SLATE ? 4 : 3))/cw); j = (hh(CO, 31, sd) - .5)*.18 + (hh(TI, CO, sd + 3) - .5)*.26; }
+    const dX = x*16 - B.hx, dY = y*16 - B.hy, near = (B.along ? y*16 - h*8 : x*16 - w*8)*B.ridgeTo < 1;      // near: on the slope the hole is in
+    const e = Math.min(Math.hypot(dX/B.rx, dY/B.ry), Math.hypot((x*16 - B.hx2)/B.rx2, (y*16 - B.hy2)/B.ry2)) + j;
+    if (e < 1 && near){ const din = (1 - e)*mr;
+      if (!B.open){ if (hh(TI, CO, sd + 11) < .45) return mulc(c, .3); return B.thatch ? BAT[Math.floor(q/3) & 1] : q % (SLATE ? 3 : 4) < 1 ? BAT[1] : BAT[0]; }      // a patch scorched: some tiles fallen, the battens bare
+      if (din < 1) return EDGE;                                                     // the broken edge
+      if (t < .035 && sp.kind !== 'tent') return RAF[lit];                          // the ridge beam, charred
+      const rs = (s + B.roff) % 12, ri = Math.floor((s + B.roff)/12);
+      if (rs < 2 && !(hh(ri, 7, sd) < .4 && t > .25 + hh(ri, 8, sd)*.45)){ HOLE = 2; return rs < 1 ? RAF[lit] : RAFs[lit]; }      // the rafters, a few burned through
+      const pq = q - L*.52; if (pq >= 0 && pq < 2){ HOLE = 2; return pq < 1 ? RAF[lit] : RAFs[lit]; }      // a purlin along the slope
+      if (B.thatch && q % 14 < 1 && q > 4 && hh(Math.floor((s + B.roff)/12), Math.floor(q/14), sd) > .45){ HOLE = 2; return RAFs[lit]; }      // the thatch's battens
+      HOLE = 3; return 0; }
+    const up = (B.along ? dY : dX)*B.ridgeTo > 0, d = Math.max(0, (e - 1)*mr)*(up ? .45 : 1) + (near ? 0 : 6);
+    if (!B.thatch && B.open && d < 6 && hh(TI, CO, sd + 9) < .2) return q % (SLATE ? 3 : 4) < 1 ? BAT[1] : BAT[0];      // a tile slipped off
+    if (rmat === 'snow' && d < (B.lv === 1 ? 7 : 12)) return d < 2 ? EDGE : (s + (CO & 1)*3) % 6 < 1 ? MELT[2] : MELT[d < 5 ? 1 : 0];      // the snow melted off round the fire: wet shingles
+    let k = B.lv === 1 ? (d < 3 ? .45 : d < 8 ? .66 : d < 14 ? .84 : 1) : d < 1.5 ? .3 : d < 5 ? .5 : d < 10 ? .7 : d < 17 ? .85 : 1;
+    if (B.lv === 3 && B.thatch && near) k = Math.min(k, .3);           // what is left of the thatch, blackened
+    return mulc(c, k*(B.lv > 1 ? .93 : 1)); };
   const gableFn = (f, along) => { const W0 = wallFn(sp.wall, f, 0, along*16, 1e9, sp.kind === 'tent' ? 'no' : null), T = ramp(MAT.timber, f);
-    return (u, z, edge) => edge < 1.5 && sp.kind !== 'tent' ? T[2] : W0(u, z); };
+    return (u, z, edge) => edge < 1.5 && sp.kind !== 'tent' ? (SUB = 1, T[2]) : W0(u, z); };
   const ridges = [];
+  if (BURN && BURN.open && sp.roof !== 'hip' && sp.roof !== 'crenel'){ const Gb = gableFn(.7, 1); WSIDE = 3;      // the far gable, seen from inside through the hole
+    if (sp.ridge === 'x') face([[0, 0, hz], [0, h, hz], [0, h/2, Zr]], (x, y, z) => Gb(RU = y*16, RZ = z, 9)); else face([[0, 0, hz], [w, 0, hz], [w/2, 0, Zr]], (x, y, z) => Gb(RU = x*16, RZ = z, 9));
+    WSIDE = 0; }
   if (sp.roof === 'crenel'){
     // a flat roof of flags behind a parapet with merlons
     const Fl = ramp(MAT.flag, 1.02), pz = hz + 5;
@@ -231,14 +277,14 @@ export function paint(sp){
   } else if (sp.ridge === 'x'){
     const ym = h/2;
     face([[-ox, ym, Zr], [w + ox, ym, Zr], [w + ox, -oh, Ze], [-ox, -oh, Ze]], roofFn(.72, w, (x) => (x + ox)*16, (x, y) => (ym - y)/(ym + oh)));
-    const G = gableFn(fB, h); face([[w, 0, hz], [w, h, hz], [w, ym, Zr]], (x, y, z) => G((h - y)*16, z, (Zr - z) - Math.abs(y - ym)*(rise/ym)));
+    const G = gableFn(fB, h); WSIDE = 2; face([[w, 0, hz], [w, h, hz], [w, ym, Zr]], (x, y, z) => G(RU = (h - y)*16, RZ = z, (Zr - z) - Math.abs(y - ym)*(rise/ym))); WSIDE = 0;
     face([[-ox, ym, Zr], [w + ox, ym, Zr], [w + ox, h + oh, Ze], [-ox, h + oh, Ze]], roofFn(1, w, (x) => (x + ox)*16, (x, y) => (y - ym)/(h - ym + oh)));
     if (sp.kind !== 'tent') bargeX(w + ox, ym, Zr, h, oh, Ze);
     ridges.push([-ox, ym, Zr, w + ox, ym, Zr]);
   } else {
     const xm = w/2;
     face([[xm, -ox, Zr], [xm, h + ox, Zr], [-oh, h + ox, Ze], [-oh, -ox, Ze]], roofFn(.7, h, (x, y) => (y + ox)*16, (x) => (xm - x)/(xm + oh)));
-    const G = gableFn(fA, w); face([[0, h, hz], [w, h, hz], [xm, h, Zr]], (x, y, z) => G(x*16, z, (Zr - z) - Math.abs(x - xm)*(rise/xm)));
+    const G = gableFn(fA, w); WSIDE = 1; face([[0, h, hz], [w, h, hz], [xm, h, Zr]], (x, y, z) => G(RU = x*16, RZ = z, (Zr - z) - Math.abs(x - xm)*(rise/xm))); WSIDE = 0;
     face([[xm, -ox, Zr], [xm, h + ox, Zr], [w + oh, h + ox, Ze], [w + oh, -ox, Ze]], roofFn(.86, h, (x, y) => (y + ox)*16, (x) => (x - xm)/(w - xm + oh)));
     if (sp.kind !== 'tent') bargeY(xm, h + ox, Zr, w, oh, Ze);
     ridges.push([xm, -ox, Zr, xm, h + ox, Zr]);
@@ -307,7 +353,19 @@ export function paint(sp){
     const glassCol = sp.arched || arched ? null : (side === 'A' ? col('#2c3648') : col('#283244'));
     const stained = ['#c8402e', '#3a6ab8', '#f2c55e', '#3a8a5a', '#8a4aa8'].map(c => col(c, side === 'A' ? .85 : .7));
     const a0 = at - wd/2, a1 = at + wd/2, frameC = sp.wall === 'whitewash' ? Fw[1] : sp.wall === 'stone' || sp.wall === 'darkstone' ? Fw[0] : Fr[0];
+    // burned: the glass gone, a shard or two left in the frame, the frame charred (iq-m5-035)
+    const brk = BURN && (BURN.lv >= 3 || hh(sd, Math.round(at*10), Math.round(z0) + 5) < (BURN.lv === 2 ? .75 : .4)), shp = Math.floor(hh(sd, Math.round(at*10), Math.round(z0) + 9)*3);
+    const VOID = col(side === 'A' ? '#171113' : '#120e10'), SHD = [col('#7a8aa2', side === 'A' ? 1 : .8), col('#a8bcd4', side === 'A' ? 1 : .8)], frameB = brk && BURN.lv > 1 ? col('#2e221b', side === 'A' ? 1 : .8) : null;
+    if (BURN) OPEN.push({side, u0: a0*16, u1: a1*16, z0, z1: z0 + ht, brk});
     const fn = (u, z) => { const lu = u - a0*16, lw = wd*16, lz = z - z0;
+      if (brk){ const fr = frameB || frameC;
+        if ((sp.arched || arched)){ const r = lw/2, cz = ht - r; if (lz > cz){ const dx = lu - r, dz = lz - cz; if (dx*dx + dz*dz > r*r) return 0; if (dx*dx + dz*dz > (r - 1)*(r - 1)) return fr; } }
+        if (lu < 1 || lu > lw - 1 || lz < 1 || lz > ht - 1) return fr;
+        if (shp !== 2 && Math.abs(lz - ht*.55) < .6) return fr;
+        if (shp === 0 && (lu - 1) + (ht - 1 - lz) < 3.6) return (lu - 1) + (ht - 1 - lz) > 2.4 ? SHD[1] : SHD[0];
+        if (shp === 1 && ((lw - 1 - lu) + (lz - 1) < 3.2 || (lw - 1 - lu) + (ht - 1 - lz) < 2)) return SHD[0];
+        if (shp === 2 && lz - 1 < 1 + ((lu | 0)*7 % 3)) return SHD[0];
+        return VOID; }
       if ((sp.arched || arched)){ const r = lw/2, cz = ht - r; if (lz > cz){ const dx = lu - r, dz = lz - cz; if (dx*dx + dz*dz > r*r) return 0; if (dx*dx + dz*dz > (r - 1)*(r - 1)) return frameC; } }
       if (lu < 1 || lu > lw - 1 || lz < 1 || lz > ht - 1) return frameC;
       if (sp.arched || arched){ return stained[(Math.floor(lu/2) + Math.floor(lz/3)) % stained.length]; }
@@ -325,16 +383,34 @@ export function paint(sp){
       const Sc = ramp([sp.shutter, '#2a2420'], side === 'A' ? 1 : .8), sw = .17;
       const sh = (b0, b1) => side === 'A' ? face([[b0, plane, z0 + ht], [b1, plane, z0 + ht], [b1, plane, z0], [b0, plane, z0]], (x, y, z) => ((x*16 | 0) % 2 === 0 && false) ? Sc[1] : (z - z0) % 4 < 1 ? Sc[1] : Sc[0], .025)
         : face([[plane, h - b0, z0 + ht], [plane, h - b1, z0 + ht], [plane, h - b1, z0], [plane, h - b0, z0]], (x, y, z) => (z - z0) % 4 < 1 ? Sc[1] : Sc[0], .025);
-      sh(a0 - sw, a0); sh(a1, a1 + sw);
-      if (sp.flowers && hh(sd, Math.round(at*7), z0) < .7){ const Bx = ramp(MAT.timber, side === 'A' ? 1 : .8), FL = ['#e84a5a', '#f2c55e', '#e86aa8', '#ffffff', '#8a5ae0'].map(c => col(c, side === 'A' ? 1 : .85)), Lf = col('#4e8a3a', side === 'A' ? 1 : .8);
+      if (!brk){ sh(a0 - sw, a0); sh(a1, a1 + sw); }
+      else { /* burned: one shutter gone, the other charred and hanging from its lower hinge */
+        const Cs = ramp(['#4a3a30', '#2a201a'], side === 'A' ? 1 : .8), left = hh(sd, Math.round(at*10), 7) < .5, b0 = left ? a0 - sw : a1, b1 = left ? a0 : a1 + sw, dz = BURN.lv > 1 ? 3 : 0;
+        const pt = (a, zz) => side === 'A' ? [a, plane, zz] : [plane, h - a, zz], out = left ? b0 : b1, inn = left ? b1 : b0;
+        face([pt(inn, z0 + ht), pt(out, z0 + ht - dz), pt(out, z0 - dz), pt(inn, z0)], (x, y, z) => (z - z0) % 4 < 1 ? Cs[1] : Cs[0], .025); }
+      if (sp.flowers && !(BURN && BURN.lv > 1) && hh(sd, Math.round(at*7), z0) < .7){ const Bx = ramp(MAT.timber, side === 'A' ? 1 : .8), FL = ['#e84a5a', '#f2c55e', '#e86aa8', '#ffffff', '#8a5ae0'].map(c => col(c, side === 'A' ? 1 : .85)), Lf = col('#4e8a3a', side === 'A' ? 1 : .8);
         const fb = (u, z) => { const lz = z - (z0 - 4); if (lz < 2) return Bx[1]; const k = hh(u | 0, z | 0, sd); return k < .4 ? FL[(u | 0) % 5] : k < .85 ? Lf : 0; };
         if (side === 'A') face([[a0 - .05, plane + .02, z0], [a1 + .05, plane + .02, z0], [a1 + .05, plane + .02, z0 - 4], [a0 - .05, plane + .02, z0 - 4]], (x, y, z) => fb(x*16, z), .04);
         else face([[plane + .02, h - a0 + .05, z0], [plane + .02, h - a1 - .05, z0], [plane + .02, h - a1 - .05, z0 - 4], [plane + .02, h - a0 + .05, z0 - 4]], (x, y, z) => fb((h - y)*16, z), .04); } }
   }
   const door = (side, at, two, arched) => { const dw = two ? 1.25 : .72, dh = arched || two ? 26 : 22, a0 = at - dw/2, a1 = at + dw/2, Dw = ramp(MAT.timber, side === 'A' ? 1.1 : .88), Fr = ramp(MAT.stone, side === 'A' ? 1 : .8), Ir = col('#2a2a30');
+    /* burned (iq-m5-035): the door charred; or gone in, boarded up with fresh planks; or hanging open off one hinge */
+    const mode = !BURN ? null : BURN.lv < 2 ? 'char' : hh(sd, Math.round(at*10), 3) < .5 ? 'board' : 'hang';
+    if (BURN) OPEN.push({side, u0: a0*16, u1: a1*16, z0: 0, z1: dh, brk: BURN.lv > 1, door: true});
+    const Ch = ramp(['#5a4436', '#46352a', '#382a21', '#2a1f19'], side === 'A' ? 1 : .85), Pk = ramp(['#d8b07c', '#b48c5c', '#8a6640'], side === 'A' ? 1 : .85), VD = col(side === 'A' ? '#161012' : '#120e10');
     const fn = (u, z) => { const lu = u - a0*16, lw = dw*16;
       if (arched){ const r = lw/2, cz = dh - r; if (z > cz){ const dx = lu - r, dz = z - cz; if (dx*dx + dz*dz > r*r) return 0; if (dx*dx + dz*dz > (r - 1.4)*(r - 1.4)) return Fr[1]; } }
-      if (lu < 1.2 || lu > lw - 1.2 || z > dh - 1.2) return arched ? Fr[1] : Dw[3];
+      if (mode === 'board' || mode === 'hang'){ const edge = lu < 1.2 || lu > lw - 1.2 || z > dh - 1.2;
+        if (mode === 'board'){ const pz = [6, dh - 9], dg = 6 + (lu/lw)*(dh - 15);
+          for (const c0 of pz) if (z >= c0 && z < c0 + 3) return z >= c0 + 2 ? Pk[0] : (lu | 0) % 9 === 2 && z < c0 + 1 ? col('#2a2a30') : Pk[1];
+          if (Math.abs(z - dg) < 1.3) return z > dg + .4 ? Pk[0] : Pk[2];
+          return edge ? (arched ? Fr[1] : Ch[3]) : VD; }
+        if (edge) return arched ? Fr[1] : Ch[3];
+        const l2 = lu - 1.2, top = dh - 1.6 - l2*.28, bot = 1 + l2*.5;
+        if (l2 < lw*.56 && z < top && z > bot) return (lu | 0) % 3 === 0 ? Ch[2] : z > top - 1 ? Ch[0] : Ch[1];
+        return VD; }
+      if (lu < 1.2 || lu > lw - 1.2 || z > dh - 1.2) return arched ? Fr[1] : mode ? Ch[3] : Dw[3];
+      if (mode) return Math.abs(z - 8) < .6 || Math.abs(z - dh + 6) < .6 ? Ir : (lu | 0) % 3 === 0 ? Ch[2] : Ch[1];
       if (two && Math.abs(lu - lw/2) < .7) return Dw[3];
       if (Math.abs(z - 8) < .6 || Math.abs(z - dh + 6) < .6) return Ir;
       if ((Math.abs(lu - lw*.72) < .7 || two && Math.abs(lu - lw*.28) < .7) && Math.abs(z - 12) < 1) return col('#d8b860');
@@ -366,31 +442,84 @@ export function paint(sp){
         win(side, at, s*SH + (s === 0 ? 9 : 10), wwd, s === 0 ? 10 : 11, plane, false); } }
     // the shop's sign hangs by its door; an awning over its window
     const fd = sp.doors.find(d => d.side === 'A') || sp.doors[0];
-    if (sp.awning && fd){ const cols = sp.stripes || STRIPE[(sd >>> 3) % STRIPE.length], S2 = ramp([cols[0], cols[1]], 1), S3 = ramp([cols[0], cols[1]], .8), z1 = 25;
+    if (sp.awning && fd && !(BURN && BURN.lv > 1)){ const cols = sp.stripes || STRIPE[(sd >>> 3) % STRIPE.length], S2 = ramp([cols[0], cols[1]], BURN ? .55 : 1), S3 = ramp([cols[0], cols[1]], BURN ? .45 : .8), z1 = 25;
       const spans = sp.awning === 2 ? [[.3, fd.at - .6], [fd.at + .6, (fd.side === 'A' ? w : h) - .3]] : [[Math.max(.3, fd.at - 2.2), fd.at - .6]];
       for (const [a0, a1] of spans){ if (a1 - a0 < .6) continue;
         if (fd.side === 'A'){ face([[a0, h, z1], [a1, h, z1], [a1, h + .9, z1 - 7], [a0, h + .9, z1 - 7]], (x) => S2[Math.floor(x*16/5) & 1], .05);
           face([[a0, h + .9, z1 - 7], [a1, h + .9, z1 - 7], [a1, h + .9, z1 - 10], [a0, h + .9, z1 - 10]], (x, y, z) => { const u = x*16 % 5; return z < z1 - 9 && (u < 1 || u > 4) ? 0 : S3[Math.floor(x*16/5) & 1]; }, .05); }
         else { face([[w, h - a0, z1], [w, h - a1, z1], [w + .9, h - a1, z1 - 7], [w + .9, h - a0, z1 - 7]], (x, y) => S3[Math.floor((h - y)*16/5) & 1], .05); } } }
-    if (sp.sign && fd){ const at = fd.at + (fd.two || sp.wide ? 1.1 : .75), Wd = ramp(MAT.timber, 1), Ir = col('#2a2a30'), Ic = col('#f2d266'), icon = ICON[sp.sign] || ICON.mug;
+    if (sp.sign && fd){ const at = fd.at + (fd.two || sp.wide ? 1.1 : .75), Wd = BURN ? ramp(['#4a382c', '#3a2c22', '#2e231c', '#221913'], 1) : ramp(MAT.timber, 1), Ir = col('#2a2a30'), Ic = col(BURN ? '#8a7448' : '#f2d266'), icon = ICON[sp.sign] || ICON.mug;
       if (fd.side === 'A'){ face([[at, h, 29], [at, h + .9, 29], [at, h + .9, 28], [at, h, 28]], () => Ir, .05);
         face([[at, h + .2, 27], [at, h + .85, 27], [at, h + .85, 17], [at, h + .2, 17]], (x, y, z) => { const lu = (y - h - .2)*16, lz = 27 - z; if (lu < 1 || lu > 9.4 || lz < 1 || lz > 9) return Wd[3]; const ix = Math.floor(lu - 2), iy = Math.floor(lz - 2); return icon[iy] && icon[iy][ix] === '#' ? Ic : Wd[1]; }, .05); }
       else { face([[w, h - at, 29], [w + .9, h - at, 29], [w + .9, h - at, 28], [w, h - at, 28]], () => Ir, .05);
         face([[w + .2, h - at, 27], [w + .85, h - at, 27], [w + .85, h - at, 17], [w + .2, h - at, 17]], (x, y, z) => { const lu = (x - w - .2)*16, lz = 27 - z; if (lu < 1 || lu > 9.4 || lz < 1 || lz > 9) return Wd[3]; const ix = Math.floor(lu - 2), iy = Math.floor(lz - 2); return icon[iy] && icon[iy][ix] === '#' ? Ic : Wd[1]; }, .05); } }
     // banners down the front of the great buildings
-    if (sp.banner && sp.roof !== 'crenel' || sp.banner && sp.towers){ const [c0, c1] = sp.bannerC, B0 = ramp([c0, c1], 1), z1 = hz - 4, z0 = Math.max(8, hz - 34);
+    if ((sp.banner && sp.roof !== 'crenel' || sp.banner && sp.towers) && !(BURN && BURN.lv > 1)){ const [c0, c1] = sp.bannerC, B0 = ramp([c0, c1], 1), z1 = hz - 4, z0 = Math.max(8, hz - 34);
       const spots = w >= 7 ? [1.1, w - 1.1] : [w/2]; for (const at of spots){ if (sp.doors.some(d => d.side === 'A' && Math.abs(d.at - at) < 1)) continue;
         face([[at - .35, h + .06, z1], [at + .35, h + .06, z1], [at + .35, h + .06, z0], [at - .35, h + .06, z0]], (x, y, z) => { const lu = (x - at + .35)*16, lz = z - z0; if (lz < 5 && Math.abs(lu - 5.6) > lz*1.12) return 0; if (lu < 1 || lu > 10.2) return B0[1]; return Math.abs(lu - 5.6) < 1.2 && lz > 10 && lz < 22 || Math.abs(lz - 16) < 1 && lu > 3 && lu < 8.2 ? B0[1] : B0[0]; }, .06);
         face([[at - .45, h + .07, z1 + 1], [at + .45, h + .07, z1 + 1], [at + .45, h + .07, z1 - 1], [at - .45, h + .07, z1 - 1]], () => col('#3a2414'), .07); } } }
 
   // ---------------- snow on the eaves: icicles
-  if (sp.snow && sp.kind !== 'tent'){ const Ic = ramp(['#ffffff', '#d4e2f4', '#a8bcd8'], 1);
+  if (sp.snow && sp.kind !== 'tent' && !BURN){ const Ic = ramp(['#ffffff', '#d4e2f4', '#a8bcd8'], 1);
     if (sp.ridge === 'x' || sp.roof === 'hip') face([[-ox, h + oh, Ze], [w + ox, h + oh, Ze], [w + ox, h + oh, Ze - 7], [-ox, h + oh, Ze - 7]], (x, y, z) => { const u = Math.floor(x*16), l = 2 + Math.floor(hh(u, 1, sd)*6); return Ze - z <= l && hh(u, 2, sd) < .5 ? Ic[Ze - z > l - 1.5 ? 2 : 1] : 0; }, .05);
     if (sp.ridge === 'y' || sp.roof === 'hip') face([[w + oh, h + ox, Ze], [w + oh, -ox, Ze], [w + oh, -ox, Ze - 7], [w + oh, h + ox, Ze - 7]], (x, y, z) => { const u = Math.floor(y*16), l = 2 + Math.floor(hh(u, 3, sd)*6); return Ze - z <= l && hh(u, 4, sd) < .5 ? Ic[Ze - z > l - 1.5 ? 2 : 1] : 0; }, .05); }
 
   // ---------------- its condition: burned (a raid's fire), ruined (fallen in), worn (old and weathered)
-  if (sp.cond){ aged(buf, tb, CW, sp.cond, sd); if (sp.cond === 'burned' || sp.cond === 'ruined') for (const wv of wins) wv.lit = false; }
+  let burn = null, scar = null;
+  if (BURN){ burn = burnWalls(); scar = scarOf(sp, BURN, MAT[rmat] || MAT.tile); for (const wv of wins) wv.lit = false; if (BURN.lv > 1){ chim.length = 0; ridges.length = 0; } }
+  else if (sp.cond){ aged(buf, tb, CW, sp.cond, sd); if (sp.cond === 'ruined') for (const wv of wins) wv.lit = false; }
   if (sp.season) seasoned(buf, tb, CW, sp.season, sd, sp.roofMat);
+
+  /* a burned building's walls, after everything is painted (iq-m5-035): soot rising from the windows and doors the fire
+     came out of, in two or three soft-edged bands; the timbers charred, a wooden house's planks burned black above a
+     ragged line; plaster fallen in a patch or two to show the lath (or the stone under whitewash); cracks from the
+     corners of a few windows. What shows through the roof's hole is darkened: the far slope's underside, the far
+     walls' inner faces. Returns where its smoke rises and the floor's pixels that glow with embers for a while */
+  function burnWalls(){
+    const B = BURN, lv = B.lv, wood = sp.wall === 'planks' || sp.wall === 'logs', stone = sp.wall === 'stone' || sp.wall === 'darkstone', plas = !wood && !stone && sp.kind !== 'tent';
+    const patches = [];
+    if (plas && lv > 1) for (const side of [1, 2]){ const len = (side === 1 ? w : h)*16;
+      for (let k = 0, n = 0; k < 14 && n < lv - 1; k++){ const pu = 6 + hh(side*31 + k, sd, 71)*(len - 12), pz = 8 + hh(side*31 + k, sd, 72)*Math.max(4, hz - 20), ru = 4 + hh(k, sd, 73)*4, rz = 3 + hh(k, sd, 74)*3;
+        if (OPEN.some(o => (o.side === 'A' ? 1 : 2) === side && pu + ru + 3 > o.u0 && pu - ru - 3 < o.u1 && pz + rz + 3 > o.z0 && pz - rz - 3 < o.z1 + 10)) continue;
+        patches.push({side, pu, pz, ru, rz, ph: hh(k, sd, 75)*6.28}); n++; } }
+    const cracks = [];
+    for (const o of OPEN) if (o.brk && !o.door && hh(o.u0 | 0, o.z0 | 0, sd + 77) < (lv > 2 ? .6 : .35)){ const left = hh(o.u0 | 0, 1, sd) < .5, dir = left ? -1 : 1; let u = left ? o.u0 - .5 : o.u1 + .5, z = o.z1 + .5; const segs = [];
+      for (let k = 0; k < 3; k++){ const du = dir*(1 + hh(k, o.u0 | 0, sd + 78)*2.5), dz = 2 + hh(k, o.z0 | 0, sd + 79)*3; segs.push([u, z, u + du, z + dz]); u += du; z += dz; } cracks.push({side: o.side === 'A' ? 1 : 2, segs}); }
+    const plumes = OPEN.filter(o => o.brk).map(o => ({side: o.side === 'A' ? 1 : 2, uc: (o.u0 + o.u1)/2, hw: (o.u1 - o.u0)/2 + 1, z1: o.z1, z0: o.z0, H: (o.door ? 13 : 11) + lv*5 + hh(o.u0 | 0, o.z0 | 0, sd + 80)*6, lean: (hh(o.u0 | 0, 2, sd) - .5)*.5}));
+    const LATH = [col('#8e6c4a'), col('#6e5038'), col('#2c2018')], LATHs = [col('#76593c'), col('#5a422e'), col('#241a14')], STn = ramp(MAT.stone, 1), STs = ramp(MAT.stone, .8);
+    const UNDER = [col('#241b16'), col('#1a1411')], INNER = [col('#1a1411'), col('#181210'), col('#28201b')];
+    let sx = 0, sy = 0, sn = 0; const emb = [];
+    for (let i = 0; i < buf.length; i++){ const c = buf[i]; if (!c) continue; const t = tb[i];
+      if (hl[i] === 3){
+        if (t === 2){ buf[i] = UNDER[((i / CW) | 0) % 3 ? 0 : 1]; continue; }       // the far slope's underside, its boards charred
+        if (t === 1 && ws[i] === 3){ buf[i] = INNER[wz[i] > hz*.45 ? 0 : (sub[i] === 1 ? 1 : 2)]; if (wz[i] < 5) emb.push(i*2); continue; }      // the far walls' inner faces, blackened; ash banked at their foot
+        if (t === 6){ const l = (c & 255)*.3 + ((c >> 8) & 255)*.59 + ((c >> 16) & 255)*.11; if (l < 36) emb.push(i*2 + (l < 24 ? 1 : 0)); continue; } }
+      if (hl[i] === 2){ sx += i % CW; sy += (i / CW) | 0; sn++; }
+      if (t !== 1 || !ws[i] || ws[i] === 3) continue;
+      const side = ws[i], u = wu[i], z = wz[i], s0 = sub[i]; let v = c;
+      if (s0 === 0) for (const p of patches){ if (p.side !== side) continue; const du = (u - p.pu)/p.ru, dz = (z - p.pz)/p.rz, e = Math.hypot(du, dz) + .16*Math.sin(Math.atan2(dz, du)*3 + p.ph); if (e >= 1) continue;
+        if (e > 1 - 1.3/Math.min(p.ru, p.rz)) v = mulc(c, .55);      // the broken edge
+        else if (sp.wall === 'whitewash') v = stoneAt(side === 2 ? STs : STn, u, z, 7, 5);
+        else { const lz = Math.floor(z) % 3; v = (side === 2 ? LATHs : LATH)[lz === 2 ? 2 : (Math.floor(u/9) & 1)]; }
+        break; }
+      if (s0 === 1 && lv > 1) v = charOf(v);
+      if (wood && lv > 1){ const line = hz*(lv > 2 ? .35 : .6) + Math.sin(u*.21 + B.ph)*4 + (hh(Math.floor(u/5), 9, sd) - .5)*4; if (z > line) v = charOf(v); else if (z > line - 3) v = mulc(v, .6); }
+      let lev = 0;
+      for (const p of plumes){ if (p.side !== side) continue; const dz = z - p.z1;
+        if (dz < -(p.z1 - p.z0) - 1 || dz > p.H) continue;
+        let I;
+        if (dz < 0){ const du = Math.abs(u - p.uc) - p.hw; I = du < 1.5 && du > -1 ? .35 : 0; }      // a sooty rim round the opening
+        else { const f = dz/p.H, hw = p.hw*(1 + f*.9)*(1 - f*f*.6) + 1.5, du = Math.abs(u - p.uc - p.lean*dz); I = (1 - du/hw)*(1 - f*.85)*1.6; }
+        if (I > lev) lev = I; }
+      if (lv > 1){ const de = hz - z; if (de < 4) lev = Math.max(lev, .7); else if (de < 9) lev = Math.max(lev, .32); }
+      if (lev > .06) v = mulc(v, lev > .6 ? .3 : lev > .26 ? .5 : .72);
+      else if (lv > 1) v = mulc(v, .92);
+      if (s0 === 0) for (const cr of cracks){ if (cr.side !== side) continue; let hit = false;
+        for (const [u0, z0, u1, z1] of cr.segs){ const L2 = (u1 - u0)**2 + (z1 - z0)**2, tt = Math.max(0, Math.min(1, ((u - u0)*(u1 - u0) + (z - z0)*(z1 - z0))/L2)); if (Math.hypot(u - u0 - tt*(u1 - u0), z - z0 - tt*(z1 - z0)) < .55){ hit = true; break; } }
+        if (hit){ v = mulc(v, .42); break; } }
+      buf[i] = v; }
+    return {lv, smoke: sn && B.smoke ? [Math.round(sx/sn), Math.round(sy/sn)] : null, at: sn ? [Math.round(sx/sn), Math.round(sy/sn)] : null, emb: emb.length ? Int32Array.from(emb) : null, ph: B.ph};
+  }
 
   // ---------------- out to a canvas; the strips it is cut into, each with the depth of the front-most tile it covers
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const q = cv.getContext('2d'), im = q.createImageData(CW, CH);
@@ -410,8 +539,76 @@ export function paint(sp){
   for (const wv of wins) if (wv.stained){ const pts = wv.side === 'A' ? [P(wv.a0, wv.plane, wv.z0), P(wv.a1, wv.plane, wv.z0 + wv.ht)] : [P(wv.plane, h - wv.a0, wv.z0), P(wv.plane, h - wv.a1, wv.z0 + wv.ht)];
     const x0 = Math.min(pts[0][0], pts[1][0]), x1 = Math.max(pts[0][0], pts[1][0]), y0 = Math.min(pts[0][1], pts[1][1]), y1 = Math.max(pts[0][1], pts[1][1]); winRects.push([Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0), 1]); }
   const rid = ridges.map(([x0, y0, z0, x1, y1, z1]) => [...P(x0, y0, z0), ...P(x1, y1, z1)]);
-  return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, glass, winRects, chim, ridges: rid, px: CW*CH, w, h, hz, rise};
+  return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, glass, winRects, chim, ridges: rid, px: CW*CH + (scar ? scar.cv.width*scar.cv.height : 0), w, h, hz, rise, burn, scar};
 }
+
+/* ------------------------------------------------------------------ fire damage (iq-m5-035) */
+/* soot: a colour darkened by k towards a warm black */
+function mulc(c, k){ const s = (1 - k)*.5; return pack((c & 255)*k + 24*s, ((c >> 8) & 255)*k + 18*s, ((c >> 16) & 255)*k + 16*s); }
+/* charred wood: the same light and shade, the colour burned out of it */
+function charOf(c){ const l = (c & 255)*.3 + ((c >> 8) & 255)*.59 + ((c >> 16) & 255)*.11; return pack(l*.5 + 10, l*.42 + 7, l*.38 + 6); }
+/* how a building burned, by its own seed: only scorched (a patch of roof, soot over a window or two), holed (the roof
+   fallen in over one room, its windows out) or gutted (thatch burned away to the frame, a tiled roof with a great hole,
+   every window out, timbers charred); where the hole is (on the slope the street sees, in plan pixels) and its size */
+export function burnPlan(sp){
+  const sd = sp.seed, r = k => hh(sd, k, 913), w = sp.w, h = sp.h, W = w*16, H = h*16, roll = r(1), lv = sp.burnLv || (roll < .3 ? 1 : roll < .72 ? 2 : 3);
+  const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h), thatch = sp.roofMat === 'thatch' || sp.roofMat === 'canvas' || sp.kind === 'tent';
+  const L = along ? W : H, D = along ? H : W;
+  let pa = L*(.3 + r(2)*.4), pd = D/2 + D/2*(lv === 1 ? .8 : .3 + r(3)*.25), ra, rd;
+  if (lv === 1){ ra = 5 + r(4)*3; rd = 4 + r(5)*2; }
+  else if (lv === 2){ ra = Math.min(L*.2, 22) + 5 + r(4)*4; rd = D*.15 + 4 + r(5)*3; }
+  else if (thatch){ ra = L*.6; rd = D*.6; pa = L/2; pd = D/2 + 3; }
+  else { ra = Math.min(L*.26, 32) + 5; rd = D*.22 + 5; }
+  const hx = along ? pa : pd, hy = along ? pd : pa, sa = (r(9) < .5 ? -1 : 1)*ra*(.45 + r(10)*.3), sdd = (r(11) - .3)*rd*.5, ra2 = ra*(.5 + r(12)*.25), rd2 = rd*(.6 + r(13)*.3);
+  return {lv, along, thatch, hx, hy, rx: along ? ra : rd, ry: along ? rd : ra, hx2: hx + (along ? sa : sdd), hy2: hy + (along ? sdd : sa), rx2: along ? ra2 : rd2, ry2: along ? rd2 : ra2, ridgeTo: along ? Math.sign(H/2 - hy) : Math.sign(W/2 - hx), open: lv > 1,
+    roff: Math.floor(r(6)*12), ph: r(7)*6.28, smoke: lv === 3 ? r(8) < .8 : lv === 2 ? r(8) < .45 : false};
+}
+/* the ground round a burned building, drawn under everything: a scorched halo on the cobbles and grass, ash and charred
+   timbers fallen at the foot of its walls, tiles slid off its roof, puddles where the bucket line stood. In the
+   building's own screen frame (ox, oy from the footprint's top corner) */
+function scarOf(sp, B, RM){
+  const w = sp.w, h = sp.h, sd = sp.seed, lv = B.lv, m = lv === 1 ? .8 : 1.3, proj = (x, y) => [(x - y)*TW, (x + y)*TH];
+  const cs = [[-m, -m], [w + m, -m], [-m, h + m], [w + m, h + m]].map(([x, y]) => proj(x, y));
+  const X0 = Math.floor(Math.min(...cs.map(c => c[0]))), X1 = Math.ceil(Math.max(...cs.map(c => c[0]))), Y0 = Math.floor(Math.min(...cs.map(c => c[1]))), Y1 = Math.ceil(Math.max(...cs.map(c => c[1]))) + 3;
+  const cw = X1 - X0, ch = Y1 - Y0, out = new Uint32Array(cw*ch), r = k => hh(sd, k, 517);
+  const beams = [], puddles = [], bits = [];
+  for (let k = 0; k < (lv === 1 ? 1 : lv === 2 ? 2 : 4); k++){ const side = (k + (r(1) < .5 ? 0 : 1)) % 2, p = .3 + r(10 + k)*((side ? h : w) - .6), off = .12 + r(20 + k)*.32, an = (r(30 + k) - .5)*.8 + (side ? Math.PI/2 : 0), ln = .45 + r(40 + k)*.7;
+    beams.push([side ? w + off : p, side ? p : h + off, Math.cos(an), Math.sin(an), ln/2]); }
+  if (lv > 1) for (let k = 0; k < (lv > 2 ? 2 : 1); k++){ const side = (k + (r(2) < .5 ? 1 : 0)) % 2, p = .4 + r(50 + k)*((side ? h : w) - .8), off = .7 + r(60 + k)*.35;
+    puddles.push([side ? w + off : p, side ? p : h + off, side ? .18 + r(70 + k)*.08 : .34 + r(70 + k)*.16, side ? .34 + r(80 + k)*.16 : .18 + r(80 + k)*.08, r(90 + k)*6.28]); }
+  if (lv > 1 && !B.thatch){ const side = B.along ? 0 : 1, cx = B.hx/16, cy = B.hy/16;
+    for (let k = 0; k < 4 + lv*2; k++){ const p = (side ? cy : cx) + (r(100 + k) - .5)*1.6, off = .06 + r(110 + k)*.42; bits.push([side ? w + off : Math.max(.1, Math.min(w - .1, p)), side ? Math.max(.1, Math.min(h - .1, p)) : h + off]); } }
+  const C = (hex, a) => { const [R, G, Bb] = hexRGB(hex); return ((pack(R, G, Bb) & 0xffffff) | (a << 24)) >>> 0; };
+  const HALO = [C('#1e1612', 140), C('#1e1612', 76)], ASH = [C('#8c8680', 235), C('#6e6862', 235)], BM = [C('#4e3a2c', 255), C('#241a14', 255), C('#16100c', 255)];
+  const PU = [C('#4a6078', 205), C('#6a849e', 215), C('#b6c8da', 200)], TL = [pack(...hexRGB(RM[1])), pack(...hexRGB(RM[3]))];
+  const plan = (sx, sy) => { const s = sy/8; return [(s + sx/16)/2, (s - sx/16)/2]; };
+  const inBeam = (x, y) => { for (const [bx, by, ux, uy, hl2] of beams){ const px = x - bx, py = y - by, al = px*ux + py*uy; if (al < -hl2 || al > hl2) continue; if (Math.abs(px*uy - py*ux) < .05) return true; } return false; };
+  const ph1 = r(3)*6.28, ph2 = r(4)*6.28;
+  for (let py = 0; py < ch; py++) for (let px = 0; px < cw; px++){ const sx = px + .5 + X0, sy = py + .5 + Y0, [x, y] = plan(sx, sy);
+    let v = 0;
+    // a charred timber lying on the ground (its top 2 px above the ground, its side below)
+    if (inBeam(...plan(sx, sy + 2))) v = BM[(px + py) % 7 ? 0 : 1];
+    else if (inBeam(x, y) || inBeam(...plan(sx, sy + 1))) v = BM[2];
+    if (!v && x > 0 && y > 0 && x < w && y < h) continue;          // under the building
+    if (!v){ for (const [bx, by] of bits){ const dx = Math.abs(x - bx), dy = Math.abs(y - by); if (dx + dy*1.6 < .07){ v = dx + dy*1.6 > .045 && y > by ? TL[1] : TL[0]; break; } } }
+    if (!v) for (const [cx, cy, rx, ry, pp] of puddles){ const dx = (x - cx)/rx, dy = (y - cy)/ry, e = Math.hypot(dx, dy) + .1*Math.sin(Math.atan2(dy, dx)*3 + pp); if (e >= 1) continue;
+      v = e > .78 && dx + dy < -.2 ? PU[2] : e < .5 && dx - dy > -.1 && dx - dy < .35 ? PU[1] : PU[0]; break; }
+    if (!v){ const dx = Math.max(0, -x, x - w), dy = Math.max(0, -y, y - h), d = Math.hypot(dx, dy), an = Math.atan2(y - h/2, x - w/2);
+      if (d < .13 + .06*Math.sin(an*7 + ph1) && lv > 1) v = ASH[vnoise(sx, sy*2, 5, sd + 3) > .55 ? 1 : 0];
+      else { const R = m*(.62 + .22*Math.sin(3*an + ph1) + .12*Math.sin(5*an + ph2)); if (d < R*.45) v = HALO[0]; else if (d < R) v = HALO[1]; } }
+    if (v) out[py*cw + px] = v; }
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const q = cv.getContext('2d'), im = q.createImageData(cw, ch); new Uint32Array(im.data.buffer).set(out); q.putImageData(im, 0, 0);
+  return {cv, ox: X0, oy: Y0};
+}
+/* the embers in a burned-out house's ashes, glowing for the first hours: the floor's dark ash and fallen joists, seen
+   through the roof */
+export function emberLayer(B){
+  const cv = document.createElement('canvas'); cv.width = B.cw; cv.height = B.ch; const q = cv.getContext('2d'), im = q.createImageData(B.cw, B.ch), u = new Uint32Array(im.data.buffer);
+  const C = [pack(132, 44, 20), pack(226, 112, 40)];
+  for (const e of B.burn.emb) u[e >> 1] = C[e & 1];
+  q.putImageData(im, 0, 0); return cv;
+}
+export function cachedEmber(B){ if (!B.ember){ B.ember = emberLayer(B); PX += B.px; } return B.ember; }
 
 /* a building's condition laid over its painting (iq-m5-034, src/world/rules.js CONDITIONS): burned roofs are charred
    and holed through to the rafters with embers in the ashes, the walls streaked with soot and the windows black;
@@ -459,7 +656,7 @@ export function painted(key, sp){
   let B = CACHE.get(key);
   if (B){ CACHE.delete(key); CACHE.set(key, B); return B; }
   B = paint(sp); CACHE.set(key, B); PX += B.px;
-  for (const [k, v] of CACHE){ if (PX <= BUDGET) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0); }
+  for (const [k, v] of CACHE){ if (PX <= BUDGET) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); }
   return B;
 }
 export function cachedNight(B){ if (!B.night){ B.night = nightLayer(B); PX += B.px; } return B.night; }
