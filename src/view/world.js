@@ -10,7 +10,7 @@ import { cachedNight } from './buildart.js';
 import { drawMount, drawStanding } from './trophyart.js';
 import { drawSkillFx, drawLasting, animLife } from './skillfx.js';
 import { groundArt, art } from './propart.js';
-import { GROUND, groundChunk, groundReady, copyCells, CANVAS } from './ground.js';
+import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 
 const TW = 16, TH = 8, WALL = 44;
 const RG = {anc: '255,207,90', leg: '243,154,72', epi: '199,104,236', rar: '90,160,240', unc: '111,195,90', com: '190,184,204'};
@@ -253,7 +253,7 @@ export class WorldView {
     const homeB = run.home && !run.raid;
     if (homeB || GROUND.on){
       const CH = 24, FC = this.floorChunks || (this.floorChunks = {home: new WeakMap(), run: new WeakMap()}), FM = homeB ? FC.home : FC.run; let cache = FM.get(d); if (!cache){ cache = new Map(); FM.set(d, cache); }
-      const deadline = performance.now() + (cache.size ? GROUND.budget : GROUND.first); if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
+      const deadline = performance.now() + (cache.seen ? GROUND.budget : GROUND.first); cache.seen = true; if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
       // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
       // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
       const lowThings = (q, Sx, c0, r0) => { if (!homeB || !d.low) return;
@@ -277,7 +277,8 @@ export class WorldView {
           if (GROUND.on && !G){ paintFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy]), S, decals); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
           const cv = (ck && ck.cv) || document.createElement('canvas'); cv.width = cw; cv.height = chh; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
           let painted = false;
-          if (G){ const img = q.createImageData(cw, chh), B = new Uint32Array(img.data.buffer); if (seen === all) B.set(G); else copyCells(B, G, cw, chh, list); q.putImageData(img, 0, 0); painted = true; }
+          // the painted ground under the explored cells: their diamonds stamped, then the ground drawn into them
+          if (G){ if (seen < all){ const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y); q.globalCompositeOperation = 'source-in'; } q.drawImage(G, 0, 0); q.globalCompositeOperation = 'source-over'; painted = true; }
           paintFloor(q, list, Sx, decals, painted);
           lowThings(q, Sx, c0, r0);
           ck = {cv, seen, sig}; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, e => { e.cv.width = 0; e.cv.height = 0; }); }

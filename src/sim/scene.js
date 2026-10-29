@@ -135,7 +135,8 @@ export function buildArea(seed, map, land){
     rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road,
     // how the road looks (cosmetic, view/ground.js): ry's wander unrounded, so it is drawn as a smooth band at any angle
     // while the sim walks the rounded cells; a crossroads' second road runs down the middle
-    line: {y0: H/2, amp: 1.3, f: .21, ph: s0, hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground}, ford};
+    line: {y0: H/2, amp: 1.3, f: .21, ph: s0, hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground}, ford,
+    stream: map === 'ford' || map === 'bridge' ? {x0: mid + .5, amp: .8, f: .5, ph: s0, hw: 1.5} : null};
   return d;
 }
 

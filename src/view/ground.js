@@ -76,12 +76,12 @@ const mix = (c, d, k) => pack((c & 255)*(1 - k) + (d & 255)*k, ((c >>> 8) & 255)
 const GRASS = [ramp(['#33572a', '#3c652c', '#4a7a36', '#5a9040', '#6fa64a', '#80b456']),        // the tiles' own
   ramp(['#3c5626', '#4a662c', '#5b7a34', '#6e8e3c', '#84a246', '#98b252']),                      // yellower (sun, meadow)
   ramp(['#2c5030', '#355e36', '#427242', '#4f854e', '#62995a', '#76aa68']),                      // bluer (shade, damp)
-  ramp(['#5a5a30', '#6c6a38', '#827c44', '#98904e', '#aea25a', '#c0b468'])];                     // dry
+  ramp(['#4e5a30', '#5e6a36', '#727c40', '#87904a', '#9ca456', '#b0b462'])];                     // dry
 const FLOWER = ramp(['#f2e6a0', '#e8a0b8', '#f0eee4', '#a8bce8', '#e07a5a', '#d8c8f0']);
 const SOIL = ramp(['#3a2e22', '#4e3e2c']);
 // dirt and sand: the tiles' sand (#c8ae7e #d4bc8c #e6d2a4, specks #9a8460) and the packed earth of a road below it
 const DIRT = ramp(['#5e4c36', '#74604a', '#8a7456', '#9a8460', '#b09670', '#c8ae7e', '#d4bc8c', '#e6d2a4']);
-const PEB = ramp(['#5c5650', '#8a8478', '#aea698']);
+const PEB = ramp(['#6a5e4c', '#b4ac9c', '#d8d0c0']);
 // dungeon cobbles (iso_sprites.py COB, light/mid/dark per tone) and grout
 const COB = [['#8a8790', '#6f6c75', '#55525b'], ['#85827f', '#6b6865', '#524f4d'], ['#7f8590', '#666b76', '#4d525c'], ['#8e8a86', '#74706b', '#5a5652']].map(ramp);
 const GROUT = P('#2a282d'), MOSS = ramp(['#2e3e24', '#3c5228', '#4f6a34', '#5e7a3c']);
@@ -127,7 +127,7 @@ function info(d){
   for (const o of d.objs || []) if (TREE.test(o.type)){ const w = o.w || 1, h = o.h || 1; add(o.x + w/2 + .35, o.y + h/2 + .1, 1.6 + w*.6, .85); }
   const ford = d.ford ? new Uint8Array(N) : null; if (ford) for (const i of d.ford) ford[i] = 1;
   let seed = 7; for (let i = 0; i < N; i += 7) seed = (Math.imul(seed, 31) + tiles[i] + (d.fk ? d.fk[i] : 0)) | 0; seed = (seed ^ Math.imul(W, 977) ^ Math.imul(H, 1013)) | 0;
-  I = {d, W, H, tiles, fk: d.fk || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene'};
+  I = {d, W, H, tiles, fk: d.fk || null, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene'};
   INFO.set(d, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -192,22 +192,27 @@ function cornerField(I, f, x, y){ const s = I.seed;
 const NEED = new Uint8Array(NF);
 function corners(I, c, r, list){ for (const f of list){ if (NEED[f]) continue; NEED[f] = 1; CF[f*4] = cornerField(I, f, c, r); CF[f*4 + 1] = cornerField(I, f, c + 1, r); CF[f*4 + 2] = cornerField(I, f, c, r + 1); CF[f*4 + 3] = cornerField(I, f, c + 1, r + 1); } }
 
+/* a scene's stream (sim/scene.js d.stream): signed distance (cells) across it from its winding middle, and its half width */
+let STRS = 0, STRHW = 0;
+function streamAt(St, wc, wr, s){ const a = (wr - .5)*St.f + St.ph, cx = St.x0 + Math.sin(a)*St.amp, sl = Math.cos(a)*St.amp*St.f;
+  STRS = (wc - cx)/Math.sqrt(1 + sl*sl); STRHW = St.hw + (vn(wr*.7, 5.3, s + 101) - .5)*.4 + (vn(wr*2.6, 1.9, s + 102) - .5)*.16; }
+
 /* ------------------------------------------------------------------ the materials */
 function grass(I, wc, wr, X, Y, wear){
-  const s = I.seed, B = B4[(Y & 3)*4 + (X & 3)], sh = L(F_SH), n2 = L(F_N2), n3 = vn(wc*1.3, wr*1.3, s + 3);
+  const s = I.seed, B = h2(X, Y, s + 8) - .5, sh = L(F_SH), n2 = L(F_N2), n3 = vn(wc*1.3, wr*1.3, s + 3);
   // the odd bare spot, darker earth under the trees, a path's wear
   const hp = h2(X, Y, s + 12);
   if (wear > 0 && hp < wear*.3*(1.2 - n3)) return DIRT[hp < wear*.08 ? 4 : 5];
   if (sh > .35 && hp < (sh - .35)*.08) return SOIL[hp < (sh - .35)*.035 ? 0 : 1];
-  let t = .55 + (L(F_N1) - .5)*.75 + (n2 - .5)*.5 + (n3 - .5)*.42 - sh*.5 - wear*.1 + B*.17;
+  let t = .6 + (L(F_N1) - .5)*.7 + (n2 - .5)*.45 + (n3 - .5)*.4 - sh*.5 - wear*.1 + B*.3;
   // the green: the tiles' own, yellower in sun and meadow, bluer in shade and damp; dry where it is open and worn
-  const hu = L(F_HUE) + (n2 - .5)*.35 - sh*.3 + B*.12, dry = L(F_DRY) + wear*.35 - sh*.6 + (n3 - .5)*.2 + B*.06;
-  const R = dry > .84 ? GRASS[3] : hu < .33 ? GRASS[2] : hu > .67 ? GRASS[1] : GRASS[0];
+  const hu = L(F_HUE) + (n2 - .5)*.35 - sh*.3 + B*.16, dry = L(F_DRY) + wear*.2 - sh*.6 + (n3 - .5)*.2 + B*.1;
+  const R = dry > .86 ? GRASS[3] : hu < .3 ? GRASS[2] : hu > .7 ? GRASS[1] : GRASS[0];
   // clover: small round light leaves in patches
   const cl = vn(wc*.85, wr*.85, s + 11); if (cl > .76 && sh < .5 && ((X + (Y >> 1)) % 3) !== 0) t = Math.max(t, .62 + B*.1);
   let lv = Math.max(0, Math.min(5, Math.floor(t*6)));
   // blades: a light tip, the blade, a dark root, three pixels standing up
-  const bl = .055 + (n3 - .5)*.04; if (h2(X, Y, s + 9) < bl) lv = Math.min(5, lv + 2); else if (h2(X, Y - 1, s + 9) < bl) lv = Math.min(5, lv + 1); else if (h2(X, Y - 2, s + 9) < bl) lv = Math.max(0, lv - 1);
+  const bl = .07 + (n3 - .5)*.05; if (h2(X, Y, s + 9) < bl) lv = Math.min(5, lv + 2); else if (h2(X, Y - 1, s + 9) < bl) lv = Math.min(5, lv + 1); else if (h2(X, Y - 2, s + 9) < bl) lv = Math.max(0, lv - 1);
   // flowers in drifts of one colour; white clover heads in the clover
   if (sh < .4){ const fp = L(F_FP), hf = h2(X, Y, s + 10);
     if (fp > .6 && hf < (fp - .6)*.15) return FLOWER[Math.min(FLOWER.length - 1, Math.floor(L(F_FC)*FLOWER.length))];
@@ -216,12 +221,12 @@ function grass(I, wc, wr, X, Y, wear){
   return R[lv];
 }
 function dirt(I, wc, wr, X, Y, lift, rut){
-  const s = I.seed, B = B4[(Y & 3)*4 + (X & 3)];
+  const s = I.seed, B = h2(X, Y, s + 14) - .5;
   const t = .5 + lift + (L(F_DIRT) - .5)*.5 + (vn(wc*1.7, wr*1.7, s + 22) - .5)*.32 + B*.2 - rut;
   const hp = h2(X, Y, s + 13);
   if (hp < .011) return PEB[hp < .004 ? 2 : 1];                            // a pebble: lit on its upper left, a shadow below right
   if (h2(X - 1, Y - 1, s + 13) < .011) return PEB[0];
-  if (hp > .985) return DIRT[Math.max(0, Math.min(7, Math.floor(t*8) - 2))];    // scuffs and specks
+  if (hp > .985) return DIRT[Math.max(0, Math.min(7, Math.floor(t*8) - 1))];    // scuffs and specks
   return DIRT[Math.max(0, Math.min(7, Math.floor(t*8)))];
 }
 function road(I, wc, wr, X, Y){
@@ -288,10 +293,11 @@ function cobble(I, wc, wr, X, Y){
 function water(I, wc, wr, X, Y, shallow){
   const s = I.seed, B = B4[(Y & 3)*4 + (X & 3)];
   if (shallow){ vor(wc*1.6, wr*1.6, s + 91); if (V2 - V1 > .16 && V1 < .3) return V1 < .16 && (-VOX - VOY) > 0 ? PEB[2] : PEB[1];       // stepping stones
-    const t = .45 + (L(F_WAT) - .5)*.5 + B*.3; if (Math.sin((wc - wr)*7 + h2(Math.floor(wc*2), Math.floor(wr*2), s + 93)*2) > .9 && h2(X, Y, s + 94) < .5) return SHALLOW[4];
+    const t = .45 + (L(F_WAT) - .5)*.5 + B*.3; if (Math.sin((wc + wr)*7 + L(F_WAT)*8) > .88 && vn(wc*2, wr*2, s + 93) > .5 && h2(X, Y, s + 94) < .6) return SHALLOW[4];
     return SHALLOW[Math.max(0, Math.min(3, Math.floor(t*4)))]; }
   const t = .5 + (L(F_WAT) - .5)*.6 + (vn(wc*1.5, wr*1.5, s + 96) - .5)*.3 + B*.25;
-  if (Math.sin((wc - wr)*5.5 + L(F_WAT)*9) > .93 && h2(X, Y, s + 98) < .6) return WATER[5];
+  // glints: short level streaks (the light on ripples), broken up
+  if (Math.sin((wc + wr)*6.5 + L(F_WAT)*9) > .9 && vn(wc*1.8, wr*1.8, s + 97) > .58 && h2(X, Y, s + 98) < .75) return WATER[5];
   if (h2(X, Y, s + 99) < .004) return WATER[6];
   return WATER[Math.max(0, Math.min(4, Math.floor(t*5)))];
 }
@@ -304,7 +310,7 @@ class Lru { constructor(budget, stat){ this.map = new Map(); this.px = 0; this.b
     e._px = px; e._drop = drop; this.map.set(k, e); this.px += px;
     for (const [k2, e2] of this.map){ if (this.px <= this.budget() || k2 === k) break; this.map.delete(k2); this.px -= e2._px; if (e2._drop) e2._drop(e2); }
     STATS[this.stat] = this.px; } }
-const BUF = new Lru(() => GROUND.bufPx, 'bufPx');
+const BUF = new Lru(() => GROUND.bufPx, 'bufPx'), dropGround = e => { if (e.cv){ e.cv.width = 0; e.cv.height = 0; } e.px = null; };
 export const CANVAS = new Lru(() => GROUND.cvPx, 'cvPx');
 const IDS = new WeakMap(); let NEXT = 1; const idOf = d => { let k = IDS.get(d); if (!k){ k = NEXT++; IDS.set(d, k); } return k; };
 
@@ -317,11 +323,17 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
   // the road: only cells near enough to it look
   let nearRoad = false; const Ln = I.line;
   if (Ln && (own === M_GRASS || own === M_SAND || edge)){ roadAt(Ln, c + .5, r + .5, I.seed); nearRoad = Math.abs(ROADS) < Ln.hw + 2.4; }
+  // the stream: its banks follow its winding middle rather than the cells
+  let nearStream = false; const St = I.stream;
+  if (St && own !== M_PLANK && SOFT[own]){ streamAt(St, c + .5, r + .5, I.seed); nearStream = Math.abs(STRS) < St.hw + 2.2; if (nearStream){ edge = true; if (Ln && !nearRoad){ roadAt(Ln, c + .5, r + .5, I.seed); nearRoad = Math.abs(ROADS) < Ln.hw + 2.4; } } }
   NEED.fill(0); corners(I, c, r, NEEDS[own]); if (edge || nearRoad){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
   for (let n = 0; n < TINA.length; n++){ const k = TINA[n], px = k & 31, py = k >> 5, x = bx + px, y = by + py; if (x < 0 || y < 0 || x >= w || y >= h) continue;
     const wc = c + TU[k], wr = r + TV[k], X = X0 + px, Y = Y0 + py; Q0 = QA[k]; Q1 = QB[k]; Q2 = QC[k]; Q3 = QD[k];
     let m = own, wear = 0;
     if (edge){ m = softMat(I, own, wc, wr); if (m === M_GRASS) wear = Math.min(1, WEAR*1.3); }
+    if (nearStream){ streamAt(St, wc, wr, I.seed); const a = Math.abs(STRS);
+      if (a < STRHW){ m = M_WATER; if (Ln){ roadAt(Ln, wc, wr, I.seed); if (Math.abs(ROADS) < ROADHW) m = I.d.map === 'bridge' ? I.ground : M_FORD; } }
+      else { if (m === M_WATER || m === M_FORD) m = I.ground; if (m === M_GRASS) wear = Math.max(wear, a < STRHW + .3 ? .55 : 0); } }
     let col = -1;
     if (nearRoad && (m === M_GRASS || m === M_SAND)){ roadAt(Ln, wc, wr, I.seed); const a = Math.abs(ROADS);
       if (a < ROADHW) col = road(I, wc, wr, X, Y);
@@ -344,15 +356,18 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
    Cached, least recently used let go first. */
 export function groundChunk(d, c0, r0, CH, u0, v0, w, h, sig, deadline){
   const key = idOf(d) + ':' + c0 + ',' + r0; let e = BUF.get(key);
-  if (e && e.sig === sig && e.w === w && e.h === h && e.done) return e.px;
-  if (!e || e.sig !== sig || e.w !== w || e.h !== h){ e = {px: new Uint32Array(w*h), sig, w, h, row: r0, done: false, ms: 0}; BUF.set(key, e, w*h); }
+  if (e && e.sig === sig && e.w === w && e.h === h && e.done) return e.cv || e.px;
+  if (!e || e.sig !== sig || e.w !== w || e.h !== h){ e = {px: new Uint32Array(w*h), cv: null, sig, w, h, row: r0, done: false, ms: 0}; BUF.set(key, e, w*h, dropGround); }
   const t0 = performance.now(), I = info(d), buf = e.px, rEnd = Math.min(I.H, r0 + CH), cEnd = Math.min(I.W, c0 + CH);
   while (e.row < rEnd){ const r = e.row++;
     for (let c = c0; c < cEnd; c++){ const X0 = (c - r)*16 - 16, Y0 = (c + r)*8; paintCell(I, c, r, buf, w, h, X0 - u0, Y0 - v0, X0, Y0); }
     if (deadline != null && performance.now() > deadline) break; }
   const ms = performance.now() - t0; e.ms += ms; STATS.ms += ms;
   if (e.row < rEnd) return null;
-  e.done = true; STATS.bakes++; STATS.px += w*h; STATS.maxMs = Math.max(STATS.maxMs, e.ms); return buf;
+  e.done = true; STATS.bakes++; STATS.px += w*h; STATS.maxMs = Math.max(STATS.maxMs, e.ms);
+  // done: kept as a canvas (stamped with drawImage), the pixels let go
+  if (typeof document !== 'undefined'){ const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf.buffer), w, h), 0, 0); e.cv = cv; e.px = null; return cv; }
+  return buf;
 }
 /* where world.js puts chunk (c0, r0) of CH cells on the iso plane: [u0, v0, u1, v1] */
 export const chunkBox = (c0, r0, CH) => [(c0 - (r0 + CH - 1))*16 - 24, (c0 + r0)*8 - 48, ((c0 + CH - 1) - r0)*16 + 24, (c0 + CH - 1 + r0 + CH - 1)*8 + 40];
@@ -370,7 +385,8 @@ export function warmGround(d, cx, cy, deadline, CH = 24, hw = 300, hh = 520){
 }
 /* is this chunk's ground already painted (nothing to compute)? */
 export function groundReady(d, c0, r0, sig){ const e = BUF.map.get(idOf(d) + ':' + c0 + ',' + r0); return !!e && e.sig === sig && e.done; }
-/* copy the listed cells' pixels ([c, r, x, y], (x, y) a cell's top vertex in the buffer) from the ground into out */
-export function copyCells(out, src, w, h, list){
-  for (const [, , x, y] of list){ const bx = x - 16; for (let n = 0; n < TINA.length; n++){ const k = TINA[n], xx = bx + (k & 31), yy = y + (k >> 5); if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const j = yy*w + xx; out[j] = src[j]; } } }
+/* a cell's diamond, exactly the pixels it paints, in white: a mask to stamp the explored cells of a chunk */
+let DIAMOND = null;
+export function diamond(){ if (DIAMOND) return DIAMOND; const c = document.createElement('canvas'); c.width = 32; c.height = 16; const q = c.getContext('2d'), im = q.createImageData(32, 16);
+  for (const k of TIN) im.data.fill(255, k*4, k*4 + 4); q.putImageData(im, 0, 0); return (DIAMOND = c); }
 export const groundStats = () => STATS;
