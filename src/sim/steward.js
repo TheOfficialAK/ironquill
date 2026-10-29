@@ -12,6 +12,11 @@ import { powerAt, dayNo, mapReach, rankIndex, gradeOfLevel, roman, RANKS } from 
 import { MATERIALS } from './items.js';
 import { guardWage } from './vault.js';
 import { the } from './words.js';
+import { books, page, spend, addInto } from './ledger.js';
+import { campRepair } from './camps.js';
+import { stewardCourier } from './couriers.js';
+import { pendingRecruits } from './services.js';
+import { placeName } from './company.js';
 
 /* the tuning: a hero's wage is about three times a guard's post pay, and grows with the hero's level as the gold found
    does; a day's upkeep is 0.25% of what the built rooms cost, more as the guild rises (servants, stores and prices at its
@@ -23,17 +28,12 @@ const money = n => Math.round(n).toLocaleString('en');
 
 export function fixSteward(g){
   const R = g.realm; if (!R) return null;
-  const S = R.steward || (R.steward = {}), D = {days: [], last: null, hired: -99}; for (const k in D) if (S[k] === undefined) S[k] = D[k];
+  const S = books(g);      // the day books and the ledger's running balance (sim/ledger.js)
   if (g.charter && g.charter.stewardBuilds === undefined) g.charter.stewardBuilds = true;
   return S;
 }
-/* today's page in the day book */
-function book(g){
-  const S = fixSteward(g), day = dayNo(g); let b = S.days[S.days.length - 1];
-  if (!b || b.day !== day){ const old = S.days.length >= 8 ? S.days[0] : null; if (old){ const T = S.tot || (S.tot = {}); for (const k in old) if (k !== 'day') T[k] = (T[k] || 0) + old[k]; }
-    b = {day, inc: 0, wages: 0, upkeep: 0, repairs: 0, build: 0, hire: 0}; S.days.push(b); if (S.days.length > 8) S.days.splice(0, S.days.length - 8); }
-  return b;
-}
+/* today's page in the day book (the ledger keeps the pages: sim/ledger.js) */
+function book(g){ fixSteward(g); return page(g); }
 
 /* ---------------------------------------------------------------- the sinks */
 /* the level the Company works at: the best four heroes */
@@ -57,7 +57,7 @@ export function stewardSettle(g, run){
   if (run.squadName) return;
   let cost = 0;
   for (const h of run.heroes || []) for (const it of Object.values(h.gear || {})) if (it && it.power) cost += it.power * STEWARD_TUNE.repair * (h.downed ? 2 : 1);
-  cost = Math.min(Math.round(cost), Math.max(0, g.gold)); if (cost > 0){ g.gold -= cost; b.repairs += cost; }
+  cost = Math.min(Math.round(cost*campRepair(g, run)), Math.max(0, g.gold)); if (cost > 0){ spend(g, cost, 'repairs'); b.repairs += cost; }
 }
 
 /* ---------------------------------------------------------------- what to build next */
@@ -131,28 +131,35 @@ export function stewardDay(g){
   const S = fixSteward(g); if (!S) return; const b = book(g), day = dayNo(g);
   // wages and upkeep come first; a hero left unpaid sulks, an unkept hall waits for better days
   const unpaid = [];
-  for (const [n, h] of Object.entries(g.heroes)){ const w = owed(h); if (!w) continue; if (g.gold >= w){ g.gold -= w; b.wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .1); } }
+  for (const [n, h] of Object.entries(g.heroes)){ const w = owed(h); if (!w) continue; if (g.gold >= w){ spend(g, w, 'wages'); b.wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .1); } }
   if (unpaid.length) feed(g, `The coffers could not cover ${unpaid.length === 1 ? unpaid[0] + '\'s wage' : unpaid.length + ' heroes\' wages'} today.`, {bad: true});
-  const up = Math.min(upkeepDue(g), Math.max(0, g.gold)); if (up > 0){ g.gold -= up; b.upkeep += up; }
+  const up = Math.min(upkeepDue(g), Math.max(0, g.gold)); if (up > 0){ spend(g, up, 'upkeep'); b.upkeep += up; }
   if (!g.charter.stewardBuilds) return;
   // building
   if (!g.project){ const p = stewardPlan(g);
     if (p && p.ok){ const before = g.gold, keep = Object.assign({}, g.materials);
       g.gold -= p.buy; for (const k in p.short) g.materials[k] = (g.materials[k] || 0) + p.short[k];
-      if (startProject(g, p.room, p.opts) === 'ok'){ const spent = before - g.gold; b.build += spent;
+      if (startProject(g, p.room, p.opts) === 'ok'){ const spent = before - g.gold; b.build += spent; if (p.buy){ g.gold += p.buy; spend(g, p.buy, 'building'); }      // the materials sent for, on the books
         const nm = the(ROOMS[p.room].name), lvl = p.room === 'vault' ? ' (level ' + p.tier + ')' : p.tier > 1 ? ' (tier ' + p.tier + ')' : '';
         const bought = Object.entries(p.short).map(([k, n]) => `${n} ${MATERIALS[k].toLowerCase()}`), list = bought.length > 1 ? bought.slice(0, -1).join(', ') + ' and ' + bought[bought.length - 1] : bought[0];
         S.last = {day, text: `The Steward began work on ${nm}${lvl}, ${money(spent)} gold${list ? `, with ${list} sent for from Greywater` : ''}${p.why ? ': ' + p.why : ''}.`}; feed(g, S.last.text); }
       else { g.gold = before; g.materials = keep; } } }
   // hiring: a bed free, one a week at most, a calling the guild lacks
   const beds = rosterCap(g) + ((g.perks || {}).barracks || 0), purse = g.charter.purse || 'Arm';
-  if (Object.keys(g.heroes).length < beds && day - S.hired >= 7){ const c = pickRecruit(g);
+  if (Object.keys(g.heroes).length + pendingRecruits(g).length < beds && day - S.hired >= 7){ const c = pickRecruit(g);
     if (c && g.gold >= reserve(g) + c.p.fee * (purse === 'Save' ? 3 : 1)){ const {name, cls, fee} = c.p;
-      if (hire(g, c.i) === 'ok'){ S.hired = day; b.hire += fee; S.lastHire = {day, text: `The Steward hired ${name}, a ${cls}, for ${money(fee)} gold.`}; feed(g, S.lastHire.text); } } }
+      if (hire(g, c.i) === 'ok'){ S.hired = day; b.hire += fee; S.lastHire = {day, text: `The Steward hired ${name}, a ${cls}, for ${money(fee)} gold.`}; feed(g, S.lastHire.text); } }
+    // a calling the guild lacks that the hall's tavern cannot supply: a courier to a town that has one (sim/couriers.js)
+    if (S.hired !== day){ const lack = lacking(g); if (lack && !(g.recruits || []).some(p => p.cls === lack)){ const sent = stewardCourier(g, lack);
+      if (sent){ S.hired = day; S.lastHire = {day, text: `The Steward sent a courier to ${placeName(sent.place)} to hire ${sent.orders[0].name}, a ${lack}.`}; } } } }
 }
+/* the calling the guild most lacks: no knight or no cleric first, then a calling nobody has */
+function lacking(g){ const n = c => Object.values(g.heroes).filter(h => h.cls === c).length, all = Object.keys(g.heroes).length;
+  for (const c of ['knight', 'cleric']) if (n(c) < (all >= 7 ? 2 : 1)) return c;
+  for (const c of ['ranger', 'mage']) if (!n(c)) return c; return null; }
 
 /* everything since the books began (the balance tools read it) */
-export function allBooks(g){ const S = fixSteward(g), T = Object.assign({}, S.tot || {}); for (const b of S.days) for (const k in b) if (k !== 'day') T[k] = (T[k] || 0) + b[k]; return T; }
+export function allBooks(g){ const S = fixSteward(g), T = {}; addInto(T, S.tot || {}); for (const b of S.days) addInto(T, b); return T; }
 /* the week in the day books, for the Guild screen: income, wages (guards' too), upkeep, repairs, building and hiring */
 export function weekBooks(g){
   const S = fixSteward(g); if (!S) return null; const day = dayNo(g), W = {inc: 0, wages: 0, upkeep: 0, repairs: 0, build: 0, hire: 0, guards: 0, days: 0};
@@ -174,4 +181,4 @@ export function matNeed(g){
 /* the player buys materials in Greywater at the price the Steward pays (2.5 times their worth) */
 export function buyMat(g, k, n){
   const cost = (MAT_PRICE[k] || 0)*n; if (!cost) return 'none'; if (g.gold < cost) return 'gold';
-  g.gold -= cost; g.materials[k] = (g.materials[k] || 0) + n; return 'ok'; }
+  spend(g, cost, 'purchases'); g.materials[k] = (g.materials[k] || 0) + n; return 'ok'; }

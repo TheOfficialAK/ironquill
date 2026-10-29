@@ -9,6 +9,7 @@ import { powerAt, SITES, siteById, blocked, dayNo, DAY, HOUR, siteLevel } from '
 import { injured, guildLevel } from './hall.js';
 import { priceMult, shiftThreat } from './cult.js';
 import { the, The } from './words.js';
+import { spend } from './ledger.js';
 
 /* the town's standing with the guild: 1 to 6, from renown */
 const STANDING = [0, 300, 3000, 20000, 100000, 400000];
@@ -43,12 +44,12 @@ function wantFor(cls, slot, r){ const k = KITS[cls]; return {slot, kind: slot ==
 export function buyItem(g, uid, intoStash){
   const T = fixTown(g), i = T.stock.findIndex(it => it.uid === uid); if (i < 0) return 'gone';
   const it = T.stock[i]; if (g.gold < it.price) return 'cost';
-  g.gold -= it.price; T.stock.splice(i, 1); const c = Object.assign({}, it); delete c.price; intoStash(c);
+  spend(g, it.price, 'purchases'); T.stock.splice(i, 1); const c = Object.assign({}, it); delete c.price; intoStash(c);
   note(g, `Bought ${the(it.name)} at the merchant for ${it.price} gold.`); return 'ok';
 }
-export function buyDraughts(g, n){ const T = fixTown(g), cost = draughtPrice(g) * n; if (g.gold < cost) return 'cost'; g.gold -= cost; T.draughts += n; return 'ok'; }
-export function buyStable(g){ const R = g.realm, t = (R.stable || 0) + 1, S = STABLE[t]; if (!S) return 'max'; if (g.gold < S.cost) return 'cost'; g.gold -= S.cost; R.stable = t; note(g, `The guild buys ${S.name.toLowerCase()}: travel is ${Math.round((1 - S.speed)*100)}% faster.`); return 'ok'; }
-export function mend(g, name){ const h = g.heroes[name]; if (!h || !injured(g, h)) return 'fine'; const c = mendCost(g, h); if (g.gold < c) return 'cost'; g.gold -= c; h.injuredUntil = g.clock; note(g, `The temple mends ${name} for ${c} gold.`); return 'ok'; }
+export function buyDraughts(g, n){ const T = fixTown(g), cost = draughtPrice(g) * n; if (g.gold < cost) return 'cost'; spend(g, cost, 'purchases'); T.draughts += n; return 'ok'; }
+export function buyStable(g){ const R = g.realm, t = (R.stable || 0) + 1, S = STABLE[t]; if (!S) return 'max'; if (g.gold < S.cost) return 'cost'; spend(g, S.cost, 'purchases'); R.stable = t; note(g, `The guild buys ${S.name.toLowerCase()}: travel is ${Math.round((1 - S.speed)*100)}% faster.`); return 'ok'; }
+export function mend(g, name){ const h = g.heroes[name]; if (!h || !injured(g, h)) return 'fine'; const c = mendCost(g, h); if (g.gold < c) return 'cost'; spend(g, c, 'purchases'); h.injuredUntil = g.clock; note(g, `The temple mends ${name} for ${c} gold.`); return 'ok'; }
 
 /* before a contract the Steward shops by the Charter's Purse: draughts for the road, and a clear upgrade off the shelf */
 export function stewardShop(g, intoStash){
@@ -75,7 +76,7 @@ export function townDay(g){
   // now and then a trainer passes through with a skill book to sell; the Steward buys it when the coffers allow
   const tr = rng(hashSeed('trainer', day, g.realm.seed)), lv = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1)), price = Math.round(200 * (1 + lv/6));
   if (tr() < .08){ const cls = tr.pick(['knight', 'ranger', 'mage', 'cleric']);
-    if ((g.charter || {}).purse !== 'Save' && g.gold >= price*4){ g.gold -= price; gainBook(g, tr, `Bought for ${price} gold from a ${cls}s' trainer passing through Greywater`, cls); }
+    if ((g.charter || {}).purse !== 'Save' && g.gold >= price*4){ spend(g, price, 'purchases'); gainBook(g, tr, `Bought for ${price} gold from a ${cls}s' trainer passing through Greywater`, cls); }
     else g.realm.feed.push({day, text: `A trainer passed through Greywater with a ${cls}'s skill book for ${price} gold. ${(g.charter || {}).purse === 'Save' ? 'The Purse is set to Save, so the Steward let it go.' : 'The coffers could not spare it.'}`}); }
   restock(g);
 }

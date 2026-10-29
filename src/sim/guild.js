@@ -25,6 +25,8 @@ import { rng, hashSeed } from './rng.js';
 import { PLACES } from './world.js';
 import { placePt } from './company.js';
 import { stewardSettle, matNeed } from './steward.js';
+import { earn, spend } from './ledger.js';
+import { campTakes, toCamp } from './camps.js';
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -94,9 +96,10 @@ export function settle(g, run){
   // the whole party down: nobody walks out on their own, so someone has to carry them out (the user, 28 Oct: "if heroes
   // all get knocked out then we need to be logical on how they get transported back or out"); it costs, never for good
   if (!R.won && run.heroes.some(h => !h.dead) && run.heroes.every(h => h.downed || h.dead)) rescue(g, run);
-  for (const it of run.items) intoStash(g, it);
-  g.gold += run.result.gold;
-  const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ g.gold += rg; run.result.gold += rg; }      // the Crown of the Low Kings
+  { const camp = campTakes(g, run); for (const it of run.items) camp ? toCamp(g, it) : intoStash(g, it); }      // near a forward camp, the haul waits at the camp (sim/camps.js)
+  const ck = run.squadName ? 'squads' : 'contracts';      // the hall's ledger (sim/ledger.js)
+  earn(g, run.result.gold, ck);
+  const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ earn(g, rg, ck); run.result.gold += rg; }      // the Crown of the Low Kings
   stewardSettle(g, run);      // the contract's gold in the day books; the Company's gear mended (sim/steward.js)
   settleSite(g, run);
   if (!run.squadName){ lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
@@ -155,7 +158,7 @@ function settleSite(g, run){
     if (run.rival.kind === 'rescue' && R.won){ RL.renown += 2*s.grade; RL.feed.push({day: dayNo(g), text: `The guild brought a trapped ${q.name} party out of ${s.name}. They won't forget it.`, good: true}); }
     else RL.feed.push({day: dayNo(g), text: run.rival.kind === 'help' ? `Fought alongside ${q.name} in ${s.name}.` : `Raced ${q.name} through ${s.name}.`}); } }
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
-  const u1 = urgentBonus(g, s.id, R.won), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); g.gold += extra; R.gold += extra; R.urgent = u1 > 1; }
+  const u1 = urgentBonus(g, s.id, R.won), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); earn(g, extra, run.squadName ? 'squads' : 'contracts'); R.gold += extra; R.urgent = u1 > 1; }
   const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown'))*(run.renownShare == null ? 1 : run.renownShare)); RL.renown += rn; R.renown = rn;      // a squad's clears count a quarter
   const lv = Object.entries(R.grow || {}).map(([n, q]) => [n, q.lv - ((run.guildStart && run.guildStart.party || []).find(p => p.name === n) || {lv: q.lv}).lv]).filter(([, d]) => d > 0);
   if (R.urgent) RL.feed.push({day: dayNo(g), text: `The urgent notice for ${s.name} is answered: half again the gold and renown.`, good: true});
@@ -181,7 +184,7 @@ function settleBeasts(g, run){
 function note(g, text){ g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 export function sell(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return 0;
-  const p = sellPrice(g.stash[i]); g.gold += p; g.stash.splice(i, 1); return p;
+  const p = sellPrice(g.stash[i]); earn(g, p, 'sales'); g.stash.splice(i, 1); return p;
 }
 export function salvage(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return null;
@@ -218,7 +221,7 @@ export function rescue(g, run){
     const items = (run.items || []).slice().sort((a, b) => (a.power || 0) - (b.power || 0)); left = Math.floor(items.length/2);
     if (left){ const drop = new Set(items.slice(0, left)); run.items = run.items.filter(it => !drop.has(it)); R.items = run.items.slice(); }
     text = `Every one of the Company fell in ${where}. When they did not come out by nightfall, the Steward paid bearers from ${town} to go in with lanterns and litters; ${hours} hours later they carried ${who} out. The bearers' fee: ${fee} gold${left ? `, and ${left} piece${left > 1 ? 's' : ''} of loot left behind in the dark` : ''}.`; }
-  const fromHaul = Math.min(R.gold, fee); R.gold -= fromHaul; const fromCoffers = Math.min(g.gold, fee - fromHaul); g.gold -= fromCoffers;
+  const fromHaul = Math.min(R.gold, fee); R.gold -= fromHaul; const fromCoffers = Math.min(g.gold, fee - fromHaul); spend(g, fromCoffers, 'other');
   R.rescue = {by, fee: fromHaul + fromCoffers, left, hours}; g.realm.rescueHours = hours;
   g.realm.feed.push({day: dayNo(g), text, bad: true});
   return R.rescue;

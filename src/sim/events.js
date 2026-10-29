@@ -26,6 +26,7 @@ import { sceneSpec, TEXT_ONLY } from './scene.js';
 import { arcRoad, arcRoadDone } from './arcs.js';
 import { traitsOf } from './people.js';
 import { noteHappen } from './happen.js';
+import { move, spend } from './ledger.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* ---------------------------------------------------------------- the library */
@@ -375,7 +376,7 @@ function applyFx(g, c, res, o){
   if (F.book){ gainBook(g, rng(hashSeed('roadbook', (o.T && o.T.start) | 0, g.realm.seed)), `A hermit on the road to ${o.v.dest}`); return 'skip'; }
   if (F.mood) for (const n of party) g.heroes[n].mood = clamp((g.heroes[n].mood || 0) + F.mood, -1, 1);
   if (F.heroMood && res.hero && g.heroes[res.hero]) g.heroes[res.hero].mood = clamp((g.heroes[res.hero].mood || 0) + F.heroMood, -1, 1);
-  if (F.gold){ const v = Math.round(F.gold*o.U), paid = v < 0 ? -Math.min(g.gold, -v) : v; g.gold += paid; o.v.gold = Math.abs(paid); if (o.L && o.L.tally) o.L.tally.gold += paid; }
+  if (F.gold){ const v = Math.round(F.gold*o.U), paid = v < 0 ? -Math.min(g.gold, -v) : v; move(g, paid, 'quests', 'other'); o.v.gold = Math.abs(paid); if (o.L && o.L.tally) o.L.tally.gold += paid; }
   if (F.renown) R.renown = (R.renown || 0) + F.renown*Math.max(1, o.grade);
   if (F.regard && o.rec) o.rec.regard = clamp(o.rec.regard + F.regard, -50, 100);
   if (F.rep) addRep(g, c.houseKey, F.rep, 'event');
@@ -384,7 +385,7 @@ function applyFx(g, c, res, o){
   if (o.T){ const T = o.T; T.mods = T.mods || {};
     if (F.hp) T.mods.hp = Math.min(T.mods.hp || 1, F.hp);
     if (F.pot) T.mods.pot = Math.max(-2, (T.mods.pot || 0) + F.pot);
-    if (F.buyPot){ const cost = Math.max(4, Math.round(12*(1 + o.grade))); if (g.gold >= cost){ g.gold -= cost; T.mods.pot = (T.mods.pot || 0) + F.buyPot; } } }
+    if (F.buyPot){ const cost = Math.max(4, Math.round(12*(1 + o.grade))); if (g.gold >= cost){ spend(g, cost, 'purchases'); T.mods.pot = (T.mods.pot || 0) + F.buyPot; } } }
   if (F.rumour && R.feed){ /* the rumour itself is told by the life engine in town; on the road it is part of the line */ }
   return null;
 }

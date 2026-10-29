@@ -17,6 +17,7 @@ import { dayNo, siteById, rankIndex, GRADES, SITES } from './realm.js';
 import { placeById } from './world.js';
 import { addRep, HOUSES } from './houses.js';
 import { shiftThreat } from './cult.js';
+import { move } from './ledger.js';
 
 const V = (place, text, done, fx) => ({k: 'visit', place, text, done, fx});
 const S = (place, hours, text, done, fx) => ({k: 'stay', place, hours, text, done, fx});
@@ -182,7 +183,7 @@ function begin(g, a){ const s = stepOf(g, a.id); if (!s) return;
   else if (s.k === 'choice'){ const t = (g.charter || {}).temperament || 'Steady', ch = s.by[t] || s.by.Steady; fixArcs(g).choices[a.id] = t; feed(g, ch.text, {quest: a.id}); applyFx(g, ch.fx, a); advance(g, a.id, true); } }
 function applyFx(g, fx, a, st, hero){
   if (!fx) return; const R = g.realm, A = fixArcs(g), mul = 1 + Math.max(0, rankIndex(R.rank))*.25;
-  if (fx.gold) g.gold = Math.max(0, g.gold + Math.round(fx.gold*(fx.gold > 0 ? mul : 1)));
+  if (fx.gold) move(g, Math.max(-g.gold, Math.round(fx.gold*(fx.gold > 0 ? mul : 1))), 'quests', 'other');
   if (fx.renown) R.renown = (R.renown || 0) + fx.renown;
   if (fx.rep) addRep(g, fx.rep[0], fx.rep[1], 'quest');
   if (fx.repAll) for (const k of Object.keys(HOUSES)) addRep(g, k, fx.repAll, 'quest');

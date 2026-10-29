@@ -21,6 +21,7 @@ const BYNAME = ['the Younger', 'the Elder', 'Half-Hand', 'of the Fen', 'of Greyw
 export function namesInUse(g){
   const used = new Set(Object.keys(g.heroes || {}));
   for (const p of g.recruits || []) used.add(p.name);
+  for (const c of (g.realm && g.realm.couriers && g.realm.couriers.list) || []) if (c.state !== 'done'){ for (const p of c.recruits || []) used.add(p.name); for (const p of (c.cargo && c.cargo.recruits) || []) used.add(p.name); for (const o of c.orders || []) if (o.rec) used.add(o.rec.name); }      // recruits on their way to the hall (sim/couriers.js)
   const RV = g.realm && g.realm.rivals; if (RV) for (const q of RV.list){ if (q.leader) used.add(q.leader); for (const h of q.heroes || []) if (h.name) used.add(h.name); }
   return used;
 }

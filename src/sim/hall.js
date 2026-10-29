@@ -8,6 +8,7 @@ import { forgeTick } from './forge.js';
 import { heroName, namesInUse } from './names.js';
 import { hasPerk } from './houses.js';
 import { the, The } from './words.js';
+import { spend } from './ledger.js';
 
 /* one in-game day is 30 minutes of simulation time, which is 20 minutes of play at 1x (the game runs 1.5x) */
 export const DAY = 1800;
@@ -84,7 +85,7 @@ export function canAfford(g, c){ if (!c || g.gold < c.gold) return false; for (c
 export function startProject(g, room, opts){
   if (g.project) return 'busy';
   const c = projectCost(g, room, opts); if (!c) return 'max'; if (!canAfford(g, c)) return 'cost';
-  g.gold -= c.gold; for (const k in c.mats) g.materials[k] -= c.mats[k] + (c.extra[k] || 0);
+  spend(g, c.gold, 'building'); for (const k in c.mats) g.materials[k] -= c.mats[k] + (c.extra[k] || 0);
   g.project = {room, tier: c.tier, days: c.days, done: 0, craftsmen: !!(opts && opts.craftsmen), startDay: dayOf(g), objectives: offerObjectives(g, room, c.tier)};
   note(g, `Work begins on ${the(ROOMS[room].name)}${c.tier > 1 ? ' (tier ' + c.tier + ')' : ''}.`);
   return 'ok';
@@ -158,8 +159,8 @@ export function hire(g, i){
   const p = (g.recruits || [])[i]; if (!p) return 'none';
   if (Object.keys(g.heroes).length >= rosterCap(g) + ((g.perks || {}).barracks || 0)) return 'full';
   if (g.gold < p.fee) return 'cost';
-  g.gold -= p.fee; g.recruits.splice(i, 1);
-  g.heroes[p.name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, p.name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g)};
+  spend(g, p.fee, 'hiring'); g.recruits.splice(i, 1);
+  g.heroes[p.name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, p.name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g), came: {by: 'tavern', at: g.clock || 0}};      // came: how they reached the hall (sim/continuity.js)
   note(g, `${p.name} the ${p.cls} joins the guild.`); return 'ok';
 }
 /* every party needs a melee hero and a healer: with nobody left in either seat, the Steward takes on a green volunteer from
@@ -170,7 +171,7 @@ export function ensureClasses(g){
   for (const cls of need){
     if (Object.values(g.heroes).some(h => h.cls === cls && !postBound(h))) continue;          // a Loyal guard won't leave the post to fill the seat
     const r = rng(hashSeed(g.clock | 0, 'volunteer' + cls)), nm = heroName(r, cls, namesInUse(g));
-    g.heroes[nm] = {cls, traits: [r.pick(['brave', 'cautious', 'curious', 'loyal']), r.pick(['strong', 'lazy', 'cheerful', 'grumpy'])], acumen: .45, lv, xp: 0, perks: [], gear: starterKit(r, cls, lv), mood: 0, duty: 'party', hired: dayOf(g)};
+    g.heroes[nm] = {cls, traits: [r.pick(['brave', 'cautious', 'curious', 'loyal']), r.pick(['strong', 'lazy', 'cheerful', 'grumpy'])], acumen: .45, lv, xp: 0, perks: [], gear: starterKit(r, cls, lv), mood: 0, duty: 'party', hired: dayOf(g), came: {by: 'volunteer', at: g.clock || 0}};
     note(g, `With no ${cls} left, the Steward takes on ${nm}, a green volunteer from town.`);
   }
 }

@@ -13,6 +13,7 @@ import { hasPerk } from './houses.js';
 import { placeById } from './world.js';
 import { planTrip, legAt } from './travel.js';
 import { priceScale } from './town.js';
+import { baseFor } from './camps.js';
 
 export const COMPANY_MAX = 4;
 /* the Company's record on the guild; founders first, then the highest-level heroes */
@@ -41,10 +42,15 @@ function feed(g, text, o){ const R = g.realm; if (!R) return; R.feed.push(Object
 
 /* ------------------------------------------------------------------ places: the hall, Greywater, a site's camp */
 /* a stop that is not a dungeon: the hall, or a city, town or village (sim/world.js; Greywater is 'town') */
-export const isStop = p => p === 'hall' || !!placeById(p);
-export const placeName = p => p === 'hall' ? 'the hall' : p === 'town' ? TOWN.name : (placeById(p) || siteById(p) || {}).name || p;
-const placeNode = p => p === 'hall' || p === 'town' ? p : placeById(p) ? placeById(p).node : (siteById(p) || {node: 'hall'}).node;
-export const placePt = p => p === 'hall' ? [HALL.x, HALL.y] : p === 'town' ? [TOWN.x, TOWN.y] : placeById(p) ? (placeById(p).x != null ? [placeById(p).x, placeById(p).y] : NODES[placeNode(p)].slice()) : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
+export const isStop = p => p === 'hall' || !!placeById(p) || isCampId(p);
+/* a forward camp (sim/camps.js): camp:<place>, outside its city's gate on the road home */
+const isCampId = p => typeof p === 'string' && p.startsWith('camp:');
+/* where a forward camp stands: a little way out of its city on the side towards the hall */
+export function campPt(placeId){ const P = placeById(placeId); if (!P) return [HALL.x, HALL.y]; const c = P.x != null ? [P.x, P.y] : NODES[P.node].slice(), dx = HALL.x - c[0], dy = HALL.y - c[1], d = Math.hypot(dx, dy) || 1;
+  return [Math.round(c[0] + dx/d*30), Math.round(c[1] + dy/d*30)]; }
+export const placeName = p => p === 'hall' ? 'the hall' : p === 'town' ? TOWN.name : isCampId(p) ? `the forward camp outside ${placeName(p.slice(5))}` : (placeById(p) || siteById(p) || {}).name || p;
+const placeNode = p => isCampId(p) ? placeNode(p.slice(5)) : p === 'hall' || p === 'town' ? p : placeById(p) ? placeById(p).node : (siteById(p) || {node: 'hall'}).node;
+export const placePt = p => isCampId(p) ? campPt(p.slice(5)) : p === 'hall' ? [HALL.x, HALL.y] : p === 'town' ? [TOWN.x, TOWN.y] : placeById(p) ? (placeById(p).x != null ? [placeById(p).x, placeById(p).y] : NODES[placeNode(p)].slice()) : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
 /* the way from one place to another, in map pixels. With the guild given, it is planned over the roads, coach lines,
    rivers and sea lanes (sim/travel.js) and carries .hours, .fare and .legs; without, it is the walking road */
 export function pathBetween(a, b, g){
@@ -135,9 +141,12 @@ export function stewardNext(g, place){
     const hurt = C.members.filter(n => g.heroes[n] && injured(g, g.heroes[n])).length;
     const mood = C.members.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0) / Math.max(1, C.members.length);
     const runLen = {Push: 4, Balanced: 3, Protect: 2}[(g.charter || {}).care || 'Balanced'];
-    if (hurt >= 2) return {place: 'hall', why: 'two of the Company are hurt'};
+    // a forward camp nearer than the hall (sim/camps.js) is where the Company rests and mends; a proper rest for low
+    // spirits is the hall's
+    const base = baseFor(g, place), atBase = isCampId(place);
+    if (hurt >= 2) return atBase ? {place, wait: true, why: 'rests at the forward camp while the wounded mend'} : base ? {place: base, why: 'two of the Company are hurt, and the forward camp is nearer than the hall'} : {place: 'hall', why: 'two of the Company are hurt'};
     if (mood < -.35) return {place: 'hall', why: 'the Company needs a proper rest'};
-    if (C.since >= runLen) return {place: 'hall', why: 'it has been out a while'};
+    if (C.since >= runLen) return base ? {place: base, why: 'it has been out a while, and the forward camp is nearer than the hall'} : {place: 'hall', why: 'it has been out a while'};
   }
   const av = arcVisit(g, place); if (av) return av;      // a quest takes the Company somewhere (sim/arcs.js), as the Charter allows
   return {place: null};

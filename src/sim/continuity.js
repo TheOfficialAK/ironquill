@@ -10,7 +10,10 @@
    - gone-site: the Company bound for a dungeon that no longer exists;
    - company: more than four in the Company, or a member who does not exist;
    - dup-item: the same item in two places;
-   - numbers: gold, levels or XP that are not numbers or out of range.
+   - numbers: gold, levels or XP that are not numbers or out of range;
+   - arrival: a hero who joined without coming to the hall (a recruit who never travelled, a courier home too soon);
+   - courier: a courier who bought before reaching its town or delivered before it was home;
+   - camp: the Company resting at a forward camp that is not there, or a camp where a chapter house stands (iq-m5-035).
    It changes nothing (it only reads), so it can run in the game (window.__iq.continuity()) and in tools/continuity.mjs,
    which plays guilds for weeks and must report no breaks before a release. */
 import { HALL, SITES, siteById, along, DAY, HOUR, dayNo } from './realm.js';
@@ -19,6 +22,8 @@ import { partyAt } from './trip.js';
 import { squadAt } from './squads.js';
 import { injured } from './hall.js';
 import { SLOTS } from './items.js';
+import { isCamp, campStands, chapterAt, theCamp } from './camps.js';
+import { ledgerFaults } from './ledger.js';
 
 const SPEED = 320;                 // map px an hour: a little over the fastest ship (95 px/h x 3.2)
 
@@ -44,7 +49,7 @@ export function whereAll(g){
 /* a snapshot to compare against next time */
 const awayCo = g => { const T = g.realm && g.realm.trip; return !!(T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')); };
 const withCo = W => new Set(Object.entries(W).filter(([, w]) => w.with === 'company').map(([n]) => n));
-export const snapshot = g => { const where = whereAll(g); return {clock: g.clock || 0, where, away: awayCo(g), co: withCo(where)}; };
+export const snapshot = g => { const where = whereAll(g); return {clock: g.clock || 0, where, away: awayCo(g), co: withCo(where), heroes: new Set(Object.keys(g.heroes || {}))}; };
 
 /* the breaks in the story between the snapshot before (or null) and now: [{k, who, text}] */
 export function continuity(g, prev){
@@ -70,9 +75,26 @@ export function continuity(g, prev){
   for (const n of C.members) if (!g.heroes[n]) add('company', n, `${n} is in the Company but is not a hero of the guild`);
   if (T && T.phase === 'out' && T.kind === 'contract'){ const s = siteById(T.site); if (!s || s.gone) add('gone-site', null, `the Company is bound for ${T.site}, which is gone`); }
   if (g.life && g.life.place && T && T.phase === 'home' && T.place === g.life.place) for (const n of Object.keys(g.life.acts || {})) if (!(T.party || []).includes(n)) add('ghost', n, `${n} is doing things in ${g.life.place} without being there with the Company`);
+  // new heroes: every one came to the hall somehow, and a recruit from a town only after the journey (sim/couriers.js)
+  const CL = (g.realm && g.realm.couriers) || {list: [], log: []};
+  if (prev && prev.heroes) for (const n of Object.keys(g.heroes || {})){ if (prev.heroes.has(n)) continue; const h = g.heroes[n], c = h.came;
+    if (!c) add('arrival', n, `${n} joined the guild without coming to the hall`);
+    else if (c.by === 'courier' || c.by === 'walk'){ const q = CL.list.find(z => z.id === c.id) || CL.log.find(z => z.id === c.id);
+      if (!q) add('arrival', n, `${n} came by ${c.by} from ${c.from}, but there was no such journey`);
+      else if (q.end != null && (q.doneAt || g.clock) < q.end - 1) add('arrival', n, `${n} reached the hall from ${c.from} before the journey was over`); } }
+  for (const q of CL.list){
+    if (q.kind === 'courier' && q.shopped != null && q.shopped < q.arrive - 1) add('courier', null, `a courier bought in ${q.place} before it got there`);
+    if (q.state === 'done' && q.doneAt < q.end - 1) add('courier', null, `a ${q.kind} from ${q.place} delivered before it reached the hall`);
+    if (q.state !== 'done' && q.end != null && ((g.realm.lastHour || 0) - 1)*HOUR > q.end) add('courier', null, `a ${q.kind} from ${q.place} is overdue at the hall and never arrives`); }
+  // the forward camp: the Company rests in one only when it is there; never one where a chapter house stands
+  if (T && T.phase === 'home' && isCamp(T.place) && !campStands(g, T.place) && (g.clock || 0) < (T.readyAt || 0)) add('camp', null, `the Company rests at ${T.place}, which is not standing`);
+  { const C = theCamp(g); if (C && chapterAt(g, C.place)) add('camp', null, `a forward camp stands where the guild's chapter house is (${C.place})`); }
+  for (const f of ledgerFaults(g)) add('ledger', null, f);
   // items: each uid once, in the stash or worn
   const seen = new Map(), mark = (it, where) => { if (!it || !it.uid) return; if (seen.has(it.uid)) add('dup-item', null, `${it.name} (${it.uid}) is both ${seen.get(it.uid)} and ${where}`); else seen.set(it.uid, where); };
   for (const it of g.stash || []) mark(it, 'in the stash');
+  { const C = theCamp(g); if (C) for (const it of C.stash || []) mark(it, 'in the forward camp\'s stash'); }
+  for (const q of CL.list) if (q.state !== 'done') for (const it of (q.cargo && q.cargo.items) || []) mark(it, `with the ${q.kind} from ${q.place}`);
   for (const [n, h] of Object.entries(g.heroes || {})) for (const s of SLOTS) mark((h.gear || {})[s], `worn by ${n}`);
   return out;
 }
