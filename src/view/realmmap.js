@@ -18,7 +18,7 @@ import { rivalAt } from '../sim/rivals.js';
 import { rng } from '../sim/rng.js';
 import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES } from '../sim/world.js';
 import { HOUSES } from '../sim/houses.js';
-import { realmWoods, styleOf, REALM_ROOF, REALM_WALL } from '../world/rules.js';
+import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, riverHalf, coastLine, realmRivers } from '../world/rules.js';
 import { TOWNS } from '../world/towns.js';
 import { hallStage } from '../sim/hallgrid.js';
 import { theCamp } from '../sim/camps.js';
@@ -85,15 +85,13 @@ const vm = pts => pts.map(([x, y]) => [x + VX, y + VY]);
 /* the Grey rises in the Frostspine, runs past Hrimgard, down through Vellmarch past Greywater to the south sea; the
    Highwater runs from the Cinder Reach past Highmoor to the sea at Saltmere; the Gloam drains the Heartland lake south
    through the fen past Reedmarsh */
-const coastAt = y => { for (let i = 1; i < COAST.length; i++){ const [x1, y1] = COAST[i - 1], [x2, y2] = COAST[i]; if (y <= y2 || i === COAST.length - 1){ const t = Math.max(0, Math.min(1, (y - y1)/(y2 - y1))); return x1 + (x2 - x1)*t; } } return COAST[0][0]; };
-/* the rivers from the world (source to mouth), widening as they go; one that ends short of the sea runs on into it */
-const RIVER_W = {'the Grey': [3, 5], 'the Sallow': [3.4, 8]};
-const RIVERS = WORLD_RIVERS.map(rv => { const [w0, w1] = RIVER_W[rv.name] || [3, 5], pts = rv.pts.map(p => p.slice()), [lx, ly] = pts[pts.length - 1];
-  if (ly < MAP_H - 4 && lx > coastAt(ly) - 400 && lx < coastAt(ly) + 40) pts.push([coastAt(ly + 10) + 70, ly + 10]);
-  return {name: rv.name, landings: rv.landings, pts, w0, w1, w: w1}; });
+const coastAt = coastLine(COAST);
+/* the rivers from the world (source to mouth), widening as they go (their widths are the realism engine's, src/world/rules.js
+   REALM_SCALE, 30 Oct: broad enough for the boats on them); one that ends short of the sea runs on into it */
+const RIVERS = realmRivers(WORLD_RIVERS, coastAt, MAP_H);
 /* a point pushed out to sea, for ships whose lane runs inland of the coast drawn here */
 const seaward = (x, y) => [Math.max(x, coastAt(y) + 60), y];
-const riverW = (rv, i) => rv.w0 + (rv.w1 - rv.w0)*i/Math.max(1, rv.pts.length - 2);
+const riverW = (rv, i) => riverHalf(rv.name, i, rv.pts.length);
 
 /* the ground kind at a map point, from the regions (each reaches out from its centre), with Vellmarch keeping its own
    layout (peaks to the north, ash fields, the western fen, hills, woods, farmland) */
@@ -135,8 +133,11 @@ const STYLE = {
   vellmarch: {wall: 'timber', roofs: ['red', 'brown', 'straw', 'slate']}, heartland: {wall: 'white', roofs: ['red', 'red', 'brown', 'slate']},
   gloamfen: {wall: 'wood', roofs: ['straw', 'green', 'straw']}, cinder: {wall: 'dark', roofs: ['dark', 'slate', 'dark']}, frostspine: {wall: 'stone', roofs: ['turf', 'turf', 'slate']}
 };
+/* a town's houses rise to the realism engine's heights (30 Oct: a person on the map stands lower than any house's ridge) */
+const HW = REALM_SCALE.house.wall, HR = REALM_SCALE.house.roof;
 const SIZE = {capital: 150, port: 120, mining: 110, hold: 82, stilt: 86, town: 58, village: 34};
 const segDist = (x, y, x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - x1)*dx + (y - y1)*dy)/l2)); return Math.hypot(x - x1 - t*dx, y - y1 - t*dy); };
+const RD = REALM_SCALE.road.half;      // a road's half width (the realism engine's, 30 Oct: a cart and a coach fit it)
 function layoutPlaces(seed, biome, keep = []){
   const out = {structs: [], pave: [], zones: [], windows: [], smoke: [], mills: [], ships: [], hits: [], lights: []};
   const add = (x, y, s, depth) => out.structs.push({x, y, s, d: depth == null ? x + y : depth});
@@ -175,7 +176,7 @@ function layoutPlaces(seed, biome, keep = []){
       if (has('castle') !== false){ const [kx, ky] = spot(cx - R*.42 - 10, cy - R*.42 - 10, 44, 44).map(v => v + 10), kp = A.keep(26, 40, 'stone', 3); foot.push([kx - 10, ky - 10, 44, 44]); add(kx, ky, kp, kx + ky + 52); }
       if (has('temple') !== false){ const ch = A.church(5, 'stone'), [chx, chy] = spot(cx + R*.2, cy - R*.45, 24, 14); foot.push([chx, chy, 24, 14]); add(chx, chy, ch, chx + chy + 30); }
       if (has('arena') !== false){ const ar = A.arena(30), [arx, ary] = spot(cx + R*.38, cy + R*.12, 60, 60); foot.push([arx, ary, 60, 60]); add(arx + 30, ary + 30, ar, arx + ary + 60); }
-      for (let k = 0; k < (TS ? TS.manors + 1 : 4); k++){ const mx = cx - R*.62 + k*14, my = cy - R*.05 - k*8; if (free(mx, my, 16, 12, 3)){ building(mx, my, 16, 12, 9, 6, {wall: 'stone', roof: 'slate', chimney: true}, k + 40); made++; } }
+      for (let k = 0; k < (TS ? TS.manors + 1 : 4); k++){ const mx = cx - R*.62 + k*14, my = cy - R*.05 - k*8; if (free(mx, my, 16, 12, 3)){ building(mx, my, 16, 12, 10, 7, {wall: 'stone', roof: 'slate', chimney: true}, k + 40); made++; } }
     }
     if (pl.kind === 'hold' && has('castle') !== false){ const kp = A.keep(20, 32, 'stone', 7), [hx, hy] = spot(cx - R*.3 - 8, cy - R*.3 - 8, 36, 36); foot.push([hx, hy, 36, 36]); add(hx + 8, hy + 8, kp, hx + hy + 16 + 40); }
     if (pl.kind === 'mining'){ if (has('castle') !== false){ const kp = A.keep(16, 26, 'dark', 9), [mkx, mky] = spot(cx - R*.35 - 8, cy - R*.35 - 8, 30, 30); foot.push([mkx, mky, 30, 30]); add(mkx + 8, mky + 8, kp, mkx + mky + 16 + 32); }
@@ -183,14 +184,14 @@ function layoutPlaces(seed, biome, keep = []){
     if ((pl.kind === 'town' || pl.kind === 'stilt' || pl.kind === 'port') && has('temple') !== false){ const chx = cx + sq + 6, chy = cy - sq - 18; if (free(chx, chy, 20, 12, 2)){ foot.push([chx, chy, 20, 12]); add(chx, chy, A.church(pl.id.length, pl.kind === 'port' ? 'white' : 'stone'), chx + chy + 32); } }
     if (pl.kind === 'port' && has('docks') !== false){ // docks: piers out into the sea, ships alongside, a lighthouse on the point
       const shore = coastAt(cy) + 8; for (let k = 0; k < 4; k++){ const py = cy - 40 + k*26, px0 = coastAt(py) - 18; const s = [px0, py, px0 + 70, py, 3.5]; out.pave.push({k: 'boards', seg: s, over: true});
-        out.ships.push({x: px0 + 46 + k*5, y: py + 9, s: A.ship(k, k % 2 === 0), ph: k*1.7}); }
+        out.ships.push({x: px0 + 46 + k*5, y: py + 9, s: A.vessel(k % 2 === 0 ? 'carrack' : 'cog', k, k % 2 ? 0 : 8), ph: k*1.7}); }      // moored along the pier, at the realism engine's size
       const lx = shore + 10, ly = cy + 70; add(lx, ly, A.tower(7, 34, 'white', 2), lx + ly + 10); out.lights.push([IX(lx, ly) + 3, IY(lx, ly) - 34]);
-      for (let k = 0; k < 4; k++){ const wx0 = shore - 70, wy0 = cy - 50 + k*24; if (free(wx0, wy0, 22, 10, 2)) building(wx0, wy0, 22, 10, 8, 5, {wall: 'wood', roof: 'slate'}, k + 70); } }
+      for (let k = 0; k < 4; k++){ const wx0 = shore - 70, wy0 = cy - 50 + k*24; if (free(wx0, wy0, 22, 10, 2)) building(wx0, wy0, 22, 10, 9, 6, {wall: 'wood', roof: 'slate'}, k + 70); } }
     if (pl.kind === 'village' || pl.kind === 'town' || has('windmill')){ // a mill on the edge (where the town has one), and an inn by the green
       const near = RIVERS.some(rv => rv.pts.some(([x, y]) => Math.hypot(x - cx, y - cy) < R*1.3)), wantMill = TS ? TS.windmill : !near;
       for (let t = 0; t < 8 && wantMill; t++){ const a = r()*Math.PI*2, mx = cx + Math.cos(a)*R*.9, my = cy + Math.sin(a)*R*.9;
         if (free(mx, my, 6, 6, 3)){ foot.push([mx, my, 6, 6]); const m = A.windmill(pl.id.length); add(mx, my, m, mx + my + 12); out.mills.push({x: IX(mx, my) + 3, y: IY(mx, my) - 16 - 3, ph: r()*6}); break; } }
-      const ix0 = cx - sq - 18, iy0 = cy + 2; if ((pl.kind === 'village' || pl.kind === 'town') && has('inn') !== false && free(ix0, iy0, 15, 10, 2)){ building(ix0, iy0, 15, 10, 8, 6, {wall: style.wall, roof: 'brown', chimney: true, timber: true, snow}, 99); made++; } }
+      const ix0 = cx - sq - 18, iy0 = cy + 2; if ((pl.kind === 'village' || pl.kind === 'town') && has('inn') !== false && free(ix0, iy0, 15, 10, 2)){ building(ix0, iy0, 15, 10, 9, 6, {wall: style.wall, roof: 'brown', chimney: true, timber: true, snow}, 99); made++; } }
     // the square's centrepiece, as the town has it: a well, a fountain, a market cross
     { const ce = TS ? TS.centre : pl.kind === 'village' || pl.kind === 'town' ? 'well' : null; if (ce && biome(cx + 2, cy + 2) !== 'water') out.structs.push({x: cx + 2, y: cy + 2, s: ce === 'well' ? A.well() : /fountain/.test(ce) ? A.fountain(ce === 'fountain_grand') : A.marketCross(), d: cx + cy + 4}); }
     // stalls in the square of the bigger places
@@ -201,9 +202,9 @@ function layoutPlaces(seed, biome, keep = []){
     for (const [x1, y1, x2, y2] of streets){ const L = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1)/L, ny = (x2 - x1)/L;
       for (let t = sq + 4; t < L - 4 && made < want; t += 11 + r()*4) for (const side of [-1, 1]){ const w = 8 + Math.floor(r()*6), d = 7 + Math.floor(r()*5), off = sw + 2 + Math.max(w, d)*.55;
         const hx = x1 + (x2 - x1)*t/L + nx*side*off - w/2, hy = y1 + (y2 - y1)*t/L + ny*side*off - d/2; if (Math.hypot(hx - cx, hy - cy) > R) continue;
-        if (free(hx, hy, w, d, 1.5)){ building(hx, hy, w, d, 5 + Math.floor(r()*3), 3 + Math.floor(r()*3), rs(), made++); } } }
+        if (free(hx, hy, w, d, 1.5)){ building(hx, hy, w, d, HW[0] + Math.floor(r()*3), HR[0] + Math.floor(r()*3), rs(), made++); } } }
     for (let k = 0; k < want*6 && made < want; k++){ const a = r()*Math.PI*2, d0 = R*Math.sqrt(r())*.92, w = 8 + Math.floor(r()*7), d = 7 + Math.floor(r()*6), hx = cx + Math.cos(a)*d0 - w/2, hy = cy + Math.sin(a)*d0 - d/2;
-      if (free(hx, hy, w, d, pl.kind === 'village' ? 4 : 1.5)) building(hx, hy, w, d, 5 + Math.floor(r()*3), 3 + Math.floor(r()*3), rs(), made++); }
+      if (free(hx, hy, w, d, pl.kind === 'village' ? 4 : 1.5)) building(hx, hy, w, d, HW[0] + Math.floor(r()*3), HR[0] + Math.floor(r()*3), rs(), made++); }
     // walls with towers round the capital and the hold; the mining town walls only its uphill side
     const wallR = has('walls') === false ? 0 : pl.kind === 'capital' ? R*1.0 : pl.kind === 'hold' ? R*.95 : pl.kind === 'mining' ? R*.98 : pl.kind === 'port' && has('walls') ? R*.98 : 0;
     if (wallR){ const n = pl.kind === 'capital' ? 14 : 9, vs = []; for (let i = 0; i < n; i++){ const a = i/n*Math.PI*2; vs.push([cx + Math.cos(a)*wallR, cy + Math.sin(a)*wallR*.95]); }
@@ -260,7 +261,7 @@ class World {
         if (!best) continue; marks.push({id, i: best.i, t: best.t, x: best.px, y: best.py});
         // which bank: the node's side, or the left bank when the node sits in the stream
         const L = Math.hypot(best.dx, best.dy) || 1; let nx = -best.dy/L, ny = best.dx/L; if (best.d > 2 && (nd[0] - best.px)*nx + (nd[1] - best.py)*ny < 0){ nx = -nx; ny = -ny; }
-        const ux = Math.abs(nx) > Math.abs(ny) ? -Math.sign(nx) : 0, uy = ux ? 0 : -Math.sign(ny), len = Math.round(best.w*1.1 + 9), bx = best.px - ux*(best.w + 2), by = best.py - uy*(best.w + 2);
+        const ux = Math.abs(nx) > Math.abs(ny) ? -Math.sign(nx) : 0, uy = ux ? 0 : -Math.sign(ny), len = Math.round(best.w*.7 + 4), bx = best.px - ux*(best.w + 2), by = best.py - uy*(best.w + 2);      // out into the stream, never across it (30 Oct)
         this.landings.push({x: bx, y: by, ux, uy, len, id}); }
       // the stretches a riverboat plies: between each pair of landings in turn, along the river's own line
       marks.sort((a, b) => a.i + a.t - b.i - b.t);
@@ -275,7 +276,7 @@ class World {
       const t = ((e - a)*(h - f) - (f - b)*(g2 - e))/den, u = ((e - a)*(d - b) - (f - b)*(c - a))/den; if (t < 0 || t > 1 || u < 0 || u > 1) continue;
       const x = a + (c - a)*t, y = b + (d - b)*t, horiz = Math.abs(c - a) > Math.abs(d - b);
       if (this.bridges.some(q => Math.hypot(q.x - x, q.y - y) < 14) || this.ferries.some(q => Math.hypot(q.x - x, q.y - y) < 30)) continue;
-      if (!street && w >= 6.5){ const L = Math.hypot(c - a, d - b) || 1; this.ferries.push({x, y, ux: (c - a)/L, uy: (d - b)/L, w, ph: (x*7 + y) % 6}); }
+      if (!street && w >= REALM_SCALE.ferryAt){ const L = Math.hypot(c - a, d - b) || 1; this.ferries.push({x, y, ux: (c - a)/L, uy: (d - b)/L, w, ph: (x*7 + y) % 6}); }
       else this.bridges.push({x, y, horiz, len: Math.round(w*2 + 8)}); }
     // the hedged fields of the farmland
     this.FS = 40;
@@ -354,9 +355,9 @@ class World {
       if (pv === 'green'){ put(i4, RGB.grass[3 - (k3 > 2 ? 1 : 0)]); continue; }
       // roads: a packed track with two ruts and a worn edge; cobbled near a place
       let od = 99; if (dAt(roadG, x, y) < 9) for (const [x1, y1, x2, y2, bb] of rd2){ if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; const dd = segDist(x, y, x1, y1, x2, y2); if (dd < od) od = dd; }
-      if (od < 2.6){ let inTown = false; for (const z of townZ) if (Math.hypot(x - z.x, y - z.y) < z.r*.7) inTown = true;
+      if (od < RD){ let inTown = false; for (const z of townZ) if (Math.hypot(x - z.x, y - z.y) < z.r*.7) inTown = true;
         if (inTown){ put(i4, RGB.cobble[(Math.floor(x/2.5) + Math.floor(y/2.5)) % 3 + 1]); continue; }
-        put(i4, RGB.road[od > 2 ? 0 : (od > .7 && od < 1.4) ? 1 : k3 > 2 ? 3 : 2]); continue; }
+        put(i4, RGB.road[od > RD - .6 ? 0 : (od > 1 && od < 1.7) ? 1 : k3 > 2 ? 3 : 2]); continue; }
       // the ground itself
       let col;
       if (kind === 'farm'){ const f = this.field(x, y);
@@ -480,7 +481,7 @@ class World {
     for (const s of PL.structs) if (s.x >= X0 && s.x < X0 + CH && s.y >= Y0 && s.y < Y0 + CH) items.push(s);
     for (const b of this.bridges) if (b.x >= X0 && b.x < X0 + CH && b.y >= Y0 && b.y < Y0 + CH) items.push({x: b.x, y: b.y, s: A.bridge(b.len, !b.horiz), d: b.x + b.y - 4, noShadow: true});
     for (const L of this.landings) if (L.x >= X0 && L.x < X0 + CH && L.y >= Y0 && L.y < Y0 + CH){ items.push({x: L.x, y: L.y, s: A.jetty(L.len, L.ux, L.uy), d: L.x + L.y + (L.ux + L.uy)*L.len/2, noShadow: true});
-      const bx = L.x + L.ux*L.len*.6 - L.uy*5, by = L.y + L.uy*L.len*.6 + L.ux*5; items.push({x: bx, y: by, s: A.boat(L.len), d: bx + by, noShadow: true}); }
+      const bt = Math.max(4.6, L.len*.6), bx = L.x + L.ux*bt - L.uy*5, by = L.y + L.uy*bt + L.ux*5; /* the rowing boat alongside, afloat (police: rowInRiver) */ items.push({x: bx, y: by, s: A.vessel('rowboat', L.len, A.headOf(L.ux, L.uy)), d: bx + by, noShadow: true}); }
     items.sort((p, q) => p.d - q.d);
     // every tree, rock, house and mountain casts a shadow on the ground, down and to the right, before anything stands on it
     for (const it of items){ if (it.noShadow) continue; const s = it.s, sh = shadowOf(s); if (!sh) continue; sg.globalAlpha = sh.a; sg.drawImage(sh.c, Math.round(IX(it.x, it.y) - ox - s.ax + sh.dx), Math.round(IY(it.x, it.y) - oy - s.ay + sh.dy)); }
@@ -500,7 +501,7 @@ class World {
 
 /* ---------------------------------------------------------------- the sites, drawn live so they can change */
 const KIND = {farm: 'barrow', wood: 'barrow', marsh: 'crypt', hills: 'tower', ash: 'crypt', peaks: 'gate'};
-const siteKind = s => s.dyn === 'lair' ? 'barrow' : s.dyn === 'ruin' ? 'abbey' : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
+const siteKind = s => s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
 /* ---------------------------------------------------------------- the people on the map
    Everyone on the roads is a small baked sprite from realmart.js (by look, pose, facing and walk frame), stood on a soft
    shadow, walking in file along the way they go: side on when the road runs across the screen (mirrored for the left),
@@ -659,16 +660,25 @@ export class RealmMap {
     { const v = (R.dyn && R.dyn.v) || 0; if (Wd.dynV !== v){ const spots = [...PLACES.filter(p => p.dyn), ...SITES.filter(q => q.dyn)].filter(q => Number.isFinite(q.x)).map(q => [q.x, q.y]).concat(Wd.dynSpots || []);
         for (const [qx, qy] of spots) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++){ const k = Math.floor((qx + di*50)/CH) + ',' + Math.floor((qy + dj*50)/CH); if (Wd.chunks.delete(k)) Wd.order = Wd.order.filter(z => z !== k); }
         Wd.dynSpots = spots.slice(0, 40); Wd.dynV = v; } }
-    const QP = {};      // where the quest marks go (sim/arcs.js)
-    for (const s of SITES){ if (s.gone) continue; const st = R.sites[s.id], [x, y] = S(s.x, s.y); if (x < -60 || x > vw + 60 || y < -80 || y > vh + 40) continue;
+    const QP = {}, siteLamps = [];      // where the quest marks go (sim/arcs.js); the sites' torches, for the night
+    for (const s of SITES){ if (s.gone) continue; const st = R.sites[s.id], [x, y] = S(s.x, s.y); if (x < -70 || x > vw + 70 || y < -50 || y > vh + 100) continue;
       if (!st){ if (!this.fog) this.fog = makeFog(); c.globalAlpha = .9; c.drawImage(this.fog, x - 80, y - 60, 160, 80); c.globalAlpha = 1; continue; }
-      const sp = A.siteSprite(siteKind(s), st.state === 'rumour', s.id.length); castOn(c, sp, x, y); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
-      const why = blocked(g, s), here = T && T.site === s.id && T.phase !== 'home';
-      if (st.state === 'charted' && st.clears){ c.fillStyle = P.out; c.fillRect(x + 9, y - 22, 1, 14); c.fillStyle = '#1e2a5a'; c.fillRect(x + 10, y - 22, 6, 4); c.fillStyle = '#e8b04a'; c.fillRect(x + 10, y - 19, 6, 1); if (Math.sin(t*4 + s.x) > 0) c.fillRect(x + 15, y - 21, 1, 2); }
-      if (st.grown && Math.sin(t*3) > -.2) glow(c, x, y - 6, 18, '230,70,50', .25 + .1*Math.sin(t*3));
-      if (here && T.phase === 'delve') glow(c, x, y - 6, 22, '255,200,90', .35 + .15*Math.sin(t*5));
-      this.labels.push({x, y: y + 6, text: st.state === 'rumour' ? 'Rumoured site' : s.name, grade: s.grade, lv: siteLevel(g, s), why, rumour: st.state === 'rumour', here, deathmark: s.grade >= 3, grown: st.grown});
-      this.hits.push({id: s.id, x: x - 18, y: y - 30, w: 36, h: 40}); QP[s.id] = [x, y - 34]; }
+      // the site as a small scene of its own (30 Oct): its kind, its grade's dread, calm once cleared (and not grown back),
+      // dim while only rumoured; its pieces cast their own shadows, so only the soft light is added here
+      const sp = A.siteSprite(siteKind(s), st.state === 'rumour', strHash(s.id) % 7, {grade: s.grade, cleared: !!st.clears && !st.grown, terrain: s.terrain}); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
+      // its torches and braziers flicker, a tower's glow and a dread place's red light breathe
+      for (const [lx, ly, r, rgb, k] of sp.lights){ const X = x + lx, Y = y + ly, f = Math.sin(t*13 + lx*3 + s.x) + Math.sin(t*7.3 + ly);
+        if (k === 'torch'){ c.fillStyle = f > .4 ? '#ffe08a' : '#ffb040'; c.fillRect(X, Y - 2, 1, 2); c.fillStyle = f > -.6 ? '#ff7a2a' : '#c8501a'; c.fillRect(X, Y, 1, 1); if (f > 1) c.fillRect(X + (f > 1.5 ? 1 : -1), Y - 1, 1, 1);
+          glow(c, X, Y - 1, r, rgb, (night || dusk ? .5 : .2) + f*.03); if (night || dusk) siteLamps.push([X, Y - 1, 0]); }
+        else glow(c, X, Y, r, rgb, (night ? .42 : .26) + .1*Math.sin(t*2 + lx)); }
+      const why = blocked(g, s), here = T && T.site === s.id && T.phase !== 'home', fx = x + sp.flag[0], fy = y + sp.flag[1];
+      if (st.state === 'charted' && st.clears){ c.fillStyle = P.out; c.fillRect(fx, fy - 14, 1, 14); c.fillStyle = '#1e2a5a'; c.fillRect(fx + 1, fy - 14, 6, 4); c.fillStyle = '#e8b04a'; c.fillRect(fx + 1, fy - 11, 6, 1); if (Math.sin(t*4 + s.x) > 0) c.fillRect(fx + 6, fy - 13, 1, 2); }
+      const mid = y + sp.box[1] + Math.round(sp.box[3]*.6);
+      if (st.grown && Math.sin(t*3) > -.2) glow(c, x, mid, 24, '230,70,50', .25 + .1*Math.sin(t*3));
+      if (here && T.phase === 'delve') glow(c, x, mid, 28, '255,200,90', .35 + .15*Math.sin(t*5));
+      this.labels.push({x, y: y + sp.label, text: st.state === 'rumour' ? 'Rumoured site' : s.name, grade: s.grade, lv: siteLevel(g, s), why, rumour: st.state === 'rumour', here, deathmark: s.grade >= 3, grown: st.grown});
+      const bw = Math.max(36, sp.box[2]), bh = Math.max(40, sp.box[3]); this.hits.push({id: s.id, x: x + sp.box[0] + Math.round((sp.box[2] - bw)/2), y: y + sp.box[1] + sp.box[3] - bh + 8, w: bw, h: bh});
+      QP[s.id] = [x, y + sp.top - 2]; }
     // the guild's seat (iq-m5-036): the old seat in ruins, the hall restored, the grounds, the seat of the guild (hallStage),
     // its banners flying from the hall restored on
     { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.hallSeat(hallStage(g), ri, Math.floor(t*9) % 3); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay);
@@ -688,11 +698,11 @@ export class RealmMap {
             if (dry(mx, my) && !fx.taken.some(([tx, ty]) => Math.abs(tx - ex) < 7 && Math.abs(ty - ey) < 4)) hit = [ex, ey]; if (rr === 0) break; } if (hit){ best = hit; break; } }
         fx.taken.push(best); fx.at.set(key, best); return best; };
       const put = (sp, dx0, dy0) => { const [dx, dy] = spotFor(dx0, dy0); castOn(c, sp, x + dx, y + dy); c.drawImage(litOf(sp).c, x + dx - sp.ax, y + dy - sp.ay); };
-      if (pl.kind === 'village'){ const hs = [[-14, -6], [6, -10], [-4, 4], [14, 2], [-18, 8]]; for (const [dx, dy] of hs) put(A.house(9, 8, 5, 4, {wall: pl.region === 'cinder' ? 'dark' : pl.region === 'gloamfen' ? 'wood' : 'timber', roof: ['straw', 'brown', 'red'][(v + dx) & 1 ? 0 : 1], chimney: true, snow: pl.region === 'frostspine'}, v + dx), dx, dy); put(A.well(), 2, 10); }
+      if (pl.kind === 'village'){ const hs = [[-14, -6], [6, -10], [-4, 4], [14, 2], [-18, 8]]; for (const [dx, dy] of hs) put(A.house(9, 8, HW[0], HR[0] + 1, {wall: pl.region === 'cinder' ? 'dark' : pl.region === 'gloamfen' ? 'wood' : 'timber', roof: ['straw', 'brown', 'red'][(v + dx) & 1 ? 0 : 1], chimney: true, snow: pl.region === 'frostspine'}, v + dx), dx, dy); put(A.well(), 2, 10); }
       else if (pl.kind === 'fair'){ for (let k = 0; k < 5; k++){ const a = k/5*Math.PI*2; put(A.stall(v + k), Math.round(Math.cos(a)*16), Math.round(Math.sin(a)*8)); }
         for (const [dx, dy] of [[-22, -6], [22, -4]]){ put(A.tent(v + dx), dx, dy); c.fillStyle = P.out; c.fillRect(x + dx, y + dy - 18, 1, 9); c.fillStyle = Math.sin(this.t*5 + dx) > 0 ? '#e8b04a' : '#c03a2a'; c.fillRect(x + dx + 1, y + dy - 18, 4, 2); } }
       else { const ring = [[-12, -6], [10, -8], [14, 6], [-10, 8], [0, -12]]; ring.forEach(([dx, dy], k) => put(A.tent(v + k), dx, dy));
-        if (pl.dyn === 'caravan'){ put(A.coach(v % 3), -2, 2); }
+        if (pl.dyn === 'caravan'){ put(A.coach(v % 3, 0, false, 1), -2, 2); }
         else if (pl.house && HOUSES[pl.house]){ const [c1, c2] = HOUSES[pl.house].cols; c.fillStyle = P.out; c.fillRect(x, y - 24, 1, 20); c.fillStyle = c1; c.fillRect(x + 1, y - 24, 7, 5); c.fillStyle = c2; c.fillRect(x + 3, y - 23, 3, 2); }
         const fx = x + 2, fy = y + 2; c.fillStyle = Math.sin(this.t*12 + v) > 0 ? '#ffb040' : '#ff7a2a'; c.fillRect(fx - 1, fy - 2, 3, 2); glow(c, fx, fy - 2, 10, '255,170,80', night ? .5 : .25); }
       this.labels.push({x, y: y + 16, text: pl.name.toUpperCase(), town: true}); this.hits.push({id: pl.id, x: x - 28, y: y - 26, w: 56, h: 40});
@@ -718,7 +728,7 @@ export class RealmMap {
       this.hits.unshift({id: 'quest:' + q.arc, place: q.id, x: X - 9, y: Y - 14, w: 18, h: 18}); }      // tap a quest mark: the quest, and the Company sent there (hud.js placeSheet)
     TRACK = [];
     // the shepherds' flocks on the pasture, then the traffic on the roads
-    const lit = night || dusk, W1 = weatherAt(g), rainy = W1.k === 'rain' || W1.k === 'storm', lamps = this.lamps; lamps.length = 0;
+    const lit = night || dusk, W1 = weatherAt(g), rainy = W1.k === 'rain' || W1.k === 'storm', lamps = this.lamps; lamps.length = 0; lamps.push(...siteLamps);
     for (const F of this.flocks){ const [fx, fy] = S(F.x, F.y); if (fx < -40 || fx > vw + 40 || fy < -30 || fy > vh + 30) continue; const list = [];
       for (const q of F.sheep){ const [x, y] = S(F.x + q.ox, F.y + q.oy); list.push({y, d: () => putSprite(c, A.sheep(q.v, q.mv > 0 ? 2 + (Math.floor(t*8 + q.ph) & 1) : Math.sin(t*.6 + q.ph) > .2 ? 1 : 0), x, y, q.vx - q.vy < 0, 0)}); }
       { const [x, y] = S(F.x - 16, F.y + 10); list.push({y, d: () => putPerson(c, `shepherd|||${F.v}`, x, y, 1, 0, t, 0, {rain: rainy}, null, true)}); }
@@ -737,7 +747,7 @@ export class RealmMap {
       else putSprite(c, A.horse(o.q.id, o.at.mode === 'camp' ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${o.q.id % 6}`), x, y, fl, 11);
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${o.q.kind === 'walk' ? 'RECRUIT' : o.q.kind === 'messenger' ? 'MESSENGER' : 'COURIER'}`, col: A.GUILD[1]}); }
     for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
-      if (k === 'coach'){ const sp = A.coach(v % 6, fr), jig = Math.sin(t*14 + v) > .6 ? 1 : 0; c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x - 12, y, 24, 2); putSprite(c, sp, x, y - jig, fl, 0); if (lit) lamps.push([x + (fl ? -2 : 1), y - 14, 0]); continue; }
+      if (k === 'coach'){ const sp = A.coach(v % 6, fr, false, A.wagonDir(dx, dy)), jig = Math.sin(t*14 + v) > .6 ? 1 : 0; putSprite(c, A.shadow(22), x, y + 2, false, 0); putSprite(c, sp, x, y - jig, false, 0); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1] - jig, 0]); continue; }
       if (k === 'cart'){ const sp = A.wagon(v % 6, A.wagonDir(dx, dy), fr, lit); putSprite(c, A.shadow(20), x, y + 2, false, 0); c.drawImage(sp.c, x - sp.ax, y - sp.ay); TRACK.push({x: x - sp.ax, y: y - sp.ay, w: sp.c.width, h: sp.c.height, fy: y}); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); continue; }
       if (k === 'rider'){ putSprite(c, A.horse(v, fr, `scout|${cv.col[0]}|${cv.col[1]}|${v}`), x, y, fl, 11); continue; }
       const items = [], hood = rainy ? {rain: true} : null;
@@ -750,17 +760,17 @@ export class RealmMap {
       drawFile(c, S, cv.pts, cv.f, cv.L, items, t, cv.ph, lit ? lamps : null, 7); }
     // riverboats and their wakes, the ferries on their ropes, ships under sail along the coast
     for (const b of this.boats){ const [wx, wy, ddx, ddy] = along(b.pts, b.f), L = Math.hypot(ddx, ddy) || 1, px2 = wx - ddy/L*b.side, py2 = wy + ddx/L*b.side, [x, y] = S(px2, py2); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 10) continue;
-      const sp = IX(ddx, ddy) < 0 ? A.flip(A.riverboat(b.v)) : A.riverboat(b.v), bob = Math.round(Math.sin(t*2 + b.v)*.6);
+      const sp = A.vessel('riverboat', b.v, A.headOf(ddx, ddy)), bob = Math.round(Math.sin(t*2 + b.v)*.6);
       if (b.wait <= 0){ c.fillStyle = 'rgba(220,235,245,.5)'; const [wx2, wy2] = S(px2 - ddx/L*10, py2 - ddy/L*10); c.fillRect(wx2 - 2, wy2, 4, 1); c.fillRect(wx2 - 4, wy2 + 1, 2, 1); c.fillRect(wx2 + 2, wy2 + 1, 2, 1); }
       c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); }
     for (const fe of this.world.ferries){ const k = fe.w + 4, [ax0, ay0] = S(fe.x - fe.ux*k, fe.y - fe.uy*k), [bx0, by0] = S(fe.x + fe.ux*k, fe.y + fe.uy*k); if (Math.max(ax0, bx0) < -20 || Math.min(ax0, bx0) > vw + 20 || Math.max(ay0, by0) < -20 || Math.min(ay0, by0) > vh + 20) continue;
       c.fillStyle = '#4a3a2a'; const n = Math.max(1, Math.round(Math.hypot(bx0 - ax0, by0 - ay0))); for (let i = 0; i <= n; i += 2) c.fillRect(Math.round(ax0 + (bx0 - ax0)*i/n), Math.round(ay0 + (by0 - ay0)*i/n) - 3, 1, 1);
       c.fillStyle = P.out; c.fillRect(ax0, ay0 - 5, 2, 6); c.fillRect(bx0, by0 - 5, 2, 6); c.fillStyle = '#7a5a3a'; c.fillRect(ax0, ay0 - 5, 1, 5); c.fillRect(bx0, by0 - 5, 1, 5);
-      const q = (Math.sin(t*.25 + fe.ph) + 1)/2, ff = .15 + q*.7, rf = A.raft(1), [rx, ry] = S(fe.x + fe.ux*k*(ff*2 - 1)*.8, fe.y + fe.uy*k*(ff*2 - 1)*.8); c.drawImage(rf.c, rx - rf.ax, ry - rf.ay);
-      c.fillStyle = '#8a6a3a'; c.fillRect(rx + 2, ry - 6, 3, 2); c.fillStyle = '#a88a52'; c.fillRect(rx + 2, ry - 6, 3, 1); putSprite(c, A.person('ferry', 'stand', 'r', 0), rx - 3, ry - 2, fe.ux - fe.uy < 0, 0); }
+      const q = (Math.sin(t*.25 + fe.ph) + 1)/2, ff = .15 + q*.7, rf = A.vessel('raft', 1, A.headOf(fe.ux, fe.uy)), [rx, ry] = S(fe.x + fe.ux*k*(ff*2 - 1)*.8, fe.y + fe.uy*k*(ff*2 - 1)*.8); c.drawImage(rf.c, rx - rf.ax, ry - rf.ay);
+      putSprite(c, A.person('ferry', 'stand', 'r', 0), rx + 1, ry - 1, fe.ux - fe.uy < 0, 0); }
     for (const sh of this.sail){ const [lx, ly, ddx, ddy] = along(sh.pts, sh.f), [wx, wy] = seaward(lx, ly), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -50 || y > vh + 10) continue;
       if (Wd.kindAt(wx, wy) !== 'sea' && !Wd.onRiver(wx, wy, 2)) continue;      // a lane's stretch over land (until the lanes keep to the water) shows no ship
-      const base = A.ship(sh.v, sh.big), sp = IX(ddx, ddy) < 0 ? A.flip(base) : base, bob = Math.round(Math.sin(t*1.4 + sh.v)); c.fillStyle = 'rgba(220,235,245,.45)'; c.fillRect(x - 10, y + 1, 20, 1); c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); }
+      const sp = A.vessel(sh.big ? 'carrack' : 'cog', sh.v, A.headOf(ddx, ddy)), bob = Math.round(Math.sin(t*1.4 + sh.v)); { const L0 = Math.hypot(ddx, ddy) || 1, [wx2, wy2] = S(wx - ddx/L0*18, wy - ddy/L0*18); c.fillStyle = 'rgba(220,235,245,.45)'; c.fillRect(wx2 - 4, wy2, 8, 1); c.fillRect(wx2 - 7, wy2 + 1, 3, 1); c.fillRect(wx2 + 4, wy2 + 1, 3, 1); } c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); }
     // the other guilds' parties, on their way to a site or home again, under their own banners
     this._rivShown = 0;
     for (const q of (R.rivals ? R.rivals.list : [])){ if (!q.alive || !q.trip) continue; const at = rivalAt(g, q); if (!at || at.phase === 'in') continue;
@@ -813,11 +823,13 @@ export class RealmMap {
         for (const d of this.dust){ const [dx2, dy2] = S(d.x, d.y); c.globalAlpha = .5*(1 - d.t/.9); c.fillStyle = '#b8a07a'; c.fillRect(dx2, dy2 - Math.round(d.t*3), 2, 1); } c.globalAlpha = 1; };
       if (party.mode === 'camp'){ campScene(x + 18, y - 14, x, y); this.partyPos = [x, y]; }      // halted for the night by the road (sim/travel.js withNights)
       else if (party.mode !== 'foot'){ // riding: the coach, riverboat or ship they took passage on, with the guild's banner flown from it
-        const base = party.mode === 'coach' ? A.coach(0, Math.floor(t*7) & 1, true) : party.mode === 'ship' ? A.ship(1, true) : A.riverboat(1), sp = fl ? A.flip(base) : base, wet = party.mode !== 'coach', bob = wet ? Math.round(Math.sin(t*1.8)) : (Math.sin(t*14) > .6 ? 1 : 0);
-        if (wet){ c.fillStyle = 'rgba(220,235,245,.5)'; c.fillRect(x - (fl ? -6 : 14), y + 1, 8, 1); } else { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x - 12, y, 24, 2); dusty(); }
-        c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); TRACK.push({x: x - sp.ax, y: y - sp.ay + bob, w: sp.c.width, h: sp.c.height, fy: y}); const top = y - sp.ay + bob - 1, bx = x + (fl ? 3 : -4);
+        const sp = party.mode === 'coach' ? A.coach(0, Math.floor(t*7) & 3, true, A.wagonDir(party.dx, party.dy)) : A.vessel(party.mode === 'ship' ? 'carrack' : 'riverboat', 1, A.headOf(party.dx, party.dy)), wet = party.mode !== 'coach', bob = wet ? Math.round(Math.sin(t*1.8)) : (Math.sin(t*14) > .6 ? 1 : 0);
+        if (wet){ const L0 = Math.hypot(party.dx, party.dy) || 1, [wx2, wy2] = S(party.x - party.dx/L0*(party.mode === 'ship' ? 18 : 8), party.y - party.dy/L0*(party.mode === 'ship' ? 18 : 8)); c.fillStyle = 'rgba(220,235,245,.5)'; c.fillRect(wx2 - 4, wy2, 8, 1); } else { putSprite(c, A.shadow(22), x, y + 2, false, 0); dusty(); }
+        c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); TRACK.push({x: x - sp.ax, y: y - sp.ay + bob, w: sp.c.width, h: sp.c.height, fy: y});
+        // the guild's banner: from the stern of a boat, from the roof of a coach
+        const [bfx, bfy] = sp.stern ? [x + sp.stern[0], y + sp.stern[1] - sp.deck - 1 + bob] : [x + sp.lamp[0], y + sp.lamp[1] - 2 + bob], top = bfy, bx = bfx;
         c.fillStyle = P.out; c.fillRect(bx, top - 9, 1, 10); c.fillStyle = '#1e2a5a'; c.fillRect(bx + 1, top - 9, 6, 5); c.fillStyle = '#e8b04a'; c.fillRect(bx + 2, top - 8, 4, 1); c.fillRect(bx + 3, top - 6, 2, 1);
-        if (lit && !wet) lamps.push([x + (fl ? -2 : 1), y - 14, 0]);
+        if (lit && !wet) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]);
         this.partyPos = [x, y]; }
       else { dusty();
         const pth = pa.back ? pa.p.slice().reverse() : pa.p, fighters = ((T && T.party) || []).filter(n => g.heroes[n]).sort((a, b) => (g.heroes[b].cls === 'knight') - (g.heroes[a].cls === 'knight')), hurt = ((T && T.carry) || []).filter(n => g.heroes[n]);

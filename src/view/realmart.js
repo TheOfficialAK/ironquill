@@ -4,6 +4,7 @@
    so a building's footprint in map pixels becomes a diamond-sided box on screen. Cosmetic only. */
 
 import { PixelLru } from '../gfx/lru.js';
+import { REALM_SCALE } from '../world/rules.js';
 export const OUT = '#1a120c';
 /* every sprite drawn once and kept within a pixel budget (about 3 million pixels, 12 MB; iq-m5-034): the least recently
    asked for is dropped and drawn again if it is wanted again (the map's baked chunks keep their own copies) */
@@ -385,20 +386,10 @@ export function headframe(v){
     disc(g, ax, ay - 21, 2, '#6a6070'); g.fillStyle = '#1a1414'; g.fillRect(ax - 3, ay - 2, 7, 3); outline(c, OUT); return S(c, ax, ay); });
 }
 export function slag(v){ return memo(`G${v}`, () => { const c = cv(22, 10), g = c.getContext('2d'); poly(g, [[1, 9], [9, 2], [13, 3], [21, 9]], PAL.ash[1]); poly(g, [[1, 9], [9, 2], [10, 9]], PAL.ash[2]); g.fillStyle = '#ff8a3a'; g.fillRect(12, 6, 1, 1); outline(c, OUT); return S(c, 11, 9); }); }
-/* a ship at anchor: hull, mast, a furled or set sail; bobs live */
-export function ship(v, big){
-  return memo(`S${v}|${big ? 1 : 0}`, () => { const L = big ? 26 : 16, c = cv(L + 8, big ? 34 : 24), g = c.getContext('2d'), ax = Math.floor((L + 8)/2), ay = c.height - 4;
-    poly(g, [[ax - L/2, ay - 5], [ax + L/2, ay - 7], [ax + L/2 - 3, ay], [ax - L/2 + 2, ay]], '#5a3a22'); poly(g, [[ax - L/2, ay - 5], [ax + L/2, ay - 7], [ax + L/2, ay - 6], [ax - L/2, ay - 4]], '#8a5a32');
-    const mh = big ? 24 : 15; g.fillStyle = '#3a2416'; g.fillRect(ax, ay - 5 - mh, 1, mh); if (big){ g.fillRect(ax - 7, ay - 5 - mh*.75, 1, mh*.75); }
-    poly(g, [[ax + 1, ay - 5 - mh + 2], [ax + 1 + (big ? 9 : 6), ay - 9], [ax + 1, ay - 9]], v % 2 ? '#e8e0c8' : '#d8c8a0'); if (big) poly(g, [[ax - 6, ay - 5 - mh*.7], [ax - 6 + 6, ay - 10], [ax - 6, ay - 10]], '#e8e0c8');
-    g.fillStyle = ['#a03a2a', '#2a5a9a', '#e8b04a'][v % 3]; g.fillRect(ax, ay - 7 - mh, 3, 2);
-    outline(c, OUT); return S(c, ax, ay); });
-}
 export function stall(v){ return memo(`A${v}`, () => { const cols = [['#a03a2a', '#e8d8c0'], ['#2a5a9a', '#e8d8c0'], ['#3a7a3a', '#f0e8c0'], ['#c08a2a', '#fff0d0']][v % 4];
   const c = cv(14, 12), g = c.getContext('2d'); g.fillStyle = PAL.walls.wood[1]; g.fillRect(2, 6, 10, 4); g.fillStyle = PAL.walls.wood[0]; g.fillRect(2, 4, 1, 6); g.fillRect(11, 4, 1, 6);
   for (let i = 0; i < 12; i++){ g.fillStyle = cols[i >> 1 & 1]; g.fillRect(1 + i, 2 + (i % 2 ? 0 : 0), 1, 3); } outline(c, OUT); return S(c, 7, 10); }); }
 export function tent(v){ return memo(`N${v}`, () => { const c = cv(14, 11), g = c.getContext('2d'); poly(g, [[1, 10], [7, 2], [13, 10]], v % 2 ? '#c8b48a' : '#a89a7a'); poly(g, [[7, 2], [13, 10], [7, 10]], '#8a7a5a'); g.fillStyle = '#2a1a10'; g.fillRect(6, 7, 2, 3); outline(c, OUT); return S(c, 7, 10); }); }
-export function boat(v){ return memo(`O${v}`, () => { const c = cv(12, 6), g = c.getContext('2d'); poly(g, [[1, 2], [11, 2], [9, 5], [3, 5]], '#6a4428'); g.fillStyle = '#9a6a3a'; g.fillRect(2, 2, 8, 1); outline(c, OUT); return S(c, 6, 5); }); }
 export function haystack(v){ return memo(`Y${v}`, () => { const c = cv(10, 9), g = c.getContext('2d'); disc(g, 5, 5, 3, '#b89a4a'); disc(g, 4, 4, 2, '#d8bc62'); g.fillStyle = '#8a6a2a'; g.fillRect(2, 7, 7, 1); outline(c, OUT); return S(c, 5, 8); }); }
 export function well(){ return memo('wl', () => { const c = cv(10, 12), g = c.getContext('2d'); g.fillStyle = PAL.walls.stone[1]; g.fillRect(2, 7, 7, 4); g.fillStyle = PAL.walls.stone[2]; g.fillRect(2, 7, 7, 1); g.fillStyle = PAL.walls.wood[0]; g.fillRect(2, 2, 1, 6); g.fillRect(8, 2, 1, 6); poly(g, [[1, 3], [5, 0], [10, 3]], PAL.roofs.brown[2]); outline(c, OUT); return S(c, 5, 11); }); }
 /* a square's centrepiece in little: a fountain's basin with its jet (big for a capital), or a market cross */
@@ -625,7 +616,7 @@ export function arena(R){
     outline(c, OUT); return S(c, ox, oy + R*.5); });
 }
 export function bridge(len, horiz){
-  return memo(`B${len}|${horiz ? 1 : 0}`, () => { const dx = horiz ? len : 0, dy = horiz ? 0 : len, W = 5, sxs = [0, dx - 0, -W, dx], c = cv(len*1.6 + 16, len + 16), g = c.getContext('2d'), ox = c.width/2 + (horiz ? -len/2 : len/2), oy = c.height/2 - len/4, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
+  return memo(`B${len}|${horiz ? 1 : 0}`, () => { const dx = horiz ? len : 0, dy = horiz ? 0 : len, W = REALM_SCALE.bridge.deck, sxs = [0, dx - 0, -W, dx], c = cv(len*1.6 + 16, len + 16), g = c.getContext('2d'), ox = c.width/2 + (horiz ? -len/2 : len/2), oy = c.height/2 - len/4, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
     const nx = horiz ? 0 : W, ny = horiz ? W : 0;
     poly(g, [Q(0, 0, 2), Q(dx, dy, 2), Q(dx + nx, dy + ny, 2), Q(nx, ny, 2)], PAL.walls.wood[2]);
     poly(g, [Q(nx, ny, 0), Q(dx + nx, dy + ny, 0), Q(dx + nx, dy + ny, 2), Q(nx, ny, 2)], PAL.walls.wood[0]);
@@ -634,24 +625,392 @@ export function bridge(len, horiz){
     outline(c, OUT); return S(c, Math.round(ox + (horiz ? len/2 : -len/2) - (horiz ? W/2 : -W/2)*0), Math.round(oy + len/4)); });
 }
 
-/* ---------------------------------------------------------------- the dungeon sites, by kind; dim when only rumoured */
-export function siteSprite(kind, dim, v){
-  return memo(`X${kind}|${dim ? 1 : 0}|${v}`, () => {
-    const st = dim ? 'dark' : 'stone';
-    if (kind === 'tower'){ const t = tower(8, 30, st, v); return t; }
-    if (kind === 'abbey'){ const n = church(v, st); return n; }
-    if (kind === 'mine') return headframe(v);
-    if (kind === 'barrow'){ const c = cv(36, 18), g = c.getContext('2d'), P = PAL.leaf[dim ? 4 : 0], ax = 18, ay = 15;
-      const pts = []; for (let i = 0; i <= 14; i++){ const a = Math.PI + i/14*Math.PI; pts.push([ax + Math.cos(a)*16, ay + Math.sin(a)*10]); } poly(g, pts, P[1]); poly(g, pts.slice(0, 8).concat([[ax, ay]]), P[2]);
-      const W = PAL.walls[st]; poly(g, [[ax - 4, ay], [ax - 4, ay - 7], [ax + 4, ay - 7], [ax + 4, ay]], W[1]); g.fillStyle = '#100808'; g.fillRect(ax - 2, ay - 5, 4, 5); g.fillStyle = W[2]; g.fillRect(ax - 5, ay - 8, 10, 1);
-      outline(c, OUT); return S(c, ax, ay); }
-    if (kind === 'gate'){ const m = mountain(0, v, .35), c = cv(m.w, m.h), g = c.getContext('2d'); g.drawImage(m.c, 0, 0); const ax = m.ax, ay = m.ay;
-      g.fillStyle = OUT; g.fillRect(ax - 5, ay - 11, 10, 11); g.fillStyle = '#0c0606'; g.fillRect(ax - 4, ay - 10, 8, 10); g.fillStyle = PAL.walls[st][2]; g.fillRect(ax - 6, ay - 12, 12, 1); return S(c, ax, ay); }
-    // a crypt: a pillared mausoleum
-    const h = house(14, 10, 8, 4, {wall: st, roof: dim ? 'dark' : 'slate'}, v), c = cv(h.w, h.h), g = c.getContext('2d'); g.drawImage(h.c, 0, 0);
-    const Q = (x, y, z) => [h.ax + x - y, h.ay + (x + y)/2 - z]; g.fillStyle = '#0c0808'; const [a, b] = Q(6, 10, 0); g.fillRect(Math.round(a) - 1, Math.round(b) - 6, 4, 6);
-    for (const x of [2, 11]){ const [p, q] = Q(x, 10, 0); g.fillStyle = PAL.walls[st][2]; g.fillRect(Math.round(p), Math.round(q) - 8, 1, 8); }
-    return S(c, h.ax, h.ay); });
+/* ---------------------------------------------------------------- the dungeon sites (30 Oct)
+   The user, 30 Oct: "the world map location designs like dungeons look weird and should be redesigned to make it
+   impressive (now it's just a hill with a hole)". Each kind of site is now a small scene of its own, built like the
+   guild's seat: every piece stands on its own foot and casts its own shadow, the ground about it is worn and dressed,
+   and the map adds the soft light (litOf) and the live flames and glows (lights). A barrow is a great grassy mound in a
+   ring of standing stones, its stone-lintelled mouth lit by a torch; a crypt a ruined mausoleum, columns before it and
+   its dome cracked, in a graveyard; a tower a tall ruined wizard's tower, its top broken off and a faint glow about it;
+   an abbey a roofless ruin, its nave walls broken and its lancets empty, its bell tower half fallen; a mine a headframe
+   and spoil heaps at the timbered mouth of an adit in a crag, rails and a cart before it; a gate a colossal carved
+   doorway in a sheer mountainside between two stone guardians and their braziers. A lair is a cave in a rocky knoll
+   strewn with bones; a ruin being dug, broken walls with a pit, spoil and the diggers' tent. Grade adds dread (dead
+   trees, then mist and a red glow from within); a cleared site is calm (green again, no glow); a rumoured one is seen
+   dim. Bigger grades stand bigger (three sizes). Cosmetic only. */
+const LIGHT = (() => { const L = [-.4, .6, .85], n = Math.hypot(...L); return L.map(v => v/n); })();
+const rgbOf = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+/* a lit surface over a footprint (|x| <= Rx, |y| <= Ry map pixels, up to H high): hf(x, y) its height, colour(x, y, z,
+   light, normal) its colour as [r, g, b] (or null); every screen pixel shows the nearest surface along the camera's ray,
+   shaded by its slope against the light from the upper left. Anchored at the footprint's middle on the ground */
+function relief(key, Rx, Ry, H, hf, colour){
+  return memo('sr' + key, () => {
+    const E = Rx + Ry, w = Math.ceil(E*2) + 4, h = Math.ceil(E + H) + 4, c = cv(w, h), g = c.getContext('2d'), ax = Math.round(E) + 2, ay = Math.round(E/2 + H) + 2, im = g.createImageData(w, h), D = im.data;
+    for (let py = 0; py < h; py++) for (let qx = 0; qx < w; qx++){ const sx = qx - ax + .5, sy = py - ay + .5;
+      for (let z = H; z >= 0; z -= .5){ const s = 2*(sy + z), x = (sx + s)/2, y = (s - sx)/2; if (x < -Rx || x > Rx || y < -Ry || y > Ry) continue; const hz = hf(x, y); if (hz < .5 || z > hz) continue;
+        const gx = hf(x + .6, y) - hf(x - .6, y), gy = hf(x, y + .6) - hf(x, y - .6), nl = Math.hypot(gx, gy, 1.2), n = [-gx/nl, -gy/nl, 1.2/nl], lt = n[0]*LIGHT[0] + n[1]*LIGHT[1] + n[2]*LIGHT[2];
+        const col = colour(x, y, z, lt, n); if (col){ const i = (py*w + qx)*4; D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; D[i + 3] = 255; } break; } }
+    g.putImageData(im, 0, 0); outline(c, OUT); return S(c, ax, ay); });
+}
+/* a tone of a palette (dark to light) by the light, dithered a little by position so the shading reads as texture */
+const toneOf = (P, lt, x, y, k = .1) => { const l = lt + (hh(Math.round(x*2), Math.round(y*2)) - .5)*k; return P[l > .9 ? 3 : l > .66 ? 2 : l > .36 ? 1 : 0]; };
+const GRASS = [['#2c4a22', '#3d6a2c', '#55893a', '#79ad4e'], ['#38452a', '#4a5c32', '#62743e', '#7e8c52'], ['#3a3a2c', '#4c4a36', '#625e44', '#7a7458']].map(p => p.map(rgbOf));     // green, withered, dead
+const STONE = {stone: ['#3e3a46', '#5e5864', '#7e7884', '#a09aa6', '#c4bec8'], dark: ['#26222a', '#3a363e', '#524c56', '#6a646e', '#86808a'], moss: ['#38402e', '#58604a', '#76806a', '#98a08a', '#b8c0aa'],
+  sand: ['#5a4e3a', '#7e705a', '#a0927a', '#c0b49a', '#dcd2bc'], frost: ['#4a5262', '#6a7486', '#8c96a8', '#b4bccc', '#e0e6f0']};
+const ROCK = PAL.rock.map(rgbOf), ASHR = ['#2e2a28', '#45403b', '#5e5750', '#7a7166'].map(rgbOf), SNOWR = PAL.snow.map(rgbOf);
+const stoneOf = (terrain, kind) => terrain === 'ash' ? 'dark' : terrain === 'marsh' ? 'moss' : terrain === 'peaks' ? 'frost' : kind === 'tower' ? 'sand' : 'stone';
+/* a box of stone in a site's palette (back corner at its anchor), weathered */
+function sbox(w, d, h, pk, v = 0, stain = 10, door = null){
+  return memo(`sb${w}|${d}|${h}|${pk}|${v}|${stain}|${door || ''}`, () => { const P = STONE[pk], c = cv(w + d + 4, (w + d)/2 + h + 4), g = c.getContext('2d'), ox = d + 2, oy = h + 2, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
+    boxQ(g, Q, 0, 0, w, d, 0, h, [P[0], P[1], P[3]], P[4]); for (let z = 3; z < h; z += 3){ for (let i = 0; i <= w; i++){ const [a, b] = Q(i, d, z); px(g, Math.round(a), Math.round(b), P[2]); } for (let j = 0; j <= d; j++){ const [a, b] = Q(w, j, z); px(g, Math.round(a), Math.round(b), P[0]); } }
+    if (stain) weather(c, stain, v, .5);
+    // a pointed door in the middle of the lit face (a tomb's), faintly green within when something walks there
+    if (door === 'door' || door === 'ghost'){ const [a, b] = Q(w/2, d, 0); poly(g, [[a - 2, b], [a - 2, b - 6], [a, b - 8], [a + 2, b - 6], [a + 2, b]], '#0e0a10'); if (door === 'ghost'){ g.fillStyle = '#3a6a52'; g.fillRect(Math.round(a) - 1, Math.round(b) - 5, 2, 4); } }
+    // a bell tower's belfry: an opening on each face near the top, the bell hanging in the near one, the top broken off
+    if (door === 'belfry'){ const [a, b] = Q(w/2, d, h - 6), [e, f] = Q(w, d/2, h - 6); g.fillStyle = '#1a1620'; g.fillRect(Math.round(a) - 1, Math.round(b) - 4, 3, 5); g.fillRect(Math.round(e), Math.round(f) - 4, 2, 5); g.fillStyle = '#c8a050'; g.fillRect(Math.round(a), Math.round(b) - 2, 1, 2);
+      g.clearRect(0, 0, c.width, Math.round(Q(w, 0, h)[1]) + 1); const [k1, k2] = Q(w*.6, 0, h); g.clearRect(Math.round(k1), 0, c.width, Math.round(k2) + 3); }
+    outline(c, OUT); return S(c, ox, oy); });
+}
+/* a free-standing arch across the map's y (a chancel arch): two piers and the pointed band over them */
+function archY(span, h, pk, v){
+  return memo(`sa${span}|${h}|${pk}|${v}`, () => { const P = STONE[pk], top = h + span*.6 + 4, c = cv(span + 8, span/2 + top + 4), g = c.getContext('2d'), ox = span + 3, oy = top + 2, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
+    boxQ(g, Q, 0, 0, 2, 2, 0, h, [P[0], P[1], P[3]], P[4]);
+    for (let s = 0; s <= 1.0001; s += .04){ const y = 1 + s*(span - 2), z = h + Math.sin(s*Math.PI)*span*.5, [a, b] = Q(1, y, z); g.fillStyle = P[1]; g.fillRect(Math.round(a) - 1, Math.round(b) - 1, 3, 3); g.fillStyle = P[3]; g.fillRect(Math.round(a) - 1, Math.round(b) - 1, 2, 1); }
+    boxQ(g, Q, 0, span - 2, 2, 2, 0, h, [P[0], P[1], P[3]], P[4]); weather(c, 24, v, .5); outline(c, OUT); return S(c, ox, oy); });
+}
+/* a ruined wall along the map's x (axis 0) or y (axis 1), len long and two thick, each pixel column its own height (hs),
+   with pointed windows (holes: [from, to, sill, head]) open to the dark within. Anchored at its back corner */
+function ruinWall(len, hs, pk, axis, holes, v){
+  return memo(`sw${len}|${hs.join(',')}|${pk}|${axis}|${JSON.stringify(holes)}|${v}`, () => { const P = STONE[pk], T = 2, w = axis ? T : len, d = axis ? len : T, top = Math.max(...hs) + 6, c = cv(w + d + 6, (w + d)/2 + top + 4), g = c.getContext('2d'), ox = d + 3, oy = top + 2;
+    const Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z], cols = []; for (let i = 0; i < len; i++) cols.push(axis ? [0, i, T, 1, hs[i]] : [i, 0, 1, T, hs[i]]);
+    cols.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1])); for (const [x, y, cw, cd, h] of cols) boxQ(g, Q, x, y, cw, cd, 0, h, [P[0], P[1], P[3]], P[4]);
+    for (let z = 3; z < top; z += 3) for (let i = 0; i < len; i++){ if (hs[i] <= z) continue; const [a, b] = axis ? Q(T, i + .5, z) : Q(i + .5, T, z); px(g, Math.round(a), Math.round(b), axis ? P[0] : P[2]); }
+    for (const [i0, i1, z0, z1] of holes){ const m = (i0 + i1)/2, sp = (i1 - i0)*.8, at = (i, z) => axis ? Q(T, i, z) : Q(i, T, z);
+      poly(g, [at(i0, z0), at(i1, z0), at(i1, z1), at(m, z1 + sp), at(i0, z1)], '#24202c'); const [a, b] = at(i0, z0); g.fillStyle = P[4]; g.fillRect(Math.round(a), Math.round(b), Math.max(1, Math.round(i1 - i0)), 1); }
+    weather(c, 26, v, .55); outline(c, OUT); return S(c, ox, oy); });
+}
+/* a standing stone, a little leaning, lit on its left; fallen: lying on its side in the grass */
+function menhir(h, v, fallen){
+  return memo(`sm${h}|${v}|${fallen ? 1 : 0}`, () => { const P = STONE.stone, r = rnd(v*71 + h), c = cv(fallen ? h + 6 : 9, fallen ? 8 : h + 5), g = c.getContext('2d');
+    if (fallen){ poly(g, [[1, 5], [3, 2], [h + 2, 1], [h + 4, 4], [h + 3, 6], [2, 6]], P[1]); poly(g, [[1, 5], [3, 2], [h + 2, 1], [h + 3, 3], [2, 4]], P[3]); outline(c, OUT); return S(c, Math.round(h/2) + 2, 6); }
+    const lean = (r() - .5)*2.2, wd = 3 + (h > 8 ? 1 : 0), bx = 2, by = h + 3;
+    poly(g, [[bx, by], [bx + lean*.6, 3], [bx + 1 + lean, 1], [bx + wd - .5 + lean, 2], [bx + wd, by]], P[1]); poly(g, [[bx, by], [bx + lean*.6, 3], [bx + 1 + lean, 1], [bx + 1.6 + lean*.8, by]], P[3]);
+    px(g, Math.round(bx + 1 + lean), 1, P[4]); for (let k = 0; k < 3; k++) px(g, bx + Math.floor(r()*wd), by - 1 - Math.floor(r()*h*.5), '#56703a');
+    outline(c, OUT); return S(c, bx + 1, by); });
+}
+/* a headstone, a stone cross, or a leaning old slab */
+function grave(v){
+  return memo(`sg${v % 6}`, () => { const P = STONE.stone, c = cv(7, 9), g = c.getContext('2d'), k = v % 6;
+    if (k === 0){ g.fillStyle = P[1]; g.fillRect(3, 1, 1, 7); g.fillRect(1, 3, 5, 1); g.fillStyle = P[3]; g.fillRect(3, 1, 1, 2); g.fillRect(1, 3, 2, 1); }
+    else if (k === 4) poly(g, [[1, 8], [2, 2], [5, 1], [5, 8]], P[2]);
+    else { g.fillStyle = P[1]; g.fillRect(2, 3, 3, 5); g.fillRect(3, 2, 1, 1); g.fillStyle = P[3]; g.fillRect(2, 3, 1, 5); if (k === 2){ g.fillStyle = '#56703a'; g.fillRect(4, 6, 1, 2); } }
+    outline(c, OUT); return S(c, 3, 8); });
+}
+/* a post with a torch in its bracket (the flame is the map's, live); a brazier on its legs; a lantern on a pole */
+function torchPost(){ return memo('stp', () => { const c = cv(5, 11), g = c.getContext('2d'); g.fillStyle = '#3a2416'; g.fillRect(2, 3, 1, 8); g.fillStyle = '#6a4a2a'; g.fillRect(2, 3, 1, 3); g.fillStyle = '#2a2420'; g.fillRect(1, 2, 3, 1); outline(c, OUT); return S(c, 2, 10); }); }
+function brazier(){ return memo('sbz', () => { const c = cv(8, 9), g = c.getContext('2d'); g.fillStyle = '#2a2428'; g.fillRect(1, 2, 6, 2); g.fillRect(2, 4, 4, 1); g.fillRect(2, 5, 1, 3); g.fillRect(5, 5, 1, 3); g.fillStyle = '#5a525e'; g.fillRect(1, 2, 6, 1); g.fillStyle = '#c8501a'; g.fillRect(2, 1, 4, 1); outline(c, OUT); return S(c, 4, 8); }); }
+/* a colossal stone guardian, front on, on its plinth: hooded and helmed, its hands on the pommel of a sword stood point
+   down before it (mirrored for the other side of the door) */
+function guardian(h, pk, v){
+  return memo(`sgd${h}|${pk}|${v}`, () => { const P = STONE[pk], w = 17, c = cv(w, h + 6), g = c.getContext('2d'), cx = 8, base = h + 4, R = (x, y, ww, hh2, col) => { g.fillStyle = col; g.fillRect(x, y, ww, hh2); };
+    const pl = Math.max(3, Math.round(h*.12)), F = h - pl, top = base - pl, k = F/24, Y = f => Math.round(top - F + f*k);      // rows of a 24-row figure
+    R(cx - 6, top, 13, pl, P[1]); R(cx - 6, top, 7, pl, P[2]); R(cx - 6, top, 13, 1, P[4]); R(cx + 5, top + 1, 2, pl - 1, P[0]);                                     // the plinth
+    // the robe below the hands, widening to the feet, lit on its left, a fold either side of the blade
+    poly(g, [[cx - 3, Y(13)], [cx + 4, Y(13)], [cx + 5, top], [cx - 4, top]], P[1]); poly(g, [[cx - 3, Y(13)], [cx, Y(13)], [cx, top], [cx - 4, top]], P[3]);
+    R(cx - 2, Y(16), 1, top - Y(16), P[2]); R(cx + 3, Y(16), 1, top - Y(16), P[0]);
+    // the torso and, a dark gap away, the arms hanging and bent in to the hands on the pommel
+    R(cx - 2, Y(6), 5, Y(13) - Y(6), P[2]); R(cx - 2, Y(6), 2, Y(13) - Y(6), P[3]); R(cx + 2, Y(6), 1, Y(13) - Y(6), P[1]);
+    R(cx - 5, Y(5), 3, Y(10) - Y(5), P[3]); R(cx + 3, Y(5), 3, Y(10) - Y(5), P[1]); R(cx + 5, Y(6), 1, Y(10) - Y(6), P[0]);                                    // the upper arms
+    R(cx - 4, Y(10), 3, 2, P[3]); R(cx + 2, Y(10), 3, 2, P[1]); R(cx - 2, Y(11), 5, 2, P[2]); R(cx - 1, Y(11), 3, 1, P[4]);                                    // the forearms and hands
+    R(cx - 6, Y(5), 4, 2, P[4]); R(cx + 3, Y(5), 4, 2, P[2]);                                                                                                 // the pauldrons
+    // the sword: pommel above the hands, the guard, the blade down to the plinth
+    R(cx, Y(9), 1, 2, P[4]); R(cx - 3, Y(13), 7, 1, P[0]); R(cx, Y(14), 1, top - Y(14), '#dfe4ec'); R(cx + 1, Y(14), 1, top - Y(14) - 1, '#7a808c');
+    // the helmed head on its neck, the eye slit, the crest
+    R(cx - 1, Y(4), 3, 1, P[1]); R(cx - 2, Y(0), 5, Y(4) - Y(0), P[2]); R(cx - 2, Y(0), 2, Y(4) - Y(0), P[3]); R(cx - 2, Y(2), 5, 1, '#1c1820'); R(cx, Y(0) - 2, 1, 2, P[4]);
+    weather(c, 10, v, .5); outline(c, OUT); return S(c, cx, base); });
+}
+/* a ruined round tower: masonry courses, the top broken off in steps on its far side, its hollow inside dark, the
+   doorway and the slit windows on its lit side */
+function roundTower(r, H, pk, v){
+  return memo(`srt${r}|${H}|${pk}|${v}`, () => { const P = STONE[pk].map(rgbOf), rr = rnd(v*977 + 3), brk = [];
+    for (let k = 0; k < 16; k++) brk.push(k < 5 ? 0 : k < 8 ? 3 + rr()*3 : k < 12 ? 7 + rr()*6 : 2 + rr()*3);       // how far the top has fallen, by bearing
+    const topAt = (x, y) => { const a = (Math.atan2(y, x)/Math.PI/2 + 1.125) % 1; return H - brk[Math.floor(a*16) % 16]; };
+    const sp = relief(`twr${r}|${H}|${pk}|${v}`, r + .5, r + .5, H, (x, y) => { const d = Math.hypot(x, y); if (d > r) return 0; const t = topAt(x, y); return d < r - 1.3 ? t - 6 : t; },
+      (x, y, z, lt, n) => { const d = Math.hypot(x, y); if (d < r - 1.1 && z < topAt(x, y) - 2) return P[0]; if (n[2] > .9) return P[4];
+        const course = Math.floor(z) % 4 === 0, base = lt > .45 ? 3 : lt > .15 ? 2 : 1;
+        const moss = z < 6 && hh(Math.round(x*3), Math.round(z*2)) < .35; const col = P[Math.max(0, base - (course ? 1 : 0))]; return moss ? [col[0]*.6 + 20, col[1]*.6 + 40, col[2]*.6 + 14] : col; });
+    const c = cv(sp.w, sp.h), g = c.getContext('2d'); g.drawImage(sp.c, 0, 0); const Q = (x, y, z) => [sp.ax + x - y, sp.ay + (x + y)/2 - z];
+    // the doorway (an arch facing the viewer's left) with its steps, and the slit windows up the lit side
+    { const [a, b] = Q(-.3*r, r, 0); poly(g, [[a - 2, b], [a - 2, b - 6], [a, b - 8], [a + 2, b - 6], [a + 2, b]], '#1a1620'); g.fillStyle = STONE[pk][4]; g.fillRect(Math.round(a) - 3, Math.round(b), 7, 1); }
+    const wins = []; for (let z = 12; z < H - 8; z += 9){ const [a, b] = Q(r*.25, r*.97, z); g.fillStyle = '#1a1620'; g.fillRect(Math.round(a), Math.round(b) - 3, 1, 3); wins.push([Math.round(a) - sp.ax, Math.round(b) - 2 - sp.ay]); }
+    { const [a, b] = Q(r*.85, r*.5, H*.6); g.fillStyle = '#1a1620'; g.fillRect(Math.round(a), Math.round(b) - 3, 1, 3); }
+    return Object.assign(S(c, sp.ax, sp.ay), {wins}); });
+}
+/* a carved doorway in a cliff, front on: a stepped frame of dressed stone round a deep black opening, a lintel cut with
+   runes, the first steps of the stair going down showing in the dark */
+function portal(w, h, pk, v){
+  return memo(`spo${w}|${h}|${pk}|${v}`, () => { const P = STONE[pk], c = cv(w + 4, h + 6), g = c.getContext('2d'), cx = Math.floor((w + 4)/2), base = h + 3, R = (x, y, ww, hh2, col) => { g.fillStyle = col; g.fillRect(x, y, ww, hh2); };
+    R(cx - w/2, base - h, w, h, P[2]); R(cx - w/2, base - h, 2, h, P[3]); R(cx + w/2 - 2, base - h, 2, h, P[1]);                                  // the outer frame: lit left, shaded right
+    const lw = Math.round(w*.62), lh = Math.round(h*.7); R(cx - lw/2 - 1, base - lh - 1, lw + 2, lh + 1, P[1]); R(cx - lw/2 - 1, base - lh - 1, lw + 2, 1, P[4]);           // the inner order
+    R(cx - lw/2, base - lh, lw, lh, '#0c0a0e'); for (let k = 0; k < 3; k++) R(cx - lw/2 + 1 + k, base - 2 - k*2, lw - 2 - k*2, 1, '#2a2630');                  // the dark and the stair in it
+    R(cx - w/2, base - h, w, 3, P[3]); for (let x = cx - w/2 + 2; x < cx + w/2 - 2; x += 3) R(x, base - h + 1, 1, 1, '#e8b04a');                        // the lintel and its runes
+    for (let y = base - h + 5; y < base - 2; y += 3){ R(cx - w/2 + 1, y, 1, 1, P[4]); R(cx + w/2 - 2, y, 1, 1, P[0]); }                                         // the pilasters' flutes
+    weather(c, 12, v, .4); outline(c, OUT); return S(c, cx, base); });
+}
+/* a timbered adit: two posts and a lintel at the foot of a crag, the dark beyond */
+function adit(){ return memo('sad', () => { const c = cv(12, 11), g = c.getContext('2d'), W = PAL.walls.wood; g.fillStyle = '#0c0a0a'; g.fillRect(3, 3, 6, 7); g.fillStyle = W[0]; g.fillRect(2, 2, 1, 8); g.fillRect(9, 2, 1, 8); g.fillStyle = W[2]; g.fillRect(1, 1, 10, 2); g.fillStyle = W[1]; g.fillRect(1, 2, 10, 1);
+  g.fillStyle = '#3a3030'; g.fillRect(4, 9, 1, 1); g.fillRect(7, 9, 1, 1); outline(c, OUT); return S(c, 6, 10); }); }
+/* a mine cart on its rails, heaped with ore */
+function oreCart(){ return memo('soc', () => { const c = cv(9, 7), g = c.getContext('2d'); g.fillStyle = '#3a3436'; g.fillRect(1, 2, 7, 3); g.fillStyle = '#5a5258'; g.fillRect(1, 2, 7, 1); g.fillStyle = '#7a6a5a'; g.fillRect(2, 1, 5, 1); g.fillStyle = '#c8a050'; g.fillRect(4, 1, 1, 1);
+  g.fillStyle = '#1a1414'; g.fillRect(2, 5, 1, 1); g.fillRect(6, 5, 1, 1); outline(c, OUT); return S(c, 4, 6); }); }
+/* bones in the grass: a skull and a few long bones */
+function bones(g, Q, x, y, n, seed){ for (let k = 0; k < n; k++){ const [a, b] = Q(x + (hh(k, seed) - .5)*8, y + (hh(seed, k) - .5)*6); const A = Math.round(a), B = Math.round(b);
+  if (k % 3 === 0){ g.fillStyle = '#e8e2d0'; g.fillRect(A, B - 1, 2, 2); g.fillStyle = '#2a2420'; g.fillRect(A, B, 1, 1); } else { g.fillStyle = '#d8d2c0'; g.fillRect(A, B, 3, 1); g.fillStyle = '#9a9484'; g.fillRect(A + 2, B, 1, 1); } } }
+/* ground dressing: a scatter of pixels in a ring about the middle */
+const sprinkle = (g, Q, R0, R1, n, cols, seed, sq = 1) => { for (let k = 0; k < n; k++){ const a = hh(k, seed)*Math.PI*2, d = R0 + hh(seed, k)*(R1 - R0), [x, y] = Q(Math.cos(a)*d, Math.sin(a)*d*sq); g.fillStyle = cols[k % cols.length]; g.fillRect(Math.round(x), Math.round(y), 1 + (k % 4 === 0 ? 1 : 0), 1); } };
+const pathTo = (g, Q, x1, y1, x2, y2, wd, col) => { const L = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1)/L*wd/2, ny = (x2 - x1)/L*wd/2; poly(g, [Q(x1 + nx, y1 + ny), Q(x2 + nx, y2 + ny), Q(x2 - nx, y2 - ny), Q(x1 - nx, y1 - ny)], col); };
+const ellipseQ = (g, Q, cx, cy, r, col, sq = 1) => { const pts = []; for (let k = 0; k < 20; k++){ const a = k/20*Math.PI*2; pts.push(Q(cx + Math.cos(a)*r, cy + Math.sin(a)*r*sq)); } poly(g, pts, col); };
+/* lay a site out like the guild's seat: the ground, each piece's cast shadow from its own foot, the pieces back to front,
+   then what goes over them (mist); lights, the banner's spot, the tap box and the label kept relative to the anchor */
+function siteScene(E, build){
+  const items = [], ground = [], over = [], lights = [], meta = {flag: [6, -4, 0], label: E*.55};
+  const put = (sp, x, y, o = {}) => { items.push({sp, x, y, z: o.z || 0, d: o.d != null ? o.d : x + y, sh: o.sh !== false}); return sp; };
+  build({put, ground: f => ground.push(f), over: f => over.push(f), light: (x, y, z, r, rgb, k) => lights.push([x, y, z, r, rgb, k]), meta});
+  let x0 = -E*1.42 - 2, y0 = -E*.71 - 2, x1 = E*1.42 + 2, y1 = E*.71 + 2, bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+  for (const it of items){ const sx = it.x - it.y - it.sp.ax, sy = (it.x + it.y)/2 - it.z - it.sp.ay; x0 = Math.min(x0, sx); y0 = Math.min(y0, sy); x1 = Math.max(x1, sx + it.sp.w); y1 = Math.max(y1, sy + it.sp.h);
+    if (it.sp.w > 6 || it.sp.h > 8){ bx0 = Math.min(bx0, sx); by0 = Math.min(by0, sy); bx1 = Math.max(bx1, sx + it.sp.w); by1 = Math.max(by1, sy + it.sp.h); } }
+  const ox = Math.ceil(-x0) + 2, oy = Math.ceil(-y0) + 2, W = Math.ceil(x1 - x0) + 20, H = Math.ceil(y1 - y0) + 8, c = cv(W, H), g = c.getContext('2d'), Q = (x, y, z = 0) => [ox + x - y, oy + (x + y)/2 - z];
+  for (const f of ground) f(g, Q);
+  items.sort((a, b) => a.d - b.d);
+  const spot = it => { const [sx, sy] = Q(it.x, it.y, it.z); return [Math.round(sx) - it.sp.ax, Math.round(sy) - it.sp.ay]; };
+  const sc = cv(W, H), sg = sc.getContext('2d'); for (const it of items) if (it.sh){ const [dx, dy] = spot(it); sg.drawImage(castMask(it.sp), dx, dy); }
+  sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#081008'; sg.fillRect(0, 0, W, H); g.globalAlpha = .4; g.drawImage(sc, 0, 0); g.globalAlpha = 1;
+  for (const it of items){ const [dx, dy] = spot(it); g.drawImage(it.sp.c, dx, dy); }
+  for (const f of over) f(g, Q);
+  const at = (x, y, z) => { const [a, b] = Q(x, y, z); return [Math.round(a) - ox, Math.round(b) - oy]; };
+  return Object.assign(S(c, ox, oy), {site: true, lights: lights.map(([x, y, z, r, rgb, k]) => [...at(x, y, z), r, rgb, k]), flag: at(...meta.flag), top: Math.round(by0) - 2,
+    box: [Math.round(bx0), Math.round(by0), Math.round(bx1 - bx0), Math.round(by1 - by0)], label: Math.round(Math.max(8, Math.min(by1, E*.6))) + 2}); }
+/* the mist that lies about a dread place: soft pale streaks low over the ground */
+const mist = (g, Q, E, seed, a = .2) => { for (let k = 0; k < 14; k++){ const ang = hh(k, seed)*Math.PI*2, d = E*(.35 + hh(seed, k)*.6), [x, y] = Q(Math.cos(ang)*d, Math.sin(ang)*d), L = 8 + Math.floor(hh(k, seed + 1)*14);
+  g.fillStyle = `rgba(214,222,230,${a})`; g.fillRect(Math.round(x - L/2), Math.round(y) - 1, L, 1); g.fillStyle = `rgba(214,222,230,${a*.6})`; g.fillRect(Math.round(x - L/2) + 2, Math.round(y) - 2, L - 4, 1); } };
+/* a site by kind (barrow, crypt, tower, abbey, mine, gate, den, dig): dim when only rumoured; o: grade (1-8), cleared,
+   terrain (its ground, for the stone and the trees) */
+export function siteSprite(kind, dim, v, o = {}){
+  const grade = o.grade || 1, tier = grade <= 2 ? 0 : grade <= 5 ? 1 : 2, calm = !!o.cleared, dread = calm || dim ? 0 : grade >= 6 ? 2 : grade >= 3 ? 1 : 0, terrain = o.terrain || 'farm';
+  return memo(`X${kind}|${dim ? 1 : 0}|${v}|${tier}|${dread}|${calm ? 1 : 0}|${terrain}`, () => {
+    const sz = [.82, 1, 1.18][tier], pk = stoneOf(terrain, kind), G = GRASS[terrain === 'ash' ? 2 : dread ? 1 : 0], frost = terrain === 'peaks';
+    const sp = (SITE_ART[kind] || SITE_ART.crypt)({sz, tier, dread, calm, pk, G, v, terrain, frost});
+    if (dim){ const g = sp.c.getContext('2d'), im = g.getImageData(0, 0, sp.w, sp.h), D = im.data;      // rumoured: seen only dimly, through the haze of hearsay
+      for (let i = 0; i < D.length; i += 4){ const l = (D[i] + D[i + 1] + D[i + 2])/3; D[i] = l*.45 + 26; D[i + 1] = l*.45 + 26; D[i + 2] = l*.5 + 34; } g.putImageData(im, 0, 0); sp.lights = []; }
+    return sp; });
+}
+const SITE_ART = {
+  barrow({sz, tier, dread, calm, G, v}){ const R = Math.round(12*sz), Hm = Math.round(9 + tier*2.5), E = R + 9;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, R + 7, mix('#3d6a2c', '#2a3a20', dread*.3), .9); sprinkle(g, Q, R, R + 8, 50, ['#2c4a22', '#55893a'], v); pathTo(g, Q, R*.55, R*.5, R + 12, R + 9, 2.4, '#6a5238');
+        if (calm) sprinkle(g, Q, R*.4, R + 6, 26, ['#f0e070', '#ffffff', '#e86a8a'], v + 3); if (dread) bones(g, Q, R*.7 + 3, R*.6 + 3, 3 + dread*3, v); });
+      // the mound: a long low dome, a little lumpy, grassed, the turf worn on the crown
+      const mound = relief(`brw${R}|${Hm}|${dread}|${v}`, R, R*.82, Hm, (x, y) => { const q = 1 - (x/R)**2 - (y/(R*.82))**2; return q <= 0 ? 0 : Hm*Math.sqrt(q)*(1 + (hh(Math.round(x/3), Math.round(y/3) + v) - .5)*.08); },
+        (x, y, z, lt) => { const P = GRASS[dread ? 1 : 0]; let col = toneOf(P, lt, x, y, .16); if (hh(Math.round(x*1.7), Math.round(y*1.7) + 9) < .07) col = P[3]; return col; });
+      put(mound, 0, 0, {d: 0});
+      // the passage mouth on its front: two uprights and a lintel over the dark, kerb stones either side
+      put(menhir(7 + tier, v + 1), R*.58 - 3, R*.48 + 1, {d: 40}); put(menhir(7 + tier, v + 2), R*.58 + 1, R*.48 - 3, {d: 40});
+      const door = cv(12, 11), dg = door.getContext('2d'); dg.fillStyle = '#0c0808'; dg.fillRect(3, 3, 6, 8); dg.fillStyle = STONE.stone[1]; dg.fillRect(1, 1, 10, 3); dg.fillStyle = STONE.stone[3]; dg.fillRect(1, 1, 10, 1); dg.fillStyle = STONE.stone[0]; dg.fillRect(1, 3, 10, 1);
+      outline(door, OUT); put(S(door, 6, 10), R*.6, R*.52, {d: 41, sh: false}); if (dread === 2) light(R*.6, R*.52, 3, 8, '255,70,40', 'glow');
+      // the ring of stones, an avenue of two before the mouth, and one fallen
+      const n = 9 + tier*3, RR = R + 5, mouth = Math.atan2(.52, .6);
+      for (let k = 0; k < n; k++){ const a = k/n*Math.PI*2 + .2, off = Math.abs(((a - mouth + Math.PI*3) % (Math.PI*2)) - Math.PI); if (off < .3) continue;
+        const x = Math.cos(a)*RR, y = Math.sin(a)*RR*.85, fallen = (k*7 + v) % 11 === 3; put(menhir(fallen ? 6 : 6 + ((k*5 + v) % 4) + tier, v*13 + k, fallen), x, y); }
+      put(menhir(8 + tier, v + 5), R*.6 + 7, R*.52 + 2); put(menhir(8 + tier, v + 6), R*.6 + 2, R*.52 + 7);
+      put(torchPost(), R*.6 + 4, R*.52 - 1, {d: 45}); light(R*.6 + 4, R*.52 - 1, 10, 9, calm ? '255,200,110' : '255,170,80', 'torch');
+      if (dread){ put(bare(1, v, 0), -R*.9, -R*.2); if (dread === 2) put(deadTree(v + 3), R*.2, -R*.95); }
+      if (dread === 2) over((g, Q) => mist(g, Q, E, v));
+      meta.flag = [-R*.15, R*.15, Hm]; }); },
+  crypt({sz, tier, dread, calm, pk, v, terrain}){ const E = Math.round(20*sz) + 4, bw = Math.round(11*sz), bd = Math.round(8*sz), bh = Math.round(9 + tier*2.5);
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 2, E - 1, terrain === 'ash' ? '#3a3430' : mix('#3d5a2a', '#2e3a26', .2 + dread*.25), .85); sprinkle(g, Q, 4, E - 2, 60, terrain === 'ash' ? ['#2a2624', '#5a524a'] : ['#2c4a22', '#4a6a34'], v);
+        pathTo(g, Q, 0, bd/2 + 3, E*.5, E + 2, 2.6, STONE[pk][1]); for (let k = 0; k < 6; k++){ const [a, b] = Q(k*E*.09, bd/2 + 4 + k*E*.08); g.fillStyle = STONE[pk][3]; g.fillRect(Math.round(a) - 1, Math.round(b), 3, 1); }
+        if (terrain === 'ash') sprinkle(g, Q, E*.5, E, 10, ['#ff7a2a', '#c8501a'], v + 7); if (dread) bones(g, Q, bw*.2, bd + 4, 2 + dread*2, v); });
+      put(sbox(bw + 6, bd + 7, 2, pk, v, 20), -bw/2 - 3, -bd/2 - 3, {d: -50});                                                 // the stepped plinth
+      put(sbox(bw, bd, bh, pk, v + 1, 16, dread ? 'ghost' : 'door'), -bw/2, -bd/2, {z: 2, d: -20});                           // the tomb house and its door
+      // the portico: columns along its lit front with the entablature over them
+      const cols = 4 + (tier === 2 ? 2 : 0), colH = bh - 1;
+      for (let k = 0; k < cols; k++){ const x = -bw/2 + .8 + k*(bw - 1.6)/(cols - 1), broken = (k + v) % 5 === 2;
+        put(relief(`col${colH}|${pk}|${broken ? 1 : 0}`, 1.1, 1.1, colH, (xx, yy) => Math.hypot(xx, yy) < 1.05 ? (broken ? colH*.55 : colH) : 0, (xx, yy, z, lt) => STONE[pk].map(rgbOf)[lt > .5 ? 4 : lt > .1 ? 3 : 1]), x, bd/2 + 2.2, {z: 2, d: x + bd/2 + 2.2 + 5}); }
+      put(sbox(bw, 3, 2, pk, v + 2, 8), -bw/2, bd/2 + 1, {z: bh + 1, d: bd/2 + 9 + bw/2});
+      // the dome, cracked through and a piece fallen out of it
+      const dr = Math.round(bw*.38), dh = Math.round(dr*1.1);
+      put(relief(`dome${dr}|${pk}|${v}`, dr, dr, dh, (x, y) => { const q = 1 - (x*x + y*y)/(dr*dr); return q <= 0 ? 0 : dh*Math.sqrt(q) - (x > dr*.2 && y < -dr*.1 && x - y > dr*.9 ? dh*.4 : 0); },
+        (x, y, z, lt) => { const P = STONE[pk].map(rgbOf); if (Math.abs(x*.7 + y - dr*.1) < .5 && z > dh*.3) return [20, 18, 24]; return toneOf(P.slice(1), lt, x, y, .12); }), 0, 0, {z: bh + 2, d: 2});
+      if (dread) light(0, bd/2, 5, 8 + dread*3, dread === 2 ? '150,255,170' : '120,220,160', 'glow');
+      // the graveyard about it: headstones in rows, crosses, an obelisk at the bigger ones, a dead yew
+      const rows = 2 + tier, per = 3;
+      for (let r2 = 0; r2 < rows; r2++) for (let k = 0; k < per; k++) for (const side of [-1, 1]){ const x = side < 0 ? -bw/2 - 5 - k*3.2 : bw/2 + 4 + k*3.2, y = -bd/2 + 1 + r2*4.4 + (side < 0 ? 3 : -2); if (Math.hypot(x, y) > E - 3) continue; put(grave(v + r2*3 + k + (side > 0 ? 7 : 0)), x, y); }
+      if (tier) put(sbox(2, 2, 12 + tier*3, pk, v + 3, 10), bw/2 + 4, -bd/2 - 5);
+      if (dread || terrain === 'ash') put(bare(1, v, terrain === 'ash' ? 1 : 0), -bw/2 - 6, -bd/2 - 5); else put(tree(1, 4, v), -bw/2 - 6, -bd/2 - 5);
+      if (dread === 2) over((g, Q) => mist(g, Q, E, v, .24));
+      meta.flag = [bw/2 + 2, -bd/2, 2]; }); },
+  tower({sz, tier, dread, calm, pk, G, v}){ const r = Math.round(5*sz), H = Math.round(34 + tier*8), E = Math.round(17*sz) + 2;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 2, mix('#4f5a32', '#3a3a2c', dread*.3), .9); sprinkle(g, Q, r, E - 2, 40, [STONE[pk][1], STONE[pk][3], '#61703c'], v);                         // rubble about the foot
+        pathTo(g, Q, -.3*r, r, r + 2, E + 4, 2.2, '#6a5238'); });
+      put(roundTower(r, H, pk, v), 0, 0, {d: 0});
+      // a stub of the old curtain wall and a fallen stretch of it, a ruined outbuilding at the bigger towers
+      put(ruinWall(Math.round(9*sz), [5, 6, 6, 5, 4, 4, 3, 2, 2, 1, 1].slice(0, Math.round(9*sz)).concat([1, 1, 1]), pk, 1, [], v), -r - 7, -r - 2, {d: -12});
+      put(ruinWall(Math.round(7*sz), [3, 4, 4, 3, 2, 1, 1, 1, 1], pk, 0, [], v + 1), r + 1, -r - 5, {d: -6});
+      if (tier) put(sbox(5, 4, 3, pk, v + 4, 30), -r - 8, r + 2);
+      // stones drawn up off the broken top and turning in the air, and the glow about them
+      if (tier) for (let k = 0; k < 2 + tier; k++){ const a = k*2.1 + v; put(rock(0, v + k), Math.cos(a)*r*.7, Math.sin(a)*r*.7, {z: H + 4 + k*3, sh: false, d: 30}); }
+      light(0, 0, H + 2, 12 + tier*3, dread === 2 ? '220,90,255' : '170,140,255', 'glow');
+      for (const [x, y] of [[r*.25, r*.97]]) for (let z = 12; z < H - 8; z += 9) if ((z + v) % 2) light(x, y, z - 1, 3, '190,160,255', 'glow');
+      if (dread) put(bare(0, v + 2, 0), r + 6, r + 3); if (dread === 2) over((g, Q) => mist(g, Q, E, v));
+      if (!dread) put(tree(0, 0, v), -r - 5, r + 6);
+      meta.flag = [r + 2, r + 2, 0]; }); },
+  abbey({sz, tier, dread, calm, v, terrain}){ const L = Math.round(26*sz), D = Math.round(11*sz), E = Math.round(L*.7) + 6, h0 = Math.round(11 + tier*2), pk = terrain === 'ash' ? 'dark' : 'stone';
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      const x0 = -L/2, y0 = -D/2;
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, mix('#3d5a2a', '#2e3a26', .15 + dread*.25), .8); sprinkle(g, Q, 5, E - 2, 50, [STONE[pk][1], STONE[pk][3]], v);
+        // the nave's floor: worn flags with the grass coming through
+        poly(g, [Q(x0, y0), Q(x0 + L, y0), Q(x0 + L, y0 + D), Q(x0, y0 + D)], STONE[pk][1]); for (let i = 0; i < L; i += 2) for (let j = 0; j < D; j += 2){ const [a, b] = Q(x0 + i + 1, y0 + j + 1); g.fillStyle = hh(i, j + v) < .3 ? '#4a6a34' : STONE[pk][hh(j, i) < .5 ? 2 : 3]; g.fillRect(Math.round(a), Math.round(b), 2, 1); }
+        if (dread) bones(g, Q, L*.3, D, 2 + dread, v); });
+      const jag = (n, base, seed, gap) => Array.from({length: n}, (_, i) => { const q = hh(i >> 1, seed); let h = base + Math.round((q - .5)*4); if (gap && i > n*.22 && i < n*.72) h = 1 + Math.round(hh(i, seed + 2)*2); return Math.max(1, h); });
+      const lan = (n, z0, z1) => { const out = []; for (let i = 3; i + 2 < n; i += 5) out.push([i, i + 2, z0, z1]); return out; };
+      // the far (north) wall, the west gable at the left end with its great window, the near wall broken open in the middle
+      const back = jag(L, h0 + 3, v), front = jag(L, h0 - 2, v + 9, true);
+      put(ruinWall(L, back, pk, 0, lan(L, 4, h0 - 2).filter(([i0, i1]) => back[i0] > h0 && back[i1] > h0), v), x0, y0 - 2, {d: -100});
+      const gH = h0 + 8 + tier*2, gable = Array.from({length: D + 2}, (_, j) => Math.round(gH - Math.abs(j - (D + 1)/2)*1.6) - (j === D + 1 ? 6 : 0));
+      put(ruinWall(D + 2, gable, pk, 1, [[D/2 - 1, D/2 + 2, 4, gH - 7]], v + 2), x0 - 2, y0 - 2, {d: -90});
+      // the chancel arch standing alone at the east end
+      put(archY(D + 2, h0 + 2, pk, v + 3), x0 + L - 1, y0 - 1, {d: x0 + L + y0 + D/2});
+      put(ruinWall(L, front, pk, 0, lan(L, 3, h0 - 3).filter(([i0, i1]) => front[i0] > h0 - 2 && front[i1] > h0 - 2), v + 5), x0, y0 + D, {d: 100});
+      // the bell tower rising behind the far corner, its top fallen; the bell still hangs in it
+      const tH = h0 + 14 + tier*4, tw = 5;
+      put(sbox(tw, tw, tH, pk, v + 6, 22, 'belfry'), x0 + L - tw, y0 - 2 - tw, {d: -120});
+      // rubble, graves in the yard before it, a yew; crows on the wall heads where it is dreadful
+      for (let k = 0; k < 3 + tier; k++) put(grave(v + k*5), x0 + 2 + k*3, y0 + D + 6 + (k % 2)*2);
+      if (dread){ put(bare(1, v + 1, 0), x0 - 6, y0 + D + 2); over((g, Q) => { for (let k = 0; k < 3; k++){ const [a, b] = Q(x0 + 3 + k*7, y0 - 2, back[3 + k*7] + 1); g.fillStyle = '#141018'; g.fillRect(Math.round(a), Math.round(b) - 2, 2, 2); } }); }
+      else put(tree(1, terrain === 'marsh' ? 4 : 0, v), x0 - 6, y0 + D + 2);
+      if (dread === 2){ over((g, Q) => mist(g, Q, E, v)); light(x0 - 1, y0 + D/2, gH - 8, 9, '255,80,60', 'glow'); }
+      meta.flag = [x0 + L - tw/2, y0 - 2 - tw/2, tH - 2]; }); },
+  mine({sz, tier, dread, calm, v, terrain}){ const E = Math.round(19*sz) + 4, ash = terrain === 'ash', P = ash ? ASHR : ROCK;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 3, E - 1, ash ? '#3a3430' : '#5a5040', .85); sprinkle(g, Q, 3, E - 2, 60, ash ? ['#2a2624', '#5a524a', '#ff7a2a'] : ['#4a4234', '#6a5e48', '#3a3428'], v);
+        // the rails out of the adit, sleepers across them
+        for (let t = 0; t < 14; t++){ const y = 2 + t, [a, b] = Q(1.2, y), [c1, d1] = Q(3.2, y); g.fillStyle = '#4a3220'; g.fillRect(Math.round(Math.min(a, c1)) - 1, Math.round((b + d1)/2), Math.round(Math.abs(c1 - a)) + 3, 1); }
+        for (const s of [1.4, 3]) for (let t = 0; t < 28; t++){ const [a, b] = Q(s, 2 + t/2); g.fillStyle = '#8a8494'; g.fillRect(Math.round(a), Math.round(b), 1, 1); } });
+      // the crag the adit is cut into, behind
+      const CR = Math.round(10*sz), CH = Math.round(16 + tier*4);
+      put(relief(`crag${CR}|${CH}|${ash ? 1 : 0}|${v}`, CR, CR*.75, CH, (x, y) => { const d = Math.hypot(x/CR, y/(CR*.75)); if (d >= 1) return 0; const n = hh(Math.round(x/2.5) + v, Math.round(y/2.5)); return CH*Math.pow(1 - d, .7)*(.8 + n*.35) - (x + y > CR*.55 ? (x + y - CR*.55)*2.2 : 0); },
+        (x, y, z, lt) => { const st = Math.floor(z/3) % 2 === 0 && hh(Math.round(x), Math.round(z)) < .3; return toneOf(P, lt - (st ? .2 : 0), x, y, .2); }), -3, -6, {d: -20});
+      put(adit(), 2, 0, {d: 10, sh: false}); light(2, 0, 3, 8, ash ? '255,120,40' : '255,190,100', dread === 2 ? 'glow' : 'torch');
+      put(torchPost(), 5, -1, {d: 12}); light(5, -1, 10, 8, '255,190,100', 'torch');
+      // the headframe over the shaft, its wheel house; the spoil heaps; a cart on the rails
+      put(headframe(v), 12*sz, -4, {d: 8}); put(house(6, 5, 6, 3, {wall: 'wood', roof: ash ? 'dark' : 'brown', chimney: true}, v), 13*sz, 2, {d: 18});
+      const heap = (R, H, s) => relief(`spoil${R}|${H}|${ash ? 1 : 0}|${s}`, R, R*.8, H, (x, y) => { const q = 1 - Math.hypot(x/R, y/(R*.8)); return q <= 0 ? 0 : H*q*(.85 + hh(Math.round(x), Math.round(y) + s)*.3); },
+        (x, y, z, lt) => hh(Math.round(x*2) + s, Math.round(y*2)) < .04 ? (ash ? [255, 122, 42] : [200, 160, 80]) : toneOf(ash ? ASHR : [[74, 62, 50], [98, 84, 66], [122, 106, 84], [146, 128, 100]], lt, x, y, .2));
+      put(heap(Math.round(6*sz), 5 + tier, v), -11*sz, 7, {d: 4}); put(heap(Math.round(4*sz), 4, v + 1), 8*sz, 11, {d: 19}); if (tier) put(heap(5, 5, v + 2), -4, 13, {d: 17});
+      put(oreCart(), 2.2, 8, {d: 14});
+      if (dread){ put(bare(0, v, ash ? 1 : 0), -E*.6, -2); } if (ash) light(-11*sz, 7, 3, 8, '255,110,40', 'glow');
+      meta.flag = [-6, -4, CH*.6]; }); },
+  gate({sz, tier, dread, calm, pk, v, frost}){ const Rx = Math.round(24*sz), Ry = Math.round(15*sz), H = Math.round(38 + tier*8), E = Rx;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      // the mountainside: a massif with a sheer face cut into it where the door is, snow on its heights
+      const face = 3, cut = Math.round(22*sz), gpk = pk === 'frost' ? 'stone' : pk, ph = Math.round(22*sz);
+      const PEAKS = [[0, -2, 1, 1], [-Rx*.5, -Ry*.15, .62, .7], [Rx*.45, -Ry*.4, .7, .75], [-Rx*.15, -Ry*.55, .55, .85]];
+      const mtn = (x, y) => { let h = 0; for (const [px0, py0, hk, rk] of PEAKS){ const d = Math.hypot((x - px0)/(Rx*rk), (y - py0)/(Ry*rk)); if (d < 1) h = Math.max(h, H*hk*Math.pow(1 - d, .85)); }
+        return h*(.9 + hh(Math.round(x/2.5) + v, Math.round(y/2.5))*.2); };
+      const inCut = (x, y) => x + y > face - 1 && Math.abs(x - y - 6) < cut + (x + y - face)*.8;
+      put(relief(`gmtn${Rx}|${Ry}|${H}|${frost ? 1 : 0}|${v}|${cut}`, Rx, Ry, H, (x, y) => { const h = mtn(x, y); return inCut(x, y) ? Math.min(h, Math.max(0, (face + 1 - (x + y))*7)) : h; },
+        (x, y, z, lt, n) => { const RK = ROCK.slice(1); if (z > H*((frost ? .42 : .55) + (hh(Math.round(x/2), v) - .5)*.16) && n[2] > .3) return toneOf(SNOWR, lt + .3, x, y, .1);
+          if (n[2] < .25 && Math.abs(x - y - 6) < cut + 2 && x + y > face - 3 && z < ph + 8){ const st = Math.floor(z/3) % 2 === 0 && hh(Math.round(x - y), Math.round(z/3)) < .5; return RK[st ? 0 : 1]; }      // the face cut for the door, dressed in courses
+          const gully = hh(Math.round((x - y)/2), v + 3) < .2; return toneOf(RK, lt - (gully ? .25 : 0), x, y, .2); }), 0, -6, {d: -40});
+      ground((g, Q) => { poly(g, [Q(-3.5, .5), Q(6.5, -9.5), Q(11.5, -4.5), Q(1.5, 5.5)], STONE[pk][1]);          // the paved apron before the door
+        sprinkle(g, Q, 6, E*.7, 40, frost ? ['#e8edf6', '#a8b2c4'] : ['#7a7484', '#4a4652'], v);
+        // the stair up to the door, dressed stone
+        for (let k = 0; k < 4; k++){ const [a, b] = Q(face/2 + .5 + k*1.5, face/2 - 5.5 + k*1.5); g.fillStyle = STONE[pk][3]; g.fillRect(Math.round(a) - 8 + k, Math.round(b) - 1, 17 - k*2, 1); g.fillStyle = STONE[pk][1]; g.fillRect(Math.round(a) - 8 + k, Math.round(b), 17 - k*2, 1); }
+        if (dread) bones(g, Q, 6, 8, 2 + dread*2, v); });
+      const pw = Math.round(15*sz);
+      put(portal(pw, ph, gpk, v), face/2, face/2 - 6, {d: 20, sh: false});
+      if (dread) light(face/2, face/2 - 6, 4, 10 + dread*3, dread === 2 ? '255,60,40' : '255,150,80', 'glow');
+      // the guardians either side and the braziers at their feet
+      const gh = Math.round(24*sz + tier*2), gx = pw*.5 + 7;
+      put(guardian(gh, 'stone', v), face/2 - gx/2 + 1.5, face/2 - 4.5 + gx/2, {d: 22}); put(flip(guardian(gh, 'stone', v + 1)), face/2 + gx/2 + 1.5, face/2 - 4.5 - gx/2, {d: 21});
+      for (const s of [-1, 1]){ const bx = face/2 + s*(gx/2 - 2) + 3, by = face/2 - 6 - s*(gx/2 - 2) + 3; put(brazier(), bx, by, {d: 30}); light(bx, by, 7, 10, dread === 2 ? '255,70,40' : '255,170,80', 'torch'); }
+      if (dread === 2) over((g, Q) => mist(g, Q, E*.8, v, .18));
+      meta.flag = [-Rx*.35, -Ry*.2, H*.45]; }); },
+  den({sz, tier, dread, calm, v, terrain}){ const R = Math.round(10*sz), H = Math.round(10 + tier*3), E = R + 7, ash = terrain === 'ash';
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 2, E, ash ? '#3a3430' : '#4a5232', .85); for (let k = 0; k < 7; k++){ const [a, b] = Q(R*.4 + k, R*.5 + 3 + (k % 3)); g.fillStyle = '#5a4630'; g.fillRect(Math.round(a), Math.round(b), 4, 1); }      // the raked earth before the mouth
+        bones(g, Q, R*.5 + 3, R*.5 + 3, 6 + tier*2, v); });
+      put(relief(`knoll${R}|${H}|${ash ? 1 : 0}|${v}`, R, R*.85, H, (x, y) => { const d = Math.hypot(x/R, y/(R*.85)); if (d >= 1) return 0; return H*Math.pow(1 - d, .6)*(.75 + hh(Math.round(x/2) + v, Math.round(y/2))*.4); },
+        (x, y, z, lt) => z < 3 && hh(Math.round(x), Math.round(y)) < .5 ? toneOf(GRASS[1], lt, x, y) : toneOf(ash ? ASHR : ROCK, lt, x, y, .22)), 0, 0, {d: 0});
+      over((g, Q) => { const [a, b] = Q(R*.52, R*.46, 0); poly(g, [[a - 5, b], [a - 4, b - 4], [a - 1, b - 6], [a + 3, b - 5], [a + 5, b - 1], [a + 5, b]], '#0c0808'); if (dread){ g.fillStyle = '#ff3a2a'; g.fillRect(Math.round(a) - 2, Math.round(b) - 3, 1, 1); g.fillRect(Math.round(a) + 1, Math.round(b) - 3, 1, 1); } });
+      if (dread === 2) light(R*.52, R*.46, 2, 8, '255,60,40', 'glow');
+      put(deadTree(v), -R*.8, R*.3); put(bare(tier ? 1 : 0, v + 3, ash ? 1 : 0), R*.2, -R - 2); put(rock(1, v), R + 3, -2);
+      if (dread === 2) over((g, Q) => mist(g, Q, E, v));
+      meta.flag = [-R*.3, -R*.2, H*.8]; }); },
+  dig({sz, tier, v}){ const E = Math.round(16*sz) + 4;
+    return siteScene(E, ({put, ground, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#5a5040', .85); sprinkle(g, Q, 2, E - 2, 50, ['#6a5e48', '#4a4234', STONE.stone[2]], v);
+        // the pit, shored with planks, a ladder down into it
+        poly(g, [Q(-3, -1), Q(4, -1), Q(4, 5), Q(-3, 5)], '#1a1410'); poly(g, [Q(-3, 5), Q(4, 5), Q(4, 5.8), Q(-3, 5.8)], '#6a4a2a');
+        const [a, b] = Q(1, 4); g.fillStyle = '#9a7040'; g.fillRect(Math.round(a), Math.round(b) - 6, 1, 7); g.fillRect(Math.round(a) + 3, Math.round(b) - 6, 1, 7); for (let k = 0; k < 3; k++) g.fillRect(Math.round(a), Math.round(b) - 5 + k*2, 4, 1); });
+      put(found(14, 10, v, 4), -8, -9, {fw: 14, fd: 10, d: -10}); put(ruinWall(8, [6, 7, 7, 6, 4, 3, 2, 1], 'stone', 0, [[2, 4, 2, 5]], v), -9, -11, {d: -20});
+      put(relief(`dspoil${v}`, 5, 4, 5, (x, y) => { const q = 1 - Math.hypot(x/5, y/4); return q <= 0 ? 0 : 5*q; }, (x, y, z, lt) => toneOf([[74, 62, 50], [98, 84, 66], [122, 106, 84], [146, 128, 100]], lt, x, y, .2)), 9, 4, {d: 13});
+      put(tent(v), -9, 6, {d: 0}); put(campfire(0), -4, 9, {sh: false, d: 1}); light(-4, 9, 2, 9, '255,170,80', 'torch');
+      meta.flag = [-9, 3, 0]; }); }
+};
+
+/* ---------------------------------------------------------------- craft on the water, to scale (30 Oct)
+   The user, 30 Oct: "the realism engine needs to look at scaling of things, like a boat vs the river it's travelling on".
+   Every craft is drawn on the map's own isometric ground, turned to the way it heads (16 bearings), at the realism
+   engine's sizes (src/world/rules.js REALM_SCALE): a rowing boat a few paces long; a sailing barge narrower than half
+   its river; a cog four times a rowing boat; a great carrack twice a riverboat's length and longer than any house, with
+   its castles fore and aft. Hulls lit on the side facing the light, decks planked, square sails across the masts. */
+export const headOf = (dx, dy) => ((Math.round(Math.atan2(dy, dx)/(Math.PI/8)) % 16) + 16) % 16;
+const VESSEL = {rowboat: {fb: 1.2, house: null, masts: [], sail: 0}, raft: {fb: .8, house: null, masts: [], sail: 0, flat: true},
+  riverboat: {fb: 1.6, house: [-.5, -.22, 2.6], masts: [.05], sail: .75}, cog: {fb: 2.4, house: [-.5, -.28, 3.2], masts: [.02], sail: .8, fore: [.3, .5, 1.6]},
+  carrack: {fb: 3, house: [-.5, -.24, 4.2], masts: [.16, -.14], sail: .82, fore: [.28, .5, 2.4], sprit: true}};
+export function vessel(kind, v, head){
+  return memo(`ves${kind}|${v % 6}|${head}`, () => {
+    const D = REALM_SCALE[kind], K = VESSEL[kind], L = D.len, B = D.beam, mast = D.mast || 0, a = head*Math.PI/8, ca = Math.cos(a), sa = Math.sin(a);
+    const ext = Math.ceil(L/2 + B/2 + 2), w = ext*2*2 + 6, h = ext*2 + mast + 14, c = cv(w, h), g = c.getContext('2d'), ox = Math.round(w/2), oy = Math.round(ext + mast + 8);
+    const Q = (u, s, z) => { const x = u*ca - s*sa, y = u*sa + s*ca; return [ox + x - y, oy + (x + y)/2 - z]; };
+    const nrm = (u1, s1, u2, s2) => { const du = u2 - u1, ds = s2 - s1, l = Math.hypot(du, ds) || 1, nu = ds/l, ns = -du/l; return [nu*ca - ns*sa, nu*sa + ns*ca]; };     // the outward normal on the map (deck outline runs clockwise)
+    const wood = [['#4a2e1a', '#6a4428', '#8a5a32', '#a87a4a'], ['#3a2a20', '#5a4232', '#7a5a42', '#9a7a5a'], ['#4e3a24', '#70543a', '#92704c', '#b08c62']][v % 3];
+    const shade = (n, P) => { const k = n[0] - n[1]; return k < -.35 ? P[2] : k > .35 ? P[0] : P[1]; };
+    // a turned solid: its outline on the ground (in u, s) raised from z0 to z1, the faces towards the viewer, then its top
+    const solid = (pts, z0, z1, P, top, inset = 1) => { const lo = pts.map(([u, s]) => [u*inset, s*inset]);
+      for (let i = 0; i < pts.length; i++){ const j = (i + 1) % pts.length, n = nrm(pts[i][0], pts[i][1], pts[j][0], pts[j][1]); if (n[0] + n[1] <= 0) continue;
+        poly(g, [Q(lo[i][0], lo[i][1], z0), Q(lo[j][0], lo[j][1], z0), Q(pts[j][0], pts[j][1], z1), Q(pts[i][0], pts[i][1], z1)], shade(n, P)); }
+      poly(g, pts.map(([u, s]) => Q(u, s, z1)), top); };
+    const box = (u0, u1, s0, s1, z0, z1, P, top) => solid([[u0, s0], [u1, s0], [u1, s1], [u0, s1]].reverse(), z0, z1, P, top);
+    const hull = K.flat ? [[-L/2, -B/2], [L/2, -B/2], [L/2, B/2], [-L/2, B/2]].reverse() : [[-L/2, B*.42], [-L/2, -B*.42], [L*.18, -B/2], [L/2, 0], [L*.18, B/2]].reverse();
+    // the wake's soft shadow on the water under it
+    g.fillStyle = 'rgba(8,20,32,.3)'; poly(g, hull.map(([u, s]) => Q(u*1.04, s*1.15, -.4)), 'rgba(8,20,32,.3)');
+    solid(hull, 0, K.fb, ['#2a1a10', wood[0], wood[1]], wood[2], K.flat ? 1 : .82);
+    // the planking along the deck
+    for (let s = -B/2 + 1; s < B/2 - .5; s += 1.2){ const [a1, b1] = Q(-L/2 + .6, s, K.fb), [a2, b2] = Q(L*.3, s, K.fb), N = Math.max(1, Math.round(Math.hypot(a2 - a1, b2 - b1))); g.fillStyle = wood[1]; for (let k = 0; k <= N; k += 2) g.fillRect(Math.round(a1 + (a2 - a1)*k/N), Math.round(b1 + (b2 - b1)*k/N), 1, 1); }
+    if (kind === 'rowboat'){ g.fillStyle = wood[3]; for (const u of [-.8, .9]){ const [a1, b1] = Q(u, -B/2 + .3, K.fb), [a2, b2] = Q(u, B/2 - .3, K.fb); g.fillRect(Math.round(Math.min(a1, a2)), Math.round((b1 + b2)/2), Math.max(1, Math.round(Math.abs(a2 - a1))), 1); } }
+    if (kind === 'raft'){ g.fillStyle = '#c8b48a'; const [a1, b1] = Q(-1, -.5, K.fb); g.fillRect(Math.round(a1) - 1, Math.round(b1) - 2, 3, 2); }
+    // the stern castle or deckhouse, the fore castle, the bowsprit
+    const P2 = [wood[0], wood[1], wood[2]];
+    if (K.house){ const [u0, u1, hz] = K.house; box(L*u0 + .3, L*u1, -B*.42, B*.42, K.fb, K.fb + hz, P2, wood[3]);
+      const [wa, wb] = Q(L*(u0 + u1)/2, B*.42, K.fb + hz*.55); g.fillStyle = '#e8c870'; g.fillRect(Math.round(wa), Math.round(wb), 1, 1); }
+    if (K.fore){ const [u0, u1, hz] = K.fore; box(L*u0, L*u1*.8, -B*.3, B*.3, K.fb, K.fb + hz, P2, wood[3]); }
+    if (kind === 'riverboat'){ for (const [u, s] of [[.12, -.25], [.22, .2], [.3, -.1]]){ const [ba, bb] = Q(L*u, B*s, K.fb + 1); g.fillStyle = ['#c8b48a', '#a89a6a', '#b0a080'][(v + Math.round(u*10)) % 3]; g.fillRect(Math.round(ba) - 1, Math.round(bb) - 1, 3, 2); } }
+    outline(c, OUT);
+    // masts, yards and square sails across the ship (drawn after the outline, so the rigging stays one pixel)
+    const SAIL = v % 2 ? ['#f0e8d0', '#d0c4a4'] : ['#e8dcc0', '#c4b48c'], facing = ca + sa > 0;
+    for (const mu of K.masts){ const u = L*mu, top = K.fb + mast*(mu === K.masts[0] ? 1 : .8), [m1, n1] = Q(u, 0, K.fb), [m2, n2] = Q(u, 0, top);
+      g.fillStyle = '#2a1a10'; g.fillRect(Math.round(m1), Math.round(n2), 1, Math.round(n1 - n2));
+      const sw = B*K.sail*.9, z1 = top - 1.5, z2 = K.fb + mast*.28 + 1, belly = .8, pts = [Q(u, -sw, z1), Q(u, sw, z1), Q(u + belly, sw*.9, z2), Q(u + belly, -sw*.9, z2)];
+      const [ya, yb] = Q(u, -sw - .4, z1 + .4), [yc, yd] = Q(u, sw + .4, z1 + .4); g.fillStyle = '#3a2416'; const N = Math.max(1, Math.round(Math.hypot(yc - ya, yd - yb))); for (let k = 0; k <= N; k++) g.fillRect(Math.round(ya + (yc - ya)*k/N), Math.round(yb + (yd - yb)*k/N), 1, 1);
+      poly(g, pts, facing ? SAIL[0] : SAIL[1]); const [s1, t1] = Q(u + belly*.5, 0, (z1 + z2)/2); g.fillStyle = facing ? SAIL[1] : mix(SAIL[1], '#000000', .15); g.fillRect(Math.round(s1), Math.round(t1) - 2, 1, 4);
+      if (kind === 'carrack' && v % 3 === 0 && mu === K.masts[0]){ g.fillStyle = '#a03a2a'; g.fillRect(Math.round(s1) - 1, Math.round(t1) - 1, 3, 2); }
+      g.fillStyle = ['#a03a2a', '#2a5a9a', '#e8b04a'][v % 3]; g.fillRect(Math.round(m2), Math.round(n2) - 2, 3, 2); }
+    if (K.sprit){ const [b1, c1] = Q(L/2 - .5, 0, K.fb + 1), [b2, c2] = Q(L/2 + 4, 0, K.fb + 4); g.fillStyle = '#3a2416'; const N = Math.max(1, Math.round(Math.hypot(b2 - b1, c2 - c1))); for (let k = 0; k <= N; k++) g.fillRect(Math.round(b1 + (b2 - b1)*k/N), Math.round(c1 + (c2 - c1)*k/N), 1, 1); }
+    const [px0, py0] = Q(-L*.3, 0, 0); return Object.assign(S(c, ox, oy), {stern: [Math.round(px0) - ox, Math.round(py0) - oy], deck: K.fb}); });
 }
 
 /* ---------------------------------------------------------------- getting about: jetties, ferries, riverboats, coaches */
@@ -676,31 +1035,39 @@ export function jetty(len, ux, uy){
     const [ba, bb] = at(4.5, front*.5, Z); g.fillStyle = '#5a3a22'; g.fillRect(Math.round(ba) - 1, Math.round(bb) - 3, 3, 3); g.fillStyle = '#8a6a3a'; g.fillRect(Math.round(ba) - 1, Math.round(bb) - 2, 3, 1);
     outline(c, OUT); const [ax, ay] = Q(0, 0, 0); return S(c, Math.round(ax), Math.round(ay)); });
 }
-/* a ferry's raft, with its hand rail; the rope across the river is drawn live */
-export function raft(v){ return memo(`R${v}`, () => { const c = cv(18, 10), g = c.getContext('2d'); poly(g, [[1, 5], [9, 1], [17, 5], [9, 9]], '#8a6238'); poly(g, [[1, 5], [9, 9], [9, 10], [1, 6]], '#5a3a22'); poly(g, [[9, 9], [17, 5], [17, 6], [9, 10]], '#6a4428');
-  g.fillStyle = '#b08a52'; for (let i = 3; i < 16; i += 3) g.fillRect(i, 5 - Math.abs(9 - i)*.4 | 0, 1, 1); g.fillStyle = '#4a2e18'; g.fillRect(4, 1, 1, 4); g.fillRect(14, 1, 1, 4); g.fillRect(4, 1, 11, 1);
-  outline(c, OUT); return S(c, 9, 8); }); }
-/* a riverboat: a long flat-bottomed hull, a deckhouse, a square sail, bales on deck; heading right (flip for left) */
-export function riverboat(v){ return memo(`V${v}`, () => { const c = cv(30, 22), g = c.getContext('2d'), ay = 19;
-  poly(g, [[2, ay - 5], [27, ay - 6], [25, ay], [5, ay]], '#5a3a22'); poly(g, [[2, ay - 5], [27, ay - 6], [27, ay - 5], [2, ay - 4]], '#8a5a32');
-  g.fillStyle = '#6a4428'; g.fillRect(4, ay - 9, 7, 4); g.fillStyle = '#8a6a42'; g.fillRect(4, ay - 10, 7, 1); g.fillStyle = '#e8b04a'; g.fillRect(6, ay - 8, 2, 1);
-  g.fillStyle = ['#c8b48a', '#a89a6a', '#b0a080'][v % 3]; g.fillRect(19, ay - 8, 3, 2); g.fillRect(22, ay - 8, 3, 2); g.fillRect(20, ay - 10, 3, 2);
-  g.fillStyle = '#3a2416'; g.fillRect(15, ay - 18, 1, 13); poly(g, [[11, ay - 17], [20, ay - 17], [19, ay - 9], [12, ay - 9]], v % 2 ? '#e8e0c8' : '#d0b890'); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(16, ay - 17, 4, 8);
-  g.fillStyle = ['#a03a2a', '#2a5a9a', '#3a7a3a'][v % 3]; g.fillRect(15, ay - 20, 3, 2);
-  outline(c, OUT); return S(c, 15, ay); }); }
-/* the stage coach: a closed body on four wheels, a driver up top, luggage on the roof and a pair of horses; heading right */
-export function coach(v, fr = 0, full = false){ return memo(`C${v}|${fr & 1}|${full ? 1 : 0}`, () => { const c = cv(30, 18), g = c.getContext('2d'), ay = 15, body = [['#6a1a1a', '#8a2a24'], ['#1e3a5a', '#2a5080'], ['#2a4a2a', '#3a6a3a']][v % 3];
-  // horses
-  for (const hx of [21, 25]){ g.fillStyle = v % 2 ? '#5a3a22' : '#3a2a20'; g.fillRect(hx, ay - 6, 4, 3); g.fillRect(hx + 3, ay - 8, 2, 3); g.fillStyle = '#2a1a10'; const st = fr & 1; g.fillRect(hx + st, ay - 3, 1, 3); g.fillRect(hx + 3 - st, ay - 3, 1, 3); if (st){ g.fillRect(hx - 1, ay - 1, 1, 1); g.fillRect(hx + 4, ay - 1, 1, 1); } }
-  g.fillStyle = '#4a3a2a'; g.fillRect(16, ay - 5, 6, 1);
-  // the body, its windows and roof rail
-  g.fillStyle = body[0]; g.fillRect(3, ay - 11, 13, 8); g.fillStyle = body[1]; g.fillRect(3, ay - 11, 13, 2); g.fillStyle = '#e8d8a0'; g.fillRect(5, ay - 8, 3, 2); g.fillRect(10, ay - 8, 3, 2);
-  if (full){ for (const [wx, sk, hr] of [[6, '#f0d0b0', '#3a2416'], [11, '#e2b890', '#a6acba']]){ g.fillStyle = hr; g.fillRect(wx, ay - 8, 2, 1); g.fillStyle = sk; g.fillRect(wx, ay - 7, 2, 1); } }
-  g.fillStyle = '#c8a050'; g.fillRect(3, ay - 4, 13, 1); g.fillStyle = '#8a6a3a'; g.fillRect(4, ay - 14, 7, 3); g.fillStyle = '#a07a42'; g.fillRect(4, ay - 14, 7, 1);
-  g.fillStyle = '#2a1a10'; g.fillRect(14, ay - 14, 2, 3); g.fillStyle = '#e8c8a0'; g.fillRect(14, ay - 15, 2, 1);
-  // wheels
-  for (const wx of [5, 13]){ g.fillStyle = '#2a1a10'; g.fillRect(wx - 2, ay - 3, 4, 4); g.fillStyle = '#9a7a4a'; g.fillRect(wx - 1, ay - 2, 2, 2); }
-  outline(c, OUT); return S(c, 13, ay); }); }
+/* the stage coach, seen from the isometric camera like the wagons and at the same scale (30 Oct: its old side view had
+   horses half the size of a rider's): a lacquered body slung between four wheels, its windows lit at night and filled
+   with passengers when full, luggage lashed on the roof rail, the coachman on the box and a pair of horses in harness.
+   dir is the map direction it travels (as the wagon's) */
+export function coach(v, fr = 0, full = false, dir = 0){ return memo(`C${v % 3}|${fr & 3}|${full ? 1 : 0}|${dir}`, () => {
+  const c = cv(52, 44), g = c.getContext('2d'), ox = 26, oy = 30, [d0, d1] = WAGON_DIRS[dir], n0 = -d1, n1 = d0, SC = REALM_SCALE.coach, L = SC.len/2, Wd = SC.beam/2;
+  const Q = (u, s, z) => [ox + (u*d0 + s*n0) - (u*d1 + s*n1), oy + ((u*d0 + s*n0) + (u*d1 + s*n1))/2 - z], depth = (u, s) => (u*d0 + s*n0) + (u*d1 + s*n1), toward = d0 + d1 > 0, right = d0 - d1 > 0;
+  const body = [['#5a1616', '#7a2420', '#9a3a2e'], ['#18324e', '#24486e', '#36608a'], ['#223e22', '#305830', '#467a44']][v % 3], trim = '#c8a050', nearS = (n0 + n1) > 0 ? Wd : -Wd;
+  const wheel = (u, s, r, near) => { const pts = []; for (let k = 0; k < 14; k++){ const a = k/14*Math.PI*2; pts.push(Q(u + Math.cos(a)*r, s, r + Math.sin(a)*r)); } poly(g, pts, near ? '#3a2416' : '#2a1a10');
+    const a = fr*Math.PI/4, [sx, sy] = Q(u + Math.cos(a)*r*.6, s, r + Math.sin(a)*r*.6), [hx, hy] = Q(u, s, r); g.fillStyle = trim; g.fillRect(Math.round(hx), Math.round(hy), 1, 1); g.fillStyle = '#8a6a3a'; g.fillRect(Math.round(sx), Math.round(sy), 1, 1); };
+  // the pair of horses in front, the far one first; the pole between them
+  const horses = () => { const hs = [Wd*.55, -Wd*.55].sort((p, q) => depth(L + 7, p) - depth(L + 7, q));
+    { const [a1, b1] = Q(L, 0, 3), [a2, b2] = Q(L + 7, 0, 5); g.fillStyle = '#3a2416'; for (let k = 0; k <= 8; k++) g.fillRect(Math.round(a1 + (a2 - a1)*k/8), Math.round(b1 + (b2 - b1)*k/8), 1, 1); }
+    for (const s of hs){ const sp0 = horse(v + (s > 0 ? 1 : 3), fr, null, 'collar'), sp = right ? sp0 : flip(sp0), [hx, hy] = Q(L + 6.5, s, 0); g.drawImage(sp.c, Math.round(hx - sp.ax), Math.round(hy - sp.ay)); } };
+  if (!toward) horses();
+  for (const u of [-L + 1.2, L - 1.4]) wheel(u, -nearS, u < 0 ? 2.6 : 2.1, false);
+  // the body: a box on its springs, the far faces hidden; the near faces lacquered with windows, a gilt line, the roof
+  const z0 = 2.6, z1 = 10.5, faces = [[[-L, -Wd], [L, -Wd]], [[L, -Wd], [L, Wd]], [[L, Wd], [-L, Wd]], [[-L, Wd], [-L, -Wd]]].map(([p1, p2]) => ({p1, p2, mid: depth((p1[0] + p2[0])/2, (p1[1] + p2[1])/2)})).sort((a, b) => a.mid - b.mid).slice(2);
+  for (const f of faces){ const mu = (f.p1[0] + f.p2[0])/2, ms = (f.p1[1] + f.p2[1])/2, lit = mu*d1 + ms*n1 > mu*d0 + ms*n0, side = Math.abs(f.p1[1] - f.p2[1]) < .01;
+    poly(g, [Q(f.p1[0], f.p1[1], z0), Q(f.p2[0], f.p2[1], z0), Q(f.p2[0], f.p2[1], z1), Q(f.p1[0], f.p1[1], z1)], lit ? body[2] : body[1]);
+    const ln = (z, col) => { const [a1, b1] = Q(f.p1[0], f.p1[1], z), [a2, b2] = Q(f.p2[0], f.p2[1], z), N = Math.max(1, Math.round(Math.abs(a2 - a1))); g.fillStyle = col; for (let k = 0; k <= N; k++) g.fillRect(Math.round(a1 + (a2 - a1)*k/N), Math.round(b1 + (b2 - b1)*k/N), 1, 1); };
+    ln(z0 + 1.5, trim);
+    const wins = side ? [-L*.5, L*.4] : [0]; for (const t of wins){ const u = side ? t : f.p1[0], s0 = side ? f.p1[1] : 0, [wa, wb] = Q(u, s0, z1 - 4.5), sk = full && side; g.fillStyle = '#e8d8a0'; g.fillRect(Math.round(wa) - 1, Math.round(wb) - 1, 3, 3);
+      if (sk){ g.fillStyle = (t < 0) ? '#f0d0b0' : '#e2b890'; g.fillRect(Math.round(wa), Math.round(wb), 1, 2); g.fillStyle = '#3a2416'; g.fillRect(Math.round(wa), Math.round(wb) - 1, 1, 1); } } }
+  poly(g, [Q(-L, -Wd, z1), Q(L, -Wd, z1), Q(L, Wd, z1), Q(-L, Wd, z1)], body[0]);
+  // luggage on the roof rail, the coachman on his box at the front
+  const bags = [[-L*.5, -Wd*.4, '#8a6a3a'], [-L*.1, Wd*.3, '#6a4a2a'], [-L*.55, Wd*.45, '#a08a5a']].map(([u, s, col]) => ({u, s, col, d: depth(u, s)})).sort((a, b) => a.d - b.d);
+  for (const b of bags){ const [a, bb] = Q(b.u, b.s, z1); g.fillStyle = b.col; g.fillRect(Math.round(a) - 1, Math.round(bb) - 2, 3, 2); g.fillStyle = mix(b.col, '#ffffff', .25); g.fillRect(Math.round(a) - 1, Math.round(bb) - 2, 3, 1); }
+  { const p = person('carter|||' + (v + 2), 'sit', 'r', 0), sp = right ? p : flip(p), [dx, dy] = Q(L - .6, 0, z1 - 1.5); g.drawImage(sp.c, Math.round(dx - sp.ax), Math.round(dy - sp.ay)); }
+  for (const u of [-L + 1.2, L - 1.4]) wheel(u, nearS, u < 0 ? 2.6 : 2.1, true);
+  if (toward) horses();
+  outline(c, OUT);
+  const lp = Q(L, nearS, z1 - 2); return Object.assign(S(c, ox, oy), {lamp: [Math.round(lp[0]) - ox, Math.round(lp[1]) - oy]}); }); }
 
 /* ---------------------------------------------------------------- people and beasts on the roads
    The realm's units, at the map's scale (a person stands about nine pixels tall, like the coach's horses): heroes by
@@ -918,7 +1285,7 @@ export function wagon(v, dir, fr, lamp){
   return memo(`w${v}|${dir}|${fr}|${lamp ? 1 : 0}`, () => {
     const c = cv(48, 40), g = c.getContext('2d'), ox = 24, oy = 27, [d0, d1] = WAGON_DIRS[dir], n0 = -d1, n1 = d0, wood = PAL.walls.wood;
     const Q = (u, s, z) => [ox + (u*d0 + s*n0) - (u*d1 + s*n1), oy + ((u*d0 + s*n0) + (u*d1 + s*n1))/2 - z];
-    const depth = (u, s) => (u*d0 + s*n0) + (u*d1 + s*n1), covered = v % 3 !== 2, L = 5, Wd = 3, toward = d0 + d1 > 0, right = d0 - d1 > 0;
+    const depth = (u, s) => (u*d0 + s*n0) + (u*d1 + s*n1), covered = v % 3 !== 2, L = REALM_SCALE.wagon.len/2, Wd = REALM_SCALE.wagon.beam/2, toward = d0 + d1 > 0, right = d0 - d1 > 0;
     const wheel = (u, s, near) => { const pts = []; for (let k = 0; k < 14; k++){ const a = k/14*Math.PI*2; pts.push(Q(u + Math.cos(a)*2.6, s, 2.6 + Math.sin(a)*2.6)); } poly(g, pts, near ? '#3a2416' : '#2a1a10');
       const [hx, hy] = Q(u, s, 2.6), a = fr*Math.PI/4, [sx, sy] = Q(u + Math.cos(a)*1.6, s, 2.6 + Math.sin(a)*1.6), [tx, ty] = Q(u - Math.cos(a)*1.6, s, 2.6 - Math.sin(a)*1.6);
       g.fillStyle = '#8a6a3a'; g.fillRect(Math.round(sx), Math.round(sy), 1, 1); g.fillRect(Math.round(tx), Math.round(ty), 1, 1); g.fillStyle = '#b08a52'; g.fillRect(Math.round(hx), Math.round(hy), 1, 1); };

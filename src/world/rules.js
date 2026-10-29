@@ -196,3 +196,50 @@ export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what:
   if (R.across && (a < R.across[0] || a > R.across[1])) out.push({what: 'across', got: a, want: R.across});
   for (const k of ['bed', 'counter', 'clear', 'door']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
   return out; }
+/* ------------------------------------------------------------------ the realm map's scale (30 Oct) */
+/* The user, 30 Oct: "the realism engine needs to look at scaling of things, like a boat vs the river it's travelling
+   on ... so we get a more realistic sense of grandeur for the world." The realm map is drawn at two scales, as a good
+   map is: the LAND (rivers, roads, bridges, houses and towns, ships at sea, the dungeon sites) at about a metre and a
+   half to a map pixel, heights raised a little so buildings rise; the FIGURES (people, beasts, carts and coaches) at
+   about five screen pixels to a metre, larger than the land so a traveller reads at a glance, but never larger than what
+   they move among. Lengths and widths are map pixels (the ground: len along the way, beam across it); h, mast and the
+   wall and roof heights are screen pixels. view/realmart.js draws from this table, view/realmmap.js lays the rivers,
+   roads and towns by it, and the policing engine (tools/police/world.mjs realmScale) holds every rule in SCALE_RULES to
+   the table and to the rivers, landings, boat routes and ferries as laid out. Cosmetic only. */
+export const REALM_SCALE = {
+  road: {half: 3},                                                     // a road's half width (6 wide: two carts can pass)
+  river: {'the Grey': [4, 7], 'the Sallow': [4.5, 10], other: [4, 6.5]},   // half widths at the source and at the mouth
+  ferryAt: 7,                                                          // where a river is broader (half width) a road crosses by ferry
+  bridge: {deck: 6},                                                   // a bridge's deck, kerb to kerb
+  person: {h: 9, w: 4},                                                // the figures (screen pixels)
+  horse: {h: 12, len: 9},
+  wagon: {len: 9, beam: 4.6},                                          // a carter's wagon on the road
+  coach: {len: 9, beam: 4.4, h: 12},                                   // the stage coach's body
+  rowboat: {len: 5, beam: 2},                                          // tied up at a landing
+  raft: {len: 7, beam: 4.4},                                           // a ferry's raft
+  riverboat: {len: 13, beam: 3.2, mast: 13},                           // a sailing barge on the rivers
+  cog: {len: 20, beam: 5.6, mast: 19},                                 // the smaller ship at sea
+  carrack: {len: 30, beam: 8, mast: 27},                               // the great ship at sea
+  house: {wall: [7, 9], roof: [4, 6], foot: [8, 14]}                   // a town's houses on the map
+};
+/* the rules the realism engine holds the realm map to: each says what it keeps in proportion */
+export const SCALE_RULES = {
+  boatInRiver: 'a riverboat sails inside its river: its beam and its offset from the middle stay within the water at every point of its run',
+  boatBeam: 'a riverboat is narrower than half the river it sails on',
+  rowInRiver: 'a rowing boat at a landing fits the river beside it',
+  raftInRiver: 'a ferry\'s raft is narrower than the river it crosses, and its rope spans the river',
+  shipOverBoat: 'a ship at sea is far bigger than a riverboat (the great ship at least twice its length), and a riverboat far bigger than a rowing boat',
+  shipOverHouse: 'a great ship is longer than a town\'s biggest house',
+  personHouse: 'a person stands lower than the ridge of the smallest house',
+  horsePerson: 'a horse stands taller than a person, but less than half as tall again',
+  cartRoad: 'a wagon and a coach are narrower than the road they travel',
+  cartBridge: 'a bridge\'s deck takes a wagon and a coach'
+};
+/* a river's half width at segment i of n points, from its source to its mouth */
+export const riverHalf = (name, i, n) => { const [w0, w1] = REALM_SCALE.river[name] || REALM_SCALE.river.other; return w0 + (w1 - w0)*i/Math.max(1, n - 2); };
+/* the coast's line on the map (its x at a y), and the rivers as the map draws them: each from the world's course, one
+   that ends short of the sea run on into it, with its widths (view/realmmap.js and the policing share these) */
+export const coastLine = COAST => y => { for (let i = 1; i < COAST.length; i++){ const [x1, y1] = COAST[i - 1], [x2, y2] = COAST[i]; if (y <= y2 || i === COAST.length - 1){ const t = Math.max(0, Math.min(1, (y - y1)/(y2 - y1))); return x1 + (x2 - x1)*t; } } return COAST[0][0]; };
+export const realmRivers = (rivers, coastAt, mapH) => rivers.map(rv => { const [w0, w1] = REALM_SCALE.river[rv.name] || REALM_SCALE.river.other, pts = rv.pts.map(p => p.slice()), [lx, ly] = pts[pts.length - 1];
+  if (ly < mapH - 4 && lx > coastAt(ly) - 400 && lx < coastAt(ly) + 40) pts.push([coastAt(ly + 10) + 70, ly + 10]);
+  return {name: rv.name, landings: rv.landings, pts, w0, w1, w: w1}; });
