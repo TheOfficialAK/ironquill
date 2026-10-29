@@ -30,6 +30,7 @@ const STATES = [
   ['hallmap', `q.hud.open({k: 'hallmap'}); q.hall.cam = null; await new Promise(r => setTimeout(r, 2500));`],
   ['hallmap-pan', `q.hall.pan(-120, 60); await new Promise(r => setTimeout(r, 600));`],
   ['hallmap-room', `q.hud.open({k: 'room', id: 'tavern', back: 'hallmap'});`],
+  ['curios', `q.hud.open({k: 'curios', back: 'hallmap'});`],      // the cabinet of curiosities (its words clear of the X)
   ['hallmap-note', `q.hud.open({k: 'hallmap'}); q.hud.note = {text: 'The Steward will work towards it.', t: 0};`],
   ['hero-note', `q.hud.open({k: 'hero', id: q.run.heroes[1].id}); q.hud.note = {text: 'Vigilant: +2 to perception checks.', t: 0};`],
   ['stash', `const G = q.guild; q.hud.open({k: 'stash', page: 0}); q.hud.sel = G.stash.slice().sort((a, b) => (b.affixes || []).length - (a.affixes || []).length)[0]?.uid;`],
