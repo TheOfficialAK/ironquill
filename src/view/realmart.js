@@ -49,7 +49,8 @@ export const PAL = {
     straw: ['#7a6230', '#a0843e', '#c4a652', '#dcc46c'], green: ['#2e4a2a', '#3e6436', '#527e44', '#6c9a56'], dark: ['#26222a', '#38323c', '#4c4652', '#625a68'],
     turf: ['#3e5a2a', '#527236', '#6a8c44', '#e8eef6'], blue: ['#2a3a5a', '#3a5078', '#4e6896', '#6a86b4']},
   walls: {white: ['#a89a84', '#cfc3aa', '#e8dec8'], timber: ['#8a7a5e', '#b8a88a', '#d8cbae'], stone: ['#5e5864', '#7e7884', '#a09aa6'], dark: ['#3e3a40', '#545058', '#6a656e'],
-    wood: ['#5a3c24', '#7a5432', '#9a6e44'], sand: ['#9a8a62', '#bca878', '#d8c696']}
+    wood: ['#5a3c24', '#7a5432', '#9a6e44'], sand: ['#9a8a62', '#bca878', '#d8c696'],
+    grey: ['#4e4d56', '#6a6972', '#878590']}      // the guild's own grey stone (its seat, iq-m5-036)
 };
 
 /* ---------------------------------------------------------------- nature */
@@ -406,16 +407,215 @@ export function fountain(big){ return memo(`fo${big ? 1 : 0}`, () => { const r =
   outline(c, OUT); return S(c, cx, cy + 1); }); }
 export function marketCross(){ return memo('mx', () => { const c = cv(8, 14), g = c.getContext('2d'); g.fillStyle = PAL.walls.stone[0]; g.fillRect(1, 10, 6, 3); g.fillStyle = PAL.walls.stone[1]; g.fillRect(3, 2, 2, 9); g.fillRect(1, 4, 6, 2); g.fillStyle = PAL.walls.stone[2]; g.fillRect(3, 2, 1, 9);
   outline(c, OUT); return S(c, 4, 12); }); }
-/* the guild's hall on the map by its condition (src/sim/hallgrid.js hallCondition): a ruin's broken walls and fallen
-   tower tops, patched up, then whole; the painting of the keep with what is missing taken away */
-export function hallLook(k, cond){ if (cond >= 2) return k; return memo(`hk${k.w}|${k.h}|${cond}`, () => { const c = cv(k.w, k.h), g = c.getContext('2d'); g.drawImage(k.c, 0, 0);
-  const im = g.getImageData(0, 0, k.w, k.h), D = im.data, r = rnd(7 + cond), cuts = cond === 0 ? 9 : 4;
-  for (let n = 0; n < cuts; n++){ const x0 = Math.floor(r()*k.w), w = 2 + Math.floor(r()*(cond === 0 ? 7 : 4)), dep = 2 + Math.floor(r()*(cond === 0 ? 8 : 4));
-    for (let x = x0; x < Math.min(k.w, x0 + w); x++){ let top = -1; for (let y = 0; y < k.h; y++) if (D[(y*k.w + x)*4 + 3] > 0){ top = y; break; } if (top < 0) continue;
-      for (let y = top; y < Math.min(k.h, top + dep - Math.abs(x - x0 - w/2)); y++) D[(y*k.w + x)*4 + 3] = 0; } }
-  for (let i = 0; i < D.length; i += 4){ if (!D[i + 3]) continue; const p = (i/4) | 0, x = p % k.w, y = (p / k.w) | 0, n = ((x*73856093) ^ (y*19349663)) >>> 0;
-    if (n % 100 < (cond === 0 ? 14 : 6)){ D[i] *= .55; D[i + 1] *= .6; D[i + 2] *= .55; } else if (n % 100 < (cond === 0 ? 20 : 9)){ D[i] = D[i]*.7 + 20; D[i + 1] = D[i + 1]*.7 + 34; D[i + 2] = D[i + 2]*.7 + 14; } }      // soot and moss
-  g.putImageData(im, 0, 0); return S(c, k.ax, k.ay); }); }
+/* ---------------------------------------------------------------- the guild's seat (iq-m5-036)
+   The hall on the map grows with the guild in four stages (src/sim/hallgrid.js hallStage; the user's pick, 29 Oct: B,
+   the Guild Quarter, in grey stone and slate), never a keep from day one:
+   0 the old seat in ruins: one standing corner of the great hall over its overgrown foundations, the founders' fire, two
+     tents and their bedrolls;
+   1 the hall restored: a grey stone hall under slate with its chimney, a cottage, a fenced vegetable plot, a well;
+   2 the grounds: houses round the hall inside a low wall with a gate, on a green with its lanes;
+   3 the seat of the guild: a larger hall with a bell cupola, the Map Room tower, many houses, the gate lodge between two
+     small towers, an orchard, a pond and the cobbled square with its fountain.
+   Every piece stands on its own foot and casts its own shadow from there (so the group reads as buildings standing
+   apart, with relief and depth, never one flat sticker); the map adds the soft light (litOf), the banners, the smoke and
+   the lit windows. The grounds sit a little west of the hall's map point (where the road from Greywater ends), so they
+   keep clear of the town. Cosmetic only. */
+const hh = (a, b) => { let h = (a*374761393 + b*668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
+/* an isometric box on the map's footprint (x, y, w, d), z0 off the ground and h tall: the lit front-left face, the shaded
+   front-right face and the top */
+const boxQ = (g, Q, x, y, w, d, z0, h, W, top) => { if (h <= 0) return;
+  poly(g, [Q(x, y + d, z0), Q(x + w, y + d, z0), Q(x + w, y + d, z0 + h), Q(x, y + d, z0 + h)], W[2]);
+  poly(g, [Q(x + w, y, z0), Q(x + w, y + d, z0), Q(x + w, y + d, z0 + h), Q(x + w, y, z0 + h)], W[1]);
+  poly(g, [Q(x, y, z0 + h), Q(x + w, y, z0 + h), Q(x + w, y + d, z0 + h), Q(x, y + d, z0 + h)], top || mix(W[2], '#ffffff', .18)); };
+/* old stone: moss and weather stains over a share of the pixels, by position (no random numbers); the outline is kept */
+function weather(c, stain, seed, moss = .55){
+  const g = c.getContext('2d'), w = c.width, im = g.getImageData(0, 0, w, c.height), D = im.data;
+  for (let i = 0; i < D.length; i += 4){ if (D[i + 3] < 200 || D[i] + D[i + 1] + D[i + 2] < 110) continue; const p = i >> 2, n = hh((p % w) + seed*31, ((p / w) | 0) + seed*7)*100;
+    if (n < stain*moss){ D[i] = D[i]*.45 + 34; D[i + 1] = D[i + 1]*.45 + 58; D[i + 2] = D[i + 2]*.45 + 22; }      // moss
+    else if (n < stain){ D[i] *= .8; D[i + 1] *= .8; D[i + 2] *= .82; } }                                        // weather stains, mortar
+  g.putImageData(im, 0, 0);
+}
+const GREY = 'grey';
+/* a block of grey stone (a stretch of the low wall, a gate pier), anchored at its back corner */
+function blk(w, d, h, v = 0, stain = 0){
+  return memo(`hb${w}|${d}|${h}|${v}|${stain}`, () => { const W = PAL.walls[GREY], c = cv(w + d + 4, (w + d)/2 + h + 4), g = c.getContext('2d'), ox = d + 2, oy = h + 2, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
+    boxQ(g, Q, 0, 0, w, d, 0, h, W);
+    if (stain) weather(c, stain, v, .3); outline(c, OUT); return S(c, ox, oy); });
+}
+/* a house of the guild's: grey stone under slate, the stone a little weathered */
+function stoneHome(w, d, hw, rh, v, chimney = true, wall = GREY){
+  return memo(`hh${w}|${d}|${hw}|${rh}|${v}|${chimney ? 1 : 0}|${wall}`, () => { const h = house(w, d, hw, rh, {wall, roof: 'slate', chimney}, v), c = cv(h.w, h.h); c.getContext('2d').drawImage(h.c, 0, 0);
+    weather(c, 12, v, .2); return Object.assign(S(c, h.ax, h.ay), {win: h.win, smoke: h.smoke}); });
+}
+/* the great hall's one standing corner: the gable of its far end, its tall window open to the sky and its right shoulder
+   fallen, and a stub of the side wall running forward from it, broken off in steps */
+function ruinCorner(v){
+  return memo(`hr${v}`, () => { const W = PAL.walls[GREY], LX = 13, LY = 9, T = 2, HX = [12, 13, 14, 16, 17, 18, 19, 18, 13, 12, 12, 7, 6], HY = [12, 12, 12, 12, 11, 11, 4, 3, 2];
+    const c = cv(LX + LY + 6, (LX + LY)/2 + 26), g = c.getContext('2d'), ox = LY + 3, oy = 22, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z], cols = [];
+    for (let i = 0; i < LX; i++) cols.push([i, 0, 1, T, HX[i]]); for (let j = T; j < LY; j++) cols.push([0, j, T, 1, HY[j]]);
+    cols.sort((a, b) => (a[0] + a[2]/2 + a[1] + a[3]/2) - (b[0] + b[2]/2 + b[1] + b[3]/2));
+    for (const [x, y, w, d, h] of cols) boxQ(g, Q, x, y, w, d, 0, h, W);
+    for (let i = 1; i < LX; i++) if (HX[i] > 11){ const [a, b] = Q(i + .5, T, 10); px(g, Math.round(a), Math.round(b), W[0]); }                   // the string course under the gable
+    poly(g, [Q(4.5, T, 3), Q(8.5, T, 3), Q(8.5, T, 12), Q(6.5, T, 15.5), Q(4.5, T, 12)], '#24202c');                                         // the tall window, open to the sky
+    poly(g, [Q(6.25, T, 3), Q(6.75, T, 3), Q(6.75, T, 13), Q(6.25, T, 13)], W[1]);                                                           // its mullion
+    poly(g, [Q(T, 4, 4), Q(T, 5.5, 4), Q(T, 5.5, 8), Q(T, 4, 8)], '#1c1824');                                                                // a window in the side wall
+    weather(c, 10, v, .45); outline(c, OUT); return S(c, ox, oy); });
+}
+/* the overgrown foundations of a building that stood here once: a ring of stones, a course or two high, with gaps */
+function found(w, d, v, hmax = 3){
+  return memo(`hf${w}|${d}|${v}|${hmax}`, () => { const W = PAL.walls[GREY], r = rnd(v*977 + w*13 + d), c = cv(w + d + 4, (w + d)/2 + hmax + 4), g = c.getContext('2d'), ox = d + 2, oy = hmax + 2, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
+    const ring = []; for (let i = 0; i < w; i++) ring.push([i, 0]); for (let j = 1; j < d; j++) ring.push([w - 1, j]); for (let i = w - 2; i >= 0; i--) ring.push([i, d - 1]); for (let j = d - 2; j > 0; j--) ring.push([0, j]);
+    let h = 2, gap = 0; const cols = ring.map(([x, y]) => { if (gap > 0){ gap--; return [x, y, 0]; } if (r() < .07){ gap = 1 + Math.floor(r()*2); return [x, y, 0]; }
+      if (r() < .3) h = Math.max(1, Math.min(hmax, h + (r() < .5 ? -1 : 1))); return [x, y, h]; });
+    cols.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+    for (const [x, y, hc] of cols) boxQ(g, Q, x, y, 1, 1, 0, hc, W);
+    weather(c, 40, v, .7); outline(c, OUT); return S(c, ox, oy); });
+}
+/* a post-and-rail fence round a w x d plot, a gap for its gate at the front */
+function fence(w, d){
+  return memo(`hp${w}|${d}`, () => { const c = cv(w + d + 4, (w + d)/2 + 9), g = c.getContext('2d'), ox = d + 2, oy = 6, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z], Wd = PAL.walls.wood;
+    const post = (x, y) => { const [a, b] = Q(x, y, 0); g.fillStyle = Wd[0]; g.fillRect(Math.round(a), Math.round(b) - 3, 1, 4); g.fillStyle = Wd[2]; g.fillRect(Math.round(a), Math.round(b) - 3, 1, 1); };
+    const rail = (x1, y1, x2, y2) => { const [a1, b1] = Q(x1, y1, 2), [a2, b2] = Q(x2, y2, 2), N = Math.max(1, Math.round(Math.abs(a2 - a1))); g.fillStyle = Wd[1]; for (let k = 0; k <= N; k++) g.fillRect(Math.round(a1 + (a2 - a1)*k/N), Math.round(b1 + (b2 - b1)*k/N), 1, 1); };
+    const gx = Math.round(w*.6);
+    rail(0, 0, w, 0); rail(0, 0, 0, d); for (let i = 0; i <= w; i += 3) post(i, 0); for (let j = 3; j <= d; j += 3) post(0, j);
+    rail(w, 0, w, d); rail(0, d, gx, d); rail(gx + 2, d, w, d); for (let j = 3; j <= d; j += 3) post(w, j); for (const i of [3, 6, gx, gx + 2, w]) if (i <= w) post(i, d);
+    return S(c, ox, oy); });
+}
+/* a square tower under a pyramid of slate (the Map Room's), its finial gilded */
+function capTower(s, hgt, v){
+  return memo(`hc${s}|${hgt}|${v}`, () => { const t = tower(s, hgt, GREY, v), ch = Math.round(s*1.7), c = cv(t.w, t.h + ch), g = c.getContext('2d'); g.drawImage(t.c, 0, ch);
+    const ox = t.ax, oy = t.ay + ch, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z], R = PAL.roofs.slate, o = 1, cap = cv(c.width, c.height), cg = cap.getContext('2d'), ap = Q(s/2, s/2, hgt + ch);
+    poly(cg, [Q(-o, s + o, hgt), Q(s + o, s + o, hgt), ap], R[2]); poly(cg, [Q(s + o, -o, hgt), Q(s + o, s + o, hgt), ap], R[1]);
+    for (let k = 1; k < 3; k++){ const z = hgt + ch*k/3.2, f = 1 - k/3.2, [a1, b1] = Q(s/2 - (s/2 + o)*f, s/2 + (s/2 + o)*f, z), [a2, b2] = Q(s/2 + (s/2 + o)*f, s/2 + (s/2 + o)*f, z), N = Math.max(1, Math.round(Math.abs(a2 - a1)));
+      for (let q = 0; q <= N; q++) px(cg, Math.round(a1 + (a2 - a1)*q/N), Math.round(b1 + (b2 - b1)*q/N), R[1]); }
+    outline(cap, OUT); g.drawImage(cap, 0, 0); g.fillStyle = '#e8c860'; g.fillRect(Math.round(ap[0]), Math.round(ap[1]) - 2, 1, 2);
+    { const [a, b] = Q(s/2, s, hgt*.72); g.fillStyle = '#26222e'; g.fillRect(Math.round(a) - 1, Math.round(b) - 2, 2, 3); }        // the Map Room's window
+    return Object.assign(S(c, ox, oy), {top: [Math.round(ap[0]) - ox, Math.round(ap[1]) - 2 - oy], win: [[Math.round(Q(s/2, s, hgt*.72)[0]) - 1, Math.round(Q(s/2, s, hgt*.72)[1]) - 2]]}); });
+}
+/* the bell cupola on the great hall's ridge */
+function cupola(){
+  return memo('hcu', () => { const W = PAL.walls[GREY], R = PAL.roofs.slate, c = cv(14, 18), g = c.getContext('2d'), ox = 6, oy = 13, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
+    boxQ(g, Q, 0, 0, 3, 3, 0, 4, W); poly(g, [Q(.7, 3, .6), Q(2.3, 3, .6), Q(2.3, 3, 3.2), Q(.7, 3, 3.2)], '#262230'); px(g, Math.round(Q(1.5, 3, 2)[0]), Math.round(Q(1.5, 3, 2)[1]), '#e8c860');
+    const ap = Q(1.5, 1.5, 9); poly(g, [Q(-1, 4, 4), Q(4, 4, 4), ap], R[2]); poly(g, [Q(4, -1, 4), Q(4, 4, 4), ap], R[1]);
+    outline(c, OUT); g.fillStyle = '#e8c860'; g.fillRect(Math.round(ap[0]), Math.round(ap[1]) - 2, 1, 2); return S(c, ox, oy); });
+}
+/* a sprite's shadow on the ground: each column's pixels laid away from the light (right and down by their height over
+   that column's foot), so a long wall or a house casts from its own base rather than from one point */
+const MASKS = new WeakMap();
+function castMask(sp){
+  let m = MASKS.get(sp); if (m) return m;
+  const w = sp.c.width, h = sp.c.height, D = sp.c.getContext('2d').getImageData(0, 0, w, h).data, foot = new Int16Array(w).fill(-1);
+  for (let x = 0; x < w; x++) for (let y = h - 1; y >= 0; y--) if (D[(y*w + x)*4 + 3] > 150){ foot[x] = y; break; }
+  const mc = cv(w + h + 2, h + Math.ceil(h*.4) + 3), mw = mc.width, mg = mc.getContext('2d'), im = mg.createImageData(mw, mc.height), M = im.data;
+  for (let x = 0; x < w; x++){ const f = foot[x]; if (f < 0) continue;
+    for (let y = 0; y <= f; y++){ if (D[(y*w + x)*4 + 3] <= 150) continue; const hg = f - y, X = x + hg, Y = Math.round(f + hg*.4); M[(Y*mw + X)*4 + 3] = 255; M[((Y + 1)*mw + X)*4 + 3] = 255; } }
+  mg.putImageData(im, 0, 0); MASKS.set(sp, mc); return mc;
+}
+/* the guild's seat at a stage (0..3) and rank (0 F .. 6 S: a stage reached at its higher rank has a little more of
+   everything); fr is the camp fire's frame (stage 0 only). Returns the sprite, anchored at the hall's map point, with
+   the points the map needs, all relative to the anchor: win (windows that light at night), smoke (chimneys and the fire),
+   flags ([x, y, big]: the foot of each banner's pole), lights ([x, y, r]), box (the tap area), label (where the name goes) */
+export function hallSeat(stage, rank, fr = 0){
+  const st = Math.max(0, Math.min(3, stage | 0)), more = (rank | 0) >= [9, 2, 4, 6][st] ? 1 : 0, f = st ? 0 : ((fr | 0) % 3 + 3) % 3;
+  return memo(`hs${st}|${more}|${f}`, () => seatOf(st, more, f));
+}
+/* where the grounds' middle sits from the hall's map point, on screen: a little west, clear of Greywater */
+export const SEAT_SHIFT = [-10, -1];
+function seatOf(st, more, fr){
+  const items = [], ground = [], flags = [], lights = [], E = [16, 18, 20, 22][st];
+  const put = (sp, x, y, o = {}) => { items.push({sp, x, y, z: o.z || 0, d: o.d != null ? o.d : x + y + ((o.fw || 0) + (o.fd || 0))/2, sh: o.sh !== false}); return sp; };
+  const home = (w, d, hw, rh, x, y, v, o = {}) => put(stoneHome(w, d, hw, rh, v, o.chimney !== false, o.wall || GREY), x, y, {fw: w, fd: d});
+  const nat = (sp, x, y) => put(sp, x, y);
+  const quad = (g, Q, x, y, w, d, col) => poly(g, [Q(x, y), Q(x + w, y), Q(x + w, y + d), Q(x, y + d)], col);
+  const speck = (g, Q, x, y, w, d, cols, rate, seed) => { for (let i = 0; i < w; i++) for (let j = 0; j < d; j++){ const n = hh(Math.round(x + i)*7 + seed, Math.round(y + j)*13 + seed); if (n >= rate) continue; const [a, b] = Q(x + i + .5, y + j + .5); g.fillStyle = cols[Math.floor(n/rate*cols.length) % cols.length]; g.fillRect(Math.round(a), Math.round(b), 1, 1); } };
+  const lane = (g, Q, pts, wd, col) => { for (let k = 1; k < pts.length; k++){ const [x1, y1] = pts[k - 1], [x2, y2] = pts[k], L = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1)/L*wd/2, ny = (x2 - x1)/L*wd/2;
+    poly(g, [Q(x1 + nx, y1 + ny), Q(x2 + nx, y2 + ny), Q(x2 - nx, y2 - ny), Q(x1 - nx, y1 - ny)], col); } for (const [x, y] of pts) quad(g, Q, x - wd/2, y - wd/2, wd, wd, col); };
+  const DIRT = ['#6a5238', '#5a4630', '#7a6040'], LAWN = '#56803a', LAWNS = ['#4c7434', '#64903f', '#5e8a3c'];
+  const plot = (x, y, w, d) => ground.push((g, Q) => { quad(g, Q, x, y, w, d, '#4a3624'); for (let j = 1; j < d; j += 2) for (let i = 1; i < w; i++){ const [a, b] = Q(x + i, y + j + .5); px(g, Math.round(a), Math.round(b), (i*3 + j) % 4 ? '#557a32' : '#86b04e'); } });
+  const pond = (cx, cy, rx, ry) => ground.push((g, Q) => { const [a, b] = Q(cx, cy), A = rx*1.4, B = ry*.75;
+    const ell = (k, col) => { g.fillStyle = col; for (let yy = -Math.ceil(B + k); yy <= B + k; yy++){ const w = Math.round((A + k)*Math.sqrt(Math.max(0, 1 - (yy/(B + k))**2))); g.fillRect(Math.round(a - w), Math.round(b + yy), w*2 + 1, 1); } };
+    ell(1, '#3a3020'); ell(0, '#2e5878'); ell(-1, '#3a6e94'); g.fillStyle = '#8ab8d8'; g.fillRect(Math.round(a - A*.4), Math.round(b - B*.3), 3, 1); g.fillRect(Math.round(a + A*.2), Math.round(b + B*.2), 2, 1); });
+  const lawn = R => ground.push((g, Q) => { quad(g, Q, -R, -R, R*2, R*2, LAWN); speck(g, Q, -R, -R, R*2, R*2, LAWNS, .45, 3); });
+  // the low wall round the grounds (stage 2 on): the back runs first, the front runs last, a gate in the front-right run
+  // (the side the road comes in from, from Greywater)
+  const walls = (R, g0, g1, hgt) => { const T = 1.5;
+    put(blk(R*2, T, hgt, 1, 14), -R, -R, {d: -999}); put(blk(T, R*2, hgt, 2, 14), -R, -R, {d: -998});
+    put(blk(R*2, T, hgt, 3, 14), -R, R - T, {d: 999}); put(blk(T, g0 + R, hgt, 4, 14), R - T, -R, {d: 998}); put(blk(T, R - g1, hgt, 5, 14), R - T, g1, {d: 999.5});
+    for (const [x, y, d] of [[-R - .5, -R - .5, -1000], [R - 2, -R - .5, -997], [-R - .5, R - 2, 998.6], [R - 2, R - 2, 1001]]) put(blk(2.5, 2.5, hgt + 1, 7, 10), x, y, {d}); };
+  if (st === 0){
+    // the founders' camp in the corner of the great hall that still stands
+    ground.push((g, Q) => { speck(g, Q, -6, -10, 12, 14, DIRT, .45, 1); speck(g, Q, -3, -6, 7, 6, DIRT, .9, 2); g.globalAlpha = .7; lane(g, Q, [[5, -3], [12, -8], [E + 6, -E + 2]], 1.6, DIRT[0]); g.globalAlpha = 1;
+      for (const [x, y, c1] of [[-3, -5, '#7a3a2a'], [2, 1, '#3a4a6a']]){ quad(g, Q, x, y, 1.6, 4, c1); quad(g, Q, x, y, 1.6, 1, '#d8c8a0'); } });          // two bedrolls by the fire
+    put(found(13, 22, 1, 3), -7, -12, {fw: 13, fd: 22, d: -10});
+    put(found(8, 7, 2, 2), 10, -17, {fw: 8, fd: 7}); put(found(7, 6, 3, 2), -21, 2, {fw: 7, fd: 6});
+    put(ruinCorner(1), -7, -12, {fw: 13, fd: 9, d: -9});
+    put(tent(0), -3, 2); put(tent(1), 4, -6);
+    put(campfire(fr), 0, -2, {sh: false}); lights.push([0, -2, 3, 18]); flags.push([-3, -2, 0, 0]);
+    nat(bush(0, 3), -11, 6); nat(bush(4, 6), 10, 3); nat(bracken(0, 2), 8, -10); nat(bracken(0, 4), -4, 11); nat(bush(1, 2), 6, -17); nat(sapling(0, 1), 3, 9);
+    nat(oak(0, 0, 3), -21, -5); nat(pine(0, 0, 2), 15, -15); nat(tree(0, 1, 5), -15, 13); nat(bracken(10, 3), -13, -3);
+  }
+  else if (st === 1){
+    ground.push((g, Q) => { speck(g, Q, -9, 3, 14, 5, DIRT, .55, 4); lane(g, Q, [[10.5, -4], [12, -9], [E + 6, -E + 2]], 2.4, DIRT[0]); lane(g, Q, [[-4, 4], [-4, 8], [-7, 11]], 1.5, DIRT[1]); });
+    put(found(7, 6, 5, 2), -22, -16, {fw: 7, fd: 6});
+    home(20, 11, 8, 7, -10, -8, 1); flags.push([10, -2.5, 15, 1]); lights.push([-4, 3, 2, 10]);
+    home(8, 7, 5, 5, 13, -7, 2);
+    plot(-16, 7, 9, 7); put(fence(9, 7), -16, 7, {fw: 9, fd: 7, sh: false});
+    if (more) home(5, 5, 4, 3, -18, -6, 3, {wall: 'wood', chimney: false});
+    nat(oak(0, 0, 5), -21, 0); nat(tree(0, 1, 4), -20, -12); nat(pine(0, 0, 4), 16, -14); nat(bush(0, 2), 3, 13); put(well(), 7, 10); nat(shrub(1, 3), -17, -10);
+  }
+  else if (st === 2){
+    const R = 20;
+    lawn(R); ground.push((g, Q) => { lane(g, Q, [[R + 2, -6.5], [12, -6.5], [12, 6], [-4, 6], [-4, 3]], 2.4, DIRT[0]); lane(g, Q, [[-6, 6], [-13, 9]], 1.6, DIRT[1]); lane(g, Q, [[12, -6.5], [12, -11]], 1.6, DIRT[1]); lane(g, Q, [[-10, -5], [-14, -11]], 1.6, DIRT[1]); });
+    walls(R, -9, -4, 3); put(blk(2, 2, 5, 8, 10), R - 2, -10.5, {d: 998.2}); put(blk(2, 2, 5, 9, 10), R - 2, -4, {d: 999.2}); lights.push([R, -6.5, 5, 9]);      // a lamp at the gate
+    home(18, 10, 8, 7, -9, -7, 1); flags.push([9, -2, 15, 1]); lights.push([-4, 3, 2, 10]);
+    home(8, 7, 5, 5, -18, -18, 2); home(8, 6, 5, 5, -18, 5, 3); home(7, 7, 5, 5, 8, -18, 4);
+    if (more) home(7, 6, 5, 4, 11, 3, 5);
+    nat(tree(1, 0, 7), -5, 14); nat(tree(0, 2, 3), 3, 16); nat(bush(0, 1), -16, -6); nat(bush(4, 5), 16, -14); nat(shrub(0, 2), -13, 16);
+  }
+  else {
+    const R = 22, G0 = -6, G1 = 2;
+    lawn(R); ground.push((g, Q) => {
+      lane(g, Q, [[R + 2, -2], [7, -2], [5, 4]], 2.6, DIRT[0]); lane(g, Q, [[-8, 7], [-13, 2]], 1.6, DIRT[1]); lane(g, Q, [[11, -3], [13, -9]], 1.6, DIRT[1]); lane(g, Q, [[-4, 12], [-1, 16]], 1.4, DIRT[1]);
+      quad(g, Q, -8, 3, 14, 9, '#66606a'); speck(g, Q, -8, 3, 14, 9, ['#7e7884', '#5a5460', '#8a8490'], .7, 6);                         // the square, cobbled
+      const [a, b] = Q(-1, 7.5); g.fillStyle = '#4a4650'; g.fillRect(Math.round(a) - 3, Math.round(b) - 1, 7, 3); g.fillStyle = '#9a96a2'; g.fillRect(Math.round(a) - 3, Math.round(b) - 2, 7, 1); g.fillStyle = '#3a6e94'; g.fillRect(Math.round(a) - 2, Math.round(b) - 1, 5, 1);
+      g.fillStyle = '#9a96a2'; g.fillRect(Math.round(a), Math.round(b) - 4, 1, 3); g.fillStyle = '#cfe6f2'; g.fillRect(Math.round(a), Math.round(b) - 6, 1, 2); });          // its fountain
+    pond(-8, 13, 4, 3);
+    walls(R, G0, G1, 3); lights.push([R, (G0 + G1)/2, 6, 10], [-1, 7.5, 3, 9]);      // lamps at the gate and by the fountain
+    home(22, 12, 10, 8, -11, -10, 1); put(cupola(), -1.5, -5.5, {z: 18, sh: false, d: 2.6}); lights.push([-5, 2, 2, 12]);
+    { const tw = put(capTower(7, 26, 1), 2, -19, {fw: 7, fd: 7}); flags.push([2, -19, 0, 1, tw.top[0], tw.top[1]]); }
+    home(8, 7, 5, 5, -21, -13, 2); home(7, 6, 5, 5, -20, -21, 3); home(7, 6, 5, 5, 13, 10, 4); home(6, 6, 5, 4, -21, 13, 5); home(7, 6, 5, 5, 12, -16, 8);
+    if (more){ home(6, 6, 5, 4, 13, 1, 6); home(6, 5, 4, 4, -11, -21, 7); }
+    for (const [x, y, v] of [[-19, 2, 1], [-14, 3, 2], [-19, 7, 3], [-14, 8, 4]]) nat(tree(0, v % 2 ? 0 : 2, v + 20), x, y);      // the orchard
+    nat(bush(0, 4), 18, -12); nat(bush(4, 2), -12, 17);
+    // the gate lodge between its two small towers, astride the wall
+    put(stoneHome(3, 8, 4, 3, 9, false), R - 2.5, G0, {fw: 3, fd: 8, d: 1002});
+    for (const y of [G0 - 3, G1]){ put(tower(3, 8, GREY, 3), R - 2.5, y, {d: 1003 + y/100}); flags.push([R - 1, y + 1.5, 10, 0]); }
+  }
+  // lay it out: the ground, then every piece's cast shadow from its own foot, then the pieces from back to front
+  let x0 = -E*2 - 2, y0 = -E - 2, x1 = E*2 + 2, y1 = E + 2;
+  for (const it of items){ const sx = it.x - it.y - it.sp.ax, sy = (it.x + it.y)/2 - it.z - it.sp.ay; x0 = Math.min(x0, sx); y0 = Math.min(y0, sy); x1 = Math.max(x1, sx + it.sp.w); y1 = Math.max(y1, sy + it.sp.h); }
+  const ox = Math.ceil(-x0) + 1, oy = Math.ceil(-y0) + 1, W = Math.ceil(x1 - x0) + 48, H = Math.ceil(y1 - y0) + 20, c = cv(W, H), g = c.getContext('2d'), Q = (x, y, z = 0) => [ox + x - y, oy + (x + y)/2 - z];
+  for (const f of ground) f(g, Q);
+  items.sort((a, b) => a.d - b.d);
+  const spot = it => { const [sx, sy] = Q(it.x, it.y, it.z); return [Math.round(sx) - it.sp.ax, Math.round(sy) - it.sp.ay]; };
+  const sc = cv(W, H), sg = sc.getContext('2d');
+  for (const it of items) if (it.sh){ const [dx, dy] = spot(it); sg.drawImage(castMask(it.sp), dx, dy); }
+  sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#081008'; sg.fillRect(0, 0, W, H);
+  g.globalAlpha = .38; g.drawImage(sc, 0, 0); g.globalAlpha = 1;
+  // the anchor: the hall's map point, east of the grounds' middle
+  const ax = ox - SEAT_SHIFT[0], ay = oy - SEAT_SHIFT[1], win = [], smoke = [];
+  for (const it of items){ const [dx, dy] = spot(it); g.drawImage(it.sp.c, dx, dy);
+    if (it.sp.win) for (const [a, b] of it.sp.win) win.push([dx + a - ax, dy + b - ay]);
+    if (it.sp.smoke) smoke.push([dx + it.sp.smoke[0] - ax, dy + it.sp.smoke[1] - ay]); }
+  const at = (x, y, z) => { const [a, b] = Q(x, y, z); return [Math.round(a) - ax, Math.round(b) - ay]; };
+  if (st === 0) smoke.push(at(0, -2, 7));
+  // a window hidden behind a nearer house or a tree does not shine through it at night: keep those still seen as glass
+  const D = g.getImageData(0, 0, W, H).data, glass = (x, y) => { const i = (y*W + x)*4; return D[i + 3] > 200 && D[i] < 60 && D[i + 1] < 60 && D[i + 2] < 80 && D[i + 2] > D[i]; };
+  const shown = win.filter(([a, b]) => { const x = a + ax, y = b + ay; return x >= 0 && y >= 0 && x + 1 < W && y + 1 < H && glass(x, y + 1) && glass(x + 1, y + 1); });      // the lower row (the eaves may hang over the upper)
+  return Object.assign(S(c, ax, ay), {win: shown, smoke, lights: lights.map(([x, y, z, r]) => [...at(x, y, z), r]),
+    flags: flags.map(([x, y, z, big, dx = 0, dy = 0]) => { const [a, b] = at(x, y, z); return [a + dx, b + dy, big]; }),
+    box: [x0 + SEAT_SHIFT[0], y0 + SEAT_SHIFT[1], x1 - x0, y1 - y0].map(Math.round), label: [SEAT_SHIFT[0], SEAT_SHIFT[1] + E + 2], stage: st});
+}
 export function arena(R){
   return memo(`R${R}`, () => { const W = PAL.walls.sand, w = R*2 + 6, h = R + 22, c = cv(w, h), g = c.getContext('2d'), ox = w/2, oy = h - R/2 - 4;
     // a ring: the far wall's inner face, the sand floor, the near wall's outer face

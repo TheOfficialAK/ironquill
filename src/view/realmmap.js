@@ -20,7 +20,7 @@ import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD
 import { HOUSES } from '../sim/houses.js';
 import { realmWoods, styleOf, REALM_ROOF, REALM_WALL } from '../world/rules.js';
 import { TOWNS } from '../world/towns.js';
-import { hallCondition } from '../sim/hallgrid.js';
+import { hallStage } from '../sim/hallgrid.js';
 import { theCamp } from '../sim/camps.js';
 import { couriersOut, courierAt } from '../sim/couriers.js';
 const REALM_WOODS = realmWoods();
@@ -217,8 +217,9 @@ function layoutPlaces(seed, biome, keep = []){
         add(x1 - 4, y1 - 4, A.tower(8, 16, pl.kind === 'mining' ? 'dark' : 'stone', i), x1 + y1 + 8); } }
     out.hits.push({id: pl.id, x: cx, y: cy, R, name: pl.name, kind: pl.kind}); out.made = out.made || {}; out.made[pl.id] = made;
   }
-  // Greywater's hall: kept live (it grows with the guild); keep the scenery off it
-  out.zones.push({x: HALL.x, y: HALL.y, r: 34});
+  // the guild's seat: kept live (it grows with the guild, iq-m5-036); keep the scenery off its grounds, which sit a little
+  // west of the hall's map point (A.SEAT_SHIFT on screen is map (-6, 4))
+  out.zones.push({x: HALL.x - 6, y: HALL.y + 4, r: 36});
   out.structs.sort((a, b) => a.d - b.d);
   return out;
 }
@@ -593,6 +594,7 @@ export class RealmMap {
     const pl = this.world && this.world.places;
     if (pl && this.viewBox){ const [a0, b0, a1, b1] = this.viewBox; for (const s of pl.smoke) if (s[0] > a0 && s[0] < a1 && s[1] > b0 && s[1] < b1 && Math.random() < dt*.9) this.smoke.push({x: s[0], y: s[1], t: 0, life: 3 + Math.random()*2}); }
     if (this.world && this.viewBox){ const [a0, b0, a1, b1] = this.viewBox; for (const s of this.world.vents) if (s[0] > a0 && s[0] < a1 && s[1] > b0 && s[1] < b1 && Math.random() < dt*.7) this.smoke.push({x: s[0], y: s[1], t: 0, life: 2.5 + Math.random()*2, ash: true}); }
+    if (this.hallAt && this.viewBox){ const [a0, b0, a1, b1] = this.viewBox, H = this.hallAt; if (H.x > a0 - 60 && H.x < a1 + 60 && H.y > b0 - 60 && H.y < b1 + 60) for (const [sx, sy] of H.sp.smoke) if (Math.random() < dt*.9) this.smoke.push({x: H.x + sx, y: H.y + sy, t: 0, life: 3 + Math.random()*2}); }
     for (const s of this.smoke){ s.t += dt; s.y -= dt*5; s.x += dt*3; } this.smoke = this.smoke.filter(s => s.t < s.life); if (this.smoke.length > 400) this.smoke.splice(0, this.smoke.length - 400);
     if (!night && this.birds.length < 3 && Math.random() < dt*.08) this.birds.push({x: cam[0] - 400, y: cam[1] - 200 + Math.random()*400, vx: 14 + Math.random()*8, n: 3 + Math.floor(Math.random()*4), ph: Math.random()*6});
     for (const b of this.birds) b.x += b.vx*dt; this.birds = this.birds.filter(b => b.x < cam[0] + 600);
@@ -667,10 +669,14 @@ export class RealmMap {
       if (here && T.phase === 'delve') glow(c, x, y - 6, 22, '255,200,90', .35 + .15*Math.sin(t*5));
       this.labels.push({x, y: y + 6, text: st.state === 'rumour' ? 'Rumoured site' : s.name, grade: s.grade, lv: siteLevel(g, s), why, rumour: st.state === 'rumour', here, deathmark: s.grade >= 3, grown: st.grown});
       this.hits.push({id: s.id, x: x - 18, y: y - 30, w: 36, h: 40}); QP[s.id] = [x, y - 34]; }
-    // the hall: a keep that grows with the guild's rank, its banner flying
-    { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), hc = hallCondition(g), kp = A.hallLook(A.keep(12 + ri*2, 18 + ri*3, 'stone', 1), hc); castOn(c, kp, x - 8, y - 4); c.drawImage(litOf(kp).c, x - kp.ax - 8, y - kp.ay - 4);
-      const top = y - kp.ay - 10; if (hc >= 1){ c.fillStyle = P.out; c.fillRect(x - 1, top - 6, 1, 14); c.fillStyle = '#1e2a5a'; c.fillRect(x, top - 6, 7, 5); c.fillStyle = '#e8b04a'; c.fillRect(x + 2, top - 5, 3, 3); }      // the banner flies once the hall is patched up
-      this.labels.push({x, y: y + 10, text: `${(g.name || 'Ironquill').toUpperCase()} HALL`, town: true}); this.hits.push({id: 'hall', x: x - 24, y: y - 44, w: 48, h: 50}); }
+    // the guild's seat (iq-m5-036): the old seat in ruins, the hall restored, the grounds, the seat of the guild (hallStage),
+    // its banners flying from the hall restored on
+    { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.hallSeat(hallStage(g), ri, Math.floor(t*9) % 3); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay);
+      for (const [fx, fy, big] of kp.flags){ const X = x + fx, Y = y + fy, L = big ? 11 : 7, fw = big ? 6 : 4, fh = big ? 4 : 3, wv = Math.floor(t*3 + fx) & 1;
+        c.fillStyle = P.out; c.fillRect(X, Y - L, 1, L); c.fillStyle = '#e8c860'; c.fillRect(X, Y - L - 1, 1, 1);
+        for (let i = 1; i <= fw; i++){ const dy = i > 2 && ((i + wv) & 1) ? 1 : 0; c.fillStyle = P.out; c.fillRect(X + i, Y - L + dy, 1, fh + 2); c.fillStyle = i === 1 ? '#2e3c74' : A.GUILD[0]; c.fillRect(X + i, Y - L + 1 + dy, 1, fh); if (big && i > 1 && i < fw){ c.fillStyle = A.GUILD[1]; c.fillRect(X + i, Y - L + 2 + dy, 1, 1); } } }
+      this.hallAt = {x: IX(HALL.x, HALL.y), y: IY(HALL.x, HALL.y), sp: kp};
+      this.labels.push({x: x + kp.label[0], y: y + kp.label[1], text: `${(g.name || 'Ironquill').toUpperCase()} HALL`, town: true}); this.hits.push({id: 'hall', x: x + kp.box[0], y: y + kp.box[1], w: kp.box[2], h: kp.box[3]}); }
     // camps, fairs and new villages: drawn live, since they come and go
     for (const pl of PLACES){ if (!pl.dyn || !Number.isFinite(pl.x) || !Number.isFinite(pl.y)) continue; const [x, y] = S(pl.x, pl.y); if (x < -60 || x > vw + 60 || y < -60 || y > vh + 40) continue; const v = pl.id.length + Math.round(pl.x);
       // each piece on dry ground and off the road (iq-m5-034): a house, a tent or a stall that would stand in the water or on
@@ -830,7 +836,9 @@ export class RealmMap {
     if (night || dusk){ let k = 0; for (const [wx, wy] of Wd.places.windows){ const x = wx - ox, y = wy - oy; if (x < 0 || x > vw || y < 0 || y > vh) continue; k++;
         if ((Math.floor(wx*7 + wy*3) % 5) === 0) continue; c.fillStyle = '#ffd36a'; c.fillRect(x, y, 2, 2); if (k % 3 === 0) glow(c, x + 1, y + 1, 5, '255,190,90', night ? .35 : .15); }
       for (const [lx, ly] of Wd.places.lights) glow(c, lx - ox, ly - oy, 20, '255,230,160', night ? .6 : .3);
-      const [hx, hy] = S(HALL.x, HALL.y); glow(c, hx, hy - 10, 16, '255,170,80', night ? .45 : .2);
+      if (this.hallAt){ const [hx, hy] = S(HALL.x, HALL.y), sp = this.hallAt.sp;      // the founders' fire, or the hall's door and windows
+        for (const [lx, ly, r] of sp.lights) glow(c, hx + lx, hy + ly, r, '255,170,80', night ? .5 : .22);
+        c.fillStyle = '#ffd36a'; sp.win.forEach(([wx, wy], k) => { if ((k*7 + 3) % 5 === 0) return; c.fillStyle = '#ffd36a'; c.fillRect(hx + wx, hy + wy, 2, 2); if (k % 3 === 0) glow(c, hx + wx + 1, hy + wy + 1, 5, '255,190,90', night ? .35 : .15); }); }
       if (party) glow(c, this.partyPos[0], this.partyPos[1] - 6, 14, '255,170,80', .45); }
     // the lanterns and torches carried on the roads, and the camp fire, shine through the dark
     if (lit && lamps.length){ c.save(); c.globalCompositeOperation = 'lighter'; for (const [lx, ly, kind] of lamps){ const gs = A.glowSprite(kind === 2 ? 16 : kind ? 9 : 7, kind ? '255,150,60' : '255,200,110'); c.globalAlpha = night ? (kind ? .55 : .5) : .25; c.drawImage(gs.c, Math.round(lx - gs.ax), Math.round(ly - gs.ay)); } c.restore(); }
