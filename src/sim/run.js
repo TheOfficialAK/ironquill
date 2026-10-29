@@ -2027,8 +2027,8 @@ export function newScene(o){
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}, inFight: false, d, useSkills: true,
     explored: new Uint8Array(d.W*d.H).fill(1), visible: new Uint8Array(d.W*d.H).fill(1), trail: [], heading: [1, 0], order: []};
   run.gs = powerAt(run.level) / 720; run.ns = numScale(run.level); run.mr = rng(hashSeed(seed, 'scenemon'));
-  // set dressing a scene brings (a cart, a fire)
-  for (const [type, at] of S.props || []){ const p = sceneSpot(run, at); for (let k = 0; k < 6; k++){ const [x, y] = around(p, k + 1), i = Math.floor(y)*d.W + Math.floor(x); if (i < 0 || i >= d.W*d.H || d.tiles[i] !== T.FLOOR || d.block[i] || d.road[i]) continue; const q = {type, x: Math.floor(x) + .5, y: Math.floor(y) + .5, solid: true}; if (type === 'campfire') q.light = 1; d.props.push(q); d.block[i] = 1; break; } }
+  // set dressing a scene brings (a cart, a fire): never on top of what is already there (iq-m5-034)
+  for (const [type, at] of S.props || []){ const p = sceneSpot(run, at); for (let k = 0; k < 6; k++){ const [x, y] = around(p, k + 1), i = Math.floor(y)*d.W + Math.floor(x); if (i < 0 || i >= d.W*d.H || d.tiles[i] !== T.FLOOR || d.block[i] || d.road[i] || d.props.some(o => Math.floor(o.x) === Math.floor(x) && Math.floor(o.y) === Math.floor(y))) continue; const q = {type, x: Math.floor(x) + .5, y: Math.floor(y) + .5, solid: true}; if (type === 'campfire') q.light = 1; d.props.push(q); d.block[i] = 1; break; } }
   // the Company comes up the road
   const st = d.spots.start;
   (o.party || []).forEach((p, i) => {

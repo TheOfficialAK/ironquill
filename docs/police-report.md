@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-033`, 2026-10-29 02:07 UTC, 297 s. Layers: static, data, sim, live, advise, tools.
+Build `iq-m5-034`, 2026-10-29 03:39 UTC, 304 s. Layers: static, data, sim, live, world, advise, tools.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 3 notes · 4 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 13 notes · 5 proposals (what to build or change next).
 
 ## Notes
 
@@ -12,6 +12,26 @@ Build `iq-m5-033`, 2026-10-29 02:07 UTC, 297 s. Layers: static, data, sim, live,
   _where:_ contract at Miller's Barrow (grade 1), party: founders
 - **long road** · rank E on day 18 (0 real days), lv20 on day 131 (3 real days), rank D on day 138 (3 real days), rank C on day 380 (8 real days), lv40 on day 481 (10 real days), rank B on day 777 (16 real days), lv60 on day 1054 (21 real days); at day 1500: rank B, renown 158,063, top level 64, gold 291,946.  
   _where:_ seed 4100, 1500 days, no player input
+- **world** · Checked 234 road scenes (11% of the ground taken), 36 dungeon floors (9% of the ground taken), 18 halls (13% of the ground taken), 15 towns (22% of the ground taken).  
+  _where:_ tools/police/world.mjs
+- **world** · Greywater (town): a Cult raid burns 7 buildings and 5 stalls, carts and sheds about its square.  
+  _where:_ view/citymap.js
+- **world** · Highmoor (capital): a Cult raid burns 10 buildings and 25 stalls, carts and sheds about its square.  
+  _where:_ view/citymap.js
+- **world** · Reedmarsh: no room for a watchtower (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Reedmarsh: no room for a chapel (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Reedmarsh: no room for a chapter house (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Fenwick: no room for a chapter house (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Gullhaven: no room for a chapter house (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Seasons (M6): 15 sprite trees wait for seasonal art (f_pine_snow, f_birch_snow, f_spruce, f_pine, f_charred, f_deadtree...); the 3D trees, hedges, beds and roofs are ready.  
+  _where:_ tools/art
+- **world** · The dungeons' first 3D pieces: 12 columns and anvils across 6 floors.  
+  _where:_ src/world/catalogue.js
 
 ## Proposals (the advisor)
 
@@ -27,4 +47,6 @@ Build `iq-m5-033`, 2026-10-29 02:07 UTC, 297 s. Layers: static, data, sim, live,
 - **scenes** · 8 road events stay a line in the feed: bridge, ashsquall, shoe, herbs, fog, frost, shadow, pass.  
   _where:_ src/sim/scene.js  
   _fix:_ Small finds and weather can stay text; anything with a person in it should be a scene.
+- **world** · 5 catalogued things were never placed in any sampled scene, town, hall or floor: shrine, lamp, dovecote, scaffold, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
+  _where:_ src/world/catalogue.js
 

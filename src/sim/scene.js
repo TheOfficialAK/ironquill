@@ -15,31 +15,17 @@
    Seeded, deterministic; the area is sim data (the paths and the fight use it), its look is drawn by view/world.js. */
 import { T } from './dungeon.js';
 import { rng, hashSeed } from './rng.js';
+import { isSolid } from '../world/catalogue.js';
+import { placer, keepLedger } from '../world/place.js';
+import { sceneFlora } from '../world/rules.js';
 
 export const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
 export const SW = 46, SH = 32;      // big enough that the edge of the world is seldom on screen
-/* the 3D things (view/propart.js) and their footprints; low ones are painted into the ground */
-const FOOT = {cross: [2, 2], gallows: [2, 3], wagon: [2, 1], haywain: [2, 1], handcart: [1, 1], woodstack: [1, 1], haystack: [1, 1], shed: [2, 1], hedge: [1, 1], hedgetall: [1, 1],
-  fence: [1, 1], paling: [1, 1], wall_lo: [1, 1], wall_post: [1, 1], grave: [1, 1], well: [1, 1], statue_small: [1, 1], yew: [1, 1], fruittree: [1, 1], flowerbed: [1, 1], bench: [1, 1], strongbox: [1, 1], cargo: [1, 1], trough: [2, 1]};
-const LOW = new Set(['hedge', 'fence', 'paling', 'wall_lo', 'grave', 'flowerbed']);
-const SOFT = new Set(['f_fern', 'f_flowers', 'f_weeds', 'f_weeds2', 'f_reeds', 'f_bedroll', 'f_rubble', 'f_gold', 'f_bucket', 'f_hay', 'f_dead', 'f_dead_looted', 'f_bones',
-  'f_bush', 'f_bush_berry', 'f_bush_flower', 'f_tallgrass', 'f_bracken', 'f_shrooms', 'f_deadbush']);
-/* the country's trees and undergrowth (tools/art/flora.py), by kind of land: [sprite, weight] */
-const TREES = {
-  snow: [['f_pine_snow', 4], ['f_birch_snow', 2], ['f_spruce', 1], ['f_pine', 1]],
-  ash: [['f_charred', 4], ['f_deadtree', 3]],
-  fen: [['f_willow', 4], ['f_deadtree', 2], ['f_birch', 1], ['f_tree2', 1]],
-  hills: [['f_spruce', 2], ['f_pine', 2], ['f_birch', 2], ['f_oak', 1], ['f_tree2', 1], ['f_sapling', 1]],
-  field: [['f_poplar', 3], ['f_oak', 2], ['f_tree', 1], ['f_autumn', 1], ['f_autumn2', 1], ['f_sapling', 1]],
-  wood: [['f_oak', 3], ['f_tree', 2], ['f_tree2', 2], ['f_birch', 2], ['f_autumn', 1], ['f_autumn2', 1], ['f_poplar', 1], ['f_pine', 1], ['f_spruce', 1], ['f_sapling', 1]]};
-const UNDER = {
-  snow: [['f_rock_snow', 3], ['f_rocks', 1], ['f_log', 1], ['f_deadbush', 1]],
-  ash: [['f_deadbush', 3], ['f_rocks', 2], ['f_rubble', 1], ['boulder', 1]],
-  fen: [['f_reeds', 3], ['f_tallgrass', 2], ['f_shrooms', 1], ['f_rock_moss', 1], ['f_log', 1]],
-  hills: [['f_rocks', 2], ['f_rock_moss', 2], ['f_bracken', 2], ['f_bush', 1], ['f_tallgrass', 1], ['boulder', 1]],
-  field: [['f_tallgrass', 3], ['f_bush_flower', 2], ['f_bush', 1], ['f_weeds2', 1], ['f_rocks', 1]],
-  wood: [['f_bracken', 3], ['f_bush', 3], ['f_bush_berry', 1], ['f_bush_flower', 1], ['f_tallgrass', 1], ['f_rock_moss', 2], ['f_log', 1], ['f_shrooms', 1], ['f_stump', 1], ['f_weeds2', 1]]};
-
+/* what blocks, the 3D things' footprints (turned with their variant) and what is low enough to be painted into the
+   ground all come from the World Builder engine's catalogue (src/world/catalogue.js); everything is placed through
+   its placer (src/world/place.js) */
+/* the country's trees and undergrowth (tools/art/flora.py), by kind of land: the World Builder engine's one nature
+   table (src/world/rules.js NATURE), drawn here as sprites */
 /* ------------------------------------------------------------------ the area */
 /* map: road | woods | camp | ford | bridge | shrine | crossroads | ruin | pass | fen | farm | battle | barn
    land: {terrain, region}; night: a fire is lit at a camp */
@@ -58,12 +44,9 @@ export function buildArea(seed, map, land){
   const onRoad = (x, y) => { const i = at(x, y); return i >= 0 && road[i]; };
   const roadD = (x, y) => { let d = 99; for (let k = -4; k <= 4; k++){ const xx = x + k; if (xx < 0 || xx >= W) continue; const yy = ry(xx); d = Math.min(d, Math.hypot(k, Math.max(0, yy - y, y - yy - 1))); }
     if (map === 'crossroads') d = Math.min(d, Math.max(0, mid - x, x - mid - 1)); return d; };
-  const put = (type, x, y, o) => { const i = at(x, y); if (i < 0 || used[i] || tiles[i] !== T.FLOOR || (road[i] && !(o && o.road))) return null;
-    const p = {type, x: x + .5, y: y + .5}; if (!SOFT.has(type)){ p.solid = true; block[i] = 1; } if (o && o.light) p.light = o.light; used[i] = 1; props.push(p); return p; };
-  const obj = (type, x, y, v, o) => { const [w, h] = FOOT[type] || [1, 1];
-    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0 || used[i] || tiles[i] !== T.FLOOR || (road[i] && !(o && o.road))) return null; }
-    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 1; if (!(o && o.walk)) block[i] = 1; }
-    const q = {type, v: v | 0, x, y, w, h}; if (LOW.has(type)) q.low = true; objs.push(q); return q; };
+  const PL = placer({W, H, tiles, used, block, props, objs, road, view: 'scene'});
+  const put = (type, x, y, o) => PL.put(type, x, y, 0, o);
+  const obj = (type, x, y, v, o) => PL.put(type, x, y, v, o);
   const decal = (type, x, y) => decals.push({c: x, r: y, type});
   const water = (x, y) => { const i = at(x, y); if (i < 0 || road[i]) return; tiles[i] = T.WATER; used[i] = 1; };
   const wall = (x, y) => { const i = at(x, y); if (i < 0 || road[i]) return; tiles[i] = T.VOID; used[i] = 1; wk[i] = 2; };
@@ -77,28 +60,31 @@ export function buildArea(seed, map, land){
     for (let k = 0; k < 8; k++){ const y = r.int(0, H - 1), xx = mid + r.int(-3, 3); if (!onRoad(xx, y) && tiles[at(xx, y)] === T.FLOOR) put('f_reeds', xx, y); }
     spots.set = [mid + .5, ry(mid) + 1];
   }
-  if (map === 'shrine'){ const y = sideY(mid, -3); obj('cross', mid, y - 1, 0); put('f_flowers', mid - 1, y); put('f_flowers', mid + 2, y); decal('d_weeds', mid + 1, y + 1); spots.set = [mid + 1, y + 1.6]; }
-  if (map === 'crossroads'){ const y = sideY(mid - 3, -3); obj('gallows', mid - 4, y - 2, 0); decal('d_bones', mid - 3, y + 1); spots.set = [mid - 2.5, y + 1.6]; }
+  // the set piece's ground is kept for it (iq-m5-034): no tree grows in a camp's clearing, a ruined chapel or a shrine's
+  // little green, and nothing stands where the scene is staged
+  const keepFor = (x0, y0, x1, y1) => { const cells = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells.push([x, y]); PL.reserve(cells, 'set'); };
+  if (map === 'shrine'){ const y = sideY(mid, -3); obj('cross', mid, y - 1, 0); put('f_flowers', mid - 1, y); put('f_flowers', mid + 2, y); decal('d_weeds', mid + 1, y + 1); spots.set = [mid + 1, y + 1.6]; keepFor(mid - 2, y - 2, mid + 3, y + 2); }
+  if (map === 'crossroads'){ const y = sideY(mid - 3, -3); obj('gallows', mid - 4, y - 2, 0); decal('d_bones', mid - 3, y + 1); spots.set = [mid - 2.5, y + 1.6]; keepFor(mid - 5, y - 3, mid - 1, y + 2); }
   if (map === 'camp' || map === 'barn'){ const cy = sideY(mid, 4), cx = mid;
     for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 3; x <= cx + 3; x++){ const i = at(x, y); if (i >= 0 && !road[i]){ fk[i] = SFK.sand; used[i] = 0; } }
     if (map === 'camp'){ put('campfire', cx, cy, {light: 1}); for (const [dx, dy] of [[-2, -1], [2, -1], [-2, 1], [2, 1]]) put('f_bedroll', cx + dx, cy + dy); obj('woodstack', cx + 3, cy - 2, 0); put('f_sacks', cx - 3, cy + 2); }
     else { obj('shed', cx - 1, cy + 2, 1); obj('haystack', cx + 2, cy + 2, 0); obj('haystack', cx + 3, cy + 1, 1); put('f_hay', cx - 2, cy); obj('trough', cx - 3, cy - 1, 0); }
-    spots.set = [cx + .5, cy - .5]; spots.camp = [cx + .5, cy + .5]; }
+    spots.set = [cx + .5, cy - .5]; spots.camp = [cx + .5, cy + .5]; keepFor(cx - 3, cy - 2, cx + 3, cy + 2); }
   if (map === 'ruin'){ const y0 = sideY(mid, -9), x0 = mid - 3;
     for (let y = y0; y < y0 + 7; y++) for (let x = x0; x < x0 + 8; x++){ const edge = x === x0 || y === y0 || x === x0 + 7 || y === y0 + 6, i = at(x, y); if (i < 0) continue;
       if (edge && !(y === y0 + 6 && (x === x0 + 3 || x === x0 + 4)) && r() < .82) wall(x, y); else { fk[i] = SFK.flag; if (!edge && r() < .25) decal(r.pick(['d_rubble', 'd_moss', 'd_crack', 'd_leaves']), x, y); } }
     put('f_altar', x0 + 3, y0 + 1); put('f_rubble', x0 + 1, y0 + 4); put('f_rubble', x0 + 6, y0 + 2); put('f_urn_broken', x0 + 6, y0 + 4);
     for (let k = 0; k < 4; k++) obj('grave', x0 - 2 + k*3, y0 + 8 + (k & 1), k);
-    spots.set = [x0 + 3.5, y0 + 2.6]; spots.door = [x0 + 3.5, y0 + 6.5]; }
+    spots.set = [x0 + 3.5, y0 + 2.6]; spots.door = [x0 + 3.5, y0 + 6.5]; keepFor(x0 - 2, y0, x0 + 9, y0 + 9); }
   if (map === 'pass'){ for (let x = 0; x < W; x++){ const y = ry(x); for (let yy = 0; yy < H; yy++){ if (yy < y - 4 - Math.round(Math.sin(x*.7 + s0)*1.5) || yy > y + 5 + Math.round(Math.cos(x*.6 + s0)*1.5)) wall(x, yy); } }
-    for (let k = 0; k < 10; k++){ const x = r.int(1, W - 2), y = ry(x) + r.pick([-3, -2, 3, 4]); put(r() < .6 ? r.pick(['boulder', snowy ? 'f_rock_snow' : 'f_rock_moss', 'f_rocks']) : 'f_rubble', x, y); }
+    for (let k = 0; k < 10; k++){ const x = r.int(1, W - 2), y = ry(x) + r.pick([-3, -2, 3, 4]); put(r() < .6 ? r.pick(['boulder', snowy ? 'f_rock_snow' : ashy ? 'f_rocks' : 'f_rock_moss', 'f_rocks']) : 'f_rubble', x, y); }
     spots.set = [mid + .5, ry(mid) - 2]; }
   if (map === 'fen' || fen && map === 'road'){ for (let k = 0; k < 9; k++){ const cx = r.int(2, W - 3), cy = r.int(1, H - 2); if (roadD(cx, cy) < 3) continue; const rr = r.range(1.2, 2.6);
       for (let y = Math.floor(cy - rr); y <= cy + rr; y++) for (let x = Math.floor(cx - rr); x <= cx + rr; x++) if (Math.hypot(x - cx, y - cy) < rr && roadD(x, y) >= 2) water(x, y); }
-    for (let k = 0; k < 22; k++){ const x = r.int(0, W - 1), y = r.int(0, H - 1); if (roadD(x, y) >= 1.5) put('f_reeds', x, y); } }
+    for (let k = 0; k < 22; k++){ const x = r.int(0, W - 1), y = r.int(0, H - 1); if (roadD(x, y) >= 1.5) put(ashy ? 'f_deadbush' : 'f_reeds', x, y); } }      // a bog in the Reach grows only dead scrub
   if (map === 'farm'){ for (let x = 1; x < W - 1; x++){ if (r() < .8) obj(x % 9 === 4 ? 'wall_post' : r() < .5 ? 'hedge' : 'fence', x, ry(x) - 2, x); if (r() < .7) obj(r() < .5 ? 'hedge' : 'fence', x, ry(x) + 3, x + 1); }
     for (let y = sideY(mid, 5); y < Math.min(H, sideY(mid, 5) + 5); y++) for (let x = mid - 6; x < mid + 6; x++){ const i = at(x, y); if (i >= 0 && !used[i]){ fk[i] = SFK.sand; if ((x + y) % 2 === 0) decal('d_dirt', x, y); } }
-    obj('haystack', mid - 8, sideY(mid, -6), 0); obj('haywain', mid + 5, sideY(mid, -5), 0); spots.set = [mid + .5, ry(mid) + 1]; }
+    obj('haystack', mid - 8, sideY(mid, -6), 0); obj('haywain', mid + 5, sideY(mid, -5), 0); spots.set = [mid + .5, ry(mid) + 1]; keepFor(mid - 6, sideY(mid, 5), mid + 5, sideY(mid, 5) + 4); }
   if (map === 'battle'){ for (let k = 0; k < 26; k++){ const x = r.int(1, W - 2), y = r.int(1, H - 2); if (roadD(x, y) < 1.5) continue; const q = r();
       if (q < .35) decal('d_bones', x, y); else if (q < .55) put('f_rubble', x, y); else if (q < .7) put('f_dead_looted', x, y); else if (q < .78) put('f_standard', x, y); else decal('d_weeds', x, y); }
     spots.set = [mid + .5, sideY(mid, -2)]; }
@@ -108,12 +94,12 @@ export function buildArea(seed, map, land){
   // pass and the fen
   const dens = {woods: .2, road: .12, camp: .14, shrine: .1, crossroads: .08, ford: .1, bridge: .1, ruin: .1, pass: .05, fen: .05, farm: .03, battle: .04, barn: .06}[map] ?? .1;
   const country = snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : terrain === 'hills' ? 'hills' : region === 'heartland' ? 'field' : 'wood';
-  const TR = TREES[country], UN = UNDER[country], UNSOFT = UN.filter(([k]) => SOFT.has(k));
+  const FL = sceneFlora(country), TR = FL.trees, UN = FL.under, UNSOFT = UN.filter(([k]) => !isSolid(k));
   const gr = rng(hashSeed('grove', seed, map)), groves = Array.from({length: 14}, () => ({x: gr.range(0, W), y: gr.range(0, H), t: gr.weighted(TR), u: gr.weighted(UN)}));
   const grove = (x, y) => { let b = groves[0], bd = 1e9; for (const g of groves){ const dd = (g.x - x)**2 + ((g.y - y)*1.4)**2; if (dd < bd){ bd = dd; b = g; } } return b; };
   const tree = (x, y) => r() < .8 ? grove(x, y).t : r.weighted(TR);
   // where the scene plays out only what can be walked through grows (no rock or log in the middle of a fight)
-  const under = (x, y, open) => { const t = r() < .55 ? grove(x, y).u : r.weighted(UN); return open < 1 && !SOFT.has(t) ? r.weighted(UNSOFT) : t; };
+  const under = (x, y, open) => { const t = r() < .55 ? grove(x, y).u : r.weighted(UN); return open < 1 && isSolid(t) ? r.weighted(UNSOFT) : t; };
   const lush = country === 'wood' || country === 'fen' || country === 'field' ? .05 : .03;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (used[i] || tiles[i] !== T.FLOOR || road[i]) continue; const d0 = roadD(x, y);
     if (d0 < (map === 'woods' ? 2 : 3)) { if (r() < .05) decal(r.pick(['d_weeds', 'd_leaves', 'd_mud']), x, y); continue; }
@@ -137,6 +123,7 @@ export function buildArea(seed, map, land){
     // while the sim walks the rounded cells; a crossroads' second road runs down the middle
     line: {y0: H/2, amp: 1.3, f: .21, ph: s0, hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground}, ford,
     stream: map === 'ford' || map === 'bridge' ? {x0: mid + .5, amp: .8, f: .5, ph: s0, hw: 1.5} : null};
+  keepLedger('scene', seed + '/' + map, PL, d);
   return d;
 }
 

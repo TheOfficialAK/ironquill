@@ -2,22 +2,13 @@
    a gated vault on a leaf room with its key elsewhere, stairs in the farthest room (or a boss arena on the last floor),
    then props, wall dressing, traps and enemies by a difficulty budget. */
 import { rng, hashSeed } from './rng.js';
+import { furn } from '../world/catalogue.js';
+import { placer, keepLedger } from '../world/place.js';
 
 export const T = { VOID: 0, FLOOR: 1, WATER: 2, STAIRS: 3, GATE: 4 };
-/* furniture: what blocks the way, what can be searched (and what it looks like afterwards), what gives light */
-export const FURN = {
-  f_sarc: {solid: 1, search: 'tomb', after: 'f_sarc_open'}, f_coffin: {solid: 1, search: 'coffin', after: 'f_coffin_open'},
-  f_urn: {search: 'urn', after: 'f_urn_broken'}, f_urn_s: {search: 'urn', after: 'f_urn_s_broken'},
-  f_dead: {search: 'dead', after: 'f_dead_looted'}, f_gold: {search: 'gold', after: 'gone'},
-  f_bookcase_l: {solid: 1, search: 'books'}, f_bookcase_r: {solid: 1, search: 'books'}, f_desk: {solid: 1, search: 'desk'}, f_lectern: {solid: 1, search: 'books'},
-  f_altar: {solid: 1, search: 'altar'}, f_bunk: {solid: 1, search: 'bunk'}, f_table: {solid: 1}, f_stool: {},
-  f_barrels: {solid: 1, search: 'barrel'}, f_sacks: {solid: 1, search: 'sacks'}, f_rubble: {solid: 1}, f_rack: {solid: 1, search: 'rack'},
-  f_skulls: {solid: 1}, f_candelabra: {solid: 1, light: 'candle'}, icrate: {solid: 1, search: 'crate', after: 'f_crate_broken'}, istand: {solid: 1, search: 'stand'},
-  ianvil: {solid: 1}, statue: {solid: 1}, brazier: {solid: 1, light: 1}, ipillar: {solid: 1},
-  // dressing (tools/art/dress.py): what a crypt has gathered over the years; nothing in it is searched
-  f_bones: {}, f_shackles: {}, f_web: {}, f_pillar_broken: {solid: 1}, f_cage: {solid: 1}, f_rack_rust: {solid: 1}, f_beam: {solid: 1},
-  f_candles: {solid: 1, light: 'candle'}, f_sarc_broken: {solid: 1}, f_banner_torn: {solid: 1}, f_brazier_stone: {solid: 1, light: 1}, f_stalag: {solid: 1}
-};
+/* furniture: what blocks the way, what can be searched (and what it looks like afterwards), what gives light: the World
+   Builder engine's catalogue (src/world/catalogue.js furn). A heap of rubble in a crypt (f_rubble_heap) blocks the way;
+   loose stones elsewhere (f_rubble) are walked over. */
 /* the dressing each kind of room gathers (laid last in buildFloor); DRESS.on false leaves floors exactly as they were
    without it, DRESS.skip(room) leaves out a room (both for balance tests) */
 export const DRESS = {on: true};
@@ -163,10 +154,15 @@ function buildFloor(seed, floor, opts, attempt){
 
   // ---------------- furnishing: each room type gets its own furniture, wall dressing and floor wear
   const props = [], deco = [], decals = [], traps = [], foes = [], loot = [];
-  const occupied = new Set(), solid = new Set(), reserved = new Set(); const key = (x, y) => x + ',' + y;
-  const place = (type, x, y, extra) => { const k = key(Math.floor(x), Math.floor(y)); occupied.add(k); const spec = FURN[type] || {};
-    const p = Object.assign({type, x, y}, spec.solid ? {solid: true} : {}, spec.search ? {search: spec.search, after: spec.after} : {}, spec.light ? {light: spec.light} : {}, extra || {});
-    if (p.solid) solid.add(k); props.push(p); return p; };
+  // the cells taken, the cells blocked and the cells kept clear, shared with the World Builder engine's placer
+  // (src/world/place.js), which puts every piece of furniture on the floor by the catalogue
+  const occ = new Uint8Array(W*H), sol = new Uint8Array(W*H), res = new Uint8Array(W*H), key = (x, y) => y*W + x;
+  const cellSet = a => ({has: k => !!a[k], add: k => { a[k] = 1; }, delete: k => { a[k] = 0; }});
+  const occupied = cellSet(occ), solid = cellSet(sol), reserved = cellSet(res);
+  const PL = placer({W, H, tiles, used: occ, block: sol, keep: res, props, deco, decals, view: 'dungeon'});
+  const ex = (type, extra) => { const f = furn(type); return f.search ? Object.assign({search: f.search, after: f.after}, extra || {}) : extra; };
+  // a piece placed where its own rule chose (why: a reason from src/world/rules.js); (x, y) may lie between cells
+  const place = (type, x, y, extra, why) => PL.put(type, Math.floor(x), Math.floor(y), 0, {why: why || 'loose', fx: x, fy: y, extra: ex(type, extra), solid: extra && extra.solid ? true : undefined});
   const inRoom = (rm, x, y) => x >= rm.x && x < rm.x + rm.w && y >= rm.y && y < rm.y + rm.h;
   const isOpen = (x, y) => { const t = at(x, y); return t === T.FLOOR || t === T.STAIRS || t === T.GATE || t === T.WATER; };
   // doorways: room cells with open floor just outside; they and the cells in front of them stay clear
@@ -186,9 +182,9 @@ function buildFloor(seed, floor, opts, attempt){
   const pinches = (x, y) => { for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){ const nx = x + dx, ny = y + dy; if (blockedAt(nx, ny)) continue;
     if ((blockedAt(nx - 1, ny) && blockedAt(nx + 1, ny)) || (blockedAt(nx, ny - 1) && blockedAt(nx, ny + 1))){ const gx = nx - x, gy = ny - y; if (Math.abs(gx) + Math.abs(gy) === 2 || at(nx + gx, ny + gy) !== T.VOID) return true; } } return false; };
   const tryPut = (rm, doors, type, x, y, extra) => {
-    const k = key(x, y); if (!inRoom(rm, x, y) || at(x, y) !== T.FLOOR || occupied.has(k) || reserved.has(k)) return null;
-    const p = place(type, x + .5, y + .5, extra);
-    if (p.solid && (!roomOk(rm, doors) || pinches(x, y))){ props.pop(); occupied.delete(k); solid.delete(k); return null; }
+    if (!inRoom(rm, x, y)) return null;
+    const p = PL.put(type, x, y, 0, {extra: ex(type, extra), solid: extra && extra.solid ? true : undefined}); if (!p) return null;
+    if (p.solid && (!roomOk(rm, doors) || pinches(x, y))){ PL.undo(p); return null; }
     return p; };
   const anyCell = (rm, m) => { for (let t = 0; t < 30; t++){ const x = r.int(rm.x + m, rm.x + rm.w - 1 - m), y = r.int(rm.y + m, rm.y + rm.h - 1 - m); if (at(x, y) === T.FLOOR && !occupied.has(key(x, y)) && !reserved.has(key(x, y))) return [x, y]; } return null; };
   const putAny = (rm, doors, type, m, extra) => { for (let t = 0; t < 8; t++){ const c = anyCell(rm, m || 0); if (!c) return null; const p = tryPut(rm, doors, type, c[0], c[1], extra); if (p) return p; } return null; };
@@ -196,22 +192,10 @@ function buildFloor(seed, floor, opts, attempt){
      bunched), other pieces spaced with a gap between them and never the same piece twice in a row. Its own random stream,
      so the dressing never shifts anything else on the floor. */
   const wall = (rm, weights, chanceN, chanceW) => {
-    const dr = rng(hashSeed(seed, floor, attempt, 'walls', rm.x, rm.y)), torchW = (weights.find(([t]) => t === 'itorch') || [0, 0])[1], other = weights.filter(([t]) => t !== 'itorch');
-    const line = (cells, face, density) => {
-      const slots = cells.filter(([x, y]) => at(x, y) === T.VOID), n = slots.length; if (!n) return;
-      const taken = new Array(n).fill(null), sfx = face === 'L' ? '_l' : '_r';
-      // torches: one for every five or so tiles of wall, evenly spaced with a little give, kept at least four apart
-      if (torchW && n >= 3){ const k = Math.max(1, Math.round(n / 5 * Math.min(1.4, density*3.2))), step = n / k;
-        for (let i = 0; i < k; i++){ const at0 = Math.min(n - 1, Math.max(0, Math.round(step*(i + .5) + dr.int(-1, 1))));
-          if (taken.some((t, j) => t === 'itorch' && Math.abs(j - at0) < 4)) continue; taken[at0] = 'itorch'; } }
-      // the rest: a gap of at least one tile either side, and never the same piece as the one before it
-      if (other.length){ const want = Math.round(n*density*.6);
-        for (const i of dr.shuffle([...Array(n).keys()]).slice(0, Math.max(want*3, 0))){ if (taken.filter(t => t && t !== 'itorch').length >= want) break;
-          if (taken[i] || (i > 0 && taken[i - 1]) || (i < n - 1 && taken[i + 1])) continue;
-          let near = null; for (let j = i - 1; j >= 0; j--) if (taken[j]){ near = taken[j]; break; } let after = null; for (let j = i + 1; j < n; j++) if (taken[j]){ after = taken[j]; break; }
-          const pool = other.filter(([t]) => t !== near && t !== after); if (!pool.length) continue; taken[i] = dr.weighted(pool); } }
-      taken.forEach((t, i) => { if (t) deco.push({c: slots[i][0], r: slots[i][1], face, type: t === 'itorch' ? t : t + sfx}); });
-    };
+    const dr = rng(hashSeed(seed, floor, attempt, 'walls', rm.x, rm.y));
+    // through the World Builder engine's placer: torches spread out along the wall, other pieces with a gap either side
+    // and never the same piece twice running (src/world/place.js wallDeco)
+    const line = (cells, face, density) => PL.wallDeco(cells.filter(([x, y]) => at(x, y) === T.VOID), face, weights, density, dr);
     line(Array.from({length: rm.w}, (_, i) => [rm.x + i, rm.y - 1]), 'L', chanceN);
     line(Array.from({length: rm.h}, (_, i) => [rm.x - 1, rm.y + i]), 'R', chanceW);
   };
@@ -228,7 +212,7 @@ function buildFloor(seed, floor, opts, attempt){
     switch (rm.type){
       case 'entrance':
         tryPut(rm, doors, 'brazier', Wc, N) || putAny(rm, doors, 'brazier', 0);
-        putAny(rm, doors, 'f_sacks', 0); putAny(rm, doors, 'f_rubble', 0);
+        putAny(rm, doors, 'f_sacks', 0); putAny(rm, doors, 'f_rubble_heap', 0);
         if (r.chance(.4)) putAny(rm, doors, 'f_dead', 1);
         wall(rm, [['itorch', 3], ['ibanner', 2], ['web', 1]], .3, .3);
         scatter(rm, [['d_crack', 3], ['d_rubble', 2], ['d_stain', 1]], .14); break;
@@ -272,29 +256,33 @@ function buildFloor(seed, floor, opts, attempt){
         tryPut(rm, doors, 'f_candelabra', ax - 2, N); tryPut(rm, doors, 'f_candelabra', ax + 2, N);
         tryPut(rm, doors, 'statue', Wc, S2) || putAny(rm, doors, 'statue', 0);
         if (at(ax, N + 1) === T.FLOOR) decals.push({c: ax, r: N + 1, type: 'd_circle'});
-        place('candles', cx - 1.5, cy + 2.4);
+        // a cluster of candles on the floor before the altar; in a small shrine, where that spot is wall, the nearest floor
+        // of the room instead (it takes no cell: it is walked round, never fought over)
+        if (!place('candles', cx - 1.5, cy + 2.4)) for (let rr = 1, done = false; rr <= 3 && !done; rr++) for (let dy = -rr; dy <= rr && !done; dy++) for (let dx = -rr; dx <= rr && !done; dx++){
+          const x = cx - 2 + dx, y = cy + 2 + dy; if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr || !inRoom(rm, x, y)) continue;
+          done = !!PL.put('candles', x, y, 0, {why: 'loose', fx: x + .5, fy: y + .4, noUse: true}); }
         wall(rm, [['ibanner', 2], ['itorch', 2], ['niche', 1]], .3, .3);
         scatter(rm, [['d_moss', 2], ['d_puddle', 2], ['d_crack', 1]], .12); break; }
       case 'key':
-        place('pedestal', cx + .5, cy + .5, {key: true, solid: true}); solid.add(key(cx, cy));
+        place('pedestal', cx + .5, cy + .5, {key: true, solid: true}, 'centrepiece');
         tryPut(rm, doors, 'f_candelabra', cx - 1, cy - 1); tryPut(rm, doors, 'f_candelabra', cx + 1, cy - 1);
         decals.push({c: cx, r: cy + 1, type: 'd_rug'});
         for (let x = Wc; x <= E; x++) if (r.chance(.25)) tryPut(rm, doors, 'f_urn', x, N);
         wall(rm, [['ibanner', 3], ['itorch', 2]], .4, .3); break;
       case 'vault':
-        place('ichest', cx + .5, cy + .5, {chest: true, solid: true}); solid.add(key(cx, cy));
+        place('ichest', cx + .5, cy + .5, {chest: true, solid: true}, 'centrepiece');
         putAny(rm, doors, 'f_gold', 0); putAny(rm, doors, 'f_gold', 0);
         for (let k = 0; k < 2; k++) putAny(rm, doors, 'f_urn_s', 0);
         wall(rm, [['ibanner', 2], ['itorch', 2]], .4, .4);
         scatter(rm, [['d_coins', 3], ['d_crack', 1]], .3); break;
       case 'stairs':
-        putAny(rm, doors, 'f_rubble', 0); putAny(rm, doors, 'f_candelabra', 0);
+        putAny(rm, doors, 'f_rubble_heap', 0); putAny(rm, doors, 'f_candelabra', 0);
         if (r.chance(.25)) putAny(rm, doors, 'f_dead', 0);
         wall(rm, [['itorch', 3], ['web', 1], ['chains', 1]], .3, .3);
         scatter(rm, [['d_ash', 2], ['d_crack', 2], ['d_rubble', 1]], .15); break;
       case 'boss':
         for (const [x, y] of corners) tryPut(rm, doors, 'f_candelabra', x, y);
-        putAny(rm, doors, 'f_skulls', 0); putAny(rm, doors, 'f_skulls', 0); putAny(rm, doors, 'f_rubble', 0);
+        putAny(rm, doors, 'f_skulls', 0); putAny(rm, doors, 'f_skulls', 0); putAny(rm, doors, 'f_rubble_heap', 0);
         decals.push({c: cx, r: cy, type: 'd_circle'});
         wall(rm, [['chains', 3], ['niche', 2], ['itorch', 2]], .5, .5);
         scatter(rm, [['d_stain', 3], ['d_bones', 3], ['d_crack', 2]], .2); break;
@@ -344,7 +332,7 @@ function buildFloor(seed, floor, opts, attempt){
   for (const dc of niches){ if (caches >= 1 + Math.min(2, floor)) break;
     const [c, rr] = dc.face === 'L' ? [dc.c, dc.r + 1] : [dc.c + 1, dc.r];
     if (at(c, rr) !== T.FLOOR || occupied.has(key(c, rr)) || reserved.has(key(c, rr))) continue;
-    occupied.add(key(c, rr)); props.push({type: 'gone', x: c + .5, y: rr + .5, hidden: true, cache: true}); caches++; }
+    if (PL.put('gone', c, rr, 0, {extra: {hidden: true, cache: true}})) caches++; }
   // a wandering elite in a corridor on deeper floors
   if (floor > 0 && corridor.length > 10){ const [x, y] = corridor[corridor.length - 1]; foes.push({kind: 'skel_elite', x: x + .5, y: y + .5, room: -1, elite: true}); }
 
@@ -358,8 +346,8 @@ function buildFloor(seed, floor, opts, attempt){
      stand only against a back wall, clear of doors, foes and other furniture, and only where the room stays walkable;
      if the floor would no longer pass the connection check, it goes back to how it was. */
   const bare = done();
-  if (!DRESS.on || !connected(bare)) return bare;
-  const n0 = props.length, dr = rng(hashSeed(seed, floor, attempt, 'dress'));
+  if (!DRESS.on || !connected(bare)){ keepLedger('dungeon', seed + '/' + floor, PL, bare); return bare; }
+  const n0 = props.length, L0 = PL.ledger.length, dr = rng(hashSeed(seed, floor, attempt, 'dress'));
   const foeAt = new Set(foes.map(f => key(Math.floor(f.x), Math.floor(f.y)))), propAt = new Set(props.filter(p => p.search || p.key || p.chest || p.light).map(p => key(Math.floor(p.x), Math.floor(p.y))));      // keep clear of what is searched, and of other lights
   const lights = props.filter(p => p.light).map(p => [p.x, p.y]);
   const freeAt = (rm, x, y) => inRoom(rm, x, y) && at(x, y) === T.FLOOR && !occupied.has(key(x, y)) && !reserved.has(key(x, y)) && !foeAt.has(key(x, y));
@@ -368,7 +356,7 @@ function buildFloor(seed, floor, opts, attempt){
     const pool = (DRESS_BY[rm.type] || DRESS_BY.hall).slice(), most = 1 + Math.floor(rm.w*rm.h/22), want = dr.int(Math.max(0, most - 1), most), doors = doorsOf(rm);
     for (let k = 0; k < want && pool.length; k++){
       const type = dr.weighted(pool); pool.splice(pool.findIndex(([t]) => t === type), 1);
-      const spec = FURN[type], cells = [];
+      const spec = furn(type), cells = [];
       for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){
         if (!freeAt(rm, x, y) || crowded(x, y)) continue;
         const backN = at(x, y - 1) === T.VOID, backW = at(x - 1, y) === T.VOID;
@@ -380,13 +368,13 @@ function buildFloor(seed, floor, opts, attempt){
         if (spec.light && lights.some(([lx, ly]) => Math.hypot(lx - x - .5, ly - y - .5) < 4)) continue;
         cells.push([x, y]); }
       for (const [x, y] of dr.shuffle(cells).slice(0, 6)){
-        const p = place(type, x + .5, y + .5);
-        if (p.solid && (!roomOk(rm, doors) || pinches(x, y))){ props.pop(); occupied.delete(key(x, y)); solid.delete(key(x, y)); continue; }
+        const p = PL.put(type, x, y, 0, {why: 'dressing'}); if (!p) continue;
+        if (p.solid && (!roomOk(rm, doors) || pinches(x, y))){ PL.undo(p); continue; }
         propAt.add(key(x, y)); if (p.light) lights.push([p.x, p.y]); break; } } }
-  if (props.length === n0) return bare;
+  if (props.length === n0){ keepLedger('dungeon', seed + '/' + floor, PL, bare); return bare; }
   const dressed = done();
-  if (connected(dressed)) return dressed;
-  props.length = n0; return done();
+  if (connected(dressed)){ keepLedger('dungeon', seed + '/' + floor, PL, dressed); return dressed; }
+  props.length = n0; PL.ledger.length = L0; const back = done(); keepLedger('dungeon', seed + '/' + floor, PL, back); return back;
 }
 
 /* walkable for pathing; gates are walls until opened */

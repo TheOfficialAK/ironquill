@@ -831,6 +831,16 @@ The user's roadmap item: "Play them inside the town (a brawl in the tavern, a th
 
 - **Told when it happens.** A town event's feed line comes at its start hour (a fire at one in the afternoon is told then), and only if the Company is in that town then.
 
+## The World Builder engine (iq-m5-034, 29 Oct)
+The user: "a world builder engine, which governs the creation of (new) environmental assets ... and how and where it is placed, working closely with the other engines." Everything placed in the world now goes through one catalogue and one placer (spec: `docs/m5-worldbuilder-spec.md`).
+- `src/world/catalogue.js` says what each thing is (solid or soft, its light, its footprint and turn, its country, its 3D model); `src/world/place.js` puts things down by the same checks everywhere (road scenes, dungeons, the hall, towns); seeded layouts replay; an exception needs a stated reason.
+- One nature table dresses scenes, towns and the realm's woods. Things have a condition (new, worn, ruined, burned): a town the Cult has raided stands burned, smoking roofs and charred stalls, until it is rebuilt, then looks new for two weeks.
+- Lamps, lampposts, candles and ovens give real light; lamplighters light every street lamp. Grass is shaded under every tree; hens keep to their coops and dogs to their kennels; scene set pieces keep their ground clear; the hall's 3D dressing stays during raids.
+- The realm map draws each town from a summary of the town as built (`src/world/towns.js`); the hall on the map shows its condition; new places sit on dry ground off the roads; districts have a real place in the city.
+- For the Treasury: `addWork` gives a town a well, fountain, monument, watchtower, chapel, chapter house or paving: a work site with scaffolds and builders, then the finished piece on the same plot. Seasons are wired for M6. The dungeons have their first 3D pieces (columns, anvils).
+- The policing engine's new `world` layer checks every scene, town, hall and floor as built, and proposes what is thin or unplaced. It found and fixed gate braziers inside towers, reeds on water, unlit hearths drawn lit, benches on flower beds, rubble on the vault stairs, plants from the wrong country, harbour pieces in the sea, and signposts side by side. Rotated carts, sheds and lychgates now block their true cells.
+- Balance: Grade I–VIII pass rates unchanged; a few road scenes a second or two different from the cleared set-piece ground; raids identical.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

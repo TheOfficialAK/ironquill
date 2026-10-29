@@ -3,8 +3,11 @@
    baked once into small canvases. The map is isometric like the hall: a map point (x, y) shows at (x - y, (x + y)/2),
    so a building's footprint in map pixels becomes a diamond-sided box on screen. Cosmetic only. */
 
+import { PixelLru } from '../gfx/lru.js';
 export const OUT = '#1a120c';
-const CACHE = new Map();
+/* every sprite drawn once and kept within a pixel budget (about 3 million pixels, 12 MB; iq-m5-034): the least recently
+   asked for is dropped and drawn again if it is wanted again (the map's baked chunks keep their own copies) */
+const CACHE = new PixelLru('realm art', 3e6, s => s && s.c ? s.c.width*s.c.height : 1);
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 export const iso = (x, y) => [x - y, (x + y)/2];
 /* a seeded little random, so the same sprite key always draws the same */
@@ -28,7 +31,7 @@ export function outline(c, col){
 }
 const px = (g, x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
 function disc(g, cx, cy, r, col){ g.fillStyle = col; for (let y = -r; y <= r; y++){ const w = Math.floor(Math.sqrt(r*r - y*y + r*.6)); g.fillRect(Math.round(cx - w), Math.round(cy + y), w*2 + 1, 1); } }
-const memo = (key, make) => { let s = CACHE.get(key); if (!s){ s = make(); CACHE.set(key, s); } return s; };
+const memo = (key, make) => CACHE.take(key, make);
 /* a sprite: a canvas and the point in it that sits on the ground (ax, ay) */
 const S = (c, ax, ay) => ({c, ax, ay, w: c.width, h: c.height});
 
@@ -397,6 +400,22 @@ export function tent(v){ return memo(`N${v}`, () => { const c = cv(14, 11), g = 
 export function boat(v){ return memo(`O${v}`, () => { const c = cv(12, 6), g = c.getContext('2d'); poly(g, [[1, 2], [11, 2], [9, 5], [3, 5]], '#6a4428'); g.fillStyle = '#9a6a3a'; g.fillRect(2, 2, 8, 1); outline(c, OUT); return S(c, 6, 5); }); }
 export function haystack(v){ return memo(`Y${v}`, () => { const c = cv(10, 9), g = c.getContext('2d'); disc(g, 5, 5, 3, '#b89a4a'); disc(g, 4, 4, 2, '#d8bc62'); g.fillStyle = '#8a6a2a'; g.fillRect(2, 7, 7, 1); outline(c, OUT); return S(c, 5, 8); }); }
 export function well(){ return memo('wl', () => { const c = cv(10, 12), g = c.getContext('2d'); g.fillStyle = PAL.walls.stone[1]; g.fillRect(2, 7, 7, 4); g.fillStyle = PAL.walls.stone[2]; g.fillRect(2, 7, 7, 1); g.fillStyle = PAL.walls.wood[0]; g.fillRect(2, 2, 1, 6); g.fillRect(8, 2, 1, 6); poly(g, [[1, 3], [5, 0], [10, 3]], PAL.roofs.brown[2]); outline(c, OUT); return S(c, 5, 11); }); }
+/* a square's centrepiece in little: a fountain's basin with its jet (big for a capital), or a market cross */
+export function fountain(big){ return memo(`fo${big ? 1 : 0}`, () => { const r = big ? 5 : 4, c = cv(r*2 + 4, r + 12), g = c.getContext('2d'), cx = r + 2, cy = r + 8;
+  disc(g, cx, cy - 1, r, PAL.walls.stone[1]); disc(g, cx, cy - 2, r - 1, '#5a88b8'); disc(g, cx, cy - 2, r - 2, '#7ab0e0'); g.fillStyle = PAL.walls.stone[2]; g.fillRect(cx - 1, cy - 8, 2, 6); g.fillStyle = '#d8eef8'; g.fillRect(cx, cy - 10, 1, 3);
+  outline(c, OUT); return S(c, cx, cy + 1); }); }
+export function marketCross(){ return memo('mx', () => { const c = cv(8, 14), g = c.getContext('2d'); g.fillStyle = PAL.walls.stone[0]; g.fillRect(1, 10, 6, 3); g.fillStyle = PAL.walls.stone[1]; g.fillRect(3, 2, 2, 9); g.fillRect(1, 4, 6, 2); g.fillStyle = PAL.walls.stone[2]; g.fillRect(3, 2, 1, 9);
+  outline(c, OUT); return S(c, 4, 12); }); }
+/* the guild's hall on the map by its condition (src/sim/hallgrid.js hallCondition): a ruin's broken walls and fallen
+   tower tops, patched up, then whole; the painting of the keep with what is missing taken away */
+export function hallLook(k, cond){ if (cond >= 2) return k; return memo(`hk${k.w}|${k.h}|${cond}`, () => { const c = cv(k.w, k.h), g = c.getContext('2d'); g.drawImage(k.c, 0, 0);
+  const im = g.getImageData(0, 0, k.w, k.h), D = im.data, r = rnd(7 + cond), cuts = cond === 0 ? 9 : 4;
+  for (let n = 0; n < cuts; n++){ const x0 = Math.floor(r()*k.w), w = 2 + Math.floor(r()*(cond === 0 ? 7 : 4)), dep = 2 + Math.floor(r()*(cond === 0 ? 8 : 4));
+    for (let x = x0; x < Math.min(k.w, x0 + w); x++){ let top = -1; for (let y = 0; y < k.h; y++) if (D[(y*k.w + x)*4 + 3] > 0){ top = y; break; } if (top < 0) continue;
+      for (let y = top; y < Math.min(k.h, top + dep - Math.abs(x - x0 - w/2)); y++) D[(y*k.w + x)*4 + 3] = 0; } }
+  for (let i = 0; i < D.length; i += 4){ if (!D[i + 3]) continue; const p = (i/4) | 0, x = p % k.w, y = (p / k.w) | 0, n = ((x*73856093) ^ (y*19349663)) >>> 0;
+    if (n % 100 < (cond === 0 ? 14 : 6)){ D[i] *= .55; D[i + 1] *= .6; D[i + 2] *= .55; } else if (n % 100 < (cond === 0 ? 20 : 9)){ D[i] = D[i]*.7 + 20; D[i + 1] = D[i + 1]*.7 + 34; D[i + 2] = D[i + 2]*.7 + 14; } }      // soot and moss
+  g.putImageData(im, 0, 0); return S(c, k.ax, k.ay); }); }
 export function arena(R){
   return memo(`R${R}`, () => { const W = PAL.walls.sand, w = R*2 + 6, h = R + 22, c = cv(w, h), g = c.getContext('2d'), ox = w/2, oy = h - R/2 - 4;
     // a ring: the far wall's inner face, the sand floor, the near wall's outer face

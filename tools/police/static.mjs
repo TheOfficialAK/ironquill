@@ -34,12 +34,13 @@ export async function textRules(){
 
 export async function artRefs(){
   const out = [], { META } = await import(path.join(ROOT, 'src/gfx/atlas-meta.js')), PA = await import(path.join(ROOT, 'src/view/propart.js'));
+  const { spriteOf } = await import(path.join(ROOT, 'src/world/catalogue.js'));      // an entry may be drawn with another's sprite
   const models = new Set(Object.keys(PA.MODELS || {})), arcIds = new Set((await import(path.join(ROOT, 'src/sim/arcs.js'))).ARCS.map(a => a.id));
   for (const f of srcFiles()){ const src = read(f);
     const lines = src.split('\n');
     for (const {s, line} of literals(src)){
       if (arcIds.has(s) || (lines[line - 1] || '').includes(`id: '${s}'`)) continue;      // an id that happens to look like a sprite
-      if (/^(f|tf|mq|mb|mh|mc|ms|mw|mx|a|d|np|i)_[a-z0-9]+(_[a-z0-9]+)*$/.test(s) && !META[s] && !/^i_/.test(s)) out.push(F('error', 'art', `Sprite "${s}" is asked for but is not in the atlas (it would draw nothing).`, `${f}:${line}`, 'Add it in tools/art or fix the name.')); }
+      if (/^(f|tf|mq|mb|mh|mc|ms|mw|mx|a|d|np|i)_[a-z0-9]+(_[a-z0-9]+)*$/.test(s) && !META[s] && !META[spriteOf(s)] && !/^i_/.test(s)) out.push(F('error', 'art', `Sprite "${s}" is asked for but is not in the atlas (it would draw nothing).`, `${f}:${line}`, 'Add it in tools/art or fix the name.')); }
     for (const m of src.matchAll(/\b(?:obj|art|footprint)\(\s*'([a-z_0-9]+)'/g)){ if (!models.has(m[1])) out.push(F('error', 'art', `3D model "${m[1]}" is used but propart.js has no such model.`, `${f}:${src.slice(0, m.index).split('\n').length}`)); } }
   return out; }
 

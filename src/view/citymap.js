@@ -22,7 +22,11 @@ import { PLACES, SERVICES, placeById } from '../sim/world.js';
 import { population, lifeNow } from '../sim/life.js';
 import { speak } from '../sim/voices.js';
 import { makeSpec, painted, isPainted } from './buildart.js';
-import { art, artReady, footprint, cartArt, cartReady } from './propart.js';
+import { art, artReady, cartArt, cartReady } from './propart.js';
+import { footOf, lightSpec, lightOf, as3d, entry } from '../world/catalogue.js';
+import { placer, keepLedger } from '../world/place.js';
+import { townFlora, scorchedAt, placeState, seasonOf } from '../world/rules.js';
+import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
 import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 
@@ -57,28 +61,33 @@ const SVC = {inn: [10, 8, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [
   market: [7, 6, {r: [0, 0, 0, 1, 9]}], longhouse: [15, 8, {r: [0, 0, 2, 4, 5]}], shrine: [5, 5, {r: [1, 2, 3, 3, 2]}], temple: [11, 8, {r: [0, 1, 3, 4, 5]}],
   manor: [11, 8, {r: [1, 2, 4, 3, 1], near: 'noble', k: .5}], store: [8, 7, {r: [0, 1, 3, 3, 0], near: 'water', k: .5}]};
 const VILLAGE_SVC = {inn: [8, 6], smithy: [6, 5], shrine: [5, 5], stables: [7, 5], apothecary: [5, 5], tradepost: [6, 5]};
-const fpCache = new Map(), fpOf = (t, v) => { const k = t + ':' + (v | 0); let f = fpCache.get(k); if (!f){ f = footprint(t, v); fpCache.set(k, f); } return f; };
+const fpOf = footOf;          // a 3D thing's footprint, turned with its variant (src/world/catalogue.js)
+/* a weighted pick by a hash (h), for the cosmetic dressing: [[id, weight]...] */
+const pickW = (L, h) => { let t = 0; for (const e of L) t += e[1]; let u = ((h >>> 0) % 1000)/1000*t; for (const e of L){ u -= e[1]; if (u < 0) return e[0]; } return L[0][0]; };
 
 /* ------------------------------------------------------------------ the layout */
-export function buildCity(placeId){
+export function buildCity(placeId, works){
   const P = placeById(placeId) || placeById('town'), kind = P.kind, N = SIZE[kind] || 60, W = N, H = N, r = rng(hashSeed('city', P.id));
   const tiles = new Uint8Array(W*H), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(1), sky = new Uint8Array(W*H), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], deco = [], decals = [], rooms = {}, bld = [], doorOut = [], horses = [], objs = [];
   const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x, inB = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const open = (x, y, f, isSky) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.FLOOR; fk[i] = f; sky[i] = isSky ? 1 : 0; };
-  const water = (x, y) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.WATER; sky[i] = 1; };
+  // water poured over ground already furnished (a village's cove, dug last) takes what stood there with it: nothing stands in the sea
+  const water = (x, y) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.WATER; sky[i] = 1;
+    if (used[i]){ for (let k = props.length - 1; k >= 0; k--) if (Math.floor(props[k].x) === x && Math.floor(props[k].y) === y && !(entry(props[k].type) || {}).water) props.splice(k, 1);
+      for (let k = objs.length - 1; k >= 0; k--){ const o = objs[k]; if (x < o.x || x >= o.x + o.w || y < o.y || y >= o.y + o.h) continue; for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++){ const j = at(xx, yy); used[j] = 0; block[j] = 0; } objs.splice(k, 1); }
+      used[i] = 0; block[i] = 0; } };
   const wall = (x, y, k) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.VOID; sky[i] = 0; if (k != null) wk[i] = k; };
-  const SOFT = new Set(['f_stool', 'f_gold', 'f_urn', 'f_rubble', 'f_flowers', 'f_weeds', 'f_weeds2', 'f_bedroll', 'f_bucket', 'f_spa_candles', 'f_spa_bucket', 'f_reeds', 'a_hen', 'a_chicken']);
-  const LIGHT = {f_candelabra: 'candle', f_lamp: 'lamp', f_hearth: 'hearth', f_stove: 'hearth', brazier: 1, campfire: 1};
-  const put = (type, x, y, o) => { const i = at(x, y); if (i < 0) return null; if (o !== 'force' && (used[i] || tiles[i] !== T.FLOOR)) return null;
-    const p = {type, x: x + .5, y: y + .5}; if (!SOFT.has(type)) { p.solid = true; block[i] = 1; } if (LIGHT[type]) p.light = LIGHT[type]; used[i] = 1; props.push(p); return p; };
-  const putOn = (type, x, y) => { const i = at(x, y); if (i < 0) return null; const p = {type, x: x + .5, y: y + .5}; props.push(p); return p; };      // on water: a boat, a ship
+  /* everything stands through the World Builder engine's placer (src/world/place.js), by its catalogue: what blocks,
+     what gives light, the footprint of a 3D thing turned with its variant. Nothing skips the checks: where a thing must
+     stand by something (a brazier at a gate, the notice board on the green), it takes the nearest free cell (near) */
+  const PL = placer({W, H, tiles, used, block, props, objs, view: 'city'});
+  const put = (type, x, y, o) => PL.put(type, x, y, 0, o);
+  const nearPut = (type, x, y, v, o, R) => PL.near(type, x, y, v, o, R || 2);
+  const putOn = (type, x, y) => PL.put(type, x, y, 0, {water: true});      // on water: a boat, a ship
   const decal = (type, x, y, v) => decals.push(v == null ? {c: x, r: y, type} : {c: x, r: y, type, v});
   /* a thing drawn in 3D (view/propart.js) on its footprint: every cell must be open ground no one has used */
-  const obj = (type, x, y, v, o) => { v = v | 0; o = o || {}; const [w, h] = fpOf(type, v);
-    if (!o.force) for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0 || used[i] || tiles[i] !== T.FLOOR) return null; }
-    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0) continue; used[i] = 1; if (!o.walk) block[i] = 1; }
-    const q = {type, v, x, y, w, h}; if (o.in) q.in = o.in; if (o.birds) q.birds = o.birds; objs.push(q); return q; };
+  const obj = (type, x, y, v, o) => PL.put(type, x, y, v, o);
   // the ground by kind and, for villages, camps and fairs, by region: snow in the Frostspine, ash in the Cinder Reach, fen in the Gloamfen
   const camp = kind === 'camp' || kind === 'fair', loose = camp || kind === 'village', region = P.region || 'vellmarch';
   const snowy = kind === 'hold' || loose && region === 'frostspine', ashy = kind === 'mining' || loose && region === 'cinder', fen = kind === 'stilt' || loose && region === 'gloamfen';
@@ -86,11 +95,7 @@ export function buildCity(placeId){
   /* trees by kind (iq-m5-029), for the region and the spot: oaks, birches and poplars about the farmland's towns, willows
      by water and all over the fen, blossom and a copper beech in gardens, firs and birches in the Frostspine, scorched
      red and gold leaves and a few cypresses in the Cinder Reach. Each place keeps to a few kinds so it reads as one place */
-  const TREES = snowy ? {wild: [['fir', 1], ['fir', 3], ['birch', 0], ['fir', 1]], green: [['fir', 1], ['birch', 0]], garden: [['fir', 3], ['birch', 0]], yard: [['fir', 1], ['birch', 0]], avenue: [['fir', 3]]}
-    : ashy ? {wild: [['autumntree', 1], ['fir', 0], ['autumntree', 2]], green: [['autumntree', 1], ['fir', 0]], garden: [['autumntree', 2], ['poplar', 1]], yard: [['autumntree', 1]], avenue: [['poplar', 1]]}
-    : fen ? {wild: [['willow', 0], ['birch', 0], ['birch', 1], ['willow', 1]], green: [['willow', 1], ['birch', 1]], garden: [['willow', 0], ['blossomtree', 1]], yard: [['birch', 0], ['birch', 1]], avenue: [['birch', 0]]}
-    : {wild: [['oak', 0], ['oak', 1], ['birch', 0], ['poplar', 0], ['oak', 0]], green: [['oak', 0], ['oak', 1], ['birch', 1], ['blossomtree', 0]], garden: [['blossomtree', 0], ['blossomtree', 1], ['autumntree', 1], ['oak', 1], ['poplar', 1]],
-      yard: [['birch', 0], ['blossomtree', 0], ['poplar', 0]], avenue: [region === 'heartland' ? ['poplar', 0] : ['birch', 0]]};
+  const TREES = townFlora(snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' ? 'field' : 'wood');      // the one nature table (src/world/rules.js), in 3D
   /* a tree of the place's kinds at (x, y) (h picks one): a broad one wants 2x2 off the streets, else a narrow kind */
   const tree = (x, y, where, h, onStreet) => { const L = TREES[where] || TREES.wild, k = L[(h >>> 0) % L.length], [w, hh2] = fpOf(k[0], k[1]);
     let ok = true; for (let yy = y; yy < y + hh2 && ok; yy++) for (let xx = x; xx < x + w && ok; xx++){ const i = at(xx, yy); if (i < 0 || street[i] && !onStreet) ok = false; }
@@ -139,6 +144,16 @@ export function buildCity(placeId){
 
   // ---------------- furnish every building for what it is
   for (const b of bld) if (!b.open) furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props});
+  // the works begun here (src/world/works.js, the Treasury's town works): a work site, then the finished piece, each in
+  // its own place, worked out from the place and the works before it
+  const workSites = [];
+  if (works && works.length){ const api = {P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK,
+      building: (x, y, w, h, svc, o) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 0; } const b = building(x, y, w, h, svc, o);
+        if (b && o && o.chapter){ b.name = 'The guild\'s chapter house'; if (b.id && rooms[b.id]) rooms[b.id].name = b.name; b.chapter = true; }
+        else if (b && o && o.name){ b.name = o.name; if (b.id && rooms[b.id]) rooms[b.id].name = o.name; } return b; },
+      furnish: b => furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props})};
+    for (const {work, rect} of planWorks(api, works.filter(w => !WORK_KINDS[w.kind].ground))){ const got = placeWork(api, work, {rect}); if (got) workSites.push(got); }
+    for (const w of works.filter(q => WORK_KINDS[q.kind] && WORK_KINDS[q.kind].ground)){ const got = placeWork(api, w); if (got) workSites.push(got); } }
 
   // every building can be reached: one that cannot gets a door onto ground people can reach
   for (const p of props) if (p.solid){ const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0 && tiles[i] === T.FLOOR) block[i] = 1; }
@@ -181,23 +196,61 @@ export function buildCity(placeId){
     if (tiles[c] === T.WATER) open(c % W, (c / W) | 0, FK.plank, true); if (block[c]) dropAt(c);
     const [x, y, ox, oy] = start.get(c), inn = at(x - ox, y - oy); tiles[at(x, y)] = T.FLOOR; fk[at(x, y)] = fk[inn]; block[at(x, y)] = 0; dropAt(inn); b.doors.push([x, y, ox, oy]); }
   props.forEach((p, i) => p.id = i);
-  for (const p of props){ if (p.solid){ const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0 && tiles[i] === T.FLOOR) block[i] = 1; } if (p.type === 'f_lamp') p.street = true; }
+  for (const p of props){ if (p.solid){ const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0 && tiles[i] === T.FLOOR) block[i] = 1; } const ls = lightSpec(p.type); if (ls && ls.street && sky[at(Math.floor(p.x), Math.floor(p.y))]) p.street = true; }
   for (const o of objs) if (o.type !== 'lychgate') for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++){ const i = at(xx, yy); if (i >= 0) block[i] = 1; }
   // the low things (fences, hedges, low walls, graves, flower beds) with no street just behind them are baked into the
   // ground's cached layer (view/world.js), since no one passes behind them to be hidden
   const LOWT = /^(fence|paling|hedge|wall_lo|wall_post|grave|flowerbed)$/;
   for (const o of objs) if (LOWT.test(o.type) && !o.in && o.w === 1 && o.h === 1){ let ok = true;
     for (const [dx, dy] of [[-1, 0], [0, -1], [-1, -1], [1, -1], [-1, 1]]){ const j = at(o.x + dx, o.y + dy); if (j >= 0 && street[j] && tiles[j] === T.FLOOR && !block[j]) ok = false; } o.low = ok; }
-  const d = {W, H, tiles, block, props, deco, decals, sky, fk, wk, traps: [], gates: [], rooms: Object.values(rooms), lastFloor: false, low: objs.filter(o => !o.in)};      // (the low ones drawn there, every outdoor one's shadow)
+  const d = {W, H, tiles, block, props, deco, decals, sky, fk, wk, traps: [], gates: [], rooms: Object.values(rooms), lastFloor: false, low: objs.filter(o => !o.in), objs};      // (the low ones drawn there, every outdoor one's shadow; objs: the grass is shaded under the trees, view/ground.js)
+  // the 3D things that give light (lamps and lamp posts, a wayside shrine's candles, a baker's oven), lit like the lamps (iq-m5-034)
+  d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (!ls) continue; const q = {type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z, sched: ls.sched, o};
+    if (ls.street && !o.in) q.street = true; d.olights.push(q); }
+  // the things drawn in 3D where they stand outdoors, so a square never has the same thing drawn two ways (iq-m5-034)
+  const r3 = as3d(props, (x, y) => sky[at(x, y)] && !camp);
   // where people stand: the floor cells of each building, the streets, the squares; how each closed building looks
   for (const b of bld){ b.cells = []; for (let y = b.iy; y < b.iy + b.ih; y++) for (let x = b.ix; x < b.ix + b.iw; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) b.cells.push([x + .5, y + .5]); }
     if (!b.open){ b.spec = makeSpec(b, P); b.key = P.id + ':' + b.x + ',' + b.y; b.out = (b.doors || []).map(([x, y, sx, sy]) => [x + sx + .5, y + sy + .5]).filter(([x, y]) => { const i = at(Math.floor(x), Math.floor(y)); return i >= 0 && tiles[i] === T.FLOOR && !block[i]; }); } }
   const streets = []; for (let i = 0; i < W*H; i++) if (street[i] && tiles[i] === T.FLOOR && !block[i]) streets.push([i % W + .5, Math.floor(i / W) + .5]);
   // where carts can go: the wide streets, the square and the road out
   const wide = new Uint8Array(W*H); for (let i = 0; i < W*H; i++) if (street[i] >= 2 && tiles[i] === T.FLOOR && !block[i]) wide[i] = 1;
-  const gate = camp ? [midX + 1.5, H - 2.5] : gateAt || [midX + 1.5, Math.min(H - 2, y1 + 3) + .5];
+  const gate = camp ? [midX + 1.5, H - 2.5] : gateAt || [midX + 1.5, Math.min(H - 2, y1 + 3) + .5], walled_ = walled;
+  keepLedger('city', P.id, PL, d);
+  // the districts the world names (sim/world.js PLACES[].districts) given a real place in the layout (iq-m5-034), so a
+  // happening placed by district happens there: a riverside flood on the riverbank, a fire in the poor quarter's lanes
+  const districts = {}, outFree = i => i >= 0 && tiles[i] === T.FLOOR && !block[i] && sky[i];
+  const svcs = (...k) => bld.filter(b => k.includes(b.svc));
+  const doorCells = list => { const c = []; for (const b of list){ if (b.open){ for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) c.push(at(x, y)); } else for (const [x, y] of b.out || []) c.push(at(Math.floor(x), Math.floor(y))); } return c; };
+  const SQ = market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2];
+  const cellsOf = k => { switch (k){
+      case 'square': case 'market': case 'fairground': case 'camp': case 'green': { const c = []; if (market) for (let y = market.y; y < market.y + market.h; y++) for (let x = market.x; x < market.x + market.w; x++) c.push(at(x, y)); return c; }
+      case 'riverside': case 'landing': case 'boardwalks': { const c = []; for (let i = 0; i < W*H; i++){ if (!outFree(i)) continue; const x = i % W, y = (i / W) | 0;
+          const wet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const j = at(x + dx, y + dy); return j >= 0 && tiles[j] === T.WATER; });
+          if (k === 'boardwalks' ? fk[i] === FK.plank && street[i] : wet) c.push(i); }
+        if (k === 'landing'){ const L0 = rooms.docks; if (L0) return c.filter(i => { const x = i % W, y = (i / W) | 0; return x >= L0.x - 2 && x < L0.x + L0.w + 2 && y >= L0.y - 2 && y < L0.y + L0.h + 2; }); }
+        return c; }
+      case 'lanes': { const c = []; for (let i = 0; i < W*H; i++) if (street[i] === 1 && outFree(i)) c.push(i); return c; }
+      case 'gate': return [at(Math.floor(gate[0]), Math.floor(gate[1]))];
+      case 'poor': return doorCells(bld.filter(b => b.svc === 'home' && b.poor).concat(svcs('poorhouse')));
+      case 'noble': return doorCells(svcs('manor'));
+      case 'temple': return doorCells(svcs('temple', 'shrine', 'cemetery'));
+      case 'guildrow': return doorCells(svcs('guild'));
+      case 'arena': return doorCells(svcs('arena'));
+      case 'castle': case 'keep': return doorCells(svcs('castle', 'barracks'));
+      case 'docks': return doorCells(svcs('docks', 'fishmarket'));
+      case 'forges': return doorCells(svcs('forge', 'smithy'));
+      case 'mines': return doorCells(svcs('mine'));
+      case 'longhouse': return doorCells(svcs('longhouse'));
+      default: return []; } };
+  for (const k of P.districts || []){ const cells = cellsOf(k).filter(i => i >= 0); if (!cells.length) continue;
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, cx = 0, cy = 0; for (const i of cells){ const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); cx += x; cy += y; }
+    cx /= cells.length; cy /= cells.length; if (k === 'riverside' || k === 'boardwalks'){ cx = (cx + SQ[0])/2; cy = (cy + SQ[1])/2; }      // the stretch of bank nearest the town's heart
+    let best = null, bd = 1e9; for (const i of cells){ if (!outFree(i)) continue; const x = i % W, y = (i / W) | 0, dd = Math.hypot(x + .5 - cx, y + .5 - cy); if (dd < bd){ bd = dd; best = [x + .5, y + .5]; } }
+    if (best) districts[k] = {name: k, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, at: best, n: cells.length}; }
   return {d, rooms, bld, objs, streets, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P,
-    kind, market, horses, lamps: props.filter(p => p.street), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1]};
+    kind, market, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
+    coops: objs.filter(o => o.type === 'coop').map(o => [o.x + .5, o.y + .5]), kennels: objs.filter(o => o.type === 'kennel').map(o => [o.x + .5, o.y + 1.2])};
 
   /* ================================================================ a planned town (anything that is not a camp) */
   function townLayout(){
@@ -247,12 +300,12 @@ export function buildCity(placeId){
     if (stilt){ // the boardwalks over the fen: only where there is water, and the market platform; the road ends at the landing
       for (let i = 0; i < W*H; i++) if (street[i] && !(i % W >= x0 && i % W < x1 && ((i / W) | 0) >= cy0 && ((i / W) | 0) < y1) && fk[i] === FK.plank && (i % W < x0 - 6 || i % W >= x1 + 6 || ((i / W) | 0) < cy0 - 6)) { water(i % W, (i / W) | 0); street[i] = 0; } }
     // the gates where the main streets meet the walls: towers either side, braziers and the city's flags
-    const towers = [];
+    const towers = [], braziers = [];      // the gates' braziers stand by the towers, so they go in after them
     if (walled){
       const gates = [[sx, oy1 - 1, 0, 1], [ox0, wy, -1, 0]]; if (kind !== 'port') gates.push([ox1 - 1, ey, 1, 0]); if (!hasCastle && !cliff) gates.push([nx, oy0, 0, -1]);
       for (const [gx, gy, dx, dy] of gates){
-        if (dy){ towers.push([gx - 3, gy - (dy > 0 ? 0 : 1), 1], [gx + MW, gy - (dy > 0 ? 0 : 1), 1]); put('brazier', gx - 1, gy + (dy > 0 ? 2 : -1), 'force'); put('brazier', gx + MW, gy + (dy > 0 ? 2 : -1), 'force'); }
-        else { towers.push([gx - (dx < 0 ? 1 : 0), gy - 3, 1], [gx - (dx < 0 ? 1 : 0), gy + MW, 1]); put('brazier', gx + (dx > 0 ? 2 : -1), gy - 1, 'force'); put('brazier', gx + (dx > 0 ? 2 : -1), gy + MW, 'force'); } }
+        if (dy){ towers.push([gx - 3, gy - (dy > 0 ? 0 : 1), 1], [gx + MW, gy - (dy > 0 ? 0 : 1), 1]); braziers.push([gx - 1, gy + (dy > 0 ? 2 : -1)], [gx + MW, gy + (dy > 0 ? 2 : -1)]); }
+        else { towers.push([gx - (dx < 0 ? 1 : 0), gy - 3, 1], [gx - (dx < 0 ? 1 : 0), gy + MW, 1]); braziers.push([gx + (dx > 0 ? 2 : -1), gy - 1], [gx + (dx > 0 ? 2 : -1), gy + MW]); } }
       towers.push([ox0 - 1, oy1 - 1, 2]); if (kind !== 'port') towers.push([ox1 - 1, oy1 - 1, 2]); else towers.push([ox1 - 2, oy1 - 1, 0]);
       if (!cliff){ towers.push([ox0 - 1, oy0 - 1, 2]); towers.push(kind !== 'port' ? [ox1 - 1, oy0 - 1, 2] : [ox1 - 2, oy0 - 1, 0]); }
       // towers along the long walls, between the corners and the gates
@@ -278,7 +331,8 @@ export function buildCity(placeId){
       for (let k = 0; k < 2; k++) horses.push([kx + 3 + k*1.4 + .5, ky + castleH - 7 + .5]);
       for (let y = ky + 1; y < ky + castleH - 1; y++) for (let x = kx + 1; x < kx + castleW - 1; x++){ const i = at(x, y); if (tiles[i] === T.FLOOR && sky[i] && !street[i] && hashSeed('cw', x, y) % 7 === 0) decal(snowy ? 'd_snow2' : 'd_dirt', x, y); }
     }
-    for (const [tx, ty, v] of towers){ if (tx < 0 || ty < 0 || tx + 3 > W || ty + 3 > H) continue; for (let y = ty; y < ty + 3; y++) for (let x = tx; x < tx + 3; x++){ open(x, y, FK.stone, true); ZN[at(x, y)] = 9; used[at(x, y)] = 0; } obj('tower', tx, ty, (kind === 'hold' || kind === 'mining' ? 1 : 0)*1 + (v === 3 ? 2 : v === 2 ? 0 : 0) + (kind === 'mining' ? 0 : 0), {force: 1, birds: v === 3 ? 1 : 0}); }
+    for (const [tx, ty, v] of towers){ if (tx < 0 || ty < 0 || tx + 3 > W || ty + 3 > H) continue; for (let y = ty; y < ty + 3; y++) for (let x = tx; x < tx + 3; x++){ open(x, y, FK.stone, true); ZN[at(x, y)] = 9; used[at(x, y)] = 0; } obj('tower', tx, ty, (kind === 'hold' || kind === 'mining' ? 1 : 0)*1 + (v === 3 ? 2 : v === 2 ? 0 : 0) + (kind === 'mining' ? 0 : 0), {birds: v === 3 ? 1 : 0}); }
+    for (const [bx, by] of braziers) nearPut('brazier', bx, by, 0, null, 1);
 
     // ---------------- the places kept for something special, each touching a street
     // a summed table of free cells, so a rectangle can be tested at once
@@ -298,9 +352,7 @@ export function buildCity(placeId){
       const rect = (u, v, du, dv) => { const a = cell(u, v), b = cell(u + du - 1, v + dv - 1); return {x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]) + 1, h: Math.abs(a[1] - b[1]) + 1}; };
       return {Lu, Lv, cell, rect, ax: s === 'N' || s === 'S' ? 4 : 0}; };
     const has = s => P.services.includes(s);
-    const hedgeRing = (R, type, gaps, v0) => { // a hedge or low wall round a rectangle, gaps (cells) left open
-      const seg = (x, y, vert) => { if (gaps.some(([gx, gy]) => gx === x && gy === y)) return; obj(type, x, y, (vert ? 4 : 0) + (v0 || 0)); };
-      for (let x = R.x; x < R.x + R.w; x++){ seg(x, R.y, false); seg(x, R.y + R.h - 1, false); } for (let y = R.y + 1; y < R.y + R.h - 1; y++){ seg(R.x, y, true); seg(R.x + R.w - 1, y, true); } };
+    const hedgeRing = (R, type, gaps, v0) => PL.ring(R, type, gaps, v0);      // a hedge or low wall round a rectangle, gaps (cells) left open
 
     // the temple on its own little square, its churchyard beside it
     let templeR = null;
@@ -320,7 +372,7 @@ export function buildCity(placeId){
           for (let v = 1; v < th + pv - 1; v++){ const [px, py] = F.cell(cyLeft ? cu + cyw - 1 : cu, v); used[at(px, py)] = 1; }       // a way along the temple wall
           const ring = []; for (let k = 0; k < 2; k++) ring.push(F.cell(pathU + k, 0));
           hedgeRing(cR, 'wall_lo', ring);
-          obj('lychgate', gate0.x, gate0.y - (R.side === 'S' ? 0 : 0), gate0.w === 2 ? 0 : 4, {walk: 1, force: 1});
+          obj('lychgate', gate0.x, gate0.y - (R.side === 'S' ? 0 : 0), gate0.w === 2 ? 0 : 4, {why: 'gate'});
           for (let v = 2; v < th + pv - 2; v += 2) for (let u = cu + 1; u < cu + cyw - 1; u++){ if (u >= pathU - 0 && u <= pathU + 1) continue; const [px, py] = F.cell(u, v); if (hashSeed('g', px, py) % 9 === 0){ obj('yew', px, py, 0); continue; } obj('grave', px, py, hashSeed('gv', px, py) % 6); }
           const [yx, yy] = F.cell(cyLeft ? cu + 1 : cu + cyw - 2, th + pv - 2); obj('yew', yx, yy, 1);
           for (let y = cR.y; y < cR.y + cR.h; y++) for (let x = cR.x; x < cR.x + cR.w; x++) if (hashSeed('cl', x, y) % 6 === 0) decal(snowy ? 'd_snow1' : 'd_leaves', x, y);
@@ -331,7 +383,7 @@ export function buildCity(placeId){
         for (let x = A.x + 1; x < A.x + A.w - 1; x++) for (const y of [A.y + 1, A.y + A.h - 2]) if (Math.abs(x - (A.x + A.w/2)) > 1) wall(x, y, 1);
         for (let y = A.y + 1; y < A.y + A.h - 1; y++) for (const x of [A.x + 1, A.x + A.w - 2]) if (Math.abs(y - (A.y + A.h/2)) > 1) wall(x, y, 1);
         const B = openRoom('arena', A.x, A.y, A.w, A.h); B.ix = A.x + 2; B.iy = A.y + 2; B.iw = A.w - 4; B.ih = A.h - 4;
-        for (let x = A.x + 3; x < A.x + A.w - 3; x += 2){ put('f_bench', x, A.y, 'force'); put('f_bench', x, A.y + A.h - 1, 'force'); }
+        for (let x = A.x + 3; x < A.x + A.w - 3; x += 2){ put('f_bench', x, A.y); put('f_bench', x, A.y + A.h - 1); }
         put('f_standard', A.x + 2, A.y + 2); put('f_standard', A.x + A.w - 3, A.y + A.h - 3); obj('weaponrack', A.x + 2, A.y + A.h - 3, 1) || put('f_rack', A.x + 2, A.y + A.h - 3); obj('dummy', A.x + A.w - 3, A.y + 2, 1) || put('f_dummy', A.x + A.w - 3, A.y + 2); } }
     // the public gardens: hedges, gravel walks, a fountain, flower beds, topiary, benches and trees
     if (has('gardens') && !village){ const gw = kind === 'capital' ? 15 : 12, gh = kind === 'capital' ? 13 : 10;
@@ -347,11 +399,11 @@ export function buildCity(placeId){
         for (let y = cy - 1; y <= cy + 2; y++) for (let x = cx - 1; x <= cx + 2; x++) used[at(x, y)] = 0;
         obj('fountain_small', cx, cy, 0) || obj('statue_small', cx, cy, 0);
         for (let y = cy - 1; y <= cy + 2; y++) for (let x = cx - 1; x <= cx + 2; x++){ const i = at(x, y); if (!block[i]){ open(x, y, FK.sand, true); used[i] = 1; } }
+        for (const [x, y, v] of [[cx - 2, cy - 2, 0], [cx + 3, cy + 3, 4], [cx - 2, cy + 3, 0], [cx + 3, cy - 2, 4]]) obj('bench', x, y, v);      // benches round the fountain first
         for (let y = R.y + 3; y < R.y + R.h - 3; y++) for (let x = R.x + 3; x < R.x + R.w - 3; x++){ const i = at(x, y); if (used[i]) continue; const k = hashSeed('gd', x, y) % 10;
           if ((x === R.x + 3 || x === R.x + R.w - 4) && (y === R.y + 3 || y === R.y + R.h - 4)) obj('topiary', x, y, k); else if (k < 5) obj('flowerbed', x, y, k); else if (k < 7) obj('topiary', x, y, k); else decal('g_flowers', x, y, k); }
         for (const [x, y] of [[R.x + 1, R.y + 1], [R.x + R.w - 2, R.y + 1], [R.x + 1, R.y + R.h - 2], [R.x + R.w - 2, R.y + R.h - 2]]){ used[at(x, y)] = 0; if (!tree(x, y, 'garden', hashSeed('gt', P.id) + (x > R.x + 2 ? 1 : 0))) put(kind === 'hold' ? 'f_pine_snow' : 'f_tree', x, y); }
-        for (const [x, y, v] of [[cx - 2, cy - 2, 0], [cx + 3, cy + 3, 4], [cx - 2, cy + 3, 0], [cx + 3, cy - 2, 4]]){ used[at(x, y)] = 0; obj('bench', x, y, v); }
-        put('f_lamp', cx - 1, R.y + 1, 'force'); put('f_lamp', cx + 2, R.y + R.h - 2, 'force');
+        nearPut('f_lamp', cx - 1, R.y + 1, 0, null, 1); nearPut('f_lamp', cx + 2, R.y + R.h - 2, 0, null, 1);
         const B = openRoom('gardens', R.x, R.y, R.w, R.h, 'The gardens'); } }
     // the stage: a little square with a platform and benches
     if (has('stage') && !village){ const R = reserve(9, 8, (x, y) => -Math.abs(dsq(x, y) - 16), 4); if (R){ fill(R, FK.flag, true); mark(R.x, R.y, R.w, R.h, 1);
@@ -363,7 +415,7 @@ export function buildCity(placeId){
     if (cliff) for (let k = 0; k < 2; k++){ const b = {x: Math.round(W*(.22 + .44*k)) - 6, y: cy0, w: 12, h: 7}; if (!isFree(b.x, b.y, b.w, b.h) && !isFree(b.x + 4, b.y, b.w, b.h)) continue; if (!isFree(b.x, b.y, b.w, b.h)) b.x += 4;
       fill(b, FK.sand, true); mark(b.x, b.y, b.w, b.h, 1); for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) street[at(x, y)] = 2;
       openRoom('mine', b.x, b.y, b.w, b.h);
-      for (let x = b.x + 2; x < b.x + b.w - 2; x += 6) put('f_minehead', x, b.y, 'force');
+      for (let x = b.x + 2; x < b.x + b.w - 2; x += 6) nearPut('f_minehead', x, b.y, 0, null, 1);
       for (let q = 0; q < 4; q++){ put('f_orecart', b.x + 1 + r.int(0, b.w - 3), b.y + 2 + r.int(0, Math.max(0, b.h - 4))); put(r.pick(['f_rubble', 'f_woodpile', 'icrate', 'f_barrels']), b.x + r.int(0, b.w - 1), b.y + r.int(1, b.h - 1)); }
       obj('cargo', b.x + b.w - 2, b.y + b.h - 2, 3); put('brazier', b.x + 1, b.y + b.h - 1); put('brazier', b.x + b.w - 2, b.y + b.h - 1);
       carve(b.x + Math.floor(b.w/2) - 1, b.y + b.h, 2, 3, 2, null, true); }
@@ -397,7 +449,7 @@ export function buildCity(placeId){
       for (let y = cy0; y < y1; y += 2) if (r() < .32){ const cx2 = qx0 + 1 + r.int(0, 1), cv = r.int(0, 3), ck = hashSeed('cg', P.id, y) % 5; ck === 1 ? obj('barrelstack', cx2, y, cv % 2) || obj('cargo', cx2, y, cv) : ck === 2 ? obj('cratestack', cx2, y, cv % 2) || obj('cargo', cx2, y, cv) : obj('cargo', cx2, y, cv); }
       for (let y = cy0 + 6; y < y1 - 2; y += 12) obj('lamppost', qx0, y, 1);
       for (let y = cy0 + 1; y < y1; y += 5) put('f_bollard', shore - 1, y);
-      if (has('fishmarket')){ const fy = Math.floor((cy0 + y1)/2) + 3; for (let k = 0; k < 4; k++) put('f_stall_b', qx0 + 2, fy + k*2, 'force');
+      if (has('fishmarket')){ const fy = Math.floor((cy0 + y1)/2) + 3; for (let k = 0; k < 4; k++) nearPut('f_stall_b', qx0 + 2, fy + k*2, 0, null, 1);
         const nm2 = nameFor('fishmarket'); rooms[nm2.id] = {id: nm2.id, name: 'Fish market', x: qx0, y: fy, w: 5, h: 8, service: 'fishmarket'}; bld.push({svc: 'fishmarket', id: nm2.id, name: 'Fish market', x: qx0, y: fy, w: 5, h: 8, ix: qx0, iy: fy, iw: 5, ih: 8, open: true}); } }
     // Greywater's river: boats on the Grey, reeds and a landing stage
     if (kind === 'town'){ for (let k = 0; k < 5; k++){ const x = r.int(2, W - 3), y = H - 9 + r.int(0, 3); if (Math.abs(x - sx) > 4 && tiles[at(x, y)] === T.WATER) putOn('f_boat', x, y); }
@@ -518,7 +570,7 @@ export function buildCity(placeId){
         else if (q < .6) put('f_washline', x, y);
         else if (q < .66) obj('fruittree', x, y, r.int(0, 7));
         else if (q < .72) tree(x, y, 'yard', k + x) || obj('fruittree', x, y, k % 8);
-        else if (q < .8) put(r.pick(['a_hen', 'a_chicken']), x, y);
+        else if (q < .8) obj('coop', x, y, k);      // the household's hens live round their coop (they walk; none stands still on the grass)
         else if (q < .85) obj('beehives', x, y, 0);
         else if (q < .89) obj('kennel', x, y, 0);
         else if (q < .93) zone === 'village' ? obj('haystack', x, y, 0) : obj('barrow', x, y, (k % 2) + (vert ? 4 : 0)) || put('f_bucket', x, y);
@@ -529,7 +581,7 @@ export function buildCity(placeId){
     // ---------------- whatever ground is left inside: greens, orchards, allotments, back lanes
     for (const c of comps()){ const big = c.n >= 24, kindL = snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : big ? (hashSeed('lf', c.x, c.y) % 3 === 0 ? 'allot' : 'orchard') : 'green';
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0; ZN[i] = 3; if (stilt) continue; open(x, y, ground, true); }
-      if (stilt){ for (const i of c.cells) if (hashSeed('st', i) % 9 === 0) props.push({type: hashSeed('st2', i) % 3 ? 'f_reeds' : 'f_boat', x: i % W + .5, y: ((i / W) | 0) + .5}); continue; }
+      if (stilt){ for (const i of c.cells) if (hashSeed('st', i) % 9 === 0) PL.put(hashSeed('st2', i) % 3 ? 'f_reeds' : 'f_boat', i % W, (i / W) | 0, 0, {water: true}); continue; }
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0, h0 = hashSeed('lo', P.id, x, y) % 100;
         if (kindL === 'orchard'){ if ((x + y*2) % 3 === 0 && y % 2 === 0) obj('fruittree', x, y, h0 % 8); else if (h0 < 12) decal('d_leaves', x, y); }
         else if (kindL === 'allot'){ if (h0 < 55) decal('g_veg', x, y, h0); else if (h0 < 60) obj('shed', x, y, h0 % 8); else if (h0 < 64) put('f_bucket', x, y); }
@@ -551,9 +603,12 @@ export function buildCity(placeId){
       // the far rows (north and west) are striped stalls in 3D facing the square, their goods by trade; the near ones stay
       // low (the square is seen over them); barrels and crates stacked between
       for (const [x, y] of ring){ if (entry(x, y) || entry(x + 1, y) || entry(x - 1, y) || entry(x, y + 1) || entry(x, y - 1)) continue; const roll = r(), gk = hashSeed('st', P.id, x, y);
-        if (roll < .8){ if (y === q.y + 1 && !entry(x + 2, y) && obj('stall', x, y, gk % 5)) { k++; continue; } if (x === q.x + 1 && !entry(x, y + 2) && obj('stall', x, y, 5 + gk % 5)) { k++; continue; } put(stalls[(k++ + x) % 4], x, y); }
+        // every stall on the square is drawn the one way, in 3D (iq-m5-034): along the rows they run east-west, down the sides
+        // north-south; where one will not fit, goods stacked instead
+        if (roll < .8){ const row = y === q.y + 1 || y === q.y + q.h - 2; if (row && !entry(x + 2, y) && obj('stall', x, y, gk % 5)) { k++; continue; } if (!row && !entry(x, y + 2) && obj('stall', x, y, 5 + gk % 5)) { k++; continue; } obj(gk % 2 ? 'barrelstack' : 'cratestack', x, y, gk % 3) || put(r.pick(['f_barrels', 'f_sacks', 'f_kegs']), x, y); k++; }
         else if (gk % 3 === 0) obj(gk % 2 ? 'barrelstack' : 'cratestack', x, y, gk % 3) || put('f_barrels', x, y); else put(r.pick(['f_barrels', 'f_sacks', 'f_kegs', 'icrate']), x, y); }
-      if (P.services.includes('board')){ const bx = cxm - Math.ceil(centre[1]/2) - 2, by = cym + 1; obj('noticeboard', bx, by, 0, {force: 1}) || put('f_lectern', bx, by, 'force'); const nm = nameFor('board'); rooms[nm.id] = {id: nm.id, name: nm.name, x: bx, y: by, w: 1, h: 1, service: 'board'}; bld.push({svc: 'board', id: nm.id, name: nm.name, x: bx - 1, y: by - 1, w: 3, h: 3, ix: bx - 1, iy: by - 1, iw: 3, ih: 3, open: true}); }
+      if (P.services.includes('board')){ const b0 = nearPut('noticeboard', cxm - Math.ceil(centre[1]/2) - 2, cym + 1, 0, null, 2) || nearPut('f_lectern', cxm - Math.ceil(centre[1]/2) - 2, cym + 1, 0, null, 2);
+        const bx = b0 ? Math.floor(b0.x) : cxm - Math.ceil(centre[1]/2) - 2, by = b0 ? Math.floor(b0.y) : cym + 1; const nm = nameFor('board'); rooms[nm.id] = {id: nm.id, name: nm.name, x: bx, y: by, w: 1, h: 1, service: 'board'}; bld.push({svc: 'board', id: nm.id, name: nm.name, x: bx - 1, y: by - 1, w: 3, h: 3, ix: bx - 1, iy: by - 1, iw: 3, ih: 3, open: true}); }
       if (P.id !== 'town'){ const nm = nameFor('market'); rooms[nm.id] = {id: nm.id, name: `${P.name} market`, x: q.x, y: q.y, w: q.w, h: q.h, service: 'market'};
         bld.push({svc: 'market', id: nm.id, name: rooms[nm.id].name, x: q.x, y: q.y, w: q.w, h: q.h, ix: q.x, iy: q.y, iw: q.w, ih: q.h, open: true}); }
       const half = Math.ceil(centre[1]/2) + 1;
@@ -561,19 +616,21 @@ export function buildCity(placeId){
       for (const [lx, ly] of [[q.x + 2, q.y + 2], [q.x + q.w - 3, q.y + 2], [q.x + 2, q.y + q.h - 3], [q.x + q.w - 3, q.y + q.h - 3]]) put('f_lamp', lx, ly);
       if (kind === 'capital' || kind === 'port' || kind === 'town') obj('pillory', q.x + 3, q.y + q.h - 4, 0);
       if (kind === 'capital') obj('gallows', q.x + q.w - 4, q.y + 2, 0);
-      if (kind === 'capital' || kind === 'port') obj('statue', q.x + 3, q.y + 3, hashSeed(P.id, 's') % 3);
+      if (kind === 'capital' || kind === 'port') obj('monument', q.x + 3, q.y + 3, hashSeed(P.id, 's') % 3);
       for (let t = 0, n = 0; t < 40 && n < (kind === 'capital' ? 3 : 2); t++){ const v = r.int(0, 7), x = v >= 4 ? r.pick([q.x + 2, q.x + q.w - 3]) : r.int(q.x + 3, q.x + q.w - 5), y = v >= 4 ? r.int(q.y + 3, q.y + q.h - 5) : r.pick([q.y + 2, q.y + q.h - 3]); if (obj('marketcart', x, y, v)) n++; }
       for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (hashSeed('sq', x, y) % 23 === 0) decal(r.pick(['d_straw', 'd_crack', 'd_stain']), x, y); }
 
     // ---------------- street dressing: lamps and (in a capital) trees along the main streets; a trough by the inn,
     // signposts where streets meet, carts and goods by the shops, barrels and crates in the lanes
-    const isDoor = new Set(doorOut);
+    const isDoor = new Set(doorOut), lampsAt = [], avenue = [], farFrom = (L, x, y, d) => !L.some(([ax, ay]) => Math.hypot(ax - x, ay - y) < d);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); const rk = street[i]; if (!rk || rk === 4 || tiles[i] !== T.FLOOR || used[i] || ZN[i] !== 1) continue;
       const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]], edge = nb.some(([dx, dy]) => { const j = at(x + dx, y + dy); return j >= 0 && (ZN[j] === 2 || ZN[j] === 3 || ZN[j] === 4 || tiles[j] === T.VOID); });
       if (!edge || nb.some(([dx, dy]) => isDoor.has(at(x + dx, y + dy)))) continue;
       const h0 = hashSeed(P.id, 'sd', x, y) % 100;
-      if (rk === 3){ if (kind === 'capital' && (x + y) % 7 === 0 && h0 < 70) tree(x, y, 'avenue', 0, true) || put('f_tree', x, y); else if ((x*3 + y) % 15 === 0 && !stilt) put('f_lamp', x, y); else if (h0 < 3) obj('bench', x, y, nb.some(([dx]) => dx && ZN[at(x + dx, y)] !== 1) ? 4 : 0); else if (h0 < 5) obj('planter', x, y, h0 % 2 ? 0 : 3) || put('f_planter', x, y); else if (h0 < 5.5) obj('handcart', x, y, r.int(0, 7)); }
-      else if (rk === 2){ if ((x + y*3) % 23 === 0 && !stilt) put('f_lamp', x, y); else if (h0 < 2) obj(['barrelstack', 'cratestack', 'planter', 'rainbarrel'][hashSeed('s2', x, y) % 4], x, y, h0) || put('f_barrels', x, y); else if (h0 < 4) put(r.pick(['f_barrels', 'icrate', 'f_sacks', 'f_planter']), x, y); else if (h0 < 5) obj('handcart', x, y, r.int(0, 7)); else if (h0 < 5.5) obj('cargo', x, y, r.int(0, 3));
+      // lamps and (in a capital) avenue trees by distance (src/world/place.js spacing), corners and all: a lamp every seven
+      // cells or so along a main street, eleven along a side street; an avenue tree five from the next and clear of lamps
+      if (rk === 3){ if (kind === 'capital' && h0 < 70 && farFrom(lampsAt, x, y, 3) && farFrom(avenue, x, y, 5) && (tree(x, y, 'avenue', 0, true) || put('f_tree', x, y))) avenue.push([x, y]); else if (!stilt && farFrom(avenue, x, y, 2) && put('f_lamp', x, y, {space: 7})) lampsAt.push([x, y]); else if (h0 < 3) obj('bench', x, y, nb.some(([dx]) => dx && ZN[at(x + dx, y)] !== 1) ? 4 : 0); else if (h0 < 5) obj('planter', x, y, h0 % 2 ? 0 : 3) || put('f_planter', x, y); else if (h0 < 5.5) obj('handcart', x, y, r.int(0, 7)); }
+      else if (rk === 2){ if (!stilt && farFrom(avenue, x, y, 2) && put('f_lamp', x, y, {space: 11})) lampsAt.push([x, y]); else if (h0 < 2) obj(['barrelstack', 'cratestack', 'planter', 'rainbarrel'][hashSeed('s2', x, y) % 4], x, y, h0) || put('f_barrels', x, y); else if (h0 < 4) put(r.pick(['f_barrels', 'icrate', 'f_sacks', 'f_planter']), x, y); else if (h0 < 5) obj('handcart', x, y, r.int(0, 7)); else if (h0 < 5.5) obj('cargo', x, y, r.int(0, 3));
         else if (h0 === 6 && !stilt && hashSeed('pm', P.id, x, y) % 3 === 0) obj('pump', x, y, snowy || kind === 'village' ? 1 : 0); else if (h0 === 7 && !stilt && hashSeed('sh', P.id, x, y) % 4 === 0) obj('shrine', x, y, kind === 'village' || snowy ? 1 : 0); }
       else { if (h0 < 2) obj(['barrelstack', 'cratestack', 'rainbarrel', 'barrow'][hashSeed('s1', x, y) % 4], x, y, h0 + (hashSeed('s1', x, y) % 2)*4) || put('f_barrels', x, y); else if (h0 < 6) put(r.pick(['f_barrels', 'icrate', 'f_sacks', 'f_bucket', 'f_woodpile']), x, y); else if (h0 < 8) decal('d_straw', x, y); } }
     // by the shops' doors: what each trade leaves out
@@ -627,8 +684,8 @@ export function buildCity(placeId){
       if (fen && h0 < 30){ water(x, y); continue; }
       if (h0 < wood){ if (h0 % (ashy ? 7 : 3) === 0 && tree(x, y, 'wild', h0 >> 2)) {}         // a third of the wood the place's own kinds of tree in 3D
         else put(snowy ? (h0 % 3 ? 'f_pine_snow' : 'f_pine') : ashy ? (h0 % 2 ? 'f_rubble' : 'f_stump') : fen ? r.pick(['f_reeds', 'f_tree2', 'f_reeds']) : r.pick(['f_tree', 'f_tree2', 'f_tree']), x, y); }
-      else if (h0 < wood + 25 && !snowy && !ashy) put(r.pick(fen ? ['f_reeds', 'f_weeds', 'f_stump'] : ['f_flowers', 'f_weeds', 'f_stump', 'f_weeds2']), x, y);
-      else if (h0 < wood + 32 && village) put(r.pick(['a_hen', 'a_chicken']), x, y);
+      else if (h0 < wood + 25) put(h0 % 3 ? pickW(TREES.under, h0*7 + x) : (snowy || ashy ? 'f_deadbush' : fen ? 'f_reeds' : r.pick(['f_flowers', 'f_weeds', 'f_weeds2'])), x, y);      // the country's undergrowth (src/world/rules.js)
+      else if (h0 < wood + 32 && village && h0 % 3 === 0) obj('coop', x, y, h0);
       if (snowy) decal(h0 % 5 ? 'd_snow0' : 'd_snow1', x, y); else if (ashy && h0 < 220) decal(h0 < 120 ? 'd_ash' : 'd_dirt', x, y); else if (fen && h0 < 90) decal(r.pick(['d_mud', 'd_mud', 'd_weeds']), x, y); else if (h0 < 40) decal(r.pick(['d_leaves', 'd_weeds', 'd_mud']), x, y); }
     // the roads out are trodden
     for (let i = 0; i < W*H; i++) if (street[i] && ZN[i] === 9 && tiles[i] === T.FLOOR && hashSeed('rd', P.id, i) % 100 < 18) decal(snowy ? 'd_snow2' : 'd_mud', i % W, (i / W) | 0);
@@ -637,12 +694,13 @@ export function buildCity(placeId){
       openRoom('docks', sx - 4, ly, MW + 8, 4, 'The landing'); for (let k = 0; k < 3; k++) putOn('f_boat', sx - 6 + k*5, ly + 5); obj('cargo', sx - 3, ly + 1, 2); obj('cargo', sx + MW + 2, ly + 2, 1); }
     if (stilt && has('fishmarket')){ const nm = nameFor('fishmarket'); rooms[nm.id] = {id: nm.id, name: 'Fish stalls', x: market.x, y: market.y + market.h - 2, w: market.w, h: 2, service: 'fishmarket'};
       bld.push({svc: 'fishmarket', id: nm.id, name: 'Fish stalls', x: market.x, y: market.y + market.h - 2, w: market.w, h: 2, ix: market.x, iy: market.y + market.h - 2, iw: market.w, ih: 2, open: true}); }
-    if (village){ if (has('board')){ const g = green || {x: sx + MW, y: wy + MW}; obj('noticeboard', g.x + 1, g.y + 1, 0, {force: 1}) || put('f_lectern', g.x + 1, g.y + 1, 'force'); const nm = nameFor('board'); rooms[nm.id] = {id: nm.id, name: 'Notice board', x: g.x + 1, y: g.y + 1, w: 1, h: 1, service: 'board'}; bld.push({svc: 'board', id: nm.id, name: 'Notice board', x: g.x, y: g.y, w: 3, h: 3, ix: g.x, iy: g.y, iw: 3, ih: 3, open: true}); }
+    if (village){ if (has('board')){ const g = green || {x: sx + MW, y: wy + MW}, b0 = nearPut('noticeboard', g.x + 1, g.y + 1, 0, null, 2) || nearPut('f_lectern', g.x + 1, g.y + 1, 0, null, 2), bx = b0 ? Math.floor(b0.x) : g.x + 1, by = b0 ? Math.floor(b0.y) : g.y + 1;
+        const nm = nameFor('board'); rooms[nm.id] = {id: nm.id, name: 'Notice board', x: bx, y: by, w: 1, h: 1, service: 'board'}; bld.push({svc: 'board', id: nm.id, name: 'Notice board', x: bx - 1, y: by - 1, w: 3, h: 3, ix: bx - 1, iy: by - 1, iw: 3, ih: 3, open: true}); }
       if (has('shrine')){ const sB = bld.find(b => b.svc === 'shrine'); if (sB) for (let k = 0; k < 6; k++){ const gx = sB.x - 2 + (k % 3)*2 + (k > 2 ? sB.w : 0), gy = sB.y + sB.h + 1 + (k % 2); obj('grave', gx, gy, k); } }
       if (has('docks')){ const c = wy; for (let y = 0; y < H; y++) for (let x = W - 6; x < W; x++) water(x, y);
         for (let x = W - 7; x < W - 1; x++) for (let t = 0; t < 2; t++){ open(x, c + t, FK.plank, true); street[at(x, c + t)] = 2; } putOn('f_boat', W - 3, c - 2); putOn('f_boat', W - 4, c + 3);
         openRoom('docks', W - 6, c, 5, 2, 'The jetty');
-        if (has('fishmarket')){ put('f_stall_b', W - 9, c - 1, 'force'); put('f_stall_b', W - 9, c + 2, 'force'); const nm2 = nameFor('fishmarket'); rooms[nm2.id] = {id: nm2.id, name: 'Fish stalls', x: W - 9, y: c - 1, w: 1, h: 4, service: 'fishmarket'}; bld.push({svc: 'fishmarket', id: nm2.id, name: 'Fish stalls', x: W - 10, y: c - 1, w: 2, h: 4, ix: W - 10, iy: c - 1, iw: 2, ih: 4, open: true}); } } }
+        if (has('fishmarket')){ nearPut('f_stall_b', W - 9, c - 1, 0, null, 1); nearPut('f_stall_b', W - 9, c + 2, 0, null, 1); const nm2 = nameFor('fishmarket'); rooms[nm2.id] = {id: nm2.id, name: 'Fish stalls', x: W - 9, y: c - 1, w: 1, h: 4, service: 'fishmarket'}; bld.push({svc: 'fishmarket', id: nm2.id, name: 'Fish stalls', x: W - 10, y: c - 1, w: 2, h: 4, ix: W - 10, iy: c - 1, iw: 2, ih: 4, open: true}); } } }
   }
 
   /* a camp (a caravan's or an army's) or a travelling fair: tents round a clearing where two tracks cross, the open
@@ -681,9 +739,10 @@ export function buildCity(placeId){
     for (let y = market.y; y < market.y + market.h; y += 3) for (let x = market.x; x < market.x + market.w; x += 3){ if (Math.abs(x - cx) < 2 && Math.abs(y - cy) < 2) continue;
       if (street[at(x, y)] !== 4 || (x >= c - 1 && x <= c + 1) || (y >= c - 1 && y <= c + 1)) continue;
       if (fair || svcs.includes('market') || svcs.includes('tradepost')) { if (r() < .75) put(['f_stall_r', 'f_stall_g', 'f_stall_b', 'f_stall_y'][(k++ + x) % 4], x, y); else obj('handcart', x, y, r.int(0, 7)) || obj(x % 2 ? 'barrelstack' : 'cratestack', x, y, y % 3) || put(r.pick(['icrate', 'f_barrels', 'f_sacks']), x, y); } }
-    put(fair ? 'f_cityflag' : 'campfire', cx, cy, 'force');
+    nearPut(fair ? 'f_cityflag' : 'campfire', cx, cy, 0, null, 1);
     if (svcs.includes('market') || fair) openRoom('market', market.x, market.y, market.w, market.h, fair ? `${P.name} fairground` : 'Market');
-    if (svcs.includes('board')){ obj('noticeboard', market.x, market.y + market.h - 1, 0, {force: 1}) || put('f_lectern', market.x, market.y + market.h - 1, 'force'); openRoom('board', market.x - 1, market.y + market.h - 2, 3, 3); rooms.board.x = market.x; rooms.board.y = market.y + market.h - 1; rooms.board.w = 1; rooms.board.h = 1; }
+    if (svcs.includes('board')){ const b0 = nearPut('noticeboard', market.x, market.y + market.h - 1, 0, null, 2) || nearPut('f_lectern', market.x, market.y + market.h - 1, 0, null, 2), bx = b0 ? Math.floor(b0.x) : market.x, by = b0 ? Math.floor(b0.y) : market.y + market.h - 1;
+      openRoom('board', bx - 1, by - 1, 3, 3); rooms.board.x = bx; rooms.board.y = by; rooms.board.w = 1; rooms.board.h = 1; }
     // the tents: the services' big ones nearest the clearing, then the sleeping tents
     const big = svcs.filter(sv => !['market', 'stage', 'arena', 'board', 'stables', 'docks', 'fishmarket'].includes(sv));
     for (const sv of big){ const w = r.int(6, 8), h = r.int(5, 6), g0 = spot(w, h, true); if (!g0) continue; const B = building(g0.x, g0.y, w, h, sv, {doors: 1, anySide: true});
@@ -699,7 +758,7 @@ export function buildCity(placeId){
     if (svcs.includes('barracks')){ const g0 = spot(7, 5, false); if (g0){ for (let x = g0.x; x < g0.x + 7; x += 2){ obj('dummy', x, g0.y + 1, (x - g0.x)/2 % 3) || put('f_dummy', x, g0.y + 1); obj('weaponrack', x, g0.y + 4, (x - g0.x)/2 % 4) || put('f_rack', x, g0.y + 4); } obj('target', g0.x + 6, g0.y + 2, 4) || put('f_butt', g0.x + 6, g0.y + 2); obj('bannerpole', g0.x, g0.y + 2, hashSeed(P.id) % 4); } }
     // small tents of their own between the big ones: ridge tents at a camp, round pavilions at a fair (iq-m5-029)
     for (let t = 0, n = 0; t < 12 && n < (fair ? 4 : 5); t++){ const g0 = spot(2, 2, fair); if (!g0) break; if (obj('tent', g0.x, g0.y, (fair ? 4 : 0) + (fair ? r.int(0, 3) : r.pick([0, 0, 3, 1])))) n++; }
-    for (const x of [c - 3, c + 3]) put('f_cityflag', x, H - 3, 'force');
+    for (const x of [c - 3, c + 3]) nearPut('f_cityflag', x, H - 3, 0, null, 1);
     // the ground round about
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (tiles[i] !== T.FLOOR || !sky[i] || street[i] || used[i]) continue; const h0 = hashSeed('c', P.id, x, y) % 1000;
       if (h0 < 14) put(snowy ? 'f_pine_snow' : ashy ? r.pick(['f_rubble', 'f_stump']) : fen ? 'f_reeds' : r.pick(['f_tree2', 'f_hay', 'f_weeds', 'f_stump']), x, y);
@@ -727,7 +786,7 @@ function furnish(b, C){
       const rich = (b.rich || !b.poor && iw*ih >= 20);
       put(b.poor ? 'f_bedroll' : r.pick(['f_bunk', 'f_cot']), ...r.pick(corners));
       if (iw >= 3 && ih >= 3){ put('f_table', cx, cy); put('f_stool', cx - 1, cy); if (r() < .6) put('f_stool', cx + 1, cy); }
-      if (iw >= 4 && back(r.pick(['f_stove', 'f_hearth'])) && r() < .7){ const q = props[props.length - 1]; if (q && (q.type === 'f_stove' || q.type === 'f_hearth')) delete q.light; }      // a fire lit in about one home in three
+      if (iw >= 4 && back(r.pick(['f_stove', 'f_hearth'])) && r() < .7){ const q = props[props.length - 1]; if (q && (q.type === 'f_stove' || q.type === 'f_hearth')) { delete q.light; q.unlit = true; } }      // a fire lit in about one home in three
       any(r.pick(['f_barrels', 'f_sacks', 'icrate', 'f_woodpile', 'f_bucket', 'ichest']), rich ? 2 : 1);
       if (rich){ any(r.pick(['f_planter', 'f_bookcase_l', 'f_candelabra']), 1); decals.push({c: cx, r: cy, type: 'd_rug'}); }
       if (b.poor) for (let k = 0; k < 2; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: r.pick(['d_straw', 'd_stain', 'd_mud'])});
@@ -871,8 +930,8 @@ const PORT_LOOKS = ['tf_porter', 'tf_man_d', 'tf_docker'];
 /* buildings drawn closed (iq-m5-018); off shows every building cut away as before (a debug switch) */
 export const CITY = {closed: true};
 export class CityMap {
-  constructor(placeId){
-    this.place = placeId || 'town'; this.L = buildCity(this.place); this.P = this.L.place;
+  constructor(placeId, works){
+    this.place = placeId || 'town'; this.works = works || []; this.worksKey = worksKey(this.works); this.L = buildCity(this.place, this.works); this.P = this.L.place;
     this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 2; this.clock = 0; this.win = null; this.warm = false;
     this.stage = new TownStage(this);      // street and town events played here (view/townstage.js)
     const L = this.L, d = L.d, homes = L.bld.filter(b => b.svc === 'home'), bySvc = {};
@@ -896,8 +955,11 @@ export class CityMap {
     const streets = L.streets, sAt = k => streets.length ? streets[Math.floor(R(k)*streets.length)] : L.square;
     const animal = (id, sprite, kind, speed, at) => { const [x, y] = at; const w = this.walker(id, '', [sprite], x, y, {animal: kind, speed, wait: R(id)*8}); w.small = kind !== 'horse'; this.walkers.set(id, w); };
     for (let k = 0; k < E.cats; k++) animal('cat' + k, 'a_cat', 'cat', 1.1, sAt('cat' + k));
-    for (let k = 0; k < E.dogs; k++) animal('dog' + k, 'a_dog', 'dog', 1.8, sAt('dog' + k));
-    for (let k = 0; k < E.hens; k++) animal('hen' + k, k % 2 ? 'a_hen' : 'a_chicken', 'hen', .55, sAt('hen' + Math.floor(k/3)));
+    const kennels = L.kennels || [], coops = L.coops || [];
+    for (let k = 0; k < E.dogs + Math.min(3, kennels.length); k++) animal('dog' + k, 'a_dog', 'dog', 1.8, k < kennels.length && k % 2 === 0 ? kennels[k] : sAt('dog' + k));
+    // the hens live round their coops (a yard's, or the green's): two or three to a coop; a town with none keeps a few on its streets
+    const nh = coops.length ? Math.min(24, coops.length*3) : E.hens;
+    for (let k = 0; k < nh; k++){ const home = coops.length ? coops[Math.floor(k/3) % coops.length] : null; animal('hen' + k, k % 2 ? 'a_hen' : 'a_chicken', 'hen', .55, home ? [home[0] + (k % 3 - 1)*.7, home[1] + .9] : sAt('hen' + Math.floor(k/3))); if (home) this.walkers.get('hen' + k).homeAt = home; }
     (L.horses || []).forEach((at, k) => animal('horse' + k, ['a_horse', 'a_horse_b', 'a_horse_c'][k % 3], 'horse', .4, at));
     if (bySvc.stables) for (let k = 0; k < Math.min(3, bySvc.stables.length*2); k++){ const at = this.near(bySvc.stables[k % bySvc.stables.length]); if (at) animal('shorse' + k, ['a_horse', 'a_horse_b', 'a_horse_c'][k % 3], 'horse', .4, at); }
     for (let k = 0; k < E.porters; k++){ const [x, y] = sAt('po' + k); this.walkers.set('po' + k, this.walker('po' + k, '', [PORT_LOOKS[k % 3]], x, y, {porter: true, role: 'porter', wait: R('pw' + k)*6})); }
@@ -905,6 +967,9 @@ export class CityMap {
     this.wide = []; for (let i = 0; i < d.W*d.H; i++) if (L.wide[i]) this.wide.push(i);
     for (let k = 0; k < (L.kind === 'stilt' || !this.wide.length ? 0 : E.carts); k++){ const i = this.wide[Math.floor(R('ca' + k)*this.wide.length)], v = (hsh(this.place, 'cart', k) % 24) | 0;
       const w = this.walker('ca' + k, '', null, i % d.W + .5, Math.floor(i / d.W) + .5, {cart: true, speed: 1.05, wait: R('cw' + k)*10, art: (dir, fr) => cartArt(v, dir, fr), cartV: v}); delete w.layers; this.walkers.set('ca' + k, w); }
+    // the works' builders: masons and labourers at the site by day (src/world/works.js)
+    (L.works || []).filter(q => q.site && q.spots && q.spots.length).forEach((q, n) => { for (let k = 0; k < 3; k++){ const at = q.spots[(k*5 + n) % q.spots.length], id = 'wk' + n + '_' + k;
+      this.walkers.set(id, this.walker(id, '', [['tf_porter', 'tf_cart', 'tf_man_d'][k]], at[0], at[1], {worker: q, role: 'porter', wait: k})); } });
     this.lamps = L.lamps || [];
     for (let k = 0; k < (this.lamps.length ? E.lighters : 0); k++){ const [x, y] = sAt('ll' + k); this.walkers.set('ll' + k, this.walker('ll' + k, '', ['tf_lamplighter'], x, y, {lighter: k, role: 'common', wait: 2})); }
     this.goods = [...(bySvc.market || []), ...(bySvc.docks || []), ...(bySvc.tradepost || []), ...(bySvc.inn || []), ...(bySvc.tavern || []), ...(bySvc.smithy || []), ...(bySvc.fishmarket || []), ...(bySvc.mine || [])];
@@ -955,10 +1020,12 @@ export class CityMap {
       return B ? (rnd < .8 ? this.near(B) : this.doorstep(B)) : shelter ? this.near(taverns[0]) : this.near(rnd < .5 ? r0(bs.market) || r0(taverns) : null); }
     if (w.rival) return shelter || night ? this.near(r0(taverns)) : rnd < .4 ? this.near(r0(taverns)) : this.street(w.x, w.y, 30);
     if (w.animal){ if (w.animal === 'horse') return [w.x + (Math.random() - .5)*1.2, w.y + (Math.random() - .5)*.6];
-      if (w.animal === 'hen') return this.street(w.x, w.y, 4) || [w.x, w.y];
+      if (w.animal === 'hen'){ if (w.homeAt){ const [hx, hy] = w.homeAt, a = Math.random()*Math.PI*2, rr = .8 + Math.random()*2.2, tx = hx + Math.cos(a)*rr, ty = hy + Math.sin(a)*rr, d = this.L.d, i = Math.floor(ty)*d.W + Math.floor(tx);
+        return i >= 0 && i < d.W*d.H && d.tiles[i] === T.FLOOR && !d.block[i] ? [tx, ty] : [w.x, w.y]; } return this.street(w.x, w.y, 4) || [w.x, w.y]; }      // round the coop, pecking
       if (w.animal === 'dog' && rnd < .5){ const ppl = [...this.walkers.values()].filter(q => q.person && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 10); const q = ppl.length && pick(ppl); if (q) return [q.x + .6, q.y + .4]; }
       return this.street(w.x, w.y, w.animal === 'cat' ? 7 : 12); }
     if (w.cart){ if (shelter || night) return this.L.gate.slice(); const W0 = this.L.d.W; for (let t = 0; t < 8; t++){ const i = this.wide[Math.floor(Math.random()*this.wide.length)], x = i % W0 + .5, y = Math.floor(i / W0) + .5; if (Math.abs(x - w.x) + Math.abs(y - w.y) > 10) return [x, y]; } return null; }
+    if (w.worker){ w.anim.work = null; if (shelter || night) return this.near(r0(taverns) || null); const sp = w.worker.spots; return sp[Math.floor(rnd*sp.length)].slice(); }      // at the work site by day
     if (w.porter){ if (shelter || night) return this.near(r0(taverns) || null); const B = r0(this.goods); return B ? this.doorstep(B) : this.street(w.x, w.y, 30); }
     if (w.crowd){ if (shelter || night || evening && rnd < .3) return null; return this.mcells.length ? pick(this.mcells).slice() : null; }
     if (w.lighter != null){ const lamp = this.nextLamp(w); if (lamp) return [lamp.x + .6, lamp.y + .6]; return night || shelter ? this.near(r0(taverns)) : this.street(w.x, w.y, 20); }
@@ -979,6 +1046,7 @@ export class CityMap {
     // the lamps: lit by the lamplighters at dusk (all of them by nine), out at dawn
     const day = Math.floor((g.clock || 0) / DAY) + (hour < 7 ? -1 : 0); this.day = day; this.dusk = dusk || (night && hour < 21.5);
     for (const p of this.lamps){ if (hour >= 21 || hour < 6.5) { if (p.lit !== day) p.lit = day; } p.off = !(p.lit === day && (hour >= 17.5 || hour < 6.5)); }
+    for (const q of this.L.d.olights || []) if (!q.street) q.off = q.sched === 'day' ? (hour < 5 || hour >= 20) : q.sched === 'dusk' ? !(hour >= 17.5 || hour < 6.5) : false;      // a baker's oven by day, a shrine's candles always
     const o = {night, evening, dusk, shelter, taverns};
     let paths = 0;
     for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y;
@@ -1022,7 +1090,7 @@ export class CityMap {
     const pts = []; for (let k = 0; k < out.length; k++){ const a = k ? out[k - 1] : s, b = out[k], c2 = out[k + 1]; if (c2 == null || (b - a) !== (c2 - b)) pts.push([b % W0 + .5, Math.floor(b / W0) + .5]); }
     return pts; }
   /* a lamplighter reaching a lamp lights it */
-  arrive(w){ if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ p.lit = this.day; p.claim = null; } }
+  arrive(w){ if (w.worker){ w.anim.work = 'pry'; w.wait = 4 + Math.random()*6; return; } if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ p.lit = this.day; p.claim = null; } }
   /* is w inside a building that is shut (and so not seen)? */
   inside(w){ const d = this.L.d, x = Math.floor(w.x), y = Math.floor(w.y); if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = this.owner[y*d.W + x]; return i >= 0 && this.closed[i].hidden; }
   /* only the part of the city near the camera is drawn (and lit): a window, moved when the camera moves a cell */
@@ -1047,10 +1115,12 @@ export class CityMap {
     const t0 = performance.now(), budget = this.warm ? 9 : 2500, near = [], ahead = [];
     for (const b of this.closed){ const x = b.x + b.w/2, y = b.y + b.h/2; if (this.inWin(x, y, 6)) near.push(b); else if (this.inWin(x, y, 22)) ahead.push(b); }
     const dc = b => Math.abs(b.x + b.w/2 - this.cam[0]) + Math.abs(b.y + b.h/2 - this.cam[1]); near.sort((a, b) => dc(a) - dc(b));
-    const buildings = [];
+    const buildings = [], burnt = this.scorched(g), burning = [];
     if (!CITY.closed) near.length = ahead.length = 0;
-    for (const b of near){ if (!isPainted(b.key) && performance.now() - t0 > budget) continue;
-      const B = painted(b.key, b.spec); b.painted = true; b._B = B; buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
+    const season = seasonOf();
+    for (const b of near){ const cond = burnt && burnt.bld.has(b) ? (burnt.renewed ? 'new' : 'burned') : null, key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : ''); if (!isPainted(key) && performance.now() - t0 > budget) continue;
+      const B = painted(key, !cond && !season ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {})); b.painted = true; b._B = B;
+      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
     if (this.warm) for (const b of ahead){ if (performance.now() - t0 > 4) break; if (!isPainted(b.key)) painted(b.key, b.spec); }
     // the carts' other ways and strides, painted ahead a few at a time so a cart turning a corner never waits on its picture
     if (this.warm && performance.now() - t0 < 3) for (const w of this.walkers.values()){ if (!w.cart || w.cartDone) continue; let all = true;
@@ -1062,9 +1132,11 @@ export class CityMap {
       if (shut !== b.hidden){ b.hidden = shut; for (let y = b.y; y < b.y + b.h; y++) d.hide.fill(shut ? 1 : 0, y*d.W + b.x, y*d.W + b.x + b.w); }
       if (!near.includes(b)) b.painted = false; }
     // the things drawn in 3D: fountains, carts, crosses, hedges, graves, furniture (shown only while its building is open)
-    for (const o of L.objs || []){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) continue;
-      if (!artReady(o.type, o.v) && performance.now() - t0 > budget + 3) continue;
-      buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: o.birds || 0, baked: !o.in}); }
+    for (const o of (L.objs || []).concat(L.r3 || [])){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) continue;
+      const cond = burnt && !burnt.renewed && burnt.objs.has(o) ? 'burned' : null, sea = !o.in ? season : null;
+      if (!artReady(o.type, o.v, cond, sea) && performance.now() - t0 > budget + 3) continue;
+      if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
+      buildings.push({x: o.x, y: o.y, B: art(o.type, o.v, cond, sea), a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea}); }
     // a happening's own things: stalls, the gallows, a circus tent (3D), flames, buckets, lanterns, flood water
     const SV = this.stage.view(); for (const o of SV.objs){ if (!this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y) && !this.inside(w)) heroes.push(w);
@@ -1073,8 +1145,17 @@ export class CityMap {
       const lift = b && b.painted ? Math.round(b.spec.hz*.9 + 14) : 0, sx = (x - y)*16, sy = (x + y)*8 - lift;
       if (placed.some(([px, py]) => Math.abs(px - sx) < 96 && Math.abs(py - sy) < 22)) continue;        // labels that would sit on each other: the first wins
       placed.push([sx, sy]); tags.push({id: rm.id, name: rm.name, tier: -1, x, y, lift, service: rm.service}); }
-    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, town: true, place: this.place, raided: raidedNow(g, this.place), buildings, stage: SV.stage, stageGround: SV.ground, stageLights: SV.lights};
+    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, town: true, place: this.place, raided: raidedNow(g, this.place), burning, buildings, stage: SV.stage, stageGround: SV.ground, stageLights: SV.lights};
   }
+  /* a town the Ashen Cult raided burns about its square (src/world/rules.js scorchedAt): which buildings, stalls and carts,
+     worked out once for the layout; null while the town is not scorched */
+  scorched(g){ const st = placeState(g, this.place, raidedNow(g, this.place)); this.renewed = st.renewed && !st.scorched; if (!st.scorched && !this.renewed) return null;
+    const B = this.burnSet(); return st.scorched ? B : Object.assign({renewed: true}, B); }
+  burnSet(){ if (this._burn) return this._burn; const L = this.L, sq = L.square, P = this.P;
+    const reach = {capital: 26, port: 22, mining: 18, hold: 14, town: 17, stilt: 12, village: 11}[L.kind] || 12, bld = new Set(), objs = new Set();
+    for (const b of this.closed) if (scorchedAt(P.id, b.x, b.y, b.w, b.h, sq, reach)) bld.add(b);
+    for (const o of L.objs) if ((entry(o.type) || {}).cond && !o.in && scorchedAt(P.id, o.x, o.y, o.w, o.h, sq, reach*1.15)) objs.add(o);
+    return (this._burn = {bld, objs}); }
   pan(sx, sy){ if (!this.cam) return; this.stage.follow = false; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2, d = this.L.d;
     this.cam[0] = Math.max(2, Math.min(d.W - 2, this.cam[0] - dX)); this.cam[1] = Math.max(2, Math.min(d.H - 2, this.cam[1] - dY)); }
 }
