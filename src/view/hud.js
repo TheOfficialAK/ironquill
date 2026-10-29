@@ -1235,6 +1235,7 @@ export class Hud {
     const ph = 6 + 10 + (rkOne ? 0 : 10) + pl.length*10 + (prog != null ? 6 : 0) + gl.length*10 + nx.length*10 + 20 + 2, cardB = y0 + ph + 4;
     this.headerB = cardB;
     const fLast = R.feed[R.feed.length - 1], fl = fLast ? wrap(`DAY ${fLast.day}  ·  ${fLast.text}`, W - 16) : [], fh = fl.length ? fl.length*10 + 8 : 0;
+    if (M){ const sb = navY - 26 - fh - (R.request ? 20 : 0) - (this.threat() ? 18 : 0) - (gathering(G) ? 18 : 0); M.keepOut = [{x: 0, y: sb, w: W, h: H - sb}]; }      // the cards stacked above the nav (the feed, a rival's request, the threat, a gathering): the regions' names step aside from them
     // the map's labels: the site's grade and level always, its name where there is room
     const banner = this.arrived && this.live && this.arrived.t < 7 && !this.catchUp ? {x: Math.round(W/2 - 100), y: Math.round(H*.36) - 8, w: 200, h: 48} : null;
     const cuBox = this.catchUp ? {x: Math.round(W/2 - 130), y: Math.round(H*.42) - 14, w: 260, h: 62} : null;

@@ -942,6 +942,7 @@ export class RealmMap {
     { const uk = (this.uiK || 1)*z, taken = [];      // (uk: map pixels to the screen's, where the names are written)
       for (const l of this.labels){ if (l.bubble) continue; const tw = (Math.max(textWidth(l.text), l.unit || l.town ? 0 : textWidth('VIII · 100')) + 8)/uk;
         taken.push(l.unit ? [l.x - tw/2, l.y - 12/uk, tw, 10/uk] : [l.x - tw/2, l.y, tw, (l.town ? 10 : 21)/uk]); }
+      for (const q of this.keepOut || []) taken.push([q.x/uk, q.y/uk, q.w/uk, q.h/uk]);      // (the HUD's cards over the map, in its pixels)
       const clash = (bx, by, bw, bh) => taken.some(([qx, qy, qw, qh]) => bx < qx + qw + 3 && qx < bx + bw + 3 && by < qy + qh + 3 && qy < by + bh + 3);
       this.regionText = [];      // (where each region's name was written, in the screen's pixels: the HUD hands them to the UI audit)
       for (const [id, Rg] of Object.entries(REGIONS)){ const [x, y] = S(Rg.at[0], Rg.at[1]); if (x < -120 || x > vw + 120 || y < -40 || y > vh + 40) continue; const lc = this.rl[id] || (this.rl[id] = regionLabel(Rg.name.toUpperCase()));

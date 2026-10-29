@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-041`, 2026-10-29 15:08 UTC, 16 s. Layers: static, data, sim, live, world, advise (quick).
+Build `iq-m5-041`, 2026-10-29 15:34 UTC, 15 s. Layers: static, data, sim, live, world, advise (quick).
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 21 notes · 7 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 18 notes · 7 proposals (what to build or change next).
 
 ## Notes
 
@@ -10,15 +10,6 @@ Build `iq-m5-041`, 2026-10-29 15:08 UTC, 16 s. Layers: static, data, sim, live, 
   _where:_ tools/police/bases.mjs
 - **dialogue** · A mage's line is 101 letters long for a bubble: "Ah, the Sexton's Talisman. Respectable workmanship, Sefa. La..."  
   _where:_ contract at Miller's Barrow (grade 1), party: founders
-- **docs** · src/sim/household.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/sim/pack.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/view/householdsheet.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
 - **household** · 2 guilds, 14 days: 17 helpers taken on, 6 pieces bought in person away from the hall, the pack held at most 23 pieces, 0 lost or left behind.  
   _where:_ tools/police/household.mjs
 - **tooltips** · 613 tips in the glossary, every one complete and within the card.  
