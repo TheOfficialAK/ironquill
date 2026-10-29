@@ -13,7 +13,8 @@ export { buildHall };
 import { moodWord } from '../sim/people.js';
 import { voiceFor, speak } from '../sim/voices.js';
 import { art } from './propart.js';
-import { footOf, isTree } from '../world/catalogue.js';
+import { footOf, isTree, as3d, isSolid } from '../world/catalogue.js';
+import { NATURE } from '../world/rules.js';
 import { placer, keepLedger } from '../world/place.js';
 
 
@@ -188,6 +189,25 @@ export class HallMap {
     if (t('tavern') >= 1) byWall('tavern', 'pot', 1, 5); if (t('tavern') >= 3) byWall('tavern', 'barrelstack', 2, 6);
     if (t('chapel') >= 2){ byWall('chapel', 'pot', 0, 7); byWall('chapel', 'pot', 0, 8); }
     for (const [id, v] of [['archive', 3], ['maproom', 1], ['infirmary', 0]]) if (t(id) >= 2) byWall(id, 'pot', v, 9);
+    // the hens' coop in the garden while the hall still keeps chickens (iq-m5-034: wildlife homes; they walk round it)
+    if (gd && c <= 2){ for (const [fx, fy] of [[.15, .7], [.25, .5], [.1, .3], [.4, .8]]) if (put('coop', gd.x + Math.floor(gd.w*fx), gd.y + Math.floor(gd.h*fy), c)){ this.coopAt = [gd.x + Math.floor(gd.w*fx) + .5, gd.y + Math.floor(gd.h*fy) + 1.2]; break; } }
+    // a sparring ring roped off in the training yard once it is well kept: posts at the corners, ropes between
+    if (Y && yt >= 2 && c >= 2){ const rx = Y.x + Math.floor(Y.w/2) - 1, ry = Y.y + Math.floor(Y.h/2) - 1, ring = [];
+      for (let k = 0; k < 4; k++){ ring.push(['ringrope', rx + k, ry - 1, k === 0 || k === 3 ? 1 : 0], ['ringrope', rx + k, ry + 3, k === 0 || k === 3 ? 1 : 0]); }
+      for (let k = 0; k < 3; k++) ring.push(['ringrope', rx - 1, ry + k, 4], ['ringrope', rx + 4, ry + k, 4]);
+      const placed = []; for (const [ty, x, y, v] of ring){ const o = put(ty, x, y, v); if (o) placed.push(o); }
+      if (placed.length < ring.length*.75){ for (const o of placed){ PL.undo(o); for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.delete(yy*W + xx); } base = reach(); } }      // half a ring is no ring: none at all
+    // a long table out in a fine garden, for summer evenings
+    if (gd && c >= 4) for (const [fx, fy] of [[.3, .75], [.55, .3], [.2, .35]]){ if (put('longtable', gd.x + Math.floor(gd.w*fx), gd.y + Math.floor(gd.h*fy), rk % 2)) break; }
+    // a ruined courtyard is overgrown: the country's own undergrowth (src/world/rules.js NATURE), less with every step of repair
+    if (c <= 2){ const soft = NATURE.wood.under.filter(([id]) => !isSolid(id)), dens = [.12, .07, .025][c];
+      for (const rm of [court, gd, Y].filter(Boolean)) for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const i = y*W + x, h = ((x*73856093) ^ (y*19349663)) >>> 0;
+        if ((h % 1000)/1000 >= dens || d.tiles[i] !== 1 || d.block[i] || keep.has(i) || held.has(i) || objs.some(o => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h)) continue;
+        let u = (h >>> 10) % 100/100*soft.reduce((a, q) => a + q[1], 0), pick = soft[0][0]; for (const [id, w] of soft){ u -= w; if (u < 0){ pick = id; break; } }
+        d.props.push({type: pick, x: x + .5, y: y + .5, view: true}); held.add(i); } }
+    // outdoors, a well, a bench, a lamp, a cart, a fence, hay and firewood are drawn in 3D like the rest of the courtyard (src/world/catalogue.js as3d)
+    const out = new Set(['court', 'garden', 'yard', 'gate']), roomAt = (x, y) => { const k = d.roomOf[y*W + x]; return k >= 0 ? d.rooms[k].id : null; };
+    this.r3 = as3d(d.props, (x, y) => out.has(roomAt(x, y)));
     d.low = objs;          // their shadows are baked into the floor (view/world.js)
     d.objs = objs;         // and the grass is shaded under the garden's trees (view/ground.js)
     keepLedger('hall3d', this.key, PL, d);
@@ -212,6 +232,8 @@ export class HallMap {
   }
   /* where someone goes and what they do there */
   jobFor(g, w, h){
+    if (w.animal && w.animal.kind === 'chicken' && this.coopAt && Math.random() < .75){ const d = this.L.d, [cx, cy] = this.coopAt;      // round their coop, pecking
+      for (let k = 0; k < 8; k++){ const x = cx + (Math.random() - .5)*5, y = cy + (Math.random() - .3)*4, i = Math.floor(y)*d.W + Math.floor(x); if (i >= 0 && i < d.W*d.H && d.tiles[i] === 1 && !d.block[i]) return {spot: {at: [x, y]}, act: 'peck', dur: 2 + Math.random()*5}; } }
     if (w.animal){ const A = w.animal, rooms = A.rooms.filter(id => this.L.rooms[id] && (this.L.rooms[id].tier > 0 || !this.L.rooms[id].max)); return {room: pick(rooms.length ? rooms : ['court']), act: A.kind === 'chicken' ? 'peck' : 'idle', dur: 2 + Math.random()*6}; }
     const R = this.L.rooms, built = id => R[id] && R[id].tier > 0, hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)), S = this.S, any = a => a.length ? pick(a) : null;
     if (w.staff){ const st = w.staff, room = R[st.room] ? st.room : 'great';
@@ -275,7 +297,7 @@ export class HallMap {
   sync(g, away){
     this.g = g;
     const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank]);
-    if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = []; this.dress(); this.S = this.spots(); this.shots = []; for (const w of this.walkers.values()){ w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
+    if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = []; this.coopAt = null; this.dress(); this.S = this.spots(); this.shots = []; for (const w of this.walkers.values()){ w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
     const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
@@ -415,7 +437,9 @@ export class HallMap {
   /* the hall's 3D dressing (racks, stands, banner poles, the garden's trees) stays during a raid's replay (iq-m5-034):
      the raid is fought on the hall as the sim knows it, so where a raider or a defender crosses a piece, the piece is
      drawn faint (knocked aside in the fight) rather than walked through */
-  raidDressing(run){ const objs = this.objs || [], d = run.d, W = d.W; if (!objs.length) return [];
+  raidDressing(run){ const d = run.d, W = d.W, out = new Set(['court', 'garden', 'yard', 'gate']);
+    if (!d._r3) d._r3 = as3d(d.props, (x, y) => { const k = d.roomOf[y*W + x]; return k >= 0 && out.has(d.rooms[k].id); });
+    const objs = (this.objs || []).concat(d._r3); if (!objs.length) return [];
     const at = new Set(); for (const e of run.heroes.concat(run.foes)) if (e.alive !== false || e.downed) at.add(Math.floor(e.y)*W + Math.floor(e.x));
     return objs.map(o => { let a = 1; for (let y = o.y - 1; y <= o.y + o.h && a === 1; y++) for (let x = o.x - 1; x <= o.x + o.w; x++) if (at.has(y*W + x) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h){ a = .35; break; }
       return {x: o.x, y: o.y, B: art(o.type, o.v), a, birds: 0, baked: false}; }); }
@@ -427,7 +451,7 @@ export class HallMap {
     if (focus && L.rooms[focus]){ const r = L.rooms[focus]; this.cam = [r.x + r.w/2, r.y + r.h/2]; }
     this.below = this.cam[0] >= d.raid.zoneX;
     const tags = Object.values(L.rooms).filter(r => r.max).map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: r.x + r.w/2, y: r.y}));
-    const buildings = (this.objs || []).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: true}));
+    const buildings = (this.objs || []).concat(this.r3 || []).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
     return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};
   }
   /* go down to the vault level, or back up to the hall */

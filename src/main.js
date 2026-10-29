@@ -2,6 +2,7 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
+import { as3d } from './world/catalogue.js';
 import { ready } from './gfx/draw.js';
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
 import { WorldView } from './view/world.js';
@@ -169,7 +170,8 @@ function sceneFrame(sr){
   const d = sr.d, foes = sr.foes.filter(f => !f.hidden), all = [...sr.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs];
   const cam = all.length ? [all.reduce((a, e) => a + e.x, 0)/all.length, all.reduce((a, e) => a + e.y, 0)/all.length] : d.spots.mid;
   for (const h of sr.heroes) h.nameTag = true;
-  const sky = weatherAt(guild), buildings = d.objs.filter(o => !o.low).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: true}));
+  if (!d._r3) d._r3 = as3d(d.props, () => true);      // the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
+  const sky = weatherAt(guild), buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
   return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), sky)}); }
 /* the hall's clock: in-game days pass while you play, not while paused */
 function hallTime(){

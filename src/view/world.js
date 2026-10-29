@@ -11,7 +11,8 @@ import { drawMount, drawStanding } from './trophyart.js';
 import { drawSkillFx, drawLasting, animLife } from './skillfx.js';
 import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
-import { spriteOf, stopsLight } from '../world/catalogue.js';
+import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
+const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      // how high a thing's flame burns (src/world/catalogue.js)
 
 const TW = 16, TH = 8, WALL = 44;
 const RG = {anc: '255,207,90', leg: '243,154,72', epi: '199,104,236', rar: '90,160,240', unc: '111,195,90', com: '190,184,204'};
@@ -341,7 +342,7 @@ export class WorldView {
       if (dc.face === 'L') add(c + r + 1.01, () => blit(g, dc.type, x - 14, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 10 : 0)));
       else add(c + r + 1.01, () => blit(g, dc.type, x + 2, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 18 : 0)));
     }
-    for (const p of d.props){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci]) continue;
+    for (const p of d.props){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3) continue;      // r3: drawn as its 3D model (src/world/catalogue.js as3d)
       if (p.key && p.taken){ const [x, y] = S(p.x, p.y); add(p.x + p.y, () => spr(g, 'pedestal', x, y + 6)); continue; }
       const [x, y] = S(p.x, p.y);
       if (p.type === 'gone') continue;
@@ -390,6 +391,10 @@ export class WorldView {
       const ph = ((Math.floor(p.x)*7 + Math.floor(p.y)*13) % 97)/97;
       add(p.x + p.y - .3, () => { g.fillStyle = 'rgba(16,10,8,.75)'; g.beginPath(); g.ellipse(x, y + 1, 15, 6, 0, 0, Math.PI*2); g.fill(); });
       add(p.x + p.y + .6, () => this.burning(g, x, y, ph, now)); }
+    // and its 3D stalls and carts, and the roofs that burned (view/citymap.js scorched): flames in the ashes, black smoke
+    for (const q of run.burning || []){ const [x, y] = S(q.x, q.y); if (x < -60 || x > W + 60 || y < -160 || y > H + 30) continue;
+      if (q.k === 'stall') add(q.x + q.y + .8, () => this.burning(g, x, y, q.ph, now));
+      else add(q.dk || q.x + q.y + 4, () => { this.smoke(g, x - 6, y - q.lift, 1, q.ph, now); this.smoke(g, x + 8, y - q.lift + 6, 1, (q.ph + .37) % 1, now); }); }
     // a town's happening (view/townstage.js): flames on a roof, buckets passed down a line, a preacher's box, lanterns
     for (const st of run.stage || []){ const [x, y] = S(st.x, st.y); if (x < -120 || x > W + 120 || y < -200 || y > H + 60) continue; add(st.x + st.y + (st.dk || 0), () => st.draw(g, x, y, now, HELP)); }
     // units
@@ -477,7 +482,12 @@ export class WorldView {
         shaped(q, tx, ty, cxs, cys, R, rBase, c, 1, k, Sx); sp = {cv, cxs, cys, R}; if (SPR.size > 400) SPR.clear(); SPR.set(k, sp); }
       const f = r/sp.R; L.globalAlpha = Math.min(1, a); L.drawImage(sp.cv, Math.round(x - sp.cxs*f), Math.round(y - sp.cys*f), Math.round(sp.cv.width*f), Math.round(sp.cv.height*f)); L.globalAlpha = 1; };
     if (!open){ const [x, y] = S(cx, cy), f = fire(7.7, .35)*((run.torchT || 0) > run.t ? 1.15 : 1); olamp(cx, cy, x, y - 8, 240*f, 240, '255,214,160', Math.min(1, .94*f)); }      // a lit torch (run.torchT) reaches a little further      // the party's torches (dungeons and raids), reaching only where they can
-    for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y); const f = fire(p.x*3.1 + p.y*1.7, p.light === 'lamp' ? .3 : 1), k = 'p' + p.id; if (p.light === 'candle') olamp(p.x, p.y, x, y - 26, 70*f, 70, '255,180,110', .75*f, k); else if (p.light === 'lamp') olamp(p.x, p.y, x, y - 34, 80*f, 80, '255,200,130', .8*f, k); else if (p.light === 'hearth') olamp(p.x, p.y, x, y - 10, 110*f, 110, '255,150,70', Math.min(1, f), k); else olamp(p.x, p.y, x, y - (p.type === 'campfire' ? 8 : 20), 95*f, 95, '255,150,70', .9*f, k); }
+    // every light where the catalogue puts its flame (src/world/catalogue.js): a candelabra's candles, a cluster on the floor,
+    // a lamp, a hearth, a fire; the 3D lamps, lamp posts, shrine candles and ovens too (d.olights, iq-m5-034)
+    const shine = (p, k) => { const [x, y] = S(p.x, p.y), z = p.z != null ? p.z : zOf(p.type), f = fire(p.x*3.1 + p.y*1.7, p.light === 'lamp' ? .3 : 1);
+      if (p.light === 'candle') olamp(p.x, p.y, x, y - z, 70*f, 70, '255,180,110', .75*f, k); else if (p.light === 'lamp') olamp(p.x, p.y, x, y - z, 80*f, 80, '255,200,130', .8*f, k); else if (p.light === 'hearth') olamp(p.x, p.y, x, y - z, 110*f, 110, '255,150,70', Math.min(1, f), k); else olamp(p.x, p.y, x, y - z, 95*f, 95, '255,150,70', .9*f, k); };
+    for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])) shine(p, 'p' + p.id);
+    (d.olights || []).forEach((q, n) => { const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (!q.off && exp[ci] && !(hid && hid[ci])) shine(q, 'o' + n); });
     for (const f of this.fx) if (f.k === 'pray' || f.k === 'equip'){ const e = run.heroes.find(h => h.id === f.id); if (e){ const [x, y] = S(e.x, e.y); lamp(x, y - 12, 50, '255,220,140', .8*(1 - f.t/f.life)); } }
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y), f = fire(dc.c*2.3 + dc.r*5.1), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; olamp(ox, oy, fx, fy - 3, 78*f, 78, '255,150,70', .8*f, 't' + dc.c + ',' + dc.r); }      // a wall torch lights from just in front of its wall
     for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); lamp(x, y, 48, RG[dr.rar], .7); }
@@ -500,10 +510,12 @@ export class WorldView {
     for (const [c, r, x, y] of cells){ if (vis[r*d.W + c] || !isFloor(c, r)) continue; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); g.fill(); }
 
     // ---------------- emissive on top
-    for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y);
-      if (p.light === 'lamp'){ glow(g, x, y - 38, 7, '255,210,130', .6); continue; }
-      if (p.light === 'hearth'){ glow(g, x, y - 10, 12, '255,150,60', .45); continue; }
-      if (p.light === 'candle'){ for (const [ox, oy] of [[-6, -31], [0, -31], [7, -31]]){ const fl = Math.sin(now*11 + ox + p.x*3) > 0 ? 1 : 0; g.fillStyle = '#ffd36a'; g.fillRect(x + ox, y + oy - fl, 1, 2 + fl); g.fillStyle = '#fff6c8'; g.fillRect(x + ox, y + oy + 1, 1, 1); glow(g, x + ox, y + oy, 5, '255,190,90', .55); } }
+    for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y);
+      glow(g, x, y - q.z - 3, q.light === 'hearth' ? 12 : 7, q.light === 'hearth' ? '255,150,60' : '255,210,130', q.light === 'candle' ? .4 : .6); }
+    for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y), z = zOf(p.type);
+      if (p.light === 'lamp'){ glow(g, x, y - z - 4, 7, '255,210,130', .6); continue; }
+      if (p.light === 'hearth'){ glow(g, x, y - z, 12, '255,150,60', .45); continue; }
+      if (p.light === 'candle'){ const sp = z > 14 ? 6 : 3; for (const [ox, oy] of [[-sp, -z - 5], [0, -z - 5], [sp + 1, -z - 5]]){ const fl = Math.sin(now*11 + ox + p.x*3) > 0 ? 1 : 0; g.fillStyle = '#ffd36a'; g.fillRect(x + ox, y + oy - fl, 1, 2 + fl); g.fillStyle = '#fff6c8'; g.fillRect(x + ox, y + oy + 1, 1, 1); glow(g, x + ox, y + oy, 5, '255,190,90', .55); } }
       else { const f = fire(p.x*3.1 + p.y*1.7), lift = p.type === 'campfire' ? 1 : 12; spr(g, 'bflame' + (Math.floor(now*(8 + (p.x % 3)) + p.x) % 3), x + (f > 1.06 ? 1 : 0), y - lift - (f > 1.03 ? 1 : 0)); glow(g, x, y - lift - 7, 14*f, '255,160,70', .5*f); this.ember(x, y - lift - 12, 1.2); } }      // a brazier's flame rises from its bowl, a campfire's from the coals on the ground      // the flame rises out of the coals in the bowl
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);

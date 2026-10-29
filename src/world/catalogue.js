@@ -20,7 +20,7 @@ const C = {};
 const def = (k, g, list, base) => { for (const raw of list.trim().split(/\s+/)){ const [id, art] = raw.split('='); C[id] = Object.assign({id, k, g, b: 'solid'}, base || {}, art ? {art} : {}); } };
 const set = (id, o) => { if (!C[id]) throw new Error('catalogue: no ' + id); Object.assign(C[id], o); };
 const LIGHT = {candle: {k: 'candle', z: 26, sched: 'always'}, lamp: {k: 'lamp', z: 34, sched: 'dusk', street: true}, hearth: {k: 'hearth', z: 10, sched: 'always'}, fire: {k: 'fire', z: 20, sched: 'always'},
-  campfire: {k: 'fire', z: 8, sched: 'always'}, lantern: {k: 'lamp', z: 30, sched: 'dusk', street: true}, oven: {k: 'hearth', z: 12, sched: 'day'}, shrine: {k: 'candle', z: 6, sched: 'always'}};
+  campfire: {k: 'fire', z: 8, sched: 'always'}, lantern: {k: 'lamp', z: 40, sched: 'dusk', street: true}, lamp3d: {k: 'lamp', z: 37, sched: 'dusk', street: true}, oven: {k: 'hearth', z: 12, sched: 'day'}, shrine: {k: 'candle', z: 6, sched: 'always'}};
 
 /* ------------------------------------------------------------------ sprites (assets/atlas.png, tools/art/*.py) */
 // a dungeon's and a hall's furniture
@@ -59,15 +59,15 @@ const UNDER_SPRITES = {f_rock_snow: [['snow'], 1], f_rocks: [['snow', 'ash', 'hi
 for (const [id, [biomes, solid]] of Object.entries(UNDER_SPRITES)) def('sprite', 'nature', id, {b: solid ? 'solid' : 'soft', biomes, bush: /^f_(bush|bush_berry|bush_flower|bracken|tallgrass)$/.test(id) || undefined});
 set('f_fern', {bush: true, biomes: ['wood', 'fen', 'hills']}); set('f_reeds', {aff: ['water', 'fen'], wet: true});        // reeds grow in the shallows as well as on the bank set('f_weeds2', {biomes: ['field', 'wood', 'hills', 'fen']});
 // animals that stand about (a hen pecking); animal homes are models
-def('sprite', 'animal', 'a_hen a_chicken', {b: 'soft', life: {pecks: true}});
-def('walker', 'animal', 'a_dog a_cat a_horse a_horse_b a_horse_c', {b: 'soft', life: {walks: true}});
+// animals walk (view/citymap.js, view/hallmap.js) and live round their homes (coops, kennels): none is placed standing still
+def('walker', 'animal', 'a_hen a_chicken a_dog a_cat a_horse a_horse_b a_horse_c', {b: 'soft', life: {walks: true}});
 
 /* ------------------------------------------------------------------ 3D models (src/view/propart.js) */
 const M = (g, list, base) => def('model', g, list, base);
 M('street', 'fountain_grand fountain fountain_small buttercross cross pillory gallows monument statue_small well pump trough noticeboard signpost milestone innsign shrine stonebench lamp lamppost bench stall marketcart');
 M('vehicle', 'handcart haywain wagon cartgo');
 M('street', 'crane cargo barrelstack cratestack rainbarrel planter pot barrow firewood woodstack haystack');
-M('home', 'dovecote beehives kennel');
+M('home', 'dovecote beehives kennel coop');
 M('building', 'privy shed tower windmill tent lychgate');
 M('wall', 'hedge hedgetall wall_lo wall_post fence paling');
 M('decor', 'grave flowerbed topiary column strongbox counter oven breadrack dressform clothtable spapool hotspring longtable');
@@ -86,17 +86,21 @@ for (const [id, crown, biomes] of [['oak', 1, ['field', 'wood', 'hills']], ['bir
   ['autumntree', 1, ['ash', 'field', 'wood']], ['blossomtree', 1, ['field', 'fen', 'wood']], ['fir', 1, ['snow', 'hills', 'ash']], ['yew', 1, ['field', 'wood', 'hills', 'snow', 'fen', 'ash']], ['fruittree', 1, ['field', 'wood', 'fen', 'hills']]])
   set(id, {tree: crown, biomes, season: true});
 // lights in 3D (phase 2): the lamps and lanterns, the wayside shrine's candles, the baker's oven
-set('lamp', {light: LIGHT.lamp, space: 4}); set('lamppost', {light: LIGHT.lantern, space: 4}); set('shrine', {light: LIGHT.shrine}); set('oven', {light: LIGHT.oven});
+set('lamp', {light: LIGHT.lamp3d, space: 4}); set('lamppost', {light: LIGHT.lantern, space: 4}); set('shrine', {light: LIGHT.shrine}); set('oven', {light: LIGHT.oven});
 // where things belong (the rules and the checks read these)
 set('grave', {aff: ['churchyard', 'shrine']}); set('yew', {aff: ['churchyard', 'garden', 'green']}); set('fountain_grand', {aff: ['square']}); set('fountain', {aff: ['square', 'garden']}); set('fountain_small', {aff: ['garden', 'square', 'court']});
 set('well', {aff: ['square', 'green', 'court', 'yard']}); set('buttercross', {aff: ['square']}); set('pillory', {aff: ['square']}); set('gallows', {aff: ['square', 'crossroads']});
 set('hitchrail', {aff: ['inn', 'stables', 'garden']}); set('innsign', {aff: ['inn', 'tavern']}); set('crane', {aff: ['docks']}); set('trough', {aff: ['inn', 'stables', 'square', 'green', 'court', 'farm']});
 set('stall', {cond: true, aff: ['square', 'market']}); set('marketcart', {cond: true, aff: ['square', 'market']}); set('tent', {cond: true});
 for (const id of ['shed', 'privy', 'dovecote', 'kennel', 'beehives', 'woodstack', 'haystack', 'barrow', 'firewood']) set(id, {cond: true});
-set('dovecote', {life: {perch: true}}); set('kennel', {life: {home: 'dog'}}); set('beehives', {life: {home: 'bees'}});
+set('dovecote', {life: {perch: true, home: 'dove'}}); set('kennel', {life: {home: 'dog'}}); set('beehives', {life: {home: 'bees'}}); set('coop', {life: {home: 'hen'}, aff: ['yard', 'farm', 'green', 'court'], cond: true});
 // landmarks that never stand side by side with another of their kind (the policing checks)
 for (const id of ['fountain_grand', 'fountain', 'fountain_small', 'buttercross', 'cross', 'pillory', 'gallows', 'monument', 'well', 'pump', 'noticeboard', 'signpost', 'milestone', 'innsign', 'shrine',
   'crane', 'windmill', 'dovecote', 'lamppost', 'lamp']) set(id, {solo: true});
+// one thing drawn one way (iq-m5-034): outdoors in a town, the hall's courtyard or a road scene, these sprites are drawn
+// as their 3D model, so a square never has a sprite bench beside a 3D one (the thing itself, and what blocks, is unchanged)
+for (const [id, m, v] of [['f_well', 'well', 1], ['f_bench', 'bench', 0], ['f_lamp', 'lamp', 0], ['f_cart', 'handcart', 1], ['f_fence_u', 'fence', 0], ['f_fence_v', 'fence', 4],
+  ['f_hay', 'haystack', 0], ['f_sign', 'signpost', 0], ['f_woodpile', 'firewood', 0]]) set(id, {as3d: [m, v]});
 // made, and kept back on purpose
 set('cartgo', {unused: 'drawn only as a moving cart (view/propart.js cartArt), never placed'});
 
@@ -158,6 +162,9 @@ export const isTree = id => !!(C[id] && C[id].tree);
 export const isBush = id => !!(C[id] && C[id].bush);
 export const isLow = id => !!(C[id] && C[id].low);
 export const stopsLight = id => !!(C[id] && C[id].opaque);
+/* the sprite things that stand outdoors drawn as their 3D model instead: marks each (p.r3) and returns the models to draw */
+export function as3d(props, outdoor){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.as3d || p.r3 === false) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!outdoor(x, y)) continue;
+  p.r3 = true; out.push({type: e.as3d[0], v: e.as3d[1], x, y, w: 1, h: 1, from: p}); } return out; }
 /* the dungeon's furniture table (sim/dungeon.js): what blocks, what is searched and its look after, what gives light */
 export function furn(id){ const e = C[id]; if (!e) return {}; const o = {}; if (e.b === 'solid') o.solid = 1; if (e.search){ o.search = e.search; o.after = e.after; } const L = lightOf(id); if (L) o.light = L; return o; }
 /* every id of a kind ('sprite', 'model', 'wall', 'decal', 'ground', 'building'...) */

@@ -23,3 +23,63 @@ export function countryOf(region, terrain, map){
   const snowy = region === 'frostspine' || terrain === 'peaks', ashy = region === 'cinder' || terrain === 'ash', fen = region === 'gloamfen' || terrain === 'marsh' || map === 'fen' || terrain === 'stilt';
   return snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : terrain === 'hills' ? 'hills' : region === 'heartland' ? 'field' : 'wood';
 }
+
+/* ------------------------------------------------------------------ one nature (phase 2) */
+/* The trees and the undergrowth of each country, one table for every view: a road scene draws them as sprites, a town
+   and the hall as 3D models, the realm map as its own painted trees. Each species has a renderer per view; each country
+   lists its species for each setting: by the road (trees, under), in its forests and along its water (forest, wet:
+   the realm map), and in its towns (wild ground, greens, gardens, yards, avenues: [species, variant], a few kinds per
+   place so it reads as one place). The road scenes' lists are exactly what they always were, so their layouts replay. */
+export const SPECIES = {
+  oak: {sprite: 'f_oak', model: 'oak', realm: 'oak'}, tree: {sprite: 'f_tree', model: 'oak', realm: 'broad'}, tree2: {sprite: 'f_tree2', model: 'birch', realm: 'broad'},
+  birch: {sprite: 'f_birch', model: 'birch', realm: 'birch'}, birch_snow: {sprite: 'f_birch_snow', model: 'birch', realm: 'birch'}, autumn: {sprite: 'f_autumn', model: 'autumntree', realm: 'broad'},
+  autumn2: {sprite: 'f_autumn2', model: 'autumntree', realm: 'broad'}, poplar: {sprite: 'f_poplar', model: 'poplar', realm: 'poplar'}, pine: {sprite: 'f_pine', model: 'fir', realm: 'pine'},
+  pine_snow: {sprite: 'f_pine_snow', model: 'fir', realm: 'pine'}, spruce: {sprite: 'f_spruce', model: 'fir', realm: 'pine'}, sapling: {sprite: 'f_sapling', model: 'birch', realm: 'broad'},
+  willow: {sprite: 'f_willow', model: 'willow', realm: 'willow'}, alder: {sprite: 'f_tree2', model: 'birch', realm: 'alder'}, deadtree: {sprite: 'f_deadtree', model: null, realm: 'dead'},
+  charred: {sprite: 'f_charred', model: null, realm: 'dead'}, blossom: {sprite: 'f_tree', model: 'blossomtree', realm: 'broad'}, fruit: {sprite: 'f_tree', model: 'fruittree', realm: 'broad'},
+  yew: {sprite: 'f_pine', model: 'yew', realm: 'pine'}};
+const spOf = (list, k) => list.map(([s, w]) => [SPECIES[s] ? SPECIES[s][k] : s, w]);
+const TOWN = {wild: [['oak', 0], ['oak', 1], ['birch', 0], ['poplar', 0], ['oak', 0]], green: [['oak', 0], ['oak', 1], ['birch', 1], ['blossom', 0]], garden: [['blossom', 0], ['blossom', 1], ['autumn', 1], ['oak', 1], ['poplar', 1]],
+  yard: [['birch', 0], ['blossom', 0], ['poplar', 0]]};
+export const NATURE = {
+  snow: {trees: [['pine_snow', 4], ['birch_snow', 2], ['spruce', 1], ['pine', 1]], under: [['f_rock_snow', 3], ['f_rocks', 1], ['f_log', 1], ['f_deadbush', 1]],
+    forest: [['pine', 5], ['birch', 2]], open: ['pine_snow', 'pine'],
+    town: {wild: [['pine', 1], ['pine', 3], ['birch', 0], ['pine', 1]], green: [['pine', 1], ['birch', 0]], garden: [['pine', 3], ['birch', 0]], yard: [['pine', 1], ['birch', 0]], avenue: [['pine', 3]]}},
+  ash: {trees: [['charred', 4], ['deadtree', 3]], under: [['f_deadbush', 3], ['f_rocks', 2], ['f_rubble', 1], ['boulder', 1]],
+    forest: [['pine', 5], ['deadtree', 1]], open: ['charred', 'deadtree'],
+    town: {wild: [['autumn', 1], ['pine', 0], ['autumn', 2]], green: [['autumn', 1], ['pine', 0]], garden: [['autumn', 2], ['poplar', 1]], yard: [['autumn', 1]], avenue: [['poplar', 1]]}},
+  fen: {trees: [['willow', 4], ['deadtree', 2], ['birch', 1], ['tree2', 1]], under: [['f_reeds', 3], ['f_tallgrass', 2], ['f_shrooms', 1], ['f_rock_moss', 1], ['f_log', 1]],
+    forest: [['willow', 4], ['alder', 3], ['birch', 1], ['deadtree', 1]], open: ['tree2', 'willow'],
+    town: {wild: [['willow', 0], ['birch', 0], ['birch', 1], ['willow', 1]], green: [['willow', 1], ['birch', 1]], garden: [['willow', 0], ['blossom', 1]], yard: [['birch', 0], ['birch', 1]], avenue: [['birch', 0]]}},
+  hills: {trees: [['spruce', 2], ['pine', 2], ['birch', 2], ['oak', 1], ['tree2', 1], ['sapling', 1]], under: [['f_rocks', 2], ['f_rock_moss', 2], ['f_bracken', 2], ['f_bush', 1], ['f_tallgrass', 1], ['boulder', 1]],
+    forest: [['oak', 4], ['tree', 3], ['birch', 1.5], ['pine', 1]], open: ['tree2', 'tree'], town: Object.assign({avenue: [['birch', 0]]}, TOWN)},
+  field: {trees: [['poplar', 3], ['oak', 2], ['tree', 1], ['autumn', 1], ['autumn2', 1], ['sapling', 1]], under: [['f_tallgrass', 3], ['f_bush_flower', 2], ['f_bush', 1], ['f_weeds2', 1], ['f_rocks', 1]],
+    forest: [['oak', 4], ['tree', 3], ['birch', 1.5], ['pine', 1]], open: ['tree2', 'tree'], town: Object.assign({avenue: [['poplar', 0]]}, TOWN)},
+  wood: {trees: [['oak', 3], ['tree', 2], ['tree2', 2], ['birch', 2], ['autumn', 1], ['autumn2', 1], ['poplar', 1], ['pine', 1], ['spruce', 1], ['sapling', 1]],
+    under: [['f_bracken', 3], ['f_bush', 3], ['f_bush_berry', 1], ['f_bush_flower', 1], ['f_tallgrass', 1], ['f_rock_moss', 2], ['f_log', 1], ['f_shrooms', 1], ['f_stump', 1], ['f_weeds2', 1]],
+    forest: [['oak', 3], ['tree', 3], ['birch', 1.5], ['pine', 1]], open: ['tree2', 'tree'], town: Object.assign({avenue: [['birch', 0]]}, TOWN)}};
+/* the trees along water, any country but the frozen and the burnt (the realm map) */
+export const WET = [['willow', 4], ['alder', 2], ['birch', 1]];
+/* the region's country, for the realm map's woods (the Vellmarch is wooded, the heartland open farmland) */
+export const REGION_COUNTRY = {vellmarch: 'wood', heartland: 'field', gloamfen: 'fen', frostspine: 'snow', cinder: 'ash'};
+/* a road scene's trees and undergrowth (sprites) */
+export const sceneFlora = c => ({trees: spOf(NATURE[c].trees, 'sprite'), under: NATURE[c].under.slice()});
+/* a town's trees by where they stand ([model, variant]); its sprite trees where a 3D one will not fit; its undergrowth */
+export function townFlora(c){ const N = NATURE[c], out = {}; for (const [k, L] of Object.entries(N.town)) out[k] = L.map(([s, v]) => [SPECIES[s].model, v]);
+  out.sprites = N.open.map(s => SPECIES[s].sprite); out.under = N.under.filter(([id]) => id !== 'f_rubble' && id !== 'boulder'); return out; }
+/* the realm map's woods by region and the trees along its water */
+export function realmWoods(){ const out = {}; for (const [reg, c] of Object.entries(REGION_COUNTRY)) out[reg] = spOf(NATURE[c].forest, 'realm'); out.wet = spOf(WET, 'realm'); return out; }
+/* a place's country: by its kind, else its region */
+export const placeCountry = P => P.kind === 'hold' ? 'snow' : P.kind === 'mining' ? 'ash' : P.kind === 'stilt' ? 'fen' : REGION_COUNTRY[P.region] || 'wood';
+
+/* ------------------------------------------------------------------ condition (phase 2) */
+/* What state a building or a stall is in: new (just built), worn (the usual), ruined (fallen in) or burned (fire). A
+   town the Ashen Cult raided burns about its square: most of its stalls and carts, and the roofs nearest the square, by
+   a hash of the place and the building so the same ones burn every time you look; they stay burned while the town is
+   scorched (sim/changes.js marks the raid; the Treasury's rebuilding puts it right: repairPlace, phase 4). */
+export const CONDITIONS = ['new', 'worn', 'ruined', 'burned'];
+const h01 = (...a) => { let h = 2166136261; for (const ch of a.join('|')){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0)/4294967296; };
+/* does a building (or a stall) at (x, y, w, h) burn when its place is scorched? Nearer the square, more likely */
+export function scorchedAt(placeId, x, y, w, h, square, reach){
+  const d = Math.hypot(x + w/2 - square[0], y + h/2 - square[1]); if (d > reach) return false;
+  return h01('burn', placeId, x, y) < .9 - .6*d/reach; }

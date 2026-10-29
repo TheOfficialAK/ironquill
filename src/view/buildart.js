@@ -120,6 +120,8 @@ export function paint(sp){
   const top = Math.max(hz + rise + 26, towerH + 6) + 6;
   const OX = -(h*TW + 16), OY = -top, CW = (w + h)*TW + 32, CH = (w + h)*TH + top + 14;
   const buf = new Uint32Array(CW*CH), zb = new Float32Array(CW*CH).fill(-1e9), glassAt = [], wins = [];
+  // what each pixel belongs to (1 wall, 2 roof, 3 window, 4 chimney), for the building's condition (iq-m5-034)
+  const tb = new Uint8Array(CW*CH); let TAG = 1;
   const P = (x, y, z) => [(x - y)*TW - OX, (x + y)*TH - z - OY];
   /* a flat convex polygon (3D points), each pixel coloured by fn(x, y, z) (0: leave it); bias lifts decals off their wall */
   const face = (pts, fn, bias, glass) => {
@@ -140,7 +142,7 @@ export function paint(sp){
         const dx = xs - s0[0], dy = cy + .5 - s0[1], al = (dx*m11 - m01*dy)/det, be = (m00*dy - dx*m10)/det;
         const x = A[0] + al*e1[0] + be*e2[0], y = A[1] + al*e1[1] + be*e2[1], z = A[2] + al*e1[2] + be*e2[2];
         const i = cy*CW + cx, dep = x + y + b0; if (dep < zb[i]) continue;
-        const c = fn(x, y, z); if (!c) continue; buf[i] = c; zb[i] = dep; if (glass && c === glass) glassAt.push(i, c);
+        const c = fn(x, y, z); if (!c) continue; buf[i] = c; zb[i] = dep; tb[i] = TAG; if (glass && c === glass) glassAt.push(i, c);
       } } };
   const quad = (x0, y0, z0, x1, y1, z1, fn, bias) => {          // an upright rectangle from (x0, y0) to (x1, y1), z0 up to z1
     face([[x0, y0, z1], [x1, y1, z1], [x1, y1, z0], [x0, y0, z0]], fn, bias); };
@@ -192,6 +194,7 @@ export function paint(sp){
   quad(0, h, 0, 0, 0, hz, (x, y, z) => wallW(y*16, z));
 
   // ---------------- the roof
+  TAG = 2;
   const rmat = sp.roofMat, Zr = hz + rise, oh = sp.kind === 'tent' ? .1 : .32, ox = sp.kind === 'tent' ? .05 : .16, Ze = hz - (sp.kind === 'tent' ? 0 : 3);
   const roofFn = (f, len, toS, toT) => { const R = ramp(MAT[rmat], f), slopeLen = Math.hypot(run*12, rise), RC = ramp(MAT[rmat], f*.9)[rmat === 'thatch' ? 3 : 2];
     return (x, y, z) => { const s = toS(x, y), t = toT(x, y), q = t*slopeLen;
@@ -271,9 +274,10 @@ export function paint(sp){
     const a = [x0 - o, y0 - o, z0 - 2], b = [x1 + o, y0 - o, z0 - 2], c = [x1 + o, y1 + o, z0 - 2], d = [x0 - o, y1 + o, z0 - 2];
     const R = f => ramp(MAT[mat], f), sl = Math.hypot((x1 - x0)/2*12, hgt);
     const fn = (f, axis) => { const Rr = R(f); return (x, y, z) => { const t = 1 - (z - z0)/hgt, s = (axis ? y : x)*16, q = t*sl; return roofAt(Rr, s, q, t, sl, f); }; };
-    face([a, b, apex], fn(.7, 0)); face([d, a, apex], fn(.66, 1)); face([d, c, apex], fn(1, 0)); face([c, b, apex], fn(.84, 1));
+    const t0 = TAG; TAG = 2; face([a, b, apex], fn(.7, 0)); face([d, a, apex], fn(.66, 1)); face([d, c, apex], fn(1, 0)); face([c, b, apex], fn(.84, 1)); TAG = t0;
     return apex; }
 
+  TAG = 1;
   // ---------------- dormers on the street slope of a big roof (a shallow roof has no room for one: it would sink into the slope)
   if (sp.dormers && sp.roof !== 'crenel' && sp.kind !== 'tent'){
     const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h) ? 'x' : 'y', len = along === 'x' ? w : h, depth = along === 'x' ? h : w;
@@ -302,6 +306,7 @@ export function paint(sp){
     if (sp.tower === 'pyramid' || sp.tower === 'spire'){ ridges.push([x0, y0 + s, tz, x0 + s, y0 + s, tz]); } }
   function setPx(x, y, c){ if (x >= 0 && y >= 0 && x < CW && y < CH){ buf[y*CW + x] = c; zb[y*CW + x] = 1e9; } }
 
+  TAG = 4;
   // ---------------- chimneys: on the ridge, stone or brick, a dark mouth (smoke rises from it)
   const nCh = sp.chim || 0;
   for (let k = 0; k < nCh; k++){ const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h), len = along ? w : h, p = len*(nCh === 1 ? (hh(sd, 3, 0) < .5 ? .3 : .7) : (k + .5)/nCh), cs = sp.big ? .9 : .55;
@@ -309,6 +314,7 @@ export function paint(sp){
     box(cx - cs/2, cy - cs/2, cx + cs/2, cy + cs/2, hz - 4, z1, mat, {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MAT.darkstone, 1)[1]});
     const [tx, ty] = P(cx, cy, z1); chim.push([Math.round(tx), Math.round(ty), sp.soot || sp.big ? 1 : sp.steam ? 2 : 0]); }
 
+  TAG = 1;
   // ---------------- doors, windows, shutters, flower boxes
   function win(side, at, z0, wd, ht, plane, arched){ /* a window on face side at 'at' tiles along it, z0 up, wd wide (tiles), ht tall (px) */
     const G = sp.arched || arched ? null : col('#2c3648'), Gh = col('#8ea6c6'), Fr = side === 'A' ? ramp(MAT.timber, 1) : ramp(MAT.timber, .8), Fw = ramp(sp.wall === 'whitewash' ? ['#4a6ea8', '#3a5a8c', '#2c4670', '#223858', '#182840'] : MAT.stone, side === 'A' ? 1 : .8);
@@ -322,11 +328,12 @@ export function paint(sp){
       if (Math.abs(lu - lw/2) < .6 && wd > .45 || Math.abs(lz - ht*.55) < .6) return frameC;
       if (lu < 2.2 && lz > ht - 3) return Gh;
       return glassCol; };
-    const n0 = glassAt.length;
+    const n0 = glassAt.length, t0 = TAG; TAG = 3;
     if (side === 'A'){ face([[a0, plane, z0 + ht], [a1, plane, z0 + ht], [a1, plane, z0], [a0, plane, z0]], (x, y, z) => fn(x*16, z), .03, glassCol); }
     else { face([[plane, h - a0, z0 + ht], [plane, h - a1, z0 + ht], [plane, h - a1, z0], [plane, h - a0, z0]], (x, y, z) => fn((h - y)*16, z), .03, glassCol); }
     if (glassCol && !(sp.arched || arched)) wins.push({n0, n1: glassAt.length, lit: hh(sd, Math.round(at*10), Math.round(z0)) < (sp.svc === 'home' ? .55 : .8)});
     else if (sp.arched || arched) wins.push({stained: true, side, a0, a1, z0, ht, plane, lit: true});
+    TAG = t0;
     // shutters each side on homes and shops; a flower box under some
     if (!(sp.arched || arched) && sp.kind !== 'tent' && (sp.svc === 'home' || sp.flowers || sp.sign) && wd < .6 && !sp.imp){
       const Sc = ramp([sp.shutter, '#2a2420'], side === 'A' ? 1 : .8), sw = .17;
@@ -395,6 +402,9 @@ export function paint(sp){
     if (sp.ridge === 'x' || sp.roof === 'hip') face([[-ox, h + oh, Ze], [w + ox, h + oh, Ze], [w + ox, h + oh, Ze - 7], [-ox, h + oh, Ze - 7]], (x, y, z) => { const u = Math.floor(x*16), l = 2 + Math.floor(hh(u, 1, sd)*6); return Ze - z <= l && hh(u, 2, sd) < .5 ? Ic[Ze - z > l - 1.5 ? 2 : 1] : 0; }, .05);
     if (sp.ridge === 'y' || sp.roof === 'hip') face([[w + oh, h + ox, Ze], [w + oh, -ox, Ze], [w + oh, -ox, Ze - 7], [w + oh, h + ox, Ze - 7]], (x, y, z) => { const u = Math.floor(y*16), l = 2 + Math.floor(hh(u, 3, sd)*6); return Ze - z <= l && hh(u, 4, sd) < .5 ? Ic[Ze - z > l - 1.5 ? 2 : 1] : 0; }, .05); }
 
+  // ---------------- its condition: burned (a raid's fire), ruined (fallen in), worn (old and weathered)
+  if (sp.cond && sp.cond !== 'new'){ aged(buf, tb, CW, sp.cond, sd); if (sp.cond !== 'worn') for (const wv of wins) wv.lit = false; }
+
   // ---------------- out to a canvas; the strips it is cut into, each with the depth of the front-most tile it covers
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const q = cv.getContext('2d'), im = q.createImageData(CW, CH);
   new Uint32Array(im.data.buffer).set(buf); q.putImageData(im, 0, 0);
@@ -415,6 +425,27 @@ export function paint(sp){
   const rid = ridges.map(([x0, y0, z0, x1, y1, z1]) => [...P(x0, y0, z0), ...P(x1, y1, z1)]);
   return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, glass, winRects, chim, ridges: rid, px: CW*CH, w, h, hz, rise};
 }
+
+/* a building's condition laid over its painting (iq-m5-034, src/world/rules.js CONDITIONS): burned roofs are charred
+   and holed through to the rafters with embers in the ashes, the walls streaked with soot and the windows black;
+   a ruined one has holes and grey, mossy stone; a worn one a weathered roof */
+/* smooth noise over the canvas (a few pixels to a cell), so a burned roof falls in in patches, not specks */
+const vnoise = (x, y, s, sd) => { const gx = x/s, gy = y/s, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, u = fx*fx*(3 - 2*fx), v = fy*fy*(3 - 2*fy);
+  const a = hh(x0, y0, sd), b = hh(x0 + 1, y0, sd), c = hh(x0, y0 + 1, sd), d = hh(x0 + 1, y0 + 1, sd); return a + (b - a)*u + (c - a)*v + (a - b - c + d)*u*v; };
+function aged(buf, tb, CW, cond, sd){
+  for (let i = 0; i < buf.length; i++){ const c = buf[i]; if (!c) continue; const t = tb[i], x = i % CW, y = (i / CW) | 0; let r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255; const l = r*.3 + g*.59 + b*.11;
+    if (cond === 'burned'){
+      if (t === 2){ const n = vnoise(x, y*1.6, 9, sd + 5) + vnoise(x, y, 4, sd + 11)*.25;
+        if (n < .42){ const edge = n > .37, rafter = (x + 2*y) % 11 < 1.2 && n > .2; buf[i] = edge && hh(x, y, sd + 6) < .22 ? pack(250, 140 + hh(y, x, sd)*90, 46) : rafter ? pack(62, 44, 32) : pack(20, 15, 14); continue; }      // fallen in: the rafters, embers at the edge
+        const k = .3 + vnoise(x, y, 3, sd + 7)*.16; r = l*k + 26; g = l*k*.86 + 20; b = l*k*.8 + 18; }
+      else if (t === 3){ buf[i] = (x + y) % 5 ? pack(18, 14, 16) : pack(46, 34, 30); continue; }
+      else { const k = .5 + vnoise(x, y*.4, 3, sd + 7)*.32; r *= k; g *= k*.97; b *= k*.95; } }      // soot streaking down the walls
+    else if (cond === 'ruined'){
+      if (t === 2){ const n = vnoise(x, y*1.6, 9, sd + 8); if (n < .38){ buf[i] = (x + 2*y) % 11 < 1.2 ? pack(92, 74, 56) : pack(30, 26, 28); continue; } r = l*.62 + 26; g = l*.62 + 30; b = l*.6 + 26; }
+      else if (t === 3){ buf[i] = pack(26, 22, 26); continue; }
+      else { const m = hh(x >> 1, y >> 1, sd + 9); r = l*.7 + 14; g = l*.72 + 16; b = l*.68 + 14; if (m < .1){ r *= .7; g *= .9; b *= .66; } } }
+    else { if (t === 2){ r = r*.86 + l*.14; g = g*.86 + l*.14; b = b*.86 + l*.14; if (hh(x, y, sd + 10) < .05){ r = r*.7; g = g*.86; b = b*.62; } } }
+    buf[i] = pack(r, g, b); } }
 
 /* the night layer: the lit windows' glass, warm */
 export function nightLayer(B){

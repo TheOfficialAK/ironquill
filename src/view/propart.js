@@ -54,6 +54,7 @@ const MAT = {
   autumn: {r: R5('#ffd27c', '#f4a64c', '#d67e30', '#aa5c22', '#743c14'), tex: 'leaf'}, rust: {r: R5('#f4966e', '#da6442', '#b2482e', '#863424', '#582016'), tex: 'leaf'},
   goldleaf: {r: R5('#fff2a4', '#f4d464', '#d6aa3c', '#aa802a', '#78581a'), tex: 'leaf'}, wblossom: {r: R5('#ffffff', '#f8f6f2', '#e8e4dc', '#cac4ba', '#9c968c'), tex: 'leaf'},
   bark: {r: R5('#8e6e56', '#725640', '#5a4230', '#423022', '#2a1c12'), tex: 'grain'}, clay: {r: R5('#f2ac7c', '#da8c5e', '#bc6e46', '#925232', '#62341e')},
+  char: {r: R5('#6a5a50', '#52443c', '#3c322c', '#2a221e', '#181210'), tex: 'grain'}, ember: {r: R5('#ffd27a', '#ff9a3a', '#e8602a', '#b03a18', '#6a2010'), glow: 1},
   fish: {r: R5('#eef4f8', '#c8d6e0', '#9eb2c2', '#788ea0', '#4e6274')}, steel: {r: R5('#e6eaf2', '#c0c6d2', '#969cab', '#6e7482', '#484c58')}};
 const FLOWERS = ['#f25a6a', '#f2d266', '#ffffff', '#e86aa8', '#9a6ae8', '#f29a4a', '#6ab0f2'].map(hexRGB);
 
@@ -364,6 +365,13 @@ export const MODELS = {
   beehives: () => { const s = [box(.05, .3, 4, .95, .7, 6, 'wood'), box(.1, .35, 0, .18, .65, 4, 'wood'), box(.82, .35, 0, .9, .65, 4, 'wood')];
     for (const x of [.25, .5, .75]){ s.push(ell(x, .5, 9, .13, .13, 7, 'straw', {cut: [box(x - .3, .2, -10, x + .3, .8, 6, 'straw')]}), cyl(x, .5, .14, 6, 7.4, 'straw')); }
     return {w: 1, h: 1, solids: s}; },
+  // a hen coop (iq-m5-034): a timber house on short legs, a nesting box at the side, a ramp up to its little door; the
+  // yard's hens live round it (view/citymap.js, view/hallmap.js)
+  coop: (v) => { const m = v % 2 ? 'grey' : 'wood', s = [];
+    for (const [x, y] of [[.2, .26], [.8, .26], [.2, .74], [.8, .74]]) s.push(box(x - .04, y - .04, 0, x + .04, y + .04, 6, 'oak'));
+    s.push(box(.14, .2, 6, .86, .8, 17, m), pent(.08, .14, .92, .86, 23, 16, 'y', v % 3 ? 'thatch' : 'wood'), box(.86, .3, 9, 1, .62, 15, m), box(.86, .28, 15, 1.02, .64, 16.4, 'oak'));
+    s.push(box(.36, .8, 7, .56, .82, 13, 'soot', {noLine: true}), obox([.46, .98, 3.4], [1, 0, 0], [0, .87, .5], [0, -.5, .87], .1*K, .2*K, .6, 'oak'), ell(.3, .9, .8, .1, .07, 1.4, 'straw', {noShadow: true}));
+    return {w: 1, h: 1, solids: s}; },
   kennel: () => ({w: 1, h: 1, solids: [box(.15, .2, 0, .85, .8, 9, 'wood', {cut: [box(.38, .7, 0, .62, 1, 6.5, 'wood')]}), box(.16, .22, 0, .84, .78, 1, 'soot'), gable(.08, .12, .92, .88, 8.5, 15, 'x', 'wood')]}),
   privy: (v) => ({w: 1, h: 1, solids: [box(.18, .18, 0, .82, .82, 22, v % 2 ? 'wood' : 'grey'), box(.42, .82, 1, .62, .84, 18, 'oak'), sph(.58, .85, 10, .6, 'iron'), pent(.12, .12, .88, .88, 27, 22, 'y', 'wood'), box(.47, .83, 14, .53, .845, 16, 'soot', {noLine: true})]}),
   shed: (v) => { const s = [box(.08, .15, 0, 1.92, .85, 16, v % 2 ? 'wood' : 'grey'), pent(.02, .1, 1.98, .92, 22, 15, 'y', v % 3 ? 'wood' : 'thatch'), box(.3, .85, 0, .8, .87, 13, 'oak')];
@@ -666,9 +674,20 @@ export const MODELS = {
 /* the cache: one painting per model and variant, kept within a pixel budget (about 4 million pixels, 16 MB; the
    least recently drawn painted again when it is wanted again) */
 const ART = new PixelLru('props 3D', 4e6, A => A.px + (A.sh ? A.sh.cv.width*A.sh.cv.height : 0));
-export function art(type, v){ v = v | 0; type = modelOf(type); const k = type + ':' + v; let A = ART.get(k);
-  if (!A){ const md = MODELS[type](v, hashSeed('prop', type, v)); md.seed = hashSeed(type, v); A = paintModel(md); A.type = type; A.gate = !!md.gate; ART.set(k, A); }
+export function art(type, v, cond){ v = v | 0; type = modelOf(type); const c = cond === 'burned' || cond === 'ruined' ? cond : '', k = type + ':' + v + (c ? ':' + c : ''); let A = ART.get(k);
+  if (!A){ const md = MODELS[type](v, hashSeed('prop', type, v)); md.seed = hashSeed(type, v); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); A = paintModel(md); A.type = type; A.gate = !!md.gate; A.cond = c; ART.set(k, A); }
   return A; }
+/* a thing's condition (iq-m5-034, src/world/rules.js): burned (a Cult raid: cloth burned through, wood charred, goods
+   blackened, embers in the ashes) or ruined (fallen in: a part of it gone, its wood weathered grey) */
+const CLOTHS = new Set(['red', 'green', 'blue', 'ochre', 'purple', 'cream', 'canvas', 'cloth']), WOODS = new Set(['wood', 'oak', 'grey', 'straw', 'hay', 'thatch', 'bark', 'leather', 'rope']);
+const GOODS = new Set(['cabbage', 'apple', 'pumpkin', 'bread', 'fish', 'clay', 'flowers', 'leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'pine']);
+function aged(S, c, sd, w, h){ const out = [];
+  S.forEach((q, i) => { const r = hh(i, sd, 41), t = Object.assign({}, q);
+    if (c === 'burned'){ if (CLOTHS.has(q.m)){ if (r < .5) return; t.m = 'soot'; } else if (WOODS.has(q.m)) t.m = r < .15 ? 'soot' : 'char'; else if (GOODS.has(q.m)) t.m = r < .5 ? 'soot' : 'char'; else if (q.m === 'fire') t.m = 'ember'; }
+    else { if (r < .28 && q.bb[2] > 4) return; if (WOODS.has(q.m) || CLOTHS.has(q.m)) t.m = 'grey'; if (GOODS.has(q.m)) return; }
+    out.push(t); });
+  if (c === 'burned') for (let k = 0; k < 3; k++){ const x = .2 + hh(k, sd, 42)*(w - .4), y = .2 + hh(k, sd, 43)*(h - .4); out.push(box(x - .05, y - .03, 0, x + .05, y + .03, .8, 'ember', {noShadow: true, noLine: true}), ell(x + .08, y + .05, 0, .12, .09, 1.2, 'soot', {noShadow: true, noLine: true})); }
+  return out; }
 export const hasArt = type => !!MODELS[modelOf(type)];
 /* the footprint a model takes (tiles): the catalogue's (src/world/catalogue.js), turned with its variant. The model's own
    w and h must agree (the policing checks every variant: tools/police/world.mjs) */
@@ -714,5 +733,5 @@ export function groundArt(type, v){ const k = type + ':' + (v | 0); let C = GD.g
   for (let py = 0; py < 16; py++) for (let px = 0; px < 32; px++){ const sx = px - 16 + .5, sy = py + .5, x = (sy/8 + sx/16)/2, y = (sy/8 - sx/16)/2; if (x < 0 || y < 0 || x >= 1 || y >= 1) continue;
     const c = fn(x, y, v | 0); if (c){ const [r, g, b] = hexRGB(c); u[py*32 + px] = pack(r, g, b); } }
   q.putImageData(im, 0, 0); GD.set(k, cv); return cv; }
-export const artReady = (type, v) => ART.has(modelOf(type) + ':' + (v | 0));
+export const artReady = (type, v, cond) => ART.has(modelOf(type) + ':' + (v | 0) + (cond === 'burned' || cond === 'ruined' ? ':' + cond : ''));
 export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);

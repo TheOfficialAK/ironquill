@@ -13,7 +13,7 @@ const SHOTS = [
   ['town-streets', `const t = q.town; t.cam = [t.cam[0] + 14, t.cam[1] - 6]; await wait(1500);`],
   ['town-night', `const g = q.guild, D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + 21.5*D/24; q.advance(1); await wait(2500);`],
   ['capital', `q.hud.open({k: 'town', place: 'highmoor'}); await wait(7000); q.zoom(1.2, 'town'); await wait(1500);`],
-  ['raided', `const g = q.guild; g.life.places.town = g.life.places.town || {}; g.life.places.town.raided = Math.floor(g.clock/75) + 24; q.hud.open({k: 'town'}); await wait(3000); q.zoom(1.6, 'town'); await wait(1500);`],
+  ['raided', `const g = q.guild, D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + 13*D/24; q.advance(1); g.life.places.town = g.life.places.town || {}; g.life.places.town.raided = Math.floor(g.clock/75) + 24; q.hud.open({k: 'town'}); await wait(3000); q.town.cam = q.town.L.square.slice(); q.zoom(1.4, 'town'); await wait(2500);`],
   ['hall-0', hallAt(0, 'F')],
   ['hall-5', hallAt(3, 'S')],
   ['dungeon', `q.hud.modal = null; q.testRun({seed: 4242, site: 'palewatch'}); q.step(260); q.hud.modal = null; q.zoom(1.6, 'run'); await wait(1800);`],

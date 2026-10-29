@@ -18,6 +18,8 @@ import { rivalAt } from '../sim/rivals.js';
 import { rng } from '../sim/rng.js';
 import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES } from '../sim/world.js';
 import { HOUSES } from '../sim/houses.js';
+import { realmWoods } from '../world/rules.js';
+const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
 
 const P = {
@@ -393,9 +395,7 @@ class World {
       dead: (sz, v, x, y, h, reg) => A.bare(sz, v, reg === 'gloamfen' ? 3 : reg === 'frostspine' ? 2 : 0),
       poplar: (sz, v, x, y, h, reg) => A.poplar(sz, leafPal(x, y, h, reg, 0) === 0 ? 0 : 7, v)
     };
-    const WOODS = {vellmarch: [['oak', 3], ['broad', 3], ['birch', 1.5], ['pine', 1]], heartland: [['oak', 4], ['broad', 3], ['birch', 1.5], ['pine', 1]],
-      gloamfen: [['willow', 4], ['alder', 3], ['birch', 1], ['dead', 1]], frostspine: [['pine', 5], ['birch', 2]], cinder: [['pine', 5], ['dead', 1]]};
-    const WET = [['willow', 4], ['alder', 2], ['birch', 1]];
+    const WOODS = REALM_WOODS, WET = REALM_WOODS.wet;      // the one nature table (src/world/rules.js), as the map paints it
     const groveTree = (x, y, h, h3, v, reg, list, edge) => { const key = grove(x, y), age = hsh(key, 65, 6);
       const sp = hsh(Math.floor(x), Math.floor(y), 66) > .92 ? pick(list, hsh(Math.floor(y), Math.floor(x), 67)) : pick(list, hsh(key, 64, 5));      // the odd stranger in a grove
       let sz = age < .22 ? (h3 < .6 ? 0 : 1) : age > .7 ? (h3 < .3 ? 1 : 2) : (h3 < .25 ? 0 : h3 < .7 ? 1 : 2); if (edge) sz = Math.min(sz, 1);

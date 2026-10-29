@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-033`, 2026-10-29 02:34 UTC, 10 s. Layers: static, data, sim, live, world, advise (quick).
+Build `iq-m5-033`, 2026-10-29 02:51 UTC, 10 s. Layers: static, data, sim, live, world, advise (quick).
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 6 notes · 5 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 8 notes · 5 proposals (what to build or change next).
 
 ## Notes
 
@@ -20,8 +20,12 @@ Build `iq-m5-033`, 2026-10-29 02:34 UTC, 10 s. Layers: static, data, sim, live, 
 - **docs** · src/world/rules.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
-- **world** · Checked 78 scenes (11% of the ground taken), 12 dungeons (9% of the ground taken), 12 halls (14% of the ground taken), 7 citys (22% of the ground taken).  
+- **world** · Checked 78 scenes (11% of the ground taken), 12 dungeons (9% of the ground taken), 12 halls (15% of the ground taken), 7 citys (22% of the ground taken).  
   _where:_ tools/police/world.mjs
+- **world** · Greywater (town): a Cult raid burns 7 buildings and 5 stalls, carts and sheds about its square.  
+  _where:_ view/citymap.js
+- **world** · Highmoor (capital): a Cult raid burns 10 buildings and 25 stalls, carts and sheds about its square.  
+  _where:_ view/citymap.js
 
 ## Proposals (the advisor)
 
@@ -37,6 +41,6 @@ Build `iq-m5-033`, 2026-10-29 02:34 UTC, 10 s. Layers: static, data, sim, live, 
 - **scenes** · 8 road events stay a line in the feed: bridge, ashsquall, shoe, herbs, fog, frost, shadow, pass.  
   _where:_ src/sim/scene.js  
   _fix:_ Small finds and weather can stay text; anything with a person in it should be a scene.
-- **world** · 8 catalogued things were never placed in any sampled scene, town, hall or floor: f_cityflag, f_cookfire, shrine, lamp, dovecote, tent, longtable, ringrope. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
+- **world** · 9 catalogued things were never placed in any sampled scene, town, hall or floor: f_stall_r, f_stall_g, f_stall_y, f_cityflag, f_cookfire, shrine, lamp, dovecote, tent. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
   _where:_ src/world/catalogue.js
 

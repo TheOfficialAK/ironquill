@@ -89,6 +89,16 @@ function check(S, C, out, seen){
     const L = C.lightOf(p.type); if (L != null && p.light == null && !p.unlit) say('warn', `${p.type} at ${x},${y} should give light (${L}) and does not.`);
     if (p.light != null && L == null) say('warn', `${p.type} at ${x},${y} gives light, but the catalogue says it gives none.`);
     things++; }
+  // animals walk and live round their homes; none stands still where the walking ones go (iq-m5-034)
+  for (const p of d.props) if (CAT[p.type] && CAT[p.type].k === 'walker'){ say('warn', `a ${p.type} stands still at ${Math.floor(p.x)},${Math.floor(p.y)} (animals walk, from their coops and kennels).`); break; }
+  // one thing drawn one way: outdoors, the sprites with a 3D model are drawn as the model (src/world/catalogue.js as3d)
+  if (view === 'city' || view === 'hall') for (const p of d.props){ const e = CAT[p.type]; if (!e || !e.as3d || p.r3) continue; const i = at(Math.floor(p.x), Math.floor(p.y));
+    const outdoor = view === 'city' ? d.sky && d.sky[i] && S.place.kind !== 'camp' && S.place.kind !== 'fair' : d.roomOf[i] >= 0 && /^(court|garden|yard|gate)$/.test(d.rooms[d.roomOf[i]].id); if (outdoor){ say('warn', `${p.type} at ${Math.floor(p.x)},${Math.floor(p.y)} is drawn as a sprite outdoors beside 3D things.`); break; } }
+  if (view === 'city' && S.L.market){ const q = S.L.market, inSq = (x, y) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h;
+    if ((S.objs || []).some(o => o.type === 'stall' && inSq(o.x, o.y)) && d.props.some(p => /^f_stall/.test(p.type) && inSq(Math.floor(p.x), Math.floor(p.y)))) say('warn', 'the square has sprite stalls beside 3D ones.'); }
+  // the 3D things that give light are lit (d.olights), and the street's lamps are on the lamplighters' round
+  if (view === 'city'){ const lit = new Set((d.olights || []).map(q => q.o)); for (const o of S.objs || []) if (C.lightSpec(o.type) && !lit.has(o)){ say('warn', `the 3D ${o.type} at ${o.x},${o.y} gives no light.`); break; }
+    const round = new Set(S.L.lamps || []); for (const q of d.olights || []) if (q.street && !round.has(q)){ say('warn', `the ${q.type} at ${Math.floor(q.x)},${Math.floor(q.y)} is not on the lamplighters' round.`); break; } }
   // the hall's podiums and trophies
   for (const q of S.stand || []){ const i = at(Math.floor(q.x), Math.floor(q.y)); if (S.keep && S.keep.has(i)) say('error', `a ${q.k || 'podium'} stands on a kept walk or doorway at ${Math.floor(q.x)},${Math.floor(q.y)}.`);
     const other = take(i, q.k || 'podium'); if (other && q.k !== 'chest') say('error', `a ${q.k || 'podium'} at ${Math.floor(q.x)},${Math.floor(q.y)} overlaps ${other}.`); }
@@ -129,6 +139,12 @@ export async function layouts({quick} = {}){
   for (const s of S){ const before = out.length; let r; try { r = check(s, C, out, seen); } catch (e){ out.push(F('error', 'police', `World check on ${s.key} failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); continue; }
     (stats[s.view] = stats[s.view] || {n: 0, things: 0, open: 0, bad: 0}); stats[s.view].n++; stats[s.view].things += r.things; stats[s.view].open += r.open; if (out.length > before) stats[s.view].bad++; }
   out.push(F('info', 'world', `Checked ${Object.entries(stats).map(([v, q]) => `${q.n} ${v}${q.n > 1 ? 's' : ''} (${(q.things/q.open*100).toFixed(0)}% of the ground taken)`).join(', ')}.`, 'tools/police/world.mjs'));
+  // a raided town burns about its square (view/citymap.js scorched, src/world/rules.js scorchedAt)
+  try { const CM = await imp('src/view/citymap.js'), g = {clock: 900000, life: {places: {}}, realm: {}};
+    for (const s of S.filter(q => q.view === 'city' && /capital|town|port/.test(q.place.kind)).slice(0, 2)){ g.life.places[s.place.id] = {raided: 1e9};
+      const M = new CM.CityMap(s.place.id), B = M.scorched(g); if (!B || B.bld.size < 2 || ![...B.objs].some(o => o.type === 'stall' || o.type === 'marketcart')) out.push(F('warn', 'world', `${s.key}: a Cult raid would burn ${B ? B.bld.size : 0} buildings and ${B ? B.objs.size : 0} stalls and carts: too few to read as a raided town.`, 'src/world/rules.js scorchedAt'));
+      else out.push(F('info', 'world', `${s.key}: a Cult raid burns ${B.bld.size} buildings and ${B.objs.size} stalls, carts and sheds about its square.`, 'view/citymap.js')); } }
+  catch (e){ out.push(F('error', 'police', `The raided-town check failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); }
   LAST.seen = seen; LAST.samples = S;
   return out; }
 const LAST = {};
