@@ -1203,6 +1203,7 @@ export class Hud {
     const banner = this.arrived && this.live && this.arrived.t < 7 && !this.catchUp ? {x: Math.round(W/2 - 100), y: Math.round(H*.36) - 8, w: 200, h: 48} : null;
     const cuBox = this.catchUp ? {x: Math.round(W/2 - 130), y: Math.round(H*.42) - 14, w: 260, h: 62} : null;
     if (M){ const placed = [banner, cuBox, this.catchUp ? null : this.campAskGeom(W, cardB + 4)].filter(Boolean), free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
+      const AU = globalThis.__IQ_AUDIT; if (AU && AU.on && M.regionText) for (const t of M.regionText) if (t.y >= cardB && t.y + t.h <= navY && free(t)){ const x0 = Math.max(0, t.x), x1 = Math.min(W, t.x + t.w); if (x1 > x0) AU.texts.push(Object.assign({}, t, {x: x0, w: x1 - x0, c: W})); }      // the regions' names written on the map under the labels (a name running off the map's edge is cut at it; one under a card is hidden by it), for the UI audit
       const order = M.labels.slice().sort((a, b) => (b.here ? 2 : 0) + (b.town ? 1 : 0) - (a.here ? 2 : 0) - (a.town ? 1 : 0));
       for (const l of order){ if (l.bubble) continue; const x = Math.round(l.x*k), y = Math.round(l.y*k);
         if (y < cardB || y > navY - 26 - fh - (R.request ? 20 : 0) - (this.threat() ? 18 : 0) - (gathering(G) ? 18 : 0)) continue;

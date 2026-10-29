@@ -45,7 +45,7 @@ export const ROUND = {capital: {R: 9, m: 4, ring: 6.9, n: 12, centre: 'fountain_
 /* which places have one: a capital, and a port of the bigger sort (size 4 and up); never a camp, a fair or a place that
    comes and goes; the market square stays square everywhere else */
 export const roundOf = P => !P || P.dyn ? null : P.kind === 'capital' ? ROUND.capital : P.kind === 'port' && (P.size || 0) >= 4 ? ROUND.port : null;
-const SIZE = {capital: 256, port: 165, mining: 150, hold: 98, stilt: 84, town: 90, village: 58, camp: 40, fair: 40};
+const SIZE = {capital: 272, port: 176, mining: 162, hold: 106, stilt: 84, town: 92, village: 58, camp: 40, fair: 40};
 /* the great cities (the user, 30 Oct: "the capital or larger cities can be larger than you'd think ... being expansive is
    good and creates a sense of awe when visiting"): Highmoor a metropolis of quarters, each reading differently (the old
    town inside its inner wall round the round market, the palace in its bailey over its own square, the cathedral and its
@@ -63,6 +63,11 @@ const METRO = {
   port: {m: 16, shore: 30, piers0: 14, stores: 10, fields: 18, mills: 1, many: {tavern: 5, guild: 3, inn: 3, bakery: 2, apothecary: 2, smithy: 2, tradepost: 2, jeweller: 2, bank: 1}},
   mining: {m: 16, cliff: 16, mines: 3, terraces: [.34, .62], fields: 16, many: {tavern: 4, smithy: 3, guild: 2, forge: 3, inn: 2, bakery: 2, armoury: 2, bathhouse: 2, barracks: 2}}};
 export const metroOf = P => !P || P.dyn ? null : METRO[P.kind] || null;
+/* street widths in cells by the kind of place (the user, 30 Oct: "for cities the walkways can be larger, not cramped and
+   small alleyways"): [main, side, lane]. A cell is about a person's stride across: a main street carries carts both ways
+   with lamps, trees and people walking beside them; a side street a cart and people walking; a lane, behind yards and
+   through blocks, two people passing. No street, side street or lane is ever a one-cell slot */
+export const STREETW = {capital: [6, 3, 2], port: [5, 3, 2], mining: [5, 3, 2], town: [4, 3, 2], hold: [4, 3, 2], stilt: [3, 3, 2], village: [3, 3, 2], camp: [3, 3, 2], fair: [3, 3, 2]};
 /* the open places laid out by hand ('open'), the castle ('keep'); everything else is a building on a plot */
 const NEED = {market: 'open', arena: 'open', docks: 'open', mine: 'open', board: 'open', stage: 'open', castle: 'keep', fishmarket: 'open', gardens: 'open', cemetery: 'open'};
 /* how many of each a city has: the capital has more than one of the busy kinds */
@@ -79,13 +84,14 @@ const GREYWATER_NAMES = {tavern: 'The Drowned Lantern', merchant: 'Merchant', te
 /* the square, the main streets' width and the plots of each quarter: front (along the street), depth of the house,
    depth of the yard behind it, and how often a gap (a passage to the yards) is left between houses */
 const SQUARE = {capital: [20, 15], port: [15, 12], mining: [13, 11], hold: [12, 10], town: [13, 10], stilt: [11, 9], village: [9, 7]};
-const PLOT = {poor: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .15, gw: [1, 1]}, mid: {f: [5, 7], d: [4, 6], y: [2, 6], gap: .5, gw: [1, 2]}, noble: {f: [7, 9], d: [6, 7], y: [3, 6], gap: .8, gw: [1, 2]},
-  village: {f: [5, 7], d: [4, 5], y: [3, 6], gap: .95, gw: [1, 3]}, stilt: {f: [4, 6], d: [4, 5], y: [1, 1], gap: 1, gw: [2, 5]}, hold: {f: [6, 8], d: [5, 6], y: [2, 4], gap: .6, gw: [1, 2]},
+/* (gw: the passage left between two houses, never under two cells, so it reads as a way through or a yard, not a slot) */
+const PLOT = {poor: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .15, gw: [2, 3]}, mid: {f: [5, 7], d: [4, 6], y: [2, 6], gap: .5, gw: [2, 4]}, noble: {f: [7, 9], d: [6, 7], y: [3, 6], gap: .8, gw: [2, 4]},
+  village: {f: [5, 7], d: [4, 5], y: [3, 6], gap: .95, gw: [2, 5]}, stilt: {f: [4, 6], d: [4, 5], y: [1, 1], gap: 1, gw: [2, 5]}, hold: {f: [6, 8], d: [5, 6], y: [2, 4], gap: .6, gw: [2, 4]},
   // the great cities' quarters (METRO): the old town packed close in its wall, the merchants' tall narrow houses deep on
   // their plots, the craftsmen's workshops with working yards, sailors' cottages by the harbour, miners' rows under the
   // mine heads, the suburbs' cottages with long gardens along the roads out
-  old: {f: [4, 6], d: [5, 6], y: [1, 3], gap: .3, gw: [1, 1]}, merchant: {f: [5, 6], d: [6, 7], y: [2, 5], gap: .35, gw: [1, 2]}, craft: {f: [5, 7], d: [5, 6], y: [3, 5], gap: .45, gw: [1, 2]},
-  sailor: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .25, gw: [1, 1]}, miner: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .2, gw: [1, 1]}, suburb: {f: [5, 7], d: [4, 5], y: [4, 7], gap: .6, gw: [1, 3]}};
+  old: {f: [4, 6], d: [5, 6], y: [1, 3], gap: .3, gw: [2, 3]}, merchant: {f: [5, 6], d: [6, 7], y: [2, 5], gap: .35, gw: [2, 4]}, craft: {f: [5, 7], d: [5, 6], y: [3, 5], gap: .45, gw: [2, 4]},
+  sailor: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .25, gw: [2, 3]}, miner: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .2, gw: [2, 3]}, suburb: {f: [5, 7], d: [4, 5], y: [4, 7], gap: .6, gw: [2, 5]}};
 /* how many storeys a house of a quarter stands (the merchants' and the merchants' hill's three; the rest as the place's
    kind has it); and which quarters build poor or rich */
 const QST = {merchant: 3, noble: 3}, QPOOR = {poor: 1, sailor: 1, miner: 1};
@@ -310,7 +316,7 @@ export function* buildCitySteps(placeId, works){
   if (metro){ const Q = {}; for (const b of bld){ if (b.open || !b.quarter) continue; const q = Q[b.quarter] || (Q[b.quarter] = {n: 0, x: 0, y: 0}); q.n++; q.x += b.x + b.w/2; q.y += b.y + b.h/2; }
     for (const [k, q] of Object.entries(Q)){ const cx = q.x/q.n, cy = q.y/q.n; let best = null, bd = 1e9; for (const c of streets){ const dd = Math.hypot(c[0] - cx, c[1] - cy); if (dd < bd){ bd = dd; best = c; } } metro.quarters[k] = {n: q.n, at: best}; }
     for (const S0 of metro.squares){ S0.cells = []; for (let y = S0.rect.y; y < S0.rect.y + S0.rect.h; y++) for (let x = S0.rect.x; x < S0.rect.x + S0.rect.w; x++){ const i = at(x, y); if (tiles[i] === T.FLOOR && !block[i]) S0.cells.push([x + .5, y + .5]); } } }
-  return {plan: metro, d, rooms, bld, objs, streets, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P,
+  return {plan: metro, d, rooms, bld, objs, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P,
     kind, market, round: roundInfo, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
     coops: objs.filter(o => o.type === 'coop').map(o => [o.x + .5, o.y + .5]), kennels: objs.filter(o => o.type === 'kennel').map(o => [o.x + .5, o.y + 1.2])};
 
@@ -343,7 +349,7 @@ export function* buildCitySteps(placeId, works){
 
     // ---------------- the square, and the main streets from the gates to it
     const RM = roundOf(P), RD = RM ? 2*(RM.R + RM.m) + (RM.odd ? 1 : 0) : 0;      // a round market: its square is the plaza's bounding square
-    const [sqw, sqh] = RM ? [RD, RD] : SQUARE[kind] || [10, 8], MW = kind === 'capital' ? 4 : stilt || village ? 2 : 3;
+    const [sqw, sqh] = RM ? [RD, RD] : SQUARE[kind] || [10, 8], MW = (STREETW[kind] || STREETW.town)[0], SW_ = (STREETW[kind] || STREETW.town)[1], LW_ = (STREETW[kind] || STREETW.town)[2];
     const ccx = kind === 'port' ? x0 + (x1 - x0)*.52 : (x0 + x1)/2, ccy = kind === 'mining' ? cy0 + (y1 - cy0)*.52 : (cy0 + y1)/2 + (kind === 'capital' || kind === 'hold' ? 3 : 0);
     const sqx = Math.round(ccx - sqw/2) + r.int(-2, 2), sqy = Math.round(ccy - sqh/2) + r.int(-1, 2);
     market = {x: sqx, y: sqy, w: sqw, h: sqh};
@@ -386,7 +392,7 @@ export function* buildCitySteps(placeId, works){
         for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const i = at(x, y); street[i] = 0; ZN[i] = 0; }
         const B = building(b.x, b.y, b.w, b.h, 'home', {low: kx > 0 && ky > 0 || band(b)}); if (!B){ for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ street[at(x, y)] = 4; ZN[at(x, y)] = 1; } continue; }
         mark(b.x, b.y, b.w, b.h, 2); B.round = true;
-        carve(b.x - 1, ky < 0 ? b.y - 1 : b.y + b.h, b.w + 2, 1, 1, null, true); carve(kx < 0 ? b.x - 1 : b.x + b.w, b.y - 1, 1, b.h + 2, 1, null, true); } }
+        carve(b.x - LW_, ky < 0 ? b.y - LW_ : b.y + b.h, b.w + 2*LW_, LW_, 1, null, true); carve(kx < 0 ? b.x - LW_ : b.x + b.w, b.y - LW_, LW_, b.h + 2*LW_, 1, null, true); } }
     if (stilt){ // the boardwalks over the fen: only where there is water, and the market platform; the road ends at the landing
       for (let i = 0; i < W*H; i++) if (street[i] && !(i % W >= x0 && i % W < x1 && ((i / W) | 0) >= cy0 && ((i / W) | 0) < y1) && fk[i] === FK.plank && (i % W < x0 - 6 || i % W >= x1 + 6 || ((i / W) | 0) < cy0 - 6)) { water(i % W, (i / W) | 0); street[i] = 0; } }
     // the gates where the main streets meet the walls: towers either side, braziers and the city's flags
@@ -400,7 +406,7 @@ export function* buildCitySteps(placeId, works){
       if (!cliff){ towers.push([ox0 - 1, oy0 - 1, 2]); towers.push(kind !== 'port' ? [ox1 - 1, oy0 - 1, 2] : [ox1 - 2, oy0 - 1, 0]); }
       // towers along the long walls, between the corners and the gates
       for (const y of [oy1 - 1].concat(cliff ? [] : [oy0 - 1])) for (let x = ox0 + 16; x < ox1 - 14; x += 22) if (Math.abs(x - sx) > 8 && Math.abs(x - nx) > 8) towers.push([x, y, 3]);
-      for (const x of [ox0 - 1].concat(kind === 'port' ? [] : [ox1 - 1])) for (let y = oy0 + 18; y < oy1 - 14; y += 22) if (Math.abs(y - wy) > 8 && Math.abs(y - ey) > 8) towers.push([x, y, 3]);
+      for (const x of [ox0 - 1].concat(kind === 'port' ? [] : [ox1 - 1])) for (let y = oy0 + 18; y < oy1 - 14; y += 22) if (Math.abs(y - wy) > 8 && Math.abs(y - ey) > 8 && !(RV && Math.abs(y + 1 - riverAt(x + 1)) < RV.w/2 + 6)) towers.push([x, y, 3]);      // (clear of the water gates' towers)
       gateAt = [sx + MW/2, Math.min(H - 2, oy1 + 3) + .5];
     } else gateAt = [sx + MW/2, kind === 'town' ? H - 2.5 : Math.min(H - 2, y1 + 3) + .5];
     if (BIG) metroFrame();
@@ -434,14 +440,16 @@ export function* buildCitySteps(placeId, works){
        mine heads. Chosen by the layout's own stream and hashes, so a place lays out the same on every visit */
     function metroFrame(){
       if (RV){ const hw = (RV.w - 1)/2; plan.river = true;
+        // which bank the old town and its market stand on, for the realm map to draw it the same (src/world/towns.js riverSide)
+        plan.riverSide = !market || market.y + market.h/2 < riverAt(Math.round(market.x + market.w/2)) ? 's' : 'n';
         // two avenues north to south over the river, west and east of the main street, from the main streets to the south wall
         const av = [[Math.round(x0 + (x1 - x0)*.2), wy + MW], [Math.round(x0 + (x1 - x0)*.8), ey + MW]];
-        for (const [bx, top] of av) carve(bx, top, 2, y1 - top, 2, null, true);
+        for (const [bx, top] of av) carve(bx, top, SW_, y1 - top, 2, null, true);
         // the embankments: a flagged quay along each bank inside the walls
-        for (let x = x0; x < x1; x++){ const yc = riverAt(x); carve(x, yc - hw - 2, 1, 2, 2, FK.flag, true); carve(x, yc + hw + 1, 1, 2, 2, FK.flag, true); }
+        for (let x = x0; x < x1; x++){ const yc = riverAt(x); carve(x, yc - hw - SW_, 1, SW_, 2, FK.flag, true); carve(x, yc + hw + 1, 1, SW_, 2, FK.flag, true); }
         // the bridges: a stone deck where a street crosses, low parapets either side on the water, statues at the main
         // bridge's ends, lamps at every bridge's corners on the quays
-        for (const [bx, bw, main] of [[sx, MW, 1], [av[0][0], 2, 0], [av[1][0], 2, 0]]){ let n = 0;
+        for (const [bx, bw, main] of [[sx, MW, 1], [av[0][0], SW_, 0], [av[1][0], SW_, 0]]){ let n = 0;
           for (let x = bx - 1; x <= bx + bw; x++){ const yc = riverAt(x), side = x < bx || x >= bx + bw;
             for (let y = yc - hw; y <= yc + hw; y++){ const i = at(x, y); if (!isRiver[i]) continue;
               if (!side){ fk[i] = FK.flag; street[i] = Math.max(street[i], 2); n++; continue; }
@@ -457,10 +465,10 @@ export function* buildCitySteps(placeId, works){
         for (let x = ix0; x <= ix1; x++) for (const y of [iy0, iy0 + 1, iy1 - 1, iy1]) wallC(x, y);
         for (let y = iy0; y <= iy1; y++) for (const x of [ix0, ix0 + 1, ix1 - 1, ix1]) wallC(x, y);
         // the boulevard round it, where its ditch was filled in, and the lane along its inside
-        carve(ix0 - 2, iy0 - 2, ix1 - ix0 + 5, 2, 2, null, true); carve(ix0 - 2, iy1 + 1, ix1 - ix0 + 5, 2, 2, null, true);
-        carve(ix0 - 2, iy0 - 2, 2, iy1 - iy0 + 5, 2, null, true); carve(ix1 + 1, iy0 - 2, 2, iy1 - iy0 + 5, 2, null, true);
-        carve(ix0 + 2, iy0 + 2, ix1 - ix0 - 3, 1, 1, null, true); carve(ix0 + 2, iy1 - 2, ix1 - ix0 - 3, 1, 1, null, true);
-        carve(ix0 + 2, iy0 + 2, 1, iy1 - iy0 - 3, 1, null, true); carve(ix1 - 2, iy0 + 2, 1, iy1 - iy0 - 3, 1, null, true);
+        const bw = SW_, lw = LW_; carve(ix0 - bw, iy0 - bw, ix1 - ix0 + 1 + 2*bw, bw, 2, null, true); carve(ix0 - bw, iy1 + 1, ix1 - ix0 + 1 + 2*bw, bw, 2, null, true);
+        carve(ix0 - bw, iy0 - bw, bw, iy1 - iy0 + 1 + 2*bw, 2, null, true); carve(ix1 + 1, iy0 - bw, bw, iy1 - iy0 + 1 + 2*bw, 2, null, true);
+        carve(ix0 + 2, iy0 + 2, ix1 - ix0 - 3, lw, 1, null, true); carve(ix0 + 2, iy1 - 1 - lw, ix1 - ix0 - 3, lw, 1, null, true);
+        carve(ix0 + 2, iy0 + 2, lw, iy1 - iy0 - 3, 1, null, true); carve(ix1 - 1 - lw, iy0 + 2, lw, iy1 - iy0 - 3, 1, null, true);
         for (const [gx, gy, dx, dy] of [[nx, iy0, 0, -1], [sx, iy1 - 1, 0, 1], [ix0, wy, -1, 0], [ix1 - 1, ey, 1, 0]]){
           if (dy) towers.push([gx - 3, gy - (dy > 0 ? 0 : 1), 1], [gx + MW, gy - (dy > 0 ? 0 : 1), 1]); else towers.push([gx - (dx < 0 ? 1 : 0), gy - 3, 1], [gx - (dx < 0 ? 1 : 0), gy + MW, 1]); }
         towers.push([ix0 - 1, iy0 - 1, 2], [ix1 - 1, iy0 - 1, 2], [ix0 - 1, iy1 - 1, 2], [ix1 - 1, iy1 - 1, 2]); }
@@ -472,10 +480,10 @@ export function* buildCitySteps(placeId, works){
       // a mining town's terraces (METRO terraces): a low retaining wall right across the town at each step, a walk along
       // its top, flights of steps through it every so often and wherever a street comes down
       for (const t of BIG.terraces || []){ const ty = Math.round(cy0 + (y1 - cy0)*t); let run = 0; plan.terraces++;
-        carve(x0, ty - 1, x1 - x0, 1, 1, FK.cobble, true);
-        for (let x = x0; x < x1; x++){ const i = at(x, ty); if (ZN[i] !== 0){ run = 0; continue; } if (run >= 13 && hashSeed('ts', P.id, x) % 3 === 0){ run = 0; carve(x, ty, 2, 1, 1, FK.stone, true); x++; continue; }
+        carve(x0, ty - LW_, x1 - x0, LW_, 1, FK.cobble, true);
+        for (let x = x0; x < x1; x++){ const i = at(x, ty); if (ZN[i] !== 0){ run = 0; continue; } if (run >= 13 && [1, 2, 3].slice(0, LW_).every(k => ZN[at(x + k, ty)] === 0) && hashSeed('ts', P.id, x) % 3 === 0){ run = 0; carve(x, ty, LW_ + 1, 1, 1, FK.stone, true); x += LW_; continue; }
           ZN[i] = 9; run++; obj(run === 1 || ZN[at(x + 1, ty)] !== 0 ? 'wall_post' : 'wall_lo', x, ty, 0); }
-        carve(x0, ty + 1, x1 - x0, 1, 1, FK.stone, true); }      // the dressed stone at the wall's foot, the terrace below
+        carve(x0, ty + 1, x1 - x0, LW_, 1, FK.stone, true); }      // the dressed stone at the wall's foot, the terrace below
     }
     /* the palace's bailey (a great city's castle): formal gardens either side of the palace, a little fountain in each
        among beds and clipped yews; and the palace square before the bailey's gate, the main street running through it */
@@ -628,7 +636,7 @@ export function* buildCitySteps(placeId, works){
       for (let x = b.x + 2; x < b.x + b.w - 2; x += 6) nearPut('f_minehead', x, b.y, 0, null, 1);
       for (let q = 0; q < 4; q++){ put('f_orecart', b.x + 1 + r.int(0, b.w - 3), b.y + 2 + r.int(0, Math.max(0, b.h - 4))); put(r.pick(['f_rubble', 'f_woodpile', 'icrate', 'f_barrels']), b.x + r.int(0, b.w - 1), b.y + r.int(1, b.h - 1)); }
       obj('cargo', b.x + b.w - 2, b.y + b.h - 2, 3); put('brazier', b.x + 1, b.y + b.h - 1); put('brazier', b.x + b.w - 2, b.y + b.h - 1);
-      carve(b.x + Math.floor(b.w/2) - 1, b.y + b.h, 2, 3, 2, null, true); }
+      carve(b.x + Math.floor(b.w/2) - 1, b.y + b.h, SW_, 3, 2, null, true); }
     // the noble houses: big plots, set back behind a court, walled gardens behind
     const MANY_ = BIG ? BIG.many : MANY[kind] || {};
     yield 'places';
@@ -678,7 +686,7 @@ export function* buildCitySteps(placeId, works){
       openRoom('shipyard', shore - 1, sy0, sl + 1, sw, 'The shipyard'); plan.shipyard = true; plan.landmarks.push('shipyard');
       // the mole: a stone breakwater out from the south end of the quays, bollards along it, the lighthouse at its head
       const my = y1 - 5, ml = 16;
-      for (let x = shore - 1; x < shore + ml; x++) for (let y = my; y < my + 2; y++){ open(x, y, FK.stone, true); street[at(x, y)] = Math.max(street[at(x, y)], 2); }
+      for (let x = shore - 1; x < shore + ml; x++) for (let y = my; y < my + SW_; y++){ open(x, y, FK.stone, true); street[at(x, y)] = Math.max(street[at(x, y)], 2); }
       for (let y = my - 1; y < my + 3; y++) for (let x = shore + ml; x < shore + ml + 4; x++){ open(x, y, FK.stone, true); street[at(x, y)] = Math.max(street[at(x, y)], 1); }
       for (let x = shore + 2; x < shore + ml; x += 4) put('f_bollard', x, my + 1);
       if (obj('lighthouse', shore + ml, my - 1, 0)){ plan.lighthouse = true; plan.landmarks.push('lighthouse'); }
@@ -702,10 +710,16 @@ export function* buildCitySteps(placeId, works){
       return out; };
     for (let pass = 0; pass < 12; pass++){ yield 'streets'; let cut = 0;
       for (const c of comps()){ if (c.w <= maxB && c.h <= maxB) continue; const vert = c.w > c.h || (c.w === c.h && r() < .5), L = vert ? c.w : c.h;
-        if (L < 2*8 + 1) continue; const wd = L > 34 ? 2 : r() < (village ? .2 : .55) ? 2 : 1, at0 = Math.round(L*r.range(.38, .62)), rank = wd === 2 ? 2 : 1;
-        const cs = new Set(c.cells);
-        if (vert){ const x = c.x + at0; for (let y = c.y; y < c.y + c.h; y++) for (let k = 0; k < wd; k++){ const i = at(x + k, y); if (cs.has(i)){ open(x + k, y, rank === 1 && !stilt ? (village ? FK.sand : FK.cobble) : lane, true); ZN[i] = 1; street[i] = rank; } } }
-        else { const y = c.y + at0; for (let x = c.x; x < c.x + c.w; x++) for (let k = 0; k < wd; k++){ const i = at(x, y + k); if (cs.has(i)){ open(x, y + k, rank === 1 && !stilt ? (village ? FK.sand : FK.cobble) : lane, true); ZN[i] = 1; street[i] = rank; } } }
+        if (L < 2*8 + 1) continue; const side = L > 34 || r() < (village ? .2 : .55), wd = side ? SW_ : LW_, rank = side ? 2 : 1;
+        const cs = new Set(c.cells), band = (x, y, dx, dy) => { let any = false; for (let k = 0; k < wd; k++) if (cs.has(at(x + k*dx, y + k*dy))) any = true; return any; };
+        // where across the block: about the middle, moved a little if the street would run narrowed beside something kept
+        const narrow = a0 => { let n = 0; for (let t = 0; t < (vert ? c.h : c.w); t++){ const x = vert ? c.x + a0 : c.x + t, y = vert ? c.y + t : c.y + a0; if (!band(x, y, vert ? 1 : 0, vert ? 0 : 1)) continue;
+          for (let k = 0; k < wd; k++){ const i = at(x + (vert ? k : 0), y + (vert ? 0 : k)); if (i < 0 || ZN[i] !== 0){ n++; break; } } } return n; };
+        let at0 = Math.round(L*r.range(.38, .62)); if (narrow(at0)){ let best = at0, bn = narrow(at0);
+          for (let dd = 1; dd <= Math.round(L*.12) && bn; dd++) for (const a0 of [at0 - dd, at0 + dd]){ const n = narrow(a0); if (n < bn){ bn = n; best = a0; } } at0 = best; }
+        // (the street keeps its whole width wherever it runs: free ground beside the block in its band is taken too, never a narrowed stretch)
+        if (vert){ const x = c.x + at0; for (let y = c.y; y < c.y + c.h; y++) if (band(x, y, 1, 0)) for (let k = 0; k < wd; k++){ const i = at(x + k, y); if (i >= 0 && ZN[i] === 0){ open(x + k, y, rank === 1 && !stilt ? (village ? FK.sand : FK.cobble) : lane, true); ZN[i] = 1; street[i] = rank; } } }
+        else { const y = c.y + at0; for (let x = c.x; x < c.x + c.w; x++) if (band(x, y, 0, 1)) for (let k = 0; k < wd; k++){ const i = at(x, y + k); if (i >= 0 && ZN[i] === 0){ open(x, y + k, rank === 1 && !stilt ? (village ? FK.sand : FK.cobble) : lane, true); ZN[i] = 1; street[i] = rank; } } }
         cut++; }
       if (!cut) break; }
     // a village: a green where the road and the lane cross, the well and an old oak on it
@@ -761,7 +775,13 @@ export function* buildCitySteps(placeId, works){
     // the square's near sides (south and east, between it and the eye) are kept low, so the square is seen
     // (and so is the ground between the square and the eye: band())
     const front = (R, Rt) => R.rank === 4 && (R.dy < 0 || R.dx < 0) || band(Rt);
-    const place = (R, p, f, d, svc, zone, yd) => { const Rt = plotRect(R, p, f, d); if (!isFree(Rt.x, Rt.y, Rt.w, Rt.h)) return null;
+    /* would a building on Rt leave a one-cell slot between it and another building (the user, 30 Oct: no cramped
+       alleys)? Houses either share a wall or stand two cells or more apart, so the gap reads as a passage or a yard */
+    const slotty = Rt => { const z = (x, y) => { const i = at(x, y); return i < 0 ? 9 : ZN[i]; }, gap = q => q === 0 || q === 3;
+      for (let x = Rt.x; x < Rt.x + Rt.w; x++){ if (gap(z(x, Rt.y - 1)) && z(x, Rt.y - 2) === 2 || gap(z(x, Rt.y + Rt.h)) && z(x, Rt.y + Rt.h + 1) === 2) return true; }
+      for (let y = Rt.y; y < Rt.y + Rt.h; y++){ if (gap(z(Rt.x - 1, y)) && z(Rt.x - 2, y) === 2 || gap(z(Rt.x + Rt.w, y)) && z(Rt.x + Rt.w + 1, y) === 2) return true; }
+      return false; };
+    const place = (R, p, f, d, svc, zone, yd) => { const Rt = plotRect(R, p, f, d); if (!isFree(Rt.x, Rt.y, Rt.w, Rt.h) || slotty(Rt)) return null;
       if (stilt) fill(Rt, FK.plank, true);
       const big = BIG ? {poor: !!QPOOR[zone] && svc === 'home', st: svc === 'home' ? QST[zone] || (zone === 'suburb' ? 1 + (hashSeed('sb', P.id, Rt.x, Rt.y) % 3 === 0 ? 1 : 0) : 0) : 0, quarter: zone,
         chim: kind === 'mining' && svc === 'forge' ? 3 : 0, grand: svc === 'guild' && !bld.some(b => b.svc === 'guild') && kind !== 'port' ? 'guildhall' : null} : null;      // (a mining town's smelters smoke from three chimneys; its first guild hall is the mining guilds' great hall)
@@ -785,7 +805,7 @@ export function* buildCitySteps(placeId, works){
       let best = null;
       rebuild();      // (the summed table of free ground: each plot tested at once, as isFree would; a great city tries thousands)
       const freeR = Rt => Rt.x >= 0 && Rt.y >= 0 && Rt.x + Rt.w <= W && Rt.y + Rt.h <= H && freeN(Rt.x, Rt.y, Rt.w, Rt.h) === Rt.w*Rt.h;
-      for (const R0 of runsS) for (const R of subRuns(R0)){ if (R.len < f) continue; for (let p = 0; p + f <= R.len; p++){ const Rt = plotRect(R, p, f, d); if (!freeR(Rt)) continue;
+      for (const R0 of runsS) for (const R of subRuns(R0)){ if (R.len < f) continue; for (let p = 0; p + f <= R.len; p++){ const Rt = plotRect(R, p, f, d); if (!freeR(Rt) || slotty(Rt)) continue;
           const cx = Rt.x + Rt.w/2, cy = Rt.y + Rt.h/2; let sc = (want.r[R.rank] || 0)*6 - (want.near ? distTo(want.near, cx, cy)*want.k : 0) + r()*3;
           if (zoneAt(cx, cy) === 'poor' && s !== 'poorhouse' && s !== 'tavern') sc -= 8; if (village) sc -= dsq(cx, cy)*.3;
           if (front(R, Rt) && /^(guild|temple|bank|library|castle|arms|barracks|manor|inn|longhouse|spa|bathhouse|store)$/.test(s)) sc -= 40;
@@ -794,10 +814,10 @@ export function* buildCitySteps(placeId, works){
     // then houses along every street front, the busiest streets first
     const all = runs().sort((a, b) => b.rank - a.rank || b.len - a.len);
     for (const R0 of all){ yield 'houses'; for (const R of subRuns(R0)){
-      let p = 0; while (p < R.len){ const cx = R.dx === 0 ? R.x + p : R.x, cy = R.dx === 0 ? R.y : R.y + p, z = zoneAt(cx, cy), Z = PLOT[z] || PLOT.mid;
+      let p = 0, end = -9; while (p < R.len){ if (p - end === 1) p++;      /* (never a one-cell slot after the last house: touching it, or two cells clear) */ if (p >= R.len) break; const cx = R.dx === 0 ? R.x + p : R.x, cy = R.dx === 0 ? R.y : R.y + p, z = zoneAt(cx, cy), Z = PLOT[z] || PLOT.mid;
         let f = r.int(Z.f[0], Z.f[1]); if (R.len - p - f < Z.f[0] && R.len - p - f > 0) f = Math.min(R.len - p, Z.f[1] + 1);
         let B = null; for (let ff = Math.min(f, R.len - p); ff >= 4 && !B; ff--) for (let d = r.int(Z.d[0], Z.d[1]); d >= 4 && !B; d--) if (place(R, p, ff, d, 'home', z, r.int(Z.y[0], Z.y[1]))) { B = ff; }
-        if (!B){ p++; continue; } p += B; if (r() < Z.gap) p += r.int(Z.gw[0], Z.gw[1]); } } }
+        if (!B){ p++; continue; } p += B; end = p; if (r() < Z.gap) p += r.int(Z.gw[0], Z.gw[1]); } } }
     yield 'houses';
     if (BIG && walled && BIG.m >= 24) suburbs();
     /* a great city's suburbs: cottages with long gardens along the roads out beyond the gatehouses, the ground before
@@ -987,7 +1007,7 @@ export function* buildCitySteps(placeId, works){
         const nm = nameFor('board'); rooms[nm.id] = {id: nm.id, name: 'Notice board', x: bx, y: by, w: 1, h: 1, service: 'board'}; bld.push({svc: 'board', id: nm.id, name: 'Notice board', x: bx - 1, y: by - 1, w: 3, h: 3, ix: bx - 1, iy: by - 1, iw: 3, ih: 3, open: true}); }
       if (has('shrine')){ const sB = bld.find(b => b.svc === 'shrine'); if (sB) for (let k = 0; k < 6; k++){ const gx = sB.x - 2 + (k % 3)*2 + (k > 2 ? sB.w : 0), gy = sB.y + sB.h + 1 + (k % 2); obj('grave', gx, gy, k); } }
       if (has('docks')){ const c = wy; for (let y = 0; y < H; y++) for (let x = W - 6; x < W; x++) water(x, y);
-        for (let x = W - 7; x < W - 1; x++) for (let t = 0; t < 2; t++){ open(x, c + t, FK.plank, true); street[at(x, c + t)] = 2; } putOn('f_boat', W - 3, c - 2); putOn('f_boat', W - 4, c + 3);
+        for (let x = W - 7; x < W - 1; x++) for (let t = 0; t < SW_; t++){ open(x, c + t, FK.plank, true); street[at(x, c + t)] = 2; } putOn('f_boat', W - 3, c - 2); putOn('f_boat', W - 4, c + 3);
         openRoom('docks', W - 6, c, 5, 2, 'The jetty');
         if (has('fishmarket')){ nearPut('f_stall_b', W - 9, c - 1, 0, null, 1); nearPut('f_stall_b', W - 9, c + 2, 0, null, 1); const nm2 = nameFor('fishmarket'); rooms[nm2.id] = {id: nm2.id, name: 'Fish stalls', x: W - 9, y: c - 1, w: 1, h: 4, service: 'fishmarket'}; bld.push({svc: 'fishmarket', id: nm2.id, name: 'Fish stalls', x: W - 10, y: c - 1, w: 2, h: 4, ix: W - 10, iy: c - 1, iw: 2, ih: 4, open: true}); } } }
 

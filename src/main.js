@@ -365,7 +365,7 @@ function frame(now){
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); } hud.tagHits = [];
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
-    realm.tick(guild, dt * Math.max(1, speed), hour); realm.draw(wg, guild, world.width, world.height, now / 1000);
+    realm.tick(guild, dt * Math.max(1, speed), hour); realm.uiK = k; realm.draw(wg, guild, world.width, world.height, now / 1000);
     { const T = trip(), pt = realm.partyWorld || placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); hud.realmPlace = pt ? regionAt(pt[0], pt[1]) : 'vellmarch'; }
     hud.realmMap = realm; hud.realmK = k;
   } else if (mode === 'scene'){                               // an event on the road, played out where it happens

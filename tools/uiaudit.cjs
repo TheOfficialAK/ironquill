@@ -35,6 +35,11 @@ const STATES = [
   ['realm', `q.hud.open({k: 'realm'}); q.realm.cam = null; await new Promise(r => setTimeout(r, 900));`],
   ['realm-zoom1', `q.realm.setZoom(1); await new Promise(r => setTimeout(r, 600));`],
   ['realm-north', `q.realm.setZoom(2); q.realm.cam = [300, 380]; q.realm.follow = false; await new Promise(r => setTimeout(r, 600));`],
+  // the great cities on the map: their names against the regions' (the user, 30 Oct: "HIGHMOOR EARTLAND")
+  ['realm-highmoor', `q.hud.open({k: 'realm'}); q.realm.setZoom(1); q.realm.cam = [2100, 1850]; q.realm.follow = false; await new Promise(r => setTimeout(r, 1800));`],
+  ['realm-highmoor2', `q.realm.setZoom(2); q.realm.cam = [2100, 1850]; q.realm.follow = false; await new Promise(r => setTimeout(r, 1200));`],
+  ['realm-saltmere', `q.realm.setZoom(1); q.realm.cam = [3650, 2250]; q.realm.follow = false; await new Promise(r => setTimeout(r, 1800));`],
+  ['realm-cinderhold', `q.realm.setZoom(1); q.realm.cam = [2300, 700]; q.realm.follow = false; await new Promise(r => setTimeout(r, 1800));`],
   ['site', `q.hud.open({k: 'site', id: 'thornfield', back: 'realm'});`],
   ['site-charted', `q.hud.open({k: 'site', id: 'sexton', back: 'realm'}); const st = q.guild.realm.sites.sexton; st.clears = 3; st.visits = 4; st.last = 2; st.grown = 2; st.quietUntil = q.guild.clock + 3000;`],
   ['site-rumour', `q.hud.open({k: 'site', id: 'catacombs', back: 'realm'}); q.guild.realm.sites.catacombs.state = 'rumour';`],

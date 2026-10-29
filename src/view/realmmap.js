@@ -18,7 +18,7 @@ import { rivalAt } from '../sim/rivals.js';
 import { rng } from '../sim/rng.js';
 import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES } from '../sim/world.js';
 import { HOUSES } from '../sim/houses.js';
-import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, riverHalf, coastLine, realmRivers } from '../world/rules.js';
+import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, riverHalf, coastLine, realmRivers, oldTownAt } from '../world/rules.js';
 import { TOWNS } from '../world/towns.js';
 import { hallStage } from '../sim/hallgrid.js';
 import { theCamp } from '../sim/camps.js';
@@ -137,7 +137,7 @@ const STYLE = {
 const HW = REALM_SCALE.house.wall, HR = REALM_SCALE.house.roof;
 const SIZE = {capital: 150, port: 120, mining: 110, hold: 82, stilt: 86, town: 58, village: 34};
 /* a great city (view/citymap.js METRO, src/world/towns.js size): drawn bigger on the map, as it is bigger to walk into */
-const BIGR = {capital: 215, port: 160, mining: 148};
+const BIGR = REALM_SCALE.city;
 const segDist = (x, y, x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - x1)*dx + (y - y1)*dy)/l2)); return Math.hypot(x - x1 - t*dx, y - y1 - t*dy); };
 const RD = REALM_SCALE.road.half;      // a road's half width (the realism engine's, 30 Oct: a cart and a coach fit it)
 function layoutPlaces(seed, biome, keep = []){
@@ -173,6 +173,11 @@ function layoutPlaces(seed, biome, keep = []){
     const dry = (x, y, w, d) => { for (let qx = x; qx <= x + w; qx += w/3) for (let qy = y; qy <= y + d; qy += d/3) if (biome(qx, qy) === 'water') return false;
       for (const f of foot) if (x < f[0] + f[2] && f[0] < x + w && y < f[1] + f[3] && f[1] < y + d) return false; return true; };
     const spot = (x, y, w, d) => { const ox = x + w/2 - cx, oy = y + d/2 - cy; for (let k = 0; k < 12; k++){ const a = k*Math.PI/6*(k % 2 ? 1 : -1)*Math.ceil(k/2)/k || 0, ca = Math.cos(a), sa = Math.sin(a), nx = cx + ox*ca - oy*sa - w/2, ny = cy + ox*sa + oy*ca - d/2; if (dry(nx, ny, w, d)) return [nx, ny]; } return [x, y]; };
+    /* the bank the old town stands on: a great city with a river through it (src/world/towns.js river, riverSide) keeps its
+       old town and market on the same bank on the map as in the city you walk into (oldTownAt, src/world/rules.js) */
+    const oldC = MET && MET.river ? oldTownAt(cx, cy, R, pl.kind === 'capital' ? R*.34 + 4 : sq*1.1 + 2, sq*1.1, MET.riverSide,
+      RIVERS.flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], riverW(rv, i)])), (x, y) => { const b = biome(x, y); return b === 'water' || b === 'sea'; }) : null;      // the round market, and in Highmoor the ring of its wall about it
+    out.oldTown = out.oldTown || {}; if (oldC) out.oldTown[pl.id] = oldC.slice();
     let made = 0;
     if (pl.kind === 'capital' && MET) capitalPlan();
     else if (pl.kind === 'capital'){
@@ -195,7 +200,7 @@ function layoutPlaces(seed, biome, keep = []){
     function capitalPlan(){
       // (the ring stands round the round market, which keeps to dry ground: found as the market finds it below)
       const pr = sq*1.1, dryC = (x, y) => { for (let k = 0; k <= 12; k++){ const a = k/12*Math.PI*2, rr = k === 12 ? 0 : pr + 2; const b = biome(x + Math.cos(a)*rr, y + Math.sin(a)*rr); if (b === 'water' || b === 'sea') return false; } return true; };
-      let oc = [cx, cy]; for (let k = 0; k < 64; k++){ const a = k*2.39996, rr = k ? 4 + Math.sqrt(k)*4.5 : 0, x = cx + Math.cos(a)*rr, y = cy + Math.sin(a)*rr; if (dryC(x, y)){ oc = [x, y]; break; } }
+      let oc = oldC || [cx, cy]; if (!oldC) for (let k = 0; k < 64; k++){ const a = k*2.39996, rr = k ? 4 + Math.sqrt(k)*4.5 : 0, x = cx + Math.cos(a)*rr, y = cy + Math.sin(a)*rr; if (dryC(x, y)){ oc = [x, y]; break; } }
       const ir = R*.34, n = 10, vs = []; for (let i = 0; i < n; i++){ const a = (i + .5)/n*Math.PI*2; vs.push([oc[0] + Math.cos(a)*ir, oc[1] + Math.sin(a)*ir]); }
       for (let i = 0; i < n; i++){ const [x1, y1] = vs[i], [x2, y2] = vs[(i + 1) % n], gate = dirs.some(([dx, dy]) => { const c2 = cx + dx*R*1.1, d2 = cy + dy*R*1.1, den = (c2 - cx)*(y2 - y1) - (d2 - cy)*(x2 - x1); if (!den) return false;
           const t = ((x1 - cx)*(y2 - y1) - (y1 - cy)*(x2 - x1))/den, u = ((x1 - cx)*(d2 - cy) - (y1 - cy)*(c2 - cx))/den; return t >= 0 && t <= 1 && u >= -.05 && u <= 1.05; });      // a main street passes through it: its gate
@@ -249,7 +254,7 @@ function layoutPlaces(seed, biome, keep = []){
     // ground (clear of the river through Highmoor): flags in rings with its kerb, the fountain in the middle, the stalls
     // in a ring round it, each turned in
     if (TS && TS.round){ const pr = sq*1.1, dryC = (x, y) => { for (let k = 0; k <= 12; k++){ const a = k/12*Math.PI*2, rr = k === 12 ? 0 : pr + 2; const b = biome(x + Math.cos(a)*rr, y + Math.sin(a)*rr); if (b === 'water' || b === 'sea') return false; } return true; };
-      let at = null; for (let k = 0; k < 64 && !at; k++){ const a = k*2.39996, rr = k ? 4 + Math.sqrt(k)*4.5 : 0, x = cx + Math.cos(a)*rr, y = cy + Math.sin(a)*rr; if (dryC(x, y)) at = [x, y]; }
+      let at = oldC; for (let k = 0; k < 64 && !at; k++){ const a = k*2.39996, rr = k ? 4 + Math.sqrt(k)*4.5 : 0, x = cx + Math.cos(a)*rr, y = cy + Math.sin(a)*rr; if (dryC(x, y)) at = [x, y]; }
       if (at){ const [px, py] = at; out.pave.push({k: 'plaza', circ: [px, py, pr]}); foot.push([px - pr, py - pr, pr*2, pr*2]);
         const ce = TS.centre || 'fountain'; out.structs.push({x: px + 2, y: py + 2, s: /fountain/.test(ce) ? A.fountain(ce === 'fountain_grand') : A.marketCross(), d: px + py + 4});
         const n = Math.max(4, Math.round(pr/4)); for (let k = 0; k < n; k++){ const a = (k + .5)/n*Math.PI*2, sx = px + Math.cos(a)*pr*.7, sy = py + Math.sin(a)*pr*.7; out.structs.push({x: sx, y: sy, s: A.stall(k), d: sx + sy}); }
@@ -925,9 +930,19 @@ export class RealmMap {
       if (party) glow(c, this.partyPos[0], this.partyPos[1] - 6, 14, '255,170,80', .45); }
     // the lanterns and torches carried on the roads, and the camp fire, shine through the dark
     if (lit && lamps.length){ c.save(); c.globalCompositeOperation = 'lighter'; for (const [lx, ly, kind] of lamps){ const gs = A.glowSprite(kind === 2 ? 16 : kind ? 9 : 7, kind ? '255,150,60' : '255,200,110'); c.globalAlpha = night ? (kind ? .55 : .5) : .25; c.drawImage(gs.c, Math.round(lx - gs.ax), Math.round(ly - gs.ay)); } c.restore(); }
-    // the regions' names over the land
-    for (const [id, Rg] of Object.entries(REGIONS)){ const [x, y] = S(Rg.at[0], Rg.at[1]); if (x < -120 || x > vw + 120 || y < -40 || y > vh + 40) continue; const lc = this.rl[id] || (this.rl[id] = regionLabel(Rg.name.toUpperCase()));
-      c.globalAlpha = .75; c.drawImage(lc, Math.round(x - lc.width), Math.round(y - lc.height), lc.width*2, lc.height*2); c.globalAlpha = 1; }
+    /* the regions' names over the land, kept clear of the names of the places, sites and parties drawn over the map (the
+       user, 30 Oct: "HIGHMOOR EARTLAND"): each tried where it belongs, then a little above or below, aside, or left out */
+    { const uk = (this.uiK || 1)*z, taken = [];      // (uk: map pixels to the screen's, where the names are written)
+      for (const l of this.labels){ if (l.bubble) continue; const tw = (Math.max(textWidth(l.text), l.unit || l.town ? 0 : textWidth('VIII · 100')) + 8)/uk;
+        taken.push(l.unit ? [l.x - tw/2, l.y - 12/uk, tw, 10/uk] : [l.x - tw/2, l.y, tw, (l.town ? 10 : 21)/uk]); }
+      const clash = (bx, by, bw, bh) => taken.some(([qx, qy, qw, qh]) => bx < qx + qw + 3 && qx < bx + bw + 3 && by < qy + qh + 3 && qy < by + bh + 3);
+      this.regionText = [];      // (where each region's name was written, in the screen's pixels: the HUD hands them to the UI audit)
+      for (const [id, Rg] of Object.entries(REGIONS)){ const [x, y] = S(Rg.at[0], Rg.at[1]); if (x < -120 || x > vw + 120 || y < -40 || y > vh + 40) continue; const lc = this.rl[id] || (this.rl[id] = regionLabel(Rg.name.toUpperCase()));
+        const w2 = lc.width*2, h2 = lc.height*2; let at = null;
+        for (const [dx, dy] of [[0, 0], [0, -16], [0, 16], [0, -32], [0, 32], [-48, 0], [48, 0], [-48, -24], [48, 24], [0, -48], [0, 48]]){ const bx = Math.round(x - lc.width + dx), by = Math.round(y - lc.height + dy); if (!clash(bx + 2, by + 2, w2 - 4, h2 - 2)){ at = [bx, by]; break; } }
+        if (!at) continue; taken.push([at[0], at[1], w2, h2]);
+        c.globalAlpha = .75; c.drawImage(lc, at[0], at[1], w2, h2); c.globalAlpha = 1;
+        if (at[0] + w2 > 0 && at[0] < vw && at[1] + h2 > 0 && at[1] < vh) this.regionText.push({str: Rg.name.toUpperCase(), x: Math.round((at[0] + 4)*uk), y: Math.round((at[1] + 4)*uk), w: Math.round((w2 - 8)*uk), h: Math.round(14*uk), c: Math.round(VW*(this.uiK || 1)), region: true}); } }
     // clouds over everything
     for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; c.globalAlpha = cl.a; c.drawImage(cl.img, x - cl.w/2, y - cl.h/2 - 60); c.globalAlpha = 1; }
     // weather over everything

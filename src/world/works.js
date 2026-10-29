@@ -61,12 +61,16 @@ export function placeWork(api, w, o){
   for (const p of api.props) if (!clearable(p.type)) keepOut.add(at(Math.floor(p.x), Math.floor(p.y)));
   const sq = api.market || {x: W/2 - 4, y: H/2 - 4, w: 8, h: 8}, SQ = [sq.x + sq.w/2, sq.y + sq.h/2];
   const okCell = (x, y, inSquare) => { const i = at(x, y); if (i < 0 || tiles[i] !== 1 || !sky[i] || inBld[i] || keepOut.has(i) || api.noWork && api.noWork[i]) return false; if (inSquare) return true; return !street[i]; };
+  const bAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && inBld[i]; }, gapAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && tiles[i] === 1 && !inBld[i]; };
+  const slot = (x, y, w, h) => { for (let k = 0; k < w; k++) if (gapAt(x + k, y - 1) && bAt(x + k, y - 2) || gapAt(x + k, y + h) && bAt(x + k, y + h + 1)) return true;
+    for (let k = 0; k < h; k++) if (gapAt(x - 1, y + k) && bAt(x - 2, y + k) || gapAt(x + w, y + k) && bAt(x + w + 1, y + k)) return true; return false; };
   let best = null;
   // a square's work in a place with no square (or no room left in it) stands on open ground near the town's heart
   for (const pass of K.where === 'square' || K.where === 'green' ? [1, 0] : [0]){ if (best) break;
   for (let y = 1; y + my < H - 1; y++) for (let x = 1; x + mx < W - 1; x++){
     const inSq = pass === 1; if (inSq && !(api.market && x >= sq.x + 1 && y >= sq.y + 1 && x + mx <= sq.x + sq.w - 1 && y + my <= sq.y + sq.h - 1)) continue;
     let ok = true; for (let yy = y; yy < y + my && ok; yy++) for (let xx = x; xx < x + mx && ok; xx++) if (!okCell(xx, yy, inSq)) ok = false; if (!ok) continue;
+    if (K.use && slot(x, y, mx, my)) continue;      // (a new building shares a wall or stands two cells clear: never a one-cell slot)
     const cx = x + mx/2, cy = y + my/2, dSq = Math.hypot(cx - SQ[0], cy - SQ[1]);
     if (inSq && dSq < 2.5) continue;      // the middle of the square is its centrepiece's
     let front = 0; if (K.where === 'street') for (let k = 0; k < fw; k++){ if (street[at(x + k, y + fh)] >= 1) front++; if (street[at(x + k, y - 1)] >= 1) front++; }

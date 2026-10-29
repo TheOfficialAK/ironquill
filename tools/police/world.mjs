@@ -39,7 +39,7 @@ async function samples(quick){
   const P = await imp('src/world/place.js'); P.LEDGERS.on = true; P.LEDGERS.list.length = 0;
   const SC = await imp('src/sim/scene.js'), DG = await imp('src/sim/dungeon.js'), HG = await imp('src/sim/hallgrid.js'), HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js');
   const CM = await imp('src/view/citymap.js'), W = await imp('src/sim/world.js'), R = await imp('src/world/rules.js');
-  const out = [];
+  const out = []; STREETW_ = CM.STREETW;
   const MAPS = ['road', 'woods', 'camp', 'ford', 'bridge', 'shrine', 'crossroads', 'ruin', 'pass', 'fen', 'farm', 'battle', 'barn', 'base'];      // base: a forward camp (iq-m5-035)
   const LANDS = [{terrain: 'farm', region: 'vellmarch'}, {terrain: 'farm', region: 'heartland'}, {terrain: 'hills', region: 'heartland'}, {terrain: 'marsh', region: 'gloamfen'}, {terrain: 'ash', region: 'cinder'}, {terrain: 'peaks', region: 'frostspine'}];
   for (const m of MAPS) for (const [li, land] of LANDS.entries()) for (let s = 1; s <= (quick ? 1 : 3); s++){ const d = SC.buildArea(s*7919 + li, m, land);
@@ -59,7 +59,7 @@ async function samples(quick){
   for (const p of extra) W.PLACES.push(p);
   try { for (const p of places.concat(quick ? extra.slice(0, 1) : extra)){ const L = CM.buildCity(p.id), kind = p.kind;
       const terrain = kind === 'hold' ? 'peaks' : kind === 'mining' ? 'ash' : kind === 'stilt' ? 'stilt' : 'farm';
-      out.push({view: 'city', key: `${p.name} (${p.kind})`, d: L.d, objs: L.objs, bld: L.bld, place: p, country: R.countryOf(p.region, terrain), ledger: P.LEDGERS.list.filter(q => q.view === 'city').pop(), L}); } }
+      out.push({view: 'city', key: `${p.name} (${p.kind})`, d: L.d, objs: L.objs, bld: L.bld, place: p, country: R.countryOf(p.region, terrain), ledger: P.LEDGERS.list.filter(q => q.view === 'city').pop(), L, CM_STREETW: CM.STREETW}); } }
   finally { for (const p of extra){ const i = W.PLACES.indexOf(p); if (i >= 0) W.PLACES.splice(i, 1); } }
   return out; }
 
@@ -134,6 +134,7 @@ function check(S, C, out, seen){
   facing(S, C, say);
   if (view === 'city' && S.L && S.L.round) roundMarket(S, C, say);
   if (view === 'city' && S.L && S.L.plan) metroPlan(S, C, say);
+  if (view === 'city' && S.L && S.L.street && !S.place.dyn) streetWidths(S, say);
   const deco = new Map(); for (const q of d.deco || []) deco.set(q.c + ',' + q.r + q.face, q.type);
   for (const q of d.deco || []){ if (q.type === 'itorch') continue; const nb = q.face === 'L' ? (q.c + 1) + ',' + q.r + q.face : q.c + ',' + (q.r + 1) + q.face; if (deco.get(nb) === q.type) say('warn', `the wall piece ${q.type} is hung twice running at ${q.c},${q.r}.`); }
   return {things, open}; }
@@ -192,6 +193,26 @@ function metroPlan(S, C, say){
   for (const k of METRO_WANTS[S.place.kind] || []) if (!(M.landmarks || []).includes(k)) say('error', `its ${k} was not built.`, 'view/citymap.js METRO');
   if (S.place.kind === 'mining' && !M.terraces) say('error', 'its terraces were not laid.', 'view/citymap.js METRO metroFrame');
   if (M.river && !M.bridges) say('error', 'its river has no bridge.', 'view/citymap.js METRO metroFrame'); }
+/* street widths by rank (the user, 30 Oct: "for cities the walkways can be larger, not cramped and small alleyways;
+   barely makes sense if you think about it"), in every lasting place: each street cell's open width (the run of open
+   ground across it, between buildings, walls and water, taken the narrower way) at least the place's width for its rank
+   (view/citymap.js STREETW: main, side, lane; never under two cells); and no one-cell slot left between two buildings,
+   which reads as neither a passage nor a yard */
+let STREETW_ = null;      // (view/citymap.js STREETW, read with the samples)
+function streetWidths(S, say){
+  const d = S.d, W = d.W, H = d.H, L = S.L, st = L.street, need = (S.CM_STREETW || STREETW_ || {})[S.place.kind];
+  const SW = need || [4, 3, 2], want = {3: SW[0], 2: SW[1], 1: Math.max(2, SW[2])}, NAME = {3: 'main street', 2: 'side street', 1: 'lane'};
+  const inB = new Uint8Array(W*H); for (const b of L.bld) if (!b.open) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) inB[y*W + x] = 1;
+  const open = i => d.tiles[i] === 1 && !inB[i], hr = new Uint16Array(W*H), vr = new Uint16Array(W*H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W;){ if (!open(y*W + x)){ x++; continue; } let e = x; while (e < W && open(y*W + e)) e++; for (let k = x; k < e; k++) hr[y*W + k] = e - x; x = e; }
+  for (let x = 0; x < W; x++) for (let y = 0; y < H;){ if (!open(y*W + x)){ y++; continue; } let e = y; while (e < H && open(e*W + x)) e++; for (let k = y; k < e; k++) vr[k*W + x] = e - y; y = e; }
+  const bad = {1: [], 2: [], 3: []}, slots = [];
+  for (let i = 0; i < W*H; i++){ if (!open(i)) continue; const r = st[i], x = i % W, y = (i / W) | 0, w = Math.min(hr[i], vr[i]);
+    if (r >= 1 && r <= 3 && w < want[r]) bad[r].push(`${x},${y} (${w})`);
+    if (hr[i] === 1 && vr[i] >= 2 && x > 0 && x < W - 1 && inB[i - 1] && inB[i + 1] || vr[i] === 1 && hr[i] >= 2 && y > 0 && y < H - 1 && inB[i - W] && inB[i + W]) slots.push(`${x},${y}`); }
+  for (const r of [3, 2, 1]) if (bad[r].length) say('error', `${bad[r].length} cells of its ${NAME[r]}s are narrower than ${want[r]} cells (${bad[r].slice(0, 4).join(', ')}).`, 'view/citymap.js STREETW: carve the street at its full width, or keep buildings back from it');
+  if (slots.length) say('error', `${slots.length} cells of one-cell slots between buildings (${slots.slice(0, 4).join(', ')}): houses share a wall or stand two cells or more apart.`, 'view/citymap.js slotty');
+  return {bad: bad[1].length + bad[2].length + bad[3].length, slots: slots.length}; }
 /* a round market (view/citymap.js ROUND, the user, 30 Oct: "yes build the round market too"): its centrepiece stands in
    the middle and is in scale with the plaza; every stall, booth and cart on the ring faces the middle; the four streets'
    way in is clear from the rim to the centrepiece; the pieces stand a walk apart, each with room behind its counter for
@@ -226,6 +247,7 @@ function roundMarket(S, C, say){
 
 export async function layouts({quick} = {}){
   const out = [], C = await imp('src/world/catalogue.js'), S = await samples(quick), seen = new Set(), stats = {};
+  const CM_CACHE = id => { const s = S.find(q => q.view === 'city' && q.place.id === id); return s ? s.L : null; };
   for (const s of S){ const before = out.length; let r; try { r = check(s, C, out, seen); } catch (e){ out.push(F('error', 'police', `World check on ${s.key} failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); continue; }
     (stats[s.view] = stats[s.view] || {n: 0, things: 0, open: 0, bad: 0}); stats[s.view].n++; stats[s.view].things += r.things; stats[s.view].open += r.open; if (out.length > before) stats[s.view].bad++; }
   const PLURAL = {city: 'towns', scene: 'road scenes', dungeon: 'dungeon floors', hall: 'halls'};
@@ -233,6 +255,29 @@ export async function layouts({quick} = {}){
     out.push(F('info', 'world', `${s.key}: a great city ${s.d.W} cells across, ${n} buildings in its quarters (${Object.entries(M.quarters).map(([k, q]) => `${k} ${q.n}`).join(', ')}); squares: ${['market'].concat(M.squares.map(q => q.name)).join(', ')}; landmarks: ${M.landmarks.join(', ') || 'none'}${M.river ? `; its river under ${M.bridges} bridges` : ''}${M.suburbs ? `; ${M.suburbs} suburban houses` : ''}${M.terraces ? `; ${M.terraces} terraces` : ''}.`, 'view/citymap.js METRO')); }
   for (const s of S.filter(q => q.view === 'city' && q.L.round)){ const RL = s.L.round; out.push(F('info', 'world', `${s.key}: a round market ${RL.R*2} cells across round its ${RL.centre ? RL.centre.type : 'middle'}${RL.cross ? ' and market cross' : ''}, ${(s.objs || []).filter(o => o.ring).length} stalls, booths and carts on its ring facing in, ${RL.lamps} lamps round the rim.`, 'view/citymap.js ROUND')); }
   out.push(F('info', 'world', `Checked ${Object.entries(stats).map(([v, q]) => `${q.n} ${PLURAL[v] || v} (${(q.things/q.open*100).toFixed(0)}% of the ground taken)`).join(', ')}.`, 'tools/police/world.mjs'));
+  // street widths in the lasting places the quick sample leaves out, and the widths chosen
+  try { const CM = await imp('src/view/citymap.js'), W = await imp('src/sim/world.js'), done = new Set(S.filter(q => q.view === 'city').map(q => q.place.id));
+    for (const p of W.PLACES.filter(q => !q.dyn && !done.has(q.id))){ const L = CM.buildCity(p.id), key = `${p.name} (${p.kind})`;
+      streetWidths({d: L.d, L, place: p, CM_STREETW: CM.STREETW}, (sev, text, fix) => out.push(F(sev, 'world', `${key}: ${text}`, 'view/citymap.js', fix))); }
+    out.push(F('info', 'world', `Street widths in cells (main, side, lane): ${Object.entries(CM.STREETW).map(([k, w]) => `${k} ${w.join('/')}`).join(', ')}; checked in all ${W.PLACES.filter(q => !q.dyn).length} lasting places.`, 'view/citymap.js STREETW')); }
+  catch (e){ out.push(F('error', 'police', `The street-width check failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); }
+  // a great city's river runs on the same side of its old town on the realm map as in the town (the user, 30 Oct: the
+  // town you walk into is the town you saw on the map): the map's old town (src/world/rules.js oldTownAt, as
+  // view/realmmap.js finds it) stands on the bank the town's layout has (towns.js riverSide), the river past its ring
+  try { const { TOWNS } = await imp('src/world/towns.js'), R = await imp('src/world/rules.js'), W = await imp('src/sim/world.js'), RL = await imp('src/sim/realm.js');
+    const rivers = R.realmRivers(W.RIVERS, R.coastLine(W.COAST), RL.MAP_H), segs = rivers.flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], R.riverHalf(rv.name, i, rv.pts.length)]));
+    const sd = (x, y, q) => { const dx = q[2] - q[0], dy = q[3] - q[1], l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - q[0])*dx + (y - q[1])*dy)/l2)); return [Math.hypot(x - q[0] - t*dx, y - q[1] - t*dy), q[1] + t*dy]; };
+    const wet = (x, y) => segs.some(q => sd(x, y, q)[0] < q[4] + 3) || W.LAKES.some(([lx, ly, rx, ry]) => ((x - lx)/rx)**2 + ((y - ly)/ry)**2 < 1);
+    for (const P of W.PLACES.filter(q => !q.dyn && TOWNS[q.id] && TOWNS[q.id].river)){ const T = TOWNS[P.id], [cx, cy] = RL.NODES[P.node], Rr = R.REALM_SCALE.city[P.kind], ring = P.kind === 'capital' ? Rr*.34 + 4 : (P.kind === 'capital' ? 22 : 15)*1.1 + 2;
+      const L = CM_CACHE(P.id) || (await imp('src/view/citymap.js')).buildCity(P.id), side = L.plan && L.plan.riverSide;
+      if (side !== T.riverSide){ out.push(F('error', 'world', `${P.name}: the town has its river on the ${side === 's' ? 'south' : 'north'} of the old town but src/world/towns.js says ${T.riverSide || 'nothing'}.`, 'src/world/towns.js', 'Run node tools/townsummary.mjs.')); continue; }
+      const at = R.oldTownAt(cx, cy, Rr, ring, (P.kind === 'capital' ? 22 : 15)*1.1, T.riverSide, segs, wet);
+      if (!at){ out.push(F('error', 'world', `${P.name}: the realm map finds no spot for its old town on the ${side === 's' ? 'north' : 'south'} bank, so it would stand across the river from where the town has it.`, 'src/world/rules.js oldTownAt')); continue; }
+      let best = null; for (const q of segs){ const [dd, ry] = sd(at[0], at[1], q); if (!best || dd < best[0]) best = [dd, ry, q[4]]; }
+      const south = best[1] > at[1]; if (south !== (side === 's')) out.push(F('error', 'world', `${P.name}: on the realm map the river runs ${south ? 'south' : 'north'} of the old town, in the town ${side === 's' ? 'south' : 'north'}.`, 'view/realmmap.js oldTownAt'));
+      else if (best[0] - best[2] < ring*.7) out.push(F('error', 'world', `${P.name}: on the realm map the river runs through the old town's ring (${(best[0] - best[2]).toFixed(0)} from its middle).`, 'view/realmmap.js oldTownAt'));
+      else out.push(F('info', 'world', `${P.name}: the river runs ${south ? 'south' : 'north'} of the old town on the realm map, as in the town (${best[0].toFixed(0)} from its middle).`, 'view/realmmap.js oldTownAt')); } }
+  catch (e){ out.push(F('error', 'police', `The river-side check failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); }
   // the map matches the towns (iq-m5-034): the realm map draws each lasting place from src/world/towns.js, which must
   // still agree with the town's own layout; every district the world names has a place in the town
   try { const { TOWNS } = await imp('src/world/towns.js'), R = await imp('src/world/rules.js');

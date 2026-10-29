@@ -124,7 +124,7 @@ export function layoutSummary(L){
     roofs: count(closed.map(b => b.spec.roofMat)), walling: count(closed.map(b => b.spec.wall)), ...(L.round ? {round: L.round.R} : {}),      // round: a round market's radius (view/citymap.js ROUND)
     // a great city's plan (view/citymap.js METRO): its quarters, the river and its bridges, the old town's wall, the park's
     // lake, the harbour's lighthouse and shipyard, the terraces, the suburbs and gatehouses, its landmarks; and its size
-    ...(L.plan ? {size: L.d.W, quarters: Object.keys(L.plan.quarters).sort(), river: L.plan.river, bridges: L.plan.bridges, inner: L.plan.inner, lake: L.plan.lake, lighthouse: L.plan.lighthouse, shipyard: L.plan.shipyard,
+    ...(L.plan ? {size: L.d.W, quarters: Object.keys(L.plan.quarters).sort(), river: L.plan.river, ...(L.plan.river ? {riverSide: L.plan.riverSide} : {}), bridges: L.plan.bridges, inner: L.plan.inner, lake: L.plan.lake, lighthouse: L.plan.lighthouse, shipyard: L.plan.shipyard,
       terraces: L.plan.terraces, suburbs: L.plan.suburbs, gatehouses: L.plan.gatehouses, squares: L.plan.squares.map(q => q.name), landmarks: L.plan.landmarks.slice()} : {})}; }
 
 /* ------------------------------------------------------------------ condition repair (phase 4, for the Treasury's rebuilding) */
@@ -214,6 +214,7 @@ export const REALM_SCALE = {
   road: {half: 3},                                                     // a road's half width (6 wide: two carts can pass)
   river: {'the Grey': [4, 7], 'the Sallow': [4.5, 10], other: [4, 6.5]},   // half widths at the source and at the mouth
   ferryAt: 7,                                                          // where a river is broader (half width) a road crosses by ferry
+  city: {capital: 215, port: 160, mining: 148},                        // a great city's radius on the map (view/citymap.js METRO): drawn bigger, as it is bigger to walk into
   bridge: {deck: 6},                                                   // a bridge's deck, kerb to kerb
   person: {h: 9, w: 4},                                                // the figures (screen pixels)
   horse: {h: 12, len: 9},
@@ -248,6 +249,20 @@ export const riverHalf = (name, i, n) => { const [w0, w1] = REALM_SCALE.river[na
 /* the coast's line on the map (its x at a y), and the rivers as the map draws them: each from the world's course, one
    that ends short of the sea run on into it, with its widths (view/realmmap.js and the policing share these) */
 export const coastLine = COAST => y => { for (let i = 1; i < COAST.length; i++){ const [x1, y1] = COAST[i - 1], [x2, y2] = COAST[i]; if (y <= y2 || i === COAST.length - 1){ const t = Math.max(0, Math.min(1, (y - y1)/(y2 - y1))); return x1 + (x2 - x1)*t; } } return COAST[0][0]; };
+/* the old town's middle on the realm map for a great city with a river through it (the user's note, 30 Oct: the town you
+   walk into is the town you saw on the map): on the bank the city itself has (towns.js riverSide, 's' when the river runs
+   south of the old town), the whole ring about it (radius ring) clear of the river, the plaza (radius plaza) on dry
+   ground. segs: the rivers' segments near the place as [x1, y1, x2, y2, half width]; wet(x, y): water on the map.
+   Searched outwards from the place's node on a spiral; null when no such spot is near */
+export const oldTownAt = (cx, cy, R, ring, plaza, side, segs, wet) => {
+  const south = (side || 's') === 's', dist = (x, y, q) => { const dx = q[2] - q[0], dy = q[3] - q[1], l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - q[0])*dx + (y - q[1])*dy)/l2)); return Math.hypot(x - q[0] - t*dx, y - q[1] - t*dy); };
+  const near = segs.filter(q => dist(cx, cy, q) < R*1.5); if (!near.length) return null;
+  const ys = x => near.filter(q => (x - q[0])*(x - q[2]) <= 0 && q[0] !== q[2]).map(q => [q[1] + (q[3] - q[1])*(x - q[0])/(q[2] - q[0]), q[4]]);
+  const onBank = (x, y) => { let seen = false; for (let k = 0; k < 16; k++){ const a = k/16*Math.PI*2, px = x + Math.cos(a)*ring, py = y + Math.sin(a)*ring;
+      for (const [ry, w] of ys(px)){ if (Math.abs(ry - y) > R*1.2) continue; if ((south ? ry - py : py - ry) < w + 3) return false; seen = true; } } return seen; };
+  const dry = (x, y) => { for (let j = 0; j <= 8; j++){ const rr = j < 8 ? plaza + 2 : 0; if (wet(x + Math.cos(j/8*Math.PI*2)*rr, y + Math.sin(j/8*Math.PI*2)*rr)) return false; } return true; };
+  for (let k = 0; k < 900; k++){ const a = k*2.39996, d = k ? 4 + Math.sqrt(k)*4.5 : 0, x = cx + Math.cos(a)*d, y = cy + Math.sin(a)*d; if (onBank(x, y) && dry(x, y)) return [x, y]; }
+  return null; };
 export const realmRivers = (rivers, coastAt, mapH) => rivers.map(rv => { const [w0, w1] = REALM_SCALE.river[rv.name] || REALM_SCALE.river.other, pts = rv.pts.map(p => p.slice()), [lx, ly] = pts[pts.length - 1];
   if (ly < mapH - 4 && lx > coastAt(ly) - 400 && lx < coastAt(ly) + 40) pts.push([coastAt(ly + 10) + 70, ly + 10]);
   return {name: rv.name, landings: rv.landings, pts, w0, w1, w: w1}; });
