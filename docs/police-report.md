@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-038`, 2026-10-29 10:03 UTC, 300 s. Layers: static, data, sim, live, world, advise, tools.
+Build `iq-m5-039`, 2026-10-29 11:09 UTC, 338 s. Layers: static, data, sim, live, world, advise, tools.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 15 notes · 7 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 17 notes · 7 proposals (what to build or change next).
 
 ## Notes
 
@@ -14,11 +14,15 @@ Build `iq-m5-038`, 2026-10-29 10:03 UTC, 300 s. Layers: static, data, sim, live,
   _where:_ contract at Miller's Barrow (grade 1), party: founders
 - **long road** · rank E on day 18 (0 real days), lv20 on day 131 (3 real days), rank D on day 151 (3 real days), rank C on day 392 (8 real days), lv40 on day 488 (10 real days), rank B on day 834 (17 real days), lv60 on day 1139 (23 real days); at day 1500: rank B, renown 146,331, top level 64, gold 304,115.  
   _where:_ seed 4100, 1500 days, no player input
+- **world** · Highmoor (capital): a round market 18 cells across round its fountain_grand, 12 stalls, booths and carts on its ring facing in, 8 lamps round the rim.  
+  _where:_ view/citymap.js ROUND
+- **world** · Saltmere (port): a round market 16 cells across round its fountain and market cross, 10 stalls, booths and carts on its ring facing in, 8 lamps round the rim.  
+  _where:_ view/citymap.js ROUND
 - **world** · Checked 252 road scenes (11% of the ground taken), 36 dungeon floors (9% of the ground taken), 18 halls (12% of the ground taken), 15 towns (22% of the ground taken).  
   _where:_ tools/police/world.mjs
 - **world** · Greywater (town): a Cult raid burns 7 buildings and 5 stalls, carts and sheds about its square.  
   _where:_ view/citymap.js
-- **world** · Highmoor (capital): a Cult raid burns 10 buildings and 25 stalls, carts and sheds about its square.  
+- **world** · Highmoor (capital): a Cult raid burns 7 buildings and 17 stalls, carts and sheds about its square.  
   _where:_ view/citymap.js
 - **world** · Reedmarsh: no room for a watchtower (the Treasury should not offer it there).  
   _where:_ src/world/works.js
@@ -57,6 +61,6 @@ Build `iq-m5-038`, 2026-10-29 10:03 UTC, 300 s. Layers: static, data, sim, live,
 - **scenes** · 8 road events stay a line in the feed: bridge, ashsquall, shoe, herbs, fog, frost, shadow, pass.  
   _where:_ src/sim/scene.js  
   _fix:_ Small finds and weather can stay text; anything with a person in it should be a scene.
-- **world** · 14 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, shrine, lamp, booth, sacks, crate, washline, bollard, orecart, dovecote, longtable, scaffold, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
+- **world** · 10 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, shrine, lamp, washline, bollard, orecart, longtable, scaffold, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
   _where:_ src/world/catalogue.js
 
