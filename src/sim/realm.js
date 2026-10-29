@@ -155,15 +155,29 @@ export const siteById = id => SITES.find(s => s.id === id);
 const ENT_NAMES = {farm: ['North mouth', 'The old well', 'Collapsed cellar', 'Ploughed-in door', 'Shepherd\'s stair', 'Root tunnel'], wood: ['Root tunnel', 'Hollow trunk', 'Moss stair', 'Woodcutter\'s pit', 'Badger run', 'Fallen chapel'],
   marsh: ['Flooded stair', 'Sunken door', 'Reed tunnel', 'Bell tower', 'Drowned nave', 'Eel channel'], hills: ['Watch gate', 'Miners\' cut', 'Cairn door', 'Sheep fold', 'Windy shaft', 'Old quarry'],
   ash: ['Cinder mouth', 'Smoke vent', 'Burnt chapel', 'Charnel gate', 'Ash pit', 'Glass stair'], peaks: ['Ice door', 'High gate', 'Avalanche cut', 'Eagle stair', 'Frozen well', 'Deep road']};
-export function entrances(site){
+export function entrances(site, g){
   const r = rng(hashSeed('ents', site.id)), n = 3 + Math.floor(r()*4), names = r.shuffle(ENT_NAMES[site.terrain].slice());
-  return Array.from({length: n}, (_, k) => ({k, name: names[k], off: k === 0 ? 0 : r.int(-1, 2)}));
+  const out = Array.from({length: n}, (_, k) => ({k, name: names[k], off: k === 0 ? 0 : r.int(-1, 2)}));
+  // the hidden ways in the guild has found (iq-m5-043: the deep seam's old tunnels, a local legend): only the guild knows
+  // them, so no rival party ever comes in by one; a side way in, a level gentler than the site
+  if (g) for (const w of hiddenWays(g, site.id)) out.push({k: w.k, name: w.name, off: -1, hidden: true, from: w.from});
+  return out;
+}
+/* the hidden ways into a site the guild knows: [{k, name, from, day}] (k from 10 on, so the site's own keep theirs) */
+export const hiddenWays = (g, siteId) => (((g.realm || {}).sites || {})[siteId] || {}).hidden || [];
+const HIDDEN_NAMES = {seam: ['The old miners\' tunnel', 'The flooded adit', 'The deep seam\'s breach'], legend: ['The legend\'s way', 'The forgotten stair', 'The secret door']};
+/* the guild finds a hidden way into a site (a breakthrough in the deep seam, a true legend): {k, name, from}, or null when
+   the guild has not charted the site yet or already knows a way in from the same source */
+export function addHiddenWay(g, siteId, from, kind){
+  const R = g.realm, st = R && R.sites && R.sites[siteId], S = siteById(siteId); if (!st || !S) return null;
+  const H = st.hidden || (st.hidden = []); if (H.some(w => w.from === from) || H.length >= 3) return null;
+  const names = HIDDEN_NAMES[kind] || HIDDEN_NAMES.legend, w = {k: 10 + H.length, name: names[H.length % names.length], from, day: dayNo(g)}; H.push(w); return w;
 }
 export function entState(g, site, k){ const st = g.realm.sites[site.id]; if (!st) return null; st.ents = st.ents || {}; return st.ents[k] || (st.ents[k] = {clears: 0, last: null, quietUntil: 0, grown: 0, by: null, byUntil: 0}); }
 /* the entrance the Steward goes in by: one nobody has cleared lately, a grown one by preference */
 export function pickEntrance(g, site){
   let best = null;
-  for (const e of entrances(site)){ const es = entState(g, site, e.k); let sc = -Math.abs(e.off)*.5 + (es.grown || 0)*1.5 + (es.clears ? 0 : 1);
+  for (const e of entrances(site, g)){ const es = entState(g, site, e.k); let sc = -Math.abs(e.off)*.5 + (es.grown || 0)*1.5 + (es.clears ? 0 : 1) + (e.hidden ? 1.5 : 0);      // the guild's own way in, by preference
     if ((es.quietUntil || 0) > (g.clock || 0)) sc -= 4; if ((es.byUntil || 0) > (g.clock || 0)) sc -= 5;
     if (!best || sc > best.sc) best = {e, sc}; }
   return best.e;

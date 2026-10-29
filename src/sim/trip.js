@@ -35,7 +35,7 @@ export const CAMP_TUNE = {k: .1};
 /* the options a contract at this site runs with */
 export function contractOpts(g, site, entK){
   if (entK == null && g.realm.trip && g.realm.trip.site === site.id) entK = g.realm.trip.ent;
-  const E = entrances(site)[entK || 0] || entrances(site)[0];
+  const EN = entrances(site, g), E = EN.find(e => e.k === (entK || 0)) || EN[0];
   const G = GRADES[site.grade], r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
   const lts = Array.from({length: G.floors}, (_, i) => i % 2 ? (first === 'gravecaller' ? 'sentinel' : 'gravecaller') : first);
   // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
@@ -112,6 +112,12 @@ function standLines(g, T, stand){
   for (const m of Object.keys(was)) if (!(stand || {})[m] && g.heroes[was[m]]) g.realm.feed.push({day: dayNo(g), text: standText(g, REJOIN, REJOIN_SAY, m, was[m], m), good: true});
 }
 
+/* a scene of the place still being played out by members of the Company (down the deep seam, out on the Long Hunt, a
+   legend out in the country): the clock time the last of them is back, when the Company must wait for them, else 0 */
+export function sceneHold(g, T){
+  if (!T || !T.place || T.place === 'hall' || !g.life || !g.life.scene || g.life.scene.place !== T.place) return 0; const S = g.life.scene, A0 = g.life.acts || {};
+  const ends = S.names.filter(n => A0[n] && A0[n].id === S.act).map(n => A0[n].until*HOUR); if (!ends.length) return 0; const until = Math.max(...ends);
+  return g.clock < until && until - g.clock < 14*HOUR ? until : 0; }
 /* advance the journey to the hall clock; returns 'delve' when a party reaches its dungeon (the caller starts the run) */
 export function tripStep(g){
   const R = g.realm; let T = R.trip;
@@ -120,6 +126,9 @@ export function tripStep(g){
     // policing engine's long run: the place vanished under them)
     if (T && T.place && isCamp(T.place) && !campStands(g, T.place) && g.clock < T.readyAt){ T.readyAt = g.clock; R.feed.push({day: dayNo(g), text: 'The forward camp is struck around the Company; they load the wagon and move on.'}); }
     if (T && T.place && T.place !== 'hall' && !isCamp(T.place) && !placeById(T.place) && !siteById(T.place) && g.clock < T.readyAt){ T.readyAt = g.clock; const nm = (((g.life || {}).places || {})[T.place] || {}).name; R.feed.push({day: dayNo(g), text: `${nm ? nm.replace(/^./, c => c.toUpperCase()) : 'The camp they were staying at'} packs up around the Company; they pack up too and move on.`}); }
+    // a scene of the place still playing (a shift down the deep seam, the Long Hunt out in the snow, iq-m5-043): the
+    // Company waits for those in it to come back before it sets out (they come and go together)
+    { const until = sceneHold(g, T); if (until){ T.readyAt = Math.max(T.readyAt || 0, until); return null; } }
     if (T && g.clock < T.readyAt) return null;
     const place = T ? (T.place || 'hall') : 'hall', C = fixCompany(g);
     ensureClasses(g);

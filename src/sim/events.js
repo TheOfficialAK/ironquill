@@ -384,7 +384,9 @@ export function townEvent(g, L, id, P, rec, H, day, K){
    and a set piece in the town (sim/happen.js 'sig:'). */
 const FEAST_LINE = {eelrun: P => `The eels run at the dark of the moon: all ${P.name} is out on the weirs with nets and lanterns.`,
   harvest: P => `${P.name} keeps its Harvest Home: the last sheaf is cut, and there is supper in the harvest barn.`,
-  talltales: P => `It is tale night at the Drowned Lantern in ${P.name}: the tale room is packed to the rafters.`};
+  talltales: P => `It is tale night at the Drowned Lantern in ${P.name}: the tale room is packed to the rafters.`,
+  longhunt: P => `Horns at dawn in ${P.name}: the jarl rides out on the Long Hunt into the Frostspine, and the hold's hunters with him.`,
+  crowning: P => `The heralds of ${P.name} cry the crowning of the King's Lists: the top three of the board are crowned in the tiltyard this afternoon.`};
 export function feastHour(g, L, H, K){
   if (L.feastH === H) return; L.feastH = H;
   for (const q of feastsAhead(g.realm.seed, H, 1)){ if (q.start !== H) continue; const P = placeById(q.place); if (!P) continue;

@@ -194,7 +194,10 @@ export const SCALE = {
   strongbox: {h: [.3, .5]}, spapool: {h: [.1, .2]}, hotspring: {h: [.2, .35]},
   // the signatures' (iq-m5-042): an iced slab at a counter's height, eel traps knee high, a weir's stakes and lantern a
   // little over half a man out of the water, the cabinet of curiosities a head taller than its keeper's waist
-  fishslab: {h: [.5, .65]}, eeltrap: {h: [.25, .45]}, weir: {h: [.5, .7]}, curio_cabinet: {h: [1.2, 1.6]}};
+  fishslab: {h: [.5, .65]}, eeltrap: {h: [.25, .45]}, weir: {h: [.5, .7]}, curio_cabinet: {h: [1.2, 1.6]},
+  // the places' own scenes (iq-m5-043): a pit prop a head over a man, a game pole as tall, the tilt barrier at the hip,
+  // the stands' canopy well over a seated crowd, the heralds' board over the heads of the crowd, the headframe high over the pithead
+  pitprop: {h: [1.1, 1.5]}, gamepole: {h: [1.1, 1.5]}, tiltrail: {h: [.45, .7]}, stand: {h: [1.6, 2.2]}, heraldboard: {h: [1.8, 2.4]}, headframe: {h: [3, 4.2]}};
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */
 export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what: 'rule', got: null, want: null}]; const out = [];

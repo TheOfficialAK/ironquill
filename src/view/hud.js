@@ -47,6 +47,7 @@ import { tipOf } from './tips.js';
 import { cabinetSheet } from './cabinetsheet.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
 import { stewardFeast } from '../sim/company.js';
+import { heardLegends, legendLine } from '../sim/legends.js';
 import { drawTipCard } from './tipcard.js';
 
 const TITLE_ICON = new Image(); TITLE_ICON.src = 'icons/icon-512.png';
@@ -372,7 +373,10 @@ export class Hud {
   /* ---------------------------------------------------------------- the guild: the Charter and the Edicts the Steward works by */
   /* the quest journal (sim/arcs.js, and the town quests of sim/life.js): the story first, then the rest, then what is done */
   journalTab(g, x, y, w, h){
-    const G = this.guild, J = journal(G), B = [], TQ = ((G.life || {}).quests || []).filter(q => q.state === 'open');
+    // two pages: the story and the quests, and the local legends heard (iq-m5-043); neither ever counts
+    const jt = this.journalPage || 'story'; this.tabs(g, x + 10, y - 2, Math.min(w - 20, 200), [['story', 'THE STORY', 'journal'], ['legends', 'LEGENDS', 'legends']], jt, k => { this.journalPage = k; }); y += 20; h -= 20;
+    if (jt === 'legends') return this.legendsPage(g, x, y, w, h);
+    const G = this.guild, J = journal(G), B = [], TQ = ((G.life || {}).quests || []).filter(q => q.state === 'open' && q.kind !== 'legend');
     const head = (t, sub) => B.push({h: 16, draw: by => { this.tipT(g, t, x + 10, by + 3, GOLD, 'left', t === 'THE END GAME' ? 'endGame' : 'journal'); if (sub) T(g, sub, x + 16 + textWidth(t), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     head('UNDER WAY', J.open.length + TQ.length ? '' : 'nothing yet: word will come');      // no counts: the road to the end stays unknown (the user, 28 Oct)
     for (const q of J.open){ const tl = wrap(q.title, w - 28), nl = wrap(q.now, w - 28), wl = wrap(`${q.where ? q.where + '. ' : ''}${q.taken ? 'The Steward follows it.' : 'The Steward leaves it to you: send the Company there.'}`, w - 28);
@@ -390,6 +394,17 @@ export class Hud {
     if (J.done.length){ head('THE TALE SO FAR', '');
       for (const q of J.done){ const tl = wrap(q.end.startsWith(q.title) ? q.end : `${q.title}: ${q.end}`, w - 28); B.push({h: tl.length*10 + 4, draw: by => tl.forEach((l, i) => T(g, l, x + 14, by + i*10, i ? FAINT : DIM))}); } }
     this.pagedBlocks(g, 'journal', B, x, y, w, y + h - 8);
+  }
+  /* the journal's LEGENDS page: every local legend the guild has heard, where, and what it turned out to be; never a
+     count of how many there are or are left (sim/legends.js) */
+  legendsPage(g, x, y, w, h){
+    const G = this.guild, Lg = heardLegends(G), B = [];
+    if (!Lg.length) B.push(this.tb(g, 'No legends heard yet. Every place has its own; the Company hears them in the inns and on the quays, and looks into them when it stays.', x + 10, w - 20, DIM, 4, 'legends'));
+    for (const {q, rec} of Lg){ const tl = wrap(q.name, w - 28), nl = wrap(legendLine(G, q, rec), w - 28), done = !['heard', 'looking'].includes(rec.state), col = rec.state === 'true' ? GOLD : done ? DIM : CREAM;
+      B.push({h: 14 + tl.length*10 + nl.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + 4);
+        this.tipT(g, (placeById(q.place) || {name: rec.name || 'A place now gone'}).name.toUpperCase(), x + 14, by + 3, FAINT, 'left', 'legend:' + rec.state);
+        tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, col)); nl.forEach((l, i) => T(g, l, x + 14, by + 13 + tl.length*10 + i*10, done ? FAINT : DIM)); }}); }
+    this.pagedBlocks(g, 'legends', B, x, y, w, y + h - 8);
   }
   guildScreen(g, run, x, y, w, h, closeBtn){
     const G = this.guild, C = G.charter, save = () => { this.onGuild && this.onGuild(); };
@@ -982,7 +997,11 @@ export class Hud {
     nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 26, w: 96, h: 22, fn: () => this.open({k: 'realm'})});
     // the Company's life here (sim/life.js): what each member is doing, the quests, the people the guild knows
     if (here){ const bw = 118, bx = W - 12 - bw; nine(g, 'plate', bx, navY - 22, bw, 16, 4); T(g, 'THE COMPANY HERE', bx + bw/2, navY - 17, GOLD, 'center'); this.hits.push({x: bx - 4, y: navY - 26, w: bw + 8, h: 22, fn: () => this.open({k: 'life', place, back: 'town'}), tip: 'company'}); }
-    const chipTop = this.happenChip(g, W, Math.min(navY - 44, fTop - 20));      // a street or town event playing here: watch it, and read what happened
+    let chipTop = this.happenChip(g, W, Math.min(navY - 44, fTop - 20));      // a street or town event playing here: watch it, and read what happened
+    // one of the place's own scenes playing now (the deep seam, the Long Hunt, a bout of the King's Lists, a legend): watch it
+    if (this.sceneLive && this.scenePlace === place && !this.watchScene){ const txt = `${this.sceneLive.toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x0 = 8, ry = chipTop - 18;
+      g.fillStyle = '#0c0a12'; g.fillRect(x0, ry - 1, tw + 2, 16); g.fillStyle = '#2c2416'; g.fillRect(x0 + 1, ry, tw, 14); g.fillStyle = '#e8b04a'; g.fillRect(x0 + 1, ry, 3, 14);
+      T(g, fit(txt, tw - 12), x0 + 8, ry + 4, GOLD); this.hits.push({x: x0, y: ry - 2, w: tw + 4, h: 18, fn: () => { this.sceneBack = {k: 'town', place}; this.watchScene = true; this.modal = null; }}); chipTop = ry - 2; }
     this.campAskCard(g, W, H, y0 + ph + 6);
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('town', 'Tap a hero to follow them.');
@@ -1314,7 +1333,7 @@ export class Hud {
   sceneHud(g, run, W, H, top){
     const S = run.scene, V = S.vars || {}, w = W - 8, cw = w - 88;
     const y0 = statusStrip(this, g, W, top, {place: S.title, cloud: this.cloudRef}) + 3;
-    const sub = wrap(`On the road to ${V.dest || 'the next stop'}`, cw - 16), ph = 8 + sub.length*10 + 2;
+    const sub = wrap(S.sub || `On the road to ${V.dest || 'the next stop'}`, cw - 16), ph = 8 + sub.length*10 + 2;
     panel(g, 4, y0, cw, ph); sub.forEach((l, i) => T(g, l, 12, y0 + 6 + i*10, DIM)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     this.headerB = y0 + Math.max(ph, 18);
     const navY = H - 34 - (this.bottom || 0), partyY = navY - 66;
@@ -1331,12 +1350,14 @@ export class Hud {
       T(g, h.name, x + 22, y, h.downed ? FAINT : CREAM); T(g, h.downed ? 'DOWN' : 'Lv ' + h.lv, x + 22 + bw, y, FAINT, 'right');
       g.fillStyle = '#121018'; g.fillRect(x + 22, y + 10, bw, 5); g.fillStyle = '#3a1418'; g.fillRect(x + 23, y + 11, bw - 2, 3);
       const v = Math.max(0, h.hp / h.maxHp); g.fillStyle = '#c83a3a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 3); g.fillStyle = '#ee6a5a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 1); });
-    nine(g, 'plate', W/2 - 50, navY + 6, 100, 18, 4); T(g, 'BACK TO THE MAP', W/2, navY + 11, GOLD, 'center');
-    this.hits.push({x: W/2 - 54, y: navY + 2, w: 108, h: 26, fn: () => { this.watchScene = false; this.open({k: 'realm'}); }});
+    // a place's own scene (iq-m5-043): back to its town; a road scene: back to the map
+    const back = S.place ? 'BACK TO THE TOWN' : 'BACK TO THE MAP', bw0 = Math.max(100, textWidth(back) + 16);
+    nine(g, 'plate', W/2 - bw0/2, navY + 6, bw0, 18, 4); T(g, back, W/2, navY + 11, GOLD, 'center');
+    this.hits.push({x: W/2 - bw0/2 - 4, y: navY + 2, w: bw0 + 8, h: 26, fn: () => { this.watchScene = false; this.sceneBack = null; this.open(S.place ? {k: 'town', place: S.place} : {k: 'realm'}); }});
     this.drawNote(g, W, navY);
   }
   eventChip(g, W, ry){
-    if (this.sceneLive && !this.watchScene){ const txt = `ON THE ROAD: ${this.sceneLive.toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
+    if (this.sceneLive && !this.watchScene){ const txt = `${this.scenePlace ? `IN ${String(placeName(this.scenePlace)).toUpperCase()}` : 'ON THE ROAD'}: ${this.sceneLive.toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
       g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
       T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { this.watchScene = true; this.modal = null; }}); return 18; }
     const E = this.guild && this.guild.realm && gathering(this.guild); if (!E) return this.companyChip(g, W, ry);
@@ -1654,8 +1675,8 @@ export class Hud {
     this.tipT(g, 'RECORD', x + 10, ly, FAINT, 'left', 'contract'); T(g, fit(st.clears ? `Cleared ${st.clears} time${st.clears > 1 ? 's' : ''}${st.last ? `, last on day ${st.last}` : ''}` : st.visits ? `${st.visits} attempt${st.visits > 1 ? 's' : ''}, not cleared yet` : 'Never visited', w - LX - 10), x + LX, ly, CREAM); ly += 11;
     if (st.grown) { this.tipT(g, 'STIRRING', x + 10, ly, FAINT, 'left', 'stirring'); ly = para(`Grown ${st.grown} level${st.grown > 1 ? 's' : ''} while left alone: richer, and harder`, x + LX, ly, w - LX - 10, '#ff8a6a') + 1; }
     if ((st.quietUntil || 0) > G.clock){ this.tipT(g, 'QUIET', x + 10, ly, FAINT, 'left', 'quiet'); T(g, `Thin pickings for ${((st.quietUntil - G.clock)/DAY).toFixed(1)} more days`, x + LX, ly, DIM); ly += 11; }
-    const ents = entrances(s); this.tipT(g, 'WAYS IN', x + 10, ly, FAINT, 'left', 'waysIn');
-    ly = para(ents.map(e => { const es = entState(G, s, e.k) || {}; return e.name + ((es.byUntil || 0) > G.clock ? ` (cleared by ${es.by})` : (es.quietUntil || 0) > G.clock ? ' (quiet)' : es.clears ? ` (cleared ${es.clears}x)` : ''); }).join(' · '), x + LX, ly, w - LX - 10, DIM) + 1;
+    const ents = entrances(s, G); this.tipT(g, 'WAYS IN', x + 10, ly, FAINT, 'left', ents.some(e => e.hidden) ? 'hiddenWay' : 'waysIn');
+    ly = para(ents.map(e => { const es = entState(G, s, e.k) || {}; return e.name + (e.hidden ? ' (hidden, the guild\'s own)' : '') + ((es.byUntil || 0) > G.clock ? ` (cleared by ${es.by})` : (es.quietUntil || 0) > G.clock ? ' (quiet)' : es.clears ? ` (cleared ${es.clears}x)` : ''); }).join(' · '), x + LX, ly, w - LX - 10, DIM) + 1;
     ly += 4;
     const why = blocked(G, s), here = T0 && T0.site === s.id && T0.phase !== 'home';
     ly = para(here ? 'The Company is on this contract now.' : why ? `The Company can't take it yet: ${why.toLowerCase()}.` : 'Squads and the Steward take it when it suits their level. You can send the Company here.', x + 10, ly, w - 20, here ? GREEN : why ? '#ffb070' : DIM);

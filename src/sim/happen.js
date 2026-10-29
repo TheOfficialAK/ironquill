@@ -75,7 +75,12 @@ export const PIECES = {
   'sig:nightmarket': {k: 'crowd', svc: ['fishhall'], dur: 4, title: 'the night fish market'},
   'sig:notables': {k: 'crowd', svc: ['parlour'], dur: 3, title: 'who is at the inn tonight'},
   'sig:fortune': {k: 'crowd', svc: ['fortune'], dur: 1.5, title: 'the fortune-teller'},
-  'sig:standing': {k: 'crowd', svc: ['board', 'market'], dur: 1.5, title: 'the crier calls the guild'}
+  'sig:standing': {k: 'crowd', svc: ['board', 'market'], dur: 1.5, title: 'the crier calls the guild'},
+  // part 2 (iq-m5-043): the places' own scenes, as the town sees them (the scenes themselves are watched on their maps)
+  'sig:seam': {k: 'crowd', svc: ['pithead'], dur: 2, title: 'the shift bell at the pithead'},
+  'sig:longhunt': {k: 'crowd', svc: ['lodge'], dur: 1.5, title: 'the Long Hunt rides out'},
+  'sig:lists': {k: 'crowd', svc: ['tiltyard'], dur: 2, title: 'a bout of the King\'s Lists'},
+  'sig:crowning': {k: 'crowd', svc: ['tiltyard'], dur: 4, title: 'the crowning of the King\'s Lists'}
 };
 /* the set piece a record is played as */
 export const pieceOf = q => { const P = PIECES[q.at + ':' + q.ev]; if (!P) return null; return typeof P.k === 'string' ? P.k : q.luck < 0 ? P.k.lost : P.k.won; };

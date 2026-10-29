@@ -68,7 +68,13 @@ const USE = {
   taleroom: {st: [1, 2], tall: 1.1, chim: 2, sign: 'lantern', flowers: 1},
   parlour: {st: [2, 2], chim: 2, sign: 'horn', flowers: 1, dormers: 1},
   barn: {st: [1, 1], tall: 1.75, steep: 1.3, sign: 'sheaf', chim: 0, wide: 1},
-  fortune: {st: [1, 1], sign: 'eye'}};
+  fortune: {st: [1, 1], sign: 'eye'},
+  // part 2 (iq-m5-043): the deep seam's pithead (a stone winding house, its engine's great chimney and soot, crossed picks
+  // over the door), the hunt lodge (low and long under a steep roof, smoke from two hearths, antlers over the door, the
+  // hold's banner), the King's tiltyard (a long hall of the lists, tall, a hip roof, crossed lances and the city's banner)
+  pithead: {st: [1, 2], tall: 1.3, chim: 1, big: 1, soot: 1, sign: 'picks', wide: 1},
+  lodge: {st: [1, 1], tall: 1.35, steep: 1.3, chim: 2, sign: 'antlers', banner: 1, wide: 1},
+  tiltyard: {st: [1, 1], tall: 1.8, roof: 'hip', imp: 1, sign: 'lances', banner: 1, wide: 1, awning: 2}};
 
 /* a great city's landmarks (view/citymap.js METRO, the user, 30 Oct: "being expansive ... creates a sense of awe"):
    Highmoor's cathedral (its west tower and a spire seen from across the city, the tallest thing in the realm), its
@@ -180,7 +186,8 @@ const ICON = {
   cross: ['..##..', '..##..', '######', '######', '..##..', '..##..'],
   fish: ['......', '.##..#', '######', '######', '.##..#', '......'], eel: ['.###..', '#.....', '.##...', '...##.', '.....#', '..###.'],
   lantern: ['..##..', '.####.', '.#..#.', '.#..#.', '.####.', '..##..'], horn: ['#.....', '##....', '.###..', '..####', '..####', '...##.'],
-  sheaf: ['#.##.#', '.####.', '..##..', '..##..', '.####.', '#.##.#'], eye: ['......', '.####.', '#.##.#', '#.##.#', '.####.', '......']};
+  sheaf: ['#.##.#', '.####.', '..##..', '..##..', '.####.', '#.##.#'], eye: ['......', '.####.', '#.##.#', '#.##.#', '.####.', '......'],
+  picks: ['##..##', '.#..#.', '..##..', '..##..', '.#..#.', '#....#'], antlers: ['#.##.#', '#.##.#', '.####.', '..##..', '..##..', '......'], lances: ['#....#', '.#..#.', '..##..', '..##..', '.#..#.', '#....#']};
 
 /* paints spec sp into a canvas: returns {cv, ox, oy (the canvas's top-left relative to the footprint's top corner on
    screen), strips [{x, y0, y1, k}], wins [x, y, w, h], glass, chim [x, y, soot], ridges [[x0, y0, x1, y1]], px} */

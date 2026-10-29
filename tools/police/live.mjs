@@ -42,12 +42,12 @@ export async function scenes(){
   const out = [], R = await imp('src/sim/run.js'), SC = await imp('src/sim/scene.js'), seen = new Map();
   const add = (sev, area, text, where, fix) => { const k = sev + text.replace(/"[^"]*"/g, '').replace(/\d+/g, '#'); if (seen.has(k)){ seen.get(k).n++; return; } const f = F(sev, area, text, where, fix); f.n = 1; seen.set(k, f); out.push(f); };
   for (const [label, P] of Object.entries(PARTIES)) for (const [id, S] of Object.entries(SC.SCENES)){
-    const branches = S.beats.ok ? [[1, null], [-1, null]] : S.beats[0] ? [[1, 0], [1, 1]] : [[1, null]];
+    const branches = S.branches ? S.branches.map(b => [1, b]) : S.beats.ok ? [[1, null], [-1, null]] : S.beats[0] ? [[1, 0], [1, 1]] : [[1, null]];
     for (const [luck, branch] of branches){ const c = {luck, branch, grade: 3};
       const party = P.map(([name, cls, traits]) => ({name, cls, lv: 20, traits: traits || []}));
       const where = `scene ${id}${branch != null ? ' (' + branch + ')' : luck < 0 ? ' (bad)' : ''}, party: ${label}`;
-      let run; try { run = R.newScene({seed: 97 + id.length*31 + luck, id, map: S.map, land: {terrain: 'farm', region: 'vellmarch'}, level: 20, party, luck, branch, grade: 3, foes: S.foes ? S.foes(c) : [], npcs: S.npcs ? S.npcs(c) : [],
-        vars: {hero: party[1].name, dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn'}}); } catch (e){ add('error', 'crash', `Scene ${id} failed to start: ${e.message}`, where); continue; }
+      let run; try { run = R.newScene({seed: 97 + id.length*31 + luck, id, map: S.map, land: S.land || {terrain: 'farm', region: 'vellmarch'}, level: 20, party, luck, branch, grade: 3, foes: S.foes ? S.foes(c) : [], npcs: S.npcs ? S.npcs(c) : [],
+        vars: Object.assign({hero: party[1].name, dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn'}, S.vars || {})}); } catch (e){ add('error', 'crash', `Scene ${id} failed to start: ${e.message}`, where); continue; }
       const heard = new Set();
       try { while (!run.result && run.tick < 4000){ R.sceneStep(run);
         for (const b of run.bubbles) if (!heard.has(b)){ heard.add(b); const who = [...run.heroes, ...run.npcs, ...run.foes].find(e => e.id === b.id); readLine(add, run, who && who.team === 0 ? who : null, b.text, who && who.team === 0 ? `A ${who.cls}'s line` : 'A bystander\'s line', where); } } }

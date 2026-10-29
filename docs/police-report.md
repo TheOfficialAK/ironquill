@@ -1,50 +1,66 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-042`, 2026-10-29 16:56 UTC, 17 s. Layers: static, data, sim, world, live, advise (quick).
+Build `iq-m5-043`, 2026-10-29 17:00 UTC, 21 s. Layers: static, data, sim, world, live, advise (quick).
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 30 notes · 5 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 38 notes · 6 proposals (what to build or change next).
 
 ## Notes
 
-- **bases** · 2 guilds, 12 days with a player's hand: 0 forward camps, 6 couriers and walkers home, couriers and camps 0.5% of income.  
+- **bases** · 2 guilds, 12 days with a player's hand: 0 forward camps, 7 couriers and walkers home, couriers and camps 0.7% of income.  
   _where:_ tools/police/bases.mjs
+- **deep seam** · 8 stays in Cinderhold: 8 shifts, 2 breakthroughs (a breach, a geode).  
+  _where:_ src/sim/placescenes.js
 - **dialogue** · A mage's line is 101 letters long for a bubble: "Ah, the Sexton's Talisman. Respectable workmanship, Sefa. La..."  
   _where:_ contract at Miller's Barrow (grade 1), party: founders
-- **household** · 2 guilds, 14 days: 16 helpers taken on, 6 pieces bought in person away from the hall, the pack held at most 23 pieces, 0 lost or left behind.  
+- **household** · 2 guilds, 14 days: 15 helpers taken on, 5 pieces bought in person away from the hall, the pack held at most 20 pieces, 3 lost or left behind.  
   _where:_ tools/police/household.mjs
+- **kings lists** · Highmoor: 8 bouts in 8 stays, 7 won.  
+  _where:_ src/sim/placescenes.js
+- **legends** · Cinderhold: its legend heard; looked into.  
+  _where:_ src/sim/legends.js
+- **legends** · Hrimgard: its legends heard; looked into.  
+  _where:_ src/sim/legends.js
+- **legends** · Highmoor: its legends heard; looked into.  
+  _where:_ src/sim/legends.js
+- **legends** · Reedmarsh: its legends heard; looked into.  
+  _where:_ src/sim/legends.js
+- **legends** · Coldwater: its legend heard; looked into.  
+  _where:_ src/sim/legends.js
+- **long hunt** · Hrimgard: the Long Hunt ridden 1 times, the beast brought down 1.  
+  _where:_ src/sim/placescenes.js
 - **place first** · Greywater: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Highmoor: 29% of a stay on its own things.  
+- **place first** · Highmoor: 31% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Saltmere: 25% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Cinderhold: 30% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Hrimgard: 26% of a stay on its own things.  
+- **place first** · Hrimgard: 28% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Reedmarsh: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Millbrook: 28% of a stay on its own things.  
+- **place first** · Millbrook: 27% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Thornby: 22% of a stay on its own things.  
+- **place first** · Thornby: 21% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Fenwick: 19% of a stay on its own things.  
+- **place first** · Fenwick: 18% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Ashby: 26% of a stay on its own things.  
+- **place first** · Ashby: 27% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Coldwater: 27% of a stay on its own things.  
+- **place first** · Coldwater: 24% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Gullhaven: 25% of a stay on its own things.  
+- **place first** · Gullhaven: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **tooltips** · 723 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 755 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
-- **world** · Grandeur: the capital 272 cells across with 406 buildings, its tallest 334 px (11.5 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
+- **world** · Grandeur: the capital 272 cells across with 404 buildings, its tallest 334 px (11.5 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
-- **world** · Highmoor (capital): a great city 272 cells across, 406 buildings in its quarters (craft 51, mid 120, merchant 55, old 44, poor 59, noble 52, suburb 14); squares: market, palace, cathedral; landmarks: palace, cathedral, lake; its river under 3 bridges; 14 suburban houses.  
+- **world** · Highmoor (capital): a great city 272 cells across, 404 buildings in its quarters (craft 54, mid 116, merchant 53, old 42, poor 60, noble 54, suburb 14); squares: market, palace, cathedral; landmarks: palace, cathedral, lake; its river under 3 bridges; 14 suburban houses.  
   _where:_ view/citymap.js METRO
 - **world** · Saltmere (port): a great city 176 cells across, 193 buildings in its quarters (mid 65, sailor 32, merchant 21, poor 47, noble 23); squares: market; landmarks: shipyard, lighthouse.  
   _where:_ view/citymap.js METRO
-- **world** · Cinderhold (mining): a great city 162 cells across, 188 buildings in its quarters (craft 15, miner 54, mid 84, poor 34); squares: market; landmarks: guildhall; 2 terraces.  
+- **world** · Cinderhold (mining): a great city 162 cells across, 189 buildings in its quarters (craft 14, miner 56, mid 85, poor 33); squares: market; landmarks: guildhall; 2 terraces.  
   _where:_ view/citymap.js METRO
 - **world** · Highmoor (capital): a round market 18 cells across round its fountain_grand, 10 stalls, booths and carts on its ring facing in, 8 lamps round the rim.  
   _where:_ view/citymap.js ROUND
@@ -58,7 +74,7 @@ Build `iq-m5-042`, 2026-10-29 16:56 UTC, 17 s. Layers: static, data, sim, world,
   _where:_ view/realmmap.js oldTownAt
 - **world** · Greywater (town): a Cult raid burns 6 buildings and 7 stalls, carts and sheds about its square.  
   _where:_ view/citymap.js
-- **world** · Highmoor (capital): a Cult raid burns 6 buildings and 14 stalls, carts and sheds about its square.  
+- **world** · Highmoor (capital): a Cult raid burns 5 buildings and 16 stalls, carts and sheds about its square.  
   _where:_ view/citymap.js
 - **world** · Seasons (M6): 15 sprite trees wait for seasonal art (f_pine_snow, f_birch_snow, f_spruce, f_pine, f_charred, f_deadtree...); the 3D trees, hedges, beds and roofs are ready.  
   _where:_ tools/art
@@ -72,7 +88,10 @@ Build `iq-m5-042`, 2026-10-29 16:56 UTC, 17 s. Layers: static, data, sim, world,
 - **camps** · No forward camp was asked for or set up in 30 days without a player: the Company seldom stays far from the hall that early.  
   _where:_ 1 guilds, 30 days, no player input  
   _fix:_ Measured, not a problem: camps are a mid-game tool. A first-visit tip in a far city could tell the player they exist.
-- **events** · 42 of 75 road and street events never happened in 30 guild-days: bridge, master, book, shelter, rockfall, pilgrims, wedding, ford, bear, waystone, wreck, defiled….  
+- **couriers** · The Steward sent no courier in 30 days.  
+  _where:_ 1 guilds, 30 days, no player input  
+  _fix:_ Measured: the Steward sends one only when the guild lacks a calling the hall's tavern cannot supply. It could also send for draughts before a hard contract.
+- **events** · 46 of 75 road and street events never happened in 30 guild-days: pedlar, bridge, master, shelter, mud, wolves, wisps, rockfall, pilgrims, highwayman, wedding, ford….  
   _where:_ 1 fresh guilds, 30 days, no player input  
   _fix:_ Check their conditions (region, weather, rank, needs) and weights; an event the player never meets is wasted work.
 - **raids** · Stolen gold and items show a countdown to take them back, but there is no way to take them back: they are lost for good.  
@@ -81,6 +100,6 @@ Build `iq-m5-042`, 2026-10-29 16:56 UTC, 17 s. Layers: static, data, sim, world,
 - **scenes** · 8 road events stay a line in the feed: bridge, ashsquall, shoe, herbs, fog, frost, shadow, pass.  
   _where:_ src/sim/scene.js  
   _fix:_ Small finds and weather can stay text; anything with a person in it should be a scene.
-- **world** · 12 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, f_sign, f_cityflag, f_cookfire, shrine, lamp, washline, bollard, orecart, longtable, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
+- **world** · 10 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, f_cityflag, f_cookfire, shrine, lamp, washline, bollard, pitprop, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
   _where:_ src/world/catalogue.js
 

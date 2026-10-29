@@ -1,6 +1,9 @@
 // Screenshots for more to do in every place (iq-m5-042) at phone size: each signature's own building (shut, by day), each
 // signature played in its building with the Company in it (open), the cabinet of curiosities in the archive and its
-// sheet, a town's standing in the header with its tip, and the Steward's next-stop card explaining a feast.
+// sheet, a town's standing in the header with its tip, and the Steward's next-stop card explaining a feast; part 2
+// (iq-m5-043): the deep seam's pithead, the hunt lodge and the King's tiltyard (shut, and open with their set pieces), the
+// places' own scenes on their maps mid-play, the buildings' sheets (the seam meter, the next hunt, the heralds' board) and
+// the journal's LEGENDS page.
 // Needs the local server (python3 -m http.server 8765, or PORT=...) and Playwright.
 // Usage: node tools/placeshots.cjs <outdir> [name,name,...]
 const { chromium } = require('playwright');
@@ -10,7 +13,10 @@ const want = n => !ONLY || ONLY.includes(n);
 const SIGS = [['fishmarket', 'saltmere', 'fishhall', 'nightmarket', 3.5, 'The night fish market opens under its lanterns in Saltmere.'], ['eelrun', 'reedmarsh', 'weirs', 'eelrun', 22, 'The eels run at the dark of the moon: all Reedmarsh is out on the weirs with nets and lanterns.'],
   ['talltales', 'town', 'taleroom', 'talltales', 20.5, 'It is tale night at the Drowned Lantern in Greywater: the tale room is packed to the rafters.'],
   ['notables', 'millbrook', 'parlour', 'notables', 20, 'Someone worth meeting has come in off the coach to the parlour at Millbrook.'], ['harvest', 'thornby', 'barn', 'harvest', 15, 'Thornby keeps its Harvest Home: the last sheaf is cut, and there is supper in the harvest barn.'],
-  ['fortune', 'dyn_fair_shot', 'fortune', 'fortune', 14, 'The fortune-teller lights her lamp at Hob\'s Midsummer Fair.']];
+  ['fortune', 'dyn_fair_shot', 'fortune', 'fortune', 14, 'The fortune-teller lights her lamp at Hob\'s Midsummer Fair.'],
+  // part 2 (iq-m5-043): the deep seam's pithead, the Long Hunt's lodge, the King's tiltyard
+  ['seam', 'cinderhold', 'pithead', 'seam', 9, 'The shift bell rings at the pithead of Cinderhold: the Company goes down the deep seam.'], ['longhunt', 'hrimgard', 'lodge', 'longhunt', 6.5, 'Horns at dawn in Hrimgard: the jarl rides out on the Long Hunt into the Frostspine, and the hold\'s hunters with him.'],
+  ['lists', 'highmoor', 'tiltyard', 'lists', 11, 'The heralds cry a bout of the King\'s Lists in the tiltyard of Highmoor.'], ['crowning', 'highmoor', 'tiltyard', 'crowning', 15.5, 'The heralds of Highmoor cry the crowning of the King\'s Lists.']];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(); const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 2, hasTouch: true, isMobile: true}); const p = await c.newPage();
@@ -49,6 +55,25 @@ const SIGS = [['fishmarket', 'saltmere', 'fishhall', 'nightmarket', 3.5, 'The ni
       let H = Math.floor(G.clock/(DAY/24)); for (let k = 0; k < 24*60; k++){ G.realm.lastHour = H + k; G.clock = (H + k)*DAY/24; const F = CO.stewardFeast(G, 'millbrook'); if (F && !F.here && F.q.k === 'eelrun') break; }
       q.hud.open({k: 'company', tab: 'next', back: 'realm'}); await new Promise(r => setTimeout(r, 1200)); const F = CO.stewardFeast(G, 'millbrook'); return F ? F.why : 'none'; });
     await p.waitForTimeout(800); await p.screenshot({path: `${OUT}/steward-feast.png`}); console.log('shot steward-feast', r); }
+  // part 2 (iq-m5-043): the places' own scenes on their maps, mid-play (__iq.testPlaceScene), at phone size
+  const SCN = [['scene-seam-breach', 'seam', {branch: 'breach', k: 3}, 9], ['scene-seam-tunnel', 'seam', {branch: 'tunnel', k: 11}, 13], ['scene-seam-shift', 'seam', {k: 1}, 6], ['scene-longhunt', 'longhunt', {k: 2}, 13],
+    ['scene-lists', 'lists', {k: 4}, 9], ['scene-legend-wyrm', 'legend', {id: 'rm-wyrm', branch: 'beast'}, 8], ['scene-legend-stag', 'legend', {id: 'cw-stag', branch: 'find'}, 7], ['scene-legend-chapel', 'legend', {id: 'sm-seadoor', branch: 'stranger'}, 7]];
+  for (const [file, k, o, secs] of SCN){ if (!want(file)) continue;
+    const t = await p.evaluate(async ([k, o]) => { const q = window.__iq; q.hud.tipOpen = null; q.hud.modal = null; q.setSpeed(2); for (const h of Object.values(q.guild.heroes)){ h.injuredUntil = 0; if ((h.lv || 1) < 20){ h.lv = 20; } } return await q.testPlaceScene(k, o); }, [k, o]);
+    await p.waitForTimeout(secs*1000); await p.screenshot({path: `${OUT}/${file}.png`}); console.log('shot', file, t); await p.evaluate(() => { window.__iq.setSpeed(0); }); }
+  // the buildings' sheets in person: the pithead's seam meter, the hunt lodge's next hunt, the heralds' board
+  for (const [file, place, svc, hour] of [['sheet-pithead', 'cinderhold', 'pithead', 11], ['sheet-lodge', 'hrimgard', 'lodge', 11], ['sheet-tiltyard', 'highmoor', 'tiltyard', 11]]){ if (!want(file)) continue;
+    const r = await goTo(place, hour, svc, false, null); await p.waitForTimeout(1500);
+    await p.evaluate(async ([place, svc]) => { const q = window.__iq, G = q.guild, PS = await import('./src/sim/placescenes.js'); if (svc === 'pithead'){ const S = PS.seamOf(G, place); S.m = 62; S.marks = 2; S.finds = [{day: 9, k: 'a geode'}]; }
+      if (svc === 'tiltyard'){ const t = PS.listsTable(G), n = Object.keys(G.heroes)[0]; if (!t.some(e => e.us)){ t.splice(6, 0, {name: n, us: true, cls: G.heroes[n].cls}); t.length = 16; } }
+      const t = q.town, b = t.L.bld.find(x => x.svc === svc); q.hud.open({k: 'building', place, id: b ? b.id : svc, service: svc, back: 'town'}); }, [place, svc]);
+    await p.waitForTimeout(1200); await p.screenshot({path: `${OUT}/${file}.png`}); console.log('shot', file, r); }
+  // the journal's LEGENDS page, with legends heard, looked into and settled
+  if (want('journal-legends')){ await p.evaluate(async () => { const q = window.__iq, G = q.guild, LG = await import('./src/sim/legends.js'); const L = G.life || (G.life = {}); L.legends = L.legends || {};
+      const set = (id, st, got) => { const lg = LG.legendById(id, G.realm.seed); L.legends[id] = {state: st, where: lg.place, day: 12, name: lg.place, title: lg.name, rumour: lg.rumour, place: lg.place, got}; };
+      set('cw-stag', 'true', 'A white stag\'s shed antler goes in the Company\'s pack for the archive\'s cabinet.'); set('rm-bell', 'looking'); set('hm-well', 'heard'); set('gw-bells', 'hoax', 'The town laughs, and so does the Company.'); set('sm-mermaid', 'stranger', 'Nobody in town will talk about it.');
+      q.hud.tipOpen = null; q.hud.journalPage = 'legends'; q.hud.open({k: 'guild', tab: 'journal'}); });
+    await p.waitForTimeout(1200); await p.screenshot({path: `${OUT}/journal-legends.png`}); console.log('shot journal-legends'); }
   if (errs.length) console.log('errors:', [...new Set(errs)].slice(0, 12).join('\n'));
   await b.close();
 })();

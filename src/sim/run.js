@@ -2009,7 +2009,25 @@ const SCENE_FOE = {
   rival: {kinds: ['r_knight', 'r_ranger', 'r_mage', 'r_cleric'], hp: 2, dmg: .6, name: null},
   highwayman: {kinds: ['r_knight'], hp: 2.7, dmg: 1.52, name: 'The highwayman'},
   wolf: {mon: {fam: 'beast', look: 'wolf', role: 'skirmisher', el: 'physical'}, hp: 4, dmg: 1.4, name: 'Wolf'},
-  bear: {mon: {fam: 'beast', look: 'bear', role: 'brute', el: 'physical'}, hp: 14, dmg: 5.5, name: 'She-bear'}};
+  bear: {mon: {fam: 'beast', look: 'bear', role: 'brute', el: 'physical'}, hp: 14, dmg: 5.5, name: 'She-bear'},
+  // the places' own scenes (iq-m5-043). The Long Hunt's great beasts, built by the monster builder at their own size (a
+  // brute or a skirmisher of the beasts, its body scaled up, never a regular monster made bigger in number only)
+  cavebear: {mon: {fam: 'beast', look: 'bear', role: 'brute', el: 'physical'}, hp: 30, dmg: 6, name: 'The cave bear', big: 1.8, layers: ['mq_beast_bear']},
+  whitewolf: {mon: {fam: 'beast', look: 'wolf', role: 'skirmisher', el: 'frost'}, hp: 26, dmg: 5.5, name: 'The white wolf of the pass', big: 1.7, tint: '#dfeaff'},
+  tusker: {mon: {fam: 'beast', look: 'boar', role: 'brute', el: 'physical'}, hp: 28, dmg: 6, name: 'The old tusker', big: 1.75},
+  // what breaks through into the deep seam
+  burrower: {mon: {fam: 'beast', look: 'centipede', role: 'archer', el: 'poison'}, hp: 3.4, dmg: 1.2, name: 'Deep centipede'},
+  tunnelrats: {mon: {fam: 'beast', look: 'rats', role: 'skirmisher', el: 'physical'}, hp: 2.4, dmg: .9, name: 'Tunnel rats'},
+  delver: {mon: {fam: 'undead', look: 'crawler', role: 'skirmisher', el: 'shadow'}, hp: 3.2, dmg: 1.2, name: 'Drowned delver'},
+  emberbeetle: {mon: {fam: 'beast', look: 'beetle', role: 'caster', el: 'fire'}, hp: 3.6, dmg: 1.3, name: 'Ember beetle'},
+  // the King's Lists: a champion on the heralds' board (a rival guild's hero or a knight of the city), in single combat
+  champion: {kinds: ['r_knight'], hp: 2, dmg: 1.15, name: null},
+  // the creatures of the local legends, one for each region (sim/legends.js names each its own)
+  blackdog: {mon: {fam: 'undead', look: 'hound', role: 'brute', el: 'shadow'}, hp: 13, dmg: 4.2, name: 'The black dog', big: 1.45},
+  greyboar: {mon: {fam: 'beast', look: 'boar', role: 'brute', el: 'physical'}, hp: 13, dmg: 4.2, name: 'The grey boar', big: 1.5},
+  bogwyrm: {mon: {fam: 'beast', look: 'centipede', role: 'summoner', el: 'poison'}, hp: 12, dmg: 4, name: 'The bog wyrm', big: 1.7},
+  emberking: {mon: {fam: 'beast', look: 'beetle', role: 'caster', el: 'fire'}, hp: 12, dmg: 4, name: 'The ember king', big: 1.6},
+  snowwolf: {mon: {fam: 'beast', look: 'wolf', role: 'brute', el: 'frost'}, hp: 13, dmg: 4.2, name: 'The snow wolf', big: 1.5, tint: '#dfeaff'}};
 /* what the chronicle calls the people in a scene, by their look (a scene can name them itself) */
 const NPC_NAME = {tf_merchant: 'Pedlar', tf_priest: 'Priest', tf_nun: 'Sister', tf_elder: 'Old one', tf_farmer: 'Farmer', tf_guard: 'Toll man', tf_guard_b: 'Guard', tf_noble_m: 'Lordling', tf_bard: 'Player',
   tf_smith: 'Craftsman', tf_beggar: 'Deserter', tf_man_a: 'Traveller', tf_man_b: 'Traveller', tf_man_c: 'Traveller', tf_man_d: 'Traveller', tf_woman_a: 'Farmwife', tf_woman_b: 'Traveller', tf_woman_c: 'Traveller',
@@ -2020,7 +2038,7 @@ const around = (p, i) => i ? [p[0] + Math.cos(i*2.4)*1.15, p[1] + Math.sin(i*2.4
 export function newScene(o){
   const seed = o.seed >>> 0, S = sceneSpec(o.id) || {beats: {any: []}}, d = buildArea(seed, o.map || S.map || 'road', o.land);
   const beats = (o.branch != null && S.beats[o.branch]) || S.beats[o.luck > 0 ? 'ok' : 'bad'] || S.beats.any || [];
-  const run = {seed, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, title: sceneTitle(o.id), downed: new Set(), endT: 0},
+  const run = {seed, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, downed: new Set(), endT: 0},
     grade: o.grade || 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the road',
     r: rng(hashSeed(seed, 'scene')), br: rng(hashSeed(seed, 'scenetalk')), heroes: [], foes: [], npcs: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: o.potions != null ? o.potions : 2, pot_mp: 0, bandage: 4, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},
@@ -2058,20 +2076,23 @@ export function newScene(o){
   let cv = 0;
   for (const g of o.foes || []){ const F = SCENE_FOE[g.kind]; if (!F) continue;
     for (let i = 0; i < g.n; i++){ const at = g.at ? around(sceneSpot(run, g.at, i), i) : sceneSpot(run, 'cover', cv++); let f;
-      if (F.mon){ const m = Object.assign({}, F.mon, F.mon.look === 'bear' ? {look: 'boar'} : {}), k = Object.assign({}, statsFor(m, 'front')); k.hp = Math.round(k.hp*F.hp); k.dmg = [k.dmg[0]*F.dmg, k.dmg[1]*F.dmg]; k.name = F.name;
-        f = spawnFoe(run, 'mon', at[0], at[1], 0, {k, scale: 1}); f.m = m; f.rank = 'normal'; f.affixes = []; f.layers = F.mon.look === 'bear' ? ['mq_beast_bear'] : layersFor(m); f.role = m.role; f.name = F.name; if (F.mon.look === 'bear') f.big = 1.4; }
-      else { const kind = F.kinds[i % F.kinds.length], K = FOES[kind], cls = kind.slice(2), lv = Math.max(1, run.level - (g.kind === 'highwayman' ? 0 : 2));
-        const k = Object.assign({}, K, {hp: Math.round(K.hp*F.hp*levelFactor(lv, run.level)), dmg: [K.dmg[0]*F.dmg, K.dmg[1]*F.dmg], name: F.name || ((o.vars || {}).rival || 'Rival')});
+      if (F.mon){ const m = Object.assign({}, F.mon, F.mon.look === 'bear' ? {look: 'boar'} : {}), k = Object.assign({}, statsFor(m, 'front')); k.hp = Math.round(k.hp*F.hp); k.dmg = [k.dmg[0]*F.dmg, k.dmg[1]*F.dmg]; k.name = g.name || F.name;
+        f = spawnFoe(run, 'mon', at[0], at[1], 0, {k, scale: 1}); f.m = m; f.rank = 'normal'; f.affixes = []; f.layers = F.layers || (F.mon.look === 'bear' ? ['mq_beast_bear'] : layersFor(m)); f.role = m.role; f.name = g.name || F.name; if (F.mon.look === 'bear') f.big = 1.4;
+        if (F.big) f.big = F.big; if (F.tint) f.tint = F.tint; else if (m.el !== 'physical' && ELEMENT[m.el]) f.tint = ELEMENT[m.el].tint; }
+      else { const kind = g.cls ? 'r_' + g.cls : F.kinds[i % F.kinds.length], K = FOES[kind], cls = kind.slice(2), lv = Math.max(1, run.level - (g.kind === 'highwayman' || g.kind === 'champion' ? 0 : 2));
+        const k = Object.assign({}, K, {hp: Math.round(K.hp*F.hp*levelFactor(lv, run.level)), dmg: [K.dmg[0]*F.dmg, K.dmg[1]*F.dmg], name: g.name || F.name || ((o.vars || {}).rival || 'Rival')});
         if (K.heal) k.heal = [K.heal[0]*F.dmg, K.heal[1]*F.dmg];
         f = spawnFoe(run, kind, at[0], at[1], 0, {k, scale: 1}); f.cls = cls; f.lv = lv; f.gear = starterKit(rng(hashSeed(seed, 'foekit', g.kind, i)), cls, lv); f.name = k.name;
         if (F.cult){ f.layers = layersFor({fam: 'cultist', look: i % 2 ? 'red' : 'black', role: {knight: 'brute', ranger: 'archer', mage: 'caster', cleric: 'healer'}[cls] || 'brute', el: 'fire', head: i % 2}); f.tint = ELEMENT.fire.tint; }
-        if (g.kind === 'rival') f.banner = (o.vars || {}).rivalCols || null; }
+        if (g.kind === 'rival' || (g.kind === 'champion' && g.banner)) f.banner = g.banner || (o.vars || {}).rivalCols || null; }
       f.sceneKind = g.kind; f.hidden = !g.at; f.asleep = !!g.asleep; f.aware = false; f.facing = -1; } }
   // like a boss, a scene's foes are matched to the Company: their health to how hard it hits, their blows to what it can take
   const P = partyStrength(run); for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*P.off); f.scale = (f.scale || 1)*P.def; }
   // in single combat the foe is matched to the one who steps up, not to the Company
   if (beats.some(b => b[0] === 'duel') && run.foes[0]){ const hero = sceneWho(run, 'hero'), f = run.foes[0], off = Math.max(.5, Math.pow(heroOffense(run, hero), 1.35)), def = Math.max(.5, Math.pow(heroDefense(run, hero), 1.1));
-    f.maxHp = f.hp = Math.round(f.hp/P.off*off); f.scale = f.scale/P.def*def; }
+    f.maxHp = f.hp = Math.round(f.hp/P.off*off); f.scale = f.scale/P.def*def;
+    if (o.duelK){ f.maxHp = f.hp = Math.round(f.hp*o.duelK); f.scale *= Math.sqrt(o.duelK); } }      // a champion higher on the King's Lists is a little harder
+  if (o.foeK) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*o.foeK); f.scale = (f.scale || 1)*Math.sqrt(o.foeK); }
   run.scene.total = run.foes.length;
   logLine(run, run.scene.title.charAt(0) + run.scene.title.slice(1).toLowerCase() + '.');
   return run;
@@ -2102,6 +2123,8 @@ function beatStep(run){
   const S = run.scene, b = S.beats[S.bi];
   if (!b){ S.phase = 'leave'; return; }
   if (S.wait > 0){ S.wait -= DT; if (S.wait <= 0) S.bi++; return; }
+  // a beat that plays only when the fight or the bout went one way (the places' own scenes)
+  if (b[0] === 'if'){ const won = S.duelWon != null ? !!S.duelWon : !S.lost && run.slain > 0; if ((b[1] === 'won') !== won){ S.bi++; return; } S.beats = S.beats.slice(); S.beats[S.bi] = b[2]; return; }
   const [k, a1, a2, a3] = b;
   if (k === 'walk'){ S.walkT = (S.walkT || 0) + DT; if (sceneWalk(run, sceneSpot(run, a1)) || S.walkT > 14){ S.walkT = 0; S.bi++; } return; }
   if (k === 'say'){ S.wait = sceneSay(run, sceneWho(run, a1), a2) || .1; return; }
@@ -2116,6 +2139,7 @@ function beatStep(run){
     else if (a1 === 'rocks'){ for (let i = 0; i < 6; i++) run.events.push({type: 'dust', x: x + run.br.range(-2, 2), y: y + run.br.range(-2, 2)}); run.events.push({type: 'slam', x, y}); }
     else run.events.push({type: a1 === 'fire' ? 'burst' : 'dust', x, y});
     S.wait = 1.2; return; }
+  if ((k === 'fight' || k === 'duel') && !run.foes.length){ S.bi++; return; }      // nobody to fight (a test or a scene with no foes this time)
   if (k === 'fight' || k === 'duel'){ S.fight = Object.assign({start: run.t}, a1 || {}); S.phase = k === 'duel' ? 'duel' : 'fight';
     const L = leader(run);
     for (const f of run.foes){ f.hidden = false; f.aware = true; f.asleep = false; }
@@ -2196,7 +2220,8 @@ export function sceneStep(run){
 function finishScene(run){
   const S = run.scene, hp = {}; let min = 1;
   for (const h of run.heroes){ const f = Math.round(h.hp/h.maxHp*100)/100; hp[h.name] = f; min = Math.min(min, f); }
-  run.result = {id: S.id, hp, min, downed: [...S.downed], lost: !!S.lost, duelWon: S.duelWon, slain: run.slain, fled: S.fled || 0, fought: !!S.fight, time: Math.round(run.t*10)/10};
+  run.result = {id: S.id, hp, min, downed: [...S.downed], lost: !!S.lost, duelWon: S.duelWon, slain: run.slain, fled: S.fled || 0, fought: !!S.fight, time: Math.round(run.t*10)/10,
+    beasts: run.foes.filter(f => !f.alive && !f.fled && f.m).map(f => ({key: monKey(f.m), fam: f.m.fam, role: f.m.role}))};      // for the Bestiary (the places' own scenes)
   run.events.push({type: 'end', result: run.result});
 }
 /* play a scene out in one go (when the Company sets out): what it settles on */
