@@ -58,7 +58,7 @@ export function planWorks(api, works){ const taken = new Set(), out = [];
   const G0 = placeWork(api, {id: '_gate', kind: 'gatehouse'}, {plan: true, taken: new Set()}), gate = new Set();
   if (G0) for (let y = G0.y - 1; y <= G0.y + G0.h; y++) for (let x = G0.x - 1; x <= G0.x + G0.w; x++) gate.add(api.at(x, y));
   for (const w of works){ const R = placeWork(api, w, {plan: true, taken: WORK_KINDS[w.kind].where === 'gate' ? taken : new Set([...taken, ...gate])}); if (!R) continue; out.push({work: w, rect: R});
-    for (let y = R.y - 1; y <= R.y + R.h; y++) for (let x = R.x - 1; x <= R.x + R.w; x++) taken.add(api.at(x, y)); }
+    for (let y = R.y - 2; y <= R.y + R.h + 1; y++) for (let x = R.x - 2; x <= R.x + R.w + 1; x++) taken.add(api.at(x, y)); }      // two cells clear round each: never a one-cell slot between two new buildings
   return out; }
 export function placeWork(api, w, o){
   const K = WORK_KINDS[w.kind], {W, H, at, tiles, sky, street} = api; if (!K) return null;
@@ -78,7 +78,8 @@ export function placeWork(api, w, o){
   if (K.where === 'gate'){ const R = gatePlot(api, keepOut, inBld); if (!R) return null; return o && o.plan ? R : applySpecial(api, w, K, R); }
   const sq = api.market || {x: W/2 - 4, y: H/2 - 4, w: 8, h: 8}, SQ = [sq.x + sq.w/2, sq.y + sq.h/2];
   const okCell = (x, y, inSquare) => { const i = at(x, y); if (i < 0 || tiles[i] !== 1 || !sky[i] || inBld[i] || keepOut.has(i) || api.noWork && api.noWork[i]) return false; if (inSquare) return true; return !street[i]; };
-  const bAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && inBld[i]; }, gapAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && tiles[i] === 1 && !inBld[i]; };
+  const anyBld = new Uint8Array(W*H); for (const b of api.bld) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const i = at(x, y); if (i >= 0) anyBld[i] = 1; }      // (an open shrine counts too: a chapel may rise on it)
+  const bAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && (inBld[i] || anyBld[i]); }, gapAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && tiles[i] === 1 && !inBld[i] && !anyBld[i]; };
   const slot = (x, y, w, h) => { for (let k = 0; k < w; k++) if (gapAt(x + k, y - 1) && bAt(x + k, y - 2) || gapAt(x + k, y + h) && bAt(x + k, y + h + 1)) return true;
     for (let k = 0; k < h; k++) if (gapAt(x - 1, y + k) && bAt(x - 2, y + k) || gapAt(x + w, y + k) && bAt(x + w + 1, y + k)) return true; return false; };
   let best = null;

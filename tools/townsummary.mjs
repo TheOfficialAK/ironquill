@@ -11,7 +11,13 @@ const { PLACES } = await import(path.join(ROOT, 'src/sim/world.js'));
 const out = {};
 const { WORK_KINDS } = await import(path.join(ROOT, 'src/world/works.js'));
 // and which works the place has room for (the Treasury offers only those): each tried on its own
-const canBuild = id => Object.keys(WORK_KINDS).filter(k => buildCity(id, [{id: k + '1', kind: k, start: 0, done: true}]).works.length > 0);
+// the works a town has room for all together (the Treasury may build every one it offers): each kind kept only if it
+// still fits beside those already kept, building and finished
+const canBuild = id => { const ok = [];
+  for (const k of Object.keys(WORK_KINDS)){ const ws = ok.concat(k).map((q, i) => ({id: q + '1', kind: q, start: i, done: false}));
+    const A = buildCity(id, ws), B = buildCity(id, ws.map(w => Object.assign({}, w, {done: true})));
+    if (ws.every(w => A.works.some(q => q.work.kind === w.kind) && B.works.some(q => q.work.kind === w.kind))) ok.push(k); }
+  return ok; };
 for (const P of PLACES.filter(p => !p.dyn)) out[P.id] = Object.assign(layoutSummary(buildCity(P.id)), {canBuild: canBuild(P.id)});
 const body = Object.entries(out).map(([id, s]) => `  ${JSON.stringify(id)}: ${JSON.stringify(s)}`).join(',\n');
 fs.writeFileSync(path.join(ROOT, 'src/world/towns.js'), `/* Every lasting place's layout in brief (iq-m5-034): what view/citymap.js builds, summed up by src/world/rules.js

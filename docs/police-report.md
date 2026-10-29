@@ -1,69 +1,11 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-045`, 2026-10-29 20:07 UTC, 27 s. Layers: static, data, sim, world, live, advise (quick).
+Build `iq-m5-045`, 2026-10-29 20:31 UTC, 8 s. Layers: world.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 45 notes · 6 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 34 notes · 0 proposals (what to build or change next).
 
 ## Notes
 
-- **bases** · 2 guilds, 12 days with a player's hand: 0 forward camps, 7 couriers and walkers home, couriers and camps 0.7% of income.  
-  _where:_ tools/police/bases.mjs
-- **deep seam** · 8 stays in Cinderhold: 8 shifts, 2 breakthroughs (a breach, a geode).  
-  _where:_ src/sim/placescenes.js
-- **dialogue** · A mage's line is 101 letters long for a bubble: "Ah, the Sexton's Talisman. Respectable workmanship, Sefa. La..."  
-  _where:_ contract at Miller's Barrow (grade 1), party: founders
-- **household** · 2 guilds, 14 days: 15 helpers taken on, 5 pieces bought in person away from the hall, the pack held at most 20 pieces, 3 lost or left behind.  
-  _where:_ tools/police/household.mjs
-- **how** · 727 tips say how to get, use or complete their thing (41 only describe); 34 handbook pages, 68 features each with a page; 763 tips lead to their page.  
-  _where:_ src/view/tips.js
-- **kings lists** · Highmoor: 8 bouts in 8 stays, 7 won.  
-  _where:_ src/sim/placescenes.js
-- **legends** · Cinderhold: its legend heard; looked into.  
-  _where:_ src/sim/legends.js
-- **legends** · Hrimgard: its legends heard; looked into.  
-  _where:_ src/sim/legends.js
-- **legends** · Highmoor: its legends heard; looked into.  
-  _where:_ src/sim/legends.js
-- **legends** · Reedmarsh: its legends heard; looked into.  
-  _where:_ src/sim/legends.js
-- **legends** · Coldwater: its legend heard; looked into.  
-  _where:_ src/sim/legends.js
-- **long hunt** · Hrimgard: the Long Hunt ridden 1 times, the beast brought down 1.  
-  _where:_ src/sim/placescenes.js
-- **place first** · Greywater: 22% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Highmoor: 31% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Saltmere: 25% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Cinderhold: 30% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Hrimgard: 28% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Reedmarsh: 22% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Millbrook: 27% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Thornby: 21% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Fenwick: 18% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Ashby: 27% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Coldwater: 24% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Gullhaven: 22% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **tooltips** · 768 tips in the glossary, every one complete and within the card.  
-  _where:_ src/view/tips.js
-- **treasury** · the player's hand, seed 6100, 30 days: spent works 17,522, rebuild 4,055, chapter 49,927, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000; works 3 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
-  _where:_ the player's hand, seed 6100
-- **treasury** · the Steward by the Build Purse, seed 7077, 30 days: spent works 31,915, games 36,365; works 3 finished; chapter houses 0; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 13.  
-  _where:_ the Steward by the Build Purse, seed 7077
-- **treasury** · the Steward by the Arm Purse, seed 8054, 30 days: spent commission 141,225, auction 138,478; works 0 finished; chapter houses 0; commissions done 4; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
-  _where:_ the Steward by the Arm Purse, seed 8054
-- **treasury** · the Steward by the Save Purse, seed 9031, 30 days: spent crusade 5,656; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 5,656 paid; renown from the Treasury 0.  
-  _where:_ the Steward by the Save Purse, seed 9031
 - **world** · Grandeur: the capital 272 cells across with 404 buildings, its tallest 334 px (11.5 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
 - **world** · Highmoor (capital): a great city 272 cells across, 404 buildings in its quarters (craft 54, mid 116, merchant 53, old 42, poor 60, noble 54, suburb 14); squares: market, palace, cathedral; landmarks: palace, cathedral, lake; its river under 3 bridges; 14 suburban houses.  
@@ -76,7 +18,7 @@ Build `iq-m5-045`, 2026-10-29 20:07 UTC, 27 s. Layers: static, data, sim, world,
   _where:_ view/citymap.js ROUND
 - **world** · Saltmere (port): a round market 16 cells across round its fountain and market cross, 9 stalls, booths and carts on its ring facing in, 8 lamps round the rim.  
   _where:_ view/citymap.js ROUND
-- **world** · Checked 84 road scenes (11% of the ground taken), 12 dungeon floors (9% of the ground taken), 12 halls (12% of the ground taken), 7 towns (19% of the ground taken).  
+- **world** · Checked 252 road scenes (11% of the ground taken), 36 dungeon floors (9% of the ground taken), 18 halls (12% of the ground taken), 15 towns (20% of the ground taken).  
   _where:_ tools/police/world.mjs
 - **world** · Street widths in cells (main, side, lane): capital 6/3/2, port 5/3/2, mining 5/3/2, town 4/3/2, hold 4/3/2, stilt 3/3/2, village 3/3/2, camp 3/3/2, fair 3/3/2; checked in all 12 lasting places.  
   _where:_ view/citymap.js STREETW
@@ -90,30 +32,46 @@ Build `iq-m5-045`, 2026-10-29 20:07 UTC, 27 s. Layers: static, data, sim, world,
   _where:_ src/world/works.js
 - **world** · Saltmere: no room for a gatehouse (the Treasury should not offer it there).  
   _where:_ src/world/works.js
+- **world** · Cinderhold: no room for a gatehouse (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Hrimgard: no room for a gatehouse (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Reedmarsh: no room for a watchtower (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Reedmarsh: no room for a chapel (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Reedmarsh: no room for a chapter house (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Reedmarsh: no room for a market hall (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Reedmarsh: no room for a craft hall (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Millbrook: no room for a new temple roof (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Thornby: no room for a new temple roof (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Fenwick: no room for a chapter house (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Fenwick: no room for a new temple roof (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Fenwick: no room for a market hall (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Fenwick: no room for a craft hall (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Ashby: no room for a new temple roof (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Coldwater: no room for a new temple roof (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Gullhaven: no room for a chapter house (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Gullhaven: no room for a new temple roof (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Gullhaven: no room for a market hall (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
 - **world** · Seasons (M6): 15 sprite trees wait for seasonal art (f_pine_snow, f_birch_snow, f_spruce, f_pine, f_charred, f_deadtree...); the 3D trees, hedges, beds and roofs are ready.  
   _where:_ tools/art
 - **world** · The dungeons' first 3D pieces: 12 columns and anvils across 6 floors.  
   _where:_ src/world/catalogue.js
 - **world** · Realm scale: 7 riverboat runs, 9 landings and 12 ferries held to their rivers; craft rowing boat 5 < riverboat 13 < cog 20 < carrack 30; a person 9 high under a ridge of 11 or more.  
   _where:_ src/world/rules.js
-
-## Proposals (the advisor)
-
-- **camps** · No forward camp was asked for or set up in 30 days without a player: the Company seldom stays far from the hall that early.  
-  _where:_ 1 guilds, 30 days, no player input  
-  _fix:_ Measured, not a problem: camps are a mid-game tool. A first-visit tip in a far city could tell the player they exist.
-- **couriers** · The Steward sent no courier in 30 days.  
-  _where:_ 1 guilds, 30 days, no player input  
-  _fix:_ Measured: the Steward sends one only when the guild lacks a calling the hall's tavern cannot supply. It could also send for draughts before a hard contract.
-- **events** · 46 of 75 road and street events never happened in 30 guild-days: pedlar, bridge, master, shelter, mud, wolves, wisps, rockfall, pilgrims, highwayman, wedding, ford….  
-  _where:_ 1 fresh guilds, 30 days, no player input  
-  _fix:_ Check their conditions (region, weather, rank, needs) and weights; an event the player never meets is wasted work.
-- **raids** · Stolen gold and items show a countdown to take them back, but there is no way to take them back: they are lost for good.  
-  _where:_ src/sim/vault.js  
-  _fix:_ The revenge raid (M6): within 3 days, send the Company or a squad against the raiders' hall to recover what they took.
-- **scenes** · 8 road events stay a line in the feed: bridge, ashsquall, shoe, herbs, fog, frost, shadow, pass.  
-  _where:_ src/sim/scene.js  
-  _fix:_ Small finds and weather can stay text; anything with a person in it should be a scene.
-- **world** · 10 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, f_cityflag, f_cookfire, shrine, lamp, washline, bollard, pitprop, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
-  _where:_ src/world/catalogue.js
 
