@@ -118,6 +118,13 @@ const STATES = [
   ['ledger', `q.hud.open({k: 'ledger', back: 'hallmap'});`],
   ['ledger-today', `q.hud.open({k: 'ledger', back: 'hallmap', tab: 'today'});`],
   ['ledger-season', `q.hud.open({k: 'ledger', back: 'hallmap', tab: 'season'});`],
+  // the Guild's Handbook (iq-m5-044): the contents on both pages, and pages of every length
+  ['handbook', `q.hud.open({k: 'handbook', back: 'hallmap'});`],
+  ['handbook-p2', `q.hud.open({k: 'handbook', back: 'hallmap'}); q.hud.modal.pg = {hb_contents: 1};`],
+  ['handbook-play', `q.hud.open({k: 'handbook', page: 'play', back: 'hallmap'});`],
+  ['handbook-skills', `q.hud.open({k: 'handbook', page: 'skills', back: 'realm'});`],
+  ['handbook-vault', `q.hud.open({k: 'handbook', page: 'vault', back: 'hallmap'});`],
+  ['handbook-endgame', `q.hud.open({k: 'handbook', page: 'endgame', back: 'hallmap'});`],
   ['guild-couriers', `q.hud.open({k: 'guild', tab: 'couriers'});`],
   ['guild-household', `const G = q.guild, H = await import('/src/sim/household.js'); G.realm.rank = 'C'; G.realm.renown = 16000; for (const r of ['barracks', 'tavern', 'infirmary', 'forge', 'archive', 'maproom', 'chapel', 'yard']) G.rooms[r] = 2; G.gold = 20000; G.charter.stewardBuilds = true;
     for (const r of H.ROLE_ORDER) for (let i = H.countOf(G, r); i < H.wantOf(G, r); i++) H.hireHelper(G, r, 'steward'); q.advance(75*20); q.hud.open({k: 'guild', tab: 'household'}); q.hud.note = null;`],

@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-043`, 2026-10-29 18:53 UTC, 20 s. Layers: static, data, sim, world, live, advise (quick).
+Build `iq-m5-044`, 2026-10-29 19:11 UTC, 18 s. Layers: static, data, sim, world, live, advise (quick).
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 38 notes · 6 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 39 notes · 6 proposals (what to build or change next).
 
 ## Notes
 
@@ -14,6 +14,8 @@ Build `iq-m5-043`, 2026-10-29 18:53 UTC, 20 s. Layers: static, data, sim, world,
   _where:_ contract at Miller's Barrow (grade 1), party: founders
 - **household** · 2 guilds, 14 days: 15 helpers taken on, 5 pieces bought in person away from the hall, the pack held at most 20 pieces, 3 lost or left behind.  
   _where:_ tools/police/household.mjs
+- **how** · 716 tips say how to get, use or complete their thing (40 only describe); 33 handbook pages, 59 features each with a page; 751 tips lead to their page.  
+  _where:_ src/view/tips.js
 - **kings lists** · Highmoor: 8 bouts in 8 stays, 7 won.  
   _where:_ src/sim/placescenes.js
 - **legends** · Cinderhold: its legend heard; looked into.  
@@ -52,7 +54,7 @@ Build `iq-m5-043`, 2026-10-29 18:53 UTC, 20 s. Layers: static, data, sim, world,
   _where:_ tools/lifetest.mjs
 - **place first** · Gullhaven: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **tooltips** · 755 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 756 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **world** · Grandeur: the capital 272 cells across with 404 buildings, its tallest 334 px (11.5 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND

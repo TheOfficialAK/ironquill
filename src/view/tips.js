@@ -23,15 +23,16 @@ import { ROOMS, ROOM_ORDER, PERKS, maxTier, VAULT_LV, VAULT_DEF } from '../sim/h
 import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice } from '../sim/items.js';
 import { IN_KINDS, OUT_KINDS, KIND_NOTE } from '../sim/ledger.js';
 import { HOUSES, REP_TIERS } from '../sim/houses.js';
-import { RANKS, GRADES, WEATHER, SITES, siteById, powerCap } from '../sim/realm.js';
-import { STANDING_NAME, STABLE } from '../sim/town.js';
+import { RANKS, GRADES, WEATHER, SITES, siteById, powerCap, provingSite } from '../sim/realm.js';
+import { STANDING_NAME, STABLE, STANDING } from '../sim/town.js';
 import { WEATHER_NAME } from '../sim/trip.js';
 import { NEEDS, EXTRA } from '../sim/endgame.js';
 import { CULT_AT } from '../sim/cult.js';
 import { STAGES, CONDITION, CONDITION_HINT } from '../sim/hallgrid.js';
 
 import { wrap } from '../gfx/font.js';
-import { HOUSEHOLD_TIPS } from '../sim/household.js';
+import { HOUSEHOLD_TIPS, ROLES as HROLES } from '../sim/household.js';
+import { pageFor, pageById } from './handbook.js';
 import { PACK_TIPS } from '../sim/pack.js';
 import { placeTips } from './placetips.js';
 
@@ -172,6 +173,7 @@ export const TIPS = {
   save: {title: 'The save light', what: 'Green: saved. Amber: saving. Red: a problem, with a line saying what.', forWhat: 'The guild is kept on this device, and in the cloud when you are signed in.'},
   sinceYouLeft: {title: 'Since you left', what: 'What happened while you were away: contracts, gold, renown, levels and building.', forWhat: 'Time away counts in full for 8 hours, then at half to 2 days, then at a quarter.'},
   feed: {title: 'The realm feed', what: 'News of the realm, day by day.', forWhat: 'The guild\'s deeds, rival guilds, the Cult and the roads.'},
+  handbook: {title: 'The Guild\'s Handbook', what: 'A short page for every part of the game: what it is, what you do, what the guild does on its own, how to progress, and where to look.', forWhat: 'How to play Ironquill and how to finish each part of it, starting with how it plays.'},
   // the hall
   hall: {title: 'The hall', what: 'The Ironquill\'s old seat: the great hall and the rooms raised round it.', forWhat: 'Home: rooms give beds, recruits, mending, training, the forge, the vault and more.'},
   hallStage: {title: 'The hall\'s stage', what: 'How far the old estate is restored: ruins, the hall restored, the grounds, the seat of the guild.', forWhat: 'Rooms mend the great hall; rank clears and restores the wider grounds.'},
@@ -273,21 +275,23 @@ export function itemTip(it){
   const n = (it.affixes || []).length, u = it.unique && UNIQUE[it.unique];
   return {title: it.name, what: `${/^[aeiou]/.test(rar) ? 'An' : 'A'} ${rar} ${kind} for the ${SLOT_WORD[it.slot] || it.slot}, worn by ${who}. Power ${it.power}: ${lv > 1 ? `heroes of level ${lv} and up can wear it` : 'any level can wear it'}.`,
     forWhat: `${n ? `Its ${n} affix${n === 1 ? '' : 'es'} add${n === 1 ? 's' : ''} to the wearer` : 'It adds its power to the wearer'}${u ? ', with a unique power' : ''}. Spare, it sells for ${sellPrice(it)} gold or salvages into materials.`,
-    more: u ? `${u[0]}: ${dot(u[2])}` : undefined};
+    more: u ? `${u[0]}: ${dot(u[2])}` : undefined,
+    how: `Worn at once by a hero it betters; spare, it waits in the STASH, where you can lock, sell or salvage it. The forge can temper${['rar', 'epi', 'leg', 'anc'].includes(it.rar) ? ', socket' : ''} and reforge it.`, page: 'gear'};
 }
 /* a gem: grade and stat */
 export function gemTip(q){
   if (!q || !GEMS[q.k]) return null; const G0 = GEMS[q.k], v = G0.v[q.t || 0], fam = q.k === 'onyx' ? (FAMILIES[q.fam] || FAMILIES.beast).plural : null;
   const what = q.k === 'onyx' ? `+${pc(v)} damage to ${fam}` : {dmg: `+${pc(v)} damage`, armour: `+${Math.round(v*1000)/10}% armour`, hp: `+${pc(v)} health`, crit: `+${Math.round(v*1000)/10}% critical chance`}[G0.st];
-  return {title: `${GEM_TIER[q.t || 0]} ${G0.name}`, what: `A gem for a socket: ${what}.`, forWhat: (q.t || 0) < 2 ? `Set it in socketed gear, or fuse three of a kind into a ${GEM_TIER[(q.t || 0) + 1].toLowerCase()} one.` : 'The finest grade. Set it in socketed gear.'};
+  return {title: `${GEM_TIER[q.t || 0]} ${G0.name}`, what: `A gem for a socket: ${what}.`, forWhat: (q.t || 0) < 2 ? `Set it in socketed gear, or fuse three of a kind into a ${GEM_TIER[(q.t || 0) + 1].toLowerCase()} one.` : 'The finest grade. Set it in socketed gear.',
+    how: `Dropped in Grade III and harder dungeons, found in towns, quests and the deep seam, or bought at a jeweller${(q.t || 0) ? `; or fused from three ${GEM_TIER[(q.t || 0) - 1].toLowerCase()} ones` : ''}. Set it on the forge's GEMS tab, or let the Steward.`, page: 'forge'};
 }
 for (const k of Object.keys(GEMS)) for (let t = 0; t < 3; t++) TIPS[`gem:${k}:${t}`] = gemTip({k, t, fam: 'undead'});
 for (const k of Object.keys(GEMS)) TIPS['gem:' + k] = Object.assign({}, gemTip({k, t: 0, fam: 'undead'}), {title: cap(GEMS[k].name)});
 for (const [id, R] of Object.entries(RELICS)) TIPS['relic:' + id] = {title: R[0], what: `A relic, one of a kind. ${dot(R[4])}`, forWhat: `On a podium in the hall: ${dot(R[3].charAt(0).toLowerCase() + R[3].slice(1))}`};
 /* skills, of a calling and rare (an unlearned book, tome or deed skill is never shown, so never asked for) */
 export function skillTip(id){ const S = skillOf(id); if (!S) return null;
-  const how = S.tier === 'M' ? `A mastery skill, from a tome read at level ${S.lv} or more.` : S.tier === 'L' ? `A legendary skill, won by a deed: ${DEED_WORD[S.deed] || 'a great deed'}.` : S.tier === 'A' ? 'An ascended skill, from the rite at the Ashgate at level 100.' : S.lv ? `Learned at level ${S.lv}.` : 'Learned only from a skill book.';
-  return {title: S.name, what: dot(S.desc), forWhat: `${how} Carried into a fight, it ranks up to 5 as the hero grows.`}; }
+  const how = S.tier === 'M' ? `A mastery skill: a ${S.cls} of level ${S.lv} or more reads its tome, which rarely drops from a Grade VII or VIII final boss.` : S.tier === 'L' ? `A legendary skill: from level ${S.lv}, ${DEED_WORD[S.deed] || 'a great deed'}.` : S.tier === 'A' ? 'An ascended skill: level 100, and the rite at the Ashgate at the main story\'s end.' : S.lv ? `Learned at level ${S.lv}, by itself.` : 'Learned only from a skill book: from dungeons, a library or a town\'s people.';
+  return {title: S.name, what: dot(S.desc), forWhat: `A ${S.tier ? TIER_WORD[S.tier].toLowerCase() + ' ' : ''}skill of the ${S.cls}. Carried into a fight, it ranks up to 5 as the hero grows.`, how: `${how} Carry it from the hero's page.`, page: 'skills'}; }
 for (const cls of Object.keys(SKILLS)) for (const id of Object.keys(SKILLS[cls])) TIPS['skill:' + id] = skillTip(id);
 for (const cls of Object.keys(RARE)) for (const id of Object.keys(RARE[cls])) TIPS['skill:' + id] = skillTip(id);
 for (const [k, t] of Object.entries(TIER_WORD)) TIPS['skilltier:' + k] = {title: `${t} skills`, what: {M: 'Rare skills learned from mastery tomes.', L: 'Rare skills won by legendary deeds.', A: 'The rarest skills, from the rite at level 100.'}[k], forWhat: 'Stronger than a calling\'s own skills; they stay hidden until learned.'};
@@ -302,7 +306,8 @@ for (let i = 0; i < BEST_TIERS.length; i++) TIPS['btier:' + i] = {title: `Bestia
 /* places, services, rooms, traits */
 const KIND_PLACE = {capital: 'The capital', port: 'A port city', town: 'A town', village: 'A village', mining: 'A mining town', hold: 'A northern hold', stilt: 'A fen town on stilts', camp: 'A camp', fair: 'A travelling fair', ruin: 'A ruin'};
 export function placeTip(id){ const P = placeById(id); if (!P) return null; const R = REGIONS[P.region];
-  return {title: P.name, what: `${KIND_PLACE[P.kind] || 'A place'}${R ? ' in ' + R.name.replace(/^The /, 'the ') : ''}. ${P.blurb ? dot(P.blurb) : ''}`.trim(), forWhat: `Its services: ${list((P.services || []).map(s => (SERVICES[s] || s).toLowerCase()).slice(0, 7))}. The Company can stay, shop and hire here.`}; }
+  return {title: P.name, what: `${KIND_PLACE[P.kind] || 'A place'}${R ? ' in ' + R.name.replace(/^The /, 'the ') : ''}. ${P.blurb ? dot(P.blurb) : ''}`.trim(), forWhat: `Its services: ${list((P.services || []).map(s => (SERVICES[s] || s).toLowerCase()).slice(0, 7))}. The Company can stay, shop and hire here.`,
+    how: `Make it the next stop: tap it on the realm map and pick GO HERE NEXT. Its services open while the Company stays; once it has stayed, couriers can ride there.`, page: 'towns'}; }
 for (const P of PLACES) TIPS['place:' + P.id] = placeTip(P.id);
 for (const [k, R] of Object.entries(REGIONS)) TIPS['region:' + k] = {title: R.name, what: 'A region of the continent, with its own towns, sites and tales.', forWhat: 'The Company can travel there by road, coach, riverboat or ship.'};
 const SVC_TEXT = {
@@ -350,38 +355,276 @@ const TERRAIN = {farm: 'farmland', wood: 'the woods', marsh: 'the fen', hills: '
 /* a dungeon site: its grade, its ground and what waits there */
 export function siteTip(id){ const S = siteById(id); if (!S) return null; const Gr = GRADES[S.grade] || GRADES[1];
   return {title: S.name, what: `A Grade ${ROMAN[S.grade]} site${TERRAIN[S.terrain] ? ' in ' + TERRAIN[S.terrain] : ''}, ${Gr.floors} floor${Gr.floors > 1 ? 's' : ''} deep. ${S.blurb ? dot(S.blurb) : ''}`.trim(),
-    forWhat: `Clear it for gold, renown and loot: ${BOSS[Gr.final] || 'its boss'} waits at the bottom${Gr.deathmark ? ', in a Deathmark battle' : ''}.`}; }
+    forWhat: `Clear it for gold, renown and loot: ${BOSS[Gr.final] || 'its boss'} waits at the bottom${Gr.deathmark ? ', in a Deathmark battle' : ''}.`,
+    how: `Needs rank ${Gr.rank}${Gr.map ? ` and the Map Room at tier ${Gr.map}` : ''}. Tap it on the realm map and pick GO HERE NEXT, or let the Steward choose it.`, page: 'contracts'}; }
 for (const S of SITES) TIPS['site:' + S.id] = siteTip(S.id);
 TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, and how: on foot, by coach, riverboat or ship.', forWhat: 'The Company travels by day and camps at night; rain, fen and mountains slow it. Mounts make every road faster.'};
 
 /* the household and the pack (iq-m5-041): their own texts, written with what was built, take the place of the first guesses */
 { const H = HOUSEHOLD_TIPS, R = {novice: 'novice', porter: 'porter', cook: 'cook', clerk: 'clerk', courier: 'courier', scout: 'scout', aide: 'healer', apprentice: 'apprentice', groom: 'groom', gardener: 'gardener', chapter: 'steward'};
-  if (H.household) TIPS.household = H.household; if (H.lodge){ TIPS.lodge = H.lodge; } if (H.wages) TIPS.householdWages = H.wages;
-  for (const [k, key] of Object.entries(R)) if (H[k]) TIPS['helper:' + key] = H[k];
-  for (const k of ['pack', 'packLoad', 'wornAtOnce', 'cabinet']) if (PACK_TIPS[k]) TIPS[k] = PACK_TIPS[k]; }
+  if (H.household) TIPS.household = Object.assign({}, H.household); if (H.lodge){ TIPS.lodge = Object.assign({}, H.lodge); } if (H.wages) TIPS.householdWages = Object.assign({}, H.wages);
+  for (const [k, key] of Object.entries(R)) if (H[k]) TIPS['helper:' + key] = Object.assign({}, H[k]);
+  for (const k of ['pack', 'packLoad', 'wornAtOnce', 'cabinet']) if (PACK_TIPS[k]) TIPS[k] = Object.assign({}, PACK_TIPS[k]); }
+
+/* ---------------------------------------------------------------- HOW: how to get it, use it or complete it
+   (iq-m5-044; the user, 31 Oct: "what exactly is a curio and how do we get them? please ensure each feature or part of
+   the game is well explained so we know how to actually play or complete"). Every tip says what it is (what), what it
+   is for (forWhat) and, where there is anything to get, use, reach or complete, how (how): how it is obtained, what the
+   player can do about it (which screen, which choice, which Charter switch) against what the guild does on its own, and
+   how it is finished or maxed. The facts come from the systems (sim/*.js). What the design keeps hidden (quest steps,
+   room counts, unlearned rare skills, how many legends there are) is never told: the line says how to look for it.
+   NO_HOW: the kinds of tip that only describe (the weather, an element, a monster's trait, a ledger line). */
+export const NO_HOW = ['weather:', 'dwx:', 'el:', 'maffix:', 'in:', 'out:'];
+const CHARTER_TAB = 'Set it on the Guild screen\'s CHARTER tab; it counts from the next contract.';
+const HOW = {
+  gold: 'Contracts bring most of it; the squads\' share, sales, events and quests add more. You spend it on rooms, recruits, the forge, couriers and shops; the Steward pays wages and upkeep by itself.',
+  renown: 'Clear contracts, harder grades and first clears above all; deeds, events and the squads (a quarter of theirs) add more. It only grows, though a lost raid costs a little.',
+  rank: 'Earn the renown and clear the proving site the next rank asks for; the guild then rises by itself. The Guild screen shows what the next rank needs.',
+  leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Tap the rank on the Guild screen to see the list.',
+  standing: `Greywater\'s grows by itself with renown, from Strangers to Legendary at ${STANDING[STANDING.length - 1].toLocaleString('en')}. Every other town keeps a standing of its own, shown on its card.`,
+  provingClear: 'Make the named site the Company\'s next stop and clear it once. The Guild screen names it under the rank bar.',
+  level: 'Experience from contracts (harder grades give more), the road, quests and the Training yard raises it by itself. Nothing to buy.',
+  xp: 'Earned on contracts, on the road, in quests and on the Training job with a Training yard. It fills by itself.',
+  acumen: 'It grows by itself with experience; the Training job (with a Training yard) and the Archive help it along.',
+  mood: 'Rest at the hall lifts it; a Chapel, a Tavern, trophies in a Trophy hall, feasts and the household\'s cooks lift it faster. Wounds and unpaid wages lower it.',
+  bonds: 'They grow by themselves as heroes spend time together: contracts, stays in town and evenings at the hall.',
+  traits: 'Every hero has two from the start, and they never change; a fall in a Deathmark battle may add a scar. Read them on the hero\'s page.',
+  scars: 'Only from a fall in a Deathmark battle. A scar stays for good.',
+  gearPower: 'Better pieces raise it: drops from harder grades, the shops, and tempering at the forge.',
+  health: 'Levels, stronger armour, Vitality affixes and emeralds in sockets raise it.',
+  damage: 'Levels, a stronger weapon, Damage affixes and rubies in sockets raise it.',
+  armour: 'Armour pieces, Armour affixes and sapphires in sockets raise it, up to 60%.',
+  heals: 'It grows with the cleric\'s level and with Healing power on their gear.',
+  kills: 'Counted by itself in every fight.',
+  power: 'Deeper floors and harder grades drop stronger pieces; tempering at the forge adds 5% a time.',
+  stash: 'It fills by itself with upgrades from contracts, shops and couriers. Open STASH to lock, sell or salvage; raise the treasure room to hold more.',
+  rarity: 'Rarer pieces come from harder grades and deeper floors, from better shops as standing grows, and from the forge (forged pieces are rare or better).',
+  affix: 'Rolled when a piece is made. A reforge at the forge (tier 2) rerolls the one its wearer wants least.',
+  locked: 'Choose a piece in the STASH and tap LOCK. Each treasure room level adds two lock slots.',
+  lockSlots: 'Raise the treasure room: each level adds two (a plain store room keeps two).',
+  sell: 'Choose a spare piece in the STASH and tap SELL. The Steward also sells by the Purse.',
+  salvage: 'Choose a spare piece in the STASH and tap SALVAGE. With a smith at hand the Steward salvages when the guild needs materials.',
+  materials: 'Salvage spare gear (a Forge and the Tallow-gold Chalice give more), or buy them from the Greywater merchant at 2.5 times their worth; the deep seam turns up ore.',
+  supplies: 'The party packs them by itself; household porters add one more of each it ran short of. Draughts are bought at an apothecary or the Greywater merchant.',
+  relics: 'Never a sure drop: a Grade II or harder boss, a champion or a named monster may carry one, and quests and true legends may lead to one. Choose the podiums on the RELICS sheet (from the STASH).',
+  podium: 'Raise the Trophy hall: two more podiums each tier. Choose what stands on them on the RELICS sheet.',
+  trophies: 'Clear a site for the first time and its boss\'s head is hung in the hall; named monsters slain, the Long Hunt and the King\'s Lists add more. Raise the Trophy hall to make them count.',
+  bestiary: 'Fight: every kill counts, the squads\' at half. Read each chapter on the Guild Board\'s BESTIARY tab.',
+  champion: 'They come by themselves, about one contract in four from Grade II. Slaying three of a family is part of its chapter.',
+  named: 'It always comes back, a while later and stronger: slay it with the Company when it does. A slain named monster may carry a relic and counts as a deed of legend.',
+  roles: 'Beat at least one of each role of a family; the BESTIARY tab marks those beaten.',
+  charter: 'Set it on the Guild screen\'s CHARTER tab, and change it whenever you like.',
+  temperament: CHARTER_TAB, purse: CHARTER_TAB, care: CHARTER_TAB,
+  edicts: 'Tap an edict on the CHARTER tab to give it or drop it; three at most, and some clash.',
+  buildHire: 'Switch BUILDING AND HIRING on the CHARTER tab.',
+  steward: 'Set how it works on the CHARTER tab; whatever you decide yourself, it follows.',
+  wages: 'Paid by itself every day; fewer heroes and helpers cost less. Greedy guards may skim, and it shows in the ledger.',
+  upkeep: 'Paid by itself every day, and it grows with the rooms; household novices cut it by a tenth.',
+  repairs: 'Paid by itself when the Company comes back; a forward camp\'s smith mends for less.',
+  reserve: 'Kept by itself: nothing to set. It grows with the wages and upkeep.',
+  ledger: 'Open LEDGER on the hall card: today, this week and this season.',
+  thisWeek: 'Open LEDGER on the hall card for the full books.',
+  couriers: 'On the Guild screen\'s COURIERS tab pick a town the guild knows, choose what to buy or hire and send one. Three can ride at once.',
+  courierFee: 'Paid when the courier sets out. Household couriers make it a quarter less; clerks make the order 5% cheaper.',
+  forwardCamp: 'When the Company stays in a city or town far from the hall, a card asks whether to set one up; farther still the Steward sets one up and tells you.',
+  campStash: 'It fills by itself from dungeons near the camp; open STASH on the camp\'s card to see it.',
+  messenger: 'Comes with every forward camp and rides by itself.',
+  chapterHouse: 'Not for sale yet: chapter houses come with the Treasury. Until then, forward camps serve far cities.',
+  services: 'Open SERVICES on a town\'s card while the Company stays there, or send a courier from the Guild screen\'s COURIERS tab.',
+  inPerson: 'Make the town the Company\'s next stop; while it stays there, SERVICES opens over the counter.',
+  draughts: 'Buy them at an apothecary or the Greywater merchant, in person or by courier; the Steward stocks up before each contract.',
+  recruits: 'Hire them from the HEROES list once a Tavern stands, or at a town\'s tavern, inn or longhouse, in person or by courier. A free bed is needed; the Steward hires by the Purse too.',
+  beds: 'Raise the Barracks: 4 beds, then 6, 8 and 10 (and one more with its perk).',
+  mounts: 'Buy one at a stables (Greywater\'s, or a town\'s in person or by courier). House Ashcombe lends a coach once it trusts the guild.',
+  hone: 'At a town\'s smithy, in person, while the Company is there; once per piece.',
+  mend: 'At a temple or shrine, in person, while the Company is in town. With Care set to Protect, the Steward takes the wounded there.',
+  notices: 'Read them on a town\'s notice board in person, or on the Guild Board\'s NOTICES tab; pick one to make it the next stop.',
+  urgent: 'Make the site the Company\'s next stop before the time runs out.',
+  rumours: 'Heard in towns and on the road. The Map Room charts the site, and the right rank opens it.',
+  skillBook: 'Found in dungeons (where champions or named monsters fall, and in caches), sold now and then at a library, or given in towns. It goes to a hero by itself.',
+  treasureRoom: 'Build it and raise it from VAULT on the hall card: five levels, for gold and materials.',
+  defence: 'Raise the treasure room, put guards on post and keep spirits high.',
+  homeAdvantage: 'More guards on post, good spirits, the Drowned Bell on a podium and House Morrandt\'s ward raise it.',
+  safeGold: 'Raise the treasure room: each level keeps more gold safe.',
+  guards: 'Put heroes on the Guard job on the HEROES list, or use SET GUARDS on the treasure room\'s sheet.',
+  raids: 'Raise the treasure room, set guards and lock your best pieces; when scouts are seen keep the Company and squads home. The fight plays out by itself.',
+  scouts: 'Nothing stops them; household scouts see them a day sooner. Set guards, and the squads come home by themselves.',
+  protection: 'Comes by itself after every raid.',
+  stolen: 'Taking it back means raiding the thieves\' hall, which is not open yet: after three days it is gone for good.',
+  cult: 'Clear Grade III and harder sites, stirring ones most of all, answer urgent notices, and keep the Cinderfield Brand on a podium.',
+  houses: 'Clear sites in their bands, answer their patron contracts and go to their balls. See the Guild Board\'s HOUSES tab.',
+  patron: 'Clear the named site before the time runs out: make it the Company\'s next stop.',
+  ball: 'Heroes at home go by themselves whenever a house holds one, about every ten days.',
+  fair: 'Heroes at home go by themselves when the fair comes to Greywater.',
+  rivals: 'Nothing to set: outdo them. Tap the rank on the Guild screen to see every guild.',
+  wall: 'Read it on the Guild Board\'s WALL tab.',
+  request: 'Open it from the realm card and accept or decline within six hours, or the Charter answers.',
+  company: 'Add or swap members on the Company sheet (COMPANY on the realm card), and pick its next stop there or from READY.',
+  standIn: 'Comes by itself when a seat is empty: the fittest free hero, of the same calling first.',
+  squads: 'Put heroes on the Squads job on the HEROES list. One squad at a time, and one more for each Barracks tier.',
+  nextStop: 'Pick it on the Company sheet\'s NEXT STOP tab, from READY on the hall card, or with GO HERE NEXT on a place\'s sheet.',
+  ready: 'A Company hero is ready once fit and at hand. Tap READY on the hall card to pick the next stop.',
+  wounded: 'Mends by itself within a day; an Infirmary, healers\' aides or a temple make it quicker.',
+  graveWound: 'Only from a fall in a Deathmark battle. The hero mends at the nearest healers and comes back by themselves.',
+  jobs: 'Tap a hero\'s job on the HEROES list and pick from the list.',
+  skills: 'Learned by level and from skill books; rare ones from tomes, deeds and the rite. Choose the four on the hero\'s page.',
+  carried: 'Tap a known skill on the hero\'s page to carry it or set it down; the Steward fills any empty slot.',
+  skillRank: 'Ranks rise with levels; a skill book of a known skill adds one, and each tome read again adds one to a mastery skill.',
+  rareSkills: 'Mastery: a tome from a Grade VII or VIII final boss, read at level 60 to 80. Legendary: from level 50, a deed of legend. Ascended: level 100 and the rite at the Ashgate.',
+  contract: 'Pick a site as the Company\'s next stop, or let the Steward choose; squads take their own.',
+  grade: 'Each grade opens with a rank and must be charted by the Map Room.',
+  deathmark: 'Every Grade III or harder site ends in one. Win it to clear the site; a win also counts as a deed of legend.',
+  lairDoor: 'When you are watching, a card asks GO IN or FALL BACK; otherwise the Steward\'s call by the Charter stands.',
+  lieutenant: 'The party fights it on its own; beat it to go down.',
+  boss: 'The party fights it on its own. The Archive passes what one party learned of a boss to the heroes at home.',
+  floors: 'Set by the grade: one floor at Grade I, up to five at Grade VII and VIII.',
+  bestDrop: 'Take on harder grades: legendary from Grade IV, ancestral from Grade VII.',
+  waysIn: 'Read them on a site\'s sheet. A hidden way in can be found by the deep seam\'s miners or by a true legend.',
+  stirring: 'Clear it to settle it, and the Cult\'s threat falls too.',
+  quiet: 'Wait a while, or pick another site.',
+  mapRoom: 'Raise it from ROOMS: tier 1 charts Grade IV, tier 2 Grade VI, tier 3 Grade VIII.',
+  journal: 'Guild screen, JOURNAL tab. Send the Company where a tale wants it, or let the Steward follow tales by the temperament.',
+  endGame: 'Read the marks on the JOURNAL tab; each is ticked the day it is met.',
+  townQuest: 'Picked up during a stay; the Company does its steps on its own, and the journal says where the next one is.',
+  weather: 'Nothing to do: the Company travels slower in rain, fog and storms and waits out the worst.',
+  day: 'It passes by itself; set the speed to make it go faster.',
+  speed: 'Tap the speed box at the right of a card.',
+  save: 'Nothing to do: the guild saves by itself. Tap the light to read where it is saved.',
+  sinceYouLeft: 'Opens by itself when you come back.',
+  feed: 'Open it from the news line at the foot of the realm card.',
+  hall: 'Raise rooms from ROOMS on the hall card, or tap a room\'s plate on the hall map.',
+  hallStage: 'Rooms mend the great hall; rank restores the grounds: the hall restored up to rank D, the grounds at C and B, the seat at A and S, as far as the great hall is mended.',
+  building: 'Start it from ROOMS; heroes on the Build job and town craftsmen speed it up.',
+  objectives: 'Tap ACCEPT on one in the room\'s sheet; the Company meets it on a contract.',
+  craftsmen: 'Choose HIRE TOWN CRAFTSMEN when you start the building work.',
+  roomPerk: 'Accept the room\'s perk objective while it is being built, and meet it on a contract.',
+  forge: 'Raise the Forge from ROOMS, then open it from its sheet or the hall map.',
+  forgeQueue: 'Order work on the forge\'s tabs; six jobs at most.',
+  journeyman: 'Hire one on the forge\'s SMITHS tab, for a daily wage.',
+  smiths: 'Put a hero on the Smith job, hire a journeyman, or employ a master when one offers.',
+  socket: 'Order SOCKET at the forge (tier 2).',
+  temper: 'Order TEMPER at the forge (tier 1).',
+  gems: 'Dropped from Grade III, found in towns, quests and the deep seam, or bought at a jeweller.',
+  curio: 'Only found while the Company stays in a place and takes part in its own trades and feasts, such as tale night at the Drowned Lantern or the Eel Run; each curio belongs to one place or region. You cannot buy one.',
+  curios: 'Only found while the Company stays in a place and takes part in its own trades and feasts, such as tale night at the Drowned Lantern or the Eel Run; each curio belongs to one place or region. You cannot buy one.',
+  cabinet: 'Open THE CABINET OF CURIOSITIES on the Archive\'s sheet in the hall.',
+  curioSet: 'Stay in the places of its region and take part in their trades and feasts; the cabinet shows which are still out there.',
+  household: 'The Steward hires within the Purse; with BUILDING AND HIRING in your hands, HIRE and LET GO on the Guild screen\'s HOUSEHOLD tab.',
+  householdLodge: 'Raised by itself once the hall is restored; more beds come as the seat grows.',
+  lodge: 'Raised by itself once the hall is restored; more beds come as the seat grows.',
+  householdWages: 'Paid by itself each day; let helpers go on the HOUSEHOLD tab to pay less.',
+  pack: 'Nothing to do: read it on the Company sheet\'s PACK tab.',
+  packLoad: 'Nothing to do: when it is full the Company sells or sends a carrier by itself.',
+  wornAtOnce: 'Happens by itself.',
+  road: 'A mount or a coach makes it quicker; the Company travels by day.',
+  pstanding: 'Stay and do good: visits and deeds raise it; brawls, lost bouts and smuggling lower it, and it slips when the town is left alone.',
+  feasts: 'Switch FEASTS AND FESTIVALS on the Guild screen\'s CHARTER tab.',
+  seamMeter: 'Stay in Cinderhold: the Company takes shifts down the seam on its own.',
+  kingsLists: 'Stay in Highmoor: a hero of the Company fights a bout each visit on their own.',
+  champLaurel: 'Win first place at a crowning of the King\'s Lists in Highmoor.',
+  longHunt: 'Be in Hrimgard when the hunt rides, each festival month; the Steward may take the Company there.',
+  hiddenWay: 'Found by the deep seam at Cinderhold or by a true legend.',
+  legends: 'Let the Company stay in the place. Read those heard on the JOURNAL\'s LEGENDS page.',
+  fortune: 'Stay at a travelling fair: each hero may have their palm read once a fair.',
+  handbook: 'Open HANDBOOK on the Guild screen; the handbook line of a tip opens its own page.'};
+/* the helpers: [what brings them] (sim/household.js ROLES.arrive) */
+const HELPER_KEY = {novice: 'novice', porter: 'porter', cook: 'cook', clerk: 'clerk', courier: 'courier', scout: 'scout', healer: 'aide', apprentice: 'apprentice', groom: 'groom', gardener: 'gardener', steward: 'chapter'};
+const SUPPLY_HOW = {pot_hp: 'Bought at an apothecary or the Greywater merchant; the Steward stocks up before each contract.', key: 'Found on the floor: one for each gated vault.', scroll: 'Found in libraries and on desks in the dungeon.'};
+const END_HOW = {rank: 'Earn the renown and the proving clears, rank by rank; the Guild screen shows what the next rank asks.',
+  ash: 'The Crypt of Ash is a Grade VIII site: reach rank S, raise the Map Room to tier 3, and make it the Company\'s next stop.',
+  top: 'Outdo every rival in renown and stay ahead for seven days; tap the rank on the Guild screen to see the list.',
+  boss: 'It has not walked the realm yet; the feed will say when it comes.'};
+const EXTRA_HOW = {bestiary: 'Complete each family\'s chapter: its top tier, every role and three champions.', houses: 'Win 600 favour with each house: clear its sites, answer its patron contracts, go to its balls.',
+  hall: 'Raise every room to its best tier; the great hall mends with them.', relics: 'Win relics from bosses, champions, named monsters and leads, and keep raiders from them.',
+  regions: 'Follow every regional tale in the journal to its end.', cult: 'Finish the Cult\'s tales in the journal and push its threat right down by clearing sites and answering urgent notices.',
+  legend: 'Take one hero to level 100, on the hardest grades.'};
+const firstGradeOf = r => { const i = RARITIES.indexOf(r); for (let n = 1; n <= 8; n++) if (RARITIES.indexOf(GRADES[n].best) >= i) return n; return 8; };
+const RAR_HOW = r => r === 'com' || r === 'unc' ? 'Dropped everywhere, and sold in every market.' : `Dropped from Grade ${ROMAN[firstGradeOf(r)]} up, sold now and then in better shops${['rar', 'epi', 'leg', 'anc'].includes(r) ? ', and forged at the forge (tier 3)' : ''}.`;
+/* how, for a key: the hand-written line, else one made from the kind of thing it is (null: nothing to get or do) */
+export function howFor(key, t){
+  if (HOW[key]) return HOW[key];
+  const [p, a, b] = String(key).split(':');
+  if (NO_HOW.includes(p + ':')) return null;
+  switch (p){
+    case 'temperament': case 'purse': case 'care': return CHARTER_TAB;
+    case 'edict': return 'Tap it on the CHARTER tab to give it or drop it; three at most.';
+    case 'steward': return 'Switch BUILDING AND HIRING on the Guild screen\'s CHARTER tab.';
+    case 'feasts': return 'Switch FEASTS AND FESTIVALS on the Guild screen\'s CHARTER tab.';
+    case 'supply': return SUPPLY_HOW[a] || 'The party packs these by itself; household porters add one more of each it ran short of.';
+    case 'mat': return 'Salvage spare gear (a Forge gives more), or buy it from the Greywater merchant at 2.5 times its worth.';
+    case 'use': if (ROOMS[String(a).slice(2)]) return howFor('room:' + String(a).slice(2)); return {g_great: 'Raise and improve rooms: the great hall mends with them.', g_gatelodge: 'Raised by itself when the guild reaches rank D.', g_lodge: 'Raised by itself once the hall is restored.',
+      g_stables: 'Raised by itself when the guild reaches rank B.', g_guest: 'Raised by itself when the guild reaches rank A.'}[a] || null;
+    case 'helper': { const R = HROLES[HELPER_KEY[a] || a]; return R ? `Comes with ${R.arrive}. The Steward hires within the Purse; with BUILDING AND HIRING in your hands, use HIRE on the HOUSEHOLD tab.` : null; }
+    case 'rarity': return RAR_HOW(a);
+    case 'kind': return 'Dropped in dungeons, sold in markets and armouries, or forged at the forge.';
+    case 'gem': return gemTip({k: a, t: +(b || 0), fam: 'undead'}).how;
+    case 'relic': return HOW.relics;
+    case 'skilltier': return {M: 'Read a mastery tome at level 60 to 80; tomes drop rarely from Grade VII and VIII final bosses.', L: 'From level 50, a deed of legend: a named monster slain, a Deathmark battle won, a Bestiary chapter, a crowning, or a relic on a podium.', A: 'Level 100, and the rite at the Ashgate at the main story\'s end.'}[a] || null;
+    case 'fam': return 'Met in dungeons of every grade; kills by the Company and the squads (at half) raise the chapter. See the BESTIARY tab.';
+    case 'role': return 'Beat one in a fight against each family; the BESTIARY tab marks the roles beaten.';
+    case 'btier': return `At ${BEST_TIERS[+a].kills.toLocaleString('en')} kills of one family, counted by itself.`;
+    case 'region': return 'Make one of its places the Company\'s next stop; the quickest way by road, coach, riverboat or ship is taken.';
+    case 'svc': case 'bld': { const U = SERVICE_USE[a];
+      if (!SERVICES[a] && t && t.what) return 'Opens while a hero of the Company is in it or at its door; the Company uses it on its own while it stays.';
+      return U ? (U.personal ? 'Open it from SERVICES on the town\'s card while the Company is there.' : 'Open it from SERVICES while the Company is in town, or send a courier from the Guild screen\'s COURIERS tab.') : 'The Company\'s heroes go there on their own while it stays.'; }
+    case 'room': return `Raise it on its old foundation from ROOMS on the hall card, or tap its plate on the hall map: gold, with materials paying up to 40%. It goes to ${a === 'vault' ? 'level' : 'tier'} ${maxTier(a)}.`;
+    case 'trait': return 'A hero has it from the start, and it never changes.';
+    case 'scar': return 'Only from a fall in a Deathmark battle, and it stays for good.';
+    case 'stat': return 'Rolled on gear found, bought or forged. A reforge at the forge (tier 2) rerolls the affix its wearer wants least.';
+    case 'unique': return `Only on legendary and ancestral pieces: legendary from Grade ${ROMAN[firstGradeOf('leg')]}, ancestral from Grade ${ROMAN[firstGradeOf('anc')]}.`;
+    case 'recipe': return `Raise the Forge to tier ${RECIPES[a].tier} and have a smith; order it on the forge's tabs. The Steward orders some by the Purse.`;
+    case 'master': return 'Met by chance once the Forge stands: lodging in Greywater, in Millbrook\'s parlour or by a fire on the road. Employ them when they offer; they stay while they are paid.';
+    case 'house': return `Clear its Grade ${HOUSES[a].band.map(n => ROMAN[n]).join(', ')} sites, answer its patron contracts and go to its balls. At 600 favour its perk is the guild's.`;
+    case 'rep': return +a ? `At ${REP_TIERS[+a][0]} favour: clear the house's sites, answer its patron contracts, go to its balls.` : 'Where every house starts.';
+    case 'rank': { const i = RANKS.findIndex(r => r[0] === a), ps = i > 0 && provingSite(i); return i > 0 ? `${RANKS[i][1].toLocaleString('en')} renown and a clear of ${ps ? ps.name : 'the proving site'}, the hardest Grade ${ROMAN[i]} site.` : 'Every guild starts here.'; }
+    case 'grade': { const Gr = GRADES[+a]; return `Reach rank ${Gr.rank}${Gr.map ? ` and raise the Map Room to tier ${Gr.map}` : ''}, then make one of its sites the next stop.`; }
+    case 'standing': return +a > 1 ? `Reached by itself at ${STANDING[+a - 1].toLocaleString('en')} renown.` : 'Where every guild starts.';
+    case 'mount': return +a ? `Buy it for ${STABLE[+a].cost.toLocaleString('en')} gold at a stables: Greywater's, or a town's in person or by courier.` : 'Every guild starts on foot.';
+    case 'end': return a === 'extra' ? EXTRA_HOW[b] || null : END_HOW[a] || null;
+    case 'stage': return ['Where every guild starts.', 'Raise rooms to mend the great hall.', 'Reach rank C, with the great hall well mended.', 'Reach rank A, with the great hall mended near its best.'][+a] || null;
+    case 'condition': return +a ? 'Raise or improve any room: the great hall mends as the rooms and the rank add up.' : 'Where every guild starts.';
+    case 'vault': return +a ? `Raise the treasure room to level ${a} from VAULT on the hall card.` : 'Build the treasure room from VAULT on the hall card.';
+    case 'job': return `Tap the hero's job on the HEROES list and pick it${a === 'train' ? '; it needs a Training yard' : a === 'smith' ? '; it needs a Forge' : ''}.`;
+    case 'pstanding': return +a ? 'Visits and good deeds in this town raise it a step at a time.' : 'Where every guild starts in a new town.';
+    case 'ptop': return 'Raise this town\'s standing to Heroes of the town: many stays of good work.';
+    case 'sig': case 'feast': return 'Make the place the next stop; the Company takes part on its own while it stays. The Steward may take it there if the Charter allows feasts.';
+    case 'legend': return {heard: 'The Company looks into it when it next stays there.', looking: 'Goes on by itself while the Company stays.', gone: 'Nothing can be done now.'}[a] || 'Settled when the legend is looked into; nothing changes it.';
+  }
+  return null;
+}
 
 /* ---------------------------------------------------------------- lookups */
-const EXTRA_TIPS = {};
+const EXTRA_TIPS = {}; let HOW_READY = false;
 /* the hook for new parts of the game: addTips({curio_saint_tooth: {title, what, forWhat}}) */
-export function addTips(o){ for (const [k, v] of Object.entries(o || {})) if (v && v.title) EXTRA_TIPS[k] = v; }
+export function addTips(o){ for (const [k, v] of Object.entries(o || {})) if (v && v.title) EXTRA_TIPS[k] = HOW_READY ? withHow(k, v) : v; }
 /* a subject to a tip: a key ('renown', 'relic:lantern'), an item ({item}), a gem ({gem}), a tip itself ({title, what}) */
 export function tipOf(s){
   if (!s) return null;
-  if (typeof s === 'string') return EXTRA_TIPS[s] || TIPS[s] || (s.startsWith('skill:') ? skillTip(s.slice(6)) : s.startsWith('place:') ? placeTip(s.slice(6)) : s.startsWith('site:') ? siteTip(s.slice(5)) : null);
+  if (typeof s === 'string') return EXTRA_TIPS[s] || TIPS[s] || withHow(s, s.startsWith('skill:') ? skillTip(s.slice(6)) : s.startsWith('place:') ? placeTip(s.slice(6)) : s.startsWith('site:') ? siteTip(s.slice(5)) : null);
   if (s.item) return itemTip(s.item);
   if (s.gem) return gemTip(s.gem);
   if (s.title && s.what) return s;
   return null;
 }
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
+/* a tip with its HOW and its handbook page filled in (a copy: the tables' own objects are never changed) */
+function withHow(key, t){ if (!t) return t; const how = t.how || howFor(key, t), page = t.page || pageFor(key);
+  return how === t.how && page === t.page ? t : Object.assign({}, t, how ? {how} : {}, page && pageById(page) ? {page} : {}); }
+for (const k of Object.keys(TIPS)) TIPS[k] = withHow(k, TIPS[k]);
+for (const k of Object.keys(EXTRA_TIPS)) EXTRA_TIPS[k] = withHow(k, EXTRA_TIPS[k]);
+HOW_READY = true;
 export const tipKeys = () => [...new Set([...Object.keys(TIPS), ...Object.keys(EXTRA_TIPS)])];
 /* the limits a tip is held to (the policing checks them; the card wraps within these) */
-export const TIP_LIMIT = {title: 44, what: 230, forWhat: 230, more: 180, all: 520};
+export const TIP_LIMIT = {title: 44, what: 230, forWhat: 230, how: 240, more: 180, all: 760};
 
 /* the card's lines at a width (view/tipcard.js draws them; the policing measures them): [{l, col, gap}] */
+export const HOW_COL = '#9ccbd8';      // the HOW part's colour (a cool pale blue, apart from the cream, grey and orange)
 export const TIP_W = 236;           // the card's widest (UI pixels); narrower on a narrow screen
 export function tipLines(tip, cw){
   const iw = cw - 16, rows = [], add = (s, col, gap) => { if (!s) return; wrap(String(s), iw).forEach((l, i) => rows.push({l, col, gap: i === 0 ? gap : 0})); };
-  add(tip.title, '#f2c55e', 0); add(tip.what, '#e8e2f2', 3); add(tip.forWhat, '#a39cba', 3); add(tip.more, '#f3a85a', 3);
+  add(tip.title, '#f2c55e', 0); add(tip.what, '#e8e2f2', 3); add(tip.forWhat, '#a39cba', 3);
+  if (tip.how){ const n = rows.length; add(tip.how, HOW_COL, 5); if (rows[n]) rows[n].rule = true; }      // HOW: a thin rule above, its own colour
+  add(tip.more, '#f3a85a', 3);
+  const P = tip.page && pageById(tip.page); if (P){ const n = rows.length; add(`HANDBOOK: ${P.title.toUpperCase()}`, '#f2c55e', 4); for (let i = n; i < rows.length; i++) rows[i].link = tip.page; }
   return rows;
 }

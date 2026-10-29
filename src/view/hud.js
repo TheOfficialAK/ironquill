@@ -45,6 +45,7 @@ import { SERVICE_USE } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { tipOf } from './tips.js';
 import { cabinetSheet } from './cabinetsheet.js';
+import { handbookSheet } from './handbooksheet.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
 import { stewardFeast } from '../sim/company.js';
 import { heardLegends, legendLine } from '../sim/legends.js';
@@ -191,7 +192,10 @@ export class Hud {
      long press opens it. Any tap closes it. Other parts of the game call hud.tip(key | {item} | {gem} | {title, what,
      forWhat}, anchor) and mark their hits with {tip} the same way. */
   tip(subject, anchor){ const t = tipOf(subject); if (!t){ this.tipOpen = null; return false; }
-    this.tipOpen = {t, a: anchor ? {x: anchor.x, y: anchor.y, w: anchor.w || 0, h: anchor.h || 0} : null, at: performance.now()/1000}; return true; }
+    this.tipOpen = {t, a: anchor ? {x: anchor.x, y: anchor.y, w: anchor.w || 0, h: anchor.h || 0} : null, at: performance.now()/1000, pg: 0}; return true; }
+  /* the Guild's Handbook at a page (view/handbook.js), over whatever sheet is open; BACK returns to it */
+  openHandbook(page){ const m = this.modal, inSheet = m && !['realm', 'hallmap', 'town', 'camp'].includes(m.k);
+    this.open(Object.assign({k: 'handbook', page: page || null}, inSheet ? {prev: m} : {back: m && ['realm', 'town', 'camp'].includes(m.k) ? m.k : 'hallmap'})); }
   tipClose(){ this.tipOpen = null; }
   /* a long press at (x, y): the tip of what is there, if it has one (main.js calls this after the finger rests) */
   holdAt(x, y){ if (this.tipOpen){ this.tipOpen = null; return true; }
@@ -206,8 +210,11 @@ export class Hud {
   withTip(tip){ const h = this.hits[this.hits.length - 1]; if (h && tip) h.tip = tip; }
   drawTipOpen(g, W, H, top){
     const O = this.tipOpen, a = Math.min(1, (performance.now()/1000 - O.at)/.12);
-    const Q = drawTipCard(g, O.t, O.a, W, H, (top || 0) + 4, H - (this.bottom || 0) - 6, .35 + .65*a);
+    const Q = drawTipCard(g, O.t, O.a, W, H, (top || 0) + 4, H - (this.bottom || 0) - 6, .35 + .65*a, O.pg);
     this.hits.unshift({x: 0, y: 0, w: W, h: H, fn: () => { this.tipOpen = null; }});
+    // a card on pages turns on a tap on it (the last page closes); its handbook line opens that page of the handbook
+    if (Q.pages > 1) this.hits.unshift({x: Q.x, y: Q.y, w: Q.w, h: Q.h, fn: () => { if (O.pg + 1 >= Q.pages) this.tipOpen = null; else O.pg = (O.pg || 0) + 1; }});
+    if (Q.link) this.hits.unshift({x: Q.link.x, y: Q.link.y - 2, w: Q.link.w, h: Q.link.h + 4, fn: () => { this.tipOpen = null; this.openHandbook(Q.link.page); }});
     this.tipBox = Q;
   }
   drawScreen(g, run, W, H, top, speed, cloud){
@@ -323,7 +330,7 @@ export class Hud {
   /* the tab bar along the bottom; also sets the tab tap targets (this.navHits) */
   drawNav(g, W, H, navY){
     nine(g, 'slate', 0, navY, W, H - navY + 6);
-    const TABK = {life: 2, building: 2, svcs: 2, svc: 2, camp: 2, campstash: 2, ledger: 0, hallmap: 0, guild: 0, room: 0, vault: 0, roster: 1, recruits: 1, stash: 4, realm: 2, site: 2, feed: 2, away: 2, town: 2, board: 2, merchant: 2, temple: 2, stables: 2, ranks: 2, request: 2}, act = this.modal && TABK[this.modal.k] != null ? TABK[this.modal.k] : this.mode === 'realm' ? 2 : 3;
+    const TABK = {life: 2, building: 2, svcs: 2, svc: 2, camp: 2, campstash: 2, ledger: 0, hallmap: 0, guild: 0, handbook: 0, room: 0, vault: 0, roster: 1, recruits: 1, stash: 4, realm: 2, site: 2, feed: 2, away: 2, town: 2, board: 2, merchant: 2, temple: 2, stables: 2, ranks: 2, request: 2}, act = this.modal && TABK[this.modal.k] != null ? TABK[this.modal.k] : this.mode === 'realm' ? 2 : 3;
     ['Guild', 'Heroes', 'Realm', 'Delve', 'Stash'].forEach((n, i) => { const cx = Math.round(W/10 + i*W/5), on = i === act, tab = 'tab_' + (n === 'Stash' ? 'market' : n === 'Realm' ? 'quests' : n.toLowerCase());
       const [, , w] = META[tab]; g.drawImage(tinted(tab, on ? GOLD : FAINT), Math.round(cx - w/2), navY + 8);
       T(g, n.toUpperCase(), cx, navY + 24, on ? GOLD : FAINT, 'center'); if (on){ g.fillStyle = GOLD; g.fillRect(cx - 10, navY + 2, 20, 1); } });
@@ -414,6 +421,8 @@ export class Hud {
     const R = G.realm, ri = rankIndex(R.rank), nx = RANKS[ri + 1], rk = `RANK ${R.rank}`;
     T(g, rk, x + 10, y + 12, GOLD); this.hits.push({x, y: y + 6, w: textWidth(rk) + 20, h: 18, fn: () => this.open({k: 'ranks', prev: this.modal}), tip: 'rank:' + R.rank});
     { const bw = textWidth('GUILD BOARD') + 12, bx = x + w - 30 - bw; nine(g, 'plate', bx, y + 7, bw, 13, 4); T(g, 'GUILD BOARD', bx + bw/2, y + 10, GOLD, 'center'); this.hits.push({x: bx - 2, y: y + 4, w: bw + 4, h: 19, fn: () => this.open({k: 'board', prev: this.modal})}); }      // notices, the wall, the Bestiary and the houses
+    { const hw = textWidth('HANDBOOK') + 12, hx = x + w - 30 - (textWidth('GUILD BOARD') + 12) - 6 - hw; nine(g, 'plate', hx, y + 7, hw, 13, 4); T(g, 'HANDBOOK', hx + hw/2, y + 10, GOLD, 'center');      // the Guild's Handbook (iq-m5-044): how to play, a page per feature
+      this.hits.push({x: hx - 2, y: y + 4, w: hw + 4, h: 19, fn: () => this.open({k: 'handbook', prev: this.modal}), tip: 'handbook'}); }
     { const gs = `GOLD ${G.gold.toLocaleString('en')}`, gw = this.tipT(g, gs, x + 10, y + 22, CREAM, 'left', 'gold'), sw = textWidth('  ·  '); T(g, '  ·  ', x + 10 + gw, y + 22, CREAM); this.tipT(g, `RENOWN ${R.renown.toLocaleString('en')}`, x + 10 + gw + sw, y + 22, CREAM, 'left', 'renown'); }
     const ps = nx && provingSite(ri + 1), req = nx ? wrap(`Rank ${nx[0]} needs ${Math.max(0, nx[1] - R.renown).toLocaleString('en')} more renown${ps && R.sites[ps.id] && R.sites[ps.id].clears ? '' : ` and a clear of ${ps.name}`}. Tap the rank for more.`, w - 20) : wrap('The guild holds the highest rank.', w - 20);
     if (nx){ const lo = RANKS[ri][1], v = Math.min(1, (R.renown - lo) / (nx[1] - lo)); g.fillStyle = '#121018'; g.fillRect(x + 10, y + 32, w - 20, 4); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, y + 33, Math.round((w - 22)*v), 2); }
@@ -943,6 +952,7 @@ export class Hud {
     } else if (m.k === 'company'){ this.companySheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'ghero'){ this.gheroSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'curios'){ cabinetSheet(this, g, x, y, w, h, closeBtn);
+    } else if (m.k === 'handbook'){ handbookSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'relics'){ this.relicSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'request'){ this.requestSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'ranks'){ this.ranksSheet(g, x, y, w, h, closeBtn, para);

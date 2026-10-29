@@ -17,6 +17,7 @@ import { RELICS } from '../sim/relics.js';
 import { STAGES, hallStage } from '../sim/hallgrid.js';
 import { itemIcon } from './gearart.js';
 import { placeName } from '../sim/company.js';
+import { tipOf, HOW_COL } from './tips.js';
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
@@ -25,14 +26,19 @@ const say = (h, text) => { h.note = {text, t: 0}; };
 
 /* the brief popup as a block on the sheet's page (so the UI engine sizes the sheet to it): a term's title, what it is and
    what it is for; a tap anywhere on the sheet closes it */
+/* the glossary's key for each of the household's own popups, so they show the same HOW as the tips */
+const HH_KEY = {household: 'household', lodge: 'lodge', wages: 'householdWages', novice: 'helper:novice', porter: 'helper:porter', cook: 'helper:cook', clerk: 'helper:clerk', courier: 'helper:courier',
+  scout: 'helper:scout', aide: 'helper:healer', apprentice: 'helper:apprentice', groom: 'helper:groom', gardener: 'helper:gardener', chapter: 'helper:steward'};
+const withHowOf = (tip, key) => { const t = key && tipOf(key); return t && t.how ? Object.assign({}, tip, {how: t.how}) : tip; };
 export function tipBlock(h, g, tip, x, w, close){
   const pw = w - 24, rows = []; for (const l of wrap(tip.title, pw - 16)) rows.push([l, GOLD]); for (const l of wrap(tip.what, pw - 16)) rows.push([l, CREAM]); for (const l of wrap(tip.forWhat, pw - 16)) rows.push([l, DIM]);
+  if (tip.how) for (const l of wrap(tip.how, pw - 16)) rows.push([l, HOW_COL]);      // and how (iq-m5-044)
   const ph = rows.length*10 + 12;
   return {h: ph + 6, draw: by => { nine(g, 'slate', x + 12, by, pw, ph, 4); rows.forEach(([l, c], i) => T(g, l, x + 20, by + 6 + i*10, c)); h.hits.unshift({x: x + 12, y: by, w: pw, h: ph, fn: close}); }};
 }
 /* ---------------------------------------------------------------- the Guild screen's HOUSEHOLD tab */
 export function householdTab(h, g, x, y, w, ht){
-  if (h.modal.tip && HOUSEHOLD_TIPS[h.modal.tip]){ const m = h.modal; h.pagedBlocks(g, 'householdtip', [tipBlock(h, g, HOUSEHOLD_TIPS[m.tip], x, w, () => { m.tip = null; })], x, y, w, y + ht - 8); return; }      // the brief popup, alone on the page
+  if (h.modal.tip && HOUSEHOLD_TIPS[h.modal.tip]){ const m = h.modal; h.pagedBlocks(g, 'householdtip', [tipBlock(h, g, withHowOf(HOUSEHOLD_TIPS[m.tip], HH_KEY[m.tip]), x, w, () => { m.tip = null; })], x, y, w, y + ht - 8); return; }      // the brief popup, alone on the page
   const G = h.guild, m = h.modal, B = [], save = () => h.onGuild && h.onGuild(), mine = G.charter && G.charter.stewardBuilds === false, L = members(G), st = hallStage(G);
   const tipRow = (key, text, col, after) => { const tl = wrap(text, w - 20); return {h: tl.length*10 + (after || 0), draw: by => { tl.forEach((l, i) => T(g, l, x + 10, by + i*10, col)); h.hits.push({x: x + 6, y: by - 2, w: w - 12, h: tl.length*10 + 2, fn: () => { m.tip = key; }}); }}; };
   B.push(tipRow('household', householdLine(G), CREAM, 4));
@@ -64,7 +70,7 @@ export function householdPop(h, g, x, y, w, ht){ const m = h.modal; if (m.tip) h
 
 /* ---------------------------------------------------------------- the Company sheet's PACK tab: blocks for its pages */
 export function packBlocks(h, g, x, w, B){
-  if (h.modal.tip && PACK_TIPS[h.modal.tip]){ const m = h.modal; B.push(tipBlock(h, g, PACK_TIPS[m.tip], x, w, () => { m.tip = null; })); return; }      // the brief popup, alone on the page
+  if (h.modal.tip && PACK_TIPS[h.modal.tip]){ const m = h.modal; B.push(tipBlock(h, g, withHowOf(PACK_TIPS[m.tip], m.tip), x, w, () => { m.tip = null; })); return; }      // the brief popup, alone on the page
   const G = h.guild, m = h.modal, P = fixPack(G), gear = P.items.filter(it => it.kind !== 'curio'), cur = P.items.filter(it => it.kind === 'curio');
   const tipRow = (key, text, col, after) => { const tl = wrap(text, w - 20); return {h: tl.length*10 + (after || 0), draw: by => { tl.forEach((l, i) => T(g, l, x + 10, by + i*10, col)); h.hits.push({x: x + 6, y: by - 2, w: w - 12, h: tl.length*10 + 2, fn: () => { m.tip = key; }}); }}; };
   B.push(tipRow('pack', packLine(G), GOLD, 4));
