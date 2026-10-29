@@ -20,7 +20,7 @@ export const EXTRA = {
   hall:     {text: 'Restore the guild hall to its full glory, every room at its finest.', met: g => hallCondition(g) >= 5 && Object.keys(ROOMS).every(id => ((g.rooms || {})[id] || 0) >= maxTier(id))},
   relics:   {text: 'Gather half the realm\'s relics in the hall.', met: g => ((g.relics || {}).owned || []).length >= Math.ceil(Object.keys(RELICS).length/2)},
   regions:  {text: 'See every regional tale to its end.', met: g => arcsDone(g, 'region')},
-  cult:     {text: 'Break the Ashen Cult: end its every tale, and drive its threat to nothing.', met: g => arcsDone(g, 'cult') && ((g.realm.cult || {}).threat ?? 100) <= 5},
+  cult:     {text: 'Break the Ashen Cult: end its every tale, and drive it back into the shadows.', met: g => arcsDone(g, 'cult') && ((g.realm.cult || {}).threat ?? 100) < 25},      // late in a realm the threat bottoms out near 17-22 (long road, 29 Oct)
   legend:   {text: 'Raise a hero to the height of their craft.', met: g => Object.values(g.heroes || {}).some(h => (h.lv || 1) >= MAX_LV)},
 };
 export const NEEDS = [
