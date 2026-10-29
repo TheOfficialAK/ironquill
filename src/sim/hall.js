@@ -2,7 +2,8 @@
    recruits, and who the Steward sends on the next contract. Nothing here runs inside a contract, so replays stay exact. */
 import { starterKit } from './items.js';
 import { rng, hashSeed } from './rng.js';
-import { TRAITS, hasTrait } from './people.js';
+import { TRAITS, hasTrait, GRANTED } from './people.js';
+import { wingOn, WING_TUNE } from './wings.js';      // the hall of heroes and the bathhouse (Treasury II, H1)
 import { xpNeed, perLevel, gainXp, powerAt, roman, mapReach, GRADES } from './realm.js';
 import { forgeTick } from './forge.js';
 import { heroName, namesInUse } from './names.js';
@@ -121,7 +122,7 @@ export function tickHall(g, secs, contractHeroes){
   if (secs <= 0) return; const before = g.clock || 0; g.clock = before + secs; const days = secs / DAY;
   if (g.project){ g.project.done += days * buildSpeed(g); if (g.project.done >= g.project.days) finishProject(g); }
   forgeTick(g, secs, contractHeroes);
-  const away = new Set(contractHeroes || []), cookK = hhFx(g).mood;
+  const away = new Set(contractHeroes || []), cookK = hhFx(g).mood*(wingOn(g, 'bathhouse') ? WING_TUNE.calm : 1), prideK = wingOn(g, 'heroes') ? WING_TUNE.mood : 0;
   for (const [name, h] of Object.entries(g.heroes)){
     if (away.has(name)) continue;
     // at home: training sharpens, resting (and the chapel) settles the mood
@@ -130,7 +131,7 @@ export function tickHall(g, secs, contractHeroes){
     // on guard: a quiet shift earns a little XP
     if (h.duty === 'guard' && !injured(g, h)){ const lv = h.lv || 1, gained = gainXp(h, name, .015 * days * xpNeed(lv) / perLevel(lv)); if (gained) note(g, `${name} reaches level ${h.lv} on guard duty.`); }
     const calm = (1 + .5*(g.rooms.chapel || 0)) * (1 + .2*((g.perks || {}).chapel || 0)) * (h.duty === 'rest' || h.duty === 'party' ? 1 : .5) * cookK;      // the household's cooks (sim/household.js)
-    const lift = trophyLift(g);      // the Trophy hall: resting moods settle a little above even, not at it
+    const lift = trophyLift(g) + prideK + GRANTED[Math.min(2, h.granted || 0)];      // the Trophy hall: resting moods settle a little above even, not at it (and the hall of heroes, and granted wishes)
     h.mood = lift + ((h.mood || 0) - lift) * Math.max(0, 1 - .5*days*calm);
   }
   // the tavern brings new faces

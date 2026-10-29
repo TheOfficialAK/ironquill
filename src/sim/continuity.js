@@ -62,7 +62,7 @@ export function whereAll(g){
 /* a snapshot to compare against next time */
 const awayCo = g => { const T = g.realm && g.realm.trip; return !!(T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')); };
 const withCo = W => new Set(Object.entries(W).filter(([, w]) => w.with === 'company').map(([n]) => n));
-export const snapshot = g => { const where = whereAll(g); return {clock: g.clock || 0, where, away: awayCo(g), co: withCo(where), heroes: new Set(Object.keys(g.heroes || {})), stash: new Set((g.stash || []).map(it => it.uid))}; };
+export const snapshot = g => { const where = whereAll(g); return {clock: g.clock || 0, where, away: awayCo(g), co: withCo(where), heroes: new Set(Object.keys(g.heroes || {})), stash: new Set((g.stash || []).map(it => it.uid)), villages: new Set((((g.realm || {}).dyn || {}).places || []).filter(p => p.guild).map(p => p.id))}; };
 
 /* the breaks in the story between the snapshot before (or null) and now: [{k, who, text}] */
 export function continuity(g, prev){
@@ -123,6 +123,13 @@ export function continuity(g, prev){
     for (const it of g.stash || []) look(it, 'in the stash'); for (const [n, h] of Object.entries(g.heroes || {})) for (const s of SLOTS) look((h.gear || {})[s], `worn by ${n}`); for (const it of (P && P.items) || []) look(it, 'in the pack'); }
   { const H = Math.floor((g.clock || 0)/HOUR); for (const [pl, L] of Object.entries((g.realm && g.realm.works) || {})) for (const w of L){ if (w.done != null && w.begin != null && w.done < w.begin) add('works', null, `${w.kind} in ${pl} finished before it began`);
       if (w.kind === 'rebuild' && w.done == null && w.begin <= H) for (const rd of ((g.realm.dyn || {}).raids || [])) if (rd.place === pl && !rd.held && rd.day*24 > w.begin) add('works', null, `${pl} was raided while being rebuilt`); } }
+  // the Treasury, part II (iq-m5-046): a guild village never goes; a venture exists once; a wing, a road work or a statue
+  // never finishes before it begins; a squire serves a hero the guild has
+  { const now = new Set((((g.realm || {}).dyn || {}).places || []).filter(p => p.guild).map(p => p.id));
+    if (prev && prev.villages) for (const id of prev.villages) if (!now.has(id)) add('village', null, `the guild's village ${id} is gone from the map`);
+    const VT = ((g.realm || {}).tre || {}).ventures || [], ids = VT.map(v => v.id); if (new Set(ids).size !== ids.length) add('venture', null, 'a trade venture exists twice');
+    for (const [id, w] of Object.entries(((g.realm || {}).tre || {}).wings || {})) if (w.done != null && w.done < w.start) add('works', null, `the ${id} wing finished before it began`);
+    for (const [id, r] of Object.entries((g.realm && g.realm.roads) || {})) for (const k of ['pave', 'bridge', 'inn']) if (r[k] && r[k].done != null && r[k].done < r[k].start) add('works', null, `${k} on ${id} finished before it began`); }
   // the household: one place at a time, and no more than the beds
   { const HL = householdOf(g), E = errandsOut(g);
     if (HL.length > Math.max(householdBeds(g), 0) && HL.length) add('household', null, `the household has ${HL.length} helpers and ${householdBeds(g)} beds`);

@@ -7,7 +7,11 @@
 import { shelf } from '../sim/curios.js';
 import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
-import { buildHall } from '../sim/hallgrid.js';
+import { buildHall, LANES } from '../sim/hallgrid.js';
+import { decorOn, guildCols, liveryKey } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
+import { wingsKey } from '../sim/wings.js';
+import { memorialState } from '../sim/monuments.js';
+import { trainerNow, TRAINERS } from '../sim/trainers.js';
 import { weatherAt } from '../sim/realm.js';
 import { guardShift, trophyDisplay, trophyLook } from '../sim/vault.js';
 export { buildHall };
@@ -99,6 +103,11 @@ const BELOW = ['Water dripping somewhere.', 'Vault\'s locked. I checked.', 'Cold
 const pick = a => a[Math.floor(Math.random()*a.length)];
 
 /* the hall's own people: where they work and what they do there (they appear once their room is built) */
+/* what a famous trainer says while staying the week (Treasury II, sim/trainers.js) */
+const TRAINER_SAY = {knight: ['Again. Slower.', 'Your guard drops when you breathe.', 'Footwork first, then the blade.', 'Good. Now do it tired.'],
+  ranger: ['Breathe out, then loose.', 'Wind from the left. Allow for it.', 'Your anchor wanders.', 'Better. Ten more.'],
+  mage: ['Shape it before you push it.', 'Less flourish, more focus.', 'The words matter less than the will.', 'Again, and mind the curtains.'],
+  cleric: ['Pressure here, then bind it.', 'Clean hands, clean wound.', 'Calm voice. They listen to calm.', 'Splint it straight or it heals crooked.']};
 const STAFF = [
   {id: 's_smith', name: 'Hadrik the smith', cls: 'knight', room: 'forge', act: 'hammer', say: ['Mind the sparks.', 'Good steel, this.', 'Bring me that blade.', 'Quench it slow, or it cracks.', 'Who chipped this edge? On a rock?', 'Pump the bellows, lad.', 'That axe has seen a hard road.', 'Anvil\'s singing today.', 'Iron remembers every blow.']},
   {id: 's_cook', name: 'Nell the cook', cls: 'cleric', room: 'tavern', act: 'hearth', say: ['Stew\'s on!', 'Who ate the last loaf?', 'Wipe your boots.', 'Out of my kitchen!', 'Onions again. Don\'t complain.', 'Mind, that pot\'s hot.', 'Pie for the brave, crust for the rest.', 'Who wants the burnt end?', 'Fresh bread at sundown.']},
@@ -202,6 +211,15 @@ export class HallMap {
     // banners before the great doors once the hall is kept, and at the gate as the guild grows
     if (c >= 2){ put('bannerpole', gx0 - 2, gfront, 0); put('bannerpole', gx0 + 5, gfront, 0); }
     if (gate && c >= 3 && rk >= 2){ put('bannerpole', gate.x - 3, gate.y - 1, 0); put('bannerpole', gate.x + gate.w + 2, gate.y - 1, 0); }
+    // the Treasury's decor (Treasury II, H4, sim/livery.js; cosmetic): banners and lamps down the lanes, flower beds
+    // along them and before the great hall, trophy cases in the trophy hall. Each beside a lane, never on it
+    { const G0 = this.g, lanes = d.raid ? LANES.filter(([, , w, h]) => Math.max(w, h) >= 20) : [];
+      const along = (type, step, off, side, v) => { for (const [x0, y0, w, h] of lanes){ const horiz = w >= h, len = horiz ? w : h;
+        for (let k = off; k < len; k += step){ const x = horiz ? x0 + k : side ? x0 + w : x0 - 1, y = horiz ? (side ? y0 + h : y0 - 1) : y0 + k; put(type, x, y, v); } } };
+      if (G0 && decorOn(G0, 'lanes')) along('bannerpole', 9, 3, 0, 0);
+      if (G0 && decorOn(G0, 'lamps')) along('lamppost', 9, 7, 1, 0);
+      if (G0 && decorOn(G0, 'flowers')){ along('flowerbed', 6, 1, 1, 1); for (let k = -4; k <= 7; k += 3) put('flowerbed', gx0 + k, gfront + 1, (k + 8) % 4); }
+      if (G0 && decorOn(G0, 'cases') && R.trophy && R.trophy.tier >= 1) for (let k = 0; k < 3; k++) byWall('trophy', 'counter', k % 2, 20 + k); }
     // the rooms
     const t = id => (R[id] && R[id].tier) || 0;
     if (t('barracks') >= 2) byWall('barracks', 'weaponrack', 4, 1); if (t('barracks') >= 3) byWall('barracks', 'armourstand', 1, 2);
@@ -357,7 +375,7 @@ export class HallMap {
      style): every raised building, and one being raised (bare walls in scaffolding). The guild's own houses are never
      shut to the player (the user's rule, 29 Oct): a building opens (its roof and walls fade) while anyone is inside it,
      and while its sheet is open; the great hall's ruin and the old foundations have no roof to lift */
-  closeUp(){ const L = this.L, d = L.d, P = {id: 'hall', kind: 'guild'};
+  closeUp(){ const L = this.L, d = L.d, P = {id: 'hall', kind: 'guild', banner: this.g ? guildCols(this.g) : null};      // (the guild's colours on its banners, sim/livery.js)
     this.closed = (L.bld || []).filter(b => b.state !== 'ruin').map(b => { const sb = {svc: b.svc, x: b.x, y: b.y, w: b.w, h: b.h, doors: b.doors, tier: Math.max(1, b.tier || 1)}; if (b.state === 'raising') sb.raising = .5; if (b.cond) sb.cond = b.cond;
       return {id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, spec: makeSpec(sb, P), key: guildKey(sb, P), openK: 0, hidden: false, room: b.room}; });
     this.owner = new Int16Array(d.W*d.H).fill(-1); d.hide = new Uint8Array(d.W*d.H);
@@ -380,7 +398,7 @@ export class HallMap {
     this.g = g;
     this.tidy = hhFx(g).tidy;      // the household's gardeners keep the grounds tidy (sim/household.js)
     this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
-    const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN]);
+    const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), liveryKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
     if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.spots(); this.shots = []; for (const w of this.walkers.values()){ w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
     const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
@@ -389,6 +407,11 @@ export class HallMap {
     for (const st of STAFF){ const here = st.room === 'gate' || st.room === 'garden' || (R[st.room] && R[st.room].tier >= (st.tier || 1));
       if (here && !this.walkers.has(st.id)){ const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; if (st.layers) w.layers = st.layers; this.walkers.set(st.id, w); }
       if (!here) this.walkers.delete(st.id); }
+    // a famous trainer staying the week (Treasury II, C3, sim/trainers.js): in the training field, or the square
+    { const Tn = trainerNow(g), on = !!(Tn && (g.clock || 0)/(DAY/24) >= Tn.from), w0 = this.walkers.get('s_trainer');
+      if (w0 && (!on || w0.name !== Tn.who)) this.walkers.delete('s_trainer');
+      if (on && !this.walkers.has('s_trainer')){ const st = {id: 's_trainer', name: Tn.who, cls: Tn.kind, room: R.yard && R.yard.tier > 0 ? 'yard' : 'court', act: 'stand', say: TRAINER_SAY[Tn.kind] || TRAINER_SAY.knight};
+        const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; this.walkers.set(st.id, w); } }
     for (const A of ANIMALS){ const here = (this.L.cond || 0) <= A.until && (!A.needs || (R[A.needs] && R[A.needs].tier > 0)) && (!A.rank || (this.L.rank || 0) >= A.rank);
       if (here && !this.walkers.has(A.id)){ const [x, y] = this.spot(A.rooms[0]); const w = this.walker(A.id, A.kind, 'knight', {}, x, y); w.animal = A; w.layers = [A.sprite]; w.small = A.kind !== 'horse'; w.speed = A.speed; this.walkers.set(A.id, w); }
       if (!here) this.walkers.delete(A.id); }

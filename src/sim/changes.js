@@ -45,10 +45,10 @@ export function syncDyn(g){
 
 /* ------------------------------------------------------------------ where a new thing can go */
 const coastX = y => { for (let i = 0; i + 1 < COAST.length; i++){ const [x1, y1] = COAST[i], [x2, y2] = COAST[i + 1]; if (y >= y1 && y <= y2) return x1 + (x2 - x1)*(y - y1)/((y2 - y1) || 1); } return COAST[COAST.length - 1][0]; };
-const regionAt = (x, y) => { let best = 'heartland', bd = Infinity; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; };
+export const regionAt = (x, y) => { let best = 'heartland', bd = Infinity; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; };
 const nearRiver = (x, y, m) => RIVERS.some(rv => rv.pts.some(([px, py]) => Math.hypot(px - x, py - y) < m));
 /* a spot beside a road: [x, y, node] clear of the sea, the rivers, places and sites; off: how far from the road */
-function spotByRoad(r, off){
+export function spotByRoad(r, off){
   for (let k = 0; k < 60; k++){
     const road = r.pick(ROADS), i = r.int(0, road.length - 2), a = NODES[road[i]], b = NODES[road[i + 1]], t = .25 + r()*.5;
     const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 120) continue;
@@ -126,7 +126,7 @@ export function worldDay(g){
     blurb: `Tents in rows under ${HOUSES[k].name}'s colours; the house is mustering against the dark.`, news: `${HOUSES[k].name} musters a war camp by the road in ${REGIONS[reg].name}.`}; });
   place('fair', .12, 1, [3, 5], r => { const n = fresh(r, () => `${r.pick(SUR)}'s ${r.pick(FAIR)}`); return {name: n, kind: 'fair', pop: r.int(28, 36), districts: ['fairground'], services: ['market', 'stage', 'arena', 'tavern', 'board'],
     blurb: 'Striped tents, a prize ring, players and pedlars: here for a few days, then gone.', news: `${n} has pitched its tents by the road.`}; });
-  if (D.places.filter(p => p.dyn === 'village').length < 8) place('village', .02, 99, null, (r, reg) => { const n = fresh(r, () => r.pick(VPRE) + r.pick(VSUF)); return {name: n, kind: 'village', pop: r.int(14, 22), districts: ['green'],
+  if (D.places.filter(p => p.dyn === 'village' && !p.guild).length < 8) place('village', .02, 99, null, (r, reg) => { const n = fresh(r, () => r.pick(VPRE) + r.pick(VSUF)); return {name: n, kind: 'village', pop: r.int(14, 22), districts: ['green'],
     services: r() < .5 ? ['inn', 'shrine', 'board'] : ['inn', 'smithy', 'shrine'], blurb: 'A new village: settlers, fresh thatch and a well still being dug.', news: `Settlers have founded a new village, ${n}, in ${REGIONS[reg].name}.`}; });
   cultRaids(g, D, r, day);
   if (changed) D.v++;

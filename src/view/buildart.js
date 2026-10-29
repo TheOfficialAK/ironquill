@@ -113,7 +113,13 @@ const GUILD = {
   g_gatelodge: {st: [2, 2], imp: 1, chim: 1, steep: 1.15, quoins: 1, win: [.26, 10, 0], lamps: 1},
   g_lodge: {st: [1, 2], chim: 1, shutters: 1, flowers: 4, lamps: 4},
   g_stables: {st: [1, 1], tall: 1.1, wide: 1, stalls: 1, lamps: 3},
-  g_guest: {st: [2, 2], chim: 2, shutters: 1, flowers: 1, dormers: 1, lamps: 2}};
+  g_guest: {st: [2, 2], chim: 2, shutters: 1, flowers: 1, dormers: 1, lamps: 2},
+  // the Treasury's new wings (Treasury II, H1; sim/wings.js, plots in sim/hallgrid.js WINGS_B), in the same grey stone
+  g_library: {st: [2, 2], imp: 1, roof: 'hip', dormers: 1, lancet: 1, quoins: 1, chim: 1, lamps: 1, banner: 1},
+  g_observatory: {st: [3, 3], tall: 1.1, imp: 1, roof: 'pyramid', steep: 1.9, flag: 1, quoins: 1, win: [.22, 12, 0], lamps: 1},
+  g_heroes: {st: [1, 1], tall: 1.6, imp: 1, roof: 'hip', lancet: 1, arched: 1, gallery: 1, quoins: 1, banner: 1, lamps: 1},
+  g_menagerie: {st: [1, 1], tall: 1.15, wide: 1, stalls: 1, barred: 1, rough: 1, lamps: 1},
+  g_bathhouse: {st: [1, 1], tall: 1.25, roof: 'hip', vent: 1, chim: 1, hearth: 1, shutters: 1, flowers: 1, lamps: 1}};
 export const GUILD_USES = Object.keys(GUILD);
 const GUILD_COLOURS = ['#2c3a78', '#f2c55e'];       // the guild's banner: deep blue and gold, as on the hall's flag
 const GUILD_SHUTTER = '#46586e';
@@ -165,7 +171,7 @@ function guildSpec(b, P, st, seed, h0){
 }
 /* the cache key for a guild building: its place, plot, use, tier, condition and how far it is raised (quarters) */
 export function guildKey(b, P){ const sp = makeSpec(b, P);
-  return (P.id || 'hall') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.raising ? ':r' + sp.raising : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join(''); }
+  return (P.id || 'hall') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.raising ? ':r' + sp.raising : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join('') + (P.banner ? ':' + P.banner.join('') : ''); }      // (the guild's livery: new colours, new banners, sim/livery.js)
 function tentSpec(b, P, st, seed, u, rf){
   const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune';
   const ground = P.region === 'frostspine';

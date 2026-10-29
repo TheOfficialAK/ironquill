@@ -44,6 +44,7 @@ import { theCamp, CAMP_TUNE } from '../sim/camps.js';
 import { SERVICE_USE } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { treasuryTab, worksSheet, auctionSheet, gamesSheet, commissionSheet, crusadeBlocks } from './treasurysheet.js';
+import { patronBlocks } from './treasury2sheet.js';
 import { TOWNS } from '../world/towns.js';
 import { AUCTION } from '../sim/auction.js';
 import { tipOf } from './tips.js';
@@ -1176,6 +1177,7 @@ export class Hud {
     B.push(this.tb(g, ce.length ? `Now: ${ce.join('; ')}.` : 'Quiet for now.', x + 10, w - 20, ce.length ? '#ffb070' : DIM, 2));
     B.push(this.tb(g, `It rises every day, faster as the guild's renown grows and while stirred sites go uncleared. Clearing Grade III and higher sites, answering urgent notices and cutting down cultists push it back. At 40 it raids the roads, at 70 it drives up Greywater's prices, at 100 it assaults the hall.${C.assaults ? ` Assaults so far: ${C.assaults}, ${C.held} held.` : ''}`, x + 10, w - 20, FAINT, 8));
     B.push(...crusadeBlocks(this, g, x, w));      // the Treasury's crusade fund (view/treasurysheet.js)
+    B.push(...patronBlocks(this, g, x, w, {sworn: true}));      // and patronage of a sworn house (Treasury II, view/treasury2sheet.js)
     for (const [k, hs] of Object.entries(HOUSES)){ const v = H.rep[k] || 0, t = repTier(v), next = REP_TIERS[t + 1], P = H.patron[k], left = P ? Math.max(0, (P.until - G.clock) / DAY) : 0;
       const L = [[`${REP_TIERS[t][1]}  ·  ${v}${next ? ` / ${next[0]}` : ''}  ·  Grades ${roman3(hs.band)}`, DIM], [`"${hs.words}"`, FAINT],
         [`${v >= 600 ? 'Perk' : 'At Trusted'}: ${hs.perkText}`, v >= 600 ? GREEN : FAINT],

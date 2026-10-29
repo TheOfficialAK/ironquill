@@ -19,6 +19,7 @@ import { pendingRecruits } from './services.js';
 import { placeName } from './company.js';
 import { hhFx, householdWages, householdDay } from './household.js';
 import { treasuryDay } from './treasuryhub.js';
+import { titleOn } from './houses.js';      // Knight-Captain of Varrow (Treasury II, P1)
 
 /* the tuning: a hero's wage is about three times a guard's post pay, and grows with the hero's level as the gold found
    does; a day's upkeep is 0.25% of what the built rooms cost, more as the guild rises (servants, stores and prices at its
@@ -47,7 +48,7 @@ export const wagesDue = g => Object.values(g.heroes || {}).reduce((a, h) => a + 
 /* the hall's upkeep: 0.25% a day of what every built tier cost, by the level of the guild's best four */
 export function upkeepDue(g){
   let s = 0; for (const [id, t] of Object.entries(g.rooms || {})) for (let i = 0; i < Math.min(t || 0, maxTier(id)); i++) s += ROOMS[id].cost[i][0];
-  return Math.round(s * STEWARD_TUNE.upkeep * (.6 + STEWARD_TUNE.upRise * powerAt(topLevel(g)) / 720) * hhFx(g).upkeep);      // the household's novices keep the hall for less (sim/household.js)
+  return Math.round(s * STEWARD_TUNE.upkeep * (.6 + STEWARD_TUNE.upRise * powerAt(topLevel(g)) / 720) * hhFx(g).upkeep * (titleOn(g, 'varrow') ? .95 : 1));      // the household's novices keep the hall for less (sim/household.js); Varrow's granaries (the guild's title, sim/houses.js)
 }
 /* what the Steward never spends below: a week of wages (the household's too) and upkeep, and the Company's fares */
 export const reserve = g => Math.round(7 * (wagesDue(g) + householdWages(g) + upkeepDue(g)) + 150 + 600 * powerAt(guildLevel(g)) / 720);

@@ -51,6 +51,56 @@ export async function data(){
   // the overlap rules
   if (CA.BASES.chapter.vault || CA.BASES.chapter.forge || CA.BASES.chapter.rooms || CA.BASES.chapter.raids) out.push(F('error', 'treasury', 'A chapter house would hold the vault, the forge, rooms or raids: the hall is the one place for them.', 'src/sim/camps.js BASES'));
   { const g = G.newGuild(); g.realm.seed = 3; g.realm.chapters = {saltmere: {place: 'saltmere', opened: 1}}; if (CA.campFits(g, 'saltmere')) out.push(F('error', 'treasury', 'A forward camp may be set up where a chapter house stands.', 'src/sim/camps.js campFits')); }
+  out.push(...await data2());
+  return out; }
+
+/* Treasury II (iq-m5-046): every item's data and its overlap rules */
+async function data2(){
+  const out = [], G = await imp('src/sim/guild.js'), W = await imp('src/sim/world.js'), TO = await imp('src/world/towns.js'), HG = await imp('src/sim/hallgrid.js'), H = await imp('src/sim/hall.js'), RE = await imp('src/sim/realm.js');
+  const WI = await imp('src/sim/wings.js'), RD = await imp('src/sim/roads.js'), ES = await imp('src/sim/estates.js'), VE = await imp('src/sim/ventures.js'), VI = await imp('src/sim/villages.js'), LV = await imp('src/sim/livery.js'), WS = await imp('src/sim/wishes.js'), TR = await imp('src/sim/treasury.js');
+  const BA = await imp('src/view/buildart.js'), T = await imp('src/view/tips.js'), CM = await imp('src/view/citymap.js'), WK = await imp('src/sim/works.js'), CH = await imp('src/sim/chapter.js');
+  for (const f of ['src/sim/villages.js', 'src/sim/roads.js', 'src/sim/monuments.js', 'src/sim/wings.js', 'src/sim/estates.js', 'src/sim/livery.js', 'src/sim/trainers.js', 'src/sim/wishes.js', 'src/sim/squires.js', 'src/sim/scholars.js', 'src/sim/ventures.js', 'src/view/treasury2sheet.js']){ let src = ''; try { src = read(f); } catch (e) { out.push(F('error', 'treasury', `${f} is missing.`, f)); continue; }
+    for (const L of literals(src)) if (prose(L.s) && /\.\.\.|…/.test(L.s)) out.push(F('warn', 'treasury', `A Treasury line reads "...": "${L.s.slice(0, 80)}" (text is never cut short).`, `${f}:${L.line}`)); }
+  // the wings: each plot inside the Quarter's meadow, its art, its tip, two cells clear of every other building and of the lanes
+  { const g = G.newGuild(); for (const id of Object.keys(H.ROOMS)) g.rooms[id] = H.maxTier(id); g.realm.rank = 'S'; TR.fixTreasury(g).wings = Object.fromEntries(Object.keys(WI.WINGS).map(id => [id, {start: 0, until: 1, done: 1}]));
+    const L = HG.buildHall(g), B = L.bld, keep = L.keep;
+    for (const [id, f] of Object.entries(HG.WINGS_B)){ if (!WI.WINGS[id]) out.push(F('error', 'treasury', `The wing plot ${id} has no wing in sim/wings.js.`, 'src/sim/hallgrid.js WINGS_B'));
+      if (!BA.GUILD_USES.includes(f.svc)) out.push(F('error', 'treasury', `The wing ${id} (${f.svc}) has no art in view/buildart.js GUILD.`, 'src/view/buildart.js'));
+      if (!T.tipOf('use:' + f.svc)) out.push(F('error', 'treasury', `The wing ${id} has no tip (use:${f.svc}).`, 'src/sim/treasury.js TREASURY_TIPS'));
+      if (f.x < 1 || f.y < 1 || f.x + f.w > HG.QW - 1 || f.y + f.h > HG.QH - 1) out.push(F('error', 'treasury', `The wing ${id} stands outside the Quarter's meadow.`, 'src/sim/hallgrid.js WINGS_B'));
+      if (!B.some(b => b.id === id)) out.push(F('error', 'treasury', `The wing ${id}, paid for and finished, is not raised in the hall's layout.`, 'src/sim/hallgrid.js'));
+      for (const b of B){ if (b.id === id) continue; const gx = Math.max(b.x - (f.x + f.w), f.x - (b.x + b.w)), gy = Math.max(b.y - (f.y + f.h), f.y - (b.y + b.h));
+        if (Math.max(gx, gy) < 2) out.push(F('error', 'treasury', `The wing ${id} stands within two cells of ${b.id} (a cramped slot between buildings).`, 'src/sim/hallgrid.js WINGS_B')); }
+      for (const [lx, ly, lw, lh] of HG.LANES) if (f.x < lx + lw && lx < f.x + f.w && f.y < ly + lh && ly < f.y + f.h) out.push(F('error', 'treasury', `The wing ${id} is raised over a lane.`, 'src/sim/hallgrid.js WINGS_B'));
+      const b0 = B.find(b => b.id === id); for (const [dx, dy, sx, sy] of (b0 && b0.doors) || []){ const i = (dy + sy)*L.d.W + dx + sx; if (L.d.tiles[i] !== 1 || L.d.block[i]) out.push(F('error', 'treasury', `The wing ${id}'s door opens onto no open ground.`, 'src/sim/hallgrid.js WINGS_B')); } }
+    // the memorial on the square: clear of the way through and the centrepiece
+    g.realm.tre.memorial = {start: 0, until: 1, done: 1}; const M = HG.buildHall(g); if (!M.d.objs.some(o => o.type === 'monument')) out.push(F('error', 'treasury', 'The founders\' memorial, finished, is not in the hall\'s square.', 'src/sim/hallgrid.js')); }
+  // a statue fits every lasting place's square beside all its works
+  for (const P of W.PLACES.filter(p => !p.dyn)){ if (!((TO.TOWNS[P.id] || {}).canBuild || []).includes('monument')){ out.push(F('warn', 'treasury', `${P.name} has no room for the guild's statue.`, 'src/world/towns.js canBuild')); continue; }
+    const g = G.newGuild(); g.realm.seed = 11; const list = WK.offers(g, P.id).map(o => o.kind).concat(CH.CHAPTER_KINDS.has(P.kind) ? ['chapterhouse'] : [], ['rebuild', 'monument']).map((k, i) => ({id: k + '1', kind: k, start: i, done: false}));
+    const A = CM.buildCity(P.id, list), B = CM.buildCity(P.id, list.map(w => Object.assign({}, w, {done: true, at: 10})));
+    if (!A.works.some(q => q.work.kind === 'monument') || !B.works.some(q => q.work.kind === 'monument')) out.push(F('error', 'treasury', `${P.name}: the guild's statue does not fit beside the town's works.`, 'src/world/works.js'));
+    else { const b = B.works.find(q => q.work.kind === 'monument'); if (b.piece === null) out.push(F('error', 'treasury', `${P.name}: the finished statue could not be placed.`, 'src/world/works.js')); } }
+  // roads: real stretches, bridges only over a river, costs that scale
+  { const S = [...RD.stretches().values()]; if (S.some(s => !(s.len > 0))) out.push(F('error', 'treasury', 'A stretch of road has no length.', 'src/sim/roads.js'));
+    const g = G.newGuild(); g.realm.seed = 5; g.realm.rank = 'C'; if (!RD.usedStretches(g).length) out.push(F('error', 'treasury', 'A new guild uses no stretch of road: nothing to pave.', 'src/sim/roads.js usedStretches'));
+    for (const s of S) if (RD.roadOffers(g, s).includes('bridge') && !s.river) out.push(F('error', 'treasury', `A bridge is offered on ${s.id}, which crosses no river.`, 'src/sim/roads.js'));
+    for (const s of S.slice(0, 4)){ const nm = RD.stretchName(s); if (!nm || /undefined|null/.test(nm)) out.push(F('error', 'treasury', `A stretch has no name: "${nm}".`, 'src/sim/roads.js stretchName')); } }
+  // estates and ventures are never money engines
+  { const g = G.newGuild(); for (const h of Object.values(g.heroes)) h.lv = 80;
+    for (const k of Object.keys(ES.ESTATES)){ const r = ES.estateReturn(g, k); if (r >= 1) out.push(F('error', 'treasury', `${ES.ESTATES[k].name} pays back ${(r*100).toFixed(0)}% of its steward's wage: a money engine.`, 'src/sim/estates.js ESTATES'));
+      else if (r < .3) out.push(F('warn', 'treasury', `${ES.ESTATES[k].name} pays back only ${(r*100).toFixed(0)}% of its steward's wage: hardly worth having.`, 'src/sim/estates.js')); }
+    const ev = VE.ventureEV(); if (ev >= 1) out.push(F('error', 'treasury', `A trade venture returns ${(ev*100).toFixed(0)}% of its stake on average: a money engine.`, 'src/sim/ventures.js VENTURE_TUNE'));
+    else if (ev < .85) out.push(F('warn', 'treasury', `A trade venture returns only ${(ev*100).toFixed(0)}% on average: never worth backing.`, 'src/sim/ventures.js')); }
+  // villages: three spots by the roads, clear of every lasting place
+  { const g = G.newGuild(); g.realm.seed = 9; g.realm.rank = 'B'; const sp = VI.villageSpots(g);
+    if (sp.length < 3) out.push(F('warn', 'treasury', `Only ${sp.length} spot${sp.length === 1 ? '' : 's'} for a guild village on a new realm.`, 'src/sim/villages.js villageSpots'));
+    for (const s of sp) for (const P of W.PLACES.filter(p => !p.dyn)){ const q = P.x != null ? [P.x, P.y] : RE.NODES[P.node]; if (q && Math.hypot(q[0] - s.x, q[1] - s.y) < 150) out.push(F('error', 'treasury', `A guild village spot stands on top of ${P.name}.`, 'src/sim/villages.js')); }
+    if (VI.villageNames(g).length < 3) out.push(F('warn', 'treasury', 'Too few names offered for a guild village.', 'src/sim/villages.js villageNames')); }
+  // livery: eight distinct pairs; decor and wishes in plain words
+  { const cols = LV.LIVERY.map(q => q.cols.join()); if (new Set(cols).size !== cols.length) out.push(F('error', 'treasury', 'Two liveries share the same colours.', 'src/sim/livery.js LIVERY'));
+    for (const [k, w] of Object.entries(WS.WISHES)) for (const t of [w[0], w[2]]) if (/\{he\}|\.\.\./.test(t)) out.push(F('error', 'treasury', `The wish ${k} reads "${t}".`, 'src/sim/wishes.js WISHES')); }
+  // nothing in Treasury II gives levels or XP: a late guild given every act, its heroes' levels and XP the same after
   return out; }
 
 /* a guild late in the road (levels in the seventies, the hall built, gold to spare), played as time away plays it */
@@ -75,10 +125,14 @@ export async function sim(opts){
       const h0 = Object.keys(g.heroes)[0]; g.heroes[h0].scars = ['scar_limp'];
       const r = [WK.fundWork(g, 'town', 'gatehouse', 'you'), (WK.afterRaid(g, 'millbrook'), WK.fundWork(g, 'millbrook', 'rebuild', 'you')), CH.buyChapter(g, 'saltmere', 'you'),
         FO.orderCommission(g, 'hulda', h0, 'weapon', 'you'), TO.beginScarCare(g, h0, 'scar_limp', 'hall', 'you'), GA.hostGames(g, 'highmoor', 'you'), CU.giveCrusade(g, 50000, 'you')];
-      r.forEach((x, i) => { if (x) add('error', `The player's ${['town work', 'rebuilding', 'chapter house', 'commission', 'scar care', 'Games', 'crusade gift'][i]} was refused: ${x}`, where); }); }
+      r.forEach((x, i) => { if (x) add('error', `The player's ${['town work', 'rebuilding', 'chapter house', 'commission', 'scar care', 'Games', 'crusade gift'][i]} was refused: ${x}`, where); });
+      // and Treasury II (iq-m5-046): every item by the player's hand, none of it giving levels or XP
+      const lv0 = JSON.stringify(Object.values(g.heroes).map(h => [h.lv, h.xp])); for (const e of await t2acts(g)) add('error', e, where);
+      if (JSON.stringify(Object.values(g.heroes).map(h => [h.lv, h.xp])) !== lv0) add('error', 'A Treasury II act changed a hero\'s level or XP: gold never buys levels.', where); }
     const T0 = TR.fixTreasury(g), books0 = LE.tally(g), tre0 = Object.values(T0.spent).reduce((a, v) => a + v, 0); let prev = CT.snapshot(g), bidDone = false;
     const raidedDuring = []; const D0 = (g.realm.dyn || {}).raids ? g.realm.dyn.raids.length : 0;
-    for (let hr = 0; hr < days*24; hr++){ const day0 = RE.dayNo(g), act0 = T0.lastAct, gold0 = g.gold; advance(RE.HOUR);
+    let hallH = 0; const scarred = Object.keys(g.heroes).find(n => (g.heroes[n].scars || []).length);
+    for (let hr = 0; hr < days*24; hr++){ const day0 = RE.dayNo(g), act0 = T0.lastAct, gold0 = g.gold; advance(RE.HOUR); if (scarred && TO.heroAt(g, scarred, 'hall')) hallH++;
       if (purse === 'you' && !bidDone && AU.lotsFor(g).length){ for (const lot of AU.lotsFor(g)) AU.setBid(g, lot.id, lot.reserve*3, 'you'); bidDone = true; }
       for (const f of LE.ledgerFaults(g)) add('error', `The books: ${f}.`, where);
       if (T0.lastAct === RE.dayNo(g) && act0 !== T0.lastAct && g.gold < ST.reserve(g)) add('error', `The Steward spent Treasury gold below the reserve (${Math.round(g.gold)} left, reserve ${ST.reserve(g)}).`, where);
@@ -107,16 +161,47 @@ export async function sim(opts){
     const did = Object.entries(T.spent).filter(([, v]) => v > 0).map(([q, v]) => `${q} ${Math.round(v).toLocaleString('en')}`).join(', ');
     out.push(F('info', 'treasury', `${where}, ${days} days: spent ${did || 'nothing'}; works ${Object.values(g.realm.works || {}).flat().filter(w => w.done != null).length} finished; chapter houses ${CH.chaptersOpen(g).length}; commissions done ${FO.fixComm(g).filter(c => c.done).length}; auctions ${AU.fixAuction(g).results.length}; Games ${GA.fixGames(g).held.length}; crusade ${CU.fixFund(g).paid.toLocaleString('en')} paid; renown from the Treasury ${T.renownAll}.`, where));
     if (purse === 'you'){ const h0 = Object.keys(g.heroes)[0];
-      if (!(g.heroes[h0].scarCare || {}).scar_limp) add('error', 'The scar tended at the hall was never finished.', where);
+      if (!(g.heroes[h0].scarCare || {}).scar_limp && hallH >= TO.SCAR_TUNE.hallHours + 6) add('error', `The scar tended at the hall was never finished, though ${h0} was there ${hallH} hours.`, where);      // (the hero must be at the hall to be tended: the Company may be out all the weeks played)
       if (!FO.fixComm(g).some(c => c.done)) add('error', 'The commission was never finished.', where);
       if (!CH.chapterOpen(g, 'saltmere')) add('error', 'The chapter house in Saltmere never opened.', where);
       if (!(g.realm.works.town || []).some(w => w.kind === 'gatehouse' && w.done != null)) add('error', 'The gatehouse in Greywater was never finished.', where);
       if (WK.scorched(g, 'millbrook')) add('error', 'Millbrook was rebuilt with the guild\'s gold but is still scorched.', where);
       if (!GA.fixGames(g).held.length) add('error', 'The Games were called but never held.', where);
-      if (!AU.fixAuction(g).results.length) add('error', 'No auction was held in the weeks played.', where); }
+      if (!AU.fixAuction(g).results.length) add('error', 'No auction was held in the weeks played.', where);
+      for (const e of await t2done(g)) add('error', e, where); }
     else if (!Object.values(T.spent).some(v => v > 0)) add('warn', `The Steward spent nothing on the Treasury by the ${purse} Purse in ${days} days with gold to spare.`, where); }
   return out; }
 
+/* Treasury II by the player's hand: a village, roads, a statue and the memorial, a wing, an estate, colours and decor, a
+   trainer, a squire, a study and a survey, a venture, patronage; returns what was refused */
+async function t2acts(g){
+  const V = await imp('src/sim/villages.js'), RD = await imp('src/sim/roads.js'), MO = await imp('src/sim/monuments.js'), WI = await imp('src/sim/wings.js'), ES = await imp('src/sim/estates.js'), LV = await imp('src/sim/livery.js'),
+    TR = await imp('src/sim/trainers.js'), SQ = await imp('src/sim/squires.js'), SC = await imp('src/sim/scholars.js'), VE = await imp('src/sim/ventures.js'), HUB = await imp('src/sim/treasuryhub.js'), CO = await imp('src/sim/company.js');
+  const out = [], C = CO.fixCompany(g).members, used = RD.usedStretches(g), inn = used.find(s => s.len >= 400), br = [...RD.stretches().values()].find(s => s.river), ep = ES.estatePlaces(g)[0], site = SC.surveySites(g)[0];
+  g.realm.dyn.raids = (g.realm.dyn.raids || []).concat([{day: 1, place: 'saltmere', held: true}]); g.realm.houses.rep.varrow = 1000;
+  const knight = g.heroes[C[0]].cls;
+  const acts = [['village', () => V.foundVillage(g, 0, null, 'you')], ['paving', () => RD.fundRoad(g, used[0].id, 'pave', 'you')], ['waystation', () => inn ? RD.fundRoad(g, inn.id, 'inn', 'you') : null],
+    ['bridge', () => br ? RD.fundRoad(g, br.id, 'bridge', 'you') : null], ['statue', () => MO.fundMonument(g, 'saltmere', 'you')], ['memorial', () => MO.fundMemorial(g, 'you')], ['wing', () => WI.buildWing(g, 'library', 'you')],
+    ['estate', () => ep ? ES.buyEstate(g, ep.place, ep.kinds[0], 'you') : 'no land'], ['colours', () => LV.setColours(g, 'crimson', 'you')], ['decor', () => LV.buyDecor(g, 'lanes', 'you')],
+    ['trainer', () => TR.hireTrainer(g, knight, 'you')], ['squire', () => SQ.takeSquire(g, C[0], 'you')], ['study', () => SC.orderStudy(g, 'undead', 'you')], ['survey', () => site ? SC.orderSurvey(g, site.id, 'you') : 'no site'],
+    ['venture', () => VE.backVenture(g, 0, 'small', 'you')], ['dowry', () => HUB.doPatron(g, 'varrow', 'dowry', 'you')]];
+  for (const [k, f] of acts){ if ((process.env.T2SKIP || '').split(',').includes(k)) continue; let r; try { r = f(); } catch (e) { r = 'it threw ' + e.message; } if (r) out.push(`The player's ${k} (Treasury II) was refused: ${r}`); }
+  return out;
+}
+/* and after the weeks played: each one finished, standing or under way as it should be */
+async function t2done(g){
+  const V = await imp('src/sim/villages.js'), MO = await imp('src/sim/monuments.js'), LV = await imp('src/sim/livery.js'), VE = await imp('src/sim/ventures.js'), out = [];
+  const vs = V.guildVillages(g); if (!vs.length) out.push('The founded village never appeared on the map.'); else if (!(vs[0].stage >= 1)) out.push(`The founded village ${vs[0].name} never grew past its settlers' camp.`);
+  for (const [id, r] of Object.entries(g.realm.roads || {})) for (const k of ['pave', 'bridge', 'inn']) if (r[k] && r[k].done == null && (g.clock || 0)/75 > r[k].until + 25) out.push(`${k} on ${id} is overdue and never finished.`);
+  const st = MO.statueOf(g, 'saltmere'); if (!st || st.done == null) out.push('The statue in Saltmere was never unveiled.'); if (MO.memorialState(g) !== 'built') out.push('The founders\' memorial was never finished.');
+  if (!(((g.realm.tre || {}).wings || {}).library || {}).done) out.push('The library wing was never finished.');
+  if (!Object.values((g.realm.tre || {}).estates || {}).some(e => (e.log || []).length)) out.push('The estate never yielded.');
+  if (LV.guildCols(g)[0] !== '#7a1e24') out.push('The new colours were never hung.'); if (!LV.decorOn(g, 'lanes')) out.push('The lanes\' banners were never put up.');
+  if (!Object.values(((g.realm.tre || {}).studies) || {}).some(s => s.done != null)) out.push('The scholars\' study never finished.');
+  if (!VE.fixVentures(g).length) out.push('No trade venture was ever backed.');
+  if (!((g.realm.houses.pat || {}).varrow >= 400)) out.push('The dowry for House Varrow never counted.');
+  return out;
+}
 /* the advisor: how much of the late surplus the Treasury absorbs on the long road (only with --full: minutes) */
 export async function advise(opts){
   const out = [], days = (opts && opts.days) || 2600, LE = await imp('src/sim/ledger.js'), RE = await imp('src/sim/realm.js');

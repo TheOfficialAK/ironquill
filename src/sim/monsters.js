@@ -158,6 +158,8 @@ export function championSpec(g, ros){ if (!ros || !ros.champion) return null; co
   return Object.assign({}, c, {power: 1}); }
 export const champName = c => c.title ? `${c.given} ${c.title}` : `${c.given} the ${monName(c).toLowerCase()}`;
 
+/* the menagerie wing stands and is kept (sim/wings.js wingOn; read here from the state, to keep this file's imports few) */
+const menagerieOn = g => { const w = ((((g || {}).realm || {}).tre || {}).wings || {}).menagerie; return !!(w && w.done != null && !w.shut); };
 /* ---------------------------------------------------------------- after a contract: the Bestiary and the named */
 export function settleMonsters(g, run, feed, trophy){
   const M = fixMonsters(g), BZ = g.bestiary, R = run.result, mon = R.monsters; if (!mon) return;
@@ -168,6 +170,10 @@ export function settleMonsters(g, run, feed, trophy){
     if (s.rank === 'champion') BZ.champs[s.fam] = (BZ.champs[s.fam] || 0) + 1;
     if (!mon.kills) BZ.kills[s.fam] = (BZ.kills[s.fam] || 0) + 1; }
   for (const [f, n] of Object.entries(mon.kills || {})) BZ.kills[f] = (BZ.kills[f] || 0) + n;          // a summary only knows the totals
+  // the guild's menagerie (Treasury II, H1; sim/wings.js): live beasts studied up close count a tenth more, the odd
+  // tenth carried over to the next contract
+  if (menagerieOn(g)){ const carry = BZ.carry || (BZ.carry = {}), slain = {}; for (const s of mon.slain || []) if (!mon.kills) slain[s.fam] = (slain[s.fam] || 0) + 1; for (const [f, n] of Object.entries(mon.kills || {})) slain[f] = (slain[f] || 0) + n;
+    for (const [f, n] of Object.entries(slain)){ const c = (carry[f] || 0) + n*.1, add = Math.floor(c); carry[f] = Math.round((c - add)*100)/100; if (add) BZ.kills[f] = (BZ.kills[f] || 0) + add; } }
   for (const fam of Object.keys(FAMILIES)){ const t = tierOf(BZ.kills[fam] || 0);
     if (t > was[fam] && !BZ.done[fam]) feed(`The Bestiary: ${BEST_TIERS[t - 1].name} of ${FAMILIES[fam].plural} (${BEST_TIERS[t - 1].kills.toLocaleString('en')} slain). +${Math.round(BEST_TIERS[t - 1].b*100)}% damage and armour against them.`, true);
     if (!BZ.done[fam] && completes(BZ, fam)){ BZ.done[fam] = true; feed(`The Bestiary's chapter on ${FAMILIES[fam].plural} is complete: +${Math.round(BEST_DONE*100)}% damage and armour against them, and +10% gold and loot from them, for good.`, true); } }

@@ -29,6 +29,9 @@ import { noteHappen } from './happen.js';
 import { onRiver, feastsAhead, addRegard } from './places.js';
 import { move, spend } from './ledger.js';
 import { robPack } from './pack.js';
+import { roadSafe, ROAD_TUNE } from './roads.js';      // the guild's waystations (Treasury II, W4)
+import { wingOn } from './wings.js';      // the observatory's forecasts (Treasury II, H1)
+import { titleOn } from './houses.js';      // the Warden of the Ashcombe Roads (Treasury II, P1)
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* ---------------------------------------------------------------- the library */
@@ -248,7 +251,9 @@ function weightOf(e, c){
   if (last != null && c.day - last < 3*e.cool + 2) w *= .35;                       // seen lately: less likely again
   if (e.region && regionOf(c) && e.region.includes(regionOf(c))) w *= 2;           // each region leans to its own
   if (e.danger) w *= 1 + .15*Math.max(0, rankIndex(c.g.realm.rank)) * (e.id === 'ambush' ? roadMult(c.g) : 1);      // the dangers grow with the guild
-  if (e.id === 'ambush' && c.wx === 'storm') w *= 1.5;
+  if (e.danger && c.at === 'road') w *= c.safeK == null ? 1 : c.safeK;      // the guild's waystation on the way, and the Ashcombe road wardens (Treasury II)
+  if (e.id === 'ambush' && c.wx === 'storm' && !c.forecast) w *= 1.5;      // (the observatory sees the storm coming)
+  if (e.wx && c.forecast && c.at === 'road') w *= .7;
   return w;
 }
 function choose(c, r){ const ok = EVENTS.filter(e => can(e, c)); if (!ok.length) return null; return r.weighted(ok.map(e => [e, weightOf(e, c)])); }
@@ -276,9 +281,11 @@ export function fill(text, v){ return text.replace(/\{(\w+)\}/g, (m, k) => v[k] 
 /* ---------------------------------------------------------------- on the road */
 /* the events of one journey, chosen and settled when the Company sets out (so a detour lengthens the journey from the
    start and never moves the party back along the road): [{id, at, res, detour}] (at = the share of the way) */
-export function roadEvents(g, dest, leg, party){
+export function roadEvents(g, dest, leg, party, path){
   const r = rng(hashSeed('road', g.clock | 0, dest.id, leg, g.realm.seed)), site = siteById(dest.id), P = placeById(dest.id);
   const c = ctxOf(g, 'road', {terrain: site ? site.terrain : null, region: P ? P.region : site ? regionNear(site) : null, party: (party || Object.keys(g.heroes)).filter(n => g.heroes[n])});
+  // Treasury II: a waystation on the way, the Ashcombe road wardens, the observatory's forecasts (each 1 when not there)
+  { const k = (1 - ROAD_TUNE.inn.safe*roadSafe(g, path))*(titleOn(g, 'ashcombe') ? .8 : 1); if (k !== 1) c.safeK = k; if (wingOn(g, 'observatory')) c.forecast = true; }
   const T = c.D.tension, chance = clamp((.5 + T.road*.25)*phase(g), .25, .92), out = [];
   const add = e => { mark(c, e); c.hero = null; const res = resolve(c, e, r); out.push({id: e.id, at: .2 + r()*.6, res, detour: (res.fx && res.fx.detour) || 0}); };
   const arc = arcRoad(g, c.region);      // a story arc's road step comes first (sim/arcs.js)
@@ -299,7 +306,7 @@ function stageScenes(g, out, c, dest, r){
     const id = e.id, S = sceneSpec(id); if (!S || TEXT_ONLY.has(id)) return;
     const E = id.startsWith('arc:') ? null : eventById(id), res = e.res, hero = res.hero && c.party.includes(res.hero) ? res.hero : c.party[0];
     const party = c.party.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), gear: JSON.parse(JSON.stringify(h.gear || {})), traits: (h.traits || []).slice(),
-      acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), rare: rareFor(g, h)}; });
+      acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), lessons: Object.assign({}, h.lessons || {}), rare: rareFor(g, h)}; });
     const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0) / party.length));
     const branch = E && Array.isArray(E.out) ? E.out.findIndex(([, q]) => q.text === res.text) : null;
     const sc = {luck: res.luck, branch: branch != null && branch >= 0 ? branch : null, grade: site ? site.grade : Math.max(1, Math.min(8, Math.round(level/12))), cult: c.cultOut};

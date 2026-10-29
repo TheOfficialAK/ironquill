@@ -52,7 +52,7 @@ const lvOf = (g, names) => Math.max(1, Math.round(names.reduce((a, n) => a + ((g
 /* a hero as the scene sees them (as sim/events.js stageScenes takes them) */
 function partyOf(g, names){ return names.filter(n => g.heroes[n]).map(n => { const h = g.heroes[n];
   return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), gear: JSON.parse(JSON.stringify(h.gear || {})), traits: (h.traits || []).slice(),
-    acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), rare: rareFor(g, h)}; }); }
+    acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), lessons: Object.assign({}, h.lessons || {}), rare: rareFor(g, h)}; }); }
 const charterOf = g => g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null;
 /* the nearest site to a place the guild has charted (for a hidden way in): its id, or null */
 export function siteNearPlace(g, placeId, maxD){
