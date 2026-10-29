@@ -70,6 +70,7 @@ export async function syntax(){
   const { execFileSync } = await import('child_process'), out = [];
   const walk = d => fs.readdirSync(d, {withFileTypes: true}).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.m?js$/.test(e.name) ? [path.join(d, e.name)] : []);
   for (const f of [...walk(path.join(ROOT, 'src')), path.join(ROOT, 'sw.js')]){
-    try { execFileSync(process.execPath, ['--check', f], {stdio: 'pipe'}); }
+    // the game's files are ES modules: checked as modules (a plain --check takes a broken module for a script and passes it, 30 Oct)
+    try { execFileSync(process.execPath, f.endsWith('sw.js') ? ['--check', f] : ['--experimental-default-type=module', '--check', f], {stdio: 'pipe'}); }
     catch (e){ const msg = String(e.stderr || e.message).split('\n').filter(Boolean).slice(0, 3).join(' | '); out.push(F('error', 'static', `${path.relative(ROOT, f)} does not parse: ${msg}`, path.relative(ROOT, f))); } }
   return out; }

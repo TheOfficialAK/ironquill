@@ -17,6 +17,7 @@ import { campRepair } from './camps.js';
 import { stewardCourier } from './couriers.js';
 import { pendingRecruits } from './services.js';
 import { placeName } from './company.js';
+import { hhFx, householdWages, householdDay } from './household.js';
 
 /* the tuning: a hero's wage is about three times a guard's post pay, and grows with the hero's level as the gold found
    does; a day's upkeep is 0.25% of what the built rooms cost, more as the guild rises (servants, stores and prices at its
@@ -45,10 +46,10 @@ export const wagesDue = g => Object.values(g.heroes || {}).reduce((a, h) => a + 
 /* the hall's upkeep: 0.25% a day of what every built tier cost, by the level of the guild's best four */
 export function upkeepDue(g){
   let s = 0; for (const [id, t] of Object.entries(g.rooms || {})) for (let i = 0; i < Math.min(t || 0, maxTier(id)); i++) s += ROOMS[id].cost[i][0];
-  return Math.round(s * STEWARD_TUNE.upkeep * (.6 + STEWARD_TUNE.upRise * powerAt(topLevel(g)) / 720));
+  return Math.round(s * STEWARD_TUNE.upkeep * (.6 + STEWARD_TUNE.upRise * powerAt(topLevel(g)) / 720) * hhFx(g).upkeep);      // the household's novices keep the hall for less (sim/household.js)
 }
-/* what the Steward never spends below: a week of wages and upkeep, and the Company's fares */
-export const reserve = g => Math.round(7 * (wagesDue(g) + upkeepDue(g)) + 150 + 600 * powerAt(guildLevel(g)) / 720);
+/* what the Steward never spends below: a week of wages (the household's too) and upkeep, and the Company's fares */
+export const reserve = g => Math.round(7 * (wagesDue(g) + householdWages(g) + upkeepDue(g)) + 150 + 600 * powerAt(guildLevel(g)) / 720);
 
 /* a contract is settled: its gold is income, and the Company's gear goes to be mended (squads mend their own) */
 export function stewardSettle(g, run){
@@ -99,6 +100,8 @@ export function wishList(g){
 /* salvage is the only source of grave essence and ember shards, and the Arm Purse sells the epics that give them: when the
    salvage pile is short, the Steward sends to the Greywater merchants for the rest at two and a half times their worth */
 export const MAT_PRICE = {scrap: 25, dust: 60, essence: 150, ember: 375};
+/* what a material costs the guild now: the household's clerks bargain it down a little (sim/household.js) */
+export const matPrice = (g, k) => Math.round((MAT_PRICE[k] || 0) * hhFx(g).mat);
 const shortOf = (g, c) => { const o = {}; for (const k in c.mats){ const n = c.mats[k] + (c.extra[k] || 0) - (g.materials[k] || 0); if (n > 0) o[k] = n; } return o; };
 /* what the Steward would start next and what it needs in the coffers first: {room, tier, cost, want, why, urgent, buy} */
 export function stewardPlan(g){
@@ -106,7 +109,7 @@ export function stewardPlan(g){
   let first = null;
   for (const w of wishList(g)){
     const c = projectCost(g, w.room, opts); if (!c) continue;
-    const short = shortOf(g, c), buy = Object.entries(short).reduce((a, [k, n]) => a + n*MAT_PRICE[k], 0), cost = c.gold + buy;
+    const short = shortOf(g, c), buy = Object.entries(short).reduce((a, [k, n]) => a + n*matPrice(g, k), 0), cost = c.gold + buy;
     const want = res + Math.round(cost * (w.urgent ? Math.min(1.2, MARGIN[purse] || 1.5) : MARGIN[purse] || 1.5));
     const p = Object.assign({}, w, {cost, gold: c.gold, short, buy, want, opts, ok: g.gold >= want});
     if (!first) first = p;
@@ -134,6 +137,8 @@ export function stewardDay(g){
   for (const [n, h] of Object.entries(g.heroes)){ const w = owed(h); if (!w) continue; if (g.gold >= w){ spend(g, w, 'wages'); b.wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .1); } }
   if (unpaid.length) feed(g, `The coffers could not cover ${unpaid.length === 1 ? unpaid[0] + '\'s wage' : unpaid.length + ' heroes\' wages'} today.`, {bad: true});
   const up = Math.min(upkeepDue(g), Math.max(0, g.gold)); if (up > 0){ spend(g, up, 'upkeep'); b.upkeep += up; }
+  // the household: its wages, the novice who asks to train, the Steward's hires by the Purse, the day's errands (sim/household.js)
+  householdDay(g, {reserve: reserve(g)});
   if (!g.charter.stewardBuilds) return;
   // building
   if (!g.project){ const p = stewardPlan(g);
@@ -180,5 +185,5 @@ export function matNeed(g){
   return out; }
 /* the player buys materials in Greywater at the price the Steward pays (2.5 times their worth) */
 export function buyMat(g, k, n){
-  const cost = (MAT_PRICE[k] || 0)*n; if (!cost) return 'none'; if (g.gold < cost) return 'gold';
+  const cost = matPrice(g, k)*n; if (!cost) return 'none'; if (g.gold < cost) return 'gold';
   spend(g, cost, 'purchases'); g.materials[k] = (g.materials[k] || 0) + n; return 'ok'; }

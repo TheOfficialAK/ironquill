@@ -16,6 +16,7 @@ import { townEventNow, fixLife, lifeNow, personById, population, relWord, stepTe
 import { placeById, SERVICES, REGIONS } from '../sim/world.js';
 import { HOUR } from '../sim/realm.js';
 import { the, The } from '../sim/words.js';
+import { goods } from '../sim/pack.js';
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
@@ -89,7 +90,7 @@ export function buildingSheet(h, g, x, y, w, ht, closeBtn, para){
         L.forEach((l, i) => T(g, l, x + 34, by + 2 + i*10, i ? DIM : RCOL[it.rar] || CREAM));
         const ok = there && (G.gold || 0) >= it.price, bw = 74, bx = x + w - 10 - bw; nine(g, 'plate', bx, by, bw, 18, 4); T(g, `${it.price} GOLD`, bx + bw/2, by + 6, ok ? GOLD : FAINT, 'center');
         h.hits.push({x: bx, y: by, w: bw, h: 18, fn: () => { if (!there){ h.note = {text: 'Only the Company, when it is here, can buy at the trading post.', t: 0}; return; }
-          const r = buyPost(G, P.id, it.uid, c => addToStash(G, c)); h.onGuild && h.onGuild(); h.note = {text: r === 'ok' ? `Bought ${the(it.name)}; it is in the stash.` : r === 'cost' ? 'Not enough gold.' : 'Someone else bought it first.', t: 0}; }}); }}); }
+          const r = buyPost(G, P.id, it.uid, c => goods(G, c, 'bought', q => addToStash(G, q))); h.onGuild && h.onGuild(); h.note = {text: r === 'ok' ? `Bought ${the(it.name)}; it travels in the Company's pack.` : r === 'cost' ? 'Not enough gold.' : 'Someone else bought it first.', t: 0}; }}); }}); }
     B.push(h.tb(g, there ? 'The Steward buys a clear upgrade here when the Purse is set to Arm.' : 'Only the Company, when it is here, can buy.', x + 10, w - 20, FAINT, 6)); }
   const here = N && N.place === m.place ? Object.entries(N.acts).filter(([, a]) => a.service === svc) : [];
   if (here.length){ B.push(head(h, g, x + 10, w - 20, 'THE COMPANY HERE NOW')); for (const [n, a] of here) B.push(h.tb(g, `${n}: ${a.title}.`, x + 10, w - 20, GOLD, 2)); }

@@ -19,6 +19,7 @@ import { hallCondition } from './hallgrid.js';
 import { relicPower, stealRelic, RELICS } from './relics.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
+import { raidWarnDays, members as householdOf, shelterOf, stateOf } from './household.js';
 /* relics the Ashen Cult carried off: kept by the Cult (the end game will want them back) */
 const fixCultRelics = g => { const R = g.realm; R.cult = R.cult || {}; return R.cult.relics || (R.cult.relics = []); };
 
@@ -128,9 +129,11 @@ export function raidHour(g, hr, away){
 export const RAID_P = {raider: .0012, nemesis: .004};
 function scout(g, q, r){
   const R = g.realm.raids;
-  R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: (g.clock || 0) + DAY + r.int(-3, 3)*HOUR, seen: g.clock || 0, tries: 0};
+  // the household's own scouts see them sooner: the raid is spotted two days ahead instead of one (sim/household.js)
+  const ahead = raidWarnDays(g);
+  R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: (g.clock || 0) + Math.round(DAY*ahead) + r.int(-3, 3)*HOUR, seen: g.clock || 0, tries: 0, ahead};
   q.stand = Math.max(-100, q.stand - 5);
-  feed(g, `Scouts in ${q.name} colours were seen watching the hall. A raid may come within a day.`, {bad: true, col: q.banner.cols[0], rival: q.id});
+  feed(g, ahead >= 1.5 ? `The household's scouts saw riders in ${q.name} colours watching the hall from the woods. A raid may come within two days.` : `Scouts in ${q.name} colours were seen watching the hall. A raid may come within a day.`, {bad: true, col: q.banner.cols[0], rival: q.id});
   if (r() < .5) rivalChat(g, q, 'scout', r);
 }
 /* who is in the hall when the raiders come, and where: guards on post in the treasure room, the off shift asleep in the
@@ -156,6 +159,8 @@ function startRaid(g, hr, away){
   const run = resolveRaid(inputs);
   R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols};
   feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id});
+  // the household never fights: they bar themselves in and are never hurt (sim/household.js)
+  { const hh = householdOf(g).filter(m => stateOf(g, m) === 'home'); if (hh.length) feed(g, `The household, ${hh.length} strong, bars itself in the ${shelterOf(g) === 'chapel' ? 'chapel' : 'household lodge'} until it is over.`); }
 }
 /* the home advantage: the guild fights on ground it knows, and how much that is worth depends on the hall and the raid.
    Shared by every defender: knowing the ground, how far the hall is restored (barred doors, lit passages), how drilled

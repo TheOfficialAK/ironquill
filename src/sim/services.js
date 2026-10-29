@@ -26,6 +26,7 @@ import { hasPerk } from './houses.js';
 import { postStock, buyPost, hasPost } from './changes.js';
 import { spend } from './ledger.js';
 import { the, The } from './words.js';
+import { gemsFound } from './pack.js';
 
 /* what each kind of building offers the guild: what (the offer), courier (can a courier buy it), inPerson only */
 export const SERVICE_USE = {
@@ -204,7 +205,7 @@ export function buyHere(g, placeId, svc, o, intoStash, walkHome){
   if (U.what === 'mounts'){ const m = mountAt(g, placeId); if (!m) return 'gone'; if (g.gold < m.price) return 'cost';
     spend(g, m.price, 'purchases'); g.realm.stable = m.tier; feedLine(g, `The guild buys ${m.name.toLowerCase()} at the stables in ${P.name}: travel is ${Math.round((1 - m.speed)*100)}% faster.`, {good: true}); return 'ok'; }
   if (U.what === 'gems'){ const q = gemsAt(g, placeId).find(z => z.key === o.key); if (!q) return 'gone'; if (g.gold < q.price) return 'cost';
-    spend(g, q.price, 'purchases'); S.taken[q.key] = g.clock || 0; addGems(g, [q.gem]); note(g, `Bought a ${q.name} in ${P.name}.`); return 'ok'; }
+    spend(g, q.price, 'purchases'); S.taken[q.key] = g.clock || 0; gemsFound(g, [q.gem], `bought in ${P.name}`); note(g, `Bought a ${q.name} in ${P.name}; it goes in the Company's pack.`); return 'ok'; }
   if (U.what === 'books'){ const b = bookAt(g, placeId); if (!b || b.key !== o.key) return 'gone'; if (g.gold < b.price) return 'cost';
     spend(g, b.price, 'purchases'); S.taken[b.key] = g.clock || 0; gainBook(g, rng(hashSeed('librarybook', b.key, g.realm.seed)), `Bought for ${b.price} gold at the library in ${P.name}`, b.cls); return 'ok'; }
   return 'gone';

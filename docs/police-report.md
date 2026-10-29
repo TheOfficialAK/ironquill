@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-039`, 2026-10-29 14:34 UTC, 33 s. Layers: static, data, sim, live, world, advise (quick).
+Build `iq-m5-041`, 2026-10-29 15:08 UTC, 16 s. Layers: static, data, sim, live, world, advise (quick).
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 16 notes · 7 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 21 notes · 7 proposals (what to build or change next).
 
 ## Notes
 
@@ -10,6 +10,19 @@ Build `iq-m5-039`, 2026-10-29 14:34 UTC, 33 s. Layers: static, data, sim, live, 
   _where:_ tools/police/bases.mjs
 - **dialogue** · A mage's line is 101 letters long for a bubble: "Ah, the Sexton's Talisman. Respectable workmanship, Sefa. La..."  
   _where:_ contract at Miller's Barrow (grade 1), party: founders
+- **docs** · src/sim/household.js is not in CLAUDE.md's code map.  
+  _where:_ CLAUDE.md  
+  _fix:_ Keep the handoff current.
+- **docs** · src/sim/pack.js is not in CLAUDE.md's code map.  
+  _where:_ CLAUDE.md  
+  _fix:_ Keep the handoff current.
+- **docs** · src/view/householdsheet.js is not in CLAUDE.md's code map.  
+  _where:_ CLAUDE.md  
+  _fix:_ Keep the handoff current.
+- **household** · 2 guilds, 14 days: 17 helpers taken on, 6 pieces bought in person away from the hall, the pack held at most 23 pieces, 0 lost or left behind.  
+  _where:_ tools/police/household.mjs
+- **tooltips** · 613 tips in the glossary, every one complete and within the card.  
+  _where:_ src/view/tips.js
 - **world** · Grandeur: the capital 272 cells across with 406 buildings, its tallest 334 px (11.5 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
 - **world** · Highmoor (capital): a great city 272 cells across, 406 buildings in its quarters (craft 51, mid 120, merchant 55, old 44, poor 59, noble 52, suburb 14); squares: market, palace, cathedral; landmarks: palace, cathedral, lake; its river under 3 bridges; 14 suburban houses.  
@@ -47,10 +60,10 @@ Build `iq-m5-039`, 2026-10-29 14:34 UTC, 33 s. Layers: static, data, sim, live, 
 - **couriers** · The Steward sent no courier in 30 days.  
   _where:_ 1 guilds, 30 days, no player input  
   _fix:_ Measured: the Steward sends one only when the guild lacks a calling the hall's tavern cannot supply. It could also send for draughts before a hard contract.
-- **difficulty** · The whole party went down 1 times in 26 contracts; each time they were carried out (a fee, loot left behind, hours lost).  
+- **difficulty** · The whole party went down 1 times in 25 contracts; each time they were carried out (a fee, loot left behind, hours lost).  
   _where:_ 1 fresh guilds, 30 days, no player input  
   _fix:_ Measured, not a problem. If it happens often at a grade, the Steward should pick easier contracts after a rout.
-- **events** · 37 of 70 road and street events never happened in 30 guild-days: master, book, shelter, mud, wisps, rockfall, chapel, highwayman, ford, waystone, herbs, battlefield….  
+- **events** · 38 of 70 road and street events never happened in 30 guild-days: master, book, shelter, mud, wisps, rockfall, chapel, hanged, highwayman, ford, waystone, herbs….  
   _where:_ 1 fresh guilds, 30 days, no player input  
   _fix:_ Check their conditions (region, weather, rank, needs) and weights; an event the player never meets is wasted work.
 - **raids** · Stolen gold and items show a countdown to take them back, but there is no way to take them back: they are lost for good.  

@@ -13,6 +13,7 @@ import { powerAt, powerCap, dayNo } from './realm.js';
 import { DAY, injured, guildLevel } from './hall.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
+import { hhFx } from './household.js';
 
 /* ---------------------------------------------------------------- gems */
 export const GEM_TIER = ['Chipped', 'Flawed', 'Perfect'];
@@ -72,7 +73,7 @@ export function smiths(g, away){
   for (const M of masters(g)) out.push({name: M.name, speed: 2, master: true, id: M.id});
   return out;
 }
-export const smithSpeed = (g, away) => smiths(g, away).reduce((a, s) => a + s.speed, 0);
+export const smithSpeed = (g, away) => smiths(g, away).reduce((a, s) => a + s.speed, 0) * hhFx(g).forge;      // the household's apprentices at the bellows (sim/household.js)
 
 /* ---------------------------------------------------------------- recipes */
 const RF = {com: .5, unc: .7, rar: 1, epi: 1.6, leg: 2.6, anc: 4};

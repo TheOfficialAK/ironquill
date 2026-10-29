@@ -27,6 +27,7 @@ import { shelf, recruitsAt, gemsAt, bookAt, mountAt, draughtCost, DRAUGHT_CAP, f
 import { tidy } from './guild.js';
 import { STABLE } from './town.js';
 import { order as logOrder } from './camps.js';
+import { hhFx } from './household.js';
 
 /* the tuning: the fee is base gold plus perHour for every hour on the road (by the guild's level, like every price),
    min at the least; a rider is pace of the Company's time on the same roads; shop: hours in the town; at most max out
@@ -43,8 +44,9 @@ function leg(g, a, b, at, pace){
 }
 /* what a courier to a place would cost and take now: {fee, out, back, hours} (hours there and back with the shopping) */
 export function courierPlan(g, place){
-  const now = g.clock || 0, out = leg(g, 'hall', place, now, COURIER.pace), back = leg(g, place, 'hall', now + (out.hours + COURIER.shop)*HOUR, COURIER.pace);
-  const fee = Math.max(COURIER.min, Math.round((COURIER.base + COURIER.perHour*(out.hours + back.hours)) * priceScale(g)));
+  // the household's own couriers ride for less and a little quicker (sim/household.js)
+  const F = hhFx(g), pace = COURIER.pace*F.courierPace, now = g.clock || 0, out = leg(g, 'hall', place, now, pace), back = leg(g, place, 'hall', now + (out.hours + COURIER.shop)*HOUR, pace);
+  const fee = Math.max(COURIER.min, Math.round((COURIER.base + COURIER.perHour*(out.hours + back.hours)) * priceScale(g) * F.courierFee));
   return {fee, out, back, hours: out.hours + COURIER.shop + back.hours};
 }
 /* the couriers out now (and the walkers and messengers) */
@@ -52,6 +54,10 @@ export const couriersOut = g => (fixCouriers(g) || {list: []}).list.filter(c => 
 export const riders = g => couriersOut(g).filter(c => c.kind === 'courier').length;
 /* what an order line costs at the town now (null when it is gone): the order lines are {k, svc, uid|key|n} */
 export function lineNow(g, place, o){
+  const L = lineRaw(g, place, o); if (L) L.price = Math.round(L.price*hhFx(g).order);      // the household's clerks write the orders (sim/household.js)
+  return L;
+}
+function lineRaw(g, place, o){
   if (o.k === 'item'){ const it = shelf(g, place, o.svc).find(q => q.uid === o.uid); return it ? {price: it.price, it} : null; }
   if (o.k === 'recruit'){ const p = recruitsAt(g, place, o.svc).find(q => q.key === o.key); return p ? {price: p.fee, rec: p} : null; }
   if (o.k === 'draughts') return {price: draughtCost(g, place) * o.n};
@@ -97,6 +103,17 @@ export function sendMessenger(g, camp, items, what){
   C.list.push(c); return c;
 }
 
+/* a carrier hired where the Company is, taking home what will not fit in its pack (sim/pack.js): the fee is paid now,
+   the pieces reach the hall's stash at the end of the ride; returns the carrier or null */
+export function sendCarrier(g, from, items, fee){
+  const C = fixCouriers(g), now = g.clock || 0, L = leg(g, from, 'hall', now, COURIER.pace);
+  if (fee) spend(g, fee, 'couriers');
+  const c = {id: C.n++, kind: 'carrier', by: 'company', place: from, from, start: now, end: now + L.hours*HOUR, back: L, cargo: {items}, state: 'back', fee: fee || 0};
+  C.list.push(c); return c;
+}
+/* what a carrier home from a place costs now */
+export const carrierFee = (g, from) => { const L = leg(g, from, 'hall', g.clock || 0, COURIER.pace); return Math.max(COURIER.min, Math.round((COURIER.base + COURIER.perHour*L.hours) * priceScale(g) * hhFx(g).courierFee)); };
+
 /* ---------------------------------------------------------------- the hour */
 export function couriersHour(g){
   const C = fixCouriers(g); if (!C) return; const now = g.clock || 0;
@@ -130,7 +147,7 @@ function shop(g, c){
 /* home at the hall: everything it carried is added, the recruits join */
 function arrive(g, c){
   const K = c.cargo || {}, done = [], now = g.clock || 0;
-  for (const it of K.items || []){ const s = Object.assign({}, it); if (!s.uid || c.kind !== 'messenger') s.uid = 'i' + (g.nextItem++); g.stash.push(s); done.push(c.kind === 'messenger' ? null : it.name); }
+  for (const it of K.items || []){ const s = Object.assign({}, it); if (!s.uid || (c.kind !== 'messenger' && c.kind !== 'carrier')) s.uid = 'i' + (g.nextItem++); if (s.got){ s.home = now; s.via = c.kind; } g.stash.push(s); done.push(c.kind === 'messenger' || c.kind === 'carrier' ? null : it.name); }
   if (K.draughts){ const T = fixTown(g); T.draughts = Math.min(DRAUGHT_CAP, (T.draughts || 0) + K.draughts); done.push(`${K.draughts} healing draughts`); }
   if ((K.gems || []).length){ addGems(g, K.gems); done.push(K.gems.length === 1 ? 'a gem' : `${K.gems.length} gems`); }
   for (const b of K.books || []) gainBook(g, rng(hashSeed('courierbook', b.key, g.realm.seed)), `Brought by courier from the library in ${placeName(c.place)}`, b.cls);
@@ -142,6 +159,7 @@ function arrive(g, c){
   c.state = 'done'; c.doneAt = now;
   const nm = placeName(c.place), what = done.filter(Boolean);
   c.text = c.kind === 'walk' ? `${listOf(joined)} walked into the hall from ${nm} and joined the guild.`
+    : c.kind === 'carrier' ? `A carrier from ${nm} brought ${(K.items || []).length === 1 ? 'a piece' : `${(K.items || []).length} pieces`} from the Company's pack to the hall.`
     : c.kind === 'messenger' ? `The forward camp's messenger brought ${(K.items || []).length === 1 ? 'a piece' : `${(K.items || []).length} pieces`} to the hall${c.what ? ` (${c.what})` : ''}.`
     : `The courier is back from ${nm}${what.length || joined.length ? ` with ${listOf([...what, ...joined.map(n => `${n}, who joins the guild`)])}` : ', empty-handed'}.`;
   if (c.kind !== 'messenger' || c.what) feed(g, c.text, {good: c.kind !== 'messenger' && (what.length > 0 || joined.length > 0)});      // the camp's daily rides go unremarked
@@ -164,6 +182,7 @@ export function courierLine(g, c){
   const now = g.clock || 0, h = t => Math.max(1, Math.round((t - now)/HOUR)), nm = placeName(c.place);
   if (c.kind === 'walk') return `${listOf((c.recruits || []).map(p => p.name))} on the way from ${nm}: at the hall in about ${h(c.end)} h.`;
   if (c.kind === 'messenger') return `The forward camp's messenger, riding to the hall: about ${h(c.end)} h.`;
+  if (c.kind === 'carrier') return `A carrier with pieces from the Company's pack, riding to the hall from ${nm}: about ${h(c.end)} h.`;
   if (c.state === 'out') return `A courier riding to ${nm} for ${listOf(c.orders.map(lineWord))}: there in about ${h(c.arrive)} h, home in about ${h(c.end)} h.`;
   if (c.state === 'back') return now < c.leave ? `A courier in ${nm}, buying: home in about ${h(c.end)} h.` : `A courier riding home from ${nm}: at the hall in about ${h(c.end)} h.`;
   return c.text || '';

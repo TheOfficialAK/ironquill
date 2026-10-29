@@ -3,13 +3,13 @@
    the archive's cabinet in the Guild Quarter, each with a line of where it came from. A region's full set gives a small
    lasting boon there (gold and renown from its contracts), capped. Curios are never stolen and have no power in a fight.
 
-   The Company's pack (round 4, approved 30 Oct) is being built on its own branch. Until it lands, curios ride in a
-   minimal stand-in: g.company.pack = {standIn: true, curios: [...]}. If a pack object already exists on the Company,
-   its `curios` list is used (made when missing), so the pack only has to keep that list and empty it at the hall
-   through unpackCurios (or replace this hook with its own). The cabinet is g.curios = {shelf: [{id, from, day, hero}]}.
+   They travel in the Company's pack (sim/pack.js, iq-m5-041) as entries of kind 'curio' ({kind, id, name, from, day,
+   hero, place}), which the pack unpacks at the hall onto the archive's cabinet (g.cabinet). Nothing here rolls dice but
+   the life engine's own stream, passed in.
    Seeded and deterministic: the finds draw only from the stream the life engine passes in. */
 import { placeById, REGIONS } from './world.js';
 import { dayNo } from './realm.js';
+import { packGear, companyAway } from './pack.js';
 
 /* [id, name, set, where (a place id, 'village:<id>', 'fair', or '*' for the set's region), the activities that find it,
    the icon's shape and two colours, what it is] */
@@ -95,33 +95,31 @@ const REGION_NAME = k => (REGIONS[k] || {name: 'the realm'}).name;
 export const boonText = k => { const S = SETS[k]; return S.region ? `+${Math.round(S.boon.gold*100)}% gold and +${Math.round(S.boon.renown*100)}% renown from contracts in ${REGION_NAME(S.region).replace(/^The /, 'the ')}` : `+${Math.round(S.boon.gold*100)}% gold from every contract`; };
 
 /* ------------------------------------------------------------------ the guild's records */
-export function fixCurios(g){ const X = g.curios || (g.curios = {}); if (!Array.isArray(X.shelf)) X.shelf = []; if (!Array.isArray(X.sets)) X.sets = []; return X; }
-/* the Company's pack: the real one when it lands (its curios list), else a minimal stand-in */
-export function packOf(g){ const C0 = g.company || (g.company = {}); if (!C0.pack || typeof C0.pack !== 'object') C0.pack = {standIn: true, curios: []}; if (!Array.isArray(C0.pack.curios)) C0.pack.curios = []; return C0.pack; }
-export const owned = (g, id) => fixCurios(g).shelf.some(q => q.id === id) || packOf(g).curios.some(q => q.id === id);
+/* the cabinet's shelves: g.cabinet, the curios the pack has brought home (sim/pack.js unpackHall); the sets made whole
+   are kept in g.cabinetSets so each is told once */
+export const shelf = g => (Array.isArray(g.cabinet) ? g.cabinet : []).filter(q => q && q.kind === 'curio');
+export const carried = g => ((g.company && g.company.pack && g.company.pack.items) || []).filter(q => q && q.kind === 'curio');
+export const owned = (g, id) => shelf(g).some(q => q.id === id) || carried(g).some(q => q.id === id);
 /* does a curio belong to a place: its own place, a village's own, a fair, or anywhere in its set's region */
 function fits(c, P){ if (!P) return false; if (c.where === '*') return P.region === c.set; if (c.where === 'fair') return P.kind === 'fair'; if (c.where.startsWith('village:')) return P.id === c.where.slice(8); return P.id === c.where; }
 /* the curios still to be found here by an activity */
 export const findable = (g, placeId, act) => { const P = placeById(placeId); return Object.values(CURIOS).filter(c => fits(c, P) && (!act || c.src.includes(act)) && !owned(g, c.id)); };
-/* a find: into the pack, with where it came from; returns the curio or null. r: the life engine's stream */
+/* a find: into the Company's pack (sim/pack.js), with where it came from; returns the curio or null. r: the life
+   engine's stream (the only dice here) */
 export function findCurio(g, placeId, act, r, hero, how){
-  const L = findable(g, placeId, act); if (!L.length) return null; const c = L[Math.floor(r()*L.length)], P = placeById(placeId);
-  packOf(g).curios.push({id: c.id, from: how || `Found in ${P.name}`, day: dayNo(g), hero: hero || null, place: placeId});
+  const L = findable(g, placeId, act); if (!L.length) return null; const c = L[Math.floor(r()*L.length)], P = placeById(placeId), from = how || `Found in ${P.name}`;
+  const entry = {kind: 'curio', id: c.id, name: c.name, from, day: dayNo(g), hero: hero || null, place: placeId};
+  if (companyAway(g)) packGear(g, entry, 'found', from); else (g.cabinet || (g.cabinet = [])).push(Object.assign(entry, {home: g.clock || 0}));
   return c;
 }
-/* the Company home at the hall: the pack is emptied onto the cabinet's shelves; returns the curios shelved */
-export function unpackCurios(g){
-  const T = g.realm && g.realm.trip, home = !T || (T.phase === 'home' && (T.place || 'hall') === 'hall'); if (!home) return [];
-  const P = packOf(g); if (!P.curios.length) return []; const X = fixCurios(g), out = [];
-  for (const q of P.curios.splice(0)) if (!X.shelf.some(s => s.id === q.id)){ X.shelf.push(q); out.push(q); }
-  // a set made whole
-  for (const k of Object.keys(SETS)) if (!X.sets.includes(k) && setOf(k).every(c => X.shelf.some(s => s.id === c.id))){ X.sets.push(k); out.push({set: k}); }
-  return out;
-}
+/* the sets made whole since last asked (the life engine tells each once): [set key] */
+export function newSets(g){ const S = g.cabinetSets || (g.cabinetSets = []), out = [];
+  for (const k of Object.keys(SETS)) if (!S.includes(k) && setOf(k).every(c => shelf(g).some(q => q.id === c.id))){ S.push(k); out.push(k); }
+  return out; }
 /* the boon of the full sets on a contract in a region: {gold, renown}, each capped */
-export function curioBoon(g, region){ const X = g.curios; if (!X || !X.sets || !X.sets.length) return {gold: 0, renown: 0}; let gold = 0, renown = 0;
-  for (const k of X.sets){ const S = SETS[k]; if (!S) continue; if (S.region && S.region !== region) continue; gold += S.boon.gold; renown += S.boon.renown; }
+export function curioBoon(g, region){ const S = g.cabinetSets; if (!S || !S.length) return {gold: 0, renown: 0}; let gold = 0, renown = 0;
+  for (const k of S){ const T = SETS[k]; if (!T) continue; if (T.region && T.region !== region) continue; gold += T.boon.gold; renown += T.boon.renown; }
   return {gold: Math.min(BOON_CAP, gold), renown: Math.min(BOON_CAP, renown)}; }
 /* how a set stands: found (on the shelf), carried (in the pack), of n */
-export function setState(g, k){ const X = fixCurios(g), P = packOf(g), L = setOf(k);
-  return {n: L.length, found: L.filter(c => X.shelf.some(s => s.id === c.id)).length, carried: L.filter(c => P.curios.some(s => s.id === c.id)).length, whole: X.sets.includes(k)}; }
+export function setState(g, k){ const L = setOf(k), sh = shelf(g), ca = carried(g);
+  return {n: L.length, found: L.filter(c => sh.some(s => s.id === c.id)).length, carried: L.filter(c => ca.some(s => s.id === c.id)).length, whole: (g.cabinetSets || []).includes(k)}; }

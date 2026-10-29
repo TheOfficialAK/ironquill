@@ -21,16 +21,21 @@ import { awayNames, fixCompany } from '../src/sim/company.js';
 import { squadsHour } from '../src/sim/squads.js';
 import { fixRelics, seedRivalRelics } from '../src/sim/relics.js';
 import { basesHour } from '../src/sim/camps.js';
+import { HOUSE_TUNE, members as householdOf, householdWages, hhFx, beds } from '../src/sim/household.js';
+import { upkeepDue } from '../src/sim/steward.js';
+import { hallStage } from '../src/sim/hallgrid.js';
+if (process.env.NOHH) HOUSE_TUNE.off = true;      // the before: no household (sim/household.js)
 
 const GUILDS = +(process.argv[2] || 6), DAYS = +(process.argv[3] || 60), STEP = +(process.argv[4] || 10);
 const KEYS = ['contracts', 'squads', 'life', 'post', 'trips', 'hall', 'days', 'steward', 'raids', 'requests', 'bases'];
 const rows = [];      // per checkpoint, summed over guilds
 const hours = {};     // where the Company's hours go, over all guilds and days
+const HHS = [];       // the household per guild: size, wages, savings
 for (let k = 0; k < GUILDS; k++){
   const g = newGuild(); g.realm.seed = 2000 + k*7919; const know = {};
   const flow = Object.fromEntries(KEYS.map(q => [q, {in: 0, out: 0}]));
   const track = (key, fn) => { const a = g.gold; fn(); const d = g.gold - a; if (d > 0) flow[key].in += d; else flow[key].out -= d; };
-  const byGrade = {};
+  const byGrade = {}; const HS = HHS[k] = {upkeep: 0};
   const advance = secs => {
     track('hall', () => tickHall(g, secs, awayNames(g)));
     const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; track('days', () => { realmDay(g); townDay(g); vaultDay(g); forgeDay(g); housesDay(g); cultDay(g); worldDay(g); }); track('steward', () => stewardDay(g)); }
@@ -49,6 +54,8 @@ for (let k = 0; k < GUILDS; k++){
   for (let d = 1; d <= DAYS; d++){
     // true game days: a contract moves the clock on as well as the hours stepped through (29 Oct)
     for (let h = 0; dayNo(g) < d + 1 && h < 48; h++){ advance(HOUR); const T = g.realm.trip, k = !T ? 'hall' : T.phase === 'home' ? `home: ${(T.why || '').replace(/[A-Z][a-z]+( [A-Z][a-z]+)*|\d+/g, 'X').slice(0, 48)}` : T.phase === 'out' ? `out (${T.kind})` : T.phase; hours[k] = (hours[k] || 0) + 1; }
+    // the household's savings on the hall's upkeep (the day's upkeep without the novices, less with them)
+    { const fx = hhFx(g), up = upkeepDue(g); HS.upkeep += fx.upkeep < 1 ? up/fx.upkeep - up : 0; }
     if (d % STEP === 0){ const i = d/STEP - 1, R = rows[i] || (rows[i] = {day: d, n: 0, gold: 0, renown: 0, rank: 0, lv: 0, lvMax: 0, contracts: 0, heroes: 0, flow: Object.fromEntries(KEYS.map(q => [q, {in: 0, out: 0}])), grades: {}});
       const lvs = Object.values(g.heroes).map(h => h.lv || 1), co = fixCompany(g).members.map(n => (g.heroes[n] || {}).lv || 0);
       R.n++; R.gold += g.gold; R.renown += g.realm.renown || 0; R.rank += rankIndex(g.realm.rank); R.lv += co.reduce((a, b) => a + b, 0)/Math.max(1, co.length); R.lvMax = Math.max(R.lvMax, ...lvs);
@@ -56,6 +63,7 @@ for (let k = 0; k < GUILDS; k++){
       { const B = allBooks(g); R.books = R.books || {}; for (const q of ['wages', 'upkeep', 'repairs', 'build', 'hire']) R.books[q] = (R.books[q] || 0) + (B[q] || 0);
         R.led = R.led || {i: {}, o: {}}; for (const side of ['i', 'o']) for (const [q, v] of Object.entries(B[side] || {})) R.led[side][q] = (R.led[side][q] || 0) + v;
         const Rr = g.realm; R.camps = (R.camps || 0) + ((Rr.orders || []).length ? 0 : 0) + (Rr.camp ? 1 : 0); R.couriers = (R.couriers || 0) + ((Rr.couriers && (Rr.couriers.list.length + Rr.couriers.log.length)) || 0); R.unbooked = (R.unbooked || 0) + ((Rr.steward && Rr.steward.unbooked) || 0); }
+      { const L = householdOf(g); R.hh = (R.hh || 0) + L.length; R.hhBeds = (R.hhBeds || 0) + beds(g); R.hhUp = (R.hhUp || 0) + HS.upkeep; R.stage = (R.stage || 0) + hallStage(g); }
       for (const q of KEYS){ R.flow[q].in += flow[q].in; R.flow[q].out += flow[q].out; }
       for (const [gr, b] of Object.entries(byGrade)){ const t = R.grades[gr] || (R.grades[gr] = {won: 0, lost: 0}); t.won += b.won; t.lost += b.lost; } }
   }
@@ -68,6 +76,7 @@ for (const R of rows){ const n = R.n;
   if (R.led){ console.log('   ledger in : ' + Object.entries(R.led.i).map(([q, v]) => `${q} ${f(v/n)}`).join(', ')); console.log('   ledger out: ' + Object.entries(R.led.o).map(([q, v]) => `${q} ${f(v/n)}`).join(', ') + `  (camps standing ${R.camps}/${n}, couriers so far ${f(R.couriers/n)}, unbooked ${f(R.unbooked/n)})`); }
   console.log('   gold in : ' + KEYS.filter(q => R.flow[q].in).map(q => `${q} ${f(R.flow[q].in/n)}`).join(', '));
   console.log('   gold out: ' + KEYS.filter(q => R.flow[q].out).map(q => `${q} ${f(R.flow[q].out/n)}`).join(', '));
+  console.log(`   household: ${(R.hh/n).toFixed(1)} helpers of ${(R.hhBeds/n).toFixed(1)} beds (seat stage ${(R.stage/n).toFixed(1)}), wages so far ${f((R.led && R.led.o.household || 0)/n)}, upkeep saved so far ${f(R.hhUp/n)}`);
   console.log('   by grade: ' + Object.entries(R.grades).map(([gr, b]) => `${gr}: ${b.won}/${b.won + b.lost} won`).join(', ')); }
 console.log('where the Company\'s hours go:'); const tot = Object.values(hours).reduce((a, b) => a + b, 0);
 for (const [k, v] of Object.entries(hours).sort((a, b) => b[1] - a[1]).slice(0, 14)) console.log(`   ${(100*v/tot).toFixed(1)}%  ${k}`);

@@ -10,18 +10,21 @@ import { raidHour, vaultDay, fixVault } from '../src/sim/vault.js';
 import { DAY, HOUR, powerAt, realmDay, dayNo } from '../src/sim/realm.js';
 import { starterKit, makeItem } from '../src/sim/items.js';
 import { rng, hashSeed } from '../src/sim/rng.js';
+import { hireHelper } from '../src/sim/household.js';
 
 const SEEDS = +(process.argv[2] || 12), DAYS = 60;
 const CLS = ['knight', 'ranger', 'mage', 'cleric', 'knight', 'cleric'];
 function scenario(name, o){
   let raids = 0, fails = 0, gold = 0, items = 0, scouts = 0;
   for (let s = 1; s <= SEEDS; s++){
-    const g = newGuild(); g.realm.seed = hashSeed('rt', s, name) >>> 0; g.realm.rivals = null; fixVault(g);
-    const r = rng(hashSeed('rtg', s, name));
+    const g = newGuild(); g.realm.seed = hashSeed('rt', s, o.seedAs || name) >>> 0; g.realm.rivals = null; fixVault(g);
+    const r = rng(hashSeed('rtg', s, o.seedAs || name));
     // the roster: the founders, plus recruits for the guarded case
     const names = Object.keys(g.heroes); for (let i = names.length; i < o.heroes; i++){ const n = 'Hero' + i; g.heroes[n] = {cls: CLS[i % CLS.length], lv: 1, xp: 0, perks: [], acumen: .6, traits: ['brave', i % 2 ? 'vigilant' : 'loyal'], gear: {}, mood: 0, duty: 'party'}; }
     Object.keys(g.heroes).forEach((n, i) => { if (i < o.guards) g.heroes[n].duty = 'guard'; });
     g.rooms.vault = o.vt; g.rooms.barracks = 2;
+    // the household's scouts (sim/household.js): the raid is spotted two days ahead instead of one
+    if (o.scouts){ g.rooms.maproom = 1; const m = hireHelper(g, 'scout', 'you'); if (m){ m.state = 'home'; m.at = 0; } }
     let lastDay = 0, hr = Math.floor(g.clock / HOUR);
     for (let h = 0; h < DAYS*24; h++){
       g.clock += HOUR; hr++;
@@ -48,5 +51,6 @@ const fresh = scenario('fresh guild (no vault)', {heroes: 4, guards: 0, vt: 0, l
 scenario('fresh, strongroom', {heroes: 4, guards: 0, vt: 1, lv: d => 1 + d/9, floors: 1, pace: .8});
 const guarded = scenario('guarded tier-2 vault (lv 20)', {heroes: 6, guards: 2, vt: 2, lv: d => 20 + d/15, floors: 2, pace: .8});
 scenario('unguarded tier-2 vault (lv 20)', {heroes: 6, guards: 0, vt: 2, lv: d => 20 + d/15, floors: 2, pace: .8});
+scenario('guarded tier-2, scouts', {heroes: 6, guards: 2, vt: 2, lv: d => 20 + d/15, floors: 2, pace: .8, scouts: true, seedAs: 'guarded tier-2 vault (lv 20)'});      // the household's scouts: warned two days ahead
 scenario('guarded tier-4 vault (lv 40)', {heroes: 8, guards: 3, vt: 4, lv: d => 40 + d/20, floors: 4, pace: .8});
 console.log(`pass bands: fresh raids/week <= 1: ${fresh.perWeek <= 1 ? 'PASS' : 'FAIL'}  ·  guarded tier-2 fails <= 1 in 3: ${guarded.failRate <= 1/3 ? 'PASS' : 'FAIL'}`);

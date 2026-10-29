@@ -13,7 +13,12 @@
    - numbers: gold, levels or XP that are not numbers or out of range;
    - arrival: a hero who joined without coming to the hall (a recruit who never travelled, a courier home too soon);
    - courier: a courier who bought before reaching its town or delivered before it was home;
-   - camp: the Company resting at a forward camp that is not there, or a camp where a chapter house stands (iq-m5-035).
+   - camp: the Company resting at a forward camp that is not there, or a camp where a chapter house stands (iq-m5-035);
+   - pack: goods follow the Company (iq-m5-041, sim/pack.js): nothing bought or found away reaches the hall's stash before
+     the Company (or a carrier or the camp's messenger) brings it; the pack is empty once the Company is home; its load
+     stays within bounds;
+   - household: a helper is in one place at a time (in the Quarter, on an errand, walking in) and the household fits its
+     beds (sim/household.js).
    It changes nothing (it only reads), so it can run in the game (window.__iq.continuity()) and in tools/continuity.mjs,
    which plays guilds for weeks and must report no breaks before a release. */
 import { HALL, SITES, siteById, along, DAY, HOUR, dayNo } from './realm.js';
@@ -25,6 +30,8 @@ import { SLOTS } from './items.js';
 import { isCamp, campStands, chapterAt, theCamp } from './camps.js';
 import { ledgerFaults } from './ledger.js';
 import { rejoinPt } from './rejoin.js';
+import { packFaults, companyAway } from './pack.js';
+import { members as householdOf, beds as householdBeds, errandsOut } from './household.js';
 
 const SPEED = 320;                 // map px an hour: a little over the fastest ship (95 px/h x 3.2)
 
@@ -52,7 +59,7 @@ export function whereAll(g){
 /* a snapshot to compare against next time */
 const awayCo = g => { const T = g.realm && g.realm.trip; return !!(T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')); };
 const withCo = W => new Set(Object.entries(W).filter(([, w]) => w.with === 'company').map(([n]) => n));
-export const snapshot = g => { const where = whereAll(g); return {clock: g.clock || 0, where, away: awayCo(g), co: withCo(where), heroes: new Set(Object.keys(g.heroes || {}))}; };
+export const snapshot = g => { const where = whereAll(g); return {clock: g.clock || 0, where, away: awayCo(g), co: withCo(where), heroes: new Set(Object.keys(g.heroes || {})), stash: new Set((g.stash || []).map(it => it.uid))}; };
 
 /* the breaks in the story between the snapshot before (or null) and now: [{k, who, text}] */
 export function continuity(g, prev){
@@ -99,6 +106,19 @@ export function continuity(g, prev){
   { const C = theCamp(g); if (C) for (const it of C.stash || []) mark(it, 'in the forward camp\'s stash'); }
   for (const q of CL.list) if (q.state !== 'done') for (const it of (q.cargo && q.cargo.items) || []) mark(it, `with the ${q.kind} from ${q.place}`);
   for (const [n, h] of Object.entries(g.heroes || {})) for (const s of SLOTS) mark((h.gear || {})[s], `worn by ${n}`);
+  // the Company's pack: goods follow the Company (sim/pack.js)
+  const P = g.company && g.company.pack;
+  if (P){ for (const it of P.items || []) mark(it, 'in the Company\'s pack');
+    for (const f of packFaults(g)) add('pack', null, f);
+    if (!companyAway(g) && ((P.items || []).length || (P.gems || []).length || (P.relics || []).length)) add('pack', null, `the Company is home at the hall but its pack still holds ${(P.items || []).length} pieces`); }
+  for (const it of g.stash || []){ if (it.got && it.home == null) add('pack', null, `${it.name}, got at ${it.got.where}, is in the hall's stash without having travelled home`);
+    if (prev && prev.stash && !prev.stash.has(it.uid) && it.via === 'company' && !((P && P.homes) || []).includes(it.home)) add('pack', null, `${it.name} reached the hall's stash with the Company, but the Company did not come home then`); }
+  // the household: one place at a time, and no more than the beds
+  { const HL = householdOf(g), E = errandsOut(g);
+    if (HL.length > Math.max(householdBeds(g), 0) && HL.length) add('household', null, `the household has ${HL.length} helpers and ${householdBeds(g)} beds`);
+    for (const m of HL){ const on = E.filter(e => e.who === m.id && e.start <= (g.clock || 0));
+      if (on.length > 1) add('household', m.name, `${m.name} is on ${on.length} errands at once`);
+      if (m.state === 'coming' && !E.some(e => e.who === m.id && e.kind === 'come') && (g.clock || 0) < (m.at || 0)) add('household', m.name, `${m.name} is coming to the hall without a journey`); } }
   return out;
 }
 /* a party about to go into a dungeon: nobody wounded among the fighters */
