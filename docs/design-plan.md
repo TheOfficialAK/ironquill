@@ -604,6 +604,7 @@ Alastair confirmed these on 24 Oct 2026.
 | The hall's ledger | The guild hall keeps an accounting ledger: where the money comes from and where it goes, simplified (29 Oct). |
 | Screen headers | One layout on every screen: a slim status strip (the place, gold, day, time, weather, a save light), then one card for what matters there, speed at its right; below the iOS top fade on every phone (29 Oct). |
 | Dungeon mystery | No room counts in dungeons: never how many rooms a floor has or how many are left (29 Oct). |
+| The guild hall's layout | The Guild Quarter in grey stone and slate: the great hall in the middle of separate buildings on lanes and greens inside a low wall, growing into a guild town with a square, gardens, an orchard, a pond, a paddock and an archery range (29 Oct). |
 | Story | Five acts leading into an endless endgame of Rifts, raids, world bosses and seasons (25 Oct). |
 | Monsters | Built from parts by a monster builder so encounters don't repeat (25 Oct). |
 | Movement | Live, free-moving roguelike action, not tile-based; tiles are only how the world is drawn (25 Oct). |
