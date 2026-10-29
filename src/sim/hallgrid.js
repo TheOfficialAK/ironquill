@@ -100,7 +100,11 @@ export function buildHall(g, opts){
     // an overgrown estate: the old tracks show only in worn strips until the lanes are cleared (rank E)
     const worn = r >= 1 || (x - x0 + y - y0) % 3 !== 0 || x0 === GATE.x; fk[at(x, y)] = worn ? (x0 === GATE.x || y0 === OY + 32 ? (r >= 2 ? FK.cobble : FK.sand) : laneKind) : FK.grass; K(x, y); }
   for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = SQUARE.x; x < SQUARE.x + SQUARE.w; x++){ fk[at(x, y)] = r >= 2 ? FK.flag : r >= 1 ? FK.sand : (hsh(x, y, 1) < .5 ? FK.sand : FK.grass); }
-  for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = GATE.x; x < GATE.x + GATE.w; x++) K(x, y);
+  // the way across the square is kept clear, round its centrepiece (a well from rank E, a fountain from rank A, drawn in
+  // 3D on its real footprint so people walk round it)
+  const CP = r >= 5 ? {id: 'fountain', x: SQUARE.x + 1, y: SQUARE.y + 3, w: 5, h: 5} : r >= 1 ? {id: 'well', x: GATE.x + 1, y: SQUARE.y + Math.floor(SQUARE.h/2), w: 1, h: 1} : null;
+  const inCP = (x, y) => CP && x >= CP.x && x < CP.x + CP.w && y >= CP.y && y < CP.y + CP.h;
+  for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = GATE.x; x < GATE.x + GATE.w; x++) if (!inCP(x, y)) K(x, y);
   // ---------------- the buildings: raised, being raised, or an old foundation
   const raise = (id, f, state, name, tier) => {
     const b = inner(f), wide = id === 'great', dc = doorCells(f, wide);
@@ -194,7 +198,7 @@ export function buildHall(g, opts){
   // the square: rubble and a dry well in the ruin, a well once the lanes are cleared, a fountain at rank A
   rooms.court = {id: 'court', name: 'The square', x: SQUARE.x, y: SQUARE.y, w: SQUARE.w, h: SQUARE.h, tier: 1};
   const sqx = SQUARE.x + 1, sqy = SQUARE.y + Math.floor(SQUARE.h/2) - 1;
-  if (r >= 5) put('f_fountain', sqx, sqy); else if (r >= 1) put('f_well', sqx, sqy); else { put('f_rubble', sqx, sqy); put('f_rubble', sqx + 5, sqy + 3); }
+  if (CP) putV(CP.id, CP.x, CP.y, 0, {why: 'structure'}); else { put('f_rubble', sqx, sqy); put('f_rubble', sqx + 5, sqy + 3); }
   if (r >= 2){ put('statue', SQUARE.x, SQUARE.y + 1); put('statue', SQUARE.x + SQUARE.w - 1, SQUARE.y + 1); }
   if (c >= 3) for (const [x, y] of [[SQUARE.x, SQUARE.y + SQUARE.h - 2], [SQUARE.x + SQUARE.w - 1, SQUARE.y + SQUARE.h - 2]]) put('f_lamp', x, y, {light: 'lamp'});
   // the training field (the yard room): an overgrown paddock in the ruin; sand, dummies, butts and racks as it is built
