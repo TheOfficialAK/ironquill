@@ -204,7 +204,7 @@ function grass(I, wc, wr, X, Y, wear){
   const hp = h2(X, Y, s + 12);
   if (wear > 0 && hp < wear*.3*(1.2 - n3)) return DIRT[hp < wear*.08 ? 4 : 5];
   if (sh > .35 && hp < (sh - .35)*.08) return SOIL[hp < (sh - .35)*.035 ? 0 : 1];
-  let t = .6 + (L(F_N1) - .5)*.7 + (n2 - .5)*.45 + (n3 - .5)*.4 - sh*.5 - wear*.1 + B*.3;
+  let t = .62 + (L(F_N1) - .5)*.7 + (n2 - .5)*.45 + (n3 - .5)*.4 - sh*.5 - wear*.1 + B*.3;
   // the green: the tiles' own, yellower in sun and meadow, bluer in shade and damp; dry where it is open and worn
   const hu = L(F_HUE) + (n2 - .5)*.35 - sh*.3 + B*.16, dry = L(F_DRY) + wear*.2 - sh*.6 + (n3 - .5)*.2 + B*.1;
   const R = dry > .86 ? GRASS[3] : hu < .3 ? GRASS[2] : hu > .7 ? GRASS[1] : GRASS[0];
@@ -265,7 +265,7 @@ function flag(I, wc, wr, X, Y){
   const T = FLAG[Math.floor(h2(id, row, s + 44)*4)];
   let c = fv < .16 || fu < lu ? T[0] : fv > .9 || fu > ru ? T[2] : T[1];
   if (h2(X, Y, s + 45) < .03) c = T[2];                                     // wear and specks
-  if (h2(id, row, s + 46) < .07){ const an = h2(id, row, s + 47)*3.14; if (Math.abs((fu - .5)*Math.sin(an) - (fv - .5)*.67*Math.cos(an)) < .03) return MORTAR; }
+  if (h2(id, row, s + 46) < .05){ const an = h2(id, row, s + 47)*3.14, along = (fu - .5)*Math.cos(an) + (fv - .5)*.67*Math.sin(an); if (Math.abs(along) < .28 && Math.abs((fu - .5)*Math.sin(an) - (fv - .5)*.67*Math.cos(an)) < .03) return MORTAR; }
   let f = 1 + (L(F_TONE) - .5)*.18 + (h2(id, row, s + 49) - .5)*.1 - near*.1;
   f = Math.round(f/.04)*.04; c = scale(c, f);
   if (L(F_STAIN) + B4[(Y & 3)*4 + (X & 3)]*.08 > .78) c = scale(c, .9);
