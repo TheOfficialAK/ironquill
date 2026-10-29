@@ -46,7 +46,8 @@ for (let k = 0; k < GUILDS; k++){
         const b = byGrade[site.grade] || (byGrade[site.grade] = {won: 0, lost: 0}); if (S.result.won) b.won++; else b.lost++; } }
   };
   for (let d = 1; d <= DAYS; d++){
-    for (let h = 0; h < 24; h++){ advance(HOUR); const T = g.realm.trip, k = !T ? 'hall' : T.phase === 'home' ? `home: ${(T.why || '').replace(/[A-Z][a-z]+( [A-Z][a-z]+)*|\d+/g, 'X').slice(0, 48)}` : T.phase === 'out' ? `out (${T.kind})` : T.phase; hours[k] = (hours[k] || 0) + 1; }
+    // true game days: a contract moves the clock on as well as the hours stepped through (29 Oct)
+    for (let h = 0; dayNo(g) < d + 1 && h < 48; h++){ advance(HOUR); const T = g.realm.trip, k = !T ? 'hall' : T.phase === 'home' ? `home: ${(T.why || '').replace(/[A-Z][a-z]+( [A-Z][a-z]+)*|\d+/g, 'X').slice(0, 48)}` : T.phase === 'out' ? `out (${T.kind})` : T.phase; hours[k] = (hours[k] || 0) + 1; }
     if (d % STEP === 0){ const i = d/STEP - 1, R = rows[i] || (rows[i] = {day: d, n: 0, gold: 0, renown: 0, rank: 0, lv: 0, lvMax: 0, contracts: 0, heroes: 0, flow: Object.fromEntries(KEYS.map(q => [q, {in: 0, out: 0}])), grades: {}});
       const lvs = Object.values(g.heroes).map(h => h.lv || 1), co = fixCompany(g).members.map(n => (g.heroes[n] || {}).lv || 0);
       R.n++; R.gold += g.gold; R.renown += g.realm.renown || 0; R.rank += rankIndex(g.realm.rank); R.lv += co.reduce((a, b) => a + b, 0)/Math.max(1, co.length); R.lvMax = Math.max(R.lvMax, ...lvs);
