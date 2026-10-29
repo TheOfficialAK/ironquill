@@ -167,12 +167,12 @@ export class HallMap {
       const k0 = (salt*7 + b.x*3 + b.y) % ring.length; for (let k = 0; k < ring.length; k++){ const [x, y] = ring[(k0 + k) % ring.length]; const o = put(type, x, y, v); if (o) return o; } return null; };
     const Y = R.yard, yt = Y ? Y.tier : 0, gd = R.garden, gate = R.gate, G = R.great, gx0 = G.x + Math.floor(G.w/2) - 2, gfront = G.y + G.h + 1;
     // the training field
-    if (Y && yt > 0){ const bot = Y.y + Y.h - 1;
+    if (Y && yt > 0) PL.within({centre: [Y.x + Y.w/2, Y.y + Y.h/2], tag: 'field'}, () => { const bot = Y.y + Y.h - 1;      // the gear faces the field (src/world/place.js)
       const gap = x => !d.props.some(p => Math.floor(p.y) === bot && Math.abs(Math.floor(p.x) - x) === 1) && !objs.some(o => o.y === bot && Math.abs(o.x - x) <= 1);
       const along = (type, x, v) => x < Y.x + Y.w - 2 && gap(x) && put(type, x, bot, v);
       along('weaponrack', Y.x + 6, 0); if (c >= 2) put('bannerpole', Y.x, Y.y + 1, 0);
       if (yt >= 2){ along('armourstand', Y.x + 8, 0); if (gap(Y.x + Y.w - 3)) put('grindstone', Y.x + Y.w - 3, bot, rk % 2); put('dummy', Y.x + 7, Y.y + 1, 2); }
-      if (yt >= 3){ put('dummy', Y.x + 7, Y.y + 3, 1); along('weaponrack', Y.x + 10, 1); if (Y.h >= 7) put('target', Y.x + Y.w - 3, Y.y, 0); if (Y.h >= 6) put('bannerpole', Y.x + Y.w - 1, Y.y + Y.h - 3, 0); } }
+      if (yt >= 3){ put('dummy', Y.x + 7, Y.y + 3, 1); along('weaponrack', Y.x + 10, 1); if (Y.h >= 7) put('target', Y.x + Y.w - 3, Y.y, 0); if (Y.h >= 6) put('bannerpole', Y.x + Y.w - 1, Y.y + Y.h - 3, 0); } });
     else if (Y){ put('barrow', Y.x + 2, Y.y + 1, 1); put('firewood', Y.x + Y.w - 2, Y.y + Y.h - 1, 1); }
     // a sparring ring roped off in the field once it is well kept: posts at the corners, ropes between
     if (Y && yt >= 2 && c >= 2){ const rx = Y.x + Math.floor(Y.w/2) - 1, ry = Y.y + Math.floor(Y.h/2), ring = [];
@@ -210,7 +210,7 @@ export class HallMap {
       let o = null; for (const [ty, dx, dy] of [['fountain', 2, 2], ['fountain', 1, 2], ['fountain', 2, 1], ['fountain', 1, 1], ['fountain_small', 0, 0], ['fountain_small', 1, 0], ['fountain_small', 0, 1], ['fountain_small', 1, 1]]) if ((o = put(ty, fx - dx, fy - dy, 0))) break;
       if (o) ft.r3 = true; else { if (was[0]) held.add(i); used[i] = was[1]; } d.block[i] = 1; }
     // the square: stone benches and planters once the hall is cared for
-    if (R.court && c >= 3){ const Q = R.court; put('stonebench', Q.x, Q.y + Math.floor(Q.h/2) + 2, 4); put('stonebench', Q.x + Q.w - 1, Q.y + Math.floor(Q.h/2) + 2, 4); put('planter', Q.x + 1, Q.y + Q.h - 1, 0); put('planter', Q.x + Q.w - 2, Q.y + Q.h - 1, 1); }
+    if (R.court && c >= 3){ const Q = R.court; PL.within({centre: [Q.x + Q.w/2, Q.y + Q.h/2], tag: 'square'}, () => { put('stonebench', Q.x, Q.y + Math.floor(Q.h/2) + 2, 4); put('stonebench', Q.x + Q.w - 1, Q.y + Math.floor(Q.h/2) + 2, 4); put('planter', Q.x + 1, Q.y + Q.h - 1, 0); put('planter', Q.x + Q.w - 2, Q.y + Q.h - 1, 1); }); }      // the benches face the square
     // trees about the estate: along the avenue once the grounds are restored, and here and there on the greens (more as
     // the place is cared for, wilder in the ruin: saplings and old trees run to seed)
     if (rk >= 3 && R.range) for (let y = R.range.y; y < gate.y - 2; y += 4){ put('poplar', gate.x - 2, y, 0); put('poplar', gate.x + gate.w + 1, y, 0); }

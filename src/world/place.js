@@ -7,7 +7,7 @@
    others may not names a reason from the rules (src/world/rules.js REASONS), which lifts only the checks it names.
    It takes no random numbers of its own: the caller's stream (sim layouts) or a hash (views) chooses, so a layout
    replays exactly. Every placement goes in a ledger the policing reads (tools/police/world.mjs). No DOM. */
-import { entry, blockOf, footOf, lightOf, isLow } from './catalogue.js';
+import { entry, blockOf, footOf, lightOf, isLow, DIRS, faced, lookOf, rotOf, rotsToward, mirrorOf, frontOf } from './catalogue.js';
 import { REASONS } from './rules.js';
 
 const FLOOR = 1;
@@ -36,10 +36,46 @@ export function placer(G){
     if (o.noRepeat || E && E.solo) for (const q of P.ledger) if (q.id === id && q.x <= x + w && x <= q.x + q.w && q.y <= y + h && y <= q.y + q.h) return 'repeat';
     if (o.test){ const r = o.test(x, y, w, h); if (r) return r === true ? 'test' : r; }
     return null; };
+  /* facing (30 Oct, the user: "there should be more than 1 direction it faces"): the way a thing at (x, y) over w x h
+     should face, as a vector, or null where nothing says. mode: a way (0 +y, 1 +x, 2 -y, 3 -x), a point [x, y] to face,
+     'centre' (the context's middle: P.within), 'lane' (the nearest street, road or kept walk), 'wall' (its back to the
+     nearest wall). No random numbers: the nearest by distance, ties by the order the cells are read */
+  const laneAt = i => G.lane ? G.lane(i) : !!(G.road && G.road[i]) || kept(i), wallAt = i => G.tiles[i] === 0;
+  const nearest = (x, y, w, h, f, R) => { const cx = x + w/2, cy = y + h/2;
+    for (let r = 1; r <= R; r++){ let best = null, bd = 1e9; for (let yy = y - r; yy < y + h + r; yy++) for (let xx = x - r; xx < x + w + r; xx++){ if (xx > x - r && xx < x + w + r - 1 && yy > y - r && yy < y + h + r - 1) continue;
+        const i = at(xx, yy); if (i < 0 || !f(i)) continue; const d = Math.hypot(xx + .5 - cx, yy + .5 - cy); if (d < bd - 1e-9){ bd = d; best = [xx + .5 - cx, yy + .5 - cy]; } }
+      if (best) return best; } return null; };
+  /* the pull of the cells f marks within R of the footprint (each by 1/d^2): undefined when there are none, null when they
+     stand evenly all round (the middle of a street: nothing to turn to) */
+  const pull = (x, y, w, h, f, R) => { const cx = x + w/2, cy = y + h/2; let sx = 0, sy = 0, tot = 0;
+    for (let yy = y - R; yy < y + h + R; yy++) for (let xx = x - R; xx < x + w + R; xx++){ if (xx >= x && xx < x + w && yy >= y && yy < y + h) continue; const i = at(xx, yy); if (i < 0 || !f(i)) continue;
+      const dx = xx + .5 - cx, dy = yy + .5 - cy, d2 = dx*dx + dy*dy; sx += dx/d2; sy += dy/d2; tot += 1/Math.sqrt(d2); }
+    if (!tot) return undefined; return Math.hypot(sx, sy) < .12*tot ? null : [sx, sy]; };
+  P.aim = (mode, x, y, w, h) => { const cx = x + w/2, cy = y + h/2;
+    if (typeof mode === 'number') return DIRS[mode & 3].slice();
+    if (Array.isArray(mode)) return [mode[0] - cx, mode[1] - cy];
+    if (mode === 'centre'){ if (P.ctx && P.ctx.centre){ const t = [P.ctx.centre[0] - cx, P.ctx.centre[1] - cy]; if (Math.hypot(t[0], t[1]) > .3) return t; } return P.aim('lane', x, y, w, h); }
+    if (mode === 'lane'){ const t = pull(x, y, w, h, laneAt, 3); return t === undefined ? nearest(x, y, w, h, laneAt, 8) : t; }      // towards the open street round it; off it, the nearest
+    if (mode === 'wall'){ const t = pull(x, y, w, h, wallAt, 2); return t ? [-t[0], -t[1]] : P.ctx && P.ctx.centre ? P.aim('centre', x, y, w, h) : null; }      // no wall near: it faces what it stands round
+    return null; };
+  P.ctx = null;
+  /* place within a context (a square, a fair's clearing, a camp round its fire): {centre: [x, y], tag} */
+  P.within = (ctx, fn) => { const was = P.ctx; P.ctx = ctx; try { return fn(); } finally { P.ctx = was; } };
   /* put id at (x, y): a sprite thing on its cell, a model on its footprint, a decal flat on the floor. Returns what was
-     placed, or null (P.why says why) */
+     placed, or null (P.why says why). A thing with a front is turned to face its context: o.face names it (and may turn
+     its footprint, the turns tried best first), else the catalogue's facing does (keeping the footprint asked for) */
   P.put = (id, x, y, v, o) => {
-    o = o || {}; v = v | 0; const r = P.fits(id, x, y, v, o);
+    o = o || {}; v = v | 0; const E0 = entry(id), mode = o.face !== undefined ? o.face : E0 && E0.front != null && E0.facing !== 'free' ? E0.facing : null;
+    let want = null, face = null, flip = null;
+    if (mode != null && E0 && E0.front != null){ const [w0, h0] = footOf(id, v); want = P.aim(mode, x, y, w0, h0);
+      if (want && Math.hypot(want[0], want[1]) > 1e-6){
+        if (E0.k === 'model'){ const base = rotOf(id, v), sq = !E0.foot || E0.foot[0] === E0.foot[1], rots = o.face !== undefined || sq ? [base, base + 1 & 3, base + 2 & 3, base + 3 & 3] : [base, base + 2 & 3];
+          const order = rotsToward(id, lookOf(v), want[0], want[1], rots), look = lookOf(v); let first = null;
+          for (const rt of order){ const vv = faced(look, rt), why = P.fits(id, x, y, vv, o); if (!why){ v = vv; first = null; break; } if (!first) first = why; }
+          if (first){ P.why = first; P.refused[first] = (P.refused[first] || 0) + 1; return null; } }
+        else { const f0 = E0.front, cand = E0.mirror ? [f0, mirrorOf(f0)] : [0, 1, 2, 3]; let bs = -1e9;
+          for (const d of cand){ const s = DIRS[d][0]*want[0] + DIRS[d][1]*want[1]; if (s > bs + 1e-9){ bs = s; face = d; } } if (E0.mirror) flip = face !== f0; } } }
+    const r = P.fits(id, x, y, v, o);
     if (r){ P.why = r; P.refused[r] = (P.refused[r] || 0) + 1; return null; }
     const E = entry(id) || {k: 'sprite'}, [w, h] = o.foot || footOf(id, v), cells = [];
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) cells.push(at(xx, yy));
@@ -59,11 +95,14 @@ export function placer(G){
       if (solid){ item.solid = true; if (G.block && !o.noBlock) G.block[i] = 1; }
       const L = o.light !== undefined ? o.light : lightOf(id); if (L != null && L !== false) item.light = L;
       if (o.extra) Object.assign(item, o.extra);
+      if (face != null){ item.face = face; if (flip) item.flip = true; }
       if (G.used && !o.noUse) G.used[i] = 1; if (o.cond) item.cond = o.cond;
       if (G.props) G.props.push(item);
     }
     if (item.light) P.lights.push([x + .5, y + .5]);
-    P.ledger.push({id, x, y, v, w, h, k: E.k, why: o.why || null, item});
+    const q = {id, x, y, v, w, h, k: E.k, why: o.why || null, item}; if (P.ctx) q.ctx = P.ctx;
+    if (mode != null && E0 && E0.front != null){ q.want = want; q.front = E0.k === 'model' ? frontOf(id, v) : face; q.mode = mode; }
+    P.ledger.push(q);
     return item; };
   /* take a placed thing back out (a check after placing failed) */
   P.undo = item => { const k = P.ledger.findIndex(q => q.item === item); if (k < 0) return; const q = P.ledger[k]; P.ledger.splice(k, 1);
@@ -83,8 +122,8 @@ export function placer(G){
      kind than the catalogue's spacing: lamps and avenue trees */
   P.avenue = (cells, make, gap, o) => { let last = null, n = 0; for (const [x, y] of cells){ if (last && Math.hypot(x - last[0], y - last[1]) < gap) continue; const t = make(x, y); if (!t) continue; if (P.put(t[0], x, y, t[1] || 0, Object.assign({}, o, t[2]))){ last = [x, y]; n++; } } return n; };
   /* round a rectangle (a hedge, a low wall, a fence), gaps left open; variant by side */
-  P.ring = (R, id, gaps, v0) => { const gap = (x, y) => gaps.some(([gx, gy]) => gx === x && gy === y);
-    const seg = (x, y, vert) => { if (!gap(x, y)) P.put(id, x, y, (vert ? 4 : 0) + (v0 || 0)); };
+  P.ring = (R, id, gaps, v0, o) => { const gap = (x, y) => gaps.some(([gx, gy]) => gx === x && gy === y);
+    const seg = (x, y, vert) => { if (!gap(x, y)) P.put(id, x, y, (vert ? 4 : 0) + (v0 || 0), o); };
     for (let x = R.x; x < R.x + R.w; x++){ seg(x, R.y, false); seg(x, R.y + R.h - 1, false); } for (let y = R.y + 1; y < R.y + R.h - 1; y++){ seg(R.x, y, true); seg(R.x + R.w - 1, y, true); } };
   /* a stand of one kind of tree about a centre: the trees want their crowns clear of each other */
   P.grove = (cx, cy, r, pick, roll, o) => { let n = 0; for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++){ if (Math.hypot(x - cx, y - cy) > r || roll() > .45) continue; const t = pick(x, y); if (t && P.put(t[0], x, y, t[1] || 0, Object.assign({space: 1.5}, o))) n++; } return n; };

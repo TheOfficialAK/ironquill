@@ -50,7 +50,7 @@ async function samples(quick){
   for (const rank of quick ? ['F', 'B'] : ['F', 'C', 'S']) for (let t = 0; t <= 5; t++){ const rooms = {}; ids.forEach((id, k) => rooms[id] = Math.min(H.maxTier ? H.maxTier(id) : 3, Math.floor(t*(k % 3 === 0 ? 1 : .8)))); rooms.vault = Math.min(5, t);
     const g = {rooms, realm: {rank}, rank, heroes: {}, clock: 5000, relics: {owned: ['crown', 'horn'], shown: ['crown', 'horn']}, trophies: [], vault: {trophies: []}};
     const HV = new HM.HallMap(); HV.sync(g, new Set()); const relics = HV.podiumSpots(), trophies = HV.trophySpots();
-    out.push({view: 'hall', key: `hall rank ${rank}, condition ${HV.L.cond}`, d: HV.L.d, objs: HV.objs, keep: HV.L.keep, stand: relics.concat(trophies.filter(q => q.k !== 'mount')), ledger: P.LEDGERS.list.filter(q => q.view === 'hall').pop(), cond: HV.L.cond}); }
+    out.push({view: 'hall', key: `hall rank ${rank}, condition ${HV.L.cond}`, d: HV.L.d, objs: HV.objs, keep: HV.L.keep, stand: relics.concat(trophies.filter(q => q.k !== 'mount')), ledger: P.LEDGERS.list.filter(q => q.view === 'hall').pop(), ledger3d: P.LEDGERS.list.filter(q => q.view === 'hall3d').pop(), cond: HV.L.cond}); }
   // every place (and a new village, a camp and a fair, as the changing world makes them)
   const places = W.PLACES.filter(p => !p.dyn).slice(0, quick ? 6 : 99), extra = [
     {id: 'wbtest_v', name: 'Brightwell', kind: 'village', region: 'heartland', node: 'town', size: 1, pop: 18, districts: ['green'], services: ['inn', 'shrine', 'board'], dyn: 'village', x: 0, y: 0},
@@ -131,9 +131,38 @@ function check(S, C, out, seen){
   const solo = []; for (const o of S.objs || []) if (CAT[o.type] && CAT[o.type].solo) solo.push([o.type, o.x, o.y, o.w, o.h]); for (const p of d.props) if (CAT[p.type] && CAT[p.type].solo) solo.push([p.type, Math.floor(p.x), Math.floor(p.y), 1, 1]);
   for (let a = 0; a < solo.length; a++) for (let b = a + 1; b < solo.length; b++){ const A = solo[a], B = solo[b]; if (A[0] !== B[0]) continue;
     if (A[1] <= B[1] + B[3] && B[1] <= A[1] + A[3] && A[2] <= B[2] + B[4] && B[2] <= A[2] + A[4]) say('warn', `two ${A[0]}s stand side by side at ${A[1]},${A[2]} and ${B[1]},${B[2]}.`); }
+  facing(S, C, say);
   const deco = new Map(); for (const q of d.deco || []) deco.set(q.c + ',' + q.r + q.face, q.type);
   for (const q of d.deco || []){ if (q.type === 'itorch') continue; const nb = q.face === 'L' ? (q.c + 1) + ',' + q.r + q.face : q.c + ',' + (q.r + 1) + q.face; if (deco.get(nb) === q.type) say('warn', `the wall piece ${q.type} is hung twice running at ${q.c},${q.r}.`); }
   return {things, open}; }
+
+/* facing (30 Oct, the user: "like for market carts in town, there should be more than 1 direction it faces right?"):
+   every directional thing the placer put where it had a context (a square's middle, a street, a wall) faces it as nearly
+   as its turns allow (warn), and no market, square, fair or field shows all its directional pieces facing one way (error).
+   Read from the placers' ledgers (src/world/place.js), and for a town's square from the square itself as built */
+function facing(S, C, say){
+  const CAT = C.CATALOGUE, dot = (f, t) => { const L = Math.hypot(t[0], t[1]) || 1; return (C.DIRS[f][0]*t[0] + C.DIRS[f][1]*t[1])/L; };
+  const groups = new Map(); let n = 0, off = 0;
+  for (const led of [S.ledger, S.ledger3d]){ if (!led) continue;
+    for (const q of led.ledger){ if (q.front == null) continue; const e = CAT[q.id]; n++;
+      if (q.want){ const f0 = typeof e.front === 'function' ? e.front(C.lookOf(q.v)) : e.front, sq = !e.foot || e.foot[0] === e.foot[1];
+        const dirs = e.k === 'model' ? (q.mode !== e.facing || sq ? [0, 1, 2, 3] : [q.front, q.front + 2 & 3]) : e.mirror ? [f0, C.mirrorOf(f0)] : [0, 1, 2, 3];
+        const best = Math.max(...dirs.map(f => dot(f, q.want))), got = dot(q.front, q.want);
+        if (got < best - 1e-6){ off++; if (off <= 3) say('warn', `${q.id} at ${q.x},${q.y} does not face its context (${typeof q.mode === 'string' ? q.mode : 'a point'}): it could turn to face it.`, 'Give it its context (PL.within) or its facing in src/world/catalogue.js FRONT.'); } }
+      if (q.ctx && q.ctx.tag && (q.mode === 'centre' || Array.isArray(q.mode))){ if (!groups.has(q.ctx)) groups.set(q.ctx, []); groups.get(q.ctx).push([q.front, q.x + q.w/2, q.y + q.h/2]); } } }
+  // a town's square as built: what stands round it (stalls, booths, carts, benches: their facing is the centre), outdoors,
+  // whatever placed them
+  if (S.view === 'city' && S.L && S.L.market){ const m = S.L.market, W = S.d.W, out = (x, y) => !S.d.sky || S.d.sky[y*W + x], inSq = (x, y) => x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h && out(x, y), L = [];
+    const round = id => C.facingOf(id) === 'centre';
+    for (const o of S.objs || []) if (round(o.type) && !o.in && inSq(o.x, o.y)) L.push([C.frontOf(o.type, o.v), o.x + o.w/2, o.y + o.h/2]);
+    for (const p of S.d.props) if (p.face != null && round(p.type) && inSq(Math.floor(p.x), Math.floor(p.y))) L.push([p.face, p.x, p.y]);
+    if (L.length) groups.set({tag: S.place.kind === 'fair' ? 'fairground' : S.place.kind === 'camp' ? 'camp' : 'square (as built)', centre: S.L.square}, L); }
+  for (const [ctx, L] of groups){ if (L.length < 3) continue;
+    if (L.every(q => q[0] === L[0][0])){ say('error', `the ${ctx.tag}'s ${L.length} pieces with a front all face one way (${['+y', '+x', '-y', '-x'][L[0][0]]}).`, 'Place them within the square (PL.within) so each faces its middle.'); continue; }
+    // stood round a middle, more than a quarter turning their backs on it reads as all one way too
+    const c = ctx.centre; if (!c) continue; const back = L.filter(([f, x, y]) => dot(f, [c[0] - x, c[1] - y]) < -.1).length;
+    if (back*4 > L.length) say('error', `the ${ctx.tag}: ${back} of its ${L.length} stalls, carts and benches turn their backs on its middle.`, 'Place them within the square (PL.within) so each faces its middle.'); }
+  return n; }
 
 export async function layouts({quick} = {}){
   const out = [], C = await imp('src/world/catalogue.js'), S = await samples(quick), seen = new Set(), stats = {};
@@ -166,7 +195,7 @@ export async function advise({quick} = {}){
   if (!LAST.samples){ await layouts({quick}); }
   const seen = LAST.seen, S = LAST.samples;
   // assets made but never placed (and not kept back on purpose)
-  const never = Object.values(CAT).filter(e => !e.unused && !seen.has(e.id) && ['sprite', 'model', 'light'].includes(e.k) && !/^f_(sarc_open|coffin_open|urn_broken|urn_s_broken|dead_looted|crate_broken|cache|cache_open|wagon|scaffold)$/.test(e.id));      // looks after a search, a scene's own props (sim/run.js), the hall's scaffold while a room is built
+  const never = Object.values(CAT).filter(e => !e.unused && !seen.has(e.id) && ['sprite', 'model', 'light'].includes(e.k) && !/^f_(sarc_open|coffin_open|urn_broken|urn_s_broken|dead_looted|crate_broken|cache|cache_open|wagon|scaffold|stall_r|stall_g|stall_y)$/.test(e.id));      // looks after a search, a scene's own props (sim/run.js), the hall's scaffold while a room is built, a fair's flat stall where no 3D one fits
   if (never.length) out.push(F('idea', 'world', `${never.length} catalogued things were never placed in any sampled scene, town, hall or floor: ${never.map(e => e.id).join(', ')}. Give each a home in the rules (where it belongs), or list it as unused on purpose.`, 'src/world/catalogue.js'));
   // thin ground: big stretches of a town's open ground with nothing on or near it
   for (const s of S.filter(q => q.view === 'city')){ const d = s.d, W = d.W, H = d.H, near = new Uint8Array(W*H), mark = (x, y, r) => { for (let yy = Math.max(0, y - r); yy <= Math.min(H - 1, y + r); yy++) for (let xx = Math.max(0, x - r); xx <= Math.min(W - 1, x + r); xx++) near[yy*W + xx] = 1; };

@@ -387,7 +387,7 @@ export class WorldView {
       const [x, y] = S(p.x, p.y);
       if (p.type === 'gone') continue;
       if (run.burnAge != null && stallBurns(p)){ const sn = spriteOf(p.type); add(p.x + p.y, () => burntStall(g, sn, x, y), boxOf(sn, x, y)); continue; }      // a stall burned in a Cult raid
-      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = spriteOf(p.type); add(p.x + p.y - (flat ? .6 : 0), () => spr(g, sn, x, y), flat ? null : boxOf(sn, x, y)); continue; }
+      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = spriteOf(p.type); add(p.x + p.y - (flat ? .6 : 0), () => spr(g, sn, x, y, p.flip), flat ? null : boxOf(sn, x, y)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
       const name = p.type === 'irack_l' ? 'rack' : p.type;
       add(p.x + p.y, () => spr(g, name, x, y + 6), boxOf(name, x, y + 6));
     }
