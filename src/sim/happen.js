@@ -14,6 +14,7 @@
    one (tools/police/data.mjs checks it). */
 import { rng, hashSeed } from './rng.js';
 import { HOUR } from './realm.js';
+import { hasBuilding } from './places.js';
 
 /* k: the set piece (or {won, lost} by the outcome); svc: the buildings it belongs to, the first the place has (else the
    square); dur: hours; start: [earliest, latest] hour of the day for a town's event (else it starts when it fires);
@@ -45,6 +46,11 @@ export const PIECES = {
   'street:sickbed': {k: 'meet', dur: 2, title: 'a sickbed'},
   'street:insult': {k: {won: 'meet', lost: 'fight'}, svc: ['manor', 'castle'], title: 'a rude lordling'},
   'street:thief': {k: 'chase', svc: ['market'], title: 'a thief'},
+  'street:snowball': {k: 'meet', title: 'a snowball fight'},
+  'street:ashcough': {k: 'meet', title: 'the ash coming down'},
+  'street:gulls': {k: 'meet', svc: ['docks', 'fishmarket'], title: 'the gulls'},
+  'street:channel': {k: 'meet', svc: ['docks'], title: 'a child in the water'},
+  'street:sheep': {k: 'meet', title: 'sheep in the lane'},
   // ---- a town's event of the day: anyone may see it, hours long
   'town:market': {k: 'crowd', svc: ['market'], start: [7, 8], dur: 8, title: 'market day'},
   'town:tourney': {k: 'crowd', svc: ['arena'], start: [10, 12], dur: 5, title: 'a tournament'},
@@ -61,7 +67,15 @@ export const PIECES = {
   'town:storm': {k: 'ambient', start: [0, 0], dur: 8, title: 'storm damage'},
   'town:lanterns': {k: 'crowd', svc: ['docks', 'market'], start: [19, 20], dur: 4, title: 'a lantern festival'},
   'town:circus': {k: 'crowd', svc: ['market', 'arena'], start: [12, 14], dur: 7, title: 'a travelling circus'},
-  'town:council': {k: 'crowd', svc: ['guild', 'tavern', 'inn'], start: [16, 18], dur: 4, title: 'a town council'}
+  'town:council': {k: 'crowd', svc: ['guild', 'tavern', 'inn'], start: [16, 18], dur: 4, title: 'a town council'},
+  // ---- the places' signatures (iq-m5-042): played at their own buildings while they are on (sim/places.js)
+  'sig:eelrun': {k: 'crowd', svc: ['weirs'], dur: 9, title: 'the Eel Run'},
+  'sig:harvest': {k: 'crowd', svc: ['barn'], dur: 10, title: 'Harvest Home'},
+  'sig:talltales': {k: 'crowd', svc: ['taleroom'], dur: 5, title: 'tale night'},
+  'sig:nightmarket': {k: 'crowd', svc: ['fishhall'], dur: 4, title: 'the night fish market'},
+  'sig:notables': {k: 'crowd', svc: ['parlour'], dur: 3, title: 'who is at the inn tonight'},
+  'sig:fortune': {k: 'crowd', svc: ['fortune'], dur: 1.5, title: 'the fortune-teller'},
+  'sig:standing': {k: 'crowd', svc: ['board', 'market'], dur: 1.5, title: 'the crier calls the guild'}
 };
 /* the set piece a record is played as */
 export const pieceOf = q => { const P = PIECES[q.at + ':' + q.ev]; if (!P) return null; return typeof P.k === 'string' ? P.k : q.luck < 0 ? P.k.lost : P.k.won; };
@@ -75,7 +89,7 @@ export function noteHappen(g, L, o){
   const r = rng(hashSeed('happen', (g.realm && g.realm.seed) || 0, o.H, o.place, o.ev));
   let h0 = o.H; const dur = P.dur || 1;
   if (P.start){ const day = Math.floor(o.H/24), [a, b] = P.start; h0 = Math.max(o.H, day*24 + (a === 0 && b === 0 ? o.H % 24 : r.int(a, b))); }
-  const svcs = (P.svc || []).filter(s => (o.P.services || []).includes(s)), svc = svcs.length ? svcs[0] : null;
+  const svcs = (P.svc || []).filter(s => hasBuilding(o.P, s)), svc = svcs.length ? svcs[0] : null;
   const q = {ev: o.ev, at: o.at, place: o.place, h0, dur, svc, dk: o.dk || null, d: o.d || '', text: o.text || '', v: r.int(0, 9999)};
   if (o.hero) q.hero = o.hero; if (o.luck) q.luck = o.luck; if (o.oi != null && o.oi >= 0) q.oi = o.oi; if (o.house) q.house = o.house; if (o.rival != null) q.rival = o.rival;
   const list = L.happen || (L.happen = []); list.push(q); if (list.length > 20) list.splice(0, list.length - 20);

@@ -15,6 +15,7 @@
 import { rng, hashSeed } from './rng.js';
 import { dayNo, siteById, rankIndex, GRADES, SITES } from './realm.js';
 import { placeById } from './world.js';
+import { addRegard } from './places.js';
 import { addRep, HOUSES } from './houses.js';
 import { shiftThreat } from './cult.js';
 import { move } from './ledger.js';
@@ -188,7 +189,7 @@ function applyFx(g, fx, a, st, hero){
   if (fx.rep) addRep(g, fx.rep[0], fx.rep[1], 'quest');
   if (fx.repAll) for (const k of Object.keys(HOUSES)) addRep(g, k, fx.repAll, 'quest');
   if (fx.cult) shiftThreat(g, fx.cult, 'quest');
-  if (fx.regard && g.life && g.life.places){ const rec = g.life.places[fx.regard[0]]; if (rec) rec.regard = Math.max(-50, Math.min(100, rec.regard + fx.regard[1])); }
+  if (fx.regard && g.life && g.life.places){ const rec = g.life.places[fx.regard[0]]; if (rec) addRegard(rec, fx.regard[1]); }
   if (fx.mood) for (const n of ((g.company || {}).members || [])) if (g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + fx.mood);
   if (fx.heroMood){ const n = (st && st.own) || A.touched; if (n && g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + fx.heroMood); }
   if (fx.stand && st && st.rivalId){ const q = ((R.rivals || {}).list || []).find(x => x.id === st.rivalId); if (q) q.stand = Math.max(-100, (q.stand || 0) + fx.stand); }

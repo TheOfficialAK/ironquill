@@ -136,7 +136,7 @@ export function tripStep(g){
     const pick = nextStop(g); let dest = pick ? pick.place : null, why = null;
     if (dest && !isStop(dest) && blocked(g, siteById(dest))){ R.next = null; dest = null; }
     if (dest && isCamp(dest) && !campStands(g, dest)){ R.next = null; dest = null; }      // a forward camp since packed up
-    if (!dest){ const sn = stewardNext(g, place); if (sn.wait){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, why: sn.why}); return null; } dest = sn.place; why = sn.why; }
+    if (!dest){ const sn = stewardNext(g, place); if (sn.feast && !sn.wait) g.realm.feastSteer = Math.floor((g.realm.lastHour != null ? g.realm.lastHour : 0)/24); if (sn.wait){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, why: sn.why}); return null; } dest = sn.place; why = sn.why; }
     if (dest === place && isStop(dest)){ R.next = null; dest = null; why = null; }
     stewardShop(g, it => addToStash(g, it)); stewardEquip(g);
     standLines(g, T, F.stand);

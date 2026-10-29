@@ -26,6 +26,7 @@ import { sceneSpec, TEXT_ONLY } from './scene.js';
 import { arcRoad, arcRoadDone } from './arcs.js';
 import { traitsOf } from './people.js';
 import { noteHappen } from './happen.js';
+import { onRiver, feastsAhead, addRegard } from './places.js';
 import { move, spend } from './ledger.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -138,20 +139,20 @@ ev({id: 'ferryman', at: 'road', w: 4, cool: 4, region: ['gloamfen', 'heartland']
 ev({id: 'pass', at: 'road', w: 3, cool: 5, region: ['frostspine', 'cinder'], say: 'The view from up here...', out: {text: 'At the top of the pass the clouds break and the whole country lies under the Company like a map. A moment nobody forgets.', fx: {mood: .08}}});
 
 // ---- in the street (the eight that were there before, and seventeen more)
-ev({id: 'purse', at: 'street', w: 14, cool: .5, tod: 'day', test: {who: ['ranger'], trait: ['vigilant'], dc: 11, kind: 'spot'},
+ev({id: 'purse', at: 'street', w: 14, cool: .5, tod: 'day', kinds: ['capital', 'port', 'mining', 'town', 'fair'], test: {who: ['ranger'], trait: ['vigilant'], dc: 11, kind: 'spot'},
   ok: {text: 'SPOTTED IT! {hero} catches a cutpurse\'s wrist in {d}; the watch drags the lad off.', fx: {regard: 1, heroMood: .03}},
   bad: {text: '{hero}\'s purse comes back lighter from {d}: {gold} gold gone to a cutpurse.', fx: {gold: -1, heroMood: -.04}}});
 ev({id: 'brawl', at: 'street', w: 12, cool: .5, tod: 'night', svc: ['tavern'], test: {who: ['knight'], trait: ['strong'], dc: 10, kind: 'luck'},
   ok: {text: 'A drunk {folk} takes a swing at {hero} in the tavern and ends up in the horse trough.', fx: {heroMood: .05}},
-  bad: {text: 'A drunk {folk} lands a punch on {hero} before the barkeep throws him out. A black eye, nothing worse.', fx: {heroMood: -.04}}});
+  bad: {text: 'A drunk {folk} lands a punch on {hero} before the barkeep throws him out. A black eye, nothing worse, but the tavern will talk.', fx: {heroMood: -.04, regard: -1}}});
 ev({id: 'rivals', at: 'street', w: 10, cool: 1, need: c => RIV(c.g).length > 0,
   out: c => { const q = c.rival; const friendly = (q.stand || 0) > 20 || q.style === 'trader', hostile = (q.stand || 0) < -20 || q.style === 'raider';
     return friendly ? {text: '{hero} runs into heroes of {rival} in {d}; they stand the Company a round and swap news of the roads.', fx: {stand: 3, heroMood: .05}, luck: 1}
       : hostile ? {text: 'Heroes of {rival} jeer at {hero} in {d}. Words, a shove, and the watch steps between them.', fx: {stand: -3, heroMood: -.03}, luck: -1}
       : {text: '{hero} passes heroes of {rival} in {d}; a nod, a measuring look, nothing more.', fx: {}}; }});
 ev({id: 'child', at: 'street', w: 8, cool: 2, tod: 'day', out: {text: 'A lost child finds {hero} in {d}; {hero} walks her home, and her mother will not stop thanking the guild.', fx: {regard: 2, heroMood: .06}, luck: 1}});
-ev({id: 'urchin', at: 'street', w: 10, cool: .5, out: {text: 'An urchin sells {hero} a rumour for a copper: {rumour}', fx: {gold: -.05}}});
-ev({id: 'swindle', at: 'street', w: 8, cool: 1, tod: 'day', svc: ['market'], test: {who: ['mage'], trait: ['bookish', 'cautious'], dc: 12, kind: 'spot'},
+ev({id: 'urchin', at: 'street', w: 10, cool: .5, kinds: ['capital', 'port', 'mining', 'town'], out: {text: 'An urchin sells {hero} a rumour for a copper: {rumour}', fx: {gold: -.05}}});
+ev({id: 'swindle', at: 'street', w: 8, cool: 1, tod: 'day', svc: ['market'], kinds: ['capital', 'port', 'mining', 'town', 'fair', 'camp'], test: {who: ['mage'], trait: ['bookish', 'cautious'], dc: 12, kind: 'spot'},
   ok: {text: 'SPOTTED IT! {hero} watches a shell game in {d} and sees the pea palmed; the swindler packs up and runs.', fx: {heroMood: .04}},
   bad: {text: '{hero} loses {gold} gold at a shell game in {d} and only works out how afterwards.', fx: {gold: -1.2, heroMood: -.05}}});
 ev({id: 'footman', at: 'street', w: 6, cool: 2, tod: 'day', svc: ['manor', 'castle'], out: {text: 'A footman of {house} finds {hero} in {d}: the house would be glad of the guild\'s company.', fx: {rep: 4, heroMood: .04}}});
@@ -168,11 +169,11 @@ ev({id: 'heckle', at: 'street', w: 5, cool: 2, need: c => CULT(c.g) >= 30, test:
   bad: {text: 'A Cult preacher works a crowd in {d}. {hero} argues with him and the crowd jeers the guild instead.', fx: {heroMood: -.03, regard: -1}}});
 ev({id: 'bard', at: 'street', w: 5, cool: 3, tod: 'night', svc: ['tavern'], wFn: c => (c.g.realm.renown || 0) > 100 ? 1.5 : .3,
   out: {text: 'A bard in the tavern sings of the guild\'s last contract, with the numbers improved. {hero} buys the next round.', fx: {mood: .08, renown: 1, gold: -.1}, luck: 1}});
-ev({id: 'debt', at: 'street', w: 3, cool: 4, out: {text: 'A debt collector in {d} is quite sure {hero} owes his master forty silver. It takes the watch an hour to persuade him otherwise.', fx: {heroMood: -.02}}});
+ev({id: 'debt', at: 'street', w: 3, cool: 4, kinds: ['capital', 'port', 'mining', 'town'], out: {text: 'A debt collector in {d} is quite sure {hero} owes his master forty silver. It takes the watch an hour to persuade him otherwise.', fx: {heroMood: -.02}}});
 ev({id: 'ring', at: 'street', w: 4, cool: 3, svc: ['manor', 'castle', 'market'], test: {who: ['ranger'], trait: ['vigilant', 'curious'], dc: 12, kind: 'spot'},
   ok: {text: 'SPOTTED IT! A lady of {house} has lost a ring in {d}. {hero} finds it in a gutter grating, and the reward is generous.', fx: {rep: 4, gold: .5}},
   bad: {text: 'A lady of {house} has lost a ring in {d}. {hero} helps her search until dark, without luck; she thanks the guild anyway.', fx: {rep: 1}}});
-ev({id: 'eel', at: 'street', w: 6, cool: 1, tod: 'day', svc: ['market', 'bakery'], out: [[1, {text: '{hero} tries the fried eel in {d} and goes back for more.', fx: {heroMood: .03}}], [1, {text: '{hero} tries the fried eel in {d} and regrets it for the rest of the day.', fx: {heroMood: -.02}}]]});
+ev({id: 'eel', at: 'street', w: 6, cool: 1, tod: 'day', svc: ['market', 'bakery', 'fishmarket'], need: c => c.P.region === 'gloamfen' || c.P.kind === 'port' || c.P.kind === 'stilt' || c.P.services.includes('fishmarket'), out: [[1, {text: '{hero} tries the fried eel in {d} and goes back for more.', fx: {heroMood: .03}}], [1, {text: '{hero} tries the fried eel in {d} and regrets it for the rest of the day.', fx: {heroMood: -.02}}]]});
 ev({id: 'apprentice', at: 'street', w: 5, cool: 2, tod: 'day', svc: ['smithy', 'armoury'], out: {text: 'A smith\'s apprentice in {d} begs to look at {hero}\'s weapon and talks steel for an hour.', fx: {heroMood: .04}}});
 ev({id: 'dice', at: 'street', w: 6, cool: 1, tod: 'night', svc: ['tavern'], test: {who: [], trait: ['lucky', 'bold'], dc: 11, kind: 'luck'},
   ok: {text: 'LUCKY! {hero} sits in on a dice game in the tavern and rises {gold} gold the richer.', fx: {gold: 1, heroMood: .04}},
@@ -187,10 +188,22 @@ ev({id: 'sickbed', at: 'street', w: 5, cool: 2, need: c => (c.g.heroes[c.hero] |
 ev({id: 'insult', at: 'street', w: 4, cool: 3, svc: ['manor', 'castle'], test: {who: [], trait: ['calm', 'patient', 'loyal'], dc: 11, kind: 'luck'},
   ok: {text: 'A young lordling of {house} insults the guild to {hero}\'s face in {d}. {hero} smiles and bows, and the lordling\'s own father apologises.', fx: {rep: 2}},
   bad: {text: 'A young lordling of {house} insults the guild to {hero}\'s face in {d}, and gets an answer he will not forget. Nor will his house.', fx: {rep: -2, heroMood: .02}}});
-ev({id: 'thief', at: 'street', w: 5, cool: 2, svc: ['market'], test: {who: ['ranger'], trait: ['bold', 'vigilant'], dc: 11, kind: 'luck'},
+ev({id: 'thief', at: 'street', w: 5, cool: 2, svc: ['market'], kinds: ['capital', 'port', 'mining', 'town', 'fair'], test: {who: ['ranger'], trait: ['bold', 'vigilant'], dc: 11, kind: 'luck'},
   ok: {text: 'LUCKY! A thief bolts through {d} with a stolen purse; {hero} trips him at the corner and the owner pays a reward.', fx: {regard: 2, gold: .4}},
   bad: {text: 'A thief bolts through {d} with a stolen purse; {hero} gives chase across three roofs and loses him.', fx: {heroMood: -.02}}});
 
+// local versions (iq-m5-042, place first): street events by region and kind of place, so the fen, the north, the ash
+// country, the coast and the villages each have their own
+ev({id: 'snowball', at: 'street', w: 8, cool: 1, tod: 'day', regions: ['frostspine'], out: [[1, {text: 'The children of {place} ambush {hero} with snowballs in {d}. {hero} gives as good as they get, and loses anyway.', fx: {heroMood: .06}, luck: 1}],
+  [.5, {text: 'A snowball from a roof in {d} goes down {hero}\'s collar. The culprit is long gone.', fx: {heroMood: -.02}}]]});
+ev({id: 'ashcough', at: 'street', w: 7, cool: 1, regions: ['cinder'], out: {text: 'The ash comes down thick over {d}; a miner\'s widow gives {hero} a wet kerchief for their mouth and will not take it back.', fx: {heroMood: .03, regard: 1}, luck: 1}});
+ev({id: 'gulls', at: 'street', w: 7, cool: 1, tod: 'day', need: c => c.P.kind === 'port' || (c.P.kind === 'village' && c.P.services.includes('docks')), out: [[1, {text: 'A herring gull takes the pie out of {hero}\'s hand in {d}. The whole quay laughs.', fx: {heroMood: -.02}}],
+  [.6, {text: '{hero} feeds the gulls on the quay in {d} and is mobbed for it.', fx: {heroMood: .03}}]]});
+ev({id: 'channel', at: 'street', w: 7, cool: 2, kinds: ['stilt'], test: {who: ['ranger', 'knight'], trait: ['bold', 'strong'], dc: 10, kind: 'luck'},
+  ok: {text: 'LUCKY! A child slips off the boardwalk in {d} into the black water; {hero} is in after her before anyone shouts, and hands her up to her father.', fx: {regard: 3, heroMood: .06}},
+  bad: {text: 'A child slips off the boardwalk in {d}; a boatman gets to her first, and {hero} climbs out soaked to the skin for nothing.', fx: {heroMood: -.03}}});
+ev({id: 'sheep', at: 'street', w: 8, cool: 2, tod: 'day', kinds: ['village'], out: [[1, {text: 'A flock of sheep fills the lane in {place}; {hero} helps the shepherd\'s boy turn them into the right field.', fx: {regard: 1, heroMood: .04}, luck: 1}],
+  [.5, {text: 'A ram in {place} takes against {hero} and chases them twice round the green.', fx: {heroMood: -.02}}]]});
 // ---- a town's event of the day (the six that were there before, and ten more)
 const TE = (id, w, title, can, say, extra) => ev(Object.assign({id, at: 'town', w, title, need: c => can(c.P, c.g, c), cool: 3, town: say}, extra || {}));
 TE('market', 3, 'market day', P => P.services.includes('market'), c => `It is market day in ${c.P.name}: stalls from three valleys.`, {price: -.05});
@@ -206,7 +219,7 @@ TE('horsefair', .8, 'a horse fair', P => P.services.includes('stables'), c => `H
 TE('rats', .5, 'rats in the grain', P => P.services.includes('market') || P.services.includes('bakery'), c => `Rats have got into the granaries of ${c.P.name}; bread is dear and the cats are fat.`, {price: .03, bad: true});
 TE('recruiting', .8, 'a guild recruiting', (P, g) => RIV(g).length > 0 && (P.services.includes('tavern') || P.services.includes('guild')), c => `Heroes of ${c.rivalName} beat a drum in ${c.d} of ${c.P.name}, recruiting.`);
 TE('storm', .7, 'storm damage', (P, g) => weatherAt(g).k === 'storm', c => `A storm tears roofs off in ${c.d} of ${c.P.name}; carpenters name their prices.`, {price: .04, bad: true});
-TE('lanterns', .8, 'a lantern festival', P => P.kind === 'capital' || P.kind === 'port' || P.size >= 3, c => `${c.P.name} floats a thousand lanterns down the river for the turning of the year.`);
+TE('lanterns', .8, 'a lantern festival', P => onRiver(P) && (P.kind === 'capital' || P.kind === 'port' || P.size >= 2), c => `${c.P.name} floats a thousand lanterns down the river for the turning of the year.`);
 TE('circus', .6, 'a travelling circus', P => P.kind !== 'camp', c => `A travelling circus sets up in ${c.d} of ${c.P.name}: a bear, a fire-eater and a man who swallows swords.`);
 TE('council', .6, 'a town council', P => P.size >= 2 && P.kind !== 'camp', c => `The council of ${c.P.name} sits late arguing about the town walls; the taverns are full of opinions.`);
 export const eventById = id => EVENTS.find(e => e.id === id);
@@ -223,6 +236,8 @@ function can(e, c){
   if (e.wx && !e.wx.includes(c.wx)) return false;
   if (e.terrain && c.terrain && !e.terrain.includes(c.terrain)) return false;
   if (e.svc && !(c.P && e.svc.some(s => c.P.services.includes(s)))) return false;
+  if (e.kinds && !(c.P && e.kinds.includes(c.P.kind))) return false;      // the kinds of place it fits (an urchin in a city, sheep in a village)
+  if (e.regions && !(regionOf(c) && e.regions.includes(regionOf(c)))) return false;
   if (e.need && !e.need(c)) return false;
   const D = c.D, last = D.seen[e.id]; if (last != null && c.day - last < e.cool) return false;
   return true;
@@ -361,6 +376,23 @@ export function townEvent(g, L, id, P, rec, H, day, K){
   if (q) q.tell = {good: !e.bad}; else if (L.place === id) K.feed(g, `${text} The Company is there.`, {good: !e.bad});
 }
 
+/* ---------------------------------------------------------------- feasts on their own cadence (iq-m5-042)
+   The Eel Run, Harvest Home and the tale night come round by themselves (sim/places.js FEASTS; no calendar until M6's
+   seasons, the user, 30 Oct). The director tells each as it starts: the town's news, the feed when the Company is there,
+   and a set piece in the town (sim/happen.js 'sig:'). */
+const FEAST_LINE = {eelrun: P => `The eels run at the dark of the moon: all ${P.name} is out on the weirs with nets and lanterns.`,
+  harvest: P => `${P.name} keeps its Harvest Home: the last sheaf is cut, and there is supper in the harvest barn.`,
+  talltales: P => `It is tale night at the Drowned Lantern in ${P.name}: the tale room is packed to the rafters.`};
+export function feastHour(g, L, H, K){
+  if (L.feastH === H) return; L.feastH = H;
+  for (const q of feastsAhead(g.realm.seed, H, 1)){ if (q.start !== H) continue; const P = placeById(q.place); if (!P) continue;
+    const here = L.place === q.place; if (!here && !L.places[q.place]) continue;      // only the places the guild knows hear of it
+    const text = FEAST_LINE[q.k](P); L.news.push({day: Math.floor(H/24), place: q.place, text, kind: 'feast'}); if (L.news.length > 40) L.news.shift();
+    logEv(g, 'feast', q.k, text);
+    noteHappen(g, L, {at: 'sig', ev: q.k, place: q.place, P, H, text});
+    if (here) K.feed(g, `${text} The Company is there.`, {good: true}); }
+}
+
 /* ---------------------------------------------------------------- effects */
 function varsFor(g, c, res, r, extra){
   const cl = c.party.find(n => (g.heroes[n] || {}).cls === 'cleric'), houseKey = pick(r, Object.keys(HOUSES)), rv = c.rival || (RIV(g).length ? pick(r, RIV(g)) : null);
@@ -378,7 +410,7 @@ function applyFx(g, c, res, o){
   if (F.heroMood && res.hero && g.heroes[res.hero]) g.heroes[res.hero].mood = clamp((g.heroes[res.hero].mood || 0) + F.heroMood, -1, 1);
   if (F.gold){ const v = Math.round(F.gold*o.U), paid = v < 0 ? -Math.min(g.gold, -v) : v; move(g, paid, 'quests', 'other'); o.v.gold = Math.abs(paid); if (o.L && o.L.tally) o.L.tally.gold += paid; }
   if (F.renown) R.renown = (R.renown || 0) + F.renown*Math.max(1, o.grade);
-  if (F.regard && o.rec) o.rec.regard = clamp(o.rec.regard + F.regard, -50, 100);
+  if (F.regard && o.rec) addRegard(o.rec, F.regard);
   if (F.rep) addRep(g, c.houseKey, F.rep, 'event');
   if (F.stand && c.rival) c.rival.stand = clamp((c.rival.stand || 0) + F.stand, -100, 100);
   if (F.cult) shiftThreat(g, F.cult, 'event');
