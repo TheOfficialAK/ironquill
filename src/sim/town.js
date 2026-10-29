@@ -10,6 +10,7 @@ import { injured, guildLevel } from './hall.js';
 import { priceMult, shiftThreat } from './cult.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
+import { hhFx } from './household.js';
 
 /* the town's standing with the guild: 1 to 6, from renown */
 const STANDING = [0, 300, 3000, 20000, 100000, 400000];
@@ -18,7 +19,7 @@ export function standing(g){ const r = (g.realm && g.realm.renown) || 0; let s =
 export const nextStanding = g => STANDING[standing(g)] ?? null;
 /* prices grow with the guild's level, as gold found does */
 export const priceScale = g => powerAt(guildLevel(g)) / 720 * priceMult(g);       // the Cult's fear raises prices from 70
-export const draughtPrice = g => Math.max(4, Math.round(30 * priceScale(g)));
+export const draughtPrice = g => Math.max(4, Math.round(30 * priceScale(g) * hhFx(g).draught));      // the household's gardeners grow the herbs (sim/household.js)
 export const STABLE = [{name: 'On foot', cost: 0, speed: 1}, {name: 'A pack mule', cost: 800, speed: .85}, {name: 'A covered wagon', cost: 6000, speed: .72}, {name: 'A guild coach', cost: 40000, speed: .6}];
 export const mendCost = (g, h) => Math.max(5, Math.round(60 * priceScale(g) * Math.max(.2, ((h.injuredUntil || 0) - (g.clock || 0)) / DAY)));
 

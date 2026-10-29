@@ -31,6 +31,8 @@ import { CULT_AT } from '../sim/cult.js';
 import { STAGES, CONDITION, CONDITION_HINT } from '../sim/hallgrid.js';
 
 import { wrap } from '../gfx/font.js';
+import { HOUSEHOLD_TIPS } from '../sim/household.js';
+import { PACK_TIPS } from '../sim/pack.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 const pc = v => Math.round(v*100) + '%';
@@ -350,6 +352,12 @@ export function siteTip(id){ const S = siteById(id); if (!S) return null; const 
     forWhat: `Clear it for gold, renown and loot: ${BOSS[Gr.final] || 'its boss'} waits at the bottom${Gr.deathmark ? ', in a Deathmark battle' : ''}.`}; }
 for (const S of SITES) TIPS['site:' + S.id] = siteTip(S.id);
 TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, and how: on foot, by coach, riverboat or ship.', forWhat: 'The Company travels by day and camps at night; rain, fen and mountains slow it. Mounts make every road faster.'};
+
+/* the household and the pack (iq-m5-041): their own texts, written with what was built, take the place of the first guesses */
+{ const H = HOUSEHOLD_TIPS, R = {novice: 'novice', porter: 'porter', cook: 'cook', clerk: 'clerk', courier: 'courier', scout: 'scout', aide: 'healer', apprentice: 'apprentice', groom: 'groom', gardener: 'gardener', chapter: 'steward'};
+  if (H.household) TIPS.household = H.household; if (H.lodge){ TIPS.lodge = H.lodge; } if (H.wages) TIPS.householdWages = H.wages;
+  for (const [k, key] of Object.entries(R)) if (H[k]) TIPS['helper:' + key] = H[k];
+  for (const k of ['pack', 'packLoad', 'wornAtOnce', 'cabinet']) if (PACK_TIPS[k]) TIPS[k] = PACK_TIPS[k]; }
 
 /* ---------------------------------------------------------------- lookups */
 const EXTRA_TIPS = {};

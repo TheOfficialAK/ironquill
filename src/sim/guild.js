@@ -27,6 +27,8 @@ import { placePt } from './company.js';
 import { stewardSettle, matNeed } from './steward.js';
 import { earn, spend } from './ledger.js';
 import { campTakes, toCamp } from './camps.js';
+import { companyAway, packGear, gemsFound, relicFound } from './pack.js';
+import { awayNames } from './company.js';
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -69,7 +71,7 @@ export function startOf(g, site, names){
 
 export const addToStash = (g, it) => intoStash(g, it);
 function intoStash(g, it){
-  const c = clone(it); delete c.x; delete c.y; delete c.taken; delete c.stuck;
+  const c = clone(it); delete c.x; delete c.y; delete c.taken; delete c.stuck; delete c.got; delete c.home; delete c.via;      // a fresh entry in the hall's stash (the pack's stamps are its own, sim/pack.js)
   c.uid = 'i' + (g.nextItem++); c.at = Date.now(); g.stash.push(c); return c;
 }
 /* a contract has ended: heroes keep what they wear, the stash takes what was carried home, gold goes into the coffers */
@@ -96,7 +98,10 @@ export function settle(g, run){
   // the whole party down: nobody walks out on their own, so someone has to carry them out (the user, 28 Oct: "if heroes
   // all get knocked out then we need to be logical on how they get transported back or out"); it costs, never for good
   if (!R.won && run.heroes.some(h => !h.dead) && run.heroes.every(h => h.downed || h.dead)) rescue(g, run);
-  { const camp = campTakes(g, run); for (const it of run.items) camp ? toCamp(g, it) : intoStash(g, it); }      // near a forward camp, the haul waits at the camp (sim/camps.js)
+  // near a forward camp, the haul waits at the camp (sim/camps.js); a Company out on the road carries the rest home in its
+  // pack (sim/pack.js: upgrades for those with it are worn at once); a squad's haul goes to the hall's stash as before
+  { const camp = campTakes(g, run), pack = !run.squadName && !camp && companyAway(g); for (const it of run.items) camp ? toCamp(g, it) : pack ? packGear(g, it, 'haul') : intoStash(g, it); }
+  if (!run.squadName && run.supplies) fixShort(g, run);      // what the Company ran out of, for the porters (sim/household.js)
   const ck = run.squadName ? 'squads' : 'contracts';      // the hall's ledger (sim/ledger.js)
   earn(g, run.result.gold, ck);
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ earn(g, rg, ck); run.result.gold += rg; }      // the Crown of the Low Kings
@@ -106,14 +111,18 @@ export function settle(g, run){
   if (!run.squadName) rareDeeds(g, run);      // deeds that open legendary skills
   { const tm = rollTome(g, run, run.seed); }
   { const br = rollBook(g, run, run.seed); if (br){ const s = run.site && siteById(run.site); gainBook(g, br, `${run.squadName || 'The Company'} found it in ${s ? s.name : 'the dark'}`); } }
-  { const id = rollRelic(g, run, run.seed); if (id){ const s = run.site && siteById(run.site); gainRelic(g, id, `${run.squadName || 'The Company'} brought it out of ${s ? s.name : 'the dark'}`); if (run.result) run.result.relic = id; } }
+  { const id = rollRelic(g, run, run.seed); if (id){ const s = run.site && siteById(run.site), from = `${run.squadName || 'The Company'} brought it out of ${s ? s.name : 'the dark'}`; if (run.squadName) gainRelic(g, id, from); else relicFound(g, id, from); if (run.result) run.result.relic = id; } }
   settleBeasts(g, run);
-  if ((R.gems || []).length){ addGems(g, R.gems); g.realm.feed.push({day: dayNo(g), text: `The Company brought home ${R.gems.length === 1 ? 'a gem' : R.gems.length + ' gems'} for the forge.`, good: true}); }
+  if ((R.gems || []).length){ if (!run.squadName && companyAway(g)) gemsFound(g, R.gems, `out of ${(siteById(run.site) || {}).name || 'the dark'}`); else { addGems(g, R.gems); g.realm.feed.push({day: dayNo(g), text: `The Company brought home ${R.gems.length === 1 ? 'a gem' : R.gems.length + ' gems'} for the forge.`, good: true}); } }
   tidy(g);
   return true;
 }
 /* the stash keeps only what some hero could use (the user's rule, 28 Oct): a piece that is no upgrade for anyone in the
    guild, now or within five levels, goes to market or to the salvage pile by the Purse. Locked pieces stay. */
+/* the supplies the Company ran out of on its last contract (the household's porters pack one more of each, sim/household.js) */
+const SHORTABLE = ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'scroll', 'bomb'];
+function fixShort(g, run){ const C = g.company || (g.company = {}); C.short = SHORTABLE.filter(k => (run.supplies[k] ?? 1) <= 0); }
+export const wantedBy = (g, it) => wanted(g, it);
 const wanted = (g, it) => Object.values(g.heroes).some(h => canUse(h.cls, it, (h.lv || 1) + 5) && score(it, h.cls) > score(h.gear[slotFor({cls: h.cls, gear: h.gear || {}}, it)], h.cls));
 export function clearStash(g){
   let salvaged = 0, sold = 0, gold = 0;
@@ -234,14 +243,15 @@ export function toggleLock(g, uid){ const it = g.stash.find(q => q.uid === uid);
 export function equip(g, uid, name){
   const i = g.stash.findIndex(it => it.uid === uid), hero = g.heroes[name]; if (i < 0 || !hero || !canUse(hero.cls, g.stash[i], hero.lv)) return false;
   const it = g.stash[i], h = {cls: hero.cls, gear: hero.gear}, sl = slotFor(h, it), old = hero.gear[sl];
-  g.stash.splice(i, 1); it.pinned = true; hero.gear[sl] = it;
+  g.stash.splice(i, 1); it.pinned = true; delete it.got; delete it.home; delete it.via; hero.gear[sl] = it;      // worn: the pack's stamps are done with (sim/pack.js)
   if (old){ delete old.pinned; intoStash(g, old); }
   return sl;
 }
 /* before each contract the Steward puts clear upgrades from the stash on the heroes (never over a piece you chose) */
 export function stewardEquip(g){
-  let n = 0;
+  let n = 0; const away = new Set(awayNames(g));      // the stash is at the hall: nobody away from it is fitted from it (goods travel, sim/pack.js)
   for (const [name, hero] of Object.entries(g.heroes)){
+    if (away.has(name)) continue;
     for (const it of g.stash.slice().sort((a, b) => b.power - a.power)){
       if (!canUse(hero.cls, it, hero.lv)) continue;
       const h = {cls: hero.cls, gear: hero.gear}, sl = slotFor(h, it), cur = hero.gear[sl];

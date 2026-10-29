@@ -152,6 +152,7 @@ export function newRun(opts){
   // the road: an ambush leaves the party bruised, a pedlar sells them draughts
   const mods = opts.guild && opts.guild.mods;
   if (mods){ if (mods.hp) for (const h of run.heroes) h.hp = Math.min(h.hp, Math.round(h.maxHp*mods.hp)); if (mods.pot) run.supplies.pot_hp += mods.pot;
+    if (mods.sup) for (const [k, n] of Object.entries(mods.sup)) if (run.supplies[k] != null) run.supplies[k] += n;      // the household's porters packed one more of each supply that ran short (sim/household.js)
     if (mods.hpOf) for (const h of run.heroes) if (mods.hpOf[h.name] != null) h.hp = Math.min(h.hp, Math.max(1, Math.round(h.maxHp*mods.hpOf[h.name]))); }      // a fight on the road (sim/scene.js): each hero's own hurts
   if (!run.best && opts.guild && opts.guild.best) run.best = opts.guild.best;
   run.order = run.heroes.slice(1).map(h => h.id);

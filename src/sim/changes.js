@@ -21,6 +21,7 @@ import { cultThreat, shiftThreat } from './cult.js';
 import { fixLife } from './life.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
+import { goods } from './pack.js';
 
 export const DYN_KINDS = {caravan: 'Caravan camp', war: 'War camp', fair: 'Travelling fair', lair: 'Monster lair', ruin: 'Newly found ruins', village: 'New village'};
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
@@ -96,7 +97,7 @@ export function worldDay(g){
     if ((done || late) && !busySite(g, s.id)){ s.gone = day; changed = true;
       feed(g, done ? `${s.name} lies empty now: the guild cleared it out.` : s.dyn === 'lair' ? `The ${FAMILIES[s.family].plural} of ${s.name} have moved on; the lair is empty.` : `${s.name} is picked clean; the diggers move on.`); } }
   for (const p of D.places.slice()){ if (p.until == null || day < p.until || busyPlace(g, p.id)) continue;
-    D.places.splice(D.places.indexOf(p), 1); changed = true; feed(g, p.dyn === 'fair' ? `${p.name} packs up its tents and moves on.` : p.dyn === 'war' ? `${p.name} breaks camp and marches.` : `${p.name} rolls on down the road.`); }
+    D.places.splice(D.places.indexOf(p), 1); { const i = PLACES.indexOf(p); if (i >= 0) PLACES.splice(i, 1); } /* gone from the live list at once, so nobody sets out for it (the policing engine's long run, iq-m5-041) */ changed = true; feed(g, p.dyn === 'fair' ? `${p.name} packs up its tents and moves on.` : p.dyn === 'war' ? `${p.name} breaks camp and marches.` : `${p.name} rolls on down the road.`); }
   // gone sites leave the lists after three weeks, once nothing names them
   const named = id => busySite(g, id) || ((g.town || {}).urgent || {}).site === id || Object.values((g.houses || {}).patron || {}).some(q => q && q.site === id)
     || ((g.life || {}).quests || []).some(q => q.state === 'open' && q.steps.some(s => s.site === id));
@@ -190,5 +191,5 @@ export function postHour(g, intoStash){
   for (const it of postStock(g, T.place)){ if ((g.gold || 0) < it.price*5) continue;
     for (const n of (T.party || [])){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv)) continue; const cur = h.gear[slotFor({cls: h.cls, gear: h.gear}, it)], gain = score(it, h.cls)/Math.max(1, score(cur, h.cls));
       if (gain > 1.25 && (!best || gain > best.gain)) best = {it, gain}; } }
-  if (best){ buyPost(g, T.place, best.it.uid, intoStash); D.stewardDone = {[key]: 1}; }
+  if (best){ buyPost(g, T.place, best.it.uid, it => goods(g, it, 'bought', intoStash)); D.stewardDone = {[key]: 1}; }      // it travels with the Company (sim/pack.js)
 }
