@@ -336,7 +336,7 @@ export class Hud {
   drawNav(g, W, H, navY){
     nine(g, 'slate', 0, navY, W, H - navY + 6);
     const TABK = {life: 2, building: 2, svcs: 2, svc: 2, camp: 2, campstash: 2, ledger: 0, hallmap: 0, guild: 0, handbook: 0, room: 0, vault: 0, roster: 1, recruits: 1, stash: 4, realm: 2, site: 2, feed: 2, away: 2, town: 2, board: 2, merchant: 2, temple: 2, stables: 2, ranks: 2, request: 2}, act = this.modal && TABK[this.modal.k] != null ? TABK[this.modal.k] : this.mode === 'realm' ? 2 : 3;
-    ['Guild', 'Heroes', 'Realm', 'Delve', 'Stash'].forEach((n, i) => { const cx = Math.round(W/10 + i*W/5), on = i === act, tab = 'tab_' + (n === 'Stash' ? 'market' : n === 'Realm' ? 'quests' : n.toLowerCase());
+    ['Guild', 'Heroes', 'Realm', 'Adventure', 'Stash'].forEach((n, i) => { const cx = Math.round(W/10 + i*W/5), on = i === act, tab = 'tab_' + (n === 'Stash' ? 'market' : n === 'Realm' ? 'quests' : n === 'Adventure' ? 'delve' : n.toLowerCase());      // ADVENTURE (the user, 31 Oct: was DELVE)
       const [, , w] = META[tab]; g.drawImage(tinted(tab, on ? GOLD : FAINT), Math.round(cx - w/2), navY + 8);
       T(g, n.toUpperCase(), cx, navY + 24, on ? GOLD : FAINT, 'center'); if (on){ g.fillStyle = GOLD; g.fillRect(cx - 10, navY + 2, 20, 1); } });
     this.navHits = [];
