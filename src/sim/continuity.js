@@ -20,7 +20,10 @@
    - chapter, works, dup-item (the Treasury, iq-m5-045): the Company rests only at a chapter house that stands, a
      commissioned piece exists once, a work never finishes before it begins, a place being rebuilt is not raided;
    - household: a helper is in one place at a time (in the Quarter, on an errand, walking in) and the household fits its
-     beds (sim/household.js).
+     beds (sim/household.js);
+   - pick (iq-m5-052, the user's point 6): the player's next stop is obeyed: when the Company sets out with a pick
+     waiting it goes there (or first to the healers, saying so), and it never sits on a pick for long without a reason
+     the player can read (sim/trip.js pickWait).
    It changes nothing (it only reads), so it can run in the game (window.__iq.continuity()) and in tools/continuity.mjs,
    which plays guilds for weeks and must report no breaks before a release. */
 import { HALL, SITES, siteById, along, DAY, HOUR, dayNo } from './realm.js';
@@ -35,6 +38,7 @@ import { chapterOpen } from './chapter.js';
 import { rejoinPt } from './rejoin.js';
 import { packFaults, companyAway } from './pack.js';
 import { members as householdOf, beds as householdBeds, errandsOut } from './household.js';
+import { pickWait, readyFor } from './trip.js';
 
 const SPEED = 320;                 // map px an hour: a little over the fastest ship (95 px/h x 3.2)
 
@@ -62,7 +66,8 @@ export function whereAll(g){
 /* a snapshot to compare against next time */
 const awayCo = g => { const T = g.realm && g.realm.trip; return !!(T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')); };
 const withCo = W => new Set(Object.entries(W).filter(([, w]) => w.with === 'company').map(([n]) => n));
-export const snapshot = g => { const where = whereAll(g); return {clock: g.clock || 0, where, away: awayCo(g), co: withCo(where), heroes: new Set(Object.keys(g.heroes || {})), stash: new Set((g.stash || []).map(it => it.uid)), villages: new Set((((g.realm || {}).dyn || {}).places || []).filter(p => p.guild).map(p => p.id))}; };
+export const snapshot = g => { const where = whereAll(g); return {clock: g.clock || 0, where, away: awayCo(g), co: withCo(where), heroes: new Set(Object.keys(g.heroes || {})), stash: new Set((g.stash || []).map(it => it.uid)), villages: new Set((((g.realm || {}).dyn || {}).places || []).filter(p => p.guild).map(p => p.id)),
+  next: g.realm && g.realm.next ? g.realm.next.place : null, tstart: g.realm && g.realm.trip ? g.realm.trip.start : null}; };
 
 /* the breaks in the story between the snapshot before (or null) and now: [{k, who, text}] */
 export function continuity(g, prev){
@@ -130,6 +135,11 @@ export function continuity(g, prev){
     const VT = ((g.realm || {}).tre || {}).ventures || [], ids = VT.map(v => v.id); if (new Set(ids).size !== ids.length) add('venture', null, 'a trade venture exists twice');
     for (const [id, w] of Object.entries(((g.realm || {}).tre || {}).wings || {})) if (w.done != null && w.done < w.start) add('works', null, `the ${id} wing finished before it began`);
     for (const [id, r] of Object.entries((g.realm && g.realm.roads) || {})) for (const k of ['pave', 'bridge', 'inn']) if (r[k] && r[k].done != null && r[k].done < r[k].start) add('works', null, `${k} on ${id} finished before it began`); }
+  // the player's pick (iq-m5-052): obeyed when the Company sets out, and never waited on for long without a reason
+  if (prev && prev.next && T && T.start != null && T.start !== prev.tstart && T.start >= prev.clock - 1 && T.phase !== 'home'){ const to = T.site || T.dest;
+    if (to !== prev.next && !T.mend) add('pick', null, `you picked ${prev.next} for the Company's next stop, but it set out for ${to}${T.why ? ` (${T.why})` : ''}`); }
+  { const N = g.realm && g.realm.next; if (N && T && T.phase === 'home'){ const since = Math.max(N.set || 0, T.arrived || 0), w = pickWait(g);
+      if ((g.clock || 0) - since > 30*HOUR && !(w && /^(waits|has no|is short|stays to defend)/.test(w)) && (g.clock || 0) >= readyFor(g, T)) add('pick', null, `the Company has sat on your pick (${N.place}) for ${(((g.clock || 0) - since)/HOUR).toFixed(0)} hours at ${T.place || 'the hall'} without a reason${T.why ? ` (it says: ${T.why})` : ''}`); } }
   // the household: one place at a time, and no more than the beds
   { const HL = householdOf(g), E = errandsOut(g);
     if (HL.length > Math.max(householdBeds(g), 0) && HL.length) add('household', null, `the household has ${HL.length} helpers and ${householdBeds(g)} beds`);

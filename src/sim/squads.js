@@ -15,6 +15,7 @@ import { resolveContract } from './away.js';
 import { relicPower } from './relics.js';
 import { fixCompany, pathBetween, legHours } from './company.js';
 import { earn } from './ledger.js';
+import { withNights, legAt, reversePath, hourOfClock } from './travel.js';
 
 const KIND = ['Lance', 'Band', 'Blades', 'Watch', 'Spears', 'Lanterns', 'Wardens', 'Hounds', 'Shields', 'Ravens'];
 const PENNANT = [['#2a4a7a', '#e8d070'], ['#6a2a2a', '#f0e0c0'], ['#2a5a3a', '#e8e0b0'], ['#4a2a6a', '#e0c8f0'], ['#5a4a1a', '#f0d890'], ['#1a4a4a', '#c8f0e8']];
@@ -66,10 +67,11 @@ function form(g, r){
 /* where a squad is on its contract: 'out' and 'back' with the fraction of the road walked, or 'delve' */
 export function squadAt(g, q){
   const T = q.trip; if (!T) return null; const t = g.clock || 0;
-  if (T.recalled) return {phase: 'back', f: Math.max(0, Math.min(1, (t - T.turn) / Math.max(1, T.end - T.turn))), back: true, f0: T.f0};
-  if (t < T.arrive) return {phase: 'out', f: (t - T.start) / Math.max(1, T.arrive - T.start)};
+  if (T.recalled) return {phase: 'back', f: Math.max(0, Math.min(1, (t - T.turn) / Math.max(1, T.end - T.turn))), back: true, f0: T.f0, mode: 'foot'};
+  // f: the share of the road's length covered; mode: on foot, by coach..., or 'camp' (halted for the night)
+  if (t < T.arrive){ const a = legAt(T.legs, (t - T.start) / Math.max(1, T.arrive - T.start)); return {phase: 'out', f: a.l, mode: a.mode}; }
   if (t < T.done) return {phase: 'delve', f: 1};
-  return {phase: 'back', f: (t - T.done) / Math.max(1, T.end - T.done), back: true};
+  const b = legAt(T.legsB, (t - T.done) / Math.max(1, T.end - T.done)); return {phase: 'back', f: b.l, back: true, mode: b.mode};
 }
 /* a squad picks its contract: close to a touch under its level, no Deathmark, nowhere another of the guild's parties is */
 function pickFor(g, q, r){
@@ -83,7 +85,7 @@ function pickFor(g, q, r){
 export function recall(g, q, why){
   const T = q.trip; if (!T || T.recalled) return false; const t = g.clock || 0;
   if (t >= T.arrive){ T.callHome = true; return false; }
-  const f = (t - T.start) / Math.max(1, T.arrive - T.start);
+  const f = legAt(T.legs, (t - T.start) / Math.max(1, T.arrive - T.start)).l;      // how far along the road it had got
   Object.assign(T, {recalled: true, turn: t, end: t + (t - T.start), f0: f});
   feed(g, `${q.name} turns back for the hall${why ? `: ${why}` : ''}.`);
   return true;
@@ -105,9 +107,11 @@ export function squadsHour(g, know){
     const wc = withCompany(g), fit = q.members.filter(n => !injured(g, g.heroes[n]) && !wc.has(n));
     if (fit.length < 3 || r() > .6) continue;
     const site = pickFor(g, q, r); if (!site) continue;
-    const ents = entrances(site), e = ents[r.int(0, ents.length - 1)], path = pathBetween('hall', site.id, g), hours = legHours(g, path), G = GRADES[site.grade];
-    const t0 = g.clock || 0, arrive = t0 + hours*HOUR, done = arrive + G.floors*.8*HOUR;
-    q.trip = {site: site.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, R.seed) >>> 0, start: t0, arrive, done, end: done + hours*HOUR, path};
+    // squads keep the road's hours like everyone travelling (the user, 31 Oct): by day, camped by the road at night,
+    // pressing on when the dungeon or the hall is near (sim/travel.js withNights)
+    const ents = entrances(site), e = ents[r.int(0, ents.length - 1)], t0 = g.clock || 0, raw = pathBetween('hall', site.id, g), path = withNights(raw, hourOfClock(t0)), hours = legHours(g, path), G = GRADES[site.grade];
+    const arrive = t0 + hours*HOUR, done = arrive + G.floors*.8*HOUR, back = withNights(reversePath(raw), hourOfClock(done)), bh = legHours(g, back);
+    q.trip = {site: site.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, R.seed) >>> 0, start: t0, arrive, done, end: done + bh*HOUR, path, legs: path.legs || null, legsB: back.legs || null};
   }
   return settled;
 }

@@ -60,7 +60,7 @@ export function statusStrip(h, g, W, top, o){
 export function speedBox(h, g, x, y, w){
   const sp = h.speed; nine(g, 'slate', x, y, w, 18);
   ['II', '1x', '2x', '4x'].forEach((t, i) => { const bw = Math.floor((w - 8)/4), bx = x + 4 + i*bw, on = (i === 0 && sp === 0) || (i === 1 && sp === 1) || (i === 2 && sp === 2) || (i === 3 && sp === 4);
-    if (on){ g.fillStyle = '#4a4460'; g.fillRect(bx + 1, y + 3, bw - 2, 12); } T(g, t, bx + bw/2, y + 5, on ? GOLD : DIM, 'center'); h.hits.push({x: bx, y: y - 2, w: bw, h: 22, act: 'speed', v: [0, 1, 2, 4][i]}); });
+    if (on){ g.fillStyle = h.campFast ? '#2e4a2a' : '#4a4460'; g.fillRect(bx + 1, y + 3, bw - 2, 12); } T(g, t, bx + bw/2, y + 5, on ? GOLD : DIM, 'center'); h.hits.push({x: bx, y: y - 2, w: bw, h: 22, act: 'speed', v: [0, 1, 2, 4][i], tip: on && h.campFast ? 'campPace' : null}); });      // green while the Company camps: the clock runs faster (main.js campPace)
   return y + 18;
 }
 /* a chip: a small plate with a label, tapped for fn; returns its width */

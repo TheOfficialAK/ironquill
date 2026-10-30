@@ -28,7 +28,8 @@ import { walkHome } from '../src/sim/couriers.js';
 import { starterKit } from '../src/sim/items.js';
 import { rng } from '../src/sim/rng.js';
 import { setNext } from '../src/sim/company.js';
-import { chart } from '../src/sim/realm.js';
+import { chart, SITES, blocked } from '../src/sim/realm.js';
+import { PLACES } from '../src/sim/world.js';
 import { goods } from '../src/sim/pack.js';
 import { members as householdOf } from '../src/sim/household.js';
 
@@ -58,7 +59,12 @@ for (let k = 0; k < GUILDS; k++){
   // and from the fourth guild on, every other one starts seasoned (level 24, rank C) and heads for Highmoor, so the
   // forward camps are played out in a short run
   if (k % 2 === 1 && k >= 3){ for (const [n, h] of Object.entries(g.heroes)){ h.lv = 24; h.gear = starterKit(rng(k*31 + n.length), h.cls, 24); } g.realm.renown = 16000; g.realm.rank = 'C'; g.rooms.maproom = 2; chart(g); }
-  const play = () => { if (k % 2 !== 1) return;
+  // the player's picks (iq-m5-052, the user's point 6): in the even guilds a dungeon or a town is picked now and then,
+  // wherever the Company is, so "picked stop not obeyed" is checked
+  const pickNow = () => { const hr = Math.floor(g.clock / HOUR); if (hr % 43 !== 11 || g.realm.next) return; const T = g.realm.trip, here = T && T.phase === 'home' ? T.place : null;
+    const S = SITES.filter(s => !blocked(g, s) && s.id !== here), P = PLACES.filter(p => p.id !== here && !p.dyn), n = Math.floor(hr/43);
+    const id = n % 3 === 2 ? (P[n % P.length] || {}).id : (S[n % Math.max(1, S.length)] || {}).id; if (id) setNext(g, id); };
+  const play = () => { if (k % 2 === 0) pickNow(); if (k % 2 !== 1) return;
     if (k >= 3 && Math.floor(g.clock / HOUR) === 30) setNext(g, 'highmoor');
     if (g.realm.campAsk && !g.realm.campAsk.answer) answerCamp(g, true);
     const hr = Math.floor(g.clock / HOUR);
