@@ -12,7 +12,7 @@ import { weatherAt } from '../sim/realm.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER = '#f0a53c';
 export const STRIP_H = 13;
-/* the clock as the strip shows it: 3 Thawmoot, Year 1 · 11:20 · Overcast (minutes to the ten, so it does not flicker) */
+/* the clock as the strip shows it: 3 Thawmoot, Year 1137 · 11:20 · Overcast (minutes to the ten, so it does not flicker) */
 export function clockLine(G){ const DAYS = 1800, s = (G.clock || 0) % DAYS, hr = s / DAYS * 24, hh = Math.floor(hr), mm = Math.floor((hr - hh)*6)*10;
   return `${dateWord(dayOf(G))}  ·  ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}  ·  ${weatherAt(G).name}`; }
 /* the save: {col, problem, where} from the cloud (src/net/cloud.js) and the local save (main.js) */

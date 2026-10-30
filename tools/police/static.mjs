@@ -15,7 +15,7 @@ export async function textRules(){
       if (q === '`' && /\b[Tt]he \$\{[^}]*\.(name|title)\}/.test(s)) out.push(F('warn', 'text', `"the" before a name that may already start with "The" ("into the The Quiet Bells"): ${s.slice(0, 70)}`, `${f}:${line}`, 'Use the()/The() from src/sim/words.js.'));
       { const at0 = `${f}:${line}`;      // dungeons keep their mystery (29 Oct): no room counts; hints describe only what works
         if ((q === '`' && /\brooms?\b/i.test(s) && /\$\{[^}]*(rooms\.length|roomSeen|roomsLeft)[^}]*\}/.test(s)) || /\b\d+\s*(of|\/)\s*\d+\s*rooms\b|\brooms (seen|left)\b/i.test(s)) out.push(F('error', 'text', `Player text shows how many rooms a floor has or has left: "${s.slice(0, 80)}"`, at0, 'Dungeons keep their mystery (the user, 29 Oct): never count rooms.'));
-        // the realm's calendar (the user, 31 Oct): dates read "3 Thawmoot, Year 1" (src/sim/calendar.js), never "Day 12"
+        // the realm's calendar (the user, 31 Oct): dates read "3 Thawmoot, Year 1137" (src/sim/calendar.js), never "Day 12"
         if (f !== 'src/sim/ledger.js' && f !== 'src/sim/calendar.js' && (/\b[Dd]ay \$\{|\bDAY \$\{|\b[Dd]ays \$\{[^}]*\} to \$\{/.test(s) || /^\s*(DAY|Day)\s*$/.test(s) || /\b(Day|DAY) \d+\b/.test(s))) out.push(F('error', 'text', `Player text shows a day number ("Day N") instead of the calendar's date: "${s.slice(0, 80)}"`, at0, 'Say the date with onDay(day, guild) or dateWord(day) from src/sim/calendar.js.'));
         if (/\btap a building\b/i.test(s)) out.push(F('error', 'text', `A hint says "Tap a building": "${s.slice(0, 80)}"`, at0, 'Buildings stay shut (29 Oct); hints describe only what works.')); }
       if (!prose(s)) continue; const at = `${f}:${line}`;
