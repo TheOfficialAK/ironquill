@@ -1807,7 +1807,9 @@ function homeOf(run, h){
 }
 const AMBUSH_BY = {guard: 2, home: 1.6, sleep: 1.3};
 export function newRaid(o){
-  const seed = o.seed >>> 0, L = buildHall({rooms: o.rooms || {}, realm: {rank: o.rank || 'F'}}, {raid: true}), d = L.d, P = d.raid, vt = o.vt || 0;
+  // (the Quarter as it stood: its new wings and the founders' memorial, sim/vault.js hallTre; none in a raid that began before them)
+  const H0 = o.hall || {}, tre = {wings: Object.fromEntries(Object.entries(H0.wings || {}).map(([id, st]) => [id, {start: 0, done: st === 'built' ? 0 : null}])), ...(H0.memorial ? {memorial: {start: 0, done: H0.memorial === 'built' ? 0 : null}} : {})};
+  const seed = o.seed >>> 0, L = buildHall({rooms: o.rooms || {}, realm: {rank: o.rank || 'F', tre}, clock: 0}, {raid: true}), d = L.d, P = d.raid, vt = o.vt || 0;
   const run = {seed, raid: {vt, home: o.home ? o.home.mult : HOME, alarm: null, door: P.door ? {hp: 0, max: 0} : null, escaped: [], sealed: [], collapsed: false, done: false, endT: 0, rival: o.rival || {}, total: (o.raiders || []).length,
       chamber: L.rooms.chamber.idx, maze: L.rooms.maze ? L.rooms.maze.idx : -1, hall: L.rooms.great.idx},
     grade: 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the hall',

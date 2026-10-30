@@ -761,6 +761,62 @@ export const MODELS = {
     s.push(box(.08, .47, -4, .92, .53, 8, 'straw', {noLine: true}), box(.08, .45, 8, .92, .55, 9, 'oak', {noLine: true}));
     s.push(box(.46, .44, 14, .54, .56, 17, 'fire', {noLine: true}), box(.45, .43, 17, .55, .57, 18, 'iron'));
     return {w: 1, h: 1, solids: s}; },
+  /* a town's bridge (round 6, the user: "bridges in towns ... the World Builder makes sure they look right"), built a
+     cell at a time along each side of the deck so the people crossing walk between its parapets: look bits i (0-3, the
+     cell along the span), n (4-7, the span in cells), ax (8: 0 the deck runs along y, 1 along x), far (9: the side away
+     from the eye, a parapet only), mat (10-11: 0 dressed stone, 1 timber, 2 dark stone, 3 pale stone). The near side
+     hangs its face down to the water: the arches cut out of it (one for a short span, two or three for a long one, on
+     cutwater piers), the vault's dark under each, the first and last cells a pier at the bank with a capped newel. The
+     parapet stands at a man's hip, its coping a little proud; a timber footbridge has posts, a rail and trestle legs */
+  bridgewall: (v) => { const i = v & 15, n = Math.max(1, (v >> 4) & 15), ax = (v >> 8) & 1, far = (v >> 9) & 1, mat = (v >> 10) & 3, s = [], D = 18;
+    const m = ['stone', 'oak', 'dark', 'pale'][mat], end0 = i === 0, end1 = i === n - 1, P = (x, y, z) => ax ? [y, x, z] : [x, y, z];
+    const B = (x0, y0, z0, x1, y1, z1, mm, o) => ax ? box(y0, x0, z0, y1, x1, z1, mm, o) : box(x0, y0, z0, x1, y1, z1, mm, o);
+    if (mat === 1){ // a timber footbridge: a post at each end of the cell, the rail, the stringer along the deck's edge
+      for (const y of [.12, .88]) if (y < .5 ? true : end1) s.push(B(.4, y - .06, 0, .56, y + .06, 16, 'oak'));
+      s.push(B(.42, 0, 12.5, .54, 1, 15, 'wood'), B(.44, 0, 6, .52, 1, 7.6, 'wood', {noLine: true}));
+      if (!far){ s.push(B(.3, 0, -4, .62, 1, 0, 'oak'));      // the stringer
+        if (n > 1 && i % 2 === 1 || n === 1) s.push(B(.36, .44, -D, .5, .56, -4, 'oak'), B(.36, .1, -D + 2, .5, .9, -D + 4, 'wood', {noLine: true}));      // a trestle leg and its brace
+        s.push(B(.62, 0, -D, .64, 1, -D + 1, 'dwater', {noShadow: true, noLine: true})); }
+      return {w: 1, h: 1, solids: s}; }
+    // stone: the parapet with its coping
+    const pz = 13, cap = {noLine: false};
+    s.push(B(.16, 0, 0, .84, 1, pz, m), B(.1, 0, pz, .9, 1, pz + 2.4, m === 'dark' ? 'stone' : 'pale', cap));
+    if (end0 || end1){ const y0 = end0 ? 0 : .64, y1 = end0 ? .36 : 1; s.push(B(.08, y0, 0, .92, y1, pz + 5, m), B(.04, y0 - .02, pz + 5, .96, y1 + .02, pz + 7, m === 'dark' ? 'stone' : 'pale'));
+      const yc = (y0 + y1)/2; s.push(ax ? sph(yc, .5, pz + 9.4, 2.6, m === 'dark' ? 'stone' : 'pale') : sph(.5, yc, pz + 9.4, 2.6, m === 'dark' ? 'stone' : 'pale')); }
+    if (far) return {w: 1, h: 1, solids: s};
+    // the face down to the water, the arches cut from it
+    const k = n <= 3 ? 1 : n <= 6 ? 2 : 3, pier = .62, abut = .32, a = (n - 2*abut - (k - 1)*pier)/k, cuts = [];
+    for (let j = 0; j < k; j++){ const c = abut + a/2 + j*(a + pier), hw = a/2*K, sg = D - 4, Rr = (hw*hw + sg*sg)/(2*sg), zc = -4 - Rr;
+      if (c + a/2 < i - .05 || c - a/2 > i + 1.05) continue;
+      const yc = c - i; cuts.push(rod(P(-.2, yc, zc), P(1.2, yc, zc), Rr, 'soot'));
+      // the vault's dark under the arch (seen through it), and the cutwater's point at the pier
+      s.push(B(.18, Math.max(0, yc - a/2), -D, .2, Math.min(1, yc + a/2), -3, 'soot', {noShadow: true, noLine: true}));
+      if (j < k - 1){ const py = c + a/2 + pier/2 - i; if (py > -.3 && py < 1.3) s.push(obox(P(.84, py, -D/2 - 1), [.707, .707, 0], [-.707, .707, 0], [0, 0, 1], 4.4, 4.4, D/2 - 1, m)); } }
+    s.push(B(.16, 0, -D, .84, 1, 0, m, cuts.length ? {cut: cuts} : null));
+    // a string course along the face at the deck's level
+    s.push(B(.84, 0, -2.2, .9, 1, 0, m === 'dark' ? 'stone' : 'pale', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  /* the district buildings' things outside (round 6, the new districts): Cinderhold's bellfoundry shows a new bell hung
+     in a timber frame, Hrimgard's tannery its hides stretched on frames to dry */
+  bellframe: (v) => { const s = [], m = v % 2 ? 'bronze' : 'gold';
+    for (const x of [.14, .86]){ s.push(box(x - .06, .4, 0, x + .06, .6, 40, 'oak'), rod([x, .2, 0], [x, .45, 26], 1.1, 'oak', {noLine: true}), rod([x, .8, 0], [x, .55, 26], 1.1, 'oak', {noLine: true})); }
+    s.push(box(.04, .38, 40, .96, .62, 44, 'oak'), box(.46, .46, 33, .54, .54, 40, 'iron'));
+    s.push(cone(.5, .5, .32, .16, 12, 32, m), sph(.5, .5, 32, 3.4, m), cyl(.5, .5, .33, 11, 13, m), ell(.5, .5, 13, .05, .05, 2.6, 'iron'));
+    s.push(box(.1, .2, 0, .9, .8, 2, 'stone', {noLine: true}));
+    return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
+  // the glassworks' cone (a bottle kiln): a brick cone over the furnace, banded with iron, its stoke hole glowing, smoke
+  // from its mouth; twice a man's height and more
+  kiln: (v) => { const s = [], c = 1, m = v % 2 ? 'brick' : 'clay';
+    s.push(cyl(c, c, .96, 0, 6, 'stone'), cone(c, c, .9, .34, 6, 62, m), cyl(c, c, .38, 62, 66, 'soot'));
+    for (const z of [18, 34, 50]) s.push(cone(c, c, .9 - (z - 6)/56*.56 + .02, .9 - (z + 1.6 - 6)/56*.56 + .02, z, z + 1.6, 'iron', {noLine: true}));
+    s.push(box(.86, 1.8, 0, 1.14, 1.97, 9, 'soot', {noLine: true}), box(.9, 1.84, 1, 1.1, 1.98, 7, 'fire', {noLine: true}));
+    s.push(box(1.5, 1.55, 0, 1.95, 1.95, 7, 'oak'), box(1.52, 1.57, 7, 1.93, 1.93, 9, 'wood', {noLine: true}));      // a stack of fuel
+    return {w: 2, h: 2, solids: s, chim: [[1, 1, 66, 2]]}; },
+  hiderack: (v) => { const s = [], H = ['leather', 'bay', 'cream', 'chestnut'];
+    for (const x of [.08, .92]) s.push(box(x - .04, .46, 0, x + .04, .54, 30, 'oak'));
+    s.push(box(.04, .47, 28, .96, .53, 30.5, 'oak'), box(.04, .47, 3, .96, .53, 5, 'oak', {noLine: true}));
+    for (let k = 0; k < 2; k++){ const x0 = .14 + k*.38, m = H[(v + k) % 4]; s.push(box(x0, .49, 7, x0 + .32, .51, 26, m)); for (const zz of [8, 25]) for (const xx of [x0 + .02, x0 + .3]) s.push(rod([xx, .5, zz], [xx + (xx < x0 + .1 ? -.02 : .02), .5, zz + (zz < 10 ? -3 : 3)], .4, 'rope', {noLine: true})); }
+    return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
   curio_cabinet: (v) => { const s = [], n = Math.min(12, v & 31);
     s.push(box(.1, .26, 0, .9, .6, 3, 'oak'), box(.12, .26, 3, .88, .36, 36, 'oak'), box(.1, .26, 3, .16, .6, 36, 'oak'), box(.84, .26, 3, .9, .6, 36, 'oak'), box(.06, .22, 36, .94, .64, 39, 'oak'), box(.06, .62, 36.5, .94, .65, 38, 'gold', {noLine: true}), cyl(.24, .44, .04, 39, 43, 'cream', {noLine: true}), box(.22, .42, 43, .26, .46, 45.5, 'fire', {noLine: true}));      // a gilt beading along the cornice's front; a candle on top that lights the shelves a gilt beading along the cornice's front
     const shelves = [3, 13, 23]; for (const z of shelves.slice(1)) s.push(box(.16, .36, z - 1, .84, .58, z, 'wood', {noLine: true}));      // open to the front (+y), its back to the wall

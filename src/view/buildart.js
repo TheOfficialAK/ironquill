@@ -71,10 +71,9 @@ const USE = {
   fortune: {st: [1, 1], sign: 'eye'},
   // part 2 (iq-m5-043): the deep seam's pithead (a stone winding house, its engine's great chimney and soot, crossed picks
   // over the door), the hunt lodge (low and long under a steep roof, smoke from two hearths, antlers over the door, the
-  // hold's banner), the King's tiltyard (a long hall of the lists, tall, a hip roof, crossed lances and the city's banner)
+  // hold's banner); the King's tiltyard is open-air lists since round 6 (view/citymap.js lists)
   pithead: {st: [1, 2], tall: 1.3, chim: 1, big: 1, soot: 1, sign: 'picks', wide: 1},
   lodge: {st: [1, 1], tall: 1.35, steep: 1.3, chim: 2, sign: 'antlers', banner: 1, wide: 1},
-  tiltyard: {st: [1, 1], tall: 1.8, roof: 'hip', imp: 1, sign: 'lances', banner: 1, wide: 1, awning: 2},
   // the second batch (iq-m5-047): the Hall of Petitions (two tall storeys under a hip roof, arched doors, the royal banner and
   // a scroll over the door), the shipwrights' long hall (one tall storey, an anchor), the Anvil Hall (soot and
   // three chimneys, a hammer), the skald's saga-house (steep, carved, a harp), the stilt-makers' loft (two storeys, crossed
@@ -95,7 +94,21 @@ const USE = {
   fold: {st: [1, 1], tall: 1.1, steep: 1.25, sign: 'goat', chim: 1},
   lifeboathouse: {st: [1, 1], tall: 1.3, wide: 1, steep: 1.1, sign: 'buoy', chim: 0},
   churchhouse: {st: [2, 2], chim: 2, sign: 'ale', flowers: 1},
-  prizebooth: {st: [1, 1], tall: 1.2, sign: 'fist', awning: 1}};
+  prizebooth: {st: [1, 1], tall: 1.2, sign: 'fist', awning: 1},
+  // the new districts (round 6, sim/districts.js), each city its own: Highmoor's Merchant Companies' Hall (three storeys,
+  // a pyramid tower and the companies' banner, a bale-mark over the door) and glassworks (one tall storey, a great
+  // smoking chimney, a goblet sign); Saltmere's ship chandler's (two storeys, an awning, a lantern) and ropewalk (long,
+  // low and narrow, a coil of rope); Cinderhold's assay house (stone, hip roof, the scales over a crucible) and
+  // bellfoundry (soot and two great chimneys, a bell); Hrimgard's mead hall (long, steep and carved, smoke from two
+  // hearths, a drinking horn, the hold's banner) and tannery (low and wide, steaming, a stretched hide)
+  mcompanies: {st: [3, 3], imp: 1, tower: 'pyramid', banner: 1, chim: 2, sign: 'bale', dormers: 1, roof: 'hip'},
+  glassworks: {st: [1, 1], tall: 1.6, big: 1, soot: 1, chim: 2, sign: 'glass', wide: 1},
+  chandlery: {st: [2, 2], chim: 1, sign: 'lantern', awning: 1, flowers: 1},
+  ropewalk: {st: [1, 1], tall: .95, wide: 1, steep: .9, sign: 'rope', chim: 0},
+  assayhouse: {st: [2, 2], imp: 1, roof: 'hip', sign: 'assay', chim: 1, arched: 1},
+  bellfoundry: {st: [1, 1], tall: 1.5, big: 1, soot: 1, chim: 2, sign: 'bell', wide: 1},
+  meadhall: {st: [1, 1], tall: 1.5, steep: 1.35, chim: 2, sign: 'horn', banner: 1, wide: 1},
+  tannery: {st: [1, 1], tall: 1.1, wide: 1, steam: 1, chim: 1, sign: 'hide'}};
 
 /* a great city's landmarks (view/citymap.js METRO, the user, 30 Oct: "being expansive ... creates a sense of awe"):
    Highmoor's cathedral (its west tower and a spire seen from across the city, the tallest thing in the realm), its
@@ -220,7 +233,10 @@ const ICON = {
   harp: ['#####.', '#..#..', '#.#...', '##....', '#.....', '######'], stilts: ['.#..#.', '.#..#.', '##..##', '.#..#.', '.#..#.', '.#..#.'], oars: ['##..##', '.#..#.', '..##..', '..##..', '.#..#.', '#....#'],
   lamp: ['..##..', '.#..#.', '.####.', '.####.', '.####.', '..##..'], horse: ['..##..', '.###..', '####..', '..###.', '..#.#.', '..#.#.'], wisp: ['..#...', '.###..', '#####.', '.###..', '..#...', '......'],
   flame: ['..#...', '.##...', '.###..', '#####.', '#####.', '.###..'], goat: ['#...#.', '.#.#..', '.###..', '#####.', '.#.#..', '.#.#..'], buoy: ['.####.', '##..##', '#....#', '#....#', '##..##', '.####.'],
-  ale: ['######', '#####.', '.####.', '.####.', '..##..', '.####.'], fist: ['.####.', '######', '######', '#####.', '.####.', '..##..']};
+  ale: ['######', '#####.', '.####.', '.####.', '..##..', '.####.'], fist: ['.####.', '######', '######', '#####.', '.####.', '..##..'],
+  // the new districts (round 6)
+  bale: ['######', '#.##.#', '##..##', '##..##', '#.##.#', '######'], glass: ['######', '#....#', '.#..#.', '..##..', '..##..', '.####.'], rope: ['.####.', '#....#', '#.##.#', '#.##.#', '#....#', '.####.'],
+  assay: ['#.##.#', '######', '#.##.#', '......', '.####.', '..##..'], bell: ['..##..', '.####.', '.####.', '.####.', '######', '..##..'], hide: ['#....#', '.####.', '.####.', '######', '.####.', '#....#']};
 
 /* paints spec sp into a canvas: returns {cv, ox, oy (the canvas's top-left relative to the footprint's top corner on
    screen), strips [{x, y0, y1, k}], wins [x, y, w, h], glass, chim [x, y, soot], ridges [[x0, y0, x1, y1]], px} */

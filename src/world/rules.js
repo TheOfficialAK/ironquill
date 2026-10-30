@@ -122,6 +122,9 @@ export function layoutSummary(L){
     docks: has('docks'), mine: has('mine'), inn: has('inn') || has('tavern'), market: has('market'), windmill: n('windmill') > 0, walls: !!L.walled, cranes: n('crane'), manors: L.bld.filter(b => b.svc === 'manor').length,
     stalls: n('stall'), centre: c0 ? c0.type : null, tents: closed.filter(b => b.spec.kind === 'tent').length,
     roofs: count(closed.map(b => b.spec.roofMat)), walling: count(closed.map(b => b.spec.wall)), ...(L.round ? {round: L.round.R} : {}),      // round: a round market's radius (view/citymap.js ROUND)
+    // a river through the town (round 6): its side of the square, the way it runs, along the edge or through, the main
+    // bridge from the square's middle, how many bridges
+    ...(L.river ? {river: true, riverSide: L.river.side, riverRun: L.river.run, riverEdge: L.river.edge, riverAt: L.river.at, bridges: L.river.bridges} : {}),
     // a great city's plan (view/citymap.js METRO): its quarters, the river and its bridges, the old town's wall, the park's
     // lake, the harbour's lighthouse and shipyard, the terraces, the suburbs and gatehouses, its landmarks; and its size
     ...(L.plan ? {size: L.d.W, quarters: Object.keys(L.plan.quarters).sort(), river: L.plan.river, ...(L.plan.river ? {riverSide: L.plan.riverSide} : {}), bridges: L.plan.bridges, inner: L.plan.inner, lake: L.plan.lake, lighthouse: L.plan.lighthouse, shipyard: L.plan.shipyard,
@@ -200,7 +203,10 @@ export const SCALE = {
   pitprop: {h: [1.1, 1.5]}, gamepole: {h: [1.1, 1.5]}, tiltrail: {h: [.45, .7]}, stand: {h: [1.6, 2.2]}, heraldboard: {h: [1.8, 2.4]}, headframe: {h: [3, 4.2]},
   // the second batch (iq-m5-047): a cog's hull (its sterncastle well over a man; a little higher on the stocks), a rowing
   // boat's gunwale and stem post up to a man's thigh, a charcoal clamp to the waist, a barrow a little over the waist
-  hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]}};
+  hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
+  // round 6: a bridge's parapet at a man's hip (its newels at the ends to his shoulder); a cast bell in its frame a head
+  // over a man; a tanner's rack of hides at about his height
+  bridgewall: {h: [.45, 1.15]}, bellframe: {h: [1.3, 1.8]}, hiderack: {h: [.8, 1.2]}, kiln: {h: [1.9, 2.6], across: [2, 2]}};
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */
 export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what: 'rule', got: null, want: null}]; const out = [];
@@ -254,7 +260,7 @@ export const SCALE_RULES = {
   cartBridge: 'a bridge\'s deck takes a wagon and a coach'
 };
 /* a river's half width at segment i of n points, from its source to its mouth */
-export const riverHalf = (name, i, n) => { const [w0, w1] = REALM_SCALE.river[name] || REALM_SCALE.river.other; return w0 + (w1 - w0)*i/Math.max(1, n - 2); };
+export const riverHalf = (name, i, n, head) => { const [w0, w1] = REALM_SCALE.river[name] || REALM_SCALE.river.other, h = head || 0; return w0 + (w1 - w0)*Math.max(0, i - h)/Math.max(1, n - h - 2); };      // (head: the headwater's points, at the source's width)
 /* the coast's line on the map (its x at a y), and the rivers as the map draws them: each from the world's course, one
    that ends short of the sea run on into it, with its widths (view/realmmap.js and the policing share these) */
 export const coastLine = COAST => y => { for (let i = 1; i < COAST.length; i++){ const [x1, y1] = COAST[i - 1], [x2, y2] = COAST[i]; if (y <= y2 || i === COAST.length - 1){ const t = Math.max(0, Math.min(1, (y - y1)/(y2 - y1))); return x1 + (x2 - x1)*t; } } return COAST[0][0]; };
@@ -272,6 +278,16 @@ export const oldTownAt = (cx, cy, R, ring, plaza, side, segs, wet) => {
   const dry = (x, y) => { for (let j = 0; j <= 8; j++){ const rr = j < 8 ? plaza + 2 : 0; if (wet(x + Math.cos(j/8*Math.PI*2)*rr, y + Math.sin(j/8*Math.PI*2)*rr)) return false; } return true; };
   for (let k = 0; k < 900; k++){ const a = k*2.39996, d = k ? 4 + Math.sqrt(k)*4.5 : 0, x = cx + Math.cos(a)*d, y = cy + Math.sin(a)*d; if (onBank(x, y) && dry(x, y)) return [x, y]; }
   return null; };
+/* a town's size on the realm map (its houses stand within this radius of its middle), by its kind; a great city
+   (src/world/towns.js size) by REALM_SCALE.city */
+export const TOWN_R = {capital: 150, port: 120, mining: 110, hold: 82, stilt: 86, town: 58, village: 34};
+export const townR = (P, TS) => (TS && TS.size && REALM_SCALE.city[P.kind]) || TOWN_R[P.kind] || 40;
+/* where the realm map lays a town with a river through it (round 6, 31 Oct: the map and the town agree): its middle
+   moved off its map point so the main bridge (towns.js riverAt, from the square's middle as a share of the town's half
+   width) stands where the place's map point stands, on the river; a river along the edge keeps to the edge. The
+   capital keeps its own (its old town by oldTownAt). Null for a town with no river */
+export const townOnMap = (P, TS, node) => { if (!TS || !TS.riverAt || P.kind === 'capital') return null; const R = townR(P, TS), cl = q => Math.max(-.95, Math.min(.95, q));
+  return [node[0] - cl(TS.riverAt[0])*R, node[1] - cl(TS.riverAt[1])*R]; };
 export const realmRivers = (rivers, coastAt, mapH) => rivers.map(rv => { const [w0, w1] = REALM_SCALE.river[rv.name] || REALM_SCALE.river.other, pts = rv.pts.map(p => p.slice()), [lx, ly] = pts[pts.length - 1];
   if (ly < mapH - 4 && lx > coastAt(ly) - 400 && lx < coastAt(ly) + 40) pts.push([coastAt(ly + 10) + 70, ly + 10]);
-  return {name: rv.name, landings: rv.landings, pts, w0, w1, w: w1}; });
+  return {name: rv.name, landings: rv.landings, head: rv.head || 0, pts, w0, w1, w: w1}; });

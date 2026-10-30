@@ -114,12 +114,17 @@ export const WORLD_OFF = {kingsroad: [36, -20], barrowdown: [-38, -16], highvaul
    sim/travel.js plans each journey over all of these and takes the quickest the purse allows; the map draws them. */
 export const SEA_NODES = {p_sallowmouth: [3450, 3250]};          // the Sallow's mouth, a river port on the sea
 Object.assign(WORLD_NODES, SEA_NODES);
-/* rivers: a line of points from source to mouth (water flows that way); landings are road nodes on the river */
+/* rivers: a line of points from source to mouth (water flows that way); landings are road nodes on the river; head:
+   the headwater points before the river's old source, at the source's width (so the widths further down are as before) */
+/* (round 6, 31 Oct: the map agrees with the towns. The Grey rises in the hills west of Coldwater and runs along the
+   village's south edge, as in the village; at Greywater it comes round the town's east and runs along its south edge
+   past the landing, then turns south between the town and the hall's meadows, as in the town. The Sallow rises at the
+   foot of the cliff under Cinderhold's mine heads and runs down through the town east of its square, as in the town) */
 export const RIVERS = [
-  {name: 'the Grey', landings: ['v_coldwater', 's18', 'town'],
-    pts: [[780, 1650], [860, 1950], [840, 2310], [880, 2600], [800, 2850], [700, 3000], [618, 3100], [640, 3260], [760, 3400]]},
-  {name: 'the Sallow', landings: ['c_cinderhold', 'w5', 'c_highmoor', 'w2', 'c_reedmarsh', 'p_sallowmouth'],
-    pts: [[2300, 700], [2380, 1050], [2350, 1450], [2250, 1650], [2100, 1850], [1900, 2150], [1650, 2450], [1700, 2750], [1800, 2950], [2200, 3150], [2900, 3200], [3450, 3250]]}
+  {name: 'the Grey', landings: ['v_coldwater', 's18', 'town'], head: 1,
+    pts: [[686, 1656], [780, 1650], [836, 1662], [860, 1950], [840, 2310], [880, 2600], [800, 2850], [700, 3000], [668, 3088], [618, 3100], [598, 3135], [604, 3200], [640, 3262], [760, 3400]]},
+  {name: 'the Sallow', landings: ['c_cinderhold', 'w5', 'c_highmoor', 'w2', 'c_reedmarsh', 'p_sallowmouth'], head: 2,
+    pts: [[2300, 548], [2304, 620], [2300, 700], [2380, 1050], [2350, 1450], [2250, 1650], [2100, 1850], [1900, 2150], [1650, 2450], [1700, 2750], [1800, 2950], [2200, 3150], [2900, 3200], [3450, 3250]]}
 ];
 /* the sea lanes between the ports, along the coast */
 export const SEA_LANES = [{name: 'the coast road by sea', ports: ['p_sallowmouth', 'v_gullhaven', 'c_saltmere'], pts: [[3450, 3250], [3600, 3150], [3620, 2900], [3480, 2780], [3350, 2700], [3560, 2620], [3800, 2420], [3760, 2300], [3650, 2250]]}];

@@ -67,3 +67,28 @@ for nm, (kw, extra) in HH_ART.items():
         else: tool(s, e)
     if 'sash' not in extra and 'badge' not in extra and not kw.get('trim'): badge(s)
     reg(nm, s, AX3, AY3)
+
+# Squires (round 6, 31 Oct; Treasury II's squires, sim/squires.js): youths of the realm in the guild's navy tabard with
+# the gold quill, who follow their master a step behind carrying the kit: one with the master's kite shield on its arm
+# and a spare lance, one with the shield and a bundle of the master's gear. Drawn a little smaller than a grown hero
+# (view/squireview.js scales them), appended last so nothing in the atlas moves.
+def kite(s, x0=4, y0=13):
+    rows = [(0, 5), (0, 5), (0, 5), (0, 5), (0, 5), (0, 5), (1, 4), (1, 4), (2, 3), (2, 3)]
+    for k, (a, b) in enumerate(rows):
+        for x in range(x0 + a, x0 + b): P(s, x, y0 + k, NAVY[1] if x - x0 < 3 else NAVY[2])
+        P(s, x0 + a, y0 + k, IRON[1]); P(s, x0 + b - 1, y0 + k, IRON[2])
+    for x in range(x0, x0 + 5): P(s, x, y0, IRON[0])
+    for k in range(3): P(s, x0 + 1 + k, y0 + 3 + (1 if k == 1 else 0), GOLD[1])      # a gold chevron
+    P(s, x0 + 2, y0 + 6, GOLD[2])
+def bundle(s):
+    b = E(s, 20, 17, 3.2, 2.6, LEATH[1]); shade(s, b, LEATH, 0, 1, 2)
+    R(s, 17, 16, 7, 1, '#5a4030'); P(s, 20, 14, IRON[0]); P(s, 21, 14, IRON[1])
+SQ_ART = {
+  'hs_squire':   (dict(skin=SKINS[0], hair=HAIRS['brown'], top=T_['cream'], legsC=T_['brown'], tabard=NAVY, item='spear'), 'lance'),
+  'hs_squire_b': (dict(skin=SKINS[2], hair=HAIRS['black'], top=T_['grey'], legsC=T_['black'], tabard=NAVY, hair_style='top'), 'bundle')}
+for nm, (kw, kit) in SQ_ART.items():
+    s = person(**kw)
+    kite(s)
+    if kit == 'bundle': bundle(s)
+    badge(s, 12, 15)
+    reg(nm, s, AX3, AY3)

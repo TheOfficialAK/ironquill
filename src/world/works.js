@@ -28,7 +28,18 @@ export const WORK_KINDS = {
   gatehouse: {name: 'A gatehouse', piece: ['tower', 0], foot: [3, 3], where: 'gate', site: 1},
   markethall: {name: 'A market hall', label: 'The market hall', use: 'market', foot: [8, 6], where: 'street', site: 1},
   crafthall: {name: 'A craft hall', label: 'The craft hall', use: 'smithy', foot: [7, 6], where: 'street', site: 1},
-  rebuild: {name: 'Rebuilding', piece: ['shrine', 0], foot: [1, 1], where: 'square', site: 1}};
+  rebuild: {name: 'Rebuilding', piece: ['shrine', 0], foot: [1, 1], where: 'square', site: 1},
+  /* the new districts (round 6; sim/districts.js): the buildings found only in a city's new district, raised with its
+     market hall or craft hall (never funded on their own: view/citymap.js adds them after their hall, near it, each a
+     plot on a street front). The ropewalk long and low down its street, the mead hall long, the rest a good town house's size */
+  mcompanies: {name: 'The Merchant Companies\' Hall', label: 'The Merchant Companies\' Hall', use: 'mcompanies', foot: [9, 7], where: 'district', site: 1, district: true},
+  glassworks: {name: 'The glassworks', label: 'The glassworks', use: 'glassworks', foot: [8, 7], where: 'district', site: 1, district: true},
+  chandlery: {name: 'The ship chandler\'s', label: 'The ship chandler\'s', use: 'chandlery', foot: [7, 6], where: 'district', site: 1, district: true},
+  ropewalk: {name: 'The ropewalk', label: 'The ropewalk', use: 'ropewalk', foot: [14, 4], where: 'district', site: 1, district: true},
+  assayhouse: {name: 'The assay house', label: 'The assay house', use: 'assayhouse', foot: [7, 6], where: 'district', site: 1, district: true},
+  bellfoundry: {name: 'The bellfoundry', label: 'The bellfoundry', use: 'bellfoundry', foot: [9, 7], where: 'district', site: 1, district: true},
+  meadhall: {name: 'The mead hall', label: 'The mead hall', use: 'meadhall', foot: [12, 7], where: 'district', site: 1, district: true},
+  tannery: {name: 'The tannery', label: 'The tannery', use: 'tannery', foot: [9, 6], where: 'district', site: 1, district: true}};
 
 /* a place's works, as the views need them: the records in order of their beginning (then id), with their kind's facts */
 export function worksOf(g, placeId){ const L = (g && g.realm && g.realm.works && g.realm.works[placeId]) || [], H = Math.floor(((g && g.clock) || 0)/75);
@@ -57,7 +68,9 @@ export function planWorks(api, works){ const taken = new Set(), out = [];
   // nothing moves when one is begun (the Treasury's town works, sim/works.js)
   const G0 = placeWork(api, {id: '_gate', kind: 'gatehouse'}, {plan: true, taken: new Set()}), gate = new Set();
   if (G0) for (let y = G0.y - 1; y <= G0.y + G0.h; y++) for (let x = G0.x - 1; x <= G0.x + G0.w; x++) gate.add(api.at(x, y));
-  for (const w of works){ const R = placeWork(api, w, {plan: true, taken: WORK_KINDS[w.kind].where === 'gate' ? taken : new Set([...taken, ...gate])}); if (!R) continue; out.push({work: w, rect: R});
+  for (const w of works){ const hall = w.near ? out.find(q => q.work.id === w.near) : null;      // (a district's building wants its hall near: round 6)
+    if (w.near && !hall) continue;
+    const R = placeWork(api, w, {plan: true, taken: WORK_KINDS[w.kind].where === 'gate' ? taken : new Set([...taken, ...gate]), near: hall ? [hall.rect.x + hall.rect.w/2, hall.rect.y + hall.rect.h/2] : null}); if (!R) continue; out.push({work: w, rect: R});
     for (let y = R.y - 2; y <= R.y + R.h + 1; y++) for (let x = R.x - 2; x <= R.x + R.w + 1; x++) taken.add(api.at(x, y)); }      // two cells clear round each: never a one-cell slot between two new buildings
   return out; }
 export function placeWork(api, w, o){
@@ -73,13 +86,18 @@ export function placeWork(api, w, o){
   if (o && o.rect && !K.ground) return K.where === 'gate' || K.where === 'service' ? applySpecial(api, w, K, o.rect) : applyWork(api, w, K, o.rect, null);
   const keepOut = new Set(o && o.taken ? o.taken : []); for (const o of api.objs) if (!clearable(o.type)) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) keepOut.add(at(x, y));
   for (const p of api.props) if (!clearable(p.type)) keepOut.add(at(Math.floor(p.x), Math.floor(p.y)));
+  // (round 6: nothing is built over the lists, the arena's sand or the public gardens)
+  for (const b of api.bld) if (b.open && /^(tiltyard|arena|gardens)$/.test(b.svc)) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) keepOut.add(at(x, y));
   // the Treasury's works on a building the town has (the temple's roof) and at its gate (a gatehouse's two towers)
   if (K.where === 'service'){ const b = api.bld.find(q => q.svc === K.svc && !q.open); if (!b) return null; const R = {x: b.x, y: b.y, w: b.w, h: b.h}; return o && o.plan ? R : applySpecial(api, w, K, R); }
   if (K.where === 'gate'){ const R = gatePlot(api, keepOut, inBld); if (!R) return null; return o && o.plan ? R : applySpecial(api, w, K, R); }
-  const sq = api.market || {x: W/2 - 4, y: H/2 - 4, w: 8, h: 8}, SQ = [sq.x + sq.w/2, sq.y + sq.h/2];
-  const okCell = (x, y, inSquare) => { const i = at(x, y); if (i < 0 || tiles[i] !== 1 || !sky[i] || inBld[i] || keepOut.has(i) || api.noWork && api.noWork[i]) return false; if (inSquare) return true; return !street[i]; };
+  const sq = api.market || {x: W/2 - 4, y: H/2 - 4, w: 8, h: 8}, SQ = o && o.near ? o.near : [sq.x + sq.w/2, sq.y + sq.h/2], street_ = K.where === 'street' || K.where === 'district';
+  // a district's building (round 6) may stand where old houses stood: the town sells the guild their plots (razeHomes)
+  const homeAt = K.district ? new Uint8Array(W*H) : null; if (homeAt) for (const b of api.bld) if (b.svc === 'home' && !b.open) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const i = at(x, y); if (i >= 0) homeAt[i] = 1; }
+  const okCell = (x, y, inSquare) => { const i = at(x, y); if (i < 0 || keepOut.has(i) || api.noWork && api.noWork[i]) return false; if (homeAt && homeAt[i]) return true; if (tiles[i] !== 1 || !sky[i] || inBld[i]) return false; if (inSquare) return true; return !street[i]; };
   const anyBld = new Uint8Array(W*H); for (const b of api.bld) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const i = at(x, y); if (i >= 0) anyBld[i] = 1; }      // (an open shrine counts too: a chapel may rise on it)
-  const bAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && (inBld[i] || anyBld[i]); }, gapAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && tiles[i] === 1 && !inBld[i] && !anyBld[i]; };
+  const openG = new Uint8Array(W*H); for (const b of api.bld) if (b.open && b.svc !== 'shrine') for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const i = at(x, y); if (i >= 0) openG[i] = 1; }      // (open ground, a churchyard's edge: a one-cell strip of it is still a slot)
+  const bAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && (inBld[i] || anyBld[i]); }, gapAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && tiles[i] === 1 && !inBld[i] && !(anyBld[i] && !openG[i]); };
   const slot = (x, y, w, h) => { for (let k = 0; k < w; k++) if (gapAt(x + k, y - 1) && bAt(x + k, y - 2) || gapAt(x + k, y + h) && bAt(x + k, y + h + 1)) return true;
     for (let k = 0; k < h; k++) if (gapAt(x - 1, y + k) && bAt(x - 2, y + k) || gapAt(x + w, y + k) && bAt(x + w + 1, y + k)) return true; return false; };
   let best = null;
@@ -91,15 +109,23 @@ export function placeWork(api, w, o){
     if (K.use && slot(x, y, mx, my)) continue;      // (a new building shares a wall or stands two cells clear: never a one-cell slot)
     const cx = x + mx/2, cy = y + my/2, dSq = Math.hypot(cx - SQ[0], cy - SQ[1]);
     if (inSq && dSq < 2.5) continue;      // the middle of the square is its centrepiece's
-    let front = 0; if (K.where === 'street') for (let k = 0; k < fw; k++){ if (street[at(x + k, y + fh)] >= 1) front++; if (street[at(x + k, y - 1)] >= 1) front++; }
-    if (K.where === 'street' && front < Math.min(3, fw)) continue;
-    const sc = K.where === 'edge' ? -Math.hypot(cx - api.gate[0], cy - api.gate[1]) : -dSq*(K.where === 'street' ? .5 : 1) + front;
+    let front = 0; if (street_) for (let k = 0; k < fw; k++){ if (street[at(x + k, y + fh)] >= 1) front++; if (street[at(x + k, y - 1)] >= 1) front++; }
+    if (street_ && front < Math.min(3, fw)) continue;
+    const sc = K.where === 'edge' ? -Math.hypot(cx - api.gate[0], cy - api.gate[1]) : -dSq*(K.where === 'street' ? .5 : K.where === 'district' ? 1.5 : 1) + front;
     const s = sc + h01('work', api.P.id, w.id, x, y)*3; if (!best || s > best.s) best = {x: x + m, y: y + m, s}; } }
   if (!best) return null;
   const R = {x: best.x, y: best.y, w: fw, h: fh}; if (o && o.plan) return R;
   return applyWork(api, w, K, R, keepOut); }
 /* build a work on its plot: the site while building, the finished piece after */
+/* the old houses on a district building's plot taken down (round 6): walls, floor and furniture gone, the ground open */
+function razeHomes(api, R){ const {at} = api, hit = b => b.svc === 'home' && !b.open && b.x < R.x + R.w + 1 && R.x - 1 < b.x + b.w && b.y < R.y + R.h + 1 && R.y - 1 < b.y + b.h;
+  for (let k = api.bld.length - 1; k >= 0; k--){ const b = api.bld[k]; if (!hit(b)) continue; api.bld.splice(k, 1);
+    for (let kk = api.props.length - 1; kk >= 0; kk--){ const p = api.props[kk], px = Math.floor(p.x), py = Math.floor(p.y); if (px >= b.x && px < b.x + b.w && py >= b.y && py < b.y + b.h) api.props.splice(kk, 1); }
+    for (let kk = api.objs.length - 1; kk >= 0; kk--){ const o = api.objs[kk]; if (o.in === b || (o.x >= b.x && o.x < b.x + b.w && o.y >= b.y && o.y < b.y + b.h)) api.objs.splice(kk, 1); }
+    for (const L of [api.decals, api.deco || []]) for (let kk = L.length - 1; kk >= 0; kk--){ const d = L[kk]; if (d.c >= b.x && d.c < b.x + b.w && d.r >= b.y && d.r < b.y + b.h) L.splice(kk, 1); }      // (its floor's marks and the things hung on its walls)
+    for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const i = at(x, y); if (i < 0) continue; api.tiles[i] = 1; api.sky[i] = 1; api.fk[i] = api.ground; api.used[i] = 0; api.block[i] = 0; } } }
 function applyWork(api, w, K, R, keepOut){ const {at, tiles} = api, m = K.use ? 0 : 1;
+  if (K.district) razeHomes(api, R);
   if (!keepOut){ keepOut = new Set(); for (const o of api.objs) if (!clearable(o.type)) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) keepOut.add(at(x, y)); for (const p of api.props) if (!clearable(p.type)) keepOut.add(at(Math.floor(p.x), Math.floor(p.y))); }
   // clear the plot of what stood there (a yard's things, a hedge, a tree)
   const inR = (x, y) => x >= R.x - m && x < R.x + R.w + m && y >= R.y - m && y < R.y + R.h + m;
