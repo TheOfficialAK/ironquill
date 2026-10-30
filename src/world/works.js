@@ -32,14 +32,16 @@ export const WORK_KINDS = {
   /* the new districts (round 6; sim/districts.js): the buildings found only in a city's new district, raised with its
      market hall or craft hall (never funded on their own: view/citymap.js adds them after their hall, near it, each a
      plot on a street front). The ropewalk long and low down its street, the mead hall long, the rest a good town house's size */
-  mcompanies: {name: 'The Merchant Companies\' Hall', label: 'The Merchant Companies\' Hall', use: 'mcompanies', foot: [9, 7], where: 'district', site: 1, district: true},
-  glassworks: {name: 'The glassworks', label: 'The glassworks', use: 'glassworks', foot: [8, 7], where: 'district', site: 1, district: true},
-  chandlery: {name: 'The ship chandler\'s', label: 'The ship chandler\'s', use: 'chandlery', foot: [7, 6], where: 'district', site: 1, district: true},
-  ropewalk: {name: 'The ropewalk', label: 'The ropewalk', use: 'ropewalk', foot: [14, 4], where: 'district', site: 1, district: true},
-  assayhouse: {name: 'The assay house', label: 'The assay house', use: 'assayhouse', foot: [7, 6], where: 'district', site: 1, district: true},
-  bellfoundry: {name: 'The bellfoundry', label: 'The bellfoundry', use: 'bellfoundry', foot: [9, 7], where: 'district', site: 1, district: true},
-  meadhall: {name: 'The mead hall', label: 'The mead hall', use: 'meadhall', foot: [12, 7], where: 'district', site: 1, district: true},
-  tannery: {name: 'The tannery', label: 'The tannery', use: 'tannery', foot: [9, 6], where: 'district', site: 1, district: true}};
+  // (iq-m5-049b: yard, the cells at the plot's east end kept open beside the building for its own things, dressed by
+  // view/citymap.js dressDistrict; open, no building at all: the ropewalk's bays stand on its plot)
+  mcompanies: {name: 'The Merchant Companies\' Hall', label: 'The Merchant Companies\' Hall', use: 'mcompanies', foot: [10, 7], where: 'district', site: 1, district: true},
+  glassworks: {name: 'The glassworks', label: 'The glassworks', use: 'glassworks', foot: [11, 7], yard: 4, where: 'district', site: 1, district: true},
+  chandlery: {name: 'The ship chandler\'s', label: 'The ship chandler\'s', use: 'chandlery', foot: [11, 6], yard: 4, where: 'district', site: 1, district: true},
+  ropewalk: {name: 'The ropewalk', label: 'The ropewalk', use: 'ropewalk', foot: [16, 4], open: true, where: 'district', site: 1, district: true},
+  assayhouse: {name: 'The assay house', label: 'The assay house', use: 'assayhouse', foot: [9, 6], yard: 3, where: 'district', site: 1, district: true},
+  bellfoundry: {name: 'The bellfoundry', label: 'The bellfoundry', use: 'bellfoundry', foot: [13, 7], yard: 5, where: 'district', site: 1, district: true},
+  meadhall: {name: 'The mead hall', label: 'The mead hall', use: 'meadhall', foot: [14, 7], yard: 2, where: 'district', site: 1, district: true},
+  tannery: {name: 'The tannery', label: 'The tannery', use: 'tannery', foot: [12, 6], yard: 4, where: 'district', site: 1, district: true}};
 
 /* a place's works, as the views need them: the records in order of their beginning (then id), with their kind's facts */
 export function worksOf(g, placeId){ const L = (g && g.realm && g.realm.works && g.realm.works[placeId]) || [], H = Math.floor(((g && g.clock) || 0)/75);
@@ -133,6 +135,11 @@ function applyWork(api, w, K, R, keepOut){ const {at, tiles} = api, m = K.use ? 
   for (let k = api.objs.length - 1; k >= 0; k--){ const o = api.objs[k]; if (o.x + o.w > R.x - m && o.x < R.x + R.w + m && o.y + o.h > R.y - m && o.y < R.y + R.h + m){ for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ const i = at(x, y); api.used[i] = 0; api.block[i] = 0; } api.objs.splice(k, 1); } }
   for (let y = R.y - m; y < R.y + R.h + m; y++) for (let x = R.x - m; x < R.x + R.w + m; x++){ const i = at(x, y); if (i >= 0 && !keepOut.has(i)) api.used[i] = 0; }
   if (w.done){
+    // a district building with its yard beside it, or open bays with no building (iq-m5-049b)
+    if (K.open){ const b = api.openPlace ? api.openPlace(K.use, R, K.label) : null; return {work: w, rect: R, site: false, b, open: true}; }
+    if (K.yard){ const Rb = {x: R.x, y: R.y, w: R.w - K.yard, h: R.h}, Y = {x: R.x + R.w - K.yard, y: R.y, w: K.yard, h: R.h};
+      const b = api.building(Rb.x, Rb.y, Rb.w, Rb.h, K.use, {doors: 1, work: w.id, name: K.label}); if (b){ api.furnish(b); b.work = w.id; for (const [x, y, sx, sy] of b.doors || []) clearPlot(api, x + sx, y + sy, 1, 1, true); }
+      return {work: w, rect: R, site: false, b, yard: Y}; }
     if (K.use){ const b = api.building(R.x, R.y, R.w, R.h, K.use === 'chapterhouse' ? 'guild' : K.use, {doors: 1, work: w.id, chapter: K.use === 'chapterhouse', name: K.label}); if (b){ api.furnish(b); b.work = w.id; for (const [x, y, sx, sy] of b.doors || []) clearPlot(api, x + sx, y + sy, 1, 1, true); } return {work: w, rect: R, site: false, b}; }      // (nothing the yard's things put down stands in its doorway)
     const o = api.PL.put(K.piece[0], R.x, R.y, K.piece[1], {cond: 'new'}); return {work: w, rect: R, site: false, piece: o}; }
   // the site: the plot marked out (sand), scaffolding at its corners, dressed stone and timber, a cart of stone

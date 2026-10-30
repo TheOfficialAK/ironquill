@@ -267,30 +267,44 @@ export function* buildCitySteps(placeId, works){
   // a city's new district (round 6, sim/districts.js): its own buildings follow its market or craft hall, each a work of
   // its own near the hall, built and finished with it
   if (works && works.length) works = works.flatMap(w => [w].concat(districtOf(P.id, w.kind).map(id => ({id: w.id + ':' + id, kind: id, start: w.start, done: w.done, at: w.at, near: w.id}))));
-  if (works && works.length){ const api = {P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork, ground, deco,
+  if (works && works.length){ const api = {P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork, ground, deco, openPlace: (svc, R, name) => openPlace(svc, R, name),
       building: (x, y, w, h, svc, o) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 0; } const b = building(x, y, w, h, svc, o);
         if (b && o && o.chapter){ b.name = 'The guild\'s chapter house'; if (b.id && rooms[b.id]) rooms[b.id].name = b.name; b.chapter = true; }
         else if (b && o && o.name){ b.name = o.name; if (b.id && rooms[b.id]) rooms[b.id].name = o.name; } return b; },
       furnish: b => furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props})};
-    for (const {work, rect} of planWorks(api, works.filter(w => !WORK_KINDS[w.kind].ground))){ const got = placeWork(api, work, {rect}); if (got) workSites.push(got); if (got && got.b && DISTRICT_BLD[got.b.svc]) dressDistrict(got.b); }
+    for (const {work, rect} of planWorks(api, works.filter(w => !WORK_KINDS[w.kind].ground))){ const got = placeWork(api, work, {rect}); if (got) workSites.push(got); if (got && got.b && DISTRICT_BLD[got.b.svc]) dressDistrict(got.b, got.yard, got.rect, got.open); }
     for (const w of works.filter(q => WORK_KINDS[q.kind] && WORK_KINDS[q.kind].ground)){ const got = placeWork(api, w); if (got) workSites.push(got); } }
 
   yield 'works';
-  /* the new district's buildings dressed outside (round 6): each shows its trade at its door, through the placer, faced
-     to its street: the bellfoundry's new bell in its frame, the tannery's hides on their racks, the chandler's barrels
-     and crates, the ropewalk's coils by its long door, the glassworks' fuel and crated glass, the assay house's and the
-     merchant companies' banners, the mead hall's banners and its woodstack */
-  function dressDistrict(b){ const d0 = b.doors && b.doors[0]; if (!d0) return; const ox = d0[0] + d0[2]*2, oy = d0[1] + d0[3]*2, ax = d0[3] ? 2 : 0, ay = d0[2] ? 2 : 0;
-    const two = (a, b2, la, lb, o) => { nearPut(a, ox + ax, oy + ay, la || 0, o || null, 2); nearPut(b2, ox - ax, oy - ay, lb || 0, o || null, 2); };
+  /* the new district's buildings made unmistakable (round 6, iq-m5-049b: "each one unmistakable at a glance"): each
+     stands with its own yard beside it (src/world/works.js yard) and its trade's own great things there, through the
+     placer, faced to the street: the glassworks' brick cone kiln rising over its roof, its furnace mouths glowing; the
+     chandler's yard of anchors, oars, hawsers, tar and lanterns under a striped awning; the assay house's strongroom
+     tower; the bellfoundry's casting pit with a bell mould in it, a new bell in its frame and its tall chimney stack;
+     the mead hall's fire pit and banners; the tannery's hides on their racks and its tan vats. The ropewalk is no house
+     at all: its open bays run the length of its plot (openPlace). The merchant companies' hall stands grand on its own */
+  function dressDistrict(b, Y, R, isOpen){
+    const d0 = b.doors && b.doors[0], ox = d0 ? d0[0] + d0[2]*2 : b.x + b.w/2, oy = d0 ? d0[1] + d0[3]*2 : b.y + b.h + 1, ax = d0 && d0[3] ? 2 : 0, ay = d0 && d0[2] ? 2 : 0;
+    const north = Y ? (() => { let n = 0, sth = 0; for (let x = Y.x; x < Y.x + Y.w; x++){ if (street[at(x, Y.y - 1)]) n++; if (street[at(x, Y.y + Y.h)]) sth++; } return n > sth; })() : false;
+    const yv = (v, hgt) => !Y ? 0 : north ? Y.y + v : Y.y + Y.h - v - (hgt || 1);      // a row in from the street side of the yard
+    const floor = (kind, marks) => { if (!Y) return; for (let y = Y.y; y < Y.y + Y.h; y++) for (let x = Y.x; x < Y.x + Y.w; x++){ const i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR) continue; fk[i] = kind; if (marks && hashSeed('dy', x, y) % 3 === 0) decal(marks[hashSeed('dy2', x, y) % marks.length], x, y); } };
+    const PU = (type, x, y, v, o) => PL.put(type, x, y, v || 0, o) || nearPut(type, x, y, v || 0, o || null, 2);
     switch (b.svc){
-      case 'bellfoundry': nearPut('bellframe', ox + ax, oy + ay, 0, {face: 'lane'}, 3); nearPut('woodstack', ox - ax, oy - ay, 0, {face: 'wall'}, 2); nearPut('cargo', ox - 2*ax, oy - 2*ay, 1, null, 3); break;
-      case 'tannery': nearPut('hiderack', ox + ax, oy + ay, 0, null, 3); nearPut('hiderack', ox + 2*ax, oy + 2*ay, 1, null, 3); nearPut('rainbarrel', ox - ax, oy - ay, 0, null, 2); break;
-      case 'chandlery': two('barrelstack', 'cratestack', 0, 1); nearPut('lamppost', ox + 2*ax, oy + 2*ay, 0, null, 3); break;
-      case 'ropewalk': two('barrelstack', 'cargo', 1, 2); nearPut('woodstack', ox + 2*ax, oy + 2*ay, 0, {face: 'wall'}, 3); break;
-      case 'glassworks': nearPut('kiln', ox + ax - (ay ? 1 : 0), oy + ay - (ax ? 1 : 0), 0, null, 4); two('woodstack', 'cratestack', 0, 1, {face: 'wall'}); break;
-      case 'assayhouse': two('bannerpole', 'bannerpole', 0, 1); nearPut('noticeboard', ox + 2*ax, oy + 2*ay, 0, {face: 'lane'}, 3); break;
-      case 'mcompanies': two('bannerpole', 'bannerpole', 2, 3); nearPut('stonebench', ox + 2*ax, oy + 2*ay, 0, {face: 'lane'}, 3); break;
-      case 'meadhall': two('bannerpole', 'bannerpole', 0, 1); nearPut('woodstack', ox + 2*ax, oy + 2*ay, 0, {face: 'wall'}, 3); break; } }
+      case 'glassworks': floor(FK.sand, ['d_ash', 'd_dirt']); PU('kiln', Y.x, yv(2, 3), 0); PU('woodstack', Y.x + 3, yv(0), 0, {face: 'wall'}); PU('cratestack', Y.x, yv(0), 1); break;
+      case 'chandlery': floor(FK.cobble); PL.within({centre: [Y.x + Y.w/2, north ? Y.y - 2 : Y.y + Y.h + 2], tag: 'yard'}, () => PU('shipgoods', Y.x, yv(1, 2), b.x & 1, {face: 'lane'})); PU('barrelstack', Y.x + 3, yv(4), 0); PU('cratestack', Y.x, yv(4), 1); PU('lamppost', Y.x + 3, yv(0), 0); PU('anchor', Y.x + Y.w - 2, Y.y + Y.h - 1, 0); break;
+      case 'assayhouse': floor(FK.flag); PU('strongtower', Y.x, yv(2, 2), kind === 'mining' ? 1 : 0, {face: 'lane'}); PU('bannerpole', ox + ax, oy + ay, 0); PU('bannerpole', ox - ax, oy - ay, 1); break;
+      case 'bellfoundry': floor(FK.sand, ['d_ash', 'd_rubble', 'd_dirt']); PU('castpit', Y.x + 1, yv(2, 2), 0); PU('stack', Y.x + 4, yv(Y.h - 1), 0); PU('bellframe', Y.x + 3, yv(0), 0, {face: 'lane'}); PU('woodstack', Y.x, yv(5), 0, {face: 'wall'}); PU('cargo', Y.x + 4, yv(4), 1); break;
+      case 'meadhall': floor(FK.flag); PU('firepit', Y.x, yv(2), 0); PU('bannerpole', Y.x + 1, yv(0), 0); PU('bannerpole', Y.x + 1, yv(4), 1); PU('woodstack', Y.x, yv(5), 0, {face: 'wall'}); break;
+      case 'tannery': floor(FK.sand, ['d_mud', 'd_stain']); PU('tanvat', Y.x, yv(0), 0); PU('hiderack', Y.x, yv(2), 6); PU('hiderack', Y.x + 1, yv(2), 7); PU('hiderack', Y.x, yv(4), 6); PU('rainbarrel', Y.x + 3, yv(4), 0); break;
+      case 'mcompanies': PU('bannerpole', ox + ax, oy + ay, 2); PU('bannerpole', ox - ax, oy - ay, 3); PU('stonebench', ox + 2*ax + (ay ? 0 : 1), oy + 2*ay + (ax ? 0 : 1), 0, {face: 'lane'}); break;
+      case 'ropewalk': { if (!isOpen || !R) break; let n = 0, sth = 0; for (let x = R.x; x < R.x + R.w; x++){ if (street[at(x, R.y - 1)]) n++; if (street[at(x, R.y + R.h)]) sth++; }
+        const by = n > sth ? R.y + 1 : R.y;      // the bays back from the street, a walk along their front
+        for (let x = R.x; x < R.x + R.w; x++){ const k = x === R.x ? 1 : x === R.x + R.w - 1 ? 2 : 0; PL.put('ropebay', x, by, k | ((x - R.x) % 2 === 0 ? 4 : 0) | (P.id === 'saltmere' ? 0 : 16)); }
+        PU('barrelstack', R.x + R.w - 2, n > sth ? R.y : R.y + R.h - 1, 1); break; } } }
+  // the ropewalk's plot as open ground (no walls or roof of its own: its bays), its walk its way in (iq-m5-049b)
+  function openPlace(svc, R, name){ for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++){ const i = at(x, y); if (i < 0) continue; open(x, y, FK.sand, true); used[i] = 0; block[i] = 0; }
+    const B = openRoom(svc, R.x, R.y, R.w, R.h, name); let n = 0, sth = 0; for (let x = R.x; x < R.x + R.w; x++){ if (street[at(x, R.y - 1)]) n++; if (street[at(x, R.y + R.h)]) sth++; }
+    B.doors = [[R.x + Math.floor(R.w/2), n > sth ? R.y : R.y + R.h - 1, 0, n > sth ? -1 : 1]]; return B; }
   // every building can be reached: one that cannot gets a door onto ground people can reach
   for (const p of props) if (p.solid){ const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0 && tiles[i] === T.FLOOR) block[i] = 1; }
   const pass = i => tiles[i] === T.FLOOR && !block[i];

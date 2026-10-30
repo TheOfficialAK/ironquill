@@ -206,7 +206,11 @@ export const SCALE = {
   hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
   // round 6: a bridge's parapet at a man's hip (its newels at the ends to his shoulder); a cast bell in its frame a head
   // over a man; a tanner's rack of hides at about his height
-  bridgewall: {h: [.45, 1.15]}, bellframe: {h: [1.3, 1.8]}, hiderack: {h: [.8, 1.2]}, kiln: {h: [1.9, 2.6], across: [2, 2]}};
+  bridgewall: {h: [.45, 1.15]}, bellframe: {h: [1.3, 1.8]}, hiderack: {h: [.8, 1.2]}, kiln: {h: [2.6, 3.3], across: [3, 3]},
+  // iq-m5-049b: a foundry's chimney stack well over the roofs, the strongroom tower over the houses, the chandler's
+  // awning over a man's head, the ropewalk's low roof a head over a man, the tan vats at the waist, the bell mould in its
+  // pit a little under the waist, a fire pit's flames knee high
+  stack: {h: [3.2, 3.9]}, strongtower: {h: [2.6, 3.2], across: [2, 2]}, shipgoods: {h: [1.4, 1.8], clear: [1.02, 1.4]}, ropebay: {h: [1, 1.3]}, tanvat: {h: [.45, .65]}, castpit: {h: [.5, .8]}, firepit: {h: [.3, .6]}, anchor: {h: [1.4, 1.9]}};
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */
 export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what: 'rule', got: null, want: null}]; const out = [];

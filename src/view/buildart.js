@@ -37,6 +37,8 @@ const MAT = {
   darkslate: ['#706c7a', '#5c5866', '#4e4a58', '#403c4a', '#2a2630'], thatch: ['#e4c87e', '#ccac62', '#b4944e', '#94763c', '#6c5428'],
   snow: ['#ffffff', '#f0f6fe', '#dee8f6', '#c6d2e8', '#9eaccc'], copper: ['#8ec6ac', '#6caa90', '#568e76', '#42745e', '#2c5242'],
   flag: ['#c8c0b0', '#b4ac9a', '#a09886', '#888070', '#686050'],
+  // the mead hall's turf roof, snow lying on its lit slopes (iq-m5-049b)
+  turf: ['#eef4f6', '#b8cc9a', '#8aa268', '#66804a', '#465c32'],
   // the guild's own estate (iq-m5-036): mid-grey dressed stone and dark blue-grey slate, as the chosen look (B, grey)
   greystone: ['#aaa4b0', '#8a8490', '#7e7884', '#726c78', '#5a5562'], guildslate: ['#545a76', '#464c66', '#3e425a', '#2e3144', '#24263a']};
 const SHUTTER = ['#4a7a5a', '#4a6a9a', '#9a4a3a', '#6a5a3a', '#3a6a6a', '#7a5a8a'];
@@ -101,13 +103,17 @@ const USE = {
   // low and narrow, a coil of rope); Cinderhold's assay house (stone, hip roof, the scales over a crucible) and
   // bellfoundry (soot and two great chimneys, a bell); Hrimgard's mead hall (long, steep and carved, smoke from two
   // hearths, a drinking horn, the hold's banner) and tannery (low and wide, steaming, a stretched hide)
-  mcompanies: {st: [3, 3], imp: 1, tower: 'pyramid', banner: 1, chim: 2, sign: 'bale', dormers: 1, roof: 'hip'},
-  glassworks: {st: [1, 1], tall: 1.6, big: 1, soot: 1, chim: 2, sign: 'glass', wide: 1},
+  // (iq-m5-049b, "make each one unmistakable": the hall's ground-floor arcade, dressed quoins and banners between its
+  // windows; the glassworks' and the bellfoundry's sooty brick under their great stacks; the assay house's barred
+  // windows and iron-bound door; the mead hall's carved gable horns over a turf roof; and each yard's own things,
+  // view/citymap.js dressDistrict. The ropewalk is open bays, not a house: ropebay in view/propart.js)
+  mcompanies: {st: [3, 3], imp: 1, tower: 'pyramid', banner: 1, chim: 2, sign: 'bale', roof: 'hip', arcade: 1, quoins: 1},
+  glassworks: {st: [1, 1], tall: 1.5, big: 1, soot: 1, chim: 1, sign: 'glass', wide: 1, bigChim: 1, wall: 'brick'},
   chandlery: {st: [2, 2], chim: 1, sign: 'lantern', awning: 1, flowers: 1},
   ropewalk: {st: [1, 1], tall: .95, wide: 1, steep: .9, sign: 'rope', chim: 0},
-  assayhouse: {st: [2, 2], imp: 1, roof: 'hip', sign: 'assay', chim: 1, arched: 1},
-  bellfoundry: {st: [1, 1], tall: 1.5, big: 1, soot: 1, chim: 2, sign: 'bell', wide: 1},
-  meadhall: {st: [1, 1], tall: 1.5, steep: 1.35, chim: 2, sign: 'horn', banner: 1, wide: 1},
+  assayhouse: {st: [2, 2], imp: 1, roof: 'hip', sign: 'assay', chim: 1, barred: 1, ironDoor: 1, quoins: 1},
+  bellfoundry: {st: [1, 1], tall: 1.5, big: 1, soot: 1, chim: 2, sign: 'bell', wide: 1, bigChim: 1},
+  meadhall: {st: [1, 1], tall: 1.5, steep: 1.35, chim: 0, sign: 'horn', banner: 1, wide: 1, horns: 1, louvre: 1, roofMat: 'turf'},
   tannery: {st: [1, 1], tall: 1.1, wide: 1, steam: 1, chim: 1, sign: 'hide'}};
 
 /* a great city's landmarks (view/citymap.js METRO, the user, 30 Oct: "being expansive ... creates a sense of awe"):
@@ -179,11 +185,12 @@ export function makeSpec(b, P){
   const ridge = b.svc === 'temple' ? (b.w >= b.h ? 'x' : 'y') : b.w >= b.h ? 'x' : 'y';
   const steep = (st.steep || 1)*(u.steep || 1)*(look.roof === 'thatch' ? 1.12 : 1);
   return {kind: 'house', w: b.w, h: b.h, svc: b.svc, seed, storeys, hz, roof, ridge, steep, imp, poor,
-    wall: look.wall, base: imp || poor ? look.wall : st.base || look.wall, timber: !!st.timber && !imp && !(poor && look.wall === 'wattle' && rf(4) < .5), roofMat: look.roof,
+    wall: u.wall || look.wall, base: u.wall || (imp || poor ? look.wall : st.base || look.wall), timber: !u.wall && !!st.timber && !imp && !(poor && look.wall === 'wattle' && rf(4) < .5), roofMat: u.roofMat || look.roof,
     soot: !!(st.soot || u.soot), chim: b.chim || (u.chim != null ? u.chim : 0), big: !!u.big, sign: u.sign, awning: u.awning, banner: G && G.banner || u.banner, flowers: u.flowers || (b.svc === 'home' && !poor && rf(5) < .45 && st.wall !== 'logs'),
     dormers: u.dormers || (b.svc === 'home' && storeys >= 2 && rf(6) < .35), tower: G && G.tower || u.tower, towers: u.towers, ...(G ? {tw: G.tw, grand: b.grand} : {}), arched: u.arched, wide: u.wide, steam: u.steam,
+    ...(u.arcade ? {arcade: 1} : {}), ...(u.barred ? {barred: 1, ironDoor: 1} : {}), ...(u.quoins ? {quoins: 1} : {}), ...(u.horns ? {horns: 1} : {}), ...(u.louvre ? {louvre: 1} : {}), ...(u.bigChim ? {bigChim: 1} : {}),
     shutter: SHUTTER[h0(7) % SHUTTER.length], bannerC: BANNER[h0(8) % BANNER.length], doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side),
-    snow: look.roof === 'snow'};
+    snow: !u.roofMat && look.roof === 'snow'};
 }
 /* a guild building's plan (iq-m5-036). b.tier 1..5, b.raising (0, 1]: being built, its walls that far up (rounded to
    quarters; 1: the walls up and the roof's bare rafters on); b.cond 'worn': the great hall only patched up (moss and
@@ -484,6 +491,7 @@ export function paint(sp){
     const G = gableFn(fB, h); WSIDE = 2; face([[w, 0, hz], [w, h, hz], [w, ym, Zr]], (x, y, z) => G(RU = (h - y)*16, RZ = z, (Zr - z) - Math.abs(y - ym)*(rise/ym))); WSIDE = 0;
     face([[-ox, ym, Zr], [w + ox, ym, Zr], [w + ox, h + oh, Ze], [-ox, h + oh, Ze]], roofFn(1, w, (x) => (x + ox)*16, (x, y) => (y - ym)/(h - ym + oh)));
     if (sp.kind !== 'tent' && !sp.guild) bargeX(w + ox, ym, Zr, h, oh, Ze);
+    if (sp.horns && !RAISE){ hornsX(w + ox, ym, Zr); hornsX(-ox, ym, Zr); }
     ridges.push([-ox, ym, Zr, w + ox, ym, Zr]);
   } else {
     const xm = w/2;
@@ -491,6 +499,7 @@ export function paint(sp){
     const G = gableFn(fA, w); WSIDE = 1; face([[0, h, hz], [w, h, hz], [xm, h, Zr]], (x, y, z) => G(RU = x*16, RZ = z, (Zr - z) - Math.abs(x - xm)*(rise/xm))); WSIDE = 0;
     face([[xm, -ox, Zr], [xm, h + ox, Zr], [w + oh, h + ox, Ze], [w + oh, -ox, Ze]], roofFn(.86, h, (x, y) => (y + ox)*16, (x) => (x - xm)/(w - xm + oh)));
     if (sp.kind !== 'tent' && !sp.guild) bargeY(xm, h + ox, Zr, w, oh, Ze);
+    if (sp.horns && !RAISE){ hornsY(xm, h + ox, Zr); hornsY(xm, -ox, Zr); }
     ridges.push([xm, -ox, Zr, xm, h + ox, Zr]);
   }
   function bargeX(x, ym, Zr, h, oh, Ze){ const T = ramp(MAT.timber, .85); // the barge boards along a gable's roof edge
@@ -517,14 +526,14 @@ export function paint(sp){
   // ---------------- dormers on the street slope of a big roof (a shallow roof has no room for one: it would sink into the slope)
   if (sp.dormers && sp.roof !== 'crenel' && sp.kind !== 'tent' && !RAISE){
     const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h) ? 'x' : 'y', len = along === 'x' ? w : h, depth = along === 'x' ? h : w;
-    if (depth >= 7 && len >= 5) for (let k = 1.5; k < len - 1.5; k += 3){ const p0 = k - .5, p1 = k + .5, front = sp.guild ? depth - .03 : depth - .6, back = depth/2 + .3, dz0 = hz - 2, dz1 = hz + 13;
+    if (depth >= 7 && len >= 5) for (let k = 1.5; k < len - 1.5; k += 3){ const p0 = k - .5, p1 = k + .5, front = sp.guild ? depth - .03 : depth - .08, back = depth/2 + .3, dz0 = hz - 2, dz1 = hz + 13;
       if (along === 'x'){ box(p0, back, p1, front, dz0, dz1, sp.wall, {open: 1});
         const R = ramp(MAT[rmat], 1); face([[p0 - .1, front + .12, dz1 - 1], [k, front + .12, dz1 + 7], [k, back, dz1 + 7], [p0 - .1, back, dz1 - 1]], () => R[2]); face([[k, front + .12, dz1 + 7], [p1 + .1, front + .12, dz1 - 1], [p1 + .1, back, dz1 - 1], [k, back, dz1 + 7]], () => R[3]);
-        { const Wq = wallFn(sp.wall, 1, 0, 99, 1e9, 'no'); face([[p0, front, dz1], [p1, front, dz1], [k, front, dz1 + 7]], (x, y, z) => Wq(x*16, z)); }
+        { const Wq = wallFn(sp.wall, 1, 0, 99, 1e9, 'no'), Tm = ramp(MAT.timber, 1)[1]; face([[p0, front, dz1], [p1, front, dz1], [k, front, dz1 + 7]], (x, y, z) => Math.abs(x - k)*16 > (dz1 + 7 - z)*16*.5/7 - 1.3 || z < dz1 + 1 ? Tm : Wq(x*16, z)); }
         win('A', k, dz0 + 3, .38, 8, front); }
       else { box(back, p0, front, p1, dz0, dz1, sp.wall, {open: 1});
         const R = ramp(MAT[rmat], .86); face([[front + .12, p0 - .1, dz1 - 1], [front + .12, k, dz1 + 7], [back, k, dz1 + 7], [back, p0 - .1, dz1 - 1]], () => R[2]); face([[front + .12, k, dz1 + 7], [front + .12, p1 + .1, dz1 - 1], [back, p1 + .1, dz1 - 1], [back, k, dz1 + 7]], () => R[3]);
-        { const Wq = wallFn(sp.wall, fB, 0, 99, 1e9, 'no'); face([[front, p1, dz1], [front, p0, dz1], [front, k, dz1 + 7]], (x, y, z) => Wq((h - y)*16, z)); }
+        { const Wq = wallFn(sp.wall, fB, 0, 99, 1e9, 'no'), Tm = ramp(MAT.timber, .85)[1]; face([[front, p1, dz1], [front, p0, dz1], [front, k, dz1 + 7]], (x, y, z) => Math.abs(y - k)*16 > (dz1 + 7 - z)*16*.5/7 - 1.3 || z < dz1 + 1 ? Tm : Wq((h - y)*16, z)); }
         win('B', h - k, dz0 + 3, .38, 8, front); } } }
 
   // ---------------- towers: a spire on the temple's west front, a bell-cote on a shrine, the guild's tower, the keep's corners
@@ -553,6 +562,23 @@ export function paint(sp){
     const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h), len = along ? w : h, p = len*(hh(sd, 3, 0) < .5 ? .72 : .28), cx = along ? p : w/2, cy = along ? h/2 : p, cs = .5, z1 = Zr + 2;
     box(cx - cs/2, cy - cs/2, cx + cs/2, cy + cs/2, hz - 4, z1, sp.wall, {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MAT[sp.wall], 1)[1]});
     const [tx, ty] = P(cx, cy, z1); chim.push([Math.round(tx), Math.round(ty), 2]); }
+  if (sp.louvre && !RAISE){ /* the mead hall's smoke louvre (iq-m5-049b): no chimney, a little gabled vent on the ridge over the
+       long hearth, its slatted sides glowing with the fire below, the smoke always rising */
+    const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h), len = along ? w : h, xm = along ? len/2 : w/2, ym = along ? h/2 : len/2, c = .5, z0 = Zr - 8, z1 = Zr + 9;
+    const Gl = [col('#ffc860'), col('#f08a30'), col('#b8501c')], Dk = col('#1c1410'), T = ramp(MAT.timber, 1);
+    const lx = along ? .9 : c, ly = along ? c : .9;
+    box(xm - lx, ym - ly, xm + lx, ym + ly, z0, z1, 'logs');
+    const slat = (u, z) => { const zz = z - z0; if (zz < 2 || zz > z1 - z0 - 1.5) return T[1]; if ((zz | 0) % 3 === 0) return T[2]; const k = Math.abs(u - .5); return k > .44 ? T[1] : zz < 6 ? Gl[0] : zz < 9 ? Gl[1] : Gl[2]; };
+    face([[xm - lx + .05, ym + ly, z1], [xm + lx - .05, ym + ly, z1], [xm + lx - .05, ym + ly, z0], [xm - lx + .05, ym + ly, z0]], (x, y, z) => slat((x - xm + lx)/(2*lx), z), .03);
+    face([[xm + lx, ym + ly - .05, z1], [xm + lx, ym - ly + .05, z1], [xm + lx, ym - ly + .05, z0], [xm + lx, ym + ly - .05, z0]], (x, y, z) => slat((ym + ly - y)/(2*ly), z), .03);
+    // its own little turf roof, pitched along the ridge, a gable board at each end
+    const rz = z1 + 7, Tf = ramp(MAT.turf, 1), x0 = xm - lx - .12, x1 = xm + lx + .12, y0 = ym - ly - .16, y1 = ym + ly + .16;
+    const tuft = (a, b) => (hh(sd, (a*7) | 0, (b*5) | 0) < .3 ? 2 : 3);
+    if (along){ face([[x0, ym, rz], [x1, ym, rz], [x1, y1, z1 - 1], [x0, y1, z1 - 1]], (x, y, z) => Tf[tuft(x, z) - 1], .02); face([[x0, y0, z1 - 1], [x1, y0, z1 - 1], [x1, ym, rz], [x0, ym, rz]], (x, y, z) => Tf[tuft(x, z)], .02);
+      face([[x1 - .02, y0, z1 - 1], [x1 - .02, ym, rz], [x1 - .02, y1, z1 - 1]], () => T[2], .01); }
+    else { face([[xm, y0, rz], [xm, y1, rz], [x1, y1, z1 - 1], [x1, y0, z1 - 1]], (x, y, z) => Tf[tuft(y, z) - 1], .02); face([[x0, y0, z1 - 1], [x0, y1, z1 - 1], [xm, y1, rz], [xm, y0, rz]], (x, y, z) => Tf[tuft(y, z)], .02);
+      face([[x0, y1 - .02, z1 - 1], [xm, y1 - .02, rz], [x1, y1 - .02, z1 - 1]], () => T[2], .01); }
+    const [tx, ty] = P(xm, ym, rz); chim.push([Math.round(tx), Math.round(ty), 3]); void Dk; }
   if (sp.guild && !RAISE) guildTops();
   /* the guild's buildings' crowns (iq-m5-036): the great hall's cupola, the chapel's bell cote and rose window */
   function guildTops(){
@@ -686,10 +712,12 @@ export function paint(sp){
         if (s === 0 && sp.doors.some(d => d.side === side && Math.abs(d.at - at) < (d.two || sp.wide ? 1.3 : 1))) continue;
         if (sp.tower && sp.tower !== 'bell' && side === 'A' && at < 3.6 && sp.tower === 'spire') continue;
         if ((sp.svc === 'stables' || sp.stalls) && s === 0 && side === 'A') continue;
+        if (sp.arcade && s === 0) continue;
         const W3 = sp.win, wz = W3 && W3[2] ? W3[2] + s*SHs : Math.round(s*SHs) + (s === 0 ? 9 : 10), wd2 = W3 ? W3[0] : wwd, wh = W3 ? W3[1] : s === 0 ? 10 : 11;
         if (RAISE){ if (wz < zt - 3) hole(side, at, wz, wd2, Math.min(wh, zt - wz - 1), plane); continue; }
         win(side, at, wz, wd2, wh, plane, false); } }
     if (sp.stalls) stalls();
+    if (sp.arcade && !RAISE) arcade();
     if (sp.lamps) for (const d of sp.doors){ const off = (d.two || sp.wide ? 1.25 : .72)/2 + .28; lamp(d.side, d.at - off); if (sp.tier >= 4) lamp(d.side, d.at + off); }
     if (sp.gallery && !RAISE){ /* the trophy gallery: the guild's banners hung between its tall windows */
       for (const side of sp.tier >= 3 ? ['A', 'B'] : ['A']){ const ats = gal.filter(g2 => g2[0] === side).map(g2 => g2[1]).sort((a, b) => a - b);
@@ -730,6 +758,32 @@ export function paint(sp){
     const fn = (lu, lz) => { if (lz < 5 && Math.abs(lu - hw*16) > lz*1.0) return 0; if (lu < 1 || lu > hw*32 - 1) return B0[1]; return Math.abs(lu - hw*16) < 1 && lz > 9 && lz < z1 - z0 - 4 ? B0[1] : B0[0]; };
     if (side === 'A'){ face([[at - hw, h + .06, z1], [at + hw, h + .06, z1], [at + hw, h + .06, z0], [at - hw, h + .06, z0]], (x, y, z) => fn((x - at + hw)*16, z - z0), .06); face([[at - hw - .08, h + .07, z1 + 1], [at + hw + .08, h + .07, z1 + 1], [at + hw + .08, h + .07, z1 - 1], [at - hw - .08, h + .07, z1 - 1]], () => Rod, .07); }
     else { face([[w + .06, h - at + hw, z1], [w + .06, h - at - hw, z1], [w + .06, h - at - hw, z0], [w + .06, h - at + hw, z0]], (x, y, z) => fn((h - at + hw - y)*16, z - z0), .06); face([[w + .07, h - at + hw + .08, z1 + 1], [w + .07, h - at - hw - .08, z1 + 1], [w + .07, h - at - hw - .08, z1 - 1], [w + .07, h - at + hw + .08, z1 - 1]], () => Rod, .07); } }
+  /* an arcade along the ground floor (iq-m5-049b, the Merchant Companies' Hall): round arches on piers, dark under
+     them, a moulded impost and arch ring of paler stone; the companies' banners hung between the windows above */
+  function arcade(){ const Im = ramp(MAT.stone, 1.12), Dk = col('#2a2026'), Dk2 = col('#3e3238'), aw = 1.06, ah = 23, spr = ah - 8;
+    for (const side of ['A', 'B']){ const len = side === 'A' ? w : h, step = 1.55, n = Math.max(2, Math.floor((len - .5)/step)), s0 = (len - (n - 1)*step)/2;
+      for (let k = 0; k < n; k++){ const at = s0 + k*step; if (sp.doors.some(d => d.side === side && Math.abs(d.at - at) < 1.1)) continue; const a0 = at - aw/2, a1 = at + aw/2, c = aw*8;
+        const fn = (lu, z) => { const dx = (lu - c)/c, top = z <= spr ? 1 : 1 - dx*dx - ((z - spr)/8)**2;
+          if (top > .12) return lu < 2.2 || (z > spr && top < .3) ? Dk2 : Dk;
+          if (top > -.22 && z > spr - 1) return Im[top > -.08 ? 2 : 1];
+          if (Math.abs(z - spr) < 1.2) return Im[1];
+          return 0; };
+        if (side === 'A') face([[a0, h + .02, ah + 3], [a1, h + .02, ah + 3], [a1, h + .02, 0], [a0, h + .02, 0]], (x, y, z) => fn((x - a0)*16, z), .03);
+        else face([[w + .02, h - a0, ah + 3], [w + .02, h - a1, ah + 3], [w + .02, h - a1, 0], [w + .02, h - a0, 0]], (x, y, z) => fn((h - a0 - y)*16, z), .03); } }
+    // a string course over the arcade, and the banners between the windows of the storeys above
+    face([[0, h + .03, ah + 5], [w, h + .03, ah + 5], [w, h + .03, ah + 3.5], [0, h + .03, ah + 3.5]], () => Im[1], .03);
+    face([[w + .03, h, ah + 5], [w + .03, 0, ah + 5], [w + .03, 0, ah + 3.5], [w + .03, h, ah + 3.5]], () => Im[2], .03);
+    { const step = w >= 8 ? 1.7 : 1.5, n = Math.max(1, Math.floor((w - .8)/step)), s0 = (w - (n - 1)*step)/2; for (let k = 0; k + 1 < n; k += 2) hang('A', s0 + (k + .5)*step, hz - 6, Math.max(ah + 8, hz - 34)); } }
+  /* carved gable horns (iq-m5-049b, the mead hall): the barge boards run on past the ridge and cross, ending in carved
+     heads, on both gables */
+  function hornsX(x, ym, Zr){ const T = ramp(MAT.timber, .95), Hd = ramp(['#d8a040', '#a87428'], 1);
+    for (const sg of [-1, 1]){ const y0 = ym - sg*1.05, z0 = Zr - 9, y1 = ym + sg*.62, z1 = Zr + 11;
+      face([[x + .03, y0, z0 + 1.4], [x + .03, y1, z1 + 1.4], [x + .03, y1, z1 - 1.4], [x + .03, y0, z0 - 1.4]], () => T[1], .05);
+      face([[x + .04, y1 - sg*.05, z1 + 3], [x + .04, y1 + sg*.28, z1 + 1], [x + .04, y1 + sg*.2, z1 - 2], [x + .04, y1 - sg*.12, z1 - 1]], () => Hd[0], .06); } }
+  function hornsY(xm, y, Zr){ const T = ramp(MAT.timber, 1.05), Hd = ramp(['#e0aa48', '#b07c2c'], 1);
+    for (const sg of [-1, 1]){ const x0 = xm - sg*1.05, z0 = Zr - 9, x1 = xm + sg*.62, z1 = Zr + 11;
+      face([[x0, y + .03, z0 + 1.4], [x1, y + .03, z1 + 1.4], [x1, y + .03, z1 - 1.4], [x0, y + .03, z0 - 1.4]], () => T[1], .05);
+      face([[x1 - sg*.05, y + .04, z1 + 3], [x1 + sg*.28, y + .04, z1 + 1], [x1 + sg*.2, y + .04, z1 - 2], [x1 - sg*.12, y + .04, z1 - 1]], () => Hd[0], .06); } }
   /* the stables' front: a row of stable doors, split in two, the top halves of some open on the dark stalls; a loft door in the gable */
   function stalls(){ const Dw = ramp(['#9a7048', '#84603c', '#6e4e30', '#523822'], 1), Ir = col('#2a2a30'), Dk = col('#1e1a1c'), dw = .74, dh = DOOR.stable, n = Math.max(1, Math.floor((w - .6)/1.5)), s0 = (w - (n - 1)*1.5)/2;
     for (let k = 0; k < n; k++){ const at = s0 + k*1.5; if (sp.doors.some(d => d.side === 'A' && Math.abs(d.at - at) < 1.1)) continue; const a0 = at - dw/2, open = hh(k, 9, sd) < .5;

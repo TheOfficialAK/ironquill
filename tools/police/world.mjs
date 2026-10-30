@@ -370,7 +370,7 @@ export async function hooks({quick} = {}){
       if (!a || !b){ if (!WK.WORK_KINDS[k].ground && !/monument|fountain/.test(k)) out.push(F('info', 'world', `${P.name}: no room for ${WK.WORK_KINDS[k].name.toLowerCase()} (the Treasury should not offer it there).`, 'src/world/works.js')); continue; }
       if (JSON.stringify(a.rect) !== JSON.stringify(b.rect)) out.push(F('error', 'world', `${P.name}: ${k} is built in one place and finished in another (${JSON.stringify(a.rect)} and ${JSON.stringify(b.rect)}).`, 'src/world/works.js planWorks'));
       if (a.site && !WK.WORK_KINDS[k].ground && (!a.spots || !a.spots.length)) out.push(F('warn', 'world', `${P.name}: the ${k} site has nowhere for its builders to stand.`, 'src/world/works.js'));
-      if (b.b && !b.b.out.length) out.push(F('error', 'world', `${P.name}: the finished ${k} has no way in.`, 'src/world/works.js')); }
+      if (b.b && !b.b.open && !b.b.out.length) out.push(F('error', 'world', `${P.name}: the finished ${k} has no way in.`, 'src/world/works.js')); }
     for (const L of [A, B]){ const s = {view: 'city', key: `${P.name} with works ${L === A ? 'building' : 'finished'}`, d: L.d, objs: L.objs, bld: L.bld, place: P, country: R.placeCountry(P), L};
       const before = out.length; check(s, C, out, seen); for (let i = before; i < out.length; i++) if (out[i].sev === 'warn' && /bare|crowded/.test(out[i].text)) out.splice(i--, 1); } }
   // condition repair: scorched until rebuilt, then new for a while
