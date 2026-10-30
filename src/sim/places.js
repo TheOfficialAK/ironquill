@@ -148,7 +148,11 @@ export function sigBuildings(P){ if (!P) return []; const out = [];
   for (const S of Object.values(SIGS)) if (S.place ? S.place === P.id : S.kind === P.kind) out.push(S.bld);
   return out; }
 /* does a place have a building of this kind (a service, or a signature's own) */
-export const hasBuilding = (P, svc) => !!P && (P.services.includes(svc) || sigBuildings(P).includes(svc));
+/* the training yard (iq-m5-052, the user's point 2): every town and city has one by its size, a village a small one,
+   a camp or a fair none; cells across and deep (view/citymap.js lays it out near the middle, beside a street) */
+export const YARD_SIZE = {capital: [7, 5], port: [6, 5], mining: [6, 5], hold: [6, 4], town: [5, 4], stilt: [5, 4], village: [4, 3]};
+export const hasYard = P => !!P && !!YARD_SIZE[P.kind];
+export const hasBuilding = (P, svc) => !!P && (svc === 'yard' ? hasYard(P) : P.services.includes(svc) || sigBuildings(P).includes(svc));
 
 /* ------------------------------------------------------------------ feasts, on their own cadence */
 /* from: the hour of the day it starts; len: hours; cycle: days (a number, or a place's own); off: the day it falls on */

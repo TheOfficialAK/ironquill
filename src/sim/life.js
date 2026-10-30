@@ -31,7 +31,7 @@ import { PLACES, placeById, SERVICES, REGIONS } from './world.js';
 const GONE_NAMES = {};
 const pn = id => { const P = placeById(id); if (P){ GONE_NAMES[id] = P.name; return P.name; } return GONE_NAMES[id] || 'a camp now struck'; };
 import { gainXp, xpNeed, powerCap, SITES, siteById, dayNo, HOUR, DAY, gradeOfLevel, roman, NODES, mapReach, rankIndex } from './realm.js';
-import { traitsOf, pairKey } from './people.js';
+import { traitsOf, pairKey, DRILL } from './people.js';
 import { gainBook } from './skills.js';
 import { addRep, HOUSES } from './houses.js';
 import { shiftThreat } from './cult.js';
@@ -232,6 +232,11 @@ act('whetstone', 'mending kit', 'stables', [1, 2], 'day', {gear: .6, rest: .3}, 
 // learning and training
 act('drill', 'drilling at the hall of arms', 'arms', [2, 4], 'day', {train: 2, fame: .2}, [[1, {xp: .008, mood: .02}, '{npc} the {role} drills {hero} until the sun is low.'], [.3, {xp: .012, rel: .1}, '{npc} shows {hero} an old guard from the border wars. It will save a life one day.', 1], [.2, {xp: .006, wound: 2}, '{hero} takes a practice blade to the ribs. {npc} says it was a lesson.', -1]],
   {cls: {knight: .5}, trait: {lazy: -1, strong: .4}, cond: c => !c.hurt, say: ['Again.', 'Show me that again.', 'Slower, then faster.', 'My shield arm\'s dead.', 'Where did you learn that?', 'One more form.']});
+// the training yard (iq-m5-052, the user's point 2): every town has one; a hero of the Company with nothing better wanted
+// drills there, and grows a little (sim/people.js DRILL: small, slow, capped)
+act('yard', 'drilling at the training yard', 'yard', [1, 2], 'day', {train: 1.1}, [[1, {xp: .003, drill: 1}, '{hero} drills at the training yard of {place} until the dummies give up their straw.'],
+  [.4, {xp: .003, drill: 1, mood: .03}, 'Children line the fence of the training yard in {place} to watch {hero} at the dummies.'], [.25, {xp: .004, drill: 1, regard: 1}, 'The young men of the watch in {place} come to the training yard to see how {hero} does it.']],
+  {cond: c => !c.hurt, say: ['Again.', 'Feet first, then the blade.', 'One more set.', 'Mind the straw.', 'Keep the guard up.', 'Slower. Now faster.', 'Good practice, this.', 'Arms like lead.']});
 act('butts', 'at the butts', 'arms', [2, 3], 'day', {train: 1.5}, [[1, {xp: .007}, '{hero} shoots at the butts behind the hall of arms until their fingers are raw.'], [.3, {xp: .009, gold: 2}, '{hero} wins a shooting match at the butts and a purse with it.', 1]], {cls: {ranger: 1.2}, trait: {lazy: -.8}});
 act('spar', 'sparring with the Company', null, [1, 2], 'day', {train: 1.2, bond: .8}, [[1, {xp: .005, bond: .05}, '{hero} and {mate} spar in {district} as a crowd gathers.'], [.3, {xp: .006, bond: .08, mood: .05}, '{mate} lands one on {hero}; they laugh about it all evening.']],
   {cond: c => c.mate, trait: {loyal: .5}});
@@ -642,6 +647,7 @@ function finish(g, L, name, a, H){
   if (fx.wound) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + fx.wound*HOUR);
   if (fx.draughts){ const FT = fixTown(g); FT.draughts = Math.min(8, (FT.draughts || 0) + fx.draughts); }
   if (fx.cult) shiftThreat(g, fx.cult, 'life');
+  if (fx.drill && (h.drilled || 0) < DRILL.cap){ h.drilled = (h.drilled || 0) + 1; if (h.drilled === DRILL.cap) done.push(`${name} has drilled all they can at the training yards: what is left to learn, they learn on contracts.`); }      // the training yard (sim/people.js)
   if (fx.temper){ const depth = P.services.includes('forge') ? 2 : 1, it = SLOTS.map(s => h.gear && h.gear[s]).filter(it => it && (it.temper || 0) < Math.min(depth, maxTempers(g, it)) && Math.round(it.power*1.05) <= powerCap(h.lv || 1)).sort((x, y) => y.power - x.power)[0];
     if (it){ const cost = Math.round(U*2.5); if (g.gold >= cost){ spend(g, cost, 'purchases'); L.tally.gold -= cost; L.tally.invest = (L.tally.invest || 0) + cost; it.power = Math.min(powerCap(h.lv || 1), Math.round(it.power*1.05)); it.temper = (it.temper || 0) + 1; v.item = it.name; done.push(`Power ${it.power} now (tempered ${it.temper} of ${maxTempers(g, it)}).`); } else v.item = it.name; }
     else v.item = 'blade'; }

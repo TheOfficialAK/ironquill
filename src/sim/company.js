@@ -135,7 +135,8 @@ export function setNext(g, place){
   R.next = {place, set: g.clock || 0}; return true;
 }
 export const nextStop = g => (g.realm && g.realm.next) || null;
-/* the Steward's choice when the player has not picked: home when the hall needs the Company, it is hurt or tired, or it
+/* the Steward's choice when the player has not picked, always with its reason in words ({place, why, wait?}; the user's
+   point 13, 31 Oct: say what "the Steward's choice" is): home when the hall needs the Company, it is hurt or tired, or it
    has done its run of contracts (by the Charter's Care); Greywater on a ball or fair night when it is near; else the
    next contract from wherever it is */
 export function stewardNext(g, place){
@@ -158,7 +159,9 @@ export function stewardNext(g, place){
   // a feast within reach (iq-m5-042; the user, 30 Oct: the Steward may steer the Company to a feast or signature event,
   // and must say what it is and what it is for): stay for one that is on or about to be, else go to one in time
   const F = stewardFeast(g, place); if (F) return F.here ? {place, wait: true, why: F.why, feast: F.q} : {place: F.q.place, why: F.why, feast: F.q};
-  return {place: null};
+  // else the next contract: a dungeon an open quest wants cleared, work near a forward camp, or one to suit the Company's
+  // level near where it is (sim/trip.js says which when it sets out)
+  return {place: null, why: 'the next contract to suit its level, near where it is'};
 }
 /* the feast the Steward would take the Company to from where it is (by the Charter's FEASTS AND FESTIVALS), or null:
    {q (the feast), why (what it is and what it is for, said on the next-stop card and in the feed), here, hours} */

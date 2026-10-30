@@ -17,7 +17,7 @@ import { RealmMap } from './view/realmmap.js';
 import { Cloud } from './net/cloud.js';
 import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
 import { tickHall } from './sim/hall.js';
-import { tripStep, tripBack, contractOpts, sceneNow } from './sim/trip.js';
+import { tripStep, tripBack, contractOpts, sceneNow, partyAt } from './sim/trip.js';
 import { art } from './view/propart.js';
 import { siteById, realmDay, dayNo, DAY, weatherAt } from './sim/realm.js';
 import { resolveContract } from './sim/away.js';
@@ -208,8 +208,16 @@ function sceneFrame(sr){
 function hallTime(){
   const now = Date.now(), d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
   if (paused || cloud.gate || !d || catchUp || hud.deciding) return;      // a decision card open: time waits for the answer
-  advance(d * (speed || 0) * PACE);
+  const k = campPace(); if (k > 1 && !hud.campFast && hud.modal) hud.note = {text: 'The Company makes camp: time runs four times faster until it sets out again.', t: 0}; hud.campFast = k > 1;
+  advance(d * (speed || 0) * PACE * k);
 }
+/* while the Company camps (by the road for the night, or at a dungeon's camp after a contract) the clock runs faster on
+   screen, like time away (the user, 31 Oct): only the pace of the clock changes, never what happens; not while a scene
+   on its road plays, the hall is raided or a contract is being watched */
+const CAMP_PACE = 4;
+function campPace(){ const T = trip(); if (!T || !speed || live() || sceneNow(guild) || (guild.realm.raids && guild.realm.raids.live)) return 1;
+  if ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp') return CAMP_PACE;
+  return T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place) ? CAMP_PACE : 1; }
 function saveHeard(){ try { localStorage.setItem(HEARD, JSON.stringify(heard)); } catch (e) {} }
 const snapshot = () => ({seed: run ? run.seed : null, ticks: run ? run.tick : 0, ropts: run ? run.ropts : null, site: run ? run.site : null, speed, at: Date.now(), baseV: base.v, baseSeed: base.seed,
   know: run ? run.knowAtStart : know, growth: run ? run.growthAtStart : growth, guildStart: run ? run.guildStart : null, guild});
@@ -362,7 +370,7 @@ function frame(now){
   } else if (mode === 'town' && arriving()){                 // a city opened for the first time: a dark cover while it is built and painted
     wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hud.tagHits = [];
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
-    hud.arriving = null; const town = curTown(); town.sync(guild, townAway(town.place || 'town')); town.tick(guild, dt); townView.tick(dt);
+    hud.arriving = null; const town = curTown(); lastTown = town; town.sync(guild, townAway(town.place || 'town')); town.tick(guild, dt); townView.tick(dt);
     hud.townHappen = town.stage.live(guild);
     if (pendingWatch && pendingWatch.place === town.place){ const f = town.stage.focus(pendingWatch.key); if (f){ town.cam = f; town.stage.follow = true; pendingWatch = null; zoomT.town = clampZ('town', Math.max(zoomT.town, 1.6)); } else if (++pendingWatch.n > 90) pendingWatch = null; }
     if (town.stage.follow && town.stage.watch){ const A = town.stage.acts.get(town.stage.watch), f = A && !A.over && (A.focus || A.spot); if (f && town.cam){ town.cam[0] += (f[0] - town.cam[0])*Math.min(1, dt*2.5); town.cam[1] += (f[1] - town.cam[1])*Math.min(1, dt*2.5); } }
@@ -385,6 +393,7 @@ function frame(now){
     view.draw(wg, run, alpha, now / 1000);
     view.drawLabels(ug, k, ui.width);
   }
+  bgLife(mode, dt);
   hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(world, 0, 0, world.width * s, world.height * s);
@@ -392,6 +401,15 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
+/* the hall lives on while another screen is up (the user's point 16, 31 Oct): its people keep walking to their work, a
+   few small steps a second, so coming back shows the time that has passed; and the last town looked at, likewise.
+   Cosmetic only (the views' own walkers), and only once the scene has been built by a first visit */
+let bgAcc = 0, lastTown = null;
+function bgLife(mode, dt){
+  if ((bgAcc += dt) < .25) return; const step = Math.min(1, bgAcc); bgAcc = 0;
+  if (mode !== 'hall' && hall.L && !(guild.realm.raids && guild.realm.raids.live)){ hall.sync(guild, new Set(outNames())); for (let left = step; left > 1e-3; left -= .1) hall.tick(guild, Math.min(.1, left)); }
+  if (mode !== 'town' && lastTown && lastTown.ready && lastTown.L){ lastTown.sync(guild, townAway(lastTown.place || 'town')); lastTown.tick(guild, step); }
+}
 /* following a hero: the camera eases to them, the card says what they are up to, the next hero is ready for NEXT HERO.
    list: the heroes walking this scene; doing(w), where(w): the card's two lines; map: the scene (its cam) */
 function followIn(mode, list, doing, where, dt, map){
@@ -411,13 +429,14 @@ function townDoing(town, w){
   const a = town.life && town.life[w.name];
   if (a){ const p = personById(a.npc); return `${cap(a.title)}${p ? `, with ${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}` : ''}.`; }
   if (w.hurt) return 'Resting a wound.';
+  if (w.doing) return cap(w.doing) + '.';      // at the training yard, or at a building's furniture (view/citymap.js taskSpot)
   const h = guild.heroes[w.name]; return w.company ? 'With the Company, looking about the town.' : `Off duty from the hall: ${h && h.duty === 'rest' ? 'resting' : 'between contracts'}, out in ${town.P.name}.`;
 }
 /* where in the town they are: in a building, at its door, or on the streets */
 function townWhere(town, w){ const a = town.life && town.life[w.name]; if (a && a.away) return `Out of ${town.P.name} with the hunt; back when it is done.`; const b = town.buildingOf(w); if (b) return b.inside ? `In ${b.name}.` : `At the door of ${b.name}.`; return w.path && w.path.length ? `Walking the streets of ${town.P.name}.` : `Out in ${town.P.name}.`; }
 const HALL_ACT = {strike: 'Striking the training dummy.', shoot: 'Shooting at the butts.', spar: 'Sparring in the yard.', sleep: 'Asleep in the bunks.', read: 'Reading in the archive.', pray: 'Praying in the chapel.', hammer: 'Working at the forge.',
-  spa: 'Soaking in the baths.', rest: 'Resting.', hearth: 'Warming up by the hearth.', count: 'Counting the coffers.', stand: 'On guard.', idle: 'Taking it easy in the hall.', hurt: 'Laid up in the infirmary.', tend: 'Tending the wounded.', nurse: 'Being nursed.'};
-function hallDoing(w){ const J = w.job, h = guild.heroes[w.name]; if (h && h.injuredUntil > guild.clock) return 'Mending a wound.'; return (J && HALL_ACT[J.act]) || (w.path && w.path.length ? 'Crossing the hall.' : 'At the hall.'); }
+  spa: 'Soaking in the baths.', ask: 'Asking the Steward what needs doing.', rest: 'Resting.', hearth: 'Warming up by the hearth.', count: 'Counting the coffers.', stand: 'On guard.', idle: 'Taking it easy in the hall.', hurt: 'Laid up in the infirmary.', tend: 'Tending the wounded.', nurse: 'Being nursed.'};
+function hallDoing(w){ const J = w.job, h = guild.heroes[w.name]; if (h && h.injuredUntil > guild.clock) return 'Mending a wound.'; if (w.staff && w.staff.act === 'steward') return 'Keeping the guild\'s books at the great hall\'s table.'; return (J && HALL_ACT[J.act]) || (w.path && w.path.length ? 'Crossing the hall.' : 'At the hall.'); }
 
 /* on the hall and the realm maps, a drag looks around; a drag never counts as a tap */
 let drag = null, lastTap = 0;

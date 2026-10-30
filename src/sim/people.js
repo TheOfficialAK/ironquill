@@ -30,6 +30,11 @@ export const FOUNDERS = [{name: 'Brann', cls: 'knight', lv: 100, acumen: .74}, {
   {name: 'Odrin', cls: 'mage', lv: 97, acumen: .6}, {name: 'Sefa', cls: 'cleric', lv: 91, acumen: .7}];
 /* scars (round 3, 28 Oct): a hero who falls in a Deathmark battle is gravely wounded, never killed, and keeps a scar for
    good: a mark with an upside and a downside (st: stats added in a fight, like gear) */
+/* drilling at the towns' training yards (iq-m5-052, the user's point 2): each session a small lasting gain by calling,
+   up to DRILL.cap sessions (then nothing more): a knight and a cleric health and armour, a ranger aim (critical chance)
+   and damage, a mage power. h.drilled counts the sessions; drillStats(h) the gain */
+export const DRILL = {cap: 24, knight: {hp: .0015, armour: .0005}, ranger: {crit: .001, dmg: .001}, mage: {dmg: .002}, cleric: {hp: .0015, armour: .0005}};
+export const drillStats = h => { const n = Math.min(DRILL.cap, (h && h.drilled) || 0), k = DRILL[(h && h.cls) || 'knight'] || {}; return Object.fromEntries(Object.entries(k).map(([s, v]) => [s, Math.round(v*n*10000)/10000])); };
 export const SCARS = {
   scar_eye:     ['One-eyed', 'Lost an eye in the Deathmark: aims with care (+4% critical chance) but is open on the blind side (−3% armour).', {crit: .04, armour: -.03}],
   scar_jaw:     ['Iron-jawed', 'Took a blow that should have killed them: +6% health, but the old injury slows them (−5% speed).', {hp: .06, move: -.05}],
