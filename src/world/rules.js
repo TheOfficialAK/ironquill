@@ -197,7 +197,10 @@ export const SCALE = {
   fishslab: {h: [.5, .65]}, eeltrap: {h: [.25, .45]}, weir: {h: [.5, .7]}, curio_cabinet: {h: [1.2, 1.6]},
   // the places' own scenes (iq-m5-043): a pit prop a head over a man, a game pole as tall, the tilt barrier at the hip,
   // the stands' canopy well over a seated crowd, the heralds' board over the heads of the crowd, the headframe high over the pithead
-  pitprop: {h: [1.1, 1.5]}, gamepole: {h: [1.1, 1.5]}, tiltrail: {h: [.45, .7]}, stand: {h: [1.6, 2.2]}, heraldboard: {h: [1.8, 2.4]}, headframe: {h: [3, 4.2]}};
+  pitprop: {h: [1.1, 1.5]}, gamepole: {h: [1.1, 1.5]}, tiltrail: {h: [.45, .7]}, stand: {h: [1.6, 2.2]}, heraldboard: {h: [1.8, 2.4]}, headframe: {h: [3, 4.2]},
+  // the second batch (iq-m5-047): a cog's hull (its sterncastle well over a man; a little higher on the stocks), a rowing
+  // boat's gunwale and stem post up to a man's thigh, a charcoal clamp to the waist, a barrow a little over the waist
+  hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]}};
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */
 export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what: 'rule', got: null, want: null}]; const out = [];

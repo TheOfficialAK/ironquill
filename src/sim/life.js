@@ -57,6 +57,10 @@ import { SCENES } from './scene.js';
 import { resolveScene } from './run.js';
 import { rareFor } from './skills.js';
 import { fixVault } from './vault.js';
+import { pastime, pastimeCtx, PASTIMES } from './pastimes.js';
+import { noteDeed, luckK, knownAs, knownArrive } from './epithets.js';
+import { friendAt, friendCheck, friendOfWhom, friendName, FRIEND_TUNE } from './friends.js';
+import { weatherAt } from './realm.js';
 
 /* ------------------------------------------------------------------ the people */
 const FIRST = ['Ada', 'Aldo', 'Alys', 'Bram', 'Bertha', 'Cass', 'Cuthbert', 'Dov', 'Dagny', 'Edda', 'Elric', 'Finn', 'Fenna', 'Greta', 'Godric', 'Hal', 'Hesper', 'Ines', 'Ivo', 'Jory',
@@ -245,7 +249,7 @@ act('court', 'courting', 'tavern', [2, 3], 'night', {fun: 1, bond: .4}, [[1, {mo
 act('help', 'helping out', null, [2, 3], 'day', {fame: .5, faith: .5, bond: .3}, [[1, {regard: 2, rel: .15, mood: .06}, '{hero} helps {npc} the {role} {chore}.'], [.5, {regard: 2, rel: .15, gold: 1}, '{hero} helps {npc} {chore}, and is paid in coin and {food}.']], {trait: {loyal: .4, cheerful: .4, lazy: -.8}});
 act('mediate', 'settling a quarrel', 'market', [1, 2], 'day', {fame: .6}, [[1, {regard: 3, rel: .1}, '{hero} settles a quarrel between {npc} and {npc2} before it comes to knives.'], [.4, {regard: -1, rel: -.1}, '{hero} tries to settle a quarrel between {npc} and {npc2}; both turn on {hero} instead.', -1]]);
 act('children', 'telling stories to children', null, [1, 1], 'day', {fun: .6, fame: .4}, [[1, {mood: .1, regard: 1}, '{hero} tells the children of {district} how the guild cleared {site}. It grows in the telling.']], {trait: {cheerful: .8, grumpy: -.6}});
-act('song', 'singing with the bard', 'stage', [1, 2], 'night', {fun: 1.2}, [[1, {mood: .12, bondAll: .02}, '{hero} sings {song} with {npc} the {role}; the whole house joins the chorus.'], [.3, {mood: .1, renown: 1}, '{npc} makes a new verse about the guild for {song}.', 1]], {trait: {cheerful: .8}});
+act('song', 'singing with the bard', 'stage', [1, 2], 'night', {fun: 1.2}, [[1, {mood: .12, bondAll: .02}, '{hero} sings {song} with {npc} the {role}; the whole house joins the chorus.'], [.3, {mood: .1, renown: 1}, '{npc} makes a new verse about {known} for {song}.', 1]], {trait: {cheerful: .8}});
 act('play', 'at the players\' stage', 'stage', [2, 3], 'night', {fun: 1.4}, [[1, {mood: .1, gold: -.5}, '{hero} watches the players do "The Fall of the Ashgate". {npc} plays a very fat Oswin.']]);
 act('noble', 'calling at a manor', 'manor', [2, 3], 'day', {fame: 1, coin: .3}, [[1, {rep: 6, regard: 1}, '{hero} calls on {npc} the {role} of {house} at the manor, and talks of {topic} over wine.'], [.3, {rep: 12, quest: 1}, '{npc} of {house} has work for the guild.', 1], [.3, {rep: -3}, '{npc} keeps {hero} waiting an hour and then talks only of hunting.', -1]],
   {cond: c => c.P.services.includes('manor'), trait: {glory: .5, proud: .5, grumpy: -.5}, say: ['My lady.', 'My lord.', 'An honour, truly.', 'Fine wine, my lord.', 'The guild is at your service.', 'Most kind of you.']});
@@ -293,7 +297,7 @@ act('festival', 'at the festival', null, [2, 4], 'any', {fun: 2}, [[1, {mood: .2
 act('yarns', 'swapping yarns in the tale room', 'taleroom', [1, 2], 'night', {fun: 1.1, bond: .5}, [[1, {mood: .06, bondAll: .02}, '{hero} trades yarns in the Drowned Lantern\'s tale room with {npc}; the one about {site} gets bigger every time.'],
   [.4, {mood: .08, rel: .08}, '{npc} tells {hero} the tale of {song}, and swears every word of it is true.'], [.2, {mood: -.02}, '{hero} tells the tale of {site} to a room that has heard it twice already.', -1]],
   {say: ['And then, I swear...', 'Bigger than a cart, it was.', 'Let me tell it!', 'You had to be there.', 'No, the other dungeon.', 'This is a true story.']});
-act('talltales', 'telling a tale at the Drowned Lantern', 'taleroom', [3, 4], 'night', {fun: 2, fame: 1}, [[1, {mood: .14, bondAll: .03, renown: 1, tale: 1, curio: .3}, 'LUCKY! {hero} stands on the bench in the Drowned Lantern\'s tale room and tells {site} so well the house stands the round. Tomorrow the bard will sing it.', 1],
+act('talltales', 'telling a tale at the Drowned Lantern', 'taleroom', [3, 4], 'night', {fun: 2, fame: 1}, [[1, {mood: .14, bondAll: .03, renown: 1, tale: 1, curio: .3}, 'LUCKY! {hero} stands on the bench in the Drowned Lantern\'s tale room and tells {site} so well the house stands the round. Tomorrow the bard will sing of {known}.', 1],
   [.9, {mood: .08, bondAll: .02}, '{hero} tells the tale of {site} on the tale night at the Drowned Lantern; {npc} tells a better one, and buys {hero} a drink for the trying.'],
   [.45, {mood: -.06}, '{hero}\'s tale of {site} falls flat at the Drowned Lantern; the room jeers, kindly enough.', -1]],
   {feast: 'talltales', say: ['Quiet! Quiet, all of you!', 'It was a dark night...', 'Forty of them, at least!', 'Hear me out!', 'And THAT is how we got out.', 'Another round for the teller!']});
@@ -363,6 +367,57 @@ act('crowning', 'at the crowning of the King\'s Lists', 'tiltyard', [3, 4], 'day
 // every place: looking into a local legend (sim/legends.js), by a night out, a search, or a walk out into the country
 act('legend', 'looking into a local legend', null, [2, 3], 'any', {lore: 1.4, fun: .8, quest: 2}, [[1, {legend: 1}, '{legend}']],
   {ps: true, cond: c => !!c.legend && !c.sceneOn && !c.hurt && (c.legend.how === 'night' ? NIGHT(c.hr) && c.hr >= 21 : !NIGHT(c.hr)), say: ['Is it true, do you think?', 'Everyone in town swears by it.', 'Let us see for ourselves.', 'An old wives\' tale. Probably.']});
+// ---- the second batch (iq-m5-047, sim/pastimes.js): one more for every lasting place, for every village and every fair,
+// each in a building of its own; pt: what it comes to is worked out by sim/pastimes.js
+// Highmoor: court day in the Hall of Petitions, each week (a hero in good standing speaks; the rest watch)
+act('courtday', 'at court day in the Hall of Petitions', 'courthall', [3, 4], 'day', {fame: 1.4, faith: .4, lore: .4}, [[1, {pt: 1}, '{pt}']],
+  {feast: 'courtday', cond: c => c.step >= 1, say: ['Petitions to the Crown!', 'Hear the poor, my lords.', 'Justice, that is all they ask.', 'The herald is calling.', 'Stand straight. Speak plain.']});
+// Saltmere: a ship's launch at the shipwrights' yard, now and then
+act('launch', 'at a ship\'s launch', 'shipwrights', [3, 4], 'day', {fun: 1.6, fame: .7, bond: .4}, [[1, {pt: 1}, '{pt}']],
+  {feast: 'launch', say: ['Knock out the props!', 'There she goes!', 'Mind the ways!', 'Three cheers for the shipwrights!', 'What will they call her?']});
+// Cinderhold: the Anvil Trial in the Anvil Hall, each festival month
+act('anviltrial', 'at the Anvil Trial', 'anvilhall', [4, 5], 'day', {gear: 1.2, fame: 1, fun: .8}, [[1, {pt: 1}, '{pt}']],
+  {feast: 'anviltrial', say: ['Hear those hammers!', 'Strike true.', 'The judges are watching.', 'More heat!', 'That is good steel.']});
+// Hrimgard: the skald's saga, each visit after deeds
+act('saga', 'at the skald\'s saga-house', 'sagahouse', [2, 3], 'night', {fun: 1.2, bond: .8, fame: .7}, [[1, {pt: 1}, '{pt}']],
+  {cond: c => c.P.id === 'hrimgard' && c.pt.sagaOk, say: ['Sing it again!', 'Was it really that big?', 'Skoal!', 'Another verse!', 'He makes us sound like heroes.']});
+// Reedmarsh: the stilt races on its feast days
+act('stiltraces', 'racing on stilts', 'stiltloft', [2, 3], 'day', {fun: 1.8, fame: .4, bond: .3}, [[.2, {mood: .14, regard: 3, bondAll: .02, keep: 'pz_stilt'}, 'KEEPS THEIR FEET! {hero} races the stilt-folk of {place} across the channels and boardwalks and comes in first, to the town\'s astonishment.', 1],
+  [1, {mood: .08, regard: 2, bondAll: .02}, '{hero} totters across the boardwalks of {place} on borrowed stilts in the stilt races, and comes in dry, if not first.'],
+  [.8, {mood: -.02, regard: 2, bondAll: .03}, 'SPLASH! {hero} goes headlong into the channel in the stilt races at {place}; the whole town laughs, and so does the Company.', -1],
+  [.15, {wound: 2, regard: 1, mood: -.04}, '{hero} comes off the stilts badly in the races at {place} and turns an ankle on the boardwalk.', -1]],
+  {feast: 'stiltraces', cond: c => !c.hurt, trait: {cheerful: .6, strong: .3, cautious: -.6}, say: ['Whoa, whoa!', 'Do not look down.', 'Left, right, left.', 'It is further than it looks!', 'Help!']});
+// Greywater: the Grey regatta, each festival month
+act('regatta', 'rowing in the Grey regatta', 'boathouse', [3, 4], 'day', {fun: 1.6, fame: .8, bond: 1, train: .3}, [[1, {pt: 1}, '{pt}']],
+  {feast: 'regatta', cond: c => !c.hurt, say: ['Stroke! Stroke!', 'Pull together!', 'Mind the bargemen!', 'Faster!', 'Ship your oars!']});
+// Millbrook: the barrow watch, a turn a night
+act('barrowwatch', 'keeping the barrow watch', 'watchhut', [3, 4], 'night', {fame: .7, train: .5, lore: .6}, [[1, {pt: 1}, '{pt}']],
+  {cond: c => !c.hurt && (c.hr >= 21 || c.hr < 3) && c.pt.watchOk, cls: {knight: .5, ranger: .5}, trait: {vigilant: 1, brave: .5, lazy: -1}, say: ['Keep the lantern low.', 'Did you see that?', 'Only the wind.', 'Lights on the downs again.', 'Cold out here.']});
+// Thornby: an hour gentling a colt, each visit
+act('colt', 'gentling a colt', 'coltbarn', [1, 2], 'day', {fun: .8, train: .4}, [[1, {pt: 1}, '{pt}']],
+  {cond: c => !c.hurt && c.pt.coltOk, cls: {ranger: 1, knight: .6}, trait: {cheerful: .3, cautious: .2}, say: ['Easy, easy.', 'Good lad.', 'Whoa there.', 'Nobody is going to hurt you.', 'There. That is it.']});
+// Fenwick: following the wisps on still nights
+act('wisps', 'following the wisps', 'wisphouse', [3, 4], 'night', {lore: 1, fun: .6, fame: .4}, [[1, {pt: 1}, '{pt}']],
+  {cond: c => !c.hurt && c.still && (c.hr >= 21 || c.hr < 2) && c.pt.wispOk, cls: {ranger: 1.2}, trait: {curious: .8, superstitious: -.6}, say: ['There! Another light.', 'Stay on the tussocks.', 'Do not let it lead you in.', 'Where is the keeper?', 'Cold as the grave out here.']});
+// Ashby: minding the clamp, a turn a night
+act('clamp', 'minding the clamp', 'bothy', [5, 7], 'night', {coin: .9, train: .3}, [[1, {pt: 1}, '{pt}']],
+  {cond: c => !c.hurt && c.hr >= 20 && c.pt.clampOk, trait: {vigilant: .6, strong: .3, lazy: -1}, say: ['More turf!', 'It is breathing again.', 'Smell that? Good charcoal.', 'Watch the far side.', 'Long night.']});
+// Coldwater: bringing down the flock before a storm
+act('flock', 'bringing down the flock', 'fold', [2, 3], 'day', {fame: .6, fun: .5, train: .4}, [[1, {pt: 1}, '{pt}']],
+  {cond: c => !c.hurt && c.stormDue && c.pt.flockOk, cls: {ranger: .6}, say: ['Come on, come on!', 'Get by, dog!', 'One is missing.', 'The storm is close.', 'Down to the fold!']});
+// Gullhaven: the lifeboat, in a storm (those of the Company free row with the fishers)
+act('lifeboat', 'rowing out with the lifeboat', 'lifeboathouse', [3, 4], 'any', {fame: 1.5, faith: .5, bond: .4}, [[1, {pt: 1}, '{pt}']],
+  {group: 'free', cond: c => !c.hurt && c.storm && c.pt.lifeboatOk, say: ['Pull! Pull for your lives!', 'She is breaking up!', 'There! In the water!', 'Hold on to the boat!', 'Together now!']});
+// every village: its wake, on its own saint's day
+act('wake', 'at the village wake', 'churchhouse', [4, 6], 'day', {fun: 1.8, faith: 1, bond: .6}, [[1, {pt: 1}, '{pt}']],
+  {feast: 'wake', say: ['Heave!', 'To the saint!', 'Pass the ale.', 'They are pulling!', 'Hold the rope!']});
+// every fair: the prize ring, once a day for each hero
+act('prizering', 'in the prize ring', 'prizebooth', [1, 2], 'day', {fame: 1.2, coin: .8, fun: .6}, [[1, {pt: 1}, '{pt}']],
+  {cond: c => !c.hurt && c.pt.ringOk, cls: {knight: .6}, trait: {strong: 1.2, glory: .6, cautious: -.8}, say: ['Come on then, big man!', 'Three minutes. I can do three minutes.', 'Ow.', 'Again!', 'Is he made of stone?']});
+// every place: walking with a friend (sim/friends.js), once a stay
+act('friendwalk', 'walking with a friend', null, [1, 2], 'day', {bond: .8, fun: .8}, [[1, {mood: .08, rel: .06}, '{hero} walks the lanes of {place} with {npc}, an old friend now, and hears all the news.'],
+  [.35, {mood: .06, rel: .05, rumour: 1}, '{npc} tells {hero}, as a friend and in confidence: {rumour}'], [.2, {mood: .1, rel: .04, item: 'trinket'}, '{npc} presses {ware} on {hero} for the road, and will not hear a word against it.']],
+  {cond: c => !!c.friend && !c.friendDone, trait: {loyal: .6, cheerful: .4}, say: ['Good to see you!', 'How is the family?', 'You look well.', 'Same as ever.', 'I missed this place.']});
 export const ACTIVITIES = A;
 
 /* ------------------------------------------------------------------ the quests
@@ -388,6 +443,8 @@ const Q = {
 };
 // a local legend looked into (sim/legends.js): never offered like the others; begun when a legend heard of is looked into
 Q.legend = {name: 'A local legend', giver: () => false, need: () => false, make: () => [], reward: {}, line: () => ''};
+// a friend's favour (sim/friends.js, iq-m5-047): asked by a hero's friend in town, never offered like the others; one step
+Q.favour = {name: 'A Friend\'s Favour', giver: () => false, need: () => false, make: () => [], reward: {regard: 3, gold: 2, rel: .25}, line: () => ''};
 export const QUESTS = Q;
 
 /* ------------------------------------------------------------------ one hour of life */
@@ -406,7 +463,11 @@ function ctxFor(g, L, name, h, place, H){
   const depth = P.services.includes('forge') ? 2 : 1, temperable = SLOTS.some(s => { const it = h.gear && h.gear[s]; return it && (it.temper || 0) < Math.min(depth, maxTempers(g, it)) && Math.round(it.power*1.05) <= powerCap(h.lv || 1); });
   const rival = g.realm.rivals && g.realm.rivals.list && g.realm.rivals.list.filter(q => q.alive).length ? true : false;
   const qs = L.quests.filter(q => q.state === 'open'), step = q => q.steps[q.step];
-  return {P, place, cls: h.cls, mood: h.mood || 0, gold: g.gold, greedy: tr.includes('greedy'), hurt: injured(g, h), temperable, mate: mates.length ? mates : null, rival,
+  // the second batch (iq-m5-047): what its things need (sim/pastimes.js), the weather (a storm today or tomorrow, a still
+  // night), and the hero's own friend here (sim/friends.js)
+  const d1 = Math.floor(H/24) + 1, wx = weatherAt(g, d1), wx2 = weatherAt(g, d1 + 1), stormy = W => W.k === 'storm' || (W.k === 'rain' && W.sev >= 3);
+  const more = {pt: pastimeCtx(g, L, name, place, H), storm: stormy(wx), stormDue: stormy(wx) || stormy(wx2), still: wx.k === 'clear' || wx.k === 'cloud' || wx.k === 'fog', friend: friendAt(L, name, place), friendDone: !!(L.fwalk && L.fwalk[name] === L.since)};
+  return {...more, P, place, cls: h.cls, mood: h.mood || 0, gold: g.gold, greedy: tr.includes('greedy'), hurt: injured(g, h), temperable, mate: mates.length ? mates : null, rival,
     regard: rec.regard, step: stepOf(rec.regard), fest: rec.fest >= H, event: rec.event && rec.event.until > H ? rec.event.k : null, hr: H % 24,
     feast: (f => f ? f.k : null)(feastAt(g.realm.seed, place, H)), sceneOn: sceneBusy(g, L, H), listsOk: listsOk(g, L, name, place, H), legend: legendHere(g, L, place), readThisFair: !!(L.read && L.read[place + ':' + name]), cult: (g.realm.cult && g.realm.cult.threat) || 0, draughts: FT.draughts || 0, recruitRoom: (g.recruits || []).length < 6,
     questHere: qs.some(q => step(q) && step(q).k === 'talk' && personById(step(q).npc) && step(q).npc.startsWith(place + ':')), searchHere: qs.some(q => step(q) && step(q).k === 'search' && step(q).place === place)};
@@ -483,7 +544,12 @@ const CHORE = ['mend a fence', 'carry water up from the well', 'patch a roof', '
 const FEST = ['the Lantern Night', 'a saint\'s day fair', 'the Harvest Home', 'a wedding feast', 'the Founders\' Day', 'a midsummer bonfire'];
 
 /* the signatures played as set pieces when the Company goes to them (the feasts are told by the events director) */
-const SIG_PIECE = {seam: P => `The shift bell rings at the pithead of ${P.name}: the Company goes down the deep seam.`, lists: P => `The heralds cry a bout of the King's Lists in the tiltyard of ${P.name}.`, nightmarket: P => `The night fish market opens under its lanterns in ${P.name}.`, notables: P => `Someone worth meeting has come in off the coach to the parlour at ${P.name}.`, fortune: P => `The fortune-teller lights her lamp at ${P.name}.`};
+const SIG_PIECE = {seam: P => `The shift bell rings at the pithead of ${P.name}: the Company goes down the deep seam.`, lists: P => `The heralds cry a bout of the King's Lists in the tiltyard of ${P.name}.`, nightmarket: P => `The night fish market opens under its lanterns in ${P.name}.`, notables: P => `Someone worth meeting has come in off the coach to the parlour at ${P.name}.`, fortune: P => `The fortune-teller lights her lamp at ${P.name}.`,
+  // the second batch (iq-m5-047): its own things that are not feasts (the feasts are told by the events director)
+  saga: P => `The skald of ${P.name} tunes his harp in the saga-house: there are new verses to make for the guild.`, barrowwatch: P => `A lantern goes up on the barrow watch behind the mill at ${P.name}.`,
+  colt: P => `A wild colt off the moors is led into the round pen by the colt barn at ${P.name}.`, wisps: P => `Lights are moving out on the fen beyond ${P.name}, and the causeway-keeper takes down her lamp.`,
+  clamp: P => `The burners of ${P.name} settle down for the night by their smoking clamps.`, flock: P => `A storm is coming to ${P.name}: the herders whistle the goats down off the high pastures.`,
+  lifeboat: P => `A ship is on the rocks off ${P.name} in the storm: the lifeboat is launched from its house on the shingle.`, prizering: P => `The fair's strongman calls for challengers at the prize ring of ${P.name}.`};
 /* how likely each of a place's own things turns up a curio (sim/curios.js); the rest of a place's own, a little */
 const CURIO_P = {nightmarket: .1, weirs: .05, yarns: .04, quay: .05, mill: .06, coaching: .07, reedcut: .08, charcoal: .08, passwatch: .07, nets: .08, slaghills: .08, furs: .07,
   docks: .05, boat: .05, smugglers: .08, tattoo: .04, fishing: .04, masterwork: .06, mine: .07, jeweller: .05, longhouse: .07, hunt: .05, feast: .1, tourney: .1, arena: .04, duel: .05, noble: .04, gardens: .04, play: .05, song: .05, wager: .04, fortune: .25};
@@ -525,17 +591,19 @@ function fortuneRead(g, L, place, name, H, r){
 function finish(g, L, name, a, H){
   const h = g.heroes[name]; if (!h) return;
   const place = a.place, P = placeById(place), r = rng(hashSeed('lifeout', g.realm.seed, H, name, a.id)), tpl = A.find(x => x.id === a.id); if (!tpl) return;
-  const [w, fx0, text0, luck] = r.weighted(tpl.out.map(o => [o, o[0]])), U = Math.max(2, Math.round(25*priceScale(g))), npc = personById(a.npc), T = g.realm.trip;
+  const lk = luckK(h, place), [w, fx0, text0, luck] = r.weighted(tpl.out.map(o => [o, o[0]*(o[3] > 0 ? lk : 1)])), U = Math.max(2, Math.round(25*priceScale(g))), npc = personById(a.npc), T = g.realm.trip;      // known by name here: a lucky turn a touch likelier (sim/epithets.js)
   let fx = fx0, text = text0; const rec0 = placeRec(L, place), step = stepOf(rec0.regard), top = step >= 4;
   // standing pays (iq-m5-042): prices a step lower, a free bed among Friends, the place's own best reward at the top
   if (fx.gold < 0){ fx = Object.assign({}, fx, {gold: fx.gold*STEP_PRICE[step]});
     if ((a.id === 'sleep' && step >= 2) || (top && (place === 'highmoor' ? /^(sleep|meal|bath|spa)$/.test(a.id) : P.kind !== 'capital' && /^(sleep|meal)$/.test(a.id)))) fx.gold = 0; }
   if (top && place === 'reedmarsh' && a.id === 'eelrun' && fx.gold > 0) fx = Object.assign({}, fx, {gold: fx.gold*2});
+  // a friend in town (sim/friends.js): a bed and a meal for nothing, first pick at the market (a tenth off)
+  { const fr = friendAt(L, name, place); if (fr && fx.gold < 0){ if (/^(sleep|meal)$/.test(a.id)) fx = Object.assign({}, fx, {gold: 0}); else if (/^(marketday|stroll|gift|market|physic|furs|nightmarket)$/.test(a.id)) fx = Object.assign({}, fx, {gold: fx.gold*FRIEND_TUNE.price}); } }
   const mates = ((T && T.party) || []).filter(n => n !== name && g.heroes[n]), mate = mates.length ? pick(r, mates) : 'a stranger';
   const v = {hero: name, place: P.name, npc: npc ? npc.name : 'a stranger', role: npc ? npc.role : 'local', npc2: personById(pick(r, population(place)).id).name, mate,
     inn: r.pick(['inn', 'common room']), tavern: r.pick(['tavern', 'taproom', 'alehouse']), district: districtName(pick(r, P.districts)), folk: pick(r, FOLK[P.kind] || FOLK.town),
     site: siteNear(g, place, r).name, sight: pick(r, SIGHTS[P.kind] || SIGHTS.town), chore: pick(r, CHORE), fest: placeRec(L, place).festName || pick(r, FEST),
-    house: HOUSES[houseFor(h)].name, rival: ((g.realm.rivals && g.realm.rivals.list.filter(q => q.alive)) || []).map(q => q.name)[0] || 'a rival guild', cls: pick(r, ['knight', 'ranger', 'mage', 'cleric'])};
+    house: HOUSES[houseFor(h)].name, rival: ((g.realm.rivals && g.realm.rivals.list.filter(q => q.alive)) || []).map(q => q.name)[0] || 'a rival guild', cls: pick(r, ['knight', 'ranger', 'mage', 'cleric']), known: knownAs(h, name, place)};
   const done = [];
   // the signatures' own outcomes: who is in the parlour tonight, a palm read, a tale that wins the room
   let luck2 = luck;
@@ -551,6 +619,12 @@ function finish(g, L, name, a, H){
     text = !C ? '{hero} watches the crowning of the King\'s Lists in the tiltyard of {place}.' : ours.length ? `{hero} watches ${ours[0].name} crowned in ${ours[0].place === 1 ? 'first place, Champion of the Lists' : ours[0].place === 2 ? 'second place' : 'third place'} before the crowd at {place}; the guild's colours fly over the tiltyard.`
       : `{hero} watches the crowning of the King's Lists at {place}: ${C.top.map(e => e.name).join(', ')}. Next month, the Company says.`;
     if (ours.length) fx = Object.assign({}, fx, {mood: .16, bondAll: .03}); luck2 = ours.length ? 1 : 0; }
+  // the second batch (iq-m5-047, sim/pastimes.js): court day, a launch, the Anvil Trial, the saga, the regatta, the barrow
+  // watch, a colt, the wisps, the clamp, the flock, the lifeboat, a wake, the prize ring
+  if (fx.pt){ const X = {P, U, step, top, party: ((T && T.party) || []).filter(n => g.heroes[n]), population, placeRec: id => placeRec(L, id), offerKind: kind => offerKind(g, L, place, kind, H, r),
+      spend: c => { spend(g, c, 'purchases'); L.tally.gold -= c; }, feed: (t, good) => feed(g, t, good ? {good: true} : {})};
+    const R1 = pastime(g, L, a.id, name, place, H, r, X); if (R1){ fx = Object.assign({}, R1.fx); text = R1.text; luck2 = R1.luck; done.push(...(R1.done || [])); } else { fx = {mood: .02}; text = '{hero} spends a while about {place}.'; } }
+  if (fx.keep){ const c = findCurioId(g, fx.keep, place, name, `Won by ${name} ${tpl.title} in ${P.name}`); if (c) done.push(`${c.name.replace(/^./, m => m.toUpperCase())} goes in the Company's pack for the cabinet.`); }
   // effects
   if (fx.mood) h.mood = clamp((h.mood || 0) + fx.mood, -1, 1);
   if (fx.xp){ const xp = Math.round(xpNeed(h.lv || 1) * fx.xp); const up = gainXp(h, name, xp); L.tally.xp += xp; if (up) done.push(`${name} reaches level ${h.lv}!`); }
@@ -561,7 +635,8 @@ function finish(g, L, name, a, H){
   if (fx.regard) addRegard(placeRec(L, place), fx.regard);
   if (fx.bond && mate !== 'a stranger'){ const k = pairKey(name, mate); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bond, -1, 1); }
   if (fx.bondAll) for (const m of mates){ const k = pairKey(name, m); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bondAll, -1, 1); }
-  if (fx.rel && npc){ const N0 = npcRec(L, npc.id); N0.rel[name] = clamp((N0.rel[name] || 0) + fx.rel, -1, 1); N0.met = N0.met || H; N0.last = H; }
+  if (fx.rel && npc){ const N0 = npcRec(L, npc.id); N0.rel[name] = clamp((N0.rel[name] || 0) + fx.rel, -1, 1); N0.met = N0.met || H; N0.last = H;
+    const fl = friendCheck(g, L, name, place, npc, N0.rel[name], placeRec(L, place).friend, (t, good) => feed(g, t, good ? {good: true} : {})); if (fl) done.push(fl); }      // a friend made, or lost (sim/friends.js)
   else if (npc){ const N0 = npcRec(L, npc.id); N0.met = N0.met || H; N0.last = H; N0.rel[name] = N0.rel[name] || 0; }
   if (fx.heal && h.injuredUntil && h.injuredUntil > g.clock) h.injuredUntil = Math.max(g.clock, h.injuredUntil - fx.heal*HOUR);
   if (fx.wound) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + fx.wound*HOUR);
@@ -589,6 +664,8 @@ function finish(g, L, name, a, H){
       if (c){ done.push(`${The(c.name)} goes in the Company's pack for the cabinet.`); L.tally.curios = (L.tally.curios || 0) + 1; } } }
   if (fx.dolly && top && P.kind === 'village') for (const [n2, h2] of Object.entries(g.heroes)) if (!((T && T.party) || []).includes(n2)) h2.mood = clamp((h2.mood || 0) + .05, -1, 1);      // the head of the harvest table
   if (a.feast){ const R = g.realm, F = R.feasts || (R.feasts = {}); F[a.feast + ':' + place] = Math.floor(H/24); }
+  // known by name (sim/epithets.js): a thing of the place's own done well counts towards a local name there
+  if (ownOf(P).includes(a.id)){ const e = noteDeed(g, L, name, place, a.id, luck2 || 0, step, (t, good) => feed(g, t, good ? {good: true} : {})); if (e) done.push(`${P.name} calls ${name} ${e.form} now.`); }
   if (DBG){ DBG[a.id] = DBG[a.id] || {n: 0, gold: 0}; DBG[a.id].n++; DBG[a.id].gold += (fx.gold ? Math.round(fx.gold * U * (fx.gold < 0 ? placeRec(L, place).price : 1)) : 0) + (g.gold - g0); }
   const line = story(g, L, text, v, r);
   log(L, H, place, line + (done.filter(Boolean).length ? ' ' + done.filter(Boolean).join(' ') : ''), luck2, tpl.at, name);
@@ -707,6 +784,9 @@ function worldDay(g, L, H){
       if (fx.price) rec.price = clamp(rec.price + fx.price, .85, 1.25);
       if (fx.regard && (L.npcs[a.id] || r() < .5)) addRegard(rec, fx.regard);
       let text = say(a, b);
+      // a hero's friend (sim/friends.js) names a child after them, and sends word (births reach the feed only this way)
+      if (kind === 'birth'){ const hn = [...friendOfWhom(L, a.id), ...friendOfWhom(L, b.id)].find(n => g.heroes[n]);
+        if (hn){ text = `${a.name} and ${b.name} have a child, and name it after ${hn}.`; g.heroes[hn].mood = clamp((g.heroes[hn].mood || 0) + FRIEND_TUNE.child, -1, 1); feed(g, `Word from ${P.name}: ${text}`, {good: true}); } }
       if (fx.fest){ rec.fest = H + 24; rec.festName = kind === 'wed' ? `the wedding of ${a.name.split(' ')[0]} and ${b.name.split(' ')[0]}` : pick(r, FEST); if (!text) text = `${P.name} holds ${rec.festName}.`; }
       L.news.push({day, place: id, text, kind}); if (L.news.length > 40) L.news.shift();
       // only what touches the guild reaches the realm feed
@@ -751,12 +831,17 @@ export function lifeHour(g){
       if (!sc){ a = A.find(x => x.id === 'stroll'); names = [name]; }
       else { sc.act = a.id; L.scene = sc; if (a.id === 'lists') L.listsStay = L.since;
         for (const n of names) if (n !== name){ const c2 = L.acts[n]; if (c2 && c2.id) finish(g, L, n, c2, H); } } }
+    // a thing done together that is not a scene (the lifeboat, iq-m5-047): those of the Company free this hour go with them
+    else if (a.group){ const fit = n => g.heroes[n] && !injured(g, g.heroes[n]);
+      names = [name, ...party.filter(n => n !== name && fit(n) && (a.group === 'all' || !L.acts[n] || H >= L.acts[n].until) && !(L.acts[n] && (A.find(x => x.id === L.acts[n].id) || {}).ps && H < L.acts[n].until))].slice(0, 4);
+      for (const n of names) if (n !== name){ const c2 = L.acts[n]; if (c2 && c2.id) finish(g, L, n, c2, H); } }
+    if (a.id === 'friendwalk') (L.fwalk || (L.fwalk = {}))[name] = L.since;
     if (PLACE_TUNE.on && ownOf(placeById(place)).includes(a.id) && L.ownBlock) L.ownBlock.done = true;
     // a signature played as a set piece in the town (view/townstage.js) when the Company first goes to it that day
     if (SIG_PIECE[a.id] && placeById(place)){ const day = Math.floor((H + 6)/24), N0 = L.sigNote || (L.sigNote = {}), k = place + ':' + a.id;
       if (N0[k] !== day){ N0[k] = day; noteHappen(g, L, {at: 'sig', ev: a.id, place, P: placeById(place), H, text: SIG_PIECE[a.id](placeById(place))}); } }
     const at = a.at, staff = at ? worksAt(place, at).filter(p => !a.who || a.who.test(p.role)) : null, pop = population(place);
-    const npc = staff && staff.length ? (r() < .6 ? staff[0] : pick(r, staff)) : pick(r, pop);
+    const npc0 = staff && staff.length ? (r() < .6 ? staff[0] : pick(r, staff)) : pick(r, pop), fr = a.id === 'friendwalk' ? friendAt(L, name, place) : null, npc = (fr && personById(fr.id)) || npc0;      // a walk with a friend is with that friend
     const dur = Math.max(r.int(a.h[0], a.h[1]), sc ? Math.ceil((sc.time + 4)/HOUR) : 0), say = a.say ? story(g, L, pick(r, a.say), {site: siteNear(g, place, r).name, sight: pick(r, SIGHTS[placeById(place).kind] || SIGHTS.town)}, r) : null;
     const recent = ((cur && cur.recent) || []).concat(a.id).slice(-3);
     L.acts[name] = {id: a.id, title: a.title, service: at, npc: npc ? npc.id : null, say, until: H + dur, from: H, place, recent};
@@ -781,6 +866,22 @@ function beginStay(g, L, place, H){
   if (P) for (const q of legendsOf(P, g.realm.seed)){ const rec = legendRec(L, q.id);
     if (!rec && r() < .45 + .1*step){ hearLegend(g, L, q, place, H); log(L, H, place, `At the inn they tell the Company a legend of ${P.name}: ${q.rumour}.`, 0); }
     if (legendRec(L, q.id) && ['heard', 'looking'].includes(legendRec(L, q.id).state)) takeUpLegend(g, L, q, place, H, r); }
+  // the second batch (iq-m5-047): each hero's friend here comes to the inn (sim/friends.js), and now and then asks a
+  // favour; the townsfolk greet those known here by their local name (sim/epithets.js)
+  const T0 = g.realm.trip, here = ((T0 && T0.party) || []).filter(n => g.heroes[n]); let asked = false;
+  for (const n of here){ const f = friendAt(L, n, place), p = f && personById(f.id); if (!p) continue; const N0 = npcRec(L, f.id); N0.rel[n] = clamp((N0.rel[n] || 0) + .02, -1, 1); N0.last = H;
+    g.heroes[n].mood = clamp((g.heroes[n].mood || 0) + .03, -1, 1); log(L, H, place, `${friendName(f)} comes to the inn to see ${n}${f.hurt ? ', mended now after the Cult\'s raid' : ''}.`, 0); delete f.hurt;
+    if (!asked && r() < FRIEND_TUNE.favour) asked = !!offerFavour(g, L, place, p, n, H, r); }
+  const known = knownArrive(g, here, place); if (known.length) log(L, H, place, `The townsfolk of ${pn(place)} greet ${known.join(' and ')} by name.`, 0);
+}
+/* a friend's favour (sim/friends.js): one step, a search here or a word carried to another town */
+function offerFavour(g, L, place, p, hero, H, r){
+  const open = L.quests.filter(q => q.state === 'open'); if (open.length >= 4 || open.some(q => q.kind === 'favour')) return null;
+  const c = questCtx(g, L, place, p.id, r), search = r() < .5, steps = search ? [{k: 'search', place}] : [{k: 'visit', place: c.other(r)}];
+  const text = search ? `${p.name} has lost something dear somewhere in ${pn(place)}, and asks ${hero} to help look for it.` : `${p.name} asks ${hero} to carry word to family in ${pn(steps[0].place)}.`;
+  const Qn = {id: L.qn++, kind: 'favour', name: 'A Friend\'s Favour', giver: p.id, place, steps, step: 0, state: 'open', start: H, until: H + 24*20, text};
+  L.quests.push(Qn); while (L.quests.length > 30){ const k = L.quests.findIndex(x => x.state !== 'open'); L.quests.splice(k < 0 ? 0 : k, 1); }
+  log(L, H, place, `${p.name} asks ${hero} a favour, as a friend: ${text}`, 0); return Qn;
 }
 /* the guild's named friend in a place (Freemen of the town): the head of one of its services, the same one each time */
 function friendOf(g, L, place){ const rec = placeRec(L, place); if (rec.friend && personById(rec.friend)) return personById(rec.friend);

@@ -170,7 +170,7 @@ export function stewardFeast(g, from){
   if (from && from !== 'hall' && placeById(from)){ const q = feastAt(R.seed, from, H) || feastsAhead(R.seed, H, FEAST_TUNE.wait).find(f => f.place === from);
     if (q && H < q.end - 1) return {q, here: true, hours: 0, why: `stays in ${placeById(from).name} for ${q.name}${q.start > H ? ', which starts soon' : ''} (${feastFor(q)})`}; }
   if (R.feastSteer != null && day - R.feastSteer < FEAST_TUNE.steer) return null;      // a feast now and then, not every week
-  for (const q of feastsAhead(R.seed, H, FEAST_TUNE.ahead)){ if (q.place === from) continue; if (seen[q.k + ':' + q.place] != null && day - seen[q.k + ':' + q.place] < FEAST_TUNE.again) continue;
+  for (const q of feastsAhead(R.seed, H, FEAST_TUNE.ahead)){ if (q.place === from || FEASTS[q.k].steer === false) continue;      // (a town's own round, steer: false, is stayed for, never gone to) if (seen[q.k + ':' + q.place] != null && day - seen[q.k + ':' + q.place] < FEAST_TUNE.again) continue;
     const hrs = legHours(g, pathBetween(from || 'hall', q.place, g)); if (hrs > FEAST_TUNE.reach) continue;
     if (H + hrs + 1 > q.end - 2) continue;      // too late to see it
     return {q, here: false, hours: hrs, why: `for ${q.name} (${feastFor(q)})`}; }

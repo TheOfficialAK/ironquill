@@ -7,7 +7,8 @@
    hero, place}), which the pack unpacks at the hall onto the archive's cabinet (g.cabinet). Nothing here rolls dice but
    the life engine's own stream, passed in.
    Seeded and deterministic: the finds draw only from the stream the life engine passes in. */
-import { placeById, REGIONS } from './world.js';
+import { placeById, REGIONS, PLACES } from './world.js';
+import { PRIZES, saintOf } from './places.js';
 import { dayNo } from './realm.js';
 import { packGear, companyAway } from './pack.js';
 import { KEEPSAKES } from './legends.js';
@@ -78,11 +79,16 @@ const C = [
   ['wd_chart', 'A palmist\'s chart', 'wanderers', 'fair', ['fortune'], 'card', ['#f2e2b8', '#8a4a3a'], 'A hand with every line named in red ink: the heart, the head, the road.'],
   ['wd_torch', 'A fire-eater\'s torch stub', 'wanderers', 'fair', ['play', 'song'], 'torch', ['#8a643c', '#ffa030'], 'Charred, and still smelling of lamp oil.'],
   ['wd_ribbon', 'A tumbler\'s ribbon', 'wanderers', 'fair', ['play', 'song', 'wager'], 'favour', ['#3a8a5a', '#f2d266'], 'Green and gold, from the acrobats who threw them to the crowd.'],
-  ['wd_buckle', 'A prize-ring belt buckle', 'wanderers', 'fair', ['arena', 'duel', 'wager'], 'coin', ['#d8a83a', '#7a2a2a'], 'Won off the fair\'s strongman, who wanted it back.'],
+  ['wd_buckle', 'A prize-ring belt buckle', 'wanderers', 'fair', ['arena', 'duel', 'wager', 'prizering'], 'coin', ['#d8a83a', '#7a2a2a'], 'Won off the fair\'s strongman, who wanted it back.'],
   ['wd_bell', 'A dancing bear\'s bell', 'wanderers', 'fair', ['play', 'song', 'fortune'], 'bell', ['#d8a83a', '#6a3a2a'], 'A brass bell on a frayed collar; the bear has a bigger one now.'],
   ['wd_poster', 'A circus bill', 'wanderers', 'fair', ['play', 'song'], 'card', ['#f2d266', '#d8483c'], 'THE GREATEST SHOW IN FIVE REGIONS, it says, in letters a hand high.']];
 // the keepsakes of the local legends that turn out true (iq-m5-043, sim/legends.js): the legends' own shelf, open-ended
 C.push(...KEEPSAKES);
+// the second batch's prizes and keepsakes (iq-m5-047, sim/pastimes.js): a shelf of their own, and a pilgrim's badge of
+// each lasting village's saint, given at its wake
+C.push(...PRIZES);
+for (const P of PLACES.filter(q => q.kind === 'village' && !q.dyn)) C.push([`pz_badge_${P.id}`, `${saintOf(P)}'s badge`, 'prizes', `village:${P.id}`, ['wake'], 'badge', ['#e0e4ec', ['#3a6ab8', '#b83a3a', '#2e7a4e', '#6a3a8a', '#c8962e', '#3a8a8a'][P.id.length % 6]],
+  `A pilgrim's badge of ${saintOf(P)}, ${P.name}'s own saint, given at its wake to those who walked in the procession.`]);
 export const CURIOS = Object.fromEntries(C.map(([id, name, set, where, src, shape, cols, what]) => [id, {id, name, set, where, src, shape, cols, what}]));
 /* the sets: one for each region, and the wanderers'; a full set's boon, small and capped */
 export const SETS = {
@@ -93,7 +99,9 @@ export const SETS = {
   frostspine: {name: 'The Frostspine set', region: 'frostspine', boon: {gold: .02, renown: .02}},
   wanderers: {name: 'The wanderers\' set', region: null, boon: {gold: .01, renown: 0}},
   // the legends' keepsakes: a shelf, never a set to complete (how many legends there are stays unknown)
-  legends: {name: 'Keepsakes of the legends', region: null, boon: {gold: 0, renown: 0}, open: true}};
+  legends: {name: 'Keepsakes of the legends', region: null, boon: {gold: 0, renown: 0}, open: true, blurb: 'Keepsakes of the local legends that turned out true.'},
+  // the second batch's prizes (iq-m5-047): a shelf, never a set to complete
+  prizes: {name: 'Prizes of the places', region: null, boon: {gold: 0, renown: 0}, open: true, blurb: 'Prizes and keepsakes the places gave the Company: won, saved, earned or given.'}};
 export const BOON_CAP = .05;
 export const setOf = k => Object.values(CURIOS).filter(c => c.set === k);
 const REGION_NAME = k => (REGIONS[k] || {name: 'the realm'}).name;
@@ -108,7 +116,7 @@ export const owned = (g, id) => shelf(g).some(q => q.id === id) || carried(g).so
 /* does a curio belong to a place: its own place, a village's own, a fair, or anywhere in its set's region */
 function fits(c, P){ if (!P) return false; if (c.where === '*') return P.region === c.set; if (c.where === 'fair') return P.kind === 'fair'; if (c.where.startsWith('village:')) return P.id === c.where.slice(8); return P.id === c.where; }
 /* the curios still to be found here by an activity */
-export const findable = (g, placeId, act) => { const P = placeById(placeId); return Object.values(CURIOS).filter(c => fits(c, P) && (!act || c.src.includes(act)) && !owned(g, c.id)); };
+export const findable = (g, placeId, act) => { const P = placeById(placeId); return Object.values(CURIOS).filter(c => !SETS[c.set].open && fits(c, P) && (!act || c.src.includes(act)) && !owned(g, c.id)); };      // (the open shelves' keepsakes and prizes are given, never found by chance)
 /* a find: into the Company's pack (sim/pack.js), with where it came from; returns the curio or null. r: the life
    engine's stream (the only dice here) */
 export function findCurio(g, placeId, act, r, hero, how){

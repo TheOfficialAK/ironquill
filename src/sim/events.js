@@ -26,7 +26,7 @@ import { sceneSpec, TEXT_ONLY } from './scene.js';
 import { arcRoad, arcRoadDone } from './arcs.js';
 import { traitsOf } from './people.js';
 import { noteHappen } from './happen.js';
-import { onRiver, feastsAhead, addRegard } from './places.js';
+import { onRiver, feastsAhead, addRegard, saintOf } from './places.js';
 import { move, spend } from './ledger.js';
 import { robPack } from './pack.js';
 import { roadSafe, ROAD_TUNE } from './roads.js';      // the guild's waystations (Treasury II, W4)
@@ -217,7 +217,7 @@ TE('fever', .7, 'a fever', P => P.services.includes('temple'), c => `A fever goe
 TE('procession', 1, 'a noble procession', P => P.services.includes('manor') || P.services.includes('castle'), c => `${c.houseName} rides through ${c.P.name} in procession.`);
 TE('preacher', 1.2, 'a Cult preacher', (P, g) => CULT(g) >= 30, c => `A Cult preacher draws a crowd in ${c.d} of ${c.P.name}.`, {bad: true});
 TE('flood', .8, 'a flood', (P, g) => P.districts.some(d => /river|dock|harbour|quay|stilt|wharf/.test(d)) && /rain|downpour|storm/.test(weatherAt(g).k), c => `The river breaks its banks in ${c.d} of ${c.P.name}; cellars fill and boats row down the lanes.`, {price: .03, bad: true});
-TE('saintsday', 1, "a saint's day", P => P.services.includes('temple') || P.services.includes('chapel'), c => `${c.P.name} keeps Saint Orra's day: bells, bread at the temple door, candles in every window.`);
+TE('saintsday', 1, "a saint's day", P => P.services.includes('temple') || P.services.includes('chapel'), c => `${c.P.name} keeps ${saintOf(c.P)}'s day: bells, bread at the temple door, candles in every window.`);
 TE('execution', .4, 'a hanging', P => P.services.includes('castle') || P.kind === 'capital', c => `A cutthroat hangs in ${c.d} of ${c.P.name}; half the town turns out to watch.`, {bad: true});
 TE('horsefair', .8, 'a horse fair', P => P.services.includes('stables'), c => `Horse dealers from three regions crowd ${c.d} of ${c.P.name} for the horse fair.`, {price: -.02});
 TE('rats', .5, 'rats in the grain', P => P.services.includes('market') || P.services.includes('bakery'), c => `Rats have got into the granaries of ${c.P.name}; bread is dear and the cats are fat.`, {price: .03, bad: true});
@@ -389,11 +389,18 @@ export function townEvent(g, L, id, P, rec, H, day, K){
    The Eel Run, Harvest Home and the tale night come round by themselves (sim/places.js FEASTS; no calendar until M6's
    seasons, the user, 30 Oct). The director tells each as it starts: the town's news, the feed when the Company is there,
    and a set piece in the town (sim/happen.js 'sig:'). */
-const FEAST_LINE = {eelrun: P => `The eels run at the dark of the moon: all ${P.name} is out on the weirs with nets and lanterns.`,
+export const FEAST_LINE = {eelrun: P => `The eels run at the dark of the moon: all ${P.name} is out on the weirs with nets and lanterns.`,
   harvest: P => `${P.name} keeps its Harvest Home: the last sheaf is cut, and there is supper in the harvest barn.`,
   talltales: P => `It is tale night at the Drowned Lantern in ${P.name}: the tale room is packed to the rafters.`,
   longhunt: P => `Horns at dawn in ${P.name}: the jarl rides out on the Long Hunt into the Frostspine, and the hold's hunters with him.`,
-  crowning: P => `The heralds of ${P.name} cry the crowning of the King's Lists: the top three of the board are crowned in the tiltyard this afternoon.`};
+  crowning: P => `The heralds of ${P.name} cry the crowning of the King's Lists: the top three of the board are crowned in the tiltyard this afternoon.`,
+  // the second batch (iq-m5-047, sim/pastimes.js)
+  courtday: P => `It is court day in ${P.name}: the Hall of Petitions opens, and the poor of the realm queue at its doors.`,
+  launch: P => `The shipwrights of ${P.name} launch a new ship today: the whole port is down at the yard to see her go in.`,
+  anviltrial: P => `The forgemasters of ${P.name} open the Anvil Trial: smiths from across the realm strike before the judges in the Anvil Hall.`,
+  stiltraces: P => `It is a feast day in ${P.name}, and the stilt races are on across the channels and boardwalks.`,
+  regatta: P => `The Grey regatta is on at ${P.name}: coracles and barges race on the river, and the banks are lined with people.`,
+  wake: P => `${P.name} keeps ${saintOf(P)}'s day as its wake: a procession to the shrine, a fair on the green and a tug of war.`};
 export function feastHour(g, L, H, K){
   if (L.feastH === H) return; L.feastH = H;
   for (const q of feastsAhead(g.realm.seed, H, 1)){ if (q.start !== H) continue; const P = placeById(q.place); if (!P) continue;

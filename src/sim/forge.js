@@ -47,7 +47,8 @@ export const MASTERS = {
   ysolde:  {name: 'Ysolde Glint', craft: 'gemcutter', what: 'Fuses two gems instead of three, sockets cost half and any piece takes one socket more.', slots: []},
   odo:     {name: 'Thane Odo Ashmark', craft: 'runesmith', what: 'Reforges pick the best of three rolls, at the item\'s full tier; new jewellery comes out a grade finer.', slots: ['amulet', 'ring', 'ring2', 'trinket']}
 };
-const MEET = {town: m => `${MASTERS[m].name}, a legendary ${MASTERS[m].craft}, has taken a room at the Drowned Lantern in Greywater. They would work the guild's forge for a week, for a price.`,
+const MEET = {trial: (m, place) => `${MASTERS[m].name}, a legendary ${MASTERS[m].craft} who judged the Anvil Trial at ${place || 'Cinderhold'}, liked the guild's piece. They would come and work the guild's forge for a week, for a price.`,
+  town: m =>`${MASTERS[m].name}, a legendary ${MASTERS[m].craft}, has taken a room at the Drowned Lantern in Greywater. They would work the guild's forge for a week, for a price.`,
   inn: (m, place) => `In the parlour of the inn at ${place || 'Millbrook'}, the Company meets ${MASTERS[m].name}, a legendary ${MASTERS[m].craft}, off the Highmoor coach. They would come and work the guild's forge for a week, for a price.`,
   road: (m, site) => `On the road to ${site}, the Company shares a fire with ${MASTERS[m].name}, a legendary ${MASTERS[m].craft}. They would come and work the guild's forge for a week, for a price.`};
 

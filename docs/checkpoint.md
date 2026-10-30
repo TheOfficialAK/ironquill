@@ -1,4 +1,4 @@
-# Checkpoint: pending and planned work (31 Oct 2026)
+# Checkpoint: pending and planned work (31 Oct 2026, after iq-m5-047)
 
 The single list to resume from. `CLAUDE.md` holds the standing rules and the code map; this file holds what is in flight and what comes next, in order. Update it whenever something starts, finishes or changes.
 
@@ -10,12 +10,17 @@ The single list to resume from. `CLAUDE.md` holds the standing rules and the cod
 
 4. **Treasury II done (iq-m5-046, 31 Oct):** W3 found a village, W4 roads/bridges/waystations, C3 famous trainers, C4 heroes' wishes, C5 squires, H1 new wings, H3 estates, H4 livery and decor, P1 patron of a house, K1 scholars and cartographers, K4 trade ventures, F2 monuments; the spec's Treasury II section (`docs/m5-treasury-spec.md`), every engine's pass, the Treasury sheet in five tabs. Details, balance and the open choices for the user in `docs/m5-living.md` (Treasury II).
 
+5. **More to do in every place, the second batch done (iq-m5-047, 31 Oct):** one more for every lasting place (court day, a ship's launch, the Anvil Trial, the skald's saga, the stilt races, the Grey regatta, the barrow watch, the wild colt, the wisps, the charcoal clamp, bringing down the flock, the lifeboat), the village wake, the fair's prize ring, local names and friends in every town; each with its own building and set piece. Details, balance and 15 open choices (conservative calls made) in `docs/m5-living.md`.
+
 ## Next, in the agreed order
-5. **The rest of the place ideas** (batch 2 in progress as iq-m5-047, 31 Oct: court day, launch day, the Anvil Trial, the skald's saga, stilt-races, the regatta, the barrow watch, gentling a colt, wisp night, the charcoal clamp, bringing down the flock, the lifeboat, the village wake, the prize ring, local names, friends in every town) (`docs/m5-places-ideas.json`, 49 after the first batch) plus many more special buildings and things heroes can do in town (adult places tasteful and off-screen); local names for heroes; proposals to the user for sign-off before building.
+6. **The rest of the place ideas** (`docs/m5-places-ideas.json`, after the second batch) plus many more special buildings and things heroes can do in town (adult places tasteful and off-screen); proposals to the user for sign-off before building.
 
 ## Round 6 answers to build (31 Oct; see CLAUDE.md "Sign-offs, round 6")
 - A (sim): relics never run out (pool and supply for travels and the auction); late Build gold endows the guild's villages; the Steward grants small wishes on any purse; surveys count while away; the Treasury II pace gain slowed a touch; the Long Hunt a little tougher; a rebuilt town's recruit and thank-you quest only if the Company helped; the Games' tourney final fought on screen.
 - B (look and UI, after places batch 2 lands): DELVE renamed everywhere; the Guild card's "Tap the rank" reworded; the river mismatches fixed and bridges in towns; the King's Tiltyard open-air with stands; squires drawn; raids with the wings and memorial; new districts with unique buildings varying by city.
+
+## Awaiting the user
+- The second batch's open choices (iq-m5-047, listed in `docs/m5-living.md`): the Pilgrims' Way stamp at wakes, one named ship, the saga-board on the prizes shelf, the colt not ridden, local names' threshold, friends' helps, renown caps, the Anvil Trial's fee, the barrow watch, the causeway, the court writ, saints by place, the stern-first launch, the Hall of Petitions' size, feasts the Steward stays for but never goes to.
 
 ## Still open from earlier rounds
 - Dungeon puzzles solved by skills and stats, and sprawling non-linear dungeons (round 2 sign-off).

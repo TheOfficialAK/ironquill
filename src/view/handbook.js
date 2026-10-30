@@ -163,6 +163,24 @@ export const HANDBOOK = [
     'Feasts come round on their own: the Eel Run each dark of the moon, tale night each week, Harvest Home, and the Hunt and the crowning each festival month. The Steward says what each is for.',
     'The deep seam breaks through at each mark of its meter; the King\'s Lists crown their top three each festival month; the Long Hunt brings a trophy.',
     'The town\'s card says what is on; the WATCH chip on the realm card, the hall and the town.'),
+  P('feasts2', 'More to do in the great places',
+    'One more thing of its own in each lasting place: court day in Highmoor, a ship\'s launch in Saltmere, the Anvil Trial in Cinderhold, the skald\'s saga in Hrimgard, the stilt races in Reedmarsh and the Grey regatta in Greywater, each with a building of its own.',
+    'Make the place the next stop, or let the Steward take the Company to its feasts by the Charter. Keep a smith on the guild\'s books (the Smith job, the journeyman or a master) so the guild may enter the Anvil Trial.',
+    'Heroes take part on their own: one speaks at court, one swings the maul at a launch, one strikes at the trial, the whole Company crews the regatta\'s boat. The skald makes a verse for each new trophy.',
+    'Court day comes each week, the Anvil Trial and the regatta each festival month, the stilt races and launches now and then. Five verses make a saga board; once, a guild of standing names a ship.',
+    'The town\'s card and the building\'s sheet say when each is on; the WATCH chip shows it played in the town; the feed tells what it came to.'),
+  P('villages', 'Village nights and fair days',
+    'Each village has its own: Millbrook\'s barrow watch, Thornby\'s colts, Fenwick\'s wisps, Ashby\'s charcoal clamps, Coldwater\'s flock before a storm and Gullhaven\'s lifeboat. Every village keeps its saint\'s day as a wake, and every fair has its prize ring.',
+    'Stay in the villages: the barrow watch, the wisps and the clamp are at night, the flock and the lifeboat only in bad weather. A ranger or a knight gentles a colt at Thornby over a few visits.',
+    'Heroes take a turn on their own. The barrow watch may chart a new lair or ruin; the wisps may show an old causeway that speeds the fen roads; the lifeboat saves lives; a wake\'s blessing goes with the next contract.',
+    'A gentled colt walks with the Company for good. Each village gives a saint\'s badge at its wake, and the places\' prizes fill a shelf of the cabinet. None of it can be bought.',
+    'The building\'s sheet, the feed and the WATCH chip in the town; THE CABINET OF CURIOSITIES, on its shelf of prizes.'),
+  P('names', 'Local names and friends',
+    'A town gives a hero who has done enough of its own things a name of their own there, such as the Eel-Catcher in Reedmarsh. Heroes also make friends among the townsfolk, one in each town at most.',
+    'Nothing to choose: send the Company back to the places it likes. The hero\'s page shows their local names, their friends, a colt and any ship named for them.',
+    'Friends come to the inn when the Company arrives, walk with their hero, give a bed and a meal for nothing, ask a favour now and then and send word of their lives. Townsfolk and bards greet a hero by their local name.',
+    'One local name per hero per place, once the town counts the guild among its Friends: renown once, a lift on arriving in that region and a touch more luck there. A friend can fall out, or be hurt in a Cult raid.',
+    'HEROES, then the hero\'s page; the realm feed; the town itself, where people greet them.'),
   P('legends', 'Local legends',
     'Every place has its own legends, told in its inns and on its quays: a white stag, a drowned bell, a king in a well. New places bring new ones.',
     'Nothing to choose: let the Company stay in the place.',
@@ -249,6 +267,9 @@ export const FEATURES = {'founded villages': 'tre-world', roads: 'tre-world', mo
   gear: 'gear', stash: 'gear', forge: 'forge', gems: 'forge', masters: 'forge', hall: 'hall', rooms: 'hall', household: 'household', ledger: 'money', wages: 'money', 'treasure room': 'vault', raids: 'vault',
   relics: 'relics', trophies: 'relics', bestiary: 'bestiary', 'named monsters': 'bestiary', squads: 'squads', towns: 'towns', services: 'towns', 'town standing': 'towns', couriers: 'couriers',
   'forward camps': 'camps', pack: 'pack', curios: 'curios', signatures: 'feasts', feasts: 'feasts', 'the deep seam': 'feasts', 'the Long Hunt': 'feasts', "the King's Lists": 'feasts', legends: 'legends',
+  'court day': 'feasts2', 'launch day': 'feasts2', 'the Anvil Trial': 'feasts2', 'the skald\'s saga': 'feasts2', 'the stilt races': 'feasts2', 'the Grey regatta': 'feasts2', 'named ships': 'feasts2', forgemarks: 'feasts2',
+  'the barrow watch': 'villages', colts: 'villages', 'the wisps': 'villages', 'the charcoal clamp': 'villages', 'the flock': 'villages', 'the lifeboat': 'villages', 'village wakes': 'villages', 'the prize ring': 'villages',
+  'local names': 'names', 'friends in town': 'names',
   journal: 'journal', quests: 'journal', houses: 'houses', cult: 'cult', treasury: 'treasury', 'town works': 'treasury', rebuilding: 'treasury', commissions: 'treasury', 'scar care': 'treasury', 'chapter houses': 'treasury', auction: 'treasury', 'the Games': 'treasury', 'crusade fund': 'treasury', rivals: 'rivals', requests: 'rivals', travel: 'travel', mounts: 'travel', 'map room': 'travel', events: 'events', 'changing world': 'world'};
 /* the page a tip leads to: by its key, then by its prefix */
 const KEY_PAGE = {treasury: 'treasury', treFloor: 'treasury', treRenown: 'treasury', 'tre:village': 'tre-world', 'tre:roads': 'tre-world', 'tre:monument': 'tre-world', 'tre:wish': 'tre-company', 'tre:trainer': 'tre-company', 'tre:squire': 'tre-company',
@@ -265,13 +286,20 @@ const KEY_PAGE = {treasury: 'treasury', treFloor: 'treasury', treRenown: 'treasu
   save: 'time', sinceYouLeft: 'time', feed: 'events', hall: 'hall', hallStage: 'hall', building: 'hall', objectives: 'hall', craftsmen: 'hall', roomPerk: 'hall', forge: 'forge', forgeQueue: 'forge',
   journeyman: 'forge', smiths: 'forge', socket: 'forge', temper: 'forge', gems: 'forge', curio: 'curios', curios: 'curios', cabinet: 'curios', curioSet: 'curios', household: 'household',
   householdLodge: 'household', lodge: 'household', householdWages: 'household', pack: 'pack', packLoad: 'pack', wornAtOnce: 'pack', road: 'travel', pstanding: 'towns', feasts: 'feasts', seamMeter: 'feasts',
-  kingsLists: 'feasts', champLaurel: 'feasts', longHunt: 'feasts', hiddenWay: 'legends', legends: 'legends', fortune: 'feasts', handbook: 'play'};
+  kingsLists: 'feasts', champLaurel: 'feasts', longHunt: 'feasts', hiddenWay: 'legends', legends: 'legends', fortune: 'feasts', handbook: 'play',
+  // the second batch (iq-m5-047)
+  epithet: 'names', friends: 'names', colt: 'villages', namedShip: 'feasts2', forgemark: 'feasts2', sagaBoard: 'feasts2', causeway: 'villages', blessing: 'villages',
+  'sig:hm-court-day': 'feasts2', 'sig:sm-launch-day': 'feasts2', 'sig:ch-anvil-trial': 'feasts2', 'sig:hg-skalds-saga': 'feasts2', 'sig:rm-stilt-races': 'feasts2', 'sig:gw-regatta': 'feasts2',
+  'sig:mb-barrow-watch': 'villages', 'sig:th-wild-colt': 'villages', 'sig:fw-wisp-night': 'villages', 'sig:ab-charcoal-clamp': 'villages', 'sig:cw-bringing-down': 'villages', 'sig:gh-lifeboat': 'villages', 'sig:vil-patron-wake': 'villages', 'sig:fair-prize-ring': 'villages',
+  'feast:courtday': 'feasts2', 'feast:launch': 'feasts2', 'feast:anviltrial': 'feasts2', 'feast:stiltraces': 'feasts2', 'feast:regatta': 'feasts2', 'feast:wake': 'villages',
+  'svc:courthall': 'feasts2', 'svc:shipwrights': 'feasts2', 'svc:anvilhall': 'feasts2', 'svc:sagahouse': 'feasts2', 'svc:stiltloft': 'feasts2', 'svc:boathouse': 'feasts2',
+  'svc:watchhut': 'villages', 'svc:coltbarn': 'villages', 'svc:wisphouse': 'villages', 'svc:bothy': 'villages', 'svc:fold': 'villages', 'svc:lifeboathouse': 'villages', 'svc:churchhouse': 'villages', 'svc:prizebooth': 'villages'};
 const PREFIX_PAGE = {'tre:': 'treasury', 'out:treasury': 'treasury', 'temperament:': 'steward', 'purse:': 'steward', 'care:': 'steward', 'edict:': 'steward', 'steward:': 'steward', 'feasts:': 'feasts', 'supply:': 'contracts', 'mat:': 'forge',
   'in:': 'money', 'out:': 'money', 'use:': 'hall', 'helper:': 'household', 'rarity:': 'gear', 'kind:': 'gear', 'gem:': 'forge', 'relic:': 'relics', 'skill:': 'skills', 'skilltier:': 'skills',
   'fam:': 'bestiary', 'role:': 'bestiary', 'maffix:': 'bestiary', 'el:': 'bestiary', 'btier:': 'bestiary', 'place:': 'towns', 'region:': 'travel', 'svc:': 'towns', 'bld:': 'feasts', 'room:': 'hall',
   'trait:': 'heroes', 'scar:': 'wounds', 'stat:': 'gear', 'unique:': 'gear', 'recipe:': 'forge', 'master:': 'forge', 'house:': 'houses', 'rep:': 'houses', 'rank:': 'rank', 'grade:': 'rank',
   'standing:': 'towns', 'mount:': 'travel', 'weather:': 'travel', 'dwx:': 'contracts', 'end:': 'endgame', 'stage:': 'hall', 'condition:': 'hall', 'vault:': 'vault', 'job:': 'heroes', 'site:': 'contracts',
-  'curio:': 'curios', 'curioset:': 'curios', 'pstanding:': 'towns', 'ptop:': 'towns', 'sig:': 'feasts', 'feast:': 'feasts', 'legend:': 'legends'};
+  'curio:': 'curios', 'curioset:': 'curios', 'pstanding:': 'towns', 'ptop:': 'towns', 'sig:': 'feasts', 'feast:': 'feasts', 'legend:': 'legends', 'writ:': 'feasts2'};
 export function pageFor(key){
   if (typeof key !== 'string') return null;
   if (KEY_PAGE[key]) return KEY_PAGE[key];

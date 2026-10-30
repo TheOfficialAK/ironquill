@@ -19,6 +19,7 @@ import { the, The } from '../sim/words.js';
 import { goods } from '../sim/pack.js';
 import { BUILDINGS, feastNext } from '../sim/places.js';
 import { seamMeter, listsBoard, fixPS } from '../sim/placescenes.js';
+import { pastimeLines } from '../sim/pastimes.js';
 import { bar as hbar } from './header.js';
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
@@ -92,6 +93,9 @@ export function buildingSheet(h, g, x, y, w, ht, closeBtn, para){
   if (svc === 'tiltyard' && P){ const Bd = listsBoard(G); B.push(head(h, g, x + 10, w - 20, 'THE HERALDS\' BOARD'));
     for (const e of Bd) B.push(h.tb(g, `${e.place}. ${e.name}, ${e.guild}`, x + 10, w - 20, e.us ? GOLD : e.place <= 3 ? CREAM : DIM, 0, 'kingsLists'));
     const q = feastNext(G.realm.seed, P.id, hourOf(G)); if (q) B.push(h.tb(g, q.start <= hourOf(G) ? 'The crowning is under way in the tiltyard.' : `The next crowning: in ${Math.max(1, Math.round((q.start - hourOf(G))/24))} days.`, x + 10, w - 20, FAINT, 4, 'feast:crowning')); }
+  // the second batch (iq-m5-047, sim/pastimes.js): what the building's own thing has on, and what it came to last time
+  { const PL2 = pastimeLines(G, P, svc, hourOf(G)); if (PL2.length){ B.push(head(h, g, x + 10, w - 20, ((BUILDINGS[svc] && BUILDINGS[svc].name) || 'HERE').toUpperCase()));
+    for (const ln of PL2) B.push(h.tb(g, ln.text, x + 10, w - 20, ln.col === 'gold' ? GOLD : ln.col === 'cream' ? CREAM : FAINT, 4, ln.tip || null)); } }
   if (staff.length){ B.push(head(h, g, x + 10, w - 20, 'WHO WORKS HERE'));
     for (const p of staff){ const n = L.npcs[p.id], best = n ? Object.entries(n.rel).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] : null;
       B.push(h.tb(g, `${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}${p.head ? ' (runs it)' : ''}${best ? `  ·  ${relWord(best[1])} to ${best[0]}` : ''}`, x + 10, w - 20, best ? relCol(best[1]) : CREAM, 2)); } }

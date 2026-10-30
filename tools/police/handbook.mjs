@@ -25,7 +25,11 @@ const FEATURE_FILES = {'founded villages': 'src/sim/villages.js', roads: 'src/si
   couriers: 'src/sim/couriers.js', 'forward camps': 'src/sim/camps.js', pack: 'src/sim/pack.js', curios: 'src/sim/curios.js', signatures: 'src/sim/places.js', feasts: 'src/sim/places.js',
   'the deep seam': 'src/sim/placescenes.js', 'the Long Hunt': 'src/sim/placescenes.js', "the King's Lists": 'src/sim/placescenes.js', legends: 'src/sim/legends.js', journal: 'src/sim/arcs.js',
   quests: 'src/sim/life.js', houses: 'src/sim/houses.js', cult: 'src/sim/cult.js', treasury: 'src/sim/treasury.js', 'town works': 'src/sim/works.js', rebuilding: 'src/sim/works.js', commissions: 'src/sim/forge.js', 'scar care': 'src/sim/town.js', 'chapter houses': 'src/sim/chapter.js', auction: 'src/sim/auction.js', 'the Games': 'src/sim/games.js', 'crusade fund': 'src/sim/cult.js', rivals: 'src/sim/rivals.js', requests: 'src/sim/rivals.js', travel: 'src/sim/travel.js', mounts: 'src/sim/town.js',
-  'map room': 'src/sim/hall.js', events: 'src/sim/events.js', 'changing world': 'src/sim/changes.js'};
+  'map room': 'src/sim/hall.js', events: 'src/sim/events.js', 'changing world': 'src/sim/changes.js',
+  // the second batch of more to do in every place (iq-m5-047)
+  'court day': 'src/sim/pastimes.js', 'launch day': 'src/sim/pastimes.js', 'the Anvil Trial': 'src/sim/pastimes.js', 'the skald\'s saga': 'src/sim/pastimes.js', 'the stilt races': 'src/sim/life.js', 'the Grey regatta': 'src/sim/pastimes.js',
+  'named ships': 'src/sim/pastimes.js', forgemarks: 'src/sim/pastimes.js', 'the barrow watch': 'src/sim/pastimes.js', colts: 'src/sim/pastimes.js', 'the wisps': 'src/sim/pastimes.js', 'the charcoal clamp': 'src/sim/pastimes.js',
+  'the flock': 'src/sim/pastimes.js', 'the lifeboat': 'src/sim/pastimes.js', 'village wakes': 'src/sim/pastimes.js', 'the prize ring': 'src/sim/pastimes.js', 'local names': 'src/sim/epithets.js', 'friends in town': 'src/sim/friends.js'};
 /* the screens, tabs and buttons a player is sent to: each must be named where a page says where to look */
 const PLACES_ON_SCREEN = ['GUILD', 'HEROES', 'REALM', 'ADVENTURE', 'STASH', 'ROOMS', 'CHARTER', 'VAULT', 'LEDGER', 'HOUSEHOLD', 'JOURNAL', 'COURIERS', 'BESTIARY', 'HOUSES', 'WALL', 'PACK', 'SQUADS',
   'SERVICES', 'LEGENDS', 'RELICS', 'COMPANY', 'READY', 'WATCH', 'FORWARD CAMP', 'THE CABINET OF CURIOSITIES', 'OPEN THE FORGE'];

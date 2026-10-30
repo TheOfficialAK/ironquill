@@ -706,7 +706,8 @@ export class RealmMap {
       this.boats.push({pts: down ? bp.pts : bp.pts.slice().reverse(), f: this.t < 3 ? Math.random()*.8 : 0, sp: (down ? 6 : 3.5)/L, side: (down ? 1 : -1)*bp.w*.35, v: Math.floor(Math.random()*6), wait: .5 + Math.random()}); }
     for (const b of this.boats){ if (b.wait > 0){ b.wait -= dt; continue; } b.f += b.sp*dt*6*(W0.shelter ? .15 : 1); } this.boats = this.boats.filter(b => b.f < 1);
     if (this.sail.length < SEA_LANES.length*2 && Math.random() < dt){ const ln = SEA_LANES[this.sail.length % SEA_LANES.length], fw = Math.random() < .5;
-      this.sail.push({pts: fw ? ln.pts : ln.pts.slice().reverse(), f: this.t < 3 ? Math.random() : 0, sp: 8/Math.max(60, plen(ln.pts)), v: Math.floor(Math.random()*6), big: Math.random() < .5}); }
+      const named = ((g.realm && g.realm.ships) || []).find(s => !this.sail.some(q => q.name === s.ship));      // a ship the guild named at Saltmere's launch day sails the lanes for good (sim/pastimes.js)
+      this.sail.push({pts: fw ? ln.pts : ln.pts.slice().reverse(), f: this.t < 3 ? Math.random() : 0, sp: 8/Math.max(60, plen(ln.pts)), v: Math.floor(Math.random()*6), big: named ? false : Math.random() < .5, name: named ? named.ship : null}); }
     for (const sh of this.sail) sh.f += sh.sp*dt*6*(W0.shelter ? .2 : 1); this.sail = this.sail.filter(sh => sh.f < 1);
     // clouds drift east with the wind, near the camera; more of them in bad weather
     const W = W0, want = W.k === 'clear' ? 4 : W.k === 'cloud' ? 12 : W.k === 'fog' ? 6 : 16, cam = this.cam || [HALL.x, HALL.y];
@@ -902,7 +903,8 @@ export class RealmMap {
       putSprite(c, A.person('ferry', 'stand', 'r', 0), rx + 1, ry - 1, fe.ux - fe.uy < 0, 0); }
     for (const sh of this.sail){ const [lx, ly, ddx, ddy] = along(sh.pts, sh.f), [wx, wy] = seaward(lx, ly), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -50 || y > vh + 10) continue;
       if (Wd.kindAt(wx, wy) !== 'sea' && !Wd.onRiver(wx, wy, 2)) continue;      // a lane's stretch over land (until the lanes keep to the water) shows no ship
-      const sp = A.vessel(sh.big ? 'carrack' : 'cog', sh.v, A.headOf(ddx, ddy)), bob = Math.round(Math.sin(t*1.4 + sh.v)); { const L0 = Math.hypot(ddx, ddy) || 1, [wx2, wy2] = S(wx - ddx/L0*18, wy - ddy/L0*18); c.fillStyle = 'rgba(220,235,245,.45)'; c.fillRect(wx2 - 4, wy2, 8, 1); c.fillRect(wx2 - 7, wy2 + 1, 3, 1); c.fillRect(wx2 + 4, wy2 + 1, 3, 1); } c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); }
+      const sp = A.vessel(sh.big ? 'carrack' : 'cog', sh.v, A.headOf(ddx, ddy)), bob = Math.round(Math.sin(t*1.4 + sh.v)); { const L0 = Math.hypot(ddx, ddy) || 1, [wx2, wy2] = S(wx - ddx/L0*18, wy - ddy/L0*18); c.fillStyle = 'rgba(220,235,245,.45)'; c.fillRect(wx2 - 4, wy2, 8, 1); c.fillRect(wx2 - 7, wy2 + 1, 3, 1); c.fillRect(wx2 + 4, wy2 + 1, 3, 1); } c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob);
+      if (sh.name) this.labels.push({unit: true, x, y: y - sp.ay - 6, text: sh.name.toUpperCase(), col: '#e8e2f2'}); }
     // the other guilds' parties, on their way to a site or home again, under their own banners
     this._rivShown = 0;
     for (const q of (R.rivals ? R.rivals.list : [])){ if (!q.alive || !q.trip) continue; const at = rivalAt(g, q); if (!at || at.phase === 'in') continue;
@@ -966,6 +968,7 @@ export class RealmMap {
       else { dusty();
         const pth = pa.back ? pa.p.slice().reverse() : pa.p, fighters = ((T && T.party) || []).filter(n => g.heroes[n]).sort((a, b) => (g.heroes[b].cls === 'knight') - (g.heroes[a].cls === 'knight')), hurt = ((T && T.carry) || []).filter(n => g.heroes[n]);
         const items = fighters.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's'] : A.GUILD} : i === 1 && lit ? {hold: 'lantern'} : null}));      // (the Company's own standard, sim/livery.js)
+        for (let i = items.length - 1; i >= 0; i--){ const cl = g.heroes[fighters[i]] && g.heroes[fighters[i]].colt; if (cl) items.splice(i + 1, 0, {k: 'h', v: [4, 0, 2, 1][cl.coat] || 0, look: null}); }      // a colt gentled at Thornby walks beside its rider (sim/pastimes.js)
         if (hurt.length && items.length) items.push({k: 'cart', look: heroLook(g.heroes[hurt[0]].cls, hurt[0])}); else for (const n of hurt) items.push({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: null});
         drawFile(c, S, pth, pa.f, plen(pth), items, t, 0, lit ? lamps : null, 8);
         this.partyPos = [x, y]; } } else this.partyPos = null;
