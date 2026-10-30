@@ -495,6 +495,17 @@ def pedestal():
     s.p(4, 0, GOLD[0]); s.no.update({(x, y) for x in range(0, 16) for y in range(0, 5)} - set())
     return s
 reg('pedestal', pedestal(), 8, 19)
+def pedestal_e():
+    # the same pedestal once its key is taken (the user's point 22, 31 Oct): the cushion bare, a dent where the key lay
+    s = S(16, 20)
+    s.rect(2, 10, 12, 9, STONE[2]); s.rect(2, 10, 3, 9, STONE[1]); s.rect(11, 10, 3, 9, STONE[3])
+    s.rect(1, 8, 14, 3, STONE[1]); s.rect(1, 10, 14, 1, STONE[2])
+    s.rect(1, 17, 14, 2, STONE[3])
+    cu = s.ell(8, 6.5, 6, 2.6, RED[2]); s.p(5, 5, RED[0]); s.p(6, 5, RED[1])
+    for x in range(8, 12): s.p(x, 6, RED[3])
+    s.no.update({(x, y) for x in range(0, 16) for y in range(0, 5)} - set())
+    return s
+reg('pedestal_e', pedestal_e(), 8, 19)
 def statue():
     s = S(14, 30)
     s.rect(1, 25, 12, 4, STONE[2]); s.rect(1, 25, 12, 1, STONE[1]); s.rect(1, 28, 12, 1, STONE[3])

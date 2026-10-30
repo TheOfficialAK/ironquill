@@ -206,7 +206,7 @@ export async function batch2World(){
     for (const [svc, [type, n, wet]] of Object.entries(WANT)){ const b = L.bld.find(q => q.svc === svc && !q.open); if (!b) continue; const cx = b.x + b.w/2, cy = b.y + b.h/2;
       const near = (L.objs || []).filter(o => o.type === type && Math.abs(o.x + o.w/2 - cx) + Math.abs(o.y + o.h/2 - cy) < 20);
       if (near.length < n) out.push(F('warn', 'batch two', `${P.name}'s ${svc} has ${near.length ? 'too few' : 'no'} ${type} beside it.`, at));
-      if (wet){ let water = false; for (let r = 0; r < 16 && !water; r++) for (let dy = -r; dy <= r && !water; dy++) for (let dx = -r; dx <= r; dx++){ const X = Math.floor(cx) + dx, Y = Math.floor(cy) + dy; if (X >= 0 && Y >= 0 && X < d.W && Y < d.H && d.tiles[Y*d.W + X] === T.WATER){ water = true; break; } }
+      if (wet){ let water = false; for (let r = 0; r < 20 && !water; r++) for (let dy = -r; dy <= r && !water; dy++) for (let dx = -r; dx <= r; dx++){ const X = Math.floor(cx) + dx, Y = Math.floor(cy) + dy; if (X >= 0 && Y >= 0 && X < d.W && Y < d.H && d.tiles[Y*d.W + X] === T.WATER){ water = true; break; } }
         if (!water) out.push(F('error', 'batch two', `${P.name}'s ${svc} stands nowhere near water.`, at)); } } }
   return out;
 }

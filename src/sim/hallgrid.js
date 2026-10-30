@@ -43,8 +43,14 @@ export function hallStage(g){ const c = hallCondition(g), r = rankOf(g); if (c =
 /* ---------------- the plan of the old estate: the same from the first day. Footprints include the walls; door: the
    side the door is on (S, E or W), two cells wide at the middle of that side (the great hall's four) */
 /* the estate sits in a margin of meadow (OX, OY) so the grounds never end at the edge of the view */
-export const OX = 6, OY = 6, QW = 64 + 2*OX, QH = 68 + OY + 12;
-const o = q => Object.assign(q, {x: q.x + OX, y: q.y + OY});
+/* the lanes twice as wide (iq-m5-053, the user's point 12: "double all the walking paths"): the old plan's coordinates
+   are kept, and the ground opened up where each lane runs, two cells more across each lane and one more for the path
+   before the great hall (MX, MY: where an old column or row now stands). A building or a green keeps its size and moves
+   with its corner; a lane and the wall round the estate stretch with the ground they cross */
+const MX = x => x + (x >= 20 ? 2 : 0) + (x >= 46 ? 2 : 0), MY = y => y + (y >= 14 ? 2 : 0) + (y >= 33 ? 1 : 0) + (y >= 46 ? 2 : 0);
+export const OX = 6, OY = 6, QW = MX(64) + 2*OX, QH = MY(68) + OY + 12;
+const o = q => Object.assign(q, {x: MX(q.x) + OX, y: MY(q.y) + OY});
+const oS = ([x, y, w, h]) => [MX(x) + OX, MY(y) + OY, MX(x + w) - MX(x), MY(y + h) - MY(y)];      // stretched with the ground it crosses
 export const PLAN = {
   trophy:    o({x: 3,  y: 3,  w: 15, h: 9,  door: 'S', svc: 'g_trophy'}),
   archive:   o({x: 22, y: 4,  w: 14, h: 8,  door: 'S', svc: 'g_archive'}),
@@ -78,10 +84,10 @@ export const WINGS_B = {
   menagerie:   o({x: 38, y: 66, w: 10, h: 7, door: 'W', svc: 'g_menagerie', name: 'Menagerie'})};
 /* the open ground: lanes (kept clear), the square, the training field, the range, the orchard, the kitchen garden, the
    pond and the paddock */
-export const LANES = [[3, 12, 58, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 58, 2], [30, 44, 4, QH - 44 - OY], [20, 32, 24, 1]].map(([x, y, w, h]) => [x + OX, y + OY, w, h]);
+export const LANES = [[3, 12, 58, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 58, 2], [30, 44, 4, 0], [20, 32, 24, 1]].map(oS).map(q => q[3] ? q : [q[0], q[1], q[2], QH - q[1]]);      // (the road out of the gate runs to the foot of the view)
 const SQUARE = o({x: 28, y: 33, w: 8, h: 11}), YARD = o({x: 3, y: 47, w: 13, h: 14}), RANGE = o({x: 17, y: 47, w: 11, h: 10}),
   ORCHARD = o({x: 35, y: 47, w: 10, h: 7}), GARDEN = o({x: 35, y: 55, w: 10, h: 7}), POND = o({x: 4, y: 37, w: 7, h: 6}), PADDOCK = o({x: 47, y: 53, w: 10, h: 9});
-const WALL_RING = o({x: 1, y: 1, w: 62, h: 63}), GATE = {x: 30 + OX, w: 4};
+const WALL_RING = (([x, y, w, h]) => ({x, y, w, h}))(oS([1, 1, 62, 63])), GATE = {x: MX(30) + OX, w: 4};
 const hsh = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul((k | 0) + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 /* the inside of a footprint, and its door cells (the wall cells opened) with the way out */
 function inner(f){ return {x: f.x + 1, y: f.y + 1, w: f.w - 2, h: f.h - 2, door: f.door}; }
@@ -119,7 +125,7 @@ export function buildHall(g, opts){
   const laneKind = r >= 3 ? FK.cobble : FK.sand;
   for (const [x0, y0, w, h] of LANES) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++){
     // an overgrown estate: the old tracks show only in worn strips until the lanes are cleared (rank E)
-    const worn = r >= 1 || (x - x0 + y - y0) % 3 !== 0 || x0 === GATE.x; fk[at(x, y)] = worn ? (x0 === GATE.x || y0 === OY + 32 ? (r >= 2 ? FK.cobble : FK.sand) : laneKind) : FK.grass; K(x, y); }
+    const worn = r >= 1 || (x - x0 + y - y0) % 3 !== 0 || x0 === GATE.x; fk[at(x, y)] = worn ? (x0 === GATE.x || y0 === OY + MY(32) ? (r >= 2 ? FK.cobble : FK.sand) : laneKind) : FK.grass; K(x, y); }
   for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = SQUARE.x; x < SQUARE.x + SQUARE.w; x++){ fk[at(x, y)] = r >= 2 ? FK.flag : r >= 1 ? FK.sand : (hsh(x, y, 1) < .5 ? FK.sand : FK.grass); }
   // the way across the square is kept clear, round its centrepiece (a well from rank E, a fountain from rank A, drawn in
   // 3D on its real footprint so people walk round it)
@@ -279,7 +285,7 @@ export function buildHall(g, opts){
   if (r >= 1){ place('brazier', GATE.x - 1, gb); place('brazier', GATE.x + GATE.w, gb); }
   if (r >= 4 && c >= 3){ place('f_standard', GATE.x - 2, gb); place('f_standard', GATE.x + GATE.w + 1, gb); }
   // lamps along the avenue once the hall is cared for
-  if (c >= 3) for (let y = OY + 46; y < gy - 2; y += 5){ put('f_lamp', GATE.x - 1, y, {light: 'lamp'}); put('f_lamp', GATE.x + GATE.w, y, {light: 'lamp'}); }
+  if (c >= 3) for (let y = OY + MY(46); y < gy - 2; y += 5){ put('f_lamp', GATE.x - 1, y, {light: 'lamp'}); put('f_lamp', GATE.x + GATE.w, y, {light: 'lamp'}); }
   // ---------------- the low wall round the estate: broken in the ruin, patched at rank E, whole from rank D, posts at C
   const broken = [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
   const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (r >= 6 && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
