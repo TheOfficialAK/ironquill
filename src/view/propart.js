@@ -801,17 +801,89 @@ export const MODELS = {
   bellframe: (v) => { const s = [], m = v % 2 ? 'bronze' : 'gold';
     for (const x of [.14, .86]){ s.push(box(x - .06, .4, 0, x + .06, .6, 40, 'oak'), rod([x, .2, 0], [x, .45, 26], 1.1, 'oak', {noLine: true}), rod([x, .8, 0], [x, .55, 26], 1.1, 'oak', {noLine: true})); }
     s.push(box(.04, .38, 40, .96, .62, 44, 'oak'), box(.46, .46, 33, .54, .54, 40, 'iron'));
-    s.push(cone(.5, .5, .32, .16, 12, 32, m), sph(.5, .5, 32, 3.4, m), cyl(.5, .5, .33, 11, 13, m), ell(.5, .5, 13, .05, .05, 2.6, 'iron'));
+    s.push(cone(.5, .5, .4, .26, 11, 18, m), cone(.5, .5, .26, .2, 18, 27, m), sph(.5, .5, 27, 3.9, m), cyl(.5, .5, .42, 10, 12, m), ell(.5, .5, 11, .06, .06, 2.4, 'iron'));      // a bell's flared lip, waist and shoulder
     s.push(box(.1, .2, 0, .9, .8, 2, 'stone', {noLine: true}));
     return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
   // the glassworks' cone (a bottle kiln): a brick cone over the furnace, banded with iron, its stoke hole glowing, smoke
   // from its mouth; twice a man's height and more
-  kiln: (v) => { const s = [], c = 1, m = v % 2 ? 'brick' : 'clay';
-    s.push(cyl(c, c, .96, 0, 6, 'stone'), cone(c, c, .9, .34, 6, 62, m), cyl(c, c, .38, 62, 66, 'soot'));
-    for (const z of [18, 34, 50]) s.push(cone(c, c, .9 - (z - 6)/56*.56 + .02, .9 - (z + 1.6 - 6)/56*.56 + .02, z, z + 1.6, 'iron', {noLine: true}));
-    s.push(box(.86, 1.8, 0, 1.14, 1.97, 9, 'soot', {noLine: true}), box(.9, 1.84, 1, 1.1, 1.98, 7, 'fire', {noLine: true}));
-    s.push(box(1.5, 1.55, 0, 1.95, 1.95, 7, 'oak'), box(1.52, 1.57, 7, 1.93, 1.93, 9, 'wood', {noLine: true}));      // a stack of fuel
-    return {w: 2, h: 2, solids: s, chim: [[1, 1, 66, 2]]}; },
+  /* the new districts' own structures (round 6, iq-m5-049b: "make each one unmistakable at a glance"). The glassworks'
+     cone: a great brick bottle kiln on a stone plinth, three arched furnace mouths glowing at its foot, iron bands, smoke
+     from its mouth, well over the roofs round it */
+  kiln: (v) => { const s = [], c = 1.5, m = v % 2 ? 'clay' : 'brick', Hk = 84;
+    s.push(prismN(c, c, 1.46, 0, 10, 'stone', 8), cone(c, c, 1.34, .46, 10, Hk, m), cyl(c, c, .5, Hk, Hk + 4, 'soot'), cyl(c, c, .54, Hk - 1, Hk + 1, 'iron', {noLine: true}));
+    for (const z of [24, 42, 60]) { const r = 1.34 - (z - 10)/(Hk - 10)*.88 + .03; s.push(cone(c, c, r, r - .02, z, z + 1.8, 'iron', {noLine: true})); }
+    for (const [ax, ay] of [[1, 0], [0, 1], [.707, .707]]){ const cx = c + ax*1.36, cy = c + ay*1.36;      // the furnace mouths, on the sides the street sees
+      s.push(box(cx - .2 - ay*.1, cy - .2 - ax*.1, 0, cx + .2 + ay*.1, cy + .2 + ax*.1, 8, 'soot', {noLine: true}), box(cx - .13, cy - .13, 1, cx + .13, cy + .13, 6, 'fire', {noLine: true, noShadow: true})); }
+    return {w: 3, h: 3, solids: s, chim: [[c, c, Hk + 4, 1]]}; },
+  /* the bellfoundry's casting pit: a kerb of dressed stone round a sunken pit, the loam mould of a great bell standing in
+     it, the molten bronze running down its channel from the crucible on its tripod */
+  castpit: (v) => { const s = [];
+    for (const [x0, y0, x1, y1] of [[.05, .05, 1.95, .35], [.05, 1.65, 1.95, 1.95], [.05, .35, .35, 1.65], [1.65, .35, 1.95, 1.65]]) s.push(box(x0, y0, -10, x1, y1, 3, 'stone'));
+    s.push(box(.35, .35, -12, 1.65, 1.65, -10, 'soot', {noLine: true}), cone(1, 1, .58, .22, -10, 12, 'clay'), sph(1, 1, 12, 4.2, 'clay'), cyl(1, 1, .6, -10, -6, 'earth', {noLine: true}));
+    s.push(box(1.1, .15, 3, 1.9, .3, 3.8, 'fire', {noLine: true, noShadow: true}));      // the channel of molten bronze along the kerb
+    for (const a of [0, 2.1, 4.2]) s.push(rod([1.6 + Math.cos(a)*.18, .3 + Math.sin(a)*.12, 3], [1.6, .3, 15], .7, 'iron', {noLine: true}));
+    s.push(cone(1.6, .3, .1, .16, 12, 19, 'iron'), cyl(1.6, .3, .13, 18.6, 19.4, 'fire', {noLine: true}));
+    return {w: 2, h: 2, solids: s}; },
+  /* a foundry's tall brick chimney: square, tapering a little, a cap of stone, smoke from its top */
+  stack: (v) => { const s = [], H = 104; s.push(box(.12, .12, 0, .88, .88, 8, 'stone'), box(.18, .18, 8, .82, .82, H - 6, v % 2 ? 'clay' : 'brick'), box(.14, .14, H - 6, .86, .86, H - 2, 'stone'), box(.22, .22, H - 2, .78, .78, H, 'soot', {noLine: true}));
+    for (const z of [34, 64]) s.push(box(.17, .17, z, .83, .83, z + 2, 'iron', {noLine: true}));
+    return {w: 1, h: 1, solids: s, chim: [[.5, .5, H, 1]]}; },
+  /* the assay house's strongroom tower: square dressed stone, battlements, arrow-slit windows, an iron-bound door */
+  strongtower: (v) => { const s = [], m = v % 2 ? 'dark' : 'stone', H = 76;
+    s.push(box(.1, .1, 0, 1.9, 1.9, H, m), box(.04, .04, H, 1.96, 1.96, H + 3, m));
+    for (let k = 0; k < 4; k++){ const t = .1 + k*.5; s.push(box(t, 1.78, H + 3, t + .3, 1.96, H + 10, m), box(1.78, t, H + 3, 1.96, t + .3, H + 10, m), box(t, .04, H + 3, t + .3, .22, H + 10, m), box(.04, t, H + 3, .22, t + .3, H + 10, m)); }
+    for (const z of [26, 50]) for (const t of [.7, 1.3]){ s.push(box(t - .05, 1.89, z, t + .05, 1.92, z + 10, 'soot', {noLine: true}), box(1.89, t - .05, z, 1.92, t + .05, z + 10, 'soot', {noLine: true})); }
+    s.push(box(.7, 1.89, 0, 1.3, 1.93, 27, 'oak'), box(.68, 1.92, 8, 1.32, 1.95, 9.4, 'iron', {noLine: true}), box(.68, 1.92, 18, 1.32, 1.95, 19.4, 'iron', {noLine: true}));
+    return {w: 2, h: 2, solids: s}; },
+  /* the chandler's yard under its awning: an anchor, oars, a coil of hawser, a barrel of tar, lanterns for sale */
+  shipgoods: (v) => { const s = [], [m1, m2] = [['blue', 'cream'], ['red', 'cream']][v % 2];
+    for (const [x, y] of [[.1, .1], [2.9, .1], [.1, 1.9], [2.9, 1.9]]) s.push(box(x - .05, y - .05, 0, x + .05, y + .05, 38, 'oak'));
+    awning(0, .05, 3, 1.95, 44, 36, m1, m2, s);
+    // the anchor: shank, stock, arms and flukes
+    // a great anchor stood up at the front of the yard, as tall as a man, so it reads from the street
+    s.push(rod([1.1, 1.72, 2], [1.18, 1.76, 31], 2.6, 'iron'), rod([.84, 1.75, 27], [1.48, 1.75, 27], 1.9, 'oak'), cyl(1.18, 1.76, .1, 31, 34, 'iron', {noLine: true}));
+    s.push(rod([.62, 1.74, 12], [.82, 1.74, 3], 2.2, 'iron'), rod([.82, 1.74, 3], [1.1, 1.72, 2], 2.4, 'iron'), rod([1.1, 1.72, 2], [1.4, 1.74, 3], 2.4, 'iron'), rod([1.4, 1.74, 3], [1.6, 1.74, 12], 2.2, 'iron'));
+    s.push(box(.54, 1.68, 9, .7, 1.8, 15, 'iron'), box(1.52, 1.68, 9, 1.68, 1.8, 15, 'iron'));      // its flukes
+    for (let k = 0; k < 3; k++) s.push(rod([2.55 + k*.12, 1.62, 0], [2.4 + k*.12, 1.8, 36], 1.1, 'oak', {noLine: true}), box(2.5 + k*.12, 1.58, 1, 2.6 + k*.12, 1.7, 11, 'pale', {noLine: true}));      // oars leant on the front post, blades down
+    s.push(ell(1.9, 1.1, 2, .46, .42, 2.2, 'rope'), ell(1.9, 1.1, 5.6, .4, .36, 2, 'rope'), ell(1.9, 1.1, 8.8, .32, .28, 1.7, 'rope'), ell(1.9, 1.1, 11.2, .2, .18, 1.2, 'rope'));
+    barrel(2.35, .55, 0, .3, 14, s, 'oak'); s.push(cyl(2.35, .55, .25, 14, 14.6, 'soot', {noLine: true}));
+    for (const x of [.8, 1.6, 2.4]) s.push(rod([x, 1.88, 36], [x, 1.88, 31], .3, 'iron', {noLine: true}), box(x - .07, 1.81, 25, x + .07, 1.95, 31, 'iron'), box(x - .04, 1.84, 26, x + .04, 1.92, 30, 'fire', {noLine: true}));
+    return {w: 3, h: 2, solids: s, dims: {clear: 36 - 4.6}}; },
+  /* the ropewalk, built a bay at a time down its length (look 0 a bay, 1 the head with its spinning wheel and hooks, 2
+     the far end with the coils of finished rope): a low roof on posts open at the sides, the strands of hemp stretched
+     along it at a man's waist, carried on T-stakes */
+  ropebay: (v) => { const k = v & 3, s = [], post = (v >> 2) & 1, H0 = 25, H1 = 33;
+    if (post || k){ for (const y of [.12, 2.88]) s.push(box(.42, y - .06, 0, .58, y + .06, H0, 'oak')); }
+    s.push(gable(-.01, -.12, 1.01, 3.12, H0, H1, 'x', v & 16 ? 'thatch' : 'wood'), box(-.01, 1.47, H1 - 1, 1.01, 1.53, H1 + .5, 'oak', {noLine: true}));
+    // the strands run along the open front of the bays, where they are worked and where the street sees them
+    for (const y of [2.22, 2.5, 2.78]) s.push(rod([0, y, 12], [1, y, 12.3], 1.1, 'rope'));
+    if (!k && post) s.push(box(.46, 2.46, 0, .54, 2.54, 11, 'oak'), box(.44, 2.08, 10.2, .56, 2.92, 11.4, 'oak'));      // a T-stake carrying the strands
+    if (k === 1){ s.push(box(.08, 1.9, 0, .26, 3.0, 22, 'oak'), rod([.28, 2.5, 13], [.56, 2.5, 13], 1.2, 'oak'));      // the head: its frame, the spinning wheel on its axle
+      for (let a = 0; a < 6.28; a += .52) s.push(rod([.62, 2.5 + Math.cos(a)*.36, 13 + Math.sin(a)*7], [.62, 2.5 + Math.cos(a + .52)*.36, 13 + Math.sin(a + .52)*7], .8, 'wood', {noLine: true}));
+      for (let a = 0; a < 6.28; a += 1.05) s.push(rod([.62, 2.5, 13], [.62, 2.5 + Math.cos(a)*.34, 13 + Math.sin(a)*6.6], .45, 'oak', {noLine: true})); }
+    if (k === 2) for (const [y, n] of [[.6, 3], [2.4, 3]]) for (let i = 0; i < n; i++) s.push(ell(.5, y, 1.6 + i*3, .34 - i*.04, .3 - i*.04, 1.6, 'rope'));      // coils of finished rope
+    return {w: 1, h: 3, solids: s}; },
+  /* a great ship's anchor stood on its crown as the chandler's sign (iq-m5-049b): iron shank, oak stock, curved arms
+     ending in broad flukes, the ring at its head; look 0 broadside along x, turned from 4 */
+  anchor: (v) => { const s = [], a = 'iron';
+    s.push(box(.2, .32, 0, .8, .68, 2.5, 'stone'));      // a dressed stone it stands on
+    s.push(rod([.5, .5, 3], [.5, .5, 45], 2, a), rod([.5, .06, 38], [.5, .94, 38], 2.3, 'oak'), cyl(.5, .06, .05, 36.5, 39.5, a, {noLine: true}), cyl(.5, .94, .05, 36.5, 39.5, a, {noLine: true}));      // the shank and its oak stock across it
+    for (let k = 0; k < 8; k++){ const t0 = k/8*6.283, t1 = (k + 1)/8*6.283; s.push(rod([.5 + Math.sin(t0)*.08, .5, 48 + Math.cos(t0)*3], [.5 + Math.sin(t1)*.08, .5, 48 + Math.cos(t1)*3], .9, a, {noLine: true})); }      // the ring
+    const N = 7; for (let k = 0; k < N; k++) for (const sg of [-1, 1]){ const t0 = k/N*1.3, t1 = (k + 1)/N*1.3;      // the arms, one sweep of a circle from the crown
+      s.push(rod([.5 + sg*Math.sin(t0)*.44, .5, 21 - Math.cos(t0)*18], [.5 + sg*Math.sin(t1)*.44, .5, 21 - Math.cos(t1)*18], 2.2, a)); }
+    for (const sg of [-1, 1]){ const x = .5 + sg*.43; s.push(box(x - .06, .41, 12, x + .06, .59, 20, a), cone(x + sg*.01, .5, .07, .01, 20, 25, a, {noLine: true})); }      // the flukes and their bills
+    return {w: 1, h: 1, solids: s}; },
+  /* the tannery's vats: two great tubs of oak, hooped in iron, full of dark tan liquor, a paddle across one */
+  tanvat: (v) => { const s = [];
+    for (const x of [.5, 1.5]){ s.push(cone(x, .5, .42, .46, 0, 14, 'oak', {cut: [cyl(x, .5, .38, 12, 30, 'oak')]}), cyl(x, .5, .4, 0, 12.4, v % 2 ? 'leather' : 'bark', {noShadow: true, noLine: true}));
+      for (const z of [3, 10]) s.push(cyl(x, .5, .465, z, z + 1.2, 'iron', {noLine: true})); }
+    s.push(rod([1.1, .2, 15], [1.95, .75, 13], .6, 'oak', {noLine: true}), box(1.82, .62, 12, 1.98, .82, 13, 'oak', {noLine: true}));
+    return {w: 2, h: 1, solids: s}; },
+  /* the mead hall's fire pit before its door: a ring of stones, split logs burning, embers */
+  firepit: (v) => { const s = [];
+    for (let k = 0; k < 8; k++){ const a = k/8*6.283; s.push(ell(.5 + Math.cos(a)*.38, .5 + Math.sin(a)*.38, 1.6, .1, .1, 2, 'stone', {noLine: true})); }
+    s.push(cyl(.5, .5, .3, 0, 1, 'soot', {noLine: true}), rod([.28, .4, 2], [.72, .62, 3.2], 1.3, 'char'), rod([.3, .66, 3], [.7, .36, 2], 1.3, 'char'), cone(.5, .5, .18, .02, 2, 13, 'fire', {noShadow: true, noLine: true}), cone(.46, .54, .1, .01, 3, 9, 'ember', {noShadow: true, noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
   hiderack: (v) => { const s = [], H = ['leather', 'bay', 'cream', 'chestnut'];
     for (const x of [.08, .92]) s.push(box(x - .04, .46, 0, x + .04, .54, 30, 'oak'));
     s.push(box(.04, .47, 28, .96, .53, 30.5, 'oak'), box(.04, .47, 3, .96, .53, 5, 'oak', {noLine: true}));

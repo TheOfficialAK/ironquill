@@ -92,7 +92,15 @@ set('clamp', {aff: ['bothy'], foot: [2, 2], light: {k: 'hearth', z: 16, sched: '
 // new districts' things outside: the bellfoundry's bell in its frame, the tannery's hides on their racks
 M('wall', 'bridgewall'); set('bridgewall', {aff: ['bridge', 'river']});
 M('street', 'bellframe hiderack'); set('bellframe', {aff: ['bellfoundry']}); set('hiderack', {aff: ['tannery']});
-M('building', 'kiln'); set('kiln', {aff: ['glassworks'], foot: [2, 2], solo: true, light: {k: 'hearth', z: 4, sched: 'always'}});      // (its stoke hole glows all night)
+// (iq-m5-049b: each district building made unmistakable: the glassworks' cone kiln, the bellfoundry's casting pit and
+// chimney stack, the assay house's strongroom tower, the chandler's yard under its awning, the ropewalk's bays, the
+// tannery's vats, the mead hall's fire pit)
+M('building', 'kiln stack strongtower'); set('kiln', {aff: ['glassworks'], foot: [3, 3], solo: true}); set('stack', {aff: ['bellfoundry'], solo: true}); set('strongtower', {aff: ['assayhouse'], foot: [2, 2], solo: true});
+M('set', 'castpit shipgoods'); set('castpit', {aff: ['bellfoundry'], foot: [2, 2], solo: true}); set('shipgoods', {aff: ['chandlery'], foot: [3, 2], turn: 4});
+M('building', 'ropebay'); set('ropebay', {aff: ['ropewalk'], foot: [1, 3]});
+M('street', 'tanvat'); set('tanvat', {aff: ['tannery'], foot: [2, 1], turn: 4});
+M('street', 'anchor'); set('anchor', {aff: ['chandlery']});
+M('light', 'firepit'); set('firepit', {aff: ['meadhall'], light: {k: 'fire', z: 10, sched: 'always'}});
 // footprints (cells across x and y), and the variant from which a model is turned a quarter (its footprint swaps)
 for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['fountain_small', 2, 2], ['cross', 2, 2], ['buttercross', 4, 4], ['trough', 2, 1], ['gallows', 2, 3], ['monument', 2, 2],
   ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
@@ -230,7 +238,8 @@ const FRONT = {
   hull: [1, 'free'], skiff: [1, 'free'], barrowmound: [0, 'free'], clamp: [0, 'free'],
   // round 6: a bridge's sides run with its deck (set by the bridge, each piece built for its place); the bell faces the
   // street it is shown to, the hides are hung along the yard
-  bridgewall: [1, 'free'], bellframe: [0, 'lane'], hiderack: [0, 'free'], kiln: [0, 'free']};
+  bridgewall: [1, 'free'], bellframe: [0, 'lane'], hiderack: [0, 'free'], kiln: [0, 'free'],
+  stack: [0, 'free'], strongtower: [0, 'lane'], castpit: [0, 'free'], shipgoods: [0, 'lane'], ropebay: [0, 'free'], tanvat: [0, 'free'], firepit: [0, 'free'], anchor: [0, 'free']};
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});
 
 /* ------------------------------------------------------------------ the reading side */
