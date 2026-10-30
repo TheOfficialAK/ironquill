@@ -12,6 +12,8 @@ The single list to resume from. `CLAUDE.md` holds the standing rules and the cod
 
 5. **More to do in every place, the second batch done (iq-m5-047, 31 Oct):** one more for every lasting place (court day, a ship's launch, the Anvil Trial, the skald's saga, the stilt races, the Grey regatta, the barrow watch, the wild colt, the wisps, the charcoal clamp, bringing down the flock, the lifeboat), the village wake, the fair's prize ring, local names and friends in every town; each with its own building and set piece. Details, balance and 15 open choices (conservative calls made) in `docs/m5-living.md`.
 
+6a. **The user's 27 points, the UI part done (iq-m5-051, 31 Oct, branch `work-ui51`):** points 3, 4, 7 (labels), 8, 10, 13, 14, 15, 19, 23: speech bubbles against place plates and group tags, READY a status with the Steward's choice named, the UI audit's box check, the dungeon clock, the calendar ("3 Thawmoot, Year 1"), standing in its tip, the steady dim, the banner's letters. Open choices in `docs/m5-living.md`. The behaviour (052), world and speed (053) and content (054) parts are with the other helpers.
+
 ## Next, in the agreed order
 6. **The rest of the place ideas** (`docs/m5-places-ideas.json`, after the second batch) plus many more special buildings and things heroes can do in town (adult places tasteful and off-screen); proposals to the user for sign-off before building.
 

@@ -1,5 +1,6 @@
 /* The guild hall between contracts: the in-game clock, rooms and building projects, the roster at home, the tavern's
    recruits, and who the Steward sends on the next contract. Nothing here runs inside a contract, so replays stay exact. */
+import { dateWord } from './calendar.js';
 import { starterKit } from './items.js';
 import { rng, hashSeed } from './rng.js';
 import { TRAITS, hasTrait, GRANTED } from './people.js';
@@ -15,7 +16,7 @@ import { hhFx } from './household.js';
 /* one in-game day is 30 minutes of simulation time, which is 20 minutes of play at 1x (the game runs 1.5x) */
 export const DAY = 1800;
 export const dayOf = g => Math.floor((g.clock || 0) / DAY) + 1;
-export function clockText(g){ const s = (g.clock || 0) % DAY, hh = Math.floor(s / DAY * 24); return `DAY ${dayOf(g)}  ·  ${String(hh).padStart(2, '0')}:00`; }
+export function clockText(g){ const s = (g.clock || 0) % DAY, hh = Math.floor(s / DAY * 24); return `${dateWord(dayOf(g)).toUpperCase()}  ·  ${String(hh).padStart(2, '0')}:00`; }
 
 /* ---------------------------------------------------------------- rooms
    tiers 0 (not built) to 3. cost: [gold, {materials}, days] to reach each tier. */

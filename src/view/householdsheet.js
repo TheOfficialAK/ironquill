@@ -7,6 +7,7 @@
      curios, and what happened to the pack lately.
    A tap on a kind of helper, the lodge, the wages or the pack opens a brief popup saying what it is and what it is for
    (HOUSEHOLD_TIPS in sim/household.js, PACK_TIPS in sim/pack.js; the glossary helper wires the same words app-wide). */
+import { onDay, dateWord } from '../sim/calendar.js';
 import { nine, blit } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { ROLES, ROLE_ORDER, HOUSEHOLD_TIPS, members, countOf, wantOf, stewardWant, beds, lodgeUp, roleOpen, staffed, householdWages, householdLine, whyNoHire, hireHelper, letGo, errandsOut, whereWord, stateOf } from '../sim/household.js';
@@ -61,7 +62,7 @@ export function householdTab(h, g, x, y, w, ht){
   if (out.length){ B.push({h: 12, draw: by => T(g, 'ON THE ROAD', x + 10, by + 2, FAINT)});
     for (const q of out.slice(0, 6)) B.push(h.tb(g, `${q.name}, ${ROLES[q.role].one}: ${whereWord(G, q)}.`, x + 10, w - 20, DIM, 2)); }
   { const P = period(G, 'week'), wk = P ? (P.o.household || 0) : 0; B.push(h.tb(g, `Household wages this week: ${Math.round(wk).toLocaleString('en')} gold (in the ledger as Household). A day's wages now: ${n1(householdWages(G))} gold.`, x + 10, w - 20, FAINT, 4)); }
-  const log = (((G.realm || {}).household || {}).log || []).slice(-2).reverse(); for (const e of log) B.push(h.tb(g, `Day ${e.day}: ${e.text}`, x + 10, w - 20, FAINT, 2));
+  const log = (((G.realm || {}).household || {}).log || []).slice(-2).reverse(); for (const e of log) B.push(h.tb(g, `${onDay(e.day, G)}: ${e.text}`, x + 10, w - 20, FAINT, 2));
   B.push(h.tb(g, 'They never fight: when raiders come they bar themselves in the chapel. Every errand is a journey, so a helper out on one is on the road, not in the Quarter.', x + 10, w - 20, FAINT, 2));
   h.pagedBlocks(g, 'household', B, x, y, w, y + ht - 8);
 }
@@ -82,7 +83,7 @@ export function packBlocks(h, g, x, w, B){
   if (P.gems.length) B.push(h.tb(g, `Gems: ${P.gems.map(q => gemName(q.gem)).join(', ')}.`, x + 10, w - 20, DIM, 4));
   for (const r of P.relics) B.push(h.tb(g, `A relic for a podium in the hall: ${RELICS[r.id][0]} (${r.from}).`, x + 10, w - 20, GOLD, 4));
   if (cur.length) B.push(tipRow('cabinet', `Curios for the archive's cabinet: ${cur.map(c => c.name).join(', ')}.`, DIM, 4));
-  const log = P.log.slice(-4).reverse(); if (log.length){ B.push({h: 12, draw: by => T(g, 'LATELY', x + 10, by + 2, FAINT)}); for (const e of log) B.push(h.tb(g, `Day ${e.day}: ${e.text}`, x + 10, w - 20, FAINT, 2)); }
+  const log = P.log.slice(-4).reverse(); if (log.length){ B.push({h: 12, draw: by => T(g, 'LATELY', x + 10, by + 2, FAINT)}); for (const e of log) B.push(h.tb(g, `${onDay(e.day, G)}: ${e.text}`, x + 10, w - 20, FAINT, 2)); }
 }
 export function packPop(h, g, x, y, w, ht){ const m = h.modal; if (m.tip) h.hits.push({x, y, w, h: ht, fn: () => { m.tip = null; }}); }
 const placeWord = got => { if (!got || !got.where) return 'the road'; return got.where === 'hall' ? 'the hall' : placeName(got.where); };

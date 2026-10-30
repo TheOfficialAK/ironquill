@@ -5,6 +5,7 @@
    POWER   patronBlocks (P1), scholarBlocks (K1), ventureBlocks (K4).
    Each says what an item is for, what it costs and what is under way, with a button where the player can act. Nothing
    here changes the guild except through the sim's own calls, each of which books its gold. Text wraps; nothing is cut. */
+import { onDay, dateWord } from '../sim/calendar.js';
 import { text as T, textWidth } from '../gfx/font.js';
 import { nine } from '../gfx/draw.js';
 import { placeById } from '../sim/world.js';
@@ -88,7 +89,7 @@ export function wishBlocks(h, g, x, w){
   const open = openWishes(G); if (!open.length) B.push(h.tb(g, 'Nobody has asked for anything lately. Heroes ask now and then.', x + 10, w - 20, FAINT, 4));
   for (const q of open){ const left = q.until - dayNo(G);
     B.push(card(h, g, x, w, [[`${q.hero}: ${wishText(G, q)}`, CREAM], [`${n(q.cost)} gold  ·  waits ${left} more day${left === 1 ? '' : 's'}`, DIM]], {btn: 'GRANT', bw: 60, fn: act(h, () => grantWish(G, q.id, 'you'), `${q.hero}'s wish is granted.`), col: col(G, q.cost), tip: 'tre:wish'})); }
-  const got = fixWishes(G).filter(q => q.state === 'granted').slice(-2).reverse(); for (const q of got) B.push(h.tb(g, `Granted on day ${q.day}: ${q.hero}, ${wishText(G, q)}.`, x + 10, w - 20, GREEN, 2));
+  const got = fixWishes(G).filter(q => q.state === 'granted').slice(-2).reverse(); for (const q of got) B.push(h.tb(g, `Granted on ${onDay(q.day, G)}: ${q.hero}, ${wishText(G, q)}.`, x + 10, w - 20, GREEN, 2));
   return B;
 }
 /* ---------------------------------------------------------------- C3 trainers */

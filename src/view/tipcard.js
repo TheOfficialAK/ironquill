@@ -33,7 +33,7 @@ export function tipGeom(tip, a, W, top, bottom, pg){
 export function drawTipCard(g, tip, a, W, H, top, bottom, alpha, pg){
   const Q = tipGeom(tip, a, W, top, bottom, pg), AU = globalThis.__IQ_AUDIT;
   if (AU && AU.on){ const over = t => t.x < Q.x + Q.w + 2 && Q.x - 2 < t.x + t.w && t.y < Q.y + Q.h + 2 && Q.y - 2 < t.y + t.h;
-    AU.texts = AU.texts.filter(t => !over(t)); AU.boxes = AU.boxes.filter(b => !over(b)); AU.tip = Q; }
+    AU.texts = AU.texts.filter(t => !over(t)); AU.boxes = AU.boxes.filter(b => !over(b)); if (AU.fills) AU.fills = AU.fills.filter(b => !over(b)); AU.tip = Q; }
   g.save(); g.globalAlpha = alpha == null ? 1 : alpha;
   g.fillStyle = 'rgba(7,6,10,.35)'; g.fillRect(0, 0, W, H);
   nine(g, 'slate', Q.x, Q.y, Q.w, Q.h, 4); g.fillStyle = GOLD; g.fillRect(Q.x + 6, Q.y + 2, Q.w - 12, 1);

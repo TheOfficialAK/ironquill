@@ -5,6 +5,9 @@
 // header must sit below it (iq-m5-035, the user's layout A), and any text above it is flagged.
 // On every screen a sample of its tooltips is opened too (the first, a middle and the last thing with a tip): each card
 // on screen below the fade, every line in full, nothing overlapping (TIPS=0 skips them).
+// Text that spills out of its box (the user, 31 Oct: "pick next stop" ran out of its READY box and nothing caught it):
+// besides the 9-slice plates (draw.js nine), every solid filled box a chip, tag or button is drawn with (fillRect, 9 to
+// 40 px tall) is noted, and a line whose middle sits in the last such box drawn under it must fit inside it.
 const { chromium } = require('playwright');
 const OUT = process.argv[2] || '/tmp/uiaudit', ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;      // ONLY=a,b: just those states (and what they need before them)
 const PHONES = [['iPhone 17 Pro', 402, 874, 3, 62, 34], ['iPhone SE', 375, 667, 2, 20, 0], ['Pro Max', 440, 956, 3, 62, 34], ['Android small', 360, 780, 3, 24, 0]];
@@ -201,7 +204,11 @@ const STATES = [
     await p.goto(`http://localhost:${process.env.PORT || 8765}/?dev=1`); await p.waitForTimeout(1500);
     await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1200);
     await p.addStyleTag({content: `#safe{height:${PHONES.find(q => q[0] === phone)[4]}px !important} #safeb{height:${PHONES.find(q => q[0] === phone)[5]}px !important}`});
-    await p.evaluate(() => { window.dispatchEvent(new Event('resize')); try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {} }); await p.waitForTimeout(1300);
+    await p.evaluate(() => { const P = CanvasRenderingContext2D.prototype; if (!P.__auditFill){ const F = P.fillRect; P.__auditFill = true;      // the solid boxes chips and tags are drawn with (see the note at the top)
+        P.fillRect = function(x, y, w, h){ const A = globalThis.__IQ_AUDIT; if (A && A.on && h >= 9 && h <= 40 && w >= 14 && this.globalAlpha > .5 && typeof this.fillStyle === 'string' && !/^rgba\([^)]*,\s*0?\.[0-5]\d*\)$/.test(this.fillStyle))
+            (A.fills = A.fills || []).push({x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), cv: this.canvas, seq: A.seq = (A.seq || 0) + 1});
+          return F.call(this, x, y, w, h); }; }
+      window.dispatchEvent(new Event('resize')); try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {} }); await p.waitForTimeout(1300);
     // play one contract so the stash has items, then start the next
     await p.evaluate(() => { const q = window.__iq; q.setSpeed(0); let k = 0; while (!q.run && k++ < 300) q.advance(300);
       while (q.run && !q.run.result) q.step(200); let j = 0; while ((!q.run || q.run.result) && j++ < 600) q.advance(300); q.step(600); q.hud.modal = null; q.hud.showResult = null; });
@@ -229,6 +236,12 @@ const STATES = [
           const inter = t.x < bx.x + bx.w && bx.x < t.x + t.w && t.y < bx.y + bx.h && bx.y < t.y + t.h;
           const inside = t.x >= bx.x - 1 && t.x + t.w <= bx.x + bx.w + 1 && t.y >= bx.y - 1 && t.y + t.h <= bx.y + bx.h + 1;
           if (inter && !inside) edge.push(`"${t.str}" crosses a ${bx.n} at ${bx.x},${bx.y} ${bx.w}x${bx.h}`); }
+        // text that spills out of the solid box it sits in (a chip, a tag, a status box), the box drawn last under its middle
+        const spill = [];
+        for (const t of T){ if (!t.cv) continue; const mx = t.x + t.w/2, my = t.y + 3; let f = null;
+          for (const b of A.fills || []) if (b.cv === t.cv && b.seq < t.seq && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h && t.y >= b.y - 2 && t.y + t.h <= b.y + b.h + 2 && (!f || b.seq > f.seq)) f = b;
+          if (f && (t.x < f.x - 1 || t.x + t.w > f.x + f.w + 1)) spill.push(`"${t.str}" runs out of its ${f.w}x${f.h} box at ${f.x},${f.y}`); }
+        for (const s of spill) edge.push(s);
         // nothing is drawn under the iOS top fade (the header sits below the inset plus a margin)
         const top = q.safeTop || 0, fade = T.filter(t => t.y < top - 1).map(t => t.str);
         // a sample of the screen's tooltips (the user, 30 Oct): the first, a middle and the last thing with a tip, each

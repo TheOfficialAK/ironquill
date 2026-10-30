@@ -166,7 +166,7 @@ export function tripStep(g){
     const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
     const qsite = dest ? null : arcSites(g).concat(questSites(g)).map(siteById).find(q => q && !blocked(g, q) && Math.abs(siteLevel(g, q) - lv) <= 6);
-    const site = dest ? siteById(dest) : qsite || campWork(g, lv) || pickContract(g, lv, null, placePt(place));      // working from a forward camp: work near it first (sim/camps.js)
+    const site = dest ? siteById(dest) : qsite || campWork(g, lv) || pickContract(g, lv, null, placePt(place), T && T.phase === 'home' ? T.readyAt : null);      // working from a forward camp: work near it first (sim/camps.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
     const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)

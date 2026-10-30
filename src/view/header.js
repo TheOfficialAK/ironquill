@@ -4,6 +4,7 @@
    one card for what matters on that screen, with speed controls at its right where time can be sped up. The strip
    sits below the iOS top fade on every phone (main.js layout: the safe-area inset plus a margin).
    Takes the Hud (h) for its hits and helpers; draws only text and panels. Nothing here changes the guild. */
+import { onDay, dateWord } from '../sim/calendar.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { dayOf } from '../sim/hall.js';
@@ -11,9 +12,9 @@ import { weatherAt } from '../sim/realm.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER = '#f0a53c';
 export const STRIP_H = 13;
-/* the clock as the strip shows it: Day 4 · 11:20 · Overcast (minutes to the ten, so it does not flicker) */
+/* the clock as the strip shows it: 3 Thawmoot, Year 1 · 11:20 · Overcast (minutes to the ten, so it does not flicker) */
 export function clockLine(G){ const DAYS = 1800, s = (G.clock || 0) % DAYS, hr = s / DAYS * 24, hh = Math.floor(hr), mm = Math.floor((hr - hh)*6)*10;
-  return `Day ${dayOf(G)}  ·  ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}  ·  ${weatherAt(G).name}`; }
+  return `${dateWord(dayOf(G))}  ·  ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}  ·  ${weatherAt(G).name}`; }
 /* the save: {col, problem, where} from the cloud (src/net/cloud.js) and the local save (main.js) */
 export function saveState(h, cloud){
   const now = performance.now()/1000, saving = h.savedAt && now - h.savedAt < .6, err = h.saveErr;
