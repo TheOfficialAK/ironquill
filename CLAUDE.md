@@ -16,7 +16,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
 - Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Not deployed yet**; the user will say when.
   - Deploy with `firebase deploy --only hosting,firestore:rules`.
-- Latest build: version `iq-m5-051` (the user's 27 points, the UI part, branch `work-ui51`; `iq-m5-049` is round 6 part B, `iq-m5-048` part A).
+- Latest build: version `iq-m5-051` (`main` of this repo).
 - Sign-offs page (the user answers there; read with `ArtifactData` list, collection `answers`): https://claude.ai/artifact/2jP1tcX2AnWJU5UD5mjLoW
 - Hero sheet designs (28 Oct, the user picked A and A): https://claude.ai/artifact/MFrCWQFt3iFoyH2iy4KndE
 - Plan status page (28 Oct): https://claude.ai/artifact/RerxKxe1CfA1nH9YCppu6m
