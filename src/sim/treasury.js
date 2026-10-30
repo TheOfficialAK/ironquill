@@ -87,6 +87,13 @@ export function stewardMay(g, item, cost){
   const T = fixTreasury(g); if (T.lastAct === dayNo(g)) return false;
   return treSurplus(g) >= cost * (TRE_TUNE.margin[C.purse || 'Arm'] || 2);
 }
+/* may the Steward spend `cost` on this item today whatever the Purse? (round 6, 31 Oct: small wishes are granted on any
+   Purse) The Charter, the floor and the current Purse's margin, one act a day; the item's rank still applies */
+export function stewardMayAny(g, item, cost){
+  const C = g.charter || {}; if (!TRE_ITEMS[item] || C.stewardBuilds === false || !treOpen(g, item)) return false;
+  const T = fixTreasury(g); if (T.lastAct === dayNo(g)) return false;
+  return treSurplus(g) >= cost * (TRE_TUNE.margin[C.purse || 'Arm'] || 2);
+}
 /* the Steward has acted today (one Treasury act a day) */
 export const stewardActed = g => { fixTreasury(g).lastAct = dayNo(g); };
 /* what the Steward does with the Treasury by the Purse, in a line (the TREASURY tab) */
@@ -95,7 +102,7 @@ export function purseLine(g){
   if (C.stewardBuilds === false) return 'The Charter keeps the Treasury in your hands: the Steward spends nothing on it.';
   return {Build: 'By the Purse (Build), the Steward funds town works and statues, rebuilds burned places, buys chapter houses and estates, hosts the Games, raises new wings, mends the roads, founds villages and dresses the hall, out of what is left over.',
     Arm: 'By the Purse (Arm), the Steward orders commissions, has scars tended, bids at the auction, grants heroes\' wishes, hires trainers, takes squires and pays scholars, out of what is left over.',
-    Save: 'By the Purse (Save), the Steward pays into the crusade fund, plays the patron to a house that has sworn to the guild and backs trade ventures, only out of what is left over.'}[p];
+    Save: 'By the Purse (Save), the Steward pays into the crusade fund, plays the patron to a house that has sworn to the guild and backs trade ventures, only out of what is left over.'}[p] + (p !== 'Arm' ? ' By any Purse it grants a hero\'s small wish.' : '');
 }
 
 /* ---------------------------------------------------------------- renown, capped */
@@ -133,7 +140,7 @@ export const TREASURY_TIPS = {
   'tre:works': {title: 'Town works', what: 'A well, a fountain, paved streets, a new chapel or temple roof, a watchtower, a gatehouse, a market or craft hall, built by the town\'s own workers over days.',
     forWhat: 'Regard in that town, lower prices there, a new service where it fits, fewer Cult raids behind a gatehouse or watchtower.', how: 'Fund one from the town\'s WORKS; in person while the Company is there, else by courier. One at a time per town.'},
   'tre:rebuild': {title: 'Rebuilding', what: 'A town the Ashen Cult burned stays scorched until rebuilt: by itself over weeks, or in days with the guild\'s gold.',
-    forWhat: 'The town never forgets it: regard, a shrine with the Company\'s names, a little renown and often a recruit. A place being rebuilt is not raided again until done.', how: 'Fund it from the burned town\'s WORKS.'},
+    forWhat: 'The town never forgets it: regard, a shrine with the Company\'s names and a little renown; if the Company lends a hand with the work, often a recruit and a supper of thanks too. A place being rebuilt is not raided again until done.', how: 'Fund it from the burned town\'s WORKS, then take the Company there while the builders are at work: its heroes help of their own accord.'},
   'tre:chapter': {title: 'Chapter houses', what: 'A guildhouse the guild owns in a city, always open to the Company, with a chapter steward to keep it.',
     forWhat: 'The Company rests and mends there as at the hall instead of the long road home; no forward camp is needed in that city.', how: 'Buy one from a city\'s WORKS (one per city); it costs a little each day to keep.'},
   'tre:commission': {title: 'Commissions', what: 'A named piece made by one of the guild\'s masters for one hero and one slot, over two weeks or more.',
@@ -143,7 +150,7 @@ export const TREASURY_TIPS = {
   'tre:auction': {title: 'The auction house', what: 'A weekly sale in Highmoor of four to six rare lots: relics, mastery tomes, perfect gems, unique pieces, a master\'s contract.',
     forWhat: 'Rival guilds bid too; what is won travels to the hall by the auction house\'s carrier.', how: 'Set a highest bid on the auction sheet before the sale day; you pay only if you win, a step over the next bid.'},
   'tre:games': {title: 'The Ironquill Games', what: 'Two days of tourney, archery, a melee and a fair the guild hosts in a city, once a season. Rival guilds take part.',
-    forWhat: 'Regard in every town, more in the host city, a little renown, trophies and a story.', how: 'Host from the TREASURY tab; the Company competes if it is there when the Games open.'},
+    forWhat: 'Regard in every town, more in the host city, a little renown, trophies and a story. The tourney\'s final is fought in the tiltyard on the last afternoon.', how: 'Host from the TREASURY tab; the Company competes if it is there when the Games open, and you can watch the final while it is in the city.'},
   'tre:crusade': {title: 'The crusade fund', what: 'The guild\'s purse for a realm-wide campaign against the Ashen Cult: soldiers on the roads, wardens at temples, spies.',
     forWhat: 'While it holds gold, the Cult rises more slowly, raids the roads less, and its last tale opens sooner.', how: 'Give to it from the TREASURY tab or the board\'s HOUSES; it is spent a little each day.'},
   // Treasury II (iq-m5-046)
@@ -151,11 +158,11 @@ export const TREASURY_TIPS = {
   'use:g_observatory': {title: 'The observatory', what: 'A new tower east of the map room, its great glass turned to the sky and the weather.', forWhat: 'The Steward reads the weather ahead: storms bring no more ambushes, and weather\'s mishaps on the road are rarer.', how: 'Raise it from TREASURY, HOLDINGS tab, WINGS (rank B).'},
   'use:g_heroes': {title: 'The hall of heroes', what: 'A new hall outside the gate with a likeness of every hero who has served the guild.', forWhat: 'Pride: every hero\'s mood rests a little higher at the hall.', how: 'Raise it from TREASURY, HOLDINGS tab, WINGS (rank B).'},
   'use:g_menagerie': {title: 'The menagerie', what: 'New pens and cages outside the gate for live beasts of the kinds the guild hunts.', forWhat: 'Studied up close, every family\'s kills count a tenth higher in the Bestiary.', how: 'Raise it from TREASURY, HOLDINGS tab, WINGS (rank B).'},
-  'use:g_bathhouse': {title: 'The bathhouse', what: 'A new house of hot pools and steam outside the gate, for the hale (the infirmary\'s spa is for the wounded).', forWhat: 'Moods at the hall settle a tenth faster.', how: 'Raise it from TREASURY, HOLDINGS tab, WINGS (rank B).'},
+  'use:g_bathhouse': {title: 'The bathhouse', what: 'A new house of hot pools and steam outside the gate, for the hale (the infirmary\'s spa is for the wounded).', forWhat: 'Moods at the hall settle a little faster.', how: 'Raise it from TREASURY, HOLDINGS tab, WINGS (rank B).'},
   'tre:village': {title: 'Found a village', what: 'A village of the guild\'s own by a road: settlers come, camp in tents, then build an inn, a shrine and a well, and in time a tavern, a smithy, a market and a chapel.',
-    forWhat: 'A new place to stay, rest, mend and hire, where the guild is among friends. It stays on the map for good.', how: 'From rank B: TREASURY, WORLD tab, FOUND A VILLAGE. Pick a spot and a name; at most three.'},
+    forWhat: 'A new place to stay, rest, mend and hire, where the guild is among friends. It stays on the map for good, and grown, it can be endowed: a new building and its people at a time, for the village\'s regard.', how: 'From rank B: TREASURY, WORLD tab, FOUND A VILLAGE. Pick a spot and a name; at most three. ENDOW a grown one there; the Steward (Build) does it once nothing else is left to buy.'},
   'tre:roads': {title: 'Roads, bridges and waystations', what: 'Paving a stretch of road, a stone bridge where a road crosses a broad river by ferry, or a waystation inn on a long stretch.',
-    forWhat: 'Paved roads are quicker (15% on foot, 8% by coach), a bridge saves the wait for the ferry (10%), and a journey past a waystation meets dangers 40% less often. Everyone on the road gains.', how: 'From rank C: TREASURY, WORLD tab, ROADS. The busiest stretches the guild uses come first; each work costs a little a day to keep.'},
+    forWhat: 'Paved roads are quicker (10% on foot, 5% by coach), a bridge saves the wait for the ferry (7%), and a journey past a waystation meets dangers 40% less often. Everyone on the road gains.', how: 'From rank C: TREASURY, WORLD tab, ROADS. The busiest stretches the guild uses come first; each work costs a little a day to keep.'},
   'tre:monument': {title: 'Monuments', what: 'A statue of the Company in the square of a town it saved, and a founders\' memorial in the Guild Quarter\'s square.',
     forWhat: 'Regard in that town, a story told across the realm and a little renown (capped); it stands for good.', how: 'From rank C: TREASURY, WORLD tab, MONUMENTS. Offered where the Company drove off the Cult, rebuilt what it burned, or is counted among the Heroes of the town.'},
   'tre:wings': {title: 'New wings', what: 'New buildings for the Guild Quarter beyond its old foundations: a library, an observatory, a hall of heroes, a menagerie and a bathhouse.',
@@ -167,11 +174,11 @@ export const TREASURY_TIPS = {
   'tre:trainer': {title: 'Famous trainers', what: 'A swordmaster, a master archer, an archmage or a field surgeon who stays a week at the hall.',
     forWhat: 'Every hero of that calling who spends a day at the hall that week takes a lesson: a skill they carry rises a rank (at most two lessons each, never past rank 5). No levels.', how: 'From rank C: TREASURY, COMPANY tab, TRAINERS. Best sent for while heroes of that calling are at home.'},
   'tre:wish': {title: 'Heroes\' wishes', what: 'Now and then a hero asks for something of their own: a horse, a debt cleared, a portrait in the hall, a house for a sister, a wedding.',
-    forWhat: 'Granted, their spirits lift at once and rest a little higher for good. Let go, their spirits dip a little.', how: 'From rank C: TREASURY, COMPANY tab, WISHES. A wish waits 30 days.'},
+    forWhat: 'Granted, their spirits lift at once and rest a little higher for good. Let go, their spirits dip a little.', how: 'From rank C: TREASURY, COMPANY tab, WISHES. A wish waits 30 days. The Steward grants small ones by any Purse, the larger ones only by Arm.'},
   'tre:squire': {title: 'Squires', what: 'A youth who rides with a hero of the Company, carries their kit, binds their wounds and learns the trade. Squires never fight.',
     forWhat: 'Their hero\'s wounds mend a tenth faster; after 70 days the squire joins the guild as a hero of the master\'s calling.', how: 'From rank C: TREASURY, COMPANY tab, SQUIRES. Paid a small wage each day.'},
   'tre:scholars': {title: 'Scholars and cartographers', what: 'Scholars who study a family of monsters, and cartographers who survey a charted site before the Company goes in.',
-    forWhat: 'A study adds to the Bestiary; a survey marks the first two traps of each floor for 45 days and makes the Steward\'s read of the odds at the lair door surer.', how: 'From rank D: TREASURY, POWER tab, SCHOLARS AND CARTOGRAPHERS.'},
+    forWhat: 'A study adds to the Bestiary; a survey marks the first two traps of each floor for 45 days and makes the Steward\'s read of the odds at the lair door surer, while you watch or while you are away.', how: 'From rank D: TREASURY, POWER tab, SCHOLARS AND CARTOGRAPHERS.'},
   'tre:patron': {title: 'Patronage', what: 'Gifts, a sponsored Guild Ball or a dowry for a house that counts the guild as Sworn.',
     forWhat: 'At 1,000 patronage the house grants a title, a perk and a seat at its table.', how: 'Once a house is Sworn: TREASURY, POWER tab, PATRONAGE, or the board\'s HOUSES tab.'},
   'tre:ventures': {title: 'Trade ventures', what: 'A share in a caravan between two towns or a ship\'s cargo between two ports, on the real roads and sea lanes.',

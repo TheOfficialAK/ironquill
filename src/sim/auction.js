@@ -1,7 +1,9 @@
 /* The auction house in Highmoor (Treasury K3, iq-m5-045; the spec docs/m5-treasury-spec.md). Once a week the
    auctioneers of the capital sell four to six rare lots: perfect gems, mastery tomes, unique pieces, a master
    craftsman's contract and, now and then, a relic nobody holds (never a sure thing: a relic comes to the block only
-   when one is free, about one week in eight). Each lot has a reserve. The rival guilds bid by their gold and what they
+   when one of the dealers' share is free, about one week in eight; round 6: the auction draws only from that share,
+   sim/relics.js relicShare, so it never empties the dungeons and the roads, and the Steward bids on a relic only while a
+   podium waits for it). Each lot has a reserve. The rival guilds bid by their gold and what they
    want (simulated, seeded); the guild bids by a highest bid set on the auction sheet before the sale, or the Steward
    sets one by the Purse (Arm), out of what is left over. The highest bid wins at one step over the next (or the
    reserve); the guild pays only for what it wins, and only if the coffers hold it when the hammer falls. What the guild
@@ -15,7 +17,7 @@ import { guildLevel } from './hall.js';
 import { makeItem, canUse, score, slotFor } from './items.js';
 import { GEMS, gemName, MASTERS, fixForge, tierOf } from './forge.js';
 import { RARE, skillOf } from './skills.js';
-import { RELICS, holders } from './relics.js';
+import { RELICS, freeRelics, fixRelics, podiums } from './relics.js';
 import { trePrice, trePay, treNote, treFeed, stewardMay, stewardActed, treSurplus, TRE_TUNE } from './treasury.js';
 import { sendGoods } from './couriers.js';
 
@@ -34,8 +36,8 @@ export function lotsFor(g, w){ if (w == null) w = weekOf(g); const A = (g.realm 
 function announce(g, w){
   const A = fixAuction(g); if (A.cache && A.cache.w === w) return A.cache.lots;
   const r = rng(hashSeed('auction', g.realm.seed || 0, w)), n = r.int(AUCTION.lots[0], AUCTION.lots[1]), out = [], lv = Math.max(1, guildLevel(g)), F = fixForge(g);
-  const held = holders(g), freeRelics = Object.keys(RELICS).filter(id => !held[id]);
-  if (freeRelics.length && r() < AUCTION.relicChance){ const id = r.pick(freeRelics); out.push({k: 'relic', relic: id, name: RELICS[id][0]}); }
+  const block = freeRelics(g, 'block');      // the dealers' share of the realm's relics only (sim/relics.js): the road's and the dark's are never sold off here
+  if (block.length && r() < AUCTION.relicChance){ const id = r.pick(block); out.push({k: 'relic', relic: id, name: RELICS[id][0]}); }
   const freeMasters = Object.keys(MASTERS).filter(id => !F.masters.includes(id));
   while (out.length < n){ let k = r.weighted(AUCTION.weight);
     if (k === 'master' && (!freeMasters.length || out.some(q => q.k === 'master'))) k = 'gem';
@@ -59,7 +61,7 @@ export function setBid(g, lotId, max, by){
 /* what a lot is worth to the guild (the Steward's view): a highest bid, or 0 to let it go */
 function worth(g, lot){
   const R = lot.reserve;
-  if (lot.k === 'relic') return Math.round(R * 2.2);
+  if (lot.k === 'relic') return fixRelics(g).owned.length < podiums(g) + 2 ? Math.round(R * 2.2) : 0;      // only while a podium waits for it (or nearly): no hoarding
   if (lot.k === 'master') return tierOf(g) ? Math.round(R * 1.6) : 0;
   if (lot.k === 'gem') return (g.gems || []).length < 6 ? Math.round(R * 1.4) : 0;
   if (lot.k === 'tome'){ const S = skillOf(lot.tome), can = S && Object.values(g.heroes).some(h => h.cls === S.cls && (h.lv || 1) >= (RARE[S.cls][lot.tome][2] || 0) - 5); return can ? Math.round(R * 1.8) : 0; }

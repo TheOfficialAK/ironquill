@@ -178,7 +178,7 @@ export function homeAdvantage(g, q, hour){
   const parts = [['knowing the ground', 12], ['the hall restored', 2*hallCondition(g)], ['drilled in the yard', 2*((g.rooms || {}).yard || 0)], ['forewarned by scouts', 3]];
   if (vaultTier(g) >= 3) parts.push(['the ward', 3]);
   if (hasPerk(g, 'ward')) parts.push(['the Morrandt ward', 6]);
-  if (relicPower(g, 'home')) parts.push(['the Drowned Bell', relicPower(g, 'home')]);
+  if (relicPower(g, 'home')){ const ids = ((g.relics || {}).shown || []).filter(id => RELICS[id] && RELICS[id][1] === 'home'); parts.push([ids.length === 1 ? the(RELICS[ids[0]][0]) : 'relics on the podiums', relicPower(g, 'home')]); }      // (the Drowned Bell, or the Hearthstone, or several: round 6)
   const R = g.realm.raids, before = q ? (R ? R.log.filter(l => l.by === q.name).length : 0) : 0;
   if (before) parts.push([`${q.name} know the halls`, -Math.min(12, 4*before)]);
   if (hour != null && (hour < 6 || hour >= 22)) parts.push(['a raid by night', -3]);

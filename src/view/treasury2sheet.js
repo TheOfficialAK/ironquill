@@ -11,7 +11,7 @@ import { placeById } from '../sim/world.js';
 import { dayNo, siteById, roman, rankIndex } from '../sim/realm.js';
 import { treOpen, TRE_ITEMS, RANK_WORD } from '../sim/treasury.js';
 import { CREAM, DIM, FAINT, GOLD, GREEN, ORANGE, n, cap, say, save, btn, head, card, hourNow, daysLeft, dayWord, act, locked } from './trecards.js';
-import { villageSpots, villageNames, villageCost, foundVillage, whyNotVillage, guildVillages, fixVillages, STAGE_WORD, VILLAGE_TUNE } from '../sim/villages.js';
+import { villageSpots, villageNames, villageCost, foundVillage, whyNotVillage, guildVillages, fixVillages, STAGE_WORD, VILLAGE_TUNE, ENDOW, endowNext, endowCost, whyNotEndow, endowVillage } from '../sim/villages.js';
 import { usedStretches, stretchName, roadOffers, roadCost, roadDays, fundRoad, whyNotRoad, roadBusy, fixRoads, innDaily, ROAD_KINDS } from '../sim/roads.js';
 import { monumentPlaces, fundMonument, whyNotMonument, statueOf, memorialCost, fundMemorial, whyNotMemorial, memorialState, monumentCost, monumentDays, MONUMENT_TUNE } from '../sim/monuments.js';
 import { openWishes, grantWish, wishText, fixWishes } from '../sim/wishes.js';
@@ -37,7 +37,12 @@ export function villageBlocks(h, g, x, w){
   const G = h.guild, B = [head(h, g, x, w, 'FOUND A VILLAGE', 'tre:village')];
   if (!treOpen(G, 'village')) return B.concat([locked(h, g, x, w, rk('village'))]);
   for (const p of guildVillages(G)){ const st = p.stage || 0, next = st < 2 ? p.grows[st] - dayNo(G) : 0;
-    B.push(card(h, g, x, w, [[`${p.name}: ${STAGE_WORD[st].toLowerCase()}`, CREAM], [st < 2 ? `${st ? 'Grown' : 'A village'} in about ${Math.max(1, next)} day${next === 1 ? '' : 's'}.` : 'An inn, a tavern, a smithy, a market and a chapel round the green.', DIM]], {bar: st < 2 ? 1 - next/(st ? VILLAGE_TUNE.grown - VILLAGE_TUNE.camp : VILLAGE_TUNE.camp) : null, tip: 'place:' + p.id})); }
+    // grown, it can be endowed with late gold (round 6): what it has had, and the next gift with its price
+    const got = ENDOW.filter(e => (p.endow || []).includes(e[0])).map(e => e[3].replace(/ with .*| on .*| for .*| beside .*| behind .*/, '')), nx = st >= 2 ? endowNext(p) : null, why = st >= 2 ? whyNotEndow(G, p.id) : 'grow', c = st >= 2 ? endowCost(G, p) : 0;
+    const said = st < 2 ? `${st ? 'Grown' : 'A village'} in about ${Math.max(1, next)} day${next === 1 ? '' : 's'}.` : `An inn, a tavern, a smithy, a market and a chapel round the green${got.length ? `; endowed with ${got.length > 1 ? got.slice(0, -1).join(', ') + ' and ' + got[got.length - 1] : got[0]}` : ''}.`;
+    const lines = [[`${p.name}: ${STAGE_WORD[st].toLowerCase()}`, CREAM], [said, DIM]]; if (st >= 2 && why !== 'It has all it needs for now.') lines.push([`Endow it: ${nx ? nx[3] : 'the season\'s purse, for alms, a schoolmaster and the green'}, ${n(c)} gold.`, DIM]);
+    B.push(card(h, g, x, w, lines, Object.assign({bar: st < 2 ? 1 - next/(st ? VILLAGE_TUNE.grown - VILLAGE_TUNE.camp : VILLAGE_TUNE.camp) : null, tip: 'place:' + p.id},
+      st >= 2 && why !== 'It has all it needs for now.' ? {btn: 'ENDOW', bw: 60, fn: act(h, () => endowVillage(G, p.id, 'you'), `${p.name} is endowed.`), col: col(G, c, why)} : {}))); }
   for (const v of fixVillages(G).filter(q => !q.made)) B.push(card(h, g, x, w, [[`Settlers on the road to ${v.name}`, CREAM], [`They arrive in about ${Math.max(1, Math.round(v.arrive - hourNow(G)))} hours.`, DIM]], {tip: 'tre:village'}));
   if (fixVillages(G).length >= VILLAGE_TUNE.max){ B.push(h.tb(g, 'The guild has founded all the villages it may.', x + 10, w - 20, FAINT, 4)); return B; }
   const m = h.modal, names = villageNames(G), name = names[(m.vname || 0) % Math.max(1, names.length)], cost = villageCost(G);

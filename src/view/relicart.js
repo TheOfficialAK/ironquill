@@ -4,7 +4,7 @@ import { glow } from '../gfx/draw.js';
 import { RELICS } from '../sim/relics.js';
 
 /* 11 x 11 icons: o outline, a body, b highlight, c the glowing core */
-const ICON = {
+export const RELIC_ICONS = {
   lantern:    ['    ooo    ', '   o   o   ', '   ooooo   ', '  oabbbao  ', '  obcccbo  ', '  obcccbo  ', '  obcccbo  ', '  oabbbao  ', '  ooooooo  ', '   oaaao   ', '    ooo    '],
   crown:      ['           ', ' o   o   o ', 'obo obo obo', 'oaboaaaobao', 'oaaacacaaao', 'oaaaaaaaaao', 'obbbbbbbbbo', 'oaaaaaaaaao', ' ooooooooo ', '           ', '           '],
   seal:       ['   ooooo   ', '  oaaaaao  ', ' oabbbbbao ', 'oabcoooabao', 'oabocccoabo', 'oaboccaoabo', 'oabcoooabao', ' oabbbbbao ', '  oaaaaao  ', '   ooooo   ', '           '],
@@ -16,13 +16,42 @@ const ICON = {
   brand:      ['  ooooooo  ', ' occcccccco', ' ocbbbbbco ', '  ooobooo  ', '    oao    ', '    oao    ', '    oao    ', '    oao    ', '   ooaoo   ', '   oaaao   ', '    ooo    '],
   chalice:    ['ooooooooooo', 'oabbbbbbbao', 'oacccccccao', ' oabbbbbao ', '  oaaaaao  ', '   oaaao   ', '    oao    ', '    oao    ', '   oaaao   ', '  ooooooo  ', '           '],
   banner:     ['oo         ', 'oboooooooo ', 'oboaaaaaao ', 'oboaccccao ', 'oboaacaaao ', 'oboaccccao ', 'oboaaaaaao ', 'obooooaaao ', 'obo   oaao ', 'obo    oo  ', 'ooo        '],
-  mirror:     ['   ooooo   ', '  oaaaaao  ', ' oabbbbbao ', ' oabcccbao ', ' oabcccbao ', ' oabcccbao ', ' oabbbbbao ', '  oaaaaao  ', '   ooaoo   ', '    oao    ', '   ooooo   ']
+  mirror:     ['   ooooo   ', '  oaaaaao  ', ' oabbbbbao ', ' oabcccbao ', ' oabcccbao ', ' oabcccbao ', ' oabbbbbao ', '  oaaaaao  ', '   ooaoo   ', '    oao    ', '   ooooo   '],
+  // round 6 (31 Oct): the realm's other relics
+  veil:       ['    ooo    ', '   obbbo   ', '  obcccbo  ', '  obcccbo  ', ' oabcccbao ', ' oabbcbbao ', 'oaabbbbbaao', 'oabaabaabao', 'oaoabaoabao', 'o  oaooao o', '    o  o   '],
+  thimble:    ['           ', '    ooo    ', '   obbbo   ', '  obcbcbo  ', '  obbcbbo  ', '  obcbcbo  ', '  obbcbbo  ', ' oabcbcbao ', ' oaaaaaaao ', '  ooooooo  ', '           '],
+  reedcup:    ['  o     o  ', '  ob   bo  ', 'ooobooobooo', 'oacccccccao', 'oabcccccbao', ' oabbbbbao ', '  oaaaaao  ', '   oaaao   ', '    oao    ', '  ooaaaoo  ', '  ooooooo  '],
+  scales:     ['     o     ', '    oco    ', 'ooooobooooo', ' o   a   o ', ' o   a   o ', 'oco  a  oco', 'obco a ocbo', 'oaao a oaao', '     a     ', '   ooaoo   ', '  oaaaaao  '],
+  purse:      ['           ', '    o o    ', '   oaoao   ', '    ooo    ', '  oabbbao  ', ' oabcccbao ', 'oabcccccbao', 'oabcccccbao', 'oaabcccbaao', ' oaaaaaaao ', '  ooooooo  '],
+  ingot:      ['           ', '           ', '   ooooo   ', '  obcccbo  ', ' obcccccbo ', 'oaaaaaaaaao', 'oabbbbbbbao', 'oaaaaaaaaao', ' ooooooooo ', '           ', '           '],
+  bellrope:   ['    ooo    ', '    obo    ', '    oao    ', '    obo    ', '    oao    ', '    obo    ', '   ooaoo   ', '  oabcbao  ', '  obcccbo  ', '  oacacao  ', '   o o o   '],
+  saltbowl:   ['           ', '    o o    ', '   o o o   ', ' ooooooooo ', 'ocbbcccbbco', 'oabbbbbbbao', ' oabbbbbao ', '  oaaaaao  ', '   ooaoo   ', '  oaaaaao  ', '  ooooooo  '],
+  palelamp:   ['    ooo    ', '   obbbo   ', '  ooooooo  ', '  obcccbo  ', '  occccco  ', '  obcccbo  ', '  ooooooo  ', '    oao    ', '    oao    ', '   ooaoo   ', '  ooooooo  '],
+  censer:     ['    o      ', '    o   c  ', '    o  c   ', '    o   c  ', '   ooooo   ', '  oabcbao  ', ' oabcccbao ', ' oaaaaaaao ', '  oaaaaao  ', '   ooooo   ', '           '],
+  ashkey:     ['   ooooo   ', '  obbbbbo  ', '  obcocbo  ', '  obo obo  ', '  obcocbo  ', '  oobbboo  ', '    oao    ', '    oaooo  ', '    oaaao  ', '    oaoo   ', '    ooo    '],
+  oathbook:   ['           ', ' oooo oooo ', 'obbbbobbbbo', 'obcccocccbo', 'obbbbobbbbo', 'obcccocccbo', 'obbbbobbbbo', 'oaaaaoaaaao', ' oooo oooo ', '   c   c   ', '  c c c c  '],
+  fang:       ['  ooo      ', ' obbbo     ', ' obcbbo    ', '  obcbo    ', '  obcbbo   ', '   obcbo   ', '   obcbbo  ', '    obcbo  ', '    oabbo  ', '     oaao  ', '      oo   '],
+  hide:       [' o       o ', 'oao ooo oao', ' oaobbboao ', '  obcccbo  ', ' obcccccbo ', ' obcccccbo ', ' obcccccbo ', '  obcccbo  ', ' oao b oao ', 'oao  o  oao', ' o       o '],
+  antler:     ['      o  o ', '  o  obo ob', ' obo  obob ', '  obo obo  ', '   obobo   ', '    obbo   ', '    obco   ', '    obco   ', '   oabco   ', '   oaao    ', '    oo     '],
+  hearth:     ['    o      ', '   oco     ', '   occo    ', '  occbco   ', '  ocbbco   ', ' ooooooooo ', 'oabbbbbbbao', 'oabaabaabao', 'oaaaaaaaaao', ' ooooooooo ', '           '],
+  shield:     ['ooooooooooo', 'oabbbbbbbao', 'oabbcccbbao', 'oabcccccbao', 'oabbcccbbao', 'oabbbcbbbao', ' oabbbbbao ', ' oaabbbaao ', '  oaabaao  ', '   oaaao   ', '    ooo    '],
+  horncall:   ['           ', ' ooo       ', 'obbbo      ', 'occcbo     ', 'obcccbo    ', ' obbbbbo   ', '  oaabbbo  ', '   oaaabbo ', '    ooaabo ', '      ooco ', '        o  '],
+  hourglass:  ['ooooooooooo', ' obcccccbo ', '  obcccbo  ', '   obcbo   ', '    oco    ', '    oco    ', '   ob bo   ', '  ob c bo  ', ' obcccccbo ', ' oaaaaaaao ', 'ooooooooooo'],
+  staff:      ['    ooo    ', '   obcbo   ', '   occco   ', '   obcbo   ', '    obo    ', '    oao    ', '    oao    ', '    oao    ', '    oao    ', '    oao    ', '    ooo    '],
+  icon:       ['  ooooooo  ', ' oaaaaaaao ', 'oabbbbbbbao', 'oabbcccbbao', 'oabcccccbao', 'oabbcccbbao', 'oabbbcbbbao', 'oabbbbbbbao', 'oabbbbbbbao', 'oaaaaaaaaao', ' ooooooooo '],
+  chain:      ['ooo        ', 'obbo       ', 'ob ooo     ', 'oobbbo     ', '  ob ooo   ', '  oobbbo   ', '    ob ooo ', '    oobbbo ', '      ob ob', '      oocco', '        oo '],
+  anvil:      ['           ', 'oooooooooo ', 'obbbbbbbbbo', ' ooacccaoo ', '   oaaao   ', '   oaaao   ', '  oaaaaao  ', ' oaaaaaaao ', ' ooooooooo ', '           ', '           '],
+  tongs:      ['o         o', 'oo       oo', ' oo     oo ', '  obo obo  ', '   obobo   ', '    oco    ', '   obobo   ', '  obo obo  ', ' obo   obo ', 'obo     obo', 'oo       oo'],
+  pennant:    ['oo         ', 'obooooo    ', 'oboccbboo  ', 'obocccbbbo ', 'oboccbbbaao', 'obocbbaaoo ', 'oboaaoo    ', 'obooo      ', 'obo        ', 'obo        ', 'ooo        '],
+  drum:       ['  o     o  ', '   o   o   ', '    o o    ', ' ooooooooo ', 'obbbbbbbbbo', 'ocacacacaco', 'oacacacacao', 'ocacacacaco', 'obbbbbbbbbo', ' ooooooooo ', '           '],
+  lens:       ['  ooooo    ', ' obbbbbo   ', 'obcccccbo  ', 'obcccccbo  ', 'obcccccbo  ', 'obcccccbo  ', ' obbbbboo  ', '  ooooooao ', '       oaao', '        oao', '         o '],
+  dowsing:    ['o       o  ', 'oo     oo  ', ' oo   oo   ', '  ob ob    ', '   obo     ', '   oao     ', '   oao     ', '   oao     ', '   oco     ', '   oco     ', '    o      ']
 };
 /* a lighter and a darker shade of the relic's colour */
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v)*k : v*(1 + k))))); return `rgb(${c.join(',')})`; };
 /* draw relic id centred on (x, y) at pixel scale s, glowing; t is the time in seconds */
 export function drawRelic(g, id, x, y, t, s){
-  const R = RELICS[id], I = ICON[id]; if (!R || !I) return; s = s || 1;
+  const R = RELICS[id], I = RELIC_ICONS[id]; if (!R || !I) return; s = s || 1;
   const [body, rgb] = R[5], pulse = .45 + .2*Math.sin(t*2.4 + id.length), bob = Math.round(Math.sin(t*1.6 + id.length)*1.2)*s;
   glow(g, x, y + bob, 16*s, rgb, pulse); glow(g, x, y + bob, 7*s, rgb, pulse*.9);
   const P = {o: '#140f1a', a: shade(body, -.35), b: body, c: shade(body, .6)}, x0 = Math.round(x - 5.5*s), y0 = Math.round(y - 5.5*s + bob);

@@ -12,6 +12,7 @@
 import { raidCheck, afterRaid } from './works.js';
 import { arcDay } from './arcs.js';
 import { endDay } from './endgame.js';
+import { relicsDay } from './relics.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed } from './realm.js';
 import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById } from './world.js';
@@ -93,6 +94,7 @@ export function worldDay(g){
   syncDyn(g);
   arcDay(g);      // story arcs: new ones, ranks, allies, waiting (sim/arcs.js)
   endDay(g);      // the end game's marks (sim/endgame.js)
+  relicsDay(g);      // relics that rivals and the Cult lose go back out into the world (sim/relics.js, round 6)
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
   // what has run its course goes (never while someone is on the way there or inside)
   for (const s of D.sites){ if (s.gone){ continue; } const st = R.sites[s.id];

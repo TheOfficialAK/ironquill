@@ -2,10 +2,11 @@
    roads it uses: a stretch of road is a road between two waypoints of the realm's road graph (sim/realm.js ROADS), and
    the stretches offered are those on the quickest roads from the hall to every town the Company knows, the busiest
    first. On a stretch the guild may:
-     pave it    15% quicker on foot and 8% by coach for everyone who uses it (sim/travel.js reads roadK);
+     pave it    10% quicker on foot and 5% by coach for everyone who uses it (sim/travel.js reads roadK);
      bridge it  where the road crosses a river (the realm map's own rivers and widths, src/world/rules.js
-                realmRivers): a stone bridge in place of the ferry on broad water, 10% quicker (no wait for the
-                ferry), or of the old timber bridge on narrow water, 5% quicker (carts cross without unloading);
+                realmRivers): a stone bridge in place of the ferry on broad water, 7% quicker (no wait for the
+                ferry), or of the old timber bridge on narrow water, 3.5% quicker (carts cross without unloading);
+                (round 6, 31 Oct: trimmed from 15%, 8%, 10% and 5%, the Treasury II pace gain slowed a touch)
      raise an inn  a waystation on a long stretch (400 map paces or more, at most six): a journey whose road passes one
                 meets dangers 40% less often (sim/events.js reads roadSafe); a little a day to keep, shut (its
                 watch gone) while unpaid, never sold.
@@ -20,7 +21,7 @@ import { PLACES, placeById, RIVERS, COAST } from './world.js';
 import { realmRivers, coastLine, riverHalf, REALM_SCALE } from '../world/rules.js';
 import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen } from './treasury.js';
 
-export const ROAD_TUNE = {pave: {base: 5000, per: 100, pace: 40, foot: .85, coach: .92, daily: 2}, bridge: {base: 60000, days: 18, k: .9, narrow: .95, daily: 15}, inn: {base: 50000, days: 14, daily: 40, min: 400, max: 6, safe: .4}};
+export const ROAD_TUNE = {pave: {base: 5000, per: 100, pace: 40, foot: .9, coach: .95, daily: 2}, bridge: {base: 60000, days: 18, k: .93, narrow: .965, daily: 15}, inn: {base: 50000, days: 14, daily: 40, min: 400, max: 6, safe: .4}};
 export const ROAD_KINDS = {pave: 'Paving', bridge: 'A stone bridge', inn: 'A waystation'};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
 const money = v => Math.round(v).toLocaleString('en');

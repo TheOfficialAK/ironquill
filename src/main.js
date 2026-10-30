@@ -44,6 +44,7 @@ import { basesHour, theCamp, answerCamp } from './sim/camps.js';
 import { CampMap } from './view/campmap.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
+import { gamesSceneNow } from './sim/games.js';      // the Games' tourney final, fought in the tiltyard (round 6)
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
@@ -54,7 +55,7 @@ let campMap = null;                                           // the forward cam
 // a town's view, built again when a work there begins or is finished (src/world/works.js)
 // (a city being built a stage at a time behind the arrival's cover: building, by place; townOf finishes one at once if it
 // is wanted before it is done)
-const stageOf = id => { const P = placeOf(id); return P && P.guild ? P.stage || 0 : null; };      // (the guild's own village grows: its scene with it, sim/villages.js)
+const stageOf = id => { const P = placeOf(id); return P && P.guild ? `${P.stage || 0}.${(P.endow || []).length}` : null; };      // (and its endowments, round 6)      // (the guild's own village grows: its scene with it, sim/villages.js)
 const towns = new Map(), building = new Map(), townOf = id => { const W = worksOf(guild, id), k = worksKey(W), st = stageOf(id); let c = towns.get(id);
   if (!c || c.worksKey !== k || (c._stage ?? null) !== st){ const b = building.get(id); c = b && b.k === k && !c ? b.B.finish() : new CityMap(id, W); c._stage = st; building.delete(id); towns.set(id, c); } return c; };
 const curTown = () => townOf(hud.townPlace || 'town');
@@ -185,7 +186,7 @@ function sceneView(){
   if (forcedScene && guild.clock - forcedScene.start > forcedScene.e.scene.time + 2) forcedScene = null;
   // the road's scenes, and the places' own (iq-m5-043: the deep seam, the Long Hunt, the King's Lists, a legend out in the
   // country), played while the Company stays in a place: from the realm map or that town you are brought to it
-  const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : sceneNow(guild) || placeSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
+  const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
   const o = N.e.scene.o; hud.scenePlace = N.place || null;
   if (!sceneRun || sceneRun.seed !== (o.seed >>> 0)){ sceneRun = newScene(o); sceneWV.cam = null; sceneWV.dead = new Map();
     if (sceneSeen !== o.seed){ sceneSeen = o.seed; const m = hud.modal, inTown = N.place && m && m.k === 'town' && (m.place || 'town') === N.place && !m.prev;

@@ -41,7 +41,7 @@ import { makeItem, canUse, score, slotFor, SLOTS } from './items.js';
 import { addToStash } from './guild.js';
 import { addGems, rollGem, maxTempers } from './forge.js';
 import { fixMonsters } from './monsters.js';
-import { RELICS, holders, gainRelic } from './relics.js';
+import { freeRelics, relicLuck } from './relics.js';
 import { the, The } from './words.js';
 import { earn, spend, move } from './ledger.js';
 import { ownOf, PLACE_TUNE, hasBuilding, addRegard, feastAt, FEASTS, stepOf, STEPS, STEP_PRICE, standingAt, topOf } from './places.js';
@@ -191,6 +191,10 @@ act('firefight', 'fighting the fire', null, [2, 3], 'any', {fame: 1, faith: .8},
   [.35, {regard: 7, renown: 3, mood: .06, wound: 4}, 'LUCKY! {hero} carries a child out of a burning house in {district}, singed but whole. {place} will not forget it.', 1]], {event: 'fire', cond: c => !c.hurt, say: ['More water!', 'Get back!', 'Pass the buckets!', 'Anyone still inside?', 'Wet the next roof!', 'Keep the line moving!']});
 act('tend', 'tending the fevered', 'temple', [3, 4], 'any', {faith: 1.5, heal: .3}, [[1, {regard: 3, xp: .004, mood: .03}, '{hero} helps {npc} tend the fevered at the temple of {place}; three are on their feet by evening.'],
   [.3, {regard: 5, mood: .08, rel: .12}, '{npc} thanks {hero} by name when the fever breaks in {place}. The temple lights a candle for the guild.']], {event: 'fever', cls: {cleric: 2}, say: ['Drink this.', 'Rest now.', 'The fever\'s breaking.', 'Cool cloth, quickly.', 'Keep them warm.', 'Slowly. Sip it slowly.']});
+// a town the guild pays to rebuild (sim/works.js W2): the Company lends a hand while it is there (round 6: the town's
+// recruit and its thank-you quest come only if the Company helped, sim/works.js rebuildHelpHour counts the hours)
+act('rebuild', 'helping rebuild the town', null, [3, 5], 'day', {fame: 1, faith: .6, bond: .5, quest: 1.2}, [[1, {regard: 2, mood: .04, xp: .002, bondAll: .02}, '{hero} hauls timber and stone with the builders of {place}; the burned street is rising again.'],
+  [.3, {regard: 3, mood: .06, rel: .08}, '{hero} works beside {npc} on a new roof in {district} until the light goes; {npc} will not hear a word against the guild after that.']], {cond: c => c.rebuilding && !c.hurt, say: ['Mind the beam!', 'Pass me that.', 'Up she goes!', 'Another course of stone.', 'Nearly there.', 'Steady on the ladder.']});
 act('procession', 'watching the procession', null, [1, 2], 'day', {fame: .8, fun: .6}, [[1, {rep: 4, mood: .05}, '{hero} watches {house}\'s procession pass through {district}; the herald nods to the guild\'s colours.'],
   [.3, {rep: 8, mood: .08, renown: 1}, 'A knight of {house} rides out of the procession to clasp {hero}\'s hand; the street sees it.']], {event: 'procession'});
 act('preacher', 'shouting down the Cult preacher', null, [1, 2], 'day', {faith: 1, fame: .6}, [[1, {cult: -1, regard: 2, mood: .04}, '{hero} shouts down the Cult preacher in {district} until the crowd drifts away.'],
@@ -441,6 +445,10 @@ const Q = {
   herbs: {name: 'Rare Herbs', giver: s => s === 'apothecary', make: (g, c, r) => [{k: 'clear', site: c.near(r, ['marsh', 'wood'])}], reward: {draughts: 4, rel: .3}, line: () => 'The herbs the apothecary needs grow only by {site}.'},
   wager: {name: 'A Rival\'s Wager', giver: s => s === 'guild' || s === 'arena', make: (g, c, r) => [{k: 'clear', site: c.near(r)}], reward: {renown: 6, gold: 6}, line: () => 'A rival guild bets the Company cannot clear {site} within the week.'}
 };
+// a rebuilt town's thanks (round 6, sim/works.js W2): never offered like the others; given when a rebuilding the Company
+// helped with is finished (offerThanks): come back if away, then sup with the one who asks
+Q.thanks = {name: 'The Town\'s Thanks', giver: s => s === 'temple' || s === 'shrine' || s === 'inn', need: () => false, make: () => [], reward: {gold: 5, regard: 5, rel: .3, draughts: 2},
+  line: () => '{place} wants to thank the Company for the rebuilding: a supper in the hall, and a gift from the town.'};
 // a local legend looked into (sim/legends.js): never offered like the others; begun when a legend heard of is looked into
 Q.legend = {name: 'A local legend', giver: () => false, need: () => false, make: () => [], reward: {}, line: () => ''};
 // a friend's favour (sim/friends.js, iq-m5-047): asked by a hero's friend in town, never offered like the others; one step
@@ -468,7 +476,7 @@ function ctxFor(g, L, name, h, place, H){
   const d1 = Math.floor(H/24) + 1, wx = weatherAt(g, d1), wx2 = weatherAt(g, d1 + 1), stormy = W => W.k === 'storm' || (W.k === 'rain' && W.sev >= 3);
   const more = {pt: pastimeCtx(g, L, name, place, H), storm: stormy(wx), stormDue: stormy(wx) || stormy(wx2), still: wx.k === 'clear' || wx.k === 'cloud' || wx.k === 'fog', friend: friendAt(L, name, place), friendDone: !!(L.fwalk && L.fwalk[name] === L.since)};
   return {...more, P, place, cls: h.cls, mood: h.mood || 0, gold: g.gold, greedy: tr.includes('greedy'), hurt: injured(g, h), temperable, mate: mates.length ? mates : null, rival,
-    regard: rec.regard, step: stepOf(rec.regard), fest: rec.fest >= H, event: rec.event && rec.event.until > H ? rec.event.k : null, hr: H % 24,
+    regard: rec.regard, step: stepOf(rec.regard), rebuilding: ((g.realm.works || {})[place] || []).some(w => w.kind === 'rebuild' && w.done == null && w.begin <= H && H < w.until), fest: rec.fest >= H, event: rec.event && rec.event.until > H ? rec.event.k : null, hr: H % 24,
     feast: (f => f ? f.k : null)(feastAt(g.realm.seed, place, H)), sceneOn: sceneBusy(g, L, H), listsOk: listsOk(g, L, name, place, H), legend: legendHere(g, L, place), readThisFair: !!(L.read && L.read[place + ':' + name]), cult: (g.realm.cult && g.realm.cult.threat) || 0, draughts: FT.draughts || 0, recruitRoom: (g.recruits || []).length < 6,
     questHere: qs.some(q => step(q) && step(q).k === 'talk' && personById(step(q).npc) && step(q).npc.startsWith(place + ':')), searchHere: qs.some(q => step(q) && step(q).k === 'search' && step(q).place === place)};
 }
@@ -685,7 +693,7 @@ function offerQuest(g, L, place, giverId, H, r, v){
   const open = L.quests.filter(q => q.state === 'open'); if (open.length >= 4) return;
   const pop = population(place), first = personById(giverId);
   // what kinds of quest can be had here, and from whom: the person the hero is with if they fit, else someone in town who does
-  const kinds = r.shuffle(Object.entries(Q).filter(([k, q]) => (!q.need || q.need(g)) && !open.some(o => o.kind === k) && (!q.rare || (r() < .25 && Object.keys(RELICS).some(id => !holders(g)[id])))));
+  const kinds = r.shuffle(Object.entries(Q).filter(([k, q]) => (!q.need || q.need(g)) && !open.some(o => o.kind === k) && (!q.rare || (r() < .25 && freeRelics(g, 'road').length > 0))));
   for (const [kind, q] of kinds){
     const giver = first && q.giver(first.work, first) ? first : (c => c.length ? pick(r, c) : null)(pop.filter(p => q.giver(p.work, p))); if (!giver) continue;
     const c = questCtx(g, L, place, giver.id, r), steps = q.make(g, c, r);
@@ -724,9 +732,23 @@ function advance(g, L, q, H, r){
     if (it){ it.power = Math.round(it.power*1.05); it.temper = (it.temper || 0) + 1; got.push(`${the(it.name)} tempered`); break; } } }
   if (Rw.gem && r){ gemsFound(g, [rollGem(r, gradeOfLevel((h && h.lv) || 1))], `for "${q.name}"`); got.push('a gem'); }
   if (Rw.book && r && r() < Rw.book && h) gainBook(g, r, `The end of "${q.name}"`, h.cls);
-  if (Rw.relic && r){ const free = Object.keys(RELICS).filter(id => !holders(g)[id]); if (free.length && r() < Rw.relic){ relicFound(g, r.pick(free), `The end of "${q.name}"`); got.push('a relic'); } else got.push('no relic, only dust and a story'); }
+  if (Rw.relic && r){ const free = freeRelics(g, 'road'); if (free.length && r() < Rw.relic*relicLuck(g)){ relicFound(g, r.pick(free), `The end of "${q.name}"`); got.push('a relic'); } else got.push('no relic, only dust and a story'); }
   feed(g, `Quest done: "${q.name}"${giver ? ` for ${giver.name}` : ''}. The guild gains ${got.length ? got.join(', ') : 'their thanks'}.`, {good: true});
   log(L, H, q.place, `Quest done: "${q.name}". ${(s => s.charAt(0).toUpperCase() + s.slice(1))(got.join(', ') || 'their thanks')}.`, 1);
+}
+/* a rebuilding the Company helped with is finished (sim/works.js): the town's thank-you quest, from the head of its temple,
+   shrine or inn: a supper there (and a journey back first, when the Company is away). Returns the quest, or null */
+export function offerThanks(g, place){
+  const L = fixLife(g), H = hourOf(g), P = placeById(place); if (!P) return null; const pop = population(place), q = Q.thanks;
+  const giver = pop.find(p => p.head && q.giver(p.work, p)) || pop.find(p => q.giver(p.work, p)) || pop[0]; if (!giver) return null;
+  const T = g.realm.trip, here = !!(T && T.phase === 'home' && T.place === place);
+  const steps = here ? [{k: 'talk', npc: giver.id}] : [{k: 'visit', place}, {k: 'talk', npc: giver.id}];
+  const Qn = {id: L.qn++, kind: 'thanks', name: q.name, giver: giver.id, place, steps, step: 0, state: 'open', start: H, until: H + 24*30};
+  Qn.text = story(g, L, q.line(g), {place: pn(place), site: 'the old crypt', place2: 'the next town', named: 'a named beast'}, rng(hashSeed('thanks', g.realm.seed, place, H)));
+  L.quests.push(Qn); while (L.quests.length > 30){ const k = L.quests.findIndex(x => x.state !== 'open'); L.quests.splice(k < 0 ? 0 : k, 1); }
+  feed(g, `A quest in ${pn(place)}: "${q.name}", for ${giver.name}. ${Qn.text}`, {good: true});
+  log(L, H, place, `${giver.name} asks the Company to supper, to thank the guild for the rebuilding.`, 1);
+  return Qn;
 }
 /* a contract settled: quests waiting on that dungeon move on (main/guild.js settle calls this) */
 export function lifeAfterContract(g, siteId, won){
@@ -972,7 +994,7 @@ function legendDone(g, L, sc, name, H, r){
     if (sc.truth === 'true'){
       if (lg.kind === 'curio'){ const c = findCurioId(g, keepsakeOf(lg), sc.place, name, `Found by ${name} looking into ${lg.name.replace(/^The /, 'the ')}`); got = c ? `${c.name} goes in the Company's pack for the archive's cabinet.` : 'The guild keeps the story.'; }
       else if (lg.kind === 'way'){ const wy = site ? addHiddenWay(g, site.id, 'legend:' + lg.id, 'legend') : null; got = wy ? `A hidden way into ${site.name} that only the guild knows: ${wy.name}.` : 'The way it showed leads nowhere the guild can use yet.'; }
-      else if (lg.kind === 'relic'){ const free = Object.keys(RELICS).filter(id => !holders(g)[id]), Qn = free.length ? offerKind(g, L, sc.place, 'relic', H, r) : null; got = Qn ? `A lead on a relic: the quest "${Qn.name}" (never certain).` : 'The relic it named is in someone\'s hands already.'; if (!Qn) out.fx.book = .5; }
+      else if (lg.kind === 'relic'){ const free = freeRelics(g, 'road'), Qn = free.length ? offerKind(g, L, sc.place, 'relic', H, r) : null; got = Qn ? `A lead on a relic: the quest "${Qn.name}" (never certain).` : 'The relic it named is in someone\'s hands already.'; if (!Qn) out.fx.book = .5; }
       else if (lg.kind === 'beast'){ const won = res.slain > 0 && !res.lost;
         if (won){ fixMonsters(g); settleMonstersLite(g, res.beasts, t => feed(g, t, {good: true})); fixVault(g); g.trophies.push({site: 'legend:' + lg.id, name: `The head of ${beastName(lg).replace(/^The /, 'the ')}, from a legend of ${P.name}`, grade: Math.max(1, Math.min(8, gradeOfLevel((g.heroes[name] || {}).lv || 1))), day: dayNo(g), named: true, fam: (res.beasts[0] || {}).fam || 'beast'}); out.fx.renown = 1;
           got = 'Its head goes to the hall\'s trophies, and the Bestiary has a new page.'; }

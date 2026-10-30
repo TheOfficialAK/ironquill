@@ -32,7 +32,11 @@ import { feastAt, FEASTS } from './places.js';
 /* the knobs (the balance: renown and levels stay on the three-month road; gold about even) */
 export const PS_TUNE = {
   seam: {gain: [12, 18], per: 6, mark: 100, prop: .1, kinds: [['ore', 3], ['geode', 2.4], ['tunnel', 1.6], ['breach', 2]]},
-  hunt: {beasts: ['cavebear', 'whitewolf', 'tusker'], foeK: 3.4},
+  // the Long Hunt (round 6, 31 Oct: "a little tougher"): settled by the odds first (a loss about one hunt in six with the
+  // whole Company, more often with fewer), then played on the combat engine as a close fight that ends the same way: the
+  // beast at its own strength (beastK) a rung at a time down the ladder for a kill, up it for one that gets away
+  hunt: {beasts: ['cavebear', 'whitewolf', 'tusker'], foeK: 1, beastK: {cavebear: 6.5, whitewolf: 4.4, tusker: 6.5}, odds: [.42, .58, .72, .84],
+    win: [1, .88, .76, .65, .55, .45, .36, .28], lose: [1.25, 1.6, 2, 2.6, 3.4, 4.5, 6]},
   lists: {size: 16, renownCap: 8, laurel: 1, k: [.7, 1.4], odds: [.66, .022]}};
 export const SEAM_FOES = ['burrower', 'tunnelrats', 'delver', 'emberbeetle'];
 export const BEAST_NAME = {cavebear: 'the cave bear of the Frostspine', whitewolf: 'the white wolf of the pass', tusker: 'the old tusker of the high woods'};
@@ -50,10 +54,10 @@ export const seamOf = (g, place) => { const R = fixPS(g); return R.seam[place] |
 
 const lvOf = (g, names) => Math.max(1, Math.round(names.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/Math.max(1, names.length)));
 /* a hero as the scene sees them (as sim/events.js stageScenes takes them) */
-function partyOf(g, names){ return names.filter(n => g.heroes[n]).map(n => { const h = g.heroes[n];
+export function partyOf(g, names){ return names.filter(n => g.heroes[n]).map(n => { const h = g.heroes[n];
   return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), gear: JSON.parse(JSON.stringify(h.gear || {})), traits: (h.traits || []).slice(),
     acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), lessons: Object.assign({}, h.lessons || {}), rare: rareFor(g, h)}; }); }
-const charterOf = g => g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null;
+export const charterOf = g => g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null;
 /* the nearest site to a place the guild has charted (for a hidden way in): its id, or null */
 export function siteNearPlace(g, placeId, maxD){
   const P = placeById(placeId); if (!P) return null; const [px, py] = P.x != null ? [P.x, P.y] : NODES[P.node] || [0, 0], R = g.realm; let best = null, bd = maxD || 520;
@@ -115,11 +119,19 @@ function seamDone(g, L, sc, name, P, r, feed){
 }
 
 /* ------------------------------------------------------------------ the Long Hunt */
+/* the odds the hunters bring the beast down, by how many of the Company ride (one to four) */
+export const huntOdds = n => PS_TUNE.hunt.odds[Math.max(1, Math.min(4, n)) - 1];
 export function huntBegin(g, L, place, H, names){
-  const r = rng(hashSeed('longhunt', g.realm.seed, Math.floor(H/24))), beast = r.pick(PS_TUNE.hunt.beasts), lv = lvOf(g, names), grade = Math.max(1, Math.min(8, gradeOfLevel(lv))), P = placeById(place);
-  const o = {seed: hashSeed('huntscene', g.realm.seed, H), id: 'longhunt', map: 'hunt', land: {terrain: 'peaks', region: 'frostspine'}, level: lv, party: partyOf(g, names), luck: 0, grade, night: false, charter: charterOf(g),
-    foes: [{kind: beast, n: 1, at: 'set'}], foeK: PS_TUNE.hunt.foeK, npcs: SCENES.longhunt.npcs(), vars: {hero: names[0], dest: P ? P.name : 'Hrimgard'}, title: 'THE LONG HUNT', sub: 'Into the Frostspine with the hold\'s hunters', place};
-  const rec = settle(g, 'longhunt', place, H, names, o); rec.beast = beast; return rec;
+  const T = PS_TUNE.hunt, r = rng(hashSeed('longhunt', g.realm.seed, Math.floor(H/24))), beast = r.pick(T.beasts), lv = lvOf(g, names), grade = Math.max(1, Math.min(8, gradeOfLevel(lv))), P = placeById(place);
+  // settled by the odds first (its own die), then a fight shown that ends the same way: the beast a little stronger or
+  // weaker each try, from a close fight outwards, so what is watched is what happened (as the King's Lists' bouts)
+  const won = rng(hashSeed('longhuntodds', g.realm.seed, H))() < huntOdds(names.length), base = T.foeK*(T.beastK[beast] || 5), ladder = won ? T.win : T.lose;
+  let rec = null;
+  for (let a = 0; a < ladder.length; a++){
+    const o = {seed: hashSeed('huntscene', g.realm.seed, H, a), id: 'longhunt', map: 'hunt', land: {terrain: 'peaks', region: 'frostspine'}, level: lv, party: partyOf(g, names), luck: 0, grade, night: false, charter: charterOf(g),
+      foes: [{kind: beast, n: 1, at: 'set'}], foeK: Math.round(base*ladder[a]*100)/100, npcs: SCENES.longhunt.npcs(), vars: {hero: names[0], dest: P ? P.name : 'Hrimgard'}, title: 'THE LONG HUNT', sub: 'Into the Frostspine with the hold\'s hunters', place};
+    rec = settle(g, 'longhunt', place, H, names, o); if ((!rec.res.lost && rec.res.slain > 0) === won) break; }
+  rec.beast = beast; rec.odds = huntOdds(names.length); return rec;
 }
 function huntDone(g, L, sc, name, P, r, feed){
   const res = sc.res, won = !res.lost && res.slain > 0, w = woundOf(res, name), H = fixPS(g).hunt, out = {fx: won ? {xp: .02, mood: .12, regard: 5, gold: 1.4, bondAll: .03} : {xp: .008, mood: -.06, regard: 2}, text: '', luck: won ? 1 : -1, done: []};

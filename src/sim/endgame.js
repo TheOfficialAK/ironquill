@@ -7,7 +7,6 @@ import { dayNo, MAX_LV } from './realm.js';
 import { leaderboard } from './rivals.js';
 import { FAMILIES, bestiaryDone } from './monsters.js';
 import { HOUSES } from './houses.js';
-import { RELICS } from './relics.js';
 import { ARCS } from './arcs.js';
 import { hallCondition } from './hallgrid.js';
 import { ROOMS, maxTier } from './hall.js';
@@ -18,7 +17,7 @@ export const EXTRA = {
   bestiary: {text: 'Complete every chapter of the Bestiary.', met: g => bestiaryDone(g).length >= Object.keys(FAMILIES).length},
   houses:   {text: 'Be trusted by all three noble houses.', met: g => Object.keys(HOUSES).every(k => ((g.houses || {}).rep || {})[k] >= 600)},
   hall:     {text: 'Restore the guild hall to its full glory, every room at its finest.', met: g => hallCondition(g) >= 5 && Object.keys(ROOMS).every(id => ((g.rooms || {})[id] || 0) >= maxTier(id))},
-  relics:   {text: 'Gather half the realm\'s relics in the hall.', met: g => ((g.relics || {}).owned || []).length >= Math.ceil(Object.keys(RELICS).length/2)},
+  relics:   {text: 'Gather six relics in the hall.', met: g => ((g.relics || {}).owned || []).length >= 6},      // (half the first twelve: the realm holds more since round 6, the mark stays where it was)
   regions:  {text: 'See every regional tale to its end.', met: g => arcsDone(g, 'region')},
   cult:     {text: 'Break the Ashen Cult: end its every tale, and drive it back into the shadows.', met: g => arcsDone(g, 'cult') && ((g.realm.cult || {}).threat ?? 100) < 25},      // late in a realm the threat bottoms out near 17-22 (long road, 29 Oct)
   legend:   {text: 'Raise a hero to the height of their craft.', met: g => Object.values(g.heroes || {}).some(h => (h.lv || 1) >= MAX_LV)},
