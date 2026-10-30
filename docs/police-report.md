@@ -1,93 +1,11 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-050`, 2026-10-30 02:16 UTC, 1378 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-050b`, 2026-10-30 05:04 UTC, 26 s. Layers: world.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 82 notes · 4 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 42 notes · 0 proposals (what to build or change next).
 
 ## Notes
 
-- **bases** · 4 guilds, 30 days with a player's hand: 4 forward camps, 37 couriers and walkers home, couriers and camps 2.3% of income.  
-  _where:_ tools/police/bases.mjs
-- **batch two** · 10 long stays in Greywater (about 50 days) and nobody took part in its "regatta" (it comes round every 28 days).  
-  _where:_ src/sim/life.js
-- **batch two** · 10 long stays in Thornby and its wake did not come round (it comes every two or three festival months).  
-  _where:_ src/sim/places.js FEASTS.wake
-- **batch two** · 10 long stays in Fenwick and its wake did not come round (it comes every two or three festival months).  
-  _where:_ src/sim/places.js FEASTS.wake
-- **batch two** · 10 long stays in Ashby and its wake did not come round (it comes every two or three festival months).  
-  _where:_ src/sim/places.js FEASTS.wake
-- **batch two** · 10 long stays in Coldwater and its wake did not come round (it comes every two or three festival months).  
-  _where:_ src/sim/places.js FEASTS.wake
-- **batch two** · Played 10 long stays in each lasting place: courtday 28, launch 10, anviltrial 3, saga 4, stiltraces 17, regatta 0, barrowwatch 36, colt 9, wisps 29, clamp 32, flock 24, lifeboat 17; renown over all those stays, by place: town 87, highmoor 394, saltmere 68, cinderhold 32, hrimgard 153, reedmarsh 18, millbrook 115, thornby 175, fenwick 30, ashby 99, coldwater 328, gullhaven 284.  
-  _where:_ src/sim/pastimes.js
-- **deep seam** · 16 stays in Cinderhold: 16 shifts, 5 breakthroughs (a breach, a geode, a breach, an ore pocket, a breach).  
-  _where:_ src/sim/placescenes.js
-- **dialogue** · A ranger's line is 93 letters long for a bubble: "Is that the Saint's Relic of the Sixth Dawn? Gerrit, I take ..." (seen 2 times)  
-  _where:_ contract at The Quiet Bells (grade 5), party: two knights
-- **dialogue** · A mage's line is 101 letters long for a bubble: "Ah, the Sexton's Talisman. Respectable workmanship, Sefa. La..." (seen 3 times)  
-  _where:_ contract at Miller's Barrow (grade 1), party: founders
-- **handbook** · The handbook maps "new districts", which the policing's feature list does not know.  
-  _where:_ tools/police/handbook.mjs
-- **household** · 4 guilds, 30 days: 47 helpers taken on, 16 pieces bought in person away from the hall, the pack held at most 25 pieces, 3 lost or left behind.  
-  _where:_ tools/police/household.mjs
-- **how** · 866 tips say how to get, use or complete their thing (42 only describe); 42 handbook pages, 98 features each with a page; 903 tips lead to their page.  
-  _where:_ src/view/tips.js
-- **kings lists** · Highmoor: 12 bouts in 16 stays, 7 won.  
-  _where:_ src/sim/placescenes.js
-- **legends** · Cinderhold: its legend heard; looked into.  
-  _where:_ src/sim/legends.js
-- **legends** · Hrimgard: its legends heard; looked into.  
-  _where:_ src/sim/legends.js
-- **legends** · Highmoor: its legends heard; looked into.  
-  _where:_ src/sim/legends.js
-- **legends** · Reedmarsh: its legends heard; looked into.  
-  _where:_ src/sim/legends.js
-- **legends** · Coldwater: its legend heard; looked into.  
-  _where:_ src/sim/legends.js
-- **long hunt** · Hrimgard: the Long Hunt ridden 1 times, the beast brought down 1.  
-  _where:_ src/sim/placescenes.js
-- **long road** · rank E on day 17 (0 real days), lv20 on day 160 (3 real days), rank D on day 164 (3 real days), rank C on day 453 (9 real days), lv40 on day 565 (11 real days), rank B on day 936 (19 real days), lv60 on day 1282 (26 real days); at day 1500: rank B, renown 127,351, top level 63, gold 2,189.  
-  _where:_ seed 4100, 1500 days, no player input
-- **place first** · Greywater: 22% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Highmoor: 30% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Saltmere: 27% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Cinderhold: 30% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Hrimgard: 29% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Reedmarsh: 23% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Millbrook: 27% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Thornby: 21% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Fenwick: 24% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Ashby: 29% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Coldwater: 23% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **place first** · Gullhaven: 25% of a stay on its own things.  
-  _where:_ tools/lifetest.mjs
-- **relics** · Realm 4100, day 4500: the guild holds 22 relics (8 podiums), rivals 5; free on the road 8, for the dealers 5; in the last 1,500 days the guild came by 2 and the auction offered 24.  
-  _where:_ tools/relicsupply.mjs
-- **relics** · Realm 5200, day 4500: the guild holds 26 relics (8 podiums), rivals 2; free on the road 4, for the dealers 8; in the last 1,500 days the guild came by 3 and the auction offered 26.  
-  _where:_ tools/relicsupply.mjs
-- **tooltips** · 908 tips in the glossary, every one complete and within the card.  
-  _where:_ src/view/tips.js
-- **treasury** · the player's hand, seed 6100, 45 days: spent works 17,522, rebuild 4,055, chapter 52,222, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 78,508, monument 96,375, wings 83,917, estates 62,904, livery 21,555, trainer 6,736, squire 1,340, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
-  _where:_ the player's hand, seed 6100
-- **treasury** · the Steward by the Build Purse, seed 7077, 45 days: spent works 47,832, games 55,654, village 525,426, roads 72,888, monument 53,890, wings 267,728, estates 243,554, livery 94,308, wish 2,021; works 5 finished; chapter houses 0; commissions done 0; auctions 4; Games 3; crusade 0 paid; renown from the Treasury 21.  
-  _where:_ the Steward by the Build Purse, seed 7077
-- **treasury** · the Steward by the Arm Purse, seed 8054, 45 days: spent commission 245,506, auction 239,556, trainer 47,152, wish 12,462, squire 4,960, scholars 75,446; works 0 finished; chapter houses 0; commissions done 9; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
-  _where:_ the Steward by the Arm Purse, seed 8054
-- **treasury** · the Steward by the Save Purse, seed 9031, 45 days: spent crusade 8,484, ventures 42,032; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 8,484 paid; renown from the Treasury 0.  
-  _where:_ the Steward by the Save Purse, seed 9031
-- **treasury** · The long road, days 2100 to 2600: 4,036 gold a day in, 4,031 out, of which the Treasury 905; gold grew 5 a day to 20,434; the Treasury took 99% of what would have been banked. Rank A, renown 285,025.  
-  _where:_ seed 4100, 2600 days
 - **world** · Grandeur: the capital 272 cells across with 393 buildings, its tallest 334 px (11.5 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
 - **world** · Highmoor (capital): a great city 272 cells across, 393 buildings in its quarters (craft 51, mid 108, merchant 55, old 41, poor 59, noble 51, suburb 17); squares: market, palace, cathedral; landmarks: palace, cathedral, lake, tiltyard; its river under 3 bridges; 17 suburban houses.  
@@ -127,6 +45,8 @@ Build `iq-m5-050`, 2026-10-30 02:16 UTC, 1378 s. Layers: static, data, sim, worl
 - **world** · Cinderhold: no room for a gatehouse (the Treasury should not offer it there).  
   _where:_ src/world/works.js
 - **world** · Hrimgard: no room for a gatehouse (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Hrimgard: no room for the mead hall (the Treasury should not offer it there).  
   _where:_ src/world/works.js
 - **world** · Reedmarsh: no room for a watchtower (the Treasury should not offer it there).  
   _where:_ src/world/works.js
@@ -170,18 +90,4 @@ Build `iq-m5-050`, 2026-10-30 02:16 UTC, 1378 s. Layers: static, data, sim, worl
   _where:_ src/world/catalogue.js
 - **world** · Realm scale: 7 riverboat runs, 9 landings and 12 ferries held to their rivers; craft rowing boat 5 < riverboat 13 < cog 20 < carrack 30; a person 9 high under a ridge of 11 or more.  
   _where:_ src/world/rules.js
-
-## Proposals (the advisor)
-
-- **events** · 18 of 75 road and street events never happened in 180 guild-days: mud, ford, waystone, defiled, fog, shadow, footman, bucket, heckle, eel, dice, sickbed….  
-  _where:_ 3 fresh guilds, 60 days, no player input  
-  _fix:_ Check their conditions (region, weather, rank, needs) and weights; an event the player never meets is wasted work.
-- **raids** · Stolen gold and items show a countdown to take them back, but there is no way to take them back: they are lost for good.  
-  _where:_ src/sim/vault.js  
-  _fix:_ The revenge raid (M6): within 3 days, send the Company or a squad against the raiders' hall to recover what they took.
-- **scenes** · 8 road events stay a line in the feed: bridge, ashsquall, shoe, herbs, fog, frost, shadow, pass.  
-  _where:_ src/sim/scene.js  
-  _fix:_ Small finds and weather can stay text; anything with a person in it should be a scene.
-- **world** · 11 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, shrine, lamp, washline, bollard, pitprop, bellframe, hiderack, kiln, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
-  _where:_ src/world/catalogue.js
 
