@@ -262,11 +262,11 @@ export function blocked(g, s){
   return null;
 }
 /* the Steward's pick: the best contract for a party of this level, by the Charter's temperament and the hall's needs */
-export function pickContract(g, partyLv, focus, from){
+export function pickContract(g, partyLv, focus, from, salt){
   const T = (g.charter || {}).temperament || 'Steady', top = partyLv + ({Bold: 2, Steady: 0, Careful: -2})[T];
   const cands = SITES.filter(s => !blocked(g, s));
   if (!cands.length) return null;
-  const R = g.realm, r = rng(hashSeed('pick', g.clock | 0, R.seed));
+  const R = g.realm, r = rng(hashSeed('pick', (salt != null ? salt : g.clock) | 0, R.seed));      // salt: the hour the Company is ready to set out, so the Steward's choice can be named before it is made (company.js stewardPreview)
   let best = null;
   for (const s of cands){
     const L = siteLevel(g, s), st = R.sites[s.id];

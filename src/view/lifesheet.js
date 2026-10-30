@@ -7,6 +7,7 @@
      there lately.
    Both take the Hud instance (h) for its helpers (tb, tabs, pagedBlocks, hits, modal) and draw nothing but text and
    panels, so they need no art. */
+import { onDay, dateWord } from '../sim/calendar.js';
 import { nine, blit } from '../gfx/draw.js';
 import { itemIcon } from './gearart.js';
 import { postStock, buyPost, hasPost } from '../sim/changes.js';
@@ -85,11 +86,11 @@ export function buildingSheet(h, g, x, y, w, ht, closeBtn, para){
   // the places' own scenes (iq-m5-043): the deep seam's meter, the Long Hunt's last, the King's Lists' board
   if (svc === 'pithead' && P){ const M = seamMeter(G, P.id); B.push(head(h, g, x + 10, w - 20, 'THE SEAM METER'));
     B.push({h: 16, draw: by => { hbar(g, x + 12, by + 2, w - 24, M.frac); h.tipHit(x + 8, by - 2, w - 16, 12, 'seamMeter'); }});
-    B.push(h.tb(g, M.last ? `The last breakthrough: ${M.last.k}, on day ${M.last.day}.` : 'No breakthrough yet: the miners say the next one is close, as they always do.', x + 10, w - 20, FAINT, 4)); }
+    B.push(h.tb(g, M.last ? `The last breakthrough: ${M.last.k}, on ${onDay(M.last.day, G)}.` : 'No breakthrough yet: the miners say the next one is close, as they always do.', x + 10, w - 20, FAINT, 4)); }
   if (svc === 'lodge' && P){ const Hn = (fixPS(G) || {}).hunt || {}, q = feastNext(G.realm.seed, P.id, hourOf(G)), now = q && q.start <= hourOf(G);
     B.push(head(h, g, x + 10, w - 20, 'THE LONG HUNT'));
     B.push(h.tb(g, now ? 'The Long Hunt is out in the Frostspine now.' : q ? `The next Long Hunt rides out ${Math.max(1, Math.round((q.start - hourOf(G))/24))} day${Math.round((q.start - hourOf(G))/24) > 1 ? 's' : ''} from now, at dawn.` : '', x + 10, w - 20, GOLD, 2, 'feast:longhunt'));
-    if (Hn.last) B.push(h.tb(g, `Last time: ${Hn.last.won ? `the Company brought down the beast (day ${Hn.last.day}).` : `the beast got away (day ${Hn.last.day}).`}`, x + 10, w - 20, FAINT, 4)); }
+    if (Hn.last) B.push(h.tb(g, `Last time: ${Hn.last.won ? `the Company brought down the beast (${onDay(Hn.last.day, G)}).` : `the beast got away (${onDay(Hn.last.day, G)}).`}`, x + 10, w - 20, FAINT, 4)); }
   if (svc === 'tiltyard' && P){ const Bd = listsBoard(G); B.push(head(h, g, x + 10, w - 20, 'THE HERALDS\' BOARD'));
     for (const e of Bd) B.push(h.tb(g, `${e.place}. ${e.name}, ${e.guild}`, x + 10, w - 20, e.us ? GOLD : e.place <= 3 ? CREAM : DIM, 0, 'kingsLists'));
     const q = feastNext(G.realm.seed, P.id, hourOf(G)); if (q) B.push(h.tb(g, q.start <= hourOf(G) ? 'The crowning is under way in the tiltyard.' : `The next crowning: in ${Math.max(1, Math.round((q.start - hourOf(G))/24))} days.`, x + 10, w - 20, FAINT, 4, 'feast:crowning')); }

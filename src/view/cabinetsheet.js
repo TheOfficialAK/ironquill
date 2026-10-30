@@ -2,6 +2,7 @@
    where it came from in its tip), those still in the Company's pack (faint, "in the pack"), the empty places waiting
    (a dark outline), and the set's boon when whole. Opened from the archive's sheet in the Guild Quarter. Draws only;
    nothing here changes the guild. */
+import { onDay, dateWord } from '../sim/calendar.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { CURIOS, SETS, setOf, setState, shelf, carried, boonText } from '../sim/curios.js';
@@ -23,7 +24,7 @@ export function cabinetSheet(h, g, x, y, w, ht, closeBtn){
         const gy = by + 12 + bl.length*10; got.forEach((c, i) => { const cx = x + 10 + (i % per)*cell + cell/2, cy = gy + Math.floor(i/per)*cell + cell/2 - 1, onS = sh.find(q => q.id === c.id), q = onS || ca.find(q => q.id === c.id);
           g.fillStyle = '#16131e'; g.fillRect(cx - cell/2 + 1, cy - cell/2 + 1, cell - 2, cell - 2); g.fillStyle = '#2a2436'; g.fillRect(cx - cell/2 + 1, cy + cell/2 - 4, cell - 2, 2);
           g.save(); if (!onS) g.globalAlpha = .45; drawCurio(g, c.id, cx, cy - 1, 2); g.restore();
-          h.tipHit(cx - cell/2, cy - cell/2, cell, cell, Object.assign({}, tipOf('curio:' + c.id), {more: onS ? `${q.from}, day ${q.day}.` : `In the Company's pack: ${q.from}.`})); }); }});
+          h.tipHit(cx - cell/2, cy - cell/2, cell, cell, Object.assign({}, tipOf('curio:' + c.id), {more: onS ? `${q.from}, ${onDay(q.day, G)}.` : `In the Company's pack: ${q.from}.`})); }); }});
       continue; }
     const S = SETS[k], waiting = Object.assign({}, tipOf('curioset:' + k), {title: 'Not found yet', more: 'The places\' own trades and feasts turn curios up, never a shop.'}), st = setState(G, k), L = setOf(k), rows = Math.ceil(L.length/per), bl = wrap(st.whole ? `Whole: ${boonText(k)}.` : `When whole: ${boonText(k)}.`, w - 20);
     B.push({h: 12 + bl.length*10 + rows*cell + 8, draw: by => {
@@ -36,7 +37,7 @@ export function cabinetSheet(h, g, x, y, w, ht, closeBtn){
         g.fillStyle = '#2a2436'; g.fillRect(cx - cell/2 + 1, cy + cell/2 - 4, cell - 2, 2);      // the shelf's edge
         if (onS || inP){ g.save(); if (inP) g.globalAlpha = .45; drawCurio(g, c.id, cx, cy - 1, 2); g.restore();
           const base = tipOf('curio:' + c.id), q = onS || inP;
-          h.tipHit(cx - cell/2, cy - cell/2, cell, cell, Object.assign({}, base, {more: inP ? `In the Company's pack: ${q.from}.` : `${q.from}, day ${q.day}.`})); }
+          h.tipHit(cx - cell/2, cy - cell/2, cell, cell, Object.assign({}, base, {more: inP ? `In the Company's pack: ${q.from}.` : `${q.from}, ${onDay(q.day, G)}.`})); }
         else { g.fillStyle = '#221d2c'; g.fillRect(cx - 4, cy - 5, 8, 9); T(g, '?', cx, cy - 4, FAINT, 'center'); h.tipHit(cx - cell/2, cy - cell/2, cell, cell, waiting); } }); }});
   }
   h.pagedBlocks(g, 'cabinet', B, x, y + 12, w, y + ht - 8);

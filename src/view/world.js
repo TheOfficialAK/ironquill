@@ -1,4 +1,5 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
+import { speechBubble } from '../gfx/draw.js';
 import { drawWeather, drawGroundWeather, drawSky } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
@@ -100,7 +101,7 @@ export class WorldView {
   ingest(run){
     for (const e of run.events){
       if (e.type === 'dmg'){ if (this.nums.length > 9) this.nums.shift(); this.nums.push({x: e.x, y: e.y, t: 0, n: Math.round(e.n*(run.ns || 1)), crit: e.crit, blocked: e.blocked, team: e.team, kind: e.kind, dx: (Math.random() - .5)*22, dy: Math.random()*8}); hitFx(this.fx, e); }
-      else if (e.type === 'levelup'){ this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: 'LEVEL ' + e.lv, gold: true, dx: 0, dy: 26, follow: true, life: 2.2}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.6}); this.fx.push({k: 'ward', id: e.id, t: 0, life: .8}); }
+      else if (e.type === 'levelup'){ this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: 'LEVEL ' + e.lv, gold: true, lvl: true, dx: 0, dy: 26, follow: true, life: 2.2}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.6}); this.fx.push({k: 'ward', id: e.id, t: 0, life: .8}); }
       else if (e.type === 'heal') { this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + Math.round(e.n*(run.ns || 1)), heal: true, dx: (Math.random() - .5)*10, dy: 0}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); }
       else if (e.type === 'burst') this.fx.push({k: 'burst', x: e.x, y: e.y, t: 0, life: .45});
       else if (e.type === 'swing') this.fx.push({k: 'slash', id: e.id, t: 0, life: .3});
@@ -142,7 +143,8 @@ export class WorldView {
   drawLabels(g, k, W){
     this.tagHits = [];      // the room plates and the Company's name tags, as tap targets
     const keep = [];      // what speech must keep clear of (the user, 31 Oct): building and room plates, the Company's name tags
-    for (const l of this.labels) if (l.kind === 'text'){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; T(g, l.text, Math.round(l.x*k), Math.round(l.y*k) - (l.up || 0), l.col, 'center', '#1a0e08'); }
+    for (const l of this.labels) if (l.kind === 'text'){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; const lx = Math.round(l.x*k), ly = Math.round(l.y*k) - (l.up || 0), lw = T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');
+      if (l.hold) keep.push({x: lx - lw/2 - 2, y: ly - 2, w: lw + 4, h: 11}); }      // a level-up stays clear of speech
     g.globalAlpha = 1;
     // the Company's name tags: stacked upward when heroes stand close, so every name stays readable (front ones first)
     { const placed = [], names = this.labels.filter(l => l.kind === 'name').sort((a, b) => b.y - a.y);
@@ -156,7 +158,7 @@ export class WorldView {
     for (const l of this.labels) if (l.kind === 'roll'){
       const tw = textWidth(l.text) + 16, th = 11; let bx = Math.max(2, Math.min(W - tw - 2, Math.round(l.x*k - tw/2))), by = Math.round(l.y*k) - 18;
       for (let n = 0; n < 5; n++){ const hit = tags.find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 2 && by + th + 2 > q.y); if (!hit) break; by = hit.y - th - 2; }
-      tags.push({x: bx, y: by, w: tw, h: th});
+      tags.push({x: bx, y: by, w: tw, h: th}); keep.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2});      // speech keeps clear of a roll's tag
       g.globalAlpha = l.alpha == null ? 1 : l.alpha;
       g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = '#211d2c'; g.fillRect(bx, by, tw, th);
       g.fillStyle = l.col; const dx = bx + 3, dy = by + 2;                 // the d20: a little hexagon with a facet line
@@ -175,17 +177,16 @@ export class WorldView {
       this.tagHits.push({id: l.id, x: bx, y: by, w: tw, h: th}); keep.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2}); }
     const placed = [];
     for (const b of this.labels.filter(l => l.kind === 'bubble').sort((p, q) => q.hy - p.hy)){
-      const lines = wrap(b.text, 118), tw = Math.max(...lines.map(l => textWidth(l))) + 8, th = lines.length*9 + 3;
+      const lines = wrap(b.text, 118), tw = Math.max(...lines.map(l => textWidth(l))) + 8, th = lines.length*9 + 3, TAIL = 5;      // a rounded bubble with its tail to the speaker (31 Oct): never shaped like a place's plate
       const x = Math.round(b.x*k), y = Math.round(b.y*k);
       if (x < -8 || x > W + 8 || y < 0 || y > g.canvas.height || (this.maxLabelY && y > this.maxLabelY)) continue;      // the speaker is off screen (or behind the bottom cards): so is what they say
       g.globalAlpha = Math.min(1, b.t*4);
-      const bx = Math.max(2, Math.min(W - tw - 2, Math.round(x - tw/2))); let by = y - 6 - th;
-      const clash = () => placed.concat(keep).find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 3 && by + th + 3 > q.y);
+      const bx = Math.max(2, Math.min(W - tw - 2, Math.round(x - tw/2))); let by = y - 6 - th - TAIL;
+      const clash = () => placed.concat(keep).find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 3 && by + th + TAIL + 2 > q.y);
       for (let n = 0; n < 6; n++){ const hit = clash(); if (!hit) break; by = hit.y - th - 4; }
       if (clash() || (this.minLabelY && by < this.minLabelY)){ g.globalAlpha = 1; continue; }      // no clear room near the speaker: unsaid for now
-      placed.push({x: bx, y: by, w: tw, h: th});
-      g.fillStyle = '#121018'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = '#e8e2f2'; g.fillRect(bx, by, tw, th);
-      if (by + th >= y - 10){ const tx = Math.max(bx + 3, Math.min(bx + tw - 4, x)); g.fillStyle = '#121018'; g.fillRect(tx - 1, by + th, 3, 2); g.fillStyle = '#e8e2f2'; g.fillRect(tx, by + th, 1, 1); }
+      placed.push({x: bx, y: by, w: tw, h: th + TAIL});
+      speechBubble(g, bx, by, tw, th, x);
       lines.forEach((ln, i) => T(g, ln, bx + tw/2, by + 2 + i*9, '#2c2839', 'center', false));
       g.globalAlpha = 1;
     }
@@ -683,7 +684,7 @@ export class WorldView {
     for (const n of this.nums){ if (n.follow){ const e = (n.foe ? run.foes : run.heroes).find(h => h.id === n.id); if (e){ n.x = e.x; n.y = e.y; } }
       const L = n.life || .9, [x, y] = S(n.x, n.y); const up = (n.roll ? Math.min(n.t, .4) : n.t) * 26 + (n.dy || 0), a = n.t > L - .3 ? 1 - (n.t - (L - .3))/.3 : 1; g.globalAlpha = Math.max(0, a);
       const col = n.skill ? '#8fd0ff' : n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
-      this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a)}); g.globalAlpha = 1; }
+      this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a), hold: !!n.lvl}); g.globalAlpha = 1; }
     // vignette (dungeons and raids)
     if (!open){ const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, 'rgba(7,6,10,.85)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits

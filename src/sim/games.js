@@ -69,7 +69,7 @@ export function gamesHour(g){
   if (!P){ G.next = null; return; }
   // a day of the Games in the town: the crowd, the stalls and the banners (sim/happen.js PIECES 'sig:games')
   for (let d = 0; d < GAMES.days; d++){ const h0 = N.start + d*24; if (H === h0){ const L = g.life || (g.life = {}), list = L.happen || (L.happen = []);
-    list.push({ev: 'games', at: 'sig', place: N.place, h0, dur: 9, svc: null, d: '', text: `The Ironquill Games in ${P.name}, day ${d + 1}.`, v: hashSeed('games', N.place, h0) % 10000}); if (list.length > 20) list.splice(0, list.length - 20);
+    list.push({ev: 'games', at: 'sig', place: N.place, h0, dur: 9, svc: null, d: '', text: `The Ironquill Games in ${P.name}, ${['the first', 'the second', 'the third', 'the fourth', 'the fifth'][d] || 'another'} day.`, v: hashSeed('games', N.place, h0) % 10000}); if (list.length > 20) list.splice(0, list.length - 20);
     if (d === 0) treFeed(g, `The Ironquill Games open in ${P.name}: banners on every roof, stalls round the square, and the realm's guilds sending their best.`, {good: true}); } }
   if (!N.final && H >= N.end - GAMES.final && H < N.end) stageFinal(g, N, H);      // the tourney's final, fought in the tiltyard
   if (H >= N.end) settle(g, N);

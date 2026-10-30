@@ -8,12 +8,14 @@
 import { arcVisit } from './arcs.js';
 import { FOUNDERS } from './people.js';
 import { injured, postBound } from './hall.js';
-import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt } from './realm.js';
+import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, siteLevel } from './realm.js';
+import { arcSites } from './arcs.js';
+import { questSites } from './life.js';
 import { hasPerk } from './houses.js';
 import { placeById } from './world.js';
 import { planTrip, legAt } from './travel.js';
 import { priceScale } from './town.js';
-import { baseFor } from './camps.js';
+import { baseFor, campWork } from './camps.js';
 import { chapterOpen } from './chapter.js';
 import { gamesSteer } from './games.js';
 import { feastsAhead, feastAt, feastName, feastFor, FEASTS } from './places.js';
@@ -175,5 +177,24 @@ export function stewardFeast(g, from){
     if (H + hrs + 1 > q.end - 2) continue;      // too late to see it
     return {q, here: false, hours: hrs, why: `for ${q.name} (${feastFor(q)})`}; }
   return null;
+}
+/* what "the Steward's choice" is, said plainly (the user, 31 Oct): the place the Steward would send the Company to next
+   and why, in a few words, the way stepTrip in trip.js decides it (the hall when threatened, rest and mending, a quest,
+   a feast or the Games, else a contract for the party's level; the contract's pick uses the same seed as the real one).
+   Reads only. {place, name, why, stay} or null while nothing fits yet */
+export function stewardPreview(g){
+  const R = g.realm, T = R && R.trip; if (!R) return null;
+  const from = !T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.kind === 'move' ? T.dest : T.site || 'hall';
+  const sn = stewardNext(g, from);
+  if (sn.place){ const why = sn.feast ? (sn.wait ? `stays in ${placeName(from)} for ${sn.feast.name}` : `for ${sn.feast.name}`) : sn.why;      // a feast in a few words; what it is for is in sn.why
+    return {place: sn.place, name: placeName(sn.wait ? from : sn.place), why, full: sn.why, stay: !!sn.wait}; }
+  const names = companyParty(g).names; if (!names.length) return null;
+  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length);
+  const q = arcSites(g).concat(questSites(g)).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6);
+  if (q) return {place: q.id, name: q.name, why: 'an open quest needs it cleared'};
+  const cw = campWork(g, lv); if (cw) return {place: cw.id, name: cw.name, why: 'work near the forward camp'};
+  const s = pickContract(g, lv, null, placePt(from), T && T.phase === 'home' ? T.readyAt : null); if (!s) return null;
+  const st = R.sites[s.id] || {}, urgent = g.town && g.town.urgent && g.town.urgent.site === s.id;
+  return {place: s.id, name: s.name, why: urgent ? 'the urgent notice on the guild board' : !st.clears ? `a first clear near the party's level (site level ${siteLevel(g, s)})` : `a good fit for the party's level (site level ${siteLevel(g, s)})`};
 }
 export { SITES, GRADES, NODES };

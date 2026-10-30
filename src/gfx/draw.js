@@ -69,3 +69,22 @@ export function big(g, str, x, y, col, align){
   g.drawImage(entry.sh, X, y); g.drawImage(entry.fg, X, y - 1);
   return entry.w;
 }
+/* speech and labels told apart at a glance (the user, 31 Oct): what someone says is a rounded bubble with a tail that
+   points at the speaker; a place's name is a flat square plate (drawn where it is used); a group on the realm map
+   (the Company, a squad, a rival party, travellers) wears a rounded tag in its own colour with a point towards it.
+   speechBubble: the box at (x, y) w by h, its tail under it at tx (towards the speaker), 4 px tall */
+export function speechBubble(g, x, y, w, h, tx, fill, edge){
+  fill = fill || '#e8e2f2'; edge = edge || '#121018'; tx = Math.round(Math.max(x + 4, Math.min(x + w - 5, tx)));
+  g.fillStyle = edge; g.fillRect(x + 1, y - 1, w - 2, h + 2); g.fillRect(x - 1, y + 1, w + 2, h - 2); g.fillRect(x, y, w, h);      // the rim, its corners rounded off
+  for (let i = 0; i < 4; i++){ const half = 3 - i; g.fillRect(tx - half - 1, y + h + i, half*2 + 3, 1); }      // the tail's rim
+  g.fillStyle = fill; g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2);
+  for (let i = 0; i < 3; i++){ const half = 2 - i; g.fillRect(tx - half, y + h + i, half*2 + 1, 1); }
+}
+/* a group's tag: rounded, rimmed in the group's colour, with a point under it at x; returns its box {x, y, w, h} (the
+   point included). y is the tag's top */
+export function groupTag(g, x, y, w, col, back){
+  const bx = Math.round(x - w/2); col = col || '#f2c55e';
+  g.fillStyle = col; g.fillRect(bx + 1, y, w - 2, 11); g.fillRect(bx, y + 1, w, 9); g.fillRect(Math.round(x) - 2, y + 11, 5, 1); g.fillRect(Math.round(x) - 1, y + 12, 3, 1);
+  g.fillStyle = back || '#16121e'; g.fillRect(bx + 1, y + 1, w - 2, 9);
+  return {x: bx, y, w, h: 13};
+}

@@ -14,6 +14,7 @@ export function lineFaults(text){
   if (/(^| )i( |'|$)/.test(t)) out.push('a lower-case "i"');
   if (/\s[,.!?]/.test(t.replace(/\.\.\./g, ''))) out.push('a space before punctuation');
   if (/ {2,}/.test(t.replace(/  ·  /g, ''))) out.push('a double space');
+  if (/\b(Day|DAY) \d+\b|\bon day \d+\b/.test(t)) out.push('a day number ("Day N") where the calendar\'s date belongs');      // the realm's calendar (31 Oct)
   if (/\b(\w+) \1\b/i.test(t) && !/\b(ha|heh|ho|no|go|very|so|again|tap|knock|hee|aye|yes|well|hm|on|very|bye|now|run|back|enough|that|had|mine)\b \1/i.test(t)) out.push('a doubled word');
   return out; }
 

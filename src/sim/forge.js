@@ -6,6 +6,7 @@
    wage, until let go or left unpaid), a master works twice as fast and is better at their own craft. The guild can
    keep all four in time. The Steward works the forge by the Charter's Purse.
    Everything here runs on the hall clock and is seeded from it, so it replays exactly. */
+import { dateWord } from './calendar.js';
 import { awayNames } from './company.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, STATS, SLOTS, ARMOUR, score, canUse, slotFor } from './items.js';
@@ -334,7 +335,7 @@ function commPiece(g, c, h){
   const kind = it.kind || slot, noun = typeof COMM_NOUN[slot] === 'object' ? COMM_NOUN[slot][kind] || 'Piece' : COMM_NOUN[kind] || COMM_NOUN[slot] || 'Piece';
   const M = MASTERS[c.master] || {name: 'a master'};
   it.name = `${r.pick(COMM_EPI)} ${noun}`; it.uid = 'i' + (g.nextItem++); it.cid = c.id; if (h) it.forHero = c.hero;
-  it.made = {by: M.name, for: c.hero, day: dayNo(g), line: `Made by ${M.name} for ${c.hero} in the guild's forge on day ${dayNo(g)}, from grave essence and ember shards.`};
+  it.made = {by: M.name, for: c.hero, day: dayNo(g), line: `Made by ${M.name} for ${c.hero} in the guild's forge on ${dateWord(dayNo(g))}, from grave essence and ember shards.`};
   return it;
 }
 /* the Steward (Arm): for each master free, the commission that helps most (the Company first), out of what is left over */

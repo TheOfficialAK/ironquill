@@ -9,6 +9,7 @@
      running balance and what changed most;
    - campStashSheet: the forward camp's small stash.
    Every sheet takes the Hud (h) for its helpers and draws only text, panels and the atlas's icons. */
+import { onDay } from '../sim/calendar.js';
 import { nine, blit, spr, META } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { placeById } from '../sim/world.js';
@@ -157,10 +158,10 @@ export function couriersTab(h, g, x, y, w, ht){
 export function ledgerSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, tab = m.tab || 'week', B = [];
   panel(g, x, y, w, ht, 'THE LEDGER'); closeBtn();
-  h.tabs(g, x + 10, y + 10, w - 54, [['today', 'TODAY', 'ledger'], ['week', 'THIS WEEK', 'ledger'], ['season', 'THIS SEASON', 'ledger']], tab, k => { m.tab = k; });
-  const P = period(G, tab), label = {today: 'today', week: 'this week', season: 'this season'}[tab];
+  h.tabs(g, x + 10, y + 10, w - 54, [['today', 'TODAY', 'ledger'], ['week', 'THIS WEEK', 'ledger'], ['season', 'THIS MONTH', 'ledger']], tab, k => { m.tab = k; });
+  const P = period(G, tab), label = {today: 'today', week: 'this week', season: 'this month'}[tab];
   if (!P){ B.push(h.tb(g, 'The books are not open yet.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'ledger', B, x, y + 34, w, y + ht - 8); return; }
-  const span = tab === 'season' ? `Days ${P.from || 1} to ${P.to || SEASON_DAYS}` : tab === 'week' ? 'The last seven days' : 'Since dawn';
+  const span = tab === 'season' ? `${onDay(P.from || 1, G)} to ${onDay(P.to || SEASON_DAYS, G)}` : tab === 'week' ? 'The last seven days' : 'Since dawn';
   B.push({h: 24, draw: by => { T(g, span.toUpperCase(), x + 10, by, FAINT); T(g, 'BALANCE', x + 10, by + 11, DIM); h.tipHit && h.tipHit(x + 8, by + 8, w - 16, 13, 'ledger'); T(g, `${n(P.open)}  to  ${n(P.close)}`, x + w - 10, by + 11, GOLD, 'right'); }});
   B.push(h.tb(g, ledgerLine(P, label), x + 10, w - 20, CREAM, 6));
   const rows = (title, kinds, vals, col, total) => { const side = kinds === IN_KINDS ? 'in:' : 'out:'; B.push({h: 12, draw: by => { T(g, title, x + 10, by, GOLD); T(g, n(total), x + w - 10, by, col, 'right'); h.tipHit && h.tipHit(x + 8, by - 2, w - 16, 12, 'ledger'); }});
