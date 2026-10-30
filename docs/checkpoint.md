@@ -15,7 +15,7 @@ The single list to resume from. `CLAUDE.md` holds the standing rules and the cod
 
 ## Round 6 answers to build (31 Oct; see CLAUDE.md "Sign-offs, round 6")
 - A (sim): relics never run out (pool and supply for travels and the auction); late Build gold endows the guild's villages; the Steward grants small wishes on any purse; surveys count while away; the Treasury II pace gain slowed a touch; the Long Hunt a little tougher; a rebuilt town's recruit and thank-you quest only if the Company helped; the Games' tourney final fought on screen.
-- B (look and UI, after places batch 2 lands): DELVE renamed everywhere; the Guild card's "Tap the rank" reworded; the river mismatches fixed and bridges in towns; the King's Tiltyard open-air with stands; squires drawn; raids with the wings and memorial; new districts with unique buildings varying by city.
+- B (look and UI, after places batch 2 lands): done already: DELVE renamed ADVENTURE (iq-m5-046b), the Guild card's "Tap the rank for more" dropped; still to do: the river mismatches fixed and bridges in towns; the King's Tiltyard open-air with stands; squires drawn; raids with the wings and memorial; new districts with unique buildings varying by city.
 
 ## Still open from earlier rounds
 - Dungeon puzzles solved by skills and stats, and sprawling non-linear dungeons (round 2 sign-off).

@@ -430,7 +430,7 @@ export class Hud {
     { const hw = textWidth('HANDBOOK') + 12, hx = x + w - 30 - (textWidth('GUILD BOARD') + 12) - 6 - (textWidth('TREASURY') + 12) - 6 - hw; nine(g, 'plate', hx, y + 7, hw, 13, 4); T(g, 'HANDBOOK', hx + hw/2, y + 10, GOLD, 'center');      // the Guild's Handbook (iq-m5-044): how to play, a page per feature
       this.hits.push({x: hx - 2, y: y + 4, w: hw + 4, h: 19, fn: () => this.open({k: 'handbook', prev: this.modal}), tip: 'handbook'}); }
     { const gs = `GOLD ${G.gold.toLocaleString('en')}`, gw = this.tipT(g, gs, x + 10, y + 22, CREAM, 'left', 'gold'), sw = textWidth('  ·  '); T(g, '  ·  ', x + 10 + gw, y + 22, CREAM); this.tipT(g, `RENOWN ${R.renown.toLocaleString('en')}`, x + 10 + gw + sw, y + 22, CREAM, 'left', 'renown'); }
-    const ps = nx && provingSite(ri + 1), req = nx ? wrap(`Rank ${nx[0]} needs ${Math.max(0, nx[1] - R.renown).toLocaleString('en')} more renown${ps && R.sites[ps.id] && R.sites[ps.id].clears ? '' : ` and a clear of ${ps.name}`}. Tap the rank for more.`, w - 20) : wrap('The guild holds the highest rank.', w - 20);
+    const ps = nx && provingSite(ri + 1), req = nx ? wrap(`Rank ${nx[0]} needs ${Math.max(0, nx[1] - R.renown).toLocaleString('en')} more renown${ps && R.sites[ps.id] && R.sites[ps.id].clears ? '' : ` and a clear of ${ps.name}`}.`, w - 20) : wrap('The guild holds the highest rank.', w - 20);
     if (nx){ const lo = RANKS[ri][1], v = Math.min(1, (R.renown - lo) / (nx[1] - lo)); g.fillStyle = '#121018'; g.fillRect(x + 10, y + 32, w - 20, 4); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, y + 33, Math.round((w - 22)*v), 2); }
     req.forEach((l, i) => T(g, l, x + 10, y + 40 + i*10, FAINT)); const oy = 30 + req.length*10;
     const m = this.modal, tab = m.tab || 'hall';
