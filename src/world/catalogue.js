@@ -83,6 +83,11 @@ set('curio_cabinet', {aff: ['archive'], solo: true, light: Object.assign({}, LIG
 M('furniture', 'pitprop gamepole tiltrail stand heraldboard'); M('building', 'headframe');
 set('pitprop', {aff: ['pithead', 'mine', 'gallery'], light: {k: 'lamp', z: 22, sched: 'always'}}); set('gamepole', {aff: ['lodge', 'camp']}); set('tiltrail', {aff: ['tiltyard']});
 set('stand', {aff: ['tiltyard', 'arena'], foot: [3, 2]}); set('heraldboard', {aff: ['tiltyard'], foot: [2, 1], solo: true}); set('headframe', {aff: ['pithead', 'mine'], foot: [3, 3], solo: true});
+// the second batch (iq-m5-047): a ship's hull on the stocks (or afloat once launched), a rowing boat drawn up on the shore
+// (the regatta's and the lifeboat), a charcoal clamp smoking by the burners' bothy, a barrow on the downs behind the mill
+M('vehicle', 'hull skiff'); M('set', 'clamp'); M('nature', 'barrowmound');
+set('hull', {aff: ['shipwrights', 'shipyard', 'docks'], foot: [4, 2], solo: true}); set('skiff', {aff: ['boathouse', 'lifeboathouse', 'docks', 'water'], foot: [2, 1]});
+set('clamp', {aff: ['bothy'], foot: [2, 2], light: {k: 'hearth', z: 16, sched: 'always'}}); set('barrowmound', {aff: ['watchhut'], foot: [3, 2]});      // (a clamp's vent glows a little through the night)
 // footprints (cells across x and y), and the variant from which a model is turned a quarter (its footprint swaps)
 for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['fountain_small', 2, 2], ['cross', 2, 2], ['buttercross', 4, 4], ['trough', 2, 1], ['gallows', 2, 3], ['monument', 2, 2],
   ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
@@ -168,7 +173,10 @@ const USES = {home: [4, 4], inn: [8, 6], tavern: [7, 6], smithy: [6, 5], forge: 
   // the signatures' own buildings (iq-m5-042, sim/places.js BUILDINGS)
   fishhall: [12, 8], weirs: [8, 6], taleroom: [8, 7], parlour: [7, 6], barn: [9, 7], fortune: [6, 5],
   // part 2 (iq-m5-043): the deep seam's pithead, the Long Hunt's lodge, the King's tiltyard
-  pithead: [9, 7], lodge: [10, 7], tiltyard: [14, 10]};
+  pithead: [9, 7], lodge: [10, 7], tiltyard: [14, 10],
+  // the second batch (iq-m5-047, sim/places.js BUILDINGS)
+  courthall: [9, 7], shipwrights: [12, 8], anvilhall: [11, 8], sagahouse: [8, 7], stiltloft: [7, 6], boathouse: [9, 6], watchhut: [5, 5], coltbarn: [8, 6], wisphouse: [5, 5],
+  bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [8, 6], prizebooth: [7, 6]};
 for (const [use, foot] of Object.entries(USES)) C['bld_' + use] = {id: 'bld_' + use, k: 'building', g: 'building', b: 'solid', art: use, foot, cond: true, season: true, aff: [use]};
 C.bld_chapterhouse.unused = 'a guild\'s chapter house in a city (the Treasury, iq-m5-035); placed through addWork';
 // a work site while something is built (src/world/works.js): its scaffolding and its dressed stone, in 3D
@@ -208,7 +216,10 @@ const FRONT = {
   f_bunk: [1, 'wall', 1], f_cot: [1, 'wall', 1], f_throne: [0, 'wall', 1], f_hearth: [0, 'wall', 1], f_stove: [0, 'wall', 1], f_altar: [0, 'wall', 1], f_screen: [0, 'wall', 1], f_apothecary: [0, 'wall', 1],
   f_sauna_bench: [0, 'wall', 1],
   // the places' own scenes (iq-m5-043): a pit prop faces the gallery (set by the scene), the game pole and the board the lane, the stands the yard's middle
-  pitprop: [0, 'free'], gamepole: [0, 'wall'], tiltrail: [0, 'free'], stand: [0, 'centre'], heraldboard: [0, 'lane'], headframe: [0, 'free']};
+  pitprop: [0, 'free'], gamepole: [0, 'wall'], tiltrail: [0, 'free'], stand: [0, 'centre'], heraldboard: [0, 'lane'], headframe: [0, 'free'],
+  // the second batch (iq-m5-047): a hull and a boat face their bow to the water (turned by the placer or the set piece), a
+  // barrow its door to the watch hut; a clamp is round
+  hull: [1, 'free'], skiff: [1, 'free'], barrowmound: [0, 'free'], clamp: [0, 'free']};
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});
 
 /* ------------------------------------------------------------------ the reading side */

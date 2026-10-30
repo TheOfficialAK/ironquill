@@ -24,6 +24,7 @@ import { addRegard } from './places.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { goods } from './pack.js';
+import { friendsRaided } from './friends.js';
 
 export const DYN_KINDS = {caravan: 'Caravan camp', war: 'War camp', fair: 'Travelling fair', lair: 'Monster lair', ruin: 'Newly found ruins', village: 'New village'};
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
@@ -154,6 +155,7 @@ function cultRaids(g, D, r, day){
     rec.price = Math.min(1.25, rec.price + .06); rec.regard = Math.max(-50, rec.regard - (rec.visits ? 3 : 0));
     D.raids.push({day, place: P.id, held: false}); afterRaid(g, P.id);      // it stays scorched until rebuilt (W2)
     feed(g, `The Ashen Cult raided ${P.name}: stalls and roofs burned and the granary looted. Prices there are up, and the town will be weeks rebuilding unless someone pays to hurry it.`);
+    friendsRaided(g, P.id, t => feed(g, t));      // the heroes' friends there are hurt, and they hear of it (sim/friends.js, iq-m5-047)
   }
   if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20);
 }

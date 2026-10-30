@@ -81,6 +81,21 @@ export const PIECES = {
   'sig:longhunt': {k: 'crowd', svc: ['lodge'], dur: 1.5, title: 'the Long Hunt rides out'},
   'sig:lists': {k: 'crowd', svc: ['tiltyard'], dur: 2, title: 'a bout of the King\'s Lists'},
   'sig:crowning': {k: 'crowd', svc: ['tiltyard'], dur: 4, title: 'the crowning of the King\'s Lists'},
+  // the second batch (iq-m5-047, sim/pastimes.js): each at its own building
+  'sig:courtday': {k: 'crowd', svc: ['courthall'], dur: 6, title: 'court day'},
+  'sig:launch': {k: 'crowd', svc: ['shipwrights'], dur: 4, title: 'a ship\'s launch'},
+  'sig:anviltrial': {k: 'crowd', svc: ['anvilhall'], dur: 8, title: 'the Anvil Trial'},
+  'sig:saga': {k: 'crowd', svc: ['sagahouse'], dur: 2.5, title: 'the skald\'s saga'},
+  'sig:stiltraces': {k: 'crowd', svc: ['stiltloft'], dur: 4, title: 'the stilt races'},
+  'sig:regatta': {k: 'crowd', svc: ['boathouse'], dur: 5, title: 'the Grey regatta'},
+  'sig:barrowwatch': {k: 'crowd', svc: ['watchhut'], dur: 3, title: 'the barrow watch'},
+  'sig:colt': {k: 'crowd', svc: ['coltbarn'], dur: 1.5, title: 'gentling a colt'},
+  'sig:wisps': {k: 'crowd', svc: ['wisphouse'], dur: 3, title: 'lights on the fen'},
+  'sig:clamp': {k: 'crowd', svc: ['bothy'], dur: 5, title: 'minding the clamp'},
+  'sig:flock': {k: 'crowd', svc: ['fold'], dur: 2.5, title: 'bringing down the flock'},
+  'sig:lifeboat': {k: 'crowd', svc: ['lifeboathouse'], dur: 3, title: 'the lifeboat'},
+  'sig:wake': {k: 'crowd', svc: ['churchhouse'], dur: 10, title: 'the village wake'},
+  'sig:prizering': {k: 'crowd', svc: ['prizebooth'], dur: 2, title: 'the prize ring'},
   // the Treasury's Ironquill Games (iq-m5-045, sim/games.js): a day of the guild's own festival in the square
   'sig:games': {k: 'crowd', dur: 9, title: 'the Ironquill Games'}
 };

@@ -1082,6 +1082,49 @@ The spec's Treasury II section (`docs/m5-treasury-spec.md`, written when Treasur
   7. Surveys are not read by time away's summary model (like the porters' supplies).
   8. Ventures' expected return is a little under the stake (0.94 with the fee): a modest gain most of the time, a sink on average.
 
+## More to do in every place, part 3: the second batch (iq-m5-047, 31 Oct)
+The second batch of `docs/m5-places-spec.md` (signed off in round 5): one more thing for every lasting place, one for every village and every fair, and two for the whole realm. Each has its own building, raised by the World Builder (`BUILDINGS` and `SIGS` in `sim/places.js`, `SVC`/`VILLAGE_SVC` and the dressing outside in `view/citymap.js`, sign icons in `view/buildart.js`, footprints in `world/catalogue.js`), shut by the buildings rule and open while a Company hero is in it; each is played in its town as a set piece (`view/townstage.js`, `sim/happen.js` `sig:*`); every reward is small and capped. The outcomes live in `sim/pastimes.js` (`PT_TUNE`, `pastime`, `pastimeCtx`, `setOut`, `pastimeLines` for the building sheets).
+
+- **Highmoor, court day (hm-court-day):** the Hall of Petitions below the castle, every week (10:00, six hours). From Respected the heroes speak for a petitioner: won, House Valemont's regard and the town's; a writ now and then (a week of coach fares at a third off, `writ:coach`, or a royal commission quest). The hall is 9 × 7 so Highmoor's chapter house still has room.
+- **Saltmere, a ship's launch (sm-launch-day):** the shipwrights' hall by the quay with a hull on the stocks outside (the new `hull` model, 3D in four facings), every 19 to 26 days. The hull slides stern-first down the open shipyard's slipway; at Honoured or better a ship may be named after a hero (once, `g.realm.ships`, drawn under sail on the realm map with its name), with a chock from the ways for the cabinet.
+- **Cinderhold, the Anvil Trial (ch-anvil-trial):** the Anvil Hall in the mines' quarter, every 28 days. The Company enters a hero to strike to the guild smith's patterns (the smith stays home: continuity); entry 3 units of materials; won, a forgemark on one piece (+5% once, never past the power cap) and a chance at a master's notice (`offerMaster(g, 'trial')`).
+- **Hrimgard, the skald's saga (hg-skalds-saga):** the saga-house; the skald makes verses of the guild's trophies not yet sung (two a visit). Five verses make the saga: a saga-board for the cabinet's prizes shelf (spirits +3 at setting out while it is on the shelf), renown +2, once.
+- **Reedmarsh, the stilt races (rm-stilt-races):** the stilt-makers' loft, every 11 to 14 days (stayed for, never gone to, like court day and the launches). Racers on stilts along the boardwalks, the town lining one side; someone always goes in. Prize: a ribbon; a fall costs an hour or two at most.
+- **Greywater, the Grey regatta (gw-regatta):** the rowing club's boathouse by the river (skiffs drawn up, bows to the water), every 28 days. Three boats race down the Grey, the guild's flying its pennant; a win lifts standing and the rival guilds' regard of the guild a step.
+- **Millbrook, the barrow watch (mb-barrow-watch):** the barrow-watch hut by the old barrows (the new `barrowmound` model). A night on watch: lights on the downs may chart the nearest uncharted lair or ruin within reach; a brooch from the turf now and then.
+- **Thornby, the wild colt (th-wild-colt):** the colt barn with its hitching rail. Three visits gentle a colt for one hero (its coat dun, bay, grey or black), which then follows its rider on the realm map; a throw costs an hour.
+- **Fenwick, the wisps (fw-wisp-night):** the causeway-keeper's cottage. On still nights the heroes follow the lights out on the fen; spotted, they find the old causeway: fen roads a little quicker (×0.85) for 10 days (`causewayOn`, read by `sim/roads.js`).
+- **Ashby, the charcoal clamp (ab-charcoal-clamp):** the burners' bothy with clamps smoking beside it (the new `clamp` model). A night minding the clamp: a flare-up handled well is a sack of charcoal for the forge.
+- **Coldwater, bringing down the flock (cw-bringing-down):** the herders' fold with its walls and trough. When a storm is coming the herders whistle the goats down and the heroes help; a goat bell for the cabinet; a twisted ankle is an hour or two.
+- **Gullhaven, the lifeboat (gh-lifeboat):** the lifeboat house as near the shore as the village allows. When a ship is on the rocks in a storm, the heroes row out with the crew; renown at most +2 in 28 days; a grateful captain's ship writ (a passage at half fare within 14 days, `writ:ship`) and a ship's bell now and then.
+- **Every village, the patron's wake (vil-patron-wake):** the church house by the green; each village keeps its own saint (`saintOf`, from the place); every 61 to 83 days. A blessing for the road (spirits at setting out) and the village's badge for the cabinet.
+- **Every fair, the prize ring (fair-prize-ring):** the prize booth; the fair's strongman takes on challengers; renown at most +2 a fair.
+- **Local names (local-epithets, realm):** a hero who keeps doing the same things in one place earns a local name there after 9 deeds and Friends standing ("the Night Haggler" in Saltmere's night market): shown on the hero page (Known as), used by townsfolk and in bards' songs and tall tales; a little luck in that place's own things (`sim/epithets.js`, `EPI_TUNE`). One name per place per hero, never two heroes with the same name in one place, and the name never names another town.
+- **Friends in every town (town-friends, realm):** a townsperson who grows close to a hero becomes their friend (`sim/friends.js`, one per town per hero, never the guild's named friend of iq-m5-042): comes to the inn when the Company arrives, walks a while with their hero, asks a favour now and then (a one-step town quest), gives a free bed and meal and a tenth off at the market, sends word of their life (a child named after the hero), can be hurt in a Cult raid, can fall out (a mood dip); never a lasting loss. Shown on the hero page (Friends in town).
+
+**New things for the cabinet:** an open shelf, "Prizes of the places" (no set boon): the court writ, the launch chock, the regatta ribbon, the saga-board, the stilt ribbon, the regatta pennant, the barrow brooch, the colt's first shoe, the wisp-glass, the charcoal sack, the goat bell, the ship's bell and each village's wake badge (`PRIZES` in `sim/places.js`; new icons in `view/curioart.js`).
+
+**Every engine's pass.** Tips with HOW for every new thing (`view/placetips.js`); the handbook's pages (feasts, villages, names) and `FEATURES`; the policing's `tools/police/places.mjs` (`batch2`, `batch2World`, `batch2Sim`: buildings, feasts and pieces, tips, epithet forms that never name another town, friends never the guild's friend, one ship, wounds of hours, boat-builders within reach of water, boats beside them); scale rules for the new models (`world/rules.js` `SCALE`); `tools/placeshots.cjs` takes each building and set piece. The set piece's leads (the stilt racers) count for see-through while they play (`e.lead` in `view/world.js`). Found by the UI audit: the realm map's tags stepped aside only from a banner 200 wide, while THE COMPANY REACHES banner widens for a long name; they now step aside from it as drawn (`hud.js`).
+
+**Balance.** `node tools/balance.mjs 12 60` against main (iq-m5-046), per guild at day 60: renown 673 before, 650 after (602 while the Steward also took the Company to court day, the launches and the stilt races: those three now only hold it when it is already there, `steer: false`); Company level 10.4 before, 10.6 after; contracts 52 and 50; gold 1,941 and 1,842; the Company's hours on contracts 36.7% and 36.3%, in towns 14.6% and 15.3%. `node tools/lifetest.mjs`, each place's own things as a share of a stay (target 20 to 30%): Greywater 22, Highmoor 30, Saltmere 27, Cinderhold 30, Hrimgard 29, Reedmarsh 23, Millbrook 27, Thornby 21, Fenwick 24, Ashby 29, Coldwater 23, Gullhaven 25; replays the same. Wounds from the batch's things: hours, never more than 6.
+
+**Open choices for the user (the conservative call made on each).**
+1. The Pilgrims' Way stamp at a village wake (the spec ties it to a later idea): not built.
+2. One ship named after a hero, ever (the launch's renown and chock stay).
+3. The saga-board lives on the cabinet's prizes shelf, not hung in the great hall; its lift applies while it is on the shelf.
+4. The colt follows its rider on the realm map; the hero is not drawn riding it.
+5. A local name needs 9 deeds in one place and Friends standing there; one name per place.
+6. Friends' small helps (a free bed and meal, a tenth off at the market) and one favour open at a time.
+7. Prize ring renown at most +2 a fair; the lifeboat at most +2 in 28 days.
+8. The Anvil Trial costs 3 units of materials to enter, and a Company hero strikes to the guild smith's patterns (the smith never leaves the hall).
+9. The barrow watch only charts lairs and ruins that already exist; it never makes a new one.
+10. The causeway: fen roads ×0.85 for 10 days.
+11. A court writ is a week of coach fares at a third off, or a royal commission quest.
+12. Each village's saint comes from the place itself, the same in every realm.
+13. The launch slides stern-first, as real launches do.
+14. The Hall of Petitions is 9 × 7 so Highmoor keeps room for a chapter house.
+15. The Steward never takes the Company to court day, a launch or the stilt races (they come round often and cost a tenth of the contracts when steered to); it stays for them when the Company is already there, and the player can pick the town.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

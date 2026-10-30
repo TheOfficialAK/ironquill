@@ -456,8 +456,9 @@ export class WorldView {
       const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'); const [x, y] = S(x0, y0);
       const dead = foe && !e.alive; const fade = dead ? this.dead.get(e.id) || 0 : 0; if (dead && fade > 1.2) return;
       // who counts: the guild's heroes, rival heroes, the people in a scene, and foes in sight; not townsfolk, staff or animals
-      // (in a town only the Company and the hero being followed: the user, 31 Oct, buildings went faint for rival guests walking behind them)
-      if (!dead && !e.hidden && (foe || !(e.staff || e.animal || e.crowd || e.cart || e.porter || e.lighter || e.person || e.extra)) && (!run.town || e.company || e.id === run.follow)){ const s0 = e.kind === 'boss' ? 2 : e.big || 1; focusR.push([x - 9*s0, y - 34*s0, x + 9*s0, y + 2, x0 + y0, e]); }
+      // (in a town only the Company and the hero being followed: the user, 31 Oct, buildings went faint for rival guests walking behind them;
+      // a set piece's leads, e.lead, such as the stilt racers, count while they play)
+      if (!dead && !e.hidden && (foe || e.lead || !(e.staff || e.animal || e.crowd || e.cart || e.porter || e.lighter || e.person || e.extra)) && (!run.town || e.company || e.id === run.follow || e.lead)){ const s0 = e.kind === 'boss' ? 2 : e.big || 1; focusR.push([x - 9*s0, y - 34*s0, x + 9*s0, y + 2, x0 + y0, e]); }
       add(x0 + y0, () => {
         const sc = e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12;      // a shade on the road (sim/scene.js)

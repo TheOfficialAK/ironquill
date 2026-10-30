@@ -55,6 +55,7 @@ const CHECKS = [
   ['sim', 'place first', () => PC.sim({stays: quick ? 12 : 24})], ['world', 'signature buildings', () => PC.world()],
   ['data', 'the Treasury', () => TS.data()], ['sim', 'the Treasury', () => TS.sim({days: quick ? 30 : 45})],
   ['data', 'places\' scenes and legends', () => PC.scenes()], ['world', 'the scenes\' maps', () => PC.sceneMaps()], ['sim', 'places\' scenes and legends', () => PC.simScenes({stays: quick ? 8 : 16})],
+  ['data', 'places, the second batch', () => PC.batch2()], ['world', 'the second batch\'s buildings', () => PC.batch2World()], ['sim', 'places, the second batch', () => PC.batch2Sim({stays: quick ? 5 : 10})],
   ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
   ['world', 'catalogue and art', () => WO.catalogue()], ['world', 'scale against a person', () => WO.scale()], ['world', 'places as built', () => WO.layouts({quick})], ['world', 'works, repair, seasons', () => WO.hooks({quick})], ['world', 'realm map scale', () => WO.realmScale()],
   ['advise', 'proposals from play', () => AD.measure({guilds: quick ? 1 : 3, days: quick ? 30 : 60})], ['advise', 'couriers and camps', () => BA.advise({guilds: quick ? 1 : 2, days: quick ? 30 : 60})], ['advise', 'the world builder', () => WO.advise({quick})],

@@ -1,20 +1,38 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-046b`, 2026-10-30 00:07 UTC, 44 s. Layers: static, data, sim, world, live, advise (quick).
+Build `iq-m5-047`, 2026-10-30 00:17 UTC, 51 s. Layers: static, data, sim, world, live, advise (quick).
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 45 notes · 6 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 54 notes · 6 proposals (what to build or change next).
 
 ## Notes
 
-- **bases** · 2 guilds, 12 days with a player's hand: 0 forward camps, 7 couriers and walkers home, couriers and camps 0.7% of income.  
+- **bases** · 2 guilds, 12 days with a player's hand: 0 forward camps, 8 couriers and walkers home, couriers and camps 0.8% of income.  
   _where:_ tools/police/bases.mjs
-- **deep seam** · 8 stays in Cinderhold: 8 shifts, 2 breakthroughs (a breach, a geode).  
+- **batch two** · 5 long stays in Greywater (about 25 days) and nobody took part in its "regatta" (it comes round every 28 days).  
+  _where:_ src/sim/life.js
+- **batch two** · 5 long stays in Cinderhold (about 25 days) and nobody took part in its "anviltrial" (it comes round every 28 days).  
+  _where:_ src/sim/life.js
+- **batch two** · 5 long stays in Millbrook and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 5 long stays in Thornby and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 5 long stays in Fenwick and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 5 long stays in Ashby and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 5 long stays in Coldwater and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 5 long stays in Gullhaven and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · Played 5 long stays in each lasting place: courtday 10, launch 5, anviltrial 0, saga 3, stiltraces 14, regatta 0, barrowwatch 20, colt 9, wisps 15, clamp 16, flock 5, lifeboat 4; renown over all those stays, by place: town 32, highmoor 190, saltmere 36, cinderhold 21, hrimgard 100, reedmarsh 16, millbrook 42, thornby 107, fenwick 30, ashby 27, coldwater 131, gullhaven 174.  
+  _where:_ src/sim/pastimes.js
+- **deep seam** · 8 stays in Cinderhold: 7 shifts, 2 breakthroughs (a breach, a geode).  
   _where:_ src/sim/placescenes.js
 - **dialogue** · A mage's line is 101 letters long for a bubble: "Ah, the Sexton's Talisman. Respectable workmanship, Sefa. La..."  
   _where:_ contract at Miller's Barrow (grade 1), party: founders
-- **household** · 2 guilds, 14 days: 15 helpers taken on, 5 pieces bought in person away from the hall, the pack held at most 20 pieces, 3 lost or left behind.  
+- **household** · 2 guilds, 14 days: 14 helpers taken on, 5 pieces bought in person away from the hall, the pack held at most 20 pieces, 3 lost or left behind.  
   _where:_ tools/police/household.mjs
-- **how** · 744 tips say how to get, use or complete their thing (42 only describe); 38 handbook pages, 80 features each with a page; 781 tips lead to their page.  
+- **how** · 821 tips say how to get, use or complete their thing (42 only describe); 41 handbook pages, 98 features each with a page; 858 tips lead to their page.  
   _where:_ src/view/tips.js
 - **kings lists** · Highmoor: 8 bouts in 8 stays, 7 won.  
   _where:_ src/sim/placescenes.js
@@ -36,25 +54,25 @@ Build `iq-m5-046b`, 2026-10-30 00:07 UTC, 44 s. Layers: static, data, sim, world
   _where:_ tools/lifetest.mjs
 - **place first** · Saltmere: 25% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Cinderhold: 30% of a stay on its own things.  
+- **place first** · Cinderhold: 31% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Hrimgard: 28% of a stay on its own things.  
+- **place first** · Hrimgard: 29% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Reedmarsh: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Millbrook: 27% of a stay on its own things.  
+- **place first** · Millbrook: 21% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Thornby: 21% of a stay on its own things.  
+- **place first** · Thornby: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Fenwick: 18% of a stay on its own things.  
+- **place first** · Fenwick: 23% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Ashby: 27% of a stay on its own things.  
+- **place first** · Ashby: 30% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Coldwater: 24% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Gullhaven: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **tooltips** · 786 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 863 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **treasury** · the player's hand, seed 6100, 30 days: spent works 17,522, rebuild 4,055, chapter 49,842, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 77,444, monument 96,375, wings 82,041, estates 61,952, livery 21,555, trainer 6,736, squire 780, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
   _where:_ the player's hand, seed 6100
@@ -64,13 +82,13 @@ Build `iq-m5-046b`, 2026-10-30 00:07 UTC, 44 s. Layers: static, data, sim, world
   _where:_ the Steward by the Arm Purse, seed 8054
 - **treasury** · the Steward by the Save Purse, seed 9031, 30 days: spent crusade 5,656, ventures 31,524; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 5,656 paid; renown from the Treasury 0.  
   _where:_ the Steward by the Save Purse, seed 9031
-- **world** · Grandeur: the capital 272 cells across with 404 buildings, its tallest 334 px (11.5 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
+- **world** · Grandeur: the capital 272 cells across with 406 buildings, its tallest 334 px (11.5 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
-- **world** · Highmoor (capital): a great city 272 cells across, 404 buildings in its quarters (craft 54, mid 116, merchant 53, old 42, poor 60, noble 54, suburb 14); squares: market, palace, cathedral; landmarks: palace, cathedral, lake; its river under 3 bridges; 14 suburban houses.  
+- **world** · Highmoor (capital): a great city 272 cells across, 406 buildings in its quarters (craft 52, mid 116, merchant 54, old 42, poor 59, noble 55, suburb 17); squares: market, palace, cathedral; landmarks: palace, cathedral, lake; its river under 3 bridges; 17 suburban houses.  
   _where:_ view/citymap.js METRO
-- **world** · Saltmere (port): a great city 176 cells across, 193 buildings in its quarters (mid 65, sailor 32, merchant 21, poor 47, noble 23); squares: market; landmarks: shipyard, lighthouse.  
+- **world** · Saltmere (port): a great city 176 cells across, 191 buildings in its quarters (mid 65, sailor 29, merchant 22, poor 47, noble 23); squares: market; landmarks: shipyard, lighthouse.  
   _where:_ view/citymap.js METRO
-- **world** · Cinderhold (mining): a great city 162 cells across, 189 buildings in its quarters (craft 14, miner 56, mid 85, poor 33); squares: market; landmarks: guildhall; 2 terraces.  
+- **world** · Cinderhold (mining): a great city 162 cells across, 190 buildings in its quarters (craft 14, miner 53, mid 87, poor 35); squares: market; landmarks: guildhall; 2 terraces.  
   _where:_ view/citymap.js METRO
 - **world** · Highmoor (capital): a round market 18 cells across round its fountain_grand, 10 stalls, booths and carts on its ring facing in, 8 lamps round the rim.  
   _where:_ view/citymap.js ROUND
@@ -82,9 +100,9 @@ Build `iq-m5-046b`, 2026-10-30 00:07 UTC, 44 s. Layers: static, data, sim, world
   _where:_ view/citymap.js STREETW
 - **world** · Highmoor: the river runs south of the old town on the realm map, as in the town (82 from its middle).  
   _where:_ view/realmmap.js oldTownAt
-- **world** · Greywater (town): a Cult raid burns 6 buildings and 7 stalls, carts and sheds about its square.  
+- **world** · Greywater (town): a Cult raid burns 6 buildings and 8 stalls, carts and sheds about its square.  
   _where:_ view/citymap.js
-- **world** · Highmoor (capital): a Cult raid burns 5 buildings and 16 stalls, carts and sheds about its square.  
+- **world** · Highmoor (capital): a Cult raid burns 5 buildings and 13 stalls, carts and sheds about its square.  
   _where:_ view/citymap.js
 - **world** · Highmoor: no room for a gatehouse (the Treasury should not offer it there).  
   _where:_ src/world/works.js
@@ -114,6 +132,6 @@ Build `iq-m5-046b`, 2026-10-30 00:07 UTC, 44 s. Layers: static, data, sim, world
 - **scenes** · 8 road events stay a line in the feed: bridge, ashsquall, shoe, herbs, fog, frost, shadow, pass.  
   _where:_ src/sim/scene.js  
   _fix:_ Small finds and weather can stay text; anything with a person in it should be a scene.
-- **world** · 10 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, f_cityflag, f_cookfire, shrine, lamp, washline, bollard, pitprop, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
+- **world** · 12 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, f_cityflag, f_cookfire, shrine, lamp, washline, bollard, pitprop, clamp, barrowmound, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
   _where:_ src/world/catalogue.js
 

@@ -805,6 +805,41 @@ export const MODELS = {
     for (let k = 0; k < 4; k++){ const a = k*Math.PI/4; s.push(rod([1.5 - Math.cos(a)*.56, 1.5, 96 - Math.sin(a)*11], [1.5 + Math.cos(a)*.56, 1.5, 96 + Math.sin(a)*11], .7, 'iron', {noLine: true})); }
     s.push(rod([1.5 + .66, 1.5, 96], [1.5 + .66, 1.5, 4], .45, 'rope', {noLine: true}), rod([1.5, 1.5, 96], [3.3, 1.5, 30], .45, 'rope', {noLine: true}), box(1.84, 1.32, 10, 2.36, 1.68, 18, 'iron'));
     return {w: 3, h: 3, solids: s}; },
+  // the second batch (iq-m5-047), all built with their bow or front to +x (a hull and a boat) or +y (a barrow's door), and
+  // turned by the placer or the set piece: a ship's hull (look 0 afloat, just launched and not yet rigged; 1 on the stocks
+  // with only its ribs up and the lower strakes planked; 2 finished on the stocks, the props under her), a rowing boat
+  // (look 0 tarred, 1 the cove's lifeboat in blue and white, 2 the guild's in blue and gold, 3 the millers' red), a
+  // charcoal clamp (a turf mound with its vent smoking and soot down its sides), and a barrow on the downs (a long grassy
+  // mound with its stone door)
+  hull: (v) => { const k = Math.min(2, v & 3), s = [], up = k ? 7 : -3, paint = ['red', 'blue', 'green'][(v >> 2) % 3];
+    const keel = [0.3, 1, up + 2], stem = [3.9, 1, up + 2];
+    s.push(rod(keel, stem, 1.6, 'oak'), rod([3.82, 1, up + 2], [4.02, 1, up + 34], 1.8, 'oak'), rod([.2, 1, up + 2], [.12, 1, up + 30], 1.8, 'oak'));
+    if (k === 1){ for (let i = 0; i < 9; i++){ const x = .55 + i*.38, w = .78*Math.sin(Math.PI*(x - .1)/3.9); for (const sd of [-1, 1]) s.push(rod([x, 1, up + 3], [x, 1 + sd*w*.85, up + 14], 1.1, 'oak', {noLine: true}), rod([x, 1 + sd*w*.85, up + 14], [x, 1 + sd*w, up + 28], 1.1, 'oak', {noLine: true})); }
+      s.push(ell(2.05, 1, up + 14, 1.86, .76, 13, 'wood', {cut: [box(-1, -1, up + 9, 5, 3, 80, 'wood'), ell(2.05, 1, up + 15, 1.7, .62, 12, 'wood')]})); }
+    else { s.push(ell(2.05, 1, up + 30, 1.95, .8, 30, 'wood', {cut: [box(-1, -1, up + 30, 5, 3, 120, 'wood'), ell(2.05, 1, up + 32, 1.8, .66, 27, 'wood')]}));
+      s.push(ell(2.05, 1, up + 30, 1.97, .82, 30, 'black', {noLine: true, cut: [box(-1, -1, up + 30, 5, 3, 120, 'wood'), box(-1, -1, -20, 5, 3, up + 23, 'wood'), ell(2.05, 1, up + 32, 1.82, .68, 27, 'wood')]}));
+      s.push(ell(2.05, 1, up + 30, 1.96, .81, 30, paint, {noLine: true, cut: [box(-1, -1, up + 27, 5, 3, 120, 'wood'), box(-1, -1, -20, 5, 3, up + 24, 'wood'), ell(2.05, 1, up + 32, 1.82, .68, 27, 'wood')]}));
+      s.push(box(.42, .5, up + 28, 3.6, 1.5, up + 30, 'oak', {noLine: true}), box(.3, .42, up + 30, 1.1, 1.58, up + 42, 'wood'), box(.28, .4, up + 42, 1.12, 1.6, up + 44, paint), cyl(2.2, 1, .07, up + 28, up + 36, 'oak'));
+      if (k === 2) for (const x of [.8, 1.6, 2.4, 3.2]) for (const sd of [-1, 1]) s.push(rod([x, 1 + sd*1.05, 0], [x, 1 + sd*.62, up + 12], 1.2, 'oak', {noLine: true}));
+    }
+    if (k) for (const x of [.9, 2, 3.1]) s.push(box(x - .2, .55, 0, x + .2, 1.45, up, 'oak'));
+    return {w: 4, h: 2, solids: s}; },
+  skiff: (v) => { const k = v & 3, s = [], [hm, bm] = [['black', 'oak'], ['blue', 'cream'], ['blue', 'gold'], ['red', 'cream']][k];
+    s.push(ell(1, .5, 9, .96, .4, 9, hm, {cut: [box(-1, -1, 9, 3, 2, 40, 'wood'), ell(1, .5, 10, .86, .32, 8, 'wood')]}), ell(1, .5, 9, .97, .41, 9, bm, {noLine: true, cut: [box(-1, -1, 9, 3, 2, 40, 'wood'), box(-1, -1, -5, 3, 2, 7, 'wood'), ell(1, .5, 10, .87, .33, 8, 'wood')]}));
+    s.push(box(.2, .2, 3, 1.8, .8, 4, 'wood', {noLine: true}), box(.66, .14, 5, .82, .86, 6.5, 'oak'), box(1.22, .14, 5, 1.38, .86, 6.5, 'oak'), rod([1.92, .5, 8], [2.02, .5, 13], 1, 'oak'));
+    for (const x of [.74, 1.3]) for (const sd of [-1, 1]) s.push(rod([x, .5 + sd*.34, 8.5], [x - .3, .5 + sd*1.05, 2], .55, 'oak', {noLine: true}), obox([x - .32, .5 + sd*1.08, 1.6], [.42, sd*.9, 0], [-sd*.9, .42, 0], [0, 0, 1], .1*K, .03*K, .6, 'oak', {noLine: true}));
+    return {w: 2, h: 1, solids: s}; },
+  clamp: (v) => { const s = [ell(1, 1, 0, .88, .88, 15, 'earth', {cut: [box(-1, -1, -30, 3, 3, 0, 'earth')]})];
+    for (let i = 0; i < 7; i++){ const a = i*.9 + (v & 3)*.7, r = .3 + (i % 3)*.18, z = 13 - (i % 3)*3.6; s.push(ell(1 + Math.cos(a)*r, 1 + Math.sin(a)*r, z, .26, .22, 2.2, i % 4 === 3 ? 'soot' : 'turf', {noLine: true})); }
+    for (let i = 0; i < 3; i++){ const a = i*2.1 + 1 + (v & 1); s.push(ell(1 + Math.cos(a)*.74, 1 + Math.sin(a)*.74, 3.5, .14, .12, 2.6, 'soot', {noLine: true})); }
+    s.push(cyl(1, 1, .09, 13.5, 16.5, 'char'), cyl(1, 1, .06, 16, 16.8, 'ember', {noLine: true}));
+    return {w: 2, h: 2, solids: s, chim: [[1, 1, 17, 1]]}; },
+  barrowmound: (v) => { const pass = box(1.3, 1.45, -1, 1.7, 2.4, 11, 'turf'), s = [ell(1.5, 1, 0, 1.46, .86, 21, 'turf', {cut: [box(-1, -1, -40, 4, 3, 0, 'turf'), pass]}), box(1.3, 1.45, 0, 1.7, 1.52, 11, 'soot', {noLine: true})];
+    for (let i = 0; i < 5; i++){ const x = .5 + i*.5, y = .45 + (i % 2)*.12; s.push(ell(x, y, 19 - Math.abs(i - 2)*3.5, .3, .2, 2.4, i % 2 ? 'moss' : 'grass', {noLine: true})); }
+    s.push(box(1.16, 1.76, 0, 1.3, 1.92, 13, 'dark'), box(1.7, 1.76, 0, 1.84, 1.92, 13, 'dark'), box(1.1, 1.72, 12.5, 1.9, 1.96, 16, 'dark'));
+    for (const [x, y] of [[.3, 1.35], [.85, 1.8], [2.15, 1.8], [2.72, 1.3]]) s.push(ell(x, y, 1.5, .1, .08, 2.2, (x*7 | 0) % 2 ? 'rstone' : 'rstone2'));
+    if (v & 1) s.push(box(2.55, .35, 0, 2.7, .5, 10, 'rstone'));
+    return {w: 3, h: 2, solids: s}; },
   counter: (v) => ({w: 1, h: 1, solids: turn([box(0, .3, 0, 1, .7, 14, 'oak'), box(-.02, .26, 14, 1.02, .74, 16, 'wood'), box(.3, .38, 16, .5, .6, 18, 'gold'), box(.6, .36, 16, .72, .5, 20, 'gold')], v >= 4)}),
   // a horse and cart on the move (frame: legs), along +x; the caller turns it for the other ways
   cartgo: (v, sd) => { const s = [], kind = ['hay', 'barrels', 'cover', 'produce', 'sacks', 'crates'][(v >> 1) % 6]; cart({x0: 0, len: 1.4, y0: .18, wid: .66, kind, four: kind === 'hay' || kind === 'cover', sd, bz: 12, wheel: 10, side: kind === 'hay' ? 3 : 5, horse: 1, coat: ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) % 4], frame: v & 1, driver: ['blue', 'red', 'green', 'ochre'][(v >> 2) % 4]}, s);

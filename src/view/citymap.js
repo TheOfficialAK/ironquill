@@ -23,7 +23,9 @@ import { population, lifeNow } from '../sim/life.js';
 import { speak } from '../sim/voices.js';
 import { makeSpec, painted, isPainted, shadeOf } from './buildart.js';
 import { art, artSteps, artReady, cartArt, cartReady } from './propart.js';
-import { footOf, lightSpec, lightOf, as3d, entry, faced, rotsToward, frontOf, DIRS } from '../world/catalogue.js';
+import { epithetHere, withEpithet } from '../sim/epithets.js';
+import { friendAt } from '../sim/friends.js';
+import { footOf, lightSpec, lightOf, as3d, entry, faced, rotsToward, rotToward, frontOf, DIRS } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR } from '../world/rules.js';
 import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
@@ -112,8 +114,16 @@ const SVC = {inn: [10, 8, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [
   parlour: [7, 6, {r: [1, 3, 4, 4, 3], near: 'inn', k: 1}], barn: [9, 7, {r: [1, 2, 3, 3, 1]}], fortune: [6, 5, {r: [1, 2, 3, 3, 3]}],
   // part 2 (iq-m5-043): the deep seam's pithead by the mine heads, the hunt lodge by the gate the hunt rides out of, the
   // King's tiltyard on a main street below the castle
-  pithead: [9, 7, {r: [1, 3, 3, 3, -4], near: 'mines', k: .8}], lodge: [10, 7, {r: [1, 3, 3, 3, 1], near: 'gate', k: .6}], tiltyard: [14, 10, {r: [0, 1, 3, 4, 2], near: 'castle', k: .5}]};
-const VILLAGE_SVC = {inn: [8, 6], smithy: [6, 5], shrine: [5, 5], stables: [7, 5], apothecary: [5, 5], tradepost: [6, 5], parlour: [6, 5], barn: [8, 6]};
+  pithead: [9, 7, {r: [1, 3, 3, 3, -4], near: 'mines', k: .8}], lodge: [10, 7, {r: [1, 3, 3, 3, 1], near: 'gate', k: .6}], tiltyard: [14, 10, {r: [0, 1, 3, 4, 2], near: 'castle', k: .5}],
+  // the second batch (iq-m5-047): the Hall of Petitions below the castle, the shipwrights' yard and the boathouses by the
+  // water, the Anvil Hall by the forges, the saga-house and the church house on the main streets, the huts, folds and
+  // barns of the villages out on the lanes towards the edge, the prize ring on a fair's clearing
+  courthall: [9, 7, {r: [0, 1, 3, 4, 3], near: 'castle', k: .5}], shipwrights: [12, 8, {r: [0, 1, 3, 3, 1], near: 'wet', k: 2.5}], anvilhall: [11, 8, {r: [0, 2, 3, 4, 3], near: 'mines', k: .5}],
+  sagahouse: [8, 7, {r: [1, 3, 3, 3, 2]}], stiltloft: [7, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: .7}], boathouse: [9, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: 1}],
+  watchhut: [5, 5, {r: [3, 3, 2, 1, 0]}], coltbarn: [8, 6, {r: [2, 3, 3, 2, 0], near: 'gate', k: .4}], wisphouse: [5, 5, {r: [3, 3, 2, 1, 0]}], bothy: [6, 5, {r: [3, 3, 2, 1, 0]}],
+  fold: [6, 5, {r: [3, 3, 2, 1, 0], near: 'gate', k: .4}], lifeboathouse: [7, 5, {r: [2, 3, 3, 2, 0], near: 'wet', k: 2.5}], churchhouse: [8, 6, {r: [1, 2, 3, 3, 3]}], prizebooth: [7, 6, {r: [1, 2, 3, 3, 3]}]};
+const VILLAGE_SVC = {inn: [8, 6], smithy: [6, 5], shrine: [5, 5], stables: [7, 5], apothecary: [5, 5], tradepost: [6, 5], parlour: [6, 5], barn: [8, 6],
+  watchhut: [5, 5], coltbarn: [7, 6], wisphouse: [5, 5], bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [7, 5]};
 const fpOf = footOf;          // a 3D thing's footprint, turned with its variant (src/world/catalogue.js)
 /* a weighted pick by a hash (h), for the cosmetic dressing: [[id, weight]...] */
 const pickW = (L, h) => { let t = 0; for (const e of L) t += e[1]; let u = ((h >>> 0) % 1000)/1000*t; for (const e of L){ u -= e[1]; if (u < 0) return e[0]; } return L[0][0]; };
@@ -207,6 +217,7 @@ export function* buildCitySteps(placeId, works){
   // the signatures' own buildings dressed outside (iq-m5-042): weirs across the channels by the eel weirs and traps at
   // its door, the harvest barn's ricks and its haywain, iced slabs on the quay before the night fish market, a sign
   // hung over the tale room's and the parlour's doors; each through the placer, faced to its street
+  const wetNear = (x, y, R) => { for (let rr = 1; rr <= R; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue; const i = at(x + dx, y + dy); if (i >= 0 && tiles[i] === T.WATER) return [x + dx, y + dy]; } return null; };
   for (const b of bld){ if (b.open || !BUILDINGS[b.svc]) continue; const d0 = b.doors && b.doors[0]; if (!d0) continue; const ox = d0[0] + d0[2]*2, oy = d0[1] + d0[3]*2;
     if (b.svc === 'weirs'){ let n = 0; const mx = b.x + Math.floor(b.w/2), my = b.y + Math.floor(b.h/2);
       for (let rr = 2; rr < 12 && n < 3; rr++) for (let dy = -rr; dy <= rr && n < 3; dy++) for (let dx = -rr; dx <= rr && n < 3; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue; const x = mx + dx, y = my + dy, i = at(x, y);
@@ -220,7 +231,23 @@ export function* buildCitySteps(placeId, works){
     // game pole and its woodstack; the tiltyard's banners either side of its gate and the heralds' board facing the street
     else if (b.svc === 'pithead'){ nearPut('headframe', ox + d0[3]*4 - 1, oy + d0[2]*4 - 1, 0, null, 4); nearPut('orecart', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 4, {face: 'lane'}, 3); nearPut('barrelstack', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 1, null, 2); }
     else if (b.svc === 'lodge'){ nearPut('gamepole', ox, oy, b.x % 2, {face: 'wall'}, 2); nearPut('woodstack', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, {face: 'wall'}, 2); }
-    else if (b.svc === 'tiltyard'){ nearPut('bannerpole', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, null, 2); nearPut('bannerpole', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 1, null, 2); nearPut('heraldboard', ox + (d0[3] ? 4 : 0), oy + (d0[2] ? 4 : 0), 0, {face: 'lane'}, 3); } }
+    else if (b.svc === 'tiltyard'){ nearPut('bannerpole', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, null, 2); nearPut('bannerpole', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 1, null, 2); nearPut('heraldboard', ox + (d0[3] ? 4 : 0), oy + (d0[2] ? 4 : 0), 0, {face: 'lane'}, 3); }
+    // the second batch (iq-m5-047): the hull on the stocks by the shipwrights' shed and the boats drawn up by the boathouse
+    // and the lifeboat house, each turned bow to the water; the clamps smoking by the burners' bothy; the barrows on the
+    // downs behind the watch hut, their doors towards it; the herders' walls and trough by the fold; the tack and trough
+    // by the colt barn; the Hall of Petitions' banners and its notice board of petitions; anvils by the Anvil Hall
+    else if (b.svc === 'shipwrights' || b.svc === 'boathouse' || b.svc === 'lifeboathouse'){ const w = wetNear(ox, oy, 12) || [ox + d0[2]*6, oy + d0[3]*6], dx = w[0] - ox, dy = w[1] - oy, L0 = Math.hypot(dx, dy) || 1;
+      if (b.svc === 'shipwrights'){ const rot = rotToward('hull', 1, dx, dy, [0, 1, 2, 3]); nearPut('hull', Math.round(ox + dx/L0*2) - 1, Math.round(oy + dy/L0*2) - 1, faced(1 + ((b.x + b.y) % 2) | ((b.y % 3) << 2), rot), {face: undefined}, 5); nearPut('woodstack', ox - d0[3]*2, oy - d0[2]*2, 0, {face: 'wall'}, 3); nearPut('crane', ox + d0[3]*4, oy + d0[2]*4, 0, null, 4); }
+      else { const looks = b.svc === 'lifeboathouse' ? [1] : [0, 3]; looks.forEach((lk, i) => { const rot = rotToward('skiff', lk, dx, dy, [0, 1, 2, 3]); nearPut('skiff', Math.round(ox + dx/L0*1.5 + (i ? d0[3]*2 : 0)), Math.round(oy + dy/L0*1.5 + (i ? d0[2]*2 : 0)), faced(lk, rot), {face: undefined}, 4); });
+        nearPut(b.svc === 'lifeboathouse' ? 'rainbarrel' : 'barrelstack', ox - d0[3]*2, oy - d0[2]*2, 0, null, 2); } }
+    else if (b.svc === 'bothy'){ nearPut('clamp', ox + d0[2]*2 + d0[3]*2, oy + d0[3]*2 + d0[2]*2, b.x % 4, null, 5); nearPut('clamp', ox + d0[2]*2 - d0[3]*3, oy + d0[3]*2 - d0[2]*3, (b.x + 1) % 4, null, 5); nearPut('woodstack', ox - d0[3]*2, oy - d0[2]*2, 0, {face: 'wall'}, 3); }
+    else if (b.svc === 'watchhut'){ for (let i = 0; i < 2; i++){ const tx = ox + d0[2]*(4 + i*3) + (i ? -2 : 2)*d0[3], ty = oy + d0[3]*(4 + i*3) + (i ? -2 : 2)*d0[2], rot = rotToward('barrowmound', i, ox - tx, oy - ty, [0, 1, 2, 3]); nearPut('barrowmound', tx, ty, faced(i, rot), {face: undefined}, 6); } }
+    else if (b.svc === 'fold'){ nearPut('trough', ox, oy, 0, {face: 'wall'}, 2); nearPut('haystack', ox + d0[3]*2, oy + d0[2]*2, 0, null, 3); for (let i = 0; i < 3; i++) nearPut('wall_lo', ox - d0[3]*(2 + i), oy - d0[2]*(2 + i), d0[3] ? 0 : 4, null, 1); }
+    else if (b.svc === 'coltbarn'){ nearPut('hitchrail', ox + d0[3]*2, oy + d0[2]*2, 0, {face: 'wall'}, 2); nearPut('trough', ox - d0[3]*2, oy - d0[2]*2, 0, {face: 'wall'}, 2); nearPut('haystack', ox + d0[2]*3, oy + d0[3]*3, 0, null, 3); }
+    else if (b.svc === 'courthall'){ nearPut('bannerpole', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, null, 2); nearPut('bannerpole', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 1, null, 2); nearPut('noticeboard', ox + (d0[3] ? 4 : 0), oy + (d0[2] ? 4 : 0), 0, {face: 'lane'}, 3); }
+    else if (b.svc === 'anvilhall'){ nearPut('anvil', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 1, null, 2); nearPut('grindstone', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 0, null, 2); nearPut('barrelstack', ox + (d0[3] ? 4 : 0), oy + (d0[2] ? 4 : 0), 1, null, 3); }
+    else if (b.svc === 'sagahouse' || b.svc === 'churchhouse' || b.svc === 'prizebooth'){ nearPut('bannerpole', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), b.svc === 'churchhouse' ? 1 : 0, null, 2); if (b.svc === 'churchhouse') nearPut('stonebench', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 0, {face: 'lane'}, 2); if (b.svc === 'sagahouse') nearPut('woodstack', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 0, {face: 'wall'}, 2); }
+    else if (b.svc === 'stiltloft' || b.svc === 'wisphouse'){ nearPut('woodstack', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, {face: 'wall'}, 2); nearPut('rainbarrel', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 0, null, 2); } }
   // the works begun here (src/world/works.js, the Treasury's town works): a work site, then the finished piece, each in
   // its own place, worked out from the place and the works before it
   const workSites = [];
@@ -787,8 +814,8 @@ export function* buildCitySteps(placeId, works){
       foundry: [x0 + (x1 - x0)*.5, cy0 + (y1 - cy0)*.18], harbour: [shore - 8, (cy0 + y1)/2]}); }
     // which quarter each trade keeps to in a great city (its want.near and how much it cares)
     const QNEAR = !BIG ? {} : kind === 'capital' ? {smithy: ['craft', .5], armoury: ['craft', .5], arms: ['craft', .3], stables: ['gate', .6], guild: ['merchant', .7], bank: ['merchant', .7], jeweller: ['merchant', .6], tailor: ['merchant', .5], tradepost: ['merchant', .5], bakery: ['old', .3], apothecary: ['old', .3], library: ['temple', .4]}
-      : kind === 'port' ? {fishhall: ['harbour', 1.2], store: ['harbour', .7], tavern: ['harbour', .3], guild: ['merchant', .5], bank: ['merchant', .6], jeweller: ['noble', .4], tradepost: ['harbour', .5]}
-      : {forge: ['foundry', .8], smithy: ['foundry', .4], armoury: ['foundry', .3], guild: ['square', .4], pithead: ['foundry', .9]};
+      : kind === 'port' ? {fishhall: ['harbour', 1.2], store: ['harbour', .7], tavern: ['harbour', .3], guild: ['merchant', .5], bank: ['merchant', .6], jeweller: ['noble', .4], tradepost: ['harbour', .5], shipwrights: ['wet', 2.5]}
+      : {forge: ['foundry', .8], smithy: ['foundry', .4], armoury: ['foundry', .3], guild: ['square', .4], pithead: ['foundry', .9], anvilhall: ['foundry', .7]};
     const distTo = (key, x, y) => { if (key === 'gate' || key === 'trade' && !near.trade) return Math.min(...gates.map(([gx, gy]) => Math.hypot(gx - x, gy - y))); const q = near[key] || SQC; return Math.hypot(q[0] - x, q[1] - y); };
     const yards = [], plots = [];
     // a yard: grass behind a house, fenced, with what a household keeps there
@@ -828,17 +855,26 @@ export function* buildCitySteps(placeId, works){
     else queue.sort((a, b) => (SVC[b] ? SVC[b][0]*SVC[b][1] : 0) - (SVC[a] ? SVC[a][0]*SVC[a][1] : 0));
     // the signatures' own buildings (iq-m5-042) after every service, each scored on its own stream, so the services stand
     // where they always stood
-    const sigR = rng(hashSeed('sigbld', P.id)); queue.push(...sigBuildings(P));
+    const sigR = rng(hashSeed('sigbld', P.id)); queue.push(...sigBuildings(P)); let wetD = null;
+    /* the water's edge nearest the square (a port's harbour, a river, the fen): where the boat-builders and boathouses
+       stand (the second batch, iq-m5-047), so their boats go down to real water */
+    { let bw = null, bd = 1e9; const c0 = kind === 'port' && near.harbour ? near.harbour : SQC; for (let i = 0; i < W*H; i++) if (tiles[i] === T.WATER){ const dd = Math.hypot(i % W - c0[0], ((i / W) | 0) - c0[1]); if (dd < bd){ bd = dd; bw = [i % W, (i / W) | 0]; } } near.wet = bw || near.water; }
     for (const s of queue){ yield 'service'; const rj = BUILDINGS[s] ? sigR : r;
       if (BUILDINGS[s]) for (const k of ['tavern', 'inn']){ const tb = bld.find(q => q.svc === k); if (tb) near[k] = [tb.x + tb.w/2, tb.y + tb.h/2]; }      /* the tale room behind the tavern, the parlour by the inn */ const sp = SVC[s] || [6, 6, {r: [1, 2, 3, 3, 3]}], vs = village && VILLAGE_SVC[s], f = vs ? vs[0] : sp[0], d = vs ? vs[1] : sp[1], want = QNEAR[s] ? Object.assign({}, sp[2], {near: QNEAR[s][0], k: QNEAR[s][1]}) : sp[2];
-      let best = null;
+      let best = null, dry = null; const wetS = /^(shipwrights|boathouse|lifeboathouse)$/.test(s);
+      /* how far each cell is from water (counted once, from every water cell out): the boat-builders and boathouses
+         take a plot within 12 cells of it when there is one */
+      if (wetS && !wetD){ wetD = new Uint16Array(W*H).fill(65535); const q = []; for (let i = 0; i < W*H; i++) if (tiles[i] === T.WATER || village && has('docks') && i % W >= W - 6){ wetD[i] = 0; q.push(i); }      /* (a fishing village's shore is dug after its plots) */
+        for (let h = 0; h < q.length; h++){ const i = q[h], x = i % W, y = (i / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const j = at(x + dx, y + dy); if (j >= 0 && wetD[j] > wetD[i] + 1){ wetD[j] = wetD[i] + 1; q.push(j); } } } }
       rebuild();      // (the summed table of free ground: each plot tested at once, as isFree would; a great city tries thousands)
       const freeR = Rt => Rt.x >= 0 && Rt.y >= 0 && Rt.x + Rt.w <= W && Rt.y + Rt.h <= H && freeN(Rt.x, Rt.y, Rt.w, Rt.h) === Rt.w*Rt.h;
       for (const R0 of runsS) for (const R of subRuns(R0)){ if (R.len < f) continue; for (let p = 0; p + f <= R.len; p++){ const Rt = plotRect(R, p, f, d); if (!freeR(Rt) || slotty(Rt)) continue;
           const cx = Rt.x + Rt.w/2, cy = Rt.y + Rt.h/2; let sc = (want.r[R.rank] || 0)*6 - (want.near ? distTo(want.near, cx, cy)*want.k : 0) + rj()*3;
           if (zoneAt(cx, cy) === 'poor' && s !== 'poorhouse' && s !== 'tavern') sc -= 8; if (village) sc -= dsq(cx, cy)*.3;
           if (front(R, Rt) && /^(guild|temple|bank|library|castle|arms|barracks|manor|inn|longhouse|spa|bathhouse|store)$/.test(s)) sc -= 40;
+          const wd = wetS ? wetD[at(Math.floor(cx), Math.floor(cy))] : 0; if (wd > 12){ if (!dry || wd < dry.wd || wd === dry.wd && sc > dry.sc) dry = {R, p, sc, wd}; continue; }      // a boathouse keeps within reach of water (else as near as it can)
           if (!best || sc > best.sc) best = {R, p, sc}; } }
+      if (!best) best = dry;
       if (best) place(best.R, best.p, f, d, s, zoneAt(best.R.x, best.R.y), s === 'stables' || s === 'spa' ? 4 : s === 'inn' || s === 'smithy' || s === 'bakery' ? 3 : 2); }
     // then houses along every street front, the busiest streets first
     const all = runs().sort((a, b) => b.rank - a.rank || b.len - a.len);
@@ -1322,6 +1358,45 @@ function furnish(b, C){
       if (along){ for (let x = ix + 2; x <= X1 - 2; x++) inObj('tiltrail', x, cy, x & 1); for (let x = ix + 1; x + 2 <= X1; x += 3) inObj('stand', x, iy, (x >> 1) % 4); }
       else { for (let y = iy + 2; y <= Y1 - 2; y++) inObj('tiltrail', cx, y, faced(y & 1, 1)); for (let y = iy + 1; y + 2 <= Y1; y += 3) inObj('stand', ix, y, faced((y >> 1) % 4, 1)); }
       inObj('heraldboard', X1 - 1, Y1, 0) || put('f_table', X1, Y1); inObj('weaponrack', ix + (along ? 0 : 3), Y1, 0); for (let k = 0; k < 6; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['ibanner', 'iswords', 'itorch']); break; }
+    // the second batch (iq-m5-047): the Hall of Petitions (the throne at the back, the herald's lectern, rows of benches with
+    // an aisle to the throne), the shipwrights' hall (timbers, the steamer, sawdust), the Anvil Hall (three anvils and their
+    // fires, the judges' table), the saga-house (the skald's stool by the fire, benches, the boards on the walls), the stilt-
+    // makers' loft (stilts racked, the bench), the boathouse (a boat on its rack, oars, a barrel of tar), the watch hut (a
+    // fire, a stool, the lantern), the colt barn (hay, water, tack), the causeway-keeper's cottage, the burners' bothy,
+    // the herders' fold, the lifeboat house (oars, ropes, cork jackets), a church house (the long table, the ale) and a
+    // prize ring (the roped ring, benches for the crowd)
+    case 'courthall': {
+      back('f_throne'); put('f_lectern', cx, iy + 2) || put('f_desk', cx, iy + 2); put('f_candelabra', ix, iy); put('f_candelabra', X1, iy);
+      for (let y = iy + 4; y <= Y1; y += 2) for (let x = ix; x <= X1; x += 2) if (Math.abs(x - cx) > 0) put('f_bench', x, y);
+      decals.push({c: cx, r: iy + 1, type: 'd_rug'}); decals.push({c: cx, r: cy + 1, type: 'd_rug'}); wallDeco(['ibanner', 'itapestry', 'itorch']); break; }
+    case 'shipwrights': {
+      any('f_beam', 3); any('f_woodpile', 2); put('f_table', X1, Y1); put('f_stool', X1 - 1, Y1); put('f_barrels', ix, Y1); put('f_rack', X1, iy); put('f_kegs', ix, iy);
+      for (let k = 0; k < 6; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['itorch', 'ishelf']); break; }
+    case 'anvilhall': {
+      for (const x of [ix + 1, cx, X1 - 1]){ inObj('anvil', x, cy, 1) || put('ianvil', x, cy); put('brazier', x, iy); }
+      put('f_table', cx, Y1); put('f_stool', cx - 1, Y1); put('f_stool', cx + 1, Y1); put('f_barrels', ix, Y1); put('f_kegs', X1, Y1);
+      for (let k = 0; k < 4; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: r.pick(['d_stain', 'd_crack'])}); wallDeco(['iswords', 'itorch', 'ishelf']); break; }
+    case 'sagahouse': {
+      back('f_hearth'); put('f_stool', cx, iy + 1); for (let y = iy + 3; y <= Y1; y += 2) for (let x = ix; x <= X1; x += 2) put('f_bench', x, y); put('f_kegs', X1, iy);
+      decals.push({c: cx, r: iy + 2, type: 'd_rug'}); wallDeco(['ibanner', 'iswords', 'itorch']); break; }
+    case 'stiltloft': {
+      put('f_rack', ix, iy); put('f_rack', X1, iy); put('f_bench', cx, cy); put('f_table', cx, cy + 1); any('f_woodpile', 1); put('f_bucket', X1, Y1);
+      for (let k = 0; k < 3; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['itorch', 'ishelf']); break; }
+    case 'boathouse': case 'lifeboathouse': {
+      inObj('skiff', ix, cy, faced(svc === 'boathouse' ? 2 : 1, 0)) || put('f_bench', ix, cy); put('f_rack', X1, iy); put('f_rack', ix, iy); put('f_barrels', X1, Y1); put('f_sacks', ix, Y1);
+      wallDeco(['itorch', 'ishelf']); break; }
+    case 'watchhut': case 'wisphouse': case 'bothy': {
+      back('f_hearth'); put('f_stool', cx, cy); put(svc === 'bothy' ? 'f_bedroll' : 'f_table', X1, Y1); put(svc === 'bothy' ? 'f_woodpile' : 'f_candles', ix, Y1);
+      wallDeco(svc === 'wisphouse' ? ['iherbs', 'itorch'] : ['itorch']); break; }
+    case 'coltbarn': case 'fold': {
+      any('f_hay', 3); inObj('trough', ix, cy, 0) || put('f_bucket', ix, cy); put('f_rack', X1, iy); put('f_sacks', X1, Y1);
+      for (let k = 0; k < 5; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['iherbs', 'itorch']); break; }
+    case 'churchhouse': {
+      back('f_hearth'); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_bench', cx - 1, cy + 1); put('f_bench', cx, cy + 1); put('f_kegs', ix, iy); put('f_barrels', X1, iy); put('f_candelabra', X1, Y1);
+      decals.push({c: cx, r: cy, type: 'd_rug'}); wallDeco(['ibanner', 'itorch']); break; }
+    case 'prizebooth': {
+      for (const [x, y, v] of [[cx - 1, cy - 1, 0], [cx + 1, cy - 1, 0], [cx - 1, cy + 1, 0], [cx + 1, cy + 1, 0]]) inObj('ringrope', x, y, v);
+      put('f_bench', ix, Y1); put('f_bench', X1, Y1); put('f_kegs', X1, iy); for (let k = 0; k < 4; k++) decals.push({c: cx - 1 + r.int(0, 2), r: cy - 1 + r.int(0, 2), type: 'd_straw'}); break; }
     case 'fortune': {        // the fortune-teller's tent: her table and the client's stool, candles, the crystal on its stand
       put('f_table', cx, cy); put('f_stool', cx - 1, cy); put('f_stool', cx + 1, cy); put('f_candles', cx, cy - 1); put('f_globe', ix, iy); decals.push({c: cx, r: cy, type: 'd_rug'}); break; }
     default: { any('f_table'); any('f_barrels'); wallDeco(['itorch']); }
@@ -1562,7 +1637,12 @@ export class CityMap {
         const H = w.hero && g.heroes[w.name], who = H ? {name: w.name, cls: H.cls, traits: H.traits || []} : w.rival ? {name: w.name, cls: w.cls} : null;
         if (w.hero && w.say && Math.random() < .7) text = w.say;
         else if (w.lighter != null && this.dusk) text = pick(SAY.lamp);
-        else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = pick(lines); }
+        else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = pick(lines);
+          // a hero of the Company close by who is known here by name (sim/epithets.js), or whose friend this is (sim/friends.js): greeted
+          if (w.person && Math.random() < .55){ const kn = [...this.walkers.values()].find(q => q.hero && !q.away && g.heroes[q.name] && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 4); const hh = kn && g.heroes[kn.name];
+            if (hh){ const fr = friendAt(g.life, kn.name, this.place), ep = epithetHere(hh, this.place);
+              if (fr && fr.id === w.person.id) text = pick([`${kn.name}! Come by later, will you?`, `There you are, ${kn.name}!`, `${kn.name}! I kept you a seat.`]);
+              else if (ep) text = pick([`Good day, ${withEpithet(kn.name, ep.form)}!`, `Look, it's ${withEpithet(kn.name, ep.form)}!`, `Bless you, ${withEpithet(kn.name, ep.form)}.`, `Morning, ${withEpithet(kn.name, ep.form)}!`]); } } }
         if (who && !/^\*/.test(text)) text = speak(who, text);
         this.bubbles.push({id: w.id, text: String(text).replace('{h}', E && E.host ? HOUSES[E.host].name : this.P.name), t: 0}); } }
   }

@@ -3,6 +3,7 @@
    dungeon, makes camp and rests. A move stop (the hall or Greywater): it walks there and rests. Every step is driven by
    the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
    Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
+import { setOut, fareWithWrits } from './pastimes.js';
 import { arcSites } from './arcs.js';
 import { roadEvents, fireRoad, fitScenes } from './events.js';
 import { gainBook } from './skills.js';
@@ -179,6 +180,7 @@ export function tripStep(g){
     // trap known before it is walked into (sim/run.js)
     { const Fo = R.fortune; if (Fo && F.names.includes(Fo.hero)){ R.fortune = null; if (Fo.truth && Fo.kind === 'trap') R.trip.mods.fortune = 'trap';
         R.feed.push({day: dayNo(g), text: `${Fo.hero} remembers the fortune-teller's words on the way to ${site.name}: "${Fo.line}"`}); } }
+    for (const t of setOut(g, F.names)) R.feed.push({day: dayNo(g), text: t, good: true});      // the saga board's heart, a wake's blessing (sim/pastimes.js)
     note(g, `The Company sets out for ${site.name}.`);
     R.feed.push({day: dayNo(g), text: `${listNames(F.names)} set out for ${site.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][site.grade]})${howGo(path)}${pick && dest ? ', as you asked' : ''}${carry.length ? `; ${listNames(carry)} ${carry.length > 1 ? 'come' : 'comes'} along to mend at the camp` : ''}.`});
     return 'out';
@@ -263,6 +265,6 @@ export function sceneNow(g){ const T = g.realm && g.realm.trip; if (!T || (T.pha
   for (const e of T.events || []) if (e.scene && e.firedAt != null && g.clock - e.firedAt < e.scene.time + 2) return {e, at: g.clock - e.firedAt}; return null; }
 
 /* the fare for coaches, boats and ships on a planned path, paid on setting out */
-function payFare(g, path){ if (path && path.fare > 0 && g.gold >= path.fare){ spend(g, path.fare, 'other'); } }
+function payFare(g, path){ const f = fareWithWrits(g, path); if (f > 0 && g.gold >= f){ spend(g, f, 'other'); } }      // a royal writ or a captain's passage waives its legs' fares (sim/pastimes.js)
 /* how the Company goes, for the feed: by coach, by riverboat... (on foot says nothing) */
 function howGo(path){ const nights = (path && path.legs || []).filter(L => L.mode === 'camp').length, ms = [...new Set((path && path.legs || []).map(L => L.mode).filter(m => m !== 'foot' && m !== 'camp'))]; return ms.length ? ` ${ms.map(modeName).join(', then ')}${path.fare ? ` (${path.fare} gold)` : ''}` : ''; }

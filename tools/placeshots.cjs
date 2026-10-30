@@ -16,7 +16,15 @@ const SIGS = [['fishmarket', 'saltmere', 'fishhall', 'nightmarket', 3.5, 'The ni
   ['fortune', 'dyn_fair_shot', 'fortune', 'fortune', 14, 'The fortune-teller lights her lamp at Hob\'s Midsummer Fair.'],
   // part 2 (iq-m5-043): the deep seam's pithead, the Long Hunt's lodge, the King's tiltyard
   ['seam', 'cinderhold', 'pithead', 'seam', 9, 'The shift bell rings at the pithead of Cinderhold: the Company goes down the deep seam.'], ['longhunt', 'hrimgard', 'lodge', 'longhunt', 6.5, 'Horns at dawn in Hrimgard: the jarl rides out on the Long Hunt into the Frostspine, and the hold\'s hunters with him.'],
-  ['lists', 'highmoor', 'tiltyard', 'lists', 11, 'The heralds cry a bout of the King\'s Lists in the tiltyard of Highmoor.'], ['crowning', 'highmoor', 'tiltyard', 'crowning', 15.5, 'The heralds of Highmoor cry the crowning of the King\'s Lists.']];
+  ['lists', 'highmoor', 'tiltyard', 'lists', 11, 'The heralds cry a bout of the King\'s Lists in the tiltyard of Highmoor.'], ['crowning', 'highmoor', 'tiltyard', 'crowning', 15.5, 'The heralds of Highmoor cry the crowning of the King\'s Lists.'],
+  // the second batch (iq-m5-047): each place's new building and its set piece (the last number: how far into it the shot is)
+  ['courtday', 'highmoor', 'courthall', 'courtday', 11, 'It is court day in Highmoor: the Hall of Petitions opens.', .2], ['launch', 'saltmere', 'shipwrights', 'launch', 12, 'The shipwrights of Saltmere launch a new ship today.', .44],
+  ['anviltrial', 'cinderhold', 'anvilhall', 'anviltrial', 11, 'The forgemasters of Cinderhold open the Anvil Trial.', .3], ['saga', 'hrimgard', 'sagahouse', 'saga', 21, 'The skald of Hrimgard tunes his harp in the saga-house.', .3],
+  ['stiltraces', 'reedmarsh', 'stiltloft', 'stiltraces', 15, 'It is a feast day in Reedmarsh, and the stilt races are on.', .1], ['regatta', 'town', 'boathouse', 'regatta', 11, 'The Grey regatta is on at Greywater.', .45],
+  ['barrowwatch', 'millbrook', 'watchhut', 'barrowwatch', 22.5, 'A lantern goes up on the barrow watch behind the mill at Millbrook.', .3], ['colt', 'thornby', 'coltbarn', 'colt', 10, 'A wild colt is led into the round pen at Thornby.', .2],
+  ['wisps', 'fenwick', 'wisphouse', 'wisps', 22.5, 'Lights are moving out on the fen beyond Fenwick.', .3], ['clamp', 'ashby', 'bothy', 'clamp', 21.5, 'The burners of Ashby settle down for the night by their clamps.', .42],
+  ['flock', 'coldwater', 'fold', 'flock', 15, 'A storm is coming to Coldwater: the herders whistle the goats down.', .1], ['lifeboat', 'gullhaven', 'lifeboathouse', 'lifeboat', 14, 'A ship is on the rocks off Gullhaven in the storm.', .3],
+  ['wake', 'thornby', 'churchhouse', 'wake', 11, 'Thornby keeps its saint\'s day as its wake.', .55], ['prizering', 'dyn_fair_shot', 'prizebooth', 'prizering', 14, 'The fair\'s strongman calls for challengers at the prize ring.', .2]];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(); const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 2, hasTouch: true, isMobile: true}); const p = await c.newPage();
@@ -24,7 +32,7 @@ const SIGS = [['fishmarket', 'saltmere', 'fishhall', 'nightmarket', 3.5, 'The ni
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
   // a travelling fair to stand the fortune-teller's tent in (a changing-world place, as sim/changes.js makes them)
   await p.evaluate(async () => { const W = await import('./src/sim/world.js'); if (!W.placeById('dyn_fair_shot')) W.PLACES.push({id: 'dyn_fair_shot', name: 'Hob\'s Midsummer Fair', kind: 'fair', region: 'heartland', node: 'w3', x: 1720, y: 2080, size: 1, pop: 32, districts: ['fairground'], services: ['market', 'stage', 'arena', 'tavern', 'board'], from: 0, until: 999}); });
-  const goTo = async (place, hour, svc, open, piece, text) => p.evaluate(async ([place, hour, svc, open, piece, text]) => { const q = window.__iq, G = q.guild, DAY = 1800;
+  const goTo = async (place, hour, svc, open, piece, text, k0) => p.evaluate(async ([place, hour, svc, open, piece, text, k0]) => { const q = window.__iq, G = q.guild, DAY = 1800;
     q.setSpeed(0); const party = Object.keys(G.heroes).slice(0, 4); G.realm.trip = Object.assign(G.realm.trip || {}, {phase: 'home', place, party, carry: [], arrived: G.clock, readyAt: G.clock + 20*DAY});
     for (const h of Object.values(G.heroes)){ h.duty = 'rest'; h.injuredUntil = 0; }
     const day = Math.floor(G.clock / DAY) + 1; G.clock = day*DAY + hour*DAY/24; G.realm.lastHour = Math.floor(G.clock/(DAY/24)); G.realm.lastDay = Math.floor(G.clock/DAY);
@@ -32,11 +40,11 @@ const SIGS = [['fishmarket', 'saltmere', 'fishhall', 'nightmarket', 3.5, 'The ni
     const bd = t.L.bld.find(x => x.svc === svc); if (!bd) return 'no building ' + svc;
     t.cam = [bd.x + bd.w/2 + 1, bd.y + bd.h/2 + 1];
     if (open){ const ws = [...t.walkers.values()].filter(w => w.hero), cells = bd.cells || []; ws.slice(0, 2).forEach((w, i) => { const c0 = cells[Math.floor((i + 1)/3*cells.length)] || [bd.x + 1.5, bd.y + 1.5]; w.x = w.px = c0[0]; w.y = w.py = c0[1]; w.path = null; w.goal = c0.slice(); w.wait = 999; }); }
-    if (piece) q.testHappen(piece, {at: 'sig', text});
-    return bd.name; }, [place, hour, svc, open, piece, text]);
-  for (const [file, place, svc, piece, hour, text] of SIGS){
+    if (piece) q.testHappen(piece, {at: 'sig', text, k0: k0 || 0});
+    return bd.name; }, [place, hour, svc, open, piece, text, k0]);
+  for (const [file, place, svc, piece, hour, text, k0] of SIGS){
     if (want('bld-' + file)){ const r = await goTo(place, 11, svc, false, null); await p.waitForTimeout(2500); await p.screenshot({path: `${OUT}/bld-${file}.png`}); console.log('shot bld-' + file, r); }
-    if (want('sig-' + file)){ const r = await goTo(place, hour, svc, true, piece, text); await p.waitForTimeout(9000); await p.evaluate(svc => { const t = window.__iq.town, bd = t.L.bld.find(x => x.svc === svc); if (bd) t.cam = [bd.x + bd.w/2 + 1, bd.y + bd.h/2 + 1]; }, svc); await p.waitForTimeout(1500); await p.screenshot({path: `${OUT}/sig-${file}.png`}); console.log('shot sig-' + file, r); } }
+    if (want('sig-' + file)){ const r = await goTo(place, hour, svc, true, piece, text, k0); await p.waitForTimeout(9000); await p.evaluate(svc => { const t = window.__iq.town, bd = t.L.bld.find(x => x.svc === svc); if (bd) t.cam = [bd.x + bd.w/2 + 1, bd.y + bd.h/2 + 1]; }, svc); await p.waitForTimeout(1500); await p.screenshot({path: `${OUT}/sig-${file}.png`}); console.log('shot sig-' + file, r); } }
   // a town's own standing in its header, with the tip for its step open
   if (want('standing-tip')){ await goTo('saltmere', 11, 'fishhall', false, null); await p.evaluate(async () => { const q = window.__iq, G = q.guild; const L = G.life || (G.life = {}); L.places = L.places || {}; L.places.saltmere = Object.assign(L.places.saltmere || {visits: 9, price: 1, fest: -1, last: 0}, {regard: 41});
       await new Promise(r => setTimeout(r, 400)); q.hud.tip('pstanding:2', {x: 12, y: 40, w: 80, h: 12}); }); await p.waitForTimeout(800); await p.screenshot({path: `${OUT}/standing-tip.png`}); console.log('shot standing-tip'); }

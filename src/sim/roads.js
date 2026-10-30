@@ -14,6 +14,7 @@
    the household's errands plan over the same graph. Nothing here gives renown or levels.
    State: g.realm.roads[stretch] = {pave, bridge, inn}, each {start, until, done, by, cost} (inn also {shut, unpaid,
    paidDay}); g.realm.roadsV counts finished works (travel plans are cached by it). Seeded nothing: no dice. */
+import { causewayK, causewayOn } from './pastimes.js';
 import { NODES, ROADS, HOUR, dayNo, MAP_H } from './realm.js';
 import { PLACES, placeById, RIVERS, COAST } from './world.js';
 import { realmRivers, coastLine, riverHalf, REALM_SCALE } from '../world/rules.js';
@@ -124,14 +125,15 @@ export function roadsDay(g){
 /* ---------------------------------------------------------------- what the roads do (sim/travel.js, sim/events.js) */
 /* the factor on an edge's hours by mode: paved and bridged stretches are quicker */
 export function roadK(g, a, b, mode){
-  if (!g || !g.realm || !g.realm.roads || (mode !== 'foot' && mode !== 'coach') || a == null || b == null) return 1;
-  const r = g.realm.roads[keyOf(a, b)]; if (!r) return 1; let k = 1;
+  const cw = a != null && b != null ? causewayK(g, a, b, mode) : 1;      // an old causeway the wisps showed (sim/pastimes.js, iq-m5-047)
+  if (!g || !g.realm || !g.realm.roads || (mode !== 'foot' && mode !== 'coach') || a == null || b == null) return cw;
+  const r = g.realm.roads[keyOf(a, b)]; if (!r) return cw; let k = cw;
   if (r.pave && r.pave.done != null && !r.pave.shut) k *= mode === 'foot' ? ROAD_TUNE.pave.foot : ROAD_TUNE.pave.coach;
   if (r.bridge && r.bridge.done != null && !r.bridge.shut){ const s = stretchById(keyOf(a, b)); k *= s && s.river && s.river.broad ? ROAD_TUNE.bridge.k : ROAD_TUNE.bridge.narrow; }
   return k;
 }
 /* the roads' state for the travel plans' cache */
-export const roadsKey = g => (g && g.realm && g.realm.roadsV) || 0;
+export const roadsKey = g => ((g && g.realm && g.realm.roadsV) || 0) + (causewayOn(g) ? ':c' : '');
 /* does a journey's way pass an open waystation (1) or not (0): both ends of the inn's stretch on the path */
 export function roadSafe(g, pts){
   if (!g || !g.realm || !g.realm.roads || !pts || pts.length < 2) return 0;
