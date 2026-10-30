@@ -18,6 +18,11 @@
    guild's gold. Rebuilt with the guild's gold, the place remembers: regard, a wayside shrine on its square with the
    Company's names, a little renown (capped, sim/treasury.js), and a local who asks to join the guild when there is a
    bed for them. A place being rebuilt is not raided again until it is done (the overlap rule).
+   Only if the Company helped (round 6, 31 Oct): the recruit, and a thank-you quest from the town (sim/life.js
+   offerThanks: a supper, small rewards), come only when the Company stayed in the town while the rebuilding was under
+   way and its heroes worked on it (the life engine's 'helping rebuild the town', at least REBUILD_HELP.hours hero-hours,
+   counted each hour by rebuildHelpHour into the work's help and helpers). Otherwise the town's regard, the shrine and the
+   capped renown only.
 
    State: g.realm.works[place] = [{id, kind, start, done, until, begin, cost, by, over, late, names}] (the World
    Builder's record, src/world/works.js, with the Treasury's fields). Nothing here draws. */
@@ -34,6 +39,7 @@ import { heroName, namesInUse } from './names.js';
 import { TRAITS } from './people.js';
 import { guildLevel, rosterCap } from './hall.js';
 import { fixCompany } from './company.js';
+import { offerThanks } from './life.js';
 
 /* each work: base (gold at price scale 1, a town), days (a town), regard, price (off this place's prices, or {svc: off}),
    svc (a service it adds where the place lacks it), guard (the share of Cult raids it turns away), what it gives in words */
@@ -47,7 +53,7 @@ export const WORKS = {
   gatehouse: {base: 26000, days: 16, regard: 8, guard: .5, gives: 'Walls at the gate, kept day and night: half the Cult\'s raids on this place turn away.'},
   markethall: {base: 30000, days: 20, regard: 8, price: {market: .1, tradepost: .05}, gives: 'A market hall for the market quarter: 10% off the market\'s gear, and regard.'},
   crafthall: {base: 30000, days: 20, regard: 8, price: {smithy: .1, armoury: .08, forge: .08}, gives: 'A craft hall for the craft quarter: 10% off honing, 8% off the armourers, and regard.'},
-  rebuild: {base: 10000, days: 6, regard: 15, gives: 'What the Cult burned, put right in days: regard, a shrine with the Company\'s names, and often a recruit.'}};
+  rebuild: {base: 10000, days: 6, regard: 15, gives: 'What the Cult burned, put right in days: regard and a shrine with the Company\'s names; if the Company lends a hand, often a recruit and a supper of thanks.'}};
 /* how a place's size weighs on cost and days */
 const SIZE_K = {village: .6, town: 1, stilt: .9, hold: 1.2, mining: 1.3, port: 1.4, capital: 1.7};
 const CITY = new Set(['capital', 'port', 'mining', 'hold']);
@@ -176,15 +182,28 @@ const lateWhy = (g, placeId, w) => LATE[hashSeed('late', placeId, w.id) % LATE.l
 function finish(g, placeId, w){
   finishWork(g, placeId, w.id); const P = placeById(placeId), K = WORKS[w.kind] || {}, rec = recOf(g, placeId);
   if (!P) return; addRegard(rec, K.regard || 0);
-  if (w.kind === 'rebuild'){ repairPlace(g, placeId, 'guild'); const rn = treRenown(g, 4 + (P.size || 1)*3), joined = rebuildRecruit(g, placeId, w);
+  if (w.kind === 'rebuild'){ repairPlace(g, placeId, 'guild'); const rn = treRenown(g, 4 + (P.size || 1)*3), helped = rebuildHelped(w), joined = helped ? rebuildRecruit(g, placeId, w) : '';
     const names = (w.names || []).filter(n => g.heroes[n]), nm = names.length ? `the names of ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]}` : 'the guild\'s name';
-    treFeed(g, `${P.name} is rebuilt with the guild's gold. The town raises a shrine on its square with ${nm}${rn ? `, and the guild's name is spoken across the realm (+${rn} renown)` : ''}.${joined ? ` ${joined}` : ''}`, {good: true});
+    const hands = helped ? ` ${listOf((w.helpers || []).filter(n => g.heroes[n])) || 'The Company'} worked beside the builders, and the town will not forget it.` : '';
+    treFeed(g, `${P.name} is rebuilt with the guild's gold. The town raises a shrine on its square with ${nm}${rn ? `, and the guild's name is spoken across the realm (+${rn} renown)` : ''}.${hands}${joined ? ` ${joined}` : ''}`, {good: true});
+    if (helped) offerThanks(g, placeId);      // a supper and the town's gift (sim/life.js)
     treNote(g, 'rebuild', `${P.name} rebuilt`); return; }
   const add = (K.svc && !P.services.includes(K.svc)) ? ` ${P.name} has its own healer now.` : '';
   treFeed(g, `${workName(w.kind)} in ${P.name} is finished: ${FIN[w.kind] || 'the town has it now'}. The town thanks the guild.${add}`, {good: true});
   treNote(g, 'works', `${workName(w.kind)} in ${P.name} finished`);
 }
 const recOf = (g, id) => { const L = g.life || (g.life = {}), P = L.places || (L.places = {}); return P[id] || (P[id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}); };
+/* did the Company help with a rebuilding (round 6): enough hero-hours of work in the town while it was under way */
+export const REBUILD_HELP = {hours: 4};
+export const rebuildHelped = w => (w.help || 0) >= REBUILD_HELP.hours;
+const listOf = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
+/* each hour (sim/treasuryhub.js treasuryHour): the Company's heroes working on a rebuilding under way where it stays */
+export function rebuildHelpHour(g){
+  const R = g.realm, L = g.life; if (!R || !R.works || !L || !L.place || !L.acts) return; const ws = R.works[L.place]; if (!ws) return;
+  const T = R.trip; if (!T || T.phase !== 'home' || T.place !== L.place) return; const H = nowHour(g);
+  for (const w of ws){ if (w.kind !== 'rebuild' || w.done != null || w.begin > H || H >= w.until) continue;
+    for (const [n, a] of Object.entries(L.acts)) if (a && a.id === 'rebuild' && H < a.until && g.heroes[n]){ w.help = (w.help || 0) + 1; if (!(w.helpers || (w.helpers = [])).includes(n)) w.helpers.push(n); } }
+}
 /* a rebuilt place's gift: a local who asks to join the guild, when a bed is free (they walk to the hall) */
 function rebuildRecruit(g, placeId, w){
   const used = Object.keys(g.heroes || {}).length + (((g.realm.couriers || {}).list || []).filter(c => c.state !== 'done' && c.recruits && c.recruits.length).length);

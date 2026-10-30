@@ -1656,7 +1656,7 @@ export class Hud {
   relicSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, X = fixRelics(G), save = () => this.onGuild && this.onGuild(), say = t => { this.note = {text: t, t: 0}; }, now = performance.now()/1000;
     panel(g, x, y, w, h, 'RELICS'); closeBtn(); const B = [];
-    B.push(this.tb(g, `Relics are one of a kind. On a podium in the hall, each gives the whole guild its power. A boss, a champion or a named monster may carry one, but nothing is ever certain. Raiders who get in may carry one off. Podiums: ${X.shown.length} of ${podiums(G)} (two more for each Trophy hall tier).`, x + 10, w - 20, FAINT, 6, 'podium'));
+    B.push(this.tb(g, `Relics are one of a kind. On a podium in the hall, each gives the whole guild its power. A boss, a champion or a named monster may carry one, but nothing is ever certain. Raiders who get in may carry one off, and what a rival or the Cult loses goes back out into the realm. Podiums: ${X.shown.length} of ${podiums(G)} (two more for each Trophy hall tier).`, x + 10, w - 20, FAINT, 6, 'podium'));
     if (!X.owned.length) B.push(this.tb(g, 'The guild holds no relic yet.', x + 10, w - 20, DIM, 6));
     for (const o of X.owned){ const R = RELICS[o.id], on = X.shown.includes(o.id), nl = wrap(R[0], w - 120), pl = wrap(R[3], w - 50), ll = wrap(`${R[4]} ${o.from}, day ${o.day}.`, w - 50);
       const bh = 6 + (nl.length + pl.length + ll.length)*10 + 22;
@@ -1664,12 +1664,11 @@ export class Hud {
         let yy = by + 4; this.tipHit(x + 8, by, w - 16, (nl.length + pl.length + ll.length)*10 + 4, 'relic:' + o.id); nl.forEach(l => { T(g, l, x + 44, yy, R[5][0]); yy += 10; }); pl.forEach(l => { T(g, l, x + 44, yy, on ? GREEN : DIM); yy += 10; }); ll.forEach(l => { T(g, l, x + 44, yy, FAINT); yy += 10; });
         const bw = 104, bx = x + w - 14 - bw; nine(g, 'plate', bx, yy + 2, bw, 16, 4); T(g, on ? 'ON A PODIUM' : 'IN THE VAULT', bx + bw/2, yy + 7, on ? GOLD : FAINT, 'center');
         this.hits.push({x: bx, y: yy, w: bw, h: 20, tip: 'podium', fn: () => { const r = toggleShown(G, o.id); save(); say(r === 'full' ? 'Every podium is taken. Take one relic down first, or build up the Trophy hall.' : r === 'up' ? `${R[0]} stands on a podium: ${R[3]}` : `${R[0]} goes to the vault. Its power sleeps.`); }}); }}); }
-    const hold = holders(G), RV = (G.realm.rivals && G.realm.rivals.list) || [], theirs = Object.entries(hold).filter(([, by]) => by !== 'guild');
+    const hold = holders(G), RV = (G.realm.rivals && G.realm.rivals.list) || [], theirs = Object.entries(hold).filter(([, by]) => by !== 'guild' && by !== 'cult');
     if (theirs.length){ B.push({h: 12, draw: by => T(g, 'HELD BY OTHER GUILDS', x + 10, by + 2, FAINT)});
       for (const [id, by] of theirs){ const q = RV.find(z => z.id === by); B.push(this.tb(g, `${RELICS[id][0]}: ${q ? q.name : 'a guild now gone'}. ${RELICS[id][3]}`, x + 10, w - 20, DIM, 3, 'relic:' + id)); } }
     const lost = (G.realm.cult && G.realm.cult.relics) || []; if (lost.length) B.push(this.tb(g, `Taken by the Ashen Cult: ${lost.map(id => RELICS[id][0]).join(', ')}.`, x + 10, w - 20, '#ff9a8a', 3));
-    const unfound = Object.keys(RELICS).filter(id => !hold[id] && !lost.includes(id)).length;
-    B.push(this.tb(g, `${unfound} relic${unfound === 1 ? '' : 's'} still lie somewhere in Vellmarch, unclaimed.`, x + 10, w - 20, FAINT, 2));
+    B.push(this.tb(g, 'Other relics lie somewhere out in the realm, unclaimed: in the dark under the dungeons, at the end of quests and true legends, and now and then on the block at the Highmoor auction.', x + 10, w - 20, FAINT, 2));      // (never how many: round 6)
     this.pagedBlocks(g, 'relics', B, x, y + 12, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }

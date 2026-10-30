@@ -4,9 +4,19 @@
    meeting it is no guarantee. Rival guilds hold relics of their own, which is what makes raiding them worth the risk
    (M6), and raiders who break into the hall may carry one off. The hall has 2 podiums, and 2 more for each tier of the
    Trophy hall; a relic without a podium waits in the vault, powerless.
-   Seeded: a contract's relic roll comes from its seed, the rivals' hoards from the realm's. */
+   Never running out (round 6, 31 Oct: "ensure there's enough relics to go around so we don't end up with no more relics
+   in the travels + the auction"): forty relics, each still one of a kind; the realm keeps them in two shares, fixed per
+   realm by its seed: most lie out on the roads and in the dark (found in dungeons, at the end of quests and true
+   legends), about a quarter pass through the dealers' hands (the Highmoor auction draws only from those), so neither can
+   starve the other. Relics also come back: a rival guild that disbands scatters its hoard, rivals lose what they hold
+   now and then (a delve gone wrong, a thief, a debt), and what the Ashen Cult carries off it loses again in time; each
+   goes back to its own share, to be found again (hard but fair: nothing is gone for good). And the more the guild
+   already holds, the rarer a new find (relicLuck), so the realm never runs dry. Nothing shows how
+   many remain.
+   Seeded: a contract's relic roll comes from its seed, the rivals' hoards and the returns from the realm's. */
 import { rng, hashSeed } from './rng.js';
 import { dayNo } from './realm.js';
+import { the } from './words.js';
 
 /* id: [name, kind of power, value, what it does, where it was made, colours (body, glow)] */
 export const RELICS = {
@@ -21,7 +31,36 @@ export const RELICS = {
   brand:      ['The Cinderfield Brand', 'cult', .2, 'The Ashen Cult\'s threat rises a fifth slower.', 'The Cult burned a field to forge it, and lost it the same night.', ['#ff5a3a', '255,90,60']],
   chalice:    ['The Tallow-gold Chalice', 'salvage', .15, 'Salvaging gives 15% more materials.', 'Melted from a hundred candlesticks.', ['#e8d070', '255,230,120']],
   banner:     ['Banner of the First Company', 'squad', .1, 'Squads bring home 10% more gold.', 'Oswin\'s own colours, older than the guild.', ['#4a7ad0', '110,160,255']],
-  mirror:     ['The Sunless Mirror', 'loot', .1, 'Monsters drop 10% more gold and loot.', 'It shows the room as it was before the monks walled it up.', ['#c0c8d8', '220,230,255']]
+  mirror:     ['The Sunless Mirror', 'loot', .1, 'Monsters drop 10% more gold and loot.', 'It shows the room as it was before the monks walled it up.', ['#c0c8d8', '220,230,255']],
+  // round 6 (31 Oct): more relics, so the realm never runs dry; gentler powers, and each kind capped (RELIC_CAP)
+  veil:       ['The White Veil of Rimehold', 'mend', .15, 'Wounds mend 15% faster.', 'Woven by the frost-nuns: cold to the touch and kind to the hurt.', ['#dce8f2', '220,240,255']],
+  thimble:    ["The Abbess's Thimble", 'mend', .12, 'Wounds mend 12% faster.', 'She stitched half an army back together with it, they say.', ['#c8b8a0', '240,220,180']],
+  reedcup:    ['The Reedmarsh Cup', 'mend', .15, 'Wounds mend 15% faster.', 'Fen water drunk from it tastes of honey and heals like sleep.', ['#7ab890', '150,230,170']],
+  scales:     ["The Moneyers' Scales", 'gold', .04, '+4% gold from every contract.', 'They weighed the first coins of Highmoor and never once lied.', ['#d8b850', '255,220,110']],
+  purse:      ["The Gullhaven Captain's Purse", 'gold', .03, '+3% gold from every contract.', 'Lost with its captain, found in a gull\'s nest, never empty since.', ['#b07a48', '230,170,110']],
+  ingot:      ['The First Ingot', 'gold', .04, '+4% gold from every contract.', 'Poured at Cinderhold before the town had a name.', ['#e09a50', '255,170,90']],
+  bellrope:   ['Bell-rope of the Quiet Bells', 'fam:undead', .04, '+4% damage and armour against the undead.', 'The dead fall still when it is pulled, though no bell hangs from it now.', ['#a89878', '220,200,160']],
+  saltbowl:   ["The Sexton's Salt Bowl", 'fam:undead', .03, '+3% damage and armour against the undead.', 'Salt from it was laid on every threshold in Greywater, once.', ['#e8e4d8', '255,250,235']],
+  palelamp:   ['Lamp of the Pale Watch', 'fam:undead', .04, '+4% damage and armour against the undead.', 'The watchmen kept it lit for three hundred years, and the dead never crossed its light.', ['#d0e0a0', '230,255,160']],
+  censer:     ['Censer of the Black Pyre', 'fam:cultist', .04, '+4% damage and armour against the Ashen Cult.', 'Taken from the Cult\'s own altar; they want it back badly.', ['#a05030', '255,110,60']],
+  ashkey:     ['The Ashgate Key', 'fam:cultist', .03, '+3% damage and armour against the Ashen Cult.', 'It opens no lock anyone knows of, and the Cult fears it all the same.', ['#8c8c94', '200,200,215']],
+  oathbook:   ['The Burned Oath-book', 'fam:cultist', .04, '+4% damage and armour against the Ashen Cult.', 'Every name in it is a cultist who broke faith. The rest know it.', ['#7a4a3a', '220,120,80']],
+  fang:       ['Fang of the Mire Wyrm', 'fam:beast', .04, '+4% damage and armour against grave beasts.', 'Longer than a dagger, and still sharp.', ['#e0d8b0', '250,240,190']],
+  hide:       ['The Frostspine Hide', 'fam:beast', .03, '+3% damage and armour against grave beasts.', 'From a white bear the size of a cart; beasts smell it and think twice.', ['#d8e0e8', '230,240,250']],
+  antler:     ["The Old Stag's Antler", 'fam:beast', .04, '+4% damage and armour against grave beasts.', 'Shed in the Heartland the winter the old king died.', ['#b89870', '230,200,150']],
+  hearth:     ["The Founders' Hearthstone", 'home', 3, '+3% home advantage when the hall is raided.', 'A stone from the Ironquill\'s first hearth: the hall knows its own.', ['#9a8a7a', '220,190,160']],
+  shield:     ['Shield of the Last Gate', 'home', 3, '+3% home advantage when the hall is raided.', 'It held a town gate for a night and a day while the town got away.', ['#7a8ab0', '150,170,230']],
+  horncall:   ["The Watchman's Horn", 'home', 2, '+2% home advantage when the hall is raided.', 'It sounds by itself when strangers cross the wall at night.', ['#c8a070', '240,200,140']],
+  hourglass:  ['Hourglass of the Long Stair', 'rest', .1, 'Rests between contracts are a tenth shorter.', 'Its sand runs slower while you sleep.', ['#d0b880', '250,230,170']],
+  staff:      ["The Pilgrim's Staff", 'rest', .1, 'Rests between contracts are a tenth shorter.', 'It walked from Highmoor to Hrimgard and back, and never tired.', ['#a08060', '220,180,130']],
+  icon:       ['The Dawn Icon', 'cult', .15, 'The Ashen Cult\'s threat rises 15% slower.', 'Painted at Saint Orra\'s; no Cult preacher will speak in a room that holds it.', ['#f0d890', '255,240,170']],
+  chain:      ["The Warden's Chain", 'cult', .12, 'The Ashen Cult\'s threat rises 12% slower.', 'Worn by the wardens who first drove the Cult into the Hollow.', ['#9098a8', '190,200,230']],
+  anvil:      ['The Little Anvil of Cinderhold', 'salvage', .1, 'Salvaging gives 10% more materials.', 'No bigger than a fist; whatever is struck on it gives up its iron.', ['#606878', '170,180,210']],
+  tongs:      ["The Slag Kings' Tongs", 'salvage', .08, 'Salvaging gives 8% more materials.', 'They never let go of anything worth keeping.', ['#a0603a', '240,140,80']],
+  pennant:    ['The Kingsroad Pennant', 'squad', .06, 'Squads bring home 6% more gold.', 'Carried by the road wardens of the old kings.', ['#c04040', '255,100,100']],
+  drum:       ['The Marching Drum', 'squad', .06, 'Squads bring home 6% more gold.', 'It keeps tired feet in step on the longest road.', ['#b07040', '240,160,90']],
+  lens:       ["The Cartographer's Lens", 'loot', .05, 'Monsters drop 5% more gold and loot.', 'Through it, a dungeon\'s hidden corners show.', ['#90c0e0', '170,220,255']],
+  dowsing:    ['The Dowsing Rod of Ashby', 'loot', .05, 'Monsters drop 5% more gold and loot.', 'It dips over buried things, and it is seldom wrong.', ['#a0b060', '200,230,120']]
 };
 /* the chance a contract turns up a relic, by what was put down: no guarantee, ever */
 const CHANCE = {boss: .012, champion: .05, named: .12};
@@ -32,25 +71,70 @@ export function fixRelics(g){
   X.owned = X.owned.filter(o => RELICS[o.id]);
   if (X.shown == null) X.shown = X.owned.map(o => o.id);
   X.shown = X.shown.filter(id => X.owned.some(o => o.id === id)).slice(0, podiums(g));
+  // new podiums (the Trophy hall raised): the relics waiting in the vault go up on them (round 6: the guild holds more)
+  const P = podiums(g); if (X.pods != null && P > X.pods) raise(X, P); X.pods = P;
   return X;
 }
 export const podiums = g => 2 + 2*((g.rooms || {}).trophy || 0);
-/* every relic's holder: the guild, a rival guild (its id) or nobody yet */
+/* relics waiting in the vault go up on the free podiums, the first found first */
+function raise(X, P){ for (const o of X.owned){ if (X.shown.length >= P) break; if (!X.shown.includes(o.id)) X.shown.push(o.id); } }
+/* every relic's holder: the guild, a rival guild (its id), the Ashen Cult ('cult') or nobody yet */
 export function holders(g){
   const out = {}; for (const o of fixRelics(g).owned) out[o.id] = 'guild';
   for (const o of (g.company && g.company.pack && g.company.pack.relics) || []) out[o.id] = 'guild';      // one the Company carries home in its pack (sim/pack.js)
-  for (const q of (g.realm && g.realm.rivals && g.realm.rivals.list) || []) for (const id of q.relics || []) if (!out[id]) out[id] = q.id;
+  for (const C of ((g.realm && g.realm.couriers) || {}).list || []) if (C.state !== 'done') for (const o of (C.cargo && C.cargo.relics) || []) out[o.id] = 'guild';      // one on its way home with a carrier (the auction's)
+  for (const q of (g.realm && g.realm.rivals && g.realm.rivals.list) || []) for (const id of q.relics || []) if (out[id] == null) out[id] = q.id;      // (== null: a rival's id may be 0)
+  for (const id of (g.realm && g.realm.cult && g.realm.cult.relics) || []) if (out[id] == null) out[id] = 'cult';
   return out;
 }
-/* the rival guilds' hoards: once, the strongest few each hold one */
+/* the realm's two shares (round 6): 'block', the quarter that passes through the dealers' hands (the Highmoor auction draws
+   only from these, ten of the twenty-eight newer ones), and 'road', the rest with the first twelve, out in the dungeons,
+   quests and legends. Fixed per realm by its seed */
+export const RELIC_SUPPLY = {block: 10, keep: 2, first: 3, rival: 1/150, cult: 1/60};
+/* the first twelve, the realm's great relics: they always lie in the dark (never the dealers'), and turn up first */
+export const FIRST = new Set(['lantern', 'crown', 'seal', 'phylactery', 'ember', 'horn', 'bell', 'sundial', 'brand', 'chalice', 'banner', 'mirror']);
+const shareCache = new Map();
+export function relicShare(g, id){
+  const seed = (g && g.realm && g.realm.seed) || 0; let S = shareCache.get(seed);
+  if (!S){ S = new Set(Object.keys(RELICS).filter(id => !FIRST.has(id)).sort((a, b) => (hashSeed('relicshare', seed, a) - hashSeed('relicshare', seed, b)) || (a < b ? -1 : 1)).slice(0, RELIC_SUPPLY.block)); shareCache.clear(); shareCache.set(seed, S); }
+  return S.has(id) ? 'block' : 'road';
+}
+/* the relics nobody holds, in a share ('road' or 'block'; all when none is named) */
+export function freeRelics(g, share){ const held = holders(g); return Object.keys(RELICS).filter(id => held[id] == null && (!share || relicShare(g, id) === share)); }
+/* the guild's luck at a new find: full while a podium waits for one; past them, the more it holds the rarer the next
+   (nearly a half at the podiums' count, a sixth two past it, a twentieth six past, a fiftieth twelve past); and when
+   fewer than half the road's relics are left unclaimed, rarer still in step with them; so the realm never runs dry */
+export const relicLuck = g => { const n = fixRelics(g).owned.length, p = podiums(g), k = n < p ? 1 : 1 / Math.pow(1 + (n - p + 1) / RELIC_SUPPLY.keep, 2);
+  // and once fewer than half the road's relics lie unclaimed, rarer still the fewer are left (never quite none)
+  const road = Object.keys(RELICS).filter(id => relicShare(g, id) === 'road').length, free = freeRelics(g, 'road').length;
+  return k * Math.min(1, 2*free/Math.max(1, road)); };
+/* the rival guilds' hoards: once, the strongest few each hold one (from the road's share) */
 export function seedRivalRelics(g){
   const RV = g.realm && g.realm.rivals; if (!RV || RV.relicsSeeded) return; RV.relicsSeeded = true;
-  const r = rng(hashSeed('relics', g.realm.seed || 0)), ids = r.shuffle(Object.keys(RELICS)), top = RV.list.filter(q => q.alive).sort((a, b) => (b.renown || 0) - (a.renown || 0)).slice(0, 5);
+  const r = rng(hashSeed('relics', g.realm.seed || 0)), ids = r.shuffle(Object.keys(RELICS).filter(id => relicShare(g, id) === 'road')), top = RV.list.filter(q => q.alive).sort((a, b) => (b.renown || 0) - (a.renown || 0)).slice(0, 5);
   top.forEach((q, i) => { q.relics = (q.relics || []).concat([ids[i]]); });
 }
-/* the power of what stands on the podiums, by kind (several of a kind add up) */
+/* each day: relics go back out into the world. A guild that has disbanded scatters its hoard; a living rival loses one now
+   and then; what the Ashen Cult carried off it loses again. Each returns to its own share, to be found again. Its own
+   seeded stream; called from the changing world's day (sim/changes.js worldDay) */
+const RETURN_WHY = [n => `loses ${n} on a delve gone wrong`, n => `has ${n} stolen from its hall by a thief in the night`, n => `sells ${n} to pay a debt, and the dealer is robbed on the road`, n => `loses ${n} overboard on the way to a buyer`];
+export function relicsDay(g){
+  const R = g.realm; if (!R || !R.rivals) return 0; const day = dayNo(g), r = rng(hashSeed('relicsday', R.seed || 0, day)), back = [];
+  for (const q of R.rivals.list || []){ if (!(q.relics || []).length) continue;
+    if (!q.alive){ back.push(...q.relics.map(id => [id, n => `${q.name} is no more, and its relics are sold off and scattered: ${n} among them`])); q.relics = []; continue; }
+    for (const id of q.relics.slice()) if (r() < RELIC_SUPPLY.rival){ q.relics = q.relics.filter(z => z !== id); const f = r.pick(RETURN_WHY); back.push([id, n => `${q.name} ${f(n)}`]); } }
+  const C = R.cult && R.cult.relics; if (C) for (const id of C.slice()) if (r() < RELIC_SUPPLY.cult){ R.cult.relics = R.cult.relics.filter(z => z !== id); back.push([id, n => `The Ashen Cult loses ${n} in the Hollow`]); }
+  for (const [id, say] of back){ const N = RELICS[id]; if (!N) continue;
+    feed(g, `${say(the(N[0]))}. ${relicShare(g, id) === 'block' ? 'It will turn up in a dealer\'s hands before long.' : 'It lies somewhere out in the realm again.'}`, {relic: id}); }
+  return back.length;
+}
+/* several of a kind add up, to a cap a little over the strongest one alone (renown never past the Kingsgrave Seal's, so
+   more relics never shorten the road) */
+export const RELIC_CAP = {mend: .4, gold: .1, renown: .06, fam: .08, home: 7, rest: .25, cult: .3, salvage: .25, squad: .15, loot: .15};
+/* the power of what stands on the podiums, by kind */
 export function relicPower(g, kind){
-  const X = fixRelics(g); let v = 0; for (const id of X.shown){ const R = RELICS[id]; if (R && R[1] === kind) v += R[2]; } return v;
+  const X = fixRelics(g); let v = 0; for (const id of X.shown){ const R = RELICS[id]; if (R && R[1] === kind) v += R[2]; }
+  const cap = RELIC_CAP[kind.startsWith('fam:') ? 'fam' : kind]; return cap != null ? Math.min(cap, Math.round(v*1000)/1000) : v;
 }
 /* the Bestiary's per-family bonus with the relics on display added (what a contract starts with) */
 export function withRelics(g, fam){
@@ -60,12 +144,12 @@ export function withRelics(g, fam){
 }
 /* a contract's chance at a relic: its boss, any champion or named monster it put down; returns the relic id or null */
 export function rollRelic(g, res, seed){
-  const R = res.result || {}, M = R.monsters || {}, held = holders(g), free = Object.keys(RELICS).filter(id => !held[id]);
+  const R = res.result || {}, M = R.monsters || {}, free = freeRelics(g, 'road');      // the dark gives only from the road's share
   if (!free.length) return null;
   const r = rng(hashSeed(seed, 'relic')), slain = (M.slain || []).filter(s => s.rank === 'champion'), named = M.champion && M.champion.slain && M.champion.named;
   let p = 0; if (R.won && (res.grade || 1) >= 2) p += CHANCE.boss * (res.grade || 1) / 4; if (slain.length) p += CHANCE.champion; if (named) p += CHANCE.named;
-  if (!(r() < p)) return null;
-  return r.pick(free);
+  if (!(r() < p*relicLuck(g))) return null;
+  return r.weighted(free.map(id => [id, FIRST.has(id) ? RELIC_SUPPLY.first : 1]));      // the great relics turn up first, more often than not
 }
 /* a relic comes to the guild: onto a free podium if there is one */
 export function gainRelic(g, id, from){
@@ -85,6 +169,7 @@ export function toggleShown(g, id){
 export function stealRelic(g, r, q){
   const X = fixRelics(g); if (!X.shown.length || !(r() < .5)) return null;
   const id = r.pick(X.shown); X.shown = X.shown.filter(z => z !== id); X.owned = X.owned.filter(o => o.id !== id);
+  raise(X, podiums(g));      // a relic waiting in the vault takes the empty podium (round 6)
   if (q) q.relics = (q.relics || []).concat([id]);
   return id;
 }

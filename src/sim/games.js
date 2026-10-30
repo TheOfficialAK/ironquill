@@ -8,7 +8,14 @@
    a laurel for the trophy hall for each event a hero of the guild wins, a lift to the spirits of those who took part,
    the rivals' goodwill, and a story in the feed. Paid from the Treasury (Build). It can go wrong: rain, a thin field,
    the guild's heroes beaten in every event; the regard and the story come all the same.
-   State: g.realm.games = {next: {place, start, end, by, season}, held: [{season, place, day, results, by}]}. */
+   The tourney's final on screen (round 6, 31 Oct): four hours before the Games close, the tourney is settled by its own
+   dice (level, gear, calling, a roll) and its top two meet in the final, fought in the tiltyard on the combat engine as a
+   scene to watch while the Company is in the city (gamesSceneNow, main.js): a bout shown that ends the way the dice
+   said (a few seeded tries of the other finalist's strength, as the King's Lists' bouts, sim/placescenes.js). The
+   archery and the melee stay summaries.
+   State: g.realm.games = {next: {place, start, end, by, season, tourney, final}, held: [{season, place, day, results, by}]};
+   next.tourney = {h, field: [{name, us, lv, gear, cls, guild, q}]} (q a rival's id), next.final = {o, start, time, place,
+   a, b, won}. */
 import { rng, hashSeed } from './rng.js';
 import { HOUR, dayNo, gradeOfLevel, powerAt } from './realm.js';
 import { placeById } from './world.js';
@@ -17,8 +24,12 @@ import { fixVault } from './vault.js';
 import { trePrice, trePay, treNote, treFeed, treRenown, stewardMay, stewardActed, TRE_TUNE } from './treasury.js';
 import { letterOf } from './works.js';
 import { pathBetween, legHours } from './company.js';
+import { resolveScene } from './run.js';
+import { SCENES } from './scene.js';
+import { partyOf, charterOf } from './placescenes.js';
 
-export const GAMES = {base: 22000, herald: 3, days: 2, kinds: new Set(['capital', 'port', 'mining', 'hold'])};
+export const GAMES = {base: 22000, herald: 3, days: 2, kinds: new Set(['capital', 'port', 'mining', 'hold']), final: 4,
+  finalK: [1, .8, 1.25, .65, 1.5, .5, 1.8, .4, 2.2, .3, 2.6, .25, 3.2, .2]};      // the final: this many hours before the close; the other finalist's strength, try by try
 const KIND_K = {capital: 1.3, port: 1.15, mining: 1, hold: .9};
 /* the events: who may enter (callings), and their names */
 export const EVENTS = [
@@ -60,7 +71,39 @@ export function gamesHour(g){
   for (let d = 0; d < GAMES.days; d++){ const h0 = N.start + d*24; if (H === h0){ const L = g.life || (g.life = {}), list = L.happen || (L.happen = []);
     list.push({ev: 'games', at: 'sig', place: N.place, h0, dur: 9, svc: null, d: '', text: `The Ironquill Games in ${P.name}, day ${d + 1}.`, v: hashSeed('games', N.place, h0) % 10000}); if (list.length > 20) list.splice(0, list.length - 20);
     if (d === 0) treFeed(g, `The Ironquill Games open in ${P.name}: banners on every roof, stalls round the square, and the realm's guilds sending their best.`, {good: true}); } }
+  if (!N.final && H >= N.end - GAMES.final && H < N.end) stageFinal(g, N, H);      // the tourney's final, fought in the tiltyard
   if (H >= N.end) settle(g, N);
+}
+/* the tourney, settled once by its own dice when its final is fought (who is in the city then): the field in order */
+function tourneyNow(g, N, H){
+  if (N.tourney) return N.tourney; const ev = EVENTS[0], F = field(g, N, ev), r = rng(hashSeed('gamestourney', g.realm.seed || 0, N.place, N.start));
+  for (const e of F) e.sc = e.lv*(.85 + .3*e.gear) + (EDGE[ev.k][e.cls] || 0) + r()*12;
+  F.sort((a, b) => b.sc - a.sc || (a.name < b.name ? -1 : 1));
+  N.tourney = {h: H, field: F.map(e => ({name: e.name, us: !!e.us, lv: e.lv, gear: e.gear, cls: e.cls, guild: e.guild || null, q: e.q ? e.q.id : null}))};
+  return N.tourney;
+}
+/* the final: the top two of the tourney meet in the tiltyard. The guild's finalist (if one made it) is the near side;
+   the bout shown is one that ends as the dice said */
+function stageFinal(g, N, H){
+  const T = tourneyNow(g, N, H), F = T.field, P = placeById(N.place); N.final = {none: true}; if (F.length < 2 || !P) return;
+  const a = F[1].us && !F[0].us ? F[1] : F[0], b = a === F[0] ? F[1] : F[0], won = a === F[0];
+  const side = e => e.us && g.heroes[e.name] ? partyOf(g, [e.name])[0] : {name: e.name, cls: e.cls, lv: e.lv, gear: {}, traits: [], perks: []};
+  const rv = b.q != null ? (((g.realm.rivals || {}).list || []).find(q => q.id === b.q)) : null, grade = Math.max(1, Math.min(8, gradeOfLevel(a.lv)));
+  let o = null, run = null;
+  for (let k = 0; k < GAMES.finalK.length; k++){
+    o = {seed: hashSeed('gamesfinal', g.realm.seed || 0, N.place, N.start, k), id: 'gamesfinal', map: 'lists', land: {terrain: 'farm', region: 'heartland'}, level: a.lv, party: [side(a)], luck: 0, grade, night: false, charter: a.us ? charterOf(g) : null,
+      foes: [{kind: 'champion', n: 1, at: 'set', cls: b.cls || 'knight', name: b.name, banner: rv && rv.banner ? rv.banner.cols : null}], duelK: Math.round(GAMES.finalK[k]*Math.pow(Math.max(1, b.lv)/Math.max(1, a.lv), 1.5)*100)/100,
+      npcs: SCENES.gamesfinal.npcs(), vars: {hero: a.name, foe: b.name, host: P.name, dest: P.name}, title: 'THE TOURNEY FINAL', sub: `The final of the tourney at the Ironquill Games in ${P.name}`, place: N.place};
+    run = resolveScene(o); if (!!run.result.duelWon === won) break; }
+  N.final = {o, start: H*HOUR, time: run.result.time, place: N.place, a: a.name, b: b.name, won: !!run.result.duelWon};
+  const who = e => e.us ? `${e.name} of the guild` : `${e.name} of ${e.guild || 'the city'}`;
+  treFeed(g, `The tourney final at the Ironquill Games in ${P.name}: ${who(a)} against ${who(b)}, in the tiltyard before the whole crowd.`, {good: !!(a.us || b.us)});
+}
+/* the final being fought now in the city the Company stays in, for the view (main.js): {e: {scene: {o, time}}, at, place}, or null */
+export function gamesSceneNow(g){
+  const N = ((g.realm || {}).games || {}).next, S = N && N.final; if (!S || !S.o) return null; const T = g.realm.trip;
+  if (!T || T.phase !== 'home' || T.place !== S.place) return null; const at = (g.clock || 0) - S.start; if (at < 0 || at > S.time + 2) return null;
+  return {e: {scene: {o: S.o, time: S.time}}, at, place: S.place};
 }
 const rivalsIn = g => ((g.realm.rivals || {}).list || []).filter(q => q.alive && (q.heroes || []).some(h => h.name));
 /* the field for an event: the Company's heroes in the city, and each rival guild's best of the callings */
@@ -76,9 +119,15 @@ const EDGE = {tourney: {knight: 3, cleric: 0}, archery: {ranger: 3, mage: 1}, me
 function settle(g, N){
   const G = fixGames(g), P = placeById(N.place), r = rng(hashSeed('gamesresult', g.realm.seed || 0, N.place, N.start)), day = dayNo(g), results = [];
   let wins = 0; const ours = new Set();
-  for (const ev of EVENTS){ const F = field(g, N, ev); if (!F.length){ results.push({ev: ev.k, winner: null}); continue; }
-    for (const e of F){ e.sc = e.lv*(.85 + .3*e.gear) + (EDGE[ev.k][e.cls] || 0) + r()*12; if (e.us) ours.add(e.name); }
-    F.sort((a, b) => b.sc - a.sc || (a.name < b.name ? -1 : 1)); const w = F[0], second = F[1];
+  const RV = (g.realm.rivals || {}).list || [];
+  for (const ev of EVENTS){
+    // the tourney as its final was fought (sim/games.js stageFinal: its winner is the final's), the rest by the dice now
+    let F; if (ev.k === 'tourney'){ const T = tourneyNow(g, N, Math.floor((g.clock || 0)/HOUR)); F = T.field.map(e => Object.assign({}, e, {q: e.q != null ? RV.find(q => q.id === e.q) : null}));
+      if (N.final && N.final.o && F.length >= 2){ const a = F.find(e => e.name === N.final.a), b = F.find(e => e.name === N.final.b); if (a && b){ const w0 = N.final.won ? a : b; F = [w0, w0 === a ? b : a, ...F.filter(e => e !== a && e !== b)]; } } }
+    else { F = field(g, N, ev); for (const e of F) e.sc = e.lv*(.85 + .3*e.gear) + (EDGE[ev.k][e.cls] || 0) + r()*12; F.sort((a, b) => b.sc - a.sc || (a.name < b.name ? -1 : 1)); }
+    if (!F.length){ results.push({ev: ev.k, winner: null}); continue; }
+    for (const e of F) if (e.us) ours.add(e.name);
+    const w = F[0], second = F[1];
     results.push({ev: ev.k, winner: w.name, us: !!w.us, guild: w.us ? (g.name || 'Ironquill') : w.guild, second: second ? second.name : null});
     if (w.us){ wins++; fixVault(g); const grade = Math.max(1, Math.min(8, gradeOfLevel(w.lv))); g.trophies.push({site: `games:${N.season}:${ev.k}`, name: `The ${ev.laurel} Laurel of the Ironquill Games, won by ${w.name} in ${P.name}`, grade, day, look: 'laurel'}); }
     else if (w.q) w.q.stand = Math.min(100, (w.q.stand || 0) + 2); }

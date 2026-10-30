@@ -46,7 +46,8 @@ export function contractOpts(g, site, entK){
   const T = g.realm.trip, seed = T && T.site === site.id && T.seed != null ? T.seed : visitSeed(g, site, E.k), ros = directorRoster(g, site, seed);
   return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
     monsters: {list: ros.list, champ: championSpec(g, ros)}, weather: visitWeather(g, site, seed),
-    temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0)};      // a boss that saw the party off before is ready for it
+    temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0),      // a boss that saw the party off before is ready for it
+    survey: !!(T && T.site === site.id && T.mods && T.mods.survey)};      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
 }
 /* what the weather is like underground this visit: the sky's weather felt below, by the site's terrain; seeded by the
    visit. Nothing falls from the sky in a dungeon:

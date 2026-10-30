@@ -6,10 +6,12 @@
    the first wish, +0.05 for two or more, read by sim/people.js restingMood and sim/hall.js tickHall). Let go, their
    spirits dip a little, never more (hard but fair). A wish is not a trait: the hero's traits and voice never change.
    State: g.realm.tre.wishes = [{id, hero, kind, day, until, cost, state: 'open' | 'granted' | 'lapsed', by}]; h.granted
-   (a count) and h.wishAt (the day the next may come). The wishes' own seeded stream; nothing else rolls dice. */
+   (a count) and h.wishAt (the day the next may come). The wishes' own seeded stream; nothing else rolls dice.
+   Round 6 (31 Oct): the Steward grants the small ones (smallWish) by any Purse, within that Purse's margin and the
+   floor (stewardSmallWish, sim/treasury.js stewardMayAny); the larger ones still only by Arm, or by your hand. */
 import { rng, hashSeed } from './rng.js';
 import { dayNo } from './realm.js';
-import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen, fixTreasury } from './treasury.js';
+import { trePrice, trePay, treFeed, treNote, stewardMay, stewardMayAny, stewardActed, treOpen, fixTreasury } from './treasury.js';
 import { traitsOf } from './people.js';
 
 /* [kind, what they ask (with {h} for the hero), base price, the line when granted, traits that ask it more] */
@@ -24,7 +26,11 @@ export const WISHES = {
   feast: ['a feast for {his} home village', 7000, '{h}\'s home village eats and dances at the guild\'s expense for two days; {h} comes back hoarse from singing.', ['cheerful', 'glory']],
   house: ['a house for {his} sister and her children', 15000, 'A house of stone with a garden for {h}\'s sister; {h} carries the first chair in.', ['loyal', 'cautious']],
   wedding: ['a wedding, with the guild\'s blessing and the guild\'s purse', 10000, '{h} is married in the chapel; half the guild dances until dawn.', ['cheerful', 'loyal']]};
-export const WISH_TUNE = {serve: 30, every: [90, 150], wait: 30, open: 3, lift: .25, dip: .05, rest: [0, .03, .05]};
+export const WISH_TUNE = {serve: 30, every: [90, 150], wait: 30, open: 3, lift: .25, dip: .05, rest: [0, .03, .05], small: 3000};
+/* a small wish (round 6, 31 Oct): one whose base price is the portrait's or less (a horse, a debt, a mentor's stone, a
+   portrait, a lute); its price still grows with the guild's. The Steward grants these on any Purse; the larger ones only
+   by the Arm Purse, or by your own hand */
+export const smallWish = kind => !!WISHES[kind] && WISHES[kind][1] <= WISH_TUNE.small;
 const money = v => Math.round(v).toLocaleString('en');
 const fill = (t, n) => t.replace(/\{h\}/g, n).replace(/\{his\}/g, 'their');      // (heroes are named, never gendered: "their")
 export const fixWishes = g => { const T = fixTreasury(g); if (!T) return []; return T.wishes || (T.wishes = []); };
@@ -61,6 +67,11 @@ export function grantWish(g, id, by){
   h.granted = (h.granted || 0) + 1; h.mood = Math.min(1, (h.mood || 0) + WISH_TUNE.lift); if (w.kind === 'wedding') h.wed = true;
   treFeed(g, fill(WISHES[w.kind][2], w.hero, h), {good: true}); treNote(g, 'wish', `${w.hero}'s wish granted`);
   return null;
+}
+/* the Steward by any other Purse (Build, Save): the oldest open small wish, within that Purse's margin and the floor */
+export function stewardSmallWish(g){
+  if (!treOpen(g, 'wish')) return false; const w = openWishes(g).filter(q => smallWish(q.kind)).sort((a, b) => a.day - b.day || (a.id < b.id ? -1 : 1))[0]; if (!w) return false;
+  if (!stewardMayAny(g, 'wish', w.cost)) return false; if (grantWish(g, w.id, 'steward')) return false; stewardActed(g); return true;
 }
 /* the Steward (Arm): the oldest open wish within the Purse's margin */
 export function stewardWishes(g){

@@ -317,7 +317,15 @@ Object.assign(SCENES, {
     relic: [B('walk', 'set'), B('say', 'hero', 'Something is carved here, under the moss.'), B('act', 'hero', 'pry', 4), B('say', 'hero', 'A name... and a place. Something holy lay here once.'), B('say', 'lead', 'Then we follow it. Write it down.'), B('walk', 'end')],
     hoax: [B('walk', 'set'), B('say', 'hero', 'So this is where {legend} lives.'), B('act', 'all', 'rummage', 4), B('say', 'other', 'It is a goat. It was always a goat.'), B('say', 'lead', 'Somebody in town is laughing at us right now.'), B('walk', 'end')],
     stranger: [B('walk', 'set'), B('fx', 'wisp', 'set'), B('say', 'other', 'Did the air just go cold?'), B('say', 'hero', 'There is nothing here. And yet.'), B('wait', 3), B('fx', 'wisp', 'north'), B('say', 'lead', 'We go. Now. Do not look back.'), B('walk', 'end')]}}});
-Object.assign(SCENE_TITLE_MORE, {seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND'});
+// the Ironquill Games' tourney final (round 6, 31 Oct; sim/games.js stageFinal): fought in the tiltyard like a bout of the
+// King's Lists, settled by the Games' own dice first and shown ending the same way. {hero} is the finalist on the near
+// side (the guild's, when one of its heroes made the final), {foe} the other
+Object.assign(SCENES, {gamesfinal: {map: 'lists', place: true, land: {terrain: 'farm', region: 'heartland'}, vars: {foe: 'Ser Aldric of the Palace', host: 'Highmoor'},
+  foes: () => [{kind: 'champion', n: 1, at: 'set', name: 'Ser Aldric of the Palace'}],
+  npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_woman_b', at: 'north'}, {look: 'tf_man_c', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_woman_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
+  beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The final of the tourney! {hero} against {foe}!'), B('say', 'foe0', 'One more bout, and the laurel is mine.'), B('say', 'hero', 'We will see.'),
+    B('duel'), ifW('say', 'npc0', '{hero} wins the tourney of the Ironquill Games!'), ifL('say', 'npc0', '{foe} wins the tourney of the Ironquill Games!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Well fought. Next year.'), B('npc', 0, 'board'), B('walk', 'end')]}}});
+Object.assign(SCENE_TITLE_MORE, {seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL'});
 /* weather lines, trivial finds and passing moments stay text (the user's "unless it's like finding gold") */
 export const TEXT_ONLY = new Set(['ashsquall', 'fog', 'frost', 'shadow', 'pass', 'herbs', 'shoe', 'bridge']);
 export const sceneSpec = id => SCENES[id] || null;
@@ -330,4 +338,4 @@ export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE
   oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN'};
 export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || SCENE_TITLE_MORE[id] || 'ON THE ROAD';
 /* the places' own scenes, which the Company watches in a town rather than on the road */
-export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend'];
+export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal'];

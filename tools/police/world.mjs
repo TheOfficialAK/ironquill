@@ -54,10 +54,13 @@ async function samples(quick){
   // every place (and a new village, a camp and a fair, as the changing world makes them)
   const places = W.PLACES.filter(p => !p.dyn).slice(0, quick ? 6 : 99), extra = [
     {id: 'wbtest_v', name: 'Brightwell', kind: 'village', region: 'heartland', node: 'town', size: 1, pop: 18, districts: ['green'], services: ['inn', 'shrine', 'board'], dyn: 'village', x: 0, y: 0},
+    // a guild village grown and fully endowed with late Build gold (round 6, sim/villages.js ENDOW): every gift laid out by the World Builder
+    {id: 'wbtest_gv', name: 'Quillford', kind: 'town', region: 'vellmarch', node: 'town', size: 2, pop: 44, districts: ['green'], services: ['inn', 'tavern', 'smithy', 'market', 'temple', 'board', 'stables', 'bakery', 'apothecary', 'tailor', 'bathhouse', 'armoury', 'library'], dyn: 'village', guild: true, stage: 2, endow: ['stables', 'bakery', 'apothecary', 'tailor', 'bathhouse', 'armoury', 'library'], x: 0, y: 0},
+    {id: 'wbtest_gv2', name: 'Oathstead', kind: 'village', region: 'heartland', node: 'town', size: 1, pop: 30, districts: ['green'], services: ['inn', 'tavern', 'smithy', 'market', 'temple', 'board', 'stables', 'bakery'], dyn: 'village', guild: true, stage: 2, endow: ['stables', 'bakery'], x: 0, y: 0},
     {id: 'wbtest_c', name: 'The Pell caravan', kind: 'camp', region: 'vellmarch', node: 'town', size: 1, pop: 16, districts: ['camp'], services: ['tradepost', 'market', 'stables', 'board'], dyn: 'caravan', x: 0, y: 0},
     {id: 'wbtest_f', name: 'Rook\'s Fair', kind: 'fair', region: 'heartland', node: 'town', size: 1, pop: 30, districts: ['fairground'], services: ['market', 'stage', 'arena', 'tavern', 'board'], dyn: 'fair', x: 0, y: 0}];
   for (const p of extra) W.PLACES.push(p);
-  try { for (const p of places.concat(quick ? extra.slice(0, 1) : extra)){ const L = CM.buildCity(p.id), kind = p.kind;
+  try { for (const p of places.concat(quick ? extra.slice(0, 2) : extra)){ const L = CM.buildCity(p.id), kind = p.kind;
       const terrain = kind === 'hold' ? 'peaks' : kind === 'mining' ? 'ash' : kind === 'stilt' ? 'stilt' : 'farm';
       out.push({view: 'city', key: `${p.name} (${p.kind})`, d: L.d, objs: L.objs, bld: L.bld, place: p, country: R.countryOf(p.region, terrain), ledger: P.LEDGERS.list.filter(q => q.view === 'city').pop(), L, CM_STREETW: CM.STREETW}); } }
   finally { for (const p of extra){ const i = W.PLACES.indexOf(p); if (i >= 0) W.PLACES.splice(i, 1); } }

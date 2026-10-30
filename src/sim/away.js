@@ -20,6 +20,10 @@ export const CAL = {
   floorSpan: 5.6*60, goldFloor: 1400, itemsFloor: 4.6, killsFloor: 60, deathOnLoss: .33
 };
 const sig = x => 1 / (1 + Math.exp(-x));
+/* a survey in the summary model (round 6, 31 Oct: surveys count while away), as a real run feels it: the first two traps of
+   each floor marked (a little less time and wear, a little fresher for the guardian), and the Steward's read of the lair
+   door 8% surer (sim/run.js) */
+export const SURVEY_AWAY = {time: .97, fight: 1.03, bruise: .2, door: 1.08};
 
 /* how strong this party is for this dungeon: 0 is an at-level party in plain gear; each 0.1 is about 10% stronger */
 export function strength(party, level){
@@ -59,7 +63,7 @@ export function resolveContract(gs, opts, seed, know){
     return {name: p.name, cls: p.cls, lv: p.lv, xp: p.xp || 0, perks: (p.perks || []).slice(), acumen: p.acumen || .65, traits: p.traits, gear, downed: false, dead: false, mood: gh.mood || 0}; });
   const items = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
   let gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
-  const gs2 = powerAt(L) / 720;
+  const gs2 = powerAt(L) / 720, sv = !!opts.survey;      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
   const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L);
     for (const h of party){ if (h.dead) continue; h.xp += wt*u*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
       while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; stats.levels++; if (h.lv % 10 === 0) h.perks.push(pickPerk(h, h.lv)); } } };
@@ -74,11 +78,11 @@ export function resolveContract(gs, opts, seed, know){
     if (r() < .35){ stats.caches++; earn(XPW.cache); }
     // the guardian of the floor: a lieutenant, or the final boss
     met.push(kit);
-    const pWin = bossOdds(party, L, know, kit, floor, opts.grade, last)*Math.pow(.88, opts.remember || 0);      // a boss that saw them off before is ready for them
+    const pWin = Math.min(.99, bossOdds(party, L, know, kit, floor, opts.grade, last)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1));      // a boss that saw them off before is ready for them (a survey: less worn by traps on the way)
     // the lair door of a Deathmark battle: the Steward weighs the odds against the Charter's bar (round 3, 28 Oct)
-    if (last && opts.deathmark){ const call = doorCall(pWin, opts.temperament, rng(hashSeed(seed, 'door')));
+    if (last && opts.deathmark){ const call = doorCall(Math.min(.99, pWin*(sv ? SURVEY_AWAY.door : 1)), opts.temperament, rng(hashSeed(seed, 'door')));      // (as sim/run.js: a surveyed lair is read surer)
       if (call.back){ doorBack = true; learn(party, know, kit, .5); t += CAL.floorSpan*.2; break; } }
-    t += CAL.floorSpan*(1 + .1*floor)*(.85 + r()*.3);
+    t += CAL.floorSpan*(1 + .1*floor)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1);      // (marked traps cost less time)
     learn(party, know, kit);
     if (r() < pWin){
       earn(last ? XPW.boss : XPW.lt); if (last){ stats.boss++; } else stats.lts++;
@@ -87,7 +91,7 @@ export function resolveContract(gs, opts, seed, know){
       if (!last) earn(XPW.floor);
       else { won = true; earn(XPW.floor + XPW.win); }
       // even a win leaves someone bruised now and then
-      if (r() < .25){ const h = r.pick(party); h.downed = true; }
+      if (r() < (sv ? SURVEY_AWAY.bruise : .25)){ const h = r.pick(party); h.downed = true; }
       if (!last) for (const h of party) h.downed = false;      // the cleric lifts them back up between floors
     } else {
       // routed: some go down; in a Deathmark arena, those who fall there are lost

@@ -7,7 +7,8 @@
                    (trip.mods.survey, sim/run.js) and the Steward reads the odds at the lair door surer (+8%).
    The overlap rules: the Map Room charts which sites the guild knows of (a survey needs a charted site); the archive
    keeps the boss lore heroes learn in a fight; a fortune-teller's warning and a survey mark the same traps without
-   counting twice; the summary model (time away) reads neither, like the porters' supplies. No renown, no levels.
+   counting twice; the summary model (time away) reads a survey too (round 6, 31 Oct: SURVEY_AWAY in sim/away.js, via
+   contractOpts' survey), so a survey bought before you leave still counts. No renown, no levels.
    State: g.realm.tre.studies = {family: {tier, start, until, done, by}}; g.realm.tre.surveys = {site: {start, ready,
    until, by}}. No dice. */
 import { HOUR, dayNo, SITES, siteById, roman } from './realm.js';

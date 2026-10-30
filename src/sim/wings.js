@@ -7,7 +7,9 @@
                   the road are 30% rarer (sim/events.js);
      heroes       the hall of heroes: every hero's mood rests a little higher at the hall (sim/hall.js tickHall);
      menagerie    live beasts studied up close: the Bestiary counts kills a tenth higher (sim/monsters.js);
-     bathhouse    moods at the hall settle a tenth faster (sim/hall.js tickHall).
+     bathhouse    moods at the hall settle a little faster (sim/hall.js tickHall).
+   (Round 6, 31 Oct: the hall of heroes' lift trimmed from .04 to .03 and the bathhouse's from a tenth to 7%, with the
+   roads', to slow the Treasury II pace gain a touch.)
    Each costs a little a day to keep; unpaid for three days a wing is shut (its boon sleeps) until it is paid, never
    sold. The overlap rules: wings are not rooms (no tiers, no part of the hall's condition or of a raid's goals; the
    Steward's floor holds the next room's price, so the rooms come first); the library keeps books, the archive (a room)
@@ -23,8 +25,8 @@ export const WINGS = {
   observatory: {name: 'The observatory', base: 140000, daily: 120, days: 26, gives: 'The weather read ahead: storms no longer bring more ambushes, and weather\'s mishaps on the road are 30% rarer.', done: 'the great glass turns to the sky'},
   heroes: {name: 'The hall of heroes', base: 200000, daily: 160, days: 30, gives: 'A portrait or a likeness of every hero who has served: moods rest a little higher at the hall.', done: 'every hero of the guild looks down from its walls'},
   menagerie: {name: 'The menagerie', base: 160000, daily: 220, days: 24, gives: 'Live beasts studied up close: the Bestiary counts kills a tenth higher.', done: 'the first beasts pace their pens'},
-  bathhouse: {name: 'The bathhouse', base: 130000, daily: 160, days: 20, gives: 'Hot water and steam for the hale: moods at the hall settle a tenth faster.', done: 'the furnace is lit and the pools steam'}};
-export const WING_TUNE = {stage: 2, unpaid: 3, mood: .04, calm: 1.1, kills: .1, study: {days: 2/3, cost: .8}};
+  bathhouse: {name: 'The bathhouse', base: 130000, daily: 160, days: 20, gives: 'Hot water and steam for the hale: moods at the hall settle a little faster.', done: 'the furnace is lit and the pools steam'}};
+export const WING_TUNE = {stage: 2, unpaid: 3, mood: .03, calm: 1.07, kills: .1, study: {days: 2/3, cost: .8}};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
 const money = v => Math.round(v).toLocaleString('en');
 export const fixWings = g => { const T = fixTreasury(g); if (!T) return {}; return T.wings || (T.wings = {}); };

@@ -77,7 +77,7 @@ export const TIPS = {
   materials: {title: 'Materials', what: 'Iron scrap, arcane dust, grave essence and ember shards, from salvaged gear.', forWhat: 'Help pay for rooms (up to 40% of the gold) and for every kind of forge work.'},
   supplies: {title: 'Supplies', what: 'What the party carries into a dungeon: draughts, bandages, bread, torches, scrolls, bombs and any vault key found.', forWhat: 'Heroes use them on their own when they need them.'},
   // relics and trophies
-  relics: {title: 'Relics', what: 'Twelve one-of-a-kind treasures of the realm.', forWhat: 'On a podium in the hall, a relic gives the whole guild its power. Raiders can steal one, and other guilds hold some.'},
+  relics: {title: 'Relics', what: 'One-of-a-kind treasures of the realm.', forWhat: 'On a podium in the hall, a relic gives the whole guild its power. Raiders can steal one, and other guilds hold some.'},
   podium: {title: 'Podiums', what: 'Stands in the hall where relics are shown: two, and two more for each Trophy hall tier.', forWhat: 'Only a relic on a podium gives its power; the rest sleep in the vault.'},
   trophies: {title: 'Trophies', what: 'A boss\'s head or token, hung in the hall after the first clear of a site.', forWhat: 'With a Trophy hall, each trophy lifts everyone\'s resting mood (up to 25%). A raid can carry one off.'},
   // the Bestiary and monsters
@@ -407,7 +407,7 @@ const HOW = {
   salvage: 'Choose a spare piece in the STASH and tap SALVAGE. With a smith at hand the Steward salvages when the guild needs materials.',
   materials: 'Salvage spare gear (a Forge and the Tallow-gold Chalice give more), or buy them from the Greywater merchant at 2.5 times their worth; the deep seam turns up ore.',
   supplies: 'The party packs them by itself; household porters add one more of each it ran short of. Draughts are bought at an apothecary or the Greywater merchant.',
-  relics: 'Never a sure drop: a Grade II or harder boss, a champion or a named monster may carry one, and quests and true legends may lead to one. Choose the podiums on the RELICS sheet (from the STASH).',
+  relics: 'Never a sure drop: a Grade II or harder boss, a champion or a named monster may carry one; quests, true legends and now and then the Highmoor auction may bring one. What rivals and the Cult lose goes back into the realm. Podiums: RELICS.',
   podium: 'Raise the Trophy hall: two more podiums each tier. Choose what stands on them on the RELICS sheet.',
   trophies: 'Clear a site for the first time and its boss\'s head is hung in the hall; named monsters slain, the Long Hunt and the King\'s Lists add more. Raise the Trophy hall to make them count.',
   bestiary: 'Fight: every kill counts, the squads\' at half. Read each chapter on the Guild Board\'s BESTIARY tab.',
