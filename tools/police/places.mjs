@@ -213,14 +213,16 @@ export async function batch2Sim({stays = 8} = {}){
   const out = [], G = await imp('src/sim/guild.js'), LI = await imp('src/sim/life.js'), W = await imp('src/sim/world.js'), R = await imp('src/sim/realm.js'), IT = await imp('src/sim/items.js'), RN = await imp('src/sim/rng.js'), PT = await imp('src/sim/pastimes.js'), EP = await imp('src/sim/epithets.js');
   const WANT = {highmoor: 'courtday', saltmere: 'launch', cinderhold: 'anviltrial', hrimgard: 'saga', reedmarsh: 'stiltraces', town: 'regatta', millbrook: 'barrowwatch', thornby: 'colt', fenwick: 'wisps', ashby: 'clamp', coldwater: 'flock', gullhaven: 'lifeboat'};
   const seen = {}, renown = {}; let wmax = 0, faults = 0;
+  const PL0 = await imp('src/sim/places.js');
   for (const P of W.PLACES.filter(p => !p.dyn)){ const g = G.newGuild(); g.realm.seed = 4711; g.realm.rank = 'C'; g.rooms = {maproom: 3, tavern: 1, forge: 1}; R.chart(g); const r = RN.rng(5);
     for (const h of Object.values(g.heroes)){ h.lv = 40; h.gear = {}; for (const s of IT.SLOTS) if (s !== 'ring2') h.gear[s] = IT.makeItem(r, 40, 0, 'rar', {slot: s}); }
     g.forge = Object.assign(g.forge || {}, {journeyman: true}); g.trophies = [{site: 'p1', name: 'The Barrow King of Thornfield Ossuary', grade: 2, day: 1}, {site: 'p2', name: 'The Gravecaller of the Sunken Chapel', grade: 3, day: 2}];
     g.gold = 5000; g.clock = 9*R.HOUR; g.realm.lastHour = 9; LI.fixLife(g); g.life.places[P.id] = {visits: 10, regard: 60, price: 1, fest: -1, last: 0};
-    const ren0 = g.realm.renown || 0, n = {};
+    const ren0 = g.realm.renown || 0, n = {}, onDuring = {};
     for (let i = 0; i < stays; i++){ const party = Object.keys(g.heroes).slice(0, 4); g.realm.trip = {phase: 'home', place: P.id, party, readyAt: g.clock + 72*R.HOUR};
       for (let k = 0; k < 72; k++){ g.clock += R.HOUR; g.realm.lastHour++; LI.lifeHour(g);
         for (const a of Object.values(g.life.acts)) if (a.from === g.realm.lastHour) n[a.id] = (n[a.id] || 0) + 1;
+        { const fz = PL0.feastAt(g.realm.seed, P.id, g.realm.lastHour); if (fz) onDuring[fz.k] = true; }      // (was the place's feast on while the Company stayed?)
         for (const h of Object.values(g.heroes)) if (h.injuredUntil > g.clock) wmax = Math.max(wmax, (h.injuredUntil - g.clock)/R.HOUR); }
       g.realm.trip = {phase: 'out', kind: 'move', party}; LI.lifeHour(g); for (let k = 0; k < 24*(1 + i % 3); k++){ g.clock += R.HOUR; g.realm.lastHour++; LI.lifeHour(g); } }
     seen[P.id] = n; renown[P.id] = (g.realm.renown || 0) - ren0;
@@ -232,7 +234,8 @@ export async function batch2Sim({stays = 8} = {}){
     const want = WANT[P.id];
     /* (a feast that comes round once in four weeks can fall between a few stays: then it is only noted) */
     const PL = await imp('src/sim/places.js'), fe = want && PL.FEASTS[want] && PL.FEASTS[want].at(P) ? PL.FEASTS[want] : null, span = stays*3 + Math.floor(stays/3)*6 + (stays % 3)*2;
-    if (want && !n[want]) out.push(F(fe && fe.cycle(4711, P.id) > span ? 'info' : 'warn', 'batch two', `${stays} long stays in ${P.name} (about ${span} days) and nobody took part in its "${want}"${fe ? ` (it comes round every ${fe.cycle(4711, P.id)} days)` : ''}.`, 'src/sim/life.js'));
+    if (want && !n[want]) out.push(F(fe && !onDuring[want] ? 'info' : 'warn',      // (only a fault when the feast was on during a stay and nobody went)
+      'batch two', `${stays} long stays in ${P.name} (about ${span} days) and nobody took part in its "${want}"${fe ? ` (it comes round every ${fe.cycle(4711, P.id)} days)` : ''}.`, 'src/sim/life.js'));
     if (P.kind === 'village' && !n.wake) out.push(F('info', 'batch two', `${stays} long stays in ${P.name} and its wake did not come round (it comes every two or three festival months).`, 'src/sim/places.js FEASTS.wake')); }
   if (wmax > 6) out.push(F('warn', 'hard but fair', `A hero came out of the batch's things with a wound of ${Math.round(wmax)} hours (an hour or two at most is meant).`, 'src/sim/pastimes.js'));
   if (!faults) out.push(F('info', 'batch two', `Played ${stays} long stays in each lasting place: ${Object.entries(WANT).map(([p, a]) => `${a} ${(seen[p] || {})[a] || 0}`).join(', ')}; renown over all those stays, by place: ${Object.entries(renown).map(([p, v]) => `${p} ${v}`).join(', ')}.`, 'src/sim/pastimes.js'));
