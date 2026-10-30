@@ -12,6 +12,8 @@ The single list to resume from. `CLAUDE.md` holds the standing rules and the cod
 
 5. **More to do in every place, the second batch done (iq-m5-047, 31 Oct):** one more for every lasting place (court day, a ship's launch, the Anvil Trial, the skald's saga, the stilt races, the Grey regatta, the barrow watch, the wild colt, the wisps, the charcoal clamp, bringing down the flock, the lifeboat), the village wake, the fair's prize ring, local names and friends in every town; each with its own building and set piece. Details, balance and 15 open choices (conservative calls made) in `docs/m5-living.md`.
 
+6a. **iq-m5-053 done (31 Oct): the 27 points, world and speed** (points 1, 9, 12, 17, 22, 26, 27; `docs/m5-living.md`). Open choices: the streets' doubled widths make every place about a quarter bigger with more houses (Highmoor 340 cells); the round market's way in kept a side street wide; a chapter house may take an old house's plot in a full city; the hall's lanes widened by opening the old plan out (buildings keep their size).
+
 ## Next, in the agreed order
 6. **The rest of the place ideas** (`docs/m5-places-ideas.json`, after the second batch) plus many more special buildings and things heroes can do in town (adult places tasteful and off-screen); proposals to the user for sign-off before building.
 

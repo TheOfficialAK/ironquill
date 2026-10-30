@@ -1,5 +1,5 @@
 /* Offline shell. Bump VERSION with APP_VERSION in index.html on every deploy; never reuse a token. */
-const VERSION = 'iq-m5-049';
+const VERSION = 'iq-m5-053';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'assets/atlas.png', 'assets/fonts/jersey10.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'src/main.js', 'src/view/tipcard.js', 'src/view/tips.js', 'src/gfx/draw.js', 'src/gfx/font.js', 'src/gfx/atlas-meta.js', 'src/gfx/depth.js', 'src/gfx/shade.js', 'src/gfx/lru.js', 'src/world/catalogue.js', 'src/world/place.js', 'src/world/rules.js', 'src/world/towns.js', 'src/world/works.js',

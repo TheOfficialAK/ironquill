@@ -704,11 +704,11 @@ export class RealmMap {
       const road = coach ? COACH_LINES[Math.floor(Math.random()*COACH_LINES.length)] : ROADS[Math.floor(Math.random()*ROADS.length)], pts = road.map(k => NODES[k]), r = Math.random(), ri = n => Math.floor(Math.random()*n);
       const kind = coach ? 'coach' : cult ? 'cult' : r < .26 ? 'cart' : r < .38 ? 'mules' : r < .5 ? 'merchant' : r < .66 ? 'pilgrims' : r < .82 ? 'patrol' : r < .9 ? 'rider' : 'drover';
       const n = kind === 'pilgrims' ? 2 + ri(3) : kind === 'patrol' ? 3 + ri(2) : kind === 'cult' ? 4 + ri(3) : kind === 'mules' ? 2 + ri(2) : kind === 'merchant' ? 1 + ri(2) : 1, L = plen(pts);
-      const SP = {coach: 6.5, cart: 2.2, mules: 2.4, rider: 7, cult: 3.2};
+      const SP = {coach: 4.8, cart: 2.2, mules: 2.4, rider: 7, cult: 3.2};      // (a coach at a trot, about half as fast again as people walking: the user's point 17)
       this.carts.push({pts: Math.random() < .5 ? pts : pts.slice().reverse(), f: this.t < 2 ? Math.random()*.9 : 0, sp: (SP[kind] || 3)/Math.max(60, L), L, kind, n, v: ri(12), ph: Math.random()*4, col: [['#7a1e1a', '#e8b04a'], ['#2a4a6a', '#e8e0d0'], ['#3a5a2a', '#e8d070'], ['#5a3a1a', '#f0c890']][ri(4)]}); }
     // in a downpour or a storm the roads all but stop: carts pull over, pilgrims shelter under the trees; in rain they slow
     const W0 = weatherAt(g), pace = W0.shelter ? .3 : W0.k === 'rain' ? .8 : 1;
-    for (const c of this.carts) c.f += c.sp*dt*6*(c.kind === 'coach' ? Math.max(.6, pace) : pace); this.carts = this.carts.filter(c => c.f < 1);
+    for (const c of this.carts){ const df = c.sp*dt*6*(c.kind === 'coach' ? Math.max(.6, pace) : pace); c.f += df; c.odo = (c.odo || 0) + df*c.L; } this.carts = this.carts.filter(c => c.f < 1);      // odo: how far it has come (its stride and its wheels turn by it)
     // riverboats between the landings (quicker downstream), resting a while at each; ships along the sea lanes; both ride out a storm at anchor
     const Wd = this.world;
     if (Wd && Wd.boatPaths.length && this.boats.length < (night ? 4 : 12) && Math.random() < dt*(this.boats.length < 6 ? 3 : .5)){ const bp = Wd.boatPaths[Math.floor(Math.random()*Wd.boatPaths.length)], down = Math.random() < .5, L = Math.max(60, plen(bp.pts));
@@ -888,8 +888,12 @@ export class RealmMap {
       else putSprite(c, A.horse(o.q.id, o.at.mode === 'camp' ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${o.q.id % 6}`), x, y, fl, 11);
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${o.q.kind === 'walk' ? 'RECRUIT' : o.q.kind === 'messenger' ? 'MESSENGER' : o.q.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); }
     for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
-      if (k === 'coach'){ const sp = A.coach(v % 6, fr, false, A.wagonDir(dx, dy)), jig = Math.sin(t*14 + v) > .6 ? 1 : 0; putSprite(c, A.shadow(22), x, y + 2, false, 0); putSprite(c, sp, x, y - jig, false, 0); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1] - jig, 0]); continue; }
-      if (k === 'cart'){ const sp = A.wagon(v % 6, A.wagonDir(dx, dy), fr, lit); putSprite(c, A.shadow(20), x, y + 2, false, 0); c.drawImage(sp.c, x - sp.ax, y - sp.ay); TRACK.push({x: x - sp.ax, y: y - sp.ay, w: sp.c.width, h: sp.c.height, fy: y}); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); continue; }
+      // a coach or a wagon on the road (the user's point 17): its wheels on the ground with its shadow under it (baked into
+      // its sprite), its team's stride and its wheels turning by the ground it covers, its body riding its springs, and
+      // turned to the road's way only when the road has really turned
+      const gait = Math.floor((cv.odo || 0)/2.4 + cv.ph) & 3, wd = cv.dir = turnTo(cv.dir, dx, dy);
+      if (k === 'coach'){ const sp = A.coach(v % 6, gait, false, wd); putSprite(c, sp, x, y, false, 0); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); continue; }
+      if (k === 'cart'){ const sp = A.wagon(v % 6, wd, gait, lit); c.drawImage(sp.c, x - sp.ax, y - sp.ay); TRACK.push({x: x - sp.ax, y: y - sp.ay, w: sp.c.width, h: sp.c.height, fy: y}); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); continue; }
       if (k === 'rider'){ putSprite(c, A.horse(v, fr, `scout|${cv.col[0]}|${cv.col[1]}|${v}`), x, y, fl, 11); continue; }
       const items = [], hood = rainy ? {rain: true} : null;
       if (k === 'mules'){ items.push({k: 'p', look: `drover|||${v % 6}`, opt: lit ? {hold: 'lantern', rain: rainy} : hood}); for (let i = 0; i < cv.n; i++) items.push({k: 'm', v: v + i}); }
@@ -966,8 +970,9 @@ export class RealmMap {
         for (const d of this.dust){ const [dx2, dy2] = S(d.x, d.y); c.globalAlpha = .5*(1 - d.t/.9); c.fillStyle = '#b8a07a'; c.fillRect(dx2, dy2 - Math.round(d.t*3), 2, 1); } c.globalAlpha = 1; };
       if (party.mode === 'camp'){ campScene(x + 18, y - 14, x, y); this.partyPos = [x, y]; }      // halted for the night by the road (sim/travel.js withNights)
       else if (party.mode !== 'foot'){ // riding: the coach, riverboat or ship they took passage on, with the guild's banner flown from it
-        const sp = party.mode === 'coach' ? A.coach(0, Math.floor(t*7) & 3, true, A.wagonDir(party.dx, party.dy)) : A.vessel(party.mode === 'ship' ? 'carrack' : 'riverboat', 1, A.headOf(party.dx, party.dy)), wet = party.mode !== 'coach', bob = wet ? Math.round(Math.sin(t*1.8)) : (Math.sin(t*14) > .6 ? 1 : 0);
-        if (wet){ const L0 = Math.hypot(party.dx, party.dy) || 1, [wx2, wy2] = S(party.x - party.dx/L0*(party.mode === 'ship' ? 18 : 8), party.y - party.dy/L0*(party.mode === 'ship' ? 18 : 8)); c.fillStyle = 'rgba(220,235,245,.5)'; c.fillRect(wx2 - 4, wy2, 8, 1); } else { putSprite(c, A.shadow(22), x, y + 2, false, 0); dusty(); }
+        const pm = this.pOdo || (this.pOdo = {x: party.x, y: party.y, d: 0, dir: null}); pm.d += Math.min(20, Math.hypot(party.x - pm.x, party.y - pm.y)); pm.x = party.x; pm.y = party.y; pm.dir = turnTo(pm.dir, party.dx, party.dy);      // its stride by the ground it covers
+        const sp = party.mode === 'coach' ? A.coach(0, Math.floor(pm.d/2.4) & 3, true, pm.dir) : A.vessel(party.mode === 'ship' ? 'carrack' : 'riverboat', 1, A.headOf(party.dx, party.dy)), wet = party.mode !== 'coach', bob = wet ? Math.round(Math.sin(t*1.8)) : 0;      // (a coach's body rides its springs in its sprite; its wheels stay on the road)
+        if (wet){ const L0 = Math.hypot(party.dx, party.dy) || 1, [wx2, wy2] = S(party.x - party.dx/L0*(party.mode === 'ship' ? 18 : 8), party.y - party.dy/L0*(party.mode === 'ship' ? 18 : 8)); c.fillStyle = 'rgba(220,235,245,.5)'; c.fillRect(wx2 - 4, wy2, 8, 1); } else dusty();
         c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); TRACK.push({x: x - sp.ax, y: y - sp.ay + bob, w: sp.c.width, h: sp.c.height, fy: y});
         // the guild's banner: from the stern of a boat, from the roof of a coach
         const [bfx, bfy] = sp.stern ? [x + sp.stern[0], y + sp.stern[1] - sp.deck - 1 + bob] : [x + sp.lamp[0], y + sp.lamp[1] - 2 + bob], top = bfy, bx = bfx;
@@ -1014,7 +1019,7 @@ export class RealmMap {
         c.globalAlpha = .75; c.drawImage(lc, at[0], at[1], w2, h2); c.globalAlpha = 1;
         if (at[0] + w2 > 0 && at[0] < vw && at[1] + h2 > 0 && at[1] < vh) this.regionText.push({str: Rg.name.toUpperCase(), x: Math.round((at[0] + 4)*uk), y: Math.round((at[1] + 4)*uk), w: Math.round((w2 - 8)*uk), h: Math.round(14*uk), c: Math.round(VW*(this.uiK || 1)), region: true}); } }
     // clouds over everything
-    for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; c.globalAlpha = cl.a; c.drawImage(cl.img, x - cl.w/2, y - cl.h/2 - 60); c.globalAlpha = 1; }
+    for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; c.globalAlpha = cl.a; c.drawImage(cl.img, Math.round(x - cl.w/2), Math.round(y - cl.h/2 - 60)); c.globalAlpha = 1; }      // (on whole pixels: a cloud drifting by fractions shimmered, the user's point 26)
     // weather over everything
     const W = weatherAt(g);
     if (W.k === 'fog'){ c.fillStyle = 'rgba(190,196,210,.22)'; c.fillRect(0, 0, vw, vh); }
@@ -1037,6 +1042,11 @@ function makeFog(){
     const tone = v > .58 ? '#8a8698' : v > .45 ? '#6a6678' : '#4a4658'; g.globalAlpha = a > .7 ? 1 : a > .4 ? .8 : .55; g.fillStyle = tone; g.fillRect(x, y, 1, 1); }
   return c;
 }
+/* a vehicle's way on the map (the user's point 17): one of the four it is drawn in, kept until the road has clearly
+   turned (a road winding about the diagonal no longer flips it back and forth) */
+const turnTo = (cur, dx, dy) => { const ax = Math.abs(dx), ay = Math.abs(dy), want = A.wagonDir(dx, dy); if (cur == null || cur === want) return want;
+  const curX = cur === 0 || cur === 2, sameAxis = curX === (want === 0 || want === 2); if (sameAxis) return want;
+  return (curX ? ay > ax*1.35 : ax > ay*1.35) ? want : curX ? (dx >= 0 ? 0 : 2) : (dy >= 0 ? 1 : 3); };
 const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 /* a cloud, drawn the way pixel artists draw them (the user's reference, 28 Oct): compact, never a long sausage, about
    twice as wide as tall. One big dome sits off-centre, smaller puffs step down on either side, and a low tapering wisp
