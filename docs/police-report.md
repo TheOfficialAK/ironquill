@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-047`, 2026-10-30 00:47 UTC, 33 s. Layers: static, data, sim, world, live, advise (quick).
+Build `iq-m5-049`, 2026-10-30 01:28 UTC, 34 s. Layers: static, data, sim, world, live, advise (quick).
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 54 notes · 6 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 60 notes · 6 proposals (what to build or change next).
 
 ## Notes
 
@@ -30,9 +30,11 @@ Build `iq-m5-047`, 2026-10-30 00:47 UTC, 33 s. Layers: static, data, sim, world,
   _where:_ src/sim/placescenes.js
 - **dialogue** · A mage's line is 101 letters long for a bubble: "Ah, the Sexton's Talisman. Respectable workmanship, Sefa. La..."  
   _where:_ contract at Miller's Barrow (grade 1), party: founders
+- **handbook** · The handbook maps "new districts", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
 - **household** · 2 guilds, 14 days: 14 helpers taken on, 5 pieces bought in person away from the hall, the pack held at most 20 pieces, 3 lost or left behind.  
   _where:_ tools/police/household.mjs
-- **how** · 821 tips say how to get, use or complete their thing (42 only describe); 41 handbook pages, 98 features each with a page; 858 tips lead to their page.  
+- **how** · 838 tips say how to get, use or complete their thing (42 only describe); 42 handbook pages, 98 features each with a page; 875 tips lead to their page.  
   _where:_ src/view/tips.js
 - **kings lists** · Highmoor: 8 bouts in 8 stays, 7 won.  
   _where:_ src/sim/placescenes.js
@@ -72,23 +74,23 @@ Build `iq-m5-047`, 2026-10-30 00:47 UTC, 33 s. Layers: static, data, sim, world,
   _where:_ tools/lifetest.mjs
 - **place first** · Gullhaven: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **tooltips** · 863 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 880 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
-- **treasury** · the player's hand, seed 6100, 30 days: spent works 17,522, rebuild 4,055, chapter 49,842, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 77,444, monument 96,375, wings 82,041, estates 61,952, livery 21,555, trainer 6,736, squire 780, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
+- **treasury** · the player's hand, seed 6100, 30 days: spent works 17,522, rebuild 4,055, chapter 50,182, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 77,596, monument 96,375, wings 82,309, estates 62,088, livery 21,555, trainer 6,736, squire 860, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
   _where:_ the player's hand, seed 6100
-- **treasury** · the Steward by the Build Purse, seed 7077, 30 days: spent works 31,912, games 36,365, village 525,426, roads 46,970, monument 53,890, wings 169,545, estates 240,290, livery 94,308; works 3 finished; chapter houses 0; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 13.  
+- **treasury** · the Steward by the Build Purse, seed 7077, 30 days: spent works 39,339, games 36,365, village 525,426, roads 72,509, monument 53,890, wings 264,403, estates 240,970, livery 94,308; works 4 finished; chapter houses 0; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 13.  
   _where:_ the Steward by the Build Purse, seed 7077
-- **treasury** · the Steward by the Arm Purse, seed 8054, 30 days: spent commission 120,398, auction 140,836, trainer 33,680, squire 2,880, scholars 48,501; works 0 finished; chapter houses 0; commissions done 3; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
+- **treasury** · the Steward by the Arm Purse, seed 8054, 30 days: spent commission 140,656, auction 140,058, trainer 33,680, squire 2,960, scholars 53,890; works 0 finished; chapter houses 0; commissions done 4; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
   _where:_ the Steward by the Arm Purse, seed 8054
 - **treasury** · the Steward by the Save Purse, seed 9031, 30 days: spent crusade 5,656, ventures 31,524; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 5,656 paid; renown from the Treasury 0.  
   _where:_ the Steward by the Save Purse, seed 9031
-- **world** · Grandeur: the capital 272 cells across with 406 buildings, its tallest 334 px (11.5 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
+- **world** · Grandeur: the capital 272 cells across with 393 buildings, its tallest 334 px (11.5 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
-- **world** · Highmoor (capital): a great city 272 cells across, 406 buildings in its quarters (craft 52, mid 116, merchant 54, old 42, poor 59, noble 55, suburb 17); squares: market, palace, cathedral; landmarks: palace, cathedral, lake; its river under 3 bridges; 17 suburban houses.  
+- **world** · Highmoor (capital): a great city 272 cells across, 393 buildings in its quarters (craft 51, mid 108, merchant 55, old 41, poor 59, noble 51, suburb 17); squares: market, palace, cathedral; landmarks: palace, cathedral, lake, tiltyard; its river under 3 bridges; 17 suburban houses.  
   _where:_ view/citymap.js METRO
 - **world** · Saltmere (port): a great city 176 cells across, 191 buildings in its quarters (mid 65, sailor 29, merchant 22, poor 47, noble 23); squares: market; landmarks: shipyard, lighthouse.  
   _where:_ view/citymap.js METRO
-- **world** · Cinderhold (mining): a great city 162 cells across, 190 buildings in its quarters (craft 14, miner 53, mid 87, poor 35); squares: market; landmarks: guildhall; 2 terraces.  
+- **world** · Cinderhold (mining): a great city 162 cells across, 171 buildings in its quarters (craft 10, mid 78, miner 52, poor 30); squares: market; landmarks: guildhall; its river under 3 bridges; 2 terraces.  
   _where:_ view/citymap.js METRO
 - **world** · Highmoor (capital): a round market 18 cells across round its fountain_grand, 10 stalls, booths and carts on its ring facing in, 8 lamps round the rim.  
   _where:_ view/citymap.js ROUND
@@ -100,9 +102,19 @@ Build `iq-m5-047`, 2026-10-30 00:47 UTC, 33 s. Layers: static, data, sim, world,
   _where:_ view/citymap.js STREETW
 - **world** · Highmoor: the river runs south of the old town on the realm map, as in the town (82 from its middle).  
   _where:_ view/realmmap.js oldTownAt
+- **world** · Greywater: the Grey runs along the town's south edge on the realm map as in the town (54 from its middle), under 1 bridge.  
+  _where:_ view/realmmap.js townOnMap
+- **world** · Cinderhold: the Sallow runs down through the town east of its square on the realm map as in the town, under 3 bridges.  
+  _where:_ view/realmmap.js townOnMap
+- **world** · Reedmarsh: a town on stilts over the fen, the Sallow through it on the map.  
+  _where:_ view/citymap.js
+- **world** · Coldwater: the Grey runs along the town's south edge on the realm map as in the town (35 from its middle), under 1 bridge.  
+  _where:_ view/realmmap.js townOnMap
+- **world** · The realm's roads cross its rivers at 4 places, every one out in the country, clear of the towns' own bridges.  
+  _where:_ src/sim/roads.js
 - **world** · Greywater (town): a Cult raid burns 6 buildings and 8 stalls, carts and sheds about its square.  
   _where:_ view/citymap.js
-- **world** · Highmoor (capital): a Cult raid burns 5 buildings and 13 stalls, carts and sheds about its square.  
+- **world** · Highmoor (capital): a Cult raid burns 2 buildings and 16 stalls, carts and sheds about its square.  
   _where:_ view/citymap.js
 - **world** · Highmoor: no room for a gatehouse (the Treasury should not offer it there).  
   _where:_ src/world/works.js
@@ -132,6 +144,6 @@ Build `iq-m5-047`, 2026-10-30 00:47 UTC, 33 s. Layers: static, data, sim, world,
 - **scenes** · 8 road events stay a line in the feed: bridge, ashsquall, shoe, herbs, fog, frost, shadow, pass.  
   _where:_ src/sim/scene.js  
   _fix:_ Small finds and weather can stay text; anything with a person in it should be a scene.
-- **world** · 12 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, f_cityflag, f_cookfire, shrine, lamp, washline, bollard, pitprop, clamp, barrowmound, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
+- **world** · 15 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, f_cityflag, f_cookfire, shrine, lamp, washline, bollard, pitprop, clamp, barrowmound, bellframe, hiderack, kiln, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
   _where:_ src/world/catalogue.js
 

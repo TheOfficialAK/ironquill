@@ -37,7 +37,7 @@ export function stretches(){
   for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++){ const a = road[i], b = road[i + 1], id = keyOf(a, b); if (out.has(id)) continue;
     const A = NODES[a], B = NODES[b], len = Math.round(Math.hypot(B[0] - A[0], B[1] - A[1])); let river = null;
     // the river the road crosses (the broadest crossing, by ferry where the water is broad: the realm map's own rule)
-    for (const rv of RV) for (let j = 0; j + 1 < rv.pts.length; j++){ const p = cross(A, B, rv.pts[j], rv.pts[j + 1]); if (!p || p[2] < .01 || p[2] > .99) continue; const w = riverHalf(rv.name, j, rv.pts.length);
+    for (const rv of RV) for (let j = 0; j + 1 < rv.pts.length; j++){ const p = cross(A, B, rv.pts[j], rv.pts[j + 1]); if (!p || p[2] < .01 || p[2] > .99) continue; const w = riverHalf(rv.name, j, rv.pts.length, rv.head);
       if (!river || w > river.w) river = {x: Math.round(p[0]), y: Math.round(p[1]), name: rv.name, w, broad: w >= REALM_SCALE.ferryAt}; }
     out.set(id, {id, a, b, len, river}); }
   return (STRETCHES = out);

@@ -16,6 +16,7 @@ import { placeById } from '../sim/world.js';
 import { dayNo, HOUR } from '../sim/realm.js';
 import { TRE_ITEMS, fixTreasury, treBooks, treFloor, renownRoom, purseLine, treLogSince } from '../sim/treasury.js';
 import { offers, worksIn, underWay, finished, workName, fundWork, whyNotWork, letterOf, rebuildCost, workDays, scorched, rebuilding, WORKS, scorchedPlaces } from '../sim/works.js';
+import { districtLine, districtOf, districtStanding, DISTRICT_BLD } from '../sim/districts.js';
 import { chapterRec, chapterOpen, chapterFits, chapterCost, chapterDaily, buyChapter, CHAPTER_TUNE } from '../sim/chapter.js';
 import { MASTERS, fixForge, commissionsOut, commBusy, commCost, commGain, orderCommission, slotWord, fixComm } from '../sim/forge.js';
 import { untended, careHere, heroAt, beginScarCare, scarCareCost, fixScarCare } from '../sim/town.js';
@@ -132,11 +133,11 @@ export function worksSheet(h, g, x, y, w, ht, closeBtn){
   const now = underWay(G, m.place), done = finished(G, m.place).filter(q => q.kind !== 'chapterhouse' && q.kind !== 'monument');
   B.push(head(h, g, x, w, 'WORKS', 'tre:works'));
   if (now && now.kind !== 'rebuild' && WORKS[now.kind]){ const began = hourNow(G) >= (now.begin || 0); const end = now.late ? now.until : now.due || now.until; B.push(card(h, g, x, w, [[`${workName(now.kind)}: ${began ? `${dayWord(daysLeft(G, end))} to go${now.late ? ', running late' : ''}` : 'the letter of credit is on its way'}`, CREAM], [WORKS[now.kind].gives, DIM]], {bar: began ? (hourNow(G) - now.begin)/Math.max(1, end - now.begin) : 0})); }
-  if (done.length) B.push(h.tb(g, `Built by the guild: ${done.map(q => workName(q.kind).toLowerCase().replace(/^a |^an /, '')).join(', ')}.`, x + 10, w - 20, GREEN, 4));
+  if (done.length) B.push(h.tb(g, `Built by the guild: ${done.map(q => workName(q.kind).toLowerCase().replace(/^a |^an /, '')).concat(districtStanding(G, m.place).map(id => DISTRICT_BLD[id].name.replace(/^The /, 'the '))).join(', ')}.`, x + 10, w - 20, GREEN, 4, districtStanding(G, m.place).length ? 'district' : undefined));
   const O = offers(G, m.place);
   if (!O.length) B.push(h.tb(g, done.length ? 'Nothing more to build here for now.' : 'Nothing the town needs that the guild could build.', x + 10, w - 20, FAINT, 4));
   for (const o of O){ const cost = o.cost + L.fee, why = whyNotWork(G, m.place, o.kind);
-    B.push(card(h, g, x, w, [[`${o.name}  ·  ${n(cost)} gold  ·  ${o.days} days`, CREAM], [o.gives, DIM]], {btn: 'FUND', bw: 56, fn: why ? () => say(h, why) : fund(o.kind, o.name), col: !why && G.gold >= cost ? GOLD : FAINT, tip: 'tre:works'})); }
+    B.push(card(h, g, x, w, [[`${o.name}  ·  ${n(cost)} gold  ·  ${o.days} days`, CREAM], [o.gives, DIM]].concat(districtLine(m.place, o.kind) ? [[districtLine(m.place, o.kind), DIM]] : []), {btn: 'FUND', bw: 56, fn: why ? () => say(h, why) : fund(o.kind, o.name), col: !why && G.gold >= cost ? GOLD : FAINT, tip: districtOf(m.place, o.kind).length ? 'district' : 'tre:works'})); }
   B.push(...statueCard(h, g, x, w, m.place));      // the guild's statue, in a town the Company saved (Treasury II, F2)
   // the guild's chapter house (cities)
   const C = chapterRec(G, m.place);

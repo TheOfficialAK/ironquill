@@ -88,6 +88,11 @@ set('stand', {aff: ['tiltyard', 'arena'], foot: [3, 2]}); set('heraldboard', {af
 M('vehicle', 'hull skiff'); M('set', 'clamp'); M('nature', 'barrowmound');
 set('hull', {aff: ['shipwrights', 'shipyard', 'docks'], foot: [4, 2], solo: true}); set('skiff', {aff: ['boathouse', 'lifeboathouse', 'docks', 'water'], foot: [2, 1]});
 set('clamp', {aff: ['bothy'], foot: [2, 2], light: {k: 'hearth', z: 16, sched: 'always'}}); set('barrowmound', {aff: ['watchhut'], foot: [3, 2]});      // (a clamp's vent glows a little through the night)
+// round 6 (31 Oct): a town's bridge, built a cell at a time down each side of its deck (view/citymap.js bridges); the
+// new districts' things outside: the bellfoundry's bell in its frame, the tannery's hides on their racks
+M('wall', 'bridgewall'); set('bridgewall', {aff: ['bridge', 'river']});
+M('street', 'bellframe hiderack'); set('bellframe', {aff: ['bellfoundry']}); set('hiderack', {aff: ['tannery']});
+M('building', 'kiln'); set('kiln', {aff: ['glassworks'], foot: [2, 2], solo: true, light: {k: 'hearth', z: 4, sched: 'always'}});      // (its stoke hole glows all night)
 // footprints (cells across x and y), and the variant from which a model is turned a quarter (its footprint swaps)
 for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['fountain_small', 2, 2], ['cross', 2, 2], ['buttercross', 4, 4], ['trough', 2, 1], ['gallows', 2, 3], ['monument', 2, 2],
   ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
@@ -96,7 +101,7 @@ for (const id of ['trough', 'haywain', 'wagon', 'marketcart', 'shed', 'lychgate'
 set('stall', {turn: 5}); set('hitchrail', {turn: 8});
 // the 1x1 things that were drawn turned from variant 4 (their footprint does not change, but their facing does)
 for (const id of ['handcart', 'woodstack', 'hedge', 'hedgetall', 'wall_lo', 'fence', 'paling', 'bench', 'counter', 'noticeboard', 'barrow', 'innsign', 'stonebench', 'ringrope', 'weaponrack', 'target']) set(id, {turn: 4});
-for (const id of ['tiltrail', 'gamepole', 'stand', 'heraldboard', 'pitprop']) set(id, {turn: 4});
+for (const id of ['tiltrail', 'gamepole', 'stand', 'heraldboard', 'pitprop', 'bellframe', 'hiderack']) set(id, {turn: 4});
 // walked under or through; low enough to be drawn into the ground; trees and their crowns
 set('lychgate', {b: 'walk', aff: ['churchyard']});
 for (const id of ['hedge', 'fence', 'paling', 'wall_lo', 'wall_post', 'grave', 'flowerbed']) set(id, {low: true});
@@ -172,13 +177,16 @@ const USES = {home: [4, 4], inn: [8, 6], tavern: [7, 6], smithy: [6, 5], forge: 
   shrine: [5, 5], temple: [11, 8], manor: [11, 8], store: [8, 7], castle: [11, 8], chapterhouse: [9, 8],
   // the signatures' own buildings (iq-m5-042, sim/places.js BUILDINGS)
   fishhall: [12, 8], weirs: [8, 6], taleroom: [8, 7], parlour: [7, 6], barn: [9, 7], fortune: [6, 5],
-  // part 2 (iq-m5-043): the deep seam's pithead, the Long Hunt's lodge, the King's tiltyard
-  pithead: [9, 7], lodge: [10, 7], tiltyard: [14, 10],
+  // part 2 (iq-m5-043): the deep seam's pithead and the Long Hunt's lodge (the King's tiltyard is open ground since round 6)
+  pithead: [9, 7], lodge: [10, 7],
   // the second batch (iq-m5-047, sim/places.js BUILDINGS)
   courthall: [9, 7], shipwrights: [12, 8], anvilhall: [11, 8], sagahouse: [8, 7], stiltloft: [7, 6], boathouse: [9, 6], watchhut: [5, 5], coltbarn: [8, 6], wisphouse: [5, 5],
-  bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [8, 6], prizebooth: [7, 6]};
+  bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [8, 6], prizebooth: [7, 6],
+  // the new districts (round 6, sim/districts.js): found only in a city's new district, raised with its hall
+  mcompanies: [9, 7], glassworks: [8, 7], chandlery: [7, 6], ropewalk: [14, 4], assayhouse: [7, 6], bellfoundry: [9, 7], meadhall: [12, 7], tannery: [9, 6]};
 for (const [use, foot] of Object.entries(USES)) C['bld_' + use] = {id: 'bld_' + use, k: 'building', g: 'building', b: 'solid', art: use, foot, cond: true, season: true, aff: [use]};
 C.bld_chapterhouse.unused = 'a guild\'s chapter house in a city (the Treasury, iq-m5-035); placed through addWork';
+for (const u of ['mcompanies', 'glassworks', 'chandlery', 'ropewalk', 'assayhouse', 'bellfoundry', 'meadhall', 'tannery']) C['bld_' + u].unused = 'found only in a city\'s new district, raised with its market or craft hall (sim/districts.js); placed through addWork';
 // a work site while something is built (src/world/works.js): its scaffolding and its dressed stone, in 3D
 M('set', 'scaffold stonepile', {life: {workers: true}});
 
@@ -219,7 +227,10 @@ const FRONT = {
   pitprop: [0, 'free'], gamepole: [0, 'wall'], tiltrail: [0, 'free'], stand: [0, 'centre'], heraldboard: [0, 'lane'], headframe: [0, 'free'],
   // the second batch (iq-m5-047): a hull and a boat face their bow to the water (turned by the placer or the set piece), a
   // barrow its door to the watch hut; a clamp is round
-  hull: [1, 'free'], skiff: [1, 'free'], barrowmound: [0, 'free'], clamp: [0, 'free']};
+  hull: [1, 'free'], skiff: [1, 'free'], barrowmound: [0, 'free'], clamp: [0, 'free'],
+  // round 6: a bridge's sides run with its deck (set by the bridge, each piece built for its place); the bell faces the
+  // street it is shown to, the hides are hung along the yard
+  bridgewall: [1, 'free'], bellframe: [0, 'lane'], hiderack: [0, 'free'], kiln: [0, 'free']};
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});
 
 /* ------------------------------------------------------------------ the reading side */

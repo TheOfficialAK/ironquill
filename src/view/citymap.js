@@ -31,7 +31,9 @@ import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR } from '../world/r
 import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
 import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
+import { squiresFor } from './squireview.js';
 import { BUILDINGS, sigBuildings } from '../sim/places.js';
+import { districtOf, DISTRICT_BLD } from '../sim/districts.js';
 
 const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5, ring: 9};      // ring: a round market's flags, laid in rings (view/ground.js)
 /* the round market (the user, 30 Oct: "yes build the round market too"): the capital and the big port lay their market
@@ -66,6 +68,14 @@ const METRO = {
   port: {m: 16, shore: 30, piers0: 14, stores: 10, fields: 18, mills: 1, many: {tavern: 5, guild: 3, inn: 3, bakery: 2, apothecary: 2, smithy: 2, tradepost: 2, jeweller: 2, bank: 1}},
   mining: {m: 16, cliff: 16, mines: 3, terraces: [.34, .62], fields: 16, many: {tavern: 4, smithy: 3, guild: 2, forge: 3, inn: 2, bakery: 2, armoury: 2, bathhouse: 2, barracks: 2}}};
 export const metroOf = P => !P || P.dyn ? null : METRO[P.kind] || null;
+/* the rivers through the lasting towns that are not the capital's (round 6, 31 Oct: the map and the town agree, the
+   user's two river mismatches fixed): edge, a river along the town's south edge (Greywater's Grey, wide and slow;
+   Coldwater's young Grey, rising in the hills just west of the village); through, a river down the town from the foot
+   of the cliff, a little east of the square (Cinderhold's young Sallow, rising under the mine heads). w: its width in
+   cells; off: how far east of the square's side it runs; mat: its stone bridges' stone (0 dressed, 2 dark, 3 pale). The
+   capital's Sallow is METRO's. Every street that crosses a river crosses on a bridge (bridges below) */
+export const TOWN_RIVER = {town: {edge: 's', w: 6, mat: 0}, coldwater: {edge: 's', w: 4, mat: 0}, cinderhold: {through: 'y', w: 5, off: 9, mat: 2}};
+export const townRiver = P => !P || P.dyn ? null : TOWN_RIVER[P.id] || (metroOf(P) && metroOf(P).river ? {edge: 's', w: metroOf(P).river[1], mat: 3, metro: true} : null);
 /* street widths in cells by the kind of place (the user, 30 Oct: "for cities the walkways can be larger, not cramped and
    small alleyways"): [main, side, lane]. A cell is about a person's stride across: a main street carries carts both ways
    with lamps, trees and people walking beside them; a side street a cart and people walking; a lane, behind yards and
@@ -114,7 +124,7 @@ const SVC = {inn: [10, 8, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [
   parlour: [7, 6, {r: [1, 3, 4, 4, 3], near: 'inn', k: 1}], barn: [9, 7, {r: [1, 2, 3, 3, 1]}], fortune: [6, 5, {r: [1, 2, 3, 3, 3]}],
   // part 2 (iq-m5-043): the deep seam's pithead by the mine heads, the hunt lodge by the gate the hunt rides out of, the
   // King's tiltyard on a main street below the castle
-  pithead: [9, 7, {r: [1, 3, 3, 3, -4], near: 'mines', k: .8}], lodge: [10, 7, {r: [1, 3, 3, 3, 1], near: 'gate', k: .6}], tiltyard: [14, 10, {r: [0, 1, 3, 4, 2], near: 'castle', k: .5}],
+  pithead: [9, 7, {r: [1, 3, 3, 3, -4], near: 'mines', k: .8}], lodge: [10, 7, {r: [1, 3, 3, 3, 1], near: 'gate', k: .6}], tiltyard: [18, 12, {r: [0, 1, 3, 4, 2], near: 'castle', k: .5}],      // (round 6: open-air lists with stands, not a hall)
   // the second batch (iq-m5-047): the Hall of Petitions below the castle, the shipwrights' yard and the boathouses by the
   // water, the Anvil Hall by the forges, the saga-house and the church house on the main streets, the huts, folds and
   // barns of the villages out on the lanes towards the edge, the prize ring on a fair's clearing
@@ -175,7 +185,8 @@ export function* buildCitySteps(placeId, works){
   const m = BIG ? BIG.m : kind === 'village' ? 13 : kind === 'town' ? 14 : camp ? 3 : kind === 'stilt' ? 8 : 14, x0 = m + (walled ? 2 : 0), y0 = m + (walled ? 2 : 0);
   let x1 = W - m - (walled ? 2 : 0), y1 = H - m - (walled ? 2 : 0);
   const cliff = kind === 'mining' ? (BIG ? BIG.cliff : 12) : 0, street = new Uint8Array(W*H);
-  let market = null, midX = Math.floor(W/2) - 1, gateAt = null, roundInfo = null, metro = null;      // metro: a great city's plan (METRO): its quarters, squares, river and landmarks
+  let market = null, midX = Math.floor(W/2) - 1, gateAt = null, roundInfo = null, metro = null;
+  const bridgesL = [];      // the town's bridges (round 6): {x, y, w, h, ax (the way the deck runs), rank, n (its span), mat}      // metro: a great city's plan (METRO): its quarters, squares, river and landmarks
   const fill = (b, f, isSky) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) open(x, y, f, isSky); };
   const NAMES = {inn: r.shuffle(INN_NAMES.slice()), tavern: r.shuffle(TAV_NAMES.slice())}, count = {};
   const nameFor = s => { const n = (count[s] = (count[s] || 0) + 1); if (P.id === 'town'){ const id = GREYWATER_IDS[s] || s; return {id: n > 1 ? id + '-' + n : id, name: GREYWATER_NAMES[id] || (s === 'market' ? 'Market' : SERVICES[s] || (BUILDINGS[s] && BUILDINGS[s].name))}; }
@@ -228,10 +239,9 @@ export function* buildCitySteps(placeId, works){
     else if (b.svc === 'fishhall'){ nearPut('fishslab', ox, oy, 0, {face: 'lane'}, 2); nearPut('fishslab', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 1, {face: 'lane'}, 2); nearPut('cratestack', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 1, null, 2); }
     else if (b.svc === 'taleroom' || b.svc === 'parlour') nearPut('innsign', ox, oy, 0, {face: 'lane'}, 1);
     // part 2 (iq-m5-043): the headframe over the deep shaft beside the pithead, ore tubs on their rails; the hunt lodge's
-    // game pole and its woodstack; the tiltyard's banners either side of its gate and the heralds' board facing the street
+    // game pole and its woodstack (the King's tiltyard is open ground since round 6: lists() dresses it)
     else if (b.svc === 'pithead'){ nearPut('headframe', ox + d0[3]*4 - 1, oy + d0[2]*4 - 1, 0, null, 4); nearPut('orecart', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 4, {face: 'lane'}, 3); nearPut('barrelstack', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 1, null, 2); }
     else if (b.svc === 'lodge'){ nearPut('gamepole', ox, oy, b.x % 2, {face: 'wall'}, 2); nearPut('woodstack', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, {face: 'wall'}, 2); }
-    else if (b.svc === 'tiltyard'){ nearPut('bannerpole', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, null, 2); nearPut('bannerpole', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 1, null, 2); nearPut('heraldboard', ox + (d0[3] ? 4 : 0), oy + (d0[2] ? 4 : 0), 0, {face: 'lane'}, 3); }
     // the second batch (iq-m5-047): the hull on the stocks by the shipwrights' shed and the boats drawn up by the boathouse
     // and the lifeboat house, each turned bow to the water; the clamps smoking by the burners' bothy; the barrows on the
     // downs behind the watch hut, their doors towards it; the herders' walls and trough by the fold; the tack and trough
@@ -254,15 +264,33 @@ export function* buildCitySteps(placeId, works){
   // a round market's disc and its streets' way in take no works (the Treasury's fountain or statue stands out on its cobbles)
   const noWork = roundInfo && (() => { const a = new Uint8Array(W*H), [X, Y] = roundInfo.c, q = market; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++){ const dx = x + .5 - X, dy = y + .5 - Y;
     if (Math.hypot(dx, dy) < roundInfo.R + 1.5 || Math.abs(dx) < roundInfo.hw + .6 || Math.abs(dy) < roundInfo.hw + .6) a[at(x, y)] = 1; } return a; })();
-  if (works && works.length){ const api = {P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork,
+  // a city's new district (round 6, sim/districts.js): its own buildings follow its market or craft hall, each a work of
+  // its own near the hall, built and finished with it
+  if (works && works.length) works = works.flatMap(w => [w].concat(districtOf(P.id, w.kind).map(id => ({id: w.id + ':' + id, kind: id, start: w.start, done: w.done, at: w.at, near: w.id}))));
+  if (works && works.length){ const api = {P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork, ground, deco,
       building: (x, y, w, h, svc, o) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 0; } const b = building(x, y, w, h, svc, o);
         if (b && o && o.chapter){ b.name = 'The guild\'s chapter house'; if (b.id && rooms[b.id]) rooms[b.id].name = b.name; b.chapter = true; }
         else if (b && o && o.name){ b.name = o.name; if (b.id && rooms[b.id]) rooms[b.id].name = o.name; } return b; },
       furnish: b => furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props})};
-    for (const {work, rect} of planWorks(api, works.filter(w => !WORK_KINDS[w.kind].ground))){ const got = placeWork(api, work, {rect}); if (got) workSites.push(got); }
+    for (const {work, rect} of planWorks(api, works.filter(w => !WORK_KINDS[w.kind].ground))){ const got = placeWork(api, work, {rect}); if (got) workSites.push(got); if (got && got.b && DISTRICT_BLD[got.b.svc]) dressDistrict(got.b); }
     for (const w of works.filter(q => WORK_KINDS[q.kind] && WORK_KINDS[q.kind].ground)){ const got = placeWork(api, w); if (got) workSites.push(got); } }
 
   yield 'works';
+  /* the new district's buildings dressed outside (round 6): each shows its trade at its door, through the placer, faced
+     to its street: the bellfoundry's new bell in its frame, the tannery's hides on their racks, the chandler's barrels
+     and crates, the ropewalk's coils by its long door, the glassworks' fuel and crated glass, the assay house's and the
+     merchant companies' banners, the mead hall's banners and its woodstack */
+  function dressDistrict(b){ const d0 = b.doors && b.doors[0]; if (!d0) return; const ox = d0[0] + d0[2]*2, oy = d0[1] + d0[3]*2, ax = d0[3] ? 2 : 0, ay = d0[2] ? 2 : 0;
+    const two = (a, b2, la, lb, o) => { nearPut(a, ox + ax, oy + ay, la || 0, o || null, 2); nearPut(b2, ox - ax, oy - ay, lb || 0, o || null, 2); };
+    switch (b.svc){
+      case 'bellfoundry': nearPut('bellframe', ox + ax, oy + ay, 0, {face: 'lane'}, 3); nearPut('woodstack', ox - ax, oy - ay, 0, {face: 'wall'}, 2); nearPut('cargo', ox - 2*ax, oy - 2*ay, 1, null, 3); break;
+      case 'tannery': nearPut('hiderack', ox + ax, oy + ay, 0, null, 3); nearPut('hiderack', ox + 2*ax, oy + 2*ay, 1, null, 3); nearPut('rainbarrel', ox - ax, oy - ay, 0, null, 2); break;
+      case 'chandlery': two('barrelstack', 'cratestack', 0, 1); nearPut('lamppost', ox + 2*ax, oy + 2*ay, 0, null, 3); break;
+      case 'ropewalk': two('barrelstack', 'cargo', 1, 2); nearPut('woodstack', ox + 2*ax, oy + 2*ay, 0, {face: 'wall'}, 3); break;
+      case 'glassworks': nearPut('kiln', ox + ax - (ay ? 1 : 0), oy + ay - (ax ? 1 : 0), 0, null, 4); two('woodstack', 'cratestack', 0, 1, {face: 'wall'}); break;
+      case 'assayhouse': two('bannerpole', 'bannerpole', 0, 1); nearPut('noticeboard', ox + 2*ax, oy + 2*ay, 0, {face: 'lane'}, 3); break;
+      case 'mcompanies': two('bannerpole', 'bannerpole', 2, 3); nearPut('stonebench', ox + 2*ax, oy + 2*ay, 0, {face: 'lane'}, 3); break;
+      case 'meadhall': two('bannerpole', 'bannerpole', 0, 1); nearPut('woodstack', ox + 2*ax, oy + 2*ay, 0, {face: 'wall'}, 3); break; } }
   // every building can be reached: one that cannot gets a door onto ground people can reach
   for (const p of props) if (p.solid){ const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0 && tiles[i] === T.FLOOR) block[i] = 1; }
   const pass = i => tiles[i] === T.FLOOR && !block[i];
@@ -368,7 +396,12 @@ export function* buildCitySteps(placeId, works){
   if (metro){ const Q = {}; for (const b of bld){ if (b.open || !b.quarter) continue; const q = Q[b.quarter] || (Q[b.quarter] = {n: 0, x: 0, y: 0}); q.n++; q.x += b.x + b.w/2; q.y += b.y + b.h/2; }
     for (const [k, q] of Object.entries(Q)){ const cx = q.x/q.n, cy = q.y/q.n; let best = null, bd = 1e9; for (const c of streets){ const dd = Math.hypot(c[0] - cx, c[1] - cy); if (dd < bd){ bd = dd; best = c; } } metro.quarters[k] = {n: q.n, at: best}; }
     for (const S0 of metro.squares){ S0.cells = []; for (let y = S0.rect.y; y < S0.rect.y + S0.rect.h; y++) for (let x = S0.rect.x; x < S0.rect.x + S0.rect.w; x++){ const i = at(x, y); if (tiles[i] === T.FLOOR && !block[i]) S0.cells.push([x + .5, y + .5]); } } }
-  return {plan: metro, d, rooms, bld, objs, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P,
+  // the river through the town in brief (src/world/towns.js, for the realm map to lay the town on its river the same
+  // way): which side of the square it runs, which way it runs, whether along the edge or through, and where the main
+  // bridge stands from the square's middle (as a share of the town's half width)
+  const RIV = townRiver(P), river = RIV && bridgesL.length ? (() => { const main = bridgesL.slice().sort((a, b) => b.rank - a.rank || b.w*b.h - a.w*a.h)[0], q = market || {x: W/2, y: H/2, w: 0, h: 0}, half = Math.max(8, (x1 - x0)/2);
+    return {side: RIV.through ? 'e' : (metro && metro.riverSide) || RIV.edge, run: RIV.through ? 'y' : 'x', edge: !RIV.through, at: [+((main.x + main.w/2 - q.x - q.w/2)/half).toFixed(3), +((main.y + main.h/2 - q.y - q.h/2)/half).toFixed(3)], bridges: bridgesL.length}; })() : null;
+  return {plan: metro, d, rooms, bld, objs, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P, bridges: bridgesL, river,
     kind, market, round: roundInfo, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
     coops: objs.filter(o => o.type === 'coop').map(o => [o.x + .5, o.y + .5]), kennels: objs.filter(o => o.type === 'kennel').map(o => [o.x + .5, o.y + 1.2])};
 
@@ -389,7 +422,10 @@ export function* buildCitySteps(placeId, works){
     const RV = BIG && BIG.river ? {y: Math.round(y0 + (H - m - 2 - y0)*BIG.river[0]), w: BIG.river[1]} : null, isRiver = new Uint8Array(W*H);
     const riverAt = x => RV.y + Math.round(Math.sin(x*.045 + 1)*2.2);
     if (RV) for (let x = 0; x < W; x++){ const yc = riverAt(x), hw = (RV.w - 1)/2; for (let y = yc - hw; y <= yc + hw; y++){ water(x, y); isRiver[at(x, y)] = 1; } }
-    if (kind === 'town'){ for (let x = 0; x < W; x++){ const yy = H - 10 + Math.round(Math.sin(x*.13)*1.3); for (let y = yy; y < yy + 6; y++) water(x, y); } y1 = H - 15; }
+    if (kind === 'town'){ for (let x = 0; x < W; x++){ const yy = H - 10 + Math.round(Math.sin(x*.13)*1.3); for (let y = yy; y < yy + 6; y++){ water(x, y); isRiver[at(x, y)] = 1; } } y1 = H - 15; }
+    // a village's river along its south edge (TOWN_RIVER edge: Coldwater's young Grey), between the houses and the fields
+    const TRV = townRiver(P);
+    if (TRV && TRV.edge && kind === 'village'){ for (let x = 0; x < W; x++){ const yy = H - 10 + Math.round(Math.sin(x*.15 + 1)*1.1); for (let y = yy; y < yy + TRV.w; y++){ water(x, y); isRiver[at(x, y)] = 1; } } }
     if (stilt){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) water(x, y); }
     if (cliff){ for (let y = 0; y < cliff; y++) for (let x = 0; x < W; x++) wall(x, y, 0); }
     const cy0 = Math.max(y0, cliff + 4);
@@ -414,6 +450,11 @@ export function* buildCitySteps(placeId, works){
     const RC = RM ? [sqx + RD/2, sqy + RD/2] : null;
     if (RM){ sx = nx = Math.round(RC[0] - MW/2); wy = ey = Math.round(RC[1] - MW/2); }
     midX = sx;
+    /* a river down through the town (TOWN_RIVER through: Cinderhold's young Sallow): from the spring at the cliff's foot
+       to the south edge, a little east of the square, gently winding; the streets that cross it cross on bridges, a
+       flagged walk along each bank; the town wall crosses it on a water gate with a tower either side */
+    const TX = TRV && TRV.through ? {x: sqx + sqw + TRV.off, w: TRV.w} : null, riverX = y => TX.x + Math.round(Math.sin(y*.06 + .5)*1.2);
+    if (TX) for (let y = cliff; y < H; y++){ const xc = riverX(y); for (let x = xc; x < xc + TX.w; x++){ water(x, y); const i = at(x, y); isRiver[i] = 1; ZN[i] = 9; } }
     const ox0 = walled ? x0 - 2 : 0, oy0 = walled ? (cliff || y0 - 2) : 0, ox1 = walled ? x1 + 1 : W - 1, oy1 = walled ? y1 + 1 : H - 1;
     // the walls (a port's stop at the quay), corner towers and the gates' towers
     if (walled){
@@ -425,7 +466,6 @@ export function* buildCitySteps(placeId, works){
     // the road in from the south, through the south gate up to the square; the others from the west, east and north
     const sEnd = kind === 'town' ? H : H;
     carve(sx, sqy + sqh, MW, sEnd - (sqy + sqh), 3);
-    if (kind === 'town') for (let y = H - 13; y < H; y++) for (let k = -1; k <= MW; k++){ const i = at(sx + k, y); if (i >= 0 && tiles[i] === T.WATER) open(sx + k, y, FK.plank, true); else if (i >= 0 && (k === -1 || k === MW) && y >= H - 12 && y < H - 3) {} }
     carve(0, wy, sqx, MW, 3); carve(sqx + sqw, ey, (kind === 'port' ? shore : W) - (sqx + sqw), MW, 3);
     if (hasCastle) carve(nx, cy0 + castleH, MW, sqy - (cy0 + castleH), 3);
     else if (cliff) carve(nx, cy0, MW, sqy - cy0, 3);
@@ -457,11 +497,14 @@ export function* buildCitySteps(placeId, works){
       towers.push([ox0 - 1, oy1 - 1, 2]); if (kind !== 'port') towers.push([ox1 - 1, oy1 - 1, 2]); else towers.push([ox1 - 2, oy1 - 1, 0]);
       if (!cliff){ towers.push([ox0 - 1, oy0 - 1, 2]); towers.push(kind !== 'port' ? [ox1 - 1, oy0 - 1, 2] : [ox1 - 2, oy0 - 1, 0]); }
       // towers along the long walls, between the corners and the gates
-      for (const y of [oy1 - 1].concat(cliff ? [] : [oy0 - 1])) for (let x = ox0 + 16; x < ox1 - 14; x += 22) if (Math.abs(x - sx) > 8 && Math.abs(x - nx) > 8) towers.push([x, y, 3]);
+      for (const y of [oy1 - 1].concat(cliff ? [] : [oy0 - 1])) for (let x = ox0 + 16; x < ox1 - 14; x += 22) if (Math.abs(x - sx) > 8 && Math.abs(x - nx) > 8 && !(TX && Math.abs(x + 1 - riverX(y) - TX.w/2) < TX.w/2 + 6)) towers.push([x, y, 3]);
+      if (TX){ const xc = riverX(oy1); towers.push([xc - 3, oy1 - 1, 1], [xc + TX.w, oy1 - 1, 1]); }      // the water gate
       for (const x of [ox0 - 1].concat(kind === 'port' ? [] : [ox1 - 1])) for (let y = oy0 + 18; y < oy1 - 14; y += 22) if (Math.abs(y - wy) > 8 && Math.abs(y - ey) > 8 && !(RV && Math.abs(y + 1 - riverAt(x + 1)) < RV.w/2 + 6)) towers.push([x, y, 3]);      // (clear of the water gates' towers)
       gateAt = [sx + MW/2, Math.min(H - 2, oy1 + 3) + .5];
     } else gateAt = [sx + MW/2, kind === 'town' ? H - 2.5 : Math.min(H - 2, y1 + 3) + .5];
+    if (TX) for (let y = cy0; y < y1; y++){ const xc = riverX(y); carve(xc - LW_, y, LW_, 1, 1, FK.flag, true); carve(xc + TX.w, y, LW_, 1, 1, FK.flag, true); }
     if (BIG) metroFrame();
+    buildBridges();
 
     yield 'frame';
     // ---------------- the castle in its bailey, against the north wall, the main street rising to its gate
@@ -499,15 +542,7 @@ export function* buildCitySteps(placeId, works){
         for (const [bx, top] of av) carve(bx, top, SW_, y1 - top, 2, null, true);
         // the embankments: a flagged quay along each bank inside the walls
         for (let x = x0; x < x1; x++){ const yc = riverAt(x); carve(x, yc - hw - SW_, 1, SW_, 2, FK.flag, true); carve(x, yc + hw + 1, 1, SW_, 2, FK.flag, true); }
-        // the bridges: a stone deck where a street crosses, low parapets either side on the water, statues at the main
-        // bridge's ends, lamps at every bridge's corners on the quays
-        for (const [bx, bw, main] of [[sx, MW, 1], [av[0][0], SW_, 0], [av[1][0], SW_, 0]]){ let n = 0;
-          for (let x = bx - 1; x <= bx + bw; x++){ const yc = riverAt(x), side = x < bx || x >= bx + bw;
-            for (let y = yc - hw; y <= yc + hw; y++){ const i = at(x, y); if (!isRiver[i]) continue;
-              if (!side){ fk[i] = FK.flag; street[i] = Math.max(street[i], 2); n++; continue; }
-              open(x, y, FK.stone, true); ZN[i] = 9; street[i] = 0;
-              const end = y === yc - hw || y === yc + hw; if (!(main && end && obj('statue_small', x, y, (x + y) & 1))) obj('wall_lo', x, y, 4); } }
-          if (n){ plan.bridges++; const yc = riverAt(bx); for (const [lx, ly] of [[bx - 1, yc - hw - 2], [bx + bw, yc - hw - 2], [bx - 1, yc + hw + 2], [bx + bw, yc + hw + 2]]) put('f_lamp', lx, ly); } }
+        // (the bridges, where the main street and the avenues cross it, are built with every town's: buildBridges)
         // the water gates: towers either side of the river where the walls cross it
         for (const tx of [ox0 - 1, ox1 - 1]){ const yc = riverAt(tx + 1); towers.push([tx, yc - hw - 3, 1], [tx, yc + hw + 1, 1]); } }
       // the old town's wall (METRO inner): round the market at its half size, its gates on the four main streets
@@ -535,8 +570,38 @@ export function* buildCitySteps(placeId, works){
         carve(x0, ty - LW_, x1 - x0, LW_, 1, FK.cobble, true);
         for (let x = x0; x < x1; x++){ const i = at(x, ty); if (ZN[i] !== 0){ run = 0; continue; } if (run >= 13 && [1, 2, 3].slice(0, LW_).every(k => ZN[at(x + k, ty)] === 0) && hashSeed('ts', P.id, x) % 3 === 0){ run = 0; carve(x, ty, LW_ + 1, 1, 1, FK.stone, true); x += LW_; continue; }
           ZN[i] = 9; run++; obj(run === 1 || ZN[at(x + 1, ty)] !== 0 ? 'wall_post' : 'wall_lo', x, ty, 0); }
-        carve(x0, ty + 1, x1 - x0, LW_, 1, FK.stone, true); }      // the dressed stone at the wall's foot, the terrace below
+        for (let x = x0; x < x1; x++) if (!isRiver[at(x, ty + 1)]) carve(x, ty + 1, 1, LW_, 1, FK.stone, true); }      // the dressed stone at the wall's foot, the terrace below (never over the river: the walk crosses it on a footbridge)
     }
+    /* every street that crosses a river crosses on a bridge (round 6, the user: "bridges in towns ... the World Builder
+       makes sure they look right"): the street's own width between parapets, so a main street's bridge is wide enough
+       for two carts and people walking, a side street's for a cart, a lane's a timber footbridge for people on foot;
+       the deck of dressed stone (planks on a footbridge); a parapet piece on every cell down each side, the side nearest
+       the eye with its face hanging down to the water, its arches and cutwater piers (view/propart.js bridgewall); lamps
+       at the stone bridges' corners on the banks, and statues at the ends of a great city's main bridge. Each bridge is
+       recorded (L.bridges) for the realm map, the policing and the shots */
+    function buildBridges(){
+      const seen = new Uint8Array(W*H), along = !TX;      // along: the deck runs along y (the river runs across the town, west to east)
+      for (let i0 = 0; i0 < W*H; i0++){ if (seen[i0] || !isRiver[i0] || tiles[i0] !== T.FLOOR || !street[i0]) continue;
+        const q = [i0]; seen[i0] = 1; let bx0 = 1e9, by0 = 1e9, bx1 = -1, by1 = -1, rank = 0;
+        for (let k = 0; k < q.length; k++){ const j = q[k], x = j % W, y = (j / W) | 0; bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); rank = Math.max(rank, street[j]);
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const o = at(x + dx, y + dy); if (o >= 0 && !seen[o] && isRiver[o] && tiles[o] === T.FLOOR && street[o]){ seen[o] = 1; q.push(o); } } }
+        rank = Math.min(3, rank); const stone = rank >= 2, mat = stone ? (TRV ? TRV.mat : 0) : 1, deck = stone ? FK.flag : FK.plank;
+        // the span: every cell of water along the deck and its two sides (the banks wind a little)
+        const C = along ? [bx0 - 1, bx1 + 1] : [by0 - 1, by1 + 1], cellAt = (a, t) => along ? at(a, t) : at(t, a), wet = (a, t) => { const i = cellAt(a, t); return i >= 0 && !!isRiver[i]; };
+        let t0 = along ? by0 : bx0, t1 = along ? by1 : bx1; const cols = []; for (let a = C[0]; a <= C[1]; a++) cols.push(a);
+        while (cols.some(a => wet(a, t0 - 1))) t0--; while (cols.some(a => wet(a, t1 + 1))) t1++;
+        const n = Math.min(15, t1 - t0 + 1);
+        for (let t = t0; t <= t1; t++) for (let a = C[0] + 1; a < C[1]; a++){ const i = cellAt(a, t); if (i < 0) continue; if (isRiver[i] || tiles[i] === T.WATER){ open(along ? a : t, along ? t : a, deck, true); street[i] = Math.max(street[i], rank); ZN[i] = 1; } else if (street[i]) fk[i] = deck; }
+        for (const a of C) for (let t = t0; t <= t1; t++){ const i = cellAt(a, t), x = along ? a : t, y = along ? t : a; if (i < 0) continue;
+          open(x, y, FK.stone, true); ZN[i] = 9; street[i] = 0; used[i] = 0; block[i] = 0;
+          const look = Math.min(15, t - t0) | (n << 4) | ((along ? 0 : 1) << 8) | ((a === C[0] ? 1 : 0) << 9) | (mat << 10);
+          obj('bridgewall', x, y, look); }
+        // lamps at a stone bridge's corners on the banks, statues at a great city's main bridge's ends
+        if (stone) for (const a of C) for (const t of [t0 - 2, t1 + 2]){ const x = along ? a : t, y = along ? t : a; put('f_lamp', x, y); }
+        if (rank >= 3 && BIG) for (const a of C) for (const t of [t0 - 1, t1 + 1]){ const x = along ? a : t, y = along ? t : a; obj('statue_small', x, y, (x + y) & 1); }
+        bridgesL.push(along ? {x: bx0, y: t0, w: bx1 - bx0 + 1, h: t1 - t0 + 1, ax: 'y', rank, n, mat} : {x: t0, y: by0, w: t1 - t0 + 1, h: by1 - by0 + 1, ax: 'x', rank, n, mat}); }
+      if (plan) plan.bridges = bridgesL.length;
+      if (plan && TX){ plan.river = true; plan.riverSide = 'e'; } }
     /* the palace's bailey (a great city's castle): formal gardens either side of the palace, a little fountain in each
        among beds and clipped yews; and the palace square before the bailey's gate, the main street running through it */
     function palaceGrounds(kx, ky, kbx, kby, kw, kh){
@@ -875,7 +940,35 @@ export function* buildCitySteps(placeId, works){
           const wd = wetS ? wetD[at(Math.floor(cx), Math.floor(cy))] : 0; if (wd > 12){ if (!dry || wd < dry.wd || wd === dry.wd && sc > dry.sc) dry = {R, p, sc, wd}; continue; }      // a boathouse keeps within reach of water (else as near as it can)
           if (!best || sc > best.sc) best = {R, p, sc}; } }
       if (!best) best = dry;
+      if (best && s === 'tiltyard'){ lists(best.R, plotRect(best.R, best.p, f, d)); continue; }      // the King's tiltyard is open ground (round 6)
       if (best) place(best.R, best.p, f, d, s, zoneAt(best.R.x, best.R.y), s === 'stables' || s === 'spa' ? 4 : s === 'inn' || s === 'smithy' || s === 'bakery' ? 3 : 2); }
+    /* the King's tiltyard in the open air (round 6, the user: "the King's Tiltyard open-air with stands"): sanded lists
+       inside a painted paling, the tilt barrier down the middle along the street, the stands for the crowd along the far
+       side facing it, the knights' pavilions at either end with their racks, banner poles either side of the gate on the
+       street and the heralds' great board just inside it facing the way in. Open ground, seen whole like a market or the
+       arena (the buildings rule shuts what has walls and a roof); the life engine and the Lists' happenings use it as the
+       tiltyard (an open place with its gate as its door) */
+    function lists(R, Rt){ const along = R.dx === 0, f = along ? Rt.w : Rt.h, dd = along ? Rt.h : Rt.w;
+      // (u along the street, v in from it: to cells)
+      const cell = (u, v) => along ? [Rt.x + u, R.dy < 0 ? Rt.y + v : Rt.y + Rt.h - 1 - v] : [R.dx < 0 ? Rt.x + v : Rt.x + Rt.w - 1 - v, Rt.y + u];
+      fill(Rt, FK.sand, true); mark(Rt.x, Rt.y, Rt.w, Rt.h, 2);
+      for (let y = Rt.y; y < Rt.y + Rt.h; y++) for (let x = Rt.x; x < Rt.x + Rt.w; x++){ const i = at(x, y); used[i] = 0; block[i] = 0; if (hashSeed('tl', x, y) % 9 === 0) decal('d_straw', x, y); }
+      const mu = Math.floor(f/2) - 1, gate = [cell(mu, 0), cell(mu + 1, 0), cell(mu + 2, 0)], mid = Math.floor(dd/2) - 1;
+      hedgeRing(Rt, 'paling', gate, 0);
+      // the barrier down the middle, a lane for each rider either side
+      for (let u = 4; u < f - 4; u++){ const [x, y] = cell(u, mid); obj('tiltrail', x, y, faced(u & 1, along ? 0 : 1)); }
+      PL.within({centre: cell(Math.floor(f/2), mid), tag: 'tiltyard'}, () => {
+        // the stands along the far side, a walking gap between them; the pavilions at the ends
+        for (let u = 3; u + 3 <= f - 3; u += 4){ const a = cell(u, dd - 3), b = cell(u + 2, dd - 2); obj('stand', Math.min(a[0], b[0]), Math.min(a[1], b[1]), ((u >> 2) % 4) | (along ? 0 : 4)); }
+        for (const u of [1, f - 3]){ const a = cell(u, mid - 1), b = cell(u + 1, mid); obj('tent', Math.min(a[0], b[0]), Math.min(a[1], b[1]), (u > 2 ? 2 : 1) + (along ? 4 : 0)); }
+        for (const u of [1, f - 2]){ const [x, y] = cell(u, mid + 2); obj('weaponrack', x, y, 1) || put('f_rack', x, y); const [ax, ay] = cell(u, mid - 3); obj('armourstand', ax, ay, 1); } });
+      // at the gate: the banner poles either side, the heralds' board facing the way in, a standard at each corner
+      const [g0x, g0y] = cell(mu - 1, 1), [g1x, g1y] = cell(mu + 3, 1); obj('bannerpole', g0x, g0y, 0); obj('bannerpole', g1x, g1y, 1);
+      { const a = cell(mu + 5, 1), b = cell(mu + 6, 1); obj('heraldboard', Math.min(a[0], b[0]), Math.min(a[1], b[1]), along ? 0 : 4, {face: 'lane'}) || put('f_table', a[0], a[1]); }
+      for (const [u, v] of [[1, 1], [f - 2, 1]]){ const [x, y] = cell(u, v); put('f_standard', x, y); }
+      const B = openRoom('tiltyard', Rt.x, Rt.y, Rt.w, Rt.h); B.ix = Rt.x + 1; B.iy = Rt.y + 1; B.iw = Rt.w - 2; B.ih = Rt.h - 2; B.lists = true;
+      const [gx, gy] = gate[1]; B.doors = [[gx, gy, along ? 0 : R.dx, along ? R.dy : 0]];      // its gate, opening onto the street
+      if (plan) plan.landmarks.push('tiltyard'); }
     // then houses along every street front, the busiest streets first
     const all = runs().sort((a, b) => b.rank - a.rank || b.len - a.len);
     for (const R0 of all){ yield 'houses'; for (const R of subRuns(R0)){
@@ -1346,18 +1439,14 @@ function furnish(b, C){
       put('f_sacks', ix, iy); put('f_sacks', X1, iy); put('f_barrels', X1, Y1); put('f_candelabra', ix, Y1);
       for (let k = 0; k < 5; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['iherbs', 'itorch']); break; }
     // part 2 (iq-m5-043): the deep seam's pithead (the shaft head with its windlass, ore tubs, the captain's tally table, picks
-    // and lamps), the hunt lodge (its hearth, the long table, pelts on the game pole, spears racked), the King's tiltyard
-    // (the tilt barrier down its length, the stands along the back wall, the heralds' board by the door)
+    // and lamps), the hunt lodge (its hearth, the long table, pelts on the game pole, spears racked); the King's tiltyard
+    // is open ground (lists(), round 6)
     case 'pithead': {
       put('f_minehead', cx, iy + 1) || put('f_well', cx, iy + 1); inObj('orecart', ix, cy, 4) || put('f_orecart', ix, cy); put('f_table', X1 - 1, Y1); put('f_stool', X1 - 2, Y1); put('f_rack', X1, iy); put('f_barrels', ix, Y1); any('icrate', 2); any('f_sacks', 1);
       for (let k = 0; k < 5; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: r.pick(['d_rubble', 'd_stain', 'd_crack'])}); wallDeco(['itorch', 'ishelf', 'chains']); break; }
     case 'lodge': {
       back('f_hearth'); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_bench', cx - 1, cy + 1); put('f_bench', cx, cy + 1); inObj('gamepole', X1, iy, 0) || put('f_rack', X1, iy); put('f_rack', ix, iy);
       put('f_barrels', X1, Y1); put('f_sacks', ix, Y1); decals.push({c: cx, r: cy - 1, type: 'd_rug'}); wallDeco(['iswords', 'itorch', 'ibanner']); break; }
-    case 'tiltyard': { const along = iw >= ih;
-      if (along){ for (let x = ix + 2; x <= X1 - 2; x++) inObj('tiltrail', x, cy, x & 1); for (let x = ix + 1; x + 2 <= X1; x += 3) inObj('stand', x, iy, (x >> 1) % 4); }
-      else { for (let y = iy + 2; y <= Y1 - 2; y++) inObj('tiltrail', cx, y, faced(y & 1, 1)); for (let y = iy + 1; y + 2 <= Y1; y += 3) inObj('stand', ix, y, faced((y >> 1) % 4, 1)); }
-      inObj('heraldboard', X1 - 1, Y1, 0) || put('f_table', X1, Y1); inObj('weaponrack', ix + (along ? 0 : 3), Y1, 0); for (let k = 0; k < 6; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['ibanner', 'iswords', 'itorch']); break; }
     // the second batch (iq-m5-047): the Hall of Petitions (the throne at the back, the herald's lectern, rows of benches with
     // an aisle to the throne), the shipwrights' hall (timbers, the steamer, sawdust), the Anvil Hall (three anvils and their
     // fires, the judges' table), the saga-house (the skald's stool by the fire, benches, the boards on the walls), the stilt-
@@ -1399,6 +1488,19 @@ function furnish(b, C){
       put('f_bench', ix, Y1); put('f_bench', X1, Y1); put('f_kegs', X1, iy); for (let k = 0; k < 4; k++) decals.push({c: cx - 1 + r.int(0, 2), r: cy - 1 + r.int(0, 2), type: 'd_straw'}); break; }
     case 'fortune': {        // the fortune-teller's tent: her table and the client's stool, candles, the crystal on its stand
       put('f_table', cx, cy); put('f_stool', cx - 1, cy); put('f_stool', cx + 1, cy); put('f_candles', cx, cy - 1); put('f_globe', ix, iy); decals.push({c: cx, r: cy, type: 'd_rug'}); break; }
+    // the new districts' buildings (round 6, sim/districts.js)
+    case 'mcompanies': { inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_bench', cx - 1, cy + 1); put('f_bench', cx, cy + 1); put('f_desk', ix, iy) || any('f_desk'); put('ichest', X1, iy); put('f_globe', X1, Y1) || any('f_bookcase_l');
+      put('f_candelabra', ix, Y1); decals.push({c: cx, r: cy, type: 'd_rug'}); wallDeco(['ibanner', 'itapestry', 'itorch']); break; }
+    case 'glassworks': { put('iforge', ix, iy) || back('iforge'); put('iforge', X1, iy); put('brazier', cx, cy); any('icrate', 2); put('f_rack', X1, Y1); any('f_barrels');
+      for (let k = 0; k < 3; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_ash'}); wallDeco(['ishelf', 'itorch']); break; }
+    case 'chandlery': { for (let y = iy; y <= Y1; y += 2) for (let x = ix; x <= X1; x += 2) if (r() < .5) put(r.pick(['icrate', 'f_barrels', 'f_sacks', 'f_kegs']), x, y); put('f_table', cx, Y1) || any('f_table'); wallDeco(['ishelf', 'itorch', 'iherbs']); break; }
+    case 'ropewalk': { for (let x = ix + 1; x < X1; x += 3) put(x % 2 ? 'f_barrels' : 'f_sacks', x, cy); put('f_rack', ix, iy); put('f_rack', X1, iy); any('f_bench'); for (let k = 0; k < 4; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['itorch', 'ishelf']); break; }
+    case 'assayhouse': { put('iforge', ix, iy) || back('iforge'); put('f_desk', cx, cy) || put('f_table', cx, cy); put('f_stool', cx - 1, cy); put('ichest', X1, iy); put('f_candelabra', X1, Y1); any('f_bookcase_l'); wallDeco(['ishelf', 'itorch']); break; }
+    case 'bellfoundry': { put('iforge', ix, iy) || back('iforge'); put('iforge', X1, iy); put('ianvil', cx, cy); put('brazier', ix, Y1); any('f_barrels'); any('f_woodpile');
+      for (let k = 0; k < 4; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: r.pick(['d_ash', 'd_rubble'])}); wallDeco(['itorch', 'ishelf', 'chains']); break; }
+    case 'meadhall': { back('f_hearth'); for (let x = ix + 2; x < X1 - 1; x += 4) put('f_hearth', x, cy); rows('f_table', 3, 3, 2); put('f_kegs', ix, iy); put('f_kegs', X1, iy); put('f_barrels', X1, Y1);
+      wallDeco(['ibanner', 'itorch', 'iswords']); decals.push({c: cx, r: cy, type: 'd_straw'}); break; }
+    case 'tannery': { for (let x = ix + 1; x < X1; x += 3) put('f_tub', x, cy) || put('f_barrels', x, cy); put('f_rack', ix, iy); put('f_rack', X1, iy); any('f_sacks'); for (let k = 0; k < 4; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: r.pick(['d_stain', 'd_mud'])}); wallDeco(['itorch', 'iherbs']); break; }
     default: { any('f_table'); any('f_barrels'); wallDeco(['itorch']); }
   }
 }
@@ -1723,6 +1825,7 @@ export class CityMap {
     // a happening's own things: stalls, the gallows, a circus tent (3D), flames, buckets, lanterns, flood water
     const SV = this.stage.view(); for (const o of SV.objs){ if (!this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y) && !this.inside(w)) heroes.push(w);
+    heroes.push(...squiresFor(this, heroes, g));      // each hero's squire a step behind (round 6; view only)
     const tags = []; const placed = [];
     const byId = this.byId || (this.byId = (() => { const m = new Map(); for (const q of this.closed) if (!m.has(q.id)) m.set(q.id, q); return m; })());
     for (const rm of d.rooms){ const b = byId.get(rm.id), x = rm.x + rm.w/2, y = b ? rm.y + rm.h/2 : rm.y; if (!this.inWin(x, y, -4)) continue;

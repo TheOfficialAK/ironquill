@@ -29,6 +29,7 @@ import { the, The } from './words.js';
 import { priceAt, stepAt } from './places.js';
 import { gemsFound } from './pack.js';
 import { worksServices, worksPrice } from './works.js';
+import { districtPrice } from './districts.js';
 
 /* what each kind of building offers the guild: what (the offer), courier (can a courier buy it), inPerson only */
 export const SERVICE_USE = {
@@ -75,7 +76,7 @@ export function knownPlaces(g){
 /* ---------------------------------------------------------------- prices */
 const placePrice = (g, placeId) => { const rec = g.life && g.life.places && g.life.places[placeId]; return rec && rec.price ? rec.price : 1; };
 /* what something costs here: the guild's level (priceScale), the kind of place, the service, this week's prices */
-export function priceK(g, placeId, svc){ const P = placeById(placeId) || {kind: 'town'}; return (KIND_PRICE[P.kind] || 1) * ((SVC_PRICE[P.kind] || {})[svc] || 1) * placePrice(g, placeId) * priceAt(g, placeId) * worksPrice(g, placeId, svc); }      // and what the guild built there (sim/works.js)      // a few per cent less for each step of the town's standing (sim/places.js)
+export function priceK(g, placeId, svc){ const P = placeById(placeId) || {kind: 'town'}; return (KIND_PRICE[P.kind] || 1) * ((SVC_PRICE[P.kind] || {})[svc] || 1) * placePrice(g, placeId) * priceAt(g, placeId) * worksPrice(g, placeId, svc) * districtPrice(g, placeId, svc); }      // (and a city's new district, sim/districts.js)      // and what the guild built there (sim/works.js)      // a few per cent less for each step of the town's standing (sim/places.js)
 export const windowOf = (g, placeId) => { const P = placeById(placeId) || {kind: 'town', size: 2}; return Math.floor((g.clock || 0) / (WINDOW(P)*DAY)); };
 /* the state of the guild's dealings with towns: what was bought or hired this window, who is on the way */
 export function fixSvc(g){ const R = g.realm; if (!R) return null; const S = R.svc || (R.svc = {taken: {}, honed: {}}); if (!S.taken) S.taken = {}; if (!S.honed) S.honed = {}; return S; }

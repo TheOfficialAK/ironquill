@@ -1,4 +1,4 @@
-# Checkpoint: pending and planned work (31 Oct 2026, after iq-m5-047)
+# Checkpoint: pending and planned work (31 Oct 2026, after iq-m5-047; round 6 part B is iq-m5-049)
 
 The single list to resume from. `CLAUDE.md` holds the standing rules and the code map; this file holds what is in flight and what comes next, in order. Update it whenever something starts, finishes or changes.
 
@@ -17,7 +17,8 @@ The single list to resume from. `CLAUDE.md` holds the standing rules and the cod
 
 ## Round 6 answers to build (31 Oct; see CLAUDE.md "Sign-offs, round 6")
 - A (sim): relics never run out (pool and supply for travels and the auction); late Build gold endows the guild's villages; the Steward grants small wishes on any purse; surveys count while away; the Treasury II pace gain slowed a touch; the Long Hunt a little tougher; a rebuilt town's recruit and thank-you quest only if the Company helped; the Games' tourney final fought on screen.
-- B (look and UI, after places batch 2 lands): done already: DELVE renamed ADVENTURE (iq-m5-046b), the Guild card's "Tap the rank for more" dropped; still to do: the river mismatches fixed and bridges in towns; the King's Tiltyard open-air with stands; squires drawn; raids with the wings and memorial; new districts with unique buildings varying by city.
+- B (look and UI) **done (iq-m5-049, 31 Oct; `docs/m5-living.md`):** DELVE renamed ADVENTURE and the Guild card's "Tap the rank for more" dropped (iq-m5-046b); the two river mismatches fixed (Greywater on the Grey's north bank, the young Sallow down through Cinderhold, Coldwater given the Grey's spring) and bridges in towns at every street that crosses a river; the King's Tiltyard open-air with stands; squires drawn following their masters; raids fought on the Quarter with its wings and memorial; new districts with buildings varying by city (two a city: Highmoor, Saltmere, Cinderhold, Hrimgard).
+- B's open choices: the Grey's new course near Greywater (round the town's east and along its south; the hall stays on the town's bank); Coldwater given the Grey's spring instead of moving the river off it; a district's buildings raised on old houses' plots (bought and taken down); each district building's small effect (a price off one service in its city, a tenth at most); Saltmere's two on its market hall (a port has no craft hall).
 
 ## Awaiting the user
 - The second batch's open choices (iq-m5-047, listed in `docs/m5-living.md`): the Pilgrims' Way stamp at wakes, one named ship, the saga-board on the prizes shelf, the colt not ridden, local names' threshold, friends' helps, renown caps, the Anvil Trial's fee, the barrow watch, the causeway, the court writ, saints by place, the stern-first launch, the Hall of Petitions' size, feasts the Steward stays for but never goes to.
@@ -28,11 +29,9 @@ The single list to resume from. `CLAUDE.md` holds the standing rules and the cod
 - Places as scenes (interiors, portraits).
 - The balance pass (Grades III–IV hard, I–II easy; raids; gold piling up), refit the summary model (`tools/awayfit.mjs`).
 - The lushness and realism pass near the end of the roadmap (realm map, hall, dungeons).
-- Two map/town river mismatches: Greywater's river, and the Sallow at Cinderhold (no river in town). Offered to the user, no answer yet.
 - Lone travellers on the realm map for `g.realm.rejoin` (optional).
-- Rough edges from iq-m5-043: no elk sprite (the old tusker stands in); the mine gallery reuses crypt walls; duels lean on class (only knights and rangers enter the Lists); the hunt is rarely lost; the UI audit does not yet reach the three new scenes; a herald's line is long for a bubble. The King's Tiltyard is drawn as a roofed hall: a tiltyard is usually open ground (raise with the user).
-- Treasury II's open choices (conservative calls made; listed in `docs/m5-living.md`): a standing late-game Build sink once everything is bought (gold can still grow late under Build); bridges inside towns' river districts; squires not drawn; wishes granted by the Steward only under Arm; the wings' plots; the Steward never picks colours; surveys not read by time away; ventures a little under the stake on average.
-- The guild card still says "Tap the rank for more" (a tap hint; the rule bans tap hints on buildings and headers; worth rewording).
+- Rough edges from iq-m5-043: no elk sprite (the old tusker stands in); the mine gallery reuses crypt walls; duels lean on class (only knights and rangers enter the Lists); the hunt is rarely lost; the UI audit does not yet reach the three new scenes; a herald's line is long for a bubble. (The King's Tiltyard is open ground since iq-m5-049.)
+- Treasury II's open choices (conservative calls made; listed in `docs/m5-living.md`): a standing late-game Build sink once everything is bought (gold can still grow late under Build); wishes granted by the Steward only under Arm; the wings' plots; the Steward never picks colours; surveys not read by time away; ventures a little under the stake on average.
 
 ## After M5
 - M6: raiding rival halls, giant bosses after a cleared dungeon, world bosses, seasons and the feast calendar, R1–R3 and P4 of the Treasury.

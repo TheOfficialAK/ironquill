@@ -18,7 +18,7 @@ import { rivalAt } from '../sim/rivals.js';
 import { rng } from '../sim/rng.js';
 import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES } from '../sim/world.js';
 import { HOUSES } from '../sim/houses.js';
-import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, riverHalf, coastLine, realmRivers, oldTownAt } from '../world/rules.js';
+import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, riverHalf, coastLine, realmRivers, oldTownAt, townOnMap, TOWN_R } from '../world/rules.js';
 import { TOWNS } from '../world/towns.js';
 import { hallStage } from '../sim/hallgrid.js';
 import { theCamp } from '../sim/camps.js';
@@ -95,7 +95,7 @@ const coastAt = coastLine(COAST);
 const RIVERS = realmRivers(WORLD_RIVERS, coastAt, MAP_H);
 /* a point pushed out to sea, for ships whose lane runs inland of the coast drawn here */
 const seaward = (x, y) => [Math.max(x, coastAt(y) + 60), y];
-const riverW = (rv, i) => riverHalf(rv.name, i, rv.pts.length);
+const riverW = (rv, i) => riverHalf(rv.name, i, rv.pts.length, rv.head);
 
 /* the ground kind at a map point, from the regions (each reaches out from its centre), with Vellmarch keeping its own
    layout (peaks to the north, ash fields, the western fen, hills, woods, farmland) */
@@ -139,7 +139,7 @@ const STYLE = {
 };
 /* a town's houses rise to the realism engine's heights (30 Oct: a person on the map stands lower than any house's ridge) */
 const HW = REALM_SCALE.house.wall, HR = REALM_SCALE.house.roof;
-const SIZE = {capital: 150, port: 120, mining: 110, hold: 82, stilt: 86, town: 58, village: 34};
+const SIZE = TOWN_R;      // (src/world/rules.js: the policing measures the towns on the map by the same)
 /* a great city (view/citymap.js METRO, src/world/towns.js size): drawn bigger on the map, as it is bigger to walk into */
 const BIGR = REALM_SCALE.city;
 const segDist = (x, y, x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - x1)*dx + (y - y1)*dy)/l2)); return Math.hypot(x - x1 - t*dx, y - y1 - t*dy); };
@@ -149,7 +149,10 @@ function layoutPlaces(seed, biome, keep = []){
   const add = (x, y, s, depth) => out.structs.push({x, y, s, d: depth == null ? x + y : depth});
   const neighbours = node => { const ns = []; for (const rd of ROADS){ const i = rd.indexOf(node); if (i < 0) continue; if (i > 0) ns.push(NODES[rd[i - 1]]); if (i < rd.length - 1) ns.push(NODES[rd[i + 1]]); } return ns; };
   for (const pl of PLACES){ if (pl.dyn) continue;      // camps, fairs and new villages come and go: drawn live (RealmMap.draw)
-    const [cx, cy] = NODES[pl.node], r = rng(seed + pl.id.length*977 + cx), MET = TOWNS[pl.id] && TOWNS[pl.id].size ? TOWNS[pl.id] : null, R = MET && BIGR[pl.kind] || SIZE[pl.kind] || 40, reg = STYLE[pl.region] || STYLE.heartland;
+    const node = NODES[pl.node], r = rng(seed + pl.id.length*977 + node[0]), MET = TOWNS[pl.id] && TOWNS[pl.id].size ? TOWNS[pl.id] : null, R = MET && BIGR[pl.kind] || SIZE[pl.kind] || 40, reg = STYLE[pl.region] || STYLE.heartland;
+    // a town with a river through it is laid on its river as the town has it (round 6): its main bridge where the place's
+    // map point is, so Greywater stands on the north bank of the Grey and Cinderhold's square west of the young Sallow
+    const onMap = townOnMap(pl, TOWNS[pl.id], node), [cx, cy] = onMap || node, edgeRiver = !!(onMap && TOWNS[pl.id].riverEdge);
     // the town in brief (src/world/towns.js, from the town's own layout): its buildings, landmarks, roofs and walls,
     // so the map shows the town you walk into (iq-m5-034)
     const TS = TOWNS[pl.id] || null, PS = styleOf(pl), wallOf = PS.timber && PS.wall === 'plaster' ? 'timber' : REALM_WALL[PS.wall] || reg.wall;
@@ -161,14 +164,20 @@ function layoutPlaces(seed, biome, keep = []){
       for (const [kx, ky, kr] of keep) if (Math.hypot(x + w/2 - kx, y + d/2 - ky) < kr + Math.max(w, d)*.6) return false;
       for (const [qx, qy] of [[x, y], [x + w, y], [x, y + d], [x + w, y + d]]) if (biome(qx, qy) === 'water' && pl.kind !== 'stilt') return false;
       for (const [x1, y1, x2, y2, sw] of streets) if (segDist(x + w/2, y + d/2, x1, y1, x2, y2) < sw + Math.max(w, d)*.5 + 1) return false;
-      const b = biome(x + w/2, y + d/2); if (b === 'sea' || (pl.kind !== 'stilt' && (b === 'water'))) return false; return true; };
+      const b = biome(x + w/2, y + d/2); if (b === 'sea' || (pl.kind !== 'stilt' && (b === 'water'))) return false;
+      if (edgeRiver && across(x + w/2, y + d/2)) return false;      // (nothing of the town across its river: it stands on one bank)
+      return true; };
+    const across = (x, y) => { for (const rv of RIVERS) for (let i = 0; i + 1 < rv.pts.length; i++){ const [a, b] = rv.pts[i], [c, e] = rv.pts[i + 1], den = (x - cx)*(e - b) - (y - cy)*(c - a); if (!den) continue;
+        const t = ((a - cx)*(e - b) - (b - cy)*(c - a))/den, u = ((a - cx)*(y - cy) - (b - cy)*(x - cx))/den; if (t > 0 && t < 1 && u >= 0 && u <= 1) return true; } return false; };
     const building = (x, y, w, d, hw, rh, st, v) => { const s = A.house(w, d, hw, rh, st, v); foot.push([x, y, w, d]); add(x, y, s, x + w + y + d);
       const ix = IX(x, y), iy = IY(x, y); for (const [wx, wy] of s.win) out.windows.push([ix + wx - s.ax, iy + wy - s.ay]); if (s.smoke) out.smoke.push([ix + s.smoke[0] - s.ax, iy + s.smoke[1] - s.ay]); return s; };
     const rs = () => ({wall: style.wall, roof: style.roofs[Math.floor(r()*style.roofs.length)], timber: style.wall === 'timber' && r() < .6, chimney: r() < (pl.kind === 'mining' ? .8 : .4), snow, stilts: pl.kind === 'stilt' ? 4 : 0});
     // streets: out from the centre along every road that leaves the place, a ring in the larger places, a square in the middle
     const dirs = neighbours(pl.node).map(([nx, ny]) => { const L = Math.hypot(nx - cx, ny - cy) || 1; return [(nx - cx)/L, (ny - cy)/L]; });
     const sw = pl.kind === 'village' ? 2.5 : 3.5, paveK = pl.kind === 'stilt' ? 'boards' : pl.kind === 'village' ? 'road' : 'cobble';
-    for (const [dx, dy] of dirs){ const s = [cx, cy, cx + dx*R*.95, cy + dy*R*.95, sw]; streets.push(s); out.pave.push({k: paveK, seg: s, big: !!MET}); }      // (big: a great city's streets cross its river on stone bridges)
+    for (const [dx, dy] of dirs){ const s = [cx, cy, cx + dx*R*.95, cy + dy*R*.95, sw]; streets.push(s); out.pave.push({k: paveK, seg: s, big: !!MET || !!onMap}); }      // (big: a great city's streets, and a river town's, cross its river on stone bridges, as in the town)
+    // and the main street down to the bridge at the place's map point, where the roads come in
+    if (onMap){ const s = [cx, cy, node[0] + (node[0] - cx)*.3, node[1] + (node[1] - cy)*.3, sw]; streets.push(s); out.pave.push({k: paveK, seg: s, big: true}); }
     if (R >= 80){ const n = 10; for (let i = 0; i < n; i++){ const a1 = i/n*Math.PI*2, a2 = (i + 1)/n*Math.PI*2, rr = R*.55; const s = [cx + Math.cos(a1)*rr, cy + Math.sin(a1)*rr, cx + Math.cos(a2)*rr, cy + Math.sin(a2)*rr, sw - .5]; streets.push(s); out.pave.push({k: paveK, seg: s}); }
       for (let i = 0; i < 6; i++){ const a = (i + .5)/6*Math.PI*2; const s = [cx + Math.cos(a)*R*.2, cy + Math.sin(a)*R*.2, cx + Math.cos(a)*R*.85, cy + Math.sin(a)*R*.85, sw - 1]; streets.push(s); out.pave.push({k: paveK, seg: s}); } }
     const sq = pl.kind === 'capital' ? 22 : pl.kind === 'village' ? 8 : 15; out.pave.push({k: pl.kind === 'stilt' ? 'boards' : pl.kind === 'village' ? 'green' : 'cobble', circ: [cx, cy, sq]}); foot.push([cx - sq, cy - sq, sq*2, sq*2]);

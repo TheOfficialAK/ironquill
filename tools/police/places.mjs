@@ -41,8 +41,9 @@ export async function data(){
     if (!TI.tipOf('sig:' + id)) out.push(F('error', 'signatures', `The signature ${S.name} has no tip.`, 'src/view/placetips.js'));
     const B = PL.BUILDINGS[S.bld]; if (!B) { out.push(F('error', 'signatures', `The signature ${S.name} has no building.`, 'src/sim/places.js')); continue; }
     if (!TI.tipOf('svc:' + S.bld)) out.push(F('error', 'signatures', `The building ${B.name} has no tip.`, 'src/view/placetips.js'));
-    if (!BA.USES.includes(S.bld)) out.push(F('error', 'signatures', `The building ${B.name} has no look of its own (view/buildart.js USE).`, 'src/view/buildart.js'));
-    if (!CT.entry('bld_' + S.bld)) out.push(F('error', 'signatures', `The building ${B.name} is not in the World Builder's catalogue.`, 'src/world/catalogue.js'));
+    // (open ground, the King's tiltyard since round 6, has no walls or roof to draw: its lists are laid out in the town)
+    if (!B.open && !BA.USES.includes(S.bld)) out.push(F('error', 'signatures', `The building ${B.name} has no look of its own (view/buildart.js USE).`, 'src/view/buildart.js'));
+    if (!B.open && !CT.entry('bld_' + S.bld)) out.push(F('error', 'signatures', `The building ${B.name} is not in the World Builder's catalogue.`, 'src/world/catalogue.js'));
     if (!LI.ACTIVITIES.some(a => a.at === S.bld)) out.push(F('error', 'signatures', `Nothing is ever done in ${B.name}.`, 'src/sim/life.js')); }
   for (const [k, Fe] of Object.entries(PL.FEASTS)){ if (!TI.tipOf('feast:' + k)) out.push(F('error', 'feasts', `The feast ${Fe.name} has no tip.`, 'src/view/placetips.js'));
     if (!LI.ACTIVITIES.some(a => a.feast === k)) out.push(F('error', 'feasts', `Nobody can take part in ${Fe.name}.`, 'src/sim/life.js')); }

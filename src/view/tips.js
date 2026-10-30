@@ -36,6 +36,7 @@ import { pageFor, pageById } from './handbook.js';
 import { PACK_TIPS } from '../sim/pack.js';
 import { TREASURY_TIPS } from '../sim/treasury.js';
 import { placeTips } from './placetips.js';
+import { DISTRICT_BLD, districtHow } from '../sim/districts.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 const pc = v => Math.round(v*100) + '%';
@@ -609,6 +610,9 @@ export function tipOf(s){
 }
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);      // the Treasury, part I (iq-m5-045): its items, the floor, its renown, and the ledger's line
+// the new districts' buildings (round 6, sim/districts.js): each city's own, with what it does and how it is had
+for (const [k, D] of Object.entries(DISTRICT_BLD)){ const t = {title: D.name.replace(/^the /, 'The '), what: D.what, forWhat: D.forWhat, how: districtHow(k), page: 'districts'}; addTips({['svc:' + k]: t, ['bld:' + k]: t}); }
+addTips({district: {title: 'A new district', what: 'A city\'s new quarter, round the market hall or craft hall the guild built there, with buildings found in no other city.', forWhat: 'Each of its buildings takes a little off one of the city\'s prices, a tenth at most in all. No renown, no levels.', how: 'Fund a market hall or a craft hall in Highmoor, Saltmere, Cinderhold or Hrimgard on the TREASURY\'s WORLD tab, or let the Steward by the Build Purse.', page: 'districts'}});
 /* a tip with its HOW and its handbook page filled in (a copy: the tables' own objects are never changed) */
 function withHow(key, t){ if (!t) return t; const how = t.how || howFor(key, t), page = t.page || pageFor(key);
   return how === t.how && page === t.page ? t : Object.assign({}, t, how ? {how} : {}, page && pageById(page) ? {page} : {}); }

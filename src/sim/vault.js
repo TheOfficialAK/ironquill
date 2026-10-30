@@ -16,6 +16,8 @@ import { resolveRaid } from './run.js';
 import { avgLv, rivalChat } from './rivals.js';
 import { addToStash, tidy } from './guild.js';
 import { hallCondition } from './hallgrid.js';
+import { WINGS, wingState } from './wings.js';
+import { memorialState } from './monuments.js';
 import { relicPower, stealRelic, RELICS } from './relics.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
@@ -147,6 +149,11 @@ export function raidDefenders(g, hour, away){
     return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits || [], mood: h.mood || 0, gear: clone(h.gear || {}), post, room};
   });
 }
+/* the Treasury's buildings in the Guild Quarter as the raid finds them (round 6, the user: "raids show the wings and
+   memorial"): each new wing and the founders' memorial raised or in scaffolding, so the raid is fought on the Quarter as
+   the hall view shows it (sim/hallgrid.js buildHall reads them); a raid begun before they existed replays without */
+export function hallTre(g){ const out = {wings: {}, memorial: memorialState(g)};
+  for (const id of Object.keys(WINGS)){ const st = wingState(g, id); if (st) out.wings[id] = st; } return out; }
 function startRaid(g, hr, away){
   const R = g.realm.raids, P = R.plan, q = P.cult ? cultParty(g) : g.realm.rivals.list.find(z => z.id === P.by);
   if (!q || !q.alive || q.heroes.length < 3){ R.plan = null; feed(g, `${The(P.name)} scouts are gone. No raid came.`); return; }
@@ -154,7 +161,7 @@ function startRaid(g, hr, away){
   R.plan = null;
   const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = Math.max(3, Math.min(6, q.heroes.length - r.int(0, 1)));
   const raiders = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
-  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), raiders,
+  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), raiders,
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   const run = resolveRaid(inputs);
   R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols};

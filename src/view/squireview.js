@@ -1,0 +1,34 @@
+/* Squires drawn following their masters (round 6, 31 Oct, the user: "squires drawn following their masters"; Treasury
+   II's squires, sim/squires.js). In the Guild Quarter and in every town a squire walks a step behind and a little to
+   the side of the hero it serves: a youth a head shorter than a grown hero, in the guild's navy tabard with the gold
+   quill, the master's kite shield on its arm and a spare lance or a bundle of the master's kit (tools/art/household.py
+   hs_squire, hs_squire_b). It keeps up when the master walks, waits at its shoulder when the master stops, and is gone
+   whenever the master is (inside a building, out of the town). Never in a raid or a fight: squires keep to the baggage.
+   Purely the view's: it reads who has a squire (h.squire) and where the master's walker is, and moves on its own each
+   frame; nothing here touches the guild or the sim. */
+import { hashSeed } from '../sim/rng.js';
+
+export const SQUIRE_LOOK = {scale: .84, lag: 1.1, side: .3, ease: 4.5};
+export const SQUIRE_SPRITES = ['hs_squire', 'hs_squire_b'];
+/* the squires of the masters shown (the walkers drawn this frame), placed and moved for this frame */
+export function squiresFor(map, shown, g, now){
+  const F = map._squires || (map._squires = new Map()), t = (now != null ? now : performance.now())/1000, dt = Math.min(.25, Math.max(0, t - (map._squireT == null ? t : map._squireT)));
+  map._squireT = t; const out = [], seen = new Set();
+  for (const w of shown){
+    if (!w || typeof w.id !== 'string' || !w.id.startsWith('h_') || w.outOfTown || w.downed) continue;
+    const h = g && g.heroes && g.heroes[w.name], s0 = h && h.squire; if (!s0) continue;
+    const id = 'sq_' + w.name; seen.add(id); let s = F.get(id);
+    if (!s){ s = {id, name: s0.name, squire: true, extra: true, small: true, big: SQUIRE_LOOK.scale, layers: [SQUIRE_SPRITES[hashSeed('squire', s0.name) % SQUIRE_SPRITES.length]],
+      x: w.x, y: w.y + .9, px: w.x, py: w.y + .9, facing: w.facing || 1, alive: true, downed: false, hp: 1, maxHp: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}, hx: 0, hy: 1}; F.set(id, s); }
+    // the way the master is heading while it walks (kept while it stands), the squire a step behind and to its side
+    const mx = w.x - (w.px != null ? w.px : w.x), my = w.y - (w.py != null ? w.py : w.y), L = Math.hypot(mx, my);
+    if (L > .002){ s.hx = mx/L; s.hy = my/L; }
+    const tx = w.x - s.hx*SQUIRE_LOOK.lag - s.hy*SQUIRE_LOOK.side, ty = w.y - s.hy*SQUIRE_LOOK.lag + s.hx*SQUIRE_LOOK.side;
+    s.px = s.x; s.py = s.y;
+    if (Math.hypot(tx - s.x, ty - s.y) > 4){ s.x = tx; s.y = ty; s.px = tx; s.py = ty; }      // (the master came out of a door or round a corner: the squire is with them)
+    else { const k = Math.min(1, dt*SQUIRE_LOOK.ease); s.x += (tx - s.x)*k; s.y += (ty - s.y)*k; }
+    const dx = s.x - s.px, dy = s.y - s.py;
+    if (Math.hypot(dx, dy) > .002){ s.anim.walk += Math.hypot(dx, dy)*1.6; s.facing = dx - dy >= 0 ? 1 : -1; } else s.facing = w.facing || s.facing;
+    out.push(s); }
+  for (const k of [...F.keys()]) if (!seen.has(k)) F.delete(k);
+  return out; }

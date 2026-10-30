@@ -8,6 +8,7 @@ import { shelf } from '../sim/curios.js';
 import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
 import { buildHall, LANES } from '../sim/hallgrid.js';
+import { squiresFor } from './squireview.js';
 import { decorOn, guildCols, liveryKey } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
 import { wingsKey } from '../sim/wings.js';
 import { memorialState } from '../sim/monuments.js';
@@ -562,6 +563,7 @@ export class HallMap {
   view(focus){
     const L = this.L, heroes = [...this.walkers.values()].filter(w => !this.inside(w)), d = L.d, co = new Set(((this.g && this.g.company) || {}).members || []);
     for (const w of heroes) w.nameTag = typeof w.id === 'string' && w.id.startsWith('h_') && co.has(w.name);      // the Company is named over its heads
+    heroes.push(...squiresFor(this, heroes, this.g));      // each hero's squire a step behind (round 6; view only)
     if (!this.cam){ const r = L.rooms.great; this.cam = [r.x + r.w/2, r.y + r.h - 3]; }
     if (focus && L.rooms[focus]){ const r = L.rooms[focus]; this.cam = [r.x + r.w/2, r.y + r.h/2]; }
     this.below = this.cam[0] >= d.raid.zoneX;

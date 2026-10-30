@@ -265,10 +265,10 @@ export async function layouts({quick} = {}){
   // town you walk into is the town you saw on the map): the map's old town (src/world/rules.js oldTownAt, as
   // view/realmmap.js finds it) stands on the bank the town's layout has (towns.js riverSide), the river past its ring
   try { const { TOWNS } = await imp('src/world/towns.js'), R = await imp('src/world/rules.js'), W = await imp('src/sim/world.js'), RL = await imp('src/sim/realm.js');
-    const rivers = R.realmRivers(W.RIVERS, R.coastLine(W.COAST), RL.MAP_H), segs = rivers.flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], R.riverHalf(rv.name, i, rv.pts.length)]));
+    const rivers = R.realmRivers(W.RIVERS, R.coastLine(W.COAST), RL.MAP_H), segs = rivers.flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], R.riverHalf(rv.name, i, rv.pts.length, rv.head)]));
     const sd = (x, y, q) => { const dx = q[2] - q[0], dy = q[3] - q[1], l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - q[0])*dx + (y - q[1])*dy)/l2)); return [Math.hypot(x - q[0] - t*dx, y - q[1] - t*dy), q[1] + t*dy]; };
     const wet = (x, y) => segs.some(q => sd(x, y, q)[0] < q[4] + 3) || W.LAKES.some(([lx, ly, rx, ry]) => ((x - lx)/rx)**2 + ((y - ly)/ry)**2 < 1);
-    for (const P of W.PLACES.filter(q => !q.dyn && TOWNS[q.id] && TOWNS[q.id].river)){ const T = TOWNS[P.id], [cx, cy] = RL.NODES[P.node], Rr = R.REALM_SCALE.city[P.kind], ring = P.kind === 'capital' ? Rr*.34 + 4 : (P.kind === 'capital' ? 22 : 15)*1.1 + 2;
+    for (const P of W.PLACES.filter(q => !q.dyn && q.kind === 'capital' && TOWNS[q.id] && TOWNS[q.id].river)){ const T = TOWNS[P.id], [cx, cy] = RL.NODES[P.node], Rr = R.REALM_SCALE.city[P.kind], ring = P.kind === 'capital' ? Rr*.34 + 4 : (P.kind === 'capital' ? 22 : 15)*1.1 + 2;
       const L = CM_CACHE(P.id) || (await imp('src/view/citymap.js')).buildCity(P.id), side = L.plan && L.plan.riverSide;
       if (side !== T.riverSide){ out.push(F('error', 'world', `${P.name}: the town has its river on the ${side === 's' ? 'south' : 'north'} of the old town but src/world/towns.js says ${T.riverSide || 'nothing'}.`, 'src/world/towns.js', 'Run node tools/townsummary.mjs.')); continue; }
       const at = R.oldTownAt(cx, cy, Rr, ring, (P.kind === 'capital' ? 22 : 15)*1.1, T.riverSide, segs, wet);
@@ -278,6 +278,49 @@ export async function layouts({quick} = {}){
       else if (best[0] - best[2] < ring*.7) out.push(F('error', 'world', `${P.name}: on the realm map the river runs through the old town's ring (${(best[0] - best[2]).toFixed(0)} from its middle).`, 'view/realmmap.js oldTownAt'));
       else out.push(F('info', 'world', `${P.name}: the river runs ${south ? 'south' : 'north'} of the old town on the realm map, as in the town (${best[0].toFixed(0)} from its middle).`, 'view/realmmap.js oldTownAt')); } }
   catch (e){ out.push(F('error', 'police', `The river-side check failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); }
+  // every lasting place and the rivers (round 6, 31 Oct: the user's two mismatches, Greywater's Grey and the Sallow at
+  // Cinderhold): a river the realm map runs through or past a place is in the town, and a town's river is on the map;
+  // laid on the map as the town has it (src/world/rules.js townOnMap), it runs on the same side of the town's middle,
+  // along its edge or through it, and the same way (across the town or down it); every street in the town that crosses
+  // it crosses on a bridge with a parapet each side
+  try { const { TOWNS } = await imp('src/world/towns.js'), R = await imp('src/world/rules.js'), W = await imp('src/sim/world.js'), RL = await imp('src/sim/realm.js'), CM = await imp('src/view/citymap.js');
+    const rivers = R.realmRivers(W.RIVERS, R.coastLine(W.COAST), RL.MAP_H), segs = rivers.flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], R.riverHalf(rv.name, i, rv.pts.length, rv.head), rv.name]));
+    const near = (x, y) => { let b = null; for (const q of segs){ const dx = q[2] - q[0], dy = q[3] - q[1], l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - q[0])*dx + (y - q[1])*dy)/l2)), px = q[0] + t*dx, py = q[1] + t*dy, d = Math.hypot(x - px, y - py);
+      if (!b || d < b.d) b = {d, px, py, w: q[4], dx, dy, name: q[5]}; } return b; };
+    const SIDE = {s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0]}, WORD = {s: 'south', n: 'north', e: 'east', w: 'west'};
+    for (const P of W.PLACES.filter(q => !q.dyn)){ const T = TOWNS[P.id] || {}, node = RL.NODES[P.node], Rr = R.townR(P, T), m = near(node[0], node[1]), onMap = m && m.d - m.w < Rr*.9, inTown = !!T.river || P.kind === 'stilt';
+      if (onMap && !inTown){ out.push(F('error', 'world', `${P.name}: the realm map runs ${m.name} ${m.d < Rr*.4 ? 'through' : 'past'} it, but the town has no river.`, 'src/sim/world.js RIVERS', 'Give the town its river (view/citymap.js TOWN_RIVER) or move the river on the map.')); continue; }
+      if (!onMap && inTown){ out.push(F('error', 'world', `${P.name}: the town has a river but the realm map runs none by it.`, 'src/sim/world.js RIVERS')); continue; }
+      if (!onMap) continue;
+      if (P.kind === 'stilt'){ out.push(F('info', 'world', `${P.name}: a town on stilts over the fen, ${m.name} through it on the map.`, 'view/citymap.js')); continue; }
+      const L = CM.buildCity(P.id), BR = L.bridges || [];
+      // every crossing a bridge: no street over the river without its parapets
+      for (const b of BR){ const sides = b.ax === 'y' ? [b.x - 1, b.x + b.w] : [b.y - 1, b.y + b.h]; let ok = 0;
+        for (const a of sides) for (let t = 0; t < b.n; t++){ const x = b.ax === 'y' ? a : b.x + t, y = b.ax === 'y' ? b.y + t : a; if (L.objs.some(o => o.type === 'bridgewall' && o.x === x && o.y === y)) ok++; }
+        if (ok < 2*b.n) out.push(F('error', 'world', `${P.name}: the bridge at ${b.x},${b.y} has ${ok} of its ${2*b.n} parapet pieces.`, 'view/citymap.js buildBridges'));
+        const want = b.rank >= 3 ? (CM.STREETW[P.kind] || CM.STREETW.town)[0] : b.rank === 2 ? (CM.STREETW[P.kind] || CM.STREETW.town)[1] : (CM.STREETW[P.kind] || CM.STREETW.town)[2], deck = b.ax === 'y' ? b.w : b.h;
+        if (deck < want) out.push(F('error', 'world', `${P.name}: a ${['', 'lane', 'side street', 'main street'][b.rank]}'s bridge is ${deck} cells across, narrower than its street (${want}).`, 'view/citymap.js buildBridges')); }
+      if (P.kind === 'capital') continue;      // (the capital's old town by its own check above)
+      const c = R.townOnMap(P, T, node); if (!c){ out.push(F('error', 'world', `${P.name}: the town's river has no main bridge in src/world/towns.js (riverAt), so the map cannot lay it on its river.`, 'src/world/towns.js', 'Run node tools/townsummary.mjs.')); continue; }
+      const q = near(c[0], c[1]), v = [(q.px - c[0])/(q.d || 1), (q.py - c[1])/(q.d || 1)], S0 = SIDE[T.riverSide] || [0, 1], dot = v[0]*S0[0] + v[1]*S0[1], run = Math.abs(q.dx) >= Math.abs(q.dy) ? 'x' : 'y';
+      if (T.riverEdge){
+        if (dot < .55) out.push(F('error', 'world', `${P.name}: on the realm map ${q.name} runs off the town's ${Object.keys(SIDE).find(k => SIDE[k][0]*v[0] + SIDE[k][1]*v[1] > .7) ? WORD[Object.keys(SIDE).find(k => SIDE[k][0]*v[0] + SIDE[k][1]*v[1] > .7)] : 'corner'}, in the town along its ${WORD[T.riverSide]} edge.`, 'src/sim/world.js RIVERS'));
+        else if (q.d - q.w < Rr*.6) out.push(F('error', 'world', `${P.name}: on the realm map ${q.name} runs through the town (${(q.d - q.w).toFixed(0)} from its middle), in the town along its edge.`, 'src/sim/world.js RIVERS'));
+        else if (run !== T.riverRun) out.push(F('warn', 'world', `${P.name}: on the realm map ${q.name} runs ${run === 'x' ? 'across' : 'down'} the town's ${WORD[T.riverSide]} side, in the town ${T.riverRun === 'x' ? 'across' : 'down'} it.`, 'src/sim/world.js RIVERS'));
+        else out.push(F('info', 'world', `${P.name}: ${q.name} runs along the town's ${WORD[T.riverSide]} edge on the realm map as in the town (${q.d.toFixed(0)} from its middle), under ${BR.length} bridge${BR.length === 1 ? '' : 's'}.`, 'view/realmmap.js townOnMap')); }
+      else {
+        if (q.d > Rr*.5) out.push(F('error', 'world', `${P.name}: in the town ${q.name} runs through it, on the realm map ${q.d.toFixed(0)} from its middle.`, 'src/sim/world.js RIVERS'));
+        else if (dot < .5) out.push(F('error', 'world', `${P.name}: in the town ${q.name} runs ${WORD[T.riverSide]} of the square, not so on the realm map.`, 'src/sim/world.js RIVERS'));
+        else if (run !== T.riverRun) out.push(F('error', 'world', `${P.name}: on the realm map ${q.name} runs ${run === 'x' ? 'across' : 'down'} the town, in the town ${T.riverRun === 'x' ? 'across' : 'down'} it.`, 'src/sim/world.js RIVERS'));
+        else out.push(F('info', 'world', `${P.name}: ${q.name} runs down through the town ${WORD[T.riverSide]} of its square on the realm map as in the town, under ${BR.length} bridges.`, 'view/realmmap.js townOnMap')); } }
+    // the guild's stone bridges on the realm's roads (Treasury II, W4, sim/roads.js) cross out in the country, never
+    // inside a town, where the town's own bridges carry its streets
+    const RD = await imp('src/sim/roads.js'); let nb = 0;
+    for (const st of RD.stretches().values()){ if (!st.river) continue; nb++;
+      for (const P of W.PLACES.filter(q => !q.dyn)){ const T = TOWNS[P.id] || {}, node = RL.NODES[P.node], c = R.townOnMap(P, T, node) || node, Rr = R.townR(P, T);
+        if (Math.hypot(st.river.x - c[0], st.river.y - c[1]) < Rr*.85) out.push(F('warn', 'world', `The road ${st.id} crosses ${st.river.name} inside ${P.name} on the realm map: the guild's bridge there would stand on the town's own.`, 'src/sim/roads.js stretches')); } }
+    out.push(F('info', 'world', `The realm's roads cross its rivers at ${nb} places, every one out in the country, clear of the towns' own bridges.`, 'src/sim/roads.js')); }
+  catch (e){ out.push(F('error', 'police', `The map-and-rivers check failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); }
   // the map matches the towns (iq-m5-034): the realm map draws each lasting place from src/world/towns.js, which must
   // still agree with the town's own layout; every district the world names has a place in the town
   try { const { TOWNS } = await imp('src/world/towns.js'), R = await imp('src/world/rules.js');
@@ -319,9 +362,11 @@ export async function hooks({quick} = {}){
   const out = [], CM = await imp('src/view/citymap.js'), WK = await imp('src/world/works.js'), C = await imp('src/world/catalogue.js'), R = await imp('src/world/rules.js'), PA = await imp('src/view/propart.js'), WD = await imp('src/sim/world.js');
   const seen = new Set();
   for (const P of WD.PLACES.filter(p => !p.dyn).slice(0, quick ? 3 : 99)){
-    const ws = Object.keys(WK.WORK_KINDS).map((k, i) => ({id: k + '1', kind: k, start: i, done: false}));
+    // (a new district's buildings are never funded on their own: they come with their city's market or craft hall)
+    const DI = (await imp('src/sim/districts.js')).DISTRICTS[P.id] || {}, mine = new Set(Object.values(DI).flat());
+    const ws = Object.keys(WK.WORK_KINDS).filter(k => !WK.WORK_KINDS[k].district).map((k, i) => ({id: k + '1', kind: k, start: i, done: false}));
     const A = CM.buildCity(P.id, ws), B = CM.buildCity(P.id, ws.map(w => Object.assign({}, w, {done: true})));
-    for (const k of Object.keys(WK.WORK_KINDS)){ const a = A.works.find(q => q.work.kind === k), b = B.works.find(q => q.work.kind === k);
+    for (const k of Object.keys(WK.WORK_KINDS).filter(q => !WK.WORK_KINDS[q].district || mine.has(q))){ const a = A.works.find(q => q.work.kind === k), b = B.works.find(q => q.work.kind === k);
       if (!a || !b){ if (!WK.WORK_KINDS[k].ground && !/monument|fountain/.test(k)) out.push(F('info', 'world', `${P.name}: no room for ${WK.WORK_KINDS[k].name.toLowerCase()} (the Treasury should not offer it there).`, 'src/world/works.js')); continue; }
       if (JSON.stringify(a.rect) !== JSON.stringify(b.rect)) out.push(F('error', 'world', `${P.name}: ${k} is built in one place and finished in another (${JSON.stringify(a.rect)} and ${JSON.stringify(b.rect)}).`, 'src/world/works.js planWorks'));
       if (a.site && !WK.WORK_KINDS[k].ground && (!a.spots || !a.spots.length)) out.push(F('warn', 'world', `${P.name}: the ${k} site has nowhere for its builders to stand.`, 'src/world/works.js'));
@@ -396,7 +441,7 @@ export async function scale(){
 export async function realmScale(){
   const out = [], R = await imp('src/world/rules.js'), W = await imp('src/sim/world.js'), RL = await imp('src/sim/realm.js'), T = R.REALM_SCALE, at = 'src/world/rules.js';
   const bad = (rule, text, where = at) => out.push(F('error', 'world', `Scale (${R.SCALE_RULES[rule]}): ${text}`, where));
-  const coastAt = R.coastLine(W.COAST), rivers = R.realmRivers(W.RIVERS, coastAt, RL.MAP_H), half = (rv, i) => R.riverHalf(rv.name, i, rv.pts.length);
+  const coastAt = R.coastLine(W.COAST), rivers = R.realmRivers(W.RIVERS, coastAt, RL.MAP_H), half = (rv, i) => R.riverHalf(rv.name, i, rv.pts.length, rv.head);
   let runs = 0, landings = 0, ferries = 0;
   for (const rv of rivers){ const marks = [];
     for (const id of rv.landings || []){ const nd = RL.NODES[id]; if (!nd) continue; let best = null;

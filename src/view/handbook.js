@@ -253,6 +253,12 @@ export const HANDBOOK = [
     'Each is settled by the heroes\' traits, stats and luck, and told in the feed.',
     'Nothing to finish: they keep the road and the towns alive.',
     'The WATCH chip on the realm card, the hall and the town; the realm feed.'),
+  P('districts', 'New districts',
+    'A city\'s new quarter, raised round the market hall or the craft hall the guild funds there: the hall and buildings found in no other city. Highmoor has the Merchant Companies\' Hall and a glassworks, Saltmere a ship chandler\'s and a ropewalk, Cinderhold an assay house and a bellfoundry, Hrimgard a mead hall and a tannery.',
+    'Fund the city\'s market hall or craft hall on the TREASURY\'s WORLD tab, in person while the Company is there or by a letter of credit. The offer names the district that comes with it.',
+    'By the Build Purse the Steward funds the halls when there is gold to spare. The town\'s builders raise the district\'s buildings with the hall, in scaffolding first; the old houses on their plots are bought and taken down.',
+    'Each district building takes a little off one of its city\'s prices (draughts, gems, hiring, the market or the armourer), a tenth at most in all. A city has one market district and one craft district at most; they give no renown and no levels.',
+    'The city itself (its new buildings are named over their roofs), the TREASURY\'s WORLD tab, and the prices at the city\'s services.'),
   P('world', 'A changing world',
     'Places come and go: merchants\' caravans with trading posts, war camps, travelling fairs, monster lairs, newly found ruins, and now and then a new village that stays.',
     'Send the Company before they go. Buy other guilds\' finds at a trading post.',
@@ -269,7 +275,7 @@ export const FEATURES = {'founded villages': 'tre-world', roads: 'tre-world', mo
   'forward camps': 'camps', pack: 'pack', curios: 'curios', signatures: 'feasts', feasts: 'feasts', 'the deep seam': 'feasts', 'the Long Hunt': 'feasts', "the King's Lists": 'feasts', legends: 'legends',
   'court day': 'feasts2', 'launch day': 'feasts2', 'the Anvil Trial': 'feasts2', 'the skald\'s saga': 'feasts2', 'the stilt races': 'feasts2', 'the Grey regatta': 'feasts2', 'named ships': 'feasts2', forgemarks: 'feasts2',
   'the barrow watch': 'villages', colts: 'villages', 'the wisps': 'villages', 'the charcoal clamp': 'villages', 'the flock': 'villages', 'the lifeboat': 'villages', 'village wakes': 'villages', 'the prize ring': 'villages',
-  'local names': 'names', 'friends in town': 'names',
+  'local names': 'names', 'friends in town': 'names', 'new districts': 'districts',
   journal: 'journal', quests: 'journal', houses: 'houses', cult: 'cult', treasury: 'treasury', 'town works': 'treasury', rebuilding: 'treasury', commissions: 'treasury', 'scar care': 'treasury', 'chapter houses': 'treasury', auction: 'treasury', 'the Games': 'treasury', 'crusade fund': 'treasury', rivals: 'rivals', requests: 'rivals', travel: 'travel', mounts: 'travel', 'map room': 'travel', events: 'events', 'changing world': 'world'};
 /* the page a tip leads to: by its key, then by its prefix */
 const KEY_PAGE = {treasury: 'treasury', treFloor: 'treasury', treRenown: 'treasury', 'tre:village': 'tre-world', 'tre:roads': 'tre-world', 'tre:monument': 'tre-world', 'tre:wish': 'tre-company', 'tre:trainer': 'tre-company', 'tre:squire': 'tre-company',
@@ -293,6 +299,7 @@ const KEY_PAGE = {treasury: 'treasury', treFloor: 'treasury', treRenown: 'treasu
   'sig:mb-barrow-watch': 'villages', 'sig:th-wild-colt': 'villages', 'sig:fw-wisp-night': 'villages', 'sig:ab-charcoal-clamp': 'villages', 'sig:cw-bringing-down': 'villages', 'sig:gh-lifeboat': 'villages', 'sig:vil-patron-wake': 'villages', 'sig:fair-prize-ring': 'villages',
   'feast:courtday': 'feasts2', 'feast:launch': 'feasts2', 'feast:anviltrial': 'feasts2', 'feast:stiltraces': 'feasts2', 'feast:regatta': 'feasts2', 'feast:wake': 'villages',
   'svc:courthall': 'feasts2', 'svc:shipwrights': 'feasts2', 'svc:anvilhall': 'feasts2', 'svc:sagahouse': 'feasts2', 'svc:stiltloft': 'feasts2', 'svc:boathouse': 'feasts2',
+  district: 'districts', 'svc:mcompanies': 'districts', 'svc:glassworks': 'districts', 'svc:chandlery': 'districts', 'svc:ropewalk': 'districts', 'svc:assayhouse': 'districts', 'svc:bellfoundry': 'districts', 'svc:meadhall': 'districts', 'svc:tannery': 'districts',
   'svc:watchhut': 'villages', 'svc:coltbarn': 'villages', 'svc:wisphouse': 'villages', 'svc:bothy': 'villages', 'svc:fold': 'villages', 'svc:lifeboathouse': 'villages', 'svc:churchhouse': 'villages', 'svc:prizebooth': 'villages'};
 const PREFIX_PAGE = {'tre:': 'treasury', 'out:treasury': 'treasury', 'temperament:': 'steward', 'purse:': 'steward', 'care:': 'steward', 'edict:': 'steward', 'steward:': 'steward', 'feasts:': 'feasts', 'supply:': 'contracts', 'mat:': 'forge',
   'in:': 'money', 'out:': 'money', 'use:': 'hall', 'helper:': 'household', 'rarity:': 'gear', 'kind:': 'gear', 'gem:': 'forge', 'relic:': 'relics', 'skill:': 'skills', 'skilltier:': 'skills',
