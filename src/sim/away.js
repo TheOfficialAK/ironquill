@@ -36,9 +36,9 @@ export function knowledge(party, know, kit){
 
 /* the odds of beating a floor's guardian, as the summary model and the Steward at the lair door read them */
 export const bossKit = name => KIT[name] || name;
-export function bossOdds(party, level, know, kit, floor, grade, last){
+export function bossOdds(party, level, know, kit, floor, grade, last, k){
   const G = GRADES[grade] || GRADES[8], S = strength(party, level), K = knowledge(party, know, kit), c = CAL.pass[kit + (last ? ':final' : ':lt')] || CAL.pass['warden:final'];
-  return sig(c.a + CAL.s*S + c.k*K*2 - .12*floor - .9*Math.max(0, floor - 2) + Math.log(1 / (G.bossF || 1))*1.5);   // deep floors wear a party down
+  return sig(c.a + CAL.s*S + c.k*K*2 - .12*floor - .9*Math.max(0, floor - 2) + Math.log(1 / ((G.bossF || 1)*(k || 1)))*1.5);   // deep floors wear a party down
 }
 /* the Steward's call at a Deathmark lair door: its read of the odds (a little off, it is a judgement) against the
    Charter's bar. Bold goes in on long odds, Careful wants better than even. */
@@ -74,7 +74,8 @@ export function resolveContract(gs, opts, seed, know){
     if (r() < .35){ stats.caches++; earn(XPW.cache); }
     // the guardian of the floor: a lieutenant, or the final boss
     met.push(kit);
-    const pWin = bossOdds(party, L, know, kit, floor, opts.grade, last)*Math.pow(.88, opts.remember || 0);      // a boss that saw them off before is ready for them
+    const BF = last && opts.bosses && opts.bosses.final && opts.bosses.final.kind === kind ? opts.bosses.final : null;      // the site's own master (sim/monsters.js), at its measured strength
+    const pWin = bossOdds(party, L, know, kit, floor, opts.grade, last, BF ? BF.k : 1)*Math.pow(.88, opts.remember || 0);      // a boss that saw them off before is ready for them
     // the lair door of a Deathmark battle: the Steward weighs the odds against the Charter's bar (round 3, 28 Oct)
     if (last && opts.deathmark){ const call = doorCall(pWin, opts.temperament, rng(hashSeed(seed, 'door')));
       if (call.back){ doorBack = true; learn(party, know, kit, .5); t += CAL.floorSpan*.2; break; } }
@@ -112,6 +113,7 @@ export function resolveContract(gs, opts, seed, know){
   // gems from Grade III, about one a floor in three
   if (opts.monsters && opts.grade >= 3){ const gr = rng(hashSeed(seed, 'gems')); result.gems = []; for (let f = 0; f < floorsDone; f++) if (gr() < .35) result.gems.push(rollGem(gr, opts.grade)); }
   if (opts.monsters) result.monsters = summaryMonsters(opts.monsters, won, seed, opts.monsters.champ, party.filter(h => h.downed || h.dead).map(h => h.name), slain);
+  { const BF = opts.bosses && opts.bosses.final; if (BF && BF.kind === opts.finalBoss) result.boss = {site: BF.site, slain: won}; }      // the Bestiary records the master
   return {seed, site: opts.site, name: opts.name, level: L, grade: opts.grade, t: result.time, heroes: party, items, result, guildStart: gs, summary: true, met};
 }
 /* a found item goes on whoever it suits best, as the party does in a real run; the rest is carried home */

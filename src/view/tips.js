@@ -17,7 +17,7 @@ import { SKILLS, RARE, skillOf, TIER_WORD, DEED_WORD } from '../sim/skills.js';
 import { GEMS, GEM_TIER, RECIPES, MASTERS } from '../sim/forge.js';
 import { SERVICES, PLACES, REGIONS, placeById } from '../sim/world.js';
 import { SERVICE_USE } from '../sim/services.js';
-import { FAMILIES, ROLES, ROLE_NAME, AFFIX, BEST_TIERS, BEST_DONE, BEST_CHAMPS, ELEMENT } from '../sim/monsters.js';
+import { FAMILIES, ROLES, ROLE_NAME, AFFIX, BEST_TIERS, BEST_DONE, BEST_CHAMPS, ELEMENT, bossSpec } from '../sim/monsters.js';
 import { TRAITS, SCARS } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, PERKS, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice } from '../sim/items.js';
@@ -85,6 +85,8 @@ export const TIPS = {
   bestiary: {title: 'The Bestiary', what: 'The guild\'s record of every kind of monster met and put down.', forWhat: `Kills raise a family's tier (+1% to +4% damage and armour against it). The top tier, every role and ${BEST_CHAMPS} champions complete it: +${pc(BEST_DONE)}, and +10% gold and loot.`},
   champion: {title: 'Champions', what: 'A stronger monster that leads a pack, about one contract in four from Grade II.', forWhat: 'One that downs a hero and gets away takes a name and comes back stronger. Champions slain count towards the Bestiary.'},
   named: {title: 'Named monsters', what: 'A champion that downed a hero and lived, now with a name of its own.', forWhat: 'It returns stronger each time, even after it is slain. Slaying one with the Company is a legendary deed.'},
+  masters: {title: 'Masters of the sites', what: 'Every dungeon site has its own master at the bottom: a great beast, a lord of the dead or a priest of the Cult, each with its own moves, servants and size.', forWhat: 'The first time one falls, the Bestiary writes it down and its head goes up in the hall. Each fights about as hard as its grade allows, so a party at its level wins about four times in five.',
+    how: 'Clear a site to meet its master; tap the boss in a fight to read its moves. The site\'s sheet on the realm map names it before you go.', page: 'contracts'},
   roles: {title: 'Roles', what: 'What a monster does in a fight: brute, skirmisher, archer, caster, healer or summoner.', forWhat: 'Beating every role of a family is part of completing its Bestiary chapter.'},
   // the Charter, the Steward and the books
   charter: {title: 'The Charter', what: 'The guild\'s standing orders: temperament, Purse, care, edicts, and who builds and hires.', forWhat: 'The Steward and the heroes follow it whenever you are not deciding yourself. Changes count from the next contract.'},
@@ -136,6 +138,18 @@ export const TIPS = {
   ball: {title: 'The Guild Ball', what: 'A noble house\'s ball in Greywater\'s square, with rival guilds as guests.', forWhat: 'Heroes at home go along; there is news, favour and gossip to be had.'},
   fair: {title: 'The Harvest Fair', what: 'A fair that fills Greywater\'s square, with other guilds about.', forWhat: 'Prizes, trade and stories for the heroes who go.'},
   rivals: {title: 'Rival guilds', what: 'Other guilds of the realm: builders, traders, glory hounds and raiders.', forWhat: 'They race the guild to sites, post on the wall, ask for favours, and some raid halls.'},
+  group: {title: 'Groups on the roads', what: 'Everyone travelling the realm map: other guilds\' parties, the guild\'s squads, couriers and helpers, the Company, merchants, pilgrims, patrols and ships.', forWhat: 'Tap one for a card saying who they are, how many, and where they are going.',
+    how: 'On the realm map, tap the group itself. A rival guild\'s card offers its page and an ambush.', page: 'rivals'},
+  ambush: {title: 'An ambush on the road', what: 'The Company lies in wait for the next party of a rival guild it meets on the road, within three days, and falls on them: a real fight against their heroes at their own level.', forWhat: 'Won: their purses and renown (none if they were friends), but they hold a grudge and raid the hall more, and other guilds and the house think less of you. Lost: the Company is robbed. Nobody dies.',
+    how: 'Tap a rival party on the realm map, or a guild on the GUILDS list, and choose LAY AN AMBUSH. It springs on the Company\'s next journey; CALL IT OFF before then if you change your mind.', page: 'rivals'},
+  rivalStanding: {title: 'Standing with a guild', what: 'How another guild feels about the Ironquill, from Nemesis through Rival, Neutral and Friendly to Ally.', forWhat: 'Nemeses raid the hall and block roads; friends share fires and maps, allies help with bosses and never raid.',
+    how: 'Every meeting moves it: help them in a dungeon or answer their requests and it warms; race them, turn them down or ambush them and it cools.', page: 'rivals'},
+  rivalry: {title: 'Between the guilds', what: 'What has passed between a guild and the Ironquill: meetings on the road, in dungeons and towns, requests, raids and ambushes.', forWhat: 'Each one moved how that guild feels about the Ironquill; a rivalry grows from these.',
+    how: 'Read it on a guild\'s page, from the GUILDS list or a party\'s card on the realm map.', page: 'rivals'},
+  deepestBoard: {title: 'The deepest clear', what: 'The guilds ranked by the hardest grade of dungeon each has cleared, then by how many clears.', forWhat: 'Shows who is furthest down the road to the Ashgate.', how: 'Clear a harder grade to climb it; the GUILDS list is on the realm card\'s rank.', page: 'rivals'},
+  fastestBoard: {title: 'The fastest clear', what: 'The guilds that have cleared their deepest grade, ranked by the hardest grade and then the quickest clear of it, in minutes underground.', forWhat: 'Bragging rights: a quick clear means a party that knows its work.', how: 'A strong, well-led party clears faster; summary contracts while you are away do not count.', page: 'rivals'},
+  travellers: {title: 'Travellers', what: 'The folk of the realm on the roads: merchants, carters, drovers, pilgrims, patrols and coaches.', forWhat: 'They make the roads live; the Company meets them in road events.', how: 'Tap a group on the realm map to see who they are and where they are bound; the guild cannot hire or attack them.', page: 'travel'},
+  ships: {title: 'Ships', what: 'Cogs and carracks trading along the coast.', forWhat: 'The Company can take passage between the ports: faster than the coast road, for a fare.', how: 'The Company takes ship on its own when it is the quickest way the purse allows; send it to a port town across the water.', page: 'travel'},
   wall: {title: 'The wall', what: 'Notes other guilds pin up for all to read.', forWhat: 'Boasts, warnings and news of the realm\'s guilds.'},
   request: {title: 'A request', what: 'Another guild asks the guild for a favour, like lending a hero.', forWhat: 'Accept or decline before the timer runs out, or the Charter answers for you.'},
   // the journey and the Company
@@ -357,7 +371,7 @@ const TERRAIN = {farm: 'farmland', wood: 'the woods', marsh: 'the fen', hills: '
 /* a dungeon site: its grade, its ground and what waits there */
 export function siteTip(id){ const S = siteById(id); if (!S) return null; const Gr = GRADES[S.grade] || GRADES[1];
   return {title: S.name, what: `A Grade ${ROMAN[S.grade]} site${TERRAIN[S.terrain] ? ' in ' + TERRAIN[S.terrain] : ''}, ${Gr.floors} floor${Gr.floors > 1 ? 's' : ''} deep. ${S.blurb ? dot(S.blurb) : ''}`.trim(),
-    forWhat: `Clear it for gold, renown and loot: ${BOSS[Gr.final] || 'its boss'} waits at the bottom${Gr.deathmark ? ', in a Deathmark battle' : ''}.`,
+    forWhat: `Clear it for gold, renown and loot: ${(b => b ? b.name : BOSS[Gr.final] || 'its boss')(bossSpec(S))} waits at the bottom${Gr.deathmark ? ', in a Deathmark battle' : ''}.`,
     how: `Needs rank ${Gr.rank}${Gr.map ? ` and the Map Room at tier ${Gr.map}` : ''}. Tap it on the realm map and pick GO HERE NEXT, or let the Steward choose it.`, page: 'contracts'}; }
 for (const S of SITES) TIPS['site:' + S.id] = siteTip(S.id);
 TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, and how: on foot, by coach, riverboat or ship.', forWhat: 'The Company travels by day and camps at night; rain, fen and mountains slow it. Mounts make every road faster.'};

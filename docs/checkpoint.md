@@ -12,6 +12,8 @@ The single list to resume from. `CLAUDE.md` holds the standing rules and the cod
 
 5. **More to do in every place, the second batch done (iq-m5-047, 31 Oct):** one more for every lasting place (court day, a ship's launch, the Anvil Trial, the skald's saga, the stilt races, the Grey regatta, the barrow watch, the wild colt, the wisps, the charcoal clamp, bringing down the flock, the lifeboat), the village wake, the fair's prize ring, local names and friends in every town; each with its own building and set piece. Details, balance and 15 open choices (conservative calls made) in `docs/m5-living.md`.
 
+7. **iq-m5-054 built (31 Oct, branch `work-content54`): the user's 27 points, content (24, 20, 21, 18, 11):** the sites' own masters, road events worth watching and people apart, transient dungeons, the other guilds fleshed out, tap any group on the realm map and ambush a rival's party. Details in `docs/m5-living.md`. Open choices for the user: the masters keep the three tuned frames (new mechanics would need tuning); Grade IV and up all wardens; the Bone Warden kept at the Crypt, Oswin's Tomb and the Ashgate; lieutenants no signature; ambushes only the player's (never the Steward's), three days, the next party met; a toll fight only under a Bold Charter; transient dungeons seven at most, two a region; the poachers by the Charter's temperament.
+
 ## Next, in the agreed order
 6. **The rest of the place ideas** (`docs/m5-places-ideas.json`, after the second batch) plus many more special buildings and things heroes can do in town (adult places tasteful and off-screen); proposals to the user for sign-off before building.
 

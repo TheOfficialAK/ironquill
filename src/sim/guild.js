@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { touchRival } from './rivals.js';
 import { arcAfterContract } from './arcs.js';
 import { syncDyn } from './changes.js';
 import { lifeAfterContract } from './life.js';
@@ -17,7 +18,7 @@ import { fixTown, urgentBonus } from './town.js';
 import { fixVault, addTrophy, lockSlots, lockedCount } from './vault.js';
 import { HALL_GROWTH } from './hallgrid.js';
 import { rankIndex } from './realm.js';
-import { fixMonsters, bestiaryBonus, settleMonsters } from './monsters.js';
+import { fixMonsters, bestiaryBonus, settleMonsters, bossSpec, recordBoss } from './monsters.js';
 import { fixForge, addGems, smiths } from './forge.js';
 import { fixHouses, addRep, houseOf, patronBonus } from './houses.js';
 import { fixCult, cultAfterContract } from './cult.js';
@@ -159,13 +160,18 @@ function settleSite(g, run){
   st.visits++; st.last = dayNo(g);
   if (run.ropts && run.ropts.ent != null){ const es = entState(g, s, run.ropts.ent); es.last = dayNo(g); if (R.won){ es.clears++; es.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; es.by = null; } }
   if (first) addTrophy(g, s);
+  // the site's own master (iq-m5-054): the Bestiary records it the first time it falls, and counts each time after
+  const BS = R.boss && R.boss.slain && R.boss.site === s.id ? bossSpec(s) : null, bRec = BS ? recordBoss(g, BS, dayNo(g)) : null;
+  if (bRec && bRec.kills === 1) RL.feed.push({day: dayNo(g), text: `The Bestiary records a new master: ${BS.name}, ${({undead: 'one of the undead', cultist: 'of the Ashen Cult', beast: 'a great beast'})[BS.fam]}, the lord of ${s.name}.`, good: true});
+  if (R.won && !R.summary && R.time > 0 && !run.squadName){ const mn = Math.round(R.time/60*10)/10; if (st.fast == null || mn < st.fast) st.fast = mn; }      // the guild's fastest clear here, played out (the leaderboards, sim/rivals.js boards)
   if (R.won){ st.clears++; st.grown = 0; st.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; }
   // a Deathmark call: turned back at the lair door, or fell back out of the arena (the boss heals, and remembers them)
   if (R.won) st.remember = 0;
   else if (R.fellBack){ st.remember = Math.min(3, (st.remember || 0) + 1); RL.feed.push({day: dayNo(g), text: `The party fell back out of the lair at ${s.name}, leaving part of the haul behind. ${run.bossName ? The(run.bossName) : 'Its master'} will be ready for them next time.`, bad: true}); }
   else if (R.doorBack) RL.feed.push({day: dayNo(g), text: `At the lair door in ${s.name} the Steward judged the odds too long and turned the party back. They watched it from the door, and know it a little better.`});
   // a rival met inside: they remember how it went
-  if (run.rival && RL.rivals){ const q = RL.rivals.list.find(z => z.id === run.rival.id); if (q){ const d = run.rival.kind === 'help' ? (R.won ? 10 : 4) : run.rival.kind === 'race' ? -8 : R.won ? 25 : 0; q.stand = Math.max(-100, Math.min(100, q.stand + d));
+  if (run.rival && RL.rivals){ const q = RL.rivals.list.find(z => z.id === run.rival.id); if (q){ const d = run.rival.kind === 'help' ? (R.won ? 10 : 4) : run.rival.kind === 'race' ? -8 : R.won ? 25 : 0;
+    touchRival(g, q, d, 'dungeon', run.rival.kind === 'help' ? `Fought a boss alongside the Ironquill in ${s.name}.` : run.rival.kind === 'race' ? `Raced the Ironquill through ${s.name}.` : R.won ? `Were brought out of ${s.name} by the Ironquill.` : `Were trapped in ${s.name}; the Ironquill could not reach them.`);
     if (run.rival.kind === 'rescue' && R.won){ RL.renown += 2*s.grade; RL.feed.push({day: dayNo(g), text: `The guild brought a trapped ${q.name} party out of ${s.name}. They won't forget it.`, good: true}); }
     else RL.feed.push({day: dayNo(g), text: run.rival.kind === 'help' ? `Fought alongside ${q.name} in ${s.name}.` : `Raced ${q.name} through ${s.name}.`}); } }
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
@@ -225,7 +231,7 @@ export function rescue(g, run){
   let by, text, fee = 0, left = 0, hours = 0;
   if (run.rival && run.rival.name){ by = 'rival'; fee = Math.round(R.gold*.4); hours = 1;
     text = `Every one of the Company fell in ${where}. Heroes of ${run.rival.name}, working the same halls, found ${who} where they lay and carried them out, keeping ${fee} gold of the haul for their trouble.`;
-    const q = ((g.realm.rivals || {}).list || []).find(z => z.name === run.rival.name); if (q) q.stand = Math.min(100, (q.stand || 0) + 5); }
+    const q = ((g.realm.rivals || {}).list || []).find(z => z.name === run.rival.name); if (q) touchRival(g, q, 5, 'dungeon', 'Carried the fallen Company out of a dungeon, for a share of the haul.'); }
   else if (squad){ by = 'squad'; hours = 2; text = `Every one of the Company fell in ${where}. ${squad.name}, out on the same contract, went in after them and brought ${who} out on their shoulders.`; }
   else { by = 'bearers'; const P = site ? PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair').map(p => { const [x, y] = placePt(p.id); return [p, Math.hypot(x - site.x, y - site.y)]; }).sort((a, b) => a[1] - b[1])[0] : null, town = P ? P[0].name : 'the nearest village';
     fee = Math.round(Math.max(R.gold*.3, 12*(1 + grade)*grade)); hours = 4 + Math.round(r()*4);

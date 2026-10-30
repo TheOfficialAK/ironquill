@@ -18,7 +18,7 @@ import { stayHours, placeById, PLACES } from './world.js';
 import { questSites } from './life.js';
 import { legAt, modeName, withNights } from './travel.js';
 const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
-import { directorRoster, championSpec } from './monsters.js';
+import { directorRoster, championSpec, siteBosses } from './monsters.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
 import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac } from './company.js';
@@ -44,8 +44,9 @@ export function contractOpts(g, site, entK){
   const lts = Array.from({length: G.floors}, (_, i) => i % 2 ? (first === 'gravecaller' ? 'sentinel' : 'gravecaller') : first);
   // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
   const T = g.realm.trip, seed = T && T.site === site.id && T.seed != null ? T.seed : visitSeed(g, site, E.k), ros = directorRoster(g, site, seed);
-  return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
-    monsters: {list: ros.list, champ: championSpec(g, ros)}, weather: visitWeather(g, site, seed),
+  const bosses = siteBosses(site, G.floors > 1 ? lts.slice(0, G.floors - 1) : []);      // the site's own master and lieutenants (iq-m5-054)
+  return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: G.floors, finalBoss: bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
+    monsters: {list: ros.list, champ: championSpec(g, ros)}, weather: visitWeather(g, site, seed), bosses,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0)};      // a boss that saw the party off before is ready for it
 }
 /* what the weather is like underground this visit: the sky's weather felt below, by the site's terrain; seeded by the

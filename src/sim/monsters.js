@@ -212,3 +212,94 @@ export function summaryMonsters(ros, won, seed, champ, hurt, total){
     out.champion = {named: champ.named || null, name: champName(champ), spec: champ, slain: killed, downed: !killed && hurt && hurt.length && r() < .6 ? [hurt[0]] : []}; }
   return out;
 }
+
+/* ---------------------------------------------------------------- the bosses (iq-m5-054, the user's point 24: "the bosses
+   in the first dungeons are all gravecallers")
+   The monster builder makes each site's master too: its family (the site's own, else what its ground breeds), a body
+   from that family's great forms, drawn at its own size (a cave bear, a brood mother, a lich, a cult hierophant), an
+   element, a name and title, its own moves and its own servants. It fights on one of the three tuned boss frames (the
+   caller that raises servants and casts, the bulwark that charges and braces, the warden that slams, cages and shells
+   itself), so the per-grade balance holds (GRADES[].bossF: an at-level party that knows it wins about four in five);
+   a frame off its usual grade carries a measured strength factor (FRAME_K). A signature (swift, enduring, savage, brood)
+   reshapes it a little without making it stronger. A boss is never a regular monster scaled up: it has a kit.
+   The hand-made master stays where the story needs it (the Crypt of Ash, Oswin's Tomb, the Ashgate Approach: the Bone
+   Warden); lieutenants are built the same way on their own frames. Seeded by the site, so a site's master is the same
+   every visit and the Bestiary can record it. */
+export const BOSS_KEEP = new Set(['ash', 'oswin', 'ashgate']);
+const FRAME_KIND = {caller: 'gravecaller', bulwark: 'sentinel', warden: 'boss'};
+export const KIND_FRAME = {gravecaller: 'caller', sentinel: 'bulwark', boss: 'warden'};
+/* the great forms, by family: the look, the sprite layers, its size, the frames it suits */
+const GREAT = {
+  undead: [{look: 'skel', head: 1, weapon: 'mw_staff', size: 1.75, frames: ['caller', 'warden']}, {look: 'skel', head: 2, weapon: 'mw_maul', size: 1.8, frames: ['bulwark', 'warden']},
+    {look: 'ghoul', head: 0, weapon: 'mw_maul', size: 1.85, frames: ['bulwark', 'warden']}],
+  cultist: [{look: 'red', head: 1, weapon: 'mw_tome', size: 1.65, frames: ['caller', 'warden']}, {look: 'black', head: 1, weapon: 'mw_maul', size: 1.7, frames: ['bulwark', 'warden']},
+    {look: 'red', head: 0, weapon: 'mw_staff', size: 1.65, frames: ['caller', 'warden']}],
+  beast: [{look: 'bear', size: 1.9, frames: ['bulwark', 'warden']}, {look: 'boar', size: 1.85, frames: ['bulwark', 'warden']}, {look: 'wolf', size: 1.75, frames: ['bulwark', 'warden']},
+    {look: 'centipede', size: 1.95, frames: ['caller', 'warden']}, {look: 'beetle', size: 1.85, frames: ['caller', 'warden']}]};
+const TITLES = {skel: ['the Barrow-King', 'the Hollow Priest', 'the Bone Lord', 'the Lantern Lich', 'the Pale Abbot', 'the Crowned Dead', 'the Grave-Bishop', 'the Last Sexton', 'the Candle-Eater'],
+  ghoul: ['the Glutton', 'the Charnel Brute', 'the Stitched One', 'the Corpse-Hulk', 'the Gravemaw', 'the Bloated Abbot'],
+  red: ['the Ember Prophet', 'the Ash Hierophant', 'the Red Invoker', 'the Smoke-Speaker', 'the Cinder Saint', 'the Pyre-Mother'], black: ['the Ashen Executioner', 'the Masked Inquisitor', 'the Cinder Headsman', 'the Black Penitent'],
+  bear: ['the Cave Mother', 'the Bonecrusher', 'the Hollow Bear', 'the Old Bear of the Barrows'], boar: ['the Tusked King', 'the Gore-Tusk', 'the Barrow Boar', 'the Bristleback'], wolf: ['the Pack Father', 'the Moon-Eater', 'the Grey Hunger', 'the Howler in the Dark'],
+  centipede: ['the Brood Mother', 'the Thousand-Legs', 'the Pit Wyrm', 'the Coiled Queen'], beetle: ['the Carrion Queen', 'the Shell-Mother', 'the Plague Queen', 'the Dung-King']};
+const BYFAM = (f, o) => o[f] || o.undead, BYEL = (e, o) => o[e] || o.physical;
+const CRAWLS = new Set(['centipede', 'beetle']);
+/* what each of its moves is called, by the move keys of its frame (sim/away.js MOVES, run.js bossAct; FRAME_MOVES is the
+   order the boss sheet lists them in) */
+export const FRAME_MOVES = {caller: ['adds', 'bolt', 'feast', 'hands'], bulwark: ['sweep', 'charge', 'brand', 'bulwark', 'stomp'], warden: ['slam', 'prison', 'ward', 'rot', 'shell']};
+function moveNames(frame, fam, look, el){
+  if (frame === 'caller') return {adds: BYFAM(fam, {undead: 'Call the Dead', cultist: 'Call the Faithful', beast: 'Call the Brood'}),
+    bolt: BYEL(el, {physical: fam === 'beast' ? 'Bone Spit' : fam === 'cultist' ? 'Dark Word' : 'Death Bolt', shadow: 'Shadow Bolt', frost: 'Frost Lance', fire: 'Hellfire', poison: 'Bile Spit'}),
+    feast: BYFAM(fam, {undead: 'Feast', cultist: 'Blood Offering', beast: 'Devour the Young'}), hands: BYFAM(fam, {undead: 'Grasping Dead', cultist: 'Ash Sigils', beast: 'Burrowing Young'})};
+  if (frame === 'bulwark') return {sweep: ({bear: 'Paw Sweep', boar: 'Tusk Sweep', wolf: 'Tail Lash', ghoul: 'Cleaver Sweep'})[look] || (fam === 'cultist' ? 'Ash Sweep' : 'Bone Sweep'),
+    charge: ({bear: 'Maul Rush', boar: 'Gore Charge', wolf: 'Pounce', ghoul: 'Lurching Charge'})[look] || (fam === 'cultist' ? 'Ash Charge' : 'Bone Charge'),
+    brand: BYEL(el, {physical: "Hunter's Mark", fire: 'Ember Brand', frost: 'Frost Mark', poison: 'Venom Mark', shadow: 'Shadow Mark'}),
+    bulwark: ({bear: 'Hackles Up', boar: 'Bristling Hide', wolf: 'Snarl and Brace', ghoul: 'Bone Spurs'})[look] || 'Bulwark',
+    stomp: BYEL(el, {physical: 'Quake', fire: 'Ember Stomp', frost: 'Frost Stomp', poison: 'Spore Stomp', shadow: 'Dark Quake'})};
+  return {slam: ({bear: 'Earthshaker', boar: 'Gore Quake', wolf: 'Howling Leap', centipede: 'Coil Crush', beetle: 'Shell Crash', ghoul: 'Gut Slam', black: "Headsman's Blow", red: 'Pillar of Ash'})[look] || 'Grave Slam',
+    prison: fam === 'beast' ? (CRAWLS.has(look) ? 'Web Cocoon' : 'Pinned Down') : fam === 'cultist' ? 'Ash Shackles' : 'Bone Prison',
+    ward: BYFAM(fam, {undead: 'Ashen Ward', cultist: 'Rite of Ash', beast: 'Hardened Hide'}),
+    rot: BYEL(el, {physical: BYFAM(fam, {undead: 'Grave Rot', cultist: 'Ash Rot', beast: 'Festering Bite'}), fire: 'Smoulder', frost: 'Frostbite', poison: 'Venom', shadow: 'Shadow Rot'}),
+    shell: BYFAM(fam, {undead: 'Bone shell', cultist: 'Circle of Ash', beast: 'Den Guard'})};
+}
+/* its servants: monsters of its own family, built for the slot the hand-made boss's skeletons filled */
+const ADD_ROLE = {front: ['brute', 'skirmisher'], ranged: ['archer', 'caster'], elite: ['brute', 'skirmisher']};
+export function bossAdd(spec, slot, r){ const fam = spec.fam, roles = ADD_ROLE[slot].filter(q => ROLEBODY[fam][q] && ROLEBODY[fam][q].length), role = r.pick(roles.length ? roles : ['brute']);
+  return {fam, look: r.pick(ROLEBODY[fam][role]), role, el: spec.el, head: r.int(0, 2)}; }
+/* signatures: a little reshaping, never a stronger boss (cd: its moves come round faster; mech: the share of health its
+   moves take; hp, dmg: its health and plain blows; adds: one more servant each call, each a fifth weaker) */
+export const SIGS = {swift: {name: 'Swift', cd: 1.08, mech: .9, line: 'Its moves come round faster, and land a little lighter.'},
+  enduring: {name: 'Enduring', hp: 1.1, dmg: .9, line: 'It takes longer to bring down, and hits a little lighter.'},
+  savage: {name: 'Savage', hp: .94, mech: 1.05, line: 'Its moves bite harder, but it falls sooner.'},
+  brood: {name: 'Brood', adds: 1, addHp: .8, line: 'It raises one more servant each time, each a little weaker.'}};
+/* a frame off its usual grade fights at a measured strength (tools/gradetest.mjs with MON=1); 1 everywhere else */
+export const FRAME_K = {'caller:2': 1.06, 'bulwark:1': 1, 'bulwark:3': 1};
+const usualFrame = grade => grade <= 1 ? 'caller' : grade === 2 ? 'bulwark' : 'warden';
+const LOOK_LAYERS = {bear: ['mq_beast_bear']};
+/* a site's boss (lt: a floor's lieutenant, on the frame it would have had, 'gravecaller' or 'sentinel'; floor: which);
+   null where the hand-made master is kept */
+export function bossSpec(site, lt, floor){
+  if (!site || (!lt && BOSS_KEEP.has(site.id))) return null;
+  const r = rng(hashSeed('boss', site.id, lt ? 'lt' + (floor || 0) : 'final'));
+  const fam = site.family && FAMILIES[site.family] ? site.family : r.weighted(({farm: [['undead', 3], ['beast', 2], ['cultist', 1]], wood: [['beast', 3], ['undead', 2], ['cultist', 1]], marsh: [['undead', 3], ['beast', 2], ['cultist', 1]],
+    hills: [['undead', 3], ['beast', 2], ['cultist', 1]], ash: [['cultist', 3], ['undead', 2], ['beast', 1]], peaks: [['undead', 2], ['beast', 2], ['cultist', 1]]})[site.terrain] || [['undead', 1]]);
+  const want = lt ? KIND_FRAME[lt] : null, grade = Math.max(1, Math.min(8, site.grade || 1));
+  // the frame: a lieutenant keeps its own; a master takes its grade's usual frame, or (Grades I and II) the one its body suits
+  let forms = GREAT[fam].filter(b => !want || b.frames.includes(want)); if (!forms.length) forms = GREAT[fam];
+  const body = r.pick(forms), u = usualFrame(grade);
+  // (Grade III: a brute may stand on the bulwark frame, measured even with the warden there; the caller is not, it is far
+  // harder under the Deathmark, so it never takes a Grade III master; from Grade IV the warden alone)
+  const frame = want || (grade >= 4 ? 'warden' : grade === 3 ? (body.frames.includes('bulwark') && r() < .5 ? 'bulwark' : 'warden') : body.frames.includes(u) ? u : body.frames.find(f => f !== 'warden') || u);
+  const el = r.weighted(FAMILIES[fam].elements), sig0 = r.pick(Object.keys(SIGS).filter(s => s !== 'brood' || frame === 'warden')), sig = lt ? null : sig0;      // (a lieutenant is lesser kin: no signature; measured, one made a Grade III dungeon far harder)      // (a caller's brood would feed it more often)
+  const s1 = r.pick(SYL1), s2 = r.pick(SYL2.filter(q => !s1.toLowerCase().endsWith(q.slice(0, 2)) && q !== s1.toLowerCase())), given = s1 + s2, title = r.pick(TITLES[body.look]), moves = moveNames(frame, fam, body.look, el), b0 = B[body.look];
+  const layers = LOOK_LAYERS[body.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + b0.heads[(body.head || 0) % b0.heads.length], body.weapon]);
+  return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round(body.size*(lt ? .82 : 1)*100)/100, el,
+    tint: el === 'physical' ? null : ELEMENT[el].tint, glow: ELEMENT[el].glow || null, given, title, name: `${given} ${title}`, moves, sig, k: lt ? 1 : (FRAME_K[frame + ':' + grade] || 1)};
+}
+/* a contract's bosses: the master and each floor's lieutenant (null for a hand-made one) */
+export function siteBosses(site, lts){ return {final: bossSpec(site), lts: (lts || []).map((k, i) => bossSpec(site, k, i))}; }
+/* the master's name as the map, the site sheet and the trophies say it ("the Bone Warden" where it is kept) */
+export const HANDMADE = {gravecaller: 'the Gravecaller', sentinel: 'the Ashen Sentinel', boss: 'the Bone Warden'};
+export function bossNameOf(site, finalKind){ const b = bossSpec(site); return b ? b.name : HANDMADE[finalKind] || 'its master'; }
+/* the Bestiary's record of the masters the guild has put down: by site, its name, family and how many times */
+export function recordBoss(g, spec, day){ if (!spec) return null; fixMonsters(g); const BZ = g.bestiary, M0 = BZ.bosses || (BZ.bosses = {});
+  const e = M0[spec.site] || (M0[spec.site] = {name: spec.name, fam: spec.fam, look: spec.look, frame: spec.frame, first: day, kills: 0}); e.kills++; e.last = day; e.name = spec.name; return e; }

@@ -1,0 +1,118 @@
+/* The groups on the realm map and the other guilds, as sheets (iq-m5-054, the user's points 11 and 18):
+   - groupSheet: tap any group on the roads (a rival guild's party, one of the guild's squads, its couriers and helpers,
+     the Company itself, travellers, a named ship) for a card with who they are, how many, and where they are going. A
+     rival party's card says what it would mean to fall on them, and offers LAY AN AMBUSH (sim/rivals.js layAmbush:
+     played as a road scene on the Company's next journey; raiding their hall waits for M6);
+   - rivalSheet: a guild's page: its banner, leader, play style and home; its rank, renown, heroes, deepest grade and
+     fastest clear; where its party is now; its deeds; what has passed between it and the guild, and where that leaves
+     its standing; the same ambush button.
+   Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
+import { nine } from '../gfx/draw.js';
+import { text as T, textWidth, wrap } from '../gfx/font.js';
+import { avgLv, standWord, STYLE_WORD, STAND_WORD_LINE, rivalNow, ambushWhyNot, ambushFor, layAmbush, callOffAmbush, AMBUSH } from '../sim/rivals.js';
+import { squadLine } from '../sim/squads.js';
+import { courierLine } from '../sim/couriers.js';
+import { errandsOut, whereWord, ROLES as HROLES } from '../sim/household.js';
+import { holders, RELICS } from '../sim/relics.js';
+import { PLACES } from '../sim/world.js';
+import { NODES, siteById, roman, rankIndex } from '../sim/realm.js';
+import { placeName } from '../sim/company.js';
+import { The } from '../sim/words.js';
+
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
+const CLS_WORD = {knight: 'knight', ranger: 'ranger', mage: 'mage', cleric: 'cleric'};
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h);
+  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b || a + 's'}`;
+const listOf = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
+/* the heroes of a guild in words: "6 heroes, about level 23: 2 knights, 2 rangers, a mage and a cleric" */
+function heroesLine(q){ const n = {}; for (const h of q.heroes) n[h.cls] = (n[h.cls] || 0) + 1;
+  return `${plural(q.heroes.length, 'hero', 'heroes')}, about level ${Math.round(avgLv(q))}: ${listOf(Object.entries(n).map(([c, k]) => k === 1 ? `a ${CLS_WORD[c]}` : `${k} ${CLS_WORD[c]}s`))}.`; }
+/* the nearest place to a point on the map, for "on the road towards Highmoor" */
+function nearestPlace(pt){ if (!pt) return null; let best = null, bd = Infinity; for (const p of PLACES){ const [px, py] = p.x != null ? [p.x, p.y] : NODES[p.node] || [0, 0], d = Math.hypot(px - pt[0], py - pt[1]); if (d < bd){ bd = d; best = p; } } return best; }
+const TRAVEL = {coach: ['A COACH', 'A coach on its line between the towns, with passengers and the post.'], cart: ['A CARTER', 'A carter\'s wagon with goods for the markets.'],
+  rider: ['A RIDER', 'A rider carrying letters and news between the towns.'], mules: ['A MULE TRAIN', 'A drover leading a string of pack mules.'], drover: ['A DROVER', 'A drover and his beast, on the way to market.'],
+  merchant: ['MERCHANTS', 'Travelling merchants and their goods.'], pilgrims: ['PILGRIMS', 'Pilgrims walking to a shrine, singing as they go.'], patrol: ['A PATROL', 'Spearmen of the realm keeping the king\'s road.'],
+  cult: ['CULTISTS', 'Cultists of the Ashen Cult on the road with their torches. The guild meets them in road events, never here.']};
+/* what an ambush means, in plain words (the card's own explanation, so nothing is a surprise) */
+export const AMBUSH_WHAT = `The Company lies in wait for the next party of theirs it meets on the road (within ${AMBUSH.days} days) and falls on them: a real fight against their heroes at their own level. Won: their purses, and renown unless they were friends. But they will hate the guild and hold a grudge (their raids on the hall come more often), the other guilds think a little less of the guild, and the house whose roads these are frowns on a feud. Lost: the Company is beaten and robbed, and they crow about it. Nobody dies. Raiding a guild's hall waits for later.`;
+
+/* the ambush part of a card: the explanation, then LAY AN AMBUSH (or why not, or CALL IT OFF) */
+function ambushBlocks(h, g, x, w, q, B){
+  const G = h.guild, A = ambushFor(G), mine = A && A.id === q.id, why = mine ? null : ambushWhyNot(G, q);
+  B.push({h: 12, draw: by => h.tipT(g, 'STRIKE AT THEM', x + 10, by + 2, FAINT, 'left', 'ambush')});
+  B.push(h.tb(g, mine ? `An ambush is laid: the Company falls on the next party of ${q.name} it meets on the road, until day ${A.until}.` : AMBUSH_WHAT, x + 10, w - 20, mine ? GOLD : DIM, 4, 'ambush'));
+  if (A && !mine) B.push(h.tb(g, `An ambush is already laid for ${A.name}; laying this one calls that off.`, x + 10, w - 20, FAINT, 4));
+  if (why && !mine){ B.push(h.tb(g, why, x + 10, w - 20, FAINT, 4)); return; }
+  B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, mine ? 'CALL OFF THE AMBUSH' : 'LAY AN AMBUSH', null, mine ? DIM : null);
+    h.hits[h.hits.length - 1].fn = () => { if (mine) callOffAmbush(G); else { if (A) G.realm.ambush = null; const r = layAmbush(G, q); h.note = {text: r || `The Company will lie in wait for ${q.name}.`, t: 0}; } h.onGuild && h.onGuild(); }; }});
+}
+/* a guild's banner swatch and name */
+function nameBlock(h, g, x, w, q, B){ const nl = wrap(q.name, w - 36);
+  B.push({h: nl.length*12 + 2, draw: by => { g.fillStyle = q.banner.cols[0]; g.fillRect(x + 10, by, 8, 10); g.fillStyle = q.banner.cols[1]; g.fillRect(x + 12, by + 3, 4, 2);
+    nl.forEach((l, i) => T(g, l, x + 24, by + 1 + i*12, GOLD)); h.tipHit(x + 8, by - 2, w - 16, nl.length*12 + 2, 'rivals'); }}); }
+
+export function groupSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, m = h.modal, U = m.unit || {}, R = G.realm, B = [];
+  let title = 'ON THE ROAD';
+  if (U.k === 'rival'){ const q = ((R.rivals || {}).list || []).find(z => z.id === U.id);
+    title = 'A GUILD\'S PARTY';
+    if (!q || !q.alive){ B.push(h.tb(g, 'They have gone on their way.', x + 10, w - 20, FAINT)); }
+    else { nameBlock(h, g, x, w, q, B);
+      B.push(h.tb(g, `Rank ${q.rank}, led by ${q.leader}. ${STYLE_WORD[q.style] || ''}`, x + 10, w - 20, CREAM, 3));
+      B.push(h.tb(g, rivalNow(G, q), x + 10, w - 20, CREAM, 3));
+      B.push(h.tb(g, heroesLine(q), x + 10, w - 20, DIM, 3));
+      const sw = standWord(q.stand || 0); B.push(h.tb(g, `Standing with the guild: ${sw}. ${STAND_WORD_LINE[sw]}`, x + 10, w - 20, (q.stand || 0) <= -20 ? RED : (q.stand || 0) >= 20 ? GREEN : DIM, 4, 'rivalStanding'));
+      B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, back: m}); }});
+      ambushBlocks(h, g, x, w, q, B); } }
+  else if (U.k === 'squad'){ const q = ((G.squads || {}).list || []).find(z => z.id === U.id); title = 'ONE OF THE GUILD\'S SQUADS';
+    if (!q) B.push(h.tb(g, 'They are home again.', x + 10, w - 20, FAINT));
+    else { B.push(h.tb(g, String(q.name), x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, `${squadLine(G, q)}.`, x + 10, w - 20, CREAM, 3));
+      B.push(h.tb(g, listOf((q.trip && q.trip.party || q.members).filter(n => G.heroes[n]).map(n => `${n} (${G.heroes[n].cls}, level ${G.heroes[n].lv || 1})`)) + '.', x + 10, w - 20, DIM, 3));
+      B.push(h.tb(g, 'Heroes outside the Company serve in squads on their own contracts, a little under their level; they bring the guild a share of gold and renown. Call them home from the Heroes list.', x + 10, w - 20, FAINT, 2, 'squads')); } }
+  else if (U.k === 'courier'){ const c = ((R.couriers || []).find ? R.couriers : []).find(z => z.id === U.id); title = 'THE GUILD\'S RIDER';
+    B.push(h.tb(g, c ? courierLine(G, c) : 'Home again.', x + 10, w - 20, CREAM, 3, 'couriers')); }
+  else if (U.k === 'errand'){ const e = errandsOut(G).find(z => z.id === U.id); title = 'THE HOUSEHOLD';
+    B.push(h.tb(g, e ? `${(HROLES[e.role] || {one: 'A helper'}).one} of the guild's household, ${whereWord(G, {id: e.who})}. Helpers never fight; every errand is a journey on the roads.` : 'Back in the Quarter.', x + 10, w - 20, CREAM, 3, 'household')); }
+  else if (U.k === 'company'){ const T0 = R.trip, names = ((T0 && T0.party) || []).filter(n => G.heroes[n]); title = 'THE COMPANY';
+    B.push(h.tb(g, T0 ? `On the road to ${T0.kind === 'move' ? placeName(T0.dest) : (siteById(T0.site) || {}).name || 'a dungeon'}${U.mode === 'camp' ? ', camped by the road for the night' : U.mode && U.mode !== 'foot' ? `, by ${U.mode}` : ''}.` : 'On the road.', x + 10, w - 20, CREAM, 3));
+    if (names.length) B.push(h.tb(g, listOf(names.map(n => `${n} (${G.heroes[n].cls}, level ${G.heroes[n].lv || 1})`)) + '.', x + 10, w - 20, DIM, 3));
+    B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THE COMPANY', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'company', back: m}); }}); }
+  else if (U.k === 'ship'){ title = 'A SHIP'; B.push(h.tb(g, `${The(U.name)}, a ${U.big ? 'great carrack' : 'trading cog'} under sail along the coast. The Company can take passage on ships between the ports.`, x + 10, w - 20, CREAM, 3, 'ships')); }
+  else { const [t0, line] = TRAVEL[U.kind] || ['TRAVELLERS', 'Travellers of the realm.'], to = nearestPlace(U.to), from = nearestPlace(U.from); title = t0;
+    B.push(h.tb(g, `${line}${U.n > 1 && !['coach', 'cart', 'rider', 'drover'].includes(U.kind) ? ` ${U.n} of them.` : ''}`, x + 10, w - 20, CREAM, 3));
+    if (to) B.push(h.tb(g, `On the road ${from && from !== to ? `from ${from.name} ` : ''}towards ${to.name}.`, x + 10, w - 20, DIM, 3));
+    B.push(h.tb(g, 'Folk of the realm going about their business: the guild meets them in road events, never by choice.', x + 10, w - 20, FAINT, 2, 'travellers')); }
+  panel(g, x, y, w, ht, title); closeBtn();
+  h.pagedBlocks(g, 'group', B, x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+
+/* a guild's page */
+export function rivalSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, m = h.modal, R = G.realm, q = ((R.rivals || {}).list || []).find(z => z.id === m.id), B = [];
+  panel(g, x, y, w, ht, 'A GUILD'); closeBtn();
+  if (!q){ B.push(h.tb(g, 'That guild is no more.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'rival', B, x, y + 12, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
+  nameBlock(h, g, x, w, q, B);
+  B.push(h.tb(g, `${q.alive ? '' : 'Disbanded. '}Led by ${q.leader}, from ${q.home === 'town' ? 'Greywater' : (nearestPlace(NODES[q.home]) || {name: 'the north'}).name}. ${STYLE_WORD[q.style] || ''}`, x + 10, w - 20, CREAM, 3));
+  B.push(h.tb(g, `Rank ${q.rank}, ${q.renown.toLocaleString('en')} renown. ${q.best ? `Deepest clear: Grade ${roman(q.best)}${q.fast && q.fast.grade === q.best ? `, fastest in ${q.fast.min} minutes` : ''}.` : 'No clears of note yet.'} ${plural(q.clears || q.kills || 0, 'clear')}, ${plural(q.lost || 0, 'hero', 'heroes')} lost.`, x + 10, w - 20, DIM, 3, 'rank'));
+  B.push(h.tb(g, heroesLine(q), x + 10, w - 20, DIM, 3));
+  { const hold = holders(G), mine = Object.entries(hold).filter(([, by]) => by === q.id).map(([id]) => (RELICS[id] || [id])[0]); if (mine.length) B.push(h.tb(g, `They hold ${listOf(mine)}.`, x + 10, w - 20, GOLD, 3, 'relics')); }
+  if (q.alive) B.push(h.tb(g, rivalNow(G, q), x + 10, w - 20, CREAM, 4));
+  const sw = standWord(q.stand || 0), v = Math.max(0, Math.min(1, ((q.stand || 0) + 100)/200));
+  B.push({h: 22, draw: by => { h.tipT(g, `STANDING: ${sw.toUpperCase()}`, x + 10, by, (q.stand || 0) <= -20 ? RED : (q.stand || 0) >= 20 ? GREEN : CREAM, 'left', 'rivalStanding');
+    g.fillStyle = '#121018'; g.fillRect(x + 10, by + 11, w - 20, 4); g.fillStyle = (q.stand || 0) <= -20 ? '#a84a3a' : (q.stand || 0) >= 20 ? '#4a7a3a' : '#6f6888'; g.fillRect(x + 10, by + 11, Math.round((w - 20)*v), 4); }});
+  B.push(h.tb(g, STAND_WORD_LINE[sw] + (q.grudge ? ` They hold a grudge for ${q.grudge > 1 ? 'the ambushes' : 'the ambush'} on the road.` : ''), x + 10, w - 20, DIM, 4));
+  const hist = (q.hist || []).slice().reverse();
+  B.push({h: 12, draw: by => h.tipT(g, 'BETWEEN THE GUILDS', x + 10, by + 2, FAINT, 'left', 'rivalry')});
+  if (!hist.length) B.push(h.tb(g, 'Nothing yet. Meetings on the road, in a dungeon or a town, requests, raids and ambushes are remembered here, and move how they feel about the guild.', x + 10, w - 20, FAINT, 4));
+  for (const e of hist.slice(0, 6)) B.push(h.tb(g, `Day ${e.day}: ${e.text}${e.d ? ` (${e.d > 0 ? 'warmer' : 'colder'})` : ''}`, x + 10, w - 20, e.d < 0 ? RED : e.d > 0 ? GREEN : DIM, 2));
+  const deeds = (q.deeds || []).slice().reverse();
+  B.push({h: 12, draw: by => T(g, 'THEIR DEEDS', x + 10, by + 4, FAINT)});
+  if (!deeds.length) B.push(h.tb(g, 'Nothing the realm has heard of yet.', x + 10, w - 20, FAINT, 4));
+  for (const d of deeds.slice(0, 6)) B.push(h.tb(g, `Day ${d.day}: ${d.text}`, x + 10, w - 20, DIM, 2));
+  if (q.alive) ambushBlocks(h, g, x, w, q, B);
+  h.pagedBlocks(g, 'rival', B, x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+export { rankIndex };

@@ -217,7 +217,19 @@ export const SCENES = {
   // staged: no fight
   shrine: {map: 'shrine', beats: {any: [B('walk', 'set'), B('say', 'lead', 'A shrine. Let us pray a moment.'), B('act', 'all', 'pray', 4), B('say', 'cleric', 'Light keep the road behind us.'), B('say', 'other', 'I feel lighter. Strange.')]}},
   pedlar: {map: 'road', npcs: () => [{look: 'tf_merchant', at: 'set'}], props: [['f_cart', 'set']],
-    beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'Draughts! Fresh draughts! Good for what ails you!'), B('say', 'hero', 'How fresh?'), B('say', 'npc0', 'Brewed this week. Mostly.'), B('act', 'hero', 'rummage', 2), B('say', 'hero', 'Fresh draughts, cheap. Sold.')]}},
+    beats: {ok: [B('walk', 'mid'), B('say', 'npc0', 'Draughts! Fresh draughts! Good for what ails you!'), B('say', 'hero', 'How fresh?'), B('say', 'npc0', 'Brewed this week. Mostly.'), B('say', 'hero', 'Two, and a third thrown in, or we walk on.'), B('say', 'npc0', 'You will ruin me. Done.'), B('act', 'hero', 'rummage', 2)],
+      bad: [B('walk', 'mid'), B('say', 'npc0', 'Draughts! Fresh draughts! Good for what ails you!'), B('say', 'hero', 'How fresh?'), B('say', 'npc0', 'Brewed this week. Mostly.'), B('act', 'hero', 'rummage', 2), B('say', 'hero', 'Fresh draughts, at his price. Sold.')]}},
+  // an ambush the guild laid for a rival guild's party (iq-m5-054, sim/rivals.js layAmbush): the Company waits in the
+  // trees by the road and falls on them when they come up it
+  waylay: {map: 'woods', branches: ['ambush'], foes: () => [{kind: 'rival', n: 4, at: 'end'}],
+    beats: {ambush: [B('walk', 'mid'), B('say', 'lead', 'Into the trees. Not a sound until I say.'), B('walk', 'north'), B('wait', 2), B('say', 'other', 'Here they come. Their banner.'), B('say', 'foe0', 'Ironquill?! What is this?'), B('say', 'hero', 'This is for the board, and the road.'), B('fight', {flee: .5}), B('say', 'lead', 'Enough. Let them run home and tell it.'), B('walk', 'end')]}},
+  // the poachers (iq-m5-054): a choice the Charter makes (sim/events.js POACH)
+  poachers: {map: 'woods', branches: ['hand', 'shelter', 'fight'],
+    npcs: c => [{look: 'tf_man_d', at: 'north', name: 'Poacher'}, {look: 'tf_woman_c', at: 'north', name: 'Poacher\'s wife'}, {look: 'tf_child_a', at: 'north'}].concat(c.branch === 'fight' ? [] : [{look: 'tf_guard', at: 'cover', name: 'Gamekeeper'}, {look: 'tf_guard_b', at: 'cover', name: 'Gamekeeper'}]),
+    foes: c => c.branch === 'fight' ? [{kind: 'keeper', n: 2, at: 'north'}] : [],
+    beats: {hand: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'Please! It was one hare! The children were hungry!'), B('npc', 3, 'mid'), B('npc', 4, 'mid'), B('say', 'npc3', 'Stand aside, in the lord\'s name.'), B('say', 'lead', 'Stand aside. It is not our quarrel.'), B('say', 'cleric', 'Light forgive us.'), B('npc', 3, 'north'), B('npc', 0, 'north'), B('walk', 'end')],
+      shelter: [B('walk', 'mid'), B('npc', 0, 'south'), B('npc', 1, 'south'), B('npc', 2, 'south'), B('npc', 3, 'mid'), B('npc', 4, 'mid'), B('say', 'npc3', 'Stand aside, in the lord\'s name.'), B('say', 'hero', 'A hare is not worth a hanging. Go home.'), B('say', 'npc4', 'On your head be it, then.'), B('npc', 3, 'north'), B('npc', 4, 'north'), B('walk', 'end')],
+      fight: [B('walk', 'mid'), B('npc', 0, 'south'), B('npc', 1, 'south'), B('npc', 2, 'south'), B('say', 'foe0', 'Out of the way, or you go in the stocks with them!'), B('say', 'hero', 'No.'), B('fight', {fists: true, flee: .4}), B('say', 'other', 'Run, all of you! Into the woods!'), B('npc', 0, 'end'), B('npc', 1, 'end'), B('npc', 2, 'end'), B('walk', 'end')]}},
   lost: {map: 'woods', npcs: () => [{look: 'tf_woman_c', at: 'cover', name: 'Lost traveller'}],
     beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'Hello? Is someone there? I cannot find the road.'), B('npc', 0, 'mid'), B('say', 'hero', 'This way, friend. The road is safe.'), B('say', 'npc0', 'I have been walking in circles since dawn.'), B('npc', 0, 'end')]}},
   rivals: {map: 'road', npcs: () => [{look: 'rival', at: 'end'}, {look: 'rival', at: 'end'}, {look: 'rival', at: 'end'}],
@@ -235,15 +247,24 @@ export const SCENES = {
     bad: [B('walk', 'mid'), B('fx', 'wisp', 'south'), B('say', 'other', 'Lights, out on the water...'), B('say', 'lead', 'Someone with a lantern? This way.'), B('walk', 'south'), B('say', 'hero', 'We are lost. Wonderful.')]}},
   rockfall: {map: 'pass', beats: {ok: [B('walk', 'mid'), B('say', 'hero', 'Back! The slope!'), B('walk', 'start'), B('fx', 'rocks', 'mid'), B('say', 'other', 'That was where we stood.')],
     bad: [B('walk', 'mid'), B('fx', 'rocks', 'mid'), B('say', 'lead', 'Back! The slope!'), B('act', 'all', 'smash', 3), B('say', 'other', 'We climb round. Slowly.')]}},
-  toll: {map: 'road', npcs: () => [{look: 'tf_guard', at: 'set'}, {look: 'tf_guard_b', at: 'set'}, {look: 'tf_noble_m', at: 'north'}],
-    beats: {ok: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'hero', 'A toll? On this road?'), B('say', 'hero', 'You know whose banner this is?'), B('say', 'npc2', 'Let them through. Let them through!')],
-      bad: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'hero', 'A toll? On this road?'), B('say', 'npc0', 'Pay or turn round.'), B('act', 'lead', 'rummage', 2), B('say', 'lead', 'Not worth the blood.')]}},
+  // the toll chain (iq-m5-054): bargained by the dice and the guild's standing, or broken in a fight (sim/events.js TOLL)
+  toll: {map: 'road', branches: ['free', 'bargain', 'deal', 'pay', 'fight'],
+    foes: c => c.branch === 'fight' ? [{kind: 'tollman', n: 3, at: 'set'}] : [],
+    npcs: c => c.branch === 'fight' ? [{look: 'tf_noble_m', at: 'north'}] : [{look: 'tf_guard', at: 'set'}, {look: 'tf_guard_b', at: 'set'}, {look: 'tf_noble_m', at: 'north'}],
+    beats: {free: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'hero', 'Two silver? You know whose banner this is?'), B('say', 'hero', 'Your lord owes our guild for the barrows. Ask him.'), B('say', 'npc2', 'The Ironquill? Let them through. Let them through!'), B('npc', 0, 'south'), B('walk', 'end')],
+      bargain: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'hero', 'One. And we say nothing of the state of this road.'), B('say', 'npc0', 'One and a half.'), B('say', 'hero', 'One.'), B('say', 'npc0', 'One. Fine. Move along.'), B('act', 'lead', 'rummage', 2), B('walk', 'end')],
+      deal: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'npc2', 'Wait. You are the guild my house speaks of.'), B('say', 'npc2', 'Carry this writ to the next town. The road is yours, and coin for it.'), B('say', 'hero', 'Done. Hand it over.'), B('act', 'hero', 'rummage', 2), B('walk', 'end')],
+      pay: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'hero', 'A toll? On this road?'), B('say', 'npc0', 'Pay or turn round.'), B('act', 'lead', 'rummage', 2), B('say', 'lead', 'Not worth the blood.'), B('walk', 'end')],
+      fight: [B('walk', 'mid'), B('say', 'foe0', 'Toll. Two silver a head.'), B('say', 'hero', 'No.'), B('say', 'foe1', 'Then you do not pass.'), B('fight', {fists: true, flee: .5}), B('say', 'lead', 'Leave the chain down. Walk on.'), B('walk', 'end')]}},
   escort: {map: 'road', npcs: () => [{look: 'tf_merchant', at: 'start', name: 'Merchant'}, {look: 'tf_porter', at: 'start'}], props: [['f_wagon', 'start']],
-    beats: {any: [B('say', 'npc0', 'You go our way? Under your banner, we pay.'), B('say', 'lead', 'We go your way. Stay close.'), B('npc', 0, 'end'), B('npc', 1, 'end'), B('walk', 'end')]}},
+    foes: c => c.branch === 1 ? [{kind: 'bandit', n: 3 + (c.grade >= 5 ? 1 : 0)}] : [],
+    beats: {0: [B('say', 'npc0', 'You go our way? Under your banner, we pay.'), B('say', 'lead', 'We go your way. Stay close.'), B('npc', 0, 'end'), B('npc', 1, 'end'), B('walk', 'end')],
+      1: [B('say', 'npc0', 'You go our way? Under your banner, we pay.'), B('say', 'lead', 'We go your way. Stay close.'), B('npc', 0, 'mid'), B('npc', 1, 'mid'), B('walk', 'mid'), B('say', 'other', 'Movement in the trees!'), B('fight', {flee: .5}), B('say', 'npc0', 'Not a wagon lost! Double the fee, I swear it.'), B('npc', 0, 'end'), B('npc', 1, 'end'), B('walk', 'end')]}},
   pilgrims: {map: 'road', npcs: () => [{look: 'tf_nun', at: 'start'}, {look: 'tf_priest', at: 'start'}, {look: 'tf_elder', at: 'start'}, {look: 'tf_woman_b', at: 'start'}],
     beats: {any: [B('say', 'npc1', 'Walk with us a while.'), B('npc', 0, 'mid'), B('npc', 1, 'mid'), B('npc', 2, 'mid'), B('npc', 3, 'mid'), B('walk', 'mid'), B('act', 'cleric', 'pray', 4), B('say', 'cleric', 'Light go with you all.'), B('say', 'npc0', 'And with you.')]}},
-  hurtknight: {map: 'road', npcs: () => [{look: 'hurt', at: 'set'}],
-    beats: {any: [B('walk', 'set'), B('say', 'npc0', 'Help... a crossbow, from the trees.'), B('say', 'cleric', 'Easy. Let me see the wound.'), B('act', 'cleric', 'pray', 4), B('fx', 'heal', 'set'), B('say', 'npc0', 'My house will hear of this. I swear it.')]}},
+  hurtknight: {map: 'road', npcs: () => [{look: 'hurt', at: 'set'}], foes: c => c.branch === 1 ? [{kind: 'bandit', n: 3}] : [],
+    beats: {1: [B('walk', 'set'), B('say', 'npc0', 'Help... a crossbow, from the trees.'), B('say', 'cleric', 'Easy. Let me see the wound.'), B('act', 'cleric', 'pray', 2), B('say', 'other', 'They are coming back for him!'), B('fight', {flee: .5}), B('act', 'cleric', 'pray', 2), B('fx', 'heal', 'set'), B('say', 'npc0', 'My house will hear of this. I swear it.')],
+      0: [B('walk', 'set'), B('say', 'npc0', 'Help... a crossbow, from the trees.'), B('say', 'cleric', 'Easy. Let me see the wound.'), B('act', 'cleric', 'pray', 4), B('fx', 'heal', 'set'), B('say', 'npc0', 'My house will hear of this. I swear it.')]}},
   chapel: {map: 'ruin', beats: {ok: [B('walk', 'door'), B('say', 'hero', 'Someone hid something here.'), B('walk', 'set'), B('act', 'hero', 'pry', 3), B('fx', 'gold', 'set'), B('say', 'hero', 'A smuggler\'s purse! Under the flag.')],
     bad: [B('walk', 'door'), B('say', 'hero', 'Someone hid something here.'), B('walk', 'set'), B('act', 'hero', 'pry', 3), B('say', 'hero', 'Owls. Only owls.')]}},
   hanged: {map: 'crossroads', night: true, npcs: () => [{look: 'shade', at: 'set'}],
@@ -327,7 +348,7 @@ export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE
   shelter: 'SHELTER FROM THE RAIN', mud: 'A WAGON IN THE MUD', wisps: 'LIGHTS ON THE FEN', rockfall: 'ROCKFALL', toll: 'A TOLL CHAIN', escort: 'MERCHANT WAGONS', pilgrims: 'PILGRIMS',
   hurtknight: 'A WOUNDED KNIGHT', chapel: 'A ROOFLESS CHAPEL', hanged: 'THE GALLOWS CROSSROADS', wedding: 'A VILLAGE WEDDING', ford: 'THE FORD', waystone: 'CULT MARKS', rivalcamp: 'A SHARED FIRE',
   players: 'TRAVELLING PLAYERS', courier: 'A COURIER', battlefield: 'AN OLD BATTLEFIELD', defiled: 'A DEFILED SHRINE', hunter: 'A HUNTER\'S FIRE', seer: 'THE BLIND SEER', dog: 'A STRAY DOG',
-  oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN'};
+  oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID'};
 export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || SCENE_TITLE_MORE[id] || 'ON THE ROAD';
 /* the places' own scenes, which the Company watches in a town rather than on the road */
 export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend'];

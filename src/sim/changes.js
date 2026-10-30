@@ -26,7 +26,15 @@ import { spend } from './ledger.js';
 import { goods } from './pack.js';
 import { friendsRaided } from './friends.js';
 
-export const DYN_KINDS = {caravan: 'Caravan camp', war: 'War camp', fair: 'Travelling fair', lair: 'Monster lair', ruin: 'Newly found ruins', village: 'New village'};
+export const DYN_KINDS = {caravan: 'Caravan camp', war: 'War camp', fair: 'Travelling fair', lair: 'Monster lair', ruin: 'Newly found ruins', cave: 'Cave', crypt: 'Opened crypt', village: 'New village'};
+/* the transient dungeons (iq-m5-054, the user's point 21: "more dungeons, some appearing once and gone once cleared"):
+   lairs, newly found ruins, caves and opened crypts. Each appears once (by chance, or opened by something on the road:
+   a rockfall opens a cave, a loose flag in a chapel a stair down to a crypt; or a rumour in town proves true), stays
+   a while, and is gone for good once cleared, or when its time runs out. Spread over the whole map with the crowd
+   budget in mind: seven at most in the realm, two in a region, each new one placed as far from the others as the roads
+   allow. Their map art is drawn by view/realmart.js (den, dig, cave, crypt and barrow). */
+export const TRANSIENT = {kinds: ['lair', 'ruin', 'cave', 'crypt'], cap: 7, perRegion: 2};
+export const isTransient = s => !!(s && TRANSIENT.kinds.includes(s.dyn));
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 export function fixDyn(g){
   const R = g.realm; if (!R) return null;
@@ -71,6 +79,8 @@ const LAIR = {
   cultist: ['The Ember Conclave', 'The Ash Altar', 'The Smoking Hollow', 'The Cinder Chapel', 'The Red Cellar', 'The Burnt Mill'],
   beast: ['The Gnawing Den', 'The Rat King\'s Warren', 'The Spider Dell', 'The Hound Cave', 'The Wyrm Hollow', 'The Black Burrow']
 };
+const CAVE = ['The {a} Cave', 'The {a} Hollow', 'The {a} Grotto', 'The {a} Caverns', 'The {a} Sink', 'The {a} Swallow-hole'], CAVE_A = ['Dripping', 'Black', 'Howling', 'Bone', 'Weeping', 'Crooked', 'Echoing', 'Bat', 'Glimmer', 'Deep', 'Mossy', 'Cold'];
+const CRYPT = ['The Sealed Crypt of {o}', 'The Broken Seal of {o}', 'The Lost Tomb of {o}', 'The Bone Vault of {o}', 'The Barrow of {o}', 'The Undercroft of {o}'];
 const OLD = ['Carrow', 'Ylmere', 'Thessaly Down', 'Old Varn', 'Esk', 'Morwen', 'Halloran', 'Sedge', 'Caer Lunn', 'Aldmoor', 'Wendle', 'Brannoch'];
 const RUIN = ['The Ruins of {o}', 'The Sunken Halls of {o}', 'The Fallen Keep of {o}', 'The Lost Abbey of {o}', 'The Buried Town of {o}'];
 const VPRE = ['Ash', 'Bram', 'Brook', 'Cold', 'Elm', 'Fox', 'Hart', 'Kings', 'Lark', 'Oak', 'Red', 'Stone', 'Thorn', 'Wick', 'Wold', 'Ferny', 'Holly', 'Bright'];
@@ -96,9 +106,9 @@ export function worldDay(g){
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
   // what has run its course goes (never while someone is on the way there or inside)
   for (const s of D.sites){ if (s.gone){ continue; } const st = R.sites[s.id];
-    const done = s.dyn === 'lair' && st && st.clears > 0, late = day >= s.until;
+    const done = isTransient(s) && st && st.clears > 0, late = day >= s.until;
     if ((done || late) && !busySite(g, s.id)){ s.gone = day; changed = true;
-      feed(g, done ? `${s.name} lies empty now: the guild cleared it out.` : s.dyn === 'lair' ? `The ${FAMILIES[s.family].plural} of ${s.name} have moved on; the lair is empty.` : `${s.name} is picked clean; the diggers move on.`); } }
+      feed(g, done ? `${s.name} lies empty now: the guild cleared it out, and it is gone from the map.` : s.dyn === 'lair' ? `The ${FAMILIES[s.family].plural} of ${s.name} have moved on; the lair is empty.` : s.dyn === 'cave' ? `${s.name} has fallen in; the way down is gone.` : s.dyn === 'crypt' ? `Other hands have emptied ${s.name}, and the local folk have sealed it again.` : `${s.name} is picked clean; the diggers move on.`); } }
   for (const p of D.places.slice()){ if (p.until == null || day < p.until || busyPlace(g, p.id)) continue;
     D.places.splice(D.places.indexOf(p), 1); { const i = PLACES.indexOf(p); if (i >= 0) PLACES.splice(i, 1); } /* gone from the live list at once, so nobody sets out for it (the policing engine's long run, iq-m5-041) */ changed = true; feed(g, p.dyn === 'fair' ? `${p.name} packs up its tents and moves on.` : p.dyn === 'war' ? `${p.name} breaks camp and marches.` : `${p.name} rolls on down the road.`); }
   // gone sites leave the lists after three weeks, once nothing names them
@@ -108,15 +118,8 @@ export function worldDay(g){
   // new things
   const live = k => D.places.filter(p => p.dyn === k).length + D.sites.filter(s => s.dyn === k && !s.gone).length;
   const gg = guildGrade(g), id = k => `dyn${(R.seed >>> 0).toString(36)}_${k}${++D.n}`;
-  const site = (kind, chance, max, days, name, blurb, extra) => {
-    if (r() >= chance || live(kind) >= max) return; const at = spotByRoad(r, [30, 46]); if (!at) return;
-    const [x, y, node] = at, reg = regionAt(x, y), [lo, hi] = REGIONS[reg].grades, grade = Math.max(lo, Math.min(hi, gg + r.int(-1, 1))), lv = GRADES[grade].lv;
-    const s = Object.assign({id: id(kind), name: '', grade, level: r.int(lv[0], lv[1] - 1), node, terrain: r.pick(TERRAIN[REGIONS[reg].ground] || ['farm']), blurb: '', x, y, floors: GRADES[grade].floors, dyn: kind, from: day, until: day + r.int(days[0], days[1]), region: reg}, extra ? extra(r) : {});
-    s.name = name(r, s); s.blurb = blurb(r, s); D.sites.push(s); SITES.push(s); changed = true;
-    chart(g); const st = R.sites[s.id];
-    feed(g, st && st.state === 'charted' ? `New on the map: ${s.name} (${DYN_KINDS[kind].toLowerCase()}, grade ${grade}). ${s.blurb}` : `Rumours of ${kind === 'lair' ? 'a new monster lair' : 'newly found ruins'} in ${REGIONS[reg].name}.`, {good: true}); };
-  site('lair', .2, 3, [6, 10], (r, s) => fresh(r, () => r.pick(LAIR[s.family])), (r, s) => `A nest of ${FAMILIES[s.family].plural} that came up out of the ground; it will not stay long.`, r => ({family: r.pick(Object.keys(FAMILIES))}));
-  site('ruin', .1, 2, [14, 20], r => fresh(r, () => r.pick(RUIN).replace('{o}', r.pick(OLD))), () => 'Uncovered by a landslip and a shepherd\'s dog; the diggers will strip it soon.');
+  const site = (kind, chance, max) => { if (r() >= chance || live(kind) >= max) return; if (openSite(g, kind, {r})) changed = true; };
+  site('lair', .2, 3); site('ruin', .1, 2); site('cave', .08, 2); site('crypt', .06, 2);
   const place = (kind, chance, max, days, make) => {
     if (r() >= chance || live(kind) >= max) return; const at = spotByRoad(r, kind === 'village' ? [40, 70] : [16, 26]); if (!at) return;
     const [x, y, node] = at, reg = regionAt(x, y), p = Object.assign({id: id(kind), region: reg, node, x, y, size: 1, dyn: kind, from: day, until: days ? day + r.int(days[0], days[1]) : null}, make(r, reg));
@@ -132,6 +135,55 @@ export function worldDay(g){
   cultRaids(g, D, r, day);
   if (changed) D.v++;
 }
+
+/* ------------------------------------------------------------------ a transient dungeon appears
+   kind: lair | ruin | cave | crypt; o: {r (a seeded stream), near ([x, y]: opened by something there), cause (the line
+   that tells why), family, look (a crypt's art: crypt or barrow)}. Returns the site, or null when the realm already has
+   its fill (the crowd budget) or no road had room */
+const TR_DAYS = {lair: [6, 10], ruin: [14, 20], cave: [8, 14], crypt: [8, 14]};
+const TR_NAME = {lair: (r, s) => r.pick(LAIR[s.family]), ruin: r => r.pick(RUIN).replace('{o}', r.pick(OLD)), cave: r => r.pick(CAVE).replace('{a}', r.pick(CAVE_A)), crypt: r => r.pick(CRYPT).replace('{o}', r.pick(OLD))};
+const TR_BLURB = {lair: s => `A nest of ${FAMILIES[s.family].plural} that came up out of the ground; it will not stay long.`, ruin: () => 'Uncovered by a landslip and a shepherd\'s dog; the diggers will strip it soon.',
+  cave: s => `A cave mouth where none was; ${FAMILIES[s.family].plural} have found it first. Once it is cleared, or its roof comes down, it is gone.`, crypt: s => `A crypt long sealed and forgotten, open again; ${FAMILIES[s.family].plural} stir inside. Cleared, it is sealed for good.`};
+const TR_RUMOUR = {lair: 'a new monster lair', ruin: 'newly found ruins', cave: 'a cave that was not there before', crypt: 'an old crypt broken open'};
+export function openSite(g, kind, o){
+  const D = fixDyn(g), R = g.realm, day = dayNo(g), r = o.r, live = D.sites.filter(s => isTransient(s) && !s.gone);
+  if (live.length >= TRANSIENT.cap) return null;
+  // spread: a few spots by the roads (near what opened it, when something did), the one furthest from the others; never a
+  // third in one region
+  const cands = []; for (let k = 0; k < 4; k++){ const at = o.near ? spotNear(r, o.near, [30, 46]) : spotByRoad(r, [30, 46]); if (at) cands.push(at); }
+  const room = cands.filter(([x, y]) => live.filter(s => s.region === regionAt(x, y)).length < TRANSIENT.perRegion);
+  if (!room.length) return null;
+  const far = ([x, y]) => Math.min(9999, ...live.map(s => Math.hypot(s.x - x, s.y - y)));
+  const [x, y, node] = room.sort((a, b) => far(b) - far(a))[0], reg = regionAt(x, y), [lo, hi] = REGIONS[reg].grades, gg = guildGrade(g), grade = Math.max(lo, Math.min(hi, gg + r.int(-1, 1))), lv = GRADES[grade].lv;
+  const fam = o.family || (kind === 'crypt' ? r.weighted([['undead', 4], ['cultist', 1]]) : kind === 'cave' ? r.weighted([['beast', 4], ['undead', 1]]) : r.pick(Object.keys(FAMILIES)));
+  const s = {id: `dyn${(R.seed >>> 0).toString(36)}_${kind}${++D.n}`, name: '', grade, level: r.int(lv[0], lv[1] - 1), node, terrain: r.pick(TERRAIN[REGIONS[reg].ground] || ['farm']), blurb: '', x, y, floors: GRADES[grade].floors, dyn: kind, from: day,
+    until: day + r.int(TR_DAYS[kind][0], TR_DAYS[kind][1]), region: reg, family: kind === 'ruin' ? undefined : fam};
+  if (kind === 'crypt') s.look = o.look || (r() < .4 ? 'barrow' : 'crypt');
+  if (kind === 'ruin') delete s.family;
+  s.name = fresh(r, () => TR_NAME[kind](r, s)); s.blurb = TR_BLURB[kind](s); if (o.cause) s.why = o.cause;
+  D.sites.push(s); SITES.push(s); D.v++;
+  chart(g); const st = R.sites[s.id];
+  feed(g, st && st.state === 'charted' ? `${o.cause ? o.cause + ' ' : ''}New on the map: ${s.name} (${DYN_KINDS[kind].toLowerCase()}, grade ${grade}). ${s.blurb}` : `${o.cause ? o.cause + ' ' : ''}Rumours of ${TR_RUMOUR[kind]} in ${REGIONS[reg].name}.`, {good: true});
+  return s;
+}
+/* a spot by a road near a point (what opened a site is there), else anywhere */
+function spotNear(r, near, off){ const segs = [];
+  for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++){ const a = NODES[road[i]], b = NODES[road[i + 1]]; if (!a || !b) continue; if (Math.hypot((a[0] + b[0])/2 - near[0], (a[1] + b[1])/2 - near[1]) < 420) segs.push([road, i]); }
+  if (!segs.length) return spotByRoad(r, off);
+  for (let k = 0; k < 30; k++){ const [road, i] = r.pick(segs), a = NODES[road[i]], b = NODES[road[i + 1]], t = .25 + r()*.5, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 120) continue;
+    const side = r() < .5 ? -1 : 1, o2 = off[0] + r()*(off[1] - off[0]), x = Math.round(a[0] + dx*t - dy/L*o2*side), y = Math.round(a[1] + dy*t + dx/L*o2*side);
+    if (x < 60 || y < 60 || y > 3340 || x > coastX(y) - 50) continue;
+    if (nearRiver(x, y, 24) || LAKES.some(([lx, ly, rx, ry]) => Math.hypot((x - lx)/(rx + 30), (y - ly)/(ry + 30)) < 1.2)) continue;
+    if (PLACES.some(p => Math.hypot(...(p.x != null ? [p.x, p.y] : NODES[p.node]).map((v, j) => v - [x, y][j])) < (p.dyn ? 90 : 170))) continue;
+    if (SITES.some(s => !s.gone && Math.hypot(s.x - x, s.y - y) < 60)) continue;
+    return [x, y, t < .5 ? road[i] : road[i + 1]]; }
+  return spotByRoad(r, off); }
+/* something on the road or in town opens a transient dungeon (sim/events.js): by the event, a chance, and the kind */
+export const OPENS = {rockfall: {p: .3, kind: 'cave', why: 'The rockfall on the road has torn open a cave mouth.'}, chapel: {p: .3, ok: true, kind: 'crypt', look: 'crypt', why: 'Under the loose flag in the roofless chapel a stair goes down into the dark.'},
+  battlefield: {p: .2, kind: 'crypt', look: 'barrow', why: 'Past the old battlefield the Company found a war-barrow, its stones pulled apart.'}, hanged: {p: .2, ok: true, kind: 'crypt', look: 'barrow', why: 'The shade at the gallows crossroads pointed the way to a barrow that should not be open.'},
+  wolves: {p: .15, bad: true, kind: 'cave', family: 'beast', why: 'The wolves came from a cave in the hills that nobody knew.'}, rumour: {p: .1, kind: null, why: 'A rumour proves true.'}};
+export function openBy(g, evId, luck, near, r){ const O = OPENS[evId]; if (!O || (O.ok && luck <= 0) || (O.bad && luck >= 0) || r() >= O.p) return null;
+  return openSite(g, O.kind || r.pick(['cave', 'crypt']), {r, near, cause: O.why, look: O.look, family: O.family}); }
 
 /* ------------------------------------------------------------------ the Ashen Cult raids a town */
 function cultRaids(g, D, r, day){
