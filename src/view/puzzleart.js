@@ -35,7 +35,7 @@ const dot = (g, [a, b], w, h, col) => { g.fillStyle = col; g.fillRect(Math.round
 /* a barrier cell, shut. look: runes | slab | bars | seal | iron | grate | face; axis: the corridor's way ([1, 0] or [0, 1],
    null for a room's doorway); variant tweaks the look (a fall of rock, a beam, gears, ember script) */
 export function drawBarrier(g, x, y, look, variant, axis, now, seedN){
-  const thin = axis ? (axis[0] ? [.32, .68, 0, 1] : [0, 1, .32, .68]) : [.15, .85, .15, .85], [c0, c1, r0, r1] = thin, cx = (c0 + c1)/2, cy = (r0 + r1)/2;
+  const thin = axis ? (axis[0] ? [.32, .68, 0, 1] : [0, 1, .32, .68]) : [.06, .94, .06, .94], [c0, c1, r0, r1] = thin, cx = (c0 + c1)/2, cy = (r0 + r1)/2;
   const [sx, sy] = P(x, y, cx, cy); contact(g, sx, sy, 15, .42);
   if (look === 'bars' && variant === 'rockfall') return rubble(g, x, y, seedN);
   const ramp = look === 'slab' ? R.pale : look === 'iron' || (look === 'bars' && (variant === 'swollen' || variant === 'beam')) ? R.wood : look === 'grate' || look === 'bars' ? R.iron : R.stone;

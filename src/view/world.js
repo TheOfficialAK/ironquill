@@ -577,7 +577,7 @@ export class WorldView {
     const fire = flick(now), soft = LIGHTCAST.on && LIGHTCAST.soft;
     if (!d._lid){ d._lid = ++LIGHT_ID; }
     if (d._tallN !== d.props.length){ d._tallN = d.props.length; d._tall = new Set(d.props.filter(p => p.solid && stopsLight(p.type)).map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); }
-    const blocked = (c, r) => !isFloor(c, r) || d._tall.has(r*d.W + c);
+    const blocked = (c, r) => (!isFloor(c, r) && !(d.chasm && d.chasm[r*d.W + c])) || d._tall.has(r*d.W + c);      // (light crosses a chasm, iq-m5-057)
     // a light shaped by what stops it: where it stands (tiles), where its pool centres on the screen, its reach (px, and
     // rBase before the flame's breath), colour, strength, the key it is baked under when it stays put, the size of its
     // flame (tiles) and who carries it; pools: plain light with no shadows (loot, embers, a weapon's glow)

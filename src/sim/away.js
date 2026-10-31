@@ -24,6 +24,10 @@ const sig = x => 1 / (1 + Math.exp(-x));
    each floor marked (a little less time and wear, a little fresher for the guardian), and the Steward's read of the lair
    door 8% surer (sim/run.js) */
 export const SURVEY_AWAY = {time: .97, fight: 1.03, bruise: .2, door: 1.08};
+/* the sprawl and its puzzles in the summary model (iq-m5-057), as real runs measure them (tools/gradetest.mjs, tools/awaycal.mjs):
+   a floor takes about 6% longer (puzzles worked, side wings walked, the long way round), and now and then a stash holds a
+   lead (the relic odds, sim/relics.js); its own random stream, so nothing else the model draws moves */
+export const PZ_AWAY = {time: 1.06, lead: .1, solved: .8};
 
 /* how strong this party is for this dungeon: 0 is an at-level party in plain gear; each 0.1 is about 10% stronger */
 export function strength(party, level){
@@ -83,7 +87,8 @@ export function resolveContract(gs, opts, seed, know){
     // the lair door of a Deathmark battle: the Steward weighs the odds against the Charter's bar (round 3, 28 Oct)
     if (last && opts.deathmark){ const call = doorCall(Math.min(.99, pWin*(sv ? SURVEY_AWAY.door : 1)), opts.temperament, rng(hashSeed(seed, 'door')));      // (as sim/run.js: a surveyed lair is read surer)
       if (call.back){ doorBack = true; learn(party, know, kit, .5); t += CAL.floorSpan*.2; break; } }
-    t += CAL.floorSpan*(1 + .1*floor)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1);      // (marked traps cost less time)
+    t += CAL.floorSpan*(1 + .1*floor)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1)*(opts.where ? PZ_AWAY.time : 1);      // (marked traps cost less time; a contract's puzzles more)
+    if (opts.where){ const n = opts.grade <= 1 ? 1 : 2; stats.puzzles = (stats.puzzles || 0) + n; stats.solved = (stats.solved || 0) + Math.round(n*PZ_AWAY.solved*10)/10; }
     learn(party, know, kit);
     if (r() < pWin){
       earn(last ? XPW.boss : XPW.lt); if (last){ stats.boss++; } else stats.lts++;
@@ -106,6 +111,7 @@ export function resolveContract(gs, opts, seed, know){
       break;
     }
   }
+  if (opts.where && rng(hashSeed(seed, 'puzzles'))() < PZ_AWAY.lead*floor) stats.leads = 1;      // a lead in a stash, about one contract in ten a floor's depth
   // falling back costs: part of the haul is dropped on the way out
   if (fellBack){ gold = Math.round(gold*.8); const lose = Math.floor(items.length*.25); for (let i = 0; i < lose; i++) items.splice(Math.floor(r()*items.length), 1); }
   const floorsDone = Math.min(opts.floors, floor + 1);
