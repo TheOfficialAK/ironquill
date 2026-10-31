@@ -898,7 +898,7 @@ export function paint(sp){
   // ---------------- its condition: burned (a raid's fire), ruined (fallen in), worn (old and weathered)
   let burn = null, scar = null;
   if (BURN){ burn = burnWalls(); scar = scarOf(sp, BURN, MAT[rmat] || MAT.tile); for (const wv of wins) wv.lit = false; if (BURN.lv > 1){ chim.length = 0; ridges.length = 0; } }
-  else if (sp.cond){ aged(buf, tb, CW, sp.cond, sd); if (sp.cond === 'ruined') for (const wv of wins) wv.lit = false; }
+  else if (sp.cond){ aged(buf, tb, CW, sp.cond, sd); if (sp.cond === 'ruined'){ for (const wv of wins) wv.lit = false; chim.length = 0; } }      // (a fallen-in roof has no hearth under it: no smoke, iq-m5-062)
   if (sp.season) seasoned(buf, tb, CW, sp.season, sd, sp.roofMat);
 
   /* a burned building's walls, after everything is painted (iq-m5-035): soot rising from the windows and doors the fire

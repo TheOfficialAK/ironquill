@@ -35,7 +35,7 @@ import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeyman
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
-import { WEATHER_NAME, pickWait } from '../sim/trip.js';
+import { WEATHER_NAME, pickWait, pickWhen, readyFor } from '../sim/trip.js';
 import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
 import { qdSheet, qdWithCompany } from '../sim/questdungeons.js';
 import { endMarks } from '../sim/endgame.js';
@@ -168,6 +168,10 @@ export class Hud {
   /* every change of sheet goes through here, so it can ease in (and the old one ease out) instead of snapping */
   get modal(){ return this._modal; }
   set modal(v){ const o = this._modal; this._modal = v; if (o === v || !this.anim) return;
+    // a sheet drawn only to fade out or to be measured may find its data gone and close itself from inside its draw
+    // ({k: 'realm'}): that is no change of sheet, so it must not restart the fade (the user's point 10, 31 Oct: the grey
+    // overlay left on screen after accepting a request, the fade reset every frame and its dim never lifting)
+    if (this._ghost) return;
     if (isSheet(v)){ this.anim.sheet = isSheet(o) ? .35 : 0; this.anim.dimHeld = isSheet(o); }      // sheet to sheet: a shorter slide, and the dim behind stays put (31 Oct)
     this.anim.out = isSheet(o) && !isSheet(v) ? {m: o, t: 0} : null; this.anim.tabKey = null; }
   open(m){ this.modal = m; this.sel = null; if (m) this.watchScene = false; }
@@ -205,10 +209,10 @@ export class Hud {
     if (A.mode < 1){ g.fillStyle = `rgba(7,6,10,${(.85*(1 - ease(A.mode))).toFixed(3)})`; g.fillRect(0, 0, W, H); }
     this.drawScreen(g, run, W, H, top, speed, cloud);
     // a sheet just closed fades away over what is now showing (it takes no taps)
-    if (A.out && this.sheetGeom){ const keep = this.hits, cur = this._modal, sel = this.sel, p = ease(A.out.t); this._modal = A.out.m;
+    if (A.out && this.sheetGeom){ const keep = this.hits, cur = this._modal, sel = this.sel, p = ease(A.out.t); this._modal = A.out.m; this._ghost = true;
       const AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null;      // the fading sheet is not part of the screen's layout
       g.save(); g.globalAlpha = 1 - p; g.translate(0, Math.round(p*10)); try { this.drawModalBody(g, run, ...this.sheetGeom); } catch (e) { A.out = null; } g.restore(); globalThis.__IQ_AUDIT = AU;
-      this._modal = cur; this.sel = sel; this.hits = keep; }
+      this._ghost = false; this._modal = cur; this.sel = sel; this.hits = keep; }
     if (this.tipOpen) this.drawTipOpen(g, W, H, top);
   }
   /* ---------------------------------------------------------------- tooltips (the user, 30 Oct, a standing rule): every
@@ -392,7 +396,8 @@ export class Hud {
     this.headerB = y0 + ph;
     const out = awayNames(G).filter(n => G.heroes[n]).length, home = Object.keys(G.heroes).length - out;
     const fTop = this.followCard(g, W, navY - 4); this.footerT = Math.min(fTop, navY - 14);
-    if (!this.follow){ const msg = `${home} at home${out ? `  ·  ${out} out` : ''}`; wrap(msg, W - 16).reverse().forEach((l, i) => T(g, l, W/2, navY - 12 - i*10, FAINT, 'center')); }
+    if (!this.follow){ const msg = `${home} at home${out ? `  ·  ${out} out` : ''}`, ls = wrap(msg, W - 28), tw = Math.max(...ls.map(l => textWidth(l))) + 14, bh = ls.length*10 + 4, by = navY - 17 - (ls.length - 1)*10;      // on a plate like the rest of the HUD, never bare on the grass (iq-m5-062)
+      nine(g, 'slate', Math.round(W/2 - tw/2), by, tw, bh, 4); ls.forEach((l, i) => T(g, l, W/2, by + 3 + i*10, DIM, 'center')); }
     const cy = Math.min(navY - 34, fTop - 20);
     this.threatChip(g, W, cy, 'hallmap'); this.eventChip(g, W, cy - (this.threat() ? 18 : 0));
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n)}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
@@ -611,7 +616,9 @@ export class Hud {
     const sq = (fixSquads(G).list || []).filter(q => q.members.some(n => G.heroes[n] && !co.includes(n)));
     const inSq = new Set(sq.flatMap(q => q.members)), hall = names.filter(n => !co.includes(n) && !inSq.has(n));
     const PW = 70, px = x + w - 10 - PW;
-    const head = (label, sub) => blocks.push({h: 16, draw: by => { this.tipT(g, label, x + 10, by + 3, GOLD, 'left', {'THE COMPANY': 'company', SQUADS: 'squads', 'AT THE HALL': 'jobs'}[label]); if (sub) T(g, sub, x + 16 + textWidth(label), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+    const head = (label, sub) => blocks.push({h: 16, draw: by => {
+      if (label === 'THE COMPANY') this.hits.push({x: x + 8, y: by, w: w - 16, h: 14, fn: () => { this.open({k: 'realm'}); this.onFindCompany && this.onFindCompany(); }, tip: 'company'});      // tap: the realm map, centred on the Company (the user's point 11; its tip on a long press)
+      this.tipT(g, label, x + 10, by + 3, GOLD, 'left', {'THE COMPANY': 'company', SQUADS: 'squads', 'AT THE HALL': 'jobs'}[label]); if (sub) T(g, sub, x + 16 + textWidth(label), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     const row = (n, right) => { const hh = G.heroes[n], lv = hh.lv || 1, xf = lv >= 100 ? 1 : Math.max(0, Math.min(1, (hh.xp || 0) / xpNeed(lv))), gp = gearPower(hh), hurt = injured(G, hh);
       const aw = px - 6 - (x + 36), act = heroActivity(G, n, hh, out, shift).replace(right === 'status' ? / \(heals in \d+ h\)$/ : /$^/, ''), al = wrap(act, aw), rh = Math.max(34, 24 + al.length*10 + 2);
       blocks.push({h: rh, draw: ry => {
@@ -869,9 +876,9 @@ export class Hud {
     const c = this._mc || (this._mc = document.createElement('canvas')); if (c.width !== W) c.width = W; c.height = 2; const mg = c.getContext('2d');
     const keep = {hits: this.hits, note: this.note, modal: this._modal, sel: this.sel}, AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null;
     const MS = globalThis.__IQ_MEASURE = {max: top0, tail: false, lim: top0 + SHEET_BIG - 150};
-    this._measuring = true; this._geo = [8, top0, W - 16, SHEET_BIG];
+    const ghost = this._ghost; this._measuring = true; this._ghost = true; this._geo = [8, top0, W - 16, SHEET_BIG];
     try { this.drawSheet(mg, run, W, H, y0, navY); } catch (e) { MS.fail = true; }
-    this._measuring = false; this._geo = null; globalThis.__IQ_MEASURE = null; globalThis.__IQ_AUDIT = AU;
+    this._measuring = false; this._ghost = ghost; this._geo = null; globalThis.__IQ_MEASURE = null; globalThis.__IQ_AUDIT = AU;
     this.hits = keep.hits; this.note = keep.note; this._modal = keep.modal; this.sel = keep.sel;
     return MS.fail ? 0 : Math.max(70, MS.max - top0 + 16 + (MS.tail ? 30 : 0), MS.need || 0);
   }
@@ -1330,7 +1337,7 @@ export class Hud {
   /* the Company's next stop in plain words (the user, 31 Oct): the player's pick, else what the Steward will choose and
      why, in a few words; {text, mine} */
   nextStopText(){
-    const G = this.guild, N = nextStop(G); if (N) return {text: `Next stop: ${placeName(N.place)}, your pick.`, mine: true};
+    const G = this.guild, N = nextStop(G); if (N){ const w = pickWhen(G); return {text: `Next stop: ${placeName(N.place)} (your pick)${w ? `, ${w}` : ''}.`, mine: true}; }      // when it goes, said where the player looks (iq-m5-062)
     const P = stewardPreview(G); if (!P) return {text: 'Next stop: the Steward will choose once a contract fits.', mine: false};
     const tip = P.full && P.full !== P.why ? Object.assign({}, tipOf('nextStop'), {more: `The Steward's reason: the Company ${P.full.replace(/^for /, 'goes for ')}.`}) : 'nextStop';
     if (P.stay) return {text: `Next: the Company ${P.why}. The Steward's choice.`, mine: false, tip};
@@ -1342,7 +1349,7 @@ export class Hud {
     if (T.phase === 'out') return [`The Company is on the road to ${T.kind === 'move' ? placeName(T.dest) : s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)];
     if (T.phase === 'back') return [`The Company is walking home from ${s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)];
     if (T.phase === 'delve') return [`The Company is in ${s.name}  ·  Grade ${roman(s.grade)}, level ${siteLevel(G, s)}`, null];
-    const wait = Math.max(0, ((T.readyAt || 0) - G.clock) / HOUR);
+    const wait = Math.max(0, (readyFor(G, T) - G.clock) / HOUR);      // (with a pick waiting, its rest is cut short: the same hours as the next stop's line)
     return [`The Company ${T.why || 'rests'}${wait > 0 && !/^(stays|waits|has no)/.test(T.why || '') ? `  ·  sets out in ${wait.toFixed(1)} h` : ''}`, null];
   }
   realmHud(g, W, H, top, cloud){

@@ -12,7 +12,7 @@ export const SQUIRE_LOOK = {scale: .84, lag: 1.1, side: .3, ease: 4.5};
 export const SQUIRE_SPRITES = ['hs_squire', 'hs_squire_b'];
 /* the squires of the masters shown (the walkers drawn this frame), placed and moved for this frame */
 export function squiresFor(map, shown, g, now){
-  const F = map._squires || (map._squires = new Map()), t = (now != null ? now : performance.now())/1000, dt = Math.min(.25, Math.max(0, t - (map._squireT == null ? t : map._squireT)));
+  const F = map._squires || (map._squires = new Map()), t = (now != null ? now : map.vnow != null ? map.vnow : performance.now())/1000, dt = Math.min(.25, Math.max(0, t - (map._squireT == null ? t : map._squireT)));
   map._squireT = t; const out = [], seen = new Set();
   for (const w of shown){
     if (!w || typeof w.id !== 'string' || !w.id.startsWith('h_') || w.outOfTown || w.downed) continue;

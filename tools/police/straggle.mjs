@@ -1,0 +1,45 @@
+// Nobody left behind in a dungeon (iq-m5-062, the user's point 17: the archer stood alone and stopped following), the
+// policing's live pass: contracts played across grades on sprawling floors with puzzles, and quest dungeons of every
+// kind; every second outside fights, puzzle staging, a quest's set piece and the camp, each standing hero's walking
+// distance to the one leading (the path's length, not the straight line) is measured (a hero busy searching counts:
+// the archer was stuck on a crate she could not reach); a hero more than 12 tiles away,
+// or with no way to them at all, for more than 20 seconds running fails. Run on its own: node tools/police/straggle.mjs [n]
+import { F } from './lib.mjs';
+const imp = p => import(new URL('../../' + p, import.meta.url));
+export const FAR = 12, LONG = 20;
+
+/* one contract played to its end; what it saw: the longest a hero was left behind, and each time it went past LONG */
+export async function watch(run){
+  const R = await imp('src/sim/run.js'), P = await imp('src/sim/path.js'), far = new Map(), worst = {s: 0}, bad = [];
+  while (!run.result && run.t < 9000){ R.step(run);
+    if (run.tick % 20) continue;
+    const st = run.heroes.filter(h => h.alive && !h.downed && !h.caged), L = st.find(h => h.cls === 'knight') || st[0];
+    const quiet = !run.inFight && !run.busy && !(run.fade > 0) && L && !L.act;
+    for (const h of st){ if (h === L || !quiet || h.rooted){ far.set(h.id, 0); continue; }
+      const p = P.findPath(run.d, h.x, h.y, L.x, L.y, {gateOpen: run.gateOpen}), n = p ? p.length : Infinity;
+      const t = n > FAR ? (far.get(h.id) || 0) + 1 : 0; far.set(h.id, t);
+      if (t > worst.s) Object.assign(worst, {s: t, who: h.name, cls: h.cls, floor: run.floorIdx + 1, n});
+      if (t === LONG + 1) bad.push({who: h.name, cls: h.cls, floor: run.floorIdx + 1, n, at: Math.round(run.t), x: +h.x.toFixed(1), y: +h.y.toFixed(1), lx: +L.x.toFixed(1), ly: +L.y.toFixed(1)}); } }
+  return {bad, worst, regroup: (run.stats && run.stats.regroup) || 0, done: !!run.result};
+}
+
+export async function live(o){
+  const out = [], R = await imp('src/sim/run.js'), RL = await imp('src/sim/realm.js'), QT = await imp('tools/questtest.mjs'), at = 'src/sim/run.js';
+  const n = (o && o.n) || 3; let runs = 0, left = 0, regroup = 0, worst = 0;
+  const judge = async (run, what) => { const W = await watch(run); runs++; regroup += W.regroup; worst = Math.max(worst, W.worst.s);
+    for (const b of W.bad){ left++; out.push(F('error', 'straggle', `${what}: ${b.who} (${b.cls}) was left ${b.n === Infinity ? 'with no way to the others' : `${b.n} tiles behind`} for over ${LONG} seconds on floor ${b.floor}.`, at, `at ${b.at} s, ${b.x},${b.y}; the leader at ${b.lx},${b.ly}`)); } };
+  // real contracts as the game builds them (the encounter director's monsters, the dungeon's weather, the site's puzzles)
+  const GU = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), g = GU.newGuild();
+  for (let gr = 1; gr <= 8; gr++){ const pool = RL.SITES.filter(s => s.grade === gr && !s.dyn);
+    for (let s = 0; s < n; s++){ const site = pool[s % pool.length], seed = 1000 + gr*61 + s*37, opts = TR.contractOpts(g, site);
+      opts.seed = seed; opts.level = site.level; opts.party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Sefa', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level}));
+      await judge(R.newRun(opts), `A grade ${gr} contract at ${site.name} (seed ${seed})`); } }
+  for (const gr of (o && o.grades) || [1, 3, 5, 8]){ const site = RL.SITES.filter(q => q.grade === gr && !q.dyn)[1];
+    for (const kind of ['lair', 'rescue', 'escort', 'relic']) await judge(QT.questRun(site, kind, 300 + gr), `A grade ${gr} ${kind} quest dungeon`); }
+  out.push(F('info', 'straggle', `Contracts watched: ${runs}; heroes left behind past ${LONG} s: ${left}; the longest anyone was over ${FAR} tiles behind: ${worst} s; regrouped by the last resort: ${regroup}.`, at));
+  return out;
+}
+
+if (import.meta.url === 'file://' + process.argv[1]){
+  const r = await live({n: +(process.argv[2] || 2)}); for (const f of r) console.log(f.sev, f.text, f.fix);
+}
