@@ -15,7 +15,7 @@ const FLOOR = 1;
    used/block/keep/road/res are per-cell arrays (keep may be a Set of cell indices); open(i) says the ground takes a
    thing (default: a floor cell) */
 export function placer(G){
-  const W = G.W, H = G.H, at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
+  const at = (x, y) => x < 0 || y < 0 || x >= G.W || y >= G.H ? -1 : y*G.W + x;      // (read from G each time: a town's grid may grow, src/world/grow.js)
   const kept = i => G.keep ? (G.keep.has ? G.keep.has(i) : !!G.keep[i]) : false;
   const open = G.open || (i => G.tiles[i] === FLOOR);
   const P = {G, at, why: null, ledger: [], refused: {}, lights: []};
@@ -149,7 +149,7 @@ export function placer(G){
     const out = []; taken.forEach((t, i) => { if (!t) return; const d = {c: slots[i][0], r: slots[i][1], face, type: t === 'itorch' ? t : t + sfx}; out.push(d); if (G.deco) G.deco.push(d); P.ledger.push({id: t, x: d.c, y: d.r, v: 0, w: 1, h: 1, k: 'wall'}); });
     return out; };
   /* keep ground for something (a clearing, a set piece, a work site): only what is placed `into` it may stand there */
-  P.reserve = (cells, tag) => { if (!G.res) G.res = new Uint8Array(W*H); const t = RES_TAGS[tag] || (RES_TAGS[tag] = Object.keys(RES_TAGS).length + 1); for (const [x, y] of cells){ const i = at(x, y); if (i >= 0) G.res[i] = t; } return t; };
+  P.reserve = (cells, tag) => { if (!G.res) G.res = new Uint8Array(G.W*G.H); const t = RES_TAGS[tag] || (RES_TAGS[tag] = Object.keys(RES_TAGS).length + 1); for (const [x, y] of cells){ const i = at(x, y); if (i >= 0) G.res[i] = t; } return t; };
   P.tagOf = tag => RES_TAGS[tag];
   /* record what a routine laid down by itself (a pattern the placer did not choose) so the checks see it too */
   P.note = (id, x, y, v, w, h, item) => P.ledger.push({id, x, y, v: v | 0, w: w || 1, h: h || 1, k: (entry(id) || {}).k || 'sprite', item});

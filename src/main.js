@@ -5,8 +5,9 @@
 import { tally, since, reconcile } from './sim/ledger.js';
 import { as3d, dungeon3d } from './world/catalogue.js';
 import { SEASON } from './world/rules.js';
-import { worksOf, worksKey } from './world/works.js';
-import { placeById as placeOf } from './sim/world.js';      // (a guild village's stage keys its town scene, Treasury II)
+import { worksOf, worksKey, WORK_KINDS } from './world/works.js';
+import { grownOf } from './world/grow.js';
+import { placeById as placeOf, PLACES } from './sim/world.js';      // (a guild village's stage keys its town scene, Treasury II)
 import { ready } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
@@ -58,6 +59,12 @@ const stageOf = id => { const P = placeOf(id); return P && P.guild ? P.stage || 
 const towns = new Map(), building = new Map(), townOf = id => { const W = worksOf(guild, id), k = worksKey(W), st = stageOf(id); let c = towns.get(id);
   if (!c || c.worksKey !== k || (c._stage ?? null) !== st){ const b = building.get(id); c = b && b.k === k && !c ? b.B.finish() : new CityMap(id, W); c._stage = st; building.delete(id); towns.set(id, c); } return c; };
 const curTown = () => townOf(hud.townPlace || 'town');
+/* the realm map draws a town's grown quarter from its built layout (src/world/grow.js grownOf): a lasting place whose
+   works include a building heroes use, not yet laid out for its works as they stand, is built in the background about
+   3 ms a frame while the map is open (the same staged builder as an arrival; kept for when the town is opened) */
+const growWarm = () => { if (hud.arriving) return; for (const P of PLACES){ if (P.dyn) continue; const W = worksOf(guild, P.id); if (!W.some(w => WORK_KINDS[w.kind] && WORK_KINDS[w.kind].use)) continue;
+    const k = worksKey(W); if (grownOf(P.id, k) !== undefined) continue; const c = towns.get(P.id); if (c && c.worksKey === k) continue;
+    let b = building.get(P.id); if (!b || b.k !== k){ b = {k, B: CityMap.builder(P.id, W)}; building.set(P.id, b); } b.B.step(3); return; } };
 /* a city not seen before is built one frame after its cover shows, then painted about 20 ms a frame until ready */
 /* (a great city's layout takes a quarter of a second and more: it is built about 12 ms a frame, view/citymap.js
    CityMap.builder, so no frame stalls; then painted as before) */
@@ -378,6 +385,7 @@ function frame(now){
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
     realm.tick(guild, dt * Math.max(1, speed), hour); realm.uiK = k; realm.draw(wg, guild, world.width, world.height, now / 1000);
+    growWarm();      // a town whose works grew it is laid out in the background, so the map can draw its new quarter (src/world/grow.js)
     { const T = trip(), pt = realm.partyWorld || placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); hud.realmPlace = pt ? regionAt(pt[0], pt[1]) : 'vellmarch'; }
     hud.realmMap = realm; hud.realmK = k;
   } else if (mode === 'scene'){                               // an event on the road, played out where it happens

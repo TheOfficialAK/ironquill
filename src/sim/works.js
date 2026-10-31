@@ -56,7 +56,7 @@ const MAX_WORKS = {village: 3, town: 4, stilt: 3, hold: 4, mining: 5, port: 5, c
 /* the order works are offered in */
 const ORDER = ['well', 'fountain', 'paving', 'chapel', 'roof', 'watchtower', 'gatehouse', 'markethall', 'crafthall'];
 /* what each kind of place is offered (before the layout's room and what is already built) */
-function fits(P, k){
+export function fits(P, k){
   const T = TOWNS[P.id] || {}, centre = T.centre || '', sv = P.services || [];
   switch (k){
     case 'well': return P.kind === 'village' && centre !== 'well';

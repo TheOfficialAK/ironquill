@@ -29,6 +29,7 @@ import { footOf, lightSpec, lightOf, as3d, entry, faced, rotsToward, rotToward, 
 import { placer, keepLedger } from '../world/place.js';
 import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR } from '../world/rules.js';
 import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
+import { GROW, SIDES, coreOf, growSides, noteGrowth } from '../world/grow.js';
 import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
@@ -150,8 +151,9 @@ export function buildCity(placeId, works){ const g = buildCitySteps(placeId, wor
    main.js steps it a few milliseconds a frame behind the arrival's cover, CityMap.builder); every stage runs exactly as
    in one go, so the layout is the same to the byte. Yields the stage just done */
 export function* buildCitySteps(placeId, works){
-  const P = placeById(placeId) || placeById('town'), kind = P.kind, BIG = metroOf(P), N = SIZE[kind] || 60, W = N, H = N, r = rng(hashSeed('city', P.id));
-  const tiles = new Uint8Array(W*H), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(1), sky = new Uint8Array(W*H), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
+  const P = placeById(placeId) || placeById('town'), kind = P.kind, BIG = metroOf(P), N = SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
+  let W = N, H = N;      // (let: the place may grow a quarter at an edge, growTown below)
+  let tiles = new Uint8Array(W*H), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(1), sky = new Uint8Array(W*H), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], deco = [], decals = [], rooms = {}, bld = [], doorOut = [], horses = [], objs = [];
   const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x, inB = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const open = (x, y, f, isSky) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.FLOOR; fk[i] = f; sky[i] = isSky ? 1 : 0; };
@@ -164,7 +166,7 @@ export function* buildCitySteps(placeId, works){
   /* everything stands through the World Builder engine's placer (src/world/place.js), by its catalogue: what blocks,
      what gives light, the footprint of a 3D thing turned with its variant. Nothing skips the checks: where a thing must
      stand by something (a brazier at a gate, the notice board on the green), it takes the nearest free cell (near) */
-  const PL = placer({W, H, tiles, used, block, props, objs, view: 'city', lane: i => street[i] > 0 && tiles[i] === T.FLOOR});      // lane: what a thing with a front faces (src/world/place.js)
+  const PLG = {W, H, tiles, used, block, props, objs, view: 'city', lane: i => street[i] > 0 && tiles[i] === T.FLOOR}, PL = placer(PLG);      // lane: what a thing with a front faces (src/world/place.js)
   const put = (type, x, y, o) => PL.put(type, x, y, 0, o);
   const nearPut = (type, x, y, v, o, R) => PL.near(type, x, y, v, o, R || 2);
   const putOn = (type, x, y) => PL.put(type, x, y, 0, {water: true});      // on water: a boat, a ship
@@ -187,9 +189,10 @@ export function* buildCitySteps(placeId, works){
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) open(x, y, ground, true);
   const walled = kind === 'capital' || kind === 'port' || kind === 'mining' || kind === 'hold';
-  const m = BIG ? BIG.m : kind === 'village' ? 13 : kind === 'town' ? 14 : camp ? 3 : kind === 'stilt' ? 8 : 14, x0 = m + (walled ? 2 : 0), y0 = m + (walled ? 2 : 0);
+  const m = BIG ? BIG.m : kind === 'village' ? 13 : kind === 'town' ? 14 : camp ? 3 : kind === 'stilt' ? 8 : 14;
+  let x0 = m + (walled ? 2 : 0), y0 = m + (walled ? 2 : 0);
   let x1 = W - m - (walled ? 2 : 0), y1 = H - m - (walled ? 2 : 0);
-  const cliff = kind === 'mining' ? (BIG ? BIG.cliff : 12) : 0, street = new Uint8Array(W*H);
+  const cliff = kind === 'mining' ? (BIG ? BIG.cliff : 12) : 0; let street = new Uint8Array(W*H);
   let market = null, midX = Math.floor(W/2) - 1, gateAt = null, roundInfo = null, metro = null;
   const bridgesL = [];      // the town's bridges (round 6): {x, y, w, h, ax (the way the deck runs), rank, n (its span), mat}      // metro: a great city's plan (METRO): its quarters, squares, river and landmarks
   const fill = (b, f, isSky) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) open(x, y, f, isSky); };
@@ -267,18 +270,160 @@ export function* buildCitySteps(placeId, works){
   // its own place, worked out from the place and the works before it
   const workSites = [];
   // a round market's disc and its streets' way in take no works (the Treasury's fountain or statue stands out on its cobbles)
-  const noWork = roundInfo && (() => { const a = new Uint8Array(W*H), [X, Y] = roundInfo.c, q = market; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++){ const dx = x + .5 - X, dy = y + .5 - Y;
+  const noWorkOf = () => roundInfo && (() => { const a = new Uint8Array(W*H), [X, Y] = roundInfo.c, q = market; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++){ const dx = x + .5 - X, dy = y + .5 - Y;
     if (Math.hypot(dx, dy) < roundInfo.R + 1.5 || Math.abs(dx) < roundInfo.hw + .6 || Math.abs(dy) < roundInfo.hw + .6) a[at(x, y)] = 1; } return a; })();
   // a city's new district (round 6, sim/districts.js): its own buildings follow its market or craft hall, each a work of
   // its own near the hall, built and finished with it
   if (works && works.length) works = works.flatMap(w => [w].concat(districtOf(P.id, w.kind).map(id => ({id: w.id + ':' + id, kind: id, start: w.start, done: w.done, at: w.at, near: w.id}))));
-  if (works && works.length){ const api = {P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork, ground, deco,
+  /* the place grows (src/world/grow.js, 30 Oct): what heroes use keeps to the core (near a square, inside the old town),
+     on a free plot or, failing one, on old houses' plots bought for it; the households move to a new quarter grown at a
+     sensible edge (growTown); only what the core truly has no room for goes out to the new quarter */
+  let growth = null;
+  if (works && works.length){ const razed = [], squares = () => [market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2]].concat(metro ? metro.squares.map(q => [q.rect.x + q.rect.w/2, q.rect.y + q.rect.h/2]) : []);
+    const mkApi = () => ({P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork: noWorkOf(), ground, deco, razed,
+      core: coreOf(kind, squares(), [x0, y0, x1, y1]),
       building: (x, y, w, h, svc, o) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 0; } const b = building(x, y, w, h, svc, o);
         if (b && o && o.chapter){ b.name = 'The guild\'s chapter house'; if (b.id && rooms[b.id]) rooms[b.id].name = b.name; b.chapter = true; }
         else if (b && o && o.name){ b.name = o.name; if (b.id && rooms[b.id]) rooms[b.id].name = o.name; } return b; },
-      furnish: b => furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props})};
-    for (const {work, rect} of planWorks(api, works.filter(w => !WORK_KINDS[w.kind].ground))){ const got = placeWork(api, work, {rect}); if (got) workSites.push(got); if (got && got.b && DISTRICT_BLD[got.b.svc]) dressDistrict(got.b); }
+      furnish: b => furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props})});
+    let api = mkApi(); const list = works.filter(w => !WORK_KINDS[w.kind].ground), plan = planWorks(api, list);
+    for (const {work, rect} of plan){ const got = placeWork(api, work, {rect}); if (got) workSites.push(got); if (got && got.b && DISTRICT_BLD[got.b.svc]) dressDistrict(got.b); }
+    const missed = list.filter(w => WORK_KINDS[w.kind].use && !plan.some(q => q.work === w));
+    if (!camp && (razed.length || missed.length)) growth = growTown(razed, missed);
+    api = mkApi();
+    // what the core had no room for at all: on the lot the new quarter kept for it (reason: outskirts)
+    if (growth && growth.lot) for (const w of missed){ const hall = w.near ? workSites.find(q => q.work.id === w.near) : null; if (w.near && !hall) continue;
+      const taken = new Set(); for (const q of workSites) if (q.rect) for (let y = q.rect.y - 2; y <= q.rect.y + q.rect.h + 1; y++) for (let x = q.rect.x - 2; x <= q.rect.x + q.rect.w + 1; x++) taken.add(at(x, y));
+      const R = placeWork(api, w, {plan: true, outskirts: true, within: growth.lot, taken, near: [growth.lot[0] + 2, growth.lot[1] + 2]}); if (!R) continue;
+      const got = placeWork(api, w, {rect: R}); if (!got) continue; got.grown = true; got.why = 'outskirts'; workSites.push(got); growth.out.push({kind: w.kind, why: 'outskirts'}); if (got.b){ got.b.grown = true; if (DISTRICT_BLD[got.b.svc]) dressDistrict(got.b); } }
+    if (growth) for (const w of missed) if (!workSites.some(q => q.work === w)) growth.lost.push(w.kind);
     for (const w of works.filter(q => WORK_KINDS[q.kind] && WORK_KINDS[q.kind].ground)){ const got = placeWork(api, w); if (got) workSites.push(got); } }
+  /* ---------------- the place grows (src/world/grow.js): a new quarter at an edge for the households whose houses were
+     bought for what heroes use in the core (and a lot for anything the core had no room for at all). The edge: one the
+     realm map can take (growSides) where the town has land at its edge and a street to join (outside the gate where it
+     is walled); a main street at the side streets' width out from that street, lanes across it, houses fronting them
+     back to back with gardens between, a green with a well and trees, fields beyond. In cells: u along the edge, v out
+     from it (v < 0 the old ground just inside the edge, where it is free) */
+  function growTown(razed, missed){
+    const G = {side: null, razed: razed.length, homes: 0, rehoused: 0, out: [], lost: [], reason: null, rect: null, lot: null, q: null, D: 0};
+    if (kind === 'stilt'){ G.reason = 'nogrow'; G.why = 'a town on stilts over the fen has no edge of dry ground to grow on'; return G; }
+    const SWk = STREETW[kind] || STREETW.town, MS = SWk[1], LS = SWk[2], laneF = kind === 'village' ? FK.sand : FK.cobble, hd = GROW.depth, need = razed.length + GROW.extra;
+    const feet = missed.map(w => WORK_KINDS[w.kind].foot), lotS = feet.length ? Math.max(...feet.map(f => Math.max(f[0], f[1]))) + 3 : 0;
+    // as many lanes as the edge needs: each lane has a row of houses either side, on both sides of the main street
+    const room = Math.floor((Math.min(W, H) - MS - 12)/2); let k = 1, per = 2;
+    for (k = 1; k <= 3; k++){ per = Math.max(2, Math.ceil(need/(4*k))); if (per <= GROW.maxPer && per*8 + 1 <= room) break; }
+    k = Math.min(k, 3); per = Math.max(2, Math.min(per, Math.floor((room - 1)/8)));
+    const S = per*8 + 1, SL = Math.min(room, S + (lotS ? lotS + 2 : 0));      // (SL: the half with the lot kept by the main street)
+    const dA0 = lotS ? Math.max(hd, lotS) : hd, Qd = 2 + k*(LS + hd) + dA0 + (k - 1)*(hd + GROW.yard) + 3;      // green, then for each lane: the row before it, the lane, the row after; gardens between
+    const W0 = W, H0 = H, half = Math.max(8, (x1 - x0)/2), cx = (x0 + x1)/2, cy = (y0 + y1)/2;
+    const cellOld = (s, u, v) => s === 's' ? at(u, H0 + v) : s === 'n' ? at(u, -1 - v) : s === 'e' ? at(W0 + v, u) : at(-1 - v, u);
+    const inBldOld = new Uint8Array(W*H); for (const b of bld) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const i = at(x, y); if (i >= 0) inBldOld[i] = 1; }      // (open grounds too: a churchyard, a field)
+    // what grows wild at the town's edge (trees, undergrowth, animals) gives way to the new quarter; anything built does not
+    const wild = new Uint8Array(W*H), WILDG = new Set(['nature', 'animal']); for (const p of props){ const e = entry(p.type); const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0) wild[i] = e && WILDG.has(e.g) ? Math.max(wild[i], 1) : 2; }
+    for (const o of objs){ const e = entry(o.type), v0 = e && WILDG.has(e.g) && !o.in ? 1 : 2; for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ const i = at(x, y); if (i >= 0) wild[i] = Math.max(wild[i], v0); } }
+    const freeOld = i => i >= 0 && tiles[i] === T.FLOOR && sky[i] && !street[i] && !inBldOld[i] && (wild[i] === 1 || !used[i] && !block[i] && !wild[i]);
+    // the gate's side (the road in on the town's own plan)
+    const gs = gateAt ? (gateAt[1] > H0*.7 ? 's' : gateAt[1] < H0*.3 ? 'n' : gateAt[0] > W0*.7 ? 'e' : 'w') : 's';
+    const shapeFor = s => { const L0 = s === 's' || s === 'n' ? W0 : H0, along = (SL + S + MS)/2/half, out = s === 's' ? H0 - y1 : s === 'n' ? y0 : s === 'e' ? W0 - x1 : x0;
+      return [-along, (out - 6)/half, along, (out - 6 + Qd)/half]; };
+    const order = growSides(P, shapeFor, gs);
+    // where on an edge: a street to join, free ground to stand on (no water, no wall), the shortest way in
+    const planSide = s => { const L0 = s === 's' || s === 'n' ? W0 : H0; let best = null;
+      for (let uc = SL + 3; uc + MS + S + 3 < L0; uc++){ let wet = false;
+        for (let u = uc - SL - 3; u < uc + MS + S + 3 && !wet; u++){ const i = cellOld(s, u, -1); if (i < 0 || tiles[i] !== T.FLOOR) wet = true; }
+        if (wet) continue;
+        // free rows inward along the whole span (the connector's own columns may be a street already)
+        let f = 0; for (; f < 12; f++){ let ok = true; for (let u = uc - SL - 1; u < uc + MS + S + 1 && ok; u++){ const i = cellOld(s, u, -1 - f); if (!(freeOld(i) || (u >= uc && u < uc + MS && i >= 0 && street[i] && tiles[i] === T.FLOOR && sky[i]))) ok = false; } if (!ok) break; }
+        // the connector: straight in from the quarter until it meets a street, over open ground only
+        let conn = -1, rank = 0; for (let d = 0; d < 48; d++){ let hit = 0, bad = false;
+          for (let u = uc; u < uc + MS; u++){ const i = cellOld(s, u, -1 - f - d); if (i < 0 || tiles[i] !== T.FLOOR || inBldOld[i] || (!sky[i])){ bad = true; break; } if (street[i]) hit = Math.max(hit, street[i]); }
+          if (hit){ conn = d; rank = hit; break; } if (bad) break; }
+        if (conn < 0) continue;
+        const sc = -conn + Math.min(f, 10)*.3 + Math.min(rank, 3)*2 - Math.abs(uc + MS/2 - (s === 's' || s === 'n' ? cx : cy))*.02 + (hashSeed('grow', P.id, s, uc) % 100)/1000;
+        if (!best || sc > best.sc) best = {uc, f, conn, sc}; }
+      return best; };
+    let pick = null; for (const s of order.sides){ const q = planSide(s); if (q){ pick = Object.assign(q, {side: s}); break; } }
+    if (!pick){ G.reason = 'nogrow'; G.why = order.skip.length ? order.skip.map(q => `${q.side}: ${q.why}`).join('; ') : 'no edge of the town has land and a street to join'; return G; }
+    const s = pick.side, vs = pick.f >= 4 ? -(pick.f - 2) : 0, D = Math.max(0, vs + Qd + GROW.outer);
+    G.side = s; G.D = D;
+    regrid(s, D);
+    const ox = s === 'w' ? D : 0, oy = s === 'n' ? D : 0;
+    const XY = (u, v) => s === 's' ? [u, H0 + v] : s === 'n' ? [u, D - 1 - v] : s === 'e' ? [W0 + v, u] : [D - 1 - v, u];
+    const rect = (u, v, du, dv) => { const [ax, ay] = XY(u, v), [bx, by] = XY(u + du - 1, v + dv - 1); return {x: Math.min(ax, bx), y: Math.min(ay, by), w: Math.abs(bx - ax) + 1, h: Math.abs(by - ay) + 1}; };
+    const und = (L, it) => { const n0 = L.length; PL.undo(it); if (L.length === n0){ const j = L.indexOf(it); if (j >= 0) L.splice(j, 1); } };
+    const dropAt = i => { const x = i % W, y = (i / W) | 0;
+      for (let q = props.length - 1; q >= 0; q--){ const p = props[q]; if (Math.floor(p.x) === x && Math.floor(p.y) === y) und(props, p); }
+      for (let q = objs.length - 1; q >= 0; q--){ const o = objs[q]; if (x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h){ und(objs, o); for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++){ const j = at(xx, yy); if (j >= 0){ block[j] = 0; used[j] = 0; } } } }
+      block[i] = 0; used[i] = 0; };
+    const carveR = (R, rank) => { for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++){ const i = at(x, y); if (i < 0) continue; if (used[i] || block[i]) dropAt(i); open(x, y, laneF, true); street[i] = Math.max(street[i], rank); used[i] = 0; } };
+    const uc = pick.uc, u0 = uc - SL - 1, u1 = uc + MS + S + 1;
+    // the connector through the old ground to the street it meets, then the main street out through the quarter
+    const conn0 = -pick.f - pick.conn; if (vs > conn0) carveR(rect(uc, conn0, MS, vs - conn0), 2);
+    let v = vs; const homes = [], green = [], yards = [];
+    green.push([v, 2]); v += 2;
+    const lanes = [];
+    for (let j = 0; j < k; j++){ const dA = j === 0 ? dA0 : hd; const rowA = v; v += dA; const lv = v; v += LS; const rowB = v; v += hd;
+      lanes.push(lv); carveR(rect(u0 - 1, lv, u1 - u0 + 2, LS), 1);
+      for (const [rv, dd, front] of [[rowA, dA, 'after'], [rowB, hd, 'before']]){
+        for (const side of [-1, 1]){ let at0 = side < 0 ? uc : uc + MS, n = 0;
+          if (j === 0 && rv === rowA && side < 0 && lotS){ G.lot = rect(uc - lotS, rv, lotS, dd); at0 -= lotS + 2; }      // the lot kept for what the core had no room for, by the main street
+          while (n < 12){ const h = hashSeed('gq', P.id, j, rv, side, n), pw = GROW.house[h % 2], gap = h % 3 === 0 ? 2 : 0, ua = side < 0 ? at0 - pw : at0;
+            if (side < 0 ? ua < u0 : ua + pw > u1) break;
+            const R0 = front === 'after' ? rect(ua, rv + dd - hd, pw, hd) : rect(ua, rv, pw, hd);
+            homes.push({R: R0, gap: gap ? (side < 0 ? rect(ua - gap, front === 'after' ? rv + dd - hd : rv, gap, hd) : rect(ua + pw, front === 'after' ? rv + dd - hd : rv, gap, hd)) : null});
+            at0 = side < 0 ? ua - gap : ua + pw + gap; n++; } } }
+      if (j < k - 1){ yards.push([v, GROW.yard]); v += GROW.yard; } }
+    const vEnd = v; carveR(rect(uc, vs, MS, vEnd - vs), 2); green.push([v, 3]);
+    // the houses, furnished; the first ones are the households moved out of the core
+    let n = 0; for (const q of homes){ const R0 = q.R; let ok = true; for (let y = R0.y; y < R0.y + R0.h && ok; y++) for (let x = R0.x; x < R0.x + R0.w && ok; x++){ const i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR || street[i]) ok = false; } if (!ok) continue;
+      for (let y = R0.y; y < R0.y + R0.h; y++) for (let x = R0.x; x < R0.x + R0.w; x++){ const i = at(x, y); if (used[i] || block[i]) dropAt(i); }
+      const old = razed[n] || null, b = building(R0.x, R0.y, R0.w, R0.h, 'home', {poor: old ? old.poor : false, rich: old ? old.rich : false});
+      if (!b) continue; b.grown = true; if (n < razed.length){ b.rehoused = true; G.rehoused++; } if (old && old.quarter) b.quarter = old.quarter; n++;
+      furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs});
+      if (q.gap){ const g0 = q.gap, hh = hashSeed('gqg', P.id, g0.x, g0.y); obj(hh % 2 ? 'flowerbed' : 'hedge', g0.x, g0.y + (g0.h > 2 ? 1 : 0), 0) || obj('hedge', g0.x, g0.y, 0); } }
+    G.homes = n;
+    // the green with its well and benches by the main street, trees in the gardens and along the ends
+    const L = green.concat(yards); for (const [gv, gd] of L) for (let u = u0; u < u1; u += 4){ if (u >= uc - 1 && u <= uc + MS) continue; const [x, y] = XY(u, gv); tree(x, y, gd >= 3 ? 'green' : 'yard', hashSeed('gqt', P.id, u, gv)); }
+    { const [wx, wy] = XY(uc + MS + 1, vEnd + 1); obj('well', wx, wy, 1) || nearPut('well', wx, wy, 1, null, 2); const [bx, by] = XY(uc - 2, vEnd + 1); nearPut('stonebench', bx, by, 0, {face: 'lane'}, 2); }
+    for (let u = u0 - 4; u < u1 + 4; u += 5){ const [x, y] = XY(u, vEnd + 3 + (u % 2)); if (inB(x, y)) tree(x, y, 'wild', hashSeed('gqf', P.id, u)); }
+    // the ground's cover as the rest of the place has it: snow in the north, ash in the Cinder Reach, mud in the fen, leaves
+    // elsewhere; the tracks trodden (on the new strip and the quarter, not twice where it was already laid)
+    { const ux0 = s === 'w' ? 0 : s === 'e' ? W0 : 0, uy0 = s === 'n' ? 0 : s === 's' ? H0 : 0, ux1 = s === 'w' ? D : s === 'e' ? W : W, uy1 = s === 'n' ? D : s === 's' ? H : H, Q = rect(u0 - 1, vs, u1 - u0 + 2, 0 - vs);
+      const cover = (x, y) => { const i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR || !sky[i]) return; const h0 = hashSeed('c', P.id, x, y) % 1000;
+        if (street[i]){ if (street[i] >= 2 && hashSeed('t', P.id, i) % 100 < 22) decal(snowy ? 'd_snow2' : 'd_mud', x, y); return; } if (used[i]) return;
+        if (snowy) decal(h0 % 5 ? 'd_snow0' : 'd_snow1', x, y); else if (ashy && h0 < 220) decal(h0 < 120 ? 'd_ash' : 'd_dirt', x, y); else if (fen && h0 < 90) decal(h0 % 3 ? 'd_mud' : 'd_weeds', x, y); else if (h0 < 40) decal(h0 % 3 === 0 ? 'd_leaves' : h0 % 3 === 1 ? 'd_weeds' : 'd_mud', x, y); };
+      for (let y = uy0; y < uy1; y++) for (let x = ux0; x < ux1; x++) cover(x, y);
+      if (vs < 0){ const had = new Set(decals.map(dd => dd.r*W + dd.c)); for (let y = Q.y; y < Q.y + Q.h; y++) for (let x = Q.x; x < Q.x + Q.w; x++) if (!had.has(y*W + x)) cover(x, y); } }
+    // the realm map's summary: the quarter as a share of the old town's half width, u along the edge, v from its edge
+    const all = rect(u0 - 1, vs, u1 - u0 + 2, vEnd - vs + 3); G.rect = all;
+    const tan = s === 's' ? [-1, 0] : s === 'n' ? [1, 0] : s === 'e' ? [0, 1] : [0, -1], nrm = SIDES[s], ccx = cx + ox, ccy = cy + oy;
+    const edge = s === 's' ? y1 + oy : s === 'n' ? y0 + oy : s === 'e' ? x1 + ox : x0 + ox;
+    const uS = (x, y) => ((x - ccx)*tan[0] + (y - ccy)*tan[1])/half, vS = (x, y) => (s === 's' ? y - edge : s === 'n' ? edge - y : s === 'e' ? x - edge : edge - x)/half;
+    const c1 = [all.x, all.y], c2 = [all.x + all.w, all.y + all.h], us = [uS(...c1), uS(...c2)], vv = [vS(...c1), vS(...c2)];
+    G.q = [+Math.min(...us).toFixed(3), +Math.min(...vv).toFixed(3), +Math.max(...us).toFixed(3), +Math.max(...vv).toFixed(3)]; G.main = rect(uc, vs, MS, vEnd - vs); G.lanes = lanes.map(lv => rect(u0 - 1, lv, u1 - u0 + 2, LS));
+    if (G.lot) G.lot = [G.lot.x, G.lot.y, G.lot.x + G.lot.w, G.lot.y + G.lot.h];
+    return G; }
+  /* the grid made bigger by D cells on side s; on the north or the west everything already laid moves by D */
+  function regrid(s, D){ if (!D) return; const W0 = W, H0 = H, ox = s === 'w' ? D : 0, oy = s === 'n' ? D : 0;
+    W = W0 + (s === 'e' || s === 'w' ? D : 0); H = H0 + (s === 's' || s === 'n' ? D : 0);
+    const re = (A, fv) => { const B = new A.constructor(W*H); if (fv) B.fill(fv); for (let y = 0; y < H0; y++) B.set(A.subarray(y*W0, y*W0 + W0), (y + oy)*W + ox); return B; };
+    tiles = re(tiles); fk = re(fk); wk = re(wk, 1); sky = re(sky); block = re(block); used = re(used); street = re(street);
+    for (let k = 0; k < doorOut.length; k++){ const i = doorOut[k]; doorOut[k] = (((i / W0) | 0) + oy)*W + (i % W0) + ox; }
+    // the new ground: grass (or the place's own), and the water at the old edge carried on (the sea, a river)
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const ux = x - ox, uy = y - oy; if (ux >= 0 && uy >= 0 && ux < W0 && uy < H0) continue;
+      const ex = Math.max(0, Math.min(W0 - 1, ux)), ey = Math.max(0, Math.min(H0 - 1, uy)), j = (ey + oy)*W + ex + ox;
+      if (tiles[j] === T.WATER) water(x, y); else open(x, y, ground, true); }
+    if (ox || oy) shiftAll(ox, oy);
+    Object.assign(PLG, {W, H, tiles, used, block}); }
+  function shiftAll(ox, oy){ const seen = new Set(), xy = q => { if (!q || seen.has(q)) return; seen.add(q); q.x += ox; q.y += oy; }, cr = q => { if (!q || seen.has(q)) return; seen.add(q); q.c += ox; q.r += oy; }, pt = a => { if (!a || seen.has(a)) return; seen.add(a); a[0] += ox; a[1] += oy; };
+    props.forEach(xy); objs.forEach(xy); decals.forEach(cr); deco.forEach(cr); Object.values(rooms).forEach(xy); horses.forEach(pt); bridgesL.forEach(xy);
+    for (const b of bld){ if (seen.has(b)) continue; seen.add(b); b.x += ox; b.y += oy; if (b.ix != null){ b.ix += ox; b.iy += oy; } for (const d of b.doors || []){ d[0] += ox; d[1] += oy; } }
+    xy(market); if (gateAt) pt(gateAt); midX += ox; x0 += ox; x1 += ox; y0 += oy; y1 += oy;
+    if (roundInfo){ pt(roundInfo.c); pt(roundInfo.crier); for (const q of roundInfo.stalls){ if (seen.has(q)) continue; seen.add(q); q.x += ox; q.y += oy; pt(q.front); pt(q.back); } }
+    if (metro) for (const q of metro.squares){ xy(q.rect); for (const mk of q.marks || []){ mk[1] += ox; mk[2] += oy; } (q.standards || []).forEach(pt); }
+    for (const w of workSites){ xy(w.rect); if (w.rect){ pt(w.rect.a); pt(w.rect.b); } (w.spots || []).forEach(pt); }
+    for (const q of PL.ledger){ if (!seen.has(q)){ seen.add(q); q.x += ox; q.y += oy; } if (Array.isArray(q.mode)) pt(q.mode); if (q.ctx && q.ctx.centre) pt(q.ctx.centre); }
+    PL.lights.forEach(pt); }
 
   yield 'works';
   /* the new district's buildings dressed outside (round 6): each shows its trade at its door, through the placer, faced
@@ -416,7 +561,10 @@ export function* buildCitySteps(placeId, works){
   // bridge stands from the square's middle (as a share of the town's half width)
   const RIV = townRiver(P), river = RIV && bridgesL.length ? (() => { const main = bridgesL.slice().sort((a, b) => b.rank - a.rank || b.w*b.h - a.w*a.h)[0], q = market || {x: W/2, y: H/2, w: 0, h: 0}, half = Math.max(8, (x1 - x0)/2);
     return {side: RIV.through ? 'e' : (metro && metro.riverSide) || RIV.edge, run: RIV.through ? 'y' : 'x', edge: !RIV.through, at: [+((main.x + main.w/2 - q.x - q.w/2)/half).toFixed(3), +((main.y + main.h/2 - q.y - q.h/2)/half).toFixed(3)], bridges: bridgesL.length}; })() : null;
-  return {plan: metro, d, rooms, bld, objs, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P, bridges: bridgesL, river,
+  // what grew, for the realm map (src/world/grow.js) and the policing
+  const grow = growth && {side: growth.side, D: growth.D, razed: growth.razed, homes: growth.homes, rehoused: growth.rehoused, out: growth.out, lost: growth.lost, reason: growth.reason, why: growth.why || null, rect: growth.rect, q: growth.q, main: growth.main, lanes: growth.lanes, N};
+  if (!P.dyn) noteGrowth(P.id, wkey, grow || null);
+  return {grow, plan: metro, d, rooms, bld, objs, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P, bridges: bridgesL, river,
     kind, market, round: roundInfo, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
     coops: objs.filter(o => o.type === 'coop').map(o => [o.x + .5, o.y + .5]), kennels: objs.filter(o => o.type === 'kennel').map(o => [o.x + .5, o.y + 1.2])};
 

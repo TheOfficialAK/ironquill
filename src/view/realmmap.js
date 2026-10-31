@@ -20,6 +20,8 @@ import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD
 import { HOUSES } from '../sim/houses.js';
 import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, riverHalf, coastLine, realmRivers, oldTownAt, townOnMap, TOWN_R } from '../world/rules.js';
 import { TOWNS } from '../world/towns.js';
+import { worksOf, worksKey } from '../world/works.js';
+import { grownOf, quarterOnMap } from '../world/grow.js';
 import { hallStage } from '../sim/hallgrid.js';
 import { theCamp } from '../sim/camps.js';
 import { couriersOut, courierAt } from '../sim/couriers.js';
@@ -690,6 +692,18 @@ export class RealmMap {
       else { const sp = A.wagon(4, A.wagonDir(at.dx, at.dy), Math.floor(t*7) & 3, lit); putSprite(c, A.shadow(20), x, y + 2, false, 0); c.drawImage(sp.c, x - sp.ax, y - sp.ay); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); }
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · VENTURE`, col: A.GUILD[1]}); }
   }
+  /* the quarters the towns grew (src/world/grow.js): a town that rehoused its households for what the guild built in
+     its heart has a new quarter at an edge, drawn here from the summary its built layout left (the same quarterOnMap
+     the policing checks): its street out from the town and its houses either side, in the place's own walls and roofs */
+  grownLayer(c, g, S, vw, vh, lit){ const cache = this.grownQ || (this.grownQ = new Map());
+    for (const pl of PLACES){ if (pl.dyn) continue; const W0 = worksOf(g, pl.id); if (!W0.length) continue; const key = worksKey(W0), G = grownOf(pl.id, key); if (!G || !G.q || !G.side) continue;
+      let Q = cache.get(pl.id); if (!Q || Q.key !== key){ Q = {key, q: quarterOnMap(pl, G)}; cache.set(pl.id, Q); } const q = Q.q; if (!q) continue;
+      const [sx, sy] = S(q.x, q.y); if (sx < -q.r*2 - 60 || sx > vw + q.r*2 + 60 || sy < -q.r*2 - 60 || sy > vh + q.r*2 + 60) continue;
+      const [ax, ay] = S(q.street[0], q.street[1]), [bx, by] = S(q.street[2], q.street[3]), n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay)));
+      for (let i = 0; i <= n; i++){ const x = Math.round(ax + (bx - ax)*i/n), y = Math.round(ay + (by - ay)*i/n); c.fillStyle = '#6e665a'; c.fillRect(x - 2, y - 1, 5, 3); c.fillStyle = (i & 1) ? '#a8a08c' : '#9a927e'; c.fillRect(x - 1, y - 1, 3, 2); }
+      const st = STYLE[pl.region] || STYLE.heartland, hs = q.houses.map(([x, y, w, d], i) => ({i, x, y, w, d, s: S(x, y)})).sort((a2, b2) => a2.s[1] - b2.s[1]);
+      for (const h of hs){ const sp = A.house(h.w, h.d, HW[0], HR[0], {wall: st.wall, roof: st.roofs[(h.i + pl.id.length) % st.roofs.length], chimney: h.i % 3 === 0, snow: pl.region === 'frostspine'}, 300 + h.i);
+        castOn(c, sp, h.s[0], h.s[1]); c.drawImage(litOf(sp).c, h.s[0] - sp.ax, h.s[1] - sp.ay); if (lit && h.i % 2 === 0){ c.fillStyle = '#ffd36a'; c.fillRect(h.s[0] - 2, h.s[1] - 5, 1, 1); } } } }
   /* a drag on screen moves the camera across the map: screen (a, b) is map (a/2 + b, b - a/2) */
   pan(dx, dy){ if (!this.cam) return; const z = this.zoom || 1; this.cam[0] -= (dx/2 + dy)/z; this.cam[1] -= (dy - dx/2)/z; this.clamp(); this.follow = false; }
   setZoom(z){ this.zoom = Math.max(1, Math.min(2, z)); this.clamp(); }
@@ -863,6 +877,7 @@ export class RealmMap {
     TRACK = [];
     // the shepherds' flocks on the pasture, then the traffic on the roads
     const lit = night || dusk, W1 = weatherAt(g), rainy = W1.k === 'rain' || W1.k === 'storm', lamps = this.lamps; lamps.length = 0; lamps.push(...siteLamps);
+    this.grownLayer(c, g, S, vw, vh, lit);      // the quarters places grew for the guild's works (src/world/grow.js)
     this.treasuryLayer(c, g, S, vw, vh, t, lit, lamps, night, Wd);      // the Treasury's works out in the realm (Treasury II): roads, bridges, waystations, estates, ventures
     for (const F of this.flocks){ const [fx, fy] = S(F.x, F.y); if (fx < -40 || fx > vw + 40 || fy < -30 || fy > vh + 30) continue; const list = [];
       for (const q of F.sheep){ const [x, y] = S(F.x + q.ox, F.y + q.oy); list.push({y, d: () => putSprite(c, A.sheep(q.v, q.mv > 0 ? 2 + (Math.floor(t*8 + q.ph) & 1) : Math.sin(t*.6 + q.ph) > .2 ? 1 : 0), x, y, q.vx - q.vy < 0, 0)}); }
