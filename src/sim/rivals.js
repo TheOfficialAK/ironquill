@@ -120,7 +120,8 @@ function rivalsDay(g, r){
   // the dead are forgotten after a while
   if (L.length > 140) R.rivals.list = L.filter(q => q.alive || day - (q.founded || 0) < 60);
 }
-function feed(g, text, q, bad){ const R = g.realm; q = q || {}; R.feed.push({day: dayNo(g), text, rival: q.id, col: q.banner ? q.banner.cols[0] : undefined, bad});      // (an ambush called off names its rival by the ambush's record) if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
+/* (q may be an ambush's record: {id, banner: {cols}}) */
+function feed(g, text, q, bad){ const R = g.realm; q = q || {}; R.feed.push({day: dayNo(g), text, rival: q.id, col: q.banner ? q.banner.cols[0] : undefined, bad}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
 
 /* the leaderboard: every living guild and the player's, by renown */
 export function leaderboard(g){
