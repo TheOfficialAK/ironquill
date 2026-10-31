@@ -13,7 +13,7 @@ import { furn } from '../world/catalogue.js';
 import { PUZZLES, PZ, planPuzzles, takenBefore, perFloor, pzDC, RIDDLES } from './puzzles.js';
 
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
-export const SPRAWL = {wingMin: 2, wingMax: 4, secretP: [0, 0, .5, .55, .65, .7, .75, .8, .8], chasmP: .3, chasmKinds: {mine: .75, cave: .8, gate: .65, den: .7}};
+export const SPRAWL = {wingKeep: 3, wingMin: 2, wingMax: 4, secretP: [0, 0, .5, .55, .65, .7, .75, .8, .8], chasmP: .3, chasmKinds: {mine: .75, cave: .8, gate: .65, den: .7}};
 
 function empty(d){ const N = d.W*d.H;
   return Object.assign(d, {elev: d.elev || new Uint8Array(N), chasm: d.chasm || new Uint8Array(N), bridge: d.bridge || new Uint8Array(N), hidden: d.hidden || new Uint8Array(N), thin: d.thin || new Uint8Array(N),
@@ -83,9 +83,9 @@ function sprawl(d, seed, floor, opts, attempt, k){
       const wid = d.wings.length, mx = c.rooms.reduce((s, b) => s + R[b].cx, 0)/c.rooms.length - cx0, my = c.rooms.reduce((s, b) => s + R[b].cy, 0)/c.rooms.length - cy0;
       const dir = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? 'east' : 'west') : (my > 0 ? 'south' : 'north');
       for (const i of c.e.cells) d.mouth[i] = wid + 1; for (const b of c.rooms){ R[b].wing = wid; used.add(b); }
-      // a side wing is quieter than the way on: every other foe in it is left out (its fights are the price of its stash,
+      // a side wing is quieter than the way on: a third of its foes are kept (SPRAWL.wingKeep) (its fights are the price of its stash,
       // not a second floor's worth: tools/gradetest.mjs)
-      { let k = 0; d.foes = d.foes.filter(f => !(f.room >= 0 && c.rooms.includes(f.room) && !f.lt && !f.boss && (k++ % 2 === 1))); }
+      { let k = 0; const keep = SPRAWL.wingKeep; d.foes = d.foes.filter(f => !(f.room >= 0 && c.rooms.includes(f.room) && !f.lt && !f.boss && (!keep || (k++ % keep !== 0)))); }
       // the wing's end keeps a stash: what makes the side passage worth the time
       const end = R[c.rooms[c.rooms.length - 1]], cells = freeCell(end, busy(), true), n0 = d.props.length;
       if (cells.length){ const [x, y] = xy(r.pick(cells)); put('pz_stash', x, y, {search: 'stash', after: 'pz_stash_open', wingStash: wid}); }
