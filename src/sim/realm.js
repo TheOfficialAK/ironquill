@@ -77,9 +77,9 @@ export const RANKS = [['F', 0], ['E', 150], ['D', 2500], ['C', 15000], ['B', 600
 export const rankIndex = r => RANKS.findIndex(q => q[0] === r);
 /* renown for a finished contract */
 /* how renown grows with the grade (round 3, 28 Oct: rank S late in a three-month road, thresholds unchanged): g^1.35 then,
-   re-paced to g^1.8 in the balance pass (iq-m5-060: rank S had drifted past the three months as places, quests and puzzles
-   took more of the Company's days; a Grade II win pays a third more, Grade VI about twice, Grade VIII about two and a half times) */
-export const RENOWN_TUNE = {exp: 1.8};
+   re-paced to g^1.62 in the balance pass (iq-m5-060: rank S had drifted past the three months as places, quests and puzzles
+   took more of the Company's days; a Grade II win pays a fifth more, Grade VI about 1.6 times, Grade VIII about 1.75 times) */
+export const RENOWN_TUNE = {exp: 1.62};
 export function renownFor(site, R, first){
   const g = site.grade; let n = 0;
   const G2 = Math.pow(g, RENOWN_TUNE.exp);
