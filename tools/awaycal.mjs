@@ -19,7 +19,7 @@ for (const gr of grades) for (const gap of gaps){
     const opts = MON ? realOpts(site, seed, s) : {level: site.level, grade: gr, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, lts: Array.from({length: G.floors}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller'), name: site.name, site: site.id, where: placeWhere(site)};
     const party = names.map(([name, cls, acumen]) => ({name, cls, lv, acumen}));
     const gs = {party, heroes: {}, bonds: {}, best: lv};
-    const run = newRun(Object.assign({seed, know: K ? learned() : {}, party}, opts)); while (!run.result && run.t < 12000) step(run);
+    const run = process.env.SUMONLY ? {result: null} : newRun(Object.assign({seed, know: K ? learned() : {}, party}, opts)); while (!run.result && run.t < 12000) step(run);      // SUMONLY=1: the summary side alone (quick)
     if (run.result){ const R = run.result; const a = acc.real; a[0] += R.won; a[1] += R.floors; a[2] += R.gold; a[3] += R.items.length; a[4] += R.stats.xp; a[5] += run.t; a[6] += R.fallen.length; }
     const S = resolveContract(gs, opts, seed + 5, K ? learned() : {}), R2 = S.result, b = acc.sum;
     b[0] += R2.won; b[1] += R2.floors; b[2] += R2.gold; b[3] += R2.items.length; b[4] += R2.stats.xp; b[5] += S.t; b[6] += R2.fallen.length;

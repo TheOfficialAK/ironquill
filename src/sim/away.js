@@ -20,8 +20,9 @@ export const CAL = {
      the site's master, weather, puzzles; MON=1 tools/awayfit.mjs 10 1..8 -4,0,4, always through the lair door) */
   pass: {'gravecaller:final': {a: 1.83, k: .79}, 'gravecaller:lt': {a: 4.41, k: 2.14}, 'sentinel:final': {a: 1.68, k: 2.61}, 'sentinel:lt': {a: 1.52, k: 1.47},
     'warden:final': {a: 3.78, k: 1.02}, 'warden:lt': {a: 1.52, k: 1.47}}, s: 2.61,
-  /* what the grade's own halls add or take away, beyond the boss strength (grade III's lieutenants are where parties fall) */
-  go: [0, .16, -.01, -.54, -.29, -.1, .1, .39, .28],
+  /* what the grade's own halls add or take away, beyond the boss strength (grade III's lieutenants are where parties fall);
+     fitted, then set so the summary's win rate sits within about 8 points of real runs over 60 or more contracts a grade */
+  go: [0, .66, -.01, -.84, -.29, -.1, .1, .19, 1.28],
   floorSpan: 5.6*60, goldFloor: 1400, itemsFloor: 4.6, killsFloor: 60, deathOnLoss: .33,
   /* by grade, against real contracts as the game builds them (iq-m5-060, MON=1 tools/awaycal.mjs): a floor's time,
      finds and XP weight (kills and rooms) as multiples of the above; gold stays the model's own and a real run finds as
