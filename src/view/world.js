@@ -17,6 +17,7 @@ import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
+import { drawRock, rockLook, ROCK } from './rockart.js';
 import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, EL } from './puzzleart.js';
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 /* the floor's puzzles by cell (iq-m5-057): which puzzle a barrier cell belongs to, kept on the floor */
@@ -281,6 +282,7 @@ export class WorldView {
     const ox = Math.round(W/2 - this.cam[0]), oy = Math.round(H*.47 - this.cam[1]);
     const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
     g.fillStyle = d.bg || '#07060a'; g.fillRect(0, 0, W, H);      // an outdoor scene stands on its own country, not in the dark
+    if (!d.bg && !d.fk && !run.home && ROCK.on){ const tR = performance.now(); drawRock(g, d, run.explored, rockLook(run.where), ox, oy, WALL); const T = globalThis.__IQ_ROCK; if (T){ T.n++; T.draw += performance.now() - tR; } }      // a dungeon's rooms cut into the rock (view/rockart.js, iq-m5-061)
     const exp = run.explored, vis = run.visible, at = (c, r) => (c < 0 || r < 0 || c >= d.W || r >= d.H) ? 0 : d.tiles[r*d.W + c];
     const isFloor = (c, r) => { const t = at(c, r); return t === TILE.FLOOR || t === TILE.WATER || t === TILE.STAIRS || t === TILE.GATE || t === TILE.SEAL; };
     const seenFloor = (c, r) => isFloor(c, r) && exp[r*d.W + c];
