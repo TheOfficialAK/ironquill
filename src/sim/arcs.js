@@ -20,10 +20,11 @@ import { addRegard } from './places.js';
 import { addRep, HOUSES } from './houses.js';
 import { shiftThreat, crusadeOn, CRUSADE } from './cult.js';      // (the crusade fund's spies bring the Cult's tale on sooner)
 import { move } from './ledger.js';
+import { openQD, qdLive, qdReady, qdFetch, qdJournal, onAdvance } from './questdungeons.js';
 
 const V = (place, text, done, fx) => ({k: 'visit', place, text, done, fx});
 const S = (place, hours, text, done, fx) => ({k: 'stay', place, hours, text, done, fx});
-const C = (site, text, done, fx) => ({k: 'clear', site, text, done, fx});
+const C = (site, text, done, fx, qd) => ({k: 'clear', site, text, done, fx, qd});      // qd: the quest dungeon it leads into (sim/questdungeons.js, iq-m5-058)
 const RD = (region, text, done, fx) => ({k: 'road', region, text, done, fx});
 const RK = (rank, text, done, fx) => ({k: 'rank', rank, text, done, fx});
 const AL = (n, text, done, fx) => ({k: 'allies', n, text, done, fx});
@@ -42,7 +43,8 @@ export const ARCS = [
     V('gullhaven', 'Follow a rumour of drowned bells to Gullhaven on the coast.', 'In Gullhaven the fishermen say the drowned bells ring under the water at the full moon, and the men who listen do not come home.'),
     C('bell', 'Silence the Drowned Bell Crypt.', 'The Company silences the drowned bell. Beneath it, wrapped in oilcloth, lies the first of Oswin\'s missing pages.', {renown: 5}),
     V('saltmere', 'Bring word of the drowned cult to House Ashcombe in Saltmere.', 'House Ashcombe hears the Company out in Saltmere. The rival guild Blackhorn, they say, has been paid to look the other way.', {rep: ['ashcombe', 20]}),
-    C('blackwater', 'Break the drowned cult\'s shrine in the Blackwater Sepulchre.', 'The drowned cult\'s shrine in the Blackwater Sepulchre is broken and its moon-water drains into the fen.', {cult: -5})],
+    C('blackwater', 'Break the drowned cult\'s shrine in the Blackwater Sepulchre, where Mother Silt keeps it.', 'Mother Silt is dead, the drowned cult\'s shrine in the Blackwater Sepulchre is broken, and its moon-water drains into the fen.', {cult: -5},
+      {kind: 'lair', boss: {name: 'Mother Silt', fam: 'cultist', say: 'The moon-water rises for us, not for you.'}})],
     reward: {gold: 600, renown: 25}, end: 'Salt and Silt: the drowned cult is scattered, and one page of four is home.'},
   {id: 'main3', kind: 'main', title: 'III · Under the Mountain', region: 'cinder', gr: 4, after: 'main2', steps: [
     V('cinderhold', 'Go to Cinderhold, where the miners speak of a warm wind rising from below.', 'In Cinderhold the miners will not go below the ninth level. The wind from the deep shafts is warm, they say, and it smells of rain on hot stone.'),
@@ -69,17 +71,20 @@ export const ARCS = [
   // ---------------------------------------------------------------- the regions, two each
   {id: 'v_millers', kind: 'region', title: 'The Miller\'s Ghost', region: 'vellmarch', gr: 1, steps: [
     V('millbrook', 'Millbrook\'s miller swears the barrow behind his mill walks at night. Go and hear him out.', 'The miller of Millbrook shows the Company the footprints: bare, cold, and going into the barrow, never out.'),
-    C('millers', 'Clear Miller\'s Barrow.', 'Miller\'s Barrow is quiet. Under the mound the Company finds the miller\'s grandfather, who was never buried there.'),
+    C('millers', 'Take Millbrook\'s wise woman into Miller\'s Barrow to bless what lies there.', 'Miller\'s Barrow is quiet. Under the mound the Company finds the miller\'s grandfather, who was never buried there, and Mother Hesk blesses him.', null,
+      {kind: 'escort', npc: {name: 'Mother Hesk', role: 'Millbrook\'s wise woman', look: 'tf_elder', home: 'millbrook', does: 'bless'}}),
     S('millbrook', 3, 'Bring the bones back to Millbrook for burial.', 'Millbrook buries the miller\'s grandfather properly. The whole village turns out, and the guild is thanked by name.', {regard: ['millbrook', 10]})],
     reward: {gold: 80, renown: 3}, end: 'The Miller\'s Ghost walks no more.'},
   {id: 'v_roots', kind: 'region', title: 'Roots in the Crypt', region: 'vellmarch', gr: 1, steps: [
     RD('vellmarch', 'Ask on the Vellmarch roads about the woodcutters who went missing near Hollow Oak.', 'A woodcutter on the road tells {hero} the old oak has roots that move, and that his brother went to look.'),
-    C('hollowoak', 'Clear the Hollow Oak Tomb.', 'In the Hollow Oak Tomb the roots have grown through the coffins. The brother is alive, just, wound in them like a fly in silk.'),
+    C('hollowoak', 'Find the woodcutter\'s brother in the Hollow Oak Tomb.', 'In the Hollow Oak Tomb the roots have grown through the coffins. The brother is alive, just: the Company cut him out of them.', null,
+      {kind: 'rescue', npc: {name: 'Tam Hollis', role: 'the woodcutter\'s brother', home: 'town', cell: 'roots'}}),
     V('town', 'Bring the woodcutter\'s brother home to Greywater.', 'The woodcutter\'s brother walks into Greywater on his own feet. His family will not hear of the guild paying for anything for a month.', {regard: ['town', 8]})],
     reward: {gold: 100, renown: 4}, end: 'Roots in the Crypt: the woods of Vellmarch are a little safer.'},
   {id: 'h_kingsroad', kind: 'region', title: 'The Kingsroad Toll', region: 'heartland', gr: 2, steps: [
     V('thornby', 'Thornby\'s carters say the dead are taking a toll on the Kingsroad. Hear them out.', 'In Thornby the carters show the Company a cart with its horses gone and its driver\'s coins laid in a neat row on the seat.'),
-    C('kingsroad', 'Clear the Kingsroad Catacomb.', 'The Kingsroad Catacomb is cleared. Its toll-taker was a dead man still collecting for a king two hundred years gone.'),
+    C('kingsroad', 'Put down the Toll-Taker in the Kingsroad Catacomb.', 'The Kingsroad Catacomb is cleared. Its toll-taker was a dead man still collecting for a king two hundred years gone.', null,
+      {kind: 'lair', boss: {name: 'The Toll-Taker', fam: 'undead', say: 'A coin for the king. Every one of you.'}}),
     V('highmoor', 'Report to House Varrow in Highmoor.', 'House Varrow pays the guild for the Kingsroad and asks to be remembered to it.', {rep: ['varrow', 20]})],
     reward: {gold: 250, renown: 8}, end: 'The Kingsroad Toll is paid in full.'},
   {id: 'h_under', kind: 'region', title: 'Under Highmoor', region: 'heartland', gr: 4, steps: [
@@ -94,12 +99,14 @@ export const ARCS = [
     reward: {gold: 300, renown: 8}, end: 'The stilt-folk\'s debt is settled.'},
   {id: 'f_bells', kind: 'region', title: 'The Quiet Bells', region: 'gloamfen', gr: 5, steps: [
     V('fenwick', 'Fenwick has not heard its church bells in a month, though they still swing. Go and see.', 'In Fenwick the bells swing on their ropes and make no sound at all.'),
-    C('quietbells', 'Clear the Quiet Bells.', 'In the Quiet Bells the Company finds every sound the town has lost, kept in jars.'),
+    C('quietbells', 'Take Fenwick\'s priest into the Quiet Bells to bless the silent bell.', 'In the Quiet Bells the Company finds every sound the town has lost, kept in jars; Father Anselm blesses the great bell, and the jars crack open.', null,
+      {kind: 'escort', npc: {name: 'Father Anselm', role: 'the priest of Fenwick', home: 'fenwick', does: 'bless'}}),
     V('reedmarsh', 'Carry word of the bells to Reedmarsh.', 'Reedmarsh hears Fenwick\'s bells ring out across the fen for the first time in a month.', {regard: ['reedmarsh', 6]})],
     reward: {gold: 650, renown: 14}, end: 'The bells of Fenwick ring again.'},
   {id: 'c_shift', kind: 'region', title: 'Ashby\'s Lost Shift', region: 'cinder', gr: 4, steps: [
     V('ashby', 'A whole shift of Ashby\'s miners went into the Cinderfield and did not come out. Go to Ashby.', 'The women of Ashby show the Company the tally board: twelve names, chalked in, never chalked out.'),
-    C('cinderfield', 'Clear the Cinderfield Mausoleum.', 'In the Cinderfield Mausoleum the Company finds the lost shift, alive behind a fall of rock, singing to keep their spirits up.'),
+    C('cinderfield', 'Find the lost shift in the Cinderfield Mausoleum.', 'In the Cinderfield Mausoleum the Company finds the lost shift, alive behind a fall of rock, singing to keep their spirits up, and digs them out.', null,
+      {kind: 'rescue', npc: {name: 'Ada Kettle', role: 'foreman of the lost shift', home: 'ashby', cell: 'rockfall'}}),
     V('cinderhold', 'Report the rescue in Cinderhold.', 'Cinderhold\'s mine-masters pay the guild in gold and in the promise of a free forge.', {gold: 200})],
     reward: {gold: 500, renown: 12}, end: 'Ashby\'s lost shift comes home.'},
   {id: 'c_pyre', kind: 'region', title: 'The Black Pyre', region: 'cinder', gr: 7, steps: [
@@ -109,12 +116,14 @@ export const ARCS = [
     reward: {gold: 1500, renown: 30}, end: 'The Black Pyre burns no more.'},
   {id: 's_rime', kind: 'region', title: 'The Barrow-Kings of Rimehold', region: 'frostspine', gr: 6, steps: [
     V('coldwater', 'Coldwater\'s herders say the barrow-kings ride on stormy nights. Go up to Coldwater.', 'In Coldwater the herders count their goats every morning, and every stormy morning there are fewer.'),
-    C('rimehold', 'Clear the Rimehold Barrows.', 'The barrow-kings of Rimehold lie down again under the snow.'),
+    C('rimehold', 'Lay the barrow-king Hrothgar to rest in the Rimehold Barrows.', 'Hrothgar falls, and the barrow-kings of Rimehold lie down again under the snow.', null,
+      {kind: 'lair', boss: {name: 'Hrothgar the Barrow-King', fam: 'undead', say: 'My hall. My snow. My dead.'}}),
     V('hrimgard', 'Carry the news to Hrimgard.', 'Hrimgard\'s jarl drinks to the guild from a horn as long as a sword.', {rep: ['morrandt', 15]})],
     reward: {gold: 1000, renown: 20}, end: 'Rimehold\'s barrow-kings are at rest.'},
   {id: 's_veil', kind: 'region', title: 'Beyond the White Veil', region: 'frostspine', gr: 7, steps: [
     V('hrimgard', 'Hrimgard\'s skalds sing of a hall beyond the White Veil. Go to Hrimgard.', 'Hrimgard\'s oldest skald sings the Company the way through the White Veil, verse by verse.'),
-    C('whiteveil', 'Pass through the White Veil.', 'Beyond the White Veil the Company finds the hall from the song, and the song was true.'),
+    C('whiteveil', 'Take the old skald through the White Veil to sing the hall open.', 'Beyond the White Veil the Company finds the hall from the song; Old Sigrun sings the last verse at its door, and the song was true.', null,
+      {kind: 'escort', npc: {name: 'Old Sigrun', role: 'Hrimgard\'s oldest skald', look: 'tf_elder', home: 'hrimgard', does: 'sing'}}),
     RD('frostspine', 'Come down from the heights.', 'On the long road down from the Frostspine, {hero} hums the skald\'s song and the others take it up.', {mood: .1})],
     reward: {gold: 1500, renown: 30}, end: 'The song of the White Veil has a new verse, about the guild.'},
 
@@ -126,7 +135,8 @@ export const ARCS = [
     reward: {gold: 400, renown: 8}, end: 'House Varrow will not forget the wedding.'},
   {id: 'house_ashcombe', kind: 'house', title: 'Saint Orra\'s Bones', region: 'heartland', gr: 4, steps: [
     V('saltmere', 'House Ashcombe in Saltmere wants a saint\'s relic brought home.', 'House Ashcombe\'s lady shows the Company an empty reliquary and a map with a cross on it.'),
-    C('orra', 'Recover Saint Orra\'s bones from the Reliquary.', 'Saint Orra\'s bones are recovered from her Reliquary, wrapped in her own banner.'),
+    C('orra', 'Recover Saint Orra\'s bones from the grave-robbers in her Reliquary.', 'Saint Orra\'s bones are recovered from the grave-robbers\' cache in her Reliquary, wrapped in her own banner.', null,
+      {kind: 'relic', relic: {name: 'the bones of Saint Orra', owner: {house: 'ashcombe'}}, thieves: 'Grave-robbers in the Cult\'s pay'}),
     RD('heartland', 'Carry the bones back by road.', 'On the road the pilgrims gather behind the Company in a long line, singing. {hero} carries the reliquary the whole way.', {rep: ['ashcombe', 40]})],
     reward: {gold: 600, renown: 10}, end: 'Saint Orra is home in Saltmere.'},
   {id: 'house_morrandt', kind: 'house', title: 'The Tallow-gold Debt', region: 'frostspine', gr: 6, steps: [
@@ -139,7 +149,8 @@ export const ARCS = [
   {id: 'cult_preacher', kind: 'cult', title: 'The Ash Preacher', region: null, gr: 4, when: g => ((g.realm.cult || {}).threat || 0) >= (crusadeOn(g) ? CRUSADE.preacher : 50), steps: [
     V('town', 'The Ash Preacher has been seen in Greywater\'s lanes. Go and find out where he sleeps.', 'In Greywater a beggar points the Company to a door in the lanes with ash on its step.'),
     RD(null, 'Follow the preacher\'s trail out of town.', 'On the road {hero} finds the preacher\'s trail: ash handprints on every milestone, pointing east.'),
-    C('sixthdawn', 'Corner the Ash Preacher in the Sixth Dawn Sepulchre.', 'The Ash Preacher is cornered in the Sixth Dawn Sepulchre and preaches no more.', {cult: -15})],
+    C('sixthdawn', 'Corner the Ash Preacher in the Sixth Dawn Sepulchre.', 'The Ash Preacher is cornered in the Sixth Dawn Sepulchre and preaches no more.', {cult: -15},
+      {kind: 'lair', boss: {name: 'The Ash Preacher', fam: 'cultist', say: 'Burn with me, and be clean.'}})],
     reward: {gold: 700, renown: 15}, end: 'The Ash Preacher is silenced.'},
   {id: 'rival_feud', kind: 'rival', title: 'A Feud', region: null, gr: 3, when: g => ((g.realm.rivals || {}).list || []).some(q => q.alive && (q.stand || 0) <= -30), steps: [
     RD(null, 'A rival guild has sworn to break the Ironquill. Watch the roads.', 'On the road heroes of {rival} are waiting. Words are said that cannot be taken back.'),
@@ -181,6 +192,7 @@ function start(g, a, r){
 }
 /* a step that settles itself as soon as it comes up (a rank already held, a choice) */
 function begin(g, a){ const s = stepOf(g, a.id); if (!s) return;
+  if (s.k === 'clear' && s.qd) openQD(g, 'arc:' + a.id, Object.assign({site: s.site, title: a.title}, s.qd));      // the quest's own dungeon (sim/questdungeons.js)
   if (s.k === 'rank' && rankIndex(g.realm.rank) >= rankIndex(s.rank)) advance(g, a.id);
   else if (s.k === 'choice'){ const t = (g.charter || {}).temperament || 'Steady', ch = s.by[t] || s.by.Steady; fixArcs(g).choices[a.id] = t; feed(g, ch.text, {quest: a.id}); applyFx(g, ch.fx, a); advance(g, a.id, true); } }
 function applyFx(g, fx, a, st, hero){
@@ -238,8 +250,12 @@ export function arcHour(g, place){
 /* after a Company contract */
 export function arcAfterContract(g, siteId, won){
   if (!won) return; const A = fixArcs(g); if (A.mainDone && siteId === 'ash') riteAt(g);
-  for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (s && s.k === 'clear' && s.site === siteId) advance(g, id); }
+  for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (s && s.k === 'clear' && s.site === siteId && !(s.qd && qdLive(g, 'arc:' + id))) advance(g, id); }      // (a quest dungeon's step moves on when its aim is met: arcQdDone)
 }
+/* a quest dungeon's aim met (sim/questdungeons.js qdSettle): its arc moves on */
+onAdvance('arc', (g, id) => { const s = stepOf(g, id); if (s && s.k === 'clear' && s.qd) advance(g, id); });
+/* an old save's open clear step with a quest dungeon that never opened: open it now */
+export function arcQdFix(g){ const A = fixArcs(g); for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (s && s.k === 'clear' && s.qd && !qdLive(g, 'arc:' + id)) openQD(g, 'arc:' + id, Object.assign({site: s.site, title: ARC[id].title}, s.qd)); } }
 /* on the road: an arc's road step in this region, for the event director to tell (sim/events.js) */
 export function arcRoad(g, region){
   const A = fixArcs(g); for (const id of Object.keys(A.on)){ const s = stepOf(g, id), a = ARC[id]; if (s && s.k === 'road' && (!s.region || s.region === region) && takes(g, a)) return {id, say: 'Did you hear that?'}; }
@@ -250,20 +266,23 @@ export function arcRoadDone(g, id, hero){ const s = stepOf(g, id); if (s && s.k 
 /* ---------------------------------------------------------------- for the Steward, the map and the journal */
 /* the sites the open arcs want cleared, that the Charter lets the Steward take up */
 export function arcSites(g){ const A = fixArcs(g), out = []; const order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
-  for (const id of order){ const s = stepOf(g, id); if (s && s.k === 'clear' && takes(g, ARC[id]) && siteById(s.site)) out.push(s.site); } return out; }
+  for (const id of order){ const s = stepOf(g, id); if (s && s.k === 'clear' && takes(g, ARC[id]) && siteById(s.site) && (!s.qd || !qdLive(g, 'arc:' + id) || qdReady(g, qdLive(g, 'arc:' + id)))) out.push(s.site); } return out; }
 /* a place an open arc wants the Company to go to next, if the Charter takes it up */
 export function arcVisit(g, here){ const A = fixArcs(g), order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
-  for (const id of order){ const s = stepOf(g, id), a = ARC[id]; if (!s || (s.k !== 'visit' && s.k !== 'stay') || !takes(g, a) || !placeById(s.place) || s.place === here) continue;
+  for (const id of order){ const s = stepOf(g, id), a = ARC[id], fetch = s && s.qd ? qdFetch(g, 'arc:' + id) : null;
+    if (fetch && takes(g, a) && fetch !== here && placeById(fetch)){ const q = qdLive(g, 'arc:' + id); return {place: fetch, why: `to fetch ${q.npc.name} for "${a.title}"`}; }
+    if (!s || (s.k !== 'visit' && s.k !== 'stay') || !takes(g, a) || !placeById(s.place) || s.place === here) continue;
     return {place: s.place, why: `for "${a.title}"`}; }
   return null; }
 /* the realm map's quest marks: [{id, arc, title, main}] where id is a place or a site */
-export function arcMarks(g){ const A = fixArcs(g), out = []; for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (!s) continue; const where = s.place || s.site; if (where) out.push({id: where, arc: id, title: ARC[id].title, main: ARC[id].kind === 'main'}); } return out; }
+export function arcMarks(g){ const A = fixArcs(g), out = []; for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (!s) continue; const where = (s.qd && qdFetch(g, 'arc:' + id)) || s.place || s.site; if (where) out.push({id: where, arc: id, title: ARC[id].title, main: ARC[id].kind === 'main'}); } return out; }
 /* the journal: open arcs (the story first) and those done, with the step now and where */
 export function journal(g){
   const A = fixArcs(g), open = [], done = [];
   for (const [id, st] of Object.entries(A.on)){ const a = ARC[id], s = a.steps[st.step]; if (!s) continue;
     const where = s.place ? (placeById(s.place) || {}).name : s.site ? (siteById(s.site) || {}).name : s.region ? s.region : null;
-    open.push({id, kind: a.kind, title: a.title, step: st.step + 1, of: a.steps.length, now: words(g, a, st, s.text), where, taken: takes(g, a)}); }
+    const qw = s.qd ? qdJournal(g, 'arc:' + id) : '';
+    open.push({id, kind: a.kind, title: a.title, step: st.step + 1, of: a.steps.length, now: words(g, a, st, s.text) + (qw ? ' ' + qw : ''), where, taken: takes(g, a)}); }
   for (const [id, day] of Object.entries(A.done)){ const a = ARC[id]; if (a) done.push({id, kind: a.kind, title: a.title, day, end: words(g, a, null, a.end)}); }
   const rank = k => ({main: 0, region: 1, house: 2, cult: 3, rival: 4, personal: 5})[k];
   open.sort((x, y) => rank(x.kind) - rank(y.kind)); done.sort((x, y) => y.day - x.day);

@@ -21,6 +21,8 @@
      commissioned piece exists once, a work never finishes before it begins, a place being rebuilt is not raided;
    - household: a helper is in one place at a time (in the Quarter, on an errand, walking in) and the household fits its
      beds (sim/household.js);
+   - quest (iq-m5-058): a captive or an escort never anywhere without travelling there (sim/questdungeons.js qdFaults),
+     a quest's own dungeon gone once its quest is done;
    - pick (iq-m5-052, the user's point 6): the player's next stop is obeyed: when the Company sets out with a pick
      waiting it goes there (or first to the healers, saying so), and it never sits on a pick for long without a reason
      the player can read (sim/trip.js pickWait).
@@ -39,6 +41,7 @@ import { rejoinPt } from './rejoin.js';
 import { packFaults, companyAway } from './pack.js';
 import { members as householdOf, beds as householdBeds, errandsOut } from './household.js';
 import { pickWait, readyFor } from './trip.js';
+import { qdSnap, qdFaults } from './questdungeons.js';
 
 const SPEED = 320;                 // map px an hour: a little over the fastest ship (95 px/h x 3.2)
 
@@ -67,7 +70,7 @@ export function whereAll(g){
 const awayCo = g => { const T = g.realm && g.realm.trip; return !!(T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')); };
 const withCo = W => new Set(Object.entries(W).filter(([, w]) => w.with === 'company').map(([n]) => n));
 export const snapshot = g => { const where = whereAll(g); return {clock: g.clock || 0, where, away: awayCo(g), co: withCo(where), heroes: new Set(Object.keys(g.heroes || {})), stash: new Set((g.stash || []).map(it => it.uid)), villages: new Set((((g.realm || {}).dyn || {}).places || []).filter(p => p.guild).map(p => p.id)),
-  next: g.realm && g.realm.next ? g.realm.next.place : null, tstart: g.realm && g.realm.trip ? g.realm.trip.start : null}; };
+  next: g.realm && g.realm.next ? g.realm.next.place : null, tstart: g.realm && g.realm.trip ? g.realm.trip.start : null, qd: qdSnap(g)}; };
 
 /* the breaks in the story between the snapshot before (or null) and now: [{k, who, text}] */
 export function continuity(g, prev){
@@ -140,6 +143,8 @@ export function continuity(g, prev){
     if (to !== prev.next && !T.mend) add('pick', null, `you picked ${prev.next} for the Company's next stop, but it set out for ${to}${T.why ? ` (${T.why})` : ''}`); }
   { const N = g.realm && g.realm.next; if (N && T && T.phase === 'home'){ const since = Math.max(N.set || 0, T.arrived || 0), w = pickWait(g);
       if ((g.clock || 0) - since > 30*HOUR && !(w && /^(waits|has no|is short|stays to defend)/.test(w)) && (g.clock || 0) >= readyFor(g, T)) add('pick', null, `the Company has sat on your pick (${N.place}) for ${(((g.clock || 0) - since)/HOUR).toFixed(0)} hours at ${T.place || 'the hall'} without a reason${T.why ? ` (it says: ${T.why})` : ''}`); } }
+  // the quest dungeons' people (iq-m5-058): never anywhere without travelling there
+  for (const f of qdFaults(g, prev && prev.qd)) add('quest', null, f);
   // the household: one place at a time, and no more than the beds
   { const HL = householdOf(g), E = errandsOut(g);
     if (HL.length > Math.max(householdBeds(g), 0) && HL.length) add('household', null, `the household has ${HL.length} helpers and ${householdBeds(g)} beds`);

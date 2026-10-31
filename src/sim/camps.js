@@ -25,6 +25,7 @@ import { sendMessenger, couriersHour } from './couriers.js';
 import { reconcile } from './ledger.js';
 import { pruneSvc } from './services.js';
 import { rejoinHour } from './rejoin.js';
+import { qdHour } from './questdungeons.js';
 import { householdHour } from './household.js';
 import { chaptersOpen } from './chapter.js';
 import { treasuryHour } from './treasuryhub.js';
@@ -187,7 +188,7 @@ export function campArrive(g, T){
 /* ---------------------------------------------------------------- every hour: the camp, the couriers, the books */
 export function basesHour(g){
   if (!g || !g.realm) return;
-  campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g);      // heroes mending away from the Company and travelling back to it (sim/rejoin.js)
+  campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g); qdHour(g);      // (and the quest dungeons' people: sim/questdungeons.js) heroes mending away from the Company and travelling back to it (sim/rejoin.js)
   householdHour(g);      // the household: helpers walking in, errands, the healers' aides (sim/household.js)
   treasuryHour(g);      // the Treasury: scar care at the temples, the auction's sale, the Games (sim/treasuryhub.js)
   reconcile(g);      // the ledger's balance is the gold in the coffers (sim/ledger.js)

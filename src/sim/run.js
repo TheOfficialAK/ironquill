@@ -20,6 +20,7 @@ import { the, The } from './words.js';
 import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from './away.js';
 import { PUZZLES, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
 import { siteById } from './realm.js';
+import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
 export const DT = 0.05;
@@ -181,9 +182,11 @@ export function newRun(opts){
   run.gemR = rng(hashSeed(seed, 'gems')); run.gems = [];                                  // gems from Grade III (a stream of their own)
   run.famB = (opts.guild && opts.guild.bestiary) || {}; run.mon = {seen: new Set(), slain: [], champion: null};
   if (run.roster && run.roster.champ) run.champFloor = run.mr.int(0, Math.max(0, run.floors - 1));
+  if (opts.quest) questInit(run, opts);      // a quest's own dungeon (iq-m5-058, sim/questrun.js): its escort comes in with the party
   enterFloor(run, 0);
   run.stance = run.charter.temperament;
   logLine(run, `${opts.squad ? 'The squad goes' : 'The Company goes'} into ${the(run.name)}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
+  if (run.quest) questIntro(run, qApi(run));
   if (run.rival) logLine(run, ({help: `${run.rival.name}'s party is working these halls too. They offer to take the boss on together, for a share.`, race: `${run.rival.name} came in by the same door. It's a race for the vault.`, rescue: `Cries from below: a ${run.rival.name} party is trapped somewhere down there.`})[run.rival.kind], 'warn');
   return run;
 }
@@ -273,6 +276,7 @@ function enterFloor(run, idx){
   }
   run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5;
     if (!passable(d, Math.floor(h.x), Math.floor(h.y))){ h.x = h.px = sx; h.y = h.py = sy; } h.path = null; h.act = null; });
+  if (run.quest) questFloor(run, qApi(run));      // the escort behind the party; on the last floor, the quest's aim
   reveal(run);
   run.events.push({type: 'floor', floor: idx});
   if (idx > 0) logLine(run, `Floor ${idx + 1} of ${run.floors}.`);
@@ -547,6 +551,15 @@ function pzApi(run){ let A = PZA.get(run); if (A) return A;
       for (const i of p.cells){ d.chasm[i] = 1; d.bridge[i] = 0; d.thin[i] = 0; } p.state = 'fallen'; run.events.push({type: 'collapse', id: p.id}); return true; },
     revealSecret: (how, h) => { const s = (d0().secrets || []).find(q => !q.found); if (s) openSecret(run, s, h, how); }};
   PZA.set(run, A); return A; }
+/* the quest's api (sim/questrun.js): the puzzles' own, and a few more of the run's helpers */
+const QA = new WeakMap();
+function qApi(run){ let A = QA.get(run); if (A) return A;
+  A = Object.create(pzApi(run));
+  Object.assign(A, {moveE: (e, x, y, sp, near) => moveToward(run, e, x, y, sp, {near}), trail: back => trailAt(run, leader(run) || run.heroes[0], back),
+    reach: (a, b) => gridPath(run, a, b, true), free: (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y),
+    spawn: (x, y, room) => { if (!run.roster) return spawnFoe(run, 'skel', x, y, room, {}); const base = run.roster.list.find(m => m.fam === 'cultist' && ROLE_SLOT.front.includes(m.role)); const f = spawnMonster(run, 'front', x, y, room, 1 + .28*run.dep, base || undefined); if (!base) f.thiefName = false; return f; },
+    speed: CLASSES.knight.speed*WALK, foes: () => run.foes, gold: (n, x, y) => { run.gold += n; run.events.push({type: 'gold', x, y, n}); }, gs: run.gs});
+  QA.set(run, A); return A; }
 /* is there a way between two points on the floor as it stands now (a breadth-first search, no length limit) */
 function gridPath(run, a, b, beside){
   const d = run.d, W = d.W, s = Math.floor(a[1])*W + Math.floor(a[0]), g = Math.floor(b[1])*W + Math.floor(b[0]), seen = new Uint8Array(W*d.H), q = [s]; seen[s] = 1;
@@ -592,6 +605,7 @@ function decide(run, force){
   if (run.descending || run.engaging || run.door) return;
   const d = run.d, known = d.lastFloor ? run.arenaSeen : run.stairsSeen;
   if (!known) return;
+  if (d.lastFloor && run.quest && questHold(run, qApi(run), force)) return;      // the lair waits until the quest's aim is met (or cannot be)
   const rooms = d.rooms.filter(rm => rm.type !== 'vault' && rm.type !== 'secret' && !(rm.wing != null && run.skipWing.has(rm.wing)) && !(d.puzzles || []).some(p => p.role === 'room' && p.room === rm.id && p.state !== 'open')), frac = rooms.filter(rm => run.roomSeen[rm.id]).length / rooms.length;
   const ft = (run.t - run.floorStart) / floorMax(run.floorIdx), hp = avgHp(run);
   let p = (.03 + .6*frac*frac + .6*ft*ft) * ({Bold: 1.35, Steady: 1, Careful: .75})[run.charter.temperament];
@@ -681,6 +695,7 @@ function pickGoal(run){
   const d = run.d, L = leader(run); if (!L) return null;
   // loot lying where we can see it
   for (const dr of run.drops) if (!dr.taken && !dr.claim && run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)] && Math.hypot(dr.x - L.x, dr.y - L.y) < 7) return {x: dr.x, y: dr.y, why: 'loot', drop: dr, near: .6};
+  if (run.quest){ const qg = questGoal(run, L, qApi(run)); if (qg) return qg; }      // the quest's aim on the last floor (sim/questrun.js)
   const keyProp = d.props.find(p => p.key && !p.taken);
   if (keyProp && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};      // (not while a puzzle bars the way to it)
   if (run.keyHeld && !run.gateOpen && d.gates.some(([x, y]) => run.explored[y*d.W + x])){
@@ -1737,7 +1752,7 @@ function speak(run){
 export function step(run){
   run.tick++; run.t += DT; run.events.length = 0;
   if (run.tick % 20 === 0) moodDrift(run, 1);
-  for (const e of [...run.heroes, ...run.foes]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
+  for (const e of run.qnpc ? [...run.heroes, ...run.foes, run.qnpc] : [...run.heroes, ...run.foes]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
   if (run.state === 'won' || run.state === 'lost'){ run.endT -= DT; if (run.endT <= 0 && !run.result) finish(run); return; }
   if (run.fade > 0){ run.fade -= DT; if (run.fade <= 0) enterFloor(run, run.floorIdx + 1); return; }
@@ -1758,15 +1773,17 @@ export function step(run){
   if (!fighting && !run.inFight && run.state === 'run' && run.tick % 40 === 0 && run.heroes.some(h => h.downed && !h.dead) && run.t - (run.lastAfter || 0) > 3){ run.lastAfter = run.t; afterFight(run); }
   if (fighting && run.busy){ if (run.busy.kind === 'camp') logLine(run, 'Ambush! The camp is scattered.', 'bad');
     if (run.busy.kind === 'puzzle'){ const p = run.busy.p; if (p.state === 'crossing') p.state = 'open'; for (const h of run.heroes) h.anim.work = 0; logLine(run, 'They break off from it to fight.', 'warn'); }      // (a puzzle picks up where it was once the fight is done)
+    if (run.busy.kind === 'quest'){ questBreak(run); logLine(run, 'They break off to fight.', 'warn'); }      // (the quest's work starts again once the fight is done)
     run.busy = null; run.events.push({type: 'camp_end'}); }
   for (const h of heroes) heroAct(run, h, near);
+  if (run.quest) questTick(run, heroes, fighting, qApi(run));      // the captive or escort with the party, kept behind it and guarded
   // what a monster's element left behind: burning, plague (both tick every half second) and frost's slow
   if (run.roster) for (const h of heroes){ if (h.chill > 0) h.chill -= DT;
     for (const key of ['burn', 'poison']){ const q = h[key]; if (!q) continue; q.t -= DT; q.acc = (q.acc || 0) + q.dps*DT;
       if (q.acc >= 1 && run.tick % 10 === 0){ const n = q.acc; q.acc = 0; hurt(run, null, h, n, 'mech'); }
       if (q.t <= 0) h[key] = null; } }
-  if (!fighting && run.busy && run.busy.kind === 'puzzle') run.floorStart += DT;      // time spent on a puzzle does not hurry the party off the floor
-  if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : campStep(run, heroes));
+  if (!fighting && run.busy && (run.busy.kind === 'puzzle' || run.busy.kind === 'quest')) run.floorStart += DT;      // time spent on a puzzle (or a quest's work) does not hurry the party off the floor
+  if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : campStep(run, heroes));
   else if (!fighting) walkStep(run, heroes);
   talkStep(run, fighting);
   skillFx(run);
@@ -1884,7 +1901,8 @@ function onArrive(run, g){
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
       obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
   else if (g.why === 'explore' || g.why === 'loot') run.goal = null;
-  else if (g.why === 'puzzle'){ run.goal = null; if (g.p.state === 'shut') puzzleBegin(run, g.p, pzApi(run)); }
+  else if (g.why === 'puzzle'){ run.goal = null; if (g.p.state === 'shut'){ if (run.quest) questChip(run, g.p, qApi(run)); puzzleBegin(run, g.p, pzApi(run)); } }
+  else if (g.why === 'quest'){ run.goal = null; questArrive(run, qApi(run)); }
   else if (g.why === 'pzkey'){ run.goal = null; const k = d.props[g.p.keyProp]; if (k && !k.searched && !k.claim) startSearch(run, L, k); }
 }
 function afterFight(run){
@@ -1943,6 +1961,7 @@ function finish(run){
     fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name), grave: run.heroes.filter(h => h.grave && !h.dead).map(h => h.name),
     gems: (run.gems || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
+    quest: run.quest ? questResult(run) : undefined,
     stats: Object.assign({}, run.stats), grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])), bonds, memory: mem.slice(0, 4)};
   run.events.push({type: 'end', result: run.result});
 }

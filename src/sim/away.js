@@ -3,6 +3,7 @@
    inputs as a real run (each hero's level against the dungeon's, their gear against its power, their acumen, what they
    have learned of each boss, the Charter) and the same dice source, and it is calibrated against real runs
    (tools/awaycal.mjs). It returns a stand-in run that settle() takes exactly like a real one. */
+import { qdSummary } from './questdungeons.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, gearScore, starterKit, SLOTS, canUse, score, slotFor } from './items.js';
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV } from './realm.js';
@@ -124,6 +125,7 @@ export function resolveContract(gs, opts, seed, know){
   if (opts.monsters && opts.grade >= 3){ const gr = rng(hashSeed(seed, 'gems')); result.gems = []; for (let f = 0; f < floorsDone; f++) if (gr() < .35) result.gems.push(rollGem(gr, opts.grade)); }
   if (opts.monsters) result.monsters = summaryMonsters(opts.monsters, won, seed, opts.monsters.champ, party.filter(h => h.downed || h.dead).map(h => h.name), slain);
   { const BF = opts.bosses && opts.bosses.final; if (BF && BF.kind === opts.finalBoss) result.boss = {site: BF.site, slain: won}; }      // the Bestiary records the master
+  if (opts.quest){ result.quest = qdSummary(opts.quest, won, seed); if (opts.quest.kind !== 'lair') result.time += 30; }      // a quest dungeon's aim (sim/questdungeons.js): a captive freed, an escort's work, a cache searched
   return {seed, site: opts.site, name: opts.name, level: L, grade: opts.grade, t: result.time, heroes: party, items, result, guildStart: gs, summary: true, met};
 }
 /* a found item goes on whoever it suits best, as the party does in a real run; the rest is carried home */

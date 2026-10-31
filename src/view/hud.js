@@ -37,6 +37,7 @@ import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.
 import { drawRelic } from './relicart.js';
 import { WEATHER_NAME, pickWait } from '../sim/trip.js';
 import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
+import { qdSheet, qdWithCompany } from '../sim/questdungeons.js';
 import { endMarks } from '../sim/endgame.js';
 import { known, loadout, skillOf, nextSkill, toggleSkill, SKILLS, RARE, TIER_WORD, DEED_WORD } from '../sim/skills.js';
 import { companyParty, fixCompany, promote, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
@@ -1666,6 +1667,8 @@ export class Hud {
         const hh = G.heroes[n], where = heroWhere(G, n) || (injured(G, hh) ? `WOUNDED ${((hh.injuredUntil - G.clock)/DAY).toFixed(1)} DAYS` : 'AT THE HALL'), sub = wrap(`${hh.cls[0].toUpperCase() + hh.cls.slice(1)} ${hh.lv || 1}  ·  ${where}${stand[n] ? `  ·  ${stand[n]} stands in` : ''}`, w - 90);
         B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, injured(G, hh) ? '#ffb070' : FAINT));
           nine(g, 'plate', x + w - 66, by, 54, 16, 4); T(g, 'SWAP', x + w - 39, by + 5, GOLD, 'center'); this.hits.push({x: x + w - 66, y: by - 2, w: 54, h: 20, fn: () => { m.swap = n; }}); }}); }
+      // who travels with them that is not of the guild: an escort, or someone brought out of a quest dungeon (iq-m5-058)
+      for (const p of qdWithCompany(G)) B.push(this.tb(g, `With them: ${p.name}, ${p.role}, ${p.why}${p.hurt ? ' (hurt)' : ''}.`, x + 10, w - 20, '#ffd890', 4, p.why === 'going home' ? 'captive' : 'escort'));
     } else if (tab === 'pack'){ packBlocks(this, g, x, w, B);      // what the Company carries home (sim/pack.js)
     } else if (tab === 'next'){
       const N = nextStop(G), here = companyPlace(G);
@@ -1746,14 +1749,16 @@ export class Hud {
   }
   siteSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, s = siteById(this.modal.id), st = G.realm.sites[s.id] || {}, Gr = GRADES[s.grade], rum = st.state === 'rumour', T0 = G.realm.trip;
-    const LX = 10 + textWidth('BEST DROP') + 8, ph = Math.min(h, rum ? 70 : 92 + (s.dyn ? 24 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
+    const QS = rum ? null : qdSheet(G, s.id), qdTxt = QS ? `${QS.quest ? `For "${QS.quest}". ` : ''}${[QS.what, QS.how, QS.wait].filter(Boolean).join(' ')}` : '';      // a quest's own dungeon (sim/questdungeons.js, iq-m5-058)
+    const LX = 10 + textWidth('BEST DROP') + 8, ph = Math.min(h, rum ? 70 : 92 + (s.dyn && !s.quest ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
     panel(g, x, y, w, ph, rum ? 'RUMOURED SITE' : s.name.toUpperCase()); closeBtn();
     let ly = y + 12;
     this.tipT(g, `GRADE ${roman(s.grade)}`, x + 10, ly, GOLD, 'left', 'grade:' + s.grade); this.tipT(g, rum ? 'NOT CHARTED' : `LEVEL ${siteLevel(G, s)}  ·  ${Gr.floors} FLOOR${Gr.floors > 1 ? 'S' : ''}`, x + w - 30, ly, DIM, 'right', rum ? 'rumours' : 'floors'); ly += 14;
     if (rum){ ly = para(`Travellers speak of something to the north: a Grade ${roman(s.grade)} site. The Map Room will chart it, and the guild needs rank ${Gr.rank} to take it.`, x + 10, ly, w - 20, FAINT) + 6; this.hits.push({x, y, w, h: ph, fn: () => {}}); return; }
     this.tipHit(x + 8, ly - 2, w - 16, wrap(s.blurb, w - 20).length*10 + 2, 'site:' + s.id); ly = para(s.blurb, x + 10, ly, w - 20, CREAM) + 6;
-    if (s.dyn){ const left = Math.max(0, s.until - dayOf(G)); ly = para(s.gone ? 'Gone now.' : `${({lair: 'A new lair', ruin: 'Newly found', cave: 'A new cave', crypt: 'An opened crypt'})[s.dyn] || 'New'}: here once, gone for good once cleared, or in ${left} day${left === 1 ? '' : 's'} if nobody comes.${s.why ? ' ' + s.why : ''}`, x + 10, ly, w - 20, '#ffb070') + 4; }
-    const boss = (b => b ? b.name : ({gravecaller: 'The Gravecaller', sentinel: 'The Ashen Sentinel', boss: 'The Bone Warden'})[Gr.final])(bossSpec(s));      // the site's own master (sim/monsters.js, iq-m5-054)
+    if (QS){ this.tipT(g, QS.title, x + 10, ly, GOLD, 'left', 'questdungeon:' + QS.kind); ly += 12; this.tipHit(x + 8, ly - 2, w - 16, wrap(qdTxt, w - 20).length*10 + 2, 'questdungeon:' + QS.kind); ly = para(qdTxt, x + 10, ly, w - 20, '#ffd890') + 4; }
+    if (s.dyn && !s.quest){ const left = Math.max(0, s.until - dayOf(G)); ly = para(s.gone ? 'Gone now.' : `${({lair: 'A new lair', ruin: 'Newly found', cave: 'A new cave', crypt: 'An opened crypt'})[s.dyn] || 'New'}: here once, gone for good once cleared, or in ${left} day${left === 1 ? '' : 's'} if nobody comes.${s.why ? ' ' + s.why : ''}`, x + 10, ly, w - 20, '#ffb070') + 4; }
+    const boss = QS && QS.boss ? QS.boss : (b => b ? b.name : ({gravecaller: 'The Gravecaller', sentinel: 'The Ashen Sentinel', boss: 'The Bone Warden'})[Gr.final])(bossSpec(s));      // the site's own master (sim/monsters.js, iq-m5-054)
     this.tipT(g, 'BOSS', x + 10, ly, FAINT, 'left', 'boss'); this.tipT(g, boss + (Gr.deathmark ? '  ·  DEATHMARK' : ''), x + LX, ly, Gr.deathmark ? '#ff8a6a' : CREAM, 'left', Gr.deathmark ? 'deathmark' : 'boss'); ly += 11;
     this.tipT(g, 'BEST DROP', x + 10, ly, FAINT, 'left', 'bestDrop'); this.tipT(g, RNAME[Gr.best], x + LX, ly, RCOL[Gr.best], 'left', 'rarity:' + Gr.best); ly += 11;
     { const P = pathBetween(companyPlace(G) || 'hall', s.id, G), ms = [...new Set((P.legs || []).map(L => L.mode).filter(m => m !== 'foot'))]; this.tipT(g, 'ROAD', x + 10, ly, FAINT, 'left', 'road'); T(g, fit(`${P.hours.toFixed(1)} hours from ${placeName(companyPlace(G) || 'hall')}${ms.length ? ', partly ' + ms.map(m => ({coach: 'by coach', boat: 'by boat', ship: 'by ship'})[m]).join(' and ') : ''}`, w - LX - 14), x + LX, ly, CREAM); ly += 11; }

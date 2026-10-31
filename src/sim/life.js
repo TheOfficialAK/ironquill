@@ -61,6 +61,8 @@ import { pastime, pastimeCtx, PASTIMES } from './pastimes.js';
 import { noteDeed, luckK, knownAs, knownArrive } from './epithets.js';
 import { friendAt, friendCheck, friendOfWhom, friendName, FRIEND_TUNE } from './friends.js';
 import { weatherAt } from './realm.js';
+import { openQD, qdLive, qdReady, onAdvance, lookFor } from './questdungeons.js';
+import { RELICS } from './relics.js';
 
 /* ------------------------------------------------------------------ the people */
 const FIRST = ['Ada', 'Aldo', 'Alys', 'Bram', 'Bertha', 'Cass', 'Cuthbert', 'Dov', 'Dagny', 'Edda', 'Elric', 'Finn', 'Fenna', 'Greta', 'Godric', 'Hal', 'Hesper', 'Ines', 'Ivo', 'Jory',
@@ -433,10 +435,10 @@ export const ACTIVITIES = A;
    steps: talk (a person, here or in another place), visit (a place), clear (a dungeon), slay (a named monster), have
    (materials), search (in a place). Rewards are modest; the relic lead can end in a relic, never for certain. */
 const Q = {
-  apprentice: {name: 'The Missing Apprentice', giver: s => s === 'smithy' || s === 'forge', make: (g, c, r) => [{k: 'clear', site: c.near(r)}, {k: 'talk', npc: c.giver}],
+  apprentice: {name: 'The Missing Apprentice', giver: s => s === 'smithy' || s === 'forge', make: (g, c, r) => [{k: 'clear', site: c.near(r), qd: 1}, {k: 'talk', npc: c.giver}], qd: 'rescue',
     reward: {temper: 1, gold: 5, rel: .3}, line: g => 'The apprentice ran off to {site} on a dare.'},
   letter: {name: 'A Letter to Deliver', giver: () => true, make: (g, c, r) => [{k: 'visit', place: c.other(r)}], reward: {gold: 6, regard: 4, rel: .2}, line: () => 'A sealed letter for someone in {place2}.'},
-  graves: {name: 'The Grave-Robbers', giver: s => s === 'temple' || s === 'shrine', make: (g, c, r) => [{k: 'clear', site: c.near(r)}], reward: {rep: 25, renown: 4, rel: .2}, line: () => 'Bodies taken from the churchyard, carried off towards {site}.'},
+  graves: {name: 'The Grave-Robbers', giver: s => s === 'temple' || s === 'shrine', make: (g, c, r) => [{k: 'clear', site: c.near(r), qd: 1}], qd: 'relic', reward: {rep: 25, renown: 4, rel: .2}, line: () => 'Bones taken from the churchyard, carried off towards {site} by grave-robbers in the Cult\'s pay.'},
   feud: {name: 'Bad Blood', giver: (s, p) => p.ties.some(t => t.k === 'rival'), make: (g, c, r) => [{k: 'talk', npc: c.giverP.ties.find(t => t.k === 'rival').id}, {k: 'talk', npc: c.giver}],
     reward: {regard: 6, mood: .1, rel: .25}, line: () => 'An old feud in {place} is about to turn to blood.'},
   relic: {name: 'A Lead on a Relic', giver: s => s === 'library' || s === 'shrine', rare: true, make: (g, c, r) => [{k: 'talk', npc: c.scholar(r)}, {k: 'clear', site: c.deep(r)}],
@@ -448,6 +450,15 @@ const Q = {
     make: (g, c, r) => { const n = r.pick(g.monsters.named); return [{k: 'slay', named: n.id, deaths: n.deaths || 0, name: n.base || n.title}]; }, reward: {gold: 14, renown: 6}, line: () => 'A price on the head of {named}.'},
   escort: {name: 'Safe Passage', giver: s => s === 'market' || s === 'docks', make: (g, c, r) => [{k: 'visit', place: c.other(r)}], reward: {gold: 8, rel: .2}, line: () => 'A trader wants company on the road to {place2}.'},
   herbs: {name: 'Rare Herbs', giver: s => s === 'apothecary', make: (g, c, r) => [{k: 'clear', site: c.near(r, ['marsh', 'wood'])}], reward: {draughts: 4, rel: .3}, line: () => 'The herbs the apothecary needs grow only by {site}.'},
+  // quest dungeons (iq-m5-058, sim/questdungeons.js): a captive to bring home, a scholar or priest to see safely in and
+  // out, and a relic the Ashen Cult's thieves hold; each in a place opened for the quest (a sealed part of a site near by
+  // when the realm has no room for another)
+  captive: {name: 'Taken by the Cult', giver: s => s === 'barracks' || s === 'castle' || s === 'guild' || s === 'board', make: () => [{k: 'clear', site: null, qd: 1}], qd: 'rescue', open: ['crypt', 'cave'],
+    reward: {regard: 6, renown: 3, rel: .35}, line: () => 'Cultists carried off {who}, and hold {them} in {site}.'},
+  pilgrim: {name: 'Into the Dark with a Scholar', giver: s => s === 'temple' || s === 'shrine' || s === 'library', make: () => [{k: 'clear', site: null, qd: 1}], qd: 'escort', open: ['crypt', 'ruin'],
+    reward: {regard: 5, rel: .4, book: .35, gold: 4}, line: () => '{who} must go into {site} to {does}, and asks the guild to keep {them} alive there.'},
+  reliquary: {name: 'The Stolen Relic', giver: s => s === 'temple' || s === 'shrine', rare: true, need: g => ((g.realm.cult || {}).relics || []).length > 0, make: () => [{k: 'clear', site: null, qd: 1}], qd: 'relic', open: ['cave', 'ruin'],
+    reward: {renown: 4, regard: 4, rel: .3}, line: () => 'Cult thieves hide {relic} in {site}. The temple cannot keep it safe, and asks the guild to take it.'},
   wager: {name: 'A Rival\'s Wager', giver: s => s === 'guild' || s === 'arena', make: (g, c, r) => [{k: 'clear', site: c.near(r)}], reward: {renown: 6, gold: 6}, line: () => 'A rival guild bets the Company cannot clear {site} within the week.'}
 };
 // a rebuilt town's thanks (round 6, sim/works.js W2): never offered like the others; given when a rebuilding the Company
@@ -705,16 +716,43 @@ function offerQuest(g, L, place, giverId, H, r, v){
     const giver = first && q.giver(first.work, first) ? first : (c => c.length ? pick(r, c) : null)(pop.filter(p => q.giver(p.work, p))); if (!giver) continue;
     const c = questCtx(g, L, place, giver.id, r), steps = q.make(g, c, r);
     if (steps.some(s => s.k === 'talk' && !personById(s.npc))) continue;
-    const Qn = {id: L.qn++, kind, name: q.name, giver: giver.id, place, steps, step: 0, state: 'open', start: H, until: H + 24*12};
+    const Qn = {id: L.qn, kind, name: q.name, giver: giver.id, place, steps, step: 0, state: 'open', start: H, until: H + 24*12};
+    // a quest dungeon (sim/questdungeons.js): opened now, or the quest is not offered
+    let qv = {}; if (q.qd){ const sp = qdSpec(g, q, kind, c, r, giver, place, steps, Qn), rec = sp && openQD(g, 'life:' + Qn.id, sp); if (!rec) continue;
+      const st0 = steps.find(s => s.qd); st0.site = rec.site; qv = sp.words || {}; }
+    L.qn++;
     const st = steps.find(s => s.site), pl = steps.find(s => s.place && s.place !== place), nm = steps.find(s => s.named);
-    Qn.text = story(g, L, q.line(g), {place: pn(place), site: st ? siteById(st.site).name : 'the old crypt', place2: pl ? pn(pl.place) : 'the next town', named: nm ? nm.name : 'a named beast'}, r);
+    Qn.text = story(g, L, q.line(g), Object.assign({place: pn(place), site: st ? siteById(st.site).name : 'the old crypt', place2: pl ? pn(pl.place) : 'the next town', named: nm ? nm.name : 'a named beast'}, qv), r);
     L.quests.push(Qn); while (L.quests.length > 30){ const k = L.quests.findIndex(x => x.state !== 'open'); L.quests.splice(k < 0 ? 0 : k, 1); }
     feed(g, `A quest in ${pn(place)}: "${q.name}", for ${giver.name}. ${Qn.text}`, {good: true});
     log(L, H, place, `${giver.name} asks the guild: "${q.name}". ${Qn.text}`, 0);
     return Qn; }
   return null;
 }
-export const stepText = s => !s ? '' : s.k === 'legend' ? `Look into ${(legendById(s.id) || {name: 'the legend'}).name} in ${pn(s.place)}.` : s.k === 'clear' ? `Clear ${(siteById(s.site) || {}).name}.` : s.k === 'visit' ? `Go to ${pn(s.place)}.` : s.k === 'talk' ? `Speak with ${(personById(s.npc) || {}).name} in ${placeById(s.npc.slice(0, s.npc.lastIndexOf(':'))).name}.`
+/* a town quest's dungeon (iq-m5-058): who is held, who goes in, what was stolen; a short-lived place opened for it at the
+   Company's level band, or a sealed part of a site near by */
+const KIN = ['son', 'daughter', 'brother', 'sister', 'cousin', 'nephew', 'niece'], FEMK = new Set(['daughter', 'sister', 'niece']);
+const MALE = ['Aldo', 'Bram', 'Cuthbert', 'Dov', 'Elric', 'Finn', 'Godric', 'Hal', 'Ivo', 'Jory', 'Kit', 'Lorne', 'Mads', 'Niall', 'Piers', 'Rolf', 'Sten', 'Tam', 'Ulric', 'Walter', 'Benno', 'Florian', 'Joren', 'Nils', 'Tobit', 'Viggo'];
+const FEMALE = ['Ada', 'Alys', 'Bertha', 'Dagny', 'Edda', 'Fenna', 'Greta', 'Hesper', 'Ines', 'Jutta', 'Lena', 'Maude', 'Nell', 'Odile', 'Pia', 'Tilde', 'Ulla', 'Vera', 'Agathe', 'Elsbeth', 'Kerstin', 'Sabine'];
+function qdSpec(g, q, kind, c, r, giver, place, steps, Qn){
+  const st = steps.find(s => s.qd), fam = giver.name.split(' ').pop(), P = placeById(place), lv = Math.max(1, ...((g.company || {}).members || []).filter(n => g.heroes[n]).map(n => g.heroes[n].lv || 1));
+  const grade = Math.max(1, Math.min(gradeOfLevel(lv), rankIndex(g.realm.rank) + 1, mapReach(g))), near = P ? (P.x != null ? [P.x, P.y] : NODES[P.node]) : null;
+  const base = {title: q.name, grade, near, until: Math.ceil((Qn.until + 48)/24), fallback: c.near(r), open: q.open ? r.pick(q.open) : null};
+  if (st.site){ base.site = st.site; base.open = null; }
+  if (kind === 'apprentice'){ const ap = population(place).find(p => p.work === giver.work && /^apprentice/.test(p.role) && p.id !== giver.id), nm = ap ? null : `${pick(r, MALE.concat(FEMALE))} ${fam}`;
+    const name = nm || `${pick(r, MALE.concat(FEMALE))} ${ap.name.split(' ').pop()}`;
+    return Object.assign(base, {kind: 'rescue', npc: {name, role: `${giver.name}'s apprentice`, home: place, cell: r.pick(['cage', 'cell'])}}); }
+  if (kind === 'graves') return Object.assign(base, {kind: 'relic', relic: {name: `the bones from ${pn(place)}'s churchyard`, owner: {place}}, thieves: 'Grave-robbers in the Cult\'s pay', family: 'cultist'});
+  if (kind === 'captive'){ const k = pick(r, KIN), first = pick(r, FEMK.has(k) ? FEMALE : MALE), name = `${first} ${fam}`;
+    return Object.assign(base, {kind: 'rescue', family: 'cultist', npc: {name, role: `${giver.name}'s ${k}`, home: place, cell: r.pick(['cage', 'cell'])}, words: {who: `${name}, ${giver.name}'s ${k}`, them: FEMK.has(k) ? 'her' : 'him'}}); }
+  if (kind === 'pilgrim'){ const lib = giver.work === 'library', f = r() < .5, first = pick(r, f ? FEMALE : MALE), title = lib ? 'Master' : f ? 'Sister' : 'Brother', name = `${title} ${first}`, does = lib ? 'read' : 'bless';
+    return Object.assign(base, {kind: 'escort', npc: {name, role: lib ? `a scholar staying in ${pn(place)}` : `a ${f ? 'sister' : 'brother'} of ${pn(place)}'s ${giver.work === 'temple' ? 'temple' : 'shrine'}`, look: lib ? 'tf_scholar' : f ? 'tf_nun' : 'tf_priest', home: place, does},
+      words: {who: name, does: lib ? 'read the old inscription' : 'bless the tomb', them: f ? 'her' : 'him'}}); }
+  if (kind === 'reliquary'){ const C = (g.realm.cult || {}).relics || []; if (!C.length) return null; const id = r.pick(C), nm = the(RELICS[id][0]);
+    return Object.assign(base, {kind: 'relic', relic: {name: nm, id}, thieves: 'Cult thieves', family: 'cultist', words: {relic: nm}}); }
+  return null;
+}
+export const stepText = s => !s ? '' : s.k === 'legend' ? `Look into ${(legendById(s.id) || {name: 'the legend'}).name} in ${pn(s.place)}.` : s.k === 'clear' ? (s.qd ? `Go into ${(siteById(s.site) || {}).name}, the quest's own dungeon.` : `Clear ${(siteById(s.site) || {}).name}.`) : s.k === 'visit' ? `Go to ${pn(s.place)}.` : s.k === 'talk' ? `Speak with ${(personById(s.npc) || {}).name} in ${placeById(s.npc.slice(0, s.npc.lastIndexOf(':'))).name}.`
   : s.k === 'slay' ? `Slay ${s.name}.` : s.k === 'have' ? `Bring ${Object.entries(s.mats).map(([k, n]) => `${n} ${k}`).join(' and ')}.` : s.k === 'search' ? `Search ${pn(s.place)}.` : '';
 /* a quest step done in a place (talk, search), by the hero sent to do it */
 function questStep(g, L, place, name, H, r){
@@ -764,11 +802,14 @@ export function lifeAfterContract(g, siteId, won){
   { const S = siteById(siteId); if (S){ let best = null, bd = 420; for (const [id, rec] of Object.entries(L.places)){ const P = placeById(id); if (!P || !rec.visits) continue; const [px, py] = P.x != null ? [P.x, P.y] : NODES[P.node] || [0, 0], dd = Math.hypot(S.x - px, S.y - py); if (dd < bd){ bd = dd; best = id; } }
     if (best){ addRegard(L.places[best], 1); standingCheck(g, L, best, H); } } }
   for (const q of L.quests){ if (q.state !== 'open') continue; const s = q.steps[q.step]; if (!s) continue;
-    if (s.k === 'clear' && s.site === siteId){ log(L, H, q.place, `"${q.name}": ${(siteById(siteId) || {}).name} is cleared.`, 1); advance(g, L, q, H, r); }
+    if (s.k === 'clear' && s.site === siteId && !(s.qd && qdLive(g, 'life:' + q.id))){ log(L, H, q.place, `"${q.name}": ${(siteById(siteId) || {}).name} is cleared.`, 1); advance(g, L, q, H, r); }
     else if (s.k === 'slay'){ const n = ((g.monsters && g.monsters.named) || []).find(x => x.id === s.named); if (n && (n.deaths || 0) > s.deaths) advance(g, L, q, H, r); } }
 }
 /* the sites the open quests want cleared (for the Steward, if it is told to favour them) */
-export const questSites = g => g.life ? g.life.quests.filter(q => q.state === 'open' && q.steps[q.step] && q.steps[q.step].k === 'clear').map(q => q.steps[q.step].site) : [];
+export const questSites = g => g.life ? g.life.quests.filter(q => q.state === 'open' && q.steps[q.step] && q.steps[q.step].k === 'clear' && (!q.steps[q.step].qd || !qdLive(g, 'life:' + q.id) || qdReady(g, qdLive(g, 'life:' + q.id)))).map(q => q.steps[q.step].site) : [];
+/* a quest dungeon's aim met (sim/questdungeons.js qdSettle): its town quest moves on */
+onAdvance('life', (g, id) => { const L = fixLife(g), q = L.quests.find(x => x.id === id); if (!q || q.state !== 'open') return; const s = q.steps[q.step]; if (!s || s.k !== 'clear' || !s.qd) return;
+  const H = hourOf(g); log(L, H, q.place, `"${q.name}": done in ${(siteById(s.site) || {}).name}.`, 1); advance(g, L, q, H, rng(hashSeed('lifeqd', g.realm.seed, H, id))); });
 function questsOnArrival(g, L, place, H, r){
   for (const q of L.quests){ if (q.state !== 'open') continue; const s = q.steps[q.step]; if (!s) continue;
     if (s.k === 'visit' && s.place === place){ log(L, H, place, `"${q.name}": the Company reaches ${pn(place)}.`, 1); advance(g, L, q, H, r); }

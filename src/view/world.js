@@ -17,6 +17,7 @@ import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
 import { drawBarrier, drawPit, drawDeepWater, drawBridge, drawDaisFaces, drawLever, drawSluice, drawStash, EL } from './puzzleart.js';
+import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 /* the floor's puzzles by cell (iq-m5-057): which puzzle a barrier cell belongs to, kept on the floor */
 const pzAt = d => { if (!d.puzzles) return null; if (!d._pzAt){ d._pzAt = new Map(); for (const p of d.puzzles) for (const i of p.cells) d._pzAt.set(i, p); } return d._pzAt; };
 const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      // how high a thing's flame burns (src/world/catalogue.js)
@@ -449,6 +450,12 @@ export class WorldView {
     if (PZA) for (const [i, p] of PZA){ if (d.tiles[i] !== TILE.SEAL || p.look === 'water' || p.look === 'bridge' || !exp[i]) continue; const c = i % d.W, r = (i / d.W) | 0, [x, y] = S(c, r);
       const ax = p.role === 'room' ? null : Math.abs(p.away[0]) > Math.abs(p.away[1]) ? [1, 0] : [0, 1];
       add(c + r + .9, () => drawBarrier(g, x, y, p.look, p.variant, ax, now, (c*7 + r*13) % 11), [x - 16, y - 34, x + 16, y + 16]); }
+    // a quest dungeon's aim (iq-m5-058, view/questart.js): the captive's cell (its back before them, its front after), what
+    // an escort came for, the thieves' cache
+    if (run.qo){ const o = run.qo, c = Math.floor(o.x), r = Math.floor(o.y); if (exp[r*d.W + c]){ const [x, y] = S(c, r), open = o.state !== 'shut', bb = [x - 18, y - 38, x + 18, y + 18];
+      if (o.kind === 'rescue'){ add(c + r + .3, () => drawCell(g, x, y, o.cell, open, now, 'back')); add(c + r + 1.2, () => drawCell(g, x, y, o.cell, open, now, 'front'), bb); }
+      else if (o.kind === 'escort') add(c + r + .9, () => drawShrine(g, x, y, o.does, o.state === 'open', now, c + r), bb);
+      else add(c + r + .9, () => drawCache(g, x, y, o.state === 'open', now, o.front[0] < o.x), bb); } }
     if (d.elev) for (const [c, r, x, y] of cells){ const i = r*d.W + c; if (!d.elev[i] || !isFloor(c, r)) continue;
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
     const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0;
@@ -571,6 +578,7 @@ export class WorldView {
       });
     };
     for (const h of run.heroes) unit(h, false);
+    if (run.qnpc){ const e = run.qnpc; unit(e, false); if (!e.downed){ const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), [x, y] = S(x0, y0); add(x0 + y0 + .02, () => drawNpcBar(g, x, Math.round(y - 36), Math.max(0, e.hp/e.maxHp))); } }      // a captive or escort (sim/questrun.js), with their health
     for (const f of run.foes){ const ci = Math.floor(f.y)*d.W + Math.floor(f.x); if (vis[ci] || f.aware) unit(f, true); }
     // ---------------- the lights of this frame, gathered once: what they light (below) and the shadows things throw from them
     const open = !!run.home && !run.raid, amb = (run.ambient || '').match(/\d+/g), dim = amb ? (+amb[0] + +amb[1] + +amb[2])/3 : 200;
@@ -752,7 +760,7 @@ export class WorldView {
     }
     if (run.heroes && run.foes) drawLasting(g, run, S, now);      // zones, forms, spirit beasts, ice tombs and the like (view/skillfx.js)
     // floating numbers and speech bubbles
-    for (const n of this.nums){ if (n.follow){ const e = (n.foe ? run.foes : run.heroes).find(h => h.id === n.id); if (e){ n.x = e.x; n.y = e.y; } }
+    for (const n of this.nums){ if (n.follow){ const e = (n.foe ? run.foes : run.heroes).find(h => h.id === n.id) || (run.qnpc && run.qnpc.id === n.id ? run.qnpc : null); if (e){ n.x = e.x; n.y = e.y; } }
       const L = n.life || .9, [x, y] = S(n.x, n.y); const up = (n.roll ? Math.min(n.t, .4) : n.t) * 26 + (n.dy || 0), a = n.t > L - .3 ? 1 - (n.t - (L - .3))/.3 : 1; g.globalAlpha = Math.max(0, a);
       const col = n.skill ? '#8fd0ff' : n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
       this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a), hold: !!n.lvl}); g.globalAlpha = 1; }
@@ -761,7 +769,7 @@ export class WorldView {
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits
     // the hall: a name plate on every room
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy}); }
-    for (const b of run.bubbles){ const h = run.heroes.find(q => q.id === b.id); if (!h || h.downed) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
+    for (const b of run.bubbles){ const h = run.heroes.find(q => q.id === b.id) || (run.qnpc && run.qnpc.id === b.id ? run.qnpc : null); if (!h || h.downed) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
       this.labels.push({kind: 'bubble', x, y: y - 38, text: b.text, t: b.t, hy: h.y}); }
   }
 }

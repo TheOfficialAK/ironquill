@@ -200,6 +200,12 @@ export const HANDBOOK = [
     'The Steward follows tales by the temperament: Bold every tale; Steady the story, the regions, the houses and the Cult; Careful the story only. Choices are made by the Charter.',
     'A tale ends when its last step is done. The road to the end stays unknown, so the journal never counts the steps.',
     'The Guild screen, JOURNAL tab; quest marks on the realm map.'),
+  P('questdungeons', 'Quest dungeons',
+    'Dungeons made for a quest: a named foe\'s lair, a rescue of someone held deep in, an escort taking a scholar, priest or skald in to read, bless or sing, and a stolen relic in a thieves\' cache. A sealed part of a site, or a place opened for the quest.',
+    'Follow a quest until it leads there, then make it the next stop (GO HERE NEXT on its sheet). An escort joins in their own town, so the Company fetches them first.',
+    'The party goes to the quest\'s aim before the lair, picks a lock or forces a way, guards whoever is with it (the nearest hero steps in) and carries them out if they fall. The Steward takes them by the temperament, as it does quests.',
+    'The quest moves on only when the aim is met. Missed, the captive is taken deeper, or the escort mends two days: try again. Rescued people go home by the roads. The dungeon is gone once the quest is done.',
+    'The Guild screen, JOURNAL tab; the quest pennants on the realm map and the dungeon\'s sheet; ADVENTURE while it plays; the Company sheet says who travels with them.'),
   P('houses', 'The noble houses',
     'Three houses, each patron of a band of grades: Varrow (I to III), Ashcombe (IV to VI) and Morrandt (VII and VIII). Their favour runs from Unknown to Sworn.',
     'Clear sites in a house\'s band and answer its patron contracts in time; heroes at home go to its Guild Ball.',
@@ -283,7 +289,7 @@ export const FEATURES = {'founded villages': 'tre-world', roads: 'tre-world', mo
   'court day': 'feasts2', 'launch day': 'feasts2', 'the Anvil Trial': 'feasts2', 'the skald\'s saga': 'feasts2', 'the stilt races': 'feasts2', 'the Grey regatta': 'feasts2', 'named ships': 'feasts2', forgemarks: 'feasts2',
   'the barrow watch': 'villages', colts: 'villages', 'the wisps': 'villages', 'the charcoal clamp': 'villages', 'the flock': 'villages', 'the lifeboat': 'villages', 'village wakes': 'villages', 'the prize ring': 'villages',
   'local names': 'names', 'friends in town': 'names', 'new districts': 'districts',
-  journal: 'journal', quests: 'journal', houses: 'houses', cult: 'cult', treasury: 'treasury', 'town works': 'treasury', rebuilding: 'treasury', commissions: 'treasury', 'scar care': 'treasury', 'chapter houses': 'treasury', auction: 'treasury', 'the Games': 'treasury', 'crusade fund': 'treasury', rivals: 'rivals', requests: 'rivals', travel: 'travel', mounts: 'travel', 'map room': 'travel', events: 'events', 'changing world': 'world'};
+  journal: 'journal', quests: 'journal', 'quest dungeons': 'questdungeons', captives: 'questdungeons', escorts: 'questdungeons', 'stolen relics': 'questdungeons', houses: 'houses', cult: 'cult', treasury: 'treasury', 'town works': 'treasury', rebuilding: 'treasury', commissions: 'treasury', 'scar care': 'treasury', 'chapter houses': 'treasury', auction: 'treasury', 'the Games': 'treasury', 'crusade fund': 'treasury', rivals: 'rivals', requests: 'rivals', travel: 'travel', mounts: 'travel', 'map room': 'travel', events: 'events', 'changing world': 'world'};
 /* the page a tip leads to: by its key, then by its prefix */
 const KEY_PAGE = {treasury: 'treasury', treFloor: 'treasury', treRenown: 'treasury', 'tre:village': 'tre-world', 'tre:roads': 'tre-world', 'tre:monument': 'tre-world', 'tre:wish': 'tre-company', 'tre:trainer': 'tre-company', 'tre:squire': 'tre-company',
   'tre:wings': 'tre-holdings', 'tre:estates': 'tre-holdings', 'tre:livery': 'tre-holdings', 'tre:patron': 'tre-power', 'tre:scholars': 'tre-power', 'tre:ventures': 'tre-power', 'in:holdings': 'tre-holdings', gold: 'money', renown: 'rank', rank: 'rank', leaderboard: 'rivals', standing: 'towns', provingClear: 'rank', level: 'heroes', xp: 'heroes', acumen: 'heroes', mood: 'heroes', bonds: 'heroes',

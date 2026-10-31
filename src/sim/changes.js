@@ -26,6 +26,7 @@ import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { goods } from './pack.js';
 import { friendsRaided } from './friends.js';
+import { setOpener, qdClosed } from './questdungeons.js';
 
 export const DYN_KINDS = {caravan: 'Caravan camp', war: 'War camp', fair: 'Travelling fair', lair: 'Monster lair', ruin: 'Newly found ruins', cave: 'Cave', crypt: 'Opened crypt', village: 'New village'};
 /* the transient dungeons (iq-m5-054, the user's point 21: "more dungeons, some appearing once and gone once cleared"):
@@ -108,7 +109,7 @@ export function worldDay(g){
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
   // what has run its course goes (never while someone is on the way there or inside)
   for (const s of D.sites){ if (s.gone){ continue; } const st = R.sites[s.id];
-    const done = isTransient(s) && st && st.clears > 0, late = day >= s.until;
+    const done = isTransient(s) && (s.quest ? qdClosed(g, s.id) : st && st.clears > 0), late = day >= s.until && (!s.quest || qdClosed(g, s.id) || day >= s.until + 2);      // a quest's own dungeon goes once its quest is done (sim/questdungeons.js)
     if ((done || late) && !busySite(g, s.id)){ s.gone = day; changed = true;
       feed(g, done ? `${s.name} lies empty now: the guild cleared it out, and it is gone from the map.` : s.dyn === 'lair' ? `The ${FAMILIES[s.family].plural} of ${s.name} have moved on; the lair is empty.` : s.dyn === 'cave' ? `${s.name} has fallen in; the way down is gone.` : s.dyn === 'crypt' ? `Other hands have emptied ${s.name}, and the local folk have sealed it again.` : `${s.name} is picked clean; the diggers move on.`); } }
   for (const p of D.places.slice()){ if (p.until == null || day < p.until || busyPlace(g, p.id)) continue;
@@ -149,22 +150,24 @@ const TR_BLURB = {lair: s => `A nest of ${FAMILIES[s.family].plural} that came u
 const TR_RUMOUR = {lair: 'a new monster lair', ruin: 'newly found ruins', cave: 'a cave that was not there before', crypt: 'an old crypt broken open'};
 export function openSite(g, kind, o){
   const D = fixDyn(g), R = g.realm, day = dayNo(g), r = o.r, live = D.sites.filter(s => isTransient(s) && !s.gone);
-  if (live.length >= TRANSIENT.cap) return null;
+  if (live.length >= TRANSIENT.cap && !o.quest) return null;      // (a quest's own dungeon has its own cap, sim/questdungeons.js QD_TUNE.cap)
   // spread: a few spots by the roads (near what opened it, when something did), the one furthest from the others; never a
   // third in one region
   const cands = []; for (let k = 0; k < 4; k++){ const at = o.near ? spotNear(r, o.near, [30, 46]) : spotByRoad(r, [30, 46]); if (at) cands.push(at); }
-  const room = cands.filter(([x, y]) => live.filter(s => s.region === regionAt(x, y)).length < TRANSIENT.perRegion);
+  const room = o.quest ? cands : cands.filter(([x, y]) => live.filter(s => s.region === regionAt(x, y)).length < TRANSIENT.perRegion);
   if (!room.length) return null;
   const far = ([x, y]) => Math.min(9999, ...live.map(s => Math.hypot(s.x - x, s.y - y)));
-  const [x, y, node] = room.sort((a, b) => far(b) - far(a))[0], reg = regionAt(x, y), [lo, hi] = REGIONS[reg].grades, gg = guildGrade(g), grade = Math.max(lo, Math.min(hi, gg + r.int(-1, 1))), lv = GRADES[grade].lv;
+  const [x, y, node] = room.sort((a, b) => far(b) - far(a))[0], reg = regionAt(x, y), [lo, hi] = REGIONS[reg].grades, gg = guildGrade(g), grade = o.grade || Math.max(lo, Math.min(hi, gg + r.int(-1, 1))), lv = GRADES[grade].lv;      // (a quest's own: at the Company's level band)
   const fam = o.family || (kind === 'crypt' ? r.weighted([['undead', 4], ['cultist', 1]]) : kind === 'cave' ? r.weighted([['beast', 4], ['undead', 1]]) : r.pick(Object.keys(FAMILIES)));
   const s = {id: `dyn${(R.seed >>> 0).toString(36)}_${kind}${++D.n}`, name: '', grade, level: r.int(lv[0], lv[1] - 1), node, terrain: r.pick(TERRAIN[REGIONS[reg].ground] || ['farm']), blurb: '', x, y, floors: GRADES[grade].floors, dyn: kind, from: day,
-    until: day + r.int(TR_DAYS[kind][0], TR_DAYS[kind][1]), region: reg, family: kind === 'ruin' ? undefined : fam};
+    until: o.until != null ? o.until : day + r.int(TR_DAYS[kind][0], TR_DAYS[kind][1]), region: reg, family: kind === 'ruin' ? undefined : fam};
+  if (o.quest) s.quest = true;
   if (kind === 'crypt') s.look = o.look || (r() < .4 ? 'barrow' : 'crypt');
   if (kind === 'ruin') delete s.family;
   s.name = fresh(r, () => TR_NAME[kind](r, s)); s.blurb = TR_BLURB[kind](s); if (o.cause) s.why = o.cause;
   D.sites.push(s); SITES.push(s); D.v++;
   chart(g); const st = R.sites[s.id];
+  if (o.quest){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); return s; }      // the quest leads there: on the map at once, told by the quest
   feed(g, st && st.state === 'charted' ? `${o.cause ? o.cause + ' ' : ''}New on the map: ${s.name} (${DYN_KINDS[kind].toLowerCase()}, grade ${grade}). ${s.blurb}` : `${o.cause ? o.cause + ' ' : ''}Rumours of ${TR_RUMOUR[kind]} in ${REGIONS[reg].name}.`, {good: true});
   return s;
 }
@@ -184,6 +187,7 @@ function spotNear(r, near, off){ const segs = [];
 export const OPENS = {rockfall: {p: .3, kind: 'cave', why: 'The rockfall on the road has torn open a cave mouth.'}, chapel: {p: .3, ok: true, kind: 'crypt', look: 'crypt', why: 'Under the loose flag in the roofless chapel a stair goes down into the dark.'},
   battlefield: {p: .2, kind: 'crypt', look: 'barrow', why: 'Past the old battlefield the Company found a war-barrow, its stones pulled apart.'}, hanged: {p: .2, ok: true, kind: 'crypt', look: 'barrow', why: 'The shade at the gallows crossroads pointed the way to a barrow that should not be open.'},
   wolves: {p: .15, bad: true, kind: 'cave', family: 'beast', why: 'The wolves came from a cave in the hills that nobody knew.'}, rumour: {p: .1, kind: null, why: 'A rumour proves true.'}};
+setOpener(openSite);      // the quest dungeons open their own short-lived sites through this (sim/questdungeons.js)
 export function openBy(g, evId, luck, near, r){ const O = OPENS[evId]; if (!O || (O.ok && luck <= 0) || (O.bad && luck >= 0) || r() >= O.p) return null;
   return openSite(g, O.kind || r.pick(['cave', 'crypt']), {r, near, cause: O.why, look: O.look, family: O.family}); }
 

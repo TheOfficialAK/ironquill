@@ -28,6 +28,7 @@ import { couriersOut, courierAt } from '../sim/couriers.js';
 import { errandsOut, errandAt, ROLES as HROLES } from '../sim/household.js';
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
+import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
 import { guildCols, decorOn } from '../sim/livery.js';
 const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
@@ -888,10 +889,10 @@ export class RealmMap {
       if (T && T.phase === 'home' && T.place === h.id){ c.fillStyle = P.out; c.fillRect(x, y - 30, 1, 22); c.fillStyle = A.GUILD[0]; c.fillRect(x + 1, y - 30, 8, 6); c.fillStyle = A.GUILD[1]; c.fillRect(x + 3, y - 29, 4, 1); c.fillRect(x + 4, y - 27, 2, 1);
         this.labels.push({unit: true, own: true, x, y: y - 32, text: `${(g.name || 'Ironquill').toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); } }      // one tag for the Company, styled as a group's (the user, 31 Oct)
     // quest marks: a bobbing pennant over each place or site an open quest wants (gold for the story)
-    for (const q of arcMarks(g)){ const p = QP[q.id]; if (!p) continue; const bob = Math.round(Math.sin(t*3 + p[0]*.1)*2), X = Math.round(p[0]) + 8, Y = Math.round(p[1]) + bob;
+    for (const q of [...arcMarks(g), ...qdMarks(g)]){ const p = QP[q.id]; if (!p) continue; const bob = Math.round(Math.sin(t*3 + p[0]*.1)*2), X = Math.round(p[0]) + 8, Y = Math.round(p[1]) + bob;
       glow(c, X, Y - 4, 12, q.main ? '255,210,90' : '210,220,255', .45); c.fillStyle = P.out; c.fillRect(X - 4, Y - 10, 9, 11); c.fillStyle = q.main ? '#e8b04a' : '#d8d0c0'; c.fillRect(X - 3, Y - 9, 7, 9);
       c.fillStyle = q.main ? '#5a3a10' : '#2a2840'; c.fillRect(X, Y - 8, 1, 4); c.fillRect(X, Y - 3, 1, 1);
-      this.hits.unshift({id: 'quest:' + q.arc, place: q.id, x: X - 9, y: Y - 14, w: 18, h: 18}); }      // tap a quest mark: the quest, and the Company sent there (hud.js placeSheet)
+      this.hits.unshift(q.arc ? {id: 'quest:' + q.arc, place: q.id, x: X - 9, y: Y - 14, w: 18, h: 18} : {id: q.id, x: X - 9, y: Y - 14, w: 18, h: 18}); }      // (a town quest's own dungeon: its sheet)      // tap a quest mark: the quest, and the Company sent there (hud.js placeSheet)
     TRACK = [];
     // the shepherds' flocks on the pasture, then the traffic on the roads
     const lit = night || dusk, W1 = weatherAt(g), rainy = W1.k === 'rain' || W1.k === 'storm', lamps = this.lamps; lamps.length = 0; lamps.push(...siteLamps);
@@ -923,6 +924,12 @@ export class RealmMap {
       if (walk){ const p = (o.q.recruits || [])[0]; putPerson(c, heroLook(p ? p.cls : 'knight', p ? p.name : 'recruit'), x, y, o.at.dx, o.at.dy, t, o.q.id, rainy ? {rain: true} : null, null, o.at.mode === 'camp'); }
       else putSprite(c, A.horse(o.q.id, o.at.mode === 'camp' ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${o.q.id % 6}`), x, y, fl, 11);
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${o.q.kind === 'walk' ? 'RECRUIT' : o.q.kind === 'messenger' ? 'MESSENGER' : o.q.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'courier', id: o.q.id}); }
+    // whoever the Company brought out of a quest dungeon (or an escort going home), on the roads home (sim/questdungeons.js)
+    for (const w of qdWalkers(g)){ if (!w.back || !w.back.pts || w.back.pts.length < 2) continue; const at = courierAt(g, w); if (!at || at.town) continue; const [x, y] = S(at.x, at.y); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
+      const lk = `${/priest|nun|scholar|elder/.test(w.look) ? 'pilgrim' : /miner|smith/.test(w.look) ? 'carter' : 'drover'}|||${w.id % 6}`;
+      if (at.mode === 'camp') roadCamp(c, S, at.x, at.y, at.dx || 1, at.dy || 0, [lk], t, w.id, lit ? lamps : null);
+      else putPerson(c, lk, x, y, at.dx, at.dy, t, w.id, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false);
+      this.labels.push({unit: true, x, y: y - 22, text: `${w.name.toUpperCase()} · GOING HOME`, col: '#e8dcc0'}); }
     for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
       unitHit(this, x, y, {k: 'travellers', kind: k, n: cv.n || 1, to: cv.pts[cv.pts.length - 1], from: cv.pts[0]});      // tap them for who they are (the user's point 11)
       if (cv.camp && k !== 'coach' && k !== 'cart'){ const lk = k === 'merchant' ? 'merchant' : k === 'pilgrims' ? 'pilgrim' : k === 'rider' ? 'scout' : 'drover', n = k === 'mules' || k === 'drover' || k === 'rider' ? 1 : cv.n;

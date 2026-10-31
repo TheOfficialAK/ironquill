@@ -37,6 +37,7 @@ import { PACK_TIPS } from '../sim/pack.js';
 import { TREASURY_TIPS } from '../sim/treasury.js';
 import { placeTips } from './placetips.js';
 import { puzzleTips } from '../sim/puzzles.js';
+import { qdTips } from '../sim/questdungeons.js';
 import { DISTRICT_BLD, districtHow } from '../sim/districts.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
@@ -635,7 +636,8 @@ export function tipOf(s){
 }
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
-addTips(puzzleTips());      // the dungeons' puzzles, side wings and secret rooms (iq-m5-057)      // the Treasury, part I (iq-m5-045): its items, the floor, its renown, and the ledger's line
+addTips(puzzleTips()); addTips(qdTips());      // quest dungeons (iq-m5-058)
+      // the dungeons' puzzles, side wings and secret rooms (iq-m5-057)      // the Treasury, part I (iq-m5-045): its items, the floor, its renown, and the ledger's line
 // the new districts' buildings (round 6, sim/districts.js): each city's own, with what it does and how it is had
 for (const [k, D] of Object.entries(DISTRICT_BLD)){ const t = {title: D.name.replace(/^the /, 'The '), what: D.what, forWhat: D.forWhat, how: districtHow(k), page: 'districts'}; addTips({['svc:' + k]: t, ['bld:' + k]: t}); }
 addTips({district: {title: 'A new district', what: 'A city\'s new quarter, round the market hall or craft hall the guild built there, with buildings found in no other city.', forWhat: 'Each of its buildings takes a little off one of the city\'s prices, a tenth at most in all. No renown, no levels.', how: 'Fund a market hall or a craft hall in Highmoor, Saltmere, Cinderhold or Hrimgard on the TREASURY\'s WORLD tab, or let the Steward by the Build Purse.', page: 'districts'}});

@@ -16,6 +16,7 @@ import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
 import { stayHours, placeById, PLACES } from './world.js';
 import { questSites } from './life.js';
+import { questOpts, lairBoss, qdDepart } from './questdungeons.js';
 import { legAt, modeName, withNights } from './travel.js';
 const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
 import { directorRoster, championSpec, siteBosses } from './monsters.js';
@@ -46,8 +47,14 @@ export function contractOpts(g, site, entK){
   // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
   const T = g.realm.trip, seed = T && T.site === site.id && T.seed != null ? T.seed : visitSeed(g, site, E.k), ros = directorRoster(g, site, seed);
   const bosses = siteBosses(site, G.floors > 1 ? lts.slice(0, G.floors - 1) : []);      // the site's own master and lieutenants (iq-m5-054)
-  return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: G.floors, finalBoss: bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
-    monsters: {list: ros.list, champ: championSpec(g, ros)}, weather: visitWeather(g, site, seed), bosses,
+  // a quest's own dungeon (iq-m5-058, sim/questdungeons.js): only the Company's contract (squads name their entrance), and
+  // only while it is ready; a named foe's lair puts the story's master at the bottom, thieves are the Cult's own
+  const quest = entK == null || (T && T.site === site.id && entK === T.ent) ? questOpts(g, site) : null;
+  let ros2 = ros;
+  if (quest && quest.kind === 'lair'){ const sp = lairBoss(site, {src: 'q' + quest.id, id: quest.id, boss: quest.boss}); if (sp) bosses.final = sp; }
+  if (quest && quest.kind === 'relic') ros2 = directorRoster(g, Object.assign({}, site, {family: 'cultist'}), seed);
+  return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: G.floors, finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
+    monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0),
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey),
     where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span)};      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
@@ -193,6 +200,7 @@ export function tripStep(g){
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
     const sWhy = dest || !site ? null : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract to suit the Company's level (${lv}) near ${placeName(place)}`;
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
+    qdDepart(g, place, site.id);      // whoever travels with the Company and is not needed there goes home from here (sim/questdungeons.js)
     const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)
     fitScenes(events, end - g.clock);
