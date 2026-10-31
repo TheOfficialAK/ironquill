@@ -2,6 +2,9 @@
 
 The single list to resume from. `CLAUDE.md` holds the standing rules and the code map; this file holds what is in flight and what comes next, in order. Update it whenever something starts, finishes or changes.
 
+## iq-m5-057 built (31 Oct, branch `work-dungeons57`, from main at iq-m5-056; pushed, checks run, not on main)
+Dungeon puzzles and sprawling floors (the round 2 sign-off): `sim/puzzles.js`, `sim/sprawl.js`, `view/puzzleart.js`, the run's staging in `sim/run.js`, `tools/police/puzzles.mjs`, `tools/dungeonshots57.cjs`; details, numbers and the open choices in `docs/m5-living.md` (section iq-m5-057). To release: merge onto main after iq-m5-056, rerun the release checks, republish the preview (three new files: `src/sim/puzzles.js`, `src/sim/sprawl.js`, `src/view/puzzleart.js`). Next on the order: quest dungeons, the balance pass, places as scenes, the lushness pass.
+
 ## Now (31 Oct)
 Released: iq-m5-051, 054, 052, 055 (053 + towns grow + rebuilt towns + the Guild Quarter) on `main` and the preview (version 57). Round 8 answered. **iq-m5-056 built on `work-r8` (pushed, checks run, not on main):** lieutenants' signature moves, toll fights under any Charter, the neighbour's yard moved back, the colt ridden on the realm map (details in `docs/m5-living.md`). Next: release it (fast-forward main, republish the preview), send the shots from `scratchpad/p56/`; open choices for the user listed in `docs/m5-living.md` (the toll odds, the lieutenants' numbers). Then: dungeon puzzles and sprawling dungeons, quest dungeons, the balance pass, places as scenes, the lushness pass.
 

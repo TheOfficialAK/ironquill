@@ -16,7 +16,7 @@ const SHOTS = [
     `const d = q.run.d; for (let i = 0; i < d.W*d.H; i++) if (!d.hidden[i]) q.run.explored[i] = 1; q.run.cam = null;`)],
   ['rune-door-read', FIND('palewatch', `run => run.busy && run.busy.kind === 'puzzle' && run.busy.p.kind === 'runes' && run.busy.ph === 'work' && run.busy.t > 1.6`, 1.4)],
   ['lever-statue-mid-solve', FIND('orra', `run => run.busy && run.busy.kind === 'puzzle' && ['levers', 'statues'].includes(run.busy.p.kind) && run.busy.ph === 'work' && run.busy.dev >= 1 && run.busy.t > .6`, 1.4)],
-  ['collapsing-bridge', FIND('orra', `run => run.busy && run.busy.kind === 'puzzle' && run.busy.p.kind === 'bridge' && run.busy.ph === 'cross' && run.busy.mid && run.busy.t > .2`, 1.3)],
+  ['collapsing-bridge', FIND('hollowmere', `run => run.busy && run.busy.kind === 'puzzle' && run.busy.p.kind === 'bridge' && run.busy.ph === 'cross' && run.busy.mid && run.busy.t > .2`, 1.3)],
   ['secret-room-found', FIND('palewatch', `run => (run.d.secrets || []).some(s => s.found && run.roomSeen[s.room])`, 1.2)],
   ['side-wing-skipped', FIND('orra', `run => (run.stats.wingsSkipped || 0) > 0`, .9)],
   ['failure-and-cost', FIND('orra', `run => run.busy && run.busy.kind === 'puzzle' && run.busy.ph === 'after' && run.busy.ok === false && run.busy.t > .35 && run.busy.t < .6`, 1.4)]];
