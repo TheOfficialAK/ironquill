@@ -451,7 +451,8 @@ export function* buildCitySteps(placeId, works){
   // nothing else wanted drills here (sim/life.js 'yard': small, slow, capped)
   { const YS = YARD_SIZE[kind]; if (YS && !camp){ let [yw, yh] = YS; const c0 = market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2];
       let deck = false;      // a fen town's yard is a drill deck of planks over the water, off a boardwalk
-      const okCell = (x, y) => { const i = at(x, y); return i >= 0 && (tiles[i] === T.FLOOR && sky[i] || deck && tiles[i] === T.WATER) && !street[i] && !used[i] && !block[i]; };
+      const inSquare = (x, y) => [market].concat(metro ? metro.squares.map(q => q.rect) : []).some(q => q && x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);      // (beside the square, never on it: its stalls and benches face its middle)
+      const okCell = (x, y) => { const i = at(x, y); return i >= 0 && (tiles[i] === T.FLOOR && sky[i] || deck && tiles[i] === T.WATER) && !street[i] && !used[i] && !block[i] && !inSquare(x, y); };
       // its own ground, clear of walls where it can be (a cramped hold or a fen town on its boardwalks takes what there is)
       const fits = (x, y, loose) => { for (let yy = y; yy < y + yh; yy++) for (let xx = x; xx < x + yw; xx++) if (!okCell(xx, yy)) return false;
         let lane = false; for (let yy = y - 1; yy <= y + yh; yy++) for (let xx = x - 1; xx <= x + yw; xx++){ if (xx >= x && xx < x + yw && yy >= y && yy < y + yh) continue; const i = at(xx, yy); if (i < 0 || (!loose && tiles[i] !== T.FLOOR)) return false; if (street[i] && tiles[i] === T.FLOOR) lane = true; }
