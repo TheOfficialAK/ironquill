@@ -44,15 +44,15 @@ export async function data(){
 
 export async function sim(o){
   const out = [], days = (o && o.days) || 30, guilds = (o && o.guilds) || 2, { player } = await imp('tools/police/sim.mjs'), RE = await imp('src/sim/realm.js'), QL = await imp('src/sim/questlog.js'), WL = await imp('src/sim/wall.js');
-  let tracked = 0, worked = 0, posts = 0, near = 0, faults = new Map();
+  let tracked = 0, worked = 0, posts = 0, near = 0, faults = new Map(); const nearT = [];
   for (let k = 0; k < guilds; k++){ const {g, advance} = await player(7100 + k*7919); let tr = null, t0 = 0, last = 0; const texts = [];
     for (let h = 0; h < days*24; h++){ advance(RE.HOUR); const day = RE.dayNo(g);
-      if (h % 24 === 12 && day % 7 === 2 && !tr){ const e = QL.questLog(g).find(e => e.state === 'accepted' && e.target && !e.target.wait && !e.target.far); if (e){ QL.trackQuest(g, e.key); tr = e.key; t0 = h; tracked++; } }
+      if (h % 24 === 12 && day % 7 === 2 && !tr){ const e = QL.questLog(g).find(e => e.state === 'accepted' && e.target && !e.target.wait); if (e){ QL.trackQuest(g, e.key); tr = e.key; t0 = h; tracked++; } }
       if (tr){ const e = QL.questEntry(g, tr); if (!e || e.state === 'inhand' || e.state === 'done'){ worked++; tr = null; g.qlog.track = null; } else if (h - t0 > 24*6){ out.push(F('warn', 'quests', `Guild ${k}: the tracked quest "${e.title}" was not worked in six days (${JSON.stringify(e.target)}).`, 'src/sim/questlog.js')); tr = null; g.qlog.track = null; } }
       if (h % 6 === 0) for (const f of QL.questFaults(g)){ const key = f.k + f.text.replace(/\d+/g, '#'); if (!faults.has(key)){ faults.set(key, 1); out.push(F(f.k === 'count' ? 'error' : 'warn', 'quests', `Guild ${k}, day ${day}: ${f.text}.`, 'src/sim/questlog.js')); } }
-      for (const p of g.realm.wall || []) if (p.id > last){ last = p.id; posts++; texts.push(p.text); const i = texts.lastIndexOf(p.text, texts.length - 2); if (i >= 0 && texts.length - 1 - i < WL.WALL_TUNE.span) near++;
+      for (const p of g.realm.wall || []) if (p.id > last){ last = p.id; posts++; texts.push(p.text); const i = texts.length > 1 ? texts.lastIndexOf(p.text, texts.length - 2) : -1; if (i >= 0 && texts.length - 1 - i < WL.WALL_TUNE.span){ near++; nearT.push(p.text + ' (' + (texts.length - 1 - i) + ' posts apart)'); }
         if (/\{\w+\}|undefined|NaN|\bnull\b/.test(p.text)) out.push(F('error', 'wall', `A broken post: "${p.text}"`, 'src/sim/wall.js')); word(out, 'wall', 'src/sim/wall.js', 'a post', p.text); } } }
-  if (near) out.push(F('error', 'wall', `The wall said the same thing again ${near} times inside its span of ${WL.WALL_TUNE.span}.`, 'src/sim/wall.js'));
+  if (near) out.push(F('error', 'wall', `The wall said the same thing again ${near} times inside its span of ${WL.WALL_TUNE.span}: ${nearT.slice(0, 3).map(t => `"${t}"`).join(', ')}.`, 'src/sim/wall.js'));
   out.push(F('info', 'quests', `${guilds} guilds, ${days} days: ${tracked} quests tracked, ${worked} worked; ${posts} posts on the wall (${(posts/guilds/days).toFixed(1)} a day).`, 'src/sim/questlog.js'));
   return out;
 }

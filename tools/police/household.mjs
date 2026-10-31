@@ -65,7 +65,7 @@ export async function sim(opts){
       if (k % 2 === 1 && h === 30) CM.setNext(g, 'highmoor');
       if (h % 24 === 14 && T && T.phase === 'home' && T.place && S.inPerson(g, T.place)){ const gs = S.servicesAt(T.place).find(q => q.what === 'gear');
         if (gs){ const it = S.shelf(g, T.place, gs.svc).find(q => q.price < g.gold/4); if (it && S.buyHere(g, T.place, gs.svc, {uid: it.uid}, c => PK.goods(g, c, 'bought', q => G.addToStash(g, q)), null) === 'ok') bought++; } }
-      const P0 = new Set(((g.company && g.company.pack && g.company.pack.items) || []).map(it => it.uid)), gold0 = g.gold, n0 = HH.members(g).length;
+      const P0 = new Set(((g.company && g.company.pack && g.company.pack.items) || []).map(it => it.uid)), gold0 = g.gold, n0 = HH.members(g).length, lt0 = ((g.life || {}).tally || {}).gold || 0;
       try { advance(HOUR); } catch (e){ add('error', 'crash', `The simulation crashed: ${e.message}`, `${where} · ${String(e.stack).split('\n')[1] || ''}`.trim()); break; }
       for (const b of CT.continuity(g, prev)) if (b.k === 'pack' || b.k === 'household' || b.k === 'dup-item') add('error', b.k, b.text, where);
       prev = CT.snapshot(g);
@@ -73,7 +73,7 @@ export async function sim(opts){
       const rl = (g.realm.raids && g.realm.raids.log || []).length; if (rl > raids){ raids = rl; const P1 = new Set(((g.company && g.company.pack && g.company.pack.items) || []).map(it => it.uid)); const T1 = g.realm.trip;
         if (T1 && !(T1.phase === 'home' && T1.place === 'hall')) for (const u of P0) if (!P1.has(u) && !(g.stash || []).some(it => it.uid === u)) add('error', 'pack', 'A raid on the hall took something out of the Company\'s pack, far away.', where); }
       // the household: within its beds, never hired below the reserve
-      const n1 = HH.members(g).length; if (n1 > n0){ hires += n1 - n0; if (g.gold < ST.reserve(g) - 1 && HH.members(g).some(m => m.by === 'steward' && m.state === 'coming' && m.since === R.dayNo(g))) add('error', 'household', `The Steward hired a helper and left the coffers (${Math.round(g.gold)}) below the reserve (${ST.reserve(g)}).`, where); }
+      const n1 = HH.members(g).length; if (n1 > n0){ hires += n1 - n0; if (g.gold - Math.min(0, (((g.life || {}).tally || {}).gold || 0) - lt0) < ST.reserve(g) - 1 && HH.members(g).some(m => m.by === 'steward' && m.state === 'coming' && m.since === R.dayNo(g))) add('error', 'household', `The Steward hired a helper and left the coffers (${Math.round(g.gold)}) below the reserve (${ST.reserve(g)}).`, where); }
       if (n1 > HH.beds(g)) add('error', 'household', `The household has ${n1} helpers and ${HH.beds(g)} beds.`, where);
       if (!Number.isInteger(g.gold)) add('error', 'household', `The guild's gold is ${g.gold}, not a whole number: the household's wages must be paid in whole coins.`, where);
       const PKp = g.company && g.company.pack; if (PKp) packed = Math.max(packed, PKp.items.length); }

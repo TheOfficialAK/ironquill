@@ -22,7 +22,7 @@ import { siteById, blocked, siteLevel, dayNo, rankIndex, HOUR } from './realm.js
 import { qdFetch, qdLive, qdJournal, qdReady } from './questdungeons.js';
 import { placeName, questReach, companyParty, setNext, nextStop, legHours, pathBetween } from './company.js';
 
-export const QLOG_TUNE = {stuck: 18, idle: 10, reach: 10, every: 2};      // (reach, every: a town quest's errand the Steward runs on its own: within so many hours' journey, at most once every so many days)      // hours a tracked town step may hold the Company; days an accepted quest may sit unworked before the policing asks why
+export const QLOG_TUNE = {stuck: 18, idle: 10, reach: 6, every: 4};      // (reach, every: a town quest's errand the Steward runs on its own: within so many hours' journey, at most once every so many days)      // hours a tracked town step may hold the Company; days an accepted quest may sit unworked before the policing asks why
 export function fixQlog(g){ const Q = g.qlog || (g.qlog = {}); for (const [k, v] of Object.entries({acc: {}, drop: {}, track: null, seen: {}, work: {}})) if (Q[k] === undefined) Q[k] = v; return Q; }
 const hourOf = g => (g.realm && g.realm.lastHour != null) ? g.realm.lastHour : Math.floor((g.clock || 0) / HOUR);
 const STATE_WORD = {inhand: 'IN HAND', accepted: 'TAKEN UP', offered: 'OFFERED', done: 'DONE', lapsed: 'LAPSED', dropped: 'SET ASIDE'};
@@ -76,7 +76,11 @@ function lifeTarget(g, q, s){
 /* a town quest's errand further than the Steward goes on its own (QLOG_TUNE.reach): left to the player (GO HERE, or
    TRACK it), and the log says so */
 function farOf(g, t, key){ if (!t || t.wait || !t.place || (g.qlog && g.qlog.track === key)) return t; const T = g.realm && g.realm.trip, from = !T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.dest || T.site || 'hall';
-  if (from === t.place) return t; const hrs = legHours(g, pathBetween(from, t.place, g)); return hrs > QLOG_TUNE.reach ? Object.assign({}, t, {far: `${placeName(t.place)} is a long way off (about ${Math.round(hrs)} hours on the road): the Steward leaves the journey to you. GO HERE, or TRACK it.`}) : t; }
+  if (from === t.place) return t;
+  if (!errands(g)) return Object.assign({}, t, {far: `Under a ${(g.charter || {}).temperament || 'Steady'} Charter the Steward keeps the Company to its contracts and leaves a journey like this to you: GO HERE, or TRACK it. (Under a Bold one it runs short errands itself.)`});
+  const hrs = legHours(g, pathBetween(from, t.place, g)); return hrs > QLOG_TUNE.reach ? Object.assign({}, t, {far: `${placeName(t.place)} is a long way off (about ${Math.round(hrs)} hours on the road): the Steward leaves the journey to you. GO HERE, or TRACK it.`}) : t; }
+/* the Steward runs a town quest's errands itself only under a Bold Charter (each costs a day of contracts) */
+const errands = g => ((g.charter || {}).temperament || 'Steady') === 'Bold';
 /* the Company is working it now: on the road to it, there, or in its dungeon */
 function inHand(g, t){ const T = g.realm && g.realm.trip; if (!T || !t || t.wait) return false;
   if (t.place) return (T.phase === 'out' && T.kind === 'move' && T.dest === t.place) || (T.phase === 'home' && T.place === t.place);

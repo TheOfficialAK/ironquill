@@ -478,7 +478,7 @@ export const QUESTS = Q;
    the Charter while the Company has room (Careful leaves a rival's wager and a bounty to the player); else it waits in
    the QUESTS log as offered until the player takes it up or it lapses. States: offered, open (accepted), done, lapsed,
    dropped (set aside by the player). */
-export const QL_TUNE = {offered: 3, offerDays: 4, open: 4, purpose: true, first: true, offer: true};      // (purpose, first, offer: the visit's purpose, a quest step first, offered quests; off brings back the old ways, for the balance tools)
+export const QL_TUNE = {offered: 3, offerDays: 4, open: 4, purpose: true, first: true, offer: true, later: false};      // (later: the Steward takes up an offered quest when room frees; purpose, first, offer: the visit's purpose, a quest step first, offered quests; off brings back the old ways, for the balance tools)
 const CAREFUL_LEAVES = new Set(['wager', 'bounty']);
 export const stewardTakes = (g, kind) => !((g.charter || {}).temperament === 'Careful' && CAREFUL_LEAVES.has(kind));
 /* take up an offered town quest (the player, or the Steward when room frees up): its dungeon opens now; null when done,
@@ -498,16 +498,16 @@ export function takeUpLife(g, q, by){
    it came for, carried from the journey (sim/trip.js T.purpose) into the stay, where each hero's first hours go to the
    things that serve it, at the buildings that serve it; then the place's own things. say: after "to" / "for" */
 export const PURPOSE = {
-  restock: {one: true, say: 'to restock for the road', acts: ['market', 'physic', 'browse', 'temper', 'fitting', 'racks', 'jeweller', 'furs', 'nightmarket', 'board']},
-  mend: {hurt: true, say: 'to have the wounded tended', acts: ['heal', 'physic', 'pray', 'blessing', 'bath', 'spa', 'tend', 'meal']},
+  restock: {one: true, say: 'to restock for the road', acts: ['market', 'physic', 'whetstone']},
+  mend: {hurt: true, say: 'to have the wounded tended', acts: ['heal', 'pray', 'blessing']},
   rest: {say: 'to rest and lift its spirits', acts: ['meal', 'bath', 'spa', 'drink', 'gardens', 'letters', 'talk', 'song', 'sleep', 'cook']},
   feast: {say: 'for the feast', acts: []},
   games: {say: 'for the Games', acts: ['tourney', 'arena', 'wager']},
-  quest: {one: true, say: 'for a quest', acts: ['quest', 'search', 'legend', 'board', 'listen', 'gossip']},
+  quest: {one: true, say: 'for a quest', acts: ['quest', 'search', 'legend', 'listen', 'gossip']},
   recruit: {one: true, say: 'to find recruits', acts: ['recruit', 'board', 'drink', 'listen']},
   sell: {one: true, say: 'to sell what the pack carries', acts: ['haggle', 'marketday', 'market']},
   rebuild: {say: 'to help rebuild the town', acts: ['rebuild', 'help']},
-  pick: {one: true, say: 'as you asked', acts: ['market', 'physic', 'browse', 'board', 'temper', 'fitting']},
+  pick: {one: true, say: 'as you asked', acts: ['market', 'physic', 'whetstone']},
   defend: {one: true, say: 'on its way home to defend the hall', acts: ['market', 'physic']}};
 /* why a hero does what they do, when it is not the visit's purpose: by the need it serves most */
 const NEED_WHY = {rest: 'to rest before the road', fun: 'to lift their spirits', coin: 'to earn the guild some coin', gear: 'to see to their gear', faith: 'to keep their faith', fame: 'to make the guild\'s name here',
@@ -567,12 +567,13 @@ function choose(g, L, name, h, place, H, r){
   const said = (a, w) => { L.why = {n: name, a: a.id, w: w || whyOf(a, own.includes(a.id), N)}; return a; };
   // a quest step here that the Company has taken up comes first: one of the Company goes to it at once (iq-m5-064, the
   // user's point 15), unless hurt or one of the others is already on it
-  if (QL_TUNE.first && (ctx.questHere || ctx.searchHere) && !ctx.hurt && !Object.entries(L.acts).some(([n, a0]) => n !== name && a0 && (a0.id === 'quest' || a0.id === 'search') && H < a0.until)){
+  if (QL_TUNE.first && !ctx.feast && (ctx.questHere || ctx.searchHere) && !ctx.hurt && !Object.entries(L.acts).some(([n, a0]) => n !== name && a0 && (a0.id === 'quest' || a0.id === 'search') && H < a0.until)){
     const qa = cands.find(([a]) => a.id === (ctx.questHere ? 'quest' : 'search')) || cands.find(([a]) => a.id === 'quest' || a.id === 'search'); if (qa) return said(qa[0], NEED_WHY.quest); }
   // the visit's purpose (iq-m5-064, the user's point 1): each hero's first pick of the stay goes to what the Company came
   // for, at a building that serves it; then the place's own things
-  // (an errand one of them runs for all: the shopping, a word at the notice board; the mending is for the hurt)
-  { const Pp = L.purpose, K = Pp && QL_TUNE.purpose && PURPOSE[Pp.k]; if (K && H < Pp.until && !(Pp.done || {})[name] && !(K.one && Object.keys(Pp.done || {}).length) && !(K.hurt ? !ctx.hurt : ctx.hurt && Pp.k !== 'mend')){ const mineP = cands.filter(([a]) => K.acts.includes(a.id) && !a.ps);
+  // (an errand one of them runs for all: the shopping, a word at the notice board; the mending is for the hurt; a feast
+  // on here comes before both)
+  { const Pp = L.purpose, K = Pp && QL_TUNE.purpose && PURPOSE[Pp.k]; if (K && !ctx.feast && H < Pp.until && !(Pp.done || {})[name] && !(K.one && Object.keys(Pp.done || {}).length) && !(K.hurt ? !ctx.hurt : ctx.hurt && Pp.k !== 'mend')){ const mineP = cands.filter(([a]) => K.acts.includes(a.id) && !a.ps);
       if (mineP.length){ (Pp.done || (Pp.done = {}))[name] = true; return said(r.weighted(mineP.slice(0, 3).map(([a, s]) => [a, s*s])), `${purposeWords(g, Pp)}, the reason the Company came`); } } }
   const top = cands.slice(0, 6).map(([a, s]) => [a, s*s]);
   // one reserved place among the best for the place's own, and one choice in each block of the stay's hours kept for
@@ -793,12 +794,13 @@ function offerQuest(g, L, place, giverId, H, r, v){
     return Qn; }
   return null;
 }
-/* every few hours: offered quests nobody took up lapse; with room again, the Steward takes up the oldest offered one the
-   Charter allows (iq-m5-064) */
+/* every few hours: offered quests nobody took up lapse (with QL_TUNE.later, the Steward would take up the oldest offered
+   one the Charter allows when room frees; off: they stay the player's, iq-m5-064) */
 function lifeQuestsHour(g, L, H){
   if (H % 6) return;
   for (const q of L.quests) if (q.state === 'offered' && H > q.until){ q.state = 'lapsed'; q.why = 'nobody took it up in time'; }
-  if (L.quests.filter(q => q.state === 'open').length >= QL_TUNE.open) return;
+  // (an offered quest stays the player's to take up: the Steward takes quests up only as they are asked, as before)
+  if (!QL_TUNE.later || L.quests.filter(q => q.state === 'open').length >= QL_TUNE.open) return;
   const q = L.quests.find(x => x.state === 'offered' && stewardTakes(g, x.kind)); if (q && !takeUpLife(g, q, 'steward')) feed(g, `The Steward takes up "${q.name}" for ${(personById(q.giver) || {name: pn(q.place)}).name}, now the Company has room.`);
 }
 /* a town quest's dungeon (iq-m5-058): who is held, who goes in, what was stolen; a short-lived place opened for it at the

@@ -18,7 +18,7 @@ const SHOTS = [
     if (!e) throw new Error('no quest'); QL.trackQuest(g, e.key); q.hud.open({k: 'realm'}); await wait(900);`],
   ['quests-log', `q.hud.open({k: 'quests', back: 'realm'}); await wait(700);`],
   ['quest-card', `const QL = await import('/src/sim/questlog.js'), g = q.guild; const e = QL.questLog(g).find(e => e.tracked) || QL.questLog(g).find(e => e.state === 'accepted'); q.hud.open({k: 'quest', key: e.key, prev: {k: 'quests', back: 'realm'}}); await wait(700);`],
-  ['quest-card-offered', `const QL = await import('/src/sim/questlog.js'), g = q.guild; const e = QL.questLog(g).find(e => e.state === 'offered'); if (!e) throw new Error('none offered'); q.hud.open({k: 'quest', key: e.key, prev: {k: 'quests', back: 'realm'}}); await wait(700);`],
+  ['quest-card-offered', `const QL = await import('/src/sim/questlog.js'), g = q.guild; let e = QL.questLog(g).find(e => e.state === 'offered'); if (!e){ const L = await import('/src/sim/life.js'), lf = L.fixLife(g); lf.quests.push({id: 993, kind: 'feud', name: 'Bad Blood', giver: 'town:4', place: 'town', steps: [{k: 'talk', npc: 'town:5'}], step: 0, state: 'offered', start: 0, until: 1e9, text: 'An old feud in Greywater is about to turn to blood.'}); e = QL.questEntry(g, 'life:993'); } q.hud.open({k: 'quest', key: e.key, prev: {k: 'quests', back: 'realm'}}); await wait(700);`],
   ['journal-quests', `q.hud.journalPage = 'quests'; q.hud.open({k: 'guild', tab: 'journal'}); await wait(700);`],
   ['town-purpose-follow', `const g = q.guild, place = 'saltmere', party = g.company.members.filter(n => g.heroes[n]).slice(0, 4);
     for (const n of party){ g.heroes[n].injuredUntil = 0; } g.realm.next = null; if (g.qlog) g.qlog.track = null;

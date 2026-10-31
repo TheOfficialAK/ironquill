@@ -28,7 +28,7 @@ const STYLE = {
   trader: {low: 0, slip: .03, bang: 0, open: ['Friends,', 'A word to all guilds:', 'Notice:', 'For anyone on the roads:', 'Good day all.', 'Quick note:', 'Fair warning:'], close: ['Fair rates as ever.', 'Ask at our stall.', 'Good trading to all.', 'Safe roads.', 'Send a rider.', 'Our door is open.', 'Coin talks.']},
   builder: {low: 0, slip: 0, bang: 0, open: ['For the record:', 'A note for the board:', 'To all guilds:', 'Steady news:', 'Plainly put:', 'For what it is worth:', 'An update:'], close: ['Slow and sure.', 'Steady on.', 'Patience pays.', 'Mind your footing.', 'We hold the line.', 'One stone at a time.', 'Carry on.']}};
 /* each guild's own stamps, the same every time (from its name) */
-const SIGN = ['o7', 'gg all', 'see you on the roads', 'stay lucky', 'onwards', 'mind the traps', 'first round is ours', 'safe roads', 'keep your torches lit', 'eyes open', 'later all', 'cheers', 'take care out there', 'back to it'];
+const SIGN = ['good hunting', 'gg all', 'see you on the roads', 'stay lucky', 'onwards', 'mind the traps', 'first round is ours', 'safe roads', 'keep your torches lit', 'eyes open', 'later all', 'cheers', 'take care out there', 'back to it'];
 const PET = ['lads', 'all', 'friends', 'folks', 'crew', 'everyone', 'you lot', 'people', 'gentlefolk', 'adventurers'];
 const TIC = ['honestly', 'no lie', 'mind you', 'to be fair', 'not going to lie', 'swear on my sword', 'as ever', 'if anyone cares', 'just saying', 'for once', 'I tell you', 'believe it or not'];
 export function stampOf(q){ const h = hashSeed('wallstamp', q.name); return {sign: SIGN[h % SIGN.length], pet: PET[(h >>> 5) % PET.length], tic: TIC[(h >>> 11) % TIC.length], short: String(q.name).split(' ').pop().toLowerCase()}; }

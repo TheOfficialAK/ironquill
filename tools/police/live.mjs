@@ -55,6 +55,6 @@ export async function scenes(){
       if (!run.result) add('error', 'scenes', `Scene ${id} never ends.`, where);
       else { if (run.result.time >= 170) add('warn', 'scenes', `Scene ${id} ran to its time limit (${run.result.time} s): something in it is stuck.`, where);
         if (run.heroes.some(h => h.dead)) add('error', 'scenes', `A hero died in scene ${id} (nobody should die on the road).`, where);
-        if (S.beats && Object.values(S.beats).flat().some(b => b[0] === 'fight') && run.foes.some(f => f.alive && !f.fled && !f.fleeing && f.sceneKind && !f.hidden) && !run.result.lost) add('warn', 'scenes', `Scene ${id} ended with a foe still standing and not running.`, where); } } }
+        if (S.beats && Object.values(S.beats).flat().some(b => b[0] === 'fight') && run.foes.some(f => f.alive && !f.fled && !f.fleeing && !f.bound && f.sceneKind && !f.hidden) && !run.result.lost) add('warn', 'scenes', `Scene ${id} ended with a foe still standing and not running.`, where); } } }
   for (const f of out) if (f.n > 1) f.text += ` (seen ${f.n} times)`;
   return out; }
