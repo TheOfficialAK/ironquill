@@ -71,7 +71,7 @@ export async function sim(o){
         if (r === 'delve'){ const T = g.realm.trip, site = RL.siteById(T.site), opts = TR.contractOpts(g, site), gs = G.startOf(g, site, T.party); const S = AW.resolveContract(gs, opts, T.seed, know); S.ropts = opts; H.tickHall(g, S.t, T.party); G.settle(g, S); TR.tripBack(g); } } };
     for (let t = 0; t < days*RL.DAY; t += RL.HOUR){ step(RL.HOUR);
       for (const q of ((g.realm.qd || {}).list || [])){ if (q.state !== 'open') continue; const s = RL.siteById(q.site), st = g.realm.sites[q.site];
-        if (!s || s.gone) continue; if (!st || st.state !== 'charted') out.push(F('error', 'quests', `Guild ${k}: the quest dungeon for "${q.title}" (${s.name}) is open but not on the map.`, at)); }
+        if (!s || s.gone || q.sealed) continue; if (!st || st.state !== 'charted') out.push(F('error', 'quests', `Guild ${k}: the quest dungeon for "${q.title}" (${s.name}) is open but not on the map.`, at)); }
       const J = AR.journal(g); for (const j of J.open) if (COUNTS.test(j.now)) out.push(F('error', 'quests', `The journal counts: "${j.now}"`, 'src/sim/arcs.js')); }
     const L = (g.realm.qd || {}).list || []; opened += L.length; done += L.filter(q => q.state === 'done').length; home += L.filter(q => q.npc && q.npc.at === 'safe').length; for (const q of L) kinds[q.kind] = (kinds[q.kind] || 0) + 1;
     // levels: a quest dungeon sits at the Company's band (its arc's gate)

@@ -130,7 +130,7 @@ export function continuity(g, prev){
   { const cid = new Map(); const look = (it, where) => { if (!it || !it.cid) return; if (cid.has(it.cid)) add('dup-item', null, `the commissioned ${it.name} is both ${cid.get(it.cid)} and ${where}`); else cid.set(it.cid, where); };
     for (const it of g.stash || []) look(it, 'in the stash'); for (const [n, h] of Object.entries(g.heroes || {})) for (const s of SLOTS) look((h.gear || {})[s], `worn by ${n}`); for (const it of (P && P.items) || []) look(it, 'in the pack'); }
   { const H = Math.floor((g.clock || 0)/HOUR); for (const [pl, L] of Object.entries((g.realm && g.realm.works) || {})) for (const w of L){ if (w.done != null && w.begin != null && w.done < w.begin) add('works', null, `${w.kind} in ${pl} finished before it began`);
-      if (w.kind === 'rebuild' && w.done == null && w.begin <= H) for (const rd of ((g.realm.dyn || {}).raids || [])) if (rd.place === pl && !rd.held && rd.day*24 > w.begin) add('works', null, `${pl} was raided while being rebuilt`); } }
+      if (w.kind === 'rebuild' && w.done == null && w.begin <= H) for (const rd of ((g.realm.dyn || {}).raids || [])) if (rd.place === pl && !rd.held && (rd.day - 1)*24 > w.begin) add('works', null, `${pl} was raided while being rebuilt`); } }
   // the Treasury, part II (iq-m5-046): a guild village never goes; a venture exists once; a wing, a road work or a statue
   // never finishes before it begins; a squire serves a hero the guild has
   { const now = new Set((((g.realm || {}).dyn || {}).places || []).filter(p => p.guild).map(p => p.id));

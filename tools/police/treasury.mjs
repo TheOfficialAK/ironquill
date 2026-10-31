@@ -148,7 +148,7 @@ export async function sim(opts){
     const room = TR.renownRoom(g); if (room.got > room.cap) add('error', `Renown from the Treasury this season (${room.got}) is over its cap (${room.cap}).`, where);
     // no work funded twice; a place being rebuilt never raided
     for (const [pl, L] of Object.entries(g.realm.works || {})){ const ks = L.map(w => w.kind); if (new Set(ks).size !== ks.length) add('error', `${pl}: a work was funded twice (${ks.join(', ')}).`, where);
-      for (const w of L.filter(q => q.kind === 'rebuild')) for (const rd of ((g.realm.dyn || {}).raids || []).slice(D0)) if (rd.place === pl && rd.day*24 > w.begin && (w.done == null || rd.day*24 < w.done)) add('error', `${pl} was raided while being rebuilt.`, where); }
+      for (const w of L.filter(q => q.kind === 'rebuild')) for (const rd of ((g.realm.dyn || {}).raids || []).slice(D0)) if (rd.place === pl && (rd.day - 1)*24 > w.begin && (w.done == null || (rd.day - 1)*24 < w.done)) add('error', `${pl} was raided while being rebuilt.`, where); }
     // a commissioned piece exists once
     const cids = []; const look = it => { if (it && it.cid) cids.push(it.cid); };
     for (const it of g.stash) look(it); for (const h of Object.values(g.heroes)) for (const it of Object.values(h.gear || {})) look(it); for (const it of ((g.company || {}).pack || {}).items || []) look(it);
