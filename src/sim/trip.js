@@ -22,7 +22,7 @@ const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
 import { directorRoster, championSpec, siteBosses } from './monsters.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
-import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac } from './company.js';
+import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite } from './company.js';
 import { spend } from './ledger.js';
 import { isCamp, campStands, campArrive, campWork } from './camps.js';
 import { rejoinOf, sendToMend } from './rejoin.js';
@@ -195,7 +195,7 @@ export function tripStep(g){
     // a contract: the player's site, or the Steward's pick for the party's level
     const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
-    const qsite = dest ? null : arcSites(g).concat(questSites(g)).map(siteById).find(q => q && !blocked(g, q) && Math.abs(siteLevel(g, q) - lv) <= 6);
+    const qsite = dest ? null : questSite(g, lv);      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060)
     const cw = dest || qsite ? null : campWork(g, lv), site = dest ? siteById(dest) : qsite || cw || pickContract(g, lv, null, placePt(place), T && T.phase === 'home' ? T.readyAt : null);      // working from a forward camp: work near it first (sim/camps.js)
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
     const sWhy = dest || !site ? null : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract to suit the Company's level (${lv}) near ${placeName(place)}`;

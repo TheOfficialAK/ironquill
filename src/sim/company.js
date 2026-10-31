@@ -10,6 +10,7 @@ import { FOUNDERS } from './people.js';
 import { injured, postBound } from './hall.js';
 import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, siteLevel } from './realm.js';
 import { arcSites } from './arcs.js';
+import { qdReadyWithCompany as qdWithCompanyReady } from './questdungeons.js';
 import { questSites } from './life.js';
 import { hasPerk } from './houses.js';
 import { placeById } from './world.js';
@@ -142,6 +143,15 @@ export const nextStop = g => (g.realm && g.realm.next) || null;
    point 13, 31 Oct: say what "the Steward's choice" is): home when the hall needs the Company, it is hurt or tired, or it
    has done its run of contracts (by the Charter's Care); Greywater on a ball or fair night when it is near; else the
    next contract from wherever it is */
+/* the dungeon an open quest wants cleared that the Steward takes next, or null: the story's at or below the Company's
+   level + 6 (a story the Company has outgrown is still finished: iq-m5-060), a town quest's within 6 levels either way */
+export const questReach = (g, siteOrId, lv) => { const s = typeof siteOrId === 'string' ? siteById(siteOrId) : siteOrId; if (!s || blocked(g, s)) return false;
+  if (lv == null){ const names = companyParty(g).names; if (!names.length) return false; lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length); }
+  return siteLevel(g, s) - lv <= 6; };
+export function questSite(g, lv){      // (an escort with the Company first)
+  return qdWithCompanyReady(g).map(q => siteById(q.site)).find(s => questReach(g, s, lv)) || arcSites(g).map(siteById).find(s => questReach(g, s, lv)) || questSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null; }
+/* an escort with the Company and fit to go in, whose dungeon the Company can take */
+export const escortWaiting = g => !!qdWithCompanyReady(g).find(q => questReach(g, q.site));
 export function stewardNext(g, place){
   const R = g.realm, C = fixCompany(g), RD = R.raids || {};
   if (place === 'hall' && (RD.plan || RD.live)) return {place: 'hall', wait: true, why: 'stays to defend the hall'};
@@ -158,7 +168,10 @@ export function stewardNext(g, place){
     if (C.since >= runLen) return base ? {place: base, why: `it has been out a while, and ${bw(base)} is nearer than the hall`} : {place: 'hall', why: 'it has been out a while'};
   }
   const RB = rebuildSteer(g, place); if (RB) return RB;      // a town the guild is rebuilding sent word it needs hands (sim/works.js)
-  const av = arcVisit(g, place); if (av) return av;      // a quest takes the Company somewhere (sim/arcs.js), as the Charter allows
+  // an escort travelling with the Company goes straight to its dungeon: no feast or detour first (iq-m5-060: the Company
+  // fetched an escort, went to a feast, set out on another contract and sent them home, and fetched them again, for months)
+  if (escortWaiting(g)) return {place: null, why: 'takes its escort into the quest\'s dungeon'};
+  const av = arcVisit(g, place, s => questReach(g, s)); if (av) return av;      // a quest takes the Company somewhere (sim/arcs.js), as the Charter allows (an escort fetched only for a dungeon the Company can take)
   const GS = gamesSteer(g, place); if (GS) return GS;      // the guild's own Games about to open in reach: the Company competes (sim/games.js)
   // a feast within reach (iq-m5-042; the user, 30 Oct: the Steward may steer the Company to a feast or signature event,
   // and must say what it is and what it is for): stay for one that is on or about to be, else go to one in time
@@ -195,7 +208,7 @@ export function stewardPreview(g){
     return {place: sn.place, name: placeName(sn.wait ? from : sn.place), why, full: sn.why, stay: !!sn.wait}; }
   const names = companyParty(g).names; if (!names.length) return null;
   const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length);
-  const q = arcSites(g).concat(questSites(g)).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6);
+  const q = questSite(g, lv);
   if (q) return {place: q.id, name: q.name, why: 'an open quest needs it cleared'};
   const cw = campWork(g, lv); if (cw) return {place: cw.id, name: cw.name, why: 'work near the forward camp'};
   const s = pickContract(g, lv, null, placePt(from), T && T.phase === 'home' ? T.readyAt : null); if (!s) return null;

@@ -226,6 +226,8 @@ export function qdDepart(g, from, siteId){
     if (live(q) && q.kind === 'escort') feed(g, `${n.name} will not go into another dungeon: ${n.name.split(' ')[0]} goes home to ${placeName(n.home)} to wait for the Company.`);
     walkHome(g, q, from); }
 }
+/* the quest dungeons whose escort is with the Company and fit to go in (sim/company.js: the Steward goes there next) */
+export const qdReadyWithCompany = g => ((g.realm && g.realm.qd) || {list: []}).list.filter(q => live(q) && q.kind === 'escort' && qdReady(g, q));
 /* the travellers on the roads, for the realm map: [{w, ...}] in the couriers' shape (sim/couriers.js courierAt reads them) */
 export const qdWalkers = g => ((g.realm && g.realm.qd) || {walk: []}).walk || [];
 /* who travels with the Company now that is not of the guild: [{name, role, why}] */

@@ -268,9 +268,10 @@ export function arcRoadDone(g, id, hero){ const s = stepOf(g, id); if (s && s.k 
 export function arcSites(g){ const A = fixArcs(g), out = []; const order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
   for (const id of order){ const s = stepOf(g, id); if (s && s.k === 'clear' && takes(g, ARC[id]) && siteById(s.site) && (!s.qd || !qdLive(g, 'arc:' + id) || qdReady(g, qdLive(g, 'arc:' + id)))) out.push(s.site); } return out; }
 /* a place an open arc wants the Company to go to next, if the Charter takes it up */
-export function arcVisit(g, here){ const A = fixArcs(g), order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
+/* (canTake: an escort is fetched only for a dungeon the Company will then take, sim/company.js questReach; iq-m5-060) */
+export function arcVisit(g, here, canTake){ const A = fixArcs(g), order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
   for (const id of order){ const s = stepOf(g, id), a = ARC[id], fetch = s && s.qd ? qdFetch(g, 'arc:' + id) : null;
-    if (fetch && takes(g, a) && fetch !== here && placeById(fetch)){ const q = qdLive(g, 'arc:' + id); return {place: fetch, why: `to fetch ${q.npc.name} for "${a.title}"`}; }
+    if (fetch && takes(g, a) && fetch !== here && placeById(fetch) && (!canTake || canTake(qdLive(g, 'arc:' + id).site))){ const q = qdLive(g, 'arc:' + id); return {place: fetch, why: `to fetch ${q.npc.name} for "${a.title}"`}; }
     if (!s || (s.k !== 'visit' && s.k !== 'stay') || !takes(g, a) || !placeById(s.place) || s.place === here) continue;
     return {place: s.place, why: `for "${a.title}"`}; }
   return null; }
