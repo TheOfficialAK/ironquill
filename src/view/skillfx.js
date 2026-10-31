@@ -12,7 +12,7 @@
    drawSkillFx draws one cast; drawLasting draws what stays a while (zones, forms, spirit beasts, ice tombs, falling stars,
    images, shadow, the rampart, Orra's mercy and the quiet auras of passive skills). Cosmetic only: particles come from the
    cast's own seed, never the run's random stream. */
-import { RARE } from '../sim/skills.js';
+import { RARE, skillOf } from '../sim/skills.js';
 /* the hero's own layers, for afterimages; handed in by view/gearart.js so this file loads without the atlas (the policing
    engine reads SKILL_ANIM in Node) */
 const ART = {gearLayers: null, sprTint: null};
@@ -88,6 +88,7 @@ export const SKILL_ANIM = {
   c_beacon:   ['pillar', '255,224,128', '255,255,240', {w: 12, beaconFar: true, at: 'ally'}],
   c_aegis:    ['wings', '112,144,192', '240,240,255', {shield: true}],
   c_dawn:     ['rings', '255,176,64', '255,220,140', {n: 3, ground: true, sun: true}],
+  c_rise:     ['pillar', '220,236,255', '255,232,150', {w: 10, at: 'ally', rise: true}],      // Raise the Fallen (iq-m5-063): a pale shaft on the one it lifts
   c_raise:    ['pillar', '255,240,200', '255,224,128', {w: 12, at: 'ally', rise: true}],
   c_choir:    ['motes', '224,192,96', '255,250,220', {n: 12, notes: true}],
   c_ground:   ['rings', '240,224,160', '255,224,128', {n: 2, ground: true}],
@@ -105,7 +106,7 @@ const MARK = {k_cleave: ['crack', 'h'], k_rally: ['holy', 'h'], k_whirl: ['crack
   m_arc: ['scorch', 't'], m_nova: ['frost', 'h'], m_meteor: ['scorch', 't'], m_hex: ['arcane', 't'], m_storm: ['scorch', 't'], m_soul: ['arcane', 't'], m_tstop: ['arcane', 'h'], m_bsun: ['arcane', 't'],
   m_echo: ['arcane', 'h'], m_tomb: ['frost', 't'], m_sky: ['scorch', 't'], m_archon: ['arcane', 'h'], m_unmake: ['arcane', 't'], m_blink: ['arcane', 'h'],
   c_mend: ['holy', 'h'], c_smite: ['holy', 't'], c_bless: ['holy', 'h'], c_renew: ['nature', 'a'], c_sanct: ['holy', 'h'], c_judge: ['holy', 't'], c_beacon: ['holy', 'a'], c_aegis: ['holy', 'h'],
-  c_dawn: ['scorch', 'h'], c_raise: ['holy', 'a'], c_choir: ['holy', 'h'], c_ground: ['holy', 'h'], c_mercy: ['holy', 'h'], c_martyr: ['blood', 'a'], c_lantern: ['holy', 'h'], c_avatar: ['holy', 'h'], c_miracle: ['holy', 'h']};
+  c_dawn: ['scorch', 'h'], c_rise: ['holy', 'a'], c_raise: ['holy', 'a'], c_choir: ['holy', 'h'], c_ground: ['holy', 'h'], c_mercy: ['holy', 'h'], c_martyr: ['blood', 'a'], c_lantern: ['holy', 'h'], c_avatar: ['holy', 'h'], c_miracle: ['holy', 'h']};
 const TIER = {}; for (const cls in RARE) for (const id in RARE[cls]) TIER[id] = RARE[cls][id][1];
 export const animLife = sid => { const A = SKILL_ANIM[sid]; if (!A) return .8; const b = ({fall: 1.4, pillar: 1.1, clock: 1.3, vortex: 1.2, wings: 1.3, rings: 1, motes: 1.2, quake: 1, unmake: 1.1}[A[0]]) || .9;
   return b + ({M: .15, L: .25, A: .4}[TIER[sid]] || 0); };
@@ -117,12 +118,31 @@ const bell = k => Math.sin(clamp(k)*Math.PI);
 function rand(seed){ let s = (seed*2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s/4294967296; }; }
 
 /* one cast: f = {sid, x, y, tx, ty, id, t, life, seed}; S maps world to screen */
+/* friendly telegraphs (iq-m5-063; the user's point 8: "friendly telegraphs in a different colour"): a hero's area skill or
+   heal marks the ground it covers for its first moments, a soft blue fill with a gold rim filling up like the foes'
+   warnings (which are red and orange, view/world.js), then fading as it lands. The area is the skill's own (sim/run.js
+   castOne): round the hero for a whirl, a party heal or a ward, round the target for a blast or a splash, a small ring on
+   the ally for a single heal or a revive. View only. */
+export const FRIEND_TELE = {fill: '96,156,255', rim: '255,214,110', core: '200,226,255', dur: .4, px: 22.6};
+const TELE_AT = {whirl: ['h', 1.8], blast: ['t', 1.6], splash: ['t', 1.4], heal: ['h', 5], wardall: ['h', 6], hot: ['t', .8], beacon: ['t', .8], revive: ['t', .9], raise: ['t', .9], miracle: ['h', 2.4], zone: ['z', 2], tauntall: ['h', 6], timestop: ['h', 3]};
+export const teleOf = sid => { const Q = skillOf(sid); if (!Q) return null; const A = TELE_AT[Q.kind]; if (!A) return null; const r = Q.kind === 'zone' ? (Q.r || 2) : (Q.r || A[1]); return {at: Q.kind === 'zone' ? (Q.holy ? 'h' : 't') : A[0], r: Math.min(r, 6)}; };
+function friendlyMark(g, f, S, k, now){
+  const A = teleOf(f.sid); if (!A) return; const D = FRIEND_TELE, t = k*f.life; if (t > D.dur*1.6) return;
+  const [cx, cy] = A.at === 'h' ? S(f.x, f.y) : S(f.tx, f.ty), rx = A.r*D.px, ry = rx/2, fill = clamp(t/D.dur), out = 1 - clamp((t - D.dur)/(D.dur*.6)), pul = .8 + .2*Math.sin(now*16);
+  g.save(); g.globalCompositeOperation = 'source-over';
+  g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.fillStyle = rgba(D.fill, .16*out); g.fill();
+  g.beginPath(); g.ellipse(cx, cy, rx*fill, ry*fill, 0, 0, TAU); g.fillStyle = rgba(D.core, .14*out); g.fill();
+  g.setLineDash([4, 3]); g.lineDashOffset = -now*12; g.strokeStyle = rgba(D.rim, .85*out*pul); g.lineWidth = 1.5; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = rgba(D.fill, .7*out); g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy, rx*fill, ry*fill, 0, 0, TAU); g.stroke();
+  g.restore();
+}
 export function drawSkillFx(g, f, S, run, now){
   const A = SKILL_ANIM[f.sid]; if (!A) return; const [st, c1, c2, o] = A, k = clamp(f.t/f.life), fade = 1 - k, R = rand(f.seed || 1), tier = TIER[f.sid];
   const hero = run.heroes.find(h => h.id === f.id), [hx, hy] = hero ? S(hero.x, hero.y) : S(f.x, f.y), [ox, oy] = S(f.x, f.y), [tx, ty] = S(f.tx, f.ty);
   const dir = Math.atan2(ty - hy, tx - hx), ANT = st === 'aura' ? 0 : .16, kk = clamp((k - ANT)/(1 - ANT)), live = 1 - Math.max(0, (k - .7)/.3);
   const mk = MARK[f.sid]; let mx = hx, my = hy; if (mk){ if (mk[1] === 't' || mk[1] === 'a') { mx = tx; my = ty; } }
   g.save(); g.lineCap = 'round';
+  friendlyMark(g, f, S, k, now);      // the friendly telegraph (iq-m5-063): where an area skill or a heal lands, in blue and gold
   // under it all: the ground mark (fades in at the impact, out at the end), and a rare skill's rune circle
   if (mk && mk[1] !== 'line') groundMark(g, mk[0], mx, my, (o.ground || st === 'pillar' || st === 'fall' ? 1.25 : 1)*(tier === 'A' ? 1.4 : 1), clamp(kk*3)*live, now, f.seed);
   if (tier) runeCircle(g, hx, hy, tier === 'A' ? 30 : 22, c1, c2, clamp(k*4)*live*(tier === 'M' ? .7 : 1), now, tier);
