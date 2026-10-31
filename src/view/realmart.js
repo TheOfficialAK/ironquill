@@ -1108,12 +1108,27 @@ export function jetty(len, ux, uy){
    horses half the size of a rider's): a lacquered body slung between four wheels, its windows lit at night and filled
    with passengers when full, luggage lashed on the roof rail, the coachman on the box and a pair of horses in harness.
    dir is the map direction it travels (as the wagon's) */
+/* the ground under a vehicle (the user's point 17, 31 Oct: "horse carriages seem to fly along the paths"): its own
+   shadow, baked into the sprite behind everything drawn, the footprint of the body, the wheels and the team on the ground
+   cast a little to the lower right (the one sun), darker under the wheels where they bear on the road */
+function vehicleShadow(g, Q, u0, u1, w, wheels){
+  g.save(); g.globalCompositeOperation = 'destination-over';
+  const sh = pts => pts.map(([x, y]) => [x + 1.6, y + .9]);
+  g.globalAlpha = .26; poly(g, sh([Q(u0, -w, 0), Q(u1, -w, 0), Q(u1, w, 0), Q(u0, w, 0)]), '#140e08');
+  g.globalAlpha = .4; for (const [u, s0] of wheels){ const [x, y] = Q(u, s0, 0); g.fillStyle = '#140e08'; g.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); }
+  g.restore(); }
+/* a wheel's spokes: four, so the four frames of a turn join up (a quarter turn, 22.5 degrees a frame) */
+function spokes(g, Q, u, s, r, fr, col, hub){ const a0 = (fr & 3)*Math.PI/8;
+  for (let k = 0; k < 4; k++){ const a = a0 + k*Math.PI/2, [sx, sy] = Q(u + Math.cos(a)*r*.62, s, r + Math.sin(a)*r*.62); g.fillStyle = col; g.fillRect(Math.round(sx), Math.round(sy), 1, 1); }
+  const [hx, hy] = Q(u, s, r); g.fillStyle = hub; g.fillRect(Math.round(hx), Math.round(hy), 1, 1); }
 export function coach(v, fr = 0, full = false, dir = 0){ return memo(`C${v % 3}|${fr & 3}|${full ? 1 : 0}|${dir}`, () => {
   const c = cv(52, 44), g = c.getContext('2d'), ox = 26, oy = 30, [d0, d1] = WAGON_DIRS[dir], n0 = -d1, n1 = d0, SC = REALM_SCALE.coach, L = SC.len/2, Wd = SC.beam/2;
   const Q = (u, s, z) => [ox + (u*d0 + s*n0) - (u*d1 + s*n1), oy + ((u*d0 + s*n0) + (u*d1 + s*n1))/2 - z], depth = (u, s) => (u*d0 + s*n0) + (u*d1 + s*n1), toward = d0 + d1 > 0, right = d0 - d1 > 0;
   const body = [['#5a1616', '#7a2420', '#9a3a2e'], ['#18324e', '#24486e', '#36608a'], ['#223e22', '#305830', '#467a44']][v % 3], trim = '#c8a050', nearS = (n0 + n1) > 0 ? Wd : -Wd;
   const wheel = (u, s, r, near) => { const pts = []; for (let k = 0; k < 14; k++){ const a = k/14*Math.PI*2; pts.push(Q(u + Math.cos(a)*r, s, r + Math.sin(a)*r)); } poly(g, pts, near ? '#3a2416' : '#2a1a10');
-    const a = fr*Math.PI/4, [sx, sy] = Q(u + Math.cos(a)*r*.6, s, r + Math.sin(a)*r*.6), [hx, hy] = Q(u, s, r); g.fillStyle = trim; g.fillRect(Math.round(hx), Math.round(hy), 1, 1); g.fillStyle = '#8a6a3a'; g.fillRect(Math.round(sx), Math.round(sy), 1, 1); };
+    if (near) spokes(g, Q, u, s, r, fr, '#8a6a3a', trim); };
+  // the body rides on its springs: a little up and down with the trot (the wheels and the team stay on the road)
+  const bob = (fr & 1) ? .7 : 0, Qb = (u, s, z) => Q(u, s, z + bob);
   // the pair of horses in front, the far one first; the pole between them
   const horses = () => { const hs = [Wd*.55, -Wd*.55].sort((p, q) => depth(L + 7, p) - depth(L + 7, q));
     { const [a1, b1] = Q(L, 0, 3), [a2, b2] = Q(L + 7, 0, 5); g.fillStyle = '#3a2416'; for (let k = 0; k <= 8; k++) g.fillRect(Math.round(a1 + (a2 - a1)*k/8), Math.round(b1 + (b2 - b1)*k/8), 1, 1); }
@@ -1123,20 +1138,21 @@ export function coach(v, fr = 0, full = false, dir = 0){ return memo(`C${v % 3}|
   // the body: a box on its springs, the far faces hidden; the near faces lacquered with windows, a gilt line, the roof
   const z0 = 2.6, z1 = 10.5, faces = [[[-L, -Wd], [L, -Wd]], [[L, -Wd], [L, Wd]], [[L, Wd], [-L, Wd]], [[-L, Wd], [-L, -Wd]]].map(([p1, p2]) => ({p1, p2, mid: depth((p1[0] + p2[0])/2, (p1[1] + p2[1])/2)})).sort((a, b) => a.mid - b.mid).slice(2);
   for (const f of faces){ const mu = (f.p1[0] + f.p2[0])/2, ms = (f.p1[1] + f.p2[1])/2, lit = mu*d1 + ms*n1 > mu*d0 + ms*n0, side = Math.abs(f.p1[1] - f.p2[1]) < .01;
-    poly(g, [Q(f.p1[0], f.p1[1], z0), Q(f.p2[0], f.p2[1], z0), Q(f.p2[0], f.p2[1], z1), Q(f.p1[0], f.p1[1], z1)], lit ? body[2] : body[1]);
-    const ln = (z, col) => { const [a1, b1] = Q(f.p1[0], f.p1[1], z), [a2, b2] = Q(f.p2[0], f.p2[1], z), N = Math.max(1, Math.round(Math.abs(a2 - a1))); g.fillStyle = col; for (let k = 0; k <= N; k++) g.fillRect(Math.round(a1 + (a2 - a1)*k/N), Math.round(b1 + (b2 - b1)*k/N), 1, 1); };
+    poly(g, [Qb(f.p1[0], f.p1[1], z0), Qb(f.p2[0], f.p2[1], z0), Qb(f.p2[0], f.p2[1], z1), Qb(f.p1[0], f.p1[1], z1)], lit ? body[2] : body[1]);
+    const ln = (z, col) => { const [a1, b1] = Qb(f.p1[0], f.p1[1], z), [a2, b2] = Qb(f.p2[0], f.p2[1], z), N = Math.max(1, Math.round(Math.abs(a2 - a1))); g.fillStyle = col; for (let k = 0; k <= N; k++) g.fillRect(Math.round(a1 + (a2 - a1)*k/N), Math.round(b1 + (b2 - b1)*k/N), 1, 1); };
     ln(z0 + 1.5, trim);
-    const wins = side ? [-L*.5, L*.4] : [0]; for (const t of wins){ const u = side ? t : f.p1[0], s0 = side ? f.p1[1] : 0, [wa, wb] = Q(u, s0, z1 - 4.5), sk = full && side; g.fillStyle = '#e8d8a0'; g.fillRect(Math.round(wa) - 1, Math.round(wb) - 1, 3, 3);
+    const wins = side ? [-L*.5, L*.4] : [0]; for (const t of wins){ const u = side ? t : f.p1[0], s0 = side ? f.p1[1] : 0, [wa, wb] = Qb(u, s0, z1 - 4.5), sk = full && side; g.fillStyle = '#e8d8a0'; g.fillRect(Math.round(wa) - 1, Math.round(wb) - 1, 3, 3);
       if (sk){ g.fillStyle = (t < 0) ? '#f0d0b0' : '#e2b890'; g.fillRect(Math.round(wa), Math.round(wb), 1, 2); g.fillStyle = '#3a2416'; g.fillRect(Math.round(wa), Math.round(wb) - 1, 1, 1); } } }
-  poly(g, [Q(-L, -Wd, z1), Q(L, -Wd, z1), Q(L, Wd, z1), Q(-L, Wd, z1)], body[0]);
+  poly(g, [Qb(-L, -Wd, z1), Qb(L, -Wd, z1), Qb(L, Wd, z1), Qb(-L, Wd, z1)], body[0]);
   // luggage on the roof rail, the coachman on his box at the front
   const bags = [[-L*.5, -Wd*.4, '#8a6a3a'], [-L*.1, Wd*.3, '#6a4a2a'], [-L*.55, Wd*.45, '#a08a5a']].map(([u, s, col]) => ({u, s, col, d: depth(u, s)})).sort((a, b) => a.d - b.d);
-  for (const b of bags){ const [a, bb] = Q(b.u, b.s, z1); g.fillStyle = b.col; g.fillRect(Math.round(a) - 1, Math.round(bb) - 2, 3, 2); g.fillStyle = mix(b.col, '#ffffff', .25); g.fillRect(Math.round(a) - 1, Math.round(bb) - 2, 3, 1); }
-  { const p = person('carter|||' + (v + 2), 'sit', 'r', 0), sp = right ? p : flip(p), [dx, dy] = Q(L - .6, 0, z1 - 1.5); g.drawImage(sp.c, Math.round(dx - sp.ax), Math.round(dy - sp.ay)); }
+  for (const b of bags){ const [a, bb] = Qb(b.u, b.s, z1); g.fillStyle = b.col; g.fillRect(Math.round(a) - 1, Math.round(bb) - 2, 3, 2); g.fillStyle = mix(b.col, '#ffffff', .25); g.fillRect(Math.round(a) - 1, Math.round(bb) - 2, 3, 1); }
+  { const p = person('carter|||' + (v + 2), 'sit', 'r', 0), sp = right ? p : flip(p), [dx, dy] = Qb(L - .6, 0, z1 - 1.5); g.drawImage(sp.c, Math.round(dx - sp.ax), Math.round(dy - sp.ay)); }
   for (const u of [-L + 1.2, L - 1.4]) wheel(u, nearS, u < 0 ? 2.6 : 2.1, true);
   if (toward) horses();
   outline(c, OUT);
-  const lp = Q(L, nearS, z1 - 2); return Object.assign(S(c, ox, oy), {lamp: [Math.round(lp[0]) - ox, Math.round(lp[1]) - oy]}); }); }
+  vehicleShadow(g, Q, -L - .4, L + 9, Wd + .6, [[-L + 1.2, nearS], [L - 1.4, nearS], [-L + 1.2, -nearS], [L - 1.4, -nearS]]);
+  const lp = Q(L, nearS, z1 - 2 + bob); return Object.assign(S(c, ox, oy), {lamp: [Math.round(lp[0]) - ox, Math.round(lp[1]) - oy]}); }); }
 
 /* ---------------------------------------------------------------- people and beasts on the roads
    The realm's units, at the map's scale (a person stands about nine pixels tall, like the coach's horses): heroes by
@@ -1356,8 +1372,7 @@ export function wagon(v, dir, fr, lamp){
     const Q = (u, s, z) => [ox + (u*d0 + s*n0) - (u*d1 + s*n1), oy + ((u*d0 + s*n0) + (u*d1 + s*n1))/2 - z];
     const depth = (u, s) => (u*d0 + s*n0) + (u*d1 + s*n1), covered = v % 3 !== 2, L = REALM_SCALE.wagon.len/2, Wd = REALM_SCALE.wagon.beam/2, toward = d0 + d1 > 0, right = d0 - d1 > 0;
     const wheel = (u, s, near) => { const pts = []; for (let k = 0; k < 14; k++){ const a = k/14*Math.PI*2; pts.push(Q(u + Math.cos(a)*2.6, s, 2.6 + Math.sin(a)*2.6)); } poly(g, pts, near ? '#3a2416' : '#2a1a10');
-      const [hx, hy] = Q(u, s, 2.6), a = fr*Math.PI/4, [sx, sy] = Q(u + Math.cos(a)*1.6, s, 2.6 + Math.sin(a)*1.6), [tx, ty] = Q(u - Math.cos(a)*1.6, s, 2.6 - Math.sin(a)*1.6);
-      g.fillStyle = '#8a6a3a'; g.fillRect(Math.round(sx), Math.round(sy), 1, 1); g.fillRect(Math.round(tx), Math.round(ty), 1, 1); g.fillStyle = '#b08a52'; g.fillRect(Math.round(hx), Math.round(hy), 1, 1); };
+      if (near) spokes(g, Q, u, s, 2.6, fr, '#8a6a3a', '#b08a52'); };
     const nearS = (n0 + n1) > 0 ? Wd : -Wd;
     const hs = horse(v + 1, fr, null, 'collar'), hsp = right ? hs : flip(hs), [hx, hy] = Q(L + 7, 0, 0);
     const drawHorse = () => { // the shafts, then the horse
@@ -1397,6 +1412,7 @@ export function wagon(v, dir, fr, lamp){
     if (toward) driver();
     if (toward) drawHorse();
     outline(c, OUT);
+    vehicleShadow(g, Q, -L - .4, L + 9.5, Wd + .5, [[-3.2, nearS], [3.2, nearS], [-3.2, -nearS], [3.2, -nearS]]);
     if (lamp){ const [lx, ly] = Q(L, nearS*.8, 8); g.fillStyle = '#2a2018'; g.fillRect(Math.round(lx), Math.round(ly) - 1, 1, 1); g.fillStyle = '#ffd86a'; g.fillRect(Math.round(lx), Math.round(ly), 1, 2); }
     const lp = Q(L, nearS*.8, 7); return Object.assign(S(c, ox, oy), {lamp: [Math.round(lp[0]) - ox, Math.round(lp[1]) - oy]}); });
 }

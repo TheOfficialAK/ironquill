@@ -14,7 +14,11 @@ export const REASONS = {
   loose: {lifts: ['taken', 'kept'], text: 'a small loose thing (a cluster of candles on the floor) set between the cells, on whatever floor is there'},
   dressing: {lifts: [], text: 'a dungeon\'s dressing, placed by its own corner rule'},
   setpiece: {lifts: ['reserved'], text: 'the set piece the clearing was kept for'},
-  works: {lifts: ['reserved'], text: 'a work site on the ground kept for it'}
+  works: {lifts: ['reserved'], text: 'a work site on the ground kept for it'},
+  // places grow (src/world/grow.js, 30 Oct): the two ways out of the rule that what heroes use stands in the core and
+  // every household moved for it is rehoused (they lift no placing check: they explain a layout the policing reads)
+  outskirts: {lifts: [], text: 'a building heroes use stands in the grown quarter because the core had no plot for it at all, free or bought'},
+  nogrow: {lifts: [], text: 'old houses in the core were bought for a building heroes use and no edge of the place could grow a quarter to rehouse them (water, a wall with no gate, or another place on the realm map)'}
 };
 
 /* ------------------------------------------------------------------ countries */

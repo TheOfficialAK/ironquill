@@ -2,7 +2,7 @@
    below (run.weather, chosen in trip.js):
    - drip: water seeping through the vaults, falling in drops at fixed spots and pooling under them;
    - flood: the low rooms stand in water (floodedRooms in run.js), rippling round anyone wading;
-   - mist / fog: marsh vapour in dithered banks, clearer near the party's light;
+   - mist / fog: marsh vapour in soft banded banks, clearer near the party's light;
    - ash: ash sifting in from the cinder vents, with the odd live ember;
    - frost: rime along the wall bases, glinting ice, the party's breath in the cold;
    - draft: dust and grit carried along the passages (and torch flames lean, in world.js).
@@ -17,17 +17,21 @@ const kindOf = W => W ? OLD[W.k] || W.k : null;
 const hash = (a, b, c) => { let h = (a*374761393 + b*668265263 + (c|0)*2147483647) | 0; h = (h ^ (h >>> 13))*1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 let st = null;                     // particles and the fog texture for the current run
 
-/* a tileable dithered fog texture: soft blotches as 4 bands of pixel density */
+/* a tileable fog texture: soft blotches in 4 bands of density, as see-through layers rather than a dither (the user's
+   point 26, 31 Oct: "fog weather flickers when zoomed out": a one-pixel dither drifting under a world scaled by a
+   fraction of a pixel shimmered as its columns took turns at one and two screen pixels). The bands keep the pixel look;
+   each band's edge is softened by a pixel so the drift reads as a slow roll of mist */
 function fogTexture(seed){
   const w = 160, h = 64, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), img = g.createImageData(w, h);
   const blobs = []; let s = seed % 2147483647 || 7; const rnd = () => (s = s*16807 % 2147483647) / 2147483647;
   for (let i = 0; i < 10; i++) blobs.push([rnd()*w, rnd()*h, 10 + rnd()*16]);
+  const A = new Float32Array(w*h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
     let v = 0; for (const [bx, by, r] of blobs) for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]){ const d = Math.hypot((x - bx - ox)*.45, (y - by - oy)*1.5); if (d < r) v += (1 - d/r)*.55; }
-    v = Math.min(1, v); const band = v > .75 ? 4 : v > .5 ? 3 : v > .28 ? 2 : v > .1 ? 1 : 0;
-    const B = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]][y & 3][x & 3] / 16, on = band && B < band/4;
-    const i = (y*w + x)*4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = on ? 255 : 0;
-  }
+    v = Math.min(1, v); A[y*w + x] = (v > .75 ? 4 : v > .5 ? 3 : v > .28 ? 2 : v > .1 ? 1 : 0)/4*.62; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ let a = 0, n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const k = dx || dy ? 1 : 4; a += A[((y + dy + h) % h)*w + (x + dx + w) % w]*k; n += k; }
+    const i = (y*w + x)*4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = Math.round(a/n*255); }
   g.putImageData(img, 0, 0); return c;
 }
 function reset(run, W, H){
@@ -122,10 +126,10 @@ export function drawWeather(g, run, W, H, now, px, ox, oy, cells, isFloor, S, ov
 /* fog: dithered banks drifting at two depths, banded clearer near the party's light (how far they can see) */
 function fog(g, W, H, now, px, ox, oy, k, s){
   const L = st.layer || (st.layer = document.createElement('canvas')); if (L.width !== W || L.height !== H){ L.width = W; L.height = H; }
-  const q = L.getContext('2d'); q.clearRect(0, 0, W, H); q.imageSmoothingEnabled = false;
+  const q = L.getContext('2d'); q.clearRect(0, 0, W, H); q.imageSmoothingEnabled = true;      // (smooth sub-pixel drift: no column ever pops)
   const T = st.fog, tw = T.width, th = T.height;
-  for (const [sp, par, a] of [[3, .6, .5], [8, 1, .7]]){ const fx = ((ox*par + now*sp) % tw + tw) % tw, fy = ((oy*par + now*sp*.25) % th + th) % th;
-    q.globalAlpha = a; for (let y = -th + fy; y < H; y += th) for (let x = -tw + fx; x < W; x += tw) q.drawImage(T, Math.round(x), Math.round(y)); }
+  for (const [sp, par, a] of [[3, .6, .8], [8, 1, 1]]){ const fx = ((ox*par + now*sp) % tw + tw) % tw, fy = ((oy*par + now*sp*.25) % th + th) % th;
+    q.globalAlpha = a; for (let y = -th + fy; y < H; y += th) for (let x = -tw + fx; x < W; x += tw) q.drawImage(T, x, y); }
   q.globalAlpha = 1;
   const [r, gg, b] = FOG_COL[k]; q.globalCompositeOperation = 'source-in'; q.fillStyle = `rgb(${r},${gg},${b})`; q.fillRect(0, 0, W, H);
   q.globalCompositeOperation = 'destination-out';

@@ -482,3 +482,62 @@ export async function realmScale(){
   if (/A\.(ship|riverboat|boat|raft)\(/.test(map)) out.push(F('error', 'world', 'Scale: the realm map still draws an old side-on craft (A.ship/riverboat/boat/raft), not turned and sized by A.vessel.', 'src/view/realmmap.js'));
   out.push(F('info', 'world', `Realm scale: ${runs} riverboat runs, ${landings} landings and ${ferries} ferries held to their rivers; craft rowing boat ${T.rowboat.len} < riverboat ${T.riverboat.len} < cog ${T.cog.len} < carrack ${T.carrack.len}; a person ${T.person.h} high under a ridge of ${T.house.wall[0] + T.house.roof[0]} or more.`, at));
   return out; }
+
+/* ------------------------------------------------------------------ places grow (src/world/grow.js, 30 Oct) */
+// The user (30 Oct): "expand where needed of the cities or towns if more space is required"; and: "if it's a service
+// that heroes interact with then it can be closer to where most of the things are, but not built right at the
+// outskirts." Each lasting place built with every building heroes use that the Treasury can raise there (market and
+// craft halls with their district buildings, a chapel, a chapter house), all finished: each stands in the core (near a
+// square, inside the old town) unless the core truly had no plot (reason 'outskirts'); every house bought for one is
+// rehoused in the grown quarter (or the reason 'nogrow' says why no edge could take one); the quarter joins the streets,
+// keeps the widths, stands on dry ground (the works each place is offered, sim/works.js fits), and the realm map can draw it clear of rivers, roads and other places; a
+// grown town replays the same.
+export async function growth({quick} = {}){
+  const out = [], CM = await imp('src/view/citymap.js'), WK = await imp('src/world/works.js'), GR = await imp('src/world/grow.js'), R = await imp('src/world/rules.js'), WD = await imp('src/sim/world.js'), CH = await imp('src/sim/chapter.js'), SW = await imp('src/sim/works.js');
+  const USE = Object.keys(WK.WORK_KINDS).filter(k => WK.WORK_KINDS[k].use && !WK.WORK_KINDS[k].district && k !== 'chapterhouse');
+  const list = WD.PLACES.filter(p => !p.dyn && (!quick || /capital|port|mining|hold/.test(p.kind) || p.id === 'town'));
+  let grew = 0, central = 0;
+  for (const P of list){
+    const kinds = USE.filter(k => SW.fits(P, k)).concat(CH.CHAPTER_KINDS.has(P.kind) ? ['chapterhouse'] : []), ws = kinds.map((k, i) => ({id: k === 'chapterhouse' ? 'chapter' : k + '1', kind: k, start: i, done: true}));
+    const A = CM.buildCity(P.id), L = CM.buildCity(P.id, ws), G = L.grow, d = L.d, SWk = CM.STREETW[P.kind] || CM.STREETW.town;
+    // the core: within GROW.core of a square's middle, inside the old town
+    const sq = [L.square].concat(L.plan ? L.plan.squares.map(q => [q.rect.x + q.rect.w/2, q.rect.y + q.rect.h/2]) : []), C0 = GR.coreOf(P.kind, sq, L.inner);
+    for (const w of L.works){ const K = WK.WORK_KINDS[w.work.kind]; if (!K || !K.use || !w.rect) continue; const cx = w.rect.x + w.rect.w/2, cy = w.rect.y + w.rect.h/2, dist = Math.min(...sq.map(([x, y]) => Math.hypot(cx - x, cy - y)));
+      const inside = dist <= C0.R && cx >= C0.box[0] && cy >= C0.box[1] && cx <= C0.box[2] && cy <= C0.box[3];
+      if (inside){ central++; continue; }
+      if (w.grown && w.why && R.REASONS[w.why]) out.push(F('warn', 'world', `${P.name}: ${K.name.toLowerCase()} stands in the grown quarter (${dist.toFixed(0)} cells from a square): the core had no plot for it, free or bought (reason "${w.why}").`, 'src/world/works.js placeWork', 'Give the core more room (src/world/grow.js GROW.core) or a smaller footprint.'));
+      else out.push(F('error', 'world', `${P.name}: ${K.name.toLowerCase()}, a building heroes use, stands ${dist.toFixed(0)} cells from the nearest square, outside the core (${C0.R}), with no reason.`, 'src/world/works.js placeWork')); }
+    // nobody is pulled down without a new home
+    const homes = b => b.filter(q => q.svc === 'home').length, lost = homes(A.bld) - (homes(L.bld) - (G ? G.homes : 0));
+    if (lost > 0 && !G) out.push(F('error', 'world', `${P.name}: ${lost} house${lost === 1 ? '' : 's'} pulled down for the guild's works and nowhere grown to rehouse ${lost === 1 ? 'it' : 'them'}.`, 'view/citymap.js growTown'));
+    if (!G) continue;
+    if (G.reason){ if (!R.REASONS[G.reason]) out.push(F('error', 'world', `${P.name}: the place could not grow, with a reason the rules do not know ("${G.reason}").`, 'src/world/rules.js REASONS'));
+      else out.push(F('warn', 'world', `${P.name}: ${G.razed} house${G.razed === 1 ? '' : 's'} pulled down with no quarter to rehouse them: ${G.why}.`, 'view/citymap.js growTown')); continue; }
+    grew++;
+    if (G.rehoused < G.razed) out.push(F('error', 'world', `${P.name}: ${G.razed} households moved out of the core, only ${G.rehoused} rehoused in the new quarter.`, 'view/citymap.js growTown'));
+    if (lost !== G.razed) out.push(F('error', 'world', `${P.name}: the town counts ${G.razed} houses bought, the layout lost ${lost}.`, 'src/world/works.js razeHomes'));
+    // the quarter's streets: the main street at the side streets' width, the lanes at the lanes', all still streets
+    const run = (Rr, horiz) => { let min = 1e9; for (let t = 0; t < (horiz ? Rr.w : Rr.h); t++){ let n = 0; for (let k = 0; k < (horiz ? Rr.h : Rr.w); k++){ const x = horiz ? Rr.x + t : Rr.x + k, y = horiz ? Rr.y + k : Rr.y + t; if (L.street[y*d.W + x] && d.tiles[y*d.W + x] === 1) n++; } min = Math.min(min, n); } return min; };
+    const across = Rr => Math.min(Rr.w, Rr.h), along = Rr => Rr.w >= Rr.h;
+    if (run(G.main, along(G.main)) < SWk[1]) out.push(F('error', 'world', `${P.name}: the new quarter's main street is ${run(G.main, along(G.main))} cells across in places, under a side street's ${SWk[1]}.`, 'view/citymap.js growTown'));
+    for (const ln of G.lanes) if (run(ln, along(ln)) < SWk[2]) out.push(F('error', 'world', `${P.name}: a lane in the new quarter is ${run(ln, along(ln))} cells across in places, under a lane's ${SWk[2]}.`, 'view/citymap.js growTown'));
+    // joined to the old streets: everything in it reachable from the square
+    const pass = i => d.tiles[i] === 1 && !d.block[i], R0 = new Uint8Array(d.W*d.H), st = []; { const [x, y] = L.streets.reduce((b, c) => Math.hypot(c[0] - L.square[0], c[1] - L.square[1]) < Math.hypot(b[0] - L.square[0], b[1] - L.square[1]) ? c : b); const i = Math.floor(y)*d.W + Math.floor(x); R0[i] = 1; st.push(i); }
+    while (st.length){ const i = st.pop(), x = i % d.W; for (const j of [i - 1, i + 1, i - d.W, i + d.W]){ if (j < 0 || j >= d.W*d.H || R0[j] || ((j === i - 1 && x === 0) || (j === i + 1 && x === d.W - 1)) || !pass(j)) continue; R0[j] = 1; st.push(j); } }
+    const mainCells = []; for (let y = G.main.y; y < G.main.y + G.main.h; y++) for (let x = G.main.x; x < G.main.x + G.main.w; x++) if (pass(y*d.W + x)) mainCells.push(y*d.W + x);
+    if (!mainCells.some(i => R0[i])) out.push(F('error', 'world', `${P.name}: the new quarter's main street cannot be reached from the square: it does not join the old streets.`, 'view/citymap.js growTown'));
+    const shut = L.bld.filter(b => b.grown && !b.open && !(b.out || []).some(([x, y]) => R0[Math.floor(y)*d.W + Math.floor(x)]));
+    if (shut.length) out.push(F('error', 'world', `${P.name}: ${shut.length} of the new quarter's buildings cannot be reached from the square.`, 'view/citymap.js growTown'));
+    // on dry ground: no river or sea inside the quarter
+    let wet = 0; for (let y = G.rect.y; y < G.rect.y + G.rect.h; y++) for (let x = G.rect.x; x < G.rect.x + G.rect.w; x++) if (d.tiles[y*d.W + x] === 2) wet++;
+    if (wet) out.push(F('error', 'world', `${P.name}: the new quarter takes in ${wet} cells of water (a river or the sea).`, 'view/citymap.js growTown'));
+    // the realm map can draw it: dry, clear of the roads and of every other place
+    const Q = GR.quarterOnMap(P, G);
+    if (!Q || !Q.ok) out.push(F('error', 'world', `${P.name}: the realm map cannot draw the new quarter on the ${G.side} side: ${Q ? Q.why : 'no map point'}.`, 'src/world/grow.js quarterOnMap'));
+    else { for (const [x, y, w, h] of Q.houses){ if (GR.mapRoad(x + w/2, y + h/2, 0) || GR.mapWet(x + w/2, y + h/2, 0)) { out.push(F('error', 'world', `${P.name}: a house of the new quarter stands on a road or in water on the realm map.`, 'src/world/grow.js quarterOnMap')); break; } } }
+    // it replays the same
+    const L2 = CM.buildCity(P.id, ws); if (JSON.stringify(L2.grow) !== JSON.stringify(G)) out.push(F('error', 'world', `${P.name}: built twice with the same works, the town grows differently.`, 'view/citymap.js growTown'));
+    const WORD = {s: 'south', n: 'north', e: 'east', w: 'west'};
+    out.push(F('info', 'world', `${P.name}: grows a quarter on its ${WORD[G.side]} side (${G.D} cells): ${G.homes} houses, ${G.rehoused} of them for the households whose houses were bought for the guild's works in the core${G.out.length ? `; in it, for want of a central plot: ${G.out.map(q => q.kind).join(', ')}` : ''}${Q && Q.ok ? `; ${Q.houses.length} houses on the realm map` : ''}.`, 'view/citymap.js growTown')); }
+  out.push(F('info', 'world', `Places grow: ${list.length} places built with every building heroes use; ${central} of those buildings in their place's core; ${grew} places grew a quarter to rehouse households.`, 'src/world/grow.js'));
+  return out; }

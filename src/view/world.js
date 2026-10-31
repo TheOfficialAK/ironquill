@@ -204,14 +204,14 @@ export class WorldView {
       this.labels.push({kind: 'text', x, y: by - 2, text: e.cast.name + (e.cast.inter ? ' !' : ''), col: e.cast.inter ? '#ffd36a' : '#ff9a8a', up: 9}); }
   }
   /* a built monster: its element's tint and glow, a champion's crown, an elite's shield */
-  monOverlay(g, e, x, y, sc, now, dead, layers){
+  monOverlay(g, e, x, y, sc, now, dead, layers, fc){ fc = fc || e.facing;
     const a0 = g.globalAlpha;
-    if (e.tint && !e.downed){ g.globalAlpha = a0*.3; for (const n of layers) sprTint(g, n, x, y, e.facing < 0, sc, e.tint); g.globalAlpha = a0; }
+    if (e.tint && !e.downed){ g.globalAlpha = a0*.3; for (const n of layers) sprTint(g, n, x, y, fc < 0, sc, e.tint); g.globalAlpha = a0; }
     if (dead) return;
     if (e.glow) glow(g, x, y - 9*sc, 10*sc, e.glow, .22 + Math.sin(now*4 + e.id)*.05);
-    if (e.crown) spr(g, 'mx_crown', x, y + (e.layers.length > 1 ? 0 : 8)*sc, e.facing < 0, sc);
+    if (e.crown) spr(g, 'mx_crown', x, y + (e.layers.length > 1 ? 0 : 8)*sc, fc < 0, sc);
     if (e.shieldMax && e.shield > 0){ g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(120,200,255,.65)'; g.fillStyle = 'rgba(80,160,255,.1)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 11*sc, 10*sc, 14*sc, 0, 0, 7); g.fill(); g.stroke(); g.restore(); }
-    if (e.affixes && e.affixes.includes('frenzied') && e.hp < e.maxHp*.5 && Math.floor(now*6) % 2) { g.save(); g.globalAlpha = a0*.25; for (const n of layers) sprTint(g, n, x, y, e.facing < 0, sc, '#ff3a2a'); g.restore(); }
+    if (e.affixes && e.affixes.includes('frenzied') && e.hp < e.maxHp*.5 && Math.floor(now*6) % 2) { g.save(); g.globalAlpha = a0*.25; for (const n of layers) sprTint(g, n, x, y, fc < 0, sc, '#ff3a2a'); g.restore(); }
   }
   heroOverlay(g, run, h, x, y, now){
     // what a monster's element left on them: flames, plague bubbles, frost
@@ -227,6 +227,16 @@ export class WorldView {
       if (c){ const w = 22, v = c.hp / c.maxHp, tv = Math.max(0, c.t / 8); g.fillStyle = '#121018'; g.fillRect(x - w/2 - 1, y + 3, w + 2, 5); g.fillStyle = '#d8d0bc'; g.fillRect(x - w/2, y + 4, Math.round(w*v), 1); g.fillStyle = '#ff6a4a'; g.fillRect(x - w/2, y + 6, Math.round(w*tv), 1); } }
   }
 
+  /* the facing a unit is drawn with (the user's point 9, 31 Oct: "heroes' facing flicks back and forth while moving"):
+     the sim turns a hero each step toward where it steps or strikes, and a path that runs nearly straight up or down
+     the screen, or weaves round a pillar, flips that sign from step to step. The view keeps the facing it shows until the
+     new one has held for a fifth of a second, or at once for a blow, a fall or a unit seen for the first time; cosmetic
+     only (the sim's facing is untouched) */
+  faceOf(e, now){ const M = this._face || (this._face = new WeakMap()); let s = M.get(e);
+    if (!s || now - s.seen > 1 || e.downed || e.anim && e.anim.atk > 0){ s = s || {}; s.f = e.facing || 1; s.pend = null; s.seen = now; M.set(e, s); return s.f; }
+    s.seen = now; if (e.facing === s.f){ s.pend = null; return s.f; }
+    if (s.pend !== e.facing){ s.pend = e.facing; s.t = now; } else if (now - s.t >= .2){ s.f = e.facing; s.pend = null; }
+    return s.f; }
   draw(g, run, alpha, now){
     this.labels = [];
     const d = run.d, W = this.w, H = this.h;
@@ -277,13 +287,17 @@ export class WorldView {
     // towns and the cities with their low things on the ground; in dungeons and scenes too now the ground is painted
     // (view/ground.js): a chunk is baked again from its kept painted ground only as more of it is explored
     const homeB = run.home && !run.raid;
+    // (at home, in the hall, a town or a camp, every cell is known: a chunk is baked whole, once, and culled by the screen
+    // alone; the window a town draws people and things in, its explored cells, never re-bakes the ground as it moves: the
+    // user's point 27, the lag panning a big town)
+    const cex = homeB ? null : exp, ex = i => !cex || cex[i] === 1;
     if (homeB || GROUND.on){
       const CH = 24, FC = this.floorChunks || (this.floorChunks = {}), FK = (homeB ? 'home' : 'run') + (GROUND.on ? '' : '0'), FM = FC[FK] || (FC[FK] = new WeakMap()); let cache = FM.get(d); if (!cache){ cache = new Map(); FM.set(d, cache); }
       const deadline = performance.now() + (cache.seen ? GROUND.budget : GROUND.first); cache.seen = true; if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
       // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
       // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
       const lowThings = (q, Sx, c0, r0) => { if (!homeB || !d.low) return;
-        const L2 = d.low.filter(o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH && exp[o.y*d.W + o.x]).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v));
+        const L2 = d.low.filter(o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH && ex(o.y*d.W + o.x)).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v));
         L2.forEach((o, i) => { const B = arts[i], [sx, sy] = Sx(o.x, o.y); if (B.sh && (o.low || bakedShade(o, B))) q.drawImage(B.sh.cv, sx + B.sh.ox, sy + B.sh.oy); });
         L2.forEach((o, i) => { if (!o.low) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); };
       /* outdoors, the walls' own shadows along the sun and a contact shadow at their foot, baked with the ground: a low
@@ -292,7 +306,7 @@ export class WorldView {
       const wallShade0 = (q, Sx, c0, r0, cw, chh) => { const k = 2, fw = Math.ceil(cw/k), fh = Math.ceil(chh/k); let sun = null, ao = null;
         const P2 = (u, v) => { const [x, y] = Sx(u, v); return [x/k, y/k]; };
         for (let r = Math.max(0, r0 - 2); r < Math.min(d.H, r0 + CH); r++) for (let c = Math.max(0, c0 - 3); c < Math.min(d.W, c0 + CH); c++){ const i = r*d.W + c;
-          if (d.tiles[i] !== TILE.VOID || !exp[i]) continue; let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; } if (!near) continue;
+          if (d.tiles[i] !== TILE.VOID || !ex(i)) continue; let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; } if (!near) continue;
           const st = d.stand && d.stand.get(i), front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), hg = st || (front && !behind ? WALL : 8);
           if (!sun){ sun = new Float32Array(fw*fh); ao = new Float32Array(fw*fh); }
           const pts = []; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) pts.push(P2(c + u, r + v), P2(c + u + hg*SUN.x, r + v + hg*SUN.y));
@@ -304,14 +318,14 @@ export class WorldView {
       for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
         const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40;
         if (u1 + ox < 0 || u0 + ox > W || v1 + oy < 0 || v0 + oy > H) continue;
-        let seen = 0, all = 0, sig = 0; for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++){ const i = r*d.W + c; all++; if (exp[i]) seen++; sig = (Math.imul(sig, 31) + d.tiles[i]) | 0; }
+        let seen = 0, all = 0, sig = 0; for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++){ const i = r*d.W + c; all++; if (ex(i)) seen++; sig = (Math.imul(sig, 31) + d.tiles[i]) | 0; }
         if (!seen) continue;
         const key = c0 + ',' + r0; let ck = cache.get(key);
         if (ck && ck.cv.width === 0) ck = null;                              // let go to save memory (view/ground.js CANVAS)
         if (!ck || ck.seen !== seen || ck.sig !== sig){ if (performance.now() > bakeBy){ this.pending = true; continue; }
           const Sx = (c, r) => [(c - r)*TW - u0, (c + r)*TH - v0], list = [];
-          for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (exp[r*d.W + c]){ const [x, y] = Sx(c, r); list.push([c, r, x, y]); }
-          const decals = (d.decals || []).filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && exp[dc.r*d.W + dc.c]);
+          for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (ex(r*d.W + c)){ const [x, y] = Sx(c, r); list.push([c, r, x, y]); }
+          const decals = (d.decals || []).filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && ex(dc.r*d.W + dc.c));
           // the ground is painted a few milliseconds a frame (more the first time a place is seen): till this chunk's is
           // done it is drawn the old way, cell by cell
           const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
@@ -392,7 +406,9 @@ export class WorldView {
       else add(c + r + 1.01, () => blit(g, dc.type, x + 2, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 18 : 0)));
     }
     for (const p of d.props){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3) continue;      // r3: drawn as its 3D model (src/world/catalogue.js as3d)
-      if (p.key && p.taken){ const [x, y] = S(p.x, p.y); add(p.x + p.y, () => spr(g, 'pedestal', x, y + 6)); continue; }
+      // a pedestal shows its key only while the key is on it (the user's point 22, 31 Oct): a taken vault key leaves the
+      // cushion bare, and a pedestal that never held one (the hall's, under a relic or a trophy) is drawn bare too
+      if (p.type === 'pedestal' && !(p.key && !p.taken)){ const [x, y] = S(p.x, p.y); add(p.x + p.y, () => spr(g, 'pedestal_e', x, y + 6), boxOf('pedestal_e', x, y + 6)); continue; }
       const [x, y] = S(p.x, p.y);
       if (p.type === 'gone') continue;
       if (run.burnAge != null && stallBurns(p)){ const sn = spriteOf(p.type); add(p.x + p.y, () => burntStall(g, sn, x, y), boxOf(sn, x, y)); continue; }      // a stall burned in a Cult raid
@@ -406,14 +422,14 @@ export class WorldView {
     // loot on the floor
     for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => { glow(g, x, y + 2, 10, RG[dr.rar], .55); blit(g, itemIcon(dr), x - 8, y - 12); }); }
     // relics on their podiums in the hall, glowing
-    for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal', x, y + 6); drawRelic(g, rl.id, x, y - 18, now); }); }
+    for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal_e', x, y + 6); drawRelic(g, rl.id, x, y - 18, now); }); }
     // the trophies (view/hallmap.js trophySpots): plaques on the walls, named heads on pedestals, the centrepiece, the chest
     for (const t of run.trophies || []){ const [x, y] = S(t.x, t.y);
       if (t.k === 'mount') add(t.x + t.y - .45 + (t.dx != null ? .5 : 0), () => { drawMount(g, t.look, x + (t.dx || 0), y - t.lift, t.taken); if (t.taken) this.labels.push({kind: 'text', x: x + (t.dx || 0), y: y - t.lift - 12 - (t.dx != null ? 0 : 0), text: `TAKEN BY ${String(t.by || 'RAIDERS').toUpperCase()}`, col: '#ff9a8a', alpha: .9}); });
       else if (t.k === 'rack') add(t.x + t.y + .4, () => { const X = Math.round(x), Y = Math.round(y);      // two rough posts and a crossbar
         g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(X, Y, 22, 6, 0, 0, 7); g.fill(); g.fillStyle = '#3a2614'; g.fillRect(X - 21, Y - 34, 3, 34); g.fillRect(X + 18, Y - 34, 3, 34);
         g.fillStyle = '#5a3a22'; g.fillRect(X - 22, Y - 33, 44, 3); g.fillStyle = '#7a5232'; g.fillRect(X - 22, Y - 33, 44, 1); g.fillRect(X - 21, Y - 34, 1, 34); });
-      else if (t.k === 'ped' || t.k === 'centre') add(t.x + t.y, () => { const big = t.k === 'centre'; spr(g, 'pedestal', x, y + 6); if (big){ spr(g, 'pedestal', x, y + 2); glow(g, x, y - 30, 26, '255,210,140', .35 + .1*Math.sin(now*2)); }
+      else if (t.k === 'ped' || t.k === 'centre') add(t.x + t.y, () => { const big = t.k === 'centre'; spr(g, 'pedestal_e', x, y + 6); if (big){ spr(g, 'pedestal_e', x, y + 2); glow(g, x, y - 30, 26, '255,210,140', .35 + .1*Math.sin(now*2)); }
         drawStanding(g, t.look, x, y - (big ? 14 : 12), big); });
       else if (t.k === 'chest') add(t.x + t.y, () => { spr(g, 'ichest', x, y); this.labels.push({kind: 'text', x, y: y - 22, text: `${t.n} MORE`, col: '#e8d8a8', alpha: .85}); }); }
     // the city's buildings, cut into upright strips a tile-column wide: each strip sorts at the depth of the front-most
@@ -460,30 +476,31 @@ export class WorldView {
       // (in a town only the Company and the hero being followed: the user, 31 Oct, buildings went faint for rival guests walking behind them;
       // a set piece's leads, e.lead, such as the stilt racers, count while they play)
       if (!dead && !e.hidden && (foe || e.lead || !(e.staff || e.animal || e.crowd || e.cart || e.porter || e.lighter || e.person || e.extra)) && (!run.town || e.company || e.id === run.follow || e.lead)){ const s0 = e.kind === 'boss' ? 2 : e.big || 1; focusR.push([x - 9*s0, y - 34*s0, x + 9*s0, y + 2, x0 + y0, e]); }
+      const fc = this.faceOf(e, now);      // the facing as shown: changed only on a real change of direction (the user's point 9)
       add(x0 + y0, () => {
         const sc = e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;      // (a built boss is drawn at its own size, sim/monsters.js)
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12;      // a shade on the road (sim/scene.js)
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
-          const A = e.art(e._dir || 0, mv ? Math.floor(e.anim.walk*4) % 2 : 0); if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
+          const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
         if (SHADE.on){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc), Math.max(2, Math.round(2.6*k*sc)), .55); if (cb) g.drawImage(cb, Math.round(x - cb.width/2 + 1), Math.round(y - cb.height/2)); }      // a soft contact shadow: they stand on the ground
         else spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
         const moving = Math.hypot(e.x - e.px, e.y - e.py) > .002;
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
-        else if (e.anim.work === 'pry' || e.anim.work === 'rummage' || e.anim.work === 'browse'){ by += Math.round(Math.abs(Math.sin(now*7))*1.4); bx += e.facing*Math.round(Math.abs(Math.sin(now*7))); }
-        if (e.anim.atk > 0) bx += e.facing * Math.sin(e.anim.atk / .3 * Math.PI) * 3;
+        else if (e.anim.work === 'pry' || e.anim.work === 'rummage' || e.anim.work === 'browse'){ by += Math.round(Math.abs(Math.sin(now*7))*1.4); bx += fc*Math.round(Math.abs(Math.sin(now*7))); }
+        if (e.anim.atk > 0) bx += fc * Math.sin(e.anim.atk / .3 * Math.PI) * 3;
         if (e.lift) by -= e.lift;      // stood on a box, a ladder or a scaffold (a town's happening)
         const layers = foe && !e.gear && !e.layers ? [e.sprite] : heroLayers(e);                // raiders are heroes of another guild; built monsters are layered
         if (e.downed){
-          g.translate(Math.round(x), Math.round(y - 3)); g.rotate(-Math.PI/2*e.facing); for (const n of layers) spr(g, n, 0, 0, e.facing < 0); g.restore(); return;
+          g.translate(Math.round(x), Math.round(y - 3)); g.rotate(-Math.PI/2*fc); for (const n of layers) spr(g, n, 0, 0, fc < 0); g.restore(); return;
         }
         if (e.kind === 'cage') { g.restore(); return; }
-        for (const n of layers) spr(g, n, bx, by, e.facing < 0, sc);
+        for (const n of layers) spr(g, n, bx, by, fc < 0, sc);
         if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});      // what they carry in a town's happening: a bucket, a lantern, a drum, a wooden sword, a rider
         // a legendary or ancestral weapon glows in its own colour (weapons take no dark edge; src/gfx/depth.js)
-        if (e.gear) drawGearFx(g, e, layers, bx, by, e.facing < 0, sc, now);      // the finest gear glows (view/gearart.js)
-        if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); for (const n of layers) sprTint(g, n, bx, by, e.facing < 0, sc, '#ffffff'); }
-        if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers);      // (a built boss: its element's tint and glow)
+        if (e.gear) drawGearFx(g, e, layers, bx, by, fc < 0, sc, now);      // the finest gear glows (view/gearart.js)
+        if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); for (const n of layers) sprTint(g, n, bx, by, fc < 0, sc, '#ffffff'); }
+        if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc);      // (a built boss: its element's tint and glow)
         if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
         if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);
         if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30;              // a small pennant on a pole, in their guild's colours

@@ -29,6 +29,7 @@ import { footOf, lightSpec, lightOf, as3d, entry, faced, rotsToward, rotToward, 
 import { placer, keepLedger } from '../world/place.js';
 import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR } from '../world/rules.js';
 import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
+import { GROW, SIDES, coreOf, growSides, noteGrowth } from '../world/grow.js';
 import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
@@ -46,11 +47,13 @@ const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5, ring: 9};
    it; centre: the centrepiece (a port's market cross stands beside its fountain); odd: the plaza is centred on a cell
    (an odd centrepiece) rather than on a corner. Everything else in a town stays as it was */
 export const ROUND = {capital: {R: 9, m: 4, ring: 6.9, n: 12, centre: 'fountain_grand', odd: false},
-  port: {R: 8, m: 4, ring: 5.9, n: 10, centre: 'fountain', cross: true, odd: true}};
+  port: {R: 9, m: 4, ring: 6.8, n: 10, centre: 'fountain', cross: true, odd: true}};      // (the port's a cell wider since iq-m5-053, its streets' way in wider)
 /* which places have one: a capital, and a port of the bigger sort (size 4 and up); never a camp, a fair or a place that
    comes and goes; the market square stays square everywhere else */
 export const roundOf = P => !P || P.dyn ? null : P.kind === 'capital' ? ROUND.capital : P.kind === 'port' && (P.size || 0) >= 4 ? ROUND.port : null;
-const SIZE = {capital: 272, port: 176, mining: 162, hold: 106, stilt: 84, town: 92, village: 58, camp: 40, fair: 40};
+/* each place's size in cells (iq-m5-053: about a quarter bigger again, so the streets at twice their old widths leave the
+   quarters, plots and yards the room they had) */
+const SIZE = {capital: 340, port: 222, mining: 204, hold: 134, stilt: 104, town: 118, village: 76, camp: 48, fair: 48};
 /* the great cities (the user, 30 Oct: "the capital or larger cities can be larger than you'd think ... being expansive is
    good and creates a sense of awe when visiting"): Highmoor a metropolis of quarters, each reading differently (the old
    town inside its inner wall round the round market, the palace in its bailey over its own square, the cathedral and its
@@ -79,8 +82,11 @@ export const townRiver = P => !P || P.dyn ? null : TOWN_RIVER[P.id] || (metroOf(
 /* street widths in cells by the kind of place (the user, 30 Oct: "for cities the walkways can be larger, not cramped and
    small alleyways"): [main, side, lane]. A cell is about a person's stride across: a main street carries carts both ways
    with lamps, trees and people walking beside them; a side street a cart and people walking; a lane, behind yards and
-   through blocks, two people passing. No street, side street or lane is ever a one-cell slot */
-export const STREETW = {capital: [6, 3, 2], port: [5, 3, 2], mining: [5, 3, 2], town: [4, 3, 2], hold: [4, 3, 2], stilt: [3, 3, 2], village: [3, 3, 2], camp: [3, 3, 2], fair: [3, 3, 2]};
+   through blocks, two people passing. No street, side street or lane is ever a one-cell slot. Doubled (the user's point
+   12, 31 Oct: "double all the walking paths, they are still cramped"): a capital's avenues twelve cells across, a town's
+   main street eight, every side street six and every lane four, so carts pass with room to spare and people walk
+   beside them, never squeezed */
+export const STREETW = {capital: [12, 6, 4], port: [10, 6, 4], mining: [10, 6, 4], town: [8, 6, 4], hold: [8, 6, 4], stilt: [6, 5, 4], village: [6, 5, 4], camp: [5, 5, 4], fair: [5, 5, 4]};
 /* the open places laid out by hand ('open'), the castle ('keep'); everything else is a building on a plot */
 const NEED = {market: 'open', arena: 'open', docks: 'open', mine: 'open', board: 'open', stage: 'open', castle: 'keep', fishmarket: 'open', gardens: 'open', cemetery: 'open'};
 /* how many of each a city has: the capital has more than one of the busy kinds */
@@ -96,15 +102,15 @@ const GREYWATER_IDS = {tavern: 'tavern', market: 'merchant', temple: 'temple', s
 const GREYWATER_NAMES = {tavern: 'The Drowned Lantern', merchant: 'Merchant', temple: 'Temple', stables: 'Stables', board: 'Guild board', inn: 'The Grey Heron'};
 /* the square, the main streets' width and the plots of each quarter: front (along the street), depth of the house,
    depth of the yard behind it, and how often a gap (a passage to the yards) is left between houses */
-const SQUARE = {capital: [20, 15], port: [15, 12], mining: [13, 11], hold: [12, 10], town: [13, 10], stilt: [11, 9], village: [9, 7]};
+const SQUARE = {capital: [28, 22], port: [22, 18], mining: [19, 16], hold: [18, 15], town: [19, 15], stilt: [15, 13], village: [13, 11]};      // (iq-m5-053: grown with the streets that meet them)
 /* (gw: the passage left between two houses, never under two cells, so it reads as a way through or a yard, not a slot) */
-const PLOT = {poor: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .15, gw: [2, 3]}, mid: {f: [5, 7], d: [4, 6], y: [2, 6], gap: .5, gw: [2, 4]}, noble: {f: [7, 9], d: [6, 7], y: [3, 6], gap: .8, gw: [2, 4]},
-  village: {f: [5, 7], d: [4, 5], y: [3, 6], gap: .95, gw: [2, 5]}, stilt: {f: [4, 6], d: [4, 5], y: [1, 1], gap: 1, gw: [2, 5]}, hold: {f: [6, 8], d: [5, 6], y: [2, 4], gap: .6, gw: [2, 4]},
+const PLOT = {poor: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .15, gw: [3, 4]}, mid: {f: [5, 7], d: [4, 6], y: [2, 6], gap: .5, gw: [3, 5]}, noble: {f: [7, 9], d: [6, 7], y: [3, 6], gap: .8, gw: [3, 5]},
+  village: {f: [5, 7], d: [4, 5], y: [3, 6], gap: .95, gw: [3, 6]}, stilt: {f: [4, 6], d: [4, 5], y: [1, 1], gap: 1, gw: [3, 6]}, hold: {f: [6, 8], d: [5, 6], y: [2, 4], gap: .6, gw: [3, 5]},      // (gw a step wider since iq-m5-053)
   // the great cities' quarters (METRO): the old town packed close in its wall, the merchants' tall narrow houses deep on
   // their plots, the craftsmen's workshops with working yards, sailors' cottages by the harbour, miners' rows under the
   // mine heads, the suburbs' cottages with long gardens along the roads out
-  old: {f: [4, 6], d: [5, 6], y: [1, 3], gap: .3, gw: [2, 3]}, merchant: {f: [5, 6], d: [6, 7], y: [2, 5], gap: .35, gw: [2, 4]}, craft: {f: [5, 7], d: [5, 6], y: [3, 5], gap: .45, gw: [2, 4]},
-  sailor: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .25, gw: [2, 3]}, miner: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .2, gw: [2, 3]}, suburb: {f: [5, 7], d: [4, 5], y: [4, 7], gap: .6, gw: [2, 5]}};
+  old: {f: [4, 6], d: [5, 6], y: [1, 3], gap: .3, gw: [3, 4]}, merchant: {f: [5, 6], d: [6, 7], y: [2, 5], gap: .35, gw: [3, 5]}, craft: {f: [5, 7], d: [5, 6], y: [3, 5], gap: .45, gw: [3, 5]},
+  sailor: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .25, gw: [3, 4]}, miner: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .2, gw: [3, 4]}, suburb: {f: [5, 7], d: [4, 5], y: [4, 7], gap: .6, gw: [3, 6]}};
 /* how many storeys a house of a quarter stands (the merchants' and the merchants' hill's three; the rest as the place's
    kind has it); and which quarters build poor or rich */
 const QST = {merchant: 3, noble: 3}, QPOOR = {poor: 1, sailor: 1, miner: 1};
@@ -116,7 +122,7 @@ const SVC = {inn: [10, 8, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [
   jeweller: [5, 6, {r: [0, 0, 1, 4, 6]}], bathhouse: [9, 7, {r: [1, 3, 4, 3, 1]}], poorhouse: [8, 6, {r: [1, 3, 4, 2, 0], near: 'poor', k: .6}],
   barracks: [9, 7, {r: [0, 1, 3, 4, 1], near: 'gate', k: .5}], tradepost: [8, 7, {r: [0, 1, 3, 4, 3], near: 'trade', k: .5}], armoury: [7, 7, {r: [0, 2, 3, 4, 3], near: 'gate', k: .3}],
   spa: [10, 8, {r: [1, 3, 4, 3, 2]}], tailor: [5, 6, {r: [0, 2, 3, 4, 5]}], bakery: [6, 6, {r: [1, 3, 4, 4, 3]}], bank: [8, 7, {r: [0, 0, 1, 4, 6]}],
-  market: [7, 6, {r: [0, 0, 0, 1, 9]}], longhouse: [15, 8, {r: [0, 0, 2, 4, 5]}], shrine: [5, 5, {r: [1, 2, 3, 3, 2]}], temple: [11, 8, {r: [0, 1, 3, 4, 5]}],
+  market: [9, 7, {r: [0, 0, 0, 1, 9]}], longhouse: [15, 8, {r: [0, 0, 2, 4, 5]}], shrine: [5, 5, {r: [1, 2, 3, 3, 2]}], temple: [11, 8, {r: [0, 1, 3, 4, 5]}],
   manor: [11, 8, {r: [1, 2, 4, 3, 1], near: 'noble', k: .5}], store: [8, 7, {r: [0, 1, 3, 3, 0], near: 'water', k: .5}],
   // the signatures' own buildings (iq-m5-042, sim/places.js BUILDINGS): the night fish market's hall by the water, the
   // eel weirs on the channels, the tale room and the parlour on busy streets, a harvest barn, a fortune-teller's tent
@@ -164,8 +170,9 @@ export function buildCity(placeId, works){ const g = buildCitySteps(placeId, wor
    main.js steps it a few milliseconds a frame behind the arrival's cover, CityMap.builder); every stage runs exactly as
    in one go, so the layout is the same to the byte. Yields the stage just done */
 export function* buildCitySteps(placeId, works){
-  const P = placeById(placeId) || placeById('town'), kind = P.kind, BIG = metroOf(P), N = SIZE[kind] || 60, W = N, H = N, r = rng(hashSeed('city', P.id));
-  const tiles = new Uint8Array(W*H), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(1), sky = new Uint8Array(W*H), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
+  const P = placeById(placeId) || placeById('town'), kind = P.kind, BIG = metroOf(P), N = SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
+  let W = N, H = N;      // (let: the place may grow a quarter at an edge, growTown below)
+  let tiles = new Uint8Array(W*H), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(1), sky = new Uint8Array(W*H), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], deco = [], decals = [], rooms = {}, bld = [], doorOut = [], horses = [], objs = [];
   const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x, inB = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const open = (x, y, f, isSky) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.FLOOR; fk[i] = f; sky[i] = isSky ? 1 : 0; };
@@ -178,7 +185,7 @@ export function* buildCitySteps(placeId, works){
   /* everything stands through the World Builder engine's placer (src/world/place.js), by its catalogue: what blocks,
      what gives light, the footprint of a 3D thing turned with its variant. Nothing skips the checks: where a thing must
      stand by something (a brazier at a gate, the notice board on the green), it takes the nearest free cell (near) */
-  const PL = placer({W, H, tiles, used, block, props, objs, view: 'city', lane: i => street[i] > 0 && tiles[i] === T.FLOOR});      // lane: what a thing with a front faces (src/world/place.js)
+  const PLG = {W, H, tiles, used, block, props, objs, view: 'city', lane: i => street[i] > 0 && tiles[i] === T.FLOOR}, PL = placer(PLG);      // lane: what a thing with a front faces (src/world/place.js)
   const put = (type, x, y, o) => PL.put(type, x, y, 0, o);
   const nearPut = (type, x, y, v, o, R) => PL.near(type, x, y, v, o, R || 2);
   const putOn = (type, x, y) => PL.put(type, x, y, 0, {water: true});      // on water: a boat, a ship
@@ -201,9 +208,10 @@ export function* buildCitySteps(placeId, works){
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) open(x, y, ground, true);
   const walled = kind === 'capital' || kind === 'port' || kind === 'mining' || kind === 'hold';
-  const m = BIG ? BIG.m : kind === 'village' ? 13 : kind === 'town' ? 14 : camp ? 3 : kind === 'stilt' ? 8 : 14, x0 = m + (walled ? 2 : 0), y0 = m + (walled ? 2 : 0);
+  const m = BIG ? BIG.m : kind === 'village' ? 13 : kind === 'town' ? 14 : camp ? 3 : kind === 'stilt' ? 8 : 14;
+  let x0 = m + (walled ? 2 : 0), y0 = m + (walled ? 2 : 0);
   let x1 = W - m - (walled ? 2 : 0), y1 = H - m - (walled ? 2 : 0);
-  const cliff = kind === 'mining' ? (BIG ? BIG.cliff : 12) : 0, street = new Uint8Array(W*H);
+  const cliff = kind === 'mining' ? (BIG ? BIG.cliff : 12) : 0; let street = new Uint8Array(W*H);
   let market = null, midX = Math.floor(W/2) - 1, gateAt = null, roundInfo = null, metro = null;
   const bridgesL = [];      // the town's bridges (round 6): {x, y, w, h, ax (the way the deck runs), rank, n (its span), mat}      // metro: a great city's plan (METRO): its quarters, squares, river and landmarks
   const fill = (b, f, isSky) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) open(x, y, f, isSky); };
@@ -243,7 +251,7 @@ export function* buildCitySteps(placeId, works){
   yield 'layout';
 
   // ---------------- furnish every building for what it is
-  { let n = 0; for (const b of bld){ if (!b.open) furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props}); if (++n % 40 === 0) yield 'furnish'; } }
+  { let n = 0; for (const b of bld){ if (!b.open){ furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs}); } if (++n % 40 === 0) yield 'furnish'; } }
   // the signatures' own buildings dressed outside (iq-m5-042): weirs across the channels by the eel weirs and traps at
   // its door, the harvest barn's ricks and its haywain, iced slabs on the quay before the night fish market, a sign
   // hung over the tale room's and the parlour's doors; each through the placer, faced to its street
@@ -281,18 +289,160 @@ export function* buildCitySteps(placeId, works){
   // its own place, worked out from the place and the works before it
   const workSites = [];
   // a round market's disc and its streets' way in take no works (the Treasury's fountain or statue stands out on its cobbles)
-  const noWork = roundInfo && (() => { const a = new Uint8Array(W*H), [X, Y] = roundInfo.c, q = market; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++){ const dx = x + .5 - X, dy = y + .5 - Y;
+  const noWorkOf = () => roundInfo && (() => { const a = new Uint8Array(W*H), [X, Y] = roundInfo.c, q = market; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++){ const dx = x + .5 - X, dy = y + .5 - Y;
     if (Math.hypot(dx, dy) < roundInfo.R + 1.5 || Math.abs(dx) < roundInfo.hw + .6 || Math.abs(dy) < roundInfo.hw + .6) a[at(x, y)] = 1; } return a; })();
   // a city's new district (round 6, sim/districts.js): its own buildings follow its market or craft hall, each a work of
   // its own near the hall, built and finished with it
   if (works && works.length) works = works.flatMap(w => [w].concat(districtOf(P.id, w.kind).map(id => ({id: w.id + ':' + id, kind: id, start: w.start, done: w.done, at: w.at, near: w.id}))));
-  if (works && works.length){ const api = {P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork, ground, deco, openPlace: (svc, R, name) => openPlace(svc, R, name),
+  /* the place grows (src/world/grow.js, 30 Oct): what heroes use keeps to the core (near a square, inside the old town),
+     on a free plot or, failing one, on old houses' plots bought for it; the households move to a new quarter grown at a
+     sensible edge (growTown); only what the core truly has no room for goes out to the new quarter */
+  let growth = null;
+  if (works && works.length){ const razed = [], squares = () => [market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2]].concat(metro ? metro.squares.map(q => [q.rect.x + q.rect.w/2, q.rect.y + q.rect.h/2]) : []);
+    const mkApi = () => ({P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork: noWorkOf(), ground, deco, razed, openPlace: (svc, R, name) => openPlace(svc, R, name),
+      core: coreOf(kind, squares(), [x0, y0, x1, y1]),
       building: (x, y, w, h, svc, o) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 0; } const b = building(x, y, w, h, svc, o);
         if (b && o && o.chapter){ b.name = 'The guild\'s chapter house'; if (b.id && rooms[b.id]) rooms[b.id].name = b.name; b.chapter = true; }
         else if (b && o && o.name){ b.name = o.name; if (b.id && rooms[b.id]) rooms[b.id].name = o.name; } return b; },
-      furnish: b => furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props})};
-    for (const {work, rect} of planWorks(api, works.filter(w => !WORK_KINDS[w.kind].ground))){ const got = placeWork(api, work, {rect}); if (got) workSites.push(got); if (got && got.b && DISTRICT_BLD[got.b.svc]) dressDistrict(got.b, got.yard, got.rect, got.open); }
+      furnish: b => furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props})});
+    let api = mkApi(); const list = works.filter(w => !WORK_KINDS[w.kind].ground), plan = planWorks(api, list);
+    for (const {work, rect} of plan){ const got = placeWork(api, work, {rect}); if (got) workSites.push(got); if (got && got.b && DISTRICT_BLD[got.b.svc]) dressDistrict(got.b, got.yard, got.rect, got.open); }
+    const missed = list.filter(w => WORK_KINDS[w.kind].use && !plan.some(q => q.work === w));
+    if (!camp && (razed.length || missed.length)) growth = growTown(razed, missed);
+    api = mkApi();
+    // what the core had no room for at all: on the lot the new quarter kept for it (reason: outskirts)
+    if (growth && growth.lot) for (const w of missed){ const hall = w.near ? workSites.find(q => q.work.id === w.near) : null; if (w.near && !hall) continue;
+      const taken = new Set(); for (const q of workSites) if (q.rect) for (let y = q.rect.y - 2; y <= q.rect.y + q.rect.h + 1; y++) for (let x = q.rect.x - 2; x <= q.rect.x + q.rect.w + 1; x++) taken.add(at(x, y));
+      const R = placeWork(api, w, {plan: true, outskirts: true, within: growth.lot, taken, near: [growth.lot[0] + 2, growth.lot[1] + 2]}); if (!R) continue;
+      const got = placeWork(api, w, {rect: R}); if (!got) continue; got.grown = true; got.why = 'outskirts'; workSites.push(got); growth.out.push({kind: w.kind, why: 'outskirts'}); if (got.b){ got.b.grown = true; if (DISTRICT_BLD[got.b.svc]) dressDistrict(got.b, got.yard, got.rect, got.open); } }
+    if (growth) for (const w of missed) if (!workSites.some(q => q.work === w)) growth.lost.push(w.kind);
     for (const w of works.filter(q => WORK_KINDS[q.kind] && WORK_KINDS[q.kind].ground)){ const got = placeWork(api, w); if (got) workSites.push(got); } }
+  /* ---------------- the place grows (src/world/grow.js): a new quarter at an edge for the households whose houses were
+     bought for what heroes use in the core (and a lot for anything the core had no room for at all). The edge: one the
+     realm map can take (growSides) where the town has land at its edge and a street to join (outside the gate where it
+     is walled); a main street at the side streets' width out from that street, lanes across it, houses fronting them
+     back to back with gardens between, a green with a well and trees, fields beyond. In cells: u along the edge, v out
+     from it (v < 0 the old ground just inside the edge, where it is free) */
+  function growTown(razed, missed){
+    const G = {side: null, razed: razed.length, homes: 0, rehoused: 0, out: [], lost: [], reason: null, rect: null, lot: null, q: null, D: 0};
+    if (kind === 'stilt'){ G.reason = 'nogrow'; G.why = 'a town on stilts over the fen has no edge of dry ground to grow on'; return G; }
+    const SWk = STREETW[kind] || STREETW.town, MS = SWk[1], LS = SWk[2], laneF = kind === 'village' ? FK.sand : FK.cobble, hd = GROW.depth, need = razed.length + GROW.extra;
+    const feet = missed.map(w => WORK_KINDS[w.kind].foot), lotS = feet.length ? Math.max(...feet.map(f => Math.max(f[0], f[1]))) + 3 : 0;
+    // as many lanes as the edge needs: each lane has a row of houses either side, on both sides of the main street
+    const room = Math.floor((Math.min(W, H) - MS - 12)/2); let k = 1, per = 2;
+    for (k = 1; k <= 3; k++){ per = Math.max(2, Math.ceil(need/(4*k))); if (per <= GROW.maxPer && per*8 + 1 <= room) break; }
+    k = Math.min(k, 3); per = Math.max(2, Math.min(per, Math.floor((room - 1)/8)));
+    const S = per*8 + 1, SL = Math.min(room, S + (lotS ? lotS + 2 : 0));      // (SL: the half with the lot kept by the main street)
+    const dA0 = lotS ? Math.max(hd, lotS) : hd, Qd = 2 + k*(LS + hd) + dA0 + (k - 1)*(hd + GROW.yard) + 3;      // green, then for each lane: the row before it, the lane, the row after; gardens between
+    const W0 = W, H0 = H, half = Math.max(8, (x1 - x0)/2), cx = (x0 + x1)/2, cy = (y0 + y1)/2;
+    const cellOld = (s, u, v) => s === 's' ? at(u, H0 + v) : s === 'n' ? at(u, -1 - v) : s === 'e' ? at(W0 + v, u) : at(-1 - v, u);
+    const inBldOld = new Uint8Array(W*H); for (const b of bld) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const i = at(x, y); if (i >= 0) inBldOld[i] = 1; }      // (open grounds too: a churchyard, a field)
+    // what grows wild at the town's edge (trees, undergrowth, animals) gives way to the new quarter; anything built does not
+    const wild = new Uint8Array(W*H), WILDG = new Set(['nature', 'animal']); for (const p of props){ const e = entry(p.type); const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0) wild[i] = e && WILDG.has(e.g) ? Math.max(wild[i], 1) : 2; }
+    for (const o of objs){ const e = entry(o.type), v0 = e && WILDG.has(e.g) && !o.in ? 1 : 2; for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ const i = at(x, y); if (i >= 0) wild[i] = Math.max(wild[i], v0); } }
+    const freeOld = i => i >= 0 && tiles[i] === T.FLOOR && sky[i] && !street[i] && !inBldOld[i] && (wild[i] === 1 || !used[i] && !block[i] && !wild[i]);
+    // the gate's side (the road in on the town's own plan)
+    const gs = gateAt ? (gateAt[1] > H0*.7 ? 's' : gateAt[1] < H0*.3 ? 'n' : gateAt[0] > W0*.7 ? 'e' : 'w') : 's';
+    const shapeFor = s => { const L0 = s === 's' || s === 'n' ? W0 : H0, along = (SL + S + MS)/2/half, out = s === 's' ? H0 - y1 : s === 'n' ? y0 : s === 'e' ? W0 - x1 : x0;
+      return [-along, (out - 6)/half, along, (out - 6 + Qd)/half]; };
+    const order = growSides(P, shapeFor, gs);
+    // where on an edge: a street to join, free ground to stand on (no water, no wall), the shortest way in
+    const planSide = s => { const L0 = s === 's' || s === 'n' ? W0 : H0; let best = null;
+      for (let uc = SL + 3; uc + MS + S + 3 < L0; uc++){ let wet = false;
+        for (let u = uc - SL - 3; u < uc + MS + S + 3 && !wet; u++){ const i = cellOld(s, u, -1); if (i < 0 || tiles[i] !== T.FLOOR) wet = true; }
+        if (wet) continue;
+        // free rows inward along the whole span (the connector's own columns may be a street already)
+        let f = 0; for (; f < 12; f++){ let ok = true; for (let u = uc - SL - 1; u < uc + MS + S + 1 && ok; u++){ const i = cellOld(s, u, -1 - f); if (!(freeOld(i) || (u >= uc && u < uc + MS && i >= 0 && street[i] && tiles[i] === T.FLOOR && sky[i]))) ok = false; } if (!ok) break; }
+        // the connector: straight in from the quarter until it meets a street, over open ground only
+        let conn = -1, rank = 0; for (let d = 0; d < 48; d++){ let hit = 0, bad = false;
+          for (let u = uc; u < uc + MS; u++){ const i = cellOld(s, u, -1 - f - d); if (i < 0 || tiles[i] !== T.FLOOR || inBldOld[i] || (!sky[i])){ bad = true; break; } if (street[i]) hit = Math.max(hit, street[i]); }
+          if (hit){ conn = d; rank = hit; break; } if (bad) break; }
+        if (conn < 0) continue;
+        const sc = -conn + Math.min(f, 10)*.3 + Math.min(rank, 3)*2 - Math.abs(uc + MS/2 - (s === 's' || s === 'n' ? cx : cy))*.02 + (hashSeed('grow', P.id, s, uc) % 100)/1000;
+        if (!best || sc > best.sc) best = {uc, f, conn, sc}; }
+      return best; };
+    let pick = null; for (const s of order.sides){ const q = planSide(s); if (q){ pick = Object.assign(q, {side: s}); break; } }
+    if (!pick){ G.reason = 'nogrow'; G.why = order.skip.length ? order.skip.map(q => `${q.side}: ${q.why}`).join('; ') : 'no edge of the town has land and a street to join'; return G; }
+    const s = pick.side, vs = pick.f >= 4 ? -(pick.f - 2) : 0, D = Math.max(0, vs + Qd + GROW.outer);
+    G.side = s; G.D = D;
+    regrid(s, D);
+    const ox = s === 'w' ? D : 0, oy = s === 'n' ? D : 0;
+    const XY = (u, v) => s === 's' ? [u, H0 + v] : s === 'n' ? [u, D - 1 - v] : s === 'e' ? [W0 + v, u] : [D - 1 - v, u];
+    const rect = (u, v, du, dv) => { const [ax, ay] = XY(u, v), [bx, by] = XY(u + du - 1, v + dv - 1); return {x: Math.min(ax, bx), y: Math.min(ay, by), w: Math.abs(bx - ax) + 1, h: Math.abs(by - ay) + 1}; };
+    const und = (L, it) => { const n0 = L.length; PL.undo(it); if (L.length === n0){ const j = L.indexOf(it); if (j >= 0) L.splice(j, 1); } };
+    const dropAt = i => { const x = i % W, y = (i / W) | 0;
+      for (let q = props.length - 1; q >= 0; q--){ const p = props[q]; if (Math.floor(p.x) === x && Math.floor(p.y) === y) und(props, p); }
+      for (let q = objs.length - 1; q >= 0; q--){ const o = objs[q]; if (x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h){ und(objs, o); for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++){ const j = at(xx, yy); if (j >= 0){ block[j] = 0; used[j] = 0; } } } }
+      block[i] = 0; used[i] = 0; };
+    const carveR = (R, rank) => { for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++){ const i = at(x, y); if (i < 0) continue; if (used[i] || block[i]) dropAt(i); open(x, y, laneF, true); street[i] = Math.max(street[i], rank); used[i] = 0; } };
+    const uc = pick.uc, u0 = uc - SL - 1, u1 = uc + MS + S + 1;
+    // the connector through the old ground to the street it meets, then the main street out through the quarter
+    const conn0 = -pick.f - pick.conn; if (vs > conn0) carveR(rect(uc, conn0, MS, vs - conn0), 2);
+    let v = vs; const homes = [], green = [], yards = [];
+    green.push([v, 2]); v += 2;
+    const lanes = [];
+    for (let j = 0; j < k; j++){ const dA = j === 0 ? dA0 : hd; const rowA = v; v += dA; const lv = v; v += LS; const rowB = v; v += hd;
+      lanes.push(lv); carveR(rect(u0 - 1, lv, u1 - u0 + 2, LS), 1);
+      for (const [rv, dd, front] of [[rowA, dA, 'after'], [rowB, hd, 'before']]){
+        for (const side of [-1, 1]){ let at0 = side < 0 ? uc : uc + MS, n = 0;
+          if (j === 0 && rv === rowA && side < 0 && lotS){ G.lot = rect(uc - lotS, rv, lotS, dd); at0 -= lotS + 2; }      // the lot kept for what the core had no room for, by the main street
+          while (n < 12){ const h = hashSeed('gq', P.id, j, rv, side, n), pw = GROW.house[h % 2], gap = h % 3 === 0 ? 2 : 0, ua = side < 0 ? at0 - pw : at0;
+            if (side < 0 ? ua < u0 : ua + pw > u1) break;
+            const R0 = front === 'after' ? rect(ua, rv + dd - hd, pw, hd) : rect(ua, rv, pw, hd);
+            homes.push({R: R0, gap: gap ? (side < 0 ? rect(ua - gap, front === 'after' ? rv + dd - hd : rv, gap, hd) : rect(ua + pw, front === 'after' ? rv + dd - hd : rv, gap, hd)) : null});
+            at0 = side < 0 ? ua - gap : ua + pw + gap; n++; } } }
+      if (j < k - 1){ yards.push([v, GROW.yard]); v += GROW.yard; } }
+    const vEnd = v; carveR(rect(uc, vs, MS, vEnd - vs), 2); green.push([v, 3]);
+    // the houses, furnished; the first ones are the households moved out of the core
+    let n = 0; for (const q of homes){ const R0 = q.R; let ok = true; for (let y = R0.y; y < R0.y + R0.h && ok; y++) for (let x = R0.x; x < R0.x + R0.w && ok; x++){ const i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR || street[i]) ok = false; } if (!ok) continue;
+      for (let y = R0.y; y < R0.y + R0.h; y++) for (let x = R0.x; x < R0.x + R0.w; x++){ const i = at(x, y); if (used[i] || block[i]) dropAt(i); }
+      const old = razed[n] || null, b = building(R0.x, R0.y, R0.w, R0.h, 'home', {poor: old ? old.poor : false, rich: old ? old.rich : false});
+      if (!b) continue; b.grown = true; if (n < razed.length){ b.rehoused = true; G.rehoused++; } if (old && old.quarter) b.quarter = old.quarter; n++;
+      furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs});
+      if (q.gap){ const g0 = q.gap, hh = hashSeed('gqg', P.id, g0.x, g0.y); obj(hh % 2 ? 'flowerbed' : 'hedge', g0.x, g0.y + (g0.h > 2 ? 1 : 0), 0) || obj('hedge', g0.x, g0.y, 0); } }
+    G.homes = n;
+    // the green with its well and benches by the main street, trees in the gardens and along the ends
+    const L = green.concat(yards); for (const [gv, gd] of L) for (let u = u0; u < u1; u += 4){ if (u >= uc - 1 && u <= uc + MS) continue; const [x, y] = XY(u, gv); tree(x, y, gd >= 3 ? 'green' : 'yard', hashSeed('gqt', P.id, u, gv)); }
+    { const [wx, wy] = XY(uc + MS + 1, vEnd + 1); obj('well', wx, wy, 1) || nearPut('well', wx, wy, 1, null, 2); const [bx, by] = XY(uc - 2, vEnd + 1); nearPut('stonebench', bx, by, 0, {face: 'lane'}, 2); }
+    for (let u = u0 - 4; u < u1 + 4; u += 5){ const [x, y] = XY(u, vEnd + 3 + (u % 2)); if (inB(x, y)) tree(x, y, 'wild', hashSeed('gqf', P.id, u)); }
+    // the ground's cover as the rest of the place has it: snow in the north, ash in the Cinder Reach, mud in the fen, leaves
+    // elsewhere; the tracks trodden (on the new strip and the quarter, not twice where it was already laid)
+    { const ux0 = s === 'w' ? 0 : s === 'e' ? W0 : 0, uy0 = s === 'n' ? 0 : s === 's' ? H0 : 0, ux1 = s === 'w' ? D : s === 'e' ? W : W, uy1 = s === 'n' ? D : s === 's' ? H : H, Q = rect(u0 - 1, vs, u1 - u0 + 2, 0 - vs);
+      const cover = (x, y) => { const i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR || !sky[i]) return; const h0 = hashSeed('c', P.id, x, y) % 1000;
+        if (street[i]){ if (street[i] >= 2 && hashSeed('t', P.id, i) % 100 < 22) decal(snowy ? 'd_snow2' : 'd_mud', x, y); return; } if (used[i]) return;
+        if (snowy) decal(h0 % 5 ? 'd_snow0' : 'd_snow1', x, y); else if (ashy && h0 < 220) decal(h0 < 120 ? 'd_ash' : 'd_dirt', x, y); else if (fen && h0 < 90) decal(h0 % 3 ? 'd_mud' : 'd_weeds', x, y); else if (h0 < 40) decal(h0 % 3 === 0 ? 'd_leaves' : h0 % 3 === 1 ? 'd_weeds' : 'd_mud', x, y); };
+      for (let y = uy0; y < uy1; y++) for (let x = ux0; x < ux1; x++) cover(x, y);
+      if (vs < 0){ const had = new Set(decals.map(dd => dd.r*W + dd.c)); for (let y = Q.y; y < Q.y + Q.h; y++) for (let x = Q.x; x < Q.x + Q.w; x++) if (!had.has(y*W + x)) cover(x, y); } }
+    // the realm map's summary: the quarter as a share of the old town's half width, u along the edge, v from its edge
+    const all = rect(u0 - 1, vs, u1 - u0 + 2, vEnd - vs + 3); G.rect = all;
+    const tan = s === 's' ? [-1, 0] : s === 'n' ? [1, 0] : s === 'e' ? [0, 1] : [0, -1], nrm = SIDES[s], ccx = cx + ox, ccy = cy + oy;
+    const edge = s === 's' ? y1 + oy : s === 'n' ? y0 + oy : s === 'e' ? x1 + ox : x0 + ox;
+    const uS = (x, y) => ((x - ccx)*tan[0] + (y - ccy)*tan[1])/half, vS = (x, y) => (s === 's' ? y - edge : s === 'n' ? edge - y : s === 'e' ? x - edge : edge - x)/half;
+    const c1 = [all.x, all.y], c2 = [all.x + all.w, all.y + all.h], us = [uS(...c1), uS(...c2)], vv = [vS(...c1), vS(...c2)];
+    G.q = [+Math.min(...us).toFixed(3), +Math.min(...vv).toFixed(3), +Math.max(...us).toFixed(3), +Math.max(...vv).toFixed(3)]; G.main = rect(uc, vs, MS, vEnd - vs); G.lanes = lanes.map(lv => rect(u0 - 1, lv, u1 - u0 + 2, LS));
+    if (G.lot) G.lot = [G.lot.x, G.lot.y, G.lot.x + G.lot.w, G.lot.y + G.lot.h];
+    return G; }
+  /* the grid made bigger by D cells on side s; on the north or the west everything already laid moves by D */
+  function regrid(s, D){ if (!D) return; const W0 = W, H0 = H, ox = s === 'w' ? D : 0, oy = s === 'n' ? D : 0;
+    W = W0 + (s === 'e' || s === 'w' ? D : 0); H = H0 + (s === 's' || s === 'n' ? D : 0);
+    const re = (A, fv) => { const B = new A.constructor(W*H); if (fv) B.fill(fv); for (let y = 0; y < H0; y++) B.set(A.subarray(y*W0, y*W0 + W0), (y + oy)*W + ox); return B; };
+    tiles = re(tiles); fk = re(fk); wk = re(wk, 1); sky = re(sky); block = re(block); used = re(used); street = re(street);
+    for (let k = 0; k < doorOut.length; k++){ const i = doorOut[k]; doorOut[k] = (((i / W0) | 0) + oy)*W + (i % W0) + ox; }
+    // the new ground: grass (or the place's own), and the water at the old edge carried on (the sea, a river)
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const ux = x - ox, uy = y - oy; if (ux >= 0 && uy >= 0 && ux < W0 && uy < H0) continue;
+      const ex = Math.max(0, Math.min(W0 - 1, ux)), ey = Math.max(0, Math.min(H0 - 1, uy)), j = (ey + oy)*W + ex + ox;
+      if (tiles[j] === T.WATER) water(x, y); else open(x, y, ground, true); }
+    if (ox || oy) shiftAll(ox, oy);
+    Object.assign(PLG, {W, H, tiles, used, block}); }
+  function shiftAll(ox, oy){ const seen = new Set(), xy = q => { if (!q || seen.has(q)) return; seen.add(q); q.x += ox; q.y += oy; }, cr = q => { if (!q || seen.has(q)) return; seen.add(q); q.c += ox; q.r += oy; }, pt = a => { if (!a || seen.has(a)) return; seen.add(a); a[0] += ox; a[1] += oy; };
+    props.forEach(xy); objs.forEach(xy); decals.forEach(cr); deco.forEach(cr); Object.values(rooms).forEach(xy); horses.forEach(pt); bridgesL.forEach(xy);
+    for (const b of bld){ if (seen.has(b)) continue; seen.add(b); b.x += ox; b.y += oy; if (b.ix != null){ b.ix += ox; b.iy += oy; } for (const d of b.doors || []){ d[0] += ox; d[1] += oy; } }
+    xy(market); if (gateAt) pt(gateAt); midX += ox; x0 += ox; x1 += ox; y0 += oy; y1 += oy;
+    if (roundInfo){ pt(roundInfo.c); pt(roundInfo.crier); for (const q of roundInfo.stalls){ if (seen.has(q)) continue; seen.add(q); q.x += ox; q.y += oy; pt(q.front); pt(q.back); } }
+    if (metro) for (const q of metro.squares){ xy(q.rect); for (const mk of q.marks || []){ mk[1] += ox; mk[2] += oy; } (q.standards || []).forEach(pt); }
+    for (const w of workSites){ xy(w.rect); if (w.rect){ pt(w.rect.a); pt(w.rect.b); } (w.spots || []).forEach(pt); }
+    for (const q of PL.ledger){ if (!seen.has(q)){ seen.add(q); q.x += ox; q.y += oy; } if (Array.isArray(q.mode)) pt(q.mode); if (q.ctx && q.ctx.centre) pt(q.ctx.centre); }
+    PL.lights.forEach(pt); }
 
   yield 'works';
   // the training yard (iq-m5-052, the user's point 2; after the works, which keep their plots): open ground of packed earth in every town by its size (a small one
@@ -306,9 +456,15 @@ export function* buildCitySteps(placeId, works){
       const fits = (x, y, loose) => { for (let yy = y; yy < y + yh; yy++) for (let xx = x; xx < x + yw; xx++) if (!okCell(xx, yy)) return false;
         let lane = false; for (let yy = y - 1; yy <= y + yh; yy++) for (let xx = x - 1; xx <= x + yw; xx++){ if (xx >= x && xx < x + yw && yy >= y && yy < y + yh) continue; const i = at(xx, yy); if (i < 0 || (!loose && tiles[i] !== T.FLOOR)) return false; if (street[i] && tiles[i] === T.FLOOR) lane = true; }
         return lane; };
-      let best = null; for (let pass = 0; pass < 4 && !best; pass++){ if (pass === 2){ yw = Math.max(3, yw - 1); yh = Math.max(3, yh - 1); } if (pass === 3){ if (kind !== 'stilt') break; deck = true; }
+      // a place heroes use, so it keeps to the core as the works do (src/world/grow.js coreOf: within reach of a square,
+      // inside the old town); only when the core has no ground for it at all does it take the nearest ground beyond
+      const sqs = [c0].concat(metro ? metro.squares.map(q => [q.rect.x + q.rect.w/2, q.rect.y + q.rect.h/2]) : []), core = coreOf(kind, sqs, [x0, y0, x1, y1]);
+      const inCore = (cx, cy) => cx >= core.box[0] && cy >= core.box[1] && cx <= core.box[2] && cy <= core.box[3] && core.sq.some(([qx, qy]) => Math.hypot(cx - qx, cy - qy) <= core.R);
+      let best = null; const yw0 = yw, yh0 = yh;
+      for (const needCore of [true, false]){ if (best) break; yw = yw0; yh = yh0; deck = false;
+        for (let pass = 0; pass < 4 && !best; pass++){ if (pass === 2){ yw = Math.max(3, yw - 1); yh = Math.max(3, yh - 1); } if (pass === 3){ if (kind !== 'stilt') break; deck = true; }
         for (let d = 1; d < W/2 && !best; d++) for (let oy = -d; oy <= d && !best; oy++) for (let ox = -d; ox <= d && !best; ox++){ if (Math.max(Math.abs(ox), Math.abs(oy)) !== d) continue;
-          const x = Math.round(c0[0] - yw/2 + ox), y = Math.round(c0[1] - yh/2 + oy); if (fits(x, y, pass > 0)) best = [x, y]; } }
+          const x = Math.round(c0[0] - yw/2 + ox), y = Math.round(c0[1] - yh/2 + oy); if (needCore && !inCore(x + yw/2, y + yh/2)) continue; if (fits(x, y, pass > 0)) best = [x, y]; } } }
       if (best){ const [x, y] = best, cx = x + yw/2, cy = y + yh/2;
         for (let yy = y; yy < y + yh; yy++) for (let xx = x; xx < x + yw; xx++){ if (tiles[at(xx, yy)] === T.WATER) open(xx, yy, FK.plank, true); fk[at(xx, yy)] = deck ? FK.plank : FK.sand; }
         PL.within({centre: [cx, cy], tag: 'yard'}, () => { for (let k = 0, xx = x; xx < x + yw - 1; xx += 2, k++) obj('dummy', xx, y, k % 3, {face: 'centre'});
@@ -383,11 +539,21 @@ export function* buildCitySteps(placeId, works){
     for (let k = 1; k < b.h - 1; k++) for (const [x, y, ox, oy] of [[b.x + b.w - 1, b.y + k, 1, 0], [b.x, b.y + k, -1, 0]]){ const o = at(x + ox, y + oy); if (o >= 0 && tiles[o] !== T.VOID && prev[o] === -2){ prev[o] = -1; start.set(o, [x, y, ox, oy]); q.push(o); } }
     let end = -1; for (let k = 0; k < q.length && end < 0; k++){ const i = q[k]; if (R[i]){ end = i; break; } const x = i % W, y = (i / W) | 0;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const j = at(x + dx, y + dy); if (j >= 0 && prev[j] === -2 && tiles[j] !== T.VOID){ prev[j] = i; q.push(j); } } }
-    if (end < 0) continue; R1 = null; let c = end; while (prev[c] !== -1){ c = prev[c]; if (tiles[c] === T.WATER){ open(c % W, (c / W) | 0, FK.plank, true); } if (block[c]) dropAt(c); street[c] = Math.max(street[c], 1); }
+    if (end < 0) continue; R1 = null; let c = end; while (prev[c] !== -1){ c = prev[c]; if (tiles[c] === T.WATER){ open(c % W, (c / W) | 0, FK.plank, true); } if (block[c]) dropAt(c); }      // (a house's own walk, not a lane: iq-m5-053)
     if (tiles[end] === T.WATER) open(end % W, (end / W) | 0, FK.plank, true);
     if (tiles[c] === T.WATER) open(c % W, (c / W) | 0, FK.plank, true); if (block[c]) dropAt(c);
     const [x, y, ox, oy] = start.get(c), inn = at(x - ox, y - oy); tiles[at(x, y)] = T.FLOOR; fk[at(x, y)] = fk[inn]; block[at(x, y)] = 0; dropAt(inn); b.doors.push([x, y, ox, oy]); }
   yield 'reach';
+  /* a sliver of a street left a cell or two wide beside a building or a wall (where a house was raised against its edge)
+     is ground, not a street: it keeps its paving, but is no lane for the carts, the crowd or the policing (iq-m5-053) */
+  if (!camp){ const inB = new Uint8Array(W*H); for (const b of bld) if (!b.open) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) inB[y*W + x] = 1;
+    const opn = i => tiles[i] === T.FLOOR && !inB[i], hr = new Uint16Array(W*H), vr = new Uint16Array(W*H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W;){ if (!opn(y*W + x)){ x++; continue; } let e = x; while (e < W && opn(y*W + e)) e++; for (let k = x; k < e; k++) hr[y*W + k] = e - x; x = e; }
+    for (let x = 0; x < W; x++) for (let y = 0; y < H;){ if (!opn(y*W + x)){ y++; continue; } let e = y; while (e < H && opn(e*W + x)) e++; for (let k = y; k < e; k++) vr[k*W + x] = e - y; y = e; }
+    // (and a notch: a cell narrower than its street wants, at the street's fringe with open ground beside it, where the street
+    // was widened into a plot a house then stood beside)
+    const SWk = STREETW[kind] || STREETW.town, wantW = [0, SWk[2], SWk[1], SWk[0]], fringe = i => { const x = i % W; for (const j of [i - 1, i + 1, i - W, i + W]){ if (j < 0 || j >= W*H || (j === i - 1 && x === 0) || (j === i + 1 && x === W - 1)) continue; if (opn(j) && !street[j]) return true; } return false; };
+    for (let pass = 0; pass < 3; pass++){ let n = 0; for (let i = 0; i < W*H; i++){ if (!(street[i] >= 1 && street[i] <= 3 && opn(i))) continue; const w = Math.min(hr[i], vr[i]); if (w <= 2 || w < wantW[street[i]] && fringe(i)){ street[i] = 0; n++; } } if (!n) break; } }
   props.forEach((p, i) => p.id = i);
   for (const p of props){ if (p.solid){ const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0 && tiles[i] === T.FLOOR) block[i] = 1; } const ls = lightSpec(p.type); if (ls && ls.street && sky[at(Math.floor(p.x), Math.floor(p.y))]) p.street = true; }
   for (const o of objs) if (o.type !== 'lychgate') for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++){ const i = at(xx, yy); if (i >= 0) block[i] = 1; }
@@ -455,7 +621,10 @@ export function* buildCitySteps(placeId, works){
   // bridge stands from the square's middle (as a share of the town's half width)
   const RIV = townRiver(P), river = RIV && bridgesL.length ? (() => { const main = bridgesL.slice().sort((a, b) => b.rank - a.rank || b.w*b.h - a.w*a.h)[0], q = market || {x: W/2, y: H/2, w: 0, h: 0}, half = Math.max(8, (x1 - x0)/2);
     return {side: RIV.through ? 'e' : (metro && metro.riverSide) || RIV.edge, run: RIV.through ? 'y' : 'x', edge: !RIV.through, at: [+((main.x + main.w/2 - q.x - q.w/2)/half).toFixed(3), +((main.y + main.h/2 - q.y - q.h/2)/half).toFixed(3)], bridges: bridgesL.length}; })() : null;
-  return {plan: metro, d, rooms, bld, objs, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P, bridges: bridgesL, river,
+  // what grew, for the realm map (src/world/grow.js) and the policing
+  const grow = growth && {side: growth.side, D: growth.D, razed: growth.razed, homes: growth.homes, rehoused: growth.rehoused, out: growth.out, lost: growth.lost, reason: growth.reason, why: growth.why || null, rect: growth.rect, q: growth.q, main: growth.main, lanes: growth.lanes, N};
+  if (!P.dyn) noteGrowth(P.id, wkey, grow || null);
+  return {grow, plan: metro, d, rooms, bld, objs, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P, bridges: bridgesL, river,
     kind, market, round: roundInfo, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
     coops: objs.filter(o => o.type === 'coop').map(o => [o.x + .5, o.y + .5]), kennels: objs.filter(o => o.type === 'kennel').map(o => [o.x + .5, o.y + 1.2])};
 
@@ -469,7 +638,8 @@ export function* buildCitySteps(placeId, works){
     const lane = village ? FK.sand : stilt ? FK.plank : FK.cobble;
     // water: the harbour east of a port, the river along Greywater's south, the fen everywhere at Reedmarsh
     const shore = kind === 'port' ? W - (BIG ? BIG.shore : 24) : W;
-    if (kind === 'port'){ for (let y = 0; y < H; y++) for (let x = shore + Math.round(Math.sin(y*.21)*1.2); x < W; x++) water(x, y); x1 = shore - 5; }
+    const QW = Math.max(5, (STREETW[kind] || STREETW.town)[1] + 2);      // the quay's width ashore (iq-m5-053: as wide as a side street, with room for the cargo)
+    if (kind === 'port'){ for (let y = 0; y < H; y++) for (let x = shore + Math.round(Math.sin(y*.21)*1.2); x < W; x++) water(x, y); x1 = shore - QW; }
     /* a great city's river (METRO river: the Sallow through Highmoor, as the realm map has it): west to east right across
        the map, a fraction of the way down the town, gently winding; the walls cross it on water gates. riverAt(x) is its
        middle row at column x; isRiver marks its cells (the streets carved over it become bridges) */
@@ -551,9 +721,10 @@ export function* buildCitySteps(placeId, works){
       towers.push([ox0 - 1, oy1 - 1, 2]); if (kind !== 'port') towers.push([ox1 - 1, oy1 - 1, 2]); else towers.push([ox1 - 2, oy1 - 1, 0]);
       if (!cliff){ towers.push([ox0 - 1, oy0 - 1, 2]); towers.push(kind !== 'port' ? [ox1 - 1, oy0 - 1, 2] : [ox1 - 2, oy0 - 1, 0]); }
       // towers along the long walls, between the corners and the gates
-      for (const y of [oy1 - 1].concat(cliff ? [] : [oy0 - 1])) for (let x = ox0 + 16; x < ox1 - 14; x += 22) if (Math.abs(x - sx) > 8 && Math.abs(x - nx) > 8 && !(TX && Math.abs(x + 1 - riverX(y) - TX.w/2) < TX.w/2 + 6)) towers.push([x, y, 3]);
+      const offGate = (p, g0) => p <= g0 - 8 || p >= g0 + MW + 5;      // (a wall tower two cells or more clear of a gate's towers, whatever the street's width)
+      for (const y of [oy1 - 1].concat(cliff ? [] : [oy0 - 1])) for (let x = ox0 + 16; x < ox1 - 14; x += 22) if (offGate(x, sx) && offGate(x, nx) && !(TX && Math.abs(x + 1 - riverX(y) - TX.w/2) < TX.w/2 + 6)) towers.push([x, y, 3]);
       if (TX){ const xc = riverX(oy1); towers.push([xc - 3, oy1 - 1, 1], [xc + TX.w, oy1 - 1, 1]); }      // the water gate
-      for (const x of [ox0 - 1].concat(kind === 'port' ? [] : [ox1 - 1])) for (let y = oy0 + 18; y < oy1 - 14; y += 22) if (Math.abs(y - wy) > 8 && Math.abs(y - ey) > 8 && !(RV && Math.abs(y + 1 - riverAt(x + 1)) < RV.w/2 + 6)) towers.push([x, y, 3]);      // (clear of the water gates' towers)
+      for (const x of [ox0 - 1].concat(kind === 'port' ? [] : [ox1 - 1])) for (let y = oy0 + 18; y < oy1 - 14; y += 22) if (offGate(y, wy) && offGate(y, ey) && !(RV && Math.abs(y + 1 - riverAt(x + 1)) < RV.w/2 + 6)) towers.push([x, y, 3]);      // (clear of the water gates' towers)
       gateAt = [sx + MW/2, Math.min(H - 2, oy1 + 3) + .5];
     } else gateAt = [sx + MW/2, kind === 'town' ? H - 2.5 : Math.min(H - 2, y1 + 3) + .5];
     if (TX) for (let y = cy0; y < y1; y++){ const xc = riverX(y); carve(xc - LW_, y, LW_, 1, 1, FK.flag, true); carve(xc + TX.w, y, LW_, 1, 1, FK.flag, true); }
@@ -626,6 +797,22 @@ export function* buildCitySteps(placeId, works){
           ZN[i] = 9; run++; obj(run === 1 || ZN[at(x + 1, ty)] !== 0 ? 'wall_post' : 'wall_lo', x, ty, 0); }
         for (let x = x0; x < x1; x++) if (!isRiver[at(x, ty + 1)]) carve(x, ty + 1, 1, LW_, 1, FK.stone, true); }      // the dressed stone at the wall's foot, the terrace below (never over the river: the walk crosses it on a footbridge)
     }
+    /* every street at its full width (iq-m5-053, the user's point 12: "double all the walking paths"): where a street was
+       cut beside something already standing (a kept plot, a square's edge, a wall), its run across came out short; it
+       takes the free ground on either side until it is as wide as its rank wants, so it jogs a little rather than
+       narrowing. Runs across are read the narrower way: a cell whose run along x is short while its run along y is long
+       belongs to a street running north to south, and is widened along x (and the other way about) */
+    function widenStreets(){ const want = {1: LW_, 2: SW_, 3: MW}, isSt = i => i >= 0 && ZN[i] === 1 && street[i] >= 1 && street[i] <= 3;
+      const runAt = (x, y, dx, dy) => { let a = 0, b = 0; while (isSt(at(x - (a + 1)*dx, y - (a + 1)*dy))) a++; while (isSt(at(x + (b + 1)*dx, y + (b + 1)*dy))) b++; return [a, b]; };
+      for (let pass = 0; pass < 2; pass++) for (const [dx, dy] of [[1, 0], [0, 1]]){
+        for (let y = cy0; y < y1; y++) for (let x = x0; x < x1; x++){ const i = at(x, y); if (!isSt(i)) continue;
+          const [a, b] = runAt(x, y, dx, dy), len = a + b + 1; if (a) continue;      // (once a run, from its first cell)
+          let r = 0; for (let k = 0; k < len; k++) r = Math.max(r, street[at(x + k*dx, y + k*dy)]); const need = want[r] - len; if (need <= 0) continue;
+          const [c0, c1] = runAt(x, y, dy, dx); if (c0 + c1 + 1 <= want[r]) continue;      // a street's end or a corner: left as it is
+          let lo = 0, hi = 0, got = 0; const free = (xx, yy) => { const j = at(xx, yy); return j >= 0 && ZN[j] === 0 && tiles[j] === T.FLOOR; };
+          for (let t = 0; t < need*2 && got < need; t++){ const side = t % 2;
+            const xx = side ? x + (len + hi)*dx : x - (lo + 1)*dx, yy = side ? y + (len + hi)*dy : y - (lo + 1)*dy;
+            if (!free(xx, yy)) continue; const j = at(xx, yy), f = fk[i]; open(xx, yy, f, true); street[j] = r; ZN[j] = 1; got++; if (side) hi++; else lo++; } } } }
     /* every street that crosses a river crosses on a bridge (round 6, the user: "bridges in towns ... the World Builder
        makes sure they look right"): the street's own width between parapets, so a main street's bridge is wide enough
        for two carts and people walking, a side street's for a cart, a lane's a timber footbridge for people on foot;
@@ -812,26 +999,26 @@ export function* buildCitySteps(placeId, works){
     const MANY_ = BIG ? BIG.many : MANY[kind] || {};
     yield 'places';
     const manors = []; for (let k = 0; k < (MANY_.manor || (has('manor') ? 1 : 0)); k++){ yield 'manor';
-      const R = reserve(14, 15, (x, y) => (kind === 'capital' ? -Math.hypot(U(x) - .8, Vv(y) - .22)*40 : -dsq(x, y)*.2) - manors.reduce((a, q) => a + Math.max(0, 14 - Math.hypot(q.x - x, q.y - y))*.4, 0), 6);
+      const R = reserve(14, 16, (x, y) => (kind === 'capital' ? -Math.hypot(U(x) - .8, Vv(y) - .22)*40 : -dsq(x, y)*.2) - manors.reduce((a, q) => a + Math.max(0, 14 - Math.hypot(q.x - x, q.y - y))*.4, 0), 6);
       if (!R) break; manors.push(R); const F = frame(R);
-      const court = F.rect(1, 0, F.Lu - 2, 3); fill(F.rect(0, 0, F.Lu, F.Lv), ground, true); mark(R.x, R.y, R.w, R.h, 3);
+      const court = F.rect(1, 0, F.Lu - 2, 4); fill(F.rect(0, 0, F.Lu, F.Lv), ground, true); mark(R.x, R.y, R.w, R.h, 3);      // (its forecourt four deep, as wide as a lane: iq-m5-053)
       for (let y = court.y; y < court.y + court.h; y++) for (let x = court.x; x < court.x + court.w; x++){ open(x, y, FK.sand, true); street[at(x, y)] = 1; }
-      const hR = F.rect(1, 3, F.Lu - 2, 8), B = building(hR.x, hR.y, hR.w, hR.h, 'manor', {doors: 1}); if (B) mark(hR.x, hR.y, hR.w, hR.h, 2);
-      const gR = F.rect(0, 11, F.Lu, F.Lv - 11), wR = F.rect(0, 0, F.Lu, F.Lv);
+      const hR = F.rect(1, 4, F.Lu - 2, 8), B = building(hR.x, hR.y, hR.w, hR.h, 'manor', {doors: 1}); if (B) mark(hR.x, hR.y, hR.w, hR.h, 2);
+      const gR = F.rect(0, 12, F.Lu, F.Lv - 12), wR = F.rect(0, 0, F.Lu, F.Lv);
       // a low wall round it all, a gap at the court; topiary, a fountain or a statue, flower beds, fruit trees and a dovecote in the garden
       const gaps = []; for (let u = 3; u < F.Lu - 3; u++) gaps.push(F.cell(u, 0));
       hedgeRing(wR, 'wall_lo', gaps); const [p1x, p1y] = F.cell(2, 0), [p2x, p2y] = F.cell(F.Lu - 3, 0); obj('wall_post', p1x, p1y); obj('wall_post', p2x, p2y);
       for (const u of [3, F.Lu - 4]){ const [tx, ty] = F.cell(u, 1); obj('topiary', tx, ty, u); }
-      const [fx, fy] = F.cell(Math.floor(F.Lu/2) - 1, 11 + Math.floor((F.Lv - 11)/2) - 1); (hashSeed('mf', R.x, R.y) % 2 ? obj('fountain_small', fx, fy, 0) : null) || obj('statue_small', fx + 1, fy, 2);
-      for (let v = 12; v < F.Lv - 1; v++) for (let u = 1; u < F.Lu - 1; u++){ const [x, y] = F.cell(u, v), k = hashSeed('mg', x, y) % 12; if (used[at(x, y)]) continue;
+      const [fx, fy] = F.cell(Math.floor(F.Lu/2) - 1, 12 + Math.floor((F.Lv - 12)/2) - 1); (hashSeed('mf', R.x, R.y) % 2 ? obj('fountain_small', fx, fy, 0) : null) || obj('statue_small', fx + 1, fy, 2);
+      for (let v = 13; v < F.Lv - 1; v++) for (let u = 1; u < F.Lu - 1; u++){ const [x, y] = F.cell(u, v), k = hashSeed('mg', x, y) % 12; if (used[at(x, y)]) continue;
         if (u === 1 || u === F.Lu - 2) { if (k < 4) obj('fruittree', x, y, k); else if (k < 6) tree(x, y, 'garden', k); } else if (k < 3) obj('flowerbed', x, y, k); else if (k < 4) obj('topiary', x, y, k); else if (k < 6) decal('g_gravel', x, y, k); }
       { const [dx, dy] = F.cell(F.Lu - 3, F.Lv - 3); obj('dovecote', dx, dy, k, {birds: 2}); } }
     // the docks: the quay along the harbour, piers, cranes, cargo, boats, a ship
     let quay = null;
     yield 'manors';
-    if (kind === 'port'){ const qx0 = shore - 5;
+    if (kind === 'port'){ const qx0 = shore - QW;
       for (let y = 0; y < H; y++) for (let x = qx0; x < shore + 2; x++){ const i = at(x, y); if (y < oy0 || y > oy1) continue; if (tiles[i] === T.WATER && x >= shore - 1) continue; open(x, y, FK.plank, true); street[i] = 2; ZN[i] = 1; }
-      quay = {x: qx0, y: cy0, w: 5, h: y1 - cy0}; openRoom('docks', qx0, cy0, 5, y1 - cy0, 'The quays');
+      quay = {x: qx0, y: cy0, w: QW, h: y1 - cy0}; openRoom('docks', qx0, cy0, QW, y1 - cy0, 'The quays');
       let longest = null;
       for (let y = cy0 + (BIG ? BIG.piers0 : 3); y < y1 - (BIG ? 9 : 2); y += r.int(8, 12)){ const len = r.int(7, 13); for (let x = shore; x < shore + len; x++) for (let t = 0; t < 2; t++) open(x, y + t, FK.plank, true);
         put('f_bollard', shore + len - 1, y); if (!longest || len > longest.len) longest = {y, len};
@@ -893,6 +1080,7 @@ export function* buildCitySteps(placeId, works){
         else { const y = c.y + at0; for (let x = c.x; x < c.x + c.w; x++) if (band(x, y, 0, 1)) for (let k = 0; k < wd; k++){ const i = at(x, y + k); if (i >= 0 && ZN[i] === 0){ open(x, y + k, rank === 1 && !stilt ? (village ? FK.sand : FK.cobble) : lane, true); ZN[i] = 1; street[i] = rank; } } }
         cut++; }
       if (!cut) break; }
+    widenStreets();
     // a village: a green where the road and the lane cross, the well and an old oak on it
     let green = null;
     if (village){ const gx = Math.min(x1 - 10, sx + MW + 1), gy = Math.max(cy0 + 2, wy - 8), g = {x: gx, y: gy, w: 9, h: 7};
@@ -974,7 +1162,9 @@ export function* buildCitySteps(placeId, works){
     else queue.sort((a, b) => (SVC[b] ? SVC[b][0]*SVC[b][1] : 0) - (SVC[a] ? SVC[a][0]*SVC[a][1] : 0));
     // the signatures' own buildings (iq-m5-042) after every service, each scored on its own stream, so the services stand
     // where they always stood
-    const sigR = rng(hashSeed('sigbld', P.id)); queue.push(...sigBuildings(P)); let wetD = null;
+    // (the boat-builders and boathouses first, iq-m5-053: with the quays and streets twice as wide, the frontage near the
+    // water was all taken by the time they came to choose)
+    const sigR = rng(hashSeed('sigbld', P.id)), sig0 = sigBuildings(P), WETS = /^(shipwrights|boathouse|lifeboathouse)$/; queue.unshift(...sig0.filter(q => WETS.test(q))); queue.push(...sig0.filter(q => !WETS.test(q))); let wetD = null;
     /* the water's edge nearest the square (a port's harbour, a river, the fen): where the boat-builders and boathouses
        stand (the second batch, iq-m5-047), so their boats go down to real water */
     { let bw = null, bd = 1e9; const c0 = kind === 'port' && near.harbour ? near.harbour : SQC; for (let i = 0; i < W*H; i++) if (tiles[i] === T.WATER){ const dd = Math.hypot(i % W - c0[0], ((i / W) | 0) - c0[1]); if (dd < bd){ bd = dd; bw = [i % W, (i / W) | 0]; } } near.wet = bw || near.water; }
@@ -991,7 +1181,7 @@ export function* buildCitySteps(placeId, works){
           const cx = Rt.x + Rt.w/2, cy = Rt.y + Rt.h/2; let sc = (want.r[R.rank] || 0)*6 - (want.near ? distTo(want.near, cx, cy)*want.k : 0) + rj()*3;
           if (zoneAt(cx, cy) === 'poor' && s !== 'poorhouse' && s !== 'tavern') sc -= 8; if (village) sc -= dsq(cx, cy)*.3;
           if (front(R, Rt) && /^(guild|temple|bank|library|castle|arms|barracks|manor|inn|longhouse|spa|bathhouse|store)$/.test(s)) sc -= 40;
-          const wd = wetS ? wetD[at(Math.floor(cx), Math.floor(cy))] : 0; if (wd > 12){ if (!dry || wd < dry.wd || wd === dry.wd && sc > dry.sc) dry = {R, p, sc, wd}; continue; }      // a boathouse keeps within reach of water (else as near as it can)
+          const wd = wetS ? wetD[at(Math.floor(cx), Math.floor(cy))] : 0; if (wd > 15){ if (!dry || wd < dry.wd || wd === dry.wd && sc > dry.sc) dry = {R, p, sc, wd}; continue; }      // a boathouse keeps within reach of water (else as near as it can; fifteen cells since the quays and streets widened, iq-m5-053)
           if (!best || sc > best.sc) best = {R, p, sc}; } }
       if (!best) best = dry;
       if (best && s === 'tiltyard'){ lists(best.R, plotRect(best.R, best.p, f, d)); continue; }      // the King's tiltyard is open ground (round 6)
@@ -1229,12 +1419,14 @@ export function* buildCitySteps(placeId, works){
        the gallows, the monument) out on the cobbles; the four streets' way in kept clear to the centrepiece. Chosen by
        hashes and geometry, not the town's stream, so the rest of the town is laid out the same whatever stands here */
     function roundSquare(){
-      const [X, Y] = RC, R0 = RM.R, hw = MW/2 + .4, Q = market, TAU = Math.PI*2;
+      // (the way in kept clear from the rim to the centrepiece is a carriageway the width of a side street: a main street of
+      // twice that opens onto the plaza, iq-m5-053, and the stalls stand either side of its way across)
+      const [X, Y] = RC, R0 = RM.R, hw = SW_/2 + .4, Q = market, TAU = Math.PI*2;
       const onPlaza = (x, y) => { const i = at(x, y); return i >= 0 && street[i] === 4 && sky[i] && tiles[i] === T.FLOOR && !used[i] && !block[i]; };
       const offWay = (x, y) => { const dx = x + .5 - X, dy = y + .5 - Y; return Math.abs(dx) >= hw && Math.abs(dy) >= hw; };      // off the four streets' way in
       const clearOf = (x, y, w, h) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (!onPlaza(xx, yy) || !offWay(xx, yy)) return false; return true; };
       const angDiff = (a, b) => { let d = Math.abs(a - b) % TAU; return d > Math.PI ? TAU - d : d; };
-      const info = roundInfo = {c: [X, Y], R: R0, ring: RM.ring, hw, mw: MW, stalls: [], crier: null, centre: null, cross: null, lamps: 0};
+      const info = roundInfo = {c: [X, Y], R: R0, ring: RM.ring, hw, mw: SW_, stalls: [], crier: null, centre: null, cross: null, lamps: 0};
       // the best free spot for id between radii rMin and rMax, nearest the angle a0
       const spot = (id, v, rMin, rMax, a0) => { const [w, h] = footOf(id, v); let best = null;
         for (let y = Q.y; y + h <= Q.y + Q.h; y++) for (let x = Q.x; x + w <= Q.x + Q.w; x++){ const cx = x + w/2, cy = y + h/2, d0 = Math.hypot(cx - X, cy - Y);
@@ -1307,10 +1499,10 @@ export function* buildCitySteps(placeId, works){
   /* a camp (a caravan's or an army's) or a travelling fair: tents round a clearing where two tracks cross, the open
      grounds (a stage and a ring at a fair, the horse lines at a camp), fires, wagons and banners */
   function campLayout(){
-    const c = Math.floor(W/2); midX = c - 1;
-    for (let y = 1; y < H - 1; y++) for (let k = 0; k < 3; k++){ open(c - 1 + k, y, FK.sand, true); street[at(c - 1 + k, y)] = 2; }
-    for (let x = 1; x < W - 1; x++) for (let k = 0; k < 3; k++){ open(x, c - 1 + k, FK.sand, true); street[at(x, c - 1 + k)] = 2; }
-    const fair = kind === 'fair', cl = fair ? 5 : 3; market = {x: c - cl - 1, y: c - cl - 1, w: cl*2 + 3, h: cl*2 + 3};
+    const c = Math.floor(W/2), TW0 = (STREETW[kind] || STREETW.camp)[0], t0 = -Math.floor(TW0/2), t1 = t0 + TW0 - 1; midX = c - 1;      // the tracks TW0 wide (iq-m5-053: five), c + t0 .. c + t1
+    for (let y = 1; y < H - 1; y++) for (let k = t0; k <= t1; k++){ open(c + k, y, FK.sand, true); street[at(c + k, y)] = 2; }
+    for (let x = 1; x < W - 1; x++) for (let k = t0; k <= t1; k++){ open(x, c + k, FK.sand, true); street[at(x, c + k)] = 2; }
+    const fair = kind === 'fair', cl = fair ? 6 : 4; market = {x: c - cl - 1, y: c - cl - 1, w: cl*2 + 3, h: cl*2 + 3};
     fill(market, FK.sand, true); for (let y = market.y; y < market.y + market.h; y++) for (let x = market.x; x < market.x + market.w; x++) street[at(x, y)] = 4;
     // how far each cell is from a track (tents want to face one)
     const dist = new Int16Array(W*H).fill(999), q = []; for (let i = 0; i < W*H; i++) if (street[i]){ dist[i] = 0; q.push(i); }
@@ -1340,7 +1532,7 @@ export function* buildCitySteps(placeId, works){
     // booths, the carts, the small tents' doors) or, for a wagon, runs along its track (src/world/place.js)
     const cx = c, cy = c; let k = 0; PL.ctx = {centre: [c + .5, c + .5], tag: fair ? 'fair' : 'camp'};
     for (let y = market.y; y < market.y + market.h; y += 3) for (let x = market.x; x < market.x + market.w; x += 3){ if (Math.abs(x - cx) < 2 && Math.abs(y - cy) < 2) continue;
-      if (street[at(x, y)] !== 4 || (x >= c - 1 && x <= c + 1) || (y >= c - 1 && y <= c + 1)) continue;
+      if (street[at(x, y)] !== 4 || (x >= c + t0 && x <= c + t1) || (y >= c + t0 && y <= c + t1)) continue;
       if (fair || svcs.includes('market') || svcs.includes('tradepost')) { if (r() < .75){ const look = (k++ + x) % 4; obj('stall', x, y, [0, 1, 2, 4][look], {face: 'centre'}) || obj('booth', x, y, look, {face: 'centre'}) || put(['f_stall_r', 'f_stall_g', 'f_stall_b', 'f_stall_y'][look], x, y); } else obj('handcart', x, y, r.int(0, 7), {face: 'centre'}) || obj(x % 2 ? 'barrelstack' : 'cratestack', x, y, y % 3) || put(r.pick(['icrate', 'f_barrels', 'f_sacks']), x, y); } }
     nearPut(fair ? 'f_cityflag' : 'campfire', cx, cy, 0, null, 1);
     if (svcs.includes('market') || fair) openRoom('market', market.x, market.y, market.w, market.h, fair ? `${P.name} fairground` : 'Market');
@@ -1362,7 +1554,7 @@ export function* buildCitySteps(placeId, works){
     // small tents of their own between the big ones: ridge tents at a camp, round pavilions at a fair (iq-m5-029)
     for (let t = 0, n = 0; t < 12 && n < (fair ? 4 : 5); t++){ const g0 = spot(2, 2, fair); if (!g0) break; if (obj('tent', g0.x, g0.y, (fair ? 4 : 0) + (fair ? r.int(0, 3) : r.pick([0, 0, 3, 1])))) n++; }
     PL.ctx = null;
-    for (const x of [c - 3, c + 3]) nearPut('f_cityflag', x, H - 3, 0, null, 1);
+    for (const x of [c + t0 - 2, c + t1 + 2]) nearPut('f_cityflag', x, H - 3, 0, null, 1);
     // the ground round about
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (tiles[i] !== T.FLOOR || !sky[i] || street[i] || used[i]) continue; const h0 = hashSeed('c', P.id, x, y) % 1000;
       if (h0 < 14) put(snowy ? 'f_pine_snow' : ashy ? r.pick(['f_rubble', 'f_stump']) : fen ? 'f_reeds' : r.pick(['f_tree2', 'f_hay', 'f_weeds', 'f_stump']), x, y);
@@ -1559,6 +1751,69 @@ function furnish(b, C){
   }
 }
 
+/* ------------------------------------------------------------------ a building's inside, furnished richly
+   (the user's point 1, 31 Oct: "furniture and assets inside buildings look bare, e.g. Greywater's merchant"). After the
+   pieces a trade cannot do without (furnish, above), the room is filled out by its use until about a third of its floor
+   is taken: the trade's goods and tools against the walls (cabinets, racks, stacks of barrels and crates, kegs, shelves
+   of goods) turned with their backs to the wall, more on the floor between, a long counter across a shop, lamps and
+   candles enough to light it, a rug or straw, hangings and shelves along the back walls. Everything through the World
+   Builder's placer (src/world/place.js): never the same piece twice side by side, a clear way kept from each door to the
+   middle of the room, each building drawn from its own stream (its place and plot), so a room is the same on every visit */
+const KIT = {
+  goods: {wall: [['cratestack', 3], ['barrelstack', 3], ['f_kegs', 2], ['f_bookcase_r', 1], ['strongbox', 1], ['f_sacks', 2], ['ichest', 1]], floor: [['baskets', 4], ['sacks', 3], ['crate', 3], ['f_barrels', 2], ['icrate', 2], ['f_sacks', 2], ['pot', 1]],
+    hang: [['ishelf', 4], ['iherbs', 2], ['itapestry', 1]], light: 'f_candelabra', rug: 'd_rug', counter: true, fill: .5},
+  hall: {wall: [['f_kegs', 3], ['barrelstack', 2], ['f_barrels', 2], ['ichest', 1], ['f_woodpile', 1], ['cratestack', 1]], floor: [['f_stool', 3], ['f_bench', 2], ['pot', 1], ['baskets', 1], ['f_bucket', 1]],
+    hang: [['ibanner', 2], ['iherbs', 2], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
+  craft: {wall: [['weaponrack', 2], ['f_rack', 2], ['woodstack', 2], ['cratestack', 1], ['barrelstack', 1], ['f_barrels', 1]], floor: [['grindstone', 2], ['crate', 2], ['f_bucket', 2], ['icrate', 2], ['f_woodpile', 1], ['sacks', 1]],
+    hang: [['iswords', 2], ['chains', 2], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_ash', fill: .42},
+  holy: {wall: [['f_candelabra', 2], ['f_planter', 2], ['ichest', 1]], floor: [['f_bench', 3], ['f_candles', 2], ['pot', 2], ['f_planter', 1]],
+    hang: [['icross', 2], ['itapestry', 2], ['ibanner', 1]], light: 'f_candles', rug: 'd_runner', fill: .32},
+  learned: {wall: [['f_bookcase_l', 3], ['f_bookcase_r', 3], ['strongbox', 1], ['ichest', 1]], floor: [['f_desk', 2], ['f_stool', 2], ['f_globe', 1], ['f_lectern', 1], ['pot', 1], ['f_planter', 1]],
+    hang: [['itapestry', 2], ['ibanner', 2], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_rug', fill: .45},
+  noble: {wall: [['armourstand', 2], ['f_bookcase_l', 2], ['ichest', 1], ['f_planter', 2]], floor: [['pot', 2], ['f_planter', 2], ['f_globe', 1], ['f_stool', 1]],
+    hang: [['itapestry', 3], ['ibanner', 2], ['iswords', 1]], light: 'f_candelabra', rug: 'd_rug', fill: .38},
+  home: {wall: [['f_woodpile', 2], ['ichest', 2], ['f_barrels', 1], ['f_sacks', 2], ['woodstack', 1]], floor: [['f_bucket', 2], ['baskets', 2], ['pot', 2], ['f_stool', 1], ['sacks', 1]],
+    hang: [['ishelf', 3], ['iherbs', 2], ['niche', 1]], light: 'f_candles', rug: 'd_rug', fill: .36},
+  poor: {wall: [['f_sacks', 2], ['f_woodpile', 2], ['f_bucket', 1]], floor: [['baskets', 2], ['f_bucket', 1], ['sacks', 1]], hang: [['niche', 2], ['iherbs', 1]], light: null, rug: 'd_straw', fill: .28},
+  farm: {wall: [['f_hay', 3], ['f_woodpile', 1], ['f_rack', 1], ['f_sacks', 2]], floor: [['f_bucket', 2], ['baskets', 2], ['f_hay', 2], ['sacks', 1]], hang: [['iherbs', 2]], light: null, rug: 'd_straw', fill: .4},
+  bath: {wall: [['f_towels', 2], ['f_planter', 2], ['f_spa_bucket', 1]], floor: [['f_fern', 2], ['f_spa_candles', 1], ['f_spa_bucket', 1], ['pot', 1]], hang: [['iherbs', 1]], light: 'f_spa_candles', rug: null, fill: .34},
+  arms: {wall: [['weaponrack', 2], ['armourstand', 2], ['f_rack', 2], ['ichest', 1]], floor: [['f_bucket', 1], ['crate', 1], ['f_stool', 1]], hang: [['iswords', 2], ['ibanner', 2]], light: 'f_candelabra', rug: 'd_straw', fill: .38}};
+const KIT_OF = {market: 'goods', merchant: 'goods', tradepost: 'goods', store: 'goods', chandlery: 'goods', ropewalk: 'goods', jeweller: 'goods', tailor: 'goods', apothecary: 'goods', bakery: 'goods', fishhall: 'goods', weirs: 'goods',
+  inn: 'hall', tavern: 'hall', longhouse: 'hall', meadhall: 'hall', taleroom: 'hall', parlour: 'hall', churchhouse: 'hall', sagahouse: 'hall', lodge: 'hall', watchhut: 'hall', wisphouse: 'hall', bothy: 'poor',
+  smithy: 'craft', forge: 'craft', anvilhall: 'craft', bellfoundry: 'craft', glassworks: 'craft', assayhouse: 'craft', shipwrights: 'craft', pithead: 'craft', stiltloft: 'craft', tannery: 'craft', boathouse: 'craft', lifeboathouse: 'craft',
+  temple: 'holy', shrine: 'holy', library: 'learned', guild: 'learned', bank: 'learned', courthall: 'learned', mcompanies: 'learned', manor: 'noble', castle: 'noble',
+  stables: 'farm', barn: 'farm', coltbarn: 'farm', fold: 'farm', spa: 'bath', bathhouse: 'bath', armoury: 'arms', arms: 'arms', barracks: 'arms', poorhouse: 'poor', prizebooth: 'hall', fortune: 'learned'};
+function enrich(b, C){
+  const {PL, at, used, tiles, deco, decals} = C, {ix, iy, iw, ih, svc} = b, X1 = ix + iw - 1, Y1 = iy + ih - 1, cx = ix + Math.floor(iw/2), cy = iy + Math.floor(ih/2);
+  if (iw < 2 || ih < 2) return; const K = KIT[svc === 'home' ? (b.poor ? 'poor' : 'home') : KIT_OF[svc] || 'goods'], r = rng(hashSeed('enrich', svc, b.x, b.y, b.w, b.h));
+  // the way kept clear: from inside each door straight in, then across to the middle of the room
+  const way = new Set(), inside = (x, y) => x >= ix && x <= X1 && y >= iy && y <= Y1;
+  for (const [dx0, dy0, sx, sy] of b.doors || []){ let x = dx0 - sx, y = dy0 - sy; for (let k = 0; k < 40 && inside(x, y); k++){ way.add(at(x, y)); if (x === cx && y === cy) break; if (sx ? x !== cx : y !== cy){ x -= sx; y -= sy; } else if (x !== cx) x += Math.sign(cx - x); else y += Math.sign(cy - y); } }
+  const test = (x, y, w, h) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ if (!inside(xx, yy) || way.has(at(xx, yy))) return 'way'; } return null; };
+  // (what stands in the room: its things, sprites and models, cell by cell)
+  const cellsN = () => { const S = new Set(); for (const p of C.props) if (inside(Math.floor(p.x), Math.floor(p.y))) S.add(at(Math.floor(p.x), Math.floor(p.y))); for (const o of C.objs) if (o.in === b) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) S.add(at(x, y)); return S.size; },
+    area = iw*ih - way.size, goal = Math.round(area*K.fill);
+  const pick = L => { let t = 0; for (const e of L) t += e[1]; let u = r()*t; for (const e of L){ u -= e[1]; if (u < 0) return e[0]; } return L[0][0]; };
+  const place = (id, x, y, face) => { const E = entry(id); if (!E) return null; const v = E.k === 'model' && (E.foot || [1, 1])[0] !== (E.foot || [1, 1])[1] ? r.int(0, 1)*4 : 0;
+    return PL.put(id, x, y, v, Object.assign({test, noRepeat: true}, E.k === 'model' ? {in: b} : null, E.front != null ? {face} : null)); };
+  // a shop's long counter across the room, a step in from the back wall, a gap where the way runs (its trader behind it)
+  if (K.counter && ih >= 5 && iw >= 4) for (let x = ix + 1; x < X1; x++){ if (!way.has(at(x, iy + 2))) PL.put('counter', x, iy + 2, 0, {test, in: b}); }
+  // light enough to work and trade by: one in a small room, two in a big one
+  if (K.light){ const n = iw*ih >= 30 ? 2 : 1, spots = [[ix, cy], [X1, cy], [cx, Y1], [ix, Y1], [X1, iy]]; let got = 0; for (const [x, y] of spots){ if (got >= n) break; if (PL.put(K.light, x, y, 0, {test, noRepeat: true, lightGap: 3})) got++; } }
+  // along the walls (backs to them), then on the floor between, till about a third of the floor is taken
+  const wallCells = []; for (let x = ix; x <= X1; x++) wallCells.push([x, iy], [x, Y1]); for (let y = iy + 1; y < Y1; y++) wallCells.push([ix, y], [X1, y]);
+  r.shuffle(wallCells);
+  for (const [x, y] of wallCells){ if (cellsN() >= goal) break; place(pick(K.wall), x, y, 'wall'); }
+  for (let t = 0; t < area*2 && cellsN() < goal; t++){ const x = ix + r.int(0, iw - 1), y = iy + r.int(0, ih - 1); if (x === ix || x === X1 || y === iy || y === Y1){ if (r() < .5) continue; } place(pick(K.floor), x, y, 'wall'); }
+  // underfoot: a rug where people sit or trade, straw or ash on a working floor
+  if (K.rug){ const n = K.rug === 'd_runner' ? 0 : Math.max(1, Math.round(area/18)); for (let k = 0; k < n; k++){ const x = cx + r.int(-1, 1), y = cy + r.int(-1, 1); if (!decals.some(d => d.c === x && d.r === y)) decals.push({c: x, r: y, type: K.rug}); } }
+  // hangings and shelves along the back walls where furnish left room (never the same twice running, src/world/place.js)
+  const has = new Set(deco.filter(d => d.r === iy - 1 && d.c >= ix && d.c <= X1 && d.face === 'L' || d.c === ix - 1 && d.r >= iy && d.r <= Y1 && d.face === 'R').map(d => d.c + ',' + d.r));
+  const slotsL = [], slotsR = []; for (let x = ix; x <= X1; x++) if (!has.has(x + ',' + (iy - 1)) && !has.has((x - 1) + ',' + (iy - 1)) && !has.has((x + 1) + ',' + (iy - 1))) slotsL.push([x, iy - 1]);
+  for (let y = iy + 1; y <= Y1; y++) if (!has.has((ix - 1) + ',' + y) && !has.has((ix - 1) + ',' + (y - 1)) && !has.has((ix - 1) + ',' + (y + 1))) slotsR.push([ix - 1, y]);
+  if (K.hang && K.hang.length){ PL.wallDeco(slotsL, 'L', K.hang, .45, r); PL.wallDeco(slotsR, 'R', K.hang, .45, r); }
+}
+
 /* ------------------------------------------------------------------ the people */
 const LOOK = {guard: ['tf_guard', 'tf_guard_b'], priest: ['tf_priest', 'tf_nun'], smith: ['tf_smith'], forgemaster: ['tf_smith'], miner: ['tf_miner'], docker: ['tf_docker', 'tf_sailor'],
   fishwife: ['tf_fishwife'], noble: ['tf_noble_m', 'tf_noble_f'], steward: ['tf_noble_m'], trader: ['tf_merchant', 'tf_woman_b'], jeweller: ['tf_merchant'], crier: ['tf_merchant'],
@@ -1603,7 +1858,7 @@ const ROLE_SAY = [[/guard|watch|knight|sergeant|captain|castellan|soldier/, 'gua
 const sayFor = role => { if (!role) return SAY.common; if (SAY[role]) return SAY[role]; for (const [re, k] of ROLE_SAY) if (re.test(role)) return SAY[k]; return SAY.common; };
 const pick = a => a[Math.floor(Math.random()*a.length)];
 /* the drawn window round the camera, in tile diagonals: a phone's screen at the widest zoom, with room for tall sprites */
-const WU = 21, WV = 80;
+
 const hsh = (...a) => hashSeed(...a);
 const nearestB = (list, w) => { let best = null, bd = 1e9; for (const B of list){ const dd = Math.abs(B.x + B.w/2 - w.x) + Math.abs(B.y + B.h/2 - w.y); if (dd < bd){ bd = dd; best = B; } } return best; };
 /* the streets' extra life, by kind of place: a market crowd by day, cats, dogs and hens, porters and carts, lamplighters */
@@ -1712,7 +1967,15 @@ export class CityMap {
   }
   /* the window of the city near the camera: only there do people walk the streets cell by cell (elsewhere they are
      simply where they are going), and only there is anything drawn */
-  inWin(x, y, pad){ const w = this.win; if (!w) return true; const u = x - y, v = x + y; return Math.abs(u - w.u) <= WU + (pad || 0) && Math.abs(v - w.v) <= WV + (pad || 0); }
+  /* the window follows the screen (the user's point 27, 31 Oct: "when panning right the assets on the left disappear too
+     early"): its half width across (u = x - y) and its reach up and down (v = x + y) from the world canvas's own size
+     (main.js sets vw, vh each frame), with a margin for what stands out of its cell: a tall building's roof and tower
+     rise from below the screen's foot (vb), shadows fall from above its top (vt); every thing is tried by its whole
+     footprint (inWinRect), not by its middle */
+  winSize(){ const W = this.vw || 520, H = this.vh || 1100; return {wu: W/32 + 3, vt: H*.47/8 + 6, vb: H*.53/8 + 20}; }
+  inWin(x, y, pad){ const w = this.win; if (!w) return true; const u = x - y, v = x + y, p = pad || 0; return Math.abs(u - w.u) <= w.wu + p && v - w.v >= -w.vt - p && v - w.v <= w.vb + p; }
+  inWinRect(x, y, ww, hh, pad){ const w = this.win; if (!w) return true; const p = pad || 0, u0 = x - (y + hh), u1 = x + ww - y, v0 = x + y, v1 = x + ww + y + hh;
+    return u1 >= w.u - w.wu - p && u0 <= w.u + w.wu + p && v1 >= w.v - w.vt - p && v0 <= w.v + w.vb + p; }
   /* where a walker goes next, by the hour, the weather and who they are */
   goal(w, o){
     const {night, evening, dusk, shelter, taverns} = o, bs = this.bySvc, rnd = Math.random();
@@ -1771,8 +2034,12 @@ export class CityMap {
     const o = {night, evening, dusk, shelter, taverns};
     let paths = 0;
     for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y;
-      if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), sp = (w.speed || 1.4)*pace*dt;
-        if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); } else { w.x += dx/dist*sp; w.y += dy/dist*sp; }
+      if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy);
+        // a cart (the user's point 17): eases down into a corner and away out of it, its team at a walk, never sliding round
+        // at full speed; its stride and wheels go by the ground it covers (odo, view/world.js)
+        const ease = w.cart ? Math.min(1, .3 + Math.min(dist, w.since || 0)/1.4) : 1, sp = (w.speed || 1.4)*pace*dt*ease;
+        if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); w.since = 0; } else { w.x += dx/dist*sp; w.y += dy/dist*sp; }
+        if (w.cart){ const mv = Math.min(sp, dist); w.odo = (w.odo || 0) + mv; w.since = (w.since || 0) + mv; }
         w.facing = (dx - dy) >= 0 ? 1 : -1; w.anim.walk += dt; if (!w.path.length) this.arrive(w); continue; }
       if (w.cast) continue;      // in a happening: it says where they go
       if (w.task) this.doTask(w, dt);
@@ -1810,10 +2077,23 @@ export class CityMap {
         this.bubbles.push({id: w.id, text: String(text).replace('{h}', E && E.host ? HOUSES[E.host].name : this.P.name), t: 0}); } }
   }
   /* a cart's way: along the wide streets only, turning at corners (never cutting across), its stops kept in the middle */
-  cartPath(sx, sy, tx, ty){ const d = this.L.d, W0 = d.W, ok = this.L.wide, s = Math.floor(sy)*W0 + Math.floor(sx), t = Math.floor(ty)*W0 + Math.floor(tx); if (!ok[s] || !ok[t]) return null;
-    const came = new Int32Array(W0*d.H).fill(-1), q = [s]; came[s] = s;
+  /* the cart's lane (the user's point 17: carts stay on the road): the wide streets' cells at least two in from their
+     edge (kept off the kerb, the doorsteps and the lamps), or the wide streets themselves where they are too narrow */
+  laneOf(){ if (this._lane) return this._lane; const d = this.L.d, W0 = d.W, H0 = d.H, ok = this.L.wide, D = new Uint8Array(W0*H0);
+    for (let i = 0; i < W0*H0; i++) D[i] = ok[i] ? 255 : 0;
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++){ const i = y*W0 + x; if (!D[i]) continue; let m = 255; for (const [dx, dy] of [[-1, 0], [0, -1], [-1, -1], [1, -1]]){ const xx = x + dx, yy = y + dy; m = Math.min(m, xx < 0 || yy < 0 || xx >= W0 ? 0 : D[yy*W0 + xx]); } D[i] = Math.min(D[i], m + 1); }
+    for (let y = H0 - 1; y >= 0; y--) for (let x = W0 - 1; x >= 0; x--){ const i = y*W0 + x; if (!D[i]) continue; let m = 255; for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1]]){ const xx = x + dx, yy = y + dy; m = Math.min(m, xx < 0 || yy >= H0 || xx >= W0 ? 0 : D[yy*W0 + xx]); } D[i] = Math.min(D[i], m + 1); }
+    const L = new Uint8Array(W0*H0); let n = 0; for (let i = 0; i < W0*H0; i++) if (D[i] >= 3){ L[i] = 1; n++; }
+    return (this._lane = n > 40 ? L : ok); }
+  /* the nearest cell of the lane to a cell of the wide streets (a cart pulling out into the road, or in to its stop) */
+  toLane(i){ const d = this.L.d, W0 = d.W, L = this.laneOf(), ok = this.L.wide; if (L[i]) return i; const seen = new Set([i]), q = [i];
+    for (let k = 0; k < q.length && k < 400; k++){ const j = q[k], x = j % W0; for (const n of [j + 1, j - 1, j + W0, j - W0]){ if (n < 0 || n >= W0*d.H || seen.has(n) || !ok[n] || (n === j + 1 && x === W0 - 1) || (n === j - 1 && x === 0)) continue; if (L[n]) return n; seen.add(n); q.push(n); } } return i; }
+  cartPath(sx, sy, tx, ty){ const d = this.L.d, W0 = d.W, wide = this.L.wide, s0 = Math.floor(sy)*W0 + Math.floor(sx), t0 = Math.floor(ty)*W0 + Math.floor(tx); if (!wide[s0] || !wide[t0]) return null;
+    const lane = this.laneOf(); let s = this.toLane(s0), t = this.toLane(t0), ok = lane[s] && lane[t] ? lane : wide, came = null;
+    for (let tries = 0; tries < 2; tries++){ came = new Int32Array(W0*d.H).fill(-1); const q = [s]; came[s] = s;
     for (let k = 0; k < q.length && came[t] < 0; k++){ const i = q[k], x = i % W0; for (const j of [i + 1, i - 1, i + W0, i - W0]){ if (j < 0 || j >= W0*d.H || came[j] >= 0 || !ok[j] || (j === i + 1 && x === W0 - 1) || (j === i - 1 && x === 0)) continue; came[j] = i; q.push(j); } }
-    if (came[t] < 0) return null; const out = []; for (let c = t; c !== s; c = came[c]) out.push(c); out.reverse();
+      if (came[t] >= 0 || ok === wide) break; ok = wide; s = s0; t = t0; }      // (the lane broken somewhere between: the whole of the wide streets)
+    if (came[t] < 0) return null; const out = []; for (let c = t; c !== s; c = came[c]) out.push(c); out.reverse(); if (s !== s0) out.unshift(s);
     // only the corners matter: a straight run is walked as one leg
     const pts = []; for (let k = 0; k < out.length; k++){ const a = k ? out[k - 1] : s, b = out[k], c2 = out[k + 1]; if (c2 == null || (b - a) !== (c2 - b)) pts.push([b % W0 + .5, Math.floor(b / W0) + .5]); }
     return pts; }
@@ -1857,15 +2137,16 @@ export class CityMap {
   inside(w){ const d = this.L.d, x = Math.floor(w.x), y = Math.floor(w.y); if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = this.owner[y*d.W + x]; return i >= 0 && this.closed[i].hidden; }
   /* only the part of the city near the camera is drawn (and lit): a window, moved when the camera moves a cell */
   setWin(){ const L = this.L, d = L.d; if (!this.cam) this.cam = L.square.slice();
-    const cu = Math.round(this.cam[0] - this.cam[1]), cv = Math.round(this.cam[0] + this.cam[1]);
-    if (!this.win || this.win.u !== cu || this.win.v !== cv){ this.win = {u: cu, v: cv}; const E = L.explored; E.fill(0);
-      for (let y = 0; y < d.H; y++) for (let x = 0; x < d.W; x++){ const u = x - y, v = x + y; if (Math.abs(u - cu) <= WU && Math.abs(v - cv) <= WV) E[y*d.W + x] = 1; } } }
+    const cu = Math.round(this.cam[0] - this.cam[1]), cv = Math.round(this.cam[0] + this.cam[1]), Z = this.winSize();
+    if (!this.win || this.win.u !== cu || this.win.v !== cv || this.win.wu !== Z.wu || this.win.vb !== Z.vb){ this.win = {u: cu, v: cv, wu: Z.wu, vt: Z.vt, vb: Z.vb}; const E = L.explored; E.fill(0);
+      // row by row, only the run of each row inside the window (a great city has a hundred thousand cells)
+      for (let y = 0; y < d.H; y++){ const xa = Math.max(0, Math.ceil(Math.max(y + cu - Z.wu, cv - Z.vt - y))), xb = Math.min(d.W - 1, Math.floor(Math.min(y + cu + Z.wu, cv + Z.vb - y))); if (xb >= xa) E.fill(1, y*d.W + xa, y*d.W + xb + 1); } } }
   /* the first time a city opens, its nearby buildings and things are painted a few milliseconds a frame (behind a dark
      cover, main.js) rather than all in one long frame; true once everything near the camera is ready */
   warmStep(ms){ if (this.ready) return true; const t0 = performance.now(); this.setWin();
     if (!this.warmList){ const L = this.L, todo = [], seen = new Set(), once = (o, fn) => { const k = o.type + ':' + (o.v | 0); if (!seen.has(k)){ seen.add(k); todo.push(fn); } };
-      if (CITY.closed) for (const b of this.closed) if (this.inWin(b.x + b.w/2, b.y + b.h/2, 6)) todo.push(() => shadeOf(painted(b.key, b.spec)));      // (its shadow too, so the first frame only stamps it)
-      for (const o of (L.objs || []).concat(L.r3 || [])) if (this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) once(o, () => artSteps(o.type, o.v, null, o.season));      // (a big thing painted a slice at a time)
+      if (CITY.closed) for (const b of this.closed) if (this.inWinRect(b.x, b.y, b.w, b.h, 4)) todo.push(() => shadeOf(painted(b.key, b.spec)));      // (its shadow too, so the first frame only stamps it)
+      for (const o of (L.objs || []).concat(L.r3 || [])) if (this.inWinRect(o.x, o.y, o.w, o.h, 4)) once(o, () => artSteps(o.type, o.v, null, o.season));      // (a big thing painted a slice at a time)
       for (const o of L.d.low || []) if (this.inWin(o.x, o.y, 4)) once(o, () => artSteps(o.type, o.v));
       this.warmList = todo; this.warmI = 0; }
     while (this.warmI < this.warmList.length && performance.now() - t0 < ms){ const t = this.warmList[this.warmI];
@@ -1877,7 +2158,8 @@ export class CityMap {
     const L = this.L, d = L.d; this.setWin();
     // the buildings near the camera, painted (nearest first) within a few milliseconds a frame, all at once when the city opens
     const t0 = performance.now(), budget = this.warm || this.ready ? 9 : 2500, near = [], ahead = []; this.skipped = false;      // (a city warmed behind its cover paints what is left a few ms a frame; skipped: something still waits)
-    for (const b of this.closed){ const x = b.x + b.w/2, y = b.y + b.h/2; if (this.inWin(x, y, 6)) near.push(b); else if (this.inWin(x, y, 22)) ahead.push(b); }
+    for (const b of this.closed){ if (this.inWinRect(b.x, b.y, b.w, b.h, 2)) near.push(b); else if (this.inWinRect(b.x, b.y, b.w, b.h, 16)) ahead.push(b); }
+    const nearS = new Set(near);
     const dc = b => Math.abs(b.x + b.w/2 - this.cam[0]) + Math.abs(b.y + b.h/2 - this.cam[1]); near.sort((a, b) => dc(a) - dc(b));
     const buildings = [], burnt = this.scorched(g), burning = [];
     if (!CITY.closed) near.length = ahead.length = 0;
@@ -1894,19 +2176,19 @@ export class CityMap {
       if (all) w.cartDone = true; break; }
     this.warm = true;
     // a building shown shut hides its inside (its walls, furniture and lights are not drawn); it opens as it fades
-    for (const b of this.closed){ const shut = !!b.painted && isPainted(b.key) && b.openK <= 0 && near.includes(b);
+    for (const b of this.closed){ const shut = !!b.painted && isPainted(b.key) && b.openK <= 0 && nearS.has(b);
       if (shut !== b.hidden){ b.hidden = shut; for (let y = b.y; y < b.y + b.h; y++) d.hide.fill(shut ? 1 : 0, y*d.W + b.x, y*d.W + b.x + b.w); }
-      if (!near.includes(b)) b.painted = false; }
+      if (!nearS.has(b)) b.painted = false; }
     // the things drawn in 3D: fountains, carts, crosses, hedges, graves, furniture (shown only while its building is open)
     const all3 = this.all3 || (this.all3 = (L.objs || []).concat(L.r3 || []));      // (kept: a great city has thousands)
-    for (const o of all3){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) continue;
+    for (const o of all3){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue;
       const cond = burnt && !burnt.renewed && burnt.objs.has(o) ? 'burned' : null, sea = !o.in ? o.season || season : null;
       if (!artReady(o.type, o.v, cond, sea) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
       if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
       buildings.push({x: o.x, y: o.y, B: art(o.type, o.v, cond, sea), a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea}); }
     // a happening's own things: stalls, the gallows, a circus tent (3D), flames, buckets, lanterns, flood water
-    const SV = this.stage.view(); for (const o of SV.objs){ if (!this.inWin(o.x + o.w/2, o.y + o.h/2, 5)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
-    const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y) && !this.inside(w)) heroes.push(w);
+    const SV = this.stage.view(); for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
+    const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)) heroes.push(w);
     heroes.push(...squiresFor(this, heroes, g));      // each hero's squire a step behind (round 6; view only)
     const tags = []; const placed = [];
     const byId = this.byId || (this.byId = (() => { const m = new Map(); for (const q of this.closed) if (!m.has(q.id)) m.set(q.id, q); return m; })());

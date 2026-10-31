@@ -277,12 +277,12 @@ const swapXY = s => {         // the same thing turned a quarter (x and y swappe
   if (s.cut) t.cut = s.cut.map(swapXY); return t; };
 /* a wheel standing upright (redrawn 30 Oct): an iron tyre round a wooden felloe, spokes from a turned hub, an iron cap
    on the axle; its axle along ax ('x' or 'y'), centre (cx, cy) on the ground, radius r px */
-function wheel(cx, cy, r, ax, m, out){ const t = r >= 7 ? .075 : .06, [dx, dy] = ax === 'x' ? [t, 0] : [0, t];
+function wheel(cx, cy, r, ax, m, out, turn){ /* turn: the spokes turned on by a share of a spoke's step (a cart on the move: its wheels roll) */ const t = r >= 7 ? .075 : .06, [dx, dy] = ax === 'x' ? [t, 0] : [0, t];
   const A = k => [cx - dx*k, cy - dy*k, r], B = k => [cx + dx*k, cy + dy*k, r];
   out.push(rod(A(1), B(1), r, 'iron', {cut: [rod(A(2), B(2), r - 1.1, 'iron')]}));                         // the tyre
   out.push(rod(A(.8), B(.8), r - 1, m || 'oak', {cut: [rod(A(2), B(2), r - 2.6, 'oak')]}));                // the felloe
   const n = r >= 9 ? 10 : r >= 6 ? 8 : 6, hub = Math.max(1.5, r*.22);
-  for (let k = 0; k < n; k++){ const a = (k + .5)/n*Math.PI*2, c = Math.cos(a), s = Math.sin(a), at = rr => ax === 'x' ? [cx, cy + c*rr/K, r + s*rr] : [cx + c*rr/K, cy, r + s*rr];
+  for (let k = 0; k < n; k++){ const a = (k + .5 + (turn || 0))/n*Math.PI*2, c = Math.cos(a), s = Math.sin(a), at = rr => ax === 'x' ? [cx, cy + c*rr/K, r + s*rr] : [cx + c*rr/K, cy, r + s*rr];
     out.push(rod(at(hub*.7), at(r - 2), r >= 8 ? .7 : .55, 'wood', {noLine: true})); }                    // the spokes
   out.push(rod(A(1.6), B(1.6), hub, m || 'oak'), rod(A(2.3), B(2.3), hub*.55, 'iron')); }                    // the hub and its cap
 /* a horse standing along +x (head at +x), feet on the ground at x0..x0 + 1.5, centred on y; frame swings its legs */
@@ -360,7 +360,7 @@ function cart(o, out){ const {x0, len, y0, wid, kind, sd} = o, bz = o.bz || 12, 
       for (const z of [8, 14, 20]) out.push(rod([xa + (xb - xa)*(z - 1)/23, y0 + .06, bz + z], [xa + (xb - xa)*(z - 1)/23, y1 - .06, bz + z], .6, 'wood', {noLine: true})); } }
   // the wheels, the axles under the bed
   const wx = o.four ? [x0 + .3, x1 - .3] : [x0 + len*.5];
-  for (const x of wx){ const r = o.four && x > x0 + len/2 ? wz*.84 : wz; for (const y of [y0 - .09, y1 + .09]) wheel(x, y, r, 'y', 'oak', out); out.push(rod([x, y0 - .04, r], [x, y1 + .04, r], 1.3, 'iron', {noLine: true}), box(x - .07, y0 + .1, Math.min(r, bz - 2.2), x + .07, y1 - .1, bz - 1.8, 'oak')); }
+  for (const x of wx){ const r = o.four && x > x0 + len/2 ? wz*.84 : wz; for (const y of [y0 - .09, y1 + .09]) wheel(x, y, r, 'y', 'oak', out, o.horse && o.frame ? .5 : 0); out.push(rod([x, y0 - .04, r], [x, y1 + .04, r], 1.3, 'iron', {noLine: true}), box(x - .07, y0 + .1, Math.min(r, bz - 2.2), x + .07, y1 - .1, bz - 1.8, 'oak')); }
   if (kind === 'cover'){     // a canvas tilt on hoops: the hoops show through as ribs, the front laced open on the dark inside
     const R = wid*K*.5 + .6, zc = top + 6, below = [box(x0 - .5, y0 - .8, zc - 60, x1 + .5, y1 + .8, zc, 'canvas')], mouth = [rod([x1 - .07, ym, zc], [x1 + .2, ym, zc], R - 1.6, 'canvas'), box(x1 - .07, y0 + .07, top - 1, x1 + .2, y1 - .07, zc, 'canvas')];
     out.push(box(x0 + .02, y0 - .015, top - 2.5, x1 - .02, y1 + .015, zc, 'canvas', {cut: mouth}), rod([x0 + .02, ym, zc], [x1 - .02, ym, zc], R, 'canvas', {cut: below.concat(mouth)}));
@@ -969,7 +969,7 @@ export const MODELS = {
     if (v & 1) s.push(box(2.55, .35, 0, 2.7, .5, 10, 'rstone'));
     return {w: 3, h: 2, solids: s}; },
   counter: (v) => ({w: 1, h: 1, solids: turn([box(0, .3, 0, 1, .7, 14, 'oak'), box(-.02, .26, 14, 1.02, .74, 16, 'wood'), box(.3, .38, 16, .5, .6, 18, 'gold'), box(.6, .36, 16, .72, .5, 20, 'gold')], v >= 4)}),
-  // a horse and cart on the move (frame: legs), along +x; the caller turns it for the other ways
+  // a horse and cart on the move (frame: legs, and the wheels turned half a spoke), along +x; the caller turns it for the other ways
   cartgo: (v, sd) => { const s = [], kind = ['hay', 'barrels', 'cover', 'produce', 'sacks', 'crates'][(v >> 1) % 6]; cart({x0: 0, len: 1.4, y0: .18, wid: .66, kind, four: kind === 'hay' || kind === 'cover', sd, bz: 12, wheel: 10, side: kind === 'hay' ? 3 : 5, horse: 1, coat: ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) % 4], frame: v & 1, driver: ['blue', 'red', 'green', 'ochre'][(v >> 2) % 4]}, s);
     return {w: 4, h: 1, solids: s, noShadow: false}; },  /* ---- more variety (iq-m5-029): trees by kind, the street's and the yard's things, the guild's training gear ---- */
   // a broad oak: a stout trunk and boughs under a crown of lumpy foliage (2x2)
@@ -1301,7 +1301,7 @@ export function modelFoot(type, v){ const md = buildModel(type, v | 0, 1); retur
 
 /* a cart on the move: the four ways it can face, two strides each. dir: 0 +x, 1 +y, 2 -x, 3 -y. Returns {cv, ax, ay}
    with (ax, ay) the point of the canvas on the ground under the cart's middle */
-const GO = new PixelLru('carts 3D', 6e5, A => A.cv.width*A.cv.height);
+const GO = new PixelLru('carts 3D', 2.5e6, A => A.cv.width*A.cv.height);      // (room for every cart's eight pictures in a big town: at 0.6 million pixels they were painted again every frame, the user's point 27)
 export function cartArt(v, dir, frame){ const k = v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
   const md = MODELS.cartgo((v << 1 | frame) & 255, 7), mid = 1.6;
   // turn the model: +x as built; +y swaps; the reverse ways mirror about the middle
