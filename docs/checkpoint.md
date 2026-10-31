@@ -1,9 +1,9 @@
-# Checkpoint: pending and planned work (31 Oct 2026; iq-m5-055 integrated on `rel/iq-m5-055`, awaiting release)
+# Checkpoint: pending and planned work (31 Oct 2026; iq-m5-055 released; iq-m5-056 built on `work-r8`)
 
 The single list to resume from. `CLAUDE.md` holds the standing rules and the code map; this file holds what is in flight and what comes next, in order. Update it whenever something starts, finishes or changes.
 
 ## Now (31 Oct)
-Released: iq-m5-051, 054, 052, 055 (053 + towns grow + rebuilt towns + the Guild Quarter) on `main` and the preview (version 57). Round 8 answered. Building iq-m5-056 (branch `work-r8`): lieutenants' signature moves, toll fights under any Charter, the neighbour's yard moved back, the colt ridden on the realm map. Then: dungeon puzzles and sprawling dungeons, quest dungeons, the balance pass, places as scenes, the lushness pass.
+Released: iq-m5-051, 054, 052, 055 (053 + towns grow + rebuilt towns + the Guild Quarter) on `main` and the preview (version 57). Round 8 answered. **iq-m5-056 built on `work-r8` (pushed, checks run, not on main):** lieutenants' signature moves, toll fights under any Charter, the neighbour's yard moved back, the colt ridden on the realm map (details in `docs/m5-living.md`). Next: release it (fast-forward main, republish the preview), send the shots from `scratchpad/p56/`; open choices for the user listed in `docs/m5-living.md` (the toll odds, the lieutenants' numbers). Then: dungeon puzzles and sprawling dungeons, quest dungeons, the balance pass, places as scenes, the lushness pass.
 
 ## RESUME HERE (older) (saved 30 Oct 2026; resume set for 31 Oct 15:00 GMT+8 = 07:00 UTC as the user asked)
 Released on `main`: iq-m5-051 (31 Oct, the UI part) and iq-m5-054 (31 Oct, the content part, merged onto 051 on `rel/iq-m5-054`). Then iq-m5-052 (31 Oct, behaviour, on `rel/iq-m5-052`). Preview at iq-m5-052. Items 1 to 3 (052) below are done; all helpers finished: work-world53, work-grow57, work-rebuild56, work-hall55 (3eeb601) to merge in that order.

@@ -156,11 +156,11 @@ const YARD = new Set(['shed', 'privy', 'fence', 'paling', 'kennel', 'washline', 
 export const YARD_OBJ = new Set([...YARD, 'hedge', 'wall_lo', 'fruittree', 'haystack', 'barrow', 'planter', 'grindstone', 'cratestack', 'cargo', 'anvil', 'hotspring']);
 export const YARD_PROP = new Set(['f_washline', 'f_woodpile', 'f_bucket', 'f_flowers', 'f_barrels', 'f_sacks', 'f_kegs', 'icrate', 'f_rubble']);
 const FENCES = new Set(['fence', 'paling', 'hedge', 'wall_lo']);
-/* the things of households' yards in the cells against R's walls: out of doors, off the streets, in no building, inside
+/* the things of households' yards within a cell of R's walls (against them, or one cell off): out of doors, off the streets, in no building, inside
    a yard (L.yards: each with its house, b) or, failing that, with a house within three cells. gone: its house was
    taken down for the new building (the family took it with them). L: {objs, props, bld, street, W, yards} */
 export function neighbourYard(L, R){ const out = [], W = L.W, homes = L.bld.filter(b => b.svc === 'home' && !b.open), standing = new Set(L.bld);
-  const near = (x, y, w, h) => x + w > R.x - 1 && x < R.x + R.w + 1 && y + h > R.y - 1 && y < R.y + R.h + 1 && !(x + w > R.x && x < R.x + R.w && y + h > R.y && y < R.y + R.h);
+  const near = (x, y, w, h) => x + w > R.x - 2 && x < R.x + R.w + 2 && y + h > R.y - 2 && y < R.y + R.h + 2 && !(x + w > R.x && x < R.x + R.w && y + h > R.y && y < R.y + R.h);
   const gap = (b, x, y) => Math.max(b.x - x, x - (b.x + b.w - 1), b.y - y, y - (b.y + b.h - 1), 0);
   const ownerOf = (x, y) => { for (const e of [0, 1]) for (const Y of L.yards || []) if (x >= Y.x - e && x < Y.x + Y.w + e && y >= Y.y - e && y < Y.y + Y.h + e && Y.b && Y.b.svc === 'home') return {b: Y.b, Y, gone: !standing.has(Y.b)};      // (in it, else spilling a cell over its edge: a shed's second cell)
     let best = null, bd = 4; for (const b of homes){ const d = gap(b, x, y); if (d < bd){ bd = d; best = b; } } return best ? {b: best, Y: null, gone: false} : null; };

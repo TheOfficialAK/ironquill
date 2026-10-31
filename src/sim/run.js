@@ -282,6 +282,7 @@ const LT_GRIM = {undead: 'cold', cultist: 'ashen', beast: 'wild'};
 function ltSigStep(run, f, heroes, tgt, e){
   const M = f.ltMove, L = LT_MOVES[M.key], key = 'lt_' + M.key;
   if (f.tm[key] == null) f.tm[key] = L.first; if (f.tm[key] > 0) return false;
+  if (run.zones.some(z => z.kit === f.kit && z.t > 0)) return false;      // never on top of its frame's own marked ground: it waits for that to land
   const v = M.el === 'physical' ? null : M.el;
   if (M.key === 'lash'){ const back = heroes.filter(h => h.cls !== 'knight' && dist(f, h) < 7), t = back.length ? run.r.pick(back) : tgt; if (!t || dist(f, t) > 7) return false;
     let dx = t.x - f.x, dy = t.y - f.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; f.tm[key] = L.cd;

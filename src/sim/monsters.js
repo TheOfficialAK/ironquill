@@ -279,13 +279,13 @@ export const FRAME_K = {'caller:2': 1.06, 'bulwark:1': 1, 'bulwark:3': 1};
    (run.js ltSigStep), weaker and slower than any of its frame's moves, so a floor's lieutenant stays well below the
    master. pct: the share of a hero's health it takes (before the save); heal: of its own; cd: seconds between; first:
    seconds before the first */
-export const LT_MOVES = {lash: {kin: 'swift', pct: .22, cd: 16, first: 8, line: 'A quick strike along a line at a hero behind the front. Step out of the line and it misses.'},
-  burst: {kin: 'savage', pct: .22, r: 1.5, cd: 17, first: 10, line: 'A patch of ground bursts where heroes stand close together. Spread out and it catches fewer.'},
-  mend: {kin: 'enduring', heal: .06, cd: 20, first: 12, line: 'It stops to mend its wounds. A knight\'s bash or a ranger\'s pinning shot cuts it short.'},
+export const LT_MOVES = {lash: {kin: 'swift', pct: .18, cd: 16, first: 8, line: 'A quick strike along a line at a hero behind the front. Step out of the line and it misses.'},
+  burst: {kin: 'savage', pct: .15, r: 1.3, cd: 18, first: 10, line: 'A patch of ground bursts where heroes stand close together. Spread out and it catches fewer.'},
+  mend: {kin: 'enduring', heal: .05, cd: 20, first: 12, line: 'It stops to mend its wounds. A knight\'s bash or a ranger\'s pinning shot cuts it short.'},
   call: {kin: 'brood', n: 1, cd: 18, first: 9, line: 'It calls one servant of its own kind to its side.'}};
 const LT_KIN = {swift: 'lash', enduring: 'mend', savage: 'burst', brood: 'call'};
 /* a lieutenant carrying its move is a little frailer, so its floor fights as hard as before (MON=1 tools/gradetest.mjs) */
-export const LT_HP = .94;
+export const LT_HP = .85;
 function ltMoveName(key, fam, look, el){
   if (key === 'lash') return ({bear: 'Raking Claws', boar: 'Tusk Rip', wolf: 'Snapping Lunge', centipede: 'Mandible Lash', beetle: 'Horn Thrust', ghoul: 'Hook Lash', black: 'Chain Lash', red: 'Ember Whip'})[look] || BYFAM(fam, {undead: 'Bone Whip', cultist: 'Chain Lash', beast: 'Raking Claws'});
   if (key === 'burst') return BYEL(el, {physical: BYFAM(fam, {undead: 'Grave Burst', cultist: 'Ash Burst', beast: 'Spore Burst'}), fire: 'Ember Burst', frost: 'Frost Burst', poison: fam === 'beast' ? 'Venom Spray' : 'Bile Burst', shadow: 'Shadow Burst'});
