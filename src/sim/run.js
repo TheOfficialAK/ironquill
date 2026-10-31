@@ -13,7 +13,7 @@ import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine } from './ta
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
-import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS } from './monsters.js';
+import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP } from './monsters.js';
 import { rollGem, gemName } from './forge.js';
 import { buildArea, sceneSpec, sceneTitle } from './scene.js';
 import { the, The } from './words.js';
@@ -273,7 +273,33 @@ function dressBoss(run, f){
   f.bspec = sp; f.name = sp.name; f.layers = sp.layers.slice(); f.big = sp.size; f.tint = sp.tint; f.glow = sp.glow; f.fam = sp.fam;
   const S = SIGS[sp.sig] || {}; if (S.hp){ f.hp = f.maxHp = Math.round(f.maxHp*S.hp); } if (S.dmg) f.scale *= S.dmg;
   f.mechK = S.mech || 1; f.cdK = S.cd || 1; f.addN = S.adds || 0; f.addHp = S.addHp || 1;
+  if (f.lt && sp.move && LT_MOVES[sp.move.key]){ f.ltMove = sp.move; f.hp = f.maxHp = Math.round(f.maxHp*LT_HP); }      // a lieutenant's own move (iq-m5-056), a little frailer for it
   return f; }
+/* a lieutenant's signature move (iq-m5-056, sim/monsters.js LT_MOVES): on its own timer, read and dodged like any marked
+   ground (a lash along a line at a hero behind the front, a burst where heroes bunch up), cut short like any channel (it
+   mends), or one servant called; plain words in the chronicle */
+const LT_GRIM = {undead: 'cold', cultist: 'ashen', beast: 'wild'};
+function ltSigStep(run, f, heroes, tgt, e){
+  const M = f.ltMove, L = LT_MOVES[M.key], key = 'lt_' + M.key;
+  if (f.tm[key] == null) f.tm[key] = L.first; if (f.tm[key] > 0) return false;
+  const v = M.el === 'physical' ? null : M.el;
+  if (M.key === 'lash'){ const back = heroes.filter(h => h.cls !== 'knight' && dist(f, h) < 7), t = back.length ? run.r.pick(back) : tgt; if (!t || dist(f, t) > 7) return false;
+    let dx = t.x - f.x, dy = t.y - f.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; f.tm[key] = L.cd;
+    addZone(run, {shape: 'line', x: f.x, y: f.y, dx, dy, len: Math.min(5.5, l + .9), w: 1.1, t: 1.2, pct: L.pct*e, kit: f.kit, big: false, kind: 'ltlash', lt: M.key, el: v});
+    startCast(run, f, M.name, 1.2, false, () => run.events.push({type: 'ltsig', key: M.key, id: f.id, x: f.x, y: f.y, tx: f.x + dx*Math.min(5.5, l + .9), ty: f.y + dy*Math.min(5.5, l + .9), el: v}));
+    logLine(run, `${f.name} draws back for ${M.name.replace(/^the /i, '')} at ${t.name}. Out of the line!`, 'warn'); return true; }
+  if (M.key === 'burst'){ let best = null, bn = 0; for (const h of heroes){ const n = heroes.filter(o => dist(o, h) < L.r + .4).length; if (n > bn || (n === bn && best && dist(f, h) < dist(f, best))){ best = h; bn = n; } }
+    if (!best) return false; f.tm[key] = L.cd;
+    addZone(run, {shape: 'circle', x: best.x, y: best.y, r: L.r, t: 1.5, pct: L.pct*e, kit: f.kit, big: false, kind: 'ltburst', lt: M.key, el: v});
+    startCast(run, f, M.name, 1.5, false, () => run.events.push({type: 'ltsig', key: M.key, id: f.id, x: best.x, y: best.y, el: v}));
+    logLine(run, bn > 1 ? `${f.name} calls up ${M.name.replace(/^(the )?/i, 'a ').replace(/^a ([AEIOU])/, 'an $1')} where the party stands close. Spread out!` : `${f.name} calls up ${M.name.replace(/^(the )?/i, 'a ').replace(/^a ([AEIOU])/, 'an $1')} under ${best.name}.`, 'warn'); return true; }
+  if (M.key === 'mend'){ if (f.hp > f.maxHp*.85) return false; f.tm[key] = L.cd;
+    startCast(run, f, M.name, 2.2, true, () => { const n = Math.round(f.maxHp*L.heal); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'ltsig', key: M.key, id: f.id, x: f.x, y: f.y, el: v, n}); logLine(run, `${f.name} mends its wounds (${M.name}).`, 'bad'); });
+    logLine(run, `${f.name} stops to mend itself with a ${LT_GRIM[f.fam] || 'dark'} rite. Cut it short!`, 'warn'); return true; }
+  if (M.key === 'call'){ const adds = run.foes.filter(q => q.alive && q.summoned === f.id); if (adds.length >= 2) return false; f.tm[key] = L.cd;
+    startCast(run, f, M.name, 1, false, () => { spawnAdds(run, f, L.n, ['skel']); run.events.push({type: 'ltsig', key: M.key, id: f.id, x: f.x, y: f.y, el: v}); });
+    logLine(run, `${f.name} calls for help: ${M.name}.`, 'warn'); return true; }
+  return false; }
 /* what a built boss calls a move (its frame's own name where none is given) */
 const mvName = (f, key, dflt) => (f.bspec && f.bspec.moves[key]) || dflt;
 /* one built monster in a slot: picked from the roster for the slot's place in the line, an elite with an affix, or the
@@ -1145,7 +1171,7 @@ function monsterDown(run, f){
    few. A threat is understood after enough attention (its read time, shorter for the sharp and for those who know the
    move). Mistakes come from overload: a hero tracking a cast, two adds and a burning ally may never get to the slam.
    Lessons are per hero and per move, learned by being hit or seeing it land, and they carry over between contracts. */
-const READ = {slam: .8, sweep: .7, charge: .7, stomp: .8, hands: .65, brand: .8, ash: 1, bolt: .9, ward: .9, cast: .9, prison: .8, bulwark: .8, rot: 1, peel: .7, adds: 1.6};
+const READ = {ltlash: .7, ltburst: .75, slam: .8, sweep: .7, charge: .7, stomp: .8, hands: .65, brand: .8, ash: 1, bolt: .9, ward: .9, cast: .9, prison: .8, bulwark: .8, rot: 1, peel: .7, adds: 1.6};
 const lesson = (run, h, m) => run.know[h.name + '.' + m] || 0;
 function teach(run, h, m, d){
   const k = h.name + '.' + m, now = run.know[k] || 0; if (now >= 3) return;
@@ -1314,6 +1340,7 @@ function bossAct(run, f, k, heroes, tgt){
   if (f.cast){ f.cast.t -= DT; f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); if (c.inter) for (const h of heroes) teach(run, h, castM(c), .5); } return true; }
   const T0 = (key, first) => { if (f.tm[key] == null) f.tm[key] = first; return f.tm[key] <= 0; };
   const e = enrageMul(f)*(f.mechK || 1);
+  if (f.ltMove && ltSigStep(run, f, heroes, tgt, e)) return true;
   if (f.kit === 'gravecaller'){
     const p2 = f.hp < f.maxHp*.5; if (p2 && f.phase === 1){ f.phase = 2; logLine(run, f.bspec ? `${f.name} shrieks. Its ${({undead: 'dead', cultist: 'faithful', beast: 'brood'})[f.bspec.fam]} answer faster.` : 'The Gravecaller shrieks. The dead answer faster.', 'warn'); }
     const adds = run.foes.filter(q => q.alive && q.summoned === f.id);

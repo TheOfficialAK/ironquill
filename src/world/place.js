@@ -114,6 +114,16 @@ export function placer(G){
     const list = q.k === 'model' || q.k === 'building' || q.k === 'set' ? G.objs : G.props, j = list ? list.lastIndexOf(item) : -1; if (j >= 0) list.splice(j, 1);
     for (let yy = q.y; yy < q.y + q.h; yy++) for (let xx = q.x; xx < q.x + q.w; xx++){ const i = at(xx, yy); if (G.used) G.used[i] = 0; if (G.block) G.block[i] = 0; }
     if (item.light){ const li = P.lights.findIndex(([lx, ly]) => lx === q.x + .5 && ly === q.y + .5); if (li >= 0) P.lights.splice(li, 1); } };
+  /* take something out that stood before this routine ran (round 8: a neighbour's yard thing beside a new hall), with a
+     reason the rules know; the policing reads P.cleared */
+  P.cleared = [];
+  P.clear = (item, why) => { if (!REASONS[why]) throw new Error(`placer: no reason "${why}" in the rules`);
+    const isObj = G.objs && G.objs.includes(item), list = isObj ? G.objs : G.props, j = list ? list.indexOf(item) : -1; if (j < 0) return false; list.splice(j, 1);
+    const x = isObj ? item.x : Math.floor(item.x), y = isObj ? item.y : Math.floor(item.y), w = isObj ? item.w || 1 : 1, h = isObj ? item.h || 1 : 1;
+    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0) continue; if (G.used) G.used[i] = 0; if (G.block) G.block[i] = 0; }
+    const k = P.ledger.findIndex(q => q.item === item); if (k >= 0) P.ledger.splice(k, 1);
+    if (item.light){ const li = P.lights.findIndex(([lx, ly]) => lx === x + .5 && ly === y + .5); if (li >= 0) P.lights.splice(li, 1); }
+    P.cleared.push({id: item.type, x, y, w, h, why}); return true; };
   /* the first cell within R of (x, y), nearest first, that takes id: for things that must stand by somewhere (a brazier
      at a gate, a notice board on the green) but not on what is already there */
   P.near = (id, x, y, v, o, R) => { const got = P.put(id, x, y, v, o); if (got) return got;

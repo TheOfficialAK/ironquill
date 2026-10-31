@@ -174,6 +174,7 @@ export function* buildCitySteps(placeId, works){
   let W = N, H = N;      // (let: the place may grow a quarter at an edge, growTown below)
   let tiles = new Uint8Array(W*H), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(1), sky = new Uint8Array(W*H), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], deco = [], decals = [], rooms = {}, bld = [], doorOut = [], horses = [], objs = [];
+  const yardsAll = [];      // every household's yard, with its house (round 8: a neighbour's yard moved back from a new hall, src/world/works.js)
   const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x, inB = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const open = (x, y, f, isSky) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.FLOOR; fk[i] = f; sky[i] = isSky ? 1 : 0; };
   // water poured over ground already furnished (a village's cove, dug last) takes what stood there with it: nothing stands in the sea
@@ -299,7 +300,7 @@ export function* buildCitySteps(placeId, works){
      sensible edge (growTown); only what the core truly has no room for goes out to the new quarter */
   let growth = null;
   if (works && works.length){ const razed = [], squares = () => [market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2]].concat(metro ? metro.squares.map(q => [q.rect.x + q.rect.w/2, q.rect.y + q.rect.h/2]) : []);
-    const mkApi = () => ({P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork: noWorkOf(), ground, deco, razed, openPlace: (svc, R, name) => openPlace(svc, R, name),
+    const mkApi = () => ({P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork: noWorkOf(), ground, deco, razed, yards: yardsAll, openPlace: (svc, R, name) => openPlace(svc, R, name),
       core: coreOf(kind, squares(), [x0, y0, x1, y1]),
       building: (x, y, w, h, svc, o) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 0; } const b = building(x, y, w, h, svc, o);
         if (b && o && o.chapter){ b.name = 'The guild\'s chapter house'; if (b.id && rooms[b.id]) rooms[b.id].name = b.name; b.chapter = true; }
@@ -435,7 +436,7 @@ export function* buildCitySteps(placeId, works){
     if (ox || oy) shiftAll(ox, oy);
     Object.assign(PLG, {W, H, tiles, used, block}); }
   function shiftAll(ox, oy){ const seen = new Set(), xy = q => { if (!q || seen.has(q)) return; seen.add(q); q.x += ox; q.y += oy; }, cr = q => { if (!q || seen.has(q)) return; seen.add(q); q.c += ox; q.r += oy; }, pt = a => { if (!a || seen.has(a)) return; seen.add(a); a[0] += ox; a[1] += oy; };
-    props.forEach(xy); objs.forEach(xy); decals.forEach(cr); deco.forEach(cr); Object.values(rooms).forEach(xy); horses.forEach(pt); bridgesL.forEach(xy);
+    props.forEach(xy); objs.forEach(xy); decals.forEach(cr); deco.forEach(cr); Object.values(rooms).forEach(xy); horses.forEach(pt); bridgesL.forEach(xy); yardsAll.forEach(xy);
     for (const b of bld){ if (seen.has(b)) continue; seen.add(b); b.x += ox; b.y += oy; if (b.ix != null){ b.ix += ox; b.iy += oy; } for (const d of b.doors || []){ d[0] += ox; d[1] += oy; } }
     xy(market); if (gateAt) pt(gateAt); midX += ox; x0 += ox; x1 += ox; y0 += oy; y1 += oy;
     if (roundInfo){ pt(roundInfo.c); pt(roundInfo.crier); for (const q of roundInfo.stalls){ if (seen.has(q)) continue; seen.add(q); q.x += ox; q.y += oy; pt(q.front); pt(q.back); } }
@@ -629,7 +630,7 @@ export function* buildCitySteps(placeId, works){
   // what grew, for the realm map (src/world/grow.js) and the policing
   const grow = growth && {side: growth.side, D: growth.D, razed: growth.razed, homes: growth.homes, rehoused: growth.rehoused, out: growth.out, lost: growth.lost, reason: growth.reason, why: growth.why || null, rect: growth.rect, q: growth.q, main: growth.main, lanes: growth.lanes, N};
   if (!P.dyn) noteGrowth(P.id, wkey, grow || null);
-  return {grow, plan: metro, d, rooms, bld, objs, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P, bridges: bridgesL, river,
+  return {grow, plan: metro, d, rooms, bld, objs, yards: yardsAll, cleared: PL.cleared, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P, bridges: bridgesL, river,
     kind, market, round: roundInfo, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
     coops: objs.filter(o => o.type === 'coop').map(o => [o.x + .5, o.y + .5]), kennels: objs.filter(o => o.type === 'kennel').map(o => [o.x + .5, o.y + 1.2])};
 
@@ -1135,7 +1136,7 @@ export function* buildCitySteps(placeId, works){
       // as deep as the ground allows
       let ok = yd; for (let k = 1; k <= yd; k++){ const t = behind(R, p, f, d, k); if (!isFree(t.x, t.y, t.w, t.h)){ ok = k - 1; break; } } if (ok <= 0) return; Y = behind(R, p, f, d, ok);
       mark(Y.x, Y.y, Y.w, Y.h, 3); if (stilt){ fill(Y, FK.plank, true); return; } fill(Y, ground, true);
-      yards.push({...Y, R, zone, B, depth: ok, f}); };
+      yards.push({...Y, R, zone, B, depth: ok, f}); yardsAll.push({x: Y.x, y: Y.y, w: Y.w, h: Y.h, b: B}); };
     // the square's near sides (south and east, between it and the eye) are kept low, so the square is seen
     // (and so is the ground between the square and the eye: band())
     const front = (R, Rt) => R.rank === 4 && (R.dy < 0 || R.dx < 0) || band(Rt);

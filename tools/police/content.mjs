@@ -1,7 +1,8 @@
 // Content checks (iq-m5-054, the user's points 24, 20, 21, 18 and 11): the sites' own masters, road scenes worth watching
 // and people standing apart in them, transient dungeons and the crowd budget, the other guilds' records and the ambush.
 //   bosses()   data: every site has a master built for it (or the hand-made one kept where the story needs it), its art
-//              exists, every move of its frame has a name, names are not shared, a frame off its grade is measured
+//              exists, every move of its frame has a name, names are not shared, a frame off its grade is measured;
+//              every lieutenant carries a signature move of its own, named, lesser than its frame's (round 8)
 //   spacing()  live: every road scene and every branch played to its first fight or its end; at every line spoken,
 //              nobody stands on top of anybody else (the user, 31 Oct: "people stand at sensible distances")
 //   sim()      sim: guilds played for weeks with an ambush laid now and then: transient dungeons never pass the crowd
@@ -24,9 +25,24 @@ export async function bosses(){
     const usual = s.grade <= 1 ? 'caller' : s.grade === 2 ? 'bulwark' : 'warden';
     if (b.frame !== usual && M.FRAME_K[b.frame + ':' + s.grade] == null) out.push(F('error', 'bosses', `The master of ${s.name} stands on the ${b.frame} frame at Grade ${s.grade}, which is not measured (FRAME_K).`, 'src/sim/monsters.js FRAME_K', 'Measure it with MON=1 SITES=all node tools/gradetest.mjs, then add its factor.'));
     if (!(b.size >= 1.3 && b.size <= 2.2)) out.push(F('warn', 'bosses', `The master of ${s.name} is drawn at ${b.size} times a person: a boss should be great, and fit its arena.`, 'src/sim/monsters.js GREAT'));
-    // its lieutenants: on their own frames, never with a signature
-    for (const k of ['gravecaller', 'sentinel']){ const L = M.bossSpec(s, k, 0); if (L.kind !== k) out.push(F('error', 'bosses', `A lieutenant of ${s.name} built for the ${k} frame came out as ${L.kind}.`, 'src/sim/monsters.js bossSpec'));
-      if (L.sig) out.push(F('error', 'bosses', `A lieutenant of ${s.name} carries a signature (${L.sig}); lieutenants are lesser kin and fight as tuned.`, 'src/sim/monsters.js bossSpec')); } }
+    // its lieutenants: on their own frames, never with the master's passive signature, each with a signature move of its
+    // own (round 8, r8_lts): a move the fight knows, a name that reads well and is not one of the master's, its art, and
+    // weaker than any move of its frame (a lesser cousin: the floor's lieutenant stays below the final boss)
+    for (const [fl, k] of [[0, 'gravecaller'], [1, 'sentinel'], [2, 'gravecaller'], [3, 'sentinel']]){ const L = M.bossSpec(s, k, fl); if (L.kind !== k) out.push(F('error', 'bosses', `A lieutenant of ${s.name} built for the ${k} frame came out as ${L.kind}.`, 'src/sim/monsters.js bossSpec'));
+      if (L.sig) out.push(F('error', 'bosses', `A lieutenant of ${s.name} carries a signature (${L.sig}); lieutenants are lesser kin and fight as tuned.`, 'src/sim/monsters.js bossSpec'));
+      const mv = L.move, LM = mv && M.LT_MOVES[mv.key];
+      if (!LM){ out.push(F('error', 'bosses', `The lieutenant of ${s.name}'s floor ${fl + 1} has no signature move (or one the fight does not know: ${mv ? mv.key : 'none'}).`, 'src/sim/monsters.js ltMove')); continue; }
+      if (!mv.name || Object.values(b.moves).includes(mv.name)) out.push(F('error', 'bosses', `The lieutenant of ${s.name}'s floor ${fl + 1} has its move unnamed or named as one of its master's (${mv.name}).`, 'src/sim/monsters.js ltMoveName'));
+      for (const why of lineFaults(mv.name || '')) out.push(F('warn', 'bosses', `"${mv.name}" (a lieutenant of ${s.name}): ${why}.`, 'src/sim/monsters.js ltMoveName'));
+      for (const n of L.layers) if (!META[n]) out.push(F('error', 'bosses', `A lieutenant of ${s.name} (${L.name}) asks for sprite "${n}", which is not in the atlas.`, 'src/sim/monsters.js GREAT'));
+      if (mv.key === 'call' && L.frame === 'caller') out.push(F('error', 'bosses', `A caller lieutenant of ${s.name} calls servants with its move too: it would feed itself more often.`, 'src/sim/monsters.js ltMove')); } }
+  // the moves themselves: lesser than the frames' (the master's sweep takes 55% of a hero's health, its slam 70%)
+  for (const [k, LM] of Object.entries(M.LT_MOVES)){ if (LM.pct != null && LM.pct > .35) out.push(F('error', 'bosses', `The lieutenants' ${k} takes ${Math.round(LM.pct*100)}% of a hero's health: more than a lesser cousin of the masters' moves should.`, 'src/sim/monsters.js LT_MOVES'));
+    if (!(LM.cd >= 12)) out.push(F('error', 'bosses', `The lieutenants' ${k} comes round every ${LM.cd} s: too often for a lesser move.`, 'src/sim/monsters.js LT_MOVES'));
+    if (!LM.line || !/^[A-Z]/.test(LM.line)) out.push(F('error', 'bosses', `The lieutenants' ${k} has no plain line for the boss sheet.`, 'src/sim/monsters.js LT_MOVES')); }
+  // and each of the four turns up somewhere on the map's lieutenants
+  { const seen = new Set(); for (const s of Re.SITES.filter(q => !q.dyn)) for (const fl of [0, 1, 2, 3]) seen.add(M.bossSpec(s, fl % 2 ? 'sentinel' : 'gravecaller', fl).move.key);
+    for (const k of Object.keys(M.LT_MOVES)) if (!seen.has(k)) out.push(F('warn', 'bosses', `No lieutenant on the map carries the ${k} move.`, 'src/sim/monsters.js ltMove')); }
   // the families' variety on the first grades (the user: "the bosses in the first dungeons are all gravecallers")
   const early = Re.SITES.filter(s => !s.dyn && s.grade <= 2).map(s => M.bossSpec(s)).filter(Boolean);
   if (new Set(early.map(b => b.look)).size < 3) out.push(F('warn', 'bosses', `The first grades' masters come in only ${new Set(early.map(b => b.look)).size} looks.`, 'src/sim/monsters.js bossSpec'));

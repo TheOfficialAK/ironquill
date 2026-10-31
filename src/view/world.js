@@ -12,7 +12,7 @@ import { T as TILE } from '../sim/dungeon.js';
 import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
 import { drawMount, drawStanding } from './trophyart.js';
-import { drawSkillFx, drawLasting, animLife, SKILL_ANIM } from './skillfx.js';
+import { drawSkillFx, drawLasting, animLife, SKILL_ANIM, drawLtSig } from './skillfx.js';
 import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
@@ -145,6 +145,7 @@ export class WorldView {
       else if (e.type === 'feast'){ this.fx.push({k: 'feast', id: e.id, t: 0, life: .9}); }
       else if (e.type === 'cleanse' || e.type === 'ward') this.fx.push({k: e.type, id: e.id, t: 0, life: .8});
       else if (e.type === 'zone_hit') this.fx.push({k: 'zonehit', x: e.x, y: e.y, t: 0, life: .35});
+      else if (e.type === 'ltsig') this.fx.push({k: 'ltsig', key: e.key, id: e.id, el: e.el, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.key === 'mend' ? 1.1 : .7, seed: Math.random()*6});      // a lieutenant's own move (iq-m5-056)
       else if (e.type === 'blink' || e.type === 'summon'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: 'rise', x: e.x, y: e.y, t: 0, life: .8, parts}); }
       else if (e.type === 'roll' && (e.kind === 'save' || e.ok)){
         // the d20 shows above the hero: the roll, then what came of it
@@ -714,6 +715,7 @@ export class WorldView {
       else if (f.k === 'pop'){ const [x, y] = S(f.x, f.y); g.globalAlpha = Math.min(1, (1 - k)*2); blit(g, f.ic, x - 8, y - 20 - k*12); g.globalAlpha = 1; }
       else if (f.k === 'trap'){ const [x, y] = S(f.x, f.y); glow(g, x, y, 12, '255,80,60', .6*(1 - k)); }
       else if (f.k === 'skillfx') drawSkillFx(g, f, S, run, now);
+      else if (f.k === 'ltsig') drawLtSig(g, f, S, run);
       else if (f.k === 'hit'){ const [x, y] = S(f.x, f.y); drawHit(g, f, x, y); }
       else if (f.k === 'slam'){ const [x, y] = S(f.x, f.y); g.strokeStyle = `rgba(255,200,140,${1 - k})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*60, (10 + k*60)*.5, 0, 0, 7); g.stroke(); }
       else { const e = run.heroes.find(h => h.id === f.id) || run.foes.find(o => o.id === f.id); if (!e) continue; const [x, y] = S(lerp(e, 'x'), lerp(e, 'y'));

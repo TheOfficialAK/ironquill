@@ -80,21 +80,26 @@ ev({id: 'rockfall', at: 'road', w: 6, cool: 3, danger: true, terrain: ['peaks'],
   bad: {text: 'Rocks come down the pass ahead of the Company. Nobody is crushed, but the road is buried and they climb round it.', fx: {detour: 2, hp: .95}}});
 /* the toll chain (the user, 31 Oct: "tolls that can turn into fights or real bargaining"): the Company's best talker
    bargains, the dice and the guild's standing with the lordling's house deciding it (told in plain words: TALKED THEM
-   DOWN, A BARGAIN, A DEAL, NO DEAL); with no deal, the Charter's temperament decides whether they pay or break the chain
-   (Bold), and a broken chain is a real fight on the road, which the lordling's house hears about */
+   DOWN, A BARGAIN, A DEAL, NO DEAL); with no deal, it may come to blows under any Charter (round 8, the user: "a toll can
+   turn into a fight under any Charter"): likeliest when Bold (the Company cuts the chain), less when Steady (it will not
+   pay in full, and the toll men draw first), least when Careful (it pays, and the toll men want the whole purse); a
+   fight is a real one on the road, and the lordling's house hears of it (TOLL_FIGHT the odds; else they pay) */
+export const TOLL_FIGHT = {Bold: {p: .9, branch: 'fight'}, Steady: {p: .35, branch: 'refused'}, Careful: {p: .12, branch: 'greed'}};
 ev({id: 'toll', at: 'road', w: 6, cool: 3, region: ['heartland', 'vellmarch'], say: 'A toll? On this road?', fight: true,
   pick: (c, r) => { const hero = bestFor(c, {who: ['knight', 'cleric'], trait: ['cheerful', 'brave', 'loyal']}, r), h = c.g.heroes[hero] || {}, tr = traitsOf(h);
     const hk = r.pick(Object.keys(HOUSES)), rep = (fixHouses(c.g).rep || {})[hk] || 0; c.houseKey0 = hk;
     const roll = r.int(1, 20), bonus = (['knight', 'cleric'].includes(h.cls) ? 2 : 0) + (tr.some(t => ['cheerful', 'brave', 'loyal'].includes(t)) ? 3 : 0) + Math.min(3, Math.floor((h.lv || 1)/25)) + repTier(rep) + Math.min(2, Math.floor(rankIndex(c.g.realm.rank)/2));
-    const tot = roll === 20 ? 99 : roll === 1 ? 0 : roll + bonus, bold = ((c.g.charter || {}).temperament || 'Steady') === 'Bold';
-    const b = tot >= 18 ? 'free' : tot >= 14 ? 'bargain' : tot >= 11 && rep >= 100 ? 'deal' : bold ? 'fight' : 'pay';
+    const tot = roll === 20 ? 99 : roll === 1 ? 0 : roll + bonus, TF = TOLL_FIGHT[(c.g.charter || {}).temperament] || TOLL_FIGHT.Steady;
+    const b = tot >= 18 ? 'free' : tot >= 14 ? 'bargain' : tot >= 11 && rep >= 100 ? 'deal' : r() < TF.p ? TF.branch : 'pay';
     return Object.assign({hero, branch: b}, TOLL[b]); }});
 const TOLL = {
   free: {text: 'TALKED THEM DOWN! A lordling\'s men have chained the road to {dest} for a toll. {hero} names the guild and the lordling\'s own debts to it, and the chain comes down for nothing.', fx: {mood: .04, renown: 1}, luck: 1},
   bargain: {text: 'A BARGAIN! A lordling\'s men have chained the road to {dest}. {hero} haggles the toll down to half, and the Company walks on grumbling but richer than it might be.', fx: {gold: -.25, mood: .01}, luck: 1},
   deal: {text: 'A DEAL! The lordling at the toll chain on the road to {dest} knows {house}\'s regard for the guild. He waives the toll if the Company carries his sealed writ on, and pays for the trouble.', fx: {gold: .4, rep: 5}, luck: 1},
-  pay: {text: 'NO DEAL. A lordling\'s men have chained the road to {dest} and will not bargain. The Charter is not Bold, so the Company pays in full rather than spill blood over coin.', fx: {gold: -.5, mood: -.02}, luck: -1},
-  fight: {text: 'NO DEAL, AND NO TOLL. The lordling\'s men at the chain on the road to {dest} will not bargain, and the Charter is Bold: {hero} cuts the chain and the toll men draw steel.', fx: {}, luck: 0, fightWon: {text: ' The toll men are beaten and run; the chain stays down. {house} will hear the guild broke its lord\'s toll.', fx: {renown: 2, mood: .04, rep: -6}}}};
+  pay: {text: 'NO DEAL. A lordling\'s men have chained the road to {dest} and will not bargain. The Company pays in full rather than spill blood over coin.', fx: {gold: -.5, mood: -.02}, luck: -1},
+  fight: {text: 'NO DEAL, AND NO TOLL. The lordling\'s men at the chain on the road to {dest} will not bargain, and the Charter is Bold: {hero} cuts the chain and the toll men draw steel.', fx: {}, luck: 0, fightWon: {text: ' The toll men are beaten and run; the chain stays down. {house} will hear the guild broke its lord\'s toll.', fx: {renown: 2, mood: .04, rep: -6}}},
+  refused: {text: 'NO DEAL, AND BLOWS. The lordling\'s men at the chain on the road to {dest} will not bargain, and {hero} will not pay the full toll. The toll men draw first.', fx: {}, luck: 0, fightWon: {text: ' The toll men are beaten and run, and the Company walks on without paying. {house} hears its lord\'s men started it.', fx: {renown: 1, mood: .03, rep: -2}}},
+  greed: {text: 'NO DEAL, AND WORSE. The lordling\'s men at the chain on the road to {dest} will not bargain, so the Company pays in full, and then the toll men want the whole purse and draw steel.', fx: {gold: -.5}, luck: 0, fightWon: {text: ' The toll men are beaten and run, and {hero} takes the toll back from the chain post. {house} hears its lord\'s men robbed travellers.', fx: {gold: .5, renown: 1, mood: .02}}}};
 ev({id: 'deserters', at: 'road', w: 5, cool: 4, say: 'Here. Eat something.',
   out: [[2, {text: 'Three half-starved deserters beg bread at the roadside. The Company feeds them and sends them on their way.', fx: {gold: -.2, renown: 1, mood: .03}}],
         [1, {text: 'Three deserters beg bread at the roadside, then try for the packs. They are sent running with bruises.', fx: {mood: -.02}}]]});

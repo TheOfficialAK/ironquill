@@ -503,7 +503,7 @@ export async function realmScale(){
 // square, inside the old town) unless the core truly had no plot (reason 'outskirts'); every house bought for one is
 // rehoused in the grown quarter (or the reason 'nogrow' says why no edge could take one); the quarter joins the streets,
 // keeps the widths, stands on dry ground (the works each place is offered, sim/works.js fits), and the realm map can draw it clear of rivers, roads and other places; a
-// grown town replays the same.
+// grown town replays the same; and (round 8) no neighbour's yard is left against a new building's wall.
 export async function growth({quick} = {}){
   const out = [], CM = await imp('src/view/citymap.js'), WK = await imp('src/world/works.js'), GR = await imp('src/world/grow.js'), R = await imp('src/world/rules.js'), WD = await imp('src/sim/world.js'), CH = await imp('src/sim/chapter.js'), SW = await imp('src/sim/works.js');
   const USE = Object.keys(WK.WORK_KINDS).filter(k => WK.WORK_KINDS[k].use && !WK.WORK_KINDS[k].district && k !== 'chapterhouse');
@@ -519,6 +519,12 @@ export async function growth({quick} = {}){
       if (inside){ central++; continue; }
       if (w.grown && w.why && R.REASONS[w.why]) out.push(F('warn', 'world', `${P.name}: ${K.name.toLowerCase()} stands in the grown quarter (${dist.toFixed(0)} cells from a square): the core had no plot for it, free or bought (reason "${w.why}").`, 'src/world/works.js placeWork', 'Give the core more room (src/world/grow.js GROW.core) or a smaller footprint.'));
       else out.push(F('error', 'world', `${P.name}: ${K.name.toLowerCase()}, a building heroes use, stands ${dist.toFixed(0)} cells from the nearest square, outside the core (${C0.R}), with no reason.`, 'src/world/works.js placeWork')); }
+    // a neighbour's yard moved back from the new building (round 8, r8_yard): nothing of a household's yard (a shed, a
+    // privy, washing, a fence) in the cells against the wall of a building heroes use; anything cleared has its reason
+    for (const w of L.works){ const K = WK.WORK_KINDS[w.work.kind]; if (!K || !K.use || !w.rect) continue;
+      const n = WK.neighbourYard({objs: d.objs, props: d.props, bld: L.bld, street: L.street, W: d.W, yards: L.yards}, w.rect);
+      if (n.length) out.push(F('error', 'world', `${P.name}: ${n.length} thing${n.length === 1 ? '' : 's'} of a neighbour's yard (${[...new Set(n.map(q => q.item.type))].join(', ')}) against the wall of the ${K.name.toLowerCase()}.`, 'src/world/works.js tidyNeighbours', 'Move it back to the far side of its own yard, or clear it with the reason yardback.')); }
+    for (const c of L.cleared || []) if (!R.REASONS[c.why]) out.push(F('error', 'world', `${P.name}: ${c.id} cleared with a reason the rules do not know ("${c.why}").`, 'src/world/rules.js REASONS'));
     // nobody is pulled down without a new home
     const homes = b => b.filter(q => q.svc === 'home').length, lost = homes(A.bld) - (homes(L.bld) - (G ? G.homes : 0));
     if (lost > 0 && !G) out.push(F('error', 'world', `${P.name}: ${lost} house${lost === 1 ? '' : 's'} pulled down for the guild's works and nowhere grown to rehouse ${lost === 1 ? 'it' : 'them'}.`, 'view/citymap.js growTown'));

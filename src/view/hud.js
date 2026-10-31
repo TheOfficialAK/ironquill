@@ -32,7 +32,7 @@ import { pickContract } from '../sim/realm.js';
 import { HOUSES, REP_TIERS, repTier, fixHouses, gathering, patronFor } from '../sim/houses.js';
 import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
 import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman } from '../sim/forge.js';
-import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS } from '../sim/monsters.js';
+import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
 import { WEATHER_NAME, pickWait } from '../sim/trip.js';
@@ -970,7 +970,8 @@ export class Hud {
       this.hits.push({x, y: py, w, h: ph, fn: () => {}});
     } else if (m.k === 'boss'){
       const f = run.foes.find(q => q.id === m.id) || run.foes.find(q => q.kit && q.alive); if (!f){ this.modal = null; return; }
-      const known = (run.know[f.kit] || 0) > 0, info = bossInfo(f).concat(f.bspec && SIGS[f.bspec.sig] ? [[SIGS[f.bspec.sig].name.toUpperCase(), SIGS[f.bspec.sig].line]] : []);
+      const known = (run.know[f.kit] || 0) > 0, info = bossInfo(f).concat(f.bspec && SIGS[f.bspec.sig] ? [[SIGS[f.bspec.sig].name.toUpperCase(), SIGS[f.bspec.sig].line]] : [])
+        .concat(f.ltMove && LT_MOVES[f.ltMove.key] ? [[f.ltMove.name, LT_MOVES[f.ltMove.key].line]] : []);      // a lieutenant's own move (iq-m5-056)
       panel(g, x, y, w, Math.min(h, 60 + info.length*34), f.lt ? 'LIEUTENANT' : 'DEATHMARK'); closeBtn();
       T(g, f.name.toUpperCase(), x + 10, y + 12, f.lt ? GOLD : '#ff8a6a');
       let ly = para(known ? `Met ${run.know[f.kit]} time${run.know[f.kit] > 1 ? 's' : ''} before: the party knows its moves.` : 'First meeting: moves are learned as they are seen.', x + 10, y + 24, w - 20, FAINT) + 6;
@@ -1256,7 +1257,7 @@ export class Hud {
     // the masters of the sites the guild has put down (sim/monsters.js recordBoss, iq-m5-054)
     { const MS = Object.entries(BZ.bosses || {}).sort((a, b) => (b[1].last || 0) - (a[1].last || 0));
       B.push({h: 11, draw: by => this.tipT(g, `MASTERS SLAIN  ${MS.length}`, x + 10, by, FAINT, 'left', 'masters')});
-      if (!MS.length) B.push(this.tb(g, 'None yet. Every site has its own master, built for it: a great beast, a lord of the dead or a priest of the Cult, each with its own moves. The first time one falls, it is written here.', x + 10, w - 20, FAINT, 2));
+      if (!MS.length) B.push(this.tb(g, 'None yet. Every site has its own master, built for it: a great beast, a lord of the dead or a priest of the Cult, each with its own moves; the lieutenants on the floors above carry a lesser signature move of their own. The first time a master falls, it is written here.', x + 10, w - 20, FAINT, 2));
       for (const [sid, e] of MS){ const S0 = siteById(sid), nl = wrap(`${e.name}${S0 ? `, master of ${S0.name}` : ''}`.replace(/ of The /, ' of the '), w - 50);
         B.push({h: nl.length*10 + 1, draw: by => { nl.forEach((l, i) => T(g, l, x + 10, by + i*10, GOLD)); T(g, `×${e.kills}`, x + w - 10, by, DIM, 'right'); }}); } }
     B.push({h: 11, draw: by => this.tipT(g, 'NAMED MONSTERS', x + 10, by, FAINT, 'left', 'named')});

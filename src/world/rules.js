@@ -18,6 +18,8 @@ export const REASONS = {
   // places grow (src/world/grow.js, 30 Oct): the two ways out of the rule that what heroes use stands in the core and
   // every household moved for it is rehoused (they lift no placing check: they explain a layout the policing reads)
   outskirts: {lifts: [], text: 'a building heroes use stands in the grown quarter because the core had no plot for it at all, free or bought'},
+  // round 8 (r8_yard): a neighbour's yard beside a new building heroes use is moved back behind its house, or cleared
+  yardback: {lifts: [], text: 'a neighbour\'s yard thing (a shed, a privy, washing, a fence) right beside a new building heroes use: moved back to the far side of its own yard, or cleared where the yard had no room, so nothing of a household abuts the new hall\'s wall'},
   nogrow: {lifts: [], text: 'old houses in the core were bought for a building heroes use and no edge of the place could grow a quarter to rehouse them (water, a wall with no gate, or another place on the realm map)'}
 };
 

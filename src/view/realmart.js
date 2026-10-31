@@ -1309,8 +1309,8 @@ function held(g, R, L, face, fr, hx, hy, Y, ay, sit, walk){
    the rider's first colour; tack: 'collar' for one in harness */
 const HORSE = [['#a46c3c', '#7c4a28', '#563220', '#2a1a12'], ['#4c4444', '#302a2a', '#1e1818', '#121010'], ['#d4d0ca', '#aaa6a0', '#7c7872', '#5a5650'],
   ['#ba7a40', '#96582a', '#6e3e1c', '#5a2e14'], ['#caa86c', '#a2844e', '#7a6034', '#3a2a1a']];
-export function horse(v, fr, rider, tack){
-  return memo(`h${v}|${fr}|${rider || ''}|${tack || ''}`, () => {
+export function horse(v, fr, rider, tack, flag){
+  return memo(`h${v}|${fr}|${rider || ''}|${tack || ''}|${flag ? flag.join('') : ''}`, () => {
     const c = cv(20, 24), g = c.getContext('2d'), ax = 9, ay = 21, H = HORSE[v % HORSE.length], R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
     // legs: the far pair darker; on the stepping frames one pair reaches forward and one back
     const st = fr & 1 ? 0 : fr === 0 ? 1 : -1, leg = (x, d, col) => { R(x, ay - 4, 1, 2, col); R(x + d, ay - 2, 1, 1, col); R(x + d, ay - 1, 1, 1, '#1a1210'); };
@@ -1332,7 +1332,13 @@ export function horse(v, fr, rider, tack){
       R(ax + 1, ay - 10, 1, 1, L.body[2]); R(ax + 2, ay - 10, 1, 1, L.skin); top = ay - 15; }
     outline(c, OUT);
     // reins from the hand to the bit
-    if (rider){ R(ax + 3, ay - 10, 2, 1, '#2a1a10'); const L = look(rider); if (L.hold === 'spear'){ R(ax + 2, ay - 20, 1, 13, '#5a3a20'); R(ax + 2, ay - 22, 1, 2, STEEL[0]); R(ax + 1, ay - 19, 1, 2, L.trim || L.body[1]); R(ax, ay - 19, 1, 1, L.trim || L.body[1]); top = ay - 22; } }
+    if (rider){ R(ax + 3, ay - 10, 2, 1, '#2a1a10'); const L = look(rider);
+      // a rider carrying the guild's standard (the Company's lead on a colt, iq-m5-056): the pole up from the hand, the
+      // cloth streaming back over the horse's quarters with a band in the second colour and a swallowtail
+      if (flag){ const wv = fr & 1; R(ax + 2, ay - 23, 1, 15, '#5a3a20'); R(ax + 2, ay - 24, 1, 1, '#e8c860');
+        for (let i = 1; i <= 6; i++){ const dy = i > 2 && ((i + wv) & 1) ? 1 : 0, xx = ax + 2 - i; R(xx, ay - 23 + dy, 1, 6, OUT); R(xx, ay - 22 + dy, 1, 4, flag[0]); R(xx, ay - 20 + dy, 1, 1, flag[1]); if (i === 6) R(xx, ay - 20 + dy, 1, 1, OUT); }
+        top = ay - 24; }
+      else if (L.hold === 'spear'){ R(ax + 2, ay - 20, 1, 13, '#5a3a20'); R(ax + 2, ay - 22, 1, 2, STEEL[0]); R(ax + 1, ay - 19, 1, 2, L.trim || L.body[1]); R(ax, ay - 19, 1, 1, L.trim || L.body[1]); top = ay - 22; } }
     return Object.assign(S(c, ax, ay), {top}); });
 }
 /* a pack mule with its panniers; heading right */

@@ -405,6 +405,7 @@ function hexAt(g, x, y, r, c, a){ g.strokeStyle = rgba(c, a); g.lineWidth = 1; g
 
 /* what stays a while; drawn every frame from the run's state */
 export function drawLasting(g, run, S, now){
+  drawLtWind(g, run, S, now);      // a lieutenant's own move winding up (iq-m5-056)
   g.save(); g.globalCompositeOperation = 'lighter';
   for (const z of run.hzones || []){ const [x, y] = S(z.x, z.y), A = SKILL_ANIM[z.sid] || ['', '255,240,176', '192,208,255'], r = z.r*32, left = Math.max(0, Math.min(1, (z.until - run.t)));
     const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rgba(A[1], .16*left)); gr.addColorStop(1, rgba(A[1], .04*left)); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r, r*.5, 0, 0, TAU); g.fill();
@@ -451,3 +452,44 @@ function crown(g, x, y, c, a){ g.fillStyle = rgba(c, a); g.fillRect(x - 7, y, 14
 function jag(x0, y0, x1, y1, n, seed){ const pts = [[x0, y0]]; let s = seed*9301 + 49297; const r = () => { s = (s*9301 + 49297) % 233280; return s/233280 - .5; };
   for (let i = 1; i < n; i++){ const k = i/n; pts.push([x0 + (x1 - x0)*k + r()*12, y0 + (y1 - y0)*k + r()*8]); } pts.push([x1, y1]); return pts; }
 function stroke(g, pts, c1, c2, a){ for (const [w, c, al] of [[6, c1, .18], [3, c1, .5], [1.2, c2, 1]]){ g.strokeStyle = rgba(c, al*a); g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); } }
+
+/* a lieutenant's signature move (iq-m5-056, sim/monsters.js LT_MOVES), in its element's colour (bone-white when it has
+   none): the gather while it winds up (drawLtWind, from drawLasting), then what lands (drawLtSig, the 'ltsig' event):
+   the lash a whip of light along its line with sparks at the end, the burst a ring of shards and a rising plume, the mend
+   a green-gold spiral drawn into its body, the call a sigil on the ground where the servant rises. Cosmetic only. */
+const LT_COL = {fire: '255,120,50', frost: '120,200,255', poison: '130,220,80', shadow: '160,110,240'};
+export const ltCol = el => LT_COL[el] || '232,222,196';
+export function drawLtSig(g, f, S, run){
+  const k = f.t / f.life, c = ltCol(f.el), [x, y] = S(f.x, f.y), a = 1 - k;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  if (f.key === 'lash'){ const [x2, y2] = S(f.tx, f.ty), m = Math.min(1, k*3), ex = x + (x2 - x)*m, ey = y + (y2 - y)*m;
+    g.strokeStyle = `rgba(${c},${.8*a})`; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y - 14);
+    for (let i = 1; i <= 8; i++){ const t = i/8, w = Math.sin(t*9 + k*14)*4*(1 - t)*a; g.lineTo(x + (ex - x)*t - w*.5, y - 14 + (ey - y + 10)*t + w); } g.stroke();
+    g.strokeStyle = `rgba(255,255,255,${.7*a})`; g.lineWidth = 1; g.stroke();
+    for (let i = 0; i < 7; i++){ const an = i/7*TAU + k*3, rr = 3 + k*14; g.fillStyle = `rgba(${c},${a})`; g.fillRect(Math.round(ex + Math.cos(an)*rr), Math.round(ey - 4 + Math.sin(an)*rr*.5), 2, 2); } }
+  else if (f.key === 'burst'){ const r = 8 + k*34;
+    g.strokeStyle = `rgba(${c},${a})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, r, r*.5, 0, 0, TAU); g.stroke();
+    for (let i = 0; i < 12; i++){ const an = i/12*TAU + (f.seed || 0), rr = r*.85; g.fillStyle = `rgba(${c},${a})`; g.fillRect(Math.round(x + Math.cos(an)*rr), Math.round(y + Math.sin(an)*rr*.5 - k*10*(i % 3)), 2, 2); }
+    const gr = g.createRadialGradient(x, y - 10 - k*16, 1, x, y - 10 - k*16, 18 + k*10); gr.addColorStop(0, `rgba(${c},${.55*a})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x - 30, y - 50, 60, 52); }
+  else if (f.key === 'mend'){ const e = run.foes.find(q => q.id === f.id), [ex, ey] = e ? S(e.x, e.y) : [x, y];
+    for (let i = 0; i < 10; i++){ const t = (k + i/10) % 1, an = t*TAU*2 + i, rr = 18*(1 - t); g.fillStyle = `rgba(150,230,140,${a*(.4 + .6*t)})`; g.fillRect(Math.round(ex + Math.cos(an)*rr), Math.round(ey - 16 - t*14 + Math.sin(an)*rr*.4), 2, 2); }
+    const gr = g.createRadialGradient(ex, ey - 16, 1, ex, ey - 16, 22); gr.addColorStop(0, `rgba(170,240,150,${.45*a})`); gr.addColorStop(1, 'rgba(170,240,150,0)'); g.fillStyle = gr; g.fillRect(ex - 24, ey - 40, 48, 48); }
+  else if (f.key === 'call'){ g.strokeStyle = `rgba(${c},${a})`; g.lineWidth = 1;
+    for (const rr of [10, 16]){ g.beginPath(); g.ellipse(x, y, rr + k*6, (rr + k*6)*.5, 0, 0, TAU); g.stroke(); }
+    for (let i = 0; i < 6; i++){ const an = i/6*TAU + k*2; g.beginPath(); g.moveTo(x + Math.cos(an)*10, y + Math.sin(an)*5); g.lineTo(x + Math.cos(an + 2.1)*16, y + Math.sin(an + 2.1)*8); g.stroke(); } }
+  g.restore();
+}
+/* the wind-up: a lieutenant casting its own move gathers motes of its colour to itself, and its marked ground carries a
+   thin dashed line of that colour inside the warning */
+export function drawLtWind(g, run, S, now){
+  for (const f of run.foes){ if (!f.alive || !f.ltMove || !f.cast || f.cast.name !== f.ltMove.name) continue;
+    const c = f.ltMove.key === 'mend' ? '150,230,140' : ltCol(f.ltMove.el), [x, y] = S(f.x, f.y), p = 1 - f.cast.t/f.cast.dur;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 8; i++){ const an = i/8*TAU + now*3, rr = 22*(1 - p) + 4; g.fillStyle = `rgba(${c},${.35 + .5*p})`; g.fillRect(Math.round(x + Math.cos(an)*rr), Math.round(y - 18 + Math.sin(an)*rr*.5), 2, 2); }
+    g.restore(); }
+  for (const z of run.zones || []){ if (!z.lt || !(z.t > 0)) continue; const c = ltCol(z.el), [x, y] = S(z.x, z.y);
+    g.strokeStyle = `rgba(${c},${.55 + .3*Math.sin(now*10)})`; g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath();
+    if (z.shape === 'circle') g.ellipse(x, y, z.r*18, z.r*9, 0, 0, TAU);
+    else { const [x2, y2] = S(z.x + z.dx*z.len, z.y + z.dy*z.len); g.moveTo(x, y); g.lineTo(x2, y2); }
+    g.stroke(); g.setLineDash([]); }
+}

@@ -451,6 +451,12 @@ export class HallMap {
     for (const A of ANIMALS){ const here = (this.L.cond || 0) <= A.until && (!A.needs || (R[A.needs] && R[A.needs].tier > 0)) && (!A.rank || (this.L.rank || 0) >= A.rank);
       if (here && !this.walkers.has(A.id)){ const [x, y] = this.spot(A.rooms[0]); const w = this.walker(A.id, A.kind, 'knight', {}, x, y); w.animal = A; w.layers = [A.sprite]; w.small = A.kind !== 'horse'; w.speed = A.speed; this.walkers.set(A.id, w); }
       if (!here) this.walkers.delete(A.id); }
+    // a colt gentled at Thornby (sim/pastimes.js h.colt; r7_colt): home when its rider is, in the paddock once it is
+    // raised, else grazing on the court or the yard; it goes with its rider (ridden on the realm map)
+    for (const [n, h] of Object.entries(g.heroes || {})){ const id = 'a_colt_' + n, on = !!h.colt && !away.has(n), w0 = this.walkers.get(id);
+      if (!on){ if (w0) this.walkers.delete(id); continue; } if (w0) continue;
+      const room = R.paddock ? 'paddock' : R.yard ? 'yard' : 'court', A = {id, sprite: ['a_horse_c', 'a_horse', 'a_horse_b', 'a_horse_b'][h.colt.coat] || 'a_horse', kind: 'horse', rooms: [room], speed: .8, colt: h.colt.name};
+      const [x, y] = this.spot(room); const w = this.walker(id, h.colt.name, 'knight', {}, x, y); w.animal = A; w.layers = [A.sprite]; w.small = false; w.speed = A.speed; this.walkers.set(id, w); }
     // the household: everyone in the Quarter now (one on an errand or walking in is on the road, not here)
     // (at most HH_SEEN about the grounds at once: the rest are at work inside the workshops and the lodge; who is out and
     // about changes day by day, so nobody pops in or out of sight while the Quarter is awake)

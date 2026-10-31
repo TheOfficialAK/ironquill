@@ -200,7 +200,7 @@ function colt(g, L, name, place, H, r, X){
   if (r() < T.thrown) return {fx: {wound: 1, mood: -.03}, done: [], luck: -1, text: `${c.name}, the wild colt at the colt barn of {place}, throws {hero} into the rails. Bruised, and laughing about it, mostly.`};
   c.n++;
   if (c.n >= T.visits){ h.colt = {name: c.name, coat: c.coat, day: dayNo(g), place}; delete C[name]; const done = [];
-    X.feed(`${c.name}, a ${COATS[c.coat]} colt off the moors gentled at ${X.P.name}, is ${name}'s now, and walks with the Company on the road.`, true); keep(g, 'pz_shoe', place, name, `${c.name}'s first shoe, kept by ${name}`, done);
+    X.feed(`${c.name}, a ${COATS[c.coat]} colt off the moors gentled at ${X.P.name}, is ${name}'s now, and carries them with the Company on the road.`, true); keep(g, 'pz_shoe', place, name, `${c.name}'s first shoe, kept by ${name}`, done);
     return {fx: {mood: .14, xp: .003}, done, luck: 1, text: `{hero} rides ${c.name} out of the round pen at {place} at a walk, then a trot: the colt is theirs now.`}; }
   return {fx: {mood: .06, xp: .002}, done: [], luck: 0, text: `{hero} spends an hour in the round pen at {place} with ${c.name}, a ${COATS[c.coat]} colt off the moors, ${c.n === 1 ? 'and gets a halter on it' : 'and gets a saddle on it at last'}.`};
 }

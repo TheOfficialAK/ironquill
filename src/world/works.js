@@ -145,8 +145,46 @@ function razeHomes(api, R){ const {at} = api;
   for (const b of gone){ const x0 = b.x - 3, y0 = b.y - 3, x1 = b.x + b.w + 3, y1 = b.y + b.h + 3;
     for (let kk = api.objs.length - 1; kk >= 0; kk--){ const o = api.objs[kk]; if (!YARD.has(o.type) || o.in || o.x < x0 || o.y < y0 || o.x + o.w > x1 || o.y + o.h > y1) continue;
       if (api.bld.some(q => o.x < q.x + q.w && q.x < o.x + o.w && o.y < q.y + q.h && q.y < o.y + o.h)) continue;      // (a churchyard's fence, another house's own)
-      api.objs.splice(kk, 1); for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ const j = at(x, y); if (j >= 0){ api.used[j] = 0; api.block[j] = 0; } } } } }
+      api.objs.splice(kk, 1); for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ const j = at(x, y); if (j >= 0){ api.used[j] = 0; api.block[j] = 0; } } } }
+  // (round 8) and the rest of each gone house's own yard, however deep it ran: nothing of theirs is left behind
+  if (api.yards && api.PL && api.PL.clear) for (const Y of api.yards){ if (!gone.includes(Y.b)) continue; const inY = (x, y) => x >= Y.x && x < Y.x + Y.w && y >= Y.y && y < Y.y + Y.h;
+    for (const o of api.objs.slice()) if (!o.in && YARD_OBJ.has(o.type) && inY(o.x, o.y)) api.PL.clear(o, 'yardback');
+    for (const p of api.props.slice()) if (YARD_PROP.has(p.type) && inY(Math.floor(p.x), Math.floor(p.y))) api.PL.clear(p, 'yardback'); } }
 const YARD = new Set(['shed', 'privy', 'fence', 'paling', 'kennel', 'washline', 'woodstack', 'coop', 'beehives', 'rainbarrel', 'barrelstack', 'handcart', 'firewood']);
+/* a neighbour's back yard (round 8, the user's sign-off r8_yard: "A neighbour's back yard moved back from a new hall"):
+   what a household keeps in its yard, as models (YARD_OBJ) and as sprites (YARD_PROP); FENCES are not moved, they go */
+export const YARD_OBJ = new Set([...YARD, 'hedge', 'wall_lo', 'fruittree', 'haystack', 'barrow', 'planter', 'grindstone', 'cratestack', 'cargo', 'anvil', 'hotspring']);
+export const YARD_PROP = new Set(['f_washline', 'f_woodpile', 'f_bucket', 'f_flowers', 'f_barrels', 'f_sacks', 'f_kegs', 'icrate', 'f_rubble']);
+const FENCES = new Set(['fence', 'paling', 'hedge', 'wall_lo']);
+/* the things of households' yards in the cells against R's walls: out of doors, off the streets, in no building, inside
+   a yard (L.yards: each with its house, b) or, failing that, with a house within three cells. gone: its house was
+   taken down for the new building (the family took it with them). L: {objs, props, bld, street, W, yards} */
+export function neighbourYard(L, R){ const out = [], W = L.W, homes = L.bld.filter(b => b.svc === 'home' && !b.open), standing = new Set(L.bld);
+  const near = (x, y, w, h) => x + w > R.x - 1 && x < R.x + R.w + 1 && y + h > R.y - 1 && y < R.y + R.h + 1 && !(x + w > R.x && x < R.x + R.w && y + h > R.y && y < R.y + R.h);
+  const gap = (b, x, y) => Math.max(b.x - x, x - (b.x + b.w - 1), b.y - y, y - (b.y + b.h - 1), 0);
+  const ownerOf = (x, y) => { for (const e of [0, 1]) for (const Y of L.yards || []) if (x >= Y.x - e && x < Y.x + Y.w + e && y >= Y.y - e && y < Y.y + Y.h + e && Y.b && Y.b.svc === 'home') return {b: Y.b, Y, gone: !standing.has(Y.b)};      // (in it, else spilling a cell over its edge: a shed's second cell)
+    let best = null, bd = 4; for (const b of homes){ const d = gap(b, x, y); if (d < bd){ bd = d; best = b; } } return best ? {b: best, Y: null, gone: false} : null; };
+  const inBld = (x, y) => L.bld.some(b => !b.open && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+  for (const o of L.objs){ if (o.in || !YARD_OBJ.has(o.type) || !near(o.x, o.y, o.w || 1, o.h || 1) || L.street[o.y*W + o.x] || inBld(o.x, o.y)) continue; const q = ownerOf(o.x, o.y); if (q) out.push(Object.assign({item: o, obj: true}, q)); }
+  for (const p of L.props){ const x = Math.floor(p.x), y = Math.floor(p.y); if (!YARD_PROP.has(p.type) || !near(x, y, 1, 1) || L.street[y*W + x] || inBld(x, y)) continue; const q = ownerOf(x, y); if (q) out.push(Object.assign({item: p, obj: false}, q)); }
+  return out; }
+/* move a neighbour's yard back from a new building heroes use (R): each thing against its wall goes to the far side of
+   its own yard (two clear cells or more from the wall; else by its house), through the placer, as far from the new
+   building as it can; a fence, a thing of a household that moved out, or one with no room left is cleared (reason
+   'yardback'). Returns {moved, cleared} */
+function tidyNeighbours(api, R){ const PL = api.PL, list = neighbourYard({objs: api.objs, props: api.props, bld: api.bld, street: api.street, W: api.W, yards: api.yards}, R); let moved = 0, cleared = 0;
+  const far = (x, y, w, h) => Math.max(R.x - (x + w), x - (R.x + R.w), R.y - (y + h), y - (R.y + R.h)) + 1;      // cells between it and the wall, plus one
+  for (const {item, obj, b, Y, gone} of list){ const type = item.type, v = item.v || 0, w = obj ? item.w || 1 : 1, h = obj ? item.h || 1 : 1;
+    PL.clear(item, 'yardback');
+    if (FENCES.has(type) || gone){ cleared++; continue; }
+    const A = Y ? {x0: Y.x, y0: Y.y, x1: Y.x + Y.w - w, y1: Y.y + Y.h - h} : {x0: b.x - 3, y0: b.y - 3, x1: b.x + b.w + 2, y1: b.y + b.h + 2};
+    const cand = []; for (let y = A.y0; y <= A.y1; y++) for (let x = A.x0; x <= A.x1; x++){ const i = api.at(x, y); if (i < 0 || api.street[i] || far(x, y, w, h) < 3) continue;
+      if (api.bld.some(q => !q.open && x + w > q.x && x < q.x + q.w && y + h > q.y && y < q.y + q.h)) continue;
+      cand.push([x, y, far(x, y, w, h)*2 - Math.max(b.x - x, x - (b.x + b.w - 1), b.y - y, y - (b.y + b.h - 1), 0) + h01('yb', api.P.id, x, y)*.5]); }
+    cand.sort((p, q) => q[2] - p[2]);
+    let ok = false; for (const [x, y] of cand){ if (PL.put(type, x, y, v, obj ? {} : undefined)){ ok = true; break; } }
+    if (ok) moved++; else cleared++; }
+  return {moved, cleared}; }
 function applyWork(api, w, K, R, keepOut){ const {at, tiles} = api, m = K.use ? 0 : 1;
   if (K.use) razeHomes(api, R);
   if (!keepOut){ keepOut = new Set(); for (const o of api.objs) if (!clearable(o.type)) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) keepOut.add(at(x, y)); for (const p of api.props) if (!clearable(p.type)) keepOut.add(at(Math.floor(p.x), Math.floor(p.y))); }
@@ -155,6 +193,10 @@ function applyWork(api, w, K, R, keepOut){ const {at, tiles} = api, m = K.use ? 
   for (let k = api.props.length - 1; k >= 0; k--){ const p = api.props[k]; if (inR(Math.floor(p.x), Math.floor(p.y))){ const i = at(Math.floor(p.x), Math.floor(p.y)); api.used[i] = 0; api.block[i] = 0; api.props.splice(k, 1); } }
   for (let k = api.objs.length - 1; k >= 0; k--){ const o = api.objs[k]; if (o.x + o.w > R.x - m && o.x < R.x + R.w + m && o.y + o.h > R.y - m && o.y < R.y + R.h + m){ for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ const i = at(x, y); api.used[i] = 0; api.block[i] = 0; } api.objs.splice(k, 1); } }
   for (let y = R.y - m; y < R.y + R.h + m; y++) for (let x = R.x - m; x < R.x + R.w + m; x++){ const i = at(x, y); if (i >= 0 && !keepOut.has(i)) api.used[i] = 0; }
+  // the neighbours' yards beside it moved back (round 8): nothing of a household against the new building's wall
+  const tidy = K.use && api.PL && api.PL.clear ? tidyNeighbours(api, R) : null;
+  const res = applyWork2(api, w, K, R); if (res && tidy) res.tidy = tidy; return res; }
+function applyWork2(api, w, K, R){ const {at, tiles} = api;
   if (w.done){
     // a district building with its yard beside it, or open bays with no building (iq-m5-049b)
     if (K.open){ const b = api.openPlace ? api.openPlace(K.use, R, K.label) : null; return {work: w, rect: R, site: false, b, open: true}; }

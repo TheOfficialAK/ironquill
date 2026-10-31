@@ -602,6 +602,8 @@ const strHash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h*31 +
 /* a hero's look: the class, the colours they wear (the guild's or a rival's), a variant from the name */
 const heroLook = (cls, name, cols) => `${cls}|${cols ? cols[0] : A.GUILD[0]}|${cols ? cols[1] : A.GUILD[1]}|${strHash(name || cls) % 6}`;
 let TRACK = null;      // while the moving things are drawn: where each stands on screen, for occlude()
+/* a colt's coat (sim/pastimes.js COATS) as the map's horse palette */
+const COLT_COAT = [4, 0, 2, 1];
 function putSprite(c, sp, x, y, fl, sw){ const s = fl ? A.flip(sp) : sp; if (sw){ const sh = A.shadow(sw); c.drawImage(sh.c, x - sh.ax, y - sh.ay); } c.drawImage(s.c, x - s.ax, y - s.ay); if (TRACK) TRACK.push({x: x - s.ax, y: y - s.ay, w: s.c.width, h: s.c.height, fy: y}); return s; }
 /* the trees, rocks, houses and mountains that stand in front of a moving thing and overlap it are drawn again over it,
    so a party walking into a wood goes in among the trees, not over them; anything standing nearer still keeps its place */
@@ -643,7 +645,7 @@ function drawFile(c, S, pts, f, L, items, t, ph, lamps, gap, sgn = 1){
   for (const o of out){ const it = o.it, fl = o.dx - o.dy < 0, fr = Math.floor(t*7 + ph + o.i*1.3) & 3;
     if (it.k === 'p') putPerson(c, it.look, o.x, o.y, o.dx, o.dy, t, ph + o.i*1.3, it.opt, lamps);
     else if (it.k === 'm') putSprite(c, A.mule(it.v, fr), o.x, o.y, fl, 9);
-    else if (it.k === 'h') putSprite(c, A.horse(it.v, fr, it.look), o.x, o.y, fl, 11);
+    else if (it.k === 'h') putSprite(c, A.horse(it.v, fr, it.look, null, it.flag), o.x, o.y, fl, 11);
     else if (it.k === 'cart') putSprite(c, A.handcart(it.look, fr), o.x, o.y, o.flc, 10); }
   return out;
 }
@@ -991,6 +993,10 @@ export class RealmMap {
       list.push({y: y - 1, d: () => { c.fillStyle = P.out; c.fillRect(x + 1, y - 19, 1, 19); c.fillStyle = '#e8c860'; c.fillRect(x + 1, y - 20, 1, 1); const wv = Math.floor(t*3) & 1;
         for (let i = 1; i <= 6; i++){ const dy = i > 2 && ((i + wv) & 1) ? 1 : 0; c.fillStyle = P.out; c.fillRect(x + 1 + i, y - 19 + dy, 1, 7); c.fillStyle = i === 1 ? A.GUILD[0] : A.GUILD[0]; c.fillRect(x + 1 + i, y - 18 + dy, 1, 5); c.fillStyle = A.GUILD[1]; c.fillRect(x + 1 + i, y - 16 + dy, 1, 1); } }});
       list.push({y: fy, d: () => { putSprite(c, A.campfire(Math.floor(t*9) % 3), fx, fy, false, 0); if (Math.sin(t*5) > .5){ c.fillStyle = '#ffb040'; c.fillRect(fx + Math.round(Math.sin(t*2)*2), fy - 9 - Math.round((t*6) % 5), 1, 1); } }});
+      // a colt tethered by the fire for the night (r7_colt): standing, its head down now and then, a line to a stake
+      fighters.filter(n => g.heroes[n].colt).slice(0, 2).forEach((n, i) => { const cl = g.heroes[n].colt, hx = fx + 17 + i*8, hy = fy - 4 - i*5;
+        list.push({y: hy, d: () => { c.fillStyle = '#6a4a2a'; c.fillRect(hx + 9, hy - 6, 1, 6); c.fillStyle = 'rgba(70,46,26,.85)'; for (let k = 0; k <= 4; k++) c.fillRect(hx + 4 + k, hy - 9 + Math.round(k*.6), 1, 1);
+          putSprite(c, A.horse(COLT_COAT[cl.coat] || 0, Math.sin(t*.7 + i) > .6 ? 1 : 0, null), hx, hy, false, 11); }}); });
       const seats = [[-7, 0, false], [7, -1, true], [-4, -5, false], [5, -5, true]];
       fighters.slice(0, 4).forEach((n, i) => { const h = g.heroes[n], lk = heroLook(h.cls, n); if (i === 0 && fighters.length > 1){ list.push({y: y + 2, d: () => putPerson(c, lk, x + 4, y + 2, 1, 1, t, 0, null, null, true)}); return; }
         const [dx, dy, fl] = seats[i % 4]; list.push({y: fy + dy, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), fx + dx, fy + dy, fl, 6)}); });
@@ -1021,7 +1027,10 @@ export class RealmMap {
       else { dusty();
         const pth = pa.back ? pa.p.slice().reverse() : pa.p, fighters = ((T && T.party) || []).filter(n => g.heroes[n]).sort((a, b) => (g.heroes[b].cls === 'knight') - (g.heroes[a].cls === 'knight')), hurt = ((T && T.carry) || []).filter(n => g.heroes[n]);
         const items = fighters.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's'] : A.GUILD} : i === 1 && lit ? {hold: 'lantern'} : null}));      // (the Company's own standard, sim/livery.js)
-        for (let i = items.length - 1; i >= 0; i--){ const cl = g.heroes[fighters[i]] && g.heroes[fighters[i]].colt; if (cl) items.splice(i + 1, 0, {k: 'h', v: [4, 0, 2, 1][cl.coat] || 0, look: null}); }      // a colt gentled at Thornby walks beside its rider (sim/pastimes.js)
+        // a colt gentled at Thornby (sim/pastimes.js h.colt) is ridden by its hero (round 7, r7_colt: "Draw the hero riding
+        // it on the map"): the rider in the saddle in their own look, the standard in hand if they lead; it keeps its
+        // place in the file, so it trots in step with the Company at the Company's pace
+        for (let i = 0; i < items.length; i++){ const cl = g.heroes[fighters[i]] && g.heroes[fighters[i]].colt; if (cl) items[i] = {k: 'h', v: COLT_COAT[cl.coat] || 0, look: items[i].look, flag: items[i].opt && items[i].opt.flag ? items[i].opt.flag.slice(0, 2) : null}; }
         if (hurt.length && items.length) items.push({k: 'cart', look: heroLook(g.heroes[hurt[0]].cls, hurt[0])}); else for (const n of hurt) items.push({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: null});
         drawFile(c, S, pth, pa.f, plen(pth), items, t, 0, lit ? lamps : null, 8);
         this.partyPos = [x, y]; } } else this.partyPos = null;

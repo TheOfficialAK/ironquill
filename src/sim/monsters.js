@@ -273,6 +273,32 @@ export const SIGS = {swift: {name: 'Swift', cd: 1.08, mech: .9, line: 'Its moves
   brood: {name: 'Brood', adds: 1, addHp: .8, line: 'It raises one more servant each time, each a little weaker.'}};
 /* a frame off its usual grade fights at a measured strength (tools/gradetest.mjs with MON=1); 1 everywhere else */
 export const FRAME_K = {'caller:2': 1.06, 'bulwark:1': 1, 'bulwark:3': 1};
+/* the lieutenants' signature moves (iq-m5-056, round 8: "Give them signature moves too"): each lieutenant carries one
+   move of its own, a lesser cousin of its master's signature (swift: a lash, enduring: it mends, savage: a burst, brood:
+   it calls one servant), named by its family and element, seeded by the site and the floor. Played on its own timer
+   (run.js ltSigStep), weaker and slower than any of its frame's moves, so a floor's lieutenant stays well below the
+   master. pct: the share of a hero's health it takes (before the save); heal: of its own; cd: seconds between; first:
+   seconds before the first */
+export const LT_MOVES = {lash: {kin: 'swift', pct: .22, cd: 16, first: 8, line: 'A quick strike along a line at a hero behind the front. Step out of the line and it misses.'},
+  burst: {kin: 'savage', pct: .22, r: 1.5, cd: 17, first: 10, line: 'A patch of ground bursts where heroes stand close together. Spread out and it catches fewer.'},
+  mend: {kin: 'enduring', heal: .06, cd: 20, first: 12, line: 'It stops to mend its wounds. A knight\'s bash or a ranger\'s pinning shot cuts it short.'},
+  call: {kin: 'brood', n: 1, cd: 18, first: 9, line: 'It calls one servant of its own kind to its side.'}};
+const LT_KIN = {swift: 'lash', enduring: 'mend', savage: 'burst', brood: 'call'};
+/* a lieutenant carrying its move is a little frailer, so its floor fights as hard as before (MON=1 tools/gradetest.mjs) */
+export const LT_HP = .94;
+function ltMoveName(key, fam, look, el){
+  if (key === 'lash') return ({bear: 'Raking Claws', boar: 'Tusk Rip', wolf: 'Snapping Lunge', centipede: 'Mandible Lash', beetle: 'Horn Thrust', ghoul: 'Hook Lash', black: 'Chain Lash', red: 'Ember Whip'})[look] || BYFAM(fam, {undead: 'Bone Whip', cultist: 'Chain Lash', beast: 'Raking Claws'});
+  if (key === 'burst') return BYEL(el, {physical: BYFAM(fam, {undead: 'Grave Burst', cultist: 'Ash Burst', beast: 'Spore Burst'}), fire: 'Ember Burst', frost: 'Frost Burst', poison: fam === 'beast' ? 'Venom Spray' : 'Bile Burst', shadow: 'Shadow Burst'});
+  if (key === 'mend') return BYFAM(fam, {undead: 'Drink the Dark', cultist: 'Blood Rite', beast: 'Lick its Wounds'});
+  return BYFAM(fam, {undead: 'Raise a Guard', cultist: 'Call an Acolyte', beast: 'Call the Pack'});
+}
+/* a lieutenant's move: the master's kin about three times in five, else its own; a caller already raises servants, so
+   it never takes the call (a burst instead) */
+function ltMove(site, floor, frame, fam, look, el){
+  const r = rng(hashSeed('ltsig', site.id, floor || 0)), M = BOSS_KEEP.has(site.id) ? null : bossSpec(site), kin = M && M.sig ? LT_KIN[M.sig] : null;
+  let key = kin && r() < .6 ? kin : r.pick(Object.keys(LT_MOVES)); if (key === 'call' && frame === 'caller') key = 'burst';
+  return {key, name: ltMoveName(key, fam, look, el), el, kin: !!kin && key === kin};
+}
 const usualFrame = grade => grade <= 1 ? 'caller' : grade === 2 ? 'bulwark' : 'warden';
 const LOOK_LAYERS = {bear: ['mq_beast_bear']};
 /* a site's boss (lt: a floor's lieutenant, on the frame it would have had, 'gravecaller' or 'sentinel'; floor: which);
@@ -289,11 +315,12 @@ export function bossSpec(site, lt, floor){
   // (Grade III: a brute may stand on the bulwark frame, measured even with the warden there; the caller is not, it is far
   // harder under the Deathmark, so it never takes a Grade III master; from Grade IV the warden alone)
   const frame = want || (grade >= 4 ? 'warden' : grade === 3 ? (body.frames.includes('bulwark') && r() < .5 ? 'bulwark' : 'warden') : body.frames.includes(u) ? u : body.frames.find(f => f !== 'warden') || u);
-  const el = r.weighted(FAMILIES[fam].elements), sig0 = r.pick(Object.keys(SIGS).filter(s => s !== 'brood' || frame === 'warden')), sig = lt ? null : sig0;      // (a lieutenant is lesser kin: no signature; measured, one made a Grade III dungeon far harder)      // (a caller's brood would feed it more often)
+  const el = r.weighted(FAMILIES[fam].elements), sig0 = r.pick(Object.keys(SIGS).filter(s => s !== 'brood' || frame === 'warden')), sig = lt ? null : sig0;      // (a lieutenant is lesser kin: no passive signature, measured, one made a Grade III dungeon far harder; it carries a move of its own instead, LT_MOVES)      // (a caller's brood would feed it more often)
   const s1 = r.pick(SYL1), s2 = r.pick(SYL2.filter(q => !s1.toLowerCase().endsWith(q.slice(0, 2)) && q !== s1.toLowerCase())), given = s1 + s2, title = r.pick(TITLES[body.look]), moves = moveNames(frame, fam, body.look, el), b0 = B[body.look];
   const layers = LOOK_LAYERS[body.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + b0.heads[(body.head || 0) % b0.heads.length], body.weapon]);
   return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round(body.size*(lt ? .82 : 1)*100)/100, el,
-    tint: el === 'physical' ? null : ELEMENT[el].tint, glow: ELEMENT[el].glow || null, given, title, name: `${given} ${title}`, moves, sig, k: lt ? 1 : (FRAME_K[frame + ':' + grade] || 1)};
+    tint: el === 'physical' ? null : ELEMENT[el].tint, glow: ELEMENT[el].glow || null, given, title, name: `${given} ${title}`, moves, sig, k: lt ? 1 : (FRAME_K[frame + ':' + grade] || 1),
+    move: lt ? ltMove(site, floor, frame, fam, body.look, el) : null};
 }
 /* a contract's bosses: the master and each floor's lieutenant (null for a hand-made one) */
 export function siteBosses(site, lts){ return {final: bossSpec(site), lts: (lts || []).map((k, i) => bossSpec(site, k, i))}; }
