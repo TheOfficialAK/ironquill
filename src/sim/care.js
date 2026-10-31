@@ -67,10 +67,10 @@ export function careHour(g){
     const T = trip(g); if (T.phase === 'delve' && (T.party || []).includes(n)) continue;      // (inside the dungeon: tended when out)
     const C = h.care || (h.care = {}), left = () => (h.injuredUntil - now)/HOUR;
     if (!C.dressed && K.dress > 0 && left() > CARE.dress.min){ const t = tender(g, n), k = t.cleric ? CARE.dress.k : CARE.dress.kHand, cap = t.cleric ? CARE.dress.cap : CARE.dress.capHand, cut = Math.min(cap, left()*k);
-      h.injuredUntil = now + (left() - cut)*HOUR; K.dress--; K.used++; C.dressed = t.who; C.at = now;
+      { const w0 = h.injuredUntil; h.injuredUntil = now + (left() - cut)*HOUR; C.was = w0; C.now = h.injuredUntil; } K.dress--; K.used++; C.dressed = t.who; C.at = now;
       feed(g, t.who === n ? `${n} dresses their own wound with a field dressing: ${Math.round(cut*10)/10} hours sooner on their feet.` : `${t.who} dresses ${n}'s wound with a field dressing: ${Math.round(cut*10)/10} hours sooner on their feet.`); }
     if (!C.draught && K.draught > 0 && left() > CARE.draught.min){ const cut = Math.min(CARE.draught.cap, left()*CARE.draught.k);
-      h.injuredUntil = now + (left() - cut)*HOUR; K.draught--; K.used++; C.draught = true; C.at = now;
+      { const w0 = h.injuredUntil; h.injuredUntil = now + (left() - cut)*HOUR; C.was = Math.max(C.was || 0, w0); C.now = h.injuredUntil; } K.draught--; K.used++; C.draught = true; C.at = now;
       feed(g, `${n} drinks a mending draught: ${Math.round(cut*10)/10} hours sooner on their feet.`); }
   }
   // the Steward restocks in a town by the Purse, never below the reserve
@@ -91,7 +91,7 @@ export const careStock = g => { const K = fixCare(g); return `${K.dress} field d
 export function careFaults(g, before){
   const out = [];
   for (const [n, h] of Object.entries(g.heroes || {})){ const b = before && before[n];
-    if (b != null && h.care && h.care.at === (g.clock || 0) && h.injuredUntil > b + 1e-6) out.push(`${n}'s wound grew longer when it was tended`);
+    if (h.care && h.care.now != null && h.care.now > h.care.was + 1e-6) out.push(`${n}'s wound grew longer when it was tended`);
     if (h.care && h.graveUntil && h.graveUntil >= h.injuredUntil && (h.care.dressed || h.care.draught) && h.care.at >= (h.graveUntil - 8*DAY)) out.push(`${n}'s grave wound was dressed in the field`); }
   const K = (g.company || {}).care; if (K){ if (K.dress < 0 || K.draught < 0) out.push('the Company carries less than no care'); if (K.dress > CARE.carry.dress || K.draught > CARE.carry.draught) out.push('the Company carries more care than it can'); }
   return out;

@@ -28,7 +28,7 @@ const SHOTS = [
     for (const slot of ['helm', 'chest', 'gloves', 'boots']){ const it = I.makeItem(r, 30, 0, 'epi', {slot, kind: 'plate'}); it.power = 560; g.heroes[n].gear[slot] = it; }
     q.hud.modal = null; q.hud.open({k: 'ghero', name: n}); await wait(600);`],
   ['revive', `const g = q.guild, cl = Object.keys(g.heroes).find(k => g.heroes[k].cls === 'cleric'); g.heroes[cl].lv = 24; g.heroes[cl].loadout = ['c_rise', 'c_mend']; g.heroes[cl].loadoutSet = true;
-    q.hud.modal = null; const run = q.testRun({seed: 23, site: 'orra'}); q.setSpeed(0); let done = false, downed = false;
+    q.hud.modal = null; const run = q.testRun({seed: 23, site: 'palewatch', weather: null}); q.setSpeed(0); let done = false, downed = false;
     for (let k = 0; k < 20000 && !done && !run.result; k++){ q.step(1); const c = run.heroes.find(h => h.cls === 'cleric'), near = run.foes.some(f => f.alive && Math.hypot(f.x - c.x, f.y - c.y) < 6);
       if (!downed && near){ const v = run.heroes.find(h => h !== c && !h.downed && Math.hypot(h.x - c.x, h.y - c.y) < 5); if (v){ v.hp = 0; v.downed = true; downed = true; } }
       if (c.revived) done = true; }
@@ -37,8 +37,8 @@ const SHOTS = [
     for (let k = 0; k < 30000 && !hit && !run.result; k++){ const n0 = run.events.length; q.step(1); hit = run.events.slice(n0).find(e => e.type === 'skill' && T.teleOf(e.sid)); }
     console.log('telegraph', hit && hit.sid); q.zoom(2, 'run'); await wait(160);`],
   ['bandaged', `const g = q.guild, C = await import('/src/sim/care.js'), CO = await import('/src/sim/company.js'); if (q.run && !q.run.result) for (let k = 0; k < 400 && !q.run.result; k++) q.step(400); q.advance(3);
-    const T = g.realm.trip, n = (T.party || [])[1]; if (T.phase === 'home' && (T.place || 'hall') === 'hall') T.place = 'town';
-    const h = g.heroes[n]; h.injuredUntil = g.clock + 10*75; const K = C.fixCare(g); K.dress = 3; K.draught = 1; C.careHour(g);
+    q.hud.showResult = null; const T = g.realm.trip; T.phase = 'home'; T.place = 'town'; const n = (T.party || []).find(m => !g.heroes[m].graveUntil || g.heroes[m].graveUntil < g.clock);
+    const h = g.heroes[n]; h.care = null; h.injuredUntil = g.clock + 10*75; const K = C.fixCare(g); K.dress = 3; K.draught = 1; C.careHour(g);
     q.hud.modal = null; q.hud.open({k: 'roster'}); await wait(600);`],
   ['kite', `q.hud.modal = null; const run = q.testRun({seed: 52, site: 'palewatch'}); q.setSpeed(0); let t = 0;
     for (let k = 0; k < 40000 && !run.result; k++){ q.step(1); const rg = run.heroes.find(h => h.cls === 'ranger' && !h.downed), f = rg && run.foes.filter(f => f.alive && f.aware).length > 2; if (f && ++t > 120) break; }

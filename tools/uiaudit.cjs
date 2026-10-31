@@ -123,6 +123,14 @@ const STATES = [
   ['scene-chip', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 400));`],
   ['scene-chip-realm', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
   ['ghero', `q.hud.open({k: 'ghero', name: Object.keys(q.guild.heroes)[0], back: 'realm'});`],
+  // iq-m5-063: a slot's list (every piece that fits), GIVE TO and SWAP, the stash's KEEP FOR, the Company's care in a town
+  ['ghero-slot', `const g = q.guild, I = await import('/src/sim/items.js'), R = await import('/src/sim/rng.js'), r = R.rng(63); const T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'hall'; } q.hud.showResult = null;
+    const ns = Object.keys(g.heroes); for (const n of ns){ g.heroes[n].lv = Math.max(g.heroes[n].lv || 1, 20); const a = I.makeItem(r, 20, 0, 'rar', {slot: 'amulet', kind: 'amulet'}); a.uid = 'i' + (g.nextItem++); g.heroes[n].gear.amulet = a; }
+    for (let i = 0; i < 6; i++){ const it = I.makeItem(r, 20, 0, ['unc', 'rar', 'epi'][i % 3], {slot: 'amulet', kind: 'amulet'}); it.uid = 'i' + (g.nextItem++); g.stash.push(it); }
+    q.hud.open({k: 'ghero', name: ns[0], back: 'realm'}); q.hud.modal.pop = {k: 'slot', id: 'amulet'};`],
+  ['ghero-swap', `const ns = Object.keys(q.guild.heroes); q.hud.open({k: 'ghero', name: ns[0], back: 'realm'}); q.hud.modal.pop = {k: 'slot', id: 'amulet', sub: 'swap'};`],
+  ['stash-keep', `q.hud.open({k: 'stash', page: 0}); const it = q.guild.stash.find(z => z.slot === 'amulet') || q.guild.stash[0]; if (it){ q.hud.sel = it.uid; q.hud.keepMode = it.uid; }`],
+  ['care-svc', `const g = q.guild, T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'saltmere'; } q.hud.sel = null; q.hud.keepMode = null; q.hud.open({k: 'svc', place: 'saltmere', svc: 'apothecary', via: 'person'});`],
   ['duty', `q.hud.open({k: 'roster', duty: Object.keys(q.guild.heroes)[1]});`],
   ['catchup', `q.hud.open({k: 'realm'}); q.hud.catchUpTest = {left: 40000, total: 90000, log: [1, 2, 3]};`],
   ['realm-after', `q.hud.catchUpTest = null; q.hud.open({k: 'realm'});`],

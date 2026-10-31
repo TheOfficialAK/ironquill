@@ -1030,13 +1030,11 @@ function heroAct(run, h, foesNear){
     else tgt = list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];
   }
   h.target = tgt;
-  let kited = false;
-  if ((h.cls === 'ranger' || h.cls === 'mage') && !cage && foesNear.some(f => f.alive && f.kind !== 'cage' && !KF(f).proj && dist(f, h) < KITE.near)){ kited = true; if (backline(run, h, c, tgt, foesNear)) return true; }      // a melee foe at arm's length: step away first, then shoot (iq-m5-063)
   if (bombStep(run, h, foesNear)) return true;                  // a powder bomb into a tight pack
   if (h.skills && h.skills.length && skillStep(run, h, tgt, foesNear, allies)) return true;
   const dd = dist(h, tgt), sees = los(run.d, h.x, h.y, tgt.x, tgt.y);
   // the back line picks its own ground: in range, out of reach, near the tank, out of marked areas
-  const moved = c.role !== 'tank' && !cage && !kited ? backline(run, h, c, tgt, foesNear) : false;
+  const moved = c.role !== 'tank' && !cage ? backline(run, h, c, tgt, foesNear) : false;
   if (!moved && (dd > c.range - .1 || !sees)){ moveToward(run, h, tgt.x, tgt.y, c.speed, {near: c.range*.8}); return true; }
   if (dd > c.range - .1 || !sees) return true;
   h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1;
