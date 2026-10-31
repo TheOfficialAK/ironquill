@@ -20,7 +20,7 @@ for (const K of (process.env.KNOW ? [+process.env.KNOW] : [0, 1])) for (const gr
     const opts = MON ? realOpts(site, seed, s) : {level: site.level, grade: gr, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, lts, name: site.name, site: site.id};
     const party = names.map(([name, cls, acumen]) => ({name, cls, lv, acumen}));
     const know = K ? learned() : {};
-    const run = newRun(Object.assign({seed, know, party}, opts));
+    const run = newRun(Object.assign({seed, know, party, door: 'in'}, opts));      // always through the lair door: the fit wants every guardian fought (the door call reads these odds)
     const BF = opts.bosses && opts.bosses.final, bk = BF && BF.kind === opts.finalBoss ? BF.k : 1;
     let f0 = 0, tf = 0, g0 = 0, i0 = 0, x0 = 0;
     const S0 = strength(run.heroes, site.level);

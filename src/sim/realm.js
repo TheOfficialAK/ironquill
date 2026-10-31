@@ -51,11 +51,14 @@ export const numScale = L => powerAt(L) / 720 * 3.2;
 export const levelFactor = (hl, sl) => Math.max(.5, Math.min(1.4, Math.pow(1.035, hl - sl)));
 
 /* ---------------------------------------------------------------- grades */
+/* the guardians on a sprawling contract are a little lighter for the wear of puzzles and side passages (iq-m5-057): read by
+   sim/run.js SPRAWL_TUNE and the summary model (sim/away.js) */
+export const SPRAWL_BOSS = .88;
 export const GRADES = [null,
-  {n: 1, lv: [1, 10],   floors: 1, final: 'gravecaller', deathmark: false, best: 'rar', rank: 'F', map: 0, bossF: .78},
-  {n: 2, lv: [10, 20],  floors: 2, final: 'sentinel',    deathmark: false, best: 'epi', rank: 'E', map: 0, bossF: .85},
-  {n: 3, lv: [20, 30],  floors: 3, final: 'boss',        deathmark: true,  best: 'epi', rank: 'D', map: 1, bossF: .92},
-  {n: 4, lv: [30, 40],  floors: 3, final: 'boss',        deathmark: true,  best: 'leg', rank: 'C', map: 1, bossF: .95},
+  {n: 1, lv: [1, 10],   floors: 1, final: 'gravecaller', deathmark: false, best: 'rar', rank: 'F', map: 0, bossF: 1.2},
+  {n: 2, lv: [10, 20],  floors: 2, final: 'sentinel',    deathmark: false, best: 'epi', rank: 'E', map: 0, bossF: .78},
+  {n: 3, lv: [20, 30],  floors: 3, final: 'boss',        deathmark: true,  best: 'epi', rank: 'D', map: 1, bossF: .55},
+  {n: 4, lv: [30, 40],  floors: 3, final: 'boss',        deathmark: true,  best: 'leg', rank: 'C', map: 1, bossF: .74},
   {n: 5, lv: [40, 55],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'B', map: 2, bossF: .7},
   {n: 6, lv: [55, 70],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'A', map: 2, bossF: .68},
   {n: 7, lv: [70, 85],  floors: 5, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .68},

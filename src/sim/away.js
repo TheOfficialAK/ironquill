@@ -6,7 +6,7 @@
 import { qdSummary } from './questdungeons.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, gearScore, starterKit, SLOTS, canUse, score, slotFor } from './items.js';
-import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV } from './realm.js';
+import { powerAt, levelFactor, capRarity, GRADES, SPRAWL_BOSS, XPW, xpUnit, xpShare, xpNeed, MAX_LV } from './realm.js';
 import { PERKS, pickPerk, traitsOf } from './people.js';
 import { summaryMonsters } from './monsters.js';
 import { rollGem } from './forge.js';
@@ -16,9 +16,15 @@ export const MOVES = {gravecaller: ['bolt', 'adds', 'hands'], sentinel: ['sweep'
 const KIT = {gravecaller: 'gravecaller', sentinel: 'sentinel', boss: 'warden'};
 /* calibration (tools/awaycal.mjs): win odds against each boss are logistic in the party's strength and knowledge */
 export const CAL = {
-  pass: {'gravecaller:final': {a: .54, k: 1.92}, 'gravecaller:lt': {a: .29, k: .64}, 'sentinel:final': {a: 1.46, k: .77}, 'sentinel:lt': {a: -.09, k: 1.63},
-    'warden:final': {a: .49, k: 2.27}, 'warden:lt': {a: .2, k: 2}}, s: 3.52,
-  floorSpan: 5.6*60, goldFloor: 1400, itemsFloor: 4.6, killsFloor: 60, deathOnLoss: .33
+  /* refit in the balance pass (iq-m5-060) on 1,957 guardians of real contracts as the game builds them (built monsters,
+     the site's master, weather, puzzles; MON=1 tools/awayfit.mjs 10 1..8 -4,0,4, always through the lair door) */
+  pass: {'gravecaller:final': {a: 1.9, k: .78}, 'gravecaller:lt': {a: 4.48, k: 2.14}, 'sentinel:final': {a: 1.71, k: 2.61}, 'sentinel:lt': {a: 1.58, k: 1.49},
+    'warden:final': {a: 3.95, k: 1.02}, 'warden:lt': {a: 1.58, k: 1.49}}, s: 2.62,
+  floorSpan: 5.6*60, goldFloor: 1400, itemsFloor: 4.6, killsFloor: 60, deathOnLoss: .33,
+  /* by grade, against real contracts as the game builds them (iq-m5-060, MON=1 tools/awaycal.mjs): a floor's time, gold,
+     finds and XP weight (kills and rooms) as multiples of the above */
+  grade: [null, {t: .73, gold: 1, items: 1, xw: 1}, {t: .86, gold: 1, items: 1, xw: 1}, {t: .9, gold: 1, items: 1, xw: 1}, {t: .9, gold: 1, items: 1, xw: 1},
+    {t: .92, gold: 1, items: 1, xw: 1}, {t: .91, gold: 1, items: 1, xw: 1}, {t: .96, gold: 1, items: 1, xw: 1}, {t: .93, gold: 1, items: 1, xw: 1}]
 };
 const sig = x => 1 / (1 + Math.exp(-x));
 /* a survey in the summary model (round 6, 31 Oct: surveys count while away), as a real run feels it: the first two traps of
@@ -29,6 +35,8 @@ export const SURVEY_AWAY = {time: .97, fight: 1.03, bruise: .2, door: 1.08};
    a floor takes about 3% longer (puzzles worked, side wings walked, the long way round), and now and then a stash holds a
    lead (the relic odds, sim/relics.js); its own random stream, so nothing else the model draws moves */
 export const PZ_AWAY = {time: 1.03, lead: .1, solved: .8};
+/* the guardians on a sprawling contract are a little lighter (SPRAWL_BOSS, sim/realm.js), and a site's own master sets the
+   strength of every guardian in its halls (run.bossF): the summary model reads both on every floor (iq-m5-060) */
 
 /* how strong this party is for this dungeon: 0 is an at-level party in plain gear; each 0.1 is about 10% stronger */
 export function strength(party, level){
@@ -62,7 +70,7 @@ export const fallbackChance = (temperament, n, o) => { o = o || {};
   return Math.max(.1, Math.min(.85, p)); };
 /* play a contract out by the summary model. gs is startOf() for the party; opts are the contract's (contractOpts) */
 export function resolveContract(gs, opts, seed, know){
-  const r = rng(hashSeed(seed, 'away')), G = GRADES[opts.grade], L = opts.level;
+  const r = rng(hashSeed(seed, 'away')), G = GRADES[opts.grade], L = opts.level, CG = CAL.grade[opts.grade] || CAL.grade[8];
   const party = gs.party.map(p => { const gh = gs.heroes[p.name] || {}, kit = starterKit(rng(hashSeed(seed, p.name)), p.cls, Math.min(p.lv, L));
     const gear = Object.assign({}, kit, JSON.parse(JSON.stringify(gh.gear || {}))); for (const sl of SLOTS) if (!gear[sl]) gear[sl] = kit[sl];
     return {name: p.name, cls: p.cls, lv: p.lv, xp: p.xp || 0, perks: (p.perks || []).slice(), acumen: p.acumen || .65, traits: p.traits, gear, downed: false, dead: false, mood: gh.mood || 0}; });
@@ -76,19 +84,19 @@ export function resolveContract(gs, opts, seed, know){
     const last = floor === opts.floors - 1, kind = last ? opts.finalBoss : (opts.lts || [])[floor] || (floor ? 'sentinel' : 'gravecaller'), kit = KIT[kind] || kind;
     // the floor itself: kills, rooms, loot, gold, and a little wear
     const kills = Math.round(CAL.killsFloor*(.8 + r()*.4)*(1 + .15*floor)); slain += kills; stats.elites += Math.round(kills*.08);
-    earn(kills*XPW.kill + kills*.08*(XPW.elite - XPW.kill) + 10*XPW.room); stats.rooms += 10;
-    gold += Math.round(CAL.goldFloor*(1 + .3*floor)*gs2*(.8 + r()*.4));
-    const n = Math.max(0, Math.round(CAL.itemsFloor*(.7 + r()*.6)));
+    earn((kills*XPW.kill + kills*.08*(XPW.elite - XPW.kill) + 10*XPW.room)*CG.xw); stats.rooms += 10;
+    gold += Math.round(CAL.goldFloor*CG.gold*(1 + .3*floor)*gs2*(.8 + r()*.4));
+    const n = Math.max(0, Math.round(CAL.itemsFloor*CG.items*(.7 + r()*.6)));
     for (let i = 0; i < n; i++){ const roll = r(), rar = capRarity(opts.grade, roll < .01 ? 'leg' : roll < .07 ? 'epi' : roll < .3 ? 'rar' : roll < .7 ? 'unc' : 'com'); const it = makeItem(r, L, floor, rar); upgrade(party, it, items); }
     if (r() < .35){ stats.caches++; earn(XPW.cache); }
     // the guardian of the floor: a lieutenant, or the final boss
     met.push(kit);
-    const BF = last && opts.bosses && opts.bosses.final && opts.bosses.final.kind === kind ? opts.bosses.final : null;      // the site's own master (sim/monsters.js), at its measured strength
-    const pWin = Math.min(.99, bossOdds(party, L, know, kit, floor, opts.grade, last, BF ? BF.k : 1)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1));      // a boss that saw them off before is ready for them
+    const BF = opts.bosses && opts.bosses.final && opts.bosses.final.kind === opts.finalBoss ? opts.bosses.final : null;      // the site's own master (sim/monsters.js), at its measured strength: it sets every guardian's in its halls, as in a real run
+    const pWin = Math.min(.99, bossOdds(party, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1))*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1));      // a boss that saw them off before is ready for them
     // the lair door of a Deathmark battle: the Steward weighs the odds against the Charter's bar (round 3, 28 Oct)
     if (last && opts.deathmark){ const call = doorCall(Math.min(.99, pWin*(sv ? SURVEY_AWAY.door : 1)), opts.temperament, rng(hashSeed(seed, 'door')));      // (as sim/run.js: a surveyed lair is read surer)
       if (call.back){ doorBack = true; learn(party, know, kit, .5); t += CAL.floorSpan*.2; break; } }
-    t += CAL.floorSpan*(1 + .1*floor)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1)*(opts.where ? PZ_AWAY.time : 1);      // (marked traps cost less time; a contract's puzzles more)
+    t += CAL.floorSpan*CG.t*(1 + .1*floor)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1)*(opts.where ? PZ_AWAY.time : 1);      // (marked traps cost less time; a contract's puzzles more)
     if (opts.where){ const n = opts.grade <= 1 ? 1 : 2; stats.puzzles = (stats.puzzles || 0) + n; stats.solved = (stats.solved || 0) + Math.round(n*PZ_AWAY.solved*10)/10; }
     learn(party, know, kit);
     if (r() < pWin){

@@ -10,7 +10,7 @@ import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats
 import { EQUIP, CLS, LETTER } from './banter.js';
 import { hasTrait, restingMood, moodEvent, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine } from './talk.js';
-import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale } from './realm.js';
+import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
 import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP } from './monsters.js';
@@ -25,7 +25,7 @@ export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', e
 
 export const DT = 0.05;
 /* the floors' guardians on a sprawling contract (iq-m5-057): the wear of puzzles failed and side wings taken comes off them */
-export const SPRAWL_TUNE = {boss: .88};
+export const SPRAWL_TUNE = {get boss(){ return SPRAWL_BOSS; }};      // (the number lives in sim/realm.js so the summary model reads the same)
 
 const CLASSES = {
   knight: {sprite: 'knight', hp: 560, dmg: [34, 48], range: 1.15, rate: 1.0, speed: 1.9, armour: .30, role: 'tank'},

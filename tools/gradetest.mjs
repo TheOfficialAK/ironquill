@@ -10,7 +10,9 @@ import { directorRoster, championSpec, fixMonsters, siteBosses } from '../src/si
 import { SITES, GRADES } from '../src/sim/realm.js';
 import { visitWeather } from '../src/sim/trip.js';
 import { placeWhere } from '../src/sim/puzzles.js';
+// BOSSF=3:.86,4:.9 tries other boss strengths by grade (GRADES[].bossF) without editing realm.js (iq-m5-060)
 const n = +(process.argv[2] || 12), grades = (process.argv[3] || '1,2,3,4,5,6,7,8').split(',').map(Number), gap = +(process.argv[4] || 0);
+for (const kv of (process.env.BOSSF || '').split(',').filter(Boolean)){ const [a, b] = kv.split(':'); GRADES[+a].bossF = +b; }
 for (const gr of grades){
   const pool = SITES.filter(s => s.grade === gr && !s.dyn), G = GRADES[gr], one = pool[+(process.env.SITE || 1)] || pool[0];
   let won = 0, t = 0, w = 0, lv = 0, dead = 0, gold = 0, items = 0;
