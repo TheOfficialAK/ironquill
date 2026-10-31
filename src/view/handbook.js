@@ -257,7 +257,7 @@ export const HANDBOOK = [
   P('rivals', 'Rival guilds',
     'The realm\'s other guilds, ranked by renown: builders, traders, glory hounds and raiders, with heroes of their own.',
     'Accept or decline a request before its time runs out, or the Charter answers for you.',
-    'They race the guild to sites, clear entrances, pin notes on the wall, hold relics, and some scout and raid halls.',
+    'They race the guild to sites, clear entrances, hold relics, and some scout and raid halls. On the wall each writes in its own voice about what really happens (their clears and losses, the weather, the Cult, new dungeons, your rank and tales, feasts, the Games, the auction), and they answer each other: threads, congratulations, mockery, and jabs between guilds with bad blood.',
     'Stand first among them by renown for a week running: one of the end game\'s marks.',
     'Tap the rank on the Guild screen for the guilds of the realm; the Guild Board\'s WALL; a request on the realm card.'),
   P('travel', 'Travel and the realm map',

@@ -4,6 +4,7 @@
    level below; and the hall's staff at work (the smith at the anvil, the cook at the hearth, the priest at the altar,
    the scribe, the healer, the quartermaster, the gate wardens, the gardener). Daylight follows the hall clock.
    Cosmetic only: it reads the guild and never changes it, so it can use Math.random freely. */
+import { heroChat } from '../sim/chitchat.js';
 import { shelf } from '../sim/curios.js';
 import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
@@ -521,7 +522,8 @@ export class HallMap {
         if (w.staff) text = speak(w.staff, pick(w.staff.say));
         else { const h = g.heroes[w.name]; if (!h) return; const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
-          text = pick(LINES[act][v] || LINES[act].stoic); const mw = moodWord(h.mood || 0); if (mw === 'Shaken' || mw === 'Uneasy') text = pick(SHAKEN); else if (mw === 'Inspired' && Math.random() < .4) text = pick(INSPIRED);
+          text = pick(LINES[act][v] || LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name]).map(q => q.name)}) || text;      // (sim/chitchat.js, iq-m5-064)
+          const mw = moodWord(h.mood || 0); if (mw === 'Shaken' || mw === 'Uneasy') text = pick(SHAKEN); else if (mw === 'Inspired' && Math.random() < .4) text = pick(INSPIRED);
           if (w.job && w.job.below && Math.random() < .5) text = pick(BELOW);
           text = speak(who, text); }
         this.bubbles.push({id: w.id, text, t: 0}); } }

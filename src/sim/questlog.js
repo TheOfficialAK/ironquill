@@ -96,7 +96,7 @@ export function questLog(g){
     const state = q.state === 'open' ? (inHand(g, t) ? 'inhand' : 'accepted') : q.state;
     const rw = rewardWords(kd.reward, place, giver && giver.name), qw = s && s.qd && q.state === 'open' ? qdJournal(g, key) : '';
     out.push({key, src: 'life', kind: q.kind === 'favour' ? 'A FRIEND\'S FAVOUR' : q.kind === 'thanks' ? 'A TOWN\'S THANKS' : 'A TOWN QUEST', tip: 'townQuest', main: false, title: q.name, state, tracked: Q.track === key,
-      need: live ? (stepText(s) + (qw ? ' ' + qw : '')) : q.state === 'done' ? 'Done.' : q.why ? `It lapsed: ${q.why}.` : q.state === 'dropped' ? 'You set it aside.' : 'It lapsed: too long without word.',
+      need: live ? (stepText(s) + (qw ? ' ' + qw : '')) : q.state === 'done' ? `Seen through${giver ? ` for ${giver.name}, ${giver.role} in ${place}` : ''}.` : q.why ? `It lapsed: ${q.why}.` : q.state === 'dropped' ? 'You set it aside.' : 'It lapsed: too long without word.',
       where: t && (t.place || t.site) ? placeName(t.place || t.site) : place, why: `${giver ? `${giver.name}, ${giver.role} in ${place}, asks it.` : `Asked in ${place}.`}${rw.length ? ` Done, it brings ${listOf(rw)}.` : ''}`,
       target: t, by: q.by === 'you' ? 'you' : 'the Steward', canDrop: q.kind !== 'thanks', story: q.text || null, since: q.start, end: q.end}); }
   for (const d of J.done) out.push({key: 'arc:' + d.id, src: 'arc', kind: KIND_WORD[d.kind], tip: 'journal', main: d.kind === 'main', title: d.title, state: 'done', tracked: false, need: d.end, where: null, why: KIND_WHY[d.kind], target: null, day: d.day});

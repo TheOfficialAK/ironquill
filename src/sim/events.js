@@ -299,6 +299,8 @@ function weightOf(e, c){
   if (e.danger && c.at === 'road') w *= c.safeK == null ? 1 : c.safeK;      // the guild's waystation on the way, and the Ashcombe road wardens (Treasury II)
   if (e.id === 'ambush' && c.wx === 'storm' && !c.forecast) w *= 1.5;      // (the observatory sees the storm coming)
   if (e.wx && c.forecast && c.at === 'road') w *= .7;
+  if (e.wx && e.wx.includes(c.wx) && c.wx !== 'clear') w *= 3;      // the weather's own events come with it (iq-m5-064: mud, fog and the ford in spate never happened)
+  if (e.at === 'street' && !(c.D.count || {})[e.id]) w *= 1.6;      // a street event the guild has never met leans in (iq-m5-064: the advisor found many never happen)
   return w;
 }
 function choose(c, r){ const ok = EVENTS.filter(e => can(e, c)); if (!ok.length) return null; return r.weighted(ok.map(e => [e, weightOf(e, c)])); }
@@ -425,7 +427,7 @@ export function fireRoad(g, T, e){
 export function streetEvent(g, L, place, H, party, K){
   if (!party.length) return; const r = rng(hashSeed('encounter', g.realm.seed, H, place)), P = placeById(place); if (!P) return;
   const c = ctxOf(g, 'street', {P, place, party, region: P.region}), T = c.D.tension; c.night = K.night(H % 24);
-  if (r() >= clamp(.045*phase(g)*(1 + T.street*.15), .02, .09)){ T.street = Math.min(4, T.street + .05); return; }
+  if (r() >= clamp(.06*phase(g)*(1 + T.street*.15), .03, .11)){ T.street = Math.min(4, T.street + .05); return; }      // (a little livelier: .045 before, iq-m5-064)
   T.street = 0; c.hero = pick(r, party); const e = choose(c, r); if (!e) return; mark(c, e);
   const rv = RIV(g); c.rival = rv.length ? pick(r, rv) : null;
   const res = resolve(c, e, r), U = Math.max(2, Math.round(25*K.priceScale(g))), dk = pick(r, P.districts), folk = pick(r, K.FOLK[P.kind] || K.FOLK.town), v = varsFor(g, c, res, r, {d: K.districtName(dk), folk, place: P.name});

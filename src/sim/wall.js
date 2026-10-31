@@ -103,11 +103,12 @@ function compose(g, q, key, vars, r){
   const set = key === 'wx' ? (CORE.wx[vars.wxk] || CORE.wx.clear) : CORE[key]; if (!set || !set.length) return null;
   const S = STYLE[q.style] || STYLE.raider, st = stampOf(q), V = Object.assign({us: us(g), pet: st.pet}, vars), R = g.realm, log = R.wallLog || (R.wallLog = []);
   for (let k = 0; k < 8; k++){
-    let core = r.pick(set).replace(/\{(\w+)\}/g, (m, w) => V[w] != null ? String(V[w]) : m); if (/\{\w+\}/.test(core)) continue;
+    let core = r.pick(set).replace(/\{(\w+)\}/g, (m, w) => V[w] != null ? String(V[w]) : m).replace(/\b([Aa]) ([aeiou])/g, '$1n $2'); if (/\{\w+\}/.test(core)) continue;
+    const q0 = /[?!]$/.test(core);      // (a question keeps its mark last)
     const parts = []; const reply = !!vars.reply;
     if (!reply && r() < .38) parts.push(r.pick(S.open));
-    if (r() < .16) core = `${core}, ${st.tic}`;
-    if (!reply && r() < .12) core = `${core}, ${st.pet}`;
+    if (r() < .16 && !q0) core = `${core}, ${st.tic}`;
+    if (!reply && r() < .12 && !q0) core = `${core}, ${st.pet}`;
     parts.push(core);
     let close = null; if (r() < (reply ? .12 : .3)) close = r.pick(S.close); else if (r() < .14) close = st.sign;
     let t;

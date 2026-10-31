@@ -1204,11 +1204,12 @@ export class Hud {
     panel(g, x, y, w, h, 'GUILD BOARD'); closeBtn(); let ly = y + 10; const m = this.modal, tab = m.tab || 'board', tw = Math.floor((w - 58) / 3);
     this.tabs(g, x + 10, ly, w - 54, [['board', 'NOTICES', 'notices'], ['wall', 'WALL', 'wall'], ['beasts', 'BESTIARY', 'bestiary'], ['houses', 'HOUSES', 'houses']], tab, k => { m.tab = k; });
     ly += 24;
-    if (tab === 'wall'){ const W2 = (R.wall || []).slice().reverse(), blocks = [];
-      if (!W2.length) blocks.push(this.tb(g, 'Nobody has posted yet.', x + 10, w - 20, FAINT));
-      for (const p of W2){ const lines = wrap(p.text, w - 30), wl = wrap(p.who.toLowerCase(), w - 34 - textWidth(onDay(p.day, G)));
-        blocks.push({h: wl.length*10 + lines.length*10 + 3, draw: by => { g.fillStyle = p.col; g.fillRect(x + 10, by + 1, 3, 5); wl.forEach((l, i) => T(g, l, x + 17, by + i*10, DIM)); T(g, onDay(p.day, G), x + w - 10, by, FAINT, 'right');
-          lines.forEach((l, i) => T(g, l, x + 17, by + wl.length*10 + i*10, CREAM)); }}); }
+    if (tab === 'wall'){ const all = R.wall || [], ids = new Set(all.map(p => p.id)), top = all.filter(p => !p.re || !ids.has(p.re)).reverse(), blocks = [];
+      if (!all.length) blocks.push(this.tb(g, 'Nobody has posted yet.', x + 10, w - 20, FAINT));
+      // threads (iq-m5-064): a post, then the answers to it, indented under it
+      for (const p0 of top) for (const p of [p0, ...all.filter(q => q.re === p0.id)]){ const ind = p === p0 ? 0 : 12, lines = wrap(p.text, w - 30 - ind), wl = wrap(p.who.toLowerCase(), w - 34 - ind - textWidth(onDay(p.day, G)));
+        blocks.push({h: wl.length*10 + lines.length*10 + 3, draw: by => { if (ind){ g.fillStyle = '#3a3448'; g.fillRect(x + 12, by - 2, 1, wl.length*10 + lines.length*10 + 2); } g.fillStyle = p.col; g.fillRect(x + 10 + ind, by + 1, 3, 5); wl.forEach((l, i) => T(g, l, x + 17 + ind, by + i*10, DIM)); if (!ind) T(g, onDay(p.day, G), x + w - 10, by, FAINT, 'right');
+          lines.forEach((l, i) => T(g, l, x + 17 + ind, by + wl.length*10 + i*10, ind ? DIM : CREAM)); }}); }
       this.pagedBlocks(g, 'wall', blocks, x, ly, w, y + h - 8);
       this.hits.push({x, y, w, h, fn: () => {}}); return; }
     if (tab === 'beasts'){ this.bestiary(g, x, y, w, h, ly, para); return; }

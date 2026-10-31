@@ -55,7 +55,7 @@ export function questCard(h, g, x, y, w, ht, closeBtn){
   panel(g, x, y, w, ht, 'A QUEST'); closeBtn();
   if (!e){ B.push(h.tb(g, 'That quest is no longer in the log.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'quest', B, x, y + 12, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
   const live = ['inhand', 'accepted', 'offered'].includes(e.state), t = e.target || {}, sect = (s, tip) => B.push({h: 12, draw: by => h.tipT(g, s, x + 10, by + 2, FAINT, 'left', tip)});
-  B.push({h: 12, draw: by => { h.tipT(g, e.kind, x + 10, by, e.main ? GOLD : FAINT, 'left', e.tip); h.tipT(g, e.tracked ? 'TRACKED' : stateWord(e.state), x + w - 10, by, e.tracked ? GOLD : STATE_COL[e.state] || DIM, 'right', e.tracked ? 'trackQuest' : 'questState:' + e.state); }});
+  B.push({h: 12, draw: by => { h.tipT(g, e.kind, x + 10, by, e.main ? GOLD : FAINT, 'left', e.tip); h.tipT(g, e.tracked ? 'TRACKED' : stateWord(e.state), x + w - 30, by, e.tracked ? GOLD : STATE_COL[e.state] || DIM, 'right', e.tracked ? 'trackQuest' : 'questState:' + e.state); }});
   B.push(h.tb(g, e.title, x + 10, w - 20, GOLD, 4));
   sect(live ? 'WHAT IT NEEDS NOW' : e.state === 'done' ? 'HOW IT ENDED' : 'WHAT BECAME OF IT'); B.push(h.tb(g, e.need || '', x + 10, w - 20, CREAM, 4));
   if (e.where){ sect('WHERE'); B.push(h.tb(g, e.where, x + 10, w - 20, CREAM, 4)); }

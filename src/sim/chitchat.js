@@ -1,0 +1,63 @@
+/* Hero chit-chat in town, at the hall and at camp (iq-m5-064, the user's point 14: "more hero chit-chat"). What the
+   Company says between things, about what is around them: the place they are in (its kind, its own things), why the
+   Company came, the quest it has taken up, the weather and the hour, and each other (by name: the hero the line is about
+   is always one of the Company who is there). Each line is then put in the speaker's own voice (sim/voices.js speak), so
+   the same words come out differently from each of them. Cosmetic only: lines are chosen with the caller's own random
+   (the views' Math.random), and nothing here touches the guild.
+   heroChat(g, name, where, o, rnd): where 'town' | 'hall' | 'camp'; o: {place, mates: [names], night, wet}. Returns a
+   line or null (the caller then uses its old lines). */
+import { placeById } from './world.js';
+import { weatherAt } from './realm.js';
+import { questLog } from './questlog.js';
+
+const PLACE_KIND = {
+  capital: ['I have never seen so many people in one street.', 'The palace looks taller every time.', 'Everything in {place} costs twice what it should.', 'You could get lost in {place} for a week.', 'The cathedral bells again. Every hour, on the hour.', 'Half the realm\'s gold walks these streets.'],
+  port: ['Smell that? Salt and tar.', 'One day I will take ship from here and not come back. Maybe.', 'The gulls in {place} would steal the boots off your feet.', 'Every sailor here has a story, and every story is a lie.', 'I like a town that ends in the sea.', 'Those ships go places we have only heard of.'],
+  mining: ['Soot on everything. Even the bread.', 'You can hear the hammers from the gate.', 'The miners here could out-drink an army.', '{place} never sleeps. The forges see to that.', 'Mind the carts. They do not stop for anyone.'],
+  hold: ['Cold enough to crack teeth.', 'The folk of {place} do not waste words.', 'Mead and smoke and old songs. I like it here.', 'Wrap up. The wind in {place} has teeth.'],
+  stilt: ['Everything in {place} is damp. Everything.', 'Mind the boardwalk, it bites.', 'Eels again for supper, then.', 'The fen goes on forever from up here.'],
+  town: ['A good honest town, {place}.', 'The inn in {place} does a decent stew.', 'Quiet streets. I could get used to it.', 'Market day, by the look of it.', 'Folk here have long memories.'],
+  village: ['Peaceful. Too peaceful.', 'Everyone here knows everyone. And now they know us.', 'Smell the hay. That is a proper smell.', 'Not much to {place}, but what there is, is kind.'],
+  fair: ['I lost a silver at the ring toss already.', 'Fried bread! Somebody hold my shield.', 'Every fair is the same fair, and I love it.'],
+  camp: ['A camp is a camp. Mud and canvas.', 'Keep your hand on your purse in a war camp.']};
+const PURPOSE_SAY = {
+  restock: ['Draughts first, then the ale.', 'Who has the list for the market?', 'We need bandages more than we need cake.', 'Supplies, then we sleep. Then we go.'],
+  mend: ['Let the healers see to it before it festers.', 'Sit still and let them stitch it.', 'We are not leaving until everyone can walk.'],
+  rest: ['A real bed tonight. I may weep.', 'Nobody say the word dungeon for a whole day.', 'Rest first. The world will keep.'],
+  feast: ['Feast day! Somebody find me a seat by the fire.', 'Eat now, fight later.', 'I came for the feast and I am not ashamed.'],
+  games: ['The Games! I hope our banners are up.', 'Who is entering what? I want a wager.'],
+  recruit: ['Keep an eye out for anyone handy with a blade.', 'We could use another pair of hands.', 'Ask at the tavern. The good ones drink early.'],
+  sell: ['The pack is heavy. Time to lighten it.', 'Somebody here will pay for this junk.', 'Sell it before we have to carry it again.'],
+  rebuild: ['Roll up your sleeves. This town needs us.', 'Bricks, again. At least nobody bites.']};
+const QUEST_SAY = ['We came for "{quest}". Let us not forget it.', '"{quest}" will not finish itself.', 'Somebody is counting on us for "{quest}".', 'After "{quest}", I want a long sleep.', 'What do you make of "{quest}"?', 'I keep thinking about "{quest}".'];
+const WX_SAY = {rain: ['Rain again. My boots will never be dry.', 'At least the rain keeps the dust down.', 'Get under the eaves.', 'Wet to the skin, and smiling. Look at me.'],
+  storm: ['Listen to that thunder.', 'Nobody sane is out in this.', 'The roof is holding. Just.'],
+  fog: ['Cannot see the end of the street.', 'Fog like this hides things. Stay close.', 'Damp to the bone in this fog.'],
+  clear: ['Fine day for it.', 'Sun on my face. I had forgotten.', 'Clear skies. Good walking weather tomorrow.'],
+  night: ['Late. We should turn in.', 'The stars are out. Make a wish.', 'Lamps lit already? Where does the day go?']};
+const MATE_SAY = ['{mate} snores like a bear in a barrel.', 'Has anyone seen {mate}?', '{mate}, it is your round.', '{mate} has got sharper since the last dungeon.', 'I would follow {mate} into any crypt. Do not tell them.',
+  '{mate} owes me a silver. Again.', 'Where would we be without {mate}?', '{mate} keeps humming the same song.', 'Watch {mate}. They are up to something.', 'Did {mate} eat my pie?', '{mate} fought well last time.', 'I worry about {mate}. They push too hard.',
+  '{mate} says the next one is easy. {mate} always says that.', 'Somebody get {mate} a proper hat.'];
+const HALL_SAY = ['The hall looks better every week.', 'Remember when this was a ruin with a tent in it?', 'The Steward has his ledger out again.', 'Home. Proper home.', 'Who left the forge door open?', 'The training yard needs new straw dummies.',
+  'I could sleep for a week in those bunks.', 'The cook tried something new. I am not sure about it.', 'Somebody is always hammering.'];
+const CAMP_SAY = ['Who has first watch?', 'Pass the bread, and the salt.', 'Another night under canvas.', 'The fire is the best part of any camp.', 'My boots are still wet.', 'One more contract from here, then home.', 'The smith did good work today.', 'Quiet out tonight. I do not trust it.'];
+
+const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
+/* the count of lines it can say (for the notes and the policing) */
+export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length;
+export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY};
+
+export function heroChat(g, name, where, o, rnd){
+  const r = rnd || Math.random, pick = a => a[Math.floor(r()*a.length)], P = o && o.place ? placeById(o.place) : null, mates = ((o && o.mates) || []).filter(n => n !== name && g.heroes[n]);
+  const pool = [];
+  const add = (lines, w, v) => { if (lines && lines.length) pool.push([lines, w, v || {}]); };
+  if (mates.length) add(MATE_SAY, 2, {mate: pick(mates)});
+  const W = weatherAt(g), wx = o && o.night ? 'night' : W.k === 'cloud' ? null : W.k; if (wx) add(WX_SAY[wx], wx === 'clear' ? .8 : 1.6);
+  const q = questLog(g).find(e => e.state === 'inhand' || e.tracked) || questLog(g).find(e => e.state === 'accepted'); if (q) add(QUEST_SAY, where === 'town' ? 1.2 : .8, {quest: q.title});
+  if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
+  if (where === 'hall') add(HALL_SAY, 2);
+  if (where === 'camp') add(CAMP_SAY, 2);
+  if (!pool.length) return null;
+  let t = r()*pool.reduce((a, p) => a + p[1], 0); for (const [lines, w, v] of pool){ t -= w; if (t <= 0) return fill(pick(lines), v); }
+  const [lines, , v] = pool[pool.length - 1]; return fill(pick(lines), v);
+}

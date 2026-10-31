@@ -290,6 +290,7 @@ export function tripStep(g){
     const base = isCamp(place) ? campArrive(g, T) : chapterOpen(g, place) ? chapterArrive(g, T) : null;      // a forward camp, or the guild's chapter house in a city (sim/chapter.js): rest and mending as at the hall
     // a journey to the healers stays only for the rest and the mending (the user, 31 Oct: the Company went to Greywater's
     // temple and then lived there for hours on end); else in a city, town or village it stays a while and lives there (sim/life.js)
+    if (nextStop(g) && nextStop(g).place === place && !T.turned) g.realm.next = null;      // the pick reached (it was on its way there anyway): done (iq-m5-064)
     const turned = T.turned && nextStop(g) && nextStop(g).place !== place;      // turned back for the player's pick: straight on from here
     const stay = T.mend || turned ? 0 : base && base.stay != null ? base.stay : stayHours(place), rest = turned ? 0 : REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest'));
     Object.assign(T, {phase: 'home', place, arrived: g.clock, restUntil: g.clock + rest*HOUR, readyAt: g.clock + (rest + stay)*HOUR, why: base ? base.why : T.mend ? `rests at ${placeName(place)} while the wounded are tended` : stay ? `stays in ${placeName(place)}${(w => w ? ' ' + w : '')(purposeWords(g, T.purpose))}` : `rests at ${placeName(place)}`});

@@ -429,6 +429,8 @@ Object.assign(SCENES, {
   frost: {map: 'pass', beats: {any: [B('walk', 'mid'), B('say', 'other', 'My fingers... I cannot feel them.'), B('act', 'all', 'sit', 3), B('fx', 'candle', 'mid'), B('act', 'cleric', 'bandage', 2), B('say', 'lead', 'Up. Keep moving or we freeze.')]}},
   shadow: {map: 'road', beats: {any: [B('walk', 'mid'), B('act', 'all', 'kneel', 2), B('say', 'other', 'What... was that?'), B('wait', 2), B('say', 'lead', 'Nobody speaks of it. Walk on.')]}},
   pass: {map: 'pass', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'The view from up here...'), B('act', 'all', 'sit', 3), B('act', 'other', 'cheer', 1.5), B('walk', 'end')]}}});
+// (their last beats are their closing: how the squall passes, the horse shod, the long way round taken)
+for (const id of ['bridge', 'ashsquall', 'shoe', 'herbs', 'fog', 'frost', 'shadow', 'pass']){ const S = SCENES[id]; S.close = {}; for (const [k, bs] of Object.entries(S.beats)){ S.close[k] = bs.slice(-2); S.beats[k] = bs.slice(0, -2); } }
 Object.assign(SCENE_TITLE_MORE, {bridge: 'A BRIDGE WASHED OUT', ashsquall: 'AN ASH SQUALL', shoe: 'A THROWN SHOE', herbs: 'BLOODWORT BY THE ROAD', fog: 'FOG ON THE ROAD', frost: 'A KILLING FROST', shadow: 'A SHADOW OVER THE VALLEY', pass: 'THE TOP OF THE PASS'});
 /* the closing card's meaning line: what a scene's end means for the Company, by how it went (view/hud.js) */
 export const SCENE_MEANS = {good: 'A good turn on the road: the Company walks on in better heart.', bad: 'A setback, nothing worse: the Company presses on.', none: 'A moment on the road, and the Company walks on.',
