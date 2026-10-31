@@ -8,6 +8,7 @@
      its standing; the same ambush button.
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
 import { nine } from '../gfx/draw.js';
+import { onDay } from '../sim/calendar.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { avgLv, standWord, STYLE_WORD, STAND_WORD_LINE, rivalNow, ambushWhyNot, ambushFor, layAmbush, callOffAmbush, AMBUSH } from '../sim/rivals.js';
 import { squadLine } from '../sim/squads.js';
@@ -41,7 +42,7 @@ export const AMBUSH_WHAT = `The Company lies in wait for the next party of their
 function ambushBlocks(h, g, x, w, q, B){
   const G = h.guild, A = ambushFor(G), mine = A && A.id === q.id, why = mine ? null : ambushWhyNot(G, q);
   B.push({h: 12, draw: by => h.tipT(g, 'STRIKE AT THEM', x + 10, by + 2, FAINT, 'left', 'ambush')});
-  B.push(h.tb(g, mine ? `An ambush is laid: the Company falls on the next party of ${q.name} it meets on the road, until day ${A.until}.` : AMBUSH_WHAT, x + 10, w - 20, mine ? GOLD : DIM, 4, 'ambush'));
+  B.push(h.tb(g, mine ? `An ambush is laid: the Company falls on the next party of ${q.name} it meets on the road, until ${onDay(A.until, G)}.` : AMBUSH_WHAT, x + 10, w - 20, mine ? GOLD : DIM, 4, 'ambush'));
   if (A && !mine) B.push(h.tb(g, `An ambush is already laid for ${A.name}; laying this one calls that off.`, x + 10, w - 20, FAINT, 4));
   if (why && !mine){ B.push(h.tb(g, why, x + 10, w - 20, FAINT, 4)); return; }
   B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, mine ? 'CALL OFF THE AMBUSH' : 'LAY AN AMBUSH', null, mine ? DIM : null);
@@ -106,11 +107,11 @@ export function rivalSheet(h, g, x, y, w, ht, closeBtn){
   const hist = (q.hist || []).slice().reverse();
   B.push({h: 12, draw: by => h.tipT(g, 'BETWEEN THE GUILDS', x + 10, by + 2, FAINT, 'left', 'rivalry')});
   if (!hist.length) B.push(h.tb(g, 'Nothing yet. Meetings on the road, in a dungeon or a town, requests, raids and ambushes are remembered here, and move how they feel about the guild.', x + 10, w - 20, FAINT, 4));
-  for (const e of hist.slice(0, 6)) B.push(h.tb(g, `Day ${e.day}: ${e.text}${e.d ? ` (${e.d > 0 ? 'warmer' : 'colder'})` : ''}`, x + 10, w - 20, e.d < 0 ? RED : e.d > 0 ? GREEN : DIM, 2));
+  for (const e of hist.slice(0, 6)) B.push(h.tb(g, `${onDay(e.day, G)}: ${e.text}${e.d ? ` (${e.d > 0 ? 'warmer' : 'colder'})` : ''}`, x + 10, w - 20, e.d < 0 ? RED : e.d > 0 ? GREEN : DIM, 2));
   const deeds = (q.deeds || []).slice().reverse();
   B.push({h: 12, draw: by => T(g, 'THEIR DEEDS', x + 10, by + 4, FAINT)});
   if (!deeds.length) B.push(h.tb(g, 'Nothing the realm has heard of yet.', x + 10, w - 20, FAINT, 4));
-  for (const d of deeds.slice(0, 6)) B.push(h.tb(g, `Day ${d.day}: ${d.text}`, x + 10, w - 20, DIM, 2));
+  for (const d of deeds.slice(0, 6)) B.push(h.tb(g, `${onDay(d.day, G)}: ${d.text}`, x + 10, w - 20, DIM, 2));
   if (q.alive) ambushBlocks(h, g, x, w, q, B);
   h.pagedBlocks(g, 'rival', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});

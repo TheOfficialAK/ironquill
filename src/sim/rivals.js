@@ -6,6 +6,7 @@
 import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, RANKS, rankIndex, xpNeed, perLevel, powerAt, levelFactor, renownFor, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
 import { earn, spend } from './ledger.js';
+import { dateWord } from './calendar.js';
 
 const A = ['Black', 'Sable', 'Iron', 'Crimson', 'Grey', 'Silver', 'Ash', 'Oak', 'Storm', 'Raven', 'Gilded', 'Hollow', 'Ember', 'Frost', 'Bone', 'Thorn', 'Wild', 'Pale', 'Red', 'Golden', 'Night', 'Salt', 'Copper', 'Willow'];
 const B = ['horn', ' Lantern', ' Wolves', ' Oath', ' Company', 'shield', ' Banner', ' Blades', 'hand', ' Crows', ' Lions', ' Spears', ' Watch', ' Pact', ' Hounds', ' Keys', ' Torches', ' Wardens', ' Knives', 'mere', 'wood', ' Stag', ' Rose', ' Anvil'];
@@ -98,7 +99,7 @@ function rivalsDay(g, r){
     // collapse: too few heroes for too long, or deep in debt
     q.weak = q.heroes.length < 3 ? (q.weak || 0) + 1 : 0;
     const stale = day - (q.lastWin ?? q.founded ?? 0) > 12 && r() < .12;          // a guild that keeps failing loses heart
-    if (q.weak >= 3 || q.gold < -wage*6 || stale){ q.alive = false; R.rivals.gone++; rivalDeed(g, q, `Disbanded on day ${day}.`); feed(g, `${q.name} has disbanded${q.weak >= 3 ? ', too few left to carry on' : stale ? ' after a long run of failures' : ', its coffers empty'}.`, q, true); continue; }
+    if (q.weak >= 3 || q.gold < -wage*6 || stale){ q.alive = false; R.rivals.gone++; rivalDeed(g, q, `Disbanded on ${dateWord(day)}.`); feed(g, `${q.name} has disbanded${q.weak >= 3 ? ', too few left to carry on' : stale ? ' after a long run of failures' : ', its coffers empty'}.`, q, true); continue; }
   }
   // a weak guild may fold into a stronger friend
   const weak = L.filter(q => q.alive && q.heroes.length <= 3), strong = L.filter(q => q.alive && q.heroes.length >= 5);
@@ -106,7 +107,7 @@ function rivalsDay(g, r){
   // new guilds: more often when work goes unclaimed or the Cult is strong; the realm carries what it has work for
   const alive = L.filter(q => q.alive).length, threat = (R.threat || 0) / 100, K = 36 + 18*threat + 10*Math.sin(day / 23), p = alive < K ? Math.max(.06, .6 * (K - alive) / K) : .015;
   if (r() < p){ const veteranSplit = r() < .2 && alive; const parent = veteranSplit ? r.pick(L.filter(q => q.alive && q.heroes.length >= 6)) : null;
-    const q = makeRival(R, r, parent ? Math.round(avgLv(parent)) - 3 : r.int(1, 8), day); L.push(q); rivalDeed(g, q, parent ? `Founded on day ${day} by heroes who left ${parent.name}.` : `Founded on day ${day}.`);
+    const q = makeRival(R, r, parent ? Math.round(avgLv(parent)) - 3 : r.int(1, 8), day); L.push(q); rivalDeed(g, q, parent ? `Founded on ${dateWord(day)} by heroes who left ${parent.name}.` : `Founded on ${dateWord(day)}.`);
     if (parent){ parent.heroes.splice(0, 2); feed(g, `A quarrel splits ${parent.name}: ${q.name} is founded under ${q.leader}.`, q); } else feed(g, `A new guild, ${q.name}, hangs its banner in ${q.home === 'town' ? 'Greywater' : 'the north'}.`, q); }
   // the dead are forgotten after a while
   if (L.length > 140) R.rivals.list = L.filter(q => q.alive || day - (q.founded || 0) < 60);
