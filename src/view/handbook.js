@@ -202,7 +202,7 @@ export const HANDBOOK = [
     'The Guild Board, HOUSES tab.'),
   P('treasury', 'The Treasury',
     'Where spare gold goes once the guild does well: town works and rebuilding, commissions, scar care, chapter houses, the auction, the Games and the crusade fund; and, as rank rises, villages, roads, statues, wings, estates, livery, wishes, trainers, squires, patronage, scholars and ventures.',
-    'Open TREASURY on the Guild screen. Its five tabs: BOOKS (the season\'s spending), WORLD, COMPANY, HOLDINGS and POWER. Town works are paid in person or by a letter of credit sent by courier; bid at the auction from rank C.',
+    'Open TREASURY on the Guild screen. Its five tabs: BOOKS (the season\'s spending), WORLD, COMPANY, HOLDINGS and POWER. Town works are paid in person or by a letter of credit sent by courier; bid at the auction from rank C. Help a rebuilding town that calls for hands: renown if you do, a little lost if not.',
     'The Steward spends by the Purse, one act a day, never under twice the reserve: Build buys works, rebuilding, chapter houses, wings, statues, roads, estates, villages and decor, then endows its villages; Arm commissions, wishes, trainers, squires and scholars; Save the crusade, patronage, ventures. Any Purse: small wishes.',
     'Nothing to finish: each town has its own works, every master can make one piece at a time, and the Games come once a season, their tourney\'s final fought in the tiltyard (watch it when the Company is in the city). Spending gives standing and small, capped renown, never levels.',
     'TREASURY on the Guild screen; a town\'s WORKS chip; the AUCTION chip in Highmoor; the ledger\'s Treasury line.'),

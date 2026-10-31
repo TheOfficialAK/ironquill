@@ -16,13 +16,14 @@
    W2 Rebuilding. A place the Ashen Cult raided while the Company was away (sim/changes.js) stays scorched until it is
    rebuilt (src/world/rules.js scorch, repairPlace): by the town itself over four or five weeks, or in days with the
    guild's gold. Rebuilt with the guild's gold, the place remembers: regard, a wayside shrine on its square with the
-   Company's names, a little renown (capped, sim/treasury.js), and a local who asks to join the guild when there is a
-   bed for them. A place being rebuilt is not raided again until it is done (the overlap rule).
+   Company's names and, if the Company helped, a little renown (capped, sim/treasury.js) and a local who asks to join
+   the guild when there is a bed for them. A place being rebuilt is not raided again until it is done (the overlap rule).
    Only if the Company helped (round 6, 31 Oct): the recruit, and a thank-you quest from the town (sim/life.js
    offerThanks: a supper, small rewards), come only when the Company stayed in the town while the rebuilding was under
    way and its heroes worked on it (the life engine's 'helping rebuild the town', at least REBUILD_HELP.hours hero-hours,
-   counted each hour by rebuildHelpHour into the work's help and helpers). Otherwise the town's regard, the shrine and the
-   capped renown only.
+   counted each hour by rebuildHelpHour into the work's help and helpers). Otherwise the town's regard and the shrine only,
+   no renown (the user, 30 Oct); and if the town sent word while the Company was near (rebuildCallHour) and nobody came,
+   a little renown and regard are lost, once (rebuildSnub).
 
    State: g.realm.works[place] = [{id, kind, start, done, until, begin, cost, by, over, late, names}] (the World
    Builder's record, src/world/works.js, with the Treasury's fields). Nothing here draws. */
@@ -30,14 +31,15 @@ import { placeById, PLACES } from './world.js';
 import { TOWNS } from '../world/towns.js';
 import { WORK_KINDS, addWork, finishWork } from '../world/works.js';
 import { scorch, repairPlace, placeState } from '../world/rules.js';
-import { HOUR, DAY, dayNo } from './realm.js';
+import { HOUR, DAY, dayNo, RANKS, rankIndex } from './realm.js';
 import { rng, hashSeed } from './rng.js';
 import { addRegard } from './places.js';
 import { trePrice, trePay, treNote, treFeed, treRenown, stewardMay, stewardActed, fixTreasury } from './treasury.js';
 import { courierPlan, walkHome } from './couriers.js';
 import { heroName, namesInUse } from './names.js';
 import { TRAITS } from './people.js';
-import { guildLevel, rosterCap } from './hall.js';
+import { guildLevel, rosterCap, injured } from './hall.js';
+import { companyPlace, pathBetween, legHours, placeName } from './company.js';
 import { fixCompany } from './company.js';
 import { offerThanks } from './life.js';
 
@@ -53,7 +55,7 @@ export const WORKS = {
   gatehouse: {base: 26000, days: 16, regard: 8, guard: .5, gives: 'Walls at the gate, kept day and night: half the Cult\'s raids on this place turn away.'},
   markethall: {base: 30000, days: 20, regard: 8, price: {market: .1, tradepost: .05}, gives: 'A market hall for the market quarter: 10% off the market\'s gear, and regard.'},
   crafthall: {base: 30000, days: 20, regard: 8, price: {smithy: .1, armoury: .08, forge: .08}, gives: 'A craft hall for the craft quarter: 10% off honing, 8% off the armourers, and regard.'},
-  rebuild: {base: 10000, days: 6, regard: 15, gives: 'What the Cult burned, put right in days: regard and a shrine with the Company\'s names; if the Company lends a hand, often a recruit and a supper of thanks.'}};
+  rebuild: {base: 10000, days: 6, regard: 15, gives: 'What the Cult burned, put right in days: regard and a shrine with the Company\'s names. If the Company lends a hand: a little renown, often a recruit and a supper of thanks; if the town sends word and it never comes, a little renown lost.'}};
 /* how a place's size weighs on cost and days */
 const SIZE_K = {village: .6, town: 1, stilt: .9, hold: 1.2, mining: 1.3, port: 1.4, capital: 1.7};
 const CITY = new Set(['capital', 'port', 'mining', 'hold']);
@@ -182,11 +184,12 @@ const lateWhy = (g, placeId, w) => LATE[hashSeed('late', placeId, w.id) % LATE.l
 function finish(g, placeId, w){
   finishWork(g, placeId, w.id); const P = placeById(placeId), K = WORKS[w.kind] || {}, rec = recOf(g, placeId);
   if (!P) return; addRegard(rec, K.regard || 0);
-  if (w.kind === 'rebuild'){ repairPlace(g, placeId, 'guild'); const rn = treRenown(g, 4 + (P.size || 1)*3), helped = rebuildHelped(w), joined = helped ? rebuildRecruit(g, placeId, w) : '';
+  if (w.kind === 'rebuild'){ repairPlace(g, placeId, 'guild'); const helped = rebuildHelped(w), rn = helped ? treRenown(g, 4 + (P.size || 1)*3) : 0, joined = helped ? rebuildRecruit(g, placeId, w) : '';      // renown only when the Company helped (the user, 30 Oct)
     const names = (w.names || []).filter(n => g.heroes[n]), nm = names.length ? `the names of ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]}` : 'the guild\'s name';
     const hands = helped ? ` ${listOf((w.helpers || []).filter(n => g.heroes[n])) || 'The Company'} worked beside the builders, and the town will not forget it.` : '';
     treFeed(g, `${P.name} is rebuilt with the guild's gold. The town raises a shrine on its square with ${nm}${rn ? `, and the guild's name is spoken across the realm (+${rn} renown)` : ''}.${hands}${joined ? ` ${joined}` : ''}`, {good: true});
     if (helped) offerThanks(g, placeId);      // a supper and the town's gift (sim/life.js)
+    else rebuildSnub(g, placeId, w, rec);      // called and near, and nobody came: the town remembers
     treNote(g, 'rebuild', `${P.name} rebuilt`); return; }
   const add = (K.svc && !P.services.includes(K.svc)) ? ` ${P.name} has its own healer now.` : '';
   treFeed(g, `${workName(w.kind)} in ${P.name} is finished: ${FIN[w.kind] || 'the town has it now'}. The town thanks the guild.${add}`, {good: true});
@@ -203,6 +206,53 @@ export function rebuildHelpHour(g){
   const T = R.trip; if (!T || T.phase !== 'home' || T.place !== L.place) return; const H = nowHour(g);
   for (const w of ws){ if (w.kind !== 'rebuild' || w.done != null || w.begin > H || H >= w.until) continue;
     for (const [n, a] of Object.entries(L.acts)) if (a && a.id === 'rebuild' && H < a.until && g.heroes[n]){ w.help = (w.help || 0) + 1; if (!(w.helpers || (w.helpers = [])).includes(n)) w.helpers.push(n); } }
+}
+/* the town's call for hands (the user, 30 Oct): while the guild's rebuilding is under way, the town sends word to the
+   Company once, when it rests in that town or within REBUILD_CALL.reach hours of it on the roads and there is time left
+   to come and work (the way there plus REBUILD_CALL.spare hours before the builders finish). The Steward answers it by the
+   Charter (company.js stewardNext, rebuildSteer below): a short visit to lend a hand when nothing urgent calls and the town
+   is within its reach (REBUILD_CALL.reach, or REBUILD_CALL.push under the Charter's Care: Push). A player's pick elsewhere
+   is a choice with a cost: called, near and no help hours by the end, the guild loses a little renown (never below its
+   rank's threshold, so no rank is lost) and a little regard there, once per rebuilding. Excused while the hall itself is
+   threatened or two of the Company are hurt (the Steward has to bring it home then). */
+export const REBUILD_CALL = {reach: 6, push: 3, spare: 8, stay: 24, renown: [3, 2], regard: -8};
+const callHours = (g, from, placeId) => from === placeId ? 0 : legHours(g, pathBetween(from || 'hall', placeId, g));
+export function rebuildCallHour(g){
+  const R = g.realm; if (!R || !R.works) return; const H = nowHour(g), here = companyPlace(g);
+  for (const [placeId, L] of Object.entries(R.works)) for (const w of L){
+    if (w.kind !== 'rebuild' || w.done != null || w.begin == null || w.begin > H || H >= w.until) continue;
+    if (w.called != null){ if (!w.excused && callExcuse(g)) w.excused = true; continue; }
+    if (here == null || !placeById(placeId)) continue;      // on the road or in a dungeon: word waits until it rests
+    const hrs = callHours(g, here, placeId); if (hrs > REBUILD_CALL.reach || H + hrs + REBUILD_CALL.spare > w.until) continue;
+    w.called = H; w.callFrom = here; w.callHours = Math.round(hrs*10)/10;
+    const P = placeById(placeId), pick = R.next && R.next.place, care = (g.charter || {}).care || 'Balanced';
+    const then = here === placeId ? `The Company is in ${P.name}: its heroes will lend a hand while they are there.`
+      : pick && pick !== placeId ? `The Company is bound for ${placeName(pick)}, as you asked; if it never comes by, the town will remember.`
+      : hrs <= (care === 'Push' ? REBUILD_CALL.push : REBUILD_CALL.reach) ? `The Steward will take the Company there to work for a day when it is free.`
+      : `Under the Charter's Care (Push) the Steward will not turn the Company aside that far; if it never comes by, the town will remember.`;
+    treFeed(g, `Word comes from ${P.name}: the builders the guild paid for need willing hands, and the Company is ${here === placeId ? 'already there' : `about ${hoursWord(hrs)} away`}. ${then}`);
+  }
+}
+const hoursWord = h => h <= 1 ? 'an hour' : `${Math.round(h)} hours`;
+function callExcuse(g){ const RD = g.realm.raids || {}; if (RD.plan || RD.live) return true;
+  return (((g.company || {}).members) || []).filter(n => g.heroes[n] && injured(g, g.heroes[n])).length >= 2; }
+/* the Steward's answer (company.js stewardNext, after the hall's needs): stay in the town to help, or go there for a day */
+export function rebuildSteer(g, from){
+  const R = g.realm; if (!R || !R.works) return null; const H = nowHour(g), care = (g.charter || {}).care || 'Balanced', reach = care === 'Push' ? REBUILD_CALL.push : REBUILD_CALL.reach;
+  for (const [placeId, L] of Object.entries(R.works)) for (const w of L){
+    if (w.kind !== 'rebuild' || w.done != null || w.called == null || rebuildHelped(w) || H >= w.until - 1) continue; const P = placeById(placeId); if (!P) continue;
+    if (from === placeId){ const T = R.trip, since = T && T.arrived != null ? (g.clock - T.arrived)/HOUR : 0;
+      if (since < REBUILD_CALL.stay) return {place: from, wait: true, why: `stays in ${P.name} to help the builders raise what the Cult burned`}; continue; }
+    const hrs = callHours(g, from, placeId); if (hrs > reach || H + hrs + REBUILD_CALL.spare > w.until) continue;
+    return {place: placeId, why: `to lend a hand rebuilding ${P.name}, which sent word it needs help`}; }
+  return null;
+}
+/* called and near, and nobody came: a little renown and regard lost, once; never below the rank's threshold */
+function rebuildSnub(g, placeId, w, rec){
+  if (w.called == null || w.excused || w.snubbed) return; w.snubbed = true; const R = g.realm, P = placeById(placeId);
+  const floor = (RANKS[rankIndex(R.rank)] || RANKS[0])[1], want = REBUILD_CALL.renown[0] + REBUILD_CALL.renown[1]*(P.size || 1), x = Math.max(0, Math.min(want, Math.floor((R.renown || 0) - floor)));
+  R.renown = (R.renown || 0) - x; w.snub = x; addRegard(rec, REBUILD_CALL.regard);
+  treFeed(g, `${P.name} remembers the guild passed by while it rebuilt: word was sent, and no one from the Company came to help${x ? ` (−${x} renown, and a little less regard there)` : ' (a little less regard there)'}.`, {bad: true});
 }
 /* a rebuilt place's gift: a local who asks to join the guild, when a bed is free (they walk to the hall) */
 function rebuildRecruit(g, placeId, w){

@@ -481,7 +481,7 @@ function ctxFor(g, L, name, h, place, H){
   const d1 = Math.floor(H/24) + 1, wx = weatherAt(g, d1), wx2 = weatherAt(g, d1 + 1), stormy = W => W.k === 'storm' || (W.k === 'rain' && W.sev >= 3);
   const more = {pt: pastimeCtx(g, L, name, place, H), storm: stormy(wx), stormDue: stormy(wx) || stormy(wx2), still: wx.k === 'clear' || wx.k === 'cloud' || wx.k === 'fog', friend: friendAt(L, name, place), friendDone: !!(L.fwalk && L.fwalk[name] === L.since)};
   return {...more, P, place, cls: h.cls, mood: h.mood || 0, gold: g.gold, greedy: tr.includes('greedy'), hurt: injured(g, h), temperable, mate: mates.length ? mates : null, rival,
-    regard: rec.regard, step: stepOf(rec.regard), rebuilding: ((g.realm.works || {})[place] || []).some(w => w.kind === 'rebuild' && w.done == null && w.begin <= H && H < w.until), fest: rec.fest >= H, event: rec.event && rec.event.until > H ? rec.event.k : null, hr: H % 24,
+    regard: rec.regard, step: stepOf(rec.regard), rebuilding: ((g.realm.works || {})[place] || []).some(w => w.kind === 'rebuild' && w.done == null && w.begin <= H && H < w.until), called: ((g.realm.works || {})[place] || []).some(w => w.kind === 'rebuild' && w.done == null && w.called != null && w.begin <= H && H < w.until), fest: rec.fest >= H, event: rec.event && rec.event.until > H ? rec.event.k : null, hr: H % 24,
     feast: (f => f ? f.k : null)(feastAt(g.realm.seed, place, H)), sceneOn: sceneBusy(g, L, H), listsOk: listsOk(g, L, name, place, H), legend: legendHere(g, L, place), readThisFair: !!(L.read && L.read[place + ':' + name]), cult: (g.realm.cult && g.realm.cult.threat) || 0, draughts: FT.draughts || 0, recruitRoom: (g.recruits || []).length < 6,
     questHere: qs.some(q => step(q) && step(q).k === 'talk' && personById(step(q).npc) && step(q).npc.startsWith(place + ':')), searchHere: qs.some(q => step(q) && step(q).k === 'search' && step(q).place === place)};
 }
@@ -501,6 +501,7 @@ function choose(g, L, name, h, place, H, r){
     if (a.trait) for (const t in a.trait) if (tr.includes(t)) s += a.trait[t];
     if (a.cls && a.cls[h.cls]) s += a.cls[h.cls];
     if (own.includes(a.id)) s = s*(PLACE_TUNE.homeOf[P.id] || PLACE_TUNE.home) + .3;      // place first (iq-m5-042): the place's own things come first
+    if (a.id === 'rebuild' && ctx.called) s += 3;      // the town sent word it needs hands (sim/works.js rebuildCallHour): the Company answers it
     if (recent.includes(a.id) && !a.feast) s *= .35;
     if (a.id === 'sleep' && hr >= 6 && hr < 21) s = 0;
     if (s > 0) cands.push([a, s]); }

@@ -18,6 +18,7 @@ import { priceScale } from './town.js';
 import { baseFor, campWork } from './camps.js';
 import { chapterOpen } from './chapter.js';
 import { gamesSteer } from './games.js';
+import { rebuildSteer } from './works.js';
 import { feastsAhead, feastAt, feastName, feastFor, FEASTS } from './places.js';
 
 export const COMPANY_MAX = 4;
@@ -156,6 +157,7 @@ export function stewardNext(g, place){
     if (mood < -.35) return {place: 'hall', why: 'the Company needs a proper rest'};
     if (C.since >= runLen) return base ? {place: base, why: `it has been out a while, and ${bw(base)} is nearer than the hall`} : {place: 'hall', why: 'it has been out a while'};
   }
+  const RB = rebuildSteer(g, place); if (RB) return RB;      // a town the guild is rebuilding sent word it needs hands (sim/works.js)
   const av = arcVisit(g, place); if (av) return av;      // a quest takes the Company somewhere (sim/arcs.js), as the Charter allows
   const GS = gamesSteer(g, place); if (GS) return GS;      // the guild's own Games about to open in reach: the Company competes (sim/games.js)
   // a feast within reach (iq-m5-042; the user, 30 Oct: the Steward may steer the Company to a feast or signature event,

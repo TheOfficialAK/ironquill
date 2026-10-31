@@ -9,7 +9,7 @@
      Save:  the crusade fund; then patronage of a sworn house, a trade venture.
    Patronage's pay is here (its home is sim/houses.js, which keeps clear of the Treasury's books). */
 import { fixTreasury, renownRoom, stewardMay, stewardActed, trePrice, trePay } from './treasury.js';
-import { worksDay, stewardWorks, rebuildHelpHour } from './works.js';
+import { worksDay, stewardWorks, rebuildHelpHour, rebuildCallHour } from './works.js';
 import { chapterDay, stewardChapter } from './chapter.js';
 import { commDay, commHour, stewardCommission } from './forge.js';
 import { scarHour, stewardScar } from './town.js';
@@ -46,7 +46,7 @@ export function treasuryDay(g){
 }
 export function treasuryHour(g){
   if (!g || !g.realm) return;
-  scarHour(g); commHour(g); auctionHour(g); gamesHour(g); rebuildHelpHour(g);
+  scarHour(g); commHour(g); auctionHour(g); gamesHour(g); rebuildCallHour(g); rebuildHelpHour(g);
   villagesHour(g); liveryHour(g); trainersHour(g); squiresHour(g); venturesHour(g);
 }
 
