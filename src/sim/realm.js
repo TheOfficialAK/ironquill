@@ -51,18 +51,21 @@ export const numScale = L => powerAt(L) / 720 * 3.2;
 export const levelFactor = (hl, sl) => Math.max(.5, Math.min(1.4, Math.pow(1.035, hl - sl)));
 
 /* ---------------------------------------------------------------- grades */
+/* gold: what a watched contract's finds are worth against the gold scale (iq-m5-060): time away was tuned on the summary
+   model, which paid half again what a real run found; the economy's pace stays (the user, 28 Oct: gold at the pre-squad
+   pace), so a real run now finds what time away pays */
 /* the guardians on a sprawling contract are a little lighter for the wear of puzzles and side passages (iq-m5-057): read by
    sim/run.js SPRAWL_TUNE and the summary model (sim/away.js) */
 export const SPRAWL_BOSS = .88;
 export const GRADES = [null,
-  {n: 1, lv: [1, 10],   floors: 1, final: 'gravecaller', deathmark: false, best: 'rar', rank: 'F', map: 0, bossF: 1.2},
-  {n: 2, lv: [10, 20],  floors: 2, final: 'sentinel',    deathmark: false, best: 'epi', rank: 'E', map: 0, bossF: .78},
-  {n: 3, lv: [20, 30],  floors: 3, final: 'boss',        deathmark: true,  best: 'epi', rank: 'D', map: 1, bossF: .55},
-  {n: 4, lv: [30, 40],  floors: 3, final: 'boss',        deathmark: true,  best: 'leg', rank: 'C', map: 1, bossF: .74},
-  {n: 5, lv: [40, 55],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'B', map: 2, bossF: .7},
-  {n: 6, lv: [55, 70],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'A', map: 2, bossF: .68},
-  {n: 7, lv: [70, 85],  floors: 5, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .68},
-  {n: 8, lv: [85, 100], floors: 5, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .6}];
+  {n: 1, lv: [1, 10],   floors: 1, final: 'gravecaller', deathmark: false, best: 'rar', rank: 'F', map: 0, bossF: 1.2, gold: 1.5},
+  {n: 2, lv: [10, 20],  floors: 2, final: 'sentinel',    deathmark: false, best: 'epi', rank: 'E', map: 0, bossF: .78, gold: 1.5},
+  {n: 3, lv: [20, 30],  floors: 3, final: 'boss',        deathmark: true,  best: 'epi', rank: 'D', map: 1, bossF: .55, gold: 1.65},
+  {n: 4, lv: [30, 40],  floors: 3, final: 'boss',        deathmark: true,  best: 'leg', rank: 'C', map: 1, bossF: .74, gold: 1.6},
+  {n: 5, lv: [40, 55],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'B', map: 2, bossF: .7, gold: 1.4},
+  {n: 6, lv: [55, 70],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'A', map: 2, bossF: .68, gold: 1.25},
+  {n: 7, lv: [70, 85],  floors: 5, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .68, gold: 1.35},
+  {n: 8, lv: [85, 100], floors: 5, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .6, gold: 1.2}];
 export const gradeOfLevel = L => { for (let g = 8; g >= 1; g--) if (L >= GRADES[g].lv[0]) return g; return 1; };
 const RAR = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
 /* the best rarity a dungeon of this grade can drop */
@@ -73,10 +76,13 @@ export const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']
 export const RANKS = [['F', 0], ['E', 150], ['D', 2500], ['C', 15000], ['B', 60000], ['A', 200000], ['S', 600000]];
 export const rankIndex = r => RANKS.findIndex(q => q[0] === r);
 /* renown for a finished contract */
+/* how renown grows with the grade (round 3, 28 Oct: rank S late in a three-month road, thresholds unchanged): g^1.35 then,
+   re-paced to g^1.8 in the balance pass (iq-m5-060: rank S had drifted past the three months as places, quests and puzzles
+   took more of the Company's days; a Grade II win pays a third more, Grade VI about twice, Grade VIII about two and a half times) */
+export const RENOWN_TUNE = {exp: 1.8};
 export function renownFor(site, R, first){
   const g = site.grade; let n = 0;
-  // renown grows with the grade as g^1.35, not g² (round 3, 28 Oct: rank S late in a three-month road, thresholds unchanged)
-  const G2 = Math.pow(g, 1.35);
+  const G2 = Math.pow(g, RENOWN_TUNE.exp);
   if (R.won){ n = 5*G2; if (first) n *= 3; if (R.flawlessBoss) n *= 1.5; }
   else n = Math.max(1, Math.round(G2*.6*(R.floors / site.floors)));
   n += 2*g*(R.stats && R.stats.lts || 0);

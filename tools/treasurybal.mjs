@@ -9,6 +9,7 @@ import { tally } from '../src/sim/ledger.js';
 const DAYS = +(process.argv[2] || 4500), STEP = +(process.argv[3] || 500), SEED = +(process.argv[4] || 4100), PURSE = process.argv[5] ? process.argv[5].charAt(0).toUpperCase() + process.argv[5].slice(1).toLowerCase() : null;      // (build, Build or BUILD: the Purse's own spelling; a lower-case name once matched no Purse)
 const {g, advance, M} = await player(SEED), Re = M.Re;
 if (PURSE) g.charter.purse = PURSE;
+if (process.env.RENOWN_EXP) Re.RENOWN_TUNE.exp = +process.env.RENOWN_EXP;      // try another pace of renown by grade (iq-m5-060)
 const k = n => n >= 1e6 ? (n/1e6).toFixed(2) + 'M' : n >= 1e4 ? Math.round(n/1e3) + 'k' : Math.round(n).toLocaleString('en');
 const at = {}; let last = g.realm.rank, prev = tally(g), prevTre = {}, prevDay = 0;
 console.log(`seed ${SEED}, ${DAYS} days, purse ${g.charter.purse}${PURSE ? ' (set)' : ''}, no player input`);

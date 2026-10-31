@@ -127,7 +127,7 @@ export function newRun(opts){
   };
   // a longer dungeon is packed for: draughts, bandages and bread for every floor past the third
   if (run.floors > 3){ const k = run.floors / 3; for (const key of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch']) run.supplies[key] = Math.round(run.supplies[key]*k); }
-  run.gs = powerAt(run.level) / 720;                                  // gold found grows with the dungeon's level
+  run.gs = powerAt(run.level) / 720 * (opts.level ? GRADES[Math.max(1, Math.min(8, run.grade))].gold || 1 : 1);      // gold found grows with the dungeon's level (and by grade, iq-m5-060, as time away pays)
   run.ns = numScale(run.level);                                       // the size of the numbers on screen
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
   run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(8, run.grade))].bossF : 1;

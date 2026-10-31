@@ -23,10 +23,11 @@ export const CAL = {
   /* what the grade's own halls add or take away, beyond the boss strength (grade III's lieutenants are where parties fall) */
   go: [0, .16, -.01, -.54, -.29, -.1, .1, .39, .28],
   floorSpan: 5.6*60, goldFloor: 1400, itemsFloor: 4.6, killsFloor: 60, deathOnLoss: .33,
-  /* by grade, against real contracts as the game builds them (iq-m5-060, MON=1 tools/awaycal.mjs): a floor's time, gold,
-     finds and XP weight (kills and rooms) as multiples of the above */
-  grade: [null, {t: .8, gold: .66, items: .71, xw: .75}, {t: .88, gold: .66, items: .99, xw: .86}, {t: .87, gold: .6, items: .93, xw: .71}, {t: .9, gold: .62, items: .95, xw: .79},
-    {t: .91, gold: .7, items: 1.02, xw: .9}, {t: .96, gold: .79, items: 1.16, xw: .94}, {t: .97, gold: .74, items: 1.17, xw: .91}, {t: .95, gold: .82, items: 1.25, xw: 1}]
+  /* by grade, against real contracts as the game builds them (iq-m5-060, MON=1 tools/awaycal.mjs): a floor's time,
+     finds and XP weight (kills and rooms) as multiples of the above; gold stays the model's own and a real run finds as
+     much (GRADES[].gold, sim/realm.js) */
+  grade: [null, {t: .8, gold: 1, items: .71, xw: .75}, {t: .88, gold: 1, items: .99, xw: .86}, {t: .87, gold: 1, items: .93, xw: .71}, {t: .9, gold: 1, items: .95, xw: .79},
+    {t: .91, gold: 1, items: 1.02, xw: .9}, {t: .96, gold: 1, items: 1.16, xw: .94}, {t: .97, gold: 1, items: 1.17, xw: .91}, {t: .95, gold: 1, items: 1.25, xw: 1}]
 };
 const sig = x => 1 / (1 + Math.exp(-x));
 /* a survey in the summary model (round 6, 31 Oct: surveys count while away), as a real run feels it: the first two traps of

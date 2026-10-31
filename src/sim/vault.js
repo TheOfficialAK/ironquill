@@ -9,7 +9,9 @@ import { bossSpec } from './monsters.js';
 import { rng, hashSeed } from './rng.js';
 import { cultParty, afterAssault } from './cult.js';
 import { hasPerk } from './houses.js';
-import { DAY, HOUR, dayNo, powerAt, gradeOfLevel, xpNeed, gainXp, capRarity, siteById, GRADES } from './realm.js';
+import { DAY, HOUR, dayNo, powerAt, gradeOfLevel, xpNeed, gainXp, capRarity, siteById, GRADES, renownFor } from './realm.js';
+/* a lost raid's renown: at most this many wins' worth at the guild's grade (iq-m5-060) */
+export const RAID_RENOWN_WINS = 8;
 import { guildLevel, injured, lockSlotsAt, VAULT_LV, postBound } from './hall.js';
 import { hasTrait } from './people.js';
 import { sellPrice, makeItem } from './items.js';
@@ -213,7 +215,9 @@ export function settleRaid(g){
     out.gold = Math.round(exposedGold(g) * pct); spend(g, out.gold, 'other');
     const take = exposedItems(g).slice(0, nItems), ids = new Set(take.map(it => it.uid)); g.stash = g.stash.filter(it => !ids.has(it.uid)); out.items = take.map(it => it.name);
     if (g.trophies.length){ out.trophy = g.trophies.splice(g.trophies.length - 1 - r.int(0, Math.min(2, g.trophies.length - 1)), 1)[0]; }
-    out.renown = Math.min(RL.renown, Math.round(RL.renown*.03 + 2*gr*gr)); RL.renown -= out.renown;
+    // some renown: 3% of it, but never more than about a week's worth of wins at the guild's grade (iq-m5-060: late in the
+    // road 3% of the whole was two months' progress, and one lost raid could put rank S off by a season)
+    out.renown = Math.min(RL.renown, Math.round(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr)); RL.renown -= out.renown;
     // a relic on a podium may go with them (half the time): it joins their guild's hoard, to be taken back
     const rl = stealRelic(g, r, q && !q.cult ? q : null); if (rl){ out.relic = rl; if (q && q.cult) (fixCultRelics(g)).push(rl); }
     R.stolen.push({by: L.by, name: L.name, col: L.cols[0], gold: out.gold, items: take, trophy: out.trophy, relic: rl || null, until: g.clock + 3*DAY});
