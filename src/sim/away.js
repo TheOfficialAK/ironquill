@@ -25,9 +25,9 @@ const sig = x => 1 / (1 + Math.exp(-x));
    door 8% surer (sim/run.js) */
 export const SURVEY_AWAY = {time: .97, fight: 1.03, bruise: .2, door: 1.08};
 /* the sprawl and its puzzles in the summary model (iq-m5-057), as real runs measure them (tools/gradetest.mjs, tools/awaycal.mjs):
-   a floor takes about 6% longer (puzzles worked, side wings walked, the long way round), and now and then a stash holds a
+   a floor takes about 3% longer (puzzles worked, side wings walked, the long way round), and now and then a stash holds a
    lead (the relic odds, sim/relics.js); its own random stream, so nothing else the model draws moves */
-export const PZ_AWAY = {time: 1.06, lead: .1, solved: .8};
+export const PZ_AWAY = {time: 1.03, lead: .1, solved: .8};
 
 /* how strong this party is for this dungeon: 0 is an at-level party in plain gear; each 0.1 is about 10% stronger */
 export function strength(party, level){

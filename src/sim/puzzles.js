@@ -17,13 +17,13 @@ export const PZ = {
   span: 16,            // the last puzzles the guild met that are not set again (by kind and variant)
   kindSpan: 3,         // and the last kinds, set again only when nothing else fits
   tries: 3,            // attempts before the party goes round or forces it
-  dc: [10, 1, 1],      // how hard: base, + per grade, + per floor
+  dc: [11, .5, .5],    // how hard: base, + per grade, + per floor (a grade VIII floor's deepest about 17)
   ideal: 6, also: 3, trait: 2,      // the bonus for the calling that suits it, a second calling, a trait that helps
   gather: 2.6, study: [4.2, 6.2], device: [1.6, 2.4], after: 2.4, force: [7, 10],
   hurt: {runes: .09, plates: .08, bars: .05, levers: .05, statues: .06, riddle: .06, bridge: .08, flood: 0},
   secretFromSolve: .3,      // the chance solving one also opens a hidden door on the floor, if there is one
   leadP: .12,               // the chance a sealed room's stash holds a lead (a relic a little likelier, sim/relics.js)
-  wing: {Bold: .75, Steady: .55, Careful: .38}      // the chance the party takes a side wing, before supplies, wounds and time
+  wing: {Bold: .85, Steady: .7, Careful: .5}      // the chance the party takes a side wing, before supplies, wounds and time
 };
 
 /* where a site's dungeon is: the art's kind (barrow, crypt, tower, abbey, mine, gate; den, dig, cave for the places that
@@ -145,13 +145,13 @@ export const RIDDLES = [
   ['Feed me and I live; give me drink and I die. What am I?', 'Fire', 'A horse']
 ];
 /* the stash a puzzle's sealed room and a secret room hold (sim/run.js resolveSearch: 'stash' in OUTCOME) */
-export const STASH = [['supply', 3], ['gold', 3], ['hoard', 1], ['item', 2], ['scroll', 1], ['lead', 1]];
+export const STASH = [['supply', 3], ['gold', 3], ['hoard', 1.5], ['item', 2], ['scroll', 1], ['lead', 1]];
 
 export const pzKey = p => p.kind + ':' + p.variant;
 const KINDS = Object.keys(PUZZLES);
 /* how many puzzles a floor sets, by grade (deeper grades longer and harder) */
 export const perFloor = (grade, floor, floors) => grade <= 1 ? 1 : grade <= 3 ? (floor === floors - 1 ? 1 : 2) : 2;
-export const pzDC = (grade, floor) => PZ.dc[0] + PZ.dc[1]*grade + PZ.dc[2]*floor;
+export const pzDC = (grade, floor) => Math.round(PZ.dc[0] + PZ.dc[1]*grade + PZ.dc[2]*floor);
 
 /* the floor's puzzles, in order of preference, each with the roles it could take: [{kind, variant, roles, riddle?}].
    o: {seed, floor, grade, floors, where: {kind, terrain}, weather, avoid: [recent keys], taken: [keys set on earlier floors]}.

@@ -120,7 +120,7 @@ function rivalsDay(g, r){
   // the dead are forgotten after a while
   if (L.length > 140) R.rivals.list = L.filter(q => q.alive || day - (q.founded || 0) < 60);
 }
-function feed(g, text, q, bad){ const R = g.realm; R.feed.push({day: dayNo(g), text, rival: q.id, col: q.banner.cols[0], bad}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
+function feed(g, text, q, bad){ const R = g.realm; q = q || {}; R.feed.push({day: dayNo(g), text, rival: q.id, col: q.banner ? q.banner.cols[0] : undefined, bad});      // (an ambush called off names its rival by the ambush's record) if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
 
 /* the leaderboard: every living guild and the player's, by renown */
 export function leaderboard(g){
@@ -243,9 +243,9 @@ export function ambushWhyNot(g, q){
 export function layAmbush(g, q){ const why = ambushWhyNot(g, q); if (why) return why; const day = dayNo(g);
   g.realm.ambush = {id: q.id, name: q.name, col: q.banner.cols[0], from: day, until: day + AMBUSH.days};
   feed(g, `The Company will lie in wait for the next party of ${q.name} it meets on the road, within ${AMBUSH.days} days.`, q); return null; }
-export function callOffAmbush(g){ const A = g.realm.ambush; if (!A) return; g.realm.ambush = null; feed(g, `The ambush for ${A.name} is called off.`); }
+export function callOffAmbush(g){ const A = g.realm.ambush; if (!A) return; g.realm.ambush = null; feed(g, `The ambush for ${A.name} is called off.`, {id: A.id, banner: {cols: [A.col]}}); }
 /* each day: an ambush nobody sprang lapses */
-export function ambushDay(g){ const A = g.realm && g.realm.ambush; if (A && dayNo(g) > A.until){ g.realm.ambush = null; feed(g, `The Company never met a party of ${A.name} on the road; the ambush is called off.`); } }
+export function ambushDay(g){ const A = g.realm && g.realm.ambush; if (A && dayNo(g) > A.until){ g.realm.ambush = null; feed(g, `The Company never met a party of ${A.name} on the road; the ambush is called off.`, {id: A.id, banner: {cols: [A.col]}}); } }
 /* the rival's side of an ambush: the scene's foes are its heroes, at their own level against the Company's (foeK) */
 export function ambushParty(g, q, companyLv){ const hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, 4), lv = hs.reduce((a, h) => a + h.lv, 0)/Math.max(1, hs.length);
   return {heroes: hs, lv, foeK: Math.max(.7, Math.min(1.9, Math.pow(levelFactor(lv, companyLv), 1.4)))*1.25}; }

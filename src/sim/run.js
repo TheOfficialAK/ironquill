@@ -1761,6 +1761,7 @@ export function step(run){
     for (const key of ['burn', 'poison']){ const q = h[key]; if (!q) continue; q.t -= DT; q.acc = (q.acc || 0) + q.dps*DT;
       if (q.acc >= 1 && run.tick % 10 === 0){ const n = q.acc; q.acc = 0; hurt(run, null, h, n, 'mech'); }
       if (q.t <= 0) h[key] = null; } }
+  if (!fighting && run.busy && run.busy.kind === 'puzzle') run.floorStart += DT;      // time spent on a puzzle does not hurry the party off the floor
   if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : campStep(run, heroes));
   else if (!fighting) walkStep(run, heroes);
   talkStep(run, fighting);
