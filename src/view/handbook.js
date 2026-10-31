@@ -257,7 +257,7 @@ export const HANDBOOK = [
   P('events', 'Events and luck',
     'Things that happen on the road, in the street and in town; many play out as small scenes. Luck shows in plain words: LUCKY!, SPOTTED IT, SHRUGS IT OFF.',
     'Tap WATCH to see one play out; there is nothing to choose.',
-    'Each is settled by the heroes\' traits, stats and luck, and told in the feed. At a toll chain the best talker bargains; with no deal, the Charter\'s temperament sets how often it comes to blows: nearly always when Bold, about one time in three when Steady, now and then when Careful.',
+    'Each is settled by the heroes\' traits, stats and luck, and told in the feed. At a toll chain the best talker bargains; with no deal, the Charter\'s temperament sets how often it comes to blows: nearly always when Bold, about one time in two when Steady, about one time in four when Careful.',
     'Nothing to finish: they keep the road and the towns alive.',
     'The WATCH chip on the realm card, the hall and the town; the realm feed.'),
   P('districts', 'New districts',

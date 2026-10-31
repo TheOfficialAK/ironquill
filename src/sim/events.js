@@ -84,7 +84,7 @@ ev({id: 'rockfall', at: 'road', w: 6, cool: 3, danger: true, terrain: ['peaks'],
    turn into a fight under any Charter"): likeliest when Bold (the Company cuts the chain), less when Steady (it will not
    pay in full, and the toll men draw first), least when Careful (it pays, and the toll men want the whole purse); a
    fight is a real one on the road, and the lordling's house hears of it (TOLL_FIGHT the odds; else they pay) */
-export const TOLL_FIGHT = {Bold: {p: .9, branch: 'fight'}, Steady: {p: .35, branch: 'refused'}, Careful: {p: .12, branch: 'greed'}};
+export const TOLL_FIGHT = {Bold: {p: .95, branch: 'fight'}, Steady: {p: .5, branch: 'refused'}, Careful: {p: .25, branch: 'greed'}};   // round 9 (31 Oct): more often
 ev({id: 'toll', at: 'road', w: 6, cool: 3, region: ['heartland', 'vellmarch'], say: 'A toll? On this road?', fight: true,
   pick: (c, r) => { const hero = bestFor(c, {who: ['knight', 'cleric'], trait: ['cheerful', 'brave', 'loyal']}, r), h = c.g.heroes[hero] || {}, tr = traitsOf(h);
     const hk = r.pick(Object.keys(HOUSES)), rep = (fixHouses(c.g).rep || {})[hk] || 0; c.houseKey0 = hk;
