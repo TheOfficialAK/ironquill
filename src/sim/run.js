@@ -614,7 +614,7 @@ export const DOOR_T = 12;
 const andList = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
 function startDoor(run){
   const party = run.heroes.filter(h => !h.dead && !h.grave), kit = bossKit(run.finalBoss), hp = avgHp(run);
-  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js)
+  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_BOSS : 1))*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js)
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'door')));
   run.door = {t: DOOR_T, call, odds}; run.goal = null;
   logLine(run, `The party gathers at the lair door. ${The(run.bossName)} waits beyond. The odds look ${call.word}.`, 'warn');
