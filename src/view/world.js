@@ -16,7 +16,8 @@ import { drawSkillFx, drawLasting, animLife, SKILL_ANIM, drawLtSig } from './ski
 import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
-import { drawBarrier, drawPit, drawDeepWater, drawBridge, drawDaisFaces, drawLever, drawSluice, drawStash, EL } from './puzzleart.js';
+import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
+import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, EL } from './puzzleart.js';
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 /* the floor's puzzles by cell (iq-m5-057): which puzzle a barrier cell belongs to, kept on the floor */
 const pzAt = d => { if (!d.puzzles) return null; if (!d._pzAt){ d._pzAt = new Map(); for (const p of d.puzzles) for (const i of p.cells) d._pzAt.set(i, p); } return d._pzAt; };
@@ -299,6 +300,7 @@ export class WorldView {
     const fp = (c, r) => FKP[d.fk ? d.fk[r*d.W + c] : 0] || 'if';
     // painted: the ground (view/ground.js) is already under these cells; only the stairs' dark steps go on it
     const steps = (g, x, y) => { for (let s = 0; s < 4; s++){ g.fillStyle = `rgba(6,5,8,${.3 + s*.17})`; g.beginPath(); g.moveTo(x - 16 + s*4, y + 8 + s*2); g.lineTo(x + s*4, y + s*2); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16 - s*0); g.closePath(); g.fill(); } };
+    const pitAt = (c, r) => d.chasm && c >= 0 && r >= 0 && d.chasm[r*d.W + c];      // (a chasm's edge throws no wall's shade)
     const paintFloor = (g, list, Sx, decals, painted) => {
       for (const [c, r, x, y] of list){
         const t = at(c, r);
@@ -310,8 +312,8 @@ export class WorldView {
       // where the floor meets a back wall: the contact shade, deeper and fading out a few pixels (depth everywhere, 30 Oct)
       for (const [band, a] of SHADE.on ? [[0, .34], [3, .16], [6, .07]] : [[0, .35]]){ g.fillStyle = `rgba(10,8,12,${a})`;
         for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
-          if (!isFloor(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1) + band, 1, 3);
-          if (!isFloor(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1) + band, 1, 3); } }
+          if (!isFloor(c, r - 1) && !pitAt(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1) + band, 1, 3);
+          if (!isFloor(c - 1, r) && !pitAt(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1) + band, 1, 3); } }
       for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else spr(g, dc.type, x, y); } };      // g_*: ground painted by view/propart.js
     // the floor is baked once into chunks and stamped each frame (a big city redraws only what moved): in the hall, the
     // towns and the cities with their low things on the ground; in dungeons and scenes too now the ground is painted
@@ -373,13 +375,19 @@ export class WorldView {
         g.drawImage(ck.cv, u0 + ox, v0 + oy); }
     } else paintFloor(g, cells, S, (d.decals || []).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
     drawGroundWeather(g, run, cells, now, isFloor, S);      // standing water, puddles under drips, rime (view/weather.js)
-    // the sprawl's flat things (iq-m5-057): a chasm's pit and its rock faces, a bridge over it, a passage flooded to the roof
-    const PZA = pzAt(d);
-    if (d.chasm || PZA) for (const [c, r, x, y] of cells){ const i = r*d.W + c;
-      if (d.chasm && d.chasm[i]) drawPit(g, x, y, !d.chasm[i - d.W], !d.chasm[i - 1], now);
-      else if (d.bridge && d.bridge[i]){ const p = PZA && PZA.get(i), ax = (d.chasms || []).find(q => q.bridge.includes(i)), along = ax && ax.across ? [1, 0] : [0, 1];
-        drawBridge(g, x, y, along, p ? p.variant : 'planks', at(c, r) === TILE.SEAL, along[0] ? !d.bridge[i - d.W] : !d.bridge[i - 1], along[0] ? !d.bridge[i + d.W] : !d.bridge[i + 1], (c*7 + r*3) % 5); }
-      else if (at(c, r) === TILE.SEAL && PZA){ const p = PZA.get(i); if (p && p.look === 'water') drawDeepWater(g, x, y, now, (c*5 + r*3) % 7); } }
+    // the sprawl's flat things (iq-m5-057): a chasm as a real hole (view/pitart.js, iq-m5-059: its inner faces, lip and
+    // depths baked once per shape) and its bridge (deck and far rail here, under everyone; the near rail in the depth
+    // order below), a passage flooded to the roof
+    const PZA = pzAt(d), nearBridge = [];
+    if (d.chasms && d.chasms.length){ const look = pitLook(run.where, run.weather);
+      for (const ch of d.chasms){ if (!ch.band.concat(ch.bridge).some(i => exp[i])) continue;
+        drawChasm(g, d, ch, S, now, look);
+        const p = PZA && PZA.get(ch.bridge[0]), variant = p ? p.variant : 'planks', fallen = ch.bridge.every(i => !d.bridge[i]), unsafe = ch.bridge.some(i => d.tiles[i] === TILE.SEAL);
+        drawBridgeSpan(g, d, ch, S, 'far', variant, unsafe, fallen, now);
+        const k = ch.bridge.reduce((a, i) => Math.max(a, i % d.W + ((i/d.W) | 0)), 0) + 1.15;      // the near rail: before whoever stands beyond it
+        nearBridge.push([k, () => drawBridgeSpan(g, d, ch, S, 'near', variant, unsafe, fallen, now)]); } }
+    if (PZA) for (const [c, r, x, y] of cells){ const i = r*d.W + c;
+      if (!(d.bridge && d.bridge[i]) && at(c, r) === TILE.SEAL){ const p = PZA.get(i); if (p && p.look === 'water') drawDeepWater(g, x, y, now, (c*5 + r*3) % 7); } }
     const HELP = {spr, glow, blit, V: this, S};      // what a town's set piece draws with (view/townstage.js)
     if (run.stageGround) for (const f of run.stageGround) f(g, now, HELP);      // a town's happening on the ground: flood water, soot, spilt slates
     // cities: the buildings stand closed (view/buildart.js); each throws a soft shadow to the lower right, away from the light
@@ -418,6 +426,7 @@ export class WorldView {
     // front of the person"): every tall thing is queued with its box on screen; anything drawn in front of a hero or a
     // person of interest that covers them is drawn faint
     const D = [], add = (k, f, box) => D.push([k, f, box]), focusR = [];
+    for (const [k, f] of nearBridge) add(k, f);
     const boxOf = (n, x, y) => { const m = META[n]; return m ? [x - m[4], y - m[5], x - m[4] + m[2], y - m[5] + m[3]] : null; };
     for (const [c, r, x, y] of cells){
       if (isFloor(c, r) || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)

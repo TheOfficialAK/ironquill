@@ -3,8 +3,7 @@
    four tones lightest first, coloured outlines (never black), glows outside the ramps and drawn last, and a contact
    shadow in the scene's one shadow colour under everything that stands.
    Barriers stand on their cells as solid doors (runes, a plain slab, a portcullis or a fall of rock, a warded seal, an
-   iron-banded door, a locked grate, a carved face), or lie flat (deep water, a bridge over a chasm); the chasm's pit with
-   its rock faces; the raised dais and gallery with their steps; the levers, the sluice wheel and the strongbox. (x, y)
+   iron-banded door, a locked grate, a carved face), or lie flat (deep water); the chasm and its bridge are view/pitart.js's; the raised dais and gallery with their steps; the levers, the sluice wheel and the strongbox. (x, y)
    is the cell's top corner on screen, as view/world.js's S(c, r) gives it. Reads the run, never changes it. */
 const R = {
   stone: ['#a9a2b6', '#7f788e', '#59526c', '#3a344c'], stoneO: '#262035',
@@ -84,35 +83,13 @@ function rubble(g, x, y, s){
     g.fillStyle = R.rock[1]; g.beginPath(); g.ellipse(Math.round(px - w*.25), Math.round(py - h*.85), w*.7, h*.6, 0, 0, 7); g.fill();
     g.fillStyle = R.rock[0]; g.fillRect(Math.round(px - w*.5), Math.round(py - h*1.3), 2 + k, 1); }
 }
-/* the pit under a chasm cell: dark depths and the rock faces that drop from its back edges */
-export function drawPit(g, x, y, backN, backW, now){
-  const dia = [P(x, y, 0, 0), P(x, y, 1, 0), P(x, y, 1, 1), P(x, y, 0, 1)];
-  g.save(); g.beginPath(); dia.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.clip();
-  g.fillStyle = '#0c0a12'; g.fill();
-  const face = (a, b) => { const D = 14; poly(g, [a, b, [b[0], b[1] + D*.45], [a[0], a[1] + D*.45]], R.rock[1]); poly(g, [[a[0], a[1] + D*.45], [b[0], b[1] + D*.45], [b[0], b[1] + D], [a[0], a[1] + D]], R.rock[2]);
-    poly(g, [[a[0], a[1] + D], [b[0], b[1] + D], [b[0], b[1] + D*1.6], [a[0], a[1] + D*1.6]], R.rock[3]); g.fillStyle = R.rock[0]; g.fillRect(Math.round(Math.min(a[0], b[0])), Math.round(Math.min(a[1], b[1])), Math.round(Math.abs(b[0] - a[0])), 1); };
-  if (backN) face(P(x, y, 0, 0), P(x, y, 1, 0));
-  if (backW) face(P(x, y, 0, 1), P(x, y, 0, 0));
-  g.restore();
-}
+/* (the chasm's pit and its bridge: view/pitart.js, iq-m5-059) */
 /* deep water filling a passage: dark, rippling, a glint or two */
 export function drawDeepWater(g, x, y, now, s){
   const dia = [P(x, y, 0, 0), P(x, y, 1, 0), P(x, y, 1, 1), P(x, y, 0, 1)];
   poly(g, dia, R.water[2]); poly(g, [P(x, y, .1, .1), P(x, y, .9, .1), P(x, y, .9, .9), P(x, y, .1, .9)], R.water[3]);
   for (let k = 0; k < 2; k++){ const t = (now*.35 + k*.5 + s*.13) % 1, [a, b] = P(x, y, .2 + .6*t, .3 + .4*((k + s) % 2)); g.fillStyle = `rgba(207,230,255,${(.5*(1 - t)).toFixed(2)})`; g.fillRect(Math.round(a) - 2, Math.round(b), 4, 1); }
   const [gx, gy] = P(x, y, .35, .25); g.fillStyle = R.water[0]; g.fillRect(Math.round(gx), Math.round(gy), 3, 1);
-}
-/* a bridge cell over the chasm: planks across, a rope or a stone kerb along the outer sides; shut (unsafe) shows gaps */
-export function drawBridge(g, x, y, axis, variant, unsafe, sideA, sideB, s){
-  drawPit(g, x, y, false, false);
-  const along = axis && axis[0] ? 'c' : 'r', ramp = variant === 'stone' ? R.stone : R.wood, out = variant === 'stone' ? R.stoneO : R.woodO;
-  for (let k = 0; k < 4; k++){ if (unsafe && (s + k) % 3 === 0) continue; const a = k/4 + .03, b = (k + 1)/4 - .03;
-    const q = along === 'c' ? [P(x, y, a, 0), P(x, y, b, 0), P(x, y, b, 1), P(x, y, a, 1)] : [P(x, y, 0, a), P(x, y, 1, a), P(x, y, 1, b), P(x, y, 0, b)];
-    poly(g, q, ramp[(k + s) % 2 ? 1 : 0], out); }
-  for (const [on, v] of [[sideA, 0], [sideB, 1]]){ if (!on) continue; const a = along === 'c' ? P(x, y, 0, v) : P(x, y, v, 0), b = along === 'c' ? P(x, y, 1, v) : P(x, y, v, 1);
-    if (variant === 'stone'){ poly(g, [a, b, [b[0], b[1] - 3], [a[0], a[1] - 3]], R.stone[1], R.stoneO); continue; }
-    g.fillStyle = R.wood[3]; g.fillRect(Math.round(a[0]), Math.round(a[1]) - 9, 2, 9); g.strokeStyle = variant === 'rope' ? '#c8b088' : R.wood[1]; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(Math.round(a[0]) + .5, Math.round(a[1]) - 8); g.quadraticCurveTo((a[0] + b[0])/2, (a[1] + b[1])/2 - 5, Math.round(b[0]) + .5, Math.round(b[1]) - 8); g.stroke(); }
 }
 /* a raised cell (the lair's dais, a great hall's gallery): its step faces where it meets the floor below; the top is the
    caller's floor drawn lifted */
