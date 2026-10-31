@@ -23,6 +23,7 @@ import { sendCarrier, carrierFee } from './couriers.js';
 import { tidy, wantedBy } from './guild.js';
 import { theCamp, CAMP_TUNE } from './camps.js';
 import { the, The } from './words.js';
+import { stewardMayFit, keptFrom, keptFor } from './gear.js';
 
 /* how much the Company can carry: pieces of gear (a pack mule's load between four), gems, curios */
 export const PACK = {gear: 24, gems: 12, curios: 30, log: 10};
@@ -51,8 +52,9 @@ const clean = it => { const c = JSON.parse(JSON.stringify(it)); delete c.x; dele
 
 /* ---------------------------------------------------------------- into the pack */
 /* is this piece a clear upgrade for this hero (the stash rule's own test, sim/guild.js stewardEquip) */
-function better(g, n, it){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1)) return null; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
-  if (cur && cur.pinned) return null; const a = score(it, h.cls), b = score(cur, h.cls); return a > b*1.02 ? {sl, gain: a - b} : null; }
+function better(g, n, it){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1) || keptFrom(g, it, n)) return null; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
+  if (!stewardMayFit(g, cur)) return null;      // the Charter's GEAR switch and the player's choices (sim/gear.js)
+  const a = score(it, h.cls), b = score(cur, h.cls); return a > b*1.02 ? {sl, gain: a - b} : null; }
 /* a member travelling with the Company puts on what is better than what they wear; returns who, or null */
 function wearNow(g, it){
   let best = null; for (const n of withCompany(g)){ const q = better(g, n, it); if (q && (!best || q.gain > best.gain)) best = Object.assign({n}, q); }
@@ -104,8 +106,8 @@ export function fitPack(g){
   const P = fixPack(g), gear = gearIn(P); if (gear.length <= PACK.gear) return;
   // once full, the load is lightened to half, so a carrier rides with a good load rather than one piece at a time
   const over = gear.length - Math.floor(PACK.gear/2), spot = companySpot(g), Pl = placeById(spot), market = Pl && MARKETS.some(s => (Pl.services || []).includes(s));
-  const val = it => sellPrice(it), useless = gear.filter(it => !wantedBy(g, it)).sort((a, b) => val(a) - val(b)), rest = gear.filter(it => wantedBy(g, it)).sort((a, b) => val(a) - val(b));
-  const out = [...useless, ...rest].slice(0, over), take = new Set(out);
+  const val = it => sellPrice(it), useless = gear.filter(it => !wantedBy(g, it) && !keptFor(g, it)).sort((a, b) => val(a) - val(b)), rest = gear.filter(it => wantedBy(g, it)).sort((a, b) => val(a) - val(b));
+  const out = [...useless, ...rest].filter(it => !keptFor(g, it)).slice(0, over), take = new Set(out);      // a piece kept for a hero stays in the pack (sim/gear.js)
   if (market){ const sold = out.filter(it => useless.includes(it)); if (sold.length){ let gold = 0; for (const it of sold){ gold += sellPrice(it); take.delete(it); }
       P.items = P.items.filter(it => !sold.includes(it)); earn(g, gold, 'sales'); P.sold += sold.length;
       logIt(g, `Sold ${sold.length === 1 ? the(sold[0].name) : `${sold.length} pieces nobody can use`} in ${Pl.name} for ${gold} gold: the pack was full.`); } }
