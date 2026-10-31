@@ -93,7 +93,7 @@ const fresh = (r, make) => { for (let k = 0; k < 30; k++){ const n = make(); if 
 /* ------------------------------------------------------------------ the day */
 const TERRAIN = {farm: ['farm', 'wood', 'hills'], marsh: ['marsh'], ash: ['ash'], peaks: ['peaks', 'hills']};
 const guildGrade = g => { const lv = Math.max(1, ...Object.values(g.heroes || {}).map(h => h.lv || 1)); return gradeOfLevel(lv); };
-const busySite = (g, id) => { const R = g.realm, T = R.trip;
+export const busySite = (g, id) => { const R = g.realm, T = R.trip;
   if (T && (T.site === id || T.place === id)) return true; if (R.next === id) return true;
   if (((g.squads && g.squads.list) || []).some(q => q.trip && q.trip.site === id)) return true;
   if ((R.rivals ? R.rivals.list : []).some(q => q.trip && q.trip.site === id)) return true;

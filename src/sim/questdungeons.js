@@ -31,6 +31,7 @@ import { addRep, HOUSES } from './houses.js';
 import { addRegard } from './places.js';
 import { siteKindOf } from './puzzles.js';
 import { the, The } from './words.js';
+import { busySite } from './changes.js';
 
 export const QD_TUNE = {
   cap: 3,             // short-lived quest sites open at once (beside the transient dungeons' own seven)
@@ -256,8 +257,8 @@ export function qdFaults(g, prev){
   const out = [], Q = (g.realm || {}).qd; if (!Q) return out; const now = g.clock || 0, day = dayNo(g), here = coAt(g);
   for (const q of Q.list){ const s = siteById(q.site);
     if (live(q) && (!s || s.gone)) out.push(`the quest dungeon for "${q.title}" is open, but ${q.site} is gone`);
-    const busy = s && ((T0(g) || {}).site === s.id || (T0(g) || {}).place === s.id || (T0(g) || {}).dest === s.id || ((g.realm.next || {}).place === s.id));      // (it goes once nobody is there or bound for it)
-    if (!live(q) && !q.sealed && s && !s.gone && !busy && q.closed != null && day - q.closed > 3) out.push(`the quest's own dungeon ${s.name} is still on the map ${day - q.closed} days after its quest ended`);
+    const busy = s && (busySite(g, s.id) || (T0(g) || {}).dest === s.id);      // (it goes once nobody is there or bound for it: the Company, a squad or a rival party)
+    if (!live(q) && !q.sealed && s && !s.gone && !busy && q.closed != null && day - q.closed > 7) out.push(`the quest's own dungeon ${s.name} is still on the map ${day - q.closed} days after its quest ended`);      // (a rival or a squad there at each day's turn keeps it a while)
     const n = q.npc; if (!n) continue;
     if (n.at === 'company' && live(q) && q.kind !== 'escort') out.push(`${n.name} travels with the Company before they were freed`);
     if (n.at === 'walk' && !Q.walk.some(w => w.q === q.id)) out.push(`${n.name} is on the road home without a journey`);
