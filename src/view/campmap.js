@@ -9,7 +9,7 @@ import { buildArea } from '../sim/scene.js';
 import { hashSeed } from '../sim/rng.js';
 import { placeById, REGIONS } from '../sim/world.js';
 import { findPath } from '../sim/path.js';
-import { as3d } from '../world/catalogue.js';
+import { as3d, inside3d } from '../world/catalogue.js';
 import { art } from './propart.js';
 import { speak } from '../sim/voices.js';
 
@@ -31,7 +31,7 @@ export class CampMap {
     mk('smith', 'Smith', ['tf_smith'], this.S.anvil, {role: 'smith'});
     mk('messenger', 'Messenger', ['tf_man_c'], this.S.rail, {role: 'messenger'});
     mk('horse', '', ['a_horse_b'], this.S.horse, {animal: 'horse', small: false, role: 'horse'});
-    if (!d._r3) d._r3 = as3d(d.props, () => true);
+    if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055)
     this.buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
   }
   /* who is here: the Company when it rests at the camp; the messenger and the horse when no messenger is on the road */

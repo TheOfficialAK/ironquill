@@ -33,7 +33,19 @@ const flick = now => (ph, amp) => { amp = amp == null ? 1 : amp; return 1 + amp*
 
 /* where a wall torch's cup is (its flame sits in it): the torch sprite is drawn with its top-left at the wall's
    dressing spot, and its cup is the top of the sprite */
-function torchCup(dc, x, y){ const tx = x + (dc.face === 'L' ? -14 : 2), ty = y - WALL + 24; return [tx + 4, ty + 3]; }
+function torchCup(dc, x, y){ if (dc.cut) return [x + (dc.face === 'L' ? -4 : 4), y + 8 - CUT - 7]; const tx = x + (dc.face === 'L' ? -14 : 2), ty = y - WALL + 24; return [tx + 4, ty + 3]; }      // (on a wall cut down: an iron cresset on its capstone)
+/* walls down (iq-m5-055, the user: "for guild estate, the buildings should always be down unless I zoom out to admire"):
+   a guild building's walls, cut a little under knee height, so its rooms, furniture and people are seen, as in The Sims.
+   The cut is dressed: a clean capstone along the top, lit on its upper faces, with a shadow line under its lip; its foot
+   keeps its contact shade (d.cut from view/hallmap.js: the cells drawn cut) */
+export const CUT = 14;
+function cutWall(g, n, x, y){ g.save(); g.beginPath(); g.moveTo(x - 16, y + 8 - CUT); g.lineTo(x, y - CUT); g.lineTo(x + 16, y + 8 - CUT); g.lineTo(x + 16, y + 40); g.lineTo(x - 16, y + 40); g.closePath(); g.clip(); spr(g, n, x, y - WALL); g.restore();
+  const T = y - CUT, dia = (k, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - 16, T + 8 + k); g.lineTo(x, T + k); g.lineTo(x + 16, T + 8 + k); g.lineTo(x, T + 16 + k); g.closePath(); g.fill(); };
+  dia(1, '#4e4856'); dia(0, '#b4aeb8');      // the capstone: its edge in shade, then its lit top
+  g.fillStyle = '#d2ccd4'; for (let k = 0; k < 16; k += 2){ g.fillRect(x - 16 + k, T + 8 - (k >> 1), 2, 1); g.fillRect(x + k, T + (k >> 1), 2, 1); }      // the light along its upper edges
+  g.fillStyle = '#9690a0'; g.fillRect(x - 6, T + 10, 1, 2); g.fillRect(x + 5, T + 5, 1, 2);      // the joints between its stones
+  g.fillStyle = 'rgba(20,16,34,.35)'; for (let k = 0; k < 16; k += 2){ g.fillRect(x - 16 + k, T + 10 + (k >> 1), 2, 1); g.fillRect(x + k, T + 17 - (k >> 1), 2, 1); } }      // the shadow under its lip
+function cresset(g, x, y){ const X = Math.round(x), Y = Math.round(y - CUT); g.fillStyle = '#24222a'; g.fillRect(X - 1, Y + 1, 2, 5); g.fillRect(X - 3, Y - 1, 6, 2); g.fillStyle = '#4a4652'; g.fillRect(X - 3, Y - 1, 6, 1); }
 let LIGHT_ID = 0;
 const DYN_MAX = 8, BAKE_MS = 6;      // the soft light: moving lights shaped in full a frame, and the time a frame may spend baking lights that stay put
 /* the little stalls drawn as sprites in a town the Cult burned (iq-m5-035): two in three burn; each is drawn from its own
@@ -80,6 +92,19 @@ export class WorldView {
       g.fillStyle = `rgba(${sh},${sh - 3},${sh},${a.toFixed(2)})`; g.beginPath(); g.arc(x + t*(10 + fresh*8) + Math.sin(now*.8 + i*2 + ph*9)*2*t, y - t*(36 + fresh*24), r, 0, 7); g.fill(); } }
   /* a fountain's water: kind 0 a jet that rises and falls back, 1 a bowl's rim spilling over (rr: its radius in tiles), 2 a
      spout arcing out (rr: its way, radians) */
+  /* a sleeper in a bed (iq-m5-055): laid along the bed from its pillow to its foot, on the mattress, the blanket drawn up to
+     the chest (the bed's own model is under: src/view/propart.js bed, cot, bedroll, couch) */
+  sleeper(g, e, layers, S){ const b = e.bed, lie = {bed: 12.4, cot: 11.8, bedroll: 3, couch: 16}[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], couch: ['#eadfc6']}[b.type] || ['#5e8ccc'];
+    const at = (u, z) => { const [x, y] = S(b.cx + b.dx*u, b.cy + b.dy*u); return [x, y - z]; };
+    const [fx, fy] = at(.66, lie + 4), [hx, hy] = at(-.72, lie + 4), ang = Math.atan2(hy - fy, hx - fx) + Math.PI/2;
+    g.save(); g.translate(Math.round(fx), Math.round(fy)); g.rotate(ang); g.scale(.62, 1); for (const n of layers) spr(g, n, 0, 0, false); g.restore();      // (seen from above, lying: narrower across the shoulders)
+    if (b.type === 'couch') return;      // on the masseur's couch: a towel, no blanket
+    const c = BL[b.look % BL.length], px = -b.dy*.33, py = b.dx*.33, q = (u, w, z) => { const [x, y] = S(b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w); return [x, y - z]; };
+    const top = lie + 3, P = [q(-.22, -1, top), q(-.22, 1, top), q(.86, 1, top - 1), q(.86, -1, top - 1)];
+    g.fillStyle = c; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(Math.round(x), Math.round(y)) : g.moveTo(Math.round(x), Math.round(y))); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(20,16,34,.22)'; g.beginPath(); [P[1], P[2], q(.86, 1, top - 4), q(-.22, 1, top - 3)].forEach(([x, y], i) => i ? g.lineTo(Math.round(x), Math.round(y)) : g.moveTo(Math.round(x), Math.round(y))); g.closePath(); g.fill();      // its fold down the far side
+    const [ax, ay] = q(-.22, -1, top), [bx, by] = q(-.22, 1, top); g.strokeStyle = '#f6eedc'; g.lineWidth = 2; g.beginPath(); g.moveTo(Math.round(ax), Math.round(ay)); g.lineTo(Math.round(bx), Math.round(by)); g.stroke();      // the sheet turned down over it
+  }
   jet(g, x, y, kind, rr, now, ph){
     if (kind === 0){ const h = 10; g.fillStyle = 'rgba(214,240,255,.85)'; g.fillRect(Math.round(x), Math.round(y - h), 1, h); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(Math.round(x), Math.round(y - h - 1 - (Math.sin(now*9 + ph) > 0 ? 1 : 0)), 1, 2);
       for (let i = 0; i < 8; i++){ const t = (now*1.1 + i/8 + ph*.13) % 1, a = i*.785 + ph, dx = Math.cos(a)*t*9, dy = Math.sin(a)*t*4.5, up = -h + (t*2.2 - .2)*t*h*1.4;
@@ -306,7 +331,7 @@ export class WorldView {
         const P2 = (u, v) => { const [x, y] = Sx(u, v); return [x/k, y/k]; };
         for (let r = Math.max(0, r0 - 2); r < Math.min(d.H, r0 + CH); r++) for (let c = Math.max(0, c0 - 3); c < Math.min(d.W, c0 + CH); c++){ const i = r*d.W + c;
           if (d.tiles[i] !== TILE.VOID || !ex(i)) continue; let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; } if (!near) continue;
-          const st = d.stand && d.stand.get(i), front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), hg = st || (front && !behind ? WALL : 8);
+          const st = d.stand && d.stand.get(i), front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), hg = st || (front && !behind ? (d.cut && d.cut[i] ? CUT : WALL) : 8);
           if (!sun){ sun = new Float32Array(fw*fh); ao = new Float32Array(fw*fh); }
           const pts = []; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) pts.push(P2(c + u, r + v), P2(c + u + hg*SUN.x, r + v + hg*SUN.y));
           fillPoly(sun, fw, fh, hull(pts), 1); const e = .2; fillPoly(ao, fw, fh, [[c - e, r - e], [c + 1 + e, r - e], [c + 1 + e, r + 1 + e], [c - e, r + 1 + e]].map(([u, v]) => P2(u, v)), 1); }
@@ -390,6 +415,7 @@ export class WorldView {
       const hw = d.wk ? d.wk[r*d.W + c] : 0, tall = ['iw_', 'hw_', 'hwr_'][hw] || 'iw_', low = ['iws_', 'hws_', 'hwsr_'][hw] || 'iws_';   // crypt, dressed or weathered stone
       const st = d.stand && d.stand.get(r*d.W + c);      // the old seat's standing corner: tall, broken along its top (view/hallmap.js)
       if (st){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (st >= WALL) return spr(g, n, x, y - WALL); g.save(); g.beginPath(); g.moveTo(x - 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y - 90); g.lineTo(x - 16, y - 90); g.closePath(); g.clip(); spr(g, n, x, y - st); g.restore(); }, boxOf(n, x, y - st)); }
+      else if (front && !behind && d.cut && d.cut[r*d.W + c]){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y)); }      // walls down: cut, with its capstone (iq-m5-055)
       else if (front && !behind){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => spr(g, n, x, y - WALL), boxOf(n, x, y - WALL)); }
       else add(c + r + 1, () => spr(g, low + ((c + r) % 2), x, y - 8));
     }
@@ -399,7 +425,10 @@ export class WorldView {
     // wall dressing on back walls only
     for (const dc of d.deco){ const {c, r} = dc; dc.shown = false; if (!exp[r*d.W + c] || hid && hid[r*d.W + c]) continue;
       const front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
-      if (!front || behind) continue; dc.shown = true;
+      if (!front || behind) continue;
+      dc.cut = !!(d.cut && d.cut[r*d.W + c]);
+      if (dc.cut){ if (dc.type !== 'itorch') continue; dc.shown = true; const [x, y] = S(c, r), [fx] = torchCup(dc, x, y); add(c + r + 1.01, () => cresset(g, fx, y + 8)); continue; }      // walls down: a torch's flame in a cresset on the capstone, the banners and shelves down with the wall
+      dc.shown = true;
       const [x, y] = S(c, r); const tall = META[dc.type] && META[dc.type][3] > 30;
       if (dc.face === 'L') add(c + r + 1.01, () => blit(g, dc.type, x - 14, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 10 : 0)));
       else add(c + r + 1.01, () => blit(g, dc.type, x + 2, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 18 : 0)));
@@ -424,6 +453,9 @@ export class WorldView {
     for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal_e', x, y + 6); drawRelic(g, rl.id, x, y - 18, now); }); }
     // the trophies (view/hallmap.js trophySpots): plaques on the walls, named heads on pedestals, the centrepiece, the chest
     for (const t of run.trophies || []){ const [x, y] = S(t.x, t.y);
+      const board = t.k === 'mount' && t.dx == null && d.cut && d.cut[Math.floor(t.y)*d.W + Math.floor(t.x)];      // walls down (iq-m5-055): the trophies' wall is cut low, so they hang on a timber board stood before it
+      if (board) add(t.x + t.y - .46, () => { const X = Math.round(x), Y = Math.round(y), top = Y - t.lift - 13; g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 9, Y - 1, 19, 3);
+        g.fillStyle = '#3a2614'; g.fillRect(X - 9, top, 2, Y - top); g.fillRect(X + 7, top, 2, Y - top); g.fillStyle = '#5a3a22'; g.fillRect(X - 8, top + 1, 16, Math.min(28, Y - top - 6)); g.fillStyle = '#7a5232'; g.fillRect(X - 9, top, 18, 1); g.fillRect(X - 8, top + 1, 1, Math.min(28, Y - top - 6)); });
       if (t.k === 'mount') add(t.x + t.y - .45 + (t.dx != null ? .5 : 0), () => { drawMount(g, t.look, x + (t.dx || 0), y - t.lift, t.taken); if (t.taken) this.labels.push({kind: 'text', x: x + (t.dx || 0), y: y - t.lift - 12 - (t.dx != null ? 0 : 0), text: `TAKEN BY ${String(t.by || 'RAIDERS').toUpperCase()}`, col: '#ff9a8a', alpha: .9}); });
       else if (t.k === 'rack') add(t.x + t.y + .4, () => { const X = Math.round(x), Y = Math.round(y);      // two rough posts and a crossbar
         g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(X, Y, 22, 6, 0, 0, 7); g.fill(); g.fillStyle = '#3a2614'; g.fillRect(X - 21, Y - 34, 3, 34); g.fillRect(X + 18, Y - 34, 3, 34);
@@ -476,7 +508,7 @@ export class WorldView {
       // a set piece's leads, e.lead, such as the stilt racers, count while they play)
       if (!dead && !e.hidden && (foe || e.lead || !(e.staff || e.animal || e.crowd || e.cart || e.porter || e.lighter || e.person || e.extra)) && (!run.town || e.company || e.id === run.follow || e.lead)){ const s0 = e.kind === 'boss' ? 2 : e.big || 1; focusR.push([x - 9*s0, y - 34*s0, x + 9*s0, y + 2, x0 + y0, e]); }
       const fc = this.faceOf(e, now);      // the facing as shown: changed only on a real change of direction (the user's point 9)
-      add(x0 + y0, () => {
+      add(x0 + y0 + (e.downed && e.bed ? .52 : 0), () => {      // (a sleeper in a bed: drawn over the bed, under its blanket)
         const sc = e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12;      // a shade on the road (sim/scene.js)
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
@@ -490,6 +522,7 @@ export class WorldView {
         if (e.anim.atk > 0) bx += fc * Math.sin(e.anim.atk / .3 * Math.PI) * 3;
         if (e.lift) by -= e.lift;      // stood on a box, a ladder or a scaffold (a town's happening)
         const layers = foe && !e.gear && !e.layers ? [e.sprite] : heroLayers(e);                // raiders are heroes of another guild; built monsters are layered
+        if (e.downed && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
         if (e.downed){
           g.translate(Math.round(x), Math.round(y - 3)); g.rotate(-Math.PI/2*fc); for (const n of layers) spr(g, n, 0, 0, fc < 0); g.restore(); return;
         }

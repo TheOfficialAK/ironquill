@@ -405,8 +405,20 @@ export async function scale(){
       for (const f of R.scaleFaults(id, md)){ const k = f.what; if (!bad.has(k)) bad.set(k, Object.assign({vs: []}, f)); bad.get(k).vs.push(v); } }
     for (const f of bad.values()){
       if (f.what === 'rule') { out.push(F('warn', 'world', `The 3D model "${id}" has no scale rule: nothing says how big it should stand against a person.`, 'src/world/rules.js', 'Add it to SCALE with its height in people.')); continue; }
-      const what = {height: 'stands', across: 'spans (cells)', bed: 'has its bed at', counter: 'has its counter at', clear: 'has headroom of', door: 'has its door at'}[f.what];
+      const what = {height: 'stands', across: 'spans (cells)', bed: 'has its bed at', counter: 'has its counter at', clear: 'has headroom of', door: 'has its door at', long: 'is long', lie: 'has its mattress at'}[f.what];
       out.push(F('error', 'world', `"${id}" (variant${f.vs.length > 1 ? 's' : ''} ${f.vs.slice(0, 6).join(', ')}${f.vs.length > 6 ? '…' : ''}) ${what} ${f.got == null ? 'nothing it reports' : f.got + (f.what === 'across' ? '' : ' people')}; the rule is ${f.want[0]} to ${f.want[1]}${f.what === 'across' ? ' cells' : ''}.`, 'src/view/propart.js', f.got == null ? 'Report it in the model\'s dims.' : 'Rescale the model (or, if the rule is wrong, the rule in src/world/rules.js SCALE).')); } }
+  // furniture against a person (iq-m5-055, the user: "the beds' sizes are not proportionate to the size of the persons"):
+  // the sprites still drawn as sprites by their height in people, and nothing a person lies on (nor an anvil) left a
+  // one-cell sprite: each is drawn as its 3D model (src/world/catalogue.js in3d), and that model held to SCALE
+  { const AM = await imp('src/gfx/atlas-meta.js'), META = AM.META;
+    for (const [id, [lo, hi]] of Object.entries(R.SPRITE_SCALE || {})){ const m = META[id]; if (!m){ out.push(F('error', 'world', `The furniture sprite "${id}" in SPRITE_SCALE has no art.`, 'src/world/rules.js')); continue; }
+      const p = (m[5] - 8)/R.PERSON; if (p < lo - 1e-6 || p > hi + 1e-6) out.push(F('error', 'world', `The furniture sprite "${id}" stands ${p.toFixed(2)} people tall; the rule is ${lo} to ${hi}.`, 'tools/art', 'Redraw it to a person\'s scale, or draw it as a 3D model.')); }
+    for (const id of R.LIE_IN3D || []){ const e = C.entry(id), m = e && e.in3d && e.in3d[0];
+      if (!m){ out.push(F('error', 'world', `"${id}" is something a person lies on (or an anvil) but is drawn as a one-cell sprite, too small for a person.`, 'src/world/catalogue.js', 'Give it in3d: its 3D model at a person\'s scale.')); continue; }
+      if (!PA.MODELS[m]) out.push(F('error', 'world', `"${id}" is drawn as the 3D model "${m}", which does not exist.`, 'src/view/propart.js'));
+      else if (!R.SCALE[m]) out.push(F('error', 'world', `"${id}" is drawn as "${m}", which has no scale rule.`, 'src/world/rules.js'));
+      else if (m !== 'anvil' && !(R.SCALE[m].long)) out.push(F('error', 'world', `"${m}" is lain on but its scale rule gives no length (long).`, 'src/world/rules.js')); }
+    for (const id of ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage']) if (!(R.LIE_IN3D || []).includes(id)) out.push(F('error', 'world', `"${id}" is lain on but is not in LIE_IN3D.`, 'src/world/rules.js')); }
   for (const [k, v] of Object.entries(B.DOOR || {})){ const p = v/R.PERSON; if (p < R.DOORWAY[0] || p > R.DOORWAY[1] + .1) out.push(F('error', 'world', `Buildings' ${k} doors stand ${p.toFixed(2)} people tall; a doorway is ${R.DOORWAY[0]} to ${R.DOORWAY[1]}.`, 'src/view/buildart.js')); }
   // the centrepiece grows with the place
   const tall = id => { const md = PA.MODELS[id](0, 1); let hz = 0; for (const s of md.solids) hz = Math.max(hz, s.bb[5]); return hz*md.w*md.h; };      // its bulk: height by ground

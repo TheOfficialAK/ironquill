@@ -166,7 +166,7 @@ export const seasonOf = () => SEASON.now;
    DOORWAY. Grandeur by place: a capital's centrepiece is a grand fountain several cells across with a tiered column
    well over a man, a port's a fountain, a town's a roofed market cross with a head of room, a village's a well. */
 export const PERSON = 29;
-const WAIST = [.5, .82], HEAD = [1.02, 1.6];
+const WAIST = [.5, .82], HEAD = [1.02, 1.6], LIE = [1.05, 1.45];
 export const DOORWAY = [.92, 1.2];
 export const SCALE = {
   // the square's centrepieces, by the place's size
@@ -206,14 +206,26 @@ export const SCALE = {
   hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
   // round 6: a bridge's parapet at a man's hip (its newels at the ends to his shoulder); a cast bell in its frame a head
   // over a man; a tanner's rack of hides at about his height
-  bridgewall: {h: [.45, 1.15]}, bellframe: {h: [1.3, 1.8]}, hiderack: {h: [.8, 1.2]}, kiln: {h: [1.9, 2.6], across: [2, 2]}};
+  bridgewall: {h: [.45, 1.15]}, bellframe: {h: [1.3, 1.8]}, hiderack: {h: [.8, 1.2]}, kiln: {h: [1.9, 2.6], across: [2, 2]},
+  // what a person lies on (iq-m5-055, the user: "the beds' sizes are not proportionate to the size of the persons"): long
+  // enough for a grown man and a pillow (LIE), its mattress about knee high (a bedroll on the ground, a couch at the hip)
+  bed: {h: [.55, .95], across: [2, 2], long: LIE, lie: [.3, .5]}, cot: {h: [.45, .8], across: [2, 2], long: LIE, lie: [.3, .5]},
+  bedroll: {h: [.05, .25], across: [2, 2], long: LIE, lie: [.05, .2]}, couch: {h: [.45, .75], across: [2, 2], long: LIE, lie: [.45, .65]}};
+/* the hall's and the towns' furniture still drawn as sprites (iq-m5-055), measured in people from the atlas (its height
+   over the cell's back edge, gfx/atlas-meta.js): a table and a desk at the waist, a stool and a bench at the knee, a
+   cask stack, a tub and a sauna bench about the hip. Anything a person lies on (or an anvil, which needs its stump) is
+   never a one-cell sprite: it is drawn as its 3D model (src/world/catalogue.js in3d), held to SCALE above. The policing
+   checks both (tools/police/world.mjs scale) */
+export const SPRITE_SCALE = {f_table: [.4, .65], f_desk: [.4, .65], f_maptable: [.4, .65], f_stool: [.25, .45], f_bench: [.25, .5], f_kegs: [.45, .75], f_tub: [.3, .55], f_sauna_bench: [.3, .55],
+  f_lectern: [.5, .75], f_altar: [.6, 1], f_bookcase_l: [1, 1.4], f_bookcase_r: [1, 1.4], f_apothecary: [1, 1.4], f_screen: [.7, 1.1], f_stove: [.6, 1]};
+export const LIE_IN3D = ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage', 'ianvil'];
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */
 export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what: 'rule', got: null, want: null}]; const out = [];
   let hz = 0; for (const s of md.solids) hz = Math.max(hz, s.bb[5]); const h = hz/PERSON, a = Math.max(md.w, md.h);
   if (h < R.h[0] - 1e-6 || h > R.h[1] + 1e-6) out.push({what: 'height', got: +h.toFixed(2), want: R.h});
   if (R.across && (a < R.across[0] || a > R.across[1])) out.push({what: 'across', got: a, want: R.across});
-  for (const k of ['bed', 'counter', 'clear', 'door']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
+  for (const k of ['bed', 'counter', 'clear', 'door', 'long', 'lie']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
   return out; }
 /* ------------------------------------------------------------------ the realm map's scale (30 Oct) */
 /* The user, 30 Oct: "the realism engine needs to look at scaling of things, like a boat vs the river it's travelling

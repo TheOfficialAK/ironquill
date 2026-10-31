@@ -64,7 +64,8 @@ const CHECKS = [
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
   const det = (sh('node tools/determinism.mjs').match(/same/g) || []).length; if (det !== 12) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times, not 12: a replay differs from the run it replays.`, 'tools/determinism.mjs'));
-  const rd = (sh('node tools/raiddet.mjs').match(/same/g) || []).length; if (rd !== 3) out.push(F('error', 'determinism', `Raid replays: "same" ${rd} times, not 3.`, 'tools/raiddet.mjs'));
+  { const ro = sh('node tools/raiddet.mjs'), rd = (ro.match(/\bsame\b/g) || []).length, bad = (ro.match(/DIFFERENT/g) || []).length;      // (one "same" a seed: four since the Quarter's wings were added, round 6)
+    if (bad || rd < 3) out.push(F('error', 'determinism', `Raid replays: "same" ${rd} times${bad ? `, ${bad} different` : ''}; every seed must replay the same.`, 'tools/raiddet.mjs')); }
   const rt = sh('node tools/raidtest.mjs'); if (/FAIL/.test(rt) || !/PASS/.test(rt)) out.push(F('error', 'balance', `Raid pass bands fail: ${(rt.match(/pass bands:.*$/m) || [''])[0]}`, 'tools/raidtest.mjs'));
   const lt = sh('node tools/lifetest.mjs'); if (!/replay same/.test(lt)) out.push(F('error', 'determinism', 'The life engine does not replay the same.', 'tools/lifetest.mjs'));
   const port = process.env.PORT || 8765; let up = false; try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); up = true; } catch (e) {}

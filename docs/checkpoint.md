@@ -14,6 +14,8 @@ The single list to resume from. `CLAUDE.md` holds the standing rules and the cod
 
 6a. **iq-m5-053 done (31 Oct): the 27 points, world and speed** (points 1, 9, 12, 17, 22, 26, 27; `docs/m5-living.md`). Open choices: the streets' doubled widths make every place about a quarter bigger with more houses (Highmoor 340 cells); the round market's way in kept a side street wide; a chapter house may take an old house's plot in a full city; the hall's lanes widened by opening the old plan out (buildings keep their size).
 
+6b. **iq-m5-055 done (31 Oct, branch `work-hall55`): the Guild Quarter walls down, richer exteriors, furniture to scale** (`docs/m5-living.md`). Walls cut away at the usual zoom, whole when zoomed out past 0.7 (down to 0.45); ashlar, quoins, plinth, string courses, buttresses, leaded and round-headed windows with sills, voussoirs, porches, gutters, ivy and roses, ridge tiles and moss; beds, cots, bedrolls and the massage couch two cells long in 3D everywhere, sleepers in them. Open choices: the cut height, the zoom line, a room's sheet keeping its building open, bed placement, trophy boards. To merge with `work-beh52` (the Steward at the great hall's table in `hallmap.js`).
+
 ## Next, in the agreed order
 6. **The rest of the place ideas** (`docs/m5-places-ideas.json`, after the second batch) plus many more special buildings and things heroes can do in town (adult places tasteful and off-screen); proposals to the user for sign-off before building.
 
