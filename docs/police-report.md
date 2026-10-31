@@ -1,13 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-058`, 2026-10-31 14:45 UTC, 1241 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-058`, 2026-10-31 15:17 UTC, 1218 s. Layers: static, data, sim, world, live, advise, tools.
 
-**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 90 notes · 9 proposals (what to build or change next).
-
-## Warnings
-
-- **quests** · A grade 8 escort contract could not reach the quest's aim (seed 102).  
-  _where:_ src/sim/questrun.js
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 90 notes · 9 proposals (what to build or change next).
 
 ## Notes
 
