@@ -1000,6 +1000,24 @@ const SITE_ART = {
       put(deadTree(v), -R*.8, R*.3); put(bare(tier ? 1 : 0, v + 3, ash ? 1 : 0), R*.2, -R - 2); put(rock(1, v), R + 3, -2);
       if (dread === 2) over((g, Q) => mist(g, Q, E, v));
       meta.flag = [-R*.3, -R*.2, H*.8]; }); },
+  // a cave (iq-m5-054: transient dungeons, opened by a rockfall, a rumour or chance, gone once cleared): a crag of the
+  // country's rock, a dark mouth low in its face with scree fanned out before it, a boulder or two, bones when it is bad
+  cave({sz, tier, dread, calm, v, terrain}){ const E = Math.round(17*sz) + 4, ash = terrain === 'ash', frost = terrain === 'peaks', P = ash ? ASHR : ROCK, CR = Math.round(11*sz), CH = Math.round(14 + tier*4);
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 3, E - 1, ash ? '#3a3430' : frost ? '#8a909a' : '#4e5634', .85); sprinkle(g, Q, 3, E - 2, 70, ash ? ['#2a2624', '#5a524a'] : frost ? ['#e8edf6', '#a8b2c4', '#6a6e78'] : ['#5a5a50', '#7a786a', '#3e4a2a'], v);
+        for (let k = 0; k < 9; k++){ const [a, b] = Q(CR*.45 + (k % 3)*1.6, CR*.4 + 2 + Math.floor(k/3)*1.4); g.fillStyle = k % 2 ? '#6a6458' : '#4a463e'; g.fillRect(Math.round(a), Math.round(b), 2, 1); }      // the scree fanned out before the mouth
+        if (dread) bones(g, Q, CR*.5 + 4, CR*.5 + 4, 3 + dread*3, v); if (calm) sprinkle(g, Q, 4, E - 3, 18, ['#f0e070', '#ffffff'], v + 5); });
+      put(relief(`cavecrag${CR}|${CH}|${ash ? 1 : frost ? 2 : 0}|${v}`, CR, CR*.8, CH, (x, y) => { const d = Math.hypot(x/CR, y/(CR*.8)); if (d >= 1) return 0; const n = hh(Math.round(x/2.5) + v, Math.round(y/2.5));
+          return CH*Math.pow(1 - d, .65)*(.75 + n*.4) - (x + y > CR*.7 ? (x + y - CR*.7)*1.8 : 0); },
+        (x, y, z, lt) => { if (frost && z > CH*.6) return toneOf(SNOWR, lt + .2, x, y, .1); if (!ash && !frost && z < 2.5 && hh(Math.round(x), Math.round(y)) < .45) return toneOf(GRASS[dread ? 1 : 0], lt, x, y); const st = Math.floor(z/3) % 2 === 0 && hh(Math.round(x), Math.round(z)) < .25; return toneOf(P, lt - (st ? .18 : 0), x, y, .22); }), -2, -4, {d: -10});
+      // the mouth, low in the crag's face: a ragged dark hole, an overhang of rock above it
+      over((g, Q) => { const [a, b] = Q(CR*.55, CR*.42, 0), w0 = 5 + tier; poly(g, [[a - w0 - 1, b + 1], [a - w0, b - 4], [a - w0*.4, b - 7 - tier], [a + w0*.5, b - 6 - tier], [a + w0, b - 2], [a + w0 + 1, b + 1]], '#0a0808');
+        g.fillStyle = '#2a2622'; g.fillRect(Math.round(a - w0*.4), Math.round(b - 8 - tier), Math.round(w0*.9), 1);
+        if (dread){ g.fillStyle = dread === 2 ? '#ff3a2a' : '#ffb040'; g.fillRect(Math.round(a) - 2, Math.round(b) - 3, 1, 1); g.fillRect(Math.round(a) + 1, Math.round(b) - 3, 1, 1); } });
+      if (dread === 2) light(CR*.55, CR*.42, 2, 8, '255,60,40', 'glow');
+      put(rock(1, v), CR + 2, 3); put(rock(0, v + 2), CR*.2, CR + 3); if (!ash && !frost) put(bare(0, v + 1, 0), -CR - 2, CR*.2); else put(deadTree(v), -CR - 1, CR*.3);
+      if (dread === 2) over((g, Q) => mist(g, Q, E, v));
+      meta.flag = [-CR*.3, -CR*.3, CH*.7]; }); },
   dig({sz, tier, v}){ const E = Math.round(16*sz) + 4;
     return siteScene(E, ({put, ground, light, meta}) => {
       ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#5a5040', .85); sprinkle(g, Q, 2, E - 2, 50, ['#6a5e48', '#4a4234', STONE.stone[2]], v);

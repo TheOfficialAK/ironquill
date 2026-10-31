@@ -50,13 +50,13 @@ export function rivalsHour(g){
     if (r() > ({raider: .5, trader: .3, builder: .25, glory: .45})[q.style]) continue;
     // pick a site for the party's level and rank, and an entrance
     const lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);
-    const cands = SITES.filter(s => !s.gone && s.grade <= ri + 1 && s.level <= top + 1); if (!cands.length) continue;
+    const cands = SITES.filter(s => !s.gone && s.grade <= ri + 1 && s.level <= top + 1 && !(['lair', 'ruin', 'cave', 'crypt'].includes(s.dyn) && (R.sites[s.id] || {}).clears)); if (!cands.length) continue;      // (a cleared transient dungeon is empty, iq-m5-054)
     const s = cands.sort((a, b) => b.level - a.level)[Math.min(cands.length - 1, r.int(0, 2))], ents = entrances(s), e = r.pick(ents);
     const travel = Math.max(1, plen(route(q.home, s.node)) / 95), hours = travel*2 + GRADES[s.grade].floors*.6;
     q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + hours*HOUR, travel};
   }
   // once a day: wages, recruiting, collapse, merging, and new guilds forming
-  if (hour === 0 && R.rivals.day !== day){ R.rivals.day = day; rivalsDay(g, r); }
+  if (hour === 0 && R.rivals.day !== day){ R.rivals.day = day; rivalsDay(g, r); ambushDay(g); }
 }
 const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 /* where a rival party is on its trip: 'out' and 'back' on the road, 'in' at the dungeon */
@@ -75,12 +75,17 @@ function finishTrip(g, q, T, r){
   const gs = powerAt(s.level) / 720;
   if (won){ q.gold += Math.round(1300 * G.floors * gs * (.8 + r()*.4)); const rn = renownFor(s, {won: true, floors: G.floors, stats: {lts: G.floors - 1}}, false); q.renown += Math.round(rn*.6); q.kills++; q.best = Math.max(q.best, s.grade); q.lastWin = dayNo(g);
     const es = entState(g, s, T.ent); if (es){ es.by = q.name; es.byUntil = g.clock + 2*DAY; }
-    if (s.grade >= 3 && r() < .15) feed(g, `${q.name} cleared ${s.name} (Grade ${roman(s.grade)}).`, q);
+    // its record (iq-m5-054): clears, the fastest clear at its deepest grade (a jitter from the clock, not the stream), its deeds
+    fixQ(q); q.clears = (q.clears || 0) + 1; { const jit = (hashSeed(q.id, g.clock | 0) % 1000)/1000, min = Math.round(G.floors*(3.4 + 2.2*jit)*(1.15 - .3*Math.min(1, q.know))*10)/10;
+      if (!q.fast || s.grade > q.fast.grade || (s.grade === q.fast.grade && min < q.fast.min)) q.fast = {grade: s.grade, min, site: s.id}; }
+    const FC = R.firstClear || (R.firstClear = {}), firstEver = !FC[s.id] && !((R.sites[s.id] || {}).clears); if (!FC[s.id]) FC[s.id] = q.name;
+    rivalDeed(g, q, firstEver ? `First guild to clear ${s.name} (Grade ${roman(s.grade)}).` : `Cleared ${s.name} (Grade ${roman(s.grade)}).`, firstEver && s.grade >= 3 && dayNo(g) > 0);
+    if (s.grade >= 3 && !firstEver && r() < .15) feed(g, `${q.name} cleared ${s.name} (Grade ${roman(s.grade)}).`, q);
     if (r() < .12) chat(g, q, 'clear', {site: s.name}, r); }
   else { q.renown += 1;
-    if (G.deathmark && r() < .6){ const n = r() < .3 ? 2 : 1; for (let k = 0; k < n && q.heroes.length; k++){ q.heroes.splice(r.int(0, q.heroes.length - 1), 1); q.lost++; } if (r() < .5) feed(g, `${q.name} lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}.`, q, true); if (r() < .4) chat(g, q, 'loss', {site: s.name, cls: r.pick(CLS), g: s.grade}, r); } }
+    if (G.deathmark && r() < .6){ const n = r() < .3 ? 2 : 1; for (let k = 0; k < n && q.heroes.length; k++){ q.heroes.splice(r.int(0, q.heroes.length - 1), 1); q.lost++; } rivalDeed(g, q, `Lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}.`); if (r() < .5) feed(g, `${q.name} lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}.`, q, true); if (r() < .4) chat(g, q, 'loss', {site: s.name, cls: r.pick(CLS), g: s.grade}, r); } }
   // rank up the same way the guild does, but without a proving clear (their history is off the books)
-  let ri = rankIndex(q.rank); while (ri < RANKS.length - 1 && q.renown >= RANKS[ri + 1][1] && q.best >= ri + 1){ ri++; q.rank = RANKS[ri][0]; if (ri >= 3) feed(g, `${q.name} is now rank ${q.rank}.`, q); }
+  let ri = rankIndex(q.rank); while (ri < RANKS.length - 1 && q.renown >= RANKS[ri + 1][1] && q.best >= ri + 1){ ri++; q.rank = RANKS[ri][0]; rivalDeed(g, q, `Rose to rank ${q.rank}.`, ri >= 3); }
 }
 function rivalsDay(g, r){
   const R = g.realm, L = R.rivals.list, day = dayNo(g);
@@ -93,7 +98,7 @@ function rivalsDay(g, r){
     // collapse: too few heroes for too long, or deep in debt
     q.weak = q.heroes.length < 3 ? (q.weak || 0) + 1 : 0;
     const stale = day - (q.lastWin ?? q.founded ?? 0) > 12 && r() < .12;          // a guild that keeps failing loses heart
-    if (q.weak >= 3 || q.gold < -wage*6 || stale){ q.alive = false; R.rivals.gone++; feed(g, `${q.name} has disbanded${q.weak >= 3 ? ', too few left to carry on' : stale ? ' after a long run of failures' : ', its coffers empty'}.`, q, true); continue; }
+    if (q.weak >= 3 || q.gold < -wage*6 || stale){ q.alive = false; R.rivals.gone++; rivalDeed(g, q, `Disbanded on day ${day}.`); feed(g, `${q.name} has disbanded${q.weak >= 3 ? ', too few left to carry on' : stale ? ' after a long run of failures' : ', its coffers empty'}.`, q, true); continue; }
   }
   // a weak guild may fold into a stronger friend
   const weak = L.filter(q => q.alive && q.heroes.length <= 3), strong = L.filter(q => q.alive && q.heroes.length >= 5);
@@ -101,7 +106,7 @@ function rivalsDay(g, r){
   // new guilds: more often when work goes unclaimed or the Cult is strong; the realm carries what it has work for
   const alive = L.filter(q => q.alive).length, threat = (R.threat || 0) / 100, K = 36 + 18*threat + 10*Math.sin(day / 23), p = alive < K ? Math.max(.06, .6 * (K - alive) / K) : .015;
   if (r() < p){ const veteranSplit = r() < .2 && alive; const parent = veteranSplit ? r.pick(L.filter(q => q.alive && q.heroes.length >= 6)) : null;
-    const q = makeRival(R, r, parent ? Math.round(avgLv(parent)) - 3 : r.int(1, 8), day); L.push(q);
+    const q = makeRival(R, r, parent ? Math.round(avgLv(parent)) - 3 : r.int(1, 8), day); L.push(q); rivalDeed(g, q, parent ? `Founded on day ${day} by heroes who left ${parent.name}.` : `Founded on day ${day}.`);
     if (parent){ parent.heroes.splice(0, 2); feed(g, `A quarrel splits ${parent.name}: ${q.name} is founded under ${q.leader}.`, q); } else feed(g, `A new guild, ${q.name}, hangs its banner in ${q.home === 'town' ? 'Greywater' : 'the north'}.`, q); }
   // the dead are forgotten after a while
   if (L.length > 140) R.rivals.list = L.filter(q => q.alive || day - (q.founded || 0) < 60);
@@ -170,14 +175,85 @@ export function wallHour(g){
 export function answerRequest(g, yes, intoStash, makeChest){
   const R = g.realm, Q = R.request; if (!Q) return; R.request = null;
   const q = R.rivals.list.find(z => z.id === Q.from), say = t => R.feed.push({day: dayNo(g), text: t, col: Q.col});
-  if (!yes){ if (q) q.stand = Math.max(-100, q.stand - (Q.kind === 'truce' ? 10 : 3)); say(`The guild turned down ${Q.name}.`); return; }
+  if (!yes){ if (q) touchRival(g, q, -(Q.kind === 'truce' ? 10 : 3), 'request', `The Ironquill turned down their ${({lend: 'request for a hero', trade: 'offer of a chest', tip: 'tip', truce: 'truce'})[Q.kind]}.`); say(`The guild turned down ${Q.name}.`); return; }
   if (Q.kind === 'lend'){ const free = Object.entries(g.heroes).filter(([, h]) => h.duty !== 'party' || true).map(([n]) => n).filter(n => !(R.trip && R.trip.party.includes(n)));
-    if (!free.length){ say(`No hero was free to lend ${Q.name}.`); return; } const n = free[free.length - 1]; g.heroes[n].injuredUntil = Math.max(g.heroes[n].injuredUntil || 0, g.clock + DAY); earn(g, Q.gold, 'other'); if (q) q.stand = Math.min(100, q.stand + 15); say(`${n} spends a day with ${Q.name}: +${Q.gold} gold, and a favour owed.`); }
-  else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } spend(g, Q.gold, 'purchases'); const it = makeChest(Q); intoStash(it); if (q) q.stand = Math.min(100, q.stand + 5); say(`Bought ${Q.name}'s chest: ${it.name}.`); }
-  else if (Q.kind === 'tip'){ const s = siteById(Q.site), st = R.sites[s.id]; if (st){ st.grown = Math.max(st.grown || 0, 1); } if (q) q.stand = Math.min(100, q.stand + 8); say(`${Q.name}'s tip: ${s.name} is richer than it looks.`); }
-  else if (Q.kind === 'truce'){ if (q) q.stand = Math.max(q.stand, 25); say(`A truce with ${Q.name}.`); }
+    if (!free.length){ say(`No hero was free to lend ${Q.name}.`); return; } const n = free[free.length - 1]; g.heroes[n].injuredUntil = Math.max(g.heroes[n].injuredUntil || 0, g.clock + DAY); earn(g, Q.gold, 'other'); if (q) touchRival(g, q, 15, 'request', `${n} of the Ironquill spent a day with them.`); say(`${n} spends a day with ${Q.name}: +${Q.gold} gold, and a favour owed.`); }
+  else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } spend(g, Q.gold, 'purchases'); const it = makeChest(Q); intoStash(it); if (q) touchRival(g, q, 5, 'request', 'The Ironquill bought a chest from them.'); say(`Bought ${Q.name}'s chest: ${it.name}.`); }
+  else if (Q.kind === 'tip'){ const s = siteById(Q.site), st = R.sites[s.id]; if (st){ st.grown = Math.max(st.grown || 0, 1); } if (q) touchRival(g, q, 8, 'request', 'The Ironquill took their tip.'); say(`${Q.name}'s tip: ${s.name} is richer than it looks.`); }
+  else if (Q.kind === 'truce'){ if (q) touchRival(g, q, Math.max(0, 25 - (q.stand || 0)), 'request', 'A truce with the Ironquill.'); say(`A truce with ${Q.name}.`); }
 }
 /* the Charter's answer: Bold says yes to work and deals, Careful says no, Save never buys */
 export function charterAnswer(g){ const Q = g.realm.request, C = g.charter || {}; if (!Q) return false;
   if (Q.kind === 'trade') return C.purse !== 'Save' && C.temperament === 'Bold'; if (Q.kind === 'lend') return C.care === 'Push' || C.temperament === 'Bold';
   return true; }
+
+/* ---------------------------------------------------------------- the other guilds fleshed out (iq-m5-054, the user's points
+   18 and 11): what each guild has done (its deeds), what has passed between it and the Ironquill (its history, from
+   which a rivalry grows: every meeting on the road, in a dungeon or a town, every request, raid and ambush moves its
+   standing and is remembered), the leaderboards the plan named (renown, the deepest grade cleared, the fastest clear of
+   it), and the guild's one way to strike at a rival on the road before M6: an ambush laid for its next party. */
+export const STYLE_WORD = {raider: 'Raiders: they take what others have, and raid halls.', trader: 'Traders: they buy, sell and share the road.', builder: 'Builders: careful, many heroes, slow and sure.', glory: 'Glory hunters: the hardest dungeons, first.'};
+export const STAND_WORD_LINE = {Nemesis: 'They hate the guild: they raid its hall when they can, and block its roads.', Rival: 'They resent the guild: hard words on the board, and sometimes the road blocked.', Neutral: 'Neither friend nor foe.', Friendly: 'They like the guild: they share fires, maps and news.', Ally: 'Sworn friends: they help with bosses and never raid the hall.'};
+const fixQ = q => { if (!q.deeds) q.deeds = []; if (!q.hist) q.hist = []; if (q.clears == null) q.clears = q.kills || 0; return q; };
+/* a deed of a guild's, kept for its page (and told in the feed when tell is set) */
+export function rivalDeed(g, q, text, tell){ fixQ(q); q.deeds.push({day: dayNo(g), text}); if (q.deeds.length > 10) q.deeds.splice(0, q.deeds.length - 10); if (tell) feed(g, text, q); }
+/* something that passed between a guild and the Ironquill: its standing moves by d, it is remembered (kind: road, town,
+   dungeon, request, raid, ambush, help), and when the standing crosses into a new word the realm hears of it */
+export function touchRival(g, q, d, kind, text){
+  if (!q || q.cult) return; fixQ(q); const was = standWord(q.stand || 0);
+  q.stand = Math.max(-100, Math.min(100, Math.round((q.stand || 0) + (d || 0))));
+  q.hist.push({day: dayNo(g), kind, text, d: d || 0}); if (q.hist.length > 12) q.hist.splice(0, q.hist.length - 12);
+  const now = standWord(q.stand); if (now !== was){ const worse = (d || 0) < 0;
+    feed(g, worse ? `${q.name} now count the ${g.name || 'Ironquill'} as ${now === 'Nemesis' ? 'their nemesis' : now === 'Rival' ? 'a rival' : now.toLowerCase()}.` : `${q.name} think better of the ${g.name || 'Ironquill'}: ${now === 'Ally' ? 'allies now' : now === 'Friendly' ? 'friends now' : 'no longer enemies'}.`, q, worse); }
+}
+/* the leaderboards: renown (the board), the deepest grade cleared (then clears), and the fastest clear at that grade */
+export function boards(g){
+  const rows = leaderboard(g), R = g.realm, L = (R.rivals ? R.rivals.list : []);
+  for (const r of rows){ if (r.you){ let fast = null; for (const s of SITES){ const st = R.sites[s.id]; if (st && st.fast && s.grade === r.best && (fast == null || st.fast < fast)) fast = st.fast; } r.fast = fast; r.clears = SITES.reduce((a, s) => a + ((R.sites[s.id] || {}).clears || 0), 0); continue; }
+    const q = L.find(z => z.id === r.id) || {}; r.fast = q.fast && q.fast.grade === r.best ? q.fast.min : null; r.clears = q.clears || q.kills || 0; }
+  return {renown: rows, deepest: rows.slice().sort((a, b) => (b.best || 0) - (a.best || 0) || (b.clears || 0) - (a.clears || 0) || b.renown - a.renown),
+    fastest: rows.filter(r => r.best && r.fast != null).sort((a, b) => b.best - a.best || a.fast - b.fast)};
+}
+/* ---------------------------------------------------------------- an ambush on the road (the user's point 11: "an option to
+   raid or attack (making rivals)"; raiding halls stays M6)
+   The guild lays an ambush for a rival guild's next party: the next time the Company is on the road (within three days),
+   it waits for them on the way and falls on them, played as a road scene on the combat engine against heroes of that
+   guild at their own level (sim/events.js 'waylay'). Hard but fair: won, the Company takes their purses and renown, but
+   that guild's standing falls hard and it bears a grudge (more raids on the hall), the other guilds think a little less
+   of the guild, and the house whose roads these are frowns on a feud; lost, the Company is beaten and robbed, and that
+   guild crows about it. Nobody dies: the beaten get up and limp on. */
+export const AMBUSH = {days: 3, standWin: -30, standLoss: -15, others: -2, rep: -8, minHeroes: 3};
+export const ambushFor = g => { const A = g.realm && g.realm.ambush; return A && dayNo(g) <= A.until ? A : null; };
+/* can the guild lay an ambush for this guild now? null, or why not in plain words */
+export function ambushWhyNot(g, q){
+  if (!q || !q.alive) return 'That guild is no more.'; if (q.cult) return null;
+  if ((q.heroes || []).length < AMBUSH.minHeroes) return 'They have too few heroes left to send a party out.';
+  const A = ambushFor(g); if (A && A.id === q.id) return 'An ambush is already laid for them.';
+  if (!((g.company && g.company.members) || []).some(n => g.heroes[n])) return 'The guild has no Company to lay it.';
+  return null; }
+export function layAmbush(g, q){ const why = ambushWhyNot(g, q); if (why) return why; const day = dayNo(g);
+  g.realm.ambush = {id: q.id, name: q.name, col: q.banner.cols[0], from: day, until: day + AMBUSH.days};
+  feed(g, `The Company will lie in wait for the next party of ${q.name} it meets on the road, within ${AMBUSH.days} days.`, q); return null; }
+export function callOffAmbush(g){ const A = g.realm.ambush; if (!A) return; g.realm.ambush = null; feed(g, `The ambush for ${A.name} is called off.`); }
+/* each day: an ambush nobody sprang lapses */
+export function ambushDay(g){ const A = g.realm && g.realm.ambush; if (A && dayNo(g) > A.until){ g.realm.ambush = null; feed(g, `The Company never met a party of ${A.name} on the road; the ambush is called off.`); } }
+/* the rival's side of an ambush: the scene's foes are its heroes, at their own level against the Company's (foeK) */
+export function ambushParty(g, q, companyLv){ const hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, 4), lv = hs.reduce((a, h) => a + h.lv, 0)/Math.max(1, hs.length);
+  return {heroes: hs, lv, foeK: Math.max(.7, Math.min(1.9, Math.pow(levelFactor(lv, companyLv), 1.4)))*1.25}; }
+/* after the ambush: what it costs or brings (won: the Company won the fight) */
+export function ambushAfter(g, q, won, houseKey){
+  const R = g.realm, ri = rankIndex(q.rank), friendly = (q.stand || 0) >= 20; R.ambush = null; fixQ(q);
+  if (won){ touchRival(g, q, AMBUSH.standWin, 'ambush', 'The Ironquill ambushed one of their parties on the road, and won.'); q.grudge = Math.min(3, (q.grudge || 0) + 1);
+    q.renown = Math.max(0, q.renown - (5 + 5*ri)); for (const o of R.rivals.list) if (o.alive && o !== q && !o.cult) o.stand = Math.max(-100, (o.stand || 0) + AMBUSH.others);
+    rivalDeed(g, q, `A party of ${q.name} was ambushed on the road by the ${g.name || 'Ironquill'}.`);
+    if (hashSeed(q.id, dayNo(g)) % 3) chat(g, q, 'ambushed', {}, rng(hashSeed('ambushchat', q.id, dayNo(g))));
+    return {renown: friendly ? 0 : 2 + ri, stand: AMBUSH.standWin, rep: AMBUSH.rep, betrayal: friendly}; }
+  touchRival(g, q, AMBUSH.standLoss, 'ambush', 'The Ironquill tried to ambush one of their parties on the road, and was beaten.'); q.grudge = Math.min(3, (q.grudge || 0) + 1); q.renown += 3 + 2*ri;
+  rivalDeed(g, q, `${q.name} beat off an ambush by the ${g.name || 'Ironquill'} on the road.`, true);
+  chat(g, q, 'ambush_won', {}, rng(hashSeed('ambushchat', q.id, dayNo(g)))); return {renown: 0, stand: AMBUSH.standLoss, rep: Math.round(AMBUSH.rep/2)};
+}
+CHAT.ambushed = ['ironquill jumped our lads on the road. noted.', 'so ironquill ambushes people now. ok.', 'watch the roads, ironquill is out for blood', 'ironquill hit our party on the way to a run. cowards', 'we will remember the road, ironquill'];
+CHAT.ambush_won = ['ironquill tried to jump us on the road lol', 'ironquill ambush went great for us', 'nice try ironquill', 'ironquill laid an ambush and got sent home', 'tell ironquill to bring more next time'];
+/* what a guild is up to right now, in a line */
+export function rivalNow(g, q){ if (!q.trip) return `Resting at home${q.home === 'town' ? ' in Greywater' : ''}.`; const s = siteById(q.trip.site), at = rivalAt(g, q); if (!s || !at) return 'Out on the roads.';
+  return at.phase === 'out' ? `A party is on the road to ${s.name}.` : at.phase === 'in' ? `A party is inside ${s.name}.` : `A party is on the way home from ${s.name}.`; }

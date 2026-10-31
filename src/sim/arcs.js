@@ -12,6 +12,7 @@
    Steps: visit (the Company reaches a place), stay (hours spent in a place), clear (a contract won at a site), road
    (something on the road in a region, told by the event director), rank (the guild's rank), allies (rival guilds won
    round), wait (days), choice (the Steward chooses by the Charter). State: g.arcs. Seeded and deterministic. */
+import { touchRival } from './rivals.js';
 import { rng, hashSeed } from './rng.js';
 import { dayNo, siteById, rankIndex, GRADES, SITES } from './realm.js';
 import { placeById } from './world.js';
@@ -192,7 +193,7 @@ function applyFx(g, fx, a, st, hero){
   if (fx.regard && g.life && g.life.places){ const rec = g.life.places[fx.regard[0]]; if (rec) addRegard(rec, fx.regard[1]); }
   if (fx.mood) for (const n of ((g.company || {}).members || [])) if (g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + fx.mood);
   if (fx.heroMood){ const n = (st && st.own) || A.touched; if (n && g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + fx.heroMood); }
-  if (fx.stand && st && st.rivalId){ const q = ((R.rivals || {}).list || []).find(x => x.id === st.rivalId); if (q) q.stand = Math.max(-100, (q.stand || 0) + fx.stand); }
+  if (fx.stand && st && st.rivalId){ const q = ((R.rivals || {}).list || []).find(x => x.id === st.rivalId); if (q) touchRival(g, q, fx.stand, 'story', 'Crossed the Ironquill in a feud.'); }
   if (fx.touch){ const M = ((g.company || {}).members || []).filter(n => g.heroes[n]); if (M.length && !A.touched){ const r = rng(hashSeed('touched', g.realm.seed)); A.touched = M[Math.floor(r()*M.length)]; } }
   if (fx.mainDone){ A.mainDone = dayNo(g); riteAt(g); }
 }

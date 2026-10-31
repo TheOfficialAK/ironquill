@@ -15,31 +15,31 @@ Build `iq-m5-051`, 2026-10-30 05:34 UTC, 984 s. Layers: static, data, sim, world
 
 - **bases** · 4 guilds, 30 days with a player's hand: 3 forward camps, 35 couriers and walkers home, couriers and camps 1.7% of income.  
   _where:_ tools/police/bases.mjs
-- **batch two** · 10 long stays in Greywater (about 50 days) and nobody took part in its "regatta" (it comes round every 28 days).  
+- **batch two** · 5 long stays in Greywater (about 25 days) and nobody took part in its "regatta" (it comes round every 28 days).  
   _where:_ src/sim/life.js
-- **batch two** · 10 long stays in Thornby and its wake did not come round (it comes every two or three festival months).  
+- **batch two** · 5 long stays in Cinderhold (about 25 days) and nobody took part in its "anviltrial" (it comes round every 28 days).  
+  _where:_ src/sim/life.js
+- **batch two** · 5 long stays in Millbrook and its wake did not come round (it comes every two or three festival months).  
   _where:_ src/sim/places.js FEASTS.wake
-- **batch two** · 10 long stays in Fenwick and its wake did not come round (it comes every two or three festival months).  
+- **batch two** · 5 long stays in Thornby and its wake did not come round (it comes every two or three festival months).  
   _where:_ src/sim/places.js FEASTS.wake
-- **batch two** · 10 long stays in Ashby and its wake did not come round (it comes every two or three festival months).  
+- **batch two** · 5 long stays in Fenwick and its wake did not come round (it comes every two or three festival months).  
   _where:_ src/sim/places.js FEASTS.wake
-- **batch two** · 10 long stays in Coldwater and its wake did not come round (it comes every two or three festival months).  
+- **batch two** · 5 long stays in Ashby and its wake did not come round (it comes every two or three festival months).  
   _where:_ src/sim/places.js FEASTS.wake
 - **batch two** · Played 10 long stays in each lasting place: courtday 28, launch 10, anviltrial 3, saga 4, stiltraces 17, regatta 0, barrowwatch 36, colt 9, wisps 29, clamp 32, flock 24, lifeboat 17; renown over all those stays, by place: town 87, highmoor 394, saltmere 68, cinderhold 32, hrimgard 153, reedmarsh 18, millbrook 115, thornby 175, fenwick 30, ashby 99, coldwater 328, gullhaven 284.  
   _where:_ src/sim/pastimes.js
-- **deep seam** · 16 stays in Cinderhold: 16 shifts, 5 breakthroughs (a breach, a geode, a breach, an ore pocket, a breach).  
+- **deep seam** · 8 stays in Cinderhold: 7 shifts, 2 breakthroughs (a breach, a geode).  
   _where:_ src/sim/placescenes.js
-- **dialogue** · A ranger's line is 93 letters long for a bubble: "Is that the Saint's Relic of the Sixth Dawn? Gerrit, I take ..." (seen 2 times)  
-  _where:_ contract at The Quiet Bells (grade 5), party: two knights
-- **dialogue** · A mage's line is 101 letters long for a bubble: "Ah, the Sexton's Talisman. Respectable workmanship, Sefa. La..." (seen 3 times)  
+- **dialogue** · A mage's line is 101 letters long for a bubble: "Ah, the Sexton's Talisman. Respectable workmanship, Sefa. La..."  
   _where:_ contract at Miller's Barrow (grade 1), party: founders
 - **handbook** · The handbook maps "new districts", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
-- **household** · 4 guilds, 30 days: 47 helpers taken on, 15 pieces bought in person away from the hall, the pack held at most 25 pieces, 3 lost or left behind.  
+- **household** · 2 guilds, 14 days: 14 helpers taken on, 6 pieces bought in person away from the hall, the pack held at most 22 pieces, 3 lost or left behind.  
   _where:_ tools/police/household.mjs
 - **how** · 866 tips say how to get, use or complete their thing (42 only describe); 42 handbook pages, 98 features each with a page; 903 tips lead to their page.  
   _where:_ src/view/tips.js
-- **kings lists** · Highmoor: 12 bouts in 16 stays, 7 won.  
+- **kings lists** · Highmoor: 8 bouts in 8 stays, 7 won.  
   _where:_ src/sim/placescenes.js
 - **legends** · Cinderhold: its legend heard; looked into.  
   _where:_ src/sim/legends.js
@@ -57,27 +57,27 @@ Build `iq-m5-051`, 2026-10-30 05:34 UTC, 984 s. Layers: static, data, sim, world
   _where:_ seed 4100, 1500 days, no player input
 - **place first** · Greywater: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Highmoor: 30% of a stay on its own things.  
+- **place first** · Highmoor: 31% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Saltmere: 27% of a stay on its own things.  
+- **place first** · Saltmere: 25% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Cinderhold: 30% of a stay on its own things.  
+- **place first** · Cinderhold: 31% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Hrimgard: 29% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Reedmarsh: 23% of a stay on its own things.  
+- **place first** · Reedmarsh: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Millbrook: 27% of a stay on its own things.  
+- **place first** · Millbrook: 21% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Thornby: 21% of a stay on its own things.  
+- **place first** · Thornby: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Fenwick: 24% of a stay on its own things.  
+- **place first** · Fenwick: 23% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Ashby: 29% of a stay on its own things.  
+- **place first** · Ashby: 30% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Coldwater: 23% of a stay on its own things.  
+- **place first** · Coldwater: 24% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Gullhaven: 25% of a stay on its own things.  
+- **place first** · Gullhaven: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **relics** · Realm 4100, day 4500: the guild holds 23 relics (8 podiums), rivals 5; free on the road 7, for the dealers 5; in the last 1,500 days the guild came by 0 and the auction offered 24.  
   _where:_ tools/relicsupply.mjs
@@ -91,7 +91,7 @@ Build `iq-m5-051`, 2026-10-30 05:34 UTC, 984 s. Layers: static, data, sim, world
   _where:_ the Steward by the Build Purse, seed 7077
 - **treasury** · the Steward by the Arm Purse, seed 8054, 45 days: spent commission 245,932, auction 235,563, trainer 47,152, wish 12,462, squire 4,960, scholars 91,613; works 0 finished; chapter houses 0; commissions done 9; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
   _where:_ the Steward by the Arm Purse, seed 8054
-- **treasury** · the Steward by the Save Purse, seed 9031, 45 days: spent crusade 8,484, ventures 42,032; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 8,484 paid; renown from the Treasury 0.  
+- **treasury** · the Steward by the Save Purse, seed 9031, 30 days: spent crusade 5,656, ventures 31,524; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 5,656 paid; renown from the Treasury 0.  
   _where:_ the Steward by the Save Purse, seed 9031
 - **treasury** · The long road, days 2100 to 2600: 3,456 gold a day in, 3,471 out, of which the Treasury 568; gold grew -16 a day to 20,271; the Treasury took 103% of what would have been banked. Rank A, renown 244,328.  
   _where:_ seed 4100, 2600 days

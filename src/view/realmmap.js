@@ -589,7 +589,7 @@ class World {
 
 /* ---------------------------------------------------------------- the sites, drawn live so they can change */
 const KIND = {farm: 'barrow', wood: 'barrow', marsh: 'crypt', hills: 'tower', ash: 'crypt', peaks: 'gate'};
-const siteKind = s => s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
+const siteKind = s => s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt') : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
 /* ---------------------------------------------------------------- the people on the map
    Everyone on the roads is a small baked sprite from realmart.js (by look, pose, facing and walk frame), stood on a soft
    shadow, walking in file along the way they go: side on when the road runs across the screen (mirrored for the left),
@@ -603,6 +603,9 @@ let TRACK = null;      // while the moving things are drawn: where each stands o
 function putSprite(c, sp, x, y, fl, sw){ const s = fl ? A.flip(sp) : sp; if (sw){ const sh = A.shadow(sw); c.drawImage(sh.c, x - sh.ax, y - sh.ay); } c.drawImage(s.c, x - s.ax, y - s.ay); if (TRACK) TRACK.push({x: x - s.ax, y: y - s.ay, w: s.c.width, h: s.c.height, fy: y}); return s; }
 /* the trees, rocks, houses and mountains that stand in front of a moving thing and overlap it are drawn again over it,
    so a party walking into a wood goes in among the trees, not over them; anything standing nearer still keeps its place */
+/* a group on the roads, tappable for a card with who they are (the user's point 11, iq-m5-054): in front of the places,
+   about the size of the group */
+function unitHit(M, x, y, unit){ M.hits.unshift({id: 'unit:' + unit.k, x: x - 12, y: y - 26, w: 24, h: 30, unit}); }
 function occlude(c, chunks, ox, oy, units){
   if (!units.length) return; const over = [];
   const hit = (u, x, y, w, h) => !(u.x + u.w <= x || u.x >= x + w || u.y + u.h <= y || u.y >= y + h);
@@ -883,11 +886,12 @@ export class RealmMap {
       if (o.hh){ const e = o.q, still = o.at.mode === 'camp';
         if (e.role === 'scout') putSprite(c, A.horse(e.id, still ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${e.id % 6}`), x, y, fl, 11);
         else putPerson(c, `${HLOOK[e.role] || 'drover'}|||${e.id % 6}`, x, y, o.at.dx, o.at.dy, t, e.id, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, still);
-        this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${HROLES[e.role] ? HROLES[e.role].one.toUpperCase() : 'HELPER'}`, col: A.GUILD[1]}); continue; }
+        this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${HROLES[e.role] ? HROLES[e.role].one.toUpperCase() : 'HELPER'}`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'errand', id: e.id}); continue; }
       if (walk){ const p = (o.q.recruits || [])[0]; putPerson(c, heroLook(p ? p.cls : 'knight', p ? p.name : 'recruit'), x, y, o.at.dx, o.at.dy, t, o.q.id, rainy ? {rain: true} : null, null, o.at.mode === 'camp'); }
       else putSprite(c, A.horse(o.q.id, o.at.mode === 'camp' ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${o.q.id % 6}`), x, y, fl, 11);
-      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${o.q.kind === 'walk' ? 'RECRUIT' : o.q.kind === 'messenger' ? 'MESSENGER' : o.q.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); }
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${o.q.kind === 'walk' ? 'RECRUIT' : o.q.kind === 'messenger' ? 'MESSENGER' : o.q.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'courier', id: o.q.id}); }
     for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
+      unitHit(this, x, y, {k: 'travellers', kind: k, n: cv.n || 1, to: cv.pts[cv.pts.length - 1], from: cv.pts[0]});      // tap them for who they are (the user's point 11)
       if (k === 'coach'){ const sp = A.coach(v % 6, fr, false, A.wagonDir(dx, dy)), jig = Math.sin(t*14 + v) > .6 ? 1 : 0; putSprite(c, A.shadow(22), x, y + 2, false, 0); putSprite(c, sp, x, y - jig, false, 0); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1] - jig, 0]); continue; }
       if (k === 'cart'){ const sp = A.wagon(v % 6, A.wagonDir(dx, dy), fr, lit); putSprite(c, A.shadow(20), x, y + 2, false, 0); c.drawImage(sp.c, x - sp.ax, y - sp.ay); TRACK.push({x: x - sp.ax, y: y - sp.ay, w: sp.c.width, h: sp.c.height, fy: y}); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); continue; }
       if (k === 'rider'){ putSprite(c, A.horse(v, fr, `scout|${cv.col[0]}|${cv.col[1]}|${v}`), x, y, fl, 11); continue; }
@@ -913,7 +917,7 @@ export class RealmMap {
     for (const sh of this.sail){ const [lx, ly, ddx, ddy] = along(sh.pts, sh.f), [wx, wy] = seaward(lx, ly), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -50 || y > vh + 10) continue;
       if (Wd.kindAt(wx, wy) !== 'sea' && !Wd.onRiver(wx, wy, 2)) continue;      // a lane's stretch over land (until the lanes keep to the water) shows no ship
       const sp = A.vessel(sh.big ? 'carrack' : 'cog', sh.v, A.headOf(ddx, ddy)), bob = Math.round(Math.sin(t*1.4 + sh.v)); { const L0 = Math.hypot(ddx, ddy) || 1, [wx2, wy2] = S(wx - ddx/L0*18, wy - ddy/L0*18); c.fillStyle = 'rgba(220,235,245,.45)'; c.fillRect(wx2 - 4, wy2, 8, 1); c.fillRect(wx2 - 7, wy2 + 1, 3, 1); c.fillRect(wx2 + 4, wy2 + 1, 3, 1); } c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob);
-      if (sh.name) this.labels.push({unit: true, x, y: y - sp.ay - 6, text: sh.name.toUpperCase(), col: '#e8e2f2'}); }
+      if (sh.name){ this.labels.push({unit: true, x, y: y - sp.ay - 6, text: sh.name.toUpperCase(), col: '#e8e2f2'}); unitHit(this, x, y, {k: 'ship', name: sh.name, big: !!sh.big}); } }
     // the other guilds' parties, on their way to a site or home again, under their own banners
     this._rivShown = 0;
     for (const q of (R.rivals ? R.rivals.list : [])){ if (!q.alive || !q.trip) continue; const at = rivalAt(g, q); if (!at || at.phase === 'in') continue;
@@ -921,7 +925,7 @@ export class RealmMap {
       if (!path){ path = route(q.home, s.node).concat([[s.x, s.y]]); Object.defineProperty(q, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(q, '_pk', {value: q.trip.start, writable: true, enumerable: false, configurable: true}); }
       const rp = at.phase === 'back' ? path.slice().reverse() : path, [wx, wy] = along(rp, at.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
       if ((this._rivShown = (this._rivShown || 0) + 1) > 2) continue;      // the crowd budget: two rival parties on screen at most
-      this.labels.push({unit: true, x, y: y - 22, text: q.name.toUpperCase(), col: q.banner.cols[0]});
+      this.labels.push({unit: true, x, y: y - 22, text: q.name.toUpperCase(), col: q.banner.cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id});
       // three to six of its heroes in file in the guild's colours, the first of its knights carrying its banner
       const cols = q.banner.cols, hs = q.heroes.slice(0, 6).sort((a, b) => (b.cls === 'knight') - (a.cls === 'knight'));
       drawFile(c, S, rp, at.f, plen(rp), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.7, lit ? lamps : null, 7); }
@@ -929,7 +933,7 @@ export class RealmMap {
     for (const q of (g.squads && g.squads.list) || []){ const at = squadAt(g, q); if (!at || at.phase === 'delve' || !q.trip.path) continue;
       const p = q.trip.path, [wx, wy, ddx0] = q.trip.recalled ? along(p, (at.f0 || 0)*(1 - at.f)) : along(at.back ? p.slice().reverse() : p, at.f), ddx = q.trip.recalled ? -ddx0 : ddx0, [x, y] = S(wx, wy);
       if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
-      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${String(q.name).toUpperCase()}`, col: q.cols[0]});
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${String(q.name).toUpperCase()}`, col: q.cols[0]}); unitHit(this, x, y, {k: 'squad', id: q.id});
       // its heroes in file under the guild's pennant in the squad's colours (walking the path backwards when called home)
       const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (g.heroes[b].cls === 'knight') - (g.heroes[a].cls === 'knight'));
       const sp2 = q.trip.recalled ? p : at.back ? p.slice().reverse() : p, sf = q.trip.recalled ? (at.f0 || 0)*(1 - at.f) : at.f;
@@ -960,7 +964,7 @@ export class RealmMap {
     // the Company on the road: on foot in file behind the knight with the banner, a wounded member in a handcart, dust at
     // their heels; or riding a coach, riverboat or ship
     this.partyWorld = party ? [party.x, party.y] : null;
-    if (party){ const [x, y] = S(party.x, party.y), sdx = IX(party.dx, party.dy), fl = sdx < 0, ul = Math.hypot(party.dx, party.dy) || 1;
+    if (party){ const [x, y] = S(party.x, party.y), sdx = IX(party.dx, party.dy), fl = sdx < 0, ul = Math.hypot(party.dx, party.dy) || 1; unitHit(this, x, y, {k: 'company', mode: party.mode});
       glow(c, x, y - 4, 16, '255,210,120', .25);
       const dusty = () => { if (Math.random() < .3) this.dust.push({x: party.x - party.dx/ul*6, y: party.y - party.dy/ul*6, t: 0});
         for (const d of this.dust){ const [dx2, dy2] = S(d.x, d.y); c.globalAlpha = .5*(1 - d.t/.9); c.fillStyle = '#b8a07a'; c.fillRect(dx2, dy2 - Math.round(d.t*3), 2, 1); } c.globalAlpha = 1; };

@@ -180,7 +180,7 @@ function regatta(g, L, name, place, H, r, X){
 function barrowWatch(g, L, name, place, H, r, X){
   const T = PT_TUNE.watch, R = g.realm, n0 = night(H); shared(L, 'watch:' + place + ':' + n0, Math.floor(H/24), () => ({by: name}));
   const done = [], P = X.P, [px, py] = P.x != null ? [P.x, P.y] : NODES[P.node] || [0, 0];
-  if (r() < T.lights){ const s = SITES.filter(q => q.dyn && !q.gone && (q.dyn === 'lair' || q.dyn === 'ruin') && (!R.sites[q.id] || R.sites[q.id].state === 'rumour') && Math.hypot(q.x - px, q.y - py) < T.reach).sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py))[0];
+  if (r() < T.lights){ const s = SITES.filter(q => q.dyn && !q.gone && (q.dyn === 'lair' || q.dyn === 'ruin' || q.dyn === 'cave' || q.dyn === 'crypt') && (!R.sites[q.id] || R.sites[q.id].state === 'rumour') && Math.hypot(q.x - px, q.y - py) < T.reach).sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py))[0];
     if (s){ R.sites[s.id] = Object.assign(R.sites[s.id] || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'});
       X.feed(`From the barrow watch at ${P.name}, ${name} sees lights moving on the downs; at first light the guild charts ${s.name}.`, true); done.push(`${s.name} is on the guild's map now.`);
       if (r() < T.brooch) keep(g, 'pz_brooch', place, name, `Found by ${name} on the barrow watch at ${P.name}`, done);

@@ -193,7 +193,7 @@ export class WorldView {
   }
   /* boss state on its body: shell, shield, stagger, bulwark spikes, and the cast bar */
   bossOverlay(g, e, x, y, sc, now){
-    const top = y - (sc === 2 ? 68 : 40);
+    const top = y - (sc >= 1.6 ? Math.round(34*sc) : 40);
     if (e.immune){ g.strokeStyle = 'rgba(232,226,204,.85)'; g.lineWidth = 1; for (let i = 0; i < 9; i++){ const a = i/9*6.28 + now*.6, rx = 16*sc*.8, ry = 22*sc*.6; g.beginPath(); g.moveTo(x + Math.cos(a)*rx, y - 14*sc + Math.sin(a)*ry); g.lineTo(x + Math.cos(a)*rx*.8, y - 14*sc + Math.sin(a)*ry*.8 - 6); g.stroke(); } }
     if (e.shield > 0){ g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(120,200,255,.7)'; g.fillStyle = 'rgba(80,160,255,.12)'; g.beginPath(); g.ellipse(x, y - 14*sc, 13*sc, 18*sc, 0, 0, 7); g.fill(); g.stroke(); g.restore(); }
     if (e.mode === 'bulwark'){ g.fillStyle = '#ffb060'; for (let i = 0; i < 10; i++){ const a = i/10*6.28, rx = 12, ry = 7; g.fillRect(Math.round(x + Math.cos(a)*rx), Math.round(y - 12 + Math.sin(a)*ry), 1, 3); } }
@@ -358,7 +358,7 @@ export class WorldView {
         g.beginPath(); fill.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = `rgba(255,70,30,${.25 + .3*k})`; g.fill(); }
     }
     // boss auras on the floor
-    for (const f of run.foes) if (f.kit && f.alive && (f.aware || vis[Math.floor(f.y)*d.W + Math.floor(f.x)])){ const c = ({gravecaller: '170,110,255', sentinel: '255,140,60', warden: '140,210,255'})[f.kit];
+    for (const f of run.foes) if (f.kit && f.alive && (f.aware || vis[Math.floor(f.y)*d.W + Math.floor(f.x)])){ const c = f.glow || ({gravecaller: '170,110,255', sentinel: '255,140,60', warden: '140,210,255'})[f.kit];      // (a built boss glows in its element)
       const r = f.kind === 'boss' ? 1.3 : .9, pul = .25 + Math.sin(now*3)*.06; ell(lerp(f, 'x'), lerp(f, 'y'), r); g.fillStyle = `rgba(${c},${pul})`; g.fill(); }
     // traps that have been seen
     for (const tr of d.traps) if (tr.seen){ const [x, y] = S(tr.x, tr.y); spr(g, 'spikes', x, y + 4); }
@@ -461,7 +461,7 @@ export class WorldView {
       // a set piece's leads, e.lead, such as the stilt racers, count while they play)
       if (!dead && !e.hidden && (foe || e.lead || !(e.staff || e.animal || e.crowd || e.cart || e.porter || e.lighter || e.person || e.extra)) && (!run.town || e.company || e.id === run.follow || e.lead)){ const s0 = e.kind === 'boss' ? 2 : e.big || 1; focusR.push([x - 9*s0, y - 34*s0, x + 9*s0, y + 2, x0 + y0, e]); }
       add(x0 + y0, () => {
-        const sc = e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;
+        const sc = e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;      // (a built boss is drawn at its own size, sim/monsters.js)
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12;      // a shade on the road (sim/scene.js)
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
           const A = e.art(e._dir || 0, mv ? Math.floor(e.anim.walk*4) % 2 : 0); if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
@@ -483,7 +483,7 @@ export class WorldView {
         // a legendary or ancestral weapon glows in its own colour (weapons take no dark edge; src/gfx/depth.js)
         if (e.gear) drawGearFx(g, e, layers, bx, by, e.facing < 0, sc, now);      // the finest gear glows (view/gearart.js)
         if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); for (const n of layers) sprTint(g, n, bx, by, e.facing < 0, sc, '#ffffff'); }
-        if (e.m) this.monOverlay(g, e, bx, by, sc, now, dead, layers);
+        if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers);      // (a built boss: its element's tint and glow)
         if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
         if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);
         if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30;              // a small pennant on a pole, in their guild's colours
@@ -549,7 +549,7 @@ export class WorldView {
       for (const e of run.heroes.concat(run.foes)){ if (e.kind === 'cage' || e.art || e.hidden || e.away || e.downed || e.alive === false) continue;
         if (run.foes.includes(e) && !(vis[Math.floor(e.y)*d.W + Math.floor(e.x)] || e.aware)) continue;
         const ex = lerp(e, 'x'), ey = lerp(e, 'y'), [sx, sy] = S(ex, ey); if (sx < -40 || sx > W + 40 || sy < -20 || sy > H + 40) continue;
-        const sc = e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || (e.small || e.animal ? .6 : 1); throwFrom(ex, ey, sx, sy, e.id, 13*sc, 7*sc, .72); }
+        const sc = e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || (e.small || e.animal ? .6 : 1); throwFrom(ex, ey, sx, sy, e.id, 13*sc, 7*sc, .72); }
       for (const p of d.props){ if (!p.solid || p.light || p.r3 || p.type === 'gone' || stopsLight(p.type)) continue; const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci]) continue;
         const [sx, sy] = S(p.x, p.y); if (sx < -40 || sx > W + 40 || sy < -20 || sy > H + 40) continue; const m = META[spriteOf(p.type)] || META[p.type]; if (!m) continue;
         throwFrom(p.x, p.y, sx, sy, null, 10, Math.min(22, m[2]*.7), .5); } }

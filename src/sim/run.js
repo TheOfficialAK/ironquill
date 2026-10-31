@@ -13,7 +13,7 @@ import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine } from './ta
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
-import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES } from './monsters.js';
+import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS } from './monsters.js';
 import { rollGem, gemName } from './forge.js';
 import { buildArea, sceneSpec, sceneTitle } from './scene.js';
 import { the, The } from './words.js';
@@ -127,6 +127,10 @@ export function newRun(opts){
   // another guild's party came in by the same entrance
   if (opts.rival){ run.rival = opts.rival; if (opts.rival.kind === 'help') run.bossF *= .85; }
   run.bossName = ({boss: 'The Bone Warden', gravecaller: 'The Gravecaller', sentinel: 'The Ashen Sentinel'})[run.finalBoss];
+  // the site's own master and lieutenants, built by the monster builder (iq-m5-054; none in test runs and where the
+  // hand-made master is kept): its name, and a frame off its usual grade at its measured strength
+  run.bosses = opts.bosses || null; const BF = run.bosses && run.bosses.final;
+  if (BF && BF.kind === run.finalBoss){ run.bossName = BF.name; run.bossF *= BF.k || 1; }
   const party = opts.party || (opts.guild && opts.guild.party) || [
     {name: 'Brann', cls: 'knight'}, {name: 'Wren', cls: 'ranger'}, {name: 'Odrin', cls: 'mage'}, {name: 'Sefa', cls: 'cleric'}].map(p => Object.assign(p, {lv: run.level}));
   const gr = rng(hashSeed(seed, 'kit'));
@@ -242,7 +246,7 @@ function enterFloor(run, idx){
   run.descending = false; run.engaging = false; run.stairsSeen = false; run.arenaSeen = false; run.heading = [1, 1]; run.zones = [];
   run.partyPower = run.heroes.reduce((a, h) => a + kitValue(h), 0) / run.heroes.length;
   const scale = 1 + .28*run.dep;
-  if (!run.roster) for (const f of d.foes) spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt});
+  if (!run.roster) for (const f of d.foes) dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt}));
   else {
     // the roster fills the floor's slots: the front line, the ranged and the elites; the champion takes an elite's place
     let champAt = -1;
@@ -250,7 +254,7 @@ function enterFloor(run, idx){
       champAt = d.foes.findIndex(f => f.kind === 'skel_elite' && !f.boss && !f.lt);
       if (champAt < 0) for (let i = d.foes.length - 1; i >= 0; i--) if (d.foes[i].kind === 'skel' && d.foes[i].room >= 0 && !d.foes[i].boss){ champAt = i; break; }
       if (champAt < 0) run.champFloor++; }
-    d.foes.forEach((f, i) => { if (f.boss || f.lt || !FOES[f.kind] || !['skel', 'skel_archer', 'skel_elite'].includes(f.kind)) spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt});
+    d.foes.forEach((f, i) => { if (f.boss || f.lt || !FOES[f.kind] || !['skel', 'skel_archer', 'skel_elite'].includes(f.kind)) dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt}));
       else spawnMonster(run, i === champAt ? 'champion' : f.kind === 'skel_archer' ? 'ranged' : f.kind === 'skel_elite' ? 'elite' : 'front', f.x, f.y, f.room, scale); });
   }
   run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5;
@@ -260,6 +264,17 @@ function enterFloor(run, idx){
   if (idx > 0) logLine(run, `Floor ${idx + 1} of ${run.floors}.`);
   if (d.lastFloor) logLine(run, 'The air turns cold. Something old waits below.', 'warn');
 }
+/* a boss or lieutenant the monster builder made for this site (sim/monsters.js bossSpec): its look and size, its name,
+   its element's glow and its signature; it keeps its frame's kit (f.kit), so it fights as tuned */
+function dressBoss(run, f){
+  if (!f || !f.kit || !run.bosses) return f; const sp = f.boss ? run.bosses.final : (run.bosses.lts || [])[run.floorIdx];
+  if (!sp || sp.kind !== f.kind) return f;
+  f.bspec = sp; f.name = sp.name; f.layers = sp.layers.slice(); f.big = sp.size; f.tint = sp.tint; f.glow = sp.glow; f.fam = sp.fam;
+  const S = SIGS[sp.sig] || {}; if (S.hp){ f.hp = f.maxHp = Math.round(f.maxHp*S.hp); } if (S.dmg) f.scale *= S.dmg;
+  f.mechK = S.mech || 1; f.cdK = S.cd || 1; f.addN = S.adds || 0; f.addHp = S.addHp || 1;
+  return f; }
+/* what a built boss calls a move (its frame's own name where none is given) */
+const mvName = (f, key, dflt) => (f.bspec && f.bspec.moves[key]) || dflt;
 /* one built monster in a slot: picked from the roster for the slot's place in the line, an elite with an affix, or the
    contract's champion (a named one if it is back). base: a summoned minion or a split copy */
 const ROLE_SLOT = {front: ['brute', 'skirmisher', 'healer', 'summoner'], ranged: ['archer', 'caster'], elite: ['brute', 'skirmisher', 'healer']};      // an elite slot was a melee guard: it stays melee
@@ -469,7 +484,7 @@ export const DOOR_T = 12;
 const andList = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
 function startDoor(run){
   const party = run.heroes.filter(h => !h.dead && !h.grave), kit = bossKit(run.finalBoss), hp = avgHp(run);
-  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true)*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js)
+  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js)
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'door')));
   run.door = {t: DOOR_T, call, odds}; run.goal = null;
   logLine(run, `The party gathers at the lair door. ${The(run.bossName)} waits beyond. The odds look ${call.word}.`, 'warn');
@@ -1271,7 +1286,14 @@ function spawnAdds(run, f, n, kinds){
   for (let i = 0; i < n; i++){
     for (let k = 0; k < 10; k++){ const a = run.r()*6.28, rr = 1.6 + run.r()*1.4, x = f.x + Math.cos(a)*rr, y = f.y + Math.sin(a)*rr;
       if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y)) continue;
-      const kind = run.r.pick(kinds), sc = (1 + .28*run.dep)*(f.gearF || 1); const a2 = spawnFoe(run, kind, x, y, f.room, {aware: true, elite: kind === 'skel_elite', scale: sc}); a2.summoned = f.id; run.events.push({type: 'rise', x, y}); break; }
+      const kind = run.r.pick(kinds), sc = (1 + .28*run.dep)*(f.gearF || 1); let a2;
+      if (f.bspec){ // a built boss raises servants of its own family, each built for the slot its skeleton filled
+        const slot = kind === 'skel_archer' ? 'ranged' : kind === 'skel_elite' ? 'elite' : 'front', m = bossAdd(f.bspec, slot, run.mr || run.r), st = statsFor(m, slot);
+        if (f.addHp !== 1) st.hp = Math.round(st.hp*f.addHp); st.sprite = layersFor(m)[0];
+        a2 = spawnFoe(run, 'mon', x, y, f.room, {aware: true, elite: slot === 'elite', scale: sc, k: st}); Object.assign(a2, {m, rank: slot === 'elite' ? 'elite' : 'normal', affixes: [], layers: layersFor(m), tint: ELEMENT[m.el].tint, glow: ELEMENT[m.el].glow, role: m.role, name: st.name,
+          small: st.body === 'swarm' || st.body === 'crawl', roleCD: 3 + run.r()*2, blinkCD: 6, lastHit: 0, minion: true}); }
+      else a2 = spawnFoe(run, kind, x, y, f.room, {aware: true, elite: kind === 'skel_elite', scale: sc});
+      a2.summoned = f.id; run.events.push({type: 'rise', x, y}); break; }
   }
 }
 function bossAct(run, f, k, heroes, tgt){
@@ -1281,7 +1303,7 @@ function bossAct(run, f, k, heroes, tgt){
     if (ro > 1.001){ f.hp = Math.round(f.hp*ro); f.maxHp = Math.round(f.maxHp*ro); } if (rd > 1.001) f.scale *= rd; f.gearF = P.adds; }
   if (f.downsAt == null) f.downsAt = run.downs || 0;
   if (!run.met.has(f.kit)){ run.met.add(f.kit); note(run, 'boss_seen', {boss: f.name}); run.events.push({type: 'bossmet', kit: f.kit}); ctx(run, 'boss', 5, 10); logLine(run, `${f.name} stirs.`, 'warn'); }
-  for (const key in f.tm) f.tm[key] -= DT;
+  for (const key in f.tm) f.tm[key] -= DT*(f.cdK || 1);
   if (f.stagger > 0){ f.cd = Math.max(f.cd, .3); return true; }
   if (f.immune){ f.shellT -= DT; const adds = run.foes.filter(q => q.alive && q.summoned === f.id);
     if (!adds.length || f.shellT <= 0){ f.immune = false; run.events.push({type: 'shell_end', id: f.id});
@@ -1290,18 +1312,18 @@ function bossAct(run, f, k, heroes, tgt){
     return true; }
   if (f.cast){ f.cast.t -= DT; f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); if (c.inter) for (const h of heroes) teach(run, h, castM(c), .5); } return true; }
   const T0 = (key, first) => { if (f.tm[key] == null) f.tm[key] = first; return f.tm[key] <= 0; };
-  const e = enrageMul(f);
+  const e = enrageMul(f)*(f.mechK || 1);
   if (f.kit === 'gravecaller'){
-    const p2 = f.hp < f.maxHp*.5; if (p2 && f.phase === 1){ f.phase = 2; logLine(run, 'The Gravecaller shrieks. The dead answer faster.', 'warn'); }
+    const p2 = f.hp < f.maxHp*.5; if (p2 && f.phase === 1){ f.phase = 2; logLine(run, f.bspec ? `${f.name} shrieks. Its ${({undead: 'dead', cultist: 'faithful', beast: 'brood'})[f.bspec.fam]} answer faster.` : 'The Gravecaller shrieks. The dead answer faster.', 'warn'); }
     const adds = run.foes.filter(q => q.alive && q.summoned === f.id);
-    if (T0('summon', 4) && adds.length < 6){ f.tm.summon = p2 ? 10 : 12; startCast(run, f, 'Call the Dead', 1.2, false, () => spawnAdds(run, f, p2 ? 4 : 3, ['skel', 'skel_archer', 'skel_archer'])); return true; }
+    if (T0('summon', 4) && adds.length < 6){ f.tm.summon = p2 ? 10 : 12; startCast(run, f, mvName(f, 'adds', 'Call the Dead'), 1.2, false, () => spawnAdds(run, f, (p2 ? 4 : 3) + (f.addN || 0), ['skel', 'skel_archer', 'skel_archer'])); return true; }
     if (T0('bolt', 7)){ f.tm.bolt = p2 ? 7 : 9; const pick = heroes.slice().sort((a, b) => (b.cls === 'cleric' || b.cls === 'mage' ? 1 : 0) - (a.cls === 'cleric' || a.cls === 'mage' ? 1 : 0))[0] || tgt;
-      startCast(run, f, 'Death Bolt', 2.5, true, () => { if (pick.alive && !pick.downed){ run.events.push({type: 'bolt', from: f.id, id: pick.id}); hurt(run, f, pick, pick.maxHp*.7*e*tune(f.kit, 'mech')*save(run, pick, 'bolt', 17), 'mech'); } }, {target: pick.id}); return true; }
+      startCast(run, f, mvName(f, 'bolt', 'Death Bolt'), 2.5, true, () => { if (pick.alive && !pick.downed){ run.events.push({type: 'bolt', from: f.id, id: pick.id}); hurt(run, f, pick, pick.maxHp*.7*e*tune(f.kit, 'mech')*save(run, pick, 'bolt', 17), 'mech'); } }, {target: pick.id}); return true; }
     if (p2 && T0('hands', 5)){ f.tm.hands = 13;
       for (const h of heroes) addZone(run, {shape: 'circle', x: h.x, y: h.y, r: 1.25, t: 1.3, pct: .45*e, kit: f.kit, big: false, kind: 'hands'});
-      startCast(run, f, 'Grasping Dead', 1.3, false, () => {}); logLine(run, 'Hands claw up through the floor!', 'warn'); return true; }
+      startCast(run, f, mvName(f, 'hands', 'Grasping Dead'), 1.3, false, () => {}); logLine(run, f.bspec ? ({undead: 'Hands claw up through the floor!', cultist: 'Sigils of ash flare under every hero!', beast: 'The young burrow up under every hero!'})[f.bspec.fam] : 'Hands claw up through the floor!', 'warn'); return true; }
     if (T0('feast', 6) && adds.length >= 3){ f.tm.feast = 6; const a = adds.sort((p, q) => dist(f, p) - dist(f, q))[0]; a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id});
-      const n = Math.round(f.maxHp*.1); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'feast', id: f.id, n}); for (const o of heroes) teach(run, o, 'adds', .34); logLine(run, 'The Gravecaller feeds on its own servant.', 'bad'); return true; }
+      const n = Math.round(f.maxHp*.1); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'feast', id: f.id, n}); for (const o of heroes) teach(run, o, 'adds', .34); logLine(run, f.bspec ? `${f.name} feeds on its own servant (${mvName(f, 'feast', 'Feast')}).` : 'The Gravecaller feeds on its own servant.', 'bad'); return true; }
     // keeps its distance
     const close = heroes.find(h => dist(f, h) < 3.2);
     if (close){ moveToward(run, f, f.x - (close.x - f.x), f.y - (close.y - f.y), k.speed); return true; }
@@ -1309,37 +1331,37 @@ function bossAct(run, f, k, heroes, tgt){
   }
   if (f.kit === 'sentinel'){
     if (f.mode === 'bulwark'){ f.modeT -= DT; if (f.modeT <= 0){ f.mode = null; f.bulwark = null; run.events.push({type: 'mode', id: f.id, mode: 'assault'}); } }
-    if (f.hp < f.maxHp*.5 && f.phase === 1){ f.phase = 2; logLine(run, 'Embers pour from the Sentinel\'s cracks.', 'warn'); }
+    if (f.hp < f.maxHp*.5 && f.phase === 1){ f.phase = 2; logLine(run, f.bspec ? `${f.name} goes wild with rage.` : 'Embers pour from the Sentinel\'s cracks.', 'warn'); }
     if (T0('sweep', 5)){ f.tm.sweep = 7; let dx = tgt.x - f.x, dy = tgt.y - f.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
       const z = addZone(run, {shape: 'line', x: f.x, y: f.y, dx, dy, len: 3.4, w: 1.7, t: 1.1, pct: .55*e, kit: f.kit, big: true, kind: 'sweep'});
-      startCast(run, f, 'Ash Sweep', 1.1, false, () => {}); return true; }
+      startCast(run, f, mvName(f, 'sweep', 'Ash Sweep'), 1.1, false, () => {}); return true; }
     if (T0('charge', 9)){ f.tm.charge = 14; const far = heroes.slice().sort((a, b) => dist(f, b) - dist(f, a))[0];
       if (far && dist(f, far) > 3){ let dx = far.x - f.x, dy = far.y - f.y; const l = Math.hypot(dx, dy); dx /= l; dy /= l; const len = Math.min(7, l + .5);
         addZone(run, {shape: 'line', x: f.x, y: f.y, dx, dy, len, w: 1.4, t: 1.1, pct: .45*e, kit: f.kit, big: true, kind: 'charge'});
-        startCast(run, f, 'Ash Charge', 1.1, false, () => { for (let k = len; k > 0; k -= .25){ const x = f.x + dx*k, y = f.y + dy*k; if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)){ f.x = x; f.y = y; break; } } run.events.push({type: 'slam', x: f.x, y: f.y}); });
-        logLine(run, `The Sentinel lowers its shield and charges at ${far.name}!`, 'warn'); return true; } }
+        startCast(run, f, mvName(f, 'charge', 'Ash Charge'), 1.1, false, () => { for (let k = len; k > 0; k -= .25){ const x = f.x + dx*k, y = f.y + dy*k; if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)){ f.x = x; f.y = y; break; } } run.events.push({type: 'slam', x: f.x, y: f.y}); });
+        logLine(run, f.bspec ? `${f.name} lowers its head and charges at ${far.name}!` : `The Sentinel lowers its shield and charges at ${far.name}!`, 'warn'); return true; } }
     if (T0('brand', 12)){ f.tm.brand = 12; const back = heroes.filter(h => h.cls !== 'knight'); const v = back.length ? run.r.pick(back) : null;
       if (v){ addZone(run, {shape: 'circle', x: v.x, y: v.y, r: 2.4, t: 4, pct: .65*e, kit: f.kit, big: false, kind: 'brand', follow: v.id, selfPct: .2*e});
-        run.events.push({type: 'brand', id: v.id}); logLine(run, `An ember brand burns on ${v.name}. Everyone near them will be caught in the blast.`, 'warn'); } }
+        run.events.push({type: 'brand', id: v.id}); logLine(run, `${f.bspec ? `${f.name}'s ${mvName(f, 'brand', 'brand')} burns` : 'An ember brand burns'} on ${v.name}. Everyone near them will be caught in the blast.`, 'warn'); } }
     if (f.phase === 2 && T0('stomp', 4)){ f.tm.stomp = 11; addZone(run, {shape: 'circle', x: f.x, y: f.y, r: 2.4, t: 1.3, pct: .7*e, kit: f.kit, big: true, kind: 'stomp', ash: 8, ashPct: .07});
-      startCast(run, f, 'Ember Stomp', 1.3, false, () => {}); return true; }
+      startCast(run, f, mvName(f, 'stomp', 'Ember Stomp'), 1.3, false, () => {}); return true; }
     return false;
   }
   if (f.kit === 'warden'){
-    if (f.hp < f.maxHp*.4 && f.phase < 3){ f.phase = 3; logLine(run, 'The Warden\'s bones blacken. Every blow leaves burning ash.', 'warn'); }
+    if (f.hp < f.maxHp*.4 && f.phase < 3){ f.phase = 3; logLine(run, f.bspec ? `${f.name} darkens. Every blow leaves burning ash.` : 'The Warden\'s bones blacken. Every blow leaves burning ash.', 'warn'); }
     else if (f.hp < f.maxHp*.7 && f.phase < 2){ f.phase = 2; }
     if (T0('slam', 6)){ f.tm.slam = f.phase === 3 ? 7.5 : 9;
       addZone(run, {shape: 'circle', x: f.x, y: f.y, r: 2.6, t: 1.3, pct: .7*e, kit: f.kit, big: true, kind: 'slam', ash: f.phase === 3 ? 10 : 0, ashPct: .08});
-      startCast(run, f, 'Grave Slam', 1.3, false, () => run.events.push({type: 'slam', x: f.x, y: f.y})); return true; }
+      startCast(run, f, mvName(f, 'slam', 'Grave Slam'), 1.3, false, () => run.events.push({type: 'slam', x: f.x, y: f.y})); return true; }
     if (T0('prison', 10)){ f.tm.prison = f.phase === 3 ? 12 : 14;
       const pick = heroes.filter(h => h.cls !== 'knight' && !h.caged); const v = pick.length ? run.r.pick(pick) : null;
-      if (v){ const c = spawnFoe(run, 'cage', v.x, v.y, f.room, {aware: true}); c.hp = c.maxHp = Math.round(230*f.scale*(1 + .15*(f.phase - 1))); c.t = 8; c.holds = v.id; v.caged = c.id; v.path = null;
-        run.events.push({type: 'cage', id: v.id}); logLine(run, `Bones burst from the floor around ${v.name}!`, 'bad'); say(run, v, 'caged'); }
+      if (v){ const c = spawnFoe(run, 'cage', v.x, v.y, f.room, {aware: true}); if (f.bspec) c.name = mvName(f, 'prison', 'Bone cage'); c.hp = c.maxHp = Math.round(230*f.scale*(1 + .15*(f.phase - 1))); c.t = 8; c.holds = v.id; v.caged = c.id; v.path = null;
+        run.events.push({type: 'cage', id: v.id}); logLine(run, f.bspec ? `${mvName(f, 'prison', 'Bone Prison')}! ${v.name} is held fast.` : `Bones burst from the floor around ${v.name}!`, 'bad'); say(run, v, 'caged'); }
       return false; }
     if (f.phase >= 2 && T0('ward', 4)){ f.tm.ward = 20; f.staggerOnCut = true;
-      startCast(run, f, 'Ashen Ward', 3, true, () => { f.staggerOnCut = false; f.shield = Math.round(f.maxHp*.15); run.events.push({type: 'shield', id: f.id}); logLine(run, 'The Warden wraps itself in an ashen ward.', 'bad'); }); return true; }
+      startCast(run, f, mvName(f, 'ward', 'Ashen Ward'), 3, true, () => { f.staggerOnCut = false; f.shield = Math.round(f.maxHp*.15); run.events.push({type: 'shield', id: f.id}); logLine(run, f.bspec ? `${f.name} shields itself: ${mvName(f, 'ward', 'Ashen Ward')}.` : 'The Warden wraps itself in an ashen ward.', 'bad'); }); return true; }
     if (f.phase >= 2 && T0('rot', 8)){ f.tm.rot = 15; const v = run.r.shuffle(heroes.slice()).slice(0, 2);
-      for (const h of v){ h.rot = {t: 8, kit: f.kit, at: run.t}; run.events.push({type: 'rot', id: h.id}); } logLine(run, 'Grave rot seeps into the party.', 'bad'); }
+      for (const h of v){ h.rot = {t: 8, kit: f.kit, at: run.t}; run.events.push({type: 'rot', id: h.id}); } logLine(run, f.bspec ? `${mvName(f, 'rot', 'Grave Rot')} seeps into the party.` : 'Grave rot seeps into the party.', 'bad'); }
     return false;
   }
   return false;
@@ -1347,15 +1369,15 @@ function bossAct(run, f, k, heroes, tgt){
 /* at each health gate the Warden shuts itself in bone and calls its guard; damage past the gate is lost */
 function bossGate(run, f){
   f.immune = true; f.shellT = 20; f.cast = null;
-  logLine(run, `${f.name} encases itself in bone and calls its guard!`, 'warn'); run.events.push({type: 'shell', id: f.id});
-  spawnAdds(run, f, 4, run.floorIdx >= 2 ? ['skel', 'skel_elite', 'skel_archer'] : ['skel', 'skel_archer']);
+  logLine(run, f.bspec ? `${f.name} shuts itself in its ${mvName(f, 'shell', 'Bone shell').toLowerCase()} and calls its guard!` : `${f.name} encases itself in bone and calls its guard!`, 'warn'); run.events.push({type: 'shell', id: f.id});
+  spawnAdds(run, f, 4 + (f.addN || 0), run.floorIdx >= 2 ? ['skel', 'skel_elite', 'skel_archer'] : ['skel', 'skel_archer']);
 }
 /* the Sentinel turtles up each time it loses a fifth of its health */
 function bossHealthTriggers(run, f){
   if (f.kit !== 'sentinel') return;
   const step = Math.floor((1 - f.hp/f.maxHp) * 5);
   if (step > (f.bulStep || 0)){ f.bulStep = step; f.mode = 'bulwark'; f.modeT = 6; f.bulwark = {}; run.events.push({type: 'mode', id: f.id, mode: 'bulwark'});
-    logLine(run, 'The Sentinel braces behind its spikes. Hitting it now will hurt.', 'warn');
+    logLine(run, f.bspec ? `${f.name} braces itself: ${mvName(f, 'bulwark', 'Bulwark')}. Hitting it now will hurt.` : 'The Sentinel braces behind its spikes. Hitting it now will hurt.', 'warn');
     const K = standing(run).find(h => h.cls === 'knight'); if (K && lesson(run, K, 'bulwark') >= 1) say(run, K, 'hold'); }
 }
 function bossDown(run, f){
@@ -1769,7 +1791,7 @@ function finish(run){
   if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
   run.result = {won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name), grave: run.heroes.filter(h => h.grave && !h.dead).map(h => h.name),
-    gems: (run.gems || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack,
+    gems: (run.gems || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
     stats: Object.assign({}, run.stats), grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])), bonds, memory: mem.slice(0, 4)};
   run.events.push({type: 'end', result: run.result});
@@ -1777,7 +1799,7 @@ function finish(run){
 
 /* test harness: drop the party into a boss room, ready to fight (used by tools/bossfight.mjs) */
 function stageBoss(run, kit){
-  const idx = kit === 'gravecaller' ? 0 : kit === 'sentinel' ? 1 : run.floors - 1;
+  const idx = run.floors === 1 ? 0 : kit === 'gravecaller' ? 0 : kit === 'sentinel' ? 1 : run.floors - 1;
   run.partyGear = null; enterFloor(run, idx);
   const f = run.foes.find(q => q.kit === kit), d = run.d, rm = d.rooms[f.room];
   run.heroes.forEach((h, i) => { let best = null;
@@ -2010,6 +2032,8 @@ const SCENE_FOE = {
   cultist: {kinds: ['r_knight', 'r_mage', 'r_knight', 'r_ranger', 'r_mage'], hp: 2.3, dmg: .85, name: 'Cultist', cult: true},
   looter: {kinds: ['r_knight', 'r_ranger', 'r_knight'], hp: 1.5, dmg: .6, name: 'Looter'},
   deserter: {kinds: ['r_knight', 'r_knight', 'r_ranger'], hp: 1.4, dmg: .55, name: 'Deserter'},
+  tollman: {kinds: ['r_knight', 'r_ranger', 'r_knight'], hp: 1.6, dmg: .65, name: 'Toll man'},      // (iq-m5-054) a lordling's men at a toll chain
+  keeper: {kinds: ['r_knight', 'r_knight'], hp: 1.3, dmg: .5, name: 'Gamekeeper'},
   rival: {kinds: ['r_knight', 'r_ranger', 'r_mage', 'r_cleric'], hp: 2, dmg: .6, name: null},
   highwayman: {kinds: ['r_knight'], hp: 2.7, dmg: 1.52, name: 'The highwayman'},
   wolf: {mon: {fam: 'beast', look: 'wolf', role: 'skirmisher', el: 'physical'}, hp: 4, dmg: 1.4, name: 'Wolf'},
@@ -2039,6 +2063,26 @@ const NPC_NAME = {tf_merchant: 'Pedlar', tf_priest: 'Priest', tf_nun: 'Sister', 
 const NPC_LOOK = {bear: ['mq_beast_bear'], dog: ['a_dog'], horse: ['a_horse'], shade: ['mb_undead_ghoul', 'mh_undead_ghoul'], hurt: ['tf_guard_b']};
 function sceneSpot(run, name, i){ const S = run.d.spots; if (name === 'cover') return S.cover[(i || 0) % Math.max(1, S.cover.length)] || S.mid; return S[name] || S.mid; }
 const around = (p, i) => i ? [p[0] + Math.cos(i*2.4)*1.15, p[1] + Math.sin(i*2.4)*1.15] : [p[0], p[1]];
+/* people stand at sensible distances (the user, 31 Oct: "people stand at sensible distances", no huddles): where one of a
+   group stands round a spot, the first on it and the rest about a pace and a half from anyone else, on open ground; taken
+   is everyone placed so far (and anyone else to keep clear of), [[x, y]] */
+const GAP = 1.45;
+function standAt(run, p, i, taken){
+  const d = run.d, ok = (x, y) => { const c = Math.floor(x), r = Math.floor(y), k = r*d.W + c; return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[k] === T.FLOOR && !d.block[k] && !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < GAP); };
+  for (let ring = 0; ring < 5; ring++){ const R = ring*1.6, n = ring ? 6*ring : 1;
+    for (let k = 0; k < n; k++){ const a = (k + i*.37)/n*Math.PI*2 + ring*.5, x = p[0] + Math.cos(a)*R, y = p[1] + Math.sin(a)*R*.85; if (ok(x, y)){ taken.push([x, y]); return [x, y]; } } }
+  taken.push([p[0], p[1]]); return [p[0], p[1]]; }
+/* the Company's loose knot round a spot: four corners a pace and a half apart (iq-m5-054; was a tight ring) */
+const KNOT = [[.75, -.75], [-.75, -.75], [.75, .75], [-.75, .75], [0, 1.9], [0, -1.9]];
+const knot = (p, i) => { const o = KNOT[(i || 0) % KNOT.length]; return [p[0] + o[0], p[1] + o[1]]; };
+/* where each of the Company stands in its knot round a spot: the corner when it is open ground and clear of everyone
+   else, else the nearest free place round the spot */
+function knotPts(run, p, H){ const d = run.d, taken = [...run.npcs.filter(w => w.alive && !w.leaving).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f.alive && !f.hidden && !f.fleeing).map(f => [f.x, f.y])], out = [];
+  const ok = (x, y) => { const c = Math.floor(x), r = Math.floor(y), k = r*d.W + c; return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[k] === T.FLOOR && !d.block[k] && !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < GAP*.95); };
+  for (const h of H){ const k0 = knot(p, h.slot); if (ok(k0[0], k0[1])){ taken.push(k0); out.push(k0); } else out.push(standAt(run, p, h.slot + 1, taken)); }
+  return out; }
+/* everyone in a scene but one: where they stand, or where they are going */
+const othersAt = (run, self) => [...run.heroes.filter(h => h !== self && !h.downed).map(h => [h.x, h.y]), ...run.npcs.filter(w => w !== self && w.alive).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f !== self && f.alive && !f.hidden).map(f => [f.x, f.y])];
 export function newScene(o){
   const seed = o.seed >>> 0, S = sceneSpec(o.id) || {beats: {any: []}}, d = buildArea(seed, o.map || S.map || 'road', o.land);
   const beats = (o.branch != null && S.beats[o.branch]) || S.beats[o.luck > 0 ? 'ok' : 'bad'] || S.beats.any || [];
@@ -2070,7 +2114,8 @@ export function newScene(o){
     run.heroes.push(h);
   });
   // who else is there: the people of the scene, and whoever it comes to blows with (hidden in cover until it starts)
-  (o.npcs || []).forEach((q, i) => { const [x, y] = around(sceneSpot(run, q.at, i), i);
+  const taken = run.heroes.map(h => [h.x, h.y]);
+  (o.npcs || []).forEach((q, i) => { const [x, y] = q.at === 'cover' ? sceneSpot(run, q.at, i) : standAt(run, sceneSpot(run, q.at, i), i, taken);
     const w = {id: run.nextId++, team: 2, npc: true, name: q.name || (q.look === 'rival' ? (o.vars || {}).rival || 'Rival' : NPC_NAME[q.look] || ''), cls: q.cls || 'knight', gear: q.gear || {}, x, y, px: x, py: y, alive: true, downed: q.look === 'hurt', hp: 1, maxHp: 1, facing: x > run.heroes[0].x ? -1 : 1,
       anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, path: null, pathT: 0, goal: null};
     if (q.look === 'rival'){ w.cls = ['knight', 'ranger', 'mage', 'cleric'][i % 4]; w.gear = starterKit(rng(hashSeed(seed, 'npc', i)), w.cls, run.level); w.banner = (o.vars || {}).rivalCols || null; }
@@ -2079,7 +2124,7 @@ export function newScene(o){
     run.npcs.push(w); });
   let cv = 0;
   for (const g of o.foes || []){ const F = SCENE_FOE[g.kind]; if (!F) continue;
-    for (let i = 0; i < g.n; i++){ const at = g.at ? around(sceneSpot(run, g.at, i), i) : sceneSpot(run, 'cover', cv++); let f;
+    for (let i = 0; i < g.n; i++){ const at = g.at ? standAt(run, sceneSpot(run, g.at, i), i, taken) : sceneSpot(run, 'cover', cv++); let f;
       if (F.mon){ const m = Object.assign({}, F.mon, F.mon.look === 'bear' ? {look: 'boar'} : {}), k = Object.assign({}, statsFor(m, 'front')); k.hp = Math.round(k.hp*F.hp); k.dmg = [k.dmg[0]*F.dmg, k.dmg[1]*F.dmg]; k.name = g.name || F.name;
         f = spawnFoe(run, 'mon', at[0], at[1], 0, {k, scale: 1}); f.m = m; f.rank = 'normal'; f.affixes = []; f.layers = F.layers || (F.mon.look === 'bear' ? ['mq_beast_bear'] : layersFor(m)); f.role = m.role; f.name = g.name || F.name; if (F.mon.look === 'bear') f.big = 1.4;
         if (F.big) f.big = F.big; if (F.tint) f.tint = F.tint; else if (m.el !== 'physical' && ELEMENT[m.el]) f.tint = ELEMENT[m.el].tint; }
@@ -2115,10 +2160,21 @@ const fillV = (run, s) => s.replace(/\{(\w+)\}/g, (m, k) => run.scene.vars[k] !=
 function sceneSay(run, e, text){ if (!e) return 0; text = fillV(run, text); if (e.team === 0) text = voiceLine(run, e, text);
   const t = Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055)); bubble(run, e, text, t);
   logLine(run, e.name ? `${e.name}: "${text}"` : `"${text}"`); return t*.75 + .35; }
-/* walk the Company (in a loose knot) toward a spot; true when they are there */
+/* walk the Company (in a loose knot) toward a spot; true when they are there. Where people already stand at the spot,
+   the Company stops a couple of paces short, facing them, instead of walking into them */
 function sceneWalk(run, p, speed){ let there = true;
-  for (const h of standing(run)){ const [tx, ty] = around(p, h.slot); if (Math.hypot(tx - h.x, ty - h.y) > .45){ there = false; moveToward(run, h, tx, ty, CLASSES[h.cls].speed*(speed || WALK), {near: .3}); } }
+  { const H = standing(run), cx = H.reduce((a, h) => a + h.x, 0)/Math.max(1, H.length), cy = H.reduce((a, h) => a + h.y, 0)/Math.max(1, H.length);
+    const busy = [...run.npcs.filter(w => w.alive && !w.leaving).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f.alive && !f.hidden && !f.fleeing).map(f => [f.x, f.y])].filter(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.4);
+    const dd = Math.hypot(cx - p[0], cy - p[1]); if (busy.length && dd > .5){ const k = Math.min(2.9, dd)/dd; p = [p[0] + (cx - p[0])*k, p[1] + (cy - p[1])*k]; } }
+  const H0 = standing(run), pts = knotPts(run, p, H0);
+  H0.forEach((h, i) => { const [tx, ty] = pts[i]; if (Math.hypot(tx - h.x, ty - h.y) > .3){ there = false; moveToward(run, h, tx, ty, CLASSES[h.cls].speed*(speed || WALK), {near: .2}); } });
   return there; }
+/* after a walk: anyone of the Company who ended up on top of someone else (a prop in the way, a crowded spot) steps
+   aside to a free place a pace and a half from everyone, while the scene goes on */
+function untangle(run){ const H = standing(run);
+  for (const h of H){ const others = [...H.filter(o => o !== h).map(o => o.nudge || [o.x, o.y]), ...run.npcs.filter(w => w.alive).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f.alive && !f.hidden).map(f => [f.x, f.y])];
+    if (others.some(q => Math.hypot(q[0] - h.x, q[1] - h.y) < 1)) h.nudge = standAt(run, [h.x, h.y], 1, others); } }
+function nudgeStep(run){ for (const h of run.heroes){ if (!h.nudge || h.downed) continue; if (Math.hypot(h.nudge[0] - h.x, h.nudge[1] - h.y) < .25 || run.scene.phase !== 'beats'){ h.nudge = null; continue; } moveToward(run, h, h.nudge[0], h.nudge[1], CLASSES[h.cls].speed*WALK, {near: .15}); } }
 function npcStep(run){ for (const w of run.npcs){ if (!w.goal || w.downed) continue; const [tx, ty] = w.goal;
   if (Math.hypot(tx - w.x, ty - w.y) > .35){ moveToward(run, w, tx, ty, w.big ? 1.6 : 1.3, {near: .3}); w.facing = tx - w.x - (ty - w.y) > 0 ? 1 : -1; }
   else { w.goal = null; if (w.leaving) w.alive = false; } }
@@ -2130,11 +2186,11 @@ function beatStep(run){
   // a beat that plays only when the fight or the bout went one way (the places' own scenes)
   if (b[0] === 'if'){ const won = S.duelWon != null ? !!S.duelWon : !S.lost && run.slain > 0; if ((b[1] === 'won') !== won){ S.bi++; return; } S.beats = S.beats.slice(); S.beats[S.bi] = b[2]; return; }
   const [k, a1, a2, a3] = b;
-  if (k === 'walk'){ S.walkT = (S.walkT || 0) + DT; if (sceneWalk(run, sceneSpot(run, a1)) || S.walkT > 14){ S.walkT = 0; S.bi++; } return; }
+  if (k === 'walk'){ S.walkT = (S.walkT || 0) + DT; if (sceneWalk(run, sceneSpot(run, a1)) || S.walkT > 14){ S.walkT = 0; S.bi++; untangle(run); } return; }
   if (k === 'say'){ S.wait = sceneSay(run, sceneWho(run, a1), a2) || .1; return; }
   if (k === 'act'){ const who = a1 === 'all' ? standing(run) : [sceneWho(run, a1)]; for (const h of who){ if (!h) continue; if (a2 === 'pray'){ h.anim.cast = a3; run.events.push({type: 'pray', id: h.id}); } else if (a2 === 'dance') h.dance = a3; else h.anim.work = a2; }
     S.wait = a3; S.acting = who; return; }
-  if (k === 'npc'){ const w = run.npcs[a1]; if (w) w.goal = around(sceneSpot(run, a2, a1), a1 + 1); S.bi++; return; }
+  if (k === 'npc'){ const w = run.npcs[a1]; if (w) w.goal = standAt(run, sceneSpot(run, a2, a1), a1 + 1, othersAt(run, w)); S.bi++; return; }
   if (k === 'flee'){ const w = run.npcs[a1]; if (w){ w.goal = [run.d.W - 1, 1]; w.leaving = true; } S.bi++; return; }
   if (k === 'wait'){ S.wait = a1; return; }
   if (k === 'fx'){ const [x, y] = sceneSpot(run, a2);
@@ -2185,7 +2241,7 @@ export function sceneStep(run){
   const S = run.scene; if (run.result) return;
   if (S.endT > 0){ S.endT -= DT; if (S.endT <= 0) finishScene(run); return; }
   for (const h of run.heroes){ if (h.dance > 0){ h.dance -= DT; if (run.tick % 8 === 0) h.facing = -h.facing; } if (S.wait <= 0 && h.anim.work && S.phase === 'beats' && S.beats[S.bi] && S.beats[S.bi][0] !== 'act') h.anim.work = 0; }
-  if (S.phase === 'beats') beatStep(run);
+  if (S.phase === 'beats'){ beatStep(run); if (!(S.beats[S.bi] && S.beats[S.bi][0] === 'walk')) nudgeStep(run); }
   else if (S.phase === 'fight' || S.phase === 'duel'){
     const D = S.duel, live = run.foes.filter(f => f.alive && !f.fleeing), H = standing(run);
     run.inFight = live.length > 0;

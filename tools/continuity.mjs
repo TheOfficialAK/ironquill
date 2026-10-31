@@ -31,6 +31,8 @@ import { setNext } from '../src/sim/company.js';
 import { chart } from '../src/sim/realm.js';
 import { goods } from '../src/sim/pack.js';
 import { members as householdOf } from '../src/sim/household.js';
+import { layAmbush, avgLv } from '../src/sim/rivals.js';
+import { isTransient } from '../src/sim/changes.js';
 
 const GUILDS = +(process.argv[2] || 3), DAYS = +(process.argv[3] || 30);
 const all = [];
@@ -58,8 +60,13 @@ for (let k = 0; k < GUILDS; k++){
   // and from the fourth guild on, every other one starts seasoned (level 24, rank C) and heads for Highmoor, so the
   // forward camps are played out in a short run
   if (k % 2 === 1 && k >= 3){ for (const [n, h] of Object.entries(g.heroes)){ h.lv = 24; h.gear = starterKit(rng(k*31 + n.length), h.cls, 24); } g.realm.renown = 16000; g.realm.rank = 'C'; g.rooms.maproom = 2; chart(g); }
+  let ambushes = 0;
   const play = () => { if (k % 2 !== 1) return;
     if (k >= 3 && Math.floor(g.clock / HOUR) === 30) setNext(g, 'highmoor');
+    // the player lays an ambush for a rival guild of about the Company's level (iq-m5-054): it must spring on the road,
+    // or lapse, without breaking anything
+    if (Math.floor(g.clock / HOUR) % 120 === 60){ const lv = Math.max(...Object.values(g.heroes).map(h => h.lv || 1)), q = (g.realm.rivals ? g.realm.rivals.list : []).filter(z => z.alive && z.heroes.length >= 3).sort((a, b) => Math.abs(avgLv(a) - lv) - Math.abs(avgLv(b) - lv))[0];
+      if (q && !layAmbush(g, q)) ambushes++; }
     if (g.realm.campAsk && !g.realm.campAsk.answer) answerCamp(g, true);
     const hr = Math.floor(g.clock / HOUR);
     if (hr % 72 === 30){ const K = knownPlaces(g), pl = K[(hr/72 | 0) % K.length], S = servicesAt(pl), lines = [];
@@ -84,6 +91,8 @@ for (let k = 0; k < GUILDS; k++){
   const lv = Object.values(g.heroes).map(h => h.lv), RJ = rjHours;
   if (graves || leftBehind) console.log(`  guild ${k}: ${graves ? 'a grave wound' : 'a member left behind'}; ${rjSeen ? `away from the Company ${RJ} hours, then back with it` : 'no journey'}; ${(g.realm.rejoin || []).length} still on the way`);
   const CL = g.realm.couriers || {list: [], log: []}, camps = (g.realm.orders || []).filter(o => o.k === 'camp').length;
+  { const dyn = ((g.realm.dyn || {}).sites || []).filter(isTransient), M = (g.bestiary || {}).bosses || {}, sprung = (g.realm.rivals ? g.realm.rivals.list : []).reduce((n, q) => n + (q.hist || []).filter(e => e.kind === 'ambush').length, 0);
+    console.log(`  guild ${k}: masters in the Bestiary ${Object.keys(M).length}; transient dungeons ${dyn.length} (${dyn.filter(s => s.why).length} opened by the road or a rumour, ${dyn.filter(s => s.gone).length} gone); ambushes laid ${ambushes}, sprung ${sprung}`); }
   const PK = (g.company && g.company.pack) || {items: []};
   console.log(`guild ${k}: day ${dayNo(g)}, ${g.contracts} contracts, levels ${lv.join('/')}, gold ${g.gold}, rank ${g.realm.rank}, couriers and walkers ${CL.list.length + CL.log.length}, camps answered ${camps}${g.realm.camp ? ', a camp standing' : ''}; household ${householdOf(g).length}; bought away ${bought}, in the pack now ${PK.items.length} (sold ${PK.sold || 0}, sent home ${PK.sent || 0}, lost ${PK.lost || 0})`);
 }

@@ -24,14 +24,15 @@ import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
 import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, buyItem, buyDraughts, buyStable, mend, restock, fixTown } from '../sim/town.js';
 import { addToStash } from '../sim/guild.js';
-import { leaderboard, standWord, charterAnswer } from '../sim/rivals.js';
+import { leaderboard, standWord, charterAnswer, boards } from '../sim/rivals.js';
+import { groupSheet, rivalSheet } from './groupsheet.js';
 import { entrances, entState } from '../sim/realm.js';
 import { chooseParty, guildLevel } from '../sim/hall.js';
 import { pickContract } from '../sim/realm.js';
 import { HOUSES, REP_TIERS, repTier, fixHouses, gathering, patronFor } from '../sim/houses.js';
 import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
 import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman } from '../sim/forge.js';
-import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower } from '../sim/monsters.js';
+import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
 import { WEATHER_NAME } from '../sim/trip.js';
@@ -101,7 +102,11 @@ const BOSSINFO = {
   sentinel: [['Ash Sweep', 'A quick line toward its target for 55% of health. Step aside.'], ['Ash Charge', 'Charges the farthest hero for 45%. Step out of the line.'], ['Ember Brand', 'Marks a hero; when it bursts, everyone near them takes 65%. Spread out.'], ['Bulwark', 'Each fifth of its health lost: spikes for 6 seconds. Hits reflect 6% back. Hold fire.'], ['Ember Stomp', 'Below half health: a circle for 70% that leaves burning ash.']],
   warden: [['Grave Slam', 'A quick circle around it for 70% of health. Ward up and step out.'], ['Bone Prison', 'Cages a hero. Break the cage within 8 seconds.'], ['Ashen Ward', 'Interrupt it and the Warden staggers. Miss it and it shields itself.'], ['Grave Rot', 'Damage over time that spreads to anyone close unless cleansed.'], ['Bone shell', 'At 70% and 40% it turns immune and calls its guard.']]
 };
-const SEEN = {cage: 'Bone Prison', rot: 'Grave Rot', shell: 'Bone shell', feast: 'Feast', mode: 'Bulwark'};
+const SEEN = {cage: 'Bone Prison', rot: 'Grave Rot', shell: 'Bone shell', feast: 'Feast', mode: 'Bulwark'}, SEENKEY = {cage: 'prison', rot: 'rot', shell: 'shell', feast: 'feast', mode: 'bulwark'};
+/* a built boss's own names for its frame's moves (sim/monsters.js), in the order BOSSINFO lists them; its frame's
+   hand-made name ("the Warden", "the Sentinel") reads as "it" */
+const bossInfo = f => { const base = BOSSINFO[f.kit] || []; if (!f.bspec) return base; const keys = FRAME_MOVES[KIND_FRAME[f.kind]] || [];
+  return base.map(([nm, d], i) => [f.bspec.moves[keys[i]] || nm, d.replace(/\b[Tt]he (Warden|Sentinel|Gravecaller)\b/g, 'it').replace(/^it/, 'It')]); };
 const SLOTNAME = {weapon: 'WEAPON', offhand: 'OFF-HAND', helm: 'HEAD', chest: 'CHEST', gloves: 'HANDS', boots: 'FEET', ring: 'RING', ring2: 'RING', amulet: 'AMULET', trinket: 'TRINKET'};
 const ABILITIES = {
   knight: [['Taunt', 'cd2', 9, 'Pulls nearby foes onto him.'], ['Shield Bash', 'bashCD', 12, 'Interrupts a cast up close.']],
@@ -178,7 +183,7 @@ export class Hud {
       if ((e.type === 'loot' || e.type === 'equip') && (e.drop.rar === 'anc' || e.drop.rar === 'leg' || e.drop.rar === 'epi')){
         const h = run.heroes.find(q => q.id === (e.type === 'equip' ? e.id : e.who)); this.toast = {drop: e.drop, t: 0, who: h ? h.name : '', up: e.type === 'equip' ? e.n : 0}; }
       if (e.type === 'cast') this.seen.add(e.name);
-      if (SEEN[e.type]) this.seen.add(SEEN[e.type]);
+      if (SEEN[e.type]){ this.seen.add(SEEN[e.type]); const bf = run.foes.find(q => q.bspec && q.alive && q.kit); if (bf) this.seen.add(bf.bspec.moves[SEENKEY[e.type]] || ''); }      // (a built boss's own name for the move)
       if (e.type === 'floor') this.seen.clear();
       if (e.type === 'deathmark') this.banner = {text: 'DEATHMARK BATTLE', sub: 'Anyone who falls here is gravely wounded', t: 0};
       if (e.type === 'floor' && e.floor > 0) this.banner = {text: 'FLOOR ' + (e.floor + 1), sub: run.d.lastFloor ? `${run.bossName} waits` : 'Deeper into the dark', t: 0};
@@ -349,7 +354,7 @@ export class Hud {
   /* the tab bar along the bottom; also sets the tab tap targets (this.navHits) */
   drawNav(g, W, H, navY){
     nine(g, 'slate', 0, navY, W, H - navY + 6);
-    const TABK = {life: 2, building: 2, svcs: 2, svc: 2, camp: 2, campstash: 2, ledger: 0, hallmap: 0, guild: 0, handbook: 0, room: 0, vault: 0, roster: 1, recruits: 1, stash: 4, realm: 2, site: 2, feed: 2, away: 2, town: 2, board: 2, merchant: 2, temple: 2, stables: 2, ranks: 2, request: 2}, act = this.modal && TABK[this.modal.k] != null ? TABK[this.modal.k] : this.mode === 'realm' ? 2 : 3;
+    const TABK = {life: 2, building: 2, svcs: 2, svc: 2, camp: 2, campstash: 2, ledger: 0, hallmap: 0, guild: 0, handbook: 0, room: 0, vault: 0, roster: 1, recruits: 1, stash: 4, realm: 2, site: 2, feed: 2, away: 2, town: 2, board: 2, merchant: 2, temple: 2, stables: 2, ranks: 2, request: 2, group: 2, rival: 2}, act = this.modal && TABK[this.modal.k] != null ? TABK[this.modal.k] : this.mode === 'realm' ? 2 : 3;
     ['Guild', 'Heroes', 'Realm', 'Adventure', 'Stash'].forEach((n, i) => { const cx = Math.round(W/10 + i*W/5), on = i === act, tab = 'tab_' + (n === 'Stash' ? 'market' : n === 'Realm' ? 'quests' : n === 'Adventure' ? 'delve' : n.toLowerCase());      // ADVENTURE (the user, 31 Oct: was DELVE)
       const [, , w] = META[tab]; g.drawImage(tinted(tab, on ? GOLD : FAINT), Math.round(cx - w/2), navY + 8);
       T(g, n.toUpperCase(), cx, navY + 24, on ? GOLD : FAINT, 'center'); if (on){ g.fillStyle = GOLD; g.fillRect(cx - 10, navY + 2, 20, 1); } });
@@ -962,7 +967,7 @@ export class Hud {
       this.hits.push({x, y: py, w, h: ph, fn: () => {}});
     } else if (m.k === 'boss'){
       const f = run.foes.find(q => q.id === m.id) || run.foes.find(q => q.kit && q.alive); if (!f){ this.modal = null; return; }
-      const known = (run.know[f.kit] || 0) > 0, info = BOSSINFO[f.kit];
+      const known = (run.know[f.kit] || 0) > 0, info = bossInfo(f).concat(f.bspec && SIGS[f.bspec.sig] ? [[SIGS[f.bspec.sig].name.toUpperCase(), SIGS[f.bspec.sig].line]] : []);
       panel(g, x, y, w, Math.min(h, 60 + info.length*34), f.lt ? 'LIEUTENANT' : 'DEATHMARK'); closeBtn();
       T(g, f.name.toUpperCase(), x + 10, y + 12, f.lt ? GOLD : '#ff8a6a');
       let ly = para(known ? `Met ${run.know[f.kit]} time${run.know[f.kit] > 1 ? 's' : ''} before: the party knows its moves.` : 'First meeting: moves are learned as they are seen.', x + 10, y + 24, w - 20, FAINT) + 6;
@@ -990,6 +995,8 @@ export class Hud {
     } else if (m.k === 'relics'){ this.relicSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'request'){ this.requestSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'ranks'){ this.ranksSheet(g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'group'){ groupSheet(this, g, x, y, w, h, closeBtn);
+    } else if (m.k === 'rival'){ rivalSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'board'){ this.boardSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'merchant'){ this.merchantSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'temple'){ this.templeSheet(g, x, y, w, h, closeBtn, para);
@@ -1143,24 +1150,33 @@ export class Hud {
     this.hits.push({x, y, w, h: ph, fn: () => {}});
   }
   ranksSheet(g, x, y, w, h, closeBtn, para){
-    const rows = leaderboard(this.guild), me = rows.findIndex(r => r.you);
+    // the leaderboards (iq-m5-054, the plan's three): renown, the deepest grade cleared, the fastest clear at it; tap a
+    // guild for its page (view/groupsheet.js rivalSheet)
+    const m = this.modal; m.pg = m.pg || {}; const tab = m.tab || 'renown', Bd = boards(this.guild), rows = Bd[tab] || Bd.renown, me = rows.findIndex(r => r.you), meR = Bd.renown.findIndex(r => r.you);
     panel(g, x, y, w, h, 'GUILDS OF VELLMARCH'); closeBtn(); let ly = y + 12;
     const ord = n => n + (['st', 'nd', 'rd'][(n % 10) - 1] && ![11, 12, 13].includes(n % 100) ? ['st', 'nd', 'rd'][(n % 10) - 1] : 'th');
-    ly = para(`${rows.length} guilds  ·  ${this.guild.name || 'Ironquill'} stands ${ord(me + 1)} by renown`, x + 10, ly, w - 44, GOLD) + 4;
+    ly = para(`${Bd.renown.length} guilds  ·  ${this.guild.name || 'Ironquill'} stands ${ord(meR + 1)} by renown${tab !== 'renown' ? (me >= 0 ? `, ${ord(me + 1)} ${tab === 'deepest' ? 'by the deepest clear' : 'by the fastest clear'}` : ', not yet on this board') : ''}`, x + 10, ly, w - 44, GOLD) + 4;
     { const G = this.guild, R = G.realm, ri = rankIndex(R.rank), nx = RANKS[ri + 1], ps = nx && provingSite(ri + 1), done = ps && R.sites[ps.id] && R.sites[ps.id].clears;
       ly = para(nx ? `The guild is rank ${R.rank} with ${R.renown.toLocaleString('en')} renown. Rank ${nx[0]} needs ${nx[1].toLocaleString('en')} renown (${Math.max(0, nx[1] - R.renown).toLocaleString('en')} to go) and a clear of ${ps.name}, the hardest Grade ${roman(ri + 1)} site${done ? ' (done)' : ''}. Each rank opens the next grade of contracts.` : `The guild is rank ${R.rank}, the highest, with ${R.renown.toLocaleString('en')} renown.`, x + 10, ly, w - 20, CREAM) + 6; }
-    // columns from the right: renown, level, rank; the name takes the rest and wraps when long
-    const cR = x + w - 10, cL = cR - 52, cK = cL - 22, nameW = cK - textWidth('RANK') - 8 - (x + 30);
-    this.tipT(g, 'GUILD', x + 22, ly, FAINT, 'left', 'rivals'); this.tipT(g, 'RANK', cK, ly, FAINT, 'right', 'rank'); this.tipT(g, 'LV', cL, ly, FAINT, 'right', 'level'); this.tipT(g, 'RENOWN', cR, ly, FAINT, 'right', 'renown'); ly += 11;
-    const m = this.modal; m.pg = m.pg || {}; if (m.pg.ranks == null) m.pg.ranks = -1;             // first open: the page with the guild on it
+    this.tabs(g, x + 10, ly, w - 20, [['renown', 'RENOWN', 'renown'], ['deepest', 'DEEPEST', 'deepestBoard'], ['fastest', 'FASTEST', 'fastestBoard']], tab, k => { m.tab = k; m.pg.ranks = -1; }); ly += 24;
+    // columns from the right; the name takes the rest and wraps when long
+    const COLS = {renown: [['RANK', 'rank', r => r.rank], ['LV', 'level', r => String(r.lv)], ['RENOWN', 'renown', r => r.renown.toLocaleString('en')]],
+      deepest: [['RANK', 'rank', r => r.rank], ['GRADE', 'grade', r => r.best ? roman(r.best) : '-'], ['CLEARS', 'contract', r => (r.clears || 0).toLocaleString('en')]],
+      fastest: [['GRADE', 'grade', r => roman(r.best)], ['MINUTES', 'fastestBoard', r => String(r.fast)]]}[tab] || [];
+    const cx = []; { let at = x + w - 10; for (let i = COLS.length - 1; i >= 0; i--){ cx[i] = at; at -= Math.max(textWidth(COLS[i][0]), 22) + 10; } }
+    const nameW = cx[0] - textWidth(COLS[0][0]) - 8 - (x + 30);
+    this.tipT(g, 'GUILD', x + 22, ly, FAINT, 'left', 'rivals'); COLS.forEach(([t, tip], i) => this.tipT(g, t, cx[i], ly, FAINT, 'right', tip)); ly += 11;
+    if (m.pg.ranks == null) m.pg.ranks = -1;             // first open: the page with the guild on it
+    if (!rows.length){ para('No guild has a clear to measure yet.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
     const blocks = rows.map((r, i) => { const nl = wrap(r.name, nameW); return {h: nl.length*10 + 1, draw: by => {
       if (r.you){ g.fillStyle = '#2c2839'; g.fillRect(x + 6, by - 2, w - 12, nl.length*10 + 1); }
       T(g, String(i + 1), x + 18, by, FAINT, 'right'); if (r.banner){ g.fillStyle = r.banner.cols[0]; g.fillRect(x + 22, by, 4, 6); g.fillStyle = r.banner.cols[1]; g.fillRect(x + 23, by + 2, 2, 1); }
       nl.forEach((l, j) => T(g, l, x + 30, by + j*10, r.you ? GOLD : r.stand <= -20 ? '#ff9a8a' : r.stand >= 20 ? GREEN : CREAM));
-      T(g, r.rank, cK, by, DIM, 'right'); T(g, String(r.lv), cL, by, DIM, 'right'); T(g, r.renown.toLocaleString('en'), cR, by, DIM, 'right'); }}; });
-    if (m.pg.ranks < 0){ const room = y + h - 22 - ly - 26; let hh = 0, pg = 0; rows.forEach((r, i) => { if (hh + blocks[i].h > room && hh){ pg++; hh = 0; } hh += blocks[i].h; if (i === me) m.pg.ranks = pg; }); if (m.pg.ranks < 0) m.pg.ranks = 0; }
+      COLS.forEach(([, , f], c) => T(g, f(r), cx[c], by, DIM, 'right'));
+      if (!r.you) this.hits.push({x: x + 6, y: by - 2, w: w - 12, h: nl.length*10 + 1, fn: () => this.open({k: 'rival', id: r.id, back: m}), tip: 'rivals'}); }}; });
+    if (m.pg.ranks < 0){ const room = y + h - 22 - ly - 26; let hh = 0, pg = 0; rows.forEach((r, i) => { if (hh + blocks[i].h > room && hh){ pg++; hh = 0; } hh += blocks[i].h; if (i === Math.max(0, me)) m.pg.ranks = pg; }); if (m.pg.ranks < 0) m.pg.ranks = 0; }
     this.pagedBlocks(g, 'ranks', blocks, x, ly, w, y + h - 22);
-    para('Green: friendly to the guild. Red: hostile.', x + 10, y + h - 16, w - 20, FAINT);
+    para('Green: friendly. Red: hostile. Tap a guild for its page.', x + 10, y + h - 16, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   boardSheet(g, x, y, w, h, closeBtn, para){
@@ -1234,6 +1250,12 @@ export class Hud {
         this.tipT(g, `CHAMPIONS ${Math.min(P.champs, BEST_CHAMPS)}/${BEST_CHAMPS}`, x + w - 10, yy, P.champs >= BEST_CHAMPS ? GREEN : FAINT, 'right', 'champion'); yy += 11;
         ROLES.forEach((r, i) => { const bx = x + 10 + i*(cw + 3), on = P.roles.includes(r); g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(bx, yy, cw, 11); g.fillStyle = on ? '#5a8a4a' : '#2c2839'; g.fillRect(bx, yy + 10, cw, 1);
           T(g, fit(SHORT[r], cw - 2), bx + cw/2, yy + 3, on ? GREEN : FAINT, 'center'); this.tipHit(bx, yy - 1, cw, 13, 'role:' + r); }); }}); }
+    // the masters of the sites the guild has put down (sim/monsters.js recordBoss, iq-m5-054)
+    { const MS = Object.entries(BZ.bosses || {}).sort((a, b) => (b[1].last || 0) - (a[1].last || 0));
+      B.push({h: 11, draw: by => this.tipT(g, `MASTERS SLAIN  ${MS.length}`, x + 10, by, FAINT, 'left', 'masters')});
+      if (!MS.length) B.push(this.tb(g, 'None yet. Every site has its own master, built for it: a great beast, a lord of the dead or a priest of the Cult, each with its own moves. The first time one falls, it is written here.', x + 10, w - 20, FAINT, 2));
+      for (const [sid, e] of MS){ const S0 = siteById(sid), nl = wrap(`${e.name}${S0 ? `, master of ${S0.name}` : ''}`.replace(/ of The /, ' of the '), w - 50);
+        B.push({h: nl.length*10 + 1, draw: by => { nl.forEach((l, i) => T(g, l, x + 10, by + i*10, GOLD)); T(g, `×${e.kills}`, x + w - 10, by, DIM, 'right'); }}); } }
     B.push({h: 11, draw: by => this.tipT(g, 'NAMED MONSTERS', x + 10, by, FAINT, 'left', 'named')});
     const named = (M.named || []).slice().sort((a, b) => namedPower(b) - namedPower(a));
     if (!named.length) B.push(this.tb(g, 'None yet. A champion that downs a hero and gets away takes a name and comes back stronger. Killing one never ends it for good.', x + 10, w - 20, FAINT, 2));
@@ -1356,7 +1378,7 @@ export class Hud {
       const b = M.labels.find(l => l.bubble && l.x*k > -8 && l.x*k < W + 8 && l.y*k > cardB && l.y*k < navY); if (b){ const lines = wrap(b.text, 150), bw = Math.max(...lines.map(l => textWidth(l))) + 10, bh = lines.length*10 + 4, bx = Math.max(4, Math.min(W - bw - 4, Math.round(b.x*k - bw/2))), by = Math.round(b.y*k) - bh - 5;
         if (by > cardB){ speechBubble(g, bx, by, bw, bh, b.x*k); lines.forEach((l, i) => T(g, l, bx + 5, by + 3 + i*10, '#2c2839', 'left', false)); } }      // a speech bubble with its tail, never a plate (31 Oct)
       for (const h of M.hits){ const hx = h.x*k, hy = h.y*k, hw = h.w*k, hh = h.h*k; if (hy < cardB || hy + hh > navY - fh) continue;
-        this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, tip: String(h.id).startsWith('quest:') ? 'journal' : h.id === 'hall' ? 'hall' : String(h.id).startsWith('camp:') ? 'forwardCamp' : isSettlement(h.id) ? 'place:' + h.id : 'site:' + h.id, fn: () => { if (String(h.id).startsWith('quest:')) this.open({k: 'place', id: h.place, arc: h.id.slice(6), back: 'realm'}); else if (h.id === 'hall') this.open({k: 'hallmap'}); else if (String(h.id).startsWith('camp:')) this.open({k: 'camp', back: 'realm'}); else if (isSettlement(h.id)) this.open({k: 'place', id: h.id, back: 'realm'}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }
+        this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, tip: String(h.id).startsWith('unit:') ? 'group' : String(h.id).startsWith('quest:') ? 'journal' : h.id === 'hall' ? 'hall' : String(h.id).startsWith('camp:') ? 'forwardCamp' : isSettlement(h.id) ? 'place:' + h.id : 'site:' + h.id, fn: () => { if (String(h.id).startsWith('unit:')) this.open({k: 'group', unit: h.unit, back: 'realm'}); else if (String(h.id).startsWith('quest:')) this.open({k: 'place', id: h.place, arc: h.id.slice(6), back: 'realm'}); else if (h.id === 'hall') this.open({k: 'hallmap'}); else if (String(h.id).startsWith('camp:')) this.open({k: 'camp', back: 'realm'}); else if (isSettlement(h.id)) this.open({k: 'place', id: h.id, back: 'realm'}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }
     // the card
     panel(g, 4, y0, cw, ph); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     let ly = y0 + 6; const ri = rankIndex(R.rank), next = RANKS[ri + 1];
@@ -1726,8 +1748,8 @@ export class Hud {
     this.tipT(g, `GRADE ${roman(s.grade)}`, x + 10, ly, GOLD, 'left', 'grade:' + s.grade); this.tipT(g, rum ? 'NOT CHARTED' : `LEVEL ${siteLevel(G, s)}  ·  ${Gr.floors} FLOOR${Gr.floors > 1 ? 'S' : ''}`, x + w - 30, ly, DIM, 'right', rum ? 'rumours' : 'floors'); ly += 14;
     if (rum){ ly = para(`Travellers speak of something to the north: a Grade ${roman(s.grade)} site. The Map Room will chart it, and the guild needs rank ${Gr.rank} to take it.`, x + 10, ly, w - 20, FAINT) + 6; this.hits.push({x, y, w, h: ph, fn: () => {}}); return; }
     this.tipHit(x + 8, ly - 2, w - 16, wrap(s.blurb, w - 20).length*10 + 2, 'site:' + s.id); ly = para(s.blurb, x + 10, ly, w - 20, CREAM) + 6;
-    if (s.dyn){ const left = Math.max(0, s.until - dayOf(G)); ly = para(s.gone ? 'Gone now.' : s.dyn === 'lair' ? `A new lair: gone once cleared, or in ${left} day${left === 1 ? '' : 's'} if nobody comes.` : `Newly found: picked clean in ${left} day${left === 1 ? '' : 's'}.`, x + 10, ly, w - 20, '#ffb070') + 4; }
-    const boss = ({gravecaller: 'The Gravecaller', sentinel: 'The Ashen Sentinel', boss: 'The Bone Warden'})[Gr.final];
+    if (s.dyn){ const left = Math.max(0, s.until - dayOf(G)); ly = para(s.gone ? 'Gone now.' : `${({lair: 'A new lair', ruin: 'Newly found', cave: 'A new cave', crypt: 'An opened crypt'})[s.dyn] || 'New'}: here once, gone for good once cleared, or in ${left} day${left === 1 ? '' : 's'} if nobody comes.${s.why ? ' ' + s.why : ''}`, x + 10, ly, w - 20, '#ffb070') + 4; }
+    const boss = (b => b ? b.name : ({gravecaller: 'The Gravecaller', sentinel: 'The Ashen Sentinel', boss: 'The Bone Warden'})[Gr.final])(bossSpec(s));      // the site's own master (sim/monsters.js, iq-m5-054)
     this.tipT(g, 'BOSS', x + 10, ly, FAINT, 'left', 'boss'); this.tipT(g, boss + (Gr.deathmark ? '  ·  DEATHMARK' : ''), x + LX, ly, Gr.deathmark ? '#ff8a6a' : CREAM, 'left', Gr.deathmark ? 'deathmark' : 'boss'); ly += 11;
     this.tipT(g, 'BEST DROP', x + 10, ly, FAINT, 'left', 'bestDrop'); this.tipT(g, RNAME[Gr.best], x + LX, ly, RCOL[Gr.best], 'left', 'rarity:' + Gr.best); ly += 11;
     { const P = pathBetween(companyPlace(G) || 'hall', s.id, G), ms = [...new Set((P.legs || []).map(L => L.mode).filter(m => m !== 'foot'))]; this.tipT(g, 'ROAD', x + 10, ly, FAINT, 'left', 'road'); T(g, fit(`${P.hours.toFixed(1)} hours from ${placeName(companyPlace(G) || 'hall')}${ms.length ? ', partly ' + ms.map(m => ({coach: 'by coach', boat: 'by boat', ship: 'by ship'})[m]).join(' and ') : ''}`, w - LX - 14), x + LX, ly, CREAM); ly += 11; }

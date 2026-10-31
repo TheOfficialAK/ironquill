@@ -15,7 +15,8 @@ const STATES = [
   ['hud', `q.hud.modal = null;`],
   ['hud+toast', `q.hud.modal = null; const it = q.run.heroes[1].gear.weapon; q.hud.toast = {drop: Object.assign({}, it, {rar: 'leg', name: 'Heart of Hollowmere'}), up: 120, who: 'Wren', t: 0};`],
   ['boss-gravecaller', `q.testRun({seed: 4242, site: 'palewatch', lts: ['gravecaller', 'sentinel', 'gravecaller']}); q.step(30); q.hud.modal = null; q.hud.toast = null; await stage('gravecaller');`],
-  ['boss-warden', `q.hud.modal = null; await stage('warden');`],
+  ['boss-warden', `q.testRun({seed: 4242, site: 'gallows'}); q.step(30); q.hud.modal = null; q.hud.toast = null; await stage('warden');`],      // (iq-m5-054: the Pale Watch's master is a bulwark now; Gallows Hill's a warden)
+  ['boss-built-sheet', `q.testRun({seed: 4243, site: 'sexton'}); q.step(30); q.hud.modal = null; q.hud.toast = null; const f = await stage('sentinel'); q.hud.open({k: 'boss', id: f.id});`],
   ['boss-sheet', `const f = q.run.foes.find(f => f.kit); q.hud.open({k: 'boss', id: f.id}); q.hud.seen = new Set(['Bone Prison', 'Grave Rot', 'Bone shell', 'Feast', 'Bulwark']);`],
   ['hero-sheet', `q.hud.open({k: 'hero', id: q.run.heroes[q.run.heroes.length - 1].id}); q.hud.sel = 'trinket';`],
   ['hero-sheet-long', `const h = q.run.heroes[0]; h.gear.weapon = Object.assign({}, h.gear.weapon, {rar: 'anc', name: 'Kingsbane, Oath of the Ironquill', unique: 'kingsbane', affixes: [{st: 'critDmg', v: .5, greater: true}, {st: 'stagger', v: .3}, {st: 'leech', v: .05}, {st: 'pierce', v: .2}]}); q.hud.open({k: 'hero', id: h.id}); q.hud.sel = 'weapon';`],
@@ -60,6 +61,14 @@ const STATES = [
   ['temple', `const n = Object.keys(q.guild.heroes)[0]; q.guild.heroes[n].injuredUntil = q.guild.clock + 3000; q.hud.open({k: 'temple', back: 'town'});`],
   ['stables', `q.hud.open({k: 'stables', back: 'town'});`],
   ['ranks', `for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'ranks', back: 'realm'}); q.hud.note = null;`],
+  // the other guilds and the groups on the roads (iq-m5-054)
+  ['ranks-deepest', `for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'ranks', back: 'realm', tab: 'deepest'}); q.hud.note = null;`],
+  ['ranks-fastest', `for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'ranks', back: 'realm', tab: 'fastest'}); q.hud.note = null;`],
+  ['rival', `for (let h = 0; h < 24*20; h++) q.advance(75); const L = q.guild.realm.rivals.list.filter(z => z.alive), z = L[0]; z.hist = [{day: 3, kind: 'road', text: 'Blocked the Company on the road.', d: -4}, {day: 5, kind: 'dungeon', text: 'Fought a boss alongside the Ironquill in Thornfield Ossuary.', d: 10}]; z.grudge = 1; q.hud.open({k: 'rival', id: z.id, back: 'realm'}); q.hud.note = null;`],
+  ['group-rival', `for (let h = 0; h < 24*20; h++) q.advance(75); const z = q.guild.realm.rivals.list.filter(z => z.alive)[1]; q.hud.open({k: 'group', unit: {k: 'rival', id: z.id}, back: 'realm'}); q.hud.note = null;`],
+  ['group-laid', `for (let h = 0; h < 24*20; h++) q.advance(75); const z = q.guild.realm.rivals.list.filter(z => z.alive && z.heroes.length >= 3)[2]; q.guild.realm.ambush = {id: z.id, name: z.name, col: '#7a1e1a', from: 1, until: 99}; q.hud.open({k: 'group', unit: {k: 'rival', id: z.id}, back: 'realm'}); q.hud.note = null;`],
+  ['group-travellers', `q.hud.open({k: 'group', unit: {k: 'travellers', kind: 'pilgrims', n: 4, to: [1200, 1400], from: [900, 900]}, back: 'realm'});`],
+  ['group-company', `q.hud.open({k: 'group', unit: {k: 'company', mode: 'camp'}, back: 'realm'});`],
   ['realm-rivals', `q.hud.open({k: 'realm'}); q.realm.setZoom(1); q.realm.cam = [320, 700]; q.realm.follow = false; await new Promise(r => setTimeout(r, 700));`],
   ['wall', `q.hud.open({k: 'board', back: 'town', tab: 'wall'});`],
   ['request', `q.guild.realm.request = {from: 1, name: 'Sable Lantern', col: '#7a1e1a', kind: 'lend', until: q.guild.clock + 400, site: 'sexton', gold: 400, text: 'Sable Lantern asks to borrow a hero for a day for a run at Sexton Cellar. They offer 400 gold and owe the guild a favour.'}; q.hud.open({k: 'request', back: 'realm'});`],
@@ -214,7 +223,7 @@ const STATES = [
       while (q.run && !q.run.result) q.step(200); let j = 0; while ((!q.run || q.run.result) && j++ < 600) q.advance(300); q.step(600); q.hud.modal = null; q.hud.showResult = null; });
     for (const [name, js] of STATES){ if (ONLY && !ONLY.has(name)) continue;
       let res; try { res = await p.evaluate(async ([js, TIPS_ON]) => {
-        const q = window.__iq; q.hud.note = null; const stage = async kit => { const m = await import('/src/sim/run.js'); m.stageBoss(q.run, kit); q.step(200); };
+        const q = window.__iq; q.hud.note = null; const stage = async kit => { const m = await import('/src/sim/run.js'); const f = m.stageBoss(q.run, kit); q.step(200); return f; };
         await (new Function('q', 'stage', 'return (async () => {' + js + '})()'))(q, stage);
         globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()}; globalThis.__IQ_FADE = [];
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));

@@ -14,11 +14,15 @@
 
    Entry points: roadEvents(g, dest, leg) when the Company sets out (fired along the way by fireRoad), streetEvent(...)
    each hour the Company is in a place, townEvent(...) once a day for each known place. Seeded and deterministic. */
+import { touchRival, ambushFor, ambushAfter, ambushParty, AMBUSH } from './rivals.js';
+import { houseOf } from './houses.js';
+import { openBy } from './changes.js';      // something on the road or a rumour opens a transient dungeon (iq-m5-054)
 import { rng, hashSeed } from './rng.js';
-import { dayNo, weatherAt, rankIndex, siteById, HOUR, DAY } from './realm.js';
+import { dayNo, weatherAt, rankIndex, siteById, HOUR, DAY, NODES } from './realm.js';
+const ptOf = P => !P ? null : P.x != null ? [P.x, P.y] : NODES[P.node] || null;
 import { placeById, REGIONS } from './world.js';
 import { roadMult, shiftThreat } from './cult.js';
-import { HOUSES, addRep } from './houses.js';
+import { HOUSES, addRep, fixHouses, repTier } from './houses.js';
 import { offerMaster } from './forge.js';
 import { gainBook, rareFor } from './skills.js';
 import { resolveScene } from './run.js';
@@ -46,7 +50,9 @@ const inParty = (c, cls) => c.party.some(n => (c.g.heroes[n] || {}).cls === cls)
 ev({id: 'ambush', at: 'road', w: 12, cool: 1, danger: true, say: 'Bandits! Swords out!',
   out: c => ({text: c.cultOut ? 'Cultists ambush the Company on the road to {dest}. They are driven off, but not cleanly.' : 'Bandits jump the Company on the road to {dest}. They are seen off, but not cleanly.', fx: {hp: .85, mood: -.05}})});
 ev({id: 'shrine', at: 'road', w: 14, cool: 2, say: 'A shrine. Let us pray a moment.', out: {text: 'A wayside shrine on the road to {dest}. The Company stops to pray; spirits lift.', fx: {mood: .1}}});
-ev({id: 'pedlar', at: 'road', w: 14, cool: 2, say: 'Fresh draughts, cheap. Sold.', out: {text: 'A pedlar on the road sells the Company fresh draughts.', fx: {buyPot: 2}}});
+ev({id: 'pedlar', at: 'road', w: 14, cool: 2, say: 'Fresh draughts, cheap. Sold.', test: {who: ['ranger', 'cleric'], trait: ['greedy', 'cheerful'], dc: 11, kind: 'luck'},
+  ok: {text: 'HAGGLED HIM DOWN! A pedlar on the road sells the Company fresh draughts, and {hero} talks him into throwing in a third for nothing.', fx: {buyPot: 2, pot: 1}},
+  bad: {text: 'A pedlar on the road sells the Company fresh draughts at his own price.', fx: {buyPot: 2}}});
 ev({id: 'lost', at: 'road', w: 8, cool: 3, say: 'This way, friend. The road is safe.', out: {text: 'The Company walks a lost traveller back to the road. Word gets around.', fx: {renown: 1}}});
 ev({id: 'bridge', at: 'road', w: 7, cool: 3, say: 'Bridge is out. Long way round.', out: {text: 'A bridge is washed out. The Company takes the long way round.', fx: {detour: 1.5}}});
 ev({id: 'rivals', at: 'road', w: 10, cool: 2, need: c => RIV(c.g).length > 0, say: 'Another guild. Keep walking.', out: {text: "Another guild's party passes, heading the other way. Nods are exchanged.", fx: {}}});
@@ -72,18 +78,34 @@ ev({id: 'rockfall', at: 'road', w: 6, cool: 3, danger: true, terrain: ['peaks'],
   test: {who: ['ranger'], trait: ['vigilant'], dc: 12, kind: 'spot'},
   ok: {text: 'SPOTTED IT! {hero} hears the scree shift above the pass and pulls the Company back as the slope comes down where they would have been.', fx: {mood: .03}},
   bad: {text: 'Rocks come down the pass ahead of the Company. Nobody is crushed, but the road is buried and they climb round it.', fx: {detour: 2, hp: .95}}});
-ev({id: 'toll', at: 'road', w: 6, cool: 3, region: ['heartland', 'vellmarch'], say: 'A toll? On this road?',
-  test: {who: ['knight'], trait: ['charming', 'proud'], dc: 12, kind: 'luck'},
-  ok: {text: 'A lordling\'s men have chained the road and want a toll. {hero} talks them round with the name of the guild, and the chain comes down for nothing.', fx: {mood: .03}},
-  bad: {text: 'A lordling\'s men have chained the road and want a toll. The Company pays rather than spill blood over coin.', fx: {gold: -.5}}});
+/* the toll chain (the user, 31 Oct: "tolls that can turn into fights or real bargaining"): the Company's best talker
+   bargains, the dice and the guild's standing with the lordling's house deciding it (told in plain words: TALKED THEM
+   DOWN, A BARGAIN, A DEAL, NO DEAL); with no deal, the Charter's temperament decides whether they pay or break the chain
+   (Bold), and a broken chain is a real fight on the road, which the lordling's house hears about */
+ev({id: 'toll', at: 'road', w: 6, cool: 3, region: ['heartland', 'vellmarch'], say: 'A toll? On this road?', fight: true,
+  pick: (c, r) => { const hero = bestFor(c, {who: ['knight', 'cleric'], trait: ['cheerful', 'brave', 'loyal']}, r), h = c.g.heroes[hero] || {}, tr = traitsOf(h);
+    const hk = r.pick(Object.keys(HOUSES)), rep = (fixHouses(c.g).rep || {})[hk] || 0; c.houseKey0 = hk;
+    const roll = r.int(1, 20), bonus = (['knight', 'cleric'].includes(h.cls) ? 2 : 0) + (tr.some(t => ['cheerful', 'brave', 'loyal'].includes(t)) ? 3 : 0) + Math.min(3, Math.floor((h.lv || 1)/25)) + repTier(rep) + Math.min(2, Math.floor(rankIndex(c.g.realm.rank)/2));
+    const tot = roll === 20 ? 99 : roll === 1 ? 0 : roll + bonus, bold = ((c.g.charter || {}).temperament || 'Steady') === 'Bold';
+    const b = tot >= 18 ? 'free' : tot >= 14 ? 'bargain' : tot >= 11 && rep >= 100 ? 'deal' : bold ? 'fight' : 'pay';
+    return Object.assign({hero, branch: b}, TOLL[b]); }});
+const TOLL = {
+  free: {text: 'TALKED THEM DOWN! A lordling\'s men have chained the road to {dest} for a toll. {hero} names the guild and the lordling\'s own debts to it, and the chain comes down for nothing.', fx: {mood: .04, renown: 1}, luck: 1},
+  bargain: {text: 'A BARGAIN! A lordling\'s men have chained the road to {dest}. {hero} haggles the toll down to half, and the Company walks on grumbling but richer than it might be.', fx: {gold: -.25, mood: .01}, luck: 1},
+  deal: {text: 'A DEAL! The lordling at the toll chain on the road to {dest} knows {house}\'s regard for the guild. He waives the toll if the Company carries his sealed writ on, and pays for the trouble.', fx: {gold: .4, rep: 5}, luck: 1},
+  pay: {text: 'NO DEAL. A lordling\'s men have chained the road to {dest} and will not bargain. The Charter is not Bold, so the Company pays in full rather than spill blood over coin.', fx: {gold: -.5, mood: -.02}, luck: -1},
+  fight: {text: 'NO DEAL, AND NO TOLL. The lordling\'s men at the chain on the road to {dest} will not bargain, and the Charter is Bold: {hero} cuts the chain and the toll men draw steel.', fx: {}, luck: 0, fightWon: {text: ' The toll men are beaten and run; the chain stays down. {house} will hear the guild broke its lord\'s toll.', fx: {renown: 2, mood: .04, rep: -6}}}};
 ev({id: 'deserters', at: 'road', w: 5, cool: 4, say: 'Here. Eat something.',
   out: [[2, {text: 'Three half-starved deserters beg bread at the roadside. The Company feeds them and sends them on their way.', fx: {gold: -.2, renown: 1, mood: .03}}],
         [1, {text: 'Three deserters beg bread at the roadside, then try for the packs. They are sent running with bruises.', fx: {mood: -.02}}]]});
-ev({id: 'escort', at: 'road', w: 6, cool: 3, say: 'We go your way. Stay close.', out: {text: 'A merchant\'s wagons ask to travel under the guild\'s banner as far as the next town, and pay well for it.', fx: {gold: 1, detour: .5}}});
+ev({id: 'escort', at: 'road', w: 6, cool: 3, say: 'We go your way. Stay close.', fight: true,
+  out: [[3, {text: 'A merchant\'s wagons ask to travel under the guild\'s banner as far as the next town, and pay well for it.', fx: {gold: 1, detour: .5}}],
+        [1, {text: 'A merchant\'s wagons travel under the guild\'s banner towards {dest}, and halfway there bandits come out of the trees for them.', fx: {detour: .5}, fightWon: {text: ' The Company beats them off without losing a wagon; the merchant doubles his fee.', fx: {gold: 2, renown: 1}}}]]});
 ev({id: 'pilgrims', at: 'road', w: 6, cool: 3, say: 'Walk with us a while.', need: c => inParty(c, 'cleric'),
   out: {text: 'A band of pilgrims shares the road to {dest}. {cleric} leads them in the evening prayer, and the guild\'s name goes with them.', fx: {mood: .08, renown: 1}}});
-ev({id: 'hurtknight', at: 'road', w: 5, cool: 4, say: 'Easy. Let me see the wound.', need: c => inParty(c, 'cleric'),
-  out: {text: 'A knight of {house} lies by the road with a crossbow bolt in him. {cleric} draws it and binds him; his house will hear of it.', fx: {rep: 6}}});
+ev({id: 'hurtknight', at: 'road', w: 5, cool: 4, say: 'Easy. Let me see the wound.', need: c => inParty(c, 'cleric'), fight: true,
+  out: [[3, {text: 'A knight of {house} lies by the road with a crossbow bolt in him. {cleric} draws it and binds him; his house will hear of it.', fx: {rep: 6}}],
+        [1, {text: 'A knight of {house} lies by the road with a crossbow bolt in him, and while {cleric} binds him the men who shot him come back to finish it.', fx: {}, fightWon: {text: ' The Company stands over him and sees them off; {house} owes the guild a knight\'s life.', fx: {rep: 14, renown: 1}}}]]});
 ev({id: 'chapel', at: 'road', w: 6, cool: 3, say: 'Someone hid something here.',
   test: {who: ['ranger', 'mage'], trait: ['vigilant', 'curious'], dc: 12, kind: 'spot'},
   ok: {text: 'SPOTTED IT! In a roofless chapel off the road, {hero} finds a loose flag in the floor and a smuggler\'s purse beneath it.', fx: {gold: 1.5}},
@@ -136,6 +158,24 @@ ev({id: 'banditcamp', at: 'road', w: 4, cool: 4, danger: true, tod: 'night', nee
   test: {who: ['ranger'], trait: ['vigilant', 'bold'], dc: 12, kind: 'spot'},
   ok: {text: 'SPOTTED IT! {hero} finds bandits\' fires off the road; the Company falls on the camp at the dead of night and takes back a merchant\'s stolen strongbox.', fx: {gold: 1.5, renown: 2, mood: .05}},
   bad: {text: 'Bandits\' fires burn off the road. The Company skirts them in the dark, slowly.', fx: {detour: .5}}});
+/* the poachers (iq-m5-054, a choice the Charter makes): a lord's gamekeepers chase a poacher's family across the road.
+   Careful hands them over (the house is pleased), Steady stands between them and talks the keepers down, Bold refuses
+   and fights the keepers if they push it */
+ev({id: 'poachers', at: 'road', w: 5, cool: 5, tod: 'day', terrain: ['farm', 'wood', 'hills'], say: 'Stop. Leave them be.', fight: true,
+  pick: (c, r) => { const t = (c.g.charter || {}).temperament || 'Steady', b = t === 'Careful' ? 'hand' : t === 'Bold' ? (r() < .6 ? 'fight' : 'shelter') : (r() < .7 ? 'shelter' : 'fight');
+    return Object.assign({hero: bestFor(c, {who: ['knight', 'cleric'], trait: ['pious', 'brave', 'cheerful']}, r), branch: b}, POACH[b]); }});
+const POACH = {
+  hand: {text: 'A poacher\'s family runs across the road to {dest} with a lord\'s gamekeepers behind them. The Charter is Careful: the Company stands aside and the keepers take them. {house} thanks the guild; the Company is quiet for a while.', fx: {rep: 4, mood: -.04}, luck: 0},
+  shelter: {text: 'A poacher\'s family runs across the road to {dest} with gamekeepers behind them. {hero} stands in the road and talks the keepers round: a hare is not worth a hanging. The family goes free.', fx: {mood: .06, renown: 1, rep: -2}, luck: 1},
+  fight: {text: 'A poacher\'s family runs across the road to {dest} with gamekeepers behind them. {hero} stands in the road; the keepers will not be talked round and come on with cudgels.', fx: {rep: -4}, luck: 0, fightWon: {text: ' The keepers are sent off nursing their heads, and the family slips away into the woods. The villages will sing of it; the lord will not.', fx: {renown: 2, mood: .06}}}};
+/* an ambush the guild laid for a rival guild's party (sim/rivals.js layAmbush, the user's point 11): never chosen by the
+   director; roadEvents springs it on the Company's next journey. Played on the combat engine against that guild's heroes */
+ev({id: 'waylay', at: 'road', w: 0, cool: 0, need: () => false, say: 'Here they come. On my word.', fight: true,
+  pick: (c, r) => ({hero: bestFor(c, {who: ['ranger', 'knight'], trait: ['vigilant', 'brave']}, r), branch: 'ambush', text: 'AMBUSH! The Company lies in wait on the road to {dest} for a party of {rival}.', fx: {}, luck: 0})});
+const RIVAL_MEET = {rivalblock: 'Blocked the Company on the road.', rivalcamp: 'Shared a fire with the Company on the road.', rivals: 'Crossed paths with the Company.', waylay: 'Ambushed on the road by the Company.'};
+const WAYLAY = {won: 'AMBUSH! The Company lay in wait in the trees on the road to {dest} and fell on a party of {rival}. They broke and ran, leaving their purses behind. {rival} will not forget it, the other guilds hear of it, and {house} frowns on a feud fought on its roads.',
+  betrayed: 'AMBUSH! The Company lay in wait on the road to {dest} and fell on a party of {rival}, who had counted the guild as friends. They broke and ran. Nobody sings of it: the realm thinks the guild betrayed them.',
+  lost: 'AMBUSH! The Company lay in wait on the road to {dest} for a party of {rival}, and it went wrong: their heroes were too strong.'};
 ev({id: 'oldsoldier', at: 'road', w: 4, cool: 4, say: 'Tell us about it, old man.', out: {text: 'An old soldier walking home tells the Company about the dungeon that took his leg. They listen, and remember.', fx: {rumour: 1, mood: .02}}});
 ev({id: 'ferryman', at: 'road', w: 4, cool: 4, region: ['gloamfen', 'heartland'], say: 'How much to cross?',
   out: [[2, {text: 'A ferryman on the way to {dest} takes the Company across a flooded mere for a fair coin and a long story.', fx: {gold: -.2, mood: .02}}],
@@ -270,10 +310,11 @@ function bonusOf(c, test, n){ const h = c.g.heroes[n] || {}, tr = traitsOf(h); r
 /* settle an event: pick who it falls to, roll the dice if it is a test, pick the outcome; returns {text, fx, luck, hero, say} */
 export function resolve(c, e, r){
   let hero = c.hero || (c.party.length ? pick(r, c.party) : null), o, luck = 0;
+  if (e.pick){ const q = e.pick(c, r); return {text: q.text, fx: q.fx || {}, luck: q.luck || 0, hero: q.hero || hero, say: e.say, branch: q.branch, fightWon: q.fightWon || null, evId: e.id}; }      // an event that settles its own branch (the toll, the poachers)
   if (e.test){ hero = bestFor(c, e.test, r) || hero; const roll = r.int(1, 20), tot = roll + bonusOf(c, e.test, hero), win = roll === 20 || (roll !== 1 && tot >= e.test.dc);
     o = win ? e.ok : e.bad; luck = win ? 1 : -1; }
   else { o = typeof e.out === 'function' ? (c.hero = hero, e.out(c)) : Array.isArray(e.out) ? r.weighted(e.out.map(([w, q]) => [q, w])) : e.out; luck = o.luck || 0; }
-  return {text: o.text, fx: o.fx || {}, luck, hero, say: e.say};
+  return {text: o.text, fx: o.fx || {}, luck, hero, say: e.say, fightWon: o.fightWon || null, evId: e.id};
 }
 /* fill a line's {names} */
 export function fill(text, v){ return text.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? String(v[k]) : m); }
@@ -288,6 +329,10 @@ export function roadEvents(g, dest, leg, party, path){
   { const k = (1 - ROAD_TUNE.inn.safe*roadSafe(g, path))*(titleOn(g, 'ashcombe') ? .8 : 1); if (k !== 1) c.safeK = k; if (wingOn(g, 'observatory')) c.forecast = true; }
   const T = c.D.tension, chance = clamp((.5 + T.road*.25)*phase(g), .25, .92), out = [];
   const add = e => { mark(c, e); c.hero = null; const res = resolve(c, e, r); out.push({id: e.id, at: .2 + r()*.6, res, detour: (res.fx && res.fx.detour) || 0}); };
+  // an ambush the guild laid for a rival guild (sim/rivals.js): sprung on this journey, the first thing on the road
+  { const A = ambushFor(g), q = A && RIV(g).find(z => z.id === A.id); if (A && q && c.party.length && (q.heroes || []).length >= AMBUSH.minHeroes){ g.realm.ambush = null; c.rival = q; if (site && houseOf(site)) c.houseKey0 = houseOf(site);
+      const E = eventById('waylay'); mark(c, E); const res = resolve(c, E, r); res.foeK = ambushParty(g, q, Math.max(1, Math.round(c.party.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/c.party.length))).foeK;
+      out.push({id: 'waylay', at: .25 + r()*.2, res, detour: 0, waylay: {id: q.id}}); } }
   const arc = arcRoad(g, c.region);      // a story arc's road step comes first (sim/arcs.js)
   if (arc){ out.push({id: 'arc:' + arc.id, at: .3 + r()*.4, res: {text: '', fx: {}, luck: 1, hero: c.party.length ? pick(r, c.party) : null, say: arc.say}, detour: 0}); }
   else if (r() < chance){ const e = choose(c, r); if (e) add(e); }
@@ -308,13 +353,14 @@ function stageScenes(g, out, c, dest, r){
     const party = c.party.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), gear: JSON.parse(JSON.stringify(h.gear || {})), traits: (h.traits || []).slice(),
       acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), lessons: Object.assign({}, h.lessons || {}), rare: rareFor(g, h)}; });
     const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0) / party.length));
-    const branch = E && Array.isArray(E.out) ? E.out.findIndex(([, q]) => q.text === res.text) : null;
-    const sc = {luck: res.luck, branch: branch != null && branch >= 0 ? branch : null, grade: site ? site.grade : Math.max(1, Math.min(8, Math.round(level/12))), cult: c.cultOut};
+    const branch = res.branch != null ? res.branch : E && Array.isArray(E.out) ? E.out.findIndex(([, q]) => q.text === res.text) : null;
+    const sc = {luck: res.luck, branch: branch != null && branch !== -1 ? branch : null, grade: site ? site.grade : Math.max(1, Math.min(8, Math.round(level/12))), cult: c.cultOut};
     const v = varsFor(g, c, res, r, {dest: dest.name}), rv = c.rival;
     e.vars = {hero, cleric: v.cleric, dest: dest.name, house: v.house, rival: v.rival}; e.houseKey = c.houseKey; e.rivalId = rv ? rv.id : null;
     const o = {seed: hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), id, map: S.map, land: {terrain: c.terrain, region: c.region}, level, party, hpStart: Object.assign({}, hpStart),
       luck: sc.luck, branch: sc.branch, grade: sc.grade, night: !!S.night || c.night, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
-      foes: S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [], vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};
+      foes: id === 'waylay' && rv ? ambushParty(g, rv, level).heroes.map(h => ({kind: 'rival', n: 1, cls: h.cls, at: 'end'})) : S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [], vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};
+    if (res.foeK) o.foeK = res.foeK;      // an ambushed guild's heroes fight at their own level against the Company's
     const R = resolveScene(o).result;
     e.scene = {o, time: R.time}; e.halt = R.time;
     if (R.fought){ res.fx = Object.assign({}, res.fx); delete res.fx.hp; res.hpOf = {};
@@ -324,6 +370,13 @@ function stageScenes(g, out, c, dest, r){
     // beaten on the road: nobody dies there; their attackers take what they can and go, and the Company comes to
     if (R.lost){ res.fx = Object.assign({}, res.fx); res.fx.gold = (res.fx.gold || 0) - 1.2; res.fx.detour = (res.fx.detour || 0) + 1.5; res.luck = -1; e.detour = res.fx.detour;
       res.text = res.text.replace(/\s*$/, '') + ' The whole Company went down; their attackers took what they could and left them. They came to an hour later, bruised and their purses lighter, and limped on.'; }
+    // the ambush: what it brings (their purses, renown unless they were friends) or costs (sim/rivals.js AMBUSH)
+    if (id === 'waylay' && rv){ const friendly = (rv.stand || 0) >= 20, ri = rankIndex(rv.rank);
+      if (R.lost){ res.text = WAYLAY.lost + res.text.slice(res.text.indexOf(' The whole Company')); res.fx = Object.assign({}, res.fx, {rep: Math.round(AMBUSH.rep/2)}); }
+      else { res.text = friendly ? WAYLAY.betrayed : WAYLAY.won; res.fx = {gold: 1.5, renown: friendly ? 0 : 2 + ri, rep: AMBUSH.rep, mood: friendly ? -.04 : .03}; res.luck = friendly ? 0 : 1; }
+      e.vars.house = HOUSES[c.houseKey] ? HOUSES[c.houseKey].name : e.vars.house; }
+    // a fight that was won: what it settles (the toll's chain stays down, the wagons are saved, the knight lives)
+    if (R.fought && !R.lost && res.fightWon){ res.text = res.text.replace(/\s*$/, '') + res.fightWon.text; res.fx = Object.assign({}, res.fx); for (const [k, v] of Object.entries(res.fightWon.fx || {})) res.fx[k] = (res.fx[k] || 0) + v; res.luck = 1; }
     e.won = !R.lost; });
 }
 /* space a journey's scenes so each finishes before the next begins, and before the Company arrives (span: the whole
@@ -349,6 +402,10 @@ export function fireRoad(g, T, e){
   if (said === 'skip') return null;
   const text = fill(res.text, v); g.realm.feed.push({day: dayNo(g), text, good: res.luck > 0 || undefined, bad: res.luck < 0 || undefined}); if (g.realm.feed.length > 80) g.realm.feed.splice(0, g.realm.feed.length - 80);
   if (e.won === false) robPack(g, hashSeed('robbed', T.start | 0, e.id || e.k));      // beaten on the road: they lose some of the pack too (sim/pack.js)
+  if (e.waylay){ const q = RIV(g).find(z => z.id === e.waylay.id); if (q) ambushAfter(g, q, e.won !== false); }
+  // a rockfall, a chapel's loose flag, an old battlefield, a rumour on the road: now and then it opens a dungeon nearby
+  { const pt = site ? [site.x, site.y] : ptOf(P), ro = rng(hashSeed('opens', T.start | 0, E.id, g.realm.seed));
+    if (pt){ if (!openBy(g, E.id, res.luck, pt, ro) && res.fx && res.fx.rumour) openBy(g, 'rumour', res.luck, pt, ro); } }      // the ambushed guild's side: standing, a grudge, its deeds (sim/rivals.js)
   T.lastEvent = {text: E.say || '', at: g.clock}; logEv(g, 'road', E.id, text);
   return text;
 }
@@ -365,6 +422,7 @@ export function streetEvent(g, L, place, H, party, K){
   if (res.text.includes('{rumour}')) v.rumour = K.rumourText(g, L, place, r);
   applyFx(g, c, res, {U, grade: 1, r, v, L, rec: K.placeRec(L, place), place});
   const text = fill(res.text, v); K.log(L, H, place, text, res.luck, null, res.hero); logEv(g, 'street', e.id, text);
+  if (res.fx && res.fx.rumour && ptOf(P)) openBy(g, 'rumour', res.luck, ptOf(P), rng(hashSeed('rumouropen', g.realm.seed, H, place)));      // a rumour in town proves true (iq-m5-054)
   // kept for the town scene to play where it happens (sim/happen.js, view/townstage.js); takes nothing from r
   noteHappen(g, L, {at: 'street', ev: e.id, place, P, H, hero: res.hero, luck: res.luck, oi: Array.isArray(e.out) ? e.out.findIndex(q => q[1].text === res.text) : -1, dk, d: v.d, text, house: c.houseKey, rival: c.rival && c.rival.id});
 }
@@ -413,7 +471,7 @@ export function feastHour(g, L, H, K){
 
 /* ---------------------------------------------------------------- effects */
 function varsFor(g, c, res, r, extra){
-  const cl = c.party.find(n => (g.heroes[n] || {}).cls === 'cleric'), houseKey = pick(r, Object.keys(HOUSES)), rv = c.rival || (RIV(g).length ? pick(r, RIV(g)) : null);
+  const cl = c.party.find(n => (g.heroes[n] || {}).cls === 'cleric'), houseKey = c.houseKey0 || pick(r, Object.keys(HOUSES)), rv = c.rival || (RIV(g).length ? pick(r, RIV(g)) : null);
   c.houseKey = houseKey; c.rival = rv;
   return Object.assign({hero: res.hero || 'one of the Company', cleric: cl || res.hero || 'the Company', house: HOUSES[houseKey].name, rival: rv ? rv.name : 'another guild', place: c.P ? c.P.name : ''}, extra || {});
 }
@@ -430,7 +488,7 @@ function applyFx(g, c, res, o){
   if (F.renown) R.renown = (R.renown || 0) + F.renown*Math.max(1, o.grade);
   if (F.regard && o.rec) addRegard(o.rec, F.regard);
   if (F.rep) addRep(g, c.houseKey, F.rep, 'event');
-  if (F.stand && c.rival) c.rival.stand = clamp((c.rival.stand || 0) + F.stand, -100, 100);
+  if (F.stand && c.rival) touchRival(g, c.rival, F.stand, c.at === 'road' ? 'road' : 'town', RIVAL_MEET[res.evId] || (c.at === 'road' ? 'Met the Company on the road.' : 'Met the Company in town.'));      // remembered (sim/rivals.js)
   if (F.cult) shiftThreat(g, F.cult, 'event');
   if (o.T){ const T = o.T; T.mods = T.mods || {};
     if (F.hp) T.mods.hp = Math.min(T.mods.hp || 1, F.hp);

@@ -5,6 +5,7 @@
    Greedy ones may skim, and it shows in the ledger). Raider and nemesis rivals in the guild's power band scout the hall,
    then raid it a day later; the raid plays out on the hall map with the combat engine (run.js newRaid). A failed defence
    follows the plan's loss rules. Everything here is seeded from the hall clock, so it replays exactly. */
+import { bossSpec } from './monsters.js';
 import { rng, hashSeed } from './rng.js';
 import { cultParty, afterAssault } from './cult.js';
 import { hasPerk } from './houses.js';
@@ -13,7 +14,7 @@ import { guildLevel, injured, lockSlotsAt, VAULT_LV, postBound } from './hall.js
 import { hasTrait } from './people.js';
 import { sellPrice, makeItem } from './items.js';
 import { resolveRaid } from './run.js';
-import { avgLv, rivalChat } from './rivals.js';
+import { avgLv, rivalChat, touchRival } from './rivals.js';
 import { addToStash, tidy } from './guild.js';
 import { hallCondition } from './hallgrid.js';
 import { WINGS, wingState } from './wings.js';
@@ -49,7 +50,9 @@ export function fixVault(g){
     for (const [id, st] of Object.entries(R.sites || {})) if (st.clears){ const s = siteById(id); if (s) g.trophies.push(trophyOf(s, st.last || 1)); } }
   return R.raids;
 }
-const trophyOf = (s, day) => ({site: s.id, name: `${BOSS_NAME[GRADES[s.grade].final]} of ${s.name}`.replace(/^t/, 'T'), grade: s.grade, day});
+// a site's trophy: its own master's (sim/monsters.js bossSpec, iq-m5-054), or the hand-made one's where it is kept
+const trophyOf = (s, day) => { const b = bossSpec(s); return b ? {site: s.id, name: `The head of ${b.name}, master of ${s.name}`.replace(/ of The /, ' of the '), grade: s.grade, day, fam: b.fam, look: 'fam:' + b.fam}
+  : {site: s.id, name: `${BOSS_NAME[GRADES[s.grade].final]} of ${s.name}`.replace(/^t/, 'T'), grade: s.grade, day}; };
 /* How the trophies are shown as they pile up (round 2, 28 Oct): never crammed. Without a Trophy hall the first three
    hang on a rough rack by the hearth; the Trophy hall shows 6 mounts (tier 1), 12 mounts and 2 pedestals (tier 2), or
    20 mounts, 4 pedestals and a centrepiece (tier 3). The most famous kill is the centrepiece, named monsters stand on
@@ -123,7 +126,7 @@ export function raidHour(g, hr, away){
   const want = Math.min(1.5, worth / (3000*gs)) * Math.max(.3, Math.min(1.5, 1.5 - def/60));
   for (const q of RL.rivals.list){
     if (!q.alive || q.trip || q.heroes.length < 3 || q.stand >= 20 || !inBand(avgLv(q), gl)) continue;
-    const p = ((q.stand < -60 ? RAID_P.nemesis : 0) + (q.style === 'raider' ? RAID_P.raider : 0)) * want;
+    const p = ((q.stand < -60 ? RAID_P.nemesis : 0) + (q.style === 'raider' ? RAID_P.raider : 0) + .5*RAID_P.nemesis*Math.min(2, q.grudge || 0)) * want;      // a grudge from an ambush on the road (sim/rivals.js) brings raids
     if (p && r() < p){ scout(g, q, r); return; }
   }
 }
@@ -134,7 +137,7 @@ function scout(g, q, r){
   // the household's own scouts see them sooner: the raid is spotted two days ahead instead of one (sim/household.js)
   const ahead = raidWarnDays(g);
   R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: (g.clock || 0) + Math.round(DAY*ahead) + r.int(-3, 3)*HOUR, seen: g.clock || 0, tries: 0, ahead};
-  q.stand = Math.max(-100, q.stand - 5);
+  touchRival(g, q, -5, 'raid', 'Their scouts were seen watching the Ironquill hall.');
   feed(g, ahead >= 1.5 ? `The household's scouts saw riders in ${q.name} colours watching the hall from the woods. A raid may come within two days.` : `Scouts in ${q.name} colours were seen watching the hall. A raid may come within a day.`, {bad: true, col: q.banner.cols[0], rival: q.id});
   if (r() < .5) rivalChat(g, q, 'scout', r);
 }
@@ -201,7 +204,7 @@ export function settleRaid(g){
     out.renown = Math.round(3*gr*gr*(1 + .3*out.fallen)); RL.renown += out.renown;
     // what the beaten raiders left behind
     for (const f of [...res.fallen, ...res.sealed]){ const it = makeItem(r, Math.max(1, f.lv), 0, capRarity(gradeOfLevel(f.lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1], ['leg', f.lv >= 30 ? .25 : 0]]))); addToStash(g, it); out.gear.push(it.name); }
-    if (q){ q.stand = Math.max(-100, q.stand - 15); q.renown = Math.max(0, q.renown - out.fallen*2); if (r() < .6) rivalChat(g, q, 'raid_lost', r); }
+    if (q){ touchRival(g, q, -15, 'raid', 'Their raid on the Ironquill hall was beaten off.'); q.renown = Math.max(0, q.renown - out.fallen*2); if (r() < .6) rivalChat(g, q, 'raid_lost', r); }
     feed(g, `The hall held! ${L.name}'s raid is beaten off${out.fallen ? `, ${out.fallen} of them left on the flagstones` : ''}: +${out.renown} renown${out.gear.length ? `, and ${out.gear.length} piece${out.gear.length > 1 ? 's' : ''} of their gear` : ''}.`, {good: true, col: L.cols[0], rival: L.by});
     tidy(g);
   } else {
@@ -214,7 +217,7 @@ export function settleRaid(g){
     // a relic on a podium may go with them (half the time): it joins their guild's hoard, to be taken back
     const rl = stealRelic(g, r, q && !q.cult ? q : null); if (rl){ out.relic = rl; if (q && q.cult) (fixCultRelics(g)).push(rl); }
     R.stolen.push({by: L.by, name: L.name, col: L.cols[0], gold: out.gold, items: take, trophy: out.trophy, relic: rl || null, until: g.clock + 3*DAY});
-    if (q){ q.gold += out.gold; q.renown += Math.round(out.renown/2); q.stand = Math.max(-100, q.stand - 5); if (r() < .7) rivalChat(g, q, 'raid_won', r); }
+    if (q){ q.gold += out.gold; q.renown += Math.round(out.renown/2); touchRival(g, q, -5, 'raid', 'They raided the Ironquill hall and got away with it.'); if (r() < .7) rivalChat(g, q, 'raid_won', r); }
     const lost = [out.gold ? `${out.gold.toLocaleString('en')} gold` : '', take.length ? `${take.length} item${take.length === 1 ? '' : 's'}` : '', out.trophy ? `the trophy of ${out.trophy.name.replace(/^The /, 'the ')}` : '', out.relic ? RELICS[out.relic][0].replace(/^The /, 'the ') : ''].filter(Boolean);
     const list = lost.length > 1 ? lost.slice(0, -1).join(', ') + ' and ' + lost[lost.length - 1] : lost[0] || 'next to nothing';
     feed(g, `${L.name} raided the hall and got away with ${list}${out.renown ? `; −${out.renown} renown` : ''}.${lost.length ? ' Three days to take it back.' : ''}`, {bad: true, col: L.cols[0], rival: L.by});
