@@ -24,7 +24,7 @@ export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', e
 
 export const DT = 0.05;
 /* the floors' guardians on a sprawling contract (iq-m5-057): the wear of puzzles failed and side wings taken comes off them */
-export const SPRAWL_TUNE = {boss: .92};
+export const SPRAWL_TUNE = {boss: .88};
 
 const CLASSES = {
   knight: {sprite: 'knight', hp: 560, dmg: [34, 48], range: 1.15, rate: 1.0, speed: 1.9, armour: .30, role: 'tank'},

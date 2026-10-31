@@ -129,7 +129,9 @@ function sprawl(d, seed, floor, opts, attempt, k){
         if (t[i] !== T.FLOOR || d.roomOf[i] !== q.id) continue; (a === m0 || a === m0 + 1 ? bridge : band).push(i); }
       if (bridge.length !== 4 || band.length < 4) continue;
       const keep = band.map(i => [i, t[i], d.roomOf[i]]), n0 = d.props.length, foes0 = d.foes.map(f => [f.x, f.y]), tr0 = d.traps.slice(), dc0 = d.decals.slice(), pr0 = d.props.slice(), sol0 = solidAt.slice();
-      clearOn([...band, ...bridge]); moveFoes([...band, ...bridge], q.id);
+      const endCells = across ? [id(b0 - 1, m0), id(b0 - 1, m0 + 1), id(b0 + 2, m0), id(b0 + 2, m0 + 1)] : [id(m0, b0 - 1), id(m0 + 1, b0 - 1), id(m0, b0 + 2), id(m0 + 1, b0 + 2)];      // where the bridge is stepped onto: kept clear
+      if (endCells.some(i => t[i] !== T.FLOOR)) continue;
+      clearOn([...band, ...bridge, ...endCells]); moveFoes([...band, ...bridge, ...endCells], q.id);
       for (const i of band){ t[i] = T.VOID; d.roomOf[i] = -1; d.chasm[i] = 1; } for (const i of bridge){ d.bridge[i] = 1; d.thin[i] = 1; }
       if (!sound()){ for (const [i, v, ro] of keep){ t[i] = v; d.roomOf[i] = ro; d.chasm[i] = 0; } for (const i of bridge){ d.bridge[i] = 0; d.thin[i] = 0; }
         d.props.length = 0; d.props.push(...pr0); d.traps = tr0; d.decals = dc0; d.foes.forEach((f, j) => { [f.x, f.y] = foes0[j]; }); solidAt.set(sol0); void n0; continue; }

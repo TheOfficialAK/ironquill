@@ -148,7 +148,6 @@ export const RIDDLES = [
 export const STASH = [['supply', 3], ['gold', 3], ['hoard', 1.5], ['item', 2], ['scroll', 1], ['lead', 1]];
 
 export const pzKey = p => p.kind + ':' + p.variant;
-const KINDS = Object.keys(PUZZLES);
 /* how many puzzles a floor sets, by grade (deeper grades longer and harder) */
 export const perFloor = (grade, floor, floors) => grade <= 1 ? 1 : grade <= 3 ? (floor === floors - 1 ? 1 : 2) : 2;
 export const pzDC = (grade, floor) => Math.round(PZ.dc[0] + PZ.dc[1]*grade + PZ.dc[2]*floor);
@@ -169,6 +168,7 @@ export function planPuzzles(o){
     const vs = okVariants(k); if (!vs.length) return 0; if (strict && vs.every(v => recent.includes(k + ':' + v) || taken.includes(k + ':' + v))) w *= .02;      // every variant met lately
     if (out.some(q => q.kind === k)) return 0;               // one of each kind on a floor
     return w; };
+  const KINDS = Object.keys(PUZZLES);
   for (let i = 0; i < n + 2; i++){      // two spare, in case a floor has no room for one
     let pool = KINDS.map(k => [k, weightOf(k, true)]).filter(([, w]) => w > 0);
     if (!pool.length) pool = KINDS.map(k => [k, weightOf(k, false) || .2]).filter(([k]) => !out.some(q => q.kind === k));
@@ -278,7 +278,7 @@ function failed(run, p, h, A){
   if (p.kind === 'seal'){ A.rise(p, A.grade >= 4 ? 2 : 1); A.open(p, 'broken'); A.stats.puzzles = (A.stats.puzzles || 0) + 1; return; }
   if (p.kind === 'levers' || p.kind === 'statues'){ for (const q of A.standing()) if (A.dist(q, h) < 3.5) A.hurtPct(q, q === h ? pct : pct*.5); }
   else if (pct) A.hurtPct(h, pct);
-  if (p.kind === 'flood'){ const k = ['bread', 'torch', 'bandage'].find(s => A.supplies[s] > 0); if (k){ A.supplies[k]--; A.log(`The ${k === 'bread' ? 'bread' : k === 'torch' ? 'spare torch' : 'bandages'} in one pack ${k === 'torch' ? 'is' : k === 'bread' ? 'is' : 'are'} spoilt.`); } }
+  if (p.kind === 'flood'){ const k = ['bread', 'torch'].find(s => A.supplies[s] > 0); if (k){ A.supplies[k]--; A.log(`The ${k === 'bread' ? 'bread' : 'spare torch'} in one pack is spoilt.`); } }
   A.say(h, A.br.pick(['Ow!', 'Blast it.', 'Not that, then.', 'Again.', 'I nearly had it.']));
 }
 /* out of tries: the long way round when there is one and this is not the only way on, else force it */
@@ -293,7 +293,7 @@ function forced(run, p, h, A){
   const b = run.busy;
   if (b.unlock){ const P = PUZZLES[p.kind]; A.log(P.variants[p.variant].win, 'gold'); A.open(p, 'solved'); A.earn(3); A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.stats.solved = (A.stats.solved || 0) + 1; return; }
   A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.stats.forced = (A.stats.forced || 0) + 1;
-  if ((p.kind === 'bars' || p.kind === 'runes' || p.kind === 'riddle' || p.kind === 'plates') && A.supplies.bomb > 0){ A.supplies.bomb--; A.blast(p); A.log(`${h.name} packs a powder bomb against it. The blast tears a way through; the bomb is spent.`, 'warn'); }
+  if (p.kind === 'bars' || p.kind === 'runes' || p.kind === 'riddle' || p.kind === 'plates'){ A.blast(p); A.hurtPct(h, .04); A.log(`${h.name} takes a crowbar and a hammer to it until the stone gives. It costs them in bruises and time.`, 'warn'); }      // (never the powder bombs: they are kept for the lair, sim/run.js bombStep)
   else if (p.kind === 'flood'){ for (const q of A.standing()){ A.hurtPct(q, .02); } for (const k of ['bread', 'torch']) if (A.supplies[k] > 0) A.supplies[k]--; A.log('They wade through, chest deep and freezing. Bread and a torch go to the water.', 'warn'); }
   else { A.hurtPct(h, .04); A.log(`${h.name} breaks through by main force, and pays for it in bruises.`, 'warn'); }
   A.open(p, 'forced');
@@ -316,7 +316,7 @@ function crossStep(run, heroes, A){
     const mx = (near[0] + far[0])/2, my = (near[1] + far[1])/2;
     if (!b.mid){ if (A.move(h, mx, my, .3, .55) || b.t > 9){ b.mid = true; b.t = 0;
         const ok = A.check(h, p.dc - 2, (b.sound ? 4 : -1) + (h.cls === 'ranger' ? 4 : h.cls === 'knight' ? -2 : 0) + (P.traits.some(t => (h.traits || []).includes(t)) ? 2 : 0), P.words);
-        if (!ok){ A.log(fill(V.lose, {who: h.name}), 'bad'); A.hurtPct(h, PZ.hurt.bridge); if (A.supplies.bandage > 0) A.supplies.bandage--; b.cracks = (b.cracks || 0) + 1; A.say(h, A.br.pick(['Whoa!', 'Hold the rope!', 'Not looking down. Not looking down.'])); } }
+        if (!ok){ A.log(fill(V.lose, {who: h.name}), 'bad'); A.hurtPct(h, PZ.hurt.bridge); b.cracks = (b.cracks || 0) + 1; A.say(h, A.br.pick(['Whoa!', 'Hold the rope!', 'Not looking down. Not looking down.'])); } }
       return; }
     if (A.move(h, far[0], far[1], .4, .7) || b.t > 9){ b.crossed.push(h.id); b.i++; b.mid = false; b.t = 0; if (b.i >= b.q.length) crossDone(run, heroes, A); }
     return; }
