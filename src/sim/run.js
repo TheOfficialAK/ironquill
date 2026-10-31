@@ -625,13 +625,15 @@ function decide(run, force){
    asked (GO IN / FALL BACK, run.doorPick, kept in the run's options so a replay takes the same road), else the
    Steward's call stands. The pause is always the same length, so the answer never shifts the replay. */
 export const DOOR_T = 12;
+/* a master the monster builder named ("Ashzul the Old Bear") takes no article; a handmade one does ("the Bone Warden") */
+const bossThe = (n, cap) => /^\S+ the /i.test(String(n)) ? String(n) : cap ? The(n) : the(n);
 const andList = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
 function startDoor(run){
   const party = run.heroes.filter(h => !h.dead && !h.grave), kit = bossKit(run.finalBoss), hp = avgHp(run);
   const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1))*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js)
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'door')));
   run.door = {t: DOOR_T, call, odds}; run.goal = null;
-  logLine(run, `The party gathers at the lair door. ${The(run.bossName)} waits beyond. The odds look ${call.word}.`, 'warn');
+  logLine(run, `The party gathers at the lair door. ${bossThe(run.bossName, true)} waits beyond. The odds look ${call.word}.`, 'warn');
   run.events.push({type: 'door', word: call.word, back: call.back});
 }
 function doorStep(run){
@@ -660,7 +662,7 @@ function fallBack(run){
   const L = leader(run) || up[0];
   if (run.r() < p){ run.fellBack = true; run.state = 'lost'; run.endT = 3;
     logLine(run, `${L.name} calls the fall back${down.length ? ` and they drag ${andList(down.map(h => h.name))} out of the lair` : ''}. They get clear.`, 'warn'); run.events.push({type: 'fallback', ok: true}); return; }
-  logLine(run, blocked ? `${L.name} calls the fall back, but ${the(run.bossName)} stands between them and the door. They fight on.`
+  logLine(run, blocked ? `${L.name} calls the fall back, but ${bossThe(run.bossName)} stands between them and the door. They fight on.`
     : pinned ? `${L.name} calls the fall back, but ${pinned.name} is pinned and the others will not leave them. They fight on.`
     : `${L.name} calls the fall back, but there is no gap to break away through. They fight on.`, 'bad');
   run.events.push({type: 'fallback', ok: false});

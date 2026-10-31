@@ -18,13 +18,15 @@ const KIT = {gravecaller: 'gravecaller', sentinel: 'sentinel', boss: 'warden'};
 export const CAL = {
   /* refit in the balance pass (iq-m5-060) on 1,957 guardians of real contracts as the game builds them (built monsters,
      the site's master, weather, puzzles; MON=1 tools/awayfit.mjs 10 1..8 -4,0,4, always through the lair door) */
-  pass: {'gravecaller:final': {a: 1.9, k: .78}, 'gravecaller:lt': {a: 4.48, k: 2.14}, 'sentinel:final': {a: 1.71, k: 2.61}, 'sentinel:lt': {a: 1.58, k: 1.49},
-    'warden:final': {a: 3.95, k: 1.02}, 'warden:lt': {a: 1.58, k: 1.49}}, s: 2.62,
+  pass: {'gravecaller:final': {a: 1.83, k: .79}, 'gravecaller:lt': {a: 4.41, k: 2.14}, 'sentinel:final': {a: 1.68, k: 2.61}, 'sentinel:lt': {a: 1.52, k: 1.47},
+    'warden:final': {a: 3.78, k: 1.02}, 'warden:lt': {a: 1.52, k: 1.47}}, s: 2.61,
+  /* what the grade's own halls add or take away, beyond the boss strength (grade III's lieutenants are where parties fall) */
+  go: [0, .16, -.01, -.54, -.29, -.1, .1, .39, .28],
   floorSpan: 5.6*60, goldFloor: 1400, itemsFloor: 4.6, killsFloor: 60, deathOnLoss: .33,
   /* by grade, against real contracts as the game builds them (iq-m5-060, MON=1 tools/awaycal.mjs): a floor's time, gold,
      finds and XP weight (kills and rooms) as multiples of the above */
-  grade: [null, {t: .73, gold: 1, items: 1, xw: 1}, {t: .86, gold: 1, items: 1, xw: 1}, {t: .9, gold: 1, items: 1, xw: 1}, {t: .9, gold: 1, items: 1, xw: 1},
-    {t: .92, gold: 1, items: 1, xw: 1}, {t: .91, gold: 1, items: 1, xw: 1}, {t: .96, gold: 1, items: 1, xw: 1}, {t: .93, gold: 1, items: 1, xw: 1}]
+  grade: [null, {t: .8, gold: .66, items: .71, xw: .75}, {t: .88, gold: .66, items: .99, xw: .86}, {t: .87, gold: .6, items: .93, xw: .71}, {t: .9, gold: .62, items: .95, xw: .79},
+    {t: .91, gold: .7, items: 1.02, xw: .9}, {t: .96, gold: .79, items: 1.16, xw: .94}, {t: .97, gold: .74, items: 1.17, xw: .91}, {t: .95, gold: .82, items: 1.25, xw: 1}]
 };
 const sig = x => 1 / (1 + Math.exp(-x));
 /* a survey in the summary model (round 6, 31 Oct: surveys count while away), as a real run feels it: the first two traps of
@@ -55,7 +57,7 @@ export function knowledge(party, know, kit){
 export const bossKit = name => KIT[name] || name;
 export function bossOdds(party, level, know, kit, floor, grade, last, k){
   const G = GRADES[grade] || GRADES[8], S = strength(party, level), K = knowledge(party, know, kit), c = CAL.pass[kit + (last ? ':final' : ':lt')] || CAL.pass['warden:final'];
-  return sig(c.a + CAL.s*S + c.k*K*2 - .12*floor - .9*Math.max(0, floor - 2) + Math.log(1 / ((G.bossF || 1)*(k || 1)))*1.5);   // deep floors wear a party down
+  return sig(c.a + CAL.s*S + c.k*K*2 + (CAL.go[grade] || 0) - .12*floor - .9*Math.max(0, floor - 2) + Math.log(1 / ((G.bossF || 1)*(k || 1)))*1.5);   // deep floors wear a party down
 }
 /* the Steward's call at a Deathmark lair door: its read of the odds (a little off, it is a judgement) against the
    Charter's bar. Bold goes in on long odds, Careful wants better than even. */
@@ -101,7 +103,7 @@ export function resolveContract(gs, opts, seed, know){
     learn(party, know, kit);
     if (r() < pWin){
       earn(last ? XPW.boss : XPW.lt); if (last){ stats.boss++; } else stats.lts++;
-      gold += Math.round((last ? 900 : 300 + 150*floor)*gs2);
+      gold += Math.round((last ? 900 : 300 + 150*floor)*gs2*CG.gold);
       const it = makeItem(r, L, floor, capRarity(opts.grade, last ? 'anc' : r() < .3 ? 'leg' : 'epi')); upgrade(party, it, items);
       if (!last) earn(XPW.floor);
       else { won = true; earn(XPW.floor + XPW.win); }
