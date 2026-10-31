@@ -83,6 +83,9 @@ function sprawl(d, seed, floor, opts, attempt, k){
       const wid = d.wings.length, mx = c.rooms.reduce((s, b) => s + R[b].cx, 0)/c.rooms.length - cx0, my = c.rooms.reduce((s, b) => s + R[b].cy, 0)/c.rooms.length - cy0;
       const dir = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? 'east' : 'west') : (my > 0 ? 'south' : 'north');
       for (const i of c.e.cells) d.mouth[i] = wid + 1; for (const b of c.rooms){ R[b].wing = wid; used.add(b); }
+      // a side wing is quieter than the way on: every other foe in it is left out (its fights are the price of its stash,
+      // not a second floor's worth: tools/gradetest.mjs)
+      { let k = 0; d.foes = d.foes.filter(f => !(f.room >= 0 && c.rooms.includes(f.room) && !f.lt && !f.boss && (k++ % 2 === 1))); }
       // the wing's end keeps a stash: what makes the side passage worth the time
       const end = R[c.rooms[c.rooms.length - 1]], cells = freeCell(end, busy(), true), n0 = d.props.length;
       if (cells.length){ const [x, y] = xy(r.pick(cells)); put('pz_stash', x, y, {search: 'stash', after: 'pz_stash_open', wingStash: wid}); }

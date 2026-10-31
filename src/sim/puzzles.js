@@ -275,7 +275,7 @@ function solved(run, p, h, A){
 function failed(run, p, h, A){
   const P = PUZZLES[p.kind], V = P.variants[p.variant], pct = PZ.hurt[p.kind] || 0;
   A.log(fill(V.lose, {who: h.name, wrong: p.riddle != null ? RIDDLES[p.riddle][2] : ''}), 'bad');
-  if (p.kind === 'seal'){ A.rise(p, 2); A.open(p, 'broken'); A.stats.puzzles = (A.stats.puzzles || 0) + 1; return; }
+  if (p.kind === 'seal'){ A.rise(p, A.grade >= 4 ? 2 : 1); A.open(p, 'broken'); A.stats.puzzles = (A.stats.puzzles || 0) + 1; return; }
   if (p.kind === 'levers' || p.kind === 'statues'){ for (const q of A.standing()) if (A.dist(q, h) < 3.5) A.hurtPct(q, q === h ? pct : pct*.5); }
   else if (pct) A.hurtPct(h, pct);
   if (p.kind === 'flood'){ const k = ['bread', 'torch', 'bandage'].find(s => A.supplies[s] > 0); if (k){ A.supplies[k]--; A.log(`The ${k === 'bread' ? 'bread' : k === 'torch' ? 'spare torch' : 'bandages'} in one pack ${k === 'torch' ? 'is' : k === 'bread' ? 'is' : 'are'} spoilt.`); } }
