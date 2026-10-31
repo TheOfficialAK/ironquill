@@ -187,7 +187,7 @@ export function listsBout(g, L, place, H, name){
       npcs: SCENES.lists.npcs(), vars: {hero: name, foe: foeE.name, spot: placeWord(want), dest: 'Highmoor'}, title: 'THE KING\'S LISTS', sub: `A bout of the King's Lists, for ${placeWord(want)}`, place};
     run = resolveScene(o); if (!!run.result.duelWon === won) break; }
   const R = run.result, rec = {k: 'lists', place, H, start: H*HOUR, time: R.time, o, names: [name], res: {hp: R.hp, downed: R.downed, lost: R.lost, duelWon: R.duelWon, slain: R.slain, beasts: [], fought: R.fought}, applied: false, done: []};
-  rec.want = want; rec.foe = foeE.name; rec.at = at; rec.odds = p; return rec;
+  rec.want = want; rec.foe = foeE.name; rec.at = at; rec.odds = p; rec.dice = won; return rec;
 }
 function listsDone(g, L, sc, name, P, r, feed){
   const Ls = fixPS(g).lists, t = listsTable(g), res = sc.res, won = !!res.duelWon, w = woundOf(res, name), out = {fx: won ? {xp: .012, mood: .12} : {xp: .006, mood: -.08}, text: '', luck: won ? 1 : -1, done: []};

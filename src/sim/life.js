@@ -372,7 +372,8 @@ act('longhunt', 'riding the Long Hunt', 'lodge', [9, 11], 'day', {fun: 1.6, fame
   {ps: true, group: 'all', away: true, feast: 'longhunt', cond: c => !c.hurt && !c.sceneOn && c.hr < 11, say: ['Horns! They are riding out!', 'Spears up!', 'Stay with the jarl.', 'Into the white.']});
 // Highmoor: a bout of the King's Lists in the tiltyard each visit, and the crowning each festival month
 act('lists', 'fighting a bout of the King\'s Lists', 'tiltyard', [2, 3], 'day', {fame: 1.8, train: .7}, [[1, {ps: 1}, '{ps}']],
-  {ps: true, cond: c => !c.hurt && !c.sceneOn && c.listsOk && (c.cls === 'knight' || c.cls === 'ranger'), cls: {knight: .8, ranger: .4}, trait: {glory: 1.5, proud: .6, cautious: -.8}, say: ['For the guild!', 'Who is next on the board?', 'Salute, then fight.', 'The crowd is loud today.']});
+  {ps: true, cond: c => !c.hurt && !c.sceneOn && c.listsOk, cls: {knight: .8, ranger: .5, mage: .4, cleric: .4},      // every calling (round 6, opened in the balance pass, iq-m5-060: the heralds' odds are the same for all)
+    trait: {glory: 1.5, proud: .6, cautious: -.8}, say: ['For the guild!', 'Who is next on the board?', 'Salute, then fight.', 'The crowd is loud today.']});
 act('crowning', 'at the crowning of the King\'s Lists', 'tiltyard', [3, 4], 'day', {fun: 1.5, fame: .8}, [[1, {mood: .1, crown: 1}, '{crown}']],
   {feast: 'crowning', say: ['Here come the heralds!', 'Who has first place?', 'Long live the Champion!', 'Look at the laurels.']});
 // every place: looking into a local legend (sim/legends.js), by a night out, a search, or a walk out into the country
