@@ -178,8 +178,8 @@ export function tripStep(g){
         if (away.length){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, restUntil: null, why: `waits for ${listNames(away.map(q => q.name))} to rejoin it`}); noteWait(g, R.trip.why); return null; } }
       R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, restUntil: null, why: F.why}); noteWait(g, F.why); return null; }
     // the next stop: the player's pick, else the Steward's
-    const pick = nextStop(g); let dest = pick ? pick.place : null, why = null;
-    if (dest && !isStop(dest) && blocked(g, siteById(dest))){ const s0 = siteById(dest), b0 = s0 && blocked(g, s0); R.feed.push({day: dayNo(g), text: `${s0 ? s0.name : 'The place you picked'} cannot be taken now${typeof b0 === 'string' ? ` (${b0.toLowerCase()})` : ''}; the Steward chooses the Company's next stop instead.`}); R.next = null; dest = null; }
+    let pick = nextStop(g), dest = pick ? pick.place : null, why = null;
+    if (dest && !isStop(dest) && blocked(g, siteById(dest))){ const s0 = siteById(dest), b0 = s0 && blocked(g, s0); R.feed.push({day: dayNo(g), text: `${s0 ? s0.name : 'The place you picked'} cannot be taken now${typeof b0 === 'string' ? ` (${b0.toLowerCase()})` : ''}; the Steward chooses the Company's next stop instead.`}); R.next = null; dest = null; pick = null; }      // (not called "your pick" after this)
     if (dest && isCamp(dest) && !campStands(g, dest)){ R.next = null; dest = null; }      // a forward camp since packed up
     if (!dest){ const sn = stewardNext(g, place); if (sn.feast && !sn.wait) g.realm.feastSteer = Math.floor((g.realm.lastHour != null ? g.realm.lastHour : 0)/24); if (sn.wait){ if (g.life && g.life.acts) for (const n of Object.keys(g.life.acts)) if (!F.names.includes(n)) delete g.life.acts[n];      // only those staying go on with the life of the place
       R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: sn.why}); return null; } dest = sn.place; why = sn.why; }

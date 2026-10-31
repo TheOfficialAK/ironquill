@@ -74,7 +74,7 @@ const CHECKS = [
   ['advise', 'relics on the long road', () => full ? RL.longRoad({days: +val('relicroad', 4500)}) : []],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
-  const det = (sh('node tools/determinism.mjs').match(/same/g) || []).length; if (det !== 12) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times, not 12: a replay differs from the run it replays.`, 'tools/determinism.mjs'));
+  { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }
   { const txt = sh('node tools/raiddet.mjs'), rd = (txt.match(/\bsame\b/g) || []).length, lines = txt.split('\n').filter(l => /^\d+ /.test(l)).length, bad = /differ|DIFF|mismatch/i.test(txt);      // every raid case must replay the same, however many there are (four since the winged Quarter, iq-m5-049)
     if (!rd || rd < lines || bad) out.push(F('error', 'determinism', `Raid replays: "same" ${rd} times of ${lines}${bad ? ', and one differs' : ''}.`, 'tools/raiddet.mjs')); }
   const rt = sh('node tools/raidtest.mjs'); if (/FAIL/.test(rt) || !/PASS/.test(rt)) out.push(F('error', 'balance', `Raid pass bands fail: ${(rt.match(/pass bands:.*$/m) || [''])[0]}`, 'tools/raidtest.mjs'));

@@ -256,7 +256,8 @@ export function qdFaults(g, prev){
   const out = [], Q = (g.realm || {}).qd; if (!Q) return out; const now = g.clock || 0, day = dayNo(g), here = coAt(g);
   for (const q of Q.list){ const s = siteById(q.site);
     if (live(q) && (!s || s.gone)) out.push(`the quest dungeon for "${q.title}" is open, but ${q.site} is gone`);
-    if (!live(q) && !q.sealed && s && !s.gone && q.closed != null && day - q.closed > 3) out.push(`the quest's own dungeon ${s.name} is still on the map ${day - q.closed} days after its quest ended`);
+    const busy = s && ((T0(g) || {}).site === s.id || (T0(g) || {}).place === s.id || (T0(g) || {}).dest === s.id || ((g.realm.next || {}).place === s.id));      // (it goes once nobody is there or bound for it)
+    if (!live(q) && !q.sealed && s && !s.gone && !busy && q.closed != null && day - q.closed > 3) out.push(`the quest's own dungeon ${s.name} is still on the map ${day - q.closed} days after its quest ended`);
     const n = q.npc; if (!n) continue;
     if (n.at === 'company' && live(q) && q.kind !== 'escort') out.push(`${n.name} travels with the Company before they were freed`);
     if (n.at === 'walk' && !Q.walk.some(w => w.q === q.id)) out.push(`${n.name} is on the road home without a journey`);

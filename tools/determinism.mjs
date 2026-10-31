@@ -27,3 +27,11 @@ for (const k of ['fog', 'mist', 'drip', 'flood', 'ash', 'frost', 'draft']){
   const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;
   console.log('weather', k, sig(a) === sig(b) ? 'same' : 'DIFFERENT', sig(a).slice(0, 50));
 }
+// and a quest dungeon of each kind (iq-m5-058): the captive or escort and the quest's own dice replay exactly
+import { questRun } from './questtest.mjs';
+import { SITES as QS } from '../src/sim/realm.js';
+for (const kind of ['lair', 'rescue', 'escort', 'relic']){
+  const site = QS.filter(q => q.grade === 2 && !q.dyn)[1], a = questRun(site, kind, 3), b = questRun(site, kind, 3); for (let i = 0; i < 9000; i++){ step(a); step(b); }
+  const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx + ' ' + (r.qnpc ? r.qnpc.x.toFixed(4) + ',' + r.qnpc.hp.toFixed(3) : '-') + ' ' + JSON.stringify(r.qd);
+  console.log('quest', kind, sig(a) === sig(b) ? 'same' : 'DIFFERENT', sig(a).slice(0, 50));
+}
