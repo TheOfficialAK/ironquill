@@ -1289,6 +1289,55 @@ The user's note on a screenshot of Hollowmere Deep (Grade VI, floor 1, a rope br
 - **Shots:** `node tools/pitshots59.cjs <dir> [port] [prefix] [names]`: bridge-rest (0.64), bridge-2x, bridge-3x, chasm-run, chasm-fallen, chasm-flood, chasm-frost, chasm-crypt (before_ and after_ in the session's scratchpad `p59/`).
 - **Open choices for the user:** (1) how far down the faces show before the dark (light gone by about 30 px, the chasm reads as bottomless; recommend as built); (2) a mine's timber header along the lip (recommend keep); (3) a flooded dungeon's chasm holding water (recommend keep); (4) spike traps stay spikes, not pits (recommend as built; a pit trap would be a new sim feature).
 
+## iq-m5-060: the balance pass (31 Oct, branch `work-balance60`)
+Next on the agreed order after quest dungeons. Measured first (the before numbers are origin/main at iq-m5-059, c03c039), then the smallest clear changes; rank thresholds untouched; gold never buys levels or renown past the caps. A casual real day is about 50 game days (the advisor's `CASUAL_DAYS_PER_REAL_DAY`).
+
+- **What the measuring found.**
+  1. *Grades.* Fresh at-level parties (`MON=1 node tools/gradetest.mjs 48`, one site a grade, no weather): Grades I to VIII won 47, 46, 35, 34, 39, 40, 40, 39 of 48 (98, 96, 73, 71, 81, 83, 83, 81%). As the game builds contracts (every site of the grade, weather, `node tools/losstest.mjs 60`): 100, 78, 62, 67, 77, 80, **32, 55%**: at Grades VII and VIII half the contracts ended with the Steward turning back at the lair door (31 and 20 of 60), because its read of the odds is the summary model's and the summary model was far too gloomy. Grade III's losses are the lieutenants, not the master: the party wears down against a lieutenant at a quarter of its health (`tools/losstest.mjs` says where each loss happens).
+  2. *The summary model* (`MON=1 node tools/awaycal.mjs 24`, know 0): summary against real win rates by grade 88/100, 42/92, 25/50, 33/88, 25/83, 13/83, 0/38, 4/67%. Time away was losing most contracts a real run wins, and paying about half again the gold a real run finds.
+  3. *The road* (`node tools/treasurybal.mjs 4500 500 <seed>`, four seeds, Arm): no seed reached rank S in 4,500 days (renown 361k to 444k), nor level 88. Rank A came on day 2,348 to 2,759, level 60 on 1,390 to 1,513 (the target is about 1,100).
+  4. *Why the road was slow* (`node tools/roadlog.mjs`): (a) **the escort loop**: the Company fetched an escort for a quest dungeon, went to a feast or another contract instead, sent the escort home (`qdDepart`), and fetched them again three days later; on seed 5200 that was 1,634 hours in 250 days (Father Anselm for "The Quiet Bells", every three days from day 442 to 760, because the Quiet Bells were more than six levels below the Company and the Steward never took them); (b) **a lost raid's renown**: 3% of all renown, late in the road two months of progress (seed 6100 lost 18,000 renown in 250 days at rank A); (c) the summary model's lost contracts; (d) renown by grade^1.35 no longer paid for a road whose days had filled with places, quests and travel.
+- **What changed.**
+  1. **Grades I to IV re-tuned** (`GRADES[].bossF` in `sim/realm.js`): I .78 to 1.2, II .85 to .78, III .92 to .55, IV .95 to .74; V to VIII unchanged (the M1 at-level Grade VIII intent kept). Boss strength moves Grade III little (its lieutenants, over 96 runs: .55 78%, .48 76%, .42 77%), so .55 is where it sits.
+  2. **The summary model refit** (`sim/away.js` `CAL`) on 1,957 guardians of real contracts as the game builds them (`MON=1 node tools/awayfit.mjs 10 <grades> -4,0,4`, always through the lair door, then `node tools/awayfit2.mjs`): new pass odds and slope, an offset by grade (`CAL.go`, then set against 60 real contracts a grade), a floor's time, finds and XP weight by grade (`CAL.grade`), and the site's master and the sprawl read on every floor as a real run applies them (`SPRAWL_BOSS` moved to `sim/realm.js`). Since the Steward's read at the lair door is the same function, real runs stop turning back from fights they would win.
+  3. **A real run finds what time away pays** (`GRADES[].gold`, 1.2 to 1.65 by grade, on `run.gs`): the summary model paid half again what a real run found, and the economy's pace (the user, 28 Oct: gold at the pre-squad pace) was set on the summary; so time away keeps its gold and a watched contract now finds as much.
+  4. **Renown by grade^1.62** (`RENOWN_TUNE` in `sim/realm.js`, was 1.35; rivals read the same table): a Grade II win pays a fifth more, Grade VI about 1.6 times, Grade VIII about 1.75 times. Tried 1.6, 1.7, 1.75 and 1.8 on two to four seeds; 1.62 puts rank S at about 75 real days.
+  5. **A lost raid's renown capped** (`RAID_RENOWN_WINS` in `sim/vault.js`): still 3% of renown plus 2 × grade², but never more than eight wins' worth at the guild's grade (early on 3% is less, so nothing changes there).
+  6. **The escort loop fixed** (`sim/company.js`): an escort with the Company sends it straight to the escort's dungeon (`escortWaiting`, before feasts and the Games; `questSite` takes it first), an escort is fetched only for a dungeon the Company will then take (`questReach`, `arcVisit(g, here, canTake)`), and a story's dungeon is taken even when the Company has outgrown it (a town quest's still within six levels either way). Seed 5200: one fetch in 900 days (was a fetch every three days).
+  7. **The King's Lists open to every calling** (round 6: "every class in the Lists after the balance pass"; `sim/life.js` `lists`, a calling's tilt knight .8, ranger .5, mage .4, cleric .4): the heralds' odds never read the calling; `node tools/liststest.mjs 16 20,45,70,90`: every calling won 61% at odds of 66%, and every bout shown ended as the dice said.
+  8. **Also:** a named master takes no article at the lair door ("Ashzul the Old Bear waits beyond", was "The Ashzul..."; `bossThe` in `sim/run.js`).
+- **After.**
+
+| Grade | I | II | III | IV | V | VI | VII | VIII |
+|---|---|---|---|---|---|---|---|---|
+| At-level wins, one site, 48 runs: before | 98% | 96% | 73% | 71% | 81% | 83% | 83% | 81% |
+| after | 90% | 92% | 79% | 77% | 81% | 83% | 83% | 81% |
+| As the game builds them, every site, weather, 60 runs: before | 100% | 78% | 62% | 67% | 77% | 80% | 32% | 55% |
+| after | 95% | 87% | 78% | 82% | 77% | 80% | 78% | 88% (no door turn-backs) |
+| Summary model against real (know 0): before | 88/100 | 42/92 | 25/50 | 33/88 | 25/83 | 13/83 | 0/38 | 4/67 |
+| after (summary over 200, real over 24–60) | 93/96 | 83/88 | 79/73 | 83/88 | 85/83 | 85/83 | 76/70 | 93/95 |
+
+With the bosses known (know 1, 24 contracts): Grades I, III, V, VIII summary/real 100/100, 100/96, 96/92, 92/92. Time, gold, finds and XP weight within a few per cent a grade (e.g. Grade V 22.3 against 22.2 min, 3,613 against 3,498 gold, 22.0 against 21.6 finds; Grade VIII 29.6 against 30.1 min). Quest dungeons (`qdSummary`) unchanged; `node tools/questtest.mjs 6` as in iq-m5-058 within a contract or two.
+
+| The road (game days; real days at 50 a day), Arm | Target | Before (4100, 5200, 6100, 7300) | After (same seeds) |
+|---|---|---|---|
+| Level 20 | ≈ 3 real days | 188, 149, 124, 152 (3.1) | 189, 135, 133, 144 (3.0) |
+| Level 40 | ≈ 10 | 527, 504, 524, 508 (10.3) | 519, 486, 470, 444 (9.6) |
+| Rank B | | 1,029, 1,112, 1,144, 1,163 (22.2) | 790, 790, 819, 749 (15.7) |
+| Level 60 | ≈ 22 | 1,390, 1,414, 1,488, 1,513 (29.0) | 1,138, 1,098, 1,157, 1,112 (22.5) |
+| Rank A | | 2,348, 2,387, 2,759, 2,398 (49.5) | 1,864, 1,778, 1,856, 1,782 (36.4) |
+| Rank S | ≈ 80 | never (renown 361k to 444k at day 4,500) | 3,896, 3,751, 3,869, 3,718 (76.2) |
+| Level 88 (the Crypt) | ≈ 85 | never (top level 79 to 83) | 4,140, 4,000, 4,106, 4,015 (81.3) |
+
+Under Build (seed 4100): rank S on day 3,996, level 88 on 4,242 (Arm 3,896 and 4,140). `node tools/balance.mjs 6 60`: day 60 Company level 11.5 (10.9), renown 876 (714), gold 2,399 (2,292), heroes 7.3 (7.5), room tiers 11.5 (11.3).
+
+- **Gold and sinks.** Before rank S the books balance on every seed (Arm, a game day at day 1,000: in about 2,100, out the same; at day 2,500 about 4,400 each way; before the pass about 1,100 and 2,600, the guild then a grade behind). Once rank S opens Grades VII and VIII income doubles and the Arm Purse's sinks (the forge, commissions, wishes, squires) fall behind: the coffers reach 1.8M to 2.7M by day 4,500 (before the pass, still at rank A, 3k to 50k). Under Build the coffers grow from rank A as before the pass (iq-m5-059 seed 4100: 122k at day 2,500, 320k at 3,000; now 409k and 587k at days 2,500 and 3,500). Save keeps what it earns by design. Gold never buys levels or renown past the caps (the Treasury's guardrails unchanged).
+- **Raids.** `node tools/raidtest.mjs` PASS on both bands (fresh 0.36 raids a week; a guarded tier-2 vault 0 of 8 lost), `raiddet` same. Late in the road a lost raid now costs at most a week of renown.
+- **Contracts by day 60** (open item from iq-m5-058): `node tools/balance.mjs 6 60` counts the squads' contracts too; the Company's own were 50.5 a guild before and 50.3 after, so the early weeks are as before; the real cost of quest dungeons came later, in the escort loop, now fixed (by day 60 the count reads 60 against 63, the squads' share).
+- **Checks:** CHECKS
+- **Open choices for the user (Round 11).** (1) Where the road lands: rank S at about 76 real days, the Crypt's level at about 81, the end game's other marks after (recommend: keep; a slower renown curve would push level 60 past 22 days). (2) Gold after rank S piles to about 2M by day 4,500 under Arm, and under Build from rank A (recommend: leave it for M6's planned sinks, R1 fortifications, R2 ransom and insurance, R3 the war chest; the alternative is the Steward acting twice a day once the coffers hold ten times the reserve). (3) Grades I and II at about 90%: a gentle start that can still go wrong (recommend: keep). (4) A lost raid's renown capped at eight wins' worth at the guild's grade (recommend: keep). (5) A story's dungeon the Company has outgrown is still taken by the Steward; town quests keep the six-level band (recommend: keep). (6) Clerics in the Lists win as often as any calling but their bouts run about twice as long (95 s against 35 to 58 s): a quicker finish for a cleric's bout (recommend: later, with places as scenes). (7) Watched contracts find 1.2 to 1.65 times the gold by grade, so watching pays what time away pays (recommend: keep).
+- **Page for the user:** `scratchpad/p60/balance.html` (before and after per grade, the road in real days, gold, the open choices).
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).
