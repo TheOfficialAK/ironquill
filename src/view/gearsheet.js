@@ -74,6 +74,8 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
     for (const r of rows){ if (ch + r.h > lim && cur.length){ pages.push(cur); cur = []; ch = 0; } cur.push(r); ch += r.h; } if (cur.length) pages.push(cur); }
   const pg = Math.min(m.pop.pg || 0, pages.length - 1), P = pages[pg] || [], ph = (pages.length > 1 ? Math.max(...pages.map(p => p.reduce((a, r) => a + r.h, 0))) + PAGER : P.reduce((a, r) => a + r.h, 0)) + 12, py = y + ht - ph - 14;
   g.fillStyle = 'rgba(7,6,10,.55)'; g.fillRect(x + 2, y + 12, w - 4, ht - 14);
+  { const A = globalThis.__IQ_AUDIT; if (A){ const inside = t => t && t.x != null && t.x + (t.w || 0) > px && t.x < px + pw && t.y + (t.h || 10) > py && t.y < py + ph;      // the page under the popup is covered (the UI audit)
+      for (const k of ['texts', 'boxes', 'fills']) if (A[k]) for (let i = A[k].length - 1; i >= 0; i--) if (inside(A[k][i])) A[k].splice(i, 1); } }
   nine(g, 'slate', px, py, pw, ph, 4); const H = []; let by = py + 6;
   for (const r of P){ r.draw(by, H); by += r.h; }
   const Hh = h.hits; h.hits = [];

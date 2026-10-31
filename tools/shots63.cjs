@@ -22,6 +22,8 @@ const BANDS = `const run = q.run, I = await import('/src/sim/items.js'), R = awa
 const SHOTS = [
   ['slot-list', `const N = await (async () => { ${SETUP} })(); q.hud.modal = null; q.hud.open({k: 'ghero', name: N.knight}); await wait(300); q.hud.modal.pop = {k: 'slot', id: 'weapon'}; q.hud.modal.slot = 'weapon'; await wait(500);`],
   ['give-swap', `const g = q.guild, n = Object.keys(g.heroes).find(k => g.heroes[k].cls === 'cleric'); q.hud.showResult = null; q.hud.modal = null; q.hud.open({k: 'ghero', name: n}); await wait(300); q.hud.modal.pop = {k: 'slot', id: 'amulet', sub: 'swap'}; await wait(500);`],
+  ['stash-keep', `q.hud.modal = null; q.hud.open({k: 'stash', page: 0}); const it = q.guild.stash.find(z => z.slot === 'gloves') || q.guild.stash[0]; if (it){ q.hud.sel = it.uid; q.hud.keepMode = it.uid; } await wait(500);`],
+  ['care-svc', `const g = q.guild, T = g.realm.trip; T.phase = 'home'; T.place = 'saltmere'; g.gold = Math.max(g.gold, 500); q.hud.sel = null; q.hud.keepMode = null; q.hud.modal = null; q.hud.open({k: 'svc', place: 'saltmere', svc: 'apothecary', via: 'person'}); await wait(500);`],
   ['charter-gear', `q.hud.modal = null; q.hud.open({k: 'guild', tab: 'charter'}); await wait(500);`],
   ['bands', `q.hud.modal = null; q.testRun({seed: 11, site: 'palewatch'}); q.setSpeed(0); ${BANDS} q.zoom(3, 'run'); await wait(1200);`],
   ['bands-page', `const g = q.guild, n = Object.keys(g.heroes).find(k => g.heroes[k].cls === 'knight'), I = await import('/src/sim/items.js'), R = await import('/src/sim/rng.js'), r = R.rng(5);
