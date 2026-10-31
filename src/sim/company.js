@@ -20,6 +20,7 @@ import { baseFor, campWork } from './camps.js';
 import { chapterOpen } from './chapter.js';
 import { gamesSteer } from './games.js';
 import { rebuildSteer } from './works.js';
+import { trackedNext, questVisit } from './questlog.js';
 import { feastsAhead, feastAt, feastName, feastFor, FEASTS } from './places.js';
 
 export const COMPANY_MAX = 4;
@@ -152,30 +153,34 @@ export function questSite(g, lv){      // (an escort with the Company first)
   return qdWithCompanyReady(g).map(q => siteById(q.site)).find(s => questReach(g, s, lv)) || arcSites(g).map(siteById).find(s => questReach(g, s, lv)) || questSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null; }
 /* an escort with the Company and fit to go in, whose dungeon the Company can take */
 export const escortWaiting = g => !!qdWithCompanyReady(g).find(q => questReach(g, q.site));
-export function stewardNext(g, place){
+export function stewardNext(g, place, peek){      // (peek: only looking, for the realm card; nothing is noted)
   const R = g.realm, C = fixCompany(g), RD = R.raids || {};
-  if (place === 'hall' && (RD.plan || RD.live)) return {place: 'hall', wait: true, why: 'stays to defend the hall'};
+  if (place === 'hall' && (RD.plan || RD.live)) return {place: 'hall', wait: true, why: 'stays to defend the hall', purpose: {k: 'defend'}};
   if (place !== 'hall'){
-    if (RD.plan || RD.live) return {place: 'hall', why: 'the hall is threatened'};
+    if (RD.plan || RD.live) return {place: 'hall', why: 'the hall is threatened', purpose: {k: 'defend'}};
     const hurt = C.members.filter(n => g.heroes[n] && injured(g, g.heroes[n])).length;
     const mood = C.members.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0) / Math.max(1, C.members.length);
     const runLen = {Push: 4, Balanced: 3, Protect: 2}[(g.charter || {}).care || 'Balanced'];
     // a forward camp nearer than the hall (sim/camps.js) is where the Company rests and mends; a proper rest for low
     // spirits is the hall's
     const base = baseFor(g, place), atBase = isCampId(place) || chapterOpen(g, place), bw = id => isCampId(id) ? 'the forward camp' : `the guild's chapter house in ${placeName(id)}`;      // (a chapter house, Treasury H2: sim/chapter.js)
-    if (hurt >= 2) return atBase ? {place, wait: true, why: `rests at ${isCampId(place) ? 'the forward camp' : 'the chapter house'} while the wounded mend`} : base ? {place: base, why: `two of the Company are hurt, and ${bw(base)} is nearer than the hall`} : {place: 'hall', why: 'two of the Company are hurt'};
-    if (mood < -.35) return {place: 'hall', why: 'the Company needs a proper rest'};
-    if (C.since >= runLen) return base ? {place: base, why: `it has been out a while, and ${bw(base)} is nearer than the hall`} : {place: 'hall', why: 'it has been out a while'};
+    const MEND = {k: 'mend'}, REST0 = {k: 'rest'};
+    if (hurt >= 2) return atBase ? {place, wait: true, why: `rests at ${isCampId(place) ? 'the forward camp' : 'the chapter house'} while the wounded mend`, purpose: MEND} : base ? {place: base, why: `two of the Company are hurt, and ${bw(base)} is nearer than the hall`, purpose: MEND} : {place: 'hall', why: 'two of the Company are hurt', purpose: MEND};
+    if (mood < -.35) return {place: 'hall', why: 'the Company needs a proper rest', purpose: REST0};
+    if (C.since >= runLen) return base ? {place: base, why: `it has been out a while, and ${bw(base)} is nearer than the hall`, purpose: REST0} : {place: 'hall', why: 'it has been out a while', purpose: REST0};
   }
-  const RB = rebuildSteer(g, place); if (RB) return RB;      // a town the guild is rebuilding sent word it needs hands (sim/works.js)
+  // the quest the player tracks (sim/questlog.js, iq-m5-064): after the hall's needs and the wounded, before the Steward's own picks
+  const TQ = trackedNext(g, place, peek); if (TQ) return TQ;
+  const RB = rebuildSteer(g, place); if (RB) return Object.assign({purpose: {k: 'rebuild'}}, RB);      // a town the guild is rebuilding sent word it needs hands (sim/works.js)
   // an escort travelling with the Company goes straight to its dungeon: no feast or detour first (iq-m5-060: the Company
   // fetched an escort, went to a feast, set out on another contract and sent them home, and fetched them again, for months)
   if (escortWaiting(g)) return {place: null, why: 'takes its escort into the quest\'s dungeon'};
-  const av = arcVisit(g, place, s => questReach(g, s)); if (av) return av;      // a quest takes the Company somewhere (sim/arcs.js), as the Charter allows (an escort fetched only for a dungeon the Company can take)
-  const GS = gamesSteer(g, place); if (GS) return GS;      // the guild's own Games about to open in reach: the Company competes (sim/games.js)
+  const av = arcVisit(g, place, s => questReach(g, s)); if (av) return av;
+  const qv = questVisit(g, place, peek); if (qv) return qv;      // an errand for a town quest it has taken up (sim/questlog.js)      // a quest takes the Company somewhere (sim/arcs.js), as the Charter allows (an escort fetched only for a dungeon the Company can take)
+  const GS = gamesSteer(g, place); if (GS) return Object.assign({purpose: {k: 'games'}}, GS);      // the guild's own Games about to open in reach: the Company competes (sim/games.js)
   // a feast within reach (iq-m5-042; the user, 30 Oct: the Steward may steer the Company to a feast or signature event,
   // and must say what it is and what it is for): stay for one that is on or about to be, else go to one in time
-  const F = stewardFeast(g, place); if (F) return F.here ? {place, wait: true, why: F.why, feast: F.q} : {place: F.q.place, why: F.why, feast: F.q};
+  const F = stewardFeast(g, place); if (F){ const FP = {k: 'feast', name: F.q.name}; return F.here ? {place, wait: true, why: F.why, feast: F.q, purpose: FP} : {place: F.q.place, why: F.why, feast: F.q, purpose: FP}; }
   // else the next contract: a dungeon an open quest wants cleared, work near a forward camp, or one to suit the Company's
   // level near where it is (sim/trip.js says which when it sets out)
   return {place: null, why: 'the next contract to suit its level, near where it is'};
@@ -203,7 +208,7 @@ export function stewardFeast(g, from){
 export function stewardPreview(g){
   const R = g.realm, T = R && R.trip; if (!R) return null;
   const from = !T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.kind === 'move' ? T.dest : T.site || 'hall';
-  const sn = stewardNext(g, from);
+  const sn = stewardNext(g, from, true);
   if (sn.place){ const why = sn.feast ? (sn.wait ? `stays in ${placeName(from)} for ${sn.feast.name}` : `for ${sn.feast.name}`) : sn.why;      // a feast in a few words; what it is for is in sn.why
     return {place: sn.place, name: placeName(sn.wait ? from : sn.place), why, full: sn.why, stay: !!sn.wait}; }
   const names = companyParty(g).names; if (!names.length) return null;

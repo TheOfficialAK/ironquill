@@ -8,6 +8,9 @@ import { SITES, GRADES, RANKS, rankIndex, xpNeed, perLevel, powerAt, levelFactor
 import { earn, spend } from './ledger.js';
 import { dateWord } from './calendar.js';
 import { nightLegs, legAt, hourOfClock } from './travel.js';
+import { wallThread, wallEvents } from './wall.js';
+import { arcById } from './arcs.js';
+import { feastsAhead } from './places.js';
 
 const A = ['Black', 'Sable', 'Iron', 'Crimson', 'Grey', 'Silver', 'Ash', 'Oak', 'Storm', 'Raven', 'Gilded', 'Hollow', 'Ember', 'Frost', 'Bone', 'Thorn', 'Wild', 'Pale', 'Red', 'Golden', 'Night', 'Salt', 'Copper', 'Willow'];
 const B = ['horn', ' Lantern', ' Wolves', ' Oath', ' Company', 'shield', ' Banner', ' Blades', 'hand', ' Crows', ' Lions', ' Spears', ' Watch', ' Pact', ' Hounds', ' Keys', ' Torches', ' Wardens', ' Knives', 'mere', 'wood', ' Stag', ' Rose', ' Anvil'];
@@ -142,38 +145,20 @@ export function meetAt(g, siteId, ent){
 /* ---------------------------------------------------------------- the wall: rivals post on the guild board the way players
    write (lowercase, short, the odd typo), about what really happened; and now and then a rival asks the guild for
    something. Ignored, the Charter decides when the timer runs out. */
-const TYPO = s => s.replace(/the /g, (m, i) => i % 7 === 0 ? 'teh ' : m).replace(/you/g, (m, i) => i % 5 === 0 ? 'u' : m);
-const CHAT = {
-  clear: ['{site} cleared. ez', 'gg {site}. warden dropped trash tho', 'finally got {site} done', 'anyone else farming {site}? its packed', 'cleared {site} first try', '{site} done, loot was mid', 'who left a chest in {site}? ty', 'full clear on {site}, nobody died', '{site} on farm now', 'ran {site} before supper', 'boss at {site} folded like paper', 'finally. {site}. finally.'],
-  loss: ['wiped at {site} again', 'lost our {cls} at {site}. rip', '{site} is not a grade {g}, its a grade nope', 'never going back to {site}', '{site} ate our whole party', 'our {cls} pulled the entire floor', 'whoever said {site} was easy lied', 'grade {g} my foot', 'back to the hall to lick wounds', 'lost the map and the {cls}', 'traps at {site} are brutal', '{site}: 1, us: 0'],
-  lfg: ['lf {cls} lv{lv}+ for {site} tonight', 'need a {cls} for {site}, will split loot', 'anyone up for {site}? we have 3', 'lfm {site}, need a healer', 'any {cls} free? {site} at dusk', 'running {site} grade {g}, 1 spot', 'lf 2 more for {site}, lv{lv}+', 'need a tank for {site}. pls', 'group for {site} forming at the inn'],
-  trade: ['selling a {rar} {slot}, dm', 'wts spare {slot}, cheap', 'buying {slot}s lv{lv}ish', 'wtb {rar} {slot}, paying well', 'trading a {slot} for gems', 'got a {rar} {slot} nobody can use', 'selling draughts, 3 for a silver', 'anyone crafting {slot}s?', 'wts lv{lv} {slot}, barely used'],
-  you_good: ['ironquill again?? respect', 'ironquill out here carrying', 'gg ironquill', 'how is ironquill always first', 'ironquill cleared {site}?? already??', 'teach me ur ways ironquill', 'ok ironquill is cracked', 'ironquill steward is a genius', 'hats off ironquill'],
-  you_bad: ['ironquill got lucky', 'watch ur vault ironquill', 'ironquill is overrated tbh', 'see u at {site} ironquill', 'ironquill couldnt clear a cellar', 'ironquill all gear no brains', 'ironquill steward asleep again?', 'saw ironquill running from {site} lol', 'ironquill hall looks like a barn', 'ironquill pls stay out of {site}', 'rank means nothing ironquill', 'enjoy it while it lasts ironquill'],
-  raid_won: ['ty for the loot ironquill', 'ironquill vault was wide open lol', 'easy money at the ironquill hall', 'ironquill should hire better guards', 'ironquill gold spends nice', 'thx for the trophy ironquill', 'in and out. ironquill never saw us', 'ironquill guards napping again', 'new shiny from the ironquill vault', 'ironquill should lock more slots', 'raided ironquill, would again', 'sorry not sorry ironquill'],
-  raid_lost: ['ironquill guards are no joke', 'lost half the crew at the ironquill hall. never again', 'that vault door tho', 'ok ironquill, respect. for now', 'ironquill home advantage is unreal', 'never raiding ironquill at night again', 'who told us ironquill was weak', 'ironquill ambush got us at the gate', 'our healer is still shaking', 'ironquill guards hit like trolls', 'retreat was not the plan', 'gg ironquill. not raiding u again'],
-  scout: ['nice hall ironquill. be a shame if', 'ironquill keeps a lot of gold lying around', 'anyone know how many guards ironquill runs', 'ironquill hall looks cosy', 'how deep is the ironquill vault anyway', 'ironquill gate guard looks sleepy', 'just passing by ironquill. honest', 'anyone mapped the ironquill hall', 'ironquill trophies look heavy'],
-  chatter: ['quiet night', 'who took the gallows hill entrance, it was ours', 'cult activity near the fen, careful', 'greywater ale is still the worst', 'anyone seen the merchant restock', 'lol', 'anyone else get rained out', 'that new village has cheap bread', 'coach to the coast was 3 hours late', 'saw a merchant robbed on the north road', 'trading post has gems again', 'who keeps scribbling on the board', 'our cook quit lol', 'fog in the fen is no joke', 'need a smith who isnt booked', 'quiet week', 'lost my good boots in a bog', 'brb, the cart needs a wheel']
-};
-function chat(g, q, key, vars, r){
-  const R = g.realm, set = CHAT[key]; if (!set) return; let t = r.pick(set);
-  for (const [k, v] of Object.entries(vars || {})) t = t.replace('{' + k + '}', String(v).toLowerCase());
-  t = (r() < .3 ? TYPO(t) : t).toLowerCase();
-  R.wall = R.wall || []; R.wall.push({day: dayNo(g), who: q.name, col: q.banner.cols[0], text: t}); if (R.wall.length > 40) R.wall.shift();
-}
+/* the wall's posts are put together by the language engine (sim/wall.js, iq-m5-064): each guild in its own voice */
+function chat(g, q, key, vars, r){ wallThread(g, q, key, Object.assign({town: 'Greywater'}, vars || {}), RIV_ON(g)); }
+const RIV_ON = g => { const R = g.realm, hour = Math.floor(((g.clock || 0) % DAY) / HOUR); return ((R.rivals || {}).list || []).filter(q => q.alive && isOnline(q, hour)); };
 /* a post from a rival about a raid on the guild's hall (sim/vault.js) */
 export function rivalChat(g, q, key, r){ chat(g, q, key, {}, r); }
 /* a post from a rival about something the guild did, with its words filled in (the Treasury's statues, iq-m5-046) */
 export function rivalSays(g, q, key, vars, r){ chat(g, q, key, vars, r); }
-CHAT.statue = ['saw the new statue in {town}. bit much', 'ironquill put up a statue of themselves in {town}. we should do that', 'pigeons love the new statue in {town}', 'the statue in {town} looks nothing like them',
-  'they unveiled a statue in {town} today. there was cake', 'went to {town} and everyone kept pointing at the statue', 'if we save {town} next time do we get a statue too', 'that statue in {town} is taller than they are'];
 /* an hour of chatter: online rivals post now and then, and react to what the guild has done */
 export function wallHour(g){
   const R = g.realm; if (!R.rivals) return; const hour = Math.floor(((g.clock || 0) % DAY) / HOUR), r = rng(hashSeed('wall', (g.clock / HOUR) | 0, R.seed));
   const on = R.rivals.list.filter(q => q.alive && isOnline(q, hour)); if (!on.length) return;
-  if (r() < .35){ const q = r.pick(on), s = r.pick(SITES.filter(z => !z.gone && z.grade <= rankIndex(q.rank) + 1)) || SITES[0], lv = Math.round(avgLv(q));
-    const key = r.weighted([['lfg', 3], ['trade', 2], ['chatter', 2], [q.stand < -20 ? 'you_bad' : 'you_good', R.renown > 100 ? 1.2 : 0]]);
-    chat(g, q, key, {site: s.name, cls: r.pick(CLS), lv, g: s.grade, rar: r.pick(['rare', 'epic']), slot: r.pick(['ring', 'helm', 'bow', 'staff', 'shield'])}, r); }
+  // what happened, and the day's chatter, in each guild's own voice (sim/wall.js, iq-m5-064)
+  const H = Math.floor((g.clock || 0) / HOUR);
+  wallEvents(g, on, {avgLv, list: R.rivals.list.filter(q => q.alive), arcTitle: id => (arcById(id) || {title: 'a tale'}).title.replace(/^[IVX]+ · /, ''), feastsNow: feastsAhead(R.seed, H, 1).filter(f => f.start === H)});
   // a request for the guild, at most one open at a time
   if (!R.request && r() < .04){ const q = r.pick(on), kind = r.weighted([['lend', 2], ['trade', 2], ['tip', 1.5], ['truce', q.stand < -20 ? 2 : 0]]), lv = Math.round(avgLv(q)), gs = powerAt(lv) / 720;
     const s = r.pick(SITES.filter(z => !z.gone && R.sites[z.id] && R.sites[z.id].state === 'charted')) || SITES[0];
@@ -262,8 +247,6 @@ export function ambushAfter(g, q, won, houseKey){
   rivalDeed(g, q, `${q.name} beat off an ambush by the ${g.name || 'Ironquill'} on the road.`, true);
   chat(g, q, 'ambush_won', {}, rng(hashSeed('ambushchat', q.id, dayNo(g)))); return {renown: 0, stand: AMBUSH.standLoss, rep: Math.round(AMBUSH.rep/2)};
 }
-CHAT.ambushed = ['ironquill jumped our lads on the road. noted.', 'so ironquill ambushes people now. ok.', 'watch the roads, ironquill is out for blood', 'ironquill hit our party on the way to a run. cowards', 'we will remember the road, ironquill'];
-CHAT.ambush_won = ['ironquill tried to jump us on the road lol', 'ironquill ambush went great for us', 'nice try ironquill', 'ironquill laid an ambush and got sent home', 'tell ironquill to bring more next time'];
 /* what a guild is up to right now, in a line */
 export function rivalNow(g, q){ if (!q.trip) return `Resting at home${q.home === 'town' ? ' in Greywater' : ''}.`; const s = siteById(q.trip.site), at = rivalAt(g, q); if (!s || !at) return 'Out on the roads.';
   return at.phase === 'out' ? `A party is on the road to ${s.name}.` : at.phase === 'in' ? `A party is inside ${s.name}.` : `A party is on the way home from ${s.name}.`; }

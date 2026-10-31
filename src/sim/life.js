@@ -63,6 +63,7 @@ import { friendAt, friendCheck, friendOfWhom, friendName, FRIEND_TUNE } from './
 import { weatherAt } from './realm.js';
 import { openQD, qdLive, qdReady, onAdvance, lookFor } from './questdungeons.js';
 import { RELICS } from './relics.js';
+import { questHour } from './questlog.js';
 
 /* ------------------------------------------------------------------ the people */
 const FIRST = ['Ada', 'Aldo', 'Alys', 'Bram', 'Bertha', 'Cass', 'Cuthbert', 'Dov', 'Dagny', 'Edda', 'Elric', 'Finn', 'Fenna', 'Greta', 'Godric', 'Hal', 'Hesper', 'Ines', 'Ivo', 'Jory',
@@ -472,6 +473,51 @@ Q.legend = {name: 'A local legend', giver: () => false, need: () => false, make:
 Q.favour = {name: 'A Friend\'s Favour', giver: () => false, need: () => false, make: () => [], reward: {regard: 3, gold: 2, rel: .25}, line: () => ''};
 export const QUESTS = Q;
 
+/* ------------------------------------------------------------------ offered and accepted (iq-m5-064, the user's points 1 and 15)
+   A town quest is offered when it is heard of (a person, the notice board, the inn). The Steward takes it up at once by
+   the Charter while the Company has room (Careful leaves a rival's wager and a bounty to the player); else it waits in
+   the QUESTS log as offered until the player takes it up or it lapses. States: offered, open (accepted), done, lapsed,
+   dropped (set aside by the player). */
+export const QL_TUNE = {offered: 3, offerDays: 4, open: 4};
+const CAREFUL_LEAVES = new Set(['wager', 'bounty']);
+export const stewardTakes = (g, kind) => !((g.charter || {}).temperament === 'Careful' && CAREFUL_LEAVES.has(kind));
+/* take up an offered town quest (the player, or the Steward when room frees up): its dungeon opens now; null when done,
+   else why not in words */
+export function takeUpLife(g, q, by){
+  const L = fixLife(g), H = hourOf(g); if (!q || q.state !== 'offered') return 'That quest is no longer offered.';
+  if (L.quests.filter(x => x.state === 'open').length >= QL_TUNE.open) return 'The Company has its hands full: drop a quest first.';
+  if (q.qdPending){ const kd = Q[q.kind], r = rng(hashSeed('qtake', g.realm.seed, q.id, H)), giver = personById(q.giver);
+    const sp = giver && qdSpec(g, kd, q.kind, questCtx(g, L, q.place, q.giver, r), r, giver, q.place, q.steps, q), rec = sp && openQD(g, 'life:' + q.id, sp);
+    if (!rec){ q.state = 'lapsed'; q.why = 'the trail went cold before anyone took it up'; return 'The trail has gone cold: nobody can say where to look now.'; }
+    const st0 = q.steps.find(s => s.qd); st0.site = rec.site; delete q.qdPending; q.text = (q.text || '').replace('a dungeon near by', (siteById(rec.site) || {name: 'a dungeon near by'}).name); }
+  q.state = 'open'; q.by = by || 'you'; q.until = H + 24*12; q.taken = H;
+  log(L, H, q.place, `${by === 'steward' ? 'The Steward' : 'You'} take${by === 'steward' ? 's' : ''} up "${q.name}".`, 0);
+  return null;
+}
+/* the purpose of a visit (iq-m5-064, the user's point 1: the Company enters a town with a purpose, never wanders): what
+   it came for, carried from the journey (sim/trip.js T.purpose) into the stay, where each hero's first hours go to the
+   things that serve it, at the buildings that serve it; then the place's own things. say: after "to" / "for" */
+export const PURPOSE = {
+  restock: {say: 'to restock for the road', acts: ['market', 'physic', 'browse', 'temper', 'fitting', 'racks', 'jeweller', 'furs', 'nightmarket', 'board']},
+  mend: {say: 'to have the wounded tended', acts: ['heal', 'physic', 'pray', 'blessing', 'bath', 'spa', 'tend', 'meal']},
+  rest: {say: 'to rest and lift its spirits', acts: ['meal', 'bath', 'spa', 'drink', 'gardens', 'letters', 'talk', 'song', 'sleep', 'cook']},
+  feast: {say: 'for the feast', acts: []},
+  games: {say: 'for the Games', acts: ['tourney', 'arena', 'wager']},
+  quest: {say: 'for a quest', acts: ['quest', 'search', 'legend', 'board', 'listen', 'gossip']},
+  recruit: {say: 'to find recruits', acts: ['recruit', 'board', 'drink', 'listen']},
+  sell: {say: 'to sell what the pack carries', acts: ['haggle', 'marketday', 'market']},
+  rebuild: {say: 'to help rebuild the town', acts: ['rebuild', 'help']},
+  pick: {say: 'as you asked', acts: ['market', 'physic', 'browse', 'board', 'temper', 'fitting']},
+  defend: {say: 'on its way home to defend the hall', acts: ['market', 'physic']}};
+/* why a hero does what they do, when it is not the visit's purpose: by the need it serves most */
+const NEED_WHY = {rest: 'to rest before the road', fun: 'to lift their spirits', coin: 'to earn the guild some coin', gear: 'to see to their gear', faith: 'to keep their faith', fame: 'to make the guild\'s name here',
+  lore: 'to learn what the town knows', bond: 'to be with the Company', train: 'to keep sharp', heal: 'to mend', quest: 'for a quest the Company has taken up'};
+const OWN_WHY = 'for what this place is known for';
+function whyOf(a, own, N){ if (own) return OWN_WHY; let best = null, bv = 0; for (const k in a.need){ const v = (N[k] || 0)*a.need[k]; if (v > bv){ bv = v; best = k; } } return NEED_WHY[best] || NEED_WHY.fun; }
+/* the visit's purpose in words, as the stay begins: "to restock for the road", 'for "The Drowned Bell"' */
+export function purposeWords(g, P0){ if (!P0) return null; const K = PURPOSE[P0.k]; if (!K) return null;
+  if (P0.k === 'quest' && P0.title) return `for "${P0.title}"`; if (P0.k === 'feast' && P0.name) return `for ${P0.name}`; return K.say; }
+
 /* ------------------------------------------------------------------ one hour of life */
 const NIGHT = h => h >= 21 || h < 6;
 function needs(g, h, name, L, place, H, r){
@@ -517,15 +563,25 @@ function choose(g, L, name, h, place, H, r){
     if (recent.includes(a.id) && !a.feast) s *= .35;
     if (a.id === 'sleep' && hr >= 6 && hr < 21) s = 0;
     if (s > 0) cands.push([a, s]); }
-  cands.sort((x, y) => y[1] - x[1]); const top = cands.slice(0, 6).map(([a, s]) => [a, s*s]);
+  cands.sort((x, y) => y[1] - x[1]);
+  const said = (a, w) => { L.why = {n: name, a: a.id, w: w || whyOf(a, own.includes(a.id), N)}; return a; };
+  // a quest step here that the Company has taken up comes first: one of the Company goes to it at once (iq-m5-064, the
+  // user's point 15), unless hurt or one of the others is already on it
+  if ((ctx.questHere || ctx.searchHere) && !ctx.hurt && !Object.entries(L.acts).some(([n, a0]) => n !== name && a0 && (a0.id === 'quest' || a0.id === 'search') && H < a0.until)){
+    const qa = cands.find(([a]) => a.id === (ctx.questHere ? 'quest' : 'search')) || cands.find(([a]) => a.id === 'quest' || a.id === 'search'); if (qa) return said(qa[0], NEED_WHY.quest); }
+  // the visit's purpose (iq-m5-064, the user's point 1): each hero's first pick of the stay goes to what the Company came
+  // for, at a building that serves it; then the place's own things
+  { const Pp = L.purpose, K = Pp && PURPOSE[Pp.k]; if (K && H < Pp.until && !(Pp.done || {})[name] && !(ctx.hurt && Pp.k !== 'mend')){ const mineP = cands.filter(([a]) => K.acts.includes(a.id) && !a.ps);
+      if (mineP.length){ (Pp.done || (Pp.done = {}))[name] = true; return said(r.weighted(mineP.slice(0, 3).map(([a, s]) => [a, s*s])), `${purposeWords(g, Pp)}, the reason the Company came`); } } }
+  const top = cands.slice(0, 6).map(([a, s]) => [a, s*s]);
   // one reserved place among the best for the place's own, and one choice in each block of the stay's hours kept for
   // them (the hero who picks first in the block, unless hurt): so a stay in Saltmere is docks, boats and the fish market
   const mine = cands.filter(([a]) => own.includes(a.id));
   if (mine.length && !top.some(([a]) => own.includes(a.id))){ if (top.length >= 6) top.pop(); top.push([mine[0][0], mine[0][1]*mine[0][1]]); }
   if (mine.length && !ctx.hurt && PLACE_TUNE.on){ const blk = Math.floor((H - (L.since || 0)) / (PLACE_TUNE.blockOf[P.id] || PLACE_TUNE.blockOf[P.kind] || PLACE_TUNE.block)), O = L.ownBlock || (L.ownBlock = {b: -1, done: false});
     if (O.b !== blk){ O.b = blk; O.done = false; }
-    if (!O.done){ const pick = r.weighted(mine.slice(0, 4).map(([a, s]) => [a, s*s])); return pick; } }
-  return top.length ? r.weighted(top) : A.find(a => a.id === 'stroll');
+    if (!O.done){ const pick = r.weighted(mine.slice(0, 4).map(([a, s]) => [a, s*s])); return said(pick); } }
+  return said(top.length ? r.weighted(top) : A.find(a => a.id === 'stroll'));
 }
 /* the words of a story, filled from the pools, the place, its people and the guild's own record */
 const DISTRICT = {camp: 'the camp', fairground: 'the fairground', square: 'the square', riverside: 'the riverside', lanes: 'the lanes', gate: 'the gate quarter', market: 'the market quarter', temple: 'the temple close', noble: 'the noble quarter',
@@ -709,26 +765,40 @@ function questCtx(g, L, place, giverId, r){
     scholar: rr => { const sc = PLACES.filter(p => p.services.includes('library')).flatMap(p => worksAt(p.id, 'library')); return sc.length ? rr.pick(sc).id : giverId; }};
 }
 function offerQuest(g, L, place, giverId, H, r, v){
-  const open = L.quests.filter(q => q.state === 'open'); if (open.length >= 4) return;
+  // offered or accepted (iq-m5-064, the user's points 1 and 15): the Steward takes a quest up by the Charter while the
+  // Company has room (four at once); else it is only offered, in the QUESTS log for the player to take up or let lapse
+  const open = L.quests.filter(q => q.state === 'open'), offered = L.quests.filter(q => q.state === 'offered'); if (open.length >= 4 && offered.length >= QL_TUNE.offered) return;
+  const full = open.length >= 4;
   const pop = population(place), first = personById(giverId);
   // what kinds of quest can be had here, and from whom: the person the hero is with if they fit, else someone in town who does
-  const kinds = r.shuffle(Object.entries(Q).filter(([k, q]) => (!q.need || q.need(g)) && !open.some(o => o.kind === k) && (!q.rare || (r() < .25 && freeRelics(g, 'road').length > 0))));
+  const kinds = r.shuffle(Object.entries(Q).filter(([k, q]) => (!q.need || q.need(g)) && !open.some(o => o.kind === k) && !offered.some(o => o.kind === k) && (!q.rare || (r() < .25 && freeRelics(g, 'road').length > 0))));
   for (const [kind, q] of kinds){
     const giver = first && q.giver(first.work, first) ? first : (c => c.length ? pick(r, c) : null)(pop.filter(p => q.giver(p.work, p))); if (!giver) continue;
     const c = questCtx(g, L, place, giver.id, r), steps = q.make(g, c, r);
     if (steps.some(s => s.k === 'talk' && !personById(s.npc))) continue;
-    const Qn = {id: L.qn, kind, name: q.name, giver: giver.id, place, steps, step: 0, state: 'open', start: H, until: H + 24*12};
-    // a quest dungeon (sim/questdungeons.js): opened now, or the quest is not offered
-    let qv = {}; if (q.qd){ const sp = qdSpec(g, q, kind, c, r, giver, place, steps, Qn), rec = sp && openQD(g, 'life:' + Qn.id, sp); if (!rec) continue;
+    const takes = !full && stewardTakes(g, kind), Qn = {id: L.qn, kind, name: q.name, giver: giver.id, place, steps, step: 0, state: takes ? 'open' : 'offered', start: H, until: H + 24*(takes ? 12 : QL_TUNE.offerDays), by: takes ? 'steward' : null};
+    // a quest dungeon (sim/questdungeons.js): opened now, or the quest is not offered (one only offered opens when taken up)
+    let qv = {}; if (q.qd && takes){ const sp = qdSpec(g, q, kind, c, r, giver, place, steps, Qn), rec = sp && openQD(g, 'life:' + Qn.id, sp); if (!rec) continue;
       const st0 = steps.find(s => s.qd); st0.site = rec.site; qv = sp.words || {}; }
+    else if (q.qd){ const sp = qdSpec(g, q, kind, c, r, giver, place, steps, Qn); if (!sp) continue; Qn.qdPending = true; qv = sp.words || {}; }
     L.qn++;
     const st = steps.find(s => s.site), pl = steps.find(s => s.place && s.place !== place), nm = steps.find(s => s.named);
-    Qn.text = story(g, L, q.line(g), Object.assign({place: pn(place), site: st ? siteById(st.site).name : 'the old crypt', place2: pl ? pn(pl.place) : 'the next town', named: nm ? nm.name : 'a named beast'}, qv), r);
+    Qn.text = story(g, L, q.line(g), Object.assign({place: pn(place), site: st && st.site ? siteById(st.site).name : 'a dungeon near by', place2: pl ? pn(pl.place) : 'the next town', named: nm ? nm.name : 'a named beast'}, qv), r);
     L.quests.push(Qn); while (L.quests.length > 30){ const k = L.quests.findIndex(x => x.state !== 'open'); L.quests.splice(k < 0 ? 0 : k, 1); }
-    feed(g, `A quest in ${pn(place)}: "${q.name}", for ${giver.name}. ${Qn.text}`, {good: true});
-    log(L, H, place, `${giver.name} asks the guild: "${q.name}". ${Qn.text}`, 0);
+    if (takes){ feed(g, `A quest in ${pn(place)}: "${q.name}", for ${giver.name}. ${Qn.text} The Steward takes it up.`, {good: true});
+      log(L, H, place, `${giver.name} asks the guild: "${q.name}". ${Qn.text}`, 0); }
+    else { feed(g, `Offered in ${pn(place)}: "${q.name}", for ${giver.name}. ${Qn.text} ${full ? 'The Company has its hands full' : 'The Charter leaves it to you'}: take it up in the QUESTS log, or let it lapse.`);
+      log(L, H, place, `${giver.name} asks the guild: "${q.name}". ${Qn.text} It waits in the QUESTS log.`, 0); }
     return Qn; }
   return null;
+}
+/* every few hours: offered quests nobody took up lapse; with room again, the Steward takes up the oldest offered one the
+   Charter allows (iq-m5-064) */
+function lifeQuestsHour(g, L, H){
+  if (H % 6) return;
+  for (const q of L.quests) if (q.state === 'offered' && H > q.until){ q.state = 'lapsed'; q.why = 'nobody took it up in time'; }
+  if (L.quests.filter(q => q.state === 'open').length >= QL_TUNE.open) return;
+  const q = L.quests.find(x => x.state === 'offered' && stewardTakes(g, x.kind)); if (q && !takeUpLife(g, q, 'steward')) feed(g, `The Steward takes up "${q.name}" for ${(personById(q.giver) || {name: pn(q.place)}).name}, now the Company has room.`);
 }
 /* a town quest's dungeon (iq-m5-058): who is held, who goes in, what was stolen; a short-lived place opened for it at the
    Company's level band, or a sealed part of a site near by */
@@ -877,6 +947,8 @@ export function lifeHour(g){
   if (!g || !g.realm || !g.heroes) return;
   const L = fixLife(g), H = hourOf(g);
   worldDay(g, L, H);
+  questHour(g);      // the quest log's watch on accepted quests, for the policing (sim/questlog.js)
+  lifeQuestsHour(g, L, H);      // offered quests lapse; with room again, the Steward takes up one the Charter allows (iq-m5-064)
   evFeast(g, L, H, K());      // a feast starting somewhere (the Eel Run, Harvest Home, the tale night): the events director tells it
   // a set of curios made whole in the archive's cabinet (the pack unpacks them at the hall, sim/pack.js)
   for (const k of newSets(g)) feed(g, `${SETS[k].name} is whole in the archive's cabinet: ${boonText(k)}.`, {good: true});
@@ -915,9 +987,10 @@ export function lifeHour(g){
     const npc0 = staff && staff.length ? (r() < .6 ? staff[0] : pick(r, staff)) : pick(r, pop), fr = a.id === 'friendwalk' ? friendAt(L, name, place) : null, npc = (fr && personById(fr.id)) || npc0;      // a walk with a friend is with that friend
     const dur = Math.max(r.int(a.h[0], a.h[1]), sc ? Math.ceil((sc.time + 4)/HOUR) : 0), say = a.say ? story(g, L, pick(r, a.say), {site: siteNear(g, place, r).name, sight: pick(r, SIGHTS[placeById(place).kind] || SIGHTS.town)}, r) : null;
     const recent = ((cur && cur.recent) || []).concat(a.id).slice(-3);
-    L.acts[name] = {id: a.id, title: a.title, service: at, npc: npc ? npc.id : null, say, until: H + dur, from: H, place, recent};
+    const why = L.why && L.why.n === name && L.why.a === a.id ? L.why.w : whyOf(a, PLACE_TUNE.on && ownOf(placeById(place)).includes(a.id), {}); L.why = null;
+    L.acts[name] = {id: a.id, title: a.title, service: at, npc: npc ? npc.id : null, say, until: H + dur, from: H, place, recent, why};
     if (a.away) L.acts[name].away = true;
-    for (const n of names) if (n !== name){ const rc = ((L.acts[n] && L.acts[n].recent) || []).concat(a.id).slice(-3); L.acts[n] = Object.assign({}, L.acts[name], {npc: null, recent: rc}); } }
+    for (const n of names) if (n !== name){ const rc = ((L.acts[n] && L.acts[n].recent) || []).concat(a.id).slice(-3); L.acts[n] = Object.assign({}, L.acts[name], {npc: null, recent: rc, why: `with ${name}, ${why}`}); } }
   evStreet(g, L, place, H, party, K());
   arcHour(g, place);      // story arcs: visits and stays (sim/arcs.js)
   standingCheck(g, L, place, H);
@@ -925,6 +998,9 @@ export function lifeHour(g){
 function beginStay(g, L, place, H){
   if (L.place) endStay(g, L, H);
   L.place = place; L.since = H; L.acts = {}; L.stays++; const rec = placeRec(L, place), again = H - (rec.last || -999) > 24; rec.visits++; rec.last = H; rec.name = pn(place);      // remembered for when the place is gone
+  // what the Company came for (sim/trip.js T.purpose; iq-m5-064): each hero's first hours here go to it
+  { const T0 = g.realm.trip, P0 = T0 && T0.place === place ? T0.purpose : null; L.purpose = P0 && PURPOSE[P0.k] ? Object.assign({}, P0, {until: H + 10, done: {}}) : {k: 'restock', until: H + 10, done: {}};
+    log(L, H, place, `The Company comes to ${pn(place)} ${purposeWords(g, L.purpose)}.`, 0); }
   if (again) addRegard(rec, 1.5);      // standing grows with visits (iq-m5-042)
   const r = rng(hashSeed('lifearrive', g.realm.seed, H, place)), step = stepOf(rec.regard); questsOnArrival(g, L, place, H, r);
   log(L, H, place, `The Company takes rooms in ${pn(place)}.`, 0);
@@ -969,14 +1045,14 @@ function endStay(g, L, H){
   // a scene still being played out when the stay ends (the place packed up round them): those in it finish it now
   for (const [n, a] of Object.entries(L.acts || {})) if (a && (A.find(x => x.id === a.id) || {}).ps && g.heroes[n]) finish(g, L, n, a, H);
   if (L.scene && L.scene.place === L.place) L.scene = null;
-  const place = L.place; L.place = null; L.acts = {};
+  const place = L.place; L.place = null; L.acts = {}; L.purpose = null;
   const lines = L.log.filter(e => e.place === place && e.h >= L.since && e.luck);
   if (place && lines.length) feed(g, `From ${(placeById(place) || {name: (placeRec(L, place) || {}).name || 'the fair'}).name}: ${lines.slice(-2).map(e => e.text.replace(/^(LUCKY|SPOTTED IT)! /, '')).join(' ')}`);
 }
 /* what each Company member is doing now, for the city scene and the HUD */
 export function lifeNow(g){
   const place = stayingAt(g); if (!place || !g.life || g.life.place !== place) return null;
-  const out = {}; for (const [n, a] of Object.entries(g.life.acts)) out[n] = {act: a.id, title: a.title, service: a.service, npc: a.npc, say: a.say, away: !!a.away};
+  const out = {}; for (const [n, a] of Object.entries(g.life.acts)) out[n] = {act: a.id, title: a.title, service: a.service, npc: a.npc, say: a.say, away: !!a.away, why: a.why || null};
   return {place, acts: out};
 }
 

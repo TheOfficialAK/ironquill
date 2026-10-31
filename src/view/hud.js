@@ -36,6 +36,9 @@ import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BES
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
 import { WEATHER_NAME, pickWait, pickWhen, readyFor } from '../sim/trip.js';
+import { questsSheet, questCard, questBlocks } from './questsheet.js';
+import { questTitle } from '../sim/questlog.js';
+import { SCENE_MEANS } from '../sim/scene.js';
 import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
 import { qdSheet, qdWithCompany } from '../sim/questdungeons.js';
 import { endMarks } from '../sim/endgame.js';
@@ -413,8 +416,9 @@ export class Hud {
   /* the quest journal (sim/arcs.js, and the town quests of sim/life.js): the story first, then the rest, then what is done */
   journalTab(g, x, y, w, h){
     // two pages: the story and the quests, and the local legends heard (iq-m5-043); neither ever counts
-    const jt = this.journalPage || 'story'; this.tabs(g, x + 10, y - 2, Math.min(w - 20, 200), [['story', 'THE STORY', 'journal'], ['legends', 'LEGENDS', 'legends']], jt, k => { this.journalPage = k; }); y += 20; h -= 20;
+    const jt = this.journalPage || 'quests'; this.tabs(g, x + 10, y - 2, Math.min(w - 20, 270), [['quests', 'QUESTS', 'quests'], ['story', 'THE STORY', 'journal'], ['legends', 'LEGENDS', 'legends']], jt, k => { this.journalPage = k; }); y += 20; h -= 20;
     if (jt === 'legends') return this.legendsPage(g, x, y, w, h);
+    if (jt === 'quests') return this.pagedBlocks(g, 'jquests', questBlocks(this, g, x, w, this.modal), x, y, w, y + h - 8);      // the quest log (iq-m5-064)
     const G = this.guild, J = journal(G), B = [], TQ = ((G.life || {}).quests || []).filter(q => q.state === 'open' && q.kind !== 'legend');
     const head = (t, sub) => B.push({h: 16, draw: by => { this.tipT(g, t, x + 10, by + 3, GOLD, 'left', t === 'THE END GAME' ? 'endGame' : 'journal'); if (sub) T(g, sub, x + 16 + textWidth(t), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     head('UNDER WAY', J.open.length + TQ.length ? '' : 'nothing yet: word will come');      // no counts: the road to the end stays unknown (the user, 28 Oct)
@@ -422,10 +426,12 @@ export class Hud {
       B.push({h: 14 + tl.length*10 + nl.length*10 + wl.length*10 + 8, draw: by => { g.fillStyle = q.kind === 'main' ? '#2a2418' : '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + wl.length*10 + 6);
         this.tipT(g, KIND_WORD[q.kind], x + 14, by + 3, q.kind === 'main' ? GOLD : FAINT, 'left', 'journal'); 
         tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, q.kind === 'main' ? GOLD : CREAM)); const y1 = by + 13 + tl.length*10;
-        nl.forEach((l, i) => T(g, l, x + 14, y1 + i*10, CREAM)); wl.forEach((l, i) => T(g, l, x + 14, y1 + nl.length*10 + i*10, FAINT)); }}); }
+        nl.forEach((l, i) => T(g, l, x + 14, y1 + i*10, CREAM)); wl.forEach((l, i) => T(g, l, x + 14, y1 + nl.length*10 + i*10, FAINT));
+        this.hits.push({x: x + 8, y: by + 12, w: w - 16, h: tl.length*10 + nl.length*10 + wl.length*10, fn: () => this.open({k: 'quest', key: 'arc:' + q.id, prev: this.modal})}); }}); }      // its card (iq-m5-064)
     for (const q of TQ){ const tl = wrap(`${q.name}`, w - 28), nl = wrap(q.text || '', w - 28);
       B.push({h: 14 + tl.length*10 + nl.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + 4);
-        this.tipT(g, 'A TOWN QUEST', x + 14, by + 3, FAINT, 'left', 'townQuest'); tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, CREAM)); nl.forEach((l, i) => T(g, l, x + 14, by + 13 + tl.length*10 + i*10, DIM)); }}); }
+        this.tipT(g, 'A TOWN QUEST', x + 14, by + 3, FAINT, 'left', 'townQuest'); tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, CREAM)); nl.forEach((l, i) => T(g, l, x + 14, by + 13 + tl.length*10 + i*10, DIM));
+        this.hits.push({x: x + 8, y: by + 12, w: w - 16, h: tl.length*10 + nl.length*10, fn: () => this.open({k: 'quest', key: 'life:' + q.id, prev: this.modal})}); }}); }
     // the end game's marks (sim/endgame.js): ticked when met, never counted
     const EM = endMarks(G); if (EM.length){ head('THE END GAME', 'what the guild must one day do');
       for (const m of EM){ const tl = wrap(m.text, w - 40); B.push({h: tl.length*10 + 4, draw: by => { g.fillStyle = m.met ? GOLD : '#3a3448'; g.fillRect(x + 14, by + 2, 7, 7); if (!m.met){ g.fillStyle = '#1c1924'; g.fillRect(x + 15, by + 3, 5, 5); }
@@ -1007,6 +1013,8 @@ export class Hud {
     } else if (m.k === 'relics'){ this.relicSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'request'){ this.requestSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'ranks'){ this.ranksSheet(g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'quests'){ questsSheet(this, g, x, y, w, h, closeBtn);      // the quest log (view/questsheet.js, iq-m5-064)
+    } else if (m.k === 'quest'){ questCard(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'group'){ groupSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'rival'){ rivalSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'board'){ this.boardSheet(g, x, y, w, h, closeBtn, para);
@@ -1337,7 +1345,7 @@ export class Hud {
   /* the Company's next stop in plain words (the user, 31 Oct): the player's pick, else what the Steward will choose and
      why, in a few words; {text, mine} */
   nextStopText(){
-    const G = this.guild, N = nextStop(G); if (N){ const w = pickWhen(G); return {text: `Next stop: ${placeName(N.place)} (your pick)${w ? `, ${w}` : ''}.`, mine: true}; }      // when it goes, said where the player looks (iq-m5-062)
+    const G = this.guild, N = nextStop(G); if (N){ const w = pickWhen(G), qt = questTitle(G, N.quest); return {text: `Next stop: ${placeName(N.place)}${qt ? ` for "${qt}"` : ''} (your pick)${w ? `, ${w}` : ''}.`, mine: true, tip: qt ? 'quests' : null}; }      // when it goes, said where the player looks (iq-m5-062); the quest it goes for (iq-m5-064)
     const P = stewardPreview(G); if (!P) return {text: 'Next stop: the Steward will choose once a contract fits.', mine: false};
     const tip = P.full && P.full !== P.why ? Object.assign({}, tipOf('nextStop'), {more: `The Steward's reason: the Company ${P.full.replace(/^for /, 'goes for ')}.`}) : 'nextStop';
     if (P.stay) return {text: `Next: the Company ${P.why}. The Steward's choice.`, mine: false, tip};
@@ -1404,7 +1412,8 @@ export class Hud {
     this.tipHit(8, ly - 2, cw - 8, gl.length*10 + 2, 'cult'); gl.forEach(([l, c]) => { T(g, l, 12, ly, c); ly += 10; });
     this.tipHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
     let cx = 12; if (watch) cx += chip(this, g, cx, ly + 2, 'WATCH', () => { this.modal = null; this.showResult = null; }) + 6;
-    chip(this, g, cx, ly + 2, 'COMPANY', () => this.open({k: 'company', back: 'realm'})); this.withTip('company');
+    cx += chip(this, g, cx, ly + 2, 'COMPANY', () => this.open({k: 'company', back: 'realm'})) + 6; this.withTip('company');
+    chip(this, g, cx, ly + 2, 'QUESTS', () => this.open({k: 'quests', back: 'realm'})); this.withTip('quests');      // the quest log, one tap away (iq-m5-064)
     // the arrival banner: tap to watch the dungeon
     if (this.arrived && this.live && !this.catchUp){ const a = this.arrived; a.t += 1/60; if (a.t < 7){ const al = wrap(`THE COMPANY REACHES ${a.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24)), bx2 = Math.round(W/2 - bw/2), by = Math.round(H*.36), bh = 30 + al.length*10;
       panel(g, bx2, by, bw, bh); al.forEach((l, i) => T(g, l, W/2, by + 8 + i*10, GOLD, 'center')); nine(g, 'plate', W/2 - 40, by + bh - 20, 80, 14, 4); T(g, 'WATCH', W/2, by + bh - 17, GOLD, 'center');
@@ -1445,11 +1454,33 @@ export class Hud {
       T(g, h.name, x + 22, y, h.downed ? FAINT : CREAM); T(g, h.downed ? 'DOWN' : 'Lv ' + h.lv, x + 22 + bw, y, FAINT, 'right');
       g.fillStyle = '#121018'; g.fillRect(x + 22, y + 10, bw, 5); g.fillStyle = '#3a1418'; g.fillRect(x + 23, y + 11, bw - 2, 3);
       const v = Math.max(0, h.hp / h.maxHp); g.fillStyle = '#c83a3a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 3); g.fillStyle = '#ee6a5a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 1); });
+    // how it ended (iq-m5-064, the user's point 4): once the scene has played out, a card says what was gained or lost,
+    // who was hurt and what it means; CONTINUE goes back
+    if (this.sceneCard && this.sceneCard.run === run && !this.sceneCard.done){ this.sceneCardDraw(g, W, navY, run); this.drawNote(g, W, navY); return; }
     // a place's own scene (iq-m5-043): back to its town; a road scene: back to the map
     const back = S.place ? 'BACK TO THE TOWN' : 'BACK TO THE MAP', bw0 = Math.max(100, textWidth(back) + 16);
     nine(g, 'plate', W/2 - bw0/2, navY + 6, bw0, 18, 4); T(g, back, W/2, navY + 11, GOLD, 'center');
     this.hits.push({x: W/2 - bw0/2 - 4, y: navY + 2, w: bw0 + 8, h: 26, fn: () => { this.watchScene = false; this.sceneBack = null; this.open(S.place ? {k: 'town', place: S.place} : {k: 'realm'}); }});
     this.drawNote(g, W, navY);
+  }
+  /* the closing card of a road scene (iq-m5-064): the feed's line, what was gained or lost, who was hurt, what it means */
+  sceneCardDraw(g, W, navY, run){
+    const C = this.sceneCard, e = C.e || {}, K = e.card, R = run.result || {}, w = W - 16, lines = [], S = run.scene;
+    const said = K ? K.text : R.lost ? 'The Company went down, and their attackers took what they could and left.' : R.fought ? (R.fled ? 'The fight is won; the rest ran.' : 'The fight is won.') : `${S.title.charAt(0) + S.title.slice(1).toLowerCase()}, and the Company walks on.`;
+    lines.push([said, CREAM]);
+    const got = []; if (K){ if (K.gold) got.push(`${K.gold > 0 ? '+' : ''}${K.gold.toLocaleString('en')} gold`); if (K.renown) got.push(`${K.renown > 0 ? '+' : ''}${K.renown} renown`); if (K.draughts) got.push(`${K.draughts > 0 ? '+' : ''}${K.draughts} draught${Math.abs(K.draughts) === 1 ? '' : 's'}`);
+      if (Math.abs(K.mood) >= .01) got.push(K.mood > 0 ? 'spirits up' : 'spirits down'); }
+    if (got.length) lines.push([`Gained or lost: ${got.join(', ')}.`, K && (K.gold < 0 || K.mood < 0) && !(K.gold > 0) ? '#ffb070' : GREEN]);
+    const hurt = K ? K.hurt : Object.entries(R.hp || {}).filter(([, f]) => f < .75).map(([n]) => n);
+    lines.push([hurt.length ? `Hurt: ${hurt.length > 1 ? hurt.slice(0, -1).join(', ') + ' and ' + hurt[hurt.length - 1] : hurt[0]}, bandaged on the road; they mend as they walk.` : 'Nobody hurt.', hurt.length ? '#ffb070' : DIM]);
+    const M = SCENE_MEANS, luck = K ? K.luck : R.lost ? -1 : R.fought ? 1 : 0, lost = K ? K.lost : R.lost;
+    lines.push([`${lost ? M.lost : luck > 0 ? M.good : luck < 0 ? M.bad : M.none}${K && K.detour >= .5 ? ' ' + M.detour(Math.round(K.detour)) : ''}`, DIM]);
+    const L = lines.map(([t, c]) => [wrap(t, w - 16), c]), ch = 16 + L.reduce((a, [l]) => a + l.length*10 + 3, 0) + 24, y = navY - ch - 2;
+    panel(g, 8, y, w, ch, 'HOW IT ENDED'); let ly = y + 10; this.tipHit(8, y - 8, w, 14, 'sceneOutcome');
+    for (const [l, c] of L){ l.forEach(t => { T(g, t, 16, ly, c); ly += 10; }); ly += 3; }
+    const bw = 110; nine(g, 'plate', W/2 - bw/2, y + ch - 22, bw, 18, 4); T(g, 'CONTINUE', W/2, y + ch - 17, GOLD, 'center');
+    this.hits.push({x: W/2 - bw/2 - 4, y: y + ch - 26, w: bw + 8, h: 26, fn: () => { C.done = true; }});
+    this.hits.push({x: 8, y, w, h: ch, fn: () => {}});
   }
   eventChip(g, W, ry){
     if (this.sceneLive && !this.watchScene){ const txt = `${this.scenePlace ? `IN ${String(placeName(this.scenePlace)).toUpperCase()}` : 'ON THE ROAD'}: ${this.sceneLive.toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;

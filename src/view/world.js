@@ -83,6 +83,20 @@ function burntStall(g, n, x, y){ const m = META[n]; if (!m || !atlas.complete) r
 /* a city thing's shadow is baked into the ground's chunk when it is short and clear of the chunk's far edges (a longer
    one would run into the next chunk, painted over it); otherwise it is drawn each frame */
 const bakedShade = (o, B) => B.hz <= 24 && o.x % 24 < 22 && o.y % 24 < 22;
+/* the closing actions of a road scene (iq-m5-064, the user's point 4), drawn on the figure: crouched (kneel, bind,
+   bandage, search, light, mourn), sat by the fire, or with arms up (wave, salute, cheer, lift, give) */
+const POSE = {kneel: 'kneel', bind: 'kneel', bandage: 'kneel', light: 'kneel', mourn: 'low', sit: 'sit'};
+const SKIN = '#e0b08a', SLEEVE = '#5a4a6a';
+const hand = (g, x, y) => { g.fillStyle = SLEEVE; g.fillRect(x, y + 2, 2, 3); g.fillStyle = SKIN; g.fillRect(x, y, 2, 2); };
+const ARMS = {
+  wave: (g, x, y, fc, now) => { const sw = Math.round(Math.sin(now*9)*2); hand(g, x + fc*6 + sw, y - 30); },
+  salute: (g, x, y, fc) => { g.fillStyle = SKIN; g.fillRect(x + fc*2, y - 27, 3, 1); g.fillStyle = SLEEVE; g.fillRect(x + fc*4, y - 26, 2, 3); },
+  cheer: (g, x, y, fc, now) => { const up = Math.round(Math.abs(Math.sin(now*6))*2); hand(g, x - 7, y - 30 - up); hand(g, x + 5, y - 30 - up); },
+  lift: (g, x, y, fc, now) => { const up = Math.round(Math.min(1, (now % 2.5)/1.2)*4); hand(g, x - 6, y - 28 - up); hand(g, x + 4, y - 28 - up); g.fillStyle = '#8a6a3a'; g.fillRect(x - 9, y - 29 - up, 18, 1); },
+  give: (g, x, y, fc) => { hand(g, x + fc*7, y - 18); },
+  bind: (g, x, y, fc, now) => { g.fillStyle = '#b08a52'; const a = Math.sin(now*8)*2; g.fillRect(Math.round(x + fc*6), Math.round(y - 12 + a), 2, 2); },
+  bandage: (g, x, y, fc, now) => { g.fillStyle = '#f0ece0'; g.fillRect(Math.round(x + fc*6), Math.round(y - 12 + Math.sin(now*7)), 3, 2); },
+  light: (g, x, y, fc, now) => { const fl = Math.sin(now*14) > 0; g.fillStyle = fl ? '#ffe08a' : '#ffb04a'; g.fillRect(x + fc*7, y - 15, 1, 2); }};
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -155,6 +169,8 @@ export class WorldView {
       else if (e.type === 'equip'){ this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.drop ? itemIcon(e.drop) : 'ic_' + e.ic, rar: e.rar}); this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + e.n, gold: true, dx: 0, dy: 10, follow: true}); }
       else if (e.type === 'supply' || e.type === 'use'){ if (e.k === 'torch') this.torchBy = e.id; this.fx.push({k: 'pop', x: e.x, y: e.y, t: 0, life: 1.1, ic: 'c_' + e.k}); }
       else if (e.type === 'pray') this.fx.push({k: 'pray', id: e.id, t: 0, life: 2.2});
+      else if (e.type === 'coins'){ const parts = []; for (let i = 0; i < 9; i++) parts.push([(Math.random() - .5)*1.6, Math.random()*.6 + .5, Math.random()]); this.fx.push({k: 'coins', x: e.x, y: e.y, t: 0, life: 1.4, parts}); }      // a purse counted out (iq-m5-064)
+      else if (e.type === 'give') this.fx.push({k: 'give', id: e.id, x: e.x, y: e.y, t: 0, life: 1.2});
       else if (e.type === 'interrupt'){ this.fx.push({k: 'interrupt', id: e.foe, t: 0, life: .6}); this.nums.push({id: e.foe, x: 0, y: 0, t: 0, n: 'INTERRUPT', gold: true, dx: 0, dy: 14, follow: true, foe: true}); }
       else if (e.type === 'bash') this.fx.push({k: 'slash', id: e.id, t: 0, life: .3, bash: true});
       else if (e.type === 'bolt') this.fx.push({k: 'bolt', from: e.from, id: e.id, t: 0, life: .45});
@@ -550,6 +566,9 @@ export class WorldView {
       add(q.x + q.y + .8, () => this.burning(g, x, y, q.ph, now, run.burnAge)); }
     // a town's happening (view/townstage.js): flames on a roof, buckets passed down a line, a preacher's box, lanterns
     for (const st of run.stage || []){ const [x, y] = S(st.x, st.y); if (x < -120 || x > W + 120 || y < -200 || y > H + 60) continue; add(st.x + st.y + (st.dk || 0), () => st.draw(g, x, y, now, HELP)); }
+    // lights left burning in a scene: a shrine lit, a fire made up (iq-m5-064)
+    if (run.scene) for (const mk of run.scene.marks || []){ const [x, y] = S(mk.x, mk.y); add(mk.x + mk.y + .3, () => { const fl = Math.sin(now*9 + mk.x)*.5 + .5; glow(g, x, y - 6, 16, '255,190,110', .45 + fl*.15);
+      g.fillStyle = '#d8c8a0'; g.fillRect(Math.round(x) - 1, Math.round(y) - 5, 2, 4); g.fillStyle = fl > .5 ? '#ffe08a' : '#ffb04a'; g.fillRect(Math.round(x) - 1, Math.round(y) - 7 - Math.round(fl), 2, 2); }); }
     // units
     const unit = (e, foe) => {
       if (e.kind === 'cage') return;
@@ -570,7 +589,9 @@ export class WorldView {
         let bx = x, by = y;
         const moving = Math.hypot(e.x - e.px, e.y - e.py) > .002;
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
-        else if (e.anim.work === 'pry' || e.anim.work === 'rummage' || e.anim.work === 'browse'){ by += Math.round(Math.abs(Math.sin(now*7))*1.4); bx += fc*Math.round(Math.abs(Math.sin(now*7))); }
+        else if (e.anim.work === 'pry' || e.anim.work === 'rummage' || e.anim.work === 'browse' || e.anim.work === 'search'){ by += Math.round(Math.abs(Math.sin(now*7))*1.4); bx += fc*Math.round(Math.abs(Math.sin(now*7))); }
+        else if (e.anim.work === 'cheer') by -= Math.round(Math.abs(Math.sin(now*6))*3);      // a hop for joy (iq-m5-064)
+        const pose = POSE[e.anim.work] || (e.bound ? 'kneel' : null);      // the closing's actions: crouched to bind, bandage, search, light or sit; arms up to wave, salute, cheer or lift
         if (e.anim.atk > 0) bx += fc * Math.sin(e.anim.atk / .3 * Math.PI) * 3;
         if (e.lift) by -= e.lift;      // stood on a box, a ladder or a scaffold (a town's happening)
         const layers = foe && !e.gear && !e.layers ? [e.sprite] : heroLayers(e);                // raiders are heroes of another guild; built monsters are layered
@@ -579,7 +600,10 @@ export class WorldView {
           g.translate(Math.round(x), Math.round(y - 3)); g.rotate(-Math.PI/2*fc); for (const n of layers) spr(g, n, 0, 0, fc < 0); g.restore(); return;
         }
         if (e.kind === 'cage') { g.restore(); return; }
-        for (const n of layers) spr(g, n, bx, by, fc < 0, sc);
+        if (pose === 'kneel' || pose === 'sit' || pose === 'low'){ const k = pose === 'sit' ? .72 : pose === 'low' ? .84 : .78; g.save(); g.translate(Math.round(bx), Math.round(by)); g.scale(1, k); for (const n of layers) spr(g, n, 0, 0, fc < 0, sc); g.restore(); }
+        else for (const n of layers) spr(g, n, bx, by, fc < 0, sc);
+        if (e.bound){ g.fillStyle = '#b08a52'; const ty = Math.round(by - 16); g.fillRect(Math.round(bx) - 5, ty, 10, 1); g.fillRect(Math.round(bx) - 5, ty + 3, 10, 1); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(bx) + 4, ty, 1, 7); }      // bound where they knelt
+        if (ARMS[e.anim.work]) ARMS[e.anim.work](g, Math.round(bx), Math.round(by), fc, now, sc);
         if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});      // what they carry in a town's happening: a bucket, a lantern, a drum, a wooden sword, a rider
         // a legendary or ancestral weapon glows in its own colour (weapons take no dark edge; src/gfx/depth.js)
         if (e.gear) drawGearFx(g, e, layers, bx, by, fc < 0, sc, now);      // the finest gear glows (view/gearart.js)
@@ -771,16 +795,18 @@ export class WorldView {
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 - k; g.strokeStyle = '#c58aff'; g.lineWidth = 3; g.beginPath(); g.moveTo(x1, y1 - 22); g.lineTo(x2, y2 - 14); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.stroke(); g.restore(); } }
       else if (f.k === 'pop'){ const [x, y] = S(f.x, f.y); g.globalAlpha = Math.min(1, (1 - k)*2); blit(g, f.ic, x - 8, y - 20 - k*12); g.globalAlpha = 1; }
       else if (f.k === 'trap'){ const [x, y] = S(f.x, f.y); glow(g, x, y, 12, '255,80,60', .6*(1 - k)); }
+      else if (f.k === 'coins'){ const [x, y] = S(f.x, f.y); for (const [vx, vy, c] of f.parts){ const tt = Math.min(f.t, .9), px = x + vx*tt*18, py = y - 6 - (vy*tt*30 - 30*tt*tt*.9); g.globalAlpha = Math.min(1, (1 - k)*2); g.fillStyle = c < .5 ? '#f2c55e' : '#fff0a8'; g.fillRect(Math.round(px), Math.round(py), 2, 1 + (c > .8 ? 1 : 0)); } g.globalAlpha = 1; }
       else if (f.k === 'skillfx') drawSkillFx(g, f, S, run, now);
       else if (f.k === 'ltsig') drawLtSig(g, f, S, run);
       else if (f.k === 'hit'){ const [x, y] = S(f.x, f.y); drawHit(g, f, x, y); }
       else if (f.k === 'slam'){ const [x, y] = S(f.x, f.y); g.strokeStyle = `rgba(255,200,140,${1 - k})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*60, (10 + k*60)*.5, 0, 0, 7); g.stroke(); }
-      else { const e = run.heroes.find(h => h.id === f.id) || run.foes.find(o => o.id === f.id); if (!e) continue; const [x, y] = S(lerp(e, 'x'), lerp(e, 'y'));
+      else { const e = run.heroes.find(h => h.id === f.id) || run.foes.find(o => o.id === f.id) || (run.npcs || []).find(o => o.id === f.id); if (!e) continue; const [x, y] = S(lerp(e, 'x'), lerp(e, 'y'));
         if (f.k === 'heal'){ g.globalAlpha = 1 - k; spr(g, 'heal_ring', x, y); spr(g, 'mote', x - 7, y - 12 - k*14); spr(g, 'mote', x + 6, y - 20 - k*12); g.globalAlpha = 1; }
         else if (f.k === 'slash') drawSwing(g, f, e, x, y, now);      // a trail by the weapon swung (view/gearfx.js)
         else if (f.k === 'equip'){ const c = RG[f.rar] || '255,220,140'; g.globalAlpha = Math.min(1, (1 - k)*1.6);
           for (let i = 0; i < 6; i++){ const a = i/6*6.28 + k*5, rr = 8 + k*4; g.fillStyle = `rgb(${c})`; g.fillRect(Math.round(x + Math.cos(a)*rr), Math.round(y - 14 + Math.sin(a)*rr*.5 - k*10), 1, 1); }
           blit(g, f.ic, x - 8, y - 52 - k*8); g.globalAlpha = 1; }
+        else if (f.k === 'give'){ const fc = e.facing || 1, a = Math.min(1, k*1.6), px = Math.round(x + fc*(4 + a*10)), py = Math.round(y - 16 - Math.sin(a*3.14)*5); g.globalAlpha = Math.min(1, (1 - k)*3); g.fillStyle = '#5a3a1a'; g.fillRect(px - 2, py - 2, 4, 4); g.fillStyle = '#8a5a2a'; g.fillRect(px - 1, py - 2, 2, 1); g.fillStyle = '#f2c55e'; g.fillRect(px - 1, py - 3, 2, 1); g.globalAlpha = 1; }
         else if (f.k === 'pray'){ g.save(); g.globalCompositeOperation = 'lighter'; const a = Math.sin(k*3.14)*.5; const gr = g.createLinearGradient(0, y - 60, 0, y); gr.addColorStop(0, 'rgba(255,230,160,0)'); gr.addColorStop(1, `rgba(255,230,160,${a})`); g.fillStyle = gr; g.fillRect(x - 5, y - 60, 10, 60); g.restore(); }
         else if (f.k === 'interrupt'){ g.globalAlpha = 1 - k; for (let i = 0; i < 8; i++){ const a = i/8*6.28, rr = 6 + k*16; g.fillStyle = i % 2 ? '#fff6c8' : '#ffd36a'; g.fillRect(Math.round(x + Math.cos(a)*rr), Math.round(y - 24 + Math.sin(a)*rr*.6), 2, 2); } g.globalAlpha = 1; }
         else if (f.k === 'feast'){ g.globalAlpha = 1 - k; g.strokeStyle = '#b88aff'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*24, (10 + k*24)*.5, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }

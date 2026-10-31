@@ -403,9 +403,14 @@ export function fireRoad(g, T, e){
   // a scene settled these when the Company set out: the same names, house and rival as were seen on the road
   if (e.vars){ Object.assign(v, {hero: e.vars.hero, cleric: e.vars.cleric, house: e.vars.house, rival: e.vars.rival}); if (e.houseKey) c.houseKey = e.houseKey; if (e.rivalId){ const q = RIV(g).find(z => z.id === e.rivalId); if (q) c.rival = q; } }
   if (res.hpOf){ T.mods = T.mods || {}; const H = T.mods.hpOf = T.mods.hpOf || {}; for (const [n, f] of Object.entries(res.hpOf)) H[n] = Math.min(H[n] ?? 1, f); }
+  const g0 = g.gold, rn0 = g.realm.renown || 0, md0 = party.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0), dr0 = ((g.town || {}).draughts) || 0;
   const said = applyFx(g, c, res, {U, grade, T, r, v, place: null});
   if (said === 'skip') return null;
   const text = fill(res.text, v); g.realm.feed.push({day: dayNo(g), text, good: res.luck > 0 || undefined, bad: res.luck < 0 || undefined}); if (g.realm.feed.length > 80) g.realm.feed.splice(0, g.realm.feed.length - 80);
+  // what it came to, for the scene's closing card (view/hud.js sceneCard, iq-m5-064): the line, what was gained or lost,
+  // who was hurt; read only by the view
+  e.card = {text, gold: g.gold - g0, renown: (g.realm.renown || 0) - rn0, mood: party.length ? (party.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0) - md0)/party.length : 0, draughts: (((g.town || {}).draughts) || 0) - dr0,
+    hurt: Object.entries(res.hpOf || {}).filter(([, f]) => f < .8).map(([n]) => n), detour: Math.round((e.detour || (res.fx && res.fx.detour) || 0)*10)/10, luck: res.luck || 0, lost: e.won === false, dest: destName};
   if (e.won === false) robPack(g, hashSeed('robbed', T.start | 0, e.id || e.k));      // beaten on the road: they lose some of the pack too (sim/pack.js)
   if (e.waylay){ const q = RIV(g).find(z => z.id === e.waylay.id); if (q) ambushAfter(g, q, e.won !== false); }
   // a rockfall, a chapel's loose flag, an old battlefield, a rumour on the road: now and then it opens a dungeon nearby
