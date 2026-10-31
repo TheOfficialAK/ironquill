@@ -14,13 +14,13 @@
 import { rng, hashSeed } from './rng.js';
 
 export const PZ = {
-  span: 12,            // the last puzzles the guild met that are not set again (by kind and variant)
+  span: 16,            // the last puzzles the guild met that are not set again (by kind and variant)
   kindSpan: 3,         // and the last kinds, set again only when nothing else fits
   tries: 3,            // attempts before the party goes round or forces it
   dc: [10, 1, 1],      // how hard: base, + per grade, + per floor
   ideal: 6, also: 3, trait: 2,      // the bonus for the calling that suits it, a second calling, a trait that helps
   gather: 2.6, study: [4.2, 6.2], device: [1.6, 2.4], after: 2.4, force: [7, 10],
-  hurt: {runes: .12, plates: .1, bars: .06, levers: .06, statues: .07, riddle: .07, bridge: .1, flood: 0},
+  hurt: {runes: .09, plates: .08, bars: .05, levers: .05, statues: .06, riddle: .06, bridge: .08, flood: 0},
   secretFromSolve: .3,      // the chance solving one also opens a hidden door on the floor, if there is one
   leadP: .12,               // the chance a sealed room's stash holds a lead (a relic a little likelier, sim/relics.js)
   wing: {Bold: .75, Steady: .55, Careful: .38}      // the chance the party takes a side wing, before supplies, wounds and time
@@ -50,20 +50,22 @@ export const PUZZLES = {
       ember: {see: 'Runes cut in black glass glow faintly over a door.', try: ['They wake in firelight. Hold the torch close.', 'Ember script. Read it before it fades.', 'The glass is warm.'], win: 'The ember script flares and fades; the door cracks open.', lose: 'The glass flares and scorches {who}.'}
     }},
   plates: {name: 'Hidden pressure plates', what: 'A shut door with no lock; somewhere a plate in the floor works it.', best: ['ranger'], also: ['knight'], traits: ['vigilant', 'curious'],
-    fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 2, dig: 2, mine: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'rummage', look: 'slab',
+    fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 2, dig: 2, mine: 1, den: 1, cave: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'rummage', look: 'slab',
     ok: 'FOUND IT', no: 'WRONG STONE', words: ['FOUND THE PLATE', 'WRONG STONE: DARTS'],
     variants: {
       plate: {see: 'A blank stone door, no handle. Somewhere a plate works it.', try: ['One of these flags is a plate.', 'This one sits a hair low.', 'Dust is thinner here...'], win: '{who} presses a flagstone; something clicks, and the door rolls aside.', lose: 'Wrong stone: darts hiss from the wall at {who}.'},
       tiles: {see: 'A row of painted tiles runs to a shut door.', try: ['Step only on the right colours.', 'The worn ones. Follow the worn ones.', 'Red, red, blue... no.'], win: '{who} walks the worn tiles; the door opens at the last step.', lose: 'A wrong tile: a dart catches {who}.'},
+      snares: {kinds: ['den', 'cave', 'mine', 'dig', 'barrow'], see: 'Old snares and tripwires criss-cross the way on. One of them works a deadfall.', try: ['Find the wire that holds the deadfall.', 'Not that one. That one is a bell.', 'Easy... easy...'], win: '{who} cuts the right wire; the deadfall drops harmlessly and the way is clear.', lose: 'A wire twangs: a spiked log swings into {who}.'},
       weight: {see: 'A door hangs on a hidden counterweight.', try: ['There is a hollow under this floor.', 'Find where the weight hangs.', 'Listen. It knocks hollow here.'], win: '{who} finds the weight\'s stone and leans on it: the door lifts.', lose: 'The wrong stone drops a little, and darts spit at {who}.'}
     }},
   bars: {name: 'Barred or stuck gate', what: 'Rusted bars, a swollen door or a fall of rock: it wants strength.', best: ['knight'], also: ['cleric'], traits: ['strong', 'brave'],
     fits: {gate: 3, tower: 2, crypt: 2, mine: 3, barrow: 2, cave: 3, den: 3, dig: 2, abbey: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'pry', look: 'bars',
     ok: 'FORCED IT', no: 'WON\'T BUDGE', words: ['FORCED IT', 'WON\'T BUDGE'],
     variants: {
-      portcullis: {see: 'A rusted portcullis bars the way.', try: ['Lift with me. On three.', 'It is rusted in its grooves.', 'Shoulder under the bar...'], win: '{who} heaves the portcullis up and wedges it.', lose: 'The bars slip and crash down on {who}\'s hands.'},
+      portcullis: {kinds: ['gate', 'tower', 'crypt', 'mine', 'barrow', 'abbey', 'dig'], see: 'A rusted portcullis bars the way.', try: ['Lift with me. On three.', 'It is rusted in its grooves.', 'Shoulder under the bar...'], win: '{who} heaves the portcullis up and wedges it.', lose: 'The bars slip and crash down on {who}\'s hands.'},
       swollen: {see: 'A door swollen tight in its frame.', try: ['Swollen with the damp. It will give.', 'Shoulder, then boot.', 'Again!'], win: '{who} puts a shoulder to it; the door bursts open in a cloud of rot.', lose: '{who} bounces off it, bruised.'},
       rockfall: {see: 'A fall of rock fills the passage.', try: ['Shift the big one and the rest will come.', 'Careful, it is all leaning.', 'Pass them back.'], win: '{who} rolls the keystone aside and the fall slides clear.', lose: 'Stones shift and crush {who}\'s foot.'},
+      roots: {see: 'Roots as thick as a man\'s arm have grown across the passage.', try: ['Hack at the big one.', 'They are like iron.', 'Pull! Together!'], win: '{who} tears the great root free and the rest fall away.', lose: 'A root whips back and lashes {who}.'},
       beam: {see: 'A fallen beam pins the door shut.', try: ['Lever it with the haft.', 'It is only wood. Heavy wood.', 'Lift!'], win: '{who} levers the beam off and the door swings free.', lose: 'The beam rolls back onto {who}.'}
     }},
   seal: {name: 'Warded seal', what: 'A seal over restless dead; a cleric can quiet them, else they rise.', best: ['cleric'], also: ['mage'], traits: ['pious'],
@@ -92,12 +94,13 @@ export const PUZZLES = {
       saints: {see: 'Saints on plinths stand around a shut door.', try: ['Each saint to their own shrine.', 'The hands point the way.', 'Turn her to the light.'], win: 'The saints face their shrines; the door opens with a sigh.', lose: 'A plinth jams, and the saint\'s weight wrenches a shoulder.'}
     }},
   key: {name: 'Lost key', what: 'A locked grate; the key is somewhere on this floor.', best: ['ranger'], also: ['knight', 'cleric', 'mage'], traits: ['curious', 'vigilant'],
-    fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 1, mine: 2, dig: 2}, roles: ['way', 'shortcut', 'room'], how: 'key', verb: 'rummage', look: 'grate',
+    fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 1, mine: 2, dig: 2, cave: 1, den: 1}, roles: ['way', 'shortcut', 'room'], how: 'key', verb: 'rummage', look: 'grate',
     ok: 'UNLOCKED', no: 'LOCKED', words: ['UNLOCKED', 'LOCKED'],
     variants: {
       grate: {see: 'A grate with a heavy lock. The key is not here.', holder: 'f_dead', find: '{who} finds a key on the dead warden\'s belt.', win: 'The key turns. The grate swings open.'},
+      trapdoor: {kinds: ['cave', 'den', 'mine', 'dig'], see: 'A barred trapdoor, padlocked. Whoever locked it did not get far.', holder: 'f_dead', find: '{who} finds the padlock\'s key on a dead poacher.', win: 'The padlock drops; the trapdoor heaves open.'},
       ring: {see: 'A barred door with three locks. A key ring would fit.', holder: 'f_dead', find: '{who} finds a ring of keys under the bones.', win: 'Three locks, three keys, and the door is open.'},
-      chapel: {see: 'A chapel gate, locked. The sexton kept the key.', holder: 'f_dead', find: '{who} finds the sexton\'s key in a pouch.', win: 'The sexton\'s key turns, and the chapel gate opens.'}
+      chapel: {kinds: ['abbey', 'crypt', 'barrow', 'dig', 'tower'], see: 'A chapel gate, locked. The sexton kept the key.', holder: 'f_dead', find: '{who} finds the sexton\'s key in a pouch.', win: 'The sexton\'s key turns, and the chapel gate opens.'}
     }},
   flood: {name: 'Flooded passage', what: 'Deep water fills the way; a sluice nearby drains it.', best: ['knight'], also: ['ranger', 'mage'], traits: ['strong', 'curious'],
     fits: {mine: 3, crypt: 2, cave: 3, abbey: 1, barrow: 1, den: 2}, roles: ['way', 'shortcut'], how: 'study', verb: 'pry', look: 'water', device: 'pz_sluice', wet: true,
@@ -105,6 +108,7 @@ export const PUZZLES = {
     variants: {
       sluice: {see: 'Black water fills the passage to the roof. A sluice wheel stands by it.', try: ['The wheel is rusted. Put your back in it.', 'It moved! Again!', 'Turn it the other way.'], win: 'The wheel turns; the water roars away down a drain.', lose: 'The wheel slips; a wave soaks the packs.'},
       plug: {see: 'The way is flooded. A drain plug sits on a chain.', try: ['Pull the chain, steady.', 'It is caught on something.', 'Hand over hand.'], win: 'The plug comes free; the water drains away.', lose: 'The chain snaps back, and the packs go in the water.'},
+      sump: {kinds: ['cave', 'den', 'mine'], see: 'A sump of black water fills the low passage. A rotten sluice board holds it in.', try: ['Knock the board out and it drains.', 'Careful, it is under pressure.', 'Hit it again!'], win: 'The board bursts and the sump roars away down a crack.', lose: 'The board splinters but holds, and a gout of water drenches the packs.'},
       pump: {see: 'An old pump stands by a flooded passage.', try: ['Prime it first.', 'Keep a rhythm.', 'Faster!'], win: 'The pump coughs, then draws; the water falls away.', lose: 'The pump bursts and drenches the party\'s packs.'}
     }},
   bridge: {name: 'Collapsing bridge', what: 'A rotten bridge over a chasm: cross one at a time, carefully.', best: ['ranger'], also: ['mage', 'cleric'], traits: ['brave'],
@@ -113,6 +117,7 @@ export const PUZZLES = {
     variants: {
       planks: {see: 'A bridge of old planks spans a chasm. Several are missing.', test: '{who} tests the first planks.', win: 'Everyone is across.', lose: 'A plank snaps under {who}; a rope catches them.'},
       rope: {see: 'A rope bridge sags over a chasm, half its ropes frayed.', test: '{who} tries the ropes.', win: 'All across, and the ropes still hold.', lose: 'A rope parts under {who}; they hang on by their hands.'},
+      log: {see: 'A fallen tree trunk, slick with moss, spans a chasm.', test: '{who} tries the trunk with a boot.', win: 'All across the slick trunk.', lose: '{who}\'s feet go from under them on the moss; they cling on.'},
       stone: {see: 'A thin stone span crosses a chasm, cracked through.', test: '{who} stamps on the first stones.', win: 'All across.', lose: 'Stones break away under {who}; they scramble on.'}
     }},
   riddle: {name: 'Riddle door', what: 'A carved face asks a riddle; the right answer opens it.', best: ['mage', 'cleric'], also: ['ranger'], traits: ['bookish', 'curious'],
@@ -140,12 +145,12 @@ export const RIDDLES = [
   ['Feed me and I live; give me drink and I die. What am I?', 'Fire', 'A horse']
 ];
 /* the stash a puzzle's sealed room and a secret room hold (sim/run.js resolveSearch: 'stash' in OUTCOME) */
-export const STASH = [['supply', 4], ['gold', 3], ['item', 2], ['scroll', 1], ['lead', 1]];
+export const STASH = [['supply', 3], ['gold', 3], ['hoard', 1], ['item', 2], ['scroll', 1], ['lead', 1]];
 
 export const pzKey = p => p.kind + ':' + p.variant;
 const KINDS = Object.keys(PUZZLES);
 /* how many puzzles a floor sets, by grade (deeper grades longer and harder) */
-export const perFloor = (grade, floor, floors) => grade <= 1 ? 1 : grade <= 3 ? (floor === floors - 1 ? 1 : 2) : grade <= 5 ? 2 : (floor === floors - 1 ? 2 : 3);
+export const perFloor = (grade, floor, floors) => grade <= 1 ? 1 : grade <= 3 ? (floor === floors - 1 ? 1 : 2) : 2;
 export const pzDC = (grade, floor) => PZ.dc[0] + PZ.dc[1]*grade + PZ.dc[2]*floor;
 
 /* the floor's puzzles, in order of preference, each with the roles it could take: [{kind, variant, roles, riddle?}].
@@ -156,18 +161,22 @@ export function planPuzzles(o){
   const r = rng(hashSeed(o.seed >>> 0, 'puzzles', o.floor)), W = o.where || {kind: 'crypt', terrain: 'farm'}, wx = (o.weather && o.weather.k) || 'clear';
   const recent = (o.avoid || []).slice(-PZ.span), taken = o.taken || [], seenK = new Set([...recent.slice(-PZ.kindSpan), ...taken].map(k => k.split(':')[0]));
   const n = perFloor(o.grade || 1, o.floor, o.floors || 1), out = [];
+  const okVariants = k => Object.keys(PUZZLES[k].variants).filter(v => !PUZZLES[k].variants[v].kinds || PUZZLES[k].variants[v].kinds.includes(W.kind));
   const weightOf = (k, strict) => { const P = PUZZLES[k]; let w = P.fits[W.kind] || 0; if (!w) return 0;
     if (P.wet) w *= wx === 'flood' ? 4 : wx === 'drip' ? 2 : W.terrain === 'marsh' ? 2 : 1;
     if (k === 'bridge' && (o.grade || 1) < 2) return 0;      // no chasms in a cellar
     if (strict && seenK.has(k)) w *= .05;
+    const vs = okVariants(k); if (!vs.length) return 0; if (strict && vs.every(v => recent.includes(k + ':' + v) || taken.includes(k + ':' + v))) w *= .02;      // every variant met lately
     if (out.some(q => q.kind === k)) return 0;               // one of each kind on a floor
     return w; };
   for (let i = 0; i < n + 2; i++){      // two spare, in case a floor has no room for one
     let pool = KINDS.map(k => [k, weightOf(k, true)]).filter(([, w]) => w > 0);
     if (!pool.length) pool = KINDS.map(k => [k, weightOf(k, false) || .2]).filter(([k]) => !out.some(q => q.kind === k));
     if (!pool.length) break;
-    const kind = r.weighted(pool), P = PUZZLES[kind], vs = Object.keys(P.variants), fresh = vs.filter(v => !recent.includes(kind + ':' + v) && !taken.includes(kind + ':' + v));
-    const variant = r.pick(fresh.length ? fresh : vs), q = {kind, variant, roles: P.roles.slice()};
+    const kind = r.weighted(pool), P = PUZZLES[kind], vs = okVariants(kind).length ? okVariants(kind) : Object.keys(P.variants), fresh = vs.filter(v => !recent.includes(kind + ':' + v) && !taken.includes(kind + ':' + v));
+    // none fresh: the one met longest ago
+    const age = v => { const i = recent.lastIndexOf(kind + ':' + v); return taken.includes(kind + ':' + v) ? 1e9 : i; };
+    const variant = fresh.length ? r.pick(fresh) : vs.slice().sort((a, b) => age(a) - age(b))[0], q = {kind, variant, roles: P.roles.slice()};
     if (kind === 'riddle') q.riddle = r.int(0, RIDDLES.length - 1);
     out.push(q);
   }
@@ -266,7 +275,7 @@ function solved(run, p, h, A){
 function failed(run, p, h, A){
   const P = PUZZLES[p.kind], V = P.variants[p.variant], pct = PZ.hurt[p.kind] || 0;
   A.log(fill(V.lose, {who: h.name, wrong: p.riddle != null ? RIDDLES[p.riddle][2] : ''}), 'bad');
-  if (p.kind === 'seal'){ A.rise(p, 2 + (A.grade >= 5 ? 1 : 0)); A.open(p, 'broken'); A.stats.puzzles = (A.stats.puzzles || 0) + 1; return; }
+  if (p.kind === 'seal'){ A.rise(p, 2); A.open(p, 'broken'); A.stats.puzzles = (A.stats.puzzles || 0) + 1; return; }
   if (p.kind === 'levers' || p.kind === 'statues'){ for (const q of A.standing()) if (A.dist(q, h) < 3.5) A.hurtPct(q, q === h ? pct : pct*.5); }
   else if (pct) A.hurtPct(h, pct);
   if (p.kind === 'flood'){ const k = ['bread', 'torch', 'bandage'].find(s => A.supplies[s] > 0); if (k){ A.supplies[k]--; A.log(`The ${k === 'bread' ? 'bread' : k === 'torch' ? 'spare torch' : 'bandages'} in one pack ${k === 'torch' ? 'is' : k === 'bread' ? 'is' : 'are'} spoilt.`); } }
@@ -332,3 +341,19 @@ export function wingCall(run, w, o){
 export const WING_GO = ['{L} turns down the {dir} wing: "Might be something worth having down there."', '{L} leads them into the {dir} wing for a look.', '"We have time," says {L}, and they take the {dir} wing.'];
 export const WING_SKIP = {supplies: '{L} looks down the {dir} wing and shakes their head: not with the packs this light.', hurt: '{L} leaves the {dir} wing alone: too many of them are hurt for side passages.',
   time: '{L} lets the {dir} wing go: the Steward wants them out before long.', temper: '{L} passes the {dir} wing by. They stick to the way on.'};
+
+/* the tips (view/tips.js): each puzzle, a side wing, a secret room, a stash and a lead, with what it is, what it is for and
+   how it is done (the handbook's page "puzzles") */
+const CALLS = {knight: 'knights', ranger: 'rangers', mage: 'mages', cleric: 'clerics'};
+const andOr = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' or ' + L[L.length - 1] : L[0];
+export function puzzleTips(){
+  const out = {};
+  for (const [k, P] of Object.entries(PUZZLES)) out['pz_' + k] = {title: P.name, what: P.what, forWhat: 'It bars a way on a dungeon floor: the way down, a shortcut, a sealed side room, or the crossing of a chasm.',
+    how: `The heroes work it out on their own: ${andOr(P.best.map(c => CALLS[c]))} are best at it${P.traits.length ? ', and ' + andOr(P.traits.map(t => t === 'glory' ? 'glory hounds' : t)) + ' heroes have a knack' : ''}. Fail, and it costs; out of tries, they go round or force it.`, page: 'puzzles'};
+  Object.assign(out, {
+    side_wing: {title: 'A side wing', what: 'A branch of rooms off the way on, with a stash at its end.', forWhat: 'More to search and a stash, for the time and the fights it takes.', how: 'The party decides at its mouth: a Bold Charter goes in more often; low supplies, wounds and a floor running long turn it back. The chronicle says which.', page: 'puzzles'},
+    secret_room: {title: 'A secret room', what: 'A hidden chamber behind a door that looks like wall.', forWhat: 'A stash nobody has touched, and sometimes a lead to a relic.', how: 'A hero passing close may spot the door: rangers, vigilant heroes and a lit torch help. Solving a puzzle sometimes opens one too.', page: 'puzzles'},
+    pz_stash: {title: 'A stash', what: 'An iron-bound strongbox in a sealed side room, a secret room or at the end of a side wing.', forWhat: 'Supplies, a little gold, now and then a piece of gear or a lead.', how: 'Reach it: solve the puzzle sealing its room, find the secret door, or take the side wing. The heroes open it on their own.', page: 'puzzles'},
+    pz_lead: {title: 'A lead', what: 'An old map, a letter or a rubbing that points to something great.', forWhat: 'It makes a relic a little likelier from the contract it was found in; never certain.', how: 'Found now and then in a stash. Nothing to do: it counts when the contract is settled.', page: 'puzzles'}});
+  return out;
+}

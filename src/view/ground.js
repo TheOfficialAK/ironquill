@@ -112,7 +112,7 @@ const INFO = new WeakMap();
 function info(d){
   let I = INFO.get(d); if (I) return I;
   const W = d.W, H = d.H, N = W*H, tiles = d.tiles;
-  const flo = i => { const t = tiles[i]; return t === TILE.FLOOR || t === TILE.STAIRS || t === TILE.GATE; };
+  const flo = i => { const t = tiles[i]; return t === TILE.FLOOR || t === TILE.STAIRS || t === TILE.GATE || t === TILE.SEAL; };      // (a puzzle's barrier stands on floor, iq-m5-057)
   // how far each cell is from a wall (8-way, in cells, up to 4) and how many of its 8 neighbours are wall: damp, grime, moss
   const wd = new Float32Array(N), wn = new Uint8Array(N);
   for (let i = 0; i < N; i++) wd[i] = flo(i) || tiles[i] === TILE.WATER ? 4 : 0;
@@ -134,7 +134,7 @@ function info(d){
   INFO.set(d, I); return I;
 }
 /* the material of cell i (-1: no floor) */
-function matOf(I, i){ const t = I.tiles[i]; if (t === TILE.WATER) return M_WATER; if (t !== TILE.FLOOR && t !== TILE.STAIRS && t !== TILE.GATE) return -1;
+function matOf(I, i){ const t = I.tiles[i]; if (t === TILE.WATER) return M_WATER; if (t !== TILE.FLOOR && t !== TILE.STAIRS && t !== TILE.GATE && t !== TILE.SEAL) return -1;
   if (I.ford && I.ford[i]) return M_FORD; const m = I.fk ? I.fk[i] : M_STONE; return I.line && I.road && I.road[i] && m === M_SAND ? I.ground : m; }
 /* a per-cell field at a world point, blended between cell centres */
 function field(I, F, x, y){ x -= .5; y -= .5; const W = I.W, H = I.H; let x0 = Math.floor(x), y0 = Math.floor(y); const fx = x - x0, fy = y - y0;

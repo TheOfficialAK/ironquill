@@ -16,6 +16,9 @@ import { drawSkillFx, drawLasting, animLife, SKILL_ANIM, drawLtSig } from './ski
 import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
+import { drawBarrier, drawPit, drawDeepWater, drawBridge, drawDaisFaces, drawLever, drawSluice, drawStash, EL } from './puzzleart.js';
+/* the floor's puzzles by cell (iq-m5-057): which puzzle a barrier cell belongs to, kept on the floor */
+const pzAt = d => { if (!d.puzzles) return null; if (!d._pzAt){ d._pzAt = new Map(); for (const p of d.puzzles) for (const i of p.cells) d._pzAt.set(i, p); } return d._pzAt; };
 const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      // how high a thing's flame burns (src/world/catalogue.js)
 
 const TW = 16, TH = 8, WALL = 44, EMBER_H = 10;      // EMBER_H: hours a burned house's embers glow
@@ -147,10 +150,10 @@ export class WorldView {
       else if (e.type === 'zone_hit') this.fx.push({k: 'zonehit', x: e.x, y: e.y, t: 0, life: .35});
       else if (e.type === 'ltsig') this.fx.push({k: 'ltsig', key: e.key, id: e.id, el: e.el, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.key === 'mend' ? 1.1 : .7, seed: Math.random()*6});      // a lieutenant's own move (iq-m5-056)
       else if (e.type === 'blink' || e.type === 'summon'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: 'rise', x: e.x, y: e.y, t: 0, life: .8, parts}); }
-      else if (e.type === 'roll' && (e.kind === 'save' || e.ok)){
+      else if (e.type === 'roll' && (e.kind === 'save' || e.ok || e.word)){
         // the d20 shows above the hero: the roll, then what came of it
         // in plain words: a lucky break, a near thing, or bad luck (the die icon still says it was chance)
-        const txt = e.kind === 'spot' ? (e.r === 20 ? 'SHARP EYES!' : 'SPOTTED IT') : e.r === 20 ? 'LUCKY! SHRUGS IT OFF' : e.r === 1 ? 'UNLUCKY! TAKES IT ALL' : e.ok ? 'RESISTS: HALF HURT' : 'CAUGHT';
+        const txt = e.word ? e.word : e.kind === 'spot' ? (e.r === 20 ? 'SHARP EYES!' : 'SPOTTED IT') : e.r === 20 ? 'LUCKY! SHRUGS IT OFF' : e.r === 1 ? 'UNLUCKY! TAKES IT ALL' : e.ok ? 'RESISTS: HALF HURT' : 'CAUGHT';
         this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: txt, roll: true, ok: e.ok, nat: e.r === 20 || e.r === 1, dx: 0, dy: 20, follow: true, life: 1.4}); }
       else if (e.type === 'skill'){ this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, dx: 0, dy: 12, follow: true, life: 1.3});
         if (e.sid) this.fx.push({k: 'skillfx', sid: e.sid, id: e.id, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: animLife(e.sid), seed: 1 + Math.floor(Math.random()*999)}); }
@@ -277,7 +280,7 @@ export class WorldView {
     const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
     g.fillStyle = d.bg || '#07060a'; g.fillRect(0, 0, W, H);      // an outdoor scene stands on its own country, not in the dark
     const exp = run.explored, vis = run.visible, at = (c, r) => (c < 0 || r < 0 || c >= d.W || r >= d.H) ? 0 : d.tiles[r*d.W + c];
-    const isFloor = (c, r) => { const t = at(c, r); return t === TILE.FLOOR || t === TILE.WATER || t === TILE.STAIRS || t === TILE.GATE; };
+    const isFloor = (c, r) => { const t = at(c, r); return t === TILE.FLOOR || t === TILE.WATER || t === TILE.STAIRS || t === TILE.GATE || t === TILE.SEAL; };
     const seenFloor = (c, r) => isFloor(c, r) && exp[r*d.W + c];
     // cells on screen
     const cells = [];
@@ -369,6 +372,13 @@ export class WorldView {
         g.drawImage(ck.cv, u0 + ox, v0 + oy); }
     } else paintFloor(g, cells, S, (d.decals || []).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
     drawGroundWeather(g, run, cells, now, isFloor, S);      // standing water, puddles under drips, rime (view/weather.js)
+    // the sprawl's flat things (iq-m5-057): a chasm's pit and its rock faces, a bridge over it, a passage flooded to the roof
+    const PZA = pzAt(d);
+    if (d.chasm || PZA) for (const [c, r, x, y] of cells){ const i = r*d.W + c;
+      if (d.chasm && d.chasm[i]) drawPit(g, x, y, !d.chasm[i - d.W], !d.chasm[i - 1], now);
+      else if (d.bridge && d.bridge[i]){ const p = PZA && PZA.get(i), ax = (d.chasms || []).find(q => q.bridge.includes(i)), along = ax && ax.across ? [1, 0] : [0, 1];
+        drawBridge(g, x, y, along, p ? p.variant : 'planks', at(c, r) === TILE.SEAL, along[0] ? !d.bridge[i - d.W] : !d.bridge[i - 1], along[0] ? !d.bridge[i + d.W] : !d.bridge[i + 1], (c*7 + r*3) % 5); }
+      else if (at(c, r) === TILE.SEAL && PZA){ const p = PZA.get(i); if (p && p.look === 'water') drawDeepWater(g, x, y, now, (c*5 + r*3) % 7); } }
     const HELP = {spr, glow, blit, V: this, S};      // what a town's set piece draws with (view/townstage.js)
     if (run.stageGround) for (const f of run.stageGround) f(g, now, HELP);      // a town's happening on the ground: flood water, soot, spilt slates
     // cities: the buildings stand closed (view/buildart.js); each throws a soft shadow to the lower right, away from the light
@@ -409,7 +419,7 @@ export class WorldView {
     const D = [], add = (k, f, box) => D.push([k, f, box]), focusR = [];
     const boxOf = (n, x, y) => { const m = META[n]; return m ? [x - m[4], y - m[5], x - m[4] + m[2], y - m[5] + m[3]] : null; };
     for (const [c, r, x, y] of cells){
-      if (isFloor(c, r) || hid && hid[r*d.W + c]) continue;
+      if (isFloor(c, r) || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
       if (!near) continue;
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
@@ -435,11 +445,20 @@ export class WorldView {
       if (dc.face === 'L') add(c + r + 1.01, () => blit(g, dc.type, x - 14, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 10 : 0)));
       else add(c + r + 1.01, () => blit(g, dc.type, x + 2, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 18 : 0)));
     }
-    for (const p of d.props){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3) continue;      // r3: drawn as its 3D model (src/world/catalogue.js as3d)
+    // a puzzle's barrier standing shut on its cells; the raised dais and gallery with their steps (iq-m5-057)
+    if (PZA) for (const [i, p] of PZA){ if (d.tiles[i] !== TILE.SEAL || p.look === 'water' || p.look === 'bridge' || !exp[i]) continue; const c = i % d.W, r = (i / d.W) | 0, [x, y] = S(c, r);
+      const ax = p.role === 'room' ? null : Math.abs(p.away[0]) > Math.abs(p.away[1]) ? [1, 0] : [0, 1];
+      add(c + r + .9, () => drawBarrier(g, x, y, p.look, p.variant, ax, now, (c*7 + r*13) % 11), [x - 16, y - 34, x + 16, y + 16]); }
+    if (d.elev) for (const [c, r, x, y] of cells){ const i = r*d.W + c; if (!d.elev[i] || !isFloor(c, r)) continue;
+      add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
+    const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0;
+    for (const p of d.props){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3) continue;
+      if (p.type.startsWith('pz_')){ const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);
+        add(p.x + p.y, () => p.type === 'pz_lever' ? drawLever(g, x, y, p.pulled || 0, now) : p.type === 'pz_sluice' ? drawSluice(g, x, y, (p.pulled || 0)*7) : drawStash(g, x, y, p.type === 'pz_stash_open'), [x - 10, y - 24, x + 10, y + 2]); continue; }      // r3: drawn as its 3D model (src/world/catalogue.js as3d)
       // a pedestal shows its key only while the key is on it (the user's point 22, 31 Oct): a taken vault key leaves the
       // cushion bare, and a pedestal that never held one (the hall's, under a relic or a trophy) is drawn bare too
       if (p.type === 'pedestal' && !(p.key && !p.taken)){ const [x, y] = S(p.x, p.y); add(p.x + p.y, () => spr(g, 'pedestal_e', x, y + 6), boxOf('pedestal_e', x, y + 6)); continue; }
-      const [x, y] = S(p.x, p.y);
+      const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);      // (on a dais: lifted with it)
       if (p.type === 'gone') continue;
       if (run.burnAge != null && stallBurns(p)){ const sn = spriteOf(p.type); add(p.x + p.y, () => burntStall(g, sn, x, y), boxOf(sn, x, y)); continue; }      // a stall burned in a Cult raid
       if (p.type.startsWith('f_')){ const flat = !p.solid, sn = spriteOf(p.type); add(p.x + p.y - (flat ? .6 : 0), () => spr(g, sn, x, y, p.flip), flat ? null : boxOf(sn, x, y)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
@@ -503,7 +522,7 @@ export class WorldView {
     // units
     const unit = (e, foe) => {
       if (e.kind === 'cage') return;
-      const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'); const [x, y] = S(x0, y0);
+      const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'); const [x, y1] = S(x0, y0), y = y1 - (d.elev && d.elev[Math.floor(y0)*d.W + Math.floor(x0)] ? EL : 0);      // (stood on a dais or a gallery, iq-m5-057)
       const dead = foe && !e.alive; const fade = dead ? this.dead.get(e.id) || 0 : 0; if (dead && fade > 1.2) return;
       // who counts: the guild's heroes, rival heroes, the people in a scene, and foes in sight; not townsfolk, staff or animals
       // (in a town only the Company and the hero being followed: the user, 31 Oct, buildings went faint for rival guests walking behind them;

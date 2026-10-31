@@ -3,12 +3,13 @@
 import { newRun, step } from '../src/sim/run.js';
 import { resolveContract } from '../src/sim/away.js';
 import { SITES, GRADES } from '../src/sim/realm.js';
+import { placeWhere } from '../src/sim/puzzles.js';
 const n = +(process.argv[2] || 10), grades = (process.argv[3] || '1,2,3').split(',').map(Number), gaps = (process.argv[4] || '0').split(',').map(Number), K = +(process.argv[5] || 0);
 const names = [['Brann', 'knight', .74], ['Wren', 'ranger', .78], ['Odrin', 'mage', .6], ['Sefa', 'cleric', .7]];
 function learned(){ const k = {}; for (const [nm] of names) for (const m of ['bolt', 'adds', 'hands', 'sweep', 'charge', 'brand', 'bulwark', 'stomp', 'slam', 'prison', 'ward', 'rot']) k[nm + '.' + m] = 2; k.gravecaller = k.sentinel = k.warden = 4; return k; }
 for (const gr of grades) for (const gap of gaps){
   const site = SITES.filter(s => s.grade === gr)[1], G = GRADES[gr], lv = Math.max(1, site.level + gap);
-  const opts = {level: site.level, grade: gr, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, lts: Array.from({length: G.floors}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller'), name: site.name, site: site.id};
+  const opts = {level: site.level, grade: gr, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, lts: Array.from({length: G.floors}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller'), name: site.name, site: site.id, where: placeWhere(site)};
   const party = names.map(([name, cls, acumen]) => ({name, cls, lv, acumen}));
   const gs = {party, heroes: {}, bonds: {}, best: lv};
   const acc = {real: [0, 0, 0, 0, 0, 0, 0], sum: [0, 0, 0, 0, 0, 0, 0]};

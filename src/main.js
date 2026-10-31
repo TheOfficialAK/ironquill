@@ -320,7 +320,7 @@ function layout(){
 /* zoom: each scene keeps its own, as a multiple of the base world scale, between its limits. While fingers pinch it
    follows them smoothly; let go and it eases to the nearest step where a world pixel is a whole number of screen
    pixels, so the pixel art rests crisp. The realm map starts at 2x (its old close view) and can pull back to 1x. */
-const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1.6], run: [.8, 3, .8], hall: [.45, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6], camp: [.8, 3, 1.8]};      // the scenes rest at 0.8 of their old size by default
+const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1.6], run: [.6, 3, .64], hall: [.45, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6], camp: [.8, 3, 1.8]};      // the scenes rest at 0.8 of their old size by default; a dungeon pulls back further (0.64, iq-m5-057: the sprawl's halls, wings and chasms seen around the party)
 const zoomT = {}, zoomC = {}; for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
 const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
 // rest on a whole number of screen pixels per world pixel, or on the scene's default when that is nearer

@@ -36,6 +36,9 @@ for (const id of ['f_weeds', 'f_weeds2', 'f_flowers', 'f_fern']) C[id].g = 'natu
 for (const [id, s, a] of [['f_sarc', 'tomb', 'f_sarc_open'], ['f_coffin', 'coffin', 'f_coffin_open'], ['f_urn', 'urn', 'f_urn_broken'], ['f_urn_s', 'urn', 'f_urn_s_broken'], ['f_dead', 'dead', 'f_dead_looted'],
   ['f_gold', 'gold', 'gone'], ['f_bookcase_l', 'books'], ['f_bookcase_r', 'books'], ['f_desk', 'desk'], ['f_lectern', 'books'], ['f_altar', 'altar'], ['f_bunk', 'bunk'], ['f_barrels', 'barrel'],
   ['f_sacks', 'sacks'], ['f_rack', 'rack'], ['icrate', 'crate', 'f_crate_broken'], ['istand', 'stand']]) set(id, a ? {search: s, after: a} : {search: s});
+// the dungeon puzzles' pieces (iq-m5-057), drawn by hand in view/puzzleart.js: a wall lever, a sluice wheel, a strongbox
+def('pz', 'furniture', 'pz_lever pz_sluice pz_stash pz_stash_open', {b: 'soft'});
+set('pz_stash', {search: 'stash', after: 'pz_stash_open'});
 set('f_rubble', {g: 'decor'}); set('f_rubble_heap', {g: 'decor'});        // loose stones are walked over; a heap of fallen masonry in a crypt is not
 // the lights among them
 for (const id of ['f_candelabra', 'f_candles', 'candles', 'f_spa_candles']) set(id, {light: LIGHT.candle});

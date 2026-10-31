@@ -89,7 +89,7 @@ function sprawl(d, seed, floor, opts, attempt, k){
       d.wings.push({id: wid, rooms: c.rooms, mouth: c.e.cells.slice(), dir, stash: d.props.length > n0}); } }
 
   /* ---------------- a secret room behind a hidden door, found by sharp eyes (or by a puzzle's mechanism) */
-  if (r() < (SPRAWL.secretP[grade] || 0)){ const want = grade >= 6 ? 2 : 1;
+  if (r() < (SPRAWL.secretP[grade] || 0)){ const want = 1;
     for (let tries = 0; tries < 90 && d.secrets.length < want; tries++){
       const q = R[r.int(0, R.length - 1)]; if (q.type === 'vault' || q.type === 'secret' || q.type === 'boss' || q.wing != null) continue;
       const sw = r.int(3, 4), sh = r.int(3, 4), side = r.int(0, 3); let dx0, dy0, rx, ry;

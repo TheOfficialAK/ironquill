@@ -3,11 +3,13 @@
 // WX=site rolls each run's weather from the site's terrain (as contracts do); WX=fog|mist|drip|flood|ash|frost|draft forces one at full strength
 // MON=1 fills the floors from the monster builder's rosters (with champions as the director rolls them) instead of the M1 skeletons,
 // and puts the site's own master and lieutenants in (sim/monsters.js bossSpec, iq-m5-054) as real contracts do
+// NOPZ=1 plays the floors without the sprawl and puzzles (iq-m5-057), for comparison
 // SITE=k tests the k-th site of each grade (default 1); SITES=all averages every site of the grade (one run each per n/sites)
 import { newRun, step } from '../src/sim/run.js';
 import { directorRoster, championSpec, fixMonsters, siteBosses } from '../src/sim/monsters.js';
 import { SITES, GRADES } from '../src/sim/realm.js';
 import { visitWeather } from '../src/sim/trip.js';
+import { placeWhere } from '../src/sim/puzzles.js';
 const n = +(process.argv[2] || 12), grades = (process.argv[3] || '1,2,3,4,5,6,7,8').split(',').map(Number), gap = +(process.argv[4] || 0);
 for (const gr of grades){
   const pool = SITES.filter(s => s.grade === gr && !s.dyn), G = GRADES[gr], one = pool[+(process.env.SITE || 1)] || pool[0];
@@ -19,7 +21,7 @@ for (const gr of grades){
     let monsters = null, bosses = null; if (process.env.MON){ bosses = siteBosses(site, lts.slice(0, G.floors - 1)); }
     if (process.env.MON){ const g = {contracts: s}; fixMonsters(g); const ros = directorRoster(g, site, s*31 + gr); monsters = {list: ros.list, champ: championSpec(g, ros)}; }
     const weather = process.env.WX ? (process.env.WX === 'site' ? visitWeather(null, site, s*7919 + gr) : {k: process.env.WX, strength: 1}) : null;
-    const run = newRun({seed: s*7919 + gr, level: site.level, grade: gr, floors: G.floors, finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses});
+    const run = newRun({seed: s*7919 + gr, level: site.level, grade: gr, floors: G.floors, finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ});
     while (!run.result && run.t < 12000) step(run);
     if (!run.result) continue;
     if (run.result.won) won++; t += run.t; w += run.stats.xp; lv += run.stats.levels; dead += run.result.fallen.length; gold += run.result.gold; items += run.result.items.length;

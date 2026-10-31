@@ -63,7 +63,7 @@ export const RELICS = {
   dowsing:    ['The Dowsing Rod of Ashby', 'loot', .05, 'Monsters drop 5% more gold and loot.', 'It dips over buried things, and it is seldom wrong.', ['#a0b060', '200,230,120']]
 };
 /* the chance a contract turns up a relic, by what was put down: no guarantee, ever */
-const CHANCE = {boss: .012, champion: .05, named: .12};
+const CHANCE = {boss: .012, champion: .05, named: .12, lead: .03};      // (lead: a puzzle stash's or a secret room's note, iq-m5-057)
 
 export function fixRelics(g){
   const X = g.relics || (g.relics = {});
@@ -148,6 +148,7 @@ export function rollRelic(g, res, seed){
   if (!free.length) return null;
   const r = rng(hashSeed(seed, 'relic')), slain = (M.slain || []).filter(s => s.rank === 'champion'), named = M.champion && M.champion.slain && M.champion.named;
   let p = 0; if (R.won && (res.grade || 1) >= 2) p += CHANCE.boss * (res.grade || 1) / 4; if (slain.length) p += CHANCE.champion; if (named) p += CHANCE.named;
+  if (R.stats && R.stats.leads) p += CHANCE.lead*Math.min(2, R.stats.leads);      // a lead found in a sealed room or a secret one (iq-m5-057): likelier, never certain
   if (!(r() < p*relicLuck(g))) return null;
   return r.weighted(free.map(id => [id, FIRST.has(id) ? RELIC_SUPPLY.first : 1]));      // the great relics turn up first, more often than not
 }

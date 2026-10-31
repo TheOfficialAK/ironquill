@@ -535,7 +535,8 @@ function pzApi(run){ let A = PZA.get(run); if (A) return A;
     rise: (p, n) => { const d = d0(); for (let k = 0; k < n; k++){ const c = p.cells[k % p.cells.length], x = (c % d.W) + .5 + (k > 1 ? .3 : 0), y = ((c / d.W) | 0) + .5;
         const f = run.roster ? spawnMonster(run, 'front', x, y, -1, 1 + .28*run.dep) : spawnFoe(run, 'skel', x, y, -1, {aware: true}); f.aware = true; run.events.push({type: 'rise', x: f.x, y: f.y}); }
       moodEvent(run, 'rise'); ctx(run, 'rise', 4, 10); },
-    open: (p, how) => { cellsOpen(p, T.FLOOR); p.state = how === 'crossing' ? 'crossing' : 'open'; p.how = how; run.goal = null; for (const q of run.heroes) q.path = null; run.events.push({type: 'pzopen', id: p.id, how}); },
+    open: (p, how) => { cellsOpen(p, T.FLOOR); const d = d0(); for (const i of p.devs || []){ const q = d.props[i]; if (!q) continue; if (q.type === 'statue') q.flip = !q.flip; else q.pulled = 1; }      // (the levers down, the statues turned to face the door)
+      if (how !== 'crossing') for (const i of p.cells) run.events.push({type: 'dust', x: (i % d.W) + .5, y: ((i / d.W) | 0) + .5}); p.state = how === 'crossing' ? 'crossing' : 'open'; p.how = how; run.goal = null; for (const q of run.heroes) q.path = null; run.events.push({type: 'pzopen', id: p.id, how}); },
     blast: p => { const d = d0(); for (const i of p.cells){ run.events.push({type: 'burst', x: (i % d.W) + .5, y: ((i / d.W) | 0) + .5}); d.decals.push({c: i % d.W, r: (i / d.W) | 0, type: 'd_rubble'}); } },
     reachable: p => gridPath(run, p.at, p.far),
     collapse: p => { const d = d0(), keep = p.cells.map(i => d.tiles[i]); cellsOpen(p, T.VOID); if (!gridPath(run, p.far, p.at)){ p.cells.forEach((i, k) => d.tiles[i] = keep[k]); return false; }
