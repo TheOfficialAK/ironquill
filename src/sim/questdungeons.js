@@ -70,6 +70,9 @@ export const lookFor = (name, role, seed) => { const first = String(name).split(
   if (/priest|father|brother/i.test(role)) return 'tf_priest'; if (/sister|abbess|nun/i.test(role)) return 'tf_nun'; if (/scholar|archivist|scribe|reader/i.test(role)) return 'tf_scholar';
   if (/skald|elder|wise/i.test(role)) return 'tf_elder'; if (/miner|foreman/i.test(role)) return 'tf_miner'; if (/smith/i.test(role)) return 'tf_smith';
   return f ? ['tf_woman_a', 'tf_woman_b', 'tf_woman_c'][n] : ['tf_man_a', 'tf_man_b', 'tf_man_c'][n]; };
+/* him or her, by the name (and a title: Father, Mother, Brother, Sister) */
+export const heOf = name => proOf(name) === 'her' ? 'she' : 'he', HeOf = name => heOf(name) === 'she' ? 'She' : 'He';
+export const proOf = (name, role) => { const w = String(name).split(' '), t = w[0], f = /^(Mother|Sister|Old)$/.test(t) ? (t !== 'Old' || FEM.has(w[1])) : /^(Father|Brother|Master)$/.test(t) ? false : FEM.has(t); return f ? 'her' : 'him'; };
 /* the way in a sealed part is opened by, by the site's kind */
 const WAY = {barrow: 'a kerbstone the quest showed them how to lift', crypt: 'a stair behind a sealed niche', tower: 'a door bricked up in the undercroft', abbey: 'a stair under the old altar',
   mine: 'a shaft boarded over for a hundred years', gate: 'a postern nobody living has opened', den: 'a crawl behind the den', dig: 'a trench the diggers never finished', cave: 'a squeeze behind a curtain of stone'};
@@ -150,15 +153,15 @@ export function qdSettle(g, run){
   if (!ok){ q.tries++;
     if (q.kind === 'rescue') feed(g, `${q.npc.name} was not reached in ${sn}: the captors drag ${q.npc.name.split(' ')[0]} deeper. The quest goes on; the Company will have to go back in.`);
     else if (q.kind === 'escort'){ if (Qr.down){ q.npc.mendUntil = (g.clock || 0) + QD_TUNE.mend*DAY; feed(g, `${q.npc.name} was hurt in ${sn} before the work was done, and carried out by the Company. ${q.npc.name.split(' ')[0]} will be fit to go back in after two days' rest.`); }
-      else feed(g, `${q.npc.name} never reached the place in ${sn}. They will go back in with the Company.`); }
+      else feed(g, `${q.npc.name} never reached the place in ${sn}. ${HeOf(q.npc.name)} will go back in with the Company.`); }
     else if (q.kind === 'relic') feed(g, `The thieves in ${sn} keep ${q.relic.name} for now. The quest goes on.`);
     else feed(g, `${q.boss ? q.boss.name : 'The foe'} still holds ${sn}. The quest goes on.`);
     return q; }
   q.state = 'done'; q.closed = day;
   if (q.kind === 'lair'){ const BF = run.ropts.bosses && run.ropts.bosses.final; if (BF && BF.quest) recordBoss(g, BF, day); feed(g, `${q.boss ? q.boss.name : 'The foe'} is slain in ${sn}.`, {good: true}); }
   else if (q.kind === 'rescue' || q.kind === 'escort'){ q.npc.at = 'company'; q.npc.hurt = !!Qr.down || !!Qr.hurt;
-    feed(g, q.kind === 'rescue' ? (q.npc.hurt ? `${q.npc.name} is out of ${sn}, carried by the Company: alive, and hurt. They travel with the Company until it rests in a town.` : `${q.npc.name} is out of ${sn}, alive. They travel with the Company until it rests in a town, then home.`)
-      : `${q.npc.name} has done what they came for in ${sn}${q.npc.hurt ? ', and is carried out hurt' : ''}. They travel with the Company until it rests in a town, then home.`, {good: true}); }
+    feed(g, q.kind === 'rescue' ? (q.npc.hurt ? `${q.npc.name} is out of ${sn}, carried by the Company: alive, and hurt. ${HeOf(q.npc.name)} travels with the Company until it rests in a town.` : `${q.npc.name} is out of ${sn}, alive. ${HeOf(q.npc.name)} travels with the Company until it rests in a town, then home.`)
+      : `${q.npc.name} has done what ${heOf(q.npc.name)} came for in ${sn}${q.npc.hurt ? ', and is carried out hurt' : ''}. ${HeOf(q.npc.name)} travels with the Company until it rests in a town, then home.`, {good: true}); }
   else if (q.kind === 'relic') returnRelic(g, q, sn);
   if (!q.sealed && site) site.until = Math.min(site.until || day, day);      // the short-lived site goes once nobody is there (sim/changes.js worldDay)
   ADV(g, q);
@@ -199,7 +202,7 @@ export function qdHour(g){
   for (const w of Q.walk.slice()) if (now >= w.end){ Q.walk.splice(Q.walk.indexOf(w), 1); const q = qdById(g, w.q); if (q && q.npc){ if (live(q) && q.kind === 'escort'){ q.npc.at = 'home'; feed(g, `${q.npc.name} is back in ${placeName(q.npc.home)}, and waits there for the Company.`); } else home(g, q); } }
 }
 function home(g, q){ const n = q.npc; n.at = 'safe'; regardAt(g, n.home, QD_TUNE.regard[q.kind] || 4);
-  feed(g, q.kind === 'rescue' ? `${n.name} is home in ${placeName(n.home)}${n.hurt ? ', to mend among their own' : ''}. ${placeName(n.home)} will not forget who brought ${n.name.split(' ')[0]} back.` : `${n.name} is home in ${placeName(n.home)} with the tale of it, and the guild's name in it.`, {good: true}); }
+  feed(g, q.kind === 'rescue' ? `${n.name} is home in ${placeName(n.home)}${n.hurt ? ', to mend among friends' : ''}. ${placeName(n.home)} will not forget who brought ${n.name.split(' ')[0]} back.` : `${n.name} is home in ${placeName(n.home)} with the tale of it, and the guild's name in it.`, {good: true}); }
 /* home by the roads from where the Company leaves them (on the realm map as a traveller) */
 function walkHome(g, q, from){
   const n = q.npc, now = g.clock || 0, L = legOf(g, from, n.home, now); n.at = 'walk';
@@ -235,10 +238,10 @@ export function qdMarks(g){ const out = []; for (const q of (fixQD(g) || {list: 
 /* a dungeon's sheet: what the quest dungeon there is for (never how many rooms or steps), or null */
 export function qdSheet(g, siteId){
   const q = qdOpenAt(g, siteId); if (!q) return null; const K = QD_KINDS[q.kind], n = q.npc;
-  const what = q.kind === 'lair' ? `${q.boss ? q.boss.name : 'A foe out of the story'} waits at the bottom.` : q.kind === 'rescue' ? `${n.name}, ${n.role}, is held deep in${n.cell ? `, in ${CELLS[n.cell]}` : ''}. Free them and bring them out alive.`
-    : q.kind === 'escort' ? `${n.name}, ${n.role}, goes in with the party to ${DOES[n.does] || 'see it done'}. Keep them alive.` : `${q.thieves || 'Thieves'} hide ${q.relic.name} in their cache inside.`;
+  const what = q.kind === 'lair' ? `${q.boss ? q.boss.name : 'A foe out of the story'} waits at the bottom.` : q.kind === 'rescue' ? `${n.name}, ${n.role}, is held deep in${n.cell ? `, in ${CELLS[n.cell]}` : ''}. Free ${proOf(n.name)} and bring ${proOf(n.name)} out alive.`
+    : q.kind === 'escort' ? `${n.name}, ${n.role}, goes in with the party to ${DOES[n.does] || 'see it done'}. Keep ${proOf(n.name)} alive.` : `${q.thieves || 'Thieves'} hide ${q.relic.name} in their cache inside.`;
   const how = q.sealed ? `The quest opened ${q.way}: a part of ${(siteById(siteId) || {}).name} nobody has been into.` : 'Opened for the quest; it will be gone once the quest is done.';
-  const wait = q.kind === 'escort' && n.at !== 'company' ? ((n.mendUntil || 0) > (g.clock || 0) ? `${n.name} is mending, and will be fit to go back in soon.` : `${n.name} waits in ${placeName(n.home)}: the Company must fetch them first.`) : null;
+  const wait = q.kind === 'escort' && n.at !== 'company' ? ((n.mendUntil || 0) > (g.clock || 0) ? `${n.name} is mending, and will be fit to go back in soon.` : `${n.name} waits in ${placeName(n.home)}: the Company must fetch ${proOf(n.name)} first.`) : null;
   return {title: `QUEST DUNGEON · ${K.word}`, quest: q.title, what, how, wait, kind: q.kind, boss: q.kind === 'lair' && q.boss ? q.boss.name : null};
 }
 /* the journal's words for an open quest's dungeon, added to its step (never a count) */

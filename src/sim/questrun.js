@@ -12,6 +12,7 @@
    - A named foe's lair has its say when the party comes for it.
    Seeded: the quest's own stream (run.qr) for its dice, so a contract without a quest is exactly as it was. */
 import { rng, hashSeed } from './rng.js';
+import { proOf, HeOf } from './questdungeons.js';
 
 export const QR = {gather: 2.4, work: [4, 5.5], free: 2.8, read: [5, 6.5], search: [3, 4.2], tries: 3, force: [6, 8], back: 2.4, hurt: .055, bossHurt: .1, guard: 1.7, bandage: .25};
 /* how each cell is opened, by whom, and the words over their heads */
@@ -30,7 +31,7 @@ const PLEAD = ['Hurry!', 'They will come back!', 'Please...', 'Is it open?', 'I 
 const DOES = {read: {verb: 'browse', ok: 'READ IT', no: 'THE WORDS SLIP', try: ['The old tongue, cut deep.', 'Hold the light still.', 'This line, then this...'], win: '{who} reads the inscription aloud to the end. The words are kept.', lose: '{who} loses the line, and starts again.'},
   bless: {verb: 'browse', ok: 'BLESSED', no: 'NOT YET', try: ['Peace on you. Peace.', 'Stand back, please.', 'Be still, old one.'], win: '{who} speaks the blessing over the tomb. The air goes warm and still.', lose: 'The cold pushes back against {who}\'s blessing; they try again.'},
   sing: {verb: 'browse', ok: 'THE VERSE HOLDS', no: 'A WRONG NOTE', try: ['The last verse goes so...', 'Hush now.', 'The door listens.'], win: '{who} sings the last verse at the door, and the door listens.', lose: '{who} falters on a note, and begins the verse again.'}};
-const FEAR = ['Stay close to me!', 'Mind the scholar!', 'Behind me!', 'Not them, you brute!', 'Over here!'];
+const FEAR = ['Stay close to me!', 'Keep back!', 'Behind me!', 'Not them, you brute!', 'Over here!'];
 /* a foe as the chronicle names it mid-sentence: a proper name kept, else "the" and the kind, Cult kept capital */
 const foeWord = f => { const n = String(f.name || 'foe').replace(/^The /, ''); return /^[A-Z][a-z'-]+ [A-Z]/.test(n) ? n : 'the ' + n.charAt(0).toLowerCase() + n.slice(1).replace(/^cult/, 'Cult'); };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? String(v[k]) : m);
@@ -93,9 +94,9 @@ export function questGoal(run, L, A){
 /* the lair waits until the quest's aim is met; out of reach with nothing left to look at, it is missed (the quest goes on) */
 export function questHold(run, A, force){
   const o = run.qo; if (!o || o.state !== 'shut') return false; const L = A.leader();
-  if (run.quest.kind === 'escort' && (!run.qnpc || run.qnpc.downed)){ o.state = 'missed'; run.qd.missed = true; A.log(`${run.quest.npc.name} cannot do it now. They will have to come back.`, 'bad'); return false; }
+  if (run.quest.kind === 'escort' && (!run.qnpc || run.qnpc.downed)){ o.state = 'missed'; run.qd.missed = true; A.log(`${run.quest.npc.name} cannot do it now. ${HeOf(run.quest.npc.name)} will have to come back.`, 'bad'); return false; }
   if (force && L && !A.reach([L.x, L.y], o.front)){ o.state = 'missed'; run.qd.missed = true;
-    A.log(run.quest.kind === 'rescue' ? `There is no way through to ${run.quest.npc.name}. They mean to come back for them.` : run.quest.kind === 'relic' ? 'There is no way through to the thieves\' cache. Another time.' : 'There is no way through to the place. Another time.', 'bad'); return false; }
+    A.log(run.quest.kind === 'rescue' ? `There is no way through to ${run.quest.npc.name}. They mean to come back for ${proOf(run.quest.npc.name)}.` : run.quest.kind === 'relic' ? 'There is no way through to the thieves\' cache. Another time.' : 'There is no way through to the place. Another time.', 'bad'); return false; }
   return true;
 }
 export function questArrive(run, A){ const o = run.qo; if (!o || o.state !== 'shut') return; run.busy = {kind: 'quest', ph: 'gather', t: 0, tries: 0, done: [], cur: null}; run.events.push({type: 'quest', ph: 'begin', kind: o.kind}); }
@@ -179,7 +180,7 @@ export function questTick(run, heroes, fighting, A){
       if (h && Math.hypot(h.x - f.x, h.y - f.y) < 7){ run.qd.guarded[f.id] = 1; f.taunt = 2.5; f.target = h; if (Object.keys(run.qd.guarded).length === 1){ A.say(h, run.qr.pick(FEAR)); A.log(`${h.name} steps between ${foeWord(f)} and ${Q.npc.name}.`); } } } }
   if (hit > 0){ C.hp -= hit; if (run.tick % 8 === 0) C.anim.hit = .12;
     if (C.hp <= 0){ C.hp = 0; C.downed = true; run.qd.down = true; const k = heroes.filter(q => !q.downed).sort((a, c) => Math.hypot(a.x - C.x, a.y - C.y) - Math.hypot(c.x - C.x, c.y - C.y))[0];
-      if (k){ run.qd.carrier = k.id; A.log(`${Q.npc.name} goes down! ${k.name} gets them up over a shoulder.`, 'bad'); A.say(k, run.qr.pick(['I have them!', 'Got you. Hold on.', 'Cover me!'])); } else A.log(`${Q.npc.name} goes down!`, 'bad'); } }
+      if (k){ run.qd.carrier = k.id; A.log(`${Q.npc.name} goes down! ${k.name} gets ${proOf(Q.npc.name)} up over a shoulder.`, 'bad'); A.say(k, run.qr.pick(['I have them!', 'Got you. Hold on.', 'Cover me!'])); } else A.log(`${Q.npc.name} goes down!`, 'bad'); } }
 }
 /* the escort helps at a rune door, a riddle or a seal (sim/run.js, as a puzzle begins) */
 export function questChip(run, p, A){ const C = run.qnpc; if (!C || C.downed || C.st === 'caged' || p.qchip || !['runes', 'riddle', 'seal'].includes(p.kind)) return; p.qchip = true; p.bonus = (p.bonus || 0) + 4;
