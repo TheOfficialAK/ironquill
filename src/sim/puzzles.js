@@ -20,7 +20,7 @@ export const PZ = {
   dc: [11, .5, .5],    // how hard: base, + per grade, + per floor (a grade VIII floor's deepest about 17)
   ideal: 6, also: 3, trait: 2,      // the bonus for the calling that suits it, a second calling, a trait that helps
   gather: 2.6, study: [4.2, 6.2], device: [1.6, 2.4], after: 2.4, force: [7, 10],
-  hurt: {runes: .09, plates: .08, bars: .05, levers: .05, statues: .06, riddle: .06, bridge: .08, flood: 0},
+  hurt: {runes: .045, plates: .04, bars: .03, levers: .03, statues: .03, riddle: .03, bridge: .04, flood: 0},      // a fail's hurt, a share of health (kept light: tools/gradetest.mjs)
   secretFromSolve: .3,      // the chance solving one also opens a hidden door on the floor, if there is one
   leadP: .12,               // the chance a sealed room's stash holds a lead (a relic a little likelier, sim/relics.js)
   wing: {Bold: .85, Steady: .7, Careful: .5}      // the chance the party takes a side wing, before supplies, wounds and time
@@ -294,8 +294,8 @@ function forced(run, p, h, A){
   if (b.unlock){ const P = PUZZLES[p.kind]; A.log(P.variants[p.variant].win, 'gold'); A.open(p, 'solved'); A.earn(3); A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.stats.solved = (A.stats.solved || 0) + 1; return; }
   A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.stats.forced = (A.stats.forced || 0) + 1;
   if ((p.kind === 'bars' || p.kind === 'runes' || p.kind === 'riddle' || p.kind === 'plates') && A.supplies.bomb > 0){ A.supplies.bomb--; A.blast(p); A.log(`${h.name} packs a powder bomb against it. The blast tears a way through; the bomb is spent.`, 'warn'); }
-  else if (p.kind === 'flood'){ for (const q of A.standing()){ A.hurtPct(q, .04); } for (const k of ['bread', 'torch']) if (A.supplies[k] > 0) A.supplies[k]--; A.log('They wade through, chest deep and freezing. Bread and a torch go to the water.', 'warn'); }
-  else { A.hurtPct(h, .08); A.log(`${h.name} breaks through by main force, and pays for it in bruises.`, 'warn'); }
+  else if (p.kind === 'flood'){ for (const q of A.standing()){ A.hurtPct(q, .02); } for (const k of ['bread', 'torch']) if (A.supplies[k] > 0) A.supplies[k]--; A.log('They wade through, chest deep and freezing. Bread and a torch go to the water.', 'warn'); }
+  else { A.hurtPct(h, .04); A.log(`${h.name} breaks through by main force, and pays for it in bruises.`, 'warn'); }
   A.open(p, 'forced');
 }
 /* the bridge: one tests it, then each crosses in turn; a plank that gives catches someone on a rope (a bandage spent) */

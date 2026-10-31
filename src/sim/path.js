@@ -39,6 +39,14 @@ export function findPath(d, sx, sy, tx, ty, opts){
 export function los(d, x0, y0, x1, y1){
   const dx = x1 - x0, dy = y1 - y0, n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 2);
   for (let i = 1; i < n; i++){ const x = Math.floor(x0 + dx*i/n), y = Math.floor(y0 + dy*i/n), j = y*d.W + x, t = d.tiles[j];
-    if ((t === T.VOID && !(d.chasm && d.chasm[j])) || t === T.GATE || (t === T.SEAL && !(d.thin && d.thin[j]))) return false; }      // (sight crosses a chasm, deep water and a bridge, iq-m5-057)
+    if (t === T.VOID || t === T.GATE || t === T.SEAL) return false; }      // (a puzzle's barrier and a chasm block a fight's line too, iq-m5-057: no stand-off across them)
   return true;
+}
+/* does a straight line cross a puzzle's barrier or a chasm (iq-m5-057)? Foes close by on the other side are not a fight
+   the party can join */
+export function barred(d, x0, y0, x1, y1){
+  if (!d.puzzles || (!d.puzzles.length && !(d.chasms && d.chasms.length))) return false;
+  const dx = x1 - x0, dy = y1 - y0, n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 2);
+  for (let i = 1; i < n; i++){ const j = Math.floor(y0 + dy*i/n)*d.W + Math.floor(x0 + dx*i/n); if (d.tiles[j] === T.SEAL || (d.chasm && d.chasm[j])) return true; }
+  return false;
 }
