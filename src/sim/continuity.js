@@ -143,8 +143,9 @@ export function continuity(g, prev){
     for (const [id, r] of Object.entries((g.realm && g.realm.roads) || {})) for (const k of ['pave', 'bridge', 'inn']) if (r[k] && r[k].done != null && r[k].done < r[k].start) add('works', null, `${k} on ${id} finished before it began`); }
   // the player's pick (iq-m5-052): obeyed when the Company sets out, and never waited on for long without a reason
   if (prev && prev.next && T && T.start != null && T.start !== prev.tstart && T.start >= prev.clock - 1 && T.phase !== 'home'){ const to = T.site || T.dest;
+    // (a pick of the place the Company already stands in is met by being there: sim/trip.js clears it and the Steward chooses on)
     const gone = siteById(prev.next) && blocked(g, siteById(prev.next));      // (a picked dungeon that went or cannot be taken now: the Steward chooses, and says so)
-    if (to !== prev.next && !T.mend && !T.turned && !gone) add('pick', null, `you picked ${prev.next} for the Company's next stop, but it set out for ${to}${T.why ? ` (${T.why})` : ''}`); }
+    if (to !== prev.next && !T.mend && !T.turned && !gone && T.from !== prev.next) add('pick', null, `you picked ${prev.next} for the Company's next stop, but it set out for ${to}${T.why ? ` (${T.why})` : ''}`); }
   { const N = g.realm && g.realm.next; if (N && T && T.phase === 'home'){ const since = Math.max(N.set || 0, T.arrived || 0), w = pickWait(g);
       if ((g.clock || 0) - since > 30*HOUR && !(w && /^(waits|has no|is short|stays to defend)/.test(w)) && (g.clock || 0) >= readyFor(g, T)) add('pick', null, `the Company has sat on your pick (${N.place}) for ${(((g.clock || 0) - since)/HOUR).toFixed(0)} hours at ${T.place || 'the hall'} without a reason${T.why ? ` (it says: ${T.why})` : ''}`); } }
   // the quest dungeons' people (iq-m5-058): never anywhere without travelling there

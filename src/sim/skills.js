@@ -16,7 +16,7 @@ import { dayNo, siteById, GRADES } from './realm.js';
    +power more), stun (the target staggers for power s), dot (power × a blow over 4 s), dash (charge in and strike),
    leap (jump clear of a melee foe), heal (allies around: power × a heal), hot (lowest ally: power × a heal over 5 s),
    beacon (lowest ally: power × a heal), last (self below 30%: power × max health), passive (stat +power always),
-   revive (a fallen ally nearby rises at power × their health; once a contract, twice from rank 3) */
+   revive (a fallen ally nearby rises at power × their health, once a contract) */
 export const SKILLS = {
   knight: {
     k_cleave:  ['Cleave', 1, 'splash', 7, .7, 'Strikes the target and everything beside it for 70% of a blow.'],
@@ -61,7 +61,7 @@ export const SKILLS = {
     c_renew:   ['Renew', 9, 'hot', 9, .6, 'The most hurt ally heals for 60% of a heal over 5 seconds.'],
     c_grace:   ['Grace', 12, 'passive', 0, .08, 'Always: +8% healing.', {k: 'heal'}],
     c_sanct:   ['Sanctuary', 16, 'wardall', 24, .12, 'Wards every ally within 6 paces for 12% of their health.'],
-    c_rise:    ['Raise the Fallen', 18, 'revive', 75, .25, 'Lifts a fallen ally within 7 paces back to their feet at 25% of their health: once a contract, twice from rank 3.'],      // the user's point 9 (iq-m5-063): a revive in reach of the middle game; Resurrection and Miracle stay the stronger rare forms
+    c_rise:    ['Raise the Fallen', 18, 'revive', 90, .2, 'Lifts a fallen ally within 7 paces back to their feet at 20% of their health, once a contract.'],      // the user's point 9 (iq-m5-063): a revive in reach of the middle game; Resurrection and Miracle stay the stronger rare forms
     c_judge:   ['Judgement', 20, 'blast', 14, 1, 'Everything around the target takes 100% of a blow.', {r: 1.6}],
     c_beacon:  ['Beacon of Light', 25, 'beacon', 40, .6, 'The most hurt ally heals for 60% of their health.'],
     c_aegis:   ['Aegis of Saint Orra', 0, 'buff', 30, .15, 'The party takes 15% less damage for 6 seconds.', {k: 'dr', dur: 6}],

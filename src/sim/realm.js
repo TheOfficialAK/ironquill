@@ -57,15 +57,18 @@ export const levelFactor = (hl, sl) => Math.max(.5, Math.min(1.4, Math.pow(1.035
 /* the guardians on a sprawling contract are a little lighter for the wear of puzzles and side passages (iq-m5-057): read by
    sim/run.js SPRAWL_TUNE and the summary model (sim/away.js) */
 export const SPRAWL_BOSS = .88;
+/* bossF: the masters' strength by grade, an at-level party winning about four in five; raised by .05 to .06 from Grade III
+   in iq-m5-063, when Raise the Fallen and the ranged keeping their distance lifted at-level wins from 116 to 133 of 144
+   (every site, MON=1, 24 a grade); back to 121 with this */
 export const GRADES = [null,
   {n: 1, lv: [1, 10],   floors: 1, final: 'gravecaller', deathmark: false, best: 'rar', rank: 'F', map: 0, bossF: 1.2, gold: 1.5},
   {n: 2, lv: [10, 20],  floors: 2, final: 'sentinel',    deathmark: false, best: 'epi', rank: 'E', map: 0, bossF: .78, gold: 1.5},
-  {n: 3, lv: [20, 30],  floors: 3, final: 'boss',        deathmark: true,  best: 'epi', rank: 'D', map: 1, bossF: .55, gold: 1.65},
-  {n: 4, lv: [30, 40],  floors: 3, final: 'boss',        deathmark: true,  best: 'leg', rank: 'C', map: 1, bossF: .74, gold: 1.6},
-  {n: 5, lv: [40, 55],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'B', map: 2, bossF: .7, gold: 1.4},
-  {n: 6, lv: [55, 70],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'A', map: 2, bossF: .68, gold: 1.25},
-  {n: 7, lv: [70, 85],  floors: 5, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .68, gold: 1.35},
-  {n: 8, lv: [85, 100], floors: 5, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .6, gold: 1.2}];
+  {n: 3, lv: [20, 30],  floors: 3, final: 'boss',        deathmark: true,  best: 'epi', rank: 'D', map: 1, bossF: .6, gold: 1.65},
+  {n: 4, lv: [30, 40],  floors: 3, final: 'boss',        deathmark: true,  best: 'leg', rank: 'C', map: 1, bossF: .8, gold: 1.6},
+  {n: 5, lv: [40, 55],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'B', map: 2, bossF: .76, gold: 1.4},
+  {n: 6, lv: [55, 70],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'A', map: 2, bossF: .74, gold: 1.25},
+  {n: 7, lv: [70, 85],  floors: 5, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .74, gold: 1.35},
+  {n: 8, lv: [85, 100], floors: 5, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .66, gold: 1.2}];
 export const gradeOfLevel = L => { for (let g = 8; g >= 1; g--) if (L >= GRADES[g].lv[0]) return g; return 1; };
 const RAR = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
 /* the best rarity a dungeon of this grade can drop */
