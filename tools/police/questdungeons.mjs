@@ -93,7 +93,8 @@ export async function live(o){
         if (run.tick % 400 === 0) for (const l of run.log.slice(-8)) if (COUNTS.test(l.text)) out.push(F('error', 'quests', `The chronicle counts: "${l.text}"`, at)); }
       runs++; const Qr = run.result && run.result.quest;
       if (!run.result) out.push(F('error', 'quests', `A grade ${gr} ${kind} contract never finished (seed ${100 + s}): a dead end.`, at));
-      else { if (Qr && Qr.done) met++; if (Qr && Qr.missed) out.push(F('warn', 'quests', `A grade ${gr} ${kind} contract could not reach the quest's aim (seed ${100 + s}).`, at)); }
+      else { if (Qr && Qr.done) met++;      // (missed because the escort went down is a fair fail: carried out, the quest goes on)
+ if (Qr && Qr.missed && !Qr.down) out.push(F('warn', 'quests', `A grade ${gr} ${kind} contract could not reach the quest's aim (seed ${100 + s}).`, at)); }
       if (jumps) out.push(F('error', 'quests', `In a grade ${gr} ${kind} contract the ${kind === 'rescue' ? 'captive' : 'escort'} jumped ${jumps} times instead of walking.`, at)); } }
   out.push(F('info', 'quests', `Quest contracts played: ${runs}; the aim met in ${met}.`, at));
   return out;

@@ -1,6 +1,9 @@
-# Checkpoint: pending and planned work (31 Oct 2026; iq-m5-055 released; iq-m5-056 built on `work-r8`)
+# Checkpoint: pending and planned work (31 Oct 2026; iq-m5-057 released; iq-m5-058 built on `work-quest58`)
 
 The single list to resume from. `CLAUDE.md` holds the standing rules and the code map; this file holds what is in flight and what comes next, in order. Update it whenever something starts, finishes or changes.
+
+## iq-m5-058 built (31 Oct, branch `work-quest58`, from main at iq-m5-057; pushed, checks run, not on main)
+Quest dungeons (the Events and Quest Engine's step 4: a named foe's lair, a rescue, an escort, a stolen relic) and round 9's two changes (toll fights Bold 95 / Steady 50 / Careful 25%; side wings Bold 95 / Steady 85 / Careful 70%). New files: `src/sim/questdungeons.js`, `src/sim/questrun.js`, `src/view/questart.js` (in `SHELL`), `tools/questtest.mjs`, `tools/questshots58.cjs`, `tools/police/questdungeons.mjs`. Details, numbers and the open choices (Round 10) in `docs/m5-living.md` (section iq-m5-058). To release: merge onto main, rerun the release checks, republish the preview with the three new src files. Next on the order: the balance pass (with the summary-model refit and seed 5200), places as scenes, the lushness pass.
 
 ## iq-m5-057 built (31 Oct, branch `work-dungeons57`, from main at iq-m5-056; pushed, checks run, not on main)
 Dungeon puzzles and sprawling floors (the round 2 sign-off): `sim/puzzles.js`, `sim/sprawl.js`, `view/puzzleart.js`, the run's staging in `sim/run.js`, `tools/police/puzzles.mjs`, `tools/dungeonshots57.cjs`; details, numbers and the open choices in `docs/m5-living.md` (section iq-m5-057). To release: merge onto main after iq-m5-056, rerun the release checks, republish the preview (three new files: `src/sim/puzzles.js`, `src/sim/sprawl.js`, `src/view/puzzleart.js`). Next on the order: quest dungeons, the balance pass, places as scenes, the lushness pass.
