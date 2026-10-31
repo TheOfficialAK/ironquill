@@ -23,6 +23,15 @@ import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 /* the floor's puzzles by cell (iq-m5-057): which puzzle a barrier cell belongs to, kept on the floor */
 const pzAt = d => { if (!d.puzzles) return null; if (!d._pzAt){ d._pzAt = new Map(); for (const p of d.puzzles) for (const i of p.cells) d._pzAt.set(i, p); } return d._pzAt; };
 const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      // how high a thing's flame burns (src/world/catalogue.js)
+/* each candle sprite's wicks as drawn in the art (iq-m5-062, the user's point 12: the flames floated above the
+   candelabra): [column, row, width] of each wick's top from the sprite's top-left; the flames sit on them, turn with a
+   mirrored sprite, rise with a dais and are hidden by whatever stands in front. f_spa_candles has its flames painted in */
+const WICKS = {f_candelabra: [[3, 6, 2], [9, 6, 2], [16, 6, 2]], f_candles: [[6, 7, 1], [12, 7, 1], [19, 7, 1]], candles: [[2, 5, 2], [6, 2, 2], [10, 6, 2]], f_spa_candles: []};
+const wickTips = (sn, x, y, flip) => { const m = META[sn], L = WICKS[sn]; if (!m || !L) return []; const [, , w, , ax, ay] = m, X = flip ? Math.round(x - (w - 1 - ax)) : Math.round(x - ax), Y = Math.round(y - ay);
+  return L.map(([c, r, ww]) => [flip ? X + w - c - ww : X + c, Y + r, ww]); };
+/* a candle's flame standing on its wick (sx, sy: the wick's top) */
+function candleFlame(g, sx, sy, ww, now, seed){ const fl = Math.sin(now*11 + seed) > 0 ? 1 : 0;
+  g.fillStyle = '#ff9f45'; g.fillRect(sx, sy - 1, ww, 1); g.fillStyle = '#ffd36a'; g.fillRect(sx, sy - 2 - fl, ww, 1 + fl); g.fillStyle = '#fff6c8'; g.fillRect(sx + (ww > 1 && fl ? 1 : 0), sy - 3 - fl, 1, 1); }
 
 const TW = 16, TH = 8, WALL = 44, EMBER_H = 10;      // EMBER_H: hours a burned house's embers glow
 const RG = {anc: '255,207,90', leg: '243,154,72', epi: '199,104,236', rar: '90,160,240', unc: '111,195,90', com: '190,184,204'};
@@ -36,7 +45,8 @@ export function heroLayers(h){
 }
 
 /* a flame's breath: layered waves and a little noise around 1, different for every fire (ph); amp scales it */
-const flick = now => (ph, amp) => { amp = amp == null ? 1 : amp; return 1 + amp*(.07*Math.sin(now*8.3 + ph) + .05*Math.sin(now*13.1 + ph*1.7) + .035*Math.sin(now*21.7 + ph*2.9) + (Math.random() - .5)*.035); };
+const flick = now => (ph, amp) => { amp = amp == null ? 1 : amp; return 1 + amp*(.07*Math.sin(now*8.3 + ph) + .05*Math.sin(now*13.1 + ph*1.7) + .035*Math.sin(now*21.7 + ph*2.9) + (jit(now, ph) - .5)*.035); };
+const jit = (now, ph) => { const v = Math.sin(now*917.3 + ph*12.9898)*43758.5453; return v - Math.floor(v); };      // the flame's flutter from its own clock, so a paused game holds still (iq-m5-062)
 
 /* where a wall torch's cup is (its flame sits in it): the torch sprite is drawn with its top-left at the wall's
    dressing spot, and its cup is the top of the sprite */
@@ -469,7 +479,7 @@ export class WorldView {
       else add(c + r + .9, () => drawCache(g, x, y, o.state === 'open', now, o.front[0] < o.x), bb); } }
     if (d.elev) for (const [c, r, x, y] of cells){ const i = r*d.W + c; if (!d.elev[i] || !isFloor(c, r)) continue;
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
-    const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0;
+    const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [];
     for (const p of d.props){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3) continue;
       if (p.type.startsWith('pz_')){ const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);
         add(p.x + p.y, () => p.type === 'pz_lever' ? drawLever(g, x, y, p.pulled || 0, now) : p.type === 'pz_sluice' ? drawSluice(g, x, y, (p.pulled || 0)*7) : drawStash(g, x, y, p.type === 'pz_stash_open'), [x - 10, y - 24, x + 10, y + 2]); continue; }      // r3: drawn as its 3D model (src/world/catalogue.js as3d)
@@ -479,9 +489,12 @@ export class WorldView {
       const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);      // (on a dais: lifted with it)
       if (p.type === 'gone') continue;
       if (run.burnAge != null && stallBurns(p)){ const sn = spriteOf(p.type); add(p.x + p.y, () => burntStall(g, sn, x, y), boxOf(sn, x, y)); continue; }      // a stall burned in a Cult raid
-      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = spriteOf(p.type); add(p.x + p.y - (flat ? .6 : 0), () => spr(g, sn, x, y, p.flip), flat ? null : boxOf(sn, x, y)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
+      const wk = p.light === 'candle' && !p.off ? wickTips(spriteOf(p.type), x, p.type.startsWith('f_') ? y : y + 6, p.flip) : null;      // its candles' flames, on their wicks
+      if (wk && wk.length) flames.push({k: p.x + p.y - (p.type.startsWith('f_') && !p.solid ? .6 : 0), wk, seed: p.x*3});
+      const lit = wk && wk.length ? () => { for (const [sx, sy, ww] of wk) candleFlame(g, sx, sy, ww, now, sx + p.x*3); } : null;
+      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = spriteOf(p.type); add(p.x + p.y - (flat ? .6 : 0), () => { spr(g, sn, x, y, p.flip); if (lit) lit(); }, flat ? null : boxOf(sn, x, y)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
       const name = p.type === 'irack_l' ? 'rack' : p.type;
-      add(p.x + p.y, () => spr(g, name, x, y + 6), boxOf(name, x, y + 6));
+      add(p.x + p.y, () => { spr(g, name, x, y + 6); if (lit) lit(); }, boxOf(name, x, y + 6));
     }
     // the party's campfire
     const camp = run.busy && run.busy.kind === 'camp' ? run.busy : null;
@@ -722,8 +735,14 @@ export class WorldView {
     for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y), z = zOf(p.type);
       if (p.light === 'lamp'){ glow(g, x, y - z - 4, 7, '255,210,130', .6); continue; }
       if (p.light === 'hearth'){ glow(g, x, y - z, 12, '255,150,60', .45); continue; }
-      if (p.light === 'candle'){ const sp = z > 14 ? 6 : 3; for (const [ox, oy] of [[-sp, -z - 5], [0, -z - 5], [sp + 1, -z - 5]]){ const fl = Math.sin(now*11 + ox + p.x*3) > 0 ? 1 : 0; g.fillStyle = '#ffd36a'; g.fillRect(x + ox, y + oy - fl, 1, 2 + fl); g.fillStyle = '#fff6c8'; g.fillRect(x + ox, y + oy + 1, 1, 1); glow(g, x + ox, y + oy, 5, '255,190,90', .55); } }
+      if (p.light === 'candle') continue;      // (candles: below, each flame on its wick and only where nothing stands in front)
       else { const f = fire(p.x*3.1 + p.y*1.7), lift = p.type === 'campfire' ? 1 : 12; spr(g, 'bflame' + (Math.floor(now*(8 + (p.x % 3)) + p.x) % 3), x + (f > 1.06 ? 1 : 0), y - lift - (f > 1.03 ? 1 : 0)); glow(g, x, y - lift - 7, 14*f, '255,160,70', .5*f); this.ember(x, y - lift - 12, 1.2); } }      // a brazier's flame rises from its bowl, a campfire's from the coals on the ground      // the flame rises out of the coals in the bowl
+    // a candle's flame bright again over the dark, with its halo, where nothing drawn after it (a pillar, a wall, a hero)
+    // covers its wick; one hidden stays as the sorted pass drew it, dimmed by the dark like what hides it
+    const covers = (bx, x, y) => x >= bx[0] && x < bx[2] && y >= bx[1] && y < bx[3];
+    for (const F of flames) for (const [sx, sy, ww] of F.wk){ const tx = sx + ww/2, ty = sy - 2;
+      if (D.some(([k, , bx]) => k > F.k + .001 && bx && (bx.many ? bx.many.some(b => b[4] > F.k + .001 && covers(b, tx, ty)) : covers(bx, tx, ty)))) continue;
+      candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, 5, '255,190,90', .55); }
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame

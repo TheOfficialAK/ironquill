@@ -216,6 +216,8 @@ const STATES = [
     await p.evaluate(() => { const P = CanvasRenderingContext2D.prototype; if (!P.__auditFill){ const F = P.fillRect; P.__auditFill = true;      // the solid boxes chips and tags are drawn with (see the note at the top)
         P.fillRect = function(x, y, w, h){ const A = globalThis.__IQ_AUDIT; if (A && A.on && h >= 9 && h <= 40 && w >= 14 && this.globalAlpha > .5 && typeof this.fillStyle === 'string' && !/^rgba\([^)]*,\s*0?\.[0-5]\d*\)$/.test(this.fillStyle))
             (A.fills = A.fills || []).push({x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), cv: this.canvas, seq: A.seq = (A.seq || 0) + 1});
+          if (A && A.on && w >= 8 && h >= 8 && this.globalAlpha > .5 && !(w >= this.canvas.width*.9 && h >= this.canvas.height*.9))      // any solid backing under HUD text (the bare-text check)
+            (A.under = A.under || []).push({x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), cv: this.canvas, seq: A.seq = (A.seq || 0) + 1});
           return F.call(this, x, y, w, h); }; }
       window.dispatchEvent(new Event('resize')); try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {} }); await p.waitForTimeout(1300);
     // play one contract so the stash has items, then start the next
@@ -251,6 +253,11 @@ const STATES = [
           for (const b of A.fills || []) if (b.cv === t.cv && b.seq < t.seq && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h && t.y >= b.y - 2 && t.y + t.h <= b.y + b.h + 2 && (!f || b.seq > f.seq)) f = b;
           if (f && (t.x < f.x - 1 || t.x + t.w > f.x + f.w + 1)) spill.push(`"${t.str}" runs out of its ${f.w}x${f.h} box at ${f.x},${f.y}`); }
         for (const s of spill) edge.push(s);
+        // faint words written straight over the scene with nothing under them (iq-m5-062, the user: the hall's "8 at home
+        // · 4 out" sat bare on the grass): on a map screen, a line in the faint colour must sit on a plate, panel or box
+        if (!q.hud.modal || ['hallmap', 'realm', 'town', 'camp'].includes(q.hud.modal.k)) for (const t of T){ if (t.col !== '#6f6888' || !t.cv || t.alpha < .5) continue; const mx = t.x + t.w/2, my = t.y + 3;
+          const backed = A.boxes.some(bx => mx >= bx.x && mx < bx.x + bx.w && my >= bx.y && my < bx.y + bx.h) || (A.under || []).some(b => b.cv === t.cv && b.seq < t.seq && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h);
+          if (!backed) edge.push(`"${t.str}" is faint text on the bare scene, with no plate under it`); }
         // nothing is drawn under the iOS top fade (the header sits below the inset plus a margin)
         const top = q.safeTop || 0, fade = T.filter(t => t.y < top - 1).map(t => t.str);
         // a sample of the screen's tooltips (the user, 30 Oct): the first, a middle and the last thing with a tip, each

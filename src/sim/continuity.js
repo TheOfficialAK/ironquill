@@ -25,7 +25,7 @@
      a quest's own dungeon gone once its quest is done;
    - pick (iq-m5-052, the user's point 6): the player's next stop is obeyed: when the Company sets out with a pick
      waiting it goes there (or first to the healers, saying so), and it never sits on a pick for long without a reason
-     the player can read (sim/trip.js pickWait).
+     the player can read (sim/trip.js pickWait). A walk turned back for the pick (iq-m5-062, T.turned) is on its way to it.
    It changes nothing (it only reads), so it can run in the game (window.__iq.continuity()) and in tools/continuity.mjs,
    which plays guilds for weeks and must report no breaks before a release. */
 import { HALL, SITES, siteById, along, DAY, HOUR, dayNo, blocked } from './realm.js';
@@ -141,7 +141,7 @@ export function continuity(g, prev){
   // the player's pick (iq-m5-052): obeyed when the Company sets out, and never waited on for long without a reason
   if (prev && prev.next && T && T.start != null && T.start !== prev.tstart && T.start >= prev.clock - 1 && T.phase !== 'home'){ const to = T.site || T.dest;
     const gone = siteById(prev.next) && blocked(g, siteById(prev.next));      // (a picked dungeon that went or cannot be taken now: the Steward chooses, and says so)
-    if (to !== prev.next && !T.mend && !gone) add('pick', null, `you picked ${prev.next} for the Company's next stop, but it set out for ${to}${T.why ? ` (${T.why})` : ''}`); }
+    if (to !== prev.next && !T.mend && !T.turned && !gone) add('pick', null, `you picked ${prev.next} for the Company's next stop, but it set out for ${to}${T.why ? ` (${T.why})` : ''}`); }
   { const N = g.realm && g.realm.next; if (N && T && T.phase === 'home'){ const since = Math.max(N.set || 0, T.arrived || 0), w = pickWait(g);
       if ((g.clock || 0) - since > 30*HOUR && !(w && /^(waits|has no|is short|stays to defend)/.test(w)) && (g.clock || 0) >= readyFor(g, T)) add('pick', null, `the Company has sat on your pick (${N.place}) for ${(((g.clock || 0) - since)/HOUR).toFixed(0)} hours at ${T.place || 'the hall'} without a reason${T.why ? ` (it says: ${T.why})` : ''}`); } }
   // the quest dungeons' people (iq-m5-058): never anywhere without travelling there

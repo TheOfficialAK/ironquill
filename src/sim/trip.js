@@ -135,7 +135,16 @@ export function sceneHold(g, T){
   return g.clock < until && until - g.clock < 14*HOUR ? until : 0; }
 /* when the Company resting at a place is ready to set out: with the player's pick waiting, once it has rested (a town's
    stay is cut short: the user's point 6, 31 Oct, the pick obeyed promptly); else when its stay is over */
-export function readyFor(g, T){ if (!T) return 0; const r = T.readyAt || 0; return nextStop(g) && T.restUntil != null ? Math.min(r, T.restUntil) : r; }
+export function readyFor(g, T){ if (!T) return 0; const r = T.readyAt || 0, N = nextStop(g); if (!N || T.restUntil == null) return r;
+  // in a town the pick waits for the hour's business to be done and a quest step under way to be finished (iq-m5-062,
+  // the user's point 2: it settles what it is doing, then goes); never later than the stay would have ended anyway
+  let at = Math.min(r, T.restUntil); const town = T.place && T.place !== 'hall' && placeById(T.place);
+  if (town){ at = Math.max(at, Math.min(r, Math.ceil(((N.set || 0) + 1e-6)/HOUR)*HOUR)); const q = questHold(g, T); if (q) at = Math.max(at, Math.min(r, q)); }
+  return at; }
+/* the clock time a quest step one of the Company is working on in this place is done (sim/life.js 'quest'), else 0 */
+function questHold(g, T){ const A0 = (g.life && g.life.acts) || {}; let until = 0;
+  for (const n of T.party || []){ const a = A0[n]; if (a && a.id === 'quest' && a.place === T.place) until = Math.max(until, a.until*HOUR); }
+  return until > (g.clock || 0) ? until : 0; }
 /* the feed says once why the player's pick must wait (a member mending, the Company waiting for one to rejoin it) */
 function noteWait(g, why){ const N = nextStop(g); if (!N || !why || N.told === why) return; N.told = why; g.realm.feed.push({day: dayNo(g), text: `The Company will go to ${placeName(N.place)}, as you asked, but first it ${why}.`}); }
 /* ", then on to the pick", for a journey the Company must make first (to the healers) */
@@ -149,8 +158,46 @@ export function pickWait(g){
   if (T.phase === 'out' || T.phase === 'back') return (T.site || T.dest) === N.place ? null : `goes once it reaches ${placeName(T.phase === 'back' ? 'hall' : T.dest || T.site)} and has rested`;
   const S = g.life && g.life.scene, hold = sceneHold(g, T); if (hold && hold > now) return `waits for ${listNames(S.names)} to come back (the Company sets out together)`;
   const w = T.why || ''; if (/^(waits|has no|is short|stays to defend)/.test(w)) return w;
-  const left = (readyFor(g, T) - now)/HOUR; if (left > .99) return `rests about ${Math.round(left)} more hour${Math.round(left) === 1 ? '' : 's'} first`;
+  const left = (readyFor(g, T) - now)/HOUR; if (questHold(g, T) > now && left > 0) return 'finishes the quest step it is on first';
+  if (left > .99) return `rests about ${Math.round(left)} more hour${Math.round(left) === 1 ? '' : 's'} first`;
   return null;
+}
+/* the player's pick and when the Company goes, in a few words after "Next stop: X (your pick)" (iq-m5-062, the user's
+   point 2: said where the player looks, the realm card and the Heroes page, so a wait never looks like disobedience) */
+export function pickWhen(g){
+  const N = nextStop(g), T = g.realm && g.realm.trip; if (!N) return null; const now = g.clock || 0; if (!T) return 'as soon as it is ready';
+  if (T.phase === 'delve') return T.quest || (T.mods && T.mods.quest) ? 'once this quest is done and it is out of the dungeon' : 'once out of the dungeon';
+  if (T.phase === 'out' || T.phase === 'back'){ const to = T.phase === 'back' ? 'hall' : T.dest || T.site;
+    if (to === N.place) return 'on the way';
+    if (T.turned) return `on the way, turning back by ${placeName(to)}`;
+    return `after reaching ${placeName(to)}${T.kind === 'move' || T.phase === 'back' ? ' and resting' : ''}`; }
+  const S = g.life && g.life.scene, hold = sceneHold(g, T); if (hold && hold > now) return `once ${listNames(S.names)} ${S.names.length > 1 ? 'are' : 'is'} back`;
+  const w = T.why || ''; if (/^(waits|has no|is short|stays to defend)/.test(w)) return `but first it ${w}`;
+  const ready = readyFor(g, T), left = (ready - now)/HOUR;
+  if (questHold(g, T) > now && left > 0) return 'after this quest step';
+  if (left > .99) return `after resting about ${Math.round(left)} hour${Math.round(left) === 1 ? '' : 's'}`;
+  if (left > 0 && T.place && T.place !== 'hall' && placeById(T.place)) return `once this hour's business in ${placeName(T.place)} is done`;
+  return 'setting out now';
+}
+/* the player picks somewhere else while the Company walks to a place (iq-m5-062, the user's point 2): when turning back
+   the way it came and going from there is quicker than walking on, resting and going from there, it turns round where it
+   stands (on foot only; a coach, boat or ship goes on to its stop, a journey to the healers too); decided once a pick */
+function reroute(g, T){
+  const N = nextStop(g); if (!N || N.looked === T.start) return false; N.looked = T.start;
+  if (T.phase !== 'out' || T.kind !== 'move' || T.mend || T.turned || !T.from || !T.path || !T.path.length || T.dest === N.place || sceneNow(g)) return false;
+  const legs = T.legs || []; if (legs.some(L => L.mode !== 'foot' && L.mode !== 'camp')) return false;
+  const f = movedFrac(T, g.clock), l = legAt(legs, f).l; if (l <= .02 || l >= .98) return false;
+  const walk = legs.length ? legs.filter(L => L.mode !== 'camp').reduce((a, L) => a + (L.h || 0), 0) : (T.end - T.start)/HOUR, backH = Math.max(.3, walk*l);
+  const via = h => N.place === h ? 0 : legHours(g, pathBetween(h, N.place, g)), on = (T.end - g.clock)/HOUR + REST[g.charter.care || 'Balanced'] + via(T.dest), back = backH + via(T.from);
+  if (!(back < on)) return false;
+  // the road walked so far, from where it stands back to where it set out
+  const P = T.path, seg = []; let tot = 0; for (let i = 1; i < P.length; i++){ const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); seg.push(d); tot += d; }
+  let acc = 0, here = P[0], i = 0; for (; i < seg.length; i++){ if (acc + seg[i] >= l*tot){ const k = seg[i] ? (l*tot - acc)/seg[i] : 0; here = [P[i][0] + (P[i + 1][0] - P[i][0])*k, P[i][1] + (P[i + 1][1] - P[i][1])*k]; break; } acc += seg[i]; }
+  const pts = [here]; for (let j = i; j >= 0; j--) pts.push(P[j].slice());
+  const raw = Object.assign(pts, {hours: backH, legs: [{mode: 'foot', t0: 0, t1: 1, l0: 0, l1: 1}]}), path = withNights(raw, hourOfDay(g)), hours = legHours(g, path);
+  g.realm.trip = {phase: 'out', kind: 'move', from: T.dest, dest: T.from, party: T.party, carry: T.carry || [], stand: T.stand || {}, start: g.clock, end: g.clock + hours*HOUR, events: [], mods: T.mods || {}, path, legs: path.legs || null, why: N.place === T.from ? `turns back for ${placeName(N.place)}, as you asked` : `turns back to go to ${placeName(N.place)}, as you asked`, turned: true};
+  g.realm.feed.push({day: dayNo(g), text: N.place === T.from ? `The Company turns back for ${placeName(N.place)}, as you asked.` : `The Company turns back towards ${placeName(T.from)} to go on to ${placeName(N.place)}, as you asked.`});
+  return true;
 }
 /* advance the journey to the hall clock; returns 'delve' when a party reaches its dungeon (the caller starts the run) */
 export function tripStep(g){
@@ -219,6 +266,7 @@ export function tripStep(g){
     return 'out';
   }
   if (T.phase === 'out' || T.phase === 'back'){
+    if (reroute(g, T)) return null;
     const f = (g.clock - T.start) / Math.max(1, T.end - T.start);
     for (const e of T.events) if (!e.done && f >= e.at){ e.done = true; roadEvent(g, T, e); }
     if (g.clock < T.end) return null;
@@ -228,7 +276,8 @@ export function tripStep(g){
     const base = isCamp(place) ? campArrive(g, T) : chapterOpen(g, place) ? chapterArrive(g, T) : null;      // a forward camp, or the guild's chapter house in a city (sim/chapter.js): rest and mending as at the hall
     // a journey to the healers stays only for the rest and the mending (the user, 31 Oct: the Company went to Greywater's
     // temple and then lived there for hours on end); else in a city, town or village it stays a while and lives there (sim/life.js)
-    const stay = T.mend ? 0 : base && base.stay != null ? base.stay : stayHours(place), rest = REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest'));
+    const turned = T.turned && nextStop(g) && nextStop(g).place !== place;      // turned back for the player's pick: straight on from here
+    const stay = T.mend || turned ? 0 : base && base.stay != null ? base.stay : stayHours(place), rest = turned ? 0 : REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest'));
     Object.assign(T, {phase: 'home', place, arrived: g.clock, restUntil: g.clock + rest*HOUR, readyAt: g.clock + (rest + stay)*HOUR, why: base ? base.why : T.mend ? `rests at ${placeName(place)} while the wounded are tended` : stay ? `stays in ${placeName(place)}` : `rests at ${placeName(place)}`});
     if (base && base.tended.length) R.feed.push({day: dayNo(g), text: `At ${isCamp(place) ? 'the forward camp' : 'the chapter house'} the wounds of ${listNames(base.tended)} are cleaned and dressed.`, good: true});
     if (place === 'hall'){ fixCompany(g).since = 0; T.carry = []; unpackHall(g); }      // home: the pack is unpacked into the stash (sim/pack.js)

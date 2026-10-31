@@ -1,6 +1,6 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-061`, 2026-10-31 16:28 UTC, 1252 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-062`, 2026-10-31 19:39 UTC, 1418 s. Layers: static, data, sim, world, live, advise, tools.
 
 **0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 90 notes · 9 proposals (what to build or change next).
 
@@ -22,8 +22,6 @@ Build `iq-m5-061`, 2026-10-31 16:28 UTC, 1252 s. Layers: static, data, sim, worl
   _where:_ src/sim/placescenes.js
 - **dialogue** · A ranger's line is 92 letters long for a bubble: "So. Is that the War Axe of the Pale Watch? Halvard, I take b..." (seen 2 times)  
   _where:_ contract at Ashfen Barrows (grade 3), party: two knights
-- **dialogue** · A cleric's line is 84 letters long for a bubble: "Look what Brann found. The Ring of the Sixth Dawn. Oh, well ..."  
-  _where:_ contract at Ashfen Barrows (grade 3), party: founders
 - **handbook** · The handbook maps "new districts", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **household** · 4 guilds, 30 days: 46 helpers taken on, 19 pieces bought in person away from the hall, the pack held at most 26 pieces, 0 lost or left behind.  
@@ -76,7 +74,7 @@ Build `iq-m5-061`, 2026-10-31 16:28 UTC, 1252 s. Layers: static, data, sim, worl
   _where:_ src/sim/puzzles.js
 - **puzzles** · Floors built: 162; with puzzles 162; secret rooms 122; chasms 73; side wings 111.  
   _where:_ src/sim/sprawl.js
-- **puzzles** · Contracts played: 24; puzzles solved 77, forced 4, left for the long way round 0 (last floors).  
+- **puzzles** · Contracts played: 24; puzzles solved 85, forced 5, left for the long way round 0 (last floors).  
   _where:_ src/sim/run.js
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
   _where:_ src/sim/arcs.js
@@ -90,6 +88,8 @@ Build `iq-m5-061`, 2026-10-31 16:28 UTC, 1252 s. Layers: static, data, sim, worl
   _where:_ tools/relicsupply.mjs
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
+- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 13 s; regrouped by the last resort: 0.  
+  _where:_ src/sim/run.js
 - **tooltips** · 944 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **treasury** · the player's hand, seed 6100, 45 days: spent works 17,522, rebuild 4,055, chapter 51,032, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 77,987, monument 96,375, wings 82,979, estates 62,428, livery 21,555, trainer 6,736, squire 1,060, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  

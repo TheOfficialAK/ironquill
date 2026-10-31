@@ -1655,7 +1655,7 @@ function actStep(run, h){
     const there = moveToward(run, h, a.at.x, a.at.y, CLASSES[h.cls].speed*WALK*1.1, {near: .3});
     if (there || Math.hypot(a.at.x - h.x, a.at.y - h.y) < .45){ a.phase = 'do'; a.t = 0; h.path = null;
       if (a.how === 'smash'){ h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); } }
-    else if (a.go > 6){ p.claim = 0; h.act = null; }     // could not get there: give up quietly
+    else if (a.go > 6){ p.claim = 0; (p.gaveUp || (p.gaveUp = {}))[h.id] = run.t; h.act = null; h.path = null; }     // could not get there: give up quietly, and not try it again for a while (iq-m5-062: the archer tried the same crate over and over while the party walked on)
     return;
   }
   a.t += DT;
@@ -1703,7 +1703,7 @@ function curiosity(run, heroes, L){
     if (lead && run.r() > .25) continue;          // the leader mostly keeps walking
     const like = CURIOUS[h.cls]; let best = null; const E = run.charter.edicts, keen = (hasTrait(h, 'curious') ? 1.3 : 1) * (E.includes('search') ? 1.5 : E.includes('nosearch') ? .35 : 1) * (run.focus.search || run.focus.caches ? 1.3 : 1);
     for (const p of run.d.props){
-      if (!p.search || p.searched || p.claim || !run.explored[Math.floor(p.y)*run.d.W + Math.floor(p.x)]) continue;
+      if (!p.search || p.searched || p.claim || (p.gaveUp && run.t - (p.gaveUp[h.id] ?? -99) < 30) || !run.explored[Math.floor(p.y)*run.d.W + Math.floor(p.x)]) continue;
       const dd = Math.hypot(p.x - h.x, p.y - h.y); if (dd > (lead ? 2.2 : 3.8)) continue;
       const w = (p.search === 'cache' || p.search === 'stash' ? 1.3 : p.pzKey != null ? 1.5 : like[p.search] || .15) * (hasTrait(h, 'greedy') && (p.search === 'gold' || p.search === 'dead' || p.search === 'cache') ? 1.4 : 1) * keen * (1.4 - dd/4); if (!best || w > best.w) best = {p, w};
     }
@@ -1838,7 +1838,10 @@ export function step(run){
   const L = leader(run);
   const atStairs = d.stairs && !fighting && !run.busy && run.descending && L && Math.hypot(L.x - d.stairs[0] - .5, L.y - d.stairs[1]) < 1.6;
   run.stairWait = atStairs ? (run.stairWait || 0) + DT : 0;
-  if (atStairs && (run.stairWait > 4 || heroes.every(h => Math.hypot(h.x - d.stairs[0] - .5, h.y - d.stairs[1]) < 3 && !h.act))){
+  // (iq-m5-062) the party goes down together: after 4 s only when nobody is still far off, and only after 20 s without them
+  // (they come down after the others, the next floor starts them all at its foot)
+  const nearSt = h => Math.hypot(h.x - d.stairs[0] - .5, h.y - d.stairs[1]) < 3;
+  if (atStairs && ((run.stairWait > 4 && heroes.every(h => nearSt(h) || h.act || Math.hypot(h.x - d.stairs[0] - .5, h.y - d.stairs[1]) < 6)) || run.stairWait > 20 || heroes.every(h => nearSt(h) && !h.act))){
     run.stairWait = 0; run.fade = 1.2; logLine(run, 'The party descends.'); run.events.push({type: 'descend'});
   }
   if (run.tick % 4 === 0) reveal(run);
@@ -1855,11 +1858,15 @@ function walkStep(run, heroes){
   if (run.goal && run.goal.why === 'loot' && (run.goal.drop.taken)) run.goal = null;
   if (!run.goal || (run.goal.why === 'explore' && run.tick % 20 === 0 && run.drops.some(dr => run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)]))) run.goal = pickGoal(run);
   // the leader slows for anyone lagging or busy, and waits for anyone far behind
+  // (iq-m5-062, the user's point 17: the archer left behind): how far each is by the way they must walk, measured once a
+  // second (a wall between them is no short way round); one with no way to the leader at all is waited for longer while
+  // the stuck check below brings them on
   const mates = heroes.filter(h => h !== L);
-  let lag = 0; for (const h of mates){ const dd = dist(h, L); lag = Math.max(lag, h.act ? Math.min(dd, 5.5) + 1.5 : dd); }
+  if (run.tick % 20 === 0) for (const h of mates){ const p = h.act ? null : findPath(d, h.x, h.y, L.x, L.y, {gateOpen: run.gateOpen}); h.fol.pd = h.act ? null : p ? p.length : Infinity; }
+  let lag = 0, lost = false; for (const h of mates){ const dd = dist(h, L), pd = h.fol.pd; if (pd === Infinity) lost = true; lag = Math.max(lag, h.act ? Math.min(dd, 5.5) + 1.5 : pd != null && pd > 8 ? Math.max(dd, Math.min(pd, 99)) : dd); }      // (the way round counts only once it is long: an ordinary file behind walks as before)
   let pace = lag > 8 ? 0 : lag > 5.5 ? .35 : lag > 4 ? .7 : 1;
   run.waitT = pace === 0 ? (run.waitT || 0) + DT : 0;
-  if (run.waitT > 10) pace = .35;                                   // nobody waits forever
+  if (run.waitT > (lost ? 30 : 10)) pace = .35;                     // nobody waits forever
   if (L.act) actStep(run, L);
   else if (run.goal && pace > 0){
     const x0 = L.x, y0 = L.y;
@@ -1887,11 +1894,27 @@ function walkStep(run, heroes){
     const tp = trailAt(run, L, back), wob = Math.sin(run.t*f.rate + f.phase)*.45 + f.side*.25;
     let tx = tp.x - tp.dy*wob, ty = tp.y + tp.dx*wob;
     if (!passable(d, Math.floor(tx), Math.floor(ty), run.gateOpen) || solidAt(run, tx, ty)){ tx = tp.x; ty = tp.y; }
+    if (f.ghost != null && trailWalk(run, h, f, L)) continue;      // the last resort: walked on along the leader's own steps
     const dd = Math.hypot(tx - h.x, ty - h.y);
+    // stuck (iq-m5-062): no headway for two seconds while far from where they should be, or no way to the leader: plan
+    // again (a barrier shut or opened, a bridge taken one at a time); stuck three times running, the last resort
+    if (run.tick % 40 === 0){ const far = dd > 1.2 || f.pd === Infinity, moved = f.chk ? Math.hypot(h.x - f.chk[0], h.y - f.chk[1]) : 9;
+      f.stuck = far && (moved < .25 || f.pd === Infinity) ? (f.stuck || 0) + 1 : 0; f.chk = [h.x, h.y];
+      if (f.stuck){ h.path = null; h.pathT = 0; }
+      if (f.stuck >= 3 && run.trail.length > 1){ let bi = 0, bd = Infinity; run.trail.forEach((q, i) => { const e = Math.hypot(q.x - h.x, q.y - h.y); if (e < bd){ bd = e; bi = i; } }); f.ghost = bi; f.stuck = 0; run.stats.regroup = (run.stats.regroup || 0) + 1; continue; } }
     if (dd > .35){ const sp = CLASSES[h.cls].speed*WALK*f.spd*(dd > 3 ? 1.45 : dd > 1.4 ? 1.12 : .85); moveToward(run, h, tx, ty, sp, {near: .25}); }
     else if (run.r() < .004){ f.look = 1 + run.r()*1.6; h.facing = run.r() < .5 ? 1 : -1; }   // pause to look around
     if (run.r() < .0015) f.gap = run.r()*.4;
   }
+}
+/* a follower who could not find their own way on walks the leader's own steps from the nearest of them (each step was
+   walked, so it is open ground), until near the others again; false once they are (they then follow as before) */
+function trailWalk(run, h, f, L){
+  const T = run.trail; if (f.ghost >= T.length - 1 || dist(h, L) < 2.5){ f.ghost = null; h.path = null; return false; }
+  const q = T[f.ghost + 1], dx = q.x - h.x, dy = q.y - h.y, l = Math.hypot(dx, dy), st = CLASSES[h.cls].speed*WALK*1.2*DT;
+  if (l <= st){ h.x = q.x; h.y = q.y; f.ghost++; } else { h.x += dx/l*st; h.y += dy/l*st; }
+  if (Math.abs(dx - dy) > .08) h.facing = (dx - dy) > 0 ? 1 : -1; h.anim.walk += Math.min(l, st);
+  return true;
 }
 function onArrive(run, g){
   const d = run.d, L = leader(run);
