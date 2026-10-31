@@ -170,6 +170,33 @@ export async function sim(opts){
       if (!AU.fixAuction(g).results.length) add('error', 'No auction was held in the weeks played.', where);
       for (const e of await t2done(g)) add('error', e, where); }
     else if (!Object.values(T.spent).some(v => v > 0)) add('warn', `The Steward spent nothing on the Treasury by the ${purse} Purse in ${days} days with gold to spare.`, where); }
+  for (const e of await rebuildRules()) add('error', e, 'src/sim/works.js rebuildCallHour, rebuildSnub');
+  return out; }
+
+/* a rebuilding's renown and the town's call (the user, 30 Oct): no renown without the Company's help; a penalty only when
+   the town called while the Company was near and nobody came; once at most; never below the rank's threshold */
+async function rebuildRules(){
+  const WK = await imp('src/sim/works.js'), RE = await imp('src/sim/realm.js'), CO = await imp('src/sim/company.js'), out = [], pl = 'millbrook';
+  const setUp = async () => { const {g} = await lateGuild(7700, 'Arm'); g.charter.stewardBuilds = false; WK.afterRaid(g, pl);
+    const why = WK.fundWork(g, pl, 'rebuild', 'you'); if (why){ out.push(`The rebuilding of ${pl} was refused: ${why}`); return null; }
+    const H = Math.floor(g.clock / RE.HOUR), w = WK.worksIn(g, pl).find(q => q.kind === 'rebuild'); w.begin = H; w.until = H + 6*24; return {g, w, H}; };
+  const at = (g, place) => { g.realm.trip = {phase: 'home', place, readyAt: g.clock + 99*RE.HOUR, arrived: g.clock}; };
+  const end = (S, f) => { const R = S.g.realm, rn = R.renown, rg = ((S.g.life.places || {})[pl] || {}).regard || 0; f && f(S.w); S.w.until = Math.floor(S.g.clock / RE.HOUR); WK.worksDay(S.g); return {d: R.renown - rn, rg: (((S.g.life.places || {})[pl] || {}).regard || 0) - rg}; };
+  // the call: none from far away, once from nearby
+  { const S = await setUp(); if (S){ const far = ['hrimgard', 'cinderhold', 'saltmere', 'highmoor'].find(id => CO.legHours(S.g, CO.pathBetween(id, pl, S.g)) > WK.REBUILD_CALL.reach); if (!far) out.push(`No place is more than ${WK.REBUILD_CALL.reach} hours from ${pl} to test the call's reach.`); else { at(S.g, far); WK.rebuildCallHour(S.g); if (S.w.called != null) out.push(`${pl} called the Company from ${far}, more than ${WK.REBUILD_CALL.reach} hours away.`); }
+      at(S.g, pl); WK.rebuildCallHour(S.g); const c = S.w.called, n0 = S.g.realm.feed.length; WK.rebuildCallHour(S.g);
+      if (c == null) out.push(`${pl} never called the Company while it stayed there.`); else if (S.w.called !== c || S.g.realm.feed.length !== n0) out.push(`${pl} called the Company twice.`);
+      const r = end(S); if (r.d >= 0) out.push(`Called and never helped, the guild lost no renown (${r.d}).`);
+      const r2 = end(S); if (r2.d !== 0) out.push(`A finished rebuilding took renown a second time (${r2.d}).`); } }
+  // never called, never helped: no renown either way
+  { const S = await setUp(); if (S){ const r = end(S); if (r.d !== 0) out.push(`A rebuilding the Company never helped with and was never called to changed renown by ${r.d}.`); } }
+  // excused (the hall threatened): no penalty
+  { const S = await setUp(); if (S){ const r = end(S, w => { w.called = S.H; w.excused = true; }); if (r.d !== 0) out.push(`An excused call still cost renown (${r.d}).`); } }
+  // helped: never a loss
+  { const S = await setUp(); if (S){ const r = end(S, w => { w.called = S.H; w.help = WK.REBUILD_HELP.hours + 1; }); if (r.d < 0) out.push(`The Company helped and the guild still lost renown (${r.d}).`); } }
+  // at the rank's threshold: no rank is lost
+  { const S = await setUp(); if (S){ const R = S.g.realm, floor = RE.RANKS[RE.rankIndex(R.rank)][1]; R.renown = floor + 1; end(S, w => { w.called = S.H; });
+      if (R.renown < floor) out.push(`The penalty took renown below rank ${R.rank}'s threshold (${R.renown} < ${floor}).`); } }
   return out; }
 
 /* Treasury II by the player's hand: a village, roads, a statue and the memorial, a wing, an estate, colours and decor, a
