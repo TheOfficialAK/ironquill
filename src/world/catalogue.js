@@ -149,6 +149,12 @@ set('f_birch_snow', {season3d: 'winter'});
 // the dungeon's first 3D pieces (iq-m5-034): a crypt's pillars stand as dark stone columns (a broken one fallen in), its
 // anvils in 3D; the floor plan, what blocks and every fight are exactly as before (drawn so, not placed so)
 set('ipillar', {d3: ['column', 1]}); set('f_pillar_broken', {d3: ['column', 1, 'ruined']}); set('ianvil', {d3: ['anvil', 0]});
+// what a person lies on, in 3D at a person's scale (iq-m5-055, the user: "the beds' sizes are not proportionate to the
+// size of the persons"): two cells long, laid along the wall the sprite backs onto (inside3d); an anvil on its stump.
+// The sim's floor plan is unchanged: the bed's second cell is kept clear by the view that draws it
+M('furniture', 'bed cot bedroll couch'); for (const id of ['bed', 'cot', 'bedroll', 'couch']) set(id, {foot: [2, 1]});
+set('bedroll', {b: 'soft'});
+set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedroll', {in3d: ['bedroll', 2]}); set('f_massage', {in3d: ['couch', 2]}); set('ianvil', {in3d: ['anvil', 1]});
 // made, and kept back on purpose
 set('cartgo', {unused: 'drawn only as a moving cart (view/propart.js cartArt), never placed'});
 
@@ -225,6 +231,7 @@ const FRONT = {
   // the guild's gear and indoors
   weaponrack: [0, 'wall'], armourstand: [0, 'wall'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
   // set by their own pattern (a run of fence, the rows of graves, a table with its benches): drawn every way, turned by the caller
+  bed: [0, 'free'], cot: [0, 'free'], bedroll: [0, 'free'], couch: [0, 'free'],
   hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
   orecart: [0, 'free'], counter: [0, 'free'], fishslab: [0, 'centre'], eeltrap: [0, 'wall'], curio_cabinet: [0, 'wall'], weir: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
   // the sprites drawn as a 3D model outdoors take their model's (as3d); mirrored sprites back onto a wall
@@ -295,6 +302,25 @@ export function as3d(props, outdoor, trees){ const out = []; for (const p of pro
    is not square keeps its footprint's run (it is drawn on the sprite's own cell) */
 function faceAs(m, v, dir){ const e = C[m]; if (!e || e.front == null) return v; const [w, h] = (e.foot || [1, 1]), base = rotOf(m, v), rots = w === h ? [0, 1, 2, 3] : [base, base + 2 & 3];
   const f0 = typeof e.front === 'function' ? e.front(lookOf(v)) : e.front, r = rots.find(q => ((f0 + q) & 3) === dir); return faced(lookOf(v), r != null ? r : rotToward(m, v, DIRS[dir][0], DIRS[dir][1], rots)); }
+/* the things a person lies on (and an anvil) drawn as their 3D models at a person's scale (iq-m5-055): each sprite with
+   in3d becomes its model. A bed takes its own cell and the next along the wall it backs onto (else the next out from
+   it), its head at its own cell; the second cell is reported (block) so a view can keep its walkers off it; where no
+   cell is free the sprite stays. isFloor(x, y): a floor cell; only(x, y): which cells to do (optional). Each prop done
+   is marked (p.r3) and given p.bed {cx, cy, dx, dy, look} (the bed's middle and the way from its head to its foot) so a
+   sleeper lies in it. No random numbers: the same props give the same beds */
+export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy = new Set(props.map(p => Math.floor(p.x) + ',' + Math.floor(p.y))), used = new Set();
+  const free = (x, y) => isFloor(x, y) && !busy.has(x + ',' + y) && !used.has(x + ',' + y) && !(o.blocked && o.blocked(x, y));
+  for (const p of props){ const e = C[p.type]; if (!e || !e.in3d || p.r3) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (o.only && !o.only(x, y)) continue;
+    const [m, n] = e.in3d, look = ((x*7 + y*13) >>> 0) % 4;
+    if (n === 1){ p.r3 = true; out.push({type: m, v: 0, x, y, w: 1, h: 1, from: p}); continue; }
+    const wallY = !isFloor(x, y - 1) || !isFloor(x, y + 1), wallX = !isFloor(x - 1, y) || !isFloor(x + 1, y);
+    const along = [...(wallY ? [[1, 0], [-1, 0]] : []), ...(wallX ? [[0, 1], [0, -1]] : [])], out2 = [[0, 1], [1, 0], [0, -1], [-1, 0]].filter(d => !along.some(a => a[0] === d[0] && a[1] === d[1]));
+    const dir = along.concat(out2).find(([dx, dy]) => free(x + dx, y + dy)); if (!dir) continue;
+    const [dx, dy] = dir, ex = x + dx, ey = y + dy, rot = dx > 0 ? 0 : dx < 0 ? 2 : dy > 0 ? 3 : 1;
+    used.add(ex + ',' + ey); if (o.block) o.block(ex, ey); p.r3 = true;
+    p.bed = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, type: m};
+    out.push({type: m, v: faced(look, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p}); }
+  return out; }
 /* a dungeon floor's things drawn in 3D (d3): marks each (p.r3) and returns the models to draw, with their condition */
 export function dungeon3d(props){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;
   out.push({type: e.d3[0], v: e.d3[1], cond: e.d3[2] || null, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); } return out; }

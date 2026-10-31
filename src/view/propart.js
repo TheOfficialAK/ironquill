@@ -1226,6 +1226,33 @@ export const MODELS = {
     for (let k = 0; k < 4; k++){ const x = .35 + k*.42; for (const y of [.37, .63]) s.push(cyl(x, y, .07, 13.4, 14.2, 'pale', {noLine: true})); s.push(cyl(x + .14, k % 2 ? .4 : .6, .035, 13.4, 17, k % 2 ? 'pale' : 'iron')); }
     s.push(ell(.95, .5, 15.5, .14, .07, 2.4, 'bread'), cyl(1.18, .5, .025, 13.9, 19, 'cream'), box(1.165, .485, 19, 1.195, .515, 21, 'fire', {noShadow: true}));
     return {w: 2, h: 1, solids: turn(s, v >= 4)}; },
+  /* the things a person lies on (iq-m5-055, the user: "the beds' sizes are not proportionate to the size of the persons"):
+     two cells long, so a grown man lies in one with a pillow at his head and room at his feet (src/world/rules.js SCALE
+     bed, cot, bedroll, couch: about one person and a fifth long). Built along x with the head at x = 0; turned by the
+     placer (src/world/catalogue.js inside3d) to lie along its wall. v: the blanket's colour */
+  bed: (v) => { const B = ['blue', 'red', 'green', 'ochre'][v % 4], s = [];
+    for (const [x, zt] of [[.1, 21], [1.84, 14]]) for (const y of [.12, .8]) s.push(box(x, y, 0, x + .08, y + .08, zt, 'oak'));      // the corner posts, taller at the head
+    s.push(box(.12, .14, 13, .16, .86, 20, 'oak'), box(.12, .14, 4, .16, .86, 6, 'oak'), box(1.86, .14, 7, 1.9, .86, 13, 'oak'));      // the headboard's rails and the footboard
+    s.push(box(.16, .12, 4, 1.86, .16, 8, 'oak'), box(.16, .84, 4, 1.86, .88, 8, 'oak'), box(.16, .16, 6, 1.86, .84, 8, 'wood', {noLine: true}));      // the side rails and the slats
+    s.push(box(.17, .17, 8, 1.85, .83, 11, 'straw'), ell(.38, .5, 12.2, .15, .25, 2.2, 'cloth'));      // the straw mattress and the pillow
+    s.push(box(.64, .15, 10.6, 1.86, .85, 12.4, B), box(.6, .15, 10.8, .74, .85, 12.8, 'cream'), box(1.86, .15, 6.5, 1.88, .85, 12.4, B, {noLine: true}));      // the blanket, its sheet turned down, hanging over the foot
+    return {w: 2, h: 1, solids: s, dims: {long: (1.92 - .1)*K, lie: 12.4}}; },
+  // an infirmary's cot: an iron frame, white sheets and a pale blanket, the head rail arched
+  cot: (v) => { const B = ['cream', 'blue', 'cloth', 'cream'][v % 4], s = [];
+    for (const x of [.14, 1.84]) for (const y of [.16, .82]) s.push(rod([x, y, 0], [x, y, x < 1 ? 18 : 12], 1, 'iron'));
+    s.push(rod([.14, .16, 18], [.14, .82, 18], 1, 'iron'), rod([.14, .16, 13], [.14, .82, 13], .7, 'iron'), rod([1.84, .16, 12], [1.84, .82, 12], 1, 'iron'));
+    s.push(rod([.14, .16, 7], [1.84, .16, 7], 1, 'iron'), rod([.14, .82, 7], [1.84, .82, 7], 1, 'iron'), box(.16, .18, 6.5, 1.82, .8, 7.5, 'iron', {noLine: true}));
+    s.push(box(.17, .18, 7.5, 1.81, .8, 10.5, 'cloth'), ell(.38, .49, 11.6, .15, .24, 2.1, 'cloth'), box(.66, .16, 10, 1.83, .82, 11.8, B), box(.62, .16, 10.2, .74, .82, 12.1, 'cloth'));
+    return {w: 2, h: 1, solids: s, dims: {long: (1.86 - .12)*K, lie: 11.8}}; },
+  // a bedroll laid on the ground: a blanket on a hide, the rolled cloak for a pillow
+  bedroll: (v) => { const B = ['green', 'red', 'ochre', 'blue'][v % 4];
+    const s = [box(.12, .2, 0, 1.78, .8, 1.2, 'leather', {noLine: true}), box(.5, .23, 1.2, 1.74, .77, 3, B), box(.46, .23, 1.3, .58, .77, 3.4, 'cream'), rod([.3, .26, 2.6], [.3, .74, 2.6], 2.6, 'grey')];
+    return {w: 2, h: 1, solids: s, dims: {long: (1.78 - .12)*K, lie: 3}}; },
+  // the spa's massage couch: a padded top on turned legs, a folded towel at its foot
+  couch: () => { const s = [];
+    for (const x of [.2, 1.72]) for (const y of [.22, .7]) s.push(box(x, y, 0, x + .08, y + .08, 13, 'oak'));
+    s.push(box(.16, .2, 11, 1.84, .8, 13, 'oak'), box(.18, .22, 13, 1.82, .78, 16, 'leather'), box(.26, .3, 16, .5, .7, 17, 'cloth'), box(1.5, .3, 16, 1.76, .7, 17.6, 'cloth'));
+    return {w: 2, h: 1, solids: s, dims: {long: (1.84 - .16)*K, lie: 16}}; },
 };
 
 /* trees stood taller (30 Oct, the user: "the realism engine needs to look at scaling of things"): a grown tree tops a

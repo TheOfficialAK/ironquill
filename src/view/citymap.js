@@ -25,7 +25,7 @@ import { makeSpec, painted, isPainted, shadeOf } from './buildart.js';
 import { art, artSteps, artReady, cartArt, cartReady } from './propart.js';
 import { epithetHere, withEpithet } from '../sim/epithets.js';
 import { friendAt } from '../sim/friends.js';
-import { footOf, lightSpec, lightOf, as3d, entry, faced, rotsToward, rotToward, frontOf, DIRS } from '../world/catalogue.js';
+import { footOf, lightSpec, lightOf, as3d, inside3d, entry, faced, rotsToward, rotToward, frontOf, DIRS } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR } from '../world/rules.js';
 import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
@@ -570,6 +570,10 @@ export function* buildCitySteps(placeId, works){
   // the things drawn in 3D where they stand outdoors, so a square never has the same thing drawn two ways (iq-m5-034)
   yield 'lights';
   const r3 = as3d(props, (x, y) => sky[at(x, y)] && !camp, true);      // trees too (depth everywhere, 30 Oct)
+  // indoors, beds, cots, bedrolls and couches two cells long at a person's size, anvils on their stumps (iq-m5-055,
+  // src/world/catalogue.js inside3d), each shown only while its building is open
+  for (const o of inside3d(props, (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && !sky[i]; }, {blocked: (x, y) => { const i = at(x, y); return !!(block[i] || used[i]); }, block: (x, y) => { const i = at(x, y); block[i] = 1; used[i] = 1; }})){
+    o.in = bld.find(b => !b.open && o.x >= b.x && o.x < b.x + b.w && o.y >= b.y && o.y < b.y + b.h) || null; r3.push(o); }
   yield 'trees';
   // where people stand: the floor cells of each building, the streets, the squares; how each closed building looks
   for (const b of bld){ b.cells = []; for (let y = b.iy; y < b.iy + b.ih; y++) for (let x = b.ix; x < b.ix + b.iw; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) b.cells.push([x + .5, y + .5]); }

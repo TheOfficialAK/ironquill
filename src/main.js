@@ -3,7 +3,7 @@
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
 import { tally, since, reconcile } from './sim/ledger.js';
-import { as3d, dungeon3d } from './world/catalogue.js';
+import { as3d, dungeon3d, inside3d } from './world/catalogue.js';
 import { SEASON } from './world/rules.js';
 import { worksOf, worksKey, WORK_KINDS } from './world/works.js';
 import { grownOf } from './world/grow.js';
@@ -207,7 +207,7 @@ function sceneFrame(sr){
   const d = sr.d, foes = sr.foes.filter(f => !f.hidden), all = [...sr.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs];
   const cam = all.length ? [all.reduce((a, e) => a + e.x, 0)/all.length, all.reduce((a, e) => a + e.y, 0)/all.length] : d.spots.mid;
   for (const h of sr.heroes) h.nameTag = true;
-  if (!d._r3) d._r3 = as3d(d.props, () => true);      // the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
+  if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
   const sky = weatherAt(guild), buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
   if (d.under) return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'});
@@ -320,11 +320,12 @@ function layout(){
 /* zoom: each scene keeps its own, as a multiple of the base world scale, between its limits. While fingers pinch it
    follows them smoothly; let go and it eases to the nearest step where a world pixel is a whole number of screen
    pixels, so the pixel art rests crisp. The realm map starts at 2x (its old close view) and can pull back to 1x. */
-const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1.6], run: [.8, 3, .8], hall: [.8, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6], camp: [.8, 3, 1.8]};      // the scenes rest at 0.8 of their old size by default
+const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1.6], run: [.8, 3, .8], hall: [.45, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6], camp: [.8, 3, 1.8]};      // the scenes rest at 0.8 of their old size by default
 const zoomT = {}, zoomC = {}; for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
 const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
 // rest on a whole number of screen pixels per world pixel, or on the scene's default when that is nearer
-const crispZ = (mode, z) => { const c = clampZ(mode, Math.max(1, Math.round(dev.ws * z)) / dev.ws), d0 = ZOOM[mode][2]; return Math.abs(z - d0) < Math.abs(z - c) ? d0 : c; };
+const crispZ = (mode, z) => { if (mode === 'hall' && z < ZOOM.hall[2] - .01) return clampZ(mode, z);      // (the Guild Quarter pulled back to admire, iq-m5-055: under a screen pixel a world pixel, any zoom rests as it is)
+  const c = clampZ(mode, Math.max(1, Math.round(dev.ws * z)) / dev.ws), d0 = ZOOM[mode][2]; return Math.abs(z - d0) < Math.abs(z - c) ? d0 : c; };
 function sceneScale(mode, dt){
   if (!pinch || pinch.mode !== mode) zoomT[mode] = crispZ(mode, zoomT[mode]);
   const d = zoomT[mode] - zoomC[mode];
@@ -369,7 +370,7 @@ function frame(now){
   hud.mode = mode; realm.zoom = 1;
   const s = sceneScale(mode, dt), k = s / dev.us; fitWorld(s); dev.s = s;
   if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
-    hall.sync(guild, new Set(outNames())); hall.tick(guild, dt); hallView.tick(dt);
+    hall.zoom = zoomC.hall; hall.sync(guild, new Set(outNames())); hall.tick(guild, dt); hallView.tick(dt);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
     const rv = raidView(); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
     hall.peekId = hud.modal && hud.modal.k === 'room' ? hud.modal.id : null;      // a room's sheet open: its building stands open
     let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = weatherAt(guild); } else { rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient(); rv.buildings = hall.raidDressing(rv); }
@@ -400,7 +401,7 @@ function frame(now){
   } else if (mode === 'scene'){                               // an event on the road, played out where it happens
     sceneWV.tick(dt * Math.max(speed, 1) * PACE); sceneWV.draw(wg, sceneFrame(sv), 1, now / 1000); sceneWV.minLabelY = (hud.headerB || safeTop + 30) + 4; sceneWV.drawLabels(ug, k, ui.width); hud.tagHits = [];
   } else {
-    if (run && run.d){ const d = run.d; if (!d._d3) d._d3 = dungeon3d(d.props);      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js)
+    if (run && run.d){ const d = run.d; if (!d._d3) d._d3 = dungeon3d(d.props).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js)
       run.buildings = d._d3.length ? d._d3.filter(q => run.explored[q.y*d.W + q.x]).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
     view.draw(wg, run, alpha, now / 1000);
     view.drawLabels(ug, k, ui.width);
