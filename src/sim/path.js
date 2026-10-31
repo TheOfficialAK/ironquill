@@ -38,6 +38,7 @@ export function findPath(d, sx, sy, tx, ty, opts){
 /* grid line of sight through walkable and water cells */
 export function los(d, x0, y0, x1, y1){
   const dx = x1 - x0, dy = y1 - y0, n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 2);
-  for (let i = 1; i < n; i++){ const x = Math.floor(x0 + dx*i/n), y = Math.floor(y0 + dy*i/n), t = d.tiles[y*d.W + x]; if (t === T.VOID || t === T.GATE) return false; }
+  for (let i = 1; i < n; i++){ const x = Math.floor(x0 + dx*i/n), y = Math.floor(y0 + dy*i/n), j = y*d.W + x, t = d.tiles[j];
+    if ((t === T.VOID && !(d.chasm && d.chasm[j])) || t === T.GATE || (t === T.SEAL && !(d.thin && d.thin[j]))) return false; }      // (sight crosses a chasm, deep water and a bridge, iq-m5-057)
   return true;
 }

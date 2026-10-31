@@ -18,6 +18,8 @@ import { rollGem, gemName } from './forge.js';
 import { buildArea, sceneSpec, sceneTitle } from './scene.js';
 import { the, The } from './words.js';
 import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from './away.js';
+import { PUZZLES, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
+import { siteById } from './realm.js';
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
 export const DT = 0.05;
@@ -86,14 +88,17 @@ const OUTCOME = {
   crate: [['supply', 6], ['nothing', 3], ['item', .7]], barrel: [['supply', 5], ['nothing', 4], ['item', .4]], sacks: [['supply', 5], ['nothing', 5]],
   tomb: [['item', 3.5], ['gold', 2.5], ['nothing', 2], ['rise', 2]], coffin: [['item', 2.5], ['gold', 2], ['nothing', 2.5], ['rise', 3]],
   dead: [['item', 7], ['gold', 3]], gold: [['hoard', 1]], books: [['nothing', 5], ['scroll', 3], ['lore', 2]], desk: [['nothing', 3], ['scroll', 2], ['gold', 2], ['lore', 2]],
-  cache: [['hoard', 2], ['item', 3], ['supply', 1]], altar: [['bless', 1]], bunk: [['nothing', 5], ['gold', 3], ['supply', 2]], rack: [['weapon', 4], ['nothing', 6]], stand: [['armour', 4], ['nothing', 6]]
+  cache: [['hoard', 2], ['item', 3], ['supply', 1]], stash: STASH, altar: [['bless', 1]], bunk: [['nothing', 5], ['gold', 3], ['supply', 2]], rack: [['weapon', 4], ['nothing', 6]], stand: [['armour', 4], ['nothing', 6]]
 };
-const WORK = {cache: [1, 1.4, 'rummage'], urn: [.6, .9, 'smash'], crate: [.8, 1.1, 'smash'], barrel: [.9, 1.2, 'smash'], sacks: [1, 1.4, 'rummage'], tomb: [2.2, 3, 'pry'], coffin: [1.6, 2.2, 'pry'],
+const WORK = {cache: [1, 1.4, 'rummage'], stash: [1.4, 2, 'rummage'], urn: [.6, .9, 'smash'], crate: [.8, 1.1, 'smash'], barrel: [.9, 1.2, 'smash'], sacks: [1, 1.4, 'rummage'], tomb: [2.2, 3, 'pry'], coffin: [1.6, 2.2, 'pry'],
   dead: [1.8, 2.6, 'rummage'], gold: [1.4, 1.8, 'rummage'], books: [1.6, 2.4, 'browse'], desk: [1.4, 2, 'browse'], altar: [2.2, 2.8, 'pray'], bunk: [1, 1.4, 'rummage'], rack: [.9, 1.2, 'rummage'], stand: [.9, 1.2, 'rummage']};
 const NOTHING = {urn: ['Only ash.', 'Ash and a button.'], crate: ['Rotten straw.', 'Empty.'], barrel: ['Sour wine. Undrinkable.', 'Empty.'], sacks: ['Mouldy grain.'], tomb: ['Dust and bones.', 'Already robbed.'],
   coffin: ['Just bones.', 'Empty. Odd.'], books: ['Damp, unreadable.', 'Tax records. Six hundred years of them.'], desk: ['Dried ink.', 'Nothing useful.'], bunk: ['Fleas.', 'Nothing.'], rack: ['Rusted through.'], stand: ['Rusted through.']};
 const LORE = ['"The Warden does not sleep. It waits."', '"Third bell: the low doors are sealed. Do not open them."', '"Whoever reads this, I left the key with the dead."',
   '"Count the stairs going down. Count them again coming up."', '"The ash was here before the crypt."', '"Day nine. The torches light themselves now."', '"Bury them face down, so they dig the wrong way."'];
+/* a lead (iq-m5-057): a sealed room's stash or a secret room may hold a note on where something great lies; it makes a
+   relic a little likelier from this contract (sim/relics.js rollRelic), never certain */
+const LEADS = ['an old map, a cross marked deep in the hills.', 'a letter about a relic hidden "where the bells drowned".', 'a rubbing of a seal no one has seen in a hundred years.', 'a ledger: "the crown went down with the warden".', 'a page torn from a reliquary\'s list.'];
 const SUPPLY = {pot_hp: 'a healing draught', bandage: 'clean bandages', bread: 'bread, still good', torch: 'a torch', pot_mp: 'a mana draught', bomb: 'a powder bomb'};
 
 const WALK = .72;
@@ -124,6 +129,9 @@ export function newRun(opts){
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
   run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(8, run.grade))].bossF : 1;
   run.useSkills = !!opts.level && !opts.noSkills;                    // skills (iq-m5-015) on real contracts; test runs keep the M1 tuning
+  // sprawling floors and puzzles (iq-m5-057) on real contracts; test runs without a level keep the M1 floors exactly.
+  // where: the site's kind and country (the puzzles that fit it); pzAvoid: the puzzles the guild met lately (settle)
+  run.sprawl = !!opts.level && !opts.noPuzzles; run.where = opts.where || placeWhere(opts.site ? siteById(opts.site) : null); run.pzAvoid = (opts.pzAvoid || []).slice(); run.pzMet = [];
   // another guild's party came in by the same entrance
   if (opts.rival){ run.rival = opts.rival; if (opts.rival.kind === 'help') run.bossF *= .85; }
   run.bossName = ({boss: 'The Bone Warden', gravecaller: 'The Gravecaller', sentinel: 'The Ashen Sentinel'})[run.finalBoss];
@@ -235,7 +243,8 @@ function enterFloor(run, idx){
   run.floorIdx = idx;
   // how deep this floor counts for foes and bosses: a long dungeon is longer, not harder at the bottom than a 3-floor one
   run.dep = idx * Math.min(1, 2 / Math.max(1, run.floors - 1));
-  const d = run.d = generateFloor(run.seed, idx, {floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts});
+  const d = run.d = generateFloor(run.seed, idx, {floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts, sprawl: run.sprawl, where: run.where, weather: run.weather, pzAvoid: run.pzAvoid});
+  run.skipWing = new Set(); run.wingDone = new Set();
   run.explored = new Uint8Array(d.W*d.H); run.visible = new Uint8Array(d.W*d.H);
   if (run.fortune === 'trap' && d.traps && d.traps.length) d.traps[0].seen = true;
   if (run.survey && d.traps) for (const tp of d.traps.slice(0, 2)) tp.seen = true;      // (the same traps a fortune marks are not marked twice)
@@ -462,12 +471,14 @@ function reveal(run){
     for (let y = y0 - RR; y <= y0 + RR; y++) for (let x = x0 - RR; x <= x0 + RR; x++){
       if (x < 0 || y < 0 || x >= d.W || y >= d.H) continue;
       if (Math.hypot(x + .5 - h.x, y + .5 - h.y) > R) continue;
-      const i = y*d.W + x; run.visible[i] = 1; run.explored[i] = 1;
+      const i = y*d.W + x; if (d.hidden && d.hidden[i]) continue;      // a secret room and its door stay unseen till found
+      run.visible[i] = 1; run.explored[i] = 1;
     }
     const rm = cellRoom(run, h.x, h.y);
     if (rm >= 0 && !run.roomSeen[rm]){
       run.roomSeen[rm] = 1; const R2 = d.rooms[rm]; run.stats.rooms++; earn(run, XPW.room);
-      for (let y = R2.y - 1; y <= R2.y + R2.h; y++) for (let x = R2.x - 1; x <= R2.x + R2.w; x++) run.explored[y*d.W + x] = 1;
+      for (let y = R2.y - 1; y <= R2.y + R2.h; y++) for (let x = R2.x - 1; x <= R2.x + R2.w; x++) if (!(d.hidden && d.hidden[y*d.W + x])) run.explored[y*d.W + x] = 1;
+      if (R2.type === 'secret') logLine(run, 'A hidden chamber, dry and untouched.', 'gold');
       if (R2.type === 'key') logLine(run, 'A key rests on a pedestal here.');
       if (R2.type === 'vault') logLine(run, 'The vault. Its chest is still sealed.');
       if (R2.type === 'boss' && !run.arenaSeen){ run.arenaSeen = true; logLine(run, `${run.bossName} waits in its lair.`, 'warn'); }
@@ -483,14 +494,100 @@ function reveal(run){
     }
   }
   if (d.stairs && !run.stairsSeen && run.explored[Math.floor(d.stairs[1])*d.W + Math.floor(d.stairs[0])]){ run.stairsSeen = true; logLine(run, 'Stairs lead further down.'); decide(run); }
+  sprawlSeen(run);
 }
+/* ------------------------------------------------------------------ the sprawl (iq-m5-057): a puzzle comes into view, a
+   side wing's mouth is reached (the party decides whether to go in), a secret door is spotted */
+function sprawlSeen(run){
+  const d = run.d; if (!d.puzzles) return;
+  const at = q => run.explored[Math.floor(q[1])*d.W + Math.floor(q[0])];
+  for (const p of d.puzzles) if (!p.seen && (p.cells.some(i => run.explored[i]) || at(p.at) || at(p.far))){ p.seen = true; run.pzMet.push(pzKey(p));
+    if (p.wxHard) logLine(run, run.weather && run.weather.k === 'frost' ? `Frost rimes the ${p.kind === 'levers' ? 'levers' : p.kind === 'statues' ? 'statues' : 'bars'}: it will be harder work.` : 'In this murk the plates will be hard to spot.'); }
+  for (const w of d.wings) if (!run.wingDone.has(w.id) && w.mouth.some(i => run.explored[i])){ run.wingDone.add(w.id);
+    const L = leader(run); if (!L) continue;
+    const S = run.supplies, low = S.bread + S.pot_hp < 4, hp = avgHp(run), time = (run.t - run.floorStart) / floorMax(run.floorIdx), curious = standing(run).some(h => hasTrait(h, 'curious'));
+    const go = run.r() < wingCall(run, w, {lowSupplies: low, hp, time, curious}), fill = s => s.replace('{L}', L.name).replace('{dir}', w.dir);
+    run.stats.wings = (run.stats.wings || 0) + 1;
+    if (go){ logLine(run, fill(run.br.pick(WING_GO))); run.events.push({type: 'wing', id: w.id, go: true}); }
+    else { run.skipWing.add(w.id); run.stats.wingsSkipped = (run.stats.wingsSkipped || 0) + 1; logLine(run, fill(WING_SKIP[low ? 'supplies' : hp < .55 ? 'hurt' : time > .55 ? 'time' : 'temper'])); run.events.push({type: 'wing', id: w.id, go: false});
+      if (run.goal && run.goal.why === 'explore' && d.mouth[run.goal.cell]) run.goal = null; } }
+}
+/* a hidden door opens: spotted (a perception check, in plain words), or worked by a puzzle's mechanism */
+function openSecret(run, s, h, how){
+  const d = run.d; s.found = true; d.tiles[s.door] = T.FLOOR; d.hidden[s.door] = 0; for (const i of s.cells) d.hidden[i] = 0;
+  run.stats.secrets = (run.stats.secrets || 0) + 1; earn(run, XPW.cache); run.events.push({type: 'secret', x: (s.door % d.W) + .5, y: ((s.door / d.W) | 0) + .5});
+  if (how === 'spot'){ bubble(run, h, voiceLine(run, h, run.br.pick(['This wall is hollow.', 'A draught... from the stone?', 'There is a door here. Look.'])), 2.6); logLine(run, `${h.name} finds a hidden door behind a loose panel.`, 'gold'); note(run, 'cache', {who: h}); moodEvent(run, 'cache', h); }
+  else logLine(run, 'Somewhere close, stone grinds on stone: the mechanism has opened a hidden door as well.', 'gold');
+  run.goal = null; for (const q of run.heroes) q.path = null;
+}
+/* the puzzles' helpers: what sim/puzzles.js stages a puzzle with (one per run) */
+const PZA = new WeakMap();
+function pzApi(run){ let A = PZA.get(run); if (A) return A;
+  const d0 = () => run.d, cellsOpen = (p, v) => { const d = d0(); for (const i of p.cells) d.tiles[i] = v; };
+  A = {DT, standing: () => standing(run), leader: () => leader(run), dist, grade: run.grade,
+    get r(){ return run.r; }, get br(){ return run.br; }, get supplies(){ return run.supplies; }, get stats(){ return run.stats; },
+    move: (h, x, y, near, k) => moveToward(run, h, x, y, CLASSES[h.cls].speed*WALK*k, {near}),
+    check: (h, dc, bonus, words) => { const ok = check(run, h, 'puzzle', null, dc, Math.round(bonus)); for (let i = run.events.length - 1; i >= 0; i--) if (run.events[i].type === 'roll'){ run.events[i].word = ok ? words[0] : words[1]; break; } return ok; },
+    hurtPct: (h, pct) => { if (pct > 0) hurt(run, null, h, h.maxHp*pct, 'mech'); },
+    say: (h, text) => bubble(run, h, voiceLine(run, h, text)), log: (text, kind) => logLine(run, text, kind),
+    earn: w => earn(run, w), mood: (k, h) => moodEvent(run, k, h), prop: i => d0().props[i],
+    standBy: p => standBy(run, leader(run) || run.heroes[0], p) || {x: p.x, y: p.y},
+    rise: (p, n) => { const d = d0(); for (let k = 0; k < n; k++){ const c = p.cells[k % p.cells.length], x = (c % d.W) + .5 + (k > 1 ? .3 : 0), y = ((c / d.W) | 0) + .5;
+        const f = run.roster ? spawnMonster(run, 'front', x, y, -1, 1 + .28*run.dep) : spawnFoe(run, 'skel', x, y, -1, {aware: true}); f.aware = true; run.events.push({type: 'rise', x: f.x, y: f.y}); }
+      moodEvent(run, 'rise'); ctx(run, 'rise', 4, 10); },
+    open: (p, how) => { cellsOpen(p, T.FLOOR); p.state = how === 'crossing' ? 'crossing' : 'open'; p.how = how; run.goal = null; for (const q of run.heroes) q.path = null; run.events.push({type: 'pzopen', id: p.id, how}); },
+    blast: p => { const d = d0(); for (const i of p.cells){ run.events.push({type: 'burst', x: (i % d.W) + .5, y: ((i / d.W) | 0) + .5}); d.decals.push({c: i % d.W, r: (i / d.W) | 0, type: 'd_rubble'}); } },
+    reachable: p => gridPath(run, p.at, p.far),
+    collapse: p => { const d = d0(), keep = p.cells.map(i => d.tiles[i]); cellsOpen(p, T.VOID); if (!gridPath(run, p.far, p.at)){ p.cells.forEach((i, k) => d.tiles[i] = keep[k]); return false; }
+      for (const i of p.cells){ d.chasm[i] = 1; d.bridge[i] = 0; d.thin[i] = 0; } p.state = 'fallen'; run.events.push({type: 'collapse', id: p.id}); return true; },
+    revealSecret: (how, h) => { const s = (d0().secrets || []).find(q => !q.found); if (s) openSecret(run, s, h, how); }};
+  PZA.set(run, A); return A; }
+/* is there a way between two points on the floor as it stands now (a breadth-first search, no length limit) */
+function gridPath(run, a, b, beside){
+  const d = run.d, W = d.W, s = Math.floor(a[1])*W + Math.floor(a[0]), g = Math.floor(b[1])*W + Math.floor(b[0]), seen = new Uint8Array(W*d.H), q = [s]; seen[s] = 1;
+  const gx = g % W, gy = (g / W) | 0;      // beside: reaching a cell next to it will do (a solid chest, a pedestal)
+  for (let qi = 0; qi < q.length; qi++){ const i = q[qi]; if (i === g || (beside && Math.abs((i % W) - gx) <= 1 && Math.abs(((i / W) | 0) - gy) <= 1)) return true; const x = i % W, y = (i / W) | 0;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = x + dx, ny = y + dy, j = ny*W + nx; if (!seen[j] && passable(d, nx, ny, run.gateOpen)){ seen[j] = 1; q.push(j); } } }
+  return false;
+}
+/* the way on is barred (the stairs or the lair cannot be reached, or nothing is left to explore): the barriers on the way
+   are the goal now, seen or not; then whatever is left to explore (a lost key may lie there); then a lost key's lock is
+   forced; last of all (nothing left at all) any barrier still shut that the party can reach */
+function barredGoal(run, L, nothingLeft){
+  const d = run.d; if (!d.puzzles) return null;
+  const mark = f => { for (const p of d.puzzles) if (p.state === 'shut' && f(p)){ if (!p.seen){ p.seen = true; run.pzMet.push(pzKey(p)); } } };
+  mark(p => p.role === 'way' || p.role === 'bridge'); let pg = puzzleGoal(run, L); if (pg) return pg;
+  if (!nothingLeft){ const f = frontier(run, L); if (f) return {x: f.x, y: f.y, why: 'explore', cell: f.i, near: .8}; }
+  for (const p of d.puzzles) if (p.kind === 'key' && p.state === 'shut' && !p.haveKey){ p.forceNow = true; p.needKey = true; }
+  pg = puzzleGoal(run, L); if (pg) return pg;
+  if (nothingLeft && !run.descending && !run.engaging && !(d.lastFloor ? run.arenaSeen : run.stairsSeen)){ mark(() => true); for (const p of d.puzzles) p.pass = false; return puzzleGoal(run, L, true); }
+  return null;
+}
+/* the puzzle the party should go to next, if any: a barrier on the only way on first; a sealed side room or a shortcut
+   only when it is worth it and there is time; a lost key once its keeper's body is in sight */
+function puzzleGoal(run, L, any){
+  const d = run.d; if (!d.puzzles || !d.puzzles.length) return null;
+  const cell = q => Math.floor(q[1])*d.W + Math.floor(q[0]), ft = (run.t - run.floorStart) / floorMax(run.floorIdx);
+  for (const p of d.puzzles){ if (p.state !== 'shut' || !p.seen || p.pass) continue;
+    if ((p.role === 'room' || p.role === 'shortcut') && (run.descending || run.engaging)) continue;
+    if (p.role === 'room' && ft > .7 && !any){ p.pass = true; logLine(run, `${L.name} leaves the sealed door be: there is no time for side rooms.`); continue; }
+    if (p.role === 'shortcut' && run.explored[cell(p.far)] && run.explored[cell(p.at)] && !any) continue;      // both sides known: nothing to gain
+    if (p.kind === 'key' && !p.haveKey && p.needKey && !p.forceNow){ const k = d.props[p.keyProp];
+      if (k && !k.searched && !k.claim && run.explored[cell([k.x, k.y])]){ const at = standBy(run, L, k); if (at && gridPath(run, [L.x, L.y], [at.x, at.y])) return {x: at.x, y: at.y, why: 'pzkey', p, near: .7}; }
+      continue; }
+    let A = p.at, B = p.far;
+    if (!gridPath(run, [L.x, L.y], A)){ if (p.role === 'room' || p.kind === 'levers' || p.kind === 'statues' || p.kind === 'flood' || !gridPath(run, [L.x, L.y], B)) continue; [A, B] = [B, A]; p.at = A; p.far = B; const al = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; p.away = [(B[0] - A[0])/al, (B[1] - A[1])/al]; }
+    return {x: A[0], y: A[1], why: 'puzzle', p, near: .8}; }
+  return null;
+}
+
 
 /* ------------------------------------------------------------------ deciding when this floor is done */
 function decide(run, force){
   if (run.descending || run.engaging || run.door) return;
   const d = run.d, known = d.lastFloor ? run.arenaSeen : run.stairsSeen;
   if (!known) return;
-  const rooms = d.rooms.filter(rm => rm.type !== 'vault'), frac = rooms.filter(rm => run.roomSeen[rm.id]).length / rooms.length;
+  const rooms = d.rooms.filter(rm => rm.type !== 'vault' && rm.type !== 'secret' && !(rm.wing != null && run.skipWing.has(rm.wing)) && !(d.puzzles || []).some(p => p.role === 'room' && p.room === rm.id && p.state !== 'open')), frac = rooms.filter(rm => run.roomSeen[rm.id]).length / rooms.length;
   const ft = (run.t - run.floorStart) / floorMax(run.floorIdx), hp = avgHp(run);
   let p = (.03 + .6*frac*frac + .6*ft*ft) * ({Bold: 1.35, Steady: 1, Careful: .75})[run.charter.temperament];
   if (run.keyHeld && !run.gateOpen && d.gates.some(([x, y]) => run.explored[y*d.W + x])) p *= .4;   // a known vault and the key in hand: open it first
@@ -562,7 +659,7 @@ function frontier(run, L){
     for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = x + dx, ny = y + dy, j = ny*W + nx;
       if (nx < 0 || ny < 0 || nx >= W || ny >= d.H) continue;
       if (!run.explored[j] && (d.tiles[j] === T.FLOOR || d.tiles[j] === T.STAIRS)) edge = true;
-      if (g[j] < 0 && passable(d, nx, ny, run.gateOpen)){ g[j] = g[i] + 1; q.push(j); } }
+      if (g[j] < 0 && passable(d, nx, ny, run.gateOpen) && !(d.mouth && d.mouth[j] && run.skipWing.has(d.mouth[j] - 1))){ g[j] = g[i] + 1; q.push(j); } }      // (a side wing the party passed by)
     if (edge && g[i] > 1){
       found++;
       const vx = x + .5 - L.x, vy = y + .5 - L.y, vl = Math.hypot(vx, vy) || 1, cos = (vx*hx + vy*hy) / vl;
@@ -580,7 +677,7 @@ function pickGoal(run){
   // loot lying where we can see it
   for (const dr of run.drops) if (!dr.taken && !dr.claim && run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)] && Math.hypot(dr.x - L.x, dr.y - L.y) < 7) return {x: dr.x, y: dr.y, why: 'loot', drop: dr, near: .6};
   const keyProp = d.props.find(p => p.key && !p.taken);
-  if (keyProp && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};
+  if (keyProp && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};      // (not while a puzzle bars the way to it)
   if (run.keyHeld && !run.gateOpen && d.gates.some(([x, y]) => run.explored[y*d.W + x])){
     if (!run.gateApproach){
       for (const [gx, gy] of d.gates){ for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x = gx + dx, y = gy + dy;
@@ -590,11 +687,18 @@ function pickGoal(run){
     if (run.gateApproach) return {x: run.gateApproach.x, y: run.gateApproach.y, why: 'gate', near: .9};
   }
   const chest = d.props.find(p => p.chest && !p.opened);
-  if (chest && run.gateOpen) return {x: chest.x, y: chest.y, why: 'chest', near: 1.35};
+  if (chest && run.gateOpen && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [chest.x, chest.y], true))) return {x: chest.x, y: chest.y, why: 'chest', near: 1.35};
+  { const pg = puzzleGoal(run, L); if (pg) return pg; }      // a puzzle in the way (iq-m5-057)
+  // the way down (or to the lair) seen but barred: the barrier on the way is the party's next goal, seen or not
+  if ((run.descending || run.engaging) && d.puzzles && d.puzzles.some(p => p.state === 'shut' && (p.role === 'way' || p.role === 'bridge'))){
+    const tgt = run.descending && d.stairs ? [d.stairs[0] + .5, d.stairs[1]] : (() => { const rm = d.rooms.find(q => q.type === 'boss'); return rm ? [rm.cx, rm.cy] : null; })();
+    if (tgt && !gridPath(run, [L.x, L.y], tgt)){ const pg = barredGoal(run, L); if (pg) return pg; } }
   if (run.descending && d.stairs) return {x: d.stairs[0] + .5, y: d.stairs[1], why: 'stairs', near: .8};
   if (run.engaging) return arenaGoal(run);
   const f = frontier(run, L);
   if (f) return {x: f.x, y: f.y, why: 'explore', cell: f.i, near: .8};
+  // nothing left to explore with a barrier still shut: go to it, the lost key's lock forced if need be (never a dead end)
+  { const pg = barredGoal(run, L, true); if (pg) return pg; }
   // nothing left to see: time to go on
   decide(run, true);
   if (run.descending && d.stairs) return {x: d.stairs[0] + .5, y: d.stairs[1], why: 'stairs', near: .8};
@@ -1544,6 +1648,7 @@ function actStep(run, h){
 }
 function resolveSearch(run, h, p){
   run.stats.searches++;
+  if (p.pzKey != null){ const z = run.d.puzzles && run.d.puzzles[p.pzKey]; if (z && !z.haveKey){ z.haveKey = true; logLine(run, PUZZLES.key.variants[z.variant].find.replace('{who}', h.name), 'gold'); say(run, h, 'key'); run.goal = null; } }
   const out = run.r.weighted(OUTCOME[p.search] || [['nothing', 1]]);
   const near = (x, y) => [p.x + (h.x > p.x ? .6 : -.6), p.y + (h.y > p.y ? .6 : -.6)];
   if (p.search === 'dead') ctx(run, 'dead', 2, 8);
@@ -1554,6 +1659,7 @@ function resolveSearch(run, h, p){
     case 'supply': { const k = run.r.weighted([['pot_hp', 2], ['bandage', 3], ['bread', 3], ['torch', 1], ['pot_mp', 1], ['bomb', .5]]); run.supplies[k]++; run.events.push({type: 'supply', x: p.x, y: p.y, k}); if (run.r() < .5) logLine(run, `${h.name} finds ${SUPPLY[k]}.`); break; }
     case 'scroll': run.supplies.scroll++; run.events.push({type: 'supply', x: p.x, y: p.y, k: 'scroll'}); logLine(run, `${h.name} pockets an old scroll.`); break;
     case 'lore': { const line = run.br.pick(LORE); logLine(run, `${h.name} reads: ${line}`); bubble(run, h, line, 4); break; }
+    case 'lead': { run.stats.leads = (run.stats.leads || 0) + 1; const line = run.br.pick(LEADS); logLine(run, `${h.name} finds ${line}`, 'gold'); bubble(run, h, voiceLine(run, h, 'Now this is worth keeping.'), 3); break; }
     case 'bless': for (const q of standing(run)){ const n = Math.round(q.maxHp*.25); q.hp = Math.min(q.maxHp, q.hp + n); run.events.push({type: 'heal', x: q.x, y: q.y, n, id: q.id}); } logLine(run, `${h.name} prays at the altar. The party feels lighter.`); break;
     case 'rise': { const [x, y] = near(); const f = spawnFoe(run, run.r() < .3 ? 'skel_elite' : 'skel', x, y, cellRoom(run, p.x, p.y), {aware: true, elite: false}); f.elite = f.kind === 'skel_elite';
       run.events.push({type: 'rise', x: f.x, y: f.y}); note(run, 'rise', {who: h}); moodEvent(run, 'rise'); logLine(run, `Something climbs out of the ${p.search === 'tomb' ? 'tomb' : 'coffin'}!`, 'bad'); say(run, h, 'rise'); ctx(run, 'rise', 4, 10); break; }
@@ -1579,7 +1685,7 @@ function curiosity(run, heroes, L){
     for (const p of run.d.props){
       if (!p.search || p.searched || p.claim || !run.explored[Math.floor(p.y)*run.d.W + Math.floor(p.x)]) continue;
       const dd = Math.hypot(p.x - h.x, p.y - h.y); if (dd > (lead ? 2.2 : 3.8)) continue;
-      const w = (p.search === 'cache' ? 1.3 : like[p.search] || .15) * (hasTrait(h, 'greedy') && (p.search === 'gold' || p.search === 'dead' || p.search === 'cache') ? 1.4 : 1) * keen * (1.4 - dd/4); if (!best || w > best.w) best = {p, w};
+      const w = (p.search === 'cache' || p.search === 'stash' ? 1.3 : p.pzKey != null ? 1.5 : like[p.search] || .15) * (hasTrait(h, 'greedy') && (p.search === 'gold' || p.search === 'dead' || p.search === 'cache') ? 1.4 : 1) * keen * (1.4 - dd/4); if (!best || w > best.w) best = {p, w};
     }
     if (best && run.r() < best.w*.42*hurry && los(run.d, h.x, h.y, best.p.x, best.p.y)){ if (startSearch(run, h, best.p)) return; }
   }
@@ -1645,14 +1751,16 @@ export function step(run){
   if (!fighting && run.inFight){ run.inFight = false; afterFight(run); }
   // someone dropped outside a fight (a trap, burning ash): the party sees to them once things are quiet
   if (!fighting && !run.inFight && run.state === 'run' && run.tick % 40 === 0 && run.heroes.some(h => h.downed && !h.dead) && run.t - (run.lastAfter || 0) > 3){ run.lastAfter = run.t; afterFight(run); }
-  if (fighting && run.busy){ if (run.busy.kind === 'camp') logLine(run, 'Ambush! The camp is scattered.', 'bad'); run.busy = null; run.events.push({type: 'camp_end'}); }
+  if (fighting && run.busy){ if (run.busy.kind === 'camp') logLine(run, 'Ambush! The camp is scattered.', 'bad');
+    if (run.busy.kind === 'puzzle'){ const p = run.busy.p; if (p.state === 'crossing') p.state = 'open'; for (const h of run.heroes) h.anim.work = 0; logLine(run, 'They break off from it to fight.', 'warn'); }      // (a puzzle picks up where it was once the fight is done)
+    run.busy = null; run.events.push({type: 'camp_end'}); }
   for (const h of heroes) heroAct(run, h, near);
   // what a monster's element left behind: burning, plague (both tick every half second) and frost's slow
   if (run.roster) for (const h of heroes){ if (h.chill > 0) h.chill -= DT;
     for (const key of ['burn', 'poison']){ const q = h[key]; if (!q) continue; q.t -= DT; q.acc = (q.acc || 0) + q.dps*DT;
       if (q.acc >= 1 && run.tick % 10 === 0){ const n = q.acc; q.acc = 0; hurt(run, null, h, n, 'mech'); }
       if (q.t <= 0) h[key] = null; } }
-  if (!fighting && run.busy) campStep(run, heroes);
+  if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : campStep(run, heroes));
   else if (!fighting) walkStep(run, heroes);
   talkStep(run, fighting);
   skillFx(run);
@@ -1694,6 +1802,10 @@ export function step(run){
       if (dd < 2.6*Math.max(1, lightOf(run)) && !(p.tried = p.tried || {})[h.id] && los(d, h.x, h.y, p.x, p.y)){ p.tried[h.id] = true;
         if (check(run, h, 'spot', null, 14 + run.floorIdx, (h.cls === 'ranger' ? 2 : 0) + (torchLit(run) ? 2 : 0))){ p.hidden = false; p.type = 'f_cache'; p.search = 'cache'; p.after = 'f_cache_open';
           bubble(run, h, run.br.pick(['A loose stone here.', 'Wait. This flagstone moves.', 'Someone hid something.']), 2.4); logLine(run, `${h.name} spots a hidden cache.`, 'gold'); note(run, 'cache', {who: h}); moodEvent(run, 'cache', h); run.stats.caches++; earn(run, XPW.cache); break; } } } }
+  // a secret door: a hero passing close rolls once to notice it (sharp eyes, a ranger's, a torch)
+  if (!fighting && d.secrets && run.tick % 5 === 0) for (const s of d.secrets){ if (s.found) continue; const ix = (s.inner % d.W) + .5, iy = ((s.inner / d.W) | 0) + .5;
+    for (const h of heroes){ if (Math.hypot(ix - h.x, iy - h.y) > 2.4 || (s.tried = s.tried || {})[h.id]) continue; s.tried[h.id] = true;
+      if (check(run, h, 'spot', null, 14 + run.floorIdx + (run.grade >= 5 ? 1 : 0), (h.cls === 'ranger' ? 2 : 0) + (torchLit(run) ? 2 : 0))){ openSecret(run, s, h, 'spot'); break; } } }
   // loot on the floor goes to whoever walks over it
   for (const dr of run.drops) if (!dr.taken) for (const h of heroes) if (Math.hypot(dr.x - h.x, dr.y - h.y) < .9 || (dr.stuck || 0) > 2){
     dr.taken = true; obtain(run, h, dr); if (dr.rar === 'anc' || dr.rar === 'leg') say(run, h, 'loot'); break;
@@ -1765,6 +1877,8 @@ function onArrive(run, g){
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
       obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
   else if (g.why === 'explore' || g.why === 'loot') run.goal = null;
+  else if (g.why === 'puzzle'){ run.goal = null; if (g.p.state === 'shut') puzzleBegin(run, g.p, pzApi(run)); }
+  else if (g.why === 'pzkey'){ run.goal = null; const k = d.props[g.p.keyProp]; if (k && !k.searched && !k.claim) startSearch(run, L, k); }
 }
 function afterFight(run){
   learn(run, false);
@@ -1820,7 +1934,7 @@ function finish(run){
   if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
   run.result = {won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name), grave: run.heroes.filter(h => h.grave && !h.dead).map(h => h.name),
-    gems: (run.gems || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
+    gems: (run.gems || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
     stats: Object.assign({}, run.stats), grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])), bonds, memory: mem.slice(0, 4)};
   run.events.push({type: 'end', result: run.result});

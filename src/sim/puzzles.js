@@ -1,0 +1,334 @@
+/* Dungeon puzzles (iq-m5-057; the user's round 2 sign-off, 28 Oct: "dungeon puzzles smart, not repeated across dungeons
+   often, long enough to enjoy watching"). A puzzle bars a way on a floor: a rune-locked door, hidden pressure plates, a
+   barred or stuck gate, a warded seal over restless dead, levers or gears in the right order, statues to turn, a lock
+   whose key lies elsewhere on the floor, a flooded passage to drain, a rotten bridge over a chasm, a riddle door. The
+   heroes solve them on their own, by calling, traits and wits, with the dice told in plain words; failing costs (a burn,
+   darts, the dead rising, supplies spoilt, time), and solving opens the way, a shortcut, a sealed side room with its
+   stash, now and then a hidden door too, or a lead that makes a relic a little likelier.
+   Never a dead end: a puzzle the party cannot solve is either left for the long way round (a shortcut or a side room)
+   or forced at a cost (one that bars the only way on), so every contract still finishes.
+   Not repeated often: each floor's puzzles are chosen by the site, its kind and country, the grade and the weather, and
+   the guild remembers the last PZ.span it met (g.realm.puzzles, from settle) so the same kind and variant does not come
+   round again inside that span. This file holds the library and the planning (pure, seeded); the staging, which needs
+   the fight's own helpers, is driven from sim/run.js through the small api it hands puzzleStep. */
+import { rng, hashSeed } from './rng.js';
+
+export const PZ = {
+  span: 12,            // the last puzzles the guild met that are not set again (by kind and variant)
+  kindSpan: 3,         // and the last kinds, set again only when nothing else fits
+  tries: 3,            // attempts before the party goes round or forces it
+  dc: [10, 1, 1],      // how hard: base, + per grade, + per floor
+  ideal: 6, also: 3, trait: 2,      // the bonus for the calling that suits it, a second calling, a trait that helps
+  gather: 2.6, study: [4.2, 6.2], device: [1.6, 2.4], after: 2.4, force: [7, 10],
+  hurt: {runes: .12, plates: .1, bars: .06, levers: .06, statues: .07, riddle: .07, bridge: .1, flood: 0},
+  secretFromSolve: .3,      // the chance solving one also opens a hidden door on the floor, if there is one
+  leadP: .12,               // the chance a sealed room's stash holds a lead (a relic a little likelier, sim/relics.js)
+  wing: {Bold: .75, Steady: .55, Careful: .38}      // the chance the party takes a side wing, before supplies, wounds and time
+};
+
+/* where a site's dungeon is: the art's kind (barrow, crypt, tower, abbey, mine, gate; den, dig, cave for the places that
+   come and go) and its country (also used by the realm map, view/realmmap.js) */
+const KIND_BY = {farm: 'barrow', wood: 'barrow', marsh: 'crypt', hills: 'tower', ash: 'crypt', peaks: 'gate'};
+export const siteKindOf = s => !s ? 'crypt' : s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt')
+  : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey'
+  : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND_BY[s.terrain] || 'crypt';
+export const placeWhere = s => ({kind: siteKindOf(s), terrain: (s && s.terrain) || 'farm'});
+
+/* the library. best: the callings that read it best (ideal, then also); traits: who else has a knack; fits: the kinds of
+   site it belongs in (weight); roles: where it can stand (way: across the only way on; shortcut: across a loop; room: the
+   doorways of a sealed side room; bridge: over a chasm); how: the staging (study: one hero works at it and the dice say;
+   sequence: devices worked in turn; quiet: one go, the dead rise on a fail; key: the key is found on the floor; cross: one
+   at a time over a bridge); verb: what the work looks like (anim); words: plain-English dice */
+export const PUZZLES = {
+  runes: {name: 'Rune-locked door', what: 'A door of carved runes with no handle and no hinge.', best: ['mage'], also: ['cleric'], traits: ['bookish', 'curious'],
+    fits: {tower: 3, abbey: 2, crypt: 2, gate: 3, dig: 3, barrow: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'browse', look: 'runes',
+    ok: 'READ IT', no: 'MISREAD', words: ['RUNES READ', 'MISREAD: IT BURNS'],
+    variants: {
+      oldtongue: {see: 'A door of runes in the old tongue bars the way.', try: ['The old tongue. Give me a moment.', 'Third line down... "the one who waits".', 'These are older than the crypt.'], win: '{who} speaks the words. The runes dim and the door sinks into the floor.', lose: 'The runes flare white and burn {who}.'},
+      starlock: {see: 'A ring of star-glyphs is cut into a sealed door.', try: ['It is a sky. Trace the stars in order.', 'The Plough, then the Hunter...', 'One of these stars is wrong.'], win: '{who} traces the stars in order. The ring turns, and the door swings in.', lose: 'The wrong star: the ring spits sparks at {who}.'},
+      namedoor: {see: 'A door asks, in runes, for the name of the one buried beyond.', try: ['A name. Whose, though?', 'The carving on the lintel has a name worn half away.', 'Not "king". Something older.'], win: '{who} speaks the name. Stone grinds, and the way opens.', lose: 'The wrong name: the runes bite {who} with cold fire.'},
+      ember: {see: 'Runes cut in black glass glow faintly over a door.', try: ['They wake in firelight. Hold the torch close.', 'Ember script. Read it before it fades.', 'The glass is warm.'], win: 'The ember script flares and fades; the door cracks open.', lose: 'The glass flares and scorches {who}.'}
+    }},
+  plates: {name: 'Hidden pressure plates', what: 'A shut door with no lock; somewhere a plate in the floor works it.', best: ['ranger'], also: ['knight'], traits: ['vigilant', 'curious'],
+    fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 2, dig: 2, mine: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'rummage', look: 'slab',
+    ok: 'FOUND IT', no: 'WRONG STONE', words: ['FOUND THE PLATE', 'WRONG STONE: DARTS'],
+    variants: {
+      plate: {see: 'A blank stone door, no handle. Somewhere a plate works it.', try: ['One of these flags is a plate.', 'This one sits a hair low.', 'Dust is thinner here...'], win: '{who} presses a flagstone; something clicks, and the door rolls aside.', lose: 'Wrong stone: darts hiss from the wall at {who}.'},
+      tiles: {see: 'A row of painted tiles runs to a shut door.', try: ['Step only on the right colours.', 'The worn ones. Follow the worn ones.', 'Red, red, blue... no.'], win: '{who} walks the worn tiles; the door opens at the last step.', lose: 'A wrong tile: a dart catches {who}.'},
+      weight: {see: 'A door hangs on a hidden counterweight.', try: ['There is a hollow under this floor.', 'Find where the weight hangs.', 'Listen. It knocks hollow here.'], win: '{who} finds the weight\'s stone and leans on it: the door lifts.', lose: 'The wrong stone drops a little, and darts spit at {who}.'}
+    }},
+  bars: {name: 'Barred or stuck gate', what: 'Rusted bars, a swollen door or a fall of rock: it wants strength.', best: ['knight'], also: ['cleric'], traits: ['strong', 'brave'],
+    fits: {gate: 3, tower: 2, crypt: 2, mine: 3, barrow: 2, cave: 3, den: 3, dig: 2, abbey: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'pry', look: 'bars',
+    ok: 'FORCED IT', no: 'WON\'T BUDGE', words: ['FORCED IT', 'WON\'T BUDGE'],
+    variants: {
+      portcullis: {see: 'A rusted portcullis bars the way.', try: ['Lift with me. On three.', 'It is rusted in its grooves.', 'Shoulder under the bar...'], win: '{who} heaves the portcullis up and wedges it.', lose: 'The bars slip and crash down on {who}\'s hands.'},
+      swollen: {see: 'A door swollen tight in its frame.', try: ['Swollen with the damp. It will give.', 'Shoulder, then boot.', 'Again!'], win: '{who} puts a shoulder to it; the door bursts open in a cloud of rot.', lose: '{who} bounces off it, bruised.'},
+      rockfall: {see: 'A fall of rock fills the passage.', try: ['Shift the big one and the rest will come.', 'Careful, it is all leaning.', 'Pass them back.'], win: '{who} rolls the keystone aside and the fall slides clear.', lose: 'Stones shift and crush {who}\'s foot.'},
+      beam: {see: 'A fallen beam pins the door shut.', try: ['Lever it with the haft.', 'It is only wood. Heavy wood.', 'Lift!'], win: '{who} levers the beam off and the door swings free.', lose: 'The beam rolls back onto {who}.'}
+    }},
+  seal: {name: 'Warded seal', what: 'A seal over restless dead; a cleric can quiet them, else they rise.', best: ['cleric'], also: ['mage'], traits: ['pious'],
+    fits: {crypt: 3, barrow: 3, abbey: 3, dig: 1, tower: 1}, roles: ['way', 'shortcut', 'room'], how: 'quiet', verb: 'pray', look: 'seal',
+    ok: 'QUIETED', no: 'THEY STIR', words: ['THE DEAD SLEEP', 'THEY RISE'],
+    variants: {
+      ward: {see: 'A warded seal is set across the door. Behind it, something scratches.', try: ['Rest. Rest now.', 'Light keep you, whoever you were.', 'Hush. We mean no harm.'], win: '{who} speaks the rite. The scratching stops and the seal opens of itself.', lose: 'The seal cracks. The dead behind it rise.'},
+      weeping: {see: 'A tomb door weeps black water. Voices murmur behind it.', try: ['They are only sad. Let me speak to them.', 'Names. Say their names.', 'Sleep.'], win: '{who} names the dead one by one. The weeping stops; the door opens.', lose: 'The murmuring turns to a howl. The dead come through.'},
+      bell: {see: 'A bell of the dead hangs over a sealed arch.', try: ['One stroke, softly, to lay them down.', 'Not too hard. Not too hard...', 'Listen to it ring.'], win: '{who} rings the bell once. Silence, and the arch opens.', lose: 'The bell cracks. Bones stir behind the arch.'}
+    }},
+  levers: {name: 'Levers in order', what: 'Levers or gears that open the way only in the right order.', best: ['mage', 'ranger'], also: ['knight'], traits: ['curious', 'bookish', 'vigilant'],
+    fits: {tower: 3, mine: 3, gate: 3, dig: 2, abbey: 1, crypt: 1}, roles: ['way', 'shortcut', 'room'], how: 'sequence', verb: 'rummage', look: 'iron', device: 'pz_lever',
+    ok: 'RIGHT ORDER', no: 'WRONG ORDER', words: ['RIGHT ORDER', 'WRONG ORDER: IT BITES'],
+    variants: {
+      levers: {see: 'An iron door, and three levers on the walls.', try: ['The scratches say which goes first.', 'Left, then far, then near?', 'Pull on my word.'], win: 'The last lever drops; chains rattle and the iron door rises.', lose: 'Wrong order: a dart volley rakes the passage.'},
+      gears: {see: 'Gear wheels and a stopped mechanism hold an iron door.', try: ['Turn the small one first.', 'The teeth are stripped on that one.', 'Now the big wheel.'], win: 'The gears bite and turn; the door winds open.', lose: 'The gears jam and throw a spray of iron splinters.'},
+      chains: {see: 'Chains and weights hang by an iron door.', try: ['The heavy one balances the door.', 'Count the links.', 'Pull together.'], win: 'The weights settle and the door slides up.', lose: 'A weight swings loose and clips the party.'},
+      bells: {see: 'Bell ropes hang by a door of iron bands.', try: ['A chime, in the old order.', 'Low, high, middle.', 'Listen for the answer.'], win: 'The last bell answers; the bands slide back.', lose: 'A clang, and the floor shudders: grit and stones fall.'}
+    }},
+  statues: {name: 'Statues to turn', what: 'Statues that must all face the door before it opens.', best: ['knight', 'mage'], also: ['ranger'], traits: ['strong', 'curious'],
+    fits: {abbey: 3, crypt: 2, gate: 2, tower: 2, barrow: 2}, roles: ['way', 'shortcut', 'room'], how: 'sequence', verb: 'pry', look: 'iron', device: 'statue',
+    ok: 'THEY FACE IT', no: 'TOO FAR', words: ['ALL FACE THE DOOR', 'TURNED TOO FAR'],
+    variants: {
+      kings: {see: 'Statues of old kings stand about a shut door.', try: ['They all look away. Turn them to face it.', 'Mind the base, it grinds.', 'A little more...'], win: 'The last king turns to face the door, and it opens.', lose: 'A statue grinds past its mark, and the base pinches the one turning it.'},
+      beasts: {see: 'Stone guardian beasts crouch around a sealed door.', try: ['Their eyes should meet on the door.', 'This one turns on a pin.', 'Push from the shoulder.'], win: 'The beasts\' eyes meet on the door; it sinks open.', lose: 'A guardian lurches and catches the one pushing it.'},
+      saints: {see: 'Saints on plinths stand around a shut door.', try: ['Each saint to their own shrine.', 'The hands point the way.', 'Turn her to the light.'], win: 'The saints face their shrines; the door opens with a sigh.', lose: 'A plinth jams, and the saint\'s weight wrenches a shoulder.'}
+    }},
+  key: {name: 'Lost key', what: 'A locked grate; the key is somewhere on this floor.', best: ['ranger'], also: ['knight', 'cleric', 'mage'], traits: ['curious', 'vigilant'],
+    fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 1, mine: 2, dig: 2}, roles: ['way', 'shortcut', 'room'], how: 'key', verb: 'rummage', look: 'grate',
+    ok: 'UNLOCKED', no: 'LOCKED', words: ['UNLOCKED', 'LOCKED'],
+    variants: {
+      grate: {see: 'A grate with a heavy lock. The key is not here.', holder: 'f_dead', find: '{who} finds a key on the dead warden\'s belt.', win: 'The key turns. The grate swings open.'},
+      ring: {see: 'A barred door with three locks. A key ring would fit.', holder: 'f_dead', find: '{who} finds a ring of keys under the bones.', win: 'Three locks, three keys, and the door is open.'},
+      chapel: {see: 'A chapel gate, locked. The sexton kept the key.', holder: 'f_dead', find: '{who} finds the sexton\'s key in a pouch.', win: 'The sexton\'s key turns, and the chapel gate opens.'}
+    }},
+  flood: {name: 'Flooded passage', what: 'Deep water fills the way; a sluice nearby drains it.', best: ['knight'], also: ['ranger', 'mage'], traits: ['strong', 'curious'],
+    fits: {mine: 3, crypt: 2, cave: 3, abbey: 1, barrow: 1, den: 2}, roles: ['way', 'shortcut'], how: 'study', verb: 'pry', look: 'water', device: 'pz_sluice', wet: true,
+    ok: 'IT DRAINS', no: 'STUCK FAST', words: ['IT DRAINS', 'STUCK FAST: SOAKED'],
+    variants: {
+      sluice: {see: 'Black water fills the passage to the roof. A sluice wheel stands by it.', try: ['The wheel is rusted. Put your back in it.', 'It moved! Again!', 'Turn it the other way.'], win: 'The wheel turns; the water roars away down a drain.', lose: 'The wheel slips; a wave soaks the packs.'},
+      plug: {see: 'The way is flooded. A drain plug sits on a chain.', try: ['Pull the chain, steady.', 'It is caught on something.', 'Hand over hand.'], win: 'The plug comes free; the water drains away.', lose: 'The chain snaps back, and the packs go in the water.'},
+      pump: {see: 'An old pump stands by a flooded passage.', try: ['Prime it first.', 'Keep a rhythm.', 'Faster!'], win: 'The pump coughs, then draws; the water falls away.', lose: 'The pump bursts and drenches the party\'s packs.'}
+    }},
+  bridge: {name: 'Collapsing bridge', what: 'A rotten bridge over a chasm: cross one at a time, carefully.', best: ['ranger'], also: ['mage', 'cleric'], traits: ['brave'],
+    fits: {mine: 3, cave: 3, gate: 3, den: 2, tower: 1, dig: 2, crypt: 1, abbey: 1, barrow: 1}, roles: ['bridge'], how: 'cross', verb: 'pry', look: 'bridge',
+    ok: 'ACROSS', no: 'PLANK GIVES', words: ['SAFELY ACROSS', 'A PLANK GIVES'],
+    variants: {
+      planks: {see: 'A bridge of old planks spans a chasm. Several are missing.', test: '{who} tests the first planks.', win: 'Everyone is across.', lose: 'A plank snaps under {who}; a rope catches them.'},
+      rope: {see: 'A rope bridge sags over a chasm, half its ropes frayed.', test: '{who} tries the ropes.', win: 'All across, and the ropes still hold.', lose: 'A rope parts under {who}; they hang on by their hands.'},
+      stone: {see: 'A thin stone span crosses a chasm, cracked through.', test: '{who} stamps on the first stones.', win: 'All across.', lose: 'Stones break away under {who}; they scramble on.'}
+    }},
+  riddle: {name: 'Riddle door', what: 'A carved face asks a riddle; the right answer opens it.', best: ['mage', 'cleric'], also: ['ranger'], traits: ['bookish', 'curious'],
+    fits: {tower: 3, barrow: 3, abbey: 2, dig: 2, crypt: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'browse', look: 'face',
+    ok: 'RIGHT ANSWER', no: 'WRONG ANSWER', words: ['RIGHT ANSWER', 'WRONG ANSWER'],
+    variants: {
+      face: {see: 'A great stone face is carved in a door. Its mouth moves.', win: '"{a}," says {who}. The face smiles, and the door opens.', lose: '"{wrong}," says {who}. The face breathes cold on them and falls silent.'},
+      sphinx: {see: 'A winged beast is carved over a door, its lips cracked with age.', win: '"{a}," says {who}. The beast bows its head, and the door opens.', lose: '"{wrong}?" The beast\'s breath freezes {who}.'},
+      skull: {see: 'A skull in a niche above a door speaks in a dry whisper.', win: '"{a}." The skull laughs, and the door creaks open.', lose: '"{wrong}." The skull hisses, and frost bites {who}.'}
+    }}
+};
+/* the riddles a door asks (one per door, seeded; never the same twice in a run); [riddle, answer, a wrong guess] */
+export const RIDDLES = [
+  ['The more you take, the more you leave behind. What am I?', 'Footsteps', 'Gold'],
+  ['I have keys but open no locks. What am I?', 'A song', 'A gaoler'],
+  ['What has a mouth but never eats, and a bed but never sleeps?', 'A river', 'A dead man'],
+  ['I am always ahead of you, but never seen. What am I?', 'Tomorrow', 'The dark'],
+  ['What can you hold without touching it?', 'Your breath', 'A grudge'],
+  ['I go up and down the stairs without moving. What am I?', 'A carpet', 'A ghost'],
+  ['The one who makes me sells me; the one who buys me never uses me; the one who uses me never knows. What am I?', 'A coffin', 'A bed'],
+  ['What has roots no one sees, is taller than trees, and never grows?', 'A mountain', 'A tower'],
+  ['What breaks when you name it?', 'Silence', 'A vow'],
+  ['I have cities but no houses, rivers but no water. What am I?', 'A map', 'A dream'],
+  ['What gets wetter the more it dries?', 'A towel', 'A sponge'],
+  ['Feed me and I live; give me drink and I die. What am I?', 'Fire', 'A horse']
+];
+/* the stash a puzzle's sealed room and a secret room hold (sim/run.js resolveSearch: 'stash' in OUTCOME) */
+export const STASH = [['supply', 4], ['gold', 3], ['item', 2], ['scroll', 1], ['lead', 1]];
+
+export const pzKey = p => p.kind + ':' + p.variant;
+const KINDS = Object.keys(PUZZLES);
+/* how many puzzles a floor sets, by grade (deeper grades longer and harder) */
+export const perFloor = (grade, floor, floors) => grade <= 1 ? 1 : grade <= 3 ? (floor === floors - 1 ? 1 : 2) : grade <= 5 ? 2 : (floor === floors - 1 ? 2 : 3);
+export const pzDC = (grade, floor) => PZ.dc[0] + PZ.dc[1]*grade + PZ.dc[2]*floor;
+
+/* the floor's puzzles, in order of preference, each with the roles it could take: [{kind, variant, roles, riddle?}].
+   o: {seed, floor, grade, floors, where: {kind, terrain}, weather, avoid: [recent keys], taken: [keys set on earlier floors]}.
+   Seeded by the site's visit and the floor; what the guild met lately and what earlier floors of this dungeon set are
+   left out (kinds too, unless nothing else fits). */
+export function planPuzzles(o){
+  const r = rng(hashSeed(o.seed >>> 0, 'puzzles', o.floor)), W = o.where || {kind: 'crypt', terrain: 'farm'}, wx = (o.weather && o.weather.k) || 'clear';
+  const recent = (o.avoid || []).slice(-PZ.span), taken = o.taken || [], seenK = new Set([...recent.slice(-PZ.kindSpan), ...taken].map(k => k.split(':')[0]));
+  const n = perFloor(o.grade || 1, o.floor, o.floors || 1), out = [];
+  const weightOf = (k, strict) => { const P = PUZZLES[k]; let w = P.fits[W.kind] || 0; if (!w) return 0;
+    if (P.wet) w *= wx === 'flood' ? 4 : wx === 'drip' ? 2 : W.terrain === 'marsh' ? 2 : 1;
+    if (k === 'bridge' && (o.grade || 1) < 2) return 0;      // no chasms in a cellar
+    if (strict && seenK.has(k)) w *= .05;
+    if (out.some(q => q.kind === k)) return 0;               // one of each kind on a floor
+    return w; };
+  for (let i = 0; i < n + 2; i++){      // two spare, in case a floor has no room for one
+    let pool = KINDS.map(k => [k, weightOf(k, true)]).filter(([, w]) => w > 0);
+    if (!pool.length) pool = KINDS.map(k => [k, weightOf(k, false) || .2]).filter(([k]) => !out.some(q => q.kind === k));
+    if (!pool.length) break;
+    const kind = r.weighted(pool), P = PUZZLES[kind], vs = Object.keys(P.variants), fresh = vs.filter(v => !recent.includes(kind + ':' + v) && !taken.includes(kind + ':' + v));
+    const variant = r.pick(fresh.length ? fresh : vs), q = {kind, variant, roles: P.roles.slice()};
+    if (kind === 'riddle') q.riddle = r.int(0, RIDDLES.length - 1);
+    out.push(q);
+  }
+  return out;
+}
+/* the puzzles every floor before this one set (the generator calls this so a dungeon never sets the same one twice) */
+export function takenBefore(o){ const out = []; for (let f = 0; f < o.floor; f++) for (const q of planPuzzles(Object.assign({}, o, {floor: f, taken: out.slice()})).slice(0, perFloor(o.grade || 1, f, o.floors || 1))) out.push(pzKey(q)); return out; }
+
+/* who is best at this puzzle and how much: the bonus a hero brings to the dice (calling, traits) */
+export function knack(P, h){
+  let b = P.best.includes(h.cls) ? PZ.ideal : P.also.includes(h.cls) ? PZ.also : 0;
+  for (const t of P.traits) if ((h.traits || []).includes(t)) b += PZ.trait;
+  return b;
+}
+/* the guild's memory of the puzzles it met: the last PZ.span keys (settle, sim/guild.js) */
+export function notePuzzles(g, keys){ if (!g || !g.realm || !keys || !keys.length) return; const R = g.realm.puzzles || (g.realm.puzzles = {recent: [], met: 0, solved: 0});
+  for (const k of keys){ R.recent.push(k); R.met++; } if (R.recent.length > PZ.span*2) R.recent.splice(0, R.recent.length - PZ.span*2); }
+export const recentPuzzles = g => ((g && g.realm && g.realm.puzzles) || {}).recent || [];
+
+/* ------------------------------------------------------------------ the staging, driven from sim/run.js
+   A: {standing, leader, move(h, x, y, near, k), check(h, dc, bonus, words), hurtPct(h, pct), say(h, text), log(text, kind),
+   rise(x, y, n), earn(w), mood(kind, h), open(p), shut(p), reachable(p, from), dist, r, br, supplies, stats} */
+const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? String(v[k]) : m);
+/* the order the party tries its people in: best knack first, then the sharpest */
+export function solvers(P, heroes){ return heroes.slice().sort((a, b) => (knack(P, b) + (b.acumen || .65)*4) - (knack(P, a) + (a.acumen || .65)*4)); }
+/* where each of the others waits while one works: a loose half ring behind the approach */
+function waitSpot(p, i, n){ const [ax, ay] = p.at, [bx, by] = p.front, dx = ax - bx, dy = ay - by, L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L, a = (i - (n - 1)/2)*.9;
+  return [ax + ux*(1.3 + .3*Math.abs(a)) - uy*a, ay + uy*(1.3 + .3*Math.abs(a)) + ux*a]; }
+
+export function puzzleBegin(run, p, A){
+  const P = PUZZLES[p.kind], V = P.variants[p.variant];
+  run.busy = {kind: 'puzzle', p, ph: 'gather', t: 0, tries: p.tries || 0, order: solvers(P, A.standing()).map(h => h.id), dev: 0, crossed: [], cur: null};
+  if (!p.told){ p.told = true; A.log(V.see, 'warn'); }
+  run.events.push({type: 'puzzle', id: p.id, kind: p.kind, ph: 'begin'});
+}
+/* one tick of the puzzle being worked (run.busy.kind 'puzzle'); a fight breaks it off (sim/run.js), and it picks up where
+   it was when the party comes back */
+export function puzzleStep(run, heroes, A){
+  const b = run.busy, p = b.p, P = PUZZLES[p.kind], V = P.variants[p.variant], DT = A.DT; b.t += DT;
+  const others = h => heroes.filter(q => q !== h);
+  const hold = (list) => list.forEach((h, i) => { const [x, y] = waitSpot(p, i, list.length); if (!A.move(h, x, y, .3, .8)) h.facing = ((p.front[0] - h.x) - (p.front[1] - h.y)) > 0 ? 1 : -1; });
+  const who = () => heroes.find(h => h.id === b.cur);
+  if (b.ph === 'gather'){ hold(heroes); if (b.t > PZ.gather){ next(run, heroes, A); } return; }
+  if (P.how === 'cross') return crossStep(run, heroes, A);
+  const h = who(); if (!h){ next(run, heroes, A); return; }
+  if (b.ph === 'walk'){ hold(others(h)); const T = b.spot; if (A.move(h, T[0], T[1], .35, 1.05) || b.t > 7){ b.ph = 'work'; b.t = 0; b.dur = P.how === 'sequence' ? A.r.range(PZ.device[0], PZ.device[1]) : A.r.range(PZ.study[0], PZ.study[1]);
+      h.anim.work = P.verb; if (P.how !== 'sequence' || b.dev === 0) A.say(h, P.how === 'quiet' || V.try ? A.br.pick(V.try || ['Let me see.']) : 'Let me see.');
+      if (P.how === 'sequence' && p.devs && p.devs[b.dev] != null) run.events.push({type: 'device', prop: p.devs[b.dev], i: b.dev}); }
+    return; }
+  if (b.ph === 'work'){ hold(others(h)); h.facing = ((b.spot[0] + .5*(p.front[0] - b.spot[0]) - h.x) - (b.spot[1] - h.y)) > 0 ? 1 : -1; h.anim.work = P.verb;
+    if (P.how === 'sequence' && p.devs){ const dp = A.prop(p.devs[b.dev]); if (dp) dp.pulled = Math.min(1, b.t / b.dur); }
+    // someone else chips in halfway (advice, worry, a joke): it is a party, not one hero at a wall
+    if (!b.chip && b.t > b.dur*.5){ b.chip = true; const o = others(h).filter(q => !q.downed); if (o.length && A.br() < .7) A.say(A.br.pick(o), A.br.pick(CHIP[p.kind] || CHIP.any)); }
+    if (b.t < b.dur) return;
+    h.anim.work = 0; b.chip = false;
+    if (P.how === 'sequence' && b.dev < (p.devs || []).length - 1){ b.dev++; b.ph = 'walk'; b.t = 0; b.spot = devSpot(run, p, b.dev, A); return; }
+    // the dice, in plain words over the hero's head
+    const ok = A.check(h, p.dc + (p.wxHard || 0), knack(P, h) + (p.bonus || 0), P.words);
+    b.ph = 'after'; b.t = 0; b.ok = ok;
+    if (ok){ solved(run, p, h, A); return; }
+    failed(run, p, h, A); return; }
+  if (b.ph === 'after'){ hold(heroes); if (b.t < PZ.after) return; if (p.state === 'shut') next(run, heroes, A); else { run.busy = null; run.events.push({type: 'puzzle', id: p.id, ph: 'end'}); } return; }
+  if (b.ph === 'force'){ hold(others(h)); const T = b.spot; if (!b.there){ if (A.move(h, T[0], T[1], .35, 1.05) || b.t > 7){ b.there = true; b.t = 0; A.say(h, A.br.pick(FORCE_SAY[p.kind] || FORCE_SAY.any)); } return; }
+    h.anim.work = 'pry'; if (b.t < b.dur) return; h.anim.work = 0; forced(run, p, h, A); b.ph = 'after'; b.t = 0; return; }
+}
+const CHIP = {
+  runes: ['Careful. Runes bite.', 'Do you need the torch closer?', 'I never could read those.'], plates: ['Watch your feet.', 'Tap it first.', 'Nobody move.'],
+  bars: ['Lift with your legs!', 'Want a hand?', 'It is moving!'], seal: ['Gently...', 'I hear them.', 'Quickly, please.'],
+  levers: ['Are you sure about that one?', 'Wait, the scratches...', 'Go on, then.'], statues: ['Mind your fingers.', 'A bit more. Bit more.', 'Stop! No, go on.'],
+  flood: ['Do not fall in.', 'Is it going down?', 'Put your back in it.'], riddle: ['Think. Think.', 'Is it a trick?', 'Do not guess.'],
+  key: ['Try the other way.', 'Is that the one?'], any: ['Go on.', 'Careful.', 'Take your time.']
+};
+const FORCE_SAY = {runes: ['Then we go through it.', 'Stand back. I am breaking it.'], plates: ['Bar. Pass me the bar.', 'We prise it.'], bars: ['Powder, then.', 'Stand clear!'],
+  levers: ['Smash the works.', 'Forget the order.'], statues: ['Break the pin.', 'Push them all at once!'], riddle: ['We do not need its blessing.', 'Through, then.'],
+  key: ['I will break the lock.', 'No key? Boot, then.'], flood: ['We wade.', 'Hold your packs up.'], seal: ['Ready yourselves.'], any: ['Through, then.']};
+function devSpot(run, p, i, A){ const dp = A.prop(p.devs[i]); if (!dp) return p.at; const s = A.standBy(dp); return [s.x, s.y]; }
+/* the next to try, or the end of trying: round the long way, or force it */
+function next(run, heroes, A){
+  const b = run.busy, p = b.p, P = PUZZLES[p.kind];
+  if (P.how === 'cross'){ b.ph = 'test'; b.t = 0; return; }
+  if (P.how === 'key'){ if (!p.haveKey && p.forceNow){ giveUp(run, heroes, A); return; }
+    if (!p.haveKey){ p.needKey = true; if (!p.toldKey){ p.toldKey = true; A.log('Locked. The key must be somewhere on this floor; they keep looking.'); } run.busy = null; run.events.push({type: 'puzzle', id: p.id, ph: 'end'}); return; }
+    const h = A.leader() || heroes[0]; b.cur = h.id; b.ph = 'force'; b.spot = p.at; b.there = false; b.dur = 2.4; b.t = 0; b.unlock = true; return; }
+  if (b.tries >= Math.min(PZ.tries, heroes.length) || (P.how === 'quiet' && b.tries >= 1)){ giveUp(run, heroes, A); return; }
+  const id = b.order.find(i => heroes.some(h => h.id === i) && !(b.done || []).includes(i)) || (heroes[0] && heroes[0].id);
+  (b.done = b.done || []).push(id); b.cur = id; b.tries++; p.tries = b.tries; b.dev = 0; b.ph = 'walk'; b.t = 0;
+  b.spot = P.how === 'sequence' && p.devs && p.devs.length ? devSpot(run, p, 0, A) : p.at;
+}
+function solved(run, p, h, A){
+  const P = PUZZLES[p.kind], V = P.variants[p.variant];
+  A.log(fill(V.win, {who: h.name, a: p.riddle != null ? RIDDLES[p.riddle][1] : ''}), 'gold'); A.open(p, 'solved');
+  A.earn(3); A.mood('cache', h); A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.stats.solved = (A.stats.solved || 0) + 1;
+  A.say(h, A.br.pick(['Ha! There.', 'Easy.', 'Told you.', 'That was the trick of it.', 'Open!']));
+  if (A.r() < PZ.secretFromSolve) A.revealSecret('solve', h);
+}
+function failed(run, p, h, A){
+  const P = PUZZLES[p.kind], V = P.variants[p.variant], pct = PZ.hurt[p.kind] || 0;
+  A.log(fill(V.lose, {who: h.name, wrong: p.riddle != null ? RIDDLES[p.riddle][2] : ''}), 'bad');
+  if (p.kind === 'seal'){ A.rise(p, 2 + (A.grade >= 5 ? 1 : 0)); A.open(p, 'broken'); A.stats.puzzles = (A.stats.puzzles || 0) + 1; return; }
+  if (p.kind === 'levers' || p.kind === 'statues'){ for (const q of A.standing()) if (A.dist(q, h) < 3.5) A.hurtPct(q, q === h ? pct : pct*.5); }
+  else if (pct) A.hurtPct(h, pct);
+  if (p.kind === 'flood'){ const k = ['bread', 'torch', 'bandage'].find(s => A.supplies[s] > 0); if (k){ A.supplies[k]--; A.log(`The ${k === 'bread' ? 'bread' : k === 'torch' ? 'spare torch' : 'bandages'} in one pack ${k === 'torch' ? 'is' : k === 'bread' ? 'is' : 'are'} spoilt.`); } }
+  A.say(h, A.br.pick(['Ow!', 'Blast it.', 'Not that, then.', 'Again.', 'I nearly had it.']));
+}
+/* out of tries: the long way round when there is one and this is not the only way on, else force it */
+function giveUp(run, heroes, A){
+  const b = run.busy, p = b.p, L = A.leader() || heroes[0];
+  if (p.role !== 'way' && A.reachable(p)){ p.state = 'left'; A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.log(`${L.name} gives it up. They will go the long way round.`); run.busy = null; run.events.push({type: 'puzzle', id: p.id, ph: 'end'}); return; }
+  const strong = heroes.slice().sort((a, c) => (c.cls === 'knight') - (a.cls === 'knight'))[0];
+  b.cur = strong.id; b.ph = 'force'; b.t = 0; b.there = false; b.spot = p.at; b.dur = A.r.range(PZ.force[0], PZ.force[1]);
+  A.log(`Nobody can work it out. ${strong.name} means to force a way through.`, 'warn');
+}
+function forced(run, p, h, A){
+  const b = run.busy;
+  if (b.unlock){ const P = PUZZLES[p.kind]; A.log(P.variants[p.variant].win, 'gold'); A.open(p, 'solved'); A.earn(3); A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.stats.solved = (A.stats.solved || 0) + 1; return; }
+  A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.stats.forced = (A.stats.forced || 0) + 1;
+  if ((p.kind === 'bars' || p.kind === 'runes' || p.kind === 'riddle' || p.kind === 'plates') && A.supplies.bomb > 0){ A.supplies.bomb--; A.blast(p); A.log(`${h.name} packs a powder bomb against it. The blast tears a way through; the bomb is spent.`, 'warn'); }
+  else if (p.kind === 'flood'){ for (const q of A.standing()){ A.hurtPct(q, .04); } for (const k of ['bread', 'torch']) if (A.supplies[k] > 0) A.supplies[k]--; A.log('They wade through, chest deep and freezing. Bread and a torch go to the water.', 'warn'); }
+  else { A.hurtPct(h, .08); A.log(`${h.name} breaks through by main force, and pays for it in bruises.`, 'warn'); }
+  A.open(p, 'forced');
+}
+/* the bridge: one tests it, then each crosses in turn; a plank that gives catches someone on a rope (a bandage spent) */
+function crossStep(run, heroes, A){
+  const b = run.busy, p = b.p, P = PUZZLES[p.kind], V = P.variants[p.variant];
+  const near = p.at, far = p.far;
+  if (b.ph === 'test'){ const t = heroes.find(h => h.cls === 'knight') || heroes[0]; b.cur = t.id;
+    if (!b.there){ heroes.filter(h => h !== t).forEach((h, i, L) => { const [x, y] = waitSpot(p, i, L.length); A.move(h, x, y, .3, .8); }); if (A.move(t, near[0], near[1], .35, 1) || b.t > 6){ b.there = true; b.t = 0; A.log(fill(V.test, {who: t.name})); t.anim.work = 'pry'; } return; }
+    if (b.t < 2.6) return; t.anim.work = 0; b.sound = A.check(t, p.dc, (t.cls === 'knight' ? 4 : 0) + knack(P, t)*.5, ['SOUND ENOUGH', 'ROTTEN']);
+    A.say(t, b.sound ? A.br.pick(['It will hold. One at a time.', 'Sound enough. Slowly.']) : A.br.pick(['Rotten. One at a time, and quick.', 'It will not take two of us.']));
+    A.open(p, 'crossing'); b.ph = 'cross'; b.t = 0; b.q = heroes.map(h => h.id).sort((x, y) => (x === t.id) - (y === t.id)); b.i = 0; b.mid = false; return; }
+  if (b.ph === 'cross'){
+    const waiting = heroes.filter(h => !b.crossed.includes(h.id) && h.id !== b.q[b.i]), over = heroes.filter(h => b.crossed.includes(h.id));
+    waiting.forEach((h, i, L) => { const [x, y] = waitSpot(p, i, L.length); A.move(h, x, y, .3, .8); });
+    over.forEach((h, i) => { const [x, y] = [far[0] + (p.away[0])*(1 + .6*i) + (i % 2 ? .5 : -.5)*p.away[1], far[1] + p.away[1]*(1 + .6*i) + (i % 2 ? -.5 : .5)*p.away[0]]; A.move(h, x, y, .3, .8); });
+    const h = heroes.find(q => q.id === b.q[b.i]);
+    if (!h){ if (b.i >= b.q.length){ crossDone(run, heroes, A); return; } b.i++; return; }
+    const mx = (near[0] + far[0])/2, my = (near[1] + far[1])/2;
+    if (!b.mid){ if (A.move(h, mx, my, .3, .55) || b.t > 9){ b.mid = true; b.t = 0;
+        const ok = A.check(h, p.dc - 2, (b.sound ? 4 : -1) + (h.cls === 'ranger' ? 4 : h.cls === 'knight' ? -2 : 0) + (P.traits.some(t => (h.traits || []).includes(t)) ? 2 : 0), P.words);
+        if (!ok){ A.log(fill(V.lose, {who: h.name}), 'bad'); A.hurtPct(h, PZ.hurt.bridge); if (A.supplies.bandage > 0) A.supplies.bandage--; b.cracks = (b.cracks || 0) + 1; A.say(h, A.br.pick(['Whoa!', 'Hold the rope!', 'Not looking down. Not looking down.'])); } }
+      return; }
+    if (A.move(h, far[0], far[1], .4, .7) || b.t > 9){ b.crossed.push(h.id); b.i++; b.mid = false; b.t = 0; if (b.i >= b.q.length) crossDone(run, heroes, A); }
+    return; }
+  if (b.ph === 'after'){ if (b.t > PZ.after){ run.busy = null; run.events.push({type: 'puzzle', id: p.id, ph: 'end'}); } }
+}
+function crossDone(run, heroes, A){
+  const b = run.busy, p = b.p, V = PUZZLES.bridge.variants[p.variant];
+  A.log(V.win, b.cracks ? '' : 'gold'); A.stats.puzzles = (A.stats.puzzles || 0) + 1; if (!b.cracks) A.stats.solved = (A.stats.solved || 0) + 1; A.earn(b.cracks ? 1 : 3);
+  // a bridge that cracked under them, or a rotten one, may go into the dark behind them, if there is another way back
+  if ((!b.sound || (b.cracks || 0) >= 2) && A.collapse(p)) A.log('With a long groan the bridge gives way behind them and falls into the dark.', 'warn');
+  else A.open(p, 'solved');
+  b.ph = 'after'; b.t = 0;
+}
+/* a side wing: does the party go and look? Bolder Charters more often; low supplies, wounds and a floor's time running
+   short turn them back; a curious hero or an edict to search sends them in (a seeded roll, told in the chronicle) */
+export function wingCall(run, w, o){
+  let p = PZ.wing[run.charter.temperament] || PZ.wing.Steady;
+  if (o.lowSupplies) p -= .25; if (o.hp < .55) p -= .2; if (o.time > .55) p -= .3; if (o.curious) p += .1;
+  const E = run.charter.edicts || []; if (E.includes('search')) p += .2; if (E.includes('nosearch')) p -= .3;
+  return Math.max(.05, Math.min(.95, p));
+}
+export const WING_GO = ['{L} turns down the {dir} wing: "Might be something worth having down there."', '{L} leads them into the {dir} wing for a look.', '"We have time," says {L}, and they take the {dir} wing.'];
+export const WING_SKIP = {supplies: '{L} looks down the {dir} wing and shakes their head: not with the packs this light.', hurt: '{L} leaves the {dir} wing alone: too many of them are hurt for side passages.',
+  time: '{L} lets the {dir} wing go: the Steward wants them out before long.', temper: '{L} passes the {dir} wing by. They stick to the way on.'};

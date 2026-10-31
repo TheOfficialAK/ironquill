@@ -4,8 +4,10 @@
 import { rng, hashSeed } from './rng.js';
 import { furn } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
+import { sprawlFloor } from './sprawl.js';
 
-export const T = { VOID: 0, FLOOR: 1, WATER: 2, STAIRS: 3, GATE: 4 };
+/* SEAL (iq-m5-057): a puzzle's barrier (sim/puzzles.js, sim/sprawl.js): shut until the puzzle is solved, forced or crossed */
+export const T = { VOID: 0, FLOOR: 1, WATER: 2, STAIRS: 3, GATE: 4, SEAL: 5 };
 /* furniture: what blocks the way, what can be searched (and what it looks like afterwards), what gives light: the World
    Builder engine's catalogue (src/world/catalogue.js furn). A heap of rubble in a crypt (f_rubble_heap) blocks the way;
    loose stones elsewhere (f_rubble) are walked over. */
@@ -29,7 +31,9 @@ const DRESS_BY = {
 export function generateFloor(seed, floor, opts){
   for (let attempt = 0; attempt < 40; attempt++){
     const d = buildFloor(seed, floor, opts || {}, attempt);
-    if (d && connected(d)) return d;
+    // sprawling floors (iq-m5-057, real contracts only: opts.sprawl): side wings, a secret room, a chasm and its bridge,
+    // a dais, and the floor's puzzles, laid over the finished floor (sim/sprawl.js); a floor they cannot fit stays as it is
+    if (d && connected(d)) return opts && opts.sprawl ? sprawlFloor(d, seed, floor, opts, attempt) : d;
   }
   throw new Error('could not build a connected floor');
 }
@@ -106,21 +110,29 @@ function buildFloor(seed, floor, opts, attempt){
   const leaves = rooms.filter(rm => rm.links.length === 1 && rm.id !== entrance && rm.id !== exit);
   const vault = leaves.length ? r.pick(leaves).id : -1;
   if (vault >= 0) for (const [x, y] of rooms[vault].notch || []){ tiles[y*W + x] = T.FLOOR; roomOf[y*W + x] = vault; }      // the vault stays a whole room, so its gate is the only way in
-  // a loop or two between non-vault rooms
-  for (let k = 0; k < 2; k++){
+  // a loop or two between non-vault rooms; a sprawling floor (iq-m5-057) branches and loops more: three tries, a little
+  // further apart, and past Grade II always one loop at least (the nearest pair not yet joined)
+  const SPR = !!opts.sprawl, nTree = edges.length;
+  for (let k = 0; k < (SPR ? 3 : 2); k++){
     const a = r.pick(rooms), b = r.pick(rooms);
-    if (a.id === b.id || a.id === vault || b.id === vault || a.links.includes(b.id) || dist(a, b) > 22) continue;
+    if (a.id === b.id || a.id === vault || b.id === vault || a.links.includes(b.id) || dist(a, b) > (SPR ? 26 : 22)) continue;
     edges.push([a.id, b.id]); a.links.push(b.id); b.links.push(a.id);
   }
+  if (SPR && (opts.grade || 1) > 2 && edges.length === nTree){ let best = null;
+    for (const a of rooms) for (const b of rooms) if (a.id < b.id && a.id !== vault && b.id !== vault && !a.links.includes(b.id) && (!best || dist(a, b) < best[2])) best = [a, b, dist(a, b)];
+    if (best){ edges.push([best[0].id, best[1].id]); best[0].links.push(best[1].id); best[1].links.push(best[0].id); } }
   // carve corridors 2 wide, L-shaped
+  // (each corridor keeps the cells it carved, for the sprawl's puzzles and side wings: sim/sprawl.js)
   const carve = (x0, y0, x1, y1) => {
-    const hFirst = r.chance(.5);
+    const hFirst = r.chance(.5), got = [];
     const line = (ax, ay, bx, by) => { const dx = Math.sign(bx - ax), dy = Math.sign(by - ay); let x = ax, y = ay;
-      for (;;){ for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) if (at(x + i, y + j) === T.VOID) set(x + i, y + j, T.FLOOR); if (x === bx && y === by) break; x += dx; y += dy; } };
+      for (;;){ for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) if (at(x + i, y + j) === T.VOID){ set(x + i, y + j, T.FLOOR); got.push((y + j)*W + x + i); } if (x === bx && y === by) break; x += dx; y += dy; } };
     if (hFirst){ line(x0, y0, x1, y0); line(x1, y0, x1, y1); } else { line(x0, y0, x0, y1); line(x0, y1, x1, y1); }
+    return got;
   };
-  for (const [a, b] of edges){ const A = rooms[a], B = rooms[b];
-    carve(Math.floor(A.cx) - 1, Math.floor(A.cy) - 1, Math.floor(B.cx) - 1, Math.floor(B.cy) - 1); }
+  const edgeList = [];
+  for (let e = 0; e < edges.length; e++){ const [a, b] = edges[e], A = rooms[a], B = rooms[b];
+    edgeList.push({a, b, loop: e >= nTree, cells: carve(Math.floor(A.cx) - 1, Math.floor(A.cy) - 1, Math.floor(B.cx) - 1, Math.floor(B.cy) - 1)}); }
 
   // ---------------- the vault's gate: every way into the vault becomes a gate cell
   const gates = [];
@@ -339,7 +351,7 @@ function buildFloor(seed, floor, opts, attempt){
   const done = () => { const block = new Uint8Array(W*H);
     for (const p of props) if (p.solid) block[Math.floor(p.y)*W + Math.floor(p.x)] = 1;
     props.forEach((p, i) => p.id = i);
-    return { seed, floor, W, H, tiles, roomOf, block, rooms, entrance, exit, vault, gates, stairs, props, deco, decals, traps, foes, loot, lastFloor,
+    return { seed, floor, W, H, tiles, roomOf, block, rooms, entrance, exit, vault, gates, stairs, props, deco, decals, traps, foes, loot, lastFloor, edges: edgeList,
       start: [rooms[entrance].cx, rooms[entrance].cy] }; };
   /* ---------------- dressing: bones, webs, a broken column, a cage, candles heaped on a drum... laid last, from its own
      random stream, so the layout, the foes, the traps and the loot are exactly what they were without it. Solid pieces
@@ -378,4 +390,5 @@ function buildFloor(seed, floor, opts, attempt){
 }
 
 /* walkable for pathing; gates are walls until opened */
+export { connected };
 export function walkable(d, x, y){ const t = d.tiles[y*d.W + x]; return t === T.FLOOR || t === T.STAIRS; }
