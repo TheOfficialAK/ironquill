@@ -102,6 +102,8 @@ const INSPIRED = ['Point me at the next dungeon!', 'Nobody can stop this Company
 const BELOW = ['Water dripping somewhere.', 'Vault\'s locked. I checked.', 'Cold enough to see my breath.', 'Every echo sounds like boots.', 'Torch is low. Stay sharp.',
   'Down here, time stops.', 'Rats again. Or raiders. Rats.', 'Iron door holds. Good.', 'Long shift. Longer stairs.'];
 const pick = a => a[Math.floor(Math.random()*a.length)];
+/* a hero with nothing to do, asking the Steward (iq-m5-052) */
+const ASK = ['Anything need doing?', 'Steward, what\'s wanted?', 'Put me to work.', 'Idle hands. Any jobs?', 'What\'s on the list today?', 'Where do you want me?'];
 
 /* the hall's own people: where they work and what they do there (they appear once their room is built) */
 /* what a famous trainer says while staying the week (Treasury II, sim/trainers.js) */
@@ -110,6 +112,9 @@ const TRAINER_SAY = {knight: ['Again. Slower.', 'Your guard drops when you breat
   mage: ['Shape it before you push it.', 'Less flourish, more focus.', 'The words matter less than the will.', 'Again, and mind the curtains.'],
   cleric: ['Pressure here, then bind it.', 'Clean hands, clean wound.', 'Calm voice. They listen to calm.', 'Splint it straight or it heals crooked.']};
 const STAFF = [
+  // the Steward (iq-m5-052, the user's point 2): at the great hall's table with the ledgers; a hero with nothing they want
+  // to do comes to ask what needs doing
+  {id: 's_steward', name: 'Osric the Steward', cls: 'cleric', room: 'great', always: true, act: 'steward', say: ['The books balance. Just.', 'Wages on the first of the week.', 'Another letter from Greywater.', 'Mind the ledgers.', 'Upkeep, upkeep, upkeep.', 'Who ordered forty candles?', 'The roof wants seeing to.', 'Sign here, if you would.']},
   {id: 's_smith', name: 'Hadrik the smith', cls: 'knight', room: 'forge', act: 'hammer', say: ['Mind the sparks.', 'Good steel, this.', 'Bring me that blade.', 'Quench it slow, or it cracks.', 'Who chipped this edge? On a rock?', 'Pump the bellows, lad.', 'That axe has seen a hard road.', 'Anvil\'s singing today.', 'Iron remembers every blow.']},
   {id: 's_cook', name: 'Nell the cook', cls: 'cleric', room: 'tavern', act: 'hearth', say: ['Stew\'s on!', 'Who ate the last loaf?', 'Wipe your boots.', 'Out of my kitchen!', 'Onions again. Don\'t complain.', 'Mind, that pot\'s hot.', 'Pie for the brave, crust for the rest.', 'Who wants the burnt end?', 'Fresh bread at sundown.']},
   {id: 's_priest', name: 'Brother Aldo', cls: 'cleric', room: 'chapel', act: 'pray', say: ['Light keep this house.', 'Peace, friend.', 'A candle for the fallen.', 'Kneel if you like. Or just sit.', 'Every name is in the book.', 'Grace before meat, mind.', 'The chapel door is never locked.', 'Go gently, child.', 'I pray for the road as well.']},
@@ -299,6 +304,7 @@ export class HallMap {
     const R = this.L.rooms, built = id => R[id] && R[id].tier > 0, hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)), S = this.S, any = a => a.length ? pick(a) : null;
     if (w.staff && w.staff.hh) return this.hhJob(g, w, hr);
     if (w.staff){ const st = w.staff, room = R[st.room] ? st.room : 'great';
+      if (st.act === 'steward'){ const ts = S.table.filter(s => this.inRoom(s.at, 'great')); return ts.length ? {spot: ts[0], act: 'count', dur: 40} : {room: 'great', act: 'stand', dur: 40}; }      // at the table with the ledgers
       if (st.act === 'hammer' && S.anvil.length) return {spot: any(S.anvil), act: 'hammer', dur: 12};
       if (st.act === 'hearth'){ const hs = S.hearth.filter(s => this.inRoom(s.at, 'tavern')); if (hs.length) return {spot: pick(hs), act: 'idle', dur: 10}; }
       if (st.act === 'pray' && S.altar.length) return {spot: any(S.altar), act: 'pray', dur: 14};
@@ -336,8 +342,22 @@ export class HallMap {
       if (seats.length) return {spot: pick(seats), act: kind === 'bench' && room === 'chapel' ? 'pray' : 'sit', dur: 10 + Math.random()*12};
       return {room, act: 'rest', dur: 6 + Math.random()*8};
     }
+    // nothing they want and ready to do (the user's point 2, 31 Oct): to the Steward for direction, then what he says
+    const stw = this.walkers.get('s_steward');
+    if (w.told){ const t = w.told; w.told = null; return t; }
+    if (stw && !stw.path && Math.random() < .55 && ![...this.walkers.values()].some(o => o !== w && o.job && o.job.act === 'ask')){ const d = this.L.d, fx = Math.floor(stw.x), fy = Math.floor(stw.y);      // one at a time
+      for (const [dx, dy] of [[1, 1], [-1, 1], [1, 0], [0, 1], [-1, 0], [0, -1]]){ const x = fx + dx, y = fy + dy; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x])
+        return {spot: {at: [x + .5, y + .5], face: stw}, act: 'ask', mate: stw, dur: 4 + Math.random()*2}; } }
     return {room: pick(cover ? ['great', 'great', ...['tavern', 'trophy'].filter(built)] : ['great', 'great', 'court', 'garden', ...['tavern', 'trophy', 'yard'].filter(built)]), act: 'idle', dur: 4 + Math.random()*7};
   }
+  /* what the Steward tells a hero who asks: their job if it has work now, else rest, training or a hand about the hall */
+  stewardSays(g, w, h){ const R = this.L.rooms, built = id => R[id] && R[id].tier > 0, S = this.S;
+    if (h.duty === 'smith' && built('forge') && S.anvil.length) return [{spot: pick(S.anvil), act: 'hammer', dur: 14}, 'The forge wants you.'];
+    if (built('yard') && S.dummy.length && Math.random() < .5) return [{spot: pick(S.dummy), act: 'strike', dur: 10 + Math.random()*8}, 'Get some practice in at the yard.'];
+    if ((h.mood || 0) < -.1 && built('chapel') && S.bench.length) return [{spot: pick(S.bench.filter(s => this.inRoom(s.at, 'chapel')).concat(S.bench)), act: 'pray', dur: 12}, 'Go and sit quietly in the chapel a while.'];
+    if (built('archive') && S.desk.length && Math.random() < .5) return [{spot: pick(S.desk), act: 'read', dur: 12}, 'The archive could use a hand.'];
+    const seats = S.table.filter(s => this.inRoom(s.at, 'tavern')); if (seats.length) return [{spot: pick(seats), act: 'sit', dur: 10 + Math.random()*8}, 'Nothing pressing. Rest while you can.'];
+    return [{room: 'court', act: 'idle', dur: 8}, 'Walk the grounds. Tell me if anything\'s amiss.']; }
   /* a helper of the household at work: their kind's rooms and tasks by day, the lodge's bunks by night, the chapel (or the
      lodge) while raiders are about */
   hhJob(g, w, hr){
@@ -405,7 +425,7 @@ export class HallMap {
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
     for (const [n, h] of home) if (!this.walkers.has(n)){ const [x, y] = gate(); this.walkers.set(n, this.walker('h_' + n, n, h.cls, h.gear, x, y)); }
-    for (const st of STAFF){ const here = st.room === 'gate' || st.room === 'garden' || (R[st.room] && R[st.room].tier >= (st.tier || 1));
+    for (const st of STAFF){ const here = st.always || st.room === 'gate' || st.room === 'garden' || (R[st.room] && R[st.room].tier >= (st.tier || 1));
       if (here && !this.walkers.has(st.id)){ const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; if (st.layers) w.layers = st.layers; this.walkers.set(st.id, w); }
       if (!here) this.walkers.delete(st.id); }
     // a famous trainer staying the week (Treasury II, C3, sim/trainers.js): in the training field, or the square
@@ -460,6 +480,8 @@ export class HallMap {
       else if (J.act === 'shoot' && J.spot.face){ if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 1.6 + Math.random()*1.2; w.anim.cast = .35; const t = J.spot.face, kind = SHOT_KIND[w.cls];
         this.shots.push({x: w.x, y: w.y, px: w.x, py: w.y, z: .8, tx: t.x + (Math.random() - .5)*.3, ty: t.y, kind, speed: kind === 'fireball' ? 7 : 11, burst: kind === 'fireball'}); } }
       else if (J.act === 'peck') w.anim.work = Math.random() < .03 ? null : 'browse';
+      else if (J.act === 'ask' && J.mate){ face(J.mate); if (!J.said){ J.said = true; const h = g.heroes[w.name], [job, line] = this.stewardSays(g, w, h || {}); w.told = job;
+          this.bubbles = this.bubbles.filter(b => b.id !== w.id && b.id !== J.mate.id); this.bubbles.push({id: w.id, text: pick(ASK), t: 0}, {id: J.mate.id, text: line, t: 0}); J.mate.facing = (w.x - J.mate.x - (w.y - J.mate.y)) > 0 ? 1 : -1; } }
       else if (J.act === 'idle' || J.act === 'rest' || J.act === 'stand'){ if (Math.random() < dt*.15) w.facing = -w.facing; }
     }
     // steam off the sauna's hot stones and the tub (cosmetic: puffs the world view draws rising)

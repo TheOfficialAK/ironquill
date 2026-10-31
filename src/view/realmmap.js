@@ -645,6 +645,17 @@ function drawFile(c, S, pts, f, L, items, t, ph, lamps, gap, sgn = 1){
     else if (it.k === 'cart') putSprite(c, A.handcart(it.look, fr), o.x, o.y, o.flc, 10); }
   return out;
 }
+/* a group halted for the night by the road (the user, 31 Oct: everyone travelling camps by the road at night, as the
+   Company does; sim/travel.js withNights): a small fire just off the way, the group sat round it, one standing watch */
+function roadCamp(c, S, wx, wy, dx, dy, looks, t, ph, lamps, beasts){
+  const L = Math.hypot(dx, dy) || 1, [x, y] = S(wx - dy/L*5, wy + dx/L*5), list = [];
+  list.push({y, d: () => { putSprite(c, A.campfire(Math.floor(t*9 + ph*3) % 3), x, y, false, 0); glow(c, x, y - 3, 10, '255,170,80', .35); }}); if (lamps) lamps.push([x, y - 3, 1]);
+  const seats = [[-6, 0, false], [6, -1, true], [-3, -4, false], [4, -4, true], [-1, 4, false], [7, 3, true]];
+  looks.slice(0, 6).forEach((lk, i) => { if (i === 0 && looks.length > 2){ list.push({y: y + 3, d: () => putPerson(c, lk, x + 10, y + 3, 1, 1, t, ph, null, null, true)}); return; }
+    const [sx, sy, fl] = seats[i % seats.length]; list.push({y: y + sy, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), x + sx, y + sy, fl, 6)}); });
+  for (let i = 0; i < (beasts || 0); i++) list.push({y: y - 6 + i*3, d: () => putSprite(c, A.mule(Math.floor(ph*7) + i, 0), x - 12 - i*6, y - 6 + i*3, false, 9)});      // the mules hobbled by the fire
+  list.sort((a, b) => a.y - b.y); for (const it of list) it.d();
+}
 function regionLabel(name){ const w = textWidth(name) + 4, c = document.createElement('canvas'); c.width = w; c.height = 11; const g = c.getContext('2d'); ftext(g, name, 2, 2, '#f4ecd8', 'left', 'rgba(20,14,8,.9)'); return c; }
 
 /* ---------------------------------------------------------------- the live map */
@@ -708,10 +719,12 @@ export class RealmMap {
       const kind = coach ? 'coach' : cult ? 'cult' : r < .26 ? 'cart' : r < .38 ? 'mules' : r < .5 ? 'merchant' : r < .66 ? 'pilgrims' : r < .82 ? 'patrol' : r < .9 ? 'rider' : 'drover';
       const n = kind === 'pilgrims' ? 2 + ri(3) : kind === 'patrol' ? 3 + ri(2) : kind === 'cult' ? 4 + ri(3) : kind === 'mules' ? 2 + ri(2) : kind === 'merchant' ? 1 + ri(2) : 1, L = plen(pts);
       const SP = {coach: 6.5, cart: 2.2, mules: 2.4, rider: 7, cult: 3.2};
-      this.carts.push({pts: Math.random() < .5 ? pts : pts.slice().reverse(), f: this.t < 2 ? Math.random()*.9 : 0, sp: (SP[kind] || 3)/Math.max(60, L), L, kind, n, v: ri(12), ph: Math.random()*4, col: [['#7a1e1a', '#e8b04a'], ['#2a4a6a', '#e8e0d0'], ['#3a5a2a', '#e8d070'], ['#5a3a1a', '#f0c890']][ri(4)]}); }
+      this.carts.push({pts: Math.random() < .5 ? pts : pts.slice().reverse(), f: this.t < 2 || night ? Math.random()*.9 : 0, sp: (SP[kind] || 3)/Math.max(60, L), L, kind, n, v: ri(12), ph: Math.random()*4, col: [['#7a1e1a', '#e8b04a'], ['#2a4a6a', '#e8e0d0'], ['#3a5a2a', '#e8d070'], ['#5a3a1a', '#f0c890']][ri(4)]}); }
     // in a downpour or a storm the roads all but stop: carts pull over, pilgrims shelter under the trees; in rain they slow
     const W0 = weatherAt(g), pace = W0.shelter ? .3 : W0.k === 'rain' ? .8 : 1;
-    for (const c of this.carts) c.f += c.sp*dt*6*(c.kind === 'coach' ? Math.max(.6, pace) : pace); this.carts = this.carts.filter(c => c.f < 1);
+    // by night the roads' travellers camp by the way, like the Company (only the road patrols and the Cult's bands walk on)
+    const dark = hour < 6 || hour >= 21;
+    for (const c of this.carts){ c.camp = dark && c.kind !== 'patrol' && c.kind !== 'cult'; if (!c.camp) c.f += c.sp*dt*6*(c.kind === 'coach' ? Math.max(.6, pace) : pace); } this.carts = this.carts.filter(c => c.f < 1);
     // riverboats between the landings (quicker downstream), resting a while at each; ships along the sea lanes; both ride out a storm at anchor
     const Wd = this.world;
     if (Wd && Wd.boatPaths.length && this.boats.length < (night ? 4 : 12) && Math.random() < dt*(this.boats.length < 6 ? 3 : .5)){ const bp = Wd.boatPaths[Math.floor(Math.random()*Wd.boatPaths.length)], down = Math.random() < .5, L = Math.max(60, plen(bp.pts));
@@ -883,6 +896,9 @@ export class RealmMap {
     const shown = new Set(onScreen.sort((a, b) => a.ph - b.ph).slice(0, Math.max(0, crowd - ours.length)));
     const HLOOK = {porter: 'carter', cook: 'drover', clerk: 'merchant', gardener: 'drover', aide: 'pilgrim', apprentice: 'carter', novice: 'pilgrim', groom: 'drover', courier: 'carter', chapter: 'merchant'};
     for (const o of ours){ const [x, y] = o.s, fl = IX(o.at.dx, o.at.dy) < 0, fr = Math.floor(t*7 + o.q.id) & 3, walk = o.q.kind === 'walk';
+      if (o.at.mode === 'camp'){ const e = o.q, p = walk && (e.recruits || [])[0], lk = o.hh ? `${HLOOK[e.role] || 'drover'}|||${e.id % 6}` : p ? heroLook(p.cls, p.name) : `carter|||${e.id % 6}`;      // camped by the road for the night
+        roadCamp(c, S, o.at.x, o.at.y, o.at.dx || 1, o.at.dy || 0, [lk], t, e.id, lit ? lamps : null);
+        this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${o.hh ? (HROLES[e.role] ? HROLES[e.role].one.toUpperCase() : 'HELPER') : e.kind === 'walk' ? 'RECRUIT' : e.kind === 'messenger' ? 'MESSENGER' : e.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); continue; }
       if (o.hh){ const e = o.q, still = o.at.mode === 'camp';
         if (e.role === 'scout') putSprite(c, A.horse(e.id, still ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${e.id % 6}`), x, y, fl, 11);
         else putPerson(c, `${HLOOK[e.role] || 'drover'}|||${e.id % 6}`, x, y, o.at.dx, o.at.dy, t, e.id, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, still);
@@ -890,8 +906,10 @@ export class RealmMap {
       if (walk){ const p = (o.q.recruits || [])[0]; putPerson(c, heroLook(p ? p.cls : 'knight', p ? p.name : 'recruit'), x, y, o.at.dx, o.at.dy, t, o.q.id, rainy ? {rain: true} : null, null, o.at.mode === 'camp'); }
       else putSprite(c, A.horse(o.q.id, o.at.mode === 'camp' ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${o.q.id % 6}`), x, y, fl, 11);
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${o.q.kind === 'walk' ? 'RECRUIT' : o.q.kind === 'messenger' ? 'MESSENGER' : o.q.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'courier', id: o.q.id}); }
-    for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
+    for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
       unitHit(this, x, y, {k: 'travellers', kind: k, n: cv.n || 1, to: cv.pts[cv.pts.length - 1], from: cv.pts[0]});      // tap them for who they are (the user's point 11)
+      if (cv.camp && k !== 'coach' && k !== 'cart'){ const lk = k === 'merchant' ? 'merchant' : k === 'pilgrims' ? 'pilgrim' : k === 'rider' ? 'scout' : 'drover', n = k === 'mules' || k === 'drover' || k === 'rider' ? 1 : cv.n;
+        roadCamp(c, S, wx, wy, dx, dy, Array.from({length: n}, (_, i) => `${lk}|||${(v + i) % 6}`), t, cv.ph, lit ? lamps : null, k === 'mules' ? Math.min(2, cv.n) : k === 'drover' ? 1 : 0); continue; }
       if (k === 'coach'){ const sp = A.coach(v % 6, fr, false, A.wagonDir(dx, dy)), jig = Math.sin(t*14 + v) > .6 ? 1 : 0; putSprite(c, A.shadow(22), x, y + 2, false, 0); putSprite(c, sp, x, y - jig, false, 0); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1] - jig, 0]); continue; }
       if (k === 'cart'){ const sp = A.wagon(v % 6, A.wagonDir(dx, dy), fr, lit); putSprite(c, A.shadow(20), x, y + 2, false, 0); c.drawImage(sp.c, x - sp.ax, y - sp.ay); TRACK.push({x: x - sp.ax, y: y - sp.ay, w: sp.c.width, h: sp.c.height, fy: y}); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); continue; }
       if (k === 'rider'){ putSprite(c, A.horse(v, fr, `scout|${cv.col[0]}|${cv.col[1]}|${v}`), x, y, fl, 11); continue; }
@@ -928,6 +946,7 @@ export class RealmMap {
       this.labels.push({unit: true, x, y: y - 22, text: q.name.toUpperCase(), col: q.banner.cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id});
       // three to six of its heroes in file in the guild's colours, the first of its knights carrying its banner
       const cols = q.banner.cols, hs = q.heroes.slice(0, 6).sort((a, b) => (b.cls === 'knight') - (a.cls === 'knight'));
+      if (at.mode === 'camp'){ const [, , cdx, cdy] = along(rp, at.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.7, lit ? lamps : null); continue; }      // camped by the road for the night
       drawFile(c, S, rp, at.f, plen(rp), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.7, lit ? lamps : null, 7); }
     // the guild's squads, under their own pennants, on the road to their contracts or home again
     for (const q of (g.squads && g.squads.list) || []){ const at = squadAt(g, q); if (!at || at.phase === 'delve' || !q.trip.path) continue;
@@ -937,6 +956,7 @@ export class RealmMap {
       // its heroes in file under the guild's pennant in the squad's colours (walking the path backwards when called home)
       const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (g.heroes[b].cls === 'knight') - (g.heroes[a].cls === 'knight'));
       const sp2 = q.trip.recalled ? p : at.back ? p.slice().reverse() : p, sf = q.trip.recalled ? (at.f0 || 0)*(1 - at.f) : at.f;
+      if (at.mode === 'camp'){ const [, , cdx, cdy] = along(sp2, sf); roadCamp(c, S, wx, wy, cdx, cdy, mem.map(n => heroLook(g.heroes[n].cls, n)), t, q.id*2.3, lit ? lamps : null); continue; }      // camped by the road for the night
       drawFile(c, S, sp2, sf, plen(sp2), mem.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: [q.cols[0], q.cols[1], 'p']} : i === 1 && lit ? {hold: 'lantern'} : null})), t, q.id*2.3, lit ? lamps : null, 7, q.trip.recalled ? -1 : 1); void ddx; }
     // raid scouts: two riders in the raiders' colours watching the hall from the rise before a raid; before the Cult's
     // assault, its zealots on the ridge above the hall with their torches

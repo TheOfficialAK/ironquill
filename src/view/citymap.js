@@ -32,7 +32,7 @@ import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
 import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
-import { BUILDINGS, sigBuildings } from '../sim/places.js';
+import { BUILDINGS, sigBuildings, YARD_SIZE } from '../sim/places.js';
 import { districtOf, DISTRICT_BLD } from '../sim/districts.js';
 
 const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5, ring: 9};      // ring: a round market's flags, laid in rings (view/ground.js)
@@ -132,6 +132,25 @@ const SVC = {inn: [10, 8, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [
   sagahouse: [8, 7, {r: [1, 3, 3, 3, 2]}], stiltloft: [7, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: .7}], boathouse: [9, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: 1}],
   watchhut: [5, 5, {r: [3, 3, 2, 1, 0]}], coltbarn: [8, 6, {r: [2, 3, 3, 2, 0], near: 'gate', k: .4}], wisphouse: [5, 5, {r: [3, 3, 2, 1, 0]}], bothy: [6, 5, {r: [3, 3, 2, 1, 0]}],
   fold: [6, 5, {r: [3, 3, 2, 1, 0], near: 'gate', k: .4}], lifeboathouse: [7, 5, {r: [2, 3, 3, 2, 0], near: 'wet', k: 2.5}], churchhouse: [8, 6, {r: [1, 2, 3, 3, 3]}], prizebooth: [7, 6, {r: [1, 2, 3, 3, 3]}]};
+/* what a hero does in a building, by its use (the user's point 2, 31 Oct): [the furniture they do it at, the motion
+   (hammer, strike, shoot, browse, stand), the words on the follow card]; '_' for any building's furniture */
+const TASKS = {
+  smithy: [[['ianvil', 'iforge'], 'hammer', 'working the anvil in {b}']], forge: [[['ianvil', 'iforge', 'anvil'], 'hammer', 'working the anvil in {b}']],
+  armoury: [[['ianvil'], 'hammer', 'having a dent beaten out at {b}'], [['armourstand', 'istand', 'f_rack', 'dressform'], 'browse', 'trying on armour at {b}']],
+  inn: [[['f_table', 'f_bench', 'f_stool'], 'stand', 'at a table in {b} with something hot'], [['f_hearth'], 'stand', 'warming up by the fire in {b}']],
+  tavern: [[['f_table', 'f_bench', 'f_stool'], 'stand', 'at a table in {b} with a drink'], [['f_kegs', 'f_barrels'], 'stand', 'at the bar in {b}']],
+  longhouse: [[['f_table', 'f_bench'], 'stand', 'at the long table in {b}'], [['f_hearth'], 'stand', 'by the fire in {b}']],
+  temple: [[['f_altar'], 'stand', 'praying at the altar in {b}'], [['f_bench'], 'stand', 'kneeling at a pew in {b}']], shrine: [[['f_altar'], 'stand', 'praying at {b}']],
+  library: [[['f_desk', 'f_lectern'], 'browse', 'reading at a desk in {b}'], [['f_bookcase_l', 'f_globe'], 'browse', 'looking through the shelves of {b}']],
+  arms: [[['f_dummy'], 'strike', 'drilling at the dummies in {b}'], [['f_butt'], 'shoot', 'shooting at the butts in {b}']],
+  yard: [[['dummy'], 'strike', 'drilling at the dummies of the training yard'], [['target'], 'shoot', 'shooting at the butts of the training yard'], [['weaponrack'], 'browse', 'choosing a practice blade at the training yard']],
+  apothecary: [[['f_apothecary', 'f_desk'], 'browse', 'looking over the remedies at {b}']], jeweller: [[['f_desk', 'istand', 'ichest'], 'browse', 'looking at stones in {b}']],
+  tailor: [[['clothtable', 'dressform', 'f_desk'], 'browse', 'being measured at {b}']], bakery: [[['breadrack', 'oven', 'f_table'], 'browse', 'choosing a loaf at {b}']],
+  bank: [[['counter', 'strongbox'], 'browse', 'at the counter of {b}']], stables: [[['f_hay', 'f_bucket', 'f_fence_v', 'handcart'], 'browse', 'seeing to the horses at {b}']],
+  guild: [[['f_maptable'], 'browse', 'poring over the map table in {b}'], [['f_table'], 'stand', 'talking shop in {b}']],
+  manor: [[['f_table', 'f_hearth'], 'stand', 'calling on the house at {b}']], castle: [[['f_throne', 'f_table', 'f_standard'], 'stand', 'waiting on the castle\'s business in {b}']],
+  barracks: [[['f_table', 'f_rack', 'weaponrack'], 'stand', 'with the watch in {b}']], bathhouse: [[['f_tub', 'f_basin', 'f_sauna_bench'], 'stand', 'soaking at {b}']], spa: [[['f_tub', 'f_sauna_bench', 'f_massage'], 'stand', 'at the pools of {b}']],
+  _: [[['f_table', 'f_bench', 'f_stool', 'f_desk', 'f_hearth', 'counter', 'f_rack', 'f_barrels', 'icrate', 'f_sacks'], 'browse', 'busy in {b}']]};
 const VILLAGE_SVC = {inn: [8, 6], smithy: [6, 5], shrine: [5, 5], stables: [7, 5], apothecary: [5, 5], tradepost: [6, 5], parlour: [6, 5], barn: [8, 6],
   watchhut: [5, 5], coltbarn: [7, 6], wisphouse: [5, 5], bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [7, 5]};
 const fpOf = footOf;          // a 3D thing's footprint, turned with its variant (src/world/catalogue.js)
@@ -276,6 +295,27 @@ export function* buildCitySteps(placeId, works){
     for (const w of works.filter(q => WORK_KINDS[q.kind] && WORK_KINDS[q.kind].ground)){ const got = placeWork(api, w); if (got) workSites.push(got); } }
 
   yield 'works';
+  // the training yard (iq-m5-052, the user's point 2; after the works, which keep their plots): open ground of packed earth in every town by its size (a small one
+  // in a village; none at a camp or a fair), near the middle, off the streets but beside one: dummies along its far side,
+  // the archery butts at one end and a weapon rack, each through the placer turned to face the yard. A Company hero with
+  // nothing else wanted drills here (sim/life.js 'yard': small, slow, capped)
+  { const YS = YARD_SIZE[kind]; if (YS && !camp){ let [yw, yh] = YS; const c0 = market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2];
+      let deck = false;      // a fen town's yard is a drill deck of planks over the water, off a boardwalk
+      const okCell = (x, y) => { const i = at(x, y); return i >= 0 && (tiles[i] === T.FLOOR && sky[i] || deck && tiles[i] === T.WATER) && !street[i] && !used[i] && !block[i]; };
+      // its own ground, clear of walls where it can be (a cramped hold or a fen town on its boardwalks takes what there is)
+      const fits = (x, y, loose) => { for (let yy = y; yy < y + yh; yy++) for (let xx = x; xx < x + yw; xx++) if (!okCell(xx, yy)) return false;
+        let lane = false; for (let yy = y - 1; yy <= y + yh; yy++) for (let xx = x - 1; xx <= x + yw; xx++){ if (xx >= x && xx < x + yw && yy >= y && yy < y + yh) continue; const i = at(xx, yy); if (i < 0 || (!loose && tiles[i] !== T.FLOOR)) return false; if (street[i] && tiles[i] === T.FLOOR) lane = true; }
+        return lane; };
+      let best = null; for (let pass = 0; pass < 4 && !best; pass++){ if (pass === 2){ yw = Math.max(3, yw - 1); yh = Math.max(3, yh - 1); } if (pass === 3){ if (kind !== 'stilt') break; deck = true; }
+        for (let d = 1; d < W/2 && !best; d++) for (let oy = -d; oy <= d && !best; oy++) for (let ox = -d; ox <= d && !best; ox++){ if (Math.max(Math.abs(ox), Math.abs(oy)) !== d) continue;
+          const x = Math.round(c0[0] - yw/2 + ox), y = Math.round(c0[1] - yh/2 + oy); if (fits(x, y, pass > 0)) best = [x, y]; } }
+      if (best){ const [x, y] = best, cx = x + yw/2, cy = y + yh/2;
+        for (let yy = y; yy < y + yh; yy++) for (let xx = x; xx < x + yw; xx++){ if (tiles[at(xx, yy)] === T.WATER) open(xx, yy, FK.plank, true); fk[at(xx, yy)] = deck ? FK.plank : FK.sand; }
+        PL.within({centre: [cx, cy], tag: 'yard'}, () => { for (let k = 0, xx = x; xx < x + yw - 1; xx += 2, k++) obj('dummy', xx, y, k % 3, {face: 'centre'});
+          obj('target', x + yw - 1, y + yh - 1, 0, {face: 'centre'}) || obj('target', x + yw - 1, y + yh - 2, 0, {face: 'centre'}); obj('weaponrack', x, y + yh - 1, 0, {face: 'centre'}); });
+        for (let k = 0; k < 3; k++) decal('d_straw', x + (k*3) % yw, y + 1 + k % Math.max(1, yh - 1));
+        const b = openRoom('yard', x, y, yw, yh, 'Training yard'); b.yard = true;
+        for (let yy = y; yy < y + yh; yy++) for (let xx = x; xx < x + yw; xx++) used[at(xx, yy)] = 1; } } }
   /* the new district's buildings made unmistakable (round 6, iq-m5-049b: "each one unmistakable at a glance"): each
      stands with its own yard beside it (src/world/works.js yard) and its trade's own great things there, through the
      placer, faced to the street: the glassworks' brick cone kiln rising over its roof, its furnace mouths glowing; the
@@ -1683,8 +1723,13 @@ export class CityMap {
       w.outOfTown = false;
       const B = a && a.service && bs[a.service] ? nearestB(bs[a.service], w) : null;      // the nearest of its kind
       w.say = a && a.say;
-      if (w.hurt){ const rest = r0(bs.inn) || r0(bs.temple) || r0(bs.longhouse) || r0(taverns); return rest ? this.near(rest) : this.near(r0(bs.market)); }      // the wounded rest at the inn
-      return B ? (rnd < .8 ? this.near(B) : this.doorstep(B)) : shelter ? this.near(taverns[0]) : this.near(rnd < .5 ? r0(bs.market) || r0(taverns) : null); }
+      if (w.hurt){ const rest = r0(bs.inn) || r0(bs.temple) || r0(bs.longhouse) || r0(taverns); w.doing = 'resting a wound'; return rest ? this.near(rest) : this.near(r0(bs.market)); }      // the wounded rest at the inn
+      // in a building they do what it is for, at its furniture (the user's point 2, 31 Oct): the smith's anvil, a desk with a
+      // book, the altar, a table with a drink (taskSpot); a hero with nothing wanted drills at the town's training yard
+      if (B){ const sp = rnd < .9 ? this.taskSpot(B, w) : null; if (sp){ w.next = sp; return sp.at.slice(); } w.doing = null; return rnd < .8 ? this.near(B) : this.doorstep(B); }
+      const Y = !a && !night && !shelter && bs.yard ? nearestB(bs.yard, w) : null, ys = Y && this.taskSpot(Y, w);
+      if (ys){ ys.doing = (w.company ? 'nothing else wants doing just now, so ' : 'off duty, ') + ys.doing; w.next = ys; w.doing = `on the way to the training yard: ${w.company ? 'nothing else wants doing just now' : 'off duty'}`; return ys.at.slice(); }
+      w.doing = null; return shelter ? this.near(taverns[0]) : this.near(rnd < .5 ? r0(bs.market) || r0(taverns) : null); }
     if (w.rival) return shelter || night ? this.near(r0(taverns)) : rnd < .4 ? this.near(r0(taverns)) : this.street(w.x, w.y, 30);
     if (w.animal){ if (w.animal === 'horse') return [w.x + (Math.random() - .5)*1.2, w.y + (Math.random() - .5)*.6];
       if (w.animal === 'hen'){ if (w.homeAt){ const [hx, hy] = w.homeAt, a = Math.random()*Math.PI*2, rr = .8 + Math.random()*2.2, tx = hx + Math.cos(a)*rr, ty = hy + Math.sin(a)*rr, d = this.L.d, i = Math.floor(ty)*d.W + Math.floor(tx);
@@ -1730,7 +1775,9 @@ export class CityMap {
         if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); } else { w.x += dx/dist*sp; w.y += dy/dist*sp; }
         w.facing = (dx - dy) >= 0 ? 1 : -1; w.anim.walk += dt; if (!w.path.length) this.arrive(w); continue; }
       if (w.cast) continue;      // in a happening: it says where they go
+      if (w.task) this.doTask(w, dt);
       if ((w.wait -= dt) > 0) continue;
+      if (w.task){ w.task = null; w.anim.work = null; }
       const tgt = this.goal(w, o); w.away = !tgt && (w.crowd || w.outOfTown);
       if (!tgt){ w.wait = 4; continue; }
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
@@ -1771,7 +1818,28 @@ export class CityMap {
     const pts = []; for (let k = 0; k < out.length; k++){ const a = k ? out[k - 1] : s, b = out[k], c2 = out[k + 1]; if (c2 == null || (b - a) !== (c2 - b)) pts.push([b % W0 + .5, Math.floor(b / W0) + .5]); }
     return pts; }
   /* a lamplighter reaching a lamp lights it */
-  arrive(w){ if (w.worker){ w.anim.work = 'pry'; w.wait = 4 + Math.random()*6; return; } if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ p.lit = this.day; p.claim = null; } }
+  /* a place to do what a building is for: a free cell beside a piece of its furniture of the right kind, facing it, and
+     what they do there (TASKS: act, words for the follow card). Worked out once per building, cached */
+  taskSpot(b, w){
+    if (!b._tasks){ const d = this.L.d, T0 = TASKS[b.svc] || TASKS._, inB = (x, y) => x >= b.ix && x < b.ix + b.iw && y >= b.iy && y < b.iy + b.ih, out = [];
+      const free = (x, y) => { const i = Math.floor(y)*d.W + Math.floor(x); return inB(Math.floor(x), Math.floor(y)) && d.tiles[i] === T.FLOOR && !d.block[i]; };
+      const things = [...(d.props || []).map(p => ({type: p.type, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1})), ...(d.objs || []).map(o => ({type: o.type, x: o.x, y: o.y, w: o.w || 1, h: o.h || 1}))].filter(q => inB(q.x, q.y));
+      const spots = list => { const out = []; for (const q of things){ const k = list.find(t => t[0].includes(q.type)); if (!k) continue;
+        // beside it; an archer a few paces back from the butts
+        for (const [dx, dy] of k[1] === 'shoot' ? [[-3, 0], [0, -3], [-3, -1], [-2, -2], [-4, 0], [0, -4]] : [[0, q.h], [q.w, 0], [-1, 0], [0, -1]]){ const x = q.x + dx, y = q.y + dy; if (free(x, y)){ out.push({at: [x + .5, y + .5], face: {x: q.x + q.w/2, y: q.y + q.h/2}, act: k[1], doing: k[2].replace('{b}', b.name || 'the building')}); break; } } }
+        return out; };
+      b._tasks = spots(T0); if (!b._tasks.length && T0 !== TASKS._) b._tasks = spots(TASKS._); }      // what the building is for first; any furniture only when it has none of that
+    const S = b._tasks; if (!S.length) return null;
+    const taken = new Set([...this.walkers.values()].filter(q => q !== w && (q.task || q.next)).map(q => (q.task || q.next).at.join())), open = S.filter(q => !taken.has(q.at.join()));
+    const q = (open.length ? open : S)[Math.floor(Math.random()*(open.length || S.length))]; return Object.assign({}, q);
+  }
+  /* at their task: facing the thing, the work's motion (a hammer's swing, a blade at the dummy, a bow at the butts, pages
+     turned at a desk), now and then a word about it */
+  doTask(w, dt){ const J = w.task; w.facing = (J.face.x - w.x - (J.face.y - w.y)) > 0 ? 1 : -1; w.anim.atk = Math.max(0, (w.anim.atk || 0) - dt);
+    if (J.act === 'hammer' || J.act === 'strike' || J.act === 'shoot'){ w.anim.work = null; if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = (J.act === 'hammer' ? .6 : J.act === 'shoot' ? 1.8 : .9) + Math.random()*.6; w.anim.atk = .3; } }
+    else w.anim.work = J.act === 'browse' ? (Math.random() < .02 ? null : 'browse') : null; }
+  arrive(w){ if (w.hero && w.next){ w.task = w.next; w.next = null; w.doing = w.task.doing; w.wait = 12 + Math.random()*14; return; }
+    if (w.worker){ w.anim.work = 'pry'; w.wait = 4 + Math.random()*6; return; } if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ p.lit = this.day; p.claim = null; } }
   /* which closed buildings are open now (by index): the followed hero's (inside, or within a step of its door) and every
      building a Company hero is inside */
   openFor(){

@@ -8,7 +8,7 @@ import { generateFloor, T } from './dungeon.js';
 import { findPath, passable, los } from './path.js';
 import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP, CLS, LETTER } from './banter.js';
-import { hasTrait, restingMood, moodEvent, moodDrift, bondEvent, bond, SCARS } from './people.js';
+import { hasTrait, restingMood, moodEvent, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine } from './talk.js';
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
@@ -143,7 +143,7 @@ export function newRun(opts){
       bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null,
       fol: {phase: gr() * 6.28, rate: .5 + gr()*.35, side: gr() < .5 ? -1 : 1, spd: .94 + gr()*.12, look: 0, gap: gr()*.3}};
     if (opts.gearBoost) for (const sl of SLOTS) h.gear[sl].power = Math.round(h.gear[sl].power * opts.gearBoost);
-    if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice(); if (p.scarCare) h.scarCare = Object.assign({}, p.scarCare); if (p.granted) h.granted = p.granted;      // (a granted wish: their mood rests higher, sim/wishes.js)
+    if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice(); if (p.drilled) h.drilled = p.drilled; if (p.scarCare) h.scarCare = Object.assign({}, p.scarCare); if (p.granted) h.granted = p.granted;      // (a granted wish: their mood rests higher, sim/wishes.js)
     // the hero's four skills (sim/skills.js), each with its own cooldown, first uses staggered a little
     h.skills = run.useSkills ? loadout(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})) : [];
     h.buffs = []; h.dots = [];
@@ -188,6 +188,7 @@ function refresh(run, h){
   const {st, uq} = gearStats(h); h.st = st; h.uq = uq;
   for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }    // milestone perks: part of the hero, not the gear
   for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }      // scars from a Deathmark fall (one tended at a temple keeps only its upside: the Treasury's scar care, sim/town.js)
+  if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;      // drilled at the towns' training yards (sim/people.js DRILL)
   for (const q of h.skills || []) if (q.kind === 'passive'){ st[q.k] = (st[q.k] || 0) + q.power*q.rm; if (q.also) st[q.also] = (st[q.also] || 0) + q.power*q.rm; }      // passive skills
   h.lvF = levelFactor(h.lv || run.level, run.level);
   h.mult = m; h.maxHp = Math.round(CLASSES[h.cls].hp * (.55 + .45*m) * (1 + st.hp) * (hasTrait(h, 'strong') ? 1.05 : 1) * h.lvF); h.hp = Math.round(h.maxHp * frac); h.power = Math.round(gearScore(h));

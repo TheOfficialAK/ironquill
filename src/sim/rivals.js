@@ -7,6 +7,7 @@ import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, RANKS, rankIndex, xpNeed, perLevel, powerAt, levelFactor, renownFor, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
 import { earn, spend } from './ledger.js';
 import { dateWord } from './calendar.js';
+import { nightLegs, legAt, hourOfClock } from './travel.js';
 
 const A = ['Black', 'Sable', 'Iron', 'Crimson', 'Grey', 'Silver', 'Ash', 'Oak', 'Storm', 'Raven', 'Gilded', 'Hollow', 'Ember', 'Frost', 'Bone', 'Thorn', 'Wild', 'Pale', 'Red', 'Golden', 'Night', 'Salt', 'Copper', 'Willow'];
 const B = ['horn', ' Lantern', ' Wolves', ' Oath', ' Company', 'shield', ' Banner', ' Blades', 'hand', ' Crows', ' Lions', ' Spears', ' Watch', ' Pact', ' Hounds', ' Keys', ' Torches', ' Wardens', ' Knives', 'mere', 'wood', ' Stag', ' Rose', ' Anvil'];
@@ -53,15 +54,22 @@ export function rivalsHour(g){
     const lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);
     const cands = SITES.filter(s => !s.gone && s.grade <= ri + 1 && s.level <= top + 1 && !(['lair', 'ruin', 'cave', 'crypt'].includes(s.dyn) && (R.sites[s.id] || {}).clears)); if (!cands.length) continue;      // (a cleared transient dungeon is empty, iq-m5-054)
     const s = cands.sort((a, b) => b.level - a.level)[Math.min(cands.length - 1, r.int(0, 2))], ents = entrances(s), e = r.pick(ents);
-    const travel = Math.max(1, plen(route(q.home, s.node)) / 95), hours = travel*2 + GRADES[s.grade].floors*.6;
-    q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + hours*HOUR, travel};
+    const travel = Math.max(1, plen(route(q.home, s.node)) / 95);
+    // the other guilds keep the road's hours too (the user, 31 Oct): by day, camped by the road at night
+    const oL = nightLegs(travel, hourOfClock(g.clock)), ih = GRADES[s.grade].floors*.6, bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + ih)*HOUR));
+    q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + ih + bL.hours)*HOUR, travel, oh: oL.hours, ih, lo: oL.legs, lb: bL.legs};
   }
   // once a day: wages, recruiting, collapse, merging, and new guilds forming
   if (hour === 0 && R.rivals.day !== day){ R.rivals.day = day; rivalsDay(g, r); ambushDay(g); }
 }
 const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 /* where a rival party is on its trip: 'out' and 'back' on the road, 'in' at the dungeon */
-export function rivalAt(g, q){ const T = q.trip; if (!T) return null; const f = (g.clock - T.start) / (T.end - T.start), tf = T.travel / (T.travel*2 + GRADES[siteById(T.site).grade].floors*.6);
+export function rivalAt(g, q){ const T = q.trip; if (!T) return null;
+  if (T.oh != null){ const t = ((g.clock || 0) - T.start)/HOUR, bh = (T.end - T.start)/HOUR - T.oh - T.ih;      // f: the share of the road covered; mode 'camp' at night
+    if (t < T.oh){ const a = legAt(T.lo, t / Math.max(.01, T.oh)); return {phase: 'out', f: a.l, mode: a.mode}; }
+    if (t < T.oh + T.ih) return {phase: 'in', f: 1};
+    const b = legAt(T.lb, (t - T.oh - T.ih) / Math.max(.01, bh)); return {phase: 'back', f: b.l, mode: b.mode}; }
+  const f = (g.clock - T.start) / (T.end - T.start), tf = T.travel / (T.travel*2 + GRADES[siteById(T.site).grade].floors*.6);
   return f < tf ? {phase: 'out', f: f / tf} : f > 1 - tf ? {phase: 'back', f: (f - (1 - tf)) / tf} : {phase: 'in', f: 1}; }
 
 function finishTrip(g, q, T, r){

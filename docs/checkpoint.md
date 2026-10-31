@@ -1,4 +1,4 @@
-# Checkpoint: pending and planned work (31 Oct 2026, after iq-m5-047; round 6 part B is iq-m5-049)
+# Checkpoint: pending and planned work (31 Oct 2026, after iq-m5-047; round 6 part B is iq-m5-049; the 27 points' behaviour half is iq-m5-052)
 
 The single list to resume from. `CLAUDE.md` holds the standing rules and the code map; this file holds what is in flight and what comes next, in order. Update it whenever something starts, finishes or changes.
 
@@ -24,6 +24,7 @@ Then the order after the 27 points: dungeon puzzles and sprawling dungeons, ques
 
 6a. **The user's 27 points, the UI part done (iq-m5-051, 31 Oct, branch `work-ui51`):** points 3, 4, 7 (labels), 8, 10, 13, 14, 15, 19, 23: speech bubbles against place plates and group tags, READY a status with the Steward's choice named, the UI audit's box check, the dungeon clock, the calendar ("3 Thawmoot, Year 1"), standing in its tip, the steady dim, the banner's letters. Open choices in `docs/m5-living.md`. The behaviour (052), world and speed (053) and content (054) parts are with the other helpers.
 7. **iq-m5-054 built (31 Oct, branch `work-content54`): the user's 27 points, content (24, 20, 21, 18, 11):** the sites' own masters, road events worth watching and people apart, transient dungeons, the other guilds fleshed out, tap any group on the realm map and ambush a rival's party. Details in `docs/m5-living.md`. Open choices for the user: the masters keep the three tuned frames (new mechanics would need tuning); Grade IV and up all wardens; the Bone Warden kept at the Crypt, Oswin's Tomb and the Ashgate; lieutenants no signature; ambushes only the player's (never the Steward's), three days, the next party met; a toll fight only under a Bold Charter; transient dungeons seven at most, two a region; the poachers by the Charter's temperament.
+6a. **The user's 27 points, behaviour half done (iq-m5-052, 31 Oct; `docs/m5-living.md`):** GO HERE fixed (5), the pick obeyed promptly with its reason shown (6), everyone travelling camps by night and nobody camps just short of a dungeon, camp time four times faster (7, behaviour), the hall living on behind other screens (16), heroes doing things inside buildings, the town training yards and drilling, the Steward's direction at the hall (2), the Steward's reasons said (13's sim part, 25). Open choices: the camp speed, the healers' stay cut short also for the Steward's own trips, drilling's sizes and cap, patrols and the Cult's bands camping too.
 
 ## Next, in the agreed order
 6. **The rest of the place ideas** (`docs/m5-places-ideas.json`, after the second batch) plus many more special buildings and things heroes can do in town (adult places tasteful and off-screen); proposals to the user for sign-off before building.

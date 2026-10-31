@@ -88,13 +88,25 @@ export const modeName = m => (TRAVEL[m] || TRAVEL.foot).name;
    .hours) and the hour of day it sets out, and returns the legs and hours with the night halts in them (legs of mode
    'camp' that cover no ground), so the map shows the Company camped by the road at night */
 const DAWN = 6, DUSK = 21;
+export const PRESS_ON = 1.5;      // hours from the end within which a group on the road presses on after dark
+/* the night halts for a journey of `hours` on foot set out at startHour, as {legs, hours} (for travellers with no
+   planned path: squads and the other guilds' parties); every group on the road keeps the same hours */
+export function nightLegs(hours, startHour){ const w = withNights(Object.assign([], {legs: [{mode: 'foot', t0: 0, t1: 1, l0: 0, l1: 1}], hours}), startHour); return {legs: w.legs, hours: w.hours}; }
+export const hourOfClock = clock => (((clock || 0) % 1800) / 75);
+/* a planned path walked the other way (a squad's road home): its points and legs mirrored */
+export function reversePath(path){ const o = path.slice().reverse(); o.hours = path.hours; o.fare = path.fare;
+  if (path.legs) o.legs = path.legs.slice().reverse().map(L => Object.assign({}, L, {t0: 1 - L.t1, t1: 1 - L.t0, l0: 1 - L.l1, l1: 1 - L.l0})); return o; }
 export function withNights(path, startHour){
   const legs = path && path.legs; if (!legs || !legs.length) return path;
   const out = []; let hr = ((startHour % 24) + 24) % 24, total = 0;
   const push = (mode, h, l0, l1) => { if (h <= 1e-6) return; const last = out[out.length - 1]; if (last && last.mode === mode && last.l1 === l0){ last.h += h; last.l1 = l1; } else out.push({mode, h, l0, l1}); total += h; hr = (hr + h) % 24; };
-  for (const L of legs){ let left = Math.max(0, (L.t1 - L.t0) * (path.hours || 0)); const span = L.l1 - L.l0, all = left || 1; let done = 0;
+  const hrsOf = L => Math.max(0, (L.t1 - L.t0) * (path.hours || 0)); let after = legs.reduce((a, L) => a + hrsOf(L), 0);
+  for (const L of legs){ let left = hrsOf(L); after -= left; const span = L.l1 - L.l0, all = left || 1; let done = 0;
     if (L.mode === 'ship'){ push('ship', left, L.l0, L.l1); continue; }
     for (let k = 0; left > 1e-6 && k < 40; k++){
+      // never camp just short of where it is going (the user, 31 Oct): within PRESS_ON hours of the end, press on and
+      // make camp there (at a dungeon, at the site itself)
+      if (left + after <= PRESS_ON){ const a = L.l0 + span*done/all; done += left; push(L.mode, left, a, L.l1); left = 0; break; }
       if (hr >= DAWN && hr < DUSK){ const take = Math.min(left, DUSK - hr), a = L.l0 + span*done/all; done += take; left -= take; push(L.mode, take, a, L.l0 + span*done/all); }
       else { const wait = hr >= DUSK ? 24 - hr + DAWN : DAWN - hr, at = L.l0 + span*done/all; push('camp', wait, at, at); } } }
   let th = 0; for (const L of out){ L.t0 = total ? th/total : 0; th += L.h; L.t1 = total ? th/total : 1; L.h = Math.round(L.h*10)/10; }

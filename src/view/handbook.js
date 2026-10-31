@@ -132,6 +132,7 @@ export const HANDBOOK = [
     'While the Company is in town, open SERVICES: recruits, gear, draughts, mending, honing, mounts, gems and books. Tap a hero to follow them. From the hall, send a courier instead.',
     'The Company lives its stay on its own: each thing it does gently moves its heroes, the gold, quests, the town\'s regard and now and then turns up a curio.',
     'Visits and good deeds raise a town\'s standing: prices fall at each step, and Heroes of the town brings its own best reward. Brawls, lost bouts and smuggling lower it, and it slips when left alone.',
+    'Every town and city has a training yard, a village a small one. A Company hero with nothing else wanted drills there and grows a little: knights and clerics in health and armour, rangers in aim, mages in power. It is slow, and stops after 24 sessions.',
     'Tap a town on the realm map; the town\'s card (standing bar, SERVICES); THE COMPANY HERE.'),
   P('couriers', 'Couriers',
     'Riders sent from the hall to a town the guild knows, to buy, hire or order there.',

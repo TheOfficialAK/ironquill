@@ -124,6 +124,25 @@ export function sceneHold(g, T){
   if (!T || !T.place || T.place === 'hall' || !g.life || !g.life.scene || g.life.scene.place !== T.place) return 0; const S = g.life.scene, A0 = g.life.acts || {};
   const ends = S.names.filter(n => A0[n] && A0[n].id === S.act).map(n => A0[n].until*HOUR); if (!ends.length) return 0; const until = Math.max(...ends);
   return g.clock < until && until - g.clock < 14*HOUR ? until : 0; }
+/* when the Company resting at a place is ready to set out: with the player's pick waiting, once it has rested (a town's
+   stay is cut short: the user's point 6, 31 Oct, the pick obeyed promptly); else when its stay is over */
+export function readyFor(g, T){ if (!T) return 0; const r = T.readyAt || 0; return nextStop(g) && T.restUntil != null ? Math.min(r, T.restUntil) : r; }
+/* the feed says once why the player's pick must wait (a member mending, the Company waiting for one to rejoin it) */
+function noteWait(g, why){ const N = nextStop(g); if (!N || !why || N.told === why) return; N.told = why; g.realm.feed.push({day: dayNo(g), text: `The Company will go to ${placeName(N.place)}, as you asked, but first it ${why}.`}); }
+/* ", then on to the pick", for a journey the Company must make first (to the healers) */
+const thenPick = g => { const N = nextStop(g); return N ? `; then on to ${placeName(N.place)}, as you asked` : ''; };
+/* why the Company has not yet set out for the player's pick, as a clause after "it" ("rests about 3 more hours first",
+   "waits for Brann to mend"), or null when it is on its way there or sets out within the hour (the user's points 5 and 6,
+   31 Oct: shown on GO HERE, the NEXT STOP tab and in the feed) */
+export function pickWait(g){
+  const N = nextStop(g), T = g.realm && g.realm.trip; if (!N || !T) return null; const now = g.clock || 0;
+  if (T.phase === 'delve') return 'goes once out of the dungeon';
+  if (T.phase === 'out' || T.phase === 'back') return (T.site || T.dest) === N.place ? null : `goes once it reaches ${placeName(T.phase === 'back' ? 'hall' : T.dest || T.site)} and has rested`;
+  const S = g.life && g.life.scene, hold = sceneHold(g, T); if (hold && hold > now) return `waits for ${listNames(S.names)} to come back (the Company sets out together)`;
+  const w = T.why || ''; if (/^(waits|has no|is short|stays to defend)/.test(w)) return w;
+  const left = (readyFor(g, T) - now)/HOUR; if (left > .99) return `rests about ${Math.round(left)} more hour${Math.round(left) === 1 ? '' : 's'} first`;
+  return null;
+}
 /* advance the journey to the hall clock; returns 'delve' when a party reaches its dungeon (the caller starts the run) */
 export function tripStep(g){
   const R = g.realm; let T = R.trip;
@@ -134,48 +153,50 @@ export function tripStep(g){
     if (T && T.place && T.place !== 'hall' && !isCamp(T.place) && !placeById(T.place) && !siteById(T.place) && g.clock < T.readyAt){ T.readyAt = g.clock; const nm = (((g.life || {}).places || {})[T.place] || {}).name; R.feed.push({day: dayNo(g), text: `${nm ? nm.replace(/^./, c => c.toUpperCase()) : 'The camp they were staying at'} packs up around the Company; they pack up too and move on.`}); }
     // a scene of the place still playing (a shift down the deep seam, the Long Hunt out in the snow, iq-m5-043): the
     // Company waits for those in it to come back before it sets out (they come and go together)
-    { const until = sceneHold(g, T); if (until){ T.readyAt = Math.max(T.readyAt || 0, until); return null; } }
-    if (T && g.clock < T.readyAt) return null;
+    { const until = sceneHold(g, T); if (until){ T.readyAt = Math.max(T.readyAt || 0, until); noteWait(g, pickWait(g)); return null; } }
+    if (T && g.clock < readyFor(g, T)) return null;
     const place = T ? (T.place || 'hall') : 'hall', C = fixCompany(g);
     ensureClasses(g);
     const F = fieldable(g, place), carry = F.hurt && place !== 'hall' ? F.hurt : [];
     if (!F.names){
       // away and unable to fight: carry the wounded to the nearest temple or the hall when that is quicker than waiting
       const go = place !== 'hall' && F.hurt && F.hurt.length ? mendTrip(g, place, F.hurt) : null;
-      if (go){ moveTo(g, place, go.place, F.present.filter(n => !injured(g, g.heroes[n])), F.hurt, T && T.stand, `${listNames(F.hurt)} need${F.hurt.length > 1 ? '' : 's'} a healer`); return 'out'; }
+      if (go){ moveTo(g, place, go.place, F.present.filter(n => !injured(g, g.heroes[n])), F.hurt, T && T.stand, `${listNames(F.hurt)} need${F.hurt.length > 1 ? '' : 's'} a healer${thenPick(g)}`, false, true); return 'out'; }
       // a member away mending (sim/rejoin.js): when they will be a while, the Company goes to them; else it waits for them here
       if (place !== 'hall' && F.present){ const away = fixCompany(g).members.map(n => rejoinOf(g, n)).filter(Boolean);
         const far = away.find(q => q.phase === 'mend' && q.to !== place && g.heroes[q.name] && (g.heroes[q.name].injuredUntil - g.clock) > DAY);
-        if (far){ moveTo(g, place, far.to, F.present.filter(n => !injured(g, g.heroes[n])), F.hurt || [], T && T.stand, `goes to ${far.name} at the healers`); return 'out'; }
-        if (away.length){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, why: `waits for ${listNames(away.map(q => q.name))} to rejoin it`}); return null; } }
-      R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, why: F.why}); return null; }
+        if (far){ moveTo(g, place, far.to, F.present.filter(n => !injured(g, g.heroes[n])), F.hurt || [], T && T.stand, `goes to ${far.name} at the healers${thenPick(g)}`, false, true); return 'out'; }
+        if (away.length){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, restUntil: null, why: `waits for ${listNames(away.map(q => q.name))} to rejoin it`}); noteWait(g, R.trip.why); return null; } }
+      R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, restUntil: null, why: F.why}); noteWait(g, F.why); return null; }
     // the next stop: the player's pick, else the Steward's
     const pick = nextStop(g); let dest = pick ? pick.place : null, why = null;
-    if (dest && !isStop(dest) && blocked(g, siteById(dest))){ R.next = null; dest = null; }
+    if (dest && !isStop(dest) && blocked(g, siteById(dest))){ const s0 = siteById(dest), b0 = s0 && blocked(g, s0); R.feed.push({day: dayNo(g), text: `${s0 ? s0.name : 'The place you picked'} cannot be taken now${typeof b0 === 'string' ? ` (${b0.toLowerCase()})` : ''}; the Steward chooses the Company's next stop instead.`}); R.next = null; dest = null; }
     if (dest && isCamp(dest) && !campStands(g, dest)){ R.next = null; dest = null; }      // a forward camp since packed up
     if (!dest){ const sn = stewardNext(g, place); if (sn.feast && !sn.wait) g.realm.feastSteer = Math.floor((g.realm.lastHour != null ? g.realm.lastHour : 0)/24); if (sn.wait){ if (g.life && g.life.acts) for (const n of Object.keys(g.life.acts)) if (!F.names.includes(n)) delete g.life.acts[n];      // only those staying go on with the life of the place
-      R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, why: sn.why}); return null; } dest = sn.place; why = sn.why; }
+      R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: sn.why}); return null; } dest = sn.place; why = sn.why; }
     if (dest === place && isStop(dest)){ R.next = null; dest = null; why = null; }
     stewardShop(g, it => addToStash(g, it)); stewardEquip(g);
     standLines(g, T, F.stand);
     R.next = null;
     if (isStop(dest)){
       // a move: walk to the hall, Greywater or a city, and stay there a while
-      moveTo(g, place, dest, F.names, carry, F.stand, why || (pick ? null : null), !!pick);
+      moveTo(g, place, dest, F.names, carry, F.stand, pick ? null : why, !!pick);
       return 'out';
     }
     // a contract: the player's site, or the Steward's pick for the party's level
     const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
     const qsite = dest ? null : arcSites(g).concat(questSites(g)).map(siteById).find(q => q && !blocked(g, q) && Math.abs(siteLevel(g, q) - lv) <= 6);
-    const site = dest ? siteById(dest) : qsite || campWork(g, lv) || pickContract(g, lv, null, placePt(place), T && T.phase === 'home' ? T.readyAt : null);      // working from a forward camp: work near it first (sim/camps.js)
-    if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
+    const cw = dest || qsite ? null : campWork(g, lv), site = dest ? siteById(dest) : qsite || cw || pickContract(g, lv, null, placePt(place), T && T.phase === 'home' ? T.readyAt : null);      // working from a forward camp: work near it first (sim/camps.js)
+    // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
+    const sWhy = dest || !site ? null : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract to suit the Company's level (${lv}) near ${placeName(place)}`;
+    if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
     const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)
     fitScenes(events, end - g.clock);
     const pot = takeDraughts(g), sup = porterSupplies(g, place);      // the household's porters pack one more of what ran short (sim/household.js)
     const ent = pickEntrance(g, site);
-    R.trip = {phase: 'out', kind: 'contract', from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
+    R.trip = {phase: 'out', kind: 'contract', why: pick && dest ? 'your pick' : sWhy, from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);
     if (surveyOn(g, site.id)) R.trip.mods.survey = true;      // the first traps of each floor known, the lair read surer (sim/scholars.js, sim/run.js)
     // a fortune told at a fair (sim/life.js, fair-fortune) goes with the hero it was told to: a true warning of a trap is a
@@ -184,7 +205,7 @@ export function tripStep(g){
         R.feed.push({day: dayNo(g), text: `${Fo.hero} remembers the fortune-teller's words on the way to ${site.name}: "${Fo.line}"`}); } }
     for (const t of setOut(g, F.names)) R.feed.push({day: dayNo(g), text: t, good: true});      // the saga board's heart, a wake's blessing (sim/pastimes.js)
     note(g, `The Company sets out for ${site.name}.`);
-    R.feed.push({day: dayNo(g), text: `${listNames(F.names)} set out for ${site.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][site.grade]})${howGo(path)}${pick && dest ? ', as you asked' : ''}${carry.length ? `; ${listNames(carry)} ${carry.length > 1 ? 'come' : 'comes'} along to mend at the camp` : ''}.`});
+    R.feed.push({day: dayNo(g), text: `${listNames(F.names)} set out for ${site.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][site.grade]})${howGo(path)}${pick && dest ? ', as you asked' : sWhy ? `: the Steward's choice, ${sWhy}` : ''}${carry.length ? `; ${listNames(carry)} ${carry.length > 1 ? 'come' : 'comes'} along to mend at the camp` : ''}.`});
     return 'out';
   }
   if (T.phase === 'out' || T.phase === 'back'){
@@ -195,8 +216,10 @@ export function tripStep(g){
     // arrived at the hall or Greywater (or home from an old walk back): rest there
     const place = T.phase === 'back' ? 'hall' : T.dest;
     const base = isCamp(place) ? campArrive(g, T) : chapterOpen(g, place) ? chapterArrive(g, T) : null;      // a forward camp, or the guild's chapter house in a city (sim/chapter.js): rest and mending as at the hall
-    const stay = base && base.stay != null ? base.stay : stayHours(place);      // in a city, town or village the Company stays a while and lives there (sim/life.js)
-    Object.assign(T, {phase: 'home', place, arrived: g.clock, readyAt: g.clock + (REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest')) + stay)*HOUR, why: base ? base.why : stay ? `stays in ${placeName(place)}` : `rests at ${placeName(place)}`});
+    // a journey to the healers stays only for the rest and the mending (the user, 31 Oct: the Company went to Greywater's
+    // temple and then lived there for hours on end); else in a city, town or village it stays a while and lives there (sim/life.js)
+    const stay = T.mend ? 0 : base && base.stay != null ? base.stay : stayHours(place), rest = REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest'));
+    Object.assign(T, {phase: 'home', place, arrived: g.clock, restUntil: g.clock + rest*HOUR, readyAt: g.clock + (rest + stay)*HOUR, why: base ? base.why : T.mend ? `rests at ${placeName(place)} while the wounded are tended` : stay ? `stays in ${placeName(place)}` : `rests at ${placeName(place)}`});
     if (base && base.tended.length) R.feed.push({day: dayNo(g), text: `At ${isCamp(place) ? 'the forward camp' : 'the chapter house'} the wounds of ${listNames(base.tended)} are cleaned and dressed.`, good: true});
     if (place === 'hall'){ fixCompany(g).since = 0; T.carry = []; unpackHall(g); }      // home: the pack is unpacked into the stash (sim/pack.js)
     else if (base && isCamp(place)) unpackCamp(g);      // at the forward camp, the gear goes into its small stash (a chapter house keeps none: the pack stays with the Company)
@@ -228,11 +251,12 @@ export function tripBack(g){
   Object.assign(T, {phase: 'home', place: site.id, readyAt: g.clock + (campH*(1 - relicPower(g, 'rest')) + resc)*HOUR, why: `camps at ${site.name}`, events: [], mods: {}});
 }
 /* set the Company on the road to a stop: party walks, carry are the wounded travelling with it */
-function moveTo(g, place, dest, party, carry, stand, why, asked){
+function moveTo(g, place, dest, party, carry, stand, why, asked, mend){
   const R = g.realm, path = withNights(groomed(g, place, pathBetween(place, dest, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party, path);
   let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);
   fitScenes(events, end - g.clock);
-  R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why};
+  R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why: why || (asked ? 'your pick' : null)};
+  if (mend) R.trip.mend = true;      // to the healers: the stay there is the rest and the mending, no more
   payFare(g, path);
   R.feed.push({day: dayNo(g), text: `The Company sets out for ${placeName(dest)}${howGo(path)}${why ? `: ${why}` : asked ? ', as you asked' : ''}.`});
 }
