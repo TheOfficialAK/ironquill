@@ -2,7 +2,10 @@
 
 The single list to resume from. `CLAUDE.md` holds the standing rules and the code map; this file holds what is in flight and what comes next, in order. Update it whenever something starts, finishes or changes.
 
-## RESUME HERE (saved 30 Oct 2026; resume set for 31 Oct 15:00 GMT+8 = 07:00 UTC as the user asked)
+## Now (31 Oct)
+Released: iq-m5-051, 054, 052, 055 (053 + towns grow + rebuilt towns + the Guild Quarter) on `main` and the preview (version 57). Round 8 answered. Building iq-m5-056 (branch `work-r8`): lieutenants' signature moves, toll fights under any Charter, the neighbour's yard moved back, the colt ridden on the realm map. Then: dungeon puzzles and sprawling dungeons, quest dungeons, the balance pass, places as scenes, the lushness pass.
+
+## RESUME HERE (older) (saved 30 Oct 2026; resume set for 31 Oct 15:00 GMT+8 = 07:00 UTC as the user asked)
 Released on `main`: iq-m5-051 (31 Oct, the UI part) and iq-m5-054 (31 Oct, the content part, merged onto 051 on `rel/iq-m5-054`). Then iq-m5-052 (31 Oct, behaviour, on `rel/iq-m5-052`). Preview at iq-m5-052. Items 1 to 3 (052) below are done; all helpers finished: work-world53, work-grow57, work-rebuild56, work-hall55 (3eeb601) to merge in that order.
 In flight, in this order on resume:
 0. **iq-m5-055 integrated on `rel/iq-m5-055` (31 Oct, pushed, not on main):** main (iq-m5-052) + `work-grow57` (iq-m5-053 and towns grow) + `work-hall55` (the Guild Quarter walls down) + `work-rebuild56` (no renown for a rebuilt town without the Company's help); full checks run (see `docs/m5-living.md`, "iq-m5-055 integrated"). Next: fast-forward main, deploy when the user says, republish the preview. Open choice for the user: the core's reach raised for a port (70) and a mining town (60) so the round-6 ropewalk and bellfoundry stay central.
