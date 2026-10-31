@@ -1,6 +1,9 @@
-# Checkpoint: pending and planned work (31 Oct 2026; iq-m5-057 released; iq-m5-058 built on `work-quest58`; iq-m5-059 built on `work-pits59`)
+# Checkpoint: pending and planned work (31 Oct 2026; iq-m5-057 released; iq-m5-058 built on `work-quest58`; iq-m5-059 on main (c03c039); iq-m5-061 built on `work-rock61`)
 
 The single list to resume from. `CLAUDE.md` holds the standing rules and the code map; this file holds what is in flight and what comes next, in order. Update it whenever something starts, finishes or changes.
+
+## iq-m5-061 built (31 Oct, branch `work-rock61`, from main at iq-m5-059; pushed, checks run, not on main)
+The rock between a dungeon's rooms (the user's follow-up): `src/view/rockart.js` (new, in `SHELL`), drawn by `view/world.js` under everything in a dungeon. View only. Shots `tools/rockshots61.cjs`. Details and open choices in `docs/m5-living.md` (section iq-m5-061). iq-m5-060 (the balance pass) is on `work-balance60`; merge order 060 then 061 (both touch only the version lines and docs in common). To release: merge, rerun the release checks, republish the preview with `src/view/rockart.js`.
 
 ## iq-m5-059 built (31 Oct, branch `work-pits59`, from `rel/iq-m5-058`; pushed, checks run, not on main)
 The user's note on Hollowmere Deep ("the depth pits look weird designed"): the chasms redrawn as real holes and the bridge as one span (`src/view/pitart.js`, new, in `SHELL`; `view/world.js` draws it; `drawPit`/`drawBridge` gone from `view/puzzleart.js`). View only. Shots `tools/pitshots59.cjs`. Details and open choices in `docs/m5-living.md` (section iq-m5-059). To release: after iq-m5-058, merge, rerun the release checks, republish the preview with `src/view/pitart.js`.
