@@ -5,17 +5,32 @@
 import { rng, hashSeed } from './rng.js';
 import { dayNo, MAX_LV } from './realm.js';
 import { leaderboard } from './rivals.js';
-import { FAMILIES, bestiaryDone } from './monsters.js';
+import { FAMILIES, BEST_TIERS, ROLES, bestiaryDone } from './monsters.js';
 import { CORE_FAMS } from './settings.js';
 import { HOUSES } from './houses.js';
 import { ARCS } from './arcs.js';
 import { hallCondition } from './hallgrid.js';
 import { ROOMS, maxTier } from './hall.js';
 
+/* the Bestiary's mark (iq-m5-067d, the user: "it should be for all no? it's only natural"): every family's chapter. The
+   three every dungeon of old breeds must be complete (top tier, every role, three champions); the five newer families
+   (constructs, fungal growths, the drowned, the fey, demons) must reach their top tier with every role beaten. Their
+   champions are not asked for: a champion's slot goes first to the named monsters that are due back, mostly of the old
+   families, so a newer family's champions come by luck (the long road met one or none of some in 3,000 days), and the
+   mark must not wait on luck. Measured on the long road (tools/roadlog.mjs prints the day it would be met): it lands
+   before rank S, so the three months hold */
+export const BEST_MARK = {tier: BEST_TIERS.length};
+export function bestiaryMark(g){
+  const BZ = g.bestiary || {}, done = bestiaryDone(g), out = {};
+  for (const f of Object.keys(FAMILIES)){ const kills = (BZ.kills || {})[f] || 0, tier = BEST_TIERS.filter(t => kills >= t.kills).length, roles = ((BZ.roles || {})[f] || []).length;
+    out[f] = CORE_FAMS.includes(f) ? done.includes(f) : done.includes(f) || (tier >= BEST_MARK.tier && roles >= ROLES.length); }
+  return {met: Object.values(out).every(Boolean), fams: out};
+}
 const arcsDone = (g, kind) => { const D = ((g.arcs || {}).done) || {}; return ARCS.filter(a => a.kind === kind).every(a => D[a.id]); };
 /* the realm's own requirement, one of these, drawn from the realm's seed */
 export const EXTRA = {
-  bestiary: {text: 'Complete the Bestiary\'s chapters on the undead, the cultists and the grave beasts.', met: g => CORE_FAMS.every(f => bestiaryDone(g).includes(f))},      // (the three every dungeon of old breeds; the newer families' chapters, iq-m5-067, are their own reward)
+  bestiary: {text: 'Fill every chapter of the Bestiary: the undead, the cultists and the grave beasts complete, and every other family known to its highest tier, every kind of it met and beaten.',
+    met: g => bestiaryMark(g).met},      // (all eight, the user, 1 Nov: "it should be for all"; see BEST_MARK)
   houses:   {text: 'Be trusted by all three noble houses.', met: g => Object.keys(HOUSES).every(k => ((g.houses || {}).rep || {})[k] >= 600)},
   hall:     {text: 'Restore the guild hall to its full glory, every room at its finest.', met: g => hallCondition(g) >= 5 && Object.keys(ROOMS).every(id => ((g.rooms || {})[id] || 0) >= maxTier(id))},
   relics:   {text: 'Gather six relics in the hall.', met: g => ((g.relics || {}).owned || []).length >= 6},      // (half the first twelve: the realm holds more since round 6, the mark stays where it was)
