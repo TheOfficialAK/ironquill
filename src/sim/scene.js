@@ -340,7 +340,7 @@ Object.assign(SCENES, {
     relic: [B('walk', 'set'), B('say', 'hero', 'Something is carved here, under the moss.'), B('act', 'hero', 'pry', 4), B('say', 'hero', 'A name... and a place. Something holy lay here once.'), B('say', 'lead', 'Then we follow it. Write it down.'), B('walk', 'end')],
     hoax: [B('walk', 'set'), B('say', 'hero', 'So this is where {legend} lives.'), B('act', 'all', 'rummage', 4), B('say', 'other', 'It is a goat. It was always a goat.'), B('say', 'lead', 'Somebody in town is laughing at us right now.'), B('walk', 'end')],
     stranger: [B('walk', 'set'), B('fx', 'wisp', 'set'), B('say', 'other', 'Did the air just go cold?'), B('say', 'hero', 'There is nothing here. And yet.'), B('wait', 3), B('fx', 'wisp', 'north'), B('say', 'lead', 'We go. Now. Do not look back.'), B('walk', 'end')]}}});
-// the Ironquill Games' tourney final (round 6, 31 Oct; sim/games.js stageFinal): fought in the tiltyard like a bout of the
+// the guild's Games' tourney final (round 6, 31 Oct; sim/games.js stageFinal): fought in the tiltyard like a bout of the
 // King's Lists, settled by the Games' own dice first and shown ending the same way. {hero} is the finalist on the near
 // side (the guild's, when one of its heroes made the final), {foe} the other
 Object.assign(SCENES, {gamesfinal: {map: 'lists', place: true, land: {terrain: 'farm', region: 'heartland'}, vars: {foe: 'Ser Aldric of the Palace', host: 'Highmoor'},

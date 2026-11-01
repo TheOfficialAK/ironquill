@@ -45,6 +45,8 @@ Build `iq-m5-067d`, 2026-11-01 20:24 UTC, 1225 s. Layers: static, data, sim, wor
   _where:_ seed 4411
 - **guildname** · Seed 9137: renamed on day 14 and played to day 24: 4399 lines in the save (71 in the feed, 60 on the wall), none says Ironquill; the simulation matched the unrenamed guild.  
   _where:_ seed 9137
+- **guildname** · A fresh guild is Godhand; an old unrenamed save becomes Godhand once, a renamed one keeps its name; Oswin's family name over 40 realms: Tallow, Kemble, Dunmore, Stroud, Ingram, Harrow, Penhallow, Oakes... (19 in all), the same for each realm.  
+  _where:_ src/sim/names.js founderFamily
 - **handbook** · The handbook maps "dungeon settings", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "above-ground dungeons", which the policing's feature list does not know.  

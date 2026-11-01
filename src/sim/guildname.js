@@ -7,11 +7,17 @@
            Silver Hand"; "«G»'s" is "Wolves'" for a name ending in s; all in capitals in a line that is)
            called to after a comma, the bare name ("Road's closed, Silver Hand."); mid-sentence "the Silver Hand"
      «g»   the name in lower case (the wall's chatty voices), «g^» the same with a capital first letter
-   What is not the guild keeps its own words: the game's title ("How Ironquill plays"), Oswin Ironquill (the founder, a
-   person) and his quill mark. The simulation never reads the name (no random stream, no outcome), so a rename changes
+     «O»   the family name of Oswin, the old estate's founder (iq-m5-067e, the user, 1 Nov: "Randomised last name for
+           all. the guild name should just be the guild name without ties"): drawn once per realm from its seed
+           (names.js founderFamily, g.realm.founder), so it differs between realms and never changes within one
+   What is not the guild keeps its own words: the game's title ("How Ironquill plays") and Oswin, a person with a name
+   of his own. The guild is Godhand by default (the user, 1 Nov). The simulation never reads the name (no random stream, no outcome), so a rename changes
    nothing but words. Saves from before (iq-m5-066e) are swept once by tokenise: the name they baked in becomes the mark. */
-export const GT = '«G»', GTL = '«g»', GTC = '«g^»';
-export const DEFAULT_NAME = 'Ironquill';
+export const GT = '«G»', GTL = '«g»', GTC = '«g^»', OT = '«O»';
+export const DEFAULT_NAME = 'Godhand', OLD_DEFAULT = 'Ironquill';
+/* the old founder's family name in this realm (set by fixGuild and main.js from g.realm.founder) */
+export const FOUNDER = {v: 'Ashby'};
+export const setFounderName = n => { if (n) FOUNDER.v = String(n); };
 /* the name now (set by main.js on load and on a rename; the tools set it for the guild they play) */
 export const GUILD_NAME = {v: DEFAULT_NAME};
 export const setGuildName = n => { GUILD_NAME.v = String(n || DEFAULT_NAME); };
@@ -22,6 +28,7 @@ export function fillGuild(s, name){
   const n = String(name || GUILD_NAME.v || DEFAULT_NAME).trim() || DEFAULT_NAME, bare = /^the\s+/i.test(n) ? n.replace(/^the\s+/i, '') : n;
   const caps = !/[a-z]/.test(s.replace(/«[^»]*»/g, '')) && /[A-Z]/.test(s.replace(/«[^»]*»/g, ''));
   const up = v => caps ? v.toUpperCase() : v, poss = v => /s$/i.test(v) ? v + "'" : v + "'s";
+  if (s.indexOf(OT) >= 0) s = s.replace(/«O»/g, () => up(FOUNDER.v));
   return s.replace(/\b(the|The|THE) «G»('s)?/g, (m, a, p) => a + ' ' + up(p ? poss(bare) : bare))
     .replace(/«G»'s/g, () => up(poss(n)))
     .replace(/(, )«G»/g, (m, c) => c + up(bare))      // called to ("Road's closed, Silver Hand.")
@@ -35,7 +42,7 @@ export function fillGuild(s, name){
 export const guildMark = () => GT;
 /* a save from before the mark: every line that baked the guild's name in (the feed, the wall, the journal, deeds, rivals'
    memories, trophies, items' names, auction results...) gets the mark instead. The guild's own name field, people's names
-   and Oswin Ironquill are left alone. Returns how many strings changed */
+   and Oswin (whose old saves said Oswin Ironquill: founderSweep) are left alone. Returns how many strings changed */
 const SKIP_KEYS = new Set(['name']);      // a record's own name (the guild's, a hero's, a rival's) is never a line about the guild
 export function tokenise(g, name){
   const nm = String(name || '').trim(); if (!nm || nm.length < 3) return 0; let n = 0;
@@ -55,4 +62,15 @@ export function tokenise(g, name){
 export function renameGuild(g, to){
   const v = String(to || '').trim(); if (!v || v === g.name) return false; const from = g.name || DEFAULT_NAME;
   tokenise(g, from); g.name = v; setGuildName(v); return true;
+}
+
+/* iq-m5-067e (the user, 1 Nov): no person shares the guild's name. A save from before bakes "Oswin Ironquill" into its
+   lines (the feed, the journal): his family name becomes the mark, filled with the realm's own (g.realm.founder).
+   Returns how many strings changed */
+export function founderSweep(g){
+  let n = 0; const str = s => { if (s.indexOf('Oswin Ironquill') < 0 && s.indexOf('OSWIN IRONQUILL') < 0) return s; n++; return s.replace(/Oswin Ironquill/g, 'Oswin ' + OT).replace(/OSWIN IRONQUILL/g, 'OSWIN ' + OT); };
+  const walk = v => { if (typeof v === 'string') return str(v); if (!isPlain(v)) return v;
+    if (Array.isArray(v)){ for (let i = 0; i < v.length; i++) v[i] = walk(v[i]); return v; }
+    for (const k of Object.keys(v)) v[k] = walk(v[k]); return v; };
+  walk(g); return n;
 }

@@ -96,7 +96,7 @@ export const PIECES = {
   'sig:lifeboat': {k: 'crowd', svc: ['lifeboathouse'], dur: 3, title: 'the lifeboat'},
   'sig:wake': {k: 'crowd', svc: ['churchhouse'], dur: 10, title: 'the village wake'},
   'sig:prizering': {k: 'crowd', svc: ['prizebooth'], dur: 2, title: 'the prize ring'},
-  // the Treasury's Ironquill Games (iq-m5-045, sim/games.js): a day of the guild's own festival in the square
+  // the Treasury's guild Games (iq-m5-045, sim/games.js): a day of the guild's own festival in the square
   'sig:games': {k: 'crowd', dur: 9, title: 'the «G» Games'}
 };
 /* the set piece a record is played as */

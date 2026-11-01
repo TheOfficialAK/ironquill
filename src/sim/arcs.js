@@ -34,7 +34,7 @@ const CH = (text, by) => ({k: 'choice', text, by});
 export const ARCS = [
   // ---------------------------------------------------------------- the main story
   {id: 'main1', kind: 'main', title: 'I · The Broken Charter', region: 'vellmarch', gr: 1, when: () => true, steps: [
-    V('town', 'Take the torn charter found in the ruined hall to the archivist at Greywater\'s temple.', 'At Greywater\'s temple the archivist reads the torn charter and goes quiet: Oswin Ironquill\'s own hand. He kept a journal, she says, and it went down into the catacombs with his last steward.'),
+    V('town', 'Take the torn charter found in the ruined hall to the archivist at Greywater\'s temple.', 'At Greywater\'s temple the archivist reads the torn charter and goes quiet: Oswin «O»\'s own hand. He kept a journal, she says, and it went down into the catacombs with his last steward.'),
     C('catacombs', 'Search the Greywater Catacombs for Oswin\'s journal.', 'In the Greywater Catacombs the Company finds a lead-bound journal in a steward\'s coffin: Oswin\'s, with its last four pages torn out.', {renown: 3}),
     S('town', 6, 'Have the journal read at Greywater.', 'Night after night in Greywater the journal gives up its story. Oswin swore to keep the Ashgate shut. The four missing pages went to the four corners of the realm.'),
     RK('E', 'Raise the guild to rank E, so the old houses open their doors again.', 'Rank E. The houses of the realm remember the «G»\'s name.')],

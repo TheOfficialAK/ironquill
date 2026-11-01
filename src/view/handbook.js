@@ -249,7 +249,7 @@ export const HANDBOOK = [
     'Nothing to finish: each town has its own works, every master can make one piece at a time, and the Games come once a season, their tourney\'s final fought in the tiltyard (watch it when the Company is in the city). Spending gives standing and small, capped renown, never levels.',
     'TREASURY on the Guild screen; a town\'s WORKS chip; the AUCTION chip in Highmoor; the ledger\'s Treasury line.'),
   P('banner', 'The guild\'s name and banner',
-    'The guild\'s name is said everywhere: by heroes and townsfolk, on the wall, in the feed, on the map and the boards. Its banner, the livery\'s two colours laid out by a division and an emblem, flies on the hall, the map and every flag of the guild.',
+    'The guild starts out as the Godhand, a name you can change. It is said everywhere: by heroes and townsfolk, on the wall, in the feed, on the map and the boards. Its banner, the livery\'s two colours laid out by a division and an emblem, flies on the hall, the map and every flag of the guild.',
     'On the Guild screen\'s CHARTER tab tap RENAME to change the name, or DESIGN beside BANNER to pick a division and an emblem. Both are free and change at once; new colours are sewn through the Treasury\'s livery from rank D.',
     'Every line, old or new, reads with the name as it stands. The hall\'s banners, the chapter houses, the forward camp\'s standard, the Games\' herald, the squads\' pennants and the Company\'s standard all fly the design.',
     'Nothing to finish: change the name or the banner whenever you like. Nothing in the game\'s odds depends on either.',
