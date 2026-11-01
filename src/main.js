@@ -12,6 +12,7 @@ import { ready } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
 import { floorLook } from './view/settinglook.js';
+import { beyondScene } from './view/beyondscene.js';      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView } from './view/world.js';
 import { Hud } from './view/hud.js';
 import { HallMap, daylight } from './view/hallmap.js';
@@ -204,6 +205,9 @@ function sceneView(){
   for (const f of sceneRun.foes) if (!f.alive && !sceneWV.dead.has(f.id)) sceneWV.dead.set(f.id, 2);          // fell while nobody was watching
   if (!N.place) sceneLast = {run: sceneRun, e: N.e};      // a road scene (not a place's own): its closing card when it ends
   return sceneRun; }
+/* watch a happening beyond the dungeon (sim/beyond.js): its scene built from its note, played from the start */
+function watchBeyond(e){ if (!e) return false; let sc = null; try { sc = beyondScene(e); } catch (err) { sc = null; } if (!sc) return false;
+  forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null}; sceneSeen = null; (hud.beyondSeen || (hud.beyondSeen = new Set())).add(e.id); hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
 /* what the renderer draws of a scene: the Company and the people in it, the foes once they show, the 3D things */
 function sceneFrame(sr){
   const d = sr.d, foes = sr.foes.filter(f => !f.hidden), all = [...sr.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs];
@@ -547,6 +551,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
   hud.onFindHero = n => { const now = performance.now()/1000;
     if (hud.mode === 'town'){ const tw = curTown(), w = tw.walkers.get('h_' + n); if (w){ tw.cam = [w.x, w.y]; w.found = now; } }
     else if (hud.mode === 'hall'){ for (const w of hall.walkers.values()) if (w.name === n){ hall.cam = [w.x, w.y]; w.found = now; } } };
+  hud.onWatchBeyond = e => watchBeyond(e);
   hud.onFindCompany = () => { const T = guild.realm.trip; let p = realm.partyWorld;
     if (!p && T) p = T.phase === 'home' ? placePt(T.place) : T.site && siteById(T.site) ? [siteById(T.site).x, siteById(T.site).y] : null;
     if (p) realm.focus(p[0], p[1]); };
@@ -576,6 +581,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     raidSoon: hours => { const R = fixVault(guild), q = guild.realm.rivals.list.filter(z => z.alive && !z.trip && z.heroes.length >= 3).sort((a, b) => (a.style === 'raider' ? -1 : 1) - (b.style === 'raider' ? -1 : 1))[0];
       R.protectUntil = 0; R.live = null; R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: guild.clock + (hours ?? 1)*DAY/24, seen: guild.clock, tries: 0}; return R.plan; },
     // test harness: play a road scene now (sim/scene.js) with the Company, as if it had happened on the road
+    watchBeyond: e => watchBeyond(e),
     testScene: async (id, luck, branch, card) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
       const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);
       const party = names.map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });

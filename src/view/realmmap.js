@@ -27,7 +27,8 @@ import { hallStage } from '../sim/hallgrid.js';
 import { theCamp } from '../sim/camps.js';
 import { couriersOut, courierAt } from '../sim/couriers.js';
 import { errandsOut, errandAt, ROLES as HROLES } from '../sim/household.js';
-import { roadSegs, routeLine, roadOut, lineAt } from '../sim/roadline.js';      // the roads' own lines (iq-m5-067)
+import { roadSegs, routeLine, roadOut, lineAt } from '../sim/roadline.js';
+import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dungeons' pictures by their setting (iq-m5-067)      // the roads' own lines (iq-m5-067)
 import { routeNodes } from '../sim/realm.js';
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
@@ -595,7 +596,7 @@ class World {
 
 /* ---------------------------------------------------------------- the sites, drawn live so they can change */
 const KIND = {farm: 'barrow', wood: 'barrow', marsh: 'crypt', hills: 'tower', ash: 'crypt', peaks: 'gate'};
-const siteKind = s => s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt') : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
+const siteKind = s => SITE_SET[s.id] && !SITE_SET[s.id].look ? SETTINGS[SITE_SET[s.id].set].kind : s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt') : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
 /* ---------------------------------------------------------------- the people on the map
    Everyone on the roads is a small baked sprite from realmart.js (by look, pose, facing and walk frame), stood on a soft
    shadow, walking in file along the way they go: side on when the road runs across the screen (mirrored for the left),

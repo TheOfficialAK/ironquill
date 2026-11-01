@@ -22,6 +22,7 @@ import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from
 import { PUZZLES, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
 import { siteById } from './realm.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
+import { meetInit, meetFloor, meetTick, meetResult } from './meet.js';      // others met inside a dungeon (iq-m5-067)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
 export const DT = 0.05;
@@ -235,7 +236,8 @@ export function newRun(opts){
   run.gemR = rng(hashSeed(seed, 'gems')); run.gems = [];                                  // gems from Grade III (a stream of their own)
   run.famB = (opts.guild && opts.guild.bestiary) || {}; run.mon = {seen: new Set(), slain: [], champion: null};
   if (run.roster && run.roster.champ) run.champFloor = run.mr.int(0, Math.max(0, run.floors - 1));
-  if (opts.quest) questInit(run, opts);      // a quest's own dungeon (iq-m5-058, sim/questrun.js): its escort comes in with the party
+  if (opts.quest) questInit(run, opts);
+  if (opts.meet) meetInit(run, opts);      // another party on these floors (sim/meet.js, iq-m5-067)      // a quest's own dungeon (iq-m5-058, sim/questrun.js): its escort comes in with the party
   enterFloor(run, 0);
   run.stance = run.charter.temperament;
   logLine(run, `${opts.squad ? 'The squad goes' : 'The Company goes'} into ${the(run.name)}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
@@ -329,7 +331,8 @@ function enterFloor(run, idx){
   }
   run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5;
     if (!passable(d, Math.floor(h.x), Math.floor(h.y))){ h.x = h.px = sx; h.y = h.py = sy; } h.path = null; h.act = null; });
-  if (run.quest) questFloor(run, qApi(run));      // the escort behind the party; on the last floor, the quest's aim
+  if (run.quest) questFloor(run, qApi(run));
+  if (run.meet) meetFloor(run, mApi(run));      // the other party waits on its floor (sim/meet.js)      // the escort behind the party; on the last floor, the quest's aim
   reveal(run);
   run.events.push({type: 'floor', floor: idx});
   if (idx > 0) logLine(run, `Floor ${idx + 1} of ${run.floors}.`);
@@ -613,6 +616,19 @@ function qApi(run){ let A = QA.get(run); if (A) return A;
     spawn: (x, y, room) => { if (!run.roster) return spawnFoe(run, 'skel', x, y, room, {}); const base = run.roster.list.find(m => m.fam === 'cultist' && ROLE_SLOT.front.includes(m.role)); const f = spawnMonster(run, 'front', x, y, room, 1 + .28*run.dep, base || undefined); if (!base) f.thiefName = false; return f; },
     speed: CLASSES.knight.speed*WALK, foes: () => run.foes, gold: (n, x, y) => { run.gold += n; run.events.push({type: 'gold', x, y, n}); }, gs: run.gs});
   QA.set(run, A); return A; }
+/* the meeting's api (sim/meet.js, iq-m5-067): the quest's own, and a few more */
+const MA = new WeakMap();
+function mApi(run){ let A = MA.get(run); if (A) return A;
+  A = Object.create(qApi(run));
+  Object.assign(A, {lead: () => leader(run), bubble: (h, t, sec) => bubble(run, h, t, sec), bark: (h, k) => say(run, h, k), hurt: (f, n) => hurt(run, null, f, n, 'mech'),
+    sees: (h, p) => !!run.visible[Math.floor(p[1])*run.d.W + Math.floor(p[0])],
+    kit: (cls, lv, i) => starterKit(rng(hashSeed(run.seed >>> 0, 'stranger', i)), cls, lv),
+    cache: at => { const d = run.d; let best = null; for (const p of d.props){ if (!p.search || p.searched || p.claim || p.hidden || !['cache', 'stash', 'coffin', 'tomb', 'chest'].includes(p.search)) continue; if (!gridPath(run, at, [p.x, p.y], true)) continue;
+      const w = (p.search === 'stash' ? 3 : p.search === 'cache' ? 2 : 1) - Math.hypot(p.x - at[0], p.y - at[1])*.05; if (!best || w > best.w) best = {p, w}; } return best ? best.p : null; },
+    rivalFoe: (cls, x, y, room, name, cols, gear) => { const kind = RAIDER[cls] || 'r_knight', K = FOES[kind], k = Object.assign({}, K, {hp: Math.round(K.hp*2), dmg: [K.dmg[0]*.6, K.dmg[1]*.6], name});
+      if (K.heal) k.heal = [K.heal[0]*.6, K.heal[1]*.6]; const f = spawnFoe(run, kind, x, y, room, {k, scale: 1}); f.cls = cls === 'rogue' || cls === 'bard' ? ({rogue: 'ranger', bard: 'cleric'})[cls] : cls; f.lv = run.level; f.gear = gear; f.name = name; f.banner = cols || null; f.stranger = true;
+      const P = partyStrength(run); f.maxHp = f.hp = Math.round(f.hp*P.off); f.scale = (f.scale || 1)*P.def; return f; }});
+  MA.set(run, A); return A; }
 /* is there a way between two points on the floor as it stands now (a breadth-first search, no length limit) */
 function gridPath(run, a, b, beside){
   const d = run.d, W = d.W, s = Math.floor(a[1])*W + Math.floor(a[0]), g = Math.floor(b[1])*W + Math.floor(b[0]), seen = new Uint8Array(W*d.H), q = [s]; seen[s] = 1;
@@ -1619,14 +1635,14 @@ function bossAct(run, f, k, heroes, tgt){
   const e = enrageMul(f)*(f.mechK || 1);
   if (f.ltMove && ltSigStep(run, f, heroes, tgt, e)) return true;
   if (f.kit === 'gravecaller'){
-    const p2 = f.hp < f.maxHp*.5; if (p2 && f.phase === 1){ f.phase = 2; logLine(run, f.bspec ? `${f.name} shrieks. Its ${({undead: 'dead', cultist: 'faithful', beast: 'brood'})[f.bspec.fam]} answer faster.` : 'The Gravecaller shrieks. The dead answer faster.', 'warn'); }
+    const p2 = f.hp < f.maxHp*.5; if (p2 && f.phase === 1){ f.phase = 2; logLine(run, f.bspec ? `${f.name} shrieks. Its ${({undead: 'dead', cultist: 'faithful', beast: 'brood', construct: 'engines', fungal: 'spawn', drowned: 'drowned', fey: 'dancers', demon: 'imps'})[f.bspec.fam] || 'servants'} answer faster.` : 'The Gravecaller shrieks. The dead answer faster.', 'warn'); }
     const adds = run.foes.filter(q => q.alive && q.summoned === f.id);
     if (T0('summon', 4) && adds.length < 6){ f.tm.summon = p2 ? 10 : 12; startCast(run, f, mvName(f, 'adds', 'Call the Dead'), 1.2, false, () => spawnAdds(run, f, (p2 ? 4 : 3) + (f.addN || 0), ['skel', 'skel_archer', 'skel_archer'])); return true; }
     if (T0('bolt', 7)){ f.tm.bolt = p2 ? 7 : 9; const soft = q => q.cls === 'cleric' || isCaster(q) || q.cls === 'bard' ? 1 : 0; const pick = heroes.slice().sort((a, b) => soft(b) - soft(a))[0] || tgt;
       startCast(run, f, mvName(f, 'bolt', 'Death Bolt'), 2.5, true, () => { if (pick.alive && !pick.downed){ run.events.push({type: 'bolt', from: f.id, id: pick.id}); hurt(run, f, pick, pick.maxHp*.7*e*tune(f.kit, 'mech')*save(run, pick, 'bolt', 17), 'mech'); } }, {target: pick.id}); return true; }
     if (p2 && T0('hands', 5)){ f.tm.hands = 13;
       for (const h of heroes) addZone(run, {shape: 'circle', x: h.x, y: h.y, r: 1.25, t: 1.3, pct: .45*e, kit: f.kit, big: false, kind: 'hands'});
-      startCast(run, f, mvName(f, 'hands', 'Grasping Dead'), 1.3, false, () => {}); logLine(run, f.bspec ? ({undead: 'Hands claw up through the floor!', cultist: 'Sigils of ash flare under every hero!', beast: 'The young burrow up under every hero!'})[f.bspec.fam] : 'Hands claw up through the floor!', 'warn'); return true; }
+      startCast(run, f, mvName(f, 'hands', 'Grasping Dead'), 1.3, false, () => {}); logLine(run, f.bspec ? (({undead: 'Hands claw up through the floor!', cultist: 'Sigils of ash flare under every hero!', beast: 'The young burrow up under every hero!', construct: 'Gears grind open in the floor under every hero!', fungal: 'Mycelium bursts up under every hero!', drowned: 'Black water swirls up under every hero!', fey: 'A ring of toadstools springs up under every hero!', demon: 'Circles of hellfire open under every hero!'})[f.bspec.fam] || 'The floor heaves under every hero!') : 'Hands claw up through the floor!', 'warn'); return true; }
     if (T0('feast', 6) && adds.length >= 3){ f.tm.feast = 6; const a = adds.sort((p, q) => dist(f, p) - dist(f, q))[0]; a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id});
       const n = Math.round(f.maxHp*.1); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'feast', id: f.id, n}); for (const o of heroes) teach(run, o, 'adds', .34); logLine(run, f.bspec ? `${f.name} feeds on its own servant (${mvName(f, 'feast', 'Feast')}).` : 'The Gravecaller feeds on its own servant.', 'bad'); return true; }
     // keeps its distance
@@ -1911,6 +1927,7 @@ function speak(run){
 export function step(run){
   run.tick++; run.t += DT; run.events.length = 0;
   if (run.tick % 20 === 0) moodDrift(run, 1);
+  if (run.strangers) for (const e of run.strangers){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const e of run.qnpc ? [...run.heroes, ...run.foes, run.qnpc] : [...run.heroes, ...run.foes]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
   if (run.state === 'won' || run.state === 'lost'){ run.endT -= DT; if (run.endT <= 0 && !run.result) finish(run); return; }
@@ -1935,7 +1952,8 @@ export function step(run){
     if (run.busy.kind === 'quest'){ questBreak(run); logLine(run, 'They break off to fight.', 'warn'); }      // (the quest's work starts again once the fight is done)
     run.busy = null; run.events.push({type: 'camp_end'}); }
   for (const h of heroes) heroAct(run, h, near);
-  if (run.quest) questTick(run, heroes, fighting, qApi(run));      // the captive or escort with the party, kept behind it and guarded
+  if (run.quest) questTick(run, heroes, fighting, qApi(run));
+  if (run.meet) meetTick(run, heroes, fighting, mApi(run));      // and what passes when they meet      // the captive or escort with the party, kept behind it and guarded
   // what a monster's element left behind: burning, plague (both tick every half second) and frost's slow
   if (run.roster) for (const h of heroes){ if (h.chill > 0) h.chill -= DT;
     for (const key of ['burn', 'poison']){ const q = h[key]; if (!q) continue; q.t -= DT; q.acc = (q.acc || 0) + q.dps*DT;
@@ -2148,7 +2166,7 @@ function finish(run){
     fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name), grave: run.heroes.filter(h => h.grave && !h.dead).map(h => h.name),
     gems: (run.gems || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
-    quest: run.quest ? questResult(run) : undefined,
+    quest: run.quest ? questResult(run) : undefined, meet: run.meet ? meetResult(run) : undefined,
     stats: Object.assign({}, run.stats), grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])), bonds, memory: mem.slice(0, 4)};
   run.events.push({type: 'end', result: run.result});
 }
@@ -2393,6 +2411,11 @@ const SCENE_FOE = {
   rival: {kinds: ['r_knight', 'r_ranger', 'r_mage', 'r_cleric'], hp: 2, dmg: .6, name: null},
   highwayman: {kinds: ['r_knight'], hp: 2.7, dmg: 1.52, name: 'The highwayman'},
   wolf: {mon: {fam: 'beast', look: 'wolf', role: 'skirmisher', el: 'physical'}, hp: 4, dmg: 1.4, name: 'Wolf'},
+  // a dungeon's guards at its mouth, by family (iq-m5-067: a squad's fight, sim/beyond.js)
+  m_undead: {mon: {fam: 'undead', look: 'skel', role: 'brute', el: 'physical'}, hp: 3.2, dmg: 1.2, name: 'Bone brute'}, m_cultist: {mon: {fam: 'cultist', look: 'red', role: 'brute', el: 'fire'}, hp: 3.2, dmg: 1.2, name: 'Cult zealot'},
+  m_beast: {mon: {fam: 'beast', look: 'wolf', role: 'brute', el: 'physical'}, hp: 3.2, dmg: 1.2, name: 'Grave wolf'}, m_construct: {mon: {fam: 'construct', look: 'golem', role: 'brute', el: 'physical'}, hp: 3.2, dmg: 1.2, name: 'Stone golem'},
+  m_fungal: {mon: {fam: 'fungal', look: 'myco', role: 'brute', el: 'poison'}, hp: 3.2, dmg: 1.2, name: 'Fungal hulk'}, m_drowned: {mon: {fam: 'drowned', look: 'drowned', role: 'brute', el: 'frost'}, hp: 3.2, dmg: 1.2, name: 'Drowned bosun'},
+  m_fey: {mon: {fam: 'fey', look: 'fey', role: 'brute', el: 'shadow'}, hp: 3.2, dmg: 1.2, name: 'Thorn knight'}, m_demon: {mon: {fam: 'demon', look: 'demon', role: 'brute', el: 'fire'}, hp: 3.2, dmg: 1.2, name: 'Ash brute'},
   bear: {mon: {fam: 'beast', look: 'bear', role: 'brute', el: 'physical'}, hp: 14, dmg: 5.5, name: 'She-bear'},
   // the places' own scenes (iq-m5-043). The Long Hunt's great beasts, built by the monster builder at their own size (a
   // brute or a skirmisher of the beasts, its body scaled up, never a regular monster made bigger in number only)

@@ -1,0 +1,24 @@
+/* A happening beyond the dungeon built into a scene to watch (iq-m5-067; the notes are sim/beyond.js). Cosmetic: built
+   only when the player watches, from the note alone, its foes stepped stronger or weaker until the fight ends the way the
+   sim settled it, so what is watched is what happened and watching changes nothing. */
+import { hashSeed } from '../sim/rng.js';
+import { resolveScene } from '../sim/run.js';
+import { SCENES } from '../sim/scene.js';
+import { BEYOND, BEYOND_TITLE as TITLE } from '../sim/beyond.js';
+/* the scene's options for a note: its foes at k of their usual strength */
+function optsOf(e, k){
+  const base = {seed: hashSeed('beyond', e.id, e.seed >>> 0, Math.round(k*100)), level: e.lv || 1, grade: e.grade || 1, party: e.party, luck: e.won ? 1 : -1, night: !!e.night, land: e.land || null, title: TITLE[e.kind], sub: e.sub || null, foeK: Math.round(k*100)/100,
+    vars: {hero: (e.party[0] || {}).name, rival: e.rival || '', dest: e.where || ''}};
+  const foes = id => SCENES[id].foes({fam: e.fam, grade: e.grade || 1, luck: base.luck});
+  if (e.kind === 'squad') return Object.assign(base, {id: 'beyond_squad', foes: foes('beyond_squad')});
+  if (e.kind === 'lend') return Object.assign(base, {id: 'beyond_lend', foes: foes('beyond_lend'), vars: Object.assign(base.vars, {rival: e.rival})});
+  if (e.kind === 'rescue') return Object.assign(base, {id: 'beyond_rescue', foes: [], foeK: 1, luck: 1, npcs: e.by === 'rival' ? [{look: 'rival', at: 'end', name: e.byName}, {look: 'rival', at: 'end'}] : e.by === 'squad' ? [{look: 'rival', at: 'end', name: e.byName}, {look: 'rival', at: 'end'}] : [{look: 'tf_man_a', at: 'end', name: 'A bearer'}, {look: 'tf_man_d', at: 'end', name: 'A bearer'}, {look: 'tf_woman_b', at: 'end', name: 'The village herbwife'}],
+    vars: Object.assign(base.vars, {rival: e.byName || ''})});
+  return Object.assign(base, {id: 'beyond_cultraid', foes: foes('beyond_cultraid'), branch: e.won ? 'ok' : 'bad'});
+}
+/* the scene for a note, ending as the note says (cosmetic: built only when watched) */
+export function beyondScene(e){
+  const fight = e.kind !== 'rescue', L = e.won ? BEYOND.ladder.win : BEYOND.ladder.lose; let best = null;
+  for (const k of fight ? L : [1]){ const o = optsOf(e, k), run = resolveScene(o), R = run.result, won = !R.lost; best = {o, time: R.time}; if (!fight || won === !!e.won) break; }
+  return best;
+}

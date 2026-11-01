@@ -665,6 +665,7 @@ export class WorldView {
     };
     for (const h of run.heroes) unit(h, false);
     if (run.qnpc){ const e = run.qnpc; unit(e, false); if (!e.downed){ const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), [x, y] = S(x0, y0); add(x0 + y0 + .02, () => drawNpcBar(g, x, Math.round(y - 36), Math.max(0, e.hp/e.maxHp))); } }      // a captive or escort (sim/questrun.js), with their health
+    for (const e of run.strangers || []){ if (!e.alive) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x); if (vis[ci] || (run.meet && run.meet.met)) unit(e, false); }      // others met on the floor (sim/meet.js, iq-m5-067)
     for (const f of run.foes){ const ci = Math.floor(f.y)*d.W + Math.floor(f.x); if (vis[ci] || f.aware) unit(f, true); }
     // ---------------- the lights of this frame, gathered once: what they light (below) and the shadows things throw from them
     const open = (!!run.home || OPEN) && !run.raid, amb = (run.ambient || '').match(/\d+/g), dim = amb ? (+amb[0] + +amb[1] + +amb[2])/3 : 200;      // (under the open sky the day's own light, iq-m5-067)
@@ -864,7 +865,7 @@ export class WorldView {
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits
     // the hall: a name plate on every room
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy}); }
-    for (const b of run.bubbles){ const h = run.heroes.find(q => q.id === b.id) || (run.qnpc && run.qnpc.id === b.id ? run.qnpc : null); if (!h || h.downed) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
+    for (const b of run.bubbles){ const h = run.heroes.find(q => q.id === b.id) || (run.qnpc && run.qnpc.id === b.id ? run.qnpc : null) || (run.strangers || []).find(q => q.id === b.id && q.alive); if (!h || h.downed) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
       this.labels.push({kind: 'bubble', x, y: y - 38, text: b.text, t: b.t, hy: h.y}); }
   }
 }

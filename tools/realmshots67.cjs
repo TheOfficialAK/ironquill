@@ -6,7 +6,9 @@ const at = (x, y, z) => `q.realm.setZoom(${z}); q.realm.focus(${x}, ${y}); q.rea
 const VIEWS = [
   ['vellmarch', at(560, 2900, 1)], ['greywater', at(620, 3080, 2)], ['peaks', at(560, 2330, 1.6)], ['hrimgard', at(820, 1100, 1.4)],
   ['heartland', at(2100, 2000, 1)], ['highmoor', at(2050, 1850, 2)], ['cinder', at(2350, 800, 1)], ['fen', at(1850, 2980, 1)],
-  ['coast', at(3200, 2500, 1)], ['frost', at(700, 900, 1)], ['east', at(3200, 1300, 1)], ['northwest', at(500, 300, 1)], ['southwest', at(300, 1700, 1)]];
+  ['coast', at(3200, 2500, 1)], ['frost', at(700, 900, 1)], ['east', at(3200, 1300, 1)], ['northwest', at(500, 300, 1)], ['southwest', at(300, 1700, 1)],
+  ...['brackley', 'gorsedown', 'hobhollow', 'wendel', 'merrow', 'sinks', 'ravenscar', 'sumps', 'weeping', 'coldiron', 'emberforge', 'giantsbarrow', 'rimevault', 'hollowkings', 'underhill', 'palethrone']
+    .map(id => ['site-' + id, `const R = await import('/src/sim/realm.js'), s = R.siteById('${id}'); if (!s) return; q.realm.setZoom(4); q.realm.focus(s.x, s.y); q.realm.follow = false; await wait(3000);`])];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 2, hasTouch: true, isMobile: true}), p = await c.newPage();

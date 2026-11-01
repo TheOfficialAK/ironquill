@@ -856,6 +856,112 @@ export function siteSprite(kind, dim, v, o = {}){
     return sp; });
 }
 const SITE_ART = {
+  // ---------------------------------------------------------------- the newer dungeons' settings (iq-m5-067, sim/settings.js)
+  // a ruined border fort: a square of curtain walls broken low at the front, a round tower at its back corner, the gate gap
+  fort({sz, tier, dread, calm, v, terrain}){ const L = Math.round(20*sz) + tier*2, E = Math.round(L*.9) + 6, pk = terrain === 'hills' ? 'stone' : 'sand', hs = (n, lo, hi, s) => Array.from({length: n}, (_, i) => Math.round(lo + (hi - lo)*hh(i + s, v)));
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, mix('#4a6a30', '#3a3a28', dread*.25), .85); sprinkle(g, Q, 2, E - 2, 60, ['#2c4a22', '#55893a', '#6a6050'], v);
+        poly(g, [Q(-L/2, -L/2), Q(L/2, -L/2), Q(L/2, L/2), Q(-L/2, L/2)], mix('#7a7058', '#4a4638', dread*.3)); sprinkle(g, Q, 1, L*.6, 40, ['#5a5444', '#8a8068', '#3e6a2c'], v + 3);
+        pathTo(g, Q, L/2 - 2, 0, E + 8, 4, 2.4, '#6a5238'); if (dread) bones(g, Q, 0, 2, 3 + dread*2, v); });
+      const top = 10 + tier*2;
+      put(ruinWall(L, hs(L, top - 3, top + 2, 1), pk, 0, [[L*.3, L*.38, 5, 9]], v), -L/2, -L/2, {d: -L});
+      put(ruinWall(L, hs(L, top - 4, top + 1, 9), pk, 1, [[L*.55, L*.63, 5, 9]], v + 1), -L/2, -L/2, {d: -L + 1});
+      put(ruinWall(L, hs(L, 1, 6, 17).map((h, i) => i > L*.4 && i < L*.6 ? 0 : h), pk, 1, [], v + 2), L/2 - 2, -L/2, {d: L*.4});      // the front walls, fallen low; the gate gap in the near one
+      put(ruinWall(L, hs(L, 1, 5, 23), pk, 0, [], v + 3), -L/2, L/2 - 2, {d: L*.4 + 1});
+      const tw = roundTower(Math.round(4*sz) + 1, 22 + tier*7, pk, v); put(tw, -L/2 + 1, -L/2 + 1, {d: -L + 2});
+      put(torchPost(), L/2 + 2, -3, {d: L}); light(L/2 + 2, -3, 10, 8, '255,190,100', 'torch');
+      if (dread){ light(-L/2 + 1, -L/2 + 1, 18 + tier*6, 10, '120,200,160', 'glow'); over((g, Q) => mist(g, Q, E, v, .14*dread)); }
+      meta.flag = [-L/2 + 1, -L/2 + 1, 24 + tier*7]; }); },
+  // an open quarry: terraces stepping down to a green pool, cut blocks stacked by the cart road, a crane over the edge
+  quarry({sz, tier, dread, calm, v}){ const R = Math.round(16*sz) + tier*2, E = R + 8, T = ['#c8a676', '#a88a5e', '#88704a', '#6a5638', '#4e4028'];
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#5a7a34', .85); sprinkle(g, Q, R, E - 1, 40, ['#3d6a2c', '#79ad4e'], v);
+        for (let k = 0; k < 5; k++){ ellipseQ(g, Q, k*.6, k*.5, R - k*3, T[k], .78); const [a, b] = Q(-(R - k*3)*.7, (R - k*3)*.4); g.fillStyle = '#e8d0a0'; g.fillRect(Math.round(a), Math.round(b), 4, 1); }
+        ellipseQ(g, Q, 3, 2.5, Math.max(3, R - 15), dread ? '#2a4a3a' : '#3a6a7a', .7); ellipseQ(g, Q, 3.4, 2.5, Math.max(2, R - 17), dread ? '#3a5a48' : '#5a8a98', .6);
+        pathTo(g, Q, R - 3, -2, E + 8, -4, 2.6, '#8a7048'); sprinkle(g, Q, 2, R, 30, ['#e0c896', '#6a5638'], v + 5); });
+      const blk = (w, d, h, s) => sbox(w, d, h, 'sand', s, 4);
+      put(blk(4, 3, 3, v), R - 2, 4, {d: R + 4}); put(blk(3, 3, 3, v + 1), R + 1, 7, {d: R + 8}); put(blk(3, 2, 2, v + 2), R - 1, 7, {d: R + 8.5});
+      put(headframe(v), -R*.6, -R*.7, {d: -R}); put(oreCart(), R - 5, -1, {d: R - 2});
+      if (dread){ for (let k = 0; k < 2 + dread; k++) put(menhir(5 + k, v + k, k % 2 === 0), -R*.3 + k*4, R*.2 - k*2, {d: 2 + k}); light(3, 2.5, 2, 10, '160,220,140', 'glow'); }
+      meta.flag = [-R*.6, -R*.7, 18]; }); },
+  // an overgrown temple court: pale paving split by grass, broken columns and a chancel arch, a guardian in ivy
+  temple({sz, tier, dread, calm, v}){ const L = Math.round(18*sz) + tier*2, E = Math.round(L*.85) + 6;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#3a6228', .85); sprinkle(g, Q, 2, E - 1, 70, ['#2c4a22', '#55893a', '#79ad4e'], v);
+        poly(g, [Q(-L/2, -L/2), Q(L/2, -L/2), Q(L/2, L/2), Q(-L/2, L/2)], '#c8c0aa'); for (let k = -L/2 + 3; k < L/2; k += 3){ const [a, b] = Q(k, -L/2), [c1, d1] = Q(k, L/2); g.strokeStyle = 'rgba(120,112,96,.6)'; g.beginPath(); g.moveTo(a, b); g.lineTo(c1, d1); g.stroke(); }
+        sprinkle(g, Q, 1, L*.65, 60, ['#55893a', '#3d6a2c', '#a8a088'], v + 2); if (calm) sprinkle(g, Q, 2, L*.6, 20, ['#f0e070', '#ffffff', '#e86a8a'], v + 4); });
+      const col = (h, s) => sbox(2, 2, h, 'stone', s, 14);
+      for (let k = 0; k < 4; k++){ const h = 6 + Math.round(hh(k, v)*(10 + tier*3)); put(col(h, v + k), -L/2 + 2, -L/2 + 2 + k*(L - 4)/3, {d: -L/2 + k*(L - 4)/3}); }
+      for (let k = 1; k < 3; k++){ const h = 4 + Math.round(hh(k + 9, v)*(9 + tier*2)); put(col(h, v + 9 + k), -L/2 + 2 + k*(L - 4)/3, -L/2 + 2, {d: -L/2 + k*(L - 4)/3}); }
+      put(archY(Math.round(8*sz), 9 + tier*2, 'stone', v), -1, -L/2 + 3, {d: -L/2 + 2}); put(guardian(16 + tier*3, 'moss', v), 0, 0, {d: 1});
+      put(menhir(9, v + 3, true), L*.2, L*.25, {d: L*.4}); put(tree(1, 0, v), -L/2 - 2, L/2 - 3, {d: L*.1}); put(tree(2, 1, v + 1), L/2 - 1, -L/2 - 3, {d: L*.1});
+      if (dread){ light(0, 0, 10, 10, '170,240,140', 'glow'); over((g, Q) => mist(g, Q, E, v, .12*dread)); }
+      meta.flag = [-L/2 + 2, -L/2 + 2, 16]; }); },
+  // a ship broken on the shore at low tide: her hull half sunk in the sand, ribs bare at the stern, the mast snapped
+  wreck({sz, tier, dread, calm, v}){ const Lh = Math.round(16*sz) + tier*2, Bh = Math.round(5*sz) + 1, Hh = 8 + tier*2, E = Lh + 6;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#c8b88c', .8); ellipseQ(g, Q, 4, 6, E*.7, '#a8a07a', .6);
+        for (let k = 0; k < 4; k++) ellipseQ(g, Q, -8 + k*6, 9 + (k % 2)*3, 2.4 + k % 2, '#4a7a8a', .5);
+        sprinkle(g, Q, 3, E - 2, 50, ['#8a8060', '#e8e0c8', '#3e6a3a'], v); pathTo(g, Q, -Lh*.4, 3, -E - 6, 6, 2, '#b0a07a'); if (dread) bones(g, Q, 6, 7, 3 + dread*2, v); });
+      const WD = [[86, 58, 34], [118, 84, 52], [150, 112, 72], [176, 136, 92]].map(c => c);
+      put(relief(`wrk${Lh}|${Bh}|${Hh}|${v}`, Lh, Bh + 2, Hh, (x, y) => { const q = 1 - (x/Lh)**2 - (y/(Bh + 1))**2; if (q <= 0) return 0; const rib = x > Lh*.35 && Math.floor(x*1.3) % 2 === 0; return x > Lh*.35 && !rib ? (Math.abs(y) > Bh*.6 ? Hh*Math.sqrt(q)*.5 : 0) : Hh*Math.sqrt(q)*(x < -Lh*.6 ? 1.15 : 1); },
+        (x, y, z, lt) => { const plank = Math.floor(z/1.6) % 2 === 0; let c = toneOf(WD, lt - (plank ? .12 : 0), x, y, .1); if (z < 2 && hh(Math.round(x*2), Math.round(y*2)) < .4) c = [62, 106, 58]; return c; }), 0, 0, {d: 0});
+      const mast = cv(5, 24), mg = mast.getContext('2d'); mg.fillStyle = '#5a3a20'; mg.fillRect(2, 2, 2, 22); mg.fillStyle = '#8a6238'; mg.fillRect(2, 2, 1, 22); mg.fillStyle = '#3a2410'; mg.fillRect(0, 7, 5, 1); mg.clearRect(3, 0, 2, 3); outline(mast, OUT); put(S(mast, 2, 23), -Lh*.15, 0, {d: 2, sh: true});
+      put(sbox(2, 2, 3, 'stone', v, 6), Lh*.6, Bh + 4, {d: Lh}); if (tier) put(sbox(3, 2, 2, 'stone', v + 1, 6), -Lh*.5, Bh + 5, {d: Lh});
+      if (dread){ light(Lh*.4, 0, 4, 10, '120,220,200', 'glow'); over((g, Q) => mist(g, Q, E, v, .16*dread)); }
+      meta.flag = [-Lh*.15, 0, 20]; }); },
+  // a giant's barrow open to the sky: a ring of standing stones as tall as houses round the fallen-in chamber, its capstone down
+  giant({sz, tier, dread, calm, v}){ const R = Math.round(15*sz) + tier*2, E = R + 8;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, mix('#4a6a30', '#3a3a28', dread*.25), .85); ellipseQ(g, Q, 0, 0, R*.65, '#5a5040', .85); ellipseQ(g, Q, 0, 0, R*.45, '#1a1614', .8);
+        sprinkle(g, Q, R*.6, E - 1, 60, ['#2c4a22', '#55893a', '#8a8068'], v); if (dread) bones(g, Q, R*.3, R*.4, 4 + dread*3, v); pathTo(g, Q, R*.6, R*.5, E + 8, E, 2.4, '#6a5238'); });
+      const n = 9 + tier; for (let k = 0; k < n; k++){ const a = k/n*Math.PI*2 + .3, h = 14 + tier*4 + Math.round(hh(k, v)*6), x = Math.cos(a)*R*.8, y = Math.sin(a)*R*.8*.9;
+        if (k === 2) put(menhir(h, v + k, true), x, y, {d: x + y}); else put(menhir(h, v + k), x, y, {d: x + y}); }
+      put(sbox(Math.round(7*sz), Math.round(4*sz), 3, 'stone', v, 12), -2, -1, {d: -1});      // the capstone, fallen across the chamber's mouth
+      if (dread){ light(0, 0, 3, 12, '170,190,255', 'glow'); over((g, Q) => mist(g, Q, E, v, .15*dread)); }
+      meta.flag = [R*.8, 0, 22]; }); },
+  // a sunken sewer: a brick outfall in a bank, black water running out of it past the reeds, its grate wrenched aside
+  sewer({sz, tier, dread, calm, v}){ const E = Math.round(17*sz) + 4, CR = Math.round(10*sz), CH = Math.round(12 + tier*3);
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 3, E - 1, '#4a6a34', .85); sprinkle(g, Q, 3, E - 2, 50, ['#2c4a22', '#55893a', '#6a6a3a'], v);
+        pathTo(g, Q, 2, 2, 6, E + 6, 5, dread ? '#1e2a24' : '#2a3e3a'); pathTo(g, Q, 2, 2, 6, E + 6, 2, dread ? '#2e4a3a' : '#4a6a62'); sprinkle(g, Q, 4, E - 2, 30, ['#7a9a48', '#a8b870'], v + 2); });
+      put(relief(`swb${CR}|${CH}|${v}`, CR, CR*.75, CH, (x, y) => { const d = Math.hypot(x/CR, y/(CR*.75)); return d >= 1 ? 0 : CH*Math.pow(1 - d, .6) - (x + y > CR*.5 ? (x + y - CR*.5)*2 : 0); },
+        (x, y, z, lt) => toneOf(GRASS[dread ? 1 : 0], lt, x, y, .18)), -3, -6, {d: -20});
+      put(portal(10, 9 + tier, 'moss', v), 2, 1, {d: 10, sh: false}); if (dread) light(2, 1, 3, 8, '120,200,140', 'glow');
+      const gr = cv(8, 9), gg = gr.getContext('2d'); gg.fillStyle = '#3a3a40'; for (let x = 0; x < 8; x += 2) gg.fillRect(x, 0, 1, 9); gg.fillRect(0, 2, 8, 1); gg.fillRect(0, 6, 8, 1); outline(gr, OUT); put(S(gr, 4, 8), 7, 4, {d: 14});
+      meta.flag = [-4, -4, CH*.7]; }); },
+  // an ashen forge: a black stone forge-house with a tall chimney spilling sparks, slag heaps glowing round it
+  forge({sz, tier, dread, calm, v}){ const E = Math.round(18*sz) + 4, bw = Math.round(10*sz), bd = Math.round(8*sz), bh = 9 + tier*3;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 2, E - 1, '#3a3430', .85); sprinkle(g, Q, 3, E - 2, 70, ['#2a2624', '#5a524a', '#ff7a2a', '#7a6a5a'], v); pathTo(g, Q, bw*.5, bd, E + 6, E, 2.4, '#4a4038'); });
+      put(sbox(bw, bd, bh, 'dark', v, 18, 'door'), -bw/2, -bd/2, {d: 0}); put(sbox(3, 3, bh + 14 + tier*4, 'dark', v + 1, 10), -bw/2 + 1, -bd/2 + 1, {d: -bd});
+      light(-bw/2 + 2.5, -bd/2 + 2.5, bh + 16 + tier*4, 10, '255,120,40', 'glow'); light(0, bd/2, 3, 9, '255,140,50', 'torch');
+      const heap = (R, H, s) => relief(`slag${R}|${H}|${s}`, R, R*.8, H, (x, y) => { const q = 1 - Math.hypot(x/R, y/(R*.8)); return q <= 0 ? 0 : H*q*(.85 + hh(Math.round(x), Math.round(y) + s)*.3); },
+        (x, y, z, lt) => hh(Math.round(x*2) + s, Math.round(y*2)) < .08 ? [255, 122, 42] : toneOf(ASHR, lt, x, y, .2));
+      put(heap(Math.round(5*sz), 5 + tier, v), bw*.9, -2, {d: 6}); put(heap(Math.round(4*sz), 4, v + 1), -bw*.9, bd*.8, {d: 12}); light(bw*.9, -2, 4, 8, '255,110,40', 'glow');
+      put(brazier(), bw/2 + 2, bd/2 + 2, {d: bw}); light(bw/2 + 2, bd/2 + 2, 6, 8, '255,150,60', 'torch');
+      meta.flag = [-bw/2 + 2, -bd/2 + 2, bh + 18]; }); },
+  // a frost vault: a face of blue ice with a carved door in it, icicles over the lintel, drifts round its foot
+  vault({sz, tier, dread, calm, v}){ const E = Math.round(19*sz) + 4, CR = Math.round(12*sz), CH = Math.round(18 + tier*5), IC = [[90, 120, 160], [140, 176, 210], [190, 216, 236], [232, 244, 252]];
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 3, E - 1, '#d8e4ee', .85); sprinkle(g, Q, 3, E - 2, 60, ['#ffffff', '#b8cce0', '#8aa4c0'], v); pathTo(g, Q, 2, 2, E + 6, E, 2.4, '#a8b8c8'); });
+      put(relief(`icef${CR}|${CH}|${v}`, CR, CR*.75, CH, (x, y) => { const d = Math.hypot(x/CR, y/(CR*.75)); if (d >= 1) return 0; return CH*Math.pow(1 - d, .55)*(.85 + hh(Math.round(x/2) + v, Math.round(y/2))*.3) - (x + y > CR*.5 ? (x + y - CR*.5)*2.6 : 0); },
+        (x, y, z, lt) => toneOf(IC, lt, x, y, .12)), -3, -6, {d: -20});
+      put(portal(10, 11 + tier, 'frost', v), 2, 1, {d: 10, sh: false});
+      over((g, Q) => { const [a, b] = Q(2, 1, 12 + tier); for (let k = -4; k <= 4; k += 2){ g.fillStyle = '#f4fbff'; g.fillRect(Math.round(a) + k, Math.round(b) - 1, 1, 2 + (k & 2)); } });
+      if (dread) light(2, 1, 4, 9, '140,200,255', 'glow');
+      meta.flag = [-4, -4, CH*.7]; }); },
+  // the Old Folk's halls: a round green hill with a round door glowing in it, a ring of toadstools and small standing stones
+  feyhall({sz, tier, dread, calm, v}){ const R = Math.round(12*sz) + tier, Hm = 10 + tier*3, E = R + 9;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#3a6a2c', .85); sprinkle(g, Q, R, E - 1, 60, ['#2c4a22', '#79ad4e', '#55893a'], v);
+        for (let k = 0; k < 14; k++){ const a = k/14*Math.PI*2, [x, y] = Q(R*.55 + Math.cos(a)*5, R*.55 + Math.sin(a)*4); g.fillStyle = k % 3 ? '#d84a3a' : '#f0e4c8'; g.fillRect(Math.round(x), Math.round(y) - 1, 2, 1); g.fillStyle = '#f0e4c8'; g.fillRect(Math.round(x), Math.round(y), 1, 1); } });
+      put(relief(`fhl${R}|${Hm}|${v}`, R, R*.85, Hm, (x, y) => { const q = 1 - (x/R)**2 - (y/(R*.85))**2; return q <= 0 ? 0 : Hm*Math.sqrt(q); }, (x, y, z, lt) => toneOf(GRASS[0], lt, x, y, .14)), 0, 0, {d: 0});
+      const dr = cv(9, 9), dg = dr.getContext('2d'); dg.fillStyle = '#5a3a20'; dg.beginPath(); dg.arc(4.5, 4.5, 4.4, 0, Math.PI*2); dg.fill(); dg.fillStyle = dread ? '#1a2a24' : '#2a5a4a'; dg.beginPath(); dg.arc(4.5, 4.8, 3.2, 0, Math.PI*2); dg.fill(); dg.fillStyle = '#e8c860'; dg.fillRect(6, 5, 1, 1); outline(dr, OUT);
+      put(S(dr, 4, 8), R*.62, R*.5, {d: 40, sh: false}); light(R*.62, R*.5, 3, 10, '140,240,200', 'glow');
+      for (let k = 0; k < 5; k++){ const a = -1.2 + k*.55; put(menhir(5 + (k % 2), v + k), Math.cos(a)*(R + 4), Math.sin(a)*(R + 3)); }
+      if (dread) over((g, Q) => mist(g, Q, E, v, .14*dread));
+      meta.flag = [0, 0, Hm + 2]; }); },
   barrow({sz, tier, dread, calm, G, v}){ const R = Math.round(12*sz), Hm = Math.round(9 + tier*2.5), E = R + 9;
     return siteScene(E, ({put, ground, over, light, meta}) => {
       ground((g, Q) => { ellipseQ(g, Q, 0, 0, R + 7, mix('#3d6a2c', '#2a3a20', dread*.3), .9); sprinkle(g, Q, R, R + 8, 50, ['#2c4a22', '#55893a'], v); pathTo(g, Q, R*.55, R*.5, R + 12, R + 9, 2.4, '#6a5238');

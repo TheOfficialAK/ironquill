@@ -2,6 +2,8 @@
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
 import { touchRival } from './rivals.js';
+import { meetSettle } from './meet.js';
+import { noteBeyond, snapParty } from './beyond.js';      // a rescue, to watch (iq-m5-067)
 import { arcAfterContract } from './arcs.js';
 import { syncDyn } from './changes.js';
 import { lifeAfterContract } from './life.js';
@@ -194,6 +196,7 @@ function settleSite(g, run){
     touchRival(g, q, d, 'dungeon', run.rival.kind === 'help' ? `Fought a boss alongside the Ironquill in ${s.name}.` : run.rival.kind === 'race' ? `Raced the Ironquill through ${s.name}.` : R.won ? `Were brought out of ${s.name} by the Ironquill.` : `Were trapped in ${s.name}; the Ironquill could not reach them.`);
     if (run.rival.kind === 'rescue' && R.won){ RL.renown += 2*s.grade; RL.feed.push({day: dayNo(g), text: `The guild brought a trapped ${q.name} party out of ${s.name}. They won't forget it.`, good: true}); }
     else RL.feed.push({day: dayNo(g), text: run.rival.kind === 'help' ? `Fought alongside ${q.name} in ${s.name}.` : `Raced ${q.name} through ${s.name}.`}); } }
+  if (R.meet && R.meet.met && !run.squadName) meetSettle(g, R, s.name, touchRival, (text, good, bad) => RL.feed.push({day: dayNo(g), text, good: !!good, bad: !!bad}));      // others met inside (sim/meet.js, iq-m5-067)
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
   const u1 = urgentBonus(g, s.id, R.won), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); earn(g, extra, run.squadName ? 'squads' : 'contracts'); R.gold += extra; R.urgent = u1 > 1; }
   const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown') + (run.squadName ? 0 : curioBoon(g, siteRegion(s)).renown))*(run.renownShare == null ? 1 : run.renownShare)); RL.renown += rn; R.renown = rn;      // a squad's clears count a quarter
@@ -249,7 +252,8 @@ export function rescue(g, run){
   const who = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0], where = site ? site.name : 'the dungeon';
   const squad = ((g.squads || {}).list || []).find(S => S.trip && S.trip.site === run.site && S.name !== run.squadName);
   let by, text, fee = 0, left = 0, hours = 0;
-  if (run.rival && run.rival.name){ by = 'rival'; fee = Math.round(R.gold*.4); hours = 1;
+  const rv = run.rival && run.rival.name ? run.rival : run.meet && run.meet.met && run.meet.kind !== 'turn' && run.meet.who === 'rival' ? {name: run.meet.name} : null;      // (a party met inside, iq-m5-067)
+  if (rv){ run.rival = Object.assign({}, run.rival || {}, rv); by = 'rival'; fee = Math.round(R.gold*.4); hours = 1;
     text = `Every one of the Company fell in ${where}. Heroes of ${run.rival.name}, working the same halls, found ${who} where they lay and carried them out, keeping ${fee} gold of the haul for their trouble.`;
     const q = ((g.realm.rivals || {}).list || []).find(z => z.name === run.rival.name); if (q) touchRival(g, q, 5, 'dungeon', 'Carried the fallen Company out of a dungeon, for a share of the haul.'); }
   else if (squad){ by = 'squad'; hours = 2; text = `Every one of the Company fell in ${where}. ${squad.name}, out on the same contract, went in after them and brought ${who} out on their shoulders.`; }
@@ -260,6 +264,7 @@ export function rescue(g, run){
     text = `Every one of the Company fell in ${where}. When they did not come out by nightfall, the Steward paid bearers from ${town} to go in with lanterns and litters; ${hours} hours later they carried ${who} out. The bearers' fee: ${fee} gold${left ? `, and ${left} piece${left > 1 ? 's' : ''} of loot left behind in the dark` : ''}.`; }
   const fromHaul = Math.min(R.gold, fee); R.gold -= fromHaul; const fromCoffers = Math.min(g.gold, fee - fromHaul); spend(g, fromCoffers, 'other');
   R.rescue = {by, fee: fromHaul + fromCoffers, left, hours}; g.realm.rescueHours = hours;
+  noteBeyond(g, {kind: 'rescue', seed: run.seed >>> 0, party: snapParty(g, names), lv: run.level || 1, grade, won: true, by, byName: by === 'rival' ? run.rival.name : by === 'squad' ? squad.name : null, land: site ? {terrain: site.terrain} : null, where, sub: `Out of ${where}`, line: text});      // to watch (iq-m5-067)
   g.realm.feed.push({day: dayNo(g), text, bad: true});
   return R.rescue;
 }

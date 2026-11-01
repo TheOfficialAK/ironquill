@@ -27,6 +27,7 @@ import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { goods } from './pack.js';
 import { friendsRaided } from './friends.js';
+import { noteBeyond, snapParty, townWatch } from './beyond.js';      // a Cult raid on a town, to watch (iq-m5-067)
 import { setOpener, qdClosed } from './questdungeons.js';
 
 export const DYN_KINDS = {caravan: 'Caravan camp', war: 'War camp', fair: 'Travelling fair', lair: 'Monster lair', ruin: 'Newly found ruins', cave: 'Cave', crypt: 'Opened crypt', village: 'New village'};
@@ -211,10 +212,12 @@ function cultRaids(g, D, r, day){
     if (hurt && r() < .4) g.heroes[hurt].injuredUntil = Math.max(g.heroes[hurt].injuredUntil || 0, g.clock + r.int(6, 14)*HOUR);
     g.realm.renown = (g.realm.renown || 0) + 20 + 10*P.size; addRegard(rec, 12); shiftThreat(g, -5, `the Company drove the Cult out of ${P.name}`);
     D.raids.push({day, place: P.id, held: true});
+    noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: snapParty(g, party), lv: Math.max(1, Math.round(party.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/Math.max(1, party.length))), grade: Math.max(1, Math.min(8, gradeOfLevel(Math.max(1, Math.round(party.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/Math.max(1, party.length)))))), won: true, night: true, land: {region: P.region}, where: P.name, sub: `The Company holds ${P.name}`, line: `The Company drove the Cult out of ${P.name}.`});
     feed(g, `The Ashen Cult fell on ${P.name} in the night, and the Company was there: the cultists were driven off${hurt && g.heroes[hurt].injuredUntil > g.clock ? `, ${hurt} hurt in the fighting` : ''}. ${P.name} will not forget it.`, {good: true});
   } else {
     rec.price = Math.min(1.25, rec.price + .06); rec.regard = Math.max(-50, rec.regard - (rec.visits ? 3 : 0));
-    D.raids.push({day, place: P.id, held: false}); afterRaid(g, P.id);      // it stays scorched until rebuilt (W2)
+    D.raids.push({day, place: P.id, held: false}); afterRaid(g, P.id);
+    { const wl = 6 + 6*(P.size || 1); noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: townWatch(P.size, wl), lv: wl, grade: Math.max(1, Math.min(8, gradeOfLevel(wl))), won: false, night: true, land: {region: P.region}, where: P.name, sub: `The watch of ${P.name}`, line: `The Ashen Cult raided ${P.name}.`}); }      // it stays scorched until rebuilt (W2)
     feed(g, `The Ashen Cult raided ${P.name}: stalls and roofs burned and the granary looted. Prices there are up, and the town will be weeks rebuilding unless someone pays to hurry it.`);
     friendsRaided(g, P.id, t => feed(g, t));      // the heroes' friends there are hurt, and they hear of it (sim/friends.js, iq-m5-047)
   }

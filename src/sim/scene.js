@@ -348,6 +348,20 @@ Object.assign(SCENES, {gamesfinal: {map: 'lists', place: true, land: {terrain: '
   npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_woman_b', at: 'north'}, {look: 'tf_man_c', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_woman_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
   beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The final of the tourney! {hero} against {foe}!'), B('say', 'foe0', 'One more bout, and the laurel is mine.'), B('say', 'hero', 'We will see.'),
     B('duel'), ifW('say', 'npc0', '{hero} wins the tourney of the Ironquill Games!'), ifL('say', 'npc0', '{foe} wins the tourney of the Ironquill Games!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Well fought. Next year.'), B('npc', 0, 'board'), B('walk', 'end')]}}});
+/* beyond the dungeon (iq-m5-067, sim/beyond.js): what the sim settled elsewhere, staged to be watched, ending as it ended */
+const BYD_CLOSE = {held: [B('say', 'lead', 'Count heads. Then on.')], fell: [B('say', 'lead', 'Back to the road. Carry who cannot walk.')]};
+Object.assign(SCENES, {
+  beyond_squad: {map: 'ruin', place: true, foes: c => [{kind: 'm_' + (c.fam || 'undead'), n: 3 + (c.grade >= 4 ? 1 : 0)}],
+    beats: {any: [B('walk', 'mid'), B('say', 'lead', 'Steady. The guards of the place. Here they come.'), B('fight', {flee: .6}), ifW('say', 'other', 'The way in is clear.'), ifW('act', 'all', 'rummage', 2), ifL('say', 'lead', 'Fall back! Back to the road!'), B('walk', 'start')]}, close: {any: BYD_CLOSE}},
+  beyond_lend: {map: 'woods', place: true, foes: c => [{kind: 'bandit', n: 3 + (c.grade >= 4 ? 1 : 0)}],
+    beats: {any: [B('walk', 'mid'), B('say', 'hero', 'For {rival}, then. Today, at least.'), B('fight', {flee: .5}), ifW('say', 'other', 'Not bad, for an Ironquill.'), B('walk', 'start')]}, close: {any: BYD_CLOSE}},
+  beyond_rescue: {map: 'ruin', place: true, foes: () => [],
+    beats: {any: [B('act', 'all', 'sit', 3), B('say', 'hero', 'Someone... is coming.'), B('npc', 0, 'mid'), B('npc', 1, 'mid'), B('npc', 2, 'mid'), B('say', 'npc0', 'Here! They are here, and alive!'), B('act', 'npc0', 'bandage', 3), B('act', 'npc1', 'lift', 3),
+      B('say', 'lead', 'We owe you our lives.'), B('npc', 0, 'end'), B('npc', 1, 'end'), B('npc', 2, 'end'), B('walk', 'end')]}},
+  beyond_cultraid: {map: 'farm', place: true, night: true, foes: c => [{kind: 'cultist', n: 3 + (c.grade >= 4 ? 1 : 0) + (c.grade >= 7 ? 1 : 0)}],
+    beats: {ok: [B('walk', 'mid'), B('say', 'lead', 'To the gate! They are in the lanes!'), B('fight', {flee: .8}), B('say', 'lead', 'Put out the fires. Then count the hurt.'), B('walk', 'start')],
+      bad: [B('walk', 'mid'), B('say', 'lead', 'Hold them at the barn! Hold!'), B('fight', {flee: .3}), B('say', 'lead', 'The granary is burning... we cannot hold.'), B('walk', 'start')]}, close: {any: BYD_CLOSE}}});
+Object.assign(SCENE_TITLE_MORE, {beyond_squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', beyond_lend: 'A HERO LENT TO ANOTHER GUILD', beyond_rescue: 'CARRIED OUT', beyond_cultraid: 'THE CULT FALLS ON A TOWN'});
 Object.assign(SCENE_TITLE_MORE, {seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL'});
 /* weather lines, trivial finds and passing moments stay text (the user's "unless it's like finding gold") */
 /* ------------------------------------------------------------------ the closings (iq-m5-064, the user's point 4: "every
