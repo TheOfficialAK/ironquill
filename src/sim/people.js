@@ -23,7 +23,7 @@ export const PERSONA = {
   Brann: {traits: ['loyal', 'grumpy'], voice: 'K'},
   Wren:  {traits: ['curious', 'vigilant'], voice: 'R'},
   Odrin: {traits: ['bookish', 'lazy'], voice: 'M'},
-  Brynja: {traits: ['pious', 'cheerful'], voice: 'B'}      // once Sefa (renamed iq-m5-066c, the user's pick)
+  Brynja: {traits: ['brave', 'cheerful'], voice: 'B'}      // once Sefa (renamed iq-m5-066c, the user's pick); Brave for Pious (iq-m5-066d, the user)
 };
 /* the guild's first four */
 export const FOUNDERS = [{name: 'Brann', cls: 'paladin', lv: 100, acumen: .74}, {name: 'Wren', cls: 'ranger', lv: 94, acumen: .78},
