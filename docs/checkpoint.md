@@ -4,7 +4,7 @@ Released today on main and the preview (v72): iq-m5-066d (Brynja Brave and Cheer
 
 In flight, in order:
 1. **iq-m5-067b realm map placement** (branch `work-realm67b`, helper worktree `.claude/worktrees/agent-ad9a1b82a003be64b`): the user's point "bridges should join across visually properly etc." Stopped by the usage limit while analysing road/river crossings; continue it (same helper), then release: checks, fast-forward main, preview, before/after shots.
-2. **iq-m5-065b collision and give-way** (branch `work-collide65b`): units never walk through each other, step aside so nobody is stuck. Needs main (066c-067) merged in; `run.js` overlaps 067's small hooks (`mApi`, meeting lines). Then checks, release, shots.
+2. **iq-m5-067c bodies take up space** (branch `work-collide65b`, built and pushed, not on main; was iq-m5-065b): main (to 067) merged in, units never walk through each other in dungeons, scenes, raids, towns, the hall and camps, and step aside so nobody is stuck; checks run (police --full, UI audit, determinism, raids, continuity, scenetest, gradetest, townperf); details and open choices in `docs/m5-living.md`. Next: release (merge into main) with the user's word.
 3. **Round 13 on the sign-offs page**: open choices from 066e (banner free with livery colours; Oswin keeps his name; the Games/skills/Hearthstone/map name follow the guild's), 067 (slower first 60 days 51 vs 66 contracts; old sites keep monsters; end-game Bestiary three chapters; meetings Company only; roads 9% longer), 065b and 067b.
 4. Then: the next town pass (anyone sits on any seat, more furniture), places as scenes and portraits, the lushness pass, the rest of M5, the rest of the place ideas, the weave audit (ask first), M6, the end game, launch.
 

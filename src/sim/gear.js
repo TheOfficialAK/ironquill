@@ -130,8 +130,8 @@ export function holders(g){
 export function gearFaults(g, prevHold, prevSpots){
   const out = []; if (!prevHold) return out; const now = holders(g), T0 = (g.realm || {}).trip;
   for (const [uid, w] of now){ const p = prevHold.get(uid); if (!p || p.who === w.who) continue;
-    if (w.who === 'stash' || w.who === 'pack'){ if (p.who === 'stash' || p.who === 'pack') continue;      // the pack unpacked at home, a carrier: sim/pack.js's own checks
-      if (p.spot !== w.spot && (prevSpots[p.who] || p.spot) !== w.spot && !(p.spot === 'company' && w.spot === 'hall')) out.push(`a piece ${p.who} wore ${p.spot === 'hall' ? 'at the hall' : 'with the Company'} went into ${w.who === 'stash' ? 'the hall\'s stash' : 'the Company\'s pack'} without travelling there`); continue; }
+    if (w.who === 'stash' || w.who === 'pack'){ if (p.who === 'stash' || p.who === 'pack') continue;      // the pack unpacked at home, a carrier: sim/pack.js's own checks (and a hero now where the piece went, e.g. a squad home within the hour and refitted at the hall: iq-m5-067c)
+      if (p.spot !== w.spot && (prevSpots[p.who] || p.spot) !== w.spot && !(p.spot === 'company' && w.spot === 'hall') && gearSpot(g, p.who) !== w.spot) out.push(`a piece ${p.who} wore ${p.spot === 'hall' ? 'at the hall' : 'with the Company'} went into ${w.who === 'stash' ? 'the hall\'s stash' : 'the Company\'s pack'} without travelling there`); continue; }
     const src = p.spot, then = prevSpots[w.who] || w.spot;
     const home = p.who === 'stash' && then === 'away' && w.spot === 'company' && T0 && T0.start === g.clock && T0.from === 'hall' && (T0.party || []).includes(w.who);      // came home within the hour, fitted at the hall, set out with the Company
     if (src !== w.spot && src !== then && !home && !(p.who === 'pack' && src === 'company' && then === 'company')) out.push(`${w.who} (${SPOT_WORD[w.spot]}) took up a piece that was ${p.who === 'stash' ? 'in the hall\'s stash' : p.who === 'pack' ? 'in the Company\'s pack' : `worn by ${p.who} ${SPOT_WORD[src]}`}`); }

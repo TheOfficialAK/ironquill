@@ -63,7 +63,8 @@ export async function watchView(map, g, secs, near, sync){
 
 export async function live(o){
   o = o || {}; const out = [], at = 'src/sim/run.js', R = await imp('src/sim/run.js'), RL = await imp('src/sim/realm.js'), QT = await imp('tools/questtest.mjs');
-  const GU = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), SC = await imp('src/sim/scene.js'), g = GU.newGuild(), n = o.n || 2;
+  const GU = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), SC = await imp('src/sim/scene.js'), n = o.n || 2;
+  const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0;      // (the realm's seed takes the clock: pinned, so the check plays the same contracts every time)
   const tally = {runs: 0, overlap: 0, stuck: 0, thru: 0, swaps: 0, worst: 0};
   const judge = (W, what) => { tally.runs++; tally.thru += W.thru; tally.swaps += W.swaps; tally.worst = Math.max(tally.worst, W.worst);
     for (const b of W.bad){ tally[b.kind]++; if (tally[b.kind] > 12) continue;

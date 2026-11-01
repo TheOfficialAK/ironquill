@@ -2185,6 +2185,7 @@ function walkStep(run, heroes){
 function trailWalk(run, h, f, L){
   const T = run.trail; if (f.ghost >= T.length - 1 || dist(h, L) < 2.5){ f.ghost = null; h.path = null; return false; }
   const q = T[f.ghost + 1], dx = q.x - h.x, dy = q.y - h.y, l = Math.hypot(dx, dy), st = CLASSES[h.cls].speed*WALK*1.2*DT;
+  h.thruT = run.t + .2; h.thruAll = false;      // (bodies: the last resort walks through friends on the leader's steps)
   if (l <= st){ h.x = q.x; h.y = q.y; f.ghost++; } else { h.x += dx/l*st; h.y += dy/l*st; }
   if (Math.abs(dx - dy) > .08) h.facing = (dx - dy) > 0 ? 1 : -1; h.anim.walk += Math.min(l, st);
   return true;
