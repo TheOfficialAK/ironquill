@@ -15,8 +15,8 @@ import { placeWhere } from '../src/sim/puzzles.js';
 const n = +(process.argv[2] || 12), grades = (process.argv[3] || '1,2,3,4,5,6,7,8').split(',').map(Number), gap = +(process.argv[4] || 0);
 for (const kv of (process.env.BOSSF || '').split(',').filter(Boolean)){ const [a, b] = kv.split(':'); GRADES[+a].bossF = +b; }
 // PARTY=old plays the founding four's old callings (knight, ranger, mage, cleric); PARTY=a,b,c,d any four callings (iq-m5-066)
-const NAMES4 = ['Brann', 'Wren', 'Odrin', 'Sefa'], LINE = !process.env.PARTY ? [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Sefa', 'berserker']]
-  : process.env.PARTY === 'old' ? [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Sefa', 'cleric']] : process.env.PARTY.split(',').map((c, i) => [NAMES4[i] || 'Hero' + i, c]);
+const NAMES4 = ['Brann', 'Wren', 'Odrin', 'Brynja'], LINE = !process.env.PARTY ? [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']]
+  : process.env.PARTY === 'old' ? [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']] : process.env.PARTY.split(',').map((c, i) => [NAMES4[i] || 'Hero' + i, c]);
 for (const gr of grades){
   const pool = SITES.filter(s => s.grade === gr && !s.dyn), G = GRADES[gr], one = pool[+(process.env.SITE || 1)] || pool[0];
   let won = 0, t = 0, w = 0, lv = 0, dead = 0, gold = 0, items = 0, kn = 0, kf = 0;

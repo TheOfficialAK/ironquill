@@ -8,7 +8,7 @@ const r = rng(5), kit = (c, lv) => starterKit(r, c, lv);
 const WINGED = {wings: {library: 'built', observatory: 'built', bathhouse: 'built', heroes: 'raising', menagerie: 'built'}, memorial: 'built'};
 for (const seed of [101, 2027, 90001, 777]){
   const vt = seed % 6, o = {seed, level: 20, rooms: {vault: vt, barracks: 1, yard: 1}, vt, ...(seed === 777 ? {rank: 'A', hall: WINGED} : {}),
-    defenders: [{name: 'Brann', cls: 'knight', lv: 20, acumen: .74, traits: ['loyal'], post: 'guard', gear: kit('knight', 20)}, {name: 'Sefa', cls: 'cleric', lv: 19, acumen: .7, traits: ['pious'], post: 'sleep', room: 'barracks', gear: kit('cleric', 19)},
+    defenders: [{name: 'Brann', cls: 'knight', lv: 20, acumen: .74, traits: ['loyal'], post: 'guard', gear: kit('knight', 20)}, {name: 'Brynja', cls: 'cleric', lv: 19, acumen: .7, traits: ['pious'], post: 'sleep', room: 'barracks', gear: kit('cleric', 19)},
       {name: 'Wren', cls: 'ranger', lv: 21, acumen: .78, traits: ['vigilant'], post: 'home', room: 'yard', gear: kit('ranger', 21)}],
     raiders: [{cls: 'knight', lv: 21}, {cls: 'mage', lv: 20}, {cls: 'cleric', lv: 19}, {cls: 'ranger', lv: 22}], rival: {name: 'Test', cols: ['#a00', '#ff0']}};
   const a = resolveRaid(JSON.parse(JSON.stringify(o))), b = newRaid(JSON.parse(JSON.stringify(o)));

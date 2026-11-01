@@ -84,7 +84,7 @@ const BASH = new Set(['knight', 'paladin', 'rogue']), PIN = new Set(['ranger', '
 /* who picks their own ground behind the front (kiting and keeping in range); the front and the skirmishers go in */
 const BACKLINE = new Set(['ranged', 'caster', 'healer', 'support']);
 const tune = (kit, k) => { const o = globalThis.__IQ_TUNE && globalThis.__IQ_TUNE[kit]; return (o && o[k] != null ? o[k] : TUNE[kit] ? TUNE[kit][k] : 1); };
-const ACUMEN = {Brann: .74, Wren: .78, Odrin: .6, Sefa: .7};
+const ACUMEN = {Brann: .74, Wren: .78, Odrin: .6, Brynja: .7};
 /* short shouts in a fight, by calling and moment; say() puts each through the hero's own voice (voices.js speak, via talk.js voiceLine) */
 const BARK = {
   knight: {fight: ['Behind me!', 'Hold the line!', 'Come on, then!', 'Shields up!', 'On me! Close up!', 'Face me!', 'Here they come!', 'Stand fast!', 'Line up behind me!'],
@@ -198,7 +198,7 @@ export function newRun(opts){
   run.bosses = opts.bosses || null; const BF = run.bosses && run.bosses.final;
   if (BF && BF.kind === run.finalBoss){ run.bossName = BF.name; run.bossF *= BF.k || 1; }
   const party = opts.party || (opts.guild && opts.guild.party) || [
-    {name: 'Brann', cls: 'paladin'}, {name: 'Wren', cls: 'ranger'}, {name: 'Odrin', cls: 'mage'}, {name: 'Sefa', cls: 'berserker'}].map(p => Object.assign(p, {lv: run.level}));      // the founders' callings since round 11
+    {name: 'Brann', cls: 'paladin'}, {name: 'Wren', cls: 'ranger'}, {name: 'Odrin', cls: 'mage'}, {name: 'Brynja', cls: 'berserker'}].map(p => Object.assign(p, {lv: run.level}));      // the founders' callings since round 11
   const gr = rng(hashSeed(seed, 'kit'));
   party.forEach((p, i) => {
     const c = CLASSES[p.cls];

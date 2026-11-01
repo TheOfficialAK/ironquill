@@ -1,5 +1,5 @@
 /* Known by name (iq-m5-047; the spec docs/m5-places-spec.md `local-epithets`, signed off 30 Oct): a hero who does enough
-   in one place earns a local name there: Brann the Eel-Catcher in Reedmarsh, Sefa the Saltmere Lantern, Wren of the Long
+   in one place earns a local name there: Brann the Eel-Catcher in Reedmarsh, Brynja the Saltmere Lantern, Wren of the Long
    Hunt. The townsfolk greet them by it (view/citymap.js), the bards and the skald use it (sim/life.js {known}), and it
    sits on the hero page. A local title is only an upside and only local: a little lift to the hero's spirits whenever
    the Company comes to a place of that region, and a little help on the dice there (a lucky turn a touch likelier in the

@@ -3,8 +3,8 @@
       fade with time; the guild adds memories of earlier contracts.
    2. Topic choice: every fact is a possible topic, scored by weight, freshness and who is around to talk about it.
       The best one wins; quiet stretches fall back to the written conversations, group questions and muttering.
-   3. Voices: each hero speaks in one of the twelve voices of voices.js (gruff, dry, grand, warm, eager, nervous, blunt,
-      poetic, devout, sly, cheerful, stoic; the founders keep Brann gruff, Wren dry, Odrin grand, Sefa warm), bent by
+   3. Voices: each hero speaks in one of the voices of voices.js (gruff, dry, grand, warm, eager, nervous, blunt,
+      poetic, devout, sly, cheerful, stoic, and Brynja's own fierce; the founders keep Brann gruff, Wren dry, Odrin grand, Brynja fierce), bent by
       mood, and every line passes through speak() so each hero's own stamp (catchphrase, oath, pet word) shows now and then.
    4. Lines are built from pieces with slots (names, items, bosses, numbers), so the same moment rarely sounds the same.
    5. Turn-taking: two to four turns; a fight cuts a conversation off and it may pick back up afterwards.
@@ -763,18 +763,75 @@ const T = {
     }
   }
 };
+/* Brynja's own voice, fierce (iq-m5-066c, the user: a voice that suits a female berserker): blunt, fierce and warm under
+   it, hungry for the fight and laughing in it, earthy northern turns, the whole Company hers to protect; she lifts the
+   party by daring and never by healing or prayer. Laid into each topic beside the twelve voices */
+const FIERCE = {
+  equip: {open: ["{b}! The {item}! Now you look like you mean it.", "That {item} suits you, {b}. Go and hit something in it.", "Strap that {item} down tight, {b}. I want you coming home.", "Ha! {b} in a {item}. They will run from you now."],
+    reply: ["Ha! It fits. Let us find something to try it on.", "Heavier. Good. I like a bit of weight.", "My mother would say it suits me. Then she would take it."]},
+  great_loot: {open: ["{b}! Look at that {item}! Hold it up!", "The {item}! {b}, you clever thing. That is a song, that is.", "Well found, {b}. The {item}. Now we feast."],
+    reply: ["Ha! I could not believe my eyes either.", "Mine to carry, ours to boast about.", "Wait till they hear about this in Hrimgard."],
+    chime: ["Ha! Lucky lot!", "That is the best thing all day.", "Somebody owes {b} a drink."]},
+  gold: {open: ["{n} gold, {b}! That is a feast and a half.", "Ha! {n} gold. Well found, {b}.", "{b}, {n} gold. Pocket it before anyone counts it twice."],
+    reply: ["For the hall. And a bit for mead.", "Gold is heavy. Somebody else carry it.", "Good. Now find me a fight."]},
+  cache: {open: ["{b}, how did you even see that? Sharp eyes.", "Ha! {b} found a hidey-hole. Clever cub.", "Somebody hid that hoping we would not come. We came. Well done, {b}."],
+    reply: ["I just kicked the wall. It went hollow.", "Something told me to look. My stomach, I think.", "Lucky. Or I am that good."]},
+  trap_spotted: {open: ["{b} saw a trap. Everyone, feet where {b} puts them.", "Good eyes, {b}. I would have walked right into it laughing.", "Trap ahead. Thank you, {b}. I owe you an ankle."],
+    reply: ["Step where I step. Then go and hit something.", "Cowardly things, traps. Mind it.", "Mind it, all of you. I am not carrying anyone today."]},
+  trap_hit: {open: ["{b}! Still with us? Good. Up you get.", "{b}, you walked straight into that. Up. Shake it off.", "{b}! Somebody get over here. {b} is caught."],
+    reply: ["Ha! It barely stung.", "That made me cross. Good. I fight better cross.", "I am fine. The trap is less fine. I kicked it."]},
+  rise: {open: ["It is getting up! Oh, good. Leave this one to me.", "Back to bed with you!", "{b} woke one up. Stand aside, {b}. My turn."],
+    reply: ["Ha! Down it goes.", "Stay down this time. Some of us have places to be.", "I had not finished with this room anyway."]},
+  hurt: {open: ["{b}! Who did that? Point.", "Hold on, {b}. I will keep them off you while you get seen to.", "Behind me, {b}. Now. Nobody gets near you."],
+    reply: ["A scratch. I have had worse from a goat.", "It only makes me angrier. Good.", "I am fine. Stop looking at me and look at them."]},
+  ally_down: {open: ["{b}! Get up! Get up, you stubborn thing!", "{b}! Nobody touches {b}. Nobody!", "Hold on, {b}! I am coming through!"],
+    reply: ["I am up. I am up! Who hit me?", "Ha. Did I miss much?", "Sorry. Had a little lie-down. Let me at them."],
+    chime: ["Nobody goes down for long in this Company.", "That is the spirit. Up and at them.", "Good. Now let us make them pay for that."]},
+  boss_seen: {open: ["There it is. {boss}. Oh, it is big. I love it.", "{boss}! Behind me, all of you. This one is mine first.", "Look at the size of {boss}. Somebody is writing a song tonight."],
+    reply: ["Let me at it.", "Big ones fall loud.", "Ha! Come on, then!"]},
+  boss_down: {open: ["{boss} is down! Ha HA! Did you see it fall?", "That is {boss} done. Mead for everyone. My treat.", "{boss}! Down! I want that in the song, mind."],
+    reply: ["Again! Is there another one?", "My arms are shaking. Best feeling there is.", "We did that. All of us. Remember it."],
+    chime: ["Ha! What a fight!", "Proud of you lot. Every one.", "Tonight we eat like kings."]},
+  nat20: {open: ["{b}! How did you get out of that? Ha!", "{b}, you lucky thing! Do it again!", "{b}! My heart nearly stopped. Do not do that."],
+    reply: ["Ha! Too quick for it.", "Luck likes the bold.", "It swung. I was elsewhere. Simple."]},
+  save_fail: {open: ["{b}! Shake it off! You are tougher than that.", "Up, {b}. Up! I have got your back.", "{b}, that is nothing. Breathe, and hit back."],
+    reply: ["Ugh. My head is ringing. Point me at it.", "Next time I hit it first.", "That stung. Now I am cross."]},
+  new_floor: {open: ["Floor {floor}! Deeper means bigger. Come on!", "Down to floor {floor}. Stay close, cubs.", "Floor {floor}. Smell that? Something big lives here."],
+    reply: ["Lead on.", "Right behind you. Well, in front of you.", "Good. I was getting bored."]},
+  low_potions: {open: ["Only {n} draughts left. Then we hit harder and get hit less.", "{n} draughts. Keep them for whoever needs them most. Not me.", "{n} draughts. Fine. We fight smart. Ish."],
+    reply: ["I never touch them anyway.", "Give mine to someone else.", "Then we make every swing count."]},
+  camp: {open: ["Fire up! Who has the meat?", "Rest, all of you. I will keep watch. I like the dark.", "Proper fire tonight. Big enough to scare off bears."],
+    reply: ["Pass the bread. And the other bread.", "A song, then sleep.", "Wake me if anything wants a fight."]},
+  interrupt: {open: ["{b}! You stopped it dead! Ha!", "Well hit, {b}! It never got a word out.", "That is how it is done, {b}!"],
+    reply: ["It was taking too long. So I hit it.", "Ha! Rude of it to start.", "Easy. Just be first."]},
+  kills: {open: ["That is {n} now! Who is counting? I am counting.", "{n} down, and I am only warming up.", "{n}! My mother would be proud. Then she would beat it."],
+    reply: ["Not enough.", "Let us make it more.", "And still hungry."]},
+  rescue: {open: ["{b}! You came for me. I owe you a barrel.", "{b}, I had it. Well. Nearly. Thank you.", "Ha! {b} to the rescue! I will not forget it."],
+    reply: ["Of course I came. Nobody touches my lot.", "You would do the same. You have done the same.", "Get up. We have work to do."]},
+  memory: {open: ["Remember {mem}? Now that was a fight.", "I still laugh about {mem}.", "{mem}. Best day of my life, that."],
+    reply: ["We were magnificent.", "I would do it all again.", "And look at us now."]},
+  close: {open: ["{b}, I would go through a wall for you. You know that?", "{b}. You are one of mine now. No arguing.", "{b}, you fight like a northerner. Highest praise there is."],
+    reply: ["Ha! Same. Always.", "And I for you. Every time.", "I know. Come here, you."]},
+  odds: {open: ["{b}, you hang back too much. Get in there.", "{b}, stop hiding behind me. Well. Keep hiding, but hit things.", "Your swing is soft, {b}. We will fix that at the hall."],
+    reply: ["Fair. I will be louder.", "Hm. Point taken. Grudgingly.", "Ha! Fine. I will try harder."]},
+  shaken: {open: ["{b}, look at me. Nothing gets past me to you. Nothing.", "Hey. {b}. Stand by me. Breathe. We have got this.", "{b}, my gran said fear is just your blood asking for a job. Give it one."],
+    reply: ["Right. Thank you. Right.", "I needed that. I am ready.", "Ha. All right. Let us go."]}
+};
+for (const [k, g] of Object.entries(FIERCE)) for (const part of ['open', 'reply', 'chime']) if (g[part] && T[k] && T[k][part]) T[k][part].fierce = g[part];
 /* mood: a shaken hero stumbles into a line, a happy one finishes it with a flourish; fights cut talk short; it resumes */
 const SHAKY = {
   gruff: ['Hm. ', 'Fine. ', 'Bah. '], dry: ['I— ', 'Look, ', 'Honestly, '], grand: ['Ahem. ', 'Well. ', 'If I may, '], warm: ['Oh. ', 'Light keep us. ', 'Oh dear. '],
   eager: ['Um! ', 'All right, all right. ', 'Wait— '], nervous: ['S-sorry. ', 'Oh gods. ', 'I— I mean, '], blunt: ['Ugh. ', 'Damn. ', 'Whatever. '],
   poetic: ['Alas, ', 'Ah, the dark. ', 'So grey. '], devout: ['Light help me. ', 'Mercy. ', 'Forgive me, '], sly: ['Heh. Well. ', 'Look, between us, ', 'Fine, fine. '],
-  cheerful: ['Ha... ', 'Chin up, me. ', 'Right! Um. '], stoic: ['... ', 'Hm. So. ', 'Breathe. ']
+  cheerful: ['Ha... ', 'Chin up, me. ', 'Right! Um. '], stoic: ['... ', 'Hm. So. ', 'Breathe. '],
+  fierce: ['Grr. ', 'Right. Right. ', 'Teeth of the wolf. ']
 };
 const HIGH = {
   gruff: [' Good day.', '', ' Not bad.'], dry: [' Ha!', ' Best day.', ' I may even smile.'], grand: [' Splendid.', ' Marvellous.', ' Capital.'], warm: [' Bless.', ' What a day.', ' Lovely.'],
   eager: [' Yes!', ' Woo!', ' Best day ever!'], nervous: [' It is going well? I think?', ' Good. Good!', ' Nobody jinx it.'], blunt: [' Good.', ' Nice.', ' Works.'],
   poetic: [' The air is gold.', ' A bright verse.', ' How it shines.'], devout: [' Thanks be.', ' Praise be.', ' Truly blessed.'], sly: [' Lucky us.', ' Profit.', ' Heh.'],
-  cheerful: [' Ha ha!', ' Wonderful!', ' Smashing!'], stoic: [' Good.', ' A fine day.', ' Well.']
+  cheerful: [' Ha ha!', ' Wonderful!', ' Smashing!'], stoic: [' Good.', ' A fine day.', ' Well.'],
+  fierce: [' Ha HA!', ' What a day!', ' Bring the next one!']
 };
 const CUT = {
   gruff: ['Later. Shields up.', 'Hold that thought. Contact!', 'Stow it. Steel out.'], dry: ['Save it. Company.', 'Talk later. Shooting now.', 'Hold that thought. Things to stab.'],
@@ -782,7 +839,8 @@ const CUT = {
   eager: ['Ooh, a fight! Later!', 'Wait, they are here!', 'Tell me after! Go!'], nervous: ['Oh no. Oh no. They are here.', 'Later! Later!', 'Is that— yes. Weapons!'],
   blunt: ['Shut up. Fight.', 'Later. Weapons.', 'Enemies. Go.'], poetic: ['Hush. The dark has teeth.', 'Our song must wait.', 'The verse breaks. Blades!'],
   devout: ['Light shield us! Later!', 'Pray later. Fight now.', 'Evil comes. Hold!'], sly: ['Business first. Stabbing.', 'Hold that. Company.', 'Later. Visitors.'],
-  cheerful: ['Ooh, guests! Hold on!', 'Ha! Later! Fight!', 'Party time! Talk later!'], stoic: ['Later.', 'Enemies.', 'Hold.']
+  cheerful: ['Ooh, guests! Hold on!', 'Ha! Later! Fight!', 'Party time! Talk later!'], stoic: ['Later.', 'Enemies.', 'Hold.'],
+  fierce: ['Ha! Here they come!', 'Later! Behind me, all of you!', 'Finally! Axes out!']
 };
 const RESUME = {
   gruff: ['Where were we.', 'As I was saying.', 'Now. Where was I.'], dry: ['Anyway. Where was I?', 'Right. As I was saying.', 'So. Before the rude bit.'],
@@ -790,7 +848,8 @@ const RESUME = {
   eager: ['Anyway! Where was I?', 'So! As I was saying!', 'Ooh, right! So—'], nervous: ['Um. Where were we?', 'Sorry, so, as I said—', 'Is it over? Right. Anyway.'],
   blunt: ['Anyway.', 'Right. As I said.', 'Back to it.'], poetic: ['Where was the thread? Ah.', 'And so, the song goes on.', 'As I was saying, before the dark spoke.'],
   devout: ['Light be thanked. Now,', 'Peace again. As I said,', 'Where were we, friends?'], sly: ['Now, where was I? Oh yes.', 'Back to business.', 'As I was saying, quietly.'],
-  cheerful: ['Ha! Anyway!', 'Right! Where were we?', 'Lovely. As I was saying!'], stoic: ['As I said.', 'So.', 'On.']
+  cheerful: ['Ha! Anyway!', 'Right! Where were we?', 'Lovely. As I was saying!'], stoic: ['As I said.', 'So.', 'On.'],
+  fierce: ['Ha! That was fun. Where was I?', 'Right. As I was saying, before that lot.', 'Now. Where were we?']
 };
 
 /* which voice a hero speaks in (voices.js: traits first, then calling; the founders keep theirs) */
@@ -881,7 +940,7 @@ const castOf = (st, letters) => castParts(st, letters);
    an old line that names a founder names whoever of that calling is here instead, when the founder is not */
 const FOUNDER = FOUNDER_PART;
 function fillNames(run, text, cast){ const who = L => (cast && cast[L]) || run.heroes.find(q => letterOf(q) === L) || run.heroes.find(q => partsOf(q).includes(L));
-  let t = text.replace(/\{([KRMC])\}/g, (m, L) => { const h = who(L); return h ? h.name : 'friend'; });
+  let t = text.replace(/\{([KRMCB])\}/g, (m, L) => { const h = who(L); return h ? h.name : 'friend'; });
   for (const [n, L] of Object.entries(FOUNDER)) if (t.includes(n) && !run.heroes.some(q => q.name === n)){ const h = who(L); t = t.replace(new RegExp('\\b' + n + '\\b', 'g'), h ? h.name : 'friend'); }
   return t; }
 function fromLibrary(run, B, st){
@@ -925,4 +984,4 @@ export function talkBond(run, c){
   const d = c.topic === 'odds' ? -.015 : c.topic === 'close' || c.topic === 'rescue' || c.topic === 'shaken' ? .015 : .004;
   run.bondTalk = run.bondTalk || {}; run.bondTalk[k] = (run.bondTalk[k] || 0) + d;
 }
-export { voiceOf };
+export { voiceOf, FIERCE };

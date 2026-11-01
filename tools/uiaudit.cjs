@@ -50,9 +50,9 @@ const STATES = [
   ['site', `q.hud.open({k: 'site', id: 'thornfield', back: 'realm'});`],
   ['site-charted', `q.hud.open({k: 'site', id: 'sexton', back: 'realm'}); const st = q.guild.realm.sites.sexton; st.clears = 3; st.visits = 4; st.last = 2; st.grown = 2; st.quietUntil = q.guild.clock + 3000;`],
   ['site-rumour', `q.hud.open({k: 'site', id: 'catacombs', back: 'realm'}); q.guild.realm.sites.catacombs.state = 'rumour';`],
-  ['feed', `const F = q.guild.realm.feed; for (let i = 0; i < 30; i++) F.push({day: 3 + i, text: i % 3 ? 'Brann, Wren, Odrin and Sefa set out for The Greywater Catacombs (Grade II).' : 'Cleared Hollow Oak Tomb (Grade I): +15 renown.', good: !(i % 3)}); q.hud.open({k: 'feed', back: 'realm'});`],
+  ['feed', `const F = q.guild.realm.feed; for (let i = 0; i < 30; i++) F.push({day: 3 + i, text: i % 3 ? 'Brann, Wren, Odrin and Brynja set out for The Greywater Catacombs (Grade II).' : 'Cleared Hollow Oak Tomb (Grade I): +15 renown.', good: !(i % 3)}); q.hud.open({k: 'feed', back: 'realm'});`],
   ['away', `const L = []; for (let i = 0; i < 40; i++) L.push({day: 2 + Math.floor(i/6), name: ["Miller's Barrow", "Sexton's Cellar", 'Hollow Oak Tomb', 'Greywater Catacombs'][i % 4], won: i % 5 !== 0, floors: 1, gold: 120 + i*7, items: 4, best: i % 7 === 0 ? {name: 'Whisperthorn', rar: 'leg', power: 120} : null, fallen: [], injured: []});
-    q.guild.realm.report = {hours: 61.5, days: 184, log: L, levels: [['Brann', 4, 9], ['Wren', 4, 9], ['Odrin', 4, 8], ['Sefa', 4, 9]], gold: 18350, renown: 640, rank: 'E', rooms: true, feed: [], gone: []}; q.hud.open({k: 'away'});`],
+    q.guild.realm.report = {hours: 61.5, days: 184, log: L, levels: [['Brann', 4, 9], ['Wren', 4, 9], ['Odrin', 4, 8], ['Brynja', 4, 9]], gold: 18350, renown: 640, rank: 'E', rooms: true, feed: [], gone: []}; q.hud.open({k: 'away'});`],
   ['town', `q.guild.gold = 5000; q.guild.realm.renown = 400; q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 1500));`],
   ['town-happen', `await q.testHappen('brawl', {luck: -1}); await new Promise(r => setTimeout(r, 1200));`],
   ['town-happen-caption', `q.hud.happenWatch = q.hud.townHappen && q.hud.townHappen[0] && q.hud.townHappen[0].key; await new Promise(r => setTimeout(r, 300));`],
@@ -82,7 +82,7 @@ const STATES = [
   ['raid-live', `const G = q.guild; G.realm.raids.protectUntil = 0; q.raidSoon(0); q.advance(80); q.advance(30); q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 1500));`],
   ['raid-realm', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 300));`],
   ['bestiary', `const G = q.guild; G.bestiary = {seen: {'undead|skel|brute|physical': {n: 3, kills: 9}, 'beast|wolf|skirmisher|poison': {n: 1, kills: 2}}, roles: {undead: ['brute', 'skirmisher', 'archer', 'caster', 'healer', 'summoner'], cultist: ['brute', 'archer'], beast: ['skirmisher']}, champs: {undead: 3, cultist: 1}, kills: {undead: 3412, cultist: 517, beast: 64}, done: {undead: true}};
-    G.monsters = {recent: ['undead|skel|brute|physical', 'beast|wolf|skirmisher|poison'], next: 3, named: [{id: 1, given: 'Grakkavul', title: 'Bane of Brann, Twice-Returned', spec: {fam: 'cultist', look: 'red', role: 'caster', el: 'fire', head: 0, affixes: ['vampiric', 'blinking']}, returns: 2, dueAt: 9, downed: ['Brann', 'Sefa'], slain: false},
+    G.monsters = {recent: ['undead|skel|brute|physical', 'beast|wolf|skirmisher|poison'], next: 3, named: [{id: 1, given: 'Grakkavul', title: 'Bane of Brann, Twice-Returned', spec: {fam: 'cultist', look: 'red', role: 'caster', el: 'fire', head: 0, affixes: ['vampiric', 'blinking']}, returns: 2, dueAt: 9, downed: ['Brann', 'Brynja'], slain: false},
       {id: 2, given: 'Morith', title: 'the Hollow', spec: {fam: 'undead', look: 'ghoul', role: 'brute', el: 'frost', head: 0, affixes: ['splitting', 'shielded']}, returns: 0, dueAt: 4, downed: ['Wren'], slain: true}]}; q.hud.open({k: 'board', back: 'town', tab: 'beasts'});`],
   ['monsters', `q.hud.open(null); q.hud.modal = null; q.testRun({seed: 4247, site: 'palewatch'}); q.step(20); q.hud.modal = null; const H = q.run.heroes[0], ms = q.run.foes.filter(f => f.m && f.alive).slice(0, 4);
     ms.forEach((f, i) => { f.x = f.px = H.x + 1.5 + (i % 2)*2.2; f.y = f.py = H.y + (i >> 1)*2.2 - 1; f.aware = true; f.path = null; });
@@ -143,7 +143,7 @@ const STATES = [
   ['duty', `q.hud.open({k: 'roster', duty: Object.keys(q.guild.heroes)[1]});`],
   ['catchup', `q.hud.open({k: 'realm'}); q.hud.catchUpTest = {left: 40000, total: 90000, log: [1, 2, 3]};`],
   ['realm-after', `q.hud.catchUpTest = null; q.hud.open({k: 'realm'});`],
-  ['results-won2', `q.hud.modal = null; q.hud.showResult = q.run.seed; q.guild.applied = q.run.seed; q.run.result = {renown: 45, stats: {levels: 2}, grow: {Brann: {lv: 9}, Wren: {lv: 9}}, won: true, floors: 3, slain: 213, gold: 12345, items: q.guild.stash.slice(0, 8), upgrades: 17, time: 1999, fallen: ['Odrin'], injured: ['Brann', 'Wren', 'Sefa']};`],
+  ['results-won2', `q.hud.modal = null; q.hud.showResult = q.run.seed; q.guild.applied = q.run.seed; q.run.result = {renown: 45, stats: {levels: 2}, grow: {Brann: {lv: 9}, Wren: {lv: 9}}, won: true, floors: 3, slain: 213, gold: 12345, items: q.guild.stash.slice(0, 8), upgrades: 17, time: 1999, fallen: ['Odrin'], injured: ['Brann', 'Wren', 'Brynja']};`],
   // iq-m5-035: the hall's ledger, couriers, services in another town, the forward camp, following a hero, the headers
   ['ledger', `q.hud.open({k: 'ledger', back: 'hallmap'});`],
   ['ledger-today', `q.hud.open({k: 'ledger', back: 'hallmap', tab: 'today'});`],

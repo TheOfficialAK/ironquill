@@ -57,6 +57,7 @@ import * as PZ from './police/puzzles.mjs';
 import * as QDP from './police/questdungeons.mjs';
 import * as SG from './police/straggle.mjs';
 import * as Q64 from './police/quests64.mjs';
+import * as BRY from './police/brynja.mjs';
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const only = val('only', null), quick = has('quick'), full = has('full');
@@ -66,7 +67,7 @@ const CHECKS = [
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
   ['sim', 'ledger, couriers, camps', () => BA.sim({guilds: quick ? 2 : 4, days: quick ? 12 : 30})],
   ['sim', 'household and pack', () => HS.sim({guilds: quick ? 2 : 4, days: quick ? 14 : 30})],
-  ['sim', 'gear and care', () => GC.sim({guilds: quick ? 2 : 3, days: quick ? 14 : 24})], ['sim', 'the callings', () => CL.sim()],
+  ['sim', 'gear and care', () => GC.sim({guilds: quick ? 2 : 3, days: quick ? 14 : 24})], ['sim', 'the callings', () => CL.sim()], ['data', 'Brynja, her name and voice', () => BRY.data()], ['sim', 'an old save names Sefa Brynja', () => BRY.sim()],
   ['sim', 'place first', () => PC.sim({stays: quick ? 12 : 24})], ['world', 'signature buildings', () => PC.world()],
   ['data', 'the Treasury', () => TS.data()], ['data', 'relics', () => RL.data()], ['sim', 'relics on a late realm', () => RL.sim()], ['sim', 'the Treasury', () => TS.sim({days: quick ? 30 : 45})],
   ['data', 'places\' scenes and legends', () => PC.scenes()], ['world', 'the scenes\' maps', () => PC.sceneMaps()], ['sim', 'places\' scenes and legends', () => PC.simScenes({stays: quick ? 8 : 16})],

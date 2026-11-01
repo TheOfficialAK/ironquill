@@ -19,14 +19,17 @@ export const VOICES = {
   devout:   {name: 'devout',   open: ['Peace. ', 'Grace be, ', 'Truly, ', ''], close: ['', ' Light willing.', ' So it is written.'], oath: ['By Saint Orra', 'Light preserve us', 'By the candle'], yes: 'Amen', no: 'Light forbid', laugh: 'Ha, bless.'},
   sly:      {name: 'sly',      open: ['Psst. ', 'Between us, ', 'Funny thing, ', ''], close: ['', ' No charge.', ' You owe me.'], oath: ['Lucky me', 'Coin and dice', 'Well, well'], yes: 'For a price', no: 'Not likely', laugh: 'Heh heh.'},
   cheerful: {name: 'cheerful', open: ['Ha! ', 'Cheer up, ', 'Good news: ', ''], close: ['', ' What a day!', ' Lovely stuff.'], oath: ['Bless my boots', 'Sunshine', 'Ha'], yes: 'Gladly', no: 'Ah, go on', laugh: 'Ha ha ha!'},
-  stoic:    {name: 'stoic',    open: ['', 'Noted. ', 'So. ', ''], close: ['', ' It is what it is.', ' We endure.'], oath: ['So be it', 'As it comes', 'Hm'], yes: 'Yes', no: 'No', laugh: '...'}
+  stoic:    {name: 'stoic',    open: ['', 'Noted. ', 'So. ', ''], close: ['', ' It is what it is.', ' We endure.'], oath: ['So be it', 'As it comes', 'Hm'], yes: 'Yes', no: 'No', laugh: '...'},
+  // Brynja's own (iq-m5-066c, the user: a voice that suits a female berserker): blunt and fierce, warm under it, hungry
+  // for a fight and laughing in it, earthy and northern, and she would go through a wall for any of the Company
+  fierce:   {name: 'fierce',   open: ['Ha! ', 'Right, then. ', 'Hear me. ', ''], close: ['', ' Ha!', ' Come on, then!', ' Mark me.'], oath: ['Frost and fire', 'Teeth of the wolf', 'By my mother\'s axe'], yes: 'Aye!', no: 'Not a chance', laugh: 'Ha HA!'}
 };
 const BY_TRAIT = [['grumpy', 'gruff'], ['glory', 'grand'], ['bookish', 'poetic'], ['pious', 'devout'], ['cheerful', 'cheerful'], ['loyal', 'warm'], ['brave', 'eager'],
   ['cautious', 'nervous'], ['superstitious', 'nervous'], ['greedy', 'sly'], ['vigilant', 'blunt'], ['strong', 'blunt'], ['curious', 'poetic'], ['lazy', 'dry']];
 const BY_CLASS = {knight: ['gruff', 'stoic', 'blunt'], ranger: ['dry', 'eager', 'sly'], mage: ['grand', 'poetic', 'nervous'], cleric: ['warm', 'devout', 'cheerful'],
   paladin: ['stoic', 'devout', 'warm'], berserker: ['blunt', 'eager', 'gruff'], rogue: ['sly', 'dry', 'nervous'], warlock: ['grand', 'sly', 'poetic'], bard: ['cheerful', 'poetic', 'eager']};      // (iq-m5-066)
 /* the founders keep the voices they have always had */
-const FIXED = {Brann: 'gruff', Wren: 'dry', Odrin: 'grand', Sefa: 'warm'};
+const FIXED = {Brann: 'gruff', Wren: 'dry', Odrin: 'grand', Brynja: 'fierce'};
 /* a hero's voice: { name, cls, traits } in; a voice id out */
 export function voiceFor(h){
   if (!h) return 'stoic'; const n = h.name || '', tr = h.traits || [];
@@ -40,7 +43,9 @@ const CATCH = ['As my mother used to say.', 'Mark it.', 'Every time.', 'Told you
 const PET = ['friend', 'lad', 'lass', 'mate', 'love', 'old thing', 'my dear', 'comrade', 'boss', 'chief', 'sunshine', 'partner'];
 const WORD = ['honestly', 'frankly', 'truly', 'mind you', 'see', 'you know', 'right', 'look', 'aye', 'sort of'];
 const OWN_OATH = ['Rust and rain', 'By my grandmother\'s teeth', 'Cold porridge', 'By the river', 'Thunder', 'Sweet hay', 'Saints and sinners', 'By the long road', 'Badgers', 'Smoke and mirrors'];
-export function stampOf(name){ const h = hashStr(String(name || 'x'));
+/* a founder's stamp is written for them, not drawn from the name (iq-m5-066c: Brynja's) */
+const OWN_STAMP = {Brynja: {catch: 'Bring the next one!', pet: 'cub', word: 'aye', oath: 'Wolf\'s teeth', rate: .2}};
+export function stampOf(name){ if (OWN_STAMP[name]) return OWN_STAMP[name]; const h = hashStr(String(name || 'x'));
   return {catch: pickH(CATCH, h, 0), pet: pickH(PET, h, 1), word: pickH(WORD, h, 2), oath: pickH(OWN_OATH, h, 3), rate: .14 + ((h >>> 20) % 10)/70}; }
 /* say a line in a hero's own voice: sometimes their voice's opener or closer, sometimes their own word, catchphrase or
    oath; r is a random source (a run's banter stream where replays must match), else Math.random */
@@ -59,3 +64,9 @@ export function speak(h, line, r){
 }
 /* how a hero addresses a friend, now and then by their own pet word */
 export const addressOf = (h, friend, r) => ((r || Math.random)() < .25 ? stampOf(h && h.name).pet : friend);
+/* what a voice says at a town activity instead of the activity's own line, where that line is not theirs to say
+   (iq-m5-066c: Brynja does not pray or bless; at the temple she lights a candle and keeps the door). Cosmetic */
+export const ACT_SAY = {fierce: {
+  pray: ['A candle for the ones we lost.', 'Not much for kneeling. I will stand.', 'My gran lit candles. I light them for her.', 'Quiet place. I will keep the door.', 'One for every name. Every one.'],
+  blessing: ['Just make it shine, old man.', 'Steel needs swinging, not luck.', 'Keep it sharp. That is all I ask.']}};
+export const actSay = (h, act, line, r) => { const L = ACT_SAY[voiceFor(h)], a = L && L[act]; return a ? a[Math.floor((r || Math.random)()*a.length)] : line; };

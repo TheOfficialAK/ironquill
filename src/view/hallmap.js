@@ -100,6 +100,13 @@ const LINES = {
     cheerful: ['Lovely morning for it, whatever it is!', 'Somebody smile, it\'s free!', 'Something good will happen today.'],
     stoic: ['Waiting.', 'All is still.', 'The day goes on.']}
 };
+/* Brynja's own voice at home (iq-m5-066c): fierce, warm under it, never the healer */
+Object.assign(LINES.build, {fierce: ['Hand me the big one. Ha! Light as a lamb.', 'Up it goes! Who needs a crane?', 'My gran built a byre in a day. With a broken arm.', 'Lift together. On three. Three!']});
+Object.assign(LINES.train, {fierce: ['Again! Harder! Ha!', 'Come on, dummy. Hit me back.', 'Who wants a go? Blunted blades. Mostly.', 'Feet planted, grin on. Go!']});
+Object.assign(LINES.rest, {fierce: ['Mead. Fire. Friends. Nothing better.', 'Shove over, I want the warm end.', 'Who is up for arm-wrestling after supper?', 'Sit still for once. Me, I mean.']});
+Object.assign(LINES.hurt, {fierce: ['Let me up. I am bored stiff.', 'Ha. You should see the other one.', 'One more day in this cot and I wrestle the nurse.', 'It itches. That means it is mending.']});
+Object.assign(LINES.idle, {fierce: ['When is the next contract? I am getting soft.', 'Anybody fancy a run round the wall?', 'This hall wants a proper mead hall.', 'Has everyone eaten? Eat. Then we spar.']});
+export const HALL_LINES = LINES;
 /* lines that come over the usual ones: a shaken hero, an inspired one, a guard down in the vault level */
 const SHAKEN = ['Every shadow looks like a door.', 'I hear the dark when it\'s quiet.', 'Don\'t ask me about that floor.', 'I keep counting who came back.', 'I just need a bit more time.',
   'Leave the lamp on tonight.', 'My hands still smell of that place.', 'I flinch at every echo now.', 'Talk to me about anything else.'];

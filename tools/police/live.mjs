@@ -10,8 +10,8 @@ const imp = f => import(path.join(ROOT, f));
 const PARTIES = {
   'no founders': [['Tamsin', 'knight', ['grumpy']], ['Corwin', 'ranger', ['greedy']], ['Ylva', 'mage', ['cautious']], ['Mirela', 'cleric', ['pious']]],
   'two knights': [['Halvard', 'knight', ['brave']], ['Gerrit', 'knight', ['loyal']], ['Bracken', 'ranger', ['lazy']], ['Columba', 'cleric', ['cheerful']]],
-  'founders': [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Sefa', 'cleric']]};
-const FOUNDERS = ['Brann', 'Wren', 'Odrin', 'Sefa'], OTHERS = ['Tamsin', 'Corwin', 'Ylva', 'Mirela', 'Halvard', 'Gerrit', 'Bracken', 'Columba'];
+  'founders': [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']]};
+const FOUNDERS = ['Brann', 'Wren', 'Odrin', 'Brynja'], OTHERS = ['Tamsin', 'Corwin', 'Ylva', 'Mirela', 'Halvard', 'Gerrit', 'Bracken', 'Columba'];
 
 function readLine(add, run, who, text, label, where){
   const names = new Set(run.heroes.map(h => h.name));

@@ -21,7 +21,7 @@ import { DAY, weatherAt } from '../sim/realm.js';
 import { gathering, HOUSES } from '../sim/houses.js';
 import { PLACES, SERVICES, placeById } from '../sim/world.js';
 import { population, lifeNow } from '../sim/life.js';
-import { speak } from '../sim/voices.js';
+import { speak, actSay } from '../sim/voices.js';
 import { makeSpec, painted, isPainted, shadeOf } from './buildart.js';
 import { art, artSteps, artReady, cartArt, cartReady } from './propart.js';
 import { epithetHere, withEpithet } from '../sim/epithets.js';
@@ -2072,7 +2072,7 @@ export class CityMap {
       if (w){ const E = this.event; let text;
         // the Company and rival heroes speak in their own voices (sim/voices.js); townsfolk by their trade
         const H = w.hero && g.heroes[w.name], who = H ? {name: w.name, cls: H.cls, traits: H.traits || []} : w.rival ? {name: w.name, cls: w.cls} : null;
-        if (w.hero && w.say && Math.random() < .55) text = w.say;
+        if (w.hero && w.say && Math.random() < .55){ const la = this.life && this.life[w.name]; text = who && la ? actSay(who, la.act, w.say) : w.say; }
         else if (w.hero && w.company && Math.random() < .6 && (text = heroChat(g, w.name, 'town', {place: this.place, mates: [...this.walkers.values()].filter(q => q.hero && q.company && !q.away).map(q => q.name), night, wet}))){}      // the place, the visit, the quest, the weather, each other (sim/chitchat.js, iq-m5-064)
         else if (w.lighter != null && this.dusk) text = pick(SAY.lamp);
         else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = pick(lines);

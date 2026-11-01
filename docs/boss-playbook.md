@@ -21,7 +21,7 @@ No dice decide whether a hero thinks. Skill shows up as better decisions, and mi
 - **Acumen** (per hero, 0–1) sets two things. Gear never raises it.
   - **Span:** how many threats a hero can track at once. Green (0.4) tracks 1, average (0.6–0.78) tracks 2, sharp (0.92) tracks 3.
   - **Read speed:** how quickly a threat is understood once the hero is paying attention to it.
-  - M1 values: Brann 0.74, Wren 0.78, Odrin 0.60, Sefa 0.70. Growth from fights adds up to +0.15.
+  - M1 values: Brann 0.74, Wren 0.78, Odrin 0.60, Sefa (now Brynja) 0.70. Growth from fights adds up to +0.15.
 - **Attention:** every tick each hero ranks what is happening (marked ground they stand in, casts, cages, adds, rot, their own target) by how much it matters to them, and only the top few get attention. Inexperienced heroes spend part of their span on their own target (tunnel vision).
 - **Lessons** (per hero, per boss move, 0–3): learned by being hit by a move (+1) or seeing it land nearby (+⅓). A move never seen before takes 2.2× as long to read, and a mastered one 0.7×. Lessons persist between contracts. A recruit knows nothing, so losing a veteran costs their lessons.
 - **What lessons unlock** besides faster reading:

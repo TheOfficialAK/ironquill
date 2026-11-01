@@ -92,7 +92,7 @@ export async function guilds(opts){
       // the feed: every new line read as the player reads it
       const feed = g.realm.feed || []; if (feed.length < feedSeen) feedSeen = 0;
       for (const e of feed.slice(feedSeen)){ for (const f of lineFaults(e.text)) add(/placeholder|program/.test(f) ? 'error' : 'warn', 'feed', `A feed line has ${f}: "${String(e.text).slice(0, 110)}"`, where);
-        for (const n of ['Brann', 'Wren', 'Odrin', 'Sefa']) if (new RegExp('\\b' + n + '\\b').test(e.text) && !ever.has(n)) add('error', 'feed', `The feed names ${n}, who has never been in this guild: "${String(e.text).slice(0, 100)}"`, where); }
+        for (const n of ['Brann', 'Wren', 'Odrin', 'Brynja']) if (new RegExp('\\b' + n + '\\b').test(e.text) && !ever.has(n)) add('error', 'feed', `The feed names ${n}, who has never been in this guild: "${String(e.text).slice(0, 100)}"`, where); }
       feedSeen = feed.length;
       // the stash keeps only upgrades (the user, 28 Oct): anything new in it must be wanted by someone, or locked
       for (const it of g.stash || []){ if (stashSeen.has(it.uid)) continue; stashSeen.add(it.uid); if (it.locked) continue;

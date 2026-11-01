@@ -62,10 +62,11 @@ export const seatScore = (cls, need) => need.reduce((a, k) => a + (fills(cls, k)
 export const anyCls = r => r.pick(CALLINGS);
 
 /* the conversations' cast (sim/banter.js): each line is written for a part, K the front, R the scout or archer, M the
-   learned, C the heart of the party; a hero can play the parts of their calling, a founder their own part first
-   (names, faces and voices kept when the callings changed, round 11) */
-export const PARTS = {knight: ['K'], paladin: ['K', 'C'], berserker: ['K', 'C'], ranger: ['R'], rogue: ['R', 'M'], mage: ['M'], warlock: ['M'], cleric: ['C'], bard: ['C', 'M', 'R']};
-export const FOUNDER_PART = {Brann: 'K', Wren: 'R', Odrin: 'M', Sefa: 'C'};
+   learned, C the heart of the party (the healer's kind word), B the wild heart (iq-m5-066c: the berserker who lifts the
+   party by daring, Brynja's own part); a hero can play the parts of their calling, a founder their own part first
+   (faces kept when the callings changed, round 11). A berserker never plays C: the healer's lines are not hers */
+export const PARTS = {knight: ['K'], paladin: ['K', 'C'], berserker: ['B', 'K'], ranger: ['R'], rogue: ['R', 'M'], mage: ['M'], warlock: ['M'], cleric: ['C'], bard: ['C', 'M', 'R']};
+export const FOUNDER_PART = {Brann: 'K', Wren: 'R', Odrin: 'M', Brynja: 'B'};
 export const partsOf = h => { const own = FOUNDER_PART[h.name], p = PARTS[h.cls] || ['K']; return own ? [own].concat(p.filter(x => x !== own)) : p; };
 export const letterOf = h => partsOf(h)[0];
 /* cast a conversation: each part to a different hero who can play it, or null (a small search; four heroes at most) */

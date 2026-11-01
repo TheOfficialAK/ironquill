@@ -13,7 +13,7 @@ const FIRST = {
     'Martin', 'Nonna', 'Oswy', 'Petroc', 'Rhian', 'Swithun', 'Tegan', 'Urien', 'Winifred', 'Bede'],
   // iq-m5-066
   paladin: ['Aurelian', 'Bennick', 'Celestine', 'Godwin', 'Honora', 'Justinian', 'Lucia', 'Sabine', 'Aldwyn', 'Clement', 'Galahad', 'Imogen', 'Leofric', 'Oriel', 'Seraphine', 'Valentin'],
-  berserker: ['Bjorna', 'Grimr', 'Hakon', 'Ingrith', 'Ragnhild', 'Skuli', 'Ulric', 'Yrsa', 'Arnvid', 'Brynja', 'Eyvind', 'Gunnhild', 'Ketil', 'Solvi', 'Thyra', 'Vigdis'],
+  berserker: ['Bjorna', 'Grimr', 'Hakon', 'Ingrith', 'Ragnhild', 'Skuli', 'Ulric', 'Yrsa', 'Arnvid', 'Hervor', 'Eyvind', 'Gunnhild', 'Ketil', 'Solvi', 'Thyra', 'Vigdis'],
   rogue: ['Corvin', 'Dace', 'Flint', 'Garnet', 'Jinx', 'Kit', 'Magpie', 'Nim', 'Sable', 'Tansy', 'Vex', 'Wick', 'Shrike', 'Silk', 'Pell', 'Ferret'],
   warlock: ['Azrael', 'Belisar', 'Corvina', 'Drusilla', 'Malachai', 'Morrigan', 'Nyx', 'Ossian', 'Severin', 'Thane', 'Umbra', 'Vesna', 'Lilith', 'Caspian', 'Ravenna', 'Mordaunt'],
   bard: ['Aedan', 'Bryony', 'Cadoc', 'Delphine', 'Emrys', 'Fiora', 'Gwydion', 'Lark', 'Melody', 'Orpheus', 'Rhiannon', 'Taliesin', 'Wren-of-Song', 'Allegra', 'Piper', 'Cadence']

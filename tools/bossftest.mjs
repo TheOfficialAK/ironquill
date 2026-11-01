@@ -3,7 +3,7 @@
 import { newRun, step } from '../src/sim/run.js';
 import { SITES, GRADES } from '../src/sim/realm.js';
 const gr = +process.argv[2], bf = +process.argv[3], n = +(process.argv[4] || 12), site = SITES.filter(s => s.grade === gr)[1], G = GRADES[gr];
-const names = [['Brann', 'knight', .74], ['Wren', 'ranger', .78], ['Odrin', 'mage', .6], ['Sefa', 'cleric', .7]];
+const names = [['Brann', 'knight', .74], ['Wren', 'ranger', .78], ['Odrin', 'mage', .6], ['Brynja', 'cleric', .7]];
 const know = {}; for (const [nm] of names) for (const m of ['bolt', 'adds', 'hands', 'sweep', 'charge', 'brand', 'bulwark', 'stomp', 'slam', 'prison', 'ward', 'rot']) know[nm + '.' + m] = 2;
 let won = 0, fl = 0;
 for (let s = 1; s <= n; s++){ const party = names.map(([name, cls, acumen]) => ({name, cls, lv: site.level, acumen}));

@@ -8,7 +8,7 @@ const n = +(process.argv[2] || 24), grades = (process.argv[3] || '3,4').split(',
 for (const kv of (process.env.BOSSF || '').split(',').filter(Boolean)){ const [a, b] = kv.split(':'); GRADES[+a].bossF = +b; }
 for (const gr of grades){ const pool = gradeSites(gr), by = {}; let won = 0, door = 0, fl = {}, fb = 0; const whys = {};
   for (let s = 1; s <= n; s++){ const site = pool[s % pool.length], seed = s*7919 + gr;
-    const o = realOpts(site, seed, s); const party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Sefa', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level}));
+    const o = realOpts(site, seed, s); const party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level}));
     const run = newRun(Object.assign({seed, party}, o)); while (!run.result && run.t < 12000) step(run); if (!run.result) continue;
     const b = by[site.name] || (by[site.name] = {n: 0, won: 0, k: o.bosses.final ? o.bosses.final.k : 1, fam: o.bosses.final ? o.bosses.final.fam + '/' + o.bosses.final.frame : '-'}); b.n++;
     if (run.result.won){ won++; b.won++; } else { if (run.result.doorBack) door++; if (run.result.fellBack) fb++; fl[run.floorIdx] = (fl[run.floorIdx] || 0) + 1;

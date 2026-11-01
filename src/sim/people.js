@@ -23,11 +23,11 @@ export const PERSONA = {
   Brann: {traits: ['loyal', 'grumpy'], voice: 'K'},
   Wren:  {traits: ['curious', 'vigilant'], voice: 'R'},
   Odrin: {traits: ['bookish', 'lazy'], voice: 'M'},
-  Sefa:  {traits: ['pious', 'cheerful'], voice: 'C'}
+  Brynja: {traits: ['pious', 'cheerful'], voice: 'B'}      // once Sefa (renamed iq-m5-066c, the user's pick)
 };
 /* the guild's first four */
 export const FOUNDERS = [{name: 'Brann', cls: 'paladin', lv: 100, acumen: .74}, {name: 'Wren', cls: 'ranger', lv: 94, acumen: .78},
-  {name: 'Odrin', cls: 'mage', lv: 97, acumen: .6}, {name: 'Sefa', cls: 'berserker', lv: 91, acumen: .7}];      // round 11 (1 Nov): Brann a paladin, Sefa a berserker (names, faces and voices kept); before, a knight and a cleric
+  {name: 'Odrin', cls: 'mage', lv: 97, acumen: .6}, {name: 'Brynja', cls: 'berserker', lv: 91, acumen: .7}];      // round 11 (1 Nov): Brann a paladin, Sefa a berserker (faces kept); before, a knight and a cleric. iq-m5-066c: Sefa renamed Brynja, with a berserker's voice of her own
 /* scars (round 3, 28 Oct): a hero who falls in a Deathmark battle is gravely wounded, never killed, and keeps a scar for
    good: a mark with an upside and a downside (st: stats added in a fight, like gear) */
 /* drilling at the towns' training yards (iq-m5-052, the user's point 2): each session a small lasting gain by calling,
