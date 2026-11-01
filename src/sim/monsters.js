@@ -354,9 +354,8 @@ const LOOK_LAYERS = {bear: ['mq_beast_bear']};
 export function bossSpec(site, lt, floor){
   if (!site || (!lt && BOSS_KEEP.has(site.id))) return null;
   const r = rng(hashSeed('boss', site.id, lt ? 'lt' + (floor || 0) : 'final'));
-  const SS = SITE_SET[site.id] && !SITE_SET[site.id].look ? SETTINGS[SITE_SET[site.id].set] : null;      // (a new site's setting breeds its master, iq-m5-067)
-  const LK = lt && SITE_SET[site.id] && SITE_SET[site.id].look ? SITE_SET[site.id].fams : null;      // (an older site's lieutenants are of the families it breeds now; its master is kept, iq-m5-067d)
-  const fam = site.family && FAMILIES[site.family] ? site.family : SS ? r.weighted(SS.fams.map((f, i) => [f, SS.famW[i] || 1])) : LK ? r.weighted(LK.map((f, i) => [f, [3, 2, 1][i] || 1])) : r.weighted(({farm: [['undead', 3], ['beast', 2], ['cultist', 1]], wood: [['beast', 3], ['undead', 2], ['cultist', 1]], marsh: [['undead', 3], ['beast', 2], ['cultist', 1]],
+  const SS = SITE_SET[site.id] && !SITE_SET[site.id].look ? SETTINGS[SITE_SET[site.id].set] : null;      // (a new site's setting breeds its master, iq-m5-067; an older site in a setting's look keeps its master and its lieutenants, iq-m5-067d: lieutenants of the newer families there made Hollowmere and Emberdeep markedly harder, measured)
+  const fam = site.family && FAMILIES[site.family] ? site.family : SS ? r.weighted(SS.fams.map((f, i) => [f, SS.famW[i] || 1])) : r.weighted(({farm: [['undead', 3], ['beast', 2], ['cultist', 1]], wood: [['beast', 3], ['undead', 2], ['cultist', 1]], marsh: [['undead', 3], ['beast', 2], ['cultist', 1]],
     hills: [['undead', 3], ['beast', 2], ['cultist', 1]], ash: [['cultist', 3], ['undead', 2], ['beast', 1]], peaks: [['undead', 2], ['beast', 2], ['cultist', 1]]})[site.terrain] || [['undead', 1]]);
   const want = lt ? KIND_FRAME[lt] : null, grade = Math.max(1, Math.min(8, site.grade || 1));
   // the frame: a lieutenant keeps its own; a master takes its grade's usual frame, or (Grades I and II) the one its body suits
