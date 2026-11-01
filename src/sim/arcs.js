@@ -175,7 +175,11 @@ function heroWith(g, traits){ const C0 = ((g.company || {}).members || []).filte
 export function fixArcs(g){ const A = g.arcs || (g.arcs = {}); for (const [k, v] of Object.entries({on: {}, done: {}, choices: {}, lastStart: -9, touched: null})) if (A[k] === undefined) A[k] = v; return A; }
 const feed = (g, text, o) => { const R = g.realm; if (!R) return; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 const coLevel = g => { const M = ((g.company || {}).members || []).filter(n => g.heroes[n]); return M.length ? M.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / M.length : 1; };
-const takes = (g, a) => { const t = (g.charter || {}).temperament || 'Steady'; return a.kind === 'main' || t === 'Bold' || (t === 'Steady' && a.kind !== 'rival' && a.kind !== 'personal'); };
+/* does the Steward follow this tale: the player's word in the quest log first (sim/questlog.js: taken up, or set aside;
+   the main story is never set aside), else the Charter's temperament */
+const takes = (g, a) => { const Q = g.qlog, k = 'arc:' + a.id; if (Q && Q.drop && Q.drop[k] && a.kind !== 'main') return false; if (Q && Q.acc && Q.acc[k]) return true;
+  const t = (g.charter || {}).temperament || 'Steady'; return a.kind === 'main' || t === 'Bold' || (t === 'Steady' && a.kind !== 'rival' && a.kind !== 'personal'); };
+export const arcTaken = takes;
 /* fill a line's names: the arc's own hero, the touched one, a rival */
 function words(g, a, st, text, extra){ const M = ((g.company || {}).members || []).filter(n => g.heroes[n]), v = Object.assign({touched: g.arcs.touched || 'one of the Company', own: (st && st.own) || 'one of the Company', rival: (st && st.rival) || 'a rival guild', hero: M[0] || 'one of the Company'}, extra || {});
   return String(text).replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m); }
@@ -271,9 +275,9 @@ export function arcSites(g){ const A = fixArcs(g), out = []; const order = Objec
 /* (canTake: an escort is fetched only for a dungeon the Company will then take, sim/company.js questReach; iq-m5-060) */
 export function arcVisit(g, here, canTake){ const A = fixArcs(g), order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
   for (const id of order){ const s = stepOf(g, id), a = ARC[id], fetch = s && s.qd ? qdFetch(g, 'arc:' + id) : null;
-    if (fetch && takes(g, a) && fetch !== here && placeById(fetch) && (!canTake || canTake(qdLive(g, 'arc:' + id).site))){ const q = qdLive(g, 'arc:' + id); return {place: fetch, why: `to fetch ${q.npc.name} for "${a.title}"`}; }
+    if (fetch && takes(g, a) && fetch !== here && placeById(fetch) && (!canTake || canTake(qdLive(g, 'arc:' + id).site))){ const q = qdLive(g, 'arc:' + id); return {place: fetch, why: `to fetch ${q.npc.name} for "${a.title}"`, purpose: {k: 'quest', quest: 'arc:' + id, title: a.title}}; }
     if (!s || (s.k !== 'visit' && s.k !== 'stay') || !takes(g, a) || !placeById(s.place) || s.place === here) continue;
-    return {place: s.place, why: `for "${a.title}"`}; }
+    return {place: s.place, why: `for "${a.title}"`, purpose: {k: 'quest', quest: 'arc:' + id, title: a.title}}; }
   return null; }
 /* the realm map's quest marks: [{id, arc, title, main}] where id is a place or a site */
 export function arcMarks(g){ const A = fixArcs(g), out = []; for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (!s) continue; const where = (s.qd && qdFetch(g, 'arc:' + id)) || s.place || s.site; if (where) out.push({id: where, arc: id, title: ARC[id].title, main: ARC[id].kind === 'main'}); } return out; }

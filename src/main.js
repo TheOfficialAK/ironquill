@@ -188,7 +188,7 @@ function raidView(){
 }
 /* an event on the Company's road (sim/scene.js): settled when it set out, replayed here in step with the hall clock so
    watching changes nothing. A new one brings you to it when you are looking at the realm map; elsewhere a chip offers it */
-let sceneRun = null, sceneSeen = null, sceneAuto = false, forcedScene = null;      // forcedScene: a test scene (__iq.testScene)
+let sceneRun = null, sceneSeen = null, sceneAuto = false, forcedScene = null, sceneLast = null;      // forcedScene: a test scene (__iq.testScene); sceneLast: the scene watched last, kept for its closing card (iq-m5-064)
 function sceneView(){
   if (forcedScene && guild.clock - forcedScene.start > forcedScene.e.scene.time + 2) forcedScene = null;
   // the road's scenes, and the places' own (iq-m5-043: the deep seam, the Long Hunt, the King's Lists, a legend out in the
@@ -201,6 +201,7 @@ function sceneView(){
   const want = Math.floor(N.at / DT);
   for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 4000; n++){ sceneStep(sceneRun); if (want - sceneRun.tick < 40) sceneWV.ingest(sceneRun); }
   for (const f of sceneRun.foes) if (!f.alive && !sceneWV.dead.has(f.id)) sceneWV.dead.set(f.id, 2);          // fell while nobody was watching
+  if (!N.place) sceneLast = {run: sceneRun, e: N.e};      // a road scene (not a place's own): its closing card when it ends
   return sceneRun; }
 /* what the renderer draws of a scene: the Company and the people in it, the foes once they show, the 3D things */
 function sceneFrame(sr){
@@ -368,7 +369,13 @@ function frame(now){
     hud.companyHappen = q && !(hud.inTown && (hud.townPlace || 'town') === cp) ? {place: cp, key: happenKey(q), title: happenTitle(q)} : null; }
   { const CN = guild.realm.campNote; if (CN && hud.campNoteAt !== CN.at && !catchUp){ hud.campNoteAt = CN.at; if (guild.clock - CN.at < DAY/4) hud.note = {text: CN.text, t: 0}; } }      // the Steward's forward camp, told when it goes up (sim/camps.js)
   { const TN = guild.realm.treNote; if (TN && hud.treNoteAt !== TN.at && !catchUp){ hud.treNoteAt = TN.at; if (guild.clock - TN.at < DAY/4) hud.note = {text: TN.text, t: 0}; } }      // a commission handed over at the forge: the hall's moment (sim/forge.js)
-  const sv = sceneView(); hud.sceneRun = sv; hud.sceneLive = sv ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
+  let sv = sceneView();
+  // how it ended (iq-m5-064, the user's point 4): a road scene that has played out stays on screen with its closing card
+  // until CONTINUE (or a while); only the view waits, the clock goes on
+  if (hud.watchScene && sceneLast && (!sv || sv.result)){ const C = hud.sceneCard; if (!C || C.run !== sceneLast.run) hud.sceneCard = {run: sceneLast.run, e: sceneLast.e, t0: performance.now()};
+    if (!sv){ if (hud.sceneCard.done || performance.now() - hud.sceneCard.t0 > 20000){ sceneLast = null; hud.sceneCard = null; } else sv = sceneLast.run; } }
+  if (!hud.watchScene && sceneLast && !sv){ sceneLast = null; hud.sceneCard = null; }
+  hud.sceneRun = sv; hud.sceneLive = sv && !(hud.sceneCard && hud.sceneCard.run === sv && !sceneRun) ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
   if (!sv && hud.watchScene){ hud.watchScene = false; if (sceneAuto || !hud.modal) hud.open(hud.sceneBack || {k: 'realm'}); sceneAuto = false; hud.sceneBack = null; }
   const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inCamp ? 'camp' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
   hud.mode = mode; realm.zoom = 1;
@@ -444,7 +451,7 @@ const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
 function townDoing(town, w){
   if (w.cast){ const q = (hud.townHappen || []).find(z => z.key === w.cast); return q ? `Caught up in ${String(q.title).toLowerCase()}.` : 'Caught up in something in the street.'; }
   const a = town.life && town.life[w.name];
-  if (a){ const p = personById(a.npc); return `${cap(a.title)}${p ? `, with ${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}` : ''}.`; }
+  if (a){ const p = personById(a.npc); return `${cap(a.title)}${p ? `, with ${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}` : ''}${a.why ? `, ${a.why}` : ''}.`; }      // and why (iq-m5-064, the user's point 1: nobody wanders without a reason)
   if (w.hurt) return 'Resting a wound.';
   if (w.doing) return cap(w.doing) + '.';      // at the training yard, or at a building's furniture (view/citymap.js taskSpot)
   const h = guild.heroes[w.name]; return w.company ? 'With the Company, looking about the town.' : `Off duty from the hall: ${h && h.duty === 'rest' ? 'resting' : 'between contracts'}, out in ${town.P.name}.`;
@@ -567,13 +574,13 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     raidSoon: hours => { const R = fixVault(guild), q = guild.realm.rivals.list.filter(z => z.alive && !z.trip && z.heroes.length >= 3).sort((a, b) => (a.style === 'raider' ? -1 : 1) - (b.style === 'raider' ? -1 : 1))[0];
       R.protectUntil = 0; R.live = null; R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: guild.clock + (hours ?? 1)*DAY/24, seen: guild.clock, tries: 0}; return R.plan; },
     // test harness: play a road scene now (sim/scene.js) with the Company, as if it had happened on the road
-    testScene: async (id, luck, branch) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
+    testScene: async (id, luck, branch, card) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
       const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);
       const party = names.map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });
       const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0)/party.length)), sc = {luck: luck ?? 1, branch: branch ?? null, grade: 2};
       const o = {seed: 1000 + id.length*77 + (luck ?? 1), id, map: S.map, land: {terrain: 'farm', region: 'vellmarch'}, level, party, luck: sc.luck, branch: sc.branch, grade: 2, foes: S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [],
         vars: {hero: names[1] || names[0], dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn', rivalCols: ['#c43a3a', '#f2c55e']}};
-      forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
+      forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}, card: card || null}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
     // test harness: play one of the places' own scenes now (iq-m5-043): __iq.testPlaceScene('seam', {branch: 'breach'}),
     // ('longhunt'), ('lists'), ('legend', {id: 'rm-wyrm', branch: 'beast'}); shown as if the Company were in its town
     testPlaceScene: async (k, o) => { o = o || {}; const PS = await import('./sim/placescenes.js'), LG = await import('./sim/legends.js'), RS = await import('./sim/run.js'), SC = await import('./sim/scene.js');

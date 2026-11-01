@@ -223,7 +223,7 @@ export async function batch2Sim({stays = 8} = {}){
     for (let i = 0; i < stays; i++){ const party = Object.keys(g.heroes).slice(0, 4); g.realm.trip = {phase: 'home', place: P.id, party, readyAt: g.clock + 72*R.HOUR};
       for (let k = 0; k < 72; k++){ g.clock += R.HOUR; g.realm.lastHour++; LI.lifeHour(g);
         for (const a of Object.values(g.life.acts)) if (a.from === g.realm.lastHour) n[a.id] = (n[a.id] || 0) + 1;
-        { const fz = PL0.feastAt(g.realm.seed, P.id, g.realm.lastHour); if (fz) onDuring[fz.k] = true; }      // (was the place's feast on while the Company stayed?)
+        { const fz = PL0.feastAt(g.realm.seed, P.id, g.realm.lastHour); if (fz) onDuring[fz.k] = (onDuring[fz.k] || 0) + 1; }      // (was the place's feast on while the Company stayed?)
         for (const h of Object.values(g.heroes)) if (h.injuredUntil > g.clock) wmax = Math.max(wmax, (h.injuredUntil - g.clock)/R.HOUR); }
       g.realm.trip = {phase: 'out', kind: 'move', party}; LI.lifeHour(g); for (let k = 0; k < 24*(1 + i % 3); k++){ g.clock += R.HOUR; g.realm.lastHour++; LI.lifeHour(g); } }
     seen[P.id] = n; renown[P.id] = (g.realm.renown || 0) - ren0;
@@ -235,7 +235,7 @@ export async function batch2Sim({stays = 8} = {}){
     const want = WANT[P.id];
     /* (a feast that comes round once in four weeks can fall between a few stays: then it is only noted) */
     const PL = await imp('src/sim/places.js'), fe = want && PL.FEASTS[want] && PL.FEASTS[want].at(P) ? PL.FEASTS[want] : null, span = stays*3 + Math.floor(stays/3)*6 + (stays % 3)*2;
-    if (want && !n[want]) out.push(F(fe && !onDuring[want] ? 'info' : 'warn',      // (only a fault when the feast was on during a stay and nobody went)
+    if (want && !n[want]) out.push(F(fe && !((onDuring[want] || 0) >= 3) ? 'info' : 'warn',      // (only a fault when the feast was on for a few hours of a stay and nobody went: its last hour at night is no chance, iq-m5-064)
       'batch two', `${stays} long stays in ${P.name} (about ${span} days) and nobody took part in its "${want}"${fe ? ` (it comes round every ${fe.cycle(4711, P.id)} days)` : ''}.`, 'src/sim/life.js'));
     if (P.kind === 'village' && !n.wake) out.push(F('info', 'batch two', `${stays} long stays in ${P.name} and its wake did not come round (it comes every two or three festival months).`, 'src/sim/places.js FEASTS.wake')); }
   if (wmax > 6) out.push(F('warn', 'hard but fair', `A hero came out of the batch's things with a wound of ${Math.round(wmax)} hours (an hour or two at most is meant).`, 'src/sim/pastimes.js'));

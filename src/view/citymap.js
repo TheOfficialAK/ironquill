@@ -11,6 +11,7 @@
    sim/life.js) going about their day; the Company walks to whatever it is doing (lifeNow). Cosmetic only: reads the
    guild, never changes it; the layout is seeded by the place so it never changes.
    Interface (main.js): new CityMap(placeId); .place; sync(g, away); tick(g, dt); view(g); pan(sx, sy); cam; L. */
+import { heroChat } from '../sim/chitchat.js';
 import { raidedNow } from '../sim/changes.js';
 import { T } from '../sim/dungeon.js';
 import { findPath } from '../sim/path.js';
@@ -2071,7 +2072,8 @@ export class CityMap {
       if (w){ const E = this.event; let text;
         // the Company and rival heroes speak in their own voices (sim/voices.js); townsfolk by their trade
         const H = w.hero && g.heroes[w.name], who = H ? {name: w.name, cls: H.cls, traits: H.traits || []} : w.rival ? {name: w.name, cls: w.cls} : null;
-        if (w.hero && w.say && Math.random() < .7) text = w.say;
+        if (w.hero && w.say && Math.random() < .55) text = w.say;
+        else if (w.hero && w.company && Math.random() < .6 && (text = heroChat(g, w.name, 'town', {place: this.place, mates: [...this.walkers.values()].filter(q => q.hero && q.company && !q.away).map(q => q.name), night, wet}))){}      // the place, the visit, the quest, the weather, each other (sim/chitchat.js, iq-m5-064)
         else if (w.lighter != null && this.dusk) text = pick(SAY.lamp);
         else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = pick(lines);
           // a hero of the Company close by who is known here by name (sim/epithets.js), or whose friend this is (sim/friends.js): greeted

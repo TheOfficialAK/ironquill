@@ -1,0 +1,175 @@
+/* The guild wall through the language engine (iq-m5-064, the user's point 14: "the guild wall's conversations natural,
+   unique and plentiful via the engine").
+   Every other guild writes in its own voice: its play style sets how it writes (raiders short and lowercase with the odd
+   slip, glory-hunters loud, traders polite and businesslike, builders careful and full-stopped), and each guild has its
+   own stamps, as heroes do (sim/voices.js): a sign-off, a pet word for the others, a verbal tic, all from its name. A
+   post is put together from parts (an opener, what it is about, a tic, a closer), so the same line seldom comes round:
+   the wall remembers its last WALL_TUNE.span posts and never repeats one inside them.
+   What they write about is what happens: their own clears and losses, the weather, the Cult's meter, rumours and new
+   dungeons, other guilds' deeds, the guild's own deeds (its rank, its tales, its statues, the Games), raids, feasts,
+   the auction; besides the old timer's chatter, looking for a party and trading. Posts start threads: other guilds
+   answer (agree, mock, congratulate, warn, haggle), and two guilds with bad blood trade jabs.
+   Seeded from the hour, the guilds and the realm's seed; each post draws from its own stream (never from the rivals'
+   own), so the rest of the simulation runs the same. State: g.realm.wall [{id, day, h, who, rid, col, text, key, re}],
+   g.realm.wallLog (the last texts), g.realm.wallSeen (what has been reacted to). */
+import { rng, hashSeed } from './rng.js';
+import { dayNo, HOUR, DAY, SITES, rankIndex, weatherAt, siteById } from './realm.js';
+import { placeById } from './world.js';
+
+export const WALL_TUNE = {span: 160, keep: 60, chatter: .22, reply: .38, reply2: .14, jab: .05};
+const hourOf = g => Math.floor((g.clock || 0) / HOUR);
+const us = g => String(g.name || 'Ironquill').toLowerCase();
+
+/* ---------------------------------------------------------------- voices */
+/* how a guild writes, by its play style */
+const STYLE = {
+  raider: {low: 1, slip: .18, bang: 0, open: ['oi,', 'right,', 'listen,', 'ha,', 'so,', 'well well,', 'heads up:', 'lol', 'ok so', 'bit of news:', 'yeah so'], close: ['lol', 'deal with it', 'stay out of our way', 'ask nicely next time', 'you heard', 'whatever', 'come at us', 'later', 'ha']},
+  glory: {low: 1, slip: .08, bang: .5, open: ['behold:', 'witness:', 'another one:', 'say it with me:', 'for the record:', 'remember this:', 'note the date:', 'yes!', 'big day:'], close: ['remember the name', 'bow down', 'next', 'too easy', 'write it down', 'tell your friends', 'who is next', 'as foretold']},
+  trader: {low: 0, slip: .03, bang: 0, open: ['Friends,', 'A word to all guilds:', 'Notice:', 'For anyone on the roads:', 'Good day all.', 'Quick note:', 'Fair warning:'], close: ['Fair rates as ever.', 'Ask at our stall.', 'Good trading to all.', 'Safe roads.', 'Send a rider.', 'Our door is open.', 'Coin talks.']},
+  builder: {low: 0, slip: 0, bang: 0, open: ['For the record:', 'A note for the board:', 'To all guilds:', 'Steady news:', 'Plainly put:', 'For what it is worth:', 'An update:'], close: ['Slow and sure.', 'Steady on.', 'Patience pays.', 'Mind your footing.', 'We hold the line.', 'One stone at a time.', 'Carry on.']}};
+/* each guild's own stamps, the same every time (from its name) */
+const SIGN = ['good hunting', 'gg all', 'see you on the roads', 'stay lucky', 'onwards', 'mind the traps', 'first round is ours', 'safe roads', 'keep your torches lit', 'eyes open', 'later all', 'cheers', 'take care out there', 'back to it'];
+const PET = ['lads', 'all', 'friends', 'folks', 'crew', 'everyone', 'you lot', 'people', 'gentlefolk', 'adventurers'];
+const TIC = ['honestly', 'no lie', 'mind you', 'to be fair', 'not going to lie', 'swear on my sword', 'as ever', 'if anyone cares', 'just saying', 'for once', 'I tell you', 'believe it or not'];
+export function stampOf(q){ const h = hashSeed('wallstamp', q.name); return {sign: SIGN[h % SIGN.length], pet: PET[(h >>> 5) % PET.length], tic: TIC[(h >>> 11) % TIC.length], short: String(q.name).split(' ').pop().toLowerCase()}; }
+
+/* ---------------------------------------------------------------- what they write about: the middle of a post. Slots:
+   {site} {g} grade, {cls} {lv} {town} {wx} {rival} another guild, {us} the player's guild, {feast} {lot} {rank} {pet}
+   {legend} {deed} */
+const CORE = {
+  clear: ['{site} cleared', '{site} done and dusted', 'full clear on {site}, nobody hurt', '{site} on farm now', 'cleared {site} before supper', 'the master at {site} went down like a sack of meal', 'finally got {site} done', 'cleared {site} first try',
+    'took {site} apart', '{site}: done. loot was middling', 'whoever left a chest in {site}, thank you', 'ran {site} twice today', '{site} is ours this week', 'grade {g} cleared, {site}', 'cleaned out {site}, the lieutenants too', 'quiet run at {site}, in and out',
+    'our {cls} carried {site} today', 'walked out of {site} with full packs'],
+  loss: ['wiped at {site}', 'lost our {cls} at {site}', '{site} is not a grade {g}, it is a grade nope', 'never going back to {site}', '{site} ate our whole party', 'our {cls} pulled the entire floor at {site}', 'whoever said {site} was easy lied',
+    'back to the hall to lick our wounds', 'the traps at {site} are brutal', '{site} won today', 'carried our {cls} out of {site} on a door', 'turned back at the lair door in {site}', 'the master at {site} is a nightmare', 'lost the map and nearly the {cls} at {site}'],
+  lfg: ['looking for a {cls}, level {lv} or so, for {site} tonight', 'need a {cls} for {site}, loot split fair', 'anyone up for {site}? we have three', 'need a healer for {site}', 'any {cls} free? {site} at dusk', 'running {site}, one place left',
+    'two more for {site}, level {lv} and up', 'need someone to hold the line at {site}', 'group for {site} forming at the inn', 'spare place for {site}, bring your own torches', 'want a {cls} who can read runes for {site}', 'short-handed for {site}, any takers'],
+  trade: ['selling a {rar} {slot}', 'spare {slot}, cheap to a good home', 'buying {slot}s around level {lv}', 'after a {rar} {slot}, paying well', 'trading a {slot} for gems', 'have a {rar} {slot} nobody here can use', 'draughts going cheap, three for a silver',
+    'anyone crafting {slot}s?', 'level {lv} {slot}, barely used', 'swap a {slot} for a good whetstone?', 'ember and scrap for sale, by the sack', 'want a smith who is not booked for a month'],
+  chatter: ['quiet night', 'Greywater ale is still the worst in the realm', 'anyone seen the merchant restock?', 'coach to the coast was three hours late again', 'saw a merchant robbed on the north road', 'the trading post has gems again', 'who keeps scribbling on the board',
+    'our cook quit', 'lost my good boots in a bog', 'the cart needs a new wheel', 'the new village has cheap bread', 'quiet week', 'anyone know a decent bard?', 'the inn in {town} waters the ale', 'who took the gallows hill entrance? it was ours',
+    'the roads are full of pilgrims this week', 'my horse threw a shoe outside {town}', 'heard the temple in {town} is taking in the wounded for nothing', 'stew in {town} is worth the walk', 'somebody stole our banner pole'],
+  you_good: ['{us} again? respect', '{us} out here carrying the realm', 'well played {us}', 'how is {us} always first', '{us} cleared {site} already?', 'teach me your ways {us}', '{us} steward knows the business', 'hats off to {us}',
+    'saw {us} on the road, they looked sharp', 'say what you like, {us} gets it done', '{us} would make a fine ally'],
+  you_bad: ['{us} got lucky', 'watch your vault {us}', '{us} is overrated', 'see you at {site}, {us}', '{us} could not clear a cellar', '{us}: all gear, no brains', 'is the {us} steward asleep again?', 'saw {us} running from {site}',
+    '{us} hall looks like a barn', 'stay out of {site}, {us}', 'rank means nothing, {us}', 'enjoy it while it lasts, {us}'],
+  wx: {rain: ['rained out at {site}', 'the roads round {town} are soup', 'soaked to the bone', 'rain again. the dungeons are drier than the roads', 'everything we own is wet', 'mud to the knee on the {town} road'],
+    storm: ['storm coming in, we are staying put', 'lightning hit the inn sign in {town}', 'nobody sane is on the roads today', 'the coach from {town} turned back in the storm', 'roof leaking in three places'],
+    fog: ['fog so thick you could lean on it', 'walked into a tree in the fog', 'fog on the fen road again, keep to the stones', 'lost the rest of the party in the fog for an hour', 'cannot see the next milestone'],
+    snow: ['snow on the high passes', 'fingers too cold to hold a sword'],
+    clear: ['fine day for the road', 'sun out, roads dry, no excuses', 'clear skies over {town}, perfect for a long walk to {site}', 'good marching weather']},
+  cult_up: ['the Ashen Cult is getting bold', 'cult marks on the bridges again', 'saw cultists near {town}, torches and all', 'the Cult is buying up lamp oil, that is never good', 'Cult raided a village near {town}', 'anyone else seeing the ash marks?', 'the Cult is stirring, travel in fours'],
+  cult_down: ['the Cult has gone quiet', 'not a cultist on the roads all week', 'someone has been thinning the Cult out, thanks', 'the ash marks are fading, good'],
+  rumour: ['heard there is a way into {site} nobody has found', 'old man in {town} swears {legend} is true', 'a cave opened up near {town}, anyone been?', 'rumour says {site} has a new master', 'something is moving in {site} again',
+    'shepherds near {town} are talking about lights at night', 'a new dungeon near {town}, {site}, first in gets the best of it', 'has anyone looked into {legend}?'],
+  rival_deed: ['{rival} cleared {site}? fair play', 'did {rival} really take {site}?', 'congratulations to {rival} on {site}', '{rival} must have paid somebody', 'word is {rival} ran {site} without a healer', '{rival} are on a roll', 'keep an eye on {rival}'],
+  you_rank: ['{us} made rank {rank}. well earned', 'rank {rank} for {us}? already?', '{us} up to rank {rank}, the board is shaking', 'saw the crier in Greywater: {us} is rank {rank} now', 'rank {rank}, {us}. do not let it go to your heads'],
+  you_tale: ['heard {us} finished {deed}. good work', '{us} saw {deed} through, the bards will be busy', 'they are singing about {us} and {deed} in {town}', 'so {us} ended {deed}. who saw that coming'],
+  feast: ['{feast} in {town}. see you all there', 'anyone going to {feast}?', '{feast} is on, the ale will be flowing in {town}', 'off to {town} for {feast}', 'nobody work during {feast}, it is the law'],
+  games: ['the Ironquill Games are on in {town}', 'who is entering the Games in {town}?', 'our champion is ready for the Games', 'fair play to {us} for putting on the Games'],
+  auction: ['who is bidding at the Highmoor auction?', 'saw the lots at Highmoor, {lot} is going to cost someone dear', 'lost the {lot} at auction by a whisker', 'the auction in Highmoor is robbery with a gavel'],
+  jab: ['{rival} could not find {site} with a map and a guide', 'tell {rival} their healer is looking for a new guild', 'saw {rival} running from a goat', '{rival} bought their rank', '{rival} still owe us for the last run', 'heard {rival} hired a bard to sing about the one dungeon they cleared'],
+  jab_back: ['says the guild that lost its banner in a ditch', 'come and say that at {site}', 'at least we finish what we start', 'we will see who is laughing at the next clear', 'cheap words from cheap blades', 'jealousy is a terrible thing'],
+  agree: ['this', 'agreed', 'same here', 'seconded', 'saw it too', 'every word of it', 'cannot argue with that', 'too right'],
+  disagree: ['not how I heard it', 'rubbish', 'you would say that', 'tell that to the people of {town}', 'wishful thinking', 'not a chance'],
+  congrats: ['well done', 'good work', 'fair play', 'nice one', 'deserved', 'the ale is on you then', 'about time', 'respect'],
+  mock: ['ha', 'skill issue', 'try bringing a healer', 'shame', 'better luck next time', 'that is what happens', 'we told you', 'next time read the map'],
+  sympathy: ['rough luck', 'hope your {cls} mends quickly', 'happens to the best of us', 'that place is cursed', 'we lost two there last month', 'chin up'],
+  advice: ['take the side door at {site}, the front is a death trap', 'bring torches, the fog gets in', 'the master hits hard after the first fall back', 'more draughts, fewer heroes', 'wait for better weather'],
+  join: ['our {cls} is free', 'we can lend one', 'count us in', 'what is the split?', 'only if we get first pick'],
+  decline: ['busy tonight', 'not for that split', 'we have done {site} enough for one month', 'ask {rival}'],
+  haggle: ['what are you asking?', 'too dear', 'I will give you half', 'is it cursed?', 'does it come with a scabbard?', 'send a rider with the price'],
+  scout: ['nice hall {us}. be a shame if', '{us} keeps a lot of gold lying around', 'anyone know how many guards {us} runs', '{us} hall looks cosy', 'how deep is the {us} vault anyway', '{us} gate guard looks sleepy', 'just passing by {us}. honest',
+    'anyone mapped the {us} hall', '{us} trophies look heavy'],
+  raid_won: ['thanks for the loot, {us}', '{us} vault was wide open', 'easy money at the {us} hall', '{us} should hire better guards', '{us} gold spends nicely', 'thanks for the trophy, {us}', 'in and out, {us} never saw us', '{us} guards napping again',
+    'new shiny from the {us} vault', '{us} should lock more slots', 'raided {us}, would again', 'sorry not sorry, {us}'],
+  raid_lost: ['{us} guards are no joke', 'lost half the crew at the {us} hall, never again', 'that vault door though', 'fine, {us}. respect. for now', '{us} home advantage is unreal', 'never raiding {us} at night again', 'who told us {us} was weak',
+    '{us} ambush got us at the gate', 'our healer is still shaking', '{us} guards hit like trolls', 'retreat was not the plan', 'not raiding {us} again'],
+  ambushed: ['{us} jumped our lads on the road. noted', 'so {us} ambushes people now', 'watch the roads, {us} is out for blood', '{us} hit our party on the way to a run. cowards', 'we will remember this, {us}'],
+  ambush_won: ['{us} tried to jump us on the road', '{us} ambush went well for us', 'nice try {us}', '{us} laid an ambush and got sent home', 'tell {us} to bring more next time'],
+  statue: ['saw the new statue in {town}. bit much', '{us} put up a statue of themselves in {town}. we should do that', 'pigeons love the new statue in {town}', 'the statue in {town} looks nothing like them', 'they unveiled a statue in {town} today. there was cake',
+    'went to {town} and everyone kept pointing at the statue', 'if we save {town} next time do we get a statue too', 'that statue in {town} is taller than they are']};
+/* which answers a post draws, by its subject */
+const REPLY = {clear: ['congrats', 'congrats', 'mock'], loss: ['sympathy', 'mock', 'advice'], lfg: ['join', 'decline'], trade: ['haggle', 'haggle'], you_good: ['agree', 'disagree'], you_bad: ['agree', 'disagree'], wx: ['agree'], cult_up: ['agree', 'advice'],
+  cult_down: ['agree'], rumour: ['agree', 'disagree'], rival_deed: ['agree', 'disagree'], you_rank: ['congrats', 'disagree'], you_tale: ['congrats', 'agree'], feast: ['agree'], games: ['agree', 'join'], auction: ['agree'], jab: ['jab_back'],
+  raid_won: ['mock', 'agree'], raid_lost: ['mock', 'sympathy'], scout: ['agree'], statue: ['agree', 'disagree'], chatter: ['agree', 'disagree'], ambushed: ['agree'], ambush_won: ['mock']};
+/* how many parts the language engine has to put posts together from (for the policing and the notes) */
+export const wallParts = () => { let n = 0; for (const v of Object.values(CORE)) n += Array.isArray(v) ? v.length : Object.values(v).reduce((a, b) => a + b.length, 0);
+  for (const S of Object.values(STYLE)) n += S.open.length + S.close.length; return n + SIGN.length + PET.length + TIC.length; };
+export const WALL_CORE = CORE;
+
+/* put a post together in a guild's voice; the same text never twice within the span */
+function compose(g, q, key, vars, r){
+  const set = key === 'wx' ? (CORE.wx[vars.wxk] || CORE.wx.clear) : CORE[key]; if (!set || !set.length) return null;
+  const S = STYLE[q.style] || STYLE.raider, st = stampOf(q), V = Object.assign({us: us(g), pet: st.pet}, vars), R = g.realm, log = R.wallLog || (R.wallLog = []);
+  for (let k = 0; k < 8; k++){
+    let core = r.pick(set).replace(/\{(\w+)\}/g, (m, w) => V[w] != null ? String(V[w]) : m).replace(/\b([Aa]) ([aeiou])/g, '$1n $2'); if (/\{\w+\}/.test(core)) continue;
+    const q0 = /[?!]$/.test(core);      // (a question keeps its mark last)
+    const parts = []; const reply = !!vars.reply;
+    if (!reply && r() < .38) parts.push(r.pick(S.open));
+    if (r() < .16 && !q0) core = `${core}, ${st.tic}`;
+    if (!reply && r() < .12 && !q0) core = `${core}, ${st.pet}`;
+    parts.push(core);
+    let close = null; if (r() < (reply ? .12 : .3)) close = r.pick(S.close); else if (r() < .14) close = st.sign;
+    let t;
+    if (S.low){ t = parts.join(' ') + (close ? ` - ${close}` : ''); t = t.toLowerCase().replace(/'/g, r() < .5 ? '' : "'"); }
+    else { if (close) parts.push(close); t = parts.map((p, i) => { if (!(i && /,$/.test(parts[i - 1]))) p = p.charAt(0).toUpperCase() + p.slice(1); return /[.!?:,]$/.test(p) || i === parts.length - 1 ? p : p + '.'; }).join(' ');
+      if (!/[.!?]$/.test(t)) t += '.'; t = t.replace(/([.?!]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()); }
+    if (S.low && S.bang && r() < S.bang) t += '!';
+    if (S.slip && r() < S.slip) t = t.replace(/\bthe /, 'teh ').replace(/\byou\b/, 'u');
+    if (!log.includes(t)) return t; }
+  return null;
+}
+/* post to the wall (and remember it); returns the post or null */
+export function wallPost(g, q, key, vars, r, re){
+  const R = g.realm; if (!q || !q.banner) return null; r = r || rng(hashSeed('wallpost', g.clock | 0, q.id, key, (R.wallN || 0)));
+  const text = compose(g, q, key, vars || {}, r); if (!text) return null;
+  R.wall = R.wall || []; R.wallN = (R.wallN || 0) + 1; const p = {id: R.wallN, day: dayNo(g), h: hourOf(g), who: q.name, rid: q.id, col: q.banner.cols[0], text, key}; if (re) p.re = re;
+  R.wall.push(p); if (R.wall.length > WALL_TUNE.keep) R.wall.splice(0, R.wall.length - WALL_TUNE.keep);
+  const log = R.wallLog || (R.wallLog = []); log.push(text); if (log.length > WALL_TUNE.span) log.splice(0, log.length - WALL_TUNE.span);
+  return p;
+}
+/* others answer a post: a reply now and then, two sometimes, from guilds online (a jab answered by its target) */
+function replies(g, p, on, r, vars){
+  const keys = REPLY[p.key]; if (!keys) return; const others = on.filter(q => q.id !== p.rid); if (!others.length) return;
+  const n = p.key === 'jab' ? 1 : r() < WALL_TUNE.reply2 ? 2 : r() < WALL_TUNE.reply ? 1 : 0;
+  for (let i = 0; i < n; i++){ const q = p.key === 'jab' && vars.target ? vars.target : r.pick(others); const k = r.pick(keys);
+    wallPost(g, q, k, Object.assign({}, vars, {reply: 1, rival: p.who.toLowerCase()}), rng(hashSeed('wallre', p.id, i, g.realm.seed)), p.id); }
+}
+export function wallThread(g, q, key, vars, on){ const r = rng(hashSeed('wallthread', g.clock | 0, q.id, key, g.realm.seed)), p = wallPost(g, q, key, vars, r); if (p && on) replies(g, p, on, r, vars || {}); return p; }
+
+/* ---------------------------------------------------------------- the hour: what happened, and the old timer's chatter */
+const pickSite = (r, q) => r.pick(SITES.filter(z => !z.gone && z.grade <= rankIndex(q.rank) + 1)) || SITES[0];
+const townOf = (r, g) => { const known = Object.keys(((g.life || {}).places) || {}).filter(id => placeById(id)); return (placeById(known.length ? r.pick(known) : 'town') || placeById('town') || {name: 'Greywater'}).name; };
+const SLOTS = ['ring', 'helm', 'bow', 'staff', 'shield', 'blade', 'amulet', 'cloak', 'bracer', 'belt'];
+export function wallEvents(g, on, ctx){
+  const R = g.realm, H = hourOf(g), day = dayNo(g), Sn = R.wallSeen || (R.wallSeen = {}), r = rng(hashSeed('wallev', H, R.seed)), q0 = () => r.pick(on);
+  const base = q => ({site: pickSite(r, q).name, town: townOf(r, g), cls: r.pick(['knight', 'ranger', 'mage', 'cleric']), lv: Math.max(1, Math.round(ctx.avgLv(q))), g: pickSite(r, q).grade});
+  // the weather of the day, once, in the morning
+  if (Sn.wx !== day && H % 24 >= 7){ Sn.wx = day; const W = weatherAt(g); if (W.k !== 'cloud' && r() < (W.k === 'clear' ? .25 : .7)){ const q = q0(); wallThread(g, q, 'wx', Object.assign(base(q), {wxk: W.k === 'rain' && W.sev < 2 ? 'rain' : W.k}), on); } }
+  // the Cult's meter crossing a line
+  { const t = (R.cult && R.cult.threat) || 0, band = t >= 70 ? 2 : t >= 40 ? 1 : 0; if (Sn.cult == null) Sn.cult = band;
+    if (band !== Sn.cult){ const up = band > Sn.cult; Sn.cult = band; const q = q0(); wallThread(g, q, up ? 'cult_up' : 'cult_down', base(q), on); } }
+  // a new dungeon on the map: a rumour, a guild excited about it
+  { const S0 = Sn.sites || (Sn.sites = {}); for (const s of SITES){ if (!s.dyn || S0[s.id]) continue; S0[s.id] = day; if (day > 1 && r() < .6){ const q = q0(); wallThread(g, q, 'rumour', Object.assign(base(q), {site: s.name, legend: 'the old tale'}), on); break; } } }
+  // a legend the guild has heard: someone else has too
+  { const Lg = (g.life || {}).legends || {}, S1 = Sn.legends || (Sn.legends = {}); for (const [id, rec] of Object.entries(Lg)){ if (S1[id]) continue; S1[id] = day; if (r() < .35){ const q = q0(); wallThread(g, q, 'rumour', Object.assign(base(q), {legend: String(rec.title || 'the legend').toLowerCase()}), on); break; } } }
+  // another guild's deed (a first clear, a rank): its rivals and friends talk about it
+  for (const q of ctx.list){ const d = (q.deeds || [])[q.deeds ? q.deeds.length - 1 : 0]; if (!d || d.day !== day) continue; const k = `${q.id}:${q.deeds.length}`, S2 = Sn.deeds || (Sn.deeds = {}); if (S2[q.id] === k) continue; S2[q.id] = k;
+    if (/^First guild to clear|^Rose to rank/.test(d.text) && r() < .5){ const by = on.find(z => z.id !== q.id); const m = d.text.match(/clear (.+?) \(/); if (by) wallThread(g, by, 'rival_deed', Object.assign(base(by), {rival: q.name.toLowerCase(), site: m ? m[1] : base(by).site}), on); } }
+  // the guild's own rank and tales
+  { const rk = R.rank; if (Sn.rank == null) Sn.rank = rk; if (Sn.rank !== rk){ Sn.rank = rk; if (rankIndex(rk) >= 1){ const q = q0(); wallThread(g, q, 'you_rank', Object.assign(base(q), {rank: rk}), on); } } }
+  { const A = (g.arcs || {}).done || {}, S3 = Sn.tales || (Sn.tales = {}); for (const id of Object.keys(A)){ if (S3[id]) continue; S3[id] = day; if (day - A[id] <= 1 && r() < .45){ const q = q0(); wallThread(g, q, 'you_tale', Object.assign(base(q), {deed: ctx.arcTitle(id)}), on); break; } } }
+  // a feast starting somewhere the guilds go
+  for (const f of ctx.feastsNow || []){ const k = f.k + ':' + f.place + ':' + f.start; if ((Sn.feast || '') === k) continue; Sn.feast = k; if (r() < .45){ const q = q0(); wallThread(g, q, 'feast', Object.assign(base(q), {feast: f.name, town: (placeById(f.place) || {name: 'town'}).name}), on); } }
+  // the guild's Games, the auction
+  { const Gm = (R.games || {}).next; if (Gm && Gm.place && Gm.start != null && Sn.games !== Gm.start){ Sn.games = Gm.start; const q = q0(); wallThread(g, q, 'games', Object.assign(base(q), {town: (placeById(Gm.place) || {name: 'town'}).name}), on); } }
+  { const Au = R.auction, last = Au && (Au.results || [])[Au.results.length - 1]; if (last && Sn.auction !== last.week && (last.lots || []).length){ Sn.auction = last.week; if (r() < .6){ const q = q0(), lot = last.lots.find(l => l.winner && l.winner !== 'us') || last.lots[0];
+      wallThread(g, q, 'auction', Object.assign(base(q), {lot: String(lot.name || 'the top lot').replace(/^The /, 'the ')}), on); } } }
+  // two guilds with bad blood between them trade jabs now and then
+  if (on.length >= 2 && r() < WALL_TUNE.jab){ const a = r.pick(on), b = r.pick(on.filter(z => z.id !== a.id)), bad = hashSeed('feud', Math.min(a.id, b.id), Math.max(a.id, b.id)) % 3 === 0;
+    if (bad) wallThread(g, a, 'jab', Object.assign(base(a), {rival: b.name.toLowerCase(), target: b}), [a, b]); }
+  // the old timer's chatter: looking for a party, trading, the day's small talk, a word about the guild
+  if (r() < WALL_TUNE.chatter){ const q = q0(), b = base(q), key = r.weighted([['lfg', 3], ['trade', 2], ['chatter', 3], [(q.stand || 0) < -20 ? 'you_bad' : 'you_good', R.renown > 100 ? 1.2 : 0]]);
+    wallThread(g, q, key, Object.assign(b, {rar: r.pick(['rare', 'fine', 'masterwork', 'gilded']), slot: r.pick(SLOTS)}), on); }
+}

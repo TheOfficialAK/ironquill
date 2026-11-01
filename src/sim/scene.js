@@ -350,7 +350,92 @@ Object.assign(SCENES, {gamesfinal: {map: 'lists', place: true, land: {terrain: '
     B('duel'), ifW('say', 'npc0', '{hero} wins the tourney of the Ironquill Games!'), ifL('say', 'npc0', '{foe} wins the tourney of the Ironquill Games!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Well fought. Next year.'), B('npc', 0, 'board'), B('walk', 'end')]}}});
 Object.assign(SCENE_TITLE_MORE, {seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL'});
 /* weather lines, trivial finds and passing moments stay text (the user's "unless it's like finding gold") */
-export const TEXT_ONLY = new Set(['ashsquall', 'fog', 'frost', 'shadow', 'pass', 'herbs', 'shoe', 'bridge']);
+/* ------------------------------------------------------------------ the closings (iq-m5-064, the user's point 4: "every
+   road event has a definite ending and fitting animation, a meaningful conclusion"). Each scene ends on what it came to:
+   the bandits run, or one kneels and is bound; the toll keeper lifts the bar; the cart rolls on; the shrine is lit; the
+   pedlar waves; the wounded are bandaged; the loot is picked up and the coins counted. By outcome, as the beats are; a
+   fight's by how it went (held: the Company stood; fell: it went down). New actions for it: kneel, bind, give (hand
+   over), lift, bandage, wave, salute, cheer, mourn, search (a body or a pack), light (a shrine), sit (by a fire); 'go'
+   walks one to another; fx 'candle' (a light left burning), 'coins' (a purse counted out), 'ash'. A road event with
+   nobody in it (an ash squall, fog, frost, the shadow, the view from the pass, a lame horse, herbs by the road, a bridge
+   out) is a small scene too, so that nothing on the road is only a line in the feed. Then the HUD's closing card says
+   what was gained or lost, who was hurt and what it means (view/hud.js sceneCard). */
+const CLOSE = {
+  ambush: {any: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('if', 'yield', B('say', 'yield', 'Mercy! We only wanted the packs.')), B('act', 'other', 'search', 2.5), B('fx', 'coins', 'mid'), B('say', 'lead', 'Leave the bound one for the reeve. On we go.')],
+    fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'They took the spare coin. Not the swords.')]}},
+  wolves: {ok: {held: [B('act', 'all', 'sit', 3), B('say', 'other', 'I will take first watch.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'Build up the fire. Nobody sleeps.')]},
+    bad: {held: [B('act', 'cleric', 'bandage', 3), B('act', 'all', 'sit', 2), B('say', 'lead', 'Build up the fire. Nobody sleeps.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'Up. We walk till dawn.')]}},
+  bear: {ok: [B('act', 'hero', 'wave', 2), B('say', 'lead', 'Quietly now. Round her den.')], bad: {held: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'Claw marks. Deep ones. We were lucky.')], fell: [B('act', 'cleric', 'bandage', 4), B('say', 'lead', 'Up the bank, all of you. Slowly.')]}},
+  highwayman: {any: [B('if', 'won', B('fx', 'coins', 'mid')), B('if', 'won', B('act', 'hero', 'search', 2)), B('if', 'won', B('say', 'other', 'He threw his purse down. An honest thief.')), B('if', 'lost', B('act', 'hero', 'give', 2)), B('if', 'lost', B('say', 'hero', 'Worth every coin, that lesson.')), B('act', 'hero', 'salute', 1.5)]},
+  banditcamp: {ok: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('act', 'other', 'search', 3), B('fx', 'coins', 'camp'), B('say', 'lead', 'Their loot goes to the road wardens. Most of it.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'Too many. Back to the road.')]},
+    bad: [B('act', 'all', 'kneel', 2), B('say', 'other', 'Not a twig snapped. Well done, all.')]},
+  rivalblock: {0: [B('act', 'npc0', 'wave', 2), B('say', 'other', 'Next time they will not be smiling.')], 1: {held: [B('act', 'other', 'cheer', 2), B('say', 'lead', 'Leave them their pride. Barely.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'Their guild will crow about this.')]}},
+  deserters: {0: [B('act', 'npc0', 'kneel', 2), B('say', 'npc0', 'We will go home. We swear it.'), B('npc', 1, 'end'), B('npc', 2, 'end')],
+    1: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2)), B('if', 'yield', B('say', 'yield', 'We were soldiers once.')), B('say', 'lead', 'Then be soldiers again, and walk.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'Robbed by deserters. Do not tell the hall.')]}},
+  wreck: {any: {held: [B('act', 'all', 'lift', 3), B('fx', 'dust', 'set'), B('say', 'npc0', 'She rolls! Off we go before they come back.'), B('npc', 0, 'end')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'npc0', 'You tried. That is more than most.')]}},
+  shrine: {any: [B('act', 'cleric', 'light', 2), B('fx', 'candle', 'set'), B('say', 'lead', 'Leave it burning for the next ones.')]},
+  pedlar: {ok: [B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'mid'), B('act', 'npc0', 'wave', 2), B('say', 'npc0', 'Come back when the purse is heavier!')], bad: [B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'mid'), B('act', 'npc0', 'wave', 2), B('say', 'other', 'Robbed in broad daylight, and smiling about it.')]},
+  waylay: {ambush: {held: [B('act', 'other', 'search', 2.5), B('fx', 'coins', 'mid'), B('act', 'all', 'cheer', 2), B('say', 'lead', 'Their purses, and the road is ours.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'They will boast about this for a year.')]}},
+  poachers: {hand: [B('act', 'cleric', 'mourn', 3), B('say', 'other', 'We could have done something.')], shelter: [B('act', 'npc1', 'wave', 2), B('act', 'hero', 'salute', 1.5), B('say', 'npc1', 'Bless you, all of you.')],
+    fight: {held: [B('act', 'other', 'cheer', 1.5), B('say', 'lead', 'The lord will hear of this. Let him.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'Up. The family got away, at least.')]}},
+  lost: {any: [B('act', 'hero', 'wave', 2), B('say', 'npc0', 'Thank you! I would have walked all night.')]},
+  rivals: {any: [B('act', 'lead', 'salute', 1.5), B('act', 'npc0', 'salute', 1.5), B('say', 'other', 'Polite, for once.')]},
+  master: {any: [B('act', 'all', 'sit', 3), B('fx', 'candle', 'camp'), B('say', 'npc0', 'Your forge, then. I will think on it.')]},
+  book: {any: [B('act', 'hero', 'sit', 2.5), B('say', 'other', 'Read us a page tonight.')]},
+  shelter: {any: [B('act', 'all', 'sit', 3), B('say', 'npc0', 'The rain has eased. Go safely.'), B('act', 'npc0', 'wave', 2)]},
+  mud: {ok: [B('act', 'npc0', 'wave', 2), B('say', 'npc0', 'A drink on me in town, all of you!'), B('npc', 0, 'end')], bad: [B('act', 'all', 'lift', 3), B('fx', 'dust', 'set'), B('say', 'npc0', 'Light as a feather now. Thank you.'), B('npc', 0, 'end')]},
+  wisps: {ok: [B('say', 'lead', 'Single file. Feel for the stones.'), B('act', 'other', 'salute', 1.5)], bad: [B('walk', 'mid'), B('act', 'cleric', 'bandage', 2), B('say', 'other', 'Found the causeway. Wet to the knees.')]},
+  rockfall: {ok: [B('act', 'other', 'cheer', 1.5), B('say', 'hero', 'Not a scratch. On we go.')], bad: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'Cuts and bruises. Nothing broken.')]},
+  toll: {free: [B('act', 'npc1', 'lift', 2.5), B('fx', 'dust', 'set'), B('say', 'npc1', 'Go on, go on through.')],
+    bargain: [B('act', 'lead', 'give', 2), B('fx', 'coins', 'mid'), B('act', 'npc1', 'lift', 2.5), B('say', 'other', 'One silver, well spent.')],
+    deal: [B('act', 'npc2', 'give', 2), B('act', 'npc1', 'lift', 2.5), B('say', 'hero', 'Writ in hand. Through we go.')],
+    pay: [B('act', 'lead', 'give', 2), B('fx', 'coins', 'mid'), B('act', 'npc1', 'lift', 2.5), B('say', 'other', 'Highway robbery, with a uniform.')],
+    fight: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('act', 'other', 'lift', 2.5), B('say', 'lead', 'The chain stays down, for everyone.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'We pay next time, then.')]},
+    refused: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('act', 'other', 'lift', 2.5), B('say', 'lead', 'Bar up. Nobody pays here today.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'Should have paid the half.')]},
+    greed: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('act', 'lead', 'search', 2), B('fx', 'coins', 'set'), B('say', 'lead', 'Our toll, back where it belongs.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'They took the lot.')]}},
+  escort: {0: [B('act', 'npc0', 'give', 2), B('fx', 'coins', 'end'), B('act', 'npc0', 'wave', 2)], 1: {held: [B('act', 'other', 'search', 2), B('act', 'npc0', 'give', 2), B('fx', 'coins', 'mid'), B('act', 'npc0', 'cheer', 2)], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'npc0', 'The wagons are safe. That is what matters.')]}},
+  pilgrims: {any: [B('act', 'all', 'kneel', 2), B('act', 'npc0', 'wave', 2), B('say', 'npc0', 'Light keep your road.')]},
+  hurtknight: {0: [B('go', 'cleric', 'npc0'), B('act', 'cleric', 'bandage', 3), B('say', 'npc0', 'I can stand. Help me to my horse.'), B('npc', 0, 'end')],
+    1: {held: [B('go', 'cleric', 'npc0'), B('act', 'cleric', 'bandage', 3), B('say', 'npc0', 'I can stand. Help me to my horse.'), B('npc', 0, 'end')], fell: [B('go', 'cleric', 'npc0'), B('act', 'cleric', 'bandage', 3), B('say', 'npc0', 'Alive, all of us. That is something.')]}},
+  chapel: {ok: [B('act', 'hero', 'search', 2), B('fx', 'coins', 'set'), B('act', 'cleric', 'light', 2), B('fx', 'candle', 'set')], bad: [B('act', 'cleric', 'light', 2), B('fx', 'candle', 'set'), B('say', 'other', 'Nothing but dust. And now a light.')]},
+  hanged: {ok: [B('act', 'all', 'mourn', 3), B('say', 'cleric', 'Rest now.')], bad: [B('act', 'all', 'mourn', 2), B('say', 'lead', 'Faster. Nobody look back.')]},
+  wedding: {any: [B('act', 'all', 'cheer', 2.5), B('act', 'npc0', 'wave', 2), B('say', 'npc4', 'Come back for the christening!')]},
+  ford: {ok: [B('act', 'all', 'cheer', 1.5), B('say', 'hero', 'Rope off. Everyone over.')], bad: [B('act', 'other', 'search', 2.5), B('say', 'other', 'Dried out by supper, maybe.'), B('walk', 'end')]},
+  waystone: {any: [B('act', 'hero', 'search', 2), B('say', 'lead', 'We follow the marks, then.')]},
+  rivalcamp: {any: [B('act', 'all', 'sit', 3), B('act', 'hero', 'give', 2), B('act', 'npc1', 'give', 2), B('say', 'npc1', 'Safe roads, friends.')]},
+  players: {any: [B('act', 'all', 'cheer', 2.5), B('act', 'lead', 'give', 1.5), B('fx', 'coins', 'mid'), B('act', 'npc0', 'salute', 2)]},
+  courier: {any: [B('act', 'npc0', 'salute', 2), B('npc', 0, 'end')]},
+  battlefield: {any: [B('act', 'all', 'mourn', 3), B('say', 'other', 'We take nothing. Let them lie.')]},
+  defiled: {any: [B('act', 'cleric', 'light', 2), B('fx', 'candle', 'set'), B('act', 'all', 'kneel', 2)]},
+  hunter: {any: [B('act', 'all', 'sit', 3), B('act', 'npc0', 'wave', 2)]},
+  seer: {0: [B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'set'), B('act', 'npc0', 'wave', 2)], 1: [B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'set'), B('act', 'other', 'cheer', 1.5)]},
+  dog: {any: [B('act', 'hero', 'kneel', 2), B('act', 'other', 'cheer', 1.5)]},
+  oldsoldier: {any: [B('act', 'hero', 'salute', 2), B('act', 'npc0', 'salute', 2), B('say', 'npc0', 'Mind the left flank. Always the left.')]},
+  ferryman: {0: [B('act', 'lead', 'give', 1.5), B('fx', 'coins', 'set'), B('act', 'npc0', 'wave', 2)], 1: [B('act', 'lead', 'give', 2), B('fx', 'coins', 'set'), B('say', 'npc0', 'Pleasure doing business.')]}};
+for (const [id, c] of Object.entries(CLOSE)) if (SCENES[id]) SCENES[id].close = c;
+// the foes who kneel when the fight turns, instead of running (a bandit, a deserter, a toll man)
+for (const id of ['ambush', 'banditcamp', 'deserters', 'toll']) SCENES[id].yields = 1;
+// the story's road steps: the Company gathers itself and goes on
+for (const id of Object.keys(SCENES)) if (id.startsWith('arc:') && !SCENES[id].close) SCENES[id].close = {any: [B('act', 'lead', 'wave', 1.5), B('say', 'other', 'On, then. The tale goes on.')]};
+// the road events that were only a line in the feed, as small scenes of their own
+Object.assign(SCENES, {
+  bridge: {map: 'bridge', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'Bridge is out. Long way round.'), B('act', 'all', 'search', 2), B('fx', 'dust', 'mid'), B('say', 'lead', 'Upstream, then. There is a ford.'), B('walk', 'north'), B('walk', 'end')]}},
+  ashsquall: {map: 'road', beats: {any: [B('walk', 'mid'), B('fx', 'ash', 'mid'), B('say', 'hero', 'Cover your faces!'), B('act', 'all', 'kneel', 3), B('fx', 'ash', 'mid'), B('say', 'other', 'It is in my teeth. All of it.'), B('act', 'all', 'search', 1.5)]}},
+  shoe: {map: 'road', npcs: () => [{look: 'horse', at: 'mid'}, {look: 'tf_smith', at: 'set', name: 'Smith'}],
+    beats: {any: [B('walk', 'mid'), B('say', 'hero', 'Lame. We walk the rest.'), B('act', 'hero', 'kneel', 2), B('walk', 'set'), B('say', 'npc1', 'Hold her still. This will not take long.'), B('act', 'npc1', 'smash', 3), B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'set'), B('say', 'npc1', 'Good as new.')]}},
+  herbs: {map: 'woods', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'Hold. Bloodwort.'), B('act', 'hero', 'search', 3), B('act', 'cleric', 'search', 2), B('fx', 'heal', 'mid'), B('say', 'cleric', 'Into the pot tonight. Draughts by morning.')]}},
+  fog: {map: 'fen', beats: {ok: [B('walk', 'mid'), B('say', 'hero', 'Stay on the road. Stay together.'), B('act', 'hero', 'search', 2), B('say', 'hero', 'Ruts. The road bends here. This way.'), B('walk', 'end')],
+    bad: [B('walk', 'mid'), B('say', 'hero', 'Stay on the road. Stay together.'), B('walk', 'south'), B('say', 'other', 'This is a drovers\' track.'), B('say', 'lead', 'Back. We have lost an hour.'), B('walk', 'mid')]}},
+  frost: {map: 'pass', beats: {any: [B('walk', 'mid'), B('say', 'other', 'My fingers... I cannot feel them.'), B('act', 'all', 'sit', 3), B('fx', 'candle', 'mid'), B('act', 'cleric', 'bandage', 2), B('say', 'lead', 'Up. Keep moving or we freeze.')]}},
+  shadow: {map: 'road', beats: {any: [B('walk', 'mid'), B('act', 'all', 'kneel', 2), B('say', 'other', 'What... was that?'), B('wait', 2), B('say', 'lead', 'Nobody speaks of it. Walk on.')]}},
+  pass: {map: 'pass', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'The view from up here...'), B('act', 'all', 'sit', 3), B('act', 'other', 'cheer', 1.5), B('walk', 'end')]}}});
+// (their last beats are their closing: how the squall passes, the horse shod, the long way round taken)
+for (const id of ['bridge', 'ashsquall', 'shoe', 'herbs', 'fog', 'frost', 'shadow', 'pass']){ const S = SCENES[id]; S.close = {}; for (const [k, bs] of Object.entries(S.beats)){ S.close[k] = bs.slice(-2); S.beats[k] = bs.slice(0, -2); } }
+Object.assign(SCENE_TITLE_MORE, {bridge: 'A BRIDGE WASHED OUT', ashsquall: 'AN ASH SQUALL', shoe: 'A THROWN SHOE', herbs: 'BLOODWORT BY THE ROAD', fog: 'FOG ON THE ROAD', frost: 'A KILLING FROST', shadow: 'A SHADOW OVER THE VALLEY', pass: 'THE TOP OF THE PASS'});
+/* the closing card's meaning line: what a scene's end means for the Company, by how it went (view/hud.js) */
+export const SCENE_MEANS = {good: 'A good turn on the road: the Company walks on in better heart.', bad: 'A setback, nothing worse: the Company presses on.', none: 'A moment on the road, and the Company walks on.',
+  lost: 'Beaten and robbed, but nobody lost: they limp on to the next stop, and mend there.', detour: h => `The way round costs about ${h} hour${h === 1 ? '' : 's'}.`};
+export const TEXT_ONLY = new Set();      // (every road event is a scene now: iq-m5-064)
 export const sceneSpec = id => SCENES[id] || null;
 /* the title shown over a scene */
 export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE NIGHT', bear: 'A SHE-BEAR', highwayman: 'THE HIGHWAYMAN', banditcamp: 'BANDITS\' FIRES', rivalblock: 'THE ROAD BLOCKED',

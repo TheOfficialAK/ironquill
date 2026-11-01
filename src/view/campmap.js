@@ -5,6 +5,7 @@
    (away riding to the hall while a messenger is on the road, sim/couriers.js) and their horse; and the Company when it
    rests here (sim/camps.js), round the fire. The guild's own camp is always open to the player, like the hall.
    Cosmetic only: it reads the guild and changes nothing in it. */
+import { heroChat } from '../sim/chitchat.js';
 import { buildArea } from '../sim/scene.js';
 import { hashSeed } from '../sim/rng.js';
 import { placeById, REGIONS } from '../sim/world.js';
@@ -57,7 +58,7 @@ export class CampMap {
       w.wait = w.animal ? 6 + Math.random()*10 : 5 + Math.random()*9; }
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
     if ((this.chat -= dt) <= 0){ this.chat = 2 + Math.random()*3; const all = [...this.walkers.values()].filter(w => !w.animal && !w.away && !this.bubbles.some(b => b.id === w.id));
-      const w = all.length ? pick(all) : null; if (w){ const H = w.hero && g.heroes[w.name]; let text = pick(SAY[w.hero ? 'hero' : w.role] || SAY.keeper);
+      const w = all.length ? pick(all) : null; if (w){ const H = w.hero && g.heroes[w.name]; let text = pick(SAY[w.hero ? 'hero' : w.role] || SAY.keeper); if (w.hero && Math.random() < .6) text = heroChat(g, w.name, 'camp', {mates: [...this.walkers.values()].filter(q => q.hero).map(q => q.name)}) || text;      // (sim/chitchat.js, iq-m5-064)
         if (H) text = speak({name: w.name, cls: H.cls, traits: H.traits || []}, text); this.bubbles.push({id: w.id, text, t: 0}); } }
   }
   /* where each goes next: the Company sits by the fire (the wounded lie by it), the smith works the anvil, the keeper goes

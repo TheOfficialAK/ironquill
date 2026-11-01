@@ -13,7 +13,7 @@ import { itemIcon } from './gearart.js';
 import { postStock, buyPost, hasPost } from '../sim/changes.js';
 import { addToStash } from '../sim/guild.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
-import { townEventNow, fixLife, lifeNow, personById, population, relWord, stepText, districtName } from '../sim/life.js';
+import { townEventNow, fixLife, lifeNow, personById, population, relWord, stepText, districtName, purposeWords } from '../sim/life.js';
 import { placeById, SERVICES, REGIONS } from '../sim/world.js';
 import { HOUR } from '../sim/realm.js';
 import { the, The } from '../sim/words.js';
@@ -46,8 +46,9 @@ export function lifeSheet(h, g, x, y, w, ht, closeBtn, para){
     else {
       B.push(h.tb(g, `${REGIONS[P.region].name}  ·  ${P.blurb}`, x + 10, w - 20, FAINT, 6));
       { const ev = townEventNow(G, P.id); if (ev) B.push(h.tb(g, `Today in ${P.name}: ${ev.name}.`, x + 10, w - 20, GOLD, 6)); }
+      { const PW = L.place === P.id && L.purpose ? purposeWords(G, L.purpose) : null; if (PW) B.push(h.tb(g, `The Company came ${PW}.`, x + 10, w - 20, DIM, 4, 'purpose')); }      // why it is here (iq-m5-064)
       for (const [n, a] of Object.entries(N.acts)){ const p = personById(a.npc), who = p ? `with ${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}` : 'alone';
-        const sub = wrap(`${a.title[0].toUpperCase() + a.title.slice(1)}${a.service && !a.title.includes((SERVICES[a.service] || a.service).toLowerCase().split(' ').pop()) ? ` (${(SERVICES[a.service] || a.service).toLowerCase()})` : ''}, ${who}.`, w - 30);
+        const sub = wrap(`${a.title[0].toUpperCase() + a.title.slice(1)}${a.service && !a.title.includes((SERVICES[a.service] || a.service).toLowerCase().split(' ').pop()) ? ` (${(SERVICES[a.service] || a.service).toLowerCase()})` : ''}, ${who}${a.why ? `, ${a.why}` : ''}.`, w - 30);      // and why (iq-m5-064)
         B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); T(g, 'FOLLOW', x + w - 14, by + 1, GOLD, 'right'); h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 12 + sub.length*10, fn: () => { h.modal = m.prev || {k: 'town', place}; h.onFollow ? h.onFollow(n) : h.onFindHero && h.onFindHero(n); }}); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, DIM)); }}); }
       const today = L.log.filter(e => e.place === place && e.h >= L.since).slice(-8).reverse();
       if (today.length){ B.push(head(h, g, x + 10, w - 20, 'SINCE THE COMPANY ARRIVED')); for (const e of today) B.push(h.tb(g, e.text, x + 10, w - 20, e.luck > 0 ? GOLD : e.luck < 0 ? '#ff9a8a' : CREAM, 3)); }

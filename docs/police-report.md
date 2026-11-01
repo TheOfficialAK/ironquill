@@ -1,50 +1,45 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-063`, 2026-10-31 22:49 UTC, 1448 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-064`, 2026-11-01 00:14 UTC, 1336 s. Layers: static, data, sim, world, live, advise, tools.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 99 notes · 8 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 96 notes · 5 proposals (what to build or change next).
+
+## Warnings
+
+- **relics** · Realm 4100: the guild came by no relic in the last 1,500 days of 4500.  
+  _where:_ src/sim/relics.js relicLuck
 
 ## Notes
 
-- **bases** · 4 guilds, 30 days with a player's hand: 3 forward camps, 36 couriers and walkers home, couriers and camps 1.7% of income.  
+- **bases** · 4 guilds, 30 days with a player's hand: 4 forward camps, 38 couriers and walkers home, couriers and camps 1.9% of income.  
   _where:_ tools/police/bases.mjs
 - **batch two** · 10 long stays in Greywater (about 50 days) and nobody took part in its "regatta" (it comes round every 28 days).  
   _where:_ src/sim/life.js
+- **batch two** · 10 long stays in Cinderhold (about 50 days) and nobody took part in its "anviltrial" (it comes round every 28 days).  
+  _where:_ src/sim/life.js
+- **batch two** · 10 long stays in Millbrook and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
 - **batch two** · 10 long stays in Thornby and its wake did not come round (it comes every two or three festival months).  
   _where:_ src/sim/places.js FEASTS.wake
 - **batch two** · 10 long stays in Fenwick and its wake did not come round (it comes every two or three festival months).  
   _where:_ src/sim/places.js FEASTS.wake
 - **batch two** · 10 long stays in Coldwater and its wake did not come round (it comes every two or three festival months).  
   _where:_ src/sim/places.js FEASTS.wake
-- **batch two** · Played 10 long stays in each lasting place: courtday 28, launch 10, anviltrial 1, saga 3, stiltraces 15, regatta 0, barrowwatch 37, colt 9, wisps 28, clamp 34, flock 24, lifeboat 17; renown over all those stays, by place: town 65, highmoor 404, saltmere 74, cinderhold 29, hrimgard 135, reedmarsh 15, millbrook 107, thornby 160, fenwick 56, ashby 79, coldwater 300, gullhaven 292.  
+- **batch two** · Played 10 long stays in each lasting place: courtday 25, launch 11, anviltrial 0, saga 3, stiltraces 17, regatta 0, barrowwatch 35, colt 7, wisps 34, clamp 33, flock 24, lifeboat 17; renown over all those stays, by place: town 68, highmoor 365, saltmere 64, cinderhold 33, hrimgard 130, reedmarsh 21, millbrook 101, thornby 154, fenwick 48, ashby 90, coldwater 279, gullhaven 285.  
   _where:_ src/sim/pastimes.js
-- **deep seam** · 16 stays in Cinderhold: 11 shifts, 3 breakthroughs (a breach, an ore pocket, an ore pocket).  
+- **deep seam** · 16 stays in Cinderhold: 10 shifts, 3 breakthroughs (a breach, an ore pocket, an old tunnel).  
   _where:_ src/sim/placescenes.js
-- **dialogue** · A ranger's line is 98 letters long for a bubble: "Is that the Helm of Hollowmere? Gerrit, I take back everythi..." (seen 4 times)  
-  _where:_ contract at Ashfen Barrows (grade 3), party: two knights
-- **dialogue** · A cleric's line is 84 letters long for a bubble: "The Gloam Buckler suits you, Halvard. Everything suits you! ..."  
-  _where:_ contract at Ashfen Barrows (grade 3), party: two knights
-- **dialogue** · A knight's line is 88 letters long for a bubble: "Here, the light was with you today, Halvard. The Grave Token..."  
-  _where:_ contract at Ashfen Barrows (grade 3), party: two knights
-- **dialogue** · A mage's line is 83 letters long for a bubble: "Ah, the Sexton's Helm. Respectable workmanship, Brann. Late ..." (seen 2 times)  
-  _where:_ contract at Ashfen Barrows (grade 3), party: founders
-- **gear** · 3 guilds, 24 days: 153 pieces worn by the player's hand, 53 kept for a hero, 20 wounds tended by field care.  
-  _where:_ tools/police/gearcare.mjs
-- **handbook** · The handbook maps "gear swaps", which the policing's feature list does not know.  
-  _where:_ tools/police/handbook.mjs
-- **handbook** · The handbook maps "kept pieces", which the policing's feature list does not know.  
-  _where:_ tools/police/handbook.mjs
-- **handbook** · The handbook maps "field dressings", which the policing's feature list does not know.  
-  _where:_ tools/police/handbook.mjs
-- **handbook** · The handbook maps "mending draughts", which the policing's feature list does not know.  
-  _where:_ tools/police/handbook.mjs
-- **handbook** · The handbook maps "friendly telegraphs", which the policing's feature list does not know.  
-  _where:_ tools/police/handbook.mjs
+- **dialogue** · A ranger's line is 82 letters long for a bubble: "Tamsin, if you ever tire of that Bone-charm Bearded Axe, I k..." (seen 3 times)  
+  _where:_ contract at Ashfen Barrows (grade 3), party: no founders
 - **handbook** · The handbook maps "new districts", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
-- **household** · 4 guilds, 30 days: 47 helpers taken on, 16 pieces bought in person away from the hall, the pack held at most 25 pieces, 0 lost or left behind.  
+- **handbook** · The handbook maps "tracked quests", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "the purpose of a visit", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **household** · 4 guilds, 30 days: 49 helpers taken on, 19 pieces bought in person away from the hall, the pack held at most 27 pieces, 0 lost or left behind.  
   _where:_ tools/police/household.mjs
-- **how** · 916 tips say how to get, use or complete their thing (42 only describe); 44 handbook pages, 105 features each with a page; 949 tips lead to their page.  
+- **how** · 912 tips say how to get, use or complete their thing (42 only describe); 45 handbook pages, 105 features each with a page; 945 tips lead to their page.  
   _where:_ src/view/tips.js
 - **kings lists** · Highmoor: 12 bouts in 16 stays, 8 won.  
   _where:_ src/sim/placescenes.js
@@ -60,31 +55,31 @@ Build `iq-m5-063`, 2026-10-31 22:49 UTC, 1448 s. Layers: static, data, sim, worl
   _where:_ src/sim/legends.js
 - **long hunt** · Hrimgard: the Long Hunt ridden 1 times, the beast brought down 1.  
   _where:_ src/sim/placescenes.js
-- **long road** · rank E on day 11 (0 real days), rank D on day 152 (3 real days), lv20 on day 162 (3 real days), rank C on day 422 (8 real days), lv40 on day 534 (11 real days), rank B on day 881 (18 real days), lv60 on day 1248 (25 real days); at day 1500: rank B, renown 139,915, top level 63, gold 23,203.  
+- **long road** · rank E on day 14 (0 real days), rank D on day 158 (3 real days), lv20 on day 164 (3 real days), rank C on day 401 (8 real days), lv40 on day 503 (10 real days), rank B on day 874 (17 real days), lv60 on day 1186 (24 real days); at day 1500: rank B, renown 138,096, top level 64, gold 1,990.  
   _where:_ seed 4100, 1500 days, no player input
-- **place first** · Greywater: 22% of a stay on its own things.  
+- **place first** · Greywater: 23% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Highmoor: 31% of a stay on its own things.  
+- **place first** · Highmoor: 29% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Saltmere: 27% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Cinderhold: 28% of a stay on its own things.  
+- **place first** · Cinderhold: 29% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Hrimgard: 28% of a stay on its own things.  
+- **place first** · Hrimgard: 25% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Reedmarsh: 23% of a stay on its own things.  
+- **place first** · Reedmarsh: 21% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Millbrook: 27% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Thornby: 20% of a stay on its own things.  
+- **place first** · Thornby: 18% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Fenwick: 26% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Ashby: 28% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Coldwater: 28% of a stay on its own things.  
+- **place first** · Coldwater: 27% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Gullhaven: 27% of a stay on its own things.  
+- **place first** · Gullhaven: 29% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **puzzles** · "runes:oldtongue" try trails off with "...": fine in speech, never in a label.  
   _where:_ src/sim/puzzles.js
@@ -92,33 +87,37 @@ Build `iq-m5-063`, 2026-10-31 22:49 UTC, 1448 s. Layers: static, data, sim, worl
   _where:_ src/sim/puzzles.js
 - **puzzles** · Floors built: 162; with puzzles 162; secret rooms 122; chasms 73; side wings 111.  
   _where:_ src/sim/sprawl.js
-- **puzzles** · Contracts played: 24; puzzles solved 82, forced 2, left for the long way round 0 (last floors).  
+- **puzzles** · Contracts played: 24; puzzles solved 88, forced 5, left for the long way round 0 (last floors).  
   _where:_ src/sim/run.js
+- **quests** · Scenes with a closing: 55; the wall builds from 389 parts.  
+  _where:_ src/sim/scene.js
+- **quests** · 2 guilds, 30 days: 3 quests tracked, 3 worked; 1076 posts on the wall (17.9 a day).  
+  _where:_ src/sim/questlog.js
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
   _where:_ src/sim/arcs.js
-- **quests** · Quest dungeons in 2 guilds over 35 days: 12 opened (escort 4, rescue 4, lair 4), 8 done, 8 people home again.  
+- **quests** · Quest dungeons in 2 guilds over 35 days: 11 opened (escort 2, rescue 3, lair 4, relic 2), 5 done, 5 people home again.  
   _where:_ src/sim/questdungeons.js
-- **quests** · Quest contracts played: 32; the aim met in 31.  
+- **quests** · Quest contracts played: 32; the aim met in 28.  
   _where:_ src/sim/questrun.js
-- **relics** · Realm 4100, day 4500: the guild holds 23 relics (8 podiums), rivals 5; free on the road 7, for the dealers 5; in the last 1,500 days the guild came by 3 and the auction offered 24.  
+- **relics** · Realm 4100, day 4500: the guild holds 20 relics (8 podiums), rivals 5; free on the road 10, for the dealers 5; in the last 1,500 days the guild came by 0 and the auction offered 24.  
   _where:_ tools/relicsupply.mjs
-- **relics** · Realm 5200, day 4500: the guild holds 19 relics (8 podiums), rivals 3; free on the road 11, for the dealers 7; in the last 1,500 days the guild came by 4 and the auction offered 26.  
+- **relics** · Realm 5200, day 4500: the guild holds 23 relics (8 podiums), rivals 2; free on the road 7, for the dealers 8; in the last 1,500 days the guild came by 3 and the auction offered 26.  
   _where:_ tools/relicsupply.mjs
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
-- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 8 s; regrouped by the last resort: 0.  
+- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 11 s; regrouped by the last resort: 0.  
   _where:_ src/sim/run.js
-- **tooltips** · 958 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 954 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
-- **treasury** · the player's hand, seed 6100, 45 days: spent works 17,522, rebuild 4,055, chapter 51,117, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 78,015, monument 96,375, wings 82,979, estates 62,462, livery 21,555, trainer 6,736, squire 1,080, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
+- **treasury** · the player's hand, seed 6100, 45 days: spent works 17,522, rebuild 4,055, chapter 51,457, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 78,167, monument 96,375, wings 83,247, estates 62,598, livery 21,555, trainer 6,736, squire 1,160, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
   _where:_ the player's hand, seed 6100
-- **treasury** · the Steward by the Build Purse, seed 7077, 45 days: spent works 26,146, rebuild 14,682, chapter 95,129, games 34,581, village 525,426, roads 65,614, monument 53,890, wings 176,686, estates 242,674, livery 94,308; works 7 finished; chapter houses 2; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 13.  
+- **treasury** · the Steward by the Build Purse, seed 7077, 45 days: spent works 41,487, rebuild 16,620, chapter 50,590, games 34,583, village 525,426, roads 66,111, monument 53,890, wings 176,562, estates 242,698, livery 94,308; works 7 finished; chapter houses 1; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 20.  
   _where:_ the Steward by the Build Purse, seed 7077
-- **treasury** · the Steward by the Arm Purse, seed 8054, 45 days: spent commission 185,932, auction 248,298, trainer 43,854, squire 4,304, scholars 75,958; works 0 finished; chapter houses 0; commissions done 6; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
+- **treasury** · the Steward by the Arm Purse, seed 8054, 45 days: spent commission 182,596, auction 180,473, trainer 43,110, squire 3,920, scholars 67,901; works 0 finished; chapter houses 0; commissions done 6; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
   _where:_ the Steward by the Arm Purse, seed 8054
-- **treasury** · the Steward by the Save Purse, seed 9031, 45 days: spent crusade 11,382, ventures 31,524; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 11,382 paid; renown from the Treasury 0.  
+- **treasury** · the Steward by the Save Purse, seed 9031, 45 days: spent crusade 11,956, ventures 33,626; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 11,956 paid; renown from the Treasury 0.  
   _where:_ the Steward by the Save Purse, seed 9031
-- **treasury** · The long road, days 2100 to 2600: 4,226 gold a day in, 4,045 out, of which the Treasury 904; gold grew 181 a day to 101,444; the Treasury took 83% of what would have been banked. Rank A, renown 320,804.  
+- **treasury** · The long road, days 2100 to 2600: 4,453 gold a day in, 4,381 out, of which the Treasury 1,327; gold grew 73 a day to 62,089; the Treasury took 95% of what would have been banked. Rank A, renown 320,998.  
   _where:_ seed 4100, 2600 days
 - **world** · Grandeur: the capital 340 cells across with 526 buildings, its tallest 334 px (11.5 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
@@ -207,21 +206,12 @@ Build `iq-m5-063`, 2026-10-31 22:49 UTC, 1448 s. Layers: static, data, sim, worl
 
 ## Proposals (the advisor)
 
-- **camps** · No forward camp was asked for or set up in 60 days without a player: the Company seldom stays far from the hall that early.  
-  _where:_ 2 guilds, 60 days, no player input  
-  _fix:_ Measured, not a problem: camps are a mid-game tool. A first-visit tip in a far city could tell the player they exist.
-- **difficulty** · The whole party went down 4 times in 203 contracts; each time they were carried out (a fee, loot left behind, hours lost).  
-  _where:_ 3 fresh guilds, 60 days, no player input  
-  _fix:_ Measured, not a problem. If it happens often at a grade, the Steward should pick easier contracts after a rout.
-- **events** · 19 of 77 road and street events never happened in 180 guild-days: waystone, defiled, fog, shadow, waylay, footman, bout, horse, heckle, bard, debt, rats….  
+- **events** · 15 of 77 road and street events never happened in 180 guild-days: wisps, waystone, defiled, frost, shadow, waylay, footman, heckle, eel, sickbed, insult, snowball….  
   _where:_ 3 fresh guilds, 60 days, no player input  
   _fix:_ Check their conditions (region, weather, rank, needs) and weights; an event the player never meets is wasted work.
 - **raids** · Stolen gold and items show a countdown to take them back, but there is no way to take them back: they are lost for good.  
   _where:_ src/sim/vault.js  
   _fix:_ The revenge raid (M6): within 3 days, send the Company or a squad against the raiders' hall to recover what they took.
-- **scenes** · 8 road events stay a line in the feed: bridge, ashsquall, shoe, herbs, fog, frost, shadow, pass.  
-  _where:_ src/sim/scene.js  
-  _fix:_ Small finds and weather can stay text; anything with a person in it should be a scene.
 - **world** · 24 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, shrine, lamp, washline, bollard, hotspring, pitprop, bellframe, hiderack, kiln, stack, strongtower, castpit, shipgoods, ropebay, tanvat, anchor, firepit, bed, cot, bedroll, couch, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
   _where:_ src/world/catalogue.js
 - **world** · The Pell caravan (camp): 20% of its open ground has nothing within three cells (429 cells). The rules could give it life there: a grove, a pasture with a haystack, a shrine by the road.  
