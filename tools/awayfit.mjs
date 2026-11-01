@@ -9,7 +9,7 @@ import { SITES, GRADES } from '../src/sim/realm.js';
 import { strength, knowledge, bossKit } from '../src/sim/away.js';
 import { realOpts, gradeSites } from './realopts.mjs';
 const n = +(process.argv[2] || 10), grades = (process.argv[3] || '1,3,5').split(',').map(Number), gaps = (process.argv[4] || '-5,0,5').split(',').map(Number), MON = !!process.env.MON;
-const names = [['Brann', 'knight', .74], ['Wren', 'ranger', .78], ['Odrin', 'mage', .6], ['Sefa', 'cleric', .7]];
+const names = (process.env.PARTY === 'old' ? ['knight', 'ranger', 'mage', 'cleric'] : process.env.PARTY ? process.env.PARTY.split(',') : ['paladin', 'ranger', 'mage', 'berserker']).map((c, i) => [['Brann', 'Wren', 'Odrin', 'Sefa'][i], c, [.74, .78, .6, .7][i]]);      // the founders since round 11 (PARTY=old for the old four, or any four callings)
 function learned(){ const k = {}; for (const [nm] of names) for (const m of ['bolt', 'adds', 'hands', 'sweep', 'charge', 'brand', 'bulwark', 'stomp', 'slam', 'prison', 'ward', 'rot']) k[nm + '.' + m] = 2; return k; }
 const rows = [];
 for (const K of (process.env.KNOW ? [+process.env.KNOW] : [0, 1])) for (const gr of grades) for (const gap of gaps){

@@ -3,6 +3,7 @@
    inputs as a real run (each hero's level against the dungeon's, their gear against its power, their acumen, what they
    have learned of each boss, the Charter) and the same dice source, and it is calibrated against real runs
    (tools/awaycal.mjs). It returns a stand-in run that settle() takes exactly like a real one. */
+import { seats } from './classes.js';
 import { qdSummary } from './questdungeons.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, gearScore, starterKit, SLOTS, canUse, score, slotFor } from './items.js';
@@ -23,6 +24,9 @@ export const CAL = {
   /* what the grade's own halls add or take away, beyond the boss strength (grade III's lieutenants are where parties fall);
      fitted, then set so the summary's win rate sits within about 8 points of real runs over 60 or more contracts a grade */
   go: [0, .66, -.01, -.84, -.29, -.1, .1, .19, 1.28],
+  /* the party's make-up (iq-m5-066): a party without anyone who heals, or without anyone at the front, is weaker than its
+     gear says (MON=1 tools/gradetest.mjs PARTY=...: measured against the founders' line-up, which keeps 0) */
+  comp: {noHeal: -.45, noFront: -.2},
   floorSpan: 5.6*60, goldFloor: 1400, itemsFloor: 4.6, killsFloor: 60, deathOnLoss: .33,
   /* by grade, against real contracts as the game builds them (iq-m5-060, MON=1 tools/awaycal.mjs): a floor's time,
      finds and XP weight (kills and rooms) as multiples of the above; gold stays the model's own and a real run finds as
@@ -46,7 +50,8 @@ export const PZ_AWAY = {time: 1.03, lead: .1, solved: .8};
 export function strength(party, level){
   let s = 0; const P = powerAt(level)*.82;
   for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + ((h.acumen || .65) - .65)*1.2; }
-  return s / Math.max(1, party.length);
+  const seat = seats(party.map(h => h.cls));
+  return s / Math.max(1, party.length) + (seat.healer ? 0 : CAL.comp.noHeal) + (seat.front ? 0 : CAL.comp.noFront);
 }
 /* how much the party knows of a boss, 0 to 1 */
 export function knowledge(party, know, kit){

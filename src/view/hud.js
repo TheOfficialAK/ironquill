@@ -120,7 +120,12 @@ const ABILITIES = {
   knight: [['Taunt', 'cd2', 9, 'Pulls nearby foes onto him.'], ['Shield Bash', 'bashCD', 12, 'Interrupts a cast up close.']],
   ranger: [['Pinning Shot', 'pinCD', 16, 'Interrupts a cast from range.']],
   mage: [['Emberlance', 'burstCD', 14, 'A huge fireball, best saved for a stagger.']],
-  cleric: [['Ward', 'wardCD', 18, 'Shields the party before a big hit.'], ['Cleanse', 'cleanseCD', 7, 'Removes rot from one hero.']]
+  cleric: [['Ward', 'wardCD', 18, 'Shields the party before a big hit.'], ['Cleanse', 'cleanseCD', 7, 'Removes rot from one hero.']],
+  paladin: [['Taunt', 'cd2', 9, 'Pulls nearby foes onto him.'], ['Holy Light', 'healCD', 2.2, 'Heals the most hurt, himself too.'], ['Ward', 'wardCD', 18, 'Shields the party before a big hit.']],
+  berserker: [['Leap', 'leapCD', 9, 'Leaps onto a foe and lands with a shockwave.']],
+  rogue: [['Kick', 'bashCD', 12, 'Interrupts a cast up close.']],
+  warlock: [['Fiend', 'fiendT', 1.3, 'His lesser fiend bites the nearest foe.']],
+  bard: [['Verse', 'songT', 9, 'A verse that lifts the party near her.']]
 };
 const mmss = t => { const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, '0')}`; };
 
@@ -962,7 +967,7 @@ export class Hud {
         const others = run.heroes.filter(o => o !== hr).map(o => [o.name, (run.bonds || {})[pairKey(hr.name, o.name)] || 0]).sort((a, b) => b[1] - a[1]);
         this.tipT(g, 'BONDS', x + 10, ey, FAINT, 'left', 'bonds'); const bl = wrap(others.map(([n, v]) => `${n} ${bondWord(v).toLowerCase()}`).join(' · '), w - 62); bl.forEach((l, i) => T(g, l, x + 52, ey + i*10, DIM)); ey += 5 + bl.length*10; }
       T(g, 'ABILITIES', x + 10, ey, FAINT); ey += 10;
-      for (const [name, key, cd, desc] of ABILITIES[hr.cls]){ const left = Math.max(0, hr[key] || 0);
+      for (const [name, key, cd, desc] of ABILITIES[hr.cls] || []){ const left = Math.max(0, hr[key] || 0);
         T(g, name, x + 10, ey, CREAM); T(g, left > 0 ? `${Math.ceil(left)}s` : 'READY', x + w - 10, ey, left > 0 ? DIM : GREEN, 'right');
         ey = para(desc, x + 10, ey + 10, w - 20, FAINT) + 3; }
       this.hits.push({x, y, w, h, fn: () => {}});

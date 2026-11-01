@@ -1030,6 +1030,16 @@ function leapFly(run, h){
   say(run, h, 'leap');
   return true;
 }
+/* a melee hero beside the tank on a great foe takes its flank (a quarter turn from the tank), where its sweeps and
+   breath, aimed at the tank, do not reach: the berserker (iq-m5-066) and, behind it, the rogue */
+function sideStep(run, h, c, tgt){
+  if ((c.role !== 'bruiser' && c.role !== 'skirmisher') || !tgt || tgt.kind === 'cage' || !(tgt.kit || tgt.boss || tgt.lt || tgt.elite)) return false;
+  const T = run.heroes.find(q => q !== h && isTank(q) && q.alive && !q.downed && dist(q, tgt) < 2.2); if (!T) return false;
+  const base = Math.atan2(T.y - tgt.y, T.x - tgt.x), r = Math.max(.8, c.range*.85), off = c.role === 'skirmisher' ? [Math.PI, Math.PI*.75, -Math.PI*.75] : [Math.PI/2, -Math.PI/2, Math.PI*.7, -Math.PI*.7];
+  let best = null; for (const a of off){ const x = tgt.x + Math.cos(base + a)*r, y = tgt.y + Math.sin(base + a)*r; if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y)) continue; const d0 = Math.hypot(x - h.x, y - h.y); if (!best || d0 < best[2]) best = [x, y, d0]; }
+  if (!best || best[2] < .3) return false;
+  moveToward(run, h, best[0], best[1], c.speed*1.05, {near: .2}); return true;
+}
 function heroAct(run, h, foesNear){
   const c = CLASSES[h.cls];
   for (const q of h.skills || []) q.cdT -= DT; h.skG = (h.skG || 0) - DT;
@@ -1100,7 +1110,9 @@ function heroAct(run, h, foesNear){
   const dd = dist(h, tgt), sees = los(run.d, h.x, h.y, tgt.x, tgt.y);
   // the back line picks its own ground: in range, out of reach, near the tank, out of marked areas
   if (leapStep(run, h, tgt)) return true;                      // the berserker's leap onto a foe from a distance
-  const moved = BACKLINE.has(c.role) && !cage ? backline(run, h, c, tgt, foesNear) : false;
+  const branded = !BACKLINE.has(c.role) && run.zones.some(z => z.follow === h.id && noticed(run, h, z, 'brand'));      // a melee hero who knows a mark is on them steps away from friends (iq-m5-066: two in the front got caught together)
+  const moved = (BACKLINE.has(c.role) || branded) && !cage ? backline(run, h, c, tgt, foesNear) : false;
+  if (!moved && sideStep(run, h, c, tgt)) return true;      // the berserker fights a great foe from its flank, out of what it swings at the front (iq-m5-066)
   if (!moved && (dd > c.range - .1 || !sees)){ moveToward(run, h, tgt.x, tgt.y, c.speed, {near: c.range*.8}); return true; }
   if (dd > c.range - .1 || !sees) return true;
   h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1;
@@ -2413,7 +2425,8 @@ export function newScene(o){
       if (F.mon){ const m = Object.assign({}, F.mon, F.mon.look === 'bear' ? {look: 'boar'} : {}), k = Object.assign({}, statsFor(m, 'front')); k.hp = Math.round(k.hp*F.hp); k.dmg = [k.dmg[0]*F.dmg, k.dmg[1]*F.dmg]; k.name = g.name || F.name;
         f = spawnFoe(run, 'mon', at[0], at[1], 0, {k, scale: 1}); f.m = m; f.rank = 'normal'; f.affixes = []; f.layers = F.layers || (F.mon.look === 'bear' ? ['mq_beast_bear'] : layersFor(m)); f.role = m.role; f.name = g.name || F.name; if (F.mon.look === 'bear') f.big = 1.4;
         if (F.big) f.big = F.big; if (F.tint) f.tint = F.tint; else if (m.el !== 'physical' && ELEMENT[m.el]) f.tint = ELEMENT[m.el].tint; }
-      else { const kind = g.cls ? 'r_' + g.cls : F.kinds[i % F.kinds.length], K = FOES[kind], cls = kind.slice(2), lv = Math.max(1, run.level - (g.kind === 'highwayman' || g.kind === 'champion' ? 0 : 2));
+      else { const kind = g.cls ? RAIDER[g.cls] || 'r_knight' : F.kinds[i % F.kinds.length], K = FOES[kind], cls = g.cls || kind.slice(2),      // (a champion of a new calling fights as its kin, iq-m5-066)
+           lv = Math.max(1, run.level - (g.kind === 'highwayman' || g.kind === 'champion' ? 0 : 2));
         const k = Object.assign({}, K, {hp: Math.round(K.hp*F.hp*levelFactor(lv, run.level)), dmg: [K.dmg[0]*F.dmg, K.dmg[1]*F.dmg], name: g.name || F.name || ((o.vars || {}).rival || 'Rival')});
         if (K.heal) k.heal = [K.heal[0]*F.dmg, K.heal[1]*F.dmg];
         f = spawnFoe(run, kind, at[0], at[1], 0, {k, scale: 1}); f.cls = cls; f.lv = lv; f.gear = starterKit(rng(hashSeed(seed, 'foekit', g.kind, i)), cls, lv); f.name = k.name;

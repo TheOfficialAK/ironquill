@@ -8,7 +8,7 @@ import { SITES, GRADES } from '../src/sim/realm.js';
 import { placeWhere } from '../src/sim/puzzles.js';
 import { realOpts, gradeSites } from './realopts.mjs';
 const n = +(process.argv[2] || 10), grades = (process.argv[3] || '1,2,3').split(',').map(Number), gaps = (process.argv[4] || '0').split(',').map(Number), K = +(process.argv[5] || 0), MON = !!process.env.MON;
-const names = [['Brann', 'knight', .74], ['Wren', 'ranger', .78], ['Odrin', 'mage', .6], ['Sefa', 'cleric', .7]];
+const names = (process.env.PARTY === 'old' ? ['knight', 'ranger', 'mage', 'cleric'] : process.env.PARTY ? process.env.PARTY.split(',') : ['paladin', 'ranger', 'mage', 'berserker']).map((c, i) => [['Brann', 'Wren', 'Odrin', 'Sefa'][i], c, [.74, .78, .6, .7][i]]);      // the founders since round 11 (PARTY=old for the old four, or any four callings)
 function learned(){ const k = {}; for (const [nm] of names) for (const m of ['bolt', 'adds', 'hands', 'sweep', 'charge', 'brand', 'bulwark', 'stomp', 'slam', 'prison', 'ward', 'rot']) k[nm + '.' + m] = 2; k.gravecaller = k.sentinel = k.warden = 4; return k; }
 const all = [];
 for (const gr of grades) for (const gap of gaps){

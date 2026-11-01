@@ -28,7 +28,7 @@ export async function data(){
   // a hand-made guild: the founders at the hall, a piece kept for the ranger
   const g = G.newGuild(); g.realm.seed = 6301; const names = Object.keys(g.heroes), by = c => names.find(n => g.heroes[n].cls === c), r = RNG.rng(9);
   for (const n of names){ g.heroes[n].lv = 20; g.heroes[n].gear = I.starterKit(RNG.rng(n.length), g.heroes[n].cls, 20); }
-  const kn = by('knight'), rg = by('ranger'), cl = by('cleric'), mg = by('mage');
+  const kn = by('paladin') || by('knight'), rg = by('ranger'), cl = by('berserker') || by('cleric'), mg = by('mage');      // (the founders since round 11: a paladin, a ranger, a mage and a berserker)
   const ring = I.makeItem(r, 22, 0, 'epi', {slot: 'ring', kind: 'ring'}); ring.uid = 'i' + (g.nextItem++); g.stash.push(ring);
   if (GE.keepPiece(g, ring.uid, rg) !== 'ok') out.push(F('error', 'gear', 'KEEP FOR failed on a ring in the stash.', at));
   G.stewardEquip(g); G.clearStash(g); G.tidy(g);
