@@ -412,13 +412,67 @@ export function foundry(v){ return memo(`FD${v}`, () => { const st = tower(3, 24
 export function guildhall(v){ return memo(`GH${v}`, () => { const L = REALM_SCALE.landmark, t = tower(6, L.guildhall - 12, 'dark', v + 41), hall = house(16, 12, 11, 7, {wall: 'dark', roof: 'dark', chimney: true}, v + 600);
   return compose([{s: hall, x: 0, y: 0}, {s: t, x: 10, y: 6}, {s: needle(4, 10, 'dark', true), x: 13, y: 9, z: L.guildhall - 12}]); }); }
 /* a stone bridge for a great city's streets over its river: a deck on arches, parapets either side */
-export function stoneBridge(len, horiz){ return memo(`SB${len}|${horiz ? 1 : 0}`, () => { const dx = horiz ? len : 0, dy = horiz ? 0 : len, Wd = REALM_SCALE.bridge.deck, nx = horiz ? 0 : Wd, ny = horiz ? Wd : 0, P = PAL.walls.stone;
-  const c = cv(len*1.6 + 18, len + 18), g = c.getContext('2d'), ox = c.width/2 + (horiz ? -len/2 : len/2), oy = c.height/2 - len/4, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
-  poly(g, [Q(nx, ny, -2), Q(dx + nx, dy + ny, -2), Q(dx + nx, dy + ny, 3), Q(nx, ny, 3)], P[1]);
-  for (let t = 3; t < len - 2; t += 6){ const [a, b] = Q((horiz ? t : 0) + nx, (horiz ? 0 : t) + ny, 0); g.fillStyle = '#2a3a4a'; g.fillRect(Math.round(a) - 1, Math.round(b) - 1, 3, 2); }
-  poly(g, [Q(0, 0, 3), Q(dx, dy, 3), Q(dx + nx, dy + ny, 3), Q(nx, ny, 3)], P[2]);
-  g.fillStyle = P[0]; for (let t = 0; t <= len; t++) for (const [ax, ay] of [[0, 0], [nx, ny]]){ const [a, b] = Q((horiz ? t : 0) + ax, (horiz ? 0 : t) + ay, 5); g.fillRect(Math.round(a), Math.round(b), 1, 2); }
-  outline(c, OUT); return S(c, Math.round(ox + (horiz ? len/2 : -len/2)), Math.round(oy + len/4)); }); }
+/* (the old axis-bound bridges, stoneBridge and bridge, gave way to span, iq-m5-067b: a bridge along the road's own way) */
+/* a crossing as built (iq-m5-067b, the user's 1 Nov: "bridges should join across visually properly"): one span along
+   the road's own way (ux, uy) from bank to bank, len map pixels, as src/world/crossings.js lays it. Its two ends are
+   abutments on dry ground BANK long, the deck rising off them to its height; where the water is (wet: [t0, t1] along it)
+   a stone bridge stands on arches between its piers, each arch dark under its ring of voussoirs, with low parapets and
+   newels at the ends and a setted roadway; a timber bridge is a plank deck on trestles (a pair of posts and a brace at
+   each pier and at both banks), its rails on posts; a causeway is a low plank way on posts all along. Lit from the upper
+   left like everything on the map (the face towards the light pale, the other mid), the foot of each face darker, a
+   coloured outline, and its cast shadow laid on the water beside it, so it stands over the stream rather than lying on
+   it. Anchored at its first end on the road's middle at ground level. Cosmetic only. */
+export function span(len, ux, uy, kind, mat, wet, piers){
+  const key = `SP${len}|${ux}|${uy}|${kind}|${mat}|${wet}|${piers}`;
+  return memo(key, () => {
+    const D = REALM_SCALE.bridge.deck, hD = D/2, Z = kind === 'causeway' ? 2 : mat === 'stone' ? 4 : 3, BK = 3, nx = -uy, ny = ux, sv = nx + ny >= 0 ? 1 : -1;
+    const zt = t => Z*Math.max(0, Math.min(1, Math.min(t, len - t)/BK)), [t0, t1] = wet;
+    // the canvas: the span's screen box with room for its rails and its shadow
+    const pts = []; for (const t of [0, len]) for (const sd of [-hD - 1, hD + 1]) for (const z of [-1, Z + 4]) pts.push([ux*t + nx*sd - (uy*t + ny*sd), (ux*t + nx*sd + uy*t + ny*sd)/2 - z]);
+    const minX = Math.min(...pts.map(p => p[0])) - 3, maxX = Math.max(...pts.map(p => p[0])) + Z + 4, minY = Math.min(...pts.map(p => p[1])) - 3, maxY = Math.max(...pts.map(p => p[1])) + Z*1.4 + 3;
+    const c = cv(maxX - minX, maxY - minY), g = c.getContext('2d'), ox = Math.round(-minX), oy = Math.round(-minY), Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
+    const at = (t, sd, z) => Q(ux*t + nx*sd, uy*t + ny*sd, z), dot = (t, sd, z, col) => { const [a, b] = at(t, sd, z); g.fillStyle = col; g.fillRect(Math.round(a), Math.round(b), 1, 1); };
+    const ST = PAL.walls.stone, WD = PAL.walls.wood, lit = (nx*sv)*-3 + (ny*sv)*-1 > 0;      // (does the face towards the viewer face the light?)
+    const FACE = mat === 'stone' ? (lit ? ST[2] : ST[1]) : (lit ? WD[1] : WD[0]), FOOT = mat === 'stone' ? ST[0] : '#3e2a18', FAR = mat === 'stone' ? ST[1] : WD[0];
+    const ts = []; for (let t = 0; t <= len + 1e-6; t += .3) ts.push(Math.min(len, t)); if (ts[ts.length - 1] < len) ts.push(len);
+    const deckPoly = z0 => [...ts.map(t => at(t, -hD, zt(t) + z0)), ...ts.slice().reverse().map(t => at(t, hD, zt(t) + z0))];
+    // the trestles (timber) stand in the water under the deck: the far posts first
+    const posts = kind === 'causeway' ? (() => { const o = []; for (let t = 1.5; t < len - 1; t += 3) o.push(t); return o; })() : mat === 'stone' ? [] : [t0, ...piers, t1];
+    const postAt = (t, sd, col) => { for (let z = -.5; z <= zt(t) - .6; z += .4){ dot(t, sd, z, col); dot(t + .45, sd, z, col); } };
+    for (const t of posts) postAt(t, -sv*(hD - .6), WD[0]);
+    // the deck: setts or planks
+    poly(g, deckPoly(0), mat === 'stone' ? '#8a8490' : WD[2]);
+    if (mat === 'stone'){ for (let t = .6; t < len - .4; t += 1.2) for (let sd = -hD + 1.2; sd < hD - 1; sd += 1.3){ const h = Math.sin(t*12.9898 + sd*78.233)*43758.5453, f = h - Math.floor(h); if (f < .45) dot(t + (f - .2), sd, zt(t), f < .15 ? '#6e6874' : '#9c96a2'); } }
+    else for (let t = .8; t < len; t += 1.25) for (let sd = -hD + .4; sd <= hD - .4; sd += .35) dot(t, sd, zt(t), WD[1]);
+    // the far parapet or rail, seen over the deck
+    if (mat === 'stone' && kind !== 'causeway'){ for (const t of ts){ if (t < .5 || t > len - .5) continue; for (let z = 0; z <= 1.6; z += .4) dot(t, -sv*(hD - .3), zt(t) + z, z > 1.3 ? ST[2] : FAR); } }
+    else if (kind !== 'causeway'){ for (let t = .6; t < len - .4; t += 2.4) for (let z = 0; z <= 2.4; z += .4) dot(t, -sv*(hD - .3), zt(t) + z, WD[0]); for (const t of ts) if (t > .5 && t < len - .5) dot(t, -sv*(hD - .3), zt(t) + 2.4, WD[1]); }
+    // the face towards the viewer, from the water (or the bank) up to the deck
+    const face = []; for (const t of ts) face.push(at(t, sv*hD, zt(t))); for (const t of ts.slice().reverse()) face.push(at(t, sv*hD, kind === 'causeway' ? zt(t) - 1 : mat === 'stone' || t <= t0 || t >= t1 ? 0 : zt(t) - 1.2));
+    poly(g, face, FACE);
+    if (mat === 'stone'){ // courses in the masonry, the arches between the piers, each with its ring of voussoirs
+      for (const t of ts) for (let z = 1.2; z < zt(t) - .3; z += 1.3) if (Math.floor(t*1.7 + z*3) % 3) dot(t, sv*hD, z, ST[1]);
+      const sup = [t0, ...piers, t1];
+      for (let i = 0; i + 1 < sup.length; i++){ const a = sup[i] + (i ? .8 : .2), b = sup[i + 1] - (i + 1 < sup.length - 1 ? .8 : .2), m = (a + b)/2, h = (b - a)/2; if (h < .8) continue;
+        for (let t = a; t <= b; t += .25){ const r = (t - m)/h, top = Math.max(0, (Z - 1.5)*Math.sqrt(Math.max(0, 1 - r*r))*1.1);
+          for (let z = 0; z <= top; z += .35) dot(t, sv*hD, z, z < .5 ? '#16202a' : '#202c38');
+          dot(t, sv*hD, top + .5, ST[2]); } } }
+    else if (kind !== 'causeway'){ for (const t of [0, len]) for (let z = 0; z < Z; z += .4) dot(t ? t - .4 : .4, sv*hD, z, '#7a6a50'); }
+    // the foot of the face, darker where it meets the water or the ground
+    for (const t of ts) if (mat === 'stone' || t <= t0 || t >= t1 || kind === 'causeway') dot(t, sv*hD, 0, FOOT);
+    // the near posts and their braces (timber), then the near parapet or rail
+    for (let i = 0; i < posts.length; i++){ postAt(posts[i], sv*(hD + .2), WD[0]); if (kind !== 'causeway' && i + 1 < posts.length){ const pa = posts[i], pb = posts[i + 1]; for (let f = 0; f <= 1; f += .04) dot(pa + (pb - pa)*f, sv*(hD + .2), (zt(pa) - 1.2)*(1 - f) + .3, WD[0]); } }
+    if (mat === 'stone' && kind !== 'causeway'){ for (const t of ts){ if (t < .5 || t > len - .5) continue; for (let z = 0; z <= 1.6; z += .4) dot(t, sv*(hD - .3), zt(t) + z, z > 1.3 ? '#c0bac4' : FACE); }
+      for (const t of [t0, t1]) for (const sd of [-1, 1]) for (let z = 0; z <= 2.2; z += .4) dot(t, sd*(hD - .3), zt(t) + z, z > 1.9 ? '#c0bac4' : sd === sv ? FACE : FAR); }      // (a newel where each bank ends)
+    else if (kind !== 'causeway'){ for (let t = .6; t < len - .4; t += 2.4) for (let z = 0; z <= 2.4; z += .4) dot(t, sv*(hD - .3), zt(t) + z, WD[0]); for (const t of ts) if (t > .5 && t < len - .5){ dot(t, sv*(hD - .3), zt(t) + 2.4, WD[2]); dot(t, sv*(hD - .3), zt(t) + 2, WD[1]); } }
+    outline(c, OUT);
+    // ripples where the water meets the piers and posts, and the cast shadow on the water, behind everything drawn
+    g.fillStyle = 'rgba(220,235,245,.75)'; for (const t of [...piers, ...posts.filter(t => t > t0 && t < t1)]) for (const sd of [-hD - 1, hD + 1]){ const [a, b] = at(t, sd, 0); g.fillRect(Math.round(a) - 1, Math.round(b), 3, 1); }
+    g.save(); g.globalCompositeOperation = 'destination-over'; g.globalAlpha = .4; poly(g, deckPoly(0).map(([x, y]) => [x + Z, y + Z*1.4]), '#081018'); g.restore();
+    const [ax, ay] = Q(0, 0, 0); return S(c, Math.round(ax), Math.round(ay)); });
+}
+/* a ferry's slipway: a short ramp of planks from the bank down into the water */
+export const slipway = (ux, uy) => span(6, ux, uy, 'causeway', 'timber', [3, 6], []);
 /* a keep: a great square tower with four corner turrets */
 export function keep(s, hgt, style, v){
   return memo(`K${s}|${hgt}|${style}|${v}`, () => {
@@ -668,15 +722,6 @@ export function arena(R){
     for (let yy = -R*.5; yy <= R*.5; yy++){ const hw = Math.sqrt(Math.max(0, 1 - (yy/(R*.5))**2))*(R - 3); g.fillStyle = '#c8b07a'; g.fillRect(Math.round(ox - hw), Math.round(oy + yy), Math.round(hw*2), 1); }
     for (let a = 0; a < Math.PI*2; a += .02){ const x = ox + Math.cos(a)*R, y = oy + Math.sin(a)*R*.5; if (Math.sin(a) >= 0){ g.fillStyle = Math.cos(a) < 0 ? W[2] : W[1]; g.fillRect(Math.round(x), Math.round(y) - 8, 1, 8); g.fillStyle = W[0]; if (Math.round(a*50) % 6 === 0) g.fillRect(Math.round(x), Math.round(y) - 6, 1, 3); } }
     outline(c, OUT); return S(c, ox, oy + R*.5); });
-}
-export function bridge(len, horiz){
-  return memo(`B${len}|${horiz ? 1 : 0}`, () => { const dx = horiz ? len : 0, dy = horiz ? 0 : len, W = REALM_SCALE.bridge.deck, sxs = [0, dx - 0, -W, dx], c = cv(len*1.6 + 16, len + 16), g = c.getContext('2d'), ox = c.width/2 + (horiz ? -len/2 : len/2), oy = c.height/2 - len/4, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
-    const nx = horiz ? 0 : W, ny = horiz ? W : 0;
-    poly(g, [Q(0, 0, 2), Q(dx, dy, 2), Q(dx + nx, dy + ny, 2), Q(nx, ny, 2)], PAL.walls.wood[2]);
-    poly(g, [Q(nx, ny, 0), Q(dx + nx, dy + ny, 0), Q(dx + nx, dy + ny, 2), Q(nx, ny, 2)], PAL.walls.wood[0]);
-    for (let t = 0; t <= len; t += 2){ const [a, b] = Q(horiz ? t : 0, horiz ? 0 : t, 2), [a2, b2] = Q((horiz ? t : 0) + nx, (horiz ? 0 : t) + ny, 2); g.fillStyle = PAL.walls.wood[1]; for (let s = 0; s <= 1; s += .2) g.fillRect(Math.round(a + (a2 - a)*s), Math.round(b + (b2 - b)*s), 1, 1); }
-    g.fillStyle = PAL.walls.wood[0]; for (let t = 0; t <= len; t += 1){ const [a, b] = Q((horiz ? t : 0) + nx, (horiz ? 0 : t) + ny, 4); g.fillRect(Math.round(a), Math.round(b), 1, 1); const [a2, b2] = Q(horiz ? t : 0, horiz ? 0 : t, 4); g.fillRect(Math.round(a2), Math.round(b2), 1, 1); }
-    outline(c, OUT); return S(c, Math.round(ox + (horiz ? len/2 : -len/2) - (horiz ? W/2 : -W/2)*0), Math.round(oy + len/4)); });
 }
 
 /* ---------------------------------------------------------------- the dungeon sites (30 Oct)

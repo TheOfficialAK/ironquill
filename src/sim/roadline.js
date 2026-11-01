@@ -15,7 +15,8 @@
    Pure geometry from the world's fixed tables: no random streams, the same on every machine and every save. */
 import { NODES, ROADS, SITES } from './realm.js';
 import { RIVERS, LAKES, COAST, REGIONS, VELLMARCH_AT, PLACES } from './world.js';
-import { realmRivers, coastLine, riverHalf } from '../world/rules.js';
+import { realmRivers, coastLine, riverHalf, townOnMap } from '../world/rules.js';
+import { TOWNS } from '../world/towns.js';
 
 export const ROADLINE = {on: true, step: 8, ctrl: 55, follow: 90, cross: 26};
 const coastAt = coastLine(COAST);
@@ -49,6 +50,61 @@ function nearRiver(x, y){
   for (const rv of rivers()) for (let j = 0; j + 1 < rv.pts.length; j++){ const [x1, y1] = rv.pts[j], [x2, y2] = rv.pts[j + 1], dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - x1)*dx + (y - y1)*dy)/l2)), px = x1 + dx*t, py = y1 + dy*t, d = Math.hypot(x - px, y - py);
     if (!best || d < best.d){ const L = Math.sqrt(l2); best = {d, px, py, tx: dx/L, ty: dy/L, w: rv.w(j)}; } }
   return best;
+}
+/* the waypoints that lie in a river (iq-m5-067b, the user's 1 Nov: "bridges should join across visually properly"): a
+   river town's map point is the middle of its main bridge (src/world/rules.js townOnMap), a landing's is out on the water.
+   Each has an axis across the stream (a town's main street from its square over the river, else square to the water) and
+   a bridgehead on each bank, BANK map pixels onto dry ground; both: roads leave it to both banks (or it is a town, whose
+   main street crosses), so a bridge (or a ferry) spans the stream there; else every road leaves from the one bank and the
+   drawn road keeps to it. {id, x, y, ax, ay, w, river, heads: {1: [x, y], -1: [x, y]}, both, place} */
+export const BANK = 3;
+let WN = null;
+export function wetNodes(){
+  if (WN) return WN; WN = new Map();
+  for (const [id, n] of Object.entries(NODES)){ const R = nearRiver(n[0], n[1]); if (!R || R.d > R.w + 6) continue;      // (in the stream, or on its very bank: a road from there crosses at once)
+    const P = PLACES.find(p => p.node === id && !p.dyn), c = P ? townOnMap(P, TOWNS[P.id], n) : null;
+    let tx = 0, ty = 0;      // the stream's way here: the mean of the stretches of river it lies in (a waypoint at a bend takes the bend's middle)
+    for (const rv of rivers()) for (let j = 0; j + 1 < rv.pts.length; j++){ const [x1, y1] = rv.pts[j], [x2, y2] = rv.pts[j + 1], L = Math.hypot(x2 - x1, y2 - y1) || 1, ddx = x2 - x1, ddy = y2 - y1, t = Math.max(0, Math.min(1, ((n[0] - x1)*ddx + (n[1] - y1)*ddy)/(L*L)));
+      if (Math.hypot(n[0] - x1 - ddx*t, n[1] - y1 - ddy*t) < rv.w(j) + 2){ tx += ddx/L; ty += ddy/L; } }
+    { const L = Math.hypot(tx, ty); if (L > .2){ R.tx = tx/L; R.ty = ty/L; } }
+    let ax = -R.ty, ay = R.tx; if (c){ const L = Math.hypot(n[0] - c[0], n[1] - c[1]); if (L > 1 && Math.abs(((n[0] - c[0])*R.tx + (n[1] - c[1])*R.ty)/L) < .5){ ax = (n[0] - c[0])/L; ay = (n[1] - c[1])/L; } }
+    // (out along the axis until past the water: through the stream to its far bank, or, on a waypoint's own dry bank, a
+    // bank's width back from the water's edge)
+    const head = sg => { let inW = false; for (let k = 0; k < 60; k += .5){ const x = n[0] + ax*sg*k, y = n[1] + ay*sg*k, q = nearRiver(x, y), wet = q.d <= q.w + 1.6; if (wet) inW = true;
+      if (!wet && (inW || k >= R.d + 6)) return inW ? [Math.round((x + ax*sg*BANK)*10)/10, Math.round((y + ay*sg*BANK)*10)/10] : [Math.round((n[0] + ax*sg*BANK)*10)/10, Math.round((n[1] + ay*sg*BANK)*10)/10]; } return null; };
+    WN.set(id, {id, x: n[0], y: n[1], ax, ay, w: R.w, heads: {1: head(1), '-1': head(-1)}, both: null, place: P ? P.id : null, bank: R.d > R.w}); }
+  return WN;
+}
+/* the bank a road leaves a wet waypoint by: the bridgehead from which its own line (a point a little way out along it) is
+   reached without crossing the water again (a town at a bend shares a bank with roads that look to lie across it) */
+function wetSide(W, line){
+  const r0 = Math.max(...[1, -1].map(sg => W.heads[sg] ? Math.hypot(W.heads[sg][0] - W.x, W.heads[sg][1] - W.y) : 0));
+  let q = line[line.length - 1]; for (const p of line) if (Math.hypot(p[0] - W.x, p[1] - W.y) > r0 + 24){ q = p; break; }
+  const cost = sg => W.heads[sg] ? riverCrossings([W.heads[sg], q]).length : 99, c1 = cost(1), c2 = cost(-1);
+  return c1 !== c2 ? (c1 < c2 ? 1 : -1) : (Math.sign((q[0] - W.x)*W.ax + (q[1] - W.y)*W.ay) || 1);
+}
+/* roads leave the wet waypoint to both banks (or it is a river town, whose main street crosses) */
+function wetBoth(W){
+  if (W.both != null) return W.both; const sides = new Set(); if (W.place) sides.add(1).add(-1);
+  for (const rd of ROADS){ const i = rd.indexOf(W.id); if (i < 0) continue; for (const j of [i - 1, i + 1]) if (rd[j]) sides.add(wetSide(W, rawLine(W.id, rd[j]))); }
+  return (W.both = sides.size > 1);
+}
+/* a bridge (or ferry) spans the stream on this wet waypoint (src/world/crossings.js) */
+export const wetCrosses = id => { const W = wetNodes().get(id); return !!W && wetBoth(W); };
+/* a line from waypoint a (to b) taken out of the river at a wet waypoint: over its bridge from the middle to the bank on b's
+   side (or, where every road keeps to one bank, from that bank's bridgehead), then on along its own line */
+function wetEnds(a, b, pts){
+  let P = pts;
+  for (const [end, other, rev] of [[a, b, false], [b, a, true]]){ const W = wetNodes().get(end); if (!W) continue;
+    if (W.bank && !wetBoth(W)) continue;      // (a waypoint on the bank whose roads all keep to it: nothing to cross)
+    if (rev) P = P.slice().reverse();
+    const sg = wetSide(W, P), H = W.heads[sg];
+    if (H){ const r0 = Math.hypot(H[0] - W.x, H[1] - W.y), lead = [Math.round((H[0] + W.ax*sg*5)*10)/10, Math.round((H[1] + W.ay*sg*5)*10)/10];
+      const wetQ = q => { const R = nearRiver(q[0], q[1]); return R && R.d < R.w + 1.6 + 3.5; };      // (in the water, or near enough that the road's edge would be)
+      let k = 1; while (k < P.length - 1 && (Math.hypot(P[k][0] - W.x, P[k][1] - W.y) < r0 + 12 || wetQ(P[k]))) k++;
+      P = [...(wetBoth(W) ? [[W.x, W.y], H] : [H]), ...((P[k][0] - H[0])*W.ax*sg + (P[k][1] - H[1])*W.ay*sg > 8 ? [lead] : []), ...P.slice(k)]; }      // (the lead straight off the bridge, unless the road turns away at once)
+    if (rev) P = P.slice().reverse(); }
+  return P;
 }
 const inLake = (x, y, k) => LAKES.some(([lx, ly, a, b]) => Math.hypot((x - lx)/a, (y - ly)/b) < k);
 const atSea = (x, y) => x > coastAt(y) - 22;
@@ -109,10 +165,11 @@ export function controls(a, b, k, flip){
   return [A.slice(), ...C.map(([, x, y]) => [x, y]), B.slice()];
 }
 /* a line is sound: on land, round the lakes, crossing each river as often as the chord does, clear of other places */
-export function sound(a, b, pts, why){
+export function sound(a, b, pts, why, wet){
   const A = NODES[a], B = NODES[b];
   for (const [x, y] of pts){ if (atSea(x, y) && !atSea(A[0], A[1]) && !atSea(B[0], B[1])) return false; if (inLake(x, y, Math.min(dist([x, y], A), dist([x, y], B)) < 22 ? .95 : 1.08)) return why ? "lake " + x + "," + y : false; }
-  if (riverCrossings(pts).length !== riverCrossings([A, B]).length) return false;
+  const dry = c => !wet || ![a, b].some(id => { const W = wetNodes().get(id); return W && Math.hypot(c.x - W.x, c.y - W.y) < W.w + BANK + 8; });      // (wet: a line taken out of the river at a wet end; that end's own crossing is its bridge's)
+  if (wet ? riverCrossings(pts).filter(dry).length > riverCrossings([A, B]).length : riverCrossings(pts).length !== riverCrossings([A, B]).length) return false;
   for (const [x, y, r] of keepOff(a, b)) for (const p of pts) if (Math.hypot(p[0] - x, p[1] - y) < r) return false;
   return true;
 }
@@ -131,12 +188,21 @@ const keyOf = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 export function roadLine(a, b){
   const A = NODES[a], B = NODES[b]; if (!A || !B) return [A || B].filter(Boolean).map(p => p.slice());
   const key = keyOf(a, b); let e = LINES.get(key);
-  if (!e){ const lo = a < b ? a : b, hi = a < b ? b : a; let pts = null;
-    if (ROADLINE.on) for (const k of [1, .7, .45, .25, .1]){ for (const flip of [false, true]){ const p = unlake(spline(controls(lo, hi, k, flip))); if (sound(lo, hi, p)){ pts = p; break; } } if (pts) break; }
-    if (!pts) pts = [NODES[lo].slice(), NODES[hi].slice()];
-    e = {lo, pts, rev: pts.slice().reverse()}; LINES.set(key, e); }
+  if (!e){ const lo = a < b ? a : b, hi = a < b ? b : a, pts = rawOf(lo, hi), wet = unlake(wetEnds(lo, hi, pts));      // (and clear of the lakes' painted shores, iq-m5-067b: a road that grazed a lake's edge ran into its water)
+    e = {lo, pts: wet, rev: wet.slice().reverse(), raw: pts, rawRev: pts.slice().reverse()}; LINES.set(key, e); }
   return a === e.lo ? e.pts : e.rev;
 }
+const RAW = new Map();
+function rawOf(lo, hi){
+  const key = lo + '|' + hi; let pts = RAW.get(key); if (pts) return pts; pts = null;
+    if (ROADLINE.on) for (const k of [1, .7, .45, .25, .1]){ for (const flip of [false, true]){ const p = unlake(spline(controls(lo, hi, k, flip))); if (sound(lo, hi, p)){ pts = p; break; } } if (pts) break; }
+    if (!pts) pts = [NODES[lo].slice(), NODES[hi].slice()];
+  RAW.set(key, pts); return pts;
+}
+/* the stretch's line as it was before it was taken out of the rivers at wet waypoints (iq-m5-067b): what the simulation
+   measures by where it places new things beside a road (sim/changes.js) and where a road crosses a river (sim/roads.js),
+   so no result changes; everything drawn and walked uses roadLine */
+export function rawLine(a, b){ if (!NODES[a] || !NODES[b]) return roadLine(a, b); const lo = a < b ? a : b, hi = a < b ? b : a, p = rawOf(lo, hi); return a === lo ? p : p.slice().reverse(); }
 /* a chain of waypoints as one line (each stretch's points, joined) */
 export function routeLine(nodes){ const out = []; for (let i = 0; i + 1 < nodes.length; i++){ const p = roadLine(nodes[i], nodes[i + 1]); for (let k = i ? 1 : 0; k < p.length; k++) out.push(p[k]); } if (nodes.length === 1 && NODES[nodes[0]]) out.push(NODES[nodes[0]].slice()); return out; }
 /* every road's line as segments [x1, y1, x2, y2] (the realm map measures against these: painting, bridges, scenery) */
@@ -160,5 +226,5 @@ export function roadDist(x, y){ let best = Infinity; for (const [x1, y1, x2, y2]
    places and dungeons; the share of stretches that bend at all */
 export function roadFaults(){ const out = [], seen = new Set(); let curved = 0, n = 0;
   for (const rd of ROADS) for (let i = 0; i + 1 < rd.length; i++){ const a = rd[i], b = rd[i + 1], k = keyOf(a, b); if (seen.has(k)) continue; seen.add(k); n++;
-    const p = roadLine(a, b); if (p.length > 2) curved++; if (p.length > 2 && !sound(a < b ? a : b, a < b ? b : a, a < b ? p : p.slice().reverse())) out.push(`the road ${a} to ${b} breaks the land's rules`); }
+    const p = roadLine(a, b); if (p.length > 2) curved++; if (p.length > 2 && !sound(a < b ? a : b, a < b ? b : a, a < b ? p : p.slice().reverse(), false, true)) out.push(`the road ${a} to ${b} breaks the land's rules`); }
   return {faults: out, curved, n}; }

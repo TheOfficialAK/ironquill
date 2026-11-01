@@ -27,7 +27,8 @@ import { hallStage } from '../sim/hallgrid.js';
 import { theCamp } from '../sim/camps.js';
 import { couriersOut, courierAt } from '../sim/couriers.js';
 import { errandsOut, errandAt, ROLES as HROLES } from '../sim/household.js';
-import { roadSegs, routeLine, roadOut, lineAt } from '../sim/roadline.js';
+import { roadSegs, routeLine, lineAt } from '../sim/roadline.js';
+import { mapCrossings, mapLandings, deckZ, placeStreets, siteSpot, roadNear } from '../world/crossings.js';      // where the roads and streets cross water: bridges, ferries, causeways (iq-m5-067b)
 import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dungeons' pictures by their setting (iq-m5-067)      // the roads' own lines (iq-m5-067)
 import { routeNodes } from '../sim/realm.js';
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
@@ -124,7 +125,8 @@ function vellBiome(x, y, n){
 const RG = Object.entries(REGIONS);
 function makeBiome(n){
   return (x, y) => {
-    const cx = coastAt(y) + (n(y/70, 3.3, 3) - .5)*90; if (x > cx) return 'sea'; if (x > cx - 14 - n(y/30, 9, 2)*10) return 'sand';
+    const cx = coastAt(y) + (n(y/70, 3.3, 3) - .5)*90; if (x > cx && !(x < cx + 60 && roadNear(x, y, 7))) return 'sea';      // (the painted coast gives way to a road along the shore, iq-m5-067b: it ran the Gullhaven road into the sea)
+    if (x > cx - 14 - n(y/30, 9, 2)*10) return 'sand';
     let best = null, bs = -9; for (const [id, R] of RG){ const s = 1 - Math.hypot(x - R.at[0], y - R.at[1])/(R.reach*1.25) + (n(x/240 + id.length, y/240, 3) - .5)*.5; if (s > bs){ bs = s; best = id; } }
     const w = n(x/130 + 11, y/130, 3), w2 = n(x/80 + 21, y/80 + 7, 3);
     // Vellmarch keeps its own layout inside its bounds; round its edges the land turns to the Heartland's
@@ -157,12 +159,11 @@ const RD = REALM_SCALE.road.half;      // a road's half width (the realism engin
 function layoutPlaces(seed, biome, keep = []){
   const out = {structs: [], pave: [], zones: [], windows: [], smoke: [], mills: [], ships: [], hits: [], lights: []};
   const add = (x, y, s, depth) => out.structs.push({x, y, s, d: depth == null ? x + y : depth});
-  const neighbours = node => { const ns = []; for (const rd of ROADS){ const i = rd.indexOf(node); if (i < 0) continue; if (i > 0) ns.push(roadOut(node, rd[i - 1], 46)); if (i < rd.length - 1) ns.push(roadOut(node, rd[i + 1], 46)); } return ns; };      // (the way each road really leaves the place, along its own line)
   for (const pl of PLACES){ if (pl.dyn) continue;      // camps, fairs and new villages come and go: drawn live (RealmMap.draw)
     const node = NODES[pl.node], r = rng(seed + pl.id.length*977 + node[0]), MET = TOWNS[pl.id] && TOWNS[pl.id].size ? TOWNS[pl.id] : null, R = MET && BIGR[pl.kind] || SIZE[pl.kind] || 40, reg = STYLE[pl.region] || STYLE.heartland;
     // a town with a river through it is laid on its river as the town has it (round 6): its main bridge where the place's
     // map point is, so Greywater stands on the north bank of the Grey and Cinderhold's square west of the young Sallow
-    const onMap = townOnMap(pl, TOWNS[pl.id], node), [cx, cy] = onMap || node, edgeRiver = !!(onMap && TOWNS[pl.id].riverEdge);
+    const PSt = placeStreets(pl), onMap = PSt.onMap, cx = PSt.cx, cy = PSt.cy, edgeRiver = !!(onMap && TOWNS[pl.id].riverEdge);      // (its streets as src/world/crossings.js lays them, so their bridges are where the streets are)
     // the town in brief (src/world/towns.js, from the town's own layout): its buildings, landmarks, roofs and walls,
     // so the map shows the town you walk into (iq-m5-034)
     const TS = TOWNS[pl.id] || null, PS = styleOf(pl), wallOf = PS.timber && PS.wall === 'plaster' ? 'timber' : REALM_WALL[PS.wall] || reg.wall;
@@ -183,13 +184,9 @@ function layoutPlaces(seed, biome, keep = []){
       const ix = IX(x, y), iy = IY(x, y); for (const [wx, wy] of s.win) out.windows.push([ix + wx - s.ax, iy + wy - s.ay]); if (s.smoke) out.smoke.push([ix + s.smoke[0] - s.ax, iy + s.smoke[1] - s.ay]); return s; };
     const rs = () => ({wall: style.wall, roof: style.roofs[Math.floor(r()*style.roofs.length)], timber: style.wall === 'timber' && r() < .6, chimney: r() < (pl.kind === 'mining' ? .8 : .4), snow, stilts: pl.kind === 'stilt' ? 4 : 0});
     // streets: out from the centre along every road that leaves the place, a ring in the larger places, a square in the middle
-    const dirs = neighbours(pl.node).map(([nx, ny]) => { const L = Math.hypot(nx - cx, ny - cy) || 1; return [(nx - cx)/L, (ny - cy)/L]; });
-    const sw = pl.kind === 'village' ? 2.5 : 3.5, paveK = pl.kind === 'stilt' ? 'boards' : pl.kind === 'village' ? 'road' : 'cobble';
-    for (const [dx, dy] of dirs){ const s = [cx, cy, cx + dx*R*.95, cy + dy*R*.95, sw]; streets.push(s); out.pave.push({k: paveK, seg: s, big: !!MET || !!onMap}); }      // (big: a great city's streets, and a river town's, cross its river on stone bridges, as in the town)
-    // and the main street down to the bridge at the place's map point, where the roads come in
-    if (onMap){ const s = [cx, cy, node[0] + (node[0] - cx)*.3, node[1] + (node[1] - cy)*.3, sw]; streets.push(s); out.pave.push({k: paveK, seg: s, big: true}); }
-    if (R >= 80){ const n = 10; for (let i = 0; i < n; i++){ const a1 = i/n*Math.PI*2, a2 = (i + 1)/n*Math.PI*2, rr = R*.55; const s = [cx + Math.cos(a1)*rr, cy + Math.sin(a1)*rr, cx + Math.cos(a2)*rr, cy + Math.sin(a2)*rr, sw - .5]; streets.push(s); out.pave.push({k: paveK, seg: s}); }
-      for (let i = 0; i < 6; i++){ const a = (i + .5)/6*Math.PI*2; const s = [cx + Math.cos(a)*R*.2, cy + Math.sin(a)*R*.2, cx + Math.cos(a)*R*.85, cy + Math.sin(a)*R*.85, sw - 1]; streets.push(s); out.pave.push({k: paveK, seg: s}); } }
+    const dirs = PSt.dirs, sw = PSt.sw, paveK = PSt.paveK;
+    // out from the square along every road, the main street down to the river town's bridge, rings and spokes in the great places
+    for (const st of PSt.streets){ const s = st.seg.slice(); streets.push(s); out.pave.push({k: paveK, seg: s, big: st.big}); }
     const sq = pl.kind === 'capital' ? 22 : pl.kind === 'village' ? 8 : 15; out.pave.push({k: pl.kind === 'stilt' ? 'boards' : pl.kind === 'village' ? 'green' : 'cobble', circ: [cx, cy, sq]}); foot.push([cx - sq, cy - sq, sq*2, sq*2]);
     if (pl.kind === 'stilt') out.pave.unshift({k: 'pool', circ: [cx + 6, cy + 6, R*.8]});
     // landmarks, turned about the centre until they stand clear of the river and of each other
@@ -253,14 +250,19 @@ function layoutPlaces(seed, biome, keep = []){
       if (has('mine') !== false) for (let k = 0; k < (MET ? 5 : 4); k++){ const a = (MET ? -1.4 : -1.2) + k*.55, mx = cx + Math.cos(a)*R*1.15, my = cy + Math.sin(a)*R*1.15; add(mx, my, A.headframe(k)); out.zones.push({x: mx, y: my, r: 14}); add(mx + 16, my + 10, A.slag(k)); out.smoke.push([IX(mx + 16, my + 10), IY(mx + 16, my + 10) - 8]); } }
     if ((pl.kind === 'town' || pl.kind === 'stilt' || pl.kind === 'port') && has('temple') !== false){ const chx = cx + sq + 6, chy = cy - sq - 18; if (free(chx, chy, 20, 12, 2)){ foot.push([chx, chy, 20, 12]); add(chx, chy, A.church(pl.id.length, pl.kind === 'port' ? 'white' : 'stone'), chx + chy + 32); } }
     if (pl.kind === 'port' && has('docks') !== false){ // docks: piers out into the sea, ships alongside, a lighthouse on the point
-      const shore = coastAt(cy) + 8; for (let k = 0; k < 4; k++){ const py = cy - 40 + k*26, px0 = coastAt(py) - 18; const s = [px0, py, px0 + 70, py, 3.5]; out.pave.push({k: 'boards', seg: s, over: true});
-        out.ships.push({x: px0 + 46 + k*5, y: py + 9, s: A.vessel(k % 2 === 0 ? 'carrack' : 'cog', k, k % 2 ? 0 : 8), ph: k*1.7}); }      // moored along the pier, at the realism engine's size
+      /* (iq-m5-067b) each pier starts on the beach as the map paints it (the coast's own ragged line, not its mean) and runs
+         out into the sea on its posts; its ship lies alongside in deep enough water, clear of the beach and the houses */
+      const shoreAt = y => { for (let x = coastAt(y) - 140; x < coastAt(y) + 140; x += 1) if (biome(x, y) === 'sea') return x; return coastAt(y); };
+      const pier = (py, len, kind, v, ph) => { const sx = shoreAt(py) - 4; add(sx, py, A.jetty(len, 1, 0), sx + py + len); foot.push([sx - 2, py - 4, len + 2, 8]);
+        if (kind){ const L2 = REALM_SCALE[kind].len/2, B2 = REALM_SCALE[kind].beam/2, x = Math.max(sx + 6 + L2, sx + len*.7); out.ships.push({x, y: py + 3 + B2 + 3, s: A.vessel(kind, v, 8), ph}); } };
+      const shore = coastAt(cy) + 8; for (let k = 0; k < 4; k++) pier(cy - 40 + k*26, 40, k % 2 === 0 ? 'carrack' : 'cog', k, k*1.7);      // moored along the pier, at the realism engine's size
       if (MET && MET.lighthouse){ // a great port (METRO): its mole out to the lighthouse, more piers, the shipyard at the north end, a row of warehouses
-        const lx = shore + 16, ly = cy + 78, lh = A.lighthouse(); out.pave.push({k: 'boards', seg: [shore - 14, ly + 2, lx + 2, ly + 2, 3], over: true}); add(lx, ly, lh, lx + ly + 10); out.lights.push([IX(lx, ly) + lh.lamp[0], IY(lx, ly) + lh.lamp[1]]);
-        for (let k = 0; k < 2; k++){ const py = cy + 64 - k*130, px0 = coastAt(py) - 18; out.pave.push({k: 'boards', seg: [px0, py, px0 + 64, py, 3.5], over: true}); out.ships.push({x: px0 + 44, y: py + 9, s: A.vessel('cog', k + 4, 8), ph: k*2.3}); }
+        const ly = cy + 78, s0 = shoreAt(ly + 2) - 4, lx = s0 + 26, lh = A.lighthouse(), mole = A.span(30, 1, 0, 'causeway', 'stone', [4, 30], []);
+        add(s0, ly + 2, mole, s0 + ly + 30); add(lx, ly, lh, lx + ly + 10); out.lights.push([IX(lx, ly) + lh.lamp[0], IY(lx, ly) + lh.lamp[1]]);
+        for (let k = 0; k < 2; k++) pier(cy + 64 - k*130, 36, 'cog', k + 4, k*2.3);
         if (MET.shipyard){ const yx = coastAt(cy - 92) - 26, yy = cy - 96; add(yx, yy, A.shipyard(pl.id.length), yx + yy + 20); foot.push([yx, yy, 28, 10]); }
         for (let k = 0; k < 8; k++){ const wx0 = shore - 74 - (k % 2)*26, wy0 = cy - 70 + Math.floor(k/2)*28; if (free(wx0, wy0, 22, 10, 2)) building(wx0, wy0, 22, 10, 9, 6, {wall: 'wood', roof: 'slate'}, k + 70); } }
-      else { const lx = shore + 10, ly = cy + 70; add(lx, ly, A.tower(7, 34, 'white', 2), lx + ly + 10); out.lights.push([IX(lx, ly) + 3, IY(lx, ly) - 34]);
+      else { const ly = cy + 70, lx = shoreAt(ly) - 6; add(lx, ly, A.tower(7, 34, 'white', 2), lx + ly + 10); out.lights.push([IX(lx, ly) + 3, IY(lx, ly) - 34]);      // (the light on the beach's very edge)
       for (let k = 0; k < 4; k++){ const wx0 = shore - 70, wy0 = cy - 50 + k*24; if (free(wx0, wy0, 22, 10, 2)) building(wx0, wy0, 22, 10, 9, 6, {wall: 'wood', roof: 'slate'}, k + 70); } } }
     // a great mining town (METRO): its foundries smoking under the mine heads, the mining guilds' hall, its terraces
     if (pl.kind === 'mining' && MET){
@@ -297,15 +299,23 @@ function layoutPlaces(seed, biome, keep = []){
       if (free(hx, hy, w, d, pl.kind === 'village' ? 4 : 1.5)){ const q = quarter(hx, hy); building(hx, hy, w, d, q ? q.hw : HW[0] + Math.floor(r()*3), HR[0] + Math.floor(r()*3), q ? Object.assign(rs(), q.st) : rs(), made++); } }
     // walls with towers round the capital and the hold; the mining town walls only its uphill side
     const wallR = has('walls') === false ? 0 : pl.kind === 'capital' ? R*1.0 : pl.kind === 'hold' ? R*.95 : pl.kind === 'mining' ? R*.98 : pl.kind === 'port' && has('walls') ? R*.98 : 0;
+    /* a stretch of the town wall on dry ground only (iq-m5-067b: Saltmere's ring ran out across the harbour): split where
+       it meets the sea or a river, a tower where each dry piece ends at the water */
+    const wetPt = (x, y) => { const b = biome(x, y); return b === 'sea' || b === 'water'; };
+    function wallDry(x1, y1, x2, y2, st, v){ const L = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.ceil(L)); let s0 = null;
+      const piece = (a, b) => { if (b - a < 3) return; const ax = x1 + (x2 - x1)*a/L, ay = y1 + (y2 - y1)*a/L, bx = x1 + (x2 - x1)*b/L, by = y1 + (y2 - y1)*b/L; add(ax, ay, A.wallRun(bx - ax, by - ay, 9, st), Math.max(ax + ay, bx + by) - 2);
+        for (const [e, tx, ty] of [[a, ax, ay], [b, bx, by]]) if (e > .5 && e < L - .5) add(tx - 3, ty - 3, A.tower(6, 14, st, v + 7), tx + ty + 6); };      // (a tower where the wall stops at the water)
+      for (let k = 0; k <= n; k++){ const d = L*k/n, wet = wetPt(x1 + (x2 - x1)*k/n, y1 + (y2 - y1)*k/n); if (!wet && s0 == null) s0 = d; if ((wet || k === n) && s0 != null){ piece(s0, wet ? Math.max(s0, d - 2) : d); s0 = null; } } }
     if (wallR){ const n = pl.kind === 'capital' ? 14 : 9, vs = []; for (let i = 0; i < n; i++){ const a = i/n*Math.PI*2; vs.push([cx + Math.cos(a)*wallR, cy + Math.sin(a)*wallR*.95]); }
       for (let i = 0; i < n; i++){ const [x1, y1] = vs[i], [x2, y2] = vs[(i + 1) % n]; if (pl.kind === 'mining' && (y1 > cy + 10 || y2 > cy + 10)) continue;
         const L = Math.hypot(x2 - x1, y2 - y1), mid = [(x1 + x2)/2, (y1 + y2)/2], gate = dirs.some(([dx, dy]) => segDist(cx + dx*wallR, cy + dy*wallR*.95, x1, y1, x2, y2) < 6);
-        if (!gate){ add(x1, y1, A.wallRun(x2 - x1, y2 - y1, 9, pl.kind === 'mining' ? 'dark' : 'stone'), Math.max(x1 + y1, x2 + y2) - 2); }
+        const ws = pl.kind === 'mining' ? 'dark' : 'stone';
+        if (!gate){ wallDry(x1, y1, x2, y2, ws, i); }
         else { // a gap for the road, flanked by gate towers
           const f = .42, ax = x1 + (x2 - x1)*f, ay = y1 + (y2 - y1)*f, bx = x1 + (x2 - x1)*(1 - f), by = y1 + (y2 - y1)*(1 - f);
-          add(x1, y1, A.wallRun(ax - x1, ay - y1, 9, 'stone'), Math.max(x1 + y1, ax + ay) - 2); add(bx, by, A.wallRun(x2 - bx, y2 - by, 9, 'stone'), Math.max(bx + by, x2 + y2) - 2);
-          for (const [tx, ty] of [[ax, ay], [bx, by]]) MET && pl.kind === 'capital' ? add(tx - 5, ty - 5, A.tower(10, 26, 'stone', 4), tx + ty + 10) : add(tx - 4, ty - 4, A.tower(8, 20, 'stone', 4), tx + ty + 8); }
-        add(x1 - 4, y1 - 4, A.tower(8, 16, pl.kind === 'mining' ? 'dark' : 'stone', i), x1 + y1 + 8); } }
+          wallDry(x1, y1, ax, ay, 'stone', i); wallDry(bx, by, x2, y2, 'stone', i);
+          for (const [tx, ty] of [[ax, ay], [bx, by]]) if (!wetPt(tx, ty)) MET && pl.kind === 'capital' ? add(tx - 5, ty - 5, A.tower(10, 26, 'stone', 4), tx + ty + 10) : add(tx - 4, ty - 4, A.tower(8, 20, 'stone', 4), tx + ty + 8); }
+        if (!wetPt(x1, y1)) add(x1 - 4, y1 - 4, A.tower(8, 16, ws, i), x1 + y1 + 8); } }
     // a great city's suburbs out along its roads beyond the gates, and the capital's barbicans before its gatehouses
     if (MET && MET.suburbs) for (const [dx, dy] of dirs){ const nx = -dy, ny = dx;
       if (MET.gatehouses) for (const sd of [-1, 1]){ const tx = cx + dx*R*1.08 + nx*sd*9, ty = cy + dy*R*1.08*.95 + ny*sd*9; add(tx - 4, ty - 4, A.tower(8, 18, 'stone', 6), tx + ty + 8); }
@@ -316,6 +326,8 @@ function layoutPlaces(seed, biome, keep = []){
   // the guild's seat: kept live (it grows with the guild, iq-m5-036); keep the scenery off its grounds, which sit a little
   // west of the hall's map point (A.SEAT_SHIFT on screen is map (-6, 4))
   out.zones.push({x: HALL.x - 6, y: HALL.y + 4, r: 36});
+  // nothing of a town stands on a bridge's deck or its abutments (iq-m5-067b: a stall stood on Cinderhold's bridge)
+  { const X = mapCrossings(); out.structs = out.structs.filter(q => !X.some(c => { const d = segDist(q.x, q.y, c.a[0], c.a[1], c.b[0], c.b[1]); return d < 6 || (d < 12 && q.s && q.s.c && q.s.c.height > 14 && q.x + q.y > Math.min(c.a[0] + c.a[1], c.b[0] + c.b[1])); })); }      // (nor anything tall just in front of it)
   out.structs.sort((a, b) => a.d - b.d);
   return out;
 }
@@ -347,32 +359,16 @@ class World {
     this.rivers = []; for (const rv of RIVERS) for (let i = 0; i + 1 < rv.pts.length; i++){ const [x1, y1] = rv.pts[i], [x2, y2] = rv.pts[i + 1]; this.rivers.push([x1, y1, x2, y2, riverW(rv, i)]); }
     const onRiver = (x, y, m) => { for (const [x1, y1, x2, y2, w] of this.rivers){ if (x < Math.min(x1, x2) - w - m || x > Math.max(x1, x2) + w + m || y < Math.min(y1, y2) - w - m || y > Math.max(y1, y2) + w + m) continue; if (segDist(x, y, x1, y1, x2, y2) < w + m) return true; } return false; };
     this.onRiver = onRiver;
-    // the landings: a jetty on the bank nearest each landing node, run out into the stream (its way snapped to the map's four directions)
-    this.landings = []; this.boatPaths = [];
-    for (const rv of RIVERS){ const marks = [];
-      for (const id of rv.landings || []){ const nd = NODES[id]; if (!nd) continue; let best = null;
-        for (let i = 0; i + 1 < rv.pts.length; i++){ const [x1, y1] = rv.pts[i], [x2, y2] = rv.pts[i + 1], dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((nd[0] - x1)*dx + (nd[1] - y1)*dy)/l2)), px = x1 + dx*t, py = y1 + dy*t, d = Math.hypot(nd[0] - px, nd[1] - py);
-          if (!best || d < best.d) best = {d, i, t, px, py, dx, dy, w: riverW(rv, i)}; }
-        if (!best) continue; marks.push({id, i: best.i, t: best.t, x: best.px, y: best.py});
-        // which bank: the node's side, or the left bank when the node sits in the stream
-        const L = Math.hypot(best.dx, best.dy) || 1; let nx = -best.dy/L, ny = best.dx/L; if (best.d > 2 && (nd[0] - best.px)*nx + (nd[1] - best.py)*ny < 0){ nx = -nx; ny = -ny; }
-        const ux = Math.abs(nx) > Math.abs(ny) ? -Math.sign(nx) : 0, uy = ux ? 0 : -Math.sign(ny), len = Math.round(best.w*.7 + 4), bx = best.px - ux*(best.w + 2), by = best.py - uy*(best.w + 2);      // out into the stream, never across it (30 Oct)
-        this.landings.push({x: bx, y: by, ux, uy, len, id}); }
-      // the stretches a riverboat plies: between each pair of landings in turn, along the river's own line
-      marks.sort((a, b) => a.i + a.t - b.i - b.t);
-      for (let k = 0; k + 1 < marks.length; k++){ const a = marks[k], b = marks[k + 1], pts = [[a.x, a.y]]; for (let i = a.i + 1; i <= b.i; i++) pts.push(rv.pts[i].slice()); pts.push([b.x, b.y]);
-        this.boatPaths.push({pts, w: riverW(rv, a.i), from: a.id, to: b.id}); } }
+    this.crossings = mapCrossings();      // (src/world/crossings.js: laid before the landings, which keep clear of the bridges)
+    // the landings and the riverboats' runs (src/world/crossings.js mapLandings): a jetty run square out from the bank
+    // nearest each landing waypoint, clear of the bridges; the boats ply between them along the river's own line
+    { const LD = mapLandings(); this.landings = LD.landings; this.boatPaths = LD.boatPaths; }
     const keep = this.landings.map(L => [L.x + L.ux*L.len/2, L.y + L.uy*L.len/2, L.len/2 + 5]);
     this.places = layoutPlaces(seed, (x, y) => lakeAt(x, y) < 1 || onRiver(x, y, 3) ? 'water' : base(x, y), keep);
-    // bridges where roads and streets cross rivers; out on the broad lower water a ferry takes the road across instead
-    this.bridges = []; this.ferries = [];
-    const crossings = this.roads.map(r => [...r, false]).concat(this.places.pave.filter(q => q.seg && !q.over).map(q => [q.seg[0], q.seg[1], q.seg[2], q.seg[3], true, q.big]));
-    for (const [a, b, c, d, street, big] of crossings) for (const [e, f, g2, h, w] of this.rivers){ const den = (c - a)*(h - f) - (d - b)*(g2 - e); if (!den) continue;
-      const t = ((e - a)*(h - f) - (f - b)*(g2 - e))/den, u = ((e - a)*(d - b) - (f - b)*(c - a))/den; if (t < 0 || t > 1 || u < 0 || u > 1) continue;
-      const x = a + (c - a)*t, y = b + (d - b)*t, horiz = Math.abs(c - a) > Math.abs(d - b);
-      if (this.bridges.some(q => Math.hypot(q.x - x, q.y - y) < 14) || this.ferries.some(q => Math.hypot(q.x - x, q.y - y) < 30)) continue;
-      if (!street && w >= REALM_SCALE.ferryAt){ const L = Math.hypot(c - a, d - b) || 1; this.ferries.push({x, y, ux: (c - a)/L, uy: (d - b)/L, w, ph: (x*7 + y) % 6}); }
-      else this.bridges.push({x, y, horiz, len: Math.round(w*2 + 8), stone: !!big}); }
+    // where roads and streets cross water (src/world/crossings.js, iq-m5-067b): bridges bank to bank along the road's own
+    // way, causeways over a lake's shallows, and out on the broad lower water a ferry between two slipways
+    this.bridges = this.crossings.filter(q => q.k !== 'ferry'); this.ferries = this.crossings.filter(q => q.k === 'ferry');
+    for (const fe of this.ferries) fe.ph = fe.ph != null ? fe.ph : (fe.x*7 + fe.y) % 6;
     // the hedged fields of the farmland
     this.FS = 40;
     this.chunks = new Map(); this.order = []; this.vents = []; this.ventSeen = new Set();
@@ -478,9 +474,13 @@ class World {
     gg.putImageData(im, 0, 0);
     // the scenery: one item at most in each 7-pixel cell, by the ground, kept off water, roads, places and sites
     const sc = document.createElement('canvas'); sc.width = W + PADX*2; sc.height = H + PADT + PADB; const sg = sc.getContext('2d'), items = [];
+    const xing = this.crossings.filter(q => q.x > X0 - 40 && q.x < X0 + CH + 40 && q.y > Y0 - 40 && q.y < Y0 + CH + 40);
     const ox = minIX - PADX, oy = minIY - PADT, place = (x, y, s, d) => items.push({x, y, s, d: d == null ? x + y : d});
     const blockedAt = (x, y, m) => { for (const z of zones) if (Math.hypot(x - z.x, y - z.y) < z.r + m) return true; for (const s of SITES) if (!s.gone && Math.hypot(x - s.x, y - s.y) < 26 + m) return true; for (const p of PLACES) if (p.dyn && Number.isFinite(p.x) && Math.hypot(x - p.x, y - p.y) < 34 + m) return true;
-      for (const [x1, y1, x2, y2] of roads) if (segDist(x, y, x1, y1, x2, y2) < 5 + m) return true; for (const [x1, y1, x2, y2, w] of rivers) if (segDist(x, y, x1, y1, x2, y2) < w + 4 + m) return true; return this.lakeAt(x, y) < 1.15; };
+      for (const [x1, y1, x2, y2] of roads) if (segDist(x, y, x1, y1, x2, y2) < 5 + m) return true; for (const [x1, y1, x2, y2, w] of rivers) if (segDist(x, y, x1, y1, x2, y2) < w + 4 + m) return true;
+      for (const q of xing){ if (segDist(x, y, q.a[0], q.a[1], q.b[0], q.b[1]) < 12 + m) return true;
+        for (let f = 0; f <= 1; f += .25){ const px = q.a[0] + (q.b[0] - q.a[0])*f, py = q.a[1] + (q.b[1] - q.a[1])*f, sx = (x - y) - (px - py), sy = (x + y)/2 - (px + py)/2; if (sy > -2 && sy < 22 && Math.abs(sx) < 10) return true; } }      // (nothing grows on a bridge's abutments, leans over its deck or stands in front of it, hiding it)
+      return this.lakeAt(x, y) < 1.15; };
     const Gc = 7, regionAt = this.regionAt;
     // which trees grow where (28 Oct, "more variety including tree types"). Woods grow in groves: the land is split into
     // irregular patches (a warped grid of seeded centres), each of one kind of tree and one age, and where two groves
@@ -577,7 +577,8 @@ class World {
       place(x, y, A.mountain(sz, Math.floor(hsh(i, j, 23)*5), sz === 2 || y < 1500 ? .38 : sz === 1 ? .22 : 1)); }
     // the places' buildings and the bridges anchored in this chunk
     for (const s of PL.structs) if (s.x >= X0 && s.x < X0 + CH && s.y >= Y0 && s.y < Y0 + CH) items.push(s);
-    for (const b of this.bridges) if (b.x >= X0 && b.x < X0 + CH && b.y >= Y0 && b.y < Y0 + CH) items.push({x: b.x, y: b.y, s: b.stone ? A.stoneBridge(b.len, !b.horiz) : A.bridge(b.len, !b.horiz), d: b.x + b.y - 4, noShadow: true});
+    for (const b of this.bridges) if (b.x >= X0 && b.x < X0 + CH && b.y >= Y0 && b.y < Y0 + CH) items.push({x: b.a[0], y: b.a[1], s: A.span(b.len, b.ux, b.uy, b.k, b.mat, b.wet, b.piers), d: b.x + b.y - 2, noShadow: true});      // (in the chunk of its middle, drawn from its first end: its shadow is in the sprite)
+    for (const f of this.ferries) if (f.x >= X0 && f.x < X0 + CH && f.y >= Y0 && f.y < Y0 + CH) for (const [e, sg] of [[f.a, 1], [f.b, -1]]) items.push({x: e[0], y: e[1], s: A.slipway(f.ux*sg, f.uy*sg), d: e[0] + e[1], noShadow: true});      // a ferry's slipway on each bank
     for (const L of this.landings) if (L.x >= X0 && L.x < X0 + CH && L.y >= Y0 && L.y < Y0 + CH){ items.push({x: L.x, y: L.y, s: A.jetty(L.len, L.ux, L.uy), d: L.x + L.y + (L.ux + L.uy)*L.len/2, noShadow: true});
       const bt = Math.max(4.6, L.len*.6), bx = L.x + L.ux*bt - L.uy*5, by = L.y + L.uy*bt + L.ux*5; /* the rowing boat alongside, afloat (police: rowInRiver) */ items.push({x: bx, y: by, s: A.vessel('rowboat', L.len, A.headOf(L.ux, L.uy)), d: bx + by, noShadow: true}); }
     items.sort((p, q) => p.d - q.d);
@@ -684,14 +685,18 @@ export class RealmMap {
   treasuryLayer(c, g, S, vw, vh, t, lit, lamps, night, Wd){
     const off = (x, y, m) => x < -m || x > vw + m || y < -m || y > vh + m, pole = (x, y, h) => { c.fillStyle = P.out; c.fillRect(x, y - h, 1, h); gflag(c, g, x + 1, y - h, 5, 4); };
     this.bridged = [];
-    for (const w of roadWorks(g)){ const a = NODES[w.s.a], b = NODES[w.s.b]; if (!a || !b) continue; const [ax, ay] = S(a[0], a[1]), [bx, by] = S(b[0], b[1]);
+    // the guild's finished bridges stand on the map's own crossings (src/world/crossings.js): the nearest on the river there
+    const WK = roadWorks(g), crossOf = w => { const X = Wd.crossings.filter(q => q.water === 'river').map(q => [q, Math.hypot(q.x - w.s.river.x, q.y - w.s.river.y)]).sort((p, q2) => p[1] - q2[1])[0]; return X && X[1] < 40 ? X[0] : null; };
+    for (const q of Wd.crossings) q.over = false; for (const w of WK) if (w.k === 'bridge' && w.done && w.s.river){ const cr = crossOf(w); if (cr) cr.over = true; }
+    for (const w of WK){ const a = NODES[w.s.a], b = NODES[w.s.b]; if (!a || !b) continue; const [ax, ay] = S(a[0], a[1]), [bx, by] = S(b[0], b[1]);
       if (off(Math.min(ax, bx), Math.min(ay, by), 80 + Math.abs(bx - ax)) && off(Math.max(ax, bx), Math.max(ay, by), 80 + Math.abs(bx - ax))) continue;
       // (the stretch along its own line, sim/roadline.js: its middle and its way there)
       const line = routeLine([w.s.a, w.s.b]), [mx, my, tdx, tdy] = lineAt(line, .5), L = Math.hypot(tdx, tdy) || 1, nx = -tdy/L, ny = tdx/L;
       if (w.k === 'pave' && w.done){ let i = 0; for (let j = 1; j < line.length; j++){ const [p0x, p0y] = S(line[j - 1][0], line[j - 1][1]), [p1x, p1y] = S(line[j][0], line[j][1]), n = Math.max(1, Math.ceil(Math.hypot(p1x - p0x, p1y - p0y)));
           for (let k = 0; k < n; k++, i++){ if (i < 2 || (j === line.length - 1 && k > n - 3)) continue; const x = Math.round(p0x + (p1x - p0x)*k/n), y = Math.round(p0y + (p1y - p0y)*k/n); if (off(x, y, 4)) continue;
             c.fillStyle = '#6e665a'; c.fillRect(x - 2, y - 1, 5, 3); c.fillStyle = (i & 1) ? '#b8ae98' : '#a8a08c'; c.fillRect(x - 1, y - 1, 3, 2); } } }
-      if (w.k === 'bridge' && w.done && w.s.river){ const [x, y] = S(w.s.river.x, w.s.river.y); this.bridged.push([w.s.river.x, w.s.river.y]); if (!off(x, y, 40)){ const horiz = w.s.river.dx != null ? Math.abs(w.s.river.dx) > Math.abs(w.s.river.dy) : Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]), sp = A.stoneBridge(Math.round(w.s.river.w*2 + 8), !horiz); c.drawImage(sp.c, x - sp.ax, y - sp.ay); } }
+      if (w.k === 'bridge' && w.done && w.s.river){ // the guild's stone bridge on the map's own crossing there (src/world/crossings.js): bank to bank along the road, the ferry stopped, units on its deck
+        const cr = crossOf(w); this.bridged.push([w.s.river.x, w.s.river.y]); if (cr){ const [x, y] = S(cr.a[0], cr.a[1]); if (!off(x, y, 60)){ const sp = A.span(cr.len, cr.ux, cr.uy, 'bridge', 'stone', cr.wet, cr.piers); c.drawImage(sp.c, x - sp.ax, y - sp.ay); } } }
       if (w.k === 'inn' && w.done){ const [x, y] = S(mx + nx*14, my + ny*14); if (off(x, y, 40)) continue; const sp = A.house(10, 8, HW[0], HR[0] + 1, {wall: 'timber', roof: 'brown', chimney: true}, 77);
         castOn(c, sp, x, y); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay); pole(x + 9, y + 2, 14); if (!w.shut){ c.fillStyle = '#ffd36a'; c.fillRect(x - 7, y - 6, 2, 2); glow(c, x - 6, y - 5, 7, '255,200,110', lit ? .5 : .15); if (lit) lamps.push([x - 6, y - 5, 0]); } }
       if (w.building){ const [x, y] = S(mx + nx*6, my + ny*6); if (off(x, y, 30)) continue; putSprite(c, A.wagon(3, A.wagonDir(tdx, tdy), 0, false), x + 6, y, false, 18);
@@ -801,7 +806,7 @@ export class RealmMap {
     if (party && this.follow){ this.cam[0] += (party.x - this.cam[0])*.05; this.cam[1] += (party.y - this.cam[1])*.05; }
     this.clamp();
     const cIX = IX(this.cam[0], this.cam[1]), cIY = IY(this.cam[0], this.cam[1]), ox = Math.round(cIX - vw/2), oy = Math.round(cIY - vh/2);
-    const S = (x, y) => [Math.round(IX(x, y) - ox), Math.round(IY(x, y) - oy)];
+    const XS = Wd.crossings, S = (x, y) => [Math.round(IX(x, y) - ox), Math.round(IY(x, y) - oy - deckZ(XS, x, y))];      // (on a bridge's deck a traveller walks on it, src/world/crossings.js deckZ)
     this.viewBox = [ox - 20, oy - 20, ox + vw + 20, oy + vh + 40];
     c.fillStyle = '#3d5a2a'; c.fillRect(0, 0, vw, vh);
     // the chunks in view, back to front; at most a few new ones are painted each frame (the rest the next frames)
@@ -835,7 +840,7 @@ export class RealmMap {
         for (const [qx, qy] of spots) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++){ const k = Math.floor((qx + di*50)/CH) + ',' + Math.floor((qy + dj*50)/CH); if (Wd.chunks.delete(k)) Wd.order = Wd.order.filter(z => z !== k); }
         Wd.dynSpots = spots.slice(0, 40); Wd.dynV = v; } }
     const QP = {}, siteLamps = [];      // where the quest marks go (sim/arcs.js); the sites' torches, for the night
-    for (const s of SITES){ if (s.gone) continue; const st = R.sites[s.id], [x, y] = S(s.x, s.y); if (x < -70 || x > vw + 70 || y < -50 || y > vh + 100) continue;
+    for (const s of SITES){ if (s.gone) continue; const st = R.sites[s.id], [x, y] = S(...siteSpot(s)); if (x < -70 || x > vw + 70 || y < -50 || y > vh + 100) continue;
       if (!st){ if (!this.fog) this.fog = makeFog(); c.globalAlpha = .9; c.drawImage(this.fog, x - 80, y - 60, 160, 80); c.globalAlpha = 1; continue; }
       // the site as a small scene of its own (30 Oct): its kind, its grade's dread, calm once cleared (and not grown back),
       // dim while only rumoured; its pieces cast their own shadows, so only the soft light is added here
@@ -963,11 +968,12 @@ export class RealmMap {
       const sp = A.vessel('riverboat', b.v, A.headOf(ddx, ddy)), bob = Math.round(Math.sin(t*2 + b.v)*.6);
       if (b.wait <= 0){ c.fillStyle = 'rgba(220,235,245,.5)'; const [wx2, wy2] = S(px2 - ddx/L*10, py2 - ddy/L*10); c.fillRect(wx2 - 2, wy2, 4, 1); c.fillRect(wx2 - 4, wy2 + 1, 2, 1); c.fillRect(wx2 + 2, wy2 + 1, 2, 1); }
       c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); }
-    for (const fe of this.world.ferries){ if ((this.bridged || []).some(([bx0, by0]) => Math.hypot(bx0 - fe.x, by0 - fe.y) < 30)) continue;      // (the guild's stone bridge carries the road here now, sim/roads.js)
-      const k = fe.w + 4, [ax0, ay0] = S(fe.x - fe.ux*k, fe.y - fe.uy*k), [bx0, by0] = S(fe.x + fe.ux*k, fe.y + fe.uy*k); if (Math.max(ax0, bx0) < -20 || Math.min(ax0, bx0) > vw + 20 || Math.max(ay0, by0) < -20 || Math.min(ay0, by0) > vh + 20) continue;
-      c.fillStyle = '#4a3a2a'; const n = Math.max(1, Math.round(Math.hypot(bx0 - ax0, by0 - ay0))); for (let i = 0; i <= n; i += 2) c.fillRect(Math.round(ax0 + (bx0 - ax0)*i/n), Math.round(ay0 + (by0 - ay0)*i/n) - 3, 1, 1);
-      c.fillStyle = P.out; c.fillRect(ax0, ay0 - 5, 2, 6); c.fillRect(bx0, by0 - 5, 2, 6); c.fillStyle = '#7a5a3a'; c.fillRect(ax0, ay0 - 5, 1, 5); c.fillRect(bx0, by0 - 5, 1, 5);
-      const q = (Math.sin(t*.25 + fe.ph) + 1)/2, ff = .15 + q*.7, rf = A.vessel('raft', 1, A.headOf(fe.ux, fe.uy)), [rx, ry] = S(fe.x + fe.ux*k*(ff*2 - 1)*.8, fe.y + fe.uy*k*(ff*2 - 1)*.8); c.drawImage(rf.c, rx - rf.ax, ry - rf.ay);
+    for (const fe of this.world.ferries){ if (fe.over) continue;      // (the guild's stone bridge carries the road here now, sim/roads.js)
+      // its rope from a post at the head of each slipway, the raft hauled to and fro along it between the slipways' feet
+      const [ax0, ay0] = S(fe.a[0] + fe.ux*1.5, fe.a[1] + fe.uy*1.5), [bx0, by0] = S(fe.b[0] - fe.ux*1.5, fe.b[1] - fe.uy*1.5); if (Math.max(ax0, bx0) < -20 || Math.min(ax0, bx0) > vw + 20 || Math.max(ay0, by0) < -20 || Math.min(ay0, by0) > vh + 20) continue;
+      c.fillStyle = '#4a3a2a'; const n = Math.max(1, Math.round(Math.hypot(bx0 - ax0, by0 - ay0))); for (let i = 0; i <= n; i += 2) c.fillRect(Math.round(ax0 + (bx0 - ax0)*i/n), Math.round(ay0 + (by0 - ay0)*i/n) - 4, 1, 1);
+      c.fillStyle = P.out; c.fillRect(ax0, ay0 - 6, 2, 7); c.fillRect(bx0, by0 - 6, 2, 7); c.fillStyle = '#7a5a3a'; c.fillRect(ax0, ay0 - 6, 1, 6); c.fillRect(bx0, by0 - 6, 1, 6);
+      const q = (Math.sin(t*.25 + fe.ph) + 1)/2, lo = fe.wet[0] + 2.5, hi = fe.wet[1] - 2.5, tt = lo + (hi - lo)*(.08 + q*.84), rf = A.vessel('raft', 1, A.headOf(fe.ux, fe.uy)), [rx, ry] = S(fe.a[0] + fe.ux*tt, fe.a[1] + fe.uy*tt); c.drawImage(rf.c, rx - rf.ax, ry - rf.ay);
       putSprite(c, A.person('ferry', 'stand', 'r', 0), rx + 1, ry - 1, fe.ux - fe.uy < 0, 0); }
     for (const sh of this.sail){ const [lx, ly, ddx, ddy] = along(sh.pts, sh.f), [wx, wy] = seaward(lx, ly), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -50 || y > vh + 10) continue;
       if (Wd.kindAt(wx, wy) !== 'sea' && !Wd.onRiver(wx, wy, 2)) continue;      // a lane's stretch over land (until the lanes keep to the water) shows no ship

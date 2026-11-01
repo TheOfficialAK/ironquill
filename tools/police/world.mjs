@@ -471,12 +471,10 @@ export async function realmScale(){
         if (side + T.riverboat.beam/2 > w - .3){ bad('boatInRiver', `a riverboat from ${a.id} to ${b.id} on ${rv.name} sails ${side.toFixed(1)} off mid-stream with a beam of ${T.riverboat.beam}, beyond the water (half width ${w.toFixed(1)}) at its point ${i}.`); break; }
         if (T.riverboat.beam > w){ bad('boatBeam', `the riverboat's beam ${T.riverboat.beam} is more than half of ${rv.name}'s width ${(2*w).toFixed(1)} at its point ${i}.`); break; } } } }
   // the ferries: where a road crosses a river broader than REALM_SCALE.ferryAt
-  const segs = []; for (const rv of rivers) for (let i = 0; i + 1 < rv.pts.length; i++) segs.push([...rv.pts[i], ...rv.pts[i + 1], half(rv, i), rv.name]);
-  for (const rd of RL.ROADS) for (let j = 0; j + 1 < rd.length; j++){ const [a, b] = RL.NODES[rd[j]], [c, d] = RL.NODES[rd[j + 1]];
-    for (const [e, f, g2, h, w, name] of segs){ const den = (c - a)*(h - f) - (d - b)*(g2 - e); if (!den) continue; const t = ((e - a)*(h - f) - (f - b)*(g2 - e))/den, u = ((e - a)*(d - b) - (f - b)*(c - a))/den;
-      if (t < 0 || t > 1 || u < 0 || u > 1 || w < T.ferryAt) continue; ferries++;
-      if (T.raft.beam > w) bad('raftInRiver', `the ferry raft on ${name} (beam ${T.raft.beam}) is wider than half the river there (${w.toFixed(1)}).`);
-      if (2*(w + 4) < 2*w) bad('raftInRiver', `the ferry's rope on ${name} does not span the river.`); } }
+  // (the map's own crossings, src/world/crossings.js, iq-m5-067b: each ferry's rope between its slipways on the two banks)
+  { const C = await imp('src/world/crossings.js'); for (const fe of C.mapCrossings().filter(q => q.k === 'ferry')){ ferries++;
+      if (T.raft.beam > fe.w) bad('raftInRiver', `the ferry raft on ${fe.road} (beam ${T.raft.beam}) is wider than half the river there (${fe.w}).`);
+      if (fe.len < 2*fe.w) bad('raftInRiver', `the ferry's rope on ${fe.road} does not span the river.`); } }
   // the table against itself
   if (T.carrack.len < 2*T.riverboat.len || T.cog.len <= T.riverboat.len || T.riverboat.len < 2*T.rowboat.len) bad('shipOverBoat', `rowing boat ${T.rowboat.len}, riverboat ${T.riverboat.len}, cog ${T.cog.len}, carrack ${T.carrack.len}.`);
   if (T.carrack.len <= T.house.foot[1]) bad('shipOverHouse', `the carrack (${T.carrack.len}) is no longer than a house (${T.house.foot[1]}).`);
@@ -487,9 +485,9 @@ export async function realmScale(){
   if (!(T.horse.h > T.person.h && T.horse.h < T.person.h*1.5)) bad('horsePerson', `a horse ${T.horse.h} against a person ${T.person.h}.`);
   for (const k of ['wagon', 'coach']){ if (T[k].beam >= 2*T.road.half) bad('cartRoad', `the ${k} (beam ${T[k].beam}) is as wide as the road (${2*T.road.half}).`); if (T[k].beam > T.bridge.deck) bad('cartBridge', `the ${k} (beam ${T[k].beam}) is wider than a bridge's deck (${T.bridge.deck}).`); }
   // the art and the map draw from the table (not numbers of their own)
-  const src = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), art = src('src/view/realmart.js'), map = src('src/view/realmmap.js');
+  const src = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), art = src('src/view/realmart.js'), map = src('src/view/realmmap.js'), cross = src('src/world/crossings.js');      // (the crossings are laid in src/world/crossings.js since iq-m5-067b)
   for (const [txt, f, what] of [[/REALM_SCALE\[kind\]/, art, 'the craft (vessel)'], [/REALM_SCALE\.coach/, art, 'the coach'], [/REALM_SCALE\.wagon/, art, 'the wagon'], [/REALM_SCALE\.bridge/, art, 'the bridge'], [/REALM_SCALE\.landmark/, art, 'the great cities\' landmarks'],
-    [/REALM_SCALE\.road/, map, 'the roads'], [/REALM_SCALE\.house/, map, 'the towns\' houses'], [/riverHalf/, map, 'the rivers'], [/REALM_SCALE\.ferryAt/, map, 'the ferries']])
+    [/REALM_SCALE\.road/, map, 'the roads'], [/REALM_SCALE\.house/, map, 'the towns\' houses'], [/riverHalf/, map, 'the rivers'], [/REALM_SCALE\.ferryAt/, cross, 'the ferries']])
     if (!txt.test(f)) out.push(F('error', 'world', `Scale: ${what} no longer take${/s$/.test(what) ? '' : 's'} its size from REALM_SCALE (src/world/rules.js), so the realism engine cannot hold it to the rules.`, f === art ? 'src/view/realmart.js' : 'src/view/realmmap.js'));
   if (/A\.(ship|riverboat|boat|raft)\(/.test(map)) out.push(F('error', 'world', 'Scale: the realm map still draws an old side-on craft (A.ship/riverboat/boat/raft), not turned and sized by A.vessel.', 'src/view/realmmap.js'));
   out.push(F('info', 'world', `Realm scale: ${runs} riverboat runs, ${landings} landings and ${ferries} ferries held to their rivers; craft rowing boat ${T.rowboat.len} < riverboat ${T.riverboat.len} < cog ${T.cog.len} < carrack ${T.carrack.len}; a person ${T.person.h} high under a ridge of ${T.house.wall[0] + T.house.roof[0]} or more.`, at));
