@@ -15,6 +15,7 @@ const SETS = {
   walk: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: 'walk', n: 6})),
   back: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: 'back', n: 6})),
   attack: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: c === 'ranger' || c === 'mage' || c === 'warlock' ? 'cast' : 'attack', castT: .35, step: c === 'ranger' ? .05 : .06})),
+  flip: ['knight', 'ranger', 'mage'].map(c => S({cls: c, gear: GEAR[c], fc: -1, pose: c === 'knight' ? 'attack' : 'walk', n: 6})).concat([S({layers: ['a_dog'], fc: -1, pose: 'walk', n: 4})]),
   leap: [S({cls: 'berserker', gear: GEAR.berserker, pose: 'leap', n: 8})],
   cast: ['mage', 'warlock', 'cleric', 'paladin'].map(c => S({cls: c, gear: GEAR[c], pose: 'cast', castT: .6, step: .08})),
   hit: ['knight', 'rogue', 'mage'].map(c => S({cls: c, gear: GEAR[c], pose: 'hit', step: .04})).concat(['knight', 'cleric'].map(c => S({cls: c, gear: GEAR[c], pose: 'fall', step: .06}))),

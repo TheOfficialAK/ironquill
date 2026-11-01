@@ -1,8 +1,13 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-066`, 2026-11-01 05:04 UTC, 994 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-065`, 2026-11-01 06:16 UTC, 1692 s. Layers: static, data, sim, world, live, advise, tools.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 115 notes · 7 proposals (what to build or change next).
+**1 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 115 notes · 7 proposals (what to build or change next).
+
+## Errors
+
+- **ui** · The UI audit found problems: iPhone SE · courier-tavern    edge: "BERSERKER  ·  LV 24  ·  ACUMEN 0.50" crosses a plate at 221,336 70x20 1 screens with problems    
+  _where:_ tools/uiaudit.cjs
 
 ## Notes
 
@@ -28,7 +33,10 @@ Build `iq-m5-066`, 2026-11-01 05:04 UTC, 994 s. Layers: static, data, sim, world
   _where:_ contract at Ashfen Barrows (grade 3), party: two knights
 - **dialogue** · A mage's line is 84 letters long for a bubble: "I have read about the Gauntlets of Hollowmere. I did not exp..." (seen 2 times)  
   _where:_ contract at Ashfen Barrows (grade 3), party: founders
-- **docs** · src/sim/subclasses.js is not in CLAUDE.md's code map.  
+- **docs** · src/view/rig.js is not in CLAUDE.md's code map.  
+  _where:_ CLAUDE.md  
+  _fix:_ Keep the handoff current.
+- **docs** · src/view/rigdata.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
 - **gear** · 3 guilds, 24 days: 152 pieces worn by the player's hand, 66 kept for a hero, 34 wounds tended by field care.  
@@ -133,7 +141,7 @@ Build `iq-m5-066`, 2026-11-01 05:04 UTC, 994 s. Layers: static, data, sim, world
   _where:_ tools/relicsupply.mjs
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
-- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 10 s; regrouped by the last resort: 1.  
+- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 5 s; regrouped by the last resort: 0.  
   _where:_ src/sim/run.js
 - **text** · Double space in "fff obo  fff"  
   _where:_ src/view/skillart2.js:16
@@ -151,9 +159,7 @@ Build `iq-m5-066`, 2026-11-01 05:04 UTC, 994 s. Layers: static, data, sim, world
   _where:_ the Steward by the Save Purse, seed 9031
 - **treasury** · The long road, days 2100 to 2600: 4,768 gold a day in, 4,609 out, of which the Treasury 1,431; gold grew 159 a day to 241,902; the Treasury took 90% of what would have been banked. Rank A, renown 361,200.  
   _where:_ seed 4100, 2600 days
-- **ui** · The UI audit was skipped (serve the folder with python3 -m http.server 8765, and set PORT, to include it).  
-  _where:_ tools/uiaudit.cjs
-- **world** · Grandeur: the capital 340 cells across with 526 buildings, its tallest 334 px (11.5 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
+- **world** · Grandeur: the capital 340 cells across with 526 buildings, its tallest 334 px (11.1 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
 - **world** · Highmoor (capital): a great city 340 cells across, 526 buildings in its quarters (craft 76, merchant 67, mid 188, noble 67, poor 78, old 24, suburb 15); squares: market, palace, cathedral; landmarks: palace, cathedral, lake, tiltyard; its river under 3 bridges; 15 suburban houses.  
   _where:_ view/citymap.js METRO
@@ -252,7 +258,7 @@ Build `iq-m5-066`, 2026-11-01 05:04 UTC, 994 s. Layers: static, data, sim, world
 - **raids** · Stolen gold and items show a countdown to take them back, but there is no way to take them back: they are lost for good.  
   _where:_ src/sim/vault.js  
   _fix:_ The revenge raid (M6): within 3 days, send the Company or a squad against the raiders' hall to recover what they took.
-- **world** · 24 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, shrine, lamp, washline, bollard, hotspring, pitprop, bellframe, hiderack, kiln, stack, strongtower, castpit, shipgoods, ropebay, tanvat, anchor, firepit, bed, cot, bedroll, couch, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
+- **world** · 25 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, shrine, lamp, settle, washline, bollard, hotspring, pitprop, bellframe, hiderack, kiln, stack, strongtower, castpit, shipgoods, ropebay, tanvat, anchor, firepit, bed, cot, bedroll, couch, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
   _where:_ src/world/catalogue.js
 - **world** · The Pell caravan (camp): 20% of its open ground has nothing within three cells (429 cells). The rules could give it life there: a grove, a pasture with a haystack, a shrine by the road.  
   _where:_ src/world/rules.js

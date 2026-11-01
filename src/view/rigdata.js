@@ -116,7 +116,7 @@ export const CYCLES = {
   wave: [{ar: [-2.6, 0, -1]}, {ar: [-2.3, 1, -1]}], salute: [{ar: [-2.2, 0, -1]}], cheer: [{ar: [-2.6, 0, -1], bk: [0, -3], g: [0, -2]}, {ar: [-2.5, 0, -1], bk: [0, -3]}],
   lift: [{ar: [-2.5, 0, -2], bk: [0, -3]}, {ar: [-2.5, 0, -3], bk: [0, -4], g: [0, -1]}], give: [{ar: [-1.4, 2, 0]}],
   // a berserker's leap: crouched to spring, tucked in the air, the axe over the head
-  crouch: [{kneel: 1, ar: [-.7, -1, -1], hd: [1, 0]}], tuck: [{la: [1, -3], lb: [2, -2], ar: [-.9, -2, -3], hd: [1, 0]}]
+  crouch: [{kneel: 1, ar: [-.7, -1, -1], hd: [1, 0]}], tuck: [{la: [1, -3], lb: [2, -2], ar: [-.35, -1, -3], hd: [1, 0]}]
 };
 for (const k of ['browse', 'rummage', 'kneel', 'bandage', 'sit', 'pray', 'mourn', 'wave', 'cheer', 'lift', 'give', 'salute']) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 /* life engine activities and closing beats (anim.work) to their pose */

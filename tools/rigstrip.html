@@ -7,6 +7,7 @@
 <script type="module">
 /* The rig's frame strips (iq-m5-065): tools/rigshots65.cjs opens this page with a spec in the hash and screenshots it.
    Each strip: one figure (a calling with its gear, a townsperson, a beast) driven through a pose, frames side by side. */
+globalThis.__IQ_RIG_NOBUDGET = true;      // (every frame painted here at once)
 import { ready, spr } from './src/gfx/draw.js';
 import { gearLayers } from './src/view/gearart.js';
 import { art } from './src/view/propart.js';
@@ -42,7 +43,7 @@ strips.forEach((S, row) => {
     if (S.pose === 'leap'){ drive(t0 - .1); const k = i/(n - 1); const z = Math.sin(k*Math.PI); for (let j = 0; j <= i; j++){ e.leapZ = Math.sin(j/(n - 1)*Math.PI); drive(t0 + j*.001); } if (i === n - 1){ e.leapZ = 0; } }
     if (S.pose === 'windup'){ e.cd = .08; e.target = {}; o.fight = true; }
     if (S.pose === 'carry') o.carrying = true;
-    const by = S.pose === 'leap' ? Math.round((e.leapZ || 0)*22) : 0;
+    const by = S.pose === 'leap' ? Math.round((e.leapZ || 0)*10) : 0;      // (the leap's height shown at half, so it stays in its cell)
     rigDraw(g, e, layers, x, y - by, e.facing, 1, S.pose === 'leap' && i === n - 1 ? t0 + i*.001 + .05 : (S.pose === 'leap' ? t0 + i*.001 : now), o);
   }
 });
