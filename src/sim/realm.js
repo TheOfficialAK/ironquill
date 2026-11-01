@@ -2,6 +2,7 @@
    Steward's choice of contract. Everything here is plain data and pure functions of the guild and the hall clock, so it
    replays exactly. Nothing here runs inside a contract except the level and power curves. */
 import { CONTINENT, VELLMARCH_AT, WORLD_NODES, WORLD_ROADS, WORLD_SITES, WORLD_OFF } from './world.js';
+import { SITE_SET } from './settings.js';      // each site's setting (iq-m5-067): its walls, its monsters, its picture
 import { rng, hashSeed } from './rng.js';
 import { roadMult } from './cult.js';
 import { hasPerk, patronFor } from './houses.js';
@@ -111,7 +112,7 @@ export function rankUp(g){
 export const MAP_W = CONTINENT.w, MAP_H = CONTINENT.h;
 const [VX, VY] = VELLMARCH_AT, vm = ([x, y]) => [x + VX, y + VY];
 export const TOWN = {id: 'town', name: 'Greywater', x: 318 + VX, y: 1000 + VY};
-export const HALL = {id: 'hall', name: 'Ironquill Hall', x: 262 + VX, y: 1046 + VY};
+export const HALL = {id: 'hall', name: '«G» Hall', x: 262 + VX, y: 1046 + VY};
 /* road nodes; each road is a chain of nodes */
 const VNODES = {
   town: [318, 1000], hall: [262, 1046], s1: [380, 930], s2: [250, 905], s3: [470, 860], s4: [180, 820], s5: [330, 800], s6: [500, 735],
@@ -146,7 +147,7 @@ const SITE_ROWS = [
   ['ashencourt', 'The Ashen Court', 7, 72, 's19', 'peaks', 'A court of the dead that still sits in judgement.'],
   ['kingsgrave', 'Kingsgrave', 7, 78, 's20', 'peaks', 'Every king of Vellmarch, and their guards.'],
   ['longstair', 'The Long Stair', 7, 84, 's17', 'peaks', 'A stair cut down into the mountain. Nobody has counted the steps twice the same.'],
-  ['ash', 'Crypt of Ash', 8, 88, 's19', 'peaks', 'The crypt beneath the Ashgate. The Ironquill was founded to keep it shut.'],
+  ['ash', 'Crypt of Ash', 8, 88, 's19', 'peaks', 'The crypt beneath the Ashgate. The «G» was founded to keep it shut.'],
   ['oswin', "Oswin's Tomb", 8, 94, 's20', 'peaks', 'The founder\'s tomb. His journal ends at its door.'],
   ['ashgate', 'The Ashgate Approach', 8, 99, 's20', 'peaks', 'The last road. The Hollow breathes up through the stones.']
 ];
@@ -157,7 +158,7 @@ const OFF = {millers: [34, -8], sexton: [-36, -14], hollowoak: [30, 26], catacom
   ash: [10, -40], oswin: [-40, -18], ashgate: [44, -40]};
 export const SITES = [...SITE_ROWS, ...WORLD_SITES].map(([id, name, grade, level, node, terrain, blurb]) => {
   const [nx, ny] = NODES[node], [ox, oy] = OFF[id] || WORLD_OFF[id];
-  return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors};
+  return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors, set: (SITE_SET[id] || {}).set || null};
 });
 export const siteById = id => SITES.find(s => s.id === id);
 
@@ -199,12 +200,14 @@ export function pickEntrance(g, site){
 const ADJ = (() => { const a = {}; for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++){ const p = road[i], q = road[i + 1];
   (a[p] = a[p] || []).push(q); (a[q] = a[q] || []).push(p); } return a; })();
 const nd = id => NODES[id];
-export function route(from, to){
+export function route(from, to){ return routeNodes(from, to).map(nd); }
+/* the same way as waypoint ids (sim/roadline.js routeLine draws and walks it along the roads' own curves) */
+export function routeNodes(from, to){
   // Dijkstra over a small graph
   const dist = {[from]: 0}, prev = {}, todo = new Set(Object.keys(NODES));
   while (todo.size){ let u = null; for (const k of todo) if (dist[k] != null && (u === null || dist[k] < dist[u])) u = k; if (u === null) break; todo.delete(u); if (u === to) break;
     for (const v of ADJ[u] || []){ const [x1, y1] = nd(u), [x2, y2] = nd(v), d = dist[u] + Math.hypot(x2 - x1, y2 - y1); if (dist[v] == null || d < dist[v]){ dist[v] = d; prev[v] = u; } } }
-  const path = []; for (let k = to; k; k = prev[k]){ path.unshift(nd(k)); if (k === from) break; }
+  const path = []; for (let k = to; k; k = prev[k]){ path.unshift(k); if (k === from) break; }
   return path;
 }
 /* the walk from the hall to a site and its length in map pixels */

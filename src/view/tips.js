@@ -20,6 +20,7 @@ import { GEMS, GEM_TIER, RECIPES, MASTERS } from '../sim/forge.js';
 import { SERVICES, PLACES, REGIONS, placeById } from '../sim/world.js';
 import { SERVICE_USE } from '../sim/services.js';
 import { FAMILIES, ROLES, ROLE_NAME, AFFIX, BEST_TIERS, BEST_DONE, BEST_CHAMPS, ELEMENT, bossSpec } from '../sim/monsters.js';
+import { SETTINGS } from '../sim/settings.js';      // the dungeons' settings (iq-m5-067)
 import { TRAITS, SCARS } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, PERKS, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice } from '../sim/items.js';
@@ -37,6 +38,7 @@ import { HOUSEHOLD_TIPS, ROLES as HROLES } from '../sim/household.js';
 import { pageFor, pageById } from './handbook.js';
 import { PACK_TIPS } from '../sim/pack.js';
 import { GEAR_TIPS } from '../sim/gear.js';
+import { BANNER_TIPS } from './bannerart.js';
 import { CARE_TIPS } from '../sim/care.js';
 import { TREASURY_TIPS } from '../sim/treasury.js';
 import { placeTips } from './placetips.js';
@@ -148,9 +150,9 @@ export const TIPS = {
     how: 'On the realm map, tap the group itself. A rival guild\'s card offers its page and an ambush.', page: 'rivals'},
   ambush: {title: 'An ambush on the road', what: 'The Company lies in wait for the next party of a rival guild it meets on the road, within three days, and falls on them: a real fight against their heroes at their own level.', forWhat: 'Won: their purses and renown (none if they were friends), but they hold a grudge and raid the hall more, and other guilds and the house think less of you. Lost: the Company is robbed. Nobody dies.',
     how: 'Tap a rival party on the realm map, or a guild on the GUILDS list, and choose LAY AN AMBUSH. It springs on the Company\'s next journey; CALL IT OFF before then if you change your mind.', page: 'rivals'},
-  rivalStanding: {title: 'Standing with a guild', what: 'How another guild feels about the Ironquill, from Nemesis through Rival, Neutral and Friendly to Ally.', forWhat: 'Nemeses raid the hall and block roads; friends share fires and maps, allies help with bosses and never raid.',
+  rivalStanding: {title: 'Standing with a guild', what: 'How another guild feels about yours, from Nemesis through Rival, Neutral and Friendly to Ally.', forWhat: 'Nemeses raid the hall and block roads; friends share fires and maps, allies help with bosses and never raid.',
     how: 'Every meeting moves it: help them in a dungeon or answer their requests and it warms; race them, turn them down or ambush them and it cools.', page: 'rivals'},
-  rivalry: {title: 'Between the guilds', what: 'What has passed between a guild and the Ironquill: meetings on the road, in dungeons and towns, requests, raids and ambushes.', forWhat: 'Each one moved how that guild feels about the Ironquill; a rivalry grows from these.',
+  rivalry: {title: 'Between the guilds', what: 'What has passed between a guild and yours: meetings on the road, in dungeons and towns, requests, raids and ambushes.', forWhat: 'Each one moved how that guild feels about yoll; a rivalry grows from these.',
     how: 'Read it on a guild\'s page, from the GUILDS list or a party\'s card on the realm map.', page: 'rivals'},
   deepestBoard: {title: 'The deepest clear', what: 'The guilds ranked by the hardest grade of dungeon each has cleared, then by how many clears.', forWhat: 'Shows who is furthest down the road to the Ashgate.', how: 'Clear a harder grade to climb it; the GUILDS list is on the realm card\'s rank.', page: 'rivals'},
   fastestBoard: {title: 'The fastest clear', what: 'The guilds that have cleared their deepest grade, ranked by the hardest grade and then the quickest clear of it, in minutes underground.', forWhat: 'Bragging rights: a quick clear means a party that knows its work.', how: 'A strong, well-led party clears faster; summary contracts while you are away do not count.', page: 'rivals'},
@@ -214,7 +216,7 @@ export const TIPS = {
   feed: {title: 'The realm feed', what: 'News of the realm, day by day.', forWhat: 'The guild\'s deeds, rival guilds, the Cult and the roads.'},
   handbook: {title: 'The Guild\'s Handbook', what: 'A short page for every part of the game: what it is, what you do, what the guild does on its own, how to progress, and where to look.', forWhat: 'How to play Ironquill and how to finish each part of it, starting with how it plays.'},
   // the hall
-  hall: {title: 'The hall', what: 'The Ironquill\'s old seat: the great hall and the rooms raised round it.', forWhat: 'Home: rooms give beds, recruits, mending, training, the forge, the vault and more.'},
+  hall: {title: 'The hall', what: 'The guild\'s old seat: the great hall and the rooms raised round it.', forWhat: 'Home: rooms give beds, recruits, mending, training, the forge, the vault and more.'},
   hallStage: {title: 'The hall\'s stage', what: 'How far the old estate is restored: ruins, the hall restored, the grounds, the seat of the guild.', forWhat: 'Rooms mend the great hall; rank clears and restores the wider grounds.'},
   building: {title: 'Building work', what: 'A room being raised on its old foundation, or raised a tier.', forWhat: 'Heroes on the Build job and hired craftsmen make it go faster.'},
   objectives: {title: 'Objectives', what: 'Two optional goals offered with each building project.', forWhat: 'Accept one and meet it on a contract for a reward: a perk for the room, or part of the build done at once.'},
@@ -403,10 +405,20 @@ const BOSS = {gravecaller: 'the Gravecaller', sentinel: 'the Ashen Sentinel', bo
 const TERRAIN = {farm: 'farmland', wood: 'the woods', marsh: 'the fen', hills: 'the hills', ash: 'the ash fields', peaks: 'the peaks'};
 /* a dungeon site: its grade, its ground and what waits there */
 export function siteTip(id){ const S = siteById(id); if (!S) return null; const Gr = GRADES[S.grade] || GRADES[1];
-  return {title: S.name, what: `A Grade ${ROMAN[S.grade]} site${TERRAIN[S.terrain] ? ' in ' + TERRAIN[S.terrain] : ''}, ${Gr.floors} floor${Gr.floors > 1 ? 's' : ''} deep. ${S.blurb ? dot(S.blurb) : ''}`.trim(),
+  const ST = S.set && SETTINGS[S.set] && S.set !== 'crypt' ? SETTINGS[S.set] : null;      // (its setting, iq-m5-067)
+  return {title: S.name, what: `A Grade ${ROMAN[S.grade]} ${ST ? ST.name.toLowerCase().replace(/^the /, '') + (ST.open ? ', under the open sky,' : '') : 'site'}${TERRAIN[S.terrain] ? ' in ' + TERRAIN[S.terrain] : ''}, ${Gr.floors} floor${Gr.floors > 1 ? 's' : ''} deep. ${S.blurb ? dot(S.blurb) : ''}`.trim(),
     forWhat: `Clear it for gold, renown and loot: ${(b => b ? b.name : BOSS[Gr.final] || 'its boss')(bossSpec(S))} waits at the bottom${Gr.deathmark ? ', in a Deathmark battle' : ''}.`,
     how: `Needs rank ${Gr.rank}${Gr.map ? ` and the Map Room at tier ${Gr.map}` : ''}. Tap it on the realm map and pick GO HERE NEXT, or let the Steward choose it.`, page: 'contracts'}; }
 for (const S of SITES) TIPS['site:' + S.id] = siteTip(S.id);
+// a fuller world (iq-m5-067): the dungeons' settings, others met inside, what happens beyond the dungeon, the roads
+for (const [k, ST] of Object.entries(SETTINGS)) TIPS['set:' + k] = {title: ST.name, what: ST.what, forWhat: `${ST.open ? 'Under the open sky: daylight and the sky\'s own weather on the fight. ' : ''}Its monsters: ${ST.fams.map(f => (FAMILIES[f] || {plural: f}).plural).join(', ')}.`,
+  how: 'Dungeons of this setting are on the realm map in their grades; take one as any contract (GO HERE NEXT on its sheet), or let the Steward choose it.', page: 'settings'};
+TIPS.setting = {title: 'A dungeon\'s setting', what: 'What a dungeon is made of: its walls, floor, light and weather, the families of monsters that live there, its master and the puzzles that suit it.', forWhat: 'Tells you what the Company will meet before it goes in.', how: 'Tap a dungeon on the realm map; its sheet and its tip name its setting.', page: 'settings'};
+TIPS.openSky = {title: 'Under the open sky', what: 'A dungeon above ground: a ruined fort, an open quarry, a temple court, a wreck at low tide or a giant\'s barrow, its walls broken low.', forWhat: 'Fought by daylight or moonlight, in the sky\'s own weather.', how: 'Five settings are open to the sky, two dungeons of each spread through the grades; take one as any contract.', page: 'settings'};
+TIPS.meeting = {title: 'Others in the dungeon', what: 'A party of another guild, or a treasure hunter or two, met on one floor of a dungeon.', forWhat: 'They may help in a fight, trade, ask for help, race the party for a cache, or turn on it. It moves the guild\'s standing with them.', how: 'Nothing to do: it happens on its own, more often in bigger dungeons. Watch under ADVENTURE.', page: 'meetings'};
+TIPS.hunter = {title: 'Treasure hunters', what: 'Free hands who work the dungeons for themselves: some decent, some cutthroats.', forWhat: 'Met inside, they help, trade or ask for help, or race the party, or rob it if they can.', how: 'Met by chance on real contracts; the bigger the dungeon, the likelier.', page: 'meetings'};
+TIPS.beyond = {title: 'Beyond the dungeon', what: 'What happened where the Company was not: a squad\'s fight, a hero lent to another guild, a rescue, a Cult raid on a town.', forWhat: 'Watch it as it happened; watching changes nothing.', how: 'Tap WATCH on the realm card while the chip shows, for some hours after the event.', page: 'beyond'};
+TIPS.roadLine = {title: 'The roads', what: 'Roads follow the land: they wind with the country, keep to the valleys by the rivers, meet a river square at its bridge or ford, round the lakes and climb the mountains in switchbacks.', forWhat: 'Everyone on the road walks the road you see; a curve costs no extra hours.', how: 'Nothing to do; the Treasury can pave a stretch or bridge a river (rank C).', page: 'travel'};
 TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, and how: on foot, by coach, riverboat or ship.', forWhat: 'The Company travels by day and camps at night; rain, fen and mountains slow it. Mounts make every road faster.'};
 
 /* the household and the pack (iq-m5-041): their own texts, written with what was built, take the place of the first guesses */
@@ -671,6 +683,7 @@ export function tipOf(s){
 }
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
+addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
 addTips(GEAR_TIPS); addTips(CARE_TIPS);      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(puzzleTips()); addTips(qdTips());      // quest dungeons (iq-m5-058)
       // the dungeons' puzzles, side wings and secret rooms (iq-m5-057)      // the Treasury, part I (iq-m5-045): its items, the floor, its renown, and the ledger's line

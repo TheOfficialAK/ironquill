@@ -22,7 +22,7 @@ export const BODY = {
   min: .14, max: .6, // the smallest and the largest body (the largest still within every melee reach: a rogue's 1.1 x .8)
   tol: .03,          // overlap allowed before a step is cut (the rounding of one tick's move)
   push: .8,          // the share of an overlap pushed apart in one tick
-  squeeze: .42,      // two friends passing in a narrow place: their bodies count this much against each other
+  squeeze: .7,       // two friends passing in a narrow place (a bridge, a door): shoulder to shoulder, turned sideways (this much of the gap)
   swapT: .45,        // nose to nose this long (each held by the other): they squeeze past
   planT: .6,         // held up this long: plan again, round anyone standing still
   ghostT: 2.6,       // held up this long out of a fight: walk through friends for a moment (the last resort)
@@ -88,9 +88,9 @@ export function stepAround(e, dx, dy, others, o){
   return [mx, my, hit];
 }
 
-/* who gives way (the higher keeps its way): a cart, then the leader of a party, then anyone walking with a purpose, then
+/* who gives way (the higher keeps its way): a cart, then someone carrying the wounded (or a fighter holding the front line in a fight, on purpose), then the leader of a party, then anyone walking with a purpose, then
    anyone standing about; someone at work, seated or held (a cage, a set piece) does not move at all (Infinity) */
-export const RANK = {fixed: Infinity, cart: 4, leader: 3, walking: 2, idle: 1};
+export const RANK = {fixed: Infinity, cart: 5, carrying: 4, hold: 4, leader: 3, walking: 2, idle: 1};
 
 /* a uniform-grid spatial hash for many bodies (the view's crowds): cells of `cell` tiles; near(x, y, r) the bodies
    whose cells touch the square round (x, y) */

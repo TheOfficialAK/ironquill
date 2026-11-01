@@ -11,6 +11,7 @@
    sim/life.js) going about their day; the Company walks to whatever it is doing (lifeNow). Cosmetic only: reads the
    guild, never changes it; the layout is seeded by the place so it never changes.
    Interface (main.js): new CityMap(placeId); .place; sync(g, away); tick(g, dt); view(g); pan(sx, sy); cam; L. */
+import { guildCols, heraldryOf, heraldryKey } from '../sim/livery.js';      // a chapter house in the guild's colours and banner (iq-m5-066e)
 import { heroChat } from '../sim/chitchat.js';
 import { raidedNow } from '../sim/changes.js';
 import { T } from '../sim/dungeon.js';
@@ -21,7 +22,7 @@ import { DAY, weatherAt } from '../sim/realm.js';
 import { gathering, HOUSES } from '../sim/houses.js';
 import { PLACES, SERVICES, placeById } from '../sim/world.js';
 import { population, lifeNow } from '../sim/life.js';
-import { speak } from '../sim/voices.js';
+import { speak, actSay } from '../sim/voices.js';
 import { makeSpec, painted, isPainted, shadeOf } from './buildart.js';
 import { art, artSteps, artReady, cartArt, cartReady } from './propart.js';
 import { epithetHere, withEpithet } from '../sim/epithets.js';
@@ -2074,7 +2075,7 @@ export class CityMap {
       if (w){ const E = this.event; let text;
         // the Company and rival heroes speak in their own voices (sim/voices.js); townsfolk by their trade
         const H = w.hero && g.heroes[w.name], who = H ? {name: w.name, cls: H.cls, traits: H.traits || []} : w.rival ? {name: w.name, cls: w.cls} : null;
-        if (w.hero && w.say && Math.random() < .55) text = w.say;
+        if (w.hero && w.say && Math.random() < .55){ const la = this.life && this.life[w.name]; text = who && la ? actSay(who, la.act, w.say) : w.say; }
         else if (w.hero && w.company && Math.random() < .6 && (text = heroChat(g, w.name, 'town', {place: this.place, mates: [...this.walkers.values()].filter(q => q.hero && q.company && !q.away).map(q => q.name), night, wet}))){}      // the place, the visit, the quest, the weather, each other (sim/chitchat.js, iq-m5-064)
         else if (w.lighter != null && this.dusk) text = pick(SAY.lamp);
         else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = pick(lines);
@@ -2176,8 +2177,9 @@ export class CityMap {
     const season = seasonOf();
     const nowH = Math.floor((g.clock || 0)/75);
     for (const b of near){ const cond = burnt && burnt.bld.has(b) ? (burnt.renewed ? 'new' : 'burned') : b.renewAt != null && nowH - b.renewAt < NEW_FOR*24 ? 'new' : null,      // (a temple under its new roof, the Treasury's works: fresh for a fortnight)
-      key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : ''); if (!isPainted(key) && performance.now() - t0 > budget){ this.skipped = true; continue; }
-      const B = painted(key, !cond && !season ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {})); b.painted = true; b._B = B;
+      ch = b.chapter && g ? {bannerC: guildCols(g), arms: heraldryOf(g)} : null,      // the guild's chapter house flies the guild's colours and banner (iq-m5-066e)
+      key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : '') + (ch ? ':g' + ch.bannerC.join('') + heraldryKey(g) : ''); if (!isPainted(key) && performance.now() - t0 > budget){ this.skipped = true; continue; }
+      const B = painted(key, !cond && !season && !ch ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {}, ch || {})); b.painted = true; b._B = B;
       if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
     if (this.warm) for (const b of ahead){ if (performance.now() - t0 > 4) break; if (!isPainted(b.key)) painted(b.key, b.spec); }
     // the carts' other ways and strides, painted ahead a few at a time so a cart turning a corner never waits on its picture

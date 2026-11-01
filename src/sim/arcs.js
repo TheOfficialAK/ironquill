@@ -37,8 +37,8 @@ export const ARCS = [
     V('town', 'Take the torn charter found in the ruined hall to the archivist at Greywater\'s temple.', 'At Greywater\'s temple the archivist reads the torn charter and goes quiet: Oswin Ironquill\'s own hand. He kept a journal, she says, and it went down into the catacombs with his last steward.'),
     C('catacombs', 'Search the Greywater Catacombs for Oswin\'s journal.', 'In the Greywater Catacombs the Company finds a lead-bound journal in a steward\'s coffin: Oswin\'s, with its last four pages torn out.', {renown: 3}),
     S('town', 6, 'Have the journal read at Greywater.', 'Night after night in Greywater the journal gives up its story. Oswin swore to keep the Ashgate shut. The four missing pages went to the four corners of the realm.'),
-    RK('E', 'Raise the guild to rank E, so the old houses open their doors again.', 'Rank E. The houses of the realm remember the Ironquill\'s name.')],
-    reward: {gold: 300, renown: 10}, end: 'The Broken Charter is mended, line by line. The Ironquill has a purpose again.'},
+    RK('E', 'Raise the guild to rank E, so the old houses open their doors again.', 'Rank E. The houses of the realm remember the «G»\'s name.')],
+    reward: {gold: 300, renown: 10}, end: 'The Broken Charter is mended, line by line. The «G» has a purpose again.'},
   {id: 'main2', kind: 'main', title: 'II · Salt and Silt', region: 'heartland', gr: 2, after: 'main1', steps: [
     V('gullhaven', 'Follow a rumour of drowned bells to Gullhaven on the coast.', 'In Gullhaven the fishermen say the drowned bells ring under the water at the full moon, and the men who listen do not come home.'),
     C('bell', 'Silence the Drowned Bell Crypt.', 'The Company silences the drowned bell. Beneath it, wrapped in oilcloth, lies the first of Oswin\'s missing pages.', {renown: 5}),
@@ -64,9 +64,9 @@ export const ARCS = [
   {id: 'main5', kind: 'main', title: 'V · Ashgate', region: 'frostspine', gr: 7, after: 'main4', steps: [
     C('oswin', 'Open Oswin\'s Tomb and recover Kingsbane.', 'Oswin\'s Tomb gives up Kingsbane, the blade he carried to the gate, and the last line of his journal: forgive me.', {renown: 20}),
     C('frostvault', 'Take the fourth page from the Frost Vault.', 'The fourth page lies frozen into the floor of the Frost Vault. With it the journal is whole, and so is the way to the Ash King.', {renown: 20}),
-    AL(3, 'Win three rival guilds round to stand with the Ironquill at the Ashgate.', 'Three rival guilds swear to stand with the Ironquill when it goes down to the Ashgate.'),
+    AL(3, 'Win three rival guilds round to stand with the «G» at the Ashgate.', 'Three rival guilds swear to stand with the «G» when it goes down to the Ashgate.'),
     C('ash', 'The Crypt of Ash: the Deathmark battle against the Ash King.', 'The Ash King falls in the Crypt of Ash. The Ashgate is shut, and this time no pact holds it.', {renown: 50, cult: -30})],
-    reward: {gold: 5000, renown: 200, mainDone: 1}, end: 'Ashgate. The story of the Ironquill\'s oath is told. The Unending begins.'},
+    reward: {gold: 5000, renown: 200, mainDone: 1}, end: 'Ashgate. The story of the «G»\'s oath is told. The Unending begins.'},
 
   // ---------------------------------------------------------------- the regions, two each
   {id: 'v_millers', kind: 'region', title: 'The Miller\'s Ghost', region: 'vellmarch', gr: 1, steps: [
@@ -153,9 +153,9 @@ export const ARCS = [
       {kind: 'lair', boss: {name: 'The Ash Preacher', fam: 'cultist', say: 'Burn with me, and be clean.'}})],
     reward: {gold: 700, renown: 15}, end: 'The Ash Preacher is silenced.'},
   {id: 'rival_feud', kind: 'rival', title: 'A Feud', region: null, gr: 3, when: g => ((g.realm.rivals || {}).list || []).some(q => q.alive && (q.stand || 0) <= -30), steps: [
-    RD(null, 'A rival guild has sworn to break the Ironquill. Watch the roads.', 'On the road heroes of {rival} are waiting. Words are said that cannot be taken back.'),
+    RD(null, 'A rival guild has sworn to break the «G». Watch the roads.', 'On the road heroes of {rival} are waiting. Words are said that cannot be taken back.'),
     C('lowkings', 'Beat {rival} to the Low Kings\' Rest.', 'The Company clears the Low Kings\' Rest a day before {rival} arrives to find it empty.', {stand: -10, renown: 8}),
-    AL(1, 'Win one rival guild\'s friendship, to show the realm the Ironquill is not alone.', 'Another guild stands with the Ironquill, and {rival} finds itself short of friends.')],
+    AL(1, 'Win one rival guild\'s friendship, to show the realm the «G» is not alone.', 'Another guild stands with the «G», and {rival} finds itself short of friends.')],
     reward: {gold: 500, renown: 15}, end: 'The feud is settled, for now.'},
   {id: 'own_touched', kind: 'personal', title: 'The Touched One', region: 'cinder', gr: 5, when: g => !!(g.arcs && g.arcs.touched && g.heroes[g.arcs.touched]), steps: [
     W(3, '{touched} has been strange since Emberdeep. Watch them.', '{touched} talks in their sleep in a language nobody knows.'),
@@ -209,7 +209,7 @@ function applyFx(g, fx, a, st, hero){
   if (fx.regard && g.life && g.life.places){ const rec = g.life.places[fx.regard[0]]; if (rec) addRegard(rec, fx.regard[1]); }
   if (fx.mood) for (const n of ((g.company || {}).members || [])) if (g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + fx.mood);
   if (fx.heroMood){ const n = (st && st.own) || A.touched; if (n && g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + fx.heroMood); }
-  if (fx.stand && st && st.rivalId){ const q = ((R.rivals || {}).list || []).find(x => x.id === st.rivalId); if (q) touchRival(g, q, fx.stand, 'story', 'Crossed the Ironquill in a feud.'); }
+  if (fx.stand && st && st.rivalId){ const q = ((R.rivals || {}).list || []).find(x => x.id === st.rivalId); if (q) touchRival(g, q, fx.stand, 'story', 'Crossed the «G» in a feud.'); }
   if (fx.touch){ const M = ((g.company || {}).members || []).filter(n => g.heroes[n]); if (M.length && !A.touched){ const r = rng(hashSeed('touched', g.realm.seed)); A.touched = M[Math.floor(r()*M.length)]; } }
   if (fx.mainDone){ A.mainDone = dayNo(g); riteAt(g); }
 }

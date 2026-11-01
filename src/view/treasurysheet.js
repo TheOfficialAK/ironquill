@@ -104,7 +104,7 @@ function powerBlocks(h, g, x, w){
   // the auction, the Games, the crusade
   B.push(head(h, g, x, w, 'THE AUCTION', 'tre:auction'));
   B.push(card(h, g, x, w, [[rankIndex(G.realm.rank) < AUCTION.rank ? 'The Highmoor auctioneers deal with guilds of rank C and up.' : `The next sale in Highmoor is ${soon(hoursToSale(G))}; ${lotsFor(G).length} lots.`, DIM]], rankIndex(G.realm.rank) < AUCTION.rank ? {} : {btn: 'OPEN', bw: 56, fn: () => h.open({k: 'auction', prev: h.modal})}));
-  B.push(head(h, g, x, w, 'THE IRONQUILL GAMES', 'tre:games'));
+  B.push(head(h, g, x, w, 'THE «G» GAMES', 'tre:games'));
   { const GM = fixGames(G), N = GM.next, last = lastGames(G); B.push(card(h, g, x, w, [[N ? `Called in ${placeById(N.place).name}: ${hourNow(G) < N.start ? `they open in about ${Math.ceil((N.start - hourNow(G))/24)} day${Math.ceil((N.start - hourNow(G))/24) === 1 ? '' : 's'}` : 'on now'}.` : last ? `Last held in ${(placeById(last.place) || {name: 'a city'}).name} on ${onDay(last.day, G)}: ${last.wins} laurel${last.wins === 1 ? '' : 's'} for the guild.` : 'Never held yet. Once a season the guild may host them in a city.', DIM]], {btn: 'GAMES', bw: 64, fn: () => h.open({k: 'games', prev: h.modal})})); }
   B.push(...crusadeBlocks(h, g, x, w));
   return B;
@@ -178,7 +178,7 @@ export function auctionSheet(h, g, x, y, w, ht, closeBtn){
 /* ---------------------------------------------------------------- the Games */
 export function gamesSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, B = [], GM = fixGames(G), N = GM.next;
-  panel(g, x, y, w, ht, 'THE IRONQUILL GAMES'); closeBtn();
+  panel(g, x, y, w, ht, 'THE «G» GAMES'); closeBtn();
   B.push(h.tb(g, 'Two days of tourney, archery, a melee and a fair, once a season, in a city of your choosing. Rival guilds send their best; the Company competes if it is there when they open. Regard everywhere, a little renown, laurels for the trophy hall.', x + 10, w - 44, DIM, 6, 'tre:games'));
   if (N){ const P = placeById(N.place); B.push(card(h, g, x, w, [[`Called in ${P.name}`, GOLD], [hourNow(G) < N.start ? `They open in about ${Math.ceil((N.start - hourNow(G))/24)} days. The Steward brings the Company if it is in reach.` : 'On now: watch them in the town.', DIM]], {})); }
   else for (const pl of gamesPlaces()){ const P = placeById(pl), cost = gamesCost(G, pl) + letterOf(G, pl).fee, why = whyNotGames(G, pl);

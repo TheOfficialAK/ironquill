@@ -77,7 +77,7 @@ export async function data(){
     if (rows.length > 22) out.push(F('warn', 'tooltips', `The tip "${key}" runs to ${rows.length} lines on a small phone (at most 22 with its HOW and handbook line).`, at));
     for (const s of all){ const v = String(s);
       if (/\.\.\.|…/.test(v)) out.push(F('error', 'tooltips', `The tip "${key}" uses "...": every text is shown in full.`, at));
-      if (!GLYPHS.test(v)) out.push(F('error', 'tooltips', `The tip "${key}" has a letter the font lacks: "${[...v].filter(c => !GLYPHS.test(c)).join('')}".`, at));
+      if (!GLYPHS.test(String(v).replace(/«G»|«g\^?»/g, 'Ironquill')))      /* (the guild's mark is filled with its name when drawn, sim/guildname.js) */ out.push(F('error', 'tooltips', `The tip "${key}" has a letter the font lacks: "${[...v].filter(c => !GLYPHS.test(c)).join('')}".`, at));
       if (/undefined|null|NaN|\[object/.test(v)) out.push(F('error', 'tooltips', `The tip "${key}" shows "${(v.match(/undefined|null|NaN|\[object/) || [''])[0]}".`, at));
       if (/\btap a building\b|\bDC ?\d|natural 20/i.test(v)) out.push(F('warn', 'tooltips', `The tip "${key}" breaks a text rule: "${v}".`, at)); }
     for (const f of ['what', 'forWhat', 'how', 'more']) if (t[f] && !/[.!?"]$/.test(String(t[f]).trim())) out.push(F('warn', 'tooltips', `The tip "${key}": its ${f} does not end its sentence.`, at));

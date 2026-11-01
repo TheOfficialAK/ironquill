@@ -33,7 +33,8 @@ import { unpackHall, unpackCamp } from './pack.js';
 import { chapterOpen, chapterArrive, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
 import { hasTemple, templePlaces } from './works.js';
 import { placeWhere, recentPuzzles, PZ } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
-import { surveyOn } from './scholars.js';      // a cartographer's survey of the site (Treasury II, K1)
+import { surveyOn } from './scholars.js';
+import { planMeet } from './meet.js';      // others met inside a dungeon (iq-m5-067)      // a cartographer's survey of the site (Treasury II, K1)
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -58,7 +59,7 @@ export function contractOpts(g, site, entK){
   return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: G.floors, finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
     monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0),
-    survey: !!(T && T.site === site.id && T.mods && T.mods.survey),
+    survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: T && T.site === site.id && !quest ? planMeet(g, site, seed, G.floors, Math.max(1, siteLevel(g, site) + E.off)) : null,
     where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span)};      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
 }
 /* what the weather is like underground this visit: the sky's weather felt below, by the site's terrain; seeded by the

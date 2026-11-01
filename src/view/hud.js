@@ -32,6 +32,8 @@ import { entrances, entState } from '../sim/realm.js';
 import { chooseParty, guildLevel } from '../sim/hall.js';
 import { pickContract } from '../sim/realm.js';
 import { HOUSES, REP_TIERS, repTier, fixHouses, gathering, patronFor } from '../sim/houses.js';
+import { beyondNow } from '../sim/beyond.js';
+import { packStrip } from './packstrip.js';      // beyond the dungeon, to watch (iq-m5-067)
 import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
 import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman } from '../sim/forge.js';
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
@@ -63,6 +65,9 @@ import { careLine } from '../sim/care.js';
 import { slotChoices, keepPiece, gearSpot, SPOT_WORD, FIT_WORD, fitMode } from '../sim/gear.js';
 import { cabinetSheet } from './cabinetsheet.js';
 import { handbookSheet } from './handbooksheet.js';
+import { bannerSheet, bannerRow } from './bannersheet.js';      // the guild's banner designer (iq-m5-066e)
+import { flagAt } from './bannerart.js';
+import { guildCols, heraldryOf } from '../sim/livery.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
 import { stewardFeast, stewardPreview } from '../sim/company.js';
 import { heardLegends, legendLine } from '../sim/legends.js';
@@ -374,7 +379,7 @@ export class Hud {
   /* the tab bar along the bottom; also sets the tab tap targets (this.navHits) */
   drawNav(g, W, H, navY){
     nine(g, 'slate', 0, navY, W, H - navY + 6);
-    const TABK = {life: 2, building: 2, svcs: 2, svc: 2, camp: 2, campstash: 2, ledger: 0, hallmap: 0, guild: 0, handbook: 0, room: 0, vault: 0, roster: 1, recruits: 1, stash: 4, realm: 2, site: 2, feed: 2, away: 2, town: 2, board: 2, merchant: 2, temple: 2, stables: 2, ranks: 2, request: 2, group: 2, rival: 2}, act = this.modal && TABK[this.modal.k] != null ? TABK[this.modal.k] : this.mode === 'realm' ? 2 : 3;
+    const TABK = {life: 2, building: 2, svcs: 2, svc: 2, camp: 2, campstash: 2, ledger: 0, hallmap: 0, guild: 0, handbook: 0, banner: 0, room: 0, vault: 0, roster: 1, recruits: 1, stash: 4, realm: 2, site: 2, feed: 2, away: 2, town: 2, board: 2, merchant: 2, temple: 2, stables: 2, ranks: 2, request: 2, group: 2, rival: 2}, act = this.modal && TABK[this.modal.k] != null ? TABK[this.modal.k] : this.mode === 'realm' ? 2 : 3;
     ['Guild', 'Heroes', 'Realm', 'Adventure', 'Stash'].forEach((n, i) => { const cx = Math.round(W/10 + i*W/5), on = i === act, tab = 'tab_' + (n === 'Stash' ? 'market' : n === 'Realm' ? 'quests' : n === 'Adventure' ? 'delve' : n.toLowerCase());      // ADVENTURE (the user, 31 Oct: was DELVE)
       const [, , w] = META[tab]; g.drawImage(tinted(tab, on ? GOLD : FAINT), Math.round(cx - w/2), navY + 8);
       T(g, n.toUpperCase(), cx, navY + 24, on ? GOLD : FAINT, 'center'); if (on){ g.fillStyle = GOLD; g.fillRect(cx - 10, navY + 2, 20, 1); } });
@@ -487,6 +492,7 @@ export class Hud {
     const nl = wrap(G.name || 'Ironquill', w - 130);
     B.push({h: Math.max(24, nl.length*10 + 8), draw: by => { T(g, 'NAME', x + 10, by + 6, DIM); nl.forEach((l, i) => T(g, l, x + 50, by + 6 + i*10, GOLD));
       this.button(g, x + w - 84, by, 74, 'RENAME', null); this.hits[this.hits.length - 1].fn = () => { this.onRename && this.onRename(); }; }});
+    B.push(bannerRow(this, g, x, w));      // the guild's banner: its design, free and changed any time (iq-m5-066e, view/bannersheet.js)
     const DIALS = [
       ['temperament', 'TEMPERAMENT', [['Bold', 'Presses on to the stairs and the boss sooner; rests less.'], ['Steady', 'Explores most of a floor, then moves on.'], ['Careful', 'Clears more of each floor and patches up before big fights.']]],
       ['purse', 'PURSE', [['Arm', 'Gear first. A full stash is salvaged from the bottom up.'], ['Build', 'Materials first: a full stash is salvaged deeper, for the hall.'], ['Save', 'Gold first: a full stash is sold rather than salvaged.']]],
@@ -721,6 +727,7 @@ export class Hud {
       const L = wrap(parts.join('  ·  '), w - 20), PK = {HEALTH: 'health', DAMAGE: 'damage', ARMOUR: 'armour', HEALS: 'heals'};
       B.push({h: L.length*10 + 6, draw: by => L.forEach((l, i) => { const lw = T(g, l, x + w/2, by + 2 + i*10, CREAM, 'center'); let px = x + w/2 - lw/2;      // each part of the line has its own tip
         for (const part of l.split('  ·  ')){ const pw = textWidth(part); this.tipHit(px - 2, by + i*10 - 1, pw + 4, 12, PK[part.split(' ')[0]]); px += pw + textWidth('  ·  '); } })}); }
+    if (inCo) packStrip(this, g, x, w, B);      // what the Company carries, tap one for what it is (iq-m5-067, view/packstrip.js)
     // skills: every skill of the calling as a tile, the carried ones lit; tap a known one to carry it or set it down
     { const K = known(hh, G), Ld = loadout(hh, G).map(z => z.id), all = Object.keys(SKILLS[hh.cls] || {}).map(id => skillOf(id)).sort((a, b) => (a.lv || 999) - (b.lv || 999)).concat(heroSub(hh) ? Object.keys(SUBS[heroSub(hh)][4]).map(id => skillOf(id)) : []).concat(Object.keys(RARE[hh.cls] || {}).map(id => skillOf(id)))
         .filter(S => K[S.id] || (S.lv && !S.tier));      // skills from books, tomes and deeds stay unseen until learned: a surprise when they come (the user, 30 Oct)
@@ -1051,6 +1058,7 @@ export class Hud {
     } else if (m.k === 'company'){ this.companySheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'ghero'){ this.gheroSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'curios'){ cabinetSheet(this, g, x, y, w, h, closeBtn);
+    } else if (m.k === 'banner'){ bannerSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'handbook'){ handbookSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'relics'){ this.relicSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'request'){ this.requestSheet(g, x, y, w, h, closeBtn, para);
@@ -1232,7 +1240,7 @@ export class Hud {
     if (!rows.length){ para('No guild has a clear to measure yet.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
     const blocks = rows.map((r, i) => { const nl = wrap(r.name, nameW); return {h: nl.length*10 + 1, draw: by => {
       if (r.you){ g.fillStyle = '#2c2839'; g.fillRect(x + 6, by - 2, w - 12, nl.length*10 + 1); }
-      T(g, String(i + 1), x + 18, by, FAINT, 'right'); if (r.banner){ g.fillStyle = r.banner.cols[0]; g.fillRect(x + 22, by, 4, 6); g.fillStyle = r.banner.cols[1]; g.fillRect(x + 23, by + 2, 2, 1); }
+      T(g, String(i + 1), x + 18, by, FAINT, 'right'); if (r.you) flagAt(g, x + 21, by - 1, heraldryOf(this.guild), guildCols(this.guild), 4, 6); else if (r.banner) flagAt(g, x + 21, by - 1, {div: 'plain', em: r.banner.charge || 'quill'}, r.banner.cols, 4, 6);      // each guild's banner (the guild's own design, iq-m5-066e)
       nl.forEach((l, j) => T(g, l, x + 30, by + j*10, r.you ? GOLD : r.stand <= -20 ? '#ff9a8a' : r.stand >= 20 ? GREEN : CREAM));
       COLS.forEach(([, , f], c) => T(g, f(r), cx[c], by, DIM, 'right'));
       if (!r.you) this.hits.push({x: x + 6, y: by - 2, w: w - 12, h: nl.length*10 + 1, fn: () => this.open({k: 'rival', id: r.id, back: m}), tip: 'rivals'}); }}; });
@@ -1529,6 +1537,10 @@ export class Hud {
     if (this.sceneLive && !this.watchScene){ const txt = `${this.scenePlace ? `IN ${String(placeName(this.scenePlace)).toUpperCase()}` : 'ON THE ROAD'}: ${this.sceneLive.toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
       g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
       T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { this.watchScene = true; this.modal = null; }}); return 18; }
+    { const BE = this.guild && this.guild.realm && beyondNow(this.guild, this.beyondSeen || (this.beyondSeen = new Set()));      // what happened beyond the dungeon (sim/beyond.js, iq-m5-067)
+      if (BE && this.onWatchBeyond){ const txt = `${(BE.sub || 'Beyond the dungeon').toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
+        g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#1e2a26'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = BE.won ? '#7ac87a' : '#d86a4a'; g.fillRect(x + 1, ry, 3, 14);
+        T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { if (!this.onWatchBeyond(BE)) this.beyondSeen.add(BE.id); }}); return 18; } }
     const E = this.guild && this.guild.realm && gathering(this.guild); if (!E) return this.companyChip(g, W, ry);
     const txt = E.kind === 'ball' ? `${HOUSES[E.host].name.replace('House ', '').toUpperCase()} GUILD BALL IN GREYWATER  ·  WATCH` : 'HARVEST FAIR IN GREYWATER  ·  WATCH', tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
     g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#262236'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = E.kind === 'ball' ? HOUSES[E.host].cols[1] : '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);

@@ -51,7 +51,7 @@ export async function bosses(){
 
 export async function spacing(){
   const out = [], RN = await imp('src/sim/run.js'), SC = await imp('src/sim/scene.js'), MIN = .95;
-  const party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Sefa', 'cleric']].map(([name, cls]) => ({name, cls, lv: 20}));
+  const party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']].map(([name, cls]) => ({name, cls, lv: 20}));
   for (const [id, S] of Object.entries(SC.SCENES)){ const branches = S.branches ? S.branches : S.beats.ok ? [1, -1] : S.beats[0] ? [0, 1] : [1];
     for (const b of branches){ const c = {luck: b === -1 ? -1 : 1, branch: S.branches ? b : S.beats[0] ? b : null, grade: 3, cult: false};
       const run = RN.newScene({seed: 4242 + id.length, id, map: S.map, land: S.land || {terrain: 'farm', region: 'vellmarch'}, level: 20, party, luck: c.luck, branch: c.branch, grade: c.grade,

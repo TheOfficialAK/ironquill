@@ -10,6 +10,7 @@ import { earn, spend } from './ledger.js';
 import { dateWord } from './calendar.js';
 import { nightLegs, legAt, hourOfClock } from './travel.js';
 import { wallThread, wallEvents } from './wall.js';
+import { noteBeyond, snapParty } from './beyond.js';      // a hero lent to another guild, to watch (iq-m5-067)
 import { arcById } from './arcs.js';
 import { feastsAhead } from './places.js';
 
@@ -171,12 +172,14 @@ export function wallHour(g){
 export function answerRequest(g, yes, intoStash, makeChest){
   const R = g.realm, Q = R.request; if (!Q) return; R.request = null;
   const q = R.rivals.list.find(z => z.id === Q.from), say = t => R.feed.push({day: dayNo(g), text: t, col: Q.col});
-  if (!yes){ if (q) touchRival(g, q, -(Q.kind === 'truce' ? 10 : 3), 'request', `The Ironquill turned down their ${({lend: 'request for a hero', trade: 'offer of a chest', tip: 'tip', truce: 'truce'})[Q.kind]}.`); say(`The guild turned down ${Q.name}.`); return; }
+  if (!yes){ if (q) touchRival(g, q, -(Q.kind === 'truce' ? 10 : 3), 'request', `The «G» turned down their ${({lend: 'request for a hero', trade: 'offer of a chest', tip: 'tip', truce: 'truce'})[Q.kind]}.`); say(`The guild turned down ${Q.name}.`); return; }
   if (Q.kind === 'lend'){ const free = Object.entries(g.heroes).filter(([, h]) => h.duty !== 'party' || true).map(([n]) => n).filter(n => !(R.trip && R.trip.party.includes(n)));
-    if (!free.length){ say(`No hero was free to lend ${Q.name}.`); return; } const n = free[free.length - 1]; g.heroes[n].injuredUntil = Math.max(g.heroes[n].injuredUntil || 0, g.clock + DAY); earn(g, Q.gold, 'other'); if (q) touchRival(g, q, 15, 'request', `${n} of the Ironquill spent a day with them.`); say(`${n} spends a day with ${Q.name}: +${Q.gold} gold, and a favour owed.`); }
-  else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } spend(g, Q.gold, 'purchases'); const it = makeChest(Q); intoStash(it); if (q) touchRival(g, q, 5, 'request', 'The Ironquill bought a chest from them.'); say(`Bought ${Q.name}'s chest: ${it.name}.`); }
-  else if (Q.kind === 'tip'){ const s = siteById(Q.site), st = R.sites[s.id]; if (st){ st.grown = Math.max(st.grown || 0, 1); } if (q) touchRival(g, q, 8, 'request', 'The Ironquill took their tip.'); say(`${Q.name}'s tip: ${s.name} is richer than it looks.`); }
-  else if (Q.kind === 'truce'){ if (q) touchRival(g, q, Math.max(0, 25 - (q.stand || 0)), 'request', 'A truce with the Ironquill.'); say(`A truce with ${Q.name}.`); }
+    if (!free.length){ say(`No hero was free to lend ${Q.name}.`); return; } const n = free[free.length - 1]; g.heroes[n].injuredUntil = Math.max(g.heroes[n].injuredUntil || 0, g.clock + DAY); earn(g, Q.gold, 'other');
+    noteBeyond(g, {kind: 'lend', seed: (Q.gold | 0) + (q ? q.id*977 : 0), party: snapParty(g, [n]).concat(q ? (q.heroes || []).filter(h => h.name).slice(0, 3).map(h => ({name: h.name, cls: h.cls || 'knight', lv: h.lv || (g.heroes[n].lv || 1)})) : []), lv: g.heroes[n].lv || 1, grade: 2, won: true, rival: Q.name, sub: `${n} with ${Q.name}`, line: `${n} spent a day fighting beside ${Q.name}.`});
+    if (q) touchRival(g, q, 15, 'request', `${n} of the «G» spent a day with them.`); say(`${n} spends a day with ${Q.name}: +${Q.gold} gold, and a favour owed.`); }
+  else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } spend(g, Q.gold, 'purchases'); const it = makeChest(Q); intoStash(it); if (q) touchRival(g, q, 5, 'request', 'The «G» bought a chest from them.'); say(`Bought ${Q.name}'s chest: ${it.name}.`); }
+  else if (Q.kind === 'tip'){ const s = siteById(Q.site), st = R.sites[s.id]; if (st){ st.grown = Math.max(st.grown || 0, 1); } if (q) touchRival(g, q, 8, 'request', 'The «G» took their tip.'); say(`${Q.name}'s tip: ${s.name} is richer than it looks.`); }
+  else if (Q.kind === 'truce'){ if (q) touchRival(g, q, Math.max(0, 25 - (q.stand || 0)), 'request', 'A truce with the «G».'); say(`A truce with ${Q.name}.`); }
 }
 /* the Charter's answer: Bold says yes to work and deals, Careful says no, Save never buys */
 export function charterAnswer(g){ const Q = g.realm.request, C = g.charter || {}; if (!Q) return false;
@@ -200,7 +203,7 @@ export function touchRival(g, q, d, kind, text){
   q.stand = Math.max(-100, Math.min(100, Math.round((q.stand || 0) + (d || 0))));
   q.hist.push({day: dayNo(g), kind, text, d: d || 0}); if (q.hist.length > 12) q.hist.splice(0, q.hist.length - 12);
   const now = standWord(q.stand); if (now !== was){ const worse = (d || 0) < 0;
-    feed(g, worse ? `${q.name} now count the ${g.name || 'Ironquill'} as ${now === 'Nemesis' ? 'their nemesis' : now === 'Rival' ? 'a rival' : now.toLowerCase()}.` : `${q.name} think better of the ${g.name || 'Ironquill'}: ${now === 'Ally' ? 'allies now' : now === 'Friendly' ? 'friends now' : 'no longer enemies'}.`, q, worse); }
+    feed(g, worse ? `${q.name} now count the «G» as ${now === 'Nemesis' ? 'their nemesis' : now === 'Rival' ? 'a rival' : now.toLowerCase()}.` : `${q.name} think better of the «G»: ${now === 'Ally' ? 'allies now' : now === 'Friendly' ? 'friends now' : 'no longer enemies'}.`, q, worse); }
 }
 /* the leaderboards: renown (the board), the deepest grade cleared (then clears), and the fastest clear at that grade */
 export function boards(g){
@@ -239,13 +242,13 @@ export function ambushParty(g, q, companyLv){ const hs = q.heroes.slice().sort((
 /* after the ambush: what it costs or brings (won: the Company won the fight) */
 export function ambushAfter(g, q, won, houseKey){
   const R = g.realm, ri = rankIndex(q.rank), friendly = (q.stand || 0) >= 20; R.ambush = null; fixQ(q);
-  if (won){ touchRival(g, q, AMBUSH.standWin, 'ambush', 'The Ironquill ambushed one of their parties on the road, and won.'); q.grudge = Math.min(3, (q.grudge || 0) + 1);
+  if (won){ touchRival(g, q, AMBUSH.standWin, 'ambush', 'The «G» ambushed one of their parties on the road, and won.'); q.grudge = Math.min(3, (q.grudge || 0) + 1);
     q.renown = Math.max(0, q.renown - (5 + 5*ri)); for (const o of R.rivals.list) if (o.alive && o !== q && !o.cult) o.stand = Math.max(-100, (o.stand || 0) + AMBUSH.others);
-    rivalDeed(g, q, `A party of ${q.name} was ambushed on the road by the ${g.name || 'Ironquill'}.`);
+    rivalDeed(g, q, `A party of ${q.name} was ambushed on the road by the «G».`);
     if (hashSeed(q.id, dayNo(g)) % 3) chat(g, q, 'ambushed', {}, rng(hashSeed('ambushchat', q.id, dayNo(g))));
     return {renown: friendly ? 0 : 2 + ri, stand: AMBUSH.standWin, rep: AMBUSH.rep, betrayal: friendly}; }
-  touchRival(g, q, AMBUSH.standLoss, 'ambush', 'The Ironquill tried to ambush one of their parties on the road, and was beaten.'); q.grudge = Math.min(3, (q.grudge || 0) + 1); q.renown += 3 + 2*ri;
-  rivalDeed(g, q, `${q.name} beat off an ambush by the ${g.name || 'Ironquill'} on the road.`, true);
+  touchRival(g, q, AMBUSH.standLoss, 'ambush', 'The «G» tried to ambush one of their parties on the road, and was beaten.'); q.grudge = Math.min(3, (q.grudge || 0) + 1); q.renown += 3 + 2*ri;
+  rivalDeed(g, q, `${q.name} beat off an ambush by the «G» on the road.`, true);
   chat(g, q, 'ambush_won', {}, rng(hashSeed('ambushchat', q.id, dayNo(g)))); return {renown: 0, stand: AMBUSH.standLoss, rep: Math.round(AMBUSH.rep/2)};
 }
 /* what a guild is up to right now, in a line */

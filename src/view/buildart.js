@@ -8,6 +8,7 @@
    first), with what the city needs to draw it: the strips it is cut into for depth sorting (`strips`), its windows
    (lit at night), its chimneys (smoke), its ridges (birds) and its ground shadow. Cosmetic only. */
 import { hashSeed } from '../sim/rng.js';
+import { toneAt } from './bannerart.js';      // the guild's banner design (iq-m5-066e): sp.arms {div, em}
 import { PLACE_STYLE as STYLE, styleOf } from '../world/rules.js';
 import { SHADE, SUN, blurA, shadeCanvas, fillPoly, hull } from '../gfx/shade.js';
 
@@ -210,13 +211,13 @@ function guildSpec(b, P, st, seed, h0){
     sign: u.sign, awning: 0, banner: at(u.banner), gallery: !!u.gallery && !worn, cupola: at(u.cupola), cote: !!u.cote, rose: at(u.rose), lancet: !!u.lancet, arched: !!u.arched,
     flag: !!u.flag && !worn, heavy: !!u.heavy, rough: !!u.rough, quoins: !u.rough, barred: !!u.barred, ironDoor: !!u.ironDoor, stalls: !!u.stalls, shutters: !!u.shutters,
     flowers: at(u.flowers), dormers: !!u.dormers && Math.min(b.w, b.h) >= 7, lamps: at(u.lamps), win: u.win || null, tower: null, towers: null, wide: !!u.wide, steam: false,
-    shutter: GUILD_SHUTTER, bannerC: P.banner || GUILD_COLOURS, cond, worn, raising, snow: false,
+    shutter: GUILD_SHUTTER, bannerC: P.banner || GUILD_COLOURS, arms: P.arms || null, cond, worn, raising, snow: false,
     buttress: !!u.buttress, porch: !!u.porch && !worn && !raising, ws: u.ws || null, wsg: u.wsg || null, ivy: !!u.ivy && !raising && (worn || tier >= 2 || ((seed >>> 5) & 1) === 1), roses: !!u.roses && !worn && tier >= 2,
     doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side)};
 }
 /* the cache key for a guild building: its place, plot, use, tier, condition and how far it is raised (quarters) */
 export function guildKey(b, P){ const sp = makeSpec(b, P);
-  return (P.id || 'hall') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.raising ? ':r' + sp.raising : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join('') + (P.banner ? ':' + P.banner.join('') : ''); }      // (the guild's livery: new colours, new banners, sim/livery.js)
+  return (P.id || 'hall') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.raising ? ':r' + sp.raising : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join('') + (P.banner ? ':' + P.banner.join('') : '') + (P.arms ? ':' + P.arms.div + '/' + P.arms.em : ''); }      // (the guild's livery: new colours, new banners, sim/livery.js)
 function tentSpec(b, P, st, seed, u, rf){
   const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune';
   const ground = P.region === 'frostspine';
@@ -641,7 +642,9 @@ export function paint(sp){
   /* the guild's banner on a pole over a tower's cap, stirring a little in the wind */
   function flagAt(apex){ const [ax0, ay0] = P(apex[0], apex[1], apex[2]), ax = Math.round(ax0 - .5), ay = Math.round(ay0), Po = col('#3a2c22'), F0 = col(sp.bannerC[0]), F1 = col(sp.bannerC[1]), Fs = mulc(col(sp.bannerC[0]), .78);
     for (let k = 1; k < 18; k++) setPx(ax, ay - k, Po); setPx(ax, ay - 18, col('#f2c55e'));
-    for (let i = 1; i <= 10; i++){ const wv = Math.round(Math.sin(i*.7 + sd % 7)*.9); for (let j = 0; j < 6; j++){ const y = ay - 17 + j + wv; const em = (i === 5 || i === 6) && (j === 2 || j === 3); setPx(ax + i, y, em ? F1 : j === 5 || i === 10 ? Fs : F0); } } }
+    for (let i = 1; i <= 10; i++){ const wv = Math.round(Math.sin(i*.7 + sd % 7)*.9); for (let j = 0; j < 6; j++){ const y = ay - 17 + j + wv;
+      if (sp.arms){ const t = toneAt(sp.arms, i - 1, j, 10, 6); setPx(ax + i, y, t ? (j === 5 || i === 10 ? mulc(F1, .8) : F1) : j === 5 || i === 10 ? Fs : F0); continue; }      // the guild's design (view/bannerart.js)
+      const em = (i === 5 || i === 6) && (j === 2 || j === 3); setPx(ax + i, y, em ? F1 : j === 5 || i === 10 ? Fs : F0); } } }
 
   TAG = 1;
   // ---------------- doors, windows, shutters, flower boxes
@@ -774,7 +777,9 @@ export function paint(sp){
     // banners down the front of the great buildings
     if ((sp.banner && sp.roof !== 'crenel' || sp.banner && sp.towers) && !(BURN && BURN.lv > 1)){ const [c0, c1] = sp.bannerC, B0 = ramp([c0, c1], 1), z1 = hz - 4, z0 = Math.max(8, hz - 34);
       const spots = w >= 7 ? [1.1, w - 1.1] : [w/2]; for (const at of spots){ if (sp.doors.some(d => d.side === 'A' && Math.abs(d.at - at) < 1)) continue;
-        face([[at - .35, h + .06, z1], [at + .35, h + .06, z1], [at + .35, h + .06, z0], [at - .35, h + .06, z0]], (x, y, z) => { const lu = (x - at + .35)*16, lz = z - z0; if (lz < 5 && Math.abs(lu - 5.6) > lz*1.12) return 0; if (lu < 1 || lu > 10.2) return B0[1]; return Math.abs(lu - 5.6) < 1.2 && lz > 10 && lz < 22 || Math.abs(lz - 16) < 1 && lu > 3 && lu < 8.2 ? B0[1] : B0[0]; }, .06);
+        face([[at - .35, h + .06, z1], [at + .35, h + .06, z1], [at + .35, h + .06, z0], [at - .35, h + .06, z0]], (x, y, z) => { const lu = (x - at + .35)*16, lz = z - z0; if (lz < 5 && Math.abs(lu - 5.6) > lz*1.12) return 0; if (lu < 1 || lu > 10.2) return B0[1];
+          if (sp.arms){ const Hb = Math.round(z1 - z0); return B0[toneAt(sp.arms, Math.max(0, Math.min(8, Math.floor(lu - 1.2))), Math.max(0, Math.min(Hb - 1, Math.floor(z1 - z))), 9, Hb, {top: .4})]; }      // the guild's design
+          return Math.abs(lu - 5.6) < 1.2 && lz > 10 && lz < 22 || Math.abs(lz - 16) < 1 && lu > 3 && lu < 8.2 ? B0[1] : B0[0]; }, .06);
         face([[at - .45, h + .07, z1 + 1], [at + .45, h + .07, z1 + 1], [at + .45, h + .07, z1 - 1], [at - .45, h + .07, z1 - 1]], () => col('#3a2414'), .07); } } }
 
   if (RAISE) scaffold();
@@ -833,7 +838,9 @@ export function paint(sp){
     wins.push({n0, n1: glassAt.length, lit: true}); }
   /* a banner hung on the wall (the trophy gallery) */
   function hang(side, at, z1, z0){ const [c0, c1] = sp.bannerC, B0 = ramp([c0, c1], side === 'A' ? 1 : .8), Rod = col('#3a2414'), hw = .3;
-    const fn = (lu, lz) => { if (lz < 5 && Math.abs(lu - hw*16) > lz*1.0) return 0; if (lu < 1 || lu > hw*32 - 1) return B0[1]; return Math.abs(lu - hw*16) < 1 && lz > 9 && lz < z1 - z0 - 4 ? B0[1] : B0[0]; };
+    const fn = (lu, lz) => { if (lz < 5 && Math.abs(lu - hw*16) > lz*1.0) return 0; if (lu < 1 || lu > hw*32 - 1) return B0[1];
+      if (sp.arms){ const Hb = Math.round(z1 - z0); return B0[toneAt(sp.arms, Math.max(0, Math.min(6, Math.floor(lu - 1.4))), Math.max(0, Math.min(Hb - 1, Math.floor(Hb - lz))), 7, Hb, {top: .4})]; }      // the guild's design
+      return Math.abs(lu - hw*16) < 1 && lz > 9 && lz < z1 - z0 - 4 ? B0[1] : B0[0]; };
     if (side === 'A'){ face([[at - hw, h + .06, z1], [at + hw, h + .06, z1], [at + hw, h + .06, z0], [at - hw, h + .06, z0]], (x, y, z) => fn((x - at + hw)*16, z - z0), .06); face([[at - hw - .08, h + .07, z1 + 1], [at + hw + .08, h + .07, z1 + 1], [at + hw + .08, h + .07, z1 - 1], [at - hw - .08, h + .07, z1 - 1]], () => Rod, .07); }
     else { face([[w + .06, h - at + hw, z1], [w + .06, h - at - hw, z1], [w + .06, h - at - hw, z0], [w + .06, h - at + hw, z0]], (x, y, z) => fn((h - at + hw - y)*16, z - z0), .06); face([[w + .07, h - at + hw + .08, z1 + 1], [w + .07, h - at - hw - .08, z1 + 1], [w + .07, h - at - hw - .08, z1 - 1], [w + .07, h - at + hw + .08, z1 - 1]], () => Rod, .07); } }
   /* an arcade along the ground floor (iq-m5-049b, the Merchant Companies' Hall): round arches on piers, dark under

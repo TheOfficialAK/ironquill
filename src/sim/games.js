@@ -54,10 +54,10 @@ export function hostGames(g, placeId, by){
   const why = whyNotGames(g, placeId); if (why) return why;
   const G = fixGames(g), P = placeById(placeId), cost = gamesCost(g, placeId), L = letterOf(g, placeId);
   if (L.fee) trePay(g, L.fee, 'games', null);
-  trePay(g, cost, 'games', `The Ironquill Games in ${P.name}`);
+  trePay(g, cost, 'games', `The «G» Games in ${P.name}`);
   const H = g.realm.lastHour != null ? g.realm.lastHour : Math.floor((g.clock || 0)/HOUR), day0 = Math.floor(H/24) + GAMES.herald;
   G.next = {place: placeId, start: day0*24 + 9, end: (day0 + GAMES.days)*24 + 18, by, season: seasonOf(g), cost};
-  treFeed(g, `${by === 'steward' ? 'The Steward calls' : 'The guild calls'} the Ironquill Games in ${P.name}: ${Math.round(cost).toLocaleString('en')} gold. Heralds cry them round the realm; they open in ${GAMES.herald} days, two days of tourney, archery, melee and a fair.`, {good: true});
+  treFeed(g, `${by === 'steward' ? 'The Steward calls' : 'The guild calls'} the «G» Games in ${P.name}: ${Math.round(cost).toLocaleString('en')} gold. Heralds cry them round the realm; they open in ${GAMES.herald} days, two days of tourney, archery, melee and a fair.`, {good: true});
   return null;
 }
 /* are the Games on in a place now (for the town scene and the Steward) */
@@ -69,8 +69,8 @@ export function gamesHour(g){
   if (!P){ G.next = null; return; }
   // a day of the Games in the town: the crowd, the stalls and the banners (sim/happen.js PIECES 'sig:games')
   for (let d = 0; d < GAMES.days; d++){ const h0 = N.start + d*24; if (H === h0){ const L = g.life || (g.life = {}), list = L.happen || (L.happen = []);
-    list.push({ev: 'games', at: 'sig', place: N.place, h0, dur: 9, svc: null, d: '', text: `The Ironquill Games in ${P.name}, ${['the first', 'the second', 'the third', 'the fourth', 'the fifth'][d] || 'another'} day.`, v: hashSeed('games', N.place, h0) % 10000}); if (list.length > 20) list.splice(0, list.length - 20);
-    if (d === 0) treFeed(g, `The Ironquill Games open in ${P.name}: banners on every roof, stalls round the square, and the realm's guilds sending their best.`, {good: true}); } }
+    list.push({ev: 'games', at: 'sig', place: N.place, h0, dur: 9, svc: null, d: '', text: `The «G» Games in ${P.name}, ${['the first', 'the second', 'the third', 'the fourth', 'the fifth'][d] || 'another'} day.`, v: hashSeed('games', N.place, h0) % 10000}); if (list.length > 20) list.splice(0, list.length - 20);
+    if (d === 0) treFeed(g, `The «G» Games open in ${P.name}: banners on every roof, stalls round the square, and the realm's guilds sending their best.`, {good: true}); } }
   if (!N.final && H >= N.end - GAMES.final && H < N.end) stageFinal(g, N, H);      // the tourney's final, fought in the tiltyard
   if (H >= N.end) settle(g, N);
 }
@@ -93,11 +93,11 @@ function stageFinal(g, N, H){
   for (let k = 0; k < GAMES.finalK.length; k++){
     o = {seed: hashSeed('gamesfinal', g.realm.seed || 0, N.place, N.start, k), id: 'gamesfinal', map: 'lists', land: {terrain: 'farm', region: 'heartland'}, level: a.lv, party: [side(a)], luck: 0, grade, night: false, charter: a.us ? charterOf(g) : null,
       foes: [{kind: 'champion', n: 1, at: 'set', cls: b.cls || 'knight', name: b.name, banner: rv && rv.banner ? rv.banner.cols : null}], duelK: Math.round(GAMES.finalK[k]*Math.pow(Math.max(1, b.lv)/Math.max(1, a.lv), 1.5)*100)/100,
-      npcs: SCENES.gamesfinal.npcs(), vars: {hero: a.name, foe: b.name, host: P.name, dest: P.name}, title: 'THE TOURNEY FINAL', sub: `The final of the tourney at the Ironquill Games in ${P.name}`, place: N.place};
+      npcs: SCENES.gamesfinal.npcs(), vars: {hero: a.name, foe: b.name, host: P.name, dest: P.name}, title: 'THE TOURNEY FINAL', sub: `The final of the tourney at the «G» Games in ${P.name}`, place: N.place};
     run = resolveScene(o); if (!!run.result.duelWon === won) break; }
   N.final = {o, start: H*HOUR, time: run.result.time, place: N.place, a: a.name, b: b.name, won: !!run.result.duelWon};
   const who = e => e.us ? `${e.name} of the guild` : `${e.name} of ${e.guild || 'the city'}`;
-  treFeed(g, `The tourney final at the Ironquill Games in ${P.name}: ${who(a)} against ${who(b)}, in the tiltyard before the whole crowd.`, {good: !!(a.us || b.us)});
+  treFeed(g, `The tourney final at the «G» Games in ${P.name}: ${who(a)} against ${who(b)}, in the tiltyard before the whole crowd.`, {good: !!(a.us || b.us)});
 }
 /* the final being fought now in the city the Company stays in, for the view (main.js): {e: {scene: {o, time}}, at, place}, or null */
 export function gamesSceneNow(g){
@@ -128,8 +128,8 @@ function settle(g, N){
     if (!F.length){ results.push({ev: ev.k, winner: null}); continue; }
     for (const e of F) if (e.us) ours.add(e.name);
     const w = F[0], second = F[1];
-    results.push({ev: ev.k, winner: w.name, us: !!w.us, guild: w.us ? (g.name || 'Ironquill') : w.guild, second: second ? second.name : null});
-    if (w.us){ wins++; fixVault(g); const grade = Math.max(1, Math.min(8, gradeOfLevel(w.lv))); g.trophies.push({site: `games:${N.season}:${ev.k}`, name: `The ${ev.laurel} Laurel of the Ironquill Games, won by ${w.name} in ${P.name}`, grade, day, look: 'laurel'}); }
+    results.push({ev: ev.k, winner: w.name, us: !!w.us, guild: w.us ? '«G»' : w.guild, second: second ? second.name : null});
+    if (w.us){ wins++; fixVault(g); const grade = Math.max(1, Math.min(8, gradeOfLevel(w.lv))); g.trophies.push({site: `games:${N.season}:${ev.k}`, name: `The ${ev.laurel} Laurel of the «G» Games, won by ${w.name} in ${P.name}`, grade, day, look: 'laurel'}); }
     else if (w.q) w.q.stand = Math.min(100, (w.q.stand || 0) + 2); }
   // the town and the realm: regard everywhere the guild is known, more in the host city; the rivals' goodwill
   const L = g.life || (g.life = {}), PL = L.places || (L.places = {});
@@ -140,7 +140,7 @@ function settle(g, N){
   const rn = treRenown(g, 8 + 8*wins);
   G.held.push({season: N.season, place: N.place, day, by: N.by, results, wins, renown: rn}); if (G.held.length > 8) G.held.shift(); G.next = null;
   const said = results.filter(x => x.winner).map(x => `${EVENTS.find(e => e.k === x.ev).name} to ${x.winner}${x.us ? '' : ` of ${x.guild}`}`);
-  treFeed(g, `The Ironquill Games close in ${P.name}: ${said.length ? said.join('; ') : 'a thin field in the rain, but the fair was merry'}.${wins ? ` ${wins === 1 ? 'A laurel goes' : `${wins} laurels go`} to the trophy hall.` : ours.size ? ' The guild\'s heroes were beaten this time, and cheered all the same.' : ' The Company was not there to compete.'} The realm talks of the guild that paid for it${rn ? ` (+${rn} renown)` : ''}.`, {good: true});
+  treFeed(g, `The «G» Games close in ${P.name}: ${said.length ? said.join('; ') : 'a thin field in the rain, but the fair was merry'}.${wins ? ` ${wins === 1 ? 'A laurel goes' : `${wins} laurels go`} to the trophy hall.` : ours.size ? ' The guild\'s heroes were beaten this time, and cheered all the same.' : ' The Company was not there to compete.'} The realm talks of the guild that paid for it${rn ? ` (+${rn} renown)` : ''}.`, {good: true});
   treNote(g, 'games', `The Games in ${P.name}: ${wins} laurel${wins === 1 ? '' : 's'}`);
 }
 /* the Steward (Build): once a season, in the city where the guild stands best, out of what is left over */
@@ -154,9 +154,9 @@ export function stewardGames(g){
 export function gamesSteer(g, from){
   const N = (g.realm.games || {}).next; if (!N || (g.charter || {}).feasts === false) return null; const H = g.realm.lastHour != null ? g.realm.lastHour : Math.floor((g.clock || 0)/HOUR);
   if (H >= N.end - 6) return null; const P = placeById(N.place);
-  if (from === N.place) return H >= N.start - 10 && H < N.start + 30 ? {place: from, wait: true, why: `stays in ${P.name} for the Ironquill Games, to compete in the guild's own festival`} : null;
+  if (from === N.place) return H >= N.start - 10 && H < N.start + 30 ? {place: from, wait: true, why: `stays in ${P.name} for the «G» Games, to compete in the guild's own festival`} : null;
   const hrs = legHours(g, pathBetween(from || 'hall', N.place, g)); if (hrs > 30 || H + hrs > N.start + 20 || H + hrs < N.start - 10) return null;
-  return {place: N.place, why: `for the Ironquill Games in ${P.name}, the guild's own festival, to compete`};
+  return {place: N.place, why: `for the «G» Games in ${P.name}, the guild's own festival, to compete`};
 }
 export const lastGames = g => fixGames(g).held.slice(-1)[0] || null;
 export { seasonOf as gamesSeason };

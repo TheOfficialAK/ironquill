@@ -21,6 +21,7 @@ import { rigDraw, ANIM } from './rig.js';
 import { drawRock, rockLook, ROCK } from './rockart.js';
 import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, EL } from './puzzleart.js';
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
+import { floorLook } from './settinglook.js';      // a dungeon's setting's walls, floor and sky (iq-m5-067)
 /* the floor's puzzles by cell (iq-m5-057): which puzzle a barrier cell belongs to, kept on the floor */
 const pzAt = d => { if (!d.puzzles) return null; if (!d._pzAt){ d._pzAt = new Map(); for (const p of d.puzzles) for (const i of p.cells) d._pzAt.set(i, p); } return d._pzAt; };
 const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      // how high a thing's flame burns (src/world/catalogue.js)
@@ -342,8 +343,9 @@ export class WorldView {
     if (!this.cam) this.cam = [tx, ty]; else { this.cam[0] += (tx - this.cam[0]) * .08; this.cam[1] += (ty - this.cam[1]) * .08; }
     const ox = Math.round(W/2 - this.cam[0]), oy = Math.round(H*.47 - this.cam[1]);
     const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
-    g.fillStyle = d.bg || '#07060a'; g.fillRect(0, 0, W, H);      // an outdoor scene stands on its own country, not in the dark
-    if (!d.bg && !d.fk && !run.home && ROCK.on){ const tR = performance.now(); drawRock(g, d, run.explored, rockLook(run.where), ox, oy, WALL); const T = globalThis.__IQ_ROCK; if (T){ T.n++; T.draw += performance.now() - tR; } }      // a dungeon's rooms cut into the rock (view/rockart.js, iq-m5-061)
+    const LK = floorLook(run, d), OPEN = !!(LK && LK.open);      // (a dungeon under the open sky stands in its country, iq-m5-067)
+    g.fillStyle = d.bg || (OPEN && LK.bg) || '#07060a'; g.fillRect(0, 0, W, H);      // an outdoor scene stands on its own country, not in the dark
+    if (!d.bg && !d.fk && !OPEN && !run.home && ROCK.on){ const tR = performance.now(); drawRock(g, d, run.explored, rockLook(run.where), ox, oy, WALL); const T = globalThis.__IQ_ROCK; if (T){ T.n++; T.draw += performance.now() - tR; } }      // a dungeon's rooms cut into the rock (view/rockart.js, iq-m5-061)
     const exp = run.explored, vis = run.visible, at = (c, r) => (c < 0 || r < 0 || c >= d.W || r >= d.H) ? 0 : d.tiles[r*d.W + c];
     const isFloor = (c, r) => { const t = at(c, r); return t === TILE.FLOOR || t === TILE.WATER || t === TILE.STAIRS || t === TILE.GATE || t === TILE.SEAL; };
     const seenFloor = (c, r) => isFloor(c, r) && exp[r*d.W + c];
@@ -497,10 +499,10 @@ export class WorldView {
       if (!near) continue;
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
       if (!front && !behind && !seenFloor(c + 1, r - 1) && !seenFloor(c - 1, r + 1)) continue;
-      const hw = d.wk ? d.wk[r*d.W + c] : 0, tall = ['iw_', 'hw_', 'hwr_'][hw] || 'iw_', low = ['iws_', 'hws_', 'hwsr_'][hw] || 'iws_';   // crypt, dressed or weathered stone
+      const hw = d.wk ? d.wk[r*d.W + c] : 0, tall = (LK && LK.tall) || ['iw_', 'hw_', 'hwr_'][hw] || 'iw_', low = (LK && LK.low) || ['iws_', 'hws_', 'hwsr_'][hw] || 'iws_';   // crypt, dressed or weathered stone; or the setting's own (iq-m5-067)
       const st = d.stand && d.stand.get(r*d.W + c);      // the old seat's standing corner: tall, broken along its top (view/hallmap.js)
       if (st){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (st >= WALL) return spr(g, n, x, y - WALL); g.save(); g.beginPath(); g.moveTo(x - 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y - 90); g.lineTo(x - 16, y - 90); g.closePath(); g.clip(); spr(g, n, x, y - st); g.restore(); }, boxOf(n, x, y - st)); }
-      else if (front && !behind && d.cut && d.cut[r*d.W + c]){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y)); }      // walls down: cut, with its capstone (iq-m5-055)
+      else if (front && !behind && ((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]))){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y)); }      // walls down: cut, with its capstone (iq-m5-055); a ruin under the sky, broken low (iq-m5-067)
       else if (front && !behind){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => spr(g, n, x, y - WALL), boxOf(n, x, y - WALL)); }
       else add(c + r + 1, () => spr(g, low + ((c + r) % 2), x, y - 8));
     }
@@ -511,7 +513,7 @@ export class WorldView {
     for (const dc of d.deco){ const {c, r} = dc; dc.shown = false; if (!exp[r*d.W + c] || hid && hid[r*d.W + c]) continue;
       const front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
       if (!front || behind) continue;
-      dc.cut = !!(d.cut && d.cut[r*d.W + c]);
+      dc.cut = !!((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]));
       if (dc.cut){ if (dc.type !== 'itorch') continue; dc.shown = true; const [x, y] = S(c, r), [fx] = torchCup(dc, x, y); add(c + r + 1.01, () => cresset(g, fx, y + 8)); continue; }      // walls down: a torch's flame in a cresset on the capstone, the banners and shelves down with the wall
       dc.shown = true;
       const [x, y] = S(c, r); const tall = META[dc.type] && META[dc.type][3] > 30;
@@ -570,7 +572,7 @@ export class WorldView {
     // tile under it, so people in front of, beside and behind a building are drawn right; a building opening up (a hero
     // inside or walking past) fades out over its furnished inside. Smoke from its chimneys and birds on its ridge sort
     // with the strip they rise from.
-    const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, night = !!BL && dim0 < 150;
+    const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, night = !!BL && dim0 < 150 && !!run.home;      // (lit windows are the hall's and the towns': a dungeon's own air never turns its pieces into a lit night, iq-m5-067)
     const occ = BL ? (this._occ && this._occ.length === d.W*d.H ? this._occ.fill(0) : (this._occ = new Uint8Array(d.W*d.H))) : null, colStrips = BL ? new Map() : null;
     const emberL = [];      // the burned houses' embers, as light at night
     if (BL) for (const b of BL){ const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
@@ -663,9 +665,10 @@ export class WorldView {
     };
     for (const h of run.heroes) unit(h, false);
     if (run.qnpc){ const e = run.qnpc; unit(e, false); if (!e.downed){ const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), [x, y] = S(x0, y0); add(x0 + y0 + .02, () => drawNpcBar(g, x, Math.round(y - 36), Math.max(0, e.hp/e.maxHp))); } }      // a captive or escort (sim/questrun.js), with their health
+    for (const e of run.strangers || []){ if (!e.alive) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x); if (vis[ci] || (run.meet && run.meet.met)) unit(e, false); }      // others met on the floor (sim/meet.js, iq-m5-067)
     for (const f of run.foes){ const ci = Math.floor(f.y)*d.W + Math.floor(f.x); if (vis[ci] || f.aware) unit(f, true); }
     // ---------------- the lights of this frame, gathered once: what they light (below) and the shadows things throw from them
-    const open = !!run.home && !run.raid, amb = (run.ambient || '').match(/\d+/g), dim = amb ? (+amb[0] + +amb[1] + +amb[2])/3 : 200;
+    const open = (!!run.home || OPEN) && !run.raid, amb = (run.ambient || '').match(/\d+/g), dim = amb ? (+amb[0] + +amb[1] + +amb[2])/3 : 200;      // (under the open sky the day's own light, iq-m5-067)
     const fire = flick(now), soft = LIGHTCAST.on && LIGHTCAST.soft;
     if (!d._lid){ d._lid = ++LIGHT_ID; }
     if (d._tallN !== d.props.length){ d._tallN = d.props.length; d._tall = new Set(d.props.filter(p => p.solid && stopsLight(p.type)).map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); }
@@ -862,7 +865,7 @@ export class WorldView {
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits
     // the hall: a name plate on every room
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy}); }
-    for (const b of run.bubbles){ const h = run.heroes.find(q => q.id === b.id) || (run.qnpc && run.qnpc.id === b.id ? run.qnpc : null); if (!h || h.downed) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
+    for (const b of run.bubbles){ const h = run.heroes.find(q => q.id === b.id) || (run.qnpc && run.qnpc.id === b.id ? run.qnpc : null) || (run.strangers || []).find(q => q.id === b.id && q.alive); if (!h || h.downed) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
       this.labels.push({kind: 'bubble', x, y: y - 38, text: b.text, t: b.t, hy: h.y}); }
   }
 }

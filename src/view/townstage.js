@@ -21,6 +21,8 @@
              rats round the granary
    Cosmetic only: reads the guild, never changes it (Math.random like the rest of the town). Light on a phone: people
    walk cell by cell only near the camera, and nothing heavy is done each frame. */
+import { flagAt } from './bannerart.js';
+import { guildCols, heraldryOf } from '../sim/livery.js';
 import { pieceOf, happenNow, happenTitle, happenKey } from '../sim/happen.js';
 import { HOUR } from '../sim/realm.js';
 import { speak } from '../sim/voices.js';
@@ -50,6 +52,8 @@ const holdLantern = (g, x, y, e, now, H) => { const hx = x + e.facing*5, hy = y 
 const holdDrum = (g, x, y, e, now) => { const hx = x - e.facing*2, hy = y - 10; g.fillStyle = '#8a2a20'; g.fillRect(hx - 4, hy, 8, 6); g.fillStyle = '#e8dcc0'; g.fillRect(hx - 4, hy, 8, 1); g.fillStyle = '#f2c55e'; g.fillRect(hx - 4, hy + 2, 8, 1);
   const beat = Math.sin(now*9) > 0; g.fillStyle = '#5a3a20'; g.fillRect(hx - 3 + (beat ? 0 : 1), hy - (beat ? 3 : 1), 1, 3); g.fillRect(hx + 2 - (beat ? 1 : 0), hy - (beat ? 1 : 3), 1, 3); };
 const holdBanner = cols => (g, x, y, e) => { const px = x - e.facing*5; g.fillStyle = '#3a2a1a'; g.fillRect(px, y - 38, 1, 30); g.fillStyle = cols[0]; g.fillRect(px + 1, y - 38, 7, 9); g.fillStyle = cols[1]; g.fillRect(px + 2, y - 35, 5, 2); g.fillRect(px + 1, y - 29, 2, 1); g.fillRect(px + 5, y - 29, 3, 1); };
+/* the guild's own banner held up (the Games' herald, iq-m5-066e): its design in its livery's colours, 7 by 9 on its pole */
+const holdGuildBanner = (gd, cols) => (g, x, y, e) => { const px = x - e.facing*5; g.fillStyle = '#3a2a1a'; g.fillRect(px, y - 38, 1, 30); flagAt(g, e.facing > 0 ? px - 9 : px, y - 39, gd, cols, 8, 10, 0, 'hang', e.facing > 0); };
 const holdSword = (g, x, y, e) => { g.fillStyle = '#c8ccd8'; g.fillRect(x + e.facing*2, y - 36, 1, 12); g.fillStyle = '#6a5a40'; g.fillRect(x + e.facing*2 - 1, y - 24, 3, 1); };
 const holdFire = (g, x, y, e, now, H) => { const on = (now*1.3 + e.x) % 3 < 1; if (!on) return; const fx = x + e.facing*6, fy = y - 25;
   for (let i = 0; i < 6; i++){ const t = (now*3 + i/6) % 1; g.fillStyle = t < .4 ? '#ffe08a' : t < .7 ? '#ff8a3a' : '#c8401a'; g.fillRect(Math.round(fx + e.facing*t*12), Math.round(fy - t*6 + Math.sin(now*20 + i)*1.5), 2, 2); }
@@ -522,13 +526,13 @@ const CROWD = {
     A.tick = (dt) => { if (!S.there(A.k1, 1) || !S.there(A.k2, 1)) return; A.bt = (A.bt == null ? 2 : A.bt) - dt; if (A.bt > 0) return; A.n = (A.n || 0) + 1;
       const [p, q] = rnd() < .5 ? [A.k1, A.k2] : [A.k2, A.k1]; if (A.down){ A.down.downed = false; A.down = null; A.bt = 1.5; return; }
       if (A.n % 6 === 0){ q.downed = true; A.down = q; A.bt = 2.4; S.say(A.hd, 'Down! The bout is won!'); return; } S.swing(p, q); A.bt = .55 + rnd()*.4; }; A.ready = true; },
-  // the Ironquill Games (the Treasury, sim/games.js): the fair's ring of stalls round the square, two champions at the
-  // lists in the middle under the guild's blue and gold, a herald with the guild's banner, the crowd cheering
-  games(S, A, g, x, y){ CROWD.market(S, A, g, x, y); const mt = A.tick, cols = ['#2c3a78', '#f2c55e'], from = S.entry(x, y, 'shop'); A.focus = [x, y];
+  // the guild's Games (the Treasury, sim/games.js): the fair's ring of stalls round the square, two champions at the
+  // lists in the middle under the guild's colours, a herald with the guild's banner (its design, iq-m5-066e), the crowd cheering
+  games(S, A, g, x, y){ CROWD.market(S, A, g, x, y); const mt = A.tick, cols = guildCols(g), from = S.entry(x, y, 'shop'); A.focus = [x, y];
     A.k1 = S.spawn(A, 'tf_guard', from.slice()); A.k2 = S.spawn(A, 'tf_guard_b', from.slice()); A.hd = S.spawn(A, 'tf_noble_m', from.slice()); for (const w of [A.k1, A.k2, A.hd]) w.exit = from.slice();
-    A.hd.hold = holdBanner(cols); A.k1.banner = cols; A.k2.banner = ['#3a3a48', '#c8c8d8'];
+    A.hd.hold = holdGuildBanner(heraldryOf(g), cols); A.k1.banner = cols; A.k2.banner = ['#3a3a48', '#c8c8d8'];
     S.go(A.k1, x - .5, y + .5, 1.5); S.go(A.k2, x + .5, y - .5, 1.5); S.go(A.hd, x + 1.6, y + 1.4, 1.3); gather(S, A, 6, x, y, 2.2);
-    A.talk = A.talk.concat([[() => A.hd, ['The Ironquill Games! Take your places!', 'A hit! A clean hit!', 'For the guild that paid for it all!', 'Next bout, and the archers after!'], 1], [() => pick(A.crowd), CHEER.concat(['Huzzah for the guild!', 'Again! Again!']), 2]]);
+    A.talk = A.talk.concat([[() => A.hd, ['The «G» Games! Take your places!', 'A hit! A clean hit!', 'For the guild that paid for it all!', 'Next bout, and the archers after!'], 1], [() => pick(A.crowd), CHEER.concat(['Huzzah for the guild!', 'Again! Again!']), 2]]);
     A.tick = (dt) => { if (mt) mt(dt); if (!S.there(A.k1, 1) || !S.there(A.k2, 1)) return; A.bt = (A.bt == null ? 2 : A.bt) - dt; if (A.bt > 0) return; A.n = (A.n || 0) + 1;
       const [p, q] = rnd() < .5 ? [A.k1, A.k2] : [A.k2, A.k1]; if (A.down){ A.down.downed = false; A.down = null; A.bt = 1.5; return; }
       if (A.n % 6 === 0){ q.downed = true; A.down = q; A.bt = 2.4; S.say(A.hd, 'Down! The bout is won!'); return; } S.swing(p, q); A.bt = .55 + rnd()*.4; }; A.ready = true; },
@@ -671,7 +675,7 @@ const CROWD = {
     const at = (k, dx, dy) => S.near(d[0] + dx, d[1] + dy, 1, true) || d;
     S.go(A.jarl, ...at(0, .5, 1.2), 1.2); A.hunters.forEach((h, i) => S.go(h, ...at(i, -1 + i, 2.2), 1.2)); A.dogs.forEach((w, i) => S.go(w, ...at(i, -1.5 + i*3, 2.8), 1.6)); S.go(A.horse, ...at(0, 2, 1.5), 1);
     gather(S, A, 6, d[0] + .5, d[1] + 2, 3, FRONT);
-    A.talk = [[() => A.jarl, ['To the white! To the Frostspine!', 'Horns! Sound the horns!', 'The beast is in the high corrie.', 'Ride with me, Ironquill!'], 2], [() => pick(A.hunters), ['Spears up!', 'Fresh snow. Good tracking.', 'The dogs have the scent.', 'Wrap up warm, southerners.'], 2], [() => pick(A.crowd), ['Bring it home!', 'Good hunting!', 'Mind the ice on the pass!'], 1]];
+    A.talk = [[() => A.jarl, ['To the white! To the Frostspine!', 'Horns! Sound the horns!', 'The beast is in the high corrie.', 'Ride with me, «G»!'], 2], [() => pick(A.hunters), ['Spears up!', 'Fresh snow. Good tracking.', 'The dogs have the scent.', 'Wrap up warm, southerners.'], 2], [() => pick(A.crowd), ['Bring it home!', 'Good hunting!', 'Mind the ice on the pass!'], 1]];
     S.script(A, lines(S, A, g, [[22, () => { S.say(A.jarl, 'Ride out!'); for (const w of [A.jarl, ...A.hunters, ...A.dogs, A.horse]) S.go(w, gate[0] + (rnd() - .5), gate[1] + (rnd() - .5), 1.5); A.talk = [[() => pick(A.crowd), ['There they go.', 'Good hunting!', 'Back by dark, I hope.'], 1]]; }], [30, () => { A.over = true; for (const w of [...A.all]) S.release(A, w); }]]));
     A.centre = d.slice(); A.ready = false; },
   lists(S, A, g, x, y){ const d = doorOf(A) || [x, y], ins = inside(S, A.b) || d; A.focus = ins.slice();
@@ -730,7 +734,7 @@ const CROWD = {
     const t = S.spawn(A, 'tf_bard', (d || S.entry(x, y, 'shop')).slice(), {extra: true}); t.exit = (d || S.c.L.gate).slice(); A.lead = t; A.waitFor = t; S.go(t, ins[0], ins[1] - .6, 1.2);
     gather(S, A, 7, ins[0], ins[1], 1.5); const cells = b && b.cells && b.cells.length ? b.cells : [ins]; for (const w of A.crowd){ const c0 = pick(cells); S.go(w, c0[0], c0[1], 1.1); w.look = ins.slice(); }
     const vs = (sg.verses || []).slice(-3).map(v => chunks(`Hear of ${v}!`, 34)[0]);
-    A.talk = [[() => t, ['Hear now the saga of the Ironquill!', 'Cups up for the guild!', 'Five verses make a saga!', ...vs], 2], [() => pick(A.crowd), ['Skoal!', 'Another verse!', 'Was it really that big?', 'Sing the one about the bear!'], 2]];
+    A.talk = [[() => t, ['Hear now the saga of the «G»!', 'Cups up for the guild!', 'Five verses make a saga!', ...vs], 2], [() => pick(A.crowd), ['Skoal!', 'Another verse!', 'Was it really that big?', 'Sing the one about the bear!'], 2]];
     A.tick = () => { if (!t.lift && S.there(t, .8)){ t.lift = 5; t.facing = 1; } }; A.lights.push({x: ins[0], y: ins[1], z: 14, r: 38, c: '255,170,90', a: .6, flick: .7}); A.centre = ins.slice(); },
   // the stilt races: racers on stilts along the boardwalks by the water, the town watching; some go in
   stiltraces(S, A, g, x, y){ const d = doorOf(A) || [x, y], wat = nearWater(S, d[0], d[1], 12), at = wat ? S.near(wat[0], wat[1], 4, true) || d : d; A.focus = at.slice();

@@ -168,7 +168,7 @@ export function listsTable(g){
 }
 export const listsPlace = (g, name) => { const t = listsTable(g); const i = t.findIndex(e => e.us && e.name === name); return i < 0 ? null : i + 1; };
 export const placeWord = n => n === 1 ? 'first place' : n === 2 ? 'second place' : n === 3 ? 'third place' : `${['', '', '', '', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth'][n] || n + 'th'} place`;
-const guildName = (g, e) => e.us ? (g.name || 'Ironquill') : e.city ? 'the city' : (((g.realm.rivals || {}).list || []).find(q => q.id === e.guild) || {name: 'a guild now gone'}).name;
+const guildName = (g, e) => e.us ? '«G»' : e.city ? 'the city' : (((g.realm.rivals || {}).list || []).find(q => q.id === e.guild) || {name: 'a guild now gone'}).name;
 /* the bout: the hero fights the one a place above (or the last on the board, to get on it) */
 export function listsBout(g, L, place, H, name){
   const t = listsTable(g), at = listsPlace(g, name); if (at === 1) return null;      // the champion defends at the crowning, not in a bout

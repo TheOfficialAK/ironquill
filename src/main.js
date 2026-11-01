@@ -2,6 +2,7 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
+import { GUILD_NAME, setGuildName, renameGuild } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
 import { as3d, dungeon3d, inside3d } from './world/catalogue.js';
 import { SEASON } from './world/rules.js';
@@ -11,6 +12,8 @@ import { placeById as placeOf, PLACES } from './sim/world.js';      // (a guild 
 import { ready } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
+import { floorLook } from './view/settinglook.js';
+import { beyondScene } from './view/beyondscene.js';      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView } from './view/world.js';
 import { Hud } from './view/hud.js';
 import { HallMap, daylight } from './view/hallmap.js';
@@ -203,6 +206,9 @@ function sceneView(){
   for (const f of sceneRun.foes) if (!f.alive && !sceneWV.dead.has(f.id)) sceneWV.dead.set(f.id, 2);          // fell while nobody was watching
   if (!N.place) sceneLast = {run: sceneRun, e: N.e};      // a road scene (not a place's own): its closing card when it ends
   return sceneRun; }
+/* watch a happening beyond the dungeon (sim/beyond.js): its scene built from its note, played from the start */
+function watchBeyond(e){ if (!e) return false; let sc = null; try { sc = beyondScene(e); } catch (err) { sc = null; } if (!sc) return false;
+  forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null}; sceneSeen = null; (hud.beyondSeen || (hud.beyondSeen = new Set())).add(e.id); hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
 /* what the renderer draws of a scene: the Company and the people in it, the foes once they show, the 3D things */
 function sceneFrame(sr){
   const d = sr.d, foes = sr.foes.filter(f => !f.hidden), all = [...sr.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs];
@@ -364,6 +370,7 @@ function frame(now){
   view.tick(vdt * Math.max(speed, 1) * PACE); hud.tick(dt);
   const alpha = speed ? acc / DT : 1;
   ug.clearRect(0, 0, ui.width, ui.height);
+  if (GUILD_NAME.v !== (guild.name || 'Ironquill')) setGuildName(guild.name);      // the name every line with the guild's mark is drawn with (sim/guildname.js)
   hud.guild = guild; hud.catchUp = catchUp || hud.catchUpTest || null; hud.live = L; hud.speed = speed;
   { const cp = companyPlace(guild), hq = cp && cp !== 'hall' ? happenNow(guild, cp).sort((a, b) => (b.at === 'street') - (a.at === 'street')) : [], q = hq[0];
     hud.companyHappen = q && !(hud.inTown && (hud.townPlace || 'town') === cp) ? {place: cp, key: happenKey(q), title: happenTitle(q)} : null; }
@@ -414,6 +421,7 @@ function frame(now){
   } else {
     if (run && run.d){ const d = run.d; if (!d._d3) d._d3 = dungeon3d(d.props).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js)
       run.buildings = d._d3.length ? d._d3.filter(q => run.explored[q.y*d.W + q.x]).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
+    if (run && run.d){ const LK = floorLook(run, run.d); if (LK){ run.ambient = LK.open ? daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), weatherAt(guild)).replace(/\d+/g, v => Math.round(+v*.74)) : LK.air || undefined; run.sky = LK.open ? weatherAt(guild) : undefined; } }      // a dungeon's own air, or the day (a little under the open day's, so a fight's flashes never wash it out) and the sky over a ruin (view/settinglook.js, iq-m5-067; view only)
     view.draw(wg, run, alpha, vt);
     view.drawLabels(ug, k, ui.width);
   }
@@ -545,6 +553,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
   hud.onFindHero = n => { const now = performance.now()/1000;
     if (hud.mode === 'town'){ const tw = curTown(), w = tw.walkers.get('h_' + n); if (w){ tw.cam = [w.x, w.y]; w.found = now; } }
     else if (hud.mode === 'hall'){ for (const w of hall.walkers.values()) if (w.name === n){ hall.cam = [w.x, w.y]; w.found = now; } } };
+  hud.onWatchBeyond = e => watchBeyond(e);
   hud.onFindCompany = () => { const T = guild.realm.trip; let p = realm.partyWorld;
     if (!p && T) p = T.phase === 'home' ? placePt(T.place) : T.site && siteById(T.site) ? [siteById(T.site).x, siteById(T.site).y] : null;
     if (p) realm.focus(p[0], p[1]); };
@@ -562,7 +571,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
   hud.onRename = () => { if (document.getElementById('iq-name')) return;
     const inp = document.createElement('input'); inp.id = 'iq-name'; inp.type = 'text'; inp.maxLength = 24; inp.value = guild.name || 'Ironquill'; inp.setAttribute('aria-label', 'Guild name'); inp.enterKeyHint = 'done';
     Object.assign(inp.style, {position: 'fixed', left: '50%', top: '30%', transform: 'translateX(-50%)', width: '70vw', maxWidth: '320px', font: '18px Jersey, monospace', padding: '10px 12px', background: '#1b1826', color: '#f2c55e', border: '2px solid #f2c55e', borderRadius: '4px', zIndex: 50, outline: 'none'});
-    const done = () => { const v = inp.value.replace(/[^A-Za-z0-9 '&-]/g, '').replace(/\s+/g, ' ').trim(); inp.remove(); if (v && v !== guild.name){ guild.name = v; hud.note = {text: `The guild is now ${v}.`, t: 0}; saveGuild(); save(); } };
+    const done = () => { const v = inp.value.replace(/[^A-Za-z0-9 '&-]/g, '').replace(/\s+/g, ' ').trim(); inp.remove(); if (v && v !== guild.name){ renameGuild(guild, v); hud.note = {text: `The guild is now ${v}.`, t: 0}; saveGuild(); save(); } };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); }); inp.addEventListener('blur', done);
     document.body.appendChild(inp); inp.focus(); inp.select(); };
   window.__iq = {get view(){ return view; }, get guild(){ return guild; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
@@ -574,6 +583,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     raidSoon: hours => { const R = fixVault(guild), q = guild.realm.rivals.list.filter(z => z.alive && !z.trip && z.heroes.length >= 3).sort((a, b) => (a.style === 'raider' ? -1 : 1) - (b.style === 'raider' ? -1 : 1))[0];
       R.protectUntil = 0; R.live = null; R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: guild.clock + (hours ?? 1)*DAY/24, seen: guild.clock, tries: 0}; return R.plan; },
     // test harness: play a road scene now (sim/scene.js) with the Company, as if it had happened on the road
+    watchBeyond: e => watchBeyond(e),
     testScene: async (id, luck, branch, card) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
       const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);
       const party = names.map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });

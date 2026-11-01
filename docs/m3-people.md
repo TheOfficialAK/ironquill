@@ -10,7 +10,7 @@ Each hero has two traits. Tap a trait on the hero sheet to read what it does.
 | Brann | Loyal, Grumpy |
 | Wren | Curious, Vigilant |
 | Odrin | Bookish, Lazy |
-| Sefa | Pious, Cheerful |
+| Sefa (now Brynja, iq-m5-066c) | Pious, Cheerful |
 
 | Trait | Effect |
 |---|---|
@@ -93,7 +93,7 @@ The Edicts are standing orders, three at most:
   - Brann is gruff and terse.
   - Wren is dry and sharp.
   - Odrin is pompous and scholarly.
-  - Sefa is warm and devout.
+  - Sefa is warm and devout. (Since iq-m5-066c she is Brynja, a berserker with a fierce voice of her own.)
   - Mood bends the voice: an uneasy hero falters, and an inspired one crows.
 - **Line building:** each exchange is an opener, a reply and sometimes a third voice, built from per-voice pieces with names, items, bosses and numbers filled in.
 - **Interruptions:** a fight cuts a conversation off with a short line ("Later. Shields up."), and it may pick back up afterwards ("As I was saying").

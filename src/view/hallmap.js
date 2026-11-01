@@ -12,7 +12,7 @@ import { injured, DAY } from '../sim/hall.js';
 import { buildHall, LANES } from '../sim/hallgrid.js';
 import { squiresFor } from './squireview.js';
 import { crowdStep } from './crowd.js';
-import { decorOn, guildCols, liveryKey } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
+import { decorOn, guildCols, liveryKey, heraldryOf } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
 import { wingsKey } from '../sim/wings.js';
 import { memorialState } from '../sim/monuments.js';
 import { trainerNow, TRAINERS } from '../sim/trainers.js';
@@ -23,6 +23,7 @@ import { moodWord } from '../sim/people.js';
 import { voiceFor, speak } from '../sim/voices.js';
 import { art } from './propart.js';
 import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
+import { guildPole } from './bannerart.js';      // the guild's banner on its poles (iq-m5-066e)
 import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf } from '../world/catalogue.js';
 import { NATURE } from '../world/rules.js';
 import { placer, keepLedger } from '../world/place.js';
@@ -101,6 +102,13 @@ const LINES = {
     cheerful: ['Lovely morning for it, whatever it is!', 'Somebody smile, it\'s free!', 'Something good will happen today.'],
     stoic: ['Waiting.', 'All is still.', 'The day goes on.']}
 };
+/* Brynja's own voice at home (iq-m5-066c): fierce, warm under it, never the healer */
+Object.assign(LINES.build, {fierce: ['Hand me the big one. Ha! Light as a lamb.', 'Up it goes! Who needs a crane?', 'My gran built a byre in a day. With a broken arm.', 'Lift together. On three. Three!']});
+Object.assign(LINES.train, {fierce: ['Again! Harder! Ha!', 'Come on, dummy. Hit me back.', 'Who wants a go? Blunted blades. Mostly.', 'Feet planted, grin on. Go!']});
+Object.assign(LINES.rest, {fierce: ['Mead. Fire. Friends. Nothing better.', 'Shove over, I want the warm end.', 'Who is up for arm-wrestling after supper?', 'Sit still for once. Me, I mean.']});
+Object.assign(LINES.hurt, {fierce: ['Let me up. I am bored stiff.', 'Ha. You should see the other one.', 'One more day in this cot and I wrestle the nurse.', 'It itches. That means it is mending.']});
+Object.assign(LINES.idle, {fierce: ['When is the next contract? I am getting soft.', 'Anybody fancy a run round the wall?', 'This hall wants a proper mead hall.', 'Has everyone eaten? Eat. Then we spar.']});
+export const HALL_LINES = LINES;
 /* lines that come over the usual ones: a shaken hero, an inspired one, a guard down in the vault level */
 const SHAKEN = ['Every shadow looks like a door.', 'I hear the dark when it\'s quiet.', 'Don\'t ask me about that floor.', 'I keep counting who came back.', 'I just need a bit more time.',
   'Leave the lamp on tonight.', 'My hands still smell of that place.', 'I flinch at every echo now.', 'Talk to me about anything else.'];
@@ -412,7 +420,7 @@ export class HallMap {
      out past WHOLE_Z they stand whole, roof and all, in grey stone and slate (view/buildart.js, the guild's own style),
      easing in and out. The guild's own houses are always open (29 Oct); a room's sheet keeps its own building cut away
      even when zoomed out. The great hall's ruin and the old foundations have no roof to lift */
-  closeUp(){ const L = this.L, d = L.d, P = {id: 'hall', kind: 'guild', banner: this.g ? guildCols(this.g) : null};      // (the guild's colours on its banners, sim/livery.js)
+  closeUp(){ const L = this.L, d = L.d, P = {id: 'hall', kind: 'guild', banner: this.g ? guildCols(this.g) : null, arms: this.g ? heraldryOf(this.g) : null};      // (and its banner's design, iq-m5-066e)      // (the guild's colours on its banners, sim/livery.js)
     this.closed = (L.bld || []).filter(b => b.state !== 'ruin').map(b => { const sb = {svc: b.svc, x: b.x, y: b.y, w: b.w, h: b.h, doors: b.doors, tier: Math.max(1, b.tier || 1)}; if (b.state === 'raising') sb.raising = .5; if (b.cond) sb.cond = b.cond;
       return {id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, spec: makeSpec(sb, P), key: guildKey(sb, P), openK: 0, hidden: false, room: b.room}; });
     this.owner = new Int16Array(d.W*d.H).fill(-1); d.hide = new Uint8Array(d.W*d.H); d.cut = new Uint8Array(d.W*d.H);
@@ -607,7 +615,7 @@ export class HallMap {
     const objs = (this.objs || []).concat(d._r3); if (!objs.length) return [];
     const at = new Set(); for (const e of run.heroes.concat(run.foes)) if (e.alive !== false || e.downed) at.add(Math.floor(e.y)*W + Math.floor(e.x));
     return objs.map(o => { let a = 1; for (let y = o.y - 1; y <= o.y + o.h && a === 1; y++) for (let x = o.x - 1; x <= o.x + o.w; x++) if (at.has(y*W + x) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h){ a = .35; break; }
-      return {x: o.x, y: o.y, B: art(o.type, o.v), a, birds: 0, baked: false}; }); }
+      return {x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v), a, birds: 0, baked: false}; }); }
   /* the stand-in run the world view draws */
   view(focus){
     const L = this.L, heroes = [...this.walkers.values()].filter(w => !this.inside(w)), d = L.d, co = new Set(((this.g && this.g.company) || {}).members || []);
@@ -627,7 +635,7 @@ export class HallMap {
     const liftOf = id => { const b = (this.closed || []).find(q => q.id === id); return b && b.painted && b.openK < .5 ? Math.round(b.spec.hz*.9 + 14) : 0; };
     const tags = Object.values(L.rooms).filter(r => r.max).map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: r.x + r.w/2, y: r.y, lift: liftOf(r.id)}));
     const buildings = shown.concat((this.objs || []).concat(this.r3 || []).filter(o => !d.hide[Math.floor(o.y)*d.W + Math.floor(o.x)]).map(o =>      // (a building stood whole hides its beds and anvils)
-      ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from})));
+      ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v), a: 1, birds: 0, baked: !o.from})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
     return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};
   }
   /* go down to the vault level, or back up to the hall */

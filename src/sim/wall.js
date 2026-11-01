@@ -19,7 +19,7 @@ import { placeById } from './world.js';
 
 export const WALL_TUNE = {span: 160, keep: 60, chatter: .22, reply: .38, reply2: .14, jab: .05};
 const hourOf = g => Math.floor((g.clock || 0) / HOUR);
-const us = g => String(g.name || 'Ironquill').toLowerCase();
+const us = () => '«g»';      // the guild's name in lower case, filled when the post is drawn (sim/guildname.js; iq-m5-066e)
 
 /* ---------------------------------------------------------------- voices */
 /* how a guild writes, by its play style */
@@ -67,7 +67,7 @@ const CORE = {
   you_rank: ['{us} made rank {rank}. well earned', 'rank {rank} for {us}? already?', '{us} up to rank {rank}, the board is shaking', 'saw the crier in Greywater: {us} is rank {rank} now', 'rank {rank}, {us}. do not let it go to your heads'],
   you_tale: ['heard {us} finished {deed}. good work', '{us} saw {deed} through, the bards will be busy', 'they are singing about {us} and {deed} in {town}', 'so {us} ended {deed}. who saw that coming'],
   feast: ['{feast} in {town}. see you all there', 'anyone going to {feast}?', '{feast} is on, the ale will be flowing in {town}', 'off to {town} for {feast}', 'nobody work during {feast}, it is the law'],
-  games: ['the Ironquill Games are on in {town}', 'who is entering the Games in {town}?', 'our champion is ready for the Games', 'fair play to {us} for putting on the Games'],
+  games: ['the «G» Games are on in {town}', 'who is entering the Games in {town}?', 'our champion is ready for the Games', 'fair play to {us} for putting on the Games'],
   auction: ['who is bidding at the Highmoor auction?', 'saw the lots at Highmoor, {lot} is going to cost someone dear', 'lost the {lot} at auction by a whisker', 'the auction in Highmoor is robbery with a gavel'],
   jab: ['{rival} could not find {site} with a map and a guide', 'tell {rival} their healer is looking for a new guild', 'saw {rival} running from a goat', '{rival} bought their rank', '{rival} still owe us for the last run', 'heard {rival} hired a bard to sing about the one dungeon they cleared'],
   jab_back: ['says the guild that lost its banner in a ditch', 'come and say that at {site}', 'at least we finish what we start', 'we will see who is laughing at the next clear', 'cheap words from cheap blades', 'jealousy is a terrible thing'],
@@ -115,7 +115,7 @@ function compose(g, q, key, vars, r){
     let t;
     if (S.low){ t = parts.join(' ') + (close ? ` - ${close}` : ''); t = t.toLowerCase().replace(/'/g, r() < .5 ? '' : "'"); }
     else { if (close) parts.push(close); t = parts.map((p, i) => { if (!(i && /,$/.test(parts[i - 1]))) p = p.charAt(0).toUpperCase() + p.slice(1); return /[.!?:,]$/.test(p) || i === parts.length - 1 ? p : p + '.'; }).join(' ');
-      if (!/[.!?]$/.test(t)) t += '.'; t = t.replace(/([.?!]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()); }
+      if (!/[.!?]$/.test(t)) t += '.'; t = t.replace(/([.?!]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/(^|[.?!]\s+)«g»/g, '$1«g^»'); }      // (the guild's name opening a sentence takes a capital, as it did when it was written in)
     if (S.low && S.bang && r() < S.bang) t += '!';
     if (S.slip && r() < S.slip) t = t.replace(/\bthe /, 'teh ').replace(/\byou\b/, 'u');
     if (!log.includes(t)) return t; }

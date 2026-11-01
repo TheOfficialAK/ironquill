@@ -27,10 +27,16 @@ import { hallStage } from '../sim/hallgrid.js';
 import { theCamp } from '../sim/camps.js';
 import { couriersOut, courierAt } from '../sim/couriers.js';
 import { errandsOut, errandAt, ROLES as HROLES } from '../sim/household.js';
+import { roadSegs, routeLine, roadOut, lineAt } from '../sim/roadline.js';
+import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dungeons' pictures by their setting (iq-m5-067)      // the roads' own lines (iq-m5-067)
+import { routeNodes } from '../sim/realm.js';
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
 import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
-import { guildCols, decorOn } from '../sim/livery.js';
+import { guildCols, decorOn, heraldryOf, heraldryKey } from '../sim/livery.js';
+import { flagAt } from './bannerart.js';      // the guild's banner, its design in its livery's colours (iq-m5-066e)
+/* a flag of the guild's on the map: its cloth W by H with its top left at (x, y), outline round it */
+const gflag = (c, g, x, y, W, H, wv = 0) => flagAt(c, x - 1, y - 1, heraldryOf(g), A.GUILD, W, H, wv);
 const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
 
@@ -151,7 +157,7 @@ const RD = REALM_SCALE.road.half;      // a road's half width (the realism engin
 function layoutPlaces(seed, biome, keep = []){
   const out = {structs: [], pave: [], zones: [], windows: [], smoke: [], mills: [], ships: [], hits: [], lights: []};
   const add = (x, y, s, depth) => out.structs.push({x, y, s, d: depth == null ? x + y : depth});
-  const neighbours = node => { const ns = []; for (const rd of ROADS){ const i = rd.indexOf(node); if (i < 0) continue; if (i > 0) ns.push(NODES[rd[i - 1]]); if (i < rd.length - 1) ns.push(NODES[rd[i + 1]]); } return ns; };
+  const neighbours = node => { const ns = []; for (const rd of ROADS){ const i = rd.indexOf(node); if (i < 0) continue; if (i > 0) ns.push(roadOut(node, rd[i - 1], 46)); if (i < rd.length - 1) ns.push(roadOut(node, rd[i + 1], 46)); } return ns; };      // (the way each road really leaves the place, along its own line)
   for (const pl of PLACES){ if (pl.dyn) continue;      // camps, fairs and new villages come and go: drawn live (RealmMap.draw)
     const node = NODES[pl.node], r = rng(seed + pl.id.length*977 + node[0]), MET = TOWNS[pl.id] && TOWNS[pl.id].size ? TOWNS[pl.id] : null, R = MET && BIGR[pl.kind] || SIZE[pl.kind] || 40, reg = STYLE[pl.region] || STYLE.heartland;
     // a town with a river through it is laid on its river as the town has it (round 6): its main bridge where the place's
@@ -337,7 +343,7 @@ class World {
       return null; };
     this.kindAt = (x, y) => { const sg = this.siteGround(x, y); if (sg){ const b = base(x, y); if (b !== 'sea') return sg; } return base(x, y); };
     // segments to measure against: roads, rivers, and the places' streets and squares
-    this.roads = []; for (const rd of ROADS) for (let i = 0; i + 1 < rd.length; i++){ const [x1, y1] = NODES[rd[i]], [x2, y2] = NODES[rd[i + 1]]; this.roads.push([x1, y1, x2, y2]); }
+    this.roads = roadSegs().map(q => q.slice());      // each road along its own line over the land (sim/roadline.js, iq-m5-067)
     this.rivers = []; for (const rv of RIVERS) for (let i = 0; i + 1 < rv.pts.length; i++){ const [x1, y1] = rv.pts[i], [x2, y2] = rv.pts[i + 1]; this.rivers.push([x1, y1, x2, y2, riverW(rv, i)]); }
     const onRiver = (x, y, m) => { for (const [x1, y1, x2, y2, w] of this.rivers){ if (x < Math.min(x1, x2) - w - m || x > Math.max(x1, x2) + w + m || y < Math.min(y1, y2) - w - m || y > Math.max(y1, y2) + w + m) continue; if (segDist(x, y, x1, y1, x2, y2) < w + m) return true; } return false; };
     this.onRiver = onRiver;
@@ -593,7 +599,7 @@ class World {
 
 /* ---------------------------------------------------------------- the sites, drawn live so they can change */
 const KIND = {farm: 'barrow', wood: 'barrow', marsh: 'crypt', hills: 'tower', ash: 'crypt', peaks: 'gate'};
-const siteKind = s => s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt') : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
+const siteKind = s => SITE_SET[s.id] && !SITE_SET[s.id].look ? SETTINGS[SITE_SET[s.id].set].kind : s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt') : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
 /* ---------------------------------------------------------------- the people on the map
    Everyone on the roads is a small baked sprite from realmart.js (by look, pose, facing and walk frame), stood on a soft
    shadow, walking in file along the way they go: side on when the road runs across the screen (mirrored for the left),
@@ -676,17 +682,19 @@ export class RealmMap {
        stacks, a vineyard's rows, a mine's headframe and slag, a lumber camp's stumps and a woodshed;
      - the trade ventures (sim/ventures.js): the guild's wagon on the road or its cog at sea, labelled. */
   treasuryLayer(c, g, S, vw, vh, t, lit, lamps, night, Wd){
-    const off = (x, y, m) => x < -m || x > vw + m || y < -m || y > vh + m, pole = (x, y, h) => { c.fillStyle = P.out; c.fillRect(x, y - h, 1, h); c.fillStyle = A.GUILD[0]; c.fillRect(x + 1, y - h, 5, 4); c.fillStyle = A.GUILD[1]; c.fillRect(x + 2, y - h + 1, 3, 1); };
+    const off = (x, y, m) => x < -m || x > vw + m || y < -m || y > vh + m, pole = (x, y, h) => { c.fillStyle = P.out; c.fillRect(x, y - h, 1, h); gflag(c, g, x + 1, y - h, 5, 4); };
     this.bridged = [];
     for (const w of roadWorks(g)){ const a = NODES[w.s.a], b = NODES[w.s.b]; if (!a || !b) continue; const [ax, ay] = S(a[0], a[1]), [bx, by] = S(b[0], b[1]);
       if (off(Math.min(ax, bx), Math.min(ay, by), 80 + Math.abs(bx - ax)) && off(Math.max(ax, bx), Math.max(ay, by), 80 + Math.abs(bx - ax))) continue;
-      const mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1])/L, ny = (b[0] - a[0])/L;
-      if (w.k === 'pave' && w.done){ const n = Math.ceil(Math.hypot(bx - ax, by - ay)); for (let i = 2; i < n - 1; i++){ const x = Math.round(ax + (bx - ax)*i/n), y = Math.round(ay + (by - ay)*i/n); if (off(x, y, 4)) continue;
-          c.fillStyle = '#6e665a'; c.fillRect(x - 2, y - 1, 5, 3); c.fillStyle = (i & 1) ? '#b8ae98' : '#a8a08c'; c.fillRect(x - 1, y - 1, 3, 2); } }
-      if (w.k === 'bridge' && w.done && w.s.river){ const [x, y] = S(w.s.river.x, w.s.river.y); this.bridged.push([w.s.river.x, w.s.river.y]); if (!off(x, y, 40)){ const horiz = Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]), sp = A.stoneBridge(Math.round(w.s.river.w*2 + 8), !horiz); c.drawImage(sp.c, x - sp.ax, y - sp.ay); } }
+      // (the stretch along its own line, sim/roadline.js: its middle and its way there)
+      const line = routeLine([w.s.a, w.s.b]), [mx, my, tdx, tdy] = lineAt(line, .5), L = Math.hypot(tdx, tdy) || 1, nx = -tdy/L, ny = tdx/L;
+      if (w.k === 'pave' && w.done){ let i = 0; for (let j = 1; j < line.length; j++){ const [p0x, p0y] = S(line[j - 1][0], line[j - 1][1]), [p1x, p1y] = S(line[j][0], line[j][1]), n = Math.max(1, Math.ceil(Math.hypot(p1x - p0x, p1y - p0y)));
+          for (let k = 0; k < n; k++, i++){ if (i < 2 || (j === line.length - 1 && k > n - 3)) continue; const x = Math.round(p0x + (p1x - p0x)*k/n), y = Math.round(p0y + (p1y - p0y)*k/n); if (off(x, y, 4)) continue;
+            c.fillStyle = '#6e665a'; c.fillRect(x - 2, y - 1, 5, 3); c.fillStyle = (i & 1) ? '#b8ae98' : '#a8a08c'; c.fillRect(x - 1, y - 1, 3, 2); } } }
+      if (w.k === 'bridge' && w.done && w.s.river){ const [x, y] = S(w.s.river.x, w.s.river.y); this.bridged.push([w.s.river.x, w.s.river.y]); if (!off(x, y, 40)){ const horiz = w.s.river.dx != null ? Math.abs(w.s.river.dx) > Math.abs(w.s.river.dy) : Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]), sp = A.stoneBridge(Math.round(w.s.river.w*2 + 8), !horiz); c.drawImage(sp.c, x - sp.ax, y - sp.ay); } }
       if (w.k === 'inn' && w.done){ const [x, y] = S(mx + nx*14, my + ny*14); if (off(x, y, 40)) continue; const sp = A.house(10, 8, HW[0], HR[0] + 1, {wall: 'timber', roof: 'brown', chimney: true}, 77);
         castOn(c, sp, x, y); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay); pole(x + 9, y + 2, 14); if (!w.shut){ c.fillStyle = '#ffd36a'; c.fillRect(x - 7, y - 6, 2, 2); glow(c, x - 6, y - 5, 7, '255,200,110', lit ? .5 : .15); if (lit) lamps.push([x - 6, y - 5, 0]); } }
-      if (w.building){ const [x, y] = S(mx + nx*6, my + ny*6); if (off(x, y, 30)) continue; putSprite(c, A.wagon(3, A.wagonDir(b[0] - a[0], b[1] - a[1]), 0, false), x + 6, y, false, 18);
+      if (w.building){ const [x, y] = S(mx + nx*6, my + ny*6); if (off(x, y, 30)) continue; putSprite(c, A.wagon(3, A.wagonDir(tdx, tdy), 0, false), x + 6, y, false, 18);
         c.fillStyle = '#8a8478'; c.fillRect(x - 6, y - 2, 4, 3); c.fillStyle = '#a8a294'; c.fillRect(x - 5, y - 3, 3, 1);
         putPerson(c, 'drover|||1', x - 2, y + 3, 1, 0, t, 1, null, null, true); putPerson(c, 'carter|||2', x - 9, y + 1, -1, 0, t, 2, null, null, true); } }
     // the guild's estates by their places
@@ -733,7 +741,7 @@ export class RealmMap {
     // the traffic: coaches on the coach lines; carts, mule trains, merchants, pilgrims, patrols and riders on the roads; when
     // the Ashen Cult is strong enough to raid the roads, bands of its zealots walk them too
     if (this.carts.length < (night ? 6 : 26) && Math.random() < dt*(this.t < 2 ? 12 : 1.6)){ const coach = Math.random() < .2, cult = (((g.realm.cult && g.realm.cult.threat) || 0) >= 40) && Math.random() < .16;
-      const road = coach ? COACH_LINES[Math.floor(Math.random()*COACH_LINES.length)] : ROADS[Math.floor(Math.random()*ROADS.length)], pts = road.map(k => NODES[k]), r = Math.random(), ri = n => Math.floor(Math.random()*n);
+      const road = coach ? COACH_LINES[Math.floor(Math.random()*COACH_LINES.length)] : ROADS[Math.floor(Math.random()*ROADS.length)], pts = routeLine(road), r = Math.random(), ri = n => Math.floor(Math.random()*n);
       const kind = coach ? 'coach' : cult ? 'cult' : r < .26 ? 'cart' : r < .38 ? 'mules' : r < .5 ? 'merchant' : r < .66 ? 'pilgrims' : r < .82 ? 'patrol' : r < .9 ? 'rider' : 'drover';
       const n = kind === 'pilgrims' ? 2 + ri(3) : kind === 'patrol' ? 3 + ri(2) : kind === 'cult' ? 4 + ri(3) : kind === 'mules' ? 2 + ri(2) : kind === 'merchant' ? 1 + ri(2) : 1, L = plen(pts);
       const SP = {coach: 4.8, cart: 2.2, mules: 2.4, rider: 7, cult: 3.2};      // (a coach at a trot, about half as fast again as people walking: the user's point 17)
@@ -838,7 +846,7 @@ export class RealmMap {
           glow(c, X, Y - 1, r, rgb, (night || dusk ? .5 : .2) + f*.03); if (night || dusk) siteLamps.push([X, Y - 1, 0]); }
         else glow(c, X, Y, r, rgb, (night ? .42 : .26) + .1*Math.sin(t*2 + lx)); }
       const why = blocked(g, s), here = T && T.site === s.id && T.phase !== 'home', fx = x + sp.flag[0], fy = y + sp.flag[1];
-      if (st.state === 'charted' && st.clears){ c.fillStyle = P.out; c.fillRect(fx, fy - 14, 1, 14); c.fillStyle = A.GUILD[0]; c.fillRect(fx + 1, fy - 14, 6, 4); c.fillStyle = A.GUILD[1]; c.fillRect(fx + 1, fy - 11, 6, 1); if (Math.sin(t*4 + s.x) > 0) c.fillRect(fx + 6, fy - 13, 1, 2); }
+      if (st.state === 'charted' && st.clears){ c.fillStyle = P.out; c.fillRect(fx, fy - 14, 1, 14); gflag(c, g, fx + 1, fy - 14, 6, 4, Math.sin(t*4 + s.x) > 0 ? 1 : 0); }
       const mid = y + sp.box[1] + Math.round(sp.box[3]*.6);
       if (st.grown && Math.sin(t*3) > -.2) glow(c, x, mid, 24, '230,70,50', .25 + .1*Math.sin(t*3));
       if (here && T.phase === 'delve') glow(c, x, mid, 28, '255,200,90', .35 + .15*Math.sin(t*5));
@@ -850,7 +858,7 @@ export class RealmMap {
     { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.hallSeat(hallStage(g), ri, Math.floor(t*9) % 3); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay);
       for (const [fx, fy, big] of kp.flags){ const X = x + fx, Y = y + fy, L = big ? 11 : 7, fw = big ? 6 : 4, fh = big ? 4 : 3, wv = Math.floor(t*3 + fx) & 1;
         c.fillStyle = P.out; c.fillRect(X, Y - L, 1, L); c.fillStyle = '#e8c860'; c.fillRect(X, Y - L - 1, 1, 1);
-        for (let i = 1; i <= fw; i++){ const dy = i > 2 && ((i + wv) & 1) ? 1 : 0; c.fillStyle = P.out; c.fillRect(X + i, Y - L + dy, 1, fh + 2); c.fillStyle = i === 1 ? '#2e3c74' : A.GUILD[0]; c.fillRect(X + i, Y - L + 1 + dy, 1, fh); if (big && i > 1 && i < fw){ c.fillStyle = A.GUILD[1]; c.fillRect(X + i, Y - L + 2 + dy, 1, 1); } } }
+        gflag(c, g, X + 1, Y - L + 1, fw, fh, wv); }
       this.hallAt = {x: IX(HALL.x, HALL.y), y: IY(HALL.x, HALL.y), sp: kp};
       this.labels.push({x: x + kp.label[0], y: y + kp.label[1], text: `${(g.name || 'Ironquill').toUpperCase()} HALL`, town: true}); this.hits.push({id: 'hall', x: x + kp.box[0], y: y + kp.box[1], w: kp.box[2], h: kp.box[3]}); }
     // camps, fairs and new villages: drawn live, since they come and go
@@ -872,7 +880,7 @@ export class RealmMap {
         else if (pl.house && HOUSES[pl.house]){ const [c1, c2] = HOUSES[pl.house].cols; c.fillStyle = P.out; c.fillRect(x, y - 24, 1, 20); c.fillStyle = c1; c.fillRect(x + 1, y - 24, 7, 5); c.fillStyle = c2; c.fillRect(x + 3, y - 23, 3, 2); }
         const fx = x + 2, fy = y + 2; c.fillStyle = Math.sin(this.t*12 + v) > 0 ? '#ffb040' : '#ff7a2a'; c.fillRect(fx - 1, fy - 2, 3, 2); glow(c, fx, fy - 2, 10, '255,170,80', night ? .5 : .25); }
       if (pl.guild){ if ((pl.stage || 0) >= 2){ for (const [dx, dy] of [[-24, 2], [22, 10]]) put(A.house(9, 8, HW[0], HR[0] + 1, {wall: 'timber', roof: 'brown', chimney: true}, v + dx*3), dx, dy); put(A.church(v, 'stone'), 4, -16); }      // the guild's own village (Treasury II, sim/villages.js): grown, and under the guild's banner
-        c.fillStyle = P.out; c.fillRect(x - 2, y - 30, 1, 22); c.fillStyle = A.GUILD[0]; c.fillRect(x - 1, y - 30, 7, 5); c.fillStyle = A.GUILD[1]; c.fillRect(x + 1, y - 29, 3, 1); }
+        c.fillStyle = P.out; c.fillRect(x - 2, y - 30, 1, 22); gflag(c, g, x - 1, y - 30, 7, 5); }
       this.labels.push({x, y: y + 16, text: pl.name.toUpperCase(), town: true}); this.hits.push({id: pl.id, x: x - 28, y: y - 26, w: 56, h: 40});
       if (T && T.phase === 'home' && T.place === pl.id) this.labels.push({unit: true, own: true, x, y: y - 32, text: `${(g.name || 'Ironquill').toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); }      // a group's tag, not a place's plate (31 Oct)
     // the forward camp (sim/camps.js): its tents, the guild's banner and the fire outside its city's gate; the Company
@@ -881,13 +889,13 @@ export class RealmMap {
       if (T && T.phase === 'home' && T.place === C.id){ /* drawn below with the Company round the fire (campScene) */ }
       else { const list = [{y: y - 6, d: () => putSprite(c, A.camptent(0, A.GUILD), x - 10, y - 6, false, 0)}, {y: y - 10, d: () => putSprite(c, A.camptent(1), x + 12, y - 10, false, 0)}];
         list.push({y: y + 3, d: () => { putSprite(c, A.campfire(Math.floor(t*9) % 3), x + 2, y + 3, false, 0); glow(c, x + 2, y, 10, '255,170,80', night ? .45 : .2); }});
-        list.push({y: y - 1, d: () => { c.fillStyle = P.out; c.fillRect(x - 1, y - 20, 1, 19); c.fillStyle = A.GUILD[0]; c.fillRect(x, y - 20, 6, 5); c.fillStyle = A.GUILD[1]; c.fillRect(x + 1, y - 18, 4, 1); }});
+        list.push({y: y - 1, d: () => { c.fillStyle = P.out; c.fillRect(x - 1, y - 20, 1, 19); gflag(c, g, x, y - 20, 6, 5); }});
         list.sort((p, q) => p.y - q.y); for (const it of list) it.d(); this.labels.push({x, y: y + 12, text: 'FORWARD CAMP', town: true}); }
       this.hits.push({id: C.id, x: x - 22, y: y - 26, w: 44, h: 38}); } } }
     // the places: names, tap targets, the Company's banner when it is staying there
     for (const h of Wd.places.hits){ const [x, y] = S(h.x, h.y); if (x < -h.R*2 || x > vw + h.R*2 || y < -h.R || y > vh + h.R) continue; const ry = Math.round(h.R*.55);
       this.labels.push({x, y: y + ry, text: h.name.toUpperCase(), town: true}); this.hits.push({id: h.id, x: x - h.R*.9, y: y - h.R*.6, w: h.R*1.8, h: h.R*1.15}); QP[h.id] = [x, y - Math.round(h.R*.6) - 6];
-      if (T && T.phase === 'home' && T.place === h.id){ c.fillStyle = P.out; c.fillRect(x, y - 30, 1, 22); c.fillStyle = A.GUILD[0]; c.fillRect(x + 1, y - 30, 8, 6); c.fillStyle = A.GUILD[1]; c.fillRect(x + 3, y - 29, 4, 1); c.fillRect(x + 4, y - 27, 2, 1);
+      if (T && T.phase === 'home' && T.place === h.id){ c.fillStyle = P.out; c.fillRect(x, y - 30, 1, 22); gflag(c, g, x + 1, y - 30, 8, 6);
         this.labels.push({unit: true, own: true, x, y: y - 32, text: `${(g.name || 'Ironquill').toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); } }      // one tag for the Company, styled as a group's (the user, 31 Oct)
     // quest marks: a bobbing pennant over each place or site an open quest wants (gold for the story)
     for (const q of [...arcMarks(g), ...qdMarks(g)]){ const p = QP[q.id]; if (!p) continue; const bob = Math.round(Math.sin(t*3 + p[0]*.1)*2), X = Math.round(p[0]) + 8, Y = Math.round(p[1]) + bob;
@@ -969,7 +977,7 @@ export class RealmMap {
     this._rivShown = 0;
     for (const q of (R.rivals ? R.rivals.list : [])){ if (!q.alive || !q.trip) continue; const at = rivalAt(g, q); if (!at || at.phase === 'in') continue;
       const s = siteById(q.trip.site); if (!s) continue; let path = q._path && q._pk === q.trip.start ? q._path : null;
-      if (!path){ path = route(q.home, s.node).concat([[s.x, s.y]]); Object.defineProperty(q, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(q, '_pk', {value: q.trip.start, writable: true, enumerable: false, configurable: true}); }
+      if (!path){ path = routeLine(routeNodes(q.home, s.node)).concat([[s.x, s.y]]); Object.defineProperty(q, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(q, '_pk', {value: q.trip.start, writable: true, enumerable: false, configurable: true}); }
       const rp = at.phase === 'back' ? path.slice().reverse() : path, [wx, wy] = along(rp, at.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
       if ((this._rivShown = (this._rivShown || 0) + 1) > 2) continue;      // the crowd budget: two rival parties on screen at most
       this.labels.push({unit: true, x, y: y - 22, text: q.name.toUpperCase(), col: q.banner.cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id});
@@ -986,7 +994,7 @@ export class RealmMap {
       const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0));
       const sp2 = q.trip.recalled ? p : at.back ? p.slice().reverse() : p, sf = q.trip.recalled ? (at.f0 || 0)*(1 - at.f) : at.f;
       if (at.mode === 'camp'){ const [, , cdx, cdy] = along(sp2, sf); roadCamp(c, S, wx, wy, cdx, cdy, mem.map(n => heroLook(g.heroes[n].cls, n)), t, q.id*2.3, lit ? lamps : null); continue; }      // camped by the road for the night
-      drawFile(c, S, sp2, sf, plen(sp2), mem.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: [q.cols[0], q.cols[1], 'p']} : i === 1 && lit ? {hold: 'lantern'} : null})), t, q.id*2.3, lit ? lamps : null, 7, q.trip.recalled ? -1 : 1); void ddx; }
+      drawFile(c, S, sp2, sf, plen(sp2), mem.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: [q.cols[0], q.cols[1], 'p', heraldryKey(g), A.GUILD[0], A.GUILD[1]]} : i === 1 && lit ? {hold: 'lantern'} : null})), t, q.id*2.3, lit ? lamps : null, 7, q.trip.recalled ? -1 : 1); void ddx; }
     // raid scouts: two riders in the raiders' colours watching the hall from the rise before a raid; before the Cult's
     // assault, its zealots on the ridge above the hall with their torches
     { const plan = R.raids && R.raids.plan; if (plan && (g.clock || 0) < plan.at){
@@ -999,7 +1007,7 @@ export class RealmMap {
       const fx = x + 10, fy = y + 5, list = [], fighters = (T.party || []).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), hurt = (T.carry || []).filter(n => g.heroes[n]);
       list.push({y: y - 6, d: () => putSprite(c, A.camptent(0, A.GUILD), x - 10, y - 6, false, 0)}, {y: y - 12, d: () => putSprite(c, A.camptent(1), x + 14, y - 12, false, 0)});
       list.push({y: y - 1, d: () => { c.fillStyle = P.out; c.fillRect(x + 1, y - 19, 1, 19); c.fillStyle = '#e8c860'; c.fillRect(x + 1, y - 20, 1, 1); const wv = Math.floor(t*3) & 1;
-        for (let i = 1; i <= 6; i++){ const dy = i > 2 && ((i + wv) & 1) ? 1 : 0; c.fillStyle = P.out; c.fillRect(x + 1 + i, y - 19 + dy, 1, 7); c.fillStyle = i === 1 ? A.GUILD[0] : A.GUILD[0]; c.fillRect(x + 1 + i, y - 18 + dy, 1, 5); c.fillStyle = A.GUILD[1]; c.fillRect(x + 1 + i, y - 16 + dy, 1, 1); } }});
+        gflag(c, g, x + 2, y - 18, 6, 5, wv); }});
       list.push({y: fy, d: () => { putSprite(c, A.campfire(Math.floor(t*9) % 3), fx, fy, false, 0); if (Math.sin(t*5) > .5){ c.fillStyle = '#ffb040'; c.fillRect(fx + Math.round(Math.sin(t*2)*2), fy - 9 - Math.round((t*6) % 5), 1, 1); } }});
       // a colt tethered by the fire for the night (r7_colt): standing, its head down now and then, a line to a stake
       fighters.filter(n => g.heroes[n].colt).slice(0, 2).forEach((n, i) => { const cl = g.heroes[n].colt, hx = fx + 17 + i*8, hy = fy - 4 - i*5;
@@ -1029,16 +1037,16 @@ export class RealmMap {
         c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); TRACK.push({x: x - sp.ax, y: y - sp.ay + bob, w: sp.c.width, h: sp.c.height, fy: y});
         // the guild's banner: from the stern of a boat, from the roof of a coach
         const [bfx, bfy] = sp.stern ? [x + sp.stern[0], y + sp.stern[1] - sp.deck - 1 + bob] : [x + sp.lamp[0], y + sp.lamp[1] - 2 + bob], top = bfy, bx = bfx;
-        c.fillStyle = P.out; c.fillRect(bx, top - 9, 1, 10); c.fillStyle = A.GUILD[0]; c.fillRect(bx + 1, top - 9, 6, 5); c.fillStyle = A.GUILD[1]; c.fillRect(bx + 2, top - 8, 4, 1); c.fillRect(bx + 3, top - 6, 2, 1);
+        c.fillStyle = P.out; c.fillRect(bx, top - 9, 1, 10); gflag(c, g, bx + 1, top - 9, 6, 5);
         if (lit && !wet) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]);
         this.partyPos = [x, y]; }
       else { dusty();
         const pth = pa.back ? pa.p.slice().reverse() : pa.p, fighters = ((T && T.party) || []).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), hurt = ((T && T.carry) || []).filter(n => g.heroes[n]);
-        const items = fighters.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's'] : A.GUILD} : i === 1 && lit ? {hold: 'lantern'} : null}));      // (the Company's own standard, sim/livery.js)
+        const items = fighters.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's', heraldryKey(g)] : [A.GUILD[0], A.GUILD[1], '', heraldryKey(g)]} : i === 1 && lit ? {hold: 'lantern'} : null}));      // (the Company's own standard, sim/livery.js)
         // a colt gentled at Thornby (sim/pastimes.js h.colt) is ridden by its hero (round 7, r7_colt: "Draw the hero riding
         // it on the map"): the rider in the saddle in their own look, the standard in hand if they lead; it keeps its
         // place in the file, so it trots in step with the Company at the Company's pace
-        for (let i = 0; i < items.length; i++){ const cl = g.heroes[fighters[i]] && g.heroes[fighters[i]].colt; if (cl) items[i] = {k: 'h', v: COLT_COAT[cl.coat] || 0, look: items[i].look, flag: items[i].opt && items[i].opt.flag ? items[i].opt.flag.slice(0, 2) : null}; }
+        for (let i = 0; i < items.length; i++){ const cl = g.heroes[fighters[i]] && g.heroes[fighters[i]].colt; if (cl) items[i] = {k: 'h', v: COLT_COAT[cl.coat] || 0, look: items[i].look, flag: items[i].opt && items[i].opt.flag ? [items[i].opt.flag[0], items[i].opt.flag[1], '', items[i].opt.flag[3]] : null}; }
         if (hurt.length && items.length) items.push({k: 'cart', look: heroLook(g.heroes[hurt[0]].cls, hurt[0])}); else for (const n of hurt) items.push({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: null});
         drawFile(c, S, pth, pa.f, plen(pth), items, t, 0, lit ? lamps : null, 8);
         this.partyPos = [x, y]; } } else this.partyPos = null;

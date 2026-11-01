@@ -17,6 +17,7 @@
    paidDay}); g.realm.roadsV counts finished works (travel plans are cached by it). Seeded nothing: no dice. */
 import { causewayK, causewayOn } from './pastimes.js';
 import { NODES, ROADS, HOUR, dayNo, MAP_H } from './realm.js';
+import { roadLine } from './roadline.js';      // the roads' own lines (iq-m5-067): a bridge stands where the line meets the water
 import { PLACES, placeById, RIVERS, COAST } from './world.js';
 import { realmRivers, coastLine, riverHalf, REALM_SCALE } from '../world/rules.js';
 import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen } from './treasury.js';
@@ -38,8 +39,9 @@ export function stretches(){
   for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++){ const a = road[i], b = road[i + 1], id = keyOf(a, b); if (out.has(id)) continue;
     const A = NODES[a], B = NODES[b], len = Math.round(Math.hypot(B[0] - A[0], B[1] - A[1])); let river = null;
     // the river the road crosses (the broadest crossing, by ferry where the water is broad: the realm map's own rule)
-    for (const rv of RV) for (let j = 0; j + 1 < rv.pts.length; j++){ const p = cross(A, B, rv.pts[j], rv.pts[j + 1]); if (!p || p[2] < .01 || p[2] > .99) continue; const w = riverHalf(rv.name, j, rv.pts.length, rv.head);
-      if (!river || w > river.w) river = {x: Math.round(p[0]), y: Math.round(p[1]), name: rv.name, w, broad: w >= REALM_SCALE.ferryAt}; }
+    const line = roadLine(a, b);
+    for (let q = 0; q + 1 < line.length; q++) for (const rv of RV) for (let j = 0; j + 1 < rv.pts.length; j++){ const p = cross(line[q], line[q + 1], rv.pts[j], rv.pts[j + 1]); if (!p || (q === 0 && p[2] < .01) || (q === line.length - 2 && p[2] > .99)) continue; const w = riverHalf(rv.name, j, rv.pts.length, rv.head);
+      if (!river || w > river.w) river = {x: Math.round(p[0]), y: Math.round(p[1]), name: rv.name, w, broad: w >= REALM_SCALE.ferryAt, dx: Math.round((line[q + 1][0] - line[q][0])*10)/10, dy: Math.round((line[q + 1][1] - line[q][1])*10)/10}; }
     out.set(id, {id, a, b, len, river}); }
   return (STRETCHES = out);
 }

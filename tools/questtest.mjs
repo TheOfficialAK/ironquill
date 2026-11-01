@@ -15,7 +15,7 @@ const SPEC = {
   relic: {kind: 'relic', title: 'Test', relic: {name: 'the bones of Saint Orra'}, thieves: 'Grave-robbers in the Cult\'s pay'}};
 export function questRun(site, kind, s, opts){
   const G = GRADES[site.grade], gr = site.grade;
-  const party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Sefa', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level}));
+  const party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level}));
   const lts = Array.from({length: G.floors}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller'), bosses = siteBosses(site, lts.slice(0, G.floors - 1));
   const quest = kind === 'none' ? null : Object.assign({id: 1, way: 'a stair behind a sealed niche'}, SPEC[kind]);
   if (quest && kind === 'lair'){ const sp = lairBoss(site, {src: 'test' + s, boss: quest.boss}); if (sp) bosses.final = sp; }

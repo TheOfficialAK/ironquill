@@ -13,11 +13,18 @@
    (+1%, +2%, +3%, +4% damage and armour against it); the top tier with every role beaten and 3 of its champions slain
    completes the chapter: +10% damage and armour, and +10% gold and loot chance from that family. Everything here is seeded, so contracts replay exactly. */
 import { rng, hashSeed } from './rng.js';
+import { famsOf, SITE_SET, SETTINGS } from './settings.js';      // the families each dungeon's setting breeds (iq-m5-067)
 
 export const FAMILIES = {
   undead:  {name: 'Undead', plural: 'undead', elements: [['physical', 4], ['frost', 2], ['shadow', 2]], weak: {fire: .2}},
   cultist: {name: 'Cultists', plural: 'cultists', elements: [['physical', 3], ['fire', 2], ['shadow', 2], ['poison', 1]], weak: {}},
-  beast:   {name: 'Grave beasts', plural: 'grave beasts', elements: [['physical', 4], ['poison', 3], ['frost', 1]], weak: {fire: .1}}
+  beast:   {name: 'Grave beasts', plural: 'grave beasts', elements: [['physical', 4], ['poison', 3], ['frost', 1]], weak: {fire: .1}},
+  // the plan's other five (iq-m5-067), each bred by its own dungeons' settings (sim/settings.js)
+  construct: {name: 'Constructs', plural: 'constructs', elements: [['physical', 4], ['fire', 1], ['frost', 1]], weak: {}},
+  fungal:  {name: 'Fungal growths', plural: 'fungal growths', elements: [['poison', 4], ['physical', 2], ['shadow', 1]], weak: {fire: .25}},
+  drowned: {name: 'The drowned', plural: 'drowned', elements: [['frost', 3], ['physical', 3], ['poison', 1]], weak: {}},
+  fey:     {name: 'The fey', plural: 'fey', elements: [['shadow', 3], ['frost', 2], ['physical', 1]], weak: {}},
+  demon:   {name: 'Demons', plural: 'demons', elements: [['fire', 4], ['shadow', 2], ['physical', 1]], weak: {}}
 };
 export const ROLES = ['brute', 'skirmisher', 'archer', 'caster', 'healer', 'summoner'];
 export const ROLE_NAME = {brute: 'Brute', skirmisher: 'Skirmisher', archer: 'Archer', caster: 'Caster', healer: 'Healer', summoner: 'Summoner'};
@@ -31,12 +38,28 @@ const B = {
   black:   {body: 'biped', look: 'black', heads: ['hoodk', 'mask'], base: 'mb_cultist_black', hp: 'mh_cultist_'},
   wolf:    {body: 'quad', look: 'wolf', sprite: 'mq_beast_wolf'}, boar: {body: 'quad', look: 'boar', sprite: 'mq_beast_boar'},
   beetle:  {body: 'crawl', look: 'beetle', sprite: 'mc_beast_beetle'}, centipede: {body: 'crawl', look: 'centipede', sprite: 'mc_beast_centipede'},
-  rats:    {body: 'swarm', look: 'rats', sprite: 'ms_beast_rats'}, bats: {body: 'swarm', look: 'bats', sprite: 'ms_beast_bats'}
+  rats:    {body: 'swarm', look: 'rats', sprite: 'ms_beast_rats'}, bats: {body: 'swarm', look: 'bats', sprite: 'ms_beast_bats'},
+  // iq-m5-067 (tools/art/world67.py)
+  golem:   {body: 'biped', look: 'golem', heads: ['stone', 'iron', 'rune'], base: 'mb_construct_golem', hp: 'mh_construct_'},
+  cog:     {body: 'crawl', look: 'cog', sprite: 'mc_construct_cog'}, shards: {body: 'swarm', look: 'shards', sprite: 'ms_construct_shards'},
+  myco:    {body: 'biped', look: 'myco', heads: ['red', 'brown', 'glow'], base: 'mb_fungal_myco', hp: 'mh_fungal_'},
+  slug:    {body: 'crawl', look: 'slug', sprite: 'mc_fungal_slug'}, spores: {body: 'swarm', look: 'spores', sprite: 'ms_fungal_spores'},
+  drowned: {body: 'biped', look: 'drowned', heads: ['weed', 'bloat', 'helm'], base: 'mb_drowned_body', hp: 'mh_drowned_'},
+  crab:    {body: 'crawl', look: 'crab', sprite: 'mc_drowned_crab'}, eels: {body: 'swarm', look: 'eels', sprite: 'ms_drowned_eels'},
+  fey:     {body: 'biped', look: 'fey', heads: ['antler', 'leaf', 'mask'], base: 'mb_fey_body', hp: 'mh_fey_'},
+  stag:    {body: 'quad', look: 'stag', sprite: 'mq_fey_stag'}, wisps: {body: 'swarm', look: 'wisps', sprite: 'ms_fey_wisps'},
+  demon:   {body: 'biped', look: 'demon', heads: ['horns', 'ram', 'flame'], base: 'mb_demon_body', hp: 'mh_demon_'},
+  hellhound: {body: 'quad', look: 'hellhound', sprite: 'mq_demon_hound'}, imps: {body: 'swarm', look: 'imps', sprite: 'ms_demon_imps'}
 };
 const ROLEBODY = {
   undead:  {brute: ['skel', 'ghoul', 'hound'], skirmisher: ['ghoul', 'skel', 'hound', 'crawler', 'mites'], archer: ['skel', 'crawler'], caster: ['skel'], healer: ['skel', 'ghoul'], summoner: ['skel']},
   cultist: {brute: ['red', 'black'], skirmisher: ['black', 'red'], archer: ['black', 'red'], caster: ['red', 'black'], healer: ['black', 'red'], summoner: ['red', 'black']},
-  beast:   {brute: ['boar', 'wolf'], skirmisher: ['wolf', 'rats', 'bats'], archer: ['centipede'], caster: ['beetle'], healer: ['beetle'], summoner: ['wolf', 'centipede']}
+  beast:   {brute: ['boar', 'wolf'], skirmisher: ['wolf', 'rats', 'bats'], archer: ['centipede'], caster: ['beetle'], healer: ['beetle'], summoner: ['wolf', 'centipede']},
+  construct: {brute: ['golem', 'cog'], skirmisher: ['cog', 'shards', 'golem'], archer: ['golem', 'cog'], caster: ['golem'], healer: ['golem'], summoner: ['golem']},
+  fungal:  {brute: ['myco', 'slug'], skirmisher: ['spores', 'slug', 'myco'], archer: ['myco', 'slug'], caster: ['myco'], healer: ['myco'], summoner: ['myco']},
+  drowned: {brute: ['drowned', 'crab'], skirmisher: ['eels', 'crab', 'drowned'], archer: ['drowned'], caster: ['drowned'], healer: ['drowned'], summoner: ['drowned', 'crab']},
+  fey:     {brute: ['stag', 'fey'], skirmisher: ['wisps', 'fey', 'stag'], archer: ['fey'], caster: ['fey', 'wisps'], healer: ['fey'], summoner: ['fey']},
+  demon:   {brute: ['demon', 'hellhound'], skirmisher: ['imps', 'hellhound', 'demon'], archer: ['demon'], caster: ['demon'], healer: ['demon'], summoner: ['demon']}
 };
 const WEAPON = {brute: 'mw_maul', skirmisher: 'mw_daggers', archer: 'mw_bow', caster: 'mw_staff', healer: 'mw_censer', summoner: 'mw_tome'};
 /* names: the thing, by look and role */
@@ -45,7 +68,14 @@ const NOUN = {skel: {brute: 'Bone brute', skirmisher: 'Skeleton cutthroat', arch
   mites: {skirmisher: 'Skull mites'}, red: {brute: 'Cult zealot', skirmisher: 'Cult knife', archer: 'Cult bowman', caster: 'Cult adept', healer: 'Cult mender', summoner: 'Cult invoker'},
   black: {brute: 'Ashen enforcer', skirmisher: 'Ashen blade', archer: 'Ashen archer', caster: 'Ashen hexer', healer: 'Ashen chanter', summoner: 'Ashen summoner'},
   wolf: {brute: 'Grave wolf', skirmisher: 'Carrion wolf', summoner: 'Pack mother'}, boar: {brute: 'Barrow boar'}, beetle: {caster: 'Plague beetle', healer: 'Carrion beetle'},
-  centipede: {archer: 'Bile centipede', summoner: 'Brood centipede'}, rats: {skirmisher: 'Grave rats'}, bats: {skirmisher: 'Crypt bats'}};
+  centipede: {archer: 'Bile centipede', summoner: 'Brood centipede'}, rats: {skirmisher: 'Grave rats'}, bats: {skirmisher: 'Crypt bats'},
+  golem: {brute: 'Stone golem', skirmisher: 'Iron reaver', archer: 'Bolt thrower', caster: 'Rune golem', healer: 'Mender engine', summoner: 'Forge warden'}, cog: {brute: 'Iron crawler', skirmisher: 'Cog spider', archer: 'Spark spider'},
+  shards: {skirmisher: 'Flying shards'}, myco: {brute: 'Fungal hulk', skirmisher: 'Sporeling', archer: 'Spore spitter', caster: 'Mould weaver', healer: 'Bloom tender', summoner: 'Spore mother'},
+  slug: {brute: 'Cave slug', skirmisher: 'Slime creeper', archer: 'Acid slug'}, spores: {skirmisher: 'Spore cloud'},
+  drowned: {brute: 'Drowned bosun', skirmisher: 'Drowned cutlass', archer: 'Drowned harpooner', caster: 'Tide caller', healer: 'Brine priest', summoner: 'Bell ringer of the deep'}, crab: {brute: 'Shell crusher', skirmisher: 'Reef crab', summoner: 'Mother crab'},
+  eels: {skirmisher: 'Gutter eels'}, fey: {brute: 'Thorn knight', skirmisher: 'Fey dancer', archer: 'Fey archer', caster: 'Glamour weaver', healer: 'Dew singer', summoner: 'Hollow piper'},
+  stag: {brute: 'Ghost stag', skirmisher: 'Moon hart'}, wisps: {skirmisher: 'Will-o\'-wisps', caster: 'Wisp knot'},
+  demon: {brute: 'Ash brute', skirmisher: 'Cinder fiend', archer: 'Hellfire archer', caster: 'Flame imp', healer: 'Blood chanter', summoner: 'Pit caller'}, hellhound: {brute: 'Hell hound', skirmisher: 'Ember hound'}, imps: {skirmisher: 'Imp pack'}};
 export const ELEMENT = {physical: {name: '', tint: null}, fire: {name: 'Burning', tint: '#ff7a3a', glow: '255,120,50'}, frost: {name: 'Frost', tint: '#8ad0ff', glow: '120,200,255'},
   poison: {name: 'Plague', tint: '#8ae04a', glow: '130,220,80'}, shadow: {name: 'Shadow', tint: '#a070f0', glow: '160,110,240'}};
 export const AFFIX = {vampiric: 'Vampiric', splitting: 'Splitting', frenzied: 'Frenzied', shielded: 'Shielded', volatile: 'Volatile', blinking: 'Blinking', commander: 'Commander'};
@@ -127,7 +157,7 @@ function buildOne(r, fam, role, elWeights, recent){
 export function directorRoster(g, site, seed){
   const M = fixMonsters(g), r = rng(hashSeed('roster', seed)), recent = M.recent || [];
   const famUse = f => recent.filter(k => k.startsWith(f + '|')).length;
-  const fams = Object.keys(FAMILIES), picks = [];
+  const fams = famsOf(site).filter(f => FAMILIES[f]), picks = [];      // (a site breeds its setting's families; an older site the three it always had, in their old order)
   const order = fams.slice().sort((a, b) => famUse(a) - famUse(b) || (r() - .5));
   const main = site.family && FAMILIES[site.family] ? site.family : r() < .7 ? order[0] : r.pick(fams), second = r.pick(fams.filter(f => f !== main));
   const list = [];
@@ -142,8 +172,12 @@ export function directorRoster(g, site, seed){
 }
 /* how a named monster comes back after it is slain: by family, one form per death (the last one repeats) */
 export const FORMS = {undead: ['Risen', 'Twice-Risen', 'Thrice-Risen', 'the Undying'], cultist: ['Ash-Reborn', 'Twice-Reborn', 'Thrice-Reborn', 'the Unending Rite'],
-  beast: ['Brood-Avenger', 'Second Brood', 'Third Brood', 'the Endless Brood']};
-const RETURN_LINE = {undead: 'Its bones are already knitting back together.', cultist: 'The cult carries its ashes away for the rite.', beast: 'Somewhere in the dark, its brood stirs.'};
+  beast: ['Brood-Avenger', 'Second Brood', 'Third Brood', 'the Endless Brood'], construct: ['Rebuilt', 'Twice-Rebuilt', 'Thrice-Rebuilt', 'the Unbroken Engine'],
+  fungal: ['Regrown', 'Second Bloom', 'Third Bloom', 'the Endless Bloom'], drowned: ['Risen from the Deep', 'Twice-Drowned', 'Thrice-Drowned', 'the Tide That Returns'],
+  fey: ['Returned at Dusk', 'Twice-Returned at Dusk', 'Thrice-Returned', 'the Ever-Dancing'], demon: ['Re-Summoned', 'Twice-Summoned', 'Thrice-Summoned', 'the Unbanished']};
+const RETURN_LINE = {undead: 'Its bones are already knitting back together.', cultist: 'The cult carries its ashes away for the rite.', beast: 'Somewhere in the dark, its brood stirs.',
+  construct: 'Its pieces drag themselves back together.', fungal: 'Its spores are already on the air.', drowned: 'The tide takes the body, and the tide gives back.',
+  fey: 'It laughs as it fades. The Old Folk do not stay dead.', demon: 'It goes back to the fire it came from, and the fire is never out.'};
 export const namedForm = n => n.deaths ? FORMS[n.spec.fam][Math.min(n.deaths, 4) - 1] : '';
 export const namedTitle = n => n.base + (n.deaths ? ', ' + namedForm(n) : n.returns >= 2 ? ', Twice-Returned' : '');
 export const namedPower = n => Math.min(2.5, 1 + .15*(n.returns || 0) + .2*(n.deaths || 0));
@@ -235,31 +269,44 @@ const GREAT = {
   cultist: [{look: 'red', head: 1, weapon: 'mw_tome', size: 1.65, frames: ['caller', 'warden']}, {look: 'black', head: 1, weapon: 'mw_maul', size: 1.7, frames: ['bulwark', 'warden']},
     {look: 'red', head: 0, weapon: 'mw_staff', size: 1.65, frames: ['caller', 'warden']}],
   beast: [{look: 'bear', size: 1.9, frames: ['bulwark', 'warden']}, {look: 'boar', size: 1.85, frames: ['bulwark', 'warden']}, {look: 'wolf', size: 1.75, frames: ['bulwark', 'warden']},
-    {look: 'centipede', size: 1.95, frames: ['caller', 'warden']}, {look: 'beetle', size: 1.85, frames: ['caller', 'warden']}]};
+    {look: 'centipede', size: 1.95, frames: ['caller', 'warden']}, {look: 'beetle', size: 1.85, frames: ['caller', 'warden']}],
+  construct: [{look: 'golem', head: 0, weapon: 'mw_maul', size: 1.95, frames: ['bulwark', 'warden']}, {look: 'golem', head: 2, weapon: 'mw_staff', size: 1.8, frames: ['caller', 'warden']}, {look: 'cog', size: 1.9, frames: ['bulwark', 'warden']}],
+  fungal: [{look: 'myco', head: 2, weapon: 'mw_staff', size: 1.8, frames: ['caller', 'warden']}, {look: 'myco', head: 0, weapon: 'mw_maul', size: 1.85, frames: ['bulwark', 'warden']}, {look: 'slug', size: 1.9, frames: ['caller', 'warden']}],
+  drowned: [{look: 'drowned', head: 2, weapon: 'mw_maul', size: 1.8, frames: ['bulwark', 'warden']}, {look: 'drowned', head: 0, weapon: 'mw_staff', size: 1.75, frames: ['caller', 'warden']}, {look: 'crab', size: 1.95, frames: ['bulwark', 'warden']}],
+  fey: [{look: 'fey', head: 0, weapon: 'mw_staff', size: 1.75, frames: ['caller', 'warden']}, {look: 'stag', size: 1.9, frames: ['bulwark', 'warden']}, {look: 'fey', head: 2, weapon: 'mw_maul', size: 1.7, frames: ['bulwark', 'warden']}],
+  demon: [{look: 'demon', head: 0, weapon: 'mw_maul', size: 1.9, frames: ['bulwark', 'warden']}, {look: 'demon', head: 2, weapon: 'mw_tome', size: 1.8, frames: ['caller', 'warden']}, {look: 'hellhound', size: 1.85, frames: ['bulwark', 'warden']}]};
 const TITLES = {skel: ['the Barrow-King', 'the Hollow Priest', 'the Bone Lord', 'the Lantern Lich', 'the Pale Abbot', 'the Crowned Dead', 'the Grave-Bishop', 'the Last Sexton', 'the Candle-Eater'],
   ghoul: ['the Glutton', 'the Charnel Brute', 'the Stitched One', 'the Corpse-Hulk', 'the Gravemaw', 'the Bloated Abbot'],
   red: ['the Ember Prophet', 'the Ash Hierophant', 'the Red Invoker', 'the Smoke-Speaker', 'the Cinder Saint', 'the Pyre-Mother'], black: ['the Ashen Executioner', 'the Masked Inquisitor', 'the Cinder Headsman', 'the Black Penitent'],
   bear: ['the Cave Mother', 'the Bonecrusher', 'the Hollow Bear', 'the Old Bear of the Barrows'], boar: ['the Tusked King', 'the Gore-Tusk', 'the Barrow Boar', 'the Bristleback'], wolf: ['the Pack Father', 'the Moon-Eater', 'the Grey Hunger', 'the Howler in the Dark'],
-  centipede: ['the Brood Mother', 'the Thousand-Legs', 'the Pit Wyrm', 'the Coiled Queen'], beetle: ['the Carrion Queen', 'the Shell-Mother', 'the Plague Queen', 'the Dung-King']};
-const BYFAM = (f, o) => o[f] || o.undead, BYEL = (e, o) => o[e] || o.physical;
+  centipede: ['the Brood Mother', 'the Thousand-Legs', 'the Pit Wyrm', 'the Coiled Queen'], beetle: ['the Carrion Queen', 'the Shell-Mother', 'the Plague Queen', 'the Dung-King'],
+  golem: ['the Iron Warden', 'the Last Engine', 'the Rune-Bound', 'the Stone Colossus', 'the Forge-King\'s Hand'], cog: ['the Clockwork Queen', 'the Iron Spider', 'the Grinding Mother'],
+  myco: ['the Bloom-Mother', 'the Rot Abbot', 'the Spore King', 'the Grey Cap'], slug: ['the Great Slime', 'the Pale Devourer', 'the Wallow-Queen'],
+  drowned: ['the Drowned Captain', 'the Tide King', 'the Brine Abbess', 'the Bell-Ringer of the Deep'], crab: ['the Reef Tyrant', 'the Shell-King', 'the Old Pincer'],
+  fey: ['the Thorn Queen', 'the Pale Piper', 'the Moon Prince', 'the Lady of the Hollow'], stag: ['the White Hart', 'the King of the Wood', 'the Antlered Lord'],
+  demon: ['the Pit Lord', 'the Ember Tyrant', 'the Ash Duke', 'the Burning Bishop'], hellhound: ['the Hound of the Pit', 'the Cinder Hound', 'the Black Shuck']};
+const FAM_KIN = {construct: 'undead', fungal: 'beast', drowned: 'undead', fey: 'cultist', demon: 'cultist'};      // (a newer family's move names, where it has none of its own: its kin's)
+const BYFAM = (f, o) => o[f] || o[FAM_KIN[f]] || o.undead, BYEL = (e, o) => o[e] || o.physical;
 const CRAWLS = new Set(['centipede', 'beetle']);
 /* what each of its moves is called, by the move keys of its frame (sim/away.js MOVES, run.js bossAct; FRAME_MOVES is the
    order the boss sheet lists them in) */
 export const FRAME_MOVES = {caller: ['adds', 'bolt', 'feast', 'hands'], bulwark: ['sweep', 'charge', 'brand', 'bulwark', 'stomp'], warden: ['slam', 'prison', 'ward', 'rot', 'shell']};
 function moveNames(frame, fam, look, el){
-  if (frame === 'caller') return {adds: BYFAM(fam, {undead: 'Call the Dead', cultist: 'Call the Faithful', beast: 'Call the Brood'}),
+  if (frame === 'caller') return {adds: BYFAM(fam, {undead: 'Call the Dead', cultist: 'Call the Faithful', beast: 'Call the Brood', construct: 'Wake the Engines', fungal: 'Spread the Spores', drowned: 'Call the Drowned', fey: 'Call the Dance', demon: 'Open the Pit'}),
     bolt: BYEL(el, {physical: fam === 'beast' ? 'Bone Spit' : fam === 'cultist' ? 'Dark Word' : 'Death Bolt', shadow: 'Shadow Bolt', frost: 'Frost Lance', fire: 'Hellfire', poison: 'Bile Spit'}),
-    feast: BYFAM(fam, {undead: 'Feast', cultist: 'Blood Offering', beast: 'Devour the Young'}), hands: BYFAM(fam, {undead: 'Grasping Dead', cultist: 'Ash Sigils', beast: 'Burrowing Young'})};
+    feast: BYFAM(fam, {undead: 'Feast', cultist: 'Blood Offering', beast: 'Devour the Young', construct: 'Salvage', fungal: 'Rot and Regrow', drowned: 'Drink the Tide', fey: 'Steal the Years', demon: 'Feed the Fire'}),
+    hands: BYFAM(fam, {undead: 'Grasping Dead', cultist: 'Ash Sigils', beast: 'Burrowing Young', construct: 'Grinding Gears', fungal: 'Grasping Mycelium', drowned: 'Undertow', fey: 'Fairy Ring', demon: 'Hellfire Circle'})};
   if (frame === 'bulwark') return {sweep: ({bear: 'Paw Sweep', boar: 'Tusk Sweep', wolf: 'Tail Lash', ghoul: 'Cleaver Sweep'})[look] || (fam === 'cultist' ? 'Ash Sweep' : 'Bone Sweep'),
     charge: ({bear: 'Maul Rush', boar: 'Gore Charge', wolf: 'Pounce', ghoul: 'Lurching Charge'})[look] || (fam === 'cultist' ? 'Ash Charge' : 'Bone Charge'),
     brand: BYEL(el, {physical: "Hunter's Mark", fire: 'Ember Brand', frost: 'Frost Mark', poison: 'Venom Mark', shadow: 'Shadow Mark'}),
     bulwark: ({bear: 'Hackles Up', boar: 'Bristling Hide', wolf: 'Snarl and Brace', ghoul: 'Bone Spurs'})[look] || 'Bulwark',
     stomp: BYEL(el, {physical: 'Quake', fire: 'Ember Stomp', frost: 'Frost Stomp', poison: 'Spore Stomp', shadow: 'Dark Quake'})};
-  return {slam: ({bear: 'Earthshaker', boar: 'Gore Quake', wolf: 'Howling Leap', centipede: 'Coil Crush', beetle: 'Shell Crash', ghoul: 'Gut Slam', black: "Headsman's Blow", red: 'Pillar of Ash'})[look] || 'Grave Slam',
-    prison: fam === 'beast' ? (CRAWLS.has(look) ? 'Web Cocoon' : 'Pinned Down') : fam === 'cultist' ? 'Ash Shackles' : 'Bone Prison',
-    ward: BYFAM(fam, {undead: 'Ashen Ward', cultist: 'Rite of Ash', beast: 'Hardened Hide'}),
+  return {slam: ({bear: 'Earthshaker', boar: 'Gore Quake', wolf: 'Howling Leap', centipede: 'Coil Crush', beetle: 'Shell Crash', ghoul: 'Gut Slam', black: "Headsman's Blow", red: 'Pillar of Ash',
+      golem: 'Piston Fist', cog: 'Grinding Charge', myco: 'Spore Slam', slug: 'Crushing Wallow', drowned: 'Anchor Drop', crab: 'Claw Crush', fey: 'Thorn Burst', stag: 'Antler Charge', demon: 'Brimstone Slam', hellhound: 'Pounce of the Pit'})[look] || 'Grave Slam',
+    prison: fam === 'beast' ? (CRAWLS.has(look) ? 'Web Cocoon' : 'Pinned Down') : fam === 'cultist' ? 'Ash Shackles' : ({construct: 'Iron Cage', fungal: 'Spore Cocoon', drowned: 'Net of Weed', fey: 'Thorn Bower', demon: 'Chains of the Pit'})[fam] || 'Bone Prison',
+    ward: BYFAM(fam, {undead: 'Ashen Ward', cultist: 'Rite of Ash', beast: 'Hardened Hide', construct: 'Plated Shell', fungal: 'Thick Cap', drowned: 'Barnacle Hide', fey: 'Glamour', demon: 'Infernal Ward'}),
     rot: BYEL(el, {physical: BYFAM(fam, {undead: 'Grave Rot', cultist: 'Ash Rot', beast: 'Festering Bite'}), fire: 'Smoulder', frost: 'Frostbite', poison: 'Venom', shadow: 'Shadow Rot'}),
-    shell: BYFAM(fam, {undead: 'Bone shell', cultist: 'Circle of Ash', beast: 'Den Guard'})};
+    shell: BYFAM(fam, {undead: 'Bone shell', cultist: 'Circle of Ash', beast: 'Den Guard', construct: 'Lock Down', fungal: 'Puffball Shield', drowned: 'Shell of Coral', fey: 'Ring of Mushrooms', demon: 'Wall of Fire'})};
 }
 /* its servants: monsters of its own family, built for the slot the hand-made boss's skeletons filled */
 const ADD_ROLE = {front: ['brute', 'skirmisher'], ranged: ['archer', 'caster'], elite: ['brute', 'skirmisher']};
@@ -306,7 +353,8 @@ const LOOK_LAYERS = {bear: ['mq_beast_bear']};
 export function bossSpec(site, lt, floor){
   if (!site || (!lt && BOSS_KEEP.has(site.id))) return null;
   const r = rng(hashSeed('boss', site.id, lt ? 'lt' + (floor || 0) : 'final'));
-  const fam = site.family && FAMILIES[site.family] ? site.family : r.weighted(({farm: [['undead', 3], ['beast', 2], ['cultist', 1]], wood: [['beast', 3], ['undead', 2], ['cultist', 1]], marsh: [['undead', 3], ['beast', 2], ['cultist', 1]],
+  const SS = SITE_SET[site.id] && !SITE_SET[site.id].look ? SETTINGS[SITE_SET[site.id].set] : null;      // (a new site's setting breeds its master, iq-m5-067)
+  const fam = site.family && FAMILIES[site.family] ? site.family : SS ? r.weighted(SS.fams.map((f, i) => [f, SS.famW[i] || 1])) : r.weighted(({farm: [['undead', 3], ['beast', 2], ['cultist', 1]], wood: [['beast', 3], ['undead', 2], ['cultist', 1]], marsh: [['undead', 3], ['beast', 2], ['cultist', 1]],
     hills: [['undead', 3], ['beast', 2], ['cultist', 1]], ash: [['cultist', 3], ['undead', 2], ['beast', 1]], peaks: [['undead', 2], ['beast', 2], ['cultist', 1]]})[site.terrain] || [['undead', 1]]);
   const want = lt ? KIND_FRAME[lt] : null, grade = Math.max(1, Math.min(8, site.grade || 1));
   // the frame: a lieutenant keeps its own; a master takes its grade's usual frame, or (Grades I and II) the one its body suits
@@ -318,7 +366,8 @@ export function bossSpec(site, lt, floor){
   const el = r.weighted(FAMILIES[fam].elements), sig0 = r.pick(Object.keys(SIGS).filter(s => s !== 'brood' || frame === 'warden')), sig = lt ? null : sig0;      // (a lieutenant is lesser kin: no passive signature, measured, one made a Grade III dungeon far harder; it carries a move of its own instead, LT_MOVES)      // (a caller's brood would feed it more often)
   const s1 = r.pick(SYL1), s2 = r.pick(SYL2.filter(q => !s1.toLowerCase().endsWith(q.slice(0, 2)) && q !== s1.toLowerCase())), given = s1 + s2, title = r.pick(TITLES[body.look]), moves = moveNames(frame, fam, body.look, el), b0 = B[body.look];
   const layers = LOOK_LAYERS[body.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + b0.heads[(body.head || 0) % b0.heads.length], body.weapon]);
-  return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round(body.size*(lt ? .82 : 1)*100)/100, el,
+  const big = SS && SS.bossBig && !lt ? SS.bossBig : 1;      // (a giant's barrow's master stands a head taller still; its size is only how it is drawn)
+  return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round(body.size*(lt ? .82 : 1)*big*100)/100, el,
     tint: el === 'physical' ? null : ELEMENT[el].tint, glow: ELEMENT[el].glow || null, given, title, name: `${given} ${title}`, moves, sig, k: lt ? 1 : (FRAME_K[frame + ':' + grade] || 1),
     move: lt ? ltMove(site, floor, frame, fam, body.look, el) : null};
 }

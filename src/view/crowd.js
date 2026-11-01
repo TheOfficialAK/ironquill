@@ -17,7 +17,8 @@ import { BODY, bodyR, stepAround, BodyHash } from '../sim/bodies.js';
 import { passable } from '../sim/path.js';
 import { hashSeed } from '../sim/rng.js';
 
-export const CROWD = {on: true, hz: 30, pad: 4, thru: 1.3, thruDur: 1, give: 1.4, push: .7, maxBodies: 220};
+export const CROWD = {on: true, hz: 30, pad: 4, thru: 1.3, thruDur: 1, give: 1.4, push: .7, maxBodies: 220,
+  look: 1.5, dodge: .9, side: .8};      // passing: someone coming the other way within `look` tiles makes both keep to their right for `dodge` s, `side` of a step aside
 export const crowdStats = {frames: 0, bodies: 0, moved: 0, thru: 0, gave: 0, ms: 0};
 
 const bid = w => w._bid || (w._bid = (hashSeed('body', String(w.id)) & 0x7fffffff) || 1);
@@ -46,9 +47,19 @@ export function crowdStep(d, list, dt, o){
     minOf: (a, b) => (a._r + b._r)*((a._sqT > 0 && a._sq === b) || (b._sqT > 0 && b._sq === a) ? BODY.squeeze : 1)});
   opts.open = open;
   // 1. every step taken again round the others (in a steady order, so nothing jitters frame to frame)
-  for (let i = 0; i < B.length; i++){ const w = B[i]; if (!w._mv){ w._bkT = 0; continue; }
-    const dx = w.x - w._cx, dy = w.y - w._cy, st = Math.hypot(dx, dy); if (st > 1.2 || w._thru > 0) continue;      // a jump (a door, the stairs, "simply there"), or slipping through: left as it is
-    w.x = w._cx; w.y = w._cy; H.near(w.x, w.y, st + w._r + BODY.max, near);
+  for (let i = 0; i < B.length; i++){ const w = B[i]; if (!w._mv){ w._bkT = 0; w._vx = w._vy = 0; continue; }
+    let dx = w.x - w._cx, dy = w.y - w._cy; const st = Math.hypot(dx, dy); if (st > 1.2 || w._thru > 0) continue;      // a jump (a door, the stairs, "simply there"), or slipping through: left as it is
+    w.x = w._cx; w.y = w._cy;
+    // passing someone coming the other way: both keep to their right a little before they meet (as people do), so two
+    // in a street never walk nose to nose; where the right is a wall, the left
+    if (w._dgT > 0) w._dgT -= dt;
+    if (!(w._dgT > 0) && !w.cart){ const ux = dx/st, uy = dy/st; H.near(w.x, w.y, CROWD.look, near);
+      for (const q of near){ if (q === w || !q._vx && !q._vy || q._thru > 0) continue; const rx = q.x - w.x, ry = q.y - w.y, ahead = rx*ux + ry*uy; if (ahead <= 0 || ahead > CROWD.look) continue;
+        const lat = rx*uy - ry*ux, ql = Math.hypot(q._vx, q._vy), toward = (q._vx*ux + q._vy*uy)/ql; if (Math.abs(lat) > w._r + q._r + .1 || toward > -.3 && !q._fx && ql > 1e-4) continue;
+        let px = uy, py = -ux; const room = s => open(w.x + s*px*(w._r + .45), w.y + s*py*(w._r + .45)); const s = room(1) ? 1 : room(-1) ? -1 : 0; if (!s) break;
+        w._dgx = px*s; w._dgy = py*s; w._dgT = CROWD.dodge; crowdStats.dodged = (crowdStats.dodged || 0) + 1; break; } }
+    if (w._dgT > 0){ const k = st*CROWD.side, nx = w.x + dx + w._dgx*k, ny = w.y + dy + w._dgy*k; if (open(nx, ny)){ dx += w._dgx*k; dy += w._dgy*k; } }
+    H.near(w.x, w.y, st + w._r + BODY.max, near);
     if (w.cart) for (const q of near){ if (q === w || q._fx || q.animal === 'horse') continue; give(w, q, dx/st, dy/st, Math.max(st*1.6, CROWD.give*dt), open); }
     const [mx, my, hit] = stepAround(w, dx, dy, near, opts);
     const nx = w.x + mx, ny = w.y + my; if (open(nx, ny)){ w.x = nx; w.y = ny; } else if (open(nx, w.y)) w.x = nx; else if (open(w.x, ny)) w.y = ny;
@@ -69,7 +80,7 @@ export function crowdStep(d, list, dt, o){
       const wa = a._fx ? 0 : a._mv && !b._mv && !b._fx ? .35 : 1, wb = b._fx ? 0 : b._mv && !a._mv && !a._fx ? .35 : 1, k = (min - l)*CROWD.push/(wa + wb || 1);
       if (wa){ const x = a.x - ux*k*wa, y = a.y - uy*k*wa; if (open(x, y)){ a.x = x; a.y = y; } }
       if (wb){ const x = b.x + ux*k*wb, y = b.y + uy*k*wb; if (open(x, y)){ b.x = x; b.y = y; } } } }
-  for (let i = 0; i < B.length; i++){ B[i]._cx = B[i].x; B[i]._cy = B[i].y; }
+  for (let i = 0; i < B.length; i++){ const w = B[i]; if (w._mv){ w._vx = w.x - w._cx; w._vy = w.y - w._cy; } w._cx = w.x; w._cy = w.y; }
   crowdStats.frames++; crowdStats.bodies += B.length; if (t0) crowdStats.ms += performance.now() - t0;
 }
 /* q steps out of w's way: to the side away from w's line, else ahead along it (a narrow lane) */

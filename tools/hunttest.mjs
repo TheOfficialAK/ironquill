@@ -6,7 +6,7 @@
 import { huntBegin, woundOf, PS_TUNE } from '../src/sim/placescenes.js';
 
 const n = +(process.argv[2] || 24), levels = (process.argv[3] || '10,25,45,70,90').split(',').map(Number);
-const CAST = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Sefa', 'cleric']];
+const CAST = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']];
 let all = 0, wins = 0, maxAll = 0;
 for (const size of (process.env.SIZES || '4,3').split(',').map(Number)) for (const lv of levels){
   const by = {}; for (const b of PS_TUNE.hunt.beasts) by[b] = {n: 0, won: 0, hp: 0, low: 0, down: 0, wound: 0};

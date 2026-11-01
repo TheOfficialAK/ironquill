@@ -32,7 +32,7 @@ export async function live(o){
   const GU = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), g = GU.newGuild();
   for (let gr = 1; gr <= 8; gr++){ const pool = RL.SITES.filter(s => s.grade === gr && !s.dyn);
     for (let s = 0; s < n; s++){ const site = pool[s % pool.length], seed = 1000 + gr*61 + s*37, opts = TR.contractOpts(g, site);
-      opts.seed = seed; opts.level = site.level; opts.party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Sefa', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level}));
+      opts.seed = seed; opts.level = site.level; opts.party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level}));
       await judge(R.newRun(opts), `A grade ${gr} contract at ${site.name} (seed ${seed})`); } }
   for (const gr of (o && o.grades) || [1, 3, 5, 8]){ const site = RL.SITES.filter(q => q.grade === gr && !q.dyn)[1];
     for (const kind of ['lair', 'rescue', 'escort', 'relic']) await judge(QT.questRun(site, kind, 300 + gr), `A grade ${gr} ${kind} quest dungeon`); }

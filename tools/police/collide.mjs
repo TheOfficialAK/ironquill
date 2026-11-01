@@ -20,6 +20,7 @@ function bodiesOf(run){
   for (const f of run.foes) if (f.alive && !f.hidden && f.kind !== 'cage' && !f.fled) L.push(f);
   const C = run.qnpc; if (C && !C.downed && C.st !== 'caged' && C.alive !== false) L.push(C);
   for (const w of run.npcs || []) if (w.alive && !w.downed && !w.ghost) L.push(w);
+  for (const w of run.strangers || []) if (w.alive && !w.downed) L.push(w);
   return L;
 }
 /* watch one sim run (a contract, a scene or a raid) to its end with stepFn; what it saw */
@@ -51,7 +52,7 @@ export async function watchView(map, g, secs, near, sync){
     const L = [...map.walkers.values()].filter(w => !w.away && !w.downed && !w.outOfTown && !w.dead && !w.ghost && (!near || near(w)));
     n += L.length; const now = new Set();
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++){ const p = L[a], q = L[b]; if ((fixed(p) || p.cart) && (fixed(q) || q.cart)) continue; if (p._thru > 0 || q._thru > 0) continue;
-      const min = B.bodyR(p) + B.bodyR(q), dx = p.x - q.x, dy = p.y - q.y; if (dx > min || dx < -min || dy > min || dy < -min) continue;
+      const sq = (p._sqT > 0 && p._sq === q) || (q._sqT > 0 && q._sq === p), min = (B.bodyR(p) + B.bodyR(q))*(sq ? B.BODY.squeeze : 1), dx = p.x - q.x, dy = p.y - q.y; if (dx > min || dx < -min || dy > min || dy < -min) continue;
       const deep = min - Math.hypot(dx, dy); if (deep <= TOL) continue;
       const k = p.id + ':' + q.id; now.add(k); const t = (held.get(k) || 0) + dt; held.set(k, t); worst = Math.max(worst, t);
       if (t > HOLD && t - dt <= HOLD) bad.push({kind: 'overlap', a: p.id, b: q.id, deep: +deep.toFixed(2), x: +p.x.toFixed(1), y: +p.y.toFixed(1)}); }
@@ -68,13 +69,23 @@ export async function live(o){
     for (const b of W.bad){ tally[b.kind]++; if (tally[b.kind] > 12) continue;
       out.push(F('error', 'bodies', b.kind === 'overlap' ? `${what}: ${b.a} and ${b.b} stood ${b.deep} tiles inside each other for over ${HOLD} s.` : `${what}: ${b.a} was held up by bodies for ${b.t} s${b.fight ? ' in a fight' : ''}.`, at, `at ${b.at} s, ${b.x},${b.y}`)); } };
   // real contracts as the game builds them, the founders' line-up and a melee-heavy one (more bodies at the front)
-  const LINES = [[['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Sefa', 'berserker']], [['Ada', 'knight'], ['Bo', 'rogue'], ['Cy', 'berserker'], ['Di', 'cleric']]];
+  const LINES = [[['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']], [['Ada', 'knight'], ['Bo', 'rogue'], ['Cy', 'berserker'], ['Di', 'cleric']]];
   for (const gr of o.grades || [1, 3, 5, 8]){ const pool = RL.SITES.filter(s => s.grade === gr && !s.dyn);
     for (let s = 0; s < n; s++){ const site = pool[s % pool.length], seed = 4100 + gr*67 + s*41, opts = TR.contractOpts(g, site), line = LINES[s % 2];
       opts.seed = seed; opts.level = site.level; opts.party = line.map(([name, cls]) => ({name, cls, lv: site.level}));
       judge(await watchSim(R.newRun(opts), R.step), `A grade ${gr} contract at ${site.name} (seed ${seed})`); } }
   for (const gr of o.qgrades || [1, 5]){ const site = RL.SITES.filter(q => q.grade === gr && !q.dyn)[1];
     for (const kind of ['rescue', 'escort']) judge(await watchSim(QT.questRun(site, kind, 500 + gr), R.step), `A grade ${gr} ${kind} quest dungeon`); }
+  // others met inside a dungeon, every kind (sim/meet.js, iq-m5-067): the strangers are bodies too
+  { const RO = await imp('tools/realopts.mjs'), site = RL.siteById('brackley') || RL.SITES[0];
+    for (const kind of ['help', 'trade', 'ask', 'race', 'turn']){ const M = {kind, who: 'hunter', id: null, name: 'Corvin Ash', cols: null, n: 2, lv: site.level, floor: 0, temper: kind}, seed = 531;
+      const run = R.newRun(Object.assign({seed, party: LINES[0].map(([name, cls]) => ({name, cls, lv: site.level})), heard: new Set()}, RO.realOpts(site, seed, 1), {meet: M}));
+      judge(await watchSim(run, R.step), `A ${kind} meeting at ${site.name}`); } }
+  // what happens beyond the dungeon, watched (sim/beyond.js, view/beyondscene.js)
+  { const BS = await imp('src/view/beyondscene.js'), party = LINES[0].map(([name, cls]) => ({name, cls, lv: 30}));
+    for (const e of [{id: 1, kind: 'squad', seed: 3, party, lv: 30, grade: 4, fam: 'construct', won: true}, {id: 3, kind: 'lend', seed: 5, party, lv: 30, grade: 2, won: true, rival: 'the Silver Keys'},
+      {id: 4, kind: 'rescue', seed: 6, party, lv: 30, grade: 3, won: true, by: 'bearers'}, {id: 5, kind: 'cultraid', seed: 7, party, lv: 30, grade: 4, won: true}]){
+      const sc = BS.beyondScene(e); if (!sc || !sc.o) continue; judge(await watchSim(R.newScene(sc.o), R.sceneStep, {cap: 400}), `Beyond the dungeon: ${e.kind}`); } }
   // every road scene once (its first branch)
   for (const [id, S] of Object.entries(SC.SCENES)){ const branch = S.branches ? S.branches[0] : S.beats && S.beats[0] ? 0 : null, c = {luck: 1, branch, grade: 3};
     const party = LINES[0].map(([name, cls]) => ({name, cls, lv: 20}));
@@ -84,7 +95,7 @@ export async function live(o){
   // a raid on the hall (raiddet's)
   { const IT = await imp('src/sim/items.js'), RG = await imp('src/sim/rng.js'), r = RG.rng(5), kit = (c, lv) => IT.starterKit(r, c, lv);
     for (const seed of [101, 2027]){ const o2 = {seed, level: 20, rooms: {vault: 2, barracks: 1, yard: 1}, vt: 2,
-      defenders: [{name: 'Brann', cls: 'knight', lv: 20, acumen: .74, traits: ['loyal'], post: 'guard', gear: kit('knight', 20)}, {name: 'Sefa', cls: 'cleric', lv: 19, acumen: .7, traits: ['pious'], post: 'sleep', room: 'barracks', gear: kit('cleric', 19)},
+      defenders: [{name: 'Brann', cls: 'knight', lv: 20, acumen: .74, traits: ['loyal'], post: 'guard', gear: kit('knight', 20)}, {name: 'Brynja', cls: 'cleric', lv: 19, acumen: .7, traits: ['pious'], post: 'sleep', room: 'barracks', gear: kit('cleric', 19)},
         {name: 'Wren', cls: 'ranger', lv: 21, acumen: .78, traits: ['vigilant'], post: 'home', room: 'yard', gear: kit('ranger', 21)}],
       raiders: [{cls: 'knight', lv: 21}, {cls: 'mage', lv: 20}, {cls: 'cleric', lv: 19}, {cls: 'ranger', lv: 22}], rival: {name: 'Test', cols: ['#a00', '#ff0']}};
       judge(await watchSim(R.newRaid(o2), R.raidStep, {cap: 700}), `A raid on the hall (seed ${seed})`); } }

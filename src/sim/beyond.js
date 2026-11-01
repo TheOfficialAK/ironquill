@@ -1,0 +1,32 @@
+/* Beyond the dungeon, watched (iq-m5-067, the user's point 16: "whatever happens beyond the dungeon can be watched as it
+   unfolds: helping other guilds, rival raids, ambushes, squads' fights, rescues"). The road's own events, the places'
+   scenes and a raid on the hall were already played where they happen; these are the rest, settled by the sim as before
+   and now staged so they can be watched:
+     - squad:    a squad's contract (settled by the summary model, sim/squads.js): its fight with the dungeon's guards at
+                 the mouth, ending as the contract ended (won: they go in; lost: they fall back);
+     - lend:     a hero lent to another guild at its asking (sim/rivals.js answerRequest): the day's fight beside them;
+     - rescue:   a Company that all went down, carried out by whoever came (sim/guild.js rescue): a rival party, a squad,
+                 or bearers from the nearest village;
+     - cultraid: the Ashen Cult falling on a town (sim/changes.js cultRaids): the town's watch, or the Company if it was
+                 there, against the cultists, ending as it ended (held, or the town burned).
+   The sim keeps only a note of each (noteBeyond: who, where, how it ended, a seed; the last few, g.realm.beyond); the
+   scene itself is built from the note when the player watches it (beyondScene, called from main.js), on the scene engine
+   (sim/scene.js, sim/run.js newScene), its foes made a little stronger or weaker try by try until the fight ends the way
+   it did (as the Long Hunt and the Lists do), so what is watched is what happened and watching changes nothing.
+   A WATCH chip on the realm card offers the newest for a while after it happens (view/hud.js eventChip). */
+import { dayNo, HOUR } from './realm.js';
+
+export const BEYOND = {keep: 8, fresh: 10, ladder: {win: [1, .82, .66, .5, .38, .26], lose: [1.4, 2, 3, 4.5, 7, 10, 15]}};
+const fixB = g => { const R = g.realm; return R.beyond || (R.beyond = {n: 0, list: []}); };
+/* a happening beyond the dungeon, noted where the sim settles it */
+export function noteBeyond(g, e){ if (!g || !g.realm) return null; const B = fixB(g); e.id = ++B.n; e.at = g.clock || 0; e.day = dayNo(g); B.list.push(e); if (B.list.length > BEYOND.keep) B.list.splice(0, B.list.length - BEYOND.keep); return e; }
+/* the newest one the player may still want to watch (seen: the ids watched this session, kept by the HUD) */
+export function beyondNow(g, seen){ const B = (g && g.realm && g.realm.beyond) || null; if (!B) return null;
+  for (let i = B.list.length - 1; i >= 0; i--){ const e = B.list[i]; if ((g.clock - e.at)/HOUR > BEYOND.fresh) break; if (!seen || !seen.has(e.id)) return e; } return null; }
+/* who was there, as the scene needs them (name, calling, level; their kit is drawn from their calling) */
+export const snapParty = (g, names) => names.filter(n => g.heroes[n]).slice(0, 4).map(n => ({name: n, cls: g.heroes[n].cls, lv: g.heroes[n].lv || 1, sub: g.heroes[n].sub || null}));
+export const beyondList = g => (((g || {}).realm || {}).beyond || {}).list || [];
+export const BEYOND_TITLE = {squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', lend: 'A HERO LENT TO ANOTHER GUILD', rescue: 'CARRIED OUT', cultraid: 'THE CULT FALLS ON A TOWN'};
+const WATCH = [{name: 'Captain Hale', cls: 'knight'}, {name: 'Sergeant Brask', cls: 'knight'}, {name: 'Watchman Tull', cls: 'ranger'}, {name: 'Sister Anwen', cls: 'cleric'}];
+/* the watch of a town, as a party (lv by the town's size) */
+export const townWatch = (size, lv) => WATCH.slice(0, Math.max(3, Math.min(4, 2 + (size || 1)))).map(w => Object.assign({lv}, w));

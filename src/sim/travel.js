@@ -8,16 +8,20 @@ import { NODES, ROADS, weatherAt, pathLen } from './realm.js';
 import { RIVERS, SEA_LANES, COACH_LINES, TRAVEL, REGIONS } from './world.js';
 import { hasPerk } from './houses.js';
 import { roadK, roadsKey } from './roads.js';      // the guild's paved roads and bridges (Treasury II, W4)
+import { roadLine } from './roadline.js';      // the roads' own lines (iq-m5-067): walked along the curve the map draws
 
 const FOOT = 95;                                               // map px an hour on foot
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-/* the travel graph: edges [a, b, mode, pts, dir] (dir: +1 downstream on a river, -1 up, 0 otherwise) */
+/* the travel graph: edges [a, b, mode, pts, dir, hl, go] (dir: +1 downstream on a river, -1 up, 0 otherwise; hl: the
+   length its hours are reckoned by; go: the going over its ground). A road's points follow its curve (sim/roadline.js),
+   but its hours are still those of the old straight stretch (its chord) and its going is read at the chord's middle,
+   so every journey takes the time it always did (iq-m5-067) */
 let EDGES = null;
 function edges(){
   if (EDGES) return EDGES; EDGES = [];
-  const add = (a, b, mode, pts, dir) => { EDGES.push([a, b, mode, pts, dir || 0]); EDGES.push([b, a, mode, pts.slice().reverse(), -(dir || 0)]); };
-  for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++) add(road[i], road[i + 1], 'foot', [NODES[road[i]], NODES[road[i + 1]]]);
-  for (const line of COACH_LINES) for (let i = 0; i + 1 < line.length; i++) add(line[i], line[i + 1], 'coach', [NODES[line[i]], NODES[line[i + 1]]]);
+  const add = (a, b, mode, pts, dir, chord) => { const hl = chord ? pathLen(chord) : pathLen(pts), go = goingOf(chord || pts); EDGES.push([a, b, mode, pts, dir || 0, hl, go]); EDGES.push([b, a, mode, pts.slice().reverse(), -(dir || 0), hl, go]); };
+  for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++) add(road[i], road[i + 1], 'foot', roadLine(road[i], road[i + 1]), 0, [NODES[road[i]], NODES[road[i + 1]]]);
+  for (const line of COACH_LINES) for (let i = 0; i + 1 < line.length; i++) add(line[i], line[i + 1], 'coach', roadLine(line[i], line[i + 1]), 0, [NODES[line[i]], NODES[line[i + 1]]]);
   // a river's stretch between landings follows its bends: the points from one landing's nearest point to the next's
   const stretch = (pts, a, b) => { const ia = nearest(pts, NODES[a]), ib = nearest(pts, NODES[b]); const s = pts.slice(Math.min(ia, ib), Math.max(ia, ib) + 1); s[0] = NODES[ia < ib ? a : b]; s[s.length - 1] = NODES[ia < ib ? b : a]; return ia < ib ? s : s.reverse(); };
   for (const R of RIVERS) for (let i = 0; i + 1 < R.landings.length; i++){ const a = R.landings[i], b = R.landings[i + 1]; add(a, b, 'boat', stretch(R.pts, a, b), 1); }
@@ -31,9 +35,9 @@ function nearest(pts, p){ let best = 0, bd = Infinity; pts.forEach((q, i) => { c
 const GOING = {farm: 1, marsh: 1.3, ash: 1.15, peaks: 1.35};
 function goingOf(pts){ const [x, y] = pts[Math.floor(pts.length/2)] || pts[0]; let best = 'farm', bd = Infinity;
   for (const R of Object.values(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = R.ground; } } return GOING[best] || 1; }
-/* hours for an edge by its mode, in this weather, with the guild's mounts, over its ground */
-function edgeHours(g, mode, len, dir, pts){
-  const W = weatherAt(g), M = TRAVEL[mode], go = pts ? goingOf(pts) : 1;
+/* hours for an edge by its mode, in this weather, with the guild's mounts, over its ground (go: its going) */
+function edgeHours(g, mode, len, dir, go){
+  const W = weatherAt(g), M = TRAVEL[mode]; go = go || 1;
   if (mode === 'foot'){ const mounts = Math.min([1, .85, .72, .6][((g.realm || {}).stable) || 0], hasPerk(g, 'coach') ? .6 : 1); return len / FOOT * W.slow * mounts * go; }
   const sp = mode === 'boat' && dir < 0 ? M.up : M.speed;
   const wx = mode === 'ship' ? (W.k === 'storm' ? 1.7 : W.shelter ? 1.3 : 1) : mode === 'coach' ? Math.sqrt(W.slow) * Math.sqrt(go) : 1;      // ships wait out storms; coaches mind the mud and the hills less
@@ -54,8 +58,8 @@ function plan0(g, a, b, paid, priceK, startPt, endPt){
   while (Q.length){
     let k = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[k][0]) k = i; const [h, n, m] = Q.splice(k, 1)[0];
     const cur = best.get(key(n, m)); if (!cur || h > cur.h + 1e-9) continue; if (n === b) break;
-    for (const e of ADJ().get(n) || []){ const [, to, mode, pts, dir] = e; if (mode !== 'foot' && !paid) continue;
-      const hh = h + edgeHours(g, mode, pathLen(pts), dir, pts)*roadK(g, n, to, mode) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
+    for (const e of ADJ().get(n) || []){ const [, to, mode, , dir, hl, go] = e; if (mode !== 'foot' && !paid) continue;
+      const hh = h + edgeHours(g, mode, hl, dir, go)*roadK(g, n, to, mode) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
       if (!best.has(kk) || hh < best.get(kk).h - 1e-9){ best.set(kk, {h: hh, prev: [n, m, e]}); Q.push([hh, to, mode]); } }
   }
   let end = null; for (const m of Object.keys(TRAVEL)){ const v = best.get(key(b, m)); if (v && (!end || v.h < end.v.h)) end = {m, v}; }
@@ -63,10 +67,10 @@ function plan0(g, a, b, paid, priceK, startPt, endPt){
   // walk back to the start, gathering the edges
   const steps = []; let n = b, m = end.m; while (true){ const v = best.get(key(n, m)); if (!v.prev) break; steps.unshift(v.prev[2]); [n, m] = v.prev; }
   // the short walk from where they are to the first node, and from the last node to where they are going
-  if (startPt && dist(startPt, NODES[a]) > .5) steps.unshift([null, a, 'foot', [startPt, NODES[a]], 0]);
-  if (endPt && dist(endPt, NODES[b]) > .5) steps.push([b, null, 'foot', [NODES[b], endPt], 0]);
+  if (startPt && dist(startPt, NODES[a]) > .5) steps.unshift([null, a, 'foot', [startPt, NODES[a]], 0, dist(startPt, NODES[a]), goingOf([startPt, NODES[a]])]);
+  if (endPt && dist(endPt, NODES[b]) > .5) steps.push([b, null, 'foot', [NODES[b], endPt], 0, dist(NODES[b], endPt), goingOf([NODES[b], endPt])]);
   const pts = [steps.length ? steps[0][3][0] : NODES[a]], legs = []; let hours = 0, fare = 0, len = 0;
-  for (const e of steps){ const [ea, eb, mode, epts, dir] = e, el = pathLen(epts), eh = edgeHours(g, mode, el, dir, epts)*roadK(g, ea, eb, mode) + (legs.length && legs[legs.length - 1].mode !== mode && mode !== 'foot' ? TRAVEL[mode].board : !legs.length && mode !== 'foot' ? TRAVEL[mode].board : 0);
+  for (const e of steps){ const [ea, eb, mode, epts, dir, hl, go] = e, el = pathLen(epts), eh = edgeHours(g, mode, hl, dir, go)*roadK(g, ea, eb, mode) + (legs.length && legs[legs.length - 1].mode !== mode && mode !== 'foot' ? TRAVEL[mode].board : !legs.length && mode !== 'foot' ? TRAVEL[mode].board : 0);
     for (let i = 1; i < epts.length; i++) pts.push(epts[i]);
     const last = legs[legs.length - 1];
     if (last && last.mode === mode){ last.h += eh; last.l += el; } else legs.push({mode, h: eh, l: el});

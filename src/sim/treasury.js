@@ -33,7 +33,7 @@ export const TRE_TUNE = {
   season: 28};                                      // a ledger season (sim/ledger.js SEASON_DAYS)
 /* the Treasury's items, the Purse each belongs to, and their names in the books */
 export const TRE_ITEMS = {
-  works: {name: 'Town works', purse: 'Build'}, rebuild: {name: 'Rebuilding', purse: 'Build'}, chapter: {name: 'Chapter houses', purse: 'Build'}, games: {name: 'The Ironquill Games', purse: 'Build'},
+  works: {name: 'Town works', purse: 'Build'}, rebuild: {name: 'Rebuilding', purse: 'Build'}, chapter: {name: 'Chapter houses', purse: 'Build'}, games: {name: 'The «G» Games', purse: 'Build'},
   commission: {name: 'Commissions', purse: 'Arm'}, scar: {name: 'Scar care', purse: 'Arm'}, auction: {name: 'The auction house', purse: 'Arm'},
   crusade: {name: 'The crusade fund', purse: 'Save'},
   // Treasury II (iq-m5-046): each with its home, the rank it opens at and its Purse (docs/m5-treasury-spec.md)
@@ -150,7 +150,7 @@ export const TREASURY_TIPS = {
     forWhat: 'The scar\'s downside fades for good; its upside stays.', how: 'Begin it from the TREASURY tab or a temple town\'s WORKS; the hero must stay there to be tended.'},
   'tre:auction': {title: 'The auction house', what: 'A weekly sale in Highmoor of four to six rare lots: relics, mastery tomes, perfect gems, unique pieces, a master\'s contract.',
     forWhat: 'Rival guilds bid too; what is won travels to the hall by the auction house\'s carrier.', how: 'Set a highest bid on the auction sheet before the sale day; you pay only if you win, a step over the next bid.'},
-  'tre:games': {title: 'The Ironquill Games', what: 'Two days of tourney, archery, a melee and a fair the guild hosts in a city, once a season. Rival guilds take part.',
+  'tre:games': {title: 'The «G» Games', what: 'Two days of tourney, archery, a melee and a fair the guild hosts in a city, once a season. Rival guilds take part.',
     forWhat: 'Regard in every town, more in the host city, a little renown, trophies and a story. The tourney\'s final is fought in the tiltyard on the last afternoon.', how: 'Host from the TREASURY tab; the Company competes if it is there when the Games open, and you can watch the final while it is in the city.'},
   'tre:crusade': {title: 'The crusade fund', what: 'The guild\'s purse for a realm-wide campaign against the Ashen Cult: soldiers on the roads, wardens at temples, spies.',
     forWhat: 'While it holds gold, the Cult rises more slowly, raids the roads less, and its last tale opens sooner.', how: 'Give to it from the TREASURY tab or the board\'s HOUSES; it is spent a little each day.'},

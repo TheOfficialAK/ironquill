@@ -14,6 +14,7 @@ import { startOf, settle } from './guild.js';
 import { contractOpts } from './trip.js';
 import { resolveContract } from './away.js';
 import { relicPower } from './relics.js';
+import { noteBeyond, snapParty } from './beyond.js';      // a squad's fight, to watch (iq-m5-067)
 import { fixCompany, pathBetween, legHours } from './company.js';
 import { earn } from './ledger.js';
 import { withNights, legAt, reversePath, hourOfClock } from './travel.js';
@@ -131,6 +132,7 @@ function settleSquad(g, q, know){
   { const earned = g.gold - gold0, keep = Math.round(earned * (1 - Math.min(1, SQ_TUNE.share * (1 + relicPower(g, 'squad'))))); if (keep > 0){ const ks = Math.min(keep, Math.round(keep * Math.max(0, res.result.gold || 0) / Math.max(1, earned))); earn(g, -ks, 'squads'); if (keep > ks) earn(g, -(keep - ks), 'sales'); } }      // the books: the squad's pay, from its contract's gold and its sales alike
   const won = res.result.won; q.record[won ? 'won' : 'lost']++; q.record.gold += g.gold - gold0; q.record.renown += R.renown - rn0;
   q.last = {day: dayNo(g), site: site.id, won, gold: g.gold - gold0};
+  noteBeyond(g, {kind: 'squad', seed: T.seed >>> 0, party: snapParty(g, names), lv: opts.level, grade: site.grade, fam: ((opts.monsters || {}).list || [{}])[0].fam || 'undead', won, land: {terrain: site.terrain}, where: site.name, sub: `${q.name} at ${site.name}`, line: `${q.name} ${won ? 'cleared' : 'fell back from'} ${site.name}.`});
   for (const n of res.result.fallen || []) q.members = q.members.filter(m => m !== n);
 }
 /* the squad roster as the HUD shows it */

@@ -15,6 +15,7 @@ import { endDay } from './endgame.js';
 import { relicsDay } from './relics.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed } from './realm.js';
+import { roadLine, lineAt } from './roadline.js';      // the roads' own lines (iq-m5-067): a new place stands off the road as drawn
 import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById } from './world.js';
 import { HOUSES } from './houses.js';
 import { FAMILIES } from './monsters.js';
@@ -26,6 +27,7 @@ import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { goods } from './pack.js';
 import { friendsRaided } from './friends.js';
+import { noteBeyond, snapParty, townWatch } from './beyond.js';      // a Cult raid on a town, to watch (iq-m5-067)
 import { setOpener, qdClosed } from './questdungeons.js';
 
 export const DYN_KINDS = {caravan: 'Caravan camp', war: 'War camp', fair: 'Travelling fair', lair: 'Monster lair', ruin: 'Newly found ruins', cave: 'Cave', crypt: 'Opened crypt', village: 'New village'};
@@ -62,8 +64,9 @@ const nearRiver = (x, y, m) => RIVERS.some(rv => rv.pts.some(([px, py]) => Math.
 export function spotByRoad(r, off){
   for (let k = 0; k < 60; k++){
     const road = r.pick(ROADS), i = r.int(0, road.length - 2), a = NODES[road[i]], b = NODES[road[i + 1]], t = .25 + r()*.5;
-    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 120) continue;
-    const side = r() < .5 ? -1 : 1, o = off[0] + r()*(off[1] - off[0]), x = Math.round(a[0] + dx*t - dy/L*o*side), y = Math.round(a[1] + dy*t + dx/L*o*side);
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 120) continue;
+    const [px, py, tx, ty] = lineAt(roadLine(road[i], road[i + 1]), t), tl = Math.hypot(tx, ty) || 1, dx = tx/tl*L, dy = ty/tl*L;
+    const side = r() < .5 ? -1 : 1, o = off[0] + r()*(off[1] - off[0]), x = Math.round(px - dy/L*o*side), y = Math.round(py + dx/L*o*side);
     if (x < 60 || y < 60 || y > 3340 || x > coastX(y) - 50) continue;
     if (nearRiver(x, y, 24) || LAKES.some(([lx, ly, rx, ry]) => Math.hypot((x - lx)/(rx + 30), (y - ly)/(ry + 30)) < 1.2)) continue;
     if (PLACES.some(p => Math.hypot(...(p.x != null ? [p.x, p.y] : NODES[p.node]).map((v, j) => v - [x, y][j])) < (p.dyn ? 90 : 170))) continue;
@@ -158,7 +161,7 @@ export function openSite(g, kind, o){
   if (!room.length) return null;
   const far = ([x, y]) => Math.min(9999, ...live.map(s => Math.hypot(s.x - x, s.y - y)));
   const [x, y, node] = room.sort((a, b) => far(b) - far(a))[0], reg = regionAt(x, y), [lo, hi] = REGIONS[reg].grades, gg = guildGrade(g), grade = o.grade || Math.max(lo, Math.min(hi, gg + r.int(-1, 1))), lv = GRADES[grade].lv;      // (a quest's own: at the Company's level band)
-  const fam = o.family || (kind === 'crypt' ? r.weighted([['undead', 4], ['cultist', 1]]) : kind === 'cave' ? r.weighted([['beast', 4], ['undead', 1]]) : r.pick(Object.keys(FAMILIES)));
+  const fam = o.family || (kind === 'crypt' ? r.weighted([['undead', 4], ['cultist', 1]]) : kind === 'cave' ? r.weighted([['beast', 4], ['undead', 1]]) : r.pick(['undead', 'cultist', 'beast']));
   const s = {id: `dyn${(R.seed >>> 0).toString(36)}_${kind}${++D.n}`, name: '', grade, level: r.int(lv[0], lv[1] - 1), node, terrain: r.pick(TERRAIN[REGIONS[reg].ground] || ['farm']), blurb: '', x, y, floors: GRADES[grade].floors, dyn: kind, from: day,
     until: o.until != null ? o.until : day + r.int(TR_DAYS[kind][0], TR_DAYS[kind][1]), region: reg, family: kind === 'ruin' ? undefined : fam};
   if (o.quest) s.quest = true;
@@ -175,8 +178,9 @@ export function openSite(g, kind, o){
 function spotNear(r, near, off){ const segs = [];
   for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++){ const a = NODES[road[i]], b = NODES[road[i + 1]]; if (!a || !b) continue; if (Math.hypot((a[0] + b[0])/2 - near[0], (a[1] + b[1])/2 - near[1]) < 420) segs.push([road, i]); }
   if (!segs.length) return spotByRoad(r, off);
-  for (let k = 0; k < 30; k++){ const [road, i] = r.pick(segs), a = NODES[road[i]], b = NODES[road[i + 1]], t = .25 + r()*.5, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 120) continue;
-    const side = r() < .5 ? -1 : 1, o2 = off[0] + r()*(off[1] - off[0]), x = Math.round(a[0] + dx*t - dy/L*o2*side), y = Math.round(a[1] + dy*t + dx/L*o2*side);
+  for (let k = 0; k < 30; k++){ const [road, i] = r.pick(segs), a = NODES[road[i]], b = NODES[road[i + 1]], t = .25 + r()*.5, L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 120) continue;
+    const [px, py, tx, ty] = lineAt(roadLine(road[i], road[i + 1]), t), tl = Math.hypot(tx, ty) || 1, dx = tx/tl*L, dy = ty/tl*L;
+    const side = r() < .5 ? -1 : 1, o2 = off[0] + r()*(off[1] - off[0]), x = Math.round(px - dy/L*o2*side), y = Math.round(py + dx/L*o2*side);
     if (x < 60 || y < 60 || y > 3340 || x > coastX(y) - 50) continue;
     if (nearRiver(x, y, 24) || LAKES.some(([lx, ly, rx, ry]) => Math.hypot((x - lx)/(rx + 30), (y - ly)/(ry + 30)) < 1.2)) continue;
     if (PLACES.some(p => Math.hypot(...(p.x != null ? [p.x, p.y] : NODES[p.node]).map((v, j) => v - [x, y][j])) < (p.dyn ? 90 : 170))) continue;
@@ -208,10 +212,12 @@ function cultRaids(g, D, r, day){
     if (hurt && r() < .4) g.heroes[hurt].injuredUntil = Math.max(g.heroes[hurt].injuredUntil || 0, g.clock + r.int(6, 14)*HOUR);
     g.realm.renown = (g.realm.renown || 0) + 20 + 10*P.size; addRegard(rec, 12); shiftThreat(g, -5, `the Company drove the Cult out of ${P.name}`);
     D.raids.push({day, place: P.id, held: true});
+    noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: snapParty(g, party), lv: Math.max(1, Math.round(party.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/Math.max(1, party.length))), grade: Math.max(1, Math.min(8, gradeOfLevel(Math.max(1, Math.round(party.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/Math.max(1, party.length)))))), won: true, night: true, land: {region: P.region}, where: P.name, sub: `The Company holds ${P.name}`, line: `The Company drove the Cult out of ${P.name}.`});
     feed(g, `The Ashen Cult fell on ${P.name} in the night, and the Company was there: the cultists were driven off${hurt && g.heroes[hurt].injuredUntil > g.clock ? `, ${hurt} hurt in the fighting` : ''}. ${P.name} will not forget it.`, {good: true});
   } else {
     rec.price = Math.min(1.25, rec.price + .06); rec.regard = Math.max(-50, rec.regard - (rec.visits ? 3 : 0));
-    D.raids.push({day, place: P.id, held: false}); afterRaid(g, P.id);      // it stays scorched until rebuilt (W2)
+    D.raids.push({day, place: P.id, held: false}); afterRaid(g, P.id);
+    { const wl = 6 + 6*(P.size || 1); noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: townWatch(P.size, wl), lv: wl, grade: Math.max(1, Math.min(8, gradeOfLevel(wl))), won: false, night: true, land: {region: P.region}, where: P.name, sub: `The watch of ${P.name}`, line: `The Ashen Cult raided ${P.name}.`}); }      // it stays scorched until rebuilt (W2)
     feed(g, `The Ashen Cult raided ${P.name}: stalls and roofs burned and the granary looted. Prices there are up, and the town will be weeks rebuilding unless someone pays to hurry it.`);
     friendsRaided(g, P.id, t => feed(g, t));      // the heroes' friends there are hurt, and they hear of it (sim/friends.js, iq-m5-047)
   }

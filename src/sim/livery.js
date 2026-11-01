@@ -66,5 +66,14 @@ export function stewardLivery(g){
   if (!treOpen(g, 'livery')) return false; const id = DECOR_ORDER.find(k => !whyNotDecor(g, k) || (whyNotDecor(g, k) === 'Not enough gold.')); if (!id) return false;
   if (!stewardMay(g, 'livery', decorCost(g, id))) return false; if (buyDecor(g, id, 'steward')) return false; stewardActed(g); return true;
 }
-/* the livery's state for the views' caches */
-export const liveryKey = g => { const L = (g && g.livery) || {}; return guildCols(g).join('') + ':' + DECOR_ORDER.map(k => decorOn(g, k) ? 1 : 0).join(''); };
+/* the banner's design (iq-m5-066e; the user, 1 Nov): a division of the field and an emblem, chosen for nothing and changed
+   any time on the Guild screen (view/bannersheet.js); the colours stay the livery's (bought above). Cosmetic: nothing in
+   the simulation reads it, no dice. g.heraldry = {div, em}; drawn by view/bannerart.js */
+export const HERALDRY_DEFAULT = {div: 'plain', em: 'quill'};
+export const HERALDRY_DIVS = ['plain', 'pale', 'fess', 'quarterly', 'bend', 'chevron', 'saltire', 'bordure'];
+export const HERALDRY_EMS = ['none', 'quill', 'sword', 'tower', 'stag', 'wolf', 'sun', 'crown', 'key', 'anvil', 'tree', 'raven', 'rose'];
+export const heraldryOf = g => { const H = (g && g.heraldry) || {}; return {div: HERALDRY_DIVS.includes(H.div) ? H.div : HERALDRY_DEFAULT.div, em: HERALDRY_EMS.includes(H.em) ? H.em : HERALDRY_DEFAULT.em}; };
+export const heraldryKey = g => { const H = heraldryOf(g); return H.div + '/' + H.em; };
+export function setHeraldry(g, div, em){ const H = heraldryOf(g); if (div && HERALDRY_DIVS.includes(div)) H.div = div; if (em && HERALDRY_EMS.includes(em)) H.em = em; g.heraldry = H; return H; }
+/* the livery's state for the views' caches (the banner's design too) */
+export const liveryKey = g => { const L = (g && g.livery) || {}; return guildCols(g).join('') + ':' + DECOR_ORDER.map(k => decorOn(g, k) ? 1 : 0).join('') + ':' + heraldryKey(g); };
