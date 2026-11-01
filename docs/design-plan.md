@@ -255,7 +255,7 @@ Rooms have three upgrade tiers, adjacency bonuses (the forge next to the armoury
 | A weapons fair in town | Blades sell for 20% more for three days → spare swords turn into gold → the forge upgrade arrives a week early |
 | Ignoring the Ashen Cult | Threat grows → towns are raided → food prices rise → heroes demand higher wages |
 | An Ancestral sword drop | You give it to the knight → the greedy berserker grumbles for two days → a rival guild notices and sends a recruiting letter, which he laughs off if his mood is good |
-| Building the forge beside the armoury | Faster repairs → gear stays durable → fewer breakages mid-dungeon → deeper floors become possible |
+| Building the forge beside the armoury | Faster repairs → the Company sets out sooner after a hard fight → deeper floors become possible |
 
 ### Levels and Ascension
 
