@@ -17,6 +17,7 @@ import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
+import { rigDraw, ANIM } from './rig.js';
 import { drawRock, rockLook, ROCK } from './rockart.js';
 import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, EL } from './puzzleart.js';
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
@@ -88,6 +89,7 @@ const bakedShade = (o, B) => B.hz <= 24 && o.x % 24 < 22 && o.y % 24 < 22;
 const POSE = {kneel: 'kneel', bind: 'kneel', bandage: 'kneel', light: 'kneel', mourn: 'low', sit: 'sit'};
 const SKIN = '#e0b08a', SLEEVE = '#5a4a6a';
 const hand = (g, x, y) => { g.fillStyle = SLEEVE; g.fillRect(x, y + 2, 2, 3); g.fillStyle = SKIN; g.fillRect(x, y, 2, 2); };
+const RIG_ARMS = {wave: 1, salute: 1, cheer: 1, lift: 1, give: 1};      // arms the rig raises itself (view/rig.js)
 const ARMS = {
   wave: (g, x, y, fc, now) => { const sw = Math.round(Math.sin(now*9)*2); hand(g, x + fc*6 + sw, y - 30); },
   salute: (g, x, y, fc) => { g.fillStyle = SKIN; g.fillRect(x + fc*2, y - 27, 3, 1); g.fillStyle = SLEEVE; g.fillRect(x + fc*4, y - 26, 2, 3); },
@@ -266,14 +268,42 @@ export class WorldView {
       this.labels.push({kind: 'text', x, y: by - 2, text: e.cast.name + (e.cast.inter ? ' !' : ''), col: e.cast.inter ? '#ffd36a' : '#ff9a8a', up: 9}); }
   }
   /* a built monster: its element's tint and glow, a champion's crown, an elite's shield */
-  monOverlay(g, e, x, y, sc, now, dead, layers, fc){ fc = fc || e.facing;
-    const a0 = g.globalAlpha;
-    if (e.tint && !e.downed){ g.globalAlpha = a0*.3; for (const n of layers) sprTint(g, n, x, y, fc < 0, sc, e.tint); g.globalAlpha = a0; }
+  monOverlay(g, e, x, y, sc, now, dead, layers, fc, RG){ fc = fc || e.facing;
+    const a0 = g.globalAlpha, tintAll = col => { if (RG) RG.tint(g, col); else for (const n of layers) sprTint(g, n, x, y, fc < 0, sc, col); };
+    if (e.tint && !e.downed){ g.globalAlpha = a0*.3; tintAll(e.tint); g.globalAlpha = a0; }
     if (dead) return;
     if (e.glow) glow(g, x, y - 9*sc, 10*sc, e.glow, .22 + Math.sin(now*4 + e.id)*.05);
     if (e.crown) spr(g, 'mx_crown', x, y + (e.layers.length > 1 ? 0 : 8)*sc, fc < 0, sc);
     if (e.shieldMax && e.shield > 0){ g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(120,200,255,.65)'; g.fillStyle = 'rgba(80,160,255,.1)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 11*sc, 10*sc, 14*sc, 0, 0, 7); g.fill(); g.stroke(); g.restore(); }
-    if (e.affixes && e.affixes.includes('frenzied') && e.hp < e.maxHp*.5 && Math.floor(now*6) % 2) { g.save(); g.globalAlpha = a0*.25; for (const n of layers) sprTint(g, n, x, y, fc < 0, sc, '#ff3a2a'); g.restore(); }
+    if (e.affixes && e.affixes.includes('frenzied') && e.hp < e.maxHp*.5 && Math.floor(now*6) % 2) { g.save(); g.globalAlpha = a0*.25; tintAll('#ff3a2a'); g.restore(); }
+  }
+  /* what is drawn over a rigged figure (view/rig.js): the same as over the old one, the hit's flash and a monster's tint
+     on the posed frame itself, the finest weapon's glow turned with the weapon arm */
+  unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now){
+    if (e.downed){ g.restore(); return; }
+    if (e.bound){ g.fillStyle = '#b08a52'; const ty = Math.round(by - 13); g.fillRect(Math.round(bx) - 5, ty, 10, 1); g.fillRect(Math.round(bx) - 5, ty + 3, 10, 1); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(bx) + 4, ty, 1, 7); }
+    if (ARMS[e.anim.work] && !RIG_ARMS[e.anim.work]) ARMS[e.anim.work](g, Math.round(bx), Math.round(by), fc, now, sc);
+    if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});
+    if (e.gear){ const A = RG.arm; g.save(); if (A && A.rot){ g.translate(A.dx, A.dy); g.translate(A.px, A.py); g.rotate(A.rot); g.translate(-A.px, -A.py); } else if (A) g.translate(A.dx, A.dy); drawGearFx(g, e, layers, RG.x, RG.y, fc < 0, sc, now); g.restore(); }
+    if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - (this.dead.get(e.id) || 0)/1.2) : 1; }
+    if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc, RG);
+    if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
+    if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);
+    if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30; g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); }
+    if (e.carry && !dead){ g.fillStyle = '#5a3a1a'; g.fillRect(Math.round(bx) - 7, Math.round(by) - 20, 5, 6); g.fillStyle = '#f2c55e'; g.fillRect(Math.round(bx) - 6, Math.round(by) - 21, 3, 1); }
+    g.restore();
+    this.unitTop(run, e, foe, dead, x, y, g, now);
+  }
+  /* over a unit's head: its health, its name, the ring when it was just found */
+  unitTop(run, e, foe, dead, x, y, g, now){
+        if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, top = y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36), v = Math.max(0, e.hp / e.maxHp);
+      if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
+      if (e.nameTag) this.labels.push({kind: 'name', x, y: top + 4, text: e.name, col: '#f2dca0', who: e.name});
+      if (run.home && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)
+      if (e.found && now - e.found < 2.6){ const k2 = (now - e.found) % .8 / .8; g.strokeStyle = `rgba(255,214,120,${(1 - k2).toFixed(2)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + k2*18, (8 + k2*18)*.5, 0, 0, 7); g.stroke(); }      // a hero just found by tapping their name      // the Company's heroes are named over their heads in the hall and in towns
+      if ((!run.home || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
+        g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(Math.round(x - w/2), top, Math.round(w*v), 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(Math.round(x - w/2), top + 1, Math.round(w*v), 1);
+        if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } } }
   }
   heroOverlay(g, run, h, x, y, now){
     // what a monster's element left on them: flames, plague bubbles, frost
@@ -591,7 +621,13 @@ export class WorldView {
         if (SHADE.on){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc), Math.max(2, Math.round(2.6*k*sc)), .55); if (cb) g.drawImage(cb, Math.round(x - cb.width/2 + 1), Math.round(y - cb.height/2)); }      // a soft contact shadow: they stand on the ground
         else spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
-        const moving = Math.hypot(e.x - e.px, e.y - e.py) > .002;
+        const moving = Math.hypot(e.x - e.px, e.y - e.py) > .002, rigged = ANIM.on && !e.art;      // the part-based rig (view/rig.js, iq-m5-065): its own steps, swings and poses
+        if (rigged){ if (e.lift) by -= e.lift; if (e.leapZ) by -= Math.round(e.leapZ*22); const cr = run.qnpc === e && e.downed && run.qd && run.qd.carrier; if (cr) by -= 15;      // (a captive carried over a shoulder, sim/questrun.js)
+          const layers = foe && !e.gear && !e.layers ? [e.sprite] : heroLayers(e);
+          if (e.downed && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
+          if (e.sub && !foe && !e.downed) subCape(g, e, bx, by, fc);
+          const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving, dx: e.x - e.px, dy: e.y - e.py, fight: !!run.inFight, carrying: run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed});
+          if (RG){ this.unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now); return; } }
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
         else if (e.anim.work === 'pry' || e.anim.work === 'rummage' || e.anim.work === 'browse' || e.anim.work === 'search'){ by += Math.round(Math.abs(Math.sin(now*7))*1.4); bx += fc*Math.round(Math.abs(Math.sin(now*7))); }
         else if (e.anim.work === 'cheer') by -= Math.round(Math.abs(Math.sin(now*6))*3);      // a hop for joy (iq-m5-064)
@@ -621,14 +657,7 @@ export class WorldView {
           g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); }
         if (e.carry && !dead){ g.fillStyle = '#5a3a1a'; g.fillRect(Math.round(bx) - 7, Math.round(by) - 20, 5, 6); g.fillStyle = '#f2c55e'; g.fillRect(Math.round(bx) - 6, Math.round(by) - 21, 3, 1); }   // a sack of the guild's things
         g.restore();
-        if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, top = y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36), v = Math.max(0, e.hp / e.maxHp);
-          if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
-          if (e.nameTag) this.labels.push({kind: 'name', x, y: top + 4, text: e.name, col: '#f2dca0', who: e.name});
-          if (run.home && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)
-          if (e.found && now - e.found < 2.6){ const k2 = (now - e.found) % .8 / .8; g.strokeStyle = `rgba(255,214,120,${(1 - k2).toFixed(2)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + k2*18, (8 + k2*18)*.5, 0, 0, 7); g.stroke(); }      // a hero just found by tapping their name      // the Company's heroes are named over their heads in the hall and in towns
-          if ((!run.home || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
-            g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(Math.round(x - w/2), top, Math.round(w*v), 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(Math.round(x - w/2), top + 1, Math.round(w*v), 1);
-            if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } } }
+        this.unitTop(run, e, foe, dead, x, y, g, now);
       });
     };
     for (const h of run.heroes) unit(h, false);

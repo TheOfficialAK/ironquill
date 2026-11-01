@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<base href="/">
+<title>Rig strips</title>
+<style>body{margin:0;background:#3c4a3a} canvas{image-rendering:pixelated;display:block}</style>
+<canvas id="out"></canvas>
+<script type="module">
+/* The rig's frame strips (iq-m5-065): tools/rigshots65.cjs opens this page with a spec in the hash and screenshots it.
+   Each strip: one figure (a calling with its gear, a townsperson, a beast) driven through a pose, frames side by side. */
+import { ready } from './src/gfx/draw.js';
+import { rigDraw, ANIM } from './src/view/rig.js';
+import { gearLayers } from './src/view/gearart.js';
+const Z = 4, CELL = [44, 52];
+const strips = JSON.parse(decodeURIComponent(location.hash.slice(1) || '[]'));
+await ready;
+const out = document.getElementById('out'), cols = Math.max(...strips.map(s => s.n || 8)), W = cols*CELL[0], H = strips.length*CELL[1];
+out.width = W*Z; out.height = H*Z; const G = out.getContext('2d'); G.imageSmoothingEnabled = false;
+const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; const g = tmp.getContext('2d'); g.imageSmoothingEnabled = false;
+g.fillStyle = '#5b6b4e'; g.fillRect(0, 0, W, H);
+const DT = .05;
+strips.forEach((S, row) => {
+  const n = S.n || 8;
+  for (let i = 0; i < n; i++){
+    const e = {id: 'u' + row + '_' + i, cls: S.cls, gear: S.gear || {}, layers: S.layers, anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: S.work || 0}, x: 0, y: 0, px: 0, py: 0, facing: S.fc || 1, alive: true, downed: false, target: S.target ? {} : null, cd: 1, sub: S.sub};
+    const layers = e.layers || gearLayers(e);
+    const x = i*CELL[0] + 22, y = row*CELL[1] + 44; g.fillStyle = (i + row) % 2 ? '#56664a' : '#5f6f52'; g.fillRect(i*CELL[0], row*CELL[1], CELL[0], CELL[1]);
+    const t0 = 10, step = S.step || .06, now = t0 + i*step; let o = {};
+    // drive the unit's state the way the sim would, then draw the frame at 'now'
+    const drive = (t) => rigDraw(g, e, layers, -999, -999, e.facing, 1, t, o);
+    if (S.pose === 'walk' || S.pose === 'run' || S.pose === 'back'){ const sp = S.pose === 'run' ? .22 : .1; o = {moving: true, dx: S.pose === 'back' ? -sp : sp, dy: S.pose === 'back' ? -sp*.2 : 0}; drive(t0 - .5); drive(t0 - .25); e.anim.walk = i/n*(2*Math.PI/5.5); }
+    if (S.pose === 'attack'){ drive(t0 - .1); e.anim.atk = .3; drive(t0); }
+    if (S.pose === 'cast'){ drive(t0 - .1); e.anim.cast = S.castT || .5; drive(t0); }
+    if (S.pose === 'hit'){ drive(t0 - .1); e.anim.hit = .25; drive(t0); }
+    if (S.pose === 'fall'){ drive(t0 - .1); e.downed = true; drive(t0); }
+    if (S.pose === 'leap'){ drive(t0 - .1); const k = i/(n - 1); const z = Math.sin(k*Math.PI); for (let j = 0; j <= i; j++){ e.leapZ = Math.sin(j/(n - 1)*Math.PI); drive(t0 + j*.001); } if (i === n - 1){ e.leapZ = 0; } }
+    if (S.pose === 'windup'){ e.cd = .08; e.target = {}; o.fight = true; }
+    if (S.pose === 'carry') o.carrying = true;
+    const by = S.pose === 'leap' ? Math.round((e.leapZ || 0)*22) : 0;
+    rigDraw(g, e, layers, x, y - by, e.facing, 1, S.pose === 'leap' && i === n - 1 ? t0 + i*.001 + .05 : (S.pose === 'leap' ? t0 + i*.001 : now), o);
+  }
+});
+G.drawImage(tmp, 0, 0, W*Z, H*Z);
+document.title = 'done';
+</script>

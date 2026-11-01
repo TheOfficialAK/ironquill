@@ -1,0 +1,36 @@
+// Frame strips of the part-based rig (iq-m5-065): each calling walking and attacking, the berserker's leap, a cast, a
+// hero hit and falling, a bard strumming, townsfolk walking, a dog and a horse walking; written as PNG strips.
+// Usage: node tools/rigshots65.cjs <outdir> [port] [only,names]   (serve the folder first: python3 -m http.server <port>)
+const { chromium } = require('playwright');
+const OUT = process.argv[2] || '/tmp/rig65', PORT = process.argv[3] || process.env.PORT || '8865', ONLY = process.argv[4] ? process.argv[4].split(',') : null;
+const fs = require('fs'); fs.mkdirSync(OUT, {recursive: true});
+const CALLS = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'];
+const W = (kind, name, rar, power) => ({slot: 'weapon', kind, name, rar: rar || 'unc', power: power || 300});
+const O = (kind, name, rar) => ({slot: 'offhand', kind, name, rar: rar || 'unc', power: 300});
+const GEAR = {knight: {weapon: W('sword', 'Fine Longsword'), offhand: O('shield', 'Kite Shield')}, paladin: {weapon: W('mace', 'Fine Mace'), offhand: O('shield', 'Heater Shield')},
+  berserker: {weapon: W('axe', 'Fine War Axe'), offhand: O('hatchet', 'Hand Hatchet')}, ranger: {weapon: W('bow', 'Fine Hunting Bow')}, rogue: {weapon: W('dagger', 'Fine Dirk'), offhand: O('dagger', 'Long Knife')},
+  mage: {weapon: W('staff', 'Fine Staff'), offhand: O('tome', 'Tome')}, warlock: {weapon: W('staff', 'Fine Rod')}, cleric: {weapon: W('mace', 'Fine Mace'), offhand: O('shield', 'Buckler')}, bard: {weapon: W('sword', 'Fine Arming Sword'), offhand: O('lute', 'Lute')}};
+const S = (o) => Object.assign({n: 8}, o);
+const SETS = {
+  walk: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: 'walk', n: 6})),
+  back: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: 'back', n: 6})),
+  attack: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: c === 'ranger' || c === 'mage' || c === 'warlock' ? 'cast' : 'attack', castT: .35, step: c === 'ranger' ? .05 : .06})),
+  leap: [S({cls: 'berserker', gear: GEAR.berserker, pose: 'leap', n: 8})],
+  cast: ['mage', 'warlock', 'cleric', 'paladin'].map(c => S({cls: c, gear: GEAR[c], pose: 'cast', castT: .6, step: .08})),
+  hit: ['knight', 'rogue', 'mage'].map(c => S({cls: c, gear: GEAR[c], pose: 'hit', step: .04})).concat(['knight', 'cleric'].map(c => S({cls: c, gear: GEAR[c], pose: 'fall', step: .06}))),
+  strum: [S({cls: 'bard', gear: GEAR.bard, pose: 'cast', castT: .6, step: .08}), S({cls: 'bard', gear: GEAR.bard, pose: 'attack'})],
+  townsfolk: ['tf_man_a', 'tf_woman_b', 'tf_merchant', 'tf_guard', 'tf_child_a', 'hs_porter', 'np_nurse_a'].map(n => S({layers: [n], pose: 'walk', n: 6})),
+  beasts: [S({layers: ['a_dog'], pose: 'walk', n: 4}), S({layers: ['a_horse'], pose: 'walk', n: 4}), S({layers: ['a_hen'], pose: 'idle', n: 6, step: .3}), S({layers: ['mq_beast_wolf'], pose: 'attack', n: 6}),
+    S({layers: ['mb_cultist_red', 'mh_cultist_hood', 'mw_maul'], pose: 'attack'}), S({layers: ['mb_undead_skel', 'mh_undead_skull', 'mw_daggers'], pose: 'walk', n: 6})],
+  work: [S({cls: 'knight', gear: GEAR.knight, work: 'pry', n: 6, step: .15}), S({cls: 'cleric', gear: GEAR.cleric, work: 'pray', n: 4, step: .6}), S({cls: 'ranger', gear: GEAR.ranger, work: 'bandage', n: 4, step: .5}),
+    S({cls: 'mage', gear: GEAR.mage, work: 'sit', n: 2, step: 1.2}), S({cls: 'rogue', gear: GEAR.rogue, work: 'rummage', n: 4, step: .3}), S({cls: 'paladin', gear: GEAR.paladin, work: 'cheer', n: 4, step: .2}), S({cls: 'knight', gear: GEAR.knight, pose: 'windup', n: 1}), S({cls: 'knight', gear: GEAR.knight, pose: 'carry', n: 1})]
+};
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage({viewport: {width: 1600, height: 1400}});
+  p.on('pageerror', e => console.log('page error', e.message)); p.on('console', m => { if (m.type() === 'error') console.log('console', m.text()); });
+  for (const [name, set] of Object.entries(SETS)){ if (ONLY && !ONLY.includes(name)) continue;
+    await p.goto(`http://localhost:${PORT}` + "/tools/rigstrip.html?s=" + name + `#` + encodeURIComponent(JSON.stringify(set)));
+    await p.waitForFunction(() => document.title === 'done', null, {timeout: 20000});
+    await (await p.$('#out')).screenshot({path: `${OUT}/strip_${name}.png`}); console.log('wrote', name); }
+  await b.close();
+})();
