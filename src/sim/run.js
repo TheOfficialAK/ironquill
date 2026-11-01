@@ -25,6 +25,19 @@ import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, q
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
 export const DT = 0.05;
+/* life steal, seen (iq-m5-066b): wherever life is drawn back from a blow the sim sends a cosmetic event
+   {type: 'leech', from, to, x, y, n, style}, drawn by view/skillfx.js in the style of its source. LEECH_SOURCES names
+   every source and its look (the policing checks each has one); LEECH_FX.on = false sends none, which must change
+   nothing (the policing's determinism check plays the same contract both ways). */
+export const LEECH_FX = {on: true};
+export const LEECH_SOURCES = {gear: 'gear', rage: 'blood', thirst: 'blood', bloodfrenzy: 'blood', redthirst: 'blood', bloodfeast: 'blood', drainlife: 'drain', siphon: 'drain', shadowbolt: 'drain',
+  rogue: 'rogue', execute: 'rogue', smite: 'smite', lantern: 'lantern'};
+function leechFx(run, from, to, n, style){ if (!LEECH_FX.on || !(n > 0) || !from || !to) return; run.events.push({type: 'leech', from: from.id, to: to.id, x: from.x, y: from.y, n, style}); }
+const drainStyle = h => h.cls === 'rogue' ? 'rogue' : h.cls === 'berserker' ? 'blood' : 'drain';
+/* the paladin's smite heals the most hurt ally near him (iq-m5-066b) */
+function smiteHeal(run, h, from, dmg){ const S = CLASS_TUNE.smite;
+  let best = null; for (const a of run.heroes){ if (a === h || !a.alive || a.downed || a.hp >= a.maxHp || dist(a, h) > S.r) continue; if (!best || a.hp/a.maxHp < best.hp/best.maxHp) best = a; }
+  const to = best || (h.hp < h.maxHp ? h : null); if (!to) return; const n = dmg*S.k; to.hp = Math.min(to.maxHp, to.hp + n); leechFx(run, from, to, n, 'smite'); }
 /* the floors' guardians on a sprawling contract (iq-m5-057): the wear of puzzles failed and side wings taken comes off them */
 export const SPRAWL_TUNE = {get boss(){ return SPRAWL_BOSS; }};      // (the number lives in sim/realm.js so the summary model reads the same)
 
@@ -39,7 +52,10 @@ export const CLASS_TUNE = {leap: {min: 2.6, max: 7, cd: 9, dur: .5, k: 1.15, spl
      the first moments of a fight with her first blow open times), the warlock (his bolts drain a share back to him and
      curse the foe a little; his lesser fiend bites the nearest foe every few seconds), the bard (a verse every few seconds:
      the party near her sings along, a lift that turns from damage to armour to speed) */
-  rogue: {back: 1.8, poison: .2, hide: 2.5, open: 2},
+  rogue: {back: 1.8, poison: .2, hide: 2.5, open: 2, steal: .15},      // (steal: iq-m5-066b, a blow from behind or a critical one gives her back this share as health)
+  /* iq-m5-066b: the paladin's smite: a share of every blow he lands heals the most hurt ally within r paces (himself only
+     when nobody near him is hurt); not the slow burns of his dots */
+  smite: {k: .2, r: 6},
   warlock: {drain: .25, curse: .15, fiend: {every: 1.3, k: .55, reach: 7}},
   bard: {every: 9, r: 6, v: .07, dur: 9, mend: .04, order: ['dmg', 'armour', 'aspd']}};
 const FOES = {
@@ -946,7 +962,12 @@ function hurt(run, src, tgt, amount, kind){
     if (tgt.mode === 'bulwark' && src && src.team === 0){ dmg = Math.round(dmg*.5); if (!(src.bulT > run.t)){ src.bulT = run.t + .4; hurt(run, null, src, src.maxHp*.06, 'thorns'); } teach(run, src, 'bulwark', .5); }      // (it bites once a blow: a sweep through a crowd or a leap's shockwave counts once, iq-m5-066)
   }
   if (tgt.team === 0 && tgt.ward > 0){ const a = Math.min(tgt.ward, dmg); tgt.ward -= a; dmg -= a; }
-  if (hero && !raw && dmg > 0 && hero.alive && !hero.downed){ const lch = stat(hero, 'leech') + (hero.buffs ? buffV(run, hero, 'leech') : 0) + (hero.cls === 'berserker' ? CLASS_TUNE.rage.leech : 0); /* a berserker drinks from her own blows */ if (lch) hero.hp = Math.min(hero.maxHp, hero.hp + dmg*lch); }
+  if (hero && !raw && dmg > 0 && hero.alive && !hero.downed){ const gear = stat(hero, 'leech'), buf = hero.buffs ? buffV(run, hero, 'leech') : 0;
+    const steal = hero.cls === 'rogue' && kind === 'melee' && (crit || (tgt.target && tgt.target !== hero)) ? CLASS_TUNE.rogue.steal : 0;      // a rogue's blow from behind or a critical one steals (iq-m5-066b)
+    const lch = gear + buf + (hero.cls === 'berserker' ? CLASS_TUNE.rage.leech : 0) + steal; /* a berserker drinks from her own blows */
+    if (lch){ hero.hp = Math.min(hero.maxHp, hero.hp + dmg*lch);
+      leechFx(run, tgt, hero, dmg*lch, hero.cls === 'berserker' ? 'blood' : steal ? 'rogue' : buf > gear && hero.buffs.some(b => b.k === 'leech' && b.until > run.t && b.sid === 'c_lantern') ? 'lantern' : buf > gear ? drainStyle(hero) : 'gear'); }
+    if (hero.cls === 'paladin' && kind !== 'rot2') smiteHeal(run, hero, tgt, dmg); }
   if (tgt.team === 1 && tgt.shield > 0){ const a = Math.min(tgt.shield, dmg); tgt.shield -= a; dmg -= a; if (tgt.shield <= 0) run.events.push({type: 'shieldbreak', id: tgt.id}); }
   let gate = false;
   if (tgt.gates && tgt.gates.length && tgt.hp - dmg < tgt.maxHp*tgt.gates[0]){ dmg = Math.max(0, tgt.hp - Math.round(tgt.maxHp*tgt.gates[0])); gate = true; }
@@ -1193,14 +1214,14 @@ function castOne(run, h, q, X){
   const {c, T, blow, heal, kindOf, reach, near, hurtAllies, allies, tgt} = X;
   const P = q.power*q.rm*(HEALK.has(q.kind) ? T.heal : UTILK.has(q.kind) ? 1 : T.dmg), inReach = tgt && tgt.kind !== 'cage' && dist(h, tgt) <= reach && los(run.d, h.x, h.y, tgt.x, tgt.y);
   let used = false;
-    if (q.kind === 'strike' && inReach && (!q.below || tgt.hp < tgt.maxHp*q.below)){ const dm = blow()*P*(q.undead && tgt.k && tgt.k.fam === 'undead' ? q.undead : 1)*(q.behind && tgt.target && tgt.target !== h ? q.behind : 1); hurt(run, h, tgt, dm, kindOf); if (q.drain){ h.hp = Math.min(h.maxHp, h.hp + Math.round(dm*q.drain*(h.lvF || 1))); } used = true; }
+    if (q.kind === 'strike' && inReach && (!q.below || tgt.hp < tgt.maxHp*q.below)){ const dm = blow()*P*(q.undead && tgt.k && tgt.k.fam === 'undead' ? q.undead : 1)*(q.behind && tgt.target && tgt.target !== h ? q.behind : 1); hurt(run, h, tgt, dm, kindOf); if (q.drain){ const n = Math.round(dm*q.drain*(h.lvF || 1)); h.hp = Math.min(h.maxHp, h.hp + n); leechFx(run, tgt, h, n, drainStyle(h)); } used = true; }
     else if (q.kind === 'splash' && inReach){ const dm = blow()*P; hurt(run, h, tgt, dm, kindOf); for (const f of near) if (f !== tgt && dist(f, tgt) < 1.4) hurt(run, h, f, dm, kindOf); used = true; }
-    else if (q.kind === 'chain' && inReach){ const dm = blow()*P; if (q.drain) h.hp = Math.min(h.maxHp, h.hp + Math.round(dm*q.drain*(1 + (q.n || 1))*(h.lvF || 1))); hurt(run, h, tgt, h.cls === 'ranger' ? dm/q.power : dm, kindOf); let last = tgt; const hit = new Set([tgt]);
+    else if (q.kind === 'chain' && inReach){ const dm = blow()*P; if (q.drain){ const n = Math.round(dm*q.drain*(1 + (q.n || 1))*(h.lvF || 1)); h.hp = Math.min(h.maxHp, h.hp + n); leechFx(run, tgt, h, n, drainStyle(h)); } hurt(run, h, tgt, h.cls === 'ranger' ? dm/q.power : dm, kindOf); let last = tgt; const hit = new Set([tgt]);
       for (let n = 0; n < (q.n || 1); n++){ const nx = near.filter(f => !hit.has(f) && dist(f, last) < 4).sort((a, b) => dist(a, last) - dist(b, last))[0]; if (!nx) break; hit.add(nx); hurt(run, h, nx, dm, kindOf); last = nx; } used = hit.size > 1 || h.cls !== 'ranger'; }
-    else if (q.kind === 'whirl'){ const R = q.r || 1.8, hit = near.filter(f => dist(h, f) < R); if (hit.length >= (q.r ? 2 : 2) || (hit.length && hit.some(f => f.kit))){ const dm = blow()*P; if (q.leech) h.hp = Math.min(h.maxHp, h.hp + Math.round(dm*hit.length*q.leech*(h.lvF || 1))); for (const f of hit){ hurt(run, h, f, dm, kindOf); if (q.stun) f.stunT = run.t + (f.kit ? q.stun*.3 : q.stun); } used = true; } }
+    else if (q.kind === 'whirl'){ const R = q.r || 1.8, hit = near.filter(f => dist(h, f) < R); if (hit.length >= (q.r ? 2 : 2) || (hit.length && hit.some(f => f.kit))){ const dm = blow()*P; if (q.leech){ const n = Math.round(dm*hit.length*q.leech*(h.lvF || 1)); h.hp = Math.min(h.maxHp, h.hp + n); leechFx(run, hit[0], h, n, drainStyle(h)); } for (const f of hit){ hurt(run, h, f, dm, kindOf); if (q.stun) f.stunT = run.t + (f.kit ? q.stun*.3 : q.stun); } used = true; } }
     else if (q.kind === 'blast' && inReach){ const R = q.r || 1.6, hit = near.filter(f => dist(f, tgt) < R); if (hit.length >= 2 || tgt.kit){ const dm = blow()*P; for (const f of hit) hurt(run, h, f, dm, kindOf); used = true; } }
     else if (q.kind === 'multi'){ const hit = near.filter(f => dist(h, f) <= reach && los(run.d, h.x, h.y, f.x, f.y)).slice(0, q.n || 3); if (hit.length >= 2){ const dm = blow()*P; for (const f of hit) hurt(run, h, f, dm, kindOf); used = true; } }
-    else if (q.kind === 'buff' && near.length && !allies.some(a => (a.buffs || []).some(b => b.k === q.k && b.until > run.t))){ for (const a of allies) if (dist(h, a) < 7) a.buffs.push({k: q.k, v: P, until: run.t + (q.dur || 6)}); used = true; }
+    else if (q.kind === 'buff' && near.length && !allies.some(a => (a.buffs || []).some(b => b.k === q.k && b.until > run.t))){ for (const a of allies) if (dist(h, a) < 7) a.buffs.push({k: q.k, v: P, until: run.t + (q.dur || 6), sid: q.id}); used = true; }
     else if (q.kind === 'ward' && h.hp < h.maxHp*.7 && near.length){ h.ward = Math.round((h.ward || 0) + h.maxHp*P); h.wardT = 4; run.events.push({type: 'ward', id: h.id}); used = true; }
     else if (q.kind === 'wardall' && hurtAllies.length){ for (const a of allies) if (dist(h, a) < 6){ a.ward = Math.round((a.ward || 0) + a.maxHp*P); a.wardT = 4; run.events.push({type: 'ward', id: a.id}); } used = true; }
     else if (q.kind === 'mark' && inReach && !(tgt.vuln && tgt.vuln.until > run.t) && (tgt.kit || tgt.hp > tgt.maxHp*.4)){ tgt.vuln = {v: P, until: run.t + (q.dur || 6), crit: !!q.crit}; used = true; }
@@ -1219,7 +1240,7 @@ function castOne(run, h, q, X){
       const d = run.heroes.filter(a => a !== h && a.downed && !a.dead && !a.grave && dist(h, a) < 7 && los(run.d, h.x, h.y, a.x, a.y)).sort((a, b) => dist(h, a) - dist(h, b))[0];
       if (d){ d.downed = false; d.hp = Math.max(1, Math.round(d.maxHp*q.power*q.rm)); h.revived = (h.revived || 0) + 1; X.at = d;
         run.events.push({type: 'heal', x: d.x, y: d.y, n: d.hp, id: d.id, src: h.id}); logLine(run, `${h.name} kneels by ${d.name} and calls them back: ${d.name} rises!`, 'gold'); used = true; } }
-    else if (q.kind === 'frenzy' && near.some(f => dist(h, f) < 3) && !(h.buffs || []).some(b => b.k === q.k && b.until > run.t)){ h.buffs.push({k: q.k, v: P, until: run.t + (q.dur || 6)}); used = true; }      // a berserker's own fury (self only)
+    else if (q.kind === 'frenzy' && near.some(f => dist(h, f) < 3) && !(h.buffs || []).some(b => b.k === q.k && b.until > run.t)){ h.buffs.push({k: q.k, v: P, until: run.t + (q.dur || 6), sid: q.id}); used = true; }      // a berserker's own fury (self only)
     else if (q.kind === 'leapin' && h.leapCD > -999){ used = leapStep(run, h, tgt, q.power*q.rm); }      // a greater leap (the berserker's skill)
     else if (q.kind === 'deathless' && h.hp < h.maxHp*.35 && near.length){ h.deathless = run.t + (q.dur || 4); used = true; }
     else if (q.kind === 'fiendfury' && near.length){ h.fiendFury = run.t + (q.dur || 6); used = true; }      // part B: the warlock's fiend, his pact, the bard's charm
@@ -1940,7 +1961,7 @@ export function step(run){
       if (s.aoe){ run.events.push({type: 'burst', x: s.tx, y: s.ty}); if (s.bomb) for (const [dx, dy] of [[-.6, .2], [.5, -.4], [.1, .6]]) run.events.push({type: 'dust', x: s.tx + dx, y: s.ty + dy});
         for (const f of run.foes) if (f.alive && Math.hypot(f.x - s.tx, f.y - s.ty) < s.aoe) hurt(run, run.heroes.find(h => h.id === s.src), f, s.dmg, 'fire'); }
       else if (tgt){ const src = [...run.heroes, ...run.foes].find(e => e.id === s.src); hurt(run, src, tgt, s.dmg, 'shot');
-        if (s.kind === 'shadowbolt' && src && src.team === 0 && !src.downed){ const W = CLASS_TUNE.warlock, n = Math.round(s.dmg*W.drain*(src.lvF || 1)); src.hp = Math.min(src.maxHp, src.hp + n);      // the warlock drains and curses (part B)
+        if (s.kind === 'shadowbolt' && src && src.team === 0 && !src.downed){ const W = CLASS_TUNE.warlock, n = Math.round(s.dmg*W.drain*(src.lvF || 1)); src.hp = Math.min(src.maxHp, src.hp + n); leechFx(run, tgt, src, n, 'drain');      // the warlock drains and curses (part B)
           if (tgt.alive && tgt.team === 1){ tgt.dots = tgt.dots || []; if (!tgt.dots.some(d => d.src === src.id && d.curse)) tgt.dots.push({dps: s.dmg*W.curse/4, until: run.t + 4, src: src.id, curse: true}); } } }
     } else { s.x += dx/l*stp; s.y += dy/l*stp; }
     if (s.life <= 0) s.done = true;

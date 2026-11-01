@@ -12,7 +12,7 @@ import { T as TILE } from '../sim/dungeon.js';
 import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
 import { drawMount, drawStanding } from './trophyart.js';
-import { drawSkillFx, drawLasting, animLife, SKILL_ANIM, drawLtSig, drawClassFx, CLASS_FX, subCape } from './skillfx.js';
+import { drawSkillFx, drawLasting, animLife, SKILL_ANIM, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest } from './skillfx.js';
 import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
@@ -178,6 +178,7 @@ export class WorldView {
       else if (e.type === 'leap') this.fx.push({k: 'classfx', type: 'leap', id: e.id, x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 0, life: CLASS_FX.leap, seed: 1 + Math.floor(Math.random()*999)});      // the new callings (iq-m5-066, view/skillfx.js)
       else if (e.type === 'land') this.fx.push({k: 'classfx', type: 'land', id: e.id, x1: e.x, y1: e.y, r: e.r, t: 0, life: CLASS_FX.land, seed: 1 + Math.floor(Math.random()*999)});
       else if (e.type === 'backstab' || e.type === 'stealth' || e.type === 'fiend' || e.type === 'song') this.fx.push({k: 'classfx', type: e.type, id: e.id, x1: e.x, y1: e.y, k2: e.k, t: 0, life: CLASS_FX[e.type], seed: 1 + Math.floor(Math.random()*999)});
+      else if (e.type === 'leech') leechIngest(e, this.fx, this.nums, run);      // life steal, seen (iq-m5-066b, view/skillfx.js)
       else if (e.type === 'holylight') this.fx.push({k: 'classfx', type: 'holylight', id: e.id, to: e.to, t: 0, life: CLASS_FX.holylight, seed: 1 + Math.floor(Math.random()*999)});
       else if (e.type === 'bolt') this.fx.push({k: 'bolt', from: e.from, id: e.id, t: 0, life: .45});
       else if (e.type === 'feast'){ this.fx.push({k: 'feast', id: e.id, t: 0, life: .9}); }
@@ -854,7 +855,7 @@ export class WorldView {
     // floating numbers and speech bubbles
     for (const n of this.nums){ if (n.follow){ const e = (n.foe ? run.foes : run.heroes).find(h => h.id === n.id) || (run.qnpc && run.qnpc.id === n.id ? run.qnpc : null); if (e){ n.x = e.x; n.y = e.y; } }
       const L = n.life || .9, [x, y] = S(n.x, n.y); const up = (n.roll ? Math.min(n.t, .4) : n.t) * 26 + (n.dy || 0), a = n.t > L - .3 ? 1 - (n.t - (L - .3))/.3 : 1; g.globalAlpha = Math.max(0, a);
-      const col = n.skill ? '#8fd0ff' : n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
+      const col = n.col ? n.col : n.skill ? '#8fd0ff' : n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
       this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a), hold: !!n.lvl}); g.globalAlpha = 1; }
     // vignette (dungeons and raids)
     if (!open){ const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, 'rgba(7,6,10,.85)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
