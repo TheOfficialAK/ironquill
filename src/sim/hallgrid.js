@@ -1,5 +1,5 @@
 /* The guild hall's grid: the Guild Quarter (iq-m5-036; the user's pick, 29 Oct: layout B in grey stone and slate). The
-   old seat of the Ironquill is all there from the first day: the low wall round the estate, its lanes and greens, and the
+   old seat of the guild is all there from the first day: the low wall round the estate, its lanes and greens, and the
    foundation of every building, overgrown and roofless, with the founders camped in the great hall's one standing
    corner. Each room is raised on its own old foundation whenever the gold allows (nothing is locked by rank), and the
    great hall is mended as the rooms go up (its condition, from every room tier built and the rank). Rank clears and

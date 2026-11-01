@@ -42,7 +42,7 @@ export async function data(){
     if (COUNTS.test(v)) out.push(F('error', 'how', `${key} counts quest steps or dungeon rooms: "${v.slice(0, 90)}"`, where, 'The road and the dungeons keep their mystery: say how to look, never how many.'));
     if (AMERICAN.test(v)) out.push(F('warn', 'how', `${key} uses American spelling: "${v.slice(0, 80)}"`, where));
     if (/\.\.\.|…/.test(v)) out.push(F('error', 'how', `${key} uses "...": every text is shown in full.`, where));
-    if (!GLYPHS.test(String(v).replace(/«G»|«g\^?»/g, 'Ironquill')))      /* (the guild's mark is filled with its name when drawn, sim/guildname.js) */ out.push(F('error', 'how', `${key} has a letter the font lacks: "${[...v].filter(c => !GLYPHS.test(c)).join('')}".`, where));
+    if (!GLYPHS.test(String(v).replace(/«G»|«g\^?»|«O»/g, 'Godhand')))      /* (the guild's mark is filled with its name when drawn, sim/guildname.js) */ out.push(F('error', 'how', `${key} has a letter the font lacks: "${[...v].filter(c => !GLYPHS.test(c)).join('')}".`, where));
     if (/undefined|null|NaN|\[object/.test(v)) out.push(F('error', 'how', `${key} shows "${(v.match(/undefined|null|NaN|\[object/) || [''])[0]}".`, where));
     if (/\bnatural (20|1)\b|\bDC ?\d|\bd20\b|saving throw|perception check/i.test(v)) out.push(F('warn', 'how', `${key} uses dice jargon: "${v.slice(0, 80)}"`, where)); };
   // how: every tip that is not of a describing kind
