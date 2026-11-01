@@ -88,7 +88,7 @@ export async function guilds(opts){
       // rank never runs ahead of renown
       const ri = RANKS.findIndex(r => r[0] === g.realm.rank); if (ri >= 0 && (g.realm.renown || 0) < RANKS[ri][1]) add('error', 'realm', `Rank ${g.realm.rank} with only ${g.realm.renown} renown.`, where);
       // relics: one of each, shown only if owned
-      const RL = g.relics; if (RL){ const own = (RL.owned || []).map(o => o && o.id != null ? o.id : o);      // (owned are records {id, day, from}: compare their ids, iq-m5-064) if (new Set(own).size !== own.length) add('error', 'relics', 'The guild owns the same relic twice.', where); for (const s of RL.shown || []) if (!own.includes(s)) add('error', 'relics', `Relic ${s} is on a podium but not owned.`, where); }
+      const RL = g.relics; if (RL){ const own = (RL.owned || []).map(o => o && o.id != null ? o.id : o);      /* (owned are records {id, day, from}: compare their ids, iq-m5-064) */ if (new Set(own).size !== own.length) add('error', 'relics', 'The guild owns the same relic twice.', where); for (const s of RL.shown || []) if (!own.includes(s)) add('error', 'relics', `Relic ${s} is on a podium but not owned.`, where); }
       // the feed: every new line read as the player reads it
       const feed = g.realm.feed || []; if (feed.length < feedSeen) feedSeen = 0;
       for (const e of feed.slice(feedSeen)){ for (const f of lineFaults(e.text)) add(/placeholder|program/.test(f) ? 'error' : 'warn', 'feed', `A feed line has ${f}: "${String(e.text).slice(0, 110)}"`, where);
