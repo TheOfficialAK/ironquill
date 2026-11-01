@@ -12,6 +12,7 @@
    - addTips({key: tip}): the hook for new parts of the game (curios, the household, the pack) to add their own.
    - tipKeys(): every key the glossary answers (the policing checks each one).
    Pure data: nothing here draws, and nothing here touches the guild (cosmetic only). */
+import { SUB_TIPS } from '../sim/subclasses.js';
 import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
 import { RELICS } from '../sim/relics.js';
 import { SKILLS, RARE, skillOf, TIER_WORD, DEED_WORD } from '../sim/skills.js';
@@ -336,6 +337,7 @@ for (const [k, t] of Object.entries(TIER_WORD)) TIPS['skilltier:' + k] = {title:
 /* the callings (iq-m5-066): what each one is, what it does in the party, and how the guild comes by one */
 const CLASS_HOW = 'Hire recruits of any calling at the hall\'s Tavern or a town\'s tavern. With nobody left to hold the front or to heal, the Steward takes on a volunteer. A hero keeps their calling for good.';
 for (const [c, I] of Object.entries(CLASS_INFO)) if (CALLINGS.includes(c)) TIPS['class:' + c] = {title: I.name, what: dot(I.what), forWhat: `In a party: ${I.part}. Every party needs someone at the front and someone who heals${isFront(c) && isHealer(c) ? '; a ' + I.name.toLowerCase() + ' fills both' : isFront(c) ? '; a ' + I.name.toLowerCase() + ' fills the front' : isHealer(c) ? '; a ' + I.name.toLowerCase() + ' fills the healer\'s seat' : ''}.`, how: CLASS_HOW, page: 'callings'};
+Object.assign(TIPS, SUB_TIPS);      // the paths (part B, sim/subclasses.js)
 TIPS.partyRule = {title: 'The party rule', what: 'Every party needs someone at the front (a knight, paladin or berserker) and someone who heals (a cleric or paladin). A paladin fills both.', forWhat: 'Without them the Company waits, and a squad does not form.', how: 'Keep a hero of each in the guild: the Steward takes on a volunteer when nobody is left in a seat, and stand-ins fill an empty seat first.', page: 'callings'};
 TIPS.rage = {title: 'Rage', what: 'A berserker grows angrier with every wound: each blow she takes adds to her rage, up to ten.', forWhat: 'Rage makes her hit harder and feel each blow a little less; it cools when nothing has hit her for a few seconds. Her blows also heal her a little, never anyone else.', how: 'It comes by itself in a fight. Watch the red glow and the embers rising off her.', page: 'callings'};
 TIPS.aura = {title: 'A paladin\'s aura', what: 'A soft gold ring round a paladin in a fight: every hero inside it takes a little less from each blow.', forWhat: 'It shields the front and whoever stands near him; Aura of Devotion makes it stronger.', how: 'Always on while he stands. Keep the party close to him.', page: 'callings'};

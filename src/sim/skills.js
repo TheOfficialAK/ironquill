@@ -92,6 +92,43 @@ export const SKILLS = {
     b_undying: ['Undying Rage', 25, 'deathless', 60, 0, 'Below 35% health, for 4 seconds nothing can bring her down.', {dur: 4}],
     b_hurl:    ['Hurled Axes', 0, 'line', 12, 1.2, 'Throws both axes: every foe in a line of 5 paces takes 120% of a blow.', {len: 5}],
     b_thirst:  ['Blood Thirst', 0, 'frenzy', 22, .12, 'For 6 seconds 12% of every blow she lands heals her.', {k: 'leech', dur: 6}]
+  },
+  // iq-m5-066, part B: the rogue (shadow and steel), the warlock (green fire and curses), the bard (songs)
+  rogue: {
+    g_backstab:['Backstab', 1, 'strike', 7, 1.6, 'A blade in the back: 160% of a blow, twice that on a foe turned to someone else.', {behind: 2}],
+    g_poison:  ['Envenom', 3, 'dot', 9, 1, 'Poisons the blade: the target sickens for 100% of a blow over 4 seconds.'],
+    g_smoke:   ['Smoke Bomb', 6, 'vanish', 20, 2, 'Vanishes in smoke: foes lose her for 4 seconds, and her next blow deals 200%.'],
+    g_fan:     ['Fan of Knives', 9, 'whirl', 11, .7, 'Knives in every direction: everything within 2 paces takes 70% of a blow.', {r: 2}],
+    g_eye:     ['Keen Edge', 12, 'passive', 0, .06, 'Always: +6% critical chance.', {k: 'crit'}],
+    g_cheap:   ['Cheap Shot', 16, 'stun', 14, 1.8, 'A kick to the knee: the target staggers for 1.8 seconds (less for great foes).'],
+    g_step:    ['Shadowstep', 20, 'dash', 10, 1.4, 'Steps through the shadows to a foe up to 6 paces away and strikes for 140%.'],
+    g_death:   ['Death Mark', 25, 'mark', 16, .2, 'Marks the target: it takes 20% more damage for 6 seconds.'],
+    g_evade:   ['Evasion', 0, 'evade', 22, .5, 'For 5 seconds half the blows aimed at her miss.', {dur: 5}],
+    g_assass:  ['Assassinate', 0, 'strike', 16, 3.2, 'A finishing blow for 320% on a foe below 30% health.', {below: .3}]
+  },
+  warlock: {
+    w_curse:   ['Curse of Agony', 1, 'dot', 8, 1.1, 'A curse that eats the target for 110% of a spell over 4 seconds.'],
+    w_drain:   ['Drain Life', 3, 'strike', 9, 1.2, 'Draws the life out of the target: 120% of a spell, half of it back to him.', {drain: .5}],
+    w_fury:    ['Fiend\'s Fury', 6, 'fiendfury', 18, 1, 'His fiend fights twice as hard for 6 seconds.', {dur: 6}],
+    w_hex:     ['Hex of Weakness', 9, 'mark', 14, .12, 'The target takes 12% more damage for 6 seconds.'],
+    w_pact:    ['Blood Pact', 12, 'pact', 30, .2, 'Pays a tenth of his health: his skills come round at once and he deals 20% more for 6 seconds.', {dur: 6}],
+    w_rain:    ['Rain of Fire', 16, 'blast', 16, 1.2, 'Green fire falls round the target: everything there takes 120% of a spell.', {r: 2}],
+    w_terror:  ['Terror', 20, 'timestop', 30, 1.5, 'Every foe he can see cowers for 1.5 seconds (great foes a moment).'],
+    w_doom:    ['Doom', 25, 'dot', 22, 2.6, 'Dooms the target: 260% of a spell over 4 seconds.'],
+    w_siphon:  ['Siphon Soul', 0, 'chain', 10, .7, 'A siphon from the target to two more for 70% of a spell, a share of it back to him.', {n: 2, drain: .3}],
+    w_ward:    ['Shadow Ward', 0, 'ward', 18, .25, 'When hurt, a ward of shadow takes 25% of his health in blows.']
+  },
+  bard: {
+    v_ballad:  ['Ballad of Valour', 1, 'buff', 18, .08, 'The party deals 8% more damage for 8 seconds.', {k: 'dmg', dur: 8}],
+    v_lull:    ['Lullaby', 3, 'stun', 14, 2.2, 'Sings a foe to sleep for 2.2 seconds (great foes a moment).'],
+    v_mend:    ['Song of Mending', 6, 'heal', 14, .25, 'Every ally within 5 paces heals for 25% of a heal.'],
+    v_discord: ['Discord', 9, 'mark', 14, .1, 'A sour note: the target takes 10% more damage for 8 seconds.', {dur: 8}],
+    v_tempo:   ['Quick Tempo', 12, 'passive', 0, .06, 'Always: her skills come round 6% sooner.', {k: 'cdr'}],
+    v_charm:   ['Charm', 16, 'charm', 20, 5, 'Charms a lesser foe: it stops fighting for 5 seconds.'],
+    v_anthem:  ['Anthem of the Guild', 20, 'buff', 24, .12, 'The party attacks 12% faster for 8 seconds.', {k: 'aspd', dur: 8}],
+    v_requiem: ['Requiem', 25, 'blast', 16, 1.1, 'A crashing chord: everything around the target takes 110% of a blow.', {r: 2.2}],
+    v_inspire: ['Inspiration', 0, 'buff', 24, .1, 'The party takes 10% less damage for 8 seconds.', {k: 'dr', dur: 8}],
+    v_chord:   ['Resounding Chord', 0, 'whirl', 14, .8, 'Every foe within 3 paces takes 80% of a blow and staggers.', {r: 3, stun: .5}]
   }
 };
 /* Rare skills (round 2, 28 Oct): eight more for each class that only powerful heroes come by, on top of its ten.
@@ -160,6 +197,36 @@ export const RARE = {
     b_skull:    ['Skullsplitter', 'L', 50, 'shatter', 22, .2, 'Splits a great foe\'s guard: it reels and takes 20% more damage for 6 seconds.', {deed: 'named'}],
     b_wrath:    ['Avatar of Wrath', 'A', 100, 'form', 45, .5, 'For 8 seconds she is wrath itself: 50% more damage, 30% more armour, every second the ground breaks round her.', {dur: 8, pulse: 'slam', every: 1}],
     b_vengeance:['Vengeance Unbound', 'A', 100, 'avenge', 30, .3, 'When an ally falls she howls: the party deals 30% more damage for 6 seconds.']
+  },
+  rogue: {
+    g_blades:   ['Dance of Blades', 'M', 60, 'form', 40, .5, 'For 8 seconds she is a whirl of steel: twice a second she cuts the two foes nearest her for 50% of a blow.', {dur: 8, pulse: 'blades', every: .5}],
+    g_ghost:    ['Ghost Walk', 'M', 70, 'evade', 26, .7, 'For 6 seconds seven blows in ten aimed at her find nothing.', {dur: 6}],
+    g_lotus:    ['Black Lotus', 'M', 80, 'zone', 24, .5, 'A cloud of black poison on the target\'s ground for 5 seconds: 50% of a blow each second.', {r: 2.2, dur: 5}],
+    g_king:     ['Kingslayer', 'L', 50, 'shatter', 22, .25, 'Finds the gap in a great foe\'s guard: it reels and takes 25% more damage for 6 seconds.', {deed: 'named'}],
+    g_vanish:   ['Vanishing Act', 'L', 50, 'vanish', 24, 3, 'Gone: foes lose her for 4 seconds, and her next blow deals 300%.', {deed: 'relic:mirror'}],
+    g_twins:    ['Shadow Twins', 'L', 50, 'spirits', 30, .5, 'Two shadows of her fight beside her for 10 seconds, for 50% of a blow.', {deed: 'bestiary', dur: 10}],
+    g_reaper:   ['The Reaper', 'A', 100, 'unmake', 40, .15, 'A lesser foe below half its health simply falls; a great foe loses 15% of its health.'],
+    g_cuts:     ['A Thousand Cuts', 'A', 100, 'form', 45, .7, 'For 8 seconds, twice a second, she cuts the two foes nearest her for 70% of a blow.', {dur: 8, pulse: 'blades', every: .5}]
+  },
+  warlock: {
+    w_gate:     ['Hellgate', 'M', 60, 'spirits', 30, .7, 'A greater fiend comes through for 10 seconds, tearing into the foes for 70% of a spell.', {dur: 10}],
+    w_harvest:  ['Soul Harvest', 'M', 70, 'roomshot', 30, 1.5, 'Every foe he can see loses 150% of a spell.'],
+    w_eclipse:  ['Eclipse', 'M', 80, 'vortex', 22, .9, 'A black sun drags the foes round the target together and burns them for 90% over 4 seconds.', {r: 3}],
+    w_deep:     ['Pact of the Deep', 'L', 50, 'deathless', 50, 0, 'Below 35% health, for 5 seconds nothing can bring him down.', {deed: 'deathmark', dur: 5}],
+    w_plague:   ['Plague of Ash', 'L', 50, 'zone', 24, .5, 'A plague on the target\'s ground for 5 seconds: 50% of a spell each second.', {deed: 'relic:ember', r: 2.5, dur: 5}],
+    w_bind:     ['Soulbind', 'L', 50, 'tomb', 24, 2, 'Binds a foe for 4 seconds; then its soul bursts for 200% of a spell on all around.', {deed: 'named'}],
+    w_lord:     ['Demon Lord', 'A', 100, 'form', 50, .45, 'For 8 seconds he takes a demon\'s shape: 45% more damage, 30% more armour, and the ground burns round him.', {dur: 8, pulse: 'slam', every: 1}],
+    w_void:     ['The Void', 'A', 100, 'unmake', 40, .15, 'A lesser foe below half its health is swallowed whole; a great foe loses 15% of its health.']
+  },
+  bard: {
+    v_legend:   ['Song of Legends', 'M', 60, 'buff', 26, .2, 'The party deals 20% more damage for 8 seconds.', {k: 'dmg', dur: 8}],
+    v_siren:    ['Siren\'s Call', 'M', 70, 'timestop', 30, 2, 'Every foe she can see stops to listen for 2 seconds (great foes a moment).'],
+    v_chorus:   ['Grand Chorus', 'M', 80, 'choir', 30, .8, 'Heals the whole party for 80% of a heal over 6 seconds and washes out burns and poison.'],
+    v_epic:     ['Epic of the Ironquill', 'L', 50, 'avenge', 30, .25, 'When an ally falls she sings their saga: the party deals 25% more damage for 6 seconds.', {deed: 'deathmark'}],
+    v_mirth:    ['Mirthquake', 'L', 50, 'whirl', 22, 1.2, 'A chord that shakes the ground: every foe within 3 paces takes 120% and staggers.', {deed: 'named', r: 3, stun: 1}],
+    v_muse:     ['The Muse', 'L', 50, 'echo', 18, 1, 'Sings again the last skill an ally used, as her own.', {deed: 'relic:lantern'}],
+    v_saga:     ['The Endless Saga', 'A', 100, 'form', 50, .3, 'For 8 seconds her song heals all around her each second and burns the foes beside her.', {dur: 8, pulse: 'dawn', every: 1}],
+    v_finale:   ['Grand Finale', 'A', 100, 'roomshot', 34, 2, 'The last chord: every foe she can see takes 200% of a blow.']
   }
 };
 export const TIER_WORD = {M: 'Mastery', L: 'Legendary', A: 'Ascended'};
@@ -170,10 +237,12 @@ export const MAX_RANK = 5, SLOTS_EQUIPPED = 4;
    middle and late game */
 const RANK2 = {1: 31, 3: 35, 6: 40, 9: 45, 12: 50, 16: 60, 18: 66, 20: 70, 25: 85};
 import { CALLINGS } from './classes.js';
+import { SUB_SKILLS, heroSub, SUBS } from './subclasses.js';
 /* how much the Steward values a skill in the four: the rare first, then the party heal, crowd damage, a strong blow */
-const KIND_V = {frenzy: 1.75, leapin: 2, deathless: 1.1, zone: 2, line: 2, heal: 3, revive: 2, beacon: 2.4, splash: 2.2, chain: 2.2, whirl: 2.2, blast: 2.2, multi: 2.2, strike: 1.9, dash: 1.8, dot: 1.8, buff: 1.7, hot: 1.6, wardall: 1.6, ward: 1.3, mark: 1.3, stun: 1.3, passive: 1.2, last: 1.1, leap: .9};
+const KIND_V = {fiendfury: 1.6, pact: 1.5, charm: 1.3, frenzy: 1.75, leapin: 2, deathless: 1.1, zone: 2, line: 2, heal: 3, revive: 2, beacon: 2.4, splash: 2.2, chain: 2.2, whirl: 2.2, blast: 2.2, multi: 2.2, strike: 1.9, dash: 1.8, dot: 1.8, buff: 1.7, hot: 1.6, wardall: 1.6, ward: 1.3, mark: 1.3, stun: 1.3, passive: 1.2, last: 1.1, leap: .9};
 export const skillOf = id => { for (const cls in SKILLS) if (SKILLS[cls][id]) return Object.assign({id, cls}, toObj(SKILLS[cls][id]));
   for (const cls in RARE) if (RARE[cls][id]){ const [name, tier, lv, kind, cd, power, desc, o] = RARE[cls][id]; return Object.assign({id, cls, name, tier, rare: true, lv, kind, cd, power, desc}, o || {}); }
+  if (SUB_SKILLS[id]){ const Q = SUB_SKILLS[id]; return Object.assign({id, cls: null, sub: Q.sub, subName: SUBS[Q.sub][0]}, toObj(Q.row)); }      // a subclass's own (part B, sim/subclasses.js)
   return null; };
 const toObj = ([name, lv, kind, cd, power, desc, o]) => Object.assign({name, lv, kind, cd, power, desc}, o || {});
 /* a hero's rare state: tomes read, deeds done, the rite; and (from the guild, when given) the relics on podiums and the
@@ -197,6 +266,7 @@ export function known(h, g){
   const out = {}, S = SKILLS[h.cls] || {}, books = h.books || {};
   for (const [id, row] of Object.entries(S)){ const lv = row[1], read = books[id] || 0;
     if ((lv && (h.lv || 1) >= lv) || read){ const base = lv ? 1 + ((h.lv || 1) >= (RANK2[lv] || lv + 30) ? 1 : 0) : 1; out[id] = Math.min(MAX_RANK, base + Math.max(0, read - (lv ? 0 : 1)) + (lv ? ((h.lessons || {})[id] || 0) : 0)); } }      // a famous trainer's lessons (Treasury II, sim/trainers.js)
+  const sb = heroSub(h); if (sb) for (const [id, row] of Object.entries(SUBS[sb][4])) if ((h.lv || 1) >= row[1]) out[id] = Math.min(MAX_RANK, 1 + ((h.lv || 1) >= row[1] + 30 ? 1 : 0) + ((h.books || {})[id] || 0));      // the subclass's three, by level; rank 2 thirty levels on
   for (const id of Object.keys(RARE[h.cls] || {})) if (rareMet(h, id, g)){ const T = RARE[h.cls][id][1], R = g ? rareFor(g, h) : rareOf(h);
     out[id] = T === 'M' ? Math.min(MAX_RANK, (R.tomes || {})[id] || 1) : T === 'L' ? Math.min(MAX_RANK, 1 + Math.floor(((h.lv || 1) - 50)/12)) : 1; }
   return out;
@@ -205,7 +275,7 @@ export function known(h, g){
    then by use: the party heal, crowd damage, a strong blow, ahead of passives and escapes; round 2) */
 export function loadout(h, g){
   const K = known(h, g), mine = (h.loadout || []).filter(id => K[id]).slice(0, SLOTS_EQUIPPED);
-  const pr = id => { const S = (SKILLS[h.cls] || {})[id]; if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };      // the rarest first, then by use (a book skill a touch ahead), then rank
+  const pr = id => { const S = (SKILLS[h.cls] || {})[id] || (SUB_SKILLS[id] && SUB_SKILLS[id].row); if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3) + (SUB_SKILLS[id] ? 4 : 0); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };      // (a subclass's skill a little ahead of the calling's own)      // the rarest first, then by use (a book skill a touch ahead), then rank
   const order = Object.keys(K).filter(id => !mine.includes(id)).sort((a, b) => (pr(b) - pr(a)) || (K[b] - K[a]));
   return mine.concat(order).slice(0, SLOTS_EQUIPPED).map(id => ({id, rank: K[id]}));
 }

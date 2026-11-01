@@ -13,6 +13,8 @@
    images, shadow, the rampart, Orra's mercy and the quiet auras of passive skills). Cosmetic only: particles come from the
    cast's own seed, never the run's random stream. */
 import { RARE, skillOf } from '../sim/skills.js';
+import { SUB_REF } from './skillart2.js';
+import { SUBS } from '../sim/subclasses.js';
 /* the hero's own layers, for afterimages; handed in by view/gearart.js so this file loads without the atlas (the policing
    engine reads SKILL_ANIM in Node) */
 const ART = {gearLayers: null, sprTint: null};
@@ -134,8 +136,67 @@ export const SKILL_ANIM = {
   b_wolf:     ['flare', '214,90,60', '255,200,170', {howl: true}],
   b_skull:    ['shards', '214,58,40', '255,210,122', {n: 12, at: 't'}],
   b_wrath:    ['pillar', '255,90,40', '255,200,120', {self: true, w: 24}],
-  b_vengeance:['roar', '214,58,40', '255,170,90', {big: true}]
+  b_vengeance:['roar', '214,58,40', '255,170,90', {big: true}],
+  // part B. The rogue: steel and shadow
+  g_backstab: ['arc', '220,224,236', '140,120,200', {span: 1.2, r: 18}],
+  g_poison:   ['drops', '130,220,80', '40,90,30', {}],
+  g_smoke:    ['images', '170,170,190', '90,90,110', {}],
+  g_fan:      ['shards', '220,224,236', '150,150,170', {n: 16}],
+  g_eye:      ['aura', '220,224,236', '', {glint: true}],
+  g_cheap:    ['sigil', '255,220,140', '120,90,60', {cross: true}],
+  g_step:     ['trail', '120,110,180', '220,210,255', {lines: 4, puff: true}],
+  g_death:    ['sigil', '200,40,40', '40,20,30', {skull: true}],
+  g_evade:    ['images', '200,200,230', '140,130,190', {}],
+  g_assass:   ['beam', '200,40,40', '240,240,250', {w: 3, down: true}],
+  g_blades:   ['arc', '230,234,244', '160,150,210', {span: TAU, r: 24, spin: 4}],
+  g_ghost:    ['images', '220,214,255', '150,140,200', {}],
+  g_lotus:    ['vortex', '90,200,70', '20,30,20', {}],
+  g_king:     ['shards', '255,210,122', '120,110,180', {n: 12, at: 't'}],
+  g_vanish:   ['flare', '90,90,120', '200,200,230', {moon: true}],
+  g_twins:    ['images', '120,110,180', '200,190,255', {}],
+  g_reaper:   ['unmake', '60,50,80', '10,8,14', {}],
+  g_cuts:     ['arc', '255,140,140', '200,40,40', {span: TAU, r: 28, spin: 5}],
+  // the warlock: green fire and curses
+  w_curse:    ['sigil', '140,240,100', '40,20,50', {skull: true}],
+  w_drain:    ['beam', '140,240,100', '200,255,180', {w: 3, toAlly: false}],
+  w_fury:     ['roar', '200,80,60', '140,240,100', {self: true}],
+  w_hex:      ['sigil', '120,200,90', '60,20,80', {}],
+  w_pact:     ['pillar', '160,20,30', '140,240,100', {self: true, w: 9}],
+  w_rain:     ['fall', '140,240,100', '60,140,40', {n: 8, embers: true}],
+  w_terror:   ['clock', '90,140,70', '140,240,100', {}],
+  w_doom:     ['pillar', '60,100,40', '160,255,120', {w: 8, at: 't'}],
+  w_siphon:   ['bolt', '140,240,100', '220,255,200', {forks: 2}],
+  w_ward:     ['bubble', '80,140,60', '160,240,130', {self: true, hex: true}],
+  w_gate:     ['vortex', '200,60,40', '40,10,10', {}],
+  w_harvest:  ['rings', '140,240,100', '40,90,30', {n: 3, ground: true}],
+  w_eclipse:  ['vortex', '140,240,100', '20,20,16', {}],
+  w_deep:     ['bubble', '60,50,110', '140,240,100', {self: true, heart: true}],
+  w_plague:   ['fall', '170,160,70', '90,80,30', {n: 8, embers: true}],
+  w_bind:     ['shards', '190,160,255', '140,240,100', {n: 8, at: 't', block: true}],
+  w_lord:     ['pillar', '120,20,60', '255,110,64', {self: true, w: 22}],
+  w_void:     ['unmake', '30,30,24', '140,240,100', {}],
+  // the bard: rose and gold; notes, rings of song
+  v_ballad:   ['motes', '255,214,120', '240,122,176', {n: 10, notes: true}],
+  v_lull:     ['motes', '190,200,240', '240,122,176', {n: 8, notes: true}],
+  v_mend:     ['motes', '120,200,100', '255,240,200', {n: 10, notes: true}],
+  v_discord:  ['bolt', '200,90,160', '255,170,60', {forks: 1}],
+  v_tempo:    ['aura', '255,214,120', '', {orbit: true}],
+  v_charm:    ['flare', '240,122,176', '255,230,240', {hand: true}],
+  v_anthem:   ['rings', '232,176,64', '240,122,176', {n: 3, sound: true, flare: true}],
+  v_requiem:  ['rings', '200,160,80', '240,122,176', {n: 2, sound: true, ground: true}],
+  v_inspire:  ['wings', '255,240,192', '240,122,176', {}],
+  v_chord:    ['rings', '232,200,96', '240,122,176', {n: 3, sound: true}],
+  v_legend:   ['flare', '255,210,122', '255,255,255', {banner: true}],
+  v_siren:    ['rings', '122,208,224', '240,122,176', {n: 4, sound: true}],
+  v_chorus:   ['motes', '255,224,138', '255,255,255', {n: 14, notes: true}],
+  v_epic:     ['flare', '200,128,58', '255,210,122', {roar: true}],
+  v_mirth:    ['quake', '255,176,64', '255,240,200', {len: 0, ring: true}],
+  v_muse:     ['rings', '240,122,176', '255,224,128', {n: 4, sound: true}],
+  v_saga:     ['wings', '255,224,138', '255,255,255', {}],
+  v_finale:   ['pillar', '255,210,122', '240,122,176', {w: 26, burst: true}]
 };
+/* the paths' skills (part B): their family's animation in the path's own colour (view/skillart2.js SUB_REF) */
+for (const [id, [base, hex]] of Object.entries(SUB_REF)){ const A = SKILL_ANIM[base]; if (!A) continue; const n = parseInt(hex.slice(1), 16); SKILL_ANIM[id] = [A[0], `${n >> 16},${(n >> 8) & 255},${n & 255}`, A[2], A[3]]; }
 /* what each skill leaves on the ground, and where: [mark, at] (at: h the hero, t the target, a the ally) */
 const MARK = {k_cleave: ['crack', 'h'], k_rally: ['holy', 'h'], k_whirl: ['crack', 'h'], k_sunder: ['crack', 't'], k_last: ['scorch', 'h'], k_oath: ['steel', 'h'], k_kingfall: ['holy', 't'],
   k_banner: ['holy', 'h'], k_quake: ['crack', 'line'], k_wbreak: ['crack', 't'], k_lion: ['holy', 'h'], k_crown: ['holy', 'h'], k_titan: ['crack', 'h'], k_rampart: ['steel', 'h'],
@@ -148,6 +209,9 @@ const MARK = {k_cleave: ['crack', 'h'], k_rally: ['holy', 'h'], k_whirl: ['crack
   p_wings: ['holy', 'h'], p_bulwark: ['holy', 'h'], p_hammers: ['holy', 't'], p_verdict: ['holy', 't'], p_sunlance: ['holy', 'line'], p_avatar: ['holy', 'h'], p_interv: ['holy', 'h'], p_sacred: ['holy', 'h'],
   b_cleave: ['crack', 't'], b_roar: ['scorch', 'h'], b_quake: ['crack', 'h'], b_whirl: ['crack', 'h'], b_gore: ['blood', 't'], b_undying: ['blood', 'h'], b_hurl: ['crack', 'line'], b_thirst: ['blood', 'h'],
   b_rampage: ['crack', 'h'], b_bloodfr: ['blood', 'h'], b_skyfall: ['crack', 'h'], b_deathless: ['blood', 'h'], b_wolf: ['blood', 'h'], b_skull: ['crack', 't'], b_wrath: ['crack', 'h'], b_vengeance: ['scorch', 'h'],
+  g_backstab: ['blood', 't'], g_poison: ['nature', 't'], g_fan: ['blood', 'h'], g_death: ['blood', 't'], g_assass: ['blood', 't'], g_lotus: ['nature', 't'], g_reaper: ['arcane', 't'], g_cuts: ['blood', 'h'],
+  w_curse: ['arcane', 't'], w_drain: ['arcane', 't'], w_hex: ['arcane', 't'], w_rain: ['scorch', 't'], w_doom: ['arcane', 't'], w_siphon: ['arcane', 't'], w_harvest: ['arcane', 'h'], w_eclipse: ['arcane', 't'], w_plague: ['nature', 't'], w_lord: ['scorch', 'h'], w_void: ['arcane', 't'],
+  v_mend: ['holy', 'h'], v_requiem: ['holy', 't'], v_chord: ['wind', 'h'], v_mirth: ['crack', 'h'], v_finale: ['holy', 'h'],
   c_dawn: ['scorch', 'h'], c_rise: ['holy', 'a'], c_raise: ['holy', 'a'], c_choir: ['holy', 'h'], c_ground: ['holy', 'h'], c_mercy: ['holy', 'h'], c_martyr: ['blood', 'a'], c_lantern: ['holy', 'h'], c_avatar: ['holy', 'h'], c_miracle: ['holy', 'h']};
 const TIER = {}; for (const cls in RARE) for (const id in RARE[cls]) TIER[id] = RARE[cls][id][1];
 export const animLife = sid => { const A = SKILL_ANIM[sid]; if (!A) return .8; const b = ({fall: 1.4, pillar: 1.1, clock: 1.3, vortex: 1.2, wings: 1.3, rings: 1, motes: 1.2, quake: 1, unmake: 1.1, hammer: 1.1, roar: 1, axes: .9}[A[0]]) || .9;
@@ -498,7 +562,7 @@ function hexAt(g, x, y, r, c, a){ g.strokeStyle = rgba(c, a); g.lineWidth = 1; g
    ghost of her where she left the ground, a streak along the arc) and its landing (a shockwave, the ground cracked, stones
    thrown up), and the paladin's Holy Light (a beam of gold from his hand to the one he heals). f = {type, id, x0, y0,
    x1, y1, to, t, life, seed}. View only, its own random stream. */
-export const CLASS_FX = {leap: .55, land: .8, holylight: .7};
+export const CLASS_FX = {leap: .55, land: .8, holylight: .7, backstab: .45, stealth: .7, fiend: .45, song: 1.2};
 export function drawClassFx(g, f, S, run, now){
   const k = clamp(f.t/f.life), R = rand(f.seed || 1), live = 1 - Math.max(0, (k - .6)/.4);
   g.save(); g.lineCap = 'round';
@@ -514,6 +578,15 @@ export function drawClassFx(g, f, S, run, now){
     g.globalCompositeOperation = 'lighter'; shock(g, x, y, 6 + ease(k)*r, '255,150,70', 1 - k); shock(g, x, y, 4 + ease(k)*r*.6, '232,70,50', (1 - k)*.8);
     glowAt(g, x, y - 8, 20*(1 - k) + 4, '255,140,60', .6*(1 - k)); sparks(g, x, y - 6, 12, '255,170,90', '255,240,200', ease(k), 1 - k, R, 26);
     if (k < .15) flash(g, '255,140,70', .05*(1 - k/.15)); }
+  else if (f.type === 'backstab'){ const [x, y] = S(f.x1, f.y1); g.globalCompositeOperation = 'lighter';      // a cut from behind: a red slash across the foe and a glint
+    stroke(g, [[x - 9, y - 26], [x - 2, y - 16], [x + 8, y - 8]], '220,40,40', '255,230,230', (1 - k)*1.1); sparks(g, x, y - 16, 8, '255,90,90', '255,255,255', ease(k), 1 - k, R, 14); }
+  else if (f.type === 'stealth'){ const [x, y] = S(f.x1, f.y1); dust(g, x, y, ease(k), (1 - k)*.9, '90,90,110', R); g.globalCompositeOperation = 'lighter'; motesUp(g, x, y, 10, '170,160,220', k, 1 - k, R, 9); }
+  else if (f.type === 'fiend'){ const a = run.heroes.find(h => h.id === f.id); if (a){ const [x0, y0] = S(a.x, a.y), [x1, y1] = S(f.x1, f.y1), q = bell(k), px = x0 + 12 + (x1 - x0 - 12)*q, py = y0 - 8 + (y1 - y0 + 8)*q - Math.sin(q*Math.PI)*10;
+    g.globalCompositeOperation = 'lighter'; glowAt(g, px, py - 6, 9, '140,240,100', .6*(1 - k*.5)); g.globalCompositeOperation = 'source-over'; imp(g, px, py, x1 > x0 ? 1 : -1, now);
+    if (k > .4 && k < .7){ g.globalCompositeOperation = 'lighter'; sparks(g, x1, y1 - 12, 6, '160,255,120', '255,255,255', (k - .4)/.3, 1, R, 10); } } }
+  else if (f.type === 'song'){ const a = run.heroes.find(h => h.id === f.id); if (a){ const [x, y] = S(a.x, a.y), C = {dmg: '255,140,90', armour: '170,200,255', aspd: '255,224,128'}[f.k2] || '240,122,176';
+    g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++){ const q = clamp(k*1.3 - i*.2); if (q <= 0 || q >= 1) continue; g.strokeStyle = rgba(C, (1 - q)*.6); g.lineWidth = 1.5; g.setLineDash([3, 3]); g.beginPath(); g.ellipse(x, y, 10 + ease(q)*90, (10 + ease(q)*90)*.5, 0, 0, TAU); g.stroke(); g.setLineDash([]); }
+      for (let i = 0; i < 7; i++){ const ph = (k*1.1 + i/7) % 1, px = x + Math.cos(i*2.4)*(8 + ph*26), py = y - 20 - ph*30; g.fillStyle = rgba(i % 2 ? C : '255,240,200', (1 - ph)); g.fillRect(Math.round(px), Math.round(py), 2, 2); g.fillRect(Math.round(px) + 1, Math.round(py) - 4, 1, 4); } } }
   else if (f.type === 'holylight'){ const a = run.heroes.find(h => h.id === f.id), b = run.heroes.find(h => h.id === f.to); if (a && b){ const [x0, y0] = S(a.x, a.y), [x1, y1] = S(b.x, b.y);
     g.globalCompositeOperation = 'lighter'; stroke(g, [[x0 + 4, y0 - 20], [(x0 + x1)/2, Math.min(y0, y1) - 34], [x1, y1 - 16]], '255,226,140', '255,252,230', live*.8*bell(k*1.2));
     glowAt(g, x1, y1 - 14, 14, '255,236,170', .7*live); motesUp(g, x1, y1, 8, '255,240,190', k, live, R, 7); glowAt(g, x0 + 4, y0 - 20, 7, '255,236,170', .6*live); } }
@@ -529,7 +602,10 @@ export function drawLasting(g, run, S, now){
       for (let i = 0; i < 6; i++){ const a = now*.6 + i/6*TAU; g.fillStyle = rgba('255,240,190', .35 + .25*p); g.fillRect(Math.round(x + Math.cos(a)*r), Math.round(y + Math.sin(a)*r*.5) - 1, 1, 2); } }
     if (h.rage > .5){ const q = Math.min(1, h.rage/10); glowAt(g, x, y - 16, 10 + 12*q, '214,58,40', .18 + .3*q);
       for (let i = 0; i < 2 + Math.round(q*6); i++){ const ph = (now*1.3 + i*.37 + h.id*.11) % 1; g.fillStyle = rgba(i % 2 ? '255,150,70' : '255,90,50', (1 - ph)*(.5 + .5*q)); g.fillRect(Math.round(x - 7 + ((i*5 + h.id) % 14)), Math.round(y - 10 - ph*(26 + 14*q)), 1, 2); } }
-    if (h.leapZ > 0) glowAt(g, x, y - 16 - h.leapZ*22, 12, '255,140,60', .4*h.leapZ); }
+    if (h.leapZ > 0) glowAt(g, x, y - 16 - h.leapZ*22, 12, '255,140,60', .4*h.leapZ);
+    if (h.cls === 'warlock' && run.inFight && !((h.fiendT || 0) > 1)){ const bx = x - 12*(h.facing || 1), by = y - 6 + Math.sin(now*3 + h.id)*2; glowAt(g, bx, by - 6, 8, '140,240,100', .3 + (h.fiendFury > run.t ? .3 : 0)); g.save(); g.globalCompositeOperation = 'source-over'; imp(g, bx, by, h.facing || 1, now); g.restore(); }
+    if (h.cls === 'bard' && run.inFight && (now*2 + h.id) % 1.6 < .5){ g.fillStyle = rgba('255,224,138', .8); const ph = (now*2 + h.id) % 1.6/.5; g.fillRect(Math.round(x + 6), Math.round(y - 30 - ph*10), 2, 2); g.fillRect(Math.round(x + 7), Math.round(y - 34 - ph*10), 1, 4); }
+    if (h.sub){ g.save(); subMark(g, h, x, y, now); g.restore(); } }
   for (const z of run.hzones || []){ const [x, y] = S(z.x, z.y), A = SKILL_ANIM[z.sid] || ['', '255,240,176', '192,208,255'], r = z.r*32, left = Math.max(0, Math.min(1, (z.until - run.t)));
     const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rgba(A[1], .16*left)); gr.addColorStop(1, rgba(A[1], .04*left)); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r, r*.5, 0, 0, TAU); g.fill();
     g.strokeStyle = rgba(A[1], .6*left); g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r, r*.5, 0, 0, TAU); g.stroke();
@@ -569,6 +645,27 @@ export function drawLasting(g, run, S, now){
       else if (o.glint){ if ((now*.7 + h.id*.3) % 3 < .15){ g.fillStyle = rgba(A[1], .9); g.fillRect(Math.round(x + 2), Math.round(y - 30), 1, 1); } }
       else { g.strokeStyle = rgba(A[1], .18); g.beginPath(); g.ellipse(x, y, 9, 4.5, 0, 0, TAU); g.stroke(); } } }
   g.restore();
+}
+/* the warlock's lesser fiend: a small horned imp, red skin, green eyes, wings that beat */
+function imp(g, x, y, fc, now){ const X = Math.round(x), Y = Math.round(y), up = Math.sin(now*18) > 0 ? 1 : 0;
+  g.fillStyle = '#5a1a1a'; g.fillRect(X - 3, Y - 9, 6, 6); g.fillStyle = '#a83a2a'; g.fillRect(X - 2, Y - 9, 4, 5); g.fillRect(X - 2, Y - 13, 4, 4);
+  g.fillStyle = '#e8d8a0'; g.fillRect(X - 3, Y - 15, 1, 2); g.fillRect(X + 2, Y - 15, 1, 2); g.fillStyle = '#9af07a'; g.fillRect(X + (fc > 0 ? 0 : -1), Y - 12, 1, 1); g.fillRect(X + (fc > 0 ? 2 : -2), Y - 12, 1, 1);
+  g.fillStyle = '#3a1020'; g.fillRect(X - 7, Y - 11 - up, 4, 2 + up); g.fillRect(X + 3, Y - 11 - up, 4, 2 + up); g.fillStyle = '#5a1a1a'; g.fillRect(X - 2, Y - 3, 1, 3); g.fillRect(X + 1, Y - 3, 1, 3); g.fillRect(X + 3*(fc > 0 ? -1 : 1), Y - 5, 2, 1); }
+/* a path's mark on a hero (part B, sim/subclasses.js look): an aura (a soft ring and rising motes), a crest (a plume of its
+   colour over the head), a glow in the weapon hand; the cape is drawn behind the hero (subCape, from view/world.js) */
+const hexRgb = h => { const n = parseInt(String(h).replace('#', ''), 16); return `${n >> 16},${(n >> 8) & 255},${n & 255}`; };
+const LOOK = id => (SUBS[id] || [])[3] || {};
+export function subMark(g, h, x, y, now){
+  const L = LOOK(h.sub), lift = h.leapZ ? Math.round(h.leapZ*22) : 0; y -= lift;
+  if (L.aura){ const c = L.aura.includes(',') ? L.aura : hexRgb(L.aura), p = .5 + .5*Math.sin(now*2.4 + h.id); g.strokeStyle = rgba(c, .25 + .15*p); g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 10, 4.5, 0, 0, TAU); g.stroke();
+    for (let i = 0; i < 4; i++){ const ph = (now*.7 + i/4 + h.id*.13) % 1; g.fillStyle = rgba(c, (1 - ph)*.7); g.fillRect(Math.round(x - 7 + (i*5) % 14), Math.round(y - 4 - ph*26), 1, 2); } }
+  if (L.glow){ const c = L.glow.includes(',') ? L.glow : hexRgb(L.glow); glowAt(g, x + 7*(h.facing || 1), y - 18, 6 + Math.sin(now*5 + h.id), c, .55); }
+  if (L.crest){ g.save(); g.globalCompositeOperation = 'source-over'; const fc = h.facing || 1, X = Math.round(x - fc), Y = Math.round(y - 33); g.fillStyle = L.crest; g.fillRect(X, Y, 2, 3); g.fillRect(X - fc, Y - 1, 2, 2); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(X + 1, Y + 2, 1, 1); g.restore(); }
+}
+export function subCape(g, h, x, y, fc){
+  const L = LOOK(h.sub); if (!L.cape) return; const X = Math.round(x), Y = Math.round(y), sw = Math.round(Math.sin((h.anim && h.anim.walk || 0)*5)*1);
+  g.fillStyle = L.cape; g.beginPath(); g.moveTo(X - 5*fc, Y - 22); g.lineTo(X + 3*fc, Y - 22); g.lineTo(X + 4*fc - sw, Y - 4); g.lineTo(X - 7*fc - sw, Y - 5); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.moveTo(X - 5*fc, Y - 22); g.lineTo(X - 2*fc, Y - 22); g.lineTo(X - 4*fc - sw, Y - 5); g.lineTo(X - 7*fc - sw, Y - 5); g.closePath(); g.fill();
 }
 function heart(g, x, y){ g.fillRect(x - 3, y - 2, 2, 2); g.fillRect(x + 1, y - 2, 2, 2); g.fillRect(x - 4, y, 8, 2); g.fillRect(x - 3, y + 2, 6, 1); g.fillRect(x - 2, y + 3, 4, 1); g.fillRect(x - 1, y + 4, 2, 1); }
 function crown(g, x, y, c, a){ g.fillStyle = rgba(c, a); g.fillRect(x - 7, y, 14, 3); for (const dx of [-7, -1, 5]) g.fillRect(x + dx, y - 4, 2, 4); g.fillStyle = rgba('255,255,255', a); g.fillRect(x, y + 1, 1, 1); glowAt(g, x, y, 12, c, .5*a); }

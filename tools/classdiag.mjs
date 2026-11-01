@@ -3,7 +3,7 @@
 import { newRun, step } from '../src/sim/run.js';
 import { realOpts, gradeSites } from './realopts.mjs';
 const gr = +(process.argv[2] || 5), seed = +(process.argv[3] || 1), line = (process.argv[4] || 'paladin,ranger,mage,berserker').split(',');
-const site = gradeSites(gr)[1] || gradeSites(gr)[0], names = ['Brann', 'Wren', 'Odrin', 'Sefa'];
+const site = gradeSites(gr)[+(process.env.SITE || 1)] || gradeSites(gr)[0], names = ['Brann', 'Wren', 'Odrin', 'Sefa'];
 const o = realOpts(site, seed * 7919 + gr, seed);
 const run = newRun(Object.assign(o, {seed: seed * 7919 + gr, party: line.map((cls, i) => ({name: names[i], cls, lv: site.level}))}));
 const count = {}, took = {}, healed = {}, downs = [];

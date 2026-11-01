@@ -84,6 +84,18 @@ export function drawShot(g, s, x, y, tx, ty, now){
     for (const sd of [-1, 1]){ g.beginPath(); g.moveTo(bx + ux*3, by + uy*3); g.lineTo(bx - ux*.5 - uy*sd*2.2, by - uy*.5 + ux*sd*2.2); g.stroke(); }
     g.restore(); return;
   }
+  if (s.kind === 'shadowbolt'){      // the warlock's bolt (iq-m5-066): a green flame with a dark core and a smoky tail
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 6; i >= 1; i--){ const px = x - ux*i*2.6 + Math.sin(now*20 + i)*.8, py = y0 - uy*i*2.6; g.fillStyle = rgba(i < 3 ? '160,255,120' : '70,150,50', .5 - i*.06); g.beginPath(); g.arc(px, py, 3.2 - i*.35, 0, Math.PI*2); g.fill(); }
+    g.fillStyle = rgba('190,255,160', .9); g.beginPath(); g.arc(x, y0, 3, 0, Math.PI*2); g.fill(); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(30,10,40,.85)'; g.fillRect(Math.round(x) - 1, Math.round(y0) - 1, 2, 2);
+    g.restore(); return;
+  }
+  if (s.kind === 'note'){      // the bard's note: a gold quaver that bobs as it flies, a rose glow behind
+    const bob = Math.sin(now*14 + (s.src || 0))*2, X = Math.round(x), Y = Math.round(y0 + bob);
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = rgba('240,122,176', .35); g.beginPath(); g.arc(X, Y, 5, 0, Math.PI*2); g.fill(); g.restore();
+    g.fillStyle = '#ffe08a'; g.fillRect(X - 2, Y, 3, 2); g.fillRect(X, Y - 5, 1, 5); g.fillRect(X + 1, Y - 5, 2, 1); g.fillStyle = '#7a4a1a'; g.fillRect(X - 2, Y + 2, 3, 1);
+    return;
+  }
   if (s.kind === 'fireball'){
     g.save(); g.globalCompositeOperation = 'lighter';
     for (let i = 6; i >= 1; i--){ const d = i*2.6, fl = Math.sin(now*30 + i*1.7)*1.2, px = x - ux*d - uy*fl, py = y0 - uy*d + ux*fl - i*.4, r = 3.6 - i*.42;      // the tail

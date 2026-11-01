@@ -170,3 +170,87 @@ for mat in ('com', 'unc', 'rar', 'epi'):
     if f'ic_axe_beard_{mat}' in SPR: put(f'ic_hatchet_hand_{mat}', SPR[f'ic_axe_beard_{mat}']); put(f'ic_hatchet_throw_{mat}', SPR[f'ic_axe_war_{mat}'])
 for rar in ('leg', 'anc'):
     if f'ic_u_gravesplit_{rar}' in SPR: put(f'ic_u_ravenbite_{rar}', recol(f'ic_u_gravesplit_{rar}', lambda r, g, b, x, y: (min(255, int(b*.6) + 30), min(255, int(g*.5) + 10), min(255, int(r*.9))) if hsv(r, g, b)[1] > .3 else None))
+
+# ------------------------------------------------------------------ part B: the rogue and the bard from the ranger, the warlock from the mage
+CHAR = ['#7a7a8a', '#54546a', '#3a3a4a', '#26262e']
+NIGHT = ['#5a5a6a', '#3e3e4c', '#2a2a34', '#1a1a20']
+def rog_fn(rar):
+    def fn(r, g, b, x, y):
+        h, s, v = hsv(r, g, b)
+        if .2 < h < .45 and s > .25: return _ramp(CHAR if rar == 'unc' else NIGHT, v)          # the green hood and cloak: charcoal
+        if .04 < h < .14 and s > .25 and v < .85 and y - OY >= 12: return _ramp(NIGHT, v*.9)  # the leathers: black
+        return None
+    return fn
+def rog_marks(im):
+    px = im.load(); W, Hh = im.size
+    for (x, y, c) in ((12, 9, '#3a3a4a'), (13, 9, '#3a3a4a'), (14, 9, '#4a4a5a'), (15, 9, '#3a3a4a'), (12, 10, '#26262e'), (13, 10, '#26262e'), (14, 10, '#26262e'), (15, 10, '#26262e')):
+        y += OY
+        if 0 <= x < W and 0 <= y < Hh and px[x, y][3]: px[x, y] = _rgb(c) + (255,)            # a mask over the mouth
+    return im
+ROSE = ['#f07ab0', '#c8407e', '#8a2658', '#561438']
+def bard_fn(rar):
+    def fn(r, g, b, x, y):
+        h, s, v = hsv(r, g, b)
+        if .2 < h < .45 and s > .25: return _ramp(ROSE, v) if rar == 'unc' else (min(255, g), int(r*.6), min(255, int(b*1.2)))      # the hood and cloak: a minstrel's rose
+        return None
+    return fn
+WARC = ['#9ae07a', '#4e9a3e', '#2a5a26', '#16301a']
+VOID = ['#5a5a4a', '#34342c', '#22221c', '#141410']
+def war_fn(rar):
+    def fn(r, g, b, x, y):
+        h, s, v = hsv(r, g, b)
+        if rar == 'unc' and .68 < h < .85 and s > .2: return _ramp(VOID, v)                    # the purple robe and hat: black
+        if .1 < h < .17 and s > .4 and v > .5: return _ramp(WARC, v)                            # the gold bands: green fire
+        if rar != 'unc' and s > .25 and not (.03 < h < .12): return (int(r*.45), min(255, int(g*.8) + 30), int(b*.45))
+        return None
+    return fn
+for rar in RARS:
+    im, ax, ay = recol(f'hb_ranger_{rar}', rog_fn(rar)); put(f'hb_rogue_{rar}', (rog_marks(im), ax, ay))
+    put(f'hh_rogue_{rar}', recol(f'hh_ranger_{rar}', rog_fn(rar)))
+    if f'hh_ranger_{rar}_3' in SPR: put(f'hh_rogue_{rar}_3', recol(f'hh_ranger_{rar}_3', rog_fn(rar)))
+    put(f'hb_bard_{rar}', recol(f'hb_ranger_{rar}', bard_fn(rar))); put(f'hh_bard_{rar}', recol(f'hh_ranger_{rar}', bard_fn(rar)))
+    if f'hh_ranger_{rar}_3' in SPR: put(f'hh_bard_{rar}_3', recol(f'hh_ranger_{rar}_3', bard_fn(rar)))
+    put(f'hb_warlock_{rar}', recol(f'hb_mage_{rar}', war_fn(rar))); put(f'hh_warlock_{rar}', recol(f'hh_mage_{rar}', war_fn(rar)))
+    if f'hh_mage_{rar}_3' in SPR: put(f'hh_warlock_{rar}_3', recol(f'hh_mage_{rar}_3', war_fn(rar)))
+    for band in (2, 3):
+        if f'ha_ranger_{rar}_{band}' in SPR: put(f'ha_rogue_{rar}_{band}', recol(f'ha_ranger_{rar}_{band}', rog_fn(rar))); put(f'ha_bard_{rar}_{band}', recol(f'ha_ranger_{rar}_{band}', bard_fn(rar)))
+        if f'ha_mage_{rar}_{band}' in SPR: put(f'ha_warlock_{rar}_{band}', recol(f'ha_mage_{rar}_{band}', war_fn(rar)))
+    for band in (1, 2, 3):
+        for kind in ('hgl', 'hbt'):
+            if f'{kind}_ranger_{rar}_{band}' in SPR: put(f'{kind}_rogue_{rar}_{band}', recol(f'{kind}_ranger_{rar}_{band}', rog_fn(rar))); put(f'{kind}_bard_{rar}_{band}', recol(f'{kind}_ranger_{rar}_{band}', bard_fn(rar)))
+            if f'{kind}_mage_{rar}_{band}' in SPR: put(f'{kind}_warlock_{rar}_{band}', recol(f'{kind}_mage_{rar}_{band}', war_fn(rar)))
+# daggers (the rogue's, both hands; the bow hand is at (20, 15)) and the bard's lute (in front, at the left)
+def dagger(pn, var, band, off=False):
+    X, Y = (5, 18) if off else (20, 15)
+    L = {1: 4, 2: 5, 3: 6}[band] + (1 if var == 'long' else 0)
+    for i in range(1, L + 1): pn.p(X + (i // 3 if var == 'curved' else 0), Y - i, 'm0' if i % 2 else 'm1'); pn.p(X + 1 + (i // 3 if var == 'curved' else 0), Y - i, 'm2')
+    for dx in (-1, 0, 1, 2): pn.p(X + dx, Y, 't1' if dx in (0, 1) else 't2')
+    pn.p(X, Y + 1, 'h0'); pn.p(X, Y + 2, 'h1'); pn.p(X, Y + 3, 't2' if band >= 2 else 'h1')
+    if pn.mat == 'epi': pn.g(X, Y - L + 1, 'r')
+    pn.p(X - 1, Y + 1, SKIN[1]); pn.p(X + 1, Y + 1, SKIN[2])
+def lute(pn, var, band):
+    body = pn.ell(6, 21, 3.2, 2.6); pn.fill(body, 'w', 0, 1, 2)
+    pn.p(6, 21, '#2a1a10'); pn.p(7, 21, '#2a1a10')
+    for y in range(12, 19): pn.p(7 + (18 - y)//4, y, 'w2')
+    pn.p(9, 11, 't1'); pn.p(9, 12, 't2')
+    for (x, y) in ((5, 19), (8, 22)): pn.p(x, y, 't1' if band >= 2 else 'w1')
+    if band == 3 and pn.M['g']: pn.p(6, 23, 'g0')
+    if pn.mat == 'epi': pn.g(4, 20, 'r')
+for v in ('dirk', 'long', 'curved'):
+    for mat in MATS4:
+        for band in (1, 2, 3):
+            s = S(HW, H3); pn = Pen(s, mat); dagger(pn, v, band); reg(f'hw_rogue_dagger_{v}_{mat}_{band}', s, AX3, AY3)
+            s = S(HW, H3); pn = Pen(s, mat); dagger(pn, v, band, True); reg(f'ho_rogue_dagger_{v}_{mat}_{band}', s, AX3, AY3)
+for v in ('lute', 'harp'):
+    for mat in MATS4:
+        for band in (1, 2, 3):
+            s = S(HW, H3); pn = Pen(s, mat); lute(pn, v, band); reg(f'ho_bard_lute_{v}_{mat}_{band}', s, AX3, AY3)
+# the bard's rapier: the knight's arming sword, in the bow hand
+for v in ('long', 'broad', 'arming'):
+    for mat in MATS4:
+        for band in (1, 2, 3): put(f'hw_bard_sword_{v}_{mat}_{band}', shifted(f'hw_knight_sword_{v}_{mat}_{band}', -1, 1, BARE))
+for mat in ('com', 'unc', 'rar', 'epi'):
+    if f'ic_sword_arming_{mat}' in SPR:
+        for v in ('dirk', 'long', 'curved'): put(f'ic_dagger_{v}_{mat}', SPR[f'ic_sword_arming_{mat}'])
+    if f'ic_tome_tome_{mat}' in SPR:
+        for v in ('lute', 'harp'): put(f'ic_lute_{v}_{mat}', recol(f'ic_tome_tome_{mat}', lambda r, g, b, x, y: (min(255, int(r*1.1) + 20), int(g*.75), int(b*.4))))

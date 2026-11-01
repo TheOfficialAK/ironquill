@@ -1,4 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { SUBS, SUBS_OF, heroSub, subReady, takeSub } from '../sim/subclasses.js';
 import { isTank } from '../sim/classes.js';
 import { LEGIBLE } from '../gfx/font.js';
 import { speechBubble, groupTag } from '../gfx/draw.js';
@@ -681,9 +682,15 @@ export class Hud {
     const out = new Set(awayNames(G)), lv = hh.lv || 1, hurt = injured(G, hh), q = squadOf(G, n), inCo = fixCompany(G).members.includes(n);
     panel(g, x, y, w, h, n.toUpperCase()); closeBtn(); const B = [];
     // class, level and the bar to the next
-    B.push({h: 18, draw: by => { const cl = hh.cls[0].toUpperCase() + hh.cls.slice(1); this.tipT(g, cl, x + 10, by, CREAM, 'left', 'class:' + hh.cls);      // its tip says what the calling does (iq-m5-066) this.tipT(g, `LV ${lv}`, x + 16 + textWidth(cl), by, GOLD, 'left', 'level');
+    B.push({h: 18, draw: by => { const cl = hh.cls[0].toUpperCase() + hh.cls.slice(1); this.tipT(g, cl, x + 10, by, CREAM, 'left', 'class:' + hh.cls); this.tipT(g, `LV ${lv}`, x + 16 + textWidth(cl), by, GOLD, 'left', 'level');      // the calling's word opens its tip (iq-m5-066)
       if (lv < 100) this.tipT(g, `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% TO LV ${lv + 1}`, x + w - 26, by, DIM, 'right', 'xp');
       g.fillStyle = '#121018'; g.fillRect(x + 10, by + 11, w - 20, 4); g.fillStyle = '#8fd46a'; g.fillRect(x + 11, by + 12, Math.round((w - 22)*(lv >= 100 ? 1 : Math.min(1, (hh.xp || 0)/xpNeed(lv)))), 2); }});
+    // the hero's path (iq-m5-066, part B): the subclass taken, or the choice once at level 10
+    { const sb = heroSub(hh), two = SUBS_OF[hh.cls] || [];
+      if (sb) B.push({h: 14, draw: by => { const t = `PATH: ${SUBS[sb][0].toUpperCase()}`; this.tipT(g, t, x + 10, by, '#e8c0ff', 'left', 'sub:' + sb); }});
+      else if (subReady(hh)) B.push({h: 24, draw: by => { const bw = w - 20, t = `CHOOSE A PATH: ${two.map(s => SUBS[s][0].toUpperCase()).join(' OR ')}`;
+        nine(g, 'plate', x + 10, by, bw, 20, 4); T(g, fit(t, bw - 8), x + 10 + bw/2, by + 7, GOLD, 'center'); this.hits.push({x: x + 10, y: by, w: bw, h: 20, fn: () => { m.pop = {k: 'sub'}; }}); }});
+      else if (two.length) B.push({h: 14, draw: by => this.tipT(g, `A PATH AT LEVEL 10: ${two.map(s => SUBS[s][0].toUpperCase()).join(' OR ')}`, x + 10, by, DIM, 'left', 'subclass')}); }
     // chips: where, ready or wounded, mood, traits (tap a trait for what it means)
     { const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock)/HOUR));
       const chips = [[inCo ? 'IN THE COMPANY' : q ? `IN ${q.name.toUpperCase()}` : 'AT THE HALL', '#a8b8e8', '#1e2238', null, inCo ? 'company' : q ? 'squads' : 'jobs'], hurt ? [`WOUNDED · HEALS IN ${hrs} H`, '#ffb070', '#2e2016', null, 'wounded'] : ['READY', GREEN, '#1e2a1a', null, 'ready'], [`MOOD: ${moodWord(hh.mood || 0).toUpperCase()}`, DIM, '#16131e', null, 'mood']];
@@ -715,7 +722,7 @@ export class Hud {
       B.push({h: L.length*10 + 6, draw: by => L.forEach((l, i) => { const lw = T(g, l, x + w/2, by + 2 + i*10, CREAM, 'center'); let px = x + w/2 - lw/2;      // each part of the line has its own tip
         for (const part of l.split('  ·  ')){ const pw = textWidth(part); this.tipHit(px - 2, by + i*10 - 1, pw + 4, 12, PK[part.split(' ')[0]]); px += pw + textWidth('  ·  '); } })}); }
     // skills: every skill of the calling as a tile, the carried ones lit; tap a known one to carry it or set it down
-    { const K = known(hh, G), Ld = loadout(hh, G).map(z => z.id), all = Object.keys(SKILLS[hh.cls] || {}).map(id => skillOf(id)).sort((a, b) => (a.lv || 999) - (b.lv || 999)).concat(Object.keys(RARE[hh.cls] || {}).map(id => skillOf(id)))
+    { const K = known(hh, G), Ld = loadout(hh, G).map(z => z.id), all = Object.keys(SKILLS[hh.cls] || {}).map(id => skillOf(id)).sort((a, b) => (a.lv || 999) - (b.lv || 999)).concat(heroSub(hh) ? Object.keys(SUBS[heroSub(hh)][4]).map(id => skillOf(id)) : []).concat(Object.keys(RARE[hh.cls] || {}).map(id => skillOf(id)))
         .filter(S => K[S.id] || (S.lv && !S.tier));      // skills from books, tomes and deeds stay unseen until learned: a surprise when they come (the user, 30 Oct)
       if (!m.skill || !all.some(z => z.id === m.skill)) m.skill = Ld[0] || (all[0] && all[0].id);
       B.push({h: 16, draw: by => { this.tipT(g, 'SKILLS', x + 10, by + 3, GOLD, 'left', 'skills'); this.tipT(g, `${Ld.length} of 4 carried · tap one for more`, x + 16 + textWidth('SKILLS'), by + 3, FAINT, 'left', 'carried'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
@@ -751,6 +758,7 @@ export class Hud {
     const G = this.guild, lv = hh.lv || 1, gear = hh.gear || {}, rows = [], pw = w - 24, px = x + 12; let btn = null;
     const add = (t, col) => { for (const l of wrap(t, pw - 16)) rows.push([l, col]); };
     if (m.pop.k === 'slot') return slotPop(this, g, m, hh, n, x, y, w, h);      // gear in the player's hands (iq-m5-063, view/gearsheet.js)
+    if (m.pop.k === 'sub') return this.subPop(g, m, hh, n, x, y, w, h);
     { const S = skillOf(m.pop.id); if (!S){ m.pop = null; return; } const K = known(hh, G), kn = K[S.id], on = loadout(hh, G).some(z => z.id === S.id);
       const how = S.tier === 'M' ? `from a mastery tome, read at level ${S.lv} or more` : S.tier === 'L' ? `a deed: ${DEED_WORD[S.deed] || S.deed}` : S.tier === 'A' ? 'level 100 and the rite at the Ashgate' : S.lv ? `learned at level ${S.lv}` : 'only from a skill book';
       add(`${S.name}${kn ? `  ·  rank ${K[S.id]} of 5` : `  ·  ${how}`}`, S.tier ? GOLD : CREAM); add(S.desc, DIM);
@@ -760,6 +768,21 @@ export class Hud {
     nine(g, 'slate', px, py, pw, ph, 4); rows.forEach(([l, col], i) => T(g, l, px + 8, py + 6 + i*10, col));
     const H = [];
     if (btn){ const bx = px + 8, bw = pw - 16, by = py + rows.length*10 + 10; nine(g, 'plate', bx, by, bw, 20, 4); T(g, fit(btn.label, bw - 8), bx + bw/2, by + 7, btn.col, 'center'); H.push({x: bx, y: by, w: bw, h: 20, fn: btn.fn}); }
+    H.push({x: px, y: py, w: pw, h: ph, fn: () => {}}, {x, y, w, h, fn: () => { m.pop = null; }});
+    this.hits.unshift(...H);
+  }
+  /* the choice of a path (a subclass) at level 10: both, with what each is and its three skills, and a button for each; for good */
+  subPop(g, m, hh, n, x, y, w, h){
+    const G = this.guild, two = SUBS_OF[hh.cls] || [], pw = w - 24, px = x + 12, rows = [], btns = [];
+    const add = (t, col) => { for (const l of wrap(t, pw - 16)) rows.push([l, col]); };
+    if (!subReady(hh)){ m.pop = null; return; }
+    add(`${n} may now take a path, for good. Until you choose, the Steward will choose by ${n}'s nature after a day.`, DIM);
+    for (const s of two){ const S = SUBS[s]; add('', DIM); add(S[0].toUpperCase(), GOLD); add(S[1], CREAM); add(Object.values(S[4]).map(r => `${r[0]} (${r[1]})`).join(', '), DIM); btns.push({s, row: rows.length}); }
+    const ph = rows.length*10 + 12 + two.length*24, py = Math.max(y + 16, y + h - ph - 14);
+    g.fillStyle = 'rgba(7,6,10,.55)'; g.fillRect(x + 2, y + 12, w - 4, h - 14);
+    nine(g, 'slate', px, py, pw, ph, 4); rows.forEach(([l, col], i) => T(g, l, px + 8, py + 6 + i*10, col));
+    const H = []; btns.forEach((b, i) => { const bx = px + 8, bw = pw - 16, by = py + rows.length*10 + 8 + i*24; nine(g, 'plate', bx, by, bw, 20, 4); T(g, fit(`TAKE THE PATH OF THE ${SUBS[b.s][0].toUpperCase()}`, bw - 8), bx + bw/2, by + 7, GOLD, 'center');
+      H.push({x: bx, y: by, w: bw, h: 20, fn: () => { if (takeSub(hh, b.s)){ hh.loadout = []; hh.loadoutSet = false; this.onGuild && this.onGuild(); this.note = {text: `${n} takes the path of the ${SUBS[b.s][0]}.`, t: 0}; } m.pop = null; }}); });
     H.push({x: px, y: py, w: pw, h: ph, fn: () => {}}, {x, y, w, h, fn: () => { m.pop = null; }});
     this.hits.unshift(...H);
   }

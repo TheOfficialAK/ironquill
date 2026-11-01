@@ -41,7 +41,7 @@ export const placeWhere = s => ({kind: siteKindOf(s), terrain: (s && s.terrain) 
    sequence: devices worked in turn; quiet: one go, the dead rise on a fail; key: the key is found on the floor; cross: one
    at a time over a bridge); verb: what the work looks like (anim); words: plain-English dice */
 export const PUZZLES = {
-  runes: {name: 'Rune-locked door', what: 'A door of carved runes with no handle and no hinge.', best: ['mage'], also: ['cleric'], traits: ['bookish', 'curious'],
+  runes: {name: 'Rune-locked door', what: 'A door of carved runes with no handle and no hinge.', best: ['mage', 'warlock'], also: ['cleric'], traits: ['bookish', 'curious'],
     fits: {tower: 3, abbey: 2, crypt: 2, gate: 3, dig: 3, barrow: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'browse', look: 'runes',
     ok: 'READ IT', no: 'MISREAD', words: ['RUNES READ', 'MISREAD: IT BURNS'],
     variants: {
@@ -50,7 +50,7 @@ export const PUZZLES = {
       namedoor: {see: 'A door asks, in runes, for the name of the one buried beyond.', try: ['A name. Whose, though?', 'The carving on the lintel has a name worn half away.', 'Not "king". Something older.'], win: '{who} speaks the name. Stone grinds, and the way opens.', lose: 'The wrong name: the runes bite {who} with cold fire.'},
       ember: {see: 'Runes cut in black glass glow faintly over a door.', try: ['They wake in firelight. Hold the torch close.', 'Ember script. Read it before it fades.', 'The glass is warm.'], win: 'The ember script flares and fades; the door cracks open.', lose: 'The glass flares and scorches {who}.'}
     }},
-  plates: {name: 'Hidden pressure plates', what: 'A shut door with no lock; somewhere a plate in the floor works it.', best: ['ranger'], also: ['knight'], traits: ['vigilant', 'curious'],
+  plates: {name: 'Hidden pressure plates', what: 'A shut door with no lock; somewhere a plate in the floor works it.', best: ['ranger', 'rogue'], also: ['knight'], traits: ['vigilant', 'curious'],
     fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 2, dig: 2, mine: 1, den: 1, cave: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'rummage', look: 'slab',
     ok: 'FOUND IT', no: 'WRONG STONE', words: ['FOUND THE PLATE', 'WRONG STONE: DARTS'],
     variants: {
@@ -94,7 +94,7 @@ export const PUZZLES = {
       beasts: {see: 'Stone guardian beasts crouch around a sealed door.', try: ['Their eyes should meet on the door.', 'This one turns on a pin.', 'Push from the shoulder.'], win: 'The beasts\' eyes meet on the door; it sinks open.', lose: 'A guardian lurches and catches the one pushing it.'},
       saints: {see: 'Saints on plinths stand around a shut door.', try: ['Each saint to their own shrine.', 'The hands point the way.', 'Turn her to the light.'], win: 'The saints face their shrines; the door opens with a sigh.', lose: 'A plinth jams, and the saint\'s weight wrenches a shoulder.'}
     }},
-  key: {name: 'Lost key', what: 'A locked grate; the key is somewhere on this floor.', best: ['ranger'], also: ['knight', 'cleric', 'mage'], traits: ['curious', 'vigilant'],
+  key: {name: 'Lost key', what: 'A locked grate; the key is somewhere on this floor.', best: ['ranger', 'rogue'], also: ['knight', 'cleric', 'mage'], traits: ['curious', 'vigilant'],
     fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 1, mine: 2, dig: 2, cave: 1, den: 1}, roles: ['way', 'shortcut', 'room'], how: 'key', verb: 'rummage', look: 'grate',
     ok: 'UNLOCKED', no: 'LOCKED', words: ['UNLOCKED', 'LOCKED'],
     variants: {
@@ -121,7 +121,7 @@ export const PUZZLES = {
       log: {see: 'A fallen tree trunk, slick with moss, spans a chasm.', test: '{who} tries the trunk with a boot.', win: 'All across the slick trunk.', lose: '{who}\'s feet go from under them on the moss; they cling on.'},
       stone: {see: 'A thin stone span crosses a chasm, cracked through.', test: '{who} stamps on the first stones.', win: 'All across.', lose: 'Stones break away under {who}; they scramble on.'}
     }},
-  riddle: {name: 'Riddle door', what: 'A carved face asks a riddle; the right answer opens it.', best: ['mage', 'cleric'], also: ['ranger'], traits: ['bookish', 'curious'],
+  riddle: {name: 'Riddle door', what: 'A carved face asks a riddle; the right answer opens it.', best: ['mage', 'cleric', 'bard'], also: ['ranger'], traits: ['bookish', 'curious'],
     fits: {tower: 3, barrow: 3, abbey: 2, dig: 2, crypt: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'browse', look: 'face',
     ok: 'RIGHT ANSWER', no: 'WRONG ANSWER', words: ['RIGHT ANSWER', 'WRONG ANSWER'],
     variants: {
@@ -352,7 +352,7 @@ const andOr = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' or ' + L[L.lengt
 export function puzzleTips(){
   const out = {};
   for (const [k, P] of Object.entries(PUZZLES)) out['pz_' + k] = {title: P.name, what: P.what, forWhat: 'It bars a way on a dungeon floor: the way down, a shortcut, a sealed side room, or the crossing of a chasm.',
-    how: `The heroes work it out on their own: ${andOr(P.best.map(c => CALLS[c] || PLURAL[c]))} are best at it${P.traits.length ? ', and ' + andOr(P.traits.map(t => t === 'glory' ? 'glory hounds' : t)) + ' heroes have a knack' : ''}. Fail, and it costs; out of tries, they go round or force it.`, page: 'puzzles'};
+    how: `The heroes work it out on their own: ${andOr0([...new Set(P.best.flatMap(c => (KIN[c] || [c]).filter(k => CALLINGS.includes(k))))].map(k => PLURAL[k]))} are best at it${P.traits.length ? ', and ' + andOr(P.traits.map(t => t === 'glory' ? 'glory hounds' : t)) + ' heroes have a knack' : ''}. Fail, and it costs; out of tries, they go round or force it.`, page: 'puzzles'};
   Object.assign(out, {
     side_wing: {title: 'A side wing', what: 'A branch of rooms off the way on, with a stash at its end.', forWhat: 'More to search and a stash, for the time and the fights it takes.', how: 'The party decides at its mouth: a Bold Charter goes in more often; low supplies, wounds and a floor running long turn it back. The chronicle says which.', page: 'puzzles'},
     secret_room: {title: 'A secret room', what: 'A hidden chamber behind a door that looks like wall.', forWhat: 'A stash nobody has touched, and sometimes a lead to a relic.', how: 'A hero passing close may spot the door: rangers, vigilant heroes and a lit torch help. Solving a puzzle sometimes opens one too.', page: 'puzzles'},

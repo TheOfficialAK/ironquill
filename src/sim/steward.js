@@ -7,6 +7,7 @@
    lacks a calling. After each contract (stewardSettle, from settle) the Company's gear is mended for a small fee.
    Every coin in and out is kept in a week of day books (g.realm.steward.days) for the Guild screen. Nothing here rolls
    dice, and none of it touches a contract, so replays stay exact. */
+import { subsDay } from './subclasses.js';
 import { isFront, isHealer, fillCls } from './classes.js';
 import { ROOMS, projectCost, canAfford, startProject, rosterCap, hire, guildLevel, maxTier } from './hall.js';
 import { powerAt, dayNo, mapReach, rankIndex, gradeOfLevel, roman, RANKS } from './realm.js';
@@ -133,7 +134,8 @@ function pickRecruit(g){
 }
 
 /* ---------------------------------------------------------------- once a day */
-export function stewardDay(g){ stewardDay0(g); if (g && g.realm) treasuryDay(g); }      // then the Treasury's day (sim/treasuryhub.js): its works, houses, commissions and the Steward's one act by the Purse
+export function stewardDay(g){ stewardDay0(g); subsDay(g);      // a path for a hero at level 10 who has none (iq-m5-066, sim/subclasses.js)
+  if (g && g.realm) treasuryDay(g); }      // then the Treasury's day (sim/treasuryhub.js): its works, houses, commissions and the Steward's one act by the Purse
 function stewardDay0(g){
   const S = fixSteward(g); if (!S) return; const b = book(g), day = dayNo(g);
   // wages and upkeep come first; a hero left unpaid sulks, an unkept hall waits for better days

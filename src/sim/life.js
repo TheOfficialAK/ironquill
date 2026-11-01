@@ -717,7 +717,7 @@ function finish(g, L, name, a, H){
   const DBG = globalThis.__LIFE_DEBUG, g0 = g.gold;      // what things cost follows the place's prices this week
   if (fx.renown){ const n = Math.max(1, Math.round(fx.renown * Math.max(1, gradeOfLevel(h.lv || 1)/2))); g.realm.renown = (g.realm.renown || 0) + n; L.tally.renown += n; }
   if (fx.rep) addRep(g, houseFor(h), fx.rep, 'life');
-  if (fx.regard) addRegard(placeRec(L, place), fx.regard);
+  if (fx.regard) addRegard(placeRec(L, place), fx.regard*(h.cls === 'bard' && fx.regard > 0 ? 1.3 : 1));      // a bard wins a town's heart a third more (iq-m5-066)
   if (fx.bond && mate !== 'a stranger'){ const k = pairKey(name, mate); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bond, -1, 1); }
   if (fx.bondAll) for (const m of mates){ const k = pairKey(name, m); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bondAll, -1, 1); }
   if (fx.rel && npc){ const N0 = npcRec(L, npc.id); N0.rel[name] = clamp((N0.rel[name] || 0) + fx.rel, -1, 1); N0.met = N0.met || H; N0.last = H;
@@ -1100,7 +1100,7 @@ function legendBegin(g, L, place, H, names){
   const rec = {k: 'legend', id: lg.id, quest: lg.quest, truth, branch, place, H, start: H*HOUR, time: 0, names: names.slice(), applied: false, done: [], site: near};
   if (lg.how !== 'road') return rec;
   const lv = Math.max(1, Math.round(names.reduce((a2, n) => a2 + ((g.heroes[n] || {}).lv || 1), 0)/names.length)), region = (P && P.region) || 'vellmarch';
-  const party = names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), gear: JSON.parse(JSON.stringify(h.gear || {})), traits: (h.traits || []).slice(), acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), lessons: Object.assign({}, h.lessons || {}), rare: rareFor(g, h)}; });
+  const party = names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), gear: JSON.parse(JSON.stringify(h.gear || {})), traits: (h.traits || []).slice(), acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), rare: rareFor(g, h)}; });
   const o = {seed: hashSeed('legendscene', g.realm.seed, lg.id, H), id: 'legend', map: lg.map || 'woods', land: {terrain: region === 'frostspine' ? 'peaks' : region === 'cinder' ? 'ash' : region === 'gloamfen' ? 'marsh' : 'farm', region}, level: lv, party, luck: 0, branch,
     grade: Math.max(1, Math.min(8, gradeOfLevel(lv))), night: lg.map === 'fen' && branch === 'stranger', charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
     foes: branch === 'beast' ? [{kind: REGION_BEAST[region] || 'greyboar', n: 1, at: 'set', name: lg.dyn ? lg.name.replace(/ of .*$/, '') : beastName(lg)}] : [], foeK: 1.8, npcs: [],

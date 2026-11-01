@@ -17,7 +17,7 @@ export const CLASSES = {
   bard:      {sprite: 'cleric', hp: 360, dmg: [20, 30], range: 5.5, rate: 1.3, speed: 1.95, armour: .10, role: 'support', proj: 'note'}
 };
 /* the callings a guild can take on now (recruits, volunteers, rivals, tomes and books); a later part adds the rest */
-export const CALLINGS = ['knight', 'paladin', 'berserker', 'ranger', 'mage', 'cleric'];
+export const CALLINGS = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'];
 /* the founding four's old callings, for saves made before the change and for the old tests */
 export const OLD_FOUR = ['knight', 'ranger', 'mage', 'cleric'];
 

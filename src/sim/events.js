@@ -359,7 +359,7 @@ function stageScenes(g, out, c, dest, r){
     const id = e.id, S = sceneSpec(id); if (!S || TEXT_ONLY.has(id)) return;
     const E = id.startsWith('arc:') ? null : eventById(id), res = e.res, hero = res.hero && c.party.includes(res.hero) ? res.hero : c.party[0];
     const party = c.party.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), gear: JSON.parse(JSON.stringify(h.gear || {})), traits: (h.traits || []).slice(),
-      acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), lessons: Object.assign({}, h.lessons || {}), rare: rareFor(g, h)}; });
+      acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), rare: rareFor(g, h)}; });
     const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0) / party.length));
     const branch = res.branch != null ? res.branch : E && Array.isArray(E.out) ? E.out.findIndex(([, q]) => q.text === res.text) : null;
     const sc = {luck: res.luck, branch: branch != null && branch !== -1 ? branch : null, grade: site ? site.grade : Math.max(1, Math.min(8, Math.round(level/12))), cult: c.cultOut};

@@ -12,7 +12,7 @@ import { T as TILE } from '../sim/dungeon.js';
 import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
 import { drawMount, drawStanding } from './trophyart.js';
-import { drawSkillFx, drawLasting, animLife, SKILL_ANIM, drawLtSig, drawClassFx, CLASS_FX } from './skillfx.js';
+import { drawSkillFx, drawLasting, animLife, SKILL_ANIM, drawLtSig, drawClassFx, CLASS_FX, subCape } from './skillfx.js';
 import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
@@ -175,6 +175,7 @@ export class WorldView {
       else if (e.type === 'bash') this.fx.push({k: 'slash', id: e.id, t: 0, life: .3, bash: true});
       else if (e.type === 'leap') this.fx.push({k: 'classfx', type: 'leap', id: e.id, x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 0, life: CLASS_FX.leap, seed: 1 + Math.floor(Math.random()*999)});      // the new callings (iq-m5-066, view/skillfx.js)
       else if (e.type === 'land') this.fx.push({k: 'classfx', type: 'land', id: e.id, x1: e.x, y1: e.y, r: e.r, t: 0, life: CLASS_FX.land, seed: 1 + Math.floor(Math.random()*999)});
+      else if (e.type === 'backstab' || e.type === 'stealth' || e.type === 'fiend' || e.type === 'song') this.fx.push({k: 'classfx', type: e.type, id: e.id, x1: e.x, y1: e.y, k2: e.k, t: 0, life: CLASS_FX[e.type], seed: 1 + Math.floor(Math.random()*999)});
       else if (e.type === 'holylight') this.fx.push({k: 'classfx', type: 'holylight', id: e.id, to: e.to, t: 0, life: CLASS_FX.holylight, seed: 1 + Math.floor(Math.random()*999)});
       else if (e.type === 'bolt') this.fx.push({k: 'bolt', from: e.from, id: e.id, t: 0, life: .45});
       else if (e.type === 'feast'){ this.fx.push({k: 'feast', id: e.id, t: 0, life: .9}); }
@@ -605,7 +606,8 @@ export class WorldView {
         }
         if (e.kind === 'cage') { g.restore(); return; }
         if (pose === 'kneel' || pose === 'sit' || pose === 'low'){ const k = pose === 'sit' ? .72 : pose === 'low' ? .84 : .78; g.save(); g.translate(Math.round(bx), Math.round(by)); g.scale(1, k); for (const n of layers) spr(g, n, 0, 0, fc < 0, sc); g.restore(); }
-        else for (const n of layers) spr(g, n, bx, by, fc < 0, sc);
+        else { if (e.sub && !foe) subCape(g, e, bx, by, fc);      // a path's cape behind the hero (iq-m5-066)
+          for (const n of layers) spr(g, n, bx, by, fc < 0, sc); }
         if (e.bound){ g.fillStyle = '#b08a52'; const ty = Math.round(by - 16); g.fillRect(Math.round(bx) - 5, ty, 10, 1); g.fillRect(Math.round(bx) - 5, ty + 3, 10, 1); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(bx) + 4, ty, 1, 7); }      // bound where they knelt
         if (ARMS[e.anim.work]) ARMS[e.anim.work](g, Math.round(bx), Math.round(by), fc, now, sc);
         if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});      // what they carry in a town's happening: a bucket, a lantern, a drum, a wooden sword, a rider

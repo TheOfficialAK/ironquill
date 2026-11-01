@@ -68,9 +68,9 @@ export const HANDBOOK = [
     'Level 100 is the height of a hero\'s craft; the highest levels need the hardest grades. Each level hits harder and lasts longer, opens skills and lets a hero wear stronger gear.',
     'HEROES at the bottom; tap a hero for their page.'),
   P('callings', 'The callings',
-    'Six callings. Knights hold the front; paladins hold it too, heal, and shield those near them with an aura; berserkers leap onto foes and grow angrier with every wound; rangers shoot and spot traps; mages burn crowds; clerics heal and ward. A party needs someone at the front and someone who heals: a paladin is both.',
-    'Hire recruits of any calling at the hall\'s Tavern or a town\'s tavern. On a hero\'s page, tap the calling for what it does and choose the four skills it carries.',
-    'The Steward keeps the seats filled (a volunteer when nobody is left at the front or to heal) and puts stand-ins in empty seats first. In a fight each calling plays its own part: the front turns the foes, the berserker leaps in once a great foe is turned, the healers watch the party.',
+    'Nine callings: knights, paladins and berserkers at the front; rangers, rogues, mages and warlocks; clerics and bards. A party needs someone at the front and someone who heals (a cleric or paladin; a paladin is both). At level 10 each hero takes one of two paths: three skills of its own and a mark on the hero.',
+    'Hire recruits of any calling at the hall\'s Tavern or a town\'s tavern. On a hero\'s page, tap the calling for what it does, choose the four skills it carries, and at level 10 CHOOSE A PATH.',
+    'The Steward keeps the seats filled and chooses a path a day after level 10 if you have not. In a fight each plays its part: the front turns the foes, the berserker leaps in, the rogue strikes from behind, the warlock\'s fiend bites, the bard sings, the healers watch the party.',
     'A calling never changes. Each has ten skills, eight by level and two from books, and eight rare ones. The founders are a paladin, a ranger, a mage and a berserker.',
     'A hero\'s page (HEROES, then the hero); tap the calling under the name.'),
   P('wounds', 'Wounds and scars',
@@ -294,7 +294,7 @@ export const pageById = id => HANDBOOK.find(p => p.id === id) || null;
 /* every feature the game has, and the page that explains it (the policing fails a feature without one) */
 export const FEATURES = {'founded villages': 'tre-world', roads: 'tre-world', monuments: 'tre-world', wishes: 'tre-company', trainers: 'tre-company', squires: 'tre-company', wings: 'tre-holdings', estates: 'tre-holdings', livery: 'tre-holdings',
   patronage: 'tre-power', scholars: 'tre-power', 'trade ventures': 'tre-power', company: 'company', 'next stop': 'company', steward: 'steward', charter: 'steward', 'time away': 'time', speed: 'time', rank: 'rank', renown: 'rank', grades: 'rank',
-  'end game': 'endgame', contracts: 'contracts', 'Deathmark battles': 'contracts', puzzles: 'puzzles', 'side wings': 'puzzles', 'secret rooms': 'puzzles', heroes: 'heroes', callings: 'callings', 'the party rule': 'callings', jobs: 'heroes', wounds: 'wounds', scars: 'wounds', skills: 'skills', rage: 'callings', aura: 'callings', leap: 'callings', partyRule: 'callings', 'skill books': 'skills',
+  'end game': 'endgame', contracts: 'contracts', 'Deathmark battles': 'contracts', puzzles: 'puzzles', 'side wings': 'puzzles', 'secret rooms': 'puzzles', heroes: 'heroes', callings: 'callings', 'the party rule': 'callings', jobs: 'heroes', wounds: 'wounds', scars: 'wounds', skills: 'skills', rage: 'callings', aura: 'callings', leap: 'callings', partyRule: 'callings', subclass: 'callings', paths: 'callings', 'skill books': 'skills',
   gear: 'gear', stash: 'gear', 'gear swaps': 'gear', 'kept pieces': 'gear', 'field dressings': 'wounds', 'mending draughts': 'wounds', 'friendly telegraphs': 'skills', forge: 'forge', gems: 'forge', masters: 'forge', hall: 'hall', rooms: 'hall', household: 'household', ledger: 'money', wages: 'money', 'treasure room': 'vault', raids: 'vault',
   relics: 'relics', trophies: 'relics', bestiary: 'bestiary', 'named monsters': 'bestiary', squads: 'squads', towns: 'towns', services: 'towns', 'town standing': 'towns', couriers: 'couriers',
   'forward camps': 'camps', pack: 'pack', curios: 'curios', signatures: 'feasts', feasts: 'feasts', 'the deep seam': 'feasts', 'the Long Hunt': 'feasts', "the King's Lists": 'feasts', legends: 'legends',
@@ -329,7 +329,7 @@ const KEY_PAGE = {slotList: 'gear', takeOff: 'gear', giveTo: 'gear', swapWith: '
 const PREFIX_PAGE = {'fitGear:': 'gear', 'questState:': 'questlog', 'tre:': 'treasury', 'out:treasury': 'treasury', 'temperament:': 'steward', 'purse:': 'steward', 'care:': 'steward', 'edict:': 'steward', 'steward:': 'steward', 'feasts:': 'feasts', 'supply:': 'contracts', 'mat:': 'forge',
   'in:': 'money', 'out:': 'money', 'use:': 'hall', 'helper:': 'household', 'rarity:': 'gear', 'kind:': 'gear', 'gem:': 'forge', 'relic:': 'relics', 'skill:': 'skills', 'skilltier:': 'skills',
   'fam:': 'bestiary', 'role:': 'bestiary', 'maffix:': 'bestiary', 'el:': 'bestiary', 'btier:': 'bestiary', 'place:': 'towns', 'region:': 'travel', 'svc:': 'towns', 'bld:': 'feasts', 'room:': 'hall',
-  'trait:': 'heroes', 'class:': 'callings', 'scar:': 'wounds', 'stat:': 'gear', 'unique:': 'gear', 'recipe:': 'forge', 'master:': 'forge', 'house:': 'houses', 'rep:': 'houses', 'rank:': 'rank', 'grade:': 'rank',
+  'trait:': 'heroes', 'class:': 'callings', 'sub:': 'callings', 'scar:': 'wounds', 'stat:': 'gear', 'unique:': 'gear', 'recipe:': 'forge', 'master:': 'forge', 'house:': 'houses', 'rep:': 'houses', 'rank:': 'rank', 'grade:': 'rank',
   'standing:': 'towns', 'mount:': 'travel', 'weather:': 'travel', 'dwx:': 'contracts', 'end:': 'endgame', 'stage:': 'hall', 'condition:': 'hall', 'vault:': 'vault', 'job:': 'heroes', 'site:': 'contracts',
   'curio:': 'curios', 'curioset:': 'curios', 'pstanding:': 'towns', 'ptop:': 'towns', 'sig:': 'feasts', 'feast:': 'feasts', 'legend:': 'legends', 'writ:': 'feasts2'};
 export function pageFor(key){

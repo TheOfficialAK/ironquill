@@ -18,9 +18,9 @@ import { proOf, HeOf } from './questdungeons.js';
 export const QR = {gather: 2.4, work: [4, 5.5], free: 2.8, read: [5, 6.5], search: [3, 4.2], tries: 3, force: [6, 8], back: 2.4, hurt: .055, bossHurt: .1, guard: 1.7, bandage: .25};
 /* how each cell is opened, by whom, and the words over their heads */
 const OPEN = {
-  cage: {best: ['ranger'], also: ['mage'], traits: ['vigilant', 'curious'], verb: 'rummage', words: ['PICKED THE LOCK', 'THE PICK SLIPS'], cost: 0,
+  cage: {best: ['ranger', 'rogue'], also: ['mage'], traits: ['vigilant', 'curious'], verb: 'rummage', words: ['PICKED THE LOCK', 'THE PICK SLIPS'], cost: 0,
     try: ['Hold still. Nearly...', 'Old lock. Rusted, too.', 'Give me light here.'], win: '{who} picks the cage\'s lock. The door swings open with a shriek of rust.', lose: '{who}\'s pick slips in the lock.'},
-  cell: {best: ['ranger'], also: ['knight'], traits: ['vigilant', 'curious'], verb: 'rummage', words: ['PICKED THE LOCK', 'THE PICK SLIPS'], cost: 0,
+  cell: {best: ['ranger', 'rogue'], also: ['knight'], traits: ['vigilant', 'curious'], verb: 'rummage', words: ['PICKED THE LOCK', 'THE PICK SLIPS'], cost: 0,
     try: ['Barred and bolted. Let me see.', 'Three wards. Two down.', 'Quiet, all of you.'], win: '{who} works the cell\'s lock open, ward by ward.', lose: 'The last ward will not turn for {who}.'},
   rockfall: {best: ['knight'], also: ['cleric'], traits: ['strong', 'stubborn'], verb: 'pry', words: ['DUG THROUGH', 'IT SLIDES BACK'], cost: .02,
     try: ['Pass me the bar.', 'Stone by stone.', 'Mind your heads!'], win: '{who} heaves the last stone aside: there is a way through to them.', lose: 'The rock slides back on {who}, bruising an arm.'},
