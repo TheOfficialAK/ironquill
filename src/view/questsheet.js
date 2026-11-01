@@ -40,7 +40,12 @@ export function questBlocks(h, g, x, w, back){
   if (!live.length) B.push(h.tb(g, 'People ask the guild for help when the Company stays in their towns, and the story comes with the guild\'s first days.', x + 10, w - 20, FAINT, 4, 'quests'));
   for (const e of live) B.push(entryBlock(h, g, x, w, e, back));
   if (offered.length){ head('OFFERED', 'take one up, or let it lapse', 'questState:offered'); for (const e of offered) B.push(entryBlock(h, g, x, w, e, back)); }
-  if (past.length){ head('DONE AND GONE', '', 'questState:done'); for (const e of past.slice(0, 8)) B.push(entryBlock(h, g, x, w, e, back)); }
+  if (past.length){      // done and lapsed quests folded away until asked for (the user, 1 Nov: they took up too much room); never a count
+    const open = !!h.questPastOpen;
+    B.push({h: 18, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 15);
+      h.tipT(g, 'DONE AND GONE', x + 14, by + 3, GOLD, 'left', 'questState:done'); T(g, open ? 'HIDE' : 'SHOW', x + w - 14, by + 3, CREAM, 'right');
+      h.hits.push({x: x + w/2, y: by, w: w/2 - 8, h: 15, fn: () => { h.questPastOpen = !open; }}); }});
+    if (open) for (const e of past.slice(0, 8)) B.push(entryBlock(h, g, x, w, e, back)); }
   return B;
 }
 export function questsSheet(h, g, x, y, w, ht, closeBtn){
