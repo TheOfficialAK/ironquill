@@ -9,7 +9,8 @@
    4. Lines are built from pieces with slots (names, items, bosses, numbers), so the same moment rarely sounds the same.
    5. Turn-taking: two to four turns; a fight cuts a conversation off and it may pick back up afterwards.
    6. Memory: heroes bring up earlier contracts. How they talk to each other nudges their bonds when the contract ends. */
-import { CONVOS, SOLO, THEMES, CLS, LETTER } from './banter.js';
+import { CONVOS, SOLO, THEMES } from './banter.js';
+import { letterOf, castParts, partsOf, FOUNDER_PART } from './classes.js';
 import { hasTrait } from './people.js';
 import { voiceFor, speak } from './voices.js';
 
@@ -873,12 +874,13 @@ function fromPeople(run, B, st){
 
 /* ---------------------------------------------------------------- the written library, group questions and muttering
    (banter.js keys these by class letter; a table keyed by voice id is used first if it has the hero's voice) */
-const keyOf = (tbl, h) => tbl[voiceOf(h)] ? voiceOf(h) : LETTER[h.cls];
-function castOf(st, letters){ const out = {}; for (const L of letters){ const h = st.find(q => q.cls === CLS[L]); if (!h) return null; out[L] = h; } return out; }
+const keyOf = (tbl, h) => tbl[voiceOf(h)] ? voiceOf(h) : tbl[letterOf(h)] ? letterOf(h) : partsOf(h).find(L => tbl[L]) || 'K';
+/* the conversation's parts, each to a hero who can play it (sim/classes.js: a founder plays their own part, iq-m5-066) */
+const castOf = (st, letters) => castParts(st, letters);
 /* names in a line: {K} and the like are the heroes cast in this conversation (else the party's one of that calling);
    an old line that names a founder names whoever of that calling is here instead, when the founder is not */
-const FOUNDER = {Brann: 'K', Wren: 'R', Odrin: 'M', Sefa: 'C'};
-function fillNames(run, text, cast){ const who = L => (cast && cast[L]) || run.heroes.find(q => q.cls === CLS[L]);
+const FOUNDER = FOUNDER_PART;
+function fillNames(run, text, cast){ const who = L => (cast && cast[L]) || run.heroes.find(q => letterOf(q) === L) || run.heroes.find(q => partsOf(q).includes(L));
   let t = text.replace(/\{([KRMC])\}/g, (m, L) => { const h = who(L); return h ? h.name : 'friend'; });
   for (const [n, L] of Object.entries(FOUNDER)) if (t.includes(n) && !run.heroes.some(q => q.name === n)){ const h = who(L); t = t.replace(new RegExp('\\b' + n + '\\b', 'g'), h ? h.name : 'friend'); }
   return t; }

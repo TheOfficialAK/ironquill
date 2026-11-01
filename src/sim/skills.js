@@ -16,7 +16,8 @@ import { dayNo, siteById, GRADES } from './realm.js';
    +power more), stun (the target staggers for power s), dot (power × a blow over 4 s), dash (charge in and strike),
    leap (jump clear of a melee foe), heal (allies around: power × a heal), hot (lowest ally: power × a heal over 5 s),
    beacon (lowest ally: power × a heal), last (self below 30%: power × max health), passive (stat +power always),
-   revive (a fallen ally nearby rises at power × their health, once a contract) */
+   revive (a fallen ally nearby rises at power × their health, once a contract); iq-m5-066: frenzy (self: stat +power for dur),
+   leapin (a greater leap, power × the leap's blow), deathless (self below 35%: cannot fall for dur), and any rare kind */
 export const SKILLS = {
   knight: {
     k_cleave:  ['Cleave', 1, 'splash', 7, .7, 'Strikes the target and everything beside it for 70% of a blow.'],
@@ -66,6 +67,31 @@ export const SKILLS = {
     c_beacon:  ['Beacon of Light', 25, 'beacon', 40, .6, 'The most hurt ally heals for 60% of their health.'],
     c_aegis:   ['Aegis of Saint Orra', 0, 'buff', 30, .15, 'The party takes 15% less damage for 6 seconds.', {k: 'dr', dur: 6}],
     c_dawn:    ['Dawnfire', 0, 'heal', 22, .5, 'Heals every ally within 5 paces for 50% of a heal and burns foes near her for 80%.', {burn: .8}]
+  },
+  // iq-m5-066: the paladin (the front and healing: gold and white light) and the berserker (the front: blood-red and ember)
+  paladin: {
+    p_smite:   ['Radiant Smite', 1, 'strike', 8, 1.4, 'A blow wreathed in light for 140% (half again on the undead).', {undead: 1.5}],
+    p_aura:    ['Aura of Devotion', 3, 'passive', 0, .03, 'Always: his aura takes 3% more off every blow on those near him.', {k: 'aura'}],
+    p_light:   ['Holy Light', 6, 'beacon', 30, .35, 'The most hurt ally (or himself) heals for 35% of their health.'],
+    p_shield:  ['Divine Shield', 9, 'ward', 18, .25, 'When hurt, a shell of light wards him for 25% of his health.'],
+    p_consec:  ['Consecration', 12, 'zone', 22, .3, 'Hallows the ground round him for 5 seconds: allies on it heal, foes on it burn.', {r: 2.2, dur: 5, holy: true}],
+    p_hammer:  ['Hammer of Justice', 16, 'stun', 16, 2.2, 'Hurls a hammer of light: the target staggers for 2 seconds (less for great foes).'],
+    p_storm:   ['Divine Storm', 20, 'whirl', 12, .8, 'Spins in a storm of light: everything around him takes 80% of a blow.'],
+    p_lay:     ['Lay on Hands', 25, 'revive', 90, .25, 'Lifts a fallen ally within 7 paces back to their feet at 25% of their health, once a contract.'],      // the user's point 9: the paladin's revive
+    p_oath:    ['Oath of Dawn', 0, 'buff', 26, .12, 'The party takes 12% less damage for 6 seconds.', {k: 'dr', dur: 6}],
+    p_avenger: ['Avenger\'s Shield', 0, 'chain', 12, .9, 'Hurls his shield: it strikes the target and bounces to two more for 90%.', {n: 2}]
+  },
+  berserker: {
+    b_cleave:  ['Great Cleave', 1, 'splash', 6, .85, 'A great swing: the target and everything beside it take 85% of a blow.'],
+    b_roar:    ['Battle Roar', 3, 'buff', 20, .1, 'A roar that lifts the party: 10% more damage for 6 seconds.', {k: 'dmg', dur: 6}],
+    b_quake:   ['Earthshaker', 6, 'whirl', 14, .7, 'Stamps the ground: everything around her takes 70% of a blow and staggers.', {stun: .6}],
+    b_frenzy:  ['Frenzy', 9, 'frenzy', 18, .25, 'Her own fury: she swings 25% faster for 6 seconds.', {k: 'aspd', dur: 6}],
+    b_hide:    ['Thick Hide', 12, 'passive', 0, .07, 'Always: +7% health.', {k: 'hp'}],
+    b_whirl:   ['Whirling Axes', 16, 'whirl', 10, .95, 'Spins through everything around her for 95% of a blow.'],
+    b_gore:    ['Bloodletting', 20, 'dot', 10, 1, 'A wound that bleeds the target for 100% of a blow over 4 seconds.'],
+    b_undying: ['Undying Rage', 25, 'deathless', 60, 0, 'Below 35% health, for 4 seconds nothing can bring her down.', {dur: 4}],
+    b_hurl:    ['Hurled Axes', 0, 'line', 12, 1.2, 'Throws both axes: every foe in a line of 5 paces takes 120% of a blow.', {len: 5}],
+    b_thirst:  ['Blood Thirst', 0, 'frenzy', 22, .12, 'For 6 seconds 12% of every blow she lands heals her.', {k: 'leech', dur: 6}]
   }
 };
 /* Rare skills (round 2, 28 Oct): eight more for each class that only powerful heroes come by, on top of its ten.
@@ -114,6 +140,26 @@ export const RARE = {
     c_lantern:  ['Lantern of the Lost', 'L', 50, 'buff', 30, .15, 'For 6 seconds every blow the party lands heals them for 15% of it.', {deed: 'relic:lantern', k: 'leech', dur: 6}],
     c_avatar:   ['Avatar of Dawn', 'A', 100, 'form', 50, .3, 'Wings of light for 8 seconds: every second she heals all around her and smites the foes beside her.', {dur: 8, pulse: 'dawn', every: 1}],
     c_miracle:  ['Miracle', 'A', 100, 'miracle', 0, .3, 'Once a contract, when two of the party are down, raises every fallen ally at 30% health.']
+  },
+  paladin: {
+    p_wings:    ['Wings of Valour', 'M', 60, 'form', 45, .25, 'Golden wings for 8 seconds: every second he heals all around him and smites the foes beside him.', {dur: 8, pulse: 'dawn', every: 1}],
+    p_bulwark:  ['Bulwark of Faith', 'M', 70, 'tauntall', 24, .3, 'Every foe within 6 paces turns on him, and he takes 30% less damage for 5 seconds.'],
+    p_hammers:  ['Hammers of the Dawn', 'M', 80, 'meteors', 30, 1, 'Three hammers of light fall on the thickest knots of foes, each for 100% of a blow.', {n: 3}],
+    p_sacred:   ['Sacred Oath', 'L', 50, 'intercept', 0, 1, 'Once a floor, takes the killing blow meant for an ally within 4 paces.', {deed: 'named'}],
+    p_verdict:  ['Final Verdict', 'L', 50, 'strike', 15, 3, 'A finishing blow of light for 300% on a foe below 30% health.', {deed: 'deathmark', below: .3}],
+    p_sunlance: ['Sunlance', 'L', 50, 'line', 16, 1.5, 'A lance of sunlight: every foe in a line of 6 paces takes 150% of a blow and staggers.', {deed: 'relic:crown', len: 6, stun: .8}],
+    p_avatar:   ['Avatar of the Dawn', 'A', 100, 'form', 50, .4, 'For 8 seconds he burns like the sun: 40% more damage, 30% more armour, and the ground blazes round him.', {dur: 8, pulse: 'slam', every: 1}],
+    p_interv:   ['Divine Intervention', 'A', 100, 'miracle', 0, .35, 'Once a contract, when two of the party are down, raises every fallen ally at 35% health.']
+  },
+  berserker: {
+    b_rampage:  ['Rampage', 'M', 60, 'form', 40, .35, 'For 8 seconds she grows huge with fury: 35% more damage, 30% more armour, and the ground shakes round her.', {dur: 8, pulse: 'slam', every: 1}],
+    b_bloodfr:  ['Blood Frenzy', 'M', 70, 'frenzy', 26, .2, 'For 8 seconds 20% of every blow she lands heals her.', {k: 'leech', dur: 8}],
+    b_skyfall:  ['Skyfall Leap', 'M', 80, 'leapin', 14, 1.8, 'A leap high into the air that lands with a quake: 180% of her leap\'s blow, wider.'],
+    b_deathless:['Deathless', 'L', 50, 'deathless', 50, 0, 'Below 35% health, for 6 seconds nothing can bring her down.', {deed: 'deathmark', dur: 6}],
+    b_wolf:     ['Wolf Spirit', 'L', 50, 'spirits', 30, .5, 'A great red wolf fights beside her for 10 seconds, biting for 50% of a blow.', {deed: 'bestiary', dur: 10}],
+    b_skull:    ['Skullsplitter', 'L', 50, 'shatter', 22, .2, 'Splits a great foe\'s guard: it reels and takes 20% more damage for 6 seconds.', {deed: 'named'}],
+    b_wrath:    ['Avatar of Wrath', 'A', 100, 'form', 45, .5, 'For 8 seconds she is wrath itself: 50% more damage, 30% more armour, every second the ground breaks round her.', {dur: 8, pulse: 'slam', every: 1}],
+    b_vengeance:['Vengeance Unbound', 'A', 100, 'avenge', 30, .3, 'When an ally falls she howls: the party deals 30% more damage for 6 seconds.']
   }
 };
 export const TIER_WORD = {M: 'Mastery', L: 'Legendary', A: 'Ascended'};
@@ -123,8 +169,9 @@ export const MAX_RANK = 5, SLOTS_EQUIPPED = 4;
 /* rank 2 of a level skill comes at the level it used to before round 2 moved the skills earlier, so ranks still mark the
    middle and late game */
 const RANK2 = {1: 31, 3: 35, 6: 40, 9: 45, 12: 50, 16: 60, 18: 66, 20: 70, 25: 85};
+import { CALLINGS } from './classes.js';
 /* how much the Steward values a skill in the four: the rare first, then the party heal, crowd damage, a strong blow */
-const KIND_V = {heal: 3, revive: 2, beacon: 2.4, splash: 2.2, chain: 2.2, whirl: 2.2, blast: 2.2, multi: 2.2, strike: 1.9, dash: 1.8, dot: 1.8, buff: 1.7, hot: 1.6, wardall: 1.6, ward: 1.3, mark: 1.3, stun: 1.3, passive: 1.2, last: 1.1, leap: .9};
+const KIND_V = {frenzy: 1.75, leapin: 2, deathless: 1.1, zone: 2, line: 2, heal: 3, revive: 2, beacon: 2.4, splash: 2.2, chain: 2.2, whirl: 2.2, blast: 2.2, multi: 2.2, strike: 1.9, dash: 1.8, dot: 1.8, buff: 1.7, hot: 1.6, wardall: 1.6, ward: 1.3, mark: 1.3, stun: 1.3, passive: 1.2, last: 1.1, leap: .9};
 export const skillOf = id => { for (const cls in SKILLS) if (SKILLS[cls][id]) return Object.assign({id, cls}, toObj(SKILLS[cls][id]));
   for (const cls in RARE) if (RARE[cls][id]){ const [name, tier, lv, kind, cd, power, desc, o] = RARE[cls][id]; return Object.assign({id, cls, name, tier, rare: true, lv, kind, cd, power, desc}, o || {}); }
   return null; };
@@ -158,7 +205,7 @@ export function known(h, g){
    then by use: the party heal, crowd damage, a strong blow, ahead of passives and escapes; round 2) */
 export function loadout(h, g){
   const K = known(h, g), mine = (h.loadout || []).filter(id => K[id]).slice(0, SLOTS_EQUIPPED);
-  const pr = id => { const S = SKILLS[h.cls][id]; if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };      // the rarest first, then by use (a book skill a touch ahead), then rank
+  const pr = id => { const S = (SKILLS[h.cls] || {})[id]; if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };      // the rarest first, then by use (a book skill a touch ahead), then rank
   const order = Object.keys(K).filter(id => !mine.includes(id)).sort((a, b) => (pr(b) - pr(a)) || (K[b] - K[a]));
   return mine.concat(order).slice(0, SLOTS_EQUIPPED).map(id => ({id, rank: K[id]}));
 }
@@ -180,7 +227,7 @@ export function fixBooks(g){ if (!Array.isArray(g.bookLog)) g.bookLog = []; retu
 function pickBook(r, cls){ const S = Object.entries(SKILLS[cls]); const only = S.filter(([, row]) => !row[1]); return (r() < .5 ? r.pick(only) : r.pick(S))[0]; }
 /* a book comes to the guild: the Steward hands it to the hero of its calling who gains most (the Company first) */
 export function gainBook(g, r, from, cls){
-  const heroes = Object.entries(g.heroes); cls = cls || r.pick(['knight', 'ranger', 'mage', 'cleric']);
+  const heroes = Object.entries(g.heroes); cls = cls || r.pick(CALLINGS);
   const id = pickBook(r, cls), S = skillOf(id), C = (g.company && g.company.members) || [];
   const cands = heroes.filter(([, h]) => h.cls === cls).sort((a, b) => (C.includes(b[0]) ? 100 : 0) + (b[1].lv || 1) - (C.includes(a[0]) ? 100 : 0) - (a[1].lv || 1));
   const who = cands.find(([, h]) => (known(h)[id] || 0) < MAX_RANK);
@@ -216,7 +263,7 @@ const rareFeed = (g, text) => { const R = g.realm; if (!R) return; R.feed.push({
 export function rollTome(g, run, seed){
   const shelf = (g.tomes = g.tomes || []), R = run.result || {}, site = run.site && siteById(run.site);
   if (R.won && site && site.grade >= 7 && !run.squadName){ const r = rng(hashSeed(seed, 'tome')), M = R.monsters || {};
-    if (r() < .06 + (M.champion && M.champion.slain ? .04 : 0)){ const cls = r.pick(['knight', 'ranger', 'mage', 'cleric']), ids = Object.keys(RARE[cls]).filter(id => RARE[cls][id][1] === 'M');
+    if (r() < .06 + (M.champion && M.champion.slain ? .04 : 0)){ const cls = r.pick(CALLINGS), ids = Object.keys(RARE[cls]).filter(id => RARE[cls][id][1] === 'M');
       const id = r.pick(ids); shelf.push({id, day: dayNo(g)}); rareFeed(g, `A mastery tome! "${skillOf(id).name}" came out of ${site.name}. Only a ${cls} of level ${RARE[cls][id][2]} or more can read it.`); } }
   // the shelf: each tome to the strongest who can read it and still gains from it
   const C = (g.company && g.company.members) || [];

@@ -17,7 +17,7 @@ import { DAY, HOUR, siteById, siteLevel, SITES, blocked, powerAt, powerCap, grad
 import { guildLevel, recruitFee, injured, rosterCap, dayOf } from './hall.js';
 import { priceMult } from './cult.js';
 import { standing, priceScale, draughtPrice, mendCost, STABLE, fixTown, restock, buyItem } from './town.js';
-import { makeItem, sellPrice, SLOTS, canUse, score, slotFor, starterKit } from './items.js';
+import { makeItem, sellPrice, SLOTS, canUse, score, slotFor, starterKit, KIT } from './items.js';
 import { rollGem, gemName, maxTempers, addGems } from './forge.js';
 import { gainBook } from './skills.js';
 import { heroName, namesInUse } from './names.js';
@@ -104,7 +104,7 @@ export function shelf(g, placeId, svc){
 }
 /* Greywater's shelf is restocked by sim/town.js every two days; reading it here must not restock (that is the sim's) */
 function restockQuiet(g){ const T = fixTown(g); if (!T.stock || !T.stock.length) restock(g); }
-const KITS = {knight: {weapon: ['sword', 'axe'], offhand: ['shield'], armour: 'plate'}, ranger: {weapon: ['bow'], offhand: ['quiver'], armour: 'leather'}, mage: {weapon: ['staff'], offhand: ['tome'], armour: 'cloth'}, cleric: {weapon: ['mace', 'staff'], offhand: ['shield', 'tome'], armour: 'cloth'}};
+const KITS = KIT;      // what each calling wears (sim/items.js)
 function want(cls, slot, r){ const k = KITS[cls]; return {slot, kind: slot === 'weapon' ? r.pick(k.weapon) : slot === 'offhand' ? r.pick(k.offhand) : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? k.armour : slot}; }
 /* who in the guild a piece would be an upgrade for (the best), or null */
 export function upgradeFor(g, it){

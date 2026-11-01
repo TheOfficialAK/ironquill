@@ -8,14 +8,17 @@ const KIT = {
   knight: {weapon: ['sword', 'axe'], offhand: ['shield'], armour: 'plate'},
   ranger: {weapon: ['bow'], offhand: ['quiver'], armour: 'leather'},
   mage:   {weapon: ['staff'], offhand: ['tome'], armour: 'cloth'},
-  cleric: {weapon: ['mace', 'staff'], offhand: ['shield', 'tome'], armour: 'cloth'}
+  cleric: {weapon: ['mace', 'staff'], offhand: ['shield', 'tome'], armour: 'cloth'},
+  // iq-m5-066: the paladin in plate with a shield and a sword or mace; the berserker in leather with great axes and a hatchet
+  paladin: {weapon: ['mace', 'sword'], offhand: ['shield'], armour: 'plate'},
+  berserker: {weapon: ['axe', 'sword'], offhand: ['hatchet'], armour: 'leather'}
 };
 const ARMOUR = ['helm', 'chest', 'gloves', 'boots'];
 export const RARITIES = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
 const AFFIXES_BY_RARITY = {com: 0, unc: 1, rar: 2, epi: 3, leg: 3, anc: 4};
 const BASE = {
   sword: ['Longsword', 'Broadsword', 'Arming Sword'], axe: ['War Axe', 'Bearded Axe'], bow: ['Longbow', 'Hunting Bow', 'Recurve'],
-  staff: ['Staff', 'Rod', 'Crook'], mace: ['Mace', 'Flail'], shield: ['Shield', 'Buckler', 'Kite Shield'], quiver: ['Quiver'], tome: ['Tome', 'Grimoire'],
+  staff: ['Staff', 'Rod', 'Crook'], mace: ['Mace', 'Flail'], shield: ['Shield', 'Buckler', 'Kite Shield'], quiver: ['Quiver'], tome: ['Tome', 'Grimoire'], hatchet: ['Hand Axe', 'Throwing Axe'],
   plate: {helm: ['Helm', 'Visor'], chest: ['Cuirass', 'Hauberk'], gloves: ['Gauntlets'], boots: ['Greaves', 'Sabatons']},
   leather: {helm: ['Hood', 'Cap'], chest: ['Jerkin', 'Brigandine'], gloves: ['Bracers', 'Gloves'], boots: ['Boots', 'Treads']},
   cloth: {helm: ['Circlet', 'Cowl'], chest: ['Robe', 'Vestment'], gloves: ['Wraps', 'Mitts'], boots: ['Slippers', 'Sandals']},
@@ -23,7 +26,7 @@ const BASE = {
 };
 const ADJ = {com: ['Rusted', 'Battered', 'Cracked', 'Old'], unc: ['Iron', 'Sturdy', 'Worn', 'Plain', 'Militia'], rar: ['Ashen', 'Grave-iron', 'Bone-charm', 'Cinder', 'Sexton\'s', 'Tallow-gold', 'Gloam']};
 const OF = ['the Pale Watch', 'the Drowned Moon', 'Hollowmere', 'the Sixth Dawn', 'the Ashen Court', 'Quiet Bells', 'the Low Kings'];
-const ICON = {sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome',
+const ICON = {sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'axe',
   helm: 'helm', chest: 'chest', gloves: 'gloves', boots: 'boots', ring: 'ring_b', amulet: 'amulet', trinket: 'trinket'};
 const MULT = {com: .72, unc: .78, rar: .86, epi: .93, leg: 1.0, anc: 1.1};
 
@@ -78,7 +81,9 @@ const WANT = {
   knight: {dmg: 1, aspd: .8, crit: .6, critDmg: .5, boss: .8, adds: .7, pierce: .6, leech: 1, stagger: .5, hp: 1.3, armour: 1.3, block: 1.2, thorns: 1, potion: .8, mend: 1, heal: 0, ward: 0, cdr: .9, move: .6, save: 1, spot: .3, gold: .3, find: .4, search: .2},
   ranger: {dmg: 1.2, aspd: 1.2, crit: 1, critDmg: .9, boss: 1, adds: .9, pierce: .9, leech: .5, stagger: .7, hp: .8, armour: .5, block: 0, thorns: .2, potion: .6, mend: .6, heal: 0, ward: 0, cdr: .9, move: .9, save: 1, spot: 1, gold: .3, find: .5, search: .5},
   mage:   {dmg: 1.3, aspd: .9, crit: 1.1, critDmg: 1, boss: 1, adds: .9, pierce: .7, leech: .4, stagger: 1.3, hp: .9, armour: .5, block: 0, thorns: .1, potion: .6, mend: .7, heal: 0, ward: 0, cdr: 1.1, move: .7, save: 1, spot: .5, gold: .3, find: .5, search: .3},
-  cleric: {dmg: .4, aspd: .4, crit: .3, critDmg: .2, boss: .3, adds: .3, pierce: .2, leech: .3, stagger: .2, hp: 1, armour: .7, block: .6, thorns: .2, potion: .6, mend: .6, heal: 1.4, ward: 1.3, cdr: 1.2, move: .7, save: 1, spot: .4, gold: .3, find: .4, search: .4}
+  cleric: {dmg: .4, aspd: .4, crit: .3, critDmg: .2, boss: .3, adds: .3, pierce: .2, leech: .3, stagger: .2, hp: 1, armour: .7, block: .6, thorns: .2, potion: .6, mend: .6, heal: 1.4, ward: 1.3, cdr: 1.2, move: .7, save: 1, spot: .4, gold: .3, find: .4, search: .4},
+  paladin: {dmg: .8, aspd: .7, crit: .5, critDmg: .4, boss: .7, adds: .6, pierce: .5, leech: .8, stagger: .5, hp: 1.3, armour: 1.2, block: 1.1, thorns: .8, potion: .7, mend: .9, heal: 1.1, ward: .5, cdr: 1, move: .6, save: 1, spot: .3, gold: .3, find: .4, search: .2},
+  berserker: {dmg: 1.4, aspd: 1.2, crit: 1, critDmg: 1, boss: .9, adds: 1, pierce: .8, leech: 1.4, stagger: .9, hp: 1.1, armour: .7, block: 0, thorns: .6, potion: .7, mend: .8, heal: 0, ward: 0, cdr: .8, move: .8, save: .9, spot: .3, gold: .3, find: .4, search: .3}
 };
 /* ---------------------------------------------------------------- unique powers (legendary and ancestral) */
 export const UNIQUE = {
@@ -97,6 +102,7 @@ export const UNIQUE = {
   sixthdawn:  ['Band of Sixth Dawn', 'ring', 'Much better at spotting traps and hidden things.'],
   hollowmere: ['Heart of Hollowmere', 'amulet', 'Once a contract, a killing blow leaves the wearer standing at 30% health.'],
   seventh:    ['Die of the Seventh Saint', 'trinket', 'Once a fight, gets a second chance to shrug off a harmful spell or trap.'],
+  ravenbite:  ['Ravenbite', 'hatchet', 'Every third swing strikes twice.'],
   kingsbane:  ['Kingsbane, Oath of the Ironquill', 'axe', '+30% damage to bosses and lieutenants.']
 };
 const UNIQUE_FOR = {};
@@ -122,7 +128,7 @@ export function makeItem(r, level, floor, rar, want){
   let slot = want && want.slot || r.pick(SLOTS.filter(s => s !== 'ring2')), kind;
   if (slot === 'ring2') slot = 'ring';
   if (slot === 'weapon') kind = want && want.kind || r.pick(['sword', 'axe', 'bow', 'staff', 'mace']);
-  else if (slot === 'offhand') kind = want && want.kind || r.pick(['shield', 'quiver', 'tome']);
+  else if (slot === 'offhand') kind = want && want.kind || r.pick(['shield', 'quiver', 'tome', 'hatchet']);
   else if (ARMOUR.includes(slot)) kind = want && want.kind || r.pick(['plate', 'leather', 'cloth']);
   else kind = slot;
   const base = ARMOUR.includes(slot) ? r.pick(BASE[kind][slot]) : r.pick(BASE[kind]);

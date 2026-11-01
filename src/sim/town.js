@@ -4,7 +4,7 @@
    renown and sets how good the merchant's stock is. Everything is seeded from the hall clock, so it replays exactly. */
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
-import { makeItem, sellPrice, canUse, score, slotFor, SLOTS } from './items.js';
+import { makeItem, sellPrice, canUse, score, slotFor, SLOTS, KIT } from './items.js';
 import { powerAt, SITES, siteById, blocked, dayNo, DAY, HOUR, siteLevel } from './realm.js';
 import { injured, guildLevel } from './hall.js';
 import { priceMult, shiftThreat } from './cult.js';
@@ -43,7 +43,7 @@ export function restock(g){
     it.uid = 'm' + day + '_' + i; it.price = Math.round(sellPrice(it) * 4 * priceMult(g)); T.stock.push(it);
   }
 }
-const KITS = {knight: {weapon: ['sword', 'axe'], offhand: ['shield'], armour: 'plate'}, ranger: {weapon: ['bow'], offhand: ['quiver'], armour: 'leather'}, mage: {weapon: ['staff'], offhand: ['tome'], armour: 'cloth'}, cleric: {weapon: ['mace', 'staff'], offhand: ['shield', 'tome'], armour: 'cloth'}};
+const KITS = KIT;      // what each calling wears (sim/items.js)
 function wantFor(cls, slot, r){ const k = KITS[cls]; return {slot, kind: slot === 'weapon' ? r.pick(k.weapon) : slot === 'offhand' ? r.pick(k.offhand) : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? k.armour : slot}; }
 
 /* buying from the shelf puts the piece in the stash */

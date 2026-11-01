@@ -1,6 +1,7 @@
 /* What the party says to each other while they work. Cosmetic only: it never changes the simulation.
    Each conversation is tagged with the moments it fits and a cast by class letter:
-   K knight (Brann), R ranger (Wren), M mage (Odrin), C cleric (Sefa). {K} {R} {M} {C} become the heroes' names.
+   K the front (Brann), R the scout or archer (Wren), M the learned (Odrin), C the heart of the party (Sefa); since
+   iq-m5-066 a hero plays the parts of their calling (sim/classes.js PARTS). {K} {R} {M} {C} become the heroes' names.
    Ids are a hash of the text, so adding lines never disturbs what a player has already heard. */
 const C = (tags, ...lines) => ({tags: tags.split(','), lines: lines.map(l => [l[0], l.slice(3)])});
 
@@ -696,8 +697,9 @@ export const EQUIP = {
 
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 CONVOS.forEach(c => { c.id = hash(c.lines.map(l => l[1]).join('|')); c.cast = [...new Set(c.lines.map(l => l[0]))]; });
+/* the parts are cast by calling and founder in sim/classes.js (PARTS, castParts; iq-m5-066): K the front, R the scout or
+   archer, M the learned, C the heart of the party. CLS stays for the old four callings' rivals and the Cult's warbands */
 export const CLS = {K: 'knight', R: 'ranger', M: 'mage', C: 'cleric'};
-export const LETTER = {knight: 'K', ranger: 'R', mage: 'M', cleric: 'C'};
 
 /* question-and-answer themes: any hero can ask, each class answers in its own way.
    Every asker line x answer is its own conversation, so these stretch the library a long way. */

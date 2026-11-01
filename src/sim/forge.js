@@ -9,7 +9,7 @@
 import { dateWord } from './calendar.js';
 import { awayNames } from './company.js';
 import { rng, hashSeed } from './rng.js';
-import { makeItem, STATS, SLOTS, ARMOUR, score, canUse, slotFor } from './items.js';
+import { makeItem, STATS, SLOTS, ARMOUR, score, canUse, slotFor, KIT } from './items.js';
 import { powerAt, powerCap, dayNo, capRarity, gradeOfLevel } from './realm.js';
 import { trePay, treNote } from './treasury.js';
 import { matPrice, MAT_STOCK } from './steward.js';
@@ -162,7 +162,7 @@ function finish(g, job){
   if (job.kind === 'fuse'){ g.gems.push(Object.assign({id: 'g' + (F.n++)}, job.gem)); say(`The forge fuses gems into a ${gemName(job.gem).toLowerCase()}.`); return; }
   if (job.kind === 'forge'){
     const up = !!forSlot(g, job.slot), rar = r.weighted(up ? [['epi', 6], ['leg', 2], ['anc', .2]] : [['rar', 6], ['epi', 3], ['leg', .5]]);
-    const kitOf = {knight: ['sword', 'shield', 'plate'], ranger: ['bow', 'quiver', 'leather'], mage: ['staff', 'tome', 'cloth'], cleric: ['mace', 'shield', 'cloth']}[job.cls] || ['sword', 'shield', 'plate'];
+    const K0 = KIT[job.cls] || KIT.knight, kitOf = [K0.weapon[0], K0.offhand[0], K0.armour];
     const slot = job.slot === 'ring2' ? 'ring' : job.slot, kind = slot === 'weapon' ? kitOf[0] : slot === 'offhand' ? kitOf[1] : ARMOUR.includes(slot) ? kitOf[2] : slot;
     const it = makeItem(r, guildLevel(g), 0, rar, {slot, kind}); it.uid = 'i' + (g.nextItem++); it.at = Date.now(); it.forged = true; g.stash.push(it);
     say(`The forge turns out ${it.name} (${rar === 'anc' ? 'ancestral' : rar === 'leg' ? 'legendary' : rar === 'epi' ? 'epic' : 'rare'}). It waits in the stash.`); return; }
@@ -260,9 +260,9 @@ function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), te
    master. Paid from the Treasury (sim/treasury.js: Arm). The piece exists once (it carries its commission's id). */
 export const COMM_TUNE = {base: 18000, days: 14, ancDays: 21, rarK: {rar: .4, epi: .6, leg: 1, anc: 1.6}, mats: {dust: 10, essence: 6, ember: 2}};
 const COMM_EPI = ['Oathkeeper', 'Dawnwarden', 'Gravebane', 'Emberheart', 'Stormcaller', 'Ironvow', 'Hearthguard', 'Ashbreaker', 'Lanternbearer', 'Wolfsbane', 'Kingsward', 'Truesilver', 'Mournbreaker', 'Stillwater', 'Brightoath', 'Longwatch'];
-const COMM_NOUN = {sword: 'Blade', axe: 'Axe', bow: 'Bow', staff: 'Staff', mace: 'Mace', shield: 'Shield', quiver: 'Quiver', tome: 'Tome', amulet: 'Torc', ring: 'Ring', trinket: 'Charm',
+const COMM_NOUN = {sword: 'Blade', axe: 'Axe', bow: 'Bow', staff: 'Staff', mace: 'Mace', shield: 'Shield', quiver: 'Quiver', tome: 'Tome', hatchet: 'Hatchet', amulet: 'Torc', ring: 'Ring', trinket: 'Charm',
   helm: {plate: 'Helm', leather: 'Hood', cloth: 'Circlet'}, chest: {plate: 'Hauberk', leather: 'Jerkin', cloth: 'Robe'}, gloves: {plate: 'Gauntlets', leather: 'Bracers', cloth: 'Gloves'}, boots: {plate: 'Greaves', leather: 'Boots', cloth: 'Sandals'}};
-const COMM_KIT = {knight: {weapon: 'sword', offhand: 'shield', armour: 'plate'}, ranger: {weapon: 'bow', offhand: 'quiver', armour: 'leather'}, mage: {weapon: 'staff', offhand: 'tome', armour: 'cloth'}, cleric: {weapon: 'mace', offhand: 'shield', armour: 'cloth'}};
+const COMM_KIT = Object.fromEntries(Object.entries(KIT).map(([c, k]) => [c, {weapon: c === 'cleric' ? 'mace' : k.weapon[0], offhand: k.offhand[0], armour: k.armour}]));
 export function fixComm(g){ const F = fixForge(g); if (!Array.isArray(F.comm)) F.comm = []; if (F.commN == null) F.commN = 1; return F.comm; }
 /* the commissions under way */
 export const commissionsOut = g => fixComm(g).filter(c => !c.done);
