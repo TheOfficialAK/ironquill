@@ -184,7 +184,7 @@ Eight engines run side by side, and the depth comes from how they feed each othe
 
 - **An item is** a base type × rarity × item power × affixes, across 10 slots: main hand, off hand, helm, chest, gloves, boots, amulet, two rings and a trinket.
 - **Affixes:** about 120, pooled by slot, with ranges that scale with item power. Legendary items add one unique power; Ancestral items add a greater affix and higher power.
-- **Extras:** gem sockets, durability with repair costs, and 2- and 4-piece sets.
+- **Extras:** gem sockets and 2- and 4-piece sets. (Durability, gear wear, removed by the user, 1 Nov.)
 - **Tooltips** follow the reference: damage per second, the comparison against what's equipped, every affix with its icon, sell value.
 - **People care about loot.** Greedy heroes expect a share, and passing someone over for an Ancestral drop costs loyalty.
 
@@ -589,7 +589,7 @@ Alastair confirmed these on 24 Oct 2026.
 | Requests | Now and then; each resolves itself by the Charter if ignored (25 Oct). |
 | Expedition time | 10–15 real minutes per floor; multi-floor dungeons scale with depth (25 Oct). |
 | Away time | Leave any time; up to 7 days are simulated on return, with a "Since you left" report (25 Oct). |
-| Item depth | Full depth: item power, about 120 affixes, unique powers, sockets, sets, durability and comparisons. |
+| Item depth | Full depth: item power, about 120 affixes, unique powers, sockets, sets and comparisons (durability removed, 1 Nov). |
 | Hero death | Semi-permanent. A hero who falls is out for a recovery period (days to weeks, with a chance of a lasting injury). Death is permanent only in Deathmark battles, such as the final boss of a multi-floor dungeon, and the game flags these before the party commits. |
 | Dungeons | Unpredictable by design: mixed generators, hidden modifiers, mid-run events and imperfect intel. |
 | Art finish | Same style, clean polished edges: double pixel density, no dithering on sprites, smooth light layer (25 Oct). |
