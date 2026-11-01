@@ -408,7 +408,7 @@ export async function scale(){
       for (const f of R.scaleFaults(id, md)){ const k = f.what; if (!bad.has(k)) bad.set(k, Object.assign({vs: []}, f)); bad.get(k).vs.push(v); } }
     for (const f of bad.values()){
       if (f.what === 'rule') { out.push(F('warn', 'world', `The 3D model "${id}" has no scale rule: nothing says how big it should stand against a person.`, 'src/world/rules.js', 'Add it to SCALE with its height in people.')); continue; }
-      const what = {height: 'stands', across: 'spans (cells)', bed: 'has its bed at', counter: 'has its counter at', clear: 'has headroom of', door: 'has its door at', long: 'is long', lie: 'has its mattress at'}[f.what];
+      const what = {height: 'stands', across: 'spans (cells)', bed: 'has its bed at', counter: 'has its counter at', clear: 'has headroom of', door: 'has its door at', long: 'is long', lie: 'has its mattress at', seat: 'has its seat at'}[f.what];
       out.push(F('error', 'world', `"${id}" (variant${f.vs.length > 1 ? 's' : ''} ${f.vs.slice(0, 6).join(', ')}${f.vs.length > 6 ? '…' : ''}) ${what} ${f.got == null ? 'nothing it reports' : f.got + (f.what === 'across' ? '' : ' people')}; the rule is ${f.want[0]} to ${f.want[1]}${f.what === 'across' ? ' cells' : ''}.`, 'src/view/propart.js', f.got == null ? 'Report it in the model\'s dims.' : 'Rescale the model (or, if the rule is wrong, the rule in src/world/rules.js SCALE).')); } }
   // furniture against a person (iq-m5-055, the user: "the beds' sizes are not proportionate to the size of the persons"):
   // the sprites still drawn as sprites by their height in people, and nothing a person lies on (nor an anvil) left a

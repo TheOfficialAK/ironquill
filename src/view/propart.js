@@ -684,7 +684,14 @@ export const MODELS = {
     for (let k = 0; k < 6; k++){ const x = .22 + hh(k, v, 1)*.56, y = .22 + hh(k, v, 2)*.56; s.push(sph(x, y, 5, 1.8, 'flowers', {noLine: true})); }
     return {w: 1, h: 1, solids: s}; },
   topiary: (v) => ({w: 1, h: 1, solids: [box(.22, .22, 0, .78, .78, 7, 'brick'), cyl(.5, .5, .06, 7, 11, 'oak'), v % 2 ? cone(.5, .5, .3, 0, 10, 32, 'hedge') : sph(.5, .5, 18, 7.4, 'hedge')]}),
-  bench: (v) => { const s = [box(.08, .38, 7, .92, .62, 9, 'oak'), box(.08, .6, 9, .92, .66, 16, 'oak'), box(.12, .4, 0, .2, .6, 7, 'iron'), box(.8, .4, 0, .88, .6, 7, 'iron')]; return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
+  // a park bench two cells long (iq-m5-065, the user's point 13: "benches are tiny and not proportional to the heroes'
+  // size"): room for two to sit, the seat at a sitter's hip (src/world/rules.js BODY), slats, a back to the shoulder blades,
+  // iron ends and a middle leg; a settle is the one-cell bench by an inn's door or a camp's fire (the outdoor f_bench)
+  bench: (v) => { const s = [box(.06, .36, 5.6, 1.94, .64, 7, 'oak'), box(.06, .62, 7, 1.94, .67, 10.5, 'oak'), box(.06, .62, 11.5, 1.94, .67, 15, 'oak'),
+    box(.12, .62, 0, .2, .68, 15, 'iron'), box(1.8, .62, 0, 1.88, .68, 15, 'iron'), box(.12, .36, 0, .2, .44, 5.6, 'iron'), box(1.8, .36, 0, 1.88, .44, 5.6, 'iron'), box(.96, .4, 0, 1.04, .6, 5.6, 'iron')];
+    return {w: 2, h: 1, solids: turn(s, v >= 4), dims: {seat: 7}}; },
+  settle: (v) => { const s = [box(.04, .36, 5.6, .96, .64, 7, 'oak'), box(.04, .62, 7, .96, .67, 15, 'oak'), box(.08, .4, 0, .16, .6, 5.6, 'iron'), box(.84, .4, 0, .92, .6, 5.6, 'iron')];
+    return {w: 1, h: 1, solids: turn(s, v >= 4), dims: {seat: 7}}; },
   lamp: () => ({w: 1, h: 1, solids: [box(.42, .42, 0, .58, .58, 3, 'iron'), cyl(.5, .5, .05, 3, 34, 'iron'), box(.4, .4, 34, .6, .6, 41, 'fire', {noLine: true}), cone(.5, .5, .16, .02, 41, 46, 'iron')]}),
   cargo: (v) => { const s = []; const k = v % 4;
     if (k === 0){ s.push(box(.05, .05, 0, .55, .55, 10, 'wood'), box(.5, .1, 0, .95, .5, 8, 'grey'), box(.12, .1, 10, .5, .48, 18, 'wood'), box(.1, .55, 0, .5, .95, 9, 'wood')); }
@@ -1145,7 +1152,7 @@ export const MODELS = {
     s.push(sph(.52, .88, 1.6, 1.8, 'flowers', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
   // a plain stone bench (pale, or dark v odd); v >= 4 turned
-  stonebench: (v) => { const m = v % 2 ? 'dark' : 'stone'; return {w: 1, h: 1, solids: turn([box(.12, .38, 0, .26, .62, 6, m), box(.74, .38, 0, .88, .62, 6, m), box(.06, .34, 6, .94, .66, 9, v % 2 ? 'dark' : 'pale')], v >= 4)}; },
+  stonebench: (v) => { const m = v % 2 ? 'dark' : 'stone'; return {w: 2, h: 1, solids: turn([box(.14, .38, 0, .3, .62, 5, m), box(.92, .38, 0, 1.08, .62, 5, m), box(1.7, .38, 0, 1.86, .62, 5, m), box(.04, .34, 5, 1.96, .66, 7, v % 2 ? 'dark' : 'pale')], v >= 4), dims: {seat: 7}}; },
   // a lamp post: two lanterns on a crossarm (v even) or one tall caged lantern on a stone foot (v odd)
   lamppost: (v) => { const s = [];
     if (v % 2 === 0){ s.push(prismN(.5, .5, .12, 0, 4, 'iron', 8), cyl(.5, .5, .045, 4, 40, 'iron'), rod([.2, .5, 40], [.8, .5, 40], 1, 'iron'), sph(.5, .5, 42, 1.8, 'iron'));

@@ -46,6 +46,7 @@ import * as BA from './police/bases.mjs';
 import * as TI from './police/tips.mjs';
 import * as HS from './police/household.mjs';
 import * as GC from './police/gearcare.mjs';
+import * as RIG from './police/rig.mjs';
 import * as CL from './police/classes.mjs';
 import * as PC from './police/places.mjs';
 import * as HB from './police/handbook.mjs';
@@ -61,7 +62,7 @@ const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k
 const only = val('only', null), quick = has('quick'), full = has('full');
 const CHECKS = [
   ['static', 'text rules', () => ST.textRules()], ['static', 'art references', () => ST.artRefs()], ['static', 'offline shell and version', () => ST.shell()], ['static', 'every file parses', () => ST.syntax()], ['static', 'handoff code map', () => ST.docs()],
-  ['data', 'events and scenes', () => DA.events()], ['data', 'tooltips', () => TI.data()], ['data', 'how and the handbook', () => HB.data()], ['static', 'tooltip keys', () => TI.keys()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'household and pack', () => HS.data()], ['data', 'gear and care', () => GC.data()], ['data', 'the callings', () => CL.data()], ['data', 'places, curios, signatures', () => PC.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()],
+  ['data', 'events and scenes', () => DA.events()], ['data', 'tooltips', () => TI.data()], ['data', 'how and the handbook', () => HB.data()], ['static', 'tooltip keys', () => TI.keys()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'household and pack', () => HS.data()], ['data', 'gear and care', () => GC.data()], ['data', 'the rig and scale', () => RIG.data()], ['data', 'the callings', () => CL.data()], ['data', 'places, curios, signatures', () => PC.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()],
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
   ['sim', 'ledger, couriers, camps', () => BA.sim({guilds: quick ? 2 : 4, days: quick ? 12 : 30})],
   ['sim', 'household and pack', () => HS.sim({guilds: quick ? 2 : 4, days: quick ? 14 : 30})],

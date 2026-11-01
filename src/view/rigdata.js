@@ -120,7 +120,7 @@ export const CYCLES = {
 };
 for (const k of ['browse', 'rummage', 'kneel', 'bandage', 'sit', 'pray', 'mourn', 'wave', 'cheer', 'lift', 'give', 'salute']) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 /* life engine activities and closing beats (anim.work) to their pose */
-export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', rummage: 'rummage', search: 'rummage', browse: 'browse', study: 'browse',
+export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry', rummage: 'rummage', search: 'rummage', browse: 'browse', study: 'browse',
   kneel: 'kneel', bind: 'bandage', bandage: 'bandage', light: 'kneel', mourn: 'mourn', sit: 'sit', pray: 'pray', wave: 'wave', salute: 'salute',
   cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift'};
 /* the frames of everything above, so the policing can count them */

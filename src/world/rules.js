@@ -171,20 +171,25 @@ export const seasonOf = () => SEASON.now;
    (tools/police/world.mjs scale) and flags outliers and any model with no rule; view/buildart.js DOOR is held to
    DOORWAY. Grandeur by place: a capital's centrepiece is a grand fountain several cells across with a tiered column
    well over a man, a port's a fountain, a town's a roofed market cross with a head of room, a village's a well. */
-export const PERSON = 29;
-const WAIST = [.5, .82], HEAD = [1.02, 1.6], LIE = [1.05, 1.45];
+export const PERSON = 30;
+/* iq-m5-065 (the user's point 13): PERSON measured from the sprites as drawn, from the soles to the crown (heroes 29 to 31
+   px without a hat, townsfolk 28 to 32, the median 30; tools/art); and where a body bends, measured the same way, in
+   people: the figures are drawn a little short in the leg (about 1:2.5, src/view/rig.js), so a seat stands at their hip,
+   not at a tall man's knee, and a table's top at their belt */
+export const BODY = {knee: .1, seat: .22, waist: .37, chest: .5, shoulder: .6, eye: .72};
+const WAIST = [.5, .82], HEAD = [1.02, 1.6], LIE = [1.05, 1.45], SEAT = [.2, .28];      // a seat at the sitter's hip (BODY.seat)
 export const DOORWAY = [.92, 1.2];
 export const SCALE = {
   // the square's centrepieces, by the place's size
   fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
   buttercross: {h: [2.4, 3.4], across: [4, 5], clear: HEAD}, cross: {h: [1.4, 2.2], across: [2, 2]}, well: {h: [1.1, 1.6], across: [1, 1]},
-  monument: {h: [2.2, 3.2], across: [2, 3]}, statue_small: {h: [1.3, 1.9]}, pillory: {h: [1, 1.4]}, gallows: {h: [1.6, 2.2]},
+  monument: {h: [2.15, 3.2], across: [2, 3]}, statue_small: {h: [1.3, 1.9]}, pillory: {h: [1, 1.4]}, gallows: {h: [1.6, 2.2]},
   // the street's furniture
   pump: {h: [1, 1.5]}, trough: {h: [.18, .4]}, noticeboard: {h: [1.1, 1.6]}, signpost: {h: [1.2, 1.8]}, milestone: {h: [.3, .9]}, innsign: {h: [1.3, 1.9]},
-  shrine: {h: [.9, 1.5]}, stonebench: {h: [.25, .5]}, bench: {h: [.4, .7]}, lamp: {h: [1.4, 2.1]}, lamppost: {h: [1.4, 2.1]}, bollard: {h: [.4, .7]},
+  shrine: {h: [.9, 1.5]}, stonebench: {h: [.2, .3], across: [2, 2], seat: SEAT}, bench: {h: [.42, .62], across: [2, 2], seat: SEAT}, settle: {h: [.42, .62], seat: SEAT}, lamp: {h: [1.4, 2.1]}, lamppost: {h: [1.4, 2.1]}, bollard: {h: [.4, .7]},
   // the market: stalls and booths at the waist with headroom under the awning; carts' beds a little over the waist
   stall: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD}, booth: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD},
-  marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [1, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]},
+  marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [.95, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]},
   // goods stood about
   barrelstack: {h: [.5, 1.1]}, cratestack: {h: [.35, 1]}, cargo: {h: [.3, .9]}, sacks: {h: [.35, .7]}, baskets: {h: [.3, .7]}, crate: {h: [.35, .9]}, barrow: {h: [.4, .8]}, rainbarrel: {h: [.4, .7]},
   planter: {h: [.25, .9]}, pot: {h: [.4, 1.2]}, firewood: {h: [.45, .9]}, woodstack: {h: [.5, 1]}, haystack: {h: [.8, 1.6]}, washline: {h: [1, 1.4]}, orecart: {h: [.45, .75]},
@@ -192,11 +197,11 @@ export const SCALE = {
   privy: {h: [1.15, 1.6], door: DOORWAY}, shed: {h: [1.1, 1.6], door: DOORWAY}, kennel: {h: [.4, .7]}, coop: {h: [.6, 1]}, beehives: {h: [.4, .7]}, dovecote: {h: [1.8, 2.6]},
   lychgate: {h: [1.5, 2.1], clear: HEAD}, tent: {h: [1, 1.9]}, scaffold: {h: [1.3, 1.8]}, stonepile: {h: [.3, .6]},
   // the great things of a town: as tall as the houses and taller
-  crane: {h: [2.4, 3.2]}, windmill: {h: [3.2, 4.5]}, tower: {h: [2.5, 4.5]}, lighthouse: {h: [4.2, 5.6], across: [3, 3]}, column: {h: [1.6, 2.2]}, bannerpole: {h: [2, 3]},
+  crane: {h: [2.4, 3.2]}, windmill: {h: [3.1, 4.5]}, tower: {h: [2.5, 4.5]}, lighthouse: {h: [4.2, 5.6], across: [3, 3]}, column: {h: [1.6, 2.2]}, bannerpole: {h: [2, 3]},
   // trees: a grown tree tops a cottage's eaves, a fruit tree half again a man
-  oak: {h: [2.1, 3]}, birch: {h: [1.8, 2.6]}, willow: {h: [1.9, 2.6]}, poplar: {h: [2.2, 3]}, autumntree: {h: [1.7, 2.4]}, blossomtree: {h: [1.5, 2.2]}, fir: {h: [2.1, 3]}, yew: {h: [1.7, 2.3]}, fruittree: {h: [1.3, 1.9]},
+  oak: {h: [2.1, 3]}, birch: {h: [1.8, 2.6]}, willow: {h: [1.9, 2.6]}, poplar: {h: [2.2, 3]}, autumntree: {h: [1.7, 2.4]}, blossomtree: {h: [1.5, 2.2]}, fir: {h: [2.1, 3]}, yew: {h: [1.7, 2.3]}, fruittree: {h: [1.25, 1.9]},
   // the low things: hedges, walls and fences (a paddock's rail at a man's waist at most)
-  hedge: {h: [.35, .7]}, hedgetall: {h: [.6, 1.1]}, wall_lo: {h: [.3, .6]}, wall_post: {h: [.6, .9]}, fence: {h: [.3, .6]}, paling: {h: [.3, .6]}, grave: {h: [.25, .7]}, flowerbed: {h: [.15, .3]}, topiary: {h: [.7, 1.2]},
+  hedge: {h: [.35, .7]}, hedgetall: {h: [.6, 1.1]}, wall_lo: {h: [.29, .6]}, wall_post: {h: [.6, .9]}, fence: {h: [.3, .6]}, paling: {h: [.3, .6]}, grave: {h: [.25, .7]}, flowerbed: {h: [.15, .3]}, topiary: {h: [.7, 1.2]},
   // the guild's gear and things indoors
   weaponrack: {h: [.8, 1.7]}, armourstand: {h: [1, 1.6]}, target: {h: [.8, 1.2]}, dummy: {h: [1, 1.4]}, ringrope: {h: [.5, .9]}, anvil: {h: [.6, .9]}, grindstone: {h: [.8, 1.1]},
   longtable: {h: [.6, .8]}, hitchrail: {h: [.6, 1.4]}, oven: {h: [.9, 1.3]}, breadrack: {h: [.8, 1.1]}, dressform: {h: [.9, 1.2]}, clothtable: {h: [.6, .9]}, counter: {h: [.6, .8]},
@@ -235,7 +240,7 @@ export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what:
   let hz = 0; for (const s of md.solids) hz = Math.max(hz, s.bb[5]); const h = hz/PERSON, a = Math.max(md.w, md.h);
   if (h < R.h[0] - 1e-6 || h > R.h[1] + 1e-6) out.push({what: 'height', got: +h.toFixed(2), want: R.h});
   if (R.across && (a < R.across[0] || a > R.across[1])) out.push({what: 'across', got: a, want: R.across});
-  for (const k of ['bed', 'counter', 'clear', 'door', 'long', 'lie']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
+  for (const k of ['bed', 'counter', 'clear', 'door', 'long', 'lie', 'seat']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
   return out; }
 /* ------------------------------------------------------------------ the realm map's scale (30 Oct) */
 /* The user, 30 Oct: "the realism engine needs to look at scaling of things, like a boat vs the river it's travelling

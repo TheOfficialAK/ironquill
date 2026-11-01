@@ -2,7 +2,7 @@
 // hero hit and falling, a bard strumming, townsfolk walking, a dog and a horse walking; written as PNG strips.
 // Usage: node tools/rigshots65.cjs <outdir> [port] [only,names]   (serve the folder first: python3 -m http.server <port>)
 const { chromium } = require('playwright');
-const OUT = process.argv[2] || '/tmp/rig65', PORT = process.argv[3] || process.env.PORT || '8865', ONLY = process.argv[4] ? process.argv[4].split(',') : null;
+const OUT = process.argv[2] || '/tmp/rig65', PRE = process.env.PRE || 'strip', PORT = process.argv[3] || process.env.PORT || '8865', ONLY = process.argv[4] ? process.argv[4].split(',') : null;
 const fs = require('fs'); fs.mkdirSync(OUT, {recursive: true});
 const CALLS = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'];
 const W = (kind, name, rar, power) => ({slot: 'weapon', kind, name, rar: rar || 'unc', power: power || 300});
@@ -22,6 +22,9 @@ const SETS = {
   townsfolk: ['tf_man_a', 'tf_woman_b', 'tf_merchant', 'tf_guard', 'tf_child_a', 'hs_porter', 'np_nurse_a'].map(n => S({layers: [n], pose: 'walk', n: 6})),
   beasts: [S({layers: ['a_dog'], pose: 'walk', n: 4}), S({layers: ['a_horse'], pose: 'walk', n: 4}), S({layers: ['a_hen'], pose: 'idle', n: 6, step: .3}), S({layers: ['mq_beast_wolf'], pose: 'attack', n: 6}),
     S({layers: ['mb_cultist_red', 'mh_cultist_hood', 'mw_maul'], pose: 'attack'}), S({layers: ['mb_undead_skel', 'mh_undead_skull', 'mw_daggers'], pose: 'walk', n: 6})],
+  // a hero and a townsperson sat on a bench (the user's point 13), every way the bench is turned; a stone bench and a settle
+  bench: [0, 2, 4, 6].map(v => S({cls: 'knight', gear: GEAR.knight, bench: 'bench', v, n: 1, behind: v === 0 || v === 6}))
+    .concat([S({layers: ['tf_woman_b'], bench: 'stonebench', v: 2, n: 1}), S({layers: ['tf_man_a'], bench: 'settle', v: 2, n: 1, seats: [[.5, .5]]}), S({cls: 'cleric', gear: GEAR.cleric, bench: 'bench', v: 2, n: 1, stand: 1})]),
   work: [S({cls: 'knight', gear: GEAR.knight, work: 'pry', n: 6, step: .15}), S({cls: 'cleric', gear: GEAR.cleric, work: 'pray', n: 4, step: .6}), S({cls: 'ranger', gear: GEAR.ranger, work: 'bandage', n: 4, step: .5}),
     S({cls: 'mage', gear: GEAR.mage, work: 'sit', n: 2, step: 1.2}), S({cls: 'rogue', gear: GEAR.rogue, work: 'rummage', n: 4, step: .3}), S({cls: 'paladin', gear: GEAR.paladin, work: 'cheer', n: 4, step: .2}), S({cls: 'knight', gear: GEAR.knight, pose: 'windup', n: 1}), S({cls: 'knight', gear: GEAR.knight, pose: 'carry', n: 1})]
 };
@@ -31,6 +34,6 @@ const SETS = {
   for (const [name, set] of Object.entries(SETS)){ if (ONLY && !ONLY.includes(name)) continue;
     await p.goto(`http://localhost:${PORT}` + "/tools/rigstrip.html?s=" + name + `#` + encodeURIComponent(JSON.stringify(set)));
     await p.waitForFunction(() => document.title === 'done', null, {timeout: 20000});
-    await (await p.$('#out')).screenshot({path: `${OUT}/strip_${name}.png`}); console.log('wrote', name); }
+    await (await p.$('#out')).screenshot({path: `${OUT}/${PRE}_${name}.png`}); console.log('wrote', name); }
   await b.close();
 })();

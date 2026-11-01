@@ -7,15 +7,18 @@
 <script type="module">
 /* The rig's frame strips (iq-m5-065): tools/rigshots65.cjs opens this page with a spec in the hash and screenshots it.
    Each strip: one figure (a calling with its gear, a townsperson, a beast) driven through a pose, frames side by side. */
-import { ready } from './src/gfx/draw.js';
-import { rigDraw, ANIM } from './src/view/rig.js';
+import { ready, spr } from './src/gfx/draw.js';
 import { gearLayers } from './src/view/gearart.js';
-const Z = 4, CELL = [44, 52];
-const strips = JSON.parse(decodeURIComponent(location.hash.slice(1) || '[]'));
+import { art } from './src/view/propart.js';
+// the rig when this tree has one; else the old drawing (a sprite a layer, a sitter squashed), for before/after shots
+let rigDraw = null; try { rigDraw = (await import('./src/view/rig.js')).rigDraw; } catch (e) { rigDraw = null; }
+const oldDraw = (g, e, layers, x, y, fc) => { g.save(); g.translate(Math.round(x), Math.round(y)); if (e.anim.work === 'sit') g.scale(1, .72); for (const n of layers) spr(g, n, 0, 0, fc < 0, 1); g.restore(); };
+const strips0 = JSON.parse(decodeURIComponent(location.hash.slice(1) || '[]')), Z = 4, CELL = strips0.some(s => s.bench) ? [80, 64] : [44, 52];
+const strips = strips0;
 await ready;
-const out = document.getElementById('out'), cols = Math.max(...strips.map(s => s.n || 8)), W = cols*CELL[0], H = strips.length*CELL[1];
-out.width = W*Z; out.height = H*Z; const G = out.getContext('2d'); G.imageSmoothingEnabled = false;
-const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; const g = tmp.getContext('2d'); g.imageSmoothingEnabled = false;
+const out = document.getElementById('out'), cols = Math.max(1, ...strips.map(s => s.n || 8)), W = cols*CELL[0], H = strips.length*CELL[1];
+out.width = Math.max(1, W*Z); out.height = Math.max(1, H*Z); const G = out.getContext('2d'); G.imageSmoothingEnabled = false;
+const tmp = document.createElement('canvas'); tmp.width = Math.max(1, W); tmp.height = Math.max(1, H); const g = tmp.getContext('2d'); g.imageSmoothingEnabled = false;
 g.fillStyle = '#5b6b4e'; g.fillRect(0, 0, W, H);
 const DT = .05;
 strips.forEach((S, row) => {
@@ -26,7 +29,11 @@ strips.forEach((S, row) => {
     const x = i*CELL[0] + 22, y = row*CELL[1] + 44; g.fillStyle = (i + row) % 2 ? '#56664a' : '#5f6f52'; g.fillRect(i*CELL[0], row*CELL[1], CELL[0], CELL[1]);
     const t0 = 10, step = S.step || .06, now = t0 + i*step; let o = {};
     // drive the unit's state the way the sim would, then draw the frame at 'now'
-    const drive = (t) => rigDraw(g, e, layers, -999, -999, e.facing, 1, t, o);
+    const drive = (t) => rigDraw && rigDraw(g, e, layers, -999, -999, e.facing, 1, t, o);
+    if (S.bench){ let A; try { A = art(S.bench, S.v || 0); } catch (err) { A = art('bench', S.v || 0); } const bx = i*CELL[0] + 32, by = row*CELL[1] + 30; const seats = S.seats || [[.5, .5], [1.5, .5]];
+      const fig = () => seats.forEach(([sx, sy], k) => { const ex = Object.assign({}, e, {id: e.id + 'k' + k, anim: Object.assign({}, e.anim, {work: k === 1 && S.stand ? 0 : 'sit'})}), X = bx + (sx - sy)*16, Y = by + (sx + sy)*8;
+        if (rigDraw) rigDraw(g, ex, layers, X, Y, e.facing, 1, 10, {}); else oldDraw(g, ex, layers, X, Y, e.facing); });
+      if (S.behind) fig(); if (A.sh) g.drawImage(A.sh.cv, bx + A.sh.ox, by + A.sh.oy); g.drawImage(A.cv, bx + A.ox, by + A.oy); if (!S.behind) fig(); continue; }
     if (S.pose === 'walk' || S.pose === 'run' || S.pose === 'back'){ const sp = S.pose === 'run' ? .22 : .1; o = {moving: true, dx: S.pose === 'back' ? -sp : sp, dy: S.pose === 'back' ? -sp*.2 : 0}; drive(t0 - .5); drive(t0 - .25); e.anim.walk = i/n*(2*Math.PI/5.5); }
     if (S.pose === 'attack'){ drive(t0 - .1); e.anim.atk = .3; drive(t0); }
     if (S.pose === 'cast'){ drive(t0 - .1); e.anim.cast = S.castT || .5; drive(t0); }

@@ -2,7 +2,7 @@
 // the left disappear too early"), on this machine's CPU (SLOW=4 slows it like a phone): Greywater, Saltmere and Highmoor, each stood still at
 // the default zoom (the furthest out), panned right, and panned at 1.6x. Prints the 50th and 95th percentile and the
 // worst frames, and the town's own time per frame (view: CityMap.view, draw: WorldView.draw, tick: the walkers). Needs the local server and Playwright.
-// Usage: node tools/townperf.cjs [port] [places]
+// Usage: node tools/townperf.cjs [port] [places]   (RIG=0: without the part-based rig, view/rig.js)
 const { chromium } = require('playwright');
 const PORT = process.argv[2] || '8793', PLACES = (process.argv[3] || 'town,saltmere,highmoor').split(',');
 (async () => {
@@ -10,6 +10,7 @@ const PORT = process.argv[2] || '8793', PLACES = (process.argv[3] || 'town,saltm
   const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}); const p = await c.newPage();
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
   await p.evaluate(() => { const q = window.__iq; q.setSpeed(1); q.hud.modal = null; });
+  if (process.env.RIG === '0') await p.evaluate(async () => { (await import('/src/view/rig.js')).ANIM.on = false; });      // the old drawing, for comparison (iq-m5-065)
   const cdp = await c.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', {rate: +(process.env.SLOW || 1)});
   const out = {};
   for (const id of PLACES){

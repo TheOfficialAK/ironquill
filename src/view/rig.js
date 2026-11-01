@@ -23,7 +23,7 @@ export const ANIM = {on: true, built: 0, looks: 0, drawn: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
 /* ------------------------------------------------------------------ a look: composited once, cut into parts */
 const LOOKS = new PixelLru('rig looks', 2.2e6, L => L ? L.px : 1);
-const FRAMES = new PixelLru('rig frames', 3.2e6, c => c ? c.width*c.height : 1);
+const FRAMES = new PixelLru('rig frames', 3.2e6, f => f ? f.c.width*f.c.height : 1);
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
 const lum = (d, i) => .3*d[i] + .59*d[i + 1] + .11*d[i + 2];
 function lookOf(layers){
@@ -144,7 +144,7 @@ function paint(L, view, flip, P){
   const S = view === 'back' && L.back ? L.back : L.front, g = R(P.g), hd = R(P.hd), bk = R(P.bk), o = R(P.o), up = P.up ? 1 : 0;
   const put = (p, dx, dy, sy0, sy1) => { if (!p) return; if (sy0 == null) return q.drawImage(p.c, p.x + dx, p.y + dy);
     const a = Math.max(0, sy0 - p.y), b = Math.min(p.c.height, sy1 - p.y + 1); if (b > a) q.drawImage(p.c, 0, a, p.c.width, b - a, p.x + dx, p.y + a + dy, p.c.width, b - a); };
-  const legY = L.F ? L.AY + L.F.legs : 0, low = P.kneel ? 3 : P.sit ? 4 : P.low || 0, uy = g[1] + low;
+  const legY = L.F ? L.AY + L.F.legs : 0, low = P.kneel ? 3 : P.sit ? -1 : P.low || 0, uy = g[1] + low;
   // the near arm and the weapon about the shoulder (behind the body when seen from behind)
   const arm = () => { if (L.gait) return; const ar = P.ar || [0, 0, 0], F = L.F, px = L.AX + F.pivot[0] + g[0], py = L.AY + F.pivot[1] + uy - up;
     q.save(); q.translate(Math.round(ar[1] || 0), Math.round(ar[2] || 0)); if (ar[0]){ q.translate(px, py); q.rotate(ar[0]); q.translate(-px, -py); }
@@ -166,8 +166,8 @@ function paint(L, view, flip, P){
   // the legs: knelt, sat or crouched they fold; otherwise they step, stretched to meet the body when it rises
   const la = R(P.la), lb = R(P.lb), air = P.air ? g[1] : 0;
   if (P.kneel){ put(S.la, g[0] - 2, 0, L.CH - 5 + 0, L.CH); put(S.la, g[0] - 2, 0, legY + 5, L.CH); put(S.lb, g[0] + 1, 0, legY + 2, L.CH); }
-  else if (P.sit){ put(S.la, g[0] + 2, 0, legY + 4, L.CH); put(S.lb, g[0] + 3, 0, legY + 4, L.CH); put(S.la, g[0] + 1, 4, legY, legY + 1); put(S.lb, g[0] + 2, 4, legY, legY + 1); }
-  else if (low){ put(S.la, g[0] + la[0], la[1], legY + low, L.CH); put(S.lb, g[0] + lb[0], lb[1], legY + low, L.CH); }
+  else if (P.sit){ put(S.la, g[0] + 3, 0, legY + 3, L.CH); put(S.lb, g[0] + 4, 0, legY + 3, L.CH); for (let k = 0; k <= 3; k++){ put(S.la, g[0] + k, -1, legY, legY + 2); put(S.lb, g[0] + k + 1, -1, legY, legY + 2); } }      // sat at the hip's height (a bench's seat, src/world/rules.js BODY): thighs forward, shins down to the ground
+  else if (low > 0){ put(S.la, g[0] + la[0], la[1], legY + low, L.CH); put(S.lb, g[0] + lb[0], lb[1], legY + low, L.CH); }
   else for (const [p, l] of [[S.la, la], [S.lb, lb]]){ const top = Math.min(0, g[1]) + air; for (let k = top; k <= 0; k++) put(p, g[0] + l[0], l[1] + (k === 0 ? air : k)); }
   // the far arm and cloak, the body (twice when the shoulders rise, so the neck never parts), the head
   if (view !== 'back') put(S.back, g[0] + bk[0], uy - up + bk[1]);
@@ -184,7 +184,7 @@ function paint(L, view, flip, P){
 function light(L, c, flip, P){
   const W = c.width, H = c.height, q = c.getContext('2d'), I = q.getImageData(0, 0, W, H), px = I.data, out = new Uint8ClampedArray(px);
   let skip = null; if (L.weap){ const m = cv(W, H), mq = m.getContext('2d'); mq.imageSmoothingEnabled = false; if (flip){ mq.translate(W, 0); mq.scale(-1, 1); }
-    const F = L.F, ar = P.ar || [0, 0, 0], g = R(P.g), low = P.kneel ? 3 : P.sit ? 4 : P.low || 0, up = P.up ? 1 : 0;
+    const F = L.F, ar = P.ar || [0, 0, 0], g = R(P.g), low = P.kneel ? 3 : P.sit ? -1 : P.low || 0, up = P.up ? 1 : 0;
     if (P.stow) skip = null; else
     if (F){ const ppx = L.AX + F.pivot[0] + g[0], ppy = L.AY + F.pivot[1] + g[1] + low - up; mq.translate(Math.round(ar[1] || 0), Math.round(ar[2] || 0)); if (ar[0]){ mq.translate(ppx, ppy); mq.rotate(ar[0]); mq.translate(-ppx, -ppy); }
       mq.drawImage(L.weap.c, L.weap.x + g[0], L.weap.y + g[1] + low - up); skip = mq.getImageData(0, 0, W, H).data; } }
@@ -201,7 +201,8 @@ function frame(L, view, flip, pk, P){
   let f = paint(L, view, flip, P);
   if (flip){ const m = cv(f.width, f.height), q = m.getContext('2d'); q.translate(f.width, 0); q.scale(-1, 1); q.drawImage(f, 0, 0); f = m; }
   if (DEPTH.on) try { light(L, f, flip, P); } catch (e) { /* drawn unlit */ }
-  ANIM.built++; FRAMES.set(key, f); return f;
+  const C = crop(f) || {c: cv(1, 1), x: 0, y: 0};      // kept cropped to what it holds: less to fill each draw
+  ANIM.built++; FRAMES.set(key, C); return C;
 }
 const TINTS = new PixelLru('rig tints', 6e5, c => c ? c.width*c.height : 1);
 function tinted(c, key, col){ const k = key + col; let t = TINTS.get(k); if (t) return t; t = cv(c.width, c.height); const q = t.getContext('2d'); q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, t.width, t.height); TINTS.set(k, t); return t; }
@@ -272,15 +273,24 @@ export function rigDraw(g, e, layers, x, y, fc, sc, now, o){
   else if (now - s.upT < .5){ const k = (now - s.upT)/.5; if (k < .5) rot = -Math.PI/2*fc*(1 - ease(k/.5))*.7; P = Object.assign({}, CYCLES.kneel[0]); pk = 'getup'; }
   const f = frame(L, view, flip, pk || 'x', P);
   // the shadows each layer throws (as gfx/draw.js spr), then the frame
-  if (DEPTH.on && !L.gait) for (const n of L.shadowOf){ const S = lit(n, flip); if (S && S.sh && !e.downed) g.drawImage(S.sh, Math.round(x - S.ax*sc) - S.sp*sc, Math.round((o.gy != null ? o.gy : y) - S.ay*sc) - S.sp*sc, S.sh.width*sc, S.sh.height*sc); }
-  else if (DEPTH.on && L.gait){ const S = lit(layers[0], flip); if (S && S.sh && !e.downed) g.drawImage(S.sh, Math.round(x - S.ax*sc) - S.sp*sc, Math.round(y - S.ay*sc) - S.sp*sc, S.sh.width*sc, S.sh.height*sc); }
+  if (DEPTH.on && !e.downed){ const SH = shadowOf(L, flip, layers); if (SH) g.drawImage(SH.c, Math.round(x + SH.x*sc), Math.round((o.gy != null ? o.gy : y) + SH.y*sc), SH.c.width*sc, SH.c.height*sc); }
   const ox = Math.round(x + kx), oy = Math.round(y);
   const place = (q, img) => { q.save(); if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); }
-    q.drawImage(img, ox - L.AX*sc, oy - L.AY*sc, img.width*sc, img.height*sc); q.restore(); };
-  place(g, f); ANIM.drawn++;
-  const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? 3 : P.sit ? 4 : P.low || 0;
-  return {tint: (q, col) => place(q, tinted(f, L.key + view + flip + pk, col)), arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
+    q.drawImage(img, ox + (f.x - L.AX)*sc, oy + (f.y - L.AY)*sc, img.width*sc, img.height*sc); q.restore(); };
+  place(g, f.c); ANIM.drawn++;
+  const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? 3 : P.sit ? -1 : P.low || 0;
+  return {tint: (q, col) => place(q, tinted(f.c, L.key + view + flip + pk, col)), arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
     pose: pk, view, x: ox, y: oy, rot};
+}
+/* the shadows a look's layers throw (gfx/depth.js lit), laid together once per facing so a figure costs one drawImage
+   for them (kept on the look; made again only while the lit copies are still being made) */
+function shadowOf(L, flip, layers){
+  const k = flip ? 'shf' : 'sh'; if (L[k] !== undefined) return L[k];
+  const list = []; for (const n of L.gait ? [layers[0]] : L.shadowOf){ const S = lit(n, flip); if (S === null && DEPTH.skipped) return null; if (S && S.sh) list.push([S, Math.round(-S.ax) - S.sp, Math.round(-S.ay) - S.sp]); }
+  if (!list.length) return (L[k] = null);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [S, dx, dy] of list){ x0 = Math.min(x0, dx); y0 = Math.min(y0, dy); x1 = Math.max(x1, dx + S.sh.width); y1 = Math.max(y1, dy + S.sh.height); }
+  const c = cv(x1 - x0, y1 - y0), q = c.getContext('2d'); for (const [S, dx, dy] of list) q.drawImage(S.sh, dx - x0, dy - y0);
+  return (L[k] = {c, x: x0, y: y0});
 }
 const mulPose = (W, k) => { const P = {}; for (const n in W){ P[n] = Array.isArray(W[n]) ? W[n].map(v => v*k) : n === 'pull' ? Math.round(W[n]*k) : W[n]; } return P; };
 /* a unit's attack and cast styles, kept on it while its look is the same (cosmetic) */

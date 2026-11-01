@@ -67,7 +67,7 @@ def('walker', 'animal', 'a_hen a_chicken a_dog a_cat a_horse a_horse_b a_horse_c
 
 /* ------------------------------------------------------------------ 3D models (src/view/propart.js) */
 const M = (g, list, base) => def('model', g, list, base);
-M('street', 'fountain_grand fountain fountain_small buttercross cross pillory gallows monument statue_small well pump trough noticeboard signpost milestone innsign shrine stonebench lamp lamppost bench stall booth marketcart');
+M('street', 'fountain_grand fountain fountain_small buttercross cross pillory gallows monument statue_small well pump trough noticeboard signpost milestone innsign shrine stonebench lamp lamppost bench settle stall booth marketcart');
 M('vehicle', 'handcart haywain wagon cartgo');
 M('street', 'crane cargo barrelstack cratestack rainbarrel planter pot barrow firewood woodstack haystack sacks crate washline bollard orecart baskets');
 M('home', 'dovecote beehives kennel coop');
@@ -109,9 +109,9 @@ for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['founta
   ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
   ['cartgo', 4, 1], ['lighthouse', 3, 3], ['oak', 2, 2], ['willow', 2, 2], ['stall', 2, 1], ['hitchrail', 2, 1], ['tent', 2, 2], ['longtable', 2, 1]]) set(id, {foot: [w, h]});
 for (const id of ['trough', 'haywain', 'wagon', 'marketcart', 'shed', 'lychgate', 'longtable', 'washline', 'orecart']) set(id, {turn: 4});
-set('stall', {turn: 5}); set('hitchrail', {turn: 8});
+set('stall', {turn: 5}); set('bench', {foot: [2, 1]}); set('stonebench', {foot: [2, 1]});      // two cells long (iq-m5-065) set('hitchrail', {turn: 8});
 // the 1x1 things that were drawn turned from variant 4 (their footprint does not change, but their facing does)
-for (const id of ['handcart', 'woodstack', 'hedge', 'hedgetall', 'wall_lo', 'fence', 'paling', 'bench', 'counter', 'noticeboard', 'barrow', 'innsign', 'stonebench', 'ringrope', 'weaponrack', 'target']) set(id, {turn: 4});
+for (const id of ['handcart', 'woodstack', 'hedge', 'hedgetall', 'wall_lo', 'fence', 'paling', 'bench', 'settle', 'counter', 'noticeboard', 'barrow', 'innsign', 'stonebench', 'ringrope', 'weaponrack', 'target']) set(id, {turn: 4});
 for (const id of ['tiltrail', 'gamepole', 'stand', 'heraldboard', 'pitprop', 'bellframe', 'hiderack']) set(id, {turn: 4});
 // walked under or through; low enough to be drawn into the ground; trees and their crowns
 set('lychgate', {b: 'walk', aff: ['churchyard']});
@@ -136,7 +136,7 @@ for (const id of ['fountain_grand', 'fountain', 'fountain_small', 'buttercross',
 // (30 Oct, the user: "some town assets ... look odd, like the earliest design is still being used"): the market's flat
 // stalls stand as 3D booths in their colours, the yards' barrels, kegs, crates and sacks, washing lines, bollards, ore
 // tubs, planters, statues and the escort's wagon in 3D too; a third number varies the look from cell to cell
-for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'bench', 0], ['f_lamp', 'lamp', 0], ['f_cart', 'handcart', 0, 4], ['f_fence_u', 'fence', 0], ['f_fence_v', 'fence', 4],
+for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'settle', 0], ['f_lamp', 'lamp', 0], ['f_cart', 'handcart', 0, 4], ['f_fence_u', 'fence', 0], ['f_fence_v', 'fence', 4],
   ['f_hay', 'haystack', 0], ['f_sign', 'signpost', 0], ['f_woodpile', 'firewood', 0],
   ['f_stall_r', 'booth', 0], ['f_stall_g', 'booth', 1], ['f_stall_b', 'booth', 2], ['f_stall_y', 'booth', 3], ['f_barrels', 'barrelstack', 0, 3], ['f_kegs', 'barrelstack', 1], ['icrate', 'crate', 0, 3],
   ['f_sacks', 'sacks', 0, 3], ['f_washline', 'washline', 0, 2], ['f_bollard', 'bollard', 0, 2], ['f_orecart', 'orecart', 0], ['f_planter', 'planter', 0, 4], ['statue', 'statue_small', 0, 2], ['f_wagon', 'wagon', 0]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
@@ -227,7 +227,7 @@ export const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 const FRONT = {
   // the market's and the street's
   stall: [0, 'centre'], booth: [0, 'centre'], marketcart: [0, 'centre'], handcart: [0, 'lane'], wagon: [0, 'lane'], haywain: [0, 'lane'], barrow: [0, 'lane'],
-  bench: [2, 'centre'], stonebench: [0, 'centre'], noticeboard: [0, 'lane'], innsign: [1, 'lane'], milestone: [0, 'lane'], shrine: [0, 'lane'], pump: [0, 'lane'], lamppost: [0, 'lane'],
+  bench: [2, 'centre'], settle: [2, 'centre'], stonebench: [0, 'centre'], noticeboard: [0, 'lane'], innsign: [1, 'lane'], milestone: [0, 'lane'], shrine: [0, 'lane'], pump: [0, 'lane'], lamppost: [0, 'lane'],
   trough: [0, 'wall'], hitchrail: [0, 'wall'], gallows: [0, 'centre'], pillory: [0, 'centre'], bannerpole: [0, 'free'],
   // the yards'
   privy: [0, 'lane'], kennel: [0, 'lane'], coop: [0, 'lane'], shed: [0, 'lane'], woodstack: [0, 'wall'], tent: [v => (v & 1023) >= 4 ? 0 : 1, 'centre'],

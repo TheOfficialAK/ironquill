@@ -495,7 +495,8 @@ export class HallMap {
       if (J.act === 'build') w.anim.work = 'pry';
       else if (J.act === 'read' || J.act === 'count' || J.act === 'tend'){ w.anim.work = Math.random() < .02 ? null : 'browse';
         if (J.patient && (J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 4 + Math.random()*4; this.events.push({type: 'pray', id: J.patient}); } }
-      else if (J.act === 'pray'){ if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 7 + Math.random()*4; this.events.push({type: 'pray', id: w.id}); } }
+      else if (J.act === 'pray'){ w.anim.work = 'pray'; if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 7 + Math.random()*4; this.events.push({type: 'pray', id: w.id}); } }      // knelt in prayer (view/rig.js)
+      else if (J.act === 'sit' && J.spot && J.spot.face && /bench|stool/.test(J.spot.face.type || '')) w.anim.work = 'sit';      // sat on a bench or a stool (iq-m5-065)
       else if (J.act === 'hammer' || J.act === 'strike' || J.act === 'spar'){
         if (J.act === 'spar' && J.mate) face(J.mate);
         if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = (J.act === 'hammer' ? .6 : .9) + Math.random()*.6; w.anim.atk = .3; if (J.act !== 'hammer') this.events.push({type: 'swing', id: w.id});

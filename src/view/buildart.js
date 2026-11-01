@@ -14,7 +14,7 @@ import { SHADE, SUN, blurA, shadeCanvas, fillPoly, hull } from '../gfx/shade.js'
 export const SH = 30;                                        // a storey, in pixels (a townsman is about 30 tall)
 /* doors (30 Oct, the scale rules in src/world/rules.js SCALE): a man walks in under the lintel, a great door and a
    stable door stand taller (they were 22, 26 and 20: shorter than the people going in) */
-export const DOOR = {h: 27, great: 29, stable: 27};
+export const DOOR = {h: 28, great: 30, stable: 28};      // a person (src/world/rules.js PERSON, measured 30 px since iq-m5-065) walks in under the lintel
 const TW = 16, TH = 8;
 
 /* ------------------------------------------------------------------ colours */
