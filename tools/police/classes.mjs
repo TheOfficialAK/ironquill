@@ -42,6 +42,16 @@ export async function data(){
   const FO = P.FOUNDERS.map(f => f.name + ':' + f.cls).join(' ');
   if (FO !== 'Brann:paladin Wren:ranger Odrin:mage Sefa:berserker') out.push(F('error', 'classes', `The founders are not the round-11 four: ${FO}.`, 'src/sim/people.js'));
   for (const [id, cls] of [['c_rise', 'cleric'], ['p_lay', 'paladin']]){ const S = SK.skillOf(id); if (!S || S.cls !== cls || S.kind !== 'revive' || !(S.lv >= 16 && S.lv <= 30)) out.push(F('error', 'classes', `${id} is not the ${cls}'s revive at a middle level (the user's point 9).`, 'src/sim/skills.js')); }
+  // the paths (part B): two for every calling, three skills each at 10, 30 and 60 with icons and animations, a look, tips
+  try { const SB = await imp('src/sim/subclasses.js');
+    for (const c of C.CALLINGS){ const two = SB.SUBS_OF[c] || []; if (two.length !== 2) out.push(F('error', 'classes', `The calling ${c} does not split into two paths.`, 'src/sim/subclasses.js'));
+      for (const s of two){ const S = SB.SUBS[s]; if (!S){ out.push(F('error', 'classes', `The path ${s} has no entry.`, 'src/sim/subclasses.js')); continue; }
+        const rows = Object.entries(S[4]); if (rows.length !== 3 || rows.map(([, r]) => r[1]).join() !== SB.SUB_LV.join()) out.push(F('error', 'classes', `The path ${s} does not have three skills at levels ${SB.SUB_LV.join(', ')}.`, 'src/sim/subclasses.js'));
+        for (const [id] of rows){ if (!SF.SKILL_ANIM[id]) out.push(F('error', 'classes', `The path skill ${id} has no animation.`, 'src/view/skillfx.js')); if (!SA1.hasSkillIcon(id)) out.push(F('error', 'classes', `The path skill ${id} has no icon.`, 'src/view/skillart2.js')); if (!SK.skillOf(id)) out.push(F('error', 'classes', `The path skill ${id} is unknown to skillOf.`, 'src/sim/skills.js')); }
+        const L = S[3] || {}; if (!(L.cape || L.crest || L.aura || L.glow)) out.push(F('error', 'classes', `The path ${s} has no mark on the hero.`, 'src/sim/subclasses.js'));
+        const t = T.tipOf('sub:' + s); if (!t || !t.how) out.push(F('error', 'classes', `The path ${s} has no tip with a HOW.`, 'src/view/tips.js')); } }
+    const h = {cls: 'paladin', lv: 12, traits: ['pious', 'loyal']}; if (SB.stewardSub(h) !== 'lightwarden') out.push(F('error', 'classes', 'The Steward\'s pick of a path does not follow the hero\'s traits.', 'src/sim/subclasses.js stewardSub'));
+  } catch (e){ out.push(F('error', 'classes', 'The paths could not be checked: ' + e.message, 'src/sim/subclasses.js')); }
   if (!C.isFront('paladin') || !C.isHealer('paladin')) out.push(F('error', 'classes', 'A paladin must fill both seats (round 11).', at));
   return out;
 }

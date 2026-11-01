@@ -1,21 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-066`, 2026-11-01 04:21 UTC, 14 s. Layers: static, data.
+Build `iq-m5-066`, 2026-11-01 04:22 UTC, 15 s. Layers: static, data.
 
-**5 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 26 notes · 0 proposals (what to build or change next).
-
-## Errors
-
-- **puzzles** · The puzzle "runes" names no calling that is best at it.  
-  _where:_ src/sim/puzzles.js
-- **puzzles** · The puzzle "plates" names no calling that is best at it.  
-  _where:_ src/sim/puzzles.js
-- **puzzles** · The puzzle "key" names no calling that is best at it.  
-  _where:_ src/sim/puzzles.js
-- **puzzles** · The puzzle "riddle" names no calling that is best at it.  
-  _where:_ src/sim/puzzles.js
-- **static** · sw.js does not parse: /home/user/ironquill/.claude/worktrees/agent-a86216ed73982c1e1/sw.js:2 | <<<<<<< HEAD | ^^  
-  _where:_ sw.js
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 26 notes · 0 proposals (what to build or change next).
 
 ## Notes
 

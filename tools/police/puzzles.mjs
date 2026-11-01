@@ -14,7 +14,7 @@ const AMERICAN = /\b(armor|honor|colors?|favor|gray|neighbor|theater|defense|tra
 const COUNTS = /\b\d+\s*(of|\/)\s*\d+\s*rooms?\b|\brooms? (left|to go|remain)|\bhow many rooms\b/i;
 
 export async function data(){
-  const out = [], Z = await imp('src/sim/puzzles.js'), at = 'src/sim/puzzles.js', CLS = ['knight', 'ranger', 'mage', 'cleric'];
+  const out = [], Z = await imp('src/sim/puzzles.js'), at = 'src/sim/puzzles.js', CLS = (await imp('src/sim/classes.js')).CALLINGS;      // every calling (iq-m5-066)
   const words = (k, s) => { const v = String(s);
     if (/\bnatural (20|1)\b|\bDC ?\d|\bd20\b|saving throw|perception check/i.test(v)) out.push(F('error', 'puzzles', `${k} uses dice jargon: "${v.slice(0, 80)}"`, at));
     if (/\.\.\.|…/.test(v) && !/^"|\.\.\.\s*$/.test(v)) out.push(F('info', 'puzzles', `${k} trails off with "...": fine in speech, never in a label.`, at));

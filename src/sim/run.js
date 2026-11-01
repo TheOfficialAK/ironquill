@@ -34,14 +34,14 @@ export const SPRAWL_TUNE = {get boss(){ return SPRAWL_BOSS; }};      // (the num
    per stack more damage, a share of every blow she lands back as health (never anyone else's), fading when nobody has hit it for a while), and the paladin's aura (every hero within r takes a
    share less damage; Aura of Devotion adds to it) */
 export const CLASS_TUNE = {leap: {min: 2.6, max: 7, cd: 9, dur: .5, k: 1.15, splash: .5, r: 1.7, stun: .5},
-  rage: {max: 10, per: .03, fade: 4, drop: .6, low: .1, leech: .1, dr: .02}, aura: {r: 3.5, dr: .08, self: 1.3, low: .4, mine: .15},      // (self: his heal on himself; low: below this a paladin lets another at the front draw the foes)
+  rage: {max: 10, per: .03, fade: 4, drop: .6, low: .1, leech: .1, dr: .02}, aura: {r: 3.5, dr: .05, self: 1.3, low: .4, mine: .15},      // (self: his heal on himself; low: below this a paladin lets another at the front draw the foes)
   /* part B: the rogue (a blow on a foe turned to someone else lands for back times, a poison on every blade, hidden for
      the first moments of a fight with her first blow open times), the warlock (his bolts drain a share back to him and
      curse the foe a little; his lesser fiend bites the nearest foe every few seconds), the bard (a verse every few seconds:
      the party near her sings along, a lift that turns from damage to armour to speed) */
-  rogue: {back: 1.5, poison: .15, hide: 2.5, open: 2},
-  warlock: {drain: .2, curse: .12, fiend: {every: 1.3, k: .45, reach: 7}},
-  bard: {every: 9, r: 6, v: .05, dur: 9, order: ['dmg', 'armour', 'aspd']}};
+  rogue: {back: 1.8, poison: .2, hide: 2.5, open: 2},
+  warlock: {drain: .25, curse: .15, fiend: {every: 1.3, k: .55, reach: 7}},
+  bard: {every: 9, r: 6, v: .07, dur: 9, mend: .04, order: ['dmg', 'armour', 'aspd']}};
 const FOES = {
   skel:        {sprite: 'skel', hp: 120, dmg: [12, 18], range: 1.05, rate: 1.3, speed: 1.6, armour: .05, name: 'Skeleton'},
   skel_archer: {sprite: 'skel_archer', hp: 84, dmg: [10, 16], range: 5.5, rate: 1.6, speed: 1.5, armour: 0, proj: 'arrow_bone', name: 'Bone archer'},
@@ -64,7 +64,7 @@ const TUNE = {gravecaller: {hp: .85, dmg: .88, mech: 1.12}, sentinel: {hp: 1.1, 
 /* a foe's numbers: built monsters carry their own, everything else uses the table above */
 const KF = f => f.k || FOES[f.kind];
 /* who cuts a boss's spell short: a shield bash up close (knights and paladins; a rogue's kick) or a pinning shot from range */
-const BASH = new Set(['knight', 'paladin', 'rogue']), PIN = new Set(['ranger']);
+const BASH = new Set(['knight', 'paladin', 'rogue']), PIN = new Set(['ranger', 'bard', 'warlock']);      // (the bard's silencing chord and the warlock's word of binding cut a spell short from range, part B)
 /* who picks their own ground behind the front (kiting and keeping in range); the front and the skirmishers go in */
 const BACKLINE = new Set(['ranged', 'caster', 'healer', 'support']);
 const tune = (kit, k) => { const o = globalThis.__IQ_TUNE && globalThis.__IQ_TUNE[kit]; return (o && o[k] != null ? o[k] : TUNE[kit] ? TUNE[kit][k] : 1); };
@@ -902,6 +902,8 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.immune){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; }
   const hero = src && src.team === 0 ? src : null;
   // rare skills: Mirror Images take the blow, the Last Rampart shares it, Moonshadow's shot from the dark
+  if (tgt.team === 0 && k.dodge && kind === 'mech') amount *= 1 - k.dodge*1.5;      // she rolls half out of a great blow
+  if (!raw && tgt.team === 0 && k.dodge && run.r() < k.dodge){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: 0, kind}); return; }      // a rogue slips a blow (part B)
   if (!raw && tgt.team === 0 && tgt.evade && tgt.evade.until > run.t && run.r() < tgt.evade.p){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: 0, kind}); return; }
   if (!raw && tgt.team === 0 && !run.ramping){ const rp = run.heroes.find(a => a !== tgt && a.rampart > run.t && a.alive && !a.downed && dist(a, tgt) < 4);
     if (rp){ amount *= .5; run.ramping = true; hurt(run, src, rp, amount, kind); run.ramping = false; } }
@@ -1069,7 +1071,7 @@ function classCore(run, h, foesNear, allies){
       if (f){ h.fiendT = F.every; const k = F.k*(h.fiendFury > t ? 2 : 1); hurt(run, h, f, roll(run, CLASSES.warlock.dmg)*h.mult*k, 'melee'); run.events.push({type: 'fiend', id: h.id, foe: f.id, x: f.x, y: f.y}); } } }
   if (h.cls === 'bard'){ const B = CLASS_TUNE.bard; h.songT = (h.songT || 0) - DT;
     if (h.songT <= 0){ h.songT = B.every; const k = B.order[(h.verse = ((h.verse || 0) + 1)) % B.order.length];
-      const silver = has(h, 'silverstring'); for (const a of allies) if (dist(h, a) < (silver ? 20 : B.r)){ a.buffs = (a.buffs || []).filter(b => !(b.song && b.until > t && b.k === k)); a.buffs.push({k, v: B.v, until: t + B.dur*(silver ? 1.5 : 1), song: true}); }
+      const silver = has(h, 'silverstring'); for (const a of allies) if (dist(h, a) < (silver ? 20 : B.r)){ a.buffs = (a.buffs || []).filter(b => !(b.song && b.until > t && b.k === k)); a.buffs.push({k, v: B.v, until: t + B.dur*(silver ? 1.5 : 1), song: true}); if (a.hp < a.maxHp){ const n = Math.round(a.maxHp*B.mend); a.hp = Math.min(a.maxHp, a.hp + n); run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); } }
       run.events.push({type: 'song', id: h.id, k, x: h.x, y: h.y}); } }
 }
 function heroAct(run, h, foesNear){
@@ -1193,8 +1195,8 @@ function castOne(run, h, q, X){
   let used = false;
     if (q.kind === 'strike' && inReach && (!q.below || tgt.hp < tgt.maxHp*q.below)){ const dm = blow()*P*(q.undead && tgt.k && tgt.k.fam === 'undead' ? q.undead : 1)*(q.behind && tgt.target && tgt.target !== h ? q.behind : 1); hurt(run, h, tgt, dm, kindOf); if (q.drain){ h.hp = Math.min(h.maxHp, h.hp + Math.round(dm*q.drain*(h.lvF || 1))); } used = true; }
     else if (q.kind === 'splash' && inReach){ const dm = blow()*P; hurt(run, h, tgt, dm, kindOf); for (const f of near) if (f !== tgt && dist(f, tgt) < 1.4) hurt(run, h, f, dm, kindOf); used = true; }
-    else if (q.kind === 'chain' && inReach){ const dm = blow()*P; if (q.drain) h.hp = Math.min(h.maxHp, h.hp + Math.round(dm*q.drain*(1 + (q.n || 1))*(h.lvF || 1))); hurt(run, h, tgt, PIN.has(h.cls) ? dm/q.power : dm, kindOf); let last = tgt; const hit = new Set([tgt]);
-      for (let n = 0; n < (q.n || 1); n++){ const nx = near.filter(f => !hit.has(f) && dist(f, last) < 4).sort((a, b) => dist(a, last) - dist(b, last))[0]; if (!nx) break; hit.add(nx); hurt(run, h, nx, dm, kindOf); last = nx; } used = hit.size > 1 || !PIN.has(h.cls); }
+    else if (q.kind === 'chain' && inReach){ const dm = blow()*P; if (q.drain) h.hp = Math.min(h.maxHp, h.hp + Math.round(dm*q.drain*(1 + (q.n || 1))*(h.lvF || 1))); hurt(run, h, tgt, h.cls === 'ranger' ? dm/q.power : dm, kindOf); let last = tgt; const hit = new Set([tgt]);
+      for (let n = 0; n < (q.n || 1); n++){ const nx = near.filter(f => !hit.has(f) && dist(f, last) < 4).sort((a, b) => dist(a, last) - dist(b, last))[0]; if (!nx) break; hit.add(nx); hurt(run, h, nx, dm, kindOf); last = nx; } used = hit.size > 1 || h.cls !== 'ranger'; }
     else if (q.kind === 'whirl'){ const R = q.r || 1.8, hit = near.filter(f => dist(h, f) < R); if (hit.length >= (q.r ? 2 : 2) || (hit.length && hit.some(f => f.kit))){ const dm = blow()*P; if (q.leech) h.hp = Math.min(h.maxHp, h.hp + Math.round(dm*hit.length*q.leech*(h.lvF || 1))); for (const f of hit){ hurt(run, h, f, dm, kindOf); if (q.stun) f.stunT = run.t + (f.kit ? q.stun*.3 : q.stun); } used = true; } }
     else if (q.kind === 'blast' && inReach){ const R = q.r || 1.6, hit = near.filter(f => dist(f, tgt) < R); if (hit.length >= 2 || tgt.kit){ const dm = blow()*P; for (const f of hit) hurt(run, h, f, dm, kindOf); used = true; } }
     else if (q.kind === 'multi'){ const hit = near.filter(f => dist(h, f) <= reach && los(run.d, h.x, h.y, f.x, f.y)).slice(0, q.n || 3); if (hit.length >= 2){ const dm = blow()*P; for (const f of hit) hurt(run, h, f, dm, kindOf); used = true; } }

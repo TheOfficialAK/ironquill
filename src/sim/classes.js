@@ -10,11 +10,11 @@ export const CLASSES = {
   paladin:   {sprite: 'knight', hp: 580, dmg: [31, 43], range: 1.15, rate: 1.05, speed: 1.85, armour: .3, role: 'tank', heal: [84, 108], healRate: 2.2, selfHeal: true},
   berserker: {sprite: 'knight', hp: 580, dmg: [44, 62], range: 1.2, rate: 1.0, speed: 2.15, armour: .2, role: 'bruiser'},
   ranger:    {sprite: 'ranger', hp: 360, dmg: [26, 38], range: 6.0, rate: 1.05, speed: 2.0, armour: .10, role: 'ranged', proj: 'arrow'},
-  rogue:     {sprite: 'ranger', hp: 390, dmg: [30, 44], range: 1.1, rate: .8, speed: 2.25, armour: .10, role: 'skirmisher'},
+  rogue:     {sprite: 'ranger', hp: 450, dmg: [32, 46], range: 1.1, rate: .8, speed: 2.25, armour: .14, role: 'skirmisher', dodge: .2},
   mage:      {sprite: 'mage', hp: 300, dmg: [44, 62], range: 6.0, rate: 2.3, speed: 1.8, armour: .05, role: 'caster', proj: 'fireball', aoe: 1.3},
   warlock:   {sprite: 'mage', hp: 330, dmg: [36, 52], range: 6.0, rate: 1.9, speed: 1.8, armour: .06, role: 'caster', proj: 'shadowbolt'},
   cleric:    {sprite: 'cleric', hp: 400, dmg: [14, 20], range: 1.15, rate: 1.2, speed: 1.9, armour: .15, role: 'healer', heal: [70, 92], healRate: 2.1},
-  bard:      {sprite: 'cleric', hp: 360, dmg: [20, 30], range: 5.5, rate: 1.3, speed: 1.95, armour: .10, role: 'support', proj: 'note'}
+  bard:      {sprite: 'cleric', hp: 380, dmg: [28, 40], range: 5.5, rate: 1.2, speed: 1.95, armour: .10, role: 'support', proj: 'note'}
 };
 /* the callings a guild can take on now (recruits, volunteers, rivals, tomes and books); a later part adds the rest */
 export const CALLINGS = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'];

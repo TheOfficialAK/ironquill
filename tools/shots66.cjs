@@ -22,6 +22,7 @@ const SHOTS = [
   ['warlock-curse', FIGHT(['knight', 'warlock', 'ranger', 'cleric'], `e.type === 'skill' && /^w_/.test(e.sid || '')`, `for (let j = 0; j < 8; j++) q.step(1);`)],
   ['warlock-fiend', FIGHT(['knight', 'warlock', 'ranger', 'cleric'], `e.type === 'fiend'`, `for (let j = 0; j < 3; j++) q.step(1);`)],
   ['bard-song', FIGHT(['knight', 'bard', 'mage', 'cleric'], `e.type === 'song'`, `for (let j = 0; j < 6; j++) q.step(1);`)],
+  ['paths', FIGHT(['paladin', 'ranger', 'mage', 'berserker'], `e.type === 'skill'`, `const subs = ['templar', 'beastmaster', 'pyromancer', 'bloodrager']; run.heroes.forEach((h, i) => { h.sub = subs[i]; }); for (let j = 0; j < 30; j++) q.step(1);`, 3)],
   ['founders', `q.hud.modal = null; q.hud.showResult = null; const run = q.testRun({seed: 5, site: 'sexton', weather: null}); q.setSpeed(0); const c = run.heroes[0];
     run.heroes.forEach((h, i) => { h.x = c.x + (i - 1.5)*1.3; h.y = c.y - (i - 1.5)*1.3; h.px = h.x; h.py = h.y; h.path = null; h.facing = 1; }); run.foes.forEach(f => { f.x = 1; f.y = 1; }); q.zoom(3.4, 'run'); await wait(400);`],
   ...['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'].map(c => ['page-' + c, PAGE(c)]),

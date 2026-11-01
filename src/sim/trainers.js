@@ -19,7 +19,10 @@ export const TRAINERS = {
   mage: {name: 'an archmage', title: 'The archmage', who: ['Archmage Corvin Ashby', 'Mistress Elowen Thrale', 'Magister Pell Ardent']},
   cleric: {name: 'a field surgeon', title: 'The field surgeon', who: ['Mother Agnes of the Sallow', 'Brother Halden', 'Surgeon Wilmot Crane']},
   paladin: {name: 'a knight-commander of the Dawn', title: 'The knight-commander', who: ['Commander Aveline Strand', 'Ser Gideon Hale', 'Dame Oriel Ashford']},
-  berserker: {name: 'a war-chief of the north', title: 'The war-chief', who: ['Hrolf Ironside', 'Astrid Wolfmother', 'Old Bjarki of Hrimgard']}};
+  berserker: {name: 'a war-chief of the north', title: 'The war-chief', who: ['Hrolf Ironside', 'Astrid Wolfmother', 'Old Bjarki of Hrimgard']},
+  rogue: {name: 'a master of the guild of shadows', title: 'The shadow-master', who: ['Mistress Vell', 'Silent Corvin', 'Nan Sixfingers']},
+  warlock: {name: 'an old pact-keeper', title: 'The pact-keeper', who: ['Magister Orrin Vale', 'The Widow Ashgrave', 'Malkin of the Fen']},
+  bard: {name: 'a master of the college of song', title: 'The song-master', who: ['Maestro Aldwin Lark', 'Dame Seren Goldvoice', 'Old Tobin Reedpipe']}};
 export const TRAINER_TUNE = {base: 10000, days: 7, need: 24, max: 2, arrive: 12};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
 const money = v => Math.round(v).toLocaleString('en');
