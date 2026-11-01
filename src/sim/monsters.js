@@ -69,7 +69,7 @@ const NOUN = {skel: {brute: 'Bone brute', skirmisher: 'Skeleton cutthroat', arch
   black: {brute: 'Ashen enforcer', skirmisher: 'Ashen blade', archer: 'Ashen archer', caster: 'Ashen hexer', healer: 'Ashen chanter', summoner: 'Ashen summoner'},
   wolf: {brute: 'Grave wolf', skirmisher: 'Carrion wolf', summoner: 'Pack mother'}, boar: {brute: 'Barrow boar'}, beetle: {caster: 'Plague beetle', healer: 'Carrion beetle'},
   centipede: {archer: 'Bile centipede', summoner: 'Brood centipede'}, rats: {skirmisher: 'Grave rats'}, bats: {skirmisher: 'Crypt bats'},
-  golem: {brute: 'Stone golem', skirmisher: 'Iron striker', archer: 'Bolt thrower', caster: 'Rune golem', healer: 'Mender engine', summoner: 'Forge warden'}, cog: {brute: 'Iron crawler', skirmisher: 'Cog spider', archer: 'Spark spider'},
+  golem: {brute: 'Stone golem', skirmisher: 'Iron reaver', archer: 'Bolt thrower', caster: 'Rune golem', healer: 'Mender engine', summoner: 'Forge warden'}, cog: {brute: 'Iron crawler', skirmisher: 'Cog spider', archer: 'Spark spider'},
   shards: {skirmisher: 'Flying shards'}, myco: {brute: 'Fungal hulk', skirmisher: 'Sporeling', archer: 'Spore spitter', caster: 'Mould weaver', healer: 'Bloom tender', summoner: 'Spore mother'},
   slug: {brute: 'Cave slug', skirmisher: 'Slime creeper', archer: 'Acid slug'}, spores: {skirmisher: 'Spore cloud'},
   drowned: {brute: 'Drowned bosun', skirmisher: 'Drowned cutlass', archer: 'Drowned harpooner', caster: 'Tide caller', healer: 'Brine priest', summoner: 'Bell ringer of the deep'}, crab: {brute: 'Shell crusher', skirmisher: 'Reef crab', summoner: 'Mother crab'},

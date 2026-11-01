@@ -20,6 +20,7 @@ import { GEMS, GEM_TIER, RECIPES, MASTERS } from '../sim/forge.js';
 import { SERVICES, PLACES, REGIONS, placeById } from '../sim/world.js';
 import { SERVICE_USE } from '../sim/services.js';
 import { FAMILIES, ROLES, ROLE_NAME, AFFIX, BEST_TIERS, BEST_DONE, BEST_CHAMPS, ELEMENT, bossSpec } from '../sim/monsters.js';
+import { SETTINGS } from '../sim/settings.js';      // the dungeons' settings (iq-m5-067)
 import { TRAITS, SCARS } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, PERKS, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice } from '../sim/items.js';
@@ -403,10 +404,20 @@ const BOSS = {gravecaller: 'the Gravecaller', sentinel: 'the Ashen Sentinel', bo
 const TERRAIN = {farm: 'farmland', wood: 'the woods', marsh: 'the fen', hills: 'the hills', ash: 'the ash fields', peaks: 'the peaks'};
 /* a dungeon site: its grade, its ground and what waits there */
 export function siteTip(id){ const S = siteById(id); if (!S) return null; const Gr = GRADES[S.grade] || GRADES[1];
-  return {title: S.name, what: `A Grade ${ROMAN[S.grade]} site${TERRAIN[S.terrain] ? ' in ' + TERRAIN[S.terrain] : ''}, ${Gr.floors} floor${Gr.floors > 1 ? 's' : ''} deep. ${S.blurb ? dot(S.blurb) : ''}`.trim(),
+  const ST = S.set && SETTINGS[S.set] && S.set !== 'crypt' ? SETTINGS[S.set] : null;      // (its setting, iq-m5-067)
+  return {title: S.name, what: `A Grade ${ROMAN[S.grade]} ${ST ? ST.name.toLowerCase().replace(/^the /, '') + (ST.open ? ', under the open sky,' : '') : 'site'}${TERRAIN[S.terrain] ? ' in ' + TERRAIN[S.terrain] : ''}, ${Gr.floors} floor${Gr.floors > 1 ? 's' : ''} deep. ${S.blurb ? dot(S.blurb) : ''}`.trim(),
     forWhat: `Clear it for gold, renown and loot: ${(b => b ? b.name : BOSS[Gr.final] || 'its boss')(bossSpec(S))} waits at the bottom${Gr.deathmark ? ', in a Deathmark battle' : ''}.`,
     how: `Needs rank ${Gr.rank}${Gr.map ? ` and the Map Room at tier ${Gr.map}` : ''}. Tap it on the realm map and pick GO HERE NEXT, or let the Steward choose it.`, page: 'contracts'}; }
 for (const S of SITES) TIPS['site:' + S.id] = siteTip(S.id);
+// a fuller world (iq-m5-067): the dungeons' settings, others met inside, what happens beyond the dungeon, the roads
+for (const [k, ST] of Object.entries(SETTINGS)) TIPS['set:' + k] = {title: ST.name, what: ST.what, forWhat: `${ST.open ? 'Under the open sky: daylight and the sky\'s own weather on the fight. ' : ''}Its monsters: ${ST.fams.map(f => (FAMILIES[f] || {plural: f}).plural).join(', ')}.`,
+  how: 'Dungeons of this setting are on the realm map in their grades; take one as any contract (GO HERE NEXT on its sheet), or let the Steward choose it.', page: 'settings'};
+TIPS.setting = {title: 'A dungeon\'s setting', what: 'What a dungeon is made of: its walls, floor, light and weather, the families of monsters that live there, its master and the puzzles that suit it.', forWhat: 'Tells you what the Company will meet before it goes in.', how: 'Tap a dungeon on the realm map; its sheet and its tip name its setting.', page: 'settings'};
+TIPS.openSky = {title: 'Under the open sky', what: 'A dungeon above ground: a ruined fort, an open quarry, a temple court, a wreck at low tide or a giant\'s barrow, its walls broken low.', forWhat: 'Fought by daylight or moonlight, in the sky\'s own weather.', how: 'Five settings are open to the sky, two dungeons of each spread through the grades; take one as any contract.', page: 'settings'};
+TIPS.meeting = {title: 'Others in the dungeon', what: 'A party of another guild, or a treasure hunter or two, met on one floor of a dungeon.', forWhat: 'They may help in a fight, trade, ask for help, race the party for a cache, or turn on it. It moves the guild\'s standing with them.', how: 'Nothing to do: it happens on its own, more often in bigger dungeons. Watch under ADVENTURE.', page: 'meetings'};
+TIPS.hunter = {title: 'Treasure hunters', what: 'Free hands who work the dungeons for themselves: some decent, some cutthroats.', forWhat: 'Met inside, they help, trade or ask for help, or race the party, or rob it if they can.', how: 'Met by chance on real contracts; the bigger the dungeon, the likelier.', page: 'meetings'};
+TIPS.beyond = {title: 'Beyond the dungeon', what: 'What happened where the Company was not: a squad\'s fight, a hero lent to another guild, a rescue, a Cult raid on a town.', forWhat: 'Watch it as it happened; watching changes nothing.', how: 'Tap WATCH on the realm card while the chip shows, for some hours after the event.', page: 'beyond'};
+TIPS.roadLine = {title: 'The roads', what: 'Roads follow the land: they wind with the country, keep to the valleys by the rivers, meet a river square at its bridge or ford, round the lakes and climb the mountains in switchbacks.', forWhat: 'Everyone on the road walks the road you see; a curve costs no extra hours.', how: 'Nothing to do; the Treasury can pave a stretch or bridge a river (rank C).', page: 'travel'};
 TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, and how: on foot, by coach, riverboat or ship.', forWhat: 'The Company travels by day and camps at night; rain, fen and mountains slow it. Mounts make every road faster.'};
 
 /* the household and the pack (iq-m5-041): their own texts, written with what was built, take the place of the first guesses */

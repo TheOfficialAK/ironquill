@@ -16,7 +16,7 @@
    A WATCH chip on the realm card offers the newest for a while after it happens (view/hud.js eventChip). */
 import { dayNo, HOUR } from './realm.js';
 
-export const BEYOND = {keep: 8, fresh: 10, ladder: {win: [1, .82, .66, .5, .38, .26], lose: [1.25, 1.6, 2.1, 2.8, 3.8, 5]}};
+export const BEYOND = {keep: 8, fresh: 10, ladder: {win: [1, .82, .66, .5, .38, .26], lose: [1.4, 2, 3, 4.5, 7, 10, 15]}};
 const fixB = g => { const R = g.realm; return R.beyond || (R.beyond = {n: 0, list: []}); };
 /* a happening beyond the dungeon, noted where the sim settles it */
 export function noteBeyond(g, e){ if (!g || !g.realm) return null; const B = fixB(g); e.id = ++B.n; e.at = g.clock || 0; e.day = dayNo(g); B.list.push(e); if (B.list.length > BEYOND.keep) B.list.splice(0, B.list.length - BEYOND.keep); return e; }

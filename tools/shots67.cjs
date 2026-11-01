@@ -23,8 +23,8 @@ const SHOTS = [
       for (let k = 0; k < 3000 && !run.result; k++){ q.step(4); const M = run.meet; if (M && M.turned && run.inFight && run.t - M.metT > 2){ got = seed; break; } } }
     if (!got) throw new Error('no fight'); q.hud.modal = null; q.setSpeed(0); q.zoom(1.5, 'run'); await wait(4500);`],
   ['watch-beyond', `const g = q.guild, W = await import('/src/sim/beyond.js'); q.hud.modal = null; const hs = Object.keys(g.heroes).slice(0, 4); const e = W.noteBeyond(g, {kind: 'squad', seed: 77, party: W.snapParty(g, hs), lv: 30, grade: 4, fam: 'drowned', won: true, land: {terrain: 'marsh'}, where: 'The Saltmere Sumps', sub: 'A squad at The Saltmere Sumps', line: 'test'}); q.hud.open({k: 'realm'}); await wait(800); q.watchBeyond(e); await wait(1500); for (let k = 0; k < 30; k++){ q.advance(2); await wait(60); } q.setSpeed(0); await wait(1200);`],
-  ['hero-pack', `const g = q.guild, P = await import('/src/sim/pack.js'), I = await import('/src/sim/items.js'); P.fixPack ? P.fixPack(g) : null; const pk = g.company.pack || (g.company.pack = {goods: []});
-    q.hud.modal = null; const n = Object.keys(g.heroes)[0]; q.hud.open({k: 'hero', name: n}); await wait(1400);`]];
+  ['hero-pack', `const g = q.guild, P = await import('/src/sim/pack.js'), I = await import('/src/sim/items.js'), Cu = await import('/src/sim/curios.js'); const pk = P.fixPack(g); const r = (await import('/src/sim/rng.js')).rng(5); for (let k = 0; k < 5; k++) pk.items.push(I.makeItem(r, 20, 1, ['rar', 'epi', 'leg', 'unc', 'com'][k])); const cu = Object.keys(Cu.CURIOS)[3]; pk.items.push(Object.assign({kind: 'curio', id: cu}, Cu.CURIOS[cu])); pk.gems.push({gem: {k: 'ruby', t: 1}}, {gem: {k: 'onyx', t: 0, fam: 'undead'}}); pk.relics.push({id: Object.keys((await import('/src/sim/relics.js')).RELICS)[2], from: 'test'});
+    q.hud.modal = null; const n = Object.keys(g.heroes)[0]; q.hud.open({k: 'ghero', name: n}); await wait(1400);`]];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();

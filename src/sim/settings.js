@@ -26,7 +26,7 @@ export const SETTINGS = {
     what: 'Pale halls under a hill, older than any kingdom: roots through the walls, lights that move on their own, and the fey who never left.', enter: 'through a door in the hillside that was not there yesterday'},
   forge:   {name: 'Ashen forge', open: false, fams: ['demon', 'construct', 'cultist'], famW: [3, 2, 1], kind: 'forge', walls: 'forge', floor: [92, 52, 40, .24],
     what: 'Forges under the ash hills where something other than iron was worked: cracked black stone, slag and embers.', enter: 'down the slag stair into the heat'},
-  frost:   {name: 'Frost vault', open: false, fams: ['undead', 'construct', 'beast'], famW: [3, 2, 1], kind: 'vault', walls: 'frost', floor: [150, 176, 206, .3], frost: true,
+  frost:   {name: 'Frost vault', open: false, fams: ['undead', 'construct', 'beast'], famW: [3, 2, 1], kind: 'vault', walls: 'frost', floor: [130, 156, 190, .22], frost: true,
     what: 'Vaults cut into the ice, where the cold keeps everything: the dead, their guardians, and the beasts that dig in the drifts.', enter: 'through the ice door, rime on every step'},
   fort:    {name: 'Ruined fort', open: true, fams: ['undead', 'cultist', 'beast'], famW: [3, 2, 1], kind: 'fort', walls: 'fort', fk: [1, 4], bg: '#3a5a2c',
     what: 'A fort fallen to ruin under the open sky: broken curtain walls, a gate tower, the old garrison that never stood down.', enter: 'in through the broken gate'},

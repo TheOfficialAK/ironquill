@@ -19,6 +19,6 @@ function optsOf(e, k){
 /* the scene for a note, ending as the note says (cosmetic: built only when watched) */
 export function beyondScene(e){
   const fight = e.kind !== 'rescue', L = e.won ? BEYOND.ladder.win : BEYOND.ladder.lose; let best = null;
-  for (const k of fight ? L : [1]){ const o = optsOf(e, k), run = resolveScene(o), R = run.result, won = !R.lost; best = {o, time: R.time}; if (!fight || won === !!e.won) break; }
+  for (const k of fight ? L : [1]){ const o = optsOf(e, k), run = resolveScene(o), R = run.result, won = !R.lost && !(R.min < .3 && !e.won); best = {o, time: R.time}; if (!fight || won === !!e.won) break; }      // (a fight that went badly: the party beaten down, or driven back with the worst of it)
   return best;
 }
