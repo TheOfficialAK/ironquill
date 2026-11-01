@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { tokenise } from './guildname.js';
 import { touchRival } from './rivals.js';
 import { meetSettle } from './meet.js';
 import { noteBeyond, snapParty } from './beyond.js';      // a rescue, to watch (iq-m5-067)
@@ -25,7 +26,7 @@ import { fixMonsters, bestiaryBonus, settleMonsters, bossSpec, recordBoss } from
 import { fixForge, addGems, smiths } from './forge.js';
 import { fixHouses, addRep, houseOf, patronBonus } from './houses.js';
 import { fixCult, cultAfterContract } from './cult.js';
-import { nameRivals } from './names.js';
+import { nameRivals, namesInUse } from './names.js';
 import { rng, hashSeed } from './rng.js';
 import { PLACES } from './world.js';
 import { placePt } from './company.js';
@@ -51,6 +52,7 @@ export function fixGuild(g){
   const n = Object.assign(blank(), g || {});
   const d = blank(); n.materials = Object.assign(d.materials, n.materials || {}); n.charter = Object.assign(d.charter, n.charter || {});
   if (!Array.isArray(n.charter.edicts)) n.charter.edicts = [];
+  brynja66c(n); brave66d(n);
   n.rooms = n.rooms || {}; n.perks = n.perks || {}; n.recruits = n.recruits || []; n.clock = n.clock || 0;
   // a new guild starts from nothing: the four founders at level 1, in whatever rags the first contract hands them
   const veteran = !n.realm && Object.keys(n.heroes).length > 0;                    // a save from before the realm existed
@@ -65,13 +67,54 @@ export function fixGuild(g){
   callings66(n);
   syncDyn(n); chart(n); fixTown(n); fixVault(n); fixMonsters(n); fixForge(n); fixHouses(n); fixCult(n); nameRivals(n);
   if (!n.name) n.name = 'Ironquill';
+  // iq-m5-066e: lines that baked the guild's name in carry its mark instead, so a rename reaches them (sim/guildname.js)
+  if (!n.gname66e){ n.gname66e = true; tokenise(n, n.name); if (n.name !== 'Ironquill') tokenise(n, 'Ironquill'); }
   return n;
+}
+/* iq-m5-066c (the user, 1 Nov): the founder Sefa is Brynja now, a berserker with a voice of her own. A save from before
+   renames her once, everywhere the guild keeps her name: her hero, the Company, bonds (their keys sorted again), squads,
+   the journeys home and back, the quest log, feuds, local names, friends, keepsakes, the feed and the journal. Anyone else
+   whose first name is Brynja (a recruit, a hero, a rival's) takes another first, so no two people share it */
+export const RENAMED = [['Sefa', 'Brynja']];
+const RENAME_FIRST = ['Hervor', 'Alfhild', 'Svala', 'Torunn', 'Gudrun', 'Ylfa'];
+const isPlain = o => o && typeof o === 'object' && (Array.isArray(o) || Object.getPrototypeOf(o) === Object.prototype || Object.getPrototypeOf(o) === null);
+/* every string and key in the save: a name as it stands, or as a word in a line; 'a|b' keys sorted again */
+export function renameIn(o, from, to){
+  const re = new RegExp('\\b' + from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g'), str = s => s === from ? to : re.test(s) ? (re.lastIndex = 0, s.replace(re, to)) : s;
+  const key = k => k === from ? to : k.includes('|') && k.split('|').includes(from) ? k.split('|').map(x => x === from ? to : x).sort().join('|') : str(k);
+  const walk = v => { if (typeof v === 'string') return str(v); if (!isPlain(v)) return v;
+    if (Array.isArray(v)){ for (let i = 0; i < v.length; i++) v[i] = walk(v[i]); return v; }
+    for (const k of Object.keys(v)){ const val = walk(v[k]), k2 = key(k); if (k2 !== k){ delete v[k]; v[k2] = val; } else v[k] = val; }
+    return v; };
+  re.lastIndex = 0; return walk(o);
+}
+function brynja66c(n){
+  if (n.brynja66c) return; n.brynja66c = true;
+  for (const [from, to] of RENAMED){
+    // others called by the new name first: a person's name is a string that starts with it and a family name or byname
+    const clash = new Set(), look = v => { if (typeof v === 'string'){ if (new RegExp('^' + to + ' [A-Z]').test(v) && v.length < 40) clash.add(v); return; } if (isPlain(v)) for (const x of Object.values(v)) look(x); };
+    look(n.heroes); look(n.recruits); look(n.realm);
+    for (const k of Object.keys(n.heroes || {})) if (k.startsWith(to + ' ')) clash.add(k);
+    if (n.heroes && n.heroes[to] && n.heroes[from]) clash.add(to);
+    const used = namesInUse(n); for (const k of Object.keys(n.heroes || {})) used.add(k);
+    for (const old of clash){ const rest = old.slice(to.length); let nm = null;
+      for (const f of RENAME_FIRST) if (!used.has(f + rest)){ nm = f + rest; break; }
+      if (!nm){ let i = 2; while (used.has(RENAME_FIRST[0] + rest + ' ' + i)) i++; nm = RENAME_FIRST[0] + rest + ' ' + i; }
+      used.add(nm); renameIn(n, old, nm); }
+    if (n.heroes && n.heroes[from]) renameIn(n, from, to); }
+}
+/* iq-m5-066d (the user, 1 Nov): Brynja is Brave and Cheerful, no longer Pious. A save from before swaps the trait once
+   (a new array, so the founders' table is never changed through a hero) */
+function brave66d(n){
+  if (n.brave66d) return; n.brave66d = true;
+  const h = n.heroes && n.heroes.Brynja; if (!h || !Array.isArray(h.traits) || !h.traits.includes('pious')) return;
+  h.traits = h.traits.includes('brave') ? h.traits.filter(t => t !== 'pious') : h.traits.map(t => t === 'pious' ? 'brave' : t);
 }
 /* round 11 (iq-m5-066): Brann becomes a paladin and Sefa a berserker. A save from before keeps everything else of theirs
    (level, XP, perks, mood, bonds, traits, scars, rare deeds, the gear that still fits); what the new calling cannot wear
    goes to the stash, kept (locked when a lock is free) for the player to give to someone else; the four skills they
    carried are chosen again from the new calling's (the Steward fills them, the player can change them on the hero page) */
-export const CALLING_MOVES = [['Brann', 'knight', 'paladin'], ['Sefa', 'cleric', 'berserker']];
+export const CALLING_MOVES = [['Brann', 'knight', 'paladin'], ['Brynja', 'cleric', 'berserker']];      // (Brynja was Sefa: renamed first, by brynja66c)
 function callings66(n){
   if (n.callings66) return; n.callings66 = true;
   for (const [nm, from, to] of CALLING_MOVES){ const h = n.heroes[nm]; if (!h || h.cls !== from) continue;
@@ -193,7 +236,7 @@ function settleSite(g, run){
   else if (R.doorBack) RL.feed.push({day: dayNo(g), text: `At the lair door in ${s.name} the Steward judged the odds too long and turned the party back. They watched it from the door, and know it a little better.`});
   // a rival met inside: they remember how it went
   if (run.rival && RL.rivals){ const q = RL.rivals.list.find(z => z.id === run.rival.id); if (q){ const d = run.rival.kind === 'help' ? (R.won ? 10 : 4) : run.rival.kind === 'race' ? -8 : R.won ? 25 : 0;
-    touchRival(g, q, d, 'dungeon', run.rival.kind === 'help' ? `Fought a boss alongside the Ironquill in ${s.name}.` : run.rival.kind === 'race' ? `Raced the Ironquill through ${s.name}.` : R.won ? `Were brought out of ${s.name} by the Ironquill.` : `Were trapped in ${s.name}; the Ironquill could not reach them.`);
+    touchRival(g, q, d, 'dungeon', run.rival.kind === 'help' ? `Fought a boss alongside the «G» in ${s.name}.` : run.rival.kind === 'race' ? `Raced the «G» through ${s.name}.` : R.won ? `Were brought out of ${s.name} by the «G».` : `Were trapped in ${s.name}; the «G» could not reach them.`);
     if (run.rival.kind === 'rescue' && R.won){ RL.renown += 2*s.grade; RL.feed.push({day: dayNo(g), text: `The guild brought a trapped ${q.name} party out of ${s.name}. They won't forget it.`, good: true}); }
     else RL.feed.push({day: dayNo(g), text: run.rival.kind === 'help' ? `Fought alongside ${q.name} in ${s.name}.` : `Raced ${q.name} through ${s.name}.`}); } }
   if (R.meet && R.meet.met && !run.squadName) meetSettle(g, R, s.name, touchRival, (text, good, bad) => RL.feed.push({day: dayNo(g), text, good: !!good, bad: !!bad}));      // others met inside (sim/meet.js, iq-m5-067)

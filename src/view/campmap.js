@@ -11,6 +11,8 @@ import { hashSeed } from '../sim/rng.js';
 import { placeById, REGIONS } from '../sim/world.js';
 import { findPath } from '../sim/path.js';
 import { as3d, inside3d } from '../world/catalogue.js';
+import { guildPole } from './bannerart.js';
+import { guildCols, heraldryOf, heraldryKey } from '../sim/livery.js';
 import { art } from './propart.js';
 import { speak } from '../sim/voices.js';
 
@@ -33,7 +35,7 @@ export class CampMap {
     mk('messenger', 'Messenger', ['tf_man_c'], this.S.rail, {role: 'messenger'});
     mk('horse', '', ['a_horse_b'], this.S.horse, {animal: 'horse', small: false, role: 'horse'});
     if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055)
-    this.buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
+    this.buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, v: o.v}));
   }
   /* who is here: the Company when it rests at the camp; the messenger and the horse when no messenger is on the road */
   sync(g){
@@ -45,6 +47,8 @@ export class CampMap {
     const away = ((g.realm.couriers && g.realm.couriers.list) || []).some(c => c.kind === 'messenger' && c.from === this.id && c.state !== 'done');
     for (const k of ['messenger', 'horse']){ const w = this.walkers.get(k); if (w) w.away = away; }
     this.g = g;
+    // the camp's standard flies the guild's banner, its design in its livery's colours (iq-m5-066e, view/bannerart.js)
+    const gk = heraldryKey(g) + guildCols(g).join(''); if (this._gk !== gk){ this._gk = gk; for (const b of this.buildings) if (b.type === 'bannerpole') b.B = guildPole(art('bannerpole', b.v), heraldryOf(g), guildCols(g)); }
   }
   tick(g, dt){
     const d = this.d;

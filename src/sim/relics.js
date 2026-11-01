@@ -48,7 +48,7 @@ export const RELICS = {
   fang:       ['Fang of the Mire Wyrm', 'fam:beast', .04, '+4% damage and armour against grave beasts.', 'Longer than a dagger, and still sharp.', ['#e0d8b0', '250,240,190']],
   hide:       ['The Frostspine Hide', 'fam:beast', .03, '+3% damage and armour against grave beasts.', 'From a white bear the size of a cart; beasts smell it and think twice.', ['#d8e0e8', '230,240,250']],
   antler:     ["The Old Stag's Antler", 'fam:beast', .04, '+4% damage and armour against grave beasts.', 'Shed in the Heartland the winter the old king died.', ['#b89870', '230,200,150']],
-  hearth:     ["The Founders' Hearthstone", 'home', 3, '+3% home advantage when the hall is raided.', 'A stone from the Ironquill\'s first hearth: the hall knows its own.', ['#9a8a7a', '220,190,160']],
+  hearth:     ["The Founders' Hearthstone", 'home', 3, '+3% home advantage when the hall is raided.', 'A stone from the «G»\'s first hearth: the hall knows its own.', ['#9a8a7a', '220,190,160']],
   shield:     ['Shield of the Last Gate', 'home', 3, '+3% home advantage when the hall is raided.', 'It held a town gate for a night and a day while the town got away.', ['#7a8ab0', '150,170,230']],
   horncall:   ["The Watchman's Horn", 'home', 2, '+2% home advantage when the hall is raided.', 'It sounds by itself when strangers cross the wall at night.', ['#c8a070', '240,200,140']],
   hourglass:  ['Hourglass of the Long Stair', 'rest', .1, 'Rests between contracts are a tenth shorter.', 'Its sand runs slower while you sleep.', ['#d0b880', '250,230,170']],

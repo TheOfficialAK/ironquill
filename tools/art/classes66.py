@@ -3,7 +3,7 @@
 # layer (body, helm, armour bands, gloves, boots) stacks exactly as the old ones do, and a later part-based rig can cut
 # them the same way:
 #   paladin   <- the knight's pose and face: ivory and gold over warm steel, a sun on the tabard, a winged helm
-#   berserker <- the cleric's pose and face (Sefa's): leather and fur, a crimson sash and war-braids, an iron headband
+#   berserker <- the cleric's pose and face (Brynja's, once Sefa's): leather and fur, a crimson sash and war-braids, an iron headband
 # Weapons: the paladin's sword, axe and shield are the knight's own layers (view/gearart.js reads them through HAND_AS);
 # his mace is the cleric's, moved to the knight's fist. The berserker's axes and swords are the knight's, moved to the
 # cleric's hand; her hatchet (the off-hand) is drawn here. Names as heroes4/gear5/gear6: hb_ hh_ ha_ hgl_ hbt_ hw_ ho_.
@@ -85,7 +85,7 @@ for v in ('mace', 'flail'):
         for band in (1, 2, 3): put(f'hw_paladin_mace_{v}_{mat}_{band}', shifted(f'hw_cleric_mace_{v}_{mat}_{band}', 1, -6, GAUNT))
 for rar in ('leg', 'anc'): put(f'hw_paladin_u_dawnbreak_{rar}', shifted(f'hw_cleric_u_dawnbreak_{rar}', 1, -6, GAUNT))
 
-# ------------------------------------------------------------------ the berserker, from the cleric (Sefa's face kept)
+# ------------------------------------------------------------------ the berserker, from the cleric (Brynja's face kept)
 HEAD_ROWS = 12                                                                                  # template rows above this are face and hair: kept
 def ber_fn(rar):
     def fn(r, g, b, x, y):

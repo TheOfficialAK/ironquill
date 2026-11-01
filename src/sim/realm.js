@@ -112,7 +112,7 @@ export function rankUp(g){
 export const MAP_W = CONTINENT.w, MAP_H = CONTINENT.h;
 const [VX, VY] = VELLMARCH_AT, vm = ([x, y]) => [x + VX, y + VY];
 export const TOWN = {id: 'town', name: 'Greywater', x: 318 + VX, y: 1000 + VY};
-export const HALL = {id: 'hall', name: 'Ironquill Hall', x: 262 + VX, y: 1046 + VY};
+export const HALL = {id: 'hall', name: '«G» Hall', x: 262 + VX, y: 1046 + VY};
 /* road nodes; each road is a chain of nodes */
 const VNODES = {
   town: [318, 1000], hall: [262, 1046], s1: [380, 930], s2: [250, 905], s3: [470, 860], s4: [180, 820], s5: [330, 800], s6: [500, 735],
@@ -147,7 +147,7 @@ const SITE_ROWS = [
   ['ashencourt', 'The Ashen Court', 7, 72, 's19', 'peaks', 'A court of the dead that still sits in judgement.'],
   ['kingsgrave', 'Kingsgrave', 7, 78, 's20', 'peaks', 'Every king of Vellmarch, and their guards.'],
   ['longstair', 'The Long Stair', 7, 84, 's17', 'peaks', 'A stair cut down into the mountain. Nobody has counted the steps twice the same.'],
-  ['ash', 'Crypt of Ash', 8, 88, 's19', 'peaks', 'The crypt beneath the Ashgate. The Ironquill was founded to keep it shut.'],
+  ['ash', 'Crypt of Ash', 8, 88, 's19', 'peaks', 'The crypt beneath the Ashgate. The «G» was founded to keep it shut.'],
   ['oswin', "Oswin's Tomb", 8, 94, 's20', 'peaks', 'The founder\'s tomb. His journal ends at its door.'],
   ['ashgate', 'The Ashgate Approach', 8, 99, 's20', 'peaks', 'The last road. The Hollow breathes up through the stones.']
 ];

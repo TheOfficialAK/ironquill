@@ -112,7 +112,7 @@ export const UNIQUE = {
   ravenbite:  ['Ravenbite', 'hatchet', 'Every third swing strikes twice.'],
   nightfang:  ['Nightfang', 'dagger', 'Blows from behind strike critically half again as often.'],
   silverstring: ['Silverstring', 'lute', 'Her verses reach every ally in the room and last half again as long.'],
-  kingsbane:  ['Kingsbane, Oath of the Ironquill', 'axe', '+30% damage to bosses and lieutenants.']
+  kingsbane:  ['Kingsbane, Oath of the «G»', 'axe', '+30% damage to bosses and lieutenants.']
 };
 const UNIQUE_FOR = {};
 for (const [id, [, kind]] of Object.entries(UNIQUE)) if (id !== 'kingsbane') UNIQUE_FOR[kind] = id;

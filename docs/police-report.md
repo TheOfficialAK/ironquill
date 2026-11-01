@@ -14,19 +14,19 @@ Build `iq-m5-067`, 2026-11-01 16:20 UTC, 1724 s. Layers: static, data, sim, worl
   _where:_ src/sim/places.js FEASTS.wake
 - **batch two** · 10 long stays in Fenwick and its wake did not come round (it comes every two or three festival months).  
   _where:_ src/sim/places.js FEASTS.wake
-- **batch two** · 10 long stays in Ashby and its wake did not come round (it comes every two or three festival months).  
-  _where:_ src/sim/places.js FEASTS.wake
 - **batch two** · 10 long stays in Coldwater and its wake did not come round (it comes every two or three festival months).  
   _where:_ src/sim/places.js FEASTS.wake
-- **batch two** · Played 10 long stays in each lasting place: courtday 28, launch 11, anviltrial 3, saga 3, stiltraces 18, regatta 0, barrowwatch 34, colt 10, wisps 33, clamp 34, flock 25, lifeboat 16; renown over all those stays, by place: town 82, highmoor 316, saltmere 45, cinderhold 20, hrimgard 147, reedmarsh 20, millbrook 96, thornby 194, fenwick 58, ashby 96, coldwater 306, gullhaven 309.  
+- **batch two** · Played 10 long stays in each lasting place: courtday 27, launch 10, anviltrial 2, saga 3, stiltraces 18, regatta 0, barrowwatch 36, colt 10, wisps 33, clamp 30, flock 23, lifeboat 20; renown over all those stays, by place: town 93, highmoor 274, saltmere 45, cinderhold 20, hrimgard 155, reedmarsh 20, millbrook 115, thornby 201, fenwick 45, ashby 69, coldwater 289, gullhaven 249.  
   _where:_ src/sim/pastimes.js
-- **deep seam** · 16 stays in Cinderhold: 10 shifts, 3 breakthroughs (a breach, an old tunnel, an ore pocket).  
+- **brynja** · Brynja has 538 lines of her own (114 conversations with her part); the founders can still cast 553 of the older conversations.  
+  _where:_ src/sim/banter.js
+- **deep seam** · 16 stays in Cinderhold: 10 shifts, 4 breakthroughs (a geode, an old tunnel, a geode, a breach).  
   _where:_ src/sim/placescenes.js
-- **dialogue** · A cleric's line is 81 letters long for a bubble: "Bless that Bone-charm Quiver, Corwin. And the one who wears ..." (seen 3 times)  
+- **dialogue** · A cleric's line is 81 letters long for a bubble: "Bless that Bone-charm Quiver, Corwin. And the one who wears ..." (seen 5 times)  
   _where:_ contract at The Quiet Bells (grade 5), party: no founders
-- **dialogue** · A ranger's line is 98 letters long for a bubble: "Is that the Helm of Hollowmere? Gerrit, I take back everythi..." (seen 3 times)  
+- **dialogue** · A ranger's line is 98 letters long for a bubble: "Is that the Helm of Hollowmere? Gerrit, I take back everythi..."  
   _where:_ contract at Ashfen Barrows (grade 3), party: two knights
-- **dialogue** · A mage's line is 84 letters long for a bubble: "I have read about the Gauntlets of Hollowmere. I did not exp..." (seen 2 times)  
+- **dialogue** · A mage's line is 98 letters long for a bubble: "Good heavens. The Shield of Quiet Bells. There are books wri..." (seen 4 times)  
   _where:_ contract at Ashfen Barrows (grade 3), party: founders
 - **gear** · 3 guilds, 24 days: 158 pieces worn by the player's hand, 63 kept for a hero, 34 wounds tended by field care.  
   _where:_ tools/police/gearcare.mjs
@@ -84,7 +84,7 @@ Build `iq-m5-067`, 2026-11-01 16:20 UTC, 1724 s. Layers: static, data, sim, worl
   _where:_ tools/police/household.mjs
 - **how** · 1091 tips say how to get, use or complete their thing (42 only describe); 49 handbook pages, 105 features each with a page; 1124 tips lead to their page.  
   _where:_ src/view/tips.js
-- **kings lists** · Highmoor: 12 bouts in 16 stays, 9 won.  
+- **kings lists** · Highmoor: 12 bouts in 16 stays, 8 won.  
   _where:_ src/sim/placescenes.js
 - **legends** · Cinderhold: its legend heard; looked into.  
   _where:_ src/sim/legends.js
@@ -104,29 +104,29 @@ Build `iq-m5-067`, 2026-11-01 16:20 UTC, 1724 s. Layers: static, data, sim, worl
   _where:_ src/sim/placescenes.js
 - **long road** · rank E on day 15 (0 real days), rank D on day 143 (3 real days), lv20 on day 157 (3 real days), rank C on day 399 (8 real days), lv40 on day 521 (10 real days), rank B on day 795 (16 real days), lv60 on day 1180 (24 real days); at day 1500: rank B, renown 154,323, top level 63, gold 2,194.  
   _where:_ seed 4100, 1500 days, no player input
-- **place first** · Greywater: 23% of a stay on its own things.  
+- **place first** · Greywater: 24% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Highmoor: 28% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Saltmere: 27% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Cinderhold: 29% of a stay on its own things.  
+- **place first** · Cinderhold: 31% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Hrimgard: 26% of a stay on its own things.  
+- **place first** · Hrimgard: 24% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Reedmarsh: 20% of a stay on its own things.  
+- **place first** · Reedmarsh: 22% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Millbrook: 27% of a stay on its own things.  
+- **place first** · Millbrook: 28% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Thornby: 19% of a stay on its own things.  
+- **place first** · Thornby: 17% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **place first** · Fenwick: 25% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Ashby: 32% of a stay on its own things.  
+- **place first** · Ashby: 30% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Coldwater: 29% of a stay on its own things.  
+- **place first** · Coldwater: 27% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
-- **place first** · Gullhaven: 28% of a stay on its own things.  
+- **place first** · Gullhaven: 31% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
 - **puzzles** · "runes:oldtongue" try trails off with "...": fine in speech, never in a label.  
   _where:_ src/sim/puzzles.js
@@ -170,6 +170,8 @@ Build `iq-m5-067`, 2026-11-01 16:20 UTC, 1724 s. Layers: static, data, sim, worl
   _where:_ the Steward by the Save Purse, seed 9031
 - **treasury** · The long road, days 2100 to 2600: 4,223 gold a day in, 4,217 out, of which the Treasury 1,173; gold grew 6 a day to 23,288; the Treasury took 99% of what would have been banked. Rank A, renown 338,233.  
   _where:_ seed 4100, 2600 days
+- **ui** · The UI audit was skipped (serve the folder with python3 -m http.server 8765, and set PORT, to include it).  
+  _where:_ tools/uiaudit.cjs
 - **world** · Grandeur: the capital 340 cells across with 526 buildings, its tallest 334 px (11.1 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
 - **world** · Highmoor (capital): a great city 340 cells across, 526 buildings in its quarters (craft 76, merchant 67, mid 188, noble 67, poor 78, old 24, suburb 15); squares: market, palace, cathedral; landmarks: palace, cathedral, lake, tiltyard; its river under 3 bridges; 15 suburban houses.  

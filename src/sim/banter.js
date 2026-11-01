@@ -1,7 +1,9 @@
 /* What the party says to each other while they work. Cosmetic only: it never changes the simulation.
    Each conversation is tagged with the moments it fits and a cast by class letter:
-   K the front (Brann), R the scout or archer (Wren), M the learned (Odrin), C the heart of the party (Sefa); since
-   iq-m5-066 a hero plays the parts of their calling (sim/classes.js PARTS). {K} {R} {M} {C} become the heroes' names.
+   K the front (Brann), R the scout or archer (Wren), M the learned (Odrin), C the heart of the party (the healer's kind
+   word: Sefa's once, a paladin's or a cleric's now), B the wild heart (Brynja, iq-m5-066c: a berserker who lifts the
+   party by daring); since iq-m5-066 a hero plays the parts of their calling (sim/classes.js PARTS). {K} {R} {M} {C} {B}
+   become the heroes' names.
    Ids are a hash of the text, so adding lines never disturbs what a player has already heard. */
 const C = (tags, ...lines) => ({tags: tags.split(','), lines: lines.map(l => [l[0], l.slice(3)])});
 
@@ -32,7 +34,7 @@ export const CONVOS = [
   C('walk', 'R: I had a dream I was a bird.', 'M: What kind?', 'R: The kind that does not go underground.'),
   C('walk', 'M: Nobody touch anything with writing on it.', 'R: Why?', 'M: Writing in places like this is either a warning or a curse. Or a shopping list. Hard to tell.'),
   C('walk', 'K: Stay close. This is where people get careless.', 'C: Where?', 'K: Halfway. Everyone gets careless halfway.'),
-  C('walk', 'R: Sefa, do you actually believe the light watches us down here?', 'C: I believe someone ought to.', 'R: That is not an answer.', 'C: It is the best kind of answer.'),
+  C('walk', 'R: {C}, do you actually believe the light watches us down here?', 'C: I believe someone ought to.', 'R: That is not an answer.', 'C: It is the best kind of answer.'),
   C('walk', 'M: My grandmother explored these tunnels, you know.', 'K: Did she come back?', 'M: Twice.', 'R: How do you come back twice?', 'M: She was a very determined woman.'),
   C('walk', 'C: Brann, when this is done, what will you buy?', 'K: A new shield strap. Good leather.', 'C: That is all?', 'K: And a pie. A large pie.'),
   C('walk', 'R: The draught is coming from the left.', 'K: So the way out is left.', 'R: Or the way to something that breathes. Same draught.'),
@@ -54,7 +56,7 @@ export const CONVOS = [
   C('walk', 'C: Do you ever think about the people who built this?', 'K: Every time I hit my head on their doorways.'),
   C('walk', 'R: Odrin, what does that rune on the wall say?', 'M: Keep left.', 'R: Really?', 'M: No. It says beware. But keep left sounds friendlier.'),
   C('walk', 'K: If anyone hears drums, we turn around.', 'R: And if we hear singing?', 'K: Then we run.'),
-  C('walk', 'C: You are all doing well. I mean it.', 'M: Sefa is being kind. Something terrible must be ahead.', 'C: I am allowed to be kind for no reason.', 'R: Not down here, you are not.'),
+  C('walk', 'C: You are all doing well. I mean it.', 'M: {C} is being kind. Something terrible must be ahead.', 'C: I am allowed to be kind for no reason.', 'R: Not down here, you are not.'),
   C('walk', 'M: I think I left the kettle on at the guild.', 'K: The Steward will see to it.', 'M: The Steward does not know where I keep the kettle.', 'C: Nobody knows where you keep anything, Odrin.'),
   C('walk', 'R: I can smell old smoke.', 'K: Fresh or old?', 'R: Old. Someone camped here a long time ago and left in a hurry.'),
   C('walk', 'K: Remember the drill. If I fall back, you fall back.', 'C: And if you go forward?', 'K: Then you stay exactly where you are and let me be an idiot alone.'),
@@ -74,7 +76,7 @@ export const CONVOS = [
 
   // ---------------------------------------------------------------- crypt rooms
   C('crypt', 'M: Look at the carvings. The deceased was a beekeeper.', 'R: How do you know?', 'M: There are bees on the lid. Very bold scholarship, I admit.'),
-  C('crypt', 'C: Be respectful in here.', 'R: They are dead, Sefa.', 'C: That is precisely why.'),
+  C('crypt', 'C: Be respectful in here.', 'R: They are dead, {C}.', 'C: That is precisely why.'),
   C('crypt', 'R: How many coffins is that?', 'K: Too many to be curious about all of them.', 'M: Speak for yourself.'),
   C('crypt', 'K: Nobody opens anything that is chained shut.', 'R: What about things that are only lightly chained?', 'K: Especially those.'),
   C('crypt', 'M: The names have been scratched off every tomb.', 'C: Someone did not want them remembered.', 'M: Or someone wanted them very much forgotten. Subtle difference.'),
@@ -100,7 +102,7 @@ export const CONVOS = [
 
   // ---------------------------------------------------------------- shrine
   C('shrine', 'C: A shrine. Give me a moment.', 'K: Take two.', 'R: Take three, my legs need it.'),
-  C('shrine', 'M: Old gods. Older than yours, Sefa.', 'C: The light is older than all of them.', 'M: That is what all the gods say.'),
+  C('shrine', 'M: Old gods. Older than yours, {C}.', 'C: The light is older than all of them.', 'M: That is what all the gods say.'),
   C('shrine', 'R: Does praying here count?', 'C: Every prayer counts.', 'R: Even mine?', 'C: Especially yours. It is so rare.'),
   C('shrine', 'K: Leave an offering. Bread, if nothing else.', 'M: Whatever is worshipped here does not eat bread.', 'K: Then it will not mind which bread.'),
   C('shrine', 'C: The water here is clean. Fill your flasks.', 'R: Clean, or holy?', 'C: Both, if you are polite about it.'),
@@ -435,7 +437,7 @@ export const CONVOS = [
   C('crypt', "R: Rows and rows of them. Like a library of people.", "M: That is rather beautiful.", "R: Rather creepy, too."),
   C('crypt', "C: Rest well, all of you. We are only passing through.", "K: Say it again on the way out."),
   C('crypt', "K: Spears in the statues' hands.", "R: Real ones?", "K: Real enough to keep our distance."),
-  C('crypt', "M: This crypt was sealed by the Ironquill. Look, the quill mark.", "C: Oswin's people were here.", "M: And they locked it for a reason."),
+  C('crypt', "M: This crypt was sealed by Oswin Ironquill. Look, the quill mark.", "C: Oswin's people were here.", "M: And they locked it for a reason."),
   C('crypt', "R: The coffins have little windows.", "C: For the dead to look out?", "R: For the living to check they stayed put."),
   C('crypt', "C: Somebody scratched a prayer on this lid.", "K: On the inside?", "C: Let us not think about it."),
 
@@ -623,7 +625,7 @@ export const CONVOS = [
   C('boss', "R: My hands are steady. Look.", "C: Lovely and steady.", "R: My knees are not."),
   C('boss', "M: Big things fall hardest.", "K: Then we make it fall.", "R: Mind your toes when it does."),
   C('boss', "C: We have come so far.", "K: And we finish it here.", "C: Together.", "K: Together."),
-  C('boss', "K: For the Ironquill.", "C: For each other.", "K: That too."),
+  C('boss', "K: For the «G».", "C: For each other.", "K: That too."),
 
   // ---------------------------------------------------------------- traps, keys, the rising dead, the fallen
   C('trap', "R: Tripwire. Step high.", "M: How high?", "R: Higher than you are stepping."),
@@ -659,12 +661,142 @@ export const CONVOS = [
   C('equip', "M: A new staff! It has a crystal!", "C: Do not lick the crystal.", "M: Why would I lick the crystal?", "C: I know you, {M}.")
 ];
 
+/* B, the wild heart (iq-m5-066c, the user, 1 Nov): the berserker's part, Brynja's own. She is still the heart of the
+   party, but she lifts it by daring, not by healing: blunt, fierce, warm under it, hungry for the next fight and laughing
+   in it, earthy and northern (the fells above Hrimgard, her gran, her mother's axe), and she would go through a wall for
+   any of the Company. No healing, prayers or tending wounds in her mouth: the paladin heals now. Appended, so the older
+   conversations keep their ids */
+CONVOS.push(
+  // ---------------------------------------------------------------- walking
+  C('walk', 'B: Quiet, this. Too quiet. I hate quiet.', 'M: Some of us treasure it.', 'B: Some of you are asleep on your feet, {M}.'),
+  C('walk', 'B: When we find the big one, it is mine.', 'K: We share the big one.', 'B: Fine. I hit it first, you hit it second.', 'K: That is not sharing.', 'B: It is where I come from.'),
+  C('walk', 'R: You are grinning again.', 'B: I am thinking about the next fight.', 'R: Most people think about supper.', 'B: I can do both, {R}. I am very gifted.'),
+  C('walk', 'B: My gran walked to the sea and back at eighty. Barefoot.', 'M: Why barefoot?', 'B: She lost a bet with a goat.'),
+  C('walk', 'M: Must you crack your knuckles like that?', 'B: Must you breathe like that?', 'M: I am breathing perfectly normally.', 'B: And I am cracking my knuckles perfectly normally.'),
+  C('walk', 'B: Keep up, {M}. The dark will not wait for your knees.', 'M: My knees have served this guild with distinction.', 'B: Then they have earned a carry. Want one?', 'M: ...Ask me again on the stairs.'),
+  C('walk', 'K: Slow down. We keep together.', 'B: I am together. I am just together at the front.'),
+  C('walk', 'B: Sing something, {R}. My feet are bored.', 'R: I do not sing.', 'B: Everybody sings in the north. Even the sheep.', 'R: Then go and walk with a sheep.'),
+  C('walk', 'R: Where did you learn to fight like that?', 'B: Behind the mead hall, mostly.', 'R: Against who?', 'B: My five brothers. All at once, on feast days.'),
+  C('walk', 'B: Hear that? Something breathing up ahead.', 'K: That is the wind.', 'B: Pity. I was looking forward to it.'),
+  C('walk', 'M: By my reckoning, we are owed a quiet day.', 'B: By mine, I am owed a good brawl.', 'M: Then one of us will be disappointed.', 'B: It will not be me, {M}.'),
+  C('walk', 'B: Cold down here. Lovely.', 'R: Lovely?', 'B: This is spring where I come from. We would be out in our shirtsleeves.'),
+  C('walk', 'B: {K}, you walk like a wall that learnt to march.', 'K: Thank you.', 'B: It was a compliment. Mostly.'),
+  C('walk', 'K: You do not have to go first every time.', 'B: Somebody does.', 'K: Somebody with a shield.', 'B: I have a shield. It is called hitting them before they hit me.'),
+  C('walk', 'B: When we get home, I am wrestling the smith.', 'M: Whatever for?', 'B: He said my axe was too big for me. We shall see.'),
+  C('walk', 'R: Why do you hum before a fight?', 'B: My mother did. It tells the blood to wake up.', 'R: Mine just tells me to run.', 'B: Run at them, then. Same tune.'),
+  C('walk', 'B: Who wants to race to that door?', 'K: Nobody races in a dungeon.', 'B: Then I win. Grand.'),
+  C('walk', 'M: Do you ever think before you charge?', 'B: Always. I think, "Here I come."', 'M: That is not a thought. That is an announcement.'),
+  C('walk', 'B: Look at us. All of us, in the dark, and not one of us scared.', 'R: Speak for yourself.', 'B: I am speaking for all of us. I am louder.'),
+  C('walk', 'B: I like you lot. You know that?', 'K: We know.', 'B: Good. Nobody lays a finger on any of you. Not while I am standing.'),
+  C('walk', 'R: There are teeth in your braids.', 'B: From the first wolf I ever met.', 'R: Did it end well for the wolf?', 'B: It ended well for my braids.'),
+  C('walk', 'B: My gran says a quiet road is the dark holding its breath.', 'M: Your gran says a great many things.', 'B: And she has been right about every one of them, {M}.'),
+  C('walk', 'M: The Steward asks that we be prudent.', 'B: The Steward has never met a ghoul.', 'M: The Steward has met you, which is worse.', 'B: Ha! Fair.'),
+  C('walk', 'B: Breakfast was too small.', 'K: Breakfast was a whole loaf.', 'B: For me. What did the rest of you eat?'),
+  C('walk', 'R: You are limping.', 'B: I am not.', 'R: You are.', 'B: I am walking with feeling. It is different.'),
+  C('walk', 'B: Is that a door or a wall?', 'M: A wall, I believe.', 'B: Pity. I could make it a door.', 'K: Leave the wall alone.'),
+  C('walk', 'B: Odd thing. Down here I miss the snow.', 'R: You miss snow?', 'B: Snow is honest. It tells you how cold it is, then it gets on with it.'),
+  C('walk', 'K: You laughed through that whole fight.', 'B: It was funny.', 'K: A troll fell on me.', 'B: I know. Funniest thing all week.'),
+  C('walk', 'B: Right. Who is ready?', 'K: Ready.', 'R: Ready.', 'M: Must I say it?', 'B: Yes.', 'M: ...Ready.'),
+  C('walk', 'M: You have a remarkable appetite for danger.', 'B: I have a remarkable appetite for everything.', 'M: Yes, I have seen you at supper.'),
+  C('walk', 'B: {R}, you see further than any of us. What is ahead?', 'R: More corridor.', 'B: Anything in it?', 'R: Not yet.', 'B: Keep looking. I believe in you.'),
+  C('walk', 'B: Do you know what the best sound in the world is?', 'K: Silence.', 'B: Wrong. A door giving way.', 'K: That is the worst sound in the world.', 'B: Depends which side of it you are on.'),
+  C('walk', 'R: Do you ever get tired?', 'B: Of course. Then I eat something and I am not.'),
+  C('walk', 'B: In the north, when a friend is low, you pick them up and carry them round the hall.', 'M: Why?', 'B: Nobody stays low upside down.', 'M: I am perfectly cheerful, thank you.'),
+  C('walk', 'M: The inscription says "Turn back, traveller".', 'B: Does it say please?', 'M: It does not.', 'B: Then on we go.'),
+  C('walk', 'B: My mother had a saying. Fear is just the blood asking for a job.', 'R: And what job do you give it?', 'B: Swinging, mostly.'),
+  C('walk', 'K: Eyes open. This is where it turns nasty.', 'B: Finally.', 'K: You are not meant to sound pleased.', 'B: I am not meant to do a lot of things.'),
+  C('walk', 'B: That last town gave us bread for nothing.', 'R: They were grateful.', 'B: Then we go and earn it. Come on.'),
+  C('walk', 'R: You never look back when you walk.', 'B: Why would I? You lot are behind me. I trust you.'),
+  // ---------------------------------------------------------------- camping by the road
+  C('walk,camp', 'B: Camp by the road? I could walk all night.', 'K: You could. The rest of us need sleep.', 'B: Fine. But I am picking the spot, and it has a view.'),
+  C('walk,camp', 'R: Night soon. We should stop.', 'B: Stop, then. I will keep the fire high enough to scare off bears.', 'M: And to roast them, I suspect.', 'B: Only if they start it.'),
+  // ---------------------------------------------------------------- deep
+  C('deep', 'B: Deeper and deeper. The big ones live down here.', 'M: That is not the comfort you think it is.', 'B: It is to me.'),
+  C('deep', 'R: The walls are sweating.', 'B: So would you, with a whole mountain sat on you.'),
+  C('deep', 'B: Smell that? Something big has been sleeping here.', 'K: Then walk softly.', 'B: I never walk softly. It is rude to creep up on things.'),
+  C('deep', 'M: We may be the first people down here in five hundred years.', 'B: Then nobody will mind if we are loud.'),
+  C('deep', 'B: My ears are ringing.', 'R: That is the depth.', 'B: Good. Means we are getting somewhere.'),
+  // ---------------------------------------------------------------- crypts
+  C('crypt', 'B: Old dead. Mind your manners, all of you.', 'R: Since when do you mind manners?', 'B: Since my gran told me the dead remember who knocked.'),
+  C('crypt', 'M: A warrior\'s tomb. See the axe carved on the lid?', 'B: Good axe. Better than mine.', 'M: Do not even think about it.', 'B: I said better. I never said I wanted it. Much.'),
+  C('crypt', 'B: If any of these get up, leave them to me.', 'K: Gladly.', 'B: I will put them back to bed. Gently. Ish.'),
+  C('crypt', 'R: Do crypts never frighten you?', 'B: The dead had their turn. Now it is ours. That is all a crypt is.'),
+  C('crypt', 'B: In the north we bury our dead with a sword and a jug of mead.', 'M: Why the mead?', 'B: In case the walk is long.'),
+  // ---------------------------------------------------------------- libraries, armouries, shrines, guard rooms, vaults, water
+  C('library', 'M: Do not touch anything.', 'B: I was only looking.', 'M: You were looking with your hands.'),
+  C('library', 'B: All these books, and not one of them about fighting.', 'M: Half of them are about fighting.', 'B: Then why are there no pictures?'),
+  C('library', 'B: Read me something, {M}. Something with a battle in it.', 'M: This one has a siege.', 'B: Who wins?', 'M: It is rather more complicated than winning.', 'B: Skip to the good bit.'),
+  C('armoury', 'B: Now this is a proper room.', 'K: Rusted through, most of it.', 'B: Rust is only steel having a nap.'),
+  C('armoury', 'B: Look at this axe! Two heads!', 'R: Why does an axe need two heads?', 'B: In case it gets bored of one.'),
+  C('armoury', 'K: Take nothing that rattles.', 'B: Everything rattles if you swing it hard enough.'),
+  C('shrine', 'B: A shrine. {C}, take your moment. I will mind the door.', 'C: Thank you.', 'B: Take two. I like a door.'),
+  C('shrine', 'M: Do the northern folk keep gods, {B}?', 'B: The old ones. Thunder, the wolf and the hearth.', 'M: And do they answer?', 'B: Thunder does. Loudly.'),
+  C('shrine', 'B: My people leave a crust of bread at stones like this.', 'R: For the gods?', 'B: For whoever is hungrier. Gods are not fussy.'),
+  C('guard', 'B: Guard room. Twelve bunks, one dice cup.', 'R: Somebody was cheating.', 'B: Somebody always is. That is why they lost.'),
+  C('guard', 'K: They kept a watch here once.', 'B: Not a good one, or they would still be here.'),
+  C('guard', 'B: Look, an arm-wrestling table. Somebody had sense.', 'R: You want to arm-wrestle. Here.', 'B: I want to arm-wrestle everywhere, {R}.'),
+  C('vault', 'B: That door wants a strong shoulder.', 'R: That door wants a key.', 'B: I am a key. A big one.'),
+  C('vault', 'M: Gold. Heaps of it.', 'B: Gold is just heavy. I would rather have a good fight.', 'R: You could buy one with this.', 'B: ...Pack it, then.'),
+  C('vault', 'B: If we fill our packs with this, can we still run?', 'K: No.', 'B: Then I am not running. Sorted.'),
+  C('water', 'R: I am not wading through that.', 'B: I will carry you.', 'R: You will not.', 'B: Too late. Up you come.'),
+  C('water', 'B: Cold water. Proper northern cold. Brilliant.', 'M: You are deranged.', 'B: I am awake. There is a difference.'),
+  C('water', 'K: Something moved in the water.', 'B: Good. I was getting bored of wading.'),
+  // ---------------------------------------------------------------- after a fight, the hurt
+  C('afterfight', 'B: Ha! Did you see that? Did you see it?', 'R: We saw it.', 'B: Again! I want another one!'),
+  C('afterfight', 'K: You took a blow meant for {M} there.', 'B: Somebody had to. {M} was busy being clever.', 'M: I was busy being clever, yes. Thank you.'),
+  C('afterfight', 'B: Everyone still standing? Count off.', 'R: One.', 'M: Two, regrettably.', 'K: Three.', 'B: Four, and starving.'),
+  C('afterfight', 'R: You were laughing the whole time.', 'B: I always laugh. It frightens them more than the axe does.'),
+  C('afterfight', 'B: My arms are shaking.', 'K: Tired?', 'B: Happy. It is the same shake.'),
+  C('afterfight', 'M: That was reckless.', 'B: That was quick.', 'M: Reckless and quick.', 'B: Quick first. Reckless never caught anybody.'),
+  C('afterfight', 'B: {R}, that shot over my shoulder. Lovely.', 'R: I nearly took your ear off.', 'B: Nearly is a lovely word.'),
+  C('afterfight', 'C: You are cut, {B}. Let me look.', 'B: It is nothing. See to the others first.', 'C: I will see to all of you.', 'B: Fine. Me last.'),
+  C('afterfight', 'B: That is how we do it! Together!', 'R: You were on your own at the front.', 'B: I was together at the front. You were together at the back. It counts.'),
+  C('afterfight', 'K: Next time, wait for me.', 'B: I did wait. Nearly a whole breath.'),
+  C('hurt', 'B: Who did that to you? Point. I will have a word.', 'R: It is dead already.', 'B: Then I will have a word with its friends.'),
+  C('hurt', 'C: Hold still, {B}.', 'B: I am still. This is me still.', 'C: You are bouncing.', 'B: I bounce when I am cross.'),
+  C('hurt', 'B: Lean on me, {R}. No arguing.', 'R: I can walk.', 'B: I know. Lean anyway.'),
+  C('hurt', 'K: You are bleeding, {B}.', 'B: A scratch. My gran got worse from her hens.'),
+  C('hurt', 'B: {C}, over here. {M} has taken a knock and will not say so.', 'M: I am entirely well.', 'C: Sit, {M}. Let me look.', 'B: Sit, or I sit you down. Your choice.'),
+  // ---------------------------------------------------------------- loot, camp
+  C('loot', 'B: What is it? Can I hit things with it?', 'M: It is a ring.', 'B: So, no.'),
+  C('loot', 'R: Shiny!', 'B: Shiny is for magpies. Show me something with an edge.'),
+  C('loot', 'B: A drinking horn! Silver-bound!', 'K: Pack it.', 'B: Pack it? I am using it tonight.'),
+  C('loot', 'M: This could be worth a fortune.', 'B: Then we share it and throw a feast. That is what a fortune is for.'),
+  C('camp', 'B: Who wants to arm-wrestle for first watch?', 'K: Nobody. I will take it.', 'B: Coward. Fine. Second watch is mine.'),
+  C('camp', 'B: Proper fire tonight. A big one.', 'R: Big fires bring visitors.', 'B: I know. I am lonely.'),
+  C('camp', 'M: Your snoring could wake the dead.', 'B: Handy, in a crypt.', 'M: That is not a recommendation.'),
+  C('camp', 'B: My gran\'s stew had nine things in it, and one of them was always a surprise.', 'R: What kind of surprise?', 'B: The kind you did not ask about.'),
+  C('camp', 'R: Tell us a story from the north.', 'B: Once a bear stole my uncle\'s boat.', 'R: And?', 'B: The bear kept it. Good sailor, that bear.'),
+  C('camp', 'B: You lot sleep. I will sit up a while.', 'K: You need rest too.', 'B: I rest with my eyes open. Learnt it from a goat.'),
+  C('camp', 'B: A toast. To all of us.', 'M: With what? We have water.', 'B: To all of us and the water, then!', 'K: To all of us.'),
+  // ---------------------------------------------------------------- down, the boss, traps, keys, the dead, gear
+  C('descend', 'B: Stairs down! Come on, come on.', 'M: Some of us take stairs one at a time.', 'B: Some of us are slow.'),
+  C('descend', 'K: Down we go.', 'B: Down we go, and woe to whatever is waiting.'),
+  C('descend', 'R: You look happy.', 'B: Every stair down is a bigger fight. Of course I am happy.'),
+  C('descend', 'B: Last one down buys the mead.', 'M: I am always last.', 'B: I know. I am very thirsty.'),
+  C('boss', 'B: There it is. Oh, it is big. I love it.', 'K: Steady.', 'B: I am steady. I am steadily going to hit it.'),
+  C('boss', 'R: That thing is the size of a barn.', 'B: The bigger they are, the louder the song about them.', 'R: We are not writing a song.', 'B: I am.'),
+  C('boss', 'M: A plan, perhaps, before we begin?', 'B: Plan: I go in, you lot do the clever bits.', 'K: That is not a plan.', 'B: It has worked every time so far.'),
+  C('boss', 'B: Stay behind me, {M}. Nobody touches you.', 'M: I had hoped to stay behind everyone.', 'B: That is what I said.'),
+  C('trap', 'R: Plate on the floor. Step over it.', 'B: What happens if I step on it?', 'R: Spikes.', 'B: Just checking. Over it goes.'),
+  C('trap', 'B: A trap? Cowardly. I prefer things that come at you.', 'K: The dungeon does not care what you prefer.'),
+  C('key', 'B: A key! What does it open?', 'M: Something locked, presumably.', 'B: Or I could open it without the key.', 'K: Use the key.'),
+  C('key', 'R: You keep the key, {B}.', 'B: Why me?', 'R: Nobody is taking anything off you.'),
+  C('rise', 'B: It is getting up! Oh, good.', 'R: Good?', 'B: I had not finished with this room anyway.'),
+  C('rise', 'M: In fairness, the coffin was very clearly marked.', 'B: Never mind the coffin. Point me at the rude one.'),
+  C('dead', 'B: Somebody\'s fighter. Went down swinging. Look at the axe.', 'K: Leave it with them.', 'B: Aye. They earned it.'),
+  C('dead', 'R: Another adventurer.', 'B: We say their name in the hall, if we find it. Every one of them.'),
+  C('equip', 'B: How do I look?', 'R: Frightening.', 'B: Good. That is the look.'),
+  C('equip', 'M: That armour suits you, {B}.', 'B: It creaks. I like a creak. Lets them know I am coming.'),
+  C('equip', 'K: Mind that new axe. It is heavier than your old one.', 'B: Everything is heavier until you have swung it a hundred times.')
+);
+
 /* one hero muttering to themselves when nobody wants to talk */
 export const SOLO = {
   K: ['Steady.', 'Keep the line.', 'Stone, stone and more stone.', 'Should have brought more bread.', 'Old knees, old crypt.', 'Fine. All fine.', 'Watch the left.', 'One more room.',
     'Shields first. Questions after.', 'Mind the gap in the line.', 'Smells like a cellar. Every time.', 'One step. Then another.', 'Count the exits.', 'Hold.',
     'The Steward will want a report.', 'Too warm in this mail.', 'Every crypt the same. Every crypt different.', 'Strap is loose again.', 'Bread and an early night.',
-    'Eyes on the dark.', 'Should have oiled that hinge.', 'The stair must be close.', 'For the Ironquill.', 'Quiet. Too quiet.'],
+    'Eyes on the dark.', 'Should have oiled that hinge.', 'The stair must be close.', 'For the «G».', 'Quiet. Too quiet.'],
   R: ['Thirty-nine. Forty. Forty-one.', 'Hate this place.', 'Too quiet.', 'Wind\'s wrong.', 'Something\'s watching.', 'Nice. A draught.', 'Smells like wet dog and regret.', 'Left. No. Right.',
     'Forty. No, thirty-nine.', 'Footprints. Old ones.', 'Hate stairs. Hate damp.', 'Could do with some sky.', 'Wind from below. Odd.', 'Bowstring holding. Good.',
     'Do not sneeze. Do not sneeze.', 'Rats. Big ones, by the sound.', 'I want a horse.', 'Shadow moved. No. Fine.', 'Somebody owes me silver.', 'Left looks quieter.',
@@ -676,7 +808,14 @@ export const SOLO = {
   C: ['Light keep us.', 'Steady breaths.', 'Everyone still here. Good.', 'I should check the bandages.', 'Quiet now.', 'Mind your step, all of you.', 'Bless this ugly corridor.', 'Almost there. Probably.',
     'Light go with us.', 'Breathe in. Breathe out.', 'Bandages, salve, thread. Good.', 'Rest well, whoever you were.', 'Everyone where I can see you.', 'Gently now.',
     'Bless the stones and the steps.', 'Nobody hurt. Thank you.', 'I could do with some honey.', 'Peace on this place.', 'Keep close, keep warm.', 'The light is here. Even here.',
-    'One step at a time.', 'Hands steady.', 'Home soon. Home soon.', 'Mind the slippery bit.']
+    'One step at a time.', 'Hands steady.', 'Home soon. Home soon.', 'Mind the slippery bit.'],
+  // the wild heart (iq-m5-066c)
+  B: ['Come on, then.', 'Where are you hiding?', 'Ha. Quiet. Not for long.', 'The axe is thirsty.', 'Stay close, cubs.', 'Something big down here. I can smell it.',
+    'Too long between fights.', 'My gran would hate this place.', 'Knuckles, boots, axe. Good.', 'Watch their backs. Watch their backs.', 'Cold stone, hot blood. Fine by me.',
+    'I could eat a whole goat.', 'One more room. Then mead.', 'Breathe. Grin. Go.', 'Nobody touches my lot.', 'Who left all these bones about?', 'Snow would be nice. Snow is honest.',
+    'Hear that? Nothing. Pity.', 'Should have brought the big axe.', 'My braids want redoing.', 'Wake up, blood. Nearly time.', 'Bring me the next one.', 'I hate waiting. I hate it.',
+    'A song for later. Something with drums.', 'Feet warm, heart warm. Good.', 'Mind the low beam. Again.', 'Where is the big one?', 'Shoulders loose. Knees soft.',
+    'Mother would have charged by now.', 'Ha. That door looks weak.']
 };
 
 /* short lines when someone changes gear on the spot */
@@ -684,21 +823,24 @@ export const EQUIP = {
   self: {K: ['This will do.', 'Better than mine.', 'Mine now.', 'Solid work.', 'That will hold.', 'Good weight to it.', 'I will look after it.', 'Fits like an old boot.', 'Better. Much better.'],
     R: ['Oh, that is mine.', 'Finders keepers.', 'Perfect fit.', 'Light and quick. Lovely.', 'Ooh, sharp.', 'This suits me.', 'Mine. Clearly mine.', 'Nice balance.', 'Now we are talking.'],
     M: ['Splendid.', 'Ah, much better.', 'This has my name on it. Figuratively.', 'Most satisfactory.', 'It hums agreeably.', 'An heirloom, now.', 'Fit for a scholar.', 'I shall write a paper on it.', 'Exquisite.'],
-    C: ['Blessed find.', 'I will take good care of it.', 'That is lovely.', 'Thank the light for this.', 'Oh, it fits.', 'This will keep me standing.', 'A gift from the dark.', 'Bless whoever made it.', 'How lovely.']},
+    C: ['Blessed find.', 'I will take good care of it.', 'That is lovely.', 'Thank the light for this.', 'Oh, it fits.', 'This will keep me standing.', 'A gift from the dark.', 'Bless whoever made it.', 'How lovely.'],
+    B: ['Ha! Look at that.', 'Oh, that has some weight to it.', 'Now we are talking.', 'This one bites. Good.', 'Heavier. Better.', 'Fits like a bear hug.', 'They will hear this one coming.', 'Grand. Let us try it out.', 'My mother would approve.']},
   give: {K: ['{to}, catch.', '{to}. Put this on.', 'This is for you, {to}.', '{to}. Yours.', 'Wear it, {to}. That is an order.', '{to}, this suits you better.', 'Here, {to}. Do not lose it.', 'Take it, {to}. You need it.', '{to}, heads up.'],
     R: ['{to}, here. You need it more.', 'Catch, {to}!', 'Not my style. {to}?', '{to}! Look what I found.', 'Too heavy for me. {to}?', '{to}, this has your name on it.', 'Here, {to}. Do not say I never share.', 'Yours, {to}. I have one.', '{to}, try this on.'],
     M: ['{to}, this is clearly meant for you.', 'Take this, {to}. Do not argue.', '{to}, I insist.', 'Beneath me, {to}, but not you.', 'Allow me, {to}.', '{to}, a gift. Treasure it.', 'Here, {to}. I have no use for it.', '{to}, a scholarly gift.', 'For you, {to}. Mind the edges.'],
-    C: ['{to}, wear this. Please.', 'For you, {to}.', 'Here, {to}. Stay safe.', '{to}, this will help.', 'Put this on, {to}. For me.', '{to}, I want you safe.', 'Here, {to}, let me help.', 'This is yours, {to}.', 'Wear it well, {to}.']},
+    C: ['{to}, wear this. Please.', 'For you, {to}.', 'Here, {to}. Stay safe.', '{to}, this will help.', 'Put this on, {to}. For me.', '{to}, I want you safe.', 'Here, {to}, let me help.', 'This is yours, {to}.', 'Wear it well, {to}.'],
+    B: ['{to}! Catch, and do not drop it.', 'Here, {to}. Put it on before I put it on you.', '{to}, wear this. I want you in one piece.', 'Yours, {to}. No arguing.', 'Take it, {to}. You need it more than I do.', '{to}, this is for you. Wear it proud.', 'Oi, {to}! A present.', 'Here, {to}. Armour up.', '{to}, too small for me. Just right for you.']},
   thanks: {K: ['My thanks.', 'Good eye.', 'Good. Thank you.', 'I owe you one.', 'Much obliged.', 'Will do.'],
     R: ['Ooh. Thanks.', 'You shouldn\'t have. Really.', 'You are too kind.', 'Oh, nice.', 'I owe you a drink.', 'Ha, thanks!'],
     M: ['How thoughtful.', 'At last, someone appreciates me.', 'Most generous.', 'I am touched. Mildly.', 'Splendid, thank you.', 'You have taste.'],
-    C: ['Thank you, truly.', 'Oh, that is kind.', 'Bless you.', 'I will treasure it.', 'You are a dear.', 'Thank you, friend.']}
+    C: ['Thank you, truly.', 'Oh, that is kind.', 'Bless you.', 'I will treasure it.', 'You are a dear.', 'Thank you, friend.'],
+    B: ['Ha! Thanks!', 'Oh, I like you.', 'You are a good one.', 'I owe you a drink. A big one.', 'Grand. Thank you.', 'Now I have to break something with it.']}
 };
 
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 CONVOS.forEach(c => { c.id = hash(c.lines.map(l => l[1]).join('|')); c.cast = [...new Set(c.lines.map(l => l[0]))]; });
 /* the parts are cast by calling and founder in sim/classes.js (PARTS, castParts; iq-m5-066): K the front, R the scout or
-   archer, M the learned, C the heart of the party. CLS stays for the old four callings' rivals and the Cult's warbands */
+   archer, M the learned, C the heart of the party, B the wild heart (iq-m5-066c). CLS stays for the old four callings' rivals and the Cult's warbands */
 export const CLS = {K: 'knight', R: 'ranger', M: 'mage', C: 'cleric'};
 
 /* question-and-answer themes: any hero can ask, each class answers in its own way.
@@ -766,4 +908,37 @@ export const THEMES = [
   {ask: ['Ever gambled your pay away?', 'Do you save your coin?', 'Richest you have ever been?'],
    ans: {K: ['Once. I learnt.', 'Every coin. The smith is waiting.', 'Today, probably.'], R: ['Twice. I learnt nothing.', 'I save it in other people\'s pockets.', 'For an hour in Saltmere.'], M: ['I wagered on the arena. Never again.', 'I save it in books.', 'Rich in learning. Poor in coin.'], C: ['Never. The chapel needs it.', 'I give most of it away.', 'Rich in friends, at least.']}}
 ];
+/* the wild heart's answers (iq-m5-066c), one row of three to each theme above, in order */
+const WILD_ANS = [
+  ['A feast. For everyone. Even the Steward.', 'A new axe. Then a second axe.', 'Half goes home. Gran\'s roof wants new turf.'],
+  ['I was born for a fight. May as well be paid for it.', 'Somebody has to go first. I like going first.', 'A troll took our cows when I was small. I have been chasing trolls ever since.'],
+  ['Snow. Clean, honest snow.', 'Gran\'s porridge. With salt, not honey.', 'The sky. You cannot shout at a ceiling.'],
+  ['Guarding a duke\'s cheeses. A whole winter.', 'A fog bog. Nothing to hit, plenty to drown in.', 'One where we had to be quiet. Never again.'],
+  ['A wolf\'s tooth in my braid. That is all the luck I need.', 'Luck is for people who cannot hit hard.', 'My mother\'s axe strap. She still uses the axe.'],
+  ['Mead. Then more mead. Then sleep.', 'Arm-wrestle the smith. He owes me a rematch.', 'Eat everything the cook will give me.'],
+  ['Of being stuck at home while you lot fight.', 'Spiders. Not big ones. Small ones. Lots of them.', 'Not getting there in time. For any of you.'],
+  ['A shepherd on the fells. The wolves would hate me.', 'A smith. Same noise, less walking.', 'There is no other life. This is the one.'],
+  ['Roast goat at a midsummer fire.', 'Anything, as long as there is a lot of it.', 'Starving. Always. Ask me again in an hour.'],
+  ['Counting coin and frowning.', 'Wishing I would break fewer doors.', 'Missing us. Would never say so.'],
+  ['The fells above Hrimgard. Goats and wind.', 'Hrimgard, by the mead hall. You could hear the singing from our door.', 'Wherever the Company sleeps.'],
+  ['Cowards with torches. Let them come.', 'I would like a word with their leader. A loud one.', 'Burning a farm is not brave. I will show them brave.'],
+  ['Snow, every time.', 'A good storm. Thunder makes me feel at home.', 'Cold and bright, so your breath hangs in the air.'],
+  ['Morrandt. They hunt properly, on foot.', 'Once. I beat one at arm-wrestling. Took it badly.', 'Too many silver forks, not enough meat.'],
+  ['The big ones. I want to meet their front line.', 'Never. These are my people.', 'Decent fighters. I would still beat them.'],
+  ['Brave, but too sad. Should have had more feasts.', 'He kept going. That is what counts.', 'He would want to come with us.'],
+  ['A bear that was also on fire.', 'Things that run away. I hate a chase.', 'Once. A troll that only wanted its bridge back.'],
+  ['My mother\'s axe strap. Still smells of the forge.', 'An axe that sings when it swings.', 'A horn I took off a giant. Long story.'],
+  ['Hrimgard. The mead, the songs, the cold.', 'Cinderhold. Hot forges, loud people.', 'Anywhere with a feast on.'],
+  ['Of running across the snow, fast as a wolf.', 'Of a fight I cannot win. Then I win it.', 'Like a log. Nothing wakes me.'],
+  ['My mother. With a stick and a grin.', 'A one-eyed war-chief who laughed at everything.', 'That I should eat before a fight. I keep forgetting.'],
+  ['A wrestling ring.', 'Better every week. Still wants a mead hall.', 'The training field. Something to hit at all hours.'],
+  ['Meat on a spit. A whole goat.', 'Me, if you like it burnt.', 'Smoked fish off the northern boats.'],
+  ['A goat called Thunder. He bit everyone.', 'A dog. A big one that likes a scrap.', 'Wolves. I respect a wolf.'],
+  ['Every time I got one of you out of a tight spot.', 'The day my mother gave me her axe strap.', 'Holding the stairs on my own last week. Mostly on my own.'],
+  ['Still at the front. Slower, and louder.', 'When I cannot lift an axe. So, never.', 'Telling recruits how it was, and lying a bit.'],
+  ['Never turn your back on a beaten foe.', 'Hum my mother\'s song. Every time.', 'Ghosts? Good. Somebody to talk to on watch.'],
+  ['On foot. Legs are for using.', 'A longship, once. I rowed the whole way.', 'North. Always north.'],
+  ['Drinking songs. All of them.', 'Battle songs, loud, when nobody is listening.', '"The Wolf of the Frostspine". Everyone stamps.'],
+  ['Only on arm-wrestling. I always win.', 'I spend it on mead and axes.', 'After a good contract. For one whole night.']];
+THEMES.forEach((t, i) => { if (WILD_ANS[i]) t.ans.B = WILD_ANS[i]; });
 THEMES.forEach((t, i) => t.i = i);

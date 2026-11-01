@@ -16,7 +16,7 @@ import { ROOT, F } from './lib.mjs';
 const imp = f => import(path.join(ROOT, f));
 const GLYPHS = /^[A-Za-z0-9 .,:;\-–+%/()!?"·×*[\]=<>&#']*$/;
 /* every feature, the page it must have, and the system that runs it (a feature whose system is gone is flagged too) */
-const FEATURE_FILES = {'founded villages': 'src/sim/villages.js', roads: 'src/sim/roads.js', monuments: 'src/sim/monuments.js', wishes: 'src/sim/wishes.js', trainers: 'src/sim/trainers.js', squires: 'src/sim/squires.js',
+const FEATURE_FILES = {'guild name': 'src/sim/guildname.js', banner: 'src/view/bannerart.js', 'founded villages': 'src/sim/villages.js', roads: 'src/sim/roads.js', monuments: 'src/sim/monuments.js', wishes: 'src/sim/wishes.js', trainers: 'src/sim/trainers.js', squires: 'src/sim/squires.js',
   wings: 'src/sim/wings.js', estates: 'src/sim/estates.js', livery: 'src/sim/livery.js', patronage: 'src/sim/houses.js', scholars: 'src/sim/scholars.js', 'trade ventures': 'src/sim/ventures.js', company: 'src/sim/company.js', 'next stop': 'src/sim/company.js', speed: 'src/main.js', renown: 'src/sim/realm.js', grades: 'src/sim/realm.js', jobs: 'src/sim/hall.js', scars: 'src/sim/people.js', wages: 'src/sim/steward.js', steward: 'src/sim/steward.js', charter: 'src/sim/steward.js', 'time away': 'src/main.js', rank: 'src/sim/realm.js', 'end game': 'src/sim/endgame.js',
   contracts: 'src/sim/run.js', 'Deathmark battles': 'src/sim/run.js', puzzles: 'src/sim/puzzles.js', 'side wings': 'src/sim/sprawl.js', 'quest dungeons': 'src/sim/questdungeons.js', captives: 'src/sim/questrun.js', escorts: 'src/sim/questrun.js', 'stolen relics': 'src/sim/questdungeons.js', 'secret rooms': 'src/sim/sprawl.js', heroes: 'src/sim/people.js', wounds: 'src/sim/rejoin.js', skills: 'src/sim/skills.js', 'skill books': 'src/sim/skills.js',
   gear: 'src/sim/items.js', stash: 'src/sim/guild.js', forge: 'src/sim/forge.js', gems: 'src/sim/forge.js', masters: 'src/sim/forge.js', hall: 'src/sim/hallgrid.js', rooms: 'src/sim/hall.js',
@@ -42,7 +42,7 @@ export async function data(){
     if (COUNTS.test(v)) out.push(F('error', 'how', `${key} counts quest steps or dungeon rooms: "${v.slice(0, 90)}"`, where, 'The road and the dungeons keep their mystery: say how to look, never how many.'));
     if (AMERICAN.test(v)) out.push(F('warn', 'how', `${key} uses American spelling: "${v.slice(0, 80)}"`, where));
     if (/\.\.\.|…/.test(v)) out.push(F('error', 'how', `${key} uses "...": every text is shown in full.`, where));
-    if (!GLYPHS.test(v)) out.push(F('error', 'how', `${key} has a letter the font lacks: "${[...v].filter(c => !GLYPHS.test(c)).join('')}".`, where));
+    if (!GLYPHS.test(String(v).replace(/«G»|«g\^?»/g, 'Ironquill')))      /* (the guild's mark is filled with its name when drawn, sim/guildname.js) */ out.push(F('error', 'how', `${key} has a letter the font lacks: "${[...v].filter(c => !GLYPHS.test(c)).join('')}".`, where));
     if (/undefined|null|NaN|\[object/.test(v)) out.push(F('error', 'how', `${key} shows "${(v.match(/undefined|null|NaN|\[object/) || [''])[0]}".`, where));
     if (/\bnatural (20|1)\b|\bDC ?\d|\bd20\b|saving throw|perception check/i.test(v)) out.push(F('warn', 'how', `${key} uses dice jargon: "${v.slice(0, 80)}"`, where)); };
   // how: every tip that is not of a describing kind

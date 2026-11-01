@@ -6,7 +6,7 @@
 //         the founders are the round-11 four; a paladin and a cleric revive at a middle level
 //   sim   the party rule: guilds of random make-up, the Steward's party and the Company's stand-ins always hold someone
 //         at the front and someone who heals whenever the guild has them free; a squad the same; a save from before the
-//         change moves Brann and Sefa to their new callings once, keeping their level and the gear that fits
+//         change moves Brann and Sefa (now Brynja, iq-m5-066c) to their new callings once, keeping their level and the gear that fits
 //   live  a contract with each calling in the party finishes, and each calling acts in its own way (the berserker
 //         leaps, the paladin heals and his aura shows, ...)
 import path from 'path';
@@ -40,7 +40,7 @@ export async function data(){
     const used = new Set(); try { const nm = N.heroName(RNG.rng(7), c, used); if (!nm) throw 0; } catch (e){ out.push(F('error', 'classes', `No names for a ${c}.`, 'src/sim/names.js')); }
     if (!(C.isFront(c) || C.isHealer(c) || C.isRanged(c) || C.CLASSES[c].role === 'skirmisher')) out.push(F('warn', 'classes', `The calling ${c} has no place in a party (front, healer or behind).`, at)); }
   const FO = P.FOUNDERS.map(f => f.name + ':' + f.cls).join(' ');
-  if (FO !== 'Brann:paladin Wren:ranger Odrin:mage Sefa:berserker') out.push(F('error', 'classes', `The founders are not the round-11 four: ${FO}.`, 'src/sim/people.js'));
+  if (FO !== 'Brann:paladin Wren:ranger Odrin:mage Brynja:berserker') out.push(F('error', 'classes', `The founders are not the round-11 four: ${FO}.`, 'src/sim/people.js'));
   for (const [id, cls] of [['c_rise', 'cleric'], ['p_lay', 'paladin']]){ const S = SK.skillOf(id); if (!S || S.cls !== cls || S.kind !== 'revive' || !(S.lv >= 16 && S.lv <= 30)) out.push(F('error', 'classes', `${id} is not the ${cls}'s revive at a middle level (the user's point 9).`, 'src/sim/skills.js')); }
   // the paths (part B): two for every calling, three skills each at 10, 30 and 60 with icons and animations, a look, tips
   try { const SB = await imp('src/sim/subclasses.js');
@@ -70,8 +70,8 @@ export async function sim(){
   const old = {heroes: {Brann: {cls: 'knight', lv: 40, xp: 5, mood: .3, gear: {weapon: {slot: 'weapon', kind: 'axe', name: 'War Axe', power: 300, rar: 'unc'}, chest: {slot: 'chest', kind: 'plate', name: 'Cuirass', power: 300, rar: 'unc'}}},
     Sefa: {cls: 'cleric', lv: 33, xp: 7, mood: .2, gear: {weapon: {slot: 'weapon', kind: 'mace', name: 'Mace', power: 300, rar: 'unc'}}}}, contracts: 9, stash: [], nextItem: 1};
   const n = G.fixGuild(JSON.parse(JSON.stringify(old)));
-  if (n.heroes.Brann.cls !== 'paladin' || n.heroes.Sefa.cls !== 'berserker') out.push(F('error', 'classes', 'A save from before the change keeps the old callings for Brann and Sefa.', 'src/sim/guild.js callings66'));
-  if (n.heroes.Brann.lv !== 40 || n.heroes.Sefa.lv !== 33 || n.heroes.Brann.mood !== .3) out.push(F('error', 'classes', 'The change of calling lost a founder\'s level or mood.', 'src/sim/guild.js callings66'));
+  if (n.heroes.Brann.cls !== 'paladin' || n.heroes.Brynja.cls !== 'berserker') out.push(F('error', 'classes', 'A save from before the change keeps the old callings for Brann and Brynja.', 'src/sim/guild.js callings66'));
+  if (n.heroes.Brann.lv !== 40 || n.heroes.Brynja.lv !== 33 || n.heroes.Brann.mood !== .3) out.push(F('error', 'classes', 'The change of calling lost a founder\'s level or mood.', 'src/sim/guild.js callings66'));
   if (!n.heroes.Brann.gear.chest || n.heroes.Brann.gear.weapon) out.push(F('error', 'classes', 'The change of calling kept gear the new calling cannot use, or dropped what it can.', 'src/sim/guild.js callings66'));
   if (!n.stash.some(i => i.name === 'Mace') || !n.stash.some(i => i.name === 'War Axe')) out.push(F('error', 'classes', 'Gear the new calling cannot use did not go to the stash.', 'src/sim/guild.js callings66'));
   const again = G.fixGuild(n); if (again.stash.length !== n.stash.length) out.push(F('error', 'classes', 'The change of calling ran twice.', 'src/sim/guild.js callings66'));
@@ -80,7 +80,7 @@ export async function sim(){
 
 export async function live(){
   const out = [], { newRun, step } = await imp('src/sim/run.js'), C = await imp('src/sim/classes.js'), { realOpts, gradeSites } = await import(path.join(ROOT, 'tools/realopts.mjs'));
-  const names = ['Brann', 'Wren', 'Odrin', 'Sefa'], seen = {};
+  const names = ['Brann', 'Wren', 'Odrin', 'Brynja'], seen = {};
   const lines = [['paladin', 'ranger', 'mage', 'berserker'], ['knight', 'berserker', 'mage', 'cleric'], ['paladin', 'knight', 'ranger', 'mage']].concat(C.CALLINGS.filter(c => !['knight', 'paladin', 'berserker', 'ranger', 'mage', 'cleric'].includes(c)).map(c => ['knight', c, 'mage', 'cleric']));
   for (const [i, line] of lines.entries()) for (const gr of [2, 5]){ const site = gradeSites(gr)[0], seed = 900 + i*13 + gr, o = realOpts(site, seed, 1);
     const run = newRun(Object.assign(o, {seed, party: line.map((cls, j) => ({name: names[j], cls, lv: site.level}))}));

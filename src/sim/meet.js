@@ -115,8 +115,8 @@ export function meetSettle(g, R, siteName, touchRival, feedPush){
   const M = R.meet; if (!M || !M.met) return;
   const q = M.id != null ? (((g.realm || {}).rivals || {}).list || []).find(z => z.id === M.id) : null;
   const D = {help: 8, trade: 5, ask: M.helped ? 14 : 0, race: M.raced ? -8 : -3, turn: M.beaten ? -18 : -10}[M.kind];
-  const text = {help: `Cleared a level of ${siteName} beside the Ironquill.`, trade: `Traded with the Ironquill in ${siteName}.`, ask: `Were helped by the Ironquill when hurt in ${siteName}.`,
-    race: M.raced ? `Beat the Ironquill to a cache in ${siteName}.` : `Raced the Ironquill for a cache in ${siteName}, and lost.`, turn: M.beaten ? `Turned on the Ironquill in ${siteName}, and were beaten.` : `Turned on the Ironquill in ${siteName}.`}[M.kind];
+  const text = {help: `Cleared a level of ${siteName} beside the «G».`, trade: `Traded with the «G» in ${siteName}.`, ask: `Were helped by the «G» when hurt in ${siteName}.`,
+    race: M.raced ? `Beat the «G» to a cache in ${siteName}.` : `Raced the «G» for a cache in ${siteName}, and lost.`, turn: M.beaten ? `Turned on the «G» in ${siteName}, and were beaten.` : `Turned on the «G» in ${siteName}.`}[M.kind];
   if (q) touchRival(g, q, D, 'dungeon', text);
   const who = M.who === 'rival' ? the(M.name) : `${M.name}, a treasure hunter,`;
   feedPush({help: `In ${siteName} the Company met ${who} and cleared a level together.`, trade: `In ${siteName} the Company traded with ${who}: ${M.traded || 'a fair swap'}.`,

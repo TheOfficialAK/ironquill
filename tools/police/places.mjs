@@ -92,7 +92,7 @@ export async function sim({stays = 10} = {}){
 export async function scenes(){
   const out = [], SC = await imp('src/sim/scene.js'), PS = await imp('src/sim/placescenes.js'), LG = await imp('src/sim/legends.js'), RN = await imp('src/sim/run.js'), CU = await imp('src/sim/curios.js');
   const TI = await imp('src/view/tips.js'), W = await imp('src/sim/world.js'), TA = await imp('src/view/trophyart.js'), SK = await imp('src/sim/skills.js'), LI = await imp('src/sim/life.js'), PL = await imp('src/sim/places.js');
-  const at = 'src/sim/scene.js', party = [['Brann', 'knight'], ['Sefa', 'cleric'], ['Wren', 'ranger'], ['Odrin', 'mage']].map(([name, cls]) => ({name, cls, lv: 20, traits: []}));
+  const at = 'src/sim/scene.js', party = [['Brann', 'knight'], ['Brynja', 'cleric'], ['Wren', 'ranger'], ['Odrin', 'mage']].map(([name, cls]) => ({name, cls, lv: 20, traits: []}));
   const play = (id, branch, foes, map, land) => { const S = SC.SCENES[id]; const run = RN.resolveScene({seed: 31 + id.length, id, map: map || S.map, land: land || S.land, level: 20, party, branch, grade: 3, foes, npcs: S.npcs ? S.npcs({branch}) : [], vars: Object.assign({hero: 'Brann', dest: 'Cinderhold'}, S.vars || {})}); return run; };
   // every branch the sim can pick has its beats
   for (const b of ['shift', 'prop', ...PS.PS_TUNE.seam.kinds.map(k => k[0])]) if (!SC.SCENES.seam.beats[b]) out.push(F('error', 'scenes', `The deep seam can come to "${b}", which its scene has no beats for.`, at));

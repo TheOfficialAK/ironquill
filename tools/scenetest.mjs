@@ -10,7 +10,7 @@ for (const lv of levels){
   for (const id of ids){ const S = SCENES[id], branches = S.branches ? S.branches : S.beats.ok ? [1, -1] : S.beats[0] ? [0, 1] : [1];
     for (const b of branches){ let t = 0, min = 0, down = 0, lost = 0, duel = 0, stuck = 0;
       for (let s = 1; s <= n; s++){
-        const party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Sefa', 'cleric']].map(([name, cls]) => ({name, cls, lv}));
+        const party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']].map(([name, cls]) => ({name, cls, lv}));
         const c = {luck: b === -1 ? -1 : 1, branch: S.branches ? b : S.beats[0] ? b : null, grade: Math.min(8, 1 + Math.floor(lv/12)), cult: false};
         const run = resolveScene({seed: s*977 + lv, id, map: S.map, land: S.land || {terrain: 'farm', region: 'vellmarch'}, level: lv, party, luck: c.luck, branch: c.branch, grade: c.grade,
           foes: S.foes ? S.foes(c) : [], npcs: S.npcs ? S.npcs(c) : [], vars: Object.assign({hero: process.env.HERO || 'Wren', dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn'}, S.vars || {})});
