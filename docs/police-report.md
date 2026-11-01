@@ -1,16 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-067c`, 2026-11-01 19:51 UTC, 2995 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-067c`, 2026-11-01 20:27 UTC, 1532 s. Layers: static, data, sim, world, live, advise, tools.
 
-**2 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 137 notes · 7 proposals (what to build or change next).
-
-## Errors
-
-- **bodies** · A grade 8 contract at Oswin's Tomb (seed 4677): Ada and Bo stood 0.13 tiles inside each other for over 0.6 s.  
-  _where:_ src/sim/run.js  
-  _fix:_ at 339 s, 28.3,39.6
-- **treasury** · Continuity: a piece Jory Hollins wore with the Company went into the hall's stash without travelling there  
-  _where:_ the Steward by the Arm Purse, seed 8054
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 135 notes · 7 proposals (what to build or change next).
 
 ## Notes
 
@@ -28,15 +20,15 @@ Build `iq-m5-067c`, 2026-11-01 19:51 UTC, 2995 s. Layers: static, data, sim, wor
   _where:_ src/sim/places.js FEASTS.wake
 - **batch two** · Played 10 long stays in each lasting place: courtday 27, launch 10, anviltrial 1, saga 4, stiltraces 17, regatta 0, barrowwatch 41, colt 10, wisps 36, clamp 30, flock 23, lifeboat 14; renown over all those stays, by place: town 96, highmoor 416, saltmere 119, cinderhold 32, hrimgard 138, reedmarsh 20, millbrook 88, thornby 199, fenwick 69, ashby 87, coldwater 285, gullhaven 249.  
   _where:_ src/sim/pastimes.js
-- **bodies** · Sim runs watched: 87; overlaps past 0.6 s: 1; held up too long: 0; the last resort (walked through): 0; squeezed past a friend: 91; the longest overlap: 0.65 s.  
+- **bodies** · Sim runs watched: 87; overlaps past 0.6 s: 0; held up too long: 0; the last resort (walked through): 0; squeezed past a friend: 85; the longest overlap: 0.35 s.  
   _where:_ src/sim/run.js
 - **bodies** · greywater: about 19 people in view, the longest overlap 0.00 s.  
   _where:_ src/view/crowd.js
-- **bodies** · highmoor: about 118 people in view, the longest overlap 0.13 s.  
+- **bodies** · highmoor: about 122 people in view, the longest overlap 0.17 s.  
   _where:_ src/view/crowd.js
 - **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.03 s.  
   _where:_ src/view/crowd.js
-- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 3880; slipped through (last resort): 16.  
+- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 2893; slipped through (last resort): 22.  
   _where:_ src/view/crowd.js
 - **brynja** · Brynja has 538 lines of her own (114 conversations with her part); the founders can still cast 553 of the older conversations.  
   _where:_ src/sim/banter.js
@@ -48,12 +40,6 @@ Build `iq-m5-067c`, 2026-11-01 19:51 UTC, 2995 s. Layers: static, data, sim, wor
   _where:_ contract at Ashfen Barrows (grade 3), party: founders
 - **dialogue** · A cleric's line is 88 letters long for a bubble: "Well found, Brann. The Saint's Relic of the Low Kings. Now w..." (seen 2 times)  
   _where:_ contract at Ashfen Barrows (grade 3), party: founders
-- **docs** · src/sim/bodies.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/view/crowd.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
 - **gear** · 3 guilds, 24 days: 153 pieces worn by the player's hand, 54 kept for a hero, 25 wounds tended by field care.  
   _where:_ tools/police/gearcare.mjs
 - **guildname** · No line the player reads hard-codes the guild's name.  
@@ -186,7 +172,7 @@ Build `iq-m5-067c`, 2026-11-01 19:51 UTC, 2995 s. Layers: static, data, sim, wor
   _where:_ tools/relicsupply.mjs
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
-- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 11 s; regrouped by the last resort: 95.  
+- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 10 s; regrouped by the last resort: 64.  
   _where:_ src/sim/run.js
 - **text** · Double space in "fff obo  fff"  
   _where:_ src/view/skillart2.js:16
