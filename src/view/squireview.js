@@ -7,6 +7,7 @@
    Purely the view's: it reads who has a squire (h.squire) and where the master's walker is, and moves on its own each
    frame; nothing here touches the guild or the sim. */
 import { hashSeed } from '../sim/rng.js';
+import { keepClear } from './crowd.js';
 
 export const SQUIRE_LOOK = {scale: .84, lag: 1.1, side: .3, ease: 4.5};
 export const SQUIRE_SPRITES = ['hs_squire', 'hs_squire_b'];
@@ -27,6 +28,7 @@ export function squiresFor(map, shown, g, now){
     s.px = s.x; s.py = s.y;
     if (Math.hypot(tx - s.x, ty - s.y) > 4){ s.x = tx; s.y = ty; s.px = tx; s.py = ty; }      // (the master came out of a door or round a corner: the squire is with them)
     else { const k = Math.min(1, dt*SQUIRE_LOOK.ease); s.x += (tx - s.x)*k; s.y += (ty - s.y)*k; }
+    keepClear(s, shown, map.L && map.L.d);      // a body among bodies: it steps round its master and anyone near (iq-m5-065b)
     const dx = s.x - s.px, dy = s.y - s.py;
     if (Math.hypot(dx, dy) > .002){ s.anim.walk += Math.hypot(dx, dy)*1.6; s.facing = dx - dy >= 0 ? 1 : -1; } else s.facing = w.facing || s.facing;
     out.push(s); }

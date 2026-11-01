@@ -11,6 +11,7 @@ import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
 import { buildHall, LANES } from '../sim/hallgrid.js';
 import { squiresFor } from './squireview.js';
+import { crowdStep } from './crowd.js';
 import { decorOn, guildCols, liveryKey } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
 import { wingsKey } from '../sim/wings.js';
 import { memorialState } from '../sim/monuments.js';
@@ -508,6 +509,7 @@ export class HallMap {
           this.bubbles = this.bubbles.filter(b => b.id !== w.id && b.id !== J.mate.id); this.bubbles.push({id: w.id, text: pick(ASK), t: 0}, {id: J.mate.id, text: line, t: 0}); J.mate.facing = (w.x - J.mate.x - (w.y - J.mate.y)) > 0 ? 1 : -1; } }
       else if (J.act === 'idle' || J.act === 'rest' || J.act === 'stand'){ if (Math.random() < dt*.15) w.facing = -w.facing; }
     }
+    crowdStep(this.L.d, this.walkers.values(), dt, this._crowd || (this._crowd = {}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
     // steam off the sauna's hot stones and the tub (cosmetic: puffs the world view draws rising)
     if ((this.steamT = (this.steamT || 0) - dt) <= 0){ this.steamT = .5 + Math.random()*.6;
       const src = (this.L.d.props || []).filter(p => p.type === 'f_stove' || p.type === 'f_tub');

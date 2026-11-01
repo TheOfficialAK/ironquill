@@ -13,6 +13,7 @@ import { findPath } from '../sim/path.js';
 import { as3d, inside3d } from '../world/catalogue.js';
 import { art } from './propart.js';
 import { speak } from '../sim/voices.js';
+import { crowdStep } from './crowd.js';
 
 const SAY = {
   keeper: ['Fire\'s banked. Kettle\'s on.', 'Mind the guy ropes.', 'Wagon\'s loaded, if we have to move.', 'Rain\'s coming. Peg it down.', 'Another day\'s keep paid.', 'Quiet night, by the look of it.'],
@@ -56,6 +57,7 @@ export class CampMap {
       if (tgt && Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(d, w.x, w.y, tgt[0], tgt[1]); if (p) w.path = p; }
       if (w.role === 'smith' && Math.hypot(this.S.anvil[0] - w.x, this.S.anvil[1] - w.y) < .8) w.anim.work = 'pry';
       w.wait = w.animal ? 6 + Math.random()*10 : 5 + Math.random()*9; }
+    crowdStep(d, this.walkers.values(), dt, this._crowd || (this._crowd = {}));      // bodies (iq-m5-065b, view/crowd.js)
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
     if ((this.chat -= dt) <= 0){ this.chat = 2 + Math.random()*3; const all = [...this.walkers.values()].filter(w => !w.animal && !w.away && !this.bubbles.some(b => b.id === w.id));
       const w = all.length ? pick(all) : null; if (w){ const H = w.hero && g.heroes[w.name]; let text = pick(SAY[w.hero ? 'hero' : w.role] || SAY.keeper); if (w.hero && Math.random() < .6) text = heroChat(g, w.name, 'camp', {mates: [...this.walkers.values()].filter(q => q.hero).map(q => q.name)}) || text;      // (sim/chitchat.js, iq-m5-064)

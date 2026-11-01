@@ -1,0 +1,89 @@
+/* Bodies in the view's crowds (iq-m5-065b, 1 Nov, the user: "prevent units from clipping into each other... have the
+   AI intelligently move themselves out of the way to prevent stuck"). The towns' and villages' people, the Guild
+   Quarter's heroes, staff and animals, the forward camp's and the squires: everyone the view walks has a body
+   (sim/bodies.js bodyR) and nobody walks through anyone.
+
+   crowdStep runs once a frame after a map has moved its walkers: each one that moved has its step taken again round the
+   bodies near it (sliding past, or turning to the freer side when it meets someone head on); someone standing about who
+   is walked into steps aside (away from the one coming, else on ahead in a narrow lane); people step out of a cart's
+   way; a walker held up more than CROWD.thru seconds slips through for a moment (the last resort, so nobody is stuck);
+   what overlap is left (a walker set down on a busy spot) is pushed apart, those at work, seated or in a set piece's
+   place held still. Only bodies near the screen are touched (a spatial hash, CROWD.pad cells round the view); a walker
+   far off is "simply there" as before.
+
+   Purely the view's: it moves the view's own walkers and never touches the guild or the sim (the sim's units have
+   their own bodies in sim/run.js). */
+import { BODY, bodyR, stepAround, BodyHash } from '../sim/bodies.js';
+import { passable } from '../sim/path.js';
+import { hashSeed } from '../sim/rng.js';
+
+export const CROWD = {on: true, hz: 30, pad: 4, thru: 1.3, thruDur: 1, give: 1.4, push: .7, maxBodies: 220};
+export const crowdStats = {frames: 0, bodies: 0, moved: 0, thru: 0, gave: 0, ms: 0};
+
+const bid = w => w._bid || (w._bid = (hashSeed('body', String(w.id)) & 0x7fffffff) || 1);
+/* held to its spot: at work at furniture, seated, at an anvil or stall, or held by a set piece */
+export const fixedOf = w => !!(w.task || w.hold || w.seated || (w.anim && (w.anim.work === 'sit' || w.anim.work === 'pray')) || (w.anim && w.anim.work === 'pry' && !w.path));
+/* not a body at all: lying down (asleep, hurt, carried), gone, out of sight indoors, in the air */
+const noBody = (w, o) => !w || w.away || w.downed || w.outOfTown || w.dead || w.alive === false || w.ghost || (o.skip && o.skip(w));
+
+/* d: the grid; list: the map's walkers; o: {near(x, y): in the part of the map being looked at, skip(w): leave out,
+   speed(w): its walking speed}; dt the frame's seconds */
+export function crowdStep(d, list, dt, o){
+  if (!CROWD.on || !(dt > 0)) return; o = o || {};
+  // thirty times a second at most (a frame's step is a hair's breadth; the steps since are taken again together)
+  o._acc = (o._acc || 0) + dt; if (o._acc < 1/CROWD.hz - 1e-4) return; dt = Math.min(.25, o._acc); o._acc = 0;
+  const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+  const H = o._hash || (o._hash = new BodyHash(1.25)); H.clear();
+  // who is near the view: looked for among all the map's walkers every few frames (it changes slowly), kept between
+  const C0 = o._C || (o._C = []); if (!o._cn || --o._cn <= 0){ o._cn = 4; C0.length = 0; for (const w of list){ if (!noBody(w, o) && (!o.near || o.near(w.x, w.y, 2))) C0.push(w); } }
+  const B = o._B || (o._B = []); B.length = 0;
+  for (let i = 0; i < C0.length; i++){ const w = C0[i]; if (w.away || w.downed || w.outOfTown || w.alive === false) continue;
+    if (w._r == null) w._r = bodyR(w); if (w._cx == null){ w._cx = w.px; w._cy = w.py; } w._mv = Math.abs(w.x - w._cx) + Math.abs(w.y - w._cy) > 1e-5; w._fx = fixedOf(w) || !!w.cart;
+    if (w._thru > 0) w._thru -= dt; if (w._sqT > 0) w._sqT -= dt;
+    B.push(w); H.add(w); if (B.length >= CROWD.maxBodies) break; }
+  const open = (x, y) => passable(d, Math.floor(x), Math.floor(y), true), near = o._near || (o._near = []);
+  const opts = o._opts || (o._opts = {rOf: q => q._r, open, skip: q => q._thru > 0, idOf: q => bid(q) % 9973,
+    minOf: (a, b) => (a._r + b._r)*((a._sqT > 0 && a._sq === b) || (b._sqT > 0 && b._sq === a) ? BODY.squeeze : 1)});
+  opts.open = open;
+  // 1. every step taken again round the others (in a steady order, so nothing jitters frame to frame)
+  for (let i = 0; i < B.length; i++){ const w = B[i]; if (!w._mv){ w._bkT = 0; continue; }
+    const dx = w.x - w._cx, dy = w.y - w._cy, st = Math.hypot(dx, dy); if (st > 1.2 || w._thru > 0) continue;      // a jump (a door, the stairs, "simply there"), or slipping through: left as it is
+    w.x = w._cx; w.y = w._cy; H.near(w.x, w.y, st + w._r + BODY.max, near);
+    if (w.cart) for (const q of near){ if (q === w || q._fx || q.animal === 'horse') continue; give(w, q, dx/st, dy/st, Math.max(st*1.6, CROWD.give*dt), open); }
+    const [mx, my, hit] = stepAround(w, dx, dy, near, opts);
+    const nx = w.x + mx, ny = w.y + my; if (open(nx, ny)){ w.x = nx; w.y = ny; } else if (open(nx, w.y)) w.x = nx; else if (open(w.x, ny)) w.y = ny;
+    crowdStats.moved++;
+    const got = Math.hypot(w.x - w._cx, w.y - w._cy);
+    if (hit && got < st*.5){ w._bkT = (w._bkT || 0) + dt; w._bkBy = hit;
+      if (!hit._mv && !hit._fx){ give(w, hit, dx/st, dy/st, CROWD.give*dt, open); crowdStats.gave++; }
+      else if (hit._mv && !hit._fx && w._bkT > .25 && !(w._sqT > 0)){ w._sq = hit; hit._sq = w; w._sqT = hit._sqT = 1; crowdStats.sq = (crowdStats.sq || 0) + 1; }      // two walking into each other: squeeze past
+      if (w._bkT > CROWD.thru){ w._thru = CROWD.thruDur; w._bkT = 0; crowdStats.thru++; } }
+    else w._bkT = 0;
+  }
+  // 2. what overlap is left, pushed apart (the one at work or in place held still; two held both left as they are)
+  for (let i = 0; i < B.length; i++){ const a = B[i]; if (a._thru > 0 || a._fx) continue; H.near(a.x, a.y, a._r + BODY.max, near);      // (from each that can move: two held never pushed)
+    for (const b of near){ if (b === a || b._thru > 0 || (!b._fx && bid(b) <= bid(a))) continue;
+      const min = opts.minOf(a, b), dx = b.x - a.x, dy = b.y - a.y; if (dx > min || dx < -min || dy > min || dy < -min) continue;
+      let l = Math.hypot(dx, dy); if (l >= min - BODY.tol) continue;
+      let ux, uy; if (l < 1e-6){ const ang = (bid(a) % 628)/100; ux = Math.cos(ang); uy = Math.sin(ang); l = 0; } else { ux = dx/l; uy = dy/l; }
+      const wa = a._fx ? 0 : a._mv && !b._mv && !b._fx ? .35 : 1, wb = b._fx ? 0 : b._mv && !a._mv && !a._fx ? .35 : 1, k = (min - l)*CROWD.push/(wa + wb || 1);
+      if (wa){ const x = a.x - ux*k*wa, y = a.y - uy*k*wa; if (open(x, y)){ a.x = x; a.y = y; } }
+      if (wb){ const x = b.x + ux*k*wb, y = b.y + uy*k*wb; if (open(x, y)){ b.x = x; b.y = y; } } } }
+  for (let i = 0; i < B.length; i++){ B[i]._cx = B[i].x; B[i]._cy = B[i].y; }
+  crowdStats.frames++; crowdStats.bodies += B.length; if (t0) crowdStats.ms += performance.now() - t0;
+}
+/* q steps out of w's way: to the side away from w's line, else ahead along it (a narrow lane) */
+function give(w, q, ux, uy, sp, open){
+  const cx = q.x - w.x, cy = q.y - w.y, min = (w._r || bodyR(w)) + (q._r || bodyR(q)) + .15; if (cx*cx + cy*cy > (min + sp*2)*(min + sp*2)) return;
+  if (cx*ux + cy*uy < -.05) return;      // behind the one coming: nothing to do
+  const cr = ux*cy - uy*cx, s = cr >= 0 ? 1 : -1;
+  for (const [ax, ay] of [[-uy*s, ux*s], [(-uy*s + ux)*.7071, (ux*s + uy)*.7071], [ux, uy]]){ const x = q.x + ax*sp, y = q.y + ay*sp; if (!open(x, y)) continue;
+    q.x = x; q.y = y; if (q.anim) q.anim.walk = (q.anim.walk || 0) + sp; if (Math.abs(ax - ay) > .1) q.facing = ax - ay > 0 ? 1 : -1; return; }
+}
+/* a squire (or anyone the map does not walk itself) kept clear of the bodies round it: it gives way, never them */
+export function keepClear(s, others, d){
+  const rs = bodyR(s);
+  for (const q of others){ if (q === s || noBody(q, {})) continue; const min = rs + bodyR(q), dx = s.x - q.x, dy = s.y - q.y; if (dx > min || dx < -min || dy > min || dy < -min) continue;
+    const l = Math.hypot(dx, dy); if (l >= min - BODY.tol) continue; const ux = l > 1e-6 ? dx/l : 1, uy = l > 1e-6 ? dy/l : 0, x = q.x + ux*min, y = q.y + uy*min;
+    if (!d || passable(d, Math.floor(x), Math.floor(y), true)){ s.x = x; s.y = y; } }
+}

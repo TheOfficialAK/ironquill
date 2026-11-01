@@ -21,6 +21,7 @@ import { the, The } from './words.js';
 import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from './away.js';
 import { PUZZLES, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
 import { siteById } from './realm.js';
+import { BODY, bodyR, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
@@ -796,8 +797,9 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= run.wx.wade; }      // wading through a flooded room
   const need = !e.path || e.pathT <= 0 || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
   if (need){
-    const knownTraps = run.d.traps.filter(t => t.seen);
-    e.path = findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, cost: knownTraps.length ? (x, y) => knownTraps.some(t => Math.floor(t.x) === x && Math.floor(t.y) === y) ? 12 : 0 : null});
+    const knownTraps = run.d.traps.filter(t => t.seen), occ = e.occT > run.t ? occupied(run, e, tx, ty) : null;
+    const tc = knownTraps.length ? (x, y) => knownTraps.some(t => Math.floor(t.x) === x && Math.floor(t.y) === y) ? 12 : 0 : null;
+    e.path = findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, cost: tc && occ ? (x, y) => tc(x, y) + (occ.get(y*d.W + x) || 0) : tc || (occ ? (x, y) => occ.get(y*d.W + x) || 0 : null)});
     e.pathT = .6 + run.r() * .3; e.pathGoal = [tx, ty];
   }
   let nx = tx, ny = ty;
@@ -810,10 +812,73 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (l < .05) return true;
   if (e.team === 0) speed *= 1 + stat(e, 'move') + (has(e, 'treads') ? .15 : 0);
   const step = Math.min(l, speed*DT);
-  tryMove(run, e, dx/l*step, dy/l*step);
+  bodyMove(run, e, dx/l*step, dy/l*step);
   if (Math.abs(dx - dy) > .08) e.facing = (dx - dy) > 0 ? 1 : -1;   // screen-space facing in the isometric view
   e.anim.walk += step;
   return Math.hypot(tx - e.x, ty - e.y) < (opts && opts.near || .4);
+}
+/* ------------------------------------------------------------------ bodies (iq-m5-065b, sim/bodies.js)
+   Everyone who walks takes up room: a step never goes into another body (it slides round them, or turns to the freer
+   side); held up, a unit asks a friend standing about or walking behind to step aside, two friends nose to nose squeeze
+   past, a unit held a moment plans again round anyone standing still, and the last resort walks through (friends first)
+   so nobody is stuck for good. A fight: a hero or a foe held up by an enemy fights that one (heroAct, foeAct). */
+function bodyList(run){
+  if (run._bT === run.tick && run._bL) return run._bL;
+  const L = [];
+  for (const h of run.heroes) if (h.alive && !h.downed && !h.leap) L.push(h);
+  for (const f of run.foes) if (f.alive && !f.hidden && f.kind !== 'cage' && !f.fled) L.push(f);
+  const C = run.qnpc; if (C && !C.downed && C.st !== 'caged' && C.alive !== false) L.push(C);
+  if (run.npcs) for (const w of run.npcs) if (w.alive && !w.downed && !w.ghost) L.push(w);
+  run._bT = run.tick; run._bL = L; return L;
+}
+const thru = (run, e, q) => e.thruT > run.t && (e.thruAll || friends(e, q));
+const sqzOf = (run, a, b) => (a.sqz && a.sqz.id === b.id && a.sqz.until > run.t) || (b.sqz && b.sqz.id === a.id && b.sqz.until > run.t);
+const bodyMin = (run, a, b) => (bodyR(a) + bodyR(b))*(sqzOf(run, a, b) ? BODY.squeeze : 1);
+function bodyOpts(run, e){
+  return {rOf: bodyR, skip: q => thru(run, e, q) || (q.thruT > run.t && (q.thruAll || friends(e, q))), minOf: (a, b) => bodyMin(run, a, b),
+    open: (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)};
+}
+/* how firmly a unit keeps its place against a friend (sim/bodies.js RANK) */
+function rankOf(run, e){
+  if (e.caged || e.act || e.rooted || e.st === 'work' || e.st === 'caged' || (e.anim && e.anim.work && e.team !== 1)) return RANK.fixed;
+  if (run.leaderRef === e) return RANK.leader;
+  return run.tick - (e.mvT == null ? -99 : e.mvT) <= 2 ? RANK.walking : RANK.idle;
+}
+/* a step that respects bodies, then walls (tryMove); keeps the held-up clock and calls the give-way rules */
+function bodyMove(run, e, dx, dy){
+  if (!BODY.on || run.noBodies){ tryMove(run, e, dx, dy); e.mvT = run.tick; return; }
+  const want = Math.hypot(dx, dy), x0 = e.x, y0 = e.y, [mx, my, hit] = stepAround(e, dx, dy, bodyList(run), bodyOpts(run, e));
+  if (mx || my) tryMove(run, e, mx, my);
+  const got = Math.hypot(e.x - x0, e.y - y0);
+  if (got > want*.15) e.mvT = run.tick;
+  if (hit && got < want*.5){
+    e.bkT = (e.bkT || 0) + DT; e.bkBy = hit; e.bkTick = run.tick;
+    giveWay(run, e, hit, dx/want, dy/want);
+    const foe = !friends(e, hit), fight = run.inFight || (run.scene && run.scene.phase === 'fight') || !!run.raid;
+    if (e.bkT > BODY.planT && !(e.occT > run.t)){ e.occT = run.t + 3; e.path = null; e.pathT = 0; }      // plan again round whoever stands still
+    const last = fight && (foe || e.team === 1) ? BODY.fightGhostT : BODY.ghostT;
+    if (e.bkT > last && !(e.thruT > run.t)){ e.thruT = run.t + BODY.ghostDur; e.thruAll = e.bkT > last + BODY.ghostAllT - BODY.ghostT || (foe && !fight); run.stats.thru = (run.stats.thru || 0) + 1; }
+  } else if (got >= want*.5){ e.bkT = 0; e.bkBy = null; }
+}
+/* the give-way rules between friends: one standing about, or walking below the other's rank, steps aside (to the side
+   away from the one coming, else on ahead of them in a narrow place); held nose to nose, or held a moment by one who
+   cannot move aside, the two squeeze past each other shoulder to shoulder */
+function giveWay(run, e, o, ux, uy){
+  if (!friends(e, o)) return;
+  if (e.bkT > BODY.swapT && (o.bkBy === e && run.tick - (o.bkTick || -9) <= 2 || e.bkT > BODY.swapT*2.5)){
+    if (!sqzOf(run, e, o)){ const until = run.t + 1.6; e.sqz = {id: o.id, until}; o.sqz = {id: e.id, until}; run.stats.swaps = (run.stats.swaps || 0) + 1; } return; }
+  const re = rankOf(run, e), ro = rankOf(run, o);
+  if (ro === RANK.fixed || !(ro < re || (ro === re && ro === RANK.idle))) return;
+  const cx = o.x - e.x, cy = o.y - e.y, cr = ux*cy - uy*cx, s = Math.abs(cr) > .02 ? (cr > 0 ? 1 : -1) : ((o.id | 0) % 2 ? 1 : -1);
+  const sp = 1.5*DT, tries = [[-uy*s, ux*s], [(-uy*s + ux)*.7071, (ux*s + uy)*.7071], [uy*s, -ux*s], [ux, uy]];
+  for (const [ax, ay] of tries){ const ox = o.x, oy = o.y, [mx, my] = stepAround(o, ax*sp, ay*sp, bodyList(run), bodyOpts(run, o)); if (!mx && !my) continue;
+    tryMove(run, o, mx, my); if (Math.hypot(o.x - ox, o.y - oy) > sp*.4){ o.yieldT = run.t; o.anim.walk += sp; return; } }
+}
+/* the cells where someone stands still (for a plan round them): a cost on each, never on the goal's own cell */
+function occupied(run, e, tx, ty){
+  const m = new Map(), W = run.d.W, gk = Math.floor(ty)*W + Math.floor(tx), ek = Math.floor(e.y)*W + Math.floor(e.x);
+  for (const q of bodyList(run)){ if (q === e || run.tick - (q.mvT == null ? -99 : q.mvT) <= 4) continue; const k = Math.floor(q.y)*W + Math.floor(q.x); if (k !== gk && k !== ek) m.set(k, BODY.occCost); }
+  return m;
 }
 function tryMove(run, e, dx, dy){
   const d = run.d, ok = (x, y) => passable(d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y);
@@ -828,17 +893,34 @@ function tryMove(run, e, dx, dy){
   if (Math.abs(dx) >= Math.abs(dy)) e.y += Math.sign(cy - e.y)*Math.min(Math.abs(cy - e.y), k);
   else e.x += Math.sign(cx - e.x)*Math.min(Math.abs(cx - e.x), k);
 }
-/* the nearest free spot beside a target, out of eight around it, that no other foe is standing on */
+/* the nearest free spot beside a target, out of eight around it, that no other body is standing on (a ring round it at
+   reach, not a stack on one side) */
 function flankPoint(run, f, tgt, r){
   const base = Math.atan2(f.y - tgt.y, f.x - tgt.x); let first = null;
   for (let i = 0; i < 8; i++){ const a = base + (i % 2 ? 1 : -1)*Math.ceil(i/2)*Math.PI/4, x = tgt.x + Math.cos(a)*r, y = tgt.y + Math.sin(a)*r;
     if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y)) continue;
     if (!first) first = [x, y];
-    if (!run.foes.some(q => q !== f && q.alive && Math.hypot(q.x - x, q.y - y) < .5)) return [x, y]; }
+    if (BODY.on ? !bodyList(run).some(q => q !== f && q !== tgt && Math.hypot(q.x - x, q.y - y) < bodyR(q) + bodyR(f) - BODY.tol) : !run.foes.some(q => q !== f && q.alive && Math.hypot(q.x - x, q.y - y) < .5)) return [x, y]; }      // (iq-m5-065b: a spot no body stands on)
   return first || [tgt.x, tgt.y];
 }
 function solidAt(run, x, y){ return !!run.d.block[Math.floor(y)*run.d.W + Math.floor(x)]; }
 function separate(run){
+  if (!BODY.on || run.noBodies){ return separateOld(run); }
+  const all = bodyList(run), L = run.leaderRef, n = all.length;
+  const wOf = (e, other) => { const r = rankOf(run, e); if (r === RANK.fixed) return 0; if (e.kit || e.boss) return .25; if (other && friends(e, other) && e === L) return .15; return 1; };
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++){
+    const a = all[i], b = all[j]; if (thru(run, a, b) || thru(run, b, a)) continue;
+    const min = bodyMin(run, a, b), dx = b.x - a.x, dy = b.y - a.y; if (dx > min || dx < -min || dy > min || dy < -min) continue;
+    let l = Math.hypot(dx, dy); if (l >= min - BODY.tol*.5) continue;
+    let ux, uy; if (l < 1e-6){ const ang = ((a.id | 0)*2.399 + (b.id | 0)) % (Math.PI*2); ux = Math.cos(ang); uy = Math.sin(ang); l = 0; } else { ux = dx/l; uy = dy/l; }
+    let wa = wOf(a, b), wb = wOf(b, a); if (!wa && !wb){ wa = wb = 1; }
+    const k = (min - l)*BODY.push/(wa + wb);
+    if (wa) tryMove(run, a, -ux*k*wa, -uy*k*wa);
+    if (wb) tryMove(run, b, ux*k*wb, uy*k*wb);
+  }
+}
+/* the old soft push (BODY.on false, for comparison) */
+function separateOld(run){
   const all = [...standing(run), ...living(run.foes).filter(f => f.kind !== 'cage')];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++){
     const a = all[i], b = all[j], allies = a.team === b.team && (a.team === 0 || !!run.raid);   // raiders squeeze past each other like a party does
@@ -1052,7 +1134,10 @@ function leapStep(run, h, tgt, k){
   if (great && !(tgt.taunt > 0 && tgt.target && isTank(tgt.target)) && run.heroes.some(q => isTank(q) && q.alive && !q.downed)) return false;      // a great foe: only once the tank has it turned (a sharp berserker waits for that)
   if (!tgt.aware || (tgt.mode === 'bulwark' && noticed(run, h, tgt.bulwark || {}, 'bulwark')) || d0 < L.min || d0 > L.max || !los(run.d, h.x, h.y, tgt.x, tgt.y)) return false;
   // land just short of the foe, on open ground
-  let x1 = null, y1 = null; for (const back of [.85, 1.2, .6]){ const x = tgt.x + (h.x - tgt.x)/d0*back, y = tgt.y + (h.y - tgt.y)/d0*back; if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)){ x1 = x; y1 = y; break; } }
+  // (iq-m5-065b) on a spot no other body stands on, just clear of the foe's own
+  const b0 = Math.max(.85, bodyR(h) + bodyR(tgt) + .04), clear = (x, y) => !BODY.on || !bodyList(run).some(q => q !== h && q !== tgt && Math.hypot(q.x - x, q.y - y) < bodyR(q) + bodyR(h) - BODY.tol);
+  let x1 = null, y1 = null; for (const back of [b0, b0 + .35, b0 + .7, Math.max(.6, b0 - .25)]){ for (const tw of [0, .5, -.5, 1, -1]){ const ca = Math.cos(tw), sa = Math.sin(tw), vx = (h.x - tgt.x)/d0, vy = (h.y - tgt.y)/d0, x = tgt.x + (vx*ca - vy*sa)*back, y = tgt.y + (vx*sa + vy*ca)*back;
+    if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y) && clear(x, y)){ x1 = x; y1 = y; break; } } if (x1 != null) break; }
   if (x1 == null) return false;
   if (!k) h.leapCD = L.cd*cdMul(h);
   h.leap = {x0: h.x, y0: h.y, x1, y1, t: 0, dur: L.dur, tgt: tgt.id, k: k || 1}; h.path = null; h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1; h.anim.atk = .3;
@@ -1160,6 +1245,8 @@ function heroAct(run, h, foesNear){
     else if (c.role === 'bruiser') tgt = bruiserPick(run, h, list);      // the berserker goes for a knot of foes, or whatever is on the back line
     else tgt = list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];
   }
+  // held up by a foe in the way (bodies, iq-m5-065b): a melee hero fights the one in front of them
+  if (!cage && !BACKLINE.has(c.role) && h.bkBy && h.bkBy.team === 1 && h.bkBy.alive && h.bkT > .5 && h.bkTick >= run.tick - 2 && pool.includes(h.bkBy)) tgt = h.bkBy;
   h.target = tgt;
   if (bombStep(run, h, foesNear)) return true;                  // a powder bomb into a tight pack
   if (h.skills && h.skills.length && skillStep(run, h, tgt, foesNear, allies)) return true;
@@ -1373,6 +1460,7 @@ function foeAct(run, f){
   let tgt = (f.taunt > 0 && f.target && f.target.alive && !f.target.downed) ? f.target : null;
   if (!tgt && f.role === 'skirmisher'){ const back = heroes.filter(h => !isTank(h)); if (back.length) tgt = back.sort((a, b) => dist(f, a) - dist(f, b))[0]; }      // skirmishers go round the shield wall
   if (!tgt) tgt = heroes.slice().sort((a, b) => (dist(f, a) - (k.proj ? a.maxHp - a.hp : 0)*.004) - (dist(f, b) - (k.proj ? b.maxHp - b.hp : 0)*.004))[0];
+  { const B = f.bkBy; if (!k.proj && !(f.taunt > 0) && B && B.team === 0 && f.bkT > .5 && f.bkTick >= run.tick - 2 && heroes.includes(B)) tgt = B; }      // held up by a hero in the way: that one (bodies, iq-m5-065b)
   f.target = tgt;
   if (f.kit && bossAct(run, f, k, heroes, tgt)) return;
   if (f.m && monsterAct(run, f, k, heroes, tgt)) return;
@@ -1532,7 +1620,7 @@ function dodgeStep(run, h){
   if (!h.dodge || h.dodge !== z.id){ h.dodge = z.id; if (z.big && run.br() < .3) say(run, h, 'dodge'); }
   // the way out is a short straight line: take it directly, and only fall back to path-finding when something is in the way
   const sp = CLASSES[h.cls].speed*1.2*(1 + stat(h, 'move') + (has(h, 'treads') ? .15 : 0)), dx = p.x - h.x, dy = p.y - h.y, l = Math.hypot(dx, dy), ox = h.x, oy = h.y;
-  if (l > .05){ const st = Math.min(l, sp*DT); tryMove(run, h, dx/l*st, dy/l*st); h.anim.walk += st;
+  if (l > .05){ const st = Math.min(l, sp*DT); bodyMove(run, h, dx/l*st, dy/l*st); h.anim.walk += st;
     if (Math.abs(dx - dy) > .08) h.facing = (dx - dy) > 0 ? 1 : -1;
     if (Math.hypot(h.x - ox, h.y - oy) < st*.3){ h.x = ox; h.y = oy; moveToward(run, h, p.x, p.y, sp, {near: .15}); } }
   return true;
