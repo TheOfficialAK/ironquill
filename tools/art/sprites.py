@@ -739,6 +739,7 @@ exec(open('/home/claude/ironquill/tools/art/household.py').read())  # the househ
 exec(open('/home/claude/ironquill/tools/art/gear6.py').read())     # gloves and boots on the heroes (iq-m5-063), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/classes66.py').read())  # the new callings (iq-m5-066), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/world67.py').read())    # the dungeons' settings' walls and the other monster families (iq-m5-067), last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/world67d.py').read())   # the newer families redrawn on their own canvases, and their masters' great forms appended (iq-m5-067d)
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}

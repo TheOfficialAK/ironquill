@@ -46,7 +46,22 @@ export const SITE_SET = {
   brackley: {set: 'fort'}, gorsedown: {set: 'quarry'}, hobhollow: {set: 'feyhall'}, wendel: {set: 'temple'}, merrow: {set: 'wreck'}, sinks: {set: 'sewer'},
   ravenscar: {set: 'fort'}, sumps: {set: 'sewer'}, weeping: {set: 'temple'}, coldiron: {set: 'mine'}, emberforge: {set: 'forge'}, giantsbarrow: {set: 'giant'},
   rimevault: {set: 'frost'}, hollowkings: {set: 'mine'}, underhill: {set: 'feyhall'}, palethrone: {set: 'frost'},
-  emberdeep: {set: 'mine', look: true}, hollowmere: {set: 'mine', look: true}, frostvault: {set: 'frost', look: true}, whiteveil: {set: 'frost', look: true},
-  slagkings: {set: 'forge', look: true}, blackpyre: {set: 'forge', look: true}, highvault: {set: 'sewer', look: true}};
-/* the families a site breeds, commonest first (an older site: the three it always had) */
-export const famsOf = s => { const e = s && SITE_SET[s.id]; return e && !e.look ? SETTINGS[e.set].fams : CORE_FAMS; };
+  saltwatch: {set: 'fort'}, locks: {set: 'sewer'}, seasaint: {set: 'temple'}, sulphur: {set: 'mine'}, greyscar: {set: 'quarry'}, winter: {set: 'feyhall'},
+  brimstone: {set: 'forge'}, wolfsgate: {set: 'fort'}, gannet: {set: 'wreck'}, howe: {set: 'giant'},
+  /* older sites that took a setting's look (look: true) keep their named master and its balance (sim/monsters.js bossSpec
+     reads the terrain as before), but since iq-m5-067d (the user, 1 Nov: "update the monsters accordingly") breed what
+     fits the setting mixed with what they always had (fams, commonest first, always with the family of the master it keeps): iron guardians and growths in the mines,
+     the forges' demons and engines among the slag kings' dead, the drowned in the capital's flooded cellars */
+  emberdeep: {set: 'mine', look: true, fams: ['construct', 'cultist', 'undead', 'fungal']},      // a mine that broke into a burning crypt, held by the Cult
+  hollowmere: {set: 'mine', look: true, fams: ['fungal', 'construct', 'beast']},       // a shaft older than the realm: the growths of the deep
+  frostvault: {set: 'frost', look: true, fams: ['undead', 'construct', 'beast']},      // the deepest cold: the dead, their guardians, the drift beasts
+  whiteveil: {set: 'frost', look: true, fams: ['undead', 'construct', 'beast']},
+  slagkings: {set: 'forge', look: true, fams: ['construct', 'cultist', 'demon', 'undead']},      // kings buried in slag, their iron and the fire under it
+  blackpyre: {set: 'forge', look: true, fams: ['cultist', 'demon', 'undead']},         // the Cult's pyre and what it called up
+  highvault: {set: 'sewer', look: true, fams: ['drowned', 'undead', 'beast']}};        // the plague cellars, flooded
+/* the families a site breeds, commonest first (an older site without a setting: the three it always had) */
+export const famsOf = s => { const e = s && SITE_SET[s.id]; return !e ? CORE_FAMS : e.look ? e.fams || CORE_FAMS : SETTINGS[e.set].fams; };
+/* the element a setting's cold or heat leans its monsters to (sim/monsters.js directorRoster): frost vaults frost, the
+   forges fire, the sewers poison; only where the family already has that element */
+export const LEAN = {frost: 'frost', forge: 'fire', sewer: 'poison'};
+export const leanOf = s => { const e = s && SITE_SET[s.id]; return e ? LEAN[e.set] || null : null; };

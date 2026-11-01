@@ -13,7 +13,7 @@
    (+1%, +2%, +3%, +4% damage and armour against it); the top tier with every role beaten and 3 of its champions slain
    completes the chapter: +10% damage and armour, and +10% gold and loot chance from that family. Everything here is seeded, so contracts replay exactly. */
 import { rng, hashSeed } from './rng.js';
-import { famsOf, SITE_SET, SETTINGS } from './settings.js';      // the families each dungeon's setting breeds (iq-m5-067)
+import { famsOf, leanOf, SITE_SET, SETTINGS } from './settings.js';      // the families each dungeon's setting breeds (iq-m5-067)
 
 export const FAMILIES = {
   undead:  {name: 'Undead', plural: 'undead', elements: [['physical', 4], ['frost', 2], ['shadow', 2]], weak: {fire: .2}},
@@ -161,8 +161,9 @@ export function directorRoster(g, site, seed){
   const order = fams.slice().sort((a, b) => famUse(a) - famUse(b) || (r() - .5));
   const main = site.family && FAMILIES[site.family] ? site.family : r() < .7 ? order[0] : r.pick(fams), second = r.pick(fams.filter(f => f !== main));
   const list = [];
+  const lean = leanOf(site), elW = f => !lean ? null : FAMILIES[f].elements.some(([e]) => e === lean) ? FAMILIES[f].elements.map(([e, w]) => [e, e === lean ? w + 3 : w]) : null;      // (a setting's cold or heat, iq-m5-067d)
   for (const [fam, role] of [[main, r.pick(FRONT)], [main, r.pick(FRONT)], [second, r.pick(FRONT)], [main, r.pick(RANGED)], [second, r.pick(RANGED)]]){
-    const m = buildOne(r, fam, role, null, recent.concat(list.map(monKey))); list.push(m); }
+    const m = buildOne(r, fam, role, elW(fam), recent.concat(list.map(monKey))); list.push(m); }
   let champion = null;
   const due = (M.named || []).filter(n => (n.dueAt || 0) <= (g.contracts || 0)).sort((a, b) => a.dueAt - b.dueAt)[0];
   if (site.grade >= 2 && due) champion = {named: due.id};
@@ -270,11 +271,11 @@ const GREAT = {
     {look: 'red', head: 0, weapon: 'mw_staff', size: 1.65, frames: ['caller', 'warden']}],
   beast: [{look: 'bear', size: 1.9, frames: ['bulwark', 'warden']}, {look: 'boar', size: 1.85, frames: ['bulwark', 'warden']}, {look: 'wolf', size: 1.75, frames: ['bulwark', 'warden']},
     {look: 'centipede', size: 1.95, frames: ['caller', 'warden']}, {look: 'beetle', size: 1.85, frames: ['caller', 'warden']}],
-  construct: [{look: 'golem', head: 0, weapon: 'mw_maul', size: 1.95, frames: ['bulwark', 'warden']}, {look: 'golem', head: 2, weapon: 'mw_staff', size: 1.8, frames: ['caller', 'warden']}, {look: 'cog', size: 1.9, frames: ['bulwark', 'warden']}],
-  fungal: [{look: 'myco', head: 2, weapon: 'mw_staff', size: 1.8, frames: ['caller', 'warden']}, {look: 'myco', head: 0, weapon: 'mw_maul', size: 1.85, frames: ['bulwark', 'warden']}, {look: 'slug', size: 1.9, frames: ['caller', 'warden']}],
-  drowned: [{look: 'drowned', head: 2, weapon: 'mw_maul', size: 1.8, frames: ['bulwark', 'warden']}, {look: 'drowned', head: 0, weapon: 'mw_staff', size: 1.75, frames: ['caller', 'warden']}, {look: 'crab', size: 1.95, frames: ['bulwark', 'warden']}],
-  fey: [{look: 'fey', head: 0, weapon: 'mw_staff', size: 1.75, frames: ['caller', 'warden']}, {look: 'stag', size: 1.9, frames: ['bulwark', 'warden']}, {look: 'fey', head: 2, weapon: 'mw_maul', size: 1.7, frames: ['bulwark', 'warden']}],
-  demon: [{look: 'demon', head: 0, weapon: 'mw_maul', size: 1.9, frames: ['bulwark', 'warden']}, {look: 'demon', head: 2, weapon: 'mw_tome', size: 1.8, frames: ['caller', 'warden']}, {look: 'hellhound', size: 1.85, frames: ['bulwark', 'warden']}]};
+  construct: [{look: 'golem', head: 0, weapon: 'mw_maul', great: 'mg_construct_colossus', gsize: 1.08, size: 1.95, frames: ['bulwark', 'warden']}, {look: 'golem', head: 2, weapon: 'mw_staff', great: 'mg_construct_colossus', gsize: 1.0, size: 1.8, frames: ['caller', 'warden']}, {look: 'cog', size: 1.9, frames: ['bulwark', 'warden']}],
+  fungal: [{look: 'myco', head: 2, weapon: 'mw_staff', great: 'mg_fungal_bloom', gsize: 1.0, size: 1.8, frames: ['caller', 'warden']}, {look: 'myco', head: 0, weapon: 'mw_maul', great: 'mg_fungal_bloom', gsize: 1.05, size: 1.85, frames: ['bulwark', 'warden']}, {look: 'slug', size: 1.9, frames: ['caller', 'warden']}],
+  drowned: [{look: 'drowned', head: 2, weapon: 'mw_maul', great: 'mg_drowned_captain', gsize: 1.05, size: 1.8, frames: ['bulwark', 'warden']}, {look: 'drowned', head: 0, weapon: 'mw_staff', great: 'mg_drowned_captain', gsize: 1.0, size: 1.75, frames: ['caller', 'warden']}, {look: 'crab', size: 1.95, frames: ['bulwark', 'warden']}],
+  fey: [{look: 'fey', head: 0, weapon: 'mw_staff', great: 'mg_fey_lord', gsize: 1.05, size: 1.75, frames: ['caller', 'warden']}, {look: 'stag', size: 1.9, frames: ['bulwark', 'warden']}, {look: 'fey', head: 2, weapon: 'mw_maul', great: 'mg_fey_lord', gsize: 1.0, size: 1.7, frames: ['bulwark', 'warden']}],
+  demon: [{look: 'demon', head: 0, weapon: 'mw_maul', great: 'mg_demon_lord', gsize: 1.1, size: 1.9, frames: ['bulwark', 'warden']}, {look: 'demon', head: 2, weapon: 'mw_tome', great: 'mg_demon_lord', gsize: 1.02, size: 1.8, frames: ['caller', 'warden']}, {look: 'hellhound', size: 1.85, frames: ['bulwark', 'warden']}]};
 const TITLES = {skel: ['the Barrow-King', 'the Hollow Priest', 'the Bone Lord', 'the Lantern Lich', 'the Pale Abbot', 'the Crowned Dead', 'the Grave-Bishop', 'the Last Sexton', 'the Candle-Eater'],
   ghoul: ['the Glutton', 'the Charnel Brute', 'the Stitched One', 'the Corpse-Hulk', 'the Gravemaw', 'the Bloated Abbot'],
   red: ['the Ember Prophet', 'the Ash Hierophant', 'the Red Invoker', 'the Smoke-Speaker', 'the Cinder Saint', 'the Pyre-Mother'], black: ['the Ashen Executioner', 'the Masked Inquisitor', 'the Cinder Headsman', 'the Black Penitent'],
@@ -354,7 +355,8 @@ export function bossSpec(site, lt, floor){
   if (!site || (!lt && BOSS_KEEP.has(site.id))) return null;
   const r = rng(hashSeed('boss', site.id, lt ? 'lt' + (floor || 0) : 'final'));
   const SS = SITE_SET[site.id] && !SITE_SET[site.id].look ? SETTINGS[SITE_SET[site.id].set] : null;      // (a new site's setting breeds its master, iq-m5-067)
-  const fam = site.family && FAMILIES[site.family] ? site.family : SS ? r.weighted(SS.fams.map((f, i) => [f, SS.famW[i] || 1])) : r.weighted(({farm: [['undead', 3], ['beast', 2], ['cultist', 1]], wood: [['beast', 3], ['undead', 2], ['cultist', 1]], marsh: [['undead', 3], ['beast', 2], ['cultist', 1]],
+  const LK = lt && SITE_SET[site.id] && SITE_SET[site.id].look ? SITE_SET[site.id].fams : null;      // (an older site's lieutenants are of the families it breeds now; its master is kept, iq-m5-067d)
+  const fam = site.family && FAMILIES[site.family] ? site.family : SS ? r.weighted(SS.fams.map((f, i) => [f, SS.famW[i] || 1])) : LK ? r.weighted(LK.map((f, i) => [f, [3, 2, 1][i] || 1])) : r.weighted(({farm: [['undead', 3], ['beast', 2], ['cultist', 1]], wood: [['beast', 3], ['undead', 2], ['cultist', 1]], marsh: [['undead', 3], ['beast', 2], ['cultist', 1]],
     hills: [['undead', 3], ['beast', 2], ['cultist', 1]], ash: [['cultist', 3], ['undead', 2], ['beast', 1]], peaks: [['undead', 2], ['beast', 2], ['cultist', 1]]})[site.terrain] || [['undead', 1]]);
   const want = lt ? KIND_FRAME[lt] : null, grade = Math.max(1, Math.min(8, site.grade || 1));
   // the frame: a lieutenant keeps its own; a master takes its grade's usual frame, or (Grades I and II) the one its body suits
@@ -365,9 +367,9 @@ export function bossSpec(site, lt, floor){
   const frame = want || (grade >= 4 ? 'warden' : grade === 3 ? (body.frames.includes('bulwark') && r() < .5 ? 'bulwark' : 'warden') : body.frames.includes(u) ? u : body.frames.find(f => f !== 'warden') || u);
   const el = r.weighted(FAMILIES[fam].elements), sig0 = r.pick(Object.keys(SIGS).filter(s => s !== 'brood' || frame === 'warden')), sig = lt ? null : sig0;      // (a lieutenant is lesser kin: no passive signature, measured, one made a Grade III dungeon far harder; it carries a move of its own instead, LT_MOVES)      // (a caller's brood would feed it more often)
   const s1 = r.pick(SYL1), s2 = r.pick(SYL2.filter(q => !s1.toLowerCase().endsWith(q.slice(0, 2)) && q !== s1.toLowerCase())), given = s1 + s2, title = r.pick(TITLES[body.look]), moves = moveNames(frame, fam, body.look, el), b0 = B[body.look];
-  const layers = LOOK_LAYERS[body.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + b0.heads[(body.head || 0) % b0.heads.length], body.weapon]);
+  const layers = body.great ? [body.great] : LOOK_LAYERS[body.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + b0.heads[(body.head || 0) % b0.heads.length], body.weapon]);      // (the newer families' masters in a great form of their own, drawn at its own size: gsize, iq-m5-067d)
   const big = SS && SS.bossBig && !lt ? SS.bossBig : 1;      // (a giant's barrow's master stands a head taller still; its size is only how it is drawn)
-  return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round(body.size*(lt ? .82 : 1)*big*100)/100, el,
+  return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round((body.great ? body.gsize : body.size)*(lt ? .82 : 1)*big*100)/100, el,
     tint: el === 'physical' ? null : ELEMENT[el].tint, glow: ELEMENT[el].glow || null, given, title, name: `${given} ${title}`, moves, sig, k: lt ? 1 : (FRAME_K[frame + ':' + grade] || 1),
     move: lt ? ltMove(site, floor, frame, fam, body.look, el) : null};
 }
