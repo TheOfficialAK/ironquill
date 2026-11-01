@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-067`, 2026-11-01 17:00 UTC, 1580 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-067e`, 2026-11-01 19:05 UTC, 2010 s. Layers: static, data, sim, world, live, advise, tools.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 129 notes · 8 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 131 notes · 8 proposals (what to build or change next).
 
 ## Notes
 
@@ -36,10 +36,12 @@ Build `iq-m5-067`, 2026-11-01 17:00 UTC, 1580 s. Layers: static, data, sim, worl
   _where:_ src
 - **guildname** · Every written line follows the guild's name; the banner has its divisions, emblems, tips and page.  
   _where:_ src/sim/guildname.js
-- **guildname** · Seed 4411: renamed on day 14 and played to day 24: 4185 lines in the save (65 in the feed, 60 on the wall), none says Ironquill; the simulation matched the unrenamed guild.  
+- **guildname** · Seed 4411: renamed on day 14 and played to day 24: 4186 lines in the save (65 in the feed, 60 on the wall), none says Godhand; the simulation matched the unrenamed guild.  
   _where:_ seed 4411
-- **guildname** · Seed 9137: renamed on day 14 and played to day 24: 4150 lines in the save (80 in the feed, 60 on the wall), none says Ironquill; the simulation matched the unrenamed guild.  
+- **guildname** · Seed 9137: renamed on day 14 and played to day 24: 4151 lines in the save (80 in the feed, 60 on the wall), none says Godhand; the simulation matched the unrenamed guild.  
   _where:_ seed 9137
+- **guildname** · A fresh guild is Godhand; an old unrenamed save becomes Godhand once, a renamed one keeps its name; Oswin's family name over 40 realms: Tallow, Kemble, Dunmore, Stroud, Ingram, Harrow, Penhallow, Oakes... (19 in all), the same for each realm.  
+  _where:_ src/sim/names.js founderFamily
 - **handbook** · The handbook maps "dungeon settings", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "above-ground dungeons", which the policing's feature list does not know.  
@@ -162,7 +164,7 @@ Build `iq-m5-067`, 2026-11-01 17:00 UTC, 1580 s. Layers: static, data, sim, worl
   _where:_ tools/relicsupply.mjs
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
-- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 6 s; regrouped by the last resort: 0.  
+- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 20 s; regrouped by the last resort: 0.  
   _where:_ src/sim/run.js
 - **text** · Double space in "fff obo  fff"  
   _where:_ src/view/skillart2.js:16
@@ -180,6 +182,8 @@ Build `iq-m5-067`, 2026-11-01 17:00 UTC, 1580 s. Layers: static, data, sim, worl
   _where:_ the Steward by the Save Purse, seed 9031
 - **treasury** · The long road, days 2100 to 2600: 4,155 gold a day in, 4,162 out, of which the Treasury 1,088; gold grew -6 a day to 34,152; the Treasury took 101% of what would have been banked. Rank A, renown 337,163.  
   _where:_ seed 4100, 2600 days
+- **ui** · The UI audit was skipped (serve the folder with python3 -m http.server 8765, and set PORT, to include it).  
+  _where:_ tools/uiaudit.cjs
 - **world** · Grandeur: the capital 340 cells across with 526 buildings, its tallest 334 px (11.1 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
 - **world** · Highmoor (capital): a great city 340 cells across, 526 buildings in its quarters (craft 76, merchant 67, mid 188, noble 67, poor 78, old 24, suburb 15); squares: market, palace, cathedral; landmarks: palace, cathedral, lake, tiltyard; its river under 3 bridges; 15 suburban houses.  
