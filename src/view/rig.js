@@ -19,16 +19,27 @@ import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED } from './rigdata.js';
 
-export const ANIM = {on: true, built: 0, looks: 0, drawn: 0};
+export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
 /* ------------------------------------------------------------------ a look: composited once, cut into parts */
 const LOOKS = new PixelLru('rig looks', 2.2e6, L => L ? L.px : 1);
-const FRAMES = new PixelLru('rig frames', 5e6, f => f ? f.c.width*f.c.height : 1);
+const FRAMES = new PixelLru('rig frames', 5e6, f => f ? f.w*f.h : 1);
+/* each look keeps its frames side by side on a sheet of its own for each view and facing (one image to draw a crowd's
+   many poses from; grown, and its frames moved with it, when full). Frames packed into a few big shared pages were tried
+   and were slower: a page written to while it is drawn from is sent to the screen whole again */
+function sheetFor(L, k, w){
+  const S = L.sheets || (L.sheets = {}); let sh = S[k];
+  if (!sh || sh.x + w + 1 > sh.c.width){ const W = Math.min(4096, Math.max(256, sh ? sh.c.width*2 : 256));
+    if (sh && sh.x + w + 1 <= W){ const c = cv(W, L.CH); c.getContext('2d').drawImage(sh.c, 0, 0); for (const f of sh.frames) f.c = c; sh.c = c; }
+    else { sh = S[k] = {c: cv(W, L.CH), x: 0, frames: []}; } }
+  return sh;
+}
+const live = f => !!f;
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
 const rd = c => c.getContext('2d', {willReadFrequently: true});      // canvases whose pixels are read back (kept in memory, not on the GPU)
 /* the time a frame may spend cutting looks and painting new frames (ms); past it a figure is drawn the old way for that
    frame and its pose painted on a later one, so a crowd seen for the first time never stalls a phone */
-export const RIG_BUDGET = {ms: 3, left: 3, at: -1};
+export const RIG_BUDGET = {ms: 2, left: 2, at: -1};
 const spend = (now) => { if (globalThis.__IQ_RIG_NOBUDGET) return true; if (now !== RIG_BUDGET.at){ RIG_BUDGET.at = now; RIG_BUDGET.left = RIG_BUDGET.ms; } return RIG_BUDGET.left > 0; };
 const lum = (d, i) => .3*d[i] + .59*d[i + 1] + .11*d[i + 2];
 function lookOf(layers){
@@ -36,6 +47,7 @@ function lookOf(layers){
   L = null; try { L = buildLook(layers, key); } catch (e) { L = null; }
   LOOKS.set(key, L); ANIM.looks++; return L;
 }
+let LID = 0;      // a short name for each look (the frames' keys)
 function buildLook(layers, key){
   const fam = familyOf(layers); if (!fam || !atlas.complete || !atlas.width) return null;
   let up = 34, down = 6, wide = 26;
@@ -45,26 +57,34 @@ function buildLook(layers, key){
   const bodyN = layers.filter(n => !WEAP.test(n) && !OFF.test(n)), weapN = layers.filter(n => WEAP.test(n)), offN = layers.filter(n => OFF.test(n));
   const body = comp(bodyN), weap = comp(weapN), off = comp(offN);
   const m0 = META[layers[0]] || [0, 0, 26, 40, 13, 34], darkRow = Math.floor(m0[3]*.64) - m0[5];      // the lower third a little darker (as gfx/depth.js lights a figure)
-  const L = {key, fam, CW, CH, AX, AY, darkRow, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
+  const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
   const D = rd(body).getImageData(0, 0, CW, CH);
   let top = CH, bot = 0, x0 = CW, x1 = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (D.data[(y*CW + x)*4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
   L.box = [x0 - AX, top - AY, x1 - AX, bot - AY];
-  if (L.gait){ L.front = gaitParts(L, lightData(L, D, false)); L.frontF = gaitParts(L, lightData(L, D, true)); }
-  else {
+  L.D = D; L.sets = {};      // the lit parts for each view and facing, cut when first wanted (setOf)
+  if (!L.gait){
     let F = FAMILY[fam];
     if (!F){ const H = Math.max(10, AY - top), k = H/30, P = FAMILY.person; F = {head: Math.round(P.head*k), arm: [Math.round(4*k), Math.round(-16*k), Math.round(-9*k)], pivot: [5*k, -16*k], back: [Math.round(-6*k), Math.round(-16*k), Math.round(-9*k)], legs: Math.round(-7*k), split: -1}; }
     if (fam === 'mon' && !weapN.length) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a monster with nothing held: its arms stay with its body
-    L.F = F; L.front = figureParts(L, lightData(L, D, false), F); L.frontF = figureParts(L, lightData(L, D, true), F);
-    const B = backData(L, D); if (B){ L.back = figureParts(L, lightData(L, B, false), F); L.backF = figureParts(L, lightData(L, B, true), F); }
+    L.F = F; L.B = backData(L, D); L.back = !!L.B;
   }
   L.weap = weap && crop(weap);
-  if (off){ const OD = rd(off).getImageData(0, 0, CW, CH); L.off = part(L, lightData(L, OD, false), () => true); L.offF = part(L, lightData(L, OD, true), () => true); }
+  if (off) L.OD = rd(off).getImageData(0, 0, CW, CH);
   // the frame's box: the figure with room round it for a swung weapon (frames are painted straight into it)
   L.fr = [Math.max(0, x0 - 16), Math.max(0, top - 14), Math.min(CW, x1 + 17), Math.min(CH, bot + 6)];
   if (L.weap && weapN.some(n => /_bow_|mw_bow/.test(n))) L.bow = bowOf(L, weap);
   L.weapN = weapN; L.offN = offN;
-  const sz = p => p ? p.c.width*p.c.height : 0; for (const P of [L.front, L.frontF, L.back, L.backF]) if (P) for (const k in P) L.px += sz(P[k]); L.px += sz(L.weap) + sz(L.off) + sz(L.offF);
+  L.px = CW*CH*(L.B ? 7 : 5);      // (the composite, its back, and up to four sets of parts)
   return L;
+}
+/* a look's lit parts for a view and facing ({head, arm, back, la, lb, torso, off}), cut and lit the first time they are
+   wanted; null when the frame's budget is spent (the figure is drawn the old way this frame) */
+function setOf(L, view, flip, now){
+  const k = (view === 'back' && L.B ? 'b' : 'f') + (flip ? '1' : '0'); if (L.sets[k]) return L.sets[k];
+  if (!spend(now)) return null; const t0 = performance.now(), src = k[0] === 'b' ? L.B : L.D, lit = lightData(L, src, flip);
+  const S = L.gait ? gaitParts(L, lit) : figureParts(L, lit, L.F);
+  S.off = L.OD ? part(L, lightData(L, L.OD, flip), () => true, true) : null;
+  const dt = performance.now() - t0; RIG_BUDGET.left -= dt; ANIM.sets++; ANIM.setMs += dt; return (L.sets[k] = S);
 }
 /* a canvas cropped to what it holds: {c, x, y} (its top-left in the look's canvas), or null when empty */
 function crop(c, D){
@@ -73,10 +93,13 @@ function crop(c, D){
   if (x1 < 0) return null; const o = cv(x1 - x0 + 1, y1 - y0 + 1); o.getContext('2d').putImageData(D, -x0, -y0, x0, y0, x1 - x0 + 1, y1 - y0 + 1); return {c: o, x: x0, y: y0};
 }
 /* the pixels of D that pass test(rx, ry) as a part */
-function part(L, D, test){
-  const W = L.CW, H = L.CH, out = new ImageData(W, H); let any = false;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = (y*W + x)*4; if (D.data[i + 3] === 0 || !test(x - L.AX, y - L.AY)) continue; out.data[i] = D.data[i]; out.data[i + 1] = D.data[i + 1]; out.data[i + 2] = D.data[i + 2]; out.data[i + 3] = D.data[i + 3]; any = true; }
-  if (!any) return null; const c = cv(W, H); c.getContext('2d').putImageData(out, 0, 0); return crop(c, out);
+function part(L, D, test, full){
+  const W = L.CW, d = D.data, [bx0, by0, bx1, by1] = full ? [-L.AX, -L.AY, L.CW - 1 - L.AX, L.CH - 1 - L.AY] : L.box, keep = [];      // (scanned over the figure's own box only)
+  let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (let y = L.AY + by0; y <= L.AY + by1; y++) for (let x = L.AX + bx0; x <= L.AX + bx1; x++){ const i = (y*W + x)*4; if (d[i + 3] === 0 || !test(x - L.AX, y - L.AY)) continue; keep.push(x, y); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (!keep.length) return null; const w = x1 - x0 + 1, h = y1 - y0 + 1, out = new ImageData(w, h), o = out.data;
+  for (let k = 0; k < keep.length; k += 2){ const i = (keep[k + 1]*W + keep[k])*4, j = ((keep[k + 1] - y0)*w + keep[k] - x0)*4; o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; o[j + 3] = d[i + 3]; }
+  const c = cv(w, h); c.getContext('2d').putImageData(out, 0, 0); return {c, x: x0, y: y0};
 }
 function figureParts(L, D, F){
   const inArm = (rx, ry) => rx >= F.arm[0] && ry >= F.arm[1] && ry <= F.arm[2], inBack = (rx, ry) => rx <= F.back[0] && ry >= F.back[1] && ry <= F.back[2];
@@ -147,32 +170,42 @@ const merge = (A, B) => { const P = Object.assign({}, A); for (const k in B){ if
 const R = a => a ? a.map(v => Math.round(v)) : [0, 0];
 
 /* ------------------------------------------------------------------ a frame painted */
+/* a frame painted on one shared scratch canvas, then copied out cropped to what was drawn (the box each part covers,
+   through whatever turn it was drawn with): {c, x, y} with x, y its top-left in the look's canvas as drawn */
+const SCR = {c: null};
 function paint(L, view, flip, P, mode){
-  const [fx0, fy0, fx1, fy1] = L.fr, c = cv(fx1 - fx0, fy1 - fy0), q = c.getContext('2d'); q.imageSmoothingEnabled = false;
-  if (flip){ q.translate(c.width, 0); q.scale(-1, 1); } q.translate(-fx0, -fy0);      // (mirrored about the look's own middle)
+  if (!SCR.c || SCR.c.width < L.CW || SCR.c.height < L.CH){ SCR.c = cv(Math.max(L.CW, SCR.c ? SCR.c.width : 0), Math.max(L.CH, SCR.c ? SCR.c.height : 0)); }
+  const c = SCR.c, q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, L.CW, L.CH); q.imageSmoothingEnabled = false;
+  if (flip){ q.translate(L.CW, 0); q.scale(-1, 1); }      // (mirrored about the look's own middle)
+  const BASE = flip ? {a: -1, b: 0, c: 0, d: 1, e: L.CW, f: 0} : {a: 1, b: 0, c: 0, d: 1, e: 0, f: 0}; let Mt = BASE;
+  const bb = [1e9, 1e9, -1e9, -1e9], ext = (x, y, w, h) => { const M = Mt; for (const [u, v] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]){ const X = M.a*u + M.c*v + M.e, Y = M.b*u + M.d*v + M.f; if (X < bb[0]) bb[0] = X; if (Y < bb[1]) bb[1] = Y; if (X > bb[2]) bb[2] = X; if (Y > bb[3]) bb[3] = Y; } };
   const body = mode !== 'weap', weapon = mode !== 'body';
-  const S = view === 'back' && L.back ? (flip ? L.backF : L.back) : (flip ? L.frontF : L.front), g = R(P.g), hd = R(P.hd), bk = R(P.bk), o = R(P.o), up = P.up ? 1 : 0;
-  const put = (p, dx, dy, sy0, sy1) => { if (!p || !body) return; if (sy0 == null) return q.drawImage(p.c, p.x + dx, p.y + dy);
-    const a = Math.max(0, sy0 - p.y), b = Math.min(p.c.height, sy1 - p.y + 1); if (b > a) q.drawImage(p.c, 0, a, p.c.width, b - a, p.x + dx, p.y + a + dy, p.c.width, b - a); };
+  const S = L.sets[(view === 'back' && L.B ? 'b' : 'f') + (flip ? '1' : '0')], g = R(P.g), hd = R(P.hd), bk = R(P.bk), o = R(P.o), up = P.up ? 1 : 0;
+  const put = (p, dx, dy, sy0, sy1) => { if (!p || !body) return; if (sy0 == null){ ext(p.x + dx, p.y + dy, p.c.width, p.c.height); return q.drawImage(p.c, p.x + dx, p.y + dy); }
+    const a = Math.max(0, sy0 - p.y), b = Math.min(p.c.height, sy1 - p.y + 1); if (b > a){ ext(p.x + dx, p.y + a + dy, p.c.width, b - a); q.drawImage(p.c, 0, a, p.c.width, b - a, p.x + dx, p.y + a + dy, p.c.width, b - a); } };
+  const cut = () => { const x0 = Math.max(0, Math.floor(bb[0])), y0 = Math.max(0, Math.floor(bb[1])), x1 = Math.min(L.CW, Math.ceil(bb[2])), y1 = Math.min(L.CH, Math.ceil(bb[3]));
+    const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), sh = sheetFor(L, view + (flip ? 'f' : ''), w), sx = sh.x; sh.x += w + 1;
+    if (x1 > x0 && y1 > y0) sh.c.getContext('2d').drawImage(c, x0, y0, w, h, sx, y0, w, h);
+    const F = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; sh.frames.push(F); return F; };
   const legY = L.F ? L.AY + L.F.legs : 0, low = P.kneel ? 3 : P.sit ? -1 : P.low || 0, uy = g[1] + low;
   // the near arm and the weapon about the shoulder (behind the body when seen from behind)
   const arm = () => { if (L.gait) return; const ar = P.ar || [0, 0, 0], F = L.F, px = L.AX + F.pivot[0] + g[0], py = L.AY + F.pivot[1] + uy - up;
-    q.save(); q.translate(Math.round(ar[1] || 0), Math.round(ar[2] || 0)); if (ar[0]){ q.translate(px, py); q.rotate(ar[0]); q.translate(-px, -py); }
+    q.save(); q.translate(Math.round(ar[1] || 0), Math.round(ar[2] || 0)); if (ar[0]){ q.translate(px, py); q.rotate(ar[0]); q.translate(-px, -py); } Mt = q.getTransform();
     put(S.arm, g[0], uy - up);
-    const W = P.pull && L.bow ? L.bow.cut : L.weap; if (!P.stow && W && weapon) q.drawImage(W.c, W.x + g[0], W.y + uy - up);
-    if (P.tool === 'hammer' && weapon){ const hx = Math.round(L.AX + F.pivot[0] + g[0] + 3), hy = Math.round(L.AY + F.pivot[1] + uy - up + 1); q.fillStyle = '#6a4a2a'; q.fillRect(hx, hy - 5, 1, 7); q.fillStyle = '#4a4a52'; q.fillRect(hx - 1, hy - 7, 4, 2); q.fillStyle = '#9a9aa6'; q.fillRect(hx - 1, hy - 7, 4, 1); }
-    if (P.pull && L.bow && weapon){ const B = L.bow, sx = B.x + g[0] + .5, gy = L.AY + F.pivot[1] + 2 + uy - up + .5, nx = sx - P.pull; q.strokeStyle = B.col; q.lineWidth = 1; q.beginPath(); q.moveTo(sx, B.y0 + 1 + uy - up); q.lineTo(nx, gy); q.lineTo(sx, B.y1 - 1 + uy - up); q.stroke();
+    const W = P.pull && L.bow ? L.bow.cut : L.weap; if (!P.stow && W && weapon){ ext(W.x + g[0], W.y + uy - up, W.c.width, W.c.height); q.drawImage(W.c, W.x + g[0], W.y + uy - up); }
+    if (P.tool === 'hammer' && weapon){ const hx = Math.round(L.AX + F.pivot[0] + g[0] + 3), hy = Math.round(L.AY + F.pivot[1] + uy - up + 1); ext(hx - 1, hy - 7, 4, 9); q.fillStyle = '#6a4a2a'; q.fillRect(hx, hy - 5, 1, 7); q.fillStyle = '#4a4a52'; q.fillRect(hx - 1, hy - 7, 4, 2); q.fillStyle = '#9a9aa6'; q.fillRect(hx - 1, hy - 7, 4, 1); }
+    if (P.pull && L.bow && weapon){ const B = L.bow, sx = B.x + g[0] + .5, gy = L.AY + F.pivot[1] + 2 + uy - up + .5, nx = sx - P.pull; ext(nx - 2, B.y0, sx - nx + 14, B.y1 - B.y0 + 2); q.strokeStyle = B.col; q.lineWidth = 1; q.beginPath(); q.moveTo(sx, B.y0 + 1 + uy - up); q.lineTo(nx, gy); q.lineTo(sx, B.y1 - 1 + uy - up); q.stroke();
       q.fillStyle = '#7a5530'; q.fillRect(Math.round(nx), Math.round(gy - .5), 9, 1); q.fillStyle = '#c8ccd4'; q.fillRect(Math.round(nx) + 9, Math.round(gy - .5) - 1, 2, 3); q.fillStyle = '#e8e2d0'; q.fillRect(Math.round(nx) - 1, Math.round(gy - .5) - 1, 2, 1); }
-    q.restore(); };
+    q.restore(); Mt = BASE; };
   if (L.gait){
     const f = R(P.la), b = R(P.lb);
-    if (L.fam === 'swarm'){ put(S.lb, b[0], b[1]); put(S.la, f[0], f[1]); return c; }
+    if (L.fam === 'swarm'){ put(S.lb, b[0], b[1]); put(S.la, f[0], f[1]); return cut(); }
     for (let k = Math.min(0, g[1]); k <= 0; k++){ put(S.lb, b[0] + g[0], b[1] + k); put(S.la, f[0] + g[0], f[1] + k); }
     put(S.torso, g[0], g[1]); put(S.head, g[0] + hd[0], g[1] + hd[1]);
-    return c;
+    return cut();
   }
   if (view === 'back') arm();
-  if (P.stow && L.weap && L.F){ const F = L.F, px = L.AX + F.pivot[0], py = L.AY + F.pivot[1]; q.save(); q.translate(-4 + g[0], uy - 3); q.translate(px, py); q.rotate(-.75); q.translate(-px, -py); put(L.weap, 0, 0); q.restore(); }      // slung across the back
+  if (P.stow && L.weap && L.F){ const F = L.F, px = L.AX + F.pivot[0], py = L.AY + F.pivot[1]; q.save(); q.translate(-4 + g[0], uy - 3); q.translate(px, py); q.rotate(-.75); q.translate(-px, -py); Mt = q.getTransform(); put(L.weap, 0, 0); q.restore(); Mt = BASE; }      // slung across the back
   // the legs: knelt, sat or crouched they fold; otherwise they step, stretched to meet the body when it rises
   const la = R(P.la), lb = R(P.lb), air = P.air ? g[1] : 0;
   if (P.kneel){ put(S.la, g[0] - 2, 0, L.CH - 5 + 0, L.CH); put(S.la, g[0] - 2, 0, legY + 5, L.CH); put(S.lb, g[0] + 1, 0, legY + 2, L.CH); }
@@ -185,9 +218,9 @@ function paint(L, view, flip, P, mode){
   if (view === 'back') put(S.back, g[0] + bk[0], uy - up + bk[1]);
   if (hd[1] < 0) put(S.head, g[0] + hd[0], uy - up + hd[1] + 1);
   put(S.head, g[0] + hd[0], uy - up + hd[1]);
-  put(flip ? L.offF : L.off, g[0] + bk[0] + o[0], uy - up + bk[1] + o[1]);
+  put(S.off, g[0] + bk[0] + o[0], uy - up + bk[1] + o[1]);
   if (view !== 'back') arm();
-  return c;
+  return cut();
 }
 /* look C on a painted frame (gfx/depth.js lights each figure sprite the same way): a highlight in from the upper left,
    a shade in from the lower right, the lower third a touch darker; the weapon left as drawn */
@@ -200,23 +233,24 @@ function lightData(L, D, flip){
   const px = flip ? mir(D.data) : D.data, out = new Uint8ClampedArray(px);
   const op = (x, y) => x >= 0 && y >= 0 && x < W && y < H && px[(y*W + x)*4 + 3] > 40, dark = (x, y) => lum(px, (y*W + x)*4) < 42;
   const tint = (x, y, f) => { const i = (y*W + x)*4; for (let k = 0; k < 3; k++){ const v = out[i + k]; out[i + k] = f > 0 ? v + (255 - v)*f : v*(1 + f); } }, done = new Uint8Array(W*H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ if (!op(x, y)) continue;
+  const B = L.box || [-L.AX, -L.AY, W - 1 - L.AX, H - 1 - L.AY], X0 = Math.max(0, Math.min(L.AX + B[0], W - 1 - (L.AX + B[2])) - 1), X1 = Math.min(W - 1, Math.max(L.AX + B[2], W - 1 - (L.AX + B[0])) + 1), Y0 = Math.max(0, L.AY + B[1] - 1), Y1 = Math.min(H - 1, L.AY + B[3] + 1);      // (only round the figure, either way it faces)
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++){ if (!op(x, y)) continue;
     if (!op(x, y - 1) || !op(x - 1, y)){ let tx = x, ty = y; if (dark(x, y)){ if (!op(x, y - 1)) ty++; else tx++; } if (op(tx, ty) && !dark(tx, ty) && !done[ty*W + tx]){ tint(tx, ty, .26); done[ty*W + tx] = 1; } }
     if (!op(x, y + 1) || !op(x + 1, y)){ let tx = x, ty = y; if (dark(x, y)){ if (!op(x, y + 1)) ty--; else tx--; } if (op(tx, ty) && !dark(tx, ty) && !done[ty*W + tx]){ tint(tx, ty, -.26); done[ty*W + tx] = 1; } } }
-  if (!L.gait) for (let y = Math.max(0, L.AY + L.darkRow); y < H; y++) for (let x = 0; x < W; x++) if (op(x, y) && !dark(x, y) && !done[y*W + x]) tint(x, y, -.1);
+  if (!L.gait) for (let y = Math.max(Y0, L.AY + L.darkRow); y <= Y1; y++) for (let x = X0; x <= X1; x++) if (op(x, y) && !dark(x, y) && !done[y*W + x]) tint(x, y, -.1);
   return new ImageData(flip ? mir(out) : out, W, H);
 }
 function frame(L, view, flip, pk, P, now){
-  const key = L.key + '#' + view + (flip ? 'f' : '') + '#' + pk; let c = FRAMES.get(key); if (c) return c;
-  if (!spend(now)) return null; const t0 = performance.now();
-  const [fx0, fy0, fx1] = L.fr, C = {c: paint(L, view, flip, P), x: flip ? L.CW - fx1 : fx0, y: fy0};      // (its top-left in the look's canvas, as drawn)
-  ANIM.built++; FRAMES.set(key, C); RIG_BUDGET.left -= performance.now() - t0; return C;
+  const key = L.id + view + (flip ? 'f' : '') + pk; let c = FRAMES.get(key); if (live(c)) return c;
+  if (!setOf(L, view, flip, now) || !spend(now)) return null; const t0 = performance.now();
+  const C = paint(L, view, flip, P);
+  const dt = performance.now() - t0; ANIM.built++; ANIM.buildMs += dt; FRAMES.set(key, C); RIG_BUDGET.left -= dt; return C;
 }
 const TINTS = new PixelLru('rig tints', 6e5, c => c ? c.width*c.height : 1);
-function tinted(c, key, col){ const k = key + col; let t = TINTS.get(k); if (t) return t; t = cv(c.width, c.height); const q = t.getContext('2d'); q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, t.width, t.height); TINTS.set(k, t); return t; }
+function tinted(f, key, col, now){ const k = key + col; let t = TINTS.get(k); if (t) return t; if (!spend(now)) return null; t = cv(f.w, f.h); const q = t.getContext('2d'); q.drawImage(f.c, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, t.width, t.height); TINTS.set(k, t); return t; }
 
 /* ------------------------------------------------------------------ the unit's own clock */
-const ST = new WeakMap();
+const ST = new WeakMap(), BYARR = new WeakMap();
 const hashId = id => { let h = 7; for (const ch of String(id)) h = (h*31 + ch.charCodeAt(0)) >>> 0; return h; };
 const ease = k => k < 0 ? 0 : k > 1 ? 1 : k*k*(3 - 2*k);
 function stateOf(e, now){
@@ -242,21 +276,29 @@ function viewOf(s, e, dx, dy, now, moving){
 /* draws unit e (its layers) with its feet at (x, y), facing fc (1 right, -1 left), scale sc; o: {moving, dx, dy (its
    step this tick), fight (in a fight), work (what it is doing), carrying}. Returns what overlays need ({tint(g, col),
    arm: the weapon arm's turn and pivot}) or null when the figure is not rigged (the caller draws it as before) */
-export function rigDraw(g, e, layers, x, y, fc, sc, now, o){
+export function rigDraw(g, e, layers, x, y, fc, sc, now, o){ const T = globalThis.__IQ_RIGT; if (!T) return rigDraw0(g, e, layers, x, y, fc, sc, now, o);
+  const t = performance.now(), r = rigDraw0(g, e, layers, x, y, fc, sc, now, o); T.ms += performance.now() - t; T.n++; if (!r) T.miss++; return r; }      // (timed for tools/rigab65.cjs)
+function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   if (!ANIM.on || !layers || !layers.length) return null;
-  const key = layers.join('|'); if (!LOOKS.has(key) && !spend(now)) return null;
-  const t0 = performance.now(), had = LOOKS.has(key), L = lookOf(layers); if (!had) RIG_BUDGET.left -= performance.now() - t0; if (!L) return null;
+  let L = BYARR.get(layers);      // (the same layers array as last time: its look without joining the names)
+  if (L === undefined){ const key = layers.join('|'); if (!LOOKS.has(key) && !spend(now)) return null;
+    const t0 = performance.now(), had = LOOKS.has(key); L = lookOf(layers); if (!had) RIG_BUDGET.left -= performance.now() - t0; BYARR.set(layers, L); }
+  if (!L) return null;
   o = o || {}; const s = stateOf(e, now), flip = fc < 0, A = e.anim || {}, moving = !!o.moving;
-  let P = null, pk = '', sq = null, rot = 0, view = L.gait || !L.back ? 'front' : viewOf(s, e, o.dx || 0, o.dy || 0, now, moving);
-  const speed = Math.hypot(o.dx || 0, o.dy || 0)/.05, cyc = (name, n, ph) => { const C = (L.gait ? GAIT : CYCLES)[name], i = ((Math.floor(ph*C.length) % C.length) + C.length) % C.length; pk += name + i; return C[i]; };
+  // a crowd (townsfolk, the household, nurses: L.crowd) walks on four of the six steps, breathes on two, and is seen from
+  // the front, so a great city's hundreds of people want a third as many frames painted (view/rig.js RIG_BUDGET)
+  const crowd = L.fam === 'person' || L.fam === 'child';
+  let P = null, pk = '', sq = null, rot = 0, view = L.gait || !L.back || crowd ? 'front' : viewOf(s, e, o.dx || 0, o.dy || 0, now, moving);
+  const speed = Math.hypot(o.dx || 0, o.dy || 0)/.05, cyc = (name, n, ph) => { const C = (L.gait ? GAIT : CYCLES)[name]; let i = ((Math.floor(ph*C.length) % C.length) + C.length) % C.length;
+    if (crowd && (name === 'walk' || name === 'run')) i = [0, 0, 2, 3, 3, 5][i]; else if (crowd && name === 'idle') i = i < 2 ? 0 : 1; pk += name + i; return C[i]; };
   const walkPh = ((A.walk || 0)*5.5/(2*Math.PI)) % 1;
   if (L.gait){
     const ak = (now - s.atk)/ATTACKS.bite.dur;
     if (ak >= 0 && ak < 1 && !e.downed){ const i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES)); P = atPose(ATTACKS.bite, (i + .5)/ATK_FRAMES); pk = 'bite' + i; }
-    else if (moving) P = Object.assign({}, cyc(speed > 3.2 ? 'run' : 'walk', 4, L.fam === 'horse' ? walkPh*1.4 : walkPh*2));
-    else if (L.fam === 'bird' && (A.work === 'browse' || Math.sin(now*.9 + s.ph) > .82)) P = Object.assign({}, cyc('peck', 4, (now*1.6 + s.ph) % 1));
-    else P = Object.assign({}, cyc('idle', 4, (now*.35 + s.ph) % 1));
-    if (P.f || P.b){ P.la = P.f; P.lb = P.b; } if (L.fam === 'horse' && P.la){ P.la = P.la.map(v => v*2); P.lb = P.lb.map(v => v*2); }
+    else if (moving) P = cyc(speed > 3.2 ? 'run' : 'walk', 4, L.fam === 'horse' ? walkPh*1.4 : walkPh*2);      // (the tables are read, never written: no copies a draw)
+    else if (L.fam === 'bird' && (A.work === 'browse' || Math.sin(now*.9 + s.ph) > .82)) P = cyc('peck', 4, (now*1.6 + s.ph) % 1);
+    else P = cyc('idle', 4, (now*.35 + s.ph) % 1);
+    if (L.fam === 'horse' && P.la){ P = Object.assign({}, P, {la: P.la.map(v => v*2), lb: P.lb.map(v => v*2), g: null}); }      // (a horse's long legs carry the stride; its body keeps level)
     if (L.fam === 'swarm'){ const j = Math.floor((now*8 + s.ph) % 4); P = {la: [j % 2, j < 2 ? -1 : 0], lb: [-(j % 2), j < 2 ? 0 : -1]}; pk = 'sw' + j; }
   } else {
     const style = o.style || styleFor(e, L), cstyle = o.castStyle || castFor(e, L);
@@ -269,10 +311,10 @@ export function rigDraw(g, e, layers, x, y, fc, sc, now, o){
     else if (e.cast && e.cast.dur){ const k = Math.max(0, Math.min(1, 1 - e.cast.t/e.cast.dur)), i = Math.min(3, Math.floor(k*4)); P = mulPose(WINDUP.over, ease((i + 1)/4)); P.up = 1; pk = 'tw' + i; }      // a boss's telegraph: drawn back and rising for the whole cast
     else if (o.fight && e.target && e.cd > 0 && e.cd < .22 && WINDUP[style]){ const i = e.cd < .11 ? 1 : 0; P = mulPose(WINDUP[style], i ? 1 : .5); pk = 'w' + style + i; }
     else if (o.carrying) P = Object.assign({}, CYCLES.lift[0]), pk = 'carry';
-    else if (work && !moving) P = Object.assign({}, cyc(work, 0, (now*(work === 'pry' ? 1.7 : work === 'browse' ? .35 : work === 'cheer' || work === 'wave' ? 1.5 : .8) + s.ph) % 1));
+    else if (work && !moving) P = (cyc(work, 0, (now*(work === 'pry' ? 1.7 : work === 'browse' ? .35 : work === 'cheer' || work === 'wave' ? 1.5 : .8) + s.ph) % 1));
     else if (e.dance > 0 && !moving){ P = Object.assign({}, CYCLES.cheer[Math.floor(now*4) % 2]); pk = 'dance' + (Math.floor(now*4) % 2); }
-    if (moving){ const W = cyc(speed > 3.2 ? 'run' : 'walk', 6, walkPh); if (!P) P = Object.assign({}, W); else { P = Object.assign({}, P, {la: W.la, lb: W.lb}); if (!P.g) P.g = W.g; } }
-    if (!P) P = Object.assign({}, cyc('idle', 4, (now*.42 + s.ph/6.3) % 1));
+    if (moving){ const W = cyc(speed > 3.2 && !crowd ? 'run' : 'walk', 6, walkPh); if (!P) P = W; else { P = Object.assign({}, P, {la: W.la, lb: W.lb}); if (!P.g) P.g = W.g; } }
+    if (!P) P = cyc('idle', 4, (now*.42 + s.ph/6.3) % 1);
     if (s.land > 0 && now - s.land < .22){ const k = (now - s.land)/.22; sq = [1 + .14*(1 - k), 1 - .16*(1 - k)]; }
   }
   // a blow taken: knocked back a pixel and squashed for a moment
@@ -280,21 +322,23 @@ export function rigDraw(g, e, layers, x, y, fc, sc, now, o){
   // downed: the fall over a third of a second with a bounce, then lying; getting up again
   if (e.downed){ const k = s.down < 0 ? 1 : Math.min(1, (now - s.down)/.36); rot = -Math.PI/2*fc*(k < .8 ? ease(k/.8) : 1 - Math.sin((k - .8)/.2*Math.PI)*.06); P = {}; pk = 'down'; view = 'front'; }
   else if (now - s.upT < .5){ const k = (now - s.upT)/.5; if (k < .5) rot = -Math.PI/2*fc*(1 - ease(k/.5))*.7; P = Object.assign({}, CYCLES.kneel[0]); pk = 'getup'; }
-  const f = frame(L, view, flip, pk || 'x', P, now); if (!f) return null;
+  const fk = L.id + view + (flip ? 'f' : '') + (pk || 'x'), f0 = s.fk === fk && live(s.f) ? s.f : frame(L, view, flip, pk || 'x', P, now), f = f0 || (s.fL === L && s.fFlip === flip && live(s.f) ? s.f : null); if (!f) return null; if (f0){ s.fk = fk; s.f = f; s.fL = L; s.fFlip = flip; }      // (while a new pose waits for its turn to be painted, the last one is shown)      // (the same frame as last time: no lookup)
   // the shadows each layer throws (as gfx/draw.js spr), then the frame
-  if (DEPTH.on && !e.downed){ const SH = shadowOf(L, flip, layers); if (SH) g.drawImage(SH.c, Math.round(x + SH.x*sc), Math.round((o.gy != null ? o.gy : y) + SH.y*sc), SH.c.width*sc, SH.c.height*sc); }
+  if (DEPTH.on && !e.downed){ const SH = shadowOf(L, flip, layers, now); if (SH) g.drawImage(SH.c, Math.round(x + SH.x*sc), Math.round((o.gy != null ? o.gy : y) + SH.y*sc), SH.c.width*sc, SH.c.height*sc); }
   const ox = Math.round(x + kx), oy = Math.round(y);
-  const place = (q, img) => { q.save(); if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); }
-    q.drawImage(img, ox + (f.x - L.AX)*sc, oy + (f.y - L.AY)*sc, img.width*sc, img.height*sc); q.restore(); };
-  place(g, f.c); ANIM.drawn++;
+  const place = (q, img) => { const im = img || f.c, sx = img ? 0 : f.sx, sy = img ? 0 : f.sy;
+    if (!rot && !sq){ q.drawImage(im, sx, sy, f.w, f.h, ox + (f.x - L.AX)*sc, oy + (f.y - L.AY)*sc, f.w*sc, f.h*sc); return; }
+    q.save(); if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); }
+    q.drawImage(im, sx, sy, f.w, f.h, ox + (f.x - L.AX)*sc, oy + (f.y - L.AY)*sc, f.w*sc, f.h*sc); q.restore(); };
+  place(g, null); ANIM.drawn++;
   const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? 3 : P.sit ? -1 : P.low || 0;
-  return {tint: (q, col) => place(q, tinted(f.c, L.key + view + flip + pk, col)), arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
+  return {tint: (q, col) => { const t = tinted(f, L.id + view + flip + pk, col, now); if (t) place(q, t); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
     pose: pk, view, x: ox, y: oy, rot};
 }
 /* the shadows a look's layers throw (gfx/depth.js lit), laid together once per facing so a figure costs one drawImage
    for them (kept on the look; made again only while the lit copies are still being made) */
-function shadowOf(L, flip, layers){
-  const k = flip ? 'shf' : 'sh'; if (L[k] !== undefined) return L[k];
+function shadowOf(L, flip, layers, now){
+  const k = flip ? 'shf' : 'sh'; if (L[k] !== undefined) return L[k]; if (L[k + 't'] === now) return null; L[k + 't'] = now;      // (tried once a frame while the lit copies are still being made)
   const list = []; for (const n of L.gait ? [layers[0]] : L.shadowOf){ const S = lit(n, flip); if (S === null && DEPTH.skipped) return null; if (S && S.sh) list.push([S, Math.round(-S.ax) - S.sp, Math.round(-S.ay) - S.sp]); }
   if (!list.length) return (L[k] = null);
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [S, dx, dy] of list){ x0 = Math.min(x0, dx); y0 = Math.min(y0, dy); x1 = Math.max(x1, dx + S.sh.width); y1 = Math.max(y1, dy + S.sh.height); }

@@ -126,7 +126,7 @@ export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry',
 /* the frames of everything above, so the policing can count them */
 export const POSES = Object.assign({}, Object.fromEntries(Object.entries(ATTACKS).map(([k, A]) => ['atk:' + k, A.keys.length])), Object.fromEntries(Object.entries(CYCLES).map(([k, c]) => [k, c.length])));
 /* the attack frames a cached animation is cut into (a frame each 1/8 of its time) */
-export const ATK_FRAMES = 8;
+export const ATK_FRAMES = 6;
 /* the beasts' gaits: frames of a walk (legs front and back alternate, the body rises a pixel), the idle (a head's nod,
    a tail), a bite. Each: f front legs [dx, dy], b back legs, g body, hd head */
 export const GAIT = {
@@ -135,3 +135,4 @@ export const GAIT = {
   idle: [{}, {hd: [0, 1]}, {}, {g: [0, 0], tl: 1}],
   peck: [{hd: [1, 3]}, {hd: [1, 2]}, {}, {}]
 };
+for (const C of Object.values(GAIT)) for (const f of C){ if (f.f) f.la = f.f; if (f.b) f.lb = f.b; }      // (the front and back legs as the rig draws them)
