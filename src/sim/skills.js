@@ -15,7 +15,8 @@ import { dayNo, siteById, GRADES } from './realm.js';
    buff (the party: stat +power for dur), ward (self: power × max health), wardall (the party), mark (the target takes
    +power more), stun (the target staggers for power s), dot (power × a blow over 4 s), dash (charge in and strike),
    leap (jump clear of a melee foe), heal (allies around: power × a heal), hot (lowest ally: power × a heal over 5 s),
-   beacon (lowest ally: power × a heal), last (self below 30%: power × max health), passive (stat +power always) */
+   beacon (lowest ally: power × a heal), last (self below 30%: power × max health), passive (stat +power always),
+   revive (a fallen ally nearby rises at power × their health, once a contract) */
 export const SKILLS = {
   knight: {
     k_cleave:  ['Cleave', 1, 'splash', 7, .7, 'Strikes the target and everything beside it for 70% of a blow.'],
@@ -60,6 +61,7 @@ export const SKILLS = {
     c_renew:   ['Renew', 9, 'hot', 9, .6, 'The most hurt ally heals for 60% of a heal over 5 seconds.'],
     c_grace:   ['Grace', 12, 'passive', 0, .08, 'Always: +8% healing.', {k: 'heal'}],
     c_sanct:   ['Sanctuary', 16, 'wardall', 24, .12, 'Wards every ally within 6 paces for 12% of their health.'],
+    c_rise:    ['Raise the Fallen', 18, 'revive', 90, .2, 'Lifts a fallen ally within 7 paces back to their feet at 20% of their health, once a contract.'],      // the user's point 9 (iq-m5-063): a revive in reach of the middle game; Resurrection and Miracle stay the stronger rare forms
     c_judge:   ['Judgement', 20, 'blast', 14, 1, 'Everything around the target takes 100% of a blow.', {r: 1.6}],
     c_beacon:  ['Beacon of Light', 25, 'beacon', 40, .6, 'The most hurt ally heals for 60% of their health.'],
     c_aegis:   ['Aegis of Saint Orra', 0, 'buff', 30, .15, 'The party takes 15% less damage for 6 seconds.', {k: 'dr', dur: 6}],
@@ -120,9 +122,9 @@ export const DEED_WORD = {named: 'slay a named monster with the Company, or be c
 export const MAX_RANK = 5, SLOTS_EQUIPPED = 4;
 /* rank 2 of a level skill comes at the level it used to before round 2 moved the skills earlier, so ranks still mark the
    middle and late game */
-const RANK2 = {1: 31, 3: 35, 6: 40, 9: 45, 12: 50, 16: 60, 20: 70, 25: 85};
+const RANK2 = {1: 31, 3: 35, 6: 40, 9: 45, 12: 50, 16: 60, 18: 66, 20: 70, 25: 85};
 /* how much the Steward values a skill in the four: the rare first, then the party heal, crowd damage, a strong blow */
-const KIND_V = {heal: 3, beacon: 2.4, splash: 2.2, chain: 2.2, whirl: 2.2, blast: 2.2, multi: 2.2, strike: 1.9, dash: 1.8, dot: 1.8, buff: 1.7, hot: 1.6, wardall: 1.6, ward: 1.3, mark: 1.3, stun: 1.3, passive: 1.2, last: 1.1, leap: .9};
+const KIND_V = {heal: 3, revive: 2, beacon: 2.4, splash: 2.2, chain: 2.2, whirl: 2.2, blast: 2.2, multi: 2.2, strike: 1.9, dash: 1.8, dot: 1.8, buff: 1.7, hot: 1.6, wardall: 1.6, ward: 1.3, mark: 1.3, stun: 1.3, passive: 1.2, last: 1.1, leap: .9};
 export const skillOf = id => { for (const cls in SKILLS) if (SKILLS[cls][id]) return Object.assign({id, cls}, toObj(SKILLS[cls][id]));
   for (const cls in RARE) if (RARE[cls][id]){ const [name, tier, lv, kind, cd, power, desc, o] = RARE[cls][id]; return Object.assign({id, cls, name, tier, rare: true, lv, kind, cd, power, desc}, o || {}); }
   return null; };

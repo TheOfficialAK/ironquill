@@ -5,7 +5,10 @@
      its name, and grows with its power (three bands: under 180, under 480, and the finest);
    - its material comes from its rarity: rusted iron, plain iron, blued steel with silver, bright steel with gold trim, a
      gem and violet runes; a legendary or ancestral piece is its unique's own design (Emberwake, Kingsbane, Whisperthorn...);
-   - armour grows by the chest piece's band (pauldrons, mantles, collars, a stole, a cape), the finest helms by the helm's.
+   - armour grows by the chest piece's band (pauldrons, mantles, collars, a stole, a cape), the finest helms by the helm's;
+   - gloves and boots by their own rarity and band (iq-m5-063): leather, iron, then plate with flared cuffs for the knight;
+     wraps, laced bracers, then studded ones and riding boots for the ranger; cloth, silk, then gem-set gloves and gilded
+     toe caps for the mage and the cleric. These layers are cropped and anchored, so draw them by their anchors.
    Reads items, never changes them: cosmetic only. */
 import { META, atlas, sprTint } from '../gfx/draw.js';
 import { weaponGlow } from '../gfx/depth.js';
@@ -36,11 +39,13 @@ function held(p, cls, it){
 }
 /* every layer of a hero, in drawing order: body, helm (portraits take these two), armour by tier, off-hand, weapon */
 export function gearLayers(h){
-  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) : '-').join('|') + h.cls;
+  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) : '-').join('|') + h.cls;
   if (h._lk === key) return h._layers;
   const L = ['hb_' + h.cls + '_' + plain(g.chest)], hh = 'hh_' + h.cls + '_' + plain(g.helm);
   L.push(g.helm && bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh);
   const cb = g.chest ? bandOf(g.chest) : 1; if (cb >= 2) L.push('ha_' + h.cls + '_' + plain(g.chest) + '_' + cb);
+  if (g.boots) L.push(`hbt_${h.cls}_${plain(g.boots)}_${bandOf(g.boots)}`);      // boots and gloves (iq-m5-063, tools/art/gear6.py): every armour slot shows
+  if (g.gloves) L.push(`hgl_${h.cls}_${plain(g.gloves)}_${bandOf(g.gloves)}`);
   if (g.offhand){ const o = held('ho', h.cls, g.offhand); if (o) L.push(o); }
   let w = g.weapon ? held('hw', h.cls, g.weapon) : null;
   if (!w){ const [k, v] = DEF[h.cls] || []; w = `hw_${h.cls}_${k}_${v}_unc_1`; }

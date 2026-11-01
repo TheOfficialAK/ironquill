@@ -12,6 +12,7 @@
    and read by the hourly step, so the hour plays the same however the answer came. Nothing here rolls dice.
    The overlap rule (no overlap with the hall or the Treasury's chapter houses) is the BASES table below: the hall alone
    holds the vault, the forge, the rooms and the raids; a camp is never set where a chapter house stands. */
+import { stewardMayFit, keptFrom } from './gear.js';
 import { placeById } from './world.js';
 import { stepAt } from './places.js';
 import { DAY, HOUR, dayNo, siteById, SITES, siteLevel, blocked, pathLen } from './realm.js';
@@ -29,6 +30,7 @@ import { qdHour } from './questdungeons.js';
 import { householdHour } from './household.js';
 import { chaptersOpen } from './chapter.js';
 import { treasuryHour } from './treasuryhub.js';
+import { careHour } from './care.js';
 
 /* the tuning: far (hours on foot from the hall) and need (the Steward sets one up without
    asking); setup and daily (gold, by the guild's level like every price, and by the kind of place); packs up after
@@ -167,11 +169,11 @@ export function campHour(g){
   } else if (R.campAsk && !(T && T.phase === 'home' && T.place === R.campAsk.place)) R.campAsk = null;      // the Company left: the question lapses
 }
 /* is this piece an upgrade for this hero? */
-const wants = (g, n, it) => { const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1)) return false; const cur = (h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)]; return score(it, h.cls) > score(cur, h.cls) * 1.02; };
+const wants = (g, n, it) => { const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1) || keptFrom(g, it, n)) return false; const cur = (h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)]; return score(it, h.cls) > score(cur, h.cls) * 1.02; };
 function campEquip(g, C, T){
   for (const n of T.party || []){ const h = g.heroes[n]; if (!h) continue;
     for (const it of C.stash.slice().sort((a, b) => b.power - a.power)){ if (!wants(g, n, it)) continue;
-      const sl = slotFor({cls: h.cls, gear: h.gear}, it), old = h.gear[sl]; if (old && old.pinned) continue;
+      const sl = slotFor({cls: h.cls, gear: h.gear}, it), old = h.gear[sl]; if (!stewardMayFit(g, old)) continue;
       C.stash.splice(C.stash.indexOf(it), 1); delete it.got; delete it.home; delete it.via; h.gear[sl] = it; if (old){ delete old.pinned; C.stash.push(old); }
       feed(g, `At the forward camp ${n} takes up ${it.name} from what the Company brought in.`); } }
 }
@@ -188,7 +190,8 @@ export function campArrive(g, T){
 /* ---------------------------------------------------------------- every hour: the camp, the couriers, the books */
 export function basesHour(g){
   if (!g || !g.realm) return;
-  campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g); qdHour(g);      // (and the quest dungeons' people: sim/questdungeons.js) heroes mending away from the Company and travelling back to it (sim/rejoin.js)
+  campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g); qdHour(g);
+  careHour(g);      // field dressings and mending draughts for the Company's wounded (sim/care.js)      // (and the quest dungeons' people: sim/questdungeons.js) heroes mending away from the Company and travelling back to it (sim/rejoin.js)
   householdHour(g);      // the household: helpers walking in, errands, the healers' aides (sim/household.js)
   treasuryHour(g);      // the Treasury: scar care at the temples, the auction's sale, the Games (sim/treasuryhub.js)
   reconcile(g);      // the ledger's balance is the gold in the coffers (sim/ledger.js)

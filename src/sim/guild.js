@@ -33,6 +33,7 @@ import { campTakes, toCamp } from './camps.js';
 import { companyAway, packGear, gemsFound, relicFound } from './pack.js';
 import { awayNames } from './company.js';
 import { qdSettle } from './questdungeons.js';
+import { stewardMayFit, keptFrom, keptFor, gearSpot } from './gear.js';
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -41,7 +42,7 @@ const VALUE_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
 export function newGuild(){ return fixGuild(blank()); }
 function blank(){
   return {v: 1, gold: 0, heroes: {}, stash: [], materials: {scrap: 0, dust: 0, essence: 0, ember: 0}, applied: null, nextItem: 1, notes: [],
-    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true}, bonds: {}, memory: [], contracts: 0,
+    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true, fitGear: 'all'}, bonds: {}, memory: [], contracts: 0,
     clock: 0, rooms: {}, project: null, recruits: [], perks: {}, realm: null};
 }
 export function fixGuild(g){
@@ -138,7 +139,7 @@ export function clearStash(g){
   // guild needs (the next rooms, the forge's working stock) and sells the rest; without one, the old rule by rarity
   const smith = ((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0, need = smith ? matNeed(g) : null;
   const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]);      // the richest salvage first
-  for (const it of order){ if (it.locked || wanted(g, it) || (it.forHero && g.heroes[it.forHero])) continue;      // (a commissioned piece waits for its hero: sim/forge.js)
+  for (const it of order){ if (it.locked || keptFor(g, it) || wanted(g, it) || (it.forHero && g.heroes[it.forHero])) continue;      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
     if (need){ const y = salvageYield(it), use = Object.keys(y).some(k => (need[k] || 0) > 0);
       if (use){ const got = salvage(g, it.uid) || {}; for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; } else { gold += sell(g, it.uid); sold++; } continue; }
     if (VALUE_RANK[it.rar] <= (g.charter.purse === 'Save' ? 0 : g.charter.purse === 'Build' ? 3 : 2)){ salvage(g, it.uid); salvaged++; } else { gold += sell(g, it.uid); sold++; } }
@@ -148,7 +149,7 @@ export function clearStash(g){
 export function tidy(g){
   clearStash(g);
   if (g.stash.length <= stashCap(g) + 10*((g.perks || {}).vault || 0)) return;
-  const order = g.stash.filter(it => !it.locked).sort((a, b) => (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));
+  const order = g.stash.filter(it => !it.locked && !keptFor(g, it)).sort((a, b) => (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));
   let salvaged = 0, sold = 0, gold = 0;
   while (g.stash.length > stashCap(g) + 10*((g.perks || {}).vault || 0) && order.length){
     const it = order.shift();
@@ -255,8 +256,9 @@ export function toggleLock(g, uid){ const it = g.stash.find(q => q.uid === uid);
 /* put a stash item on a hero for the next contract; what they wore goes back into the stash */
 export function equip(g, uid, name){
   const i = g.stash.findIndex(it => it.uid === uid), hero = g.heroes[name]; if (i < 0 || !hero || !canUse(hero.cls, g.stash[i], hero.lv)) return false;
+  if (gearSpot(g, name) !== 'hall') return false;      // the stash is at the hall: nobody away from it takes from it (continuity)
   const it = g.stash[i], h = {cls: hero.cls, gear: hero.gear}, sl = slotFor(h, it), old = hero.gear[sl];
-  g.stash.splice(i, 1); it.pinned = true; delete it.got; delete it.home; delete it.via; hero.gear[sl] = it;      // worn: the pack's stamps are done with (sim/pack.js)
+  g.stash.splice(i, 1); it.pinned = true; delete it.keepFor; delete it.got; delete it.home; delete it.via; hero.gear[sl] = it;      // worn: the pack's stamps are done with (sim/pack.js)
   if (old){ delete old.pinned; intoStash(g, old); }
   return sl;
 }
@@ -266,9 +268,9 @@ export function stewardEquip(g){
   for (const [name, hero] of Object.entries(g.heroes)){
     if (away.has(name)) continue;
     for (const it of g.stash.slice().sort((a, b) => b.power - a.power)){
-      if (!canUse(hero.cls, it, hero.lv) || (it.forHero && it.forHero !== name && g.heroes[it.forHero])) continue;      // (a commissioned piece is its hero's)
+      if (!canUse(hero.cls, it, hero.lv) || (it.forHero && it.forHero !== name && g.heroes[it.forHero]) || keptFrom(g, it, name)) continue;      // (a commissioned piece is its hero's; a piece kept for a hero too)
       const h = {cls: hero.cls, gear: hero.gear}, sl = slotFor(h, it), cur = hero.gear[sl];
-      if (cur && cur.pinned) continue;
+      if (!stewardMayFit(g, cur)) continue;      // the Charter's GEAR switch, and never over a piece you chose (sim/gear.js)
       if (score(it, hero.cls) > score(cur, hero.cls) * 1.02){ equip(g, it.uid, name); delete hero.gear[sl].pinned; n++; }
     }
   }

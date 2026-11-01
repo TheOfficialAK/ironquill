@@ -1068,7 +1068,7 @@ function skillCtx(run, h, tgt, foesNear, allies){
   const hurtAllies = allies.filter(a => a.hp < a.maxHp*.8 && dist(h, a) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp);
   return {c, T, blow, heal, kindOf, reach, near, hurtAllies, allies, tgt};
 }
-const HEALK = new Set(['heal', 'hot', 'beacon', 'last', 'ward', 'wardall', 'choir', 'martyr', 'raise', 'miracle']);
+const HEALK = new Set(['heal', 'hot', 'beacon', 'last', 'ward', 'wardall', 'choir', 'martyr', 'raise', 'miracle', 'revive']);
 const UTILK = new Set(['buff', 'mark', 'stun', 'leap', 'shatter', 'avenge', 'tauntall', 'rampart', 'vanish', 'timestop', 'evade', 'mercy', 'intercept', 'echo']);
 /* skills that do not take the place of the hero's next swing */
 const FREEK = new Set(['buff', 'ward', 'mark', 'wardall', 'leap', 'hot', 'last', 'form', 'avenge', 'tauntall', 'rampart', 'vanish', 'evade', 'mercy', 'choir', 'martyr', 'intercept', 'miracle']);
@@ -1095,9 +1095,13 @@ function castOne(run, h, q, X){
       for (const k of [1, .7, .45]){ const nx = h.x + (h.x - f.x)/d0*q.power*k, ny = h.y + (h.y - f.y)/d0*q.power*k; if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny)){ h.x = nx; h.y = ny; h.path = null; used = true; break; } } } }
     else if (q.kind === 'heal' && (hurtAllies.length >= 2 || (hurtAllies[0] && hurtAllies[0].hp < hurtAllies[0].maxHp*.5))){ const n = Math.round(heal()*P); for (const a of allies) if (dist(h, a) < 5){ a.hp = Math.min(a.maxHp, a.hp + n); run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); }
       if (q.burn) for (const f of near) if (dist(h, f) < 3) hurt(run, h, f, blow()*q.burn*q.rm, 'fire'); used = true; }
-    else if (q.kind === 'hot' && hurtAllies.length){ const a = hurtAllies[0]; a.dots = a.dots || []; a.dots.push({hps: heal()*P/5, until: run.t + 5, src: h.id}); used = true; }
-    else if (q.kind === 'beacon' && hurtAllies[0] && hurtAllies[0].hp < hurtAllies[0].maxHp*.45){ const a = hurtAllies[0], n = Math.round(a.maxHp*P); a.hp = Math.min(a.maxHp, a.hp + n); run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); used = true; }
+    else if (q.kind === 'hot' && hurtAllies.length){ const a = hurtAllies[0]; X.at = a; a.dots = a.dots || []; a.dots.push({hps: heal()*P/5, until: run.t + 5, src: h.id}); used = true; }
+    else if (q.kind === 'beacon' && hurtAllies[0] && hurtAllies[0].hp < hurtAllies[0].maxHp*.45){ const a = hurtAllies[0]; X.at = a; const n = Math.round(a.maxHp*P); a.hp = Math.min(a.maxHp, a.hp + n); run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); used = true; }
     else if (q.kind === 'last' && h.hp < h.maxHp*.3){ const n = Math.round(h.maxHp*P); h.hp = Math.min(h.maxHp, h.hp + n); run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id, src: h.id}); used = true; }
+    else if (q.kind === 'revive' && (h.revived || 0) < 1){      // Raise the Fallen (iq-m5-063): the nearest fallen ally in sight
+      const d = run.heroes.filter(a => a !== h && a.downed && !a.dead && !a.grave && dist(h, a) < 7 && los(run.d, h.x, h.y, a.x, a.y)).sort((a, b) => dist(h, a) - dist(h, b))[0];
+      if (d){ d.downed = false; d.hp = Math.max(1, Math.round(d.maxHp*q.power*q.rm)); h.revived = (h.revived || 0) + 1; X.at = d;
+        run.events.push({type: 'heal', x: d.x, y: d.y, n: d.hp, id: d.id, src: h.id}); logLine(run, `${h.name} kneels by ${d.name} and calls them back: ${d.name} rises!`, 'gold'); used = true; } }
     else if (q.rare) used = rareCast(run, h, q, X, P, inReach);
   return used;
 }
@@ -1107,7 +1111,7 @@ function skillStep(run, h, tgt, foesNear, allies){
     if (q.kind === 'passive' || q.kind === 'intercept' || q.kind === 'miracle' && !(standing(run).length <= run.heroes.length - 2) || q.cdT > 0) continue;
     const used = castOne(run, h, q, X);
     if (used){ q.cdT = q.cd*T.cd*cdMul(h)*(q.kind !== 'form' && h.form && h.form.pulse === 'archon' && h.form.until > run.t ? 0 : 1); h.skG = 1.2; h.anim.cast = .4;
-      run.events.push({type: 'skill', id: h.id, name: q.name, sid: q.id, x: h.x, y: h.y, tx: X.tgt ? X.tgt.x : h.x, ty: X.tgt ? X.tgt.y : h.y});
+      { const at = X.at || X.tgt; run.events.push({type: 'skill', id: h.id, name: q.name, sid: q.id, x: h.x, y: h.y, tx: at ? at.x : h.x, ty: at ? at.y : h.y}); }      // (a revive's mark is on the one it raised)
       if (q.kind !== 'echo' && q.kind !== 'form') run.lastCast = {q, hid: h.id, t: run.t};
       const act = !FREEK.has(q.kind);
       if (act) h.cd = Math.max(h.cd, c.rate*(.9 + run.r()*.2) / (1 + stat(h, 'aspd') + buffV(run, h, 'aspd')));      // a skill takes the place of the next swing
@@ -1152,13 +1156,13 @@ function rareCast(run, h, q, X, P, inReach){
       for (const f of hit){ if (!great(f)){ const nx = f.x + (tgt.x - f.x)*.6, ny = f.y + (tgt.y - f.y)*.6; if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen)){ f.x = nx; f.y = ny; } }
         f.dots = f.dots || []; f.dots.push({dps: blow()*P/4, until: t + 4, src: h.id}); } return true; }
     case 'evade': if (!(near.some(f => dist(f, h) < 2.2) || h.hp < h.maxHp*.6)) return false; h.evade = {until: t + (q.dur || 5), p: q.power}; return true;
-    case 'echo': { const L = run.lastCast; if (!L || L.hid === h.id || t - L.t > 8 || ['echo', 'form', 'raise', 'miracle', 'intercept', 'passive'].includes(L.q.kind)) return false;
+    case 'echo': { const L = run.lastCast; if (!L || L.hid === h.id || t - L.t > 8 || ['echo', 'form', 'raise', 'miracle', 'intercept', 'passive', 'revive'].includes(L.q.kind)) return false;
       return castOne(run, h, Object.assign({}, L.q, {rm: q.rm}), X); }
     case 'tomb': if (!inReach || great(tgt) || tgt.tomb) return false; tgt.stunT = t + 4; tgt.tomb = {at: t + 4, dm: blow()*P, src: h.id}; return true;
     case 'meteors': { if (near.length < 3) return false; const picks = near.slice().sort((a, b) => crowd(b.x, b.y, 1.8).length - crowd(a.x, a.y, 1.8).length).slice(0, q.n || 3);
       picks.forEach((f, i) => (run.falls = run.falls || []).push({at: t + .8 + i, x: f.x, y: f.y, r: 1.8, dm: blow()*P, src: h.id})); return true; }
     case 'unmake': if (!inReach) return false; if (great(tgt)){ hurt(run, h, tgt, tgt.maxHp*q.power, 'mech'); return true; } if (tgt.hp < tgt.maxHp*.5){ hurt(run, h, tgt, tgt.hp + 1, 'mech'); return true; } return false;
-    case 'raise': { if (h.raised) return false; const d = run.heroes.find(a => a.downed && !a.dead && dist(h, a) < 7); if (!d) return false;
+    case 'raise': { if (h.raised) return false; const d = run.heroes.find(a => a.downed && !a.dead && dist(h, a) < 7); if (!d) return false; X.at = d;
       d.downed = false; d.hp = Math.round(d.maxHp*q.power); h.raised = true; run.events.push({type: 'heal', x: d.x, y: d.y, n: d.hp, id: d.id, src: h.id}); logLine(run, `${h.name} speaks the old words and ${d.name} rises!`, 'gold'); return true; }
     case 'choir': if (!(hurtAllies.length >= 2 || allies.some(a => a.burn || a.poison))) return false;
       for (const a of allies) if (dist(h, a) < 8 && !a.downed){ a.dots = a.dots || []; a.dots.push({hps: heal()*P/6, until: t + 6, src: h.id}); a.burn = null; a.poison = null; a.chill = 0; a.rot = null; } return true;
@@ -1586,8 +1590,14 @@ function zoneStep(run){
    far from anything that hits in melee (kiting), within range and sight of its target, close enough to the knight,
    with room to move and out of marked ground. Sharper heroes re-think more often and weigh distance more. */
 const PREF = {ranger: 4.6, mage: 4.2, cleric: 2.6};
+/* the ranged keep their distance (iq-m5-063, the user's point 23: "ranged heroes never rush in, they kite at arm's
+   length"): the kite weight's floor for a ranger or mage, the reach they never step inside of a melee foe unless
+   cornered (a heavy cost per pace inside it), and how soon they think again when one is that close */
+export const KITE = {floor: 1.1, near: 2, pen: 14, rethink: .12};
 function backline(run, h, c, tgt, foesNear){
   h.tacT = (h.tacT || 0) - DT;
+  const ranged = h.cls === 'ranger' || h.cls === 'mage', pressed = ranged && foesNear.some(f => f.alive && f.kind !== 'cage' && !KF(f).proj && dist(f, h) < KITE.near + .3);
+  if (pressed && h.tacT > KITE.rethink) h.tacT = KITE.rethink;      // a melee foe at arm's length: think again at once (iq-m5-063)
   if (h.tacT <= 0 || !h.spot){ h.tacT = .3 + (1 - h.acumen)*.55; h.spot = pickSpot(run, h, c, tgt, foesNear); }
   if (h.spot && Math.hypot(h.spot.x - h.x, h.spot.y - h.y) > .25){ moveToward(run, h, h.spot.x, h.spot.y, c.speed*1.05, {near: .2}); return true; }
   return false;
@@ -1597,7 +1607,7 @@ function pickSpot(run, h, c, tgt, foesNear){
   const K = standing(run).find(q => q.cls === 'knight' && q !== h);
   const Cl = run.charter.edicts.includes('cleric') ? standing(run).find(q => q.cls === 'cleric' && q !== h) : null;
   const healer = c.role === 'healer', range = healer ? 6.5 : c.range, pref = PREF[h.cls] || 4;
-  const kite = .6 + .9*h.acumen;
+  const ranged = h.cls === 'ranger' || h.cls === 'mage', kite = ranged ? Math.max(KITE.floor, .6 + .9*h.acumen) : .6 + .9*h.acumen;      // even a novice archer or mage keeps their distance (the user's point 23)
   const seenZ = run.zones.filter(z => noticed(run, h, z, zm(z)) && z.follow !== h.id);
   const branded = run.zones.some(z => z.follow === h.id && noticed(run, h, z, 'brand'));
   const soon = foesNear.filter(f => (f.kit === 'warden' && lesson(run, h, 'slam') >= 1 && f.tm && f.tm.slam != null && f.tm.slam < 2) ||
@@ -1608,6 +1618,7 @@ function pickSpot(run, h, c, tgt, foesNear){
     let s = 0;
     let dmin = 9; for (const f of threats) dmin = Math.min(dmin, Math.hypot(f.x - x, f.y - y));
     s += kite*2.2*Math.min(dmin, 4); if (dmin < 1.6) s -= 6*kite;
+    if (ranged && dmin < KITE.near) s -= KITE.pen*(KITE.near - dmin);      // never within arm's length of a melee foe by choice: only when cornered
     const focus = healer ? (K || tgt) : tgt, dt = Math.hypot(focus.x - x, focus.y - y);
     if (dt > range - .3) s -= 3*(dt - range + .3); s -= .45*Math.abs(dt - (healer ? 2.6 : pref));
     if (!healer) s += los(d, x, y, tgt.x, tgt.y) ? 1.5 : -2.5;

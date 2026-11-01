@@ -53,6 +53,9 @@ import { patronBlocks } from './treasury2sheet.js';
 import { TOWNS } from '../world/towns.js';
 import { AUCTION } from '../sim/auction.js';
 import { tipOf } from './tips.js';
+import { slotPop } from './gearsheet.js';
+import { careLine } from '../sim/care.js';
+import { slotChoices, keepPiece, gearSpot, SPOT_WORD, FIT_WORD, fitMode } from '../sim/gear.js';
 import { cabinetSheet } from './cabinetsheet.js';
 import { handbookSheet } from './handbooksheet.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
@@ -154,7 +157,7 @@ const gearPower = hh => { const v = Object.values(hh.gear || {}).filter(Boolean)
 function heroActivity(G, n, hh, out, shift){
   { const rq = rejoinOf(G, n); if (rq) return rejoinLine(G, rq); }      // mending away from the Company, or travelling back to it (sim/rejoin.js)
   if (out.has(n) && injured(G, hh)){ const hrs = Math.max(1, Math.round((hh.injuredUntil - G.clock) / DAY * 24)), w = heroWhere(G, n) || '';
-    return `Wounded, ${/CAMPED/.test(w) ? 'resting by the road with the Company' : /ROAD/.test(w) ? 'travelling with the Company' : /^WOUNDED, IN /.test(w) ? 'resting in ' + w.slice(12).toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : 'resting at camp with the Company'} (heals in ${hrs} h)`; }
+    return `Wounded, ${/CAMPED/.test(w) ? 'resting by the road with the Company' : /ROAD/.test(w) ? 'travelling with the Company' : /^(WOUNDED, )?IN /.test(w) ? 'resting in ' + w.replace(/^(WOUNDED, )?IN /, '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : 'resting at camp with the Company'}${careLine(G, hh) ? `, ${careLine(G, hh)}` : ''} (heals in ${hrs} h)`; }      // dressed or dosed (sim/care.js)
   if (out.has(n)) { const w = heroWhere(G, n); if (w && /^IN /.test(w)) return `In ${w.slice(3).toLowerCase().replace(/\b\w/g, c => c.toUpperCase())} with the Company`; }
   if (out.has(n)) return ({'ON CONTRACT': 'On a contract with the Company', 'ON THE ROAD': 'On the road with the Company', 'CAMPED BY THE ROAD': 'Camped by the road for the night', 'AT CAMP': 'At camp with the Company', 'IN GREYWATER': 'In Greywater with the Company', 'SQUAD CONTRACT': 'On a squad contract', 'SQUAD ON ROAD': 'On the road with their squad'})[heroWhere(G, n)] || 'Out of the hall';
   if (injured(G, hh)){ const hrs = Math.max(1, Math.round((hh.injuredUntil - G.clock) / DAY * 24)); return `Wounded: mending, ${hrs} hour${hrs === 1 ? '' : 's'} to go`; }
@@ -490,6 +493,14 @@ export class Hud {
           T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
           this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.stewardBuilds = v; save(); }, tip: v ? 'steward:on' : 'steward:off'}); });
         dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
+    // gear (iq-m5-063, sim/gear.js): the Steward fits upgrades, only fills empty slots, or leaves gear to the player
+    { const M = fitMode(G), dl = wrap(({all: 'Before each contract the Steward fits clear upgrades from the stash or the pack, never over a piece you chose.', empty: 'The Steward only fills a slot left empty; everything else stays as you set it.', none: 'The Steward fits nothing: upgrades wait in the stash or the pack for you.'})[M], w - 20);
+      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'GEAR', x + 10, by, DIM, 'left', 'fitGear'); const yy = by + 10, bw = Math.floor((w - 28) / 3);
+        [['UPGRADES', 'all'], ['EMPTY SLOTS', 'empty'], ['IN YOUR HANDS', 'none']].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = M === v;
+          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
+          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
+          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.fitGear = v; save(); }, tip: 'fitGear:' + v}); });
+        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
     // feasts and festivals (iq-m5-042; the user, 30 Oct: the Steward may steer the Company to a feast, by the Charter)
     { const on = C.feasts !== false, dl = wrap(on ? 'Now and then the Steward takes the Company to a feast in reach (the Eel Run, a Harvest Home, the tale night) and says what it is for.' : 'The Steward never steers the Company to a feast; pick one yourself as the next stop.', w - 20);
       B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'FEASTS AND FESTIVALS', x + 10, by, DIM, 'left', 'feasts'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
@@ -664,6 +675,7 @@ export class Hud {
     // chips: where, ready or wounded, mood, traits (tap a trait for what it means)
     { const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock)/HOUR));
       const chips = [[inCo ? 'IN THE COMPANY' : q ? `IN ${q.name.toUpperCase()}` : 'AT THE HALL', '#a8b8e8', '#1e2238', null, inCo ? 'company' : q ? 'squads' : 'jobs'], hurt ? [`WOUNDED · HEALS IN ${hrs} H`, '#ffb070', '#2e2016', null, 'wounded'] : ['READY', GREEN, '#1e2a1a', null, 'ready'], [`MOOD: ${moodWord(hh.mood || 0).toUpperCase()}`, DIM, '#16131e', null, 'mood']];
+      { const cl = hurt && careLine(G, hh); if (cl) chips.push([cl.toUpperCase(), '#a8d8c8', '#16262a', null, 'bandaged']); }      // dressed or dosed on the road (sim/care.js)
       for (const t of traitsOf(Object.assign({name: n}, hh))) if (TRAITS[t]) chips.push([TRAITS[t][0].toUpperCase() + (SCARS[t] && (hh.scarCare || {})[t] ? ' · TENDED' : ''), '#e8c890', '#2a2418', null, (SCARS[t] ? 'scar:' : 'trait:') + t]);
       if (hh.drilled) chips.push([hh.drilled >= DRILL.cap ? 'DRILLED IN FULL' : `DRILLED ${hh.drilled} OF ${DRILL.cap}`, '#b8d8a8', '#1a241a', null, 'drill']);      // the towns' training yards (sim/people.js DRILL)
       const rows = []; let cur = [], cw = 0; for (const c of chips){ const tw = textWidth(c[0]) + 8; if (cw + tw > w - 20 && cur.length){ rows.push(cur); cur = []; cw = 0; } cur.push(c); cw += tw + 4; } if (cur.length) rows.push(cur);
@@ -671,8 +683,7 @@ export class Hud {
         this.tipHit(cx, by + ri*14 - 1, tw, 14, c[4]); cx += tw + 4; } })}); }
     // the paper doll: the hero in the middle, the ten pieces round them; a slot marked with an arrow has a better piece in the stash
     const LEFT = ['helm', 'chest', 'gloves', 'boots', 'trinket'], RIGHT = ['weapon', 'offhand', 'amulet', 'ring', 'ring2'], gear = hh.gear || {};
-    const better = sl => { const cur = gear[sl]; let b = null; for (const it of G.stash || []){ if (!canUse(hh.cls, it, lv)) continue; const fits = it.slot === sl || (it.slot === 'ring' && sl === 'ring2'); if (!fits) continue;
-      if (score(it, hh.cls) > score(cur, hh.cls)*1.02 && (!b || score(it, hh.cls) > score(b, hh.cls))) b = it; } return b; };
+    const better = sl => { const cur = gear[sl], c = slotChoices(G, n, sl).find(q => (q.from === 'stash' || q.from === 'pack') && q.up > score(cur, hh.cls)*.02); return c ? c.it : null; };      // a better piece in the stash or the pack (sim/gear.js)
     if (!m.slot) m.slot = 'weapon';
     B.push({h: 5*30 + 12, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by, w - 16, 5*30 + 8);
       const slot = (sl, sx, sy, inR) => { const it = gear[sl]; blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); if (inR) T(g, String(it.power), sx - 3, sy + 17, CREAM, 'right'); else T(g, String(it.power), sx + 29, sy + 17, CREAM); }
@@ -684,7 +695,7 @@ export class Hud {
       // the hero, twice the size, on a patch of floor
       const fx = Math.round(x + w/2 - 26), fy = by + 20; g.fillStyle = '#2a2418'; g.fillRect(fx + 6, fy + 70, 40, 6);
       g.save(); g.imageSmoothingEnabled = false; if (hurt) g.globalAlpha = .75;
-      for (const L of heroLayers({cls: hh.cls, gear})){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0], mm[1], mm[2], mm[3], fx, fy, mm[2]*2, mm[3]*2); } g.restore();
+      for (const L of heroLayers({cls: hh.cls, gear})){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0], mm[1], mm[2], mm[3], fx + (13 - mm[4])*2, fy + (34 - mm[5])*2, mm[2]*2, mm[3]*2); } g.restore();      // by each layer's anchor (gloves and boots are cropped)
       this.tipT(g, `GEAR ${gearPower(hh)}`, x + w/2, by + 5*30 - 14, DIM, 'center', 'gearPower'); }});
     // the hero's numbers at their own level: health, damage per blow, armour, and a healer's prayer
     { const S0 = heroSheetStats(Object.assign({}, hh, {gear})), parts = [`HEALTH ${S0.hp}`, `DAMAGE ${S0.dmg} A BLOW`, `ARMOUR ${S0.armour}%`].concat(S0.heal ? [`HEALS ${S0.heal} A PRAYER`] : []);
@@ -727,14 +738,8 @@ export class Hud {
   heroPop(g, m, hh, n, x, y, w, h){
     const G = this.guild, lv = hh.lv || 1, gear = hh.gear || {}, rows = [], pw = w - 24, px = x + 12; let btn = null;
     const add = (t, col) => { for (const l of wrap(t, pw - 16)) rows.push([l, col]); };
-    if (m.pop.k === 'slot'){ const sl = m.pop.id, it = gear[sl];
-      let b = null; for (const q of G.stash || []){ if (!canUse(hh.cls, q, lv)) continue; if (!(q.slot === sl || (q.slot === 'ring' && sl === 'ring2'))) continue; if (score(q, hh.cls) > score(it, hh.cls)*1.02 && (!b || score(q, hh.cls) > score(b, hh.cls))) b = q; }
-      if (it){ add(`${it.name}  ·  ${it.power}`, RCOL[it.rar] || CREAM); const tp = tipOf({item: it}); if (tp) add(tp.what, FAINT); for (const a of it.affixes || []) add(affixText(a), DIM); if (it.unique) add(UNIQUE[it.unique][2], '#f3a85a'); } else add(`Nothing worn as ${sl === 'ring2' ? 'a second ring' : sl}.`, FAINT);
-      if (b){ const A0 = heroSheetStats(Object.assign({}, hh, {gear})), A1 = heroSheetStats(Object.assign({}, hh, {gear: Object.assign({}, gear, {[sl]: b})})), d = [];
-        for (const [k, nm] of [['hp', 'health'], ['dmg', 'damage'], ['armour', 'armour'], ['heal', 'healing']]) if (A1[k] != null && A1[k] !== A0[k]) d.push(`${A1[k] > A0[k] ? '+' : ''}${A1[k] - A0[k]}${k === 'armour' ? '%' : ''} ${nm}`);
-        add(`In the stash: ${b.name} (${b.power})${d.length ? `, ${d.join(', ')}` : ''}.`, GREEN);
-        btn = {label: `WEAR ${b.name.toUpperCase()}`, col: GREEN, fn: () => { equipFrom(G, b.uid, n); this.onGuild && this.onGuild(); this.note = {text: `${n} now wears ${the(b.name)}.`, t: 0}; m.pop = null; }}; } }
-    else { const S = skillOf(m.pop.id); if (!S){ m.pop = null; return; } const K = known(hh, G), kn = K[S.id], on = loadout(hh, G).some(z => z.id === S.id);
+    if (m.pop.k === 'slot') return slotPop(this, g, m, hh, n, x, y, w, h);      // gear in the player's hands (iq-m5-063, view/gearsheet.js)
+    { const S = skillOf(m.pop.id); if (!S){ m.pop = null; return; } const K = known(hh, G), kn = K[S.id], on = loadout(hh, G).some(z => z.id === S.id);
       const how = S.tier === 'M' ? `from a mastery tome, read at level ${S.lv} or more` : S.tier === 'L' ? `a deed: ${DEED_WORD[S.deed] || S.deed}` : S.tier === 'A' ? 'level 100 and the rite at the Ashgate' : S.lv ? `learned at level ${S.lv}` : 'only from a skill book';
       add(`${S.name}${kn ? `  ·  rank ${K[S.id]} of 5` : `  ·  ${how}`}`, S.tier ? GOLD : CREAM); add(S.desc, DIM);
       if (kn) btn = {label: on ? 'SET IT DOWN' : 'CARRY IT', col: on ? DIM : GOLD, fn: () => { const r = toggleSkill(hh, S.id, G); this.onGuild && this.onGuild(); this.note = {text: r === 'off' ? `${n} sets ${S.name} aside.` : r === 'swap' ? `${n} carries ${S.name} in place of another skill.` : `${n} carries ${S.name}.`, t: 0}; m.pop = null; }}; }
@@ -795,15 +800,23 @@ export class Hud {
       const cmp = !Object.keys(G.heroes).length ? {text: 'Heroes can be kitted out once they are back from their first contract.', col: FAINT}
         : best && best.up > 0 ? {text: `Best on ${best.name}: +${best.up} over their ${SLOTNAME[best.sl].toLowerCase()}.`, col: GREEN} : {text: 'Nobody would wear it better than what they have.', col: FAINT};
       ly = itemLines(g, it, x + 10, ly + 4, w - 20, cmp, this);
-      // who can wear it, with what it would change; tap a name to put it on them for the next contract
-      const who = Object.entries(G.heroes).filter(([, hh]) => canUse(hh.cls, it));
+      // KEEP FOR (iq-m5-063, sim/gear.js): set it aside for one hero; the Steward never sells, salvages or fits it elsewhere
+      { const kf = it.keepFor && G.heroes[it.keepFor], lab = kf ? `KEPT FOR ${it.keepFor.toUpperCase()}  ·  CLEAR` : this.keepMode === it.uid ? 'KEEP FOR: TAP A HERO BELOW' : 'KEEP FOR A HERO';
+        const bw0 = Math.min(w - 20, textWidth(lab) + 16); this.button(g, x + 10, ly, bw0, lab, null, kf || this.keepMode === it.uid ? GOLD : DIM);
+        this.hits[this.hits.length - 1].fn = act(() => { if (kf){ keepPiece(G, it.uid, null); this.keepMode = null; this.note = {text: `${The(it.name)} is no longer kept for anyone.`, t: 0}; } else this.keepMode = this.keepMode === it.uid ? null : it.uid; }); this.withTip('keepFor');
+        ly += 24; }
+      // who can wear it, with what it would change; tap a name to put it on them for the next contract (only heroes at the hall, where the stash is)
+      const keeping = this.keepMode === it.uid, who = Object.entries(G.heroes).filter(([, hh]) => canUse(hh.cls, it));
       if (who.length){ let per = Math.min(who.length, 4); const bwOf = n => Math.floor((w - 20 - (n - 1)*4) / n);
         while (per > 1 && who.some(([name]) => textWidth(name.toUpperCase()) > bwOf(per) - 6)) per--;      // fewer to a row rather than shortened names
         const bw = bwOf(per);   // four to a row, so names stay readable on a big roster
         who.forEach(([name, hh], i) => { const sl = it.slot === 'ring' ? (score(hh.gear.ring, hh.cls) <= score(hh.gear.ring2, hh.cls) ? 'ring' : 'ring2') : it.slot;
           const up = score(it, hh.cls) - score(hh.gear[sl], hh.cls), bx = x + 10 + (i % per)*(bw + 4), ly2 = ly + Math.floor(i / per)*24;
-          nine(g, 'plate', bx, ly2, bw, 20, 4); T(g, fit(name.toUpperCase(), bw - 6), bx + bw/2, ly2 + 3, CREAM, 'center'); T(g, (up >= 0 ? '+' : '') + up, bx + bw/2, ly2 + 11, up > 0 ? GREEN : RED, 'center');
-          this.hits.push({x: bx, y: ly2, w: bw, h: 20, fn: act(() => { equipFrom(G, it.uid, name); this.sel = null; this.note = {text: `${name} will wear it from the next contract.`, t: 0}; })}); });
+          const home = gearSpot(G, name) === 'hall', ok = keeping || home;
+          nine(g, 'plate', bx, ly2, bw, 20, 4); T(g, fit(name.toUpperCase(), bw - 6), bx + bw/2, ly2 + 3, ok ? CREAM : FAINT, 'center'); T(g, keeping ? 'KEEP' : home ? (up >= 0 ? '+' : '') + up : 'AWAY', bx + bw/2, ly2 + 11, keeping ? GOLD : !home ? FAINT : up > 0 ? GREEN : RED, 'center');
+          this.hits.push({x: bx, y: ly2, w: bw, h: 20, fn: act(() => { if (keeping){ keepPiece(G, it.uid, name); this.keepMode = null; this.note = {text: `${The(it.name)} is kept for ${name}: the Steward will not sell it or give it to anyone else.`, t: 0}; return; }
+            if (!home){ this.note = {text: `${name} is ${SPOT_WORD[gearSpot(G, name)]}: the stash is at the hall.`, t: 0}; return; }
+            equipFrom(G, it.uid, name); this.sel = null; this.note = {text: `${name} will wear it from the next contract.`, t: 0}; }), tip: keeping ? 'keepFor' : null}); });
         ly += 24*Math.ceil(who.length / per); }
       const bw = Math.floor((w - 28) / 3), y2 = ly;
       const sp = sellPrice(it), sy = Object.entries(salvageYield(it)).map(([k, n]) => `${n} ${MATERIALS[k].split(' ')[1].toLowerCase()}`).join(', ');
@@ -816,7 +829,7 @@ export class Hud {
       if (!it.locked) para(`Sells for ${sp} gold. Salvaging gives ${sy}.`, x + 10, ly, w - 20, FAINT);
       else para('Locked: raiders never take it, and it is never sold or salvaged.', x + 10, ly, w - 20, FAINT);
     } else if (items.length){
-      ly = para('Tap an item to read it, give it to a hero, sell it or salvage it. The Steward fits clear upgrades before each contract and clears out the least valuable pieces when the stash is full.', x + 10, ly + 4, w - 20, FAINT);
+      ly = para(`Tap an item to read it, give it to a hero at the hall, keep it for one, sell it or salvage it. ${({all: 'The Steward fits clear upgrades before each contract (never over a piece you chose)', empty: 'The Steward only fills empty slots', none: 'The Steward leaves gear to you'})[fitMode(G)]} and clears out what nobody can use.`, x + 10, ly + 4, w - 20, FAINT);
     }
     const last = G.notes[G.notes.length - 1]; if (last && ly < y + h - 30) para(last.text, x + 10, y + h - 24, w - 20, DIM);
     this.hits.push({x, y, w, h, fn: () => {}});

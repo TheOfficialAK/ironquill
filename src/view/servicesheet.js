@@ -9,6 +9,7 @@
      running balance and what changed most;
    - campStashSheet: the forward camp's small stash.
    Every sheet takes the Hud (h) for its helpers and draws only text, panels and the atlas's icons. */
+import { CARE, CARE_NAME, CARE_ONE, fixCare, carePrice, buyCare, careStock } from '../sim/care.js';
 import { onDay } from '../sim/calendar.js';
 import { nine, blit, spr, META } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -130,6 +131,12 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     else { const test = z => z.k === 'book', on = !person && inBasket(h, m.place, test);
       B.push(h.tb(g, `A ${b.cls}'s skill book, ${n(b.price)} gold. The guild's best ${b.cls} who can learn from it does.`, x + 10, w - 20, CREAM, 6, 'skillBook'));
       B.push({h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(b.price)}G` : on ? 'ADDED' : `ADD  ${n(b.price)}G`, person ? act({key: b.key}, 'The book is the guild\'s.') : add({k: 'book', key: b.key, name: `a ${b.cls}'s skill book`}, test, 'The book'), on ? GREEN : GOLD)}); } }
+  // care for the hurt (iq-m5-063, sim/care.js): field dressings and mending draughts, bought in person for the Company
+  if (person){ const kinds = ['dress', 'draught'].filter(k => CARE[k].svc.includes(m.svc)), K = fixCare(G);
+    if (kinds.length){ B.push({h: 4, draw: () => {}}); B.push(h.tb(g, `CARE FOR THE HURT  ·  the Company carries ${careStock(G)}.`, x + 10, w - 20, GOLD, 4, 'care'));
+      for (const k of kinds){ const c = carePrice(G, m.place, k), nb = k === 'dress' ? 4 : 2, room = CARE.carry[k] - K[k], L = wrap(`${CARE_NAME[k][0].toUpperCase() + CARE_NAME[k].slice(1)} at ${n(c)} gold each (the Company carries ${CARE.carry[k]} at most).`, w - 130);
+        B.push({h: Math.max(24, L.length*10 + 4), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, CREAM)); h.tipHit && h.tipHit(x + 8, by, w - 130, L.length*10 + 2, k === 'dress' ? 'dressings' : 'mendDraught');
+          const q = Math.max(1, Math.min(nb, room)); btn(h, g, x + w - 104, by, 94, room <= 0 ? 'FULL' : `BUY ${q}  ${n(c*q)}G`, () => { if (!here){ say(h, why('away')); return; } const r = buyCare(G, m.place, k, q); save(); say(h, r === 'ok' ? `${q === 1 ? CARE_ONE[k][0].toUpperCase() + CARE_ONE[k].slice(1) + ' goes' : q + ' ' + CARE_NAME[k] + ' go'} with the Company.` : r === 'full' ? 'The Company carries all it can.' : why(r)); }, room <= 0 ? FAINT : GOLD); }}); } } }
   // who works here, and what the Company has done here (the life engine), when it is here
   if (here && person){ const staff = population(m.place).filter(p => p.work === m.svc).slice(0, 4), L = fixLife(G);
     if (staff.length){ B.push({h: 4, draw: () => {}}); B.push(h.tb(g, 'WHO WORKS HERE', x + 10, w - 20, FAINT, 2)); for (const p of staff){ const r0 = L.npcs[p.id], best = r0 ? Object.entries(r0.rel).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] : null; B.push(h.tb(g, `${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}${best ? `  ·  ${relWord(best[1])} to ${best[0]}` : ''}`, x + 10, w - 20, CREAM, 1)); } } }
