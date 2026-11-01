@@ -11,6 +11,7 @@
    - A thieves' cache is searched once its guards are beaten.
    - A named foe's lair has its say when the party comes for it.
    Seeded: the quest's own stream (run.qr) for its dice, so a contract without a quest is exactly as it was. */
+import { like, isScout, isFront, isTank } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { proOf, HeOf } from './questdungeons.js';
 
@@ -104,7 +105,7 @@ export function questArrive(run, A){ const o = run.qo; if (!o || o.state !== 'sh
 export function questBreak(run){ for (const h of run.heroes) h.anim.work = 0; if (run.qnpc) run.qnpc.anim.work = 0; }
 
 /* ---------------------------------------------------------------- the work, staged for watching */
-const knack = (O, h) => (O.best.includes(h.cls) ? 6 : O.also.includes(h.cls) ? 3 : 0) + (h.traits || []).filter(t => O.traits.includes(t)).length*2;
+const knack = (O, h) => (like(h.cls, O.best) >= 1 ? 6 : like(h.cls, O.best) > 0 || like(h.cls, O.also) >= 1 ? 3 : like(h.cls, O.also) > 0 ? 1.5 : 0) + (h.traits || []).filter(t => O.traits.includes(t)).length*2;
 function ring(run, A, heroes, o, skip){ const list = heroes.filter(h => h !== skip), [fx, fy] = o.front, dx = fx - o.x, dy = fy - o.y, L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L;
   list.forEach((h, i) => { const a = (i - (list.length - 1)/2)*.95, x = fx + ux*1.3 - uy*a, y = fy + uy*1.3 + ux*a; if (!A.move(h, x, y, .3, .8)) h.facing = ((o.x - h.x) - (o.y - h.y)) > 0 ? 1 : -1; }); }
 export function questBusy(run, heroes, A){
@@ -130,9 +131,9 @@ export function questBusy(run, heroes, A){
 }
 /* the next to try: best knack first; out of tries, the strongest forces it (never a dead end) */
 function next(run, heroes, A, b, o, Q){
-  if (Q.kind === 'relic'){ const h = heroes.slice().sort((a, c) => ((c.cls === 'ranger') - (a.cls === 'ranger')))[0]; b.cur = h.id; b.ph = 'walk'; b.t = 0; return; }
+  if (Q.kind === 'relic'){ const h = heroes.slice().sort((a, c) => ((isScout(c) ? 1 : 0) - (isScout(a) ? 1 : 0)))[0]; b.cur = h.id; b.ph = 'walk'; b.t = 0; return; }
   const O = OPEN[o.cell] || OPEN.cage;
-  if (b.tries >= Math.min(QR.tries, heroes.length)){ const s = heroes.slice().sort((a, c) => (c.cls === 'knight') - (a.cls === 'knight'))[0]; b.cur = s.id; b.force = true; b.ph = 'walk'; b.t = 0;
+  if (b.tries >= Math.min(QR.tries, heroes.length)){ const s = heroes.slice().sort((a, c) => (isFront(c) ? 1 : 0) - (isFront(a) ? 1 : 0))[0]; b.cur = s.id; b.force = true; b.ph = 'walk'; b.t = 0;
     A.log(`Nobody can work it. ${s.name} means to force it.`, 'warn'); return; }
   const order = heroes.slice().sort((a, c) => (knack(O, c) + (c.acumen || .65)*4) - (knack(O, a) + (a.acumen || .65)*4)), h = order.find(q => !b.done.includes(q.id)) || order[0];
   b.done.push(h.id); b.tries++; b.cur = h.id; b.ph = 'walk'; b.t = 0;
@@ -176,7 +177,7 @@ export function questTick(run, heroes, fighting, A){
   let hit = 0;
   for (const f of A.foes()){ if (!f.alive || f.hidden || f.kind === 'cage') continue; const d0 = Math.hypot(f.x - C.x, f.y - C.y);
     if (d0 < 1.25) hit += (f.kit || f.boss || f.lt ? QR.bossHurt : QR.hurt)*A.DT;
-    if (d0 < QR.guard && !(f.taunt > 0) && !run.qd.guarded[f.id]){ const h = heroes.filter(q => !q.downed).sort((a, c) => (c.cls === 'knight') - (a.cls === 'knight') || Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(c.x - f.x, c.y - f.y))[0];
+    if (d0 < QR.guard && !(f.taunt > 0) && !run.qd.guarded[f.id]){ const h = heroes.filter(q => !q.downed).sort((a, c) => (isTank(c) ? 1 : 0) - (isTank(a) ? 1 : 0) || Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(c.x - f.x, c.y - f.y))[0];
       if (h && Math.hypot(h.x - f.x, h.y - f.y) < 7){ run.qd.guarded[f.id] = 1; f.taunt = 2.5; f.target = h; if (Object.keys(run.qd.guarded).length === 1){ A.say(h, run.qr.pick(FEAR)); A.log(`${h.name} steps between ${foeWord(f)} and ${Q.npc.name}.`); } } } }
   if (hit > 0){ C.hp -= hit; if (run.tick % 8 === 0) C.anim.hit = .12;
     if (C.hp <= 0){ C.hp = 0; C.downed = true; run.qd.down = true; const k = heroes.filter(q => !q.downed).sort((a, c) => Math.hypot(a.x - C.x, a.y - C.y) - Math.hypot(c.x - C.x, c.y - C.y))[0];

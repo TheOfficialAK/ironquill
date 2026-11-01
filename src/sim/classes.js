@@ -7,8 +7,8 @@
    fighting role (the AI's: tank, bruiser, skirmisher, ranged, caster, healer, support), what it shoots, its heal */
 export const CLASSES = {
   knight:    {sprite: 'knight', hp: 560, dmg: [34, 48], range: 1.15, rate: 1.0, speed: 1.9, armour: .30, role: 'tank'},
-  paladin:   {sprite: 'knight', hp: 540, dmg: [31, 43], range: 1.15, rate: 1.05, speed: 1.85, armour: .28, role: 'tank', heal: [52, 68], healRate: 3.2, selfHeal: true},
-  berserker: {sprite: 'knight', hp: 500, dmg: [44, 62], range: 1.2, rate: 1.0, speed: 2.15, armour: .12, role: 'bruiser'},
+  paladin:   {sprite: 'knight', hp: 580, dmg: [31, 43], range: 1.15, rate: 1.05, speed: 1.85, armour: .3, role: 'tank', heal: [84, 108], healRate: 2.2, selfHeal: true},
+  berserker: {sprite: 'knight', hp: 580, dmg: [44, 62], range: 1.2, rate: 1.0, speed: 2.15, armour: .2, role: 'bruiser'},
   ranger:    {sprite: 'ranger', hp: 360, dmg: [26, 38], range: 6.0, rate: 1.05, speed: 2.0, armour: .10, role: 'ranged', proj: 'arrow'},
   rogue:     {sprite: 'ranger', hp: 390, dmg: [30, 44], range: 1.1, rate: .8, speed: 2.25, armour: .10, role: 'skirmisher'},
   mage:      {sprite: 'mage', hp: 300, dmg: [44, 62], range: 6.0, rate: 2.3, speed: 1.8, armour: .05, role: 'caster', proj: 'fireball', aoe: 1.3},
@@ -77,3 +77,11 @@ export function castParts(heroes, letters){
     return false; };
   return go(0) ? out : null;
 }
+
+/* the old four callings' kin (iq-m5-066): a table written for "a knight" or "a cleric" (road events' tests, puzzles'
+   best hands, the Lists, pastimes) reads the new callings in by kin, so nothing has to name all nine. A paladin is kin to
+   the knight and the cleric, a berserker to the knight, a rogue to the ranger, a warlock to the mage, a bard to the
+   cleric (songs and kind words) and the mage (lore) */
+export const KIN = {knight: ['knight', 'paladin', 'berserker'], cleric: ['cleric', 'paladin', 'bard'], ranger: ['ranger', 'rogue'], mage: ['mage', 'warlock', 'bard']};
+/* is a calling one of these (or kin to one)? the first form counts most: like(cls, list) is 1 for the calling itself, .7 for kin, 0 else */
+export const like = (cls, list) => !list ? 0 : list.includes(cls) ? 1 : list.some(c => (KIN[c] || []).includes(cls)) ? .7 : 0;

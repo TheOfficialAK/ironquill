@@ -96,7 +96,45 @@ export const SKILL_ANIM = {
   c_martyr:   ['beam', '208,64,80', '255,224,128', {w: 3, toAlly: true}],
   c_lantern:  ['motes', '255,208,96', '255,250,220', {n: 8, lantern: true}],
   c_avatar:   ['wings', '255,232,180', '255,224,128', {}],
-  c_miracle:  ['pillar', '255,250,210', '255,255,255', {w: 30, burst: true}]
+  c_miracle:  ['pillar', '255,250,210', '255,255,255', {w: 30, burst: true}],
+  // the paladin (iq-m5-066): gold and white light; hammers of light, wings, the sun on the ground
+  p_smite:    ['hammer', '255,220,120', '255,252,226', {}],
+  p_aura:     ['aura', '255,226,140', '', {halo: true}],
+  p_light:    ['pillar', '255,236,170', '255,255,240', {w: 10, at: 'ally', rise: true}],
+  p_shield:   ['bubble', '255,230,150', '255,255,235', {self: true}],
+  p_consec:   ['rings', '255,214,110', '255,248,210', {n: 3, ground: true, sun: true}],
+  p_hammer:   ['hammer', '255,214,110', '255,250,220', {thrown: true}],
+  p_storm:    ['arc', '255,236,170', '255,206,96', {span: TAU, r: 32, spin: 2}],
+  p_lay:      ['pillar', '255,244,200', '255,226,140', {w: 12, at: 'ally', rise: true}],
+  p_oath:     ['wings', '255,226,140', '255,250,220', {shield: true}],
+  p_avenger:  ['bolt', '255,226,140', '255,255,240', {forks: 1}],
+  p_wings:    ['wings', '255,232,180', '255,206,96', {}],
+  p_bulwark:  ['rings', '255,214,110', '255,250,220', {n: 2, sound: true, crown: true}],
+  p_hammers:  ['fall', '255,214,110', '255,250,220', {n: 3, stars: true}],
+  p_sacred:   ['bubble', '255,226,140', '255,255,235', {self: true, heart: true}],
+  p_verdict:  ['beam', '255,215,90', '255,250,200', {down: true, w: 7}],
+  p_sunlance: ['beam', '255,236,170', '255,255,255', {w: 4, ghost: true}],
+  p_avatar:   ['pillar', '255,226,140', '255,255,240', {self: true, w: 22}],
+  p_interv:   ['pillar', '255,250,210', '255,255,255', {w: 30, burst: true}],
+  // the berserker: blood-red and ember; great sweeps, roars, the broken ground
+  b_cleave:   ['arc', '232,92,60', '255,170,90', {span: 2.6, r: 30}],
+  b_roar:     ['roar', '214,58,40', '255,150,70', {}],
+  b_quake:    ['quake', '150,70,40', '255,150,70', {len: 0, ring: true}],
+  b_frenzy:   ['roar', '232,60,40', '255,190,110', {self: true}],
+  b_hide:     ['aura', '170,110,80', '', {}],
+  b_whirl:    ['arc', '214,80,60', '255,170,90', {span: TAU, r: 30, spin: 3}],
+  b_gore:     ['drops', '200,30,30', '110,10,10', {}],
+  b_undying:  ['pillar', '214,58,40', '255,150,70', {self: true, w: 12}],
+  b_hurl:     ['axes', '210,214,224', '232,92,60', {n: 2}],
+  b_thirst:   ['motes', '214,40,40', '255,120,90', {n: 10, orbit: true}],
+  b_rampage:  ['pillar', '214,58,40', '255,170,90', {self: true, w: 20}],
+  b_bloodfr:  ['motes', '200,30,30', '255,120,90', {n: 14, orbit: true}],
+  b_skyfall:  ['quake', '170,80,40', '255,170,80', {len: 0, ring: true, big: true}],
+  b_deathless:['bubble', '214,58,40', '255,170,90', {self: true, heart: true}],
+  b_wolf:     ['flare', '214,90,60', '255,200,170', {howl: true}],
+  b_skull:    ['shards', '214,58,40', '255,210,122', {n: 12, at: 't'}],
+  b_wrath:    ['pillar', '255,90,40', '255,200,120', {self: true, w: 24}],
+  b_vengeance:['roar', '214,58,40', '255,170,90', {big: true}]
 };
 /* what each skill leaves on the ground, and where: [mark, at] (at: h the hero, t the target, a the ally) */
 const MARK = {k_cleave: ['crack', 'h'], k_rally: ['holy', 'h'], k_whirl: ['crack', 'h'], k_sunder: ['crack', 't'], k_last: ['scorch', 'h'], k_oath: ['steel', 'h'], k_kingfall: ['holy', 't'],
@@ -106,9 +144,13 @@ const MARK = {k_cleave: ['crack', 'h'], k_rally: ['holy', 'h'], k_whirl: ['crack
   m_arc: ['scorch', 't'], m_nova: ['frost', 'h'], m_meteor: ['scorch', 't'], m_hex: ['arcane', 't'], m_storm: ['scorch', 't'], m_soul: ['arcane', 't'], m_tstop: ['arcane', 'h'], m_bsun: ['arcane', 't'],
   m_echo: ['arcane', 'h'], m_tomb: ['frost', 't'], m_sky: ['scorch', 't'], m_archon: ['arcane', 'h'], m_unmake: ['arcane', 't'], m_blink: ['arcane', 'h'],
   c_mend: ['holy', 'h'], c_smite: ['holy', 't'], c_bless: ['holy', 'h'], c_renew: ['nature', 'a'], c_sanct: ['holy', 'h'], c_judge: ['holy', 't'], c_beacon: ['holy', 'a'], c_aegis: ['holy', 'h'],
+  p_smite: ['holy', 't'], p_light: ['holy', 'a'], p_consec: ['holy', 'h'], p_hammer: ['holy', 't'], p_storm: ['holy', 'h'], p_lay: ['holy', 'a'], p_oath: ['holy', 'h'], p_avenger: ['holy', 't'],
+  p_wings: ['holy', 'h'], p_bulwark: ['holy', 'h'], p_hammers: ['holy', 't'], p_verdict: ['holy', 't'], p_sunlance: ['holy', 'line'], p_avatar: ['holy', 'h'], p_interv: ['holy', 'h'], p_sacred: ['holy', 'h'],
+  b_cleave: ['crack', 't'], b_roar: ['scorch', 'h'], b_quake: ['crack', 'h'], b_whirl: ['crack', 'h'], b_gore: ['blood', 't'], b_undying: ['blood', 'h'], b_hurl: ['crack', 'line'], b_thirst: ['blood', 'h'],
+  b_rampage: ['crack', 'h'], b_bloodfr: ['blood', 'h'], b_skyfall: ['crack', 'h'], b_deathless: ['blood', 'h'], b_wolf: ['blood', 'h'], b_skull: ['crack', 't'], b_wrath: ['crack', 'h'], b_vengeance: ['scorch', 'h'],
   c_dawn: ['scorch', 'h'], c_rise: ['holy', 'a'], c_raise: ['holy', 'a'], c_choir: ['holy', 'h'], c_ground: ['holy', 'h'], c_mercy: ['holy', 'h'], c_martyr: ['blood', 'a'], c_lantern: ['holy', 'h'], c_avatar: ['holy', 'h'], c_miracle: ['holy', 'h']};
 const TIER = {}; for (const cls in RARE) for (const id in RARE[cls]) TIER[id] = RARE[cls][id][1];
-export const animLife = sid => { const A = SKILL_ANIM[sid]; if (!A) return .8; const b = ({fall: 1.4, pillar: 1.1, clock: 1.3, vortex: 1.2, wings: 1.3, rings: 1, motes: 1.2, quake: 1, unmake: 1.1}[A[0]]) || .9;
+export const animLife = sid => { const A = SKILL_ANIM[sid]; if (!A) return .8; const b = ({fall: 1.4, pillar: 1.1, clock: 1.3, vortex: 1.2, wings: 1.3, rings: 1, motes: 1.2, quake: 1, unmake: 1.1, hammer: 1.1, roar: 1, axes: .9}[A[0]]) || .9;
   return b + ({M: .15, L: .25, A: .4}[TIER[sid]] || 0); };
 const rgba = (c, a) => `rgba(${c},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
 const ease = k => 1 - (1 - k)*(1 - k);
@@ -339,7 +381,15 @@ export function drawSkillFx(g, f, S, run, now){
     case 'images': { if (hero) for (const s of [-1, 1, 0]){ const d = s*16*ease(clamp(kk*2)); ghost(g, hero, hx + d, hy - Math.abs(s)*2, c1, (s ? .4 : .2)*live); }
       for (let i = 0; i < 10; i++){ const a = i/10*TAU + kk*4; g.fillStyle = rgba(c2, live); g.fillRect(Math.round(hx + Math.cos(a)*(10 + kk*14)), Math.round(hy - 16 + Math.sin(a)*12), 1, 1); }
       break; }
-    case 'quake': { const n = 10, len = 100, q = clamp(kk*2.2);
+    case 'quake': { if (o.ring){ // the ground breaks all round her (iq-m5-066): cracks in every direction, slabs thrown up, a shock ring
+        const q = clamp(kk*2), L0 = o.big ? 64 : 44; for (let a = 0; a < 9; a++){ const ang = a/9*TAU + .3, len = L0*(.7 + ((a*7) % 4)*.1);
+          for (let i = 0; i < 5; i++){ const p0 = i/5, p1 = (i + 1)/5; if (p0 > q) break; const x0 = hx + Math.cos(ang)*len*p0 + ((i + a) % 3 - 1), y0 = hy + Math.sin(ang)*len*.5*p0, x1 = hx + Math.cos(ang)*len*p1 + ((i*5 + a) % 3 - 1), y1 = hy + Math.sin(ang)*len*.5*p1;
+            g.globalCompositeOperation = 'source-over'; g.strokeStyle = rgba('20,14,10', .7*live); g.lineWidth = 2.5; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+            g.globalCompositeOperation = 'lighter'; g.strokeStyle = rgba(c2, live); g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+            if (i === 4){ const up = bell(clamp((q - p0)*3)); g.globalCompositeOperation = 'source-over'; g.fillStyle = rgba(a % 2 ? '120,90,64' : '160,124,90', live); g.fillRect(Math.round(x1) - 2, Math.round(y1 - 3 - up*12), 4, 3); } } }
+        g.globalCompositeOperation = 'lighter'; shock(g, hx, hy, 8 + ease(kk)*L0, c2, (1 - kk)); shock(g, hx, hy, 6 + ease(kk)*L0*.6, c1, (1 - kk)*.8); debris(g, hx, hy, ease(kk), R);
+        if (kk < .2) flash(g, c2, .05*(1 - kk/.2)); break; }
+      const n = 10, len = 100, q = clamp(kk*2.2);
       for (let i = 0; i < n; i++){ const p0 = i/n, p1 = (i + 1)/n; if (p0 > q) break;
         const x0 = hx + Math.cos(dir)*len*p0 + ((i*7) % 5 - 2)*2, y0 = hy + Math.sin(dir)*len*.5*p0, x1 = hx + Math.cos(dir)*len*p1 + ((i*11) % 5 - 2)*2, y1 = hy + Math.sin(dir)*len*.5*p1;
         g.globalCompositeOperation = 'source-over'; g.strokeStyle = rgba('20,14,10', .7*live); g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
@@ -356,6 +406,26 @@ export function drawSkillFx(g, f, S, run, now){
       for (let i = 0; i < 12; i++){ const qq = (kk*1.4 + i/12) % 1; g.fillStyle = rgba(c2, (1 - qq)*live*.8); g.fillRect(Math.round(tx - 9 + (i*5) % 18), Math.round(ty - 8 - qq*40), 2, 2); }   // flakes drifting up
       g.globalCompositeOperation = 'lighter'; g.strokeStyle = rgba(c1, live); g.lineWidth = 1.5; g.beginPath(); g.ellipse(tx, ty - 16, 4 + (1 - q)*20, (4 + (1 - q)*20)*.8, 0, 0, TAU); g.stroke();
       if (kk > .55 && kk < .7) flash(g, '200,170,255', .08*bell((kk - .55)/.15));
+      break; }
+    case 'hammer': { // a hammer of light (iq-m5-066): thrown end over end from the hero, or falling from above, onto the target
+      const q = ease(clamp(kk*1.7)), x = o.thrown ? hx + (tx - hx)*q : tx, y = o.thrown ? hy - 18 + (ty - 16 - hy + 18)*q - Math.sin(q*Math.PI)*22 : ty - 16 - 90*(1 - q), spin = (o.thrown ? 4 : 1.5)*q*TAU;
+      if (q < 1){ glowAt(g, x, y, 12, c1, .55*live); g.save(); g.translate(x, y); g.rotate(spin);
+        g.fillStyle = rgba(c2, live); g.fillRect(-1, -2, 2, 11); g.fillStyle = rgba(c1, live); g.fillRect(-5, -6, 10, 5); g.fillStyle = rgba('255,255,255', live); g.fillRect(-4, -6, 8, 1); g.restore();
+        for (let i = 1; i < 5; i++){ const qq = Math.max(0, q - i*.06), px = o.thrown ? hx + (tx - hx)*qq : tx, py = o.thrown ? hy - 18 + (ty - 16 - hy + 18)*qq - Math.sin(qq*Math.PI)*22 : ty - 16 - 90*(1 - qq); g.fillStyle = rgba(c1, live*(.5 - i*.1)); g.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3); } }
+      else { const p2 = clamp((kk - 1/1.7)/(1 - 1/1.7)); shock(g, tx, ty, 6 + ease(p2)*34, c1, 1 - p2); shock(g, tx, ty, 4 + ease(p2)*20, c2, (1 - p2)*.8); sparks(g, tx, ty - 10, 12, c1, '255,255,255', p2, 1 - p2, R, 22); rays(g, tx, ty - 14, 12, 10 + p2*22, c1, c2, (1 - p2)*.8); }
+      break; }
+    case 'roar': { // a roar (iq-m5-066): red waves out of the hero's mouth, embers thrown up, the ground shaking under them
+      const [x, y] = [hx, hy - 22]; glowAt(g, x, y, 18 + 10*bell(kk), c1, .45*live);
+      for (let i = 0; i < (o.big ? 5 : 3); i++){ const q = clamp(kk*1.3 - i*.15); if (q <= 0 || q >= 1) continue; const r = 6 + ease(q)*(o.self ? 26 : o.big ? 60 : 44);
+        g.strokeStyle = rgba(i % 2 ? c2 : c1, (1 - q)*.8); g.lineWidth = 3 - i*.4; g.beginPath(); g.ellipse(x, y + 6, r, r*.6, 0, -2.6, -.5); g.stroke(); g.beginPath(); g.ellipse(x, y + 6, r, r*.6, 0, .5, 2.6); g.stroke(); }
+      for (let i = 0; i < 14; i++){ const qq = (kk*1.2 + R()) % 1, px = hx + (R() - .5)*30, py = hy - 4 - qq*46; g.fillStyle = rgba(i % 3 ? c2 : '255,230,160', (1 - qq)*live); g.fillRect(Math.round(px), Math.round(py), 1, 2); }
+      if (!o.self) shock(g, hx, hy, 8 + ease(kk)*36, c1, (1 - kk)*.9);
+      break; }
+    case 'axes': { // two axes thrown spinning down a line (iq-m5-066)
+      for (let j = 0; j < (o.n || 2); j++){ const q = ease(clamp(kk*1.5 - j*.12)), x = hx + (tx - hx)*q*1.25, y = hy - 16 + (ty - hy)*q*1.25 + (j ? 4 : -4), a = q*TAU*3;
+        if (q <= 0 || q >= 1) continue; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = rgba('120,80,50', live); g.fillRect(-1, -5, 2, 10); g.fillStyle = rgba(c1, live); g.fillRect(-1, -6, 5, 4); g.fillStyle = rgba(c2, live); g.fillRect(3, -6, 1, 4); g.restore();
+        for (let i = 1; i < 4; i++){ const qq = Math.max(0, q - i*.05); g.fillStyle = rgba(c2, live*(.4 - i*.1)); g.fillRect(Math.round(hx + (tx - hx)*qq*1.25), Math.round(hy - 16 + (ty - hy)*qq*1.25), 2, 2); } }
+      if (kk > .6) sparks(g, tx, ty - 12, 8, c2, '255,255,255', clamp((kk - .6)/.4), live, R, 16);
       break; }
     case 'aura': break;
   }
@@ -424,9 +494,42 @@ function ghost(g, h, x, y, c, a){ if (a <= 0 || !ART.gearLayers) return; const {
 function hexAt(g, x, y, r, c, a){ g.strokeStyle = rgba(c, a); g.lineWidth = 1; g.beginPath(); for (let i = 0; i <= 6; i++){ const ang = i/6*TAU; if (i) g.lineTo(x + Math.cos(ang)*r, y + Math.sin(ang)*r); else g.moveTo(x + r, y); } g.stroke(); }
 
 /* what stays a while; drawn every frame from the run's state */
+/* the new callings' own moves (iq-m5-066), each an event the sim sends (sim/run.js): the berserker's leap (dust and a
+   ghost of her where she left the ground, a streak along the arc) and its landing (a shockwave, the ground cracked, stones
+   thrown up), and the paladin's Holy Light (a beam of gold from his hand to the one he heals). f = {type, id, x0, y0,
+   x1, y1, to, t, life, seed}. View only, its own random stream. */
+export const CLASS_FX = {leap: .55, land: .8, holylight: .7};
+export function drawClassFx(g, f, S, run, now){
+  const k = clamp(f.t/f.life), R = rand(f.seed || 1), live = 1 - Math.max(0, (k - .6)/.4);
+  g.save(); g.lineCap = 'round';
+  if (f.type === 'leap'){ const [x0, y0] = S(f.x0, f.y0), [x1, y1] = S(f.x1, f.y1);
+    dust(g, x0, y0, ease(k), .9*(1 - k), '150,120,90', R);
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 16; i++){ const q = i/15, qq = Math.min(q, k*1.8), x = x0 + (x1 - x0)*qq, y = y0 + (y1 - y0)*qq - Math.sin(qq*Math.PI)*22 - 14; if (q > k*1.8) break;
+      g.fillStyle = rgba(i % 3 ? '232,92,60' : '255,190,110', (1 - k)*(.25 + .6*q)); g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); } }
+  else if (f.type === 'land'){ const [x, y] = S(f.x1, f.y1), r = (f.r || 1.7)*32;
+    g.globalCompositeOperation = 'source-over';
+    for (let a = 0; a < 7; a++){ const ang = a/7*TAU + (f.seed || 0), len = r*.55*(.7 + ((a*5) % 3)*.15)*clamp(k*4); g.strokeStyle = rgba('24,16,10', .65*live); g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(ang)*len, y + Math.sin(ang)*len*.5); g.stroke(); }
+    debris(g, x, y, ease(k), R); dust(g, x, y, ease(k), live, '150,120,90', R);
+    g.globalCompositeOperation = 'lighter'; shock(g, x, y, 6 + ease(k)*r, '255,150,70', 1 - k); shock(g, x, y, 4 + ease(k)*r*.6, '232,70,50', (1 - k)*.8);
+    glowAt(g, x, y - 8, 20*(1 - k) + 4, '255,140,60', .6*(1 - k)); sparks(g, x, y - 6, 12, '255,170,90', '255,240,200', ease(k), 1 - k, R, 26);
+    if (k < .15) flash(g, '255,140,70', .05*(1 - k/.15)); }
+  else if (f.type === 'holylight'){ const a = run.heroes.find(h => h.id === f.id), b = run.heroes.find(h => h.id === f.to); if (a && b){ const [x0, y0] = S(a.x, a.y), [x1, y1] = S(b.x, b.y);
+    g.globalCompositeOperation = 'lighter'; stroke(g, [[x0 + 4, y0 - 20], [(x0 + x1)/2, Math.min(y0, y1) - 34], [x1, y1 - 16]], '255,226,140', '255,252,230', live*.8*bell(k*1.2));
+    glowAt(g, x1, y1 - 14, 14, '255,236,170', .7*live); motesUp(g, x1, y1, 8, '255,240,190', k, live, R, 7); glowAt(g, x0 + 4, y0 - 20, 7, '255,236,170', .6*live); } }
+  g.restore();
+}
 export function drawLasting(g, run, S, now){
   drawLtWind(g, run, S, now);      // a lieutenant's own move winding up (iq-m5-056)
   g.save(); g.globalCompositeOperation = 'lighter';
+  // the new callings' standing marks (iq-m5-066): a paladin's aura in a fight (a soft gold ring round him, as far as it
+  // reaches), a berserker's rage (embers rising off her and a red glow, both growing with it), a berserker in the air
+  for (const h of run.heroes){ if (!h.alive || h.downed) continue; const [x, y] = S(h.x, h.y);
+    if (h.cls === 'paladin' && run.inFight){ const r = 3.5*32*.5, p = .5 + .5*Math.sin(now*2 + h.id); g.strokeStyle = rgba('255,226,140', .22 + .1*p); g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r, r*.5, 0, 0, TAU); g.stroke();
+      for (let i = 0; i < 6; i++){ const a = now*.6 + i/6*TAU; g.fillStyle = rgba('255,240,190', .35 + .25*p); g.fillRect(Math.round(x + Math.cos(a)*r), Math.round(y + Math.sin(a)*r*.5) - 1, 1, 2); } }
+    if (h.rage > .5){ const q = Math.min(1, h.rage/10); glowAt(g, x, y - 16, 10 + 12*q, '214,58,40', .18 + .3*q);
+      for (let i = 0; i < 2 + Math.round(q*6); i++){ const ph = (now*1.3 + i*.37 + h.id*.11) % 1; g.fillStyle = rgba(i % 2 ? '255,150,70' : '255,90,50', (1 - ph)*(.5 + .5*q)); g.fillRect(Math.round(x - 7 + ((i*5 + h.id) % 14)), Math.round(y - 10 - ph*(26 + 14*q)), 1, 2); } }
+    if (h.leapZ > 0) glowAt(g, x, y - 16 - h.leapZ*22, 12, '255,140,60', .4*h.leapZ); }
   for (const z of run.hzones || []){ const [x, y] = S(z.x, z.y), A = SKILL_ANIM[z.sid] || ['', '255,240,176', '192,208,255'], r = z.r*32, left = Math.max(0, Math.min(1, (z.until - run.t)));
     const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rgba(A[1], .16*left)); gr.addColorStop(1, rgba(A[1], .04*left)); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r, r*.5, 0, 0, TAU); g.fill();
     g.strokeStyle = rgba(A[1], .6*left); g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r, r*.5, 0, 0, TAU); g.stroke();

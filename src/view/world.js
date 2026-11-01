@@ -12,7 +12,7 @@ import { T as TILE } from '../sim/dungeon.js';
 import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
 import { drawMount, drawStanding } from './trophyart.js';
-import { drawSkillFx, drawLasting, animLife, SKILL_ANIM, drawLtSig } from './skillfx.js';
+import { drawSkillFx, drawLasting, animLife, SKILL_ANIM, drawLtSig, drawClassFx, CLASS_FX } from './skillfx.js';
 import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
@@ -173,6 +173,9 @@ export class WorldView {
       else if (e.type === 'give') this.fx.push({k: 'give', id: e.id, x: e.x, y: e.y, t: 0, life: 1.2});
       else if (e.type === 'interrupt'){ this.fx.push({k: 'interrupt', id: e.foe, t: 0, life: .6}); this.nums.push({id: e.foe, x: 0, y: 0, t: 0, n: 'INTERRUPT', gold: true, dx: 0, dy: 14, follow: true, foe: true}); }
       else if (e.type === 'bash') this.fx.push({k: 'slash', id: e.id, t: 0, life: .3, bash: true});
+      else if (e.type === 'leap') this.fx.push({k: 'classfx', type: 'leap', id: e.id, x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 0, life: CLASS_FX.leap, seed: 1 + Math.floor(Math.random()*999)});      // the new callings (iq-m5-066, view/skillfx.js)
+      else if (e.type === 'land') this.fx.push({k: 'classfx', type: 'land', id: e.id, x1: e.x, y1: e.y, r: e.r, t: 0, life: CLASS_FX.land, seed: 1 + Math.floor(Math.random()*999)});
+      else if (e.type === 'holylight') this.fx.push({k: 'classfx', type: 'holylight', id: e.id, to: e.to, t: 0, life: CLASS_FX.holylight, seed: 1 + Math.floor(Math.random()*999)});
       else if (e.type === 'bolt') this.fx.push({k: 'bolt', from: e.from, id: e.id, t: 0, life: .45});
       else if (e.type === 'feast'){ this.fx.push({k: 'feast', id: e.id, t: 0, life: .9}); }
       else if (e.type === 'cleanse' || e.type === 'ward') this.fx.push({k: e.type, id: e.id, t: 0, life: .8});
@@ -594,6 +597,7 @@ export class WorldView {
         const pose = POSE[e.anim.work] || (e.bound ? 'kneel' : null);      // the closing's actions: crouched to bind, bandage, search, light or sit; arms up to wave, salute, cheer or lift
         if (e.anim.atk > 0) bx += fc * Math.sin(e.anim.atk / .3 * Math.PI) * 3;
         if (e.lift) by -= e.lift;      // stood on a box, a ladder or a scaffold (a town's happening)
+        if (e.leapZ) by -= Math.round(e.leapZ*22);      // a berserker in the air (iq-m5-066: the leap's arc)
         const layers = foe && !e.gear && !e.layers ? [e.sprite] : heroLayers(e);                // raiders are heroes of another guild; built monsters are layered
         if (e.downed && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
         if (e.downed){
@@ -655,7 +659,7 @@ export class WorldView {
     for (const l of run.stageLights || []){ const [x, y] = S(l.x, l.y), f = l.flick ? fire(l.x*3.1 + l.y*1.7, l.flick) : 1; if (soft) light(l.x, l.y, x, y - (l.z || 0), l.r*f, l.r, l.c, Math.min(1, l.a*f), null, .15); else plainLight(x, y - (l.z || 0), l.r*f, l.c, Math.min(1, l.a*f)); }
     for (const s of run.shots) if (s.kind === 'fireball'){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha, [x, y] = soft ? S(x0, y0) : S(s.x, s.y); if (soft) light(x0, y0, x, y - 14, 70, 70, '255,140,50', .85, null, .15); else plainLight(x, y - 14, 40, '255,140,50', .8); }
     for (const f of this.fx) if (f.k === 'burst'){ const [x, y] = S(f.x, f.y), r = 60 * (1 - f.t/f.life) + 10; if (soft) light(f.x, f.y, x, y - 14, r*1.3, r*1.3, '255,140,50', 1, null, .3); else plainLight(x, y - 14, r, '255,140,50', 1); }
-    if (soft) for (const f of this.fx) if (f.k === 'skillfx' && SKILL_ANIM[f.sid]){ const e = run.heroes.find(h => h.id === f.id); if (!e || !(e.cls === 'mage' || e.cls === 'cleric') || !e.alive) continue;
+    if (soft) for (const f of this.fx) if (f.k === 'skillfx' && SKILL_ANIM[f.sid]){ const e = run.heroes.find(h => h.id === f.id); if (!e || !(e.cls === 'mage' || e.cls === 'cleric' || e.cls === 'paladin' || e.cls === 'warlock' || e.cls === 'bard') || !e.alive) continue;
       const k = f.t/f.life, a = .9*Math.min(1, k*14)*(1 - k)*(1 - k), ex = lerp(e, 'x'), ey = lerp(e, 'y'), [x, y] = S(ex, ey); if (a > .03) light(ex, ey, x, y - 16, 84, 84, SKILL_ANIM[f.sid][1], a, null, .12, e.id); }
     if (soft && open && dim < 140) for (const e of run.heroes) if (e.lighter != null && !e.hidden){ const ex = lerp(e, 'x'), ey = lerp(e, 'y'), [x, y] = S(ex, ey); if (x > -60 && x < W + 60 && y > -60 && y < H + 60) light(ex, ey, x, y - 14, 46, 46, '255,190,110', .7*fire(ex + ey, .4), null, .1, e.id); }
     // a legendary or ancestral weapon's glow lights the ground round its bearer a little (the dark and the night only)
@@ -797,6 +801,7 @@ export class WorldView {
       else if (f.k === 'trap'){ const [x, y] = S(f.x, f.y); glow(g, x, y, 12, '255,80,60', .6*(1 - k)); }
       else if (f.k === 'coins'){ const [x, y] = S(f.x, f.y); for (const [vx, vy, c] of f.parts){ const tt = Math.min(f.t, .9), px = x + vx*tt*18, py = y - 6 - (vy*tt*30 - 30*tt*tt*.9); g.globalAlpha = Math.min(1, (1 - k)*2); g.fillStyle = c < .5 ? '#f2c55e' : '#fff0a8'; g.fillRect(Math.round(px), Math.round(py), 2, 1 + (c > .8 ? 1 : 0)); } g.globalAlpha = 1; }
       else if (f.k === 'skillfx') drawSkillFx(g, f, S, run, now);
+      else if (f.k === 'classfx') drawClassFx(g, f, S, run, now);
       else if (f.k === 'ltsig') drawLtSig(g, f, S, run);
       else if (f.k === 'hit'){ const [x, y] = S(f.x, f.y); drawHit(g, f, x, y); }
       else if (f.k === 'slam'){ const [x, y] = S(f.x, f.y); g.strokeStyle = `rgba(255,200,140,${1 - k})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*60, (10 + k*60)*.5, 0, 0, 7); g.stroke(); }

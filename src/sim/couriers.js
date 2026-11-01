@@ -12,6 +12,7 @@
    Times follow sim/travel.js: the same roads, coaches and nights as the Company (a lone rider on a good horse covers
    the ground quicker: COURIER.pace). Everything is decided when it happens from the guild's state, and nothing rolls
    dice, so a courier's journey plays the same whether watched, fast-forwarded or caught up after time away. */
+import { isFront, isHealer } from './classes.js';
 import { placeById } from './world.js';
 import { DAY, HOUR, dayNo, along } from './realm.js';
 import { rosterCap } from './hall.js';
@@ -205,10 +206,10 @@ export function courierLine(g, c){
 
 /* ---------------------------------------------------------------- the Steward's courier (by the Purse) */
 /* when a bed is free and the guild lacks a calling the hall's tavern cannot supply, the Steward sends to the nearest
-   known town that has one (a knight or a cleric always; any calling unless the Purse is Save), never below the reserve,
+   known town that has one (one for the front or for healing always; any calling unless the Purse is Save), never below the reserve,
    and no more than one hire a week (with its own hiring, sim/steward.js) */
 export function stewardCourier(g, lackCls){
-  const purse = (g.charter || {}).purse || 'Arm'; if (!lackCls || (purse === 'Save' && lackCls !== 'knight' && lackCls !== 'cleric')) return null;
+  const purse = (g.charter || {}).purse || 'Arm'; if (!lackCls || (purse === 'Save' && !isFront(lackCls) && !isHealer(lackCls))) return null;
   if (bedsFree(g) <= 0 || couriersOut(g).some(c => c.by === 'steward')) return null;
   let best = null;
   for (const pl of knownPlaces(g)){ for (const s of servicesAt(pl).filter(q => SERVICE_USE[q.svc].what === 'recruits')){ for (const p of recruitsAt(g, pl, s.svc)){ if (p.cls !== lackCls) continue;

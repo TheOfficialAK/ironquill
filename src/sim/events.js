@@ -14,6 +14,7 @@
 
    Entry points: roadEvents(g, dest, leg) when the Company sets out (fired along the way by fireRoad), streetEvent(...)
    each hour the Company is in a place, townEvent(...) once a day for each known place. Seeded and deterministic. */
+import { like, isHealer } from './classes.js';
 import { touchRival, ambushFor, ambushAfter, ambushParty, AMBUSH } from './rivals.js';
 import { houseOf } from './houses.js';
 import { openBy } from './changes.js';      // something on the road or a rumour opens a transient dungeon (iq-m5-054)
@@ -44,7 +45,7 @@ const ev = o => { EVENTS.push(Object.assign({w: 1, cool: 2, tod: 'any'}, o)); };
 const CULT = g => (g.realm.cult && g.realm.cult.threat) || 0;
 const RIV = (g, f) => ((g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive && (!f || f(q)));
 const has = (c, s) => c.P && c.P.services && c.P.services.includes(s);
-const inParty = (c, cls) => c.party.some(n => (c.g.heroes[n] || {}).cls === cls);
+const inParty = (c, cls) => c.party.some(n => like((c.g.heroes[n] || {}).cls, [cls]) > 0);      // (a paladin counts as a cleric here, a rogue as a ranger: sim/classes.js KIN)
 
 // ---- on the road (the eight that were there before, and thirty-four more)
 ev({id: 'ambush', at: 'road', w: 12, cool: 1, danger: true, say: 'Bandits! Swords out!',
@@ -88,7 +89,7 @@ export const TOLL_FIGHT = {Bold: {p: .95, branch: 'fight'}, Steady: {p: .5, bran
 ev({id: 'toll', at: 'road', w: 6, cool: 3, region: ['heartland', 'vellmarch'], say: 'A toll? On this road?', fight: true,
   pick: (c, r) => { const hero = bestFor(c, {who: ['knight', 'cleric'], trait: ['cheerful', 'brave', 'loyal']}, r), h = c.g.heroes[hero] || {}, tr = traitsOf(h);
     const hk = r.pick(Object.keys(HOUSES)), rep = (fixHouses(c.g).rep || {})[hk] || 0; c.houseKey0 = hk;
-    const roll = r.int(1, 20), bonus = (['knight', 'cleric'].includes(h.cls) ? 2 : 0) + (tr.some(t => ['cheerful', 'brave', 'loyal'].includes(t)) ? 3 : 0) + Math.min(3, Math.floor((h.lv || 1)/25)) + repTier(rep) + Math.min(2, Math.floor(rankIndex(c.g.realm.rank)/2));
+    const roll = r.int(1, 20), bonus = (like(h.cls, ['knight', 'cleric']) ? 2 : 0) + (tr.some(t => ['cheerful', 'brave', 'loyal'].includes(t)) ? 3 : 0) + Math.min(3, Math.floor((h.lv || 1)/25)) + repTier(rep) + Math.min(2, Math.floor(rankIndex(c.g.realm.rank)/2));
     const tot = roll === 20 ? 99 : roll === 1 ? 0 : roll + bonus, TF = TOLL_FIGHT[(c.g.charter || {}).temperament] || TOLL_FIGHT.Steady;
     const b = tot >= 18 ? 'free' : tot >= 14 ? 'bargain' : tot >= 11 && rep >= 100 ? 'deal' : r() < TF.p ? TF.branch : 'pay';
     return Object.assign({hero, branch: b}, TOLL[b]); }});
@@ -233,7 +234,7 @@ ev({id: 'watch', at: 'street', w: 5, cool: 2, tod: 'night', test: {who: ['knight
   ok: {text: 'The night watch stops {hero} in {d}, then recognises the guild\'s badge and walks them home instead.', fx: {}},
   bad: {text: 'The night watch stops {hero} in {d} and asks a great many questions before letting them go.', fx: {heroMood: -.03}}});
 ev({id: 'children', at: 'street', w: 5, cool: 3, tod: 'day', wFn: c => (c.g.realm.renown || 0) > 80 ? 1.4 : .4, out: {text: 'Children in {d} are playing at being the guild, wooden swords and all. One of them is {hero}, and gets it nearly right.', fx: {heroMood: .05}, luck: 1}});
-ev({id: 'sickbed', at: 'street', w: 5, cool: 2, need: c => (c.g.heroes[c.hero] || {}).cls === 'cleric', out: {text: 'A woman in {d} begs {hero} to see her sick husband. A night\'s prayer and the fever breaks.', fx: {regard: 3, heroMood: .04}, luck: 1}});
+ev({id: 'sickbed', at: 'street', w: 5, cool: 2, need: c => like((c.g.heroes[c.hero] || {}).cls, ['cleric']) > 0, out: {text: 'A woman in {d} begs {hero} to see her sick husband. A night\'s prayer and the fever breaks.', fx: {regard: 3, heroMood: .04}, luck: 1}});
 ev({id: 'insult', at: 'street', w: 4, cool: 3, svc: ['manor', 'castle'], test: {who: [], trait: ['calm', 'patient', 'loyal'], dc: 11, kind: 'luck'},
   ok: {text: 'A young lordling of {house} insults the guild to {hero}\'s face in {d}. {hero} smiles and bows, and the lordling\'s own father apologises.', fx: {rep: 2}},
   bad: {text: 'A young lordling of {house} insults the guild to {hero}\'s face in {d}, and gets an answer he will not forget. Nor will his house.', fx: {rep: -2, heroMood: .02}}});
@@ -311,9 +312,9 @@ function ctxOf(g, at, o){ const D = fixEvents(g), wx = weatherAt(g).k, hr = Math
 /* ---------------------------------------------------------------- outcomes */
 const pick = (r, a) => a[Math.floor(r()*a.length)];
 function bestFor(c, test, r){      // the party sends the one best suited: their class and their nature
-  const score = n => { const h = c.g.heroes[n] || {}, tr = traitsOf(h); return (test.who.includes(h.cls) ? 3 : 0) + (test.trait || []).filter(t => tr.includes(t)).length*2 + r()*.5; };
+  const score = n => { const h = c.g.heroes[n] || {}, tr = traitsOf(h); return 3*like(h.cls, test.who) + (test.trait || []).filter(t => tr.includes(t)).length*2 + r()*.5; };
   return c.party.slice().sort((a, b) => score(b) - score(a))[0]; }
-function bonusOf(c, test, n){ const h = c.g.heroes[n] || {}, tr = traitsOf(h); return (test.who.includes(h.cls) ? 3 : 0) + ((test.trait || []).some(t => tr.includes(t)) ? 3 : 0) + Math.min(3, Math.floor((h.lv || 1)/25)); }
+function bonusOf(c, test, n){ const h = c.g.heroes[n] || {}, tr = traitsOf(h); return Math.round(3*like(h.cls, test.who)) + ((test.trait || []).some(t => tr.includes(t)) ? 3 : 0) + Math.min(3, Math.floor((h.lv || 1)/25)); }
 /* settle an event: pick who it falls to, roll the dice if it is a test, pick the outcome; returns {text, fx, luck, hero, say} */
 export function resolve(c, e, r){
   let hero = c.hero || (c.party.length ? pick(r, c.party) : null), o, luck = 0;
@@ -483,7 +484,7 @@ export function feastHour(g, L, H, K){
 
 /* ---------------------------------------------------------------- effects */
 function varsFor(g, c, res, r, extra){
-  const cl = c.party.find(n => (g.heroes[n] || {}).cls === 'cleric'), houseKey = c.houseKey0 || pick(r, Object.keys(HOUSES)), rv = c.rival || (RIV(g).length ? pick(r, RIV(g)) : null);
+  const cl = c.party.find(n => (g.heroes[n] || {}).cls === 'cleric') || c.party.find(n => isHealer((g.heroes[n] || {}).cls)) || c.party.find(n => like((g.heroes[n] || {}).cls, ['cleric'])), houseKey = c.houseKey0 || pick(r, Object.keys(HOUSES)), rv = c.rival || (RIV(g).length ? pick(r, RIV(g)) : null);
   c.houseKey = houseKey; c.rival = rv;
   return Object.assign({hero: res.hero || 'one of the Company', cleric: cl || res.hero || 'the Company', house: HOUSES[houseKey].name, rival: rv ? rv.name : 'another guild', place: c.P ? c.P.name : ''}, extra || {});
 }

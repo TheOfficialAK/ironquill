@@ -11,6 +11,7 @@
    the guild remembers the last PZ.span it met (g.realm.puzzles, from settle) so the same kind and variant does not come
    round again inside that span. This file holds the library and the planning (pure, seeded); the staging, which needs
    the fight's own helpers, is driven from sim/run.js through the small api it hands puzzleStep. */
+import { like, isFront, isScout, isTank, KIN, CALLINGS } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 
 export const PZ = {
@@ -187,7 +188,7 @@ export function takenBefore(o){ const out = []; for (let f = 0; f < o.floor; f++
 
 /* who is best at this puzzle and how much: the bonus a hero brings to the dice (calling, traits) */
 export function knack(P, h){
-  let b = P.best.includes(h.cls) ? PZ.ideal : P.also.includes(h.cls) ? PZ.also : 0;
+  let b = like(h.cls, P.best) >= 1 ? PZ.ideal : like(h.cls, P.best) > 0 || like(h.cls, P.also) >= 1 ? PZ.also : like(h.cls, P.also) > 0 ? PZ.also*.5 : 0;      // kin of a calling count a little less (iq-m5-066)
   for (const t of P.traits) if ((h.traits || []).includes(t)) b += PZ.trait;
   return b;
 }
@@ -285,7 +286,7 @@ function failed(run, p, h, A){
 function giveUp(run, heroes, A){
   const b = run.busy, p = b.p, L = A.leader() || heroes[0];
   if (p.role !== 'way' && A.reachable(p)){ p.state = 'left'; A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.log(`${L.name} gives it up. They will go the long way round.`); run.busy = null; run.events.push({type: 'puzzle', id: p.id, ph: 'end'}); return; }
-  const strong = heroes.slice().sort((a, c) => (c.cls === 'knight') - (a.cls === 'knight'))[0];
+  const strong = heroes.slice().sort((a, c) => (isFront(c) ? 1 : 0) - (isFront(a) ? 1 : 0))[0];
   b.cur = strong.id; b.ph = 'force'; b.t = 0; b.there = false; b.spot = p.at; b.dur = A.r.range(PZ.force[0], PZ.force[1]);
   A.log(`Nobody can work it out. ${strong.name} means to force a way through.`, 'warn');
 }
@@ -302,9 +303,9 @@ function forced(run, p, h, A){
 function crossStep(run, heroes, A){
   const b = run.busy, p = b.p, P = PUZZLES[p.kind], V = P.variants[p.variant];
   const near = p.at, far = p.far;
-  if (b.ph === 'test'){ const t = heroes.find(h => h.cls === 'knight') || heroes[0]; b.cur = t.id;
+  if (b.ph === 'test'){ const t = heroes.find(isFront) || heroes[0]; b.cur = t.id;
     if (!b.there){ heroes.filter(h => h !== t).forEach((h, i, L) => { const [x, y] = waitSpot(p, i, L.length); A.move(h, x, y, .3, .8); }); if (A.move(t, near[0], near[1], .35, 1) || b.t > 6){ b.there = true; b.t = 0; A.log(fill(V.test, {who: t.name})); t.anim.work = 'pry'; } return; }
-    if (b.t < 2.6) return; t.anim.work = 0; b.sound = A.check(t, p.dc, (t.cls === 'knight' ? 4 : 0) + knack(P, t)*.5, ['SOUND ENOUGH', 'ROTTEN']);
+    if (b.t < 2.6) return; t.anim.work = 0; b.sound = A.check(t, p.dc, (isFront(t) ? 4 : 0) + knack(P, t)*.5, ['SOUND ENOUGH', 'ROTTEN']);
     A.say(t, b.sound ? A.br.pick(['It will hold. One at a time.', 'Sound enough. Slowly.']) : A.br.pick(['Rotten. One at a time, and quick.', 'It will not take two of us.']));
     A.open(p, 'crossing'); b.ph = 'cross'; b.t = 0; b.q = heroes.map(h => h.id).sort((x, y) => (x === t.id) - (y === t.id)); b.i = 0; b.mid = false; return; }
   if (b.ph === 'cross'){
@@ -315,7 +316,7 @@ function crossStep(run, heroes, A){
     if (!h){ if (b.i >= b.q.length){ crossDone(run, heroes, A); return; } b.i++; return; }
     const mx = (near[0] + far[0])/2, my = (near[1] + far[1])/2;
     if (!b.mid){ if (A.move(h, mx, my, .3, .55) || b.t > 9){ b.mid = true; b.t = 0;
-        const ok = A.check(h, p.dc - 2, (b.sound ? 4 : -1) + (h.cls === 'ranger' ? 4 : h.cls === 'knight' ? -2 : 0) + (P.traits.some(t => (h.traits || []).includes(t)) ? 2 : 0), P.words);
+        const ok = A.check(h, p.dc - 2, (b.sound ? 4 : -1) + (isScout(h) ? 4 : isTank(h) ? -2 : 0) + (P.traits.some(t => (h.traits || []).includes(t)) ? 2 : 0), P.words);
         if (!ok){ A.log(fill(V.lose, {who: h.name}), 'bad'); A.hurtPct(h, PZ.hurt.bridge); b.cracks = (b.cracks || 0) + 1; A.say(h, A.br.pick(['Whoa!', 'Hold the rope!', 'Not looking down. Not looking down.'])); } }
       return; }
     if (A.move(h, far[0], far[1], .4, .7) || b.t > 9){ b.crossed.push(h.id); b.i++; b.mid = false; b.t = 0; if (b.i >= b.q.length) crossDone(run, heroes, A); }
@@ -344,12 +345,14 @@ export const WING_SKIP = {supplies: '{L} looks down the {dir} wing and shakes th
 
 /* the tips (view/tips.js): each puzzle, a side wing, a secret room, a stash and a lead, with what it is, what it is for and
    how it is done (the handbook's page "puzzles") */
-const CALLS = {knight: 'knights', ranger: 'rangers', mage: 'mages', cleric: 'clerics'};
+const PLURAL = {knight: 'knights', paladin: 'paladins', berserker: 'berserkers', ranger: 'rangers', rogue: 'rogues', mage: 'mages', warlock: 'warlocks', cleric: 'clerics', bard: 'bards'};
+/* a calling and its kin, by the callings a guild can take on (sim/classes.js KIN) */
+const CALLS = Object.fromEntries(Object.keys(KIN).map(c => [c, andOr0(KIN[c].filter(k => CALLINGS.includes(k)).map(k => PLURAL[k]))]));
 const andOr = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' or ' + L[L.length - 1] : L[0];
 export function puzzleTips(){
   const out = {};
   for (const [k, P] of Object.entries(PUZZLES)) out['pz_' + k] = {title: P.name, what: P.what, forWhat: 'It bars a way on a dungeon floor: the way down, a shortcut, a sealed side room, or the crossing of a chasm.',
-    how: `The heroes work it out on their own: ${andOr(P.best.map(c => CALLS[c]))} are best at it${P.traits.length ? ', and ' + andOr(P.traits.map(t => t === 'glory' ? 'glory hounds' : t)) + ' heroes have a knack' : ''}. Fail, and it costs; out of tries, they go round or force it.`, page: 'puzzles'};
+    how: `The heroes work it out on their own: ${andOr(P.best.map(c => CALLS[c] || PLURAL[c]))} are best at it${P.traits.length ? ', and ' + andOr(P.traits.map(t => t === 'glory' ? 'glory hounds' : t)) + ' heroes have a knack' : ''}. Fail, and it costs; out of tries, they go round or force it.`, page: 'puzzles'};
   Object.assign(out, {
     side_wing: {title: 'A side wing', what: 'A branch of rooms off the way on, with a stash at its end.', forWhat: 'More to search and a stash, for the time and the fights it takes.', how: 'The party decides at its mouth: a Bold Charter goes in more often; low supplies, wounds and a floor running long turn it back. The chronicle says which.', page: 'puzzles'},
     secret_room: {title: 'A secret room', what: 'A hidden chamber behind a door that looks like wall.', forWhat: 'A stash nobody has touched, and sometimes a lead to a relic.', how: 'A hero passing close may spot the door: rangers, vigilant heroes and a lit torch help. Solving a puzzle sometimes opens one too.', page: 'puzzles'},
@@ -357,3 +360,5 @@ export function puzzleTips(){
     pz_lead: {title: 'A lead', what: 'An old map, a letter or a rubbing that points to something great.', forWhat: 'It makes a relic a little likelier from the contract it was found in; never certain.', how: 'Found now and then in a stash. Nothing to do: it counts when the contract is settled.', page: 'puzzles'}});
   return out;
 }
+
+function andOr0(a){ return a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }

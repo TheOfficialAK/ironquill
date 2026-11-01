@@ -6,7 +6,7 @@
 // NOPZ=1 plays the floors without the sprawl and puzzles (iq-m5-057), for comparison
 // KITE=1 also prints how often a ranger or mage stands within two paces of a melee foe while foes are about (iq-m5-063)
 // SITE=k tests the k-th site of each grade (default 1); SITES=all averages every site of the grade (one run each per n/sites)
-import { newRun, step } from '../src/sim/run.js';
+import { newRun, step } from '../src/sim/run.js'; if (process.env.NOLEAP) globalThis.__NOLEAP = 1;
 import { directorRoster, championSpec, fixMonsters, siteBosses } from '../src/sim/monsters.js';
 import { SITES, GRADES } from '../src/sim/realm.js';
 import { visitWeather } from '../src/sim/trip.js';

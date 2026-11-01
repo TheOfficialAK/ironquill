@@ -2,6 +2,7 @@
    Lantern (recruits), the merchant (draughts and gear at fixed prices), the temple (mends wounds for gold) and the stables
    (faster travel). Prices follow the guild's level the way loot does. The town's standing with the guild grows with
    renown and sets how good the merchant's stock is. Everything is seeded from the hall clock, so it replays exactly. */
+import { anyCls } from './classes.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, sellPrice, canUse, score, slotFor, SLOTS, KIT } from './items.js';
@@ -81,7 +82,7 @@ export function townDay(g){
     if (cands.length){ const s = r.pick(cands); T.urgent = {site: s.id, until: g.clock + 2*DAY, why: r.pick(URGENT)}; g.realm.feed.push({day, text: `Urgent on the guild board: ${s.name}. ${T.urgent.why}`}); } }
   // now and then a trainer passes through with a skill book to sell; the Steward buys it when the coffers allow
   const tr = rng(hashSeed('trainer', day, g.realm.seed)), lv = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1)), price = Math.round(200 * (1 + lv/6));
-  if (tr() < .08){ const cls = tr.pick(['knight', 'ranger', 'mage', 'cleric']);
+  if (tr() < .08){ const cls = anyCls(tr);
     if ((g.charter || {}).purse !== 'Save' && g.gold >= price*4){ spend(g, price, 'purchases'); gainBook(g, tr, `Bought for ${price} gold from a ${cls}s' trainer passing through Greywater`, cls); }
     else g.realm.feed.push({day, text: `A trainer passed through Greywater with a ${cls}'s skill book for ${price} gold. ${(g.charter || {}).purse === 'Save' ? 'The Purse is set to Save, so the Steward let it go.' : 'The coffers could not spare it.'}`}); }
   restock(g);

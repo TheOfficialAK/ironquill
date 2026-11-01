@@ -1,6 +1,7 @@
-/* Skill icons: each of the 73 skills (40 class skills, 32 rare) as a small hand-placed 12 x 12 pixel icon in its own colours, drawn once into a
+/* Skill icons: each of the skills (the class skills and the rare; the new callings' in view/skillart2.js) as a small hand-placed 12 x 12 pixel icon in its own colours, drawn once into a
    cached canvas. Used on the hero page's skill tiles (hud.js). Cosmetic only.
    Letters: o outline, a dark, b body, c light, w hot highlight, e second colour, f glow or accent. */
+import { ICON2, COL2 } from './skillart2.js';
 const ICON = {
   // the knight
   k_cleave:  ['          oo', '   ff    oco', '  f     ocbo', ' f     ocbo ', ' f    ocbo  ', 'f    ocbo   ', 'f   ocbo    ', 'f oocbo     ', ' oeeoo      ', 'oeo eo      ', 'oo  o       '],
@@ -103,6 +104,8 @@ const COL = {
   c_raise: ['#f0e8c0', '#ffe080'], c_choir: ['#e0c060'], c_ground: ['#f0e0a0', '#ffe080'], c_mercy: ['#e8c8a0', '#ffe080'], c_martyr: ['#d04050', '#ffe080'],
   c_lantern: ['#a08060', '#ffd060'], c_avatar: ['#f0e8c0', '#ffe080'], c_miracle: ['#fff0b0']
 };
+/* the new callings' icons (iq-m5-066, view/skillart2.js) */
+Object.assign(ICON, ICON2); Object.assign(COL, COL2);
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v)*k : v*(1 + k))))); return `rgb(${c.join(',')})`; };
 const cache = new Map();
 export const hasSkillIcon = id => !!ICON[id];

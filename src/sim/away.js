@@ -111,7 +111,7 @@ export function resolveContract(gs, opts, seed, know){
       else { won = true; earn(XPW.floor + XPW.win); }
       // even a win leaves someone bruised now and then
       if (r() < (sv ? SURVEY_AWAY.bruise : .25)){ const h = r.pick(party); h.downed = true; }
-      if (!last) for (const h of party) h.downed = false;      // the cleric lifts them back up between floors
+      if (!last) for (const h of party) h.downed = false;      // the healer lifts them back up between floors
     } else {
       // routed: some go down; in a Deathmark arena, those who fall there are lost
       t -= CAL.floorSpan*.4;

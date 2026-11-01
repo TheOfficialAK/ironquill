@@ -3,6 +3,7 @@
    summary model's. They keep online hours, walk the roads, rise and collapse, merge, and remember the guild.
    The population is not fixed: new guilds form when work goes unclaimed or the Cult is strong, and fail when they lose
    their heroes or their gold. Everything is seeded from the hall clock, so it replays exactly. */
+import { CALLINGS } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, RANKS, rankIndex, xpNeed, perLevel, powerAt, levelFactor, renownFor, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
 import { earn, spend } from './ledger.js';
@@ -19,7 +20,7 @@ const CHARGE = ['stag', 'tower', 'star', 'crown', 'skull', 'key', 'wolf', 'rose'
 const COLS = [['#7a1e1a', '#e8b04a'], ['#1e2a5a', '#d8d0e0'], ['#244a2a', '#e8d070'], ['#3a1e52', '#c8a8f0'], ['#5a3a1a', '#f0c890'], ['#1a1a1a', '#d84a3a'], ['#2a4a5a', '#f0f0f0'], ['#6a5a1a', '#1a1a1a']];
 const STYLES = ['raider', 'trader', 'builder', 'glory'];
 const HOMES = ['town', 's13', 's10', 's20', 's7', 's14'];
-const CLS = ['knight', 'ranger', 'mage', 'cleric'];
+const CLS = CALLINGS;      // rivals take on every calling a guild can (iq-m5-066)
 
 /* a new guild: fresh, or a splinter of an older one */
 function makeRival(R, r, lv, day){
@@ -106,7 +107,7 @@ function rivalsDay(g, r){
     for (let i = q.heroes.length - 1; i >= 0; i--) if (r() < .006) q.heroes.splice(i, 1);
     const lv = avgLv(q) || 1, wage = Math.round(12 * powerAt(lv) / 720) * q.heroes.length; q.gold -= wage;
     const want = q.style === 'builder' ? 7 : q.style === 'raider' ? 5 : 6, fee = Math.round(300 * powerAt(lv) / 720);
-    if (q.heroes.length < want && q.gold > fee * 3){ q.gold -= fee; q.heroes.push({cls: CLS[r.int(0, 3)], lv: Math.max(1, Math.round(lv) - r.int(1, 4))}); }
+    if (q.heroes.length < want && q.gold > fee * 3){ q.gold -= fee; q.heroes.push({cls: CLS[r.int(0, CLS.length - 1)], lv: Math.max(1, Math.round(lv) - r.int(1, 4))}); }
     // collapse: too few heroes for too long, or deep in debt
     q.weak = q.heroes.length < 3 ? (q.weak || 0) + 1 : 0;
     const stale = day - (q.lastWin ?? q.founded ?? 0) > 12 && r() < .12;          // a guild that keeps failing loses heart

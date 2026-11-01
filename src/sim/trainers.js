@@ -1,6 +1,6 @@
 /* Famous trainers (Treasury II, C3, iq-m5-046; the spec docs/m5-treasury-spec.md). From rank C the guild may send for a
    renowned teacher to stay a week at the hall: a swordmaster (knights), a master archer (rangers), an archmage (mages)
-   or a field surgeon (clerics). They come the next morning and keep the training yard for seven days. Every hero of
+   or a field surgeon (clerics), and since iq-m5-066 a knight-commander (paladins) or a war-chief (berserkers). They come the next morning and keep the training yard for seven days. Every hero of
    their calling who spends a day or more at the hall that week (counted hour by hour) takes a lesson: one of the skills
    they carry rises a rank (+15% power, sim/skills.js rankMul), the lowest first, never past rank 5, at most two lessons
    a hero in all (h.lessons, read by sim/skills.js known). No XP and no levels: lessons stay within the level pace.
@@ -17,7 +17,9 @@ export const TRAINERS = {
   knight: {name: 'a swordmaster', title: 'The swordmaster', who: ['Ser Aldous Venn', 'Dame Hester Corrow', 'Ser Matthias Grail']},
   ranger: {name: 'a master archer', title: 'The master archer', who: ['Ysolde Fenwright', 'Captain Rook Dallow', 'Old Tam of the Marches']},
   mage: {name: 'an archmage', title: 'The archmage', who: ['Archmage Corvin Ashby', 'Mistress Elowen Thrale', 'Magister Pell Ardent']},
-  cleric: {name: 'a field surgeon', title: 'The field surgeon', who: ['Mother Agnes of the Sallow', 'Brother Halden', 'Surgeon Wilmot Crane']}};
+  cleric: {name: 'a field surgeon', title: 'The field surgeon', who: ['Mother Agnes of the Sallow', 'Brother Halden', 'Surgeon Wilmot Crane']},
+  paladin: {name: 'a knight-commander of the Dawn', title: 'The knight-commander', who: ['Commander Aveline Strand', 'Ser Gideon Hale', 'Dame Oriel Ashford']},
+  berserker: {name: 'a war-chief of the north', title: 'The war-chief', who: ['Hrolf Ironside', 'Astrid Wolfmother', 'Old Bjarki of Hrimgard']}};
 export const TRAINER_TUNE = {base: 10000, days: 7, need: 24, max: 2, arrive: 12};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
 const money = v => Math.round(v).toLocaleString('en');

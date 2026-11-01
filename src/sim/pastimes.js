@@ -29,6 +29,7 @@
    two, never grave. The life engine (sim/life.js) chooses these as activities and calls pastime() for what they come
    to; everything here draws only from the streams the life engine passes in, or its own seeded ones, so a stay replays
    exactly. Shared outcomes (one ruling a court day, one result a regatta) are kept in g.life.pt for a few days. */
+import { like, isFront } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { placeById, PLACES, REGIONS, TRAVEL } from './world.js';
 import { dayNo, gradeOfLevel, SITES, NODES, powerCap } from './realm.js';
@@ -91,7 +92,7 @@ function court(g, L, name, place, H, r, X){
   const P2 = placeById(S.home) || {name: 'a town now gone'};
   if (S.speaker && S.speaker !== name) return {fx: {mood: .04, xp: .002}, text: `{hero} stands at the back of the Hall of Petitions in {place} while ${S.speaker} speaks for ${S.who} of ${P2.name}; ${S.won ? 'the court finds for the petitioner, and the hall cheers' : 'the court finds against them, and the hall goes quiet'}.`, luck: 0, done: []};
   if (S.speaker === name) return {fx: {mood: .02}, text: '{hero} stays in the Hall of Petitions of {place} to hear the rest of the day\'s petitions.', luck: 0, done: []};
-  S.speaker = name; const p = clamp(T.p + T.step*X.step + (has(h, 'bookish') ? .05 : 0) + (has(h, 'pious') ? .03 : 0) - (has(h, 'proud') ? .03 : 0) + (h.cls === 'cleric' || h.cls === 'knight' ? .04 : 0), .3, .85), won = r() < p; S.won = won;
+  S.speaker = name; const p = clamp(T.p + T.step*X.step + (has(h, 'bookish') ? .05 : 0) + (has(h, 'pious') ? .03 : 0) - (has(h, 'proud') ? .03 : 0) + (like(h.cls, ['cleric', 'knight']) ? .04 : 0), .3, .85), won = r() < p; S.won = won;
   const done = [], fx = {}; (g.realm.court = {day: dayNo(g), hero: name, who: S.who, home: P2.name, won});
   if (won){ addRep(g, S.house, T.rep, 'court'); if (placeById(S.home)) addRegard(X.placeRec(S.home), T.regard); Object.assign(fx, {mood: .1, xp: .004});
     done.push(`${HOUSES[S.house].name}, whose tenant ${S.who} is, is glad of it, and ${P2.name} will hear of it.`);
@@ -208,7 +209,7 @@ function colt(g, L, name, place, H, r, X){
 /* ------------------------------------------------------------------ following the wisps (fw-wisp-night) */
 function wisps(g, L, name, place, H, r, X){
   const T = PT_TUNE.wisps, h = g.heroes[name], R = g.realm; shared(L, 'wisps:' + place + ':' + night(H), Math.floor(H/24), () => ({by: name}));
-  const p = T.spot + (h.cls === 'ranger' ? T.ranger : 0) + (has(h, 'vigilant') || has(h, 'curious') ? .05 : 0), done = [];
+  const p = T.spot + (like(h.cls, ['ranger']) ? T.ranger : 0) + (has(h, 'vigilant') || has(h, 'curious') ? .05 : 0), done = [];
   if (r() < p){
     if (r() < T.causeway){ R.causeway = {until: dayNo(g) + T.days, from: place}; X.feed(`On the fen above ${X.P.name}, ${name} follows the wisps to an old causeway of sunken oak: the fen roads are quicker for a while.`, true);
       return {fx: {mood: .08, xp: .006}, done: ['The fen roads are quicker for a while.'], luck: 1, text: 'SPOTTED IT! {hero} follows the wisps out over the fen with the causeway-keeper of {place}, and where they hang still finds an old causeway of sunken oak under the water.'}; }
@@ -233,7 +234,7 @@ function flock(g, L, name, place, H, r, X){
   const T = PT_TUNE.flock, h = g.heroes[name], rime = !!(g.arcs && g.arcs.done && g.arcs.done.s_rime != null), done = [], thanks = rime ? ' The herders remember who laid the Barrow-Kings of Rimehold, and will not hear of payment.' : '';
   (L.flockDay || (L.flockDay = {}))[name] = Math.floor(H/24);
   if (r() < T.ankle) return {fx: {wound: 1, regard: 1 + (rime ? 1 : 0)}, done, luck: -1, text: `{hero} turns an ankle on the scree above {place}, bringing the goats down before the storm.${thanks}`};
-  if (r() < T.kid + (h.cls === 'ranger' ? .1 : 0)){ keep(g, 'pz_goatbell', place, name, `Given to ${name} by the herders of ${X.P.name}`, done);
+  if (r() < T.kid + (like(h.cls, ['ranger']) ? .1 : 0)){ keep(g, 'pz_goatbell', place, name, `Given to ${name} by the herders of ${X.P.name}`, done);
     return {fx: {regard: 3 + (rime ? 2 : 0), mood: .08, rel: rime ? .1 : .05}, done, luck: 1, text: `SPOTTED IT! Bringing the flock down to the fold at {place}, {hero} hears a bleat in the rocks and finds the lost kid the herders had given up for the storm.${thanks}`}; }
   return {fx: {regard: 2 + (rime ? 2 : 0), mood: .05, xp: .003}, done, luck: 0, text: `{hero} helps the herders of {place} bring the goats down off the high pastures to the fold, a dog at their heels and the storm at their backs.${thanks}`};
 }
@@ -269,7 +270,7 @@ function wake(g, L, name, place, H, r, X){
 /* ------------------------------------------------------------------ the prize ring (fair-prize-ring) */
 function prizeRing(g, L, name, place, H, r, X){
   const T = PT_TUNE.ring, h = g.heroes[name], day = Math.floor(H/24), RG = L.ring || (L.ring = {}); RG[name + ':' + place] = day;
-  const p = T.win + (has(h, 'strong') ? T.strong : 0) + (h.cls === 'knight' ? T.knight : 0) + (has(h, 'glory') ? .03 : 0), roll = r();
+  const p = T.win + (has(h, 'strong') ? T.strong : 0) + (isFront(h.cls) ? T.knight : 0) + (has(h, 'glory') ? .03 : 0), roll = r();
   if (roll < p){ const rk = 'ren:' + place, ok = (RG[rk] || 0) < T.renownCap; if (ok) RG[rk] = (RG[rk] || 0) + 1;
     return {fx: Object.assign({gold: 2.5, mood: .12}, ok ? {renown: 1} : {}), done: [], luck: 1, text: 'LUCKY! {hero} throws the fair\'s strongman clean out of the prize ring at {place} and takes the purse; the crowd goes wild.'}; }
   if (roll < p + T.last) return {fx: {gold: .6, mood: .05}, done: [], luck: 0, text: '{hero} lasts the three minutes in the prize ring at {place} against a wrestler built like a barn door, and is paid a little for it.'};
@@ -286,7 +287,7 @@ export function pastime(g, L, act, name, place, H, r, X){ const f = DONE[act]; r
 export function pastimeCtx(g, L, name, place, H){ const h = g.heroes[name], day = Math.floor(H/24), nt = night(H), pt = L.pt || {};
   const S = g.realm.saga, sagaFresh = place === 'hrimgard' && sagaDeeds(g).length > 0 && L.sagaStay !== L.since, sagaListen = place === 'hrimgard' && L.sagaStay === L.since && S && S.night === nt;
   return {sagaOk: sagaFresh || sagaListen, watchOk: !pt['watch:' + place + ':' + nt], wispOk: !pt['wisps:' + place + ':' + nt], clampOk: !pt['clamp:' + place + ':' + nt],
-    coltOk: !!h && !h.colt && (h.cls === 'ranger' || h.cls === 'knight') && !(L.coltV && L.coltV[name] === L.since), flockOk: !(L.flockDay && L.flockDay[name] === day),
+    coltOk: !!h && !h.colt && (like(h.cls, ['ranger', 'knight']) > 0) && !(L.coltV && L.coltV[name] === L.since), flockOk: !(L.flockDay && L.flockDay[name] === day),
     lifeboatOk: !pt['lifeboat:' + day] || !!(L.acts && Object.values(L.acts).some(a => a && a.id === 'lifeboat' && a.until > H)), ringOk: !(L.ring && L.ring[name + ':' + place] === day)}; }
 /* the Company sets out on a contract (sim/trip.js): the saga board's heart and a wake's blessing go with it. Returns the
    feed's words, or nothing */

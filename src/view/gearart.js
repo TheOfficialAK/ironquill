@@ -18,7 +18,7 @@ export const bandOf = it => !it ? 1 : it.power < 180 ? 1 : it.power < 480 ? 2 : 
 const VAR = {sword: [['Broadsword', 'broad'], ['Arming', 'arming'], ['Longsword', 'long']], axe: [['Bearded', 'beard'], ['War Axe', 'war']],
   bow: [['Hunting', 'hunt'], ['Recurve', 'recurve'], ['Longbow', 'long']], staff: [['Rod', 'rod'], ['Crook', 'crook'], ['Staff', 'staff']],
   mace: [['Flail', 'flail'], ['Mace', 'mace']], shield: [['Buckler', 'buckler'], ['Kite', 'kite'], ['Shield', 'heater']], tome: [['Grimoire', 'grim'], ['Tome', 'tome']],
-  quiver: [['Quiver', 'quiver']], ring: [['Band', 'band'], ['Signet', 'signet'], ['Ring', 'ring']], amulet: [['Pendant', 'pendant'], ['Talisman', 'talisman'], ['Amulet', 'amulet']],
+  quiver: [['Quiver', 'quiver']], hatchet: [['Throwing', 'throw'], ['Hand', 'hand']], ring: [['Band', 'band'], ['Signet', 'signet'], ['Ring', 'ring']], amulet: [['Pendant', 'pendant'], ['Talisman', 'talisman'], ['Amulet', 'amulet']],
   trinket: [['Charm', 'charm'], ['Relic', 'relic'], ['Die', 'die'], ['Coin', 'coin'], ['Token', 'token']]};
 const hashOf = s => { let h = 7; for (const c of String(s)) h = (h*31 + c.charCodeAt(0)) >>> 0; return h; };
 /* the base an item was made from, by its name (a unique's name says nothing of it: the first base of its kind) */
@@ -29,9 +29,13 @@ export function variantOf(it){
 }
 const mat = it => it ? (it.rar === 'leg' || it.rar === 'anc' ? 'epi' : it.rar || 'unc') : 'unc';
 const plain = it => it ? (it.rar === 'com' ? 'unc' : it.rar) : 'unc';           // commons wear the plain look (body and helm)
-const DEF = {knight: ['sword', 'long'], ranger: ['bow', 'hunt'], mage: ['staff', 'staff'], cleric: ['staff', 'staff']};
+const DEF = {knight: ['sword', 'long'], ranger: ['bow', 'hunt'], mage: ['staff', 'staff'], cleric: ['staff', 'staff'], paladin: ['mace', 'mace'], berserker: ['axe', 'war']};
+/* a calling that holds a kind of gear exactly as another does (the same pose and fist): the paladin's swords, axes and
+   shields are the knight's own layers (tools/art/classes66.py draws only what differs) */
+const HAND_AS = {paladin: {sword: 'knight', axe: 'knight', shield: 'knight', u: 'knight'}};
 /* the layer for a weapon ('hw') or off-hand ('ho') in a class's hands, or null */
-function held(p, cls, it){
+function held(p, cls0, it){
+  const A = HAND_AS[cls0] || {}, cls = (it.unique ? (META[`${p}_${cls0}_u_${it.unique}_${it.rar}`] ? cls0 : A.u) : A[it.kind]) || cls0;
   if (it.unique && META[`${p}_${cls}_u_${it.unique}_${it.rar}`]) return `${p}_${cls}_u_${it.unique}_${it.rar}`;
   const v = variantOf(it), b = it.unique ? 3 : bandOf(it), n = `${p}_${cls}_${it.kind}_${v}_${mat(it)}_${b}`;
   if (META[n]) return n;

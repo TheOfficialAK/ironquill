@@ -12,6 +12,7 @@
    Seeded from the hour, the guilds and the realm's seed; each post draws from its own stream (never from the rivals'
    own), so the rest of the simulation runs the same. State: g.realm.wall [{id, day, h, who, rid, col, text, key, re}],
    g.realm.wallLog (the last texts), g.realm.wallSeen (what has been reacted to). */
+import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { dayNo, HOUR, DAY, SITES, rankIndex, weatherAt, siteById } from './realm.js';
 import { placeById } from './world.js';
@@ -144,7 +145,7 @@ const townOf = (r, g) => { const known = Object.keys(((g.life || {}).places) || 
 const SLOTS = ['ring', 'helm', 'bow', 'staff', 'shield', 'blade', 'amulet', 'cloak', 'bracer', 'belt'];
 export function wallEvents(g, on, ctx){
   const R = g.realm, H = hourOf(g), day = dayNo(g), Sn = R.wallSeen || (R.wallSeen = {}), r = rng(hashSeed('wallev', H, R.seed)), q0 = () => r.pick(on);
-  const base = q => ({site: pickSite(r, q).name, town: townOf(r, g), cls: r.pick(['knight', 'ranger', 'mage', 'cleric']), lv: Math.max(1, Math.round(ctx.avgLv(q))), g: pickSite(r, q).grade});
+  const base = q => ({site: pickSite(r, q).name, town: townOf(r, g), cls: anyCls(r), lv: Math.max(1, Math.round(ctx.avgLv(q))), g: pickSite(r, q).grade});
   // the weather of the day, once, in the morning
   if (Sn.wx !== day && H % 24 >= 7){ Sn.wx = day; const W = weatherAt(g); if (W.k !== 'cloud' && r() < (W.k === 'clear' ? .25 : .7)){ const q = q0(); wallThread(g, q, 'wx', Object.assign(base(q), {wxk: W.k === 'rain' && W.sev < 2 ? 'rain' : W.k}), on); } }
   // the Cult's meter crossing a line

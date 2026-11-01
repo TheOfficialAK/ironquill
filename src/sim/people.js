@@ -26,14 +26,15 @@ export const PERSONA = {
   Sefa:  {traits: ['pious', 'cheerful'], voice: 'C'}
 };
 /* the guild's first four */
-export const FOUNDERS = [{name: 'Brann', cls: 'knight', lv: 100, acumen: .74}, {name: 'Wren', cls: 'ranger', lv: 94, acumen: .78},
-  {name: 'Odrin', cls: 'mage', lv: 97, acumen: .6}, {name: 'Sefa', cls: 'cleric', lv: 91, acumen: .7}];
+export const FOUNDERS = [{name: 'Brann', cls: 'paladin', lv: 100, acumen: .74}, {name: 'Wren', cls: 'ranger', lv: 94, acumen: .78},
+  {name: 'Odrin', cls: 'mage', lv: 97, acumen: .6}, {name: 'Sefa', cls: 'berserker', lv: 91, acumen: .7}];      // round 11 (1 Nov): Brann a paladin, Sefa a berserker (names, faces and voices kept); before, a knight and a cleric
 /* scars (round 3, 28 Oct): a hero who falls in a Deathmark battle is gravely wounded, never killed, and keeps a scar for
    good: a mark with an upside and a downside (st: stats added in a fight, like gear) */
 /* drilling at the towns' training yards (iq-m5-052, the user's point 2): each session a small lasting gain by calling,
    up to DRILL.cap sessions (then nothing more): a knight and a cleric health and armour, a ranger aim (critical chance)
    and damage, a mage power. h.drilled counts the sessions; drillStats(h) the gain */
-export const DRILL = {cap: 24, knight: {hp: .0015, armour: .0005}, ranger: {crit: .001, dmg: .001}, mage: {dmg: .002}, cleric: {hp: .0015, armour: .0005}};
+export const DRILL = {cap: 24, knight: {hp: .0015, armour: .0005}, ranger: {crit: .001, dmg: .001}, mage: {dmg: .002}, cleric: {hp: .0015, armour: .0005},
+  paladin: {hp: .0015, armour: .0005}, berserker: {dmg: .0012, hp: .001}, rogue: {crit: .001, dmg: .001}, warlock: {dmg: .002}, bard: {hp: .001, dmg: .001}};      // (iq-m5-066: every calling drills)
 export const drillStats = h => { const n = Math.min(DRILL.cap, (h && h.drilled) || 0), k = DRILL[(h && h.cls) || 'knight'] || {}; return Object.fromEntries(Object.entries(k).map(([s, v]) => [s, Math.round(v*n*10000)/10000])); };
 export const SCARS = {
   scar_eye:     ['One-eyed', 'Lost an eye in the Deathmark: aims with care (+4% critical chance) but is open on the blind side (−3% armour).', {crit: .04, armour: -.03}],
@@ -105,7 +106,8 @@ export const PERKS = {
 const LEAN = {brave: ['hardhit', 'giant', 'thirst'], cautious: ['secondwind', 'thick', 'stubborn'], curious: ['keen', 'fleet', 'lucky'], greedy: ['lucky', 'steady'],
   loyal: ['ironhide', 'faith', 'mend'], vigilant: ['keen', 'stubborn'], lazy: ['quick', 'mend'], strong: ['ironhide', 'hardhit'], pious: ['devoted', 'faith'],
   bookish: ['quick', 'steady'], grumpy: ['thick', 'stubborn'], cheerful: ['mend', 'secondwind'], glory: ['giant', 'steady'], superstitious: ['stubborn', 'lucky']};
-const CLASS_LEAN = {knight: ['ironhide', 'thick', 'thirst', 'stubborn'], ranger: ['steady', 'keen', 'fleet', 'hardhit'], mage: ['hardhit', 'quick', 'steady', 'giant'], cleric: ['devoted', 'faith', 'quick', 'mend']};
+const CLASS_LEAN = {knight: ['ironhide', 'thick', 'thirst', 'stubborn'], ranger: ['steady', 'keen', 'fleet', 'hardhit'], mage: ['hardhit', 'quick', 'steady', 'giant'], cleric: ['devoted', 'faith', 'quick', 'mend'],
+  paladin: ['ironhide', 'faith', 'thick', 'devoted'], berserker: ['hardhit', 'thirst', 'giant', 'thick'], rogue: ['keen', 'fleet', 'hardhit', 'quick'], warlock: ['hardhit', 'thirst', 'quick', 'giant'], bard: ['quick', 'steady', 'devoted', 'fleet']};
 /* three perks are on offer; the hero takes the one that suits them best (deterministic, from their name and level) */
 export function pickPerk(h, lv){
   let a = 2166136261; for (const ch of h.name + ':' + lv){ a ^= ch.charCodeAt(0); a = Math.imul(a, 16777619); }

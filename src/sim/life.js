@@ -23,6 +23,7 @@
    for the guild, and quests: chains of steps across people, places and dungeons (QUESTS, 12 kinds), a few with rare
    rewards, never certain. Once a day, the people of every place the guild knows get on with their own lives (trade,
    gossip, quarrels, courtship, weddings, thefts, festivals, illness), which moves prices, regard and rumours. */
+import { like } from './classes.js';
 import { arcHour } from './arcs.js';
 import { streetEvent as evStreet, townEvent as evTown, feastHour as evFeast, TOWN_TITLE } from './events.js';
 import { rng, hashSeed } from './rng.js';
@@ -524,7 +525,7 @@ function needs(g, h, name, L, place, H, r){
   const tr = traitsOf(h), hurt = injured(g, h), m = h.mood || 0, ps = priceScale(g), U = Math.max(2, Math.round(25*ps));
   const best = SLOTS.map(s => h.gear && h.gear[s]).filter(Boolean), weak = best.length ? Math.min(...best.map(it => it.power)) / Math.max(1, powerCap(h.lv || 1)) : .5;
   return {rest: NIGHT(H % 24) ? 3 : .3, fun: clamp(.35 - m, 0, 1.2), coin: clamp(1 - g.gold / (U*60), 0, 1) + (tr.includes('greedy') ? .4 : 0), gear: clamp(.95 - weak, 0, .8)*2,
-    faith: (tr.includes('pious') ? .6 : .1) + (h.cls === 'cleric' ? .3 : 0), fame: (tr.includes('glory') ? .7 : .2), lore: (tr.includes('bookish') || tr.includes('curious') ? .6 : .15) + (h.cls === 'mage' ? .3 : 0),
+    faith: (tr.includes('pious') ? .6 : .1) + (like(h.cls, ['cleric']) ? .3*like(h.cls, ['cleric']) : 0), fame: (tr.includes('glory') ? .7 : .2), lore: (tr.includes('bookish') || tr.includes('curious') ? .6 : .15) + (like(h.cls, ['mage']) ? .3*like(h.cls, ['mage']) : 0),
     bond: (tr.includes('loyal') || tr.includes('cheerful') ? .5 : .2), train: tr.includes('lazy') ? .1 : .5, heal: hurt ? 2 : 0, quest: 1};
 }
 function ctxFor(g, L, name, h, place, H){

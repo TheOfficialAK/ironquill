@@ -12,6 +12,7 @@
    - addTips({key: tip}): the hook for new parts of the game (curios, the household, the pack) to add their own.
    - tipKeys(): every key the glossary answers (the policing checks each one).
    Pure data: nothing here draws, and nothing here touches the guild (cosmetic only). */
+import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
 import { RELICS } from '../sim/relics.js';
 import { SKILLS, RARE, skillOf, TIER_WORD, DEED_WORD } from '../sim/skills.js';
 import { GEMS, GEM_TIER, RECIPES, MASTERS } from '../sim/forge.js';
@@ -165,7 +166,7 @@ export const TIPS = {
   nextStop: {title: 'Next stop', what: 'Where the Company goes when it next sets out. Unless you pick, the Steward chooses, and the line names the place and why.', forWhat: 'Nothing to answer each time: leave it to the Steward, or pick a site, a town or the hall when you want a say.'},
   campPace: {title: 'Camp time', what: 'While the Company camps, by the road for the night or at a dungeon after a contract, the clock runs four times faster.', forWhat: 'Saves sitting through the night. Only the clock speeds up: nothing that happens changes.'},
   trainingYard: {title: 'Training yard', what: 'An open yard with dummies, archery butts and a weapon rack. Every town and city has one; a village has a small one.', forWhat: 'A Company hero with nothing else wanted drills there and grows a little stronger. It is slow and stops at a cap.'},
-  drill: {title: 'Drilled', what: 'What a hero has gained from drilling at the towns\' training yards: knights health and armour, rangers aim and a sharper eye, mages power, clerics health and armour.', forWhat: 'A small, lasting gain. It stops once the hero has drilled 24 times.'},
+  drill: {title: 'Drilled', what: 'What a hero has gained from drilling at the towns\' training yards: knights, paladins and clerics health and armour, berserkers power and health, rangers aim and a sharper eye, mages power.', forWhat: 'A small, lasting gain. It stops once the hero has drilled 24 times.'},
   askSteward: {title: 'Asking the Steward', what: 'A hero at the hall with nothing they want to do goes to the Steward in the great hall to ask what needs doing.', forWhat: 'The Steward sends them to their job, to rest or to train.'},
   ready: {title: 'Ready', what: 'A Company hero fit and at hand.', forWhat: 'The Company sets out when its members are ready, for the Steward\'s choice unless you picked a stop.'},
   wounded: {title: 'Wounded', what: 'A hero hurt badly enough to need rest.', forWhat: 'Wounds mend within a day at most. The lightly wounded stay with the Company; the Infirmary and temples mend faster.'},
@@ -255,7 +256,7 @@ export const SUPPLY_TIPS = {
   torch: ['Torches', 'Pitch torches that burn for a few minutes.', 'Lit in fog, mist, flooded halls and on deeper floors: they see further and spot traps and caches more easily.'],
   scroll: ['Old scrolls', 'A plan of the floor, found in libraries and on desks.', 'Read when the party is lost: it shows the stairs or the lair, the vault key and the vault gate. One a floor.'],
   key: ['Vault key', 'The key to the gated vault on this floor.', 'The party opens the vault as soon as it finds it.'],
-  bomb: ['Powder bombs', 'A clay pot of black powder.', 'The ranger or knight lobs one into a tight pack of three or more foes, hurting every foe in the blast. One a fight.']
+  bomb: ['Powder bombs', 'A clay pot of black powder.', 'A ranger or one of the front lobs one into a tight pack of three or more foes, hurting every foe in the blast. One a fight.']
 };
 for (const [k, [title, what, forWhat]] of Object.entries(SUPPLY_TIPS)) TIPS['supply:' + k] = {title, what, forWhat};
 const MAT = {scrap: ['Iron scrap', 'from common and better gear'], dust: ['Arcane dust', 'from rare and epic gear'], essence: ['Grave essence', 'from epic, legendary and ancestral gear'], ember: ['Ember shards', 'the rarest, from legendary and ancestral gear']};
@@ -332,6 +333,13 @@ export function skillTip(id){ const S = skillOf(id); if (!S) return null;
 for (const cls of Object.keys(SKILLS)) for (const id of Object.keys(SKILLS[cls])) TIPS['skill:' + id] = skillTip(id);
 for (const cls of Object.keys(RARE)) for (const id of Object.keys(RARE[cls])) TIPS['skill:' + id] = skillTip(id);
 for (const [k, t] of Object.entries(TIER_WORD)) TIPS['skilltier:' + k] = {title: `${t} skills`, what: {M: 'Rare skills learned from mastery tomes.', L: 'Rare skills won by legendary deeds.', A: 'The rarest skills, from the rite at level 100.'}[k], forWhat: 'Stronger than a calling\'s own skills; they stay hidden until learned.'};
+/* the callings (iq-m5-066): what each one is, what it does in the party, and how the guild comes by one */
+const CLASS_HOW = 'Recruits of every calling come to the hall\'s Tavern and to the taverns in towns; hire them on the HEROES list or in a town\'s services. When the guild has nobody to hold the front or nobody who heals, the Steward takes on a volunteer. A hero keeps the calling they came with.';
+for (const [c, I] of Object.entries(CLASS_INFO)) if (CALLINGS.includes(c)) TIPS['class:' + c] = {title: I.name, what: dot(I.what), forWhat: `In a party: ${I.part}. Every party needs someone at the front and someone who heals${isFront(c) && isHealer(c) ? '; a ' + I.name.toLowerCase() + ' fills both' : isFront(c) ? '; a ' + I.name.toLowerCase() + ' fills the front' : isHealer(c) ? '; a ' + I.name.toLowerCase() + ' fills the healer\'s seat' : ''}.`, how: CLASS_HOW, page: 'callings'};
+TIPS.partyRule = {title: 'The party rule', what: 'Every party needs someone at the front (a knight, paladin or berserker) and someone who heals (a cleric or paladin). A paladin fills both.', forWhat: 'Without them the Company waits, and a squad does not form.', how: 'Keep a hero of each in the guild: the Steward takes on a volunteer when nobody is left in a seat, and stand-ins fill an empty seat first.', page: 'callings'};
+TIPS.rage = {title: 'Rage', what: 'A berserker grows angrier with every wound: each blow she takes adds to her rage, up to ten.', forWhat: 'Rage makes her hit harder and feel each blow a little less; it cools when nothing has hit her for a few seconds. Her blows also heal her a little, never anyone else.', how: 'It comes by itself in a fight. Watch the red glow and the embers rising off her.', page: 'callings'};
+TIPS.aura = {title: 'A paladin\'s aura', what: 'A soft gold ring round a paladin in a fight: every hero inside it takes a little less from each blow.', forWhat: 'It shields the front and whoever stands near him; Aura of Devotion makes it stronger.', how: 'Always on while he stands. Keep the party close to him.', page: 'callings'};
+TIPS.leap = {title: 'The leap', what: 'A berserker leaps from a distance onto a foe and lands with a shockwave that hurts and staggers those around it.', forWhat: 'It carries her into the fight at once; Skyfall Leap is a greater one.', how: 'She leaps by herself every few seconds. A sharp berserker waits for the front to turn a great foe before she leaps on it.', page: 'callings'};
 /* monster families, roles and affixes */
 const ROLE_DO = {brute: 'Hits hard up close and soaks up blows.', skirmisher: 'Quick, slips round the front line to reach the back.', archer: 'Shoots from range.', caster: 'Casts spells from range; some can be interrupted.', healer: 'Mends its allies: kill it first.', summoner: 'Calls up lesser servants.'};
 for (const [k, F0] of Object.entries(FAMILIES)) TIPS['fam:' + k] = {title: F0.name, what: `A family of monsters with their own Bestiary chapter${Object.keys(F0.weak || {}).length ? `; weak to ${Object.keys(F0.weak).join(' and ')}` : ''}.`, forWhat: `Kills raise the chapter's tier (+1% to +4% damage and armour against ${F0.plural}); completing it gives +${pc(BEST_DONE)}, and +10% gold and loot.`};

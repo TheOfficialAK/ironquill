@@ -60,9 +60,23 @@ export function fixGuild(g){
     // a veteran guild from before M4 keeps its standing: rank S and the whole map, so its heroes have somewhere to go
     if (veteran){ n.realm.rank = 'S'; n.realm.renown = RANKS[RANKS.length - 1][1]; n.realm.vet = true; for (const s of SITES) n.realm.sites[s.id] = {state: 'charted', clears: s.grade < 8 ? 1 : 0, visits: s.grade < 8 ? 1 : 0, last: null, quietUntil: 0, grown: 0}; } }
   const R0 = freshRealm(0); for (const k of Object.keys(R0)) if (n.realm[k] === undefined) n.realm[k] = R0[k];
+  callings66(n);
   syncDyn(n); chart(n); fixTown(n); fixVault(n); fixMonsters(n); fixForge(n); fixHouses(n); fixCult(n); nameRivals(n);
   if (!n.name) n.name = 'Ironquill';
   return n;
+}
+/* round 11 (iq-m5-066): Brann becomes a paladin and Sefa a berserker. A save from before keeps everything else of theirs
+   (level, XP, perks, mood, bonds, traits, scars, rare deeds, the gear that still fits); what the new calling cannot wear
+   goes to the stash, kept (locked when a lock is free) for the player to give to someone else; the four skills they
+   carried are chosen again from the new calling's (the Steward fills them, the player can change them on the hero page) */
+export const CALLING_MOVES = [['Brann', 'knight', 'paladin'], ['Sefa', 'cleric', 'berserker']];
+function callings66(n){
+  if (n.callings66) return; n.callings66 = true;
+  for (const [nm, from, to] of CALLING_MOVES){ const h = n.heroes[nm]; if (!h || h.cls !== from) continue;
+    h.cls = to; h.wasCls = from; h.loadout = []; h.loadoutSet = false; const moved = [];
+    for (const sl of Object.keys(h.gear || {})){ const it = h.gear[sl]; if (!it || canUse(to, it)) continue; delete h.gear[sl]; delete it.pinned;
+      const c = intoStash(n, it); if (lockedCount(n) < lockSlots(n)) c.locked = true; moved.push(c.name); }
+    note(n, `${nm} takes up a new calling: ${to === 'paladin' ? 'a paladin, who holds the front and heals' : 'a berserker, who leaps into the foe'}.${moved.length ? ` What a ${to} cannot use went to the stash: ${moved.join(', ')}.` : ''}`); }
 }
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
 export function startOf(g, site, names){

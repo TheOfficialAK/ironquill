@@ -33,9 +33,9 @@ export const GAMES = {base: 22000, herald: 3, days: 2, kinds: new Set(['capital'
 const KIND_K = {capital: 1.3, port: 1.15, mining: 1, hold: .9};
 /* the events: who may enter (callings), and their names */
 export const EVENTS = [
-  {k: 'tourney', name: 'the tourney', cls: ['knight', 'cleric'], laurel: 'Tourney'},
-  {k: 'archery', name: 'the archery at the butts', cls: ['ranger', 'mage'], laurel: 'Archery'},
-  {k: 'melee', name: 'the melee', cls: ['knight', 'ranger', 'mage', 'cleric'], laurel: 'Melee'}];
+  {k: 'tourney', name: 'the tourney', cls: ['knight', 'cleric', 'paladin', 'berserker'], laurel: 'Tourney'},
+  {k: 'archery', name: 'the archery at the butts', cls: ['ranger', 'mage', 'rogue', 'warlock', 'bard'], laurel: 'Archery'},
+  {k: 'melee', name: 'the melee', cls: ['knight', 'ranger', 'mage', 'cleric', 'paladin', 'berserker', 'rogue', 'warlock', 'bard'], laurel: 'Melee'}];      // (iq-m5-066: every calling has an event)
 const seasonOf = g => Math.floor((dayNo(g) - 1) / TRE_TUNE.season);
 export function fixGames(g){ const R = g.realm; if (!R) return null; const G = R.games || (R.games = {}); if (!Array.isArray(G.held)) G.held = []; if (G.next === undefined) G.next = null; return G; }
 export const gamesCost = (g, placeId) => trePrice(g, GAMES.base, KIND_K[(placeById(placeId) || {}).kind] || 1, 400);
@@ -115,7 +115,7 @@ function field(g, N, ev){
 }
 /* how well a hero is kitted for their level (1: as their level's gear) */
 const gearK = h => { const L = Object.values(h.gear || {}).filter(Boolean); if (!L.length) return .8; const avg = L.reduce((a, it) => a + it.power, 0) / L.length; return Math.max(.7, Math.min(1.3, avg / Math.max(1, powerAt(h.lv || 1)))); };
-const EDGE = {tourney: {knight: 3, cleric: 0}, archery: {ranger: 3, mage: 1}, melee: {knight: 1, ranger: 1, mage: 0, cleric: 0}};
+const EDGE = {tourney: {knight: 3, cleric: 0, paladin: 2, berserker: 2}, archery: {ranger: 3, mage: 1, rogue: 2, warlock: 1, bard: 1}, melee: {knight: 1, ranger: 1, mage: 0, cleric: 0, paladin: 1, berserker: 2, rogue: 1, warlock: 0, bard: 0}};
 function settle(g, N){
   const G = fixGames(g), P = placeById(N.place), r = rng(hashSeed('gamesresult', g.realm.seed || 0, N.place, N.start)), day = dayNo(g), results = [];
   let wins = 0; const ours = new Set();

@@ -12,6 +12,7 @@
    The Company buys them in person in a town: field dressings where there is a market, an apothecary, a temple or a shrine;
    mending draughts only at an apothecary. The Steward keeps a few by the Purse (Save keeps fewest), never below the
    reserve; the player buys them on the service's sheet. Booked in the ledger as Purchases. Deterministic: no dice. */
+import { isHealer } from './classes.js';
 import { DAY, HOUR } from './realm.js';
 import { injured } from './hall.js';
 import { placeById } from './world.js';
@@ -53,9 +54,9 @@ const feed = (g, text) => { const R = g.realm; if (!R || !R.feed) return; R.feed
 /* the tender for the wounded: the cleric if fit and at hand, else the steadiest hand, else the wounded themself */
 function tender(g, n){
   const H = atHand(g).filter(m => m !== n), fit = H.filter(m => !injured(g, g.heroes[m]));
-  const cl = fit.find(m => g.heroes[m].cls === 'cleric'); if (cl) return {who: cl, cleric: true};
+  const cl = fit.find(m => g.heroes[m].cls === 'cleric') || fit.find(m => isHealer(g.heroes[m].cls)); if (cl) return {who: cl, cleric: true};      // a cleric, else a paladin (iq-m5-066)
   const best = (fit.length ? fit : H).slice().sort((a, b) => ((g.heroes[b].acumen || 0) - (g.heroes[a].acumen || 0)) || (a < b ? -1 : 1))[0];
-  return {who: best || n, cleric: !!best && g.heroes[best].cls === 'cleric'};
+  return {who: best || n, cleric: !!best && isHealer(g.heroes[best].cls)};
 }
 /* each hour (from sim/camps.js basesHour): the wounded with the Company are dressed and dosed; in a town the Steward
    restocks by the Purse */

@@ -8,6 +8,7 @@
    Every frame adds the living layer: the sites and the hall, the light of the hour, clouds and their shadows, rain,
    smoke, turning windmills, bobbing ships, carts, pilgrims and patrols, other guilds' parties, the guild's squads and
    the Company under its banner. Cosmetic only: it reads the guild, never changes it, and uses Math.random freely. */
+import { isTank } from '../sim/classes.js';
 import { arcMarks } from '../sim/arcs.js';
 import { squadAt } from '../sim/squads.js';
 import { glow } from '../gfx/draw.js';
@@ -973,7 +974,7 @@ export class RealmMap {
       if ((this._rivShown = (this._rivShown || 0) + 1) > 2) continue;      // the crowd budget: two rival parties on screen at most
       this.labels.push({unit: true, x, y: y - 22, text: q.name.toUpperCase(), col: q.banner.cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id});
       // three to six of its heroes in file in the guild's colours, the first of its knights carrying its banner
-      const cols = q.banner.cols, hs = q.heroes.slice(0, 6).sort((a, b) => (b.cls === 'knight') - (a.cls === 'knight'));
+      const cols = q.banner.cols, hs = q.heroes.slice(0, 6).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
       if (at.mode === 'camp'){ const [, , cdx, cdy] = along(rp, at.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.7, lit ? lamps : null); continue; }      // camped by the road for the night
       drawFile(c, S, rp, at.f, plen(rp), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.7, lit ? lamps : null, 7); }
     // the guild's squads, under their own pennants, on the road to their contracts or home again
@@ -982,7 +983,7 @@ export class RealmMap {
       if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${String(q.name).toUpperCase()}`, col: q.cols[0]}); unitHit(this, x, y, {k: 'squad', id: q.id});
       // its heroes in file under the guild's pennant in the squad's colours (walking the path backwards when called home)
-      const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (g.heroes[b].cls === 'knight') - (g.heroes[a].cls === 'knight'));
+      const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0));
       const sp2 = q.trip.recalled ? p : at.back ? p.slice().reverse() : p, sf = q.trip.recalled ? (at.f0 || 0)*(1 - at.f) : at.f;
       if (at.mode === 'camp'){ const [, , cdx, cdy] = along(sp2, sf); roadCamp(c, S, wx, wy, cdx, cdy, mem.map(n => heroLook(g.heroes[n].cls, n)), t, q.id*2.3, lit ? lamps : null); continue; }      // camped by the road for the night
       drawFile(c, S, sp2, sf, plen(sp2), mem.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: [q.cols[0], q.cols[1], 'p']} : i === 1 && lit ? {hold: 'lantern'} : null})), t, q.id*2.3, lit ? lamps : null, 7, q.trip.recalled ? -1 : 1); void ddx; }
@@ -995,7 +996,7 @@ export class RealmMap {
     // the Company at rest by a site: two tents (one in the guild's blue), the banner planted, a fire with a pot on the
     // stones, the fighters sitting round it (the knight standing watch by the banner) and the wounded lying by the warmth
     const campScene = (x0, y0, x, y, tag = true) => {      // (tag: false when the Company's tag is put on by the road party below, so it is never named twice)
-      const fx = x + 10, fy = y + 5, list = [], fighters = (T.party || []).filter(n => g.heroes[n]).sort((a, b) => (g.heroes[b].cls === 'knight') - (g.heroes[a].cls === 'knight')), hurt = (T.carry || []).filter(n => g.heroes[n]);
+      const fx = x + 10, fy = y + 5, list = [], fighters = (T.party || []).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), hurt = (T.carry || []).filter(n => g.heroes[n]);
       list.push({y: y - 6, d: () => putSprite(c, A.camptent(0, A.GUILD), x - 10, y - 6, false, 0)}, {y: y - 12, d: () => putSprite(c, A.camptent(1), x + 14, y - 12, false, 0)});
       list.push({y: y - 1, d: () => { c.fillStyle = P.out; c.fillRect(x + 1, y - 19, 1, 19); c.fillStyle = '#e8c860'; c.fillRect(x + 1, y - 20, 1, 1); const wv = Math.floor(t*3) & 1;
         for (let i = 1; i <= 6; i++){ const dy = i > 2 && ((i + wv) & 1) ? 1 : 0; c.fillStyle = P.out; c.fillRect(x + 1 + i, y - 19 + dy, 1, 7); c.fillStyle = i === 1 ? A.GUILD[0] : A.GUILD[0]; c.fillRect(x + 1 + i, y - 18 + dy, 1, 5); c.fillStyle = A.GUILD[1]; c.fillRect(x + 1 + i, y - 16 + dy, 1, 1); } }});
@@ -1032,7 +1033,7 @@ export class RealmMap {
         if (lit && !wet) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]);
         this.partyPos = [x, y]; }
       else { dusty();
-        const pth = pa.back ? pa.p.slice().reverse() : pa.p, fighters = ((T && T.party) || []).filter(n => g.heroes[n]).sort((a, b) => (g.heroes[b].cls === 'knight') - (g.heroes[a].cls === 'knight')), hurt = ((T && T.carry) || []).filter(n => g.heroes[n]);
+        const pth = pa.back ? pa.p.slice().reverse() : pa.p, fighters = ((T && T.party) || []).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), hurt = ((T && T.carry) || []).filter(n => g.heroes[n]);
         const items = fighters.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's'] : A.GUILD} : i === 1 && lit ? {hold: 'lantern'} : null}));      // (the Company's own standard, sim/livery.js)
         // a colt gentled at Thornby (sim/pastimes.js h.colt) is ridden by its hero (round 7, r7_colt: "Draw the hero riding
         // it on the map"): the rider in the saddle in their own look, the standard in hand if they lead; it keeps its

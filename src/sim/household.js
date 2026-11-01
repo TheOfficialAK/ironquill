@@ -12,6 +12,7 @@
    Each kind's effect is small and holds in full when the kind is fully staffed for the size of the seat (the WANT table);
    with fewer it holds in part. None of them gives renown or levels, so the three-month road is never shortened.
    Deterministic: names, hires, errands and the novice who asks to train are seeded from the realm and the day. */
+import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { DAY, HOUR, dayNo, rankIndex, siteById, SITES, HALL, along } from './realm.js';
 import { hallStage } from './hallgrid.js';
@@ -254,7 +255,7 @@ function noviceAsks(g, day){
   const H = fixHousehold(g), f = staffed(g, 'novice'), season = seasonOfDay(day); if (!f || H.noviceSeason === season) return;
   const r = rng(hashSeed('noviceasks', g.realm.seed, day)); if (!(r() < HOUSE_TUNE.noviceP*f)) return;
   const nv = H.list.filter(m => m.role === 'novice' && stateOf(g, m) === 'home'); if (!nv.length) return;
-  const m = nv[Math.floor(r()*nv.length)], cls = r.pick(['knight', 'cleric', 'ranger', 'mage']), T0 = Object.keys(TRAITS), grit = r.pick(['brave', 'loyal', 'strong', 'vigilant'].filter(t => T0.includes(t)));
+  const m = nv[Math.floor(r()*nv.length)], cls = anyCls(r), T0 = Object.keys(TRAITS), grit = r.pick(['brave', 'loyal', 'strong', 'vigilant'].filter(t => T0.includes(t)));
   const other = r.pick(T0.filter(t => t !== grit && !(grit === 'brave' && t === 'cautious')));
   const lv = Math.max(1, guildLevel(g) - 4), acumen = Math.round((.45 + r()*.2)*100)/100;
   const p = {name: m.name, cls, traits: [grit, other], acumen, lv, fee: Math.max(5, Math.round(recruitFee(acumen, lv)*HOUSE_TUNE.noviceFee)), novice: true, key: 'n:' + m.id};

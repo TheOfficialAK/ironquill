@@ -16,6 +16,7 @@
    watching changes nothing. The life engine (sim/life.js) starts them as activities and applies what they settle on.
    Nobody is lost: hurts become wounds of a few hours (never grave), and a lost bout costs a place and some pride.
    Seeded and deterministic. */
+import { CALLINGS } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { resolveScene } from './run.js';
 import { SCENES } from './scene.js';
@@ -150,7 +151,7 @@ function huntDone(g, L, sc, name, P, r, feed){
 }
 
 /* ------------------------------------------------------------------ the King's Lists */
-const SIDE = ['knight', 'ranger', 'mage', 'cleric'];
+const SIDE = CALLINGS;      // the Lists' champions of every calling (iq-m5-066)
 /* the city's own champions: knights of the palace, sworn swords of the houses, the arena's best (named once, kept) */
 const CITY_FIRST = ['Aldric', 'Berenice', 'Corwin', 'Daria', 'Edmund', 'Faye', 'Garrick', 'Helena', 'Isolde', 'Jasper', 'Katrin', 'Leopold', 'Merrin', 'Nerys', 'Osric', 'Perrin', 'Rosamund', 'Sigrid', 'Tristan', 'Ulla', 'Valen', 'Wilhelmina'];
 const CITY_HOUSE = ['of the Palace', 'of House Varrow', 'of House Ashcombe', 'of House Morrandt', 'of the Arena', 'of the Watch', 'of the Cathedral', 'of the Bridge'];

@@ -5,6 +5,7 @@
    The houses take turns holding a Guild Ball in Greywater's square every ten days or so, and the town holds a Harvest
    Fair now and then: rival guilds come, the guild's heroes at home go, and what happens there (dances, quarrels,
    introductions) is told in the feed. The town map shows them. Everything is seeded from the hall clock. */
+import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, siteById, blocked, dayNo, DAY, HOUR } from './realm.js';
 import { injured } from './hall.js';
@@ -78,7 +79,7 @@ export function housesHour(g, away){
     for (let i = 0; i < went.length; i++) for (let j = i + 1; j < went.length; j++){ const key = [went[i], went[j]].sort().join('|'); g.bonds[key] = Math.min(1, (g.bonds[key] || 0) + .03); }
     if (kind === 'ball'){ addRep(g, E.host, 15 + 3*Math.min(4, went.length), 'ball');
       const lines = [];
-      if (rv.length){ const q = r.pick(rv), n = r.pick(went); q.stand = Math.min(100, q.stand + 5); lines.push(`${n} danced with a ${r.pick(['ranger', 'knight', 'mage', 'cleric'])} of ${q.name}, who think the better of the guild for it`); }
+      if (rv.length){ const q = r.pick(rv), n = r.pick(went); q.stand = Math.min(100, q.stand + 5); lines.push(`${n} danced with a ${anyCls(r)} of ${q.name}, who think the better of the guild for it`); }
       if (rv.length > 1 && r() < .35){ const q = r.pick(rv); q.stand = Math.max(-100, q.stand - 6); lines.push(`words were had with ${q.name} over an old contract`); }
       if (went.length > 1){ const [a, b] = r.shuffle(went.slice()); lines.push(`${a} and ${b} sat up talking until the lamps burned out`); }
       feed(g, `At the ${HOUSES[E.host].name.replace('House ', '')} Ball: ${lines.join('; ')}.`, {good: true, col: HOUSES[E.host].cols[0]});

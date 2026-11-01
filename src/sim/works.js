@@ -27,6 +27,7 @@
 
    State: g.realm.works[place] = [{id, kind, start, done, until, begin, cost, by, over, late, names}] (the World
    Builder's record, src/world/works.js, with the Treasury's fields). Nothing here draws. */
+import { anyCls } from './classes.js';
 import { placeById, PLACES } from './world.js';
 import { TOWNS } from '../world/towns.js';
 import { WORK_KINDS, addWork, finishWork } from '../world/works.js';
@@ -258,7 +259,7 @@ function rebuildSnub(g, placeId, w, rec){
 function rebuildRecruit(g, placeId, w){
   const used = Object.keys(g.heroes || {}).length + (((g.realm.couriers || {}).list || []).filter(c => c.state !== 'done' && c.recruits && c.recruits.length).length);
   if (used >= rosterCap(g) + ((g.perks || {}).barracks || 0)) return '';
-  const r = rng(hashSeed('rebuiltrecruit', g.realm.seed, placeId, w.id)), cls = r.pick(['knight', 'ranger', 'mage', 'cleric']), name = heroName(r, cls, namesInUse(g)), T = Object.keys(TRAITS).filter(t => ['brave', 'loyal', 'cheerful', 'pious', 'vigilant', 'strong', 'curious'].includes(t));
+  const r = rng(hashSeed('rebuiltrecruit', g.realm.seed, placeId, w.id)), cls = anyCls(r), name = heroName(r, cls, namesInUse(g)), T = Object.keys(TRAITS).filter(t => ['brave', 'loyal', 'cheerful', 'pious', 'vigilant', 'strong', 'curious'].includes(t));
   const rec = {key: `rebuilt:${placeId}:${w.id}`, name, cls, traits: [r.pick(T.length ? T : ['loyal'])], acumen: Math.round((.5 + r()*.2)*100)/100, lv: Math.max(1, guildLevel(g) - 2), fee: 0};
   walkHome(g, placeId, rec); return `${name}, a ${cls} of the town, asks to serve the guild that rebuilt it, and sets out for the hall.`;
 }

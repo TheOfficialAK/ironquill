@@ -11,6 +11,7 @@
    (sim/town.js priceScale), by the kind of place, and by the place's own prices this week (the life engine's
    placeRec price). Greywater keeps its own merchant, temple and stables (sim/town.js); the rest of Greywater works as
    everywhere else. Reading the offers changes nothing (no state is written), so looking never changes what happens. */
+import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { placeById, SERVICES, REGIONS } from './world.js';
 import { DAY, HOUR, siteById, siteLevel, SITES, blocked, powerAt, powerCap, gradeOfLevel } from './realm.js';
@@ -125,7 +126,7 @@ export function recruitsAt(g, placeId, svc){
   let n = RECRUITS[P.kind] || 1; if (U.small) n = Math.min(n, r() < .5 ? 1 : 0);
   const out = [];
   for (let i = 0; i < n; i++){
-    const cls = r.pick(['knight', 'ranger', 'mage', 'cleric']), name = heroName(r, cls, used), a = r.pick(GOODT);
+    const cls = anyCls(r), name = heroName(r, cls, used), a = r.pick(GOODT);
     const b = r.pick(GOODT.filter(t => t !== a && !(a === 'brave' && t === 'cautious') && !(a === 'cautious' && t === 'brave') && !(a === 'grumpy' && t === 'cheerful') && !(a === 'cheerful' && t === 'grumpy')));
     const acumen = Math.round((.42 + r()*.3 + (P.kind === 'capital' ? .04 : 0) + (friends ? .04 : 0)) * 100) / 100, lv = Math.max(1, lv0 - 3 + r.int(0, 4) + (P.size >= 4 ? 1 : 0) + (friends ? 1 : 0));
     const key = `r:${placeId}:${svc}:${win}:${i}`; if (isTaken(g, key)) continue;
@@ -159,7 +160,7 @@ export function bookAt(g, placeId){
   const P = placeById(placeId); if (!P || !P.services.includes('library')) return null;
   const wk = Math.floor((g.clock || 0) / (7*DAY)), r = rng(hashSeed('library', g.realm.seed, placeId, wk)); if (r() > .7) return null;
   const key = `b:${placeId}:${wk}`; if (isTaken(g, key)) return null;
-  const lv = Math.max(1, ...Object.values(g.heroes || {}).map(h => h.lv || 1)), cls = r.pick(['knight', 'ranger', 'mage', 'cleric']);
+  const lv = Math.max(1, ...Object.values(g.heroes || {}).map(h => h.lv || 1)), cls = anyCls(r);
   return {key, cls, price: Math.round(220 * (1 + lv/6) * priceK(g, placeId, 'library'))};
 }
 /* the next mount at a place's stables (the guild's own stable grows a step at a time, wherever it buys) */

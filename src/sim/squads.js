@@ -6,6 +6,7 @@
    When raiders or the Cult are seen coming, squads stay home and those still on the outward road turn back; the player
    can also call any squad home. Squad heroes can be promoted into the Company (sim/company.js).
    Seeded from the hall clock: the same hours give the same squads and the same contracts. */
+import { fills } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, blocked, entrances, dayNo, roman } from './realm.js';
 import { injured, postBound } from './hall.js';
@@ -56,7 +57,7 @@ function form(g, r){
   let free = [...ok].filter(n => !taken.has(n) && !wc.has(n)).sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]) || (a < b ? -1 : 1));
   while (free.length >= 3 && S.list.length < squadCap(g)){
     const leader = free[0], L = g.heroes[leader], rest = free.slice(1), pick = [leader];
-    for (const cls of ['knight', 'cleric']) if (!pick.some(n => g.heroes[n].cls === cls)){ const n = rest.find(n => g.heroes[n].cls === cls && !pick.includes(n)); if (n) pick.push(n); }
+    for (const seat of ['front', 'healer']) if (!pick.some(n => fills(g.heroes[n].cls, seat))){ const n = rest.find(n => fills(g.heroes[n].cls, seat) && !pick.includes(n)); if (n) pick.push(n); }      // someone at the front, someone who heals (iq-m5-066)
     for (const n of rest.slice().sort((a, b) => Math.abs((g.heroes[a].lv || 1) - (L.lv || 1)) - Math.abs((g.heroes[b].lv || 1) - (L.lv || 1)))) if (pick.length < 4 && !pick.includes(n)) pick.push(n);
     const id = S.nextId++, fam = leader.split(' ')[1] || leader;
     const q = {id, name: `${fam}'s ${KIND[hashSeed(leader, id) % KIND.length]}`, leader, members: pick, cols: PENNANT[id % PENNANT.length], trip: null, readyAt: g.clock || 0, record: {won: 0, lost: 0, gold: 0, renown: 0}};

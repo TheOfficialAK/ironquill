@@ -7,6 +7,7 @@
    lacks a calling. After each contract (stewardSettle, from settle) the Company's gear is mended for a small fee.
    Every coin in and out is kept in a week of day books (g.realm.steward.days) for the Guild screen. Nothing here rolls
    dice, and none of it touches a contract, so replays stay exact. */
+import { isFront, isHealer, fillCls } from './classes.js';
 import { ROOMS, projectCost, canAfford, startProject, rosterCap, hire, guildLevel, maxTier } from './hall.js';
 import { powerAt, dayNo, mapReach, rankIndex, gradeOfLevel, roman, RANKS } from './realm.js';
 import { MATERIALS } from './items.js';
@@ -125,7 +126,7 @@ export function stewardPlan(g){
 const GOOD = {vigilant: .25, loyal: .25, strong: .2, brave: .15, cheerful: .15, pious: .1, curious: .1}, BAD = {lazy: -.35, greedy: -.25, grumpy: -.2, superstitious: -.05};
 function pickRecruit(g){
   const count = c => Object.values(g.heroes).filter(h => h.cls === c).length, n = Object.keys(g.heroes).length;
-  const score = p => { const have = count(p.cls), want = (p.cls === 'knight' || p.cls === 'cleric') ? Math.ceil((n + 1) / 4) + .3 : Math.ceil((n + 1) / 4);
+  const score = p => { const have = count(p.cls), want = (isFront(p.cls) || isHealer(p.cls)) ? Math.ceil((n + 1) / 4) + .3 : Math.ceil((n + 1) / 4);
     let s = (want - have) * .8 + (p.acumen || .5) * 2 - Math.abs((p.lv || 1) - guildLevel(g)) * .03;
     for (const t of p.traits || []) s += GOOD[t] || BAD[t] || 0; return s; };
   return (g.recruits || []).map((p, i) => ({p, i, s: score(p)})).sort((a, b) => b.s - a.s)[0] || null;
@@ -161,10 +162,11 @@ function stewardDay0(g){
     if (S.hired !== day){ const lack = lacking(g); if (lack && !(g.recruits || []).some(p => p.cls === lack)){ const sent = stewardCourier(g, lack);
       if (sent){ S.hired = day; S.lastHire = {day, text: `The Steward sent a courier to ${placeName(sent.place)} to hire ${sent.orders[0].name}, a ${lack}.`}; } } } }
 }
-/* the calling the guild most lacks: no knight or no cleric first, then a calling nobody has */
-function lacking(g){ const n = c => Object.values(g.heroes).filter(h => h.cls === c).length, all = Object.keys(g.heroes).length;
-  for (const c of ['knight', 'cleric']) if (n(c) < (all >= 7 ? 2 : 1)) return c;
-  for (const c of ['ranger', 'mage']) if (!n(c)) return c; return null; }
+/* the calling the guild most lacks: nobody for the front or nobody who heals first (a knight or a cleric; a paladin when
+   both), then a calling nobody has (iq-m5-066: the seats, sim/classes.js) */
+function lacking(g){ const H = Object.values(g.heroes), all = H.length, nF = H.filter(h => isFront(h.cls)).length, nH = H.filter(h => isHealer(h.cls)).length, want = all >= 7 ? 2 : 1;
+  const need = [nF < want ? 'front' : null, nH < want ? 'healer' : null].filter(Boolean); if (need.length) return fillCls(need);
+  for (const c of ['ranger', 'mage']) if (!H.some(h => h.cls === c)) return c; return null; }
 
 /* everything since the books began (the balance tools read it) */
 export function allBooks(g){ const S = fixSteward(g), T = {}; addInto(T, S.tot || {}); for (const b of S.days) addInto(T, b); return T; }

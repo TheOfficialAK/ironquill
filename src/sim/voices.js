@@ -23,7 +23,8 @@ export const VOICES = {
 };
 const BY_TRAIT = [['grumpy', 'gruff'], ['glory', 'grand'], ['bookish', 'poetic'], ['pious', 'devout'], ['cheerful', 'cheerful'], ['loyal', 'warm'], ['brave', 'eager'],
   ['cautious', 'nervous'], ['superstitious', 'nervous'], ['greedy', 'sly'], ['vigilant', 'blunt'], ['strong', 'blunt'], ['curious', 'poetic'], ['lazy', 'dry']];
-const BY_CLASS = {knight: ['gruff', 'stoic', 'blunt'], ranger: ['dry', 'eager', 'sly'], mage: ['grand', 'poetic', 'nervous'], cleric: ['warm', 'devout', 'cheerful']};
+const BY_CLASS = {knight: ['gruff', 'stoic', 'blunt'], ranger: ['dry', 'eager', 'sly'], mage: ['grand', 'poetic', 'nervous'], cleric: ['warm', 'devout', 'cheerful'],
+  paladin: ['stoic', 'devout', 'warm'], berserker: ['blunt', 'eager', 'gruff'], rogue: ['sly', 'dry', 'nervous'], warlock: ['grand', 'sly', 'poetic'], bard: ['cheerful', 'poetic', 'eager']};      // (iq-m5-066)
 /* the founders keep the voices they have always had */
 const FIXED = {Brann: 'gruff', Wren: 'dry', Odrin: 'grand', Sefa: 'warm'};
 /* a hero's voice: { name, cls, traits } in; a voice id out */

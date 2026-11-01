@@ -4,6 +4,7 @@
    level below; and the hall's staff at work (the smith at the anvil, the cook at the hearth, the priest at the altar,
    the scribe, the healer, the quartermaster, the gate wardens, the gardener). Daylight follows the hall clock.
    Cosmetic only: it reads the guild and never changes it, so it can use Math.random freely. */
+import { isRanged } from '../sim/classes.js';
 import { heroChat } from '../sim/chitchat.js';
 import { shelf } from '../sim/curios.js';
 import { findPath } from '../sim/path.js';
@@ -340,7 +341,7 @@ export class HallMap {
     const cover = this.sky && this.sky.shelter;            // a downpour or a storm: nobody stays out in the courtyard
     if (h.duty === 'train' && cover) return {room: 'great', act: 'spar', dur: 8 + Math.random()*6};
     if (h.duty === 'train' && built('yard')){
-      const ranged = w.cls === 'ranger' || w.cls === 'mage';
+      const ranged = isRanged(w.cls);
       if (ranged && S.butt.length) return {spot: pick(S.butt), act: 'shoot', dur: 10 + Math.random()*8};
       // a sparring partner if another hero is training, otherwise a dummy
       const mate = [...this.walkers.values()].find(o => o !== w && o.job && o.job.act === 'spar' && !o.job.mate);

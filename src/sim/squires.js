@@ -56,7 +56,7 @@ export function squiresDay(g){
     const r = rng(hashSeed('squireraised', g.realm.seed, n, s.name)), mine = (h.traits || []).filter(t => TRAITS[t] && !/^scar_/.test(t)), trait = mine.length ? r.pick(mine) : 'loyal';
     const rec = {key: `squire:${n}:${s.since}`, name: s.name, cls: h.cls, traits: [trait], acumen: Math.round((.55 + r()*.15)*100)/100, lv: Math.max(1, guildLevel(g) - SQUIRE_TUNE.under), fee: 0};
     h.squire = null; const TT = fixTreasury(g); TT.squired = (TT.squired || 0) + 1;
-    treFeed(g, `${n} knights ${s.name}${h.cls === 'knight' ? '' : ' in the old way of the guild'}: after ${SQUIRE_TUNE.days} days as squire, ${s.name} is a ${h.cls} of the guild now, and sets out for the hall.`, {good: true});
+    treFeed(g, `${n} knights ${s.name}${h.cls === 'knight' || h.cls === 'paladin' ? '' : ' in the old way of the guild'}: after ${SQUIRE_TUNE.days} days as squire, ${s.name} is a ${h.cls} of the guild now, and sets out for the hall.`, {good: true});
     treNote(g, 'squire', `${s.name} raised to the guild`); walkHome(g, place, rec); }
 }
 /* each hour: a squire binds the master's wounds (a tenth faster) */

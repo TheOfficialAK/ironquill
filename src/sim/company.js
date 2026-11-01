@@ -5,6 +5,7 @@
    next stop, going home when the hall needs it, someone is hurt, or it has been out a while.
    A Company hero who is wounded stays behind to mend and the best fit hero of the guild (same class first) stands in
    until they are fit again; then the stand-in goes back to their squad. Seeded and deterministic like every trip. */
+import { isFront, isHealer, lacking, fills, seatScore } from './classes.js';
 import { arcVisit } from './arcs.js';
 import { FOUNDERS } from './people.js';
 import { injured, postBound } from './hall.js';
@@ -121,12 +122,12 @@ export function companyParty(g){
   const score = ([, h]) => (h.lv || 1) + 10*(h.acumen || .6) + (h.duty === 'party' ? 3 : 0);
   const want = C.members.filter(n => !fit(n)).map(n => [n, g.heroes[n].cls]);
   for (let i = C.members.length; i < COMPANY_MAX; i++) want.push([null, null]);
-  // a knight and a cleric come first: the party rule
-  want.sort((a, b) => (['knight', 'cleric'].includes(b[1]) ? 1 : 0) - (['knight', 'cleric'].includes(a[1]) ? 1 : 0));
+  // the seats come first: the party rule (someone at the front and someone who heals; iq-m5-066)
+  want.sort((a, b) => (isFront(b[1]) || isHealer(b[1]) ? 1 : 0) - (isFront(a[1]) || isHealer(a[1]) ? 1 : 0));
   for (const [m, cls] of want){
-    const needCls = !names.some(n => g.heroes[n].cls === 'knight') ? 'knight' : !names.some(n => g.heroes[n].cls === 'cleric') ? 'cleric' : cls;
-    const prev = m && ((g.realm && g.realm.trip && g.realm.trip.stand) || {})[m], keep = prev && pool().find(([n, h]) => n === prev && (!needCls || h.cls === needCls));      // the same stand-in while the member mends
-    const c = keep || pool().filter(([, h]) => !needCls || h.cls === needCls).sort((a, b) => score(b) - score(a))[0] || pool().sort((a, b) => score(b) - score(a))[0];
+    const need = lacking(names.map(n => g.heroes[n].cls)), ok = c2 => need.length ? need.some(k => fills(c2, k)) : !cls || c2 === cls, best = (a, b) => seatScore(b[1].cls, need) - seatScore(a[1].cls, need) || score(b) - score(a);
+    const prev = m && ((g.realm && g.realm.trip && g.realm.trip.stand) || {})[m], keep = prev && pool().find(([n, h]) => n === prev && (!need.length || ok(h.cls)));      // the same stand-in while the member mends
+    const c = keep || pool().filter(([, h]) => ok(h.cls)).sort(best)[0] || pool().sort((a, b) => score(b) - score(a))[0];
     if (!c) break; names.push(c[0]); if (m) stand[m] = c[0];
   }
   return {names, stand};

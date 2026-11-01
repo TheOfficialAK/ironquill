@@ -1,5 +1,6 @@
 /* The guild hall between contracts: the in-game clock, rooms and building projects, the roster at home, the tavern's
    recruits, and who the Steward sends on the next contract. Nothing here runs inside a contract, so replays stay exact. */
+import { anyCls, lacking, fillCls, fills, isFront, isHealer } from './classes.js';
 import { dateWord } from './calendar.js';
 import { starterKit } from './items.js';
 import { rng, hashSeed } from './rng.js';
@@ -142,13 +143,14 @@ export function tickHall(g, secs, contractHeroes){
 
 /* ---------------------------------------------------------------- recruits */
 const NAMES = {knight: ['Aldric', 'Bertil', 'Corwin', 'Hesta', 'Maren', 'Osric', 'Tamsin', 'Ulfa'], ranger: ['Ash', 'Brin', 'Kestrel', 'Linnet', 'Rook', 'Sorrel', 'Teal', 'Vesper'],
-  mage: ['Alaric', 'Ebba', 'Ignatius', 'Morwen', 'Quill', 'Silas', 'Thessaly', 'Ysolde'], cleric: ['Benedict', 'Cosima', 'Ewan', 'Hilde', 'Mabyn', 'Piran', 'Rosalind', 'Tobiah']};
+  mage: ['Alaric', 'Ebba', 'Ignatius', 'Morwen', 'Quill', 'Silas', 'Thessaly', 'Ysolde'], cleric: ['Benedict', 'Cosima', 'Ewan', 'Hilde', 'Mabyn', 'Piran', 'Rosalind', 'Tobiah'],
+  paladin: ['Aurel', 'Bennick', 'Cassia', 'Dorian', 'Elspeth', 'Godric', 'Lucan', 'Sabine'], berserker: ['Bjorna', 'Grimm', 'Hakon', 'Ingrith', 'Ragna', 'Torvald', 'Ulric', 'Yrsa']};
 const TRAIT_KEYS = Object.keys(TRAITS);
 function freshRecruits(g){
   const t = g.rooms.tavern || 0, r = rng(hashSeed(g.clock | 0, 'tavern')), out = [];
   const used = namesInUse(Object.assign({}, g, {recruits: []}));
   for (let i = 0; i < t + 1; i++){
-    const cls = r.pick(['knight', 'ranger', 'mage', 'cleric']); const nm = heroName(r, cls, used);      // a name nobody in Vellmarch has
+    const cls = anyCls(r); const nm = heroName(r, cls, used);      // a name nobody in Vellmarch has
     const a = r.pick(TRAIT_KEYS); const b = r.pick(TRAIT_KEYS.filter(k => k !== a && !(a === 'brave' && k === 'cautious') && !(a === 'cautious' && k === 'brave') && !(a === 'grumpy' && k === 'cheerful') && !(a === 'cheerful' && k === 'grumpy')));
     const acumen = Math.round((.42 + r()*.3 + .04*((g.perks || {}).tavern || 0)) * 100) / 100, lv = Math.max(1, guildLevel(g) - 3 + r.int(0, 4) + (t - 1));
     out.push({name: nm, cls, traits: [a, b], acumen, lv, fee: Math.round(recruitFee(acumen, lv) * (hasPerk(g, 'recruits') ? .75 : 1))});     // House Varrow's favour
@@ -166,27 +168,27 @@ export function hire(g, i){
   g.heroes[p.name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, p.name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g), came: {by: 'tavern', at: g.clock || 0}};      // came: how they reached the hall (sim/continuity.js)
   note(g, `${p.name} the ${p.cls} joins the guild.`); return 'ok';
 }
-/* every party needs a melee hero and a healer: with nobody left in either seat, the Steward takes on a green volunteer from
-   town; with fewer than four heroes in all, a volunteer of any class fills the gap */
+/* every party needs someone at the front and someone who heals (iq-m5-066: a knight, paladin or berserker; a cleric or
+   paladin): with nobody left in a seat, the Steward takes on a green volunteer from town (a knight or a cleric, a paladin
+   when both seats are empty); with fewer than four heroes in all, a volunteer of a calling nobody has fills the gap */
 export function ensureClasses(g){
-  const lv = Math.max(1, guildLevel(g) - 2), need = ['knight', 'cleric'];
+  const lv = Math.max(1, guildLevel(g) - 2), free = Object.values(g.heroes).filter(h => !postBound(h)), seat = lacking(free.map(h => h.cls)), need = seat.length ? [fillCls(seat)] : [];      // a Loyal guard won't leave the post to fill a seat
   if (Object.keys(g.heroes).length < 4) for (const c of ['ranger', 'mage']) if (!Object.values(g.heroes).some(h => h.cls === c)) need.push(c);
   for (const cls of need){
-    if (Object.values(g.heroes).some(h => h.cls === cls && !postBound(h))) continue;          // a Loyal guard won't leave the post to fill the seat
+    if (Object.values(g.heroes).some(h => h.cls === cls && !postBound(h))) continue;
     const r = rng(hashSeed(g.clock | 0, 'volunteer' + cls)), nm = heroName(r, cls, namesInUse(g));
     g.heroes[nm] = {cls, traits: [r.pick(['brave', 'cautious', 'curious', 'loyal']), r.pick(['strong', 'lazy', 'cheerful', 'grumpy'])], acumen: .45, lv, xp: 0, perks: [], gear: starterKit(r, cls, lv), mood: 0, duty: 'party', hired: dayOf(g), came: {by: 'volunteer', at: g.clock || 0}};
-    note(g, `With no ${cls} left, the Steward takes on ${nm}, a green volunteer from town.`);
+    note(g, `With ${isFront(cls) && isHealer(cls) ? 'nobody to hold the front or to heal' : isFront(cls) ? 'nobody to hold the front' : isHealer(cls) ? 'nobody who heals' : 'no ' + cls} left, the Steward takes on ${nm}, a green volunteer from town.`);
   }
 }
-/* who goes on the next contract: one melee hero and one healer, chosen by the Steward, then two volunteers. Heroes ask to
+/* who goes on the next contract: someone for the front and someone who heals, chosen by the Steward, then two volunteers. Heroes ask to
    go by their traits and mood and by what the contract is: glory hounds want a boss worth the name, the greedy want rich
    pickings, the cautious steer clear of a Deathmark, the curious want somewhere new. Wounded heroes never go. */
-const MELEE = ['knight'], HEALER = ['cleric'];
 export const postBound = h => h.duty === 'guard' && hasTrait(h, 'loyal');
 export function chooseParty(g, site){
   const free = Object.entries(g.heroes).filter(([, h]) => !injured(g, h) && !postBound(h)), out = [];
   const fit = ([, h]) => (h.duty === 'party' ? 1 : 0) + (h.acumen || .6) + (h.mood || 0)*.05 + (h.lv || 1)*.01;
-  for (const role of [MELEE, HEALER]){ const best = free.filter(([n, h]) => role.includes(h.cls) && !out.includes(n)).sort((a, b) => fit(b) - fit(a))[0]; if (best) out.push(best[0]); }
+  for (const seat of ['front', 'healer']){ if (lacking(out.map(n => g.heroes[n].cls)).indexOf(seat) < 0) continue; const best = free.filter(([n, h]) => fills(h.cls, seat) && !out.includes(n)).sort((a, b) => fit(b) - fit(a))[0]; if (best) out.push(best[0]); }      // (a paladin who takes the front seat takes the healer's too)
   const G = site ? GRADES[site.grade] : null, st = site && g.realm ? g.realm.sites[site.id] : null, r = rng(hashSeed(g.clock | 0, 'volunteers'));
   const want = ([n, h]) => { let w = fit([n, h]) + r()*.25;
     if (!site) return w;

@@ -31,10 +31,10 @@ export const SPRAWL_TUNE = {get boss(){ return SPRAWL_BOSS; }};      // (the num
 /* the callings' numbers live in sim/classes.js (iq-m5-066: nine classes) */
 /* the new callings' own moves (iq-m5-066): the berserker's leap (from 2.6 to 7 paces, onto the foe, a shockwave where it
    lands: the target takes k of a blow, those within r a share, lesser foes stagger), its rage (a stack for every wound,
-   per stack more damage, fading when nobody has hit it for a while), and the paladin's aura (every hero within r takes a
+   per stack more damage, a share of every blow she lands back as health (never anyone else's), fading when nobody has hit it for a while), and the paladin's aura (every hero within r takes a
    share less damage; Aura of Devotion adds to it) */
 export const CLASS_TUNE = {leap: {min: 2.6, max: 7, cd: 9, dur: .5, k: 1.15, splash: .5, r: 1.7, stun: .5},
-  rage: {max: 10, per: .03, fade: 4, drop: .6, low: .1}, aura: {r: 3.5, dr: .05}};
+  rage: {max: 10, per: .03, fade: 4, drop: .6, low: .1, leech: .1, dr: .02}, aura: {r: 3.5, dr: .05}};
 const FOES = {
   skel:        {sprite: 'skel', hp: 120, dmg: [12, 18], range: 1.05, rate: 1.3, speed: 1.6, armour: .05, name: 'Skeleton'},
   skel_archer: {sprite: 'skel_archer', hp: 84, dmg: [10, 16], range: 5.5, rate: 1.6, speed: 1.5, armour: 0, proj: 'arrow_bone', name: 'Bone archer'},
@@ -899,7 +899,7 @@ function hurt(run, src, tgt, amount, kind){
   if (!raw && hero && hero.buffs) amount *= 1 + buffV(run, hero, 'dmg');
   if (!raw && tgt.team === 1 && tgt.vuln && tgt.vuln.until > run.t) amount *= 1 + tgt.vuln.v;
   if (tgt.team === 0 && tgt.buffs) amount *= 1 - Math.min(.5, buffV(run, tgt, 'dr'));
-  if (!raw && tgt.team === 0){ const pal = auraOn(run, tgt); if (pal) amount *= 1 - pal; }      // a paladin's aura near them
+  if (!raw && tgt.team === 0){ const pal = auraOn(run, tgt); if (pal) amount *= 1 - pal; if (tgt.rage) amount *= 1 - tgt.rage*CLASS_TUNE.rage.dr; }      // a paladin's aura near them; a berserker's rage dulls the pain
   if (!raw && hero && hero.rage) amount *= 1 + hero.rage*CLASS_TUNE.rage.per + (hero.hp < hero.maxHp*.5 ? CLASS_TUNE.rage.low : 0);      // a berserker's rage
   if (tgt.team === 1 && tgt.k) tgt.lastHit = run.t;
   // a raid on the hall: the guild fights on ground it knows (HOME), and each defender's first blow comes from cover
@@ -923,10 +923,10 @@ function hurt(run, src, tgt, amount, kind){
     }
     if (tgt.stagger > 0) dmg = Math.round(dmg*1.6);
     if (tgt.kit === 'gravecaller' && run.foes.filter(q => q.alive && q.summoned === tgt.id).length >= 2) dmg = Math.round(dmg*.5);   // its servants soak the blows
-    if (tgt.mode === 'bulwark' && src && src.team === 0){ dmg = Math.round(dmg*.5); hurt(run, null, src, src.maxHp*.06, 'thorns'); teach(run, src, 'bulwark', .5); }
+    if (tgt.mode === 'bulwark' && src && src.team === 0){ dmg = Math.round(dmg*.5); if (!(src.bulT > run.t)){ src.bulT = run.t + .4; hurt(run, null, src, src.maxHp*.06, 'thorns'); } teach(run, src, 'bulwark', .5); }      // (it bites once a blow: a sweep through a crowd or a leap's shockwave counts once, iq-m5-066)
   }
   if (tgt.team === 0 && tgt.ward > 0){ const a = Math.min(tgt.ward, dmg); tgt.ward -= a; dmg -= a; }
-  if (hero && !raw && dmg > 0 && hero.alive && !hero.downed){ const lch = stat(hero, 'leech') + (hero.buffs ? buffV(run, hero, 'leech') : 0); if (lch) hero.hp = Math.min(hero.maxHp, hero.hp + dmg*lch); }
+  if (hero && !raw && dmg > 0 && hero.alive && !hero.downed){ const lch = stat(hero, 'leech') + (hero.buffs ? buffV(run, hero, 'leech') : 0) + (hero.cls === 'berserker' ? CLASS_TUNE.rage.leech : 0); /* a berserker drinks from her own blows */ if (lch) hero.hp = Math.min(hero.maxHp, hero.hp + dmg*lch); }
   if (tgt.team === 1 && tgt.shield > 0){ const a = Math.min(tgt.shield, dmg); tgt.shield -= a; dmg -= a; if (tgt.shield <= 0) run.events.push({type: 'shieldbreak', id: tgt.id}); }
   let gate = false;
   if (tgt.gates && tgt.gates.length && tgt.hp - dmg < tgt.maxHp*tgt.gates[0]){ dmg = Math.max(0, tgt.hp - Math.round(tgt.maxHp*tgt.gates[0])); gate = true; }
@@ -1000,13 +1000,16 @@ function auraOn(run, tgt){
 }
 /* the berserker's pick: a knot of foes to land in, a foe on the back line, else the nearest */
 function bruiserPick(run, h, list){
-  const sc = f => dist(h, f) - 1.1*list.filter(o => o !== f && dist(o, f) < 1.6).length - (f.target && f.target.team === 0 && !isFront(f.target) && dist(f, f.target) < 2.2 ? 2 : 0) - (f.kit ? 1 : 0);
+  const T = run.heroes.find(q => isTank(q) && q.alive && !q.downed), near = f => T && dist(T, f) < 3.5 ? 2.5 : 0;      // beside the tank, where the foes are already turned away from her
+  const sc = f => dist(h, f) - near(f) - .8*list.filter(o => o !== f && dist(o, f) < 1.6).length - (f.target && f.target.team === 0 && !isFront(f.target) && dist(f, f.target) < 2.2 ? 2 : 0) - (f.kit ? 1 : 0);
   return list.slice().sort((a, b) => sc(a) - sc(b))[0];
 }
 /* the leap: from a distance, up and onto the foe (it takes half a second in the air, drawn as an arc), then the shockwave */
 function leapStep(run, h, tgt, k){
-  if (h.cls !== 'berserker' || !tgt || tgt.kind === 'cage' || !tgt.alive || (!k && h.leapCD > 0) || h.caged || run.scene && run.scene.duel) return false;
-  const L = CLASS_TUNE.leap, d0 = dist(h, tgt); if (d0 < L.min || d0 > L.max || !los(run.d, h.x, h.y, tgt.x, tgt.y)) return false;
+  if (globalThis.__NOLEAP || h.cls !== 'berserker' || !tgt || tgt.kind === 'cage' || !tgt.alive || (!k && h.leapCD > 0) || h.caged || run.scene && run.scene.duel) return false;
+  const L = CLASS_TUNE.leap, d0 = dist(h, tgt), great = tgt.kit || tgt.boss || tgt.lt || tgt.elite || tgt.rank === 'champion';
+  if (great && !(tgt.taunt > 0 && tgt.target && isTank(tgt.target)) && run.heroes.some(q => isTank(q) && q.alive && !q.downed)) return false;      // a great foe: only once the tank has it turned (a sharp berserker waits for that)
+  if (!tgt.aware || (tgt.mode === 'bulwark' && noticed(run, h, tgt.bulwark || {}, 'bulwark')) || d0 < L.min || d0 > L.max || !los(run.d, h.x, h.y, tgt.x, tgt.y)) return false;
   // land just short of the foe, on open ground
   let x1 = null, y1 = null; for (const back of [.85, 1.2, .6]){ const x = tgt.x + (h.x - tgt.x)/d0*back, y = tgt.y + (h.y - tgt.y)/d0*back; if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)){ x1 = x; y1 = y; break; } }
   if (x1 == null) return false;
@@ -1046,18 +1049,18 @@ function heroAct(run, h, foesNear){
   if (isTank(h) && braceStep(run, h, foesNear)) return true;
   const allies = standing(run);
   if (c.heal){
-    // cleanse rot, shield the party before a big hit, then heal (a paladin only heals: the cleanse and the ward are a cleric's)
+    // cleanse rot, shield the party before a big hit, then heal (a paladin too, iq-m5-066: his prayers are a little weaker)
     const cleric = c.role === 'healer';
-    if (cleric && h.cleanseCD <= 0){ const sick = allies.find(a => a.rot && noticed(run, h, a.rot, 'rot')); if (sick && dist(h, sick) < 6.5){ sick.rot = null; h.cleanseCD = 7*cdMul(h); h.anim.cast = .5; run.events.push({type: 'cleanse', id: sick.id}); say(run, h, 'cleanse'); } }
+    if (h.cleanseCD <= 0){ const sick = allies.find(a => a.rot && noticed(run, h, a.rot, 'rot')); if (sick && dist(h, sick) < 6.5){ sick.rot = null; h.cleanseCD = 7*cdMul(h); h.anim.cast = .5; run.events.push({type: 'cleanse', id: sick.id}); say(run, h, 'cleanse'); } }
     const cutters = allies.filter(a => (BASH.has(a.cls) && a.bashCD <= 0) || (PIN.has(a.cls) && a.pinCD <= 0));
     const marked = lesson(run, h, 'bolt') >= 1 && !cutters.length ? run.foes.find(f => f.alive && f.cast && f.cast.target && f.cast.t < 1.2 && noticed(run, h, f.cast, castM(f.cast))) : null;
     const big = run.zones.find(z => z.big && z.t > .3 && !z.warded && noticed(run, h, z, zm(z))) || (marked && !marked.cast.warded ? marked.cast : null);
-    if (cleric && big && h.wardCD <= 0){ big.warded = true; h.wardCD = 18*cdMul(h); h.anim.cast = .6; say(run, h, 'ward');
+    if (big && h.wardCD <= 0){ big.warded = true; h.wardCD = 18*cdMul(h); h.anim.cast = .6; say(run, h, 'ward');
       for (const a of allies) if (dist(h, a) < 7){ a.ward = Math.round(a.maxHp*.22*(1 + stat(h, 'ward'))); a.wardT = 4; run.events.push({type: 'ward', id: a.id}); } }
     const hk = cleric ? 'cd2' : 'healCD';                        // a paladin's prayers keep their own clock (his taunt uses cd2)
     if (h[hk] <= 0){
-      const hurtAlly = allies.filter(a => a.hp < a.maxHp*((cleric ? .68 : .6) + .1*Math.max(0, bond(run, h, a)))).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
-      if (hurtAlly && dist(h, hurtAlly) < (cleric ? 6.5 : 5)){ const n = Math.round(roll(run, c.heal) * (.55 + .45*h.mult) * (h.lvF || 1) * (1 + stat(h, 'heal') + stat(hurtAlly, 'mend') + (hasTrait(h, 'pious') ? .05 : 0))); /* heals keep pace with health, not weapon power */ bondEvent(run, h, hurtAlly, .0006); hurtAlly.hp = Math.min(hurtAlly.maxHp, hurtAlly.hp + n);
+      const hurtAlly = allies.filter(a => a.hp < a.maxHp*((cleric ? .68 : .66) + .1*Math.max(0, bond(run, h, a)))).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
+      if (hurtAlly && dist(h, hurtAlly) < 6.5){ const n = Math.round(roll(run, c.heal) * (.55 + .45*h.mult) * (h.lvF || 1) * (1 + stat(h, 'heal') + stat(hurtAlly, 'mend') + (hasTrait(h, 'pious') ? .05 : 0))); /* heals keep pace with health, not weapon power */ bondEvent(run, h, hurtAlly, .0006); hurtAlly.hp = Math.min(hurtAlly.maxHp, hurtAlly.hp + n);
         if (has(h, 'dawnbreak')) for (const a of allies) if (a !== hurtAlly && dist(a, hurtAlly) < 2.2){ const m2 = Math.round(n*.4); a.hp = Math.min(a.maxHp, a.hp + m2); run.events.push({type: 'heal', x: a.x, y: a.y, n: m2, id: a.id, src: h.id}); } h[hk] = c.healRate; h.anim.cast = .5; if (!cleric) run.events.push({type: 'holylight', id: h.id, to: hurtAlly.id});
         run.events.push({type: 'heal', x: hurtAlly.x, y: hurtAlly.y, n, id: hurtAlly.id, src: h.id}); }
     }
@@ -2088,7 +2091,7 @@ function stageBoss(run, kit){
    the ground and the raiders don't, so defenders always hit harder and take less (HOME), each gets one ambush strike
    from cover, and raiders move warily. Guards on post wait in the approach's alcoves; the off shift and the heroes at
    home come when the alarm goes up. Seeded and replayable from its inputs, like a contract. */
-const RAIDER = {knight: 'r_knight', ranger: 'r_ranger', mage: 'r_mage', cleric: 'r_cleric'};
+const RAIDER = {knight: 'r_knight', ranger: 'r_ranger', mage: 'r_mage', cleric: 'r_cleric', paladin: 'r_knight', berserker: 'r_knight', rogue: 'r_ranger', warlock: 'r_mage', bard: 'r_cleric'};
 export const HOME = 1.2, AMBUSH = 1.8, WARY = .88;
 /* a defender's home advantage now: the raid's shared figure (vault.js homeAdvantage), plus their own: a guard knows the
    post (+5%), a good mood steadies (+3%) and a bad one shakes (-4%), and the vault level below is fortified ground
@@ -2140,7 +2143,7 @@ export function newRaid(o){
       x: ex + .5 + (i % 2), y: ey + .5 - Math.floor(i / 2)*.9, px: 0, py: 0, room: -1, hp: Math.round(k.hp*sc), maxHp: Math.round(k.hp*sc), scale: sc, cd: r.range(0, 1), cd2: 2,
       alive: true, aware: true, facing: -1, boss: false, elite: true, lt: false, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0,
       phase: 'in', loot: 0, carry: false, maze: null, banner: o.rival && o.rival.cols};
-    if (o.rival && o.rival.cult){ f.layers = layersFor({fam: 'cultist', look: i % 2 ? 'red' : 'black', role: {knight: 'brute', ranger: 'archer', mage: 'caster', cleric: 'healer'}[q.cls] || 'brute', el: 'fire', head: i % 2}); f.tint = ELEMENT.fire.tint; }   // zealots, not adventurers
+    if (o.rival && o.rival.cult){ f.layers = layersFor({fam: 'cultist', look: i % 2 ? 'red' : 'black', role: {knight: 'brute', ranger: 'archer', mage: 'caster', cleric: 'healer', paladin: 'brute', berserker: 'brute', rogue: 'archer', warlock: 'caster', bard: 'healer'}[q.cls] || 'brute', el: 'fire', head: i % 2}); f.tint = ELEMENT.fire.tint; }   // zealots, not adventurers
     f.px = f.x; f.py = f.y; run.foes.push(f);
   });
   if (run.raid.door){ const tot = run.foes.reduce((a, f) => a + f.maxHp, 0); run.raid.door.hp = run.raid.door.max = Math.round(tot * .45); }

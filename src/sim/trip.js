@@ -3,6 +3,7 @@
    dungeon, makes camp and rests. A move stop (the hall or Greywater): it walks there and rests. Every step is driven by
    the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
    Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
+import { lacking, fills } from './classes.js';
 import { setOut, fareWithWrits } from './pastimes.js';
 import { arcSites } from './arcs.js';
 import { roadEvents, fireRoad, fitScenes } from './events.js';
@@ -87,7 +88,7 @@ function fieldable(g, place){
     // away from the hall the Company can only set out with who is there: nobody walks in from the hall to stand in
     const present = [...(T.party || []), ...(T.carry || [])].filter(n => H(n)), names = present.filter(n => !injured(g, H(n))), hurt = present.filter(n => injured(g, H(n)));
     const stand = Object.fromEntries(Object.entries(T.stand || {}).filter(([, s]) => present.includes(s)));
-    const lack = ['knight', 'cleric'].filter(c => !names.some(n => H(n).cls === c));
+    const lack = lacking(names.map(n => H(n).cls));
     if (lack.length || names.length < 3) return {names: null, hurt, present, why: hurt.length ? `waits for ${listNames(hurt)} to mend` : 'is short of hands'};
     return {names, stand, hurt, present};
   }
@@ -96,7 +97,7 @@ function fieldable(g, place){
   { const C = fixCompany(g), mending = C.members.filter(n => H(n) && injured(g, H(n)) && !rejoinOf(g, n)), coming = C.members.filter(n => H(n) && rejoinOf(g, n));
     if (mending.length || coming.length) return {names: null, why: [mending.length ? `waits for ${listNames(mending)} to mend` : '', coming.length ? `waits for ${listNames(coming)} to come home` : ''].filter(Boolean).join(' and ') + ' (the Company sets out together)'}; }
   const P = companyParty(g), names = P.names;
-  const lack = ['knight', 'cleric'].filter(c => !names.some(n => H(n).cls === c));
+  const lack = lacking(names.map(n => H(n).cls));
   if (lack.length) return {names: null, why: waitWhy(g, lack)};
   if (names.length < 3){ const hurt = fixCompany(g).members.filter(n => H(n) && injured(g, H(n)));
     return {names: null, why: hurt.length ? `waits for ${listNames(hurt)} to mend (nobody else is free to stand in)` : 'waits for a third hero to be free'}; }
@@ -105,11 +106,11 @@ function fieldable(g, place){
 /* why the Company cannot set out without a knight or a cleric, in words that fit: who is mending, or that nobody of
    that calling is free */
 function waitWhy(g, lack){
-  const C = fixCompany(g), parts = lack.map(cls => { const m = C.members.find(n => g.heroes[n] && g.heroes[n].cls === cls && injured(g, g.heroes[n]));
-    if (m) return {who: m, cls, mend: true}; const any = Object.entries(g.heroes).find(([, h]) => h.cls === cls && injured(g, h)); return {who: any ? any[0] : null, cls, mend: !!any}; });
-  const mend = parts.filter(p => p.mend), none = parts.filter(p => !p.mend);
-  const a = mend.length ? `waits for ${listNames(mend.map(p => p.who))} to mend` : '', b = none.length ? `has no ${listNames(none.map(p => p.cls))} free` : '';
-  return `${[a, b].filter(Boolean).join(' and ')} (it needs a knight and a cleric to set out)`;
+  const C = fixCompany(g), parts = lack.map(seat => { const m = C.members.find(n => g.heroes[n] && fills(g.heroes[n].cls, seat) && injured(g, g.heroes[n]));
+    if (m) return {who: m, seat, mend: true}; const any = Object.entries(g.heroes).find(([, h]) => fills(h.cls, seat) && injured(g, h)); return {who: any ? any[0] : null, seat, mend: !!any}; });
+  const mend = parts.filter(p => p.mend), none = parts.filter(p => !p.mend), SEAT = {front: 'nobody free to hold the front', healer: 'nobody free who heals'};
+  const a = mend.length ? `waits for ${listNames([...new Set(mend.map(p => p.who))])} to mend` : '', b = none.length ? `has ${none.map(p => SEAT[p.seat]).join(' and ')}` : '';
+  return `${[a, b].filter(Boolean).join(' and ')} (it needs someone at the front and someone who heals to set out)`;
 }
 /* a line in the feed for each stand-in, the first time they step in, and when the mended member takes their place
    back; worded a few ways, with a word from the hero in their own voice (sim/voices.js). The wording comes from its own

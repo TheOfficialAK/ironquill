@@ -1,4 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { isTank } from '../sim/classes.js';
 import { LEGIBLE } from '../gfx/font.js';
 import { speechBubble, groupTag } from '../gfx/draw.js';
 import { onDay, dateWord } from '../sim/calendar.js';
@@ -337,8 +338,8 @@ export class Hud {
       T(g, h.name, x + 22, y, h.dead || h.grave ? RED : h.downed ? FAINT : CREAM); T(g, h.dead ? 'FALLEN' : h.grave ? 'WOUNDED' : h.downed ? 'DOWN' : 'Lv ' + h.lv, x + 22 + bw, y, h.dead ? RED : FAINT, 'right');
       g.fillStyle = '#121018'; g.fillRect(x + 22, y + 10, bw, 5); g.fillStyle = '#3a1418'; g.fillRect(x + 23, y + 11, bw - 2, 3);
       const v = Math.max(0, h.hp / h.maxHp); g.fillStyle = '#c83a3a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 3); g.fillStyle = '#ee6a5a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 1);
-      const rc = {knight: '#e8b04a', ranger: '#7fd06a', mage: '#6aa8f0', cleric: '#6aa8f0'}[h.cls];
-      const rv = h.cls === 'mage' || h.cls === 'cleric' ? Math.max(.1, 1 - Math.max(0, h.cd2 || 0) / 2.2) : h.cls === 'knight' ? Math.max(.1, 1 - Math.max(0, h.cd2 || 0) / 9) : Math.max(.1, 1 - Math.max(0, h.cd) / 1.05);
+      const rc = {knight: '#e8b04a', ranger: '#7fd06a', mage: '#6aa8f0', cleric: '#6aa8f0', paladin: '#f6cc58', berserker: '#e8603a', rogue: '#c0c0d0', warlock: '#8ad060', bard: '#e896c8'}[h.cls];
+      const rv = h.cls === 'mage' || h.cls === 'cleric' ? Math.max(.1, 1 - Math.max(0, h.cd2 || 0) / 2.2) : h.cls === 'berserker' ? Math.max(.1, 1 - Math.max(0, h.leapCD || 0) / 9) : isTank(h) ? Math.max(.1, 1 - Math.max(0, h.cd2 || 0) / 9) : Math.max(.1, 1 - Math.max(0, h.cd) / 1.05);
       g.fillStyle = '#121018'; g.fillRect(x + 22, y + 15, bw, 3); g.fillStyle = '#1c2034'; g.fillRect(x + 23, y + 16, bw - 2, 1); g.fillStyle = rc; g.fillRect(x + 23, y + 16, Math.round((bw - 2)*rv), 1);
     });
     panel(g, 4, beltY, W - 8, 28);
@@ -516,7 +517,7 @@ export class Hud {
           this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.feasts = v; save(); }, tip: v ? 'feasts:on' : 'feasts:off'}); });
         dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
     const ED = [['servants', 'Clear servants first', 'Kill a boss\'s summoned servants before the boss.', 'leader'], ['leader', 'Go for the leader', 'Ignore servants and strike the boss.', 'servants'],
-      ['cleric', 'Guard the cleric', 'The back line never strays far from the cleric.'], ['interrupts', 'Save interrupts', 'Shield Bash is kept for boss casts, always.'],
+      ['cleric', 'Guard the healer', 'The back line never strays far from the cleric or paladin.'], ['interrupts', 'Save interrupts', 'Shield Bash is kept for boss casts, always.'],
       ['search', 'Search everything', 'Stop for every chest, shelf and coffin.', 'nosearch'], ['nosearch', 'No detours', 'Only search what is on the way.', 'search'], ['potions', 'Drink early', 'Heroes drink draughts sooner.']];
     const cw2 = Math.floor((w - 24) / 2), eh = ED.some(([, nm]) => wrap(nm.toUpperCase(), cw2 - 8).length > 1) ? 26 : 18;      // names that need two lines get taller buttons
     B.push({h: 13 + Math.ceil(ED.length / 2)*(eh + 3) + 2, draw: by => { this.tipT(g, 'EDICTS', x + 10, by + 2, FAINT, 'left', 'edicts'); T(g, `${C.edicts.length} OF 3`, x + w - 10, by + 2, C.edicts.length >= 3 ? GOLD : DIM, 'right'); const yy = by + 13;
@@ -675,7 +676,7 @@ export class Hud {
     const out = new Set(awayNames(G)), lv = hh.lv || 1, hurt = injured(G, hh), q = squadOf(G, n), inCo = fixCompany(G).members.includes(n);
     panel(g, x, y, w, h, n.toUpperCase()); closeBtn(); const B = [];
     // class, level and the bar to the next
-    B.push({h: 18, draw: by => { const cl = hh.cls[0].toUpperCase() + hh.cls.slice(1); T(g, cl, x + 10, by, CREAM); this.tipT(g, `LV ${lv}`, x + 16 + textWidth(cl), by, GOLD, 'left', 'level');
+    B.push({h: 18, draw: by => { const cl = hh.cls[0].toUpperCase() + hh.cls.slice(1); this.tipT(g, cl, x + 10, by, CREAM, 'left', 'class:' + hh.cls);      // its tip says what the calling does (iq-m5-066) this.tipT(g, `LV ${lv}`, x + 16 + textWidth(cl), by, GOLD, 'left', 'level');
       if (lv < 100) this.tipT(g, `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% TO LV ${lv + 1}`, x + w - 26, by, DIM, 'right', 'xp');
       g.fillStyle = '#121018'; g.fillRect(x + 10, by + 11, w - 20, 4); g.fillStyle = '#8fd46a'; g.fillRect(x + 11, by + 12, Math.round((w - 22)*(lv >= 100 ? 1 : Math.min(1, (hh.xp || 0)/xpNeed(lv)))), 2); }});
     // chips: where, ready or wounded, mood, traits (tap a trait for what it means)
