@@ -12,6 +12,7 @@
    round again inside that span. This file holds the library and the planning (pure, seeded); the staging, which needs
    the fight's own helpers, is driven from sim/run.js through the small api it hands puzzleStep. */
 import { like, isFront, isScout, isTank, KIN, CALLINGS } from './classes.js';
+import { SITE_SET, SETTINGS } from './settings.js';      // the newer dungeons' settings (iq-m5-067)
 import { rng, hashSeed } from './rng.js';
 
 export const PZ = {
@@ -30,10 +31,10 @@ export const PZ = {
 /* where a site's dungeon is: the art's kind (barrow, crypt, tower, abbey, mine, gate; den, dig, cave for the places that
    come and go) and its country (also used by the realm map, view/realmmap.js) */
 const KIND_BY = {farm: 'barrow', wood: 'barrow', marsh: 'crypt', hills: 'tower', ash: 'crypt', peaks: 'gate'};
-export const siteKindOf = s => !s ? 'crypt' : s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt')
+export const siteKindOf = s => !s ? 'crypt' : s.set && SITE_SET[s.id] && !SITE_SET[s.id].look ? SETTINGS[s.set].kind : s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt')
   : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey'
   : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND_BY[s.terrain] || 'crypt';
-export const placeWhere = s => ({kind: siteKindOf(s), terrain: (s && s.terrain) || 'farm'});
+export const placeWhere = s => ({kind: siteKindOf(s), terrain: (s && s.terrain) || 'farm', set: (s && s.set) || 'crypt'});      // set: its setting's look (sim/settings.js, iq-m5-067)
 
 /* the library. best: the callings that read it best (ideal, then also); traits: who else has a knack; fits: the kinds of
    site it belongs in (weight); roles: where it can stand (way: across the only way on; shortcut: across a loop; room: the
@@ -42,7 +43,7 @@ export const placeWhere = s => ({kind: siteKindOf(s), terrain: (s && s.terrain) 
    at a time over a bridge); verb: what the work looks like (anim); words: plain-English dice */
 export const PUZZLES = {
   runes: {name: 'Rune-locked door', what: 'A door of carved runes with no handle and no hinge.', best: ['mage', 'warlock'], also: ['cleric'], traits: ['bookish', 'curious'],
-    fits: {tower: 3, abbey: 2, crypt: 2, gate: 3, dig: 3, barrow: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'browse', look: 'runes',
+    fits: {tower: 3, abbey: 2, crypt: 2, gate: 3, dig: 3, barrow: 1, forge: 2, vault: 3, feyhall: 3, temple: 2, giant: 2}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'browse', look: 'runes',
     ok: 'READ IT', no: 'MISREAD', words: ['RUNES READ', 'MISREAD: IT BURNS'],
     variants: {
       oldtongue: {see: 'A door of runes in the old tongue bars the way.', try: ['The old tongue. Give me a moment.', 'Third line down... "the one who waits".', 'These are older than the crypt.'], win: '{who} speaks the words. The runes dim and the door sinks into the floor.', lose: 'The runes flare white and burn {who}.'},
@@ -51,7 +52,7 @@ export const PUZZLES = {
       ember: {see: 'Runes cut in black glass glow faintly over a door.', try: ['They wake in firelight. Hold the torch close.', 'Ember script. Read it before it fades.', 'The glass is warm.'], win: 'The ember script flares and fades; the door cracks open.', lose: 'The glass flares and scorches {who}.'}
     }},
   plates: {name: 'Hidden pressure plates', what: 'A shut door with no lock; somewhere a plate in the floor works it.', best: ['ranger', 'rogue'], also: ['knight'], traits: ['vigilant', 'curious'],
-    fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 2, dig: 2, mine: 1, den: 1, cave: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'rummage', look: 'slab',
+    fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 2, dig: 2, mine: 1, den: 1, cave: 1, sewer: 1, forge: 2, feyhall: 2, fort: 2, quarry: 1, temple: 2, wreck: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'rummage', look: 'slab',
     ok: 'FOUND IT', no: 'WRONG STONE', words: ['FOUND THE PLATE', 'WRONG STONE: DARTS'],
     variants: {
       plate: {see: 'A blank stone door, no handle. Somewhere a plate works it.', try: ['One of these flags is a plate.', 'This one sits a hair low.', 'Dust is thinner here...'], win: '{who} presses a flagstone; something clicks, and the door rolls aside.', lose: 'Wrong stone: darts hiss from the wall at {who}.'},
@@ -60,7 +61,7 @@ export const PUZZLES = {
       weight: {see: 'A door hangs on a hidden counterweight.', try: ['There is a hollow under this floor.', 'Find where the weight hangs.', 'Listen. It knocks hollow here.'], win: '{who} finds the weight\'s stone and leans on it: the door lifts.', lose: 'The wrong stone drops a little, and darts spit at {who}.'}
     }},
   bars: {name: 'Barred or stuck gate', what: 'Rusted bars, a swollen door or a fall of rock: it wants strength.', best: ['knight'], also: ['cleric'], traits: ['strong', 'brave'],
-    fits: {gate: 3, tower: 2, crypt: 2, mine: 3, barrow: 2, cave: 3, den: 3, dig: 2, abbey: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'pry', look: 'bars',
+    fits: {gate: 3, tower: 2, crypt: 2, mine: 3, barrow: 2, cave: 3, den: 3, dig: 2, abbey: 1, sewer: 3, forge: 2, fort: 3, quarry: 2, wreck: 2, giant: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'pry', look: 'bars',
     ok: 'FORCED IT', no: 'WON\'T BUDGE', words: ['FORCED IT', 'WON\'T BUDGE'],
     variants: {
       portcullis: {kinds: ['gate', 'tower', 'crypt', 'mine', 'barrow', 'abbey', 'dig'], see: 'A rusted portcullis bars the way.', try: ['Lift with me. On three.', 'It is rusted in its grooves.', 'Shoulder under the bar...'], win: '{who} heaves the portcullis up and wedges it.', lose: 'The bars slip and crash down on {who}\'s hands.'},
@@ -70,7 +71,7 @@ export const PUZZLES = {
       beam: {see: 'A fallen beam pins the door shut.', try: ['Lever it with the haft.', 'It is only wood. Heavy wood.', 'Lift!'], win: '{who} levers the beam off and the door swings free.', lose: 'The beam rolls back onto {who}.'}
     }},
   seal: {name: 'Warded seal', what: 'A seal over restless dead; a cleric can quiet them, else they rise.', best: ['cleric'], also: ['mage'], traits: ['pious'],
-    fits: {crypt: 3, barrow: 3, abbey: 3, dig: 1, tower: 1}, roles: ['way', 'shortcut', 'room'], how: 'quiet', verb: 'pray', look: 'seal',
+    fits: {crypt: 3, barrow: 3, abbey: 3, dig: 1, tower: 1, vault: 2, temple: 2, giant: 3}, roles: ['way', 'shortcut', 'room'], how: 'quiet', verb: 'pray', look: 'seal',
     ok: 'QUIETED', no: 'THEY STIR', words: ['THE DEAD SLEEP', 'THEY RISE'],
     variants: {
       ward: {see: 'A warded seal is set across the door. Behind it, something scratches.', try: ['Rest. Rest now.', 'Light keep you, whoever you were.', 'Hush. We mean no harm.'], win: '{who} speaks the rite. The scratching stops and the seal opens of itself.', lose: 'The seal cracks. The dead behind it rise.'},
@@ -78,7 +79,7 @@ export const PUZZLES = {
       bell: {see: 'A bell of the dead hangs over a sealed arch.', try: ['One stroke, softly, to lay them down.', 'Not too hard. Not too hard...', 'Listen to it ring.'], win: '{who} rings the bell once. Silence, and the arch opens.', lose: 'The bell cracks. Bones stir behind the arch.'}
     }},
   levers: {name: 'Levers in order', what: 'Levers or gears that open the way only in the right order.', best: ['mage', 'ranger'], also: ['knight'], traits: ['curious', 'bookish', 'vigilant'],
-    fits: {tower: 3, mine: 3, gate: 3, dig: 2, abbey: 1, crypt: 1}, roles: ['way', 'shortcut', 'room'], how: 'sequence', verb: 'rummage', look: 'iron', device: 'pz_lever',
+    fits: {tower: 3, mine: 3, gate: 3, dig: 2, abbey: 1, crypt: 1, sewer: 2, forge: 3, fort: 2, quarry: 2}, roles: ['way', 'shortcut', 'room'], how: 'sequence', verb: 'rummage', look: 'iron', device: 'pz_lever',
     ok: 'RIGHT ORDER', no: 'WRONG ORDER', words: ['RIGHT ORDER', 'WRONG ORDER: IT BITES'],
     variants: {
       levers: {see: 'An iron door, and three levers on the walls.', try: ['The scratches say which goes first.', 'Left, then far, then near?', 'Pull on my word.'], win: 'The last lever drops; chains rattle and the iron door rises.', lose: 'Wrong order: a dart volley rakes the passage.'},
@@ -87,7 +88,7 @@ export const PUZZLES = {
       bells: {see: 'Bell ropes hang by a door of iron bands.', try: ['A chime, in the old order.', 'Low, high, middle.', 'Listen for the answer.'], win: 'The last bell answers; the bands slide back.', lose: 'A clang, and the floor shudders: grit and stones fall.'}
     }},
   statues: {name: 'Statues to turn', what: 'Statues that must all face the door before it opens.', best: ['knight', 'mage'], also: ['ranger'], traits: ['strong', 'curious'],
-    fits: {abbey: 3, crypt: 2, gate: 2, tower: 2, barrow: 2}, roles: ['way', 'shortcut', 'room'], how: 'sequence', verb: 'pry', look: 'iron', device: 'statue',
+    fits: {abbey: 3, crypt: 2, gate: 2, tower: 2, barrow: 2, vault: 1, feyhall: 2, temple: 3, giant: 2}, roles: ['way', 'shortcut', 'room'], how: 'sequence', verb: 'pry', look: 'iron', device: 'statue',
     ok: 'THEY FACE IT', no: 'TOO FAR', words: ['ALL FACE THE DOOR', 'TURNED TOO FAR'],
     variants: {
       kings: {see: 'Statues of old kings stand about a shut door.', try: ['They all look away. Turn them to face it.', 'Mind the base, it grinds.', 'A little more...'], win: 'The last king turns to face the door, and it opens.', lose: 'A statue grinds past its mark, and the base pinches the one turning it.'},
@@ -95,7 +96,7 @@ export const PUZZLES = {
       saints: {see: 'Saints on plinths stand around a shut door.', try: ['Each saint to their own shrine.', 'The hands point the way.', 'Turn her to the light.'], win: 'The saints face their shrines; the door opens with a sigh.', lose: 'A plinth jams, and the saint\'s weight wrenches a shoulder.'}
     }},
   key: {name: 'Lost key', what: 'A locked grate; the key is somewhere on this floor.', best: ['ranger', 'rogue'], also: ['knight', 'cleric', 'mage'], traits: ['curious', 'vigilant'],
-    fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 1, mine: 2, dig: 2, cave: 1, den: 1}, roles: ['way', 'shortcut', 'room'], how: 'key', verb: 'rummage', look: 'grate',
+    fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 1, mine: 2, dig: 2, cave: 1, den: 1, sewer: 2, forge: 2, vault: 2, fort: 2, wreck: 2}, roles: ['way', 'shortcut', 'room'], how: 'key', verb: 'rummage', look: 'grate',
     ok: 'UNLOCKED', no: 'LOCKED', words: ['UNLOCKED', 'LOCKED'],
     variants: {
       grate: {see: 'A grate with a heavy lock. The key is not here.', holder: 'f_dead', find: '{who} finds a key on the dead warden\'s belt.', win: 'The key turns. The grate swings open.'},
@@ -104,7 +105,7 @@ export const PUZZLES = {
       chapel: {kinds: ['abbey', 'crypt', 'barrow', 'dig', 'tower'], see: 'A chapel gate, locked. The sexton kept the key.', holder: 'f_dead', find: '{who} finds the sexton\'s key in a pouch.', win: 'The sexton\'s key turns, and the chapel gate opens.'}
     }},
   flood: {name: 'Flooded passage', what: 'Deep water fills the way; a sluice nearby drains it.', best: ['knight'], also: ['ranger', 'mage'], traits: ['strong', 'curious'],
-    fits: {mine: 3, crypt: 2, cave: 3, abbey: 1, barrow: 1, den: 2}, roles: ['way', 'shortcut'], how: 'study', verb: 'pry', look: 'water', device: 'pz_sluice', wet: true,
+    fits: {mine: 3, crypt: 2, cave: 3, abbey: 1, barrow: 1, den: 2, sewer: 3, wreck: 3}, roles: ['way', 'shortcut'], how: 'study', verb: 'pry', look: 'water', device: 'pz_sluice', wet: true,
     ok: 'IT DRAINS', no: 'STUCK FAST', words: ['IT DRAINS', 'STUCK FAST: SOAKED'],
     variants: {
       sluice: {see: 'Black water fills the passage to the roof. A sluice wheel stands by it.', try: ['The wheel is rusted. Put your back in it.', 'It moved! Again!', 'Turn it the other way.'], win: 'The wheel turns; the water roars away down a drain.', lose: 'The wheel slips; a wave soaks the packs.'},
@@ -113,7 +114,7 @@ export const PUZZLES = {
       pump: {see: 'An old pump stands by a flooded passage.', try: ['Prime it first.', 'Keep a rhythm.', 'Faster!'], win: 'The pump coughs, then draws; the water falls away.', lose: 'The pump bursts and drenches the party\'s packs.'}
     }},
   bridge: {name: 'Collapsing bridge', what: 'A rotten bridge over a chasm: cross one at a time, carefully.', best: ['ranger'], also: ['mage', 'cleric'], traits: ['brave'],
-    fits: {mine: 3, cave: 3, gate: 3, den: 2, tower: 1, dig: 2, crypt: 1, abbey: 1, barrow: 1}, roles: ['bridge'], how: 'cross', verb: 'pry', look: 'bridge',
+    fits: {mine: 3, cave: 3, gate: 3, den: 2, tower: 1, dig: 2, crypt: 1, abbey: 1, barrow: 1, forge: 2, vault: 2, quarry: 3}, roles: ['bridge'], how: 'cross', verb: 'pry', look: 'bridge',
     ok: 'ACROSS', no: 'PLANK GIVES', words: ['SAFELY ACROSS', 'A PLANK GIVES'],
     variants: {
       planks: {see: 'A bridge of old planks spans a chasm. Several are missing.', test: '{who} tests the first planks.', win: 'Everyone is across.', lose: 'A plank snaps under {who}; a rope catches them.'},
@@ -122,7 +123,7 @@ export const PUZZLES = {
       stone: {see: 'A thin stone span crosses a chasm, cracked through.', test: '{who} stamps on the first stones.', win: 'All across.', lose: 'Stones break away under {who}; they scramble on.'}
     }},
   riddle: {name: 'Riddle door', what: 'A carved face asks a riddle; the right answer opens it.', best: ['mage', 'cleric', 'bard'], also: ['ranger'], traits: ['bookish', 'curious'],
-    fits: {tower: 3, barrow: 3, abbey: 2, dig: 2, crypt: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'browse', look: 'face',
+    fits: {tower: 3, barrow: 3, abbey: 2, dig: 2, crypt: 1, vault: 1, feyhall: 3, fort: 1, temple: 2, giant: 2}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'browse', look: 'face',
     ok: 'RIGHT ANSWER', no: 'WRONG ANSWER', words: ['RIGHT ANSWER', 'WRONG ANSWER'],
     variants: {
       face: {see: 'A great stone face is carved in a door. Its mouth moves.', win: '"{a}," says {who}. The face smiles, and the door opens.', lose: '"{wrong}," says {who}. The face breathes cold on them and falls silent.'},

@@ -20,6 +20,7 @@
 import { realmRivers, coastLine, riverHalf, townR, townOnMap, REALM_SCALE } from './rules.js';
 import { RIVERS, COAST, LAKES, PLACES } from '../sim/world.js';
 import { NODES, ROADS, MAP_H } from '../sim/realm.js';
+import { roadSegs } from '../sim/roadline.js';      // the roads' own lines (iq-m5-067)
 import { TOWNS } from './towns.js';
 
 export const GROW = {
@@ -43,7 +44,7 @@ let MAPD = null;
 const mapData = () => MAPD || (MAPD = (() => {
   const coastAt = coastLine(COAST), rivers = realmRivers(RIVERS, coastAt, MAP_H);
   const segs = rivers.flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], riverHalf(rv.name, i, rv.pts.length, rv.head)]));
-  const roads = ROADS.flatMap(rd => rd.slice(0, -1).map((k, i) => NODES[k] && NODES[rd[i + 1]] ? [...NODES[k], ...NODES[rd[i + 1]]] : null).filter(Boolean));
+  const roads = roadSegs();
   return {coastAt, segs, roads}; })());
 const segD = (x, y, q) => { const dx = q[2] - q[0], dy = q[3] - q[1], l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - q[0])*dx + (y - q[1])*dy)/l2)); return Math.hypot(x - q[0] - t*dx, y - q[1] - t*dy); };
 export const mapWet = (x, y, m = 3) => { const D = mapData(); if (x > D.coastAt(y) - m) return 'sea';

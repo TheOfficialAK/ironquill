@@ -1395,7 +1395,8 @@ function foeAct(run, f){
    What a role does beyond hitting: casters mark the ground, healers mend their side from behind it, summoners call up
    lesser things; and what the elite affixes add (shields that come back, blinking behind the line). Returns true when
    the monster spent its tick on that. */
-const MINION = {undead: {fam: 'undead', look: 'mites', role: 'skirmisher'}, cultist: {fam: 'undead', look: 'skel', role: 'skirmisher'}, beast: {fam: 'beast', look: 'rats', role: 'skirmisher'}};
+const MINION = {undead: {fam: 'undead', look: 'mites', role: 'skirmisher'}, cultist: {fam: 'undead', look: 'skel', role: 'skirmisher'}, beast: {fam: 'beast', look: 'rats', role: 'skirmisher'},
+  construct: {fam: 'construct', look: 'shards', role: 'skirmisher'}, fungal: {fam: 'fungal', look: 'spores', role: 'skirmisher'}, drowned: {fam: 'drowned', look: 'eels', role: 'skirmisher'}, fey: {fam: 'fey', look: 'wisps', role: 'skirmisher'}, demon: {fam: 'demon', look: 'imps', role: 'skirmisher'}};      // (iq-m5-067: the newer families call their own)
 function monsterAct(run, f, k, heroes, tgt){
   f.roleCD -= DT;
   if (f.shieldMax && f.shield < f.shieldMax && run.t - f.lastHit > 8){ f.shield = f.shieldMax; run.events.push({type: 'shield', id: f.id}); }

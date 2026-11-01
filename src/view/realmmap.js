@@ -27,6 +27,8 @@ import { hallStage } from '../sim/hallgrid.js';
 import { theCamp } from '../sim/camps.js';
 import { couriersOut, courierAt } from '../sim/couriers.js';
 import { errandsOut, errandAt, ROLES as HROLES } from '../sim/household.js';
+import { roadSegs, routeLine, roadOut, lineAt } from '../sim/roadline.js';      // the roads' own lines (iq-m5-067)
+import { routeNodes } from '../sim/realm.js';
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
 import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
@@ -151,7 +153,7 @@ const RD = REALM_SCALE.road.half;      // a road's half width (the realism engin
 function layoutPlaces(seed, biome, keep = []){
   const out = {structs: [], pave: [], zones: [], windows: [], smoke: [], mills: [], ships: [], hits: [], lights: []};
   const add = (x, y, s, depth) => out.structs.push({x, y, s, d: depth == null ? x + y : depth});
-  const neighbours = node => { const ns = []; for (const rd of ROADS){ const i = rd.indexOf(node); if (i < 0) continue; if (i > 0) ns.push(NODES[rd[i - 1]]); if (i < rd.length - 1) ns.push(NODES[rd[i + 1]]); } return ns; };
+  const neighbours = node => { const ns = []; for (const rd of ROADS){ const i = rd.indexOf(node); if (i < 0) continue; if (i > 0) ns.push(roadOut(node, rd[i - 1], 46)); if (i < rd.length - 1) ns.push(roadOut(node, rd[i + 1], 46)); } return ns; };      // (the way each road really leaves the place, along its own line)
   for (const pl of PLACES){ if (pl.dyn) continue;      // camps, fairs and new villages come and go: drawn live (RealmMap.draw)
     const node = NODES[pl.node], r = rng(seed + pl.id.length*977 + node[0]), MET = TOWNS[pl.id] && TOWNS[pl.id].size ? TOWNS[pl.id] : null, R = MET && BIGR[pl.kind] || SIZE[pl.kind] || 40, reg = STYLE[pl.region] || STYLE.heartland;
     // a town with a river through it is laid on its river as the town has it (round 6): its main bridge where the place's
@@ -337,7 +339,7 @@ class World {
       return null; };
     this.kindAt = (x, y) => { const sg = this.siteGround(x, y); if (sg){ const b = base(x, y); if (b !== 'sea') return sg; } return base(x, y); };
     // segments to measure against: roads, rivers, and the places' streets and squares
-    this.roads = []; for (const rd of ROADS) for (let i = 0; i + 1 < rd.length; i++){ const [x1, y1] = NODES[rd[i]], [x2, y2] = NODES[rd[i + 1]]; this.roads.push([x1, y1, x2, y2]); }
+    this.roads = roadSegs().map(q => q.slice());      // each road along its own line over the land (sim/roadline.js, iq-m5-067)
     this.rivers = []; for (const rv of RIVERS) for (let i = 0; i + 1 < rv.pts.length; i++){ const [x1, y1] = rv.pts[i], [x2, y2] = rv.pts[i + 1]; this.rivers.push([x1, y1, x2, y2, riverW(rv, i)]); }
     const onRiver = (x, y, m) => { for (const [x1, y1, x2, y2, w] of this.rivers){ if (x < Math.min(x1, x2) - w - m || x > Math.max(x1, x2) + w + m || y < Math.min(y1, y2) - w - m || y > Math.max(y1, y2) + w + m) continue; if (segDist(x, y, x1, y1, x2, y2) < w + m) return true; } return false; };
     this.onRiver = onRiver;
@@ -680,13 +682,15 @@ export class RealmMap {
     this.bridged = [];
     for (const w of roadWorks(g)){ const a = NODES[w.s.a], b = NODES[w.s.b]; if (!a || !b) continue; const [ax, ay] = S(a[0], a[1]), [bx, by] = S(b[0], b[1]);
       if (off(Math.min(ax, bx), Math.min(ay, by), 80 + Math.abs(bx - ax)) && off(Math.max(ax, bx), Math.max(ay, by), 80 + Math.abs(bx - ax))) continue;
-      const mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1])/L, ny = (b[0] - a[0])/L;
-      if (w.k === 'pave' && w.done){ const n = Math.ceil(Math.hypot(bx - ax, by - ay)); for (let i = 2; i < n - 1; i++){ const x = Math.round(ax + (bx - ax)*i/n), y = Math.round(ay + (by - ay)*i/n); if (off(x, y, 4)) continue;
-          c.fillStyle = '#6e665a'; c.fillRect(x - 2, y - 1, 5, 3); c.fillStyle = (i & 1) ? '#b8ae98' : '#a8a08c'; c.fillRect(x - 1, y - 1, 3, 2); } }
-      if (w.k === 'bridge' && w.done && w.s.river){ const [x, y] = S(w.s.river.x, w.s.river.y); this.bridged.push([w.s.river.x, w.s.river.y]); if (!off(x, y, 40)){ const horiz = Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]), sp = A.stoneBridge(Math.round(w.s.river.w*2 + 8), !horiz); c.drawImage(sp.c, x - sp.ax, y - sp.ay); } }
+      // (the stretch along its own line, sim/roadline.js: its middle and its way there)
+      const line = routeLine([w.s.a, w.s.b]), [mx, my, tdx, tdy] = lineAt(line, .5), L = Math.hypot(tdx, tdy) || 1, nx = -tdy/L, ny = tdx/L;
+      if (w.k === 'pave' && w.done){ let i = 0; for (let j = 1; j < line.length; j++){ const [p0x, p0y] = S(line[j - 1][0], line[j - 1][1]), [p1x, p1y] = S(line[j][0], line[j][1]), n = Math.max(1, Math.ceil(Math.hypot(p1x - p0x, p1y - p0y)));
+          for (let k = 0; k < n; k++, i++){ if (i < 2 || (j === line.length - 1 && k > n - 3)) continue; const x = Math.round(p0x + (p1x - p0x)*k/n), y = Math.round(p0y + (p1y - p0y)*k/n); if (off(x, y, 4)) continue;
+            c.fillStyle = '#6e665a'; c.fillRect(x - 2, y - 1, 5, 3); c.fillStyle = (i & 1) ? '#b8ae98' : '#a8a08c'; c.fillRect(x - 1, y - 1, 3, 2); } } }
+      if (w.k === 'bridge' && w.done && w.s.river){ const [x, y] = S(w.s.river.x, w.s.river.y); this.bridged.push([w.s.river.x, w.s.river.y]); if (!off(x, y, 40)){ const horiz = w.s.river.dx != null ? Math.abs(w.s.river.dx) > Math.abs(w.s.river.dy) : Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]), sp = A.stoneBridge(Math.round(w.s.river.w*2 + 8), !horiz); c.drawImage(sp.c, x - sp.ax, y - sp.ay); } }
       if (w.k === 'inn' && w.done){ const [x, y] = S(mx + nx*14, my + ny*14); if (off(x, y, 40)) continue; const sp = A.house(10, 8, HW[0], HR[0] + 1, {wall: 'timber', roof: 'brown', chimney: true}, 77);
         castOn(c, sp, x, y); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay); pole(x + 9, y + 2, 14); if (!w.shut){ c.fillStyle = '#ffd36a'; c.fillRect(x - 7, y - 6, 2, 2); glow(c, x - 6, y - 5, 7, '255,200,110', lit ? .5 : .15); if (lit) lamps.push([x - 6, y - 5, 0]); } }
-      if (w.building){ const [x, y] = S(mx + nx*6, my + ny*6); if (off(x, y, 30)) continue; putSprite(c, A.wagon(3, A.wagonDir(b[0] - a[0], b[1] - a[1]), 0, false), x + 6, y, false, 18);
+      if (w.building){ const [x, y] = S(mx + nx*6, my + ny*6); if (off(x, y, 30)) continue; putSprite(c, A.wagon(3, A.wagonDir(tdx, tdy), 0, false), x + 6, y, false, 18);
         c.fillStyle = '#8a8478'; c.fillRect(x - 6, y - 2, 4, 3); c.fillStyle = '#a8a294'; c.fillRect(x - 5, y - 3, 3, 1);
         putPerson(c, 'drover|||1', x - 2, y + 3, 1, 0, t, 1, null, null, true); putPerson(c, 'carter|||2', x - 9, y + 1, -1, 0, t, 2, null, null, true); } }
     // the guild's estates by their places
@@ -733,7 +737,7 @@ export class RealmMap {
     // the traffic: coaches on the coach lines; carts, mule trains, merchants, pilgrims, patrols and riders on the roads; when
     // the Ashen Cult is strong enough to raid the roads, bands of its zealots walk them too
     if (this.carts.length < (night ? 6 : 26) && Math.random() < dt*(this.t < 2 ? 12 : 1.6)){ const coach = Math.random() < .2, cult = (((g.realm.cult && g.realm.cult.threat) || 0) >= 40) && Math.random() < .16;
-      const road = coach ? COACH_LINES[Math.floor(Math.random()*COACH_LINES.length)] : ROADS[Math.floor(Math.random()*ROADS.length)], pts = road.map(k => NODES[k]), r = Math.random(), ri = n => Math.floor(Math.random()*n);
+      const road = coach ? COACH_LINES[Math.floor(Math.random()*COACH_LINES.length)] : ROADS[Math.floor(Math.random()*ROADS.length)], pts = routeLine(road), r = Math.random(), ri = n => Math.floor(Math.random()*n);
       const kind = coach ? 'coach' : cult ? 'cult' : r < .26 ? 'cart' : r < .38 ? 'mules' : r < .5 ? 'merchant' : r < .66 ? 'pilgrims' : r < .82 ? 'patrol' : r < .9 ? 'rider' : 'drover';
       const n = kind === 'pilgrims' ? 2 + ri(3) : kind === 'patrol' ? 3 + ri(2) : kind === 'cult' ? 4 + ri(3) : kind === 'mules' ? 2 + ri(2) : kind === 'merchant' ? 1 + ri(2) : 1, L = plen(pts);
       const SP = {coach: 4.8, cart: 2.2, mules: 2.4, rider: 7, cult: 3.2};      // (a coach at a trot, about half as fast again as people walking: the user's point 17)
@@ -969,7 +973,7 @@ export class RealmMap {
     this._rivShown = 0;
     for (const q of (R.rivals ? R.rivals.list : [])){ if (!q.alive || !q.trip) continue; const at = rivalAt(g, q); if (!at || at.phase === 'in') continue;
       const s = siteById(q.trip.site); if (!s) continue; let path = q._path && q._pk === q.trip.start ? q._path : null;
-      if (!path){ path = route(q.home, s.node).concat([[s.x, s.y]]); Object.defineProperty(q, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(q, '_pk', {value: q.trip.start, writable: true, enumerable: false, configurable: true}); }
+      if (!path){ path = routeLine(routeNodes(q.home, s.node)).concat([[s.x, s.y]]); Object.defineProperty(q, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(q, '_pk', {value: q.trip.start, writable: true, enumerable: false, configurable: true}); }
       const rp = at.phase === 'back' ? path.slice().reverse() : path, [wx, wy] = along(rp, at.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
       if ((this._rivShown = (this._rivShown || 0) + 1) > 2) continue;      // the crowd budget: two rival parties on screen at most
       this.labels.push({unit: true, x, y: y - 22, text: q.name.toUpperCase(), col: q.banner.cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id});

@@ -738,6 +738,7 @@ exec(open('/home/claude/ironquill/tools/art/gear5.py').read())     # last, so th
 exec(open('/home/claude/ironquill/tools/art/household.py').read())  # the household of the Guild Quarter (iq-m5-041), after gear5 so nothing moves
 exec(open('/home/claude/ironquill/tools/art/gear6.py').read())     # gloves and boots on the heroes (iq-m5-063), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/classes66.py').read())  # the new callings (iq-m5-066), last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/world67.py').read())    # the dungeons' settings' walls and the other monster families (iq-m5-067), last so nothing moves
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}

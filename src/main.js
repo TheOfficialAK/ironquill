@@ -11,6 +11,7 @@ import { placeById as placeOf, PLACES } from './sim/world.js';      // (a guild 
 import { ready } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
+import { floorLook } from './view/settinglook.js';
 import { WorldView } from './view/world.js';
 import { Hud } from './view/hud.js';
 import { HallMap, daylight } from './view/hallmap.js';
@@ -414,6 +415,7 @@ function frame(now){
   } else {
     if (run && run.d){ const d = run.d; if (!d._d3) d._d3 = dungeon3d(d.props).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js)
       run.buildings = d._d3.length ? d._d3.filter(q => run.explored[q.y*d.W + q.x]).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
+    if (run && run.d){ const LK = floorLook(run, run.d); if (LK){ run.ambient = LK.open ? daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), weatherAt(guild)) : LK.air || undefined; run.sky = LK.open ? weatherAt(guild) : undefined; } }      // a dungeon's own air, or the day and the sky over a ruin (view/settinglook.js, iq-m5-067; view only)
     view.draw(wg, run, alpha, vt);
     view.drawLabels(ug, k, ui.width);
   }

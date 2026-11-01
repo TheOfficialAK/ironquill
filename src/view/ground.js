@@ -109,8 +109,14 @@ const TREE = {test: isTree}, BUSH = {test: isBush};          // from the World B
 
 /* ------------------------------------------------------------------ what a map gives the painter */
 const INFO = new WeakMap();
+/* a dungeon's setting's own ground (iq-m5-067, sim/settings.js): set by view/world.js before the first chunk is painted,
+   never on the map itself (the sim's own): fk, the floor kinds under the open sky (paving in the rooms, turf or sand
+   between); tint, [r, g, b, share], the tone of the setting's stone laid over it (slimed brick, ember-scorched, rimed) */
+const LOOKS = new WeakMap();
+export function setGroundLook(d, look){ if (!d || LOOKS.has(d)) return; LOOKS.set(d, look || null); INFO.delete(d); }
 function info(d){
   let I = INFO.get(d); if (I) return I;
+  const LK = LOOKS.get(d) || null;
   const W = d.W, H = d.H, N = W*H, tiles = d.tiles;
   const flo = i => { const t = tiles[i]; return t === TILE.FLOOR || t === TILE.STAIRS || t === TILE.GATE || t === TILE.SEAL; };      // (a puzzle's barrier stands on floor, iq-m5-057)
   // how far each cell is from a wall (8-way, in cells, up to 4) and how many of its 8 neighbours are wall: damp, grime, moss
@@ -130,7 +136,7 @@ function info(d){
   for (const o of d.objs || []) if (TREE.test(o.type)){ const w = o.w || 1, h = o.h || 1; add(o.x + w/2 + .35, o.y + h/2 + .1, 1.6 + w*.6, .85); }
   const ford = d.ford ? new Uint8Array(N) : null; if (ford) for (const i of d.ford) ford[i] = 1;
   let seed = 7; for (let i = 0; i < N; i += 7) seed = (Math.imul(seed, 31) + tiles[i] + (d.fk ? d.fk[i] : 0)) | 0; seed = (seed ^ Math.imul(W, 977) ^ Math.imul(H, 1013)) | 0;
-  I = {d, W, H, tiles, fk: d.fk || null, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
+  I = {d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
   INFO.set(d, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -422,6 +428,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       case M_FORD: col = water(I, wc, wr, X, Y, true); break;
       default: col = 0; }
     if (RELIEF.on && (m === M_GRASS || m === M_SAND) && col) col = scale(col, 1 + L(F_RL));
+    if (I.tint && col && m !== M_GRASS) col = mix(col, I.tintC, I.tint);      // the setting's own stone (iq-m5-067)
     buf[y*w + x] = col; }
 }
 /* the painted ground of cells [c0, c0 + CH) x [r0, r0 + CH) of map d, as pixels of a w x h buffer whose (0, 0) is
