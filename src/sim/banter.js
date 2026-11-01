@@ -437,7 +437,7 @@ export const CONVOS = [
   C('crypt', "R: Rows and rows of them. Like a library of people.", "M: That is rather beautiful.", "R: Rather creepy, too."),
   C('crypt', "C: Rest well, all of you. We are only passing through.", "K: Say it again on the way out."),
   C('crypt', "K: Spears in the statues' hands.", "R: Real ones?", "K: Real enough to keep our distance."),
-  C('crypt', "M: This crypt was sealed by the Ironquill. Look, the quill mark.", "C: Oswin's people were here.", "M: And they locked it for a reason."),
+  C('crypt', "M: This crypt was sealed by Oswin Ironquill. Look, the quill mark.", "C: Oswin's people were here.", "M: And they locked it for a reason."),
   C('crypt', "R: The coffins have little windows.", "C: For the dead to look out?", "R: For the living to check they stayed put."),
   C('crypt', "C: Somebody scratched a prayer on this lid.", "K: On the inside?", "C: Let us not think about it."),
 
@@ -625,7 +625,7 @@ export const CONVOS = [
   C('boss', "R: My hands are steady. Look.", "C: Lovely and steady.", "R: My knees are not."),
   C('boss', "M: Big things fall hardest.", "K: Then we make it fall.", "R: Mind your toes when it does."),
   C('boss', "C: We have come so far.", "K: And we finish it here.", "C: Together.", "K: Together."),
-  C('boss', "K: For the Ironquill.", "C: For each other.", "K: That too."),
+  C('boss', "K: For the «G».", "C: For each other.", "K: That too."),
 
   // ---------------------------------------------------------------- traps, keys, the rising dead, the fallen
   C('trap', "R: Tripwire. Step high.", "M: How high?", "R: Higher than you are stepping."),
@@ -796,7 +796,7 @@ export const SOLO = {
   K: ['Steady.', 'Keep the line.', 'Stone, stone and more stone.', 'Should have brought more bread.', 'Old knees, old crypt.', 'Fine. All fine.', 'Watch the left.', 'One more room.',
     'Shields first. Questions after.', 'Mind the gap in the line.', 'Smells like a cellar. Every time.', 'One step. Then another.', 'Count the exits.', 'Hold.',
     'The Steward will want a report.', 'Too warm in this mail.', 'Every crypt the same. Every crypt different.', 'Strap is loose again.', 'Bread and an early night.',
-    'Eyes on the dark.', 'Should have oiled that hinge.', 'The stair must be close.', 'For the Ironquill.', 'Quiet. Too quiet.'],
+    'Eyes on the dark.', 'Should have oiled that hinge.', 'The stair must be close.', 'For the «G».', 'Quiet. Too quiet.'],
   R: ['Thirty-nine. Forty. Forty-one.', 'Hate this place.', 'Too quiet.', 'Wind\'s wrong.', 'Something\'s watching.', 'Nice. A draught.', 'Smells like wet dog and regret.', 'Left. No. Right.',
     'Forty. No, thirty-nine.', 'Footprints. Old ones.', 'Hate stairs. Hate damp.', 'Could do with some sky.', 'Wind from below. Odd.', 'Bowstring holding. Good.',
     'Do not sneeze. Do not sneeze.', 'Rats. Big ones, by the sound.', 'I want a horse.', 'Shadow moved. No. Fine.', 'Somebody owes me silver.', 'Left looks quieter.',

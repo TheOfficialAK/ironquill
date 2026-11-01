@@ -149,6 +149,9 @@ const STATES = [
   ['ledger-today', `q.hud.open({k: 'ledger', back: 'hallmap', tab: 'today'});`],
   ['ledger-season', `q.hud.open({k: 'ledger', back: 'hallmap', tab: 'season'});`],
   // the Guild's Handbook (iq-m5-044): the contents on both pages, and pages of every length
+  ['banner', `q.hud.open({k: 'banner', prev: {k: 'guild', tab: 'charter'}});`],
+  ['banner-renamed', `const GN = await import('/src/sim/guildname.js'), LV = await import('/src/sim/livery.js'); GN.renameGuild(q.guild, 'The Order of the Ironquill Lantern'); LV.setHeraldry(q.guild, 'bordure', 'raven'); q.hud.open({k: 'banner', prev: {k: 'guild', tab: 'charter'}});`],
+  ['handbook-banner', `q.hud.open({k: 'handbook', page: 'banner', back: 'hallmap'});`],
   ['handbook', `q.hud.open({k: 'handbook', back: 'hallmap'});`],
   ['handbook-p2', `q.hud.open({k: 'handbook', back: 'hallmap'}); q.hud.modal.pg = {hb_contents: 1};`],
   ['handbook-play', `q.hud.open({k: 'handbook', page: 'play', back: 'hallmap'});`],

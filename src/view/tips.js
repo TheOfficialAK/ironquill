@@ -37,6 +37,7 @@ import { HOUSEHOLD_TIPS, ROLES as HROLES } from '../sim/household.js';
 import { pageFor, pageById } from './handbook.js';
 import { PACK_TIPS } from '../sim/pack.js';
 import { GEAR_TIPS } from '../sim/gear.js';
+import { BANNER_TIPS } from './bannerart.js';
 import { CARE_TIPS } from '../sim/care.js';
 import { TREASURY_TIPS } from '../sim/treasury.js';
 import { placeTips } from './placetips.js';
@@ -148,9 +149,9 @@ export const TIPS = {
     how: 'On the realm map, tap the group itself. A rival guild\'s card offers its page and an ambush.', page: 'rivals'},
   ambush: {title: 'An ambush on the road', what: 'The Company lies in wait for the next party of a rival guild it meets on the road, within three days, and falls on them: a real fight against their heroes at their own level.', forWhat: 'Won: their purses and renown (none if they were friends), but they hold a grudge and raid the hall more, and other guilds and the house think less of you. Lost: the Company is robbed. Nobody dies.',
     how: 'Tap a rival party on the realm map, or a guild on the GUILDS list, and choose LAY AN AMBUSH. It springs on the Company\'s next journey; CALL IT OFF before then if you change your mind.', page: 'rivals'},
-  rivalStanding: {title: 'Standing with a guild', what: 'How another guild feels about the Ironquill, from Nemesis through Rival, Neutral and Friendly to Ally.', forWhat: 'Nemeses raid the hall and block roads; friends share fires and maps, allies help with bosses and never raid.',
+  rivalStanding: {title: 'Standing with a guild', what: 'How another guild feels about yours, from Nemesis through Rival, Neutral and Friendly to Ally.', forWhat: 'Nemeses raid the hall and block roads; friends share fires and maps, allies help with bosses and never raid.',
     how: 'Every meeting moves it: help them in a dungeon or answer their requests and it warms; race them, turn them down or ambush them and it cools.', page: 'rivals'},
-  rivalry: {title: 'Between the guilds', what: 'What has passed between a guild and the Ironquill: meetings on the road, in dungeons and towns, requests, raids and ambushes.', forWhat: 'Each one moved how that guild feels about the Ironquill; a rivalry grows from these.',
+  rivalry: {title: 'Between the guilds', what: 'What has passed between a guild and yours: meetings on the road, in dungeons and towns, requests, raids and ambushes.', forWhat: 'Each one moved how that guild feels about yoll; a rivalry grows from these.',
     how: 'Read it on a guild\'s page, from the GUILDS list or a party\'s card on the realm map.', page: 'rivals'},
   deepestBoard: {title: 'The deepest clear', what: 'The guilds ranked by the hardest grade of dungeon each has cleared, then by how many clears.', forWhat: 'Shows who is furthest down the road to the Ashgate.', how: 'Clear a harder grade to climb it; the GUILDS list is on the realm card\'s rank.', page: 'rivals'},
   fastestBoard: {title: 'The fastest clear', what: 'The guilds that have cleared their deepest grade, ranked by the hardest grade and then the quickest clear of it, in minutes underground.', forWhat: 'Bragging rights: a quick clear means a party that knows its work.', how: 'A strong, well-led party clears faster; summary contracts while you are away do not count.', page: 'rivals'},
@@ -214,7 +215,7 @@ export const TIPS = {
   feed: {title: 'The realm feed', what: 'News of the realm, day by day.', forWhat: 'The guild\'s deeds, rival guilds, the Cult and the roads.'},
   handbook: {title: 'The Guild\'s Handbook', what: 'A short page for every part of the game: what it is, what you do, what the guild does on its own, how to progress, and where to look.', forWhat: 'How to play Ironquill and how to finish each part of it, starting with how it plays.'},
   // the hall
-  hall: {title: 'The hall', what: 'The Ironquill\'s old seat: the great hall and the rooms raised round it.', forWhat: 'Home: rooms give beds, recruits, mending, training, the forge, the vault and more.'},
+  hall: {title: 'The hall', what: 'The guild\'s old seat: the great hall and the rooms raised round it.', forWhat: 'Home: rooms give beds, recruits, mending, training, the forge, the vault and more.'},
   hallStage: {title: 'The hall\'s stage', what: 'How far the old estate is restored: ruins, the hall restored, the grounds, the seat of the guild.', forWhat: 'Rooms mend the great hall; rank clears and restores the wider grounds.'},
   building: {title: 'Building work', what: 'A room being raised on its old foundation, or raised a tier.', forWhat: 'Heroes on the Build job and hired craftsmen make it go faster.'},
   objectives: {title: 'Objectives', what: 'Two optional goals offered with each building project.', forWhat: 'Accept one and meet it on a contract for a reward: a perk for the room, or part of the build done at once.'},
@@ -671,6 +672,7 @@ export function tipOf(s){
 }
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
+addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
 addTips(GEAR_TIPS); addTips(CARE_TIPS);      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(puzzleTips()); addTips(qdTips());      // quest dungeons (iq-m5-058)
       // the dungeons' puzzles, side wings and secret rooms (iq-m5-057)      // the Treasury, part I (iq-m5-045): its items, the floor, its renown, and the ledger's line

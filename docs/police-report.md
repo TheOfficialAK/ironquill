@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-066c`, 2026-11-01 13:17 UTC, 1164 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-066e`, 2026-11-01 15:50 UTC, 1230 s. Layers: static, data, sim, world, live, advise, tools.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 118 notes · 7 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 122 notes · 7 proposals (what to build or change next).
 
 ## Notes
 
@@ -30,6 +30,14 @@ Build `iq-m5-066c`, 2026-11-01 13:17 UTC, 1164 s. Layers: static, data, sim, wor
   _where:_ contract at Ashfen Barrows (grade 3), party: founders
 - **gear** · 3 guilds, 24 days: 160 pieces worn by the player's hand, 67 kept for a hero, 26 wounds tended by field care.  
   _where:_ tools/police/gearcare.mjs
+- **guildname** · No line the player reads hard-codes the guild's name.  
+  _where:_ src
+- **guildname** · Every written line follows the guild's name; the banner has its divisions, emblems, tips and page.  
+  _where:_ src/sim/guildname.js
+- **guildname** · Seed 4411: renamed on day 14 and played to day 24: 4283 lines in the save (70 in the feed, 60 on the wall), none says Ironquill; the simulation matched the unrenamed guild.  
+  _where:_ seed 4411
+- **guildname** · Seed 9137: renamed on day 14 and played to day 24: 4014 lines in the save (66 in the feed, 60 on the wall), none says Ironquill; the simulation matched the unrenamed guild.  
+  _where:_ seed 9137
 - **handbook** · The handbook maps "callings", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "the party rule", which the policing's feature list does not know.  
@@ -68,7 +76,7 @@ Build `iq-m5-066c`, 2026-11-01 13:17 UTC, 1164 s. Layers: static, data, sim, wor
   _where:_ tools/police/handbook.mjs
 - **household** · 4 guilds, 30 days: 48 helpers taken on, 17 pieces bought in person away from the hall, the pack held at most 26 pieces, 8 lost or left behind.  
   _where:_ tools/police/household.mjs
-- **how** · 1053 tips say how to get, use or complete their thing (42 only describe); 46 handbook pages, 105 features each with a page; 1086 tips lead to their page.  
+- **how** · 1077 tips say how to get, use or complete their thing (42 only describe); 47 handbook pages, 107 features each with a page; 1110 tips lead to their page.  
   _where:_ src/view/tips.js
 - **kings lists** · Highmoor: 12 bouts in 16 stays, 8 won.  
   _where:_ src/sim/placescenes.js
@@ -134,17 +142,17 @@ Build `iq-m5-066c`, 2026-11-01 13:17 UTC, 1164 s. Layers: static, data, sim, wor
   _where:_ src/sim/questrun.js
 - **relics** · Realm 4100, day 4500: the guild holds 23 relics (8 podiums), rivals 5; free on the road 7, for the dealers 5; in the last 1,500 days the guild came by 3 and the auction offered 24.  
   _where:_ tools/relicsupply.mjs
-- **relics** · Realm 5200, day 4500: the guild holds 20 relics (8 podiums), rivals 3; free on the road 10, for the dealers 7; in the last 1,500 days the guild came by 2 and the auction offered 26.  
+- **relics** · Realm 5200, day 4500: the guild holds 21 relics (8 podiums), rivals 3; free on the road 9, for the dealers 7; in the last 1,500 days the guild came by 3 and the auction offered 26.  
   _where:_ tools/relicsupply.mjs
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
-- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 7 s; regrouped by the last resort: 0.  
+- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 6 s; regrouped by the last resort: 0.  
   _where:_ src/sim/run.js
 - **text** · Double space in "fff obo  fff"  
   _where:_ src/view/skillart2.js:16
 - **text** · Double space in "eee  eee eee"  
   _where:_ src/view/skillart2.js:31
-- **tooltips** · 1095 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 1119 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **treasury** · the player's hand, seed 6100, 45 days: spent works 17,522, rebuild 4,055, chapter 51,457, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 78,166, monument 96,375, wings 83,247, estates 62,598, livery 21,555, trainer 6,736, squire 1,160, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
   _where:_ the player's hand, seed 6100

@@ -98,7 +98,7 @@ export function auctionHour(g){
   const lots = lotsFor(g, w), res = [], won = {items: [], gems: [], tomes: [], relics: [], masters: []}, ours = [];
   for (const lot of lots){
     const bids = rivalBids(g, lot).map(b => ({who: b.q.name, q: b.q, max: b.max}));
-    const mine = A.bids[lot.id]; if (mine && mine.max >= lot.reserve && g.gold >= Math.min(mine.max, lot.reserve)) bids.push({who: g.name || 'Ironquill', us: true, max: mine.max, by: mine.by});
+    const mine = A.bids[lot.id]; if (mine && mine.max >= lot.reserve && g.gold >= Math.min(mine.max, lot.reserve)) bids.push({who: '«G»', us: true, max: mine.max, by: mine.by});
     bids.sort((a, b) => b.max - a.max || (a.us ? -1 : 1));
     let top = bids[0];
     // the guild pays only what the coffers hold when the hammer falls (the Steward never below what it keeps)

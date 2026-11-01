@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { tokenise } from './guildname.js';
 import { touchRival } from './rivals.js';
 import { arcAfterContract } from './arcs.js';
 import { syncDyn } from './changes.js';
@@ -64,6 +65,8 @@ export function fixGuild(g){
   callings66(n);
   syncDyn(n); chart(n); fixTown(n); fixVault(n); fixMonsters(n); fixForge(n); fixHouses(n); fixCult(n); nameRivals(n);
   if (!n.name) n.name = 'Ironquill';
+  // iq-m5-066e: lines that baked the guild's name in carry its mark instead, so a rename reaches them (sim/guildname.js)
+  if (!n.gname66e){ n.gname66e = true; tokenise(n, n.name); if (n.name !== 'Ironquill') tokenise(n, 'Ironquill'); }
   return n;
 }
 /* iq-m5-066c (the user, 1 Nov): the founder Sefa is Brynja now, a berserker with a voice of her own. A save from before
@@ -224,7 +227,7 @@ function settleSite(g, run){
   else if (R.doorBack) RL.feed.push({day: dayNo(g), text: `At the lair door in ${s.name} the Steward judged the odds too long and turned the party back. They watched it from the door, and know it a little better.`});
   // a rival met inside: they remember how it went
   if (run.rival && RL.rivals){ const q = RL.rivals.list.find(z => z.id === run.rival.id); if (q){ const d = run.rival.kind === 'help' ? (R.won ? 10 : 4) : run.rival.kind === 'race' ? -8 : R.won ? 25 : 0;
-    touchRival(g, q, d, 'dungeon', run.rival.kind === 'help' ? `Fought a boss alongside the Ironquill in ${s.name}.` : run.rival.kind === 'race' ? `Raced the Ironquill through ${s.name}.` : R.won ? `Were brought out of ${s.name} by the Ironquill.` : `Were trapped in ${s.name}; the Ironquill could not reach them.`);
+    touchRival(g, q, d, 'dungeon', run.rival.kind === 'help' ? `Fought a boss alongside the «G» in ${s.name}.` : run.rival.kind === 'race' ? `Raced the «G» through ${s.name}.` : R.won ? `Were brought out of ${s.name} by the «G».` : `Were trapped in ${s.name}; the «G» could not reach them.`);
     if (run.rival.kind === 'rescue' && R.won){ RL.renown += 2*s.grade; RL.feed.push({day: dayNo(g), text: `The guild brought a trapped ${q.name} party out of ${s.name}. They won't forget it.`, good: true}); }
     else RL.feed.push({day: dayNo(g), text: run.rival.kind === 'help' ? `Fought alongside ${q.name} in ${s.name}.` : `Raced ${q.name} through ${s.name}.`}); } }
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;

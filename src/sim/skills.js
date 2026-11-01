@@ -139,7 +139,7 @@ export const SKILLS = {
    [name, tier, level, kind, cooldown s, power, what it does, more] */
 export const RARE = {
   knight: {
-    k_banner:   ['Banner of the Ironquill', 'M', 60, 'buff', 26, .15, 'Plants the guild banner: the party takes 15% less damage for 8 seconds.', {k: 'dr', dur: 8}],
+    k_banner:   ['Banner of the «G»', 'M', 60, 'buff', 26, .15, 'Plants the guild banner: the party takes 15% less damage for 8 seconds.', {k: 'dr', dur: 8}],
     k_unbroken: ['Unbroken', 'M', 70, 'intercept', 0, 1, 'Once a floor, takes the killing blow meant for an ally within 4 paces.'],
     k_quake:    ['Earthsplitter', 'M', 80, 'line', 16, 1.6, 'Splits the ground ahead: every foe in a line of 5 paces takes 160% of a blow and staggers.', {len: 5, stun: 1}],
     k_wbreak:   ['Wardenbreaker', 'L', 50, 'shatter', 22, .2, 'Shatters a great foe\'s shield and guard: it reels and takes 20% more damage for 6 seconds.', {deed: 'named'}],
@@ -222,7 +222,7 @@ export const RARE = {
     v_legend:   ['Song of Legends', 'M', 60, 'buff', 26, .2, 'The party deals 20% more damage for 8 seconds.', {k: 'dmg', dur: 8}],
     v_siren:    ['Siren\'s Call', 'M', 70, 'timestop', 30, 2, 'Every foe she can see stops to listen for 2 seconds (great foes a moment).'],
     v_chorus:   ['Grand Chorus', 'M', 80, 'choir', 30, .8, 'Heals the whole party for 80% of a heal over 6 seconds and washes out burns and poison.'],
-    v_epic:     ['Epic of the Ironquill', 'L', 50, 'avenge', 30, .25, 'When an ally falls she sings their saga: the party deals 25% more damage for 6 seconds.', {deed: 'deathmark'}],
+    v_epic:     ['Epic of the «G»', 'L', 50, 'avenge', 30, .25, 'When an ally falls she sings their saga: the party deals 25% more damage for 6 seconds.', {deed: 'deathmark'}],
     v_mirth:    ['Mirthquake', 'L', 50, 'whirl', 22, 1.2, 'A chord that shakes the ground: every foe within 3 paces takes 120% and staggers.', {deed: 'named', r: 3, stun: 1}],
     v_muse:     ['The Muse', 'L', 50, 'echo', 18, 1, 'Sings again the last skill an ally used, as her own.', {deed: 'relic:lantern'}],
     v_saga:     ['The Endless Saga', 'A', 100, 'form', 50, .3, 'For 8 seconds her song heals all around her each second and burns the foes beside her.', {dur: 8, pulse: 'dawn', every: 1}],

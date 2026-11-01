@@ -97,7 +97,7 @@ export const PIECES = {
   'sig:wake': {k: 'crowd', svc: ['churchhouse'], dur: 10, title: 'the village wake'},
   'sig:prizering': {k: 'crowd', svc: ['prizebooth'], dur: 2, title: 'the prize ring'},
   // the Treasury's Ironquill Games (iq-m5-045, sim/games.js): a day of the guild's own festival in the square
-  'sig:games': {k: 'crowd', dur: 9, title: 'the Ironquill Games'}
+  'sig:games': {k: 'crowd', dur: 9, title: 'the «G» Games'}
 };
 /* the set piece a record is played as */
 export const pieceOf = q => { const P = PIECES[q.at + ':' + q.ev]; if (!P) return null; return typeof P.k === 'string' ? P.k : q.luck < 0 ? P.k.lost : P.k.won; };

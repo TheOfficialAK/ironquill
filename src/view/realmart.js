@@ -5,6 +5,9 @@
 
 import { PixelLru } from '../gfx/lru.js';
 import { REALM_SCALE } from '../world/rules.js';
+import { toneAt } from './bannerart.js';      // the guild's banner design on the flags its people carry (iq-m5-066e)
+/* a flag's design from its spec [c1, c2, mode, 'div/em'] (none: the old band in the second colour) */
+const armsOf = f => f && typeof f[3] === 'string' && f[3].includes('/') ? {div: f[3].split('/')[0], em: f[3].split('/')[1]} : null;
 export const OUT = '#1a120c';
 /* every sprite drawn once and kept within a pixel budget (about 3 million pixels, 12 MB; iq-m5-034): the least recently
    asked for is dropped and drawn again if it is wanted again (the map's baked chunks keep their own copies) */
@@ -1305,11 +1308,17 @@ function held(g, R, L, face, fr, hx, hy, Y, ay, sit, walk){
     R(x, top - 1, 1, 1, '#e8c860');
     if (L.flag[2] === 'p'){ // a pennant: a long tapering tongue of cloth, the guild's blue over the squad's colours
       for (let i = 1; i <= 8; i++){ const xx = x + dir*i, hh = Math.max(1, 5 - Math.floor(i*4/8)), dy = (i > 3 && ((i + wave) & 1)) ? 1 : 0;
-        R(xx, top + dy - 1, 1, hh + 2, OUT); R(xx, top + dy, 1, hh, GUILD[0]); if (hh > 2) R(xx, top + dy + hh - 2, 1, 2, c1); else R(xx, top + dy + hh - 1, 1, 1, c1); if (i === 2) R(xx, top + dy + 1, 1, 1, c2); }
+        R(xx, top + dy - 1, 1, hh + 2, OUT); const pa = armsOf(L.flag), g0 = L.flag[4] || GUILD[0], g1 = L.flag[5] || GUILD[1];
+        if (pa && i <= 3){ for (let j = 0; j < hh; j++) R(xx, top + dy + j, 1, 1, toneAt(pa, i - 1, j, 3, 5) ? g1 : g0); continue; }      // the guild's banner at the hoist, the squad's colours down the tongue (iq-m5-066e)
+        R(xx, top + dy, 1, hh, g0); if (hh > 2) R(xx, top + dy + hh - 2, 1, 2, c1); else R(xx, top + dy + hh - 1, 1, 1, c1); if (i === 2) R(xx, top + dy + 1, 1, 1, c2); }
       R(x + dir*9, top + 1 + wave, 1, 1, OUT); return; }
     // the cloth streams back from the pole, its free edge rippling and cut in a swallowtail; a band in the second colour
+    const arms = armsOf(L.flag);      // the guild's design: each pixel in the colour its division and emblem give it
     for (let i = 1; i <= fw; i++){ const xx = x + dir*i, dy = (i > 2 && ((i + wave) & 1)) ? 1 : 0, tail = i === fw;
-      R(xx, top + dy - 1, 1, fh + 2, OUT); R(xx, top + dy, 1, fh, i === 1 ? mix(c1, '#ffffff', .2) : c1); R(xx, top + dy + 2, 1, big ? 2 : 1, c2); if (big) R(xx, top + dy + fh - 1, 1, 1, '#e8c860'); if (tail) R(xx, top + dy + 2, 1, 1, OUT); }
+      R(xx, top + dy - 1, 1, fh + 2, OUT);
+      if (arms){ const rows = big ? fh - 1 : fh; for (let j = 0; j < rows; j++){ const cc = toneAt(arms, i - 1, j, fw, rows) ? c2 : c1; R(xx, top + dy + j, 1, 1, i === 1 ? mix(cc, '#ffffff', .2) : i === fw ? mix(cc, '#1a1028', .2) : cc); } }
+      else { R(xx, top + dy, 1, fh, i === 1 ? mix(c1, '#ffffff', .2) : c1); R(xx, top + dy + 2, 1, big ? 2 : 1, c2); }
+      if (big) R(xx, top + dy + fh - 1, 1, 1, '#e8c860'); if (tail) R(xx, top + dy + 2, 1, 1, OUT); }
     R(x + dir*(fw + 1), top + 1 + ((fw + 1 + wave) & 1), 1, fh - 2, OUT); }
 }
 
@@ -1344,7 +1353,10 @@ export function horse(v, fr, rider, tack, flag){
       // a rider carrying the guild's standard (the Company's lead on a colt, iq-m5-056): the pole up from the hand, the
       // cloth streaming back over the horse's quarters with a band in the second colour and a swallowtail
       if (flag){ const wv = fr & 1; R(ax + 2, ay - 23, 1, 15, '#5a3a20'); R(ax + 2, ay - 24, 1, 1, '#e8c860');
-        for (let i = 1; i <= 6; i++){ const dy = i > 2 && ((i + wv) & 1) ? 1 : 0, xx = ax + 2 - i; R(xx, ay - 23 + dy, 1, 6, OUT); R(xx, ay - 22 + dy, 1, 4, flag[0]); R(xx, ay - 20 + dy, 1, 1, flag[1]); if (i === 6) R(xx, ay - 20 + dy, 1, 1, OUT); }
+        const fa = armsOf(flag);
+        for (let i = 1; i <= 6; i++){ const dy = i > 2 && ((i + wv) & 1) ? 1 : 0, xx = ax + 2 - i; R(xx, ay - 23 + dy, 1, 6, OUT);
+          if (fa) for (let j = 0; j < 4; j++) R(xx, ay - 22 + dy + j, 1, 1, toneAt(fa, i - 1, j, 6, 4) ? flag[1] : flag[0]);      // the guild's design (iq-m5-066e)
+          else { R(xx, ay - 22 + dy, 1, 4, flag[0]); R(xx, ay - 20 + dy, 1, 1, flag[1]); } if (i === 6) R(xx, ay - 20 + dy, 1, 1, OUT); }
         top = ay - 24; }
       else if (L.hold === 'spear'){ R(ax + 2, ay - 20, 1, 13, '#5a3a20'); R(ax + 2, ay - 22, 1, 2, STEEL[0]); R(ax + 1, ay - 19, 1, 2, L.trim || L.body[1]); R(ax, ay - 19, 1, 1, L.trim || L.body[1]); top = ay - 22; } }
     return Object.assign(S(c, ax, ay), {top}); });

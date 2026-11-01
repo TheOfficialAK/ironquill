@@ -1,4 +1,5 @@
 import { numMask, numTint } from './legible.js';
+import { fillGuild } from '../sim/guildname.js';      // the guild's name filled in where a line carries its mark (iq-m5-066e)
 export const LEGIBLE = {on: true};      // numbers tinted in body text (the UI engine's legibility rule)
 /* Ironquill bitmap font: 7 px caps, 5 px x-height, 2 px descenders, drawn straight onto the art grid. */
 const R = s => s.split('|');
@@ -45,12 +46,12 @@ function draw(g, str, x, y, col, tight, nums){
     cx += gl[0].length + 1;
   }
 }
-export function textWidth(str, tight){ let w = 0; for (const ch of str) w += tight && ch === ' ' ? 2 : (G[ch] || G['?'])[0].length + 1; return Math.max(0, w - 1); }
+export function textWidth(str, tight){ str = fillGuild(String(str)); let w = 0; for (const ch of str) w += tight && ch === ' ' ? 2 : (G[ch] || G['?'])[0].length + 1; return Math.max(0, w - 1); }
 /* draws pixel text with a 1 px drop shadow; align: 'left' | 'center' | 'right'; returns the width */
 export function text(g, str, x, y, col, align, shadow){
   // a line given a width by fit() is never cut: when it is too long its word gaps close up (and the audit says so if even that is not enough)
-  const mw = str && str.maxw, tight = mw != null && textWidth(String(str)) > mw;
-  str = String(str); const w = textWidth(str, tight);
+  const mw = str && str.maxw; str = fillGuild(String(str)); const tight = mw != null && textWidth(str) > mw;
+  const w = textWidth(str, tight);
   x = Math.round(align === 'right' ? x - w : align === 'center' ? x - w/2 : x); y = Math.round(y);
   // layout audit (tools/uiaudit.cjs): every string drawn, where, and any character the font lacks
   const MS = globalThis.__IQ_MEASURE; if (MS){ if (y > MS.lim) MS.tail = true; else if (y + 8 > MS.max) MS.max = y + 8; }      // a sheet being measured (hud.js)
@@ -60,14 +61,14 @@ export function text(g, str, x, y, col, align, shadow){
   return w;
 }
 /* marks a line with the width it has: text() draws it whole, tightening its word gaps if it runs long (nothing is ever cut) */
-export function fit(str, width){ const s = new String(String(str)); s.maxw = width; return s; }
+export function fit(str, width){ const s = new String(fillGuild(String(str))); s.maxw = width; return s; }
 /* wraps to a pixel width; returns lines */
 /* lines broken the way a typesetter would (the UI engine's rule, the user, 31 Oct): a short word that leans on the next
    one (a, an, the, of, to, in, on, at, by, and, or, I) never ends a line but goes down with the word it belongs to, and
    a last line is not left with one lonely word when the line above can spare one */
 export const BINDS = /^(a|an|the|of|to|in|on|at|by|as|or|and|is|for|I|&)$/i;
 export function wrap(str, width){
-  const words = String(str).split(' '), lines = []; let cur = [];
+  const words = fillGuild(String(str)).split(' '), lines = []; let cur = [];
   const fits = a => textWidth(a.join(' ')) <= width;
   for (const w of words){ const t = cur.concat(w);
     if (cur.length && !fits(t)){ let carry = [];

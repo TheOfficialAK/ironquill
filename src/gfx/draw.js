@@ -1,6 +1,7 @@
 /* Sprite drawing on the art grid: atlas loading, anchored sprites, nine-slice panels, soft glows, tinted icons. */
 import { META } from './atlas-meta.js';
 import { DEPTH, lit } from './depth.js';
+import { fillGuild } from '../sim/guildname.js';      // the guild's name in big letters too (iq-m5-066e)
 export { META };
 export const atlas = new Image();
 export const ready = new Promise((res, rej) => { atlas.onload = res; atlas.onerror = rej; atlas.src = 'assets/atlas.png'; });
@@ -56,6 +57,7 @@ export function sprTint(g, n, x, y, flip, s, col){
 /* big numbers and names in Jersey 10, snapped to hard pixels */
 const BIG = new Map();
 export function big(g, str, x, y, col, align){
+  str = fillGuild(String(str));
   const key = str + col; let entry = BIG.get(key);
   if (!entry){
     const c = document.createElement('canvas'), q = c.getContext('2d'); q.font = '20px Jersey';

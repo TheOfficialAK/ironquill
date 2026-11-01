@@ -208,7 +208,7 @@ export const SCENES = {
       bad: [B('walk', 'north'), B('say', 'hero', 'Campfires. Quiet now.'), B('say', 'lead', 'Too many of them. Round, slowly.'), B('walk', 'end')]}},
   rivalblock: {map: 'road', foes: c => c.branch === 1 ? [{kind: 'rival', n: 3, at: 'set'}] : [], npcs: c => c.branch === 1 ? [] : [{look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}],
     beats: {0: [B('walk', 'mid'), B('say', 'npc0', 'Road\'s closed. Go round.'), B('say', 'lead', 'Out of our way.'), B('say', 'npc1', 'Make us.'), B('say', 'lead', 'Not worth it. Round we go.'), B('walk', 'end')],
-      1: [B('walk', 'mid'), B('say', 'foe0', 'Road\'s closed, Ironquill.'), B('say', 'lead', 'Out of our way.'), B('fight', {fists: true, flee: .5}), B('say', 'other', 'Their guild will hear of this.')]}},
+      1: [B('walk', 'mid'), B('say', 'foe0', 'Road\'s closed, «G».'), B('say', 'lead', 'Out of our way.'), B('fight', {fists: true, flee: .5}), B('say', 'other', 'Their guild will hear of this.')]}},
   deserters: {map: 'road', foes: c => c.branch === 1 ? [{kind: 'deserter', n: 3, at: 'set'}] : [], npcs: c => c.branch === 1 ? [] : [{look: 'tf_beggar', at: 'set'}, {look: 'tf_man_d', at: 'set'}, {look: 'tf_man_a', at: 'set'}],
     beats: {0: [B('walk', 'mid'), B('say', 'npc0', 'Bread? Anything? We have not eaten in days.'), B('say', 'hero', 'Here. Eat something.'), B('act', 'hero', 'rummage', 2), B('say', 'npc1', 'Bless you. Bless your guild.'), B('npc', 0, 'south')],
       1: [B('walk', 'mid'), B('say', 'foe0', 'Bread? Anything?'), B('say', 'hero', 'Here. Eat something.'), B('say', 'foe1', 'We will take the packs too!'), B('fight', {fists: true, flee: .4}), B('say', 'lead', 'Run, then. And do not come back.')]}},
@@ -222,7 +222,7 @@ export const SCENES = {
   // an ambush the guild laid for a rival guild's party (iq-m5-054, sim/rivals.js layAmbush): the Company waits in the
   // trees by the road and falls on them when they come up it
   waylay: {map: 'woods', branches: ['ambush'], foes: () => [{kind: 'rival', n: 4, at: 'end'}],
-    beats: {ambush: [B('walk', 'mid'), B('say', 'lead', 'Into the trees. Not a sound until I say.'), B('walk', 'north'), B('wait', 2), B('say', 'other', 'Here they come. Their banner.'), B('say', 'foe0', 'Ironquill?! What is this?'), B('say', 'hero', 'This is for the board, and the road.'), B('fight', {flee: .5}), B('say', 'lead', 'Enough. Let them run home and tell it.'), B('walk', 'end')]}},
+    beats: {ambush: [B('walk', 'mid'), B('say', 'lead', 'Into the trees. Not a sound until I say.'), B('walk', 'north'), B('wait', 2), B('say', 'other', 'Here they come. Their banner.'), B('say', 'foe0', '«G»?! What is this?'), B('say', 'hero', 'This is for the board, and the road.'), B('fight', {flee: .5}), B('say', 'lead', 'Enough. Let them run home and tell it.'), B('walk', 'end')]}},
   // the poachers (iq-m5-054): a choice the Charter makes (sim/events.js POACH)
   poachers: {map: 'woods', branches: ['hand', 'shelter', 'fight'],
     npcs: c => [{look: 'tf_man_d', at: 'north', name: 'Poacher'}, {look: 'tf_woman_c', at: 'north', name: 'Poacher\'s wife'}, {look: 'tf_child_a', at: 'north'}].concat(c.branch === 'fight' ? [] : [{look: 'tf_guard', at: 'cover', name: 'Gamekeeper'}, {look: 'tf_guard_b', at: 'cover', name: 'Gamekeeper'}]),
@@ -233,7 +233,7 @@ export const SCENES = {
   lost: {map: 'woods', npcs: () => [{look: 'tf_woman_c', at: 'cover', name: 'Lost traveller'}],
     beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'Hello? Is someone there? I cannot find the road.'), B('npc', 0, 'mid'), B('say', 'hero', 'This way, friend. The road is safe.'), B('say', 'npc0', 'I have been walking in circles since dawn.'), B('npc', 0, 'end')]}},
   rivals: {map: 'road', npcs: () => [{look: 'rival', at: 'end'}, {look: 'rival', at: 'end'}, {look: 'rival', at: 'end'}],
-    beats: {any: [B('npc', 0, 'start'), B('npc', 1, 'start'), B('npc', 2, 'start'), B('walk', 'mid'), B('say', 'npc0', 'Ironquill.'), B('say', 'lead', 'Another guild. Keep walking.'), B('walk', 'end')]}},
+    beats: {any: [B('npc', 0, 'start'), B('npc', 1, 'start'), B('npc', 2, 'start'), B('walk', 'mid'), B('say', 'npc0', '«G».'), B('say', 'lead', 'Another guild. Keep walking.'), B('walk', 'end')]}},
   master: {map: 'camp', night: true, npcs: () => [{look: 'tf_smith', at: 'camp'}],
     beats: {any: [B('walk', 'camp'), B('say', 'lead', 'A craftsman, travelling alone?'), B('say', 'npc0', 'Sit. The fire is big enough for all.'), B('say', 'npc0', 'I have worked steel forty years.'), B('say', 'hero', 'Our hall has a forge, if you want work.')]}},
   book: {map: 'road', npcs: () => [{look: 'tf_elder', at: 'set', name: 'Hermit'}],
@@ -251,7 +251,7 @@ export const SCENES = {
   toll: {map: 'road', branches: ['free', 'bargain', 'deal', 'pay', 'fight', 'refused', 'greed'],      // (round 8: a fight under any Charter; refused under a Steady one, greed under a Careful one)
     foes: c => ['fight', 'refused', 'greed'].includes(c.branch) ? [{kind: 'tollman', n: 3, at: 'set'}] : [],
     npcs: c => c.branch === 'fight' ? [{look: 'tf_noble_m', at: 'north'}] : [{look: 'tf_guard', at: 'set'}, {look: 'tf_guard_b', at: 'set'}, {look: 'tf_noble_m', at: 'north'}],
-    beats: {free: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'hero', 'Two silver? You know whose banner this is?'), B('say', 'hero', 'Your lord owes our guild for the barrows. Ask him.'), B('say', 'npc2', 'The Ironquill? Let them through. Let them through!'), B('npc', 0, 'south'), B('walk', 'end')],
+    beats: {free: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'hero', 'Two silver? You know whose banner this is?'), B('say', 'hero', 'Your lord owes our guild for the barrows. Ask him.'), B('say', 'npc2', 'The «G»? Let them through. Let them through!'), B('npc', 0, 'south'), B('walk', 'end')],
       bargain: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'hero', 'One. And we say nothing of the state of this road.'), B('say', 'npc0', 'One and a half.'), B('say', 'hero', 'One.'), B('say', 'npc0', 'One. Fine. Move along.'), B('act', 'lead', 'rummage', 2), B('walk', 'end')],
       deal: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'npc2', 'Wait. You are the guild my house speaks of.'), B('say', 'npc2', 'Carry this writ to the next town. The road is yours, and coin for it.'), B('say', 'hero', 'Done. Hand it over.'), B('act', 'hero', 'rummage', 2), B('walk', 'end')],
       pay: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'hero', 'A toll? On this road?'), B('say', 'npc0', 'Pay or turn round.'), B('act', 'lead', 'rummage', 2), B('say', 'lead', 'Not worth the blood.'), B('walk', 'end')],
@@ -278,7 +278,7 @@ export const SCENES = {
     bad: [B('walk', 'set'), B('say', 'other', 'The ford is in spate.'), B('say', 'hero', 'My pack! The draughts!'), B('fx', 'splash', 'set'), B('say', 'lead', 'We wait for the water to drop.'), B('wait', 3)]}},
   waystone: {map: 'road', props: [['boulder', 'set']], beats: {any: [B('walk', 'set'), B('say', 'lead', 'Cult marks. Scrub them off.'), B('act', 'all', 'rummage', 4), B('say', 'hero', 'The marks go on. A mile that way.')]}},
   rivalcamp: {map: 'camp', npcs: () => [{look: 'rival', at: 'camp'}, {look: 'rival', at: 'camp'}],
-    beats: {any: [B('walk', 'camp'), B('say', 'lead', 'Room at your fire?'), B('say', 'npc0', 'Always, for Ironquill.'), B('say', 'npc1', 'Trade you a map of the fen for news.'), B('say', 'hero', 'Done.')]}},
+    beats: {any: [B('walk', 'camp'), B('say', 'lead', 'Room at your fire?'), B('say', 'npc0', 'Always, for the «G».'), B('say', 'npc1', 'Trade you a map of the fen for news.'), B('say', 'hero', 'Done.')]}},
   players: {map: 'road', npcs: () => [{look: 'tf_bard', at: 'set'}, {look: 'tf_man_c', at: 'set'}, {look: 'tf_woman_b', at: 'set'}], props: [['campfire', 'set']],
     beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'Hear now the death of King Oswin!'), B('say', 'npc1', 'Alas! The Hollow takes me!'), B('fx', 'fire', 'set'), B('say', 'other', 'Real fire! Bravo!'), B('say', 'lead', 'Give them a coin.')]}},
   courier: {map: 'road', npcs: () => [{look: 'tf_guard_b', at: 'set', name: 'Courier'}, {look: 'horse', at: 'set'}],
@@ -307,7 +307,7 @@ export const SCENES = {
     beats: {any: [B('npc', 0, 'mid'), B('npc', 1, 'mid'), B('npc', 2, 'mid'), B('npc', 3, 'mid'), B('walk', 'end'), B('say', 'npc1', 'Sing, all of you! The saint goes home!')]}},
   'arc:cult_preacher': {map: 'road', props: [['boulder', 'set']], beats: {any: [B('walk', 'set'), B('say', 'hero', 'Ash handprints. On every milestone.'), B('say', 'lead', 'Pointing east. So we go east.')]}},
   'arc:rival_feud': {map: 'road', npcs: () => [{look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}],
-    beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'Ironquill. We have waited.'), B('say', 'lead', 'Then say it.'), B('say', 'npc0', 'Your hall will burn.'), B('say', 'lead', 'Come and try.'), B('walk', 'end')]}}
+    beats: {any: [B('walk', 'mid'), B('say', 'npc0', '«G». We have waited.'), B('say', 'lead', 'Then say it.'), B('say', 'npc0', 'Your hall will burn.'), B('say', 'lead', 'Come and try.'), B('walk', 'end')]}}
 };
 /* ---- the places' own scenes (iq-m5-043, sim/placescenes.js and sim/legends.js settle them while the Company stays in a
    place, the way a road scene is settled when it sets out). Their beats are picked by branch (the shift's turn, the
@@ -326,7 +326,7 @@ Object.assign(SCENES, {
   longhunt: {map: 'hunt', place: true, land: {terrain: 'peaks', region: 'frostspine'}, foes: () => [{kind: 'cavebear', n: 1, at: 'set'}], npcs: () => [{look: 'tf_noble_m', at: 'start', name: 'The jarl'}, {look: 'tf_man_b', at: 'start', name: 'Hunter'}, {look: 'tf_man_d', at: 'start', name: 'Hunter'}, {look: 'dog', at: 'start'}],
     beats: {any: [B('npc', 0, 'track'), B('npc', 1, 'track'), B('npc', 3, 'track'), B('walk', 'track'), B('say', 'npc1', 'Tracks. Fresh. It came down in the night.'), B('act', 'hero', 'rummage', 3), B('say', 'hero', 'Big. Bigger than a horse.'),
       B('npc', 0, 'camp'), B('npc', 1, 'camp'), B('npc', 2, 'camp'), B('walk', 'camp'), B('say', 'npc0', 'We rest here. It will not go far in this snow.'), B('wait', 3), B('say', 'npc2', 'Up! It is at bay under the crag!'),
-      B('walk', 'mid'), B('say', 'lead', 'Spread out. Let it come to us.'), B('fight', {flee: 2}), ifW('say', 'npc0', 'A beast for the songs! Well hunted, Ironquill!'), ifW('act', 'all', 'rummage', 3),
+      B('walk', 'mid'), B('say', 'lead', 'Spread out. Let it come to us.'), B('fight', {flee: 2}), ifW('say', 'npc0', 'A beast for the songs! Well hunted, «G»!'), ifW('act', 'all', 'rummage', 3),
       ifL('say', 'npc0', 'It is away into the rocks. Next month, then.'), B('walk', 'start')]}},
   lists: {map: 'lists', place: true, land: {terrain: 'farm', region: 'heartland'}, vars: {foe: 'Ser Aldric of the Palace', spot: 'twelfth place'}, foes: () => [{kind: 'champion', n: 1, at: 'set', name: 'Ser Aldric of the Palace'}], npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_woman_b', at: 'north'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_c', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
     beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The King\'s Lists! {hero} against {foe}, for {spot}!'), B('say', 'foe0', 'Come, then. The crowd is waiting.'), B('say', 'hero', 'For the guild.'),
@@ -347,7 +347,7 @@ Object.assign(SCENES, {gamesfinal: {map: 'lists', place: true, land: {terrain: '
   foes: () => [{kind: 'champion', n: 1, at: 'set', name: 'Ser Aldric of the Palace'}],
   npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_woman_b', at: 'north'}, {look: 'tf_man_c', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_woman_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
   beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The final of the tourney! {hero} against {foe}!'), B('say', 'foe0', 'One more bout, and the laurel is mine.'), B('say', 'hero', 'We will see.'),
-    B('duel'), ifW('say', 'npc0', '{hero} wins the tourney of the Ironquill Games!'), ifL('say', 'npc0', '{foe} wins the tourney of the Ironquill Games!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Well fought. Next year.'), B('npc', 0, 'board'), B('walk', 'end')]}}});
+    B('duel'), ifW('say', 'npc0', '{hero} wins the tourney of the «G» Games!'), ifL('say', 'npc0', '{foe} wins the tourney of the «G» Games!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Well fought. Next year.'), B('npc', 0, 'board'), B('walk', 'end')]}}});
 Object.assign(SCENE_TITLE_MORE, {seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL'});
 /* weather lines, trivial finds and passing moments stay text (the user's "unless it's like finding gold") */
 /* ------------------------------------------------------------------ the closings (iq-m5-064, the user's point 4: "every

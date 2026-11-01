@@ -39,7 +39,7 @@ export function endDay(g){
   const top = (leaderboard(g)[0] || {}).you; E.top = top ? (E.top || 0) + 1 : 0;
   const now = {rank: R.rank === 'S', ash: !!(R.sites && R.sites.ash && R.sites.ash.clears), top: E.top >= 7, boss: !!E.bossSlain, extra: EXTRA[E.extra].met(g)};
   for (const [k] of NEEDS) if (now[k] && !E.met[k]){ E.met[k] = day; feed(g, `A mark of the end game is met: ${needText(E, k).replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}.`); }
-  if (NEEDS.every(([k]) => E.met[k])){ E.done = day; feed(g, 'Every mark of the end game is met. The Ironquill\'s name will outlast the realm itself.'); }
+  if (NEEDS.every(([k]) => E.met[k])){ E.done = day; feed(g, 'Every mark of the end game is met. The «G»\'s name will outlast the realm itself.'); }
 }
 const needText = (E, k) => k === 'extra' ? EXTRA[E.extra].text : NEEDS.find(n => n[0] === k)[1];
 /* for the journal: [{text, met}] in order, no counts */
