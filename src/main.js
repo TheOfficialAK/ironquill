@@ -2,7 +2,7 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
-import { GUILD_NAME, setGuildName, renameGuild } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
+import { GUILD_NAME, setGuildName, renameGuild, DEFAULT_NAME, FOUNDER, setFounderName } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
 import { as3d, dungeon3d, inside3d } from './world/catalogue.js';
 import { SEASON } from './world/rules.js';
@@ -370,7 +370,8 @@ function frame(now){
   view.tick(vdt * Math.max(speed, 1) * PACE); hud.tick(dt);
   const alpha = speed ? acc / DT : 1;
   ug.clearRect(0, 0, ui.width, ui.height);
-  if (GUILD_NAME.v !== (guild.name || 'Ironquill')) setGuildName(guild.name);      // the name every line with the guild's mark is drawn with (sim/guildname.js)
+  if (GUILD_NAME.v !== (guild.name || DEFAULT_NAME)) setGuildName(guild.name);      // the name every line with the guild's mark is drawn with (sim/guildname.js)
+  if (guild.realm && guild.realm.founder && FOUNDER.v !== guild.realm.founder) setFounderName(guild.realm.founder);      // Oswin's family name in this realm (iq-m5-067e)
   hud.guild = guild; hud.catchUp = catchUp || hud.catchUpTest || null; hud.live = L; hud.speed = speed;
   { const cp = companyPlace(guild), hq = cp && cp !== 'hall' ? happenNow(guild, cp).sort((a, b) => (b.at === 'street') - (a.at === 'street')) : [], q = hq[0];
     hud.companyHappen = q && !(hud.inTown && (hud.townPlace || 'town') === cp) ? {place: cp, key: happenKey(q), title: happenTitle(q)} : null; }
@@ -569,7 +570,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
   hud.onBelow = () => hall.toggleBelow();
   // renaming the guild: a text field over the game, closed with Enter, Done or a tap elsewhere
   hud.onRename = () => { if (document.getElementById('iq-name')) return;
-    const inp = document.createElement('input'); inp.id = 'iq-name'; inp.type = 'text'; inp.maxLength = 24; inp.value = guild.name || 'Ironquill'; inp.setAttribute('aria-label', 'Guild name'); inp.enterKeyHint = 'done';
+    const inp = document.createElement('input'); inp.id = 'iq-name'; inp.type = 'text'; inp.maxLength = 24; inp.value = guild.name || DEFAULT_NAME; inp.setAttribute('aria-label', 'Guild name'); inp.enterKeyHint = 'done';
     Object.assign(inp.style, {position: 'fixed', left: '50%', top: '30%', transform: 'translateX(-50%)', width: '70vw', maxWidth: '320px', font: '18px Jersey, monospace', padding: '10px 12px', background: '#1b1826', color: '#f2c55e', border: '2px solid #f2c55e', borderRadius: '4px', zIndex: 50, outline: 'none'});
     const done = () => { const v = inp.value.replace(/[^A-Za-z0-9 '&-]/g, '').replace(/\s+/g, ' ').trim(); inp.remove(); if (v && v !== guild.name){ renameGuild(guild, v); hud.note = {text: `The guild is now ${v}.`, t: 0}; saveGuild(); save(); } };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); }); inp.addEventListener('blur', done);

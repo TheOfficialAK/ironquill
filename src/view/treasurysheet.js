@@ -5,7 +5,7 @@
    - worksSheet: a town's WORKS (m.place): its rebuilding, the works under way and offered, its chapter house, scar care
      at its temple; in person while the Company is there, else by a letter of credit that goes by courier;
    - auctionSheet: this week's lots in Highmoor, the guild's highest bids, the last sale;
-   - gamesSheet: calling the Ironquill Games in a city, and the last Games' results;
+   - gamesSheet: calling the guild's Games in a city, and the last Games' results;
    - commissionSheet: a commission from each master the guild employs, for the hero it helps most;
    - crusadeBlocks: the crusade fund's meter and gifts (the TREASURY tab and the board's HOUSES tab).
    Nothing here changes the guild except through the sim's own calls (fundWork, buyChapter, orderCommission,

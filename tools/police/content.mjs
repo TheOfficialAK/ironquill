@@ -13,7 +13,7 @@ import { player, lineFaults } from './sim.mjs';
 const imp = f => import(path.join(ROOT, f));
 
 export async function bosses(){
-  const out = [], M = await imp('src/sim/monsters.js'), Re = await imp('src/sim/realm.js'), { META } = await imp('src/gfx/atlas-meta.js'), names = new Map();
+  const out = [], M = await imp('src/sim/monsters.js'), Re = await imp('src/sim/realm.js'), ST = await imp('src/sim/settings.js'), { META } = await imp('src/gfx/atlas-meta.js'), names = new Map();
   const KEYS = M.FRAME_MOVES;
   for (const s of Re.SITES){ if (s.dyn) continue; const b = M.bossSpec(s);
     if (!b){ if (!M.BOSS_KEEP.has(s.id)) out.push(F('error', 'bosses', `${s.name} has no master.`, 'src/sim/monsters.js bossSpec')); continue; }
@@ -24,7 +24,8 @@ export async function bosses(){
     names.set(b.name, s.name);
     const usual = s.grade <= 1 ? 'caller' : s.grade === 2 ? 'bulwark' : 'warden';
     if (b.frame !== usual && M.FRAME_K[b.frame + ':' + s.grade] == null) out.push(F('error', 'bosses', `The master of ${s.name} stands on the ${b.frame} frame at Grade ${s.grade}, which is not measured (FRAME_K).`, 'src/sim/monsters.js FRAME_K', 'Measure it with MON=1 SITES=all node tools/gradetest.mjs, then add its factor.'));
-    if (!(b.size >= 1.3 && b.size <= 2.2)) out.push(F('warn', 'bosses', `The master of ${s.name} is drawn at ${b.size} times a person: a boss should be great, and fit its arena.`, 'src/sim/monsters.js GREAT'));
+    { const g0 = /^mg_/.test(b.layers[0]) && META[b.layers[0]] ? META[b.layers[0]][3]/27 : 1, tall = Math.round(b.size*g0*100)/100, top = 2.2*(ST.settingOf(s).bossBig || 1);      // (a great form is drawn at its own size, iq-m5-067d; a giant's barrow's master a head taller still)
+      if (!(tall >= 1.3 && tall <= top)) out.push(F('warn', 'bosses', `The master of ${s.name} is drawn at ${tall} times a person: a boss should be great, and fit its arena.`, 'src/sim/monsters.js GREAT')); }
     // its lieutenants: on their own frames, never with the master's passive signature, each with a signature move of its
     // own (round 8, r8_lts): a move the fight knows, a name that reads well and is not one of the master's, its art, and
     // weaker than any move of its frame (a lesser cousin: the floor's lieutenant stays below the final boss)

@@ -1,7 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
-import { tokenise } from './guildname.js';
+import { tokenise, founderSweep, setFounderName, DEFAULT_NAME, OLD_DEFAULT } from './guildname.js';
 import { touchRival } from './rivals.js';
 import { meetSettle } from './meet.js';
 import { noteBeyond, snapParty } from './beyond.js';      // a rescue, to watch (iq-m5-067)
@@ -26,7 +26,7 @@ import { fixMonsters, bestiaryBonus, settleMonsters, bossSpec, recordBoss } from
 import { fixForge, addGems, smiths } from './forge.js';
 import { fixHouses, addRep, houseOf, patronBonus } from './houses.js';
 import { fixCult, cultAfterContract } from './cult.js';
-import { nameRivals, namesInUse } from './names.js';
+import { nameRivals, namesInUse, founderFamily } from './names.js';
 import { rng, hashSeed } from './rng.js';
 import { PLACES } from './world.js';
 import { placePt } from './company.js';
@@ -66,9 +66,15 @@ export function fixGuild(g){
   const R0 = freshRealm(0); for (const k of Object.keys(R0)) if (n.realm[k] === undefined) n.realm[k] = R0[k];
   callings66(n);
   syncDyn(n); chart(n); fixTown(n); fixVault(n); fixMonsters(n); fixForge(n); fixHouses(n); fixCult(n); nameRivals(n);
-  if (!n.name) n.name = 'Ironquill';
+  const fresh = !n.name; if (fresh) n.name = DEFAULT_NAME;
   // iq-m5-066e: lines that baked the guild's name in carry its mark instead, so a rename reaches them (sim/guildname.js)
-  if (!n.gname66e){ n.gname66e = true; tokenise(n, n.name); if (n.name !== 'Ironquill') tokenise(n, 'Ironquill'); }
+  if (!n.gname66e){ n.gname66e = true; tokenise(n, n.name); if (n.name !== OLD_DEFAULT) tokenise(n, OLD_DEFAULT); }
+  // iq-m5-067e (the user, 1 Nov): the guild is Godhand by default, and no person shares its name. Oswin's family name is
+  // the realm's own (names.js founderFamily, from its seed); a save from before has its "Oswin Ironquill" swept to the
+  // mark once, and a guild still called Ironquill (never renamed) becomes Godhand once. A renamed guild keeps its name
+  if (!n.realm.founder) n.realm.founder = founderFamily(n.realm.seed || 0);
+  setFounderName(n.realm.founder);
+  if (!n.godhand67e){ n.godhand67e = true; founderSweep(n); if (!fresh && n.name === OLD_DEFAULT) n.name = DEFAULT_NAME; }
   return n;
 }
 /* iq-m5-066c (the user, 1 Nov): the founder Sefa is Brynja now, a berserker with a voice of her own. A save from before

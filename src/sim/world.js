@@ -84,9 +84,14 @@ export const WORLD_NODES = {
   h1: [1800, 1500], h2: [2550, 2350], h3: [2500, 1700], g1: [1500, 3150], g2: [2150, 3200], g3: [2700, 3100],
   k1: [1900, 450], k2: [2800, 500], k3: [3150, 900], f1: [500, 650], f2: [1150, 450], f3: [450, 1150],
   // the new dungeons' tracks (iq-m5-067): each a spur off a road, so no journey between older places changes
-  n_brack: [330, 2975], n_gorse: [860, 3160], n_hob: [1090, 2235], n_wendel: [1690, 1255], n_merrow: [3330, 3115], n_sinks: [1905, 2235],
+  n_brack: [500, 3050], n_gorse: [740, 3075], n_hob: [390, 2875], n_wendel: [895, 2905], n_merrow: [3330, 3115], n_sinks: [1905, 2235],
   n_raven: [2690, 1945], n_sumps: [3420, 1930], n_weep: [1240, 3245], n_cold: [3170, 300], n_ember: [2560, 270], n_giant: [3600, 620],
-  n_rime: [1080, 1330], n_hollowk: [3620, 1340], n_under: [1520, 250], n_pale: [300, 1880]
+  n_rime: [1080, 1330], n_hollowk: [3620, 1340], n_under: [1520, 250], n_pale: [300, 1880],
+  // nearer home and further out (iq-m5-067d, the user, 1 Nov: "move more closer to home area but increase the number of
+  // dungeons further out as well"): the Grade I and II ones moved onto spurs off Vellmarch's own roads (above), and ten
+  // more on spurs into the far gaps, Grades IV to VIII
+  n_howe: [330, 370], n_wolf: [1200, 200], n_brim: [2060, 190], n_gannet: [4000, 380], n_scar: [1820, 1000], n_sulph: [2800, 1030],
+  n_seasaint: [3880, 1120], n_winter: [220, 1400], n_saltw: [3300, 2420], n_locks: [2090, 2720]
 };
 export const WORLD_ROADS = [
   ['town', 'w1', 'v_millbrook', 'w2', 'w3', 'c_highmoor'], ['v_millbrook', 'c_reedmarsh'], ['c_reedmarsh', 'g1'], ['c_reedmarsh', 'g2', 'v_fenwick', 'g3'],
@@ -94,8 +99,11 @@ export const WORLD_ROADS = [
   ['c_highmoor', 'h2', 'w8', 'v_gullhaven', 'c_saltmere'], ['w8', 'v_fenwick'], ['c_cinderhold', 'k1'], ['c_cinderhold', 'k2', 'k3'], ['k3', 'w7'],
   ['s17', 'v_coldwater', 'c_hrimgard'], ['c_hrimgard', 'f3'], ['c_hrimgard', 'f1'], ['c_hrimgard', 'f2', 'w6', 'c_cinderhold'], ['w6', 'v_thornby'],
   // the new dungeons' tracks (iq-m5-067)
-  ['s2', 'n_brack'], ['s1', 'n_gorse'], ['s18', 'n_hob'], ['h1', 'n_wendel'], ['g3', 'n_merrow'], ['w3', 'n_sinks'], ['w4', 'n_raven'], ['w7', 'n_sumps'],
-  ['g1', 'n_weep'], ['k2', 'n_cold'], ['k2', 'n_ember'], ['k3', 'n_giant'], ['c_hrimgard', 'n_rime'], ['w7', 'n_hollowk'], ['f2', 'n_under'], ['s17', 'n_pale']
+  ['s2', 'n_brack'], ['s1', 'n_gorse'], ['s4', 'n_hob'], ['s3', 'n_wendel'], ['g3', 'n_merrow'], ['w3', 'n_sinks'], ['w4', 'n_raven'], ['w7', 'n_sumps'],
+  ['g1', 'n_weep'], ['k2', 'n_cold'], ['k2', 'n_ember'], ['k3', 'n_giant'], ['c_hrimgard', 'n_rime'], ['w7', 'n_hollowk'], ['f2', 'n_under'], ['s17', 'n_pale'],
+  // iq-m5-067d: further out
+  ['f1', 'n_howe'], ['f2', 'n_wolf'], ['k1', 'n_brim'], ['n_giant', 'n_gannet'], ['w6', 'n_scar'], ['v_ashby', 'n_sulph'], ['n_hollowk', 'n_seasaint'],
+  ['f3', 'n_winter'], ['v_gullhaven', 'n_saltw'], ['c_reedmarsh', 'n_locks']
 ];
 /* the new regions' own sites: [id, name, grade, level, node, terrain, blurb], placed a little off their nodes */
 export const WORLD_SITES = [
@@ -127,12 +135,25 @@ export const WORLD_SITES = [
   ['rimevault', 'The Rime Vault', 7, 74, 'n_rime', 'peaks', 'A vault in the ice where the old jarls lie with their hoards, and their guardians stand.'],
   ['hollowkings', 'The Hollow Kings\' Mine', 7, 82, 'n_hollowk', 'hills', 'Silver kings dug so deep they woke what slept under the hill.'],
   ['underhill', 'The Court Under the Hill', 8, 90, 'n_under', 'peaks', 'The Old Folk\'s last court, where time runs strangely and the dancers never tire.'],
-  ['palethrone', 'The Pale Throne', 8, 96, 'n_pale', 'peaks', 'A throne of ice at the end of a frozen stair, and the queen still sitting on it.']
+  ['palethrone', 'The Pale Throne', 8, 96, 'n_pale', 'peaks', 'A throne of ice at the end of a frozen stair, and the queen still sitting on it.'],
+  // further out (iq-m5-067d): ten more in the far gaps, Grades IV to VIII
+  ['saltwatch', 'The Saltwatch', 4, 36, 'n_saltw', 'farm', 'A coast fort above the cliffs, abandoned when the sea took the harbour. Its lamp still lights on stormy nights.'],
+  ['locks', 'The Drowned Locks', 5, 44, 'n_locks', 'marsh', 'Brick sluices and culverts of a water town the fen swallowed. The keepers still work the gates.'],
+  ['seasaint', 'The Sea-Saint\'s Court', 5, 49, 'n_seasaint', 'hills', 'A temple court on the cliffs, its saint long gone to the gulls. What grows in the cloister now feeds on salt and prayer.'],
+  ['sulphur', 'The Sulphur Workings', 6, 58, 'n_sulph', 'ash', 'Yellow seams under the ash hills, worked by engines that never stopped when the miners fled.'],
+  ['greyscar', 'Greyscar Quarry', 6, 61, 'n_scar', 'hills', 'The pit that gave Highmoor its walls, cut a mile wide. The stone they left behind got up and walked.'],
+  ['winter', 'The Court of Winter', 6, 64, 'n_winter', 'peaks', 'A hill under the snow where the fey keep their winter court. Travellers who hear the music never come down.'],
+  ['brimstone', 'The Brimstone Furnace', 7, 77, 'n_brim', 'ash', 'A furnace the size of a cathedral, fed with something worse than coal. The Cult did not build it; they found it.'],
+  ['wolfsgate', 'Wolfsgate', 7, 81, 'n_wolf', 'peaks', 'A fort on the high pass that the snows took. Its garrison froze at their posts and keeps them still.'],
+  ['gannet', 'The Wreck of the Black Gannet', 8, 93, 'n_gannet', 'hills', 'A war galley broken on the north shore, her hold full of the old king\'s gold. Her crew went down with her and came back up.'],
+  ['howe', 'The Frost Giants\' Howe', 8, 97, 'n_howe', 'peaks', 'A barrow for the last of the frost giants, its roof fallen in under the snow. Every stone of it is a giant\'s grave-good.']
 ];
 export const WORLD_OFF = {kingsroad: [36, -20], barrowdown: [-38, -16], highvault: [34, 24], reedcrypt: [-36, 20], blackwater: [30, 28], mirefane: [36, -22],
   emberdeep: [-34, -24], slagkings: [36, -18], blackpyre: [-30, 26], rimehold: [-36, 18], whiteveil: [34, -26], frostvault: [-34, -22],
-  brackley: [-30, -14], gorsedown: [26, 18], hobhollow: [26, -22], wendel: [-26, -22], merrow: [56, 4], sinks: [24, 22], ravenscar: [-28, 20], sumps: [24, -22],
-  weeping: [-30, 16], coldiron: [28, -20], emberforge: [-26, -22], giantsbarrow: [30, -16], rimevault: [26, 22], hollowkings: [28, 18], underhill: [-24, -24], palethrone: [-28, -18]};
+  brackley: [-20, 20], gorsedown: [26, 18], hobhollow: [26, -22], wendel: [-26, -22], merrow: [56, 4], sinks: [24, 22], ravenscar: [-28, 20], sumps: [24, -22],
+  weeping: [-30, 16], coldiron: [28, -20], emberforge: [-26, -22], giantsbarrow: [30, -16], rimevault: [26, 22], hollowkings: [28, 18], underhill: [-24, -24], palethrone: [-28, -18],
+  saltwatch: [-28, -16], locks: [26, 18], seasaint: [-24, 22], sulphur: [26, -20], greyscar: [-28, 18], winter: [26, -18], brimstone: [-26, -20], wolfsgate: [24, -20],
+  gannet: [30, 14], howe: [-26, -22]};
 
 /* ---------------------------------------------------------------- getting about (iq-m5-017, the user's note, 28 Oct)
    Nobody has to walk everywhere. Coaches run on the main roads; riverboats work the rivers between their landings

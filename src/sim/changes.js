@@ -15,7 +15,7 @@ import { endDay } from './endgame.js';
 import { relicsDay } from './relics.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed } from './realm.js';
-import { roadLine, lineAt } from './roadline.js';      // the roads' own lines (iq-m5-067): a new place stands off the road as drawn
+import { rawLine as roadLine, lineAt } from './roadline.js';      // the roads' own lines (iq-m5-067): a new place stands off the road as drawn (rawLine, iq-m5-067b: as before the roads were taken out of the rivers at wet waypoints, so nothing placed moves)
 import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById } from './world.js';
 import { HOUSES } from './houses.js';
 import { FAMILIES } from './monsters.js';

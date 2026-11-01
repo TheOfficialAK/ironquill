@@ -31,6 +31,7 @@ const KEYS = ['contracts', 'squads', 'life', 'post', 'trips', 'hall', 'days', 's
 const rows = [];      // per checkpoint, summed over guilds
 const hours = {};     // where the Company's hours go, over all guilds and days
 const HHS = [];       // the household per guild: size, wages, savings
+const SITELOG = {};  // SITELOG=1: where the Company's contracts were taken (site: contracts, won), all guilds
 for (let k = 0; k < GUILDS; k++){
   const g = newGuild(); g.realm.seed = 2000 + k*7919; const know = {};
   const flow = Object.fromEntries(KEYS.map(q => [q, {in: 0, out: 0}]));
@@ -49,7 +50,8 @@ for (let k = 0; k < GUILDS; k++){
       if (r === 'delve'){ const T = g.realm.trip, site = siteById(T.site), opts = contractOpts(g, site), gs = startOf(g, site, T.party);
         const S = resolveContract(gs, opts, T.seed, know); S.ropts = opts;
         track('hall', () => tickHall(g, S.t, T.party)); track('contracts', () => settle(g, S)); tripBack(g);
-        const b = byGrade[site.grade] || (byGrade[site.grade] = {won: 0, lost: 0}); if (S.result.won) b.won++; else b.lost++; } }
+        const b = byGrade[site.grade] || (byGrade[site.grade] = {won: 0, lost: 0}); if (S.result.won) b.won++; else b.lost++;
+        const sl = SITELOG[site.id] || (SITELOG[site.id] = {n: 0, won: 0, g: site.grade}); sl.n++; sl.t = (sl.t || 0) + S.t; if (S.result.won) sl.won++; } }
   };
   for (let d = 1; d <= DAYS; d++){
     // true game days: a contract moves the clock on as well as the hours stepped through (29 Oct)
@@ -79,4 +81,5 @@ for (const R of rows){ const n = R.n;
   console.log(`   household: ${(R.hh/n).toFixed(1)} helpers of ${(R.hhBeds/n).toFixed(1)} beds (seat stage ${(R.stage/n).toFixed(1)}), wages so far ${f((R.led && R.led.o.household || 0)/n)}, upkeep saved so far ${f(R.hhUp/n)}`);
   console.log('   by grade: ' + Object.entries(R.grades).map(([gr, b]) => `${gr}: ${b.won}/${b.won + b.lost} won`).join(', ')); }
 console.log('where the Company\'s hours go:'); const tot = Object.values(hours).reduce((a, b) => a + b, 0);
-for (const [k, v] of Object.entries(hours).sort((a, b) => b[1] - a[1]).slice(0, 14)) console.log(`   ${(100*v/tot).toFixed(1)}%  ${k}`);
+for (const [k, v] of Object.entries(hours).sort((a, b) => b[1] - a[1]).slice(0, +(process.env.HOURS || 14))) console.log(`   ${(100*v/tot).toFixed(1)}%  ${k}`);
+if (process.env.SITELOG){ console.log('contracts by site (all guilds):'); for (const [id, v] of Object.entries(SITELOG).sort((a, b) => a[1].g - b[1].g || b[1].n - a[1].n)) console.log(`   G${v.g} ${id}: ${v.n} (${v.won} won, ${(v.t/v.n/60).toFixed(1)} min a contract)`); }

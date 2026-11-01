@@ -49,3 +49,10 @@ export function nameRivals(g){
     if (!q.leader || leaders.has(q.leader) || used.has(q.leader)) q.leader = leaderName(r, used); leaders.add(q.leader); used.add(q.leader);
     for (const h of q.heroes || []) if (!h.name) h.name = heroName(r, h.cls, used); }
 }
+/* iq-m5-067e (the user, 1 Nov: "Randomised last name for all. the guild name should just be the guild name without
+   ties"): the family name of Oswin, who founded the old estate the guild restores, drawn once per realm from its seed on
+   a stream of its own (so no outcome moves), kept in g.realm.founder and the same everywhere in that realm. Old family
+   names only, none a place's, a river's or an old rival leader's (Fenwick, Sallow, Vane, Ashdown, Holt, Thorne, Mercer) */
+export const FOUNDER_FAMILY = ['Ashby', 'Blackwood', 'Dunmore', 'Ellery', 'Harrow', 'Ingram', 'Orme', 'Underhill', 'Aldous', 'Coldharbour', 'Fairweather',
+  'Greaves', 'Kemble', 'Oakes', 'Penhallow', 'Stroud', 'Wolde', 'Lumley', 'Dallow', 'Venn', 'Tallow', 'Norris', 'Ellingham', 'Varrick'];
+export function founderFamily(seed){ return rng(hashSeed('founder67e', seed >>> 0)).pick(FOUNDER_FAMILY); }

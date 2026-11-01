@@ -1,4 +1,6 @@
 // A fuller world (iq-m5-067), the policing's pass:
+//   (iq-m5-067d: the gentlest newer dungeons near home; older sites in a setting breed its families with their master's;
+//   every newer family's masters in a great form)
 //   data   the roads follow the land (sim/roadline.js): every stretch curved, on land, round the lakes, crossing each river
 //          as its chord does, clear of other places and dungeons; a planned journey's points lie on the roads (units on the
 //          roads); every newer dungeon reachable by road, in its setting with its own walls and picture, its families in
@@ -36,6 +38,20 @@ export async function data(){
     if (!TI.tipOf('site:' + id) || !TI.tipOf('set:' + S.set)) out.push(F('error', 'dungeons', `${S.name}: no tip for it or its setting.`, 'src/view/tips.js'));
     for (const s2 of R.SITES) if (s2 !== S && !s2.dyn && Math.hypot(s2.x - S.x, s2.y - S.y) < 40) out.push(F('error', 'dungeons', `${S.name} stands on top of ${s2.name}.`, 'src/sim/world.js'));
     for (const P of W.PLACES) if (!P.dyn && R.NODES[P.node] && Math.hypot(R.NODES[P.node][0] - S.x, R.NODES[P.node][1] - S.y) < 50) out.push(F('error', 'dungeons', `${S.name} stands in ${P.name}.`, 'src/sim/world.js')); }
+  // nearer home (iq-m5-067d, the user: "move more closer to home area"): the gentlest newer dungeons a short way from the hall
+  { const NEAR = {1: 3.5, 2: 5.5}, g0 = {realm: {seed: 1, stable: 0, sites: {}}, charter: {purse: 'Arm'}, gold: 0, clock: 0, heroes: {}};
+    for (const id of NEW){ const S = R.siteById(id); if (!S || !NEAR[S.grade]) continue; const P = CO.pathBetween('hall', S.id, g0), h = P && P.hours;
+      if (h == null || h > NEAR[S.grade]) out.push(F('error', 'dungeons', `${S.name} (Grade ${S.grade}) is ${h == null ? 'out of reach' : h.toFixed(1) + ' hours'} from the hall: the gentlest dungeons stand near home (at most ${NEAR[S.grade]} hours).`, 'src/sim/world.js')); } }
+  // older sites in a setting's look breed what fits it, always with their kept master's family (iq-m5-067d)
+  for (const [id, e] of Object.entries(ST.SITE_SET).filter(([, e]) => e.look)){ const S = R.siteById(id); if (!S) continue;
+    const fams = ST.famsOf(S), B = M.bossSpec(S), set = ST.SETTINGS[e.set];
+    if (!fams.some(f => set.fams.includes(f) && !ST.CORE_FAMS.includes(f))) out.push(F('error', 'dungeons', `${S.name} looks like a ${set.name.toLowerCase()} but breeds none of its own families.`, 'src/sim/settings.js'));
+    if (B && !fams.includes(B.fam)) out.push(F('error', 'dungeons', `${S.name}'s master (${B.fam}) is not of the families it breeds.`, 'src/sim/settings.js'));
+    for (let k = 0; k < 6; k++){ const ros = M.directorRoster({contracts: 1 + k}, S, 11 + k); if (ros.list.some(m => !fams.includes(m.fam))){ out.push(F('error', 'dungeons', `${S.name}: the roster brings a family it does not breed.`, 'src/sim/monsters.js')); break; } } }
+  // every newer family's masters in a great form of their own, drawn
+  for (const f of ['construct', 'fungal', 'drowned', 'fey', 'demon']){ let great = 0;
+    for (let s = 0; s < 40; s++){ const B = M.bossSpec({id: 'g' + s, terrain: 'farm', grade: 5, family: f}); if (B.layers.length === 1 && /^mg_/.test(B.layers[0])) great++; }
+    if (!great) out.push(F('warn', 'monsters', `No master of the ${f} family takes a great form of its own.`, 'src/sim/monsters.js')); }
   for (let gr = 1; gr <= 8; gr++) if (!grades.has(gr)) out.push(F('error', 'dungeons', `Grade ${gr} has none of the newer dungeons.`, 'src/sim/world.js'));
   for (const k of Object.keys(ST.SETTINGS)) if (k !== 'crypt' && !NEW.some(id => ST.SITE_SET[id].set === k)) out.push(F('warn', 'dungeons', `No dungeon is of the setting ${k}.`, 'src/sim/settings.js'));
   // the families: every look a sprite, every role a body, a great form for the master

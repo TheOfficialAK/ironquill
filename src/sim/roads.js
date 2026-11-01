@@ -17,7 +17,7 @@
    paidDay}); g.realm.roadsV counts finished works (travel plans are cached by it). Seeded nothing: no dice. */
 import { causewayK, causewayOn } from './pastimes.js';
 import { NODES, ROADS, HOUR, dayNo, MAP_H } from './realm.js';
-import { roadLine } from './roadline.js';      // the roads' own lines (iq-m5-067): a bridge stands where the line meets the water
+import { rawLine as roadLine } from './roadline.js';      // the roads' own lines (iq-m5-067): a bridge stands where the line meets the water (rawLine, iq-m5-067b: as reckoned before, so the bridges' speeds hold; the map lays the bridge on its own crossing)
 import { PLACES, placeById, RIVERS, COAST } from './world.js';
 import { realmRivers, coastLine, riverHalf, REALM_SCALE } from '../world/rules.js';
 import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen } from './treasury.js';

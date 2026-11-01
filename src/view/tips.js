@@ -609,7 +609,7 @@ const END_HOW = {rank: 'Earn the renown and the proving clears, rank by rank; th
   ash: 'The Crypt of Ash is a Grade VIII site: reach rank S, raise the Map Room to tier 3, and make it the Company\'s next stop.',
   top: 'Outdo every rival in renown and stay ahead for seven days; tap the rank on the Guild screen to see the list.',
   boss: 'It has not walked the realm yet; the feed will say when it comes.'};
-const EXTRA_HOW = {bestiary: 'Complete each family\'s chapter: its top tier, every role and three champions.', houses: 'Win 600 favour with each house: clear its sites, answer its patron contracts, go to its balls.',
+const EXTRA_HOW = {bestiary: 'Complete the undead, cultists and grave beasts (top tier, every role, three champions); bring the five newer families to their top tier with every role beaten in the dungeons that breed them. See the BESTIARY tab.', houses: 'Win 600 favour with each house: clear its sites, answer its patron contracts, go to its balls.',
   hall: 'Raise every room to its best tier; the great hall mends with them.', relics: 'Win relics from bosses, champions, named monsters and leads, and keep raiders from them.',
   regions: 'Follow every regional tale in the journal to its end.', cult: 'Finish the Cult\'s tales in the journal and push its threat right down by clearing sites and answering urgent notices.',
   legend: 'Take one hero to level 100, on the hardest grades.'};
