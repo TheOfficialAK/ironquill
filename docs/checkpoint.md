@@ -8,6 +8,9 @@ In flight, in order:
 3. **Round 13 on the sign-offs page**: open choices from 066e (banner free with livery colours; Oswin keeps his name; the Games/skills/Hearthstone/map name follow the guild's), 067 (slower first 60 days 51 vs 66 contracts; old sites keep monsters; end-game Bestiary three chapters; meetings Company only; roads 9% longer), 065b and 067b.
 4. Then: the next town pass (anyone sits on any seat, more furniture), places as scenes and portraits, the lushness pass, the rest of M5, the rest of the place ideas, the weave audit (ask first), M6, the end game, launch.
 
+## iq-m5-067e built (1 Nov, branch `work-godhand67e`, from main at iq-m5-067; pushed, checks run, not on main)
+The user's answers to 066e's choices: the banner free with livery colours (as built); the guild is the Godhand by default (an unrenamed old save becomes Godhand once); no person shares the guild's name: Oswin's family name is drawn per realm from its seed (`names.js founderFamily`, `g.realm.founder`, the mark «O»); the Games, skills, Kingsbane, the Hearthstone and the hall's map name follow the guild's name (as built). No new src files; new tool `tools/shots67e.cjs`. Details in `docs/m5-living.md` (section iq-m5-067e). Round 13 drops 066e's three choices (answered). To release: merge onto main, rerun the checks, republish the preview.
+
 # Checkpoint: pending and planned work (31 Oct 2026; iq-m5-059 on main; iq-m5-060 the balance pass built on `work-balance60`)
 
 The single list to resume from. `CLAUDE.md` holds the standing rules and the code map; this file holds what is in flight and what comes next, in order. Update it whenever something starts, finishes or changes.

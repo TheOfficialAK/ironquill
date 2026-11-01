@@ -2,7 +2,7 @@
    make sense in the world. Late in the game the guild banks a thousand gold a day or more with nothing to spend it on
    (the long road, tools/treasurybal.mjs); the Treasury gives it things worth paying for, each with one home in the code:
      W1 town works and W2 rebuilding Cult-burned places (sim/works.js), C1 master commissions (sim/forge.js), C2 scar care
-     (sim/town.js), H2 chapter houses (sim/chapter.js), K3 the auction house (sim/auction.js), F1 the Ironquill Games
+     (sim/town.js), H2 chapter houses (sim/chapter.js), K3 the auction house (sim/auction.js), F1 the guild's Games
      (sim/games.js), P2 the crusade fund (sim/cult.js).
    This file is what they share: the guardrails, written once.
    - Costs grow with the guild: every price is a base times priceScale (sim/town.js), so a sink that matters at day 300

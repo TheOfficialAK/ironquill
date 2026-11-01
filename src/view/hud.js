@@ -1,4 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { SUBS, SUBS_OF, heroSub, subReady, takeSub } from '../sim/subclasses.js';
 import { isTank } from '../sim/classes.js';
 import { LEGIBLE } from '../gfx/font.js';
@@ -489,7 +490,7 @@ export class Hud {
     if (tab === 'household'){ householdTab(this, g, x, y + 48 + oy, w, h - 48 - oy); householdPop(this, g, x, y, w, h); this.hits.push({x, y, w, h, fn: () => {}}); return; }      // the household of the Guild Quarter (sim/household.js)
     const B = [];
     // the guild's name: tap to change it
-    const nl = wrap(G.name || 'Ironquill', w - 130);
+    const nl = wrap(G.name || DEFAULT_NAME, w - 130);
     B.push({h: Math.max(24, nl.length*10 + 8), draw: by => { T(g, 'NAME', x + 10, by + 6, DIM); nl.forEach((l, i) => T(g, l, x + 50, by + 6 + i*10, GOLD));
       this.button(g, x + w - 84, by, 74, 'RENAME', null); this.hits[this.hits.length - 1].fn = () => { this.onRename && this.onRename(); }; }});
     B.push(bannerRow(this, g, x, w));      // the guild's banner: its design, free and changed any time (iq-m5-066e, view/bannersheet.js)
@@ -1225,7 +1226,7 @@ export class Hud {
     const m = this.modal; m.pg = m.pg || {}; const tab = m.tab || 'renown', Bd = boards(this.guild), rows = Bd[tab] || Bd.renown, me = rows.findIndex(r => r.you), meR = Bd.renown.findIndex(r => r.you);
     panel(g, x, y, w, h, 'GUILDS OF VELLMARCH'); closeBtn(); let ly = y + 12;
     const ord = n => n + (['st', 'nd', 'rd'][(n % 10) - 1] && ![11, 12, 13].includes(n % 100) ? ['st', 'nd', 'rd'][(n % 10) - 1] : 'th');
-    ly = para(`${Bd.renown.length} guilds  ·  ${this.guild.name || 'Ironquill'} stands ${ord(meR + 1)} by renown${tab !== 'renown' ? (me >= 0 ? `, ${ord(me + 1)} ${tab === 'deepest' ? 'by the deepest clear' : 'by the fastest clear'}` : ', not yet on this board') : ''}`, x + 10, ly, w - 44, GOLD) + 4;
+    ly = para(`${Bd.renown.length} guilds  ·  ${this.guild.name || DEFAULT_NAME} stands ${ord(meR + 1)} by renown${tab !== 'renown' ? (me >= 0 ? `, ${ord(me + 1)} ${tab === 'deepest' ? 'by the deepest clear' : 'by the fastest clear'}` : ', not yet on this board') : ''}`, x + 10, ly, w - 44, GOLD) + 4;
     { const G = this.guild, R = G.realm, ri = rankIndex(R.rank), nx = RANKS[ri + 1], ps = nx && provingSite(ri + 1), done = ps && R.sites[ps.id] && R.sites[ps.id].clears;
       ly = para(nx ? `The guild is rank ${R.rank} with ${R.renown.toLocaleString('en')} renown. Rank ${nx[0]} needs ${nx[1].toLocaleString('en')} renown (${Math.max(0, nx[1] - R.renown).toLocaleString('en')} to go) and a clear of ${ps.name}, the hardest Grade ${roman(ri + 1)} site${done ? ' (done)' : ''}. Each rank opens the next grade of contracts.` : `The guild is rank ${R.rank}, the highest, with ${R.renown.toLocaleString('en')} renown.`, x + 10, ly, w - 20, CREAM) + 6; }
     this.tabs(g, x + 10, ly, w - 20, [['renown', 'RENOWN', 'renown'], ['deepest', 'DEEPEST', 'deepestBoard'], ['fastest', 'FASTEST', 'fastestBoard']], tab, k => { m.tab = k; m.pg.ranks = -1; }); ly += 24;

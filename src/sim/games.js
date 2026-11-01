@@ -1,4 +1,4 @@
-/* The Ironquill Games (Treasury F1, iq-m5-045; the spec docs/m5-treasury-spec.md). Once a season (the ledger's 28
+/* The guild's Games (the «G» Games) (Treasury F1, iq-m5-045; the spec docs/m5-treasury-spec.md). Once a season (the ledger's 28
    days) the guild may host a festival in a city: heralds cry it round the realm for three days, then two days of a
    tourney, archery at the butts, a melee and a fair, with crowds, stalls and banners in the town (played in the town
    scene as a happening with a WATCH chip, sim/happen.js and view/townstage.js). Rival guilds send their best; the

@@ -8,6 +8,7 @@
    Every frame adds the living layer: the sites and the hall, the light of the hour, clouds and their shadows, rain,
    smoke, turning windmills, bobbing ships, carts, pilgrims and patrols, other guilds' parties, the guild's squads and
    the Company under its banner. Cosmetic only: it reads the guild, never changes it, and uses Math.random freely. */
+import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { isTank } from '../sim/classes.js';
 import { arcMarks } from '../sim/arcs.js';
 import { squadAt } from '../sim/squads.js';
@@ -716,7 +717,7 @@ export class RealmMap {
       if (at.mode === 'ship' || at.mode === 'boat'){ const sp = A.vessel(at.mode === 'ship' ? 'cog' : 'riverboat', 4, A.headOf(at.dx, at.dy)); c.drawImage(sp.c, x - sp.ax, y - sp.ay + Math.round(Math.sin(t*1.6))); }
       else if (at.mode === 'camp'){ putSprite(c, A.wagon(4, 0, 0, lit), x, y, false, 18); }
       else { const sp = A.wagon(4, A.wagonDir(at.dx, at.dy), Math.floor(t*7) & 3, lit); putSprite(c, A.shadow(20), x, y + 2, false, 0); c.drawImage(sp.c, x - sp.ax, y - sp.ay); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); }
-      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · VENTURE`, col: A.GUILD[1]}); }
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · VENTURE`, col: A.GUILD[1]}); }
   }
   /* the quarters the towns grew (src/world/grow.js): a town that rehoused its households for what the guild built in
      its heart has a new quarter at an edge, drawn here from the summary its built layout left (the same quarterOnMap
@@ -860,7 +861,7 @@ export class RealmMap {
         c.fillStyle = P.out; c.fillRect(X, Y - L, 1, L); c.fillStyle = '#e8c860'; c.fillRect(X, Y - L - 1, 1, 1);
         gflag(c, g, X + 1, Y - L + 1, fw, fh, wv); }
       this.hallAt = {x: IX(HALL.x, HALL.y), y: IY(HALL.x, HALL.y), sp: kp};
-      this.labels.push({x: x + kp.label[0], y: y + kp.label[1], text: `${(g.name || 'Ironquill').toUpperCase()} HALL`, town: true}); this.hits.push({id: 'hall', x: x + kp.box[0], y: y + kp.box[1], w: kp.box[2], h: kp.box[3]}); }
+      this.labels.push({x: x + kp.label[0], y: y + kp.label[1], text: `${(g.name || DEFAULT_NAME).toUpperCase()} HALL`, town: true}); this.hits.push({id: 'hall', x: x + kp.box[0], y: y + kp.box[1], w: kp.box[2], h: kp.box[3]}); }
     // camps, fairs and new villages: drawn live, since they come and go
     for (const pl of PLACES){ if (!pl.dyn || !Number.isFinite(pl.x) || !Number.isFinite(pl.y)) continue; const [x, y] = S(pl.x, pl.y); if (x < -60 || x > vw + 60 || y < -60 || y > vh + 40) continue; const v = pl.id.length + Math.round(pl.x);
       // each piece on dry ground and off the road (iq-m5-034): a house, a tent or a stall that would stand in the water or on
@@ -882,7 +883,7 @@ export class RealmMap {
       if (pl.guild){ if ((pl.stage || 0) >= 2){ for (const [dx, dy] of [[-24, 2], [22, 10]]) put(A.house(9, 8, HW[0], HR[0] + 1, {wall: 'timber', roof: 'brown', chimney: true}, v + dx*3), dx, dy); put(A.church(v, 'stone'), 4, -16); }      // the guild's own village (Treasury II, sim/villages.js): grown, and under the guild's banner
         c.fillStyle = P.out; c.fillRect(x - 2, y - 30, 1, 22); gflag(c, g, x - 1, y - 30, 7, 5); }
       this.labels.push({x, y: y + 16, text: pl.name.toUpperCase(), town: true}); this.hits.push({id: pl.id, x: x - 28, y: y - 26, w: 56, h: 40});
-      if (T && T.phase === 'home' && T.place === pl.id) this.labels.push({unit: true, own: true, x, y: y - 32, text: `${(g.name || 'Ironquill').toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); }      // a group's tag, not a place's plate (31 Oct)
+      if (T && T.phase === 'home' && T.place === pl.id) this.labels.push({unit: true, own: true, x, y: y - 32, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); }      // a group's tag, not a place's plate (31 Oct)
     // the forward camp (sim/camps.js): its tents, the guild's banner and the fire outside its city's gate; the Company
     // round the fire when it rests there
     { const C = theCamp(g); if (C){ const [x, y] = S(C.pt[0], C.pt[1]); if (!(x < -60 || x > vw + 60 || y < -60 || y > vh + 60)){
@@ -896,7 +897,7 @@ export class RealmMap {
     for (const h of Wd.places.hits){ const [x, y] = S(h.x, h.y); if (x < -h.R*2 || x > vw + h.R*2 || y < -h.R || y > vh + h.R) continue; const ry = Math.round(h.R*.55);
       this.labels.push({x, y: y + ry, text: h.name.toUpperCase(), town: true}); this.hits.push({id: h.id, x: x - h.R*.9, y: y - h.R*.6, w: h.R*1.8, h: h.R*1.15}); QP[h.id] = [x, y - Math.round(h.R*.6) - 6];
       if (T && T.phase === 'home' && T.place === h.id){ c.fillStyle = P.out; c.fillRect(x, y - 30, 1, 22); gflag(c, g, x + 1, y - 30, 8, 6);
-        this.labels.push({unit: true, own: true, x, y: y - 32, text: `${(g.name || 'Ironquill').toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); } }      // one tag for the Company, styled as a group's (the user, 31 Oct)
+        this.labels.push({unit: true, own: true, x, y: y - 32, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); } }      // one tag for the Company, styled as a group's (the user, 31 Oct)
     // quest marks: a bobbing pennant over each place or site an open quest wants (gold for the story)
     for (const q of [...arcMarks(g), ...qdMarks(g)]){ const p = QP[q.id]; if (!p) continue; const bob = Math.round(Math.sin(t*3 + p[0]*.1)*2), X = Math.round(p[0]) + 8, Y = Math.round(p[1]) + bob;
       glow(c, X, Y - 4, 12, q.main ? '255,210,90' : '210,220,255', .45); c.fillStyle = P.out; c.fillRect(X - 4, Y - 10, 9, 11); c.fillStyle = q.main ? '#e8b04a' : '#d8d0c0'; c.fillRect(X - 3, Y - 9, 7, 9);
@@ -925,14 +926,14 @@ export class RealmMap {
     for (const o of ours){ const [x, y] = o.s, fl = IX(o.at.dx, o.at.dy) < 0, fr = Math.floor(t*7 + o.q.id) & 3, walk = o.q.kind === 'walk';
       if (o.at.mode === 'camp'){ const e = o.q, p = walk && (e.recruits || [])[0], lk = o.hh ? `${HLOOK[e.role] || 'drover'}|||${e.id % 6}` : p ? heroLook(p.cls, p.name) : `carter|||${e.id % 6}`;      // camped by the road for the night
         roadCamp(c, S, o.at.x, o.at.y, o.at.dx || 1, o.at.dy || 0, [lk], t, e.id, lit ? lamps : null);
-        this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${o.hh ? (HROLES[e.role] ? HROLES[e.role].one.toUpperCase() : 'HELPER') : e.kind === 'walk' ? 'RECRUIT' : e.kind === 'messenger' ? 'MESSENGER' : e.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); continue; }
+        this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${o.hh ? (HROLES[e.role] ? HROLES[e.role].one.toUpperCase() : 'HELPER') : e.kind === 'walk' ? 'RECRUIT' : e.kind === 'messenger' ? 'MESSENGER' : e.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); continue; }
       if (o.hh){ const e = o.q, still = o.at.mode === 'camp';
         if (e.role === 'scout') putSprite(c, A.horse(e.id, still ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${e.id % 6}`), x, y, fl, 11);
         else putPerson(c, `${HLOOK[e.role] || 'drover'}|||${e.id % 6}`, x, y, o.at.dx, o.at.dy, t, e.id, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, still);
-        this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${HROLES[e.role] ? HROLES[e.role].one.toUpperCase() : 'HELPER'}`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'errand', id: e.id}); continue; }
+        this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${HROLES[e.role] ? HROLES[e.role].one.toUpperCase() : 'HELPER'}`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'errand', id: e.id}); continue; }
       if (walk){ const p = (o.q.recruits || [])[0]; putPerson(c, heroLook(p ? p.cls : 'knight', p ? p.name : 'recruit'), x, y, o.at.dx, o.at.dy, t, o.q.id, rainy ? {rain: true} : null, null, o.at.mode === 'camp'); }
       else putSprite(c, A.horse(o.q.id, o.at.mode === 'camp' ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${o.q.id % 6}`), x, y, fl, 11);
-      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${o.q.kind === 'walk' ? 'RECRUIT' : o.q.kind === 'messenger' ? 'MESSENGER' : o.q.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'courier', id: o.q.id}); }
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${o.q.kind === 'walk' ? 'RECRUIT' : o.q.kind === 'messenger' ? 'MESSENGER' : o.q.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'courier', id: o.q.id}); }
     // whoever the Company brought out of a quest dungeon (or an escort going home), on the roads home (sim/questdungeons.js)
     for (const w of qdWalkers(g)){ if (!w.back || !w.back.pts || w.back.pts.length < 2) continue; const at = courierAt(g, w); if (!at || at.town) continue; const [x, y] = S(at.x, at.y); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
       const lk = `${/priest|nun|scholar|elder/.test(w.look) ? 'pilgrim' : /miner|smith/.test(w.look) ? 'carter' : 'drover'}|||${w.id % 6}`;
@@ -989,7 +990,7 @@ export class RealmMap {
     for (const q of (g.squads && g.squads.list) || []){ const at = squadAt(g, q); if (!at || at.phase === 'delve' || !q.trip.path) continue;
       const p = q.trip.path, [wx, wy, ddx0] = q.trip.recalled ? along(p, (at.f0 || 0)*(1 - at.f)) : along(at.back ? p.slice().reverse() : p, at.f), ddx = q.trip.recalled ? -ddx0 : ddx0, [x, y] = S(wx, wy);
       if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
-      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · ${String(q.name).toUpperCase()}`, col: q.cols[0]}); unitHit(this, x, y, {k: 'squad', id: q.id});
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${String(q.name).toUpperCase()}`, col: q.cols[0]}); unitHit(this, x, y, {k: 'squad', id: q.id});
       // its heroes in file under the guild's pennant in the squad's colours (walking the path backwards when called home)
       const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0));
       const sp2 = q.trip.recalled ? p : at.back ? p.slice().reverse() : p, sf = q.trip.recalled ? (at.f0 || 0)*(1 - at.f) : at.f;
@@ -1019,7 +1020,7 @@ export class RealmMap {
       hurt.slice(0, 2).forEach((n, i) => { const lk = heroLook(g.heroes[n].cls, n); list.push({y: fy + 8 + i, d: () => putSprite(c, A.lying(lk), fx + (i ? -10 : 3), fy + 8 + i, !!i, 0)}); });
       list.sort((p, q) => p.y - q.y); for (const it of list) it.d();
       glow(c, fx, fy - 3, 12, '255,170,80', night ? .5 : .25); if (lit) lamps.push([fx, fy - 3, 2]);
-      if (tag) this.labels.push({unit: true, own: true, x: x + 4, y: y - 22, text: `${(g.name || 'Ironquill').toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); };
+      if (tag) this.labels.push({unit: true, own: true, x: x + 4, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); };
     if (T && T.phase === 'home' && T.place && T.place !== 'hall' && !placeById(T.place)){ const s = siteById(T.place); if (s){ const [x0, y0] = S(s.x, s.y); campScene(x0, y0, x0 - 18, y0 + 14); } }
     { const C = theCamp(g); if (C && T && T.phase === 'home' && T.place === C.id){ const [x0, y0] = S(C.pt[0], C.pt[1]); campScene(x0, y0, x0 - 18, y0 + 14); } }      // resting at the forward camp
     // the Company on the road: on foot in file behind the knight with the banner, a wounded member in a handcart, dust at
@@ -1092,7 +1093,7 @@ export class RealmMap {
     if (this.rain.length){ c.fillStyle = W.shelter ? 'rgba(170,190,230,.62)' : 'rgba(170,190,230,.5)'; for (const d of this.rain){ const L = d.len || 3; for (let j = 0; j < L; j++) c.fillRect(Math.round(d.x - j*(W.shelter ? .4 : .15)), Math.round(d.y - j), 1, 1); } }
     if (this.flash > 0){ c.fillStyle = `rgba(230,235,255,${this.flash*1.6})`; c.fillRect(0, 0, vw, vh); }
     // the party's road event, as a bubble over it
-    if (party && this.partyPos) this.labels.push({unit: true, own: true, x: this.partyPos[0], y: this.partyPos[1] - 24, text: `${(g.name || 'Ironquill').toUpperCase()} · THE COMPANY`, col: A.GUILD[1]});
+    if (party && this.partyPos) this.labels.push({unit: true, own: true, x: this.partyPos[0], y: this.partyPos[1] - 24, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]});
     const ev = T && T.lastEvent; if (party && ev && (g.clock || 0) - ev.at < HOUR*1.2) this.labels.push({x: this.partyPos[0], y: this.partyPos[1] - 22, text: ev.text, bubble: true});
     out.imageSmoothingEnabled = false; out.drawImage(this.cv, 0, 0, vw*z, vh*z);
     for (const l of this.labels){ l.x *= z; l.y *= z; } for (const h of this.hits){ h.x *= z; h.y *= z; h.w *= z; h.h *= z; }

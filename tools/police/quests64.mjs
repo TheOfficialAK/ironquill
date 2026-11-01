@@ -12,7 +12,7 @@ const AMERICAN = /\b(armor|honor|colors?|favor|gray|neighbor|theater|defense|tra
 const word = (out, area, at, k, s) => { const v = String(s || '');
   if (AMERICAN.test(v)) out.push(F('warn', area, `${k} uses American spelling: "${v.slice(0, 80)}"`, at));
   if (/\b(football|soccer|offside|striker|goalkeeper|penalty kick|premier league)\b/i.test(v)) out.push(F('error', area, `${k}: football content: "${v.slice(0, 80)}"`, at));
-  if (/[^\x20-\x7e]/.test(v.replace(/·|«G»|«g\^?»/g, 'x'))) out.push(F('error', area, `${k} has a letter the font may lack: "${v.slice(0, 60)}"`, at));
+  if (/[^\x20-\x7e]/.test(v.replace(/·|«G»|«g\^?»|«O»/g, 'x'))) out.push(F('error', area, `${k} has a letter the font may lack: "${v.slice(0, 60)}"`, at));
   if (/\bnatural (20|1)\b|\bDC ?\d|\bd20\b/i.test(v)) out.push(F('error', area, `${k} uses dice jargon: "${v.slice(0, 60)}"`, at)); };
 const ACTS = new Set(['pray', 'dance', 'rummage', 'smash', 'pry', 'browse', 'kneel', 'bind', 'give', 'lift', 'bandage', 'wave', 'salute', 'cheer', 'mourn', 'search', 'light', 'sit']);
 const BEATS = new Set(['walk', 'say', 'act', 'npc', 'wait', 'fx', 'fight', 'duel', 'flee', 'if', 'go']);

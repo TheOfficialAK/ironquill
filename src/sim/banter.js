@@ -371,17 +371,17 @@ export const CONVOS = [
   C('walk', "R: Boars underground. How did they even get down here?", "K: Stairs.", "R: A boar on stairs. I would pay to see that."),
   C('walk', "M: The skeletons with horns are new.", "K: They had no horns last time.", "M: Something is teaching them fashion."),
 
-  // ---------------------------------------------------------------- walking: Oswin Ironquill and the Ashgate
-  C('walk', "M: Oswin Ironquill founded the guild to keep the Ashgate shut.", "R: And did he?", "M: For a while. That is the whole problem."),
+  // ---------------------------------------------------------------- walking: Oswin «O» and the Ashgate (his family name the realm's own, iq-m5-067e)
+  C('walk', "M: Oswin «O» founded the guild to keep the Ashgate shut.", "R: And did he?", "M: For a while. That is the whole problem."),
   C('walk', "C: The archivist at Greywater wept when she read Oswin's charter.", "K: Why?", "C: She said it was written by a man in a hurry."),
-  C('walk', "K: We carry Oswin's name. We do not drag it.", "R: Was that a speech?", "K: That was the short one."),
+  C('walk', "K: We carry Oswin's charter. We do not drag it.", "R: Was that a speech?", "K: That was the short one."),
   C('walk', "R: Did Oswin really make a pact with something under the Ashgate?", "M: Some say so.", "R: What do you say?", "M: I say we read the last page before we judge."),
   C('walk', "C: The players in Highmoor did the death of King Oswin.", "M: Oswin was never a king.", "C: They gave him a crown anyway. A very shiny one."),
   C('walk', "K: The Ashgate peaks were white the day I joined.", "C: Were you afraid?", "K: I was proud. The fear came later."),
   C('walk', "M: The Hollow breathes up through the Ashgate stones.", "R: Breathes?", "M: Warm air in winter, from nowhere. Breathes."),
   C('walk', "R: Kingsbane. Oswin's blade. Do you think it is real?", "K: If it is, we find it.", "R: And then?", "K: Then we finish what he started."),
   C('walk,camp', "C: Oswin's journal ends with 'forgive me'.", "M: Who is meant to forgive him?", "C: I think he meant us."),
-  C('walk', "M: The story goes that Oswin wrote with an iron quill.", "R: Is that where the name comes from?", "M: That, or his spelling was iron-hard to read."),
+  C('walk', "M: The story goes that Oswin wrote his charter with an iron nib.", "R: Is that why nobody can read it?", "M: That, or his spelling was iron-hard too."),
 
   // ---------------------------------------------------------------- walking: the towns of the realm
   C('walk', "C: Greywater on market day. I miss it.", "K: You miss the honey stall.", "C: I miss the honey stall a great deal."),
@@ -437,7 +437,7 @@ export const CONVOS = [
   C('crypt', "R: Rows and rows of them. Like a library of people.", "M: That is rather beautiful.", "R: Rather creepy, too."),
   C('crypt', "C: Rest well, all of you. We are only passing through.", "K: Say it again on the way out."),
   C('crypt', "K: Spears in the statues' hands.", "R: Real ones?", "K: Real enough to keep our distance."),
-  C('crypt', "M: This crypt was sealed by Oswin Ironquill. Look, the quill mark.", "C: Oswin's people were here.", "M: And they locked it for a reason."),
+  C('crypt', "M: This crypt was sealed by Oswin «O». Look, his seal.", "C: Oswin's people were here.", "M: And they locked it for a reason."),
   C('crypt', "R: The coffins have little windows.", "C: For the dead to look out?", "R: For the living to check they stayed put."),
   C('crypt', "C: Somebody scratched a prayer on this lid.", "K: On the inside?", "C: Let us not think about it."),
 

@@ -3,6 +3,7 @@
    summary model's. They keep online hours, walk the roads, rise and collapse, merge, and remember the guild.
    The population is not fixed: new guilds form when work goes unclaimed or the Cult is strong, and fail when they lose
    their heroes or their gold. Everything is seeded from the hall clock, so it replays exactly. */
+import { DEFAULT_NAME } from './guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { CALLINGS } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, RANKS, rankIndex, xpNeed, perLevel, powerAt, levelFactor, renownFor, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
@@ -132,7 +133,7 @@ function feed(g, text, q, bad){ const R = g.realm; q = q || {}; R.feed.push({day
 export function leaderboard(g){
   const R = g.realm, rows = (R.rivals ? R.rivals.list.filter(q => q.alive) : []).map(q => ({name: q.name, rank: q.rank, renown: q.renown, lv: Math.round(avgLv(q)), heroes: q.heroes.length, best: q.best, stand: q.stand, banner: q.banner, style: q.style, id: q.id}));
   const lv = Object.values(g.heroes).map(h => h.lv || 1).sort((a, b) => a - b);
-  rows.push({name: g.name || 'Ironquill', you: true, rank: R.rank, renown: R.renown, lv: lv[Math.floor(lv.length/2)] || 1, heroes: Object.keys(g.heroes).length, best: Math.max(0, ...SITES.filter(s => R.sites[s.id] && R.sites[s.id].clears).map(s => s.grade))});
+  rows.push({name: g.name || DEFAULT_NAME, you: true, rank: R.rank, renown: R.renown, lv: lv[Math.floor(lv.length/2)] || 1, heroes: Object.keys(g.heroes).length, best: Math.max(0, ...SITES.filter(s => R.sites[s.id] && R.sites[s.id].clears).map(s => s.grade))});
   return rows.sort((a, b) => b.renown - a.renown);
 }
 /* a rival party at the same entrance as the guild's: help with the boss, a race for the vault, or a rescue */
@@ -187,7 +188,7 @@ export function charterAnswer(g){ const Q = g.realm.request, C = g.charter || {}
   return true; }
 
 /* ---------------------------------------------------------------- the other guilds fleshed out (iq-m5-054, the user's points
-   18 and 11): what each guild has done (its deeds), what has passed between it and the Ironquill (its history, from
+   18 and 11): what each guild has done (its deeds), what has passed between it and the player's guild (its history, from
    which a rivalry grows: every meeting on the road, in a dungeon or a town, every request, raid and ambush moves its
    standing and is remembered), the leaderboards the plan named (renown, the deepest grade cleared, the fastest clear of
    it), and the guild's one way to strike at a rival on the road before M6: an ambush laid for its next party. */
@@ -196,7 +197,7 @@ export const STAND_WORD_LINE = {Nemesis: 'They hate the guild: they raid its hal
 const fixQ = q => { if (!q.deeds) q.deeds = []; if (!q.hist) q.hist = []; if (q.clears == null) q.clears = q.kills || 0; return q; };
 /* a deed of a guild's, kept for its page (and told in the feed when tell is set) */
 export function rivalDeed(g, q, text, tell){ fixQ(q); q.deeds.push({day: dayNo(g), text}); if (q.deeds.length > 10) q.deeds.splice(0, q.deeds.length - 10); if (tell) feed(g, text, q); }
-/* something that passed between a guild and the Ironquill: its standing moves by d, it is remembered (kind: road, town,
+/* something that passed between a guild and the player's guild: its standing moves by d, it is remembered (kind: road, town,
    dungeon, request, raid, ambush, help), and when the standing crosses into a new word the realm hears of it */
 export function touchRival(g, q, d, kind, text){
   if (!q || q.cult) return; fixQ(q); const was = standWord(q.stand || 0);
