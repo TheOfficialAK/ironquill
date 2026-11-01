@@ -572,7 +572,7 @@ export class WorldView {
     // tile under it, so people in front of, beside and behind a building are drawn right; a building opening up (a hero
     // inside or walking past) fades out over its furnished inside. Smoke from its chimneys and birds on its ridge sort
     // with the strip they rise from.
-    const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, night = !!BL && dim0 < 150;
+    const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, night = !!BL && dim0 < 150 && !!run.home;      // (lit windows are the hall's and the towns': a dungeon's own air never turns its pieces into a lit night, iq-m5-067)
     const occ = BL ? (this._occ && this._occ.length === d.W*d.H ? this._occ.fill(0) : (this._occ = new Uint8Array(d.W*d.H))) : null, colStrips = BL ? new Map() : null;
     const emberL = [];      // the burned houses' embers, as light at night
     if (BL) for (const b of BL){ const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);

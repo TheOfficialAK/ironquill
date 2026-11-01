@@ -9,8 +9,8 @@ const RUN = (site, ticks, zoom, extra) => `q.hud.modal = null; q.guild.realm.tri
   for (let k = 0; k < ${ticks} && !run.result; k++){ q.step(4); if (run.inFight && k > ${Math.round(ticks*.5)}) break; }
   ${extra || ''} q.hud.modal = null; q.hud.banner = null; q.setSpeed(0); q.zoom(${zoom}, 'run'); await wait(4500);`;
 const SHOTS = [
-  ['set-fort', RUN('brackley', 300, 1.1)], ['set-quarry', RUN('gorsedown', 300, 1.1)], ['set-feyhall', RUN('hobhollow', 300, 1.1)], ['set-temple', RUN('wendel', 300, 1.1)],
-  ['set-wreck', RUN('merrow', 300, 1.1)], ['set-sewer', RUN('sinks', 300, 1.1)], ['set-mine', RUN('coldiron', 300, 1.1)], ['set-forge', RUN('emberforge', 300, 1.1)], ['set-forge-noair', RUN('emberforge', 300, 1.1, "const SL = await import('/src/view/settinglook.js'); SL.AIR.forge = null; run.ambient = undefined;")],
+  ['ref-crypt', RUN('gallows', 300, 1.1)], ['ref-crypt7', RUN('kingsgrave', 300, 1.1)], ['set-fort', RUN('brackley', 300, 1.1)], ['set-quarry', RUN('gorsedown', 300, 1.1)], ['set-feyhall', RUN('hobhollow', 300, 1.1)], ['set-temple', RUN('wendel', 300, 1.1)],
+  ['set-wreck', RUN('merrow', 300, 1.1)], ['set-sewer', RUN('sinks', 300, 1.1)], ['set-mine', RUN('coldiron', 300, 1.1)], ['set-forge', RUN('emberforge', 300, 1.1)], ['set-forge-noair', `const SL = await import('/src/view/settinglook.js'); SL.AIR.forge = null; ` + RUN('emberforge', 300, 1.1)],
   ['set-giant', RUN('giantsbarrow', 300, 1.1)], ['set-frost', RUN('rimevault', 300, 1.1)],
   ['meet-rival', `q.hud.modal = null; q.guild.realm.trip = null; let got = null; const R = await import('/src/sim/realm.js');
     for (let seed = 1; seed < 60 && !got; seed++){ q.guild.realm.trip = null; for (const h of Object.values(q.guild.heroes)){ h.injuredUntil = 0; h.grave = 0; h.lv = 30; }
@@ -30,7 +30,7 @@ const SHOTS = [
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForFunction(() => window.__iq, null, {timeout: 120000}); await p.waitForTimeout(1500);
   await p.evaluate(async () => { const q = window.__iq; try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {}
     q.setSpeed(0); let k = 0; while (!q.run && k++ < 300) q.advance(300); q.hud.modal = null; const R = await import('/src/sim/realm.js');
     const g = q.guild; for (let s = 1; s < 400; s++){ g.realm.seed = s; if (R.weatherAt(g).k === 'clear') break; } });

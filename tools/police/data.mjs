@@ -27,7 +27,8 @@ export async function events(){
     // the places' own scenes (iq-m5-043) are begun by the life engine, not a road event: their spots are their map's own,
     // and they fill a few more names (the foe on the board, the place at stake, the legend, the site nearby)
     const own = !!S.place, SP = own ? new Set([...Object.keys(SC.buildArea(1, S.map, S.land).spots), 'cover']) : SPOTS, VR = own ? /\{(dest|house|rival|hero|cleric|foe|spot|legend|site)\}/ : /\{(dest|house|rival|hero|cleric)\}/;
-    if (!own && !road.has(id) && !arcRoad.has(id)) out.push(F('warn', 'scenes', `Scene "${id}" stages an event that does not exist.`, at));
+    if (!own && !road.has(id) && !arcRoad.has(id) && !id.startsWith('beyond_'))      // (what happened beyond the dungeon is staged from sim/beyond.js's notes, iq-m5-067)
+    out.push(F('warn', 'scenes', `Scene "${id}" stages an event that does not exist.`, at));
     if (own && !SC.PLACE_SCENES.includes(id)) out.push(F('warn', 'scenes', `Scene "${id}" is a place's own but not in PLACE_SCENES, so the town never offers to watch it.`, at));
     const lists = Object.entries(S.beats || {}); if (!lists.length) out.push(F('error', 'scenes', `Scene "${id}" has no beats.`, at));
     for (const c of [{luck: 1, branch: 0}, {luck: -1, branch: 1}]){ const npcs = S.npcs ? S.npcs(c) : [], foes = S.foes ? S.foes(c) : [];

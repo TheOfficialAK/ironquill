@@ -84,7 +84,7 @@ export const WORLD_NODES = {
   h1: [1800, 1500], h2: [2550, 2350], h3: [2500, 1700], g1: [1500, 3150], g2: [2150, 3200], g3: [2700, 3100],
   k1: [1900, 450], k2: [2800, 500], k3: [3150, 900], f1: [500, 650], f2: [1150, 450], f3: [450, 1150],
   // the new dungeons' tracks (iq-m5-067): each a spur off a road, so no journey between older places changes
-  n_brack: [330, 2975], n_gorse: [980, 3215], n_hob: [1090, 2235], n_wendel: [1690, 1255], n_merrow: [3330, 3115], n_sinks: [1905, 2235],
+  n_brack: [330, 2975], n_gorse: [860, 3160], n_hob: [1090, 2235], n_wendel: [1690, 1255], n_merrow: [3330, 3115], n_sinks: [1905, 2235],
   n_raven: [2690, 1945], n_sumps: [3420, 1930], n_weep: [1240, 3245], n_cold: [3170, 300], n_ember: [2560, 270], n_giant: [3600, 620],
   n_rime: [1080, 1330], n_hollowk: [3620, 1340], n_under: [1520, 250], n_pale: [300, 1880]
 };
@@ -94,7 +94,7 @@ export const WORLD_ROADS = [
   ['c_highmoor', 'h2', 'w8', 'v_gullhaven', 'c_saltmere'], ['w8', 'v_fenwick'], ['c_cinderhold', 'k1'], ['c_cinderhold', 'k2', 'k3'], ['k3', 'w7'],
   ['s17', 'v_coldwater', 'c_hrimgard'], ['c_hrimgard', 'f3'], ['c_hrimgard', 'f1'], ['c_hrimgard', 'f2', 'w6', 'c_cinderhold'], ['w6', 'v_thornby'],
   // the new dungeons' tracks (iq-m5-067)
-  ['s2', 'n_brack'], ['w1', 'n_gorse'], ['s18', 'n_hob'], ['h1', 'n_wendel'], ['g3', 'n_merrow'], ['w3', 'n_sinks'], ['w4', 'n_raven'], ['w7', 'n_sumps'],
+  ['s2', 'n_brack'], ['s1', 'n_gorse'], ['s18', 'n_hob'], ['h1', 'n_wendel'], ['g3', 'n_merrow'], ['w3', 'n_sinks'], ['w4', 'n_raven'], ['w7', 'n_sumps'],
   ['g1', 'n_weep'], ['k2', 'n_cold'], ['k2', 'n_ember'], ['k3', 'n_giant'], ['c_hrimgard', 'n_rime'], ['w7', 'n_hollowk'], ['f2', 'n_under'], ['s17', 'n_pale']
 ];
 /* the new regions' own sites: [id, name, grade, level, node, terrain, blurb], placed a little off their nodes */
@@ -131,7 +131,7 @@ export const WORLD_SITES = [
 ];
 export const WORLD_OFF = {kingsroad: [36, -20], barrowdown: [-38, -16], highvault: [34, 24], reedcrypt: [-36, 20], blackwater: [30, 28], mirefane: [36, -22],
   emberdeep: [-34, -24], slagkings: [36, -18], blackpyre: [-30, 26], rimehold: [-36, 18], whiteveil: [34, -26], frostvault: [-34, -22],
-  brackley: [-30, -14], gorsedown: [18, 26], hobhollow: [26, -22], wendel: [-26, -22], merrow: [56, 4], sinks: [24, 22], ravenscar: [-28, 20], sumps: [24, -22],
+  brackley: [-30, -14], gorsedown: [26, 18], hobhollow: [26, -22], wendel: [-26, -22], merrow: [56, 4], sinks: [24, 22], ravenscar: [-28, 20], sumps: [24, -22],
   weeping: [-30, 16], coldiron: [28, -20], emberforge: [-26, -22], giantsbarrow: [30, -16], rimevault: [26, 22], hollowkings: [28, 18], underhill: [-24, -24], palethrone: [-28, -18]};
 
 /* ---------------------------------------------------------------- getting about (iq-m5-017, the user's note, 28 Oct)
