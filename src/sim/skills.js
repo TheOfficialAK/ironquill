@@ -70,7 +70,7 @@ export const SKILLS = {
   },
   // iq-m5-066: the paladin (the front and healing: gold and white light) and the berserker (the front: blood-red and ember)
   paladin: {
-    p_smite:   ['Radiant Smite', 1, 'strike', 8, 1.4, 'A blow wreathed in light for 140% (half again on the undead).', {undead: 1.5}],
+    p_smite:   ['Radiant Smite', 1, 'strike', 8, 1.4, 'A blow wreathed in light for 140% (half again on the undead); like all his blows, a fifth of it heals the most hurt ally near him.', {undead: 1.5}],
     p_aura:    ['Aura of Devotion', 3, 'passive', 0, .03, 'Always: his aura takes 3% more off every blow on those near him.', {k: 'aura'}],
     p_light:   ['Holy Light', 6, 'beacon', 30, .35, 'The most hurt ally (or himself) heals for 35% of their health.'],
     p_shield:  ['Divine Shield', 9, 'ward', 18, .25, 'When hurt, a shell of light wards him for 25% of his health.'],
@@ -91,11 +91,11 @@ export const SKILLS = {
     b_gore:    ['Bloodletting', 20, 'dot', 10, 1, 'A wound that bleeds the target for 100% of a blow over 4 seconds.'],
     b_undying: ['Undying Rage', 25, 'deathless', 60, 0, 'Below 35% health, for 4 seconds nothing can bring her down.', {dur: 4}],
     b_hurl:    ['Hurled Axes', 0, 'line', 12, 1.2, 'Throws both axes: every foe in a line of 5 paces takes 120% of a blow.', {len: 5}],
-    b_thirst:  ['Blood Thirst', 0, 'frenzy', 22, .12, 'For 6 seconds 12% of every blow she lands heals her.', {k: 'leech', dur: 6}]
+    b_thirst:  ['Blood Thirst', 0, 'frenzy', 22, .12, 'Bloodlust: for 6 seconds 12% more of every blow she lands heals her.', {k: 'leech', dur: 6}]
   },
   // iq-m5-066, part B: the rogue (shadow and steel), the warlock (green fire and curses), the bard (songs)
   rogue: {
-    g_backstab:['Backstab', 1, 'strike', 7, 1.6, 'A blade in the back: 160% of a blow, twice that on a foe turned to someone else.', {behind: 2}],
+    g_backstab:['Backstab', 1, 'strike', 7, 1.6, 'A blade in the back: 160% of a blow, twice that on a foe turned to someone else (and from behind she steals 15% of it back as health).', {behind: 2}],
     g_poison:  ['Envenom', 3, 'dot', 9, 1, 'Poisons the blade: the target sickens for 100% of a blow over 4 seconds.'],
     g_smoke:   ['Smoke Bomb', 6, 'vanish', 20, 2, 'Vanishes in smoke: foes lose her for 4 seconds, and her next blow deals 200%.'],
     g_fan:     ['Fan of Knives', 9, 'whirl', 11, .7, 'Knives in every direction: everything within 2 paces takes 70% of a blow.', {r: 2}],
@@ -115,7 +115,7 @@ export const SKILLS = {
     w_rain:    ['Rain of Fire', 16, 'blast', 16, 1.2, 'Green fire falls round the target: everything there takes 120% of a spell.', {r: 2}],
     w_terror:  ['Terror', 20, 'timestop', 30, 1.5, 'Every foe he can see cowers for 1.5 seconds (great foes a moment).'],
     w_doom:    ['Doom', 25, 'dot', 22, 2.6, 'Dooms the target: 260% of a spell over 4 seconds.'],
-    w_siphon:  ['Siphon Soul', 0, 'chain', 10, .7, 'A siphon from the target to two more for 70% of a spell, a share of it back to him.', {n: 2, drain: .3}],
+    w_siphon:  ['Siphon Soul', 0, 'chain', 10, .7, 'A siphon from the target to two more for 70% of a spell; 30% of every hit comes back to him.', {n: 2, drain: .3}],
     w_ward:    ['Shadow Ward', 0, 'ward', 18, .25, 'When hurt, a ward of shadow takes 25% of his health in blows.']
   },
   bard: {
@@ -190,7 +190,7 @@ export const RARE = {
   },
   berserker: {
     b_rampage:  ['Rampage', 'M', 60, 'form', 40, .35, 'For 8 seconds she grows huge with fury: 35% more damage, 30% more armour, and the ground shakes round her.', {dur: 8, pulse: 'slam', every: 1}],
-    b_bloodfr:  ['Blood Frenzy', 'M', 70, 'frenzy', 26, .2, 'For 8 seconds 20% of every blow she lands heals her.', {k: 'leech', dur: 8}],
+    b_bloodfr:  ['Blood Frenzy', 'M', 70, 'frenzy', 26, .2, 'Bloodlust: for 8 seconds 20% more of every blow she lands heals her.', {k: 'leech', dur: 8}],
     b_skyfall:  ['Skyfall Leap', 'M', 80, 'leapin', 14, 1.8, 'A leap high into the air that lands with a quake: 180% of her leap\'s blow, wider.'],
     b_deathless:['Deathless', 'L', 50, 'deathless', 50, 0, 'Below 35% health, for 6 seconds nothing can bring her down.', {deed: 'deathmark', dur: 6}],
     b_wolf:     ['Wolf Spirit', 'L', 50, 'spirits', 30, .5, 'A great red wolf fights beside her for 10 seconds, biting for 50% of a blow.', {deed: 'bestiary', dur: 10}],

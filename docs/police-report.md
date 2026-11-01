@@ -1,12 +1,12 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-066`, 2026-11-01 05:04 UTC, 994 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-066b`, 2026-11-01 06:57 UTC, 1178 s. Layers: static, data, sim, world, live, advise, tools.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 115 notes · 7 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 118 notes · 7 proposals (what to build or change next).
 
 ## Notes
 
-- **bases** · 4 guilds, 30 days with a player's hand: 3 forward camps, 31 couriers and walkers home, couriers and camps 1.5% of income.  
+- **bases** · 4 guilds, 30 days with a player's hand: 4 forward camps, 32 couriers and walkers home, couriers and camps 1.9% of income.  
   _where:_ tools/police/bases.mjs
 - **batch two** · 10 long stays in Greywater (about 50 days) and nobody took part in its "regatta" (it comes round every 28 days).  
   _where:_ src/sim/life.js
@@ -28,9 +28,6 @@ Build `iq-m5-066`, 2026-11-01 05:04 UTC, 994 s. Layers: static, data, sim, world
   _where:_ contract at Ashfen Barrows (grade 3), party: two knights
 - **dialogue** · A mage's line is 84 letters long for a bubble: "I have read about the Gauntlets of Hollowmere. I did not exp..." (seen 2 times)  
   _where:_ contract at Ashfen Barrows (grade 3), party: founders
-- **docs** · src/sim/subclasses.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
 - **gear** · 3 guilds, 24 days: 152 pieces worn by the player's hand, 66 kept for a hero, 34 wounds tended by field care.  
   _where:_ tools/police/gearcare.mjs
 - **handbook** · The handbook maps "callings", which the policing's feature list does not know.  
@@ -42,6 +39,10 @@ Build `iq-m5-066`, 2026-11-01 05:04 UTC, 994 s. Layers: static, data, sim, world
 - **handbook** · The handbook maps "aura", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "leap", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "life steal", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "bloodlust", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "partyRule", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
@@ -67,7 +68,7 @@ Build `iq-m5-066`, 2026-11-01 05:04 UTC, 994 s. Layers: static, data, sim, world
   _where:_ tools/police/handbook.mjs
 - **household** · 4 guilds, 30 days: 48 helpers taken on, 17 pieces bought in person away from the hall, the pack held at most 27 pieces, 11 lost or left behind.  
   _where:_ tools/police/household.mjs
-- **how** · 1051 tips say how to get, use or complete their thing (42 only describe); 46 handbook pages, 105 features each with a page; 1084 tips lead to their page.  
+- **how** · 1053 tips say how to get, use or complete their thing (42 only describe); 46 handbook pages, 105 features each with a page; 1086 tips lead to their page.  
   _where:_ src/view/tips.js
 - **kings lists** · Highmoor: 12 bouts in 16 stays, 9 won.  
   _where:_ src/sim/placescenes.js
@@ -81,9 +82,13 @@ Build `iq-m5-066`, 2026-11-01 05:04 UTC, 994 s. Layers: static, data, sim, world
   _where:_ src/sim/legends.js
 - **legends** · Coldwater: its legend heard; looked into.  
   _where:_ src/sim/legends.js
+- **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
+  _where:_ src/sim/run.js LEECH_SOURCES
+- **life steal** · Seen in fights: drain (warlock); blood (berserker); smite (paladin, rogue, warlock, berserker, mage, ranger); rogue (rogue); gear (warlock, rogue, mage, cleric, paladin, ranger); the same results with the events off.  
+  _where:_ src/sim/run.js
 - **long hunt** · Hrimgard: the Long Hunt ridden 1 times, the beast brought down 1.  
   _where:_ src/sim/placescenes.js
-- **long road** · rank E on day 15 (0 real days), rank D on day 162 (3 real days), lv20 on day 175 (4 real days), rank C on day 362 (7 real days), lv40 on day 520 (10 real days), rank B on day 812 (16 real days), lv60 on day 1161 (23 real days); at day 1500: rank B, renown 155,194, top level 63, gold 18,556.  
+- **long road** · rank E on day 15 (0 real days), rank D on day 162 (3 real days), lv20 on day 175 (4 real days), rank C on day 362 (7 real days), lv40 on day 530 (11 real days), rank B on day 825 (17 real days), lv60 on day 1185 (24 real days); at day 1500: rank B, renown 146,702, top level 63, gold 12,219.  
   _where:_ seed 4100, 1500 days, no player input
 - **place first** · Greywater: 23% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
@@ -127,19 +132,19 @@ Build `iq-m5-066`, 2026-11-01 05:04 UTC, 994 s. Layers: static, data, sim, world
   _where:_ src/sim/questdungeons.js
 - **quests** · Quest contracts played: 32; the aim met in 29.  
   _where:_ src/sim/questrun.js
-- **relics** · Realm 4100, day 4500: the guild holds 26 relics (8 podiums), rivals 5; free on the road 4, for the dealers 5; in the last 1,500 days the guild came by 4 and the auction offered 24.  
+- **relics** · Realm 4100, day 4500: the guild holds 24 relics (8 podiums), rivals 5; free on the road 6, for the dealers 5; in the last 1,500 days the guild came by 2 and the auction offered 24.  
   _where:_ tools/relicsupply.mjs
-- **relics** · Realm 5200, day 4500: the guild holds 21 relics (8 podiums), rivals 2; free on the road 9, for the dealers 8; in the last 1,500 days the guild came by 2 and the auction offered 26.  
+- **relics** · Realm 5200, day 4500: the guild holds 23 relics (8 podiums), rivals 3; free on the road 7, for the dealers 7; in the last 1,500 days the guild came by 2 and the auction offered 26.  
   _where:_ tools/relicsupply.mjs
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
-- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 10 s; regrouped by the last resort: 1.  
+- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 2 s; regrouped by the last resort: 0.  
   _where:_ src/sim/run.js
 - **text** · Double space in "fff obo  fff"  
   _where:_ src/view/skillart2.js:16
 - **text** · Double space in "eee  eee eee"  
   _where:_ src/view/skillart2.js:31
-- **tooltips** · 1093 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 1095 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **treasury** · the player's hand, seed 6100, 45 days: spent works 17,522, rebuild 4,055, chapter 51,542, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 78,204, monument 96,375, wings 83,314, estates 62,632, livery 21,555, trainer 6,736, squire 1,180, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
   _where:_ the player's hand, seed 6100
@@ -149,7 +154,7 @@ Build `iq-m5-066`, 2026-11-01 05:04 UTC, 994 s. Layers: static, data, sim, world
   _where:_ the Steward by the Arm Purse, seed 8054
 - **treasury** · the Steward by the Save Purse, seed 9031, 45 days: spent crusade 11,886, ventures 33,626; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 11,886 paid; renown from the Treasury 0.  
   _where:_ the Steward by the Save Purse, seed 9031
-- **treasury** · The long road, days 2100 to 2600: 4,768 gold a day in, 4,609 out, of which the Treasury 1,431; gold grew 159 a day to 241,902; the Treasury took 90% of what would have been banked. Rank A, renown 361,200.  
+- **treasury** · The long road, days 2100 to 2600: 4,427 gold a day in, 4,405 out, of which the Treasury 1,052; gold grew 22 a day to 43,973; the Treasury took 98% of what would have been banked. Rank A, renown 332,206.  
   _where:_ seed 4100, 2600 days
 - **ui** · The UI audit was skipped (serve the folder with python3 -m http.server 8765, and set PORT, to include it).  
   _where:_ tools/uiaudit.cjs

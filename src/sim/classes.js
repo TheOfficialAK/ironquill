@@ -24,12 +24,12 @@ export const OLD_FOUR = ['knight', 'ranger', 'mage', 'cleric'];
 /* what each calling is, in plain words (tips, the handbook, the hero page) */
 export const CLASS_INFO = {
   knight:    {name: 'Knight', col: '170,186,214', part: 'the front', what: 'Heavy armour and a shield: holds the front, draws the foes onto himself and shield-bashes a boss\'s spell short.'},
-  paladin:   {name: 'Paladin', col: '255,222,140', part: 'the front and healing', what: 'Plate, shield and holy light: holds the front like a knight, heals the party and himself, and his aura softens every blow on those near him. Fills both seats a party needs.'},
-  berserker: {name: 'Berserker', col: '214,64,48', part: 'the front', what: 'Light armour and great axes: leaps on a foe from a distance and lands with a shockwave, cleaves, and grows angrier with every wound. Never heals anyone else.'},
+  paladin:   {name: 'Paladin', col: '255,222,140', part: 'the front and healing', what: 'Plate, shield and holy light: holds the front, heals the party and himself, and his aura softens every blow on those near him. Every blow he lands sends golden light to the most hurt ally near him. Fills both seats a party needs.'},
+  berserker: {name: 'Berserker', col: '214,64,48', part: 'the front', what: 'Light armour and great axes: leaps on a foe from a distance and lands with a shockwave, cleaves, and grows angrier with every wound. A tenth of every blow she lands heals her; she never heals anyone else.'},
   ranger:    {name: 'Ranger', col: '122,192,112', part: 'range and scouting', what: 'A bow at range: keeps her distance, pins a boss\'s spell short, spots traps and lights the torches.'},
-  rogue:     {name: 'Rogue', col: '150,150,170', part: 'scouting and the kill', what: 'Daggers in the dark: slips behind a foe to backstab, poisons blades, and finds and disarms traps best of all.'},
+  rogue:     {name: 'Rogue', col: '150,150,170', part: 'scouting and the kill', what: 'Daggers in the dark: slips behind a foe to backstab, poisons blades, steals a little life with a blow from behind or a critical one, and finds and disarms traps best of all.'},
   mage:      {name: 'Mage', col: '154,112,224', part: 'range and spells', what: 'Fire and frost at range: burns crowds and saves a great spell for a boss\'s opening.'},
-  warlock:   {name: 'Warlock', col: '128,200,96', part: 'range and curses', what: 'Curses and pacts: weakens foes, drains their life into his own, pays in health for power, and calls a lesser fiend to fight.'},
+  warlock:   {name: 'Warlock', col: '128,200,96', part: 'range and curses', what: 'Curses and pacts: weakens foes, drains their life into his own (every bolt pulls a quarter of its harm back to him), pays in health for power, and calls a lesser fiend to fight.'},
   cleric:    {name: 'Cleric', col: '255,232,150', part: 'healing', what: 'Prayers and wards: heals the party, cleanses rot and wards everyone before a great blow.'},
   bard:      {name: 'Bard', col: '232,150,200', part: 'songs', what: 'Songs that lift the party and dull the foes, a charm that turns a foe aside; a help at riddles and with the townsfolk.'}
 };
