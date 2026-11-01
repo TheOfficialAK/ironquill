@@ -90,3 +90,36 @@ export async function live(){
   for (const [c, ev] of Object.entries(want)) if (C.CALLINGS.includes(c)) for (const e of ev) if (!(seen[c] && seen[c].has(e))) out.push(F('error', 'classes', `A ${c} never showed "${e}" in a fight.`, 'src/sim/run.js'));
   return out;
 }
+
+/* life steal, seen (iq-m5-066b): every source of life drawn back has a look of its own, every style the sim sends is
+   drawn, and the events change nothing (the same contracts played with them on and off end alike) */
+export async function leechData(){
+  const out = [], R = await imp('src/sim/run.js'), SF = await imp('src/view/skillfx.js'), T = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), at = 'src/sim/run.js LEECH_SOURCES';
+  for (const [src, style] of Object.entries(R.LEECH_SOURCES || {})) if (!SF.LEECH_LOOK[style]) out.push(F('error', 'life steal', `The life steal source ${src} has the style ${style}, which view/skillfx.js does not draw.`, at));
+  const code = (await import('fs')).readFileSync(path.join(ROOT, 'src/sim/run.js'), 'utf8');
+  for (const m of code.matchAll(/leechFx\(run, [^,]+, [^,]+, [^,]+, '(\w+)'\)/g)) if (!SF.LEECH_LOOK[m[1]]) out.push(F('error', 'life steal', `run.js sends life steal in the style ${m[1]}, which is not drawn.`, 'src/sim/run.js'));
+  const set = new Set(Object.values(R.LEECH_SOURCES || {})); for (const s of Object.keys(SF.LEECH_LOOK)) if (!set.has(s)) out.push(F('warn', 'life steal', `The look ${s} has no source.`, 'src/view/skillfx.js LEECH_LOOK'));
+  // every place the sim gives health back from a blow sends the event: drain, leech and steal beside a leechFx
+  for (const ln of code.split('\n')) if (/q\.drain|q\.leech|W\.drain|rage\.leech|rogue\.steal/.test(ln) && /hp \+/.test(ln) && !/leechFx|const lch/.test(ln)) out.push(F('error', 'life steal', `Life drawn back without the event: ${ln.trim().slice(0, 90)}`, 'src/sim/run.js'));
+  for (const k of ['lifesteal', 'bloodlust']){ const t = T.tipOf(k); if (!t || !t.how) out.push(F('error', 'life steal', `The tip ${k} is missing or has no HOW.`, 'src/view/tips.js')); else if (!(t.page || HB.pageFor(k))) out.push(F('error', 'life steal', `The tip ${k} leads to no handbook page.`, 'src/view/handbook.js')); }
+  if (!out.length) out.push(F('info', 'life steal', `${Object.keys(R.LEECH_SOURCES).length} sources of life steal, each drawn in one of ${Object.keys(SF.LEECH_LOOK).length} looks.`, at));
+  return out;
+}
+export async function leechLive(){
+  const out = [], R = await imp('src/sim/run.js'), { realOpts, gradeSites } = await import(path.join(ROOT, 'tools/realopts.mjs')), seen = {};
+  const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx + ' ' + r.t.toFixed(2);
+  try {
+    for (const [i, line] of [['paladin', 'rogue', 'warlock', 'berserker'], ['knight', 'rogue', 'mage', 'cleric'], ['paladin', 'ranger', 'mage', 'berserker']].entries()) for (const gr of [2, 5]){
+      const site = gradeSites(gr)[0], seed = 4400 + i*17 + gr, mk = () => R.newRun(Object.assign(realOpts(site, seed, 1), {seed, party: line.map((cls, j) => ({name: 'H' + j, cls, lv: site.level}))}));
+      R.LEECH_FX.on = true; const a = mk(); R.LEECH_FX.on = false; const b = mk();
+      while (!a.result && a.t < 9000){ R.LEECH_FX.on = true; R.step(a);
+        for (const e of a.events) if (e.type === 'leech'){ const h = a.heroes.find(q => q.id === e.to), s = a.heroes.find(q => q.id === e.from); (seen[e.style] = seen[e.style] || new Set()).add(h ? h.cls : '?');
+          if (!(e.n > 0) || !h || (s && e.style !== 'smite')) out.push(F('error', 'life steal', `A life steal event with nothing in it or from the wrong side (${e.style}).`, 'src/sim/run.js leechFx')); }
+        R.LEECH_FX.on = false; R.step(b); }
+      R.LEECH_FX.on = false; while (!b.result && b.t < 9000) R.step(b); R.LEECH_FX.on = true;
+      if (sig(a) !== sig(b)) out.push(F('error', 'life steal', `A grade ${gr} contract with ${line.join(', ')} ended differently with the life steal events on and off.`, 'src/sim/run.js leechFx')); }
+  } finally { R.LEECH_FX.on = true; }
+  for (const [style, cls] of [['blood', 'berserker'], ['drain', 'warlock'], ['rogue', 'rogue'], ['smite', null]]) if (!(seen[style] && (!cls || seen[style].has(cls)))) out.push(F('error', 'life steal', `No ${style} life steal was seen${cls ? ' on a ' + cls : ''} in a fight.`, 'src/sim/run.js'));
+  if (!out.some(f => f.sev === 'error')) out.push(F('info', 'life steal', `Seen in fights: ${Object.entries(seen).map(([k, v]) => k + ' (' + [...v].join(', ') + ')').join('; ')}; the same results with the events off.`, 'src/sim/run.js'));
+  return out;
+}

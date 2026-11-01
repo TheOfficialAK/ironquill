@@ -562,10 +562,11 @@ function hexAt(g, x, y, r, c, a){ g.strokeStyle = rgba(c, a); g.lineWidth = 1; g
    ghost of her where she left the ground, a streak along the arc) and its landing (a shockwave, the ground cracked, stones
    thrown up), and the paladin's Holy Light (a beam of gold from his hand to the one he heals). f = {type, id, x0, y0,
    x1, y1, to, t, life, seed}. View only, its own random stream. */
-export const CLASS_FX = {leap: .55, land: .8, holylight: .7, backstab: .45, stealth: .7, fiend: .45, song: 1.2};
+export const CLASS_FX = {leap: .55, land: .8, holylight: .7, backstab: .45, stealth: .7, fiend: .45, song: 1.2, leech: .85};
 export function drawClassFx(g, f, S, run, now){
   const k = clamp(f.t/f.life), R = rand(f.seed || 1), live = 1 - Math.max(0, (k - .6)/.4);
   g.save(); g.lineCap = 'round';
+  if (f.type === 'leech'){ leechDraw(g, f, S, run, now); g.restore(); return; }
   if (f.type === 'leap'){ const [x0, y0] = S(f.x0, f.y0), [x1, y1] = S(f.x1, f.y1);
     dust(g, x0, y0, ease(k), .9*(1 - k), '150,120,90', R);
     g.globalCompositeOperation = 'lighter';
@@ -592,6 +593,103 @@ export function drawClassFx(g, f, S, run, now){
     glowAt(g, x1, y1 - 14, 14, '255,236,170', .7*live); motesUp(g, x1, y1, 8, '255,240,190', k, live, R, 7); glowAt(g, x0 + 4, y0 - 20, 7, '255,236,170', .6*live); } }
   g.restore();
 }
+/* life steal, seen (iq-m5-066b; the user, 1 Nov: "heroes could have similar type of skills but different visually").
+   Every time the sim draws life back from a blow it sends {type: 'leech', from, to, x, y, n, style} (sim/run.js
+   LEECH_SOURCES); each style is drawn its own way and its heal number shows in its colour:
+   - blood (the berserker, her rage, Blood Thirst, Blood Frenzy, Red Thirst, Blood Feast): a red mist torn from the foe and
+     drawn into her, and her outline flushing red in two beats like a heart;
+   - drain (the warlock: his bolts, Drain Life, Siphon Soul): green-black tendrils that reach from his hand, take hold of
+     the foe and pull its life back into the hand;
+   - rogue (a blow from behind or a critical one; the Assassin's Execute): dark crimson sparks off the blade, a few drops
+     flicking back to her;
+   - smite (the paladin): golden motes that fly from the foe he struck to the ally they heal;
+   - gear (life steal on gear, anyone): a faint small red wisp;
+   - lantern (the cleric's Lantern of the Lost): pale lantern-light motes that drift up off the foe and down to the hero.
+   A berserker under Blood Thirst, Blood Frenzy or Red Thirst wears a red haze while it lasts (drawLasting). View only:
+   particles from the event's own seed, never the run's random stream. */
+export const LEECH_LOOK = {
+  blood:   {num: '#ff6a5a', life: .85, what: 'a red mist drawn into the berserker; her outline flushes red like a heartbeat'},
+  drain:   {num: '#9cf07a', life: .8, what: 'green-black tendrils pulled from the foe into the warlock\'s hand'},
+  rogue:   {num: '#e8506e', life: .5, what: 'dark crimson sparks off the blade'},
+  smite:   {num: '#ffe08a', life: .85, what: 'golden motes from the smitten foe to the ally they heal'},
+  gear:    {num: '#f0a8a0', life: .55, what: 'a faint small red wisp'},
+  lantern: {num: '#fff4d0', life: .95, what: 'pale lantern-light motes'}};
+export const LEECH_BUFFS = ['b_thirst', 'b_bloodfr', 's_drink'];      // the berserker's bloodlust (a red haze while it runs)
+/* an event into the world's effects and floating numbers (view/world.js ingest): a few in flight at once per hero and
+   style, and numbers landing together summed into one */
+export function leechIngest(e, fx, nums, run){
+  const L = LEECH_LOOK[e.style] || LEECH_LOOK.gear, n = e.n*(run.ns || 1);
+  if (fx.filter(f => f.type === 'leech' && f.to === e.to && f.style === e.style).length < (e.style === 'blood' ? 1 : 2))      // (her heartbeat once at a time: stacked, the light washes out)
+    fx.push({k: 'classfx', type: 'leech', style: e.style, from: e.from, to: e.to, x1: e.x, y1: e.y, n: e.n, t: 0, life: L.life, seed: 1 + Math.floor(Math.random()*999)});
+  const q = nums.find(m => m.leech === e.style && m.id === e.to && m.t < .35);
+  if (q){ q.sum += n; q.n = '+' + Math.round(q.sum); return; }
+  if (nums.length > 14) return;
+  nums.push({id: e.to, x: 0, y: 0, t: 0, sum: n, n: '+' + Math.max(1, Math.round(n)), heal: true, col: L.num, leech: e.style, dx: (Math.random() - .5)*12 + 8, dy: 6, follow: true, life: 1});
+}
+const beat = k => Math.max(bell((k - .45)/.22), .65*bell((k - .7)/.2));      // lub-dub
+function leechDraw(g, f, S, run, now){
+  const k = clamp(f.t/f.life), R = rand(f.seed || 1), to = run.heroes.find(h => h.id === f.to); if (!to) return;
+  const fo = run.foes.find(q => q.id === f.from) || run.heroes.find(q => q.id === f.from), [ax, ay0] = fo ? S(fo.x, fo.y) : S(f.x1, f.y1), [bx, by0] = S(to.x, to.y), ay = ay0 - 14, by = by0 - 16;
+  const fc = to.facing || 1, big = Math.min(1.6, .7 + Math.sqrt(Math.max(1, f.n || 1))/14);
+  if (f.style === 'blood'){
+    g.globalCompositeOperation = 'source-over';      // the mist: dark red blobs torn off the foe, a few at a time, drawn along a curve into her
+    for (let i = 0; i < Math.round(12*big); i++){ const d0 = R()*.35, q = clamp((k - d0)/.55); const sw = (R() - .5)*26, up = 10 + R()*10, r0 = R(); if (q <= 0 || q >= 1) continue; const qq = ease(q),
+      px = ax + (bx - ax)*qq + Math.sin(qq*Math.PI)*sw, py = ay + (by - ay)*qq - Math.sin(qq*Math.PI)*up, r = 1.5 + (1 - q)*3*r0;
+      g.fillStyle = rgba(i % 3 ? '150,16,24' : '96,8,14', .55*(1 - q*.6)); g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill(); }
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < Math.round(10*big); i++){ const d0 = R()*.35, q = clamp((k - d0)/.55); const sw = (R() - .5)*22, up = 8 + R()*12; if (q <= 0 || q >= 1) continue; const qq = ease(q),
+      px = ax + (bx - ax)*qq + Math.sin(qq*Math.PI)*sw, py = ay + (by - ay)*qq - Math.sin(qq*Math.PI)*up;
+      glowAt(g, px, py, 4, '230,40,40', .16*(1 - q*.5)); g.fillStyle = rgba('255,110,100', .7*(1 - q)); g.fillRect(Math.round(px), Math.round(py), 1, 1); }
+    if (k < .3) glowAt(g, ax, ay, 10, '200,30,30', .4*(1 - k/.3));      // torn from the wound
+    const b = beat(k); if (b > 0){ ghost(g, to, bx, by0, '255,40,36', .32*b); glowAt(g, bx, by, 12 + 6*b, '220,30,30', .16*b); g.strokeStyle = rgba('255,70,60', .5*b); g.lineWidth = 1; g.beginPath(); g.ellipse(bx, by, 8 + 10*b, (8 + 10*b)*.7, 0, 0, TAU); g.stroke(); } }
+  else if (f.style === 'drain'){
+    const hx = bx + 7*fc, hy = by + 2, reach = clamp(k/.35), back = clamp((k - .35)/.55);      // from his hand: out to the foe, then the life pulled home
+    for (let w = 0; w < 3; w++){ const ph = R()*TAU, amp = 4 + R()*4, pts = [], n = 12;
+      const len = back > 0 ? 1 - back : reach;      // out from his hand as it reaches, then shortening from the foe's end as it is reeled in
+      for (let i = 0; i <= n; i++){ const u = i/n*len, px = hx + (ax - hx)*u, py = hy + (ay - hy)*u - Math.sin(u*Math.PI)*8, wv = Math.sin(u*9 - now*12 + ph)*amp*Math.sin(u*Math.PI);
+        pts.push([px + wv*.6, py + wv]); }
+      if (pts.length < 2) continue;
+      g.globalCompositeOperation = 'source-over'; g.strokeStyle = rgba('14,20,12', .7*(1 - back*.6)); g.lineWidth = 3; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+      g.globalCompositeOperation = 'lighter'; g.strokeStyle = rgba('110,230,80', .75*(1 - back*.5)); g.lineWidth = 1; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
+    g.globalCompositeOperation = 'lighter';
+    if (reach >= 1 && back < .5) glowAt(g, ax, ay, 9, '90,200,60', .45*(1 - back*2));
+    for (let i = 0; i < 6; i++){ const q = clamp(back*1.2 - i*.08); if (q <= 0 || q >= 1) continue; const px = ax + (hx - ax)*q, py = ay + (hy - ay)*q - Math.sin(q*Math.PI)*8;
+      g.fillStyle = rgba(i % 2 ? '170,255,130' : '60,140,40', .9*(1 - q*.4)); g.fillRect(Math.round(px) - 1, Math.round(py) - 1, 2, 2); }
+    glowAt(g, hx, hy, 6 + 8*back, '120,240,90', .2 + .5*bell(back)); }
+  else if (f.style === 'rogue'){
+    const sx = bx + 9*fc, sy = by + 3; g.globalCompositeOperation = 'lighter';      // the blade's edge: a crimson glint and sparks thrown off it
+    if (k < .4){ g.strokeStyle = rgba('255,120,140', .9*(1 - k/.4)); g.lineWidth = 1; g.beginPath(); g.moveTo(sx - 4*fc, sy + 4); g.lineTo(sx + 5*fc, sy - 6); g.stroke(); }
+    for (let i = 0; i < 12; i++){ const ang = -Math.PI/2 + (R() - .5)*2.6 + (fc > 0 ? .5 : -.5), v = 10 + R()*16, q = ease(k), px = sx + Math.cos(ang)*v*q, py = sy + Math.sin(ang)*v*q + 14*k*k;
+      g.fillStyle = rgba(i % 3 ? '170,18,48' : '255,90,110', 1 - k); g.fillRect(Math.round(px), Math.round(py), i % 4 ? 1 : 2, 1); }
+    for (let i = 0; i < 3; i++){ const q = clamp((k - .15 - i*.08)/.5); if (q <= 0 || q >= 1) continue; const px = sx + (bx - sx)*q, py = sy + (by - sy)*q - Math.sin(q*Math.PI)*6;
+      g.fillStyle = rgba('200,30,60', .9*(1 - q)); g.fillRect(Math.round(px), Math.round(py), 1, 2); }
+    glowAt(g, sx, sy, 7, '190,20,50', .5*(1 - k)); }
+  else if (f.style === 'smite'){
+    g.globalCompositeOperation = 'lighter';      // a gold flare where he struck, then motes in a bright stream to whoever they heal
+    if (k < .3){ glowAt(g, ax, ay, 12, '255,214,110', .55*(1 - k/.3)); rays(g, ax, ay, 6, 12, '255,226,140', '255,250,220', .5*(1 - k/.3)); }
+    for (let i = 0; i < Math.round(9*big); i++){ const d0 = i*.04 + R()*.06, q = clamp((k - d0)/.5), lift = 16 + R()*10; if (q <= 0 || q >= 1) continue; const qq = ease(q),
+      px = ax + (bx - ax)*qq + Math.sin(q*TAU + i)*2, py = ay + (by - ay)*qq - Math.sin(qq*Math.PI)*lift;
+      glowAt(g, px, py, 4, '255,214,110', .45*(1 - q*.3)); g.fillStyle = rgba(i % 2 ? '255,248,210' : '255,214,110', 1 - q*.2); g.fillRect(Math.round(px), Math.round(py), i % 3 ? 1 : 2, i % 3 ? 1 : 2); }
+    const land = bell((k - .45)/.55); if (land > 0){ glowAt(g, bx, by, 10 + 6*land, '255,236,170', .45*land); motesUp(g, bx, by0, 5, '255,240,190', k, land, R, 7); } }
+  else if (f.style === 'lantern'){
+    g.globalCompositeOperation = 'lighter';      // soft, slow motes of pale lamplight that rise off the foe and settle on the hero
+    for (let i = 0; i < 6; i++){ const d0 = i*.06, q = clamp((k - d0)/.7); if (q <= 0 || q >= 1) continue; const qq = ease(q),
+      px = ax + (bx - ax)*qq + Math.sin(now*3 + i*1.7)*3, py = ay + (by - ay)*qq - Math.sin(qq*Math.PI)*(22 + i*2) + Math.sin(now*4 + i)*1.5;
+      glowAt(g, px, py, 6, '255,236,180', .3*(1 - q*.4)); g.fillStyle = rgba('255,250,232', .9*(1 - q*.3)); g.fillRect(Math.round(px), Math.round(py), 1, 1); }
+    const land = bell((k - .5)/.5); if (land > 0){ g.strokeStyle = rgba('255,240,200', .45*land); g.lineWidth = 1; g.beginPath(); g.ellipse(bx, by0, 9, 4, 0, 0, TAU); g.stroke(); glowAt(g, bx, by - 4, 12, '255,236,180', .3*land); } }
+  else {      // gear: a thin, faint wisp of red
+    g.globalCompositeOperation = 'lighter'; const sw = (R() - .5)*16;
+    for (let i = 0; i < 4; i++){ const q = clamp((k - i*.07)/.75); if (q <= 0 || q >= 1) continue; const qq = ease(q), px = ax + (bx - ax)*qq + Math.sin(qq*Math.PI)*sw, py = ay + (by - ay)*qq - Math.sin(qq*Math.PI)*10;
+      g.fillStyle = rgba('255,110,110', .5*(1 - q)*(1 - i*.2)); g.fillRect(Math.round(px), Math.round(py), 1, 1); }
+    const land = bell((k - .6)/.4); if (land > 0) glowAt(g, bx, by, 6, '240,90,90', .25*land); }
+}
+/* a berserker in bloodlust (Blood Thirst, Blood Frenzy, Red Thirst): a red haze about her, throbbing, mist curling off it */
+function bloodlust(g, h, x, y, now){
+  const p = .5 + .5*Math.max(0, Math.sin(now*7 + h.id)), y0 = y - 15;
+  glowAt(g, x, y0, 18 + 4*p, '190,20,24', .12 + .08*p);
+  for (let i = 0; i < 7; i++){ const ph = (now*.7 + i/7) % 1, a = i*.9 + now*.8, r = 9 + ph*8, px = x + Math.cos(a)*r, py = y0 + Math.sin(a)*r*.6 - ph*10;
+    glowAt(g, px, py, 3, '200,30,30', .2*(1 - ph)); g.fillStyle = rgba('255,90,80', .6*(1 - ph)); g.fillRect(Math.round(px), Math.round(py), 1, 1); }
+}
 export function drawLasting(g, run, S, now){
   drawLtWind(g, run, S, now);      // a lieutenant's own move winding up (iq-m5-056)
   g.save(); g.globalCompositeOperation = 'lighter';
@@ -602,6 +700,7 @@ export function drawLasting(g, run, S, now){
       for (let i = 0; i < 6; i++){ const a = now*.6 + i/6*TAU; g.fillStyle = rgba('255,240,190', .35 + .25*p); g.fillRect(Math.round(x + Math.cos(a)*r), Math.round(y + Math.sin(a)*r*.5) - 1, 1, 2); } }
     if (h.rage > .5){ const q = Math.min(1, h.rage/10); glowAt(g, x, y - 16, 10 + 12*q, '214,58,40', .18 + .3*q);
       for (let i = 0; i < 2 + Math.round(q*6); i++){ const ph = (now*1.3 + i*.37 + h.id*.11) % 1; g.fillStyle = rgba(i % 2 ? '255,150,70' : '255,90,50', (1 - ph)*(.5 + .5*q)); g.fillRect(Math.round(x - 7 + ((i*5 + h.id) % 14)), Math.round(y - 10 - ph*(26 + 14*q)), 1, 2); } }
+    if (h.cls === 'berserker' && (h.buffs || []).some(b => b.k === 'leech' && b.until > run.t && LEECH_BUFFS.includes(b.sid))) bloodlust(g, h, x, y, now);      // bloodlust (iq-m5-066b)
     if (h.leapZ > 0) glowAt(g, x, y - 16 - h.leapZ*22, 12, '255,140,60', .4*h.leapZ);
     if (h.cls === 'warlock' && run.inFight && !((h.fiendT || 0) > 1)){ const bx = x - 12*(h.facing || 1), by = y - 6 + Math.sin(now*3 + h.id)*2; glowAt(g, bx, by - 6, 8, '140,240,100', .3 + (h.fiendFury > run.t ? .3 : 0)); g.save(); g.globalCompositeOperation = 'source-over'; imp(g, bx, by, h.facing || 1, now); g.restore(); }
     if (h.cls === 'bard' && run.inFight && (now*2 + h.id) % 1.6 < .5){ g.fillStyle = rgba('255,224,138', .8); const ph = (now*2 + h.id) % 1.6/.5; g.fillRect(Math.round(x + 6), Math.round(y - 30 - ph*10), 2, 2); g.fillRect(Math.round(x + 7), Math.round(y - 34 - ph*10), 1, 4); }
