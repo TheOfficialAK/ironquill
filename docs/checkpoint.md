@@ -1,3 +1,7 @@
+# Checkpoint (2 Nov 2026, night; branch `work-fix77` at iq-m5-076b, from main at iq-m5-076). Resume here.
+
+iq-m5-076b built (pushed, checks run, not on main): heroes choose the inn or the tavern by temperament (kept for the stay; Brynja at the Drowned Lantern, the other founders at the Grey Heron); Fenwick grown (78 to 84) so it keeps room for every work, with a police baseline so no place loses an offer; no rain drawn inside open buildings (`view/weather.js skyIndoor`). Details in `docs/m5-living.md` (section iq-m5-076b). To release: merge onto main, rerun the checks, republish the preview (no new src files). Next: the unlock ladder (iq-m5-077, below).
+
 # Checkpoint (2 Nov 2026, night UTC+8; main at iq-m5-076). Resume here.
 
 iq-m5-076 released (main and preview v88): taverns and inns as long common rooms (bar, hearth, stair, minstrel, dancing, barmaids, rival parties, courtesans in towns kept tasteful), the Company lodging upstairs at the inn, roomier buildings that open, the raid notice clear of the chips. Open for the user: the Company lodges at the inn not the tavern; Fenwick loses gatehouse and craft hall offers (Millbrook gains a market hall, Ashby a craft hall).

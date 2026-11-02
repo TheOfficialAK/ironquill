@@ -557,3 +557,58 @@ export async function growth({quick} = {}){
     out.push(F('info', 'world', `${P.name}: grows a quarter on its ${WORD[G.side]} side (${G.D} cells): ${G.homes} houses, ${G.rehoused} of them for the households whose houses were bought for the guild's works in the core${G.out.length ? `; in it, for want of a central plot: ${G.out.map(q => q.kind).join(', ')}` : ''}${Q && Q.ok ? `; ${Q.houses.length} houses on the realm map` : ''}.`, 'view/citymap.js growTown')); }
   out.push(F('info', 'world', `Places grow: ${list.length} places built with every building heroes use; ${central} of those buildings in their place's core; ${grew} places grew a quarter to rehouse households.`, 'src/world/grow.js'));
   return out; }
+
+/* ------------------------------------------------------------------ iq-m5-076b: offers kept, rain kept outside, lodging */
+/* the works each lasting place was offered (iq-m5-075's offers, with what 076's roomier buildings added: Millbrook a
+   market hall, Ashby a craft hall). When buildings grow the place grows (the World Builder's standing rule): no place may
+   lose an offer. Add to this list when a place gains one; never take one off without the user's word */
+export const OFFERS_BASE = {
+  town: 'well fountain monument watchtower chapel chapterhouse paving roof gatehouse markethall crafthall rebuild',
+  highmoor: 'well fountain monument watchtower chapel chapterhouse paving roof markethall crafthall rebuild',
+  saltmere: 'well fountain monument watchtower chapel chapterhouse paving roof markethall crafthall rebuild',
+  cinderhold: 'well fountain monument watchtower chapel chapterhouse paving roof markethall crafthall rebuild',
+  hrimgard: 'well fountain monument watchtower chapel chapterhouse paving roof markethall crafthall rebuild',
+  reedmarsh: 'well fountain monument watchtower chapel paving roof gatehouse rebuild',
+  millbrook: 'well fountain monument watchtower chapel chapterhouse paving gatehouse markethall rebuild',
+  thornby: 'well fountain monument watchtower chapel chapterhouse paving gatehouse markethall rebuild',
+  fenwick: 'well fountain monument watchtower chapel chapterhouse paving gatehouse markethall crafthall rebuild',
+  ashby: 'well fountain monument watchtower chapel chapterhouse paving gatehouse markethall crafthall rebuild',
+  coldwater: 'well fountain monument watchtower chapel chapterhouse paving gatehouse markethall crafthall rebuild',
+  gullhaven: 'well fountain monument watchtower chapel chapterhouse paving gatehouse markethall crafthall rebuild'};
+export async function keep76b(){
+  const out = [];
+  // no place loses a work offer when its buildings grow
+  try { const { TOWNS } = await imp('src/world/towns.js'); let n = 0;
+    for (const [id, want] of Object.entries(OFFERS_BASE)){ const has = new Set((TOWNS[id] || {}).canBuild || []), lost = want.split(' ').filter(k => !has.has(k)); n++;
+      if (lost.length) out.push(F('error', 'world', `${id} is no longer offered ${lost.join(', ')} (src/world/towns.js canBuild): when buildings grow the place must grow too, never lose a work.`, 'view/citymap.js SIZE, PLACE_SIZE', 'Grow the place (PLACE_SIZE) and rerun node tools/townsummary.mjs.')); }
+    out.push(F('info', 'world', `Every one of the ${n} lasting places keeps every work it was offered.`, 'src/world/towns.js')); }
+  catch (e){ out.push(F('error', 'police', `The work-offers check failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); }
+  // never rain indoors: a storm's drops over open inns and taverns, drawn by the real drawSky onto a canvas that only
+  // records, are never seen over an open building's inside
+  try { const CM = await imp('src/view/citymap.js'), WX = await imp('src/view/weather.js'), { T } = await imp('src/sim/dungeon.js');
+    let bad = 0, drawn = 0, rooms = 0;
+    for (const id of ['town', 'saltmere']){ const L = CM.buildCity(id), d = L.d;
+      const inside = (c, r) => c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[r*d.W + c] === T.FLOOR && !d.sky[r*d.W + c];
+      for (const b of L.bld.filter(q => q.pub).slice(0, 3)){ rooms++; const cx = b.x + b.w/2, cy = b.y + b.h/2, ox = 200 - (cx - cy)*16, oy = 300 - (cx + cy)*8;
+        const S = (x, y) => [(x - y)*16 + ox, (x + y)*8 + oy], cells = [];
+        for (let r = Math.floor(cy) - 18; r < cy + 18; r++) for (let c = Math.floor(cx) - 18; c < cx + 18; c++){ if (c < 0 || r < 0 || c >= d.W || r >= d.H) continue; const [x, y] = S(c, r); cells.push([c, r, x, y]); }
+        const open = (c, r) => d.tiles[r*d.W + c] !== T.VOID && d.sky[r*d.W + c], indoor = (px, py) => WX.skyIndoor(px, py, ox, oy, inside);
+        let style = ''; const g = new Proxy({}, {get: (o, k) => k === 'fillRect' ? (x, y, w, h) => { if (w === 1 && h === 1 && /180,200,236/.test(style)){ drawn++; if (indoor(x + .5, y + .5)) bad++; } } : k in o ? o[k] : () => {}, set: (o, k, v) => { if (k === 'fillStyle') style = String(v); o[k] = v; return true; }});
+        for (let f = 0; f < 90; f++) WX.drawSky(g, {}, {k: 'storm', sev: 3}, cells, open, S, 1000 + f*.05 + rooms*100, 400, 600, indoor); } }
+    const src = fs.readFileSync(path.join(ROOT, 'src/view/world.js'), 'utf8'); if (!/drawSky\([^\n]*skyIndoor\(/.test(src)) bad += 1e6;      // and the renderer gives drawSky the inside of open buildings
+    if (bad) out.push(F('error', 'world', `Rain is drawn over the inside of an open inn or tavern in a storm (${bad} of ${drawn} drop pixels): "never rain indoors".`, 'view/weather.js drawSky, skyIndoor'));
+    else if (!drawn) out.push(F('error', 'police', 'The rain-indoors check drew no rain at all.', 'tools/police/world.mjs keep76b'));
+    else out.push(F('info', 'world', `A storm over ${rooms} open inns and taverns: ${drawn} drop pixels drawn, none over a room's inside.`, 'view/weather.js')); }
+  catch (e){ out.push(F('error', 'police', `The rain-indoors check failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); }
+  // the heroes choose where they lodge: a place with an inn and a tavern has rooms upstairs at both, and the founders lean
+  // by temperament (Brynja to the tavern, Odrin and Wren to the inn); a tie by the seeded coin, the same each time
+  try { const CM = await imp('src/view/citymap.js'), W = await imp('src/sim/world.js'), { PERSONA } = await imp('src/sim/people.js'); let both = 0;
+    for (const P of W.PLACES.filter(q => !q.dyn)){ const L = CM.buildCity(P.id), up = s => L.bld.filter(b => b.svc === s && b.pub && b.pub.stair);
+      if (L.bld.some(b => b.svc === 'tavern') && L.bld.some(b => b.svc === 'inn')){ both++; if (!up('inn').length || !up('tavern').length) out.push(F('error', 'world', `${P.id}: an inn and a tavern, but ${up('inn').length ? 'the tavern' : 'the inn'} has no stair to rooms upstairs, so a hero cannot lodge there.`, 'view/citymap.js commonRoom')); } }
+    const ch = n => CM.lodgeChoice({traits: PERSONA[n].traits, cls: ''}, n, 'town', 1);
+    if (ch('Brynja') !== 'tavern' || ch('Odrin') !== 'inn' || ch('Wren') !== 'inn') out.push(F('error', 'world', `Lodging by temperament is off: Brynja ${ch('Brynja')}, Odrin ${ch('Odrin')}, Wren ${ch('Wren')}.`, 'view/citymap.js lodgeChoice'));
+    const coin = () => [1, 2, 3, 4, 5, 6, 7, 8].map(s => CM.lodgeChoice({traits: ['curious']}, 'Tam', 'town', s)).join(), tie = coin();
+    if (tie !== coin() || !/inn/.test(tie) || !/tavern/.test(tie)) out.push(F('error', 'world', 'A tie in lodging is not a seeded coin (the same each time, both ways over stays).', 'view/citymap.js lodgeChoice'));
+    out.push(F('info', 'world', `${both} lasting places have an inn and a tavern, each with rooms upstairs; the heroes choose between them by temperament.`, 'view/citymap.js lodgeFor')); }
+  catch (e){ out.push(F('error', 'police', `The lodging check failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); }
+  return out; }

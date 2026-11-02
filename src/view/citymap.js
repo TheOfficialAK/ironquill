@@ -57,6 +57,9 @@ export const ROUND = {capital: {R: 9, m: 4, ring: 6.9, n: 12, centre: 'fountain_
 export const roundOf = P => !P || P.dyn ? null : P.kind === 'capital' ? ROUND.capital : P.kind === 'port' && (P.size || 0) >= 4 ? ROUND.port : null;
 /* each place's size in cells (iq-m5-053: about a quarter bigger again, so the streets at twice their old widths leave the
    quarters, plots and yards the room they had) */
+/* a place grown past its kind's size (iq-m5-076b, the World Builder's standing rule: when buildings grow the place grows,
+   so no place loses a work it was offered: Fenwick lost its gatehouse and craft hall to 076's roomier inn) */
+export const PLACE_SIZE = {fenwick: 84};
 const SIZE = {capital: 352, port: 228, mining: 212, hold: 140, stilt: 110, town: 122, village: 78, camp: 48, fair: 48};
 /* the great cities (the user, 30 Oct: "the capital or larger cities can be larger than you'd think ... being expansive is
    good and creates a sense of awe when visiting"): Highmoor a metropolis of quarters, each reading differently (the old
@@ -183,7 +186,7 @@ export function buildCity(placeId, works){ const g = buildCitySteps(placeId, wor
    main.js steps it a few milliseconds a frame behind the arrival's cover, CityMap.builder); every stage runs exactly as
    in one go, so the layout is the same to the byte. Yields the stage just done */
 export function* buildCitySteps(placeId, works){
-  const P = placeById(placeId) || placeById('town'), kind = P.kind, BIG = metroOf(P), N = SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
+  const P = placeById(placeId) || placeById('town'), kind = P.kind, BIG = metroOf(P), N = PLACE_SIZE[P.id] || SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
   let W = N, H = N;      // (let: the place may grow a quarter at an edge, growTown below)
   let tiles = new Uint8Array(W*H), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(1), sky = new Uint8Array(W*H), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], deco = [], decals = [], rooms = {}, bld = [], doorOut = [], horses = [], objs = [];
@@ -1976,6 +1979,11 @@ const PORT_LOOKS = ['tf_porter', 'tf_man_d', 'tf_docker'];
 export const CITY = {closed: true};
 /* the common rooms' own people (iq-m5-076); off for a speed comparison (tools/townperf.cjs PUB=0) */
 export const PUB = {on: true};
+/* lodging by temperament (iq-m5-076b): a lean towards the lively tavern (above 0) or the quieter inn (below 0) from the
+   hero's traits and calling; lodgeChoice settles it, a tie by a seeded coin for the hero, the place and the stay */
+export const LODGE_LEAN = {cheerful: 2, brave: 1, glory: 1, greedy: .5, strong: .5, lazy: .5, cautious: -2, bookish: -2, pious: -2, vigilant: -1, superstitious: -.5, grumpy: -.5};
+export const lodgeLean = h => (h.traits || []).reduce((s, t) => s + (LODGE_LEAN[t] || 0), 0) + (h.cls === 'bard' ? 1 : h.cls === 'cleric' ? -.5 : 0);
+export const lodgeChoice = (h, name, place, stay) => { const v = lodgeLean(h || {}); return v > 0 ? 'tavern' : v < 0 ? 'inn' : hashSeed('lodge', name, place, stay || 0) % 2 ? 'tavern' : 'inn'; };
 export class CityMap {
   /* a city built a stage at a time (main.js, behind the arrival's cover): step(ms) builds for about ms milliseconds and says
      whether the layout is done; finish() completes it and returns the CityMap, the same as new CityMap(placeId, works) */
@@ -2173,7 +2181,21 @@ export class CityMap {
     if (rnd < .5){ w.anim.work = 'toast'; return pick(P.barFront).slice(); }
     return pick(P.barFront).slice(); }
   /* where a hero of the Company lodges: the nearest inn with a stair (else any common room with one) */
-  lodgeFor(w){ const L = (this.bySvc.inn || []).filter(b => b.pub && b.pub.stair); const A = L.length ? L : this.pubs.filter(b => b.pub.stair); return A.length ? nearestB(A, w) : null; }
+  /* where a hero of the Company lodges (iq-m5-076b, the user: "The heroes can choose."): in a place with both an inn and
+     a tavern each hero chooses by temperament (lodgeLean: the lively tavern or the quieter inn; a tie by a seeded coin
+     for the hero, the place and the stay), and keeps the choice for the whole stay; else the inn, else any common room
+     with a stair. View only: the sim's night rest is the same wherever they sleep */
+  lodgeFor(w){
+    const up = b => b && b.pub && b.pub.stair, inns = (this.bySvc.inn || []).filter(up), tav = (this.bySvc.tavern || []).filter(up);
+    const T = this.g && this.g.realm && this.g.realm.trip, stay = T && T.phase === 'home' ? T.arrived || 0 : 0, key = `${w.name}|${stay}`;
+    const kept = this.lodged && this.lodged.get(w.name); if (kept && kept.key === key && this.pubs.includes(kept.b)) return kept.b;
+    let A;
+    if (inns.length && tav.length){ const H = this.g && this.g.heroes && this.g.heroes[w.name]; A = lodgeChoice(H || {traits: []}, w.name, this.place, stay) === 'tavern' ? tav : inns; }
+    else A = inns.length ? inns : this.pubs.filter(up);
+    const b = A.length ? nearestB(A, w) : null;
+    if (b){ (this.lodged || (this.lodged = new Map())).set(w.name, {key, b}); }
+    return b;
+  }
   /* up the stair to a room (out of sight till they come down) */
   goUp(w, b){ if (w.seated || w.seatGo) unseat(w, this.seats); const t = b.pub.stair.top; w.upstairs = true; w.lodge = b.name; w.away = true; w.path = null; w.x = w.px = t[0]; w.y = w.py = t[1]; w.upFor = 40 + Math.random()*50; w.wait = 4; if (w.hero) w.doing = `asleep in a room upstairs at ${b.name}`; }
   comeDown(w, doing){ const b = w.pub || this.lodgeFor(w), f = b && b.pub.stair ? b.pub.stair.foot : null; w.upstairs = false; w.away = false; if (f){ w.x = w.px = f[0]; w.y = w.py = f[1]; } if (w.hero && doing) w.doing = doing; }

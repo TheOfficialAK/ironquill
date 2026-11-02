@@ -144,7 +144,11 @@ function fog(g, W, H, now, px, ox, oy, k, s){
 let sky = null;
 /* rain falls on open ground only (open(c, r)); drops are kept in world cells so they stay put as the camera moves.
    W0: the realm's weather today ({k, sev}); a downpour or a storm is heavier, darker, with puddles, and a storm flashes */
-export function drawSky(g, run, W0, cells, open, S, now, W, H){
+/* is a screen point over the inside of a building open to view (iq-m5-076b, "never rain indoors")? The cells whose room
+   (the floor up to a wall's height, 44 px) covers the point lie below it on the screen: tried a cell's height apart.
+   ox, oy: the screen's offset (world.js S); inside(c, r): an indoor floor cell open to view */
+export const skyIndoor = (px, py, ox, oy, inside, TW = 16, TH = 8, WALL = 44) => { for (let k = 0; k <= WALL; k += TH){ const u = (px - ox)/TW, v = (py + k - oy)/TH, c = Math.floor((u + v)/2), r = Math.floor((v - u)/2); if (inside(c, r)) return true; } return false; };
+export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
   if (!W0 || !cells.length) return; const k = W0.k, sev = W0.sev || 1;
   if (!sky || sky.k !== k || sky.sev !== sev) sky = {k, sev, drops: [], t: now, flash: 0, shadows: []};
   const dt = Math.min(.1, Math.max(0, now - sky.t)); sky.t = now;
@@ -174,7 +178,8 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H){
       if (d.sp <= 0){ const [c, r] = ground[Math.floor(Math.random()*ground.length)]; Object.assign(d, {c: c + Math.random(), r: r + Math.random(), h: 60 + Math.random()*60, sp: 0}); } continue; }
     d.h -= d.v*dt; if (d.h <= 0){ d.sp = .16; continue; }
     const len = heavy ? 7 : sev === 1 ? 3 : 5, slant = heavy ? 3 : 1;
-    g.fillStyle = `rgba(180,200,236,${heavy ? .6 : .45})`; for (let j = 0; j < len; j++) g.fillRect(Math.round(x - d.h*.04*slant + j*.25*slant), Math.round(y - d.h - j), 1, 1); }
+    // never drawn over an open building's inside (iq-m5-076b): each pixel of the streak tried where it lands on the screen
+    g.fillStyle = `rgba(180,200,236,${heavy ? .6 : .45})`; for (let j = 0; j < len; j++){ const px = Math.round(x - d.h*.04*slant + j*.25*slant), py = Math.round(y - d.h - j); if (indoor && indoor(px + .5, py + .5)) continue; g.fillRect(px, py, 1, 1); } }
   // a storm: now and then the sky lights up
   if (k === 'storm'){ if (sky.flash <= 0 && Math.random() < dt*.06) sky.flash = .35; if (sky.flash > 0){ sky.flash -= dt; g.fillStyle = `rgba(230,236,255,${Math.max(0, sky.flash)*.9})`; g.fillRect(0, 0, W, H); } }
 }

@@ -1,6 +1,6 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
 import { speechBubble } from '../gfx/draw.js';
-import { drawWeather, drawGroundWeather, drawSky } from './weather.js';
+import { drawWeather, drawGroundWeather, drawSky, skyIndoor } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
 import { gearLayers, drawGearFx, itemIcon } from './gearart.js';
@@ -796,7 +796,11 @@ export class WorldView {
     drawWeather(g, run, W, H, now, S(cx, cy), ox, oy, cells, isFloor, S, overFloor);      // the visit's weather, as felt underground (view/weather.js)
     // ground hidden behind a building takes no puddles or splashes
     if (occ) for (const [c, r, x, y] of cells){ const l = colStrips.get(Math.round((x - ox)/TW)); if (!l) continue; for (const [y0, y1, k] of l) if (y + 8 >= y0 && y + 8 < y1 && c + r + 1 < k){ occ[r*d.W + c] = 1; break; } }
-    if (open && run.sky) drawSky(g, run, run.sky, cells, (c, r) => isFloor(c, r) && (d.sky ? d.sky[r*d.W + c] : !d.fk || d.fk[r*d.W + c] >= 3) && !(occ && occ[r*d.W + c]), S, now, W, H);      // above ground: rain on open ground only
+    // above ground: rain on open ground only, and never inside (iq-m5-076b, "never rain indoors"): a drop's streak is left
+    // out wherever it is seen over the inside of a building that is open to view (its floor, or the room's height above it)
+    const outside = (c, r) => d.sky ? d.sky[r*d.W + c] : !d.fk || d.fk[r*d.W + c] >= 3;
+    const inside = (c, r) => c >= 0 && r >= 0 && c < d.W && r < d.H && isFloor(c, r) && !outside(c, r) && !(d.hide && d.hide[r*d.W + c]) && exp[r*d.W + c];
+    if (open && run.sky) drawSky(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));
     // unexplored edges fall to black, explored but unseen floor is dimmed
     g.fillStyle = 'rgba(7,6,10,.5)';
     for (const [c, r, x, y] of cells){ if (vis[r*d.W + c] || !isFloor(c, r)) continue; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); g.fill(); }
