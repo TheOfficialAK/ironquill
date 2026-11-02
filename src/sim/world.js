@@ -104,14 +104,16 @@ export const WORLD_ROADS = [
   ['g1', 'n_weep'], ['k2', 'n_cold'], ['k2', 'n_ember'], ['k3', 'n_giant'], ['c_hrimgard', 'n_rime'], ['w7', 'n_hollowk'], ['f2', 'n_under'], ['s17', 'n_pale'],
   // iq-m5-067d: further out
   ['f1', 'n_howe'], ['f2', 'n_wolf'], ['k1', 'n_brim'], ['n_giant', 'n_gannet'], ['w6', 'n_scar'], ['v_ashby', 'n_sulph'], ['n_hollowk', 'n_seasaint'],
-  ['f3', 'n_winter'], ['v_gullhaven', 'n_saltw'], ['c_reedmarsh', 'n_locks']
+  ['f3', 'n_winter'], ['v_gullhaven', 'n_saltw'], ['c_reedmarsh', 'n_locks'],
+  // iq-m5-069 (the user, 2 Nov: "sure" to making it a real road): the lane down from the Wreck of the Merrow's track to
+  // Sallowmouth's landing, a lane since iq-m5-067i, is a road journeys are planned over; last in the list, so the map's
+  // draw order and the roads before it keep their places (sim/changes.js pickRoad)
+  ['n_merrow', 'p_sallowmouth']
 ];
-/* lanes (iq-m5-067i, the user's round 13: "Sallowmouth's landing gets a road to it"): roads the map draws and its
-   travellers walk (bridged, curved and policed like every other, src/world/crossings.js, sim/roadline.js), which no
-   journey is planned over: a road into Sallowmouth would join the riverboats and the ships to the roads at a new point
-   and shorten journeys elsewhere (the Wreck of the Merrow from the hall 31.7 hours to 18.5, the Mire Fane to Saltmere
-   16.5 to 15.7), so the lane keeps every journey's hours as they were. sim/realm.js MAP_ROADS = ROADS + these */
-export const WORLD_LANES = [['n_merrow', 'p_sallowmouth']];
+/* lanes (iq-m5-067i): roads the map draws and its travellers walk (bridged, curved and policed like every other,
+   src/world/crossings.js, sim/roadline.js) which no journey is planned over. Sallowmouth's, the only one, became a real
+   road in iq-m5-069 (above); the list stays for any lane to come. sim/realm.js MAP_ROADS = ROADS + these */
+export const WORLD_LANES = [];
 /* the new regions' own sites: [id, name, grade, level, node, terrain, blurb], placed a little off their nodes */
 export const WORLD_SITES = [
   ['kingsroad', 'The Kingsroad Catacomb', 2, 18, 'h1', 'farm', 'Travellers buried where they fell on the old Kingsroad.'],

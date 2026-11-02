@@ -343,3 +343,17 @@ export function rollTome(g, run, seed){
     if (!who) continue; const [n, h] = who, T = ((h.rare = h.rare || {}).tomes = h.rare.tomes || {}), had = T[t.id] || 0; T[t.id] = had + 1; shelf.splice(i, 1);
     rareFeed(g, had ? `${n} studies the tome again: ${S.name} rises to rank ${T[t.id]}.` : `${n} reads the mastery tome and learns ${S.name}: ${S.desc}`); }
 }
+/* how a known skill gains its next rank, in plain words, from the rules in known() above (iq-m5-071: the hero page's
+   popup says it): a calling's skill by level once (rank 2), then skill books and a famous trainer's lessons; a path's
+   skill thirty levels on, then books; a mastery skill by another tome; a legendary one every twelve levels past 50 */
+export function rankHow(S, h){
+  if (!S) return '';
+  const lv = (h && h.lv) || 1;
+  if (S.tier === 'M') return 'read another mastery tome of it';
+  if (S.tier === 'L') return `every 12 levels past 50 (the next at level ${50 + 12*(Math.floor((Math.max(50, lv) - 50)/12) + 1)})`;
+  if (S.tier === 'A') return 'it does not rank up';
+  if (S.sub) return lv < (S.lv || 10) + 30 ? `level ${(S.lv || 10) + 30}, or a skill book of it` : 'a skill book of it';
+  const r2 = S.lv ? (RANK2[S.lv] || S.lv + 30) : 0;
+  if (S.lv && lv < r2) return `level ${r2}, or a skill book of it, or a famous trainer's lessons`;
+  return S.lv ? 'a skill book of it, or a famous trainer\'s lessons at the hall' : 'another skill book of it';
+}

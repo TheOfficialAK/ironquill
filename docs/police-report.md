@@ -1,29 +1,19 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-073`, 2026-11-02 06:03 UTC, 2247 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-069`, 2026-11-02 03:23 UTC, 2435 s. Layers: static, data, sim, world, live, advise, tools.
 
-**6 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 146 notes · 5 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **2 warnings** (wrong, inconsistent, or against a standing rule) · 136 notes · 5 proposals (what to build or change next).
 
-## Errors
+## Warnings
 
-- **straggle** · A grade 6 contract at Hollowmere Deep (seed 1366): Odrin (mage) was left 38 tiles behind for over 20 seconds on floor 4.  
-  _where:_ src/sim/run.js  
-  _fix:_ at 1607 s, 32.9,36.5; the leader at 25.1,54.3
-- **straggle** · A grade 6 contract at Hollowmere Deep (seed 1366): Brynja (cleric) was left 45 tiles behind for over 20 seconds on floor 4.  
-  _where:_ src/sim/run.js  
-  _fix:_ at 1607 s, 39.2,35.8; the leader at 25.1,54.3
-- **treasury** · Continuity: Lilith Coldharbour's mending has not been reckoned for 22 hours  
-  _where:_ the Steward by the Build Purse, seed 7077
-- **treasury** · Continuity: Garnet Cobb's mending has not been reckoned for 22 hours  
-  _where:_ the Steward by the Build Purse, seed 7077
-- **treasury** · Continuity: Dunstan Ketch's mending has not been reckoned for 22 hours  
-  _where:_ the Steward by the Build Purse, seed 7077
-- **treasury** · Continuity: Ida Sallow's mending has not been reckoned for 22 hours  
-  _where:_ the Steward by the Build Purse, seed 7077
+- **relics** · Realm 4100: the guild came by no relic in the last 1,500 days of 4500.  
+  _where:_ src/sim/relics.js relicLuck
+- **relics** · Realm 5200: the guild came by no relic in the last 1,500 days of 4500.  
+  _where:_ src/sim/relics.js relicLuck
 
 ## Notes
 
-- **bases** · 4 guilds, 30 days with a player's hand: 4 forward camps, 36 couriers and walkers home, couriers and camps 2.4% of income.  
+- **bases** · 4 guilds, 30 days with a player's hand: 7 forward camps, 37 couriers and walkers home, couriers and camps 3.2% of income.  
   _where:_ tools/police/bases.mjs
 - **batch two** · 10 long stays in Greywater (about 50 days) and nobody took part in its "regatta" (it comes round every 28 days).  
   _where:_ src/sim/life.js
@@ -39,13 +29,13 @@ Build `iq-m5-073`, 2026-11-02 06:03 UTC, 2247 s. Layers: static, data, sim, worl
   _where:_ src/sim/pastimes.js
 - **bodies** · Sim runs watched: 87; overlaps past 0.6 s: 0; held up too long: 0; the last resort (walked through): 0; squeezed past a friend: 85; the longest overlap: 0.35 s.  
   _where:_ src/sim/run.js
-- **bodies** · greywater: about 19 people in view, the longest overlap 0.00 s.  
+- **bodies** · greywater: about 20 people in view, the longest overlap 0.00 s.  
   _where:_ src/view/crowd.js
-- **bodies** · highmoor: about 119 people in view, the longest overlap 0.20 s.  
+- **bodies** · highmoor: about 123 people in view, the longest overlap 0.37 s.  
   _where:_ src/view/crowd.js
-- **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.00 s.  
+- **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.03 s.  
   _where:_ src/view/crowd.js
-- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 3488; slipped through (last resort): 39.  
+- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 2909; slipped through (last resort): 20.  
   _where:_ src/view/crowd.js
 - **brynja** · Brynja has 538 lines of her own (114 conversations with her part); the founders can still cast 553 of the older conversations.  
   _where:_ src/sim/banter.js
@@ -65,7 +55,7 @@ Build `iq-m5-073`, 2026-11-02 06:03 UTC, 2247 s. Layers: static, data, sim, worl
   _where:_ src/sim/guildname.js
 - **guildname** · Seed 4411: renamed on day 14 and played to day 24: 4451 lines in the save (80 in the feed, 60 on the wall), none says Godhand; the simulation matched the unrenamed guild.  
   _where:_ seed 4411
-- **guildname** · Seed 9137: renamed on day 14 and played to day 24: 4113 lines in the save (80 in the feed, 60 on the wall), none says Godhand; the simulation matched the unrenamed guild.  
+- **guildname** · Seed 9137: renamed on day 14 and played to day 24: 4094 lines in the save (74 in the feed, 60 on the wall), none says Godhand; the simulation matched the unrenamed guild.  
   _where:_ seed 9137
 - **guildname** · A fresh guild is Godhand; an old unrenamed save becomes Godhand once, a renamed one keeps its name; Oswin's family name over 40 realms: Tallow, Kemble, Dunmore, Stroud, Ingram, Harrow, Penhallow, Oakes... (19 in all), the same for each realm.  
   _where:_ src/sim/names.js founderFamily
@@ -145,7 +135,7 @@ Build `iq-m5-073`, 2026-11-02 06:03 UTC, 2247 s. Layers: static, data, sim, worl
   _where:_ src/sim/run.js
 - **long hunt** · Hrimgard: the Long Hunt ridden 1 times, the beast brought down 1.  
   _where:_ src/sim/placescenes.js
-- **long road** · rank E on day 12 (0 real days), rank D on day 118 (2 real days), lv20 on day 132 (3 real days), rank C on day 366 (7 real days), lv40 on day 491 (10 real days), rank B on day 849 (17 real days), lv60 on day 1223 (24 real days); at day 1500: rank B, renown 147,152, top level 63, gold 5,257.  
+- **long road** · rank E on day 11 (0 real days), rank D on day 127 (3 real days), lv20 on day 127 (3 real days), rank C on day 352 (7 real days), lv40 on day 487 (10 real days), rank B on day 784 (16 real days), lv60 on day 1163 (23 real days); at day 1500: rank B, renown 153,131, top level 63, gold 6,814.  
   _where:_ seed 4100, 1500 days, no player input
 - **place first** · Greywater: 24% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
@@ -181,7 +171,7 @@ Build `iq-m5-073`, 2026-11-02 06:03 UTC, 2247 s. Layers: static, data, sim, worl
   _where:_ src/sim/run.js
 - **quests** · Scenes with a closing: 59; the wall builds from 389 parts.  
   _where:_ src/sim/scene.js
-- **quests** · 2 guilds, 30 days: 7 quests tracked, 7 worked; 1000 posts on the wall (16.7 a day).  
+- **quests** · 2 guilds, 30 days: 6 quests tracked, 6 worked; 1039 posts on the wall (17.3 a day).  
   _where:_ src/sim/questlog.js
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
   _where:_ src/sim/arcs.js
@@ -191,27 +181,13 @@ Build `iq-m5-073`, 2026-11-02 06:03 UTC, 2247 s. Layers: static, data, sim, worl
   _where:_ src/sim/questrun.js
 - **realm map** · Crossings on the realm map: 12 bridge stone, 3 bridge timber, 2 ferry timber; 9 landings, 62 dungeons' pictures, 202 roads and streets walked (808 points over water, each on a deck).  
   _where:_ src/world/crossings.js
-- **relics** · Realm 4100, day 4500: the guild holds 21 relics (8 podiums), rivals 4; free on the road 9, for the dealers 6; in the last 1,500 days the guild came by 1 and the auction offered 24.  
+- **relics** · Realm 4100, day 4500: the guild holds 22 relics (8 podiums), rivals 5; free on the road 8, for the dealers 5; in the last 1,500 days the guild came by 0 and the auction offered 24.  
   _where:_ tools/relicsupply.mjs
-- **relics** · Realm 5200, day 4500: the guild holds 22 relics (8 podiums), rivals 2; free on the road 8, for the dealers 8; in the last 1,500 days the guild came by 2 and the auction offered 26.  
+- **relics** · Realm 5200, day 4500: the guild holds 24 relics (8 podiums), rivals 3; free on the road 6, for the dealers 7; in the last 1,500 days the guild came by 0 and the auction offered 26.  
   _where:_ tools/relicsupply.mjs
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
-- **seats** · Seats in the registry: 13 kinds.  
-  _where:_ src/world/seats.js
-- **seats** · In Greywater: 64 seats, 15 people sat down in 60 s (at most 6 at once).  
-  _where:_ src/view/seating.js
-- **seats** · In Saltmere: 166 seats, 57 people sat down in 60 s (at most 26 at once).  
-  _where:_ src/view/seating.js
-- **seats** · In Highmoor: 369 seats, 64 people sat down in 60 s (at most 18 at once).  
-  _where:_ src/view/seating.js
-- **seats** · In Millbrook: 32 seats, 5 people sat down in 60 s (at most 3 at once).  
-  _where:_ src/view/seating.js
-- **seats** · In the Guild Quarter: 81 seats, 2 people sat down in 60 s (at most 2 at once).  
-  _where:_ src/view/seating.js
-- **seats** · Seats watched: 712; people who sat down: 143; faults: 0.  
-  _where:_ src/view/seating.js
-- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 2; the longest anyone was over 12 tiles behind: 34 s; regrouped by the last resort: 51.  
+- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 7 s; regrouped by the last resort: 35.  
   _where:_ src/sim/run.js
 - **text** · Double space in "fff obo  fff"  
   _where:_ src/view/skillart2.js:16
@@ -219,15 +195,15 @@ Build `iq-m5-073`, 2026-11-02 06:03 UTC, 2247 s. Layers: static, data, sim, worl
   _where:_ src/view/skillart2.js:31
 - **tooltips** · 1171 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
-- **treasury** · the player's hand, seed 6100, 45 days: spent works 17,522, rebuild 4,055, chapter 51,117, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 78,015, monument 96,375, wings 82,979, estates 62,462, livery 21,555, trainer 6,736, squire 1,080, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
+- **treasury** · the player's hand, seed 6100, 45 days: spent works 17,522, rebuild 4,055, chapter 51,372, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 78,129, monument 96,375, wings 83,180, estates 62,564, livery 21,555, trainer 6,736, squire 1,140, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
   _where:_ the player's hand, seed 6100
 - **treasury** · the Steward by the Build Purse, seed 7077, 45 days: spent works 25,991, rebuild 34,042, chapter 93,623, games 34,154, village 525,426, roads 64,603, monument 53,890, wings 173,524, estates 242,212, livery 94,308; works 9 finished; chapter houses 2; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 33.  
   _where:_ the Steward by the Build Purse, seed 7077
-- **treasury** · the Steward by the Arm Purse, seed 8054, 45 days: spent commission 185,332, auction 224,703, trainer 44,829, squire 4,312, scholars 78,787; works 0 finished; chapter houses 0; commissions done 6; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
+- **treasury** · the Steward by the Arm Purse, seed 8054, 45 days: spent commission 185,332, auction 170,099, trainer 44,829, squire 4,012, scholars 74,368; works 0 finished; chapter houses 0; commissions done 6; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
   _where:_ the Steward by the Arm Purse, seed 8054
 - **treasury** · the Steward by the Save Purse, seed 9031, 45 days: spent crusade 12,460, ventures 33,626; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 12,460 paid; renown from the Treasury 0.  
   _where:_ the Steward by the Save Purse, seed 9031
-- **treasury** · The long road, days 2100 to 2600: 4,091 gold a day in, 4,076 out, of which the Treasury 855; gold grew 16 a day to 36,065; the Treasury took 98% of what would have been banked. Rank A, renown 340,381.  
+- **treasury** · The long road, days 2100 to 2600: 3,824 gold a day in, 3,809 out, of which the Treasury 641; gold grew 15 a day to 19,851; the Treasury took 98% of what would have been banked. Rank A, renown 337,771.  
   _where:_ seed 4100, 2600 days
 - **ui** · The UI audit was skipped (serve the folder with python3 -m http.server 8765, and set PORT, to include it).  
   _where:_ tools/uiaudit.cjs
@@ -324,10 +300,10 @@ Build `iq-m5-073`, 2026-11-02 06:03 UTC, 2247 s. Layers: static, data, sim, worl
 - **raids** · Stolen gold and items show a countdown to take them back, but there is no way to take them back: they are lost for good.  
   _where:_ src/sim/vault.js  
   _fix:_ The revenge raid (M6): within 3 days, send the Company or a squad against the raiders' hall to recover what they took.
-- **world** · 25 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, shrine, lamp, washline, bollard, hotspring, pitprop, bellframe, hiderack, kiln, stack, strongtower, castpit, shipgoods, ropebay, tanvat, anchor, firepit, bed, cot, bedroll, couch, quench, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
+- **world** · 25 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, shrine, lamp, settle, washline, bollard, hotspring, pitprop, bellframe, hiderack, kiln, stack, strongtower, castpit, shipgoods, ropebay, tanvat, anchor, firepit, bed, cot, bedroll, couch, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
   _where:_ src/world/catalogue.js
 - **world** · The Pell caravan (camp): 20% of its open ground has nothing within three cells (429 cells). The rules could give it life there: a grove, a pasture with a haystack, a shrine by the road.  
   _where:_ src/world/rules.js
-- **world** · Rook's Fair (fair): 14% of its open ground has nothing within three cells (279 cells). The rules could give it life there: a grove, a pasture with a haystack, a shrine by the road.  
+- **world** · Rook's Fair (fair): 14% of its open ground has nothing within three cells (282 cells). The rules could give it life there: a grove, a pasture with a haystack, a shrine by the road.  
   _where:_ src/world/rules.js
 
