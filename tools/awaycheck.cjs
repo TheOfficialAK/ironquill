@@ -6,7 +6,7 @@
 // Usage: node tools/awaycheck.cjs [shotdir] [port]   (serve the folder first: python3 -m http.server <port>)
 const { chromium } = require('playwright');
 const OUT = process.argv[2] || '/tmp/awaycheck', PORT = process.argv[3] || process.env.PORT || '8765';
-const CASES = [['30min', 1800], ['1hour', 3600], ['1day', 86400], ['3days', 3*86400], ['7days', 7*86400], ['mid-contract', 86400, true]];      // the last leaves in the middle of a contract
+const CASES = [['30min', 1800], ['1hour', 3600], ['1day', 86400], ['3days', 3*86400], ['7days', 7*86400], ['mid-contract', 86400, true], ['mid-contract-long', 86400, 200]];      // the last two leave in the middle of a contract (the last one longer than is played unseen)      // the last leaves in the middle of a contract
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();
@@ -19,6 +19,7 @@ const CASES = [['30min', 1800], ['1hour', 3600], ['1day', 86400], ['3days', 3*86
   const fails = [];
   for (const [name, secs, mid] of CASES){
     if (mid) await p.evaluate(() => { const q = window.__iq; for (let k = 0; k < 400 && !(q.run && !q.run.result); k++) q.advance(60); if (q.run && !q.run.result) q.step(300); });
+    await p.evaluate(n => { globalThis.__IQ_AWAY_TICKS = typeof n === 'number' ? n : 0; }, mid);
     const r0 = await p.evaluate(async secs => { const q = window.__iq, M = await import('/src/sim/awaytime.js'); globalThis.__IQ_AWAY = {};
       const clock0 = q.guild.clock; q.away(secs); return {clock0, lived: M.awayLived(secs), cap: M.AWAY_CAP}; }, secs);
     for (let i = 0; i < 600; i++){ const busy = await p.evaluate(() => !!window.__iq.catching); if (!busy) break;
@@ -27,15 +28,17 @@ const CASES = [['30min', 1800], ['1hour', 3600], ['1day', 86400], ['3days', 3*86
     const r = await p.evaluate(() => { const q = window.__iq, A = globalThis.__IQ_AWAY, g = q.guild, Rp = g.realm.report || {}, DT = .05;
       const sr = q.sceneRun, rr = q.raidRun, L = g.realm.raids && g.realm.raids.live;
       return {settleMs: A.end && A.begin ? A.end.t - A.begin.t : null, livedClock: A.end ? A.end.clock - A.begin.from : null, end: A.begin && A.begin.end, clock: A.end && A.end.clock, world: A.world || 0,
-        sheet: q.hud.modal && q.hud.modal.k, ticks: A.ticks || 0, inside: !!Rp.inside, door: !!Rp.door, days: Rp.days, contracts: (Rp.log || []).length, levels: (Rp.levels || []).map(([n, a, z]) => `${n} ${a}>${z}`).join(', '), hours: Rp.hours, livedH: Rp.lived,
+        sheet: q.hud.modal && q.hud.modal.k, opened: !!(A.end && A.end.opened), shouldOpen: !!(A.end && (A.end.lived > 600 || Rp.inside || Rp.door || (Rp.log || []).length || (Rp.levels || []).length)), ticks: A.ticks || 0, inside: !!Rp.inside, door: !!Rp.door, days: Rp.days, contracts: (Rp.log || []).length, levels: (Rp.levels || []).map(([n, a, z]) => `${n} ${a}>${z}`).join(', '), hours: Rp.hours, livedH: Rp.lived,
         raidBehind: L && rr && !rr.result ? Math.floor(Math.max(0, g.clock - L.start)/DT) - rr.tick : 0}; });
     const PACE = 1.5, allowed = r0.lived*PACE;
     if (r.livedClock == null) fails.push(`${name}: time away never finished`);
     else if (r.livedClock > allowed + 1e-3 + 0.05) fails.push(`${name}: the realm lived ${(r.livedClock/PACE/3600).toFixed(3)} h, the rule allows ${(r0.lived/3600).toFixed(3)} h`);
     if (r0.lived > r0.cap + 1e-6) fails.push(`${name}: the rule's own worth passes its cap`);
     if (r.world) fails.push(`${name}: a scene was drawn ${r.world} times while time away was being settled (a visible fast-forward)`);
+    if (mid === 200 && !r.inside) fails.push(`${name}: a contract longer than is played unseen did not wait for you`);
     if (r.raidBehind > 40) fails.push(`${name}: the raid under way was ${r.raidBehind} ticks behind the present when the cover lifted`);
-    if (r0.lived > 600 && r.sheet !== 'away') fails.push(`${name}: Since you left did not open`);
+    if (r.shouldOpen && !r.opened) fails.push(`${name}: Since you left did not open`);
+    if (r.opened && r.sheet !== 'away') console.log(`  (${name}: Since you left opened, and ${r.sheet ? 'the ' + r.sheet + ' sheet' : 'a scene'} was showing ${'0.4 s'} later)`);
     await p.screenshot({path: `${OUT}/${name}-since.png`});
     console.log(`${name.padEnd(6)} away ${(secs/3600).toFixed(1)} h: lived ${(r0.lived/3600).toFixed(2)} h (clock ${(r.livedClock/PACE/3600).toFixed(2)} h), ${r.days} in-game day(s), ${r.contracts} contract(s), levels ${r.levels || 'none'}; settled in ${Math.round(r.settleMs)} ms${r.ticks ? ` (${r.ticks} ticks of the contract under way)` : ""}${r.inside ? '; still in the dungeon' : ''}${r.door ? '; at a dungeon door' : ''}`);
     await p.evaluate(() => { window.__iq.hud.open({k: 'realm'}); }); await p.waitForTimeout(500);

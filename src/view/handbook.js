@@ -34,7 +34,7 @@ export const HANDBOOK = [
   P('time', 'Time, speed and time away',
     'A day in the realm passes in about 20 minutes of play, and the guild carries on, more slowly, while you are away. The calendar has twelve months of 28 days, three to a season, from Thawmoot in spring to Candlemark in winter; the guild\'s first day is 1 Thawmoot in the Year 1137, an ordinary year of the realm\'s reckoning.',
     'Set the speed (paused, normal, twice or four times) in the box at the right of a card. Read Since you left when you come back.',
-    'Time away counts in full for its first half hour; after that a day away is worth about an hour of play (about three days in the realm), and each further day about an hour more, up to four days. Playing is what moves the guild along fastest. When you come back, what time away was worth is settled at once and Since you left tells you what happened; nothing is replayed. Time stands still while a decision card waits for you.',
+    'Time away counts in full for its first half hour; then a day away is worth about an hour of play (three days in the realm), each further day an hour more, up to four days. On your return it is settled at once, never replayed, and Since you left tells you what happened. Time stands still while a decision card waits.',
     'Nothing to finish.',
     'The strip at the top: the place, gold, the date ("3 Thawmoot, Year 1137"), time, weather and the save light. Since you left opens by itself.'),
   P('rank', 'Rank, renown and grades',

@@ -282,14 +282,15 @@ function finishAway(){
   const lv = Object.entries(guild.heroes).filter(([n, h]) => C.lv0[n] != null && h.lv > C.lv0[n]).map(([n, h]) => [n, C.lv0[n], h.lv]);
   const gone = C.heroes0.filter(n => !guild.heroes[n]), livedS = ((guild.clock || 0) - C.from)/PACE;
   guild.realm.report = {hours: (C.real || C.total/PACE)/3600, lived: livedS/3600, days: dayNo(guild) - C.day0, log: C.log, levels: lv, gold: guild.gold - C.gold0, books: since(guild, C.books0), renown: guild.realm.renown - C.renown0,
-    rank: guild.realm.rank !== C.rank0 ? guild.realm.rank : null, rooms: C.rooms0 !== JSON.stringify(guild.rooms), feed: guild.realm.feed.slice(C.feed0), gone, at: Date.now(), inside: !!(C.midContract && live()), door: !!(C.door && trip() && trip().phase === 'delve')};
+    rank: guild.realm.rank !== C.rank0 ? guild.realm.rank : null, rooms: C.rooms0 !== JSON.stringify(guild.rooms), feed: guild.realm.feed.slice(C.feed0), gone, at: Date.now(), inside: !!(live() && (C.frozen || C.end - guild.clock < DT)), door: !!(C.door && trip() && trip().phase === 'delve')};
   if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.end = {clock: guild.clock, lived: livedS, t: performance.now()};
   // the scenes start at the present, never fast-forwarding where you can see it: a contract waiting at its door begins
   // now; the dungeon's camera finds the party; a road scene or a raid under way is brought to this moment unseen
   if (trip() && trip().phase === 'delve' && !live()) startRun();
   if (run){ view.cam = null; run.events.length = 0; }
   presentNow();
-  if (C.log.length || lv.length || livedS > 600) hud.open({k: 'away'});
+  const opened = !!(C.log.length || lv.length || livedS > 600 || guild.realm.report.inside || guild.realm.report.door); if (opened) hud.open({k: 'away'});
+  if (globalThis.__IQ_AWAY && globalThis.__IQ_AWAY.end) globalThis.__IQ_AWAY.end.opened = opened;
   saveGuild(); save(); last = performance.now(); acc = 0; guild.at = Date.now();
 }
 /* bring what is replayed in step with the clock (a road scene, a raid on the hall) to now in one go */
