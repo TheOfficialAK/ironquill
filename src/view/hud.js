@@ -1596,9 +1596,13 @@ export class Hud {
     const C = this.sceneCard, e = C.e || {}, K = e.card, R = run.result || {}, w = W - 16, lines = [], S = run.scene;
     const said = K ? K.text : R.lost ? 'The Company went down, and their attackers took what they could and left.' : R.fought ? (R.fled ? 'The fight is won; the rest ran.' : 'The fight is won.') : `${S.title.charAt(0) + S.title.slice(1).toLowerCase()}, and the Company walks on.`;
     lines.push([said, CREAM]);
-    const got = []; if (K){ if (K.gold) got.push(`${K.gold > 0 ? '+' : ''}${K.gold.toLocaleString('en')} gold`); if (K.renown) got.push(`${K.renown > 0 ? '+' : ''}${K.renown} renown`); if (K.draughts) got.push(`${K.draughts > 0 ? '+' : ''}${K.draughts} draught${Math.abs(K.draughts) === 1 ? '' : 's'}`);
-      if (Math.abs(K.mood) >= .01) got.push(K.mood > 0 ? 'spirits up' : 'spirits down'); }
-    if (got.length) lines.push([`Gained or lost: ${got.join(', ')}.`, K && (K.gold < 0 || K.mood < 0) && !(K.gold > 0) ? '#ffb070' : GREEN]);
+    // what came of it, in plain words (the user, 2 Nov: "Gained or lost" read oddly): what was earned, what it cost, how spirits went
+    const n = v => Math.abs(v).toLocaleString('en'), and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
+    const gain = [], cost = []; if (K){ if (K.gold) (K.gold > 0 ? gain : cost).push(`${n(K.gold)} gold`); if (K.renown) (K.renown > 0 ? gain : cost).push(`${n(K.renown)} renown`);
+      if (K.draughts) (K.draughts > 0 ? gain : cost).push(Math.abs(K.draughts) === 1 ? 'a draught' : `${n(K.draughts)} draughts`); }
+    if (gain.length) lines.push([`The Company comes away with ${and(gain)}.`, GREEN]);
+    if (cost.length) lines.push([`It cost the Company ${and(cost)}.`, '#ffb070']);
+    if (K && Math.abs(K.mood) >= .01) lines.push([K.mood > 0 ? 'Spirits are up.' : 'Spirits are down.', K.mood > 0 ? GREEN : '#ffb070']);
     const hurt = K ? K.hurt : Object.entries(R.hp || {}).filter(([, f]) => f < .75).map(([n]) => n);
     lines.push([hurt.length ? `Hurt: ${hurt.length > 1 ? hurt.slice(0, -1).join(', ') + ' and ' + hurt[hurt.length - 1] : hurt[0]}, bandaged on the road; they mend as they walk.` : 'Nobody hurt.', hurt.length ? '#ffb070' : DIM]);
     const M = SCENE_MEANS, luck = K ? K.luck : R.lost ? -1 : R.fought ? 1 : 0, lost = K ? K.lost : R.lost;
