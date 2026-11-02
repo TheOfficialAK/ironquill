@@ -26,11 +26,17 @@ export function squiresFor(map, shown, g, now){
     if (L > .002){ s.hx = mx/L; s.hy = my/L; }
     const tx = w.x - s.hx*SQUIRE_LOOK.lag - s.hy*SQUIRE_LOOK.side, ty = w.y - s.hy*SQUIRE_LOOK.lag + s.hx*SQUIRE_LOOK.side;
     s.px = s.x; s.py = s.y;
+    // sat with the master (iq-m5-068, "squires where it fits"): a free seat beside the master's, taken while the master
+    // sits (map.seats, view/seating.js); up again when the master stands
+    const SB = map.seats;
+    if (w.seated && !w.glide && SB){ if (!s.seated){ const q = SB.near(w.x, w.y, 1.8, q => !(q.back && s.noBack)); if (q && SB.claim(q, s.id)){ s.seated = q; s.x = s.px = q.sx; s.y = s.py = q.sy; s.facing = q.fc; s.seatView = q.back ? 'back' : null; s.dk = q.dk; s.anim.work = 'sit'; } }
+      if (s.seated){ out.push(s); continue; } }
+    else if (s.seated){ if (SB) SB.free(s.id); s.x = s.px = s.seated.ap[0]; s.y = s.py = s.seated.ap[1]; s.seated = null; s.seatView = null; s.dk = 0; s.anim.work = null; }
     if (Math.hypot(tx - s.x, ty - s.y) > 4){ s.x = tx; s.y = ty; s.px = tx; s.py = ty; }      // (the master came out of a door or round a corner: the squire is with them)
     else { const k = Math.min(1, dt*SQUIRE_LOOK.ease); s.x += (tx - s.x)*k; s.y += (ty - s.y)*k; }
     keepClear(s, shown, map.L && map.L.d);      // a body among bodies: it steps round its master and anyone near (iq-m5-065b)
     const dx = s.x - s.px, dy = s.y - s.py;
     if (Math.hypot(dx, dy) > .002){ s.anim.walk += Math.hypot(dx, dy)*1.6; s.facing = dx - dy >= 0 ? 1 : -1; } else s.facing = w.facing || s.facing;
     out.push(s); }
-  for (const k of [...F.keys()]) if (!seen.has(k)) F.delete(k);
+  for (const k of [...F.keys()]) if (!seen.has(k)){ const s = F.get(k); if (s.seated && map.seats) map.seats.free(s.id); F.delete(k); }
   return out; }

@@ -1260,6 +1260,61 @@ export const MODELS = {
     for (const x of [.2, 1.72]) for (const y of [.22, .7]) s.push(box(x, y, 0, x + .08, y + .08, 13, 'oak'));
     s.push(box(.16, .2, 11, 1.84, .8, 13, 'oak'), box(.18, .22, 13, 1.82, .78, 16, 'leather'), box(.26, .3, 16, .5, .7, 17, 'cloth'), box(1.5, .3, 16, 1.76, .7, 17.6, 'cloth'));
     return {w: 2, h: 1, solids: s, dims: {long: (1.84 - .16)*K, lie: 16}}; },
+  /* seats and a home's things (iq-m5-068, the user's Round 12 notes: "anyone may sit on any seat, and more furniture in
+     towns and homes"), at a person's scale (src/world/rules.js SCALE, BODY: the seat at a sitter's hip, 7 of 30 pixels).
+     Seats are built facing -y (their backs at +y) like the bench; a home's pieces stand with their backs to -y, their
+     fronts +y, and the placer turns them to their wall or their table. v: the wood's or the cloth's look */
+  // a plain chair: four legs, a rush seat at the hip, a ladder back to the shoulder blades
+  chair: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [];
+    for (const x of [.24, .7]) for (const y of [.3, .64]) s.push(box(x, y, 0, x + .06, y + .06, 6.2, m));
+    s.push(box(.2, .28, 6.2, .8, .72, 7.2, v % 3 === 2 ? 'straw' : m), box(.24, .64, 7.2, .3, .7, 15.4, m), box(.7, .64, 7.2, .76, .7, 15.4, m));
+    s.push(box(.24, .645, 13.2, .76, .695, 14.6, m), box(.24, .645, 10.2, .76, .695, 11.2, m), box(.26, .32, 2.2, .74, .36, 2.8, m, {noLine: true}));
+    return {w: 1, h: 1, solids: s, dims: {seat: 7.2}}; },
+  // a chapel pew: a boxed seat for two with a high back and carved ends, a kneeler along the front
+  pew: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [box(.06, .3, 5.8, 1.94, .66, 7, m), box(.06, .62, 7, 1.94, .7, 17, m), box(.06, .6, 16.4, 1.94, .74, 17.6, m),
+    box(.02, .26, 0, .1, .74, 12.5, m), box(1.9, .26, 0, 1.98, .74, 12.5, m), box(.1, .3, 0, 1.9, .34, 5.8, m, {noLine: true}), box(.12, .06, 0, 1.88, .18, 1.6, v % 3 === 1 ? 'red' : 'leather')];
+    return {w: 2, h: 1, solids: s, dims: {seat: 7}}; },
+  // a log rolled up to sit on by a camp's fire: bark, the sawn ends pale, a stub of a branch
+  logseat: (v) => { const s = [rod([.1, .5, 3.6], [1.9, .5, 3.6], 3.4, 'bark')];
+    s.push(ell(.08, .5, 3.6, .03, .16, 3.2, 'wood', {noLine: true}), ell(1.92, .5, 3.6, .03, .16, 3.2, 'wood', {noLine: true}), rod([1.3, .42, 5.4], [1.42, .2, 7.6], 1, 'bark'));
+    if (v % 2) s.push(sph(.7, .62, 6.6, 1.2, 'turf', {noLine: true}));      // a tuft of moss on it
+    return {w: 2, h: 1, solids: s, dims: {seat: 7}}; },
+  // a sawn stump to sit on: bark, the rings on top, a root or two
+  stumpseat: (v) => { const s = [cyl(.5, .5, .26, 0, 6.2, 'bark'), cyl(.5, .5, .24, 6.2, 6.8, 'wood', {noLine: true}), ell(.26, .58, .6, .1, .06, 1.4, 'bark'), ell(.7, .32, .6, .08, .06, 1.2, 'bark')];
+    if (v % 2) s.push(cyl(.5, .5, .06, 6.8, 7, 'wood', {noLine: true}));
+    return {w: 1, h: 1, solids: s, dims: {seat: 6.8}}; },
+  // a weaver's loom against a wall: two uprights, the beams, the warp and the cloth woven so far, in the household's colour
+  loom: (v) => { const C = ['red', 'blue', 'ochre', 'green'][v % 4], s = [];
+    for (const x of [.1, .82]) s.push(box(x, .32, 0, x + .08, .44, 24, 'oak'), box(x - .02, .18, 0, x + .1, .78, 1.6, 'oak'));
+    s.push(box(.1, .3, 22, .9, .46, 24.6, 'oak'), box(.1, .56, 9, .9, .66, 10.6, 'oak'), box(.2, .36, 11, .8, .4, 22, 'cream', {noLine: true}), box(.2, .36, 10.4, .8, .42, 15, C, {noLine: true}));
+    s.push(rod([.14, .6, 7.6], [.86, .6, 7.6], 1.8, C), rod([.18, .5, 17], [.82, .5, 17], .7, 'wood'));
+    return {w: 1, h: 1, solids: s}; },
+  // a spinning wheel: the slanted bench, its wheel on two posts, the treadle, a distaff with its wool
+  spinwheel: (v) => { const s = [box(.18, .36, 3, .82, .64, 4.6, 'oak')];
+    for (const [x, y] of [[.22, .4], [.78, .4], [.5, .62]]) s.push(rod([x, y, 3], [x + (x - .5)*.2, y + (y - .5)*.3, 0], .8, 'oak'));
+    s.push(box(.56, .44, 4.6, .6, .48, 13, 'oak'), box(.56, .56, 4.6, .6, .6, 13, 'oak'));
+    const cx = .58, cz = 12, r = .28*19.6, P = []; for (let k = 0; k < 12; k++){ const a = k/12*Math.PI*2; P.push([cx + Math.cos(a)*.28, cz + Math.sin(a)*r]); }
+    for (let k = 0; k < 12; k++){ const [x0, z0] = P[k], [x1, z1] = P[(k + 1) % 12]; s.push(rod([x0, .52, z0], [x1, .52, z1], .8, 'wood')); }
+    for (let k = 0; k < 6; k++){ const [x0, z0] = P[k], [x1, z1] = P[k + 6]; s.push(rod([x0, .52, z0], [x1, .52, z1], .35, 'oak', {noLine: true})); }
+    s.push(rod([.28, .5, 4.6], [.24, .5, 16], .6, 'oak'), ell(.24, .5, 15, .06, .06, 2.6, v % 2 ? 'cream' : 'cloth'), box(.3, .3, .3, .7, .4, 1, 'oak', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // a wash stand: a little table with a basin and a jug on it, a towel on its rail, a shelf below
+  washstand: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [];
+    for (const x of [.2, .74]) for (const y of [.28, .66]) s.push(box(x, y, 0, x + .06, y + .06, 9.4, m));
+    s.push(box(.16, .24, 9.4, .84, .76, 10.4, m), box(.2, .28, 3, .8, .72, 3.8, m, {noLine: true}), ell(.46, .5, 11.4, .22, .18, 1.8, 'pale'), ell(.46, .5, 12, .16, .13, .5, 'water', {noLine: true}));
+    s.push(cyl(.74, .36, .07, 10.4, 14.6, v % 3 ? 'clay' : 'pale'), box(.18, .76, 5, .82, .8, 7.8, 'cloth', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // a cooking pot hung from a tripod over the hearth's side (cold: it takes no fire of its own)
+  cookpot: () => { const s = [];
+    for (const [x, y] of [[.12, .22], [.9, .28], [.5, .92]]) s.push(rod([x, y, 0], [.5, .48, 15], .45, 'iron', {noLine: true}));
+    s.push(rod([.5, .48, 15], [.5, .48, 9.4], .3, 'iron', {noLine: true}), ell(.5, .48, 5.6, .25, .22, 4, 'iron'), cyl(.5, .48, .18, 8.4, 9.4, 'iron'), ell(.5, .48, 9.4, .12, .1, .4, 'soot', {noLine: true}), ell(.5, .48, .4, .26, .24, .6, 'ash', {noLine: true, noShadow: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // a dresser against the wall: a cupboard below, two shelves of plates and jugs above under a cornice
+  dresser: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [box(.1, .2, 0, .9, .56, 9, m), box(.1, .2, 9, .9, .28, 26, m), box(.1, .2, 9, .16, .46, 26, m), box(.84, .2, 9, .9, .46, 26, m),
+    box(.1, .2, 15, .9, .44, 15.8, m), box(.1, .2, 21, .9, .44, 21.8, m), box(.06, .18, 26, .94, .5, 27.4, m), box(.48, .56, 2, .52, .58, 7, m, {noLine: true})];
+    for (const [x, z] of [[.3, 15.8], [.5, 15.8], [.7, 15.8], [.38, 21.8], [.62, 21.8]]) s.push(ell(x, .3, z + 2.6, .08, .02, 2.5, (x*10 | 0) % 2 ? 'cream' : 'blue', {noLine: true}));
+    s.push(cyl(.24, .38, .05, 9, 12.4, 'clay'), cyl(.76, .38, .05, 9, 11.6, 'pale'));
+    return {w: 1, h: 1, solids: s}; },
 };
 
 /* trees stood taller (30 Oct, the user: "the realism engine needs to look at scaling of things"): a grown tree tops a

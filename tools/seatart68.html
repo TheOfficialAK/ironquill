@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><body style="background:#7a9a5a;margin:0"><canvas id="c" width="900" height="120"></canvas>
+<script type="module">
+// iq-m5-068: the seats and a home's things in their four turns, each with its own shadow (tools/seatart68.cjs)
+import { art } from '/src/view/propart.js';
+const c = document.getElementById('c'), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+const ids = (new URLSearchParams(location.search).get('ids') || 'chair,pew,logseat,stumpseat,loom,spinwheel,washstand,cookpot,dresser').split(',').filter(Boolean);
+let x = 30;
+for (const id of ids){ for (const rot of [0, 1, 2, 3]){ const A = art(id, 4096 | (rot << 10)), ty = 70;
+    if (A.sh) g.drawImage(A.sh.cv, Math.round(x + A.sh.ox), Math.round(ty + A.sh.oy)); g.drawImage(A.cv, Math.round(x + A.ox), Math.round(ty + A.oy)); x += Math.max(26, A.cv.width + 6); }
+  x += 14; }
+window.done = true;
+</script>

@@ -23,7 +23,7 @@ export const crowdStats = {frames: 0, bodies: 0, moved: 0, thru: 0, gave: 0, ms:
 
 const bid = w => w._bid || (w._bid = (hashSeed('body', String(w.id)) & 0x7fffffff) || 1);
 /* held to its spot: at work at furniture, seated, at an anvil or stall, or held by a set piece */
-export const fixedOf = w => !!(w.task || w.hold || w.seated || (w.anim && (w.anim.work === 'sit' || w.anim.work === 'pray')) || (w.anim && w.anim.work === 'pry' && !w.path));
+export const fixedOf = w => !!(w.glide || w.task || w.hold || w.seated || (w.anim && (w.anim.work === 'sit' || w.anim.work === 'pray')) || (w.anim && w.anim.work === 'pry' && !w.path));
 /* not a body at all: lying down (asleep, hurt, carried), gone, out of sight indoors, in the air */
 const noBody = (w, o) => !w || w.away || w.downed || w.outOfTown || w.dead || w.alive === false || w.ghost || (o.skip && o.skip(w));
 
@@ -48,7 +48,7 @@ export function crowdStep(d, list, dt, o){
   opts.open = open;
   // 1. every step taken again round the others (in a steady order, so nothing jitters frame to frame)
   for (let i = 0; i < B.length; i++){ const w = B[i]; if (!w._mv){ w._bkT = 0; w._vx = w._vy = 0; continue; }
-    let dx = w.x - w._cx, dy = w.y - w._cy; const st = Math.hypot(dx, dy); if (st > 1.2 || w._thru > 0) continue;      // a jump (a door, the stairs, "simply there"), or slipping through: left as it is
+    let dx = w.x - w._cx, dy = w.y - w._cy; const st = Math.hypot(dx, dy); if (st > 1.2 || w._thru > 0 || w.glide || w.seated) continue;      // (settling onto a seat or getting up from it: a glide, not a step, src/view/seating.js)      // a jump (a door, the stairs, "simply there"), or slipping through: left as it is
     w.x = w._cx; w.y = w._cy;
     // passing someone coming the other way: both keep to their right a little before they meet (as people do), so two
     // in a street never walk nose to nose; where the right is a wall, the left

@@ -1,5 +1,8 @@
 # Checkpoint (1 Nov 2026, evening; main at iq-m5-067, 70d4971). Resume here.
 
+## iq-m5-068 built (2 Nov, branch `work-towns68`, from main at iq-m5-067l; pushed, checks run, not on main)
+The user's Round 12 notes: anyone may sit on any seat, and more furniture in towns and homes. One seat registry (`src/world/seats.js`) and the sitting behaviour (`src/view/seating.js`, both new, in `SHELL`) for the towns, the Guild Quarter, the forward camp and squires; nine new 3D pieces (chair, pew, log and stump seats, loom, spinning wheel, wash stand, cooking pot, dresser); homes, inns and taverns, temples, manors, libraries and the streets furnished more. View only. Police: `tools/police/seats.mjs` (data and live). Details, numbers and open choices in `docs/m5-living.md` (section iq-m5-068). To release: merge onto main, rerun the checks, republish the preview with the two new src files.
+
 ## iq-m5-067i built (1 Nov, branch `work-tweaks67i`, from main at iq-m5-067h; pushed, checks run, not on main)
 Round 13 answered in chat ("ok to all"): Kingsgrave and the two country ferries unchanged; Brackley Fort moved onto a spur off the hall (1.1 hours, was 3.0; no other journey changed); Reedmarsh's main bridge stone on piers (three arches); a lane to Sallowmouth's landing, drawn and policed but not planned over, so no journey's hours change (its jetty now on the lane's bank). Details and numbers in `docs/m5-living.md` (section iq-m5-067i). Round 13 is closed. To release: merge onto main, rerun the checks, republish the preview.
 
