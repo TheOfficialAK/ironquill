@@ -7,9 +7,9 @@ const { chromium } = require('playwright');
 const OUT = process.argv[2] || 'shots/hall73', PRE = process.argv[3] || 'after', PORT = process.argv[4] || process.env.PORT || '8881', ONLY = process.argv[5] ? process.argv[5].split(',') : null;
 const ROOMS = ['barracks', 'infirmary', 'tavern', 'forge', 'armoury', 'maproom', 'vault', 'archive', 'chapel', 'trophy', 'yard'];
 // set the guild's rooms and rank and the hour, open the hall, point the camera at a room (or cells) at a zoom
-const at = (rooms, rank, cam, z, hour, ms, wings) => `const g = q.guild; for (const id of ${JSON.stringify(ROOMS)}) g.rooms[id] = (${JSON.stringify(rooms)})[id] || 0; g.realm.rank = '${rank}'; g.project = null;
+const at = (rooms, rank, cam, z, hour, ms, wings) => `const g = q.guild, HA = await import('/src/sim/hall.js'); for (const id of ${JSON.stringify(ROOMS)}) if (HA.ROOMS[id]) g.rooms[id] = (${JSON.stringify(rooms)})[id] || 0;      // (a tree before the armoury has no such room) g.realm.rank = '${rank}'; g.project = null;
   ${wings ? `const TR = await import('/src/sim/treasury.js'), WI = await import('/src/sim/wings.js'); TR.fixTreasury(g).wings = Object.fromEntries(Object.keys(WI.WINGS).map(id => [id, {start: 0, until: 1, done: 1}]));` : ''}
-  const D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + ${hour || 11}*D/24; q.advance(1);
+  const D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + ${hour || 11}*D/24; q.advance(1); g.realm.rank = '${rank}';      // (a day's reckoning puts a test guild's rank back by its renown: set it again)
   q.hud.modal = null; q.hud.open({k: 'hallmap'}); await wait(600); const cam = ${JSON.stringify(cam)}, r = typeof cam === 'string' ? q.hall.L.rooms[cam] : null;
   q.hall.cam = r ? [r.x + r.w/2 + 1, r.y + r.h/2 + 1] : cam; q.zoom(${z}, 'hall'); q.setSpeed(1); await wait(${ms || 3200}); q.setSpeed(0);`;      // (running, so the walls ease up whole when zoomed out)
 const ALL = (t) => Object.fromEntries(ROOMS.map(id => [id, t]));
@@ -28,7 +28,7 @@ const SHOTS = [
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch();
   const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}); const p = await c.newPage();
-  const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); if (process.env.DEBUG && /shot rank/.test(m.text())) console.log(m.text()); });
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500);
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
   await p.evaluate(async () => { const q = window.__iq, R = await import('/src/sim/realm.js');
