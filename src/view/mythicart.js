@@ -58,6 +58,7 @@ function cinder(g, now, moving, hit){
   mass(g, [[2, -16 + br], [7, -15 + br], [8 - st, -7], [6 - st, -2], [8 - st, 0], [3 - st, 0], [4 - st, -6]], R.hide.map(c => c), R.hideO);
   mass(g, [[-7, -16 + br], [-2, -16 + br], [-3 + st, -8], [-5 + st, -3], [-2 + st, 0], [-8 + st, 0], [-7 + st, -6]], R.hide, R.hideO);
   px(g, 3 - st, -1, 5, 1, R.horn[2]); px(g, -8 + st, -1, 6, 1, R.horn[2]);      // hooves
+  { const T0 = -16 + br; g.save(); g.globalCompositeOperation = 'lighter'; flame(g, -6, T0 - 13, 16, 6, now, 9.1, FIRE); flame(g, 6, T0 - 13, 15, 6, now, 4.4, FIRE); flame(g, 0, T0 - 15, 19, 6, now, 7.7, FIRE); g.restore(); }      // the fire pouring up off its back, behind it
   // the body: a great barrel chest, shoulders broad as a door, a furnace under the hide
   const T = -16 + br;
   mass(g, [[-10, T - 15], [-13, T - 12], [-11, T - 5], [-7, T + 1], [7, T + 1], [11, T - 5], [13, T - 12], [10, T - 15], [3, T - 17], [-3, T - 17]], R.hide, R.hideO);
@@ -74,8 +75,8 @@ function cinder(g, now, moving, hit){
   mass(g, [[-4, T - 22], [4, T - 22], [5, T - 17], [3, T - 14], [-3, T - 14], [-5, T - 17]], R.hide, R.hideO);
   px(g, -3, T - 15, 1, 2, R.horn[1]); px(g, 2, T - 15, 1, 2, R.horn[1]);
   // the great horns: up and out, then curling forward, lit along their tops
-  const horn = s => { g.strokeStyle = R.hornO; g.lineWidth = 3; g.beginPath(); g.moveTo(s*3, T - 21); g.quadraticCurveTo(s*13, T - 22, s*15, T - 29); g.quadraticCurveTo(s*16, T - 34, s*13, T - 36); g.stroke();
-    g.strokeStyle = s < 0 ? R.horn[0] : R.horn[1]; g.lineWidth = 2; g.stroke(); g.strokeStyle = R.horn[2]; g.lineWidth = 1; g.beginPath(); g.moveTo(s*4, T - 22); g.quadraticCurveTo(s*12, T - 23, s*14, T - 29); g.stroke(); };
+  const horn = s => { g.strokeStyle = R.hornO; g.lineWidth = 3; g.beginPath(); g.moveTo(s*3, T - 21); g.quadraticCurveTo(s*8, T - 31, s*14, T - 29); g.quadraticCurveTo(s*17, T - 27, s*15, T - 22); g.stroke();
+    g.strokeStyle = s < 0 ? R.horn[0] : R.horn[1]; g.lineWidth = 2; g.stroke(); g.strokeStyle = R.horn[2]; g.lineWidth = 1; g.beginPath(); g.moveTo(s*4, T - 22); g.quadraticCurveTo(s*8, T - 30, s*13, T - 29); g.stroke(); };
   horn(-1); horn(1);
   // the cleaver: a notched black blade as long as a man, its edge glowing
   const sw = hit ? -.5 : Math.sin(now*1.6)*.06;
@@ -88,8 +89,7 @@ function cinder(g, now, moving, hit){
   mass(g, [[-10, T - 13], [-14, T - 11], [-15, T - 5], [-12, T - 2], [-10, T - 4], [-11, T - 8]], R.hide, R.hideO);      // the near arm over the hilt
   // fire: pouring up off the shoulders, the back and between the horns; embers; the eyes
   g.save(); g.globalCompositeOperation = 'lighter';
-  flame(g, -9, T - 14, 13, 4, now, 1, FIRE); flame(g, 9, T - 14, 12, 4, now, 2.3, FIRE); flame(g, 0, T - 22, 15, 4, now, 3.7, FIRE);
-  flame(g, -4, T - 16, 9, 3, now, 5.1, FIRE); flame(g, 5, T - 16, 10, 3, now, 6.6, FIRE); flame(g, 13, T - 6, 7, 2, now, 8.2, FIRE);
+  flame(g, -10, T - 13, 9, 3, now, 1, FIRE); flame(g, 10, T - 13, 8, 3, now, 2.3, FIRE); flame(g, 0, T - 23, 6, 2, now, 3.7, FIRE); flame(g, 13, T - 6, 6, 2, now, 8.2, FIRE);      // licks on the shoulders, a crown of flame between the horns
   embers(g, now, 14, 12, 40, .3);
   px(g, -3, T - 19, 2, 1, '#ffe27a'); px(g, 1, T - 19, 2, 1, '#ffe27a'); px(g, -2, T - 19, 1, 1, '#fff6c8'); px(g, 2, T - 19, 1, 1, '#fff6c8');
   const halo = g.createRadialGradient(0, T - 14, 2, 0, T - 14, 26); halo.addColorStop(0, `rgba(255,120,40,${.22 + .06*lava})`); halo.addColorStop(1, 'rgba(255,80,20,0)'); g.fillStyle = halo; g.fillRect(-26, T - 40, 52, 52);

@@ -23,6 +23,11 @@ const SHOTS = [
   ['collapsing-hall', FIND('gloamfen', PLAN({mods: ['collapsing', 'collapsing', 'collapsing', 'collapsing', 'collapsing', null]}), `run => run.lad && run.lad.rush && run.lad.rush.t < 34 && run.zones.some(z => z.kind === 'rockfall')`, 1.2)],
   ['whats-new', `const L = await import('/src/sim/ladder.js'); const g = q.guild; L.fixLadder(g); g.realm.ladder.notes = [{grade: 6, items: L.ladderAt(6).map(x => ({name: x.name, what: x.what}))}];
     q.setSpeed(0); q.hud.open({k: 'hallmap'}); q.hall.cam = null; await wait(2500);`]];
+// the three mythic masters on their own at four times, by day-dark floor, for the art review (view/mythicart.js)
+const SHEET = `const M = await import('/src/view/mythicart.js'); const c = document.createElement('canvas'); c.width = 402; c.height = 300; c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;image-rendering:pixelated;width:402px;height:300px';
+  document.body.appendChild(c); const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#2a2433'; g.fillRect(0, 0, 402, 300);
+  for (let i = 0; i < 3; i++){ g.fillStyle = i % 2 ? '#352e40' : '#30293a'; g.fillRect(i*134, 0, 134, 300); M.drawMythic(g, M.MYTHIC_ART[i], 67 + i*134, 250, 2.6, 1, 1.3 + i, {}); }`;
+SHOTS.push(['mythic-masters', SHEET]);
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();
