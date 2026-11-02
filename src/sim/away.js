@@ -23,7 +23,7 @@ export const CAL = {
     'warden:final': {a: 3.78, k: 1.02}, 'warden:lt': {a: 1.52, k: 1.47}}, s: 2.61,
   /* what the grade's own halls add or take away, beyond the boss strength (grade III's lieutenants are where parties fall);
      fitted, then set so the summary's win rate sits within about 8 points of real runs over 60 or more contracts a grade */
-  go: [0, .66, -.01, -.84, -.29, -.1, .1, .19, 1.28],
+  go: [0, .66, .29, -.54, .31, .8, .1, 1.59, 2.1],      // (iq-m5-077: raised for the longer dungeons, against real runs: MON=1 tools/awaycal.mjs)
   /* the party's make-up (iq-m5-066): a party without anyone who heals, or without anyone at the front, is weaker than its
      gear says (MON=1 tools/gradetest.mjs PARTY=...: measured against the founders' line-up, which keeps 0) */
   comp: {noHeal: -.45, noFront: -.2},
@@ -31,8 +31,11 @@ export const CAL = {
   /* by grade, against real contracts as the game builds them (iq-m5-060, MON=1 tools/awaycal.mjs): a floor's time,
      finds and XP weight (kills and rooms) as multiples of the above; gold stays the model's own and a real run finds as
      much (GRADES[].gold, sim/realm.js) */
-  grade: [null, {t: .8, gold: 1, items: .71, xw: .75}, {t: .88, gold: 1, items: .99, xw: .86}, {t: .87, gold: 1, items: .93, xw: .71}, {t: .9, gold: 1, items: .95, xw: .79},
-    {t: .91, gold: 1, items: 1.02, xw: .9}, {t: .96, gold: 1, items: 1.16, xw: .94}, {t: .97, gold: 1, items: 1.17, xw: .91}, {t: .95, gold: 1, items: 1.25, xw: 1}]
+  /* iq-m5-077 (dungeons a floor or two longer, the unlock ladder's conditions, vaults and mythics): refit against real
+     runs (MON=1 tools/awaycal.mjs 16 and 12 a grade, Grade VI from tools/gradetest.mjs): time, gold, items and XP weight
+     by grade, so time away pays as a watched contract does */
+  grade: [null, {t: .8, gold: 1, items: .71, xw: .75}, {t: .88, gold: 1, items: .99, xw: .86}, {t: 1, gold: 1.41, items: 1.19, xw: .85}, {t: 1.03, gold: 1.42, items: 1.29, xw: .89},
+    {t: 1.09, gold: 1.5, items: 1.43, xw: 1.13}, {t: 1.03, gold: 1.27, items: 1.3, xw: 1.04}, {t: 1.09, gold: 1.42, items: 1.6, xw: 1.12}, {t: 1.09, gold: 1.39, items: 1.7, xw: 1.23}]
 };
 const sig = x => 1 / (1 + Math.exp(-x));
 /* a survey in the summary model (round 6, 31 Oct: surveys count while away), as a real run feels it: the first two traps of

@@ -34,7 +34,7 @@ export const AURAS = {
   frost:  {name: 'Rime-shrouded', grade: 3, col: '140,210,255', r: 2.1, fx: 'chill', what: 'Bitter cold hangs round it: heroes near it move and strike slower.'},
   rot:    {name: 'Rot-cloaked', grade: 3, col: '140,200,70', r: 1.9, fx: 'rot', k: .5, what: 'A sick green fog hangs on it: heroes in the fog are healed only half as much.'},
   shadow: {name: 'Shadow-veiled', grade: 4, col: '150,100,230', r: 1.9, fx: 'drain', pct: .007, what: 'Darkness drinks from heroes beside it, and mends it with what it takes.'},
-  thorns: {name: 'Thorn-backed', grade: 4, col: '200,170,90', r: 0, fx: 'thorns', k: .15, what: 'Thorns of bone or bramble cover it: each blow struck at it up close cuts the striker back a little.'},
+  thorns: {name: 'Thorn-backed', grade: 4, col: '200,170,90', r: 0, fx: 'thorns', k: .15, what: 'Thorns of bone or bramble cover it: each blow struck at it up close cuts whoever struck it.'},
   storm:  {name: 'Storm-wreathed', grade: 5, col: '170,200,255', r: 5, fx: 'chain', cd: 6.5, pct: .045, n: 3, what: 'Lightning crawls over it, and every few breaths it leaps from hero to hero.'},
   blood:  {name: 'Blood-sworn', grade: 5, col: '220,50,60', r: 4, fx: 'mend', cd: 4.5, pct: .04, what: 'A red mist binds it to its kin: every few breaths it mends the monsters round it.'},
   hallow: {name: 'False-hallowed', grade: 6, col: '255,224,150', r: 3, fx: 'ward', k: .15, what: 'A stolen holy light, gone sour: monsters inside it take less harm.'},
