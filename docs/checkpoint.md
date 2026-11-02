@@ -1,3 +1,8 @@
+# Checkpoint (2 Nov 2026, night UTC+8; main at iq-m5-076). Resume here.
+
+iq-m5-076 released (main and preview v88): taverns and inns as long common rooms (bar, hearth, stair, minstrel, dancing, barmaids, rival parties, courtesans in towns kept tasteful), the Company lodging upstairs at the inn, roomier buildings that open, the raid notice clear of the chips. Open for the user: the Company lodges at the inn not the tavern; Fenwick loses gatehouse and craft hall offers (Millbrook gains a market hall, Ashby a craft hall).
+Next, in order: (1) rain drawn over an open building's inside in storms (predates 076; against "never rain indoors"): clip the sky to outdoor cells; (2) the unlock ladder (iq-m5-077, below).
+
 # Checkpoint (2 Nov 2026, late; branch `work-tavern76` at iq-m5-076, from main at iq-m5-075). Resume here.
 
 ## iq-m5-076 built (branch `work-tavern76`; pushed, checks run, not on main)
@@ -9,7 +14,7 @@ Released 2 Nov (main and the preview v86): 068 seats and furniture; 069 smith de
 
 Decided (the user, 2 Nov): keep play's pace as it is (no speed-up; rank S stays ~21–23 months at an hour a day). Instead: as the dungeons progress, more and more interesting content unlocks at higher levels and grades so it never feels monotonous or grindy. NEXT AFTER THE TAVERNS (iq-m5-077): an unlock ladder by grade and level, shown on a "what's new" note when reached: dungeon modifiers and mid-run events (from the plan's missing pieces: cursed floors, collapsing halls, rival ambushes, treasure vaults, timed escapes), new puzzle kinds and twists past Grade III, elite and mythic monster variants with visible auras (the user, 2 Nov: auras of fire, frost, shadow, rot, storm and the like; for example a great horned demon lord whose body burns, an original design in that spirit, among many others; each aura drawn with depth and light and doing something in the fight) and new boss mechanics per grade, rarer loot tiers and set pieces, special deep floors and hidden sites that only open at higher grades, new skills and paths already gated by level made visible as "coming at level X"; measured so each grade adds something new to watch; the police checks that each grade unlocks something and nothing repeats too often.
 
-Known issue to fix: the UI audit flags the raid-live screen on Pro Max: the raid toast ("Red Wardens raid the hall! ...") sits over the line behind it (a ticker/chip). Not from 074b/c; check whether it is on main since 071 (squad card) or 074 (cover); fix in hud.js note placement.
+Fixed in 076: the UI audit flagged the raid-live screen on Pro Max: the raid toast ("Red Wardens raid the hall! ...") sits over the line behind it (a ticker/chip). Not from 074b/c; check whether it is on main since 071 (squad card) or 074 (cover); fix in hud.js note placement.
 
 Open questions for the user: the end-game pace now that time away is small (rank S ~21–23 months at an hour a day; offer to speed play's own pace to ~6 months); squad quests raising town standing (recommend no); back walls full height (recommend keep).
 
