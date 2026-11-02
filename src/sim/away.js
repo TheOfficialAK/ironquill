@@ -99,7 +99,7 @@ export function resolveContract(gs, opts, seed, know){
   for (floor = 0; floor < opts.floors; floor++){
     const last = floor === opts.floors - 1, kind = last ? opts.finalBoss : (opts.lts || [])[floor] || (floor ? 'sentinel' : 'gravecaller'), kit = KIT[kind] || kind;
     // the floor itself: kills, rooms, loot, gold, and a little wear
-    const fd = fitDepth(floor, opts.grade, opts.floors), kills = Math.round(CAL.killsFloor*(.8 + r()*.4)*(1 + .15*fd));      // (depth on the fit's old scale, iq-m5-077) slain += kills; stats.elites += Math.round(kills*.08);
+    const fd = fitDepth(floor, opts.grade, opts.floors), kills = Math.round(CAL.killsFloor*(.8 + r()*.4)*(1 + .15*fd)); slain += kills; stats.elites += Math.round(kills*.08);      // (depth on the fit's old scale, iq-m5-077)
     earn((kills*XPW.kill + kills*.08*(XPW.elite - XPW.kill) + 10*XPW.room)*CG.xw); stats.rooms += 10;
     gold += Math.round(CAL.goldFloor*CG.gold*(1 + .3*fd)*gs2*(.8 + r()*.4));
     const n = Math.max(0, Math.round(CAL.itemsFloor*CG.items*(.7 + r()*.6)));
