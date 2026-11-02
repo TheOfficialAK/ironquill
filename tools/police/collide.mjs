@@ -28,6 +28,7 @@ export async function watchSim(run, stepFn, o){
   const B = await imp('src/sim/bodies.js'), DT = .05, held = new Map(), stuckSeen = new Set(), bad = [], cap = (o && o.cap) || 9000;
   let worst = 0, ticks = 0, pairs = 0;
   while (!run.result && run.t < cap){ stepFn(run); ticks++;
+    if (run.fade > 0){ held.clear(); continue; }      // (the fade down a stair: nobody moves, the next floor sets them out anew; iq-m5-079's longer floors caught a hero walking through the escort just then)
     const L = bodiesOf(run), now = new Set();
     for (let i = 0; i < L.length; i++){ const a = L[i];
       for (let j = i + 1; j < L.length; j++){ const b = L[j]; if (a.thruT > run.t || b.thruT > run.t) continue;
