@@ -12,6 +12,7 @@ import { injured, DAY } from '../sim/hall.js';
 import { buildHall, LANES } from '../sim/hallgrid.js';
 import { squiresFor } from './squireview.js';
 import { crowdStep } from './crowd.js';
+import { seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep, SIT } from './seating.js';
 import { decorOn, guildCols, liveryKey, heraldryOf } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
 import { wingsKey } from '../sim/wings.js';
 import { memorialState } from '../sim/monuments.js';
@@ -318,6 +319,12 @@ export class HallMap {
       if (o.type === 'target') for (const k of [5, 4, 6]) if (free(o.x, o.y + k)){ S.butt.push({at: [o.x + .5, o.y + k + .5], face: c}); break; } }
     return S;
   }
+  /* a seat in a room for w (iq-m5-068: anyone may sit on any seat), booked: a chair or a stool at a table, a bench in the
+     square or the garden, a pew; near (x, y) when given (the Steward's at the great table). A job, or null */
+  seatJob(w, room, dur, near){ const SB = this.seats; if (!SIT.on || !SB || !SB.size) return null; const r = this.L.rooms[room]; if (!r) return null;
+    const inR = s => s.cell[0] >= r.x && s.cell[0] < r.x + r.w && s.cell[1] >= r.y && s.cell[1] < r.y + r.h && !(w.noBack && s.back);
+    const s = near ? SB.near(near[0], near[1], 4, inR) : pick(SB.all(r.x + r.w/2, r.y + r.h/2, Math.max(r.w, r.h), inR).concat([null]));
+    if (!s || !bookSeat(w, s, SB)) return null; return {spot: {at: s.ap.slice()}, act: 'sit', seat: s, dur: dur || 10 + Math.random()*14}; }
   /* where someone goes and what they do there */
   jobFor(g, w, h){
     if (w.animal && w.animal.kind === 'chicken' && this.coopAt && Math.random() < .75){ const d = this.L.d, [cx, cy] = this.coopAt;      // round their coop, pecking
@@ -326,7 +333,7 @@ export class HallMap {
     const R = this.L.rooms, built = id => R[id] && R[id].tier > 0, hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)), S = this.S, any = a => a.length ? pick(a) : null;
     if (w.staff && w.staff.hh) return this.hhJob(g, w, hr);
     if (w.staff){ const st = w.staff, room = R[st.room] ? st.room : 'great';
-      if (st.act === 'steward'){ const ts = S.table.filter(s => this.inRoom(s.at, 'great')); return ts.length ? {spot: ts[0], act: 'count', dur: 40} : {room: 'great', act: 'stand', dur: 40}; }      // at the table with the ledgers
+      if (st.act === 'steward'){ const ts = S.table.filter(s => this.inRoom(s.at, 'great')); const sj = ts.length && this.seatJob(w, 'great', 40, ts[0].at); if (sj) return sj; return ts.length ? {spot: ts[0], act: 'count', dur: 40} : {room: 'great', act: 'stand', dur: 40}; }      // at the table with the ledgers (sat at it when it has a seat, iq-m5-068)
       if (st.act === 'hammer' && S.anvil.length) return {spot: any(S.anvil), act: 'hammer', dur: 12};
       if (st.act === 'hearth'){ const hs = S.hearth.filter(s => this.inRoom(s.at, 'tavern')); if (hs.length) return {spot: pick(hs), act: 'idle', dur: 10}; }
       if (st.act === 'pray' && S.altar.length) return {spot: any(S.altar), act: 'pray', dur: 14};
@@ -361,6 +368,7 @@ export class HallMap {
     if (h.duty === 'rest' || hr >= 18){
       const opts = [['tavern', 'table'], ['chapel', 'bench'], ['garden', null], ['great', 'table'], ['court', null]].filter(([id]) => (id === 'garden' || id === 'court' ? !cover : id === 'great' || built(id)));
       const [room, kind] = pick(opts), seats = kind ? S[kind].filter(s => this.inRoom(s.at, room)) : [];
+      if (!(kind === 'bench' && room === 'chapel') && Math.random() < (kind ? .8 : .45)){ const sj = this.seatJob(w, room); if (sj) return sj; }      // a seat at the table, a bench in the square or the garden (iq-m5-068)
       if (seats.length) return {spot: pick(seats), act: kind === 'bench' && room === 'chapel' ? 'pray' : 'sit', dur: 10 + Math.random()*12};
       return {room, act: 'rest', dur: 6 + Math.random()*8};
     }
@@ -370,7 +378,9 @@ export class HallMap {
     if (stw && !stw.path && Math.random() < .55 && ![...this.walkers.values()].some(o => o !== w && o.job && o.job.act === 'ask')){ const d = this.L.d, fx = Math.floor(stw.x), fy = Math.floor(stw.y);      // one at a time
       for (const [dx, dy] of [[1, 1], [-1, 1], [1, 0], [0, 1], [-1, 0], [0, -1]]){ const x = fx + dx, y = fy + dy; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x])
         return {spot: {at: [x + .5, y + .5], face: stw}, act: 'ask', mate: stw, dur: 4 + Math.random()*2}; } }
-    return {room: pick(cover ? ['great', 'great', ...['tavern', 'trophy'].filter(built)] : ['great', 'great', 'court', 'garden', ...['tavern', 'trophy', 'yard'].filter(built)]), act: 'idle', dur: 4 + Math.random()*7};
+    const room = pick(cover ? ['great', 'great', ...['tavern', 'trophy'].filter(built)] : ['great', 'great', 'court', 'garden', ...['tavern', 'trophy', 'yard'].filter(built)]);
+    if (Math.random() < .3){ const sj = this.seatJob(w, room); if (sj) return sj; }      // sat a while (iq-m5-068)
+    return {room, act: 'idle', dur: 4 + Math.random()*7};
   }
   /* what the Steward tells a hero who asks: their job if it has work now, else rest, training or a hand about the hall */
   stewardSays(g, w, h){ const R = this.L.rooms, built = id => R[id] && R[id].tier > 0, S = this.S;
@@ -378,7 +388,7 @@ export class HallMap {
     if (built('yard') && S.dummy.length && Math.random() < .5) return [{spot: pick(S.dummy), act: 'strike', dur: 10 + Math.random()*8}, 'Get some practice in at the yard.'];
     if ((h.mood || 0) < -.1 && built('chapel') && S.bench.length) return [{spot: pick(S.bench.filter(s => this.inRoom(s.at, 'chapel')).concat(S.bench)), act: 'pray', dur: 12}, 'Go and sit quietly in the chapel a while.'];
     if (built('archive') && S.desk.length && Math.random() < .5) return [{spot: pick(S.desk), act: 'read', dur: 12}, 'The archive could use a hand.'];
-    const seats = S.table.filter(s => this.inRoom(s.at, 'tavern')); if (seats.length) return [{spot: pick(seats), act: 'sit', dur: 10 + Math.random()*8}, 'Nothing pressing. Rest while you can.'];
+    const seats = S.table.filter(s => this.inRoom(s.at, 'tavern')); if (seats.length) return [this.seatJob(w, 'tavern') || {spot: pick(seats), act: 'sit', dur: 10 + Math.random()*8}, 'Nothing pressing. Rest while you can.'];
     return [{room: 'court', act: 'idle', dur: 8}, 'Walk the grounds. Tell me if anything\'s amiss.']; }
   /* a helper of the household at work: their kind's rooms and tasks by day, the lodge's bunks by night, the chapel (or the
      lodge) while raiders are about */
@@ -392,6 +402,7 @@ export class HallMap {
     if (st.act === 'cook'){ const hs = S.hearth.filter(q => this.inRoom(q.at, 'tavern')); if (hs.length && Math.random() < .6) return {spot: pick(hs), act: 'tend', dur: 10}; }
     if (st.act === 'read'){ const ds = S.desk.filter(q => this.inRoom(q.at, room)); if (ds.length) return {spot: pick(ds), act: 'read', dur: 10 + Math.random()*6}; }
     if (st.act === 'nurse'){ const ws = S.ward.filter(q => this.inRoom(q.at, 'infirmary')); if (ws.length && Math.random() < .7) return {spot: pick(ws), act: 'tend', dur: 6 + Math.random()*6}; }
+    if (Math.random() < .16){ const sj = this.seatJob(w, room, 8 + Math.random()*10) || (!cover && this.seatJob(w, 'court', 8 + Math.random()*10)); if (sj) return sj; }      // a sit-down between jobs (iq-m5-068)
     if (st.act === 'carry') return {room, act: 'idle', dur: 1 + Math.random()*2};          // porters keep moving: fetch, carry, set down
     if (st.act === 'sweep') return {room, act: 'tend', dur: 4 + Math.random()*5};
     if (st.act === 'stand') return {room, act: 'stand', dur: 8 + Math.random()*10};
@@ -446,7 +457,7 @@ export class HallMap {
     this.tidy = hhFx(g).tidy;      // the household's gardeners keep the grounds tidy (sim/household.js)
     this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
     const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), liveryKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
-    if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.spots(); this.shots = []; for (const w of this.walkers.values()){ w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
+    if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.spots(); this.seats = seatBook(this.L.d, this.objs.concat(this.r3 || [])); this.shots = []; for (const w of this.walkers.values()){ unseat(w, null); w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
     const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
@@ -484,6 +495,7 @@ export class HallMap {
     this.clock += dt; this.events = []; this.openStep(dt);
     for (const [k, w] of this.walkers){ const h = w.staff || w.animal ? null : g.heroes[k]; if (!w.staff && !w.animal && !h) continue;
       w.px = w.x; w.py = w.y; for (const a of ['atk', 'hit', 'cast']) w.anim[a] = Math.max(0, w.anim[a] - dt);
+      if (w.glide){ seatStep(w, dt, this.seats); continue; }      // settling onto a seat or getting up (view/seating.js, iq-m5-068)
       if (w.path && w.path.length){ const step = w.path[0];
         if (step[0] === 'stairs'){ const P = this.L.d.raid, [ox, oy] = step[1] ? P.stairsUp : P.landing; w.x = w.px = ox + (step[1] ? .5 : 1.5); w.y = w.py = oy + 1.5; w.path.shift();
           if (w.job && w.job.go){ const p = findPath(this.L.d, w.x, w.y, w.job.go[0], w.job.go[1]); if (p) w.path.push(...p); } continue; }
@@ -491,13 +503,15 @@ export class HallMap {
         if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); } else { w.x += dx/dist*sp; w.y += dy/dist*sp; }
         w.facing = (dx - dy) >= 0 ? 1 : -1; w.anim.walk += dt; w.anim.work = null; w.downed = false; w.bed = null; continue; }
       const J = w.job;
-      if (!J || (w.t += dt) > J.dur){
+      if (w.seated && J && w.t + dt > J.dur){ w.t += dt; rise(w); continue; }      // up from the seat first
+      if (!J || (w.t += dt) > J.dur){ if (w.seatGo) unseat(w, this.seats);
         // the next thing to do, and the walk there
         w.t = 0; w.downed = false; w.bed = null; w.anim.work = null; if (J && J.mate) J.mate = null;
         const nj = this.jobFor(g, w, h); w.job = nj;
         const [tx, ty] = nj.spot ? nj.spot.at : this.spot(nj.room); nj.go = [tx, ty];
         w.path = this.route(w, tx, ty); continue; }
       // at work
+      if (J.seat && w.seatGo === J.seat){ land(w, this.seats); continue; }      // at the seat: sat down on it
       const face = p => { if (p) w.facing = (p.x - w.x - (p.y - w.y)) > 0 ? 1 : -1; };
       if (J.spot && J.spot.face && J.act !== 'sleep') face(J.spot.face);
       if (J.act === 'sleep' && J.spot){ w.x = w.px = J.spot.at[0]; w.y = w.py = J.spot.at[1]; w.downed = true; w.bed = (J.spot.face && J.spot.face.bed) || null; continue; }
@@ -517,6 +531,7 @@ export class HallMap {
           this.bubbles = this.bubbles.filter(b => b.id !== w.id && b.id !== J.mate.id); this.bubbles.push({id: w.id, text: pick(ASK), t: 0}, {id: J.mate.id, text: line, t: 0}); J.mate.facing = (w.x - J.mate.x - (w.y - J.mate.y)) > 0 ? 1 : -1; } }
       else if (J.act === 'idle' || J.act === 'rest' || J.act === 'stand'){ if (Math.random() < dt*.15) w.facing = -w.facing; }
     }
+    if (this.seats && (this._sweep = (this._sweep || 0) - dt) <= 0){ this._sweep = SIT.sweep; sweep(this.seats, id => { for (const w of this.walkers.values()) if (w.id === id) return w; return (this._squires && this._squires.get(id)) || null; }); }
     crowdStep(this.L.d, this.walkers.values(), dt, this._crowd || (this._crowd = {}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
     // steam off the sauna's hot stones and the tub (cosmetic: puffs the world view draws rising)
     if ((this.steamT = (this.steamT || 0) - dt) <= 0){ this.steamT = .5 + Math.random()*.6;

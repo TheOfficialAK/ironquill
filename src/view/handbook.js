@@ -112,7 +112,7 @@ export const HANDBOOK = [
   P('worn', 'Worn gear and mending',
     'A hard fight wears gear: armour dented, blades notched, straps torn. Gear never breaks and nothing is lost, but it is mended before those heroes take on another contract. The repairs bill is paid in gold as before.',
     'Nothing to do day to day. To have it done sooner, build the Forge in ROOMS and put a hero on Smith duty, or hire the journeyman or a master; send the Company to work from a forward camp.',
-    'Mends it wherever the heroes rest, alongside the camp rest, a stay in town or the hall\'s rest: after an ordinary contract it adds nothing, after a hard one a few hours. A walk to a town or home never waits for it.',
+    'Mends it wherever the heroes rest, alongside the rest after a contract: after a hard one it adds a few hours. A walk to a town or home never waits for it. After a very hard fight the Steward may break camp for a smith close by when that is quicker, then go on; never over your own pick.',
     'A smith is quicker: twice as fast in a town with a smithy or armoury or at the forward camp, faster at Cinderhold\'s great forge, and at the hall by the forge\'s tier and who works it.',
     'HEROES: a MENDING chip beside a Company member, "gear being mended: ready by 14:00" on a hero\'s page; the realm card and the next stop say when the Company is ready.'),
   P('forge', 'The forge, gems and masters',
