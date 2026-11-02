@@ -18,6 +18,7 @@ import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
 import { rigDraw, ANIM } from './rig.js';
+import { GREAT_LOOK, GREAT_K, OLD_LOOK, CROWN_AT } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
 import { drawRock, rockLook, ROCK } from './rockart.js';
 import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, EL } from './puzzleart.js';
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
@@ -41,6 +42,7 @@ function candleFlame(g, sx, sy, ww, now, seed){ const fl = Math.sin(now*11 + see
 const TW = 16, TH = 8, WALL = 44, EMBER_H = 10;      // EMBER_H: hours a burned house's embers glow
 const RG = {anc: '255,207,90', leg: '243,154,72', epi: '199,104,236', rar: '90,160,240', unc: '111,195,90', com: '190,184,204'};
 const RCOL = {anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
+
 
 /* what a hero looks like from their gear (view/gearart.js): body by the chest's rarity, helm, armour by tier, off-hand and
    weapon by base, material and power */
@@ -286,7 +288,7 @@ export class WorldView {
     if (dead) return;
     if (e.glow) glow(g, x, y - 9*sc, 10*sc, e.glow, .22 + Math.sin(now*4 + e.id)*.05);
     if (e.aura) drawAuraFront(g, e, x, y, sc, now);      // its aura's motes and light (iq-m5-077)
-    if (e.crown) spr(g, 'mx_crown', x, y + (e.layers.length > 1 ? 0 : 8)*sc, fc < 0, sc);
+    if (e.crown){ const c = e.layers.length > 1 ? null : CROWN_AT[e.layers[0]] || [0, 8]; spr(g, 'mx_crown', x + (c ? c[0]*(fc < 0 ? -1 : 1) : 0)*sc, y + (c ? c[1] : 0)*sc, fc < 0, sc); }      // (on a beast's, a crawler's or a swarm's own head, iq-m5-080)
     if (e.shieldMax && e.shield > 0){ g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(120,200,255,.65)'; g.fillStyle = 'rgba(80,160,255,.1)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 11*sc, 10*sc, 14*sc, 0, 0, 7); g.fill(); g.stroke(); g.restore(); }
     if (e.affixes && e.affixes.includes('frenzied') && e.hp < e.maxHp*.5 && Math.floor(now*6) % 2) { g.save(); g.globalAlpha = a0*.25; tintAll('#ff3a2a'); g.restore(); }
   }
@@ -637,7 +639,8 @@ export class WorldView {
       const fc = this.faceOf(e, now);      // the facing as shown: changed only on a real change of direction (the user's point 9)
       add(x0 + y0 + (e.downed && e.bed ? .52 : 0) + (e.dk || 0), () => {      // (dk: a sitter drawn just in front of their seat, or behind a back turned to the eye, view/seating.js)
              // (a sleeper in a bed: drawn over the bed, under its blanket)
-        const sc = e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;      // (a built boss is drawn at its own size, sim/monsters.js)
+        let sc = e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;      // (a built boss is drawn at its own size, sim/monsters.js)
+        const gl = e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')]; if (gl) sc *= GREAT_K;      // (an older family's master in its great form, iq-m5-080)
         g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12;      // a shade on the road (sim/scene.js)
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
           const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
@@ -648,7 +651,7 @@ export class WorldView {
         if (e.mythArt && !e.downed){ if (moving) by -= Math.abs(Math.sin(e.anim.walk*4))*1.2; if (e.anim.atk > 0) bx += fc*Math.sin(e.anim.atk/.3*Math.PI)*3;      // a mythic master, drawn by hand at its great size (view/mythicart.js)
           drawMythic(g, e.mythArt, bx, by, sc, fc, now, {moving, hit: e.anim.hit}); if (!dead && e.aura) drawAuraFront(g, e, bx, by, sc*.9, now); if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now); g.restore(); return; }      // the part-based rig (view/rig.js, iq-m5-065): its own steps, swings and poses
         if (rigged){ if (e.lift) by -= e.lift; if (e.leapZ) by -= Math.round(e.leapZ*22); const cr = run.qnpc === e && e.downed && run.qd && run.qd.carrier; if (cr) by -= 15;      // (a captive carried over a shoulder, sim/questrun.js)
-          const layers = foe && !e.gear && !e.layers ? [e.sprite] : heroLayers(e);
+          const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e);
           if (e.downed && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
           if (e.sub && !foe && !e.downed) subCape(g, e, bx, by, fc);
           const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving, dx: e.x - e.px, dy: e.y - e.py, fight: !!run.inFight, carrying: run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed});
@@ -660,7 +663,7 @@ export class WorldView {
         if (e.anim.atk > 0) bx += fc * Math.sin(e.anim.atk / .3 * Math.PI) * 3;
         if (e.lift) by -= e.lift;      // stood on a box, a ladder or a scaffold (a town's happening)
         if (e.leapZ) by -= Math.round(e.leapZ*22);      // a berserker in the air (iq-m5-066: the leap's arc)
-        const layers = foe && !e.gear && !e.layers ? [e.sprite] : heroLayers(e);                // raiders are heroes of another guild; built monsters are layered
+        const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e);                // raiders are heroes of another guild; built monsters are layered
         if (e.downed && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
         if (e.downed){
           g.translate(Math.round(x), Math.round(y - 3)); g.rotate(-Math.PI/2*fc); for (const n of layers) spr(g, n, 0, 0, fc < 0); g.restore(); return;

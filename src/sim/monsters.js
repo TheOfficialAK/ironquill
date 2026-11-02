@@ -52,7 +52,7 @@ const B = {
   demon:   {body: 'biped', look: 'demon', heads: ['horns', 'ram', 'flame'], base: 'mb_demon_body', hp: 'mh_demon_'},
   hellhound: {body: 'quad', look: 'hellhound', sprite: 'mq_demon_hound'}, imps: {body: 'swarm', look: 'imps', sprite: 'ms_demon_imps'}
 };
-const ROLEBODY = {
+export const ROLEBODY = {
   undead:  {brute: ['skel', 'ghoul', 'hound'], skirmisher: ['ghoul', 'skel', 'hound', 'crawler', 'mites'], archer: ['skel', 'crawler'], caster: ['skel'], healer: ['skel', 'ghoul'], summoner: ['skel']},
   cultist: {brute: ['red', 'black'], skirmisher: ['black', 'red'], archer: ['black', 'red'], caster: ['red', 'black'], healer: ['black', 'red'], summoner: ['red', 'black']},
   beast:   {brute: ['boar', 'wolf'], skirmisher: ['wolf', 'rats', 'bats'], archer: ['centipede'], caster: ['beetle'], healer: ['beetle'], summoner: ['wolf', 'centipede']},

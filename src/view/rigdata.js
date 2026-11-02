@@ -3,7 +3,7 @@
    figures into parts and draws the poses. Cosmetic only: nothing here reads or writes the sim's state beyond what a
    unit already shows (moving, striking with which weapon, casting, hit, downed, carried, at work, sat, asleep).
 
-   Every figure drawn on the shared hero canvas (26x40, anchor 13,34) or the monsters' (24x27, anchor 11,25) is cut, at
+   Every figure drawn on the shared hero canvas (26x40, anchor 13,34) or the monsters' (30x38, anchor 14,35) is cut, at
    the first draw, into parts by regions measured from the anchor (rx, ry: pixels right of and below the feet):
    - head: everything above the neck (ry <= head);
    - arm: the near arm that holds the weapon (rx >= arm[0], arm[1] <= ry <= arm[2]), turned about the shoulder (pivot)
@@ -18,8 +18,9 @@ export const FAMILY = {
   hero: {head: -18, arm: [5, -15, -11], pivot: [5.5, -14.5], back: [-6, -17, -7], legs: -5, split: -1},
   // townsfolk, the household, nurses: both arms hanging at the sides
   person: {head: -18, arm: [4, -16, -9], pivot: [5, -16], back: [-6, -16, -9], legs: -7, split: -1},
-  // built monsters on the older 24x27 grid (undead, cultists): the near arm out to the weapon at (17, 16)
-  mon: {head: -13, arm: [5, -10, -7], pivot: [5.5, -10], back: [-5, -10, -3], legs: -2, split: -1}
+  // built monsters (iq-m5-080: redrawn person-sized on a 30x38 grid, feet at 14,35): the head above the neck, the near arm
+  // hanging from the shoulder (pivot 18.5,14.5) to the weapon in the hand at about (19, 24), the legs from the knee's thigh
+  mon: {head: -23, arm: [4, -21, -9], pivot: [4.5, -20.5], back: [-4, -21, -9], legs: -8, split: -1}
 };
 /* the kind of body a unit's first layer is: a figure family, a beast's gait, or none (drawn as it is: carts, cages) */
 export function familyOf(layers){
@@ -142,3 +143,18 @@ export const GAIT = {
   peck: [{hd: [1, 3]}, {hd: [1, 2]}, {}, {}]
 };
 for (const C of Object.values(GAIT)) for (const f of C){ if (f.f) f.la = f.f; if (f.b) f.lb = f.b; }      // (the front and back legs as the rig draws them)
+
+/* iq-m5-080: the undead's and the cultists' masters (sim/monsters.js GREAT, their layers a regular look at a great size)
+   drawn by view/world.js in great forms of their own (tools/art/monsters80.py), never a regular monster scaled up; GREAT_K brings the
+   46-row great form to the height the regular look stood at its size */
+export const GREAT_LOOK = {'mb_undead_skel|mh_undead_horned|mw_staff': 'mg_undead_lich', 'mb_undead_skel|mh_undead_helm|mw_maul': 'mg_undead_knight',
+  'mb_undead_ghoul|mh_undead_ghoul|mw_maul': 'mg_undead_ghoulking', 'mb_cultist_red|mh_cultist_horns|mw_tome': 'mg_cultist_hierophant',
+  'mb_cultist_black|mh_cultist_mask|mw_maul': 'mg_cultist_headsman', 'mb_cultist_red|mh_cultist_hood|mw_staff': 'mg_cultist_pyre'};
+export const GREAT_K = .6;
+/* the M1 crypt's skeletons (sim/run.js FOES skel, skel_archer, skel_elite: the lieutenants' raised dead, test runs) drawn
+   in the built monsters' parts, so they move on the monsters' rig and match the rest */
+export const OLD_LOOK = {skel: ['mb_undead_skel', 'mh_undead_skull', 'mw_daggers'], skel_archer: ['mb_undead_skel', 'mh_undead_skull', 'mw_bow'], skel_elite: ['mb_undead_skel', 'mh_undead_helm', 'mw_maul']};
+/* a champion's crown on a beast's, a crawler's or a swarm's own head: [forward, down] from the bipeds' crown, in pixels */
+export const CROWN_AT = {mq_undead_hound: [10, 6], mq_beast_wolf: [10, 6], mq_beast_boar: [8, 10], mq_beast_bear: [8, 9], mq_fey_stag: [12, 1], mq_demon_hound: [10, 6],
+  mc_undead_crawler: [8, 20], mc_beast_beetle: [6, 20], mc_beast_centipede: [10, 16], mc_construct_cog: [8, 18], mc_fungal_slug: [9, 17], mc_drowned_crab: [6, 16],
+  ms_undead_mites: [0, 17], ms_beast_rats: [0, 20], ms_beast_bats: [0, 12], ms_construct_shards: [0, 12], ms_fungal_spores: [0, 13], ms_drowned_eels: [0, 19], ms_fey_wisps: [0, 12], ms_demon_imps: [0, 12]};
