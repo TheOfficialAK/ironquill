@@ -103,7 +103,7 @@ export function companyWornLine(g){ const T = g.realm && g.realm.trip; if (!T) r
    to set out with gear still being mended. Never over the player's pick (the Steward only says it would be quicker:
    sim/trip.js pickWait, pickWhen). The repairs bill is unchanged; under the Save Purse only a way there with no fare.
    Squads mend where they are. Reads only. */
-export const DETOUR = {share: .5, reach: 8, gain: .25};      // the worn share of WEAR.cap; the most hours to the smith; the least hours saved
+export const DETOUR = {share: 1/3, reach: 8, gain: 0};      // (the user, 2 Nov: 'you decide': a third of the cap, and no slower) the worn share of WEAR.cap; the most hours to the smith; the least hours saved
 /* hours of mending work a hero has left at clock t, at the pace they are mending now */
 const workAt = (g, n, t) => { const W = g.heroes && g.heroes[n] && g.heroes[n].worn; return W ? Math.max(0, W.left - Math.max(0, t - (W.at || t))/HOUR*(W.rate || RATE.field)) : 0; };
 /* the smiths the Company could go to: [{place, rate, by}] (by: the words for who mends it) */
@@ -131,7 +131,7 @@ export function smithDetour(g, place, names, next, o){
   for (const S of smiths(g)){ if (S.place === place) continue;
     const path = pathBetween(place, S.place, g), h = legHours(g, path); if (!(h > 0) || h > DETOUR.reach || (save && path.fare > 0)) continue;
     const there = Math.max(restThere, ...work.map(w => Math.max(0, w - h*RATE.road)/S.rate)), go = h + there + on(S.place);
-    if (go < stay - DETOUR.gain && (!best || go < best.go)) best = Object.assign({go, hours: h}, S); }
+    if (go <= stay - DETOUR.gain && (!best || go < best.go)) best = Object.assign({go, hours: h}, S); }
   if (!best) return null;
   const s = siteById(place), from = s ? s.name.replace(/^The /, 'the ') : placeName(place);
   return {place: best.place, by: best.by, hours: best.hours, rest: restThere > 0, saves: Math.round((stay - best.go)*10)/10, why: `to ${best.by} to mend its gear after ${from}, then on`};
