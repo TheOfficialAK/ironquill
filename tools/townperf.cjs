@@ -11,6 +11,7 @@ const PORT = process.argv[2] || '8793', PLACES = (process.argv[3] || 'town,saltm
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
   await p.evaluate(() => { const q = window.__iq; q.setSpeed(1); q.hud.modal = null; });
   if (process.env.RIG === '0') await p.evaluate(async () => { (await import('/src/view/rig.js')).ANIM.on = false; });      // the old drawing, for comparison (iq-m5-065)
+  if (process.env.PUB === '0') await p.evaluate(async () => { (await import('/src/view/citymap.js')).PUB.on = false; });      // the common rooms' people left out (iq-m5-076), to tell their cost from the bigger buildings'
   if (process.env.SEATS === '0') await p.evaluate(async () => { (await import('/src/view/seating.js')).SIT.on = false; });      // nobody sits down (iq-m5-068), to tell the seating's cost from the furniture's
   const cdp = await c.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', {rate: +(process.env.SLOW || 1)});
   const out = {};

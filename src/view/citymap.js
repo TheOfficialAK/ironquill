@@ -1974,6 +1974,8 @@ const PORT_LOOKS = ['tf_porter', 'tf_man_d', 'tf_docker'];
 
 /* buildings drawn closed (iq-m5-018); off shows every building cut away as before (a debug switch) */
 export const CITY = {closed: true};
+/* the common rooms' own people (iq-m5-076); off for a speed comparison (tools/townperf.cjs PUB=0) */
+export const PUB = {on: true};
 export class CityMap {
   /* a city built a stage at a time (main.js, behind the arrival's cover): step(ms) builds for about ms milliseconds and says
      whether the layout is done; finish() completes it and returns the CityMap, the same as new CityMap(placeId, works) */
@@ -2036,7 +2038,7 @@ export class CityMap {
     /* the common rooms' own (iq-m5-076): barmaids, a minstrel, patrons (a few by day, the room full in the evening and at
        night), and in the towns and cities a courtesan or two among them. Each keeps to its own inn or tavern; out of
        hours they are gone home (away). The places they stand were kept clear when the room was laid out (b.pub) */
-    this.pubs = L.bld.filter(b => b.pub);
+    this.pubs = PUB.on ? L.bld.filter(b => b.pub) : [];
     const freeC = (x, y) => { const i = y*d.W + x; return x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[i] === T.FLOOR && !d.block[i]; };
     const PATRON = {capital: ['tf_man_a', 'tf_man_b', 'tf_woman_a', 'tf_man_c', 'tf_woman_c', 'tf_merchant', 'tf_elder', 'tf_woman_d'], port: ['tf_sailor', 'tf_docker', 'tf_man_a', 'tf_woman_b', 'tf_fishwife', 'tf_man_d'],
       mining: ['tf_miner', 'tf_smith', 'tf_man_d', 'tf_woman_c', 'tf_man_b'], village: ['tf_farmer', 'tf_man_b', 'tf_woman_a', 'tf_elder', 'tf_woman_c'], _: ['tf_man_a', 'tf_man_b', 'tf_man_c', 'tf_woman_a', 'tf_woman_b', 'tf_farmer', 'tf_elder']};
