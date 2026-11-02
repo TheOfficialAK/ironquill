@@ -1,13 +1,11 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-069`, 2026-11-02 03:23 UTC, 2435 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-070`, 2026-11-02 06:43 UTC, 2177 s. Layers: static, data, sim, world, live, advise, tools.
 
-**0 errors** (bugs a player can meet) · **2 warnings** (wrong, inconsistent, or against a standing rule) · 136 notes · 5 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 145 notes · 5 proposals (what to build or change next).
 
 ## Warnings
 
-- **relics** · Realm 4100: the guild came by no relic in the last 1,500 days of 4500.  
-  _where:_ src/sim/relics.js relicLuck
 - **relics** · Realm 5200: the guild came by no relic in the last 1,500 days of 4500.  
   _where:_ src/sim/relics.js relicLuck
 
@@ -27,26 +25,26 @@ Build `iq-m5-069`, 2026-11-02 03:23 UTC, 2435 s. Layers: static, data, sim, worl
   _where:_ src/sim/places.js FEASTS.wake
 - **batch two** · Played 10 long stays in each lasting place: courtday 27, launch 10, anviltrial 1, saga 4, stiltraces 17, regatta 0, barrowwatch 41, colt 10, wisps 36, clamp 30, flock 23, lifeboat 14; renown over all those stays, by place: town 96, highmoor 416, saltmere 119, cinderhold 32, hrimgard 138, reedmarsh 20, millbrook 88, thornby 199, fenwick 69, ashby 87, coldwater 285, gullhaven 249.  
   _where:_ src/sim/pastimes.js
-- **bodies** · Sim runs watched: 87; overlaps past 0.6 s: 0; held up too long: 0; the last resort (walked through): 0; squeezed past a friend: 85; the longest overlap: 0.35 s.  
+- **bodies** · Sim runs watched: 87; overlaps past 0.6 s: 0; held up too long: 0; the last resort (walked through): 0; squeezed past a friend: 54; the longest overlap: 0.35 s.  
   _where:_ src/sim/run.js
-- **bodies** · greywater: about 20 people in view, the longest overlap 0.00 s.  
+- **bodies** · greywater: about 21 people in view, the longest overlap 0.00 s.  
   _where:_ src/view/crowd.js
-- **bodies** · highmoor: about 123 people in view, the longest overlap 0.37 s.  
+- **bodies** · highmoor: about 128 people in view, the longest overlap 0.27 s.  
   _where:_ src/view/crowd.js
 - **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.03 s.  
   _where:_ src/view/crowd.js
-- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 2909; slipped through (last resort): 20.  
+- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 2665; slipped through (last resort): 41.  
   _where:_ src/view/crowd.js
 - **brynja** · Brynja has 538 lines of her own (114 conversations with her part); the founders can still cast 553 of the older conversations.  
   _where:_ src/sim/banter.js
 - **deep seam** · 16 stays in Cinderhold: 12 shifts, 4 breakthroughs (a breach, an old tunnel, an old tunnel, an ore pocket).  
   _where:_ src/sim/placescenes.js
-- **dialogue** · A ranger's line is 98 letters long for a bubble: "Is that the Visor of the Drowned Moon? Gerrit, I take back e..." (seen 3 times)  
-  _where:_ contract at Ashfen Barrows (grade 3), party: two knights
-- **dialogue** · A mage's line is 90 letters long for a bubble: "As I was saying, before we were so rudely interrupted. I sha..." (seen 2 times)  
+- **dialogue** · A mage's line is 99 letters long for a bubble: "As I was saying, before we were so rudely interrupted. Behol..." (seen 3 times)  
+  _where:_ contract at Miller's Barrow (grade 1), party: founders
+- **dialogue** · A cleric's line is 88 letters long for a bubble: "My mother would say it suits me. Then she would take it. Wha..."  
   _where:_ contract at Ashfen Barrows (grade 3), party: founders
-- **dialogue** · A cleric's line is 88 letters long for a bubble: "Well found, Brann. The Saint's Relic of the Low Kings. Now w..." (seen 2 times)  
-  _where:_ contract at Ashfen Barrows (grade 3), party: founders
+- **dialogue** · A ranger's line is 88 letters long for a bubble: "Is that the Circlet of the Drowned Moon? Odrin, I take back ..."  
+  _where:_ contract at The Quiet Bells (grade 5), party: founders
 - **gear** · 3 guilds, 24 days: 154 pieces worn by the player's hand, 67 kept for a hero, 17 wounds tended by field care.  
   _where:_ tools/police/gearcare.mjs
 - **guildname** · No line the player reads hard-codes the guild's name.  
@@ -127,7 +125,7 @@ Build `iq-m5-069`, 2026-11-02 03:23 UTC, 2435 s. Layers: static, data, sim, worl
   _where:_ src/sim/legends.js
 - **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
   _where:_ src/sim/run.js LEECH_SOURCES
-- **life steal** · Seen in fights: drain (warlock); blood (berserker); smite (paladin, berserker, warlock, rogue, ranger, mage); rogue (rogue); gear (paladin, rogue, cleric, knight, mage, ranger); the same results with the events off.  
+- **life steal** · Seen in fights: drain (warlock); rogue (rogue); blood (berserker); smite (berserker, paladin, warlock, rogue, mage, ranger); gear (warlock, rogue, mage, cleric, paladin); the same results with the events off.  
   _where:_ src/sim/run.js
 - **long hunt** · Hrimgard: the Long Hunt ridden 1 times, the beast brought down 1.  
   _where:_ src/sim/placescenes.js
@@ -163,7 +161,7 @@ Build `iq-m5-069`, 2026-11-02 03:23 UTC, 2435 s. Layers: static, data, sim, worl
   _where:_ src/sim/puzzles.js
 - **puzzles** · Floors built: 162; with puzzles 162; secret rooms 122; chasms 67; side wings 111.  
   _where:_ src/sim/sprawl.js
-- **puzzles** · Contracts played: 24; puzzles solved 75, forced 6, left for the long way round 0 (last floors).  
+- **puzzles** · Contracts played: 24; puzzles solved 87, forced 3, left for the long way round 0 (last floors).  
   _where:_ src/sim/run.js
 - **quests** · Scenes with a closing: 59; the wall builds from 389 parts.  
   _where:_ src/sim/scene.js
@@ -173,17 +171,31 @@ Build `iq-m5-069`, 2026-11-02 03:23 UTC, 2435 s. Layers: static, data, sim, worl
   _where:_ src/sim/arcs.js
 - **quests** · Quest dungeons in 2 guilds over 35 days: 10 opened (escort 3, rescue 2, relic 1, lair 4), 5 done, 5 people home again.  
   _where:_ src/sim/questdungeons.js
-- **quests** · Quest contracts played: 32; the aim met in 29.  
+- **quests** · Quest contracts played: 32; the aim met in 28.  
   _where:_ src/sim/questrun.js
 - **realm map** · Crossings on the realm map: 12 bridge stone, 3 bridge timber, 2 ferry timber; 9 landings, 62 dungeons' pictures, 202 roads and streets walked (808 points over water, each on a deck).  
   _where:_ src/world/crossings.js
-- **relics** · Realm 4100, day 4500: the guild holds 22 relics (8 podiums), rivals 5; free on the road 8, for the dealers 5; in the last 1,500 days the guild came by 0 and the auction offered 24.  
+- **relics** · Realm 4100, day 4500: the guild holds 23 relics (8 podiums), rivals 5; free on the road 7, for the dealers 5; in the last 1,500 days the guild came by 1 and the auction offered 24.  
   _where:_ tools/relicsupply.mjs
-- **relics** · Realm 5200, day 4500: the guild holds 24 relics (8 podiums), rivals 3; free on the road 6, for the dealers 7; in the last 1,500 days the guild came by 0 and the auction offered 26.  
+- **relics** · Realm 5200, day 4500: the guild holds 22 relics (8 podiums), rivals 2; free on the road 8, for the dealers 8; in the last 1,500 days the guild came by 0 and the auction offered 26.  
   _where:_ tools/relicsupply.mjs
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
-- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 7 s; regrouped by the last resort: 35.  
+- **seats** · Seats in the registry: 13 kinds.  
+  _where:_ src/world/seats.js
+- **seats** · In Greywater: 64 seats, 18 people sat down in 60 s (at most 8 at once).  
+  _where:_ src/view/seating.js
+- **seats** · In Saltmere: 166 seats, 56 people sat down in 60 s (at most 27 at once).  
+  _where:_ src/view/seating.js
+- **seats** · In Highmoor: 369 seats, 52 people sat down in 60 s (at most 19 at once).  
+  _where:_ src/view/seating.js
+- **seats** · In Millbrook: 32 seats, 6 people sat down in 60 s (at most 5 at once).  
+  _where:_ src/view/seating.js
+- **seats** · In the Guild Quarter: 50 seats, 3 people sat down in 60 s (at most 2 at once).  
+  _where:_ src/view/seating.js
+- **seats** · Seats watched: 681; people who sat down: 135; faults: 0.  
+  _where:_ src/view/seating.js
+- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 12 s; regrouped by the last resort: 4.  
   _where:_ src/sim/run.js
 - **text** · Double space in "fff obo  fff"  
   _where:_ src/view/skillart2.js:16
@@ -201,6 +213,10 @@ Build `iq-m5-069`, 2026-11-02 03:23 UTC, 2435 s. Layers: static, data, sim, worl
   _where:_ the Steward by the Save Purse, seed 9031
 - **treasury** · The long road, days 2100 to 2600: 3,824 gold a day in, 3,809 out, of which the Treasury 641; gold grew 15 a day to 19,851; the Treasury took 98% of what would have been banked. Rank A, renown 337,771.  
   _where:_ seed 4100, 2600 days
+- **ui** · The UI audit was skipped (serve the folder with python3 -m http.server 8765, and set PORT, to include it).  
+  _where:_ tools/uiaudit.cjs
+- **walk** · Walking watched: 206.6 min; bunched 9.9%, lockstep 1.1%, crossings 0.19 a minute, starting or stopping together 24.3%.  
+  _where:_ src/sim/run.js
 - **world** · Grandeur: the capital 340 cells across with 526 buildings, its tallest 334 px (11.1 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
 - **world** · Highmoor (capital): a great city 340 cells across, 526 buildings in its quarters (craft 76, merchant 67, mid 188, noble 67, poor 78, old 24, suburb 15); squares: market, palace, cathedral; landmarks: palace, cathedral, lake, tiltyard; its river under 3 bridges; 15 suburban houses.  
@@ -294,10 +310,10 @@ Build `iq-m5-069`, 2026-11-02 03:23 UTC, 2435 s. Layers: static, data, sim, worl
 - **raids** · Stolen gold and items show a countdown to take them back, but there is no way to take them back: they are lost for good.  
   _where:_ src/sim/vault.js  
   _fix:_ The revenge raid (M6): within 3 days, send the Company or a squad against the raiders' hall to recover what they took.
-- **world** · 25 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, shrine, lamp, settle, washline, bollard, hotspring, pitprop, bellframe, hiderack, kiln, stack, strongtower, castpit, shipgoods, ropebay, tanvat, anchor, firepit, bed, cot, bedroll, couch, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
+- **world** · 24 catalogued things were never placed in any sampled scene, town, hall or floor: f_fence_u, f_fountain, shrine, lamp, washline, bollard, hotspring, pitprop, bellframe, hiderack, kiln, stack, strongtower, castpit, shipgoods, ropebay, tanvat, anchor, firepit, bed, cot, bedroll, couch, stonepile. Give each a home in the rules (where it belongs), or list it as unused on purpose.  
   _where:_ src/world/catalogue.js
 - **world** · The Pell caravan (camp): 20% of its open ground has nothing within three cells (429 cells). The rules could give it life there: a grove, a pasture with a haystack, a shrine by the road.  
   _where:_ src/world/rules.js
-- **world** · Rook's Fair (fair): 14% of its open ground has nothing within three cells (282 cells). The rules could give it life there: a grove, a pasture with a haystack, a shrine by the road.  
+- **world** · Rook's Fair (fair): 14% of its open ground has nothing within three cells (279 cells). The rules could give it life there: a grove, a pasture with a haystack, a shrine by the road.  
   _where:_ src/world/rules.js
 
