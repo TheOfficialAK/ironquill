@@ -23,7 +23,7 @@ import { tierOf, smithSpeed, masters } from './forge.js';
 import { awayNames } from './company.js';
 import { worksServices } from './works.js';
 
-export const WEAR = {floor: .45, down: 2, lost: 1.5, back: .5, cap: 6};      // hours of mending work: each floor fought through, going down, a lost fight, a retreat; at most cap
+export const WEAR = {floor: .22, down: 1, lost: .75, back: .25, cap: 3};      // halved (the user, 2 Nov: "reduce the mending time")      // hours of mending work: each floor fought through, going down, a lost fight, a retreat; at most cap
 /* hours of work an hour, by who mends it */
 export const RATE = {road: .5, field: 1, kit: 1.25, smith: 2, camp: 2, great: 2.5, hall: 1, forgeTier: .25, hallSmith: .5, hallSmithCap: 1.5};
 const SMITH_SVC = ['smithy', 'armoury'];
