@@ -36,6 +36,7 @@ import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
 import { crowdStep, CROWD } from './crowd.js';
+import { SIT, seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep } from './seating.js';
 import { BUILDINGS, sigBuildings, YARD_SIZE } from '../sim/places.js';
 import { districtOf, DISTRICT_BLD } from '../sim/districts.js';
 
@@ -160,6 +161,15 @@ const TASKS = {
   manor: [[['f_table', 'f_hearth'], 'stand', 'calling on the house at {b}']], castle: [[['f_throne', 'f_table', 'f_standard'], 'stand', 'waiting on the castle\'s business in {b}']],
   barracks: [[['f_table', 'f_rack', 'weaponrack'], 'stand', 'with the watch in {b}']], bathhouse: [[['f_tub', 'f_basin', 'f_sauna_bench'], 'stand', 'soaking at {b}']], spa: [[['f_tub', 'f_sauna_bench', 'f_massage'], 'stand', 'at the pools of {b}']],
   _: [[['f_table', 'f_bench', 'f_stool', 'f_desk', 'f_hearth', 'counter', 'f_rack', 'f_barrels', 'icrate', 'f_sacks'], 'browse', 'busy in {b}']]};
+/* sitting down in town (iq-m5-068, the user: "anyone may sit on any seat"): who may and how readily (a chance each time
+   they choose where to go next), how far a seat may be from where they were going, how long they stay sat (seconds);
+   the buildings a hero sits down in rather than standing at the furniture, and the words on their follow card */
+const SIT_TUNE = {reach: 5, day: .2, evening: .4, old: .45, crowd: .22, rival: .35, hero: .4, heroIn: .55, hurt: .7, porter: .08, child: .1, dur: [10, 26], eat: [18, 36]};
+const SIT_IN = {inn: 'sat at a table in {b} with something hot', tavern: 'sat at a table in {b} with a drink', longhouse: 'sat at the long table in {b}', meadhall: 'sat at the long table in {b}',
+  taleroom: 'sat listening to the tales in {b}', parlour: 'sat by the fire in {b}', sagahouse: 'sat listening to the skald in {b}', churchhouse: 'sat with the parish in {b}', temple: 'sat quietly in a pew in {b}',
+  courthall: 'sat on the benches of {b}', guild: 'sat talking shop in {b}', manor: 'sat with the household at {b}', barracks: 'sat with the watch in {b}', library: 'sat reading in {b}',
+  spa: 'sat in the warmth of {b}', bathhouse: 'sat in the steam of {b}', lodge: 'sat by the fire in {b}', prizebooth: 'sat watching the bouts at {b}'};
+const EAT = new Set(['inn', 'tavern', 'longhouse', 'meadhall', 'parlour', 'taleroom']);
 const VILLAGE_SVC = {inn: [8, 6], smithy: [6, 5], shrine: [5, 5], stables: [7, 5], apothecary: [5, 5], tradepost: [6, 5], parlour: [6, 5], barn: [8, 6],
   watchhut: [5, 5], coltbarn: [7, 6], wisphouse: [5, 5], bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [7, 5]};
 const fpOf = footOf;          // a 3D thing's footprint, turned with its variant (src/world/catalogue.js)
@@ -255,7 +265,7 @@ export function* buildCitySteps(placeId, works){
   yield 'layout';
 
   // ---------------- furnish every building for what it is
-  { let n = 0; for (const b of bld){ if (!b.open){ furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs}); } if (++n % 40 === 0) yield 'furnish'; } }
+  { let n = 0; for (const b of bld){ if (!b.open){ furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs}); } if (++n % 40 === 0) yield 'furnish'; } }
   // the signatures' own buildings dressed outside (iq-m5-042): weirs across the channels by the eel weirs and traps at
   // its door, the harvest barn's ricks and its haywain, iced slabs on the quay before the night fish market, a sign
   // hung over the tale room's and the parlour's doors; each through the placer, faced to its street
@@ -308,7 +318,7 @@ export function* buildCitySteps(placeId, works){
       building: (x, y, w, h, svc, o) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 0; } const b = building(x, y, w, h, svc, o);
         if (b && o && o.chapter){ b.name = 'The guild\'s chapter house'; if (b.id && rooms[b.id]) rooms[b.id].name = b.name; b.chapter = true; }
         else if (b && o && o.name){ b.name = o.name; if (b.id && rooms[b.id]) rooms[b.id].name = o.name; } return b; },
-      furnish: b => furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props})});
+      furnish: b => furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL})});
     let api = mkApi(); const list = works.filter(w => !WORK_KINDS[w.kind].ground), plan = planWorks(api, list);
     for (const {work, rect} of plan){ const got = placeWork(api, work, {rect}); if (got) workSites.push(got); if (got && got.b && DISTRICT_BLD[got.b.svc]) dressDistrict(got.b, got.yard, got.rect, got.open); }
     const missed = list.filter(w => WORK_KINDS[w.kind].use && !plan.some(q => q.work === w));
@@ -402,7 +412,7 @@ export function* buildCitySteps(placeId, works){
       for (let y = R0.y; y < R0.y + R0.h; y++) for (let x = R0.x; x < R0.x + R0.w; x++){ const i = at(x, y); if (used[i] || block[i]) dropAt(i); }
       const old = razed[n] || null, b = building(R0.x, R0.y, R0.w, R0.h, 'home', {poor: old ? old.poor : false, rich: old ? old.rich : false});
       if (!b) continue; b.grown = true; if (n < razed.length){ b.rehoused = true; G.rehoused++; } if (old && old.quarter) b.quarter = old.quarter; n++;
-      furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs});
+      furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs});
       if (q.gap){ const g0 = q.gap, hh = hashSeed('gqg', P.id, g0.x, g0.y); obj(hh % 2 ? 'flowerbed' : 'hedge', g0.x, g0.y + (g0.h > 2 ? 1 : 0), 0) || obj('hedge', g0.x, g0.y, 0); } }
     G.homes = n;
     // the green with its well and benches by the main street, trees in the gardens and along the ends
@@ -1279,7 +1289,8 @@ export function* buildCitySteps(placeId, works){
         else if (q < .89) obj('kennel', x, y, 0);
         else if (q < .93) zone === 'village' || zone === 'suburb' ? obj('haystack', x, y, 0) : obj('barrow', x, y, (k % 2) + (vert ? 4 : 0)) || put('f_bucket', x, y);
         else if (q < .96) obj('rainbarrel', x, y, k % 2) || put('f_bucket', x, y);
-        else obj('planter', x, y, 1 + k % 3) || put('f_flowers', x, y); }
+        else if (q < .985) obj('planter', x, y, 1 + k % 3) || put('f_flowers', x, y);
+        else obj('stumpseat', x, y, k % 2) || put('f_stump', x, y); }      // a chopping stump to sit on (iq-m5-068)
       for (const [x, y] of cells) if (hashSeed('yd', x, y) % 5 === 0) decal(r.pick(['d_leaves', 'd_weeds', 'd_mud']), x, y); }
 
     // ---------------- whatever ground is left inside: greens, orchards, allotments, back lanes
@@ -1293,7 +1304,7 @@ export function* buildCitySteps(placeId, works){
         else if (kindL === 'snow'){ if (h0 < 6) tree(x, y, 'green', h0) || put('f_pine_snow', x, y); else if (h0 < 14) put('f_pine_snow', x, y); else if (h0 < 22) obj('woodstack', x, y, h0 % 8) || put('f_woodpile', x, y); else decal(h0 % 2 ? 'd_snow0' : 'd_snow1', x, y); }
         else if (kindL === 'ash'){ if (h0 < 12) put(r.pick(['f_rubble', 'f_stump', 'f_woodpile']), x, y); else if (h0 < 40) decal(h0 % 2 ? 'd_ash' : 'd_dirt', x, y); }
         else if (kindL === 'fen'){ if (h0 < 3) tree(x, y, 'green', h0) || put('f_reeds', x, y); else if (h0 < 15) put('f_reeds', x, y); else if (h0 < 30) decal('d_mud', x, y); }
-        else { if (h0 < 6) tree(x, y, 'green', h0) || put(r.pick(['f_tree2', 'f_tree']), x, y); else if (h0 < 10) put(r.pick(['f_tree2', 'f_tree']), x, y); else if (h0 < 14) put('f_flowers', x, y); else if (h0 < 20) decal('d_leaves', x, y); } } }
+        else { if (h0 < 6) tree(x, y, 'green', h0) || put(r.pick(['f_tree2', 'f_tree']), x, y); else if (h0 < 10) put(r.pick(['f_tree2', 'f_tree']), x, y); else if (h0 < 14) put('f_flowers', x, y); else if (h0 < 20) decal('d_leaves', x, y); else if (h0 < 22 && c.n >= 12) obj('bench', x, y, (h0 % 2)*4); } } }      // (a bench on the green, iq-m5-068)
 
     // ---------------- the square: its centrepiece, the notice board, stalls round the edges, lamps, benches
     yield 'greens';
@@ -1345,9 +1356,11 @@ export function* buildCitySteps(placeId, works){
       const h0 = hashSeed(P.id, 'sd', x, y) % 100;
       // lamps and (in a capital) avenue trees by distance (src/world/place.js spacing), corners and all: a lamp every seven
       // cells or so along a main street, eleven along a side street; an avenue tree five from the next and clear of lamps
-      if (rk === 3){ if (kind === 'capital' && h0 < 70 && farFrom(lampsAt, x, y, 3) && farFrom(avenue, x, y, 5) && (tree(x, y, 'avenue', 0, true) || put('f_tree', x, y))) avenue.push([x, y]); else if (!stilt && farFrom(avenue, x, y, 2) && put('f_lamp', x, y, {space: 7})) lampsAt.push([x, y]); else if (h0 < 3) obj('bench', x, y, nb.some(([dx]) => dx && ZN[at(x + dx, y)] !== 1) ? 4 : 0); else if (h0 < 5) obj('planter', x, y, h0 % 2 ? 0 : 3) || put('f_planter', x, y); else if (h0 < 5.5) obj('handcart', x, y, r.int(0, 7)); }
+      if (rk === 3){ if (kind === 'capital' && h0 < 70 && farFrom(lampsAt, x, y, 3) && farFrom(avenue, x, y, 5) && (tree(x, y, 'avenue', 0, true) || put('f_tree', x, y))) avenue.push([x, y]); else if (!stilt && farFrom(avenue, x, y, 2) && put('f_lamp', x, y, {space: 7})) lampsAt.push([x, y]); else if (h0 < 5) obj('bench', x, y, nb.some(([dx]) => dx && ZN[at(x + dx, y)] !== 1) ? 4 : 0); else if (h0 < 5) obj('planter', x, y, h0 % 2 ? 0 : 3) || put('f_planter', x, y); else if (h0 < 5.5) obj('handcart', x, y, r.int(0, 7)); }
       else if (rk === 2){ if (!stilt && farFrom(avenue, x, y, 2) && put('f_lamp', x, y, {space: 11})) lampsAt.push([x, y]); else if (h0 < 2) obj(['barrelstack', 'cratestack', 'planter', 'rainbarrel'][hashSeed('s2', x, y) % 4], x, y, h0) || put('f_barrels', x, y); else if (h0 < 4) put(r.pick(['f_barrels', 'icrate', 'f_sacks', 'f_planter']), x, y); else if (h0 < 5) obj('handcart', x, y, r.int(0, 7)); else if (h0 < 5.5) obj('cargo', x, y, r.int(0, 3));
-        else if (h0 === 6 && !stilt && hashSeed('pm', P.id, x, y) % 3 === 0) obj('pump', x, y, snowy || kind === 'village' ? 1 : 0); else if (h0 === 7 && !stilt && hashSeed('sh', P.id, x, y) % 4 === 0) obj('shrine', x, y, kind === 'village' || snowy ? 1 : 0); }
+        else if (h0 === 6 && !stilt && hashSeed('pm', P.id, x, y) % 3 === 0) obj('pump', x, y, snowy || kind === 'village' ? 1 : 0);
+        else if (h0 === 8 && hashSeed('sb', P.id, x, y) % 2 === 0) obj(snowy || kind === 'village' ? 'bench' : 'stonebench', x, y, hashSeed('sb', x, y) % 2);      // a seat along the street, turned to it (iq-m5-068)
+        else if (h0 === 9 && !stilt && hashSeed('nb', P.id, x, y) % 4 === 0) obj('noticeboard', x, y, 0); else if (h0 === 7 && !stilt && hashSeed('sh', P.id, x, y) % 4 === 0) obj('shrine', x, y, kind === 'village' || snowy ? 1 : 0); }
       else { if (h0 < 2) obj(['barrelstack', 'cratestack', 'rainbarrel', 'barrow'][hashSeed('s1', x, y) % 4], x, y, h0 + (hashSeed('s1', x, y) % 2)*4) || put('f_barrels', x, y); else if (h0 < 6) put(r.pick(['f_barrels', 'icrate', 'f_sacks', 'f_bucket', 'f_woodpile']), x, y); else if (h0 < 8) decal('d_straw', x, y); } }
     }
     // by the shops' doors: what each trade leaves out
@@ -1356,12 +1369,15 @@ export function* buildCitySteps(placeId, works){
       const [ax, ay] = spots[0], [bx2, by2] = spots[1], [cx3, cy3] = spots[2], [dx3, dy3] = [ox - lx*3, oy - ly*3], hk = hashSeed('dr', P.id, b.x, b.y), byGate = gates.some(([gx, gy]) => Math.hypot(gx - ox, gy - oy) < 9);
       switch (b.svc){ case 'inn': case 'tavern': case 'longhouse': obj('trough', ax, ay, ly ? 4 : 0) || put('f_bench', ax, ay); put('f_kegs', bx2, by2);
           if (b.svc !== 'longhouse') obj('innsign', dx3, dy3, hk % 4 + (ly ? 0 : 4));         // its sign hung out over the street, a horse or two tied up
+          if (b.svc === 'tavern' && !camp) obj('bench', cx3, cy3, ly ? 4 : 0) || obj('settle', cx3, cy3, 0);      // a bench by the tavern's door to sit out on (iq-m5-068)
           if (b.svc === 'inn' && !camp && !byGate) obj('hitchrail', cx3 + lx, cy3 + ly, (ly ? 8 : 0) + 1 + 2*(hk % 4)) || obj('hitchrail', cx3, cy3, (ly ? 8 : 0) + 1 + 2*(hk % 4)); break;
         case 'smithy': case 'forge': case 'armoury': obj('cargo', ax, ay, 1) || put('f_barrels', ax, ay); (b.svc === 'armoury' ? obj('weaponrack', bx2, by2, ly ? 0 : 4) : obj('grindstone', bx2, by2, hk % 2)) || put('f_rack', bx2, by2); if (b.svc !== 'armoury') obj('anvil', cx3, cy3, 1); break;
         case 'stables': obj('haywain', ax, ay, ly ? 4 : 0) || put('f_hay', ax, ay); obj('trough', bx2, by2, ly ? 4 : 0); if (!byGate) obj('hitchrail', cx3 + lx, cy3 + ly, (ly ? 8 : 0) + 1 + 2*(hk % 4)); break;
         case 'tradepost': case 'store': obj('cargo', ax, ay, r.int(0, 3)); obj(hk % 2 ? 'barrelstack' : 'cratestack', bx2, by2, hk % 3) || obj('cargo', bx2, by2, r.int(0, 3)); break;
         case 'apothecary': case 'tailor': case 'jeweller': case 'bank': obj('planter', ax, ay, hk % 4) || put('f_planter', ax, ay); break;
         case 'bakery': put('f_sacks', ax, ay); obj('handcart', bx2, by2, 2); obj('barrow', cx3, cy3, ly ? 0 : 4); break;
+        case 'temple': case 'shrine': case 'churchhouse': case 'library': case 'guild': case 'courthall': case 'sagahouse': if (r() < .5) r();      // (the town's stream drawn as before, so the rest of it is laid out the same)
+          if (/^(temple|shrine|churchhouse)$/.test(b.svc)){ obj('stonebench', ax, ay, ly ? 4 : 0); obj('planter', bx2, by2, hk % 4) || put('f_planter', bx2, by2); } else { obj('bench', ax, ay, ly ? 4 : 0); obj('planter', bx2, by2, hk % 4); } break;
         default: if (r() < .5) put(r.pick(['f_planter', 'f_barrels', 'f_bench']), ax, ay); else if (hk % 3 === 0) obj('rainbarrel', ax, ay, hk % 2); } }
     // signposts where a street meets a main street
     for (let y = cy0; y < y1; y++) for (let x = x0; x < x1; x++){ const i = at(x, y); if (street[i] !== 3 || used[i]) continue; const side = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => street[at(x + dx, y + dy)] === 2 || street[at(x + dx, y + dy)] === 1).length; if (side && hashSeed('sp', x, y) % 6 === 0 && !stilt) obj('signpost', x, y, hashSeed('spv', x, y) % 3) || put('f_sign', x, y); }
@@ -1440,7 +1456,7 @@ export function* buildCitySteps(placeId, works){
       const spot = (id, v, rMin, rMax, a0) => { const [w, h] = footOf(id, v); let best = null;
         for (let y = Q.y; y + h <= Q.y + Q.h; y++) for (let x = Q.x; x + w <= Q.x + Q.w; x++){ const cx = x + w/2, cy = y + h/2, d0 = Math.hypot(cx - X, cy - Y);
           if (d0 < rMin || d0 > rMax || !clearOf(x, y, w, h) || PL.fits(id, x, y, v)) continue;
-          const s = angDiff(Math.atan2(cy - Y, cx - X), a0) + Math.abs(d0 - (rMin + rMax)/2)*.04; if (!best || s < best.s) best = {x, y, s}; }
+          const s = angDiff(Math.atan2(cy - Y, cx - X), a0) + Math.abs(d0 - (rMin + rMax)/2)*.04; if (!best || s < best.s) best = {x, y, s, v}; }
         return best; };
       const hk = (...a) => hashSeed('rm', P.id, ...a);
       PL.within({centre: [X, Y], tag: 'round market'}, () => {
@@ -1450,7 +1466,7 @@ export function* buildCitySteps(placeId, works){
         const crossA = -Math.PI*3/4;
         if (RM.cross){ const s = spot('cross', 0, fr + 1.6, fr + 2.6, crossA); if (s) info.cross = obj('cross', s.x, s.y, 0); }
         // benches round the centrepiece, on its diagonals, each facing it
-        for (let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2; if (info.cross && angDiff(a, crossA) < .5) continue; const s = spot('bench', 0, fr + 1.1, fr + 2, a); if (s) obj('bench', s.x, s.y, 0); }
+        for (let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2; if (info.cross && angDiff(a, crossA) < .5) continue; const s = spot('bench', 0, fr + 1.1, fr + 2, a) || spot('bench', 4, fr + 1.1, fr + 2, a) || spot('bench', 0, fr + 1.1, fr + 3.2, a) || spot('bench', 4, fr + 1.1, fr + 3.2, a); if (s) obj('bench', s.x, s.y, s.v); }      // (along or across the ring, a little further out where the rim's flags leave no room: none stood here before, iq-m5-068)
         // the notice board by the fountain, turned out to the crowd; the crier stands in front of it
         if (P.services.includes('board')){ const a = kind === 'capital' ? -Math.PI/2 - .55 : -Math.PI/2 + .55, s = spot('noticeboard', 0, fr + 1.1, fr + 2.4, a);
           if (s){ const b0 = obj('noticeboard', s.x, s.y, 0, {face: [X + (s.x + .5 - X)*4, Y + (s.y + .5 - Y)*4]}), bx = s.x, by = s.y;
@@ -1574,7 +1590,7 @@ export function* buildCitySteps(placeId, works){
 
 /* furniture by what a building is for: placed against the walls first, then in rows, keeping a way from the door */
 function furnish(b, C){
-  const {r, put, obj, deco, decals, props} = C;
+  const {r, put, obj, deco, decals, props, PL} = C;
   const {ix, iy, iw, ih, svc} = b, X1 = ix + iw - 1, Y1 = iy + ih - 1, cx = ix + Math.floor(iw/2), cy = iy + Math.floor(ih/2);
   const back = (type, n) => { for (let k = 0; k < (n || 1); k++){ const x = ix + r.int(0, iw - 1); if (put(type, x, iy)) return true; } return false; };
   const any = (type, n) => { let ok = 0; for (let t = 0; t < (n || 1)*6 && ok < (n || 1); t++) if (put(type, ix + r.int(0, iw - 1), iy + r.int(0, ih - 1))) ok++; return ok; };
@@ -1585,22 +1601,41 @@ function furnish(b, C){
     for (let x = ix; x <= X1; x += r.int(3, 4)){ const t = r.pick(types.filter(q => q !== last)); if (!t) continue; last = t; deco.push({c: x, r: iy - 1, face: 'L', type: t === 'itorch' ? t : t + '_l'}); }
     for (let y = iy + 1; y <= Y1; y += r.int(3, 4)){ const t = r.pick(types.filter(q => q !== last)); if (!t) continue; last = t; deco.push({c: ix - 1, r: y, face: 'R', type: t === 'itorch' ? t : t + '_r'}); } };
   const rows = (type, gapX, gapY, from) => { for (let y = iy + (from || 1); y < Y1; y += gapY) for (let x = ix + 1; x < X1; x += gapX) put(type, x, y); };
+  /* iq-m5-068 (the user: "more furniture in towns and homes"): chairs turned to their table, pews to the altar, a home's
+     dresser, wash stand, cooking pot and loom or spinning wheel; from the building's own stream (r2), so the rest of the
+     town is laid out as before. seatAt: a seat at (x, y) facing (tx, ty); wallAt: a piece backed onto a wall, the first
+     free cell of the list */
+  const r2 = rng(hashSeed('furn68', svc, b.x, b.y, b.w, b.h)), wallCells = [];
+  for (let x = ix; x <= X1; x++) wallCells.push([x, iy]); for (let y = iy + 1; y <= Y1; y++) wallCells.push([ix, y]);      // (the two back walls: the near ones are cut away, a dresser's back never turned to the eye)
+  const seatAt = (type, x, y, tx, ty) => { const q = obj(type, x, y, r2.int(0, 3), {in: b, face: [tx + .5, ty + .5]}); if (!q) return null;      // (a seat that could only fit turned away from its table or altar is taken back out)
+    const f = frontOf(type, q.v), [fx, fy] = DIRS[f], wx = tx + .5 - (q.x + q.w/2), wy = ty + .5 - (q.y + q.h/2), best = Math.max(...DIRS.map(([a, c]) => a*wx + c*wy));
+    if (fx*wx + fy*wy < best - 1e-6){ if (PL) PL.undo(q); return null; } return q; };
+  const wallAt = (type, cells) => { for (const [x, y] of cells) if (obj(type, x, y, r2.int(0, 3), {in: b, face: 'wall'})) return true; return false; };
+  const lit = () => props.filter(p => (p.type === 'f_hearth' || p.type === 'f_stove') && p.x >= ix && p.x < X1 + 1 && p.y >= iy && p.y < Y1 + 1);
+  const potBy = () => { for (const p of lit()){ const hx = Math.floor(p.x), hy = Math.floor(p.y); for (const [x, y] of [[hx + 1, hy], [hx - 1, hy], [hx, hy + 1]]) if (obj('cookpot', x, y, 0, {in: b})) return true; } return false; };
   switch (svc){
     case 'home': case 'store': {
       if (svc === 'store'){ for (let y = iy; y <= Y1; y += 2) for (let x = ix; x <= X1; x += 2) if (r() < .6) put(r.pick(['icrate', 'f_barrels', 'f_sacks', 'f_kegs']), x, y); wallDeco(['ishelf', 'itorch']); break; }
       const rich = (b.rich || !b.poor && iw*ih >= 20);
       put(b.poor ? 'f_bedroll' : r.pick(['f_bunk', 'f_cot']), ...r.pick(corners));
-      if (iw >= 3 && ih >= 3){ put('f_table', cx, cy); put('f_stool', cx - 1, cy); if (r() < .6) put('f_stool', cx + 1, cy); }
+      if (iw >= 3 && ih >= 3){ put('f_table', cx, cy); seatAt('chair', cx - 1, cy, cx, cy) || put('f_stool', cx - 1, cy); if (r() < .6) (r2() < .5 && seatAt('chair', cx + 1, cy, cx, cy)) || put('f_stool', cx + 1, cy);
+        if (ih >= 4 && r2() < .45) seatAt('chair', cx, cy + 1, cx, cy) || put('f_stool', cx, cy + 1); }      // chairs at the table (iq-m5-068)
       if (iw >= 4 && back(r.pick(['f_stove', 'f_hearth'])) && r() < .7){ const q = props[props.length - 1]; if (q && (q.type === 'f_stove' || q.type === 'f_hearth')) { delete q.light; q.unlit = true; } }      // a fire lit in about one home in three
+      if (r2() < .7) potBy();      // the cooking pot by the hearth
+      if (iw*ih >= 9 && r2() < (b.poor ? .2 : .6)) wallAt('dresser', r2.shuffle(wallCells.slice()));      // a dresser of plates
+      if (r2() < (b.poor ? .3 : .5)) wallAt('washstand', r2.shuffle(wallCells.slice()));      // a basin and a jug
+      { const t = hashSeed('trade68', b.x, b.y) % 5; if (t === 0) wallAt('loom', r2.shuffle(wallCells.slice())); else if (t === 1) wallAt('spinwheel', r2.shuffle(wallCells.slice())); }      // a weaver's loom, or a spinning wheel
       any(r.pick(['f_barrels', 'f_sacks', 'icrate', 'f_woodpile', 'f_bucket', 'ichest']), rich ? 2 : 1);
-      if (rich){ any(r.pick(['f_planter', 'f_bookcase_l', 'f_candelabra']), 1); decals.push({c: cx, r: cy, type: 'd_rug'}); }
+      if (rich){ any(r.pick(['f_planter', 'f_bookcase_l', 'f_candelabra']), 1); decals.push({c: cx, r: cy, type: 'd_rug'}); } else if (!b.poor && r2() < .5) decals.push({c: cx, r: cy + 1, type: 'd_rug'});
       if (b.poor) for (let k = 0; k < 2; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: r.pick(['d_straw', 'd_stain', 'd_mud'])});
       wallDeco(b.poor ? ['web', 'niche'] : ['ishelf', 'iherbs', 'niche']); break; }
     case 'inn': case 'tavern': case 'longhouse': {
       back('f_hearth'); back('f_kegs'); put('f_barrels', X1, iy); put('f_candelabra', ix, iy);
       if (svc === 'longhouse') for (let x = ix + 2; x < X1 - 1; x += 4) put('f_hearth', x, cy);
-      rows('f_table', 3, 3, 2); for (let y = iy + 2; y < Y1; y += 3) for (let x = ix + 1; x < X1; x += 3){ put('f_stool', x - 1, y); put('f_stool', x + 1, y); put('f_bench', x, y + 1); }
+      rows('f_table', 3, 3, 2); for (let y = iy + 2; y < Y1; y += 3) for (let x = ix + 1; x < X1; x += 3){ (r2() < .55 && seatAt('chair', x - 1, y, x, y)) || put('f_stool', x - 1, y); put('f_stool', x + 1, y); put('f_bench', x, y + 1); }      // (a chair turned to the table on one side, iq-m5-068)
       if (svc === 'inn') for (const [x, y] of corners.slice(2)) put('f_bunk', x, y);
+      potBy();      // the pot on the fire's side (iq-m5-068)
+      for (const p of lit()){ const hx = Math.floor(p.x), hy = Math.floor(p.y); if (seatAt('settle', hx, hy + 2, hx, hy) || seatAt('settle', hx - 1, hy + 2, hx, hy)) break; }      // a settle drawn up to the hearth
       wallDeco(['itorch', 'ibanner', 'ishelf']); decals.push({c: cx, r: cy, type: 'd_straw'}); break; }
     case 'smithy': case 'forge': {
       put('iforge', ix, iy) || back('iforge'); put('ianvil', cx, cy); if (svc === 'forge'){ put('iforge', X1, iy); put('ianvil', cx + 2, cy); put('brazier', ix, Y1); }
@@ -1612,27 +1647,27 @@ function furnish(b, C){
       wallDeco(['iswords', 'ibanner', 'itorch']); break; }
     case 'temple': case 'shrine': {
       put('f_altar', cx, iy) || back('f_altar'); put('f_candelabra', cx - 2, iy); put('f_candelabra', cx + 2, iy);
-      if (svc === 'temple'){ for (let y = iy + 3; y < Y1; y += 2) for (const x of [cx - 3, cx - 2, cx + 2, cx + 3]) put('f_bench', x, y); put('statue', ix, Y1); put('statue', X1, Y1);
+      if (svc === 'temple'){ for (let y = iy + 3; y < Y1; y += 2) for (const x of [cx - 3, cx + 2]){ if (!seatAt('pew', x, y, x + .5, iy)){ put('f_bench', x, y); put('f_bench', x + 1, y); } } put('statue', ix, Y1); put('statue', X1, Y1);      // pews turned to the altar (iq-m5-068)
         for (let y = iy + 1; y <= Y1; y++) decals.push({c: cx, r: y, type: 'd_runner'}); }
       else put('f_fern', X1, Y1);
       wallDeco(['icross', 'ibanner', 'itapestry']); break; }
     case 'arms': case 'barracks': {
       if (svc === 'arms'){ rows('f_dummy', 3, 3, 2); put('f_butt', X1, cy); put('f_rack', ix, Y1); }
-      else { for (let x = ix; x <= X1; x += 2) put('f_bunk', x, iy); put('f_table', cx, cy + 1); put('f_stool', cx - 1, cy + 1); inObj('weaponrack', X1, Y1, 4) || put('f_rack', X1, Y1); }
+      else { for (let x = ix; x <= X1; x += 2) put('f_bunk', x, iy); put('f_table', cx, cy + 1); seatAt('chair', cx - 1, cy + 1, cx, cy + 1) || put('f_stool', cx - 1, cy + 1); seatAt('chair', cx + 1, cy + 1, cx, cy + 1); inObj('weaponrack', X1, Y1, 4) || put('f_rack', X1, Y1); }
       anyObj('armourstand', 1, 0) || any('istand'); wallDeco(['iswords', 'ibanner', 'itorch']); break; }
     case 'library': {
-      for (let x = ix; x <= X1; x += 2) put('f_bookcase_l', x, iy); rows('f_desk', 3, 3, 2); put('f_lectern', X1, Y1); put('f_globe', ix, Y1); put('f_candelabra', cx, Y1);
+      for (let x = ix; x <= X1; x += 2) put('f_bookcase_l', x, iy); rows('f_desk', 3, 3, 2); for (let y = iy + 2; y < Y1; y += 3) for (let x = ix + 1; x < X1; x += 3) seatAt('chair', x, y + 1, x, y); put('f_lectern', X1, Y1);      // (a chair at each desk, iq-m5-068) put('f_globe', ix, Y1); put('f_candelabra', cx, Y1);
       wallDeco(['ishelf', 'itapestry']); break; }
     case 'manor': case 'castle': {
       put(svc === 'castle' ? 'f_throne' : 'f_hearth', cx, iy); put('f_standard', cx - 2, iy); put('f_standard', cx + 2, iy);
-      for (let y = iy + 3; y < Y1 - 1; y += 2) { put('f_table', cx - 1, y); put('f_table', cx + 1, y); put('f_bench', cx - 2, y); put('f_bench', cx + 2, y); }
+      for (let y = iy + 3; y < Y1 - 1; y += 2) { put('f_table', cx - 1, y); put('f_table', cx + 1, y); seatAt('chair', cx - 2, y, cx - 1, y) || put('f_bench', cx - 2, y); seatAt('chair', cx + 2, y, cx + 1, y) || put('f_bench', cx + 2, y); }      // (chairs at the tables, iq-m5-068)
       for (const [x, y] of corners) svc === 'castle' ? put('statue', x, y) : inObj('pot', x, y, (x + y) % 4) || put('f_planter', x, y);
       if (svc === 'castle') for (let y = iy + 2; y < Y1; y += 3){ put('ipillar', ix + 1, y); put('ipillar', X1 - 1, y); }
       put('f_candelabra', ix, cy); put('f_candelabra', X1, cy);
       for (let y = iy + 1; y <= Y1; y++) decals.push({c: cx, r: y, type: 'd_runner'});
       wallDeco(['itapestry', 'ibanner', 'itorch']); break; }
     case 'guild': {
-      put('f_maptable', cx, cy); put('f_standard', cx - 2, iy); put('f_standard', cx + 2, iy); put('ichest', X1, iy); put('f_table', ix + 1, Y1 - 1); put('f_stool', ix + 2, Y1 - 1); anyObj('weaponrack', 1, 2) || any('f_rack'); anyObj('pot', 1, 1);
+      put('f_maptable', cx, cy); put('f_standard', cx - 2, iy); put('f_standard', cx + 2, iy); put('ichest', X1, iy); put('f_table', ix + 1, Y1 - 1); seatAt('chair', ix + 2, Y1 - 1, ix + 1, Y1 - 1) || put('f_stool', ix + 2, Y1 - 1); seatAt('chair', ix + 1, Y1 - 2, ix + 1, Y1 - 1); anyObj('weaponrack', 1, 2) || any('f_rack'); anyObj('pot', 1, 1);
       wallDeco(['ibanner', 'iswords', 'itorch']); break; }
     case 'stables': {
       for (let x = ix; x <= X1; x += 2) put('f_fence_v', x, iy + 1); any('f_hay', 2); any('f_bucket'); any('f_sacks'); anyObj('handcart', 1);
@@ -1644,7 +1679,7 @@ function furnish(b, C){
       break; }
     case 'tailor': {         // bolts of cloth on the table, dress forms, the cutting desk
       inObj('clothtable', cx, iy, 0) || anyObj('clothtable', 1, 0); for (let k = 0; k < 3; k++) inObj('dressform', ix + k*2, Y1, k) || anyObj('dressform', 1, k + 1);
-      put('f_desk', X1, cy); put('f_stool', X1 - 1, cy); put('ichest', X1, iy); put('f_candelabra', ix, iy);
+      put('f_desk', X1, cy); put('f_stool', X1 - 1, cy); put('ichest', X1, iy); put('f_candelabra', ix, iy); wallAt('loom', wallCells.slice().reverse()); wallAt('spinwheel', r2.shuffle(wallCells.slice()));      // (the loom and the wheel, iq-m5-068)
       wallDeco(['ishelf', 'itapestry']); break; }
     case 'bakery': {         // the oven against the back wall, racks of loaves, flour sacks, the kneading table
       inObj('oven', ix + 1, iy, 0) || anyObj('oven', 1, 0); inObj('breadrack', X1, iy, 0) || anyObj('breadrack', 1, 0); anyObj('breadrack', 1, 0);
@@ -1807,6 +1842,8 @@ function enrich(b, C){
     return PL.put(id, x, y, v, Object.assign({test, noRepeat: true}, E.k === 'model' ? {in: b} : null, E.front != null ? {face} : null)); };
   // a shop's long counter across the room, a step in from the back wall, a gap where the way runs (its trader behind it)
   if (K.counter && ih >= 5 && iw >= 4) for (let x = ix + 1; x < X1; x++){ if (!way.has(at(x, iy + 2))) PL.put('counter', x, iy + 2, 0, {test, in: b}); }
+  // an inn's or a tavern's bar (iq-m5-068): a short counter across the corner by the kegs, the barkeep behind it
+  if (K === KIT.hall && /^(inn|tavern|meadhall|longhouse)$/.test(svc) && iw >= 6 && ih >= 5) for (let x = X1 - 2; x <= X1; x++){ if (!way.has(at(x, iy + 2))) PL.put('counter', x, iy + 2, 0, {test, in: b}); }
   // light enough to work and trade by: one in a small room, two in a big one
   if (K.light){ const n = iw*ih >= 30 ? 2 : 1, spots = [[ix, cy], [X1, cy], [cx, Y1], [ix, Y1], [X1, iy]]; let got = 0; for (const [x, y] of spots){ if (got >= n) break; if (PL.put(K.light, x, y, 0, {test, noRepeat: true, lightGap: 3})) got++; } }
   // along the walls (backs to them), then on the floor between, till about a third of the floor is taken
@@ -1939,6 +1976,7 @@ export class CityMap {
       this.walkers.set(id, this.walker(id, '', [['tf_porter', 'tf_cart', 'tf_man_d'][k]], at[0], at[1], {worker: q, role: 'porter', wait: k})); } });
     this.lamps = L.lamps || [];
     for (let k = 0; k < (this.lamps.length ? E.lighters : 0); k++){ const [x, y] = sAt('ll' + k); this.walkers.set('ll' + k, this.walker('ll' + k, '', ['tf_lamplighter'], x, y, {lighter: k, role: 'common', wait: 2})); }
+    this.seats = null;      // the town's seats, found when first wanted (src/world/seats.js, view/seating.js)
     this.goods = [...(bySvc.market || []), ...(bySvc.docks || []), ...(bySvc.tradepost || []), ...(bySvc.inn || []), ...(bySvc.tavern || []), ...(bySvc.smithy || []), ...(bySvc.fishmarket || []), ...(bySvc.mine || [])];
   }
   walker(id, name, layers, x, y, o){ return Object.assign({id, name, layers, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4}, o || {}); }
@@ -1995,9 +2033,11 @@ export class CityMap {
       w.outOfTown = false;
       const B = a && a.service && bs[a.service] ? nearestB(bs[a.service], w) : null;      // the nearest of its kind
       w.say = a && a.say;
-      if (w.hurt){ const rest = r0(bs.inn) || r0(bs.temple) || r0(bs.longhouse) || r0(taverns); w.doing = 'resting a wound'; return rest ? this.near(rest) : this.near(r0(bs.market)); }      // the wounded rest at the inn
+      if (w.hurt){ const rest = r0(bs.inn) || r0(bs.temple) || r0(bs.longhouse) || r0(taverns); w.doing = 'resting a wound';
+        if (rest && Math.random() < SIT_TUNE.hurt){ const st = this.seatIn(w, rest); if (st){ w.sitFor = SIT_TUNE.eat; return st; } }      /* sat down to rest it (iq-m5-068) */ return rest ? this.near(rest) : this.near(r0(bs.market)); }      // the wounded rest at the inn
       // in a building they do what it is for, at its furniture (the user's point 2, 31 Oct): the smith's anvil, a desk with a
       // book, the altar, a table with a drink (taskSpot); a hero with nothing wanted drills at the town's training yard
+      if (B && SIT_IN[B.svc] && Math.random() < (w.hurt ? SIT_TUNE.hurt : SIT_TUNE.heroIn)){ const st = this.seatIn(w, B); if (st){ w.next = null; w.doing = SIT_IN[B.svc].replace('{b}', B.name || 'the building'); w.sitFor = EAT.has(B.svc) ? SIT_TUNE.eat : SIT_TUNE.dur; return st; } }      // sat down at a table, a pew, by the fire (iq-m5-068)
       if (B){ const sp = rnd < .9 ? this.taskSpot(B, w) : null; if (sp){ w.next = sp; return sp.at.slice(); } w.doing = null; return rnd < .8 ? this.near(B) : this.doorstep(B); }
       const Y = !a && !night && !shelter && bs.yard ? nearestB(bs.yard, w) : null, ys = Y && this.taskSpot(Y, w);
       if (ys){ ys.doing = (w.company ? 'nothing else wants doing just now, so ' : 'off duty, ') + ys.doing; w.next = ys; w.doing = `on the way to the training yard: ${w.company ? 'nothing else wants doing just now' : 'off duty'}`; return ys.at.slice(); }
@@ -2022,6 +2062,25 @@ export class CityMap {
     else if (w.work && rnd < .7) return this.near(w.work);
     return rnd < .45 && this.mcells.length ? pick(this.mcells).slice() : rnd < .6 && this.homes.length ? this.doorstep(r0(this.homes)) : this.street(w.x, w.y, 16);
   }
+  /* the town's seats (iq-m5-068): every bench, settle, chair, pew, stool, log, stump and small fountain's rim, from the
+     World Builder's seat registry (src/world/seats.js); a seat in a home is left out (homes stay shut) */
+  seatBook(){ if (this.seats) return this.seats; const L = this.L, d = L.d, own = this.owner;
+    return (this.seats = seatBook(d, (L.objs || []).concat(L.r3 || []), {test: (x, y) => { const i = own[y*d.W + x]; return !(i >= 0 && this.closed[i].svc === 'home'); }})); }
+  /* a free seat inside building B for w, booked: its approach, or null */
+  seatIn(w, B){ const SB = this.seatBook(); if (!SB.size) return null; const inB = s => s.cell[0] >= B.x && s.cell[0] < B.x + B.w && s.cell[1] >= B.y && s.cell[1] < B.y + B.h;
+    const S = SB.all(B.x + B.w/2, B.y + B.h/2, Math.max(B.w, B.h), q => inB(q) && !(w.noBack && q.back)); if (!S.length) return null; const s = S[Math.floor(Math.random()*S.length)];
+    return bookSeat(w, s, SB) ? s.ap.slice() : null; }
+  /* whether w sits down near where it was going (tgt): idle, tired, old, an evening out, waiting; a free seat within
+     reach, booked; in rain or at night only under a roof. Returns the seat's approach, or null */
+  maybeSit(w, o, tgt){
+    if (!SIT.on || !tgt || w.animal || w.cart || w.worker || w.cast || w.outOfTown || w.stall || (w.lighter != null && this.dusk) || w.seatGo) return null;
+    const role = w.role || '', k = w.hero ? (w.next ? 0 : SIT_TUNE.hero) : w.rival ? SIT_TUNE.rival : w.crowd ? SIT_TUNE.crowd : w.porter ? SIT_TUNE.porter : /child/.test(role) ? SIT_TUNE.child
+      : /elder|beggar|hermit|almoner|pilgrim/.test(role) ? SIT_TUNE.old : o.evening ? SIT_TUNE.evening : SIT_TUNE.day;
+    if (!(Math.random() < k)) return null;
+    const SB = this.seatBook(); if (!SB.size) return null; const d = this.L.d, under = o.shelter || (o.night && !o.evening);
+    const s = SB.near(tgt[0], tgt[1], SIT_TUNE.reach, q => (!under || !d.sky[q.cell[1]*d.W + q.cell[0]]) && !(w.noBack && q.back)); if (!s || !bookSeat(w, s, SB)) return null;
+    if (w.hero){ w.next = null; w.doing = d.sky[s.cell[1]*d.W + s.cell[0]] ? 'sat down for a breather' : 'sat down for a rest indoors'; }
+    w.sitFor = SIT_TUNE.dur; return s.ap.slice(); }
   /* a round market: behind a stall's counter (its trader), and the shoppers drifting round the ring, a stall or two on
      each time, so the crowd circulates rather than milling */
   atStall(s){ return [s.back[0] + (Math.random() - .5)*.3, s.back[1] + (Math.random() - .5)*.3]; }
@@ -2042,7 +2101,11 @@ export class CityMap {
     for (const q of this.L.d.olights || []) if (!q.street) q.off = q.sched === 'day' ? (hour < 5 || hour >= 20) : q.sched === 'dusk' ? !(hour >= 17.5 || hour < 6.5) : false;      // a baker's oven by day, a shrine's candles always
     const o = {night, evening, dusk, shelter, taverns};
     let paths = 0;
+    const SB = this.seats;      // (made when someone first wants a seat)
+    if (SB && (this._sweep = (this._sweep || 0) - dt) <= 0){ this._sweep = SIT.sweep; sweep(SB, id => { const w = this.walkers.get(id); if (w && w.id === id) return w; for (const q of this.walkers.values()) if (q.id === id) return q; return (this._squires && this._squires.get(id)) || null; }); }
     for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y;
+      if (w.cast && (w.seated || w.seatGo)) unseat(w, SB);      // taken up by a happening: on their feet at once
+      if (w.glide){ seatStep(w, dt, SB); continue; }      // settling onto a seat or getting up (view/seating.js)
       if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy);
         // a cart (the user's point 17): eases down into a corner and away out of it, its team at a walk, never sliding round
         // at full speed; its stride and wheels go by the ground it covers (odo, view/world.js)
@@ -2054,12 +2117,15 @@ export class CityMap {
       if (w.task) this.doTask(w, dt);
       if ((w.wait -= dt) > 0) continue;
       if (w.task){ w.task = null; w.anim.work = null; }
-      const tgt = this.goal(w, o); w.away = !tgt && (w.crowd || w.outOfTown);
+      if (w.seated){ rise(w); if (w.hero) w.doing = null; continue; }      // up from the seat, then on
+      if (w.seatGo) unseat(w, SB);      // (booked but never got there)
+      let tgt = this.goal(w, o); if (!w.seatGo) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !tgt && (w.crowd || w.outOfTown);
       if (!tgt){ w.wait = 4; continue; }
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
       if (paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1]); if (p) w.path = p; else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }
       else if (w.animal === 'horse'){ w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; }
       else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); }
+      if (w.seatGo && w.sitFor){ w.wait = w.sitFor[0] + Math.random()*(w.sitFor[1] - w.sitFor[0]); w.sitFor = null; continue; }      // how long they stay sat
       w.wait = w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.cart ? 4 + Math.random()*6 : w.crowd ? 2 + Math.random()*7
         : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : 5 + Math.random()*12; }
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
@@ -2129,7 +2195,8 @@ export class CityMap {
   doTask(w, dt){ const J = w.task; w.facing = (J.face.x - w.x - (J.face.y - w.y)) > 0 ? 1 : -1; w.anim.atk = Math.max(0, (w.anim.atk || 0) - dt);
     if (J.act === 'hammer' || J.act === 'strike' || J.act === 'shoot'){ w.anim.work = null; if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = (J.act === 'hammer' ? .6 : J.act === 'shoot' ? 1.8 : .9) + Math.random()*.6; w.anim.atk = .3; } }
     else w.anim.work = J.act === 'browse' ? (Math.random() < .02 ? null : 'browse') : null; }
-  arrive(w){ if (w.hero && w.next){ w.task = w.next; w.next = null; w.doing = w.task.doing; w.wait = 12 + Math.random()*14; return; }
+  arrive(w){ if (w.seatGo){ land(w, this.seats); return; }
+    if (w.hero && w.next){ w.task = w.next; w.next = null; w.doing = w.task.doing; w.wait = 12 + Math.random()*14; return; }
     if (w.worker){ w.anim.work = 'pry'; w.wait = 4 + Math.random()*6; return; } if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ p.lit = this.day; p.claim = null; } }
   /* which closed buildings are open now (by index): the followed hero's (inside, or within a step of its door) and every
      building a Company hero is inside */

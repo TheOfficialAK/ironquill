@@ -186,6 +186,10 @@ export const SCALE = {
   monument: {h: [2.15, 3.2], across: [2, 3]}, statue_small: {h: [1.3, 1.9]}, pillory: {h: [1, 1.4]}, gallows: {h: [1.6, 2.2]},
   // the street's furniture
   pump: {h: [1, 1.5]}, trough: {h: [.18, .4]}, noticeboard: {h: [1.1, 1.6]}, signpost: {h: [1.2, 1.8]}, milestone: {h: [.3, .9]}, innsign: {h: [1.3, 1.9]},
+  // iq-m5-068: seats and a home's things, at a person's scale (the chair's and the pew's seat at the hip, their backs to the
+  // shoulder blades; a loom and a dresser near a man's shoulder; a wash stand's basin at the belt)
+  chair: {h: [.42, .62], seat: SEAT}, pew: {h: [.45, .68], across: [2, 2], seat: SEAT}, logseat: {h: [.18, .32], across: [2, 2], seat: SEAT}, stumpseat: {h: [.18, .3], seat: SEAT},
+  loom: {h: [.65, .95]}, spinwheel: {h: [.45, .75]}, washstand: {h: [.4, .62]}, cookpot: {h: [.4, .7]}, dresser: {h: [.8, 1.1]},
   shrine: {h: [.9, 1.5]}, stonebench: {h: [.2, .3], across: [2, 2], seat: SEAT}, bench: {h: [.42, .62], across: [2, 2], seat: SEAT}, settle: {h: [.42, .62], seat: SEAT}, lamp: {h: [1.4, 2.1]}, lamppost: {h: [1.4, 2.1]}, bollard: {h: [.4, .7]},
   // the market: stalls and booths at the waist with headroom under the awning; carts' beds a little over the waist
   stall: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD}, booth: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD},
@@ -205,7 +209,8 @@ export const SCALE = {
   // the guild's gear and things indoors
   weaponrack: {h: [.8, 1.7]}, armourstand: {h: [1, 1.6]}, target: {h: [.8, 1.2]}, dummy: {h: [1, 1.4]}, ringrope: {h: [.5, .9]}, anvil: {h: [.6, .9]}, grindstone: {h: [.8, 1.1]},
   longtable: {h: [.6, .8]}, hitchrail: {h: [.6, 1.4]}, oven: {h: [.9, 1.3]}, breadrack: {h: [.8, 1.1]}, dressform: {h: [.9, 1.2]}, clothtable: {h: [.6, .9]}, counter: {h: [.6, .8]},
-  strongbox: {h: [.3, .5]}, spapool: {h: [.1, .2]}, hotspring: {h: [.2, .35]},
+  // (iq-m5-073: the smith's tub at the knee, its tongs to the waist; a shield rack to the chest; a chest at the knee)
+  strongbox: {h: [.3, .5]}, quench: {h: [.38, .8]}, shieldrack: {h: [.6, 1]}, gearchest: {h: [.35, .6]}, spapool: {h: [.1, .2]}, hotspring: {h: [.2, .35]},
   // the signatures' (iq-m5-042): an iced slab at a counter's height, eel traps knee high, a weir's stakes and lantern a
   // little over half a man out of the water, the cabinet of curiosities a head taller than its keeper's waist
   fishslab: {h: [.5, .65]}, eeltrap: {h: [.25, .45]}, weir: {h: [.5, .7]}, curio_cabinet: {h: [1.2, 1.6]},
@@ -233,6 +238,13 @@ export const SCALE = {
    checks both (tools/police/world.mjs scale) */
 export const SPRITE_SCALE = {f_table: [.4, .65], f_desk: [.4, .65], f_maptable: [.4, .65], f_stool: [.25, .45], f_bench: [.25, .5], f_kegs: [.45, .75], f_tub: [.3, .55], f_sauna_bench: [.3, .55],
   f_lectern: [.5, .75], f_altar: [.6, 1], f_bookcase_l: [1, 1.4], f_bookcase_r: [1, 1.4], f_apothecary: [1, 1.4], f_screen: [.7, 1.1], f_stove: [.6, 1]};
+/* the Guild Quarter's wall pieces (iq-m5-073, view/walldeco.js), in people: h how tall the piece is, top how high its top
+   hangs off the floor. The wall stands about a man and a half (44 of 30 px). Banners, tapestries and windows hang over
+   a man's head; shelves, racks, pegs and the notice board at a reach; a sconce at the shoulder */
+export const WALL_SCALE = {wd_shield: {h: [.3, .6], top: [1.05, 1.3]}, wd_arms: {h: [.6, 1], top: [1.15, 1.35]}, wd_banner: {h: [.8, 1.1], top: [1.2, 1.4]}, wd_tapestry: {h: [.65, 1], top: [1.15, 1.35]},
+  wd_window: {h: [.55, .8], top: [1, 1.2]}, wd_rack: {h: [.4, .65], top: [1, 1.25]}, wd_armour: {h: [.8, 1.05], top: [1.1, 1.3]}, wd_tools: {h: [.4, .65], top: [1, 1.2]}, wd_shelf: {h: [.5, .75], top: [.95, 1.15]},
+  wd_map: {h: [.55, .8], top: [1.1, 1.3]}, wd_portrait: {h: [.45, .65], top: [1, 1.2]}, wd_pegs: {h: [.65, .85], top: [1, 1.2]}, wd_board: {h: [.45, .65], top: [.95, 1.15]}, wd_sconce: {h: [.3, .5], top: [.95, 1.15]},
+  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}};
 export const LIE_IN3D = ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage', 'ianvil'];
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */

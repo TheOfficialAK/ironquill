@@ -157,6 +157,16 @@ set('ipillar', {d3: ['column', 1]}); set('f_pillar_broken', {d3: ['column', 1, '
 // The sim's floor plan is unchanged: the bed's second cell is kept clear by the view that draws it
 M('furniture', 'bed cot bedroll couch'); for (const id of ['bed', 'cot', 'bedroll', 'couch']) set(id, {foot: [2, 1]});
 set('bedroll', {b: 'soft'});
+// seats anyone may sit on, and a home's things (iq-m5-068, the user's Round 12 notes): a chair at a table, a chapel pew, a
+// log and a stump by a camp's fire (src/world/seats.js says where on each a person sits and which way they face); a
+// weaver's loom and a spinning wheel, a wash stand, a cooking pot on its tripod by the hearth, a dresser of plates
+M('furniture', 'chair pew logseat stumpseat loom spinwheel washstand cookpot dresser');
+for (const id of ['pew', 'logseat']) set(id, {foot: [2, 1], turn: 4});
+set('chair', {aff: ['home', 'inn', 'tavern', 'hall', 'learned', 'noble']}); set('pew', {aff: ['temple', 'shrine', 'chapel', 'churchhouse']}); set('logseat', {aff: ['camp', 'base', 'green', 'yard']}); set('stumpseat', {aff: ['camp', 'base', 'yard', 'green']});
+set('loom', {aff: ['home', 'tailor']}); set('spinwheel', {aff: ['home', 'tailor']}); set('washstand', {aff: ['home', 'inn', 'bath']}); set('cookpot', {aff: ['home', 'inn', 'tavern', 'camp']}); set('dresser', {aff: ['home', 'inn', 'noble']});
+// the Guild Quarter's rooms (iq-m5-073): the smith's quench tub, a rack of shields, an iron-bound chest
+M('furniture', 'quench shieldrack gearchest');
+set('quench', {aff: ['forge', 'smithy']}); set('shieldrack', {aff: ['armoury', 'barracks', 'yard']}); set('gearchest', {aff: ['armoury', 'barracks', 'vault', 'home']});
 set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedroll', {in3d: ['bedroll', 2]}); set('f_massage', {in3d: ['couch', 2]}); set('ianvil', {in3d: ['anvil', 1]});
 // made, and kept back on purpose
 set('cartgo', {unused: 'drawn only as a moving cart (view/propart.js cartArt), never placed'});
@@ -168,6 +178,11 @@ set('pillar', {unused: 'the old round pillar; the hall and the dungeons stand ip
 /* ------------------------------------------------------------------ wall pieces (on a back wall, a face L or R) */
 def('wall', 'wall', 'itorch ibanner iswords ishelf itapestry iherbs icross chains web niche idoor irack', {b: 'walk'});
 set('itorch', {light: {k: 'torch', z: 18, sched: 'always'}});
+// the Guild Quarter's own wall pieces (iq-m5-073), drawn by hand in view/walldeco.js and hung on its buildings' two back
+// walls by view/hallrooms.js: the guild's shields and banners, a tapestry, a window, racks, armour on pegs, the smith's
+// tools, shelves, a map, a portrait, cloaks on pegs, a notice board, a candle sconce, drying herbs
+def('wd', 'wall', 'wd_shield wd_arms wd_banner wd_tapestry wd_window wd_rack wd_armour wd_tools wd_shelf wd_map wd_portrait wd_pegs wd_board wd_sconce wd_herbs', {b: 'walk', aff: ['hall']});
+set('wd_sconce', {light: {k: 'candle', z: 24, sched: 'always'}});
 set('idoor', {unused: 'a door in a wall; doors are drawn by the buildings and the floor plan, never as a piece'});
 set('irack', {unused: 'the old wall rack, drawn as rack; the freestanding f_rack took its place'});
 
@@ -232,9 +247,12 @@ const FRONT = {
   // the yards'
   privy: [0, 'lane'], kennel: [0, 'lane'], coop: [0, 'lane'], shed: [0, 'lane'], woodstack: [0, 'wall'], tent: [v => (v & 1023) >= 4 ? 0 : 1, 'centre'],
   // the guild's gear and indoors
-  weaponrack: [0, 'wall'], armourstand: [0, 'wall'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
+  weaponrack: [0, 'wall'], armourstand: [0, 'wall'], shieldrack: [0, 'wall'], gearchest: [0, 'wall'], quench: [0, 'free'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
   // set by their own pattern (a run of fence, the rows of graves, a table with its benches): drawn every way, turned by the caller
   bed: [0, 'free'], cot: [0, 'free'], bedroll: [0, 'free'], couch: [0, 'free'],
+  // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot
+  // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
+  chair: [2, 'free'], pew: [2, 'free'], logseat: [0, 'free'], stumpseat: [0, 'free'], cookpot: [0, 'free'], spinwheel: [0, 'free'], loom: [0, 'wall'], washstand: [0, 'wall'], dresser: [0, 'wall'],
   hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
   orecart: [0, 'free'], counter: [0, 'free'], fishslab: [0, 'centre'], eeltrap: [0, 'wall'], curio_cabinet: [0, 'wall'], weir: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
   // the sprites drawn as a 3D model outdoors take their model's (as3d); mirrored sprites back onto a wall

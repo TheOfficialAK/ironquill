@@ -1,7 +1,7 @@
 // The balance harness: plays fresh guilds for weeks of game time the way the game does while you are away (contracts by
 // the summary model, everything else as in main.js) and reports the pace: levels, rank, renown, contracts won and lost
 // by grade, and where the gold comes from and goes, every 10 days.
-// Usage: node tools/balance.mjs [guilds=6] [days=60]
+// Usage: node tools/balance.mjs [guilds=6] [days=60]  (CARE=Push plays under that Charter's care)
 import { newGuild, startOf, settle, addToStash } from '../src/sim/guild.js';
 import { tickHall } from '../src/sim/hall.js';
 import { tripStep, tripBack, contractOpts } from '../src/sim/trip.js';
@@ -33,7 +33,7 @@ const hours = {};     // where the Company's hours go, over all guilds and days
 const HHS = [];       // the household per guild: size, wages, savings
 const SITELOG = {};  // SITELOG=1: where the Company's contracts were taken (site: contracts, won), all guilds
 for (let k = 0; k < GUILDS; k++){
-  const g = newGuild(); g.realm.seed = 2000 + k*7919; const know = {};
+  const g = newGuild(); g.realm.seed = 2000 + k*7919; const know = {}; if (process.env.CARE) g.charter.care = process.env.CARE;      // CARE=Push|Balanced|Protect (iq-m5-069: the smith's detour)
   const flow = Object.fromEntries(KEYS.map(q => [q, {in: 0, out: 0}]));
   const track = (key, fn) => { const a = g.gold; fn(); const d = g.gold - a; if (d > 0) flow[key].in += d; else flow[key].out -= d; };
   const byGrade = {}; const HS = HHS[k] = {upkeep: 0};

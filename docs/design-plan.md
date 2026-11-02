@@ -226,6 +226,7 @@ You lay the hall out yourself, room by room on the same top-down grid as the dun
 | Infirmary | Wound healing speed |
 | Training yard | XP for heroes left at home |
 | Forge | Crafting, repairs, salvage |
+| Armoury | Racks and stands for spare gear: mending at the hall quicker (twice that beside a built forge), the repairs bill a little less (iq-m5-073) |
 | Archive | Research, appraising items, dungeon maps |
 | Tavern | Recruit pool, stress relief |
 | Chapel | Stress relief, lifting curses |
@@ -233,7 +234,7 @@ You lay the hall out yourself, room by room on the same top-down grid as the dun
 | Trophy hall | Renown and morale from boss trophies |
 | Map room | How far away you can take contracts |
 
-Rooms have three upgrade tiers, adjacency bonuses (the forge next to the armoury repairs faster) and staff such as a smith, a healer and a quartermaster.
+Rooms have three upgrade tiers, adjacency bonuses (the forge next to the armoury repairs faster: the armoury's foundation stands beside the forge's, iq-m5-073) and staff such as a smith, a healer and a quartermaster.
 
 ### 7. Realm
 

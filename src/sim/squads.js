@@ -19,6 +19,9 @@ import { fixCompany, pathBetween, legHours } from './company.js';
 import { earn } from './ledger.js';
 import { gearHold } from './wear.js';
 import { withNights, legAt, reversePath, hourOfClock } from './travel.js';
+import { findQuest, joinPath, timeAtLen, taskHours, settleQuest, takeLine, endLine, questWhere } from './squadquests.js';      // their own quests (iq-m5-071)
+import { along } from './realm.js';
+import { placePt, placeName } from './company.js';
 
 const KIND = ['Lance', 'Band', 'Blades', 'Watch', 'Spears', 'Lanterns', 'Wardens', 'Hounds', 'Shields', 'Ravens'];
 const PENNANT = [['#2a4a7a', '#e8d070'], ['#6a2a2a', '#f0e0c0'], ['#2a5a3a', '#e8e0b0'], ['#4a2a6a', '#e0c8f0'], ['#5a4a1a', '#f0d890'], ['#1a4a4a', '#c8f0e8']];
@@ -77,10 +80,16 @@ export function squadAt(g, q){
   const b = legAt(T.legsB, (t - T.done) / Math.max(1, T.end - T.done)); return {phase: 'back', f: b.l, back: true, mode: b.mode};
 }
 /* a squad picks its contract: close to a touch under its level, no Deathmark, nowhere another of the guild's parties is */
+const squadLv = (g, q) => q.members.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / q.members.length;
+/* the sites a squad may take: no Deathmark, nowhere another of the guild's parties is, never one of the Company's quest
+   dungeons (iq-m5-071) */
+function candidates(g, q){
+  const lv = squadLv(g, q), T = g.realm.trip;
+  const busy = new Set(fixSquads(g).list.filter(z => z.trip && z.trip.site).map(z => z.trip.site)); if (T && T.site) busy.add(T.site);
+  return SITES.filter(s => !blocked(g, s) && !GRADES[s.grade].deathmark && !busy.has(s.id) && !s.quest && siteLevel(g, s) <= lv + 2);
+}
 function pickFor(g, q, r){
-  const lv = q.members.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / q.members.length, T = g.realm.trip;
-  const busy = new Set(fixSquads(g).list.filter(z => z.trip).map(z => z.trip.site)); if (T && T.site) busy.add(T.site);
-  const c = SITES.filter(s => !blocked(g, s) && !GRADES[s.grade].deathmark && !busy.has(s.id) && siteLevel(g, s) <= lv + 2);
+  const lv = squadLv(g, q), c = candidates(g, q);
   if (!c.length) return null;
   return c.map(s => [s, Math.abs(siteLevel(g, s) - (lv - 1)) + r()*2.5 - ((g.realm.sites[s.id] || {}).grown || 0)]).sort((a, b) => a[1] - b[1])[0][0];
 }
@@ -102,7 +111,7 @@ export function squadsHour(g, know){
     const T = q.trip;
     if (T){
       if (threat && !T.recalled && (g.clock || 0) < T.arrive) recall(g, q, 'the hall is threatened');
-      if (!T.recalled && !T.settled && (g.clock || 0) >= T.done){ settleSquad(g, q, know); settled = true; }
+      if (!T.recalled && !T.settled && (g.clock || 0) >= T.done){ if (T.sq){ if (finishQuest(g, q, know)) settled = true; } else { settleSquad(g, q, know); settled = true; } }
       if ((g.clock || 0) >= T.end){ q.trip = null; q.readyAt = (g.clock || 0) + REST[(g.charter || {}).care || 'Balanced']*HOUR*(1 - relicPower(g, 'rest')); }
       continue;
     }
@@ -110,6 +119,10 @@ export function squadsHour(g, know){
     const wc = withCompany(g), fit = q.members.filter(n => !injured(g, g.heroes[n]) && !wc.has(n));
     if (fit.length < 3 || r() > .6 || gearHold(g, fit)) continue;      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
     const site = pickFor(g, q, r); if (!site) continue;
+    // or work of their own from a town's notice board (iq-m5-071): on its own stream, so the contracts' dice are as they were
+    { const qr = rng(hashSeed('squadq', q.id, hr, R.seed));
+      const Q = findQuest(g, q, squadLv(g, q), candidates(g, q), (a, b) => legHours(g, pathBetween(a, b, g)), qr);
+      if (Q){ r.int(0, entrances(site).length - 1); startQuest(g, q, fit, Q, qr); continue; } }      // (the entrance's die drawn as for a contract)
     // squads keep the road's hours like everyone travelling (the user, 31 Oct): by day, camped by the road at night,
     // pressing on when the dungeon or the hall is near (sim/travel.js withNights)
     const ents = entrances(site), e = ents[r.int(0, ents.length - 1)], t0 = g.clock || 0, raw = pathBetween('hall', site.id, g), path = withNights(raw, hourOfClock(t0)), hours = legHours(g, path), G = GRADES[site.grade];
@@ -118,9 +131,26 @@ export function squadsHour(g, know){
   }
   return settled;
 }
-/* a squad's contract, settled by the summary model; the feed says who it was */
-function settleSquad(g, q, know){
-  const T = q.trip, site = siteById(T.site), names = T.party.filter(n => g.heroes[n]); T.settled = true; if (names.length < 2) return;
+/* a squad sets out on a quest of its own: hall, the town (and on to the second town or the lair), the work, home */
+function startQuest(g, q, fit, Q, r){
+  const R = g.realm, t0 = g.clock || 0, hall = pathBetween('hall', Q.from, g);
+  const raw = Q.kind === 'escort' ? joinPath(hall, pathBetween(Q.from, Q.to, g)) : Q.kind === 'lair' ? joinPath(hall, pathBetween(Q.from, Q.site, g)) : hall;
+  const path = withNights(raw, hourOfClock(t0)), hours = legHours(g, path), arrive = t0 + hours*HOUR;
+  const viaAt = raw.cut != null ? t0 + timeAtLen(path.legs, raw.cut)*hours*HOUR : arrive;
+  const done = arrive + taskHours(Q, r)*HOUR, back = withNights(pathBetween(Q.dest, 'hall', g), hourOfClock(done)), bh = legHours(g, back);
+  const site = Q.kind === 'lair' ? siteById(Q.site) : null, ents = site ? entrances(site) : null;
+  q.trip = {site: site ? site.id : null, ent: ents ? ents[r.int(0, ents.length - 1)].k : null, sq: Q, dest: Q.dest, party: fit, seed: hashSeed('squadq', q.id, t0 | 0, R.seed) >>> 0, start: t0, arrive, viaAt, done, end: done + bh*HOUR, path, legs: path.legs || null, legsB: back.legs || null, pathB: back};
+  feed(g, takeLine(q, Q), {squad: q.id});
+}
+/* a quest's work done: a lair is settled as the squad's contract first; the town pays by the outcome (sim/squadquests.js) */
+function finishQuest(g, q, know){
+  const T = q.trip; T.settled = true; const won = T.sq.kind === 'lair' ? settleSquad(g, q, know, true) : null;
+  const o = settleQuest(g, q, T, won); feed(g, endLine(q, T.sq, o), {good: o.ok, bad: !o.ok && !!o.hurt, squad: q.id});
+  return T.sq.kind === 'lair';
+}
+/* a squad's contract, settled by the summary model; the feed says who it was; returns whether it was won */
+function settleSquad(g, q, know, forQuest){
+  const T = q.trip, site = siteById(T.site), names = T.party.filter(n => g.heroes[n]); T.settled = true; if (names.length < 2) return false;
   const opts = contractOpts(g, site, T.ent), gs = startOf(g, site, names); gs.mods = null;
   const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id; res.squadName = q.name; res.renownShare = SQ_TUNE.renown;
   // a squad's kills count half towards the Bestiary: the chapters are the Company's to earn
@@ -135,16 +165,31 @@ function settleSquad(g, q, know){
   q.last = {day: dayNo(g), site: site.id, won, gold: g.gold - gold0};
   noteBeyond(g, {kind: 'squad', seed: T.seed >>> 0, party: snapParty(g, names), lv: opts.level, grade: site.grade, fam: ((opts.monsters || {}).list || [{}])[0].fam || 'undead', won, land: {terrain: site.terrain}, where: site.name, sub: `${q.name} at ${site.name}`, line: `${q.name} ${won ? 'cleared' : 'fell back from'} ${site.name}.`});
   for (const n of res.result.fallen || []) q.members = q.members.filter(m => m !== n);
+  void forQuest; return won;
 }
 /* the squad roster as the HUD shows it */
 export function squadLine(g, q){
   const A = squadAt(g, q), s = q.trip && siteById(q.trip.site);
   if (!A) return injuredCount(g, q) ? `Resting at the hall (${injuredCount(g, q)} wounded)` : (g.clock || 0) < (q.readyAt || 0) ? 'Resting at the hall' : 'At the hall, ready';
   if (q.trip.recalled) return 'Turning back for the hall';
+  if (q.trip.sq){ const w = questWhere(g, q.trip, A.phase); if (w) return A.mode === 'camp' ? `${w}; camped by the road for the night` : w; return `Walking home from ${placeName(q.trip.dest)}`; }
+  if (A.mode === 'camp') return A.phase === 'out' ? `Camped by the road to ${s.name}` : `Camped by the road home from ${s.name}`;
   if (A.phase === 'out') return `On the road to ${s.name}`;
   if (A.phase === 'delve') return `In ${s.name} (Grade ${roman(s.grade)})`;
   return `Walking home from ${s.name}`;
 }
+/* where on the map a squad is now (the realm map's pennant, following it, the continuity engine): the hall, the road, or
+   where its contract or quest's work is (iq-m5-071) */
+export function squadPt(g, q){
+  const A = squadAt(g, q); if (!A) return placePt('hall');
+  const T = q.trip;
+  if (A.phase === 'delve') return placePt(T.dest || T.site);
+  if (T.recalled) return along(T.path, (A.f0 || 0)*(1 - A.f)).slice(0, 2);
+  if (A.back){ const p = T.pathB || reversePath(T.path); return along(p, Math.max(0, Math.min(1, A.f))).slice(0, 2); }
+  return along(T.path, Math.max(0, Math.min(1, A.f))).slice(0, 2);
+}
+/* what a squad is doing, a word for the card's chip: at the hall, on the road, camped, in a dungeon, on a quest's work */
+export function squadState(g, q){ const A = squadAt(g, q); if (!A) return injuredCount(g, q) ? 'mending' : 'hall'; if (A.mode === 'camp') return 'camp'; if (A.phase === 'delve') return q.trip.sq && q.trip.sq.kind !== 'lair' ? 'work' : 'dungeon'; return 'road'; }
 const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
 const injuredCount = (g, q) => q.members.filter(n => injured(g, g.heroes[n])).length;
 export { DAY };

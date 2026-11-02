@@ -23,7 +23,9 @@ import { gamesSteer } from './games.js';
 import { rebuildSteer } from './works.js';
 import { trackedNext, questVisit } from './questlog.js';
 import { feastsAhead, feastAt, feastName, feastFor, FEASTS } from './places.js';
-import { isWorn } from './wear.js';
+import { isWorn, smithDetour, wornEnough } from './wear.js';
+import { REST as REST_H } from './trip.js';      // the rest on arriving somewhere (the smith's detour compares it)
+import { relicPower } from './relics.js';
 
 export const COMPANY_MAX = 4;
 /* the Company's record on the guild; founders first, then the highest-level heroes */
@@ -183,9 +185,23 @@ export function stewardNext(g, place, peek){      // (peek: only looking, for th
   // a feast within reach (iq-m5-042; the user, 30 Oct: the Steward may steer the Company to a feast or signature event,
   // and must say what it is and what it is for): stay for one that is on or about to be, else go to one in time
   const F = stewardFeast(g, place); if (F){ const FP = {k: 'feast', name: F.q.name}; return F.here ? {place, wait: true, why: F.why, feast: F.q, purpose: FP} : {place: F.q.place, why: F.why, feast: F.q, purpose: FP}; }
+  // a very hard fight wore the Company's gear: a smith close by has it mended sooner than the camp (sim/wear.js smithDetour,
+  // iq-m5-069; the user, 2 Nov: "yes"), then on to a contract from there. Decided once, as the contract ends (T.smithGo)
+  { const SD = smithNext(g, place); if (SD) return SD; }
   // else the next contract: a dungeon an open quest wants cleared, work near a forward camp, or one to suit the Company's
   // level near where it is (sim/trip.js says which when it sets out)
   return {place: null, why: 'the next contract to suit its level, near where it is'};
+}
+/* the Steward's detour to a smith from where the Company camps (sim/wear.js smithDetour): the one decided as the
+   contract ended (sim/trip.js tripBack: T.smithGo), else one for gear still being mended as it sets out; or null */
+function smithNext(g, place){
+  const R = g.realm, T = R.trip; if (!place || place === 'hall' || !T || T.phase !== 'home' || (T.place || 'hall') !== place) return null;
+  const pick = D => ({place: D.place, why: D.why, smith: D, purpose: {k: 'smith'}});
+  if (T.smithGo && T.smithGo.from === place && T.smithGo.at === T.campAt) return pick(T.smithGo);
+  const names = (T.party || []).filter(n => g.heroes[n]); if (!names.length || !wornEnough(g, names, g.clock)) return null;      // (cheap first)
+  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length), s = questSite(g, lv) || campWork(g, lv) || pickContract(g, lv, null, placePt(place), T.readyAt);
+  const D = smithDetour(g, place, names, s ? s.id : null, {until: T.readyAt, rest: REST_H[(g.charter || {}).care || 'Balanced']*(1 - relicPower(g, 'rest'))});
+  return D ? pick(D) : null;
 }
 /* the feast the Steward would take the Company to from where it is (by the Charter's FEASTS AND FESTIVALS), or null:
    {q (the feast), why (what it is and what it is for, said on the next-stop card and in the feed), here, hours} */

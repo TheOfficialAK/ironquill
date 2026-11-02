@@ -289,6 +289,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   // the front, so a great city's hundreds of people want a third as many frames painted (view/rig.js RIG_BUDGET)
   const crowd = L.fam === 'person' || L.fam === 'child';
   let P = null, pk = '', sq = null, rot = 0, view = L.gait || !L.back || crowd ? 'front' : viewOf(s, e, o.dx || 0, o.dy || 0, now, moving);
+  if (e.seatView != null && !moving && A.work === 'sit'){ view = e.seatView === 'back' && L.back && !L.gait ? 'back' : 'front'; if (e.seatView === 'back' && view === 'front') e.noBack = true; }      // (a look with no back of its own is told so, and keeps to seats facing the eye, view/seating.js)      // sat facing the way the seat faces (iq-m5-068, view/seating.js)
   const speed = Math.hypot(o.dx || 0, o.dy || 0)/.05, cyc = (name, n, ph) => { const C = (L.gait ? GAIT : CYCLES)[name]; let i = ((Math.floor(ph*C.length) % C.length) + C.length) % C.length;
     if (crowd && (name === 'walk' || name === 'run')) i = [0, 0, 2, 3, 3, 5][i]; else if (crowd && name === 'idle') i = i < 2 ? 0 : 1; pk += name + i; return C[i]; };
   const walkPh = ((A.walk || 0)*5.5/(2*Math.PI)) % 1;
