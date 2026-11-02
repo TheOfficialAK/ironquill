@@ -23,6 +23,7 @@ import { gamesSteer } from './games.js';
 import { rebuildSteer } from './works.js';
 import { trackedNext, questVisit } from './questlog.js';
 import { feastsAhead, feastAt, feastName, feastFor, FEASTS } from './places.js';
+import { isWorn } from './wear.js';
 
 export const COMPANY_MAX = 4;
 /* the Company's record on the guild; founders first, then the highest-level heroes */
@@ -119,7 +120,7 @@ export function companyParty(g){
   const fit = n => g.heroes[n] && !injured(g, g.heroes[n]) && !onSquad.has(n);      // a new member still out with a squad joins when it is back
   const names = C.members.filter(fit), stand = {};
   const pool = () => Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && !names.includes(n) && !onSquad.has(n) && !injured(g, h) && !postBound(h));
-  const score = ([, h]) => (h.lv || 1) + 10*(h.acumen || .6) + (h.duty === 'party' ? 3 : 0);
+  const score = ([n, h]) => (h.lv || 1) + 10*(h.acumen || .6) + (h.duty === 'party' ? 3 : 0) - (isWorn(g, n) ? 50 : 0);      // a stand-in whose gear is mended first (sim/wear.js)
   const want = C.members.filter(n => !fit(n)).map(n => [n, g.heroes[n].cls]);
   for (let i = C.members.length; i < COMPANY_MAX; i++) want.push([null, null]);
   // the seats come first: the party rule (someone at the front and someone who heals; iq-m5-066)

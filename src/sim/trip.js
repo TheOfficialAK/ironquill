@@ -34,7 +34,8 @@ import { chapterOpen, chapterArrive, chaptersOpen, CHAPTER_TUNE } from './chapte
 import { hasTemple, templePlaces } from './works.js';
 import { placeWhere, recentPuzzles, PZ } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
 import { surveyOn } from './scholars.js';
-import { planMeet } from './meet.js';      // others met inside a dungeon (iq-m5-067)      // a cartographer's survey of the site (Treasury II, K1)
+import { planMeet } from './meet.js';
+import { gearHold, readyWord } from './wear.js';      // worn gear mended before the next contract (iq-m5-067j)      // others met inside a dungeon (iq-m5-067)      // a cartographer's survey of the site (Treasury II, K1)
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -138,12 +139,15 @@ export function sceneHold(g, T){
   return g.clock < until && until - g.clock < 14*HOUR ? until : 0; }
 /* when the Company resting at a place is ready to set out: with the player's pick waiting, once it has rested (a town's
    stay is cut short: the user's point 6, 31 Oct, the pick obeyed promptly); else when its stay is over */
-export function readyFor(g, T){ if (!T) return 0; const r = T.readyAt || 0, N = nextStop(g); if (!N || T.restUntil == null) return r;
+export function readyFor(g, T){ if (!T) return 0; const r = T.readyAt || 0, N = nextStop(g), gw = pickGear(g, T); if (!N || T.restUntil == null) return Math.max(r, gw);
   // in a town the pick waits for the hour's business to be done and a quest step under way to be finished (iq-m5-062,
   // the user's point 2: it settles what it is doing, then goes); never later than the stay would have ended anyway
   let at = Math.min(r, T.restUntil); const town = T.place && T.place !== 'hall' && placeById(T.place);
   if (town){ at = Math.max(at, Math.min(r, Math.ceil(((N.set || 0) + 1e-6)/HOUR)*HOUR)); const q = questHold(g, T); if (q) at = Math.max(at, Math.min(r, q)); }
-  return at; }
+  return Math.max(at, gw); }
+/* the player's pick is a contract and the Company's gear is still being mended (sim/wear.js): the clock time it is done,
+   else 0 (a walk to a town or the hall never waits for it) */
+const pickGear = (g, T) => { const N = nextStop(g); return N && !isStop(N.place) && T && T.phase === 'home' ? gearHold(g, T.party || []) : 0; };
 /* the clock time a quest step one of the Company is working on in this place is done (sim/life.js 'quest'), else 0 */
 function questHold(g, T){ const A0 = (g.life && g.life.acts) || {}; let until = 0;
   for (const n of T.party || []){ const a = A0[n]; if (a && a.id === 'quest' && a.place === T.place) until = Math.max(until, a.until*HOUR); }
@@ -162,6 +166,7 @@ export function pickWait(g){
   const S = g.life && g.life.scene, hold = sceneHold(g, T); if (hold && hold > now) return `waits for ${listNames(S.names)} to come back (the Company sets out together)`;
   const w = T.why || ''; if (/^(waits|has no|is short|stays to defend)/.test(w)) return w;
   const left = (readyFor(g, T) - now)/HOUR; if (questHold(g, T) > now && left > 0) return 'finishes the quest step it is on first';
+  { const gw = pickGear(g, T); if (gw > now && gw >= readyFor(g, T) - 1) return `mends its gear first (ready by ${readyWord(g, gw)})`; }
   if (left > .99) return `rests about ${Math.round(left)} more hour${Math.round(left) === 1 ? '' : 's'} first`;
   return null;
 }
@@ -178,6 +183,7 @@ export function pickWhen(g){
   const w = T.why || ''; if (/^(waits|has no|is short|stays to defend)/.test(w)) return `but first it ${w}`;
   const ready = readyFor(g, T), left = (ready - now)/HOUR;
   if (questHold(g, T) > now && left > 0) return 'after this quest step';
+  { const gw = pickGear(g, T); if (gw > now && gw >= ready - 1) return `once its gear is mended (ready by ${readyWord(g, gw)})`; }
   if (left > .99) return `after resting about ${Math.round(left)} hour${Math.round(left) === 1 ? '' : 's'}`;
   if (left > 0 && T.place && T.place !== 'hall' && placeById(T.place)) return `once this hour's business in ${placeName(T.place)} is done`;
   return 'setting out now';
@@ -246,6 +252,9 @@ export function tripStep(g){
     if (!dest){ const sn = stewardNext(g, place); sn0 = sn; if (sn.feast && !sn.wait) g.realm.feastSteer = Math.floor((g.realm.lastHour != null ? g.realm.lastHour : 0)/24); if (sn.wait){ if (g.life && g.life.acts) for (const n of Object.keys(g.life.acts)) if (!F.names.includes(n)) delete g.life.acts[n];      // only those staying go on with the life of the place
       R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: sn.why}, sn.purpose ? {purpose: sn.purpose} : {}); return null; } dest = sn.place; why = sn.why; }
     if (dest === place && isStop(dest)){ R.next = null; dest = null; why = null; }
+    // a contract waits for the Company's gear to be mended after a hard fight (sim/wear.js, the user, 1 Nov): it runs
+    // alongside the rest, so this holds only after a hard one; a walk somewhere never waits, and the hall is defended
+    if (!isStop(dest)){ const gh = gearHold(g, F.names); if (gh){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: Math.max(gh, (T && T.readyAt) || 0), gearWait: gh}); if (pick) noteWait(g, pickWait(g)); return null; } }
     stewardShop(g, it => addToStash(g, it)); stewardEquip(g);
     standLines(g, T, F.stand);
     R.next = null;

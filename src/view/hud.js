@@ -70,7 +70,8 @@ import { bannerSheet, bannerRow } from './bannersheet.js';      // the guild's b
 import { flagAt } from './bannerart.js';
 import { guildCols, heraldryOf } from '../sim/livery.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
-import { stewardFeast, stewardPreview } from '../sim/company.js';
+import { stewardFeast, stewardPreview, isStop } from '../sim/company.js';
+import { wornLine, gearHold, readyWord } from '../sim/wear.js';      // worn gear being mended (iq-m5-067j)
 import { heardLegends, legendLine } from '../sim/legends.js';
 import { drawTipCard } from './tipcard.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
@@ -651,17 +652,19 @@ export class Hud {
       if (label === 'THE COMPANY') this.hits.push({x: x + 8, y: by, w: w - 16, h: 14, fn: () => { this.open({k: 'realm'}); this.onFindCompany && this.onFindCompany(); }, tip: 'company'});      // tap: the realm map, centred on the Company (the user's point 11; its tip on a long press)
       this.tipT(g, label, x + 10, by + 3, GOLD, 'left', {'THE COMPANY': 'company', SQUADS: 'squads', 'AT THE HALL': 'jobs'}[label]); if (sub) T(g, sub, x + 16 + textWidth(label), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     const row = (n, right) => { const hh = G.heroes[n], lv = hh.lv || 1, xf = lv >= 100 ? 1 : Math.max(0, Math.min(1, (hh.xp || 0) / xpNeed(lv))), gp = gearPower(hh), hurt = injured(G, hh);
-      const aw = px - 6 - (x + 36), act = heroActivity(G, n, hh, out, shift).replace(right === 'status' ? / \(heals in \d+ h\)$/ : /$^/, ''), al = wrap(act, aw), rh = Math.max(34, 24 + al.length*10 + 2);
+      const wl = !hurt && wornLine(G, n), aw = px - 6 - (x + 36), act = heroActivity(G, n, hh, out, shift).replace(right === 'status' ? / \(heals in \d+ h\)$/ : /$^/, '') + (wl ? `; ${wl}` : ''), al = wrap(act, aw), rh = Math.max(34, 24 + al.length*10 + 2);      // worn gear (sim/wear.js)
       blocks.push({h: rh, draw: ry => {
         g.fillStyle = '#16131e'; g.fillRect(x + 8, ry, 22, 26); for (const L of heroLayers({cls: hh.cls, gear: hh.gear || {}}).slice(0, 2)){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0] + 5, mm[1] + 4, 16, 16, x + 11, ry + 5, 16, 16); }
         T(g, n, x + 36, ry + 2, CREAM); T(g, `LV ${lv}`, x + 36 + textWidth(n) + 6, ry + 2, GOLD); T(g, hh.cls, x + 36 + textWidth(n) + 12 + textWidth(`LV ${lv}`), ry + 2, FAINT); T(g, `GEAR ${gp}`, px - 6, ry + 2, DIM, 'right');
         g.fillStyle = '#121018'; g.fillRect(x + 36, ry + 12, aw, 4); g.fillStyle = '#8fd46a'; g.fillRect(x + 37, ry + 13, Math.round((aw - 2)*xf), 2);
         al.forEach((l, i) => T(g, l, x + 36, ry + 20 + i*10, hurt ? '#ffb070' : out.has(n) ? GREEN : FAINT));
         if (right === 'status'){ const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock) / DAY * 24));
-          g.fillStyle = hurt ? '#6a4a2a' : '#3a5a2a'; g.fillRect(px, ry + 1, PW, 24); g.fillStyle = hurt ? '#2e2016' : '#1e2a1a'; g.fillRect(px + 1, ry + 2, PW - 2, 22);
-          if (hurt){ T(g, 'WOUNDED', px + PW/2, ry + 5, '#ffb070', 'center'); T(g, fit(`heals in ${hrs} h`, PW - 4), px + PW/2, ry + 15, '#c08a5a', 'center'); } else T(g, 'READY', px + PW/2, ry + 10, GREEN, 'center');
+          g.fillStyle = hurt ? '#6a4a2a' : wl ? '#5a4e2a' : '#3a5a2a'; g.fillRect(px, ry + 1, PW, 24); g.fillStyle = hurt ? '#2e2016' : wl ? '#2a2418' : '#1e2a1a'; g.fillRect(px + 1, ry + 2, PW - 2, 22);
+          if (hurt){ T(g, 'WOUNDED', px + PW/2, ry + 5, '#ffb070', 'center'); T(g, fit(`heals in ${hrs} h`, PW - 4), px + PW/2, ry + 15, '#c08a5a', 'center'); }
+          else if (wl){ T(g, 'MENDING', px + PW/2, ry + 5, '#e8c890', 'center'); T(g, fit(`gear by ${readyWord(G, gearHold(G, [n])).replace('tomorrow ', '')}`, PW - 4), px + PW/2, ry + 15, '#b8a070', 'center'); }      // gear being mended (sim/wear.js)
+          else T(g, 'READY', px + PW/2, ry + 10, GREEN, 'center');
           if (globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.on) globalThis.__IQ_AUDIT.boxes.push({n: 'chip', x: px, y: ry + 1, w: PW, h: 24});      // its words stay inside it (the UI audit)
-          if (!hurt) this.hits.push({x: px - 2, y: ry - 1, w: PW + 4, h: 28, fn: () => this.open({k: 'company', tab: 'next', prev: m}), tip: 'ready'}); else this.tipHit(px - 2, ry - 1, PW + 4, 28, 'wounded'); }      // the Company's next stop, from its READY chip (the user, 30 Oct)
+          if (!hurt) this.hits.push({x: px - 2, y: ry - 1, w: PW + 4, h: 28, fn: () => this.open({k: 'company', tab: 'next', prev: m}), tip: wl ? 'worn' : 'ready'}); else this.tipHit(px - 2, ry - 1, PW + 4, 28, 'wounded'); }      // the Company's next stop, from its READY chip (the user, 30 Oct)
         else { nine(g, 'plate', px, ry + 1, PW, 24, 4); T(g, JOB_WORD[hh.duty || 'party'], px + PW/2, ry + 5, GOLD, 'center'); T(g, 'change job', px + PW/2, ry + 15, DIM, 'center');
           this.hits.push({x: px - 2, y: ry - 1, w: PW + 4, h: 28, fn: () => { m.duty = n; }, tip: 'job:' + (hh.duty || 'party')}); }
         this.hits.push({x: x + 4, y: ry, w: px - x - 8, h: rh - 2, fn: () => this.open({k: 'ghero', name: n, prev: m})}); }}); };
@@ -700,7 +703,7 @@ export class Hud {
       else if (two.length) B.push({h: 14, draw: by => this.tipT(g, `A PATH AT LEVEL 10: ${two.map(s => SUBS[s][0].toUpperCase()).join(' OR ')}`, x + 10, by, DIM, 'left', 'subclass')}); }
     // chips: where, ready or wounded, mood, traits (tap a trait for what it means)
     { const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock)/HOUR));
-      const chips = [[inCo ? 'IN THE COMPANY' : q ? `IN ${q.name.toUpperCase()}` : 'AT THE HALL', '#a8b8e8', '#1e2238', null, inCo ? 'company' : q ? 'squads' : 'jobs'], hurt ? [`WOUNDED · HEALS IN ${hrs} H`, '#ffb070', '#2e2016', null, 'wounded'] : ['READY', GREEN, '#1e2a1a', null, 'ready'], [`MOOD: ${moodWord(hh.mood || 0).toUpperCase()}`, DIM, '#16131e', null, 'mood']];
+      const chips = [[inCo ? 'IN THE COMPANY' : q ? `IN ${q.name.toUpperCase()}` : 'AT THE HALL', '#a8b8e8', '#1e2238', null, inCo ? 'company' : q ? 'squads' : 'jobs'], hurt ? [`WOUNDED · HEALS IN ${hrs} H`, '#ffb070', '#2e2016', null, 'wounded'] : wornLine(G, n) ? [wornLine(G, n).toUpperCase(), '#e8c890', '#2a2418', null, 'worn'] : ['READY', GREEN, '#1e2a1a', null, 'ready'], [`MOOD: ${moodWord(hh.mood || 0).toUpperCase()}`, DIM, '#16131e', null, 'mood']];
       { const cl = hurt && careLine(G, hh); if (cl) chips.push([cl.toUpperCase(), '#a8d8c8', '#16262a', null, 'bandaged']); }      // dressed or dosed on the road (sim/care.js)
       for (const t of traitsOf(Object.assign({name: n}, hh))) if (TRAITS[t]) chips.push([TRAITS[t][0].toUpperCase() + (SCARS[t] && (hh.scarCare || {})[t] ? ' · TENDED' : ''), '#e8c890', '#2a2418', null, (SCARS[t] ? 'scar:' : 'trait:') + t]);
       if (hh.drilled) chips.push([hh.drilled >= DRILL.cap ? 'DRILLED IN FULL' : `DRILLED ${hh.drilled} OF ${DRILL.cap}`, '#b8d8a8', '#1a241a', null, 'drill']);      // the towns' training yards (sim/people.js DRILL)
@@ -1401,7 +1404,8 @@ export class Hud {
     const P = stewardPreview(G); if (!P) return {text: 'Next stop: the Steward will choose once a contract fits.', mine: false};
     const tip = P.full && P.full !== P.why ? Object.assign({}, tipOf('nextStop'), {more: `The Steward's reason: the Company ${P.full.replace(/^for /, 'goes for ')}.`}) : 'nextStop';
     if (P.stay) return {text: `Next: the Company ${P.why}. The Steward's choice.`, mine: false, tip};
-    return {text: `Next stop: ${P.name}, the Steward's choice (${P.why}).`, mine: false, tip};
+    const T0 = G.realm.trip, gw = !isStop(P.place) && T0 && T0.phase === 'home' ? gearHold(G, T0.party || []) : 0;      // a contract waits for the Company's gear to be mended (sim/wear.js)
+    return {text: `Next stop: ${P.name}, the Steward's choice (${P.why})${gw && gw >= readyFor(G, T0) - HOUR/2 ? `, once its gear is mended (ready by ${readyWord(G, gw)})` : ''}.`, mine: false, tip};
   }
   partyLine(){
     const G = this.guild, T = G.realm.trip, s = T && T.site && siteById(T.site), left = T && T.end ? Math.max(0, (T.end - G.clock) / HOUR) : 0;
@@ -1410,7 +1414,8 @@ export class Hud {
     if (T.phase === 'back') return [`The Company is walking home from ${s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)];
     if (T.phase === 'delve') return [`The Company is in ${s.name}  ·  Grade ${roman(s.grade)}, level ${siteLevel(G, s)}`, null];
     const wait = Math.max(0, (readyFor(G, T) - G.clock) / HOUR);      // (with a pick waiting, its rest is cut short: the same hours as the next stop's line)
-    return [`The Company ${T.why || 'rests'}${wait > 0 && !/^(stays|waits|has no)/.test(T.why || '') ? `  ·  sets out in ${wait.toFixed(1)} h` : ''}`, null];
+    const gw = gearHold(G, T.party || []), gearOn = gw && gw >= readyFor(G, T) - HOUR/2 && !/^(waits|has no)/.test(T.why || '');      // its gear being mended holds the next contract (sim/wear.js)
+    return [`The Company ${T.why || 'rests'}${gearOn ? `  ·  gear being mended: ready by ${readyWord(G, gw)}` : wait > 0 && !/^(stays|waits|has no)/.test(T.why || '') ? `  ·  sets out in ${wait.toFixed(1)} h` : ''}`, null];
   }
   realmHud(g, W, H, top, cloud){
     const G = this.guild, R = G.realm, TR = R.trip, navY = H - 40 - (this.bottom || 0), w = W - 8, M = this.realmMap, k = this.realmK || 1;

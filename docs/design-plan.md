@@ -184,7 +184,7 @@ Eight engines run side by side, and the depth comes from how they feed each othe
 
 - **An item is** a base type × rarity × item power × affixes, across 10 slots: main hand, off hand, helm, chest, gloves, boots, amulet, two rings and a trinket.
 - **Affixes:** about 120, pooled by slot, with ranges that scale with item power. Legendary items add one unique power; Ancestral items add a greater affix and higher power.
-- **Extras:** gem sockets, durability with repair costs, and 2- and 4-piece sets.
+- **Extras:** gem sockets and 2- and 4-piece sets. Gear never breaks and never loses stats, but a hard fight wears it: it is mended before those heroes take another contract, alongside the rest they take anyway, so only a hard fight adds a few hours; a smith shortens it; the repairs bill stays gold (the user, 1 Nov: "gears don't break but gets worn so heroes can't just back to back do stuff"; iq-m5-067j).
 - **Tooltips** follow the reference: damage per second, the comparison against what's equipped, every affix with its icon, sell value.
 - **People care about loot.** Greedy heroes expect a share, and passing someone over for an Ancestral drop costs loyalty.
 
@@ -255,7 +255,7 @@ Rooms have three upgrade tiers, adjacency bonuses (the forge next to the armoury
 | A weapons fair in town | Blades sell for 20% more for three days → spare swords turn into gold → the forge upgrade arrives a week early |
 | Ignoring the Ashen Cult | Threat grows → towns are raided → food prices rise → heroes demand higher wages |
 | An Ancestral sword drop | You give it to the knight → the greedy berserker grumbles for two days → a rival guild notices and sends a recruiting letter, which he laughs off if his mood is good |
-| Building the forge beside the armoury | Faster repairs → gear stays durable → fewer breakages mid-dungeon → deeper floors become possible |
+| Building the forge beside the armoury | Faster repairs → the Company sets out sooner after a hard fight → deeper floors become possible |
 
 ### Levels and Ascension
 
@@ -589,7 +589,7 @@ Alastair confirmed these on 24 Oct 2026.
 | Requests | Now and then; each resolves itself by the Charter if ignored (25 Oct). |
 | Expedition time | 10–15 real minutes per floor; multi-floor dungeons scale with depth (25 Oct). |
 | Away time | Leave any time; up to 7 days are simulated on return, with a "Since you left" report (25 Oct). |
-| Item depth | Full depth: item power, about 120 affixes, unique powers, sockets, sets, durability and comparisons. |
+| Item depth | Full depth: item power, about 120 affixes, unique powers, sockets, sets and comparisons (no durability: gear never breaks; worn gear is mended for a few hours after a hard fight, 1 Nov). |
 | Hero death | Semi-permanent. A hero who falls is out for a recovery period (days to weeks, with a chance of a lasting injury). Death is permanent only in Deathmark battles, such as the final boss of a multi-floor dungeon, and the game flags these before the party commits. |
 | Dungeons | Unpredictable by design: mixed generators, hidden modifiers, mid-run events and imperfect intel. |
 | Art finish | Same style, clean polished edges: double pixel density, no dithering on sprites, smooth light layer (25 Oct). |
@@ -690,6 +690,7 @@ Alastair confirmed these on 24 Oct 2026.
 | End game requirements | Reachable with time, the Steward steering towards them: the guild at rank S; the Crypt of Ash cleared; top guild (first among all rival guilds by renown for 7 in-game days running); a particular world boss slain (it appears at random, M6); and one more requirement drawn at random for each realm, changing from realm to realm. Legacy marks stay optional boons (28 Oct). |
 | Zoom and motion | Pinch zoom on every view: dungeon, hall and town 1–3×, realm map 1–4× (starts at 2×), each scene keeping its own; smooth while pinching, easing to a crisp whole-pixel step on release; double tap toggles 2×. Sheets slide and fade in, tabs soften in, scenes fade through dark (iq-m5-011, 27 Oct). |
 | Deathmark falls | A hero who falls in a Deathmark battle is gravely wounded, never killed: carried home, out for about a week, with a lasting scar (a trait with an upside and a downside). Nobody is lost for good in a fight (round 3, 28 Oct). |
+| Worn gear | Gear never breaks but wears: mending takes a little time after hard fights (floors fought, a hero down, a loss, a retreat), run alongside the rest after a contract; only a contract waits for it; a smith shortens it (a town's smithy or armoury, the forward camp's smith, the hall's forge and whoever works it, a master's apprentice with the Company); the repairs bill stays (the user, 1 Nov; iq-m5-067j). |
 | The Steward builds | The Steward builds rooms and hires recruits by the Charter's Purse, with gold sinks (hero wages, hall upkeep, repairs) shown on the Guild screen, and a Charter switch to keep building in the player's hands (round 3, 28 Oct). |
 | End game pace | A casual player (about an hour a day plus time away) reaches the end game in about three months; renown is paced to that, rank thresholds unchanged (round 3, 28 Oct). |
 | Hard but fair | Setbacks cost time, gold, mood and pride and leave marks, but never take a hero or a keepsake for good without a way back (28 Oct). |
