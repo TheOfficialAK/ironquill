@@ -26,6 +26,8 @@
    - pick (iq-m5-052, the user's point 6): the player's next stop is obeyed: when the Company sets out with a pick
      waiting it goes there (or first to the healers, saying so), and it never sits on a pick for long without a reason
      the player can read (sim/trip.js pickWait). A walk turned back for the pick (iq-m5-062, T.turned) is on its way to it.
+   - worn (iq-m5-067j, sim/wear.js): nobody on the way to or inside a contract with gear still being mended; mending
+     never left unreckoned, nor longer than the slowest pace allows.
    It changes nothing (it only reads), so it can run in the game (window.__iq.continuity()) and in tools/continuity.mjs,
    which plays guilds for weeks and must report no breaks before a release. */
 import { HALL, SITES, siteById, along, DAY, HOUR, dayNo, blocked } from './realm.js';
@@ -43,6 +45,7 @@ import { packFaults, companyAway } from './pack.js';
 import { members as householdOf, beds as householdBeds, errandsOut } from './household.js';
 import { pickWait, readyFor } from './trip.js';
 import { qdSnap, qdFaults } from './questdungeons.js';
+import { wearFaults } from './wear.js';
 
 const SPEED = 320;                 // map px an hour: a little over the fastest ship (95 px/h x 3.2)
 
@@ -148,6 +151,8 @@ export function continuity(g, prev){
     if (to !== prev.next && !T.mend && !T.turned && !gone && T.from !== prev.next) add('pick', null, `you picked ${prev.next} for the Company's next stop, but it set out for ${to}${T.why ? ` (${T.why})` : ''}`); }
   { const N = g.realm && g.realm.next; if (N && T && T.phase === 'home'){ const since = Math.max(N.set || 0, T.arrived || 0), w = pickWait(g);
       if ((g.clock || 0) - since > 30*HOUR && !(w && /^(waits|has no|is short|stays to defend)/.test(w)) && (g.clock || 0) >= readyFor(g, T)) add('pick', null, `the Company has sat on your pick (${N.place}) for ${(((g.clock || 0) - since)/HOUR).toFixed(0)} hours at ${T.place || 'the hall'} without a reason${T.why ? ` (it says: ${T.why})` : ''}`); } }
+  // worn gear (iq-m5-067j, sim/wear.js): nobody sets out on a contract with gear still being mended; mending never holds anyone for long
+  for (const f of wearFaults(g)) add('worn', null, f);
   // the quest dungeons' people (iq-m5-058): never anywhere without travelling there
   for (const f of qdFaults(g, prev && prev.qd)) add('quest', null, f);
   // the household: one place at a time, and no more than the beds

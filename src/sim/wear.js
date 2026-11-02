@@ -1,0 +1,114 @@
+/* Worn gear needs mending (iq-m5-067j; the user, 1 Nov: "gears don't break but gets worn so heroes can't just back to
+   back do stuff i guess. reasonably so"). Gear never breaks and never loses anything: a hard fight only leaves it
+   dented, notched and torn, and it takes a little time to put right before those heroes take on the next contract.
+   - After every contract (the Company's watched or settled while away, and the squads' alike, from sim/guild.js
+     settle) each hero who fought gets hours of mending work by how hard it was: the floors fought through, going down,
+     a lost fight and a retreat (WEAR). The work is capped, so mending never takes long.
+   - The work is done wherever the hero rests, at a pace by who mends it (RATE): the heroes themselves at a dungeon's
+     camp; a quarter faster with a master smith's apprentice when the guild employs a master (sim/forge.js); twice as
+     fast by a town's smithy or armoury, or the forward camp's travelling smith (also at a dungeon near it, sim/camps.js);
+     faster still at Cinderhold's great forge; at the hall by the forge's tier and whoever works it (heroes on smith
+     duty, the journeyman, the masters). On the road it goes on slowly by the evening fire.
+   - It runs alongside the rest the Company already takes after a contract (the camp rest, a town's stay, the hall's
+     rest), so after an ordinary contract it adds nothing; after a hard one a few hours. Only a contract waits for it
+     (sim/trip.js: the player's pick and the Steward's alike; sim/squads.js): a walk to a town, the hall or the healers
+     never does, and the Company always goes home to defend the hall.
+   - The repairs bill is as it was (sim/steward.js stewardSettle): gold, booked in the ledger as Repairs.
+   State: h.worn = {left: hours of work, at: clock of the last reckoning, rate: hours of work an hour}. Reckoned each
+   hour (from sim/camps.js basesHour) and at every contract's end; deterministic, no dice. */
+import { DAY, HOUR, siteById } from './realm.js';
+import { placeById } from './world.js';
+import { isCamp, campRepair } from './camps.js';
+import { tierOf, smithSpeed, masters } from './forge.js';
+import { awayNames } from './company.js';
+import { worksServices } from './works.js';
+
+export const WEAR = {floor: .45, down: 2, lost: 1.5, back: .5, cap: 6};      // hours of mending work: each floor fought through, going down, a lost fight, a retreat; at most cap
+/* hours of work an hour, by who mends it */
+export const RATE = {road: .5, field: 1, kit: 1.25, smith: 2, camp: 2, great: 2.5, hall: 1, forgeTier: .25, hallSmith: .5, hallSmithCap: 1.5};
+const SMITH_SVC = ['smithy', 'armoury'];
+
+/* the hours of mending a contract leaves on one hero's gear */
+export function wearOf(result, h){
+  const R = result || {}; if (!h || h.dead) return 0;
+  const w = WEAR.floor*Math.max(1, R.floors || 1) + (h.downed ? WEAR.down : 0) + (R.won ? 0 : WEAR.lost) + (R.fellBack || R.doorBack ? WEAR.back : 0);
+  return Math.min(WEAR.cap, Math.round(w*100)/100);
+}
+/* the hall's pace: the forge's tier and whoever works it */
+export function hallRate(g){
+  const t = tierOf(g); if (!t) return RATE.hall;
+  return RATE.hall + RATE.forgeTier*t + Math.min(RATE.hallSmithCap, RATE.hallSmith*smithSpeed(g, awayNames(g)));
+}
+/* a place's own smiths: a town's smithy or armoury, Cinderhold's great forge */
+function townRate(g, p){ const P = placeById(p); if (!P) return 0; const S = (P.services || []).concat(g ? worksServices(g, p) : []);
+  return S.includes('forge') ? RATE.great : S.some(s => SMITH_SVC.includes(s)) ? RATE.smith : 0; }
+const fieldRate = g => masters(g).length ? RATE.kit : RATE.field;
+/* where a hero's gear is mended now, and how fast: {k, rate, by} (by: who mends it, in words) */
+export function mendSpot(g, n){
+  const T = g.realm && g.realm.trip, inCo = T && [...(T.party || []), ...(T.carry || [])].includes(n);
+  const site = id => campRepair(g, {site: id}) !== 1 ? {k: 'camp', rate: RATE.camp, by: 'the forward camp\'s smith'} : {k: 'field', rate: fieldRate(g), by: masters(g).length ? 'the heroes, with a master smith\'s apprentice' : 'the heroes themselves'};
+  if (inCo && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){
+    if (T.phase === 'out' || T.phase === 'back') return {k: 'road', rate: RATE.road, by: 'the heroes, by the evening fire'};
+    if (T.phase === 'delve') return site(T.site);
+    const p = T.place; if (isCamp(p)) return {k: 'camp', rate: RATE.camp, by: 'the forward camp\'s smith'};
+    if (placeById(p)){ const r = townRate(g, p); return r ? {k: 'town', rate: r, by: r >= RATE.great ? `the great forge of ${placeById(p).name}` : `the smiths of ${placeById(p).name}`} : {k: 'field', rate: fieldRate(g), by: 'the heroes themselves'}; }
+    if (siteById(p)) return site(p);
+    return {k: 'field', rate: fieldRate(g), by: 'the heroes themselves'}; }
+  const rq = ((g.realm && g.realm.rejoin) || []).find(q => q.name === n); if (rq) return rq.phase === 'mend' || rq.phase === 'wait' ? {k: 'field', rate: RATE.field, by: 'their own hands'} : {k: 'road', rate: RATE.road, by: 'their own hands, by the fire'};
+  const q = ((g.squads && g.squads.list) || []).find(z => z.trip && (z.trip.party || z.members).includes(n)); if (q) return {k: 'road', rate: RATE.road, by: 'the squad, by the evening fire'};
+  const r = hallRate(g); return {k: 'hall', rate: r, by: tierOf(g) && r > RATE.hall ? 'the hall\'s forge' : 'the heroes, at the hall'};
+}
+/* bring a hero's mending up to now, at the pace of where they were; then set the pace of where they are */
+function reckon(g, n, h){
+  const W = h.worn; if (!W) return; const now = g.clock || 0;
+  W.left = Math.max(0, W.left - Math.max(0, now - (W.at || now))/HOUR*(W.rate || RATE.field)); W.at = now;
+  if (W.left <= 1e-6){ delete h.worn; return; }
+  W.rate = mendSpot(g, n).rate;
+}
+/* a contract has ended (sim/guild.js settle): the party's gear takes its wear */
+export function wearAfter(g, run){
+  const R = run && run.result; if (!R || !g.heroes) return;
+  for (const h of run.heroes || []){ const H = g.heroes[h.name]; if (!H || h.dead) continue; const w = wearOf(R, h); if (w <= 0) continue;
+    reckon(g, h.name, H); const W = H.worn || (H.worn = {left: 0, at: g.clock || 0, rate: RATE.field});
+    W.left = Math.min(WEAR.cap, Math.round((W.left + w)*100)/100); W.at = g.clock || 0; W.rate = mendSpot(g, h.name).rate; W.from = run.squadName ? 'squad' : 'company'; }
+}
+/* every hour (sim/camps.js basesHour): each hero's mending reckoned, at the pace of where they are now */
+export function wearHour(g){ for (const [n, h] of Object.entries(g.heroes || {})) if (h.worn) reckon(g, n, h); }
+/* the clock time a hero's gear is mended (0: nothing to mend) */
+export function mendedAt(g, n){ const h = g.heroes && g.heroes[n], W = h && h.worn; if (!W || !(W.left > 1e-6)) return 0;
+  const now = g.clock || 0, left = Math.max(0, W.left - Math.max(0, now - (W.at || now))/HOUR*(W.rate || RATE.field)); return left <= 1e-6 ? 0 : now + left/(W.rate || RATE.field)*HOUR; }
+/* the clock time the last of these heroes' gear is mended (0: all ready) */
+export function gearHold(g, names){ let t = 0; for (const n of names || []) t = Math.max(t, mendedAt(g, n)); return t > (g.clock || 0) ? t : 0; }
+export const isWorn = (g, n) => mendedAt(g, n) > (g.clock || 0);
+/* "14:00", or "tomorrow 02:00": the hour it is done, rounded up */
+export function readyWord(g, t){ const hr = Math.ceil(t/HOUR - 1e-6), clockHr = Math.floor((g.clock || 0)/HOUR), day = Math.floor(hr/24) - Math.floor(clockHr/24);
+  return `${day > 0 ? 'tomorrow ' : ''}${String(hr % 24).padStart(2, '0')}:00`; }
+/* the hero line: "gear being mended: ready by 14:00", or null */
+export function wornLine(g, n){ const t = mendedAt(g, n); return t > (g.clock || 0) ? `gear being mended: ready by ${readyWord(g, t)}` : null; }
+/* the Company's line: its gear being mended and when it is ready, or null */
+export function companyWornLine(g){ const T = g.realm && g.realm.trip; if (!T) return null; const t = gearHold(g, T.party || []); return t ? `gear being mended: ready by ${readyWord(g, t)}` : null; }
+
+/* the continuity engine's checks (sim/continuity.js): nobody sets out on a contract with gear still being mended, and
+   mending never holds anyone for long */
+export function wearFaults(g){
+  const out = [], now = g.clock || 0, T = g.realm && g.realm.trip;
+  // worn gear is only ever taken on at a contract's end and must be mended before the next one, so nobody on the way to
+  // or inside a contract may still have mending left
+  if (T && T.kind === 'contract' && (T.phase === 'out' || T.phase === 'delve')) for (const n of T.party || []) if (mendedAt(g, n) > (T.start || 0) + 60) out.push(`${n} set out for a contract with gear still being mended`);
+  for (const q of (g.squads && g.squads.list) || []){ const S = q.trip; if (!S || S.recalled || now >= S.done) continue; for (const n of S.party || []) if (mendedAt(g, n) > (S.start || 0) + 60) out.push(`${n} set out with ${q.name} with gear still being mended`); }
+  for (const [n, h] of Object.entries(g.heroes || {})){ const W = h.worn; if (!W) continue;
+    if (!(W.left >= 0) || W.left > WEAR.cap + 1e-6) out.push(`${n}'s gear has ${W.left} hours of mending`);
+    if (!(W.rate > 0)) out.push(`${n}'s gear is mended at no pace at all`);
+    else if (W.left/W.rate > 2*WEAR.cap/RATE.road) out.push(`${n}'s gear would take over ${Math.round(W.left/W.rate)} hours to mend`);
+    if (now - (W.at || 0) > HOUR*2.01) out.push(`${n}'s mending has not been reckoned for ${Math.round((now - W.at)/HOUR)} hours`); }
+  return out;
+}
+
+export const WEAR_TIPS = {
+  worn: {title: 'Gear being mended', what: 'A hard fight dents armour and notches blades. Gear never breaks and nothing is lost, but it is mended before those heroes take another contract: the time shown is when it is done.',
+    forWhat: 'Knowing when the Company or a squad can take its next contract.',
+    how: 'Floors fought, a hero going down, a lost fight and a retreat wear it. Mending runs alongside the rest after a contract, so only a hard one adds a few hours. A smith mends it faster; a walk to a town never waits for it.'},
+  mending: {title: 'Mending gear', what: `Hours of work to put worn gear right, ${WEAR.cap} at most after the hardest fight. The heroes do it themselves at a dungeon's camp; a smith does it twice as fast.`,
+    forWhat: 'Why the Company sometimes rests a little longer after a hard contract.',
+    how: 'Done on its own wherever the heroes rest. Sooner with the hall\'s Forge and a smith working it, in a town with a smithy or armoury, at a forward camp, or with a master smith in the guild\'s employ.'}};
+export { DAY };

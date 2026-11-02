@@ -31,6 +31,7 @@ import { householdHour } from './household.js';
 import { chaptersOpen } from './chapter.js';
 import { treasuryHour } from './treasuryhub.js';
 import { careHour } from './care.js';
+import { wearHour } from './wear.js';
 
 /* the tuning: far (hours on foot from the hall) and need (the Steward sets one up without
    asking); setup and daily (gold, by the guild's level like every price, and by the kind of place); packs up after
@@ -192,6 +193,7 @@ export function basesHour(g){
   if (!g || !g.realm) return;
   campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g); qdHour(g);
   careHour(g);      // field dressings and mending draughts for the Company's wounded (sim/care.js)      // (and the quest dungeons' people: sim/questdungeons.js) heroes mending away from the Company and travelling back to it (sim/rejoin.js)
+  wearHour(g);      // worn gear mended where each hero rests (sim/wear.js)
   householdHour(g);      // the household: helpers walking in, errands, the healers' aides (sim/household.js)
   treasuryHour(g);      // the Treasury: scar care at the temples, the auction's sale, the Games (sim/treasuryhub.js)
   reconcile(g);      // the ledger's balance is the gold in the coffers (sim/ledger.js)

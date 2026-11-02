@@ -21,7 +21,7 @@ import { RealmMap } from './view/realmmap.js';
 import { Cloud } from './net/cloud.js';
 import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
 import { tickHall } from './sim/hall.js';
-import { tripStep, tripBack, contractOpts, sceneNow, partyAt } from './sim/trip.js';
+import { tripStep, tripBack, contractOpts, sceneNow, partyAt, readyFor } from './sim/trip.js';
 import { art } from './view/propart.js';
 import { siteById, realmDay, dayNo, DAY, weatherAt } from './sim/realm.js';
 import { resolveContract } from './sim/away.js';
@@ -272,7 +272,7 @@ function awayStep(){
     // on the road or at home: jump straight to the next thing that happens
     const T = trip(); let dt = 60*PACE;
     if (T && (T.phase === 'out' || T.phase === 'back')){ const ev = T.events.find(e => !e.done); const nextAt = ev ? T.start + ev.at*(T.end - T.start) : T.end; dt = Math.max(1, nextAt - guild.clock + .01); }
-    else if (T && T.phase === 'home') dt = Math.max(1, T.readyAt - guild.clock + .01);
+    else if (T && T.phase === 'home'){ const rf = readyFor(guild, T); dt = Math.max(1, (rf > T.readyAt ? rf : T.readyAt) - guild.clock + .01); }      // (a pick waiting on the Company's gear being mended: sim/wear.js)
     dt = Math.min(dt, C.left, DAY/4); C.left -= dt; advance(dt);
   }
   if (C.left <= 0) finishAway();
