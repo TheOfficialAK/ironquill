@@ -100,7 +100,7 @@ export function meetTick(run, heroes, fighting, A){
     S.forEach((s, i) => { const foes = run.foes.filter(f => f.alive && f.aware && !f.hidden);
       if (fighting && foes.length){ const f = foes.reduce((a, b) => Math.hypot(b.x - s.x, b.y - s.y) < Math.hypot(a.x - s.x, a.y - s.y) ? b : a);
         if (Math.hypot(f.x - s.x, f.y - s.y) > 1.3) A.moveE(s, f.x, f.y, A.speed, 1.1); else { s.cd -= .05; s.facing = f.x > s.x ? 1 : -1; if (s.cd <= 0){ s.cd = MEET.helpEvery; s.anim.atk = .3; A.hurt(f, Math.max(1, Math.round(f.maxHp*MEET.helpHit))); M.hits++; } } }
-      else { const T = A.trail(2.4 + i*.9), tx = T.x, ty = T.y; if (Math.hypot(tx - s.x, ty - s.y) > .8) A.moveE(s, tx, ty, A.speed, .6); } });
+      else { const T = A.trail(3.9 + i*.9), tx = T.x, ty = T.y; if (Math.hypot(tx - s.x, ty - s.y) > .8) A.moveE(s, tx, ty, A.speed, .6); } });
     if (!M.helped && M.hits >= 3){ M.helped = true; A.log(`${they(M)} fight${M.who === 'rival' || M.n > 1 ? '' : 's'} beside the party.`, 'gold'); }
     return; }
   // the rest go their own way after a while

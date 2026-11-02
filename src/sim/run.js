@@ -811,7 +811,7 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (e.chill > 0 && e.team === 0) speed *= .7;                 // frost slows
   speed *= WX(run).move;                                          // frost underfoot
   if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= run.wx.wade; }      // wading through a flooded room
-  const need = !e.path || e.pathT <= 0 || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
+  const need = !(opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty)) && (!e.path || e.pathT <= 0) || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
   if (need){
     const knownTraps = run.d.traps.filter(t => t.seen), occ = e.occT > run.t ? occupied(run, e, tx, ty) : null;
     const tc = knownTraps.length ? (x, y) => knownTraps.some(t => Math.floor(t.x) === x && Math.floor(t.y) === y) ? 12 : 0 : null;
@@ -819,15 +819,24 @@ function moveToward(run, e, tx, ty, speed, opts){
     e.pathT = .6 + run.r() * .3; e.pathGoal = [tx, ty];
   }
   let nx = tx, ny = ty;
-  if (e.path && e.path.length){
+  const direct = opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty);      // (iq-m5-070) a walker with open ground to their slot walks straight to it, not along the cells' middles
+  if (direct){ e.path = null; e.pathT = 0; }
+  else if (e.path && e.path.length){
     while (e.path.length > 1 && Math.hypot(e.path[0][0] - e.x, e.path[0][1] - e.y) < .35) e.path.shift();
     [nx, ny] = e.path[0];
     if (e.path.length === 1 && Math.hypot(tx - e.x, ty - e.y) < 1.5){ nx = tx; ny = ty; }
   }
-  const dx = nx - e.x, dy = ny - e.y, l = Math.hypot(dx, dy);
+  let dx = nx - e.x, dy = ny - e.y, l = Math.hypot(dx, dy);
   if (l < .05) return true;
   if (e.team === 0) speed *= 1 + stat(e, 'move') + (has(e, 'treads') ? .15 : 0);
-  const step = Math.min(l, speed*DT);
+  let step = Math.min(l, speed*DT);
+  const S = opts && opts.steer;
+  if (S){ // (iq-m5-070) a walker turns gradually, slowing through a sharp turn, instead of snapping to each waypoint
+    const want = Math.atan2(dy, dx); if (S.hd == null) S.hd = want;
+    let da = want - S.hd; da -= Math.round(da/(Math.PI*2))*Math.PI*2;
+    const mt = (S.turn || WALK_TUNE.turn)*DT; S.hd += Math.max(-mt, Math.min(mt, da));
+    step *= Math.max(.25, Math.cos(Math.min(Math.PI/2, Math.abs(da))));
+    dx = Math.cos(S.hd)*l; dy = Math.sin(S.hd)*l; }
   bodyMove(run, e, dx/l*step, dy/l*step);
   if (Math.abs(dx - dy) > .08) e.facing = (dx - dy) > 0 ? 1 : -1;   // screen-space facing in the isometric view
   e.anim.walk += step;
@@ -922,6 +931,13 @@ function flankPoint(run, f, tgt, r){
     if (BODY.on ? !bodyList(run).some(q => q !== f && q !== tgt && Math.hypot(q.x - x, q.y - y) < bodyR(q) + bodyR(f) - BODY.tol) : !run.foes.some(q => q !== f && q.alive && Math.hypot(q.x - x, q.y - y) < .5)) return [x, y]; }      // (iq-m5-065b: a spot no body stands on)
   return first || [tgt.x, tgt.y];
 }
+/* open ground all the way from one point to another, wide enough for a body (iq-m5-070): sampled every fifth of a tile,
+   with the body's width either side */
+function clearLine(run, x0, y0, x1, y1){
+  const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy); if (l < .05) return true; const n = Math.ceil(l/.2), px = -dy/l*.3, py = dx/l*.3;
+  for (let i = 1; i <= n; i++){ const x = x0 + dx*i/n, y = y0 + dy*i/n;
+    for (const [ax, ay] of [[x, y], [x + px, y + py], [x - px, y - py]]) if (!passable(run.d, Math.floor(ax), Math.floor(ay), run.gateOpen) || solidAt(run, ax, ay)) return false; }
+  return true; }
 function solidAt(run, x, y){ return !!run.d.block[Math.floor(y)*run.d.W + Math.floor(x)]; }
 function separate(run){
   if (!BODY.on || run.noBodies){ return separateOld(run); }
@@ -2141,9 +2157,12 @@ function walkStep(run, heroes){
   run.waitT = pace === 0 ? (run.waitT || 0) + DT : 0;
   if (run.waitT > (lost ? 30 : 10)) pace = .35;                     // nobody waits forever
   if (L.act) actStep(run, L);
-  else if (run.goal && pace > 0){
+  else if (run.goal && (pace > 0 || walker(run, L).v > .05)){
+    if (pace === 0) walker(run, L).v = Math.max(0, walker(run, L).v - walker(run, L).acc*1.6*DT);
     const x0 = L.x, y0 = L.y;
-    moveToward(run, L, run.goal.x, run.goal.y, CLASSES[L.cls].speed*WALK*pace, {near: (run.goal.near || .6)*.7});
+    const lw = walker(run, L), lv = CLASSES[L.cls].speed*WALK*pace;      // (iq-m5-070) the leader eases into and out of a pace, and turns gradually
+    lw.v += Math.max(-lw.acc*1.6*DT, Math.min(lw.acc*DT, lv - lw.v));
+    moveToward(run, L, run.goal.x, run.goal.y, Math.max(.15, lw.v), {near: (run.goal.near || .6)*.7, steer: lw});
     const mx = L.x - x0, my = L.y - y0, ml = Math.hypot(mx, my);
     if (ml > .001){ run.heading = [run.heading[0]*.9 + mx/ml*.1, run.heading[1]*.9 + my/ml*.1]; const hl = Math.hypot(...run.heading) || 1; run.heading = [run.heading[0]/hl, run.heading[1]/hl]; }
     if (Math.hypot(run.goal.x - L.x, run.goal.y - L.y) < (run.goal.near || .6)) onArrive(run, run.goal);
@@ -2154,19 +2173,33 @@ function walkStep(run, heroes){
   // breadcrumbs for the others
   const last = run.trail[run.trail.length - 1];
   if (!last || Math.hypot(last.x - L.x, last.y - L.y) > .3){ run.trail.push({x: L.x, y: L.y}); if (run.trail.length > 90) run.trail.shift(); }
-  // now and then the marching order shifts
-  if (run.tick % 900 === 450 && run.order.length > 1){ const i = run.r.int(0, run.order.length - 2); [run.order[i], run.order[i + 1]] = [run.order[i + 1], run.order[i]]; }
+  // (iq-m5-070) the marching order is the formation's and stays put: nobody swaps places through another
   curiosity(run, heroes, L);
-  // everyone else walks their own line along the leader's path
-  let rank = 0;
+  // everyone else walks their own line (iq-m5-070, the user: "their own unique path that doesnt clash or intersect, like
+  // how real people walk"): each to their own slot in a loose formation by role, a body and a half from the others, laid
+  // along the leader's recent trail (lanes by the width there: single file in a one-wide passage, two abreast in a
+  // two-wide one, fanned out in a room), each at their own pace, easing in and out of it and turning gradually
+  const regroup = run.walkTick !== run.tick - 1; run.walkTick = run.tick;      // (back to walking after a fight, a puzzle, a camp: everyone takes up the formation from where they stand)
+  if (regroup) for (const h of heroes){ const w = walker(run, h); w.v = 0; w.wait = 0; }      // (each sets off in their own time)
+  const slots = formation(run, L, heroes.filter(h => h !== L && !h.act), regroup);
   for (const id of run.order){
     const h = heroes.find(q => q.id === id); if (!h || h === L) continue;      // a new leader (the knight has fallen) no longer follows itself
     if (h.act){ actStep(run, h); continue; }
-    const f = h.fol, back = 1.1 + rank*1.0 + f.gap; rank++;
-    if (f.look > 0){ f.look -= DT; if (dist(h, L) < 4.5) continue; f.look = 0; }
-    const tp = trailAt(run, L, back), wob = Math.sin(run.t*f.rate + f.phase)*.45 + f.side*.25;
-    let tx = tp.x - tp.dy*wob, ty = tp.y + tp.dx*wob;
-    if (!passable(d, Math.floor(tx), Math.floor(ty), run.gateOpen) || solidAt(run, tx, ty)){ tx = tp.x; ty = tp.y; }
+    const f = h.fol, w = walker(run, h), sl = slots.get(h.id); if (!sl) continue;
+    if (f.look > 0){ f.look -= DT; w.v = Math.max(0, w.v - w.acc*1.6*DT); if (dist(h, L) < 4.5) continue; f.look = 0; }
+    // the slot eases where it moves (a corridor opening into a room is a drift outward, not a jump)
+    if (w.sb == null || Math.abs(sl.b - w.sb) > 3){ w.sb = sl.b; w.sl = sl.l; }
+    else { const k = Math.min(1, DT*WALK_TUNE.ease); w.sb += (sl.b - w.sb)*k; w.sl += (sl.l - w.sl)*k; }
+    { const pt = trailPt(run, L, w.sb), nx = pt.x - pt.dy*w.sl, ny = pt.y + pt.dx*w.sl;
+      const sv = w.tx == null ? 0 : Math.min(4, Math.hypot(nx - w.tx, ny - w.ty)/DT); w.sv += (sv - w.sv)*Math.min(1, DT*4);      // how fast their slot moves (they match it)
+      w.tx = nx; w.ty = ny; }
+    let tx = w.tx, ty = w.ty;
+    // personal room: someone closer than a body and a half pushes where they aim aside (they go round, not through)
+    { const reach = Math.max(1, Math.hypot(tx - h.x, ty - h.y));
+      for (const o of heroes){ if (o === h) continue; const ox = h.x - o.x, oy = h.y - o.y, od = Math.hypot(ox, oy);
+        if (od < WALK_TUNE.room && od > 1e-3){ const k = (WALK_TUNE.room - od)*WALK_TUNE.push*reach/od; tx += ox*k; ty += oy*k; } } }
+    if (!passable(d, Math.floor(tx), Math.floor(ty), run.gateOpen) || solidAt(run, tx, ty)){ tx = w.tx; ty = w.ty; }
+    if (!passable(d, Math.floor(tx), Math.floor(ty), run.gateOpen) || solidAt(run, tx, ty)){ const tp = trailAt(run, L, sl.b); tx = tp.x; ty = tp.y; }
     if (f.ghost != null && trailWalk(run, h, f, L)) continue;      // the last resort: walked on along the leader's own steps
     const dd = Math.hypot(tx - h.x, ty - h.y);
     // stuck (iq-m5-062): no headway for two seconds while far from where they should be, or no way to the leader: plan
@@ -2175,10 +2208,78 @@ function walkStep(run, heroes){
       f.stuck = far && (moved < .25 || f.pd === Infinity) ? (f.stuck || 0) + 1 : 0; f.chk = [h.x, h.y];
       if (f.stuck){ h.path = null; h.pathT = 0; }
       if (f.stuck >= 3 && run.trail.length > 1){ let bi = 0, bd = Infinity; run.trail.forEach((q, i) => { const e = Math.hypot(q.x - h.x, q.y - h.y); if (e < bd){ bd = e; bi = i; } }); f.ghost = bi; f.stuck = 0; run.stats.regroup = (run.stats.regroup || 0) + 1; continue; } }
-    if (dd > .35){ const sp = CLASSES[h.cls].speed*WALK*f.spd*(dd > 3 ? 1.45 : dd > 1.4 ? 1.12 : .85); moveToward(run, h, tx, ty, sp, {near: .25}); }
-    else if (run.r() < .004){ f.look = 1 + run.r()*1.6; h.facing = run.r() < .5 ? 1 : -1; }   // pause to look around
-    if (run.r() < .0015) f.gap = run.r()*.4;
+    // their own pace: a speed that drifts a little, a moment's delay before setting off, eased in and out
+    const base = CLASSES[h.cls].speed*WALK*f.spd*(1 + WALK_TUNE.drift*Math.sin(run.t*w.rate + w.ph));
+    w.wait = dd > w.dz ? w.wait + DT : 0;
+    const want = dd <= w.dz*.6 || (w.v < .05 && w.wait < w.react) ? 0 : Math.min(base*(dd > 2.5 ? 1.5 : 1.3), Math.max(base*.3, w.sv*(1 + WALK_TUNE.drift*Math.sin(run.t*w.rate + w.ph)) + (dd - w.dz*.5)*WALK_TUNE.gain));
+    w.v += Math.max(-w.acc*1.6*DT, Math.min(w.acc*DT, want - w.v));
+    if (w.v > .03) moveToward(run, h, tx, ty, w.v, {near: .1, steer: w});
+    else if (w.r() < WALK_TUNE.look){ f.look = .8 + w.r()*1.8; h.facing = w.r() < .5 ? 1 : -1; }   // pause to look around
+    if (w.r() < .0015) f.gap = w.r()*.4;
   }
+}
+/* ------------------------------------------------------------------ the party's walk (iq-m5-070)
+   Each walker's own ways (from their own stream, so nothing else's dice move): where they stand while waiting (dz), how
+   quickly they set off (react) and get up to pace (acc), the drift of their pace (rate, ph), their heading (hd) and
+   current speed (v). The formation: a slot for each by role, set along the leader's trail and kept apart by GAP. */
+export const WALK_TUNE = {settle: .08, gain: 1.3, gap: 1.15, margin: .38, wide: 2.6, room: 1.35, push: .9, turn: 5.5, ease: 3.5, drift: .07, breathe: .22, sway: .16, look: .004};
+const FAN = {scout: [.55, 1.3], front: [1.3, 1.0], ranged: [2.35, .8], healer: [2.75, .35], other: [2.1, .8]};
+const fanOf = h => isScout(h) ? FAN.scout : isFront(h) ? FAN.front : isHealer(h) ? FAN.healer : isRanged(h) ? FAN.ranged : FAN.other;
+function walker(run, h){ const f = h.fol || (h.fol = {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0});
+  if (!f.w){ const r = rng(hashSeed(run.seed, 'walk', h.name || h.id)); f.w = {r, dz: .2 + r()*.22, react: .15 + r()*.75, acc: 1.8 + r()*1.8, rate: .45 + r()*.5, ph: r()*6.28, br: .5 + r()*.45, bph: r()*6.28, sw: .25 + r()*.3, sph: r()*6.28, v: 0, wait: 0, hd: null, tx: null, ty: null, sb: null, sl: 0, sv: 0}; }
+  return f.w; }
+/* free room either side of a point, across the way (dx, dy), up to `max` tiles */
+function sideRoom(run, x, y, nx, ny, max){
+  let k = 0; for (; k < max; k += .1){ const px = x + nx*(k + .1), py = y + ny*(k + .1); if (!passable(run.d, Math.floor(px), Math.floor(py), run.gateOpen) || solidAt(run, px, py)) break; }
+  return k; }
+/* a point on the trail with the way's direction there, smoothed over a pace either side; past the trail's start, on
+   back along the way the leader came while there is open ground */
+function trailPt(run, L, b){
+  const a = trailAt(run, L, Math.max(0, b - .7)), c = trailAt(run, L, b + .7), p = trailAt(run, L, b);
+  let dx = a.x - c.x, dy = a.y - c.y, l = Math.hypot(dx, dy); if (l < .2){ dx = p.dx; dy = p.dy; l = Math.hypot(dx, dy) || 1; }
+  return {x: p.x, y: p.y, dx: dx/l, dy: dy/l}; }
+/* the formation: each follower's slot, by role (the scout out to a flank, the front fighters at the leader's shoulders,
+   the ranged and the healer behind), on alternate sides, then set along the trail one by one in that order, each kept
+   GAP from those before (in a narrow place that is single file or two abreast, never someone squeezed between), the
+   order along the way never changing; a slow sway and breathing in each, so nobody walks in another's footsteps */
+function formation(run, L, mates, regroup){
+  const out = new Map(); if (!mates.length) return out;
+  const T = WALK_TUNE, s0 = (L.fol && L.fol.side) || 1;
+  const list = mates.map(h => { const [b, l] = fanOf(h); return {h, w: walker(run, h), b: b + (h.fol ? h.fol.gap : 0), l}; }).sort((p, q) => p.b - q.b || p.h.id - q.h.id);
+  for (const h of run.heroes){ if (h.fol && h.fol.w && !mates.includes(h)) h.fol.w.out = true; }
+  // the order along the way and the side each walks on: chosen when the walk begins (or someone rejoins it) as the one
+  // with the least walking to everyone's place, so nobody has to cross another to reach it (the shortest way for all
+  // never crosses); then each drifts slowly back to their role's place in the order, overtaking on their own side only
+  if (regroup || list.some(s => s.w.key == null || s.w.out)){
+    const bs = list.map(s => s.b).sort((a, b) => a - b), perms = [], flex = list.filter(s => s.l >= .5);
+    const permute = (a, k) => { if (k === a.length){ perms.push(a.slice()); return; } for (let i = k; i < a.length; i++){ [a[k], a[i]] = [a[i], a[k]]; permute(a, k + 1); [a[k], a[i]] = [a[i], a[k]]; } };
+    permute(list.slice(), 0); if (perms.length > 24) perms.length = 24;
+    let best = null;
+    for (const P of perms) for (let m = 0; m < (1 << flex.length); m++){
+      const sides = new Map(); flex.forEach((s, j) => sides.set(s, m & (1 << j) ? -1 : 1)); list.forEach((s, j) => { if (!sides.has(s)) sides.set(s, j % 2 ? -s0 : s0); });
+      const pos = place(run, L, P.map((s, j) => ({s, b: bs[j], side: sides.get(s), l: s.l})), true); let c = 0; P.forEach(s => { const q = pos.get(s.h.id); c += Math.hypot(q.x - s.h.x, q.y - s.h.y); });
+      if (!best || c < best.c - 1e-6) best = {c, P, sides}; }
+    best.P.forEach((s, j) => { s.w.key = bs[j]; s.w.side = best.sides.get(s); s.w.out = false; });
+  } else for (const s of list) s.w.key += (s.b - s.w.key)*Math.min(1, DT*T.settle);
+  list.sort((p, q) => p.w.key - q.w.key || p.h.id - q.h.id);
+  return place(run, L, list.map(s => ({s, b: s.b, side: s.w.side, l: s.l})), false);
+}
+/* the slots set along the trail one by one in order, each kept GAP from those before (in a narrow place that makes
+   single file or two abreast) and never ahead of the one before; a slow sway and breathing in each (still: without) */
+function place(run, L, rows, still){
+  const T = WALK_TUNE, out = new Map(), placed = [{b: 0, l: 0, x: L.x, y: L.y}]; let prev = 0;
+  for (const {s, b: b0, side, l: l0} of rows){ const w = s.w;
+    let b = Math.max(b0 + (still ? 0 : T.breathe*Math.sin(run.t*w.br + w.bph)), prev + .1), l = 0, pt = null;
+    for (let k = 0; k < 24; k++){ pt = trailPt(run, L, b);
+      const nx = -pt.dy, ny = pt.dx, R = sideRoom(run, pt.x, pt.y, nx, ny, 2.6), Lf = sideRoom(run, pt.x, pt.y, -nx, -ny, 2.6);
+      const want = l0*side + (still ? 0 : T.sway*Math.sin(run.t*w.sw + w.sph)), lo = -Lf + T.margin, hi = R - T.margin;
+      l = lo > hi ? (R - Lf)/2 : Math.max(lo, Math.min(hi, want));
+      const x = pt.x - pt.dy*l, y = pt.y + pt.dx*l;
+      if (placed.every(q => Math.hypot(q.b - b, q.l - l) >= T.gap && Math.hypot(q.x - x, q.y - y) >= T.gap)) break;
+      b += .25; }
+    const x = pt.x - pt.dy*l, y = pt.y + pt.dx*l;
+    placed.push({b, l, x, y}); prev = b; out.set(s.h.id, {x, y, b, l}); }
+  return out;
 }
 /* a follower who could not find their own way on walks the leader's own steps from the nearest of them (each step was
    walked, so it is open ground), until near the others again; false once they are (they then follow as before) */
