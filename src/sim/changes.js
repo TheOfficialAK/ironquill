@@ -62,9 +62,14 @@ const coastX = y => { for (let i = 0; i + 1 < COAST.length; i++){ const [x1, y1]
 export const regionAt = (x, y) => { let best = 'heartland', bd = Infinity; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; };
 const nearRiver = (x, y, m) => RIVERS.some(rv => rv.pts.some(([px, py]) => Math.hypot(px - x, py - y) < m));
 /* a spot beside a road: [x, y, node] clear of the sea, the rivers, places and sites; off: how far from the road */
+/* a road for a new thing's spot: the roads as they stood before Sallowmouth's road (iq-m5-069) are picked by the same
+   draw as before, and the roads added since take only the top of the draw, so the realm's earlier picks stay where they
+   were (a pick moves only when its draw falls in the last 1 in ROADS.length, where the last old road had it) */
+export const PICK_ROADS = 57;      // the roads before iq-m5-069
+export function pickRoad(r){ const u = r(), N = ROADS.length, n0 = Math.min(PICK_ROADS, N); if (N <= n0 || u < n0/N) return ROADS[Math.min(n0 - 1, Math.floor(u*n0))]; return ROADS[n0 + Math.min(N - n0 - 1, Math.floor((u - n0/N)*N))]; }
 export function spotByRoad(r, off){
   for (let k = 0; k < 60; k++){
-    const road = r.pick(ROADS), i = r.int(0, road.length - 2), a = NODES[road[i]], b = NODES[road[i + 1]], t = .25 + r()*.5;
+    const road = pickRoad(r), i = r.int(0, road.length - 2), a = NODES[road[i]], b = NODES[road[i + 1]], t = .25 + r()*.5;
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 120) continue;
     const [px, py, tx, ty] = lineAt(roadLine(road[i], road[i + 1]), t), tl = Math.hypot(tx, ty) || 1, dx = tx/tl*L, dy = ty/tl*L;
     const side = r() < .5 ? -1 : 1, o = off[0] + r()*(off[1] - off[0]), x = Math.round(px - dy/L*o*side), y = Math.round(py + dx/L*o*side);

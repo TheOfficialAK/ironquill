@@ -1,5 +1,9 @@
 # Checkpoint (1 Nov 2026, evening; main at iq-m5-067, 70d4971). Resume here.
 
+
+## iq-m5-069 built (2 Nov, branch `work-smith69`, from main at iq-m5-067l; pushed, checks run, not on main)
+Round 14 (in chat): the Steward's detour to a smith after a very hard fight (`src/sim/wear.js smithDetour`, decided in `trip.js tripBack`, asked last in `company.js stewardNext`; said on the realm card, the next stop and the feed; never over the player's pick; squads mend where they are) and Sallowmouth's lane a real road (last in `WORLD_ROADS`; the Merrow about 20 hours nearer with fares; `changes.js pickRoad` keeps earlier picks). Numbers and the open choice (the detour almost never pays with mending this short) in `docs/m5-living.md`. Next: the armoury room with richly furnished rooms, the hall's back two walls kept standing (Round 14).
+
 ## iq-m5-067i built (1 Nov, branch `work-tweaks67i`, from main at iq-m5-067h; pushed, checks run, not on main)
 Round 13 answered in chat ("ok to all"): Kingsgrave and the two country ferries unchanged; Brackley Fort moved onto a spur off the hall (1.1 hours, was 3.0; no other journey changed); Reedmarsh's main bridge stone on piers (three arches); a lane to Sallowmouth's landing, drawn and policed but not planned over, so no journey's hours change (its jetty now on the lane's bank). Details and numbers in `docs/m5-living.md` (section iq-m5-067i). Round 13 is closed. To release: merge onto main, rerun the checks, republish the preview.
 
