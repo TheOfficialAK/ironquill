@@ -1,3 +1,18 @@
+# Checkpoint (2 Nov 2026, evening UTC+8; main at iq-m5-074c, 7c17a60). Resume here.
+
+Released 2 Nov (main and the preview v86): 068 seats and furniture; 069 smith detour + Sallowmouth road (+ the wearFaults fix); 069b detour at a third of the cap, when no slower; 071 skills on the hero page, squads followable, squads' own quests; 073 the Armoury beside the forge, every Guild Quarter room furnished, back walls standing; 074 time away (a day away = about an hour of play, cap 4 days, no replay); 074b/074c the road scene's closing card in plain words ("The Company comes away with 6 gold.", "It cost the Company ...", "Spirits are up/down.") replacing "Gained or lost:".
+
+Ready to release next:
+1. iq-m5-075, the party walks like people (iq-m5-070 merged with main at 074, in scratchpad worktree wt_70 on local branch rel70, commit not pushed to main): determinism 16 same, continuity no breaks, raiddet same, straggle 0 left behind, police static/data/sim 0 errors 0 warnings. To do: merge main (074b/c: only hud.js, version lines), token iq-m5-075 kept, push main, preview (src/sim/run.js, src/sim/meet.js), shots in scratchpad/walk70.
+
+Known issue to fix: the UI audit flags the raid-live screen on Pro Max: the raid toast ("Red Wardens raid the hall! ...") sits over the line behind it (a ticker/chip). Not from 074b/c; check whether it is on main since 071 (squad card) or 074 (cover); fix in hud.js note placement.
+
+Open questions for the user: the end-game pace now that time away is small (rank S ~21–23 months at an hour a day; offer to speed play's own pace to ~6 months); squad quests raising town standing (recommend no); back walls full height (recommend keep).
+
+Next task (queued): roomier interiors for buildings that open; every tavern/inn large and lively (Prancing Pony: groups of heroes and rivals, a minstrel, songs, dancing at night), the Company lodging upstairs, barmaids and courtesans kept tasteful and off-screen (no explicit animations). Then places as scenes and portraits; the lushness pass (true back views); the rest of M5; the weave audit (ask first); M6; end game; launch.
+
+Quota note: the user asked to keep work tight; avoid many parallel helpers; never push before checks finish (074b went out with a syntax error and was fixed in 074c).
+
 # Checkpoint (2 Nov 2026; branch `work-armoury73` at iq-m5-073, from main at iq-m5-068). Resume here.
 
 ## iq-m5-073 built (2 Nov, branch `work-armoury73`; pushed, checks run, not on main)
