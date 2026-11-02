@@ -6,9 +6,10 @@
 import fs from 'fs';
 import { GRADES, powerAt } from '../src/sim/realm.js';
 import { SPRAWL_TUNE } from '../src/sim/run.js';
+import { fitDepth } from '../src/sim/away.js';      // a floor's depth on the fit's old scale (iq-m5-077)
 const rows = process.argv.slice(2).flatMap(f => JSON.parse(fs.readFileSync(f, 'utf8'))).filter(r => !r.door);
 const groups = {}; for (const r of rows){ const k = r.kind + (r.last ? ':final' : ':lt'); (groups[k] = groups[k] || []).push(r); }
-const off = r => -.12*r.floor - .9*Math.max(0, r.floor - 2) + Math.log(1 / (GRADES[r.gr].bossF*(r.bk || 1)*(r.pz ? SPRAWL_TUNE.boss : 1)))*1.5;
+const off = r => { const fl = fitDepth(r.floor, r.gr); return -.12*fl - .9*Math.max(0, fl - 2) + Math.log(1 / (GRADES[r.gr].bossF*(r.bk || 1)*(r.pz ? SPRAWL_TUNE.boss : 1)))*1.5; };
 const sig = x => 1/(1 + Math.exp(-x));
 // shared s, per-group a and k, by gradient ascent on the log likelihood
 const P = {s: 3}; for (const g in groups){ P['a' + g] = 0; P['k' + g] = 1; } for (let gr = 1; gr <= 8; gr++) P['g' + gr] = 0;      // and an offset by grade (iq-m5-060), held near 0

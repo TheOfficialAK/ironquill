@@ -13,7 +13,8 @@
    (+1%, +2%, +3%, +4% damage and armour against it); the top tier with every role beaten and 3 of its champions slain
    completes the chapter: +10% damage and armour, and +10% gold and loot chance from that family. Everything here is seeded, so contracts replay exactly. */
 import { rng, hashSeed } from './rng.js';
-import { famsOf, leanOf, SITE_SET, SETTINGS } from './settings.js';      // the families each dungeon's setting breeds (iq-m5-067)
+import { famsOf, leanOf, SITE_SET, SETTINGS } from './settings.js';
+import { SIGNATURES, SIG_OF_FAM, LAD, AURAS } from './ladder.js';      // the mythic masters (iq-m5-077)      // the families each dungeon's setting breeds (iq-m5-067)
 
 export const FAMILIES = {
   undead:  {name: 'Undead', plural: 'undead', elements: [['physical', 4], ['frost', 2], ['shadow', 2]], weak: {fire: .2}},
@@ -369,8 +370,18 @@ export function bossSpec(site, lt, floor){
   const layers = body.great ? [body.great] : LOOK_LAYERS[body.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + b0.heads[(body.head || 0) % b0.heads.length], body.weapon]);      // (the newer families' masters in a great form of their own, drawn at its own size: gsize, iq-m5-067d)
   const big = SS && SS.bossBig && !lt ? SS.bossBig : 1;      // (a giant's barrow's master stands a head taller still; its size is only how it is drawn)
   return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round((body.great ? body.gsize : body.size)*(lt ? .82 : 1)*big*100)/100, el,
-    tint: el === 'physical' ? null : ELEMENT[el].tint, glow: ELEMENT[el].glow || null, given, title, name: `${given} ${title}`, moves, sig, k: lt ? 1 : (FRAME_K[frame + ':' + grade] || 1),
-    move: lt ? ltMove(site, floor, frame, fam, body.look, el) : null};
+    tint: el === 'physical' ? null : ELEMENT[el].tint, glow: ELEMENT[el].glow || null, given, title, name: `${given} ${title}`, moves, sig, k: (lt ? 1 : (FRAME_K[frame + ':' + grade] || 1))*(lt || !(site.grade >= 6 || site.deep) || !SIG_OF_FAM[fam] || (!site.deep && rng(hashSeed('mythicmaster', site.id))() >= LAD.sigMaster) ? 1 : MYTHIC_K),
+    move: lt ? ltMove(site, floor, frame, fam, body.look, el) : null, ...mythicMaster(site, lt, fam, given)};
+}
+/* a mythic master (iq-m5-077): from Grade VI, a master of a family with a signature form (the Burning Lord of the demons,
+   the Rime Sovereign of the dead, the Thunder Colossus of the constructs) takes it about seven times in ten, drawn by hand
+   at its great size (view/mythicart.js) with its aura in the fight (sim/delve.js); an under-vault's master always does.
+   Its own stream, so no other site's master changes; on the same frame, a little frailer for its aura (k) */
+export const MYTHIC_K = .95;
+function mythicMaster(site, lt, fam, given){
+  if (lt || !(site.grade >= 6 || site.deep)) return {}; const key = SIG_OF_FAM[fam]; if (!key) return {};
+  if (!site.deep && rng(hashSeed('mythicmaster', site.id))() >= LAD.sigMaster) return {};
+  const S = SIGNATURES[key]; return {mythic: key, art: key, aura: S.aura, title: S.title, name: `${given} ${S.title}`, size: Math.round(S.size*(SITE_SET[site.id] && !SITE_SET[site.id].look && SETTINGS[SITE_SET[site.id].set].bossBig || 1)*100)/100, tint: null, glow: AURAS[S.aura].col};
 }
 /* a contract's bosses: the master and each floor's lieutenant (null for a hand-made one) */
 export function siteBosses(site, lts){ return {final: bossSpec(site), lts: (lts || []).map((k, i) => bossSpec(site, k, i))}; }

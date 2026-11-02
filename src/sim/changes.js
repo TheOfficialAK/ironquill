@@ -14,7 +14,7 @@ import { arcDay } from './arcs.js';
 import { endDay } from './endgame.js';
 import { relicsDay } from './relics.js';
 import { rng, hashSeed } from './rng.js';
-import { SITES, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed } from './realm.js';
+import { SITES, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed, TRANSIENT_FLOORS } from './realm.js';
 import { rawLine as roadLine, lineAt } from './roadline.js';      // the roads' own lines (iq-m5-067): a new place stands off the road as drawn (rawLine, iq-m5-067b: as before the roads were taken out of the rivers at wet waypoints, so nothing placed moves)
 import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById } from './world.js';
 import { HOUSES } from './houses.js';
@@ -168,12 +168,13 @@ export function openSite(g, kind, o){
   const far = ([x, y]) => Math.min(9999, ...live.map(s => Math.hypot(s.x - x, s.y - y)));
   const [x, y, node] = room.sort((a, b) => far(b) - far(a))[0], reg = regionAt(x, y), [lo, hi] = REGIONS[reg].grades, gg = guildGrade(g), grade = o.grade || Math.max(lo, Math.min(hi, gg + r.int(-1, 1))), lv = GRADES[grade].lv;      // (a quest's own: at the Company's level band)
   const fam = o.family || (kind === 'crypt' ? r.weighted([['undead', 4], ['cultist', 1]]) : kind === 'cave' ? r.weighted([['beast', 4], ['undead', 1]]) : r.pick(['undead', 'cultist', 'beast']));
-  const s = {id: `dyn${(R.seed >>> 0).toString(36)}_${kind}${++D.n}`, name: '', grade, level: r.int(lv[0], lv[1] - 1), node, terrain: r.pick(TERRAIN[REGIONS[reg].ground] || ['farm']), blurb: '', x, y, floors: GRADES[grade].floors, dyn: kind, from: day,
+  const s = {id: `dyn${(R.seed >>> 0).toString(36)}_${kind}${++D.n}`, name: '', grade, level: r.int(lv[0], lv[1] - 1), node, terrain: r.pick(TERRAIN[REGIONS[reg].ground] || ['farm']), blurb: '', x, y, floors: o.quest ? GRADES[grade].floors : TRANSIENT_FLOORS(grade), dyn: kind, from: day,
     until: o.until != null ? o.until : day + r.int(TR_DAYS[kind][0], TR_DAYS[kind][1]), region: reg, family: kind === 'ruin' ? undefined : fam};
   if (o.quest) s.quest = true;
+  if (o.deep){ s.deep = true; s.family = o.family; s.floors = GRADES[grade].floors + 1; s.look = 'crypt'; }      // an under-vault (iq-m5-077): one floor deeper than its grade's, its master mythic
   if (kind === 'crypt') s.look = o.look || (r() < .4 ? 'barrow' : 'crypt');
   if (kind === 'ruin') delete s.family;
-  s.name = fresh(r, () => TR_NAME[kind](r, s)); s.blurb = TR_BLURB[kind](s); if (o.cause) s.why = o.cause;
+  s.name = fresh(r, () => o.deep ? r.pick(DEEP_NAME) : TR_NAME[kind](r, s)); s.blurb = o.deep ? 'A sealed vault far under the realm, opened when a great master fell: deeper than any dungeon, and what keeps it is a thing of legend. It will not stay open long.' : TR_BLURB[kind](s); if (o.cause) s.why = o.cause;
   D.sites.push(s); SITES.push(s); D.v++;
   chart(g); const st = R.sites[s.id];
   if (o.quest){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); return s; }      // the quest leads there: on the map at once, told by the quest
@@ -193,6 +194,14 @@ function spotNear(r, near, off){ const segs = [];
     if (SITES.some(s => !s.gone && Math.hypot(s.x - x, s.y - y) < 60)) continue;
     return [x, y, t < .5 ? road[i] : road[i + 1]]; }
   return spotByRoad(r, off); }
+/* an under-vault (iq-m5-077, the unlock ladder): when a Grade VII or VIII master falls, the ground sometimes gives up a way
+   into a sealed vault somewhere near (sim/ladder.js LAD.deep); a short-lived dungeon one floor deeper than its grade's,
+   its master mythic (sim/monsters.js), gone once cleared. Its own stream, seeded by the contract */
+const DEEP_NAME = ['The Sealed Under-vault', 'The Vault Beneath the Hills', 'The Deep Reliquary', 'The Undercroft of Kings', 'The Sunken Treasury', 'The Hollow Below'];
+export function openDeep(g, site, seed, p){
+  if (!site || site.dyn || (site.grade || 0) < 7 || !g.realm) return null; const r = rng(hashSeed('deepvault', seed >>> 0, site.id));
+  if (r() >= p || fixDyn(g).sites.some(s => s.deep && !s.gone)) return null;
+  return openSite(g, 'crypt', {r, near: [site.x, site.y], grade: site.grade, deep: true, family: r.pick(['demon', 'undead', 'construct']), look: 'crypt', cause: `Where ${site.name}'s master fell, the floor cracked open on a stair that goes further down than any map shows. Its way leads out under the realm.`}); }
 /* something on the road or in town opens a transient dungeon (sim/events.js): by the event, a chance, and the kind */
 export const OPENS = {rockfall: {p: .3, kind: 'cave', why: 'The rockfall on the road has torn open a cave mouth.'}, chapel: {p: .3, ok: true, kind: 'crypt', look: 'crypt', why: 'Under the loose flag in the roofless chapel a stair goes down into the dark.'},
   battlefield: {p: .2, kind: 'crypt', look: 'barrow', why: 'Past the old battlefield the Company found a war-barrow, its stones pulled apart.'}, hanged: {p: .2, ok: true, kind: 'crypt', look: 'barrow', why: 'The shade at the gallows crossroads pointed the way to a barrow that should not be open.'},

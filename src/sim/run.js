@@ -16,6 +16,7 @@ import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
 import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP } from './monsters.js';
 import { rollGem, gemName } from './forge.js';
+import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, hitK, thornsBack, ladderMark, ladderHeal, ladderDown, ladderLtDown, twistBegin, twistDone, ladderResult } from './delve.js';      // the unlock ladder in the dungeon (iq-m5-077)
 import { buildArea, sceneSpec, sceneTitle } from './scene.js';
 import { the, The } from './words.js';
 import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from './away.js';
@@ -238,7 +239,8 @@ export function newRun(opts){
   run.famB = (opts.guild && opts.guild.bestiary) || {}; run.mon = {seen: new Set(), slain: [], champion: null};
   if (run.roster && run.roster.champ) run.champFloor = run.mr.int(0, Math.max(0, run.floors - 1));
   if (opts.quest) questInit(run, opts);
-  if (opts.meet) meetInit(run, opts);      // another party on these floors (sim/meet.js, iq-m5-067)      // a quest's own dungeon (iq-m5-058, sim/questrun.js): its escort comes in with the party
+  if (opts.meet) meetInit(run, opts);
+  ladderInit(run, opts);      // the ladder's plan for this contract: auras, mythics, conditions, a happening, a twist (sim/delve.js, iq-m5-077)      // another party on these floors (sim/meet.js, iq-m5-067)      // a quest's own dungeon (iq-m5-058, sim/questrun.js): its escort comes in with the party
   enterFloor(run, 0);
   run.stance = run.charter.temperament;
   logLine(run, `${opts.squad ? 'The squad goes' : 'The Company goes'} into ${the(run.name)}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
@@ -304,6 +306,7 @@ const cdMul = h => 1 - Math.min(.4, stat(h, 'cdr'));
 
 function enterFloor(run, idx){
   run.floorIdx = idx;
+  if (run.lad) ladderPre(run, idx, wxMods);      // the floor's condition and the weather it lays down (iq-m5-077)
   // how deep this floor counts for foes and bosses: a long dungeon is longer, not harder at the bottom than a 3-floor one
   run.dep = idx * Math.min(1, 2 / Math.max(1, run.floors - 1));
   const d = run.d = generateFloor(run.seed, idx, {floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts, sprawl: run.sprawl, where: run.where, weather: run.weather, pzAvoid: run.pzAvoid});
@@ -333,7 +336,8 @@ function enterFloor(run, idx){
   run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5;
     if (!passable(d, Math.floor(h.x), Math.floor(h.y))){ h.x = h.px = sx; h.y = h.py = sy; } h.path = null; h.act = null; });
   if (run.quest) questFloor(run, qApi(run));
-  if (run.meet) meetFloor(run, mApi(run));      // the other party waits on its floor (sim/meet.js)      // the escort behind the party; on the last floor, the quest's aim
+  if (run.meet) meetFloor(run, mApi(run));
+  if (run.lad) ladderFloor(run, lApi(run));      // the mythic, the happening (iq-m5-077)      // the other party waits on its floor (sim/meet.js)      // the escort behind the party; on the last floor, the quest's aim
   reveal(run);
   run.events.push({type: 'floor', floor: idx});
   if (idx > 0) logLine(run, `Floor ${idx + 1} of ${run.floors}.`);
@@ -347,6 +351,7 @@ function dressBoss(run, f){
   f.bspec = sp; f.name = sp.name; f.layers = sp.layers.slice(); f.big = sp.size; f.tint = sp.tint; f.glow = sp.glow; f.fam = sp.fam;
   const S = SIGS[sp.sig] || {}; if (S.hp){ f.hp = f.maxHp = Math.round(f.maxHp*S.hp); } if (S.dmg) f.scale *= S.dmg;
   f.mechK = S.mech || 1; f.cdK = S.cd || 1; f.addN = S.adds || 0; f.addHp = S.addHp || 1;
+  if (sp.aura && !f.lt){ f.aura = sp.aura; f.mythArt = sp.art; f.mythic = true; if (run.lad) run.lad.met.auras.add(sp.aura); }      // a mythic master's aura and its form drawn by hand (iq-m5-077)
   if (f.lt && sp.move && LT_MOVES[sp.move.key]){ f.ltMove = sp.move; f.hp = f.maxHp = Math.round(f.maxHp*LT_HP); }      // a lieutenant's own move (iq-m5-056), a little frailer for it
   return f; }
 /* a lieutenant's signature move (iq-m5-056, sim/monsters.js LT_MOVES): on its own timer, read and dodged like any marked
@@ -392,7 +397,8 @@ function spawnMonster(run, slot, x, y, room, scale, base){
   const f = spawnFoe(run, 'mon', x, y, room, {elite: rank !== 'normal', scale, k: st});
   f.m = m; f.rank = rank; f.affixes = (m.affixes || []).slice(); f.layers = layersFor(m); f.tint = ELEMENT[m.el].tint; f.glow = ELEMENT[m.el].glow; f.role = m.role;
   f.name = rank === 'champion' ? champName(m) : (f.affixes.length ? AFFIX[f.affixes[0]] + ' ' + st.name.charAt(0).toLowerCase() + st.name.slice(1) : st.name);
-  f.small = st.body === 'swarm' || st.body === 'crawl'; f.crown = rank === 'champion';
+  f.small = st.body === 'swarm' || st.body === 'crawl'; f.crown = rank === 'champion'; f.baseName = st.name;
+  if (rank === 'elite' && run.lad) eliteAura(run, f, lApi(run));      // an aura in place of its affix (iq-m5-077)
   f.roleCD = 3 + mr.range(0, 4); f.blinkCD = 5 + mr.range(0, 3); f.lastHit = 0;
   if (f.affixes.includes('shielded')){ f.shieldMax = Math.round(f.maxHp*.3); f.shield = f.shieldMax; }
   if (!base) run.mon.seen.add(monKey(m));
@@ -595,7 +601,7 @@ function pzApi(run){ let A = PZA.get(run); if (A) return A;
     check: (h, dc, bonus, words) => { const ok = check(run, h, 'puzzle', null, dc, Math.round(bonus)); for (let i = run.events.length - 1; i >= 0; i--) if (run.events[i].type === 'roll'){ run.events[i].word = ok ? words[0] : words[1]; break; } return ok; },
     hurtPct: (h, pct) => { if (pct > 0) hurt(run, null, h, h.maxHp*pct, 'mech'); },
     say: (h, text) => bubble(run, h, voiceLine(run, h, text)), log: (text, kind) => logLine(run, text, kind),
-    earn: w => earn(run, w), mood: (k, h) => moodEvent(run, k, h), prop: i => d0().props[i],
+    earn: w => earn(run, w), mood: (k, h) => moodEvent(run, k, h), prop: i => d0().props[i], twistDone: (p, ok, h) => { if (run.lad) twistDone(run, p, ok, h, lApi(run)); },
     standBy: p => standBy(run, leader(run) || run.heroes[0], p) || {x: p.x, y: p.y},
     rise: (p, n) => { const d = d0(); for (let k = 0; k < n; k++){ const c = p.cells[k % p.cells.length], x = (c % d.W) + .5 + (k > 1 ? .3 : 0), y = ((c / d.W) | 0) + .5;
         const f = run.roster ? spawnMonster(run, 'front', x, y, -1, 1 + .28*run.dep) : spawnFoe(run, 'skel', x, y, -1, {aware: true}); f.aware = true; run.events.push({type: 'rise', x: f.x, y: f.y}); }
@@ -630,6 +636,16 @@ function mApi(run){ let A = MA.get(run); if (A) return A;
       if (K.heal) k.heal = [K.heal[0]*.6, K.heal[1]*.6]; const f = spawnFoe(run, kind, x, y, room, {k, scale: 1}); f.cls = cls === 'rogue' || cls === 'bard' ? ({rogue: 'ranger', bard: 'cleric'})[cls] : cls; f.lv = run.level; f.gear = gear; f.name = name; f.banner = cols || null; f.stranger = true;
       const P = partyStrength(run); f.maxHp = f.hp = Math.round(f.hp*P.off); f.scale = (f.scale || 1)*P.def; return f; }});
   MA.set(run, A); return A; }
+/* the ladder's api (sim/delve.js, iq-m5-077): the meeting's own, and a few more */
+const LA = new WeakMap();
+function lApi(run){ let A = LA.get(run); if (A) return A;
+  A = Object.create(mApi(run));
+  Object.assign(A, {spawnFront: (x, y, room, base) => run.roster ? spawnMonster(run, 'front', x, y, room, 1 + .28*run.dep, base) : spawnFoe(run, 'skel', x, y, room, {}),
+    spawnElite: (x, y, room) => run.roster ? spawnMonster(run, 'elite', x, y, room, 1 + .28*run.dep) : spawnFoe(run, 'skel_elite', x, y, room, {elite: true}),
+    hurtFoe: (f, n) => hurt(run, null, f, n, 'mech'), zone: z => addZone(run, z), isTank, isHealer,
+    loot: (rar, x, y) => dropAt(run, newItem(run, capRarity(run.grade, rar)), x, y),
+    gem: f => { if (!run.roster || run.grade < 3) return; const q = rollGem(run.gemR, run.grade, f.k && f.k.fam); run.gems.push(q); logLine(run, `A ${gemName(q).toLowerCase()} glints among the remains.`, 'gold'); }});
+  LA.set(run, A); return A; }
 /* is there a way between two points on the floor as it stands now (a breadth-first search, no length limit) */
 function gridPath(run, a, b, beside){
   const d = run.d, W = d.W, s = Math.floor(a[1])*W + Math.floor(a[0]), g = Math.floor(b[1])*W + Math.floor(b[0]), seen = new Uint8Array(W*d.H), q = [s]; seen[s] = 1;
@@ -700,7 +716,7 @@ const bossThe = (n, cap) => /^\S+ the /i.test(String(n)) ? String(n) : cap ? The
 const andList = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
 function startDoor(run){
   const party = run.heroes.filter(h => !h.dead && !h.grave), kit = bossKit(run.finalBoss), hp = avgHp(run);
-  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1))*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js)
+  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js)
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'door')));
   run.door = {t: DOOR_T, call, odds}; run.goal = null;
   logLine(run, `The party gathers at the lair door. ${bossThe(run.bossName, true)} waits beyond. The odds look ${call.word}.`, 'warn');
@@ -1034,6 +1050,7 @@ function hurt(run, src, tgt, amount, kind){
   const raw = kind === 'mech' || kind === 'rot' || kind === 'thorns';
   if (tgt.immune){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; }
   const hero = src && src.team === 0 ? src : null;
+  if (run.lad) amount *= hitK(run, src, tgt);      // a shrine's blessing or chill, false-hallowed light (iq-m5-077)
   // rare skills: Mirror Images take the blow, the Last Rampart shares it, Moonshadow's shot from the dark
   if (tgt.team === 0 && k.dodge && kind === 'mech') amount *= 1 - k.dodge*1.5;      // she rolls half out of a great blow
   if (!raw && tgt.team === 0 && k.dodge && run.r() < k.dodge){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: 0, kind}); return; }      // a rogue slips a blow (part B)
@@ -1089,6 +1106,7 @@ function hurt(run, src, tgt, amount, kind){
   let gate = false;
   if (tgt.gates && tgt.gates.length && tgt.hp - dmg < tgt.maxHp*tgt.gates[0]){ dmg = Math.max(0, tgt.hp - Math.round(tgt.maxHp*tgt.gates[0])); gate = true; }
   tgt.hp -= dmg; tgt.anim.hit = .25;
+  if (tgt.aura === 'thorns' && run.lad && kind !== 'thorns') thornsBack(run, src, tgt, dmg, lApi(run));
   if (tgt.team === 0 && tgt.cls === 'berserker' && dmg > 0 && !raw){ tgt.rage = Math.min(CLASS_TUNE.rage.max, (tgt.rage || 0) + 1); tgt.rageT = run.t; }
   run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: dmg, crit, blocked, team: tgt.team, kind});
   // a monster's element lingers on the hero it hits; a vampiric one drinks
@@ -1110,6 +1128,7 @@ function hurt(run, src, tgt, amount, kind){
       dropLoot(run, tgt);
       if (tgt.k && tgt.k.fam) monsterDown(run, tgt);
       if (tgt.kit) bossDown(run, tgt);
+      if (run.lad){ ladderDown(run, tgt, lApi(run)); if (tgt.lt) ladderLtDown(run, tgt, lApi(run)); }
       if (tgt.boss){ logLine(run, `${tgt.name} falls. ${The(run.name)} goes quiet.`, 'gold'); run.state = 'won'; run.endT = 3; }
     } else if (tgt.team === 0 && saveFall(run, tgt, dmg, src)){
     } else if (has(tgt, 'hollowmere') && !tgt.spared){
@@ -1132,7 +1151,7 @@ function dropLoot(run, foe){
   if (run.roster && run.grade >= 3){ const p = foe.rank === 'champion' ? 1 : foe.boss || foe.lt || foe.kit ? .35 : foe.elite ? .04 : 0;
     if (p && run.gemR() < p){ const q = rollGem(run.gemR, run.grade, foe.k && foe.k.fam); run.gems.push(q); logLine(run, `A ${gemName(q).toLowerCase()} glints among the remains.`, 'gold'); } }
   const fb = foe.k && foe.k.fam && run.famB && run.famB[foe.k.fam], lm = 1 + (fb ? fb.loot : 0);       // a completed Bestiary chapter: +10% gold and loot from that family
-  run.gold += Math.round((foe.boss ? 900 : foe.elite ? 60 : 15) * run.gs * lm);
+  run.gold += Math.round((foe.boss ? 900 : foe.elite ? 60 : 15) * run.gs * lm * (run.lad ? run.lad.goldK : 1));      // (a floor's condition: its gold worth more, iq-m5-077)
   let rar = null;
   if (foe.boss) rar = 'anc';
   else if (foe.rank === 'champion') rar = foe.m && foe.m.named ? (run.r() < .5 ? 'leg' : 'epi') : (run.r() < .3 ? 'epi' : 'rar');      // a champion always leaves something good
@@ -2033,6 +2052,7 @@ function speak(run){
 /* ------------------------------------------------------------------ the tick */
 export function step(run){
   run.tick++; run.t += DT; run.events.length = 0;
+  if (run.lad) ladderMark(run);
   if (run.tick % 20 === 0) moodDrift(run, 1);
   if (run.strangers) for (const e of run.strangers){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const e of run.qnpc ? [...run.heroes, ...run.foes, run.qnpc] : [...run.heroes, ...run.foes]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
@@ -2056,18 +2076,20 @@ export function step(run){
   if (!fighting && !run.inFight && run.state === 'run' && run.tick % 40 === 0 && run.heroes.some(h => h.downed && !h.dead) && run.t - (run.lastAfter || 0) > 3){ run.lastAfter = run.t; afterFight(run); }
   if (fighting && run.busy){ if (run.busy.kind === 'camp') logLine(run, 'Ambush! The camp is scattered.', 'bad');
     if (run.busy.kind === 'puzzle'){ const p = run.busy.p; if (p.state === 'crossing') p.state = 'open'; for (const h of run.heroes) h.anim.work = 0; logLine(run, 'They break off from it to fight.', 'warn'); }      // (a puzzle picks up where it was once the fight is done)
-    if (run.busy.kind === 'quest'){ questBreak(run); logLine(run, 'They break off to fight.', 'warn'); }      // (the quest's work starts again once the fight is done)
+    if (run.busy.kind === 'quest'){ questBreak(run); logLine(run, 'They break off to fight.', 'warn'); }
+    if (run.busy.kind === 'ladder') for (const h of run.heroes) h.anim.work = 0;      // (the shrine or the scout waits for them, iq-m5-077)      // (the quest's work starts again once the fight is done)
     run.busy = null; run.events.push({type: 'camp_end'}); }
   for (const h of heroes) heroAct(run, h, near);
   if (run.quest) questTick(run, heroes, fighting, qApi(run));
-  if (run.meet) meetTick(run, heroes, fighting, mApi(run));      // and what passes when they meet      // the captive or escort with the party, kept behind it and guarded
+  if (run.meet) meetTick(run, heroes, fighting, mApi(run));
+  if (run.lad) ladderTick(run, heroes, fighting, lApi(run));      // auras, a floor's fires and collapse, a happening (iq-m5-077)      // and what passes when they meet      // the captive or escort with the party, kept behind it and guarded
   // what a monster's element left behind: burning, plague (both tick every half second) and frost's slow
   if (run.roster) for (const h of heroes){ if (h.chill > 0) h.chill -= DT;
     for (const key of ['burn', 'poison']){ const q = h[key]; if (!q) continue; q.t -= DT; q.acc = (q.acc || 0) + q.dps*DT;
       if (q.acc >= 1 && run.tick % 10 === 0){ const n = q.acc; q.acc = 0; hurt(run, null, h, n, 'mech'); }
       if (q.t <= 0) h[key] = null; } }
-  if (!fighting && run.busy && (run.busy.kind === 'puzzle' || run.busy.kind === 'quest')) run.floorStart += DT;      // time spent on a puzzle (or a quest's work) does not hurry the party off the floor
-  if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : campStep(run, heroes));
+  if (!fighting && run.busy && (run.busy.kind === 'puzzle' || run.busy.kind === 'quest' || run.busy.kind === 'ladder')) run.floorStart += DT;      // time spent on a puzzle (or a quest's work) does not hurry the party off the floor
+  if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : run.busy.kind === 'ladder' ? ladderBusy(run, heroes, lApi(run)) : campStep(run, heroes));
   else if (!fighting) walkStep(run, heroes);
   talkStep(run, fighting);
   skillFx(run);
@@ -2134,6 +2156,7 @@ export function step(run){
     run.stairWait = 0; run.fade = 1.2; logLine(run, 'The party descends.'); run.events.push({type: 'descend'});
   }
   if (run.tick % 4 === 0) reveal(run);
+  if (run.lad) ladderHeal(run);      // a cursed floor or a rot fog takes back its share of the tick's healing (iq-m5-077)
 }
 
 /* a trap is known to the whole party the moment one of them sees it: everyone plans their way round it at once */
@@ -2299,7 +2322,7 @@ function onArrive(run, g){
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
       obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
   else if (g.why === 'explore' || g.why === 'loot') run.goal = null;
-  else if (g.why === 'puzzle'){ run.goal = null; if (g.p.state === 'shut'){ if (run.quest) questChip(run, g.p, qApi(run)); puzzleBegin(run, g.p, pzApi(run)); } }
+  else if (g.why === 'puzzle'){ run.goal = null; if (g.p.state === 'shut'){ if (run.lad) twistBegin(run, g.p, lApi(run)); if (run.quest) questChip(run, g.p, qApi(run)); puzzleBegin(run, g.p, pzApi(run)); } }
   else if (g.why === 'quest'){ run.goal = null; questArrive(run, qApi(run)); }
   else if (g.why === 'pzkey'){ run.goal = null; const k = d.props[g.p.keyProp]; if (k && !k.searched && !k.claim) startSearch(run, L, k); }
 }
@@ -2315,7 +2338,7 @@ function afterFight(run){
   for (const h of standing(run)) if (h.hp < h.maxHp*.45 && run.supplies.bandage > 0){ run.supplies.bandage--; const n = Math.round(h.maxHp*.2); h.hp = Math.min(h.maxHp, h.hp + n); run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id}); }
   const hp = avgHp(run);
   ctx(run, hp < .55 ? 'hurt' : 'afterfight', hp < .55 ? 3 : 2, 9);
-  if (hp < ({Push: .35, Balanced: .5, Protect: .62})[run.charter.care] && run.t - run.lastCamp > 120 && !run.arena) makeCamp(run, 'Bruised, the party stops for a short breather.');
+  if (hp < ({Push: .35, Balanced: .5, Protect: .62})[run.charter.care] && run.t - run.lastCamp > 120 && !run.arena && !(run.lad && run.lad.rush)) makeCamp(run, 'Bruised, the party stops for a short breather.');      // (never while the roof comes down, iq-m5-077)
   { const hurtH = standing(run).find(h => h.hp < h.maxHp*.4); if (hurtH) note(run, 'hurt', {who: hurtH}); }
   if (run.slain && run.slain % 25 < 3 && run.slain >= 25) note(run, 'kills', {n: run.slain});
 }
@@ -2359,7 +2382,7 @@ function finish(run){
     fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name), grave: run.heroes.filter(h => h.grave && !h.dead).map(h => h.name),
     gems: (run.gems || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
-    quest: run.quest ? questResult(run) : undefined, meet: run.meet ? meetResult(run) : undefined,
+    quest: run.quest ? questResult(run) : undefined, meet: run.meet ? meetResult(run) : undefined, ladder: ladderResult(run),
     stats: Object.assign({}, run.stats), grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])), bonds, memory: mem.slice(0, 4)};
   run.events.push({type: 'end', result: run.result});
 }

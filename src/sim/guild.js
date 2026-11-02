@@ -11,11 +11,13 @@ import { lifeAfterContract } from './life.js';
 import { rollBook, gainBook, rareFor, rareDeeds, rollTome } from './skills.js';
 import { relicPower, withRelics, rollRelic, gainRelic } from './relics.js';
 import { notePuzzles } from './puzzles.js';
+import { noteLadder, ladderNotes, topGradeOf, LAD } from './ladder.js';      // the unlock ladder (iq-m5-077)
+import { openDeep } from './changes.js';
 import { curioBoon, siteRegion } from './curios.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
-import { entState } from './realm.js';
+import { entState, GRADES } from './realm.js';
 import { The } from './words.js';
 import { freshRealm, chart, rankUp, renownFor, siteById, SITES, dayNo, DAY as RDAY, RANKS } from './realm.js';
 import { fixTown, urgentBonus } from './town.js';
@@ -150,7 +152,8 @@ export function settle(g, run){
   if (!run.result || g.applied === run.seed) return false;
   g.applied = run.seed;
   const R = run.result;
-  if (R.puzzles && R.puzzles.length) notePuzzles(g, R.puzzles);      // the puzzles met, so the next dungeons set others (sim/puzzles.js)
+  if (R.puzzles && R.puzzles.length) notePuzzles(g, R.puzzles);
+  if (R.ladder && !run.squadName) noteLadder(g, R.ladder);      // what this contract held, so the next ones hold other things (sim/ladder.js)      // the puzzles met, so the next dungeons set others (sim/puzzles.js)
   if (R.stats && g.realm){ const P = g.realm.puzzles || (g.realm.puzzles = {recent: [], met: 0, solved: 0}); P.solved += R.stats.solved || 0; P.secrets = (P.secrets || 0) + (R.stats.secrets || 0); }
   for (const h of run.heroes){ const was = g.heroes[h.name] || {};
     const gr = (R.grow || {})[h.name] || {lv: h.lv, xp: was.xp || 0, perks: was.perks || []};
@@ -260,6 +263,9 @@ function settleSite(g, run){
   // the house whose band this is notices; the Cult notices too
   if (R.won){ const hk = houseOf(s); if (hk) addRep(g, hk, 3*s.grade*(first ? 3 : 1)); }
   cultAfterContract(g, s, R);
+  // the unlock ladder (iq-m5-077): a great master's fall may open an under-vault; a new grade's what's-new note
+  if (R.won && !run.squadName && !s.deep && s.grade >= 7) openDeep(g, s, run.seed, LAD.deep[s.grade] || 0);
+  if (!run.squadName){ const N = ladderNotes(g, topGradeOf(RL.rank, GRADES, rankIndex)); if (N) RL.feed.push({day: dayNo(g), text: `The guild may now take Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][N.grade]} contracts. Deeper dungeons hold new things: ${N.items.map(q => q.name.toLowerCase()).join(', ')}.`, good: true}); }
   const rk0 = RL.rank; rankUp(g); chart(g);
   if (RL.rank !== rk0 && HALL_GROWTH[rankIndex(RL.rank)]) RL.feed.push({day: dayNo(g), text: `Rank ${RL.rank}. ${HALL_GROWTH[rankIndex(RL.rank)]}`, good: true});
 }

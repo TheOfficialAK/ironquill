@@ -1981,9 +1981,8 @@ export const CITY = {closed: true};
 export const PUB = {on: true};
 /* lodging by temperament (iq-m5-076b): a lean towards the lively tavern (above 0) or the quieter inn (below 0) from the
    hero's traits and calling; lodgeChoice settles it, a tie by a seeded coin for the hero, the place and the stay */
-export const LODGE_LEAN = {cheerful: 2, brave: 1, glory: 1, greedy: .5, strong: .5, lazy: .5, cautious: -2, bookish: -2, pious: -2, vigilant: -1, superstitious: -.5, grumpy: -.5};
-export const lodgeLean = h => (h.traits || []).reduce((s, t) => s + (LODGE_LEAN[t] || 0), 0) + (h.cls === 'bard' ? 1 : h.cls === 'cleric' ? -.5 : 0);
-export const lodgeChoice = (h, name, place, stay) => { const v = lodgeLean(h || {}); return v > 0 ? 'tavern' : v < 0 ? 'inn' : hashSeed('lodge', name, place, stay || 0) % 2 ? 'tavern' : 'inn'; };
+export { LODGE_LEAN, lodgeLean, lodgeChoice } from '../sim/lodging.js';      // (moved to the sim, iq-m5-077)
+import { lodgeChoice } from '../sim/lodging.js';
 export class CityMap {
   /* a city built a stage at a time (main.js, behind the arrival's cover): step(ms) builds for about ms milliseconds and says
      whether the layout is done; finish() completes it and returns the CityMap, the same as new CityMap(placeId, works) */

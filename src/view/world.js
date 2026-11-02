@@ -22,7 +22,9 @@ import { drawRock, rockLook, ROCK } from './rockart.js';
 import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, EL } from './puzzleart.js';
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 import { floorLook } from './settinglook.js';      // a dungeon's setting's walls, floor and sky (iq-m5-067)
-import { drawWallPiece, pieceFlame } from './walldeco.js';      // the Guild Quarter's wall pieces (iq-m5-073)
+import { drawWallPiece, pieceFlame } from './walldeco.js';
+import { drawMythic } from './mythicart.js';      // the mythic masters drawn by hand (iq-m5-077)
+import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
 /* the floor's puzzles by cell (iq-m5-057): which puzzle a barrier cell belongs to, kept on the floor */
 const pzAt = d => { if (!d.puzzles) return null; if (!d._pzAt){ d._pzAt = new Map(); for (const p of d.puzzles) for (const i of p.cells) d._pzAt.set(i, p); } return d._pzAt; };
 const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      // how high a thing's flame burns (src/world/catalogue.js)
@@ -166,6 +168,9 @@ export class WorldView {
       else if (e.type === 'levelup'){ this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: 'LEVEL ' + e.lv, gold: true, lvl: true, dx: 0, dy: 26, follow: true, life: 2.2}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.6}); this.fx.push({k: 'ward', id: e.id, t: 0, life: .8}); }
       else if (e.type === 'heal') { this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + Math.round(e.n*(run.ns || 1)), heal: true, dx: (Math.random() - .5)*10, dy: 0}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); }
       else if (e.type === 'burst') this.fx.push({k: 'burst', x: e.x, y: e.y, t: 0, life: .45});
+      else if (e.type === 'chain' || e.type === 'pull' || e.type === 'auramend') this.fx.push({k: e.type, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.type === 'chain' ? .35 : e.type === 'pull' ? .5 : .6, seed: Math.random()*9});      // the unlock ladder (iq-m5-077)
+      else if (e.type === 'shrine') this.fx.push({k: 'shrinefx', x: e.x, y: e.y, ok: e.ok, t: 0, life: 1.4});
+      else if (e.type === 'vaultopen') this.fx.push({k: 'vaultfx', x: e.x, y: e.y, t: 0, life: 1.2});
       else if (e.type === 'swing') this.fx.push({k: 'slash', id: e.id, t: 0, life: .3});
       else if (e.type === 'trap') this.fx.push({k: 'trap', x: e.x, y: e.y, t: 0, life: .6});
       else if (e.type === 'taunt') this.fx.push({k: 'taunt', id: e.id, t: 0, life: .7});
@@ -279,6 +284,7 @@ export class WorldView {
     if (e.tint && !e.downed){ g.globalAlpha = a0*.3; tintAll(e.tint); g.globalAlpha = a0; }
     if (dead) return;
     if (e.glow) glow(g, x, y - 9*sc, 10*sc, e.glow, .22 + Math.sin(now*4 + e.id)*.05);
+    if (e.aura) drawAuraFront(g, e, x, y, sc, now);      // its aura's motes and light (iq-m5-077)
     if (e.crown) spr(g, 'mx_crown', x, y + (e.layers.length > 1 ? 0 : 8)*sc, fc < 0, sc);
     if (e.shieldMax && e.shield > 0){ g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(120,200,255,.65)'; g.fillStyle = 'rgba(80,160,255,.1)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 11*sc, 10*sc, 14*sc, 0, 0, 7); g.fill(); g.stroke(); g.restore(); }
     if (e.affixes && e.affixes.includes('frenzied') && e.hp < e.maxHp*.5 && Math.floor(now*6) % 2) { g.save(); g.globalAlpha = a0*.25; tintAll('#ff3a2a'); g.restore(); }
@@ -478,6 +484,9 @@ export class WorldView {
       if (z.ash === true){ const fl = .55 + Math.sin(now*9 + z.id)*.1; ell(z.x, z.y, z.r); g.fillStyle = `rgba(120,30,10,${.45*fl})`; g.fill(); g.strokeStyle = `rgba(255,120,40,${.5*fl})`; g.lineWidth = 1; g.stroke(); continue; }
       const k = 1 - Math.max(0, z.t) / z.dur;
       const pul = .75 + Math.sin(now*14)*.25;
+      if (z.kind === 'rockfall' && z.t > 0){ const [rx, ry] = S(z.x, z.y), fall = 1 - k;      // a collapsing hall: stones and grit falling onto the marked ground (iq-m5-077)
+        for (let i = 0; i < 6; i++){ const ox = Math.sin(z.id*3.1 + i*2.3)*z.r*14, oy = Math.cos(z.id*1.7 + i*1.9)*z.r*5, h = fall*90 + i*9; g.fillStyle = i % 2 ? '#8c8478' : '#625c54'; g.fillRect(Math.round(rx + ox), Math.round(ry + oy - h), 3 + (i % 3), 3); g.fillStyle = '#403c38'; g.fillRect(Math.round(rx + ox) + 1, Math.round(ry + oy - h) + 2, 2 + (i % 3), 1); }
+        g.fillStyle = 'rgba(168,162,174,.18)'; g.fillRect(Math.round(rx - z.r*12), Math.round(ry - 110*fall - 10), Math.round(z.r*24), Math.round(110*fall)); }
       if (z.shape === 'circle'){ ell(z.x, z.y, z.r); g.fillStyle = 'rgba(220,30,20,.24)'; g.fill(); g.strokeStyle = `rgba(255,96,64,${pul})`; g.lineWidth = 2; g.stroke();
         ell(z.x, z.y, z.r*k); g.fillStyle = `rgba(255,70,30,${.25 + .3*k})`; g.fill(); }
       else { const pts = [[-.3, -z.w/2], [z.len, -z.w/2], [z.len, z.w/2], [-.3, z.w/2]].map(([a, b]) => S(z.x + z.dx*a - z.dy*b, z.y + z.dy*a + z.dx*b));
@@ -485,6 +494,8 @@ export class WorldView {
         const fill = [[-.3, -z.w/2], [-.3 + (z.len + .3)*k, -z.w/2], [-.3 + (z.len + .3)*k, z.w/2], [-.3, z.w/2]].map(([a, b]) => S(z.x + z.dx*a - z.dy*b, z.y + z.dy*a + z.dx*b));
         g.beginPath(); fill.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = `rgba(255,70,30,${.25 + .3*k})`; g.fill(); }
     }
+    // auras on the floor (iq-m5-077): each bearer stands in its own light
+    for (const f of run.foes) if (f.aura && f.alive && (f.aware || vis[Math.floor(f.y)*d.W + Math.floor(f.x)])){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')); drawAuraGround(g, f, ax, ay, f.big || 1, now); }
     // boss auras on the floor
     for (const f of run.foes) if (f.kit && f.alive && (f.aware || vis[Math.floor(f.y)*d.W + Math.floor(f.x)])){ const c = f.glow || ({gravecaller: '170,110,255', sentinel: '255,140,60', warden: '140,210,255'})[f.kit];      // (a built boss glows in its element)
       const r = f.kind === 'boss' ? 1.3 : .9, pul = .25 + Math.sin(now*3)*.06; ell(lerp(f, 'x'), lerp(f, 'y'), r); g.fillStyle = `rgba(${c},${pul})`; g.fill(); }
@@ -632,7 +643,9 @@ export class WorldView {
         if (SHADE.on){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc), Math.max(2, Math.round(2.6*k*sc)), .55); if (cb) g.drawImage(cb, Math.round(x - cb.width/2 + 1), Math.round(y - cb.height/2)); }      // a soft contact shadow: they stand on the ground
         else spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
-        const moving = Math.hypot(e.x - e.px, e.y - e.py) > .002, rigged = ANIM.on && !e.art;      // the part-based rig (view/rig.js, iq-m5-065): its own steps, swings and poses
+        const moving = Math.hypot(e.x - e.px, e.y - e.py) > .002, rigged = ANIM.on && !e.art;
+        if (e.mythArt && !e.downed){ if (moving) by -= Math.abs(Math.sin(e.anim.walk*4))*1.2; if (e.anim.atk > 0) bx += fc*Math.sin(e.anim.atk/.3*Math.PI)*3;      // a mythic master, drawn by hand at its great size (view/mythicart.js)
+          drawMythic(g, e.mythArt, bx, by, sc, fc, now, {moving, hit: e.anim.hit}); if (!dead && e.aura) drawAuraFront(g, e, bx, by, sc*.9, now); if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now); g.restore(); return; }      // the part-based rig (view/rig.js, iq-m5-065): its own steps, swings and poses
         if (rigged){ if (e.lift) by -= e.lift; if (e.leapZ) by -= Math.round(e.leapZ*22); const cr = run.qnpc === e && e.downed && run.qd && run.qd.carrier; if (cr) by -= 15;      // (a captive carried over a shoulder, sim/questrun.js)
           const layers = foe && !e.gear && !e.layers ? [e.sprite] : heroLayers(e);
           if (e.downed && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
@@ -675,6 +688,8 @@ export class WorldView {
     if (run.qnpc){ const e = run.qnpc; unit(e, false); if (!e.downed){ const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), [x, y] = S(x0, y0); add(x0 + y0 + .02, () => drawNpcBar(g, x, Math.round(y - 36), Math.max(0, e.hp/e.maxHp))); } }      // a captive or escort (sim/questrun.js), with their health
     for (const e of run.strangers || []){ if (!e.alive) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x); if (vis[ci] || (run.meet && run.meet.met)) unit(e, false); }      // others met on the floor (sim/meet.js, iq-m5-067)
     for (const f of run.foes){ const ci = Math.floor(f.y)*d.W + Math.floor(f.x); if (vis[ci] || f.aware) unit(f, true); }
+    { const ev = run.lad && run.lad.ev; if (ev && run.explored && run.explored[Math.floor(ev.y)*d.W + Math.floor(ev.x)] && !(ev.kind === 'scout' && ev.leaving && run.t - ev.leaving > 2) && ev.kind !== 'ambush'){ const [ex, ey] = S(ev.x, ev.y);      // the ladder's happening on the floor (iq-m5-077)
+      add(ev.x + ev.y - .05, () => { if (ev.kind === 'shrine') drawLadShrine(g, ex, ey, ev, now); else if (ev.kind === 'vault') drawStrongbox(g, ex, ey, ev, now); else if (ev.kind === 'scout') drawScout(g, ex, ey, ev, now, spr, ['ranger']); }); } }
     // ---------------- the lights of this frame, gathered once: what they light (below) and the shadows things throw from them
     const open = (!!run.home || OPEN) && !run.raid, amb = (run.ambient || '').match(/\d+/g), dim = amb ? (+amb[0] + +amb[1] + +amb[2])/3 : 200;      // (under the open sky the day's own light, iq-m5-067)
     const fire = flick(now), soft = LIGHTCAST.on && LIGHTCAST.soft;
@@ -837,6 +852,7 @@ export class WorldView {
     for (const f of this.fx){
       const k = f.t / f.life;
       if (f.k === 'burst'){ const [x, y] = S(f.x, f.y); drawBurst(g, f, x, y); }
+      else if (f.k === 'chain' || f.k === 'pull' || f.k === 'shrinefx' || f.k === 'auramend' || f.k === 'vaultfx') drawLadderFx(g, f, S);
       else if (f.k === 'smash'){ const [x, y] = S(f.x, f.y); const col = f.kind === 'urn' ? ['#a8643a', '#d08a5a'] : ['#9c6a3e', '#c68e5a'];
         for (const [vx, vy, c] of f.parts){ const tt = f.t; const px = x + vx*tt*28, py = y - 8 + (vy*tt + 3.2*tt*tt)*22; g.globalAlpha = 1 - k*.8; g.fillStyle = c < .5 ? col[0] : col[1]; g.fillRect(Math.round(px), Math.round(py), 2, 1); } g.globalAlpha = 1; }
       else if (f.k === 'dust' || f.k === 'rise'){ const [x, y] = S(f.x, f.y);

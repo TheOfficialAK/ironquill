@@ -62,8 +62,12 @@ export function knowledge(party, know, kit){
 
 /* the odds of beating a floor's guardian, as the summary model and the Steward at the lair door read them */
 export const bossKit = name => KIT[name] || name;
-export function bossOdds(party, level, know, kit, floor, grade, last, k){
-  const G = GRADES[grade] || GRADES[8], S = strength(party, level), K = knowledge(party, know, kit), c = CAL.pass[kit + (last ? ':final' : ':lt')] || CAL.pass['warden:final'];
+/* the depth of a floor as the fit reads it (iq-m5-077: dungeons got more floors; the fit was made on the old counts, so a
+   floor's depth is read on that old scale: the last floor of a seven-floor dungeon is as deep as the last of five was) */
+export const OLD_FLOORS = [1, 1, 2, 3, 3, 4, 4, 5, 5];
+export const fitDepth = (floor, grade, floors) => { const n = floors || (GRADES[grade] || GRADES[8]).floors, o = OLD_FLOORS[grade] || 5; return n > 1 ? floor*(o - 1)/(n - 1) : 0; };
+export function bossOdds(party, level, know, kit, floor0, grade, last, k, floors){
+  const floor = fitDepth(floor0, grade, floors), G = GRADES[grade] || GRADES[8], S = strength(party, level), K = knowledge(party, know, kit), c = CAL.pass[kit + (last ? ':final' : ':lt')] || CAL.pass['warden:final'];
   return sig(c.a + CAL.s*S + c.k*K*2 + (CAL.go[grade] || 0) - .12*floor - .9*Math.max(0, floor - 2) + Math.log(1 / ((G.bossF || 1)*(k || 1)))*1.5);   // deep floors wear a party down
 }
 /* the Steward's call at a Deathmark lair door: its read of the odds (a little off, it is a judgement) against the
@@ -92,25 +96,25 @@ export function resolveContract(gs, opts, seed, know){
   for (floor = 0; floor < opts.floors; floor++){
     const last = floor === opts.floors - 1, kind = last ? opts.finalBoss : (opts.lts || [])[floor] || (floor ? 'sentinel' : 'gravecaller'), kit = KIT[kind] || kind;
     // the floor itself: kills, rooms, loot, gold, and a little wear
-    const kills = Math.round(CAL.killsFloor*(.8 + r()*.4)*(1 + .15*floor)); slain += kills; stats.elites += Math.round(kills*.08);
+    const fd = fitDepth(floor, opts.grade, opts.floors), kills = Math.round(CAL.killsFloor*(.8 + r()*.4)*(1 + .15*fd));      // (depth on the fit's old scale, iq-m5-077) slain += kills; stats.elites += Math.round(kills*.08);
     earn((kills*XPW.kill + kills*.08*(XPW.elite - XPW.kill) + 10*XPW.room)*CG.xw); stats.rooms += 10;
-    gold += Math.round(CAL.goldFloor*CG.gold*(1 + .3*floor)*gs2*(.8 + r()*.4));
+    gold += Math.round(CAL.goldFloor*CG.gold*(1 + .3*fd)*gs2*(.8 + r()*.4));
     const n = Math.max(0, Math.round(CAL.itemsFloor*CG.items*(.7 + r()*.6)));
     for (let i = 0; i < n; i++){ const roll = r(), rar = capRarity(opts.grade, roll < .01 ? 'leg' : roll < .07 ? 'epi' : roll < .3 ? 'rar' : roll < .7 ? 'unc' : 'com'); const it = makeItem(r, L, floor, rar); upgrade(party, it, items); }
     if (r() < .35){ stats.caches++; earn(XPW.cache); }
     // the guardian of the floor: a lieutenant, or the final boss
     met.push(kit);
     const BF = opts.bosses && opts.bosses.final && opts.bosses.final.kind === opts.finalBoss ? opts.bosses.final : null;      // the site's own master (sim/monsters.js), at its measured strength: it sets every guardian's in its halls, as in a real run
-    const pWin = Math.min(.99, bossOdds(party, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1))*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1));      // a boss that saw them off before is ready for them
+    const pWin = Math.min(.99, bossOdds(party, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1), opts.floors)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1));      // a boss that saw them off before is ready for them
     // the lair door of a Deathmark battle: the Steward weighs the odds against the Charter's bar (round 3, 28 Oct)
     if (last && opts.deathmark){ const call = doorCall(Math.min(.99, pWin*(sv ? SURVEY_AWAY.door : 1)), opts.temperament, rng(hashSeed(seed, 'door')));      // (as sim/run.js: a surveyed lair is read surer)
       if (call.back){ doorBack = true; learn(party, know, kit, .5); t += CAL.floorSpan*.2; break; } }
-    t += CAL.floorSpan*CG.t*(1 + .1*floor)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1)*(opts.where ? PZ_AWAY.time : 1);      // (marked traps cost less time; a contract's puzzles more)
+    t += CAL.floorSpan*CG.t*(1 + .1*fd)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1)*(opts.where ? PZ_AWAY.time : 1);      // (marked traps cost less time; a contract's puzzles more)
     if (opts.where){ const n = opts.grade <= 1 ? 1 : 2; stats.puzzles = (stats.puzzles || 0) + n; stats.solved = (stats.solved || 0) + Math.round(n*PZ_AWAY.solved*10)/10; }
     learn(party, know, kit);
     if (r() < pWin){
       earn(last ? XPW.boss : XPW.lt); if (last){ stats.boss++; } else stats.lts++;
-      gold += Math.round((last ? 900 : 300 + 150*floor)*gs2*CG.gold);
+      gold += Math.round((last ? 900 : 300 + 150*fd)*gs2*CG.gold);
       const it = makeItem(r, L, floor, capRarity(opts.grade, last ? 'anc' : r() < .3 ? 'leg' : 'epi')); upgrade(party, it, items);
       if (!last) earn(XPW.floor);
       else { won = true; earn(XPW.floor + XPW.win); }

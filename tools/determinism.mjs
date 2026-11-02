@@ -35,3 +35,13 @@ for (const kind of ['lair', 'rescue', 'escort', 'relic']){
   const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx + ' ' + (r.qnpc ? r.qnpc.x.toFixed(4) + ',' + r.qnpc.hp.toFixed(3) : '-') + ' ' + JSON.stringify(r.qd);
   console.log('quest', kind, sig(a) === sig(b) ? 'same' : 'DIFFERENT', sig(a).slice(0, 50));
 }
+// and the unlock ladder (iq-m5-077): auras, mythics, conditions, happenings and twists replay exactly
+import { realOpts, gradeSites } from './realopts.mjs';
+for (const gr of [4, 6, 7]){
+  const site = gradeSites(gr)[2], opts = realOpts(site, 6151 + gr, 3), plan = Object.assign({}, opts.ladder, {mods: opts.ladder.mods.map((m, i) => m || ['burning', 'cursed', 'flooded', 'echoing', 'collapsing', 'dark'][i % 6]), event: {kind: gr >= 5 ? 'vault' : 'scout', floor: 0}, mythic: gr >= 6 ? {floor: 0, aura: 'storm'} : null});
+  const party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: site.level}));
+  const mk = () => newRun(Object.assign({seed: 6151 + gr, party: party.map(p => Object.assign({}, p))}, opts, {ladder: plan}));
+  const a = mk(), b = mk(); for (let i = 0; i < 12000; i++){ step(a); step(b); }
+  const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;
+  console.log('ladder', gr, sig(a) === sig(b) ? 'same' : 'DIFFERENT', sig(a).slice(0, 50));
+}

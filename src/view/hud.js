@@ -1,4 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { nextNote, dropNote } from '../sim/ladder.js';      // the what's-new note (iq-m5-077)
 import { AWAY_WORDS } from '../sim/awaytime.js';      // time away's worth in plain words (iq-m5-072)
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { SUBS, SUBS_OF, heroSub, subReady, takeSub } from '../sim/subclasses.js';
@@ -426,7 +427,7 @@ export class Hud {
     this.threatChip(g, W, cy, 'hallmap'); const ey = cy - (this.threat() ? 18 : 0), eh = this.eventChip(g, W, ey) || 0;
     const chipTop = eh ? ey - 1 : this.threat() ? cy - 1 : null;      // the note sits clear above the chips (iq-m5-076: the raid's note lay over them on a Pro Max)
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n)}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
-    this.campAskCard(g, W, H, y0 + ph + 6);
+    this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6);
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('hall', 'Drag to look around. Tap a hero to follow them.');
     if (this.note){ const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), ny = (chipTop != null ? chipTop - 4 : Math.min(fTop - 4, navY - 24)) - th;
@@ -1176,7 +1177,7 @@ export class Hud {
     if (this.sceneLive && this.scenePlace === place && !this.watchScene){ const txt = `${this.sceneLive.toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x0 = 8, ry = chipTop - 18;
       g.fillStyle = '#0c0a12'; g.fillRect(x0, ry - 1, tw + 2, 16); g.fillStyle = '#2c2416'; g.fillRect(x0 + 1, ry, tw, 14); g.fillStyle = '#e8b04a'; g.fillRect(x0 + 1, ry, 3, 14);
       T(g, fit(txt, tw - 12), x0 + 8, ry + 4, GOLD); this.hits.push({x: x0, y: ry - 2, w: tw + 4, h: 18, fn: () => { this.sceneBack = {k: 'town', place}; this.watchScene = true; this.modal = null; }}); chipTop = ry - 2; }
-    this.campAskCard(g, W, H, y0 + ph + 6);
+    this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6);
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('town', 'Tap a hero to follow them.');
     this.drawNote(g, W, Math.min(navY - 26, chipTop));
@@ -1240,6 +1241,21 @@ export class Hud {
     const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
     [['SET UP CAMP', true], ['NOT NOW', false]].forEach(([t, v], i) => { const bx = x + 10 + i*(bw + 10); nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, v ? GOLD : DIM, 'center');
       this.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn: () => { this.onCampAnswer && this.onCampAnswer(v); }}); });
+    this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});
+    return y + 8 + ch;
+  }
+  /* the what's-new note (iq-m5-077, the unlock ladder): the first time the guild's rank opens a new grade, what its
+     dungeons can hold, once; HANDBOOK opens "What deeper dungeons hold", GOT IT puts it away (it stays in the feed) */
+  ladderNoteCard(g, W, H, y){
+    const G = this.guild, N = G && nextNote(G); if (!N || this.catchUp || (G.realm.campAsk && !G.realm.campAsk.answer)) return y;
+    const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), rows = [];
+    for (const l of wrap(`Grade ${roman(N.grade)} dungeons are open to the guild. Here is what they can hold:`, w - 20)) rows.push([l, CREAM]);
+    for (const it of N.items){ rows.push([null]); for (const l of wrap(it.name.toUpperCase(), w - 20)) rows.push([l, GOLD]); for (const l of wrap(it.what, w - 20)) rows.push([l, DIM]); }
+    const ch = 18 + rows.reduce((a, r) => a + (r[0] == null ? 4 : 10), 0) + 26; panel(g, x, y + 8, w, ch, 'DEEPER DUNGEONS');
+    let ly = y + 18; for (const [l, c] of rows){ if (l == null){ ly += 4; continue; } T(g, l, x + 10, ly, c); ly += 10; }
+    const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
+    [['HANDBOOK', () => this.openHandbook('deeper')], ['GOT IT', () => dropNote(G)]].forEach(([t, fn], i) => { const bx = x + 10 + i*(bw + 10); nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, i ? GOLD : DIM, 'center');
+      this.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn}); });
     this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});
     return y + 8 + ch;
   }
@@ -1554,7 +1570,7 @@ export class Hud {
     // the feed: the latest line; tap for the rest
     if (fLast){ const col = fLast.bad ? '#ff9a8a' : fLast.good ? GREEN : '#cfc6e4'; g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach((l, i) => T(g, l, 8, navY - fh + 3 + i*10, col)); this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
     if (sqC) this.squadCard(g, W, sqB);
-    if (!this.catchUp) this.campAskCard(g, W, H, cardB + 4);
+    if (!this.catchUp){ this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); }
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.drawNote(g, W, Math.min(sqC ? sqC.y - 4 : 1e9, navY - 4 - fh - (this.threat() ? 18 : 0) - (R.request ? 18 : 0) - (gathering(G) ? 18 : 0)));      // (above a followed squad's card)
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);

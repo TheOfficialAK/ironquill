@@ -24,6 +24,7 @@
    rewards, never certain. Once a day, the people of every place the guild knows get on with their own lives (trade,
    gossip, quarrels, courtship, weddings, thefts, festivals, illness), which moves prices, regard and rumours. */
 import { like } from './classes.js';
+import { lodgeWord } from './lodging.js';      // where a hero sleeps, inn or tavern (iq-m5-077)
 import { arcHour } from './arcs.js';
 import { streetEvent as evStreet, townEvent as evTown, feastHour as evFeast, TOWN_TITLE } from './events.js';
 import { rng, hashSeed } from './rng.js';
@@ -159,7 +160,7 @@ const pick = (r, a) => a[Math.floor(r()*a.length)];
 const A = [];
 const act = (id, title, at, h, when, need, out, o) => A.push(Object.assign({id, title, at, h, when, need, out}, o || {}));
 // rest, food and drink
-act('sleep', 'sleeping at the inn', 'inn', [6, 8], 'night', {rest: 3}, [[1, {mood: .04, heal: 1, gold: -.3}, '{hero} sleeps soundly at the {inn} in {place}.'], [.3, {mood: -.02, gold: -.3}, '{hero} sleeps badly: {npc2} snores like a saw through the wall.']],
+act('sleep', 'asleep upstairs for the night', 'inn', [6, 8], 'night', {rest: 3}, [[1, {mood: .04, heal: 1, gold: -.3}, '{hero} sleeps soundly upstairs at the {lodge} in {place}.'], [.3, {mood: -.02, gold: -.3}, '{hero} sleeps badly: {npc2} snores like a saw through the wall.']],
   {say: ['Goodnight.', 'Wake me at dawn.', '*snores*', 'Proper bed. At last.', 'Not a single rat. Bliss.', 'Don\'t let me oversleep.', 'Who\'s on watch? Nobody? Lovely.', 'These sheets are almost clean.', 'Mm. Five more minutes.']});
 act('meal', 'eating at the inn', 'inn', [1, 2], 'any', {rest: .8, fun: .6}, [[1, {mood: .06, gold: -.3}, '{hero} eats {food} at the {inn}; {npc} keeps the plates coming.'], [.4, {mood: .08, rel: .08}, '{npc} saves {hero} {food} from the bottom of the pot, and won\'t take a penny for it.']],
   {say: ['Smells good.', 'More, please.', 'Best {food} this side of the Grey.', 'Pass the salt.', 'Hot food. Real hot food.', 'Better than trail rations.', 'I\'ll have {food}, twice.', 'Compliments to the cook!', 'Save me the crust.']});
@@ -687,7 +688,7 @@ function finish(g, L, name, a, H){
   { const fr = friendAt(L, name, place); if (fr && fx.gold < 0){ if (/^(sleep|meal)$/.test(a.id)) fx = Object.assign({}, fx, {gold: 0}); else if (/^(marketday|stroll|gift|market|physic|furs|nightmarket)$/.test(a.id)) fx = Object.assign({}, fx, {gold: fx.gold*FRIEND_TUNE.price}); } }
   const mates = ((T && T.party) || []).filter(n => n !== name && g.heroes[n]), mate = mates.length ? pick(r, mates) : 'a stranger';
   const v = {hero: name, place: P.name, npc: npc ? npc.name : 'a stranger', role: npc ? npc.role : 'local', npc2: personById(pick(r, population(place)).id).name, mate,
-    inn: r.pick(['inn', 'common room']), tavern: r.pick(['tavern', 'taproom', 'alehouse']), district: districtName(pick(r, P.districts)), folk: pick(r, FOLK[P.kind] || FOLK.town),
+    inn: r.pick(['inn', 'common room']), lodge: lodgeWord(g, h, name, P), tavern: r.pick(['tavern', 'taproom', 'alehouse']), district: districtName(pick(r, P.districts)), folk: pick(r, FOLK[P.kind] || FOLK.town),
     site: siteNear(g, place, r).name, sight: pick(r, SIGHTS[P.kind] || SIGHTS.town), chore: pick(r, CHORE), fest: placeRec(L, place).festName || pick(r, FEST),
     house: HOUSES[houseFor(h)].name, rival: ((g.realm.rivals && g.realm.rivals.list.filter(q => q.alive)) || []).map(q => q.name)[0] || 'a rival guild', cls: pick(r, ['knight', 'ranger', 'mage', 'cleric']), known: knownAs(h, name, place)};
   const done = [];

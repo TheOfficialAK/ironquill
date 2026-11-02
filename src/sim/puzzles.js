@@ -273,6 +273,7 @@ function solved(run, p, h, A){
   A.earn(3); A.mood('cache', h); A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.stats.solved = (A.stats.solved || 0) + 1;
   A.say(h, A.br.pick(['Ha! There.', 'Easy.', 'Told you.', 'That was the trick of it.', 'Open!']));
   if (A.r() < PZ.secretFromSolve) A.revealSecret('solve', h);
+  if (A.twistDone) A.twistDone(p, true, h);      // a twist's reward (sim/delve.js, iq-m5-077)
 }
 function failed(run, p, h, A){
   const P = PUZZLES[p.kind], V = P.variants[p.variant], pct = PZ.hurt[p.kind] || 0;
@@ -282,6 +283,7 @@ function failed(run, p, h, A){
   else if (pct) A.hurtPct(h, pct);
   if (p.kind === 'flood'){ const k = ['bread', 'torch'].find(s => A.supplies[s] > 0); if (k){ A.supplies[k]--; A.log(`The ${k === 'bread' ? 'bread' : 'spare torch'} in one pack is spoilt.`); } }
   A.say(h, A.br.pick(['Ow!', 'Blast it.', 'Not that, then.', 'Again.', 'I nearly had it.']));
+  if (A.twistDone) A.twistDone(p, false, h);      // a twist's cost (sim/delve.js, iq-m5-077)
 }
 /* out of tries: the long way round when there is one and this is not the only way on, else force it */
 function giveUp(run, heroes, A){

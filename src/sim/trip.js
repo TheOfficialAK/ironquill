@@ -11,7 +11,8 @@ import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { speak } from './voices.js';
 import { entrances, pickEntrance, entState } from './realm.js';
-import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, travelHours, tripPath, dayNo, weatherAt, chart, blocked } from './realm.js';
+import { planLadder, ladderRecent } from './ladder.js';
+import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, travelHours, tripPath, dayNo, weatherAt, chart, blocked, floorsOf } from './realm.js';
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
@@ -46,22 +47,23 @@ export const CAMP_TUNE = {k: .1};
 export function contractOpts(g, site, entK){
   if (entK == null && g.realm.trip && g.realm.trip.site === site.id) entK = g.realm.trip.ent;
   const EN = entrances(site, g), E = EN.find(e => e.k === (entK || 0)) || EN[0];
-  const G = GRADES[site.grade], r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
-  const lts = Array.from({length: G.floors}, (_, i) => i % 2 ? (first === 'gravecaller' ? 'sentinel' : 'gravecaller') : first);
+  const G = GRADES[site.grade], NF = floorsOf(site), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
+  const lts = Array.from({length: NF}, (_, i) => i % 2 ? (first === 'gravecaller' ? 'sentinel' : 'gravecaller') : first);
   // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
   const T = g.realm.trip, seed = T && T.site === site.id && T.seed != null ? T.seed : visitSeed(g, site, E.k), ros = directorRoster(g, site, seed);
-  const bosses = siteBosses(site, G.floors > 1 ? lts.slice(0, G.floors - 1) : []);      // the site's own master and lieutenants (iq-m5-054)
+  const bosses = siteBosses(site, NF > 1 ? lts.slice(0, NF - 1) : []);      // the site's own master and lieutenants (iq-m5-054)
   // a quest's own dungeon (iq-m5-058, sim/questdungeons.js): only the Company's contract (squads name their entrance), and
   // only while it is ready; a named foe's lair puts the story's master at the bottom, thieves are the Cult's own
   const quest = entK == null || (T && T.site === site.id && entK === T.ent) ? questOpts(g, site) : null;
   let ros2 = ros;
   if (quest && quest.kind === 'lair'){ const sp = lairBoss(site, {src: 'q' + quest.id, id: quest.id, boss: quest.boss}); if (sp) bosses.final = sp; }
   if (quest && quest.kind === 'relic') ros2 = directorRoster(g, Object.assign({}, site, {family: 'cultist'}), seed);
-  return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: G.floors, finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
+  return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
     monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0),
-    survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: T && T.site === site.id && !quest ? planMeet(g, site, seed, G.floors, Math.max(1, siteLevel(g, site) + E.off)) : null,
-    where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span)};      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
+    survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
+    where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span),
+    ladder: planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep})};      // the unlock ladder's plan (sim/ladder.js, iq-m5-077)      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
 }
 /* what the weather is like underground this visit: the sky's weather felt below, by the site's terrain; seeded by the
    visit. Nothing falls from the sky in a dungeon:
