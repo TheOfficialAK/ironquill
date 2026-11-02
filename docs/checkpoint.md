@@ -1,3 +1,21 @@
+# Checkpoint (2 Nov 2026, 10:55 UTC+8; main at iq-m5-067l, 71f6a2b). Resume here.
+
+Released 1–2 Nov (main and the preview, https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL): 066d Brynja Brave and Cheerful; 066e the guild's name everywhere («G») and the banner designer; 067 a fuller world; 067e the Godhand (default name; Oswin's family name drawn per realm «O»); 067f realm map crossings (`src/world/crossings.js`); 067g dungeons nearer home and further out, monsters to fit, all eight Bestiary chapters; 067h units take up space (`sim/bodies.js`, `view/crowd.js`); 067j worn gear needs mending (`sim/wear.js`); 067k Brackley Fort off the hall, Reedmarsh stone bridge, Sallowmouth lane; 067l mending halved (cap 3 h). Gear wear (durability) removed from the roadmap; repairs stay as a gold bill plus mending time.
+
+In flight (helpers on their own branches; each to be merged with main, given a fresh token above the latest, checked, pushed to main, preview republished, shots sent):
+1. `work-towns68` (iq-m5-068): anyone sits on any seat (one seat registry), more furniture in towns, homes, inns and shops; townperf before/after.
+2. `work-smith69` (iq-m5-069): Round 14 (1) the Steward detours to a town's smith after a very hard fight; (2) Sallowmouth's lane becomes a real road (travel hours to the Merrow and the coast shorten).
+3. `work-walk70` (iq-m5-070): the party walks like people in dungeons: own lines, formation by role, spacing, lanes in corridors, no crossing, no lockstep; a live police check.
+4. `work-squads71` (iq-m5-071): skills on the hero page (carried four and known tiles, popups); squads followable (tap on the Heroes page, Guild screen or map pennant, a follow card, WATCH) and squads' own autonomous quests (never the Company's story; lesser rewards).
+5. `work-away72` (iq-m5-072): time away small (the user chose "Away small, longer road": a day away worth about an hour of play at most; play's pace unchanged, so the end game takes longer than three months if relying on time away); no sped-up catch-up replay, the summary only.
+
+Pending, in order:
+6. The armoury room (Round 14 (3), the user: "add"), sitting beside the forge for faster repairs/mending; every room in the Guild Quarter richly furnished inside with wall and floor assets; in the guild hall only the front walls lowered, the back two walls kept standing (opaque) so wall decorations show. After towns68 lands (both touch hallmap.js).
+7. Open choices to ask the user: Kingsgrave 83% (answered: leave); worn gear firmness (now halved, gentle); the relics late-find warning on seeds 4100/5200 (dice, left); the known quick-mode Ashby "place first" warning (pre-existing).
+8. Then: places as scenes and portraits; the lushness pass (realm map fuller, tables at belt height, armour tiers, path icons, true backs); the rest of M5 (stress and traits, dungeon modifiers and mid-run events, collections); the rest of the place ideas; the weave audit (ask first); M6 (raiding rival halls, giant and world bosses, seasons and the feast calendar, hero stats, loyalty and poaching, item sets, audio, R1–R4); the end game (new realm, Ascension, Dynasty, L1–L3, K2); launch (text size, reduce motion, save slots, wipe, deploy when the user says). Firebase deploy from a session needs a service-account key added as the environment secret `FIREBASE_SERVICE_ACCOUNT` (not set yet).
+
+An auto-resume is set for 12:11pm UTC+8 (04:11 UTC, 2 Nov).
+
 # Checkpoint (1 Nov 2026, evening; main at iq-m5-067, 70d4971). Resume here.
 
 ## iq-m5-068 built (2 Nov, branch `work-towns68`, from main at iq-m5-067l; pushed, checks run, not on main)
