@@ -47,7 +47,10 @@ export function hallStage(g){ const c = hallCondition(g), r = rankOf(g); if (c =
    are kept, and the ground opened up where each lane runs, two cells more across each lane and one more for the path
    before the great hall (MX, MY: where an old column or row now stands). A building or a green keeps its size and moves
    with its corner; a lane and the wall round the estate stretch with the ground they cross */
-const MX = x => x + (x >= 20 ? 2 : 0) + (x >= 46 ? 2 : 0), MY = y => y + (y >= 14 ? 2 : 0) + (y >= 33 ? 1 : 0) + (y >= 46 ? 2 : 0);
+/* the armoury (iq-m5-073) stands on its own old foundation beside the forge, to the east: the estate's east side reaches
+   seven cells further for it (the wall moved out with the ground east of column 62), so it has a cell's way past the
+   forge and another to the wall */
+const MX = x => x + (x >= 20 ? 2 : 0) + (x >= 46 ? 2 : 0) + (x >= 62 ? 7 : 0), MY = y => y + (y >= 14 ? 2 : 0) + (y >= 33 ? 1 : 0) + (y >= 46 ? 2 : 0);
 export const OX = 6, OY = 6, QW = MX(64) + 2*OX, QH = MY(68) + OY + 12;
 const o = q => Object.assign(q, {x: MX(q.x) + OX, y: MY(q.y) + OY});
 const oS = ([x, y, w, h]) => [MX(x) + OX, MY(y) + OY, MX(x + w) - MX(x), MY(y + h) - MY(y)];      // stretched with the ground it crosses
@@ -61,7 +64,8 @@ export const PLAN = {
   infirmary: o({x: 47, y: 23, w: 14, h: 10, door: 'W', svc: 'g_infirmary'}),
   vault:     o({x: 20, y: 33, w: 8,  h: 9,  door: 'E', svc: 'g_vault'}),
   barracks:  o({x: 36, y: 33, w: 8,  h: 11, door: 'W', svc: 'g_barracks'}),     // the guard beside the treasure house, across the square
-  forge:     o({x: 47, y: 35, w: 12, h: 8,  door: 'W', svc: 'g_forge'})
+  forge:     o({x: 47, y: 35, w: 12, h: 8,  door: 'W', svc: 'g_forge'}),
+  armoury:   o({x: 60, y: 35, w: 8,  h: 8,  door: 'S', svc: 'g_armoury'})      // beside the forge (iq-m5-073), its door onto the lane
 };
 /* the estate's other buildings, raised as rank restores the grounds (rank: the rank index that raises it). The household
    lodge (the household signed off, round 4, 30 Oct; sim/household.js) is raised on its old foundation once the hall is
@@ -84,7 +88,7 @@ export const WINGS_B = {
   menagerie:   o({x: 38, y: 66, w: 10, h: 7, door: 'W', svc: 'g_menagerie', name: 'Menagerie'})};
 /* the open ground: lanes (kept clear), the square, the training field, the range, the orchard, the kitchen garden, the
    pond and the paddock */
-export const LANES = [[3, 12, 58, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 58, 2], [30, 44, 4, 0], [20, 32, 24, 1]].map(oS).map(q => q[3] ? q : [q[0], q[1], q[2], QH - q[1]]);      // (the road out of the gate runs to the foot of the view)
+export const LANES = [[3, 12, 59, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 59, 2], [30, 44, 4, 0], [20, 32, 24, 1]].map(oS).map(q => q[3] ? q : [q[0], q[1], q[2], QH - q[1]]);      // (the road out of the gate runs to the foot of the view)
 const SQUARE = o({x: 28, y: 33, w: 8, h: 11}), YARD = o({x: 3, y: 47, w: 13, h: 14}), RANGE = o({x: 17, y: 47, w: 11, h: 10}),
   ORCHARD = o({x: 35, y: 47, w: 10, h: 7}), GARDEN = o({x: 35, y: 55, w: 10, h: 7}), POND = o({x: 4, y: 37, w: 7, h: 6}), PADDOCK = o({x: 47, y: 53, w: 10, h: 9});
 const WALL_RING = (([x, y, w, h]) => ({x, y, w, h}))(oS([1, 1, 62, 63])), GATE = {x: MX(30) + OX, w: 4};
@@ -367,7 +371,7 @@ function furnish(id, b, t, put, deco, decals, K){
     top('itorch', spa ? 3 : 2); if (x0 - x + 3 < w - 1) top('icross', x0 - x + 3);
   } else if (id === 'archive'){
     for (let k = 0; k < w; k++) if (k % 3 !== 2) put('f_bookcase_l', x + k, y);
-    put('f_desk', x + 1, cy); put('f_candelabra', x, Y); if (t >= 2){ put('f_lectern', X, cy); put('f_desk', X - 1, Y); } if (t >= 3){ put('f_bookcase_r', x, y + 2); put('f_candelabra', X, y + 1); }
+    put('f_desk', x + 1, cy); put('f_candelabra', x, Y); if (t >= 2){ put('f_lectern', X, cy); put('f_desk', X - 1, Y); } if (t >= 3){ put('f_bookcase_r', x, y + 2); put('f_candelabra', X, y + 2); }      // (iq-m5-073: off the bookcases' end, so the corner behind it is not shut in)
     for (let k = 0; k < 3; k++) decals.push({c: x + 2 + k, r: cy, type: 'd_papers'}); left('niche', 2); top('itorch', 2);
   } else if (id === 'chapel'){
     put('f_altar', cx, y); put('f_candelabra', cx - 2, y); put('f_candelabra', cx + 2, y); put('statue', x, y); put('statue', X, y);
@@ -380,6 +384,10 @@ function furnish(id, b, t, put, deco, decals, K){
   } else if (id === 'forge'){
     put('iforge', back, y); put('ianvil', x + 2, y + 1); put('f_barrels', X, y); put('icrate', back, Y); if (t >= 2){ put('ianvil', x + 2, Y - 1); put('f_rack', x + 4, y); } if (t >= 3){ put('icrate', x + 4, Y); put('brazier', back, cy); }
     top('itorch', 2); left('chains', 2); for (let k = 0; k < 3; k++) decals.push({c: x + 1 + k, r: cy, type: 'd_ash'});
+  } else if (id === 'armoury'){
+    // (iq-m5-073) the guild's spare gear in order: a rack and a chest the sim knows (searched in a raid like the forge's);
+    // the hall view stands the rest about its walls (view/hallrooms.js: weapon racks, armour stands, a shield rack)
+    put('f_rack', x + 1, y); put('ichest', X, Y - 1); if (t >= 2) put('istand', X, y);
   } else if (id === 'maproom'){
     put('f_desk', cx, cy); put('f_desk', cx - 1, cy); put('f_lectern', back, y); put('f_candelabra', back, Y); if (t >= 2){ put('f_bookcase_l', x + 2, y); put('f_bookcase_l', x + 3, y); } if (t >= 3) put('statue', X, y);
     for (let k = 0; k < 2; k++) decals.push({c: cx - 1 + k, r: cy + 1, type: 'd_papers'}); top('ibanner', 1); top('itorch', 4);

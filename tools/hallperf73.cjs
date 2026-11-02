@@ -1,0 +1,27 @@
+// Frame times in the Guild Quarter (iq-m5-073: every room furnished, its back walls standing with their pieces), on this
+// machine's CPU (SLOW=4 slows it like a phone): a late Quarter (rank S, every room at its top) stood still and panned at
+// the usual zoom and at 1.6x, and zoomed out whole. Prints the 50th and 95th percentile and the worst frames. Run it
+// against the tree before and after (each on its own server). Needs Playwright and a local server.
+// Usage: node tools/hallperf73.cjs [port]
+const { chromium } = require('playwright');
+const PORT = process.argv[2] || '8881';
+(async () => {
+  const b = await chromium.launch();
+  const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}); const p = await c.newPage();
+  await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
+  await p.evaluate(async () => { const q = window.__iq; q.setSpeed(0); let k = 0; while (!q.run && k++ < 300) q.advance(300); q.hud.modal = null;
+    const g = q.guild, H = await import('/src/sim/hall.js'); for (const id of Object.keys(H.ROOMS)) g.rooms[id] = H.maxTier(id); g.realm.rank = 'S'; g.project = null; q.advance(1);
+    q.setSpeed(1); q.hud.open({k: 'hallmap'}); });
+  const cdp = await c.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', {rate: +(process.env.SLOW || 1)});
+  await p.waitForTimeout(+(process.env.WARM || 8000));      // (the ground's chunks baked first)
+  for (const [name, z, pan, cam] of [['still', .8, false, [50, 40]], ['pan', .8, true, [50, 40]], ['pan at 1.6x', 1.6, true, [60, 45]], ['whole', .5, false, [44, 44]]]){
+    await p.evaluate(([z, cam]) => { const q = window.__iq; q.zoom(z, 'hall'); q.hall.cam = cam; }, [z, cam]); await p.waitForTimeout(2500);
+    const drag = pan ? (async () => { await p.waitForTimeout(100); for (let k = 0; k < 3; k++){ await p.mouse.move(330, 500); await p.mouse.down(); for (let i = 0; i < 24; i++){ await p.mouse.move(330 - i*11, 500 - i*4); await p.waitForTimeout(25); } await p.mouse.up(); } })() : null;
+    const r = await p.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), fr = []; let last = performance.now(), on = true;
+      const tick = () => { const t = performance.now(); fr.push(t - last); last = t; if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+      await wait(3000); on = false; fr.shift(); fr.sort((a, b) => a - b);
+      return {frames: fr.length, p50: +fr[Math.floor(fr.length*.5)].toFixed(1), p95: +fr[Math.floor(fr.length*.95)].toFixed(1), worst: fr.slice(-3).reverse().map(x => Math.round(x))}; });
+    if (drag) await drag;
+    console.log(name.padEnd(14), JSON.stringify(r)); }
+  await b.close();
+})();

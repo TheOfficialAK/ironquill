@@ -22,6 +22,7 @@ import { isCamp, campRepair, theCamp } from './camps.js';
 import { tierOf, smithSpeed, masters } from './forge.js';
 import { awayNames, pathBetween, legHours, placeName } from './company.js';
 import { worksServices } from './works.js';
+import { armouryMend } from './hall.js';      // the Armoury beside the forge (iq-m5-073)
 
 export const WEAR = {floor: .22, down: 1, lost: .75, back: .25, cap: 3};      // halved (the user, 2 Nov: "reduce the mending time")      // hours of mending work: each floor fought through, going down, a lost fight, a retreat; at most cap
 /* hours of work an hour, by who mends it */
@@ -36,8 +37,8 @@ export function wearOf(result, h){
 }
 /* the hall's pace: the forge's tier and whoever works it */
 export function hallRate(g){
-  const t = tierOf(g); if (!t) return RATE.hall;
-  return RATE.hall + RATE.forgeTier*t + Math.min(RATE.hallSmithCap, RATE.hallSmith*smithSpeed(g, awayNames(g)));
+  const t = tierOf(g), A = armouryMend(g); if (!t) return RATE.hall + A;
+  return RATE.hall + RATE.forgeTier*t + Math.min(RATE.hallSmithCap, RATE.hallSmith*smithSpeed(g, awayNames(g))) + A;
 }
 /* a place's own smiths: a town's smithy or armoury, Cinderhold's great forge */
 function townRate(g, p){ const P = placeById(p); if (!P) return 0; const S = (P.services || []).concat(g ? worksServices(g, p) : []);
@@ -149,7 +150,10 @@ export function wearFaults(g){
     if (!(W.left >= 0) || W.left > WEAR.cap + 1e-6) out.push(`${n}'s gear has ${W.left} hours of mending`);
     if (!(W.rate > 0)) out.push(`${n}'s gear is mended at no pace at all`);
     else if (W.left/W.rate > 2*WEAR.cap/RATE.road) out.push(`${n}'s gear would take over ${Math.round(W.left/W.rate)} hours to mend`);
-    if (now - (W.at || 0) > HOUR*2.01) out.push(`${n}'s mending has not been reckoned for ${Math.round((now - W.at)/HOUR)} hours`); }
+    // (against the realm's last hourly round, not the clock: a contract settled by the summary model moves the clock on
+    // its whole length at once and the hours' round catches up on the next advance; iq-m5-072)
+    const round = g.realm && g.realm.lastHour != null ? Math.min(now, (g.realm.lastHour + 1)*HOUR) : now;
+    if (round - (W.at || 0) > HOUR*2.01) out.push(`${n}'s mending has not been reckoned for ${Math.round((round - W.at)/HOUR)} hours`); }
   return out;
 }
 

@@ -1,0 +1,173 @@
+/* The Guild Quarter's wall pieces (iq-m5-073; the user, 2 Nov: "ensure all the rooms have nicely drawn and detailed inner
+   furniture and assets on the walls and floor ... only the front wall should be lowered, and the back 2 walls be opaque
+   ... so we can have nice wall decorations"). Drawn by hand in canvas, by the pixel-world-design rules: each piece is
+   painted once face-on (named ramps of four or five hue-shifted tones, light from the upper left, a coloured outline,
+   seams between parts, a soft cast shadow on the wall below and to the right), cached, then laid on its wall face a
+   pixel column at a time on the 2:1 slope, so it sits flat on the stone like the wall's own sprite (no sheared blur).
+
+   A piece hangs on a back wall of a guild building (sim/hallgrid.js hangs them, by room and tier: dc {c, r, face 'L' the
+   north wall's inside or 'R' the west wall's, type 'wd_*', k 'wd', v its look, span 1 or 2 cells}). The face is 16 px a
+   cell wide and the wall 44 px high (view/world.js WALL: about a man and a half, src/world/rules.js WALL_SCALE holds each
+   piece's height and hang to a person). The guild's colours and arms (sim/livery.js) come from setArms (view/hallmap.js).
+   Cosmetic only: nothing here reaches the sim. */
+import { cloth } from './bannerart.js';
+
+const WALL = 44, FACE = 16;
+/* the ramps, lightest first (hue-shifted: warm lights, cool darks, never black) */
+const R = {
+  oak: ['#d2a066', '#a8743e', '#7a522c', '#4e3420', '#30201a'], dark: ['#8a6440', '#644428', '#44301e', '#2c1e18'],
+  iron: ['#b4b8c6', '#868a9c', '#5c6072', '#3a3c4c', '#24242e'], steel: ['#eef2f8', '#bcc4d4', '#8a92a8', '#5c6278', '#383c4e'],
+  gold: ['#fff2a8', '#f2d266', '#d8a83a', '#a87a24', '#6e4c14'], parch: ['#f6eccc', '#e2ce9e', '#bea272', '#8c724a', '#5c4632'],
+  glass: ['#e2f2fa', '#a8d0ea', '#6e9cc6', '#44628e', '#2a3a5e'], lead: ['#6a6a7a', '#4a4a5a', '#30303e'],
+  leather: ['#c08a5a', '#946240', '#6a422a', '#44281c'], cream: ['#fbf4e0', '#e8dcbc', '#c4b490', '#8e7c60'],
+  red: ['#f08070', '#c84c44', '#94302e', '#5e1c22'], green: ['#9cd078', '#5e9c4a', '#3a6e38', '#22442a'], blue: ['#9cc0ec', '#5a84c8', '#3a5a98', '#26365e'],
+  clay: ['#e8a878', '#c47a4e', '#8e5034', '#5a3024'], herb: ['#b8d47a', '#7ea24e', '#52763a', '#304a2a'], sky: ['#cfe8f6', '#9cc8e8', '#78a8d4'], night: ['#3a4a78', '#26325a', '#1a2040'],
+  stone: ['#d6d0d8', '#aaa4b0', '#7e7888', '#56505e'], wax: ['#fff6dc', '#f0e2b8', '#c8b48a'], fire: ['#fff6b0', '#ffd24a', '#ff9a2a', '#e0601e']};
+const SHADOW = 'rgba(20,16,34,.42)';
+const mk = (w, h) => { const c = (typeof OffscreenCanvas !== 'undefined' && typeof document === 'undefined') ? new OffscreenCanvas(w, h) : document.createElement('canvas'); c.width = w; c.height = h; return c; };
+let ARMS = {design: {div: 'plain', em: 'quill'}, cols: ['#1e2a5a', '#e8b04a'], key: ''};
+/* the guild's own colours and arms for its shields, banners and tapestries (view/hallmap.js closeUp) */
+let NIGHT = false;
+/* the hour's dark through the windows (view/hallmap.js sync) */
+export function setNight(n){ NIGHT = !!n; }
+export function setArms(design, cols){ const key = (design ? design.div + '/' + design.em : '') + ':' + (cols || []).join(''); if (key === ARMS.key) return; ARMS = {design: design || ARMS.design, cols: cols || ARMS.cols, key}; }
+
+/* a little painter over a face-on canvas: p one pixel, r a rect, then an outline traced round everything painted in the
+   colour of the part beneath (each part's own deepest tone) */
+function painter(w, h){ const cv = mk(w, h), c = cv.getContext('2d'), own = new Array(w*h).fill(null);
+  const p = (x, y, col, line) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= w || y >= h || !col) return; c.fillStyle = col; c.fillRect(x, y, 1, 1); if (line) own[y*w + x] = line; };
+  const r = (x, y, ww, hh, col, line) => { for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) p(x + i, y + j, col, line); };
+  const ring = (x0, y0, ww, hh, ramp, line) => { for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++){ const edge = i === 0 || j === 0 ? 0 : i === ww - 1 || j === hh - 1 ? 2 : 1; p(x0 + i, y0 + j, ramp[edge], line || ramp[ramp.length - 1]); } };
+  const line = (x0, y0, x1, y1, col, ln) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let k = 0; k <= n; k++) p(Math.round(x0 + (x1 - x0)*k/n), Math.round(y0 + (y1 - y0)*k/n), col, ln); };
+  /* the selective coloured outline: each empty pixel touching a painted one takes that part's line colour (lighter on top) */
+  const outline = () => { const im = c.getImageData(0, 0, w, h), u = im.data, add = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ if (u[(y*w + x)*4 + 3]) continue; let ln = null;
+      for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]){ const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; if (u[(Y*w + X)*4 + 3] && own[Y*w + X]){ ln = own[Y*w + X]; break; } }
+      if (ln) add.push([x, y, ln]); }
+    for (const [x, y, ln] of add){ c.fillStyle = ln; c.fillRect(x, y, 1, 1); } };
+  return {cv, c, p, r, ring, line, outline, w, h}; }
+
+/* the pieces: each draws on a face-on canvas 16*span wide and WALL high (the floor at its foot); v its look */
+const PIECES = {
+  // the guild's shield on a nail, its arms painted on a heater shield
+  wd_shield: {span: 1, hang: [9, 24], draw(P, v){ const S = cloth(ARMS.design, ARMS.cols, 9, 11, 'hang'); P.c.drawImage(S, 3, 10); P.p(7, 9, R.iron[3]); P.p(8, 9, R.iron[3]); } },
+  // a shield before two crossed swords
+  wd_arms: {span: 1, hang: [5, 30], draw(P, v){ const sw = (x0, y0, x1, y1) => { P.line(x0, y0, x1, y1, R.steel[1], R.steel[4]); P.line(x0 + 1, y0, x1 + 1, y1, R.steel[2], R.steel[4]);
+      const hx = x1 + (x1 > x0 ? 1 : -1), hy = y1 + 1; P.r(hx - 1, hy, 3, 1, R.gold[2], R.gold[4]); P.p(hx, hy + 1, R.leather[1], R.leather[3]); P.p(hx, hy + 2, R.leather[2], R.leather[3]); P.p(hx, hy + 3, R.gold[1], R.gold[4]); };
+    sw(13, 5, 3, 25); sw(2, 5, 12, 25); P.outline(); const S = cloth(ARMS.design, ARMS.cols, 9, 11, 'hang'); P.c.drawImage(S, 3, 11); } },
+  // the guild's banner hanging from its rod: a swallowtail in its colours and arms, gold finials
+  wd_banner: {span: 1, hang: [4, 32], draw(P, v){ P.r(1, 4, 14, 1, R.oak[1], R.oak[3]); P.p(0, 4, R.gold[1], R.gold[4]); P.p(15, 4, R.gold[1], R.gold[4]); P.p(4, 3, R.iron[2]); P.p(11, 3, R.iron[2]); P.outline();
+    const S = cloth(ARMS.design, ARMS.cols, 10, 24, v % 2 ? 'hang' : 'tail'); P.c.drawImage(S, 2, 5); P.r(4, 5, 1, 1, R.gold[2]); P.r(10, 5, 1, 1, R.gold[2]); } },
+  // a tapestry two cells long on its rod: a border, a woven hunt (a stag, a hound, trees) or the guild's arms between knots
+  wd_tapestry: {span: 2, hang: [5, 30], draw(P, v){ const [A, B] = ARMS.cols, W = 28, H = 22, x0 = 2, y0 = 6, k = v % 3;
+    P.r(x0 - 1, y0 - 1, W + 2, 1, R.oak[1], R.oak[3]); P.p(x0 - 2, y0 - 1, R.gold[1], R.gold[4]); P.p(x0 + W, y0 - 1, R.gold[1], R.gold[4]);
+    const field = k === 1 ? R.green : k === 2 ? R.blue : R.red;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const bord = x < 2 || y < 2 || x >= W - 2 || y >= H - 2, weft = (x + y) % 4 === 0;
+      P.p(x0 + x, y0 + y, bord ? ((x + y) % 2 ? R.gold[2] : R.gold[3]) : weft ? field[2] : field[1], field[3]); }
+    for (let x = 1; x < W; x += 3) P.p(x0 + x, y0 + H, R.gold[2], R.gold[4]);      // the fringe
+    if (k === 0){ // a stag among trees, a hound after it
+      for (const tx of [5, 22]){ P.r(x0 + tx, y0 + 12, 1, 6, R.dark[1]); P.r(x0 + tx - 2, y0 + 6, 5, 6, R.green[2]); P.r(x0 + tx - 1, y0 + 5, 3, 1, R.green[1]); P.p(x0 + tx - 2, y0 + 7, R.green[1]); }
+      const sx = x0 + 11, sy = y0 + 11; P.r(sx, sy, 6, 3, R.cream[1]); P.r(sx, sy + 3, 1, 4, R.cream[2]); P.r(sx + 5, sy + 3, 1, 4, R.cream[2]); P.r(sx + 6, sy - 2, 2, 3, R.cream[1]); P.p(sx + 6, sy - 4, R.gold[2]); P.p(sx + 8, sy - 4, R.gold[2]); P.p(sx + 7, sy - 3, R.gold[2]);
+      P.r(sx - 6, sy + 3, 4, 2, R.dark[0]); P.p(sx - 7, sy + 2, R.dark[0]); P.r(sx - 6, sy + 5, 1, 2, R.dark[1]); P.r(sx - 3, sy + 5, 1, 2, R.dark[1]); }
+    else { const S = cloth(ARMS.design, [A, B], 9, 11, 'hang'); P.c.drawImage(S, x0 + 9, y0 + 4); for (const xx of [4, 22]){ P.r(x0 + xx, y0 + 6, 2, 2, R.gold[1]); P.r(x0 + xx, y0 + 12, 2, 2, R.gold[1]); } } } },
+  // a window in the wall: a round head in dressed stone, leaded lights, a sill; the day's sky through it (night: dark,
+  // a warm lamp's glimmer from within at the panes' edges)
+  wd_window: {span: 1, hang: [10, 30], draw(P, v){ const x0 = 4, y0 = 10, w = 8, h = 18, night = NIGHT, stained = v & 4;
+    for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++){ const top = y < 4 && Math.hypot(x - (w - 1)/2, y - 4) > w/2 + .4; if (top && y < 4) continue;
+      const edge = x === -1 || x === w || y === -1 || y === h || (y < 4 && Math.hypot(x - (w - 1)/2, y - 4) > w/2 - .6);
+      if (edge){ P.p(x0 + x, y0 + y, x === -1 || y <= 0 ? R.stone[0] : R.stone[2], R.stone[3]); continue; }
+      const pane = (x + y*2) % 6, lead = x === 3 || x === 4 && false || y % 5 === 2 || (y < 4 && x === Math.floor((w - 1)/2));
+      if (lead){ P.p(x0 + x, y0 + y, R.lead[1], R.lead[2]); continue; }
+      const sk = night ? R.night : R.sky; let col = sk[y < 6 ? 0 : y < 12 ? 1 : 2];
+      if (stained){ const T = [R.red[1], R.blue[1], R.gold[1], R.green[1]]; col = T[(Math.floor(x/4) + Math.floor(y/5)) % 4]; }
+      if (!night && !stained && (x + y) % 7 === 0) col = R.glass[0];
+      P.p(x0 + x, y0 + y, col, R.lead[2]); }
+    P.r(x0 - 2, y0 + h + 1, w + 4, 2, R.stone[1], R.stone[3]); P.r(x0 - 2, y0 + h + 1, w + 4, 1, R.stone[0], R.stone[3]); } },
+  // a wall rack two cells long: pegs holding a sword, an axe and a spear across, a round shield at its end
+  wd_rack: {span: 2, hang: [8, 24], draw(P, v){ const y = 12; P.r(2, y, 28, 2, R.oak[1], R.oak[4]); P.r(2, y + 1, 28, 1, R.oak[2], R.oak[4]); P.r(2, y + 9, 28, 2, R.oak[1], R.oak[4]);
+    for (const x of [4, 12, 20, 27]){ P.p(x, y - 1, R.iron[2], R.iron[4]); P.p(x, y + 8, R.iron[2], R.iron[4]); }
+    P.line(3, y - 2, 25, y - 2, R.steel[1], R.steel[4]); P.r(25, y - 3, 1, 3, R.gold[2], R.gold[4]); P.r(26, y - 2, 3, 1, R.leather[1], R.leather[3]);      // a sword along the top pegs
+    P.line(4, y + 6, 26, y + 6, R.oak[0], R.oak[3]); P.r(2, y + 4, 4, 5, R.steel[1], R.steel[4]); P.r(2, y + 5, 1, 3, R.steel[0], R.steel[4]);      // an axe on the lower
+    if (v % 2){ P.line(2, y + 19, 28, y + 19, R.oak[1], R.oak[3]); P.r(28, y + 18, 3, 3, R.steel[1], R.steel[4]); }
+    P.outline(); } },
+  // armour hung on pegs: a helm above a mail shirt (v odd: a gambeson and a coif), a belt across
+  wd_armour: {span: 1, hang: [6, 34], draw(P, v){ const x0 = 3; P.p(8, 6, R.iron[3]); P.r(5, 7, 6, 5, R.steel[1], R.steel[4]); P.r(5, 7, 6, 1, R.steel[0], R.steel[4]); P.r(6, 10, 4, 1, R.iron[4]); P.r(7, 9, 2, 3, R.steel[2]);
+    P.p(8, 13, R.iron[3]); const M = v % 2 ? R.cream : R.iron; for (let y = 14; y < 30; y++) for (let x = x0 + (y < 17 ? 0 : 1); x < 13 - (y < 17 ? 0 : 1); x++) P.p(x, y, (x + y) % 2 ? M[1] : M[2], M[3]);
+    P.r(x0, 14, 1, 7, M[1], M[3]); P.r(12, 14, 1, 7, M[2], M[3]); P.r(x0 + 1, 24, 9, 1, R.leather[2], R.leather[3]); P.p(8, 24, R.gold[1], R.gold[4]); P.outline(); } },
+  // the smith's tools on a bar: tongs, two hammers, a file and a pair of shears
+  wd_tools: {span: 1, hang: [10, 26], draw(P, v){ P.r(1, 10, 14, 1, R.oak[1], R.oak[3]); for (const x of [2, 6, 10, 13]) P.p(x, 11, R.iron[2], R.iron[4]);
+    P.r(2, 12, 1, 12, R.iron[2], R.iron[4]); P.r(3, 12, 1, 12, R.iron[1], R.iron[4]); P.r(1, 22, 1, 2, R.iron[2]); P.r(4, 22, 1, 2, R.iron[2]);
+    P.r(6, 12, 1, 10, R.oak[1], R.oak[3]); P.r(5, 21, 3, 3, R.iron[1], R.iron[4]); P.r(10, 12, 1, 8, R.oak[1], R.oak[3]); P.r(9, 19, 3, 2, R.iron[1], R.iron[4]); P.r(13, 12, 1, 11, R.steel[2], R.steel[4]); P.outline(); } },
+  // a shelf on brackets: jars and bottles (v 0), books (1), plates stood on edge (2), pots and a candle (3); two boards
+  wd_shelf: {span: 1, hang: [12, 30], draw(P, v){ const k = v % 4;
+    for (const y of [20, 30]){ P.r(1, y, 14, 2, R.oak[1], R.oak[3]); P.r(1, y + 1, 14, 1, R.oak[2], R.oak[3]); P.p(2, y + 2, R.dark[1]); P.p(13, y + 2, R.dark[1]); P.p(3, y + 3, R.dark[2]); P.p(12, y + 3, R.dark[2]); }
+    for (const y of [20, 30]){ let x = 2; let i = 0; while (x < 14){ const s = (x*7 + y + k*3) % 5;
+      if (k === 0){ const C = [R.green, R.clay, R.blue, R.cream][(i + y) % 4], hh = 3 + s % 3; P.r(x, y - hh, 2, hh, C[1], C[3]); P.p(x, y - hh, C[0], C[3]); if (s % 2) P.p(x, y - hh - 1, R.oak[2], R.oak[3]); x += 3; }
+      else if (k === 1){ const C = [R.red, R.blue, R.green, R.leather, R.parch][(i + y) % 5], hh = 5 + s % 2; P.r(x, y - hh, 1, hh, C[1], C[3]); P.p(x, y - hh + 1, R.gold[2]); x += (s === 4 ? 2 : 1); if (x === 9) x++; }
+      else if (k === 2){ P.r(x, y - 4, 3, 4, R.cream[1], R.cream[3]); P.r(x + 1, y - 3, 1, 2, R.blue[1]); x += 4; }
+      else { const C = [R.clay, R.iron, R.cream][(i + y) % 3]; P.r(x, y - 3, 3, 3, C[1], C[3]); P.p(x + 1, y - 4, C[2], C[3]); x += 4; }
+      i++; } }
+    P.outline(); } },
+  // a map of the realm on the wall, two cells long: parchment, a coast, rivers, roads and the guild's pins
+  wd_map: {span: 2, hang: [8, 28], draw(P, v){ const x0 = 3, y0 = 8, W = 26, H = 16; P.ring(x0 - 1, y0 - 1, W + 2, H + 2, R.oak, R.oak[4]);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const sea = x + Math.sin(y*.7 + v)*2 > W - 6 - (y > H/2 ? 2 : 0); P.p(x0 + x, y0 + y, sea ? ((x + y) % 3 ? R.blue[0] : R.sky[1]) : (x*3 + y*5) % 11 === 0 ? R.parch[2] : R.parch[(x + y) % 9 === 0 ? 0 : 1]); }
+    P.line(x0 + 2, y0 + 3, x0 + 18, y0 + 12, R.blue[2]); P.line(x0 + 6, y0 + 13, x0 + 15, y0 + 4, R.parch[3]); P.line(x0 + 4, y0 + 7, x0 + 20, y0 + 7, R.parch[3]);
+    for (const [x, y] of [[5, 4], [9, 10], [3, 12]]){ P.p(x0 + x, y0 + y, R.green[2]); P.p(x0 + x + 1, y0 + y, R.green[2]); P.p(x0 + x, y0 + y - 1, R.green[1]); }
+    for (const [x, y, C] of [[12, 6, R.red], [16, 10, R.red], [7, 8, R.gold]]){ P.p(x0 + x, y0 + y, C[1]); P.p(x0 + x, y0 + y - 1, C[0]); } } },
+  // a portrait in a gilt frame: a founder of the guild, dark ground, the face lit
+  wd_portrait: {span: 1, hang: [10, 26], draw(P, v){ const x0 = 3, y0 = 10, w = 10, h = 13; P.ring(x0, y0, w, h, R.gold, R.gold[4]);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) P.p(x0 + x, y0 + y, y < 5 ? R.dark[2] : R.dark[3]);
+    const C = [R.red, R.blue, R.green, R.leather][v % 4], skin = ['#f0c8a0', '#d8a07a', '#b07850', '#8a5a3a'][v % 4], hair = [R.dark[1], R.gold[3], R.dark[3], R.stone[2]][(v >> 2) % 4];
+    P.r(x0 + 4, y0 + 3, 3, 3, skin); P.r(x0 + 4, y0 + 2, 3, 1, hair); P.p(x0 + 3, y0 + 3, hair); P.r(x0 + 2, y0 + 7, 7, 5, C[1]); P.r(x0 + 2, y0 + 7, 1, 5, C[0]); P.r(x0 + 5, y0 + 6, 1, 1, skin); } },
+  // cloaks and a satchel on a row of pegs
+  wd_pegs: {span: 1, hang: [10, 32], draw(P, v){ P.r(1, 10, 14, 2, R.oak[1], R.oak[3]); for (const x of [3, 8, 13]) P.p(x, 12, R.oak[3]);
+    const C = [[R.red, R.green], [R.blue, R.leather], [R.green, R.cream]][v % 3];
+    for (let y = 13; y < 28; y++) for (let x = 1; x < 7; x++) if (x > 1 + (y < 16 ? 1 : 0) - 1 && x < 6 + (y > 20 ? 1 : 0)) P.p(x, y, x === 1 ? C[0][0] : (x + y) % 5 ? C[0][1] : C[0][2], C[0][3]);
+    for (let y = 13; y < 22; y++) for (let x = 7; x < 11; x++) P.p(x, y, C[1][x === 7 ? 0 : 1], C[1][3]); P.r(12, 13, 1, 7, R.leather[2]); P.r(11, 18, 4, 4, R.leather[1], R.leather[3]); P.outline(); } },
+  // a notice board: pinned papers and a list (the great hall, the barracks, the gate lodge)
+  wd_board: {span: 1, hang: [12, 28], draw(P, v){ P.ring(2, 12, 12, 11, R.oak, R.oak[4]); for (let y = 13; y < 22; y++) for (let x = 3; x < 13; x++) P.p(x, y, (x + y) % 3 ? R.leather[1] : R.leather[2]);
+    for (const [x, y, w, h] of [[3, 13, 4, 5], [8, 14, 4, 4], [4, 18, 5, 3]]){ P.r(x, y, w, h, R.parch[0], R.parch[3]); for (let k = 1; k < h; k += 2) P.r(x + 1, y + k, w - 2, 1, R.parch[2]); P.p(x + 1, y, R.red[1]); } } },
+  // a candle sconce: an iron cup on a bracket, a candle, its flame (drawn live), a soot mark above
+  wd_sconce: {span: 1, hang: [12, 24], draw(P, v){ P.r(7, 22, 3, 1, R.iron[1], R.iron[4]); P.r(8, 23, 1, 3, R.iron[2], R.iron[4]); P.r(6, 21, 5, 1, R.iron[2], R.iron[4]); P.r(7, 16, 3, 5, R.wax[0], R.wax[2]); P.p(9, 16, R.wax[1]);
+    P.outline(); P.c.fillStyle = 'rgba(30,24,30,.18)'; P.c.fillRect(7, 6, 3, 7); P.c.fillRect(8, 4, 1, 2); }, flame: [8.5, 15]},
+  // dried herbs hung in bunches from a cord (the infirmary, the kitchens)
+  wd_herbs: {span: 1, hang: [8, 24], draw(P, v){ P.line(1, 8, 14, 9, R.cream[2]); for (const [x, k] of [[3, 0], [7, 1], [11, 2]]){ const C = [R.herb, R.green, R.clay][(k + v) % 3]; P.r(x, 9, 1, 3, R.cream[3]);
+      for (let y = 12; y < 20; y++) for (let dx = -1 - (y > 14 ? 1 : 0); dx <= 1 + (y > 15 ? 1 : 0); dx++) if ((dx + y) % 3) P.p(x + dx, y, C[(y + dx + 4) % 3], C[3]); }
+    P.outline(); } }};
+export const WALL_PIECES = Object.keys(PIECES);
+export const pieceSpan = t => (PIECES[t] && PIECES[t].span) || 1;
+/* how high a piece hangs: [its top, its bottom] in pixels down from the wall's top (WALL high); for the scale checks */
+export const pieceHang = t => PIECES[t] && PIECES[t].hang;
+export { WALL as WALL_PX };
+
+/* a piece painted face-on, with its cast shadow on the wall (the light from the upper left: below and to the right), and
+   the west wall's face (R) a step darker, as the wall's own sprite is (it faces away from the light) */
+const ART = new Map();
+function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + (type === 'wd_window' && NIGHT ? ':n' : ''); let A = ART.get(key); if (A) return A;
+  const D = PIECES[type]; if (!D) return null; const w = FACE*D.span, P = painter(w, WALL); D.draw(P, v | 0);
+  const out = mk(w, WALL), c = out.getContext('2d');
+  const sh = mk(w, WALL), s = sh.getContext('2d'); s.drawImage(P.cv, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = SHADOW; s.fillRect(0, 0, w, WALL);
+  c.globalAlpha = .55; c.drawImage(sh, 2, 2); c.globalAlpha = .35; c.drawImage(sh, 1, 3); c.drawImage(sh, 3, 1); c.globalAlpha = 1; c.drawImage(P.cv, 0, 0);
+  if (face === 'R'){ c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(28,22,46,.2)'; c.fillRect(0, 0, w, WALL); c.globalCompositeOperation = 'source-over'; }
+  if (ART.size > 300) ART.delete(ART.keys().next().value); ART.set(key, out); return out; }
+
+/* a piece laid on its wall's 2:1 slope a pixel column at a time (so it stays crisp), kept with the painted piece */
+const LAID = new WeakMap();
+function laid(A, w, sl){ let K = LAID.get(A); if (K) return K; const H2 = WALL + Math.ceil(w/2), lift = sl > 0 ? 0 : Math.floor((w - 1)/2); K = mk(w, H2); const c = K.getContext('2d');
+  for (let u = 0; u < w; u++) c.drawImage(A, u, 0, 1, WALL, u, lift + sl*Math.floor(u/2), 1, WALL); LAID.set(A, K); return K; }
+/* where a piece's own flame burns on screen (a sconce's candle), for its light (view/world.js) */
+export function pieceFlame(dc, x, y){ const D = PIECES[dc.type]; if (!D || !D.flame) return null; const span = D.span, sl = dc.face === 'L' ? 1 : -1;
+  const ox = Math.round(dc.face === 'L' ? x - 16 : x - 16*(span - 1)), oy = Math.round(dc.face === 'L' ? y + 8 : y + 16 + 8*(span - 1)), u = Math.round(D.flame[0]);
+  return [ox + u, oy - WALL + sl*Math.floor(u/2) + D.flame[1]]; }
+/* draw a piece on its wall face. (x, y): the cell's place on screen (view/world.js S(c, r), the floor diamond's top);
+   L: the north wall's inside face, sloping down to the right; R: the west wall's, sloping up to the right (a two-cell
+   piece on R runs on to the next cell along, r + 1, down to the left). Laid a column at a time on the 2:1 step */
+export function drawWallPiece(g, dc, x, y, now){
+  const A = pieceArt(dc.type, dc.v, dc.face); if (!A) return; const span = pieceSpan(dc.type), w = FACE*span;
+  let ox, oy, sl; if (dc.face === 'L'){ ox = x - 16; oy = y + 8; sl = 1; } else { ox = x - 16*(span - 1); oy = y + 16 + 8*(span - 1); sl = -1; }
+  ox = Math.round(ox); oy = Math.round(oy);
+  const K = laid(A, w, sl), lift = sl > 0 ? 0 : Math.floor((w - 1)/2); g.drawImage(K, ox, oy - WALL - lift);      // (laid on its slope once, then one image a frame)
+  const D = PIECES[dc.type]; if (D.flame){ const [X, Y] = pieceFlame(dc, x, y);
+    const f = .5 + .5*Math.sin(now*9 + x*.37), F = R.fire; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,170,80,.16)'; g.beginPath(); g.arc(X, Y - 1, 6 + f, 0, 7); g.fill(); g.restore();
+    g.fillStyle = F[2]; g.fillRect(X - 1, Y - 3, 2, 3); g.fillStyle = F[1]; g.fillRect(X - 1, Y - 4 - Math.round(f), 1, 2 + Math.round(f)); g.fillStyle = F[0]; g.fillRect(X, Y - 2, 1, 1); }
+}

@@ -71,7 +71,10 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
     if (!q) B.push(h.tb(g, 'They are home again.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, String(q.name), x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, `${squadLine(G, q)}.`, x + 10, w - 20, CREAM, 3));
       B.push(h.tb(g, listOf((q.trip && q.trip.party || q.members).filter(n => G.heroes[n]).map(n => `${n} (${G.heroes[n].cls}, level ${G.heroes[n].lv || 1})`)) + '.', x + 10, w - 20, DIM, 3));
-      B.push(h.tb(g, 'Heroes outside the Company serve in squads on their own contracts, a little under their level; they bring the guild a share of gold and renown. Call them home from the Heroes list.', x + 10, w - 20, FAINT, 2, 'squads')); } }
+      if (q.trip && q.trip.sq) B.push(h.tb(g, `Their own work: ${q.trip.sq.title}. It pays the guild a share and moves none of the Company's quests.`, x + 10, w - 20, DIM, 3, 'squadQuests'));      // (iq-m5-071)
+      { const QQ = q.quests || {done: 0, gold: 0}; B.push(h.tb(g, `${q.record.won} contracts cleared, ${q.record.lost} fell back, ${plural(QQ.done, 'quest')} of their own done; ${(q.record.gold + QQ.gold).toLocaleString('en')} gold to the guild.`, x + 10, w - 20, FAINT, 3)); }
+      B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'FOLLOW THEM ON THE MAP', null); h.hits[h.hits.length - 1].fn = () => { h.modal = null; h.followSquadOn(q.id); }; h.withTip('followSquad'); }});
+      B.push(h.tb(g, 'Heroes outside the Company serve in squads on their own contracts and their own quests, a little under their level; they bring the guild a share of gold and renown. Call them home from the Company sheet\'s SQUADS tab.', x + 10, w - 20, FAINT, 2, 'squads')); } }
   else if (U.k === 'courier'){ const c = ((R.couriers || []).find ? R.couriers : []).find(z => z.id === U.id); title = 'THE GUILD\'S RIDER';
     B.push(h.tb(g, c ? courierLine(G, c) : 'Home again.', x + 10, w - 20, CREAM, 3, 'couriers')); }
   else if (U.k === 'errand'){ const e = errandsOut(G).find(z => z.id === U.id); title = 'THE HOUSEHOLD';

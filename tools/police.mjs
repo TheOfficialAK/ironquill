@@ -23,10 +23,12 @@
 //   (nobody left behind in a dungeon, iq-m5-062: tools/police/straggle.mjs in the live layer)
 //   (bodies take up space, iq-m5-065b: tools/police/collide.mjs in the live layer: overlaps, units held up, crowds)
 //   (the party walks like people, iq-m5-070: tools/police/walk.mjs in the live layer: bunched, lockstep, paths crossing, starting together)
+//   (the hall's rooms, iq-m5-073: tools/police/hallrooms.mjs: the armoury, every room furnished, wall pieces on the back walls, back walls standing, doorways clear)
 //   (seats, iq-m5-068: tools/police/seats.mjs: every seat's spots and facing, one sitter a spot, sat the seat's way, never inside furniture)
 //   (a fuller world, iq-m5-067: tools/police/world67.mjs in the data and live layers: roads, the newer dungeons, meetings, beyond)
 //   (the realm map's placement, iq-m5-067b: tools/police/realm67b.mjs in the world layer: bridges bank to bank on the road's line,
 //   every road over water on a deck, landings, the dungeons' pictures, the coach lines; and what to add next)
+//   (time away, iq-m5-072: tools/police/away.mjs in the data, static and sim layers; tools/awaycheck.cjs in the tools layer)
 //   (the guild's name everywhere and its banner, iq-m5-066e: tools/police/guildname.mjs in the static, data and sim layers)
 //   (quests with purpose, iq-m5-064: tools/police/quests64.mjs in the data and sim layers: scene closings, the quest log, the wall)
 //   (the Treasury, iq-m5-045: tools/police/treasury.mjs takes a pass in the data, sim and advise layers; relics never
@@ -71,6 +73,8 @@ import * as W67 from './police/world67.mjs';
 import * as R67B from './police/realm67b.mjs';      // the realm map's placement: bridges, crossings, landings, pictures (iq-m5-067b)
 import * as BRY from './police/brynja.mjs';
 import * as GNM from './police/guildname.mjs';      // the guild's name everywhere and its banner (iq-m5-066e)
+import * as HRM from './police/hallrooms.mjs';      // the Guild Quarter's rooms (iq-m5-073)
+import * as AWY from './police/away.mjs';      // time away's worth and no replay on return (iq-m5-072)
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const only = val('only', null), quick = has('quick'), full = has('full');
@@ -92,6 +96,7 @@ const CHECKS = [
   ['data', 'scene closings, the quest log, the wall', () => Q64.data()], ['sim', 'quests worked, the wall', () => Q64.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 30})], ['data', 'quest dungeons', () => QDP.data()], ['sim', 'quest dungeons over weeks', () => QDP.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 35})], ['live', 'quest dungeons played', () => QDP.live({n: quick ? 1 : 2, grades: quick ? [1, 4] : [1, 3, 5, 8]})], ['live', 'nobody left behind', () => SG.live({n: quick ? 1 : 3, grades: quick ? [1, 4] : [1, 3, 5, 8]})],
   ['live', 'the party walks like people', () => WLK.live({n: quick ? 1 : 2, grades: quick ? [1, 4, 8] : [1, 2, 3, 4, 5, 6, 7, 8]})],
   ['live', 'bodies take up space', () => COL.live({n: quick ? 1 : 2, grades: quick ? [1, 4] : [1, 3, 5, 8], qgrades: quick ? [1] : [1, 5], secs: quick ? 40 : 90})],
+  ['data', 'the hall\'s rooms: armoury, wall pieces', () => HRM.data()], ['live', 'the hall\'s rooms furnished, back walls standing', () => HRM.live()],
   ['data', 'seats: spots and facing', () => SEA.data()], ['live', 'anyone may sit on any seat', () => SEA.live({secs: quick ? 30 : 60})],
   ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
   ['world', 'catalogue and art', () => WO.catalogue()], ['world', 'scale against a person', () => WO.scale()], ['world', 'places as built', () => WO.layouts({quick})], ['world', 'works, repair, seasons', () => WO.hooks({quick})], ['world', 'realm map scale', () => WO.realmScale()], ['world', 'realm map crossings and placement', () => R67B.data()], ['world', 'places grow', () => WO.growth({quick})],
@@ -99,6 +104,7 @@ const CHECKS = [
   ['advise', 'the long road', () => full ? AD.longRoad({days: +val('road', 1500)}) : []],
   ['advise', 'the Treasury on the long road', () => full ? TS.advise({days: +val('treroad', 2600)}) : []],
   ['advise', 'relics on the long road', () => full ? RL.longRoad({days: +val('relicroad', 4500)}) : []],
+  ['data', 'time away\'s worth and words', () => AWY.data()], ['static', 'time away settled unseen', () => AWY.stat()], ['sim', 'time away on one clock', () => AWY.sim({guilds: quick ? 1 : 2, warm: quick ? 10 : 20})],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
   { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }
@@ -108,6 +114,7 @@ function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROO
   const lt = sh('node tools/lifetest.mjs'); if (!/replay same/.test(lt)) out.push(F('error', 'determinism', 'The life engine does not replay the same.', 'tools/lifetest.mjs'));
   const port = process.env.PORT || 8765; let up = false; try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); up = true; } catch (e) {}
   if (up){ const ua = sh('node tools/uiaudit.cjs /tmp/police-ui'); if (!/no overlaps or clipped text/.test(ua)) out.push(F('error', 'ui', `The UI audit found problems:\n${ua.split('\n').slice(-12).join('\n')}`, 'tools/uiaudit.cjs')); }
+  if (up){ const aw = sh(`node tools/awaycheck.cjs /tmp/police-away ${port}`); if (!/away checks pass/.test(aw)) out.push(F('error', 'away', `The time-away check in the game failed:\n${aw.split('\n').slice(-8).join('\n')}`, 'tools/awaycheck.cjs')); }
   else out.push(F('info', 'ui', `The UI audit was skipped (serve the folder with python3 -m http.server ${port}, and set PORT, to include it).`, 'tools/uiaudit.cjs'));
   return out; }
 

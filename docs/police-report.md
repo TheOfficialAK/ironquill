@@ -57,6 +57,10 @@ Build `iq-m5-070`, 2026-11-02 06:43 UTC, 2177 s. Layers: static, data, sim, worl
   _where:_ seed 9137
 - **guildname** · A fresh guild is Godhand; an old unrenamed save becomes Godhand once, a renamed one keeps its name; Oswin's family name over 40 realms: Tallow, Kemble, Dunmore, Stroud, Ingram, Harrow, Penhallow, Oakes... (19 in all), the same for each realm.  
   _where:_ src/sim/names.js founderFamily
+- **hall rooms** · The Armoury: Gear is mended at the hall 45% quicker (90% with the Forge built beside it); the repairs bill is 15% less. Wall pieces: 15.  
+  _where:_ src/sim/hall.js
+- **hall rooms** · Rooms judged: 45; furnished 11% to 46% (median 29%); wall pieces 287; faults 0.  
+  _where:_ src/view/hallrooms.js
 - **handbook** · The handbook maps "dungeon settings", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "above-ground dungeons", which the policing's feature list does not know.  
@@ -107,9 +111,9 @@ Build `iq-m5-070`, 2026-11-02 06:43 UTC, 2177 s. Layers: static, data, sim, worl
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "the purpose of a visit", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
-- **household** · 4 guilds, 30 days: 51 helpers taken on, 13 pieces bought in person away from the hall, the pack held at most 26 pieces, 18 lost or left behind.  
+- **household** · 4 guilds, 30 days: 50 helpers taken on, 13 pieces bought in person away from the hall, the pack held at most 26 pieces, 18 lost or left behind.  
   _where:_ tools/police/household.mjs
-- **how** · 1127 tips say how to get, use or complete their thing (42 only describe); 51 handbook pages, 109 features each with a page; 1160 tips lead to their page.  
+- **how** · 1129 tips say how to get, use or complete their thing (42 only describe); 51 handbook pages, 109 features each with a page; 1162 tips lead to their page.  
   _where:_ src/view/tips.js
 - **kings lists** · Highmoor: 12 bouts in 16 stays, 7 won.  
   _where:_ src/sim/placescenes.js
@@ -201,11 +205,11 @@ Build `iq-m5-070`, 2026-11-02 06:43 UTC, 2177 s. Layers: static, data, sim, worl
   _where:_ src/view/skillart2.js:16
 - **text** · Double space in "eee  eee eee"  
   _where:_ src/view/skillart2.js:31
-- **tooltips** · 1169 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 1171 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **treasury** · the player's hand, seed 6100, 45 days: spent works 17,522, rebuild 4,055, chapter 51,372, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 78,129, monument 96,375, wings 83,180, estates 62,564, livery 21,555, trainer 6,736, squire 1,140, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
   _where:_ the player's hand, seed 6100
-- **treasury** · the Steward by the Build Purse, seed 7077, 45 days: spent works 25,991, rebuild 34,042, chapter 93,686, games 34,154, village 525,426, roads 64,603, monument 53,890, wings 173,699, estates 242,348, livery 94,308; works 9 finished; chapter houses 2; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 33.  
+- **treasury** · the Steward by the Build Purse, seed 7077, 45 days: spent works 25,991, rebuild 34,042, chapter 93,623, games 34,154, village 525,426, roads 64,603, monument 53,890, wings 173,524, estates 242,212, livery 94,308; works 9 finished; chapter houses 2; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 33.  
   _where:_ the Steward by the Build Purse, seed 7077
 - **treasury** · the Steward by the Arm Purse, seed 8054, 45 days: spent commission 185,332, auction 170,099, trainer 44,829, squire 4,012, scholars 74,368; works 0 finished; chapter houses 0; commissions done 6; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
   _where:_ the Steward by the Arm Purse, seed 8054
@@ -215,8 +219,6 @@ Build `iq-m5-070`, 2026-11-02 06:43 UTC, 2177 s. Layers: static, data, sim, worl
   _where:_ seed 4100, 2600 days
 - **ui** · The UI audit was skipped (serve the folder with python3 -m http.server 8765, and set PORT, to include it).  
   _where:_ tools/uiaudit.cjs
-- **walk** · Walking watched: 206.6 min; bunched 9.9%, lockstep 1.1%, crossings 0.19 a minute, starting or stopping together 24.3%.  
-  _where:_ src/sim/run.js
 - **world** · Grandeur: the capital 340 cells across with 526 buildings, its tallest 334 px (11.1 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
 - **world** · Highmoor (capital): a great city 340 cells across, 526 buildings in its quarters (craft 76, merchant 67, mid 188, noble 67, poor 78, old 24, suburb 15); squares: market, palace, cathedral; landmarks: palace, cathedral, lake, tiltyard; its river under 3 bridges; 15 suburban houses.  
@@ -229,7 +231,7 @@ Build `iq-m5-070`, 2026-11-02 06:43 UTC, 2177 s. Layers: static, data, sim, worl
   _where:_ view/citymap.js ROUND
 - **world** · Saltmere (port): a round market 18 cells across round its fountain, 10 stalls, booths and carts on its ring facing in, 8 lamps round the rim.  
   _where:_ view/citymap.js ROUND
-- **world** · Checked 252 road scenes (11% of the ground taken), 36 dungeon floors (9% of the ground taken), 18 halls (11% of the ground taken), 17 towns (16% of the ground taken).  
+- **world** · Checked 252 road scenes (11% of the ground taken), 36 dungeon floors (9% of the ground taken), 18 halls (12% of the ground taken), 17 towns (16% of the ground taken).  
   _where:_ tools/police/world.mjs
 - **world** · Street widths in cells (main, side, lane): capital 12/6/4, port 10/6/4, mining 10/6/4, town 8/6/4, hold 8/6/4, stilt 6/5/4, village 6/5/4, camp 5/5/4, fair 5/5/4; checked in all 12 lasting places.  
   _where:_ view/citymap.js STREETW

@@ -26,6 +26,8 @@ import { art } from './propart.js';
 import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
 import { guildPole } from './bannerart.js';      // the guild's banner on its poles (iq-m5-066e)
 import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf } from '../world/catalogue.js';
+import { setArms, setNight } from './walldeco.js';      // the guild's arms on its shields and tapestries (iq-m5-073)
+import { furnishRooms, hangWalls } from './hallrooms.js';      // every room furnished, its back walls hung (iq-m5-073)
 import { NATURE } from '../world/rules.js';
 import { placer, keepLedger } from '../world/place.js';
 import { members as householdOf, stateOf, ROLES as HROLES, hhFx, shelterOf } from '../sim/household.js';
@@ -205,7 +207,7 @@ export class HallMap {
     // through the World Builder engine's placer (src/world/place.js): on open floor in the hall's half, never on a kept
     // walk or a doorway, nor where something stands or someone works; a tree's crown wants room; the way must stay open
     const used = new Uint8Array(W*d.H); for (const i of held) used[i] = 1; for (const o of objs) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) used[y*W + x] = 1;
-    const PL = placer({W, H: d.H, tiles: d.tiles, used, block: d.block, keep, objs, view: 'hall', open: i => i % W < zx && d.tiles[i] === 1 && !d.block[i]});
+    const PL = placer({W, H: d.H, tiles: d.tiles, used, block: d.block, keep, objs, props: d.props, decals: d.decals, view: 'hall', open: i => i % W < zx && d.tiles[i] === 1 && !d.block[i]});
     const crown = (x, y, w, h) => { for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++){ if (inB(xx, yy) || d.props.some(p => Math.floor(p.x) === xx && Math.floor(p.y) === yy && p.solid) || objs.some(o => o.type !== 'wall_lo' && xx >= o.x && xx < o.x + o.w && yy >= o.y && yy < o.y + o.h)) return 'crown'; } return null; };
     const put = (type, x, y, v) => { const o = PL.put(type, x, y, v, isTree(type) ? {test: crown} : null); if (!o) return null;
       const n = reach(); if (n < base - o.w*o.h){ PL.undo(o); return null; } base = n; for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.add(yy*W + xx); return o; };
@@ -252,6 +254,10 @@ export class HallMap {
     // shelves filling as the Company brings curios home
     if (t('archive') >= 1){ const A = R.archive; for (let x = A.x + 2; x < A.x + A.w - 1; x++) if (put('curio_cabinet', x, A.y, this.cabN || 0)) break; }
     for (const [id, v] of [['archive', 3], ['maproom', 1], ['infirmary', 0]]) if (t(id) >= 2) byWall(id, 'pot', v, 9);
+    // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
+    // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
+    furnishRooms(L, put, d.decals);
+    if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state !== 'ruin') hangWalls(d, B, Math.max(1, B.tier || 1)); }
     // ---------------- the grounds (cosmetic: nothing here changes the sim)
     const box = (q, f) => { for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) f(x, y); };
     // the kitchen garden: beds once the hall is kept, hives and a coop of hens while it is still finding its feet
@@ -437,6 +443,14 @@ export class HallMap {
     this.owner = new Int16Array(d.W*d.H).fill(-1); d.hide = new Uint8Array(d.W*d.H); d.cut = new Uint8Array(d.W*d.H);
     this.closed.forEach((b, i) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ this.owner[y*d.W + x] = i; d.cut[y*d.W + x] = 1; } });
     for (const b of this.closed) b.openK = this.whole ? 0 : 1;      // as the zoom stands (no fade on a rebuild)
+    /* only the front walls lowered (iq-m5-073, the user, 2 Nov: "for rooms i feel only the front wall should be lowered,
+       and the back 2 walls be opaque ... so we can have nice wall decorations"): every guild building's two back walls
+       (its north and west, the ones the eye looks at across the room) stand full height, opaque, dressed with the room's
+       wall pieces (view/walldeco.js, hung by sim/hallgrid.js); its south and east walls stay cut low (view/world.js);
+       zoomed out past WHOLE_Z the building stands whole as before. A back wall that hides someone goes faint */
+    d.back = new Uint8Array(d.W*d.H);
+    for (const b of this.closed){ for (let x = b.x; x < b.x + b.w; x++) if (d.tiles[b.y*d.W + x] === 0) d.back[b.y*d.W + x] = 1; for (let y = b.y; y < b.y + b.h; y++) if (d.tiles[y*d.W + b.x] === 0) d.back[y*d.W + b.x] = 1; }
+    setArms(this.g ? heraldryOf(this.g) : null, this.g ? guildCols(this.g) : null);
     /* the old seat in ruins (depth everywhere, 30 Oct): the great hall's one standing corner reads as a tall broken wall,
        to the eaves at the corner and falling away along each side (view/world.js draws d.stand's walls tall, each its
        height in px, and lays their shadow on the ground) */
@@ -458,7 +472,7 @@ export class HallMap {
     this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
     const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), liveryKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
     if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.spots(); this.seats = seatBook(this.L.d, this.objs.concat(this.r3 || [])); this.shots = []; for (const w of this.walkers.values()){ unseat(w, null); w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
-    const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
+    const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; setNight(hr < 6 || hr >= 20); this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
     for (const [n, h] of home) if (!this.walkers.has(n)){ const [x, y] = gate(); this.walkers.set(n, this.walker('h_' + n, n, h.cls, h.gear, x, y)); }

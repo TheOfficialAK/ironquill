@@ -166,7 +166,9 @@ export const TIPS = {
   // the journey and the Company
   company: {title: 'The Company', what: 'The guild\'s own party of up to four, the founders first: the heroes you follow everywhere.', forWhat: 'You choose where they go next; at each place they act on their own. They come and go together.'},
   standIn: {title: 'Stand-ins', what: 'A hero who fills an empty seat in the Company.', forWhat: 'Only fills empty seats: the Company waits for its own wounded rather than replace them.'},
-  squads: {title: 'Squads', what: 'Parties of three or four heroes outside the Company, on the Squads job.', forWhat: 'They take their own contracts, a touch under their level and never a Deathmark battle, and hand the guild a share.'},
+  squads: {title: 'Squads', what: 'Parties of three or four heroes outside the Company, on the Squads job.', forWhat: 'They take their own contracts, a touch under their level and never a Deathmark battle, and now and then quests of their own, and hand the guild a share.'},
+  followSquad: {title: 'Following a squad', what: 'The realm map keeps one of the guild\'s squads in the middle, with a card saying what it is doing.', forWhat: 'To see where a squad is and what it is at: on the road, camped, in a dungeon, at work of its own or resting at the hall.'},
+  squadQuests: {title: 'A squad\'s own quests', what: 'Work a squad takes up by itself from a town\'s notice board: a bounty on a beast, an escort for a merchant\'s wagons, goods to deliver, a lair to clear.', forWhat: 'A smaller share of gold and renown for the guild and a little XP for the squad. It never moves the Company\'s quests or story.'},
   nextStop: {title: 'Next stop', what: 'Where the Company goes when it next sets out. Unless you pick, the Steward chooses, and the line names the place and why.', forWhat: 'Nothing to answer each time: leave it to the Steward, or pick a site, a town or the hall when you want a say.'},
   campPace: {title: 'Camp time', what: 'While the Company camps, by the road for the night or at a dungeon after a contract, the clock runs four times faster.', forWhat: 'Saves sitting through the night. Only the clock speeds up: nothing that happens changes.'},
   trainingYard: {title: 'Training yard', what: 'An open yard with dummies, archery butts and a weapon rack. Every town and city has one; a village has a small one.', forWhat: 'A Company hero with nothing else wanted drills there and grows a little stronger. It is slow and stops at a cap.'},
@@ -213,7 +215,7 @@ export const TIPS = {
   day: {title: 'The date', what: 'The realm\'s calendar: twelve months of 28 days, three to a season. Spring: Thawmoot, Seedtide, Blossomtide. Summer: Highsun, Haysel, Reaping. Autumn: Leaffall, Mistmoon, Hearthfall. Winter: Frostmoot, Deepwinter, Candlemark.', forWhat: 'A day passes in about 20 minutes of play. The Company travels by day and camps at night; logs and the ledger are dated by it.'},
   speed: {title: 'Speed', what: 'How fast time passes while you watch: paused, normal, twice or four times.', forWhat: 'Speed up dull stretches. Time stands still while a decision waits for you.'},
   save: {title: 'The save light', what: 'Green: saved. Amber: saving. Red: a problem, with a line saying what.', forWhat: 'The guild is kept on this device, and in the cloud when you are signed in.'},
-  sinceYouLeft: {title: 'Since you left', what: 'What happened while you were away: contracts, gold, renown, levels and building.', forWhat: 'Time away counts in full for 8 hours, then at half to 2 days, then at a quarter.'},
+  sinceYouLeft: {title: 'Since you left', what: 'What happened while you were away: contracts, gold, renown, levels and building.', forWhat: 'Time away slows after the first half hour: a day away is worth about an hour of play (about three days in the realm), each further day about an hour more, up to four days. It is settled at once when you come back, never replayed.'},
   feed: {title: 'The realm feed', what: 'News of the realm, day by day.', forWhat: 'The guild\'s deeds, rival guilds, the Cult and the roads.'},
   handbook: {title: 'The Guild\'s Handbook', what: 'A short page for every part of the game: what it is, what you do, what the guild does on its own, how to progress, and where to look.', forWhat: 'How to play Ironquill and how to finish each part of it, starting with how it plays.'},
   // the hall
@@ -524,6 +526,8 @@ const HOW = {
   company: 'Add or swap members on the Company sheet (COMPANY on the realm card), and pick its next stop there or from READY.',
   standIn: 'Comes by itself when a seat is empty: the fittest free hero, of the same calling first.',
   squads: 'Put heroes on the Squads job on the HEROES list. One squad at a time, and one more for each Barracks tier.',
+  followSquad: 'Tap FOLLOW by a squad on the HEROES list or the Company sheet\'s SQUADS tab, or a squad\'s pennant on the realm map. A drag or STOP FOLLOWING lets go.',
+  squadQuests: 'Nothing to set: squads choose their own from the boards of towns the guild knows. More squads (Barracks tiers) and more known towns mean more of it.',
   nextStop: 'CHANGE beside it on the Heroes page, the Company sheet\'s NEXT STOP tab, or GO HERE NEXT on a place\'s sheet; STEWARD hands it back.',
   campPace: 'Comes by itself whenever the Company makes camp, by the road at night or at a dungeon after a contract.',
   trainingYard: 'Every town has one. Let the Company stay in a town: a hero with nothing else wanted goes there by themselves.',

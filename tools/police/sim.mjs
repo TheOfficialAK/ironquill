@@ -34,7 +34,8 @@ export async function player(seed){
     for (let i = 0; i < 4; i++){ const r = Tr.tripStep(g); if (!r) break;
       if (r === 'delve'){ const T = g.realm.trip, site = siteById(T.site), o = Tr.contractOpts(g, site), gs = G.startOf(g, site, T.party);
         for (const f of hooks.delve) f(T);
-        const S = Aw.resolveContract(gs, o, T.seed, know); S.ropts = o; H.tickHall(g, S.t, T.party); G.settle(g, S); for (const f of hooks.settled) f(S); Tr.tripBack(g); } } };
+        const S = Aw.resolveContract(gs, o, T.seed, know); if (hooks.fits && !hooks.fits(S)) break;      // (time away: a contract longer than what is left waits at its door, src/sim/awaytime.js fitsAway)
+          S.ropts = o; H.tickHall(g, S.t, T.party); G.settle(g, S); for (const f of hooks.settled) f(S); Tr.tripBack(g); } } };
   return {g, advance, M, hooks}; }
 
 export async function guilds(opts){

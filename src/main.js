@@ -4,6 +4,7 @@
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
 import { GUILD_NAME, setGuildName, renameGuild, DEFAULT_NAME, FOUNDER, setFounderName } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
+import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
 import { as3d, dungeon3d, inside3d } from './world/catalogue.js';
 import { SEASON } from './world/rules.js';
 import { worksOf, worksKey, WORK_KINDS } from './world/works.js';
@@ -40,7 +41,7 @@ import { housesDay, housesHour } from './sim/houses.js';
 import { cultDay } from './sim/cult.js';
 import { nameRivals } from './sim/names.js';
 import { awayNames, companyPlace, fixCompany, placePt } from './sim/company.js';
-import { squadsHour } from './sim/squads.js';
+import { squadsHour, squadPt } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
 import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
 import { hasBuilding } from './sim/places.js';
@@ -91,8 +92,6 @@ let pendingWatch = null;                                      // a happening to 
 const SAVE = 'ironquill.m1.run', HEARD = 'ironquill.heard';
 /* the standard game speed: "1x" on the speed bar runs the simulation at 1.5 times its base rate */
 const PACE = 1.5;
-/* the longest absence the guild catches up on, and how much of it is reported contract by contract */
-const AWAY_MAX = 7*86400, AWAY_DETAIL = 86400;
 /* conversations this player has already heard, so the party rarely repeats itself (newest last) */
 let heard = []; try { heard = JSON.parse(localStorage.getItem(HEARD) || '[]'); } catch (e) {}
 /* what the guild has learned about each boss: every attempt makes the next one a little sharper */
@@ -144,7 +143,11 @@ function startRun(){
 /* a contract settled by the summary model (while away) */
 function summaryRun(){
   const T = trip(), site = siteById(T.site), opts = contractOpts(guild, site), gs = startOf(guild, site, T.party);
-  const S = resolveContract(gs, opts, T.seed, know); S.ropts = opts; saveKnow();
+  const S = resolveContract(gs, opts, T.seed, know); S.ropts = opts;
+  // a contract longer than the time away has left is not settled: the Company waits at the door, and the contract begins
+  // when you are back (iq-m5-072: time away never lives more than its worth)
+  if (catchUp && !fitsAway(catchUp, guild.clock, S.t)){ catchUp.door = true; return; }
+  saveKnow();
   tickHall(guild, S.t, T.party);
   run = null; settle(guild, S); tripBack(guild);
   if (catchUp) catchUp.log.push(entryOf(S));
@@ -248,43 +251,56 @@ function replay(s){
   const t0 = performance.now(); while (run.tick < s.ticks && !run.result && performance.now() - t0 < 6000) step(run);
   run.events.length = 0;
 }
-/* time away: the clock runs on at the standard pace for up to 7 days. The contract under way is played out in full
-   detail, a slice per frame; later contracts are resolved by the summary model. Then "Since you left". */
-/* time away slows the longer you are gone (the user's ask, 28 Oct): the first 8 hours count in full, the next 40 at
-   half pace, anything after that at a quarter. A day away lives 16 hours; a week, about 58. */
-const AWAY_TIERS = [[8*3600, 1], [48*3600, .5], [Infinity, .25]];
-function awayPace(secs){ let left = secs, from = 0, out = 0; for (const [to, k] of AWAY_TIERS){ const span = Math.min(left, to - from); if (span <= 0) break; out += span*k; left -= span; from = to; } return out; }
+/* time away (iq-m5-072, the user, 2 Nov): the realm lives only what time away is worth (sim/awaytime.js: the first half
+   hour in full, then about an hour of play for a day away, up to four days), settled at once behind the WHILE YOU WERE
+   AWAY cover, never replayed on screen. A contract under way when you left is played out tick by tick (unseen); later
+   contracts are resolved by the summary model, and one that would run past the time away waits at its door for you.
+   Everything else (squads, rivals, the Cult, the Steward, wages, wounds, couriers, works, the Treasury) runs on the one
+   clock, so nothing lives more than the rule allows. Then "Since you left" */
+const AWAY_BUDGET = 45;      // milliseconds of settling a frame behind the cover (the screen still answers; a phone is never frozen)
 function beginAway(secs){
-  secs = Math.min(AWAY_MAX, secs); if (secs < 30) return; const real = secs; secs = awayPace(secs); reconcile(guild);      // the books squared before the tally
-  catchUp = {left: secs*PACE, total: secs*PACE, real, from: guild.clock || 0, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
+  secs = Math.min(AWAY_MAX, secs); if (secs < 30) return; const real = secs, lived = awayLived(secs); reconcile(guild);      // the books squared before the tally
+  const from = guild.clock || 0, total = lived*PACE;
+  catchUp = {left: total, total, real, from, end: from + total, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
     gold0: guild.gold, books0: tally(guild), renown0: guild.realm.renown, rank0: guild.realm.rank, feed0: guild.realm.feed.length, rooms0: JSON.stringify(guild.rooms), heroes0: Object.keys(guild.heroes)};
+  if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.begin = {real, lived, from, end: catchUp.end, t: performance.now()};      // the policing (tools/police/away.mjs)
 }
 function awayStep(){
-  const C = catchUp, t0 = performance.now();
-  while (C.left > 0 && performance.now() - t0 < 24){
-    if (live()){
-      // the contract that was under way when you left: tick by tick, the hall clock alongside
-      let k = 0; while (k < 400 && !run.result && C.left > 0){ step(run); noteHeard(run); k++; C.left -= DT; }
-      run.events.length = 0; tickHall(guild, k*DT, outNames());
-      if (run.result) settleRun();
-      continue;
-    }
-    // on the road or at home: jump straight to the next thing that happens
-    const T = trip(); let dt = 60*PACE;
-    if (T && (T.phase === 'out' || T.phase === 'back')){ const ev = T.events.find(e => !e.done); const nextAt = ev ? T.start + ev.at*(T.end - T.start) : T.end; dt = Math.max(1, nextAt - guild.clock + .01); }
-    else if (T && T.phase === 'home'){ const rf = readyFor(guild, T); dt = Math.max(1, (rf > T.readyAt ? rf : T.readyAt) - guild.clock + .01); }      // (a pick waiting on the Company's gear being mended: sim/wear.js)
-    dt = Math.min(dt, C.left, DAY/4); C.left -= dt; advance(dt);
-  }
-  if (C.left <= 0) finishAway();
+  const done = settleAway(catchUp, {clock: () => guild.clock || 0, now: () => performance.now(), live,
+    // the contract that was under way when you left: tick by tick, the hall clock alongside
+    stepLive: most => { let k = 0; while (k < most && !run.result){ step(run); noteHeard(run); k++; } run.events.length = 0; tickHall(guild, k*DT, outNames()); const ended = !!run.result; if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.ticks = (globalThis.__IQ_AWAY.ticks || 0) + k; if (ended) settleRun(); return {n: k, ended}; },
+    advance,
+    // on the road or at home: straight to the next thing that happens
+    nextIn: () => { const T = trip();
+      if (T && (T.phase === 'out' || T.phase === 'back')){ const ev = T.events.find(e => !e.done); const nextAt = ev ? T.start + ev.at*(T.end - T.start) : T.end; return nextAt - guild.clock + .01; }
+      if (T && T.phase === 'home'){ const rf = readyFor(guild, T); return (rf > T.readyAt ? rf : T.readyAt) - guild.clock + .01; }      // (a pick waiting on the Company's gear being mended: sim/wear.js)
+      return 60*PACE; }}, AWAY_BUDGET, DT, DAY);
+  if (done) finishAway();
 }
 function finishAway(){
   const C = catchUp; catchUp = null;
   const lv = Object.entries(guild.heroes).filter(([n, h]) => C.lv0[n] != null && h.lv > C.lv0[n]).map(([n, h]) => [n, C.lv0[n], h.lv]);
-  const gone = C.heroes0.filter(n => !guild.heroes[n]);
-  guild.realm.report = {hours: (C.real || C.total/PACE)/3600, lived: (C.total/PACE)/3600, days: dayNo(guild) - C.day0, log: C.log, levels: lv, gold: guild.gold - C.gold0, books: since(guild, C.books0), renown: guild.realm.renown - C.renown0,
-    rank: guild.realm.rank !== C.rank0 ? guild.realm.rank : null, rooms: C.rooms0 !== JSON.stringify(guild.rooms), feed: guild.realm.feed.slice(C.feed0), gone, at: Date.now()};
-  if (C.log.length || lv.length || (C.total/PACE) > 600) hud.open({k: 'away'});
-  saveGuild(); save(); last = performance.now(); acc = 0;
+  const gone = C.heroes0.filter(n => !guild.heroes[n]), livedS = ((guild.clock || 0) - C.from)/PACE;
+  guild.realm.report = {hours: (C.real || C.total/PACE)/3600, lived: livedS/3600, days: dayNo(guild) - C.day0, log: C.log, levels: lv, gold: guild.gold - C.gold0, books: since(guild, C.books0), renown: guild.realm.renown - C.renown0,
+    rank: guild.realm.rank !== C.rank0 ? guild.realm.rank : null, rooms: C.rooms0 !== JSON.stringify(guild.rooms), feed: guild.realm.feed.slice(C.feed0), gone, at: Date.now(), inside: !!(live() && (C.frozen || C.end - guild.clock < DT)), door: !!(C.door && trip() && trip().phase === 'delve')};
+  if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.end = {clock: guild.clock, lived: livedS, t: performance.now()};
+  // the scenes start at the present, never fast-forwarding where you can see it: a contract waiting at its door begins
+  // now; the dungeon's camera finds the party; a road scene or a raid under way is brought to this moment unseen
+  if (trip() && trip().phase === 'delve' && !live()) startRun();
+  if (run){ view.cam = null; run.events.length = 0; }
+  presentNow();
+  const opened = !!(C.log.length || lv.length || livedS > 600 || guild.realm.report.inside || guild.realm.report.door); if (opened) hud.open({k: 'away'});
+  if (globalThis.__IQ_AWAY && globalThis.__IQ_AWAY.end) globalThis.__IQ_AWAY.end.opened = opened;
+  saveGuild(); save(); last = performance.now(); acc = 0; guild.at = Date.now();
+}
+/* bring what is replayed in step with the clock (a road scene, a raid on the hall) to now in one go */
+function presentNow(){
+  for (let n = 0; n < 200; n++){ const before = raidRun ? raidRun.tick : -1; raidView(); if (!raidRun || raidRun.result || raidRun.tick === before) break; }
+  if (raidRun) hallView.cam = null;
+  const N = sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild);
+  if (N){ const o = N.e.scene.o; if (!sceneRun || sceneRun.seed !== (o.seed >>> 0)){ sceneRun = newScene(o); sceneSeen = o.seed; sceneWV.cam = null; sceneWV.dead = new Map(); }
+    const want = Math.floor(N.at / DT); for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 200000; n++) sceneStep(sceneRun);
+    for (const f of sceneRun.foes) if (!f.alive) sceneWV.dead.set(f.id, 2); }
 }
 const cloud = new Cloud({
   getLocal: () => snapshot(),
@@ -355,6 +371,10 @@ function frame(now){
     requestAnimationFrame(frame); return;
   }
   if (catchUp && !paused) awayStep();
+  // time away being settled: only the cover is drawn (WHILE YOU WERE AWAY), so nothing is ever seen fast-forwarding
+  if (catchUp){ hud.guild = guild; hud.catchUp = catchUp; hud.tick(dt); ug.clearRect(0, 0, ui.width, ui.height); hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
+    ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
+    requestAnimationFrame(frame); return; }
   hallTime();
   // paused (speed 0 in the header's speed box; the user's point 7): the whole game stands still, not only the clock: the
   // scenes' people, carts, animals, bubbles, effects, clouds, weather and fire are drawn frozen at the moment of pausing.
@@ -413,7 +433,10 @@ function frame(now){
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); } hud.tagHits = [];
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
-    realm.tick(guild, vdt * Math.max(1, speed), hour); realm.uiK = k; realm.draw(wg, guild, world.width, world.height, vt);
+    realm.tick(guild, vdt * Math.max(1, speed), hour); realm.uiK = k;
+    if (hud.followSquad){ const q = ((guild.squads || {}).list || []).find(z => z.id === hud.followSquad.id);      // a squad followed (iq-m5-071): the map keeps it in the middle, easing there
+      if (!q) hud.followSquad = null; else { const p = squadPt(guild, q), c = realm.cam || p, e = Math.min(1, dt*4); realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); } }
+    realm.draw(wg, guild, world.width, world.height, vt);
     growWarm();      // a town whose works grew it is laid out in the background, so the map can draw its new quarter (src/world/grow.js)
     { const T = trip(), pt = realm.partyWorld || placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); hud.realmPlace = pt ? regionAt(pt[0], pt[1]) : 'vellmarch'; }
     hud.realmMap = realm; hud.realmK = k;
@@ -429,6 +452,7 @@ function frame(now){
   bgLife(mode, vdt);
   hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
   ctx.imageSmoothingEnabled = false;
+  { const AW = globalThis.__IQ_AWAY; if (AW && AW.begin && !AW.end) AW.world = (AW.world || 0) + 1; }      // the policing: a scene drawn while time away is being settled would be a visible fast-forward (tools/awaycheck.cjs)
   ctx.drawImage(world, 0, 0, world.width * s, world.height * s);
   ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
   requestAnimationFrame(frame);
@@ -510,6 +534,7 @@ function move(ev){
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'town') curTown().pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'camp' && campMap) campMap.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.follow) hud.follow = null;      // looking around lets go of the hero being followed
+  if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
 }
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
 function cancel(ev){ clearTimeout(holdT); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
@@ -576,7 +601,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); }); inp.addEventListener('blur', done);
     document.body.appendChild(inp); inp.focus(); inp.select(); };
   window.__iq = {get view(){ return view; }, get guild(){ return guild; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
-    advance: secs => advance(secs), away: secs => beginAway(secs),
+    advance: secs => advance(secs), away: secs => beginAway(secs), get catching(){ return catchUp; }, get sceneRun(){ return sceneRun; }, get raidRun(){ return raidRun; },
     // the light (view/lightcast.js): on = stopped by walls, soft = the soft light (off: the old banded pools)
     lightcast: async (on, soft) => { const {LIGHTCAST} = await import('./view/lightcast.js'); if (on != null) LIGHTCAST.on = !!on; if (soft != null) LIGHTCAST.soft = !!soft; return Object.assign({}, LIGHTCAST); },
     zoom: (z, mode) => { const m = mode || hud.mode; if (z != null) zoomT[m] = clampZ(m, z); return zoomC[m]; },
