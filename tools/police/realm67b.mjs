@@ -35,6 +35,7 @@ export async function data(){
       for (const [e, sg] of [[c.a, -1], [c.b, 1]]){ const p = [e[0] + c.ux*sg*4, e[1] + c.uy*sg*4], d = lineDist(line, p[0], p[1]); if (d > 2.2) err(`${name}: the road leaves its end ${where(e)} at an angle (${d.toFixed(1)} off 4 beyond): the deck does not run the road's way.`); } }
     if (c.by === 'node'){ const Wn = RL.wetNodes().get(c.road); if (!Wn) err(`${name}: its waypoint is not in the river.`); else if (C.segDist(Wn.x, Wn.y, c.a[0], c.a[1], c.b[0], c.b[1]) > .6) err(`${name}: it does not pass over its waypoint ${c.road}.`); }
     if (c.by === 'street'){ const d = Math.min(...streetsOf(c.road).map(s => Math.min(lineDist(s, c.a[0], c.a[1]), 99) + Math.min(lineDist(s, c.b[0], c.b[1]), 99))); if (d > 1.6) err(`${name}: it is not on a street of ${c.road}.`); }
+    if (c.by === 'node' && c.place && c.k === 'bridge' && c.mat !== 'stone' && c.wet[1] - c.wet[0] > C.CROSS.stoneOver) err(`${name}: a town's main bridge over ${(c.wet[1] - c.wet[0]).toFixed(0)} of water is ${c.mat}: over more than ${C.CROSS.stoneOver} it is stone on piers (round 13).`);
     if (C.deckZ(X, c.x, c.y) <= 0 && c.k !== 'ferry') err(`${name}: a traveller at its middle does not walk on its deck.`, 'src/world/crossings.js deckZ'); }
   if (T.wagon.beam > T.bridge.deck - 1 || T.coach.beam > T.bridge.deck - 1) err(`A bridge's deck (${T.bridge.deck}) leaves no room beside a wagon or a coach.`, 'src/world/rules.js REALM_SCALE');
   for (let i = 0; i < X.length; i++) for (let j = i + 1; j < X.length; j++){ const p = X[i], q = X[j], d = Math.min(...[p.a, p.b, [p.x, p.y]].map(e => C.segDist(e[0], e[1], q.a[0], q.a[1], q.b[0], q.b[1])), ...[q.a, q.b, [q.x, q.y]].map(e => C.segDist(e[0], e[1], p.a[0], p.a[1], p.b[0], p.b[1])));
@@ -42,7 +43,7 @@ export async function data(){
   for (const f of X.faults || []) err(`The road ${f.road} runs into the ${f.water} ${where([f.x, f.y])} for ${f.len} and out on the same side: no bridge belongs there; its line must keep to the bank.`, 'src/sim/roadline.js');
   // ---- every road and street over water is on a deck
   const lines = [], seen = new Set();
-  for (const rd of R.ROADS) for (let i = 0; i + 1 < rd.length; i++){ const k = [rd[i], rd[i + 1]].sort().join('|'); if (seen.has(k)) continue; seen.add(k); lines.push([`the road ${k}`, RL.roadLine(rd[i], rd[i + 1])]); }
+  for (const rd of R.MAP_ROADS) for (let i = 0; i + 1 < rd.length; i++){ const k = [rd[i], rd[i + 1]].sort().join('|'); if (seen.has(k)) continue; seen.add(k); lines.push([`the road ${k}`, RL.roadLine(rd[i], rd[i + 1])]); }
   for (const P of W.PLACES) if (!P.dyn && R.NODES[P.node] && P.kind !== 'stilt') for (const s of C.placeStreets(P).streets)      // (a stilt village's streets are boardwalks over its water)
     lines.push([`a street of ${P.name}`, [[s.seg[0], s.seg[1]], [s.seg[2], s.seg[3]]], true]);
   let wetPts = 0;
@@ -54,7 +55,7 @@ export async function data(){
     if (bad) err(`${name} runs over the ${bad[2].k === 'lake' ? 'lake' : 'river'} ${where(bad)} with no bridge, ferry or causeway under it.`, street ? 'src/world/crossings.js placeStreets' : 'src/sim/roadline.js');
     if (sea) err(`${name} runs out to sea ${where(sea)}.`, 'src/sim/roadline.js'); }
   // a road at a wet waypoint leaves over its bridge or from its bank
-  for (const Wn of RL.wetNodes().values()) for (const rd of R.ROADS){ const i = rd.indexOf(Wn.id); if (i < 0) continue;
+  for (const Wn of RL.wetNodes().values()) for (const rd of R.MAP_ROADS){ const i = rd.indexOf(Wn.id); if (i < 0) continue;
     for (const j of [i - 1, i + 1]){ if (!rd[j]) continue; const p = RL.roadLine(Wn.id, rd[j]); if (p.length < 2) continue; const s = p[0][0] === Wn.x && p[0][1] === Wn.y ? p[1] : p[0];
       if (C.waterAt(s[0], s[1]) && !X.some(c => C.onDeck(c, s[0], s[1], .6) != null)) err(`The road from ${Wn.id} to ${rd[j]} leaves the waypoint through the water ${where(s)}.`, 'src/sim/roadline.js wetEnds'); } }
   // ---- placed things
@@ -73,7 +74,7 @@ export async function data(){
       const sx = (x - y) - (c.x - c.y), sy = (x + y)/2 - (c.x + c.y)/2; if (sy > 0 && sy < r*3.1 && Math.abs(sx) < r*1.4) err(`${s.name}'s picture stands just in front of the ${c.k} ${where([c.x, c.y])} and hides it.`); }
     for (const [zx, zy, zr, nm] of zones) if (Math.hypot(x - zx, y - zy) < zr*.8 + r) err(`${s.name}'s picture stands in ${nm}.`);
     for (const [t, [x2, y2], r2] of spots) if (t !== s && t.id > s.id && Math.hypot(x - x2, y - y2) < r + r2) err(`${s.name} and ${t.name} stand on one another on the map.`);
-    for (const rd of R.ROADS) for (let i = 0; i + 1 < rd.length; i++){ if (rd[i] === s.node || rd[i + 1] === s.node) continue;      // (a road that ends at the site arrives at its door)
+    for (const rd of R.MAP_ROADS) for (let i = 0; i + 1 < rd.length; i++){ if (rd[i] === s.node || rd[i + 1] === s.node) continue;      // (a road that ends at the site arrives at its door)
       const p = RL.roadLine(rd[i], rd[i + 1]); if (lineDist(p, x, y) < r*.45){ err(`The road ${rd[i]} to ${rd[i + 1]} runs through ${s.name}'s picture.`, 'src/sim/roadline.js'); break; } } }
   const STR = new Set(R.ROADS.flatMap(rd => rd.slice(0, -1).map((a, i) => [a, rd[i + 1]].sort().join('|'))));
   for (const ln of W.COACH_LINES) for (let i = 0; i + 1 < ln.length; i++) if (!STR.has([ln[i], ln[i + 1]].sort().join('|'))) err(`The coach line's stretch ${ln[i]} to ${ln[i + 1]} is no road on the map: the coach would drive across country.`, 'src/sim/world.js COACH_LINES');
@@ -82,8 +83,8 @@ export async function data(){
   // ---- the engines propose
   const coach = new Set(W.COACH_LINES.flatMap(l => l.slice(0, -1).map((a, i) => [a, l[i + 1]].sort().join('|'))));
   for (const c of X){ if (c.k === 'ferry' && c.by === 'road' && coach.has(c.road)) out.push(F('idea', 'realm map', `The coach road ${c.road} crosses ${where([c.x, c.y])} by ferry: a stone bridge from the Treasury (W4) would carry its coaches without waiting.`, 'src/sim/roads.js'));
-    if (c.mat === 'timber' && c.k === 'bridge' && c.wet[1] - c.wet[0] > 18) out.push(F('idea', 'realm map', `The timber bridge ${where([c.x, c.y])} spans ${(c.wet[1] - c.wet[0]).toFixed(0)} of water on trestles: worth a stone bridge when the Treasury bridges roads.`, at)); }
-  for (const L of LD.landings) if (!R.ROADS.some(rd => rd.includes(L.id))) out.push(F('idea', 'realm map', `The landing at ${L.id} has no road to it: travellers would step off the riverboat into the fields.`, 'src/sim/world.js'));
+    if (c.mat === 'timber' && c.k === 'bridge' && c.wet[1] - c.wet[0] > C.CROSS.stoneOver) out.push(F('idea', 'realm map', `The timber bridge ${where([c.x, c.y])} spans ${(c.wet[1] - c.wet[0]).toFixed(0)} of water on trestles: worth a stone bridge when the Treasury bridges roads.`, at)); }
+  for (const L of LD.landings) if (!R.MAP_ROADS.some(rd => rd.includes(L.id))) out.push(F('idea', 'realm map', `The landing at ${L.id} has no road to it: travellers would step off the riverboat into the fields.`, 'src/sim/world.js'));
   const kinds = {}; for (const c of X) kinds[c.k + ' ' + c.mat] = (kinds[c.k + ' ' + c.mat] || 0) + 1;
   out.push(F('info', 'realm map', `Crossings on the realm map: ${Object.entries(kinds).map(([k, n]) => `${n} ${k}`).join(', ')}; ${LD.landings.length} landings, ${spots.length} dungeons' pictures, ${lines.length} roads and streets walked (${wetPts} points over water, each on a deck).`, at));
   return out; }

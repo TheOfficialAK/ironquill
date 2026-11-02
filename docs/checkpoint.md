@@ -1,5 +1,8 @@
 # Checkpoint (1 Nov 2026, evening; main at iq-m5-067, 70d4971). Resume here.
 
+## iq-m5-067i built (1 Nov, branch `work-tweaks67i`, from main at iq-m5-067h; pushed, checks run, not on main)
+Round 13 answered in chat ("ok to all"): Kingsgrave and the two country ferries unchanged; Brackley Fort moved onto a spur off the hall (1.1 hours, was 3.0; no other journey changed); Reedmarsh's main bridge stone on piers (three arches); a lane to Sallowmouth's landing, drawn and policed but not planned over, so no journey's hours change (its jetty now on the lane's bank). Details and numbers in `docs/m5-living.md` (section iq-m5-067i). Round 13 is closed. To release: merge onto main, rerun the checks, republish the preview.
+
 Released today on main and the preview (v72): iq-m5-066d (Brynja Brave and Cheerful), iq-m5-066e (the guild's name everywhere via the `«G»` placeholder, the banner designer), iq-m5-067 (a fuller world). Paused at the usage limit; resume at 18:10 UTC (the user's 2:10am).
 
 In flight, in order:

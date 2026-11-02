@@ -13,7 +13,7 @@
    balance holds and a curve carries the same hours: only where on the map a traveller stands changes, and everyone on
    the roads (the Company, squads, rivals, couriers, the household, the map's traffic) walks the same line the map draws.
    Pure geometry from the world's fixed tables: no random streams, the same on every machine and every save. */
-import { NODES, ROADS, SITES } from './realm.js';
+import { NODES, MAP_ROADS as ROADS, SITES } from './realm.js';      // (the lanes too, iq-m5-067i: everything here is the map's)
 import { RIVERS, LAKES, COAST, REGIONS, VELLMARCH_AT, PLACES } from './world.js';
 import { realmRivers, coastLine, riverHalf, townOnMap } from '../world/rules.js';
 import { TOWNS } from '../world/towns.js';

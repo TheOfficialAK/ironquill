@@ -25,6 +25,7 @@ import { fixLife } from './life.js';
 import { addRegard } from './places.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
+import { reserve } from './steward.js';      // the Steward never buys below the reserve (iq-m5-067i: the post's buy did)
 import { goods } from './pack.js';
 import { friendsRaided } from './friends.js';
 import { noteBeyond, snapParty, townWatch } from './beyond.js';      // a Cult raid on a town, to watch (iq-m5-067)
@@ -258,8 +259,9 @@ export function postHour(g, intoStash){
   const D = fixDyn(g), key = String(Math.floor((g.clock || 0)/(POST_DAYS*DAY))); D.stewardDone = D.stewardDone || {}; if (D.stewardDone[key]) return;      // one buy per stock window, at whichever post
   if (((g.charter || {}).purse || 'Arm') !== 'Arm') return;
   // one piece per stock window at most (three days), the clearest upgrade (a quarter better), and only with five times its price in the coffers (gold keeps its pace)
+  // and the reserve left whole after it (sim/steward.js reserve: the Steward never spends below it)
   let best = null;
-  for (const it of postStock(g, T.place)){ if ((g.gold || 0) < it.price*5) continue;
+  for (const it of postStock(g, T.place)){ if ((g.gold || 0) < it.price*5 || (g.gold || 0) - it.price < reserve(g)) continue;
     for (const n of (T.party || [])){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv)) continue; const cur = h.gear[slotFor({cls: h.cls, gear: h.gear}, it)], gain = score(it, h.cls)/Math.max(1, score(cur, h.cls));
       if (gain > 1.25 && (!best || gain > best.gain)) best = {it, gain}; } }
   if (best){ buyPost(g, T.place, best.it.uid, it => goods(g, it, 'bought', intoStash)); D.stewardDone = {[key]: 1}; }      // it travels with the Company (sim/pack.js)

@@ -1,17 +1,17 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-067d`, 2026-11-01 20:24 UTC, 1225 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-067i`, 2026-11-02 01:08 UTC, 1615 s. Layers: static, data, sim, world, live, advise, tools.
 
-**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 130 notes · 5 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 137 notes · 5 proposals (what to build or change next).
 
 ## Warnings
 
-- **relics** · Realm 4100: the guild came by no relic in the last 1,500 days of 4500.  
+- **relics** · Realm 5200: the guild came by no relic in the last 1,500 days of 4500.  
   _where:_ src/sim/relics.js relicLuck
 
 ## Notes
 
-- **bases** · 4 guilds, 30 days with a player's hand: 4 forward camps, 35 couriers and walkers home, couriers and camps 2.3% of income.  
+- **bases** · 4 guilds, 30 days with a player's hand: 4 forward camps, 36 couriers and walkers home, couriers and camps 2.4% of income.  
   _where:_ tools/police/bases.mjs
 - **batch two** · 10 long stays in Greywater (about 50 days) and nobody took part in its "regatta" (it comes round every 28 days).  
   _where:_ src/sim/life.js
@@ -27,13 +27,13 @@ Build `iq-m5-067d`, 2026-11-01 20:24 UTC, 1225 s. Layers: static, data, sim, wor
   _where:_ src/sim/pastimes.js
 - **bodies** · Sim runs watched: 87; overlaps past 0.6 s: 0; held up too long: 0; the last resort (walked through): 0; squeezed past a friend: 85; the longest overlap: 0.35 s.  
   _where:_ src/sim/run.js
-- **bodies** · greywater: about 19 people in view, the longest overlap 0.00 s.  
+- **bodies** · greywater: about 20 people in view, the longest overlap 0.00 s.  
   _where:_ src/view/crowd.js
-- **bodies** · highmoor: about 122 people in view, the longest overlap 0.17 s.  
+- **bodies** · highmoor: about 129 people in view, the longest overlap 0.13 s.  
   _where:_ src/view/crowd.js
-- **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.03 s.  
+- **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.00 s.  
   _where:_ src/view/crowd.js
-- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 2893; slipped through (last resort): 22.  
+- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 3793; slipped through (last resort): 15.  
   _where:_ src/view/crowd.js
 - **brynja** · Brynja has 538 lines of her own (114 conversations with her part); the founders can still cast 553 of the older conversations.  
   _where:_ src/sim/banter.js
@@ -41,17 +41,19 @@ Build `iq-m5-067d`, 2026-11-01 20:24 UTC, 1225 s. Layers: static, data, sim, wor
   _where:_ src/sim/placescenes.js
 - **dialogue** · A ranger's line is 98 letters long for a bubble: "Is that the Visor of the Drowned Moon? Gerrit, I take back e..." (seen 3 times)  
   _where:_ contract at Ashfen Barrows (grade 3), party: two knights
-- **dialogue** · A mage's line is 90 letters long for a bubble: "Where was I? Ah, yes. I shall write a monograph about it. Ca..." (seen 2 times)  
-  _where:_ contract at The Quiet Bells (grade 5), party: founders
-- **gear** · 3 guilds, 24 days: 152 pieces worn by the player's hand, 73 kept for a hero, 19 wounds tended by field care.  
+- **dialogue** · A mage's line is 90 letters long for a bubble: "As I was saying, before we were so rudely interrupted. I sha..." (seen 2 times)  
+  _where:_ contract at Ashfen Barrows (grade 3), party: founders
+- **dialogue** · A cleric's line is 88 letters long for a bubble: "Well found, Brann. The Saint's Relic of the Low Kings. Now w..." (seen 2 times)  
+  _where:_ contract at Ashfen Barrows (grade 3), party: founders
+- **gear** · 3 guilds, 24 days: 154 pieces worn by the player's hand, 67 kept for a hero, 17 wounds tended by field care.  
   _where:_ tools/police/gearcare.mjs
 - **guildname** · No line the player reads hard-codes the guild's name.  
   _where:_ src
 - **guildname** · Every written line follows the guild's name; the banner has its divisions, emblems, tips and page.  
   _where:_ src/sim/guildname.js
-- **guildname** · Seed 4411: renamed on day 14 and played to day 24: 4119 lines in the save (72 in the feed, 60 on the wall), none says Ironquill; the simulation matched the unrenamed guild.  
+- **guildname** · Seed 4411: renamed on day 14 and played to day 24: 4451 lines in the save (80 in the feed, 60 on the wall), none says Godhand; the simulation matched the unrenamed guild.  
   _where:_ seed 4411
-- **guildname** · Seed 9137: renamed on day 14 and played to day 24: 4399 lines in the save (71 in the feed, 60 on the wall), none says Ironquill; the simulation matched the unrenamed guild.  
+- **guildname** · Seed 9137: renamed on day 14 and played to day 24: 4113 lines in the save (80 in the feed, 60 on the wall), none says Godhand; the simulation matched the unrenamed guild.  
   _where:_ seed 9137
 - **guildname** · A fresh guild is Godhand; an old unrenamed save becomes Godhand once, a renamed one keeps its name; Oswin's family name over 40 realms: Tallow, Kemble, Dunmore, Stroud, Ingram, Harrow, Penhallow, Oakes... (19 in all), the same for each realm.  
   _where:_ src/sim/names.js founderFamily
@@ -105,7 +107,7 @@ Build `iq-m5-067d`, 2026-11-01 20:24 UTC, 1225 s. Layers: static, data, sim, wor
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "the purpose of a visit", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
-- **household** · 4 guilds, 30 days: 51 helpers taken on, 14 pieces bought in person away from the hall, the pack held at most 26 pieces, 18 lost or left behind.  
+- **household** · 4 guilds, 30 days: 51 helpers taken on, 13 pieces bought in person away from the hall, the pack held at most 26 pieces, 18 lost or left behind.  
   _where:_ tools/police/household.mjs
 - **how** · 1125 tips say how to get, use or complete their thing (42 only describe); 50 handbook pages, 107 features each with a page; 1158 tips lead to their page.  
   _where:_ src/view/tips.js
@@ -127,7 +129,7 @@ Build `iq-m5-067d`, 2026-11-01 20:24 UTC, 1225 s. Layers: static, data, sim, wor
   _where:_ src/sim/run.js
 - **long hunt** · Hrimgard: the Long Hunt ridden 1 times, the beast brought down 1.  
   _where:_ src/sim/placescenes.js
-- **long road** · rank E on day 13 (0 real days), rank D on day 126 (3 real days), lv20 on day 135 (3 real days), rank C on day 405 (8 real days), lv40 on day 511 (10 real days), rank B on day 838 (17 real days), lv60 on day 1208 (24 real days); at day 1500: rank B, renown 145,541, top level 63, gold 30,962.  
+- **long road** · rank E on day 12 (0 real days), rank D on day 118 (2 real days), lv20 on day 132 (3 real days), rank C on day 349 (7 real days), lv40 on day 482 (10 real days), rank B on day 763 (15 real days), lv60 on day 1129 (23 real days); at day 1500: rank B, renown 164,649, top level 64, gold 25,201.  
   _where:_ seed 4100, 1500 days, no player input
 - **place first** · Greywater: 24% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
@@ -163,21 +165,23 @@ Build `iq-m5-067d`, 2026-11-01 20:24 UTC, 1225 s. Layers: static, data, sim, wor
   _where:_ src/sim/run.js
 - **quests** · Scenes with a closing: 59; the wall builds from 389 parts.  
   _where:_ src/sim/scene.js
-- **quests** · 2 guilds, 30 days: 6 quests tracked, 6 worked; 1062 posts on the wall (17.7 a day).  
+- **quests** · 2 guilds, 30 days: 7 quests tracked, 7 worked; 1000 posts on the wall (16.7 a day).  
   _where:_ src/sim/questlog.js
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
   _where:_ src/sim/arcs.js
-- **quests** · Quest dungeons in 2 guilds over 35 days: 12 opened (rescue 3, escort 3, relic 2, lair 4), 8 done, 6 people home again.  
+- **quests** · Quest dungeons in 2 guilds over 35 days: 10 opened (escort 3, rescue 2, relic 1, lair 4), 5 done, 5 people home again.  
   _where:_ src/sim/questdungeons.js
 - **quests** · Quest contracts played: 32; the aim met in 29.  
   _where:_ src/sim/questrun.js
-- **relics** · Realm 4100, day 4500: the guild holds 21 relics (8 podiums), rivals 6; free on the road 9, for the dealers 4; in the last 1,500 days the guild came by 0 and the auction offered 24.  
+- **realm map** · Crossings on the realm map: 12 bridge stone, 3 bridge timber, 2 ferry timber; 9 landings, 62 dungeons' pictures, 202 roads and streets walked (808 points over water, each on a deck).  
+  _where:_ src/world/crossings.js
+- **relics** · Realm 4100, day 4500: the guild holds 27 relics (8 podiums), rivals 6; free on the road 3, for the dealers 4; in the last 1,500 days the guild came by 2 and the auction offered 24.  
   _where:_ tools/relicsupply.mjs
-- **relics** · Realm 5200, day 4500: the guild holds 21 relics (8 podiums), rivals 3; free on the road 9, for the dealers 7; in the last 1,500 days the guild came by 2 and the auction offered 26.  
+- **relics** · Realm 5200, day 4500: the guild holds 21 relics (8 podiums), rivals 2; free on the road 9, for the dealers 8; in the last 1,500 days the guild came by 0 and the auction offered 26.  
   _where:_ tools/relicsupply.mjs
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
-- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 9 s; regrouped by the last resort: 0.  
+- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 7 s; regrouped by the last resort: 29.  
   _where:_ src/sim/run.js
 - **text** · Double space in "fff obo  fff"  
   _where:_ src/view/skillart2.js:16
@@ -185,15 +189,15 @@ Build `iq-m5-067d`, 2026-11-01 20:24 UTC, 1225 s. Layers: static, data, sim, wor
   _where:_ src/view/skillart2.js:31
 - **tooltips** · 1167 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
-- **treasury** · the player's hand, seed 6100, 45 days: spent works 17,522, rebuild 4,055, chapter 51,372, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 78,129, monument 96,375, wings 83,180, estates 62,564, livery 21,555, trainer 6,736, squire 1,140, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
+- **treasury** · the player's hand, seed 6100, 45 days: spent works 17,522, rebuild 4,055, chapter 51,117, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 78,015, monument 96,375, wings 82,979, estates 62,462, livery 21,555, trainer 6,736, squire 1,080, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
   _where:_ the player's hand, seed 6100
-- **treasury** · the Steward by the Build Purse, seed 7077, 45 days: spent works 25,840, rebuild 32,152, chapter 92,845, games 34,154, village 525,426, roads 64,649, monument 53,890, wings 171,899, estates 242,468, livery 94,308; works 9 finished; chapter houses 2; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 33.  
+- **treasury** · the Steward by the Build Purse, seed 7077, 45 days: spent works 25,991, rebuild 34,042, chapter 93,686, games 34,154, village 525,426, roads 64,603, monument 53,890, wings 173,699, estates 242,348, livery 94,308; works 9 finished; chapter houses 2; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 33.  
   _where:_ the Steward by the Build Purse, seed 7077
-- **treasury** · the Steward by the Arm Purse, seed 8054, 45 days: spent commission 183,877, scar 3,233, auction 170,785, trainer 41,763, squire 4,016, scholars 71,134; works 0 finished; chapter houses 0; commissions done 6; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
+- **treasury** · the Steward by the Arm Purse, seed 8054, 45 days: spent commission 185,332, auction 224,703, trainer 44,829, squire 4,312, scholars 78,787; works 0 finished; chapter houses 0; commissions done 6; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
   _where:_ the Steward by the Arm Purse, seed 8054
 - **treasury** · the Steward by the Save Purse, seed 9031, 45 days: spent crusade 12,460, ventures 33,626; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 12,460 paid; renown from the Treasury 0.  
   _where:_ the Steward by the Save Purse, seed 9031
-- **treasury** · The long road, days 2100 to 2600: 3,856 gold a day in, 3,853 out, of which the Treasury 696; gold grew 3 a day to 25,000; the Treasury took 100% of what would have been banked. Rank A, renown 319,863.  
+- **treasury** · The long road, days 2100 to 2600: 3,897 gold a day in, 3,864 out, of which the Treasury 676; gold grew 33 a day to 24,303; the Treasury took 95% of what would have been banked. Rank A, renown 360,699.  
   _where:_ seed 4100, 2600 days
 - **ui** · The UI audit was skipped (serve the folder with python3 -m http.server 8765, and set PORT, to include it).  
   _where:_ tools/uiaudit.cjs
@@ -267,7 +271,7 @@ Build `iq-m5-067d`, 2026-11-01 20:24 UTC, 1225 s. Layers: static, data, sim, wor
   _where:_ tools/art
 - **world** · The dungeons' first 3D pieces: 12 columns and anvils across 6 floors.  
   _where:_ src/world/catalogue.js
-- **world** · Realm scale: 7 riverboat runs, 9 landings and 15 ferries held to their rivers; craft rowing boat 5 < riverboat 13 < cog 20 < carrack 30; a person 9 high under a ridge of 11 or more.  
+- **world** · Realm scale: 7 riverboat runs, 9 landings and 2 ferries held to their rivers; craft rowing boat 5 < riverboat 13 < cog 20 < carrack 30; a person 9 high under a ridge of 11 or more.  
   _where:_ src/world/rules.js
 - **world** · Highmoor: grows a quarter on its east side (27 cells): 8 houses, 6 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
   _where:_ view/citymap.js growTown
@@ -284,7 +288,7 @@ Build `iq-m5-067d`, 2026-11-01 20:24 UTC, 1225 s. Layers: static, data, sim, wor
 
 ## Proposals (the advisor)
 
-- **events** · 16 of 77 road and street events never happened in 180 guild-days: book, ashsquall, waystone, defiled, shadow, waylay, footman, heckle, apprentice, watch, children, sickbed….  
+- **events** · 18 of 77 road and street events never happened in 180 guild-days: wisps, waystone, defiled, shadow, waylay, urchin, footman, bout, bucket, heckle, eel, insult….  
   _where:_ 3 fresh guilds, 60 days, no player input  
   _fix:_ Check their conditions (region, weather, rank, needs) and weights; an event the player never meets is wasted work.
 - **raids** · Stolen gold and items show a countdown to take them back, but there is no way to take them back: they are lost for good.  

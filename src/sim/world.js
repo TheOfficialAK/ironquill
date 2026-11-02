@@ -84,12 +84,13 @@ export const WORLD_NODES = {
   h1: [1800, 1500], h2: [2550, 2350], h3: [2500, 1700], g1: [1500, 3150], g2: [2150, 3200], g3: [2700, 3100],
   k1: [1900, 450], k2: [2800, 500], k3: [3150, 900], f1: [500, 650], f2: [1150, 450], f3: [450, 1150],
   // the new dungeons' tracks (iq-m5-067): each a spur off a road, so no journey between older places changes
-  n_brack: [500, 3050], n_gorse: [740, 3075], n_hob: [390, 2875], n_wendel: [895, 2905], n_merrow: [3330, 3115], n_sinks: [1905, 2235],
+  n_brack: [486, 3140], n_gorse: [740, 3075], n_hob: [390, 2875], n_wendel: [895, 2905], n_merrow: [3330, 3115], n_sinks: [1905, 2235],
   n_raven: [2690, 1945], n_sumps: [3420, 1930], n_weep: [1240, 3245], n_cold: [3170, 300], n_ember: [2560, 270], n_giant: [3600, 620],
   n_rime: [1080, 1330], n_hollowk: [3620, 1340], n_under: [1520, 250], n_pale: [300, 1880],
   // nearer home and further out (iq-m5-067d, the user, 1 Nov: "move more closer to home area but increase the number of
   // dungeons further out as well"): the Grade I and II ones moved onto spurs off Vellmarch's own roads (above), and ten
   // more on spurs into the far gaps, Grades IV to VIII
+  // (iq-m5-067i, round 13: Brackley Fort's spur leaves the hall itself, about an hour out, n_brack above)
   n_howe: [330, 370], n_wolf: [1200, 200], n_brim: [2060, 190], n_gannet: [4000, 380], n_scar: [1820, 1000], n_sulph: [2800, 1030],
   n_seasaint: [3880, 1120], n_winter: [220, 1400], n_saltw: [3300, 2420], n_locks: [2090, 2720]
 };
@@ -99,12 +100,18 @@ export const WORLD_ROADS = [
   ['c_highmoor', 'h2', 'w8', 'v_gullhaven', 'c_saltmere'], ['w8', 'v_fenwick'], ['c_cinderhold', 'k1'], ['c_cinderhold', 'k2', 'k3'], ['k3', 'w7'],
   ['s17', 'v_coldwater', 'c_hrimgard'], ['c_hrimgard', 'f3'], ['c_hrimgard', 'f1'], ['c_hrimgard', 'f2', 'w6', 'c_cinderhold'], ['w6', 'v_thornby'],
   // the new dungeons' tracks (iq-m5-067)
-  ['s2', 'n_brack'], ['s1', 'n_gorse'], ['s4', 'n_hob'], ['s3', 'n_wendel'], ['g3', 'n_merrow'], ['w3', 'n_sinks'], ['w4', 'n_raven'], ['w7', 'n_sumps'],
+  ['hall', 'n_brack'], ['s1', 'n_gorse'], ['s4', 'n_hob'], ['s3', 'n_wendel'], ['g3', 'n_merrow'], ['w3', 'n_sinks'], ['w4', 'n_raven'], ['w7', 'n_sumps'],
   ['g1', 'n_weep'], ['k2', 'n_cold'], ['k2', 'n_ember'], ['k3', 'n_giant'], ['c_hrimgard', 'n_rime'], ['w7', 'n_hollowk'], ['f2', 'n_under'], ['s17', 'n_pale'],
   // iq-m5-067d: further out
   ['f1', 'n_howe'], ['f2', 'n_wolf'], ['k1', 'n_brim'], ['n_giant', 'n_gannet'], ['w6', 'n_scar'], ['v_ashby', 'n_sulph'], ['n_hollowk', 'n_seasaint'],
   ['f3', 'n_winter'], ['v_gullhaven', 'n_saltw'], ['c_reedmarsh', 'n_locks']
 ];
+/* lanes (iq-m5-067i, the user's round 13: "Sallowmouth's landing gets a road to it"): roads the map draws and its
+   travellers walk (bridged, curved and policed like every other, src/world/crossings.js, sim/roadline.js), which no
+   journey is planned over: a road into Sallowmouth would join the riverboats and the ships to the roads at a new point
+   and shorten journeys elsewhere (the Wreck of the Merrow from the hall 31.7 hours to 18.5, the Mire Fane to Saltmere
+   16.5 to 15.7), so the lane keeps every journey's hours as they were. sim/realm.js MAP_ROADS = ROADS + these */
+export const WORLD_LANES = [['n_merrow', 'p_sallowmouth']];
 /* the new regions' own sites: [id, name, grade, level, node, terrain, blurb], placed a little off their nodes */
 export const WORLD_SITES = [
   ['kingsroad', 'The Kingsroad Catacomb', 2, 18, 'h1', 'farm', 'Travellers buried where they fell on the old Kingsroad.'],

@@ -5,7 +5,8 @@
      - a bridge spans bank to bank along the road's own way over the water: each end an abutment BANK map pixels onto dry
        ground, on the road's line, so the road runs straight onto the deck at both ends; piers stand in the stream where
        the span is long; stone for the main roads (the coach lines), a great or river town's streets and the hard country
-       (the Frostspine, the Cinder Reach, the hills and peaks), timber on the byways of the farmland and the fen;
+       (the Frostspine, the Cinder Reach, the hills and peaks), timber on the byways of the farmland and the fen; a
+       town's main bridge over more than CROSS.stoneOver of water is stone whatever the town (iq-m5-067i: Reedmarsh's);
      - at a river town or a landing whose waypoint lies in the stream (roadline.js wetNodes) one bridge spans the river on
        the waypoint, from bridgehead to bridgehead, and every road there leaves from it;
      - where the water is broad (REALM_SCALE.ferryAt) out in the country a ferry takes the road across on its rope between
@@ -15,13 +16,13 @@
    ux, uy (a to b, unit), len, w (the water's half width), wet: [t0, t1] (where along the deck the water is), piers: [t],
    by: 'road' | 'street' | 'node', road (the stretch or the place), water: 'river' | 'lake'}. Pure geometry from the
    world's fixed tables: no random streams, the same on every machine; nothing in the simulation reads it. */
-import { NODES, ROADS } from '../sim/realm.js';
+import { NODES, MAP_ROADS as ROADS } from '../sim/realm.js';      // (the lanes too, iq-m5-067i)
 import { RIVERS, LAKES, COAST, PLACES, REGIONS, COACH_LINES } from '../sim/world.js';
 import { realmRivers, coastLine, riverHalf, REALM_SCALE, townOnMap, TOWN_R } from './rules.js';
 import { TOWNS } from './towns.js';
 import { roadLine, roadOut, wetNodes, wetCrosses, BANK, groundAt, riverCrossings } from '../sim/roadline.js';
 
-export const CROSS = {bank: BANK, pierEvery: 9, pierFrom: 13, deck: REALM_SCALE.bridge.deck, lakeIn: 1.2};
+export const CROSS = {bank: BANK, pierEvery: 9, pierFrom: 13, deck: REALM_SCALE.bridge.deck, lakeIn: 1.2, stoneOver: 18, stoneEvery: 7};      // (a broad stone span stands on more piers, so its arches read: iq-m5-067i)
 const coastAt = coastLine(COAST);
 let RS = null;
 /* the rivers as the map paints them, as segments [x1, y1, x2, y2, half width, name] */
@@ -92,7 +93,7 @@ function span(a, b, k, mat, extra){
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0])/len, uy = (b[1] - a[1])/len;
   let t0 = null, t1 = null; for (let t = 0; t <= len; t += .25){ if (waterAt(a[0] + ux*t, a[1] + uy*t)){ if (t0 == null) t0 = t; t1 = t; } }
   if (t0 == null){ t0 = len/2; t1 = len/2; }
-  const wetL = t1 - t0, piers = []; if (k !== 'causeway' && wetL > CROSS.pierFrom){ const n = Math.max(1, Math.round(wetL/CROSS.pierEvery) - 1); for (let i = 1; i <= n; i++) piers.push(r1(t0 + wetL*i/(n + 1))); }
+  const wetL = t1 - t0, piers = [], every = mat === 'stone' && wetL > CROSS.stoneOver ? CROSS.stoneEvery : CROSS.pierEvery; if (k !== 'causeway' && wetL > CROSS.pierFrom){ const n = Math.max(1, Math.round(wetL/every) - 1); for (let i = 1; i <= n; i++) piers.push(r1(t0 + wetL*i/(n + 1))); }
   return Object.assign({k, mat, a: a.map(r1), b: b.map(r1), x: r1((a[0] + b[0])/2), y: r1((a[1] + b[1])/2), ux: Math.round(ux*1000)/1000, uy: Math.round(uy*1000)/1000, len: r1(len), wet: [r1(t0), r1(t1)], piers}, extra);
 }
 /* the deck as a segment, and whether a point lies on it (within half its width, between its ends) */
@@ -108,7 +109,12 @@ export function mapCrossings(){
     if (!wetCrosses(W.id)) continue;      // (every road keeps to one bank: no crossing here; the landing's jetty serves)
     const broad = W.w >= REALM_SCALE.ferryAt && !pl, coach = roads.some(rd => rd.some((id, i) => i + 1 < rd.length && COACH.has([id, rd[i + 1]].sort().join('|')) && (id === W.id || rd[i + 1] === W.id)));
     const mat = pl ? bridgeMat(W.x, W.y, {street: true, big: pl.kind !== 'village' && pl.kind !== 'stilt', stilt: pl.kind === 'stilt'}) : bridgeMat(W.x, W.y, {coach});
-    put(span(h0, h1, broad ? 'ferry' : 'bridge', mat, {by: 'node', road: W.id, w: r1(W.w), water: 'river', place: W.place || null})); }
+    const ex = {by: 'node', road: W.id, w: r1(W.w), water: 'river', place: W.place || null};
+    let c = span(h0, h1, broad ? 'ferry' : 'bridge', mat, ex);
+    // a town's main bridge over a broad river is stone on piers, even in a stilt town whose own boardwalks are timber
+    // (iq-m5-067i, the user's round 13: Reedmarsh's, 21 across the Sallow, was timber on trestles)
+    if (pl && c.k === 'bridge' && c.mat === 'timber' && c.wet[1] - c.wet[0] > CROSS.stoneOver) c = span(h0, h1, 'bridge', 'stone', ex);
+    put(c); }
   // the roads, each stretch along its own line
   const seen = new Set();
   for (const rd of ROADS) for (let i = 0; i + 1 < rd.length; i++){ const a = rd[i], b = rd[i + 1], key = [a, b].sort().join('|'); if (seen.has(key)) continue; seen.add(key);
@@ -174,6 +180,10 @@ export function mapLandings(){
       marks.push({id, i: best.i, t: best.t, x: best.px, y: best.py});
       // the bank: the waypoint's side, or the left bank when it sits in the stream; the jetty runs square out from it
       let nx = -best.dy/segL, ny = best.dx/segL; if (best.d > 2 && (nd[0] - best.px)*nx + (nd[1] - best.py)*ny < 0){ nx = -nx; ny = -ny; }
+      // (in the stream, with every road keeping to one bank: the jetty on that bank, where the road comes down to it;
+      // iq-m5-067i: Sallowmouth's lane reaches the north bank, its jetty stood on the south)
+      if (best.d <= 2 && !wetCrosses(id)){ const to = ROADS.flatMap(rd => { const i = rd.indexOf(id); return i < 0 ? [] : [rd[i - 1], rd[i + 1]].filter(Boolean); });
+        if (to.length){ const q = roadOut(id, to[0], best.w + 4); if ((q[0] - best.px)*nx + (q[1] - best.py)*ny < 0){ nx = -nx; ny = -ny; } } }
       const ux = Math.round(-nx*100)/100, uy = Math.round(-ny*100)/100, len = Math.round(best.w*.7 + 4);
       landings.push({id, x: r1(best.px - ux*(best.w + 2)), y: r1(best.py - uy*(best.w + 2)), ux, uy, len, w: best.w, river: rv.name}); }
     marks.sort((a, b) => a.i + a.t - b.i - b.t);

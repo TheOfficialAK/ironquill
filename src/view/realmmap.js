@@ -14,7 +14,7 @@ import { arcMarks } from '../sim/arcs.js';
 import { squadAt } from '../sim/squads.js';
 import { glow } from '../gfx/draw.js';
 import { text as ftext, textWidth } from '../gfx/font.js';
-import { SITES, NODES, ROADS, MAP_W, MAP_H, TOWN, HALL, siteLevel, blocked, weatherAt, HOUR, DAY, along, route, siteById, rankIndex } from '../sim/realm.js';
+import { SITES, NODES, MAP_ROADS, MAP_W, MAP_H, TOWN, HALL, siteLevel, blocked, weatherAt, HOUR, DAY, along, route, siteById, rankIndex } from '../sim/realm.js';
 import { partyAt } from '../sim/trip.js';
 import { rivalAt } from '../sim/rivals.js';
 import { rng } from '../sim/rng.js';
@@ -747,7 +747,7 @@ export class RealmMap {
     // the traffic: coaches on the coach lines; carts, mule trains, merchants, pilgrims, patrols and riders on the roads; when
     // the Ashen Cult is strong enough to raid the roads, bands of its zealots walk them too
     if (this.carts.length < (night ? 6 : 26) && Math.random() < dt*(this.t < 2 ? 12 : 1.6)){ const coach = Math.random() < .2, cult = (((g.realm.cult && g.realm.cult.threat) || 0) >= 40) && Math.random() < .16;
-      const road = coach ? COACH_LINES[Math.floor(Math.random()*COACH_LINES.length)] : ROADS[Math.floor(Math.random()*ROADS.length)], pts = routeLine(road), r = Math.random(), ri = n => Math.floor(Math.random()*n);
+      const road = coach ? COACH_LINES[Math.floor(Math.random()*COACH_LINES.length)] : MAP_ROADS[Math.floor(Math.random()*MAP_ROADS.length)], pts = routeLine(road), r = Math.random(), ri = n => Math.floor(Math.random()*n);
       const kind = coach ? 'coach' : cult ? 'cult' : r < .26 ? 'cart' : r < .38 ? 'mules' : r < .5 ? 'merchant' : r < .66 ? 'pilgrims' : r < .82 ? 'patrol' : r < .9 ? 'rider' : 'drover';
       const n = kind === 'pilgrims' ? 2 + ri(3) : kind === 'patrol' ? 3 + ri(2) : kind === 'cult' ? 4 + ri(3) : kind === 'mules' ? 2 + ri(2) : kind === 'merchant' ? 1 + ri(2) : 1, L = plen(pts);
       const SP = {coach: 4.8, cart: 2.2, mules: 2.4, rider: 7, cult: 3.2};      // (a coach at a trot, about half as fast again as people walking: the user's point 17)
