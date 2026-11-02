@@ -1574,6 +1574,42 @@ The user, 1 Nov: "leave it in, gears don't break but gets worn so heroes can't j
 - **Policing.** The world layer's "two transient dungeons a region" check now leaves out a quest's own dungeon, which `changes.js openSite` places outside the region's two by design (QD_TUNE.cap); it showed up on seed 6203 once the dice moved. The relics' long road (`tools/police/relics.mjs longRoad`) warns on seeds 4100 and 5200 that the guild came by no relic in the last 1,500 days: before this change it came by one on each; with 21 to 24 relics held, `relicLuck` makes a late find about one in 150 contracts' worth of chance, so one or none is the dice (seed 4100 before: 3 finds after day 2,500; after: 2). Left for the user: an open choice.
 - **Open choices.** Firmer wear (it binds after about 2% of contracts); a Steward's detour to a town's smith after a very hard fight; the plan's "forge beside the armoury" adjacency (there is no armoury room); the relics' late-find warning above.
 
+## iq-m5-072: time away worth little, and no replay (2 Nov, branch `work-away72`)
+
+The user (2 Nov, with a Since you left screenshot: "Away 68.8 hours · 132 in-game days · The realm lived 33.2 of those hours ... 92 contracts, 90 cleared · +4,876 renown · now rank D · Brann 12 > 25"): "Time away too much in-game time passes, just 3 days and the guild and company has advanced too much ... and also its weird to have everything sped up in a replay to catch up on what has happened, just skip and show the summary." Asked which way, the user chose "away small, longer road": a day away is worth about an hour of play at most, play's pace unchanged, so the end game takes much longer than three months for a player who leans on time away.
+
+**The rule** (`src/sim/awaytime.js`, decided here): the first half hour away counts in full; after that time away slows so that a whole day away is worth one hour of play (three game days), and each further day one hour more; counted up to **four days** (four hours, twelve game days, at most). The cap came down from seven days because four days already say "you missed little", and because settling it takes about 0.2 s of a desktop's time per game day (road scenes, raids and the summary contracts are all played): a week's four hours settle in about one to two seconds on a desktop.
+
+| away | before: realm lived | now: realm lived | game days before / now | contracts before / now | Company levels before / now |
+|---|---|---|---|---|---|
+| 1 hour | 1.00 h | 0.51 h | 3.0 / 1.6 | 3.0 / 1.7 | 0.3 / 0.3 |
+| 8 hours | 8.00 h | 0.66 h | 24.1 / 2.0 | 21.0 / 1.7 | 3.2 / 0.3 |
+| 1 day | 16.00 h | 1.00 h | 48.0 / 3.0 | 41.7 / 3.0 | 4.9 / 0.3 |
+| 3 days | 34.00 h | 3.00 h | 102.2 / 9.1 | 78.7 / 9.7 | 8.7 / 1.3 |
+| 7 days | 58.00 h | 4.00 h | 174.1 / 12.1 | 121.0 / 12.0 | 14.6 / 2.0 |
+
+(`node tools/awaypace.mjs table 3 60`: a guild 60 game days in, three seeds, each absence from the same point.) The user's screenshot also showed a leak in the old catch-up: contracts settled by the summary model moved the clock on without being taken off what was left, so 33.2 hours lived became 132 game days instead of about 100. The catch-up now runs to an end time on the realm's one clock (`C.end`), so the leak is gone.
+
+**One clock.** Everything that ticks by game hours and days while away (squads, rivals and their parties, the wall, the Cult, raids, the Steward's day, wages and upkeep, wounds and mending, couriers, camps, works, the Treasury, the household) runs through `advance` on the same clock, so nothing lives more than the rule allows and the leaderboard's rivals move exactly as far as the guild. A contract the summary model would settle that runs longer than the time left is not settled (`fitsAway`): the Company waits at its door and the contract begins when you are back, for you to watch. A contract under way when you left is played out unseen, at most `AWAY_TICKS` (12,000 ticks, about a second); a longer one is left where it stands and the rest plays as you watch (the realm then lives only up to it). The sheet says which.
+
+**No replay.** While time away is settled (in 45 ms slices a frame, `AWAY_BUDGET`, so the phone never freezes) only the WHILE YOU WERE AWAY cover is drawn ("You were away 72.0 hours; the realm lives 3.0 hours of it." and a bar), never a scene; then `presentNow` brings a road scene or a raid under way to the present in one go, the dungeon camera finds the party, the scene fades in and Since you left opens. Time still stands still behind a decision card, and pausing still pauses. Measured in the real game (`tools/awaycheck.cjs`, desktop): half an hour to a week away settle in 0.1 to 1.7 s.
+
+**Since you left** reads: "Away 72.0 hours · the realm lived 3.0 hours of it", then "About 9 days in the realm. Time away slows after the first half hour: a day away is worth about an hour of play, each further day about an hour more, up to four days." (and, when it applies, "The Company is still in the dungeon: the rest of the contract plays as you watch." or "The Company has just reached its next dungeon: the contract begins now, for you to watch."). The tip and the handbook page "Time, speed and time away" say the same; nothing of the old 8 hours / half / quarter is left.
+
+**The long road** (`node tools/awaypace.mjs road 4500 <seed>`, the summary model as time away plays it, seeds 4100 and 6100). A real day is now 5.9 game days for a player who plays an hour a day (was 49.5) and 11.8 for one who plays three hours (was 52.5):
+
+| milestone | game day (4100 / 6100) | 1 h a day: real days before → now | 3 h a day: real days before → now |
+|---|---|---|---|
+| rank B | 763 / 891 | 15–18 → 129–150 | 15–17 → 65–75 |
+| Company level 60 | 1,143 / 1,244 | 23–25 → 193–210 | 22–24 → 97–105 |
+| rank A | 1,743 / 1,966 | 35–40 → 294–331 | 33–37 → 148–166 |
+| rank S | 3,787 / 4,086 | 77–83 → 638–688 | 72–78 → 321–346 |
+| Company level 88 (the Crypt) | 4,058 / 4,372 | 82–88 → 684–737 | 77–83 → 344–370 |
+
+So rank S and the Crypt now take a player of an hour a day about 21 to 24 months and a player of three hours a day about 11 to 12 months (the end game's world-boss mark waits on M6). This is what the user chose; play's own pace (20 minutes a game day) is unchanged. If the road should be shorter for regular players, the lever is play's own pace or renown, not time away (an open question for the user).
+
+**Police:** `tools/police/away.mjs` (data: the rule never falls as an absence grows, never lives more than the time itself or the cap, the first half hour in full, a day at most about an hour; the words; static: the frame stops at the cover while settling, `settleAway`, `awayLived`, `fitsAway`, `presentNow`; sim: two guilds sent away twelve times each through `settleAway`, the clock and the hourly round never past the rule); `tools/awaycheck.cjs` in the tools layer (the real game: the clock against the rule, no scene drawn while settling, a raid under way at the present, Since you left opens). Shots: the cover and the sheet after 1 hour, 1 day and 3 days away (`node tools/awaycheck.cjs <dir> <port>`).
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

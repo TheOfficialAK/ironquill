@@ -1,4 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { AWAY_WORDS } from '../sim/awaytime.js';      // time away's worth in plain words (iq-m5-072)
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { SUBS, SUBS_OF, heroSub, subReady, takeSub } from '../sim/subclasses.js';
 import { isTank } from '../sim/classes.js';
@@ -224,6 +225,8 @@ export class Hud {
     const A = this.anim; this.cloudRef = cloud;
     this.deciding = false;      // set by any decision card drawn this frame: time stands still until the player answers (main.js; the user, 30 Oct)
     if (this.mode !== this.lastMode){ if (this.lastMode) A.mode = 0; this.lastMode = this.mode; }
+    // time away being settled (iq-m5-072): the cover alone, over a dark screen; the scene fades in afterwards
+    if (this.catchUp){ A.mode = 0; this.hits = []; g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H); this.catchUpCard(g, W, H); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); return; }
     if (this.mode === 'town' && this.arriving){ A.mode = 0; g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H); T(g, `Entering ${placeName(this.arriving)}`, W/2, H/2 - 4, DIM, 'center'); return; }
     // a change of scene (realm, hall, town, dungeon) fades in from dark rather than cutting
     if (A.mode < 1){ g.fillStyle = `rgba(7,6,10,${(.85*(1 - ease(A.mode))).toFixed(3)})`; g.fillRect(0, 0, W, H); }
@@ -372,7 +375,6 @@ export class Hud {
 
     if (run.result) this.results(g, run, W, H);
     if (this.modal && !run.result){ this.drawModal(g, run, W, H, y0 + 5, navY); this.hits.push(...this.navHits); statusStrip(this, g, W, top, {place: run.name, cloud, tip: 'contract'}); }
-    if (this.catchUp) this.catchUpCard(g, W, H);
     // a short note, above whatever is open, wrapped to the screen
     this.drawNote(g, W, navY);      // above the sheet's BACK bar when a sheet is open
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
@@ -1484,7 +1486,6 @@ export class Hud {
     if (!this.catchUp) this.campAskCard(g, W, H, cardB + 4);
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.drawNote(g, W, navY - 4 - fh - (this.threat() ? 18 : 0) - (R.request ? 18 : 0) - (gathering(G) ? 18 : 0));
-    if (this.catchUp) this.catchUpCard(g, W, H);
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
   }
   /* raiders about: a chip while scouts watch the hall or a raid is under way (tap: watch it, or open the treasure room) */
@@ -1731,11 +1732,13 @@ export class Hud {
       ny = up >= (this.headerB || 60) ? up : navY - 8 - th - (isSheet(this._modal) && this.footOn ? SHEET_FOOT + 2 : 0);      // above the sheet where there is room (never over its last rows), else above its BACK bar
     g.globalAlpha = Math.max(0, Math.min(1, (3.2 - this.note.t)*3)); panel(g, x, ny, tw, th); lines.forEach((l, i) => T(g, l, W/2, ny + 4 + i*10, CREAM, 'center')); g.globalAlpha = 1; }
   catchUpCard(g, W, H){
-    const C = this.catchUp, v = 1 - C.left / C.total, bw = Math.min(W - 24, 250), x = Math.round(W/2 - bw/2), y = Math.round(H*.42);
-    panel(g, x, y, bw, 44, 'WHILE YOU WERE AWAY');
-    T(g, fit(`The guild works through ${((C.total/1.5)/3600).toFixed(1)} hours`, bw - 16), W/2, y + 10, CREAM, 'center');
-    g.fillStyle = '#121018'; g.fillRect(x + 12, y + 24, bw - 24, 5); g.fillStyle = GOLD; g.fillRect(x + 13, y + 25, Math.round((bw - 26)*v), 3);
-    T(g, `${C.log.length} contract${C.log.length === 1 ? '' : 's'} so far`, W/2, y + 32, DIM, 'center');
+    // the realm settling what time away was worth (iq-m5-072): how long you were gone and how much of it the realm lives
+    const C = this.catchUp, v = C.total ? Math.max(0, Math.min(1, 1 - C.left / C.total)) : 1, bw = Math.min(W - 24, 250), x = Math.round(W/2 - bw/2), y = Math.round(H*.42);
+    const hrs = s => s >= 7200 ? `${(s/3600).toFixed(1)} hours` : s >= 3600 ? 'an hour' : `${Math.max(1, Math.round(s/60))} minutes`;
+    const lines = wrap(`You were away ${hrs(C.real || C.total/1.5)}; the realm lives ${hrs(C.total/1.5)} of it.`, bw - 16), h = 34 + lines.length*10;
+    panel(g, x, y, bw, h, 'WHILE YOU WERE AWAY');
+    lines.forEach((l, i) => T(g, l, W/2, y + 10 + i*10, CREAM, 'center'));
+    const by = y + 14 + lines.length*10; g.fillStyle = '#121018'; g.fillRect(x + 12, by, bw - 24, 5); g.fillStyle = GOLD; g.fillRect(x + 13, by + 1, Math.round((bw - 26)*v), 3);
   }
   /* the Company: the four the player follows and guides, where they go next, and the guild's squads */
   companySheet(g, x, y, w, h, closeBtn, para){
@@ -1890,8 +1893,12 @@ export class Hud {
     const Rp = this.guild.realm.report; if (!Rp){ this.modal = {k: 'realm'}; return; }
     panel(g, x, y, w, h, 'SINCE YOU LEFT'); closeBtn();
     const won = Rp.log.filter(e => e.won).length; let ly = y + 12;
-    this.tipHit(x + 8, ly - 2, w - 16, 12, 'sinceYouLeft'); ly = para(`Away ${Rp.hours < 1 ? Math.round(Rp.hours*60) + ' minutes' : Rp.hours.toFixed(1) + ' hours'}  ·  ${Rp.days} in-game day${Rp.days === 1 ? '' : 's'}`, x + 10, ly, w - 40, GOLD) + 2;
-    if (Rp.lived && Rp.lived < Rp.hours - .05) ly = para(`The realm lived ${Rp.lived.toFixed(1)} of those hours: time away slows after 8 hours, and again after 2 days.`, x + 10, ly, w - 20, FAINT) + 2;
+    // how long you were gone and what the realm lived of it, in plain words (iq-m5-072, the user, 2 Nov: time away slows)
+    { const hw = v => v < 1 ? `${Math.max(1, Math.round(v*60))} minutes` : `${v.toFixed(1)} hours`, lived = Rp.lived != null ? Rp.lived : Rp.hours, gd = lived*3, inRealm = gd < 1 ? `${Math.max(1, Math.round(gd*24))} hour${Math.round(gd*24) === 1 ? '' : 's'}` : `${gd < 10 ? gd.toFixed(1).replace(/\.0$/, '') : Math.round(gd)} day${gd === 1 ? '' : 's'}`;
+      const top = `Away ${hw(Rp.hours)}  ·  the realm lived ${lived < Rp.hours - .05 ? hw(lived) + ' of it' : 'all of it'}`;
+      this.tipHit(x + 8, ly - 2, w - 16, wrap(top, w - 40).length*10 + 2, 'sinceYouLeft'); ly = para(top, x + 10, ly, w - 40, GOLD) + 2;
+      ly = para(`About ${inRealm} in the realm.${lived < Rp.hours - .05 ? ' ' + AWAY_WORDS : ''}`, x + 10, ly, w - 20, FAINT) + 2;
+      if (Rp.inside || Rp.door) ly = para(Rp.inside ? 'The Company is still in the dungeon: the rest of the contract plays as you watch.' : 'The Company has just reached its next dungeon: the contract begins now, for you to watch.', x + 10, ly, w - 20, CREAM) + 2; }
     this.tipHit(x + 8, ly - 2, w - 16, 12, 'renown'); ly = para(`${Rp.log.length} contract${Rp.log.length === 1 ? '' : 's'}, ${won} cleared  ·  ${Rp.renown >= 0 ? '+' : '-'}${Math.abs(Rp.renown).toLocaleString('en')} renown${Rp.rank ? `  ·  now rank ${Rp.rank}` : ''}`, x + 10, ly, w - 20, CREAM) + 2;
     // the gold in plain words: what came in, what went out and on what, and where the coffers ended (the user, 30 Oct: "+-95 gold" was unclear)
     { const B = Rp.books, m = v => Math.round(Math.abs(v)).toLocaleString('en'), top = side => Object.entries((B || {})[side] || {}).filter(([, v]) => Math.round(v) > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => (side === 'i' ? IN_KINDS : OUT_KINDS)[k].toLowerCase()).join(' and ');

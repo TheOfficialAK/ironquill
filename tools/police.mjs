@@ -25,6 +25,7 @@
 //   (a fuller world, iq-m5-067: tools/police/world67.mjs in the data and live layers: roads, the newer dungeons, meetings, beyond)
 //   (the realm map's placement, iq-m5-067b: tools/police/realm67b.mjs in the world layer: bridges bank to bank on the road's line,
 //   every road over water on a deck, landings, the dungeons' pictures, the coach lines; and what to add next)
+//   (time away, iq-m5-072: tools/police/away.mjs in the data, static and sim layers; tools/awaycheck.cjs in the tools layer)
 //   (the guild's name everywhere and its banner, iq-m5-066e: tools/police/guildname.mjs in the static, data and sim layers)
 //   (quests with purpose, iq-m5-064: tools/police/quests64.mjs in the data and sim layers: scene closings, the quest log, the wall)
 //   (the Treasury, iq-m5-045: tools/police/treasury.mjs takes a pass in the data, sim and advise layers; relics never
@@ -66,7 +67,8 @@ import * as COL from './police/collide.mjs';
 import * as W67 from './police/world67.mjs';
 import * as R67B from './police/realm67b.mjs';      // the realm map's placement: bridges, crossings, landings, pictures (iq-m5-067b)
 import * as BRY from './police/brynja.mjs';
-import * as GNM from './police/guildname.mjs';      // the guild's name everywhere and its banner (iq-m5-066e)
+import * as GNM from './police/guildname.mjs';
+import * as AWY from './police/away.mjs';      // time away's worth and no replay on return (iq-m5-072)      // the guild's name everywhere and its banner (iq-m5-066e)
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const only = val('only', null), quick = has('quick'), full = has('full');
@@ -93,6 +95,7 @@ const CHECKS = [
   ['advise', 'the long road', () => full ? AD.longRoad({days: +val('road', 1500)}) : []],
   ['advise', 'the Treasury on the long road', () => full ? TS.advise({days: +val('treroad', 2600)}) : []],
   ['advise', 'relics on the long road', () => full ? RL.longRoad({days: +val('relicroad', 4500)}) : []],
+  ['data', 'time away\'s worth and words', () => AWY.data()], ['static', 'time away settled unseen', () => AWY.stat()], ['sim', 'time away on one clock', () => AWY.sim({guilds: quick ? 1 : 2, warm: quick ? 10 : 20})],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
   { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }
@@ -102,6 +105,7 @@ function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROO
   const lt = sh('node tools/lifetest.mjs'); if (!/replay same/.test(lt)) out.push(F('error', 'determinism', 'The life engine does not replay the same.', 'tools/lifetest.mjs'));
   const port = process.env.PORT || 8765; let up = false; try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); up = true; } catch (e) {}
   if (up){ const ua = sh('node tools/uiaudit.cjs /tmp/police-ui'); if (!/no overlaps or clipped text/.test(ua)) out.push(F('error', 'ui', `The UI audit found problems:\n${ua.split('\n').slice(-12).join('\n')}`, 'tools/uiaudit.cjs')); }
+  if (up){ const aw = sh(`node tools/awaycheck.cjs /tmp/police-away ${port}`); if (!/away checks pass/.test(aw)) out.push(F('error', 'away', `The time-away check in the game failed:\n${aw.split('\n').slice(-8).join('\n')}`, 'tools/awaycheck.cjs')); }
   else out.push(F('info', 'ui', `The UI audit was skipped (serve the folder with python3 -m http.server ${port}, and set PORT, to include it).`, 'tools/uiaudit.cjs'));
   return out; }
 

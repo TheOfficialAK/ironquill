@@ -100,7 +100,10 @@ export function wearFaults(g){
     if (!(W.left >= 0) || W.left > WEAR.cap + 1e-6) out.push(`${n}'s gear has ${W.left} hours of mending`);
     if (!(W.rate > 0)) out.push(`${n}'s gear is mended at no pace at all`);
     else if (W.left/W.rate > 2*WEAR.cap/RATE.road) out.push(`${n}'s gear would take over ${Math.round(W.left/W.rate)} hours to mend`);
-    if (now - (W.at || 0) > HOUR*2.01) out.push(`${n}'s mending has not been reckoned for ${Math.round((now - W.at)/HOUR)} hours`); }
+    // (against the realm's last hourly round, not the clock: a contract settled by the summary model moves the clock on
+    // its whole length at once and the hours' round catches up on the next advance; iq-m5-072)
+    const round = g.realm && g.realm.lastHour != null ? Math.min(now, (g.realm.lastHour + 1)*HOUR) : now;
+    if (round - (W.at || 0) > HOUR*2.01) out.push(`${n}'s mending has not been reckoned for ${Math.round((round - W.at)/HOUR)} hours`); }
   return out;
 }
 

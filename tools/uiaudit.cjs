@@ -52,7 +52,7 @@ const STATES = [
   ['site-rumour', `q.hud.open({k: 'site', id: 'catacombs', back: 'realm'}); q.guild.realm.sites.catacombs.state = 'rumour';`],
   ['feed', `const F = q.guild.realm.feed; for (let i = 0; i < 30; i++) F.push({day: 3 + i, text: i % 3 ? 'Brann, Wren, Odrin and Brynja set out for The Greywater Catacombs (Grade II).' : 'Cleared Hollow Oak Tomb (Grade I): +15 renown.', good: !(i % 3)}); q.hud.open({k: 'feed', back: 'realm'});`],
   ['away', `const L = []; for (let i = 0; i < 40; i++) L.push({day: 2 + Math.floor(i/6), name: ["Miller's Barrow", "Sexton's Cellar", 'Hollow Oak Tomb', 'Greywater Catacombs'][i % 4], won: i % 5 !== 0, floors: 1, gold: 120 + i*7, items: 4, best: i % 7 === 0 ? {name: 'Whisperthorn', rar: 'leg', power: 120} : null, fallen: [], injured: []});
-    q.guild.realm.report = {hours: 61.5, days: 184, log: L, levels: [['Brann', 4, 9], ['Wren', 4, 9], ['Odrin', 4, 8], ['Brynja', 4, 9]], gold: 18350, renown: 640, rank: 'E', rooms: true, feed: [], gone: []}; q.hud.open({k: 'away'});`],
+    q.guild.realm.report = {hours: 61.5, lived: 2.6, days: 8, log: L, levels: [['Brann', 4, 9], ['Wren', 4, 9], ['Odrin', 4, 8], ['Brynja', 4, 9]], gold: 18350, renown: 640, rank: 'E', rooms: true, feed: [], gone: []}; q.hud.open({k: 'away'});`],
   ['town', `q.guild.gold = 5000; q.guild.realm.renown = 400; q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 1500));`],
   ['town-happen', `await q.testHappen('brawl', {luck: -1}); await new Promise(r => setTimeout(r, 1200));`],
   ['town-happen-caption', `q.hud.happenWatch = q.hud.townHappen && q.hud.townHappen[0] && q.hud.townHappen[0].key; await new Promise(r => setTimeout(r, 300));`],
@@ -141,7 +141,7 @@ const STATES = [
   ['stash-keep', `q.hud.open({k: 'stash', page: 0}); const it = q.guild.stash.find(z => z.slot === 'amulet') || q.guild.stash[0]; if (it){ q.hud.sel = it.uid; q.hud.keepMode = it.uid; }`],
   ['care-svc', `const g = q.guild, T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'saltmere'; } q.hud.sel = null; q.hud.keepMode = null; q.hud.open({k: 'svc', place: 'saltmere', svc: 'apothecary', via: 'person'});`],
   ['duty', `q.hud.open({k: 'roster', duty: Object.keys(q.guild.heroes)[1]});`],
-  ['catchup', `q.hud.open({k: 'realm'}); q.hud.catchUpTest = {left: 40000, total: 90000, log: [1, 2, 3]};`],
+  ['catchup', `q.hud.open({k: 'realm'}); q.hud.catchUpTest = {left: 5400, total: 16200, real: 259200, log: []};`],
   ['realm-after', `q.hud.catchUpTest = null; q.hud.open({k: 'realm'});`],
   ['results-won2', `q.hud.modal = null; q.hud.showResult = q.run.seed; q.guild.applied = q.run.seed; q.run.result = {renown: 45, stats: {levels: 2}, grow: {Brann: {lv: 9}, Wren: {lv: 9}}, won: true, floors: 3, slain: 213, gold: 12345, items: q.guild.stash.slice(0, 8), upgrades: 17, time: 1999, fallen: ['Odrin'], injured: ['Brann', 'Wren', 'Brynja']};`],
   // iq-m5-035: the hall's ledger, couriers, services in another town, the forward camp, following a hero, the headers
