@@ -5,7 +5,7 @@
    (away riding to the hall while a messenger is on the road, sim/couriers.js) and their horse; and the Company when it
    rests here (sim/camps.js), round the fire. The guild's own camp is always open to the player, like the hall.
    Cosmetic only: it reads the guild and changes nothing in it. */
-import { heroChat } from '../sim/chitchat.js';
+import { heroChat, heroExchange } from '../sim/chitchat.js';
 import { buildArea } from '../sim/scene.js';
 import { hashSeed } from '../sim/rng.js';
 import { placeById, REGIONS } from '../sim/world.js';
@@ -70,7 +70,11 @@ export class CampMap {
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
     if ((this.chat -= dt) <= 0){ this.chat = 2 + Math.random()*3; const all = [...this.walkers.values()].filter(w => !w.animal && !w.away && !this.bubbles.some(b => b.id === w.id));
       const w = all.length ? pick(all) : null; if (w){ const H = w.hero && g.heroes[w.name]; let text = pick(SAY[w.hero ? 'hero' : w.role] || SAY.keeper); if (w.hero && Math.random() < .6) text = heroChat(g, w.name, 'camp', {mates: [...this.walkers.values()].filter(q => q.hero).map(q => q.name)}) || text;      // (sim/chitchat.js, iq-m5-064)
-        if (H) text = speak({name: w.name, cls: H.cls, traits: H.traits || []}, text); this.bubbles.push({id: w.id, text, t: 0}); } }
+        // an exchange round the fire in the camp's mood (iq-m5-078, sim/mood.js): the night, the weather, the road, a wound
+        let ans = null; if (H && Math.random() < .4){ ans = heroExchange(g, w.name, 'camp', {road: true, mates: [...this.walkers.values()].filter(q => q.hero && !q.away && g.heroes[q.name]).map(q => q.name)}); if (ans && ans.by === w.name) text = ans.text; else ans = null; }
+        if (H) text = speak({name: w.name, cls: H.cls, traits: H.traits || []}, text, null, ans && ans.mood); this.bubbles.push({id: w.id, text, t: 0});
+        if (ans && ans.reply){ const m = [...this.walkers.values()].find(q => q.hero && q.name === ans.reply.name && !this.bubbles.some(b => b.id === q.id)), h2 = m && g.heroes[m.name];
+          if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood), t: -(1.4 + text.length*.035)}); } } }
   }
   /* where each goes next: the Company sits by the fire (the wounded lie by it), the smith works the anvil, the keeper goes
      between the wagon, the fire and the tents, the messenger sees to the horse */

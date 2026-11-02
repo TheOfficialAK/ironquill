@@ -5,7 +5,7 @@
    the scribe, the healer, the quartermaster, the gate wardens, the gardener). Daylight follows the hall clock.
    Cosmetic only: it reads the guild and never changes it, so it can use Math.random freely. */
 import { isRanged } from '../sim/classes.js';
-import { heroChat } from '../sim/chitchat.js';
+import { heroChat, heroExchange } from '../sim/chitchat.js';
 import { shelf } from '../sim/curios.js';
 import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
@@ -566,7 +566,11 @@ export class HallMap {
           text = pick(LINES[act][v] || LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name]).map(q => q.name)}) || text;      // (sim/chitchat.js, iq-m5-064)
           const mw = moodWord(h.mood || 0); if (mw === 'Shaken' || mw === 'Uneasy') text = pick(SHAKEN); else if (mw === 'Inspired' && Math.random() < .4) text = pick(INSPIRED);
           if (w.job && w.job.below && Math.random() < .5) text = pick(BELOW);
-          text = speak(who, text); }
+          // an exchange in the hall's mood (iq-m5-078, sim/mood.js): the weather, the guild's purse, a friend away mending
+          let ans = null; if ((act === 'idle' || act === 'rest') && mw !== 'Shaken' && !(w.job && w.job.below) && Math.random() < .3){ ans = heroExchange(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed && !q.path && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 7).map(q => q.name)}); if (ans && ans.by === w.name) text = ans.text; else ans = null; }
+          text = speak(who, text, null, ans && ans.mood);
+          if (ans && ans.reply){ const m = [...this.walkers.values()].find(q => q.name === ans.reply.name && !this.bubbles.some(b => b.id === q.id)), h2 = m && g.heroes[m.name];
+            if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls || m.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood), t: -(1.4 + text.length*.035)}); } }
         this.bubbles.push({id: w.id, text, t: 0}); } }
   }
   /* daylight in the hall by the hour; the vault level is always dark */

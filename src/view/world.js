@@ -252,6 +252,7 @@ export class WorldView {
       this.tagHits.push({id: l.id, x: bx, y: by, w: tw, h: th}); keep.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2}); }
     const placed = [];
     for (const b of this.labels.filter(l => l.kind === 'bubble').sort((p, q) => q.hy - p.hy)){
+      if (b.t < 0) continue;      // an answer waiting its turn (iq-m5-078): said once its t passes nought
       const lines = wrap(b.text, 118), tw = Math.max(...lines.map(l => textWidth(l))) + 8, th = lines.length*9 + 3, TAIL = 5;      // a rounded bubble with its tail to the speaker (31 Oct): never shaped like a place's plate
       const x = Math.round(b.x*k), y = Math.round(b.y*k);
       if (x < -8 || x > W + 8 || y < 0 || y > g.canvas.height || (this.maxLabelY && y > this.maxLabelY)) continue;      // the speaker is off screen (or behind the bottom cards): so is what they say

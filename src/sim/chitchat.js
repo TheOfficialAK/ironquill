@@ -7,7 +7,8 @@
    heroChat(g, name, where, o, rnd): where 'town' | 'hall' | 'camp'; o: {place, mates: [names], night, wet}. Returns a
    line or null (the caller then uses its old lines). */
 import { placeById } from './world.js';
-import { weatherAt } from './realm.js';
+import { weatherAt, DAY, HOUR, powerAt } from './realm.js';
+import { moodExchange, moodLine, FOLK, MINSTREL, PATRON } from './mood.js';
 import { questLog } from './questlog.js';
 
 const PLACE_KIND = {
@@ -60,4 +61,51 @@ export function heroChat(g, name, where, o, rnd){
   if (!pool.length) return null;
   let t = r()*pool.reduce((a, p) => a + p[1], 0); for (const [lines, w, v] of pool){ t -= w; if (t <= 0) return fill(pick(lines), v); }
   const [lines, , v] = pool[pool.length - 1]; return fill(pick(lines), v);
+}
+
+/* ---------------------------------------------------------------- the mood of the place (iq-m5-078, sim/mood.js)
+   What a town, the hall or a camp is like now, as the mood engine's families: the sky (storm, rain, fog, snow, night,
+   dawn, a fine day), the place (a burned town, a feast, a tavern late at night, the hall, a camp by the road, a town),
+   the guild (wealth or hardship by its gold against its level, the Cult's threat) and the Company (a friend wounded or
+   away mending, a rival near). Read only.
+   o: {place, mates, night, raided, feast, tavern, rival, road} */
+const hour = g => ((g.clock || 0) % DAY) / HOUR;
+export function townMood(g, where, o){
+  o = o || {}; const fams = {}, slots = {}, add = (k, w) => { fams[k] = Math.max(fams[k] || 0, w); }, H = hour(g), W = weatherAt(g);
+  const night = o.night != null ? o.night : H < 6 || H >= 21;
+  if (W.k === 'storm') add('storm', 2); else if (W.k === 'rain') add('rain', W.sev >= 2 ? 1.6 : 1); else if (W.k === 'fog') add('fog', 1.4); else if (W.k === 'snow') add('snow', 1.4); else if (W.k === 'clear' && !night) add('clear', .7);
+  if (night) add('night', 1.1); else if (H >= 5 && H < 8) add('dawn', 1.2);
+  if (where === 'hall') add('hall', 1.5); else if (where === 'camp') add('camp', 1.6);
+  else { add('town', 1);
+    if (o.raided) add('burned', 3); if (o.feast) add('feast', 3); if (o.tavern || H >= 20 || H < 2) add('tavern', o.tavern ? 2.2 : .6); }
+  if (o.road) add('road', 1.2);
+  const lv = Math.max(1, ...Object.values(g.heroes || {}).map(h => h.lv || 1)), k = powerAt(lv)/720, gold = g.gold || 0;
+  if (gold > 9000*k) add('wealth', .9); else if (gold < 400*k) add('hardship', 1.1);
+  const threat = ((g.realm && g.realm.cult) || {}).threat || 0; if (threat >= 60) add('cult', (threat - 40)/30);
+  if (o.rival) add('rival', 1);
+  const mates = (o.mates || []).filter(n => g.heroes && g.heroes[n]);
+  const hurt = mates.find(n => (g.heroes[n].injuredUntil || 0) > (g.clock || 0)); if (hurt){ slots.hurt = hurt; add('wounded', 1.3); }
+  const away = ((g.realm && g.realm.rejoin) || []).find(q => q && g.heroes && g.heroes[q.name] && (q.phase === 'healers' || q.phase === 'mend')); if (away){ slots.fallen = away.name; add('fallen', 1.2); }
+  if (o.place){ const P = placeById(o.place); if (P) slots.place = P.name; }
+  return {fams, slots, lean: o.feast ? {merry: 1.4, lively: 1.2} : o.raided ? {grieving: 1.3, merry: .5} : {}};
+}
+const asHero = (g, n) => { const h = g.heroes && g.heroes[n]; return h ? {name: n, cls: h.cls, traits: h.traits || [], mood: h.mood || 0} : null; };
+/* an exchange between two of the Company in a town, the hall or a camp: {text, reply: {name, text}} (the reply said a
+   moment later by its hero), or {text} alone, or null. Lines are plain: the caller puts each in its speaker's voice */
+export function heroExchange(g, name, where, o, rnd){
+  const r = rnd || Math.random, me = asHero(g, name); if (!me) return null;
+  const mates = ((o && o.mates) || []).filter(n => n !== name).map(n => asHero(g, n)).filter(Boolean), ctx = townMood(g, where, o);
+  if (!mates.length){ const s = moodLine(ctx, me, r); return s ? {text: s.text, by: name, mood: s.mood, fam: s.fam, reply: null} : null; }
+  // the speaker opens (else another of them, when nothing fits the speaker); one of the others answers
+  const c = moodExchange(ctx, [me, ...mates.slice(0, 3)], r, null, true); if (!c) return null;
+  const [a, b] = c.lines; return {text: a.text, by: a.h.name, mood: c.mood, fam: c.fam, reply: b ? {name: b.h.name, text: b.text} : null};
+}
+/* what the townsfolk say by the mood of the place: a line for 'folk', 'minstrel' or 'patron', or null (their usual) */
+export function folkMood(g, role, o, rnd){
+  const r = rnd || Math.random, H = hour(g), W = weatherAt(g), cult = ((((g.realm && g.realm.cult) || {}).threat) || 0) >= 60;
+  const T = role === 'minstrel' ? MINSTREL : role === 'patron' ? PATRON : FOLK, keys = [];
+  if (o && o.raided) keys.push('burned', 'burned'); if (o && o.feast) keys.push('feast', 'feast'); if (W.k === 'storm') keys.push('storm'); if (W.k === 'fog') keys.push('fog'); if (W.k === 'snow') keys.push('snow');
+  if (cult) keys.push('cult'); if (H >= 5 && H < 8) keys.push('dawn'); if (H >= 23 || H < 3) keys.push('late'); if (o && o.hardship) keys.push('hardship');
+  const ok = keys.filter(k => T[k]); if (!ok.length || r() < .45) return null;
+  const L = T[ok[Math.floor(r()*ok.length)]]; return L[Math.floor(r()*L.length)];
 }

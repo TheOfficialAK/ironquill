@@ -30,6 +30,7 @@
 //   every road over water on a deck, landings, the dungeons' pictures, the coach lines; and what to add next)
 //   (time away, iq-m5-072: tools/police/away.mjs in the data, static and sim layers; tools/awaycheck.cjs in the tools layer)
 //   (the guild's name everywhere and its banner, iq-m5-066e: tools/police/guildname.mjs in the static, data and sim layers)
+//   (talk by mood, iq-m5-078: tools/police/talk78.mjs in the data and live layers: every voice in every mood, lines clean, no repeats)
 //   (quests with purpose, iq-m5-064: tools/police/quests64.mjs in the data and sim layers: scene closings, the quest log, the wall)
 //   (the Treasury, iq-m5-045: tools/police/treasury.mjs takes a pass in the data, sim and advise layers; relics never
 //   running out, round 6: tools/police/relics.mjs in the data, sim and advise layers)
@@ -73,6 +74,7 @@ import * as SEA from './police/seats.mjs';      // anyone may sit on any seat (i
 import * as W67 from './police/world67.mjs';
 import * as R67B from './police/realm67b.mjs';      // the realm map's placement: bridges, crossings, landings, pictures (iq-m5-067b)
 import * as BRY from './police/brynja.mjs';
+import * as TK78 from './police/talk78.mjs';
 import * as GNM from './police/guildname.mjs';      // the guild's name everywhere and its banner (iq-m5-066e)
 import * as HRM from './police/hallrooms.mjs';      // the Guild Quarter's rooms (iq-m5-073)
 import * as AWY from './police/away.mjs';      // time away's worth and no replay on return (iq-m5-072)
@@ -85,7 +87,7 @@ const CHECKS = [
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
   ['sim', 'ledger, couriers, camps', () => BA.sim({guilds: quick ? 2 : 4, days: quick ? 12 : 30})],
   ['sim', 'household and pack', () => HS.sim({guilds: quick ? 2 : 4, days: quick ? 14 : 30})],
-  ['sim', 'gear and care', () => GC.sim({guilds: quick ? 2 : 3, days: quick ? 14 : 24})], ['sim', 'the callings', () => CL.sim()], ['data', 'Brynja, her name and voice', () => BRY.data()], ['sim', 'an old save names Sefa Brynja', () => BRY.sim()],
+  ['sim', 'gear and care', () => GC.sim({guilds: quick ? 2 : 3, days: quick ? 14 : 24})], ['sim', 'the callings', () => CL.sim()], ['data', 'Brynja, her name and voice', () => BRY.data()], ['data', 'talk by mood', () => TK78.data()], ['live', 'talk by mood, live', () => TK78.live()], ['sim', 'an old save names Sefa Brynja', () => BRY.sim()],
   ['sim', 'place first', () => PC.sim({stays: quick ? 12 : 24})], ['world', 'signature buildings', () => PC.world()],
   ['data', 'the Treasury', () => TS.data()], ['data', 'relics', () => RL.data()], ['sim', 'relics on a late realm', () => RL.sim()], ['sim', 'the Treasury', () => TS.sim({days: quick ? 30 : 45})],
   ['data', 'places\' scenes and legends', () => PC.scenes()], ['world', 'the scenes\' maps', () => PC.sceneMaps()], ['sim', 'places\' scenes and legends', () => PC.simScenes({stays: quick ? 8 : 16})],

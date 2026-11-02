@@ -12,7 +12,7 @@
    guild, never changes it; the layout is seeded by the place so it never changes.
    Interface (main.js): new CityMap(placeId); .place; sync(g, away); tick(g, dt); view(g); pan(sx, sy); cam; L. */
 import { guildCols, heraldryOf, heraldryKey } from '../sim/livery.js';      // a chapter house in the guild's colours and banner (iq-m5-066e)
-import { heroChat } from '../sim/chitchat.js';
+import { heroChat, heroExchange, folkMood } from '../sim/chitchat.js';
 import { raidedNow } from '../sim/changes.js';
 import { T } from '../sim/dungeon.js';
 import { findPath } from '../sim/path.js';
@@ -37,7 +37,7 @@ import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
 import { crowdStep, CROWD } from './crowd.js';
 import { SIT, seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep } from './seating.js';
-import { BUILDINGS, sigBuildings, YARD_SIZE } from '../sim/places.js';
+import { BUILDINGS, sigBuildings, YARD_SIZE, feastAt } from '../sim/places.js';
 import { districtOf, DISTRICT_BLD } from '../sim/districts.js';
 
 const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5, ring: 9};      // ring: a round market's flags, laid in rings (view/ground.js)
@@ -2274,24 +2274,31 @@ export class CityMap {
     if ((this.chat -= dt) <= 0){ this.chat = 1.2 + Math.random()*2.4;
       const all = [...this.walkers.values()].filter(q => !q.animal && !q.cart && !q.away && !q.cast && !this.inside(q) && this.inWin(q.x, q.y, -6) && !this.bubbles.some(b => b.id === q.id));
       const w = all.length && pick(all);
-      if (w){ const E = this.event; let text;
+      if (w){ const E = this.event; let text, answer = null;
         // the Company and rival heroes speak in their own voices (sim/voices.js); townsfolk by their trade
         const H = w.hero && g.heroes[w.name], who = H ? {name: w.name, cls: H.cls, traits: H.traits || []} : w.rival ? {name: w.name, cls: w.cls} : null;
+        // the mood of the place (iq-m5-078, sim/mood.js): a burned town, a feast, the weather, a late tavern, the Cult
+        const MO = {place: this.place, night, raided: !!raidedNow(g, this.place), feast: !!(E && (E.kind === 'fair' || E.kind === 'ball')) || !!feastAt((g.realm && g.realm.seed) || 0, this.place, Math.floor((g.clock || 0) / (DAY/24)))};
         if (w.hero && w.say && Math.random() < .55){ const la = this.life && this.life[w.name]; text = who && la ? actSay(who, la.act, w.say) : w.say; }
+        else if (w.hero && w.company && Math.random() < .45 && (answer = heroExchange(g, w.name, 'town', Object.assign({mates: [...this.walkers.values()].filter(q => q.hero && q.company && !q.away && !this.inside(q) && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 7).map(q => q.name), tavern: !!w.pub}, MO))) && answer.by === w.name) text = answer.text;      // an exchange in the place's mood: the friend answers a moment later
         else if (w.hero && w.company && Math.random() < .6 && (text = heroChat(g, w.name, 'town', {place: this.place, mates: [...this.walkers.values()].filter(q => q.hero && q.company && !q.away).map(q => q.name), night, wet}))){}      // the place, the visit, the quest, the weather, each other (sim/chitchat.js, iq-m5-064)
         else if (w.lighter != null && this.dusk) text = pick(SAY.lamp);
-        else if (w.minstrel && w.anim.work === 'play') text = pick(SAY.minstrel);
+        else if (w.minstrel && w.anim.work === 'play') text = folkMood(g, 'minstrel', MO) || pick(SAY.minstrel);
         else if (w.barmaid) text = pick(SAY.barmaid);
         else if (w.companion) text = pick(SAY.courtesan);
-        else if (w.pub) text = pick(SAY.patron);
+        else if (w.pub) text = folkMood(g, 'patron', MO) || pick(SAY.patron);
+        else if (!w.hero && !w.rival && (text = folkMood(g, 'folk', MO))){}
         else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = pick(lines);
           // a hero of the Company close by who is known here by name (sim/epithets.js), or whose friend this is (sim/friends.js): greeted
           if (w.person && Math.random() < .55){ const kn = [...this.walkers.values()].find(q => q.hero && !q.away && g.heroes[q.name] && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 4); const hh = kn && g.heroes[kn.name];
             if (hh){ const fr = friendAt(g.life, kn.name, this.place), ep = epithetHere(hh, this.place);
               if (fr && fr.id === w.person.id) text = pick([`${kn.name}! Come by later, will you?`, `There you are, ${kn.name}!`, `${kn.name}! I kept you a seat.`]);
               else if (ep) text = pick([`Good day, ${withEpithet(kn.name, ep.form)}!`, `Look, it's ${withEpithet(kn.name, ep.form)}!`, `Bless you, ${withEpithet(kn.name, ep.form)}.`, `Morning, ${withEpithet(kn.name, ep.form)}!`]); } } }
-        if (who && !/^\*/.test(text)) text = speak(who, text);
-        this.bubbles.push({id: w.id, text: String(text).replace('{h}', E && E.host ? HOUSES[E.host].name : this.P.name), t: 0}); } }
+        if (who && !/^\*/.test(text)) text = speak(who, text, null, answer && answer.by === w.name ? answer.mood : null);
+        this.bubbles.push({id: w.id, text: String(text).replace('{h}', E && E.host ? HOUSES[E.host].name : this.P.name), t: 0});
+        // the answer (iq-m5-078), a moment later, from the friend who heard it (a bubble waits while its t is below nought)
+        if (answer && answer.by === w.name && answer.reply){ const m = [...this.walkers.values()].find(q => q.hero && q.name === answer.reply.name && !this.bubbles.some(b => b.id === q.id)), H2 = m && g.heroes[m.name];
+          if (H2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: H2.cls, traits: H2.traits || []}, answer.reply.text, null, answer.mood), t: -(1.4 + String(text).length*.035)}); } } }
   }
   /* a cart's way: along the wide streets only, turning at corners (never cutting across), its stops kept in the middle */
   /* the cart's lane (the user's point 17: carts stay on the road): the wide streets' cells at least two in from their

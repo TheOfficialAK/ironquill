@@ -13,6 +13,7 @@ import { CONVOS, SOLO, THEMES } from './banter.js';
 import { letterOf, castParts, partsOf, FOUNDER_PART } from './classes.js';
 import { hasTrait } from './people.js';
 import { voiceFor, speak } from './voices.js';
+import { moodExchange } from './mood.js';
 
 /* ---------------------------------------------------------------- blackboard */
 const LIFE = {equip: 60, great_loot: 120, gold: 40, cache: 60, trap_spotted: 40, trap_hit: 50, rise: 50, hurt: 60, ally_down: 120,
@@ -871,7 +872,7 @@ function tidy(run, text){
   for (const q of run.heroes || []) if (q && q.name) t = t.replace(new RegExp('\\b' + esc(q.name.toLowerCase()) + '\\b', 'g'), q.name);
   return t.replace(/^([a-z])/, m => m.toUpperCase());
 }
-const inVoice = (run, h, text) => h ? tidy(run, speak(h, text, run.br)) : text;
+const inVoice = (run, h, text, mood) => h ? tidy(run, speak(h, text, run.br, mood)) : text;
 /* any line (a combat bark, say) in a hero's own voice, drawn from the run's banter stream */
 export const voiceLine = inVoice;
 
@@ -933,6 +934,7 @@ function fromPeople(run, B, st){
 
 /* ---------------------------------------------------------------- the written library, group questions and muttering
    (banter.js keys these by class letter; a table keyed by voice id is used first if it has the hero's voice) */
+const FAM_CONVOS = new Set(CONVOS.flatMap(c => c.tags.filter(t => t.startsWith('f:')).map(t => t.slice(2))));
 const keyOf = (tbl, h) => tbl[voiceOf(h)] ? voiceOf(h) : tbl[letterOf(h)] ? letterOf(h) : partsOf(h).find(L => tbl[L]) || 'K';
 /* the conversation's parts, each to a hero who can play it (sim/classes.js: a founder plays their own part, iq-m5-066) */
 const castOf = (st, letters) => castParts(st, letters);
@@ -966,13 +968,49 @@ function fromLibrary(run, B, st){
     }
   }
   if (roll < .45){ const h = pick(B, st); if (h){ const lines = (SOLO[keyOf(SOLO, h)] || []).filter(t => !run.talk.solo.has(t)); if (lines.length){ const t = pick(B, lines); run.talk.solo.add(t); return {id: null, pri: 0, lines: [{h, text: t}]}; } } }
+  // a written conversation for the place, the weather or the moment (tagged f:family, iq-m5-078) before an ordinary one
+  if (B() < .5){ const M = runMood(run), fs = Object.keys(M.fams).filter(f => FAM_CONVOS.has(f)); if (fs.length){ const t = tryTag('f:' + pick(B, fs), 0); if (t) return t; } }
   return tryTag(run.floorIdx > 0 && B() < .3 ? 'deep' : 'walk', 0) || tryTag('walk', 0);
+}
+
+/* ---------------------------------------------------------------- the mood of the moment (iq-m5-078, sim/mood.js)
+   What the run is like now, as the mood engine's families: the floor's air (fog, ash, frost, flood, drips, draughts, or
+   the sky's weather over an open ruin), the place (by the site's setting; a road scene is the road), the depths, and the
+   situation (a hard fight, a fallen or wounded friend, low draughts, the boss's door, a victory, a rival near) with the
+   call-backs (the floor's puzzle, a fearsome foe just slain, the place by name). Read only. */
+const WX_FAM = {fog: 'fog', mist: 'mist', ash: 'ash', frost: 'frost', flood: 'flood', drip: 'drip', draft: 'draft', rain: 'rain', snow: 'snow', wind: 'draft', storm: 'storm', clear: 'clear'};
+const SET_FAM = {crypt: 'crypt', sewer: 'sewer', frost: 'frostvault', forge: 'forge', mine: 'mine', fort: 'ruin', quarry: 'ruin', giant: 'ruin', temple: 'ruin', wreck: 'wreck', feyhall: 'fey'};
+const PZ_WORD = {runes: 'the rune door', plates: 'the hidden plates', bars: 'the stuck gate', seal: 'the warded seal', levers: 'the levers', statues: 'the statues', key: 'that lost key',
+  flood: 'the flooded passage', bridge: 'the rotten bridge', riddle: 'the riddle door'};
+export function runMood(run){
+  const fams = {}, slots = {}, add = (k, w) => { fams[k] = Math.max(fams[k] || 0, w); };
+  const W = run.weather && run.weather.k; if (W && WX_FAM[W]) add(WX_FAM[W], 1.5);
+  if (run.scene) add('road', 1.4); else if (!run.raid){ add(SET_FAM[run.where && run.where.set] || 'crypt', 1.3);
+    if (run.floorIdx >= 2 || (run.floorIdx >= 1 && run.floors > 3)) add('depths', 1 + .2*run.floorIdx); }
+  const recent = (k, s) => (run.bb || []).find(f => f.k === k && run.t - f.t < (s || 90));
+  const st = (run.heroes || []).filter(h => h.alive && !h.downed), hp = st.reduce((a, h) => a + h.hp/h.maxHp, 0) / Math.max(1, st.length);
+  if (hp < .45 || (recent('kills', 40) && hp < .65)) add('hardfight', 1.6);
+  const down = (run.heroes || []).find(h => h.downed && h.alive && !h.dead); const fell = recent('ally_down', 150);
+  const fallen = down || (fell && fell.who && run.heroes.find(h => h.id === fell.who)); if (fallen){ slots.fallen = fallen.name; add('fallen', 2.4); }
+  const hurt = st.find(h => h.hp/h.maxHp < .4); if (hurt){ slots.hurt = hurt.name; add('wounded', 1.4); }
+  if (run.supplies && run.supplies.pot_hp <= 2 && !run.scene) add('lowsupply', 1.4);
+  if (recent('boss_down', 150)) add('victory', 2.6);
+  if (!run.scene && ((run.ctx || []).some(c => c.tag === 'boss' && c.until > run.t) || run.engaging)) add('bossdoor', 2.2);
+  if (run.rival) add('rival', .8);
+  const pz = (run.pzMet || [])[run.pzMet ? run.pzMet.length - 1 : 0]; if (pz && PZ_WORD[pz.split(':')[0]]){ slots.puzzle = PZ_WORD[pz.split(':')[0]]; add('puzzle', .7); }
+  const el = (run.foes || []).find(f => !f.alive && f.team !== 0 && ((f.affixes && f.affixes.length) || f.aura) && f.name); if (el){ slots.foe = el.name.charAt(0).toLowerCase() + el.name.slice(1); add('elite', .8); }
+  if (run.name && !run.raid){ slots.place = run.name; add('named', .45); }
+  return {fams, slots, lean: fallen ? {grieving: 1.5, merry: .4, lively: .6} : {}};
+}
+function fromMood(run, B, st){
+  const c = moodExchange(runMood(run), st, B, run.heard); if (!c) return null;
+  return {id: c.id, pri: 0, topic: 'mood', mood: c.mood, fam: c.fam, lines: c.lines};
 }
 
 export function chooseTalk(run, st){
   const B = run.br; run.ctx = run.ctx.filter(c => c.until > run.t);
-  const c = fromFacts(run, B, st) || (B() < .35 ? fromPeople(run, B, st) : null) || fromLibrary(run, B, st) || fromPeople(run, B, st);
-  if (c) for (const ln of c.lines) if (ln.h) ln.text = inVoice(run, ln.h, ln.text);
+  const c = fromFacts(run, B, st) || (B() < .35 ? fromPeople(run, B, st) : null) || (B() < .45 ? fromMood(run, B, st) : null) || fromLibrary(run, B, st) || fromPeople(run, B, st);
+  if (c) for (const ln of c.lines) if (ln.h) ln.text = inVoice(run, ln.h, ln.text, c.mood);
   return c;
 }
 /* a fight breaks into a conversation: whoever was about to speak cuts it short */
