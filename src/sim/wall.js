@@ -57,9 +57,14 @@ const CORE = {
   wx: {rain: ['rained out at {site}', 'the roads round {town} are soup', 'soaked to the bone', 'rain again. the dungeons are drier than the roads', 'everything we own is wet', 'mud to the knee on the {town} road'],
     storm: ['storm coming in, we are staying put', 'lightning hit the inn sign in {town}', 'nobody sane is on the roads today', 'the coach from {town} turned back in the storm', 'roof leaking in three places'],
     fog: ['fog so thick you could lean on it', 'walked into a tree in the fog', 'fog on the fen road again, keep to the stones', 'lost the rest of the party in the fog for an hour', 'cannot see the next milestone'],
-    snow: ['snow on the high passes', 'fingers too cold to hold a sword'],
+    snow: ['snow on the high passes', 'fingers too cold to hold a sword', 'snowed in at {town}, send mead', 'the pass to {site} is white over', 'built a snow guard at the gate, it has a better stance than our recruit'],
     clear: ['fine day for the road', 'sun out, roads dry, no excuses', 'clear skies over {town}, perfect for a long walk to {site}', 'good marching weather']},
   cult_up: ['the Ashen Cult is getting bold', 'cult marks on the bridges again', 'saw cultists near {town}, torches and all', 'the Cult is buying up lamp oil, that is never good', 'Cult raided a village near {town}', 'anyone else seeing the ash marks?', 'the Cult is stirring, travel in fours'],
+  // the mood of the realm (iq-m5-078): grim talk when the Cult is strong or a storm is on, merry talk in a feast's week
+  grim: ['another village burned near {town}. we buried the miller today', 'hard times on the roads, keep your blades close', 'lost a good friend this week. raise a cup if you have one', 'the Cult marks are on our door now',
+    'nobody is laughing in {town} tonight', 'storm, ash and bad news. what a week', 'half the inns on the north road have shut their doors', 'counting coppers and graves, that is the season', 'pray the roads hold, {pet}', 'grim week. we are still here'],
+  merry: ['ale is cheap and the music is loud in {town}', 'best week in a long while, {pet}', 'danced till the candles went out', 'somebody stole our cook and gave us a better one', 'sun out, purses full, nobody bleeding',
+    'the whole of {town} is singing tonight', 'won a ham at the fair, the guild is eating like lords', 'good roads, good weather, good company', 'raise a cup to everyone on the board, even the rude ones', 'feast week. nobody take a contract, it is bad manners'],
   cult_down: ['the Cult has gone quiet', 'not a cultist on the roads all week', 'someone has been thinning the Cult out, thanks', 'the ash marks are fading, good'],
   rumour: ['heard there is a way into {site} nobody has found', 'old man in {town} swears {legend} is true', 'a cave opened up near {town}, anyone been?', 'rumour says {site} has a new master', 'something is moving in {site} again',
     'shepherds near {town} are talking about lights at night', 'a new dungeon near {town}, {site}, first in gets the best of it', 'has anyone looked into {legend}?'],
@@ -93,7 +98,7 @@ const CORE = {
 /* which answers a post draws, by its subject */
 const REPLY = {clear: ['congrats', 'congrats', 'mock'], loss: ['sympathy', 'mock', 'advice'], lfg: ['join', 'decline'], trade: ['haggle', 'haggle'], you_good: ['agree', 'disagree'], you_bad: ['agree', 'disagree'], wx: ['agree'], cult_up: ['agree', 'advice'],
   cult_down: ['agree'], rumour: ['agree', 'disagree'], rival_deed: ['agree', 'disagree'], you_rank: ['congrats', 'disagree'], you_tale: ['congrats', 'agree'], feast: ['agree'], games: ['agree', 'join'], auction: ['agree'], jab: ['jab_back'],
-  raid_won: ['mock', 'agree'], raid_lost: ['mock', 'sympathy'], scout: ['agree'], statue: ['agree', 'disagree'], chatter: ['agree', 'disagree'], ambushed: ['agree'], ambush_won: ['mock']};
+  raid_won: ['mock', 'agree'], raid_lost: ['mock', 'sympathy'], scout: ['agree'], statue: ['agree', 'disagree'], chatter: ['agree', 'disagree'], grim: ['sympathy', 'agree'], merry: ['agree', 'congrats'], ambushed: ['agree'], ambush_won: ['mock']};
 /* how many parts the language engine has to put posts together from (for the policing and the notes) */
 export const wallParts = () => { let n = 0; for (const v of Object.values(CORE)) n += Array.isArray(v) ? v.length : Object.values(v).reduce((a, b) => a + b.length, 0);
   for (const S of Object.values(STYLE)) n += S.open.length + S.close.length; return n + SIGN.length + PET.length + TIC.length; };
@@ -171,6 +176,7 @@ export function wallEvents(g, on, ctx){
   if (on.length >= 2 && r() < WALL_TUNE.jab){ const a = r.pick(on), b = r.pick(on.filter(z => z.id !== a.id)), bad = hashSeed('feud', Math.min(a.id, b.id), Math.max(a.id, b.id)) % 3 === 0;
     if (bad) wallThread(g, a, 'jab', Object.assign(base(a), {rival: b.name.toLowerCase(), target: b}), [a, b]); }
   // the old timer's chatter: looking for a party, trading, the day's small talk, a word about the guild
-  if (r() < WALL_TUNE.chatter){ const q = q0(), b = base(q), key = r.weighted([['lfg', 3], ['trade', 2], ['chatter', 3], [(q.stand || 0) < -20 ? 'you_bad' : 'you_good', R.renown > 100 ? 1.2 : 0]]);
+  if (r() < WALL_TUNE.chatter){ const q = q0(), b = base(q), key = r.weighted([['lfg', 3], ['trade', 2], ['chatter', 3], [(q.stand || 0) < -20 ? 'you_bad' : 'you_good', R.renown > 100 ? 1.2 : 0],
+      ['grim', (((R.cult && R.cult.threat) || 0) >= 60 ? 2 : 0) + (weatherAt(g).k === 'storm' ? 1.2 : 0)], ['merry', ((ctx.feastsNow || []).length ? 2 : 0) + (weatherAt(g).k === 'clear' ? .4 : 0)]]);
     wallThread(g, q, key, Object.assign(b, {rar: r.pick(['rare', 'fine', 'masterwork', 'gilded']), slot: r.pick(SLOTS)}), on); }
 }

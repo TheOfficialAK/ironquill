@@ -1,3 +1,7 @@
+# Checkpoint (2 Nov 2026, night; branch `work-talk78` at iq-m5-078, from main at iq-m5-076b). Resume here.
+
+iq-m5-078 built (pushed, checks run, not on main): talk by mood (`src/sim/mood.js`): nine moods over 42 context families (weather, place, situation, call-backs), answers by voice and mood, push-backs, 82 new written conversations by family, mood exchanges in towns, the hall and the camp, townsfolk, minstrel and patrons by mood, grim and merry wall posts; `tools/police/talk78.mjs`; samples `docs/talk78-samples.md`. Details in `docs/m5-living.md` (section iq-m5-078). To release: merge onto main beside `work-ladder77`, rerun the checks, republish the preview (new src file `src/sim/mood.js`).
+
 # Checkpoint (2 Nov 2026, night; branch `work-fix77` at iq-m5-076b, from main at iq-m5-076). Resume here.
 
 iq-m5-076b built (pushed, checks run, not on main): heroes choose the inn or the tavern by temperament (kept for the stay; Brynja at the Drowned Lantern, the other founders at the Grey Heron); Fenwick grown (78 to 84) so it keeps room for every work, with a police baseline so no place loses an offer; no rain drawn inside open buildings (`view/weather.js skyIndoor`). Details in `docs/m5-living.md` (section iq-m5-076b). To release: merge onto main, rerun the checks, republish the preview (no new src files). Next: the unlock ladder (iq-m5-077, below).

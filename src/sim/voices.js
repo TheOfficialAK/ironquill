@@ -50,8 +50,11 @@ export function stampOf(name){ if (OWN_STAMP[name]) return OWN_STAMP[name]; cons
 /* say a line in a hero's own voice: sometimes their voice's opener or closer, sometimes their own word, catchphrase or
    oath; r is a random source (a run's banter stream where replays must match), else Math.random */
 const COMMON = /^(The|A|An|This|That|These|Those|We|You|It|They|There|Here|What|Who|Where|When|Why|How|Not|No|Yes|Just|Stay|Keep|Watch|Hold|Move|Get|Look|Come|Go|Let|Down|Up|Back|Easy|Steady|Careful|Out|On|Over|Still|One|Two|All|Every|Some|Nothing|Something|Someone|Anyone|Everyone|Nobody|My|Our|Your|His|Her|Their|Is|Are|Was|Were|Do|Does|Did|Can|Could|Will|Would|Should|If|And|But|So|Then|Now|Well|Good|More|Never|Always|Again|Too|Mind|Careful|Quiet|Enough|Plenty|Time|Another|Same|Nice|Lovely|Shiny|Fresh|Bread|Steel|Light)\b/;
-export function speak(h, line, r){
+/* mood (iq-m5-078, sim/mood.js): a grieving, gloomy or tense line is said plainly, never with a laugh or a flourish */
+const SOMBRE = new Set(['grieving', 'gloomy', 'tense']);
+export function speak(h, line, r, mood){
   if (!line || !h) return line; const R = r || Math.random, v = VOICES[voiceFor(h)] || VOICES.stoic, s = stampOf(h.name), roll = R();
+  if (SOMBRE.has(mood)) return String(line);
   let out = String(line);
   if (roll < s.rate*.45 && !/^[A-Z][a-z]+[,.!]/.test(out)){ const o = v.open[Math.floor(R()*v.open.length)];
     // an opener that ends a sentence ("Hm. ") leaves the line as it is; one that runs into it ("Between us, ") takes
