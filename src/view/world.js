@@ -22,6 +22,7 @@ import { drawRock, rockLook, ROCK } from './rockart.js';
 import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, EL } from './puzzleart.js';
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 import { floorLook } from './settinglook.js';      // a dungeon's setting's walls, floor and sky (iq-m5-067)
+import { drawWallPiece, pieceFlame } from './walldeco.js';      // the Guild Quarter's wall pieces (iq-m5-073)
 /* the floor's puzzles by cell (iq-m5-057): which puzzle a barrier cell belongs to, kept on the floor */
 const pzAt = d => { if (!d.puzzles) return null; if (!d._pzAt){ d._pzAt = new Map(); for (const p of d.puzzles) for (const i of p.cells) d._pzAt.set(i, p); } return d._pzAt; };
 const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      // how high a thing's flame burns (src/world/catalogue.js)
@@ -58,6 +59,9 @@ function torchCup(dc, x, y){ if (dc.cut) return [x + (dc.face === 'L' ? -4 : 4),
    The cut is dressed: a clean capstone along the top, lit on its upper faces, with a shadow line under its lip; its foot
    keeps its contact shade (d.cut from view/hallmap.js: the cells drawn cut) */
 export const CUT = 14;
+/* a guild building's standing back wall (iq-m5-073) lays a short shade along the floor at its foot, not a whole wall's
+   shadow across the room: the rooms are roofed and lit within, so the shade reads as the wall standing, not as the sun */
+const BACK_SHADE = 18;
 function cutWall(g, n, x, y){ g.save(); g.beginPath(); g.moveTo(x - 16, y + 8 - CUT); g.lineTo(x, y - CUT); g.lineTo(x + 16, y + 8 - CUT); g.lineTo(x + 16, y + 40); g.lineTo(x - 16, y + 40); g.closePath(); g.clip(); spr(g, n, x, y - WALL); g.restore();
   const T = y - CUT, dia = (k, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - 16, T + 8 + k); g.lineTo(x, T + k); g.lineTo(x + 16, T + 8 + k); g.lineTo(x, T + 16 + k); g.closePath(); g.fill(); };
   dia(1, '#4e4856'); dia(0, '#b4aeb8');      // the capstone: its edge in shade, then its lit top
@@ -404,7 +408,7 @@ export class WorldView {
         const P2 = (u, v) => { const [x, y] = Sx(u, v); return [x/k, y/k]; };
         for (let r = Math.max(0, r0 - 2); r < Math.min(d.H, r0 + CH); r++) for (let c = Math.max(0, c0 - 3); c < Math.min(d.W, c0 + CH); c++){ const i = r*d.W + c;
           if (d.tiles[i] !== TILE.VOID || !ex(i)) continue; let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; } if (!near) continue;
-          const st = d.stand && d.stand.get(i), front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), hg = st || (front && !behind ? (d.cut && d.cut[i] ? CUT : WALL) : 8);
+          const st = d.stand && d.stand.get(i), front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), hg = st || (d.back && d.back[i] ? BACK_SHADE : front && !behind ? (d.cut && d.cut[i] ? CUT : WALL) : 8);
           if (!sun){ sun = new Float32Array(fw*fh); ao = new Float32Array(fw*fh); }
           const pts = []; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) pts.push(P2(c + u, r + v), P2(c + u + hg*SUN.x, r + v + hg*SUN.y));
           fillPoly(sun, fw, fh, hull(pts), 1); const e = .2; fillPoly(ao, fw, fh, [[c - e, r - e], [c + 1 + e, r - e], [c + 1 + e, r + 1 + e], [c - e, r + 1 + e]].map(([u, v]) => P2(u, v)), 1); }
@@ -500,8 +504,10 @@ export class WorldView {
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
       if (!front && !behind && !seenFloor(c + 1, r - 1) && !seenFloor(c - 1, r + 1)) continue;
       const hw = d.wk ? d.wk[r*d.W + c] : 0, tall = (LK && LK.tall) || ['iw_', 'hw_', 'hwr_'][hw] || 'iw_', low = (LK && LK.low) || ['iws_', 'hws_', 'hwsr_'][hw] || 'iws_';   // crypt, dressed or weathered stone; or the setting's own (iq-m5-067)
+      const bk = d.back && d.back[r*d.W + c];      // a guild building's back wall, standing (iq-m5-073: only the front walls are lowered)
       const st = d.stand && d.stand.get(r*d.W + c);      // the old seat's standing corner: tall, broken along its top (view/hallmap.js)
-      if (st){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (st >= WALL) return spr(g, n, x, y - WALL); g.save(); g.beginPath(); g.moveTo(x - 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y - 90); g.lineTo(x - 16, y - 90); g.closePath(); g.clip(); spr(g, n, x, y - st); g.restore(); }, boxOf(n, x, y - st)); }
+      if (bk){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => spr(g, n, x, y - WALL), boxOf(n, x, y - WALL)); }      // (faint where it hides someone, like any tall wall)
+      else if (st){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (st >= WALL) return spr(g, n, x, y - WALL); g.save(); g.beginPath(); g.moveTo(x - 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y - 90); g.lineTo(x - 16, y - 90); g.closePath(); g.clip(); spr(g, n, x, y - st); g.restore(); }, boxOf(n, x, y - st)); }
       else if (front && !behind && ((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]))){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y)); }      // walls down: cut, with its capstone (iq-m5-055); a ruin under the sky, broken low (iq-m5-067)
       else if (front && !behind){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => spr(g, n, x, y - WALL), boxOf(n, x, y - WALL)); }
       else add(c + r + 1, () => spr(g, low + ((c + r) % 2), x, y - 8));
@@ -511,9 +517,10 @@ export class WorldView {
       add(c + r + .9, () => { g.fillStyle = '#2a2d36'; for (let i = -12; i <= 12; i += 4){ g.fillRect(x + i, y - 18 + Math.abs(i)*0 + 8, 2, 20); } g.fillStyle = '#6a7180'; for (let i = -12; i <= 12; i += 4) g.fillRect(x + i, y - 10, 1, 20); g.fillStyle = '#4a4f5c'; g.fillRect(x - 13, y - 8, 27, 2); }); }
     // wall dressing on back walls only
     for (const dc of d.deco){ const {c, r} = dc; dc.shown = false; if (!exp[r*d.W + c] || hid && hid[r*d.W + c]) continue;
-      const front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
-      if (!front || behind) continue;
-      dc.cut = !!((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]));
+      const front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), bk = d.back && d.back[r*d.W + c];
+      if (!bk && (!front || behind)) continue;
+      dc.cut = !bk && !!((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]));
+      if (dc.k === 'wd'){ dc.shown = true; const [x, y] = S(c, r); add(c + r + 1.01 + (dc.dk || 0), () => drawWallPiece(g, dc, x, y, now)); continue; }      // the hall's own wall pieces drawn by hand (view/walldeco.js, iq-m5-073)
       if (dc.cut){ if (dc.type !== 'itorch') continue; dc.shown = true; const [x, y] = S(c, r), [fx] = torchCup(dc, x, y); add(c + r + 1.01, () => cresset(g, fx, y + 8)); continue; }      // walls down: a torch's flame in a cresset on the capstone, the banners and shelves down with the wall
       dc.shown = true;
       const [x, y] = S(c, r); const tall = META[dc.type] && META[dc.type][3] > 30;
@@ -558,7 +565,7 @@ export class WorldView {
     for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal_e', x, y + 6); drawRelic(g, rl.id, x, y - 18, now); }); }
     // the trophies (view/hallmap.js trophySpots): plaques on the walls, named heads on pedestals, the centrepiece, the chest
     for (const t of run.trophies || []){ const [x, y] = S(t.x, t.y);
-      const board = t.k === 'mount' && t.dx == null && d.cut && d.cut[Math.floor(t.y)*d.W + Math.floor(t.x)];      // walls down (iq-m5-055): the trophies' wall is cut low, so they hang on a timber board stood before it
+      const board = t.k === 'mount' && t.dx == null && d.cut && d.cut[Math.floor(t.y)*d.W + Math.floor(t.x)] && !(d.back && d.back[Math.floor(t.y)*d.W + Math.floor(t.x) - (t.y % 1 < .1 ? d.W : 1)]);      // (iq-m5-073: a back wall that stands takes them on its own stone)      // walls down (iq-m5-055): the trophies' wall is cut low, so they hang on a timber board stood before it
       if (board) add(t.x + t.y - .46, () => { const X = Math.round(x), Y = Math.round(y), top = Y - t.lift - 13; g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 9, Y - 1, 19, 3);
         g.fillStyle = '#3a2614'; g.fillRect(X - 9, top, 2, Y - top); g.fillRect(X + 7, top, 2, Y - top); g.fillStyle = '#5a3a22'; g.fillRect(X - 8, top + 1, 16, Math.min(28, Y - top - 6)); g.fillStyle = '#7a5232'; g.fillRect(X - 9, top, 18, 1); g.fillRect(X - 8, top + 1, 1, Math.min(28, Y - top - 6)); });
       if (t.k === 'mount') add(t.x + t.y - .45 + (t.dx != null ? .5 : 0), () => { drawMount(g, t.look, x + (t.dx || 0), y - t.lift, t.taken); if (t.taken) this.labels.push({kind: 'text', x: x + (t.dx || 0), y: y - t.lift - 12 - (t.dx != null ? 0 : 0), text: `TAKEN BY ${String(t.by || 'RAIDERS').toUpperCase()}`, col: '#ff9a8a', alpha: .9}); });
@@ -689,6 +696,7 @@ export class WorldView {
     for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])) shine(p, 'p' + p.id);
     (d.olights || []).forEach((q, n) => { const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (!q.off && exp[ci] && !(hid && hid[ci])) shine(q, 'o' + n); });
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y), f = fire(dc.c*2.3 + dc.r*5.1), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; light(ox, oy, fx, fy - 3, 78*f, 78, '255,150,70', .8*f, 't' + dc.c + ',' + dc.r, .2); }      // a wall torch lights from just in front of its wall
+    for (const dc of d.deco) if (dc.type === 'wd_sconce' && dc.shown){ const [x, y] = S(dc.c, dc.r), F = pieceFlame(dc, x, y), f = fire(dc.c*1.9 + dc.r*4.3, .6), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; light(ox, oy, F[0], F[1] - 2, 48*f, 48, '255,180,100', .6*f, 's' + dc.c + ',' + dc.r, .2); }      // a candle sconce (view/walldeco.js, iq-m5-073)
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); light(camp.x, camp.y, x, y - 6, 120*f, 120, '255,160,80', Math.min(1, f), 'camp' + camp.x + ',' + camp.y, .4); }
     // what moves and gives light: a town's happening (a burning roof, lanterns), a fireball in flight, a burst, a staff
     // or a holy symbol while its skill is cast, a lamplighter's lantern at dusk; plain pools in the old light

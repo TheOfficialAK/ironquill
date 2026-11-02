@@ -22,6 +22,7 @@ import { isCamp, campRepair } from './camps.js';
 import { tierOf, smithSpeed, masters } from './forge.js';
 import { awayNames } from './company.js';
 import { worksServices } from './works.js';
+import { armouryMend } from './hall.js';      // the Armoury beside the forge (iq-m5-073)
 
 export const WEAR = {floor: .22, down: 1, lost: .75, back: .25, cap: 3};      // halved (the user, 2 Nov: "reduce the mending time")      // hours of mending work: each floor fought through, going down, a lost fight, a retreat; at most cap
 /* hours of work an hour, by who mends it */
@@ -36,8 +37,8 @@ export function wearOf(result, h){
 }
 /* the hall's pace: the forge's tier and whoever works it */
 export function hallRate(g){
-  const t = tierOf(g); if (!t) return RATE.hall;
-  return RATE.hall + RATE.forgeTier*t + Math.min(RATE.hallSmithCap, RATE.hallSmith*smithSpeed(g, awayNames(g)));
+  const t = tierOf(g), A = armouryMend(g); if (!t) return RATE.hall + A;
+  return RATE.hall + RATE.forgeTier*t + Math.min(RATE.hallSmithCap, RATE.hallSmith*smithSpeed(g, awayNames(g))) + A;
 }
 /* a place's own smiths: a town's smithy or armoury, Cinderhold's great forge */
 function townRate(g, p){ const P = placeById(p); if (!P) return 0; const S = (P.services || []).concat(g ? worksServices(g, p) : []);

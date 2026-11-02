@@ -164,6 +164,9 @@ M('furniture', 'chair pew logseat stumpseat loom spinwheel washstand cookpot dre
 for (const id of ['pew', 'logseat']) set(id, {foot: [2, 1], turn: 4});
 set('chair', {aff: ['home', 'inn', 'tavern', 'hall', 'learned', 'noble']}); set('pew', {aff: ['temple', 'shrine', 'chapel', 'churchhouse']}); set('logseat', {aff: ['camp', 'base', 'green', 'yard']}); set('stumpseat', {aff: ['camp', 'base', 'yard', 'green']});
 set('loom', {aff: ['home', 'tailor']}); set('spinwheel', {aff: ['home', 'tailor']}); set('washstand', {aff: ['home', 'inn', 'bath']}); set('cookpot', {aff: ['home', 'inn', 'tavern', 'camp']}); set('dresser', {aff: ['home', 'inn', 'noble']});
+// the Guild Quarter's rooms (iq-m5-073): the smith's quench tub, a rack of shields, an iron-bound chest
+M('furniture', 'quench shieldrack gearchest');
+set('quench', {aff: ['forge', 'smithy']}); set('shieldrack', {aff: ['armoury', 'barracks', 'yard']}); set('gearchest', {aff: ['armoury', 'barracks', 'vault', 'home']});
 set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedroll', {in3d: ['bedroll', 2]}); set('f_massage', {in3d: ['couch', 2]}); set('ianvil', {in3d: ['anvil', 1]});
 // made, and kept back on purpose
 set('cartgo', {unused: 'drawn only as a moving cart (view/propart.js cartArt), never placed'});
@@ -175,6 +178,11 @@ set('pillar', {unused: 'the old round pillar; the hall and the dungeons stand ip
 /* ------------------------------------------------------------------ wall pieces (on a back wall, a face L or R) */
 def('wall', 'wall', 'itorch ibanner iswords ishelf itapestry iherbs icross chains web niche idoor irack', {b: 'walk'});
 set('itorch', {light: {k: 'torch', z: 18, sched: 'always'}});
+// the Guild Quarter's own wall pieces (iq-m5-073), drawn by hand in view/walldeco.js and hung on its buildings' two back
+// walls by view/hallrooms.js: the guild's shields and banners, a tapestry, a window, racks, armour on pegs, the smith's
+// tools, shelves, a map, a portrait, cloaks on pegs, a notice board, a candle sconce, drying herbs
+def('wd', 'wall', 'wd_shield wd_arms wd_banner wd_tapestry wd_window wd_rack wd_armour wd_tools wd_shelf wd_map wd_portrait wd_pegs wd_board wd_sconce wd_herbs', {b: 'walk', aff: ['hall']});
+set('wd_sconce', {light: {k: 'candle', z: 24, sched: 'always'}});
 set('idoor', {unused: 'a door in a wall; doors are drawn by the buildings and the floor plan, never as a piece'});
 set('irack', {unused: 'the old wall rack, drawn as rack; the freestanding f_rack took its place'});
 
@@ -239,7 +247,7 @@ const FRONT = {
   // the yards'
   privy: [0, 'lane'], kennel: [0, 'lane'], coop: [0, 'lane'], shed: [0, 'lane'], woodstack: [0, 'wall'], tent: [v => (v & 1023) >= 4 ? 0 : 1, 'centre'],
   // the guild's gear and indoors
-  weaponrack: [0, 'wall'], armourstand: [0, 'wall'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
+  weaponrack: [0, 'wall'], armourstand: [0, 'wall'], shieldrack: [0, 'wall'], gearchest: [0, 'wall'], quench: [0, 'free'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
   // set by their own pattern (a run of fence, the rows of graves, a table with its benches): drawn every way, turned by the caller
   bed: [0, 'free'], cot: [0, 'free'], bedroll: [0, 'free'], couch: [0, 'free'],
   // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot

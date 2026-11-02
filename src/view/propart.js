@@ -1309,6 +1309,22 @@ export const MODELS = {
     for (const [x, y] of [[.12, .22], [.9, .28], [.5, .92]]) s.push(rod([x, y, 0], [.5, .48, 15], .45, 'iron', {noLine: true}));
     s.push(rod([.5, .48, 15], [.5, .48, 9.4], .3, 'iron', {noLine: true}), ell(.5, .48, 5.6, .25, .22, 4, 'iron'), cyl(.5, .48, .18, 8.4, 9.4, 'iron'), ell(.5, .48, 9.4, .12, .1, .4, 'soot', {noLine: true}), ell(.5, .48, .4, .26, .24, .6, 'ash', {noLine: true, noShadow: true}));
     return {w: 1, h: 1, solids: s}; },
+  /* the Guild Quarter's rooms (iq-m5-073, the user, 2 Nov: "nicely drawn and detailed inner furniture"), at a person's
+     scale (src/world/rules.js SCALE). Built with their fronts to +y and their backs to a wall; the placer turns them */
+  // the smith's quench tub: a cut-down cask of dark water in iron hoops, tongs and a poker leaning in it
+  quench: (v) => { const s = [cyl(.5, .5, .32, 0, 12, 'oak', {cut: [cyl(.5, .5, .27, 2, 20, 'oak')]}), cyl(.5, .5, .27, 0, 10.6, 'dwater', {noShadow: true, noLine: true}),
+    cyl(.5, .5, .335, 2.4, 3.6, 'iron', {noLine: true}), cyl(.5, .5, .335, 8.2, 9.4, 'iron', {noLine: true}), rod([.36, .56, 10], [.24, .74, 22], .55, 'iron'), rod([.42, .6, 10], [.36, .8, 21], .55, 'iron')];
+    if (v % 2) s.push(ell(.5, .5, 11, .2, .16, .3, 'cream', {noLine: true, noShadow: true}));      // steam's skin on the water
+    return {w: 1, h: 1, solids: s}; },
+  // a shield rack: a frame of oak with three round shields stood in it, each in a colour with a gilt boss
+  shieldrack: (v) => { const C = [['red', 'blue', 'green'], ['blue', 'ochre', 'red'], ['green', 'red', 'purple']][v % 3], s = [box(.06, .34, 0, .94, .66, 2, 'oak'), box(.08, .6, 2, .15, .68, 22, 'oak'), box(.85, .6, 2, .92, .68, 22, 'oak'), box(.06, .6, 19, .94, .68, 21.4, 'oak'), box(.08, .38, 2, .92, .44, 5, 'oak')];
+    [.27, .5, .73].forEach((x, k) => { s.push(rod([x, .48, 12.5], [x, .56, 13], 6.2, C[k]), rod([x, .45, 12.4], [x, .48, 12.5], 2, 'gold'), rod([x, .56, 13], [x, .58, 13], 6.6, 'iron', {cut: [rod([x, .55, 13], [x, .6, 13], 5.6, 'iron')]})); });
+    return {w: 1, h: 1, solids: s}; },
+  // a chest bound in iron: a domed lid, straps and a hasp (the barracks' footlockers, the armoury's spare gear)
+  gearchest: (v) => { const m = v % 2 ? 'wood' : 'oak', R0 = .2*K, s = [box(.16, .3, 0, .84, .7, 8, m), rod([.16, .5, 8], [.84, .5, 8], R0, m, {cut: [box(.1, .2, -12, .9, .8, 8, m)]})];
+    for (const x of [.24, .76]) s.push(box(x - .03, .29, 0, x + .03, .71, 8.4, 'iron', {noLine: true}), rod([x, .5, 8], [x + .001, .5, 8], R0 + .5, 'iron', {cut: [box(x - .1, .2, -12, x + .1, .8, 8, 'iron'), rod([x - .1, .5, 8], [x + .1, .5, 8], R0 - .3, 'iron')]}));
+    s.push(box(.46, .7, 4, .54, .72, 9, 'iron', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
   // a dresser against the wall: a cupboard below, two shelves of plates and jugs above under a cornice
   dresser: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [box(.1, .2, 0, .9, .56, 9, m), box(.1, .2, 9, .9, .28, 26, m), box(.1, .2, 9, .16, .46, 26, m), box(.84, .2, 9, .9, .46, 26, m),
     box(.1, .2, 15, .9, .44, 15.8, m), box(.1, .2, 21, .9, .44, 21.8, m), box(.06, .18, 26, .94, .5, 27.4, m), box(.48, .56, 2, .52, .58, 7, m, {noLine: true})];

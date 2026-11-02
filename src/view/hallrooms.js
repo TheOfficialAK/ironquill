@@ -1,0 +1,109 @@
+/* The Guild Quarter's rooms furnished (iq-m5-073; the user, 2 Nov: "ensure all the rooms have nicely drawn and detailed
+   inner furniture and assets on the walls and floor, for rooms i feel only the front wall should be lowered, and the
+   back 2 walls be opaque ... so we can have nice wall decorations"). The hall view's own dressing (view/hallmap.js
+   dress calls these after the sim's furniture, sim/hallgrid.js furnish, is laid): each room's furniture by its use and
+   tier, through the World Builder's placer (src/world/place.js: never on a doorway or a kept walk, never where something
+   stands or someone works, turned to its wall or its table, and the dress's own check that the way through stays open);
+   rugs, rushes and straw on the floor; and the wall pieces (view/walldeco.js) hung on its two back walls, which stand
+   (view/hallmap.js d.back). Tall things keep to the back walls, low things to the front, so the room reads across; a
+   third to a half of the floor is furnished (tools/police/hallrooms.mjs measures it). Cosmetic only: nothing here
+   reaches the sim (a raid is fought on the sim's own grid, sim/hallgrid.js). No random numbers: a room is furnished the
+   same way every time. */
+
+/* the wall pieces two cells long (view/walldeco.js pieceSpan says the same; the policing holds them together) */
+export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_map: 2};
+/* what hangs on each building's back walls, by room: L the north wall's inside, R the west wall's; gap the cells left
+   between pieces (the wall's dressing never twice running, src/world/place.js). itorch: a wall torch (it gives light),
+   wd_*: a hand-drawn piece with its look [type, v]. From tier: [type, v, tier] */
+export const HANG = {
+  // (the great hall's tier is its condition, 1 patched up to 5 proud: a bare hall gets its finery as it is mended)
+  great:     {L: [['wd_banner', 0, 2], ['itorch'], ['wd_tapestry', 0, 3], ['itorch'], ['wd_window', 0], ['wd_arms', 0, 2], ['itorch'], ['wd_banner', 1, 2], ['wd_tapestry', 1, 4], ['itorch'], ['wd_window', 0], ['wd_board', 0]],
+              R: [['wd_window', 0], ['itorch'], ['wd_portrait', 0, 3], ['wd_banner', 0, 2], ['itorch'], ['wd_portrait', 5, 4], ['wd_window', 0], ['wd_pegs', 1]]},
+  barracks:  {L: [['wd_pegs', 0], ['itorch'], ['wd_shield', 0], ['wd_board', 0]], R: [['wd_rack', 0], ['itorch'], ['wd_pegs', 1], ['wd_window', 0], ['wd_shield', 0]]},
+  tavern:    {L: [['wd_shelf', 2], ['itorch'], ['wd_herbs', 1], ['wd_window', 0], ['wd_board', 0], ['itorch'], ['wd_shelf', 3]], R: [['wd_shelf', 0], ['itorch'], ['wd_portrait', 2], ['wd_window', 0]]},
+  infirmary: {L: [['wd_herbs', 0], ['wd_shelf', 0], ['itorch'], ['wd_window', 0], ['wd_herbs', 2], ['wd_sconce', 0]], R: [['wd_shelf', 0], ['wd_herbs', 1], ['itorch'], ['wd_window', 0]]},
+  forge:     {L: [['wd_tools', 0], ['itorch'], ['wd_rack', 0, 2], ['wd_window', 0], ['wd_tools', 1]], R: [['wd_tools', 0], ['itorch'], ['wd_window', 0]]},
+  armoury:   {L: [['wd_rack', 0], ['wd_shield', 0], ['itorch'], ['wd_armour', 0, 2], ['wd_arms', 0]], R: [['wd_arms', 0], ['wd_rack', 1, 2], ['itorch'], ['wd_armour', 1], ['wd_banner', 0, 3]]},
+  vault:     {L: [['wd_shield', 0], ['itorch'], ['wd_board', 0]], R: [['itorch'], ['wd_arms', 0]]},
+  archive:   {L: [['wd_window', 0], ['wd_shelf', 1], ['itorch'], ['wd_map', 0, 2], ['wd_portrait', 1]], R: [['wd_shelf', 1], ['itorch'], ['wd_portrait', 6], ['wd_window', 0]]},
+  chapel:    {L: [['wd_window', 4], ['wd_sconce', 0], ['wd_banner', 1], ['wd_sconce', 0], ['wd_window', 4]], R: [['wd_window', 4], ['wd_sconce', 0], ['wd_tapestry', 2, 2], ['wd_sconce', 0]]},
+  trophy:    {gap: 3, L: [['wd_banner', 0], ['itorch']], R: [['itorch'], ['wd_banner', 1]]},
+  maproom:   {L: [['wd_map', 1], ['itorch']], R: [['wd_window', 0], ['wd_portrait', 3]]},
+  lodge:     {L: [['wd_pegs', 2], ['itorch'], ['wd_shelf', 2], ['wd_herbs', 0]], R: [['wd_shelf', 3], ['itorch']]},
+  guest:     {L: [['wd_window', 0], ['itorch'], ['wd_portrait', 7]], R: [['wd_pegs', 1], ['itorch']]},
+  gatelodge: {L: [['wd_board', 0], ['itorch'], ['wd_shield', 0]], R: [['wd_pegs', 0]]},
+  stables:   {L: [['wd_pegs', 1], ['itorch'], ['wd_tools', 0], ['wd_window', 0]], R: [['itorch'], ['wd_pegs', 2]]},
+  library:   {L: [['wd_window', 0], ['itorch']], R: [['wd_shelf', 1], ['wd_portrait', 4], ['itorch']]},
+  observatory: {L: [['wd_map', 2]], R: [['wd_window', 0], ['itorch']]},
+  heroes:    {L: [['wd_arms', 0], ['wd_banner', 0], ['itorch'], ['wd_portrait', 8], ['wd_banner', 1]], R: [['wd_portrait', 9], ['itorch']]},
+  menagerie: {L: [['wd_tools', 0], ['itorch'], ['wd_pegs', 1]], R: [['itorch'], ['wd_herbs', 1]]},
+  bathhouse: {L: [['wd_shelf', 3], ['itorch'], ['wd_window', 0], ['wd_pegs', 2]], R: [['wd_herbs', 0], ['itorch']]}};
+
+/* the wall pieces hung on a building's two back walls: the sim's old dressing on those walls (its torches and banners,
+   sim/hallgrid.js) taken down first, so every piece is drawn one way. B: the building (L.bld), t its tier */
+export function hangWalls(d, B, t){
+  const H = HANG[B.id]; if (!H || !d.back) return 0; const W = d.W, gap = H.gap || 1;
+  const wall = (c, r) => c >= 0 && r >= 0 && c < W && r < d.H && d.back[r*W + c] && d.tiles[r*W + c] === 0;
+  const runs = {L: [], R: []}; for (let c = B.ix; c < B.ix + B.iw; c++) runs.L.push([c, B.y]); for (let r = B.iy; r < B.iy + B.ih; r++) runs.R.push([B.x, r]);
+  let n = 0;
+  for (const face of ['L', 'R']){ const list = (H[face] || []).filter(q => (q[2] || 0) <= t), cells = runs[face]; if (!list.length) continue;
+    let i = face === 'L' ? 1 : 0, k = 0, last = null, tries = 0;
+    while (i < cells.length && tries++ < 64){ let q = list[k % list.length]; if (q[0] === last && list.length > 1){ k++; q = list[k % list.length]; }
+      const span = SPAN[q[0]] || 1, ok = cells.slice(i, i + span).length === span && cells.slice(i, i + span).every(([c, r]) => wall(c, r));
+      if (!ok){ i++; continue; }
+      const [c, r] = cells[i]; d.deco.push(q[0] === 'itorch' ? {c, r, face, type: 'itorch', hall: true} : {c, r, face, type: q[0], k: 'wd', v: q[1] || 0, span, hall: true});
+      last = q[0]; k++; n++; i += span + gap + ((c*7 + r*3) % 5 === 0 ? 1 : 0); } }      // (a cell more now and then: a hand's rhythm, not a ruler's)
+  return n; }
+
+/* each room's furniture: [type, x, y, v, o, tier] in its own inner cells (a negative x or y counts from the far side);
+   o.face: a point in the room's cells to turn to (a chair to its table, a settle to the hearth). Tall things against the
+   two back walls (y 0, x 0), low ones towards the front */
+const at = (b, x, y) => [b.x + (x < 0 ? b.w + x : x), b.y + (y < 0 ? b.h + y : y)];
+export const FURNISH = {
+  great: [['dresser', 2, 0, 0], ['barrelstack', 17, 0, 1], ['crate', 18, 0, 0], ['settle', 2, 8, 0, {face: [0, 8]}], ['chair', 1, 7, 0, {face: [0, 8]}], ['chair', 1, 9, 1, {face: [0, 8]}],
+    ['chair', 18, 7, 0, {face: [19, 8]}], ['chair', 18, 9, 1, {face: [19, 8]}], ['settle', 17, 8, 1, {face: [19, 8]}], ['f_candelabra', 2, 2, 0], ['f_candelabra', 17, 2, 0], ['armourstand', 0, 2, 0, null, 2],
+    ['weaponrack', 19, 2, 2, null, 2], ['gearchest', 0, -1, 0], ['crate', 1, -1, 1], ['gearchest', 19, -1, 1], ['f_bench', 2, 5, 0], ['f_bench', 2, 11, 0], ['f_bench', 17, 5, 0], ['f_bench', 17, 11, 0],
+    ['pot', 0, 6, 0, null, 3], ['pot', 19, 10, 1, null, 3]],
+  barracks: [['gearchest', 1, 0, 0], ['shieldrack', 0, -2, 1], ['gearchest', 0, 1, 1], ['f_table', 2, 5, 0], ['f_stool', 1, 5, 0], ['f_stool', 3, 5, 0], ['washstand', 0, 6, 0, null, 2]],
+  tavern: [['counter', 8, 0, 0], ['counter', 9, 0, 1], ['counter', 10, 0, 0], ['barrelstack', 11, 0, 2], ['dresser', 6, 0, 1], ['f_kegs', 12, 0, 0], ['settle', 1, 3, 0, {face: [0, 4]}], ['settle', 1, 5, 1, {face: [0, 4]}],
+    ['f_table', 8, 4, 0], ['chair', 7, 4, 0, {face: [8, 4]}], ['chair', 9, 4, 1, {face: [8, 4]}], ['chair', 8, 5, 0, {face: [8, 4]}], ['longtable', 3, 6, 1], ['cookpot', 1, 6, 0], ['crate', 12, 6, 0], ['f_stool', 10, 2, 0]],
+  infirmary: [['washstand', 11, 3, 0], ['f_desk', 9, 3, 0], ['chair', 9, 4, 0, {face: [9, 3]}], ['chair', 6, 2, 1, {face: [6, 0]}], ['chair', 6, 5, 0, {face: [6, 7]}], ['gearchest', 11, 5, 0]],
+  forge: [['quench', 3, 1, 0], ['quench', 3, 4, 1, null, 2], ['weaponrack', 6, 0, 0], ['armourstand', 7, 0, 1, null, 2], ['sacks', 7, 5, 0], ['barrelstack', 8, 5, 1], ['gearchest', 0, 5, 1],
+    ['f_table', 6, 3, 0], ['f_stool', 6, 4, 0], ['crate', 5, 5, 1], ['woodstack', 0, 0, 0, null, 2]],
+  armoury: [['weaponrack', 2, 0, 0], ['weaponrack', 4, 0, 1, null, 2], ['armourstand', 0, 1, 0], ['armourstand', 0, 3, 1, null, 2], ['armourstand', 3, 0, 2, null, 3], ['shieldrack', 5, 1, 0], ['gearchest', 5, 3, 0],
+    ['gearchest', 1, 5, 1, null, 2], ['f_table', 2, 2, 0], ['f_stool', 3, 2, 0], ['grindstone', 5, 5, 0, null, 3], ['shieldrack', 0, 5, 1, null, 3]],
+  vault: [['gearchest', 0, 1, 0], ['gearchest', 0, 5, 1], ['strongbox', 1, 6, 0], ['strongbox', 2, 0, 0], ['f_desk', 2, 3, 0], ['chair', 2, 4, 0, {face: [2, 3]}], ['crate', 5, 5, 0], ['f_candelabra', 1, 3, 0]],
+  archive: [['chair', 2, 3, 0, {face: [1, 3]}], ['chair', 9, 5, 0, {face: [10, 5]}], ['f_table', 7, 2, 0], ['f_table', 8, 2, 0], ['chair', 7, 3, 0, {face: [7, 2]}], ['chair', 8, 3, 1, {face: [8, 2]}],
+    ['f_globe', 9, 1, 0, null, 2], ['f_bookcase_r', 0, 1, 0, null, 2], ['f_candles', 4, 4, 0]],
+  chapel: [['pew', 1, 6, 0, {face: [5, 0]}], ['pew', 7, 6, 1, {face: [5, 0]}], ['f_lectern', 2, 1, 0], ['candles', 8, 1, 0], ['f_urn', 0, 3, 0], ['f_urn', 9, 3, 0]],
+  trophy: [['f_candelabra', 0, -1, 0], ['f_candelabra', 12, -2, 0], ['f_urn', 1, 3, 0], ['f_urn', 11, 3, 1], ['shieldrack', 12, 1, 0], ['armourstand', 12, 5, 0, null, 2], ['f_bench', 9, 5, 0], ['f_bench', 3, 5, 0]],
+  maproom: [['chair', 3, 2, 0, {face: [2, 2]}], ['candles', 3, 4, 0]],
+  lodge: [['cookpot', 1, 3, 0], ['f_stool', 2, 2, 0], ['f_stool', 5, 2, 0], ['gearchest', 9, 4, 0]],
+  guest: [['chair', 2, 3, 0, {face: [1, 3]}], ['washstand', 3, 4, 0]],
+  gatelodge: [['weaponrack', 0, 0, 0], ['gearchest', 0, 2, 0], ['f_candelabra', 3, 2, 0]],
+  stables: [['trough', 5, 2, 0], ['sacks', 0, 3, 0], ['f_rack', 7, 2, 0], ['f_bucket', 0, 1, 0]],
+  library: [['chair', 2, 2, 0, {face: [1, 2]}], ['f_globe', 3, 4, 0]],
+  observatory: [['chair', 0, 1, 0, {face: [1, 1]}]],
+  heroes: [['f_bench', 3, 4, 0], ['f_candelabra', 0, 2, 0]],
+  menagerie: [['sacks', 0, 4, 0], ['haystack', 0, 2, 0], ['trough', 3, 4, 0], ['woodstack', 0, 1, 1]],
+  bathhouse: [['f_bench', 2, 2, 0], ['washstand', 5, 2, 0]]};
+/* the floor's own: rugs before the hearths and down the reading room, rushes and straw where people sleep and eat, ash
+   round the forge; [decal, x, y, w, h] in the room's cells, each cell its own decal (laid under what stands there) */
+export const FLOOR = {
+  great: [['d_rug', 1, 8, 2, 1], ['d_rug', 17, 8, 2, 1], ['d_straw', 2, 13, 2, 1], ['d_straw', 16, 13, 2, 1]],
+  barracks: [['d_straw', 2, 2, 2, 2], ['d_rug', 2, 6, 2, 1]], tavern: [['d_rug', 1, 4, 1, 1], ['d_straw', 4, 2, 3, 1], ['d_straw', 9, 6, 2, 1]],
+  forge: [['d_ash', 4, 2, 2, 2], ['d_ash', 8, 1, 1, 3]], armoury: [['d_rug', 2, 3, 2, 1], ['d_straw', 4, 4, 1, 1]], archive: [['d_rug', 6, 3, 3, 1], ['d_papers', 3, 2, 1, 1]],
+  chapel: [['d_runner', 4, 1, 2, 6]], maproom: [['d_papers', 3, 3, 1, 1]], vault: [['d_coins', 3, 5, 1, 1]], lodge: [['d_straw', 3, 3, 3, 1]], guest: [['d_rug', 1, 2, 2, 1]],
+  stables: [['d_straw', 1, 2, 4, 2]], library: [['d_rug', 1, 3, 2, 1]], heroes: [['d_rug', 2, 2, 4, 1]]};
+
+/* furnish every raised room. api: put(type, x, y, v, o) (the dress's own, with its checks), decals (the floor's list), L
+   the hall's layout. Returns how many things it placed */
+export function furnishRooms(L, put, decals, taken){
+  let n = 0;
+  for (const B of L.bld || []){ if (B.state !== 'built') continue; const b = {x: B.ix, y: B.iy, w: B.iw, h: B.ih}, t = Math.max(1, B.tier || 1);
+    for (const [type, x, y, v, o, tier] of FURNISH[B.id] || []){ if ((tier || 0) > t) continue; const [X, Y] = at(b, x, y);
+      if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h) continue;
+      const oo = o && o.face ? {face: at(b, o.face[0], o.face[1]).map(q => q + .5)} : o || null; if (put(type, X, Y, v, oo)) n++; }
+    for (const [type, x, y, w, h] of FLOOR[B.id] || []) for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++){ const [X, Y] = at(b, x + xx, y + yy);
+      if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h || (taken && taken(X, Y))) continue; decals.push({c: X, r: Y, type}); } }
+  return n; }

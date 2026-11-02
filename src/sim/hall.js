@@ -29,6 +29,8 @@ export const ROOMS = {
   yard: {name: 'Training yard', what: 'Heroes at home sharpen up', eff: t => t ? `Heroes training at home gain acumen (+${[0, .002, .0035, .005][t]} a day) and ${[0, 2, 4, 6][t]}% of a contract's XP a day` : 'Heroes at home only rest', cost: [[700, M(14, 0, 0, 0), 3], [1800, M(24, 6, 0, 0), 5], [4000, M(36, 12, 4, 0), 9]]},
   archive: {name: 'Archive', what: 'Notes on every boss', eff: t => t ? `Heroes at home learn ${[0, 25, 50, 75][t]}% of what the party learned of each boss` : 'Lessons stay with the heroes who were there', cost: [[800, M(4, 8, 0, 0), 3], [2000, M(8, 16, 3, 0), 6], [4400, M(12, 24, 8, 1), 9]]},
   forge: {name: 'Forge', what: 'Salvage and crafting', eff: t => t ? `Salvage gives ${[0, 25, 50, 75][t]}% more materials. ${['', 'Temper gear and fuse gems', 'Also reforge and cut sockets', 'Also forge new pieces'][t]}` : 'Plain salvage only', cost: [[700, M(16, 2, 0, 0), 3], [1900, M(28, 8, 2, 0), 5], [4200, M(40, 14, 6, 2), 9]]},
+  armoury: {name: 'Armoury', what: 'Racks and stands for the guild\'s gear, beside the forge', eff: t => t ? `Gear is mended at the hall ${Math.round(ARMOURY.mend*t*100)}% quicker (${Math.round(ARMOURY.mend*ARMOURY.forge*t*100)}% with the Forge built beside it); the repairs bill is ${Math.round(ARMOURY.bill*t*100)}% less` : 'Spare gear lies about in heaps',
+    cost: [[800, M(18, 4, 0, 0), 3], [2100, M(30, 10, 3, 0), 5], [4400, M(42, 16, 6, 2), 9]]},
   chapel: {name: 'Chapel', what: 'Quiet, candles and calm', eff: t => t ? `Heroes resting at home recover mood ${[1, 1.5, 2, 2.5][t]}x faster; shaken heroes steady before contracts` : 'No chapel', cost: [[600, M(6, 6, 0, 0), 3], [1500, M(10, 10, 3, 0), 5], [3400, M(14, 18, 6, 1), 8]]},
   vault: {name: 'Treasure room', what: 'The stash and the coffers', eff: t => t ? `${VAULT_LV[t]}: the stash holds ${STASH[t]} items, ${lockSlotsAt(t)} lock slots, a safe gold reserve. ${VAULT_DEF[t]}` : `A plain store room: the stash holds ${STASH[0]} items, ${lockSlotsAt(0)} lock slots, no safe reserve and nothing to slow a raider`,
     cost: [[900, M(20, 0, 0, 0), 3], [2200, M(30, 8, 2, 0), 6], [4800, M(44, 16, 6, 2), 10], [9600, M(60, 24, 10, 4), 12], [18000, M(80, 36, 16, 8), 14]]},
@@ -51,7 +53,19 @@ export const MEND = [1, .75, .55, .4];
 export const TROPHY_CAP = .25;
 export const trophyLift = g => { const t = (g.rooms || {}).trophy || 0; if (!t) return 0; const n = (g.trophies || []).length * (((g.perks || {}).trophy || 0) ? 2 : 1);
   return Math.min(TROPHY_CAP, n * [0, .03, .05, .08][t]); };
-export const ROOM_ORDER = ['barracks', 'tavern', 'infirmary', 'yard', 'archive', 'forge', 'chapel', 'vault', 'trophy', 'maproom'];
+export const ROOM_ORDER = ['barracks', 'tavern', 'infirmary', 'yard', 'archive', 'forge', 'armoury', 'chapel', 'vault', 'trophy', 'maproom'];
+/* the Armoury (iq-m5-073; the design plan: "Building the forge beside the armoury | Faster repairs → the Company sets out
+   sooner after a hard fight → deeper floors become possible"; the user, 2 Nov: "add"). Its racks and stands keep the
+   guild's spare gear in order: worn gear is mended at the hall a little quicker (mend: hours of work an hour a tier,
+   on top of sim/wear.js RATE.hall's 1; forge: twice that once the Forge stands built beside it), and the repairs bill
+   after every contract is a little less (bill: a share a tier; its perk another share). Small and capped: at its top
+   tier with the Forge, 0.9 hours of work an hour more at the hall (the hall's pace 1 to 3.25 before, 1.45 to 4.15
+   now) and repairs 15% (20% with the perk) cheaper */
+export const ARMOURY = {mend: .15, forge: 2, bill: .05, perk: .05};
+/* the hours of mending work an hour the armoury adds at the hall (sim/wear.js hallRate) */
+export function armouryMend(g){ const t = ((g && g.rooms) || {}).armoury || 0; if (!t) return 0; return ARMOURY.mend*t*(((g.rooms || {}).forge || 0) > 0 ? ARMOURY.forge : 1); }
+/* what the repairs bill is multiplied by (sim/steward.js stewardSettle) */
+export function armouryBill(g){ const t = ((g && g.rooms) || {}).armoury || 0; if (!t) return 1; return 1 - ARMOURY.bill*t - (((g.perks || {}).armoury || 0) ? ARMOURY.perk : 0); }
 export const rosterCap = g => [4, 6, 8, 10][g.rooms.barracks || 0];
 export const stashCap = g => STASH[g.rooms.vault || 0];
 
@@ -66,7 +80,7 @@ export const OBJECTIVES = {
 };
 /* each room's perk for completing a perk objective */
 export const PERKS = {barracks: 'One extra bed (+1 hero)', tavern: 'Recruits arrive a little sharper (+0.04 acumen)', infirmary: 'Wounds mend 20% faster',
-  yard: 'Training is 25% faster', maproom: 'Travel is 10% faster', archive: 'Home heroes learn 10% more', forge: '+10% salvage', chapel: 'Moods steady 20% faster', vault: '+10 hidden slots', trophy: 'Trophies count double for morale'};
+  yard: 'Training is 25% faster', maproom: 'Travel is 10% faster', archive: 'Home heroes learn 10% more', forge: '+10% salvage', armoury: 'Repairs 5% cheaper still', chapel: 'Moods steady 20% faster', vault: '+10 hidden slots', trophy: 'Trophies count double for morale'};
 function offerObjectives(g, room, tier){
   const r = rng(hashSeed(g.clock | 0, room + tier)), keys = Object.keys(OBJECTIVES).filter(k => !(k === 'warden' && tier < 2));
   const a = r.pick(keys), b = r.pick(keys.filter(k => k !== a));

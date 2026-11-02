@@ -9,7 +9,7 @@
    dice, and none of it touches a contract, so replays stay exact. */
 import { subsDay } from './subclasses.js';
 import { isFront, isHealer, fillCls } from './classes.js';
-import { ROOMS, projectCost, canAfford, startProject, rosterCap, hire, guildLevel, maxTier } from './hall.js';
+import { ROOMS, projectCost, canAfford, startProject, rosterCap, hire, guildLevel, maxTier, armouryBill } from './hall.js';
 import { powerAt, dayNo, mapReach, rankIndex, gradeOfLevel, roman, RANKS } from './realm.js';
 import { MATERIALS } from './items.js';
 import { guardWage } from './vault.js';
@@ -62,18 +62,18 @@ export function stewardSettle(g, run){
   if (run.squadName) return;
   let cost = 0;
   for (const h of run.heroes || []) for (const it of Object.values(h.gear || {})) if (it && it.power) cost += it.power * STEWARD_TUNE.repair * (h.downed ? 2 : 1);
-  cost = Math.min(Math.round(cost*campRepair(g, run)), Math.max(0, g.gold)); if (cost > 0){ spend(g, cost, 'repairs'); b.repairs += cost; }
+  cost = Math.min(Math.round(cost*campRepair(g, run)*armouryBill(g)), Math.max(0, g.gold)); if (cost > 0){ spend(g, cost, 'repairs'); b.repairs += cost; }      // (armouryBill: the Armoury's racks keep spare gear in order, iq-m5-073)
 }
 
 /* ---------------------------------------------------------------- what to build next */
 /* the order each Purse builds in: [room, tier] */
 const ORDER = {
-  Build: [['barracks', 1], ['tavern', 1], ['infirmary', 1], ['yard', 1], ['chapel', 1], ['forge', 1], ['vault', 1], ['barracks', 2], ['tavern', 2], ['archive', 1], ['trophy', 1], ['infirmary', 2], ['yard', 2], ['chapel', 2], ['forge', 2], ['vault', 2],
-    ['barracks', 3], ['archive', 2], ['trophy', 2], ['tavern', 3], ['infirmary', 3], ['yard', 3], ['chapel', 3], ['forge', 3], ['vault', 3], ['archive', 3], ['trophy', 3], ['vault', 4], ['vault', 5]],
-  Arm: [['barracks', 1], ['forge', 1], ['tavern', 1], ['infirmary', 1], ['yard', 1], ['vault', 1], ['barracks', 2], ['forge', 2], ['yard', 2], ['tavern', 2], ['archive', 1], ['infirmary', 2], ['chapel', 1], ['trophy', 1],
-    ['barracks', 3], ['forge', 3], ['yard', 3], ['vault', 2], ['archive', 2], ['infirmary', 3], ['tavern', 3], ['chapel', 2], ['trophy', 2], ['vault', 3], ['archive', 3], ['chapel', 3], ['trophy', 3], ['vault', 4], ['vault', 5]],
-  Save: [['barracks', 1], ['tavern', 1], ['infirmary', 1], ['vault', 1], ['forge', 1], ['yard', 1], ['barracks', 2], ['vault', 2], ['infirmary', 2], ['tavern', 2], ['chapel', 1], ['archive', 1], ['trophy', 1], ['yard', 2], ['forge', 2],
-    ['vault', 3], ['barracks', 3], ['infirmary', 3], ['yard', 3], ['tavern', 3], ['chapel', 2], ['archive', 2], ['trophy', 2], ['forge', 3], ['vault', 4], ['chapel', 3], ['archive', 3], ['trophy', 3], ['vault', 5]]};
+  Build: [['barracks', 1], ['tavern', 1], ['infirmary', 1], ['yard', 1], ['chapel', 1], ['forge', 1], ['vault', 1], ['barracks', 2], ['tavern', 2], ['archive', 1], ['trophy', 1], ['infirmary', 2], ['yard', 2], ['chapel', 2], ['forge', 2], ['armoury', 1], ['vault', 2],
+    ['barracks', 3], ['archive', 2], ['trophy', 2], ['tavern', 3], ['infirmary', 3], ['yard', 3], ['chapel', 3], ['forge', 3], ['armoury', 2], ['vault', 3], ['archive', 3], ['trophy', 3], ['armoury', 3], ['vault', 4], ['vault', 5]],
+  Arm: [['barracks', 1], ['forge', 1], ['tavern', 1], ['infirmary', 1], ['yard', 1], ['vault', 1], ['barracks', 2], ['forge', 2], ['armoury', 1], ['yard', 2], ['tavern', 2], ['archive', 1], ['infirmary', 2], ['chapel', 1], ['trophy', 1],
+    ['barracks', 3], ['forge', 3], ['armoury', 2], ['yard', 3], ['vault', 2], ['archive', 2], ['infirmary', 3], ['tavern', 3], ['chapel', 2], ['trophy', 2], ['vault', 3], ['archive', 3], ['chapel', 3], ['trophy', 3], ['armoury', 3], ['vault', 4], ['vault', 5]],
+  Save: [['barracks', 1], ['tavern', 1], ['infirmary', 1], ['vault', 1], ['forge', 1], ['yard', 1], ['barracks', 2], ['vault', 2], ['infirmary', 2], ['tavern', 2], ['chapel', 1], ['archive', 1], ['trophy', 1], ['yard', 2], ['forge', 2], ['armoury', 1],
+    ['vault', 3], ['barracks', 3], ['infirmary', 3], ['yard', 3], ['tavern', 3], ['chapel', 2], ['archive', 2], ['trophy', 2], ['forge', 3], ['armoury', 2], ['vault', 4], ['chapel', 3], ['archive', 3], ['trophy', 3], ['armoury', 3], ['vault', 5]]};
 /* how much more than the price the Purse wants in the coffers before it builds */
 const MARGIN = {Build: 1, Arm: 1.5, Save: 3};
 const REACH = [2, 4, 6, 8];
