@@ -33,7 +33,8 @@
 import { HALL, SITES, siteById, along, DAY, HOUR, dayNo, blocked } from './realm.js';
 import { placePt, fixCompany } from './company.js';
 import { partyAt } from './trip.js';
-import { squadAt } from './squads.js';
+import { squadAt, squadPt } from './squads.js';
+import { questFaults } from './squadquests.js';
 import { injured } from './hall.js';
 import { SLOTS } from './items.js';
 import { holders, spotsOf, gearFaults } from './gear.js';
@@ -63,10 +64,9 @@ export function whereAll(g){
   }
   // a hero mending away from the Company, or on the road back to it (sim/rejoin.js): where they really are
   for (const q of (g.realm && g.realm.rejoin) || []) if (g.heroes[q.name]){ if (out[q.name] && out[q.name].with) out[q.name].dup = (out[q.name].dup || []).concat('a journey of their own'); else out[q.name] = {k: 'rejoin', at: q.to, pt: rejoinPt(g, q), with: null, phase: q.phase}; }
-  for (const q of (g.squads && g.squads.list) || []){ if (!q.trip) continue; const a = squadAt(g, q); if (!a) continue; const s = siteById(q.trip.site);
-    let pt; if (a.phase === 'delve') pt = s ? [s.x, s.y] : [HALL.x, HALL.y];
-    else { const p = q.trip.path || (s ? [[HALL.x, HALL.y], [s.x, s.y]] : [[HALL.x, HALL.y]]); pt = q.trip.recalled ? along(p, (a.f0 || 0)*(1 - a.f)).slice(0, 2) : along(a.back ? p.slice().reverse() : p, Math.max(0, Math.min(1, a.f))).slice(0, 2); }
-    for (const n of q.trip.party || q.members) put(n, {k: a.phase === 'delve' ? 'squad-dungeon' : 'squad-road', at: q.trip.site, pt, with: 'squad ' + q.name}); }
+  for (const q of (g.squads && g.squads.list) || []){ if (!q.trip) continue; const a = squadAt(g, q); if (!a) continue;
+    const pt = squadPt(g, q), at = q.trip.dest || q.trip.site;      // a contract's site, or where a quest of its own takes it (iq-m5-071)
+    for (const n of q.trip.party || q.members) put(n, {k: a.phase === 'delve' ? (q.trip.sq && q.trip.sq.kind !== 'lair' ? 'squad-work' : 'squad-dungeon') : 'squad-road', at, pt, with: 'squad ' + q.name}); }
   return out;
 }
 
@@ -155,6 +155,8 @@ export function continuity(g, prev){
   for (const f of wearFaults(g)) add('worn', null, f);
   // the quest dungeons' people (iq-m5-058): never anywhere without travelling there
   for (const f of qdFaults(g, prev && prev.qd)) add('quest', null, f);
+  // the squads' own quests (iq-m5-071): only real towns and sites, never one of the Company's quests or arcs
+  for (const f of questFaults(g)) add('squad-quest', null, f);
   // the household: one place at a time, and no more than the beds
   { const HL = householdOf(g), E = errandsOut(g);
     if (HL.length > Math.max(householdBeds(g), 0) && HL.length) add('household', null, `the household has ${HL.length} helpers and ${householdBeds(g)} beds`);
