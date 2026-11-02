@@ -108,7 +108,7 @@ export function squadsHour(g, know){
     }
     if (threat || (g.clock || 0) < (q.readyAt || 0)) continue;
     const wc = withCompany(g), fit = q.members.filter(n => !injured(g, g.heroes[n]) && !wc.has(n));
-    if (fit.length < 3 || gearHold(g, fit) || r() > .6) continue;      // worn gear mended before the next contract (sim/wear.js)
+    if (fit.length < 3 || r() > .6 || gearHold(g, fit)) continue;      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
     const site = pickFor(g, q, r); if (!site) continue;
     // squads keep the road's hours like everyone travelling (the user, 31 Oct): by day, camped by the road at night,
     // pressing on when the dungeon or the hall is near (sim/travel.js withNights)
