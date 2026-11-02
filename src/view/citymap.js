@@ -57,7 +57,7 @@ export const ROUND = {capital: {R: 9, m: 4, ring: 6.9, n: 12, centre: 'fountain_
 export const roundOf = P => !P || P.dyn ? null : P.kind === 'capital' ? ROUND.capital : P.kind === 'port' && (P.size || 0) >= 4 ? ROUND.port : null;
 /* each place's size in cells (iq-m5-053: about a quarter bigger again, so the streets at twice their old widths leave the
    quarters, plots and yards the room they had) */
-const SIZE = {capital: 340, port: 222, mining: 204, hold: 134, stilt: 104, town: 118, village: 76, camp: 48, fair: 48};
+const SIZE = {capital: 352, port: 228, mining: 212, hold: 140, stilt: 110, town: 122, village: 78, camp: 48, fair: 48};
 /* the great cities (the user, 30 Oct: "the capital or larger cities can be larger than you'd think ... being expansive is
    good and creates a sense of awe when visiting"): Highmoor a metropolis of quarters, each reading differently (the old
    town inside its inner wall round the round market, the palace in its bailey over its own square, the cathedral and its
@@ -120,13 +120,13 @@ const PLOT = {poor: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .15, gw: [3, 4]}, mid
 const QST = {merchant: 3, noble: 3}, QPOOR = {poor: 1, sailor: 1, miner: 1};
 /* each service's building: [front, depth] and where it wants to be (r: the street's rank 0 lane..4 the square; near: a
    place to be close to, k how much) */
-const SVC = {inn: [10, 8, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [7, 6, {r: [1, 3, 4, 3, 4]}], smithy: [7, 6, {r: [1, 3, 3, 3, -4], near: 'gate', k: .5}],
+const SVC = {inn: [15, 12, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [14, 11, {r: [1, 3, 4, 3, 4]}], smithy: [9, 8, {r: [1, 3, 3, 3, -4], near: 'gate', k: .5}],
   forge: [12, 9, {r: [0, 3, 3, 3, -4], near: 'mines', k: .6}], arms: [11, 8, {r: [0, 1, 3, 4, 2], near: 'castle', k: .4}], library: [10, 8, {r: [0, 1, 3, 4, 4], near: 'temple', k: .3}],
-  guild: [9, 8, {r: [0, 0, 2, 6, 3], near: 'guildrow', k: .3}], stables: [9, 6, {r: [1, 3, 3, 3, -4], near: 'gate', k: .6}], apothecary: [5, 6, {r: [1, 2, 3, 4, 5]}],
-  jeweller: [5, 6, {r: [0, 0, 1, 4, 6]}], bathhouse: [9, 7, {r: [1, 3, 4, 3, 1]}], poorhouse: [8, 6, {r: [1, 3, 4, 2, 0], near: 'poor', k: .6}],
-  barracks: [9, 7, {r: [0, 1, 3, 4, 1], near: 'gate', k: .5}], tradepost: [8, 7, {r: [0, 1, 3, 4, 3], near: 'trade', k: .5}], armoury: [7, 7, {r: [0, 2, 3, 4, 3], near: 'gate', k: .3}],
-  spa: [10, 8, {r: [1, 3, 4, 3, 2]}], tailor: [5, 6, {r: [0, 2, 3, 4, 5]}], bakery: [6, 6, {r: [1, 3, 4, 4, 3]}], bank: [8, 7, {r: [0, 0, 1, 4, 6]}],
-  market: [9, 7, {r: [0, 0, 0, 1, 9]}], longhouse: [15, 8, {r: [0, 0, 2, 4, 5]}], shrine: [5, 5, {r: [1, 2, 3, 3, 2]}], temple: [11, 8, {r: [0, 1, 3, 4, 5]}],
+  guild: [11, 9, {r: [0, 0, 2, 6, 3], near: 'guildrow', k: .3}], stables: [9, 6, {r: [1, 3, 3, 3, -4], near: 'gate', k: .6}], apothecary: [7, 7, {r: [1, 2, 3, 4, 5]}],
+  jeweller: [7, 7, {r: [0, 0, 1, 4, 6]}], bathhouse: [9, 7, {r: [1, 3, 4, 3, 1]}], poorhouse: [8, 6, {r: [1, 3, 4, 2, 0], near: 'poor', k: .6}],
+  barracks: [9, 7, {r: [0, 1, 3, 4, 1], near: 'gate', k: .5}], tradepost: [10, 8, {r: [0, 1, 3, 4, 3], near: 'trade', k: .5}], armoury: [9, 8, {r: [0, 2, 3, 4, 3], near: 'gate', k: .3}],
+  spa: [10, 8, {r: [1, 3, 4, 3, 2]}], tailor: [7, 7, {r: [0, 2, 3, 4, 5]}], bakery: [8, 7, {r: [1, 3, 4, 4, 3]}], bank: [9, 8, {r: [0, 0, 1, 4, 6]}],
+  market: [11, 8, {r: [0, 0, 0, 1, 9]}], longhouse: [16, 9, {r: [0, 0, 2, 4, 5]}], shrine: [6, 6, {r: [1, 2, 3, 3, 2]}], temple: [13, 10, {r: [0, 1, 3, 4, 5]}],
   manor: [11, 8, {r: [1, 2, 4, 3, 1], near: 'noble', k: .5}], store: [8, 7, {r: [0, 1, 3, 3, 0], near: 'water', k: .5}],
   // the signatures' own buildings (iq-m5-042, sim/places.js BUILDINGS): the night fish market's hall by the water, the
   // eel weirs on the channels, the tale room and the parlour on busy streets, a harvest barn, a fortune-teller's tent
@@ -170,7 +170,7 @@ const SIT_IN = {inn: 'sat at a table in {b} with something hot', tavern: 'sat at
   courthall: 'sat on the benches of {b}', guild: 'sat talking shop in {b}', manor: 'sat with the household at {b}', barracks: 'sat with the watch in {b}', library: 'sat reading in {b}',
   spa: 'sat in the warmth of {b}', bathhouse: 'sat in the steam of {b}', lodge: 'sat by the fire in {b}', prizebooth: 'sat watching the bouts at {b}'};
 const EAT = new Set(['inn', 'tavern', 'longhouse', 'meadhall', 'parlour', 'taleroom']);
-const VILLAGE_SVC = {inn: [8, 6], smithy: [6, 5], shrine: [5, 5], stables: [7, 5], apothecary: [5, 5], tradepost: [6, 5], parlour: [6, 5], barn: [8, 6],
+const VILLAGE_SVC = {inn: [13, 10], smithy: [8, 7], shrine: [6, 6], stables: [7, 5], apothecary: [6, 6], tradepost: [8, 7], parlour: [7, 6], barn: [8, 6],
   watchhut: [5, 5], coltbarn: [7, 6], wisphouse: [5, 5], bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [7, 5]};
 const fpOf = footOf;          // a 3D thing's footprint, turned with its variant (src/world/catalogue.js)
 /* a weighted pick by a hash (h), for the cosmetic dressing: [[id, weight]...] */
@@ -1630,6 +1630,7 @@ function furnish(b, C){
       if (b.poor) for (let k = 0; k < 2; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: r.pick(['d_straw', 'd_stain', 'd_mud'])});
       wallDeco(b.poor ? ['web', 'niche'] : ['ishelf', 'iherbs', 'niche']); break; }
     case 'inn': case 'tavern': case 'longhouse': {
+      if (Math.max(iw, ih) >= 9 && Math.min(iw, ih) >= 7 && C.kind !== 'camp' && C.kind !== 'fair' && commonRoom(b, C, {seatAt, wallAt, potBy, lit, wallDeco, wallCells, r2})) break;      // a long common room (iq-m5-076)
       back('f_hearth'); back('f_kegs'); put('f_barrels', X1, iy); put('f_candelabra', ix, iy);
       if (svc === 'longhouse') for (let x = ix + 2; x < X1 - 1; x += 4) put('f_hearth', x, cy);
       rows('f_table', 3, 3, 2); for (let y = iy + 2; y < Y1; y += 3) for (let x = ix + 1; x < X1; x += 3){ (r2() < .55 && seatAt('chair', x - 1, y, x, y)) || put('f_stool', x - 1, y); put('f_stool', x + 1, y); put('f_bench', x, y + 1); }      // (a chair turned to the table on one side, iq-m5-068)
@@ -1827,23 +1828,70 @@ const KIT_OF = {market: 'goods', merchant: 'goods', tradepost: 'goods', store: '
   smithy: 'craft', forge: 'craft', anvilhall: 'craft', bellfoundry: 'craft', glassworks: 'craft', assayhouse: 'craft', shipwrights: 'craft', pithead: 'craft', stiltloft: 'craft', tannery: 'craft', boathouse: 'craft', lifeboathouse: 'craft',
   temple: 'holy', shrine: 'holy', library: 'learned', guild: 'learned', bank: 'learned', courthall: 'learned', mcompanies: 'learned', manor: 'noble', castle: 'noble',
   stables: 'farm', barn: 'farm', coltbarn: 'farm', fold: 'farm', spa: 'bath', bathhouse: 'bath', armoury: 'arms', arms: 'arms', barracks: 'arms', poorhouse: 'poor', prizebooth: 'hall', fortune: 'learned'};
+/* the common room of an inn or a tavern (iq-m5-076, the user, 2 Nov: "is there like a bar or tavern in every town? it
+   should be fairly large and have groups of heroes and the likes ... like in LOTR where theres some singing", and "the
+   tavern is also where heroes would stay"): every lasting place's inn and tavern stands large (SVC, VILLAGE_SVC) and is
+   laid out as one long room: the bar along the back wall (kegs and casks behind a long counter, the barkeep's place
+   behind it, room to stand in front), the great hearth on the same wall with a settle drawn up and the pot on the fire,
+   the stair to the rooms upstairs against the side wall (its landing and door at the back), the minstrel's corner with
+   open floor before it for dancing, and the rest of the floor in tables with chairs and stools round them, groups of
+   four or five. A clear way is kept from each door, along the front of the bar and the hearth, to the stair's foot and
+   round the minstrel (b.keep, which enrich respects too). What the people use is kept on the building (b.pub: the stair's
+   foot and landing, the barkeep's place, the bar's front, the minstrel's spot, the dance floor, the tables), read by
+   CityMap below. Its own stream (the building's plot), so the rest of the town is laid out as it was */
+function commonRoom(b, C, F){
+  const {put, obj, decals, at} = C, {ix, iy, iw, ih} = b, X1 = ix + iw - 1, Y1 = iy + ih - 1, cx = ix + Math.floor(iw/2), cy = iy + Math.floor(ih/2), r = rng(hashSeed('pub76', b.svc, b.x, b.y, b.w, b.h));
+  const keep = new Set(), K = (x, y) => keep.add(at(x, y)), inside = (x, y) => x >= ix && x <= X1 && y >= iy && y <= Y1;
+  for (const [dx0, dy0, sx, sy] of b.doors || []){ let x = dx0 - sx, y = dy0 - sy; for (let k = 0; k < 60 && inside(x, y); k++){ K(x, y); if (x === cx && y === cy) break; if (sx ? x !== cx : y !== cy){ x -= sx; y -= sy; } else if (x !== cx) x += Math.sign(cx - x); else y += Math.sign(cy - y); } }
+  const test = (x, y, w, h) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (!inside(xx, yy) || keep.has(at(xx, yy))) return 'way'; return null; };
+  const P = b.pub = {tables: []}, topDoor = (b.doors || []).some(q => q[3] === -1), leftDoor = (b.doors || []).some(q => q[2] === -1);
+  // the stair: up the side wall to a landing at the back (else along the back wall to a landing in the corner)
+  for (let x = ix + 1; x <= X1; x++) K(x, iy + 3);      // the way along the bar and the hearth
+  K(ix, iy + 3); K(ix + 1, iy + 3);
+  let st = !leftDoor || cy > iy + 3 ? obj('innstair', ix, iy, 0, {in: b, test}) : null;
+  if (st) P.stair = {foot: [ix + .5, iy + 3.5], top: [ix + .5, iy + .3]};
+  else { keep.delete(at(ix + 3, iy)); st = obj('innstair', ix, iy, faced(0, 1), {in: b, test}); if (st){ K(ix + 3, iy); K(ix + 3, iy + 1); P.stair = {foot: [ix + 3.5, iy + .5], top: [ix + .3, iy + .5]}; } }
+  // the bar: kegs and casks on the back wall, the long counter two cells out, the barkeep between
+  let bx0 = Math.max(ix + 4, X1 - 4); if (topDoor) while (bx0 <= cx && bx0 < X1 - 1) bx0++;
+  if (topDoor) for (let x = bx0; x <= X1; x++) if (keep.has(at(x, iy))) bx0 = x + 1;
+  for (let x = bx0; x <= X1; x++){ put((x - bx0) % 3 === 1 ? 'f_barrels' : 'f_kegs', x, iy, {test}); obj('counter', x, iy + 2, 0, {in: b, test}); }
+  P.bar = [Math.min(X1, bx0 + 1) + .5, iy + 1.5]; P.barFront = []; for (let x = bx0; x <= X1; x++) P.barFront.push([x + .5, iy + 3.5]);
+  // the great hearth on the back wall between the stair and the bar, a settle drawn up to it, the pot on the fire
+  const hx = Math.min(bx0 - 2, ix + 2 + (st && st.w > 1 ? 2 : 0)); if (hx > ix && !keep.has(at(hx, iy))){ put('f_hearth', hx, iy, {test}); P.hearth = [hx + .5, iy + 1.5]; }
+  F.potBy(); for (const p of F.lit()){ const qx = Math.floor(p.x), qy = Math.floor(p.y); if (F.seatAt('settle', qx, qy + 2, qx, qy) || F.seatAt('settle', qx + 1, qy + 2, qx, qy)) break; }
+  // the minstrel's corner on the side wall, below the stair, with open floor before it
+  const sx0 = leftDoor ? ix + 1 : ix, sy0 = Math.min(Y1 - 1, iy + 5);
+  P.stage = [sx0 + .5, sy0 + .5]; P.dance = []; const dw = iw*ih >= 110 ? 3 : 2; for (let y = sy0 - 1; y <= sy0 + dw - 1; y++) for (let x = sx0; x <= sx0 + dw; x++) if (inside(x, y) && y > iy + 3){ K(x, y); if (!(x === sx0 && y === sy0)) P.dance.push([x + .5, y + .5]); }
+  decals.push({c: sx0, r: sy0, type: 'd_rug'}); put('f_candelabra', ix, Math.min(Y1, sy0 + 2), {test: (x, y) => x === sx0 && y === sy0 ? 'way' : null}) || put('f_candelabra', ix, Math.max(iy + 4, sy0 - 1));
+  // the tables, groups of four or five: chairs either side, a stool at each end
+  const took = new Set(), free3 = (x, y) => { for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) if (inside(xx, yy) && (keep.has(at(xx, yy)) || took.has(at(xx, yy)))) return false; return true; };
+  for (let y = iy + 5; y <= Y1; y++) for (let x = ix + 1; x <= X1; x++){ if (!free3(x, y)) continue;
+    if (!put('f_table', x, y, {test})) continue; let n = 0; for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) took.add(at(xx, yy));
+    n += !!(F.seatAt('chair', x - 1, y, x, y) || put('f_stool', x - 1, y, {test})); n += !!(F.seatAt('chair', x + 1, y, x, y) || put('f_stool', x + 1, y, {test}));
+    n += !!(r() < .7 ? F.seatAt('chair', x, y + 1, x, y) || put('f_stool', x, y + 1, {test}) : put('f_bench', x, y + 1, {test})); if (r() < .6) n += !!(F.seatAt('chair', x, y - 1, x, y) || put('f_stool', x, y - 1, {test}));
+    P.tables.push([x + .5, y + .5]); }
+  if (b.svc === 'inn') F.wallAt('dresser', F.r2.shuffle(F.wallCells.filter(([x, y]) => !keep.has(at(x, y)) && !keep.has(at(x, y + 1)))));      // the plates for the guests' suppers
+  F.wallDeco(['itorch', 'ibanner', 'ishelf']); for (let k = 0; k < 3; k++) decals.push({c: ix + 1 + r.int(0, iw - 2), r: iy + 4 + r.int(0, Math.max(0, ih - 5)), type: 'd_straw'});
+  b.keep = keep; return true; }
+
 function enrich(b, C){
   const {PL, at, used, tiles, deco, decals} = C, {ix, iy, iw, ih, svc} = b, X1 = ix + iw - 1, Y1 = iy + ih - 1, cx = ix + Math.floor(iw/2), cy = iy + Math.floor(ih/2);
   if (iw < 2 || ih < 2) return; const K = KIT[svc === 'home' ? (b.poor ? 'poor' : 'home') : KIT_OF[svc] || 'goods'], r = rng(hashSeed('enrich', svc, b.x, b.y, b.w, b.h));
   // the way kept clear: from inside each door straight in, then across to the middle of the room
   const way = new Set(), inside = (x, y) => x >= ix && x <= X1 && y >= iy && y <= Y1;
   for (const [dx0, dy0, sx, sy] of b.doors || []){ let x = dx0 - sx, y = dy0 - sy; for (let k = 0; k < 40 && inside(x, y); k++){ way.add(at(x, y)); if (x === cx && y === cy) break; if (sx ? x !== cx : y !== cy){ x -= sx; y -= sy; } else if (x !== cx) x += Math.sign(cx - x); else y += Math.sign(cy - y); } }
+  if (b.keep) for (const i of b.keep) way.add(i);      // a common room's ways, the bar's front, the stair's foot, the dance floor (iq-m5-076)
   const test = (x, y, w, h) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ if (!inside(xx, yy) || way.has(at(xx, yy))) return 'way'; } return null; };
   // (what stands in the room: its things, sprites and models, cell by cell)
   const cellsN = () => { const S = new Set(); for (const p of C.props) if (inside(Math.floor(p.x), Math.floor(p.y))) S.add(at(Math.floor(p.x), Math.floor(p.y))); for (const o of C.objs) if (o.in === b) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) S.add(at(x, y)); return S.size; },
-    area = iw*ih - way.size, goal = Math.round(area*K.fill);
+    area = iw*ih - way.size, goal = Math.round(area*(b.pub ? .3 : K.fill));
   const pick = L => { let t = 0; for (const e of L) t += e[1]; let u = r()*t; for (const e of L){ u -= e[1]; if (u < 0) return e[0]; } return L[0][0]; };
   const place = (id, x, y, face) => { const E = entry(id); if (!E) return null; const v = E.k === 'model' && (E.foot || [1, 1])[0] !== (E.foot || [1, 1])[1] ? r.int(0, 1)*4 : 0;
     return PL.put(id, x, y, v, Object.assign({test, noRepeat: true}, E.k === 'model' ? {in: b} : null, E.front != null ? {face} : null)); };
   // a shop's long counter across the room, a step in from the back wall, a gap where the way runs (its trader behind it)
   if (K.counter && ih >= 5 && iw >= 4) for (let x = ix + 1; x < X1; x++){ if (!way.has(at(x, iy + 2))) PL.put('counter', x, iy + 2, 0, {test, in: b}); }
   // an inn's or a tavern's bar (iq-m5-068): a short counter across the corner by the kegs, the barkeep behind it
-  if (K === KIT.hall && /^(inn|tavern|meadhall|longhouse)$/.test(svc) && iw >= 6 && ih >= 5) for (let x = X1 - 2; x <= X1; x++){ if (!way.has(at(x, iy + 2))) PL.put('counter', x, iy + 2, 0, {test, in: b}); }
+  if (K === KIT.hall && !b.pub && /^(inn|tavern|meadhall|longhouse)$/.test(svc) && iw >= 6 && ih >= 5) for (let x = X1 - 2; x <= X1; x++){ if (!way.has(at(x, iy + 2))) PL.put('counter', x, iy + 2, 0, {test, in: b}); }
   // light enough to work and trade by: one in a small room, two in a big one
   if (K.light){ const n = iw*ih >= 30 ? 2 : 1, spots = [[ix, cy], [X1, cy], [cx, Y1], [ix, Y1], [X1, iy]]; let got = 0; for (const [x, y] of spots){ if (got >= n) break; if (PL.put(K.light, x, y, 0, {test, noRepeat: true, lightGap: 3})) got++; } }
   // along the walls (backs to them), then on the floor between, till about a third of the floor is taken
@@ -1871,6 +1919,14 @@ const LOOK = {guard: ['tf_guard', 'tf_guard_b'], priest: ['tf_priest', 'tf_nun']
   'arms master': ['tf_guard'], 'pit fighter': ['tf_man_d'], ostler: ['tf_man_b'], apothecary: ['tf_woman_d', 'tf_elder'], washer: ['tf_woman_c', 'tf_woman_a'], porter: ['tf_man_d', 'tf_docker'], carter: ['tf_man_a', 'tf_man_b']};
 const COMMON = ['tf_man_a', 'tf_man_b', 'tf_man_c', 'tf_woman_a', 'tf_woman_b', 'tf_woman_c', 'tf_woman_d', 'tf_elder', 'tf_child_a', 'tf_child_b'];
 const SAY = {
+  // the common room (iq-m5-076): the minstrel's songs (the realm's own, never a real song's words), the barmaids, the
+  // patrons' toasts, and the courtesans' few words, kept plain and polite (the standing rule: tasteful and off-screen)
+  minstrel: ['Oh, the barley stands gold on the Haysel hills...', 'And the river ran grey to the sea, my love...', 'Fill up the cup, the road is long!', 'Here\'s a tune for the Ashgate fallen.',
+    'Sing it with me now, all of you!', 'Seven came down from the Frostspine, and none of them went home...', 'Hey ho, the Candlemark snow!', 'A request? For a copper, anything.', 'This one\'s about a miller\'s daughter.',
+    'And she danced on the bridge at Coldwater...', 'Who knows the chorus? Everyone? Good!', 'The lantern swings, the lantern swings...', 'Let the fiddle rest, I\'ve a new verse!'],
+  barmaid: ['Mind your backs!', 'Two ales for the corner!', 'Who ordered the stew?', 'Coming through!', 'Another round, is it?', 'Feet off the table, love.', 'Kitchen\'s closing soon.', 'Pay at the bar, if you please.', 'Watch the step, it\'s wet.', 'Here you are, dears.'],
+  patron: ['To the house!', 'Another round!', 'Your health!', 'Who\'s paying? Not me.', 'Play us a jig!', 'Bottoms up!', 'Best ale this side of the Grey.', 'Did you hear about the Cult?', 'Sing it again!', 'To absent friends.', 'Shove up, there\'s room.', 'One more, then home.'],
+  courtesan: ['Evening, traveller.', 'You look like you have stories.', 'Sit a while, if you like.', 'A quiet night, for once.', 'Good evening to you.', 'Mind the minstrel, he bites.', 'Long road behind you?', 'Another time, perhaps.'],
   guard: ['Move along.', 'Keep the peace, now.', 'Gate shuts at dusk.', 'No trouble here.', 'Weapons sheathed in the square.', 'Seen a man in a grey hood?', 'Watch your purse by the market.', 'Ten years on this gate.', 'No brawling. I mean it.', 'Carts to the left, folk to the right.', 'Curfew bell at nine.', 'Heard the guild cleared a crypt.'],
   priest: ['The Dawn keeps you.', 'Light a candle, friend.', 'Peace on your road.', 'Alms for the poorhouse?', 'Vespers at sundown.', 'Saint Orra walked these streets once.', 'Bring your dead to us, not the river.', 'Bless you, and your blade.', 'The bell needs a new rope.'],
   smith: ['Hot iron waits for no one.', 'Mind the sparks!', 'Good steel, this.', 'Horseshoes, hinges, helms. Name it.', 'That edge wants a proper grind.', 'Coal\'s dear this month.', 'Strike while it glows!', 'Bellows! Put your back in it!', 'I mend blades, not tempers.'],
@@ -1977,6 +2033,21 @@ export class CityMap {
     this.lamps = L.lamps || [];
     for (let k = 0; k < (this.lamps.length ? E.lighters : 0); k++){ const [x, y] = sAt('ll' + k); this.walkers.set('ll' + k, this.walker('ll' + k, '', ['tf_lamplighter'], x, y, {lighter: k, role: 'common', wait: 2})); }
     this.seats = null;      // the town's seats, found when first wanted (src/world/seats.js, view/seating.js)
+    /* the common rooms' own (iq-m5-076): barmaids, a minstrel, patrons (a few by day, the room full in the evening and at
+       night), and in the towns and cities a courtesan or two among them. Each keeps to its own inn or tavern; out of
+       hours they are gone home (away). The places they stand were kept clear when the room was laid out (b.pub) */
+    this.pubs = L.bld.filter(b => b.pub);
+    const freeC = (x, y) => { const i = y*d.W + x; return x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[i] === T.FLOOR && !d.block[i]; };
+    const PATRON = {capital: ['tf_man_a', 'tf_man_b', 'tf_woman_a', 'tf_man_c', 'tf_woman_c', 'tf_merchant', 'tf_elder', 'tf_woman_d'], port: ['tf_sailor', 'tf_docker', 'tf_man_a', 'tf_woman_b', 'tf_fishwife', 'tf_man_d'],
+      mining: ['tf_miner', 'tf_smith', 'tf_man_d', 'tf_woman_c', 'tf_man_b'], village: ['tf_farmer', 'tf_man_b', 'tf_woman_a', 'tf_elder', 'tf_woman_c'], _: ['tf_man_a', 'tf_man_b', 'tf_man_c', 'tf_woman_a', 'tf_woman_b', 'tf_farmer', 'tf_elder']};
+    this.pubs.forEach((b, n) => { const P = b.pub, big = b.iw*b.ih >= 100, looks = PATRON[L.kind] || PATRON._;
+      P.serve = []; for (const [tx, ty] of P.tables) for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -2], [-2, 0], [2, 0], [0, 2]]){ const x = Math.floor(tx) + dx, y = Math.floor(ty) + dy; if (x >= b.ix && y >= b.iy && x < b.ix + b.iw && y < b.iy + b.ih && freeC(x, y)) P.serve.push([x + .5, y + .5]); }
+      if (!P.serve.length) P.serve = P.barFront.slice();
+      const at = P.barFront[0] || P.stage, add = (id, look, o) => this.walkers.set(id, this.walker(id, '', [look], at[0], at[1], Object.assign({pub: b, away: true, gone: true, wait: R(id)*4}, o)));
+      for (let k = 0; k < (big ? 2 : 1); k++) add(`pb${n}m${k}`, 'tf_wench', {barmaid: true, role: 'barmaid', speed: 1.5});
+      add(`pb${n}s`, 'tf_bard', {minstrel: true, role: 'minstrel'});
+      const np = Math.min(12, 3 + P.tables.length*2); for (let k = 0; k < np; k++) add(`pb${n}p${k}`, looks[(k + n) % looks.length], {patron: k, role: 'patron'});
+      if (L.kind !== 'village' && (b.svc === 'tavern' || b.svc === 'inn' && !(bySvc.tavern || []).length) && (L.kind !== 'capital' || n % 2 === 0)) for (let k = 0; k < (big && L.kind === 'capital' ? 2 : 1); k++) add(`pb${n}c${k}`, k % 2 ? 'tf_woman_b' : 'tf_noble_f', {companion: true, role: 'courtesan'}); });
     this.goods = [...(bySvc.market || []), ...(bySvc.docks || []), ...(bySvc.tradepost || []), ...(bySvc.inn || []), ...(bySvc.tavern || []), ...(bySvc.smithy || []), ...(bySvc.fishmarket || []), ...(bySvc.mine || [])];
   }
   walker(id, name, layers, x, y, o){ return Object.assign({id, name, layers, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4}, o || {}); }
@@ -2027,7 +2098,17 @@ export class CityMap {
   goal(w, o){
     const {night, evening, dusk, shelter, taverns} = o, bs = this.bySvc, rnd = Math.random();
     if (w.cast) return null;      // taken up by a happening (view/townstage.js), which moves them itself
+    w.dance = 0;
+    if (w.pub) return this.pubGoal(w, o);
     if (w.hero){ const a = this.life && this.life[w.name];
+      // lodging (iq-m5-076, the user: "the tavern is also where heroes would stay"): the life engine's night's sleep is at
+      // the inn; the hero walks to the stair, goes up to a room and is not seen till morning, then comes down
+      const lodge = a && a.act === 'sleep' ? this.lodgeFor(w) : null;
+      if (lodge){ if (w.upstairs) return null; const f = lodge.pub.stair.foot; if (Math.hypot(w.x - f[0], w.y - f[1]) < 1.6){ this.goUp(w, lodge); return null; } w.doing = `going up to bed at ${lodge.name}`; w.bedAt = lodge; return f.slice(); }
+      w.bedAt = null;
+      if (w.upstairs) this.comeDown(w, 'down for breakfast');
+      if (a && a.act === 'carouse' && !w.hurt){ const P0 = B0 => B0 && B0.pub && B0.pub.dance.length ? B0 : null, Bp = P0(a.service && bs[a.service] ? nearestB(bs[a.service], w) : null);
+        if (Bp && rnd < .7 && (night || evening)){ w.danceNext = true; return pick(Bp.pub.dance).slice(); } }
       // out of the town (the Long Hunt, iq-m5-043): they walk out by the gate and are gone till they come back by it
       if (a && a.away && !w.hurt){ const gt = this.L.gate; if (Math.hypot(w.x - gt[0], w.y - gt[1]) < 1.6){ w.outOfTown = true; return null; } return gt.slice(); }
       w.outOfTown = false;
@@ -2042,7 +2123,7 @@ export class CityMap {
       const Y = !a && !night && !shelter && bs.yard ? nearestB(bs.yard, w) : null, ys = Y && this.taskSpot(Y, w);
       if (ys){ ys.doing = (w.company ? 'nothing else wants doing just now, so ' : 'off duty, ') + ys.doing; w.next = ys; w.doing = `on the way to the training yard: ${w.company ? 'nothing else wants doing just now' : 'off duty'}`; return ys.at.slice(); }
       w.doing = null; return shelter ? this.near(taverns[0]) : this.near(rnd < .5 ? r0(bs.market) || r0(taverns) : null); }
-    if (w.rival) return shelter || night ? this.near(r0(taverns)) : rnd < .4 ? this.near(r0(taverns)) : this.street(w.x, w.y, 30);
+    if (w.rival){ if (shelter || night || evening || rnd < .4){ const B = r0(taverns); if (B && B.pub && (night || evening) && rnd < .7){ const st = this.seatIn(w, B); if (st){ w.sitFor = SIT_TUNE.eat; return st; } } return this.near(B); } return this.street(w.x, w.y, 30); }      // a rival party at a table of an evening (iq-m5-076)
     if (w.animal){ if (w.animal === 'horse') return [w.x + (Math.random() - .5)*1.2, w.y + (Math.random() - .5)*.6];
       if (w.animal === 'hen'){ if (w.homeAt){ const [hx, hy] = w.homeAt, a = Math.random()*Math.PI*2, rr = .8 + Math.random()*2.2, tx = hx + Math.cos(a)*rr, ty = hy + Math.sin(a)*rr, d = this.L.d, i = Math.floor(ty)*d.W + Math.floor(tx);
         return i >= 0 && i < d.W*d.H && d.tiles[i] === T.FLOOR && !d.block[i] ? [tx, ty] : [w.x, w.y]; } return this.street(w.x, w.y, 4) || [w.x, w.y]; }      // round the coop, pecking
@@ -2058,10 +2139,42 @@ export class CityMap {
     if (night) return role === 'guard' ? this.street(w.x, w.y, 30) : evening && rnd < .3 ? this.near(r0(taverns)) : this.near(w.home);
     if (evening) return rnd < .4 ? this.near(r0(taverns)) : rnd < .65 ? this.street(w.x, w.y, 14) : rnd < .8 && this.mcells.length ? pick(this.mcells).slice() : this.near(w.home);
     if (w.stall && rnd < .85) return this.atStall(w.stall);      // behind the counter of a round market's stall
+    if (w.work && w.work.pub && /barkeep|innkeeper|cellar/.test(role) && rnd < .8){ w.anim.work = 'browse'; const q = w.work.pub.bar; return [q[0] + (Math.random() - .5)*1.2, q[1]]; }      // behind the bar (iq-m5-076)
     if (w.work && w.work.spec){ if (rnd < .4) return this.near(w.work); if (rnd < .7) return this.doorstep(w.work); }
     else if (w.work && rnd < .7) return this.near(w.work);
     return rnd < .45 && this.mcells.length ? pick(this.mcells).slice() : rnd < .6 && this.homes.length ? this.doorstep(r0(this.homes)) : this.street(w.x, w.y, 16);
   }
+  /* the common room's people (iq-m5-076): by the hour, at their own inn or tavern. Patrons a few by day and the room full
+     from the evening till after midnight; the minstrel plays from the afternoon (an inn's from the evening); barmaids
+     carry tankards between the bar and the tables while anyone is in; a courtesan sits in company at a table of an
+     evening, a word and a smile, and now and then goes up the stair and comes down a while later. Nothing more (the
+     standing rule: tasteful and off-screen), and never with the Company. Out of hours each walks out of the door and is
+     gone till the next time */
+  pubGoal(w, o){
+    const b = w.pub, P = b.pub, h = this.hour, eve = h >= 17 || h < 1, day = h >= 8 && h < 17, rnd = Math.random(), inWin = this.inWin(b.x + b.w/2, b.y + b.h/2, 12);
+    w.anim.work = null; w.pubAct = null;
+    const on = w.barmaid ? eve || day : w.minstrel ? eve || (h >= 13 && b.svc !== 'inn') : w.companion ? h >= 19 || h < 2 : eve ? true : day && w.patron < 3;
+    if (!on || !inWin){ if (w.upstairs) this.comeDown(w); if (w.gone || !inWin){ w.gone = true; w.x = w.px = P.barFront[0][0]; w.y = w.py = P.barFront[0][1]; return null; }
+      if (w.leaving && Math.hypot(w.x - w.leaving[0], w.y - w.leaving[1]) < 1.2){ w.gone = true; w.leaving = null; return null; } w.leaving = this.doorstep(b); return w.leaving; }
+    let enter = false;
+    if (w.gone){ w.gone = false; w.away = false; if (b.openK > .3){ const o0 = this.doorstep(b); if (o0){ w.x = w.px = o0[0]; w.y = w.py = o0[1]; } } else enter = true; }      // in at the door when the room is seen; else already in their place
+    if (w.upstairs){ if ((w.upFor -= 4) > 0) return null; this.comeDown(w); }
+    const t = this.pubAim(w, b, P, h, rnd); if (enter && t){ w.x = w.px = t[0]; w.y = w.py = t[1]; } return t; }
+  pubAim(w, b, P, h, rnd){
+    if (w.barmaid){ w.anim.work = 'serve'; w.serving = !w.serving; return w.serving ? pick(P.serve).slice() : pick(P.barFront).slice(); }
+    if (w.minstrel){ w.anim.work = 'play'; w.facing = 1; w.wait = 20; return P.stage.slice(); }
+    if (w.companion){ if (rnd < .12 && P.stair && h >= 20){ w.pubAct = 'up'; return P.stair.foot.slice(); }
+      const st = rnd < .85 && this.seatIn(w, b); if (st){ w.sitFor = SIT_TUNE.eat; return st; } return pick(P.barFront).slice(); }
+    // a patron: a table with friends, the bar, a dance when the music is up
+    if ((h >= 19 || h < 1) && P.dance.length && rnd < .28){ w.pubAct = 'dance'; return pick(P.dance).slice(); }
+    if (rnd < .7){ const st = this.seatIn(w, b); if (st){ w.sitFor = SIT_TUNE.eat; return st; } }
+    if (rnd < .5){ w.anim.work = 'toast'; return pick(P.barFront).slice(); }
+    return pick(P.barFront).slice(); }
+  /* where a hero of the Company lodges: the nearest inn with a stair (else any common room with one) */
+  lodgeFor(w){ const L = (this.bySvc.inn || []).filter(b => b.pub && b.pub.stair); const A = L.length ? L : this.pubs.filter(b => b.pub.stair); return A.length ? nearestB(A, w) : null; }
+  /* up the stair to a room (out of sight till they come down) */
+  goUp(w, b){ if (w.seated || w.seatGo) unseat(w, this.seats); const t = b.pub.stair.top; w.upstairs = true; w.lodge = b.name; w.away = true; w.path = null; w.x = w.px = t[0]; w.y = w.py = t[1]; w.upFor = 40 + Math.random()*50; w.wait = 4; if (w.hero) w.doing = `asleep in a room upstairs at ${b.name}`; }
+  comeDown(w, doing){ const b = w.pub || this.lodgeFor(w), f = b && b.pub.stair ? b.pub.stair.foot : null; w.upstairs = false; w.away = false; if (f){ w.x = w.px = f[0]; w.y = w.py = f[1]; } if (w.hero && doing) w.doing = doing; }
   /* the town's seats (iq-m5-068): every bench, settle, chair, pew, stool, log, stump and small fountain's rim, from the
      World Builder's seat registry (src/world/seats.js); a seat in a home is left out (homes stay shut) */
   seatBook(){ if (this.seats) return this.seats; const L = this.L, d = L.d, own = this.owner;
@@ -2073,7 +2186,7 @@ export class CityMap {
   /* whether w sits down near where it was going (tgt): idle, tired, old, an evening out, waiting; a free seat within
      reach, booked; in rain or at night only under a roof. Returns the seat's approach, or null */
   maybeSit(w, o, tgt){
-    if (!SIT.on || !tgt || w.animal || w.cart || w.worker || w.cast || w.outOfTown || w.stall || (w.lighter != null && this.dusk) || w.seatGo) return null;
+    if (!SIT.on || !tgt || w.pub || w.upstairs || w.bedAt || w.animal || w.cart || w.worker || w.cast || w.outOfTown || w.stall || (w.lighter != null && this.dusk) || w.seatGo) return null;
     const role = w.role || '', k = w.hero ? (w.next ? 0 : SIT_TUNE.hero) : w.rival ? SIT_TUNE.rival : w.crowd ? SIT_TUNE.crowd : w.porter ? SIT_TUNE.porter : /child/.test(role) ? SIT_TUNE.child
       : /elder|beggar|hermit|almoner|pilgrim/.test(role) ? SIT_TUNE.old : o.evening ? SIT_TUNE.evening : SIT_TUNE.day;
     if (!(Math.random() < k)) return null;
@@ -2099,7 +2212,7 @@ export class CityMap {
     const day = Math.floor((g.clock || 0) / DAY) + (hour < 7 ? -1 : 0); this.day = day; this.dusk = dusk || (night && hour < 21.5);
     for (const p of this.lamps){ if (hour >= 21 || hour < 6.5) { if (p.lit !== day) p.lit = day; } p.off = !(p.lit === day && (hour >= 17.5 || hour < 6.5)); }
     for (const q of this.L.d.olights || []) if (!q.street) q.off = q.sched === 'day' ? (hour < 5 || hour >= 20) : q.sched === 'dusk' ? !(hour >= 17.5 || hour < 6.5) : false;      // a baker's oven by day, a shrine's candles always
-    const o = {night, evening, dusk, shelter, taverns};
+    const o = {night, evening, dusk, shelter, taverns}; this.hour = hour;
     let paths = 0;
     const SB = this.seats;      // (made when someone first wants a seat)
     if (SB && (this._sweep = (this._sweep || 0) - dt) <= 0){ this._sweep = SIT.sweep; sweep(SB, id => { const w = this.walkers.get(id); if (w && w.id === id) return w; for (const q of this.walkers.values()) if (q.id === id) return q; return (this._squires && this._squires.get(id)) || null; }); }
@@ -2119,7 +2232,7 @@ export class CityMap {
       if (w.task){ w.task = null; w.anim.work = null; }
       if (w.seated){ rise(w); if (w.hero) w.doing = null; continue; }      // up from the seat, then on
       if (w.seatGo) unseat(w, SB);      // (booked but never got there)
-      let tgt = this.goal(w, o); if (!w.seatGo) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !tgt && (w.crowd || w.outOfTown);
+      let tgt = this.goal(w, o); if (!w.seatGo) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !!w.upstairs || !tgt && (w.crowd || w.outOfTown || (w.pub && w.gone));
       if (!tgt){ w.wait = 4; continue; }
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
       if (paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1]); if (p) w.path = p; else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }
@@ -2144,6 +2257,10 @@ export class CityMap {
         if (w.hero && w.say && Math.random() < .55){ const la = this.life && this.life[w.name]; text = who && la ? actSay(who, la.act, w.say) : w.say; }
         else if (w.hero && w.company && Math.random() < .6 && (text = heroChat(g, w.name, 'town', {place: this.place, mates: [...this.walkers.values()].filter(q => q.hero && q.company && !q.away).map(q => q.name), night, wet}))){}      // the place, the visit, the quest, the weather, each other (sim/chitchat.js, iq-m5-064)
         else if (w.lighter != null && this.dusk) text = pick(SAY.lamp);
+        else if (w.minstrel && w.anim.work === 'play') text = pick(SAY.minstrel);
+        else if (w.barmaid) text = pick(SAY.barmaid);
+        else if (w.companion) text = pick(SAY.courtesan);
+        else if (w.pub) text = pick(SAY.patron);
         else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = pick(lines);
           // a hero of the Company close by who is known here by name (sim/epithets.js), or whose friend this is (sim/friends.js): greeted
           if (w.person && Math.random() < .55){ const kn = [...this.walkers.values()].find(q => q.hero && !q.away && g.heroes[q.name] && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 4); const hh = kn && g.heroes[kn.name];
@@ -2196,6 +2313,9 @@ export class CityMap {
     if (J.act === 'hammer' || J.act === 'strike' || J.act === 'shoot'){ w.anim.work = null; if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = (J.act === 'hammer' ? .6 : J.act === 'shoot' ? 1.8 : .9) + Math.random()*.6; w.anim.atk = .3; } }
     else w.anim.work = J.act === 'browse' ? (Math.random() < .02 ? null : 'browse') : null; }
   arrive(w){ if (w.seatGo){ land(w, this.seats); return; }
+    if (w.danceNext){ w.danceNext = false; w.dance = 1; w.wait = 10 + Math.random()*14; if (w.hero) w.doing = 'dancing in the common room'; return; }
+    if (w.pubAct === 'dance'){ w.dance = 1; return; } if (w.pubAct === 'up' && w.pub){ this.goUp(w, w.pub); return; }
+    if (w.hero && w.bedAt && !w.upstairs){ const f = w.bedAt.pub.stair.foot; if (Math.hypot(w.x - f[0], w.y - f[1]) < 2.2){ this.goUp(w, w.bedAt); w.bedAt = null; return; } }      // up the stair on reaching its foot (iq-m5-076)
     if (w.hero && w.next){ w.task = w.next; w.next = null; w.doing = w.task.doing; w.wait = 12 + Math.random()*14; return; }
     if (w.worker){ w.anim.work = 'pry'; w.wait = 4 + Math.random()*6; return; } if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ p.lit = this.day; p.claim = null; } }
   /* which closed buildings are open now (by index): the followed hero's (inside, or within a step of its door) and every
@@ -2203,7 +2323,7 @@ export class CityMap {
   openFor(){
     const d = this.L.d, out = new Set(), cell = (x, y) => x < 0 || y < 0 || x >= d.W || y >= d.H ? -1 : this.owner[y*d.W + x];
     const f = this.followId && this.walkers.get(this.followId);
-    if (f && !f.away){ const cx = Math.floor(f.x), cy = Math.floor(f.y); for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++){ const i = cell(x, y); if (i >= 0) out.add(i); } }
+    if (f && (!f.away || f.upstairs)){ const cx = Math.floor(f.x), cy = Math.floor(f.y); for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++){ const i = cell(x, y); if (i >= 0) out.add(i); } }
     for (const w of this.walkers.values()) if (w.hero && w.company && !w.away){ const i = cell(Math.floor(w.x), Math.floor(w.y)); if (i >= 0) out.add(i); }
     return out; }
   /* the building a walker is in or at the door of: {name, inside} or null */

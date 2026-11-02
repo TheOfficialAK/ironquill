@@ -1325,6 +1325,19 @@ export const MODELS = {
     for (const x of [.24, .76]) s.push(box(x - .03, .29, 0, x + .03, .71, 8.4, 'iron', {noLine: true}), rod([x, .5, 8], [x + .001, .5, 8], R0 + .5, 'iron', {cut: [box(x - .1, .2, -12, x + .1, .8, 8, 'iron'), rod([x - .1, .5, 8], [x + .1, .5, 8], R0 - .3, 'iron')]}));
     s.push(box(.46, .7, 4, .54, .72, 9, 'iron', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
+  /* an inn's stair to the rooms upstairs (iq-m5-076, the user: "the tavern is also where heroes would stay"): a closed
+     flight of nine oak treads on a boarded body against the side wall, a stringer, balusters and a handrail on the open
+     side with a newel post at its foot, a landing at the back wall and the door to the rooms on it (iron straps and a
+     ring). Built with its foot to +y and its landing at y = 0, one cell wide and three long; a person stands 30 high */
+  innstair: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [], N = 9, top = 33, y0 = .42, step = (3 - y0)/N;
+    for (let k = 0; k < N; k++){ const ya = 3 - (k + 1)*step, z = (k + 1)*top/N; s.push(box(.04, ya, 0, .92, ya + step, z - 1.2, 'wood'), box(.02, ya - .02, z - 1.2, .94, ya + step, z, m)); }
+    s.push(box(.04, 0, 0, .92, y0, top - 1.2, 'wood'), box(.02, 0, top - 1.2, .94, y0, top, m));      // the landing
+    s.push(box(.9, .4, 0, .98, 3, 3, 'wood', {noLine: true}));      // the stringer's foot
+    for (let k = 0; k <= N; k += 2){ const y = 3 - k*step - step/2, z = Math.min(top, (k + 1)*top/N); s.push(rod([.93, y, z], [.93, y, z + 11], .45, 'oak', {noLine: true})); }
+    s.push(rod([.93, 2.9, 15], [.93, .1, top + 11], .7, m), box(.88, 2.86, 0, .99, 2.98, 16, m), box(.87, 2.85, 16, 1, 2.99, 17.4, m));      // the handrail and the newel post
+    s.push(box(.14, 0, top, .22, .1, top + 31, m), box(.78, 0, top, .86, .1, top + 31, m), box(.12, 0, top + 31, .88, .11, top + 34, m));      // the door frame
+    s.push(box(.22, .02, top, .78, .08, top + 31, 'oak'), box(.22, .07, top + 8, .78, .09, top + 9.2, 'iron', {noLine: true}), box(.22, .07, top + 22, .78, .09, top + 23.2, 'iron', {noLine: true}), cyl(.66, .1, .03, top + 14, top + 16, 'iron', {noLine: true}));
+    return {w: 1, h: 3, solids: s}; },
   // a dresser against the wall: a cupboard below, two shelves of plates and jugs above under a cornice
   dresser: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [box(.1, .2, 0, .9, .56, 9, m), box(.1, .2, 9, .9, .28, 26, m), box(.1, .2, 9, .16, .46, 26, m), box(.84, .2, 9, .9, .46, 26, m),
     box(.1, .2, 15, .9, .44, 15.8, m), box(.1, .2, 21, .9, .44, 21.8, m), box(.06, .18, 26, .94, .5, 27.4, m), box(.48, .56, 2, .52, .58, 7, m, {noLine: true})];

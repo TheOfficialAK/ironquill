@@ -166,6 +166,8 @@ set('chair', {aff: ['home', 'inn', 'tavern', 'hall', 'learned', 'noble']}); set(
 set('loom', {aff: ['home', 'tailor']}); set('spinwheel', {aff: ['home', 'tailor']}); set('washstand', {aff: ['home', 'inn', 'bath']}); set('cookpot', {aff: ['home', 'inn', 'tavern', 'camp']}); set('dresser', {aff: ['home', 'inn', 'noble']});
 // the Guild Quarter's rooms (iq-m5-073): the smith's quench tub, a rack of shields, an iron-bound chest
 M('furniture', 'quench shieldrack gearchest');
+// an inn's stair to the rooms upstairs (iq-m5-076): one cell wide, three long, its landing and door at the back wall
+M('furniture', 'innstair'); set('innstair', {foot: [1, 3], aff: ['inn', 'tavern']});
 set('quench', {aff: ['forge', 'smithy']}); set('shieldrack', {aff: ['armoury', 'barracks', 'yard']}); set('gearchest', {aff: ['armoury', 'barracks', 'vault', 'home']});
 set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedroll', {in3d: ['bedroll', 2]}); set('f_massage', {in3d: ['couch', 2]}); set('ianvil', {in3d: ['anvil', 1]});
 // made, and kept back on purpose
@@ -252,7 +254,7 @@ const FRONT = {
   bed: [0, 'free'], cot: [0, 'free'], bedroll: [0, 'free'], couch: [0, 'free'],
   // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
-  chair: [2, 'free'], pew: [2, 'free'], logseat: [0, 'free'], stumpseat: [0, 'free'], cookpot: [0, 'free'], spinwheel: [0, 'free'], loom: [0, 'wall'], washstand: [0, 'wall'], dresser: [0, 'wall'],
+  innstair: [0, 'wall'], chair: [2, 'free'], pew: [2, 'free'], logseat: [0, 'free'], stumpseat: [0, 'free'], cookpot: [0, 'free'], spinwheel: [0, 'free'], loom: [0, 'wall'], washstand: [0, 'wall'], dresser: [0, 'wall'],
   hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
   orecart: [0, 'free'], counter: [0, 'free'], fishslab: [0, 'centre'], eeltrap: [0, 'wall'], curio_cabinet: [0, 'wall'], weir: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
   // the sprites drawn as a 3D model outdoors take their model's (as3d); mirrored sprites back onto a wall

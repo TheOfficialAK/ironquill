@@ -1,4 +1,7 @@
-# Checkpoint (2 Nov 2026, evening UTC+8; main at iq-m5-075, e3213c2). Resume here.
+# Checkpoint (2 Nov 2026, late; branch `work-tavern76` at iq-m5-076, from main at iq-m5-075). Resume here.
+
+## iq-m5-076 built (branch `work-tavern76`; pushed, checks run, not on main)
+The tavern task below: buildings that open are roomier (inns 15x12, taverns 14x11, village inns 13x10, smiths, temples, shops and guild halls a size up; places grew a little so homes are kept; `src/world/towns.js` rewritten); every inn and tavern a long common room (bar and kegs, hearth, the stair to the rooms upstairs (new 3D `innstair`), the minstrel's corner and dance floor, tables in groups); its people (barmaids with tankards, a minstrel with a lute and the realm's own songs, patrons full of an evening and dancing from 19:00, rival parties at tables, courtesans in towns kept tasteful and off-screen); the Company lodges upstairs at the inn during the life engine's sleep ("Asleep in a room upstairs at ..." on the follow card); the raid note on the hall placed clear of the chips (UI audit passes). View only; the sim's sleep unchanged. Details and open choices in `docs/m5-living.md` (section iq-m5-076); shots `node tools/shots76.cjs <dir> [prefix] [port]`. To release: merge onto main, rerun the checks, republish the preview (no new src files).
 
 iq-m5-075 (the party walks like people) is released on main and the preview (v87).
 

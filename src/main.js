@@ -483,6 +483,7 @@ const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
    their time off from the hall */
 function townDoing(town, w){
   if (w.cast){ const q = (hud.townHappen || []).find(z => z.key === w.cast); return q ? `Caught up in ${String(q.title).toLowerCase()}.` : 'Caught up in something in the street.'; }
+  if (w.upstairs) return `Asleep in a room upstairs at ${w.lodge}.`;      // lodging at the inn (iq-m5-076)
   const a = town.life && town.life[w.name];
   if (a){ const p = personById(a.npc); return `${cap(a.title)}${p ? `, with ${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}` : ''}${a.why ? `, ${a.why}` : ''}.`; }      // and why (iq-m5-064, the user's point 1: nobody wanders without a reason)
   if (w.hurt) return 'Resting a wound.';
@@ -490,7 +491,7 @@ function townDoing(town, w){
   const h = guild.heroes[w.name]; return w.company ? 'With the Company, looking about the town.' : `Off duty from the hall: ${h && h.duty === 'rest' ? 'resting' : 'between contracts'}, out in ${town.P.name}.`;
 }
 /* where in the town they are: in a building, at its door, or on the streets */
-function townWhere(town, w){ const a = town.life && town.life[w.name]; if (a && a.away) return `Out of ${town.P.name} with the hunt; back when it is done.`; const b = town.buildingOf(w); if (b) return b.inside ? `In ${b.name}.` : `At the door of ${b.name}.`; return w.path && w.path.length ? `Walking the streets of ${town.P.name}.` : `Out in ${town.P.name}.`; }
+function townWhere(town, w){ if (w.upstairs) return `Upstairs at ${w.lodge}, in a rented room.`; const a = town.life && town.life[w.name]; if (a && a.away) return `Out of ${town.P.name} with the hunt; back when it is done.`; const b = town.buildingOf(w); if (b) return b.inside ? `In ${b.name}.` : `At the door of ${b.name}.`; return w.path && w.path.length ? `Walking the streets of ${town.P.name}.` : `Out in ${town.P.name}.`; }
 const HALL_ACT = {strike: 'Striking the training dummy.', shoot: 'Shooting at the butts.', spar: 'Sparring in the yard.', sleep: 'Asleep in the bunks.', read: 'Reading in the archive.', pray: 'Praying in the chapel.', hammer: 'Working at the forge.',
   spa: 'Soaking in the baths.', ask: 'Asking the Steward what needs doing.', rest: 'Resting.', hearth: 'Warming up by the hearth.', count: 'Counting the coffers.', stand: 'On guard.', idle: 'Taking it easy in the hall.', hurt: 'Laid up in the infirmary.', tend: 'Tending the wounded.', nurse: 'Being nursed.'};
 function hallDoing(w){ const J = w.job, h = guild.heroes[w.name]; if (h && h.injuredUntil > guild.clock) return 'Mending a wound.'; if (w.staff && w.staff.act === 'steward') return 'Keeping the guild\'s books at the great hall\'s table.'; return (J && HALL_ACT[J.act]) || (w.path && w.path.length ? 'Crossing the hall.' : 'At the hall.'); }

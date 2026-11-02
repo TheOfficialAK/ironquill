@@ -190,10 +190,14 @@ function paint(L, view, flip, P, mode){
   const legY = L.F ? L.AY + L.F.legs : 0, low = P.kneel ? 3 : P.sit ? -1 : P.low || 0, uy = g[1] + low;
   // the near arm and the weapon about the shoulder (behind the body when seen from behind)
   const arm = () => { if (L.gait) return; const ar = P.ar || [0, 0, 0], F = L.F, px = L.AX + F.pivot[0] + g[0], py = L.AY + F.pivot[1] + uy - up;
+    if (P.tool === 'lute' && weapon){ const lx = Math.round(px - 2), ly = Math.round(py + 6); ext(lx - 9, ly - 8, 15, 14);      // a lute held across the body, its neck up to the far shoulder (iq-m5-076)
+      q.fillStyle = '#3a2414'; q.fillRect(lx - 1, ly - 1, 6, 6); q.fillRect(lx, ly - 2, 4, 8); q.fillStyle = '#a86a32'; q.fillRect(lx, ly, 4, 4); q.fillRect(lx + 1, ly - 1, 2, 6); q.fillStyle = '#d89a52'; q.fillRect(lx, ly, 2, 1);
+      q.fillStyle = '#2a1a0e'; q.fillRect(lx + 1, ly + 1, 2, 2); q.fillStyle = '#5a3a1e'; for (let k = 1; k <= 7; k++) q.fillRect(lx - k, ly - 1 - Math.round(k*.85), 1, 2); q.fillStyle = '#3a2414'; q.fillRect(lx - 9, ly - 8, 2, 2); }
     q.save(); q.translate(Math.round(ar[1] || 0), Math.round(ar[2] || 0)); if (ar[0]){ q.translate(px, py); q.rotate(ar[0]); q.translate(-px, -py); } Mt = q.getTransform();
     put(S.arm, g[0], uy - up);
     const W = P.pull && L.bow ? L.bow.cut : L.weap; if (!P.stow && W && weapon){ ext(W.x + g[0], W.y + uy - up, W.c.width, W.c.height); q.drawImage(W.c, W.x + g[0], W.y + uy - up); }
     if (P.tool === 'hammer' && weapon){ const hx = Math.round(L.AX + F.pivot[0] + g[0] + 3), hy = Math.round(L.AY + F.pivot[1] + uy - up + 1); ext(hx - 1, hy - 7, 4, 9); q.fillStyle = '#6a4a2a'; q.fillRect(hx, hy - 5, 1, 7); q.fillStyle = '#4a4a52'; q.fillRect(hx - 1, hy - 7, 4, 2); q.fillStyle = '#9a9aa6'; q.fillRect(hx - 1, hy - 7, 4, 1); }
+    if (P.tool === 'tankard' && weapon){ const hx = Math.round(L.AX + F.pivot[0] + g[0] + 1), hy = Math.round(L.AY + F.pivot[1] + uy - up + 7); ext(hx - 1, hy - 1, 5, 6); q.fillStyle = '#4a3320'; q.fillRect(hx - 1, hy, 4, 5); q.fillStyle = '#8a6238'; q.fillRect(hx, hy, 2, 4); q.fillStyle = '#9a9aa6'; q.fillRect(hx - 1, hy + 1, 4, 1); q.fillStyle = '#efe6cc'; q.fillRect(hx - 1, hy - 1, 4, 1); q.fillStyle = '#4a3320'; q.fillRect(hx + 3, hy + 1, 1, 2); }      // a tankard, its froth on top (iq-m5-076)
     if (P.pull && L.bow && weapon){ const B = L.bow, sx = B.x + g[0] + .5, gy = L.AY + F.pivot[1] + 2 + uy - up + .5, nx = sx - P.pull; ext(nx - 2, B.y0, sx - nx + 14, B.y1 - B.y0 + 2); q.strokeStyle = B.col; q.lineWidth = 1; q.beginPath(); q.moveTo(sx, B.y0 + 1 + uy - up); q.lineTo(nx, gy); q.lineTo(sx, B.y1 - 1 + uy - up); q.stroke();
       q.fillStyle = '#7a5530'; q.fillRect(Math.round(nx), Math.round(gy - .5), 9, 1); q.fillStyle = '#c8ccd4'; q.fillRect(Math.round(nx) + 9, Math.round(gy - .5) - 1, 2, 3); q.fillStyle = '#e8e2d0'; q.fillRect(Math.round(nx) - 1, Math.round(gy - .5) - 1, 2, 1); }
     q.restore(); Mt = BASE; };
@@ -313,7 +317,8 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     else if (o.fight && e.target && e.cd > 0 && e.cd < .22 && WINDUP[style]){ const i = e.cd < .11 ? 1 : 0; P = mulPose(WINDUP[style], i ? 1 : .5); pk = 'w' + style + i; }
     else if (o.carrying) P = Object.assign({}, CYCLES.lift[0]), pk = 'carry';
     else if (work && !moving) P = (cyc(work, 0, (now*(work === 'pry' ? 1.7 : work === 'browse' ? .35 : work === 'cheer' || work === 'wave' ? 1.5 : .8) + s.ph) % 1));
-    else if (e.dance > 0 && !moving){ P = Object.assign({}, CYCLES.cheer[Math.floor(now*4) % 2]); pk = 'dance' + (Math.floor(now*4) % 2); }
+    else if (e.dance > 0 && !moving){ const i = Math.floor(now*3.2 + s.ph) % 4; P = CYCLES.dance[i]; pk = 'dance' + i; }      // a country dance, each dancer on their own beat (iq-m5-076)
+    if (!P && A.work === 'serve'){ P = CYCLES.serve[0]; pk = 'serve'; }      // a barmaid's tankard carried walking too
     if (moving){ const W = cyc(speed > 3.2 && !crowd ? 'run' : 'walk', 6, walkPh); if (!P) P = W; else { P = Object.assign({}, P, {la: W.la, lb: W.lb}); if (!P.g) P.g = W.g; } }
     if (!P) P = cyc('idle', 4, (now*.42 + s.ph/6.3) % 1);
     if (s.land > 0 && now - s.land < .22){ const k = (now - s.land)/.22; sq = [1 + .14*(1 - k), 1 - .16*(1 - k)]; }

@@ -26,7 +26,7 @@ import { TOWNS } from './towns.js';
 export const GROW = {
   // the core's reach from the nearest square, in cells, by kind (a great city's several squares each have their own; a port and
   // a mining town reach further since the round-6 district buildings took yards of their own: iq-m5-055)
-  core: {capital: 70, port: 70, mining: 60, hold: 42, town: 34, stilt: 24, village: 26, camp: 14, fair: 14},
+  core: {capital: 70, port: 70, mining: 60, hold: 48, town: 34, stilt: 24, village: 26, camp: 14, fair: 14},
   extra: 2,            // a grown quarter has a couple of homes more than it rehouses: new families come with the work
   house: [6, 7],       // a new house's front, cells (its depth is GROW.depth, or deeper to take a building heroes use)
   depth: 6,

@@ -115,14 +115,20 @@ export const CYCLES = {
   // arms up: a wave, a salute, a cheer (a hop), lifting or carrying overhead, a hand held out
   wave: [{ar: [-2.6, 0, -1]}, {ar: [-2.3, 1, -1]}], salute: [{ar: [-2.2, 0, -1]}], cheer: [{ar: [-2.6, 0, -1], bk: [0, -3], g: [0, -2]}, {ar: [-2.5, 0, -1], bk: [0, -3]}],
   lift: [{ar: [-2.5, 0, -2], bk: [0, -3]}, {ar: [-2.5, 0, -3], bk: [0, -4], g: [0, -1]}], give: [{ar: [-1.4, 2, 0]}],
+  // the tavern's (iq-m5-076): a minstrel's lute strummed at the hip, a tankard carried at the chest, a country dance (a
+  // hop and a kick, the arms swinging up and down in turn), a tankard raised in a toast
+  play: [{ar: [.25, 0, 1], hd: [0, 1], tool: 'lute'}, {ar: [-.15, 0, 0], tool: 'lute'}, {ar: [.3, 0, 1], hd: [1, 1], tool: 'lute'}, {ar: [-.1, 0, 0], up: 1, tool: 'lute'}],
+  serve: [{ar: [-1.25, 1, -1], tool: 'tankard'}],
+  dance: [{ar: [-2.4, 0, -1], la: [1, -2], lb: [0, 0], g: [0, -1], bk: [1, 0]}, {ar: [-.4, 0, 0], la: [0, 0], lb: [0, 0], bk: [-1, -2]}, {ar: [.3, 0, 0], la: [0, 0], lb: [-1, -2], g: [0, -1], bk: [0, -3]}, {ar: [-1.6, 0, -1], la: [0, 0], lb: [0, 0], bk: [-1, 0]}],
+  toast: [{ar: [-2.3, 0, -1], tool: 'tankard'}, {ar: [-2.1, 1, -1], tool: 'tankard', hd: [0, -1]}],
   // a berserker's leap: crouched to spring, tucked in the air, the axe over the head
   crouch: [{kneel: 1, ar: [-.7, -1, -1], hd: [1, 0]}], tuck: [{la: [1, -3], lb: [2, -2], ar: [-.35, -1, -3], hd: [1, 0]}]
 };
-for (const k of ['browse', 'rummage', 'kneel', 'bandage', 'sit', 'pray', 'mourn', 'wave', 'cheer', 'lift', 'give', 'salute']) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
+for (const k of ['browse', 'rummage', 'kneel', 'bandage', 'sit', 'pray', 'mourn', 'wave', 'cheer', 'lift', 'give', 'salute', 'play', 'serve', 'dance', 'toast']) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 /* life engine activities and closing beats (anim.work) to their pose */
 export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry', rummage: 'rummage', search: 'rummage', browse: 'browse', study: 'browse',
   kneel: 'kneel', bind: 'bandage', bandage: 'bandage', light: 'kneel', mourn: 'mourn', sit: 'sit', pray: 'pray', wave: 'wave', salute: 'salute',
-  cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift'};
+  cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift', play: 'play', serve: 'serve', toast: 'toast'};
 /* the frames of everything above, so the policing can count them */
 export const POSES = Object.assign({}, Object.fromEntries(Object.entries(ATTACKS).map(([k, A]) => ['atk:' + k, A.keys.length])), Object.fromEntries(Object.entries(CYCLES).map(([k, c]) => [k, c.length])));
 /* the attack frames a cached animation is cut into (a frame each 1/8 of its time) */
