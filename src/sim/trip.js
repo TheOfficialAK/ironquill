@@ -35,10 +35,10 @@ import { hasTemple, templePlaces } from './works.js';
 import { placeWhere, recentPuzzles, PZ } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
 import { surveyOn } from './scholars.js';
 import { planMeet } from './meet.js';
-import { gearHold, readyWord } from './wear.js';      // worn gear mended before the next contract (iq-m5-067j)      // others met inside a dungeon (iq-m5-067)      // a cartographer's survey of the site (Treasury II, K1)
+import { gearHold, readyWord, smithDetour, wearHour, mendSpot, wornEnough } from './wear.js';      // worn gear mended before the next contract (iq-m5-067j)      // others met inside a dungeon (iq-m5-067)      // a cartographer's survey of the site (Treasury II, K1)
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
-const REST = {Push: 1, Balanced: 2.5, Protect: 5};
+export const REST = {Push: 1, Balanced: 2.5, Protect: 5};
 /* how much of the walk home a camp rest stands in for (tuned so the Company's contracts a day match iq-m5-011's) */
 export const CAMP_TUNE = {k: .1};
 
@@ -148,6 +148,10 @@ export function readyFor(g, T){ if (!T) return 0; const r = T.readyAt || 0, N = 
 /* the player's pick is a contract and the Company's gear is still being mended (sim/wear.js): the clock time it is done,
    else 0 (a walk to a town or the hall never waits for it) */
 const pickGear = (g, T) => { const N = nextStop(g); return N && !isStop(N.place) && T && T.phase === 'home' ? gearHold(g, T.party || []) : 0; };
+/* the Steward's word on the player's pick when a smith close by would have the gear mended sooner (sim/wear.js
+   smithDetour, iq-m5-069): the pick comes first, so it is only said ("; the smith at Greywater would be quicker") */
+function smithHint(g, T, N){ if (!T || T.phase !== 'home' || !N || isStop(N.place)) return ''; const D = smithDetour(g, T.place || 'hall', T.party || [], N.place, {until: T.readyAt});
+  return D ? `; the Steward says ${D.by} would be quicker` : ''; }
 /* the clock time a quest step one of the Company is working on in this place is done (sim/life.js 'quest'), else 0 */
 function questHold(g, T){ const A0 = (g.life && g.life.acts) || {}; let until = 0;
   for (const n of T.party || []){ const a = A0[n]; if (a && a.id === 'quest' && a.place === T.place) until = Math.max(until, a.until*HOUR); }
@@ -166,7 +170,7 @@ export function pickWait(g){
   const S = g.life && g.life.scene, hold = sceneHold(g, T); if (hold && hold > now) return `waits for ${listNames(S.names)} to come back (the Company sets out together)`;
   const w = T.why || ''; if (/^(waits|has no|is short|stays to defend)/.test(w)) return w;
   const left = (readyFor(g, T) - now)/HOUR; if (questHold(g, T) > now && left > 0) return 'finishes the quest step it is on first';
-  { const gw = pickGear(g, T); if (gw > now && gw >= readyFor(g, T) - 1) return `mends its gear first (ready by ${readyWord(g, gw)})`; }
+  { const gw = pickGear(g, T); if (gw > now && gw >= readyFor(g, T) - 1) return `mends its gear first (ready by ${readyWord(g, gw)}${smithHint(g, T, N)})`; }
   if (left > .99) return `rests about ${Math.round(left)} more hour${Math.round(left) === 1 ? '' : 's'} first`;
   return null;
 }
@@ -183,7 +187,7 @@ export function pickWhen(g){
   const w = T.why || ''; if (/^(waits|has no|is short|stays to defend)/.test(w)) return `but first it ${w}`;
   const ready = readyFor(g, T), left = (ready - now)/HOUR;
   if (questHold(g, T) > now && left > 0) return 'after this quest step';
-  { const gw = pickGear(g, T); if (gw > now && gw >= ready - 1) return `once its gear is mended (ready by ${readyWord(g, gw)})`; }
+  { const gw = pickGear(g, T); if (gw > now && gw >= ready - 1) return `once its gear is mended (ready by ${readyWord(g, gw)}${smithHint(g, T, N)})`; }
   if (left > .99) return `after resting about ${Math.round(left)} hour${Math.round(left) === 1 ? '' : 's'}`;
   if (left > 0 && T.place && T.place !== 'hall' && placeById(T.place)) return `once this hour's business in ${placeName(T.place)} is done`;
   return 'setting out now';
@@ -262,6 +266,7 @@ export function tripStep(g){
       // a move: walk to the hall, Greywater or a city, and stay there a while
       moveTo(g, place, dest, F.names, carry, F.stand, pick ? null : why, !!pick);
       R.trip.purpose = purposeFor(g, pick, sn0, F, dest);      // what the Company goes there for, carried into its stay (sim/life.js PURPOSE, iq-m5-064)
+      if (!pick && sn0 && sn0.smith){ R.trip.smith = sn0.smith.rest ? 'rest' : 'mend'; if (globalThis.__IQ_SMITH) globalThis.__IQ_SMITH.push({day: dayNo(g), from: place, to: dest, saves: sn0.smith.saves, h: sn0.smith.hours}); }      // (__IQ_SMITH: tools count the detours)      // to a smith to mend its gear: it stays only for the mending (sim/wear.js smithDetour, iq-m5-069)
       return 'out';
     }
     // a contract: the player's site, or the Steward's pick for the party's level
@@ -303,8 +308,12 @@ export function tripStep(g){
     // temple and then lived there for hours on end); else in a city, town or village it stays a while and lives there (sim/life.js)
     if (nextStop(g) && nextStop(g).place === place && !T.turned) g.realm.next = null;      // the pick reached (it was on its way there anyway): done (iq-m5-064)
     const turned = T.turned && nextStop(g) && nextStop(g).place !== place;      // turned back for the player's pick: straight on from here
-    const stay = T.mend || turned ? 0 : base && base.stay != null ? base.stay : stayHours(place), rest = turned ? 0 : REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest'));
-    Object.assign(T, {phase: 'home', place, arrived: g.clock, restUntil: g.clock + rest*HOUR, readyAt: g.clock + (rest + stay)*HOUR, why: base ? base.why : T.mend ? `rests at ${placeName(place)} while the wounded are tended` : stay ? `stays in ${placeName(place)}${(w => w ? ' ' + w : '')(purposeWords(g, T.purpose))}` : `rests at ${placeName(place)}`});
+    // a detour to a smith (sim/wear.js smithDetour, iq-m5-069): it rested at the camp already, so it stays only while the gear is
+    // mended (a contract waits for that on its own); a stay in the town is for another time
+    const smith = T.smith && !turned && (placeById(place) || isCamp(place));      // (T.smith 'rest': it broke camp, so it rests here instead)
+    const stay = T.mend || turned || smith ? 0 : base && base.stay != null ? base.stay : stayHours(place), rest = turned || (smith && T.smith !== 'rest') ? 0 : REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest'));
+    Object.assign(T, {phase: 'home', place, arrived: g.clock, restUntil: g.clock + rest*HOUR, readyAt: g.clock + (rest + stay)*HOUR, why: base && !smith ? base.why : T.mend ? `rests at ${placeName(place)} while the wounded are tended` : smith ? 'has its gear mended' : stay ? `stays in ${placeName(place)}${(w => w ? ' ' + w : '')(purposeWords(g, T.purpose))}` : `rests at ${placeName(place)}`});
+    if (smith){ wearHour(g); const sp = mendSpot(g, (T.party || [])[0]); T.why = `has its gear mended by ${sp.by}`; }      // the smith's pace from now
     if (base && base.tended.length) R.feed.push({day: dayNo(g), text: `At ${isCamp(place) ? 'the forward camp' : 'the chapter house'} the wounds of ${listNames(base.tended)} are cleaned and dressed.`, good: true});
     if (place === 'hall'){ fixCompany(g).since = 0; T.carry = []; unpackHall(g); }      // home: the pack is unpacked into the stash (sim/pack.js)
     else if (base && isCamp(place)) unpackCamp(g);      // at the forward camp, the gear goes into its small stash (a chapter house keeps none: the pack stays with the Company)
@@ -333,7 +342,12 @@ export function tripBack(g){
   // the old walk home took, so the Company's pace (and the guild's gold) stays what it was before it camped (iq-m5-013)
   const campH = REST[g.charter.care || 'Balanced'] + CAMP_TUNE.k * legHours(g, pathBetween(site.id, 'hall', g));
   const resc = R.rescueHours || 0; R.rescueHours = 0;      // the hours before the bearers found them (sim/guild.js rescue)
-  Object.assign(T, {phase: 'home', place: site.id, readyAt: g.clock + (campH*(1 - relicPower(g, 'rest')) + resc)*HOUR, why: `camps at ${site.name}`, events: [], mods: {}});
+  Object.assign(T, {phase: 'home', place: site.id, campAt: g.clock, readyAt: g.clock + (campH*(1 - relicPower(g, 'rest')) + resc)*HOUR, why: `camps at ${site.name}`, events: [], mods: {}});
+  delete T.smithGo; delete T.smith;
+  // a very hard fight: the Steward may break camp for a smith close by (sim/wear.js smithDetour, iq-m5-069), when going
+  // there and resting and mending there is quicker than the camp; decided now, said on the realm card and in the feed
+  if (!nextStop(g) && !resc && wornEnough(g, T.party, g.clock)){ const sn = stewardNext(g, site.id, true);
+    if (sn && sn.smith){ T.smithGo = Object.assign({from: site.id, at: g.clock}, sn.smith); T.readyAt = g.clock; T.why = `breaks camp at ${site.name.replace(/^The /, 'the ')} for ${sn.smith.by}`; } }
 }
 /* set the Company on the road to a stop: party walks, carry are the wounded travelling with it */
 function moveTo(g, place, dest, party, carry, stand, why, asked, mend){

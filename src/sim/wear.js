@@ -17,10 +17,10 @@
    State: h.worn = {left: hours of work, at: clock of the last reckoning, rate: hours of work an hour}. Reckoned each
    hour (from sim/camps.js basesHour) and at every contract's end; deterministic, no dice. */
 import { DAY, HOUR, siteById } from './realm.js';
-import { placeById } from './world.js';
-import { isCamp, campRepair } from './camps.js';
+import { placeById, PLACES } from './world.js';
+import { isCamp, campRepair, theCamp } from './camps.js';
 import { tierOf, smithSpeed, masters } from './forge.js';
-import { awayNames } from './company.js';
+import { awayNames, pathBetween, legHours, placeName } from './company.js';
 import { worksServices } from './works.js';
 
 export const WEAR = {floor: .22, down: 1, lost: .75, back: .25, cap: 3};      // halved (the user, 2 Nov: "reduce the mending time")      // hours of mending work: each floor fought through, going down, a lost fight, a retreat; at most cap
@@ -68,6 +68,9 @@ function reckon(g, n, h){
 /* a contract has ended (sim/guild.js settle): the party's gear takes its wear */
 export function wearAfter(g, run){
   const R = run && run.result; if (!R || !g.heroes) return;
+  // everyone's mending brought up to now first: a contract settled while away moves the clock on by its length, and those
+  // not in it (a squad, the hall) were left unreckoned until the next hour (iq-m5-069: the policing's late guild, seed 7077)
+  wearHour(g);
   for (const h of run.heroes || []){ const H = g.heroes[h.name]; if (!H || h.dead) continue; const w = wearOf(R, h); if (w <= 0) continue;
     reckon(g, h.name, H); const W = H.worn || (H.worn = {left: 0, at: g.clock || 0, rate: RATE.field});
     W.left = Math.min(WEAR.cap, Math.round((W.left + w)*100)/100); W.at = g.clock || 0; W.rate = mendSpot(g, h.name).rate; W.from = run.squadName ? 'squad' : 'company'; }
@@ -87,6 +90,52 @@ export function readyWord(g, t){ const hr = Math.ceil(t/HOUR - 1e-6), clockHr = 
 export function wornLine(g, n){ const t = mendedAt(g, n); return t > (g.clock || 0) ? `gear being mended: ready by ${readyWord(g, t)}` : null; }
 /* the Company's line: its gear being mended and when it is ready, or null */
 export function companyWornLine(g){ const T = g.realm && g.realm.trip; if (!T) return null; const t = gearHold(g, T.party || []); return t ? `gear being mended: ready by ${readyWord(g, t)}` : null; }
+
+/* ------------------------------------------------------------------ the smith's detour (iq-m5-069)
+   The user, 2 Nov: "yes" to the Steward taking the Company to a town's smith after a very hard fight. When a contract
+   leaves the worst-worn member of the Company more than DETOUR.share of the most mending a fight can leave (WEAR.cap),
+   and a smith is close (a town's smithy or armoury, Cinderhold's great forge, or the forward camp's smith), the Steward
+   breaks camp and goes there first when the way there, the rest and the mending there and the road on to the next
+   contract are quicker than resting and mending at the dungeon's camp and going straight on (hours compared; the road's
+   own slow mending counted; the rest still due at the camp is taken at the smith's instead). Decided once, as the
+   contract ends (sim/trip.js tripBack), by sim/company.js stewardNext, which asks only when nothing comes first (the hall
+   threatened, the wounded, a quest, a feast) and the Company would otherwise take a contract next; also when it is ready
+   to set out with gear still being mended. Never over the player's pick (the Steward only says it would be quicker:
+   sim/trip.js pickWait, pickWhen). The repairs bill is unchanged; under the Save Purse only a way there with no fare.
+   Squads mend where they are. Reads only. */
+export const DETOUR = {share: 1/3, reach: 8, gain: 0};      // (the user, 2 Nov: 'you decide': a third of the cap, and no slower) the worn share of WEAR.cap; the most hours to the smith; the least hours saved
+/* hours of mending work a hero has left at clock t, at the pace they are mending now */
+const workAt = (g, n, t) => { const W = g.heroes && g.heroes[n] && g.heroes[n].worn; return W ? Math.max(0, W.left - Math.max(0, t - (W.at || t))/HOUR*(W.rate || RATE.field)) : 0; };
+/* the smiths the Company could go to: [{place, rate, by}] (by: the words for who mends it) */
+function smiths(g){ const out = [];
+  for (const P of PLACES){ const r = townRate(g, P.id); if (r) out.push({place: P.id, rate: r, by: r >= RATE.great ? `the great forge at ${P.name}` : `the smith at ${P.name}`}); }
+  const C = theCamp(g); if (C) out.push({place: C.id, rate: RATE.camp, by: 'the forward camp\'s smith'});
+  return out; }
+/* is the Company's gear worn enough for the Steward to think of a smith: the worst member's work left at clock t */
+export const worstWork = (g, names, t) => Math.max(0, ...(names || []).map(n => workAt(g, n, Math.max(g.clock || 0, t || 0))));
+export const wornEnough = (g, names, t) => worstWork(g, names, t) > WEAR.cap*DETOUR.share;
+/* where the Steward would take the Company to have its gear mended before the contract at next (a site id, or null when
+   not known), from place; o.until: when the rest at the camp here would end (clock), o.rest: the rest taken on arrival
+   instead (hours). {place, by, why, hours, saves, rest} or null */
+export function smithDetour(g, place, names, next, o){
+  if (!place || place === 'hall' || isCamp(place) || !names || !names.length || !g.heroes) return null;
+  const t = g.clock || 0, work = names.map(n => workAt(g, n, t)), worst = Math.max(0, ...work);
+  if (worst <= WEAR.cap*DETOUR.share) return null;
+  if (placeById(place) && townRate(g, place) >= RATE.smith) return null;      // smiths here already
+  const rateHere = Math.max(RATE.road, ...names.map(n => mendSpot(g, n).rate));
+  if (rateHere >= RATE.smith) return null;      // the forward camp's smith already works on it here
+  const O = o || {}, campLeft = Math.max(0, ((O.until || 0) - t)/HOUR), restThere = campLeft > 0 ? (O.rest || 0) : 0;
+  const on = id => next && id !== next ? legHours(g, pathBetween(id, next, g)) : 0;
+  const stay = Math.max(campLeft, ...work.map(w => w/rateHere)) + on(place), save = (g.charter || {}).purse === 'Save';
+  let best = null;
+  for (const S of smiths(g)){ if (S.place === place) continue;
+    const path = pathBetween(place, S.place, g), h = legHours(g, path); if (!(h > 0) || h > DETOUR.reach || (save && path.fare > 0)) continue;
+    const there = Math.max(restThere, ...work.map(w => Math.max(0, w - h*RATE.road)/S.rate)), go = h + there + on(S.place);
+    if (go <= stay - DETOUR.gain && (!best || go < best.go)) best = Object.assign({go, hours: h}, S); }
+  if (!best) return null;
+  const s = siteById(place), from = s ? s.name.replace(/^The /, 'the ') : placeName(place);
+  return {place: best.place, by: best.by, hours: best.hours, rest: restThere > 0, saves: Math.round((stay - best.go)*10)/10, why: `to ${best.by} to mend its gear after ${from}, then on`};
+}
 
 /* the continuity engine's checks (sim/continuity.js): nobody sets out on a contract with gear still being mended, and
    mending never holds anyone for long */
@@ -110,5 +159,5 @@ export const WEAR_TIPS = {
     how: 'Floors fought, a hero going down, a lost fight and a retreat wear it. Mending runs alongside the rest after a contract, so only a hard one adds a few hours. A smith mends it faster; a walk to a town never waits for it.'},
   mending: {title: 'Mending gear', what: `Hours of work to put worn gear right, ${WEAR.cap} at most after the hardest fight. The heroes do it themselves at a dungeon's camp; a smith does it twice as fast.`,
     forWhat: 'Why the Company sometimes rests a little longer after a hard contract.',
-    how: 'Done on its own wherever the heroes rest. Sooner with the hall\'s Forge and a smith working it, in a town with a smithy or armoury, at a forward camp, or with a master smith in the guild\'s employ.'}};
+    how: 'Done on its own wherever the heroes rest. Sooner with the hall\'s Forge and a smith at work, in a town\'s smithy or armoury, at a forward camp, or with a master smith employed. After a very hard fight the Steward may go to a smith nearby.'}};
 export { DAY };

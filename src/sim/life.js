@@ -509,7 +509,8 @@ export const PURPOSE = {
   sell: {one: true, say: 'to sell what the pack carries', acts: ['haggle', 'marketday', 'market']},
   rebuild: {say: 'to help rebuild the town', acts: ['rebuild', 'help']},
   pick: {one: true, say: 'as you asked', acts: ['market', 'physic', 'whetstone']},
-  defend: {one: true, say: 'on its way home to defend the hall', acts: ['market', 'physic']}};
+  defend: {one: true, say: 'on its way home to defend the hall', acts: ['market', 'physic']},
+  smith: {say: 'to have its gear mended', acts: ['temper', 'fitting', 'masterwork', 'whetstone']}};      // the Steward's detour to a smith (sim/wear.js smithDetour, iq-m5-069)
 /* why a hero does what they do, when it is not the visit's purpose: by the need it serves most */
 const NEED_WHY = {rest: 'to rest before the road', fun: 'to lift their spirits', coin: 'to earn the guild some coin', gear: 'to see to their gear', faith: 'to keep their faith', fame: 'to make the guild\'s name here',
   lore: 'to learn what the town knows', bond: 'to be with the Company', train: 'to keep sharp', heal: 'to mend', quest: 'for a quest the Company has taken up'};

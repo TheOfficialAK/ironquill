@@ -78,6 +78,7 @@ export function buildArea(seed, map, land){
     const clear = (x, w) => Math.max(cy - 2, ...Array.from({length: w + 2}, (_, k) => ry(x - 1 + k) + 2));      // the road wanders: the back row keeps a cell off it
     obj('tent', cx - 6, clear(cx - 6, 2), 0); obj('tent', cx + 4, clear(cx + 4, 2), 1); obj('bannerpole', cx - 2, clear(cx - 2, 1), 0); obj('hitchrail', cx + 1, clear(cx + 1, 2), 0);
     put('campfire', cx, cy + 1, {light: 1}); for (const [dx, dy] of [[-2, 0], [2, 0], [-2, 2], [2, 2]]) put('f_bedroll', cx + dx, cy + 1 + dy);
+    obj('logseat', cx - 1, cy, 0); obj('stumpseat', cx - 1, cy + 2, 1); obj('stumpseat', cx + 1, cy + 2, 0);      // a log and two stumps round the fire to sit on (iq-m5-068, src/world/seats.js)
     obj('wagon', cx - 7, cy + 3, 0); obj('barrelstack', cx - 4, cy + 4, 0); put('f_sacks', cx - 5, cy + 2); obj('strongbox', cx - 3, cy + 3, 0);
     obj('anvil', cx + 5, cy + 2, 0); obj('grindstone', cx + 6, cy + 4, 0); obj('firewood', cx + 3, cy + 4, 0);
     spots.fire = [cx + .5, cy + 1.5]; spots.seats = [[cx - 1.4, cy + .6], [cx + 2.4, cy + .6], [cx - 1.4, cy + 2.6], [cx + 2.4, cy + 2.6]];
