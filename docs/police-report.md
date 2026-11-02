@@ -1,20 +1,13 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-076`, 2026-11-02 10:29 UTC, 2666 s. Layers: static, data, sim, world, live, advise, tools.
+Build `iq-m5-076`, 2026-11-02 11:25 UTC, 2587 s. Layers: static, data, sim, world, live, advise, tools.
 
-**1 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 150 notes · 5 proposals (what to build or change next).
+**1 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 150 notes · 5 proposals (what to build or change next).
 
 ## Errors
 
-- **world** · Millbrook with works finished: 5 cells of one-cell slots between buildings (19,32, 19,33, 19,34, 19,35): houses share a wall or stand two cells or more apart.  
-  _where:_ Millbrook with works finished  
-  _fix:_ view/citymap.js slotty
-
-## Warnings
-
-- **world** · Hrimgard: a chapter house stands in the grown quarter (78 cells from a square): the core had no plot for it, free or bought (reason "outskirts").  
-  _where:_ src/world/works.js placeWork  
-  _fix:_ Give the core more room (src/world/grow.js GROW.core) or a smaller footprint.
+- **away** · The time-away check in the game failed: 1day   away 24.0 h: lived 1.00 h (clock 1.00 h), 3 in-game day(s), 4 contract(s), levels Brann 7>8, Wren 7>8, Odrin 7>8, Brynja 7>8; settled in 139 ms 3days  away 72.0 h: lived 3.00 h (clock 3.00 h), 9 in-game day(s), 5 contract(s), levels Brann 8>9, Wren 8>9, Odrin 8>9, Brynja 8>9; settled in 244 ms 7days  away 168.0 h: lived 4.00 h (clock 4.00 h), 12 in-game day(s), 11 contract(s), levels Brann 9>10, Wren 9>10, Odrin 9>10, Brynja 9>10; settled in 764 ms mid-contract away 24.0 h: lived 1.00 h (clock 1.00 h), 3 in-game day(s), 0 contract(s), levels none; settled in 872 ms (5000 ticks of the contract under way); still in the dungeon mid-contract-long away 24.0 h: lived 1.00 h (clock 1.00 h), 3 in-game day(s), 3 contract(s), levels none; settled in 153 ms AWAY CHECKS FAIL: mid-contract-long: a contract longer than is played unseen did not wait for you   
+  _where:_ tools/awaycheck.cjs
 
 ## Notes
 
@@ -34,13 +27,13 @@ Build `iq-m5-076`, 2026-11-02 10:29 UTC, 2666 s. Layers: static, data, sim, worl
   _where:_ src/sim/pastimes.js
 - **bodies** · Sim runs watched: 87; overlaps past 0.6 s: 0; held up too long: 0; the last resort (walked through): 0; squeezed past a friend: 54; the longest overlap: 0.35 s.  
   _where:_ src/sim/run.js
-- **bodies** · greywater: about 22 people in view, the longest overlap 0.00 s.  
+- **bodies** · greywater: about 23 people in view, the longest overlap 0.00 s.  
   _where:_ src/view/crowd.js
-- **bodies** · highmoor: about 128 people in view, the longest overlap 0.23 s.  
+- **bodies** · highmoor: about 132 people in view, the longest overlap 0.33 s.  
   _where:_ src/view/crowd.js
-- **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.03 s.  
+- **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.00 s.  
   _where:_ src/view/crowd.js
-- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 2449; slipped through (last resort): 60.  
+- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 2913; slipped through (last resort): 71.  
   _where:_ src/view/crowd.js
 - **brynja** · Brynja has 538 lines of her own (114 conversations with her part); the founders can still cast 553 of the older conversations.  
   _where:_ src/sim/banter.js
@@ -198,19 +191,19 @@ Build `iq-m5-076`, 2026-11-02 10:29 UTC, 2666 s. Layers: static, data, sim, worl
   _where:_ src/sim/scene.js (scene toll)
 - **seats** · Seats in the registry: 13 kinds.  
   _where:_ src/world/seats.js
-- **seats** · In Greywater: 93 seats, 19 people sat down in 60 s (at most 9 at once).  
+- **seats** · In Greywater: 93 seats, 20 people sat down in 60 s (at most 9 at once).  
   _where:_ src/view/seating.js
-- **seats** · In Saltmere: 245 seats, 83 people sat down in 60 s (at most 31 at once).  
+- **seats** · In Saltmere: 245 seats, 99 people sat down in 60 s (at most 34 at once).  
   _where:_ src/view/seating.js
-- **seats** · In Highmoor: 540 seats, 72 people sat down in 60 s (at most 21 at once).  
+- **seats** · In Highmoor: 540 seats, 53 people sat down in 60 s (at most 18 at once).  
   _where:_ src/view/seating.js
-- **seats** · In Millbrook: 41 seats, 6 people sat down in 60 s (at most 4 at once).  
+- **seats** · In Millbrook: 45 seats, 11 people sat down in 60 s (at most 6 at once).  
   _where:_ src/view/seating.js
-- **seats** · In the Guild Quarter: 81 seats, 5 people sat down in 60 s (at most 3 at once).  
+- **seats** · In the Guild Quarter: 81 seats, 2 people sat down in 60 s (at most 2 at once).  
   _where:_ src/view/seating.js
-- **seats** · Seats watched: 1000; people who sat down: 185; faults: 0.  
+- **seats** · Seats watched: 1004; people who sat down: 185; faults: 0.  
   _where:_ src/view/seating.js
-- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 8 s; regrouped by the last resort: 2.  
+- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 9 s; regrouped by the last resort: 3.  
   _where:_ src/sim/run.js
 - **text** · Double space in "fff obo  fff"  
   _where:_ src/view/skillart2.js:16
@@ -308,7 +301,7 @@ Build `iq-m5-076`, 2026-11-02 10:29 UTC, 2666 s. Layers: static, data, sim, worl
   _where:_ view/citymap.js growTown
 - **world** · Cinderhold: grows a quarter on its west side (27 cells): 13 houses, 8 of them for the households whose houses were bought for the guild's works in the core; 12 houses on the realm map.  
   _where:_ view/citymap.js growTown
-- **world** · Hrimgard: grows a quarter on its south side (33 cells): 10 houses, 5 of them for the households whose houses were bought for the guild's works in the core; in it, for want of a central plot: chapterhouse; 8 houses on the realm map.  
+- **world** · Hrimgard: grows a quarter on its south side (27 cells): 12 houses, 7 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
   _where:_ view/citymap.js growTown
 - **world** · Millbrook: grows a quarter on its west side (27 cells): 8 houses, 1 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
   _where:_ view/citymap.js growTown
@@ -316,7 +309,7 @@ Build `iq-m5-076`, 2026-11-02 10:29 UTC, 2666 s. Layers: static, data, sim, worl
   _where:_ view/citymap.js growTown
 - **world** · Ashby: grows a quarter on its north side (27 cells): 8 houses, 1 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
   _where:_ view/citymap.js growTown
-- **world** · Places grow: 12 places built with every building heroes use; 24 of those buildings in their place's core; 7 places grew a quarter to rehouse households.  
+- **world** · Places grow: 12 places built with every building heroes use; 25 of those buildings in their place's core; 7 places grew a quarter to rehouse households.  
   _where:_ src/world/grow.js
 
 ## Proposals (the advisor)
