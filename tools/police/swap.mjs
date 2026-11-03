@@ -51,6 +51,16 @@ export async function data(){
     A.arcAfterContract(g, 'hollowmere', true); if (Ar.on.own_touched.step !== 1) out.push(F('error', 'swap', `"The Touched One" moved on without ${n}, whose tale it is.`, 'src/sim/arcs.js'));
     const j = A.journal(g).open.find(x => x.id === 'own_touched'); if (!j || !j.now.includes(`waits for ${n}`)) out.push(F('error', 'swap', 'The journal does not say a hero\'s own tale waits for them.', 'src/sim/arcs.js'));
     const q = QL.questLog(g).find(x => x.key === 'arc:own_touched'); if (!q || !(q.target && q.target.wait && q.target.wait.includes(n))) out.push(F('error', 'swap', 'The quest log sends the Company on a hero\'s own tale without them.', 'src/sim/questlog.js')); }
+  // a newcomer settles in: bonds grow half again faster after shared fights, for a few contracts and only up to SETTLE.upTo
+  { const PE = await imp('src/sim/people.js'), run = {bonds: {}}, a = {name: 'A', traits: []}, b = {name: 'B', traits: [], settling: true}, c = {name: 'C', traits: []};
+    PE.bondEvent(run, a, b, .1); PE.bondEvent(run, a, c, .1); const ab = run.bonds['A|B'], ac = run.bonds['A|C'];
+    if (!(ab > ac*1.3 && ab < ac*1.7)) out.push(F('error', 'swap', `A newcomer's bond does not grow a little faster (${ab} against ${ac}).`, 'src/sim/people.js SETTLE'));
+    run.bonds['A|B'] = PE.SETTLE.upTo; PE.bondEvent(run, a, b, .1); if (Math.abs(run.bonds['A|B'] - PE.SETTLE.upTo - ac) > 1e-9) out.push(F('error', 'swap', 'A newcomer\'s faster bonds are not capped.', 'src/sim/people.js SETTLE'));
+    const g3 = G.newGuild(); g3.realm.rank = 'C'; g3.heroes['Ysolde Marr'] = {cls: 'cleric', lv: 1, xp: 0, perks: [], acumen: .6, traits: [], gear: {}, mood: 0, duty: 'party', came: {by: 'start'}};
+    Co.promote(g3, 'Ysolde Marr', null); if (g3.heroes['Ysolde Marr'].settling !== PE.SETTLE.contracts) out.push(F('error', 'swap', 'A newcomer to a seat is not settling in.', at)); }
+  // heroes travelling alone camp by the road at night like everyone else (sim/rejoin.js trek)
+  { const RJ = await imp('src/sim/rejoin.js'), g4 = G.newGuild(); g4.clock = 19*75; const J = RJ.trek(g4, 'hall', 'highmoor');
+    if (!J.path || !J.path.legs || !J.path.legs.some(L => L.mode === 'camp')) out.push(F('error', 'swap', 'A long journey alone set out in the evening has no night by the road.', 'src/sim/rejoin.js trek')); }
   // a bigger Company's dungeons: the great places from Grade III, bigger floors, never for four
   { const Tr = await imp('src/sim/trip.js'), Re = await imp('src/sim/realm.js'), D = await imp('src/sim/dungeon.js');
     const big = Re.SITES.filter(s => !s.dyn && Tr.bigOf(s, 6)), small = Re.SITES.filter(s => !s.dyn && s.grade >= 3 && !Tr.bigOf(s, 6));
@@ -69,7 +79,7 @@ const SITUATIONS = ['hall', 'town', 'sitecamp', 'delve', 'road', 'carried', 'hea
 export async function sim(opts){
   const o = opts || {}, out = [], seen = new Map(), add = (sev, text, where) => { const k = sev + text.replace(/\d+/g, '#'); if (seen.has(k)) return; seen.set(k, 1); out.push(F(sev, 'swap', text, where)); };
   const Re = await imp('src/sim/realm.js'), Co = await imp('src/sim/company.js'), Ct = await imp('src/sim/continuity.js'), I = await imp('src/sim/items.js'), RNG = await imp('src/sim/rng.js'), H = await imp('src/sim/hall.js'),
-    RJ = await imp('src/sim/rejoin.js'), Ba = await imp('src/sim/camps.js'), BN = await imp('src/sim/banter.js'), CL = await imp('src/sim/classes.js'), W = await imp('src/sim/world.js'), P0 = await imp('src/sim/people.js');
+    RJ = await imp('src/sim/rejoin.js'), Ba = await imp('src/sim/camps.js'), BN = await imp('src/sim/banter.js'), CL = await imp('src/sim/classes.js'), W = await imp('src/sim/world.js'), P0 = await imp('src/sim/people.js'), Tr = await imp('src/sim/trip.js');
   const { HOUR, DAY, dayNo, siteById, chart } = Re, report = [], SW = Co.swapWhy, FOUND = P0.FOUNDERS.map(f => f.name);
   for (const sit of o.only || SITUATIONS){
     const P = await player(7300 + SITUATIONS.indexOf(sit)*131), { g, advance, hooks } = P, where = () => `${sit}, day ${dayNo(g)} ${Math.floor((g.clock % DAY)/HOUR)}:00`;
@@ -120,8 +130,10 @@ export async function sim(opts){
           else { did.n = b; did.out = out0; did.extra = a; } } } }
       if (did && did.pending){ const m = did.pending, Tn = g.realm.trip; const carried = (Tn.carry || []).includes(m), healing = RJ.rejoinOf(g, m);
         if ((sit === 'carried' && carried && Tn.phase === 'home') || (sit === 'healers' && healing)){ did = null; const pr = pickPair([m]); if (pr) doSwap(pr[0], pr[1], sit === 'carried' ? 'with the one leaving carried wounded' : 'with the one leaving away with the healers'); } }
+      const was = T && T.phase === 'home' && T.place && T.place !== 'hall' ? T.place : null, comers = was ? (g.realm.rejoin || []).filter(q => C.members.includes(q.name) && !q.home && q.phase === 'road' && q.to === was && q.end - g.clock < (Tr.NEAR_JOIN - 1)*HOUR).map(q => q.name) : [];
       try { advance(HOUR); } catch (e){ add('error', `${sit}: the simulation crashed: ${e.message}`, `${where()} · ${String(e.stack).split('\n')[1] || ''}`.trim()); break; }
       breaks();
+      { const T2 = g.realm.trip; if (comers.length && T2 && T2.phase !== 'home' && !((g.realm.raids || {}).plan || (g.realm.raids || {}).live) && comers.every(n => !(T2.party || []).includes(n))) add('error', `${sit}: the Company set out from ${was} while ${comers.join(' and ')} were under ${Tr.NEAR_JOIN} hours from joining it there.`, where()); }
       for (const f of FOUND) if (!C.members.includes(f)) add('error', `${sit}: ${f}, a founder, is out of the Company.`, where());
       if (C.members.length > Co.seatsFor(g)) add('error', `${sit}: the Company has ${C.members.length} members and ${Co.seatsFor(g)} seats.`, where());
       if (process.env.SWAPV && did && !did.pending){ const T2 = g.realm.trip; console.log(sit, h, ((g.clock - did.at)/HOUR).toFixed(0), T2 && T2.phase, T2 && (T2.place || T2.site || T2.dest), JSON.stringify(T2 && T2.party), JSON.stringify(T2 && T2.carry), JSON.stringify((g.realm.rejoin || []).map(q => [q.name, q.phase, q.to, q.home])), JSON.stringify(C.hand)); }

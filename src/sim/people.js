@@ -79,10 +79,14 @@ export const pairKey = (a, b) => [a, b].sort().join('|');
 export function bond(run, a, b){ return (run.bonds && run.bonds[pairKey(a.name, b.name)]) || 0; }
 export function bondWord(v){ return v > .6 ? 'Close' : v > .25 ? 'Friendly' : v > -.25 ? 'Neutral' : v > -.6 ? 'Cool' : 'At odds'; }
 /* a simulation event between two heroes (a heal, a rescue, a win side by side) moves their bond during the contract */
+export const SETTLE = {contracts: 6, k: 1.5, upTo: .5};
 export function bondEvent(run, a, b, d){
   if (!a || !b || a === b) return; const k = pairKey(a.name, b.name);
   const m = (d > 0 && (hasTrait(a, 'loyal') || hasTrait(b, 'loyal')) ? 1.4 : 1) * (d > 0 ? .6 : 1) * (d < 0 && (hasTrait(a, 'grumpy') || hasTrait(b, 'grumpy')) ? 1.3 : 1);
-  run.bonds[k] = Math.max(-1, Math.min(1, (run.bonds[k] || 0) + d*m));
+  // a newcomer settling into the Company (iq-m5-093; the user, 3 Nov): what they go through side by side counts half again,
+  // for their first SETTLE.contracts contracts with it and only up to SETTLE.upTo (never past Friendly on its own)
+  const settle = d > 0 && (a.settling || b.settling) && (run.bonds[k] || 0) < SETTLE.upTo ? SETTLE.k : 1;
+  run.bonds[k] = Math.max(-1, Math.min(1, (run.bonds[k] || 0) + d*m*settle));
 }
 
 /* milestone perks, one every 10 levels: [name, stat, amount, what it does]. The hero picks; their traits lean the choice. */

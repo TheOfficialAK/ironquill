@@ -13,6 +13,11 @@ import { DAY, HOUR, dayNo, siteById } from './realm.js';
 import { placeById, PLACES } from './world.js';
 import { injured } from './hall.js';
 import { fixCompany, pathBetween, legHours, placeName, placePt, keptWith } from './company.js';
+import { withNights, hourOfClock, legAt } from './travel.js';
+/* a journey of their own, from a to b: by the roads, coaches and boats, with nights camped by the road like everyone else
+   on the road (sim/travel.js withNights; the user, 3 Nov). {path (with .legs, the night halts in them), h: hours} */
+export function trek(g, a, b){ const raw = pathBetween(a, b, g); return nightsOf(g, raw); }
+function nightsOf(g, raw){ if (!raw || !raw.legs) return {path: raw, h: legHours(g, raw)}; const w = withNights(raw, hourOfClock(g.clock)); return {path: w, h: Math.max(.5, w.hours || legHours(g, raw))}; }
 
 export const fixRejoin = g => { const R = g.realm; if (!R) return []; if (!Array.isArray(R.rejoin)) R.rejoin = []; R.rejoin = R.rejoin.filter(q => g.heroes && g.heroes[q.name]); return R.rejoin; };
 export const rejoinOf = (g, n) => ((g.realm && g.realm.rejoin) || []).find(q => q.name === n) || null;
@@ -38,6 +43,7 @@ function healers(g, from){
 export function sendToMend(g, n, from, home){
   const L = fixRejoin(g); if (L.some(q => q.name === n)) return null;
   const H = healers(g, from) || {place: 'hall', path: pathBetween(from, 'hall', g), h: legHours(g, pathBetween(from, 'hall', g))};
+  if (H.path){ const J = nightsOf(g, H.path); H.path = J.path; H.h = J.h; }      // (nights by the road on the way)
   const q = {name: n, phase: H.h ? 'healers' : 'mend', from, to: H.place, start: g.clock, end: g.clock + H.h*HOUR, path: H.path, home: !!home};
   L.push(q);
   feed(g, H.h ? `${n} is too badly hurt to go on and sets out for the healers at ${where(H.place)} (${Math.max(1, Math.round(H.h))} hours away)${home ? '' : '; the Company will see them again when they are mended'}.`
@@ -47,7 +53,7 @@ export function sendToMend(g, n, from, home){
 /* a member who is not with the Company while it is out (an old save, or a member left behind): they go to find it */
 export function sendToCompany(g, n, from){
   const L = fixRejoin(g); if (L.some(q => q.name === n)) return null;
-  const to = companyGoal(g), path = pathBetween(from, to, g), h = legHours(g, path);
+  const to = companyGoal(g), {path, h} = trek(g, from, to);
   const q = {name: n, phase: 'road', from, to, start: g.clock, end: g.clock + h*HOUR, path}; L.push(q);
   feed(g, `${n} sets out from ${where(from)} to rejoin the Company at ${where(to)} (${Math.max(1, Math.round(h))} hours).`);
   return q;
@@ -56,7 +62,7 @@ export function sendToCompany(g, n, from){
 /* a hero who is no longer of the Company leaves it where it rests and goes home by the roads (iq-m5-093) */
 export function sendHome(g, n, from, line){
   const L = fixRejoin(g); if (L.some(q => q.name === n)) return null;
-  const path = pathBetween(from, 'hall', g), h = legHours(g, path);
+  const {path, h} = trek(g, from, 'hall');
   const q = {name: n, phase: 'road', from, to: 'hall', start: g.clock, end: g.clock + h*HOUR, path, home: true}; L.push(q);
   feed(g, `${line} and sets out from ${where(from)} for the hall (${Math.max(1, Math.round(h))} hours).`);
   return q;
@@ -99,13 +105,13 @@ export function rejoinHour(g){
       if (q.to === 'hall' && (q.home || restsAt(g, 'hall') || !out)){ L.splice(L.indexOf(q), 1); continue; }          // at the hall: home
       if (injured(g, h)) continue;
       const to = q.home ? 'hall' : companyGoal(g); if (to === q.to){ q.phase = 'wait'; continue; }
-      const path = pathBetween(q.to, to, g), hrs = legHours(g, path);
+      const {path, h: hrs} = trek(g, q.to, to);
       Object.assign(q, {phase: 'road', from: q.to, to, start: g.clock, end: g.clock + hrs*HOUR, path});
       feed(g, q.home ? `${q.name} is mended and sets out from ${where(q.from)} for the hall.` : `${q.name} is mended and sets out from ${where(q.from)} to rejoin the Company at ${where(to)} (${Math.max(1, Math.round(hrs))} hours).`, true);
       continue; }
     if (q.phase === 'road' && g.clock >= q.end){ q.phase = 'wait'; q.from = q.to; q.path = null; }
     if (q.phase === 'wait'){
-      if (q.home && q.to !== 'hall'){ const path = pathBetween(q.to, 'hall', g), hrs = legHours(g, path);      // (no longer of the Company: home, iq-m5-093)
+      if (q.home && q.to !== 'hall'){ const {path, h: hrs} = trek(g, q.to, 'hall');      // (no longer of the Company: home, iq-m5-093)
         Object.assign(q, {phase: 'road', from: q.to, to: 'hall', start: g.clock, end: g.clock + hrs*HOUR, path}); continue; }
       if (q.to === 'hall' && (q.home || restsAt(g, 'hall') || !out)){ L.splice(L.indexOf(q), 1); if (!q.home) feed(g, `${q.name} is home at the hall.`); continue; }
       if (restsAt(g, q.to)){ if (!T.carry) T.carry = []; (injured(g, h) ? T.carry : T.party).push(q.name); L.splice(L.indexOf(q), 1);
@@ -113,22 +119,24 @@ export function rejoinHour(g){
       // the Company has moved on (or is in the dungeon here): follow it, or wait at its camp until it comes out
       const T2 = g.realm.trip; if (T2 && T2.phase === 'delve' && T2.site === q.to) continue;
       const to = companyGoal(g); if (to === q.to) continue;
-      const path = pathBetween(q.to, to, g), hrs = legHours(g, path);
+      const {path, h: hrs} = trek(g, q.to, to);
       Object.assign(q, {phase: 'road', from: q.to, to, start: g.clock, end: g.clock + hrs*HOUR, path}); }
   }
   releaseLeavers(g);
 }
 /* where a hero on such a journey is on the map: [x, y], and a short line for the hero lists */
 export function rejoinPt(g, q){
-  if ((q.phase === 'road' || q.phase === 'healers') && q.path && q.path.length > 1){ const f = Math.max(0, Math.min(1, (g.clock - q.start)/Math.max(1, q.end - q.start)));
+  if ((q.phase === 'road' || q.phase === 'healers') && q.path && q.path.length > 1){ const f0 = Math.max(0, Math.min(1, (g.clock - q.start)/Math.max(1, q.end - q.start))), f = q.path.legs ? legAt(q.path.legs, f0).l : f0;      // (the share of the road walked; still while camped)
     let tot = 0; const seg = []; for (let i = 1; i < q.path.length; i++){ const d = Math.hypot(q.path[i][0] - q.path[i - 1][0], q.path[i][1] - q.path[i - 1][1]); seg.push(d); tot += d; }
     let want = f*tot; for (let i = 0; i < seg.length; i++){ if (want <= seg[i] || i === seg.length - 1){ const t = seg[i] ? Math.min(1, want/seg[i]) : 1, a = q.path[i], b = q.path[i + 1]; return [a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t]; } want -= seg[i]; } }
   return placePt(q.phase === 'road' || q.phase === 'healers' ? q.from : q.to);
 }
+/* camped by the road for the night on a journey of their own */
+export const rejoinCamped = (g, q) => !!((q.phase === 'road' || q.phase === 'healers') && q.path && q.path.legs && legAt(q.path.legs, Math.max(0, Math.min(1, (g.clock - q.start)/Math.max(1, q.end - q.start)))).mode === 'camp');
 export function rejoinLine(g, q){
   const hrs = Math.max(1, Math.round((q.end - g.clock)/HOUR));
   if (q.phase === 'healers') return `On the way to the healers at ${where(q.to)} (${hrs} h)`;
   if (q.phase === 'mend'){ const h = g.heroes[q.name], left = h && injured(g, h) ? Math.max(1, Math.round((h.injuredUntil - g.clock)/HOUR)) : 0; return `Mending with the healers at ${where(q.to)}${left ? ` (${left} h to go)` : ''}`; }
-  if (q.phase === 'road') return q.home ? `On the way home to the hall (${hrs} h)` : `On the way to rejoin the Company at ${where(q.to)} (${hrs} h)`;
+  if (q.phase === 'road') return (rejoinCamped(g, q) ? 'Camped by the road; ' : '') + (q.home ? `on the way home to the hall (${hrs} h)` : `on the way to rejoin the Company at ${where(q.to)} (${hrs} h)`).replace(/^./, c => rejoinCamped(g, q) ? c : c.toUpperCase());
   return q.home ? 'On the way home to the hall' : `Waiting for the Company at ${where(q.to)}`;
 }

@@ -7,7 +7,7 @@
    until they are fit again; then the stand-in goes back to their squad. Seeded and deterministic like every trip. */
 import { isFront, isHealer, lacking, fills, seatScore } from './classes.js';
 import { arcVisit } from './arcs.js';
-import { FOUNDERS } from './people.js';
+import { FOUNDERS, SETTLE } from './people.js';
 import { injured, postBound } from './hall.js';
 import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, siteLevel, rankIndex } from './realm.js';
 import { arcSites } from './arcs.js';
@@ -122,6 +122,7 @@ export function promote(g, n, out){
   if (out){ const i = C.members.indexOf(out); if (i < 0) return false; C.members[i] = n; }      // (in a Company not full too: CHANGE on a seat's row)
   else if (C.members.length < seatsFor(g)) C.members.push(n); else return false;
   const left = C.left || (C.left = {}); delete left[n]; if (out) left[out] = n; for (const k of Object.keys(left)) if (!g.heroes[k] || C.members.includes(k)) delete left[k];      // (who took whose place: the hand-over's words)
+  g.heroes[n].settling = SETTLE.contracts;      // settling in: bonds grow half again faster for a few contracts (sim/people.js)
   // the journeys follow: the newcomer comes to the Company (not home), the one leaving goes home (not to the Company)
   for (const q of RJ){ if (q.name === n) q.home = false; if (q.name === out) q.home = true; }
   // who keeps the newcomer's seat until they arrive: the one leaving, if with the Company (else the one who kept the

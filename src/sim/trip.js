@@ -235,6 +235,8 @@ function purposeFor(g, pick, sn, F, dest){
   if ((g.recruits || []).length < 2 && Object.keys(g.heroes).length < 8) return {k: 'recruit'};
   return {k: 'restock'};
 }
+/* how near a member on the way to join it must be for the Company to wait for them where it rests (hours) */
+export const NEAR_JOIN = 8;
 /* advance the journey to the hall clock; returns 'delve' when a party reaches its dungeon (the caller starts the run) */
 export function tripStep(g){
   const R = g.realm; let T = R.trip;
@@ -264,6 +266,11 @@ export function tripStep(g){
         if (far){ moveTo(g, place, far.to, F.present.filter(n => !injured(g, g.heroes[n])), F.hurt || [], T && T.stand, `goes to ${far.name} at the healers${thenPick(g)}`, false, true); return 'out'; }
         if (away.length){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, restUntil: null, why: `waits for ${listNames(away.map(q => q.name))} to rejoin it`}); noteWait(g, R.trip.why); return null; } }
       R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, restUntil: null, why: F.why}); noteWait(g, F.why); return null; }
+    // a member on the road to join the Company here, under NEAR_JOIN hours away (a newcomer to a seat, iq-m5-093; the user,
+    // 3 Nov: the Company waits at its rest stop for them): it waits, unless the hall is threatened
+    if (place !== 'hall' && !((R.raids || {}).plan || (R.raids || {}).live)){ const C2 = fixCompany(g), near = (R.rejoin || []).filter(q => C2.members.includes(q.name) && !q.home && q.to === place && ((q.phase === 'road' && q.end - g.clock <= NEAR_JOIN*HOUR) || q.phase === 'wait'));      // (arrived and joining within the hour, or on the road and near)
+      if (near.length){ const until = Math.max(g.clock, ...near.map(q => q.end)); R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: Math.min(until, g.clock + NEAR_JOIN*HOUR) + HOUR, restUntil: null, why: `waits for ${listNames(near.map(q => q.name))} to join it (${Math.max(1, Math.round((until - g.clock)/HOUR))} h away)`});
+        noteWait(g, R.trip.why); return null; } }
     // the next stop: the player's pick, else the Steward's
     let pick = nextStop(g), dest = pick ? pick.place : null, why = null, sn0 = null;
     if (dest && !isStop(dest) && blocked(g, siteById(dest))){ const s0 = siteById(dest), b0 = s0 && blocked(g, s0); R.feed.push({day: dayNo(g), text: `${s0 ? s0.name : 'The place you picked'} cannot be taken now${typeof b0 === 'string' ? ` (${b0.toLowerCase()})` : ''}; the Steward chooses the Company's next stop instead.`}); R.next = null; dest = null; pick = null; }      // (not called "your pick" after this)
