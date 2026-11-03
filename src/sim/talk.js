@@ -88,7 +88,7 @@ const T = {
       devout: ["It's not mine, really. I'm just carrying it.", "I'll keep it safe.", "I don't deserve that."],
       sly: ["Finders keepers, as the saying goes.", "Its price just went up.", "I will remember who said shares."],
       cheerful: ["Best day in months!", "I could dance. I might.", "Lucky, lucky me."],
-      stoic: ["It is only a thing.", "It will serve.", "Onward."]
+      stoic: ["It is only a thing.", "It will serve.", "On we go."]
     },
     chime: {
       gruff: ["Keep your mind on the job.", "Do not get greedy now.", "Good find. Now quiet."],
@@ -379,7 +379,7 @@ const T = {
       dry: ["Drinks are on {a}.", "I want that on a banner.", "Took its time dying."],
       grand: ["Naturally. My plan worked.", "Mostly my doing, but well done.", "History will note my part."],
       warm: ["Rest a moment, all of you.", "I'm so proud of us.", "Thank you, all of you."],
-      eager: ["Best day ever!", "Can we find another?", "I want to tell everyone!"],
+      eager: ["Best day in ages!", "Can we find another?", "I want to tell everyone!"],
       nervous: ["I can stop shaking now.", "Are we sure it is dead?", "I need to sit down."],
       blunt: ["Good. Loot.", "Next.", "Done."],
       poetic: ["The quiet's lovely.", "Somebody will sing about that.", "Listen to that silence."],
@@ -475,7 +475,7 @@ const T = {
       poetic: ["The air's different down here.", "Listen. Even the drips sound older.", "Smell that? Nobody's breathed this air in years."],
       devout: ["Careful down the stair.", "Mind the steps. They're worn.", "Stay together down here."],
       sly: ["Deeper means richer.", "The good stuff's always low.", "Smell that? Treasure."],
-      cheerful: ["Onwards and downwards!", "New sights!", "Down we go!"],
+      cheerful: ["Down we go, then!", "New sights!", "Down we go!"],
       stoic: ["Deeper.", "On.", "Down."]
     },
     reply: {
@@ -520,7 +520,7 @@ const T = {
       devout: ["We'll manage.", "Then we take care.", "Careful it is."],
       sly: ["I have one hidden. Joking.", "Mine is spoken for.", "Good thing I am careful."],
       cheerful: ["We'll be fine!", "Plenty of pluck instead!", "Who needs them!"],
-      stoic: ["It will do.", "We endure.", "Then we are careful."]
+      stoic: ["It will do.", "We'll manage.", "Then we are careful."]
     }
   },
   camp: {
@@ -1070,7 +1070,7 @@ export const BATTLE = {
   kill: BT({gruff: ['Nice.', 'Good blow.', 'That\'s the way.'], dry: ['Show-off.', 'Oh, very nice.', 'Leave some for me.'], grand: ['Tidy work.', 'Textbook.', 'Elegant. Mostly.'],
     warm: ['Well done!', 'Good, love!', 'Oh, well hit!'], eager: ['Whoa! Nice!', 'Did you see that?', 'Again!'], nervous: ['Oh. Good. Good!', 'Is it dead? Good.', 'Nice. Nice.'],
     blunt: ['Good.', 'Next.', 'Clean.'], poetic: ['Lovely stroke.', 'Down it went.', 'Sweet as anything.'], devout: ['Well struck.', 'Good.', 'That\'s one.'],
-    sly: ['I softened that one up.', 'That was mine, you know.', 'Pinched it. Typical.'], cheerful: ['Ha! Lovely!', 'Nice one!', 'Smashing!'], stoic: ['Good.', 'One less.', 'Clean.'],
+    sly: ['I softened that one up.', 'That was mine, you know.', 'Pinched it. Typical.'], cheerful: ['Ha! Lovely!', 'Nice one!', 'Lovely blow!'], stoic: ['Good.', 'One less.', 'Clean.'],
     fierce: ['Good!', 'That\'s it! Again!', 'Lovely blow!']}),
   killBack: BT({gruff: ['Hm.', 'Watch your left.', 'Eyes front.'], dry: ['I know.', 'Practice.', 'You\'re welcome.'], grand: ['Naturally.', 'One tries.', 'Quite.'], warm: ['Thanks, love.', 'Careful, you!', 'Thank you!'],
     eager: ['I know!', 'Watch this!', 'I\'m on fire!'], nervous: ['I didn\'t mean to!', 'Is it? Good.', 'Oh. Good.'], blunt: ['Next.', 'Move.', 'Yes.'], poetic: ['It was asking.', 'Thank you.', 'Lucky.'],

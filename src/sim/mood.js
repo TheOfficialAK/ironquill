@@ -146,7 +146,7 @@ export const REPLY = {
     grieving: ['Oh, love. Come here.', 'We will see them right. I promise.', 'Cry if you need to. Nobody minds.', 'They knew we loved them, {b}.'],
     triumphant: ['Oh, well done! Well done, all of you!', 'I am so proud of you lot.', 'We did it, love. We truly did.', 'Look at us. Look at what we did.']},
   eager: {
-    lively: ['Yes! Let us go, let us go!', 'Ooh, I can feel it too!', 'Best day ever! So far!', 'Race you there, {b}!'],
+    lively: ['Yes! Let us go, let us go!', 'Ooh, I can feel it too!', 'Best day in ages! So far!', 'Race you there, {b}!'],
     merry: ['Ooh, can I have another one?', 'Ha ha! Another!', 'This is the best night ever!', 'Somebody dance with me!'],
     wry: ['Ha! Good one, {b}!', 'Ha! You always say that.', 'Is that a joke? I like it.', 'Ha! True, though.'],
     tense: ['Wait, what was that?', 'I am ready! I think I am ready.', 'Is it close? Is it big?', 'Right behind you!'],
@@ -186,7 +186,7 @@ export const REPLY = {
     grieving: ['There\'s an empty place by the fire.', 'We\'ll make a song of them.', 'I keep turning to tell them things.', 'Grief\'s just love with nowhere to go.'],
     triumphant: ['Now that\'s one for the songs!', 'The bards can sharpen their quills.', 'That\'s how legends start, {b}.', 'Sing it! Sing it loud!']},
   devout: {
-    lively: ['The day\'s ours, then.', 'Go on, {b}. Quickly, mind.', 'A good spirit\'s a gift. Use it.', 'Onward, then, and gladly.'],
+    lively: ['The day\'s ours, then.', 'Go on, {b}. Quickly, mind.', 'A good spirit\'s a gift. Use it.', 'Lead on, then.'],
     merry: ['A good table. We should be thankful.', 'Joy\'s holy too, you know.', 'Eat, friends. The fast can wait.', 'A good night, this.'],
     wry: ['Even the saints had bad days.', 'Patience is a virtue, I\'m told.', 'Saints give me strength.', 'Well. It could be worse.'],
     tense: ['Saints keep us. Stay close.', 'Steady. Hold steady.', 'Something\'s wrong here. I can feel it.', 'Keep your faith and your shield up.'],
@@ -207,14 +207,14 @@ export const REPLY = {
     triumphant: ['Heh. Profit and glory both.', 'Pay day, my friends.', 'Lucky us. And skilful. Mostly lucky.', 'Now that is worth a song and a purse.']},
   cheerful: {
     lively: ['Ha! That is the spirit!', 'Come on, then! Best foot forward!', 'Ha ha! I love it!', 'What a day for it!'],
-    merry: ['Ha ha! Now this is a party!', 'Lovely stuff! More, please!', 'Everyone up! Dancing!', 'Best night all year!'],
+    merry: ['Ha ha! Now this is a party!', 'More of that, please!', 'Everyone up! Dancing!', 'Best night all year!'],
     wry: ['Ha! Could be worse, could be raining. Oh, it is.', 'Ha! You have to laugh.', 'Ha! True enough!', 'Well, it builds character!'],
     tense: ['Steady, steady. We have got this.', 'Chin up, eyes sharp!', 'Easy now. Smiles ready, blades readier.', 'Ha. Right. Careful, all.'],
     weary: ['Nearly there! Probably!', 'Think of the bath at the end!', 'Ha! My legs say no, my heart says yes.', 'Rest soon, and a pie after!'],
     gloomy: ['Cheer up, {b}! Something good is round the corner.', 'Ha. Grim, yes. But we are here together.', 'Every dark place has a way out.', 'Let us sing something. Quietly.'],
-    awed: ['Ha! Would you look at that!', 'Lovely! Just lovely!', 'What a sight! What a world!', 'Bless my boots!'],
+    awed: ['Ha! Would you look at that!', 'Lovely! Just lovely!', 'What a sight! What a world!', 'Oh, I like this!'],
     grieving: ['I will miss them. I will miss them so much.', 'Let us remember the good days.', 'They would want us smiling. Later.', 'Come here. Everyone. Just for a moment.'],
-    triumphant: ['Ha ha! We did it!', 'What a day! What a day!', 'Somebody hug me!', 'Smashing work, all of you!']},
+    triumphant: ['Ha ha! We did it!', 'Oh, what a day!', 'Somebody hug me!', 'Smashing work, all of you!']},
   stoic: {
     lively: ['Good.', 'Then we go.', 'Hm. Well said.', 'On.'],
     merry: ['A fine night.', 'Hm. I will sit a while.', 'Good food. Good company.', 'Well.'],
