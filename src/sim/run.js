@@ -340,7 +340,7 @@ function enterFloor(run, idx){
   if (run.lad) ladderFloor(run, lApi(run));      // the mythic, the happening (iq-m5-077)      // the other party waits on its floor (sim/meet.js)      // the escort behind the party; on the last floor, the quest's aim
   reveal(run);
   run.events.push({type: 'floor', floor: idx});
-  if (idx > 0) logLine(run, `Floor ${idx + 1} of ${run.floors}.`);
+  if (idx > 0) logLine(run, `Floor ${idx + 1}.`);
   if (d.lastFloor) logLine(run, 'The air turns cold. Something old waits below.', 'warn');
 }
 /* a boss or lieutenant the monster builder made for this site (sim/monsters.js bossSpec): its look and size, its name,

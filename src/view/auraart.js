@@ -7,9 +7,13 @@
    Reads the run, never changes it. */
 import { AURAS } from '../sim/ladder.js';
 const TAU = Math.PI*2, r0 = Math.round, SH = 'rgba(20,16,34,';
+/* a foe's aura is never in the Company's gold (iq-m5-098: the heroes' blessings are gold): the false-hallowed light is
+   drawn soured, a tarnished green-gold */
+const VIEW_COL = {hallow: '196,198,92'};
+const colOf = (k, A) => VIEW_COL[k] || A.col;
 /* the pool of light an aura throws on the floor round its bearer, under everything that stands */
 export function drawAuraGround(g, f, x, y, sc, now){
-  const A = AURAS[f.aura]; if (!A) return; const c = A.col, R = Math.max(1, A.r || 1.2)*(f.mythic ? 1.15 : 1), pul = .75 + .25*Math.sin(now*3 + f.id);
+  const A = AURAS[f.aura]; if (!A) return; const c = colOf(f.aura, A), R = Math.max(1, A.r || 1.2)*(f.mythic ? 1.15 : 1), pul = .75 + .25*Math.sin(now*3 + f.id);
   g.save(); g.globalCompositeOperation = 'lighter';
   const gr = g.createRadialGradient(x, y, 2, x, y, R*22.6); gr.addColorStop(0, `rgba(${c},${.5*pul})`); gr.addColorStop(.55, `rgba(${c},${.2*pul})`); gr.addColorStop(1, `rgba(${c},0)`);
   g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, R*22.6, R*11.3, 0, 0, TAU); g.fill();
@@ -21,7 +25,7 @@ export function drawAuraGround(g, f, x, y, sc, now){
 }
 /* what an aura shows in front of its bearer: its motes, at the body's height (sc: the bearer's size) */
 export function drawAuraFront(g, e, x, y, sc, now){
-  const A = AURAS[e.aura]; if (!A) return; const c = A.col, h = 22*sc, w = 9*sc, n = e.mythic ? 16 : 10;
+  const A = AURAS[e.aura]; if (!A) return; const c = colOf(e.aura, A), h = 22*sc, w = 9*sc, n = e.mythic ? 16 : 10;
   g.save(); g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < n; i++){ const t = (now*(e.aura === 'frost' ? .35 : .6) + i/n + e.id*.13) % 1, ph = i*2.399 + e.id;
     let mx = x + Math.sin(ph)*w, my = y - t*h, a = Math.sin(t*Math.PI);

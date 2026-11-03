@@ -51,7 +51,8 @@ export const CAMP_FX = {
    gold a lost fight takes (in units of the road's U), a wound's mending after a quiet night (quiet: a share of what is
    left, quietCap hours at most) or a disturbed one (slow: a share added, slowCap hours at most, never past slowMax hours
    left), a light wound from a night's fight at a dungeon's camp (never past the Company's ready time) */
-export const CAMP_CAP = {mood: .06, bond: .06, food: 2, regard: 3, stand: 3, gold: 1, quiet: .1, quietCap: 1, slow: .04, slowCap: .25, slowMax: 18, wound: 1.5};
+export const CAMP_CAP = {mood: .06, bond: .06, food: 2, regard: 3, stand: 3, gold: 1, quiet: .1, quietCap: 1, slow: 0, slowCap: 0,      // a disturbed night never slows mending (the user, 3 Nov)
+   slowMax: 18, wound: 1.5};
 /* the camp's pace: happenings in an evening, a night, a dawn, a day's camp; the chance of something in the dark by danger;
    the no-repeat span (the last so many happenings met are not set again); a chain's next step waits at least its days */
 export const CAMP_TUNE = {eve: [1, 2], night: .5, nightDanger: .05, nightRare: .2, dawn: .7, day: [1, 2], span: 30, rare: .35, chainK: 3};
@@ -286,4 +287,4 @@ export const CAMP_TIPS = {
     forWhat: 'Resting the Company between legs of the road and after a contract; a place to watch it live between its adventures.', how: 'Tap WATCH on the realm card while the Company camps, or tap its camp on the realm map. Watching never slows the clock or changes anything. Things can happen at camp, and they move a little: spirits, friendships, the mending.'},
   campKit: {title: 'CAMP KIT', what: 'What the Company camps with grows with the guild: bedrolls round the fire at first, lean-tos over them, then a tent to each pair, a bigger fire, the guild\'s banner, a cart or pack mules for what it carries.',
     forWhat: 'Keeping the Company dry and rested on the road; it shows how far the guild has come.', how: 'The kit follows the guild\'s rank and the Company\'s pack on its own; there is nothing to buy.'},
-  campNight: {title: 'A NIGHT AT CAMP', forWhat: 'A little rest for the wounded, a little life for the Company between dungeons.', what: 'A quiet night by the fire mends the wounded a little faster; a disturbed one, a little slower. What happens at camp is never the same night twice.', how: 'Nothing to do: the Company keeps its own watch. Watch a camp to see what the night brings.'}};
+  campNight: {title: 'A NIGHT AT CAMP', forWhat: 'A little rest for the wounded, a little life for the Company between dungeons.', what: 'A quiet night by the fire mends the wounded a little faster. What happens at camp is never the same night twice.', how: 'Nothing to do: the Company keeps its own watch. Watch a camp to see what the night brings.'}};

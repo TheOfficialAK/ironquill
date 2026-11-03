@@ -37,7 +37,7 @@ const STATES = [
   ['ladder-note', `const L = await import('/src/sim/ladder.js'); L.fixLadder(q.guild); q.guild.realm.ladder.notes = [{grade: 6, items: L.ladderAt(6).map(x => ({name: x.name, what: x.what}))}]; q.hud.open({k: 'hallmap'}); q.hall.cam = null; await new Promise(r => setTimeout(r, 1500));`],      // the what's-new note (iq-m5-077)
   ['curios', `if (q.guild.realm.ladder) q.guild.realm.ladder.notes = []; q.hud.open({k: 'curios', back: 'hallmap'});`],      // the cabinet of curiosities (its words clear of the X)
   ['hallmap-note', `q.hud.open({k: 'hallmap'}); q.hud.note = {text: 'The Steward will work towards it.', t: 0};`],
-  ['hero-note', `q.hud.open({k: 'hero', id: q.run.heroes[1].id}); q.hud.note = {text: 'Vigilant: +2 to perception checks.', t: 0};`],
+  ['hero-note', `q.hud.open({k: 'hero', id: q.run.heroes[1].id}); q.hud.note = {text: 'Vigilant: better at spotting traps and hidden things.', t: 0};`],
   ['stash', `const G = q.guild; q.hud.open({k: 'stash', page: 0}); q.hud.sel = G.stash.slice().sort((a, b) => (b.affixes || []).length - (a.affixes || []).length)[0]?.uid;`],
   ['stash-p2', `q.hud.open({k: 'stash', page: 1}); q.hud.sel = null;`],
   ['realm', `q.hud.open({k: 'realm'}); q.realm.cam = null; await new Promise(r => setTimeout(r, 900));`],
@@ -103,7 +103,7 @@ const STATES = [
   ['forge-queue', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'queue'});`],
   ['forge-master', `const m = await import('/src/sim/forge.js'); m.hireMaster(q.guild); q.hud.open({k: 'forge', back: 'hallmap', tab: 'smiths'}); q.hud.note = null;`],
   ['roster-smith', `q.hud.open({k: 'roster'});`],
-  ['charter', `q.guild.name = 'The Order of the Godhand Lantern'; q.hud.open({k: 'guild', tab: 'charter'});`],
+  ['charter', `q.guild.name = 'The Lantern Wardens of Highmoor Vale'; q.hud.open({k: 'guild', tab: 'charter'});`],
   ['houses', `const G = q.guild, H = G.realm.houses, C = G.realm.cult; C.threat = 74; C.assaults = 2; C.held = 1; H.rep = {varrow: 640, ashcombe: 180, morrandt: 20}; H.patron = {ashcombe: {site: 'thornfield', until: G.clock + 4000, posted: 3}}; H.nextBall = 25; H.nextFair = 31; q.hud.open({k: 'board', back: 'town', tab: 'houses'});`],
   ['town-ball', `const G = q.guild, H = G.realm.houses, t = G.clock; H.ball = {host: 'morrandt', day: 9, from: t - 100, to: t + 4000, guests: G.realm.rivals.list.filter(z => z.alive).slice(0, 6).map(z => z.id)}; q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 2500));`],
   ['realm-cult', `const G = q.guild; G.realm.raids.live = null; G.realm.raids.plan = {by: 'cult', name: 'The Ashen Cult', cols: ['#3a0e0e', '#ff7a3a'], at: G.clock + 600, seen: G.clock, tries: 0, cult: true}; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
@@ -159,7 +159,7 @@ const STATES = [
   ['ledger-season', `q.hud.open({k: 'ledger', back: 'hallmap', tab: 'season'});`],
   // the Guild's Handbook (iq-m5-044): the contents on both pages, and pages of every length
   ['banner', `q.hud.open({k: 'banner', prev: {k: 'guild', tab: 'charter'}});`],
-  ['banner-renamed', `const GN = await import('/src/sim/guildname.js'), LV = await import('/src/sim/livery.js'); GN.renameGuild(q.guild, 'The Order of the Godhand Lantern'); LV.setHeraldry(q.guild, 'bordure', 'raven'); q.hud.open({k: 'banner', prev: {k: 'guild', tab: 'charter'}});`],
+  ['banner-renamed', `const GN = await import('/src/sim/guildname.js'), LV = await import('/src/sim/livery.js'); GN.renameGuild(q.guild, 'The Lantern Wardens of Highmoor Vale'); LV.setHeraldry(q.guild, 'bordure', 'raven'); q.hud.open({k: 'banner', prev: {k: 'guild', tab: 'charter'}});`],
   ['handbook-banner', `q.hud.open({k: 'handbook', page: 'banner', back: 'hallmap'});`],
   ['handbook', `q.hud.open({k: 'handbook', back: 'hallmap'});`],
   ['handbook-p2', `q.hud.open({k: 'handbook', back: 'hallmap'}); q.hud.modal.pg = {hb_contents: 1};`],
@@ -246,7 +246,7 @@ const STATES = [
   ['start-signin', `q.startTest({info: {scene: 'dawn', stage: 1}, ready: true, gate: {mode: 'signedout', error: 'This guild is private. Sign in with the owner account.'}, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-offline', `q.startTest({info: {scene: 'dawn', stage: 1}, ready: true, gate: {mode: 'error'}, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-new', `q.startTest({info: {scene: 'dawn', stage: 0, fresh: true}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
-  ['start-longname', `q.guild.name = 'The Order of the Godhand Lantern'; q.startTest({info: {scene: 'dawn', stage: 3}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-longname', `q.guild.name = 'The Lantern Wardens of Highmoor Vale'; q.startTest({info: {scene: 'dawn', stage: 3}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-closed', `q.startTest(null); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
 ];
 (async () => {
