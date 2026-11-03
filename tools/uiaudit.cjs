@@ -228,6 +228,11 @@ const STATES = [
   ['header-dungeon', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'palewatch'}); q.step(40); q.hud.modal = null;`],
   ['conflict', `q.run.result = null; q.cloud.overlay = {kind: 'conflict', local: {seed: 1, ticks: 9000, at: Date.now() - 3600e3}, remote: {seed: 2, ticks: 30000, at: Date.now() - 86400e3*3}};`],
   ['elsewhere', `q.cloud.overlay = {kind: 'elsewhere'};`],
+  // FIND THE COMPANY (iq-m5-084): the map dragged far off, then the button tapped (the card: the dungeon under way, WATCH); on the HEROES page; in the hall and a town while the Company is away
+  ['find-realm', `q.cloud.overlay = null; q.hud.open({k: 'realm'}); q.realm.cam = [600, 500]; q.realm.follow = false; await new Promise(r => setTimeout(r, 600)); q.hud.onFindCompany(); await new Promise(r => setTimeout(r, 1800));`],
+  ['find-heroes', `q.hud.findCard = null; q.hud.open({k: 'roster', back: 'realm'});`],
+  ['find-hall', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 1500));`],
+  ['find-town', `q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 1500));`],
 ];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});

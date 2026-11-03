@@ -737,7 +737,10 @@ export class RealmMap {
       for (const h of hs){ const sp = A.house(h.w, h.d, HW[0], HR[0], {wall: st.wall, roof: st.roofs[(h.i + pl.id.length) % st.roofs.length], chimney: h.i % 3 === 0, snow: pl.region === 'frostspine'}, 300 + h.i);
         castOn(c, sp, h.s[0], h.s[1]); c.drawImage(litOf(sp).c, h.s[0] - sp.ax, h.s[1] - sp.ay); if (lit && h.i % 2 === 0){ c.fillStyle = '#ffd36a'; c.fillRect(h.s[0] - 2, h.s[1] - 5, 1, 1); } } } }
   /* a drag on screen moves the camera across the map: screen (a, b) is map (a/2 + b, b - a/2) */
-  pan(dx, dy){ if (!this.cam) return; const z = this.zoom || 1; this.cam[0] -= (dx/2 + dy)/z; this.cam[1] -= (dy - dx/2)/z; this.clamp(); this.follow = false; }
+  pan(dx, dy){ if (!this.cam) return; const z = this.zoom || 1; this.cam[0] -= (dx/2 + dy)/z; this.cam[1] -= (dy - dx/2)/z; this.clamp(); this.follow = false; this.glide = null; }      // (a drag lets go of a glide to the Company, iq-m5-084)
+  /* where the Company is on the road now, in map pixels, as draw() puts it (null when it is not travelling): FIND THE
+     COMPANY glides there (main.js onFindCompany, iq-m5-084) */
+  partyPt(g){ const pa = partyAt(g); if (!pa) return null; let [x, y] = along(pa.back ? pa.p.slice().reverse() : pa.p, pa.f); if (pa.mode === 'ship') [x, y] = seaward(x, y); return [x, y]; }
   setZoom(z){ this.zoom = Math.max(1, Math.min(2, z)); this.clamp(); }
   clamp(){ if (!this.cam) return; this.cam[0] = Math.max(80, Math.min(MAP_W - 80, this.cam[0])); this.cam[1] = Math.max(80, Math.min(MAP_H - 60, this.cam[1])); }
   focus(x, y){ this.cam = [x, y]; this.clamp(); }
