@@ -410,9 +410,9 @@ function spawnMonster(run, slot, x, y, room, scale, base){
 /* a Company of five or six (the user, 3 Nov): foes and guardians grow with the party, so an at-level five or six wins
    about as often as an at-level four (tools/gradetest.mjs PARTY=...); the packs carry more of what is shared out.
    Four or fewer: as before. PARTY_TUNE: the exponents on the party's size over four */
-export const PARTY_TUNE = {hp: 1.25, dmg: .75, boss: 1.25};
+export const PARTY_TUNE = {hp: 1.5, dmg: 1.25, boss: 1.75, bossDmg: 1.75};
 function partySize(run){ const n = run.heroes.length; run.pk = Math.max(1, n / 4);
-  run.pkH = Math.pow(run.pk, PARTY_TUNE.hp); run.pkD = Math.pow(run.pk, PARTY_TUNE.dmg); run.pkB = Math.pow(run.pk, PARTY_TUNE.boss);
+  run.pkH = Math.pow(run.pk, PARTY_TUNE.hp); run.pkD = Math.pow(run.pk, PARTY_TUNE.dmg); run.pkB = Math.pow(run.pk, PARTY_TUNE.boss); run.pkBD = Math.pow(run.pk, PARTY_TUNE.bossDmg);
   if (run.pk > 1 && !run.scene) for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread']) run.supplies[k] = Math.round(run.supplies[k]*run.pk); }
 function spawnFoe(run, kind, x, y, room, o){
   const k = o.k || FOES[kind], scale = o.scale || 1 + .28*run.dep;
@@ -426,7 +426,7 @@ function spawnFoe(run, kind, x, y, room, o){
     if (o.boss && run.remember){ hp *= 1 + .06*run.remember; sc *= 1 + .04*run.remember; }      // it saw them off before, and is ready for them
   }
   if (run.useSkills){ const t = Math.max(0, Math.min(1, (SKILL_TUNE.fadeLv - (run.level || 1)) / 45)); hp *= 1 + SKILL_TUNE.foeHp*t; sc *= 1 + SKILL_TUNE.foeDmg*t; }
-  if (run.pk > 1){ hp *= k.kit || o.boss ? run.pkB : run.pkH; sc *= run.pkD; }      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
+  if (run.pk > 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; }      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
     hp: Math.round(hp), maxHp: Math.round(hp), scale: sc, cd: run.r.range(0, 1), cd2: 4, alive: true, aware: !!o.aware, facing: -1,
     boss: !!o.boss, elite: !!o.elite, lt: !!o.lt, kit: k.kit, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0};

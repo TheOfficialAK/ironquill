@@ -63,9 +63,10 @@ export function seatHour(g){
   if (R.seatAsk && (R.seatAsk.answer || C.members.length >= seats)){ if (!R.seatAsk.answer) R.seatAsk.answer = 'filled'; }
   if (R.seatAsk && !R.seatAsk.answer) return;
   if (C.opened >= seats) return;
-  C.opened++; if (C.members.length >= seats) return;
-  const s = stewardSeat(g); R.seatAsk = {seat: C.opened, at: g.clock || 0, n: s ? s.n : null, why: s ? s.why : null, answer: null};
-  feed(g, `Rank ${SEAT_RANKS[C.opened - 1]} opens a ${C.opened === 5 ? 'fifth' : 'sixth'} seat in the Company.${s ? ` The Steward suggests ${s.n}: ${s.why}.` : ' Nobody free fits it yet.'} You choose who fills it.`, {good: true});
+  if (C.members.length >= seats){ C.opened = seats; return; }
+  const s = stewardSeat(g); if (!s) return;      // (nobody free to suggest yet: the card comes when someone is; ADD fills it meanwhile)
+  C.opened++; R.seatAsk = {seat: C.opened, at: g.clock || 0, n: s.n, why: s.why, answer: null};
+  feed(g, `Rank ${SEAT_RANKS[C.opened - 1]} opens a ${C.opened === 5 ? 'fifth' : 'sixth'} seat in the Company. The Steward suggests ${s.n}: ${s.why}. You choose who fills it.`, {good: true});
 }
 export function stewardSeat(g){
   const C = fixCompany(g), have = C.members.map(n => g.heroes[n].cls), need = lacking(have), away = new Set(awayNames(g));

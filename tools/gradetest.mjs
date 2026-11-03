@@ -13,8 +13,8 @@ import { visitWeather, bigOf } from '../src/sim/trip.js';      // BIG=auto grows
 import { placeWhere } from '../src/sim/puzzles.js';
 import { planLadder } from '../src/sim/ladder.js';      // NOLAD=1 plays without the unlock ladder (iq-m5-077)
 // BOSSF=3:.86,4:.9 tries other boss strengths by grade (GRADES[].bossF) without editing realm.js (iq-m5-060)
-// PARTYK=hp:dmg:boss tries other exponents for a Company of five or six (PARTY_TUNE in src/sim/run.js, iq-m5-093); PARTY=paladin,ranger,mage,berserker,cleric plays five
-if (process.env.PARTYK){ const [a, b, c] = process.env.PARTYK.split(':').map(Number); Object.assign(PARTY_TUNE, {hp: a, dmg: b, boss: c != null ? c : a}); }
+// PARTYK=hp:dmg:boss:bossDmg tries other exponents for a Company of five or six (PARTY_TUNE in src/sim/run.js, iq-m5-093); PARTY=paladin,ranger,mage,berserker,cleric plays five
+if (process.env.PARTYK){ const [a, b, c, d] = process.env.PARTYK.split(':').map(Number); Object.assign(PARTY_TUNE, {hp: a, dmg: b, boss: c != null ? c : a, bossDmg: d != null ? d : b}); }
 const n = +(process.argv[2] || 12), grades = (process.argv[3] || '1,2,3,4,5,6,7,8').split(',').map(Number), gap = +(process.argv[4] || 0);
 for (const kv of (process.env.BOSSF || '').split(',').filter(Boolean)){ const [a, b] = kv.split(':'); GRADES[+a].bossF = +b; }
 // PARTY=old plays the founding four's old callings (knight, ranger, mage, cleric); PARTY=a,b,c,d any four callings (iq-m5-066)
