@@ -111,6 +111,9 @@ const FLC = [['#9a9284', '#827a6e', '#686256'], ['#948e86', '#7c766e', '#625e58'
 const MORC = P('#3a3532'), MORC_D = P('#2c2826');
 const DIRTC = ramp(['#2a2626', '#353030', '#403a38', '#4c4542', '#58504a', '#645a52', '#70665c', '#7c7266']), CLINK = ramp(['#7a4c34', '#5e6270', '#8a8c96', '#1c1818']);
 const TAR = P('#3a3634'), ASH = ramp(['#6a6662', '#76726e', '#84807a', '#928e88']);
+/* snow lying in the Frostspine's towns (iq-m5-086, Hrimgard: never white tiles stamped over the ground): white in its
+   lights, cooling to blue in its hollows and against the walls, trodden to grey-brown slush down the streets */
+const SNOW = ramp(['#fbfdff', '#eef3fa', '#dfe7f2', '#cbd6e8', '#b2c0d8']), SLUSH = ramp(['#c2c0bc', '#a6a29c', '#8a847c', '#6e665e']);
 /* materials: the floor kinds (sim/scene.js SFK, sim/hallgrid.js FK) and water, a ford and a road */
 const M_STONE = 0, M_FLAG = 1, M_PLANK = 2, M_COBBLE = 3, M_GRASS = 4, M_SAND = 5, M_WATER = 6, M_FORD = 7, M_ROAD = 8, M_RING = 9;
 const SOFT = [false, false, false, true, true, true, true, true, true, false];
@@ -155,7 +158,12 @@ function info(d){
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; if (!cob(i)) continue;
       let l = 0, r = 0, u = 0, dn = 0; while (l < 9 && x - l - 1 >= 0 && cob(i - l - 1)) l++; while (r < 9 && x + r + 1 < W && cob(i + r + 1)) r++; while (u < 9 && y - u - 1 >= 0 && cob(i - (u + 1)*W)) u++; while (dn < 9 && y + dn + 1 < H && cob(i + (dn + 1)*W)) dn++;
       const wx = l + r + 1, wy = u + dn + 1; if (wx >= 14 && wy >= 3 && wy <= 12){ axis[i] = 1; mid[i] = y + .5 + (dn - u)/2; half[i] = wy/2; } else if (wy >= 14 && wx >= 3 && wx <= 12){ axis[i] = 2; mid[i] = x + .5 + (r - l)/2; half[i] = wx/2; } } }
-  I = {d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, ashF, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
+  // the snow (view/citymap.js d.snow: 1 lying, 2 trodden, 3 dusting the paving), spread soft over its neighbours like the ash
+  let snowF = null, trodF = null;
+  if (d.snow){ snowF = new Float32Array(N); trodF = new Float32Array(N); for (let i = 0; i < N; i++){ snowF[i] = d.snow[i] === 3 ? .52 : d.snow[i] ? 1 : 0; trodF[i] = d.snow[i] === 2 ? 1 : 0; }      // (3: paving, only dusted)
+    const tmp = new Float32Array(N); for (const F of [snowF, trodF]) for (let pass = 0; pass < 2; pass++){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let a = 0, n = 0; for (let dx = -1; dx <= 1; dx++){ const xx = x + dx; if (xx < 0 || xx >= W) continue; a += F[y*W + xx]; n++; } tmp[y*W + x] = a/n; }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let a = 0, n = 0; for (let dy = -1; dy <= 1; dy++){ const yy = y + dy; if (yy < 0 || yy >= H) continue; a += tmp[yy*W + x]; n++; } F[y*W + x] = a/n; } } }
+  I = {d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, ashF, snowF, trodF, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
   INFO.set(d, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -416,6 +424,17 @@ function ashOver(I, col, wc, wr, X, Y){
   if (a < .6) return col; if (a < .7) return mix(col, ASH[1], .35);
   return ASH[a > .92 ? 3 : a > .8 ? 2 : h2(X, Y, I.seed + 133) < .5 ? 0 : 1];
 }
+/* snow over the ground (iq-m5-086): its cover from the layout, broken at its edges by noise so the ground shows through
+   in patches; soft drifts quantised to a few tones with the ordered dither, bluer in the hollows and in the lee of the
+   walls, a glint here and there; trodden to slush where the feet and wheels go */
+function snowOver(I, col, wc, wr, X, Y){
+  const s = I.seed, a = field(I, I.snowF, wc, wr), n = vn(wc*1.1, wr*1.1, s + 141), n2 = vn(wc*3.3, wr*3.3, s + 142), B = B4[(Y & 3)*4 + (X & 3)];
+  const near = Math.max(0, (2 - field(I, I.wd, wc, wr))/2);
+  const cover = a*1.05 + (n - .5)*.3 + (n2 - .5)*.1 + near*.35 + B*.05; if (cover < .5) return col;      // (banked deeper against the walls)
+  const tr = field(I, I.trodF, wc, wr); if (tr - near*.5 + (n - .5)*.25 > .55){ const k = Math.max(0, Math.min(3, Math.floor((.45 + (n - .5)*1.1 + (n2 - .5)*.35 + B*.4)*4))); return cover < .6 ? mix(col, SLUSH[k], .55) : mix(SNOW[2], SLUSH[k], .75); }      // trodden down the middle of the way
+  if (cover < .57) return mix(col, SNOW[3], .55);      // its thin edge, the ground just showing
+  if (h2(X, Y, s + 143) < .005) return SNOW[0];
+  return SNOW[Math.max(0, Math.min(4, Math.floor((1 - n)*2.4 + near*1.6 + B*.7 + .6)))]; }
 function water(I, wc, wr, X, Y, shallow){
   const s = I.seed, B = B4[(Y & 3)*4 + (X & 3)];
   if (shallow){ vor(wc*1.6, wr*1.6, s + 91); if (V2 - V1 > .16 && V1 < .3) return V1 < .16 && (-VOX - VOY) > 0 ? PEB[2] : PEB[1];       // stepping stones
@@ -486,6 +505,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       case M_FORD: col = water(I, wc, wr, X, Y, true); break;
       default: col = 0; }
     if (I.cinder && m === M_PLANK && col && (!I.d.sky || I.d.sky[i])) col = mix(scale(col, .7), TAR, .28);      // the Cinder Reach's bridge decks, weathered dark and tarred (iq-m5-085)
+    if (I.snowF && col && m !== M_WATER && m !== M_FORD && (!I.d.sky || I.d.sky[i])) col = snowOver(I, col, wc, wr, X, Y);      // (never snow indoors, iq-m5-086)
     if (RELIEF.on && (m === M_GRASS || m === M_SAND) && col) col = scale(col, 1 + L(F_RL));
     if (I.tint && col && m !== M_GRASS) col = mix(col, I.tintC, I.tint);      // the setting's own stone (iq-m5-067)
     buf[y*w + x] = col; }

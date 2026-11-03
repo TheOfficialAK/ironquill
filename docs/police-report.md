@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-088`, 2026-11-03 07:25 UTC, 49 s. Layers: static, data.
+Build `iq-m5-086`, 2026-11-03 05:47 UTC, 263 s. Layers: static, data, world.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 44 notes · 0 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 90 notes · 0 proposals (what to build or change next).
 
 ## Notes
 
@@ -81,10 +81,14 @@ Build `iq-m5-088`, 2026-11-03 07:25 UTC, 49 s. Layers: static, data.
   _where:_ src/sim/puzzles.js
 - **puzzles** · "plates:tiles" try trails off with "...": fine in speech, never in a label.  
   _where:_ src/sim/puzzles.js
+- **puzzles** · Floors built: 234; with puzzles 233; secret rooms 162; chasms 95; side wings 195.  
+  _where:_ src/sim/sprawl.js
 - **quests** · Scenes with a closing: 59; the wall builds from 412 parts.  
   _where:_ src/sim/scene.js
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
   _where:_ src/sim/arcs.js
+- **realm map** · Crossings on the realm map: 12 bridge stone, 3 bridge timber, 2 ferry timber; 9 landings, 62 dungeons' pictures, 202 roads and streets walked (809 points over water, each on a deck).  
+  _where:_ src/world/crossings.js
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
 - **seats** · Seats in the registry: 13 kinds.  
@@ -95,4 +99,92 @@ Build `iq-m5-088`, 2026-11-03 07:25 UTC, 49 s. Layers: static, data.
   _where:_ src/view/skillart2.js:31
 - **tooltips** · 1201 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
+- **world** · Grandeur: the capital 352 cells across with 540 buildings, its tallest 334 px (11.1 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
+  _where:_ view/buildart.js GRAND
+- **world** · Highmoor (capital): a great city 352 cells across, 540 buildings in its quarters (mid 210, craft 73, merchant 74, poor 75, noble 67, old 14, suburb 16); squares: market, palace, cathedral; landmarks: palace, cathedral, lake, tiltyard; its river under 3 bridges; 16 suburban houses.  
+  _where:_ view/citymap.js METRO
+- **world** · Saltmere (port): a great city 228 cells across, 243 buildings in its quarters (sailor 43, mid 77, merchant 22, noble 30, poor 66); squares: market; landmarks: shipyard, lighthouse.  
+  _where:_ view/citymap.js METRO
+- **world** · Cinderhold (mining): a great city 212 cells across, 212 buildings in its quarters (poor 36, mid 95, craft 13, miner 67); squares: market; landmarks: guildhall; its river under 3 bridges; 2 terraces.  
+  _where:_ view/citymap.js METRO
+- **world** · Highmoor (capital): a round market 18 cells across round its fountain_grand, 10 stalls, booths and carts on its ring facing in, 8 lamps round the rim.  
+  _where:_ view/citymap.js ROUND
+- **world** · Saltmere (port): a round market 18 cells across round its fountain, 10 stalls, booths and carts on its ring facing in, 8 lamps round the rim.  
+  _where:_ view/citymap.js ROUND
+- **world** · Checked 252 road scenes (11% of the ground taken), 36 dungeon floors (9% of the ground taken), 18 halls (12% of the ground taken), 17 towns (16% of the ground taken).  
+  _where:_ tools/police/world.mjs
+- **world** · Street widths in cells (main, side, lane): capital 12/6/4, port 10/6/4, mining 10/6/4, town 8/6/4, hold 8/6/4, stilt 6/5/4, village 6/5/4, camp 5/5/4, fair 5/5/4; checked in all 12 lasting places.  
+  _where:_ view/citymap.js STREETW
+- **world** · Highmoor: the river runs south of the old town on the realm map, as in the town (82 from its middle).  
+  _where:_ view/realmmap.js oldTownAt
+- **world** · Greywater: the Grey runs along the town's south edge on the realm map as in the town (54 from its middle), under 1 bridge.  
+  _where:_ view/realmmap.js townOnMap
+- **world** · Cinderhold: the Sallow runs down through the town east of its square on the realm map as in the town, under 3 bridges.  
+  _where:_ view/realmmap.js townOnMap
+- **world** · Reedmarsh: a town on stilts over the fen, the Sallow through it on the map.  
+  _where:_ view/citymap.js
+- **world** · Coldwater: the Grey runs along the town's south edge on the realm map as in the town (32 from its middle), under 1 bridge.  
+  _where:_ view/realmmap.js townOnMap
+- **world** · The realm's roads cross its rivers at 6 places, every one out in the country, clear of the towns' own bridges.  
+  _where:_ src/sim/roads.js
+- **world** · Greywater (town): a Cult raid burns 3 buildings and 3 stalls, carts and sheds about its square.  
+  _where:_ view/citymap.js
+- **world** · Highmoor (capital): a Cult raid burns 3 buildings and 14 stalls, carts and sheds about its square.  
+  _where:_ view/citymap.js
+- **world** · Highmoor: no room for a gatehouse (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Saltmere: no room for a gatehouse (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Cinderhold: no room for a gatehouse (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Hrimgard: no room for a gatehouse (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Reedmarsh: no room for a chapter house (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Reedmarsh: no room for a market hall (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Reedmarsh: no room for a craft hall (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Millbrook: no room for a new temple roof (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Millbrook: no room for a craft hall (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Thornby: no room for a new temple roof (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Fenwick: no room for a new temple roof (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Ashby: no room for a new temple roof (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Coldwater: no room for a new temple roof (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Gullhaven: no room for a new temple roof (the Treasury should not offer it there).  
+  _where:_ src/world/works.js
+- **world** · Seasons (M6): 15 sprite trees wait for seasonal art (f_pine_snow, f_birch_snow, f_spruce, f_pine, f_charred, f_deadtree...); the 3D trees, hedges, beds and roofs are ready.  
+  _where:_ tools/art
+- **world** · The dungeons' first 3D pieces: 12 columns and anvils across 6 floors.  
+  _where:_ src/world/catalogue.js
+- **world** · Realm scale: 7 riverboat runs, 9 landings and 2 ferries held to their rivers; craft rowing boat 5 < riverboat 13 < cog 20 < carrack 30; a person 9 high under a ridge of 11 or more.  
+  _where:_ src/world/rules.js
+- **world** · Highmoor: grows a quarter on its east side (27 cells): 8 houses, 4 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
+  _where:_ view/citymap.js growTown
+- **world** · Saltmere: grows a quarter on its south side (27 cells): 8 houses, 6 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
+  _where:_ view/citymap.js growTown
+- **world** · Cinderhold: grows a quarter on its west side (27 cells): 13 houses, 8 of them for the households whose houses were bought for the guild's works in the core; 12 houses on the realm map.  
+  _where:_ view/citymap.js growTown
+- **world** · Hrimgard: grows a quarter on its south side (27 cells): 12 houses, 7 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
+  _where:_ view/citymap.js growTown
+- **world** · Millbrook: grows a quarter on its west side (27 cells): 8 houses, 1 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
+  _where:_ view/citymap.js growTown
+- **world** · Ashby: grows a quarter on its north side (27 cells): 8 houses, 1 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
+  _where:_ view/citymap.js growTown
+- **world** · Places grow: 12 places built with every building heroes use; 25 of those buildings in their place's core; 6 places grew a quarter to rehouse households.  
+  _where:_ src/world/grow.js
+- **world** · Every one of the 12 lasting places keeps every work it was offered.  
+  _where:_ src/world/towns.js
+- **world** · A storm over 5 open inns and taverns: 658640 drop pixels drawn, none over a room's inside.  
+  _where:_ view/weather.js
+- **world** · 5 lasting places have an inn and a tavern, each with rooms upstairs; the heroes choose between them by temperament.  
+  _where:_ view/citymap.js lodgeFor
+- **world** · The World Builder's bar (80): Greywater (town) 100 (); Highmoor (capital) 99 (repeats -1); Saltmere (port) 96 (repeats -4); Cinderhold (mining) 95 (repeats -5); Hrimgard (hold) 100 (); Reedmarsh (stilt) 100 (); Millbrook (village) 100 (); Thornby (village) 100 (); Fenwick (village) 100 (); Ashby (village) 100 (); Coldwater (village) 100 (); Gullhaven (village) 100 (); Brightwell (village, new) 100 (); Mirewick (village, new) 100 (); Rimeholt (village, new) 100 (); Emberwick (village, new) 100 (); Oathstead (village, new) 100 (); The Pell caravan (camp, new) 100 (); A war camp (camp, new) 100 (); Rook's Fair (fair, new) 100 ().  
+  _where:_ tools/police/towns86.mjs
 
