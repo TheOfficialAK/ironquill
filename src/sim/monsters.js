@@ -34,8 +34,8 @@ export const FAMILIES = {
     what: 'Old warriors laid in the wall-niches of their barrows, mail rusting on dried flesh. They sleep in their alcoves until someone walks close, then wake: some breathe frost, the biggest give a shout that staggers.',
     how: 'They lie in barrows, ruined forts, frost vaults and giants\' barrows, and in the hills and farmland\'s older crypts. A sleeping one wakes when a hero comes near: the party fights them as they rise.'},
   sylvan:  {name: 'Forest spirits', plural: 'forest spirits', elements: [['physical', 3], ['poison', 2], ['frost', 1]], weak: {fire: .25}, grade: 1, trait: 'sun', x: 1.03,
-    what: 'Spirits of bark, root and moss that keep the old woods and the courts the trees took back. Under the open sky the sun mends them; their callers bring wolves out of the trees.',
-    how: 'Met in the Old Folk\'s halls, overgrown temple courts and the woods\' older dungeons. Fight them below ground or bring them down fast in daylight: fire hurts them more.'},
+    what: 'Spirits of bark, root and moss that keep the old woods and the courts the trees took back. Under the open sky by day the sun mends them; their callers bring wolves out of the trees.',
+    how: 'Met in the Old Folk\'s halls, overgrown temple courts and the woods\' older dungeons. Fight them below ground, at night or in the rain, or bring them down fast: fire hurts them more.'},
   bound:   {name: 'Bound spirits', plural: 'bound spirits', elements: [['fire', 2], ['frost', 2], ['physical', 2]], weak: {}, grade: 4, trait: 'burst', x: 1.02,
     what: 'Spirits of flame, frost and storm bound into a shape by old sorcery, iron cuffs on their wrists. Each fights in its own element, and bursts in it when it falls: step away from one about to die.',
     how: 'Met from Grade IV dungeons in the ashen forges and the Ash Reach\'s older dungeons, where the forge-sorcerers bound them.'},
@@ -43,7 +43,7 @@ export const FAMILIES = {
     what: 'Big, slow and ugly, and their wounds close as you watch. Only fire stops them knitting for a while: a mage\'s fire or a burning blade is worth twice as much against a troll.',
     how: 'Met from Grade III dungeons in mines, quarries, ruined forts and the hills and peaks\' older dungeons. Bring fire.'},
   giant:   {name: 'Giants', plural: 'giants', elements: [['physical', 4], ['frost', 2]], weak: {}, grade: 5, trait: 'slam', x: 1.06,
-    what: 'Hill and frost giants twice a man\'s height and their shaggy tuskers. They hurl boulders from afar and slam the ground about them: keep apart from one another when a giant raises its fists.',
+    what: 'Hill and frost giants half again a man\'s height and their shaggy tuskers. They hurl boulders from afar and slam the ground about them: keep apart from one another when a giant raises its fists.',
     how: 'Met from Grade V dungeons in quarries, frost vaults, giants\' barrows and the peaks\' older dungeons.'},
   gloom:   {name: 'The Sightless', plural: 'Sightless', elements: [['poison', 4], ['physical', 2]], weak: {}, grade: 3, trait: 'venom', x: 1.08,
     what: 'Pale folk of the deep who lost their eyes to the dark ages ago, in chitin armour, with the insect beasts they breed. Every blow of theirs carries venom, and the dark does not trouble them.',
@@ -96,7 +96,7 @@ const B = {
   frostsp: {body: 'biped', look: 'frostsp', heads: ['frost'], base: 'mb_bound_frost', hp: 'mh_bound_', el: 'frost', wpn: 'mw_bound_orb'},
   stormsp: {body: 'biped', look: 'stormsp', heads: ['storm'], base: 'mb_bound_storm', hp: 'mh_bound_', el: 'physical', wpn: 'mw_bound_orb'},
   troll:   {body: 'biped', look: 'troll', heads: ['cave', 'frost', 'moss'], base: 'mb_troll_body', hp: 'mh_troll_', big: 1.12},
-  giant:   {body: 'biped', look: 'giant', heads: ['hill', 'frost', 'bald'], base: 'mb_giant_body', hp: 'mh_giant_', big: 1.3},
+  giant:   {body: 'biped', look: 'giant', heads: ['hill', 'frost', 'bald'], base: 'mb_giant_body', hp: 'mh_giant_', big: 1.45},
   tusker:  {body: 'quad', look: 'tusker', sprite: 'mq_giant_tusker', big: 1.12},
   sightless: {body: 'biped', look: 'sightless', heads: ['blind', 'crest', 'shaman'], base: 'mb_gloom_body', hp: 'mh_gloom_'},
   chitterer: {body: 'crawl', look: 'chitterer', sprite: 'mc_gloom_chitterer'},
@@ -401,21 +401,21 @@ export const GREAT_BEAST = {boar: 'mgq_beast_boar', bear: 'mgq_beast_bear', wolf
 const greatK = n => /^mgq_/.test(n) ? 1.72 : /^mgc_/.test(n) ? 1.9 : 1;
 /* the new families' own words for their masters' moves (else their kin's), and their lieutenants' */
 const FAM_WORDS = {
-  barrow: {adds: 'Wake the Barrow', feast: 'Drink the Cold', hands: 'Grave-Cold Hands', sweep: 'Barrow-Axe Sweep', charge: 'Howe-Charge', bulwark: 'Shield of the Mound', slam: 'The Word That Staggers', prison: 'Rime Chains', ward: 'Grave Frost', shell: 'Barrow Ward', ltmend: 'Draw the Cold In', ltcall: 'Wake a Sleeper', lash: 'Frost Breath'},
-  sylvan: {adds: 'Call the Wild', feast: 'Drink the Sun', hands: 'Grasping Roots', sweep: 'Branch Sweep', charge: 'Uprooted Rush', bulwark: 'Bark Skin', slam: 'Root Burst', prison: 'Bramble Cage', ward: 'Heartwood', shell: 'Ring of Thorns', ltmend: 'Drink the Sun', ltcall: 'Call a Wolf', lash: 'Lashing Vine'},
-  bound: {adds: 'Call the Sparks', feast: 'Feed the Element', hands: 'Elemental Circle', sweep: 'Elemental Sweep', charge: 'Elemental Surge', bulwark: 'Iron Bindings', slam: 'Shackle Smash', prison: 'Elemental Prison', ward: 'Bound Ward', shell: 'Eye of the Storm', ltmend: 'Draw the Element', ltcall: 'Kindle a Spark', lash: 'Elemental Lash'},
-  troll: {adds: 'Call the Brood', feast: 'Gnaw and Mend', hands: 'Rock Fall', sweep: 'Club Sweep', charge: 'Troll Rush', bulwark: 'Thick Hide', slam: 'Troll Stomp', prison: 'Pinned Under', ward: 'Knitting Flesh', shell: 'Hunker Down', ltmend: 'Regrowth', ltcall: 'Call a Whelp', lash: 'Backhand'},
-  giant: {adds: 'Call the Herd', feast: 'Giant\'s Meal', hands: 'Rockslide', sweep: 'Club Sweep', charge: 'Earth-Shaking Charge', bulwark: 'Stone Skin', slam: 'Ground Slam', prison: 'Buried in Rock', ward: 'Mountain\'s Patience', shell: 'Boulder Wall', ltmend: 'Packed Snow', ltcall: 'Call a Tusker', lash: 'Hurled Boulder'},
-  gloom: {adds: 'Wake the Hive', feast: 'Feed the Brood', hands: 'Burrowing Hive', sweep: 'Blind Sweep', charge: 'Scuttling Rush', bulwark: 'Chitin Wall', slam: 'Venom Burst', prison: 'Cocooned', ward: 'Listen in the Dark', shell: 'Chitin Shell', ltmend: 'Glow-Moss Poultice', ltcall: 'Call a Chitterer', lash: 'Venom Spray'},
-  crone: {adds: 'Call the Flock', feast: 'Blood for the Hex', hands: 'Circle of Crows', sweep: 'Talon Sweep', charge: 'Swooping Rush', bulwark: 'Wings Wrapped', slam: 'Hex of Ruin', prison: 'Feathered Snare', ward: 'Charm of Bones', shell: 'Storm of Wings', ltmend: 'Brewed Draught', ltcall: 'Call the Rooks', lash: 'Raking Talons'},
-  wraith: {adds: 'Let the Wisps Fly', feast: 'Take Back a Wisp', hands: 'Grasping Mist', sweep: 'Mist Sweep', charge: 'Coiling Rush', bulwark: 'Mist Form', slam: 'Cold Light', prison: 'Rime Coil', ward: 'Veil of Mist', shell: 'Ring of Lights', ltmend: 'Gather the Mist', ltcall: 'Loose a Wisp', lash: 'Chilling Touch'},
-  brood: {adds: 'Hatch the Young', feast: 'Feed on the Young', hands: 'Webs Underfoot', sweep: 'Leg Sweep', charge: 'Pounce', bulwark: 'Silk Shield', slam: 'Venom Bite', prison: 'Web Cocoon', ward: 'Silk Wrapping', shell: 'Web Fortress', ltmend: 'Silk Mending', ltcall: 'Hatch a Spider', lash: 'Web Spit'},
-  lurker: {adds: 'Call the Shoal', feast: 'Swallow the Small', hands: 'Undertow', sweep: 'Tail Sweep', charge: 'Lunging Bite', bulwark: 'Scaled Hide', slam: 'Gulping Lunge', prison: 'Dragged Under', ward: 'Slime Coat', shell: 'Murky Water', ltmend: 'Slime Mend', ltcall: 'Call the Fry', lash: 'Snapping Lunge'}};
+  barrow: {adds: 'Wake the Barrow', feast: 'Drink the Cold', hands: 'Grave-Cold Hands', sweep: 'Barrow-Axe Sweep', charge: 'Howe-Charge', bulwark: 'Shield of the Mound', slam: 'The Word That Staggers', prison: 'Rime Chains', ward: 'Grave Frost', shell: 'Barrow Ward', ltmend: 'Draw the Cold In', ltcall: 'Wake a Sleeper', lash: 'Cold Breath', ltburst: 'Grave-Cold Burst'},
+  sylvan: {adds: 'Call the Wild', feast: 'Take Back the Green', hands: 'Grasping Roots', sweep: 'Branch Sweep', charge: 'Uprooted Rush', bulwark: 'Bark Skin', slam: 'Root Burst', prison: 'Bramble Cage', ward: 'Heartwood', shell: 'Ring of Thorns', ltmend: 'Sap Mending', ltcall: 'Call a Wolf', lash: 'Lashing Vine', ltburst: 'Thorn Burst'},
+  bound: {adds: 'Call the Sparks', feast: 'Feed the Element', hands: 'Elemental Circle', sweep: 'Elemental Sweep', charge: 'Elemental Surge', bulwark: 'Iron Bindings', slam: 'Shackle Smash', prison: 'Elemental Prison', ward: 'Bound Ward', shell: 'Eye of the Storm', ltmend: 'Draw the Element', ltcall: 'Kindle a Spark', lash: 'Elemental Lash', ltburst: 'Shackle Burst'},
+  troll: {adds: 'Call the Brood', feast: 'Gnaw and Mend', hands: 'Rock Fall', sweep: 'Club Sweep', charge: 'Troll Rush', bulwark: 'Thick Hide', slam: 'Troll Stomp', prison: 'Pinned Under', ward: 'Knitting Flesh', shell: 'Hunker Down', ltmend: 'Slow Knitting', ltcall: 'Call a Whelp', lash: 'Backhand', ltburst: 'Heavy Stamp'},
+  giant: {adds: 'Call the Herd', feast: 'Giant\'s Meal', hands: 'Rockslide', sweep: 'Club Sweep', charge: 'Earth-Shaking Charge', bulwark: 'Stone Skin', slam: 'Ground Slam', prison: 'Buried in Rock', ward: 'Mountain\'s Patience', shell: 'Boulder Wall', ltmend: 'Packed Snow', ltcall: 'Call a Tusker', lash: 'Thrown Rock', ltburst: 'Earth Shudder'},
+  gloom: {adds: 'Wake the Hive', feast: 'Feed the Brood', hands: 'Burrowing Hive', sweep: 'Blind Sweep', charge: 'Scuttling Rush', bulwark: 'Chitin Wall', slam: 'Venom Burst', prison: 'Cocooned', ward: 'Listen in the Dark', shell: 'Chitin Shell', ltmend: 'Glow-Moss Poultice', ltcall: 'Call a Chitterer', lash: 'Venom Spit', ltburst: 'Spore-Sac Burst'},
+  crone: {adds: 'Call the Flock', feast: 'Blood for the Hex', hands: 'Circle of Crows', sweep: 'Talon Sweep', charge: 'Swooping Rush', bulwark: 'Wings Wrapped', slam: 'Hex of Ruin', prison: 'Feathered Snare', ward: 'Charm of Bones', shell: 'Storm of Wings', ltmend: 'Brewed Draught', ltcall: 'Call the Rooks', lash: 'Raking Talons', ltburst: 'Hex Burst'},
+  wraith: {adds: 'Let the Wisps Fly', feast: 'Take Back a Wisp', hands: 'Grasping Mist', sweep: 'Mist Sweep', charge: 'Coiling Rush', bulwark: 'Mist Form', slam: 'Cold Light', prison: 'Rime Coil', ward: 'Veil of Mist', shell: 'Ring of Lights', ltmend: 'Gather the Mist', ltcall: 'Loose a Wisp', lash: 'Chilling Touch', ltburst: 'Burst of Cold Light'},
+  brood: {adds: 'Hatch the Young', feast: 'Feed on the Young', hands: 'Webs Underfoot', sweep: 'Leg Sweep', charge: 'Pounce', bulwark: 'Silk Shield', slam: 'Venom Bite', prison: 'Web Cocoon', ward: 'Silk Wrapping', shell: 'Web Fortress', ltmend: 'Silk Mending', ltcall: 'Hatch a Spider', lash: 'Web Spit', ltburst: 'Egg-Sac Burst'},
+  lurker: {adds: 'Call the Shoal', feast: 'Swallow the Small', hands: 'Undertow', sweep: 'Tail Sweep', charge: 'Lunging Bite', bulwark: 'Scaled Hide', slam: 'Gulping Lunge', prison: 'Dragged Under', ward: 'Slime Coat', shell: 'Murky Water', ltmend: 'Slime Mend', ltcall: 'Call the Fry', lash: 'Quick Snap', ltburst: 'Black Water Burst'}};
 /* a master's signature move of its own (iq-m5-081, the user: "and their skills"): the new families' masters and the
    beasts' and crawlers' carry one, played on its own timer on top of their frame (sim/run.js ltSigStep, as a lieutenant's
    move but a master's), each a little frailer for it (MASTER_HP) so the frame's tuning (GRADES[].bossF) holds. Keyed by
    family, else by look */
-export const MASTER_MOVES = {barrow: {key: 'lash', name: 'Frost Breath'}, sylvan: {key: 'mend', name: 'Drink the Sun'}, bound: {key: 'burst', name: 'Elemental Surge'},
+export const MASTER_MOVES = {barrow: {key: 'lash', name: 'Frost Breath'}, sylvan: {key: 'mend', name: 'Rising Sap'}, bound: {key: 'burst', name: 'Elemental Surge'},
   troll: {key: 'mend', name: 'Regrowth'}, giant: {key: 'burst', name: 'Hurled Boulder'}, gloom: {key: 'lash', name: 'Venom Spray'}, crone: {key: 'burst', name: 'Hex of Ruin'},
   wraith: {key: 'call', name: 'Let the Wisps Fly'}, brood: {key: 'call', name: 'Hatch the Young'}, lurker: {key: 'lash', name: 'Snapping Lunge'},
   boar: {key: 'lash', name: 'Gore Rush'}, bear: {key: 'burst', name: 'Mauling Roar'}, wolf: {key: 'call', name: 'Call the Pack'}, hellhound: {key: 'lash', name: 'Fire Breath'}, stag: {key: 'mend', name: 'Moonlit Mending'},
@@ -470,7 +470,7 @@ const LT_KIN = {swift: 'lash', enduring: 'mend', savage: 'burst', brood: 'call'}
 /* a lieutenant carrying its move is a little frailer, so its floor fights as hard as before (MON=1 tools/gradetest.mjs) */
 export const LT_HP = .85;
 function ltMoveName(key, fam, look, el){
-  const W = FAM_WORDS[fam]; if (W && key !== 'burst') return W[key === 'lash' ? 'lash' : key === 'mend' ? 'ltmend' : 'ltcall'];      // (iq-m5-081: the new families' own)
+  const W = FAM_WORDS[fam]; if (W && key === 'burst' && el === 'poison') return 'Venom Spatter'; if (W && (key !== 'burst' || el === 'physical')) return W[key === 'lash' ? 'lash' : key === 'mend' ? 'ltmend' : key === 'burst' ? 'ltburst' : 'ltcall'];      // (a physical burst in the family's own words: a giant's Ground Slam, never a Spore Burst)      // (iq-m5-081: the new families' own)
   if (key === 'lash') return ({bear: 'Raking Claws', boar: 'Tusk Rip', wolf: 'Snapping Lunge', centipede: 'Mandible Lash', beetle: 'Horn Thrust', ghoul: 'Hook Lash', black: 'Chain Lash', red: 'Ember Whip'})[look] || BYFAM(fam, {undead: 'Bone Whip', cultist: 'Chain Lash', beast: 'Raking Claws'});
   if (key === 'burst') return BYEL(el, {physical: BYFAM(fam, {undead: 'Grave Burst', cultist: 'Ash Burst', beast: 'Spore Burst'}), fire: 'Ember Burst', frost: 'Frost Burst', poison: fam === 'beast' ? 'Venom Spray' : 'Bile Burst', shadow: 'Shadow Burst'});
   if (key === 'mend') return BYFAM(fam, {undead: 'Drink the Dark', cultist: 'Blood Rite', beast: 'Lick its Wounds'});

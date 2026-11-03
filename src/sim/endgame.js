@@ -13,8 +13,8 @@ import { hallCondition } from './hallgrid.js';
 import { ROOMS, maxTier } from './hall.js';
 
 /* the Bestiary's mark (iq-m5-067d, the user: "it should be for all no? it's only natural"): every family's chapter. The
-   three every dungeon of old breeds must be complete (top tier, every role, three champions); the five newer families
-   (constructs, fungal growths, the drowned, the fey, demons) must reach their top tier with every role beaten. Their
+   three every dungeon of old breeds must be complete (top tier, every role, three champions); every newer family
+   (constructs, fungal growths, the drowned, the fey, demons, and since iq-m5-081 ten more) must reach their top tier with every role beaten. Their
    champions are not asked for: a champion's slot goes first to the named monsters that are due back, mostly of the old
    families, so a newer family's champions come by luck (the long road met one or none of some in 3,000 days), and the
    mark must not wait on luck. Measured on the long road (tools/roadlog.mjs prints the day it would be met): it lands

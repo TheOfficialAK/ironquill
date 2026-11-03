@@ -31,7 +31,9 @@ export async function data(){
       if (B.layers.length !== 1 || !/^mg[qc]?_/.test(B.layers[0]) || !META[B.layers[0]]) out.push(F('error', 'bosses', `A ${f} master is not drawn in a great form of its own (${B.layers.join(', ')}).`, at + ' GREAT'));
       if (!B.move || !M.LT_MOVES[B.move.key] || !B.move.name) out.push(F('error', 'bosses', `A ${f} master carries no move of its own the fight plays.`, at + ' MASTER_MOVES'));
       for (const k of M.FRAME_MOVES[B.frame]) if (!B.moves[k]) out.push(F('error', 'bosses', `A ${f} master has no name for its ${k} move.`, at + ' FAM_WORDS'));
-      const L = M.bossSpec({id: 'b81' + f + s, terrain: 'farm', grade: Math.max(Fm.grade, 4), family: f}, s % 2 ? 'sentinel' : 'gravecaller', s % 3); if (!L.move || !L.move.name) out.push(F('error', 'bosses', `A ${f} lieutenant has no move of its own.`, at + ' ltMove')); } }
+      const L = M.bossSpec({id: 'b81' + f + s, terrain: 'farm', grade: Math.max(Fm.grade, 4), family: f}, s % 2 ? 'sentinel' : 'gravecaller', s % 3); if (!L.move || !L.move.name) out.push(F('error', 'bosses', `A ${f} lieutenant has no move of its own.`, at + ' ltMove'));
+      else if (B.move && L.move.name === B.move.name) out.push(F('error', 'bosses', `A ${f} lieutenant's move has its master's own name (${L.move.name}): lesser kin have lesser moves.`, at + ' FAM_WORDS'));
+      else if (/^(Spore|Bile) /.test(L.move.name)) out.push(F('error', 'bosses', `A ${f} lieutenant's move is named for another family (${L.move.name}).`, at + ' ltMoveName')); } }
   // breeding and masters across the realm
   const breeds = {}, masters = {};
   for (const s of Re.SITES){ if (s.dyn) continue; for (const f of ST.famsOf(s)) if (M.famGrade(f) <= s.grade) breeds[f] = (breeds[f] || 0) + 1; const B = M.bossSpec(s); if (B) masters[B.fam] = (masters[B.fam] || 0) + 1; }

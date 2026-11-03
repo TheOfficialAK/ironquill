@@ -398,19 +398,23 @@ def mote(s, x, y, i):
 swarm('ms_wraith_motes', mote)
 
 # ================================================================== spider broods
+SPIDER_FAR = (((18.6, 9), (24, 3), (28.4, 15)), ((18, 9), (21, 2), (24, 15)), ((17, 9), (13, 2), (11, 15)), ((16.4, 9.4), (8, 3), (4, 15)))
+SPIDER_NEAR = (((19.4, 11), (26, 5), (29.6, 15)), ((18.6, 11.4), (22.4, 4.4), (26, 15)), ((17.4, 11.4), (14, 4.6), (13.6, 15)), ((16.4, 11.4), (7, 5.4), (1.6, 15)))
 def spider(name, R, big=1.0, mark='#c84a3a', fat=False):
+    """all eight legs from the cephalothorax, each kneed high above the back and splayed to the floor (iq-m5-081b:
+    the first drawing hung the back legs off the abdomen in bunches)"""
     s = S(CWW, CHH)
-    legs = ((9, 6, 3), (11, 9, 6), (17, 20, 23), (19, 23, 27))
-    for (x, kx, fx) in legs: jleg(s, x, 9, kx, 3, fx, 15, R, 1)                                                 # the far legs, high-kneed
-    if fat: blob(s, 9, 9.4, 6.2, 4.6, R, 0)                                                                     # a weaver's swollen abdomen
-    else: blob(s, 9.6, 9.6, 5.2*big, 3.8*big, R, 0)
-    for (x, y) in ((8, 7), (9, 8), (10, 7), (9, 6)): s.p(x, y, mark)                                            # its mark
-    blob(s, 17.6, 10, 3.0, 2.6, R, 0)                                                                           # the cephalothorax
+    for (h, k, f) in SPIDER_FAR: jleg(s, *[round(v) for v in h + k + f], R, 1); s.p(round(k[0]), round(k[1]), R[1])   # the far legs, knees catching the light
+    if fat: blob(s, 9.4, 9.4, 6.0, 4.6, R, 0)                                                                   # a weaver's swollen abdomen
+    else: blob(s, 10, 9.6, 5.0*big, 3.8*big, R, 0)
+    for (x, y) in ((9, 7), (10, 8), (11, 7), (10, 6), (8, 8)): s.p(x, y, mark)                                  # its mark
+    sun_rim(s, [(x, y) for x in range(6, 15) for y in range(6, 13) if abs(x - 10) < 5 and abs(y - 9.6) < 3.6], R)
+    blob(s, 17.8, 10, 3.0, 2.4, R, 0)                                                                           # the cephalothorax
     for (x, y) in ((19, 9), (20, 9), (19, 8), (20, 10)): lit(s, x, y, '#ff4a3a' if (x + y) % 2 else '#ff8a6a')   # a cluster of eyes
-    s.line(20, 12, 22, 13, BN[1]); s.p(19, 12, BN[2])                                                           # fangs
-    for (x, kx, fx) in ((11, 8, 5), (13, 11, 9), (16, 18, 21), (18, 21, 25)): jleg(s, x, 11, kx, 6, fx, 15, R, 0)
+    s.line(20, 12, 21, 13, BN[1]); s.p(19, 12, BN[2])                                                           # fangs
+    for (h, k, f) in SPIDER_NEAR: jleg(s, *[round(v) for v in h + k + f], R, 0); s.p(round(k[0]), round(k[1]), R[0])
     if fat:
-        for (x, y) in ((4, 12), (3, 13), (2, 14)): s.p(x, y, '#e8e4d8')                                         # a strand of silk
+        for (x, y) in ((4, 11), (3, 12), (2, 13), (2, 14)): s.p(x, y, '#e8e4d8')                                # a strand of silk from the spinnerets
     reg(name, s, CXX, CYY)
 spider('mc_brood_spider', SPD); spider('mc_brood_weaver', ['#9a8a74', '#6c5e50', '#48403a', '#2c2626'], mark='#e8d04a', fat=True)
 def spiderling(s, x, y, i):
@@ -790,7 +794,7 @@ gboar(); gbear(); gwolf(FUR, 'mgq_beast_wolf', RED_EYE, 'wolf'); gwolf(DMK, 'mgq
 gcentipede(); gbeetle(); gcog(); gslug(); gcrab()
 def gspider():                                                                                                   # the Brood Queen: a spider as big as a wagon, an egg-sac on her back, her web trailing
     s, z = gc()
-    for (x, kx, fx) in ((9, 5, 1), (11, 8, 4.6), (17, 21, 25), (19, 24, 29)): z.thick(x, 9, kx, 2, SPD[2], .55); z.thick(kx, 2, fx, 15, SPD[3], .5)
+    for (h, k, f) in SPIDER_FAR: z.thick(h[0], h[1], k[0], k[1] - .4, SPD[2], .42); z.thick(k[0], k[1] - .4, f[0], f[1], SPD[3], .36); z.dot(k[0], k[1] - .6, SPD[1])   # the far legs, kneed high
     z.blob(8.6, 8.4, 6.4, 4.8, SPD, 0)
     z.blob(7.4, 4.4, 3.2, 2.4, ['#f0ead8', '#cac2ae', '#948c80', '#5e5856'], 0)                                # an egg-sac bound to her back
     for (x, y) in ((6, 3.6), (8, 4), (7, 5.2)): z.dot(x, y, '#948c80')
@@ -798,7 +802,8 @@ def gspider():                                                                  
     z.blob(17.6, 9.6, 3.4, 2.9, SPD, 0)
     for (x, y) in ((19.4, 8.6), (20.4, 8.6), (19.6, 7.6), (20.6, 9.6), (18.6, 8.2), (20, 10.4)): z.dot(x, y, '#ff4a3a' if (int(x) + int(y)) % 2 else '#ff9a6a', True)
     z.thick(20, 12, 22.4, 13.6, BN[1], .45); z.thick(19, 12.4, 20.4, 14, BN[1], .45); z.dot(22.4, 14, '#c8f070', True)
-    for (x, kx, fx) in ((11, 7, 3), (13, 10, 7), (16, 19, 22), (18, 22, 26.6)): z.thick(x, 11, kx, 4.6, SPD[1], .6); z.thick(kx, 4.6, fx, 15, SPD[2], .55)
+    for (h, k, f) in SPIDER_NEAR: z.thick(h[0], h[1], k[0], k[1], SPD[1], .46); z.thick(k[0], k[1], f[0], f[1], SPD[2], .4); z.dot(k[0], k[1] - .2, SPD[0])   # the near legs, from her cephalothorax
+    for (h, k, f) in SPIDER_NEAR: z.dot(f[0], f[1] - .3, SPD[3])                                              # their clawed tips
     for i in range(6): s.p(2 + i, 33 - i//2, '#e8e4d8')                                                        # a strand of web behind her
     reg('mgc_brood_queen', s, CX3, CY3)
 def glurker():                                                                                                   # the Deep Maw: a lurker grown huge in the dark, its lure a lantern, its jaw a cave

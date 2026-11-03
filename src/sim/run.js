@@ -193,7 +193,7 @@ export function newRun(opts){
   // where: the site's kind and country (the puzzles that fit it); pzAvoid: the puzzles the guild met lately (settle)
   // (the guardians a touch lighter for the wear puzzles and side passages put on a party: tools/gradetest.mjs)
   run.sprawl = !!opts.level && !opts.noPuzzles; if (run.sprawl && opts.bossF == null) run.bossF *= SPRAWL_TUNE.boss;
-  run.sky = !!(opts.site && isOpenAir(siteById(opts.site)) && !(opts.weather && /rain|storm|snow/.test(opts.weather.k || '')));      // under an open sky in daylight (the forest spirits mend in it, iq-m5-081)
+  run.sky = !!(opts.site && isOpenAir(siteById(opts.site)) && opts.daylight !== false && !(opts.weather && /rain|storm|snow/.test(opts.weather.k || '')));      // under an open sky in daylight (the forest spirits mend in it, iq-m5-081)
   run.where = opts.where || placeWhere(opts.site ? siteById(opts.site) : null); run.pzAvoid = (opts.pzAvoid || []).slice(); run.pzMet = [];
   // another guild's party came in by the same entrance
   if (opts.rival){ run.rival = opts.rival; if (opts.rival.kind === 'help') run.bossF *= .85; }
@@ -403,7 +403,7 @@ function spawnMonster(run, slot, x, y, room, scale, base){
   f.small = st.body === 'swarm' || st.body === 'crawl'; f.crown = rank === 'champion'; f.baseName = st.name;
   if (rank === 'elite' && run.lad) eliteAura(run, f, lApi(run));      // an aura in place of its affix (iq-m5-077)
   f.roleCD = 3 + mr.range(0, 4); f.blinkCD = 5 + mr.range(0, 3); f.lastHit = 0;
-  if (st.big) f.big = st.big;      // (a giant stands twice a man's height, a troll a head over one: iq-m5-081)
+  if (st.big) f.big = st.big;      // (a giant stands half again a man's height, a troll a head over one: iq-m5-081; drawn only)
   if (!base && rank === 'normal' && (st.trait === 'wake' || st.trait === 'lurk') && mr() < FT[st.trait]){ f.dormant = true; if (st.trait === 'lurk') f.lurkBite = true; else niche(run, f); }      // asleep in a wall-niche, or still under the water
   if (f.affixes.includes('shielded')){ f.shieldMax = Math.round(f.maxHp*.3); f.shield = f.shieldMax; }
   if (!base) run.mon.seen.add(monKey(m));
@@ -666,7 +666,11 @@ function barredGoal(run, L, nothingLeft){
   const d = run.d; if (!d.puzzles) return null;
   const mark = f => { for (const p of d.puzzles) if (p.state === 'shut' && f(p)){ if (!p.seen){ p.seen = true; run.pzMet.push(pzKey(p)); } } };
   mark(p => p.role === 'way' || p.role === 'bridge'); let pg = puzzleGoal(run, L); if (pg) return pg;
-  if (!nothingLeft){ const f = frontier(run, L); if (f) return {x: f.x, y: f.y, why: 'explore', cell: f.i, near: .8}; }
+  // a lost key lying down a side wing the party passed by: the way on needs it, so they go back for it (the policing found
+  // a party standing at a locked grate for good with the key in a skipped wing, iq-m5-081)
+  for (const p of d.puzzles) if (p.kind === 'key' && p.state === 'shut' && !p.haveKey && p.keyAt != null && (p.role === 'way' || p.role === 'bridge')){ const rm = d.roomOf[p.keyAt];
+    for (const w of d.wings || []) if (run.skipWing.has(w.id) && (w.rooms || []).includes(rm)){ run.skipWing.delete(w.id); logLine(run, `${L.name} turns back for the ${w.dir} wing: the key to the way on must be down there.`); } }
+  if (!nothingLeft || d.puzzles.some(p => p.kind === 'key' && p.state === 'shut' && !p.haveKey)){ const f = frontier(run, L); if (f) return {x: f.x, y: f.y, why: 'explore', cell: f.i, near: .8}; }
   for (const p of d.puzzles) if (p.kind === 'key' && p.state === 'shut' && !p.haveKey){ p.forceNow = true; p.needKey = true; }
   pg = puzzleGoal(run, L); if (pg) return pg;
   if (nothingLeft && !run.descending && !run.engaging && !(d.lastFloor ? run.arenaSeen : run.stairsSeen)){ mark(() => true); for (const p of d.puzzles) p.pass = false; return puzzleGoal(run, L, true); }
@@ -934,7 +938,8 @@ function tryMove(run, e, dx, dy){
   const r = .28;
   const free = (x, y) => ok(x - r, y - r) && ok(x + r, y - r) && ok(x - r, y + r) && ok(x + r, y + r);
   if (!ok(e.x, e.y)){ e.x += dx; e.y += dy; return; }            // standing inside something solid: walk out of it
-  if (!free(e.x, e.y) || free(e.x + dx, e.y + dy)){ if (passable(d, Math.floor(e.x + dx), Math.floor(e.y + dy), run.gateOpen)){ e.x += dx; e.y += dy; } return; }
+  const c0 = Math.floor(e.x), r0 = Math.floor(e.y), c1 = Math.floor(e.x + dx), r1 = Math.floor(e.y + dy), side = c0 === c1 || r0 === r1 || passable(d, c1, r0, run.gateOpen) || passable(d, c0, r1, run.gateOpen);      // (never slipping corner to corner between two solid cells: a leader squeezed so into a pocket the others had no way to, iq-m5-081)
+  if (!free(e.x, e.y) || free(e.x + dx, e.y + dy)){ if (side && passable(d, c1, r1, run.gateOpen)){ e.x += dx; e.y += dy; } return; }
   if (free(e.x + dx, e.y)){ e.x += dx; return; }
   if (free(e.x, e.y + dy)){ e.y += dy; return; }
   // snagged on a corner: ease toward the middle of the current cell so the next step clears it
@@ -960,6 +965,18 @@ function clearLine(run, x0, y0, x1, y1){
     for (const [ax, ay] of [[x, y], [x + px, y + py], [x - px, y - py]]) if (!passable(run.d, Math.floor(ax), Math.floor(ay), run.gateOpen) || solidAt(run, ax, ay)) return false; }
   return true; }
 function solidAt(run, x, y){ return !!run.d.block[Math.floor(y)*run.d.W + Math.floor(x)]; }
+/* where a hero dashing at a foe lands: on the line back towards it at about r from the foe, else a little to either side,
+   on open ground with no other body there (the policing's bodies check caught a knight's charge landing inside the rogue
+   who had stepped to the same foe, iq-m5-081); null when there is no room */
+function landing(run, h, tgt, r){
+  const d0 = Math.max(.01, dist(h, tgt)), ux = (h.x - tgt.x)/d0, uy = (h.y - tgt.y)/d0, L = bodyList(run);
+  for (const a of [0, .6, -.6, 1.1, -1.1]){ const c = Math.cos(a), s = Math.sin(a), vx = ux*c - uy*s, vy = ux*s + uy*c;
+    for (const k of [r, r + .35]){ const nx = tgt.x + vx*k, ny = tgt.y + vy*k;
+      if (!passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) || solidAt(run, nx, ny)) continue;
+      if (L.some(o => o !== h && o !== tgt && Math.hypot(o.x - nx, o.y - ny) < bodyR(h) + bodyR(o))) continue;
+      const w = findPath(run.d, h.x, h.y, nx, ny, {gateOpen: run.gateOpen}); if (!w || w.length > d0 + 3) continue;      // (a charge along the ground: never over a chasm or round a wall)
+      return [nx, ny]; } }
+  return null; }
 function separate(run){
   if (!BODY.on || run.noBodies){ return separateOld(run); }
   const all = bodyList(run), L = run.leaderRef, n = all.length;
@@ -1066,6 +1083,7 @@ function hurt(run, src, tgt, amount, kind){
   if (hero && !raw) amount *= hero.lvF || 1;
   // built monsters: a family's weakness, the Bestiary's bonus against a completed family, shadow cutting deeper, a commander's shout
   if (!raw && hero && tgt.k && tgt.k.fam){ if (kind === 'fire') amount *= 1 + (FAMILIES[tgt.k.fam].weak.fire || 0); if (kind === 'fire' && tgt.k.trait === 'regen'){ if (!(tgt.burnT > run.t) && (!run.burnLog || run.t - run.burnLog > 8)){ run.burnLog = run.t; logLine(run, `Fire catches ${tgt.name}: its wounds stop knitting.`, 'gold'); } tgt.burnT = run.t + FT.burn; }      /* (a troll burned cannot mend, iq-m5-081) */ if (run.famB[tgt.k.fam]) amount *= 1 + run.famB[tgt.k.fam].b; amount *= 1 + stat(hero, 'vs_' + tgt.k.fam); }
+  if (!raw && hero && kind === 'fire' && tgt.kit && tgt.fam === 'troll'){ if (!(tgt.burnT > run.t) && (!run.burnLog || run.t - run.burnLog > 8)){ run.burnLog = run.t; logLine(run, `Fire catches ${tgt.name}: it cannot knit while it burns.`, 'gold'); } tgt.burnT = run.t + FT.burn; }      // (a troll master or lieutenant burned cannot use its Regrowth, iq-m5-081)
   if (!raw && src && src.k && src.k.fam && tgt.team === 0){ if (run.famB[src.k.fam]) amount /= 1 + run.famB[src.k.fam].b; if (src.lurkBite){ src.lurkBite = false; amount *= 1.5; }      // (a lurker's first bite, iq-m5-081)
     if (src.k.el === 'shadow') amount *= 1.1;
     if (run.foes.some(q => q.alive && q !== src && q.affixes && q.affixes.includes('commander') && dist(q, src) < 5)) amount *= 1.15; }
@@ -1376,8 +1394,8 @@ function castOne(run, h, q, X){
     else if (q.kind === 'mark' && inReach && !(tgt.vuln && tgt.vuln.until > run.t) && (tgt.kit || tgt.hp > tgt.maxHp*.4)){ tgt.vuln = {v: P, until: run.t + (q.dur || 6), crit: !!q.crit}; used = true; }
     else if (q.kind === 'stun' && inReach && !(tgt.stunT > run.t)){ tgt.stunT = run.t + (tgt.kit ? q.power*.3 : q.power); used = true; }
     else if (q.kind === 'dot' && inReach){ tgt.dots = tgt.dots || []; tgt.dots.push({dps: blow()*P/4, until: run.t + 4, src: h.id}); used = true; }
-    else if (q.kind === 'dash' && tgt && tgt.kind !== 'cage' && dist(h, tgt) > 2 && dist(h, tgt) < 6 && los(run.d, h.x, h.y, tgt.x, tgt.y)){ const d0 = dist(h, tgt), nx = tgt.x + (h.x - tgt.x)/d0*.9, ny = tgt.y + (h.y - tgt.y)/d0*.9;
-      if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny)){ h.x = nx; h.y = ny; hurt(run, h, tgt, blow()*P, 'melee'); if (!tgt.kit) tgt.stunT = run.t + .8; used = true; } }
+    else if (q.kind === 'dash' && tgt && tgt.kind !== 'cage' && dist(h, tgt) > 2 && dist(h, tgt) < 6 && los(run.d, h.x, h.y, tgt.x, tgt.y)){ const at = landing(run, h, tgt, .9);      // (a free spot beside the foe: never landing inside a friend, iq-m5-081)
+      if (at){ h.x = at[0]; h.y = at[1]; hurt(run, h, tgt, blow()*P, 'melee'); if (!tgt.kit) tgt.stunT = run.t + .8; used = true; } }
     else if (q.kind === 'leap'){ const f = near.find(z => !KF(z).proj && dist(h, z) < 1.3); if (f){ const d0 = Math.max(.01, dist(h, f));
       for (const k of [1, .7, .45]){ const nx = h.x + (h.x - f.x)/d0*q.power*k, ny = h.y + (h.y - f.y)/d0*q.power*k; if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny)){ h.x = nx; h.y = ny; h.path = null; used = true; break; } } } }
     else if (q.kind === 'heal' && (hurtAllies.length >= 2 || (hurtAllies[0] && hurtAllies[0].hp < hurtAllies[0].maxHp*.5))){ const n = Math.round(heal()*P); for (const a of allies) if (dist(h, a) < 5){ a.hp = Math.min(a.maxHp, a.hp + n); run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); }
@@ -2265,7 +2283,12 @@ function walkStep(run, heroes){
     if (Math.hypot(run.goal.x - L.x, run.goal.y - L.y) < (run.goal.near || .6)) onArrive(run, run.goal);
     // stuck? re-plan rather than wait
     if (run.tick % 40 === 0){ const p = run.stuck; if (p && Math.hypot(p.x - L.x, p.y - L.y) < .3 && run.goal && run.goal.why === 'puzzle' && Math.hypot(run.goal.x - L.x, run.goal.y - L.y) < 2.2){ onArrive(run, run.goal); run.stuck = null; return; }      // close enough to a puzzle to work it
-      if (p && Math.hypot(p.x - L.x, p.y - L.y) < .3 && run.goal && Math.hypot(run.goal.x - L.x, run.goal.y - L.y) > (run.goal.near || .6) + .3){ if (run.goal.why === 'loot') run.goal.drop.stuck = (run.goal.drop.stuck || 0) + 1; run.goal = null; L.path = null; } run.stuck = {x: L.x, y: L.y}; }
+      if (p && Math.hypot(p.x - L.x, p.y - L.y) < .3 && run.goal && Math.hypot(run.goal.x - L.x, run.goal.y - L.y) > (run.goal.near || .6) + .3){
+        { const w = L.path && L.path.length ? L.path[0] : [run.goal.x, run.goal.y], hx = w[0] - L.x, hy = w[1] - L.y, hl = Math.hypot(hx, hy);      // (the party turns round: when a friend stands in the leader's way back, the marching order is laid behind the leader the other way, so they step round each other and the rear follows; a knight stood for good in a corridor with his party's rear in front of him, iq-m5-081)
+          if (hl > .05 && mates.some(h => !h.act && dist(h, L) < 1.6 && ((h.x - L.x)*hx + (h.y - L.y)*hy)/hl > .2)){ const ux = hx/hl, uy = hy/hl, back = [];
+            for (let k = 4; k >= .5; k -= .5){ const x = L.x - ux*k, y = L.y - uy*k; if (passable(d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)) back.push({x, y}); else back.length = 0; }
+            if (back.length >= 2){ run.trail = back; run.heading = [ux, uy]; } } }
+        if (run.goal.why === 'loot') run.goal.drop.stuck = (run.goal.drop.stuck || 0) + 1; run.goal = null; L.path = null; } run.stuck = {x: L.x, y: L.y}; }
   }
   // breadcrumbs for the others
   const last = run.trail[run.trail.length - 1];
@@ -2384,7 +2407,9 @@ function trailWalk(run, h, f, L){
   const T = run.trail; if (f.ghost >= T.length - 1 || dist(h, L) < 2.5){ f.ghost = null; h.path = null; return false; }
   const q = T[f.ghost + 1], dx = q.x - h.x, dy = q.y - h.y, l = Math.hypot(dx, dy), st = CLASSES[h.cls].speed*WALK*1.2*DT;
   h.thruT = run.t + .2; h.thruAll = false;      // (bodies: the last resort walks through friends on the leader's steps)
-  if (l <= st){ h.x = q.x; h.y = q.y; f.ghost++; } else { h.x += dx/l*st; h.y += dy/l*st; }
+  if (l <= st){ h.x = q.x; h.y = q.y; f.ghost++; }
+  else { const nx = h.x + dx/l*st, ny = h.y + dy/l*st, open = (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen);      // (never through the corner of solid rock between two of the leader's steps: the policing found followers standing inside it with no way on, iq-m5-081)
+    if (open(nx, ny)){ h.x = nx; h.y = ny; } else if (open(nx, h.y)) h.x = nx; else if (open(h.x, ny)) h.y = ny; else if (l < .6 && open(q.x, q.y)){ h.x = q.x; h.y = q.y; f.ghost++; } else { f.ghost = null; h.path = null; return false; } }
   if (Math.abs(dx - dy) > .08) h.facing = (dx - dy) > 0 ? 1 : -1; h.anim.walk += Math.min(l, st);
   return true;
 }

@@ -15,7 +15,7 @@ const FAMS = [
   ['wraith', 'underhill', [['mb_wraith_mother', 'mh_wraith_veil', 'mw_staff'], ['mc_wraith_ice'], ['ms_wraith_motes']]],
   ['brood', 'coldiron', [['mc_brood_spider'], ['mc_brood_weaver'], ['ms_brood_young']]],
   ['lurker', 'sumps', [['mc_lurker_fish'], ['ms_lurker_fry']]]];
-const BIG = {troll: 1.12, giant: 1.3, tusker: 1.12};
+const BIG = {troll: 1.12, giant: 1.45, tusker: 1.12};
 const GREATS = [['newmasters1', 'palethrone', [['mg_barrow_thane', 1.05], ['mg_sylvan_elder', 1.05], ['mg_bound_great', 1.05], ['mg_troll_old', 1.1]]],
   ['newmasters2', 'rimevault', [['mg_giant_jarl', 1.15], ['mg_gloom_seer', 1], ['mg_crone_mother', 1.02], ['mg_wraith_queen', 1.02]]],
   ['newmasters3', 'coldiron', [['mgc_brood_queen', 1], ['mgc_lurker_maw', 1]]],
@@ -46,7 +46,7 @@ const FIGHTS = ['greyscar', 'locks', 'weeping', 'rimevault', 'sumps'];
       f.big = o.big || 1; f.bspec = o.great ? {moves: {}, size: o.big} : null; });
     run.cam = [L.x + 1.6, L.y + .2]; q.hud.modal = null; q.hud.banner = null; q.setSpeed(0); q.zoom(zoom, 'run'); await wait(4500); }, [site, rows, zoom]);
   for (const [fam, site, looks] of FAMS){
-    try { await stage(site, looks.map(l => ({layers: l, big: BIG[l[0].replace(/^m[bq]_\w+?_/, '').replace('body', fam)] || (fam === 'giant' && l[0] === 'mb_giant_body' ? 1.3 : fam === 'troll' ? 1.12 : 1)})), 2.6); await p.screenshot({path: `${OUT}/fam-${fam}.png`}); console.log(fam, 'ok'); }
+    try { await stage(site, looks.map(l => ({layers: l, big: BIG[l[0].replace(/^m[bq]_\w+?_/, '').replace('body', fam)] || (fam === 'giant' && l[0] === 'mb_giant_body' ? 1.45 : fam === 'troll' ? 1.12 : 1)})), 2.6); await p.screenshot({path: `${OUT}/fam-${fam}.png`}); console.log(fam, 'ok'); }
     catch (e){ console.log(fam, 'error', String(e.stack || e).split('\n').slice(0, 6).join(' | ')); } }
   for (const [name, site, list] of GREATS){
     try { await stage(site, list.map(([n, k]) => ({layers: [n], big: k, great: true})), 1.7); await p.screenshot({path: `${OUT}/${name}.png`}); console.log(name, 'ok'); }
