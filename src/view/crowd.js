@@ -16,14 +16,15 @@
 import { BODY, bodyR, stepAround, BodyHash } from '../sim/bodies.js';
 import { passable } from '../sim/path.js';
 import { hashSeed } from '../sim/rng.js';
+import { SIT_WORK } from './rigdata.js';
 
-export const CROWD = {on: true, hz: 30, pad: 4, thru: 1.3, thruDur: 1, give: 1.4, push: .7, maxBodies: 220,
-  look: 1.5, dodge: .9, side: .8};      // passing: someone coming the other way within `look` tiles makes both keep to their right for `dodge` s, `side` of a step aside
+export const CROWD = {on: true, hz: 240, pad: 4, thru: 1.3, thruDur: 1, give: 1.4, push: .7, maxBodies: 220,
+  look: 1.5, dodge: .9, side: .8, sideHold: .8, near: 1.1, stuck: .12};      // passing: someone coming the other way within `look` tiles makes both keep to their right for `dodge` s, `side` of a step aside
 export const crowdStats = {frames: 0, bodies: 0, moved: 0, thru: 0, gave: 0, ms: 0};
 
 const bid = w => w._bid || (w._bid = (hashSeed('body', String(w.id)) & 0x7fffffff) || 1);
 /* held to its spot: at work at furniture, seated, at an anvil or stall, or held by a set piece */
-export const fixedOf = w => !!(w.glide || w.task || w.hold || w.seated || (w.anim && (w.anim.work === 'sit' || w.anim.work === 'pray')) || (w.anim && w.anim.work === 'pry' && !w.path));
+export const fixedOf = w => !!(w.glide || w.task || w.hold || w.seated || (w.anim && (SIT_WORK.has(w.anim.work) || w.anim.work === 'pray')) || (w.anim && w.anim.work === 'pry' && !w.path));
 /* not a body at all: lying down (asleep, hurt, carried), gone, out of sight indoors, in the air */
 const noBody = (w, o) => !w || w.away || w.downed || w.outOfTown || w.dead || w.alive === false || w.ghost || (o.skip && o.skip(w));
 
@@ -31,7 +32,8 @@ const noBody = (w, o) => !w || w.away || w.downed || w.outOfTown || w.dead || w.
    speed(w): its walking speed}; dt the frame's seconds */
 export function crowdStep(d, list, dt, o){
   if (!CROWD.on || !(dt > 0)) return; o = o || {};
-  // thirty times a second at most (a frame's step is a hair's breadth; the steps since are taken again together)
+  // every frame (iq-m5-083: at thirty a second, a walker held up stepped into the one ahead on the frame between and was
+  // pulled back on the next, flickering; only a frame far quicker than any screen's is put together with the next)
   o._acc = (o._acc || 0) + dt; if (o._acc < 1/CROWD.hz - 1e-4) return; dt = Math.min(.25, o._acc); o._acc = 0;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   const H = o._hash || (o._hash = new BodyHash(1.25)); H.clear();
@@ -40,10 +42,11 @@ export function crowdStep(d, list, dt, o){
   const B = o._B || (o._B = []); B.length = 0;
   for (let i = 0; i < C0.length; i++){ const w = C0[i]; if (w.away || w.downed || w.outOfTown || w.alive === false) continue;
     if (w._r == null) w._r = bodyR(w); if (w._cx == null){ w._cx = w.px; w._cy = w.py; } w._mv = Math.abs(w.x - w._cx) + Math.abs(w.y - w._cy) > 1e-5; w._fx = fixedOf(w) || !!w.cart;
-    if (w._thru > 0) w._thru -= dt; if (w._sqT > 0) w._sqT -= dt;
+    if (w._thru > 0) w._thru -= dt; if (w._sqT > 0) w._sqT -= dt; if (w._shuf > 0) w._shuf -= dt; if (w._sdT > 0) w._sdT -= dt;
     B.push(w); H.add(w); if (B.length >= CROWD.maxBodies) break; }
   const open = (x, y) => passable(d, Math.floor(x), Math.floor(y), true), near = o._near || (o._near = []);
   const opts = o._opts || (o._opts = {rOf: q => q._r, open, skip: q => q._thru > 0, idOf: q => bid(q) % 9973,
+    side: (w, q, s) => { if (w._sdQ === q && w._sdT > 0) return w._sd; w._sdQ = q; w._sd = s; w._sdT = CROWD.sideHold; return s; },      // round someone on one side, held a moment (iq-m5-083: it wavered left and right frame by frame)
     minOf: (a, b) => (a._r + b._r)*((a._sqT > 0 && a._sq === b) || (b._sqT > 0 && b._sq === a) ? BODY.squeeze : 1)});
   opts.open = open;
   // 1. every step taken again round the others (in a steady order, so nothing jitters frame to frame)
@@ -68,8 +71,20 @@ export function crowdStep(d, list, dt, o){
     if (hit && got < st*.5){ w._bkT = (w._bkT || 0) + dt; w._bkBy = hit;
       if (!hit._mv && !hit._fx){ give(w, hit, dx/st, dy/st, CROWD.give*dt, open); crowdStats.gave++; }
       else if (hit._mv && !hit._fx && w._bkT > .25 && !(w._sqT > 0)){ w._sq = hit; hit._sq = w; w._sqT = hit._sqT = 1; crowdStats.sq = (crowdStats.sq || 0) + 1; }      // two walking into each other: squeeze past
-      if (w._bkT > CROWD.thru){ w._thru = CROWD.thruDur; w._bkT = 0; crowdStats.thru++; } }
+      // nearly there and someone stands on the very spot: stop here (iq-m5-083: a trader pressed into the shopper at their
+      // stall for ever, creeping in and pushed back out, a flicker); the map arrives them where they stand
+      const P = w.path; if (P && P.length === 1 && w._bkT > .25 && Math.hypot(P[0][0] - w.x, P[0][1] - w.y) < CROWD.near){ P[0] = [w.x, w.y]; w._bkT = 0; crowdStats.near = (crowdStats.near || 0) + 1; }
+      else if (w._bkT > CROWD.thru){ w._thru = CROWD.thruDur; w._bkT = 0; crowdStats.thru++; } }
     else w._bkT = 0;
+    // getting nowhere (iq-m5-083): a walker that slides a hair this way and that against a knot of people, never held up
+    // long enough above to count, is noticed by its progress over half a second: stopped where it stands when nearly
+    // there, else let slip through as above
+    if (w.path && w.path.length){ if (w._pgT == null || w._pgT <= 0){ const far = w._pgX == null ? 1 : Math.hypot(w.x - w._pgX, w.y - w._pgY);
+        w._stk = far < CROWD.stuck ? (w._stk || 0) + 1 : 0; w._pgX = w.x; w._pgY = w.y; w._pgT = .5;
+        if (w._stk >= 2){ const P = w.path, L = P[P.length - 1]; w._stk = 0;
+          if (Math.hypot(L[0] - w.x, L[1] - w.y) < CROWD.near*1.6){ w.path = [[w.x, w.y]]; crowdStats.near = (crowdStats.near || 0) + 1; } else { w._thru = CROWD.thruDur; crowdStats.thru++; } } }
+      else w._pgT -= dt; }
+    else { w._pgX = null; w._stk = 0; }
   }
   // 2. what overlap is left, pushed apart (the one at work or in place held still; two held both left as they are)
   for (let i = 0; i < B.length; i++){ const a = B[i]; if (a._thru > 0 || a._fx) continue; H.near(a.x, a.y, a._r + BODY.max, near);      // (from each that can move: two held never pushed)
@@ -89,7 +104,7 @@ function give(w, q, ux, uy, sp, open){
   if (cx*ux + cy*uy < -.05) return;      // behind the one coming: nothing to do
   const cr = ux*cy - uy*cx, s = cr >= 0 ? 1 : -1;
   for (const [ax, ay] of [[-uy*s, ux*s], [(-uy*s + ux)*.7071, (ux*s + uy)*.7071], [ux, uy]]){ const x = q.x + ax*sp, y = q.y + ay*sp; if (!open(x, y)) continue;
-    q.x = x; q.y = y; if (q.anim) q.anim.walk = (q.anim.walk || 0) + sp; if (Math.abs(ax - ay) > .1) q.facing = ax - ay > 0 ? 1 : -1; return; }
+    q.x = x; q.y = y; if (q.anim) q.anim.walk = (q.anim.walk || 0) + sp; q._shuf = .35; return; }      // (a step aside: drawn stepping, still facing the way it was, view/steady.js; iq-m5-083)
 }
 /* a squire (or anyone the map does not walk itself) kept clear of the bodies round it: it gives way, never them */
 export function keepClear(s, others, d){

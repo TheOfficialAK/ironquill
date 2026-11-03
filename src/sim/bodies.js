@@ -58,7 +58,7 @@ export const friends = (a, b) => sideOf(a) === sideOf(b);
    the part toward a body it would overlap is taken off (it slides past round them); a step straight into someone turns
    to the freer side (open(x, y) says whether ground is walkable; a tie goes by the unit's own id, so it is the same
    every time). skip(o) leaves a body out (the last resort, a body that is not there); minOf(o) its distance, if not the
-   two radii; idOf(e) a number for the tie (else e.id). Returns [dx, dy, hit] (hit the first body that held the step, or null). */
+   two radii; idOf(e) a number for the tie (else e.id); side(e, q, s) the side to go round q on, given the one chosen (the view's, to hold it). Returns [dx, dy, hit] (hit the first body that held the step, or null). */
 export function stepAround(e, dx, dy, others, o){
   const st = Math.hypot(dx, dy); if (st < 1e-7) return [dx, dy, null];
   const re = o.rOf(e), eid = o.idOf ? o.idOf(e) : (e.id | 0); let mx = dx, my = dy, hit = null, turned = false;
@@ -74,6 +74,7 @@ export function stepAround(e, dx, dy, others, o){
       mx -= along*ux; my -= along*uy; hit = hit || q; any = true;
       if (!turned && Math.hypot(mx, my) < st*.35){      // head on: go round on the freer side
         turned = true; const cr = dx*uy - dy*ux; let s = Math.abs(cr) > st*.05 ? (cr > 0 ? 1 : -1) : (eid % 2 ? 1 : -1);
+        if (o.side) s = o.side(e, q, s);      // (the view keeps the side it chose round someone for a moment, so a walker never wavers left and right: view/crowd.js, iq-m5-083; the sim passes none)
         const free = k => !o.open || o.open(e.x - uy*k*(re + .3), e.y + ux*k*(re + .3));
         if (!free(s) && free(-s)) s = -s;
         mx += -uy*s*st*.75; my += ux*s*st*.75; }
