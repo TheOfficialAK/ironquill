@@ -1,0 +1,62 @@
+/* The light on a person (iq-m5-113; the user, 3 Nov: "see how the shadows are on top of the heroes").
+   The scene's light is one screen-sized buffer multiplied over everything (view/world.js, view/lightcast.js): the floor
+   a light reaches, and the wall faces its rays strike, each pixel lit by where it is on the screen. That is right for
+   the floor and the walls, but a person standing up from the floor covers on the screen the floor behind them and the
+   wall face beside them, so they took that light: a wall band's edge, a pool's rim or the dark of the rock behind cut
+   a hard wedge across a hero's body. A person is lit as a whole instead, by the light where they stand: the buffer is
+   read at their feet, and their visible pixels are laid over the buffer in that one light
+   before the multiply. So a hero in shade is evenly dimmer, in a pool evenly brighter, and the shadows fall on the
+   floor and the walls behind them.
+   How, within a frame's budget: while the scene is drawn the people near a light and whatever is drawn after them over
+   them are noted in order; then each person is drawn again into a cell of one scratch sheet (clipped to the cell), all
+   the cells are tinted with their light at once (one texel of the light buffer each, stretched over the cell), and the
+   order is replayed onto a mask: a person's cell laid on, a thing in front drawn as an eraser. Each scratch canvas is
+   written, then read, once a frame. Cosmetic only. */
+
+export const UNITLIGHT = {on: true, max: 48};      // a debug switch (__iq.unitLight(on)); at most this many people a frame are lit apart
+
+let M = null, C = null, DIRTY = null;
+const sized = (c, w, h, grow) => { if (!c) c = document.createElement('canvas'); if (grow ? c.width < w || c.height < h : c.width !== w || c.height !== h){ c.width = grow ? Math.max(c.width, w) : w; c.height = grow ? Math.max(c.height, h) : h; } return c; };
+const ctx2 = c => { const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; return q; };
+export const overlaps = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+/* a frame's work: W, H the light's size; src the light buffer as built and its scale (a smaller buffer is lq times
+   coarser) */
+export function beginUnitLight(W, H, src, lq){ return {W, H, src, lq, n: 0, at: [], boxes: [], seq: [], used: false, M: null}; }
+/* the light where they stand (x, y: their feet on the screen): one texel of the light buffer on the floor just behind
+   their feet (the light there is smooth, and a texel of the smaller buffer is already two pixels across), read straight
+   into their cell when it is tinted; returns its index, or -1 when the frame's share is spent */
+export function sampleFeet(S, x, y){
+  if (S.n >= UNITLIGHT.max) return -1; const k = 1/S.lq;
+  S.at.push([Math.max(0, Math.min(S.src.width - 1, Math.floor(x*k))), Math.max(0, Math.min(S.src.height - 1, Math.floor((y - 5)*k)))]); return S.n++;
+}
+const rectOf = (S, b) => { const x0 = Math.max(0, Math.floor(b[0])), y0 = Math.max(0, Math.floor(b[1])), x1 = Math.min(S.W, Math.ceil(b[2])), y1 = Math.min(S.H, Math.ceil(b[3])); return x1 > x0 && y1 > y0 ? [x0, y0, x1 - x0, y1 - y0] : null; };
+/* noted while the scene is drawn: a person lit apart (draw paints them again into a context; m.li their light's texel,
+   m.box where they stand on the screen), or something drawn after that may cover one (box its extent) */
+export function notePerson(S, draw, m){ const r = rectOf(S, m.box); if (!r) return; S.seq.push({draw, r, li: m.li, id: m.u.id}); S.boxes.push(m.box); }
+export const covers = (S, box) => { for (const b of S.boxes) if (overlaps(b, box)) return true; return false; };      // (asked before a drawing is noted, so nothing is made for what covers nobody)
+export function noteCover(S, draw){ S.seq.push({draw, cover: true}); }
+/* a context that draws only as an eraser: whatever the drawing asks for, it takes out what it covers */
+const ERASE = new WeakMap();
+function eraser(q){ let P = ERASE.get(q); if (P) return P; const fn = new Map();
+  P = new Proxy(q, {get(t, k){ if (k === 'globalCompositeOperation') return 'source-over'; const v = t[k]; if (typeof v !== 'function') return v; let b = fn.get(k); if (!b){ b = v.bind(t); fn.set(k, b); } return b; },
+    set(t, k, v){ if (k !== 'globalCompositeOperation') t[k] = v; return true; }});
+  ERASE.set(q, P); return P; }
+/* after the scene: the mask of people in their own light (transparent elsewhere), or null when nobody was lit apart */
+export function finishUnitLight(S){
+  const P = S.seq.filter(s => !s.cover); if (!P.length) return null;
+  // the cells: shelves across a sheet 1024 wide
+  let x = 0, y = 0, row = 0; for (const s of P){ const [, , w, h] = s.r; if (x + w > 1024){ x = 0; y += row + 1; row = 0; } s.c = [x, y]; x += w + 1; row = Math.max(row, h); }
+  C = sized(C, 1024, y + row + 1, true); const c = ctx2(C); c.clearRect(0, 0, 1024, y + row + 1);
+  for (const s of P){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; c.save(); c.beginPath(); c.rect(cx, cy, w, h); c.clip(); c.translate(cx - bx, cy - by); s.draw(c); c.restore(); ctx2(C); }
+  c.globalCompositeOperation = 'source-atop'; c.imageSmoothingEnabled = false; for (const s of P){ const [, , w, h] = s.r, [cx, cy] = s.c, [tx, ty] = S.at[s.li]; c.drawImage(S.src, tx, ty, 1, 1, cx, cy, w, h); } c.globalCompositeOperation = 'source-over';
+  // where they are: the union of their cells' places, on even pixels (a smaller light buffer's texels line up with it)
+  let x0 = S.W, y0 = S.H, x1 = 0, y1 = 0; for (const s of P){ const [bx, by, w, h] = s.r; x0 = Math.min(x0, bx); y0 = Math.min(y0, by); x1 = Math.max(x1, bx + w); y1 = Math.max(y1, by + h); }
+  const q = Math.max(1, S.lq); x0 = Math.floor(x0/q)*q; y0 = Math.floor(y0/q)*q; x1 = Math.min(S.W, Math.ceil(x1/q)*q); y1 = Math.min(S.H, Math.ceil(y1/q)*q); S.R = [x0, y0, x1 - x0, y1 - y0];
+  const fresh = !M || M.width !== S.W || M.height !== S.H; M = sized(M, S.W, S.H); const m = ctx2(M); m.imageSmoothingEnabled = false;
+  if (fresh) m.clearRect(0, 0, S.W, S.H); else { if (DIRTY) m.clearRect(...DIRTY); m.clearRect(...S.R); } DIRTY = S.R;
+  for (const s of S.seq){ if (!s.cover){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; m.drawImage(C, cx, cy, w, h, bx, by, w, h); continue; }
+    m.save(); m.globalCompositeOperation = 'destination-out'; s.draw(eraser(m)); m.restore(); ctx2(M); }
+  S.used = true; return (S.M = M);
+}
+export const unitLightCanvases = () => ({M, C});      // tools: the frame's mask and its cells

@@ -40,7 +40,7 @@ export function statusStrip(h, g, W, top, o){
   const place = String(o.place || '').toUpperCase(), gold = (G.gold || 0).toLocaleString('en'), clock = clockLine(G), S = saveState(h, o.cloud);
   const pw = textWidth(place), gw = textWidth(gold) + 8, cw = textWidth(clock), need = 8 + pw + 10 + gw + 10 + cw + 12 + 8;
   const one = need <= W, rows = (one ? 1 : 2) + (S.problem ? 1 : 0), H0 = STRIP_H + (rows - 1)*10;
-  g.fillStyle = 'rgba(16,13,22,.94)'; g.fillRect(0, top, W, H0); g.fillStyle = '#4a4460'; g.fillRect(0, top + H0, W, 1);
+  g.fillStyle = 'rgba(16,13,22,.94)'; g.fillRect(0, 0, W, top + H0); g.fillStyle = '#4a4460'; g.fillRect(0, top + H0, W, 1);      // (its ground runs up behind the status bar to the screen's top edge, iq-m5-113; the words stay below the fade)
   if (globalThis.__IQ_AUDIT) globalThis.__IQ_AUDIT.boxes.push({n: 'strip', x: 0, y: top, w: W, h: H0});
   const ty = top + 3;
   T(g, place, 8, ty, GOLD);
