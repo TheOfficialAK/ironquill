@@ -65,7 +65,7 @@ export function* render(S, cam, W, H, o = {}){
     for (let sx = 0; sx < W; sx++){
       cand.length = 0; for (const i of ri) if (rect[i][0] <= sx + 1 && rect[i][1] >= sx) cand.push(S.prims[i]); if (!cand.length) continue;
       const r0 = cam.ray(sx, sy), org = [r0[0] - D[0]*400, r0[1] - D[1]*400, r0[2] - D[2]*400], h = S.nearest(org, D, cand); if (!h) continue;
-      const pt = [org[0] + D[0]*h.t, org[1] + D[1]*h.t, org[2] + D[2]*h.t], P = h.p;
+      const pt = [org[0] + D[0]*h.t, org[1] + D[1]*h.t, org[2] + D[2]*h.t], P = h.p; if (o.only && !o.only.has(P)) continue;      // (a layer of only these: what stands in front of the people)
       let n = h.n; const M = P.mat(pt, n, P) || {}; if (M.n) n = M.n;      // relief: a material may bend the normal
       if (n[0]*D[0] + n[1]*D[1] + n[2]*D[2] > 0 && P.k !== 'box') n = n.map(q => -q);
       const base = M.c || [128, 128, 128];

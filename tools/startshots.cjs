@@ -9,17 +9,19 @@ const LAUNCH = process.argv[2] === '--launch', OUT = LAUNCH ? path.join(__dirnam
 const PHONES = [['iPhone 17 Pro', 402, 874, 3, 62, 34], ['iPhone SE', 375, 667, 2, 20, 0], ['Pro Max', 440, 956, 3, 62, 34], ['Android small', 360, 780, 3, 24, 0]];
 // the launch screens iOS asks for, by device (points, scale, and the top inset the page will have, so the title sits where the start page draws it)
 const DEVICES = [[402, 874, 3, 62], [440, 956, 3, 62], [393, 852, 3, 59], [430, 932, 3, 59], [390, 844, 3, 47], [428, 926, 3, 47], [375, 812, 3, 44], [414, 896, 2, 48], [375, 667, 2, 20]];
-const SHOTS = [
+const ALL_SHOTS = [
   ['A0-dawn-ruins', {info: {scene: 'dawn', stage: 0, rank: 'F'}, ready: true}], ['A1-dawn-restored', {info: {scene: 'dawn', stage: 1, rank: 'D'}, ready: true}],
   ['A2-dawn-grounds', {info: {scene: 'dawn', stage: 2, rank: 'B', cols: ['#7a1e24', '#d8dce4'], design: {div: 'quarterly', em: 'wolf'}}, ready: true}], ['A3-dawn-seat', {info: {scene: 'dawn', stage: 3, rank: 'S'}, ready: true}],
   ['B-night', {info: {scene: 'night', stage: 1}, ready: true}], ['C-lair', {info: {scene: 'lair', stage: 1, where: 'The Company is inside the Greywater Catacombs.'}, ready: true}],
   ['D-road', {info: {scene: 'road', stage: 1, where: 'The Company is on the road to Highmoor.'}, ready: true}],
   ['loading', {info: {scene: 'dawn', stage: 1}, p: {books: 1, art: 1, hearths: 1, chronicle: .45, cloud: 1}}], ['signin', {info: {scene: 'dawn', stage: 1}, ready: true, gate: {mode: 'signedout'}}],
   ['new-guild', {info: {scene: 'dawn', stage: 0, fresh: true, rank: 'F', day: 1}, ready: true}], ['still', {info: {scene: 'dawn', stage: 2}, ready: true, still: true}]];
+const SHOTS = process.env.SHOTS ? ALL_SHOTS.filter(([n]) => process.env.SHOTS.split(',').some(k => n.startsWith(k))) : ALL_SHOTS;      // SHOTS=B,C: only those
+const ONLY_PHONE = process.env.PHONE || null;
 (async () => {
   fs.mkdirSync(OUT, {recursive: true}); const b = await chromium.launch(); const links = [];
   const list = LAUNCH ? DEVICES.map(([w, h, d, it]) => [`${w * d}x${h * d}`, w, h, d, it, it > 20 ? 34 : 0]) : PHONES;
-  for (const [phone, w, h, dpr, inset, insetB] of list){
+  for (const [phone, w, h, dpr, inset, insetB] of list){ if (ONLY_PHONE && !phone.startsWith(ONLY_PHONE)) continue;
     const c = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: dpr, isMobile: true, hasTouch: true}); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.goto(`http://localhost:${PORT}/?dev=1&start=1`); await p.waitForFunction(() => window.__iq && window.__iq.start, null, {timeout: 60000});
     await p.addStyleTag({content: `#safe{height:${inset}px !important} #safeb{height:${insetB}px !important}`}); await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await p.waitForTimeout(400);

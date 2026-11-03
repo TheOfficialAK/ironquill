@@ -128,7 +128,7 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   const paintScene = (scene, a) => { cg.globalAlpha = a;
     scene.layers.forEach((Ly, i) => { const dx = Math.round(drift*Ly.par*m);
       if (Ly.c) cg.drawImage(Ly.c, dx, 0, CW, CH);
-      if (Ly.live){ const c = scene.canv[i], g = c.getContext('2d'); g.clearRect(0, 0, SW, SH); g.imageSmoothingEnabled = false; scene.live(Ly.live, g, S.t + 2, Math.min(.05, dt), S.still); cg.drawImage(c, dx, 0, CW, CH); } });
+      if (Ly.live){ const c = scene.canv[i], g = c.getContext('2d'); g.clearRect(0, 0, SW, SH); g.imageSmoothingEnabled = false; scene.live(Ly.live, g, S.t + 2, Math.min(.05, dt), S.still, START.info); cg.drawImage(c, dx, 0, CW, CH); } });
     cg.globalAlpha = 1; };
   // while the scene is still being built (a first launch): the sky alone, in the scene's colours
   const sky = () => { const w = S.pend ? S.pend.want : sc ? sc.id : 'dawn', C = SKY[w] || SKY.dawn, gr = cg.createLinearGradient(0, 0, 0, CH); C.forEach((c, i) => gr.addColorStop(i/(C.length - 1), c)); cg.fillStyle = gr; cg.fillRect(0, 0, CW, CH); };
