@@ -159,7 +159,34 @@ export function placeState(g, placeId, raidedNow){
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 export const SEASON = {now: null};
 export const seasonOf = () => SEASON.now;
+/* the realm map by the calendar's month (iq-m5-087; the user, 3 Nov: "seasons follow the calendar's month from now on"),
+   Thawmoot first: the grass (a palette in view/realmmap.js), the broadleaf woods (bud: first leaves and some still bare,
+   fresh, summer, turn: a share turned gold and red, autumn, fall: half bare, bare), the fields' two stages (strips of
+   corn, then the ploughland), snow (lowers the snow line on the peaks), snowY (map pixels the snow reaches further
+   south in the Frostspine's hills), lowSnow (a share of the lowland under snow), frost, bloom (the share of hedgerow and
+   field trees in blossom: blackthorn, then cherry and pear, then apple and hawthorn), flowers (in the meadows), rick
+   (haystacks in the reaped fields). No reds or golds outside autumn but on dead or burnt land; no snow on the Cinder
+   Reach's warm ground. Cosmetic only. */
+export const REALM_SEASON = [
+  {grass: 'early', leaf: 'bud', field: ['shoots', 'plough'], snow: .1, snowY: 160, bloom: .35, flowers: .2},
+  {grass: 'spring', leaf: 'fresh', field: ['young', 'shoots'], snow: .05, snowY: 40, bloom: .7, flowers: .6},
+  {grass: 'spring', leaf: 'fresh', field: ['green', 'young'], snow: 0, snowY: -150, bloom: 1, flowers: 1},
+  {grass: 'summer', leaf: 'summer', field: ['green', 'green'], snow: -.08, snowY: -500, flowers: 1},
+  {grass: 'summer', leaf: 'summer', field: ['ripening', 'green'], snow: -.12, snowY: -650, flowers: .6, rick: .6},
+  {grass: 'late', leaf: 'summer', field: ['gold', 'stubble'], snow: -.12, snowY: -650, flowers: .3, rick: 1},
+  {grass: 'late', leaf: 'turn', field: ['stubble', 'plough'], snow: -.06, snowY: -400, rick: 1, turn: .35},
+  {grass: 'autumn', leaf: 'autumn', field: ['plough', 'stubble'], snow: 0, snowY: -150, rick: .5, turn: .85},
+  {grass: 'autumn', leaf: 'fall', field: ['plough', 'plough'], snow: .06, snowY: 60, rick: .3, turn: .6},
+  {grass: 'winter', leaf: 'bare', field: ['plough', 'plough'], snow: .16, snowY: 320, frost: .5},
+  {grass: 'winter', leaf: 'bare', field: ['snow', 'snow'], snow: .26, snowY: 900, frost: 1, lowSnow: .6},
+  {grass: 'winter', leaf: 'bare', field: ['plough', 'snow'], snow: .18, snowY: 520, frost: .7, lowSnow: .3}];
 
+/* the light of the hour (iq-m5-087): how far into the night (0 day to 1 deep night: falling from 18:00 to 21:00, rising
+   from 4:30 to 6:30), how warm the low sun (dusk and dawn), and the share of homes with a lit window (most at supper,
+   a quarter by 23:00, a few late ones after midnight, the early risers before dawn) */
+export const nightK = h => h >= 21 || h < 4.5 ? 1 : h >= 18 ? (h - 18)/3 : h < 6.5 ? (6.5 - h)/2 : 0;
+export const duskK = h => h >= 17.5 && h < 21 ? Math.sin((h - 17.5)/3.5*Math.PI) : h >= 4.5 && h < 7.5 ? Math.sin((h - 4.5)/3*Math.PI)*.8 : 0;
+export const winShare = h => h >= 17 && h < 19 ? .4 + (h - 17)*.17 : h >= 19 && h < 22 ? .74 : h >= 22 && h < 23 ? .74 - (h - 22)*.46 : h >= 23 ? .28 - (h - 23)*.18 : h < 4.5 ? .08 : h < 7 ? .22 : 0;
 /* ------------------------------------------------------------------ scale (30 Oct, the user's point 10) */
 /* "The realism engine needs to look at scaling of things, like the size of a gazebo or fountain in town, so we get a
    more realistic sense of grandeur for the world." Every 3D thing's painted height measured in people: a townsman or
@@ -196,7 +223,7 @@ export const SCALE = {
   marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [.95, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]},
   // goods stood about
   barrelstack: {h: [.5, 1.1]}, cratestack: {h: [.35, 1]}, cargo: {h: [.3, .9]}, sacks: {h: [.35, .7]}, baskets: {h: [.3, .7]}, crate: {h: [.35, .9]}, barrow: {h: [.4, .8]}, rainbarrel: {h: [.4, .7]},
-  planter: {h: [.25, .9]}, pot: {h: [.4, 1.2]}, firewood: {h: [.45, .9]}, woodstack: {h: [.5, 1]}, haystack: {h: [.8, 1.6]}, washline: {h: [1, 1.4]}, orecart: {h: [.45, .75]},
+  planter: {h: [.25, .9]}, pot: {h: [.4, 1.2]}, firewood: {h: [.45, .9]}, woodstack: {h: [.5, 1]}, haystack: {h: [.8, 1.6]}, washline: {h: [1, 1.4]}, orecart: {h: [.45, .75]}, minehead: {h: [2.2, 3]},
   // yards and outbuildings: a man goes in under the lintel
   privy: {h: [1.15, 1.6], door: DOORWAY}, shed: {h: [1.1, 1.6], door: DOORWAY}, kennel: {h: [.4, .7]}, coop: {h: [.6, 1]}, beehives: {h: [.4, .7]}, dovecote: {h: [1.8, 2.6]},
   lychgate: {h: [1.5, 2.1], clear: HEAD}, tent: {h: [1, 1.9]}, scaffold: {h: [1.3, 1.8]}, stonepile: {h: [.3, .6]},
@@ -279,7 +306,7 @@ export const REALM_SCALE = {
   riverboat: {len: 13, beam: 3.2, mast: 13},                           // a sailing barge on the rivers
   cog: {len: 20, beam: 5.6, mast: 19},                                 // the smaller ship at sea
   carrack: {len: 30, beam: 8, mast: 27},                               // the great ship at sea
-  house: {wall: [7, 9], roof: [4, 6], foot: [8, 14]},                  // a town's houses on the map
+  house: {wall: [7, 9], roof: [4, 6], foot: [8, 14], city: 3},         // a town's houses on the map (city: the storey a great city's houses in its heart rise over a town's, iq-m5-087)
   // a great city's landmarks on the map (view/citymap.js METRO): their tops (screen pixels) by grandeur, the capital's
   // cathedral spire highest, then its palace, the port's lighthouse, the mining guilds' hall; all far over the houses
   landmark: {spire: 62, palace: 50, lighthouse: 40, guildhall: 32}

@@ -18,7 +18,7 @@ import { META, atlas } from '../gfx/draw.js';
 import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
-import { FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED } from './rigdata.js';
+import { FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
@@ -194,6 +194,13 @@ const R = a => a ? a.map(v => Math.round(v)) : [0, 0];
 /* a frame painted on one shared scratch canvas, then copied out cropped to what was drawn (the box each part covers,
    through whatever turn it was drawn with): {c, x, y} with x, y its top-left in the look's canvas as drawn */
 const SCR = {c: null};
+/* things held in the hand (iq-m5-083, view/perform.js), drawn at the hand in the arm's turn: (q, hand x, hand y, ext) */
+const TOOL = {
+  book: (q, x, y, ext) => { ext(x - 3, y - 1, 8, 6); q.fillStyle = '#4a2416'; q.fillRect(x - 3, y, 8, 5); q.fillStyle = '#efe6cc'; q.fillRect(x - 2, y, 6, 4); q.fillStyle = '#c9bc98'; q.fillRect(x + 1, y, 1, 4); q.fillStyle = '#7a3a22'; q.fillRect(x - 3, y + 4, 8, 1); q.fillStyle = '#fff8e4'; q.fillRect(x - 2, y, 2, 1); },
+  bread: (q, x, y, ext) => { ext(x - 1, y - 1, 5, 4); q.fillStyle = '#7a4a1e'; q.fillRect(x - 1, y, 5, 3); q.fillStyle = '#c4843e'; q.fillRect(x - 1, y - 1, 4, 3); q.fillStyle = '#e8b06a'; q.fillRect(x, y - 1, 2, 1); },
+  coin: (q, x, y, ext) => { ext(x, y, 3, 3); q.fillStyle = '#a8781e'; q.fillRect(x, y + 1, 3, 2); q.fillStyle = '#f2c55e'; q.fillRect(x, y, 2, 2); q.fillStyle = '#fff2a8'; q.fillRect(x, y, 1, 1); },
+  sack: (q, x, y, ext) => { ext(x - 4, y - 9, 9, 9); q.fillStyle = '#5a4022'; q.fillRect(x - 4, y - 7, 9, 7); q.fillStyle = '#9a7a46'; q.fillRect(x - 3, y - 8, 7, 7); q.fillStyle = '#b8955a'; q.fillRect(x - 3, y - 8, 3, 2); q.fillStyle = '#4a3a20'; q.fillRect(x, y - 9, 2, 2); }
+};
 function paint(L, view, flip, P, mode){
   if (!SCR.c || SCR.c.width < L.CW || SCR.c.height < L.CH){ SCR.c = cv(Math.max(L.CW, SCR.c ? SCR.c.width : 0), Math.max(L.CH, SCR.c ? SCR.c.height : 0)); }
   const c = SCR.c, q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, L.CW, L.CH); q.imageSmoothingEnabled = false;
@@ -220,6 +227,7 @@ function paint(L, view, flip, P, mode){
     const HD = F.hand ? [F.hand[0] - 3, F.hand[1] - 1] : [F.pivot[0], F.pivot[1]];      // (the tools sit in the hand: the old figures' pivot was the elbow)
     if (P.tool === 'hammer' && weapon){ const hx = Math.round(L.AX + HD[0] + g[0] + 3), hy = Math.round(L.AY + HD[1] + uy - up + 1); ext(hx - 1, hy - 7, 4, 9); q.fillStyle = '#6a4a2a'; q.fillRect(hx, hy - 5, 1, 7); q.fillStyle = '#4a4a52'; q.fillRect(hx - 1, hy - 7, 4, 2); q.fillStyle = '#9a9aa6'; q.fillRect(hx - 1, hy - 7, 4, 1); }
     if (P.tool === 'tankard' && weapon){ const hx = Math.round(L.AX + HD[0] + g[0] + 1), hy = Math.round(L.AY + HD[1] + uy - up + (F.hand ? 0 : 7)); ext(hx - 1, hy - 1, 5, 6); q.fillStyle = '#4a3320'; q.fillRect(hx - 1, hy, 4, 5); q.fillStyle = '#8a6238'; q.fillRect(hx, hy, 2, 4); q.fillStyle = '#9a9aa6'; q.fillRect(hx - 1, hy + 1, 4, 1); q.fillStyle = '#efe6cc'; q.fillRect(hx - 1, hy - 1, 4, 1); q.fillStyle = '#4a3320'; q.fillRect(hx + 3, hy + 1, 1, 2); }      // a tankard, its froth on top (iq-m5-076)
+    if (P.tool && weapon && TOOL[P.tool]){ const hx = Math.round(L.AX + HD[0] + g[0] + 1), hy = Math.round(L.AY + HD[1] + uy - up + (F.hand ? 0 : 7)); TOOL[P.tool](q, hx, hy, ext); }      // what is in the hand (iq-m5-083): a book, a loaf, a coin, a sack
     if (P.pull && L.bow && weapon){ const B = L.bow, sx = B.x + g[0] + .5, gy = L.AY + F.pivot[1] + 2 + uy - up + .5, nx = sx - P.pull; ext(nx - 2, B.y0, sx - nx + 14, B.y1 - B.y0 + 2); q.strokeStyle = B.col; q.lineWidth = 1; q.beginPath(); q.moveTo(sx, B.y0 + 1 + uy - up); q.lineTo(nx, gy); q.lineTo(sx, B.y1 - 1 + uy - up); q.stroke();
       q.fillStyle = '#7a5530'; q.fillRect(Math.round(nx), Math.round(gy - .5), 9, 1); q.fillStyle = '#c8ccd4'; q.fillRect(Math.round(nx) + 9, Math.round(gy - .5) - 1, 2, 3); q.fillStyle = '#e8e2d0'; q.fillRect(Math.round(nx) - 1, Math.round(gy - .5) - 1, 2, 1); }
     q.restore(); Mt = BASE; };
@@ -316,7 +324,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   // the front, so a great city's hundreds of people want a third as many frames painted (view/rig.js RIG_BUDGET)
   const crowd = L.fam === 'person' || L.fam === 'child';
   let P = null, pk = '', sq = null, rot = 0, view = L.gait || !L.back || crowd ? 'front' : viewOf(s, e, o.dx || 0, o.dy || 0, now, moving);
-  if (e.seatView != null && !moving && A.work === 'sit'){ view = e.seatView === 'back' && L.back && !L.gait ? 'back' : 'front'; if (e.seatView === 'back' && view === 'front') e.noBack = true; }      // (a look with no back of its own is told so, and keeps to seats facing the eye, view/seating.js)      // sat facing the way the seat faces (iq-m5-068, view/seating.js)
+  if (e.seatView != null && !moving && SIT_WORK.has(A.work)){ view = e.seatView === 'back' && L.back && !L.gait ? 'back' : 'front'; if (e.seatView === 'back' && view === 'front') e.noBack = true; }      // (a look with no back of its own is told so, and keeps to seats facing the eye, view/seating.js)      // sat facing the way the seat faces (iq-m5-068, view/seating.js)
   const speed = Math.hypot(o.dx || 0, o.dy || 0)/.05, cyc = (name, n, ph) => { const C = (L.gait ? GAIT : CYCLES)[name]; let i = ((Math.floor(ph*C.length) % C.length) + C.length) % C.length;
     if (crowd && (name === 'walk' || name === 'run')) i = [0, 0, 2, 3, 3, 5][i]; else if (crowd && name === 'idle') i = i < 2 ? 0 : 1; pk += name + i; return C[i]; };
   const walkPh = ((A.walk || 0)*5.5/(2*Math.PI)) % 1;
@@ -339,9 +347,9 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     else if (e.cast && e.cast.dur){ const k = Math.max(0, Math.min(1, 1 - e.cast.t/e.cast.dur)), i = Math.min(3, Math.floor(k*4)); P = mulPose(WINDUP.over, ease((i + 1)/4)); P.up = 1; pk = 'tw' + i; }      // a boss's telegraph: drawn back and rising for the whole cast
     else if (o.fight && e.target && e.cd > 0 && e.cd < .22 && WINDUP[style]){ const i = e.cd < .11 ? 1 : 0; P = mulPose(WINDUP[style], i ? 1 : .5); pk = 'w' + style + i; }
     else if (o.carrying) P = Object.assign({}, CYCLES.lift[0]), pk = 'carry';
-    else if (work && !moving) P = (cyc(work, 0, (now*(work === 'pry' ? 1.7 : work === 'browse' ? .35 : work === 'cheer' || work === 'wave' ? 1.5 : .8) + s.ph) % 1));
+    else if (work && !moving) P = (cyc(work, 0, (now*(WORK_RATE[work] || .8) + s.ph) % 1));      // (each work at its own pace, iq-m5-083)
     else if (e.dance > 0 && !moving){ const i = Math.floor(now*3.2 + s.ph) % 4; P = CYCLES.dance[i]; pk = 'dance' + i; }      // a country dance, each dancer on their own beat (iq-m5-076)
-    if (!P && A.work === 'serve'){ P = CYCLES.serve[0]; pk = 'serve'; }      // a barmaid's tankard carried walking too
+    if (!P && WALK_HOLD[A.work]){ P = CYCLES[WALK_HOLD[A.work]][0]; pk = A.work; }      // a barmaid's tankard carried walking too; a sack on the shoulder (iq-m5-083)
     if (moving){ const W = cyc(speed > 3.2 && !crowd ? 'run' : 'walk', 6, walkPh); if (!P) P = W; else { P = Object.assign({}, P, {la: W.la, lb: W.lb}); if (!P.g) P.g = W.g; } }
     if (!P) P = cyc('idle', 4, (now*.42 + s.ph/6.3) % 1);
     if (s.land > 0 && now - s.land < .22){ const k = (now - s.land)/.22; sq = [1 + .14*(1 - k), 1 - .16*(1 - k)]; }

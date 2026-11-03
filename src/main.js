@@ -32,6 +32,7 @@ import { makeItem } from './sim/items.js';
 import { rng, hashSeed } from './sim/rng.js';
 import { addToStash } from './sim/guild.js';
 import { CityMap } from './view/citymap.js';
+import { perfWords } from './view/perform.js';      // the follow card's words from what is seen (iq-m5-083)
 import { lifeHour } from './sim/life.js';
 import { worldDay, postHour } from './sim/changes.js';
 import { raidHour, vaultDay, fixVault } from './sim/vault.js';
@@ -424,7 +425,7 @@ function frame(now){
     if (town.stage.follow && town.stage.watch){ const A = town.stage.acts.get(town.stage.watch), f = A && !A.over && (A.focus || A.spot); if (f && town.cam){ town.cam[0] += (f[0] - town.cam[0])*Math.min(1, dt*2.5); town.cam[1] += (f[1] - town.cam[1])*Math.min(1, dt*2.5); } }
     town.followId = null; followIn('town', [...town.walkers.values()].filter(w => w.hero), w => townDoing(town, w), w => townWhere(town, w), dt, town);
     const TP = globalThis.__IQ_TOWN, tq0 = TP ? performance.now() : 0; town.vw = world.width; town.vh = world.height;      // (the window drawn follows the screen: view/citymap.js setWin)
-    const tv = town.view(guild); tv.sky = weatherAt(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), tv.sky); const tq1 = TP ? performance.now() : 0; townView.draw(wg, tv, 1, vt);
+    const tv = town.view(guild); tv.sky = weatherAt(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), tv.sky); const tq1 = TP ? performance.now() : 0; townView.draw(wg, tv, 1, vt); town.viewCam = townView.cam ? [townView.cam[0]/16, townView.cam[1]/8] : null;      // (the screen as drawn, for the town's window: view/citymap.js setWin)
     if (TP){ const tq2 = performance.now(); TP.view.push(tq1 - tq0); TP.draw.push(tq2 - tq1); }      // tools: the town's time a frame (tools/townperf.cjs sets globalThis.__IQ_TOWN = {view: [], draw: []})
     townView.minLabelY = (hud.headerB || safeTop + 60) + 4; townView.maxLabelY = hud.footerT || 0; townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'camp'){                                // the forward camp (view/campmap.js): the guild's own, always open
@@ -436,6 +437,8 @@ function frame(now){
     realm.tick(guild, vdt * Math.max(1, speed), hour); realm.uiK = k;
     if (hud.followSquad){ const q = ((guild.squads || {}).list || []).find(z => z.id === hud.followSquad.id);      // a squad followed (iq-m5-071): the map keeps it in the middle, easing there
       if (!q) hud.followSquad = null; else { const p = squadPt(guild, q), c = realm.cam || p, e = Math.min(1, dt*4); realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); } }
+    if (realm.glide){ const p = realm.partyPt(guild) || realm.glide.to, c = realm.cam || p, e = Math.min(1, dt*5);      // gliding to the Company (FIND THE COMPANY), on to it if it walks
+      realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); if (Math.hypot(p[0] - realm.cam[0], p[1] - realm.cam[1]) < 1.5) realm.glide = null; }
     realm.draw(wg, guild, world.width, world.height, vt);
     growWarm();      // a town whose works grew it is laid out in the background, so the map can draw its new quarter (src/world/grow.js)
     { const T = trip(), pt = realm.partyWorld || placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); hud.realmPlace = pt ? regionAt(pt[0], pt[1]) : 'vellmarch'; }
@@ -485,13 +488,16 @@ function townDoing(town, w){
   if (w.cast){ const q = (hud.townHappen || []).find(z => z.key === w.cast); return q ? `Caught up in ${String(q.title).toLowerCase()}.` : 'Caught up in something in the street.'; }
   if (w.upstairs) return `Asleep in a room upstairs at ${w.lodge}.`;      // lodging at the inn (iq-m5-076)
   const a = town.life && town.life[w.name];
-  if (a){ const p = personById(a.npc); return `${cap(a.title)}${p ? `, with ${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}` : ''}${a.why ? `, ${a.why}` : ''}.`; }      // and why (iq-m5-064, the user's point 1: nobody wanders without a reason)
-  if (w.hurt) return 'Resting a wound.';
+  const pw = w.pf ? perfWords(town, w) : null;      // what is seen now: on the way, waiting for a place, or doing it (view/perform.js, iq-m5-083)
+  if (a){ const p = personById(a.npc), here = pw && w.pf.state === 'do'; return `${cap(pw || a.title)}${p && here ? `, with ${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}` : ''}${a.why ? `, ${a.why}` : ''}.`; }      // and why (iq-m5-064, the user's point 1: nobody wanders without a reason)
+  if (w.hurt) return pw ? cap(pw) + '.' : 'Resting a wound.';
+  if (pw) return `${w.company ? '' : 'Off duty from the hall: '}${w.company ? cap(pw) : pw}.`;
   if (w.doing) return cap(w.doing) + '.';      // at the training yard, or at a building's furniture (view/citymap.js taskSpot)
   const h = guild.heroes[w.name]; return w.company ? 'With the Company, looking about the town.' : `Off duty from the hall: ${h && h.duty === 'rest' ? 'resting' : 'between contracts'}, out in ${town.P.name}.`;
 }
 /* where in the town they are: in a building, at its door, or on the streets */
-function townWhere(town, w){ if (w.upstairs) return `Upstairs at ${w.lodge}, in a rented room.`; const a = town.life && town.life[w.name]; if (a && a.away) return `Out of ${town.P.name} with the hunt; back when it is done.`; const b = town.buildingOf(w); if (b) return b.inside ? `In ${b.name}.` : `At the door of ${b.name}.`; return w.path && w.path.length ? `Walking the streets of ${town.P.name}.` : `Out in ${town.P.name}.`; }
+function townWhere(town, w){ if (w.upstairs) return `Upstairs at ${w.lodge}, in a rented room.`; const a = town.life && town.life[w.name]; if (a && a.away) return `Out of ${town.P.name} with the hunt; back when it is done.`;
+  if (w.outOfTown) return `Out beyond the gate of ${town.P.name}; back when it is done.`; if (w.inBld) return `In ${w.inBld.name || 'a building'}, out of sight.`;      /* ("in the smithy": iq-m5-083) */ const b = town.buildingOf(w); if (b) return b.inside ? `In ${b.the || b.name}.` : `At the door of ${b.the || b.name}.`; return w.path && w.path.length ? `Walking the streets of ${town.P.name}.` : `Out in ${town.P.name}.`; }
 const HALL_ACT = {strike: 'Striking the training dummy.', shoot: 'Shooting at the butts.', spar: 'Sparring in the yard.', sleep: 'Asleep in the bunks.', read: 'Reading in the archive.', pray: 'Praying in the chapel.', hammer: 'Working at the forge.',
   spa: 'Soaking in the baths.', ask: 'Asking the Steward what needs doing.', rest: 'Resting.', hearth: 'Warming up by the hearth.', count: 'Counting the coffers.', stand: 'On guard.', idle: 'Taking it easy in the hall.', hurt: 'Laid up in the infirmary.', tend: 'Tending the wounded.', nurse: 'Being nursed.'};
 function hallDoing(w){ const J = w.job, h = guild.heroes[w.name]; if (h && h.injuredUntil > guild.clock) return 'Mending a wound.'; if (w.staff && w.staff.act === 'steward') return 'Keeping the guild\'s books at the great hall\'s table.'; return (J && HALL_ACT[J.act]) || (w.path && w.path.length ? 'Crossing the hall.' : 'At the hall.'); }
@@ -536,6 +542,7 @@ function move(ev){
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'camp' && campMap) campMap.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.follow) hud.follow = null;      // looking around lets go of the hero being followed
   if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
+  if (drag.moved > 6 && hud.findCard && hud.modal && hud.modal.k === 'realm') hud.findCard = null;      // and puts away the card of where the Company is
 }
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
 function cancel(ev){ clearTimeout(holdT); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
@@ -581,9 +588,15 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     if (hud.mode === 'town'){ const tw = curTown(), w = tw.walkers.get('h_' + n); if (w){ tw.cam = [w.x, w.y]; w.found = now; } }
     else if (hud.mode === 'hall'){ for (const w of hall.walkers.values()) if (w.name === n){ hall.cam = [w.x, w.y]; w.found = now; } } };
   hud.onWatchBeyond = e => watchBeyond(e);
-  hud.onFindCompany = () => { const T = guild.realm.trip; let p = realm.partyWorld;
-    if (!p && T) p = T.phase === 'home' ? placePt(T.place) : T.site && siteById(T.site) ? [siteById(T.site).x, siteById(T.site).y] : null;
-    if (p) realm.focus(p[0], p[1]); };
+  // FIND THE COMPANY (iq-m5-084, the user, 3 Nov: "tap to bring us to where the company is ... instead of having to pan all
+  // the way back"): from anywhere, the realm map opens, eases back to its usual zoom and glides to the Company (the frame
+  // keeps easing, following it on the road); a small card then offers its town, the hall, the camp or the dungeon
+  hud.onFindCompany = () => { const T = guild.realm.trip; let p = realm.partyPt(guild);
+    if (!p) p = !T ? placePt('hall') : T.phase === 'home' ? placePt(T.place || 'hall') : T.site && siteById(T.site) ? [siteById(T.site).x, siteById(T.site).y] : T.dest ? placePt(T.dest) : null;
+    if (!p) return; hud.followSquad = null; hud.follow = null; if (!hud.modal || hud.modal.k !== 'realm') hud.open({k: 'realm'});
+    if (!realm.cam) realm.focus(p[0], p[1]); realm.glide = {to: p}; realm.follow = true;
+    zoomT.realm = ZOOM.realm[2]; focus.realm = [dev.W/2, dev.H/2];      // back to the map's usual zoom, about the middle of the screen
+    hud.findCard = hud.findWhere(); if (hud.findCard) hud.findCard.at = performance.now()/1000; };
   hud.onAnswer = yes => answer(yes);
   // follow a hero (the user, 29 Oct): tap them anywhere in a town or the hall; null stops following
   hud.onFollow = n => { if (!n){ hud.follow = null; hud.followInfo = null; return; } hud.follow = {name: n, mode: hud.mode, at: performance.now()/1000}; if (hud.mode === 'town') curTown().stage.follow = false; };

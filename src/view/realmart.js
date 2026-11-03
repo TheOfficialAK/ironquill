@@ -45,14 +45,18 @@ export const PAL = {
     ['#5a3a1a', '#8a5222', '#b8722c', '#dca050'], ['#2a3a28', '#3a5236', '#4e6a46', '#6a8658'],
     // 5 birch (light, airy), 6 autumn red, 7 autumn gold, 8 willow (yellow-green), 9 frosted, 10 russet (bracken, dry scrub)
     ['#365a24', '#4f7e2e', '#70a042', '#9cc65e'], ['#4a1a14', '#7a2a1c', '#a8422a', '#d26c3a'], ['#5a4414', '#8a6c1e', '#b8962c', '#e2c452'],
-    ['#30421e', '#486226', '#648432', '#88a648'], ['#3e4e46', '#5e7068', '#8ea29c', '#e6eef4'], ['#4a2e18', '#70462a', '#8e6036', '#aa7a46']],
+    ['#30421e', '#486226', '#648432', '#88a648'], ['#3e4e46', '#5e7068', '#8ea29c', '#e6eef4'], ['#4a2e18', '#70462a', '#8e6036', '#aa7a46'],
+    // the seasons on the map (iq-m5-087, by the calendar's month): 11 spring's fresh green, 12 blossom white and 13
+    // blossom pink (their darkest step the leaves showing through), 14 budding (an olive haze of first leaves)
+    ['#3a5e26', '#4e8030', '#6ea03e', '#94c458'], ['#55703c', '#d2cac6', '#efe8e6', '#fffaf6'], ['#5a6a3a', '#d68aa4', '#eeb6c8', '#fde0ea'],
+    ['#4a4a2e', '#62663a', '#7e8a46', '#a2b25e']],
   pine: [['#1c3424', '#24442e', '#2f5a3a', '#40724a'], ['#1e3030', '#284040', '#365652', '#4a6e64']],
   rock: ['#3e3a46', '#57525f', '#78727e', '#9c96a2', '#c0bac4'], snow: ['#b8c2d6', '#d8dfee', '#f2f5fb', '#ffffff'],
   ash: ['#2e2a28', '#45403b', '#5e5750', '#7a7166'], trunk: ['#3a2416', '#5a3a22'],
   roofs: {red: ['#5a2420', '#7e3328', '#a04634', '#c06046'], brown: ['#4a3022', '#6a442c', '#8a5a3a', '#a8744c'], slate: ['#2e3040', '#424660', '#5a607e', '#7a809c'],
-    straw: ['#7a6230', '#a0843e', '#c4a652', '#dcc46c'], green: ['#2e4a2a', '#3e6436', '#527e44', '#6c9a56'], dark: ['#26222a', '#38323c', '#4c4652', '#625a68'],
+    straw: ['#7a6230', '#a0843e', '#c4a652', '#dcc46c'], green: ['#2e4a2a', '#3e6436', '#527e44', '#6c9a56'], dark: ['#242126', '#36313a', '#4a454e', '#5e5862'],
     turf: ['#3e5a2a', '#527236', '#6a8c44', '#e8eef6'], blue: ['#2a3a5a', '#3a5078', '#4e6896', '#6a86b4']},
-  walls: {white: ['#a89a84', '#cfc3aa', '#e8dec8'], timber: ['#8a7a5e', '#b8a88a', '#d8cbae'], stone: ['#5e5864', '#7e7884', '#a09aa6'], dark: ['#3e3a40', '#545058', '#6a656e'],
+  walls: {white: ['#a89a84', '#cfc3aa', '#e8dec8'], timber: ['#8a7a5e', '#b8a88a', '#d8cbae'], stone: ['#5e5864', '#7e7884', '#a09aa6'], dark: ['#3c3839', '#544f4e', '#6c6662'],      // (the Cinder Reach's sooty basalt, as its towns are built: view/buildart.js darkstone, iq-m5-085)
     wood: ['#5a3c24', '#7a5432', '#9a6e44'], sand: ['#9a8a62', '#bca878', '#d8c696'],
     grey: ['#4e4d56', '#6a6972', '#878590']}      // the guild's own grey stone (its seat, iq-m5-036)
 };
@@ -62,11 +66,13 @@ export const PAL = {
    soft ground shadow. size 0..2, pal one of PAL.leaf, v a variant seed */
 export function tree(size, pal, v){
   return memo(`t${size}|${pal}|${v}`, () => {
-    const r = rnd(v*7919 + size*31 + pal*101), R = [3, 4, 5][size], H = [9, 12, 15][size], w = R*4 + 6, h = H + R*2 + 6, c = cv(w, h), g = c.getContext('2d'), P = PAL.leaf[pal];
-    const ax = Math.floor(w/2), ay = h - 3;
+    // (iq-m5-087, the realism audit: "lollipop rows") the crown hangs low and broad over a short, flared trunk, built of
+    // more clumps than a ball, wider than tall, each its own height, so no two read as a ball on a stick
+    const r = rnd(v*7919 + size*31 + pal*101), R = [3, 4, 5][size], H = [8, 11, 14][size], w = R*4 + 8, h = H + R*2 + 6, c = cv(w, h), g = c.getContext('2d'), P = PAL.leaf[pal];
+    const ax = Math.floor(w/2), ay = h - 3, lean = (v % 3) - 1;
     g.fillStyle = 'rgba(10,14,8,.35)'; g.fillRect(ax - R, ay - 1, R*2 + 1, 2);
-    g.fillStyle = PAL.trunk[0]; g.fillRect(ax - 1, ay - H + R, 2, H - R); g.fillStyle = PAL.trunk[1]; g.fillRect(ax - 1, ay - H + R, 1, H - R);
-    const cy = ay - H, clumps = [[0, 0, R]]; for (let i = 0; i < 3 + size; i++){ const a = r()*Math.PI*2; clumps.push([Math.cos(a)*R*.8, Math.sin(a)*R*.55 + R*.2, R*(.55 + r()*.3)]); }
+    g.fillStyle = PAL.trunk[0]; g.fillRect(ax - 1, ay - H + R, 2, H - R); g.fillRect(ax - 2, ay - 1, 4, 1); g.fillStyle = PAL.trunk[1]; g.fillRect(ax - 1, ay - H + R, 1, H - R);
+    const cy = ay - H, clumps = [[lean, 0, R]]; for (let i = 0; i < 4 + size*2; i++){ const a = r()*Math.PI*2, k = .6 + r()*.5; clumps.push([Math.cos(a)*R*1.05*k + lean, Math.sin(a)*R*.5*k + R*.45, R*(.45 + r()*.35)]); }
     clumps.sort((a, b) => a[1] - b[1]);
     for (const [ox, oy, rr] of clumps){ disc(g, ax + ox, cy + oy, Math.round(rr), P[1]); disc(g, ax + ox - 1, cy + oy - 1, Math.max(1, Math.round(rr - 1.2)), P[2]); disc(g, ax + ox - rr*.35, cy + oy - rr*.4, Math.max(1, Math.round(rr*.4)), P[3]); }
     for (const [ox, oy, rr] of clumps){ for (let k = 0; k < rr; k++){ const a = r()*Math.PI*2, d = r()*rr*.8; px(g, Math.round(ax + ox + Math.cos(a)*d + rr*.3), Math.round(cy + oy + Math.sin(a)*d + rr*.3), P[0]); } }
@@ -181,7 +187,7 @@ export function poplar(size, pal, v){
 export function bare(size, v, kind){
   return memo(`~bare${size}|${v}|${kind}`, () => {
     const r = rnd(v*911 + size*7 + kind*131), H = [11, 14, 17][size], w = 16 + size*4, h = H + 6, c = cv(w, h), g = c.getContext('2d'), ax = Math.floor(w/2), ay = h - 3;
-    const col = [['#3a322c', '#5e544a'], ['#1c1816', '#36302c'], ['#3e342c', '#645a50'], ['#2e3428', '#4e5a42']][kind], tips = [];
+    const col = [['#3a322c', '#5e544a'], ['#1c1816', '#36302c'], ['#3e342c', '#645a50'], ['#2e3428', '#4e5a42'], ['#3a2c2a', '#64504a']][kind], tips = [];
     // a limb: a run of pixels, then two (a charred one: one, broken) shorter limbs that stay within the upper half
     const limb = (x, y, a, len, d, thick) => { let xx = x, yy = y;
       for (let i = 0; i < len; i++){ xx += Math.cos(a); yy += Math.sin(a); px(g, Math.round(xx), Math.round(yy), col[0]); if (thick) px(g, Math.round(xx) - 1, Math.round(yy), col[1]); tips.push([Math.round(xx), Math.round(yy)]); }
@@ -194,6 +200,8 @@ export function bare(size, v, kind){
     if (kind === 1){ g.fillStyle = '#c8501a'; if (v % 2) g.fillRect(ax - 1, ay - 2, 1, 1); g.fillStyle = '#5e5650'; g.fillRect(ax - 3, ay, 7, 1); }
     if (kind === 2) for (const [x, y] of tips) if (r() < .5){ const d = g.getImageData(x, y - 1, 1, 1).data; if (d[3] === 0) px(g, x, y - 1, PAL.snow[3]); }
     if (kind === 3) for (const [x, y] of tips) if (r() < .25) px(g, x, y, '#5e6e42');
+    // 4 a living tree in winter: the fine twigs at the tips a purple-brown haze round the limbs, not a dead grey snag
+    if (kind === 4) for (const [x, y] of tips){ if (r() < .55) px(g, x + (r() < .5 ? 1 : -1), y - 1, '#6e5a56'); if (r() < .3) px(g, x, y - 2, '#7e6a62'); }
     outline(c, OUT); return S(c, ax, ay); });
 }
 /* a stump: sawn (a pale ring on top) or charred (black, jagged, an ember at its heart, ash round its foot) */
@@ -247,6 +255,43 @@ export function mossyRock(size, v){
       const m = M[y < base.ay*.5 ? 2 : x < base.ax ? 1 : 0]; d[i] = m[0]; d[i + 1] = m[1]; d[i + 2] = m[2]; }
     g.putImageData(im, 0, 0); return S(c, base.ax, base.ay); });
 }
+/* a crag (iq-m5-087, the realism audit: "boulder polka dots"): rock breaking the ground in an outcrop, two to five
+   blocks fused into one mass, each a squat prism with its top lit, the face to the light pale and the far face dark, a
+   crack down it and a darker foot, scree at its base; look grey (the hills), basalt (the Cinder Reach: taller columns),
+   sand (the coast's pale sandstone), frost (the Frostspine: snow on its tops and the lit faces' upper half), moss (the
+   wet lowland and the woods) */
+const CRAG = {grey: ['#3a3642', '#57525f', '#78727e', '#9c96a2', '#c0bac4'], basalt: ['#1c1a1c', '#2c292a', '#423e3d', '#5a5452', '#746d68'],
+  sand: ['#5e5040', '#857358', '#a89676', '#c6b692', '#ded2b0'], frost: ['#465062', '#667084', '#8a94a6', '#b2bacb', '#dfe5ef'], moss: ['#38382e', '#545246', '#726e60', '#948e7e', '#b4ae9c']};
+export function crag(size, v, look = 'grey'){
+  return memo(`~crag${size}|${v}|${look}`, () => {
+    const r = rnd(v*7177 + size*97 + look.length*13), P = CRAG[look] || CRAG.grey, n = [2, 3, 5][size], S0 = [3.2, 4.6, 6.4][size], tall = look === 'basalt' ? 1.6 : 1;
+    const w = Math.ceil(S0*7 + 8), h = Math.ceil(S0*6*tall + 10), c = cv(w, h), g = c.getContext('2d'), ax = Math.floor(w/2), ay = h - 4, B = [];
+    for (let i = 0; i < n; i++){ const a = r()*Math.PI*2, d = i ? S0*(.7 + r()*.8) : 0, bw = S0*(i ? .5 + r()*.4 : 1), bh = bw*(.75 + r()*.8)*tall*(i ? .8 : 1.15);
+      B.push({x: ax + Math.cos(a)*d, y: ay - 1 + Math.sin(a)*d*.45, bw, bh, j: [(r() - .5)*bw*.5, (r() - .5)*bw*.5, (r() - .5)*bw*.4]}); }
+    B.sort((p, q) => p.y - q.y);
+    // scree about the foot first
+    for (let k = 0; k < 4 + size*4; k++){ const a = r()*Math.PI*2, d = S0*(1.3 + r()*1.6); px(g, Math.round(ax + Math.cos(a)*d), Math.round(ay - 1 + Math.sin(a)*d*.45), P[r() < .5 ? 1 : 2]); }
+    for (const b of B){ const {x, y, bw, bh, j} = b, q = bw*.28, top = y - bh, tp = [[x - bw, top - q + j[0]], [x, top + q + j[1]], [x + bw, top - q + j[2]], [x + bw*.1, top - bw*.62 + (j[0] + j[2])*.3]];
+      poly(g, [[x - bw, y - q], [x, y + q], [x, top + q + j[1]], [x - bw, top - q + j[0]]], P[2]); poly(g, [[x, y + q], [x + bw, y - q], [x + bw, top - q + j[2]], [x, top + q + j[1]]], P[1]);
+      poly(g, tp, P[3]);
+      // the lit edge where the top meets the face to the light, a crack down the far face, the foot darker
+      for (let t = 0; t <= 1; t += 1/Math.max(2, bw)) px(g, Math.round(x - bw + bw*t), Math.round(top - q + j[0] + (q*2 + j[1] - j[0])*t), P[4]);
+      const cx = Math.round(x + bw*(.35 + r()*.3)); for (let yy = Math.round(top + bw*.1); yy < y - 1; yy++) if (r() < .8) px(g, cx + ((yy & 1) && r() < .3 ? 1 : 0), yy, P[0]);
+      if (look === 'basalt') for (let k = 1; k < 3; k++){ const lx = Math.round(x - bw + bw*k/3); for (let yy = Math.round(top + 2); yy < y - 1; yy++) if (r() < .7) px(g, lx, yy + Math.round(k*q/3), P[1]); }
+      for (let t = 0; t <= 1; t += 1/Math.max(2, bw*2)){ px(g, Math.round(x - bw + bw*t), Math.round(y - q + q*2*t) - 1, P[1]); px(g, Math.round(x + bw*t), Math.round(y + q - q*2*t) - 1, P[0]); }
+      if (look === 'frost'){ // snow lying on the top and caught on the ledges of the face to the light, the rock showing through
+        for (let t = 0; t <= 1; t += 1/Math.max(2, bw*2)){ const yy = Math.round(top - q + j[0] + (q*2 + j[1] - j[0])*t); px(g, Math.round(x - bw + bw*t), yy, PAL.snow[3]); if (r() < .6) px(g, Math.round(x - bw + bw*t), yy - 1, PAL.snow[2]); if (r() < .35) px(g, Math.round(x - bw + bw*t), yy + 2 + Math.floor(r()*bh*.4), PAL.snow[1]); }
+        for (let k = 0; k < bw*1.5; k++) px(g, Math.round(x - bw*.6 + r()*bw*1.4), Math.round(top - bw*.2 + (r() - .5)*q*1.4), PAL.snow[r() < .5 ? 2 : 3]); }
+      if (look === 'moss') for (let k = 0; k < bw*2; k++){ const t = r(), u = r(); px(g, Math.round(x - bw + bw*2*t), Math.round(top - q*.5 + u*q + (t < .5 ? j[0] : j[2])*.5), r() < .5 ? '#5e7a3a' : '#7a9646'); } }
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* marram: a tuft of dune grass, pale blades leaning with the sea wind (the coast's dunes) */
+export function marram(v){
+  return memo(`~marram${v}`, () => { const r = rnd(v*331 + 5), c = cv(9, 8), g = c.getContext('2d'), ax = 4, ay = 6;
+    for (let k = 0; k < 6; k++){ const x0 = ax - 2 + Math.floor(r()*5), H = 3 + Math.floor(r()*3), lean = r() < .7 ? 1 : 0;
+      for (let i = 0; i < H; i++) px(g, x0 + (i > H*.6 ? lean : 0), ay - i, i < 1 ? '#7a7a4a' : i < H - 1 ? ((k & 1) ? '#a8a464' : '#c2bc7a') : '#d8d29a'); }
+    return S(c, ax, ay); });
+}
 /* a mountain: a massif of two or three ragged peaks, each with a lit face and a shadowed face split by a ridge,
    gullies down the faces, and snow over the upper part that follows the rock */
 function peak(g, cx, base, W, H, r, snowLine){
@@ -292,20 +337,27 @@ export function vent(v){
    style: {wall: palette, roof: palette, timber, chimney, stilts, door, windows}. Returns a sprite whose anchor is the
    footprint's back corner (map point 0,0) and its list of window spots (for lights at night) */
 export function house(w, d, hw, rh, style, v){
-  const key = `H${w}|${d}|${hw}|${rh}|${style.wall}|${style.roof}|${style.timber ? 1 : 0}|${style.chimney ? 1 : 0}|${style.stilts || 0}|${style.snow ? 1 : 0}|${v}`;
+  const key = `H${w}|${d}|${hw}|${rh}|${style.wall}|${style.roof}|${style.timber ? 1 : 0}|${style.chimney ? 1 : 0}|${style.stilts || 0}|${style.snow ? 1 : 0}|${style.hip ? 1 : 0}|${style.tone || 0}|${style.wt || 0}|${style.lean || 0}|${style.porch ? 1 : 0}|${v}`;
   return memo(key, () => {
-    const W = PAL.walls[style.wall], R = PAL.roofs[style.roof], st = style.stilts || 0;
-    const minX = -d - 3, maxX = w + 3, pw = maxX - minX + 1, ph = (w + d)/2 + hw + rh + st + 10, c = cv(pw, ph), g = c.getContext('2d');
+    /* one house never the twin of the next (iq-m5-087, the realism audit: "identical houses"): a roof of the same
+       material weathered dark or bleached by the sun (tone), walls a shade warmer or cooler (wt), a hipped roof (hip), a
+       lean-to against its far end (lean, map pixels), a plank porch on a stilt house (porch), a second row of windows
+       on a house of more than one storey */
+    const W0 = PAL.walls[style.wall], R0 = PAL.roofs[style.roof], st = style.stilts || 0, ln = style.lean || 0;
+    const W = style.wt ? W0.map(q => mix(q, style.wt === 1 ? '#d0a878' : '#8890a8', .14)) : W0, R = style.tone ? R0.map(q => mix(q, ['', '#2a2030', '#e8dcc0', '#4a6a34', '#6a5e4e'][style.tone], [0, .18, .14, .3, .32][style.tone])) : R0;      // (3 a thatch grown mossy, 4 one gone grey with age)
+    const minX = -d - 3 - (style.porch ? 3 : 0), maxX = w + 3 + ln, pw = maxX - minX + 1, ph = (w + d + ln)/2 + hw + rh + st + 12, c = cv(pw, ph), g = c.getContext('2d');
     const ox = -minX, oy = hw + rh + st + 6, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
     const winList = [];
-    // stilts under the floor
-    if (st){ g.fillStyle = PAL.walls.wood[0]; for (const [x, y] of [[0, d], [w, d], [w, 0], [w/2, d]]){ const [sx, sy] = Q(x, y, 0); g.fillRect(Math.round(sx), Math.round(sy) - st, 1, st + 2); } }
-    const z0 = st, ridgeX = w >= d;
+    // stilts under the floor (a porch's posts too)
+    if (st){ g.fillStyle = PAL.walls.wood[0]; for (const [x, y] of [[0, d], [w, d], [w, 0], [w/2, d]].concat(style.porch ? [[0, d + 3], [w*.6, d + 3]] : [])){ const [sx, sy] = Q(x, y, 0); g.fillRect(Math.round(sx), Math.round(sy) - st, 1, st + 2); } }
+    const z0 = st, ridgeX = w >= d, hip = style.hip && ridgeX ? Math.min(d/2, w/3) : 0;
     // the two visible walls: the front-left face (y = d) is lit, the front-right face (x = w) is in shade
     poly(g, [Q(0, d, z0), Q(w, d, z0), Q(w, d, z0 + hw), Q(0, d, z0 + hw)], W[2]);
     poly(g, [Q(w, 0, z0), Q(w, d, z0), Q(w, d, z0 + hw), Q(w, 0, z0 + hw)], W[1]);
-    // the gable end wall triangle on the visible end
-    if (ridgeX) poly(g, [Q(w, 0, z0 + hw), Q(w, d, z0 + hw), Q(w, d/2, z0 + hw + rh)], W[1]);
+    // the wall's foot a step darker, where the rain splashes and the ground damp rises
+    { const [a1, b1] = Q(0, d, z0), [a2, b2] = Q(w, d, z0), [a3, b3] = Q(w, 0, z0); poly(g, [[a1, b1 - 1], [a2, b2 - 1], [a2, b2 + .5], [a1, b1 + .5]], W[1]); poly(g, [[a2, b2 - 1], [a3, b3 - 1], [a3, b3 + .5], [a2, b2 + .5]], W[0]); }
+    // the gable end wall triangle on the visible end (none under a hipped roof)
+    if (ridgeX){ if (!hip) poly(g, [Q(w, 0, z0 + hw), Q(w, d, z0 + hw), Q(w, d/2, z0 + hw + rh)], W[1]); }
     else poly(g, [Q(0, d, z0 + hw), Q(w, d, z0 + hw), Q(w/2, d, z0 + hw + rh)], W[2]);
     // timber framing
     if (style.timber){ g.fillStyle = PAL.walls.wood[0]; for (let i = 0; i <= w; i += 4){ const [a, b] = Q(i, d, z0); g.fillRect(Math.round(a), Math.round(b) - hw, 1, hw); }
@@ -313,14 +365,21 @@ export function house(w, d, hw, rh, style, v){
       const [a1, b1] = Q(0, d, z0 + hw*.5), [a2, b2] = Q(w, d, z0 + hw*.5); poly(g, [[a1, b1], [a2, b2], [a2, b2 + 1], [a1, b1 + 1]], PAL.walls.wood[0]); }
     // a door on the lit face and windows on both
     { const dx = Math.max(2, Math.floor(w*.3)), [a, b] = Q(dx, d, z0); g.fillStyle = '#2a1a10'; g.fillRect(Math.round(a), Math.round(b) - Math.min(4, hw - 1), 2, Math.min(4, hw - 1)); g.fillStyle = '#5a3a22'; g.fillRect(Math.round(a), Math.round(b) - Math.min(4, hw - 1), 1, Math.min(4, hw - 1)); }
-    if (hw >= 5){ for (let i = Math.floor(w*.55); i < w - 1; i += 4){ const [a, b] = Q(i, d, z0 + hw - 3); g.fillStyle = '#2a2a3a'; g.fillRect(Math.round(a), Math.round(b), 2, 2); g.fillStyle = '#6a7a9a'; g.fillRect(Math.round(a), Math.round(b), 1, 1); winList.push([Math.round(a), Math.round(b)]); }
-      for (let i = 2; i < d - 1; i += 4){ const [a, b] = Q(w, i, z0 + hw - 3); g.fillStyle = '#1e1e2c'; g.fillRect(Math.round(a), Math.round(b), 2, 2); winList.push([Math.round(a), Math.round(b)]); } }
-    // the roof: two planes with an overhang; the plane facing the viewer gets tile rows
+    if (hw >= 5){ const rows = hw >= 11 ? [hw - 3, hw - 8] : [hw - 3];
+      for (const zr of rows){ for (let i = Math.floor(w*(zr === hw - 3 ? .55 : .2)); i < w - 1; i += 4){ const [a, b] = Q(i, d, z0 + zr); g.fillStyle = '#2a2a3a'; g.fillRect(Math.round(a), Math.round(b), 2, 2); g.fillStyle = '#6a7a9a'; g.fillRect(Math.round(a), Math.round(b), 1, 1); winList.push([Math.round(a), Math.round(b)]); }
+        for (let i = 2; i < (ln ? d*.35 : d - 1); i += 4){ const [a, b] = Q(w, i, z0 + zr); g.fillStyle = '#1e1e2c'; g.fillRect(Math.round(a), Math.round(b), 2, 2); winList.push([Math.round(a), Math.round(b)]); } } }
+    // a lean-to against the far end: its own low walls and a single slope of roof running down from the house
+    if (ln){ const y0 = d*.35, lh = Math.max(3, hw - 3), LW = W.map(q => mix(q, '#5a4a3a', .12));
+      poly(g, [Q(w, d, z0), Q(w + ln, d, z0), Q(w + ln, d, z0 + lh - 1), Q(w, d, z0 + lh)], LW[2]); poly(g, [Q(w + ln, y0, z0), Q(w + ln, d, z0), Q(w + ln, d, z0 + lh - 1), Q(w + ln, y0, z0 + lh - 1)], LW[1]);
+      poly(g, [Q(w, y0 - .5, z0 + lh + 1.5), Q(w + ln + 1, y0 - .5, z0 + lh - 1), Q(w + ln + 1, d + 1, z0 + lh - 1), Q(w, d + 1, z0 + lh + 1.5)], R[1]); }
+    // a plank porch along the lit face of a stilt house, its rail on posts
+    if (style.porch && st){ poly(g, [Q(0, d, z0), Q(w*.7, d, z0), Q(w*.7, d + 3, z0), Q(0, d + 3, z0)], PAL.walls.wood[2]); g.fillStyle = PAL.walls.wood[0]; for (let i = 0; i <= w*.7; i += 1){ const [a, b] = Q(i, d + 3, z0 + 2); px(g, Math.round(a), Math.round(b), PAL.walls.wood[0]); } }
+    // the roof: two planes with an overhang; the plane facing the viewer gets tile rows (a hipped roof slopes at its ends too)
     const o = 1.5;
-    if (ridgeX){ const back = [Q(-o, -o, z0 + hw), Q(w + o, -o, z0 + hw), Q(w + o, d/2, z0 + hw + rh), Q(-o, d/2, z0 + hw + rh)], front = [Q(-o, d/2, z0 + hw + rh), Q(w + o, d/2, z0 + hw + rh), Q(w + o, d + o, z0 + hw - 1), Q(-o, d + o, z0 + hw - 1)];
-      poly(g, back, R[1]); poly(g, front, R[2]);
-      for (let k = 1; k < 4; k++){ const t = k/4, z = z0 + hw + rh - (rh + 1)*t, yy = d/2 + (d/2 + o)*t; const [a1, b1] = Q(-o, yy, z), [a2, b2] = Q(w + o, yy, z); g.fillStyle = R[1]; for (let s = 0; s <= 1; s += 1/Math.max(1, Math.abs(a2 - a1))) px(g, Math.round(a1 + (a2 - a1)*s), Math.round(b1 + (b2 - b1)*s), R[1]); }
-      const [r1, s1] = Q(-o, d/2, z0 + hw + rh), [r2, s2] = Q(w + o, d/2, z0 + hw + rh); for (let s = 0; s <= 1; s += 1/Math.max(1, Math.abs(r2 - r1))) px(g, Math.round(r1 + (r2 - r1)*s), Math.round(s1 + (s2 - s1)*s), R[3]);
+    if (ridgeX){ const h0 = hip, back = [Q(-o, -o, z0 + hw), Q(w + o, -o, z0 + hw), Q(w + o - h0, d/2, z0 + hw + rh), Q(-o + h0, d/2, z0 + hw + rh)], front = [Q(-o + h0, d/2, z0 + hw + rh), Q(w + o - h0, d/2, z0 + hw + rh), Q(w + o, d + o, z0 + hw - 1), Q(-o, d + o, z0 + hw - 1)];
+      poly(g, back, R[1]); poly(g, front, R[2]); if (h0) poly(g, [Q(w + o, -o, z0 + hw), Q(w + o, d + o, z0 + hw - 1), Q(w + o - h0, d/2, z0 + hw + rh)], R[1]);
+      for (let k = 1; k < 4; k++){ const t = k/4, z = z0 + hw + rh - (rh + 1)*t, yy = d/2 + (d/2 + o)*t, e = h0*(1 - t); const [a1, b1] = Q(-o + e, yy, z), [a2, b2] = Q(w + o - e, yy, z); g.fillStyle = R[1]; for (let s = 0; s <= 1; s += 1/Math.max(1, Math.abs(a2 - a1))) px(g, Math.round(a1 + (a2 - a1)*s), Math.round(b1 + (b2 - b1)*s), R[1]); }
+      const [r1, s1] = Q(-o + h0, d/2, z0 + hw + rh), [r2, s2] = Q(w + o - h0, d/2, z0 + hw + rh); for (let s = 0; s <= 1; s += 1/Math.max(1, Math.abs(r2 - r1))) px(g, Math.round(r1 + (r2 - r1)*s), Math.round(s1 + (s2 - s1)*s), R[3]);
       if (style.snow){ for (let s = 0; s <= 1; s += 1/Math.max(1, Math.abs(r2 - r1))){ px(g, Math.round(r1 + (r2 - r1)*s), Math.round(s1 + (s2 - s1)*s) + 1, PAL.snow[2]); px(g, Math.round(r1 + (r2 - r1)*s), Math.round(s1 + (s2 - s1)*s) + 2, PAL.snow[1]); } } }
     else { const back = [Q(-o, -o, z0 + hw), Q(w/2, -o, z0 + hw + rh), Q(w/2, d + o, z0 + hw + rh), Q(-o, d + o, z0 + hw)], right = [Q(w/2, -o, z0 + hw + rh), Q(w + o, -o, z0 + hw - 1), Q(w + o, d + o, z0 + hw - 1), Q(w/2, d + o, z0 + hw + rh)];
       poly(g, back, R[2]); poly(g, right, R[1]);
@@ -498,6 +557,20 @@ export function stall(v){ return memo(`A${v}`, () => { const cols = [['#a03a2a',
   const c = cv(14, 12), g = c.getContext('2d'); g.fillStyle = PAL.walls.wood[1]; g.fillRect(2, 6, 10, 4); g.fillStyle = PAL.walls.wood[0]; g.fillRect(2, 4, 1, 6); g.fillRect(11, 4, 1, 6);
   for (let i = 0; i < 12; i++){ g.fillStyle = cols[i >> 1 & 1]; g.fillRect(1 + i, 2 + (i % 2 ? 0 : 0), 1, 3); } outline(c, OUT); return S(c, 7, 10); }); }
 export function tent(v){ return memo(`N${v}`, () => { const c = cv(14, 11), g = c.getContext('2d'); poly(g, [[1, 10], [7, 2], [13, 10]], v % 2 ? '#c8b48a' : '#a89a7a'); poly(g, [[7, 2], [13, 10], [7, 10]], '#8a7a5a'); g.fillStyle = '#2a1a10'; g.fillRect(6, 7, 2, 3); outline(c, OUT); return S(c, 7, 10); }); }
+/* a farmstead out in the fields (iq-m5-087, the heartland's farms): the farmhouse in its country's walls and roofs, a
+   great timber barn beside it, a rick in the yard; win and smoke as a house's */
+const FARM = {heartland: {wall: 'white', roofs: ['red', 'red', 'brown'], barn: 'brown'}, vellmarch: {wall: 'timber', roofs: ['straw', 'brown', 'red'], barn: 'straw'},
+  gloamfen: {wall: 'wood', roofs: ['straw', 'green'], barn: 'straw'}, frostspine: {wall: 'stone', roofs: ['turf', 'slate'], barn: 'turf'}, cinder: {wall: 'dark', roofs: ['dark', 'slate'], barn: 'dark'}};
+export function farmstead(v, region, snow, rick){
+  return memo(`FS${v}|${region}|${snow ? 1 : 0}|${rick ? 1 : 0}`, () => { const F = FARM[region] || FARM.heartland, r = rnd(v*991 + 3), roof = F.roofs[Math.floor(r()*F.roofs.length)];
+    const home = house(10, 8, 7, 5, {wall: F.wall, roof, chimney: true, timber: F.wall === 'timber', snow, hip: r() < .35, tone: Math.floor(r()*3)}, v);
+    const barn = house(14, 9, 8, 7, {wall: 'wood', roof: F.barn, snow, tone: Math.floor(r()*3), lean: r() < .5 ? 4 : 0}, v + 7), flip = r() < .5;
+    const parts = flip ? [{s: barn, x: -2, y: -14}, {s: home, x: 0, y: 0}] : [{s: home, x: -14, y: -2}, {s: barn, x: 0, y: 0}];
+    if (rick) parts.push({s: haystack(v), x: flip ? 13 : 5, y: flip ? -6 : 13});
+    const C = compose(parts), hp = parts.find(p => p.s === home), sx = hp.x - hp.y, sy = (hp.x + hp.y)/2;
+    C.win = home.win.map(([wx, wy]) => [Math.round(sx - home.ax + wx), Math.round(sy - home.ay + wy)]); C.smoke = home.smoke ? [Math.round(sx - home.ax + home.smoke[0]), Math.round(sy - home.ay + home.smoke[1])] : null;
+    return C; });
+}
 export function haystack(v){ return memo(`Y${v}`, () => { const c = cv(10, 9), g = c.getContext('2d'); disc(g, 5, 5, 3, '#b89a4a'); disc(g, 4, 4, 2, '#d8bc62'); g.fillStyle = '#8a6a2a'; g.fillRect(2, 7, 7, 1); outline(c, OUT); return S(c, 5, 8); }); }
 export function well(){ return memo('wl', () => { const c = cv(10, 12), g = c.getContext('2d'); g.fillStyle = PAL.walls.stone[1]; g.fillRect(2, 7, 7, 4); g.fillStyle = PAL.walls.stone[2]; g.fillRect(2, 7, 7, 1); g.fillStyle = PAL.walls.wood[0]; g.fillRect(2, 2, 1, 6); g.fillRect(8, 2, 1, 6); poly(g, [[1, 3], [5, 0], [10, 3]], PAL.roofs.brown[2]); outline(c, OUT); return S(c, 5, 11); }); }
 /* a square's centrepiece in little: a fountain's basin with its jet (big for a capital), or a market cross */
@@ -716,11 +789,19 @@ function seatOf(st, more, fr){
     box: [x0 + SEAT_SHIFT[0], y0 + SEAT_SHIFT[1], x1 - x0, y1 - y0].map(Math.round), label: [SEAT_SHIFT[0], SEAT_SHIFT[1] + E + 2], stage: st});
 }
 export function arena(R){
-  return memo(`R${R}`, () => { const W = PAL.walls.sand, w = R*2 + 6, h = R + 22, c = cv(w, h), g = c.getContext('2d'), ox = w/2, oy = h - R/2 - 4;
-    // a ring: the far wall's inner face, the sand floor, the near wall's outer face
-    for (let a = 0; a < Math.PI*2; a += .02){ const x = ox + Math.cos(a)*R, y = oy + Math.sin(a)*R*.5; if (Math.sin(a) < 0){ g.fillStyle = W[1]; g.fillRect(Math.round(x), Math.round(y) - 8, 1, 8); } }
-    for (let yy = -R*.5; yy <= R*.5; yy++){ const hw = Math.sqrt(Math.max(0, 1 - (yy/(R*.5))**2))*(R - 3); g.fillStyle = '#c8b07a'; g.fillRect(Math.round(ox - hw), Math.round(oy + yy), Math.round(hw*2), 1); }
-    for (let a = 0; a < Math.PI*2; a += .02){ const x = ox + Math.cos(a)*R, y = oy + Math.sin(a)*R*.5; if (Math.sin(a) >= 0){ g.fillStyle = Math.cos(a) < 0 ? W[2] : W[1]; g.fillRect(Math.round(x), Math.round(y) - 8, 1, 8); g.fillStyle = W[0]; if (Math.round(a*50) % 6 === 0) g.fillRect(Math.round(x), Math.round(y) - 6, 1, 3); } }
+  return memo(`R2${R}`, () => { const W = PAL.walls.sand, H = 11, w = R*2 + 6, h = R + H + 16, c = cv(w, h), g = c.getContext('2d'), ox = w/2, oy = h - R/2 - 4;
+    /* (iq-m5-087, the realism audit: "the arena without stands") a bowl of stepped stands: the far stands climb away from
+       the floor tier on tier (pale seat, shadowed riser, folk here and there in their colours), the sand floor, then the
+       near wall's outer face with its arcade of dark arches and a lit cornice */
+    const FOLK = ['#a03a2a', '#2a5a9a', '#e8d8c0', '#3a7a3a', '#c08a2a', '#5a3a6a'];
+    for (let k = 0; k < 6; k++){ const rr = R - 1 - k*1.15, z = H - k*1.7;
+      for (let a = Math.PI; a < Math.PI*2; a += .6/rr){ const x = Math.round(ox + Math.cos(a)*rr), y = Math.round(oy + Math.sin(a)*rr*.5 - z), q = hh(x*7 + k, y*3);
+        g.fillStyle = W[(k & 1) ? 1 : 2]; g.fillRect(x, y, 1, 1); g.fillStyle = W[0]; g.fillRect(x, y + 1, 1, 1); if (q < .3){ g.fillStyle = FOLK[Math.floor(q*20) % FOLK.length]; g.fillRect(x, y - (q < .1 ? 1 : 0), 1, 1); } } }
+    const fr = R - 8; for (let yy = -fr*.5; yy <= fr*.5; yy++){ const hw = Math.sqrt(Math.max(0, 1 - (yy/(fr*.5))**2))*fr; g.fillStyle = hh(Math.round(yy) + 99, 3) < .5 ? '#c8b07a' : '#bea676'; g.fillRect(Math.round(ox - hw), Math.round(oy + yy), Math.round(hw*2), 1); }
+    for (let a = 0; a < Math.PI; a += .02){ const x = Math.round(ox + Math.cos(a)*R), y = Math.round(oy + Math.sin(a)*R*.5), lit = Math.cos(a) < .2;
+      g.fillStyle = lit ? W[2] : W[1]; g.fillRect(x, y - H, 1, H); g.fillStyle = W[0]; g.fillRect(x, y - 1, 1, 1);
+      if (Math.round(a*R/3.2) % 2 === 0){ g.fillStyle = '#3a2e22'; g.fillRect(x, y - 5, 1, 4); g.fillRect(x, y - H + 3, 1, 2); }
+      g.fillStyle = lit ? '#efe2c0' : W[2]; g.fillRect(x, y - H, 1, 1); }
     outline(c, OUT); return S(c, ox, oy + R*.5); });
 }
 

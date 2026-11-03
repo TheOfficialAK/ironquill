@@ -6,6 +6,7 @@
 // the seat turns away), sits at the seat (never inside other furniture or standing in its cell), and people do sit.
 import path from 'path';
 import { ROOT, F } from './lib.mjs';
+const SITW = (await import(new URL('../../src/view/rigdata.js', import.meta.url))).SIT_WORK;
 const imp = f => import(path.join(ROOT, f));
 const at = 'src/world/seats.js';
 
@@ -42,7 +43,7 @@ async function watch(name, map, g, secs, sync, out, tally){
       if (!w.seated || w.glide) continue; n++; const s = w.seated; seen.add(w.id);
       if (Math.hypot(w.x - s.sx, w.y - s.sy) > .05) say(`${w.id} sits ${Math.hypot(w.x - s.sx, w.y - s.sy).toFixed(2)} of a tile off its seat.`, w);
       if (w.facing !== s.fc || (s.back ? w.seatView !== 'back' : w.seatView != null)) say(`${w.id} does not face the way its ${s.type} faces.`, w);
-      if (w.anim.work !== 'sit') say(`${w.id} is on a seat but not sat (${w.anim.work}).`, w);
+      if (!SITW.has(w.anim.work)) say(`${w.id} is on a seat but not sat (${w.anim.work}).`, w);
       const o = solidAt.get(Math.floor(w.y)*W.W + Math.floor(w.x)); if (o && o !== s.of && !(s.of && s.of.from === o)) say(`${w.id} sits inside a ${o.type} on its ${s.type}.`, w); }
     sat += n; maxSat = Math.max(maxSat, n); }
   tally.seats += map.seats ? map.seats.size : 0; tally.sitters += seen.size;

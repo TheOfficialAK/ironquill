@@ -39,6 +39,7 @@ const MAT = {
   brick: {r: R5('#dc9878', '#c47a5c', '#a86248', '#8a4e3a', '#5e3226'), tex: 'brick'}, plaster: {r: R5('#f6eedc', '#eadfc6', '#d8caa8', '#bcae8a', '#92866a')},
   rope: {r: R5('#e2cc9a', '#c8ae78', '#a68c5a', '#846c42', '#5a4a2c')}, leather: {r: R5('#a06a44', '#844f30', '#683c22', '#4e2c18', '#321a0e')},
   bread: {r: R5('#f4c47a', '#dca058', '#c07e3c', '#9a5e2a', '#6a3e1a')}, fire: {r: R5('#fff6c0', '#ffd860', '#ffa030', '#e86020', '#a03010'), glow: 1},
+  lampglass: {r: R5('#e2dcc4', '#c4bea4', '#a49e86', '#827e6c', '#5a5850')},      // a lantern's glass by day, its candle out (iq-m5-086: the audit's lamps lit at noon)
   soot: {r: R5('#4a4450', '#3a3440', '#2c2832', '#201c26', '#141018')}, red: {r: R5('#f08070', '#d0584c', '#a83c36', '#802a28', '#561a1a')},
   blue: {r: R5('#8ab4e8', '#5e8ccc', '#4670ac', '#34568a', '#223c64')}, green: {r: R5('#9ad07a', '#6eaa56', '#50883e', '#3a6a2e', '#26481e')},
   ochre: {r: R5('#f2d07a', '#d8ae54', '#b88c3a', '#94702c', '#684c1c')}, purple: {r: R5('#c4a0e8', '#9c78c8', '#7a5aa6', '#5c4282', '#3c2a58')},
@@ -57,6 +58,9 @@ const MAT = {
   bark: {r: R5('#8e6e56', '#725640', '#5a4230', '#423022', '#2a1c12'), tex: 'grain'}, clay: {r: R5('#f2ac7c', '#da8c5e', '#bc6e46', '#925232', '#62341e')},
   char: {r: R5('#7e6452', '#624c3c', '#4a382c', '#33261e', '#1e1610'), tex: 'grain'}, ember: {r: R5('#ffd27a', '#ff9a3a', '#e8602a', '#b03a18', '#6a2010'), glow: 1},
   ash: {r: R5('#8a847c', '#77716a', '#625d57', '#4f4a45', '#3c3835')},
+  // the Cinder Reach's dark stone (iq-m5-085), as its buildings' (view/buildart.js darkstone)
+  basalt: {r: R5('#7e7873', '#666160', '#534e51', '#413d44', '#28252d'), tex: 'block'}, rbasalt: {r: R5('#78726e', '#625d5b', '#4f4a4c', '#3e3a40', '#29262c'), tex: 'rough'},
+  trimstone: {r: R5('#aea494', '#958c7e', '#7c7569', '#625c55', '#403b39'), tex: 'block'},
   fish: {r: R5('#eef4f8', '#c8d6e0', '#9eb2c2', '#788ea0', '#4e6274')}, steel: {r: R5('#e6eaf2', '#c0c6d2', '#969cab', '#6e7482', '#484c58')},
   // the polish sweep (30 Oct): old dry stone in the tones of the ruined hall walls (tools/art/hallart.py RCORE), each stone
   // its own; the mortar and rubble core between them; moss; a weathered limestone for statues; fallen petals; a dark
@@ -933,13 +937,24 @@ export const MODELS = {
     for (let k = 0; k < 16; k++){ const col = k >> 3, row = k & 7, x0 = col ? 1.05 : .22, z = 43 - row*3.6; s.push(box(x0, .6, z - 2.6, x0 + .72, .61, z, k < 3 ? 'gold' : 'cream', {noLine: true})); }
     s.push(box(.9, .56, 58, 1.1, .6, 62, 'gold'), cone(1, .58, .12, .02, 62, 66, 'gold'));
     return {w: 2, h: 1, solids: s}; },
-  headframe: (v) => { const s = [box(.2, .2, 0, 2.8, 2.8, 3, 'stone'), box(.9, .9, 3, 2.1, 2.1, 4, 'soot', {noLine: true})];
+  headframe: (v) => { const s = [box(.2, .2, 0, 2.8, 2.8, 3, 'basalt'), box(.9, .9, 3, 2.1, 2.1, 4, 'soot', {noLine: true})];      // (its collar in the Cinder Reach's dark stone, iq-m5-085)
     for (const [x, y] of [[.35, .35], [2.65, .35], [.35, 2.65], [2.65, 2.65]]) s.push(rod([x, y, 3], [1.5 + (x - 1.5)*.32, 1.5 + (y - 1.5)*.32, 86], 1.9, 'oak'));
     for (const z of [26, 52]){ const f = 1 - (z - 3)/83*.68; s.push(rod([1.5 - 1.15*f, 1.5 - 1.15*f, z], [1.5 + 1.15*f, 1.5 - 1.15*f, z], 1.1, 'oak', {noLine: true}), rod([1.5 - 1.15*f, 1.5 + 1.15*f, z], [1.5 + 1.15*f, 1.5 + 1.15*f, z], 1.1, 'oak', {noLine: true}), rod([1.5 - 1.15*f, 1.5 - 1.15*f, z], [1.5 - 1.15*f, 1.5 + 1.15*f, z], 1.1, 'oak', {noLine: true}), rod([1.5 + 1.15*f, 1.5 - 1.15*f, z], [1.5 + 1.15*f, 1.5 + 1.15*f, z], 1.1, 'oak', {noLine: true})); }
     s.push(box(1.05, 1.05, 84, 1.95, 1.95, 88, 'oak'), rod([1.5, 1.2, 96], [1.5, 1.8, 96], 13, 'iron', {cut: [rod([1.5, 1.1, 96], [1.5, 1.9, 96], 11, 'iron')]}), rod([1.5, 1.2, 96], [1.5, 1.8, 96], 2, 'iron'));
     for (let k = 0; k < 4; k++){ const a = k*Math.PI/4; s.push(rod([1.5 - Math.cos(a)*.56, 1.5, 96 - Math.sin(a)*11], [1.5 + Math.cos(a)*.56, 1.5, 96 + Math.sin(a)*11], .7, 'iron', {noLine: true})); }
     s.push(rod([1.5 + .66, 1.5, 96], [1.5 + .66, 1.5, 4], .45, 'rope', {noLine: true}), rod([1.5, 1.5, 96], [3.3, 1.5, 30], .45, 'rope', {noLine: true}), box(1.84, 1.32, 10, 2.36, 1.68, 18, 'iron'));
     return {w: 3, h: 3, solids: s}; },
+  // a mine's shaft head under the cliff (iq-m5-085, Cinderhold: "heavy timber headframes"; the old flat f_minehead drawn
+  // in 3D outdoors): a collar of dark stone round the shaft's black mouth, four squared timbers raking in to a cap two
+  // and a half people up, braced twice, the winding wheel on its iron axle, the rope down into the dark, a back-stay
+  minehead: (v) => { const s = [box(.04, .04, 0, .96, .96, 4, 'basalt'), box(.24, .24, 3, .76, .76, 4.4, 'soot', {noLine: true})];
+    for (const [x, y] of [[.1, .1], [.9, .1], [.1, .9], [.9, .9]]) s.push(rod([x, y, 4], [.5 + (x - .5)*.36, .5 + (y - .5)*.36, 66], 1.5, 'oak'));
+    for (const z of [24, 46]){ const f = .4*(1 - (z - 4)/62*.64); for (const [a, b] of [[[-1, -1], [1, -1]], [[-1, 1], [1, 1]], [[-1, -1], [-1, 1]], [[1, -1], [1, 1]]]) s.push(rod([.5 + a[0]*f, .5 + a[1]*f, z], [.5 + b[0]*f, .5 + b[1]*f, z], .9, 'oak', {noLine: true})); }
+    s.push(rod([.5 - .36*.4, .5 + .36*.4, 6], [.5 + .4*.36, .5 - .4*.36, 44], .7, 'oak', {noLine: true}));      // a cross brace
+    s.push(box(.34, .34, 64, .66, .66, 68, 'oak'), rod([.5, .38, 74], [.5, .62, 74], 9, 'iron', {cut: [rod([.5, .34, 74], [.5, .66, 74], 7.4, 'iron')]}), rod([.5, .4, 74], [.5, .6, 74], 1.6, 'iron'));
+    for (let k = 0; k < 3; k++){ const a = k*Math.PI/3; s.push(rod([.5 - Math.cos(a)*.33, .5, 74 - Math.sin(a)*7.4], [.5 + Math.cos(a)*.33, .5, 74 + Math.sin(a)*7.4], .5, 'iron', {noLine: true})); }
+    s.push(rod([.5 + .4, .5, 74], [.5 + .4, .5, 4], .35, 'rope', {noLine: true}), rod([.5, .5, 74], [1.3, .5, 18], .35, 'rope', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
   // the second batch (iq-m5-047), all built with their bow or front to +x (a hull and a boat) or +y (a barrow's door), and
   // turned by the placer or the set piece: a ship's hull (look 0 afloat, just launched and not yet rigged; 1 on the stocks
   // with only its ribs up and the lower strakes planked; 2 finished on the stocks, the props under her), a rowing boat
@@ -1364,9 +1379,10 @@ for (const [id, f] of Object.entries(TALLER)){ const fn = MODELS[id]; MODELS[id]
 const ART = new PixelLru('props 3D', 4e6, A => A.px + (A.sh ? A.sh.cv.width*A.sh.cv.height : 0));
 export function art(type, v, cond, season){ const g = artSteps(type, v, cond, season); let r; while (!(r = g.next()).done); return r.value; }
 /* the same, a slice at a time (artSteps yields while it paints; done, it returns the painting, cached as art's) */
-export function* artSteps(type, v, cond, season){ v = v | 0; type = modelOf(type); const c = cond === 'burned' || cond === 'ruined' ? cond : '', se = season && SEASONAL.has(type) && season !== 'summer' ? season : '';
-  const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : ''); let A = ART.get(k);      // one painting per look and turn, however the variant says it
-  if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (se) md.solids = seasonal(md.solids, se, md.seed);
+export function* artSteps(type, v, cond, season){ v = v | 0; type = modelOf(type); const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;
+  const c = cond === 'burned' || cond === 'ruined' ? cond : '', cin = season === 'cinder', se = !cin && season && SEASONAL.has(type) && season !== 'summer' ? season : '';
+  const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : ''); let A = ART.get(k);      // one painting per look and turn, however the variant says it
+  if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids); if (off) md.solids = unlit(md.solids, type);
     turnModel(md, rotOf(type, v)); A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
     A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); ART.set(k, A); }
   return A; }
@@ -1456,5 +1472,17 @@ export function groundArt(type, v){ const k = type + ':' + (v | 0); let C = GD.g
     const c = fn(x, y, v | 0); if (c){ const [r, g, b] = hexRGB(c); u[py*32 + px] = pack(r, g, b); } }
   q.putImageData(im, 0, 0); GD.set(k, cv); return cv; }
 const artKey = (type, v) => { const r = rotOf(type, v); return type + ':' + lookOf(v) + (r ? '@' + r : ''); };
-export const artReady = (type, v, cond, season) => ART.has(artKey(modelOf(type), v) + (cond === 'burned' || cond === 'ruined' ? ':' + cond : '') + (season && SEASONAL.has(modelOf(type)) && season !== 'summer' ? '~' + season : ''));
+export const artReady = (type, v, cond, season) => { const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;
+  return ART.has(artKey(modelOf(type), v) + (cond === 'burned' || cond === 'ruined' ? ':' + cond : '') + (season && season !== 'cinder' && SEASONAL.has(modelOf(type)) && season !== 'summer' ? '~' + season : '') + (season === 'cinder' ? '#c' : '') + (off ? '!u' : '')); };
+/* a lamp put out (iq-m5-086, the audit: "street lamps lit at noon"): the look 'unlit' (or 'cinder unlit'), its flame's
+   glowing glass as cold glass by day, an oven's fire mouth dark; the same model otherwise (a material swap) */
+const UNLIT = /\s?unlit$/;
+const unlitOf = season => typeof season === 'string' && UNLIT.test(season);
+export const unlitLook = unlitOf;      // (the policing checks the lamps have it: tools/police/towns86.mjs)
+function unlit(S, type){ const to = /lamp|lantern/.test(type) ? 'lampglass' : 'soot'; return S.map(q => q.m === 'fire' ? Object.assign({}, q, {m: to}) : q); }
+/* the Cinder Reach's look on a town's things (iq-m5-085, Cinderhold: "dark stone, slate and iron"): its stone the dark
+   stone its houses are built of, its limestone the paler dressed stone of their quoins, mortar and rubble grey with ash,
+   a tiled roof slated; the same model otherwise (the state is a material swap, never a redrawing) */
+const CINDER_MAT = {stone: 'basalt', pale: 'trimstone', lime: 'trimstone', rstone: 'rbasalt', rstone2: 'rbasalt', rstone3: 'rbasalt', rnew: 'rbasalt', mortar: 'ash', tile: 'slate'};
+function cindered(S){ return S.map(q => { const m = CINDER_MAT[q.m]; if (!m && !q.cut) return q; const t = Object.assign({}, q); if (m) t.m = m; if (q.cut) t.cut = cindered(q.cut); return t; }); }
 export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);
