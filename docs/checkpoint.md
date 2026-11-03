@@ -1,3 +1,40 @@
+# Checkpoint (3 Nov 2026; main at iq-m5-080 plus doc commits). RESUME HERE: this top section is the single current list.
+
+## In flight (helpers on Opus 5.5 at high effort)
+- iq-m5-081 `work-bestiary81`: new monster families (barrow dead, forest spirits, elemental spirits, trolls, giants, cave-folk, witch-crones, wisp-mothers, water lurkers, ice wraiths, spider broods) and bosses of their own for the beasts and crawlers.
+- iq-m5-082 `work-heroart82`: heroes, NPCs and every piece of gear and its icon redrawn to iq-m5-080's realism; rare and better loot lying on the dungeon floor with its glow until a hero picks it up. Atlas: after merging with 081, rerun the art pipeline (each keeps its own tools/art file).
+- iq-m5-083 `work-townlife83`: town flicker fixed at the root; heroes and NPCs actually perform their activities (the follow card matches what is seen).
+- iq-m5-084 `work-find84`: a visible "find the Company" button on the realm map, the Heroes tab and in town/hall views.
+
+## Missed or partly built (audit, 3 Nov): START AFTER the in-flight builds land (the user, 3 Nov)
+1. A recruit from a rescue (round 10): a rescued sellsword or a guard's kin may ask to join when a bed is free.
+2. The Pilgrims' Way and its stamp (round 7; the Way is in docs/m5-places-ideas.json, not built).
+3. Lone travellers on the realm map: heroes mending away or travelling back to the Company (g.realm.rejoin) drawn on the map, not only listed.
+4. The summary model's party make-up refit for the new callings (sim/away.js comp is guessed).
+5. Path skill icons of their own (the 54 reuse their family's shapes).
+6. The unlock ladder's missing parts: new puzzle kinds (not only twists), new boss mechanics per grade, rival ambushes inside dungeons.
+7. iq-m5-043 rough edges: UI audit cases for the deep seam, the Long Hunt and the Lists; an elk sprite; the mine gallery's own walls; a herald's line too long for a bubble; the Clerics' long Lists bouts sped up.
+8. Hard to find: the Cabinet of Curiosities only from the archive's sheet (add from the Guild screen and the pack); LAY AN AMBUSH only on an on-screen rival party (add on the rival's page); the beyond-the-dungeon WATCH chip only for 10 game hours (add a WATCH list); hidden ways in only on a site's sheet; the pack only on Company members' pages.
+9. Atlas past 4,096 px tall: a second atlas page before more art lands.
+10. Fire still floats above its torch or brazier in places (the user, 3 Nov): flames anchored exactly on their source everywhere, with a police check. (Held torches and glowing weapons as the visible source of a hero's light went into iq-m5-082.)
+11. Checks: G7/G8 at-level wins 24/24 (aim ~80–92%); the relics late-find warnings on seeds 4100/5200.
+
+## For M6 and later (keep on the list)
+Chapter-house squads; raiders' own kits for the new callings; bad-luck protection on rare drops (with item sets); the world boss (the end game's last mark, E.bossSlain, is never set until then); dragons as world bosses; raiding rival halls; seasons and the feast calendar; hero stats, loyalty and poaching; item sets; audio; R1–R4. Then the end game (new realm, Ascension, Dynasty, L1–L3, K2); launch (text size, reduce motion, save slots, wipe, deploy when the user says; needs the FIREBASE_SERVICE_ACCOUNT environment secret).
+
+## Queued, in order (after the in-flight builds)
+The lushness pass (realm map fuller; depth at every water's edge starting with the port wharf; true back views; armour tiers; table heights; path icons); places as scenes and portraits; the rest of M5 (stress and traits, collections, the rest of the place ideas); the weave audit (ask first).
+
+## Answered 3 Nov
+Squads' quests don't raise standing; back walls full height; the longer road to rank S accepted; floor loot; helpers on Opus 5.5 high.
+
+## Open choices: ACCEPTED as recommended (the user, 3 Nov: "yes accept all")
+079 ladder chances (LAD), contract gold up, G7/G8 100%; 071 squad quest odds 3/10, purse a tenth, reach beyond 12 h with a camp; 070 formation shape, start delays, squads/strangers/escorts walking the same way; 073 Armoury numbers, estate 7 cells wider, trophy hall floor, great hall finery, end-game finest rooms incl. the Armoury; 067j firmer wear; 076 courtesans towns only, one a tavern; 068 road scenes' own sitting beats, no bench on Saltmere's plaza; 066c Brann speaks the healer's part, the fierce voice for other berserkers, "Wren-of-Song"; 080 lint on single-pixel sparks.
+
+---
+
+(Older entries below are history; the list above supersedes them.)
+
 # Checkpoint (3 Nov 2026; branch `work-find84` at iq-m5-084, from main at iq-m5-080). Resume here.
 
 iq-m5-084 built (pushed, checks run, not on main): FIND THE COMPANY (the user, 3 Nov): a round compass-and-pennant button, always at the bottom right of the realm map, beside THE COMPANY on the HEROES page, and in a town, the hall or a forward camp while the Company is elsewhere; one tap opens the realm map, eases it back to its usual zoom and glides to the Company, then a card offers its town, the hall, the camp or its dungeon (GO THERE / WATCH). The old taps kept; tip with HOW and the travel page. View only (`view/hud.js`, `main.js`, `view/realmmap.js`). Details in `docs/m5-living.md` (iq-m5-084). Other helpers in flight: `work-townlife83`, `work-heroart82`.
