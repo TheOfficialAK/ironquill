@@ -330,12 +330,12 @@ const STATES = [
           const outside = B.texts.filter(t => t.str.trim() && !TT.includes(t) && t.x < Q.x + Q.w && Q.x < t.x + t.w && t.y < Q.y + Q.h && Q.y < t.y + t.h); if (outside.length) tipsBad.push(`tip "${nm}": text spills out of its card: ${outside[0].str}`);
           for (let i = 0; i < TT.length; i++) for (let j = i + 1; j < TT.length; j++){ const a = TT[i], b2 = TT[j]; if (a.x < b2.x + b2.w && b2.x < a.x + a.w && a.y < b2.y + b2.h && b2.y < a.y + a.h) tipsBad.push(`tip "${nm}": ${a.str} <-> ${b2.str}`); }
           for (const c of B.cut || []) tipsBad.push(`tip "${nm}" cut short: ${c}`); B.missing.forEach(m => A.missing.add(m)); }
-        // the screen filled to its foot and its top (iq-m5-113, the user: "the black bar below"): the canvas as tall as the
-        // screen, and neither its last rows nor its first bare page black (the tab bar's ground runs under the home
-        // indicator, the status strip's up behind the status bar); a city's arrival cover and the catch-up card are black on purpose
+        // the screen filled to its foot (iq-m5-113, the user: "the black bar below"): the canvas as tall as the screen, and
+        // its last row not the page's own black (the tab bar's ground runs under the home indicator); a city's arrival cover
+        // and the catch-up card are black on purpose
         const foot = []; { const cv = document.getElementById('screen'), sh = screen.height, ch = parseFloat(cv.style.height) || 0; if (ch < sh - 1 && sh > window.innerHeight + 1) foot.push(`the canvas is ${ch}px tall on a screen of ${sh}px`);
-          if (!q.hud.arriving && !q.hud.catchUp && !(q.start && q.start.on)){ const g2 = cv.getContext('2d'), bare = y => { const D = g2.getImageData(0, y, cv.width, 1).data; let n = 0; for (let i = 0; i < D.length; i += 4) if (D[i] <= 9 && D[i + 1] <= 8 && D[i + 2] <= 12) n++; return n/(D.length/4); };
-            if (bare(cv.height - 1) > .9) foot.push('black band at the foot: the last row is bare page black'); if (bare(0) > .9) foot.push('black band at the top: the first row is bare page black'); } }
+          if (!q.hud.arriving && !q.hud.catchUp && !(q.start && q.start.on)){ const g2 = cv.getContext('2d'), bare = y => { const D = g2.getImageData(0, y, cv.width, 1).data; let n = 0; for (let i = 0; i < D.length; i += 4) if (Math.abs(D[i] - 7) <= 1 && Math.abs(D[i + 1] - 6) <= 1 && Math.abs(D[i + 2] - 10) <= 1) n++; return n/(D.length/4); };
+            if (bare(cv.height - 1) > .9) foot.push('black band at the foot: the last row is bare page black'); } }      // (the top: the strip's ground to the edge is held by the static check; a sheet's dim over it reads near black on purpose)
         return {foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str)};
       }, [js, process.env.TIPS !== '0']); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
