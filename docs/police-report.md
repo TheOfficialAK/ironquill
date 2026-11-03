@@ -1,17 +1,59 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-115`, 2026-11-03 18:00 UTC, 547 s. Layers: data, world.
+Build `iq-m5-115`, 2026-11-03 18:19 UTC, 1115 s. Layers: static, data, sim, world.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 101 notes · 0 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **3 warnings** (wrong, inconsistent, or against a standing rule) · 146 notes · 0 proposals (what to build or change next).
+
+## Warnings
+
+- **rules** · giant-bosses: M6: the giant bosses are not built yet; the monster builder's masters are held now.  
+  _where:_ tools/police/rules.mjs
+- **rules** · quest-rework: The quest rework is not on main yet; its checks come with the build.  
+  _where:_ tools/police/rules.mjs
+- **rules** · answers-3nov-late: A Company of six and others in the dungeon the whole way are being built; their checks come with the builds.  
+  _where:_ tools/police/rules.mjs
 
 ## Notes
 
+- **bases** · 4 guilds, 30 days with a player's hand: 10 forward camps, 61 couriers and walkers home, couriers and camps 2.9% of income.  
+  _where:_ tools/police/bases.mjs
+- **batch two** · 10 long stays in Greywater (about 50 days) and nobody took part in its "regatta" (it comes round every 28 days).  
+  _where:_ src/sim/life.js
+- **batch two** · 10 long stays in Millbrook and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 10 long stays in Thornby and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 10 long stays in Fenwick and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 10 long stays in Coldwater and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · Played 10 long stays in each lasting place: courtday 27, launch 10, anviltrial 1, saga 4, stiltraces 17, regatta 0, barrowwatch 41, colt 10, wisps 36, clamp 30, flock 23, lifeboat 14; renown over all those stays, by place: town 96, highmoor 416, saltmere 119, cinderhold 32, hrimgard 138, reedmarsh 20, millbrook 88, thornby 199, fenwick 69, ashby 87, coldwater 285, gullhaven 249.  
+  _where:_ src/sim/pastimes.js
 - **brynja** · Brynja has 594 lines of her own (152 conversations with her part); the founders can still cast 597 of the older conversations.  
   _where:_ src/sim/banter.js
+- **camp** · Guild 1: 36 camps and 46 happenings in 20 days.  
+  _where:_ src/sim/campnight.js
+- **camp** · Guild 2: 37 camps and 47 happenings in 20 days.  
+  _where:_ src/sim/campnight.js
+- **deep seam** · 16 stays in Cinderhold: 12 shifts, 4 breakthroughs (a breach, an old tunnel, an old tunnel, an ore pocket).  
+  _where:_ src/sim/placescenes.js
+- **docs** · src/sim/lodging.js is not in CLAUDE.md's code map.  
+  _where:_ CLAUDE.md  
+  _fix:_ Keep the handoff current.
 - **gathering** · 12 places built: 65 gathering places, each at its new size; every service built.  
   _where:_ src/view/citymap.js SVC, GATHER
+- **gear** · 3 guilds, 24 days: 163 pieces worn by the player's hand, 89 kept for a hero, 18 wounds tended by field care.  
+  _where:_ tools/police/gearcare.mjs
+- **guildname** · No line the player reads hard-codes the guild's name.  
+  _where:_ src
 - **guildname** · Every written line follows the guild's name; the banner has its divisions, emblems, tips and page.  
   _where:_ src/sim/guildname.js
+- **guildname** · Seed 4411: renamed on day 14 and played to day 24: 4334 lines in the save (60 in the feed, 60 on the wall), none says Godhand; the simulation matched the unrenamed guild.  
+  _where:_ seed 4411
+- **guildname** · Seed 9137: renamed on day 14 and played to day 24: 4646 lines in the save (81 in the feed, 60 on the wall), none says Godhand; the simulation matched the unrenamed guild.  
+  _where:_ seed 9137
+- **guildname** · A fresh guild is Godhand; an old unrenamed save becomes Godhand once, a renamed one keeps its name; Oswin's family name over 40 realms: Tallow, Kemble, Dunmore, Stroud, Ingram, Harrow, Penhallow, Oakes... (19 in all), the same for each realm.  
+  _where:_ src/sim/names.js founderFamily
 - **hall rooms** · The Armoury: Gear is mended at the hall 45% quicker (90% with the Forge built beside it); the repairs bill is 15% less. Wall pieces: 15.  
   _where:_ src/sim/hall.js
 - **handbook** · The handbook maps "dungeon settings", which the policing's feature list does not know.  
@@ -74,18 +116,60 @@ Build `iq-m5-115`, 2026-11-03 18:00 UTC, 547 s. Layers: data, world.
   _where:_ tools/police/handbook.mjs
 - **heroes** · People: 6 skin tones, 8 faces, 10 hair styles in 9 colours, 6 beards; 658 weapons and off-hands, 251 icons, 136 floor sprites.  
   _where:_ tools/art/heroes82.py
+- **household** · 4 guilds, 30 days: 49 helpers taken on, 17 pieces bought in person away from the hall, the pack held at most 26 pieces, 1 lost or left behind.  
+  _where:_ tools/police/household.mjs
 - **how** · 1165 tips say how to get, use or complete their thing (44 only describe); 55 handbook pages, 120 features each with a page; 1200 tips lead to their page.  
   _where:_ src/view/tips.js
 - **keeper** · Saltmere's 20 keepers: talk and a rumour each in person, 2 with work offered; away, none. 71 buildings to visit checked, each with someone in charge.  
   _where:_ src/sim/keepertalk.js
+- **kings lists** · Highmoor: 12 bouts in 16 stays, 7 won.  
+  _where:_ src/sim/placescenes.js
 - **language** · Line breaks: 1459 handbook and tip texts wrapped at four widths; 0 bad breaks.  
   _where:_ src/gfx/font.js
 - **language** · The language engine read 18687 lines from 187 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
   _where:_ src
+- **language** · A guild played 16 days (seed 5150): 946 lines in its save read as the player reads them.  
+  _where:_ tools/police/sim.mjs player
+- **legends** · Cinderhold: its legend heard; looked into.  
+  _where:_ src/sim/legends.js
+- **legends** · Hrimgard: its legends heard; looked into.  
+  _where:_ src/sim/legends.js
+- **legends** · Highmoor: its legends heard; looked into.  
+  _where:_ src/sim/legends.js
+- **legends** · Reedmarsh: its legends heard; looked into.  
+  _where:_ src/sim/legends.js
+- **legends** · Coldwater: its legend heard; looked into.  
+  _where:_ src/sim/legends.js
 - **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
   _where:_ src/sim/run.js LEECH_SOURCES
+- **long hunt** · Hrimgard: the Long Hunt ridden 1 times, the beast brought down 1.  
+  _where:_ src/sim/placescenes.js
 - **mood** · Talk by mood: 207 openings in 42 families, 468 answers and 52 push-backs over 13 voices, 81 townsfolk lines; 15808 two-line exchanges; 82 written conversations by family. Sampled 202 exchanges: storm 8, rain 7, feast 7, crypt 7, depths 6, tavern 6, burned 6, hardfight 6, night 6, fog 6, bossdoor 6, camp 6, victory 6, road 5, town 5, sewer 5, wreck 5, dawn 5, ruin 5, hall 5, snow 5, frostvault 5, forge 5, fey 5, flood 4, wealth 4, mine 4, wounded 4, ash 4, puzzle 4, elite 4, lowsupply 4, clear 4, cult 4, hardship 4, frost 4, named 4, draft 3, drip 3, rival 3, mist 2, fallen 1. Lines by context: node tools/moodsample.mjs.  
   _where:_ src/sim/mood.js
+- **place first** · Greywater: 24% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Highmoor: 30% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Saltmere: 28% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Cinderhold: 31% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Hrimgard: 25% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Reedmarsh: 22% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Millbrook: 27% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Thornby: 18% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Fenwick: 27% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Ashby: 31% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Coldwater: 29% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Gullhaven: 31% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
 - **puzzles** · "runes:oldtongue" try trails off with "...": fine in speech, never in a label.  
   _where:_ src/sim/puzzles.js
 - **puzzles** · "plates:tiles" try trails off with "...": fine in speech, never in a label.  
@@ -94,12 +178,18 @@ Build `iq-m5-115`, 2026-11-03 18:00 UTC, 547 s. Layers: data, world.
   _where:_ src/sim/sprawl.js
 - **quests** · Scenes with a closing: 59; the wall builds from 412 parts.  
   _where:_ src/sim/scene.js
+- **quests** · 2 guilds, 30 days: 5 quests tracked, 5 worked; 1116 posts on the wall (18.6 a day).  
+  _where:_ src/sim/questlog.js
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
   _where:_ src/sim/arcs.js
+- **quests** · Quest dungeons in 2 guilds over 35 days: 12 opened (escort 3, rescue 4, lair 4, relic 1), 8 done, 7 people home again.  
+  _where:_ src/sim/questdungeons.js
 - **realm map** · Crossings on the realm map: 12 bridge stone, 3 bridge timber, 2 ferry timber; 9 landings, 62 dungeons' pictures, 202 roads and streets walked (809 points over water, each on a deck).  
   _where:_ src/world/crossings.js
 - **realm map** · Seasons by the calendar: Thawmoot bud, Seedtide fresh, Blossomtide fresh, Highsun summer, Haysel summer, Reaping summer, Leaffall turn, Mistmoon autumn, Hearthfall fall, Frostmoot bare, Deepwinter bare, Candlemark bare; night from 21:00, a quarter of the windows or fewer lit by midnight.  
   _where:_ src/view/realmmap.js
+- **rules** · 92 rule lines in CLAUDE.md, 111 ledger entries: 101 held by checks (5 with a gap noted), 1 by eye only, 10 about the work, 3 not built yet.  
+  _where:_ tools/police/rules.mjs
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
 - **seats** · Seats in the registry: 13 kinds.  
@@ -112,9 +202,19 @@ Build `iq-m5-115`, 2026-11-03 18:00 UTC, 547 s. Layers: data, world.
   _where:_ src/view/tips.js
 - **town life** · 127 performances for 125 activities; 25 trades for the townsfolk.  
   _where:_ src/view/perform.js
+- **treasury** · the player's hand, seed 6100, 45 days: spent works 17,522, rebuild 4,055, chapter 51,287, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 78,128, monument 96,375, wings 83,180, estates 62,530, livery 21,555, trainer 6,736, squire 1,120, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
+  _where:_ the player's hand, seed 6100
+- **treasury** · the Steward by the Build Purse, seed 7077, 45 days: spent works 33,021, rebuild 24,188, chapter 92,508, games 34,156, village 525,426, roads 79,015, monument 75,121, wings 172,478, estates 242,366, livery 94,308; works 10 finished; chapter houses 2; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 21.  
+  _where:_ the Steward by the Build Purse, seed 7077
+- **treasury** · the Steward by the Arm Purse, seed 8054, 45 days: spent commission 184,020, auction 247,436, trainer 43,110, wish 13,742, squire 4,156, scholars 100,235; works 0 finished; chapter houses 0; commissions done 6; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
+  _where:_ the Steward by the Arm Purse, seed 8054
+- **treasury** · the Steward by the Save Purse, seed 9031, 45 days: spent crusade 11,312, ventures 42,032; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 11,312 paid; renown from the Treasury 0.  
+  _where:_ the Steward by the Save Purse, seed 9031
+- **wear** · 3 guilds, 24 days, hard wear laid on: 52 contracts set out for, 0 heroes set out with light wear, 0 hours the Company was held by gear past fit, 7 picks of a contract while worn.  
+  _where:_ tools/police/wear92.mjs
 - **weather** · Lightning: 3.7 flashes a minute in a full storm, at most 0.14 white at the top of the view, rising 0.023 a frame, never under 5.0 s apart.  
   _where:_ src/view/wxmix.js
-- **weather** · 10 open rooms watched through rain, sleet and snow: 311063 pixels fell, 0 inside; 123100 puddles, 0 inside.  
+- **weather** · 10 open rooms watched through rain, sleet and snow: 319469 pixels fell, 0 inside; 123100 puddles, 0 inside.  
   _where:_ src/view/weather.js
 - **weather** · 330 days of three realms by the game minute (239 changes of weather): the sky's levels move by at most 0.015 a minute (wet), the light by 1.67 levels; layers slide 0.19 px a frame panning, puddles 0.00.  
   _where:_ src/view/wxmix.js
@@ -202,7 +302,7 @@ Build `iq-m5-115`, 2026-11-03 18:00 UTC, 547 s. Layers: data, world.
   _where:_ src/world/grow.js
 - **world** · Every one of the 12 lasting places keeps every work it was offered.  
   _where:_ src/world/towns.js
-- **world** · A storm over 5 open inns and taverns: 139274 drop pixels drawn, none over a room's inside.  
+- **world** · A storm over 5 open inns and taverns: 141160 drop pixels drawn, none over a room's inside.  
   _where:_ view/weather.js
 - **world** · 5 lasting places have an inn and a tavern, each with rooms upstairs; the heroes choose between them by temperament.  
   _where:_ view/citymap.js lodgeFor

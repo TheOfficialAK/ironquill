@@ -2012,3 +2012,14 @@ start". Staff keeping their posts until closing and the lights going off (iq-m5-
   person only, their talk clean, their work offered only, everyone in charge tappable); the "buildings stay shut" check
   knows the peeked building; the UI audit's `keeper` and `keeper-away` sheets; the handbook page "Keepers and peeking
   in", tips `keeper`, `keeperWork`, `peek`. Shots: `tools/shots115.cjs`.
+- **Places grown for it:** Greywater 122 to 130 cells, Ashby 78 to 93, Gullhaven 78 to 86, Hrimgard 140 to 148, Fenwick laid
+  out afresh at 84 (the size, found by trying each, at which its bigger inn leaves room for every work it was offered and
+  no house is pulled down unhoused); the chapter house, mead hall and merchant companies' hall kept at their old plots
+  (made bigger they pushed chapter houses and the mead hall out to the grown quarters: a choice for the user). Also
+  caught: a neighbour's yard thing moved back from one new building against the wall of another (`tidyNeighbours` now
+  keeps two cells off every building heroes use), and "the Crimson Wolves's hall" (now "Wolves' hall").
+- **Numbers:** the policing (static, data, sim, world) 0 errors (3 warnings, the ledger's not-yet-built entries as on
+  main); determinism same; continuity no breaks; the UI audit one screen, the camp stash on the iPhone SE, the same on
+  main; town life, seats and weather frame by frame clean. Frame times on a shared machine at a load of 26 to 31 are
+  noise-bound: over three paired runs the town's own time a frame (view and draw) in Saltmere and Highmoor was no higher
+  than main's (Saltmere still: view 46/56/93 ms against 71/62/82; Highmoor still: draw 10/10/16 against 20/34/7).
