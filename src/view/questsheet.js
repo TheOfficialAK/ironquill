@@ -13,7 +13,7 @@ import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { questLog, questEntry, acceptQuest, declineQuest, dropQuest, giveUpCost, pursueQuest, whenSuits, haggle, chooseFork, GROUPS } from '../sim/questlog.js';
 import { personById } from '../sim/life.js';
-import { portrait } from './folklook.js';
+import { portrait } from './portrait.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', SILVER = '#c8d0e0';
 const GROUP_COL = {pursuing: GOLD, inhand: GREEN, waiting: AMBER, offered: SILVER, past: FAINT};

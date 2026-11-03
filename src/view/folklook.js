@@ -1,11 +1,9 @@
 /* The townsfolk's looks (iq-m5-111, the quest rework): moved here from view/citymap.js so a person looks the same in their
    town and on a card. Each role has its looks; a person takes one of their own sex (sim/life.js sexOf: names fit roles
-   now, so a serving lass is drawn as a woman), chosen by a hash of who they are, the same every time. portrait() draws
-   the head and shoulders of that look, enlarged, for the quest card and the talk card. View only. */
+   now, so a serving lass is drawn as a woman), chosen by a hash of who they are, the same every time. view/portrait.js
+   draws the head and shoulders of that look for the cards. View only; no drawing here, so the town's tools load it in node. */
 import { hashSeed } from '../sim/rng.js';
 import { sexOf } from '../sim/life.js';
-import { atlas } from '../gfx/draw.js';
-import { META } from '../gfx/atlas-meta.js';
 export const LOOK = {guard: ['tf_guard', 'tf_guard_b'], priest: ['tf_priest', 'tf_nun'], smith: ['tf_smith'], forgemaster: ['tf_smith'], miner: ['tf_miner'], docker: ['tf_docker', 'tf_sailor'],
   fishwife: ['tf_fishwife'], noble: ['tf_noble_m', 'tf_noble_f'], steward: ['tf_noble_m'], trader: ['tf_merchant', 'tf_woman_b'], jeweller: ['tf_merchant'], crier: ['tf_merchant'],
   'guild clerk': ['tf_merchant', 'tf_scholar'], scholar: ['tf_scholar'], almoner: ['tf_nun'], player: ['tf_bard'], skald: ['tf_bard'], child: ['tf_child_a', 'tf_child_b'],
@@ -22,9 +20,3 @@ export function folkLook(p){ const h = hashSeed(p.id), looks = LOOK[p.role] || C
   const fit = looks.filter(l => (KIDS.has(l) ? child : !child || looks.every(x => !KIDS.has(x))) && (!sex || KIDS.has(l) || FEM.has(l) === (sex === 'f')));
   const pool = fit.length ? fit : (sex ? COMMON.filter(l => !KIDS.has(l) && l !== 'tf_elder' && FEM.has(l) === (sex === 'f')) : looks);
   return (fit.length && fit.length === looks.length ? looks : pool)[(h >>> 3) % (fit.length && fit.length === looks.length ? looks : pool).length]; }
-/* the head and shoulders of a person's look, enlarged (s times), in a framed box at (x, y); returns its width */
-export function portrait(g, p, x, y, s, look){ const n = look || (p ? folkLook(p) : 'tf_man_a'), m = META[n]; s = s || 2; const W = 16*s, H = 17*s;
-  g.fillStyle = '#0c0a12'; g.fillRect(x - 1, y - 1, W + 2, H + 2); g.fillStyle = '#2c2839'; g.fillRect(x, y, W, H);
-  g.fillStyle = '#3a3448'; g.fillRect(x, y + H - 6*s, W, 6*s);
-  if (m){ const [sx, sy, w] = m, cw = Math.min(16, w), ox = Math.floor((16 - cw)/2); g.save(); g.beginPath(); g.rect(x, y, W, H); g.clip(); g.imageSmoothingEnabled = false; g.drawImage(atlas, sx, sy + 1, cw, 17, x + ox*s, y + 1, cw*s, 17*s); g.restore(); }
-  g.strokeStyle = '#6a5a3a'; g.lineWidth = 1; g.strokeRect(x - .5, y - .5, W + 1, H + 1); return W; }

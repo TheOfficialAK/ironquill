@@ -9,7 +9,7 @@ import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { talkState, askKeeper } from '../sim/keepers.js';
 import { SERVICE_USE } from '../sim/services.js';
-import { portrait } from './folklook.js';
+import { portrait } from './portrait.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', SILVER = '#c8d0e0';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h);
