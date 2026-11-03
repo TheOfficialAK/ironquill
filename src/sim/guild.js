@@ -309,7 +309,7 @@ export function rescue(g, run){
   const who = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0], where = site ? site.name : 'the dungeon';
   const squad = ((g.squads || {}).list || []).find(S => S.trip && S.trip.site === run.site && S.name !== run.squadName);
   let by, text, fee = 0, left = 0, hours = 0;
-  const rv = run.rival && run.rival.name ? run.rival : run.meet && run.meet.met && run.meet.kind !== 'turn' && run.meet.who === 'rival' ? {name: run.meet.name} : null;      // (a party met inside, iq-m5-067)
+  const rv = run.rival && run.rival.name ? run.rival : run.meet && run.meet.met && run.meet.kind !== 'turn' && run.meet.who === 'rival' && !['back', 'beaten'].includes((R.meet || {}).end) ? {name: run.meet.name} : null;      // (a party met inside and still in there, iq-m5-067, iq-m5-110)
   if (rv){ run.rival = Object.assign({}, run.rival || {}, rv); by = 'rival'; fee = Math.round(R.gold*.4); hours = 1;
     text = `Every one of the Company fell in ${where}. Heroes of ${run.rival.name}, working the same halls, found ${who} where they lay and carried them out, keeping ${fee} gold of the haul for their trouble.`;
     const q = ((g.realm.rivals || {}).list || []).find(z => z.name === run.rival.name); if (q) touchRival(g, q, 5, 'dungeon', 'Carried the fallen Company out of a dungeon, for a share of the haul.'); }

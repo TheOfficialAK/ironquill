@@ -81,7 +81,7 @@ export function rivalAt(g, q){ const T = q.trip; if (!T) return null;
 function finishTrip(g, q, T, r){
   const R = g.realm, s = siteById(T.site), G = GRADES[s.grade], lv = avgLv(q);
   const S = Math.log(levelFactor(lv, s.level)**2) / 2, p = 1 / (1 + Math.exp(-(-.1 + 3.5*S + 1.6*q.know - .35*Math.max(0, G.floors - 3))));
-  const won = r() < p;
+  const won = r() < p && !T.lost;      // (a day in a dungeon that went badly for them beside the Company: turned back, beaten, robbed, sim/meet.js meetSettle, iq-m5-110)
   q.know = Math.min(.95, q.know + .02);
   // XP: the guild's curve, a contract's worth at this level
   const xp = xpNeed(Math.max(1, Math.round(s.level))) / perLevel(s.level) * (won ? 1 : .4) * G.floors / 3;

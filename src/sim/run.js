@@ -24,7 +24,7 @@ import { PUZZLES, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING
 import { siteById } from './realm.js';
 import { BODY, bodyR, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
-import { meetInit, meetFloor, meetTick, meetResult } from './meet.js';      // others met inside a dungeon (iq-m5-067)
+import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
 export const DT = 0.05;
@@ -632,7 +632,8 @@ function mApi(run){ let A = MA.get(run); if (A) return A;
     kit: (cls, lv, i) => starterKit(rng(hashSeed(run.seed >>> 0, 'stranger', i)), cls, lv),
     cache: at => { const d = run.d; let best = null; for (const p of d.props){ if (!p.search || p.searched || p.claim || p.hidden || !['cache', 'stash', 'coffin', 'tomb', 'chest'].includes(p.search)) continue; if (!gridPath(run, at, [p.x, p.y], true)) continue;
       const w = (p.search === 'stash' ? 3 : p.search === 'cache' ? 2 : 1) - Math.hypot(p.x - at[0], p.y - at[1])*.05; if (!best || w > best.w) best = {p, w}; } return best ? best.p : null; },
-    rivalFoe: (cls, x, y, room, name, cols, gear) => { const kind = RAIDER[cls] || 'r_knight', K = FOES[kind], k = Object.assign({}, K, {hp: Math.round(K.hp*2), dmg: [K.dmg[0]*.6, K.dmg[1]*.6], name});
+    kf: f => KF(f), findPath: (x0, y0, x1, y1) => findPath(run.d, x0, y0, x1, y1, {gateOpen: run.gateOpen}), search: (h, p) => !h.act && !h.downed && startSearch(run, h, p),      // (iq-m5-110: others at work, sim/others.js)
+    rivalFoe: (cls, x, y, room, name, cols, gear, dk) => { const kind = RAIDER[cls] || 'r_knight', K = FOES[kind], k = Object.assign({}, K, {hp: Math.round(K.hp*2), dmg: [K.dmg[0]*.6*(dk || 1), K.dmg[1]*.6*(dk || 1)], name});
       if (K.heal) k.heal = [K.heal[0]*.6, K.heal[1]*.6]; const f = spawnFoe(run, kind, x, y, room, {k, scale: 1}); f.cls = cls === 'rogue' || cls === 'bard' ? ({rogue: 'ranger', bard: 'cleric'})[cls] : cls; f.lv = run.level; f.gear = gear; f.name = name; f.banner = cols || null; f.stranger = true;
       const P = partyStrength(run); f.maxHp = f.hp = Math.round(f.hp*P.off); f.scale = (f.scale || 1)*P.def; return f; }});
   MA.set(run, A); return A; }
@@ -1112,6 +1113,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.team === 1 && tgt.shield > 0){ const a = Math.min(tgt.shield, dmg); tgt.shield -= a; dmg -= a; if (tgt.shield <= 0) run.events.push({type: 'shieldbreak', id: tgt.id}); }
   let gate = false;
   if (tgt.gates && tgt.gates.length && tgt.hp - dmg < tgt.maxHp*tgt.gates[0]){ dmg = Math.max(0, tgt.hp - Math.round(tgt.maxHp*tgt.gates[0])); gate = true; }
+  if (tgt.spare && dmg >= tgt.hp) dmg = Math.max(0, tgt.hp - 1);      // (others who turn on the party yield, they are never killed: sim/meet.js, iq-m5-110)
   tgt.hp -= dmg; tgt.anim.hit = .25;
   if (tgt.aura === 'thorns' && run.lad && kind !== 'thorns') thornsBack(run, src, tgt, dmg, lApi(run));
   if (tgt.team === 0 && tgt.cls === 'berserker' && dmg > 0 && !raw){ tgt.rage = Math.min(CLASS_TUNE.rage.max, (tgt.rage || 0) + 1); tgt.rageT = run.t; }
@@ -1516,7 +1518,7 @@ function foeAct(run, f){
     if (f.room >= 0 && run.d.rooms[f.room].type === 'boss' && !run.arena) return;   // the arena sleeps until the party comes for it
     for (const h of heroes) if (dist(f, h) < (f.boss ? 7 : 5.2)*WX(run).sight && los(run.d, f.x, f.y, h.x, h.y)){
       f.aware = true; for (const o of run.foes) if (o.alive && o.room === f.room && f.room >= 0) o.aware = true; break; }
-    if (!f.aware) return;
+    if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); return; }      // (a foe another party is fighting turns on them, sim/others.js)
   }
   let tgt = (f.taunt > 0 && f.target && f.target.alive && !f.target.downed) ? f.target : null;
   if (!tgt && f.role === 'skirmisher'){ const back = heroes.filter(h => !isTank(h)); if (back.length) tgt = back.sort((a, b) => dist(f, a) - dist(f, b))[0]; }      // skirmishers go round the shield wall
@@ -2377,6 +2379,7 @@ function finish(run){
   if (run.rival && run.rival.kind === 'help' && run.state === 'won'){ const cut = Math.round(run.gold*.25); run.gold -= cut; logLine(run, `${run.rival.name} take their share: ${cut} gold.`); }
   if (run.rival && run.rival.kind === 'race'){ const cut = Math.round(run.gold*.15); run.gold -= cut; logLine(run, `${run.rival.name} got to some of it first.`); }
   if (run.state === 'won') gatherDrops(run);      // the master's hoard gathered before they leave (iq-m5-082)
+  if (run.meet) meetEnd(run, mApi(run));      // others in the dungeon: the finds split, the beaten carried out (sim/meet.js, iq-m5-110)
   // what the guild will remember of this contract
   const mem = [];
   for (const n of run.notables){ if (n.k === 'boss') mem.push({text: `when we put down ${n.boss.replace(/^The /, 'the ')}`}); if (n.k === 'down') mem.push({text: `when ${n.who} went down on floor ${n.floor}`}); }
