@@ -510,6 +510,11 @@ export class Hud {
       B.push({h: 14 + tl.length*10 + nl.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + 4);
         this.tipT(g, (placeById(q.place) || {name: rec.name || 'A place now gone'}).name.toUpperCase(), x + 14, by + 3, FAINT, 'left', 'legend:' + rec.state);
         tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, col)); nl.forEach((l, i) => T(g, l, x + 14, by + 13 + tl.length*10 + i*10, done ? FAINT : DIM)); }}); }
+    // the hidden ways in the guild knows (iq-m5-116; the audit: only on each site's own sheet), and the cabinet, from here
+    const ways = SITES.map(s => [s, ((G.realm.sites || {})[s.id] || {}).hidden || []]).filter(([, H]) => H.length);
+    if (ways.length){ B.push({h: 14, draw: by => this.tipT(g, 'HIDDEN WAYS IN', x + 10, by + 3, GOLD, 'left', 'hiddenWay')});
+      for (const [s, H] of ways) B.push(this.tb(g, `${s.name}: ${H.map(w => w.name).join('; ')}.`, x + 14, w - 24, DIM, 3, 'hiddenWay')); }
+    B.push({h: 26, draw: by => { this.button(g, x + 10, by + 2, w - 20, 'THE CABINET OF CURIOSITIES', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'curios', prev: this.modal}); }});
     this.pagedBlocks(g, 'legends', B, x, y, w, y + h - 8);
   }
   guildScreen(g, run, x, y, w, h, closeBtn){
@@ -769,6 +774,7 @@ export class Hud {
       { const cl = hurt && careLine(G, hh); if (cl) chips.push([cl.toUpperCase(), '#a8d8c8', '#16262a', null, 'bandaged']); }      // dressed or dosed on the road (sim/care.js)
       for (const t of traitsOf(Object.assign({name: n}, hh))) if (TRAITS[t]) chips.push([TRAITS[t][0].toUpperCase() + (SCARS[t] && (hh.scarCare || {})[t] ? ' · TENDED' : ''), '#e8c890', '#2a2418', null, (SCARS[t] ? 'scar:' : 'trait:') + t]);
       if (hh.drilled) chips.push([hh.drilled >= DRILL.cap ? 'DRILLED IN FULL' : `DRILLED ${hh.drilled} OF ${DRILL.cap}`, '#b8d8a8', '#1a241a', null, 'drill']);      // the towns' training yards (sim/people.js DRILL)
+      if (hh.scrip && hh.scrip.stamps && hh.scrip.stamps.length) chips.push([hh.scrip.badge ? 'PILGRIM\'S BADGE' : 'PILGRIM\'S SCRIP', '#d8c8f0', '#22192e', null, 'pilgrimsway']);      // the Pilgrims' Way (sim/pilgrims.js, iq-m5-116)
       const rows = []; let cur = [], cw = 0; for (const c of chips){ const tw = textWidth(c[0]) + 8; if (cw + tw > w - 20 && cur.length){ rows.push(cur); cur = []; cw = 0; } cur.push(c); cw += tw + 4; } if (cur.length) rows.push(cur);
       B.push({h: rows.length*14 + 4, draw: by => rows.forEach((r, ri) => { let cx = x + 10; for (const c of r){ const tw = textWidth(c[0]) + 8; g.fillStyle = c[2]; g.fillRect(cx, by + ri*14, tw, 12); T(g, c[0], cx + 4, by + ri*14 + 3, c[1]);
         if (c[3]) this.hits.push({x: cx, y: by + ri*14 - 1, w: tw, h: 14, fn: c[3], tip: c[4]}); else this.tipHit(cx, by + ri*14 - 1, tw, 14, c[4]); cx += tw + 4; } })}); }

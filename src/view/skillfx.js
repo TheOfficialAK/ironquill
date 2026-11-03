@@ -9,6 +9,7 @@
      shadow, the rampart, Orra's mercy and the passives' quiet marks), each gone with the one it is on and with the fight.
    Cosmetic only: particles come from the cast's own seed, never the run's random stream. */
 import { RARE, skillOf } from '../sim/skills.js';
+import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added light a frame (iq-m5-116)
 import { SUBS } from '../sim/subclasses.js';
 import { SPELLS, ELEM, SIDE_COL } from './spellbook.js';
 import { drawSpell, spellLife, spellIngest, spellLights, setLive, ART as SPELL_ART, sideOf, part, beast, friendAt } from './spells.js';
@@ -64,7 +65,7 @@ export function drawSkillFx(g, f, S, run, now, pos){
 }
 
 /* ------------------------------------------------------------------ the parts every cast is built from */
-function glowAt(g, x, y, r, c, a){ if (!(a > 0) || !(r > 0)) return; const gr = g.createRadialGradient(x, y, 0, x, y, Math.max(1, r)); gr.addColorStop(0, rgba(c, a)); gr.addColorStop(1, rgba(c, 0)); g.fillStyle = gr; g.fillRect(x - r, y - r, r*2, r*2); }
+function glowAt(g, x, y, r, c, a){ a = takeGlow(r, a); if (!(a > 0) || !(r > 0)) return; const gr = g.createRadialGradient(x, y, 0, x, y, Math.max(1, r)); gr.addColorStop(0, rgba(c, a)); gr.addColorStop(1, rgba(c, 0)); g.fillStyle = gr; g.fillRect(x - r, y - r, r*2, r*2); }
 /* sparks flung from a point: q how far through, a their alpha */
 function sparks(g, x, y, n, c1, c2, q, a, R, v){ if (a <= 0) return; for (let i = 0; i < n; i++){ const ang = R()*TAU, sp = (.5 + R()*.5)*(v || 16), px = x + Math.cos(ang)*sp*q, py = y + Math.sin(ang)*sp*q*.75 + q*q*8;
   g.strokeStyle = rgba(i % 3 ? c2 : c1, a*(1 - q*.6)); g.lineWidth = 1; g.beginPath(); g.moveTo(px, py); g.lineTo(px - Math.cos(ang)*2.5, py - Math.sin(ang)*2); g.stroke(); } }
@@ -73,7 +74,7 @@ function shock(g, x, y, r, c, a){ if (a <= 0) return; g.strokeStyle = rgba(c, a*
 function rays(g, x, y, n, r, c1, c2, a){ for (let i = 0; i < n; i++){ const ang = i/n*TAU; g.strokeStyle = rgba(i % 2 ? c1 : c2, a); g.lineWidth = i % 2 ? 1 : 2; g.beginPath(); g.moveTo(x + Math.cos(ang)*r*.45, y + Math.sin(ang)*r*.3); g.lineTo(x + Math.cos(ang)*r, y + Math.sin(ang)*r*.62); g.stroke(); } }
 function motesUp(g, x, y, n, c, k, a, R, spread){ for (let i = 0; i < n; i++){ const sx = (R() - .5)*spread*2, ph = (k*1.4 + R()) % 1; g.fillStyle = rgba(c, a*(1 - ph)); g.fillRect(Math.round(x + sx), Math.round(y - 4 - ph*44 - R()*6), 1, 2); } }
 /* a soft flash over the whole view (kept faint) */
-function flash(g, c, a){ if (a <= 0) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.fillStyle = rgba(c, Math.min(.07, a)); g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); }
+function flash(g, c, a){ a = takeFlash(Math.min(.07, a)); if (a <= 0) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.fillStyle = rgba(c, a); g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); }
 function dust(g, x, y, q, a, c, R){ g.save(); g.globalCompositeOperation = 'source-over'; for (let i = 0; i < 6; i++){ const ang = i/6*TAU, r = 4 + q*14; g.fillStyle = rgba(c, a*.35*(1 - q)); g.beginPath(); g.arc(x + Math.cos(ang)*r, y - 3 - q*6 + Math.sin(ang)*r*.35, 2 + q*3, 0, TAU); g.fill(); } g.restore(); }
 function debris(g, x, y, q, R){ g.save(); g.globalCompositeOperation = 'source-over'; for (let i = 0; i < 10; i++){ const ang = -Math.PI/2 + (R() - .5)*2.8, v = 20 + R()*24, px = x + Math.cos(ang)*v*q, py = y - 6 + Math.sin(ang)*v*q + 60*q*q;
   g.fillStyle = rgba(i % 2 ? '110,80,60' : '70,54,44', 1 - q); g.fillRect(Math.round(px), Math.round(py), 2, 2); } g.restore(); }

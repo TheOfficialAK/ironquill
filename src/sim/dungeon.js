@@ -254,7 +254,7 @@ function buildFloor(seed, floor, opts, attempt){
         wall(rm, [['iswords', 3], ['ibanner', 2], ['itorch', 2]], .45, .4);
         scatter(rm, [['d_rubble', 2], ['d_crack', 2], ['d_ash', 1]], .12); break;
       case 'guard': {
-        for (let x = Wc; x <= E; x += 2) if (r.chance(.7)) tryPut(rm, doors, 'f_bunk', x, N);
+        for (let x = Wc; x <= E; x += 2) if (r.chance(.7)) tryPut(rm, doors, 'f_bunk', x, N);      // (in a tomb or a roofless ruin the view draws them as coffins or racks: view/world.js BUNK_AS, iq-m5-116)      // (a roofless ruin under the sky keeps no beds out in the rain)
         const t = tryPut(rm, doors, 'f_table', cx, cy) || putAny(rm, doors, 'f_table', 1);
         if (t){ const tx = Math.floor(t.x), ty = Math.floor(t.y); tryPut(rm, doors, 'f_stool', tx + 1, ty); tryPut(rm, doors, 'f_stool', tx, ty + 1); }
         tryPut(rm, doors, r.chance(.5) ? 'f_barrels' : 'f_sacks', E, S2) || putAny(rm, doors, 'f_sacks', 0);

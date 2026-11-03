@@ -2120,6 +2120,10 @@ export class CityMap {
     (L.horses || []).forEach((at, k) => animal('horse' + k, ['a_horse', 'a_horse_b', 'a_horse_c'][k % 3], 'horse', .4, at));
     if (bySvc.stables) for (let k = 0; k < Math.min(3, bySvc.stables.length*2); k++){ const at = this.near(bySvc.stables[k % bySvc.stables.length]); if (at) animal('shorse' + k, ['a_horse', 'a_horse_b', 'a_horse_c'][k % 3], 'horse', .4, at); }
     for (let k = 0; k < E.porters; k++){ const [x, y] = sAt('po' + k); this.walkers.set('po' + k, this.walker('po' + k, '', [PORT_LOOKS[k % 3]], x, y, {porter: true, role: 'porter', wait: R('pw' + k)*6})); }
+    // the dockers on the quays (iq-m5-116; the audit: "dock workers on the quays"): a port's own hands by day, sacks and
+    // crates carried between the water's edge and the cargo on the quay; to the tavern after dark
+    { const Dk = bySvc.docks || []; if (Dk.length){ const n = Math.min(10, 3 + Dk.length*2); for (let k = 0; k < n; k++){ const B = Dk[k % Dk.length], c = B.cells && B.cells.length ? B.cells[Math.floor(R('dk' + k)*B.cells.length)] : this.near(B); if (!c) continue;
+      const w = this.walker('dk' + k, '', [['tf_docker', 'tf_sailor', 'tf_porter'][k % 3]], c[0], c[1], {docker: B, role: 'docker', wait: R('dkw' + k)*5}); this.walkers.set('dk' + k, w); } } }
     // carts on the wide streets: a horse in harness, drawn in 3D (view/propart.js), each its own load and coat
     this.wide = []; for (let i = 0; i < d.W*d.H; i++) if (L.wide[i]) this.wide.push(i);
     for (let k = 0; k < (L.kind === 'stilt' || !this.wide.length ? 0 : E.carts); k++){ const i = this.wide[Math.floor(R('ca' + k)*this.wide.length)], v = (hsh(this.place, 'cart', k) % 24) | 0;
@@ -2232,6 +2236,9 @@ export class CityMap {
       return this.street(w.x, w.y, w.animal === 'cat' ? 7 : 12); }
     if (w.cart){ if (shelter || night) return this.L.gate.slice(); const W0 = this.L.d.W; for (let t = 0; t < 8; t++){ const i = this.wide[Math.floor(Math.random()*this.wide.length)], x = i % W0 + .5, y = Math.floor(i / W0) + .5; if (Math.abs(x - w.x) + Math.abs(y - w.y) > 10) return [x, y]; } return null; }
     if (w.worker){ w.anim.work = null; if (shelter || night) return this.near(r0(taverns) || null); const sp = w.worker.spots; return sp[Math.floor(rnd*sp.length)].slice(); }      // at the work site by day
+    if (w.docker){ if (shelter || night){ w.anim.work = null; return this.near(r0(taverns) || null); } const B = w.docker, cells = B.cells && B.cells.length ? B.cells : null; w.load = !w.load; w.anim.work = w.load ? 'sack' : rnd < .5 ? 'rummage' : null;      // (iq-m5-116)
+      return cells ? cells[Math.floor(Math.random()*cells.length)].slice() : this.near(B); }
+    { const LB = !night && !shelter && w.person && !w.pub && !w.hero && !w.work && !w.trade ? this.launchAt() : null; if (LB && rnd < .45){ w.anim.work = 'look'; return this.near(LB); } }      // a ship's launch draws a crowd to the slip (iq-m5-116)
     if (w.porter){ if (shelter || night){ w.anim.work = null; return this.near(r0(taverns) || null); } w.load = !w.load; w.anim.work = w.load ? 'sack' : null; const B = r0(this.goods); return B ? this.doorstep(B) : this.street(w.x, w.y, 30); }      // a sack on the shoulder one way (iq-m5-083)
     if (w.crowd){ if (shelter || night || evening && rnd < .3) return null; if (w.sq) return pick(w.sq.cells).slice(); if (w.stall && !evening) return this.atStall(w.stall); if (this.L.round) return this.shop(w); return this.mcells.length ? pick(this.mcells).slice() : null; }
     if (w.lighter != null){ const lamp = this.nextLamp(w); if (lamp) return [lamp.x + .6, lamp.y + .6]; return night || shelter ? this.near(r0(taverns)) : this.street(w.x, w.y, 20); }
@@ -2239,14 +2246,27 @@ export class CityMap {
     { const S = staffGoal(this, w, o); if (S !== undefined) return S; }      // at work through its opening hours, then closing up and home (view/perform.js, iq-m5-083)
     if (shelter) return this.near(w.work || w.home || r0(taverns));
     if (night) return role === 'guard' ? this.street(w.x, w.y, 30) : evening && rnd < .3 ? this.near(r0(taverns)) : this.near(w.home);
-    if (evening) return rnd < .4 ? this.near(r0(taverns)) : rnd < .65 ? this.street(w.x, w.y, 14) : rnd < .8 && this.mcells.length ? pick(this.mcells).slice() : this.near(w.home);
+    if (evening) return rnd < .4 ? this.near(r0(taverns)) : rnd < .65 ? this.street(w.x, w.y, 14) : rnd < .8 && this.mcells.length && this.sqRoom(w) ? this.toSquare(w) : this.near(w.home);
     if ((w.person || w.vkeep) && !w.pub && rnd < .72){ const t = tradeGoal(this, w); if (t) return t; }      // at their trade (view/perform.js, iq-m5-083): the smith at the anvil, the baker at the oven, the washerwoman at the line, the watch on its round
     if (w.stall && rnd < .85) return this.atStall(w.stall);      // behind the counter of a round market's stall
     if (w.work && w.work.pub && /barkeep|innkeeper|cellar/.test(role) && rnd < .8){ w.anim.work = 'browse'; const q = w.work.pub.bar; return [q[0] + (Math.random() - .5)*1.2, q[1]]; }      // behind the bar (iq-m5-076)
     if (w.work && w.work.spec){ if (rnd < .4) return this.near(w.work); if (rnd < .7) return this.doorstep(w.work); }
     else if (w.work && rnd < .7) return this.near(w.work);
-    return rnd < .45 && this.mcells.length ? pick(this.mcells).slice() : rnd < .6 && this.homes.length ? this.doorstep(r0(this.homes)) : this.street(w.x, w.y, 16);
+    return rnd < .45 && this.mcells.length && this.sqRoom(w) ? this.toSquare(w) : rnd < .6 && this.homes.length ? this.doorstep(r0(this.homes)) : this.street(w.x, w.y, 16);
   }
+  /* the square by the hour (iq-m5-116; the audit: "squares packed with idle clones"): only so many townsfolk stand about
+     it at once (most at the morning market, fewer of an afternoon, a few of an evening), and each there for something:
+     looking over a stall's goods, a word with a neighbour, or sitting a while on a bench (maybeSit); the rest go about the
+     streets and home */
+  /* where a ship is being launched now (a Company hero at the launch: the life engine's 'launch' at the shipwrights) */
+  launchAt(){ const now = performance.now(); if (this._lch && now - this._lch.t < 1000) return this._lch.B; let B = null;
+    for (const [n, a] of Object.entries(this.life || {})) if (a && a.act === 'launch' && a.service && this.bySvc[a.service]){ B = this.bySvc[a.service][0]; break; }
+    this._lch = {t: now, B}; return B; }
+  sqRoom(w){ const h = this.hour == null ? 12 : this.hour, k = h >= 8 && h < 13 ? .1 : h >= 13 && h < 18 ? .065 : .04, cap = Math.max(3, Math.round(this.mcells.length*k)), now = performance.now();
+    if (!this._sqN || now - this._sqN.t > 500){ let n = 0; for (const q of this.walkers.values()) if (q.onSq && q.person && Math.abs(q.x - q.onSq[0]) + Math.abs(q.y - q.onSq[1]) < 2.5) n++; this._sqN = {t: now, n}; }
+    w.onSq = null; return this._sqN.n < cap; }
+  toSquare(w){ const c = pick(this.mcells).slice(), stall = this.L.round || (this.stalls && this.stalls.length) ? Math.random() < .5 : Math.random() < .25;
+    w.onSq = c; if (this._sqN) this._sqN.n++; w.anim.work = stall ? 'browse' : Math.random() < .6 ? 'look' : null; return c; }
   /* the common room's people (iq-m5-076): by the hour, at their own inn or tavern. Patrons a few by day and the room full
      from the evening till after midnight; the minstrel plays from the afternoon (an inn's from the evening); barmaids
      carry tankards between the bar and the tables while anyone is in; a courtesan sits in company at a table of an

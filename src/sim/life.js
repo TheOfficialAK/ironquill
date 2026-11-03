@@ -24,6 +24,7 @@
    rewards, never certain. Once a day, the people of every place the guild knows get on with their own lives (trade,
    gossip, quarrels, courtship, weddings, thefts, festivals, illness), which moves prices, regard and rumours. */
 import { like } from './classes.js';
+import { pilgrimStamp } from './pilgrims.js';
 import { lodgeWord } from './lodging.js';      // where a hero sleeps, inn or tavern (iq-m5-077)
 import { arcHour } from './arcs.js';
 import { streetEvent as evStreet, townEvent as evTown, feastHour as evFeast, TOWN_TITLE } from './events.js';
@@ -704,6 +705,7 @@ function fortuneRead(g, L, place, name, H, r){
 /* the outcome of an activity: apply its effects, write its story */
 function finish(g, L, name, a, H){
   const h = g.heroes[name]; if (!h) return;
+  pilgrimStamp(g, h, name, a.id, a.place);      // the Pilgrims' Way: a stamp on a pious hero's scrip at a station (sim/pilgrims.js, iq-m5-116)
   const place = a.place, P = placeById(place), r = rng(hashSeed('lifeout', g.realm.seed, H, name, a.id)), tpl = A.find(x => x.id === a.id); if (!tpl) return;
   const lk = luckK(h, place), [w, fx0, text0, luck] = r.weighted(tpl.out.map(o => [o, o[0]*(o[3] > 0 ? lk : 1)])), U = Math.max(2, Math.round(25*priceScale(g))), npc = personById(a.npc), T = g.realm.trip;      // known by name here: a lucky turn a touch likelier (sim/epithets.js)
   let fx = fx0, text = text0; const rec0 = placeRec(L, place), step = stepOf(rec0.regard), top = step >= 4;

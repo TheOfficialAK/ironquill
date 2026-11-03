@@ -1232,6 +1232,21 @@ export const MODELS = {
     const s = [prismN(.5, .5, .18, 0, 4, 'stone', 6), cone(.5, .5, .1, .05, 4, 7, 'iron'), cyl(.5, .5, .035, 4, 72, 'oak'), sph(.5, .5, 74, 2.2, 'gold'), rod([.18, .45, 67], [.82, .45, 67], 1, 'oak')];
     s.push(box(.2, .43, 38, .8, .46, 66, m1, {cut: [obox([.5, .445, 38], [r2, 0, r2], [0, 1, 0], [-r2, 0, r2], 5.5, 2, 5.5, m1)]}), box(.2, .46, 57, .8, .465, 61, m2, {noLine: true}), rod([.5, .46, 49], [.5, .47, 49], 4.2, m2, {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
+  // a toll chain across a road (iq-m5-116; the audit: "the toll without a chain"): two stout posts either side of the
+  // way, iron-capped, a ring on each, a heavy chain sagging between them in links, a board on the first; v >= 4 along x
+  tollchain: (v) => { const s = [], Y0 = .3, Y1 = 3.7, ZT = 17, ZM = 10.5;
+    for (const y of [Y0, Y1]){ s.push(cyl(.5, y, .1, 0, 22, 'oak'), cone(.5, y, .11, .04, 22, 25, 'iron'), cyl(.5, y, .11, 15.5, 17.5, 'iron')); }
+    const at = t => [.5, Y0 + (Y1 - Y0)*t, ZM + (ZT - ZM)*Math.pow(2*t - 1, 2)];
+    for (let k = 0; k < 14; k++){ const a = at(k/14), b = at((k + 1)/14); s.push(rod(a, b, .8, 'iron', {noLine: true})); if (k % 2) s.push(sph(...at((k + .5)/14), 1.3, 'iron', {noLine: true})); }
+    s.push(box(.42, Y0 + .1, 18, .44, Y0 + .62, 22, 'oak'), box(.41, Y0 + .14, 18.6, .42, Y0 + .58, 21.4, 'cream', {noLine: true}));
+    return {w: 1, h: 4, solids: turn(s, v >= 4)}; },
+  // a wedding's arch of green boughs and white blossom over the way the couple walk, ribbons hanging from it; v >= 4 along x
+  weddingarch: (v) => { const s = [], Y0 = .15, Y1 = 1.85;
+    for (const y of [Y0, Y1]) s.push(cyl(.5, y, .06, 0, 34, 'oak'), cyl(.5, y, .1, 4, 32, 'leaf', {dots: ['cream', .3]}));
+    const at = t => [.5, Y0 + (Y1 - Y0)*t, 32 + 11*Math.sin(Math.PI*t)];
+    for (let k = 0; k < 10; k++) s.push(rod(at(k/10), at((k + 1)/10), 3.4, 'leaf', {dots: ['cream', .42]}));
+    for (const [t, m] of [[.3, 'red'], [.5, 'cream'], [.7, 'red']]){ const [x, y, z] = at(t); s.push(box(x - .01, y - .03, z - 16, x + .01, y + .03, z - 2, m, {noLine: true})); }
+    return {w: 1, h: 2, solids: turn(s, v >= 4)}; },
   // the sparring ring's ropes along a side (v even), with a padded post (v odd); v >= 4 along y
   ringrope: (v) => { const s = []; for (const z of [7, 12, 17]) s.push(rod([0, .5, z], [1, .5, z], .7, 'rope', {noLine: true}));
     if (v % 2) s.push(cyl(.5, .5, .07, 0, 20, 'oak'), ell(.5, .5, 21, .08, .08, 2.6, 'red'));

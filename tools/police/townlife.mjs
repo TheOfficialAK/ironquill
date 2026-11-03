@@ -78,10 +78,25 @@ export async function flicker(o){
   return out;
 }
 
+/* a street near a place as the Company already about the town would stand there (iq-m5-116): 6 to 14 cells from its way
+   in, and a short walk by the streets, not just by the crow's flight. An open place with one gate (a walled churchyard, the
+   palace gardens) has no door of its own, so the nearest street by the crow could be on the far side of its wall: the
+   heroes then walked fifty cells round it and the check took the walk for a hero who never got there */
+function nearStreet(c, B, door, findPath, passable){
+  // a walk outward from the place by the town's own ways (its way in found by walking, not by the crow): the street the
+  // fewest steps away that is still 8 or more, the way a Company already about the town would come to it
+  const d = c.L.d, W = d.W, N = W*d.H, aim = B ? [Math.floor(B.x + B.w/2), Math.floor(B.y + B.h/2)] : [Math.floor(door[0]), Math.floor(door[1])], D = new Int32Array(N).fill(-1), q = [];
+  let s0 = aim[1]*W + aim[0]; if (!passable(d, aim[0], aim[1])){ for (let r = 1; r < 16 && s0 === aim[1]*W + aim[0]; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (passable(d, aim[0] + dx, aim[1] + dy)){ s0 = (aim[1] + dy)*W + aim[0] + dx; dy = r + 1; break; } }
+  D[s0] = 0; q.push(s0); for (let h = 0; h < q.length; h++){ const i = q[h], x = i % W, y = (i / W) | 0; if (D[i] > 40) break; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const j = (y + dy)*W + x + dx; if (D[j] < 0 && passable(d, x + dx, y + dy)){ D[j] = D[i] + 1; q.push(j); } } }
+  const inB = p => B && p[0] >= B.x && p[0] < B.x + B.w && p[1] >= B.y && p[1] < B.y + B.h;
+  let best = null; for (const p of c.L.streets){ if (inB(p)) continue; const k = D[Math.floor(p[1])*W + Math.floor(p[0])]; if (k >= 8 && (!best || k < best[1])) best = [p, k]; }
+  return best ? best[0] : c.L.streets.find(p => { const dd = Math.abs(p[0] - door[0]) + Math.abs(p[1] - door[1]); return dd >= 6 && dd <= 14; });
+}
+
 export async function perform(o){
   o = o || {}; const out = [], at = 'src/view/perform.js', GU = await imp('src/sim/guild.js'), LI = await imp('src/sim/life.js'), PL = await imp('src/sim/places.js'), W0 = await imp('src/sim/world.js');
   let PF = null; try { PF = await imp('src/view/perform.js'); } catch (e){ PF = null; }
-  const R0 = Math.random; Math.random = seeded(83);
+  const R0 = Math.random; Math.random = seeded(83); const { findPath: PTH, passable: PAS } = await imp('src/sim/path.js');
   // (the views' talk memory starts empty, so what an earlier check had the town say cannot change this one, iq-m5-114)
   { const V = await imp('src/sim/voices.js'); Object.assign(V.VIEW_MEM, V.newTalkMem()); }
   try {
@@ -98,11 +113,14 @@ export async function perform(o){
       // the Company here (each test a fresh set of walkers for the heroes, set down at the gate as they arrive)
       for (const k of [...c.walkers.keys()]) if (k.startsWith('h_')) c.walkers.delete(k);
       c.sync(g, new Set()); const hs = [...c.walkers.values()].filter(w => w.hero); if (!hs.length) continue; const w = hs[0];
-      { const sv = a.at || (PF && PF.PERF[a.id] && PF.PERF[a.id].b[0]), B = sv && (c.bySvc[sv] || [])[0], door = PF && PF.PERF[a.id] && PF.PERF[a.id].how === 'gate' ? c.L.gate : B && B.out && B.out[0] ? B.out[0] : B && B.cells && B.cells.length ? B.cells[0] : B ? [B.x + B.w/2, B.y + B.h/2] : null, at = door ? c.L.streets.find(q => { const dd = Math.abs(q[0] - door[0]) + Math.abs(q[1] - door[1]); return dd >= 6 && dd <= 14; }) : null, sq = at || (c.squareCells ? c.squareCells()[0] : c.L.square); w.x = w.px = sq[0]; w.y = w.py = sq[1]; w.path = null; }      // (from a street near it, as a Company already about the town)
+      { const sv = a.at || (PF && PF.PERF[a.id] && PF.PERF[a.id].b[0]), B = sv && (c.bySvc[sv] || [])[0], door = PF && PF.PERF[a.id] && PF.PERF[a.id].how === 'gate' ? c.L.gate : B && B.out && B.out[0] ? B.out[0] : B && B.cells && B.cells.length ? B.cells[0] : B ? [B.x + B.w/2, B.y + B.h/2] : null, at = door ? nearStreet(c, PF && PF.PERF[a.id] && PF.PERF[a.id].how === 'gate' ? null : B, door, PTH, PAS) : null, sq = at || (c.squareCells ? c.squareCells()[0] : c.L.square); w.x = w.px = sq[0]; w.y = w.py = sq[1]; w.path = null; }      // (from a street near it, as a Company already about the town)
       const lifeNow = {}; for (const h of hs) lifeNow[h.name] = h === w ? {act: a.id, title: a.title, service: a.at, npc: null, why: null} : {act: 'stroll', title: 'walking the streets', service: null};
       c.life = lifeNow; c.sync = () => {}; c.followId = w.id; c.cam = [w.x, w.y]; c.setWin();
       const dt = 1/15, secs = o.secs || 60; let n = 0, ok = 0, idle = 0, idleW = 0, did = 0;
-      for (let i = 0; i < secs/dt; i++){ c.tick(g, dt); c.life = lifeNow; c.cam = [w.x, w.y]; c.setWin();
+      // (iq-m5-122: a hero still walking there at the end, path shrinking, is given half as long again: the place an act picks
+      // is not always the first of its kind the start was measured from, and a long walk there is not a place never got to)
+      let lim = secs/dt, more = true;
+      for (let i = 0; i < lim; i++){ if (i === Math.floor(lim) - 1 && more && !did && w.pf && w.pf.state === 'go' && w.path && w.path.length){ lim += secs/2/dt; more = false; } c.tick(g, dt); c.life = lifeNow; c.cam = [w.x, w.y]; c.setWin();
         if (i % 4) continue; n++;
         let seen = null;
         if (w.cast) seen = 'cast';      // (caught up in a town's happening: the card says so, view/townstage.js)
@@ -138,6 +156,8 @@ export async function staff(o){
   o = o || {}; const out = [], at = 'src/view/perform.js', GU = await imp('src/sim/guild.js'); let PF = null; try { PF = await imp('src/view/perform.js'); } catch (e){ PF = null; }
   if (!PF || !PF.hoursOf) return [F('error', 'town life', 'No opening hours: the staff of a shop or a tavern keep no hours (view/perform.js HOURS).', at)];
   const R0 = Math.random; Math.random = seeded(8383);
+  // (as perform: the views' talk memory starts empty, so what an earlier check had the town say cannot change this one; iq-m5-122)
+  { const V = await imp('src/sim/voices.js'); if (V.VIEW_MEM && V.newTalkMem) Object.assign(V.VIEW_MEM, V.newTalkMem()); }
   try { for (const id of ['town', 'highmoor']){ const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0;
       const c = await town(id, 11, g), near = (B, w) => w.x >= B.x - 2 && w.x <= B.x + B.w + 2 && w.y >= B.y - 2 && w.y <= B.y + B.h + 2, staff = [...c.walkers.values()].filter(w => w.person && w.work && PF.hoursOf(w.work) && !w.pub);
       let n = 0, inn = 0; for (let i = 0; i < 90*15; i++){ c.tick(g, 1/15); if (i < 45*15 || i % 15) continue; for (const w of staff){ if (!PF.isOpen(w.work, c.hour)) continue; n++; if (near(w.work, w) && !(w.path && w.path.length > 6)) inn++; } }

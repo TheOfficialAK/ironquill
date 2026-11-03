@@ -26,8 +26,12 @@ export const CAL = {
      fitted, then set so the summary's win rate sits within about 8 points of real runs over 60 or more contracts a grade */
   go: [0, .66, .29, -.54, .31, .8, .1, 1.59, 2.1],      // (iq-m5-077: raised for the longer dungeons, against real runs: MON=1 tools/awaycal.mjs)
   /* the party's make-up (iq-m5-066): a party without anyone who heals, or without anyone at the front, is weaker than its
-     gear says (MON=1 tools/gradetest.mjs PARTY=...: measured against the founders' line-up, which keeps 0) */
-  comp: {noHeal: -.45, noFront: -.2},
+     gear says (MON=1 tools/gradetest.mjs PARTY=...: measured against the founders' line-up, which keeps 0). Refit for the
+     nine callings in iq-m5-116 on real contracts (16 a grade, Grades III and V, at level and three under): no healer
+     (knight, ranger, mage, warlock) won 0 of 64, so -2 (the old guess of -.45 gave it 63 to 88%; now 0 to 6%); no one at
+     the front (ranger, mage, cleric, bard) 12 of 16 against the model's 75%, kept; the old line-up (knight, ranger, mage,
+     cleric) 15 of 16 and the founders 13 of 16, within the noise of each other */
+  comp: {noHeal: -2, noFront: -.2},
   floorSpan: 5.6*60, goldFloor: 1400, itemsFloor: 4.6, killsFloor: 60, deathOnLoss: .33,
   /* by grade, against real contracts as the game builds them (iq-m5-060, MON=1 tools/awaycal.mjs): a floor's time,
      finds and XP weight (kills and rooms) as multiples of the above; gold stays the model's own and a real run finds as
