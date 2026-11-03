@@ -15,7 +15,9 @@
 import { isFront, isHealer } from './classes.js';
 import { placeById } from './world.js';
 import { DAY, HOUR, dayNo, along } from './realm.js';
-import { rosterCap } from './hall.js';
+import { rosterCap, guildLevel } from './hall.js';
+import { anyCls } from './classes.js';
+import { TRAITS } from './people.js';
 import { priceScale, fixTown } from './town.js';
 import { pathBetween, legHours, placeName, placePt } from './company.js';
 import { withNights, legAt } from './travel.js';
@@ -96,7 +98,7 @@ const lineWord = o => o.k === 'draughts' ? `${o.n} healing draughts` : o.k === '
 export function walkHome(g, place, rec){
   const C = fixCouriers(g), now = g.clock || 0, L = leg(g, place, 'hall', now, 1);
   const c = {id: C.n++, kind: 'walk', by: 'you', place, start: now, end: now + L.hours*HOUR, back: L, recruits: [rec], state: 'back'};
-  C.list.push(c); feed(g, `${rec.name}, a ${rec.cls}, is hired in ${placeName(place)} and sets out for the hall: about ${Math.round(L.hours)} hours on the road.`);
+  C.list.push(c); walkHome.last = L; if (!rec.rescued) feed(g, `${rec.name}, a ${rec.cls}, is hired in ${placeName(place)} and sets out for the hall: about ${Math.round(L.hours)} hours on the road.`);      // (one brought home from a rescue says so in its own line, rescueJoinHour)
   return c;
 }
 /* the forward camp's messenger rides to the hall with pieces for the stash (sim/camps.js) */
@@ -126,7 +128,20 @@ export function sendGoods(g, from, cargo, kind){
 export const carrierFee = (g, from) => { const L = leg(g, from, 'hall', g.clock || 0, COURIER.pace); return Math.max(COURIER.min, Math.round((COURIER.base + COURIER.perHour*L.hours) * priceScale(g) * hhFx(g).courierFee)); };
 
 /* ---------------------------------------------------------------- the hour */
+/* a rescued fighter who asked to join (sim/questdungeons.js RESCUE_JOIN) sets out for the hall once a bed is free; a month
+   on, with still no bed, they take work at home and the offer lapses */
+export function rescueJoinHour(g){
+  const Q = g.realm && g.realm.qd; if (!Q || !Array.isArray(Q.join) || !Q.join.length) return; const now = g.clock || 0;
+  for (const j of Q.join.slice()){
+    if (now > j.until){ Q.join.splice(Q.join.indexOf(j), 1); feed(g, `${j.name} waited a month in ${placeName(j.home)} for a bed at the hall, and has taken work at home instead.`); continue; }
+    if (bedsFree(g) <= 0) continue;
+    Q.join.splice(Q.join.indexOf(j), 1);
+    const r = rng(hashSeed('rescuerec', (g.realm && g.realm.seed) | 0, j.q)), cls = anyCls(r), T = Object.keys(TRAITS), a = r.pick(T), b = r.pick(T.filter(t => t !== a));
+    const rec = {name: j.name, cls, traits: [a, b], acumen: Math.round((.5 + r()*.25)*100)/100, lv: Math.max(1, guildLevel(g) - 2 + r.int(0, 2)), key: 'rescue' + j.q, rescued: true};
+    walkHome(g, j.home, rec);
+    feed(g, `${j.name}, whom the Company brought home to ${placeName(j.home)}, asked to fight for the guild; a bed is free at the hall, and ${j.name.split(' ')[0]} is on the way: ${((h) => h <= 1 ? 'an hour or so' : `about ${h} hours`)(Math.round((walkHome.last || {}).hours || 0))} on the road.`, {good: true}); } }
 export function couriersHour(g){
+  rescueJoinHour(g);
   const C = fixCouriers(g); if (!C) return; const now = g.clock || 0;
   for (const c of C.list){
     if (c.state === 'out' && now >= c.arrive) shop(g, c);

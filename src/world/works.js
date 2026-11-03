@@ -26,7 +26,7 @@ export const WORK_KINDS = {
   // on its square once it is done)
   roof: {name: 'A new temple roof', svc: 'temple', foot: [1, 1], where: 'service', site: 1},
   gatehouse: {name: 'A gatehouse', piece: ['tower', 0], foot: [3, 3], where: 'gate', site: 1},
-  markethall: {name: 'A market hall', label: 'The market hall', use: 'market', foot: [8, 6], where: 'street', site: 1},
+  markethall: {name: 'A market hall', label: 'The market hall', use: 'market', foot: [11, 8], where: 'street', site: 1},
   crafthall: {name: 'A craft hall', label: 'The craft hall', use: 'smithy', foot: [7, 6], where: 'street', site: 1},
   rebuild: {name: 'Rebuilding', piece: ['shrine', 0], foot: [1, 1], where: 'square', site: 1},
   /* the new districts (round 6; sim/districts.js): the buildings found only in a city's new district, raised with its
@@ -180,6 +180,7 @@ function tidyNeighbours(api, R){ const PL = api.PL, list = neighbourYard({objs: 
     const A = Y ? {x0: Y.x, y0: Y.y, x1: Y.x + Y.w - w, y1: Y.y + Y.h - h} : {x0: b.x - 3, y0: b.y - 3, x1: b.x + b.w + 2, y1: b.y + b.h + 2};
     const cand = []; for (let y = A.y0; y <= A.y1; y++) for (let x = A.x0; x <= A.x1; x++){ const i = api.at(x, y); if (i < 0 || api.street[i] || far(x, y, w, h) < 3) continue;
       if (api.bld.some(q => !q.open && x + w > q.x && x < q.x + q.w && y + h > q.y && y < q.y + q.h)) continue;
+      if (api.bld.some(q => !q.open && q.svc !== 'home' && x + w > q.x - 2 && x < q.x + q.w + 2 && y + h > q.y - 2 && y < q.y + q.h + 2)) continue;      // (nor against another building heroes use: moved off one wall onto the next, iq-m5-115)
       cand.push([x, y, far(x, y, w, h)*2 - Math.max(b.x - x, x - (b.x + b.w - 1), b.y - y, y - (b.y + b.h - 1), 0) + h01('yb', api.P.id, x, y)*.5]); }
     cand.sort((p, q) => q[2] - p[2]);
     let ok = false; for (const [x, y] of cand){ if (PL.put(type, x, y, v, obj ? {} : undefined)){ ok = true; break; } }

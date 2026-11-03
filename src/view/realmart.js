@@ -886,7 +886,7 @@ function grave(v){
     else { g.fillStyle = P[1]; g.fillRect(2, 3, 3, 5); g.fillRect(3, 2, 1, 1); g.fillStyle = P[3]; g.fillRect(2, 3, 1, 5); if (k === 2){ g.fillStyle = '#56703a'; g.fillRect(4, 6, 1, 2); } }
     outline(c, OUT); return S(c, 3, 8); });
 }
-/* a post with a torch in its bracket (the flame is the map's, live); a brazier on its legs; a lantern on a pole */
+/* a post with a torch in its bracket (the flame is the map's, live, its foot on the bracket: lit at height 9, TORCH_Z); a brazier on its legs; a lantern on a pole */
 function torchPost(){ return memo('stp', () => { const c = cv(5, 11), g = c.getContext('2d'); g.fillStyle = '#3a2416'; g.fillRect(2, 3, 1, 8); g.fillStyle = '#6a4a2a'; g.fillRect(2, 3, 1, 3); g.fillStyle = '#2a2420'; g.fillRect(1, 2, 3, 1); outline(c, OUT); return S(c, 2, 10); }); }
 function brazier(){ return memo('sbz', () => { const c = cv(8, 9), g = c.getContext('2d'); g.fillStyle = '#2a2428'; g.fillRect(1, 2, 6, 2); g.fillRect(2, 4, 4, 1); g.fillRect(2, 5, 1, 3); g.fillRect(5, 5, 1, 3); g.fillStyle = '#5a525e'; g.fillRect(1, 2, 6, 1); g.fillStyle = '#c8501a'; g.fillRect(2, 1, 4, 1); outline(c, OUT); return S(c, 4, 8); }); }
 /* a colossal stone guardian, front on, on its plinth: hooded and helmed, its hands on the pommel of a sword stood point
@@ -998,7 +998,7 @@ const SITE_ART = {
       put(ruinWall(L, hs(L, 1, 6, 17).map((h, i) => i > L*.4 && i < L*.6 ? 0 : h), pk, 1, [], v + 2), L/2 - 2, -L/2, {d: L*.4});      // the front walls, fallen low; the gate gap in the near one
       put(ruinWall(L, hs(L, 1, 5, 23), pk, 0, [], v + 3), -L/2, L/2 - 2, {d: L*.4 + 1});
       const tw = roundTower(Math.round(4*sz) + 1, 22 + tier*7, pk, v); put(tw, -L/2 + 1, -L/2 + 1, {d: -L + 2});
-      put(torchPost(), L/2 + 2, -3, {d: L}); light(L/2 + 2, -3, 10, 8, '255,190,100', 'torch');
+      put(torchPost(), L/2 + 2, -3, {d: L}); light(L/2 + 2, -3, 9, 8, '255,190,100', 'torch');
       if (dread){ light(-L/2 + 1, -L/2 + 1, 18 + tier*6, 10, '120,200,160', 'glow'); over((g, Q) => mist(g, Q, E, v, .14*dread)); }
       meta.flag = [-L/2 + 1, -L/2 + 1, 24 + tier*7]; }); },
   // an open quarry: terraces stepping down to a green pool, cut blocks stacked by the cart road, a crane over the edge
@@ -1108,7 +1108,7 @@ const SITE_ART = {
       for (let k = 0; k < n; k++){ const a = k/n*Math.PI*2 + .2, off = Math.abs(((a - mouth + Math.PI*3) % (Math.PI*2)) - Math.PI); if (off < .3) continue;
         const x = Math.cos(a)*RR, y = Math.sin(a)*RR*.85, fallen = (k*7 + v) % 11 === 3; put(menhir(fallen ? 6 : 6 + ((k*5 + v) % 4) + tier, v*13 + k, fallen), x, y); }
       put(menhir(8 + tier, v + 5), R*.6 + 7, R*.52 + 2); put(menhir(8 + tier, v + 6), R*.6 + 2, R*.52 + 7);
-      put(torchPost(), R*.6 + 4, R*.52 - 1, {d: 45}); light(R*.6 + 4, R*.52 - 1, 10, 9, calm ? '255,200,110' : '255,170,80', 'torch');
+      put(torchPost(), R*.6 + 4, R*.52 - 1, {d: 45}); light(R*.6 + 4, R*.52 - 1, 9, 9, calm ? '255,200,110' : '255,170,80', 'torch');
       if (dread){ put(bare(1, v, 0), -R*.9, -R*.2); if (dread === 2) put(deadTree(v + 3), R*.2, -R*.95); }
       if (dread === 2) over((g, Q) => mist(g, Q, E, v));
       meta.flag = [-R*.15, R*.15, Hm]; }); },
@@ -1189,7 +1189,7 @@ const SITE_ART = {
       put(relief(`crag${CR}|${CH}|${ash ? 1 : 0}|${v}`, CR, CR*.75, CH, (x, y) => { const d = Math.hypot(x/CR, y/(CR*.75)); if (d >= 1) return 0; const n = hh(Math.round(x/2.5) + v, Math.round(y/2.5)); return CH*Math.pow(1 - d, .7)*(.8 + n*.35) - (x + y > CR*.55 ? (x + y - CR*.55)*2.2 : 0); },
         (x, y, z, lt) => { const st = Math.floor(z/3) % 2 === 0 && hh(Math.round(x), Math.round(z)) < .3; return toneOf(P, lt - (st ? .2 : 0), x, y, .2); }), -3, -6, {d: -20});
       put(adit(), 2, 0, {d: 10, sh: false}); light(2, 0, 3, 8, ash ? '255,120,40' : '255,190,100', dread === 2 ? 'glow' : 'torch');
-      put(torchPost(), 5, -1, {d: 12}); light(5, -1, 10, 8, '255,190,100', 'torch');
+      put(torchPost(), 5, -1, {d: 12}); light(5, -1, 9, 8, '255,190,100', 'torch');
       // the headframe over the shaft, its wheel house; the spoil heaps; a cart on the rails
       put(headframe(v), 12*sz, -4, {d: 8}); put(house(6, 5, 6, 3, {wall: 'wood', roof: ash ? 'dark' : 'brown', chimney: true}, v), 13*sz, 2, {d: 18});
       const heap = (R, H, s) => relief(`spoil${R}|${H}|${ash ? 1 : 0}|${s}`, R, R*.8, H, (x, y) => { const q = 1 - Math.hypot(x/R, y/(R*.8)); return q <= 0 ? 0 : H*q*(.85 + hh(Math.round(x), Math.round(y) + s)*.3); },

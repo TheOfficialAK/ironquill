@@ -9,7 +9,7 @@
      - puzzle twists (twistBegin, twistDone), from sim/puzzles.js through run.js.
    Reads and writes only the run; the guild hears of it in the result (ladderResult, read by sim/guild.js settle). */
 import { rng, hashSeed } from './rng.js';
-import { LAD, AURAS, MODS, EVENTS, TWISTS } from './ladder.js';
+import { LAD, AURAS, MODS, EVENTS, TWISTS, LADDER_HOOKS } from './ladder.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /* a hero on a bridge or at a chasm's lip is never the mark of the ladder's flames, rock or pull (the crossing is its own business, sim/puzzles.js) */
@@ -34,6 +34,7 @@ export function ladderPre(run, idx, wxMods){
 /* once the floor's foes stand: the mythic monster, the happening's place, the condition's line */
 export function ladderFloor(run, A){
   const L = run.lad; if (!L) return; const d = run.d, P = L.plan, idx = run.floorIdx;
+  if (P.ambush && P.ambush.floor === idx && LADDER_HOOKS.ambush) LADDER_HOOKS.ambush(run, A, idx);      // a rival party lying in wait (sim/ladder.js LADDER_HOOKS, iq-m5-116)
   if (L.mod) A.log(MODS[L.mod].see + ` (${MODS[L.mod].name} floor)`, 'warn');
   // the mythic: an elite of this floor (else a monster in a room) made into one
   if (P.mythic && P.mythic.floor === idx){ const pool = run.foes.filter(f => f.alive && f.m && !f.minion && f.rank === 'elite'), pool2 = pool.length ? pool : run.foes.filter(f => f.alive && f.m && !f.minion && f.rank === 'normal' && f.room >= 0 && f.room !== d.exit);

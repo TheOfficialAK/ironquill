@@ -10,6 +10,7 @@ import { onDay, dateWord } from '../sim/calendar.js';
 import { drawSkill, hasSkillIcon } from './skillart.js';
 import { sheetHeight } from './uiengine.js';
 import { lifeSheet, buildingSheet } from './lifesheet.js';
+import { keeperSheet } from './keepercard.js';
 import { isSettlement, placeById, PLACES, REGIONS, SERVICES } from '../sim/world.js';
 import { spr, blit, nine, glow, big, tinted, META, atlas } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
@@ -509,6 +510,11 @@ export class Hud {
       B.push({h: 14 + tl.length*10 + nl.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + 4);
         this.tipT(g, (placeById(q.place) || {name: rec.name || 'A place now gone'}).name.toUpperCase(), x + 14, by + 3, FAINT, 'left', 'legend:' + rec.state);
         tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, col)); nl.forEach((l, i) => T(g, l, x + 14, by + 13 + tl.length*10 + i*10, done ? FAINT : DIM)); }}); }
+    // the hidden ways in the guild knows (iq-m5-116; the audit: only on each site's own sheet), and the cabinet, from here
+    const ways = SITES.map(s => [s, ((G.realm.sites || {})[s.id] || {}).hidden || []]).filter(([, H]) => H.length);
+    if (ways.length){ B.push({h: 14, draw: by => this.tipT(g, 'HIDDEN WAYS IN', x + 10, by + 3, GOLD, 'left', 'hiddenWay')});
+      for (const [s, H] of ways) B.push(this.tb(g, `${s.name}: ${H.map(w => w.name).join('; ')}.`, x + 14, w - 24, DIM, 3, 'hiddenWay')); }
+    B.push({h: 26, draw: by => { this.button(g, x + 10, by + 2, w - 20, 'THE CABINET OF CURIOSITIES', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'curios', prev: this.modal}); }});
     this.pagedBlocks(g, 'legends', B, x, y, w, y + h - 8);
   }
   guildScreen(g, run, x, y, w, h, closeBtn){
@@ -773,6 +779,7 @@ export class Hud {
       { const cl = hurt && careLine(G, hh); if (cl) chips.push([cl.toUpperCase(), '#a8d8c8', '#16262a', null, 'bandaged']); }      // dressed or dosed on the road (sim/care.js)
       for (const t of traitsOf(Object.assign({name: n}, hh))) if (TRAITS[t]) chips.push([TRAITS[t][0].toUpperCase() + (SCARS[t] && (hh.scarCare || {})[t] ? ' · TENDED' : ''), '#e8c890', '#2a2418', null, (SCARS[t] ? 'scar:' : 'trait:') + t]);
       if (hh.drilled) chips.push([hh.drilled >= DRILL.cap ? 'DRILLED IN FULL' : `DRILLED ${hh.drilled} OF ${DRILL.cap}`, '#b8d8a8', '#1a241a', null, 'drill']);      // the towns' training yards (sim/people.js DRILL)
+      if (hh.scrip && hh.scrip.stamps && hh.scrip.stamps.length) chips.push([hh.scrip.badge ? 'PILGRIM\'S BADGE' : 'PILGRIM\'S SCRIP', '#d8c8f0', '#22192e', null, 'pilgrimsway']);      // the Pilgrims' Way (sim/pilgrims.js, iq-m5-116)
       const rows = []; let cur = [], cw = 0; for (const c of chips){ const tw = textWidth(c[0]) + 8; if (cw + tw > w - 20 && cur.length){ rows.push(cur); cur = []; cw = 0; } cur.push(c); cw += tw + 4; } if (cur.length) rows.push(cur);
       B.push({h: rows.length*14 + 4, draw: by => rows.forEach((r, ri) => { let cx = x + 10; for (const c of r){ const tw = textWidth(c[0]) + 8; g.fillStyle = c[2]; g.fillRect(cx, by + ri*14, tw, 12); T(g, c[0], cx + 4, by + ri*14 + 3, c[1]);
         if (c[3]) this.hits.push({x: cx, y: by + ri*14 - 1, w: tw, h: 14, fn: c[3], tip: c[4]}); else this.tipHit(cx, by + ri*14 - 1, tw, 14, c[4]); cx += tw + 4; } })}); }
@@ -1162,6 +1169,7 @@ export class Hud {
     } else if (m.k === 'feed'){ this.feedSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'away'){ this.awaySheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'building'){ buildingSheet(this, g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'keeper'){ keeperSheet(this, g, x, y, w, h, closeBtn);      // the person in charge of a place (iq-m5-115)
     } else if (m.k === 'life'){ lifeSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'svcs'){ svcsSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'svc'){ svcSheet(this, g, x, y, w, h, closeBtn, para);
@@ -1206,6 +1214,7 @@ export class Hud {
     const fTop = this.followCard(g, W, navY - 26); this.footerT = Math.min(fTop, navY - 26);
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 2 && t.y + t.h < Math.min(navY - 14, fTop)){
       if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n)}); continue; }
+      if (String(t.id).startsWith('keeper:')){ const info = t.info; if (info) this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.openKeeper(place, info), tip: 'keeper'}); continue; }      // the person in charge, tapped anywhere on them (iq-m5-115): a staffed keeper's talk card (openTalk), else theirs
       if (String(t.id).startsWith('npc:')){ const pid = t.id.slice(4); this.hits.unshift({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.openTalk(pid), tip: 'keeper'}); continue; }      // the mark over a keeper's head (iq-m5-111)
       if (!here) continue; const svc = t.service || String(t.id).split('-')[0];
       const GW = {market: 'merchant', temple: 'temple', stables: 'stables', board: 'board'};      // Greywater keeps its own counters (sim/town.js)
@@ -1226,6 +1235,11 @@ export class Hud {
     this.drawNote(g, W, Math.min(navY - 26, chipTop));
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
   }
+  /* the person in charge of a place, tapped anywhere on them in a town (iq-m5-115, joined with the quest rework at
+     iq-m5-120): one of the town's people (info.pid) opens the quest rework's talk card (openTalk: NEWS, WORK, their
+     service, quest lines; its greeting from sim/keepertalk.js); a keeper of the view's own (a tale room's, the weirs')
+     opens view/keepercard.js: talk and a rumour, no work */
+  openKeeper(place, info){ if (info && info.pid){ this.openTalk(info.pid); return; } this.open({k: 'keeper', place, info, back: 'town'}); this.firstTip('placeKeeper', 'The keeper of a place the town\'s own people do not run talks and passes on a rumour, while the Company is in town.'); }
   /* following a hero (the user, 29 Oct): the card at the bottom says what they are up to now (main.js fills
      this.followInfo from the life engine, the walker and any happening they are in), with STOP FOLLOWING and NEXT HERO.
      Returns the top of what it drew (bottom when nobody is followed) */
@@ -1291,9 +1305,9 @@ export class Hud {
     const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, 'A FORWARD CAMP?');
     L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
     const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
+    this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});      // the card takes the taps that miss its buttons; its buttons go in front of it (iq-m5-113: they were behind it and could not be pressed)
     [['SET UP CAMP', true], ['NOT NOW', false]].forEach(([t, v], i) => { const bx = x + 10 + i*(bw + 10); nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, v ? GOLD : DIM, 'center');
       this.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn: () => { this.onCampAnswer && this.onCampAnswer(v); }}); });
-    this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});
     return y + 8 + ch;
   }
   /* a seat the guild's rank opened in the Company (a Company of six): the Steward's suggestion, the player's answer */
@@ -1346,9 +1360,9 @@ export class Hud {
     const ch = 18 + rows.reduce((a, r) => a + (r[0] == null ? 4 : 10), 0) + 26; panel(g, x, y + 8, w, ch, 'DEEPER DUNGEONS');
     let ly = y + 18; for (const [l, c] of rows){ if (l == null){ ly += 4; continue; } T(g, l, x + 10, ly, c); ly += 10; }
     const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
+    this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});      // (the card behind its buttons, as the camp's card, iq-m5-113)
     [['HANDBOOK', () => this.openHandbook('deeper')], ['GOT IT', () => dropNote(G)]].forEach(([t, fn], i) => { const bx = x + 10 + i*(bw + 10); nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, i ? GOLD : DIM, 'center');
       this.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn}); });
-    this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});
     return y + 8 + ch;
   }
   /* one short tip the first time a screen is seen on this device, then never again */

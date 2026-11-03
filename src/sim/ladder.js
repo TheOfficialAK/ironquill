@@ -27,7 +27,13 @@ export const LAD = {
   twist: [0, 0, 0, 0, .35, .4, .45, .5, .5],           // a contract's puzzles carry a twist
   sigMaster: .7,                                      // a Grade VI to VIII master of a family with a signature form takes it
   deep: [0, 0, 0, 0, 0, 0, 0, .14, .2],               // a master's fall opens an under-vault somewhere (Grade VII and VIII)
-  span: {mod: 4, event: 3, aura: 2, twist: 2}};
+  span: {mod: 4, event: 3, aura: 2, twist: 2},
+  ambush: [0, 0, 0, 0, .08, .1, .12, .14, .16]};       // a rival party met on a floor turns on the Company (behind LADDER_HOOKS.ambush)
+/* the ladder's hooks for what another file plays (iq-m5-116; the unlock ladder's missing part: rival ambushes inside
+   dungeons). sim/meet.js (the others met inside, work-others110) registers ambush(run, api, floor): on that floor a rival
+   party it places waits for the Company and fights. Until a hook is registered nothing is planned, so no contract changes;
+   the ambush is drawn from its own stream, so the rest of the plan never moves when it is */
+export const LADDER_HOOKS = {ambush: null};
 /* the auras. fx: what it does (sim/delve.js auraTick); r: reach in paces; col: its light (r,g,b); what: the plain words */
 export const AURAS = {
   fire:   {name: 'Fire-wreathed', grade: 3, col: '255,120,40', r: 1.7, fx: 'burn', pct: .009, what: 'Flames roll off it: heroes who stand beside it burn.'},
@@ -74,6 +80,7 @@ export function ladderAt(grade){
   for (const [k, M] of Object.entries(MODS)) if (M.grade === grade) out.push({k: 'mod:' + k, name: M.name + ' floors', what: M.what});
   for (const [k, E] of Object.entries(EVENTS)) if (E.grade === grade) out.push({k: 'event:' + k, name: E.name, what: E.what});
   for (const [k, T] of Object.entries(TWISTS)) if (T.grade === grade) out.push({k: 'twist:' + k, name: T.name + ' puzzles', what: T.what});
+  if (grade === 4) out.push({k: 'ambush', name: 'Cutthroats below', what: 'Now and then a band of cutthroat treasure hunters works the same floor and lies in wait for the party: a fight to keep the haul, nobody killed; beaten, they yield and are robbed.'});
   if (grade === 6) out.push({k: 'mythic', name: 'Mythic monsters', what: 'Rare monsters of legend, bigger than their kin, each with an aura and a name: hard to bring down, and they carry fine gear.'},
     {k: 'sigmaster', name: 'Mythic masters', what: 'Some masters of the deepest dungeons take a mythic form of their own, larger and burning, frozen or storm-wreathed, with an aura in the fight.'});
   if (grade === 7) out.push({k: 'deep', name: 'Under-vaults', what: 'When a master of the deepest dungeons falls, the ground sometimes gives up a way into a sealed under-vault somewhere in the realm: deeper than any other dungeon, its master mythic, gone once cleared.'});
@@ -109,6 +116,7 @@ export function planLadder(o){
   // a twist on the puzzles of one floor (Grade IV up)
   if (r() < LAD.twist[grade]){ const ban = new Set(lastOf('twist', LAD.span.twist)), cand = Object.keys(TWISTS).filter(k => TWISTS[k].grade <= grade && !ban.has(k));
     if (cand.length) plan.twist = {kind: r.pick(cand), floor: r.int(0, floors - 1)}; }
+  if (LADDER_HOOKS.ambush){ const ra = rng(hashSeed('ambush', (o.seed >>> 0) || 0, o.site || '')); if (ra() < (LAD.ambush[grade] || 0)) plan.ambush = {floor: floors > 1 ? Math.floor(ra()*(floors - 1)) : 0}; }
   return plan;
 }
 /* what a plan holds, as keys for the guild's record (the variety span) */
@@ -147,6 +155,7 @@ export function ladderTips(){
   for (const [k, M] of Object.entries(MODS)) T['mod:' + k] = {title: `${M.name} floor`, what: M.what, forWhat: `A harder floor that pays more: its gold is worth ${Math.round((M.gold - 1)*100)}% more.`, how: `Comes on some floors of ${at(M.grade)} dungeons and deeper. The heroes deal with it on their own.`, page: 'deeper'};
   for (const [k, E] of Object.entries(EVENTS)) T['event:' + k] = {title: E.name, what: E.what, forWhat: 'Something on the way down worth watching, with its own reward or cost.', how: `Happens now and then in ${at(E.grade)} dungeons and deeper. The heroes see to it themselves.`, page: 'deeper'};
   for (const [k, X] of Object.entries(TWISTS)) T['twist:' + k] = {title: `${X.name} puzzle`, what: X.what, forWhat: 'A puzzle with a turn to it, so the deeper ones are not solved the same way twice.', how: `Comes to some puzzles in ${at(X.grade)} dungeons and deeper.`, page: 'deeper'};
+  T['ladder:ambush'] = {title: 'Cutthroats below', what: 'A band of treasure hunters on the same floor who lie in wait for the party and turn on it.', forWhat: 'A fight for the haul: beaten off, they yield and are robbed; if they win, they take a share of the gold. Nobody dies.', how: `Comes now and then from ${at(4)} dungeons, on a floor where nobody else is working the halls. Nothing to do: the party fights them off; a stronger party fares better.`, page: 'deeper'};
   T['mythic:monster'] = {title: 'A mythic monster', what: 'A rare monster of legend: bigger than its kin, named, wrapped in an aura, a small gold mark over it.', forWhat: 'A hard fight that pays: a fine piece of gear and a gem when it falls.', how: `Met now and then from ${at(6)} dungeons on.`, page: 'deeper'};
   for (const [k, S] of Object.entries(SIGNATURES)) T['mythic:' + k] = {title: S.title.charAt(0).toUpperCase() + S.title.slice(1), what: S.what, forWhat: `A master in a mythic form of its own, with the ${AURAS[S.aura].name.toLowerCase()} aura in the fight.`, how: `Some masters of ${at(6)} dungeons and deeper take this form. Bring it down like any master: it falls to a party that knows it.`, page: 'deeper'};
   return T;

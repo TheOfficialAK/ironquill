@@ -18,7 +18,7 @@ import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossA
 import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-m5-081)
 import { rollGem, gemName } from './forge.js';
 import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, hitK, thornsBack, ladderMark, ladderHeal, ladderDown, ladderLtDown, twistBegin, twistDone, ladderResult } from './delve.js';      // the unlock ladder in the dungeon (iq-m5-077)
-import { buildArea, sceneSpec, sceneTitle } from './scene.js';
+import { buildArea, sceneSpec, sceneTitle, sceneDress } from './scene.js';
 import { the, The } from './words.js';
 import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from './away.js';
 import { PUZZLES, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
@@ -1233,6 +1233,12 @@ function bruiserPick(run, h, list){
   return list.slice().sort((a, b) => sc(a) - sc(b))[0];
 }
 /* the leap: from a distance, up and onto the foe (it takes half a second in the air, drawn as an arc), then the shockwave */
+/* a sudden move (a charge, a leap in or back) only to a spot a hero could walk to about as directly (iq-m5-116): the line
+   of sight slips through a corner where two walls meet and over a chasm or a puzzle's barrier, and the Tallow-gold
+   Vaults' Shield Charge put the knight across the bridge's chasm, the others left on the far side with no way to him */
+const DUEL_MEND = .35, DUEL_HEALER = .5;      // (a duel: the share of healing that counts; a cleric's foe's staying power, iq-m5-116)
+function walkTo(run, h, x, y){ if (barred(run.d, h.x, h.y, x, y)) return false; const p = findPath(run.d, h.x, h.y, x, y, {gateOpen: run.gateOpen});
+  return !!p && p.length <= Math.hypot(x - h.x, y - h.y)*1.6 + 2; }
 function leapStep(run, h, tgt, k){
   if (globalThis.__NOLEAP || h.cls !== 'berserker' || !tgt || tgt.kind === 'cage' || !tgt.alive || (!k && h.leapCD > 0) || h.caged || run.scene && run.scene.duel) return false;
   const L = CLASS_TUNE.leap, d0 = dist(h, tgt), great = tgt.kit || tgt.boss || tgt.lt || tgt.elite || tgt.rank === 'champion';
@@ -1242,7 +1248,7 @@ function leapStep(run, h, tgt, k){
   // (iq-m5-065b) on a spot no other body stands on, just clear of the foe's own
   const b0 = Math.max(.85, bodyR(h) + bodyR(tgt) + .04), clear = (x, y) => !BODY.on || !bodyList(run).some(q => q !== h && q !== tgt && Math.hypot(q.x - x, q.y - y) < bodyR(q) + bodyR(h) - BODY.tol);
   let x1 = null, y1 = null; for (const back of [b0, b0 + .35, b0 + .7, Math.max(.6, b0 - .25)]){ for (const tw of [0, .5, -.5, 1, -1]){ const ca = Math.cos(tw), sa = Math.sin(tw), vx = (h.x - tgt.x)/d0, vy = (h.y - tgt.y)/d0, x = tgt.x + (vx*ca - vy*sa)*back, y = tgt.y + (vx*sa + vy*ca)*back;
-    if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y) && clear(x, y)){ x1 = x; y1 = y; break; } } if (x1 != null) break; }
+    if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y) && clear(x, y) && walkTo(run, h, x, y)){ x1 = x; y1 = y; break; } } if (x1 != null) break; }
   if (x1 == null) return false;
   if (!k) h.leapCD = L.cd*cdMul(h);
   h.leap = {x0: h.x, y0: h.y, x1, y1, t: 0, dur: L.dur, tgt: tgt.id, k: k || 1}; h.path = null; h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1; h.anim.atk = .3;
@@ -1420,9 +1426,9 @@ function castOne(run, h, q, X){
     else if (q.kind === 'stun' && inReach && !(tgt.stunT > run.t)){ tgt.stunT = run.t + (tgt.kit ? q.power*.3 : q.power); used = true; }
     else if (q.kind === 'dot' && inReach){ tgt.dots = tgt.dots || []; tgt.dots.push({dps: blow()*P/4, until: run.t + 4, src: h.id}); used = true; }
     else if (q.kind === 'dash' && tgt && tgt.kind !== 'cage' && dist(h, tgt) > 2 && dist(h, tgt) < 6 && los(run.d, h.x, h.y, tgt.x, tgt.y)){ const at = landing(run, h, tgt, .9);      // (a free spot beside the foe: never landing inside a friend, iq-m5-081)
-      if (at){ h.x = at[0]; h.y = at[1]; hurt(run, h, tgt, blow()*P, 'melee'); if (!tgt.kit) tgt.stunT = run.t + .8; used = true; } }
+      if (at && walkTo(run, h, at[0], at[1])){ h.x = at[0]; h.y = at[1]; hurt(run, h, tgt, blow()*P, 'melee'); if (!tgt.kit) tgt.stunT = run.t + .8; used = true; } }
     else if (q.kind === 'leap'){ const f = near.find(z => !KF(z).proj && dist(h, z) < 1.3); if (f){ const d0 = Math.max(.01, dist(h, f));
-      for (const k of [1, .7, .45]){ const nx = h.x + (h.x - f.x)/d0*q.power*k, ny = h.y + (h.y - f.y)/d0*q.power*k; if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny)){ h.x = nx; h.y = ny; h.path = null; used = true; break; } } } }
+      for (const k of [1, .7, .45]){ const nx = h.x + (h.x - f.x)/d0*q.power*k, ny = h.y + (h.y - f.y)/d0*q.power*k; if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny) && walkTo(run, h, nx, ny)){ h.x = nx; h.y = ny; h.path = null; used = true; break; } } } }
     else if (q.kind === 'heal' && (hurtAllies.length >= 2 || (hurtAllies[0] && hurtAllies[0].hp < hurtAllies[0].maxHp*.5))){ const n = Math.round(heal()*P); for (const a of allies) if (dist(h, a) < 5){ a.hp = Math.min(a.maxHp, a.hp + n); run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); }
       if (q.burn) for (const f of near) if (dist(h, f) < 3) hurt(run, h, f, blow()*q.burn*q.rm, 'fire'); used = true; }
     else if (q.kind === 'hot' && hurtAllies.length){ const a = hurtAllies[0]; X.at = a; a.dots = a.dots || []; a.dots.push({hps: heal()*P/5, until: run.t + 5, src: h.id}); used = true; }
@@ -1478,7 +1484,7 @@ function rareCast(run, h, q, X, P, inReach){
       if (q.pulse === 'slam'){ h.buffs.push({k: 'dmg', v: q.power, until: t + q.dur}); h.buffs.push({k: 'armour', v: .3, until: t + q.dur}); }
       return true; }
     case 'leapshot': { const f = near.find(z => !KF(z).proj && dist(h, z) < 1.3); if (!f) return false; const d0 = Math.max(.01, dist(h, f));
-      for (const k of [2.5, 1.8, 1.2]){ const nx = h.x + (h.x - f.x)/d0*k, ny = h.y + (h.y - f.y)/d0*k; if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny)){ h.x = nx; h.y = ny; h.path = null; break; } }
+      for (const k of [2.5, 1.8, 1.2]){ const nx = h.x + (h.x - f.x)/d0*k, ny = h.y + (h.y - f.y)/d0*k; if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny) && walkTo(run, h, nx, ny)){ h.x = nx; h.y = ny; h.path = null; break; } }
       const dm = blow()*P; for (const z of near.filter(z => seen(z, 7)).sort((a, b) => dist(h, a) - dist(h, b)).slice(0, q.n || 3)) hurt(run, h, z, dm, 'shot'); return true; }
     case 'zone': { const holy = !!q.holy, cx = holy ? h.x : tgt && tgt.x, cy = holy ? h.y : tgt && tgt.y;
       if (holy ? !(hurtAllies.length >= 2 || crowd(h.x, h.y, q.r || 2).length >= 3) : !(inReach && (crowd(tgt.x, tgt.y, q.r || 2).length >= 2 || great(tgt)))) return false;
@@ -2770,10 +2776,11 @@ const SCENE_FOE = {
   bear: {mon: {fam: 'beast', look: 'bear', role: 'brute', el: 'physical'}, hp: 14, dmg: 5.5, name: 'She-bear'},
   boar: {mon: {fam: 'beast', look: 'boar', role: 'brute', el: 'physical'}, hp: 7, dmg: 2.6, name: 'Boar'},      // (the Company's camp, iq-m5-100)
   // the places' own scenes (iq-m5-043). The Long Hunt's great beasts, built by the monster builder at their own size (a
-  // brute or a skirmisher of the beasts, its body scaled up, never a regular monster made bigger in number only)
-  cavebear: {mon: {fam: 'beast', look: 'bear', role: 'brute', el: 'physical'}, hp: 30, dmg: 6, name: 'The cave bear', big: 1.8, layers: ['mq_beast_bear']},
-  whitewolf: {mon: {fam: 'beast', look: 'wolf', role: 'skirmisher', el: 'frost'}, hp: 26, dmg: 5.5, name: 'The white wolf of the pass', big: 1.7, tint: '#dfeaff'},
-  tusker: {mon: {fam: 'beast', look: 'boar', role: 'brute', el: 'physical'}, hp: 28, dmg: 6, name: 'The old tusker', big: 1.75},
+  // brute or a skirmisher of the beasts, its body scaled up, never a regular monster made bigger in number only; iq-m5-116:
+  // bigger than a horse, as the hunters say, not a bear a little over a man's height)
+  cavebear: {mon: {fam: 'beast', look: 'bear', role: 'brute', el: 'physical'}, hp: 30, dmg: 6, name: 'The cave bear', big: 2.4, layers: ['mq_beast_bear']},
+  whitewolf: {mon: {fam: 'beast', look: 'wolf', role: 'skirmisher', el: 'frost'}, hp: 26, dmg: 5.5, name: 'The white wolf of the pass', big: 2.1, tint: '#dfeaff'},
+  tusker: {mon: {fam: 'beast', look: 'boar', role: 'brute', el: 'physical'}, hp: 28, dmg: 6, name: 'The old tusker', big: 2.3},
   // what breaks through into the deep seam
   burrower: {mon: {fam: 'beast', look: 'centipede', role: 'archer', el: 'poison'}, hp: 3.4, dmg: 1.2, name: 'Deep centipede'},
   tunnelrats: {mon: {fam: 'beast', look: 'rats', role: 'skirmisher', el: 'physical'}, hp: 2.4, dmg: .9, name: 'Tunnel rats'},
@@ -2825,7 +2832,7 @@ function closeBeats(S, bk, beats){
 /* a foe who knelt gets up again (the Company went down after all) */
 function z_up(f){ f.yielded = false; f.bound = false; f.anim.work = 0; }
 export function newScene(o){
-  const seed = o.seed >>> 0, S = o.spec || sceneSpec(o.id) || {beats: {any: []}}, d = buildArea(o.areaSeed != null ? o.areaSeed >>> 0 : seed, o.map || S.map || 'road', o.land);
+  const seed = o.seed >>> 0, S = o.spec || sceneSpec(o.id) || {beats: {any: []}}, d = buildArea(o.areaSeed != null ? o.areaSeed >>> 0 : seed, o.map || S.map || 'road', o.land); d.vobjs = sceneDress(o.id, d);      // (what the scene brings for the eye: a toll's chain, a wedding's arch; view only, iq-m5-116)
   const bk = o.branch != null && S.beats[o.branch] ? o.branch : S.beats[o.luck > 0 ? 'ok' : 'bad'] ? (o.luck > 0 ? 'ok' : 'bad') : 'any';
   const beats = closeBeats(S, bk, (o.branch != null && S.beats[o.branch]) || S.beats[o.luck > 0 ? 'ok' : 'bad'] || S.beats.any || []);      // every scene ends properly (iq-m5-064): its closing beats
   const run = {seed, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, downed: new Set(), endT: 0, yields: S.yields || 0},
@@ -2892,7 +2899,7 @@ export function newScene(o){
   const P = partyStrength(run); for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*P.off); f.scale = (f.scale || 1)*P.def; }
   // in single combat the foe is matched to the one who steps up, not to the Company
   if (beats.some(b => b[0] === 'duel') && run.foes[0]){ const hero = sceneWho(run, 'hero'), f = run.foes[0], off = Math.max(.5, Math.pow(heroOffense(run, hero), 1.35)), def = Math.max(.5, Math.pow(heroDefense(run, hero), 1.1));
-    f.maxHp = f.hp = Math.round(f.hp/P.off*off); f.scale = f.scale/P.def*def;
+    f.maxHp = f.hp = Math.round(f.hp/P.off*off*(hero && hero.cls === 'cleric' ? DUEL_HEALER : 1)); f.scale = f.scale/P.def*def;      // (a cleric's blows are fewer than its strength says: its bout as long as a fighter's, iq-m5-116)
     if (o.duelK){ f.maxHp = f.hp = Math.round(f.hp*o.duelK); f.scale *= Math.sqrt(o.duelK); } }      // a champion higher on the King's Lists is a little harder
   if (o.foeK) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*o.foeK); f.scale = (f.scale || 1)*Math.sqrt(o.foeK); }
   run.scene.total = run.foes.length;
@@ -3032,6 +3039,10 @@ export function sceneStep(run){
   else if (S.phase === 'fight' || S.phase === 'duel'){
     const D = S.duel, live = run.foes.filter(f => f.alive && !f.fleeing && !f.yielded), H = standing(run);
     run.inFight = live.length > 0;
+    // in single combat a mended wound counts for less (iq-m5-116; the user's Round 11: "the Clerics' long Lists bouts sped
+    // up"): of what either of the two heals between one moment and the next, DUEL_MEND keeps a share, so a healer's bout runs
+    // about as long as a fighter's; the heralds' dice still decide it (sim/placescenes.js listsBout)
+    if (D) for (const u of [D.hero, D.foe]){ if (!u) continue; if (u._dhp != null && u.hp > u._dhp) u.hp = u._dhp + (u.hp - u._dhp)*DUEL_MEND; u._dhp = u.hp; }
     for (const h of H){ const near = D ? (h === D.hero ? live : []) : live.filter(f => dist(f, h) < 14); if (heroAct(run, h, near)) continue;
       if (D && h !== D.hero){ const [tx, ty] = around(sceneSpot(run, 'north'), h.slot); if (Math.hypot(tx - h.x, ty - h.y) > .5) moveToward(run, h, tx, ty, CLASSES[h.cls].speed*WALK, {near: .3}); } }
     for (const f of run.foes) if (f.alive) sceneFoe(run, f);

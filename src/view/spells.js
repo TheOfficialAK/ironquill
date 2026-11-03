@@ -14,6 +14,7 @@
    Nothing outlives its caster: a fallen or vanished caster takes its cast with it, and a cast's lingering ends with the
    fight. Cosmetic only: particles come from the cast's own seed, never the run's random stream. */
 import { SPELLS, ELEM, SIDE_COL, BADGE, WORD, STAT_WORD, sideOfKind } from './spellbook.js';
+import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added light a frame (iq-m5-116)
 import { RARE, skillOf } from '../sim/skills.js';
 const TAU = Math.PI*2, r0 = Math.round;
 /* caps (the policing reads them): particles a layer, the whole-view flash, a single glow's strength, casts at full glow */
@@ -34,7 +35,7 @@ function glowCv(c){ if (typeof document === 'undefined' || !FXCAP.sprites) retur
     gr.addColorStop(0, `rgba(${c},1)`); gr.addColorStop(.3, `rgba(${c},.5)`); gr.addColorStop(.65, `rgba(${c},.14)`); gr.addColorStop(1, `rgba(${c},0)`); x.fillStyle = gr; x.fillRect(0, 0, 48, 48);
     if (GC.size > 160) GC.clear(); GC.set(c, cv); }
   return cv; }
-export function glow(g, x, y, r, c, a){ a = Math.min(a*DIM, FXCAP.glow); if (!(a > .004) || !(r > .5)) return; const cv = glowCv(c), op = g.globalCompositeOperation; if (op !== 'lighter') g.globalCompositeOperation = 'lighter';
+export function glow(g, x, y, r, c, a){ a = takeGlow(r, Math.min(a*DIM, FXCAP.glow)); if (!(a > .004) || !(r > .5)) return; const cv = glowCv(c), op = g.globalCompositeOperation; if (op !== 'lighter') g.globalCompositeOperation = 'lighter';
   if (cv){ const ga = g.globalAlpha; g.globalAlpha = ga*a; g.drawImage(cv, x - r, y - r, r*2, r*2); g.globalAlpha = ga; }
   else { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rgba(c, a)); gr.addColorStop(1, rgba(c, 0)); g.fillStyle = gr; g.fillRect(x - r, y - r, r*2, r*2); }
   if (op !== 'lighter') g.globalCompositeOperation = op; }
@@ -47,7 +48,7 @@ function column(g, x, y0, w, h, c, a){ if (!(a > .004) || w < .5 || h < 1) retur
   else { const gr = g.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, rgba(c, 0)); gr.addColorStop(1, rgba(c, a)); g.fillStyle = gr; g.fillRect(r0(x - w/2), y0, Math.max(1, r0(w)), h); }
   if (op !== 'lighter') g.globalCompositeOperation = op; }
 /* the whole view, faintly (Ascended only, and the greatest falls) */
-function flash(g, c, a){ a = Math.min(a, FXCAP.flash)*DIM; if (a <= .002) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.fillStyle = rgba(c, a); g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); }
+function flash(g, c, a){ a = takeFlash(Math.min(a, FXCAP.flash)*DIM); if (a <= .002) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.fillStyle = rgba(c, a); g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); }
 const add = g => { if (g.globalCompositeOperation !== 'lighter') g.globalCompositeOperation = 'lighter'; }, paint = g => { if (g.globalCompositeOperation !== 'source-over') g.globalCompositeOperation = 'source-over'; };      // (a state change only when it changes)
 const px = (g, x, y, w, h, c, a) => { g.fillStyle = rgba(c, a); g.fillRect(r0(x), r0(y), w, h); };
 function line(g, x0, y0, x1, y1, c, a, w){ g.strokeStyle = rgba(c, a); g.lineWidth = w || 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }

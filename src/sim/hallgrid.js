@@ -86,6 +86,8 @@ export const LANES = [[3, 12, 59, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 
 const SQUARE = o({x: 28, y: 33, w: 8, h: 11}), YARD = o({x: 3, y: 47, w: 13, h: 14}), RANGE = o({x: 17, y: 47, w: 11, h: 10}),
   ORCHARD = o({x: 35, y: 47, w: 10, h: 7}), GARDEN = o({x: 35, y: 55, w: 10, h: 7}), POND = o({x: 4, y: 37, w: 7, h: 6}), PADDOCK = o({x: 47, y: 53, w: 10, h: 9});
 const WALL_RING = (([x, y, w, h]) => ({x, y, w, h}))(oS([1, 1, 62, 63])), GATE = {x: MX(30) + OX, w: 4};
+/* smooth value noise over the cells (0 to 1), seeded by k: drifts and patches, not cell by cell */
+const smoothN = (x, y, sc, k) => { const X = Math.floor(x/sc), Y = Math.floor(y/sc), fx = x/sc - X, fy = y/sc - Y, u = fx*fx*(3 - 2*fx), v = fy*fy*(3 - 2*fy), a = hsh(X, Y, k + 40), b = hsh(X + 1, Y, k + 40), c = hsh(X, Y + 1, k + 40), d = hsh(X + 1, Y + 1, k + 40); return a + (b - a)*u + (c - a)*v + (a - b - c + d)*u*v; };
 const hsh = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul((k | 0) + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 /* the inside of a footprint, and its door cells (the wall cells opened) with the way out */
 function inner(f){ return {x: f.x + 1, y: f.y + 1, w: f.w - 2, h: f.h - 2, door: f.door}; }
@@ -123,8 +125,8 @@ export function buildHall(g, opts){
   const laneKind = r >= 3 ? FK.cobble : FK.sand;
   for (const [x0, y0, w, h] of LANES) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++){
     // an overgrown estate: the old tracks show only in worn strips until the lanes are cleared (rank E)
-    const worn = r >= 1 || (x - x0 + y - y0) % 3 !== 0 || x0 === GATE.x; fk[at(x, y)] = worn ? (x0 === GATE.x || y0 === OY + MY(32) ? (r >= 2 ? FK.cobble : FK.sand) : laneKind) : FK.grass; K(x, y); }
-  for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = SQUARE.x; x < SQUARE.x + SQUARE.w; x++){ fk[at(x, y)] = r >= 2 ? FK.flag : r >= 1 ? FK.sand : (hsh(x, y, 1) < .5 ? FK.sand : FK.grass); }
+    const worn = r >= 1 || smoothN(x, y, 2.2, 5) > .3 || x0 === GATE.x;      /* (in drifts of turf, not stripes: iq-m5-116) */ fk[at(x, y)] = worn ? (x0 === GATE.x || y0 === OY + MY(32) ? (r >= 2 ? FK.cobble : FK.sand) : laneKind) : FK.grass; K(x, y); }
+  for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = SQUARE.x; x < SQUARE.x + SQUARE.w; x++){ fk[at(x, y)] = r >= 2 ? FK.flag : r >= 1 ? FK.sand : (smoothN(x, y, 2.4, 1) < .5 ? FK.sand : FK.grass); }
   // the way across the square is kept clear, round its centrepiece (a well from rank E, a fountain from rank A, drawn in
   // 3D on its real footprint so people walk round it)
   const CP = r >= 5 ? {id: 'fountain', x: SQUARE.x + 1, y: SQUARE.y + 5, w: 5, h: 5} : r >= 1 ? {id: 'well', x: GATE.x + 1, y: SQUARE.y + Math.floor(SQUARE.h/2), w: 1, h: 1} : null;
@@ -139,7 +141,10 @@ export function buildHall(g, opts){
     if (state === 'ruin'){
       // the foundation: low broken walls round the old floor, the way in where the door was, weeds and fallen stone inside
       rect(f.x, f.y, f.w, f.h, FK.grass);
-      for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (hsh(x, y, 3) < .55) fk[at(x, y)] = floor === FK.plank ? FK.sand : floor;
+      // the old floor shows in drifts where the turf has not taken it, more of it towards the middle (iq-m5-116; the audit:
+      // "the ruin's checkerboard overgrowth": one cell paved, the next grass, was a board, not a ruin)
+      for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const mx = Math.abs((x + .5 - b.x)/b.w - .5)*2, my = Math.abs((y + .5 - b.y)/b.h - .5)*2;
+        if (smoothN(x, y, 2.6, 3) + .32*(1 - Math.max(mx, my)) > .62) fk[at(x, y)] = floor === FK.plank ? FK.sand : floor; }
       const isDoor = (x, y) => dc.some(([dx, dy]) => dx === x && dy === y);
       for (let x = f.x; x < f.x + f.w; x++) for (const y of [f.y, f.y + f.h - 1]) if (!isDoor(x, y) && hsh(x, y, 4) < .7) putV('wall_lo', x, y, lowV(x, y, false, true), {why: 'structure'});
       for (let y = f.y + 1; y < f.y + f.h - 1; y++) for (const x of [f.x, f.x + f.w - 1]) if (!isDoor(x, y) && hsh(x, y, 4) < .7) putV('wall_lo', x, y, lowV(x, y, true, true), {why: 'structure'});
@@ -179,7 +184,7 @@ export function buildHall(g, opts){
       for (let x = f.x; x < f.x + f.w; x++) if (!isDoor(x, f.y + f.h - 1) && hsh(x, f.y + f.h - 1, 6) < .6) putV('wall_lo', x, f.y + f.h - 1, lowV(x, f.y + f.h - 1, false, true), {why: 'structure'});
       for (let y = f.y + 8; y < f.y + f.h - 1; y++) if (hsh(f.x, y, 6) < .7) putV('wall_lo', f.x, y, lowV(f.x, y, true, true), {why: 'structure'});
       for (let y = f.y + 1; y < f.y + f.h - 1; y++) if (hsh(f.x + f.w - 1, y, 6) < .65) putV('wall_lo', f.x + f.w - 1, y, lowV(f.x + f.w - 1, y, true, true), {why: 'structure'});
-      for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (hsh(x, y, 7) < .35) fk[at(x, y)] = FK.grass;
+      for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (smoothN(x, y, 2.4, 7) < .35) fk[at(x, y)] = FK.grass;
       for (const [x, y, sx, sy] of dc){ K(x + sx, y + sy); }
       // the founders' camp in the corner: a fire, bedrolls round it, firewood and a bucket
       place('campfire', b.x + 3, b.y + 3, {light: 1});
@@ -270,7 +275,7 @@ export function buildHall(g, opts){
   // the pond (dug out again at rank B; a reedy hollow before)
   rooms.pond = {id: 'pond', name: 'Pond', x: POND.x, y: POND.y, w: POND.w, h: POND.h, tier: r >= 4 ? 1 : 0, grounds: true};
   if (r >= 4){ for (let y = POND.y + 1; y < POND.y + POND.h - 1; y++) for (let x = POND.x + 1; x < POND.x + POND.w - 1; x++) if (!((x === POND.x + 1 || x === POND.x + POND.w - 2) && (y === POND.y + 1 || y === POND.y + POND.h - 2))) tiles[at(x, y)] = T.WATER; }
-  else for (let y = POND.y + 1; y < POND.y + POND.h - 1; y++) for (let x = POND.x + 1; x < POND.x + POND.w - 1; x++) fk[at(x, y)] = hsh(x, y, 9) < .6 ? FK.sand : FK.grass;
+  else for (let y = POND.y + 1; y < POND.y + POND.h - 1; y++) for (let x = POND.x + 1; x < POND.x + POND.w - 1; x++) fk[at(x, y)] = smoothN(x, y, 2, 9) < .6 ? FK.sand : FK.grass;
   // the paddock (rank B): a rail fence round it, a gate on the lane
   rooms.paddock = {id: 'paddock', name: 'Paddock', x: PADDOCK.x, y: PADDOCK.y, w: PADDOCK.w, h: PADDOCK.h, tier: r >= 4 ? 1 : 0, grounds: true};
   if (r >= 4) PL.ring(PADDOCK, 'fence', [[PADDOCK.x, PADDOCK.y + 3], [PADDOCK.x, PADDOCK.y + 4]]);
