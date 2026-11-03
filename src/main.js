@@ -437,6 +437,8 @@ function frame(now){
     realm.tick(guild, vdt * Math.max(1, speed), hour); realm.uiK = k;
     if (hud.followSquad){ const q = ((guild.squads || {}).list || []).find(z => z.id === hud.followSquad.id);      // a squad followed (iq-m5-071): the map keeps it in the middle, easing there
       if (!q) hud.followSquad = null; else { const p = squadPt(guild, q), c = realm.cam || p, e = Math.min(1, dt*4); realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); } }
+    if (realm.glide){ const p = realm.partyPt(guild) || realm.glide.to, c = realm.cam || p, e = Math.min(1, dt*5);      // gliding to the Company (FIND THE COMPANY), on to it if it walks
+      realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); if (Math.hypot(p[0] - realm.cam[0], p[1] - realm.cam[1]) < 1.5) realm.glide = null; }
     realm.draw(wg, guild, world.width, world.height, vt);
     growWarm();      // a town whose works grew it is laid out in the background, so the map can draw its new quarter (src/world/grow.js)
     { const T = trip(), pt = realm.partyWorld || placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); hud.realmPlace = pt ? regionAt(pt[0], pt[1]) : 'vellmarch'; }
@@ -540,6 +542,7 @@ function move(ev){
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'camp' && campMap) campMap.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.follow) hud.follow = null;      // looking around lets go of the hero being followed
   if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
+  if (drag.moved > 6 && hud.findCard && hud.modal && hud.modal.k === 'realm') hud.findCard = null;      // and puts away the card of where the Company is
 }
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
 function cancel(ev){ clearTimeout(holdT); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
@@ -585,9 +588,15 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     if (hud.mode === 'town'){ const tw = curTown(), w = tw.walkers.get('h_' + n); if (w){ tw.cam = [w.x, w.y]; w.found = now; } }
     else if (hud.mode === 'hall'){ for (const w of hall.walkers.values()) if (w.name === n){ hall.cam = [w.x, w.y]; w.found = now; } } };
   hud.onWatchBeyond = e => watchBeyond(e);
-  hud.onFindCompany = () => { const T = guild.realm.trip; let p = realm.partyWorld;
-    if (!p && T) p = T.phase === 'home' ? placePt(T.place) : T.site && siteById(T.site) ? [siteById(T.site).x, siteById(T.site).y] : null;
-    if (p) realm.focus(p[0], p[1]); };
+  // FIND THE COMPANY (iq-m5-084, the user, 3 Nov: "tap to bring us to where the company is ... instead of having to pan all
+  // the way back"): from anywhere, the realm map opens, eases back to its usual zoom and glides to the Company (the frame
+  // keeps easing, following it on the road); a small card then offers its town, the hall, the camp or the dungeon
+  hud.onFindCompany = () => { const T = guild.realm.trip; let p = realm.partyPt(guild);
+    if (!p) p = !T ? placePt('hall') : T.phase === 'home' ? placePt(T.place || 'hall') : T.site && siteById(T.site) ? [siteById(T.site).x, siteById(T.site).y] : T.dest ? placePt(T.dest) : null;
+    if (!p) return; hud.followSquad = null; hud.follow = null; if (!hud.modal || hud.modal.k !== 'realm') hud.open({k: 'realm'});
+    if (!realm.cam) realm.focus(p[0], p[1]); realm.glide = {to: p}; realm.follow = true;
+    zoomT.realm = ZOOM.realm[2]; focus.realm = [dev.W/2, dev.H/2];      // back to the map's usual zoom, about the middle of the screen
+    hud.findCard = hud.findWhere(); if (hud.findCard) hud.findCard.at = performance.now()/1000; };
   hud.onAnswer = yes => answer(yes);
   // follow a hero (the user, 29 Oct): tap them anywhere in a town or the hall; null stops following
   hud.onFollow = n => { if (!n){ hud.follow = null; hud.followInfo = null; return; } hud.follow = {name: n, mode: hud.mode, at: performance.now()/1000}; if (hud.mode === 'town') curTown().stage.follow = false; };

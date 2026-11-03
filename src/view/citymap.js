@@ -584,6 +584,12 @@ export function* buildCitySteps(placeId, works){
     for (const [dx, dy] of [[-1, 0], [0, -1], [-1, -1], [1, -1], [-1, 1]]){ const j = at(o.x + dx, o.y + dy); if (j >= 0 && street[j] && tiles[j] === T.FLOOR && !block[j]) ok = false; } o.low = ok; }
   const d = {W, H, tiles, block, props, deco, decals, sky, fk, wk, traps: [], gates: [], rooms: Object.values(rooms), lastFloor: false, low: objs.filter(o => !o.in), objs};      // (the low ones drawn there, every outdoor one's shadow; objs: the grass is shaded under the trees, view/ground.js)
   if (roundInfo) d.plaza = {x: roundInfo.c[0], y: roundInfo.c[1], R: roundInfo.R};      // the round market's rings and kerb (view/ground.js)
+  /* the Cinder Reach (iq-m5-085, the user: "looks cheaply drawn"): its ground painted as cinder and sooted stone, and the
+     ash that lay about it as black blots (d_ash, d_dirt decals under the sky) laid into the ground as drifts instead
+     (view/ground.js ash); its air carries ash (view/weather.js ashAir). View only: the layout is unchanged */
+  if (ashy && !camp){ d.cinder = true; const ash = new Uint8Array(W*H); let j = 0;
+    for (const dc of decals){ const i = at(dc.c, dc.r); if (i >= 0 && sky[i] && (dc.type === 'd_ash' || dc.type === 'd_dirt')) ash[i] = dc.type === 'd_ash' ? 2 : 1; else decals[j++] = dc; }
+    decals.length = j; d.ash = ash; }
   // the 3D things that give light (lamps and lamp posts, a wayside shrine's candles, a baker's oven), lit like the lamps (iq-m5-034)
   d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (!ls) continue; const q = {type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z, sched: ls.sched, o};
     if (ls.street && !o.in) q.street = true; d.olights.push(q); }
@@ -675,7 +681,7 @@ export function* buildCitySteps(placeId, works){
     const TRV = townRiver(P);
     if (TRV && TRV.edge && kind === 'village'){ for (let x = 0; x < W; x++){ const yy = H - 10 + Math.round(Math.sin(x*.15 + 1)*1.1); for (let y = yy; y < yy + TRV.w; y++){ water(x, y); isRiver[at(x, y)] = 1; } } }
     if (stilt){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) water(x, y); }
-    if (cliff){ for (let y = 0; y < cliff; y++) for (let x = 0; x < W; x++) wall(x, y, 0); }
+    if (cliff){ for (let y = 0; y < cliff; y++) for (let x = 0; x < W; x++) wall(x, y, 3); }      // (the cliff's raw rock face, propped with mine timbers; it was the crypts' dressed stone, iq-m5-085)
     const cy0 = Math.max(y0, cliff + 4);
     for (let y = cy0; y < y1; y++) for (let x = x0; x < x1; x++){ const i = at(x, y); if (tiles[i] === T.FLOOR || stilt) ZN[i] = 0; }
     const carve = (x, y, w, h, rank, f, keep) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0) continue; if (keep && ZN[i] !== 0 && ZN[i] !== 9) continue;
@@ -2399,8 +2405,8 @@ export class CityMap {
   warmStep(ms){ if (this.ready) return true; const t0 = performance.now(); this.setWin();
     if (!this.warmList){ const L = this.L, todo = [], seen = new Set(), once = (o, fn) => { const k = o.type + ':' + (o.v | 0); if (!seen.has(k)){ seen.add(k); todo.push(fn); } };
       if (CITY.closed) for (const b of this.closed) if (this.inWinRect(b.x, b.y, b.w, b.h, 4)) todo.push(() => shadeOf(painted(b.key, b.spec)));      // (its shadow too, so the first frame only stamps it)
-      for (const o of (L.objs || []).concat(L.r3 || [])) if (this.inWinRect(o.x, o.y, o.w, o.h, 4)) once(o, () => artSteps(o.type, o.v, null, o.season));      // (a big thing painted a slice at a time)
-      for (const o of L.d.low || []) if (this.inWin(o.x, o.y, 4)) once(o, () => artSteps(o.type, o.v));
+      for (const o of (L.objs || []).concat(L.r3 || [])) if (this.inWinRect(o.x, o.y, o.w, o.h, 4)) once(o, () => artSteps(o.type, o.v, null, o.season || (L.d.cinder && !o.in ? 'cinder' : null)));      // (a big thing painted a slice at a time)
+      for (const o of L.d.low || []) if (this.inWin(o.x, o.y, 4)) once(o, () => artSteps(o.type, o.v, null, L.d.cinder ? 'cinder' : null));
       this.warmList = todo; this.warmI = 0; }
     while (this.warmI < this.warmList.length && performance.now() - t0 < ms){ const t = this.warmList[this.warmI];
       if (typeof t === 'function'){ const q = t(); if (q && typeof q.next === 'function') this.warmList[this.warmI] = q; else this.warmI++; }
@@ -2440,9 +2446,10 @@ export class CityMap {
     const all3 = this.all3 || (this.all3 = (L.objs || []).concat(L.r3 || []));      // (kept: a great city has thousands)
     for (const o of all3){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue;
       const cond = burnt && !burnt.renewed && burnt.objs.has(o) ? 'burned' : null, sea = !o.in ? o.season || season : null;
-      if (!artReady(o.type, o.v, cond, sea) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
+      const look = sea || (d.cinder && !o.in ? 'cinder' : null);      // (the Cinder Reach's things in its dark stone, iq-m5-085)
+      if (!artReady(o.type, o.v, cond, look) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
       if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
-      buildings.push({x: o.x, y: o.y, B: art(o.type, o.v, cond, sea), a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea}); }
+      buildings.push({x: o.x, y: o.y, B: art(o.type, o.v, cond, look), a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea}); }
     // a happening's own things: stalls, the gallows, a circus tent (3D), flames, buckets, lanterns, flood water
     const SV = this.stage.view(); for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)) heroes.push(w);

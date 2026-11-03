@@ -2,6 +2,63 @@
 
 iq-m5-083 built (pushed, checks run, not on main): the user's two town notes of 3 Nov. (1) No flicker among people in towns (`src/view/steady.js`: walking drawn by smoothed speed, depth with slack and a tie by id, a thirtieth of a tile of play in the drawn place, walkers turning only on a real sideways step; `view/crowd.js`: the side held when passing, a step aside keeps its facing, a walker getting nowhere stops or slips past). (2) Heroes and townsfolk do what they are said to do (`src/view/perform.js`: every life-engine activity a performance at the right building and furniture with its own pose for as long as it lasts, the follow card saying what is seen; keepers serve; townsfolk at their trades; new poses and hand-held things in the rig). With them (the user, 3 Nov): staff keep opening hours by kind of building (at work, closing up, home; lights out when shut) and panning a great town never shows black (the window reaches back to the screen as drawn; buildings on screen always painted; `tools/panedge83.cjs`). View only; determinism same. Police `tools/police/townlife.mjs` (main fails it: order 14.9, pose 32, jitter 540 a person-minute, card matched 29%; the branch 0.8, 0.9, 22, 100%). Details in `docs/m5-living.md` (section iq-m5-083). To release: merge onto main beside `work-heroart82` (watch `view/rigdata.js` and `view/rig.js`: this branch adds poses, `SIT_WORK`, `WALK_HOLD`, `WORK_RATE`, `TOOL`; check the tools sit in the hand on the redrawn figures), rerun the checks, republish the preview with the two new src files (`src/view/steady.js`, `src/view/perform.js`).
 New standing rule (3 Nov): every engine takes a pass at every job; the report says which and what they caught.
+# Checkpoint (3 Nov 2026; main at iq-m5-080 plus doc commits). RESUME HERE: this top section is the single current list.
+
+## In flight (helpers on Opus 5.5 at high effort)
+- iq-m5-081 `work-bestiary81`: new monster families (barrow dead, forest spirits, elemental spirits, trolls, giants, cave-folk, witch-crones, wisp-mothers, water lurkers, ice wraiths, spider broods) and bosses of their own for the beasts and crawlers.
+- iq-m5-082 `work-heroart82`: heroes, NPCs and every piece of gear and its icon redrawn to iq-m5-080's realism; rare and better loot lying on the dungeon floor with its glow until a hero picks it up. Atlas: after merging with 081, rerun the art pipeline (each keeps its own tools/art file).
+- iq-m5-083 `work-townlife83`: town flicker fixed at the root; heroes and NPCs actually perform their activities (the follow card matches what is seen).
+- iq-m5-084 `work-find84`: a visible "find the Company" button on the realm map, the Heroes tab and in town/hall views.
+- iq-m5-085 `work-cinder85`: Cinderhold looked through (the user: "looks cheaply drawn"): buildings, soot, furnace mouths and their light, smoke, cinder ground and ash drifts, ash in the air, props in its own stone, 3D mine heads, the cliff's rock face (view only; details in `docs/m5-living.md`). Merge notes: touches `view/citymap.js` only at the cliff's wall kind, `d.cinder`/`d.ash` after the layout and the `'cinder'` look in `view()`'s art calls (overlap with `work-townlife83` possible there); `view/world.js` at the building loop (furnaces, smoke kinds), the lights, `ashAir` and the wall sprites (overlap with `work-heroart82` possible). Proposed next: the reach's own stall cloths; slag heaps, rails and chains placed by the World Builder (a layout change, needs the nod); darker forge smoke over the town on the realm map.
+
+## Queued next (the user, 3 Nov): taverns and gathering places significantly bigger; front walls of visitable buildings go down when panned over (peek in; homes stay shut); plus: tap the NPC in charge of a visitable place (barkeep, trader, smith, priest...) to see a conversation, rumours or a quest to start; then the fixes from the whole-game realism + World Builder audit (running). A quest rework is being proposed for the user's sign-off ("quests need a rework, its pretty vague in terms of management and what can or should be done"). Staff staying until closing with lights off, and panning culling, went into iq-m5-083.
+
+## Quest rework: APPROVED (the user, 3 Nov, "accept all"; see CLAUDE.md and the proposal page). Build order A–F after iq-m5-083 lands (it touches life.js and citymap.js). The Steward accepts and prioritises quests and paces the story (not too fast). Seasons follow the calendar (audit item).
+
+## Epic quests (the user, 3 Nov), after the quest rework
+Epic side quests and main-story epics that take the Company into unique, lengthy instances (like WoW's): an extremely long underground journey through a vast old mine of the Old Folk (in the spirit of LOTR's dwarf mines), a snowy mountain pass and hiking routes, long forest treks past hidden elven cities that sell enchanted unique equipment; mountainous, hiking and snowy areas added among places to visit. Each a series of linked stages with very detailed realistic environments and equipment, meant to be watched throughout; saved regularly at stage points and the game paused (not time away) while the app is minimised during an epic. All engines take a pass. Needs a short design (stages, pacing with the Steward, rewards, gear) for sign-off before building.
+Start page and app icon (the user, 3 Nov): a sleek animated start page for cold launch and resume, and a cooler app icon; options page being made for the user to pick.
+
+## Realism + World Builder audit (3 Nov; 107 shots in scratchpad/realism-audit): fixes to build after the in-flight builds
+Weather/light: rain and puddles still inside walls-down interiors and the hall's cut rooms (mask every footprint; puddles too); seasons contradict the calendar (autumn trees in Thawmoot, snow while it rains) – follow the calendar's month now; realm-map night too bright and every window lit; fog invisible on the realm map; street lamps lit at noon, hall torches by day; townsfolk stay out in heavy rain.
+Towns: Highmoor's palace a blank box, the arena without stands; squares packed with idle clones (cap by hour, give reasons); trees on Saltmere's piers, empty docks, no moored ship, a launch without a crowd; Reedmarsh's training yard in the fen, reeds through planks; villages cramped, shrines jammed on houses; thatch drawn as planks; dark "puddles" on dry roads; evening tavern crowds standing while chairs are empty.
+Guild Quarter: ash decals like black spiders; the ruin's checkerboard overgrowth and repeated boulders; big empty late lawns.
+Scenes: black voids at scene map edges; the Long Hunt walled in dressed stone with flat snow and a small beast; the deep seam in brick; the Lists' stands nearly empty; the toll without a chain; the wedding without wedding things; the forward camp thin (no smith's anvil, stash chest, horse line).
+Dungeons: settings look alike (barrow, catacomb, abbey, sewer, mine in the same brick; the Sinks without a channel); neat bunks in tombs; the Frost Giants' Howe at human scale; rain over the Saltwatch rooms; effects can white out the screen, level-up popups stacked.
+Realm map: uniform scatter (boulder polka dots, even stumps, lollipop rows); identical houses (Reedmarsh, Saltmere, Highmoor reads as a village); region labels over towns.
+
+## Missed or partly built (audit, 3 Nov): START AFTER the in-flight builds land (the user, 3 Nov)
+1. A recruit from a rescue (round 10): a rescued sellsword or a guard's kin may ask to join when a bed is free.
+2. The Pilgrims' Way and its stamp (round 7; the Way is in docs/m5-places-ideas.json, not built).
+3. Lone travellers on the realm map: heroes mending away or travelling back to the Company (g.realm.rejoin) drawn on the map, not only listed.
+4. The summary model's party make-up refit for the new callings (sim/away.js comp is guessed).
+5. Path skill icons of their own (the 54 reuse their family's shapes).
+6. The unlock ladder's missing parts: new puzzle kinds (not only twists), new boss mechanics per grade, rival ambushes inside dungeons.
+7. iq-m5-043 rough edges: UI audit cases for the deep seam, the Long Hunt and the Lists; an elk sprite; the mine gallery's own walls; a herald's line too long for a bubble; the Clerics' long Lists bouts sped up.
+8. Hard to find: the Cabinet of Curiosities only from the archive's sheet (add from the Guild screen and the pack); LAY AN AMBUSH only on an on-screen rival party (add on the rival's page); the beyond-the-dungeon WATCH chip only for 10 game hours (add a WATCH list); hidden ways in only on a site's sheet; the pack only on Company members' pages.
+9. Atlas past 4,096 px tall: a second atlas page before more art lands.
+10. Fire still floats above its torch or brazier in places (the user, 3 Nov): flames anchored exactly on their source everywhere, with a police check. (Held torches and glowing weapons as the visible source of a hero's light went into iq-m5-082.)
+11. Checks: G7/G8 at-level wins 24/24 (aim ~80–92%); the relics late-find warnings on seeds 4100/5200.
+
+## For M6 and later (keep on the list)
+Chapter-house squads; raiders' own kits for the new callings; bad-luck protection on rare drops (with item sets); the world boss (the end game's last mark, E.bossSlain, is never set until then); dragons as world bosses; raiding rival halls; seasons and the feast calendar; hero stats, loyalty and poaching; item sets; audio; R1–R4. Then the end game (new realm, Ascension, Dynasty, L1–L3, K2); launch (text size, reduce motion, save slots, wipe, deploy when the user says; needs the FIREBASE_SERVICE_ACCOUNT environment secret).
+
+## Queued, in order (after the in-flight builds)
+The lushness pass (realm map fuller; depth at every water's edge starting with the port wharf; true back views; armour tiers; table heights; path icons); places as scenes and portraits; the rest of M5 (stress and traits, collections, the rest of the place ideas); the weave audit (ask first).
+
+## Answered 3 Nov
+Squads' quests don't raise standing; back walls full height; the longer road to rank S accepted; floor loot; helpers on Opus 5.5 high.
+
+## Open choices: ACCEPTED as recommended (the user, 3 Nov: "yes accept all")
+079 ladder chances (LAD), contract gold up, G7/G8 100%; 071 squad quest odds 3/10, purse a tenth, reach beyond 12 h with a camp; 070 formation shape, start delays, squads/strangers/escorts walking the same way; 073 Armoury numbers, estate 7 cells wider, trophy hall floor, great hall finery, end-game finest rooms incl. the Armoury; 067j firmer wear; 076 courtesans towns only, one a tavern; 068 road scenes' own sitting beats, no bench on Saltmere's plaza; 066c Brann speaks the healer's part, the fierce voice for other berserkers, "Wren-of-Song"; 080 lint on single-pixel sparks.
+
+---
+
+(Older entries below are history; the list above supersedes them.)
+
+# Checkpoint (3 Nov 2026; branch `work-find84` at iq-m5-084, from main at iq-m5-080). Resume here.
+
+iq-m5-084 built (pushed, checks run, not on main): FIND THE COMPANY (the user, 3 Nov): a round compass-and-pennant button, always at the bottom right of the realm map, beside THE COMPANY on the HEROES page, and in a town, the hall or a forward camp while the Company is elsewhere; one tap opens the realm map, eases it back to its usual zoom and glides to the Company, then a card offers its town, the hall, the camp or its dungeon (GO THERE / WATCH). The old taps kept; tip with HOW and the travel page. View only (`view/hud.js`, `main.js`, `view/realmmap.js`). Details in `docs/m5-living.md` (iq-m5-084). Other helpers in flight: `work-townlife83`, `work-heroart82`.
 
 # Checkpoint (2 Nov 2026, night; branch `work-monart80` at iq-m5-080, from main at iq-m5-079). Resume here.
 

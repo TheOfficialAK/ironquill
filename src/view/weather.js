@@ -183,3 +183,21 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
   // a storm: now and then the sky lights up
   if (k === 'storm'){ if (sky.flash <= 0 && Math.random() < dt*.06) sky.flash = .35; if (sky.flash > 0){ sky.flash -= dt; g.fillStyle = `rgba(230,236,255,${Math.max(0, sky.flash)*.9})`; g.fillRect(0, 0, W, H); } }
 }
+
+/* the Cinder Reach's air (iq-m5-085, Cinderhold: "ash haze, never covering interiors"): flakes of ash from the stacks
+   drifting down over the open ground with the wind, turning as they fall, never drawn over an open building's inside
+   (indoor, as the rain). Cosmetic: its own Math.random, never the sim's */
+let ash = null;
+export const ASH_AIR = {on: true};      // (off: no ash in the air, for tools/townperf.cjs to tell its cost)
+export function ashAir(g, cells, open, S, now, W, H, indoor){
+  if (!ASH_AIR.on) return; const ground = cells.filter(([c, r]) => open(c, r)); if (!ground.length) return;
+  if (!ash) ash = {t: now, f: []}; const dt = Math.min(.1, Math.max(0, now - ash.t)); ash.t = now;
+  const want = Math.min(140, Math.round(ground.length*.22));
+  while (ash.f.length < want){ const [c, r] = ground[Math.floor(Math.random()*ground.length)]; ash.f.push({c: c + Math.random(), r: r + Math.random(), h: 10 + Math.random()*120, v: 7 + Math.random()*7, ph: Math.random()*6.3, k: Math.random()}); }
+  if (ash.f.length > want) ash.f.length = want;
+  for (const f of ash.f){ f.h -= f.v*dt; f.c += dt*.16; f.r -= dt*.05;
+    if (f.h <= 0){ const [c, r] = ground[Math.floor(Math.random()*ground.length)]; Object.assign(f, {c: c + Math.random(), r: r + Math.random(), h: 60 + Math.random()*80}); continue; }
+    const [x, y] = S(f.c, f.r), px = Math.round(x + Math.sin(now*1.3 + f.ph)*3), py = Math.round(y - f.h); if (px < 0 || py < 0 || px >= W || py >= H || (indoor && indoor(px + .5, py + .5))) continue;
+    const a = Math.min(1, f.h/14)*.75, spin = Math.sin(now*4 + f.ph) > 0;
+    g.fillStyle = f.k < .7 ? `rgba(176,172,166,${a.toFixed(2)})` : `rgba(70,66,64,${a.toFixed(2)})`; g.fillRect(px, py, spin ? 2 : 1, 1); }
+}
