@@ -525,7 +525,7 @@ const HOW = {
   rivals: 'Nothing to set: outdo them. Tap the rank on the Guild screen to see every guild.',
   wall: 'Read it on the Guild Board\'s WALL tab.',
   request: 'Open it from the realm card and accept or decline within six hours, or the Charter answers.',
-  company: 'Add or swap members on the Company sheet (COMPANY on the realm card), and pick its next stop there or from READY.',
+  company: 'Add or swap members on the Company sheet (COMPANY on the realm card); pick its next stop there or from READY. A newcomer travels to the Company; the one leaving keeps the seat until then, then goes home.',
   standIn: 'Comes by itself when a seat is empty: the fittest free hero, of the same calling first.',
   squads: 'Put heroes on the Squads job on the HEROES list. One squad at a time, and one more for each Barracks tier.',
   findCompany: 'Tap FIND THE COMPANY: bottom right of the realm map, beside THE COMPANY on the HEROES list, and in a town, the hall or a camp while the Company is away. The card that follows takes you into its town, the hall or the camp, or its dungeon.',

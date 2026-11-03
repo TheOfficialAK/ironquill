@@ -35,6 +35,7 @@ import { routeNodes } from '../sim/realm.js';
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
 import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
+import { rejoinPt } from '../sim/rejoin.js';
 import { guildCols, decorOn, heraldryOf, heraldryKey } from '../sim/livery.js';
 import { flagAt } from './bannerart.js';      // the guild's banner, its design in its livery's colours (iq-m5-066e)
 /* a flag of the guild's on the map: its cloth W by H with its top left at (x, y), outline round it */
@@ -948,6 +949,12 @@ export class RealmMap {
       if (at.mode === 'camp') roadCamp(c, S, at.x, at.y, at.dx || 1, at.dy || 0, [lk], t, w.id, lit ? lamps : null);
       else putPerson(c, lk, x, y, at.dx, at.dy, t, w.id, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false);
       this.labels.push({unit: true, x, y: y - 22, text: `${w.name.toUpperCase()} · GOING HOME`, col: '#e8dcc0'}); }
+    // a hero on a journey of their own (sim/rejoin.js): to the healers, to meet the Company (a newcomer after a swap,
+    // iq-m5-093), or home to the hall (the one who left it); drawn walking the road with their name, never hidden
+    for (const q of (g.realm && g.realm.rejoin) || []){ if ((q.phase !== 'road' && q.phase !== 'healers') || !q.path || q.path.length < 2) continue; const h = g.heroes[q.name]; if (!h) continue;
+      const a = rejoinPt(g, q), b = rejoinPt(Object.assign(Object.create(g), {clock: (g.clock || 0) + 300}), q), [x, y] = S(a[0], a[1]); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
+      putPerson(c, heroLook(h.cls, q.name), x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.name.length*7, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false);
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'healers' ? 'TO THE HEALERS' : q.home || q.to === 'hall' ? 'GOING HOME' : 'TO THE COMPANY'}`, col: A.GUILD[1]}); }
     for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
       unitHit(this, x, y, {k: 'travellers', kind: k, n: cv.n || 1, to: cv.pts[cv.pts.length - 1], from: cv.pts[0]});      // tap them for who they are (the user's point 11)
       if (cv.camp && k !== 'coach' && k !== 'cart'){ const lk = k === 'merchant' ? 'merchant' : k === 'pilgrims' ? 'pilgrim' : k === 'rider' ? 'scout' : 'drover', n = k === 'mules' || k === 'drover' || k === 'rider' ? 1 : cv.n;

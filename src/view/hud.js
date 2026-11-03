@@ -50,7 +50,7 @@ import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
 import { qdSheet, qdWithCompany } from '../sim/questdungeons.js';
 import { endMarks } from '../sim/endgame.js';
 import { known, loadout, skillOf, nextSkill, toggleSkill, rankHow, SKILLS, RARE, TIER_WORD, DEED_WORD } from '../sim/skills.js';
-import { companyParty, fixCompany, promote, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
+import { companyParty, fixCompany, promote, swapWhy, swapWhat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState } from '../sim/squads.js';
 import { SQQ_KINDS } from '../sim/squadquests.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
@@ -1888,12 +1888,13 @@ export class Hud {
     // choosing a hero for a seat: everyone outside the Company, on pages
     if (m.swap){
       const out = m.swap === '+' ? null : m.swap, B = [];
-      B.push(this.tb(g, out ? `Who takes ${out}'s place? ${out} goes back to the squads.` : 'Who joins the Company?', x + 10, w - 20, CREAM, 6));
+      B.push(this.tb(g, out ? `Who takes ${out}'s place?` : 'Who joins the Company?', x + 10, w - 20, CREAM, 2));
+      { const what = swapWhat(G, null, out); if (what) B.push(this.tb(g, what[0].toUpperCase() + what.slice(1), x + 10, w - 20, FAINT, 6, 'company')); }      // what follows (iq-m5-093)
       const cands = Object.entries(G.heroes).filter(([n]) => !C.members.includes(n)).sort((a, b) => (b[1].lv || 1) - (a[1].lv || 1));
       for (const [n, hh] of cands){ const q = squadOf(G, n), where = heroWhere(G, n) || (injured(G, hh) ? 'WOUNDED' : hh.duty === 'party' ? 'AT THE HALL' : hh.duty.toUpperCase());
-        const sub = wrap(`${hh.cls[0].toUpperCase() + hh.cls.slice(1)} ${hh.lv || 1}${q ? `  ·  ${q.name}` : ''}  ·  ${where}`, w - 40);
-        B.push({h: 12 + sub.length*10 + 4, draw: by => { nine(g, 'plate', x + 8, by - 2, w - 16, 10 + sub.length*10 + 2, 4); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, DIM));
-          this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 10 + sub.length*10 + 2, fn: () => { if (promote(G, n, out)){ save(); say(`${n} joins the Company.`); } m.swap = null; }}); }}); }
+        const no = swapWhy(G, n, out), sub = wrap(`${hh.cls[0].toUpperCase() + hh.cls.slice(1)} ${hh.lv || 1}${q ? `  ·  ${q.name}` : ''}  ·  ${where}`, w - 40), why = no ? wrap(no, w - 40) : [];      // (a swap that leaves no one at the front or no one who heals is refused: the reason under the name)
+        B.push({h: 12 + (sub.length + why.length)*10 + 4, draw: by => { nine(g, 'plate', x + 8, by - 2, w - 16, 10 + (sub.length + why.length)*10 + 2, 4); T(g, n, x + 14, by + 1, no ? DIM : CREAM); sub.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, DIM)); why.forEach((l, i) => T(g, l, x + 14, by + 11 + (sub.length + i)*10, '#ffb070'));
+          this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 10 + (sub.length + why.length)*10 + 2, fn: () => { if (no){ say(no); return; } if (promote(G, n, out)){ save(); say(`${n} joins the Company.`); } m.swap = null; }}); }}); }
       if (!cands.length) B.push(this.tb(g, 'Every hero is already in the Company. Recruit more at the hall.', x + 10, w - 20, FAINT));
       this.pagedBlocks(g, 'swap', B, x, ly, w, y + h - 8);
       this.hits.push({x, y, w, h, fn: () => {}}); return;
@@ -1903,11 +1904,11 @@ export class Hud {
     const B = [], T0 = G.realm.trip;
     if (tab === 'company'){
       const [pl] = this.partyLine(); B.push(this.tb(g, pl, x + 10, w - 20, GOLD, 4));
-      B.push(this.tb(g, 'You choose where they go next; at each place they act on their own. The wounded mend at home while the fittest hero stands in.', x + 10, w - 20, FAINT, 6, 'standIn'));
-      const stand = (T0 && T0.stand) || {};
+      B.push(this.tb(g, 'You choose where they go next; at each place they act on their own. SWAP changes who is in it: a newcomer travels to the Company, and the one leaving goes home.', x + 10, w - 20, FAINT, 6, 'company'));
+      const stand = Object.assign({}, (T0 && T0.stand) || {}), hand = C.hand || {};
       for (let i = 0; i < COMPANY_MAX; i++){ const n = C.members[i];
         if (!n){ B.push({h: 26, draw: by => { this.button(g, x + 10, by, w - 20, 'ADD A HERO TO THE COMPANY'); this.hits[this.hits.length - 1].fn = () => { m.swap = '+'; }; }}); continue; }
-        const hh = G.heroes[n], where = heroWhere(G, n) || (injured(G, hh) ? `WOUNDED ${((hh.injuredUntil - G.clock)/DAY).toFixed(1)} DAYS` : 'AT THE HALL'), sub = wrap(`${hh.cls[0].toUpperCase() + hh.cls.slice(1)} ${hh.lv || 1}  ·  ${where}${stand[n] ? `  ·  ${stand[n]} stands in` : ''}`, w - 90);
+        const hh = G.heroes[n], where = heroWhere(G, n) || (injured(G, hh) ? `WOUNDED ${((hh.injuredUntil - G.clock)/DAY).toFixed(1)} DAYS` : 'AT THE HALL'), sub = wrap(`${hh.cls[0].toUpperCase() + hh.cls.slice(1)} ${hh.lv || 1}  ·  ${where}${hand[n] ? `  ·  ${hand[n]} keeps the seat` : stand[n] ? `  ·  ${stand[n]} stands in` : ''}`, w - 90);
         B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, injured(G, hh) ? '#ffb070' : FAINT));
           nine(g, 'plate', x + w - 66, by, 54, 16, 4); T(g, 'SWAP', x + w - 39, by + 5, GOLD, 'center'); this.hits.push({x: x + w - 66, y: by - 2, w: 54, h: 20, fn: () => { m.swap = n; }}); }}); }
       // who travels with them that is not of the guild: an escort, or someone brought out of a quest dungeon (iq-m5-058)

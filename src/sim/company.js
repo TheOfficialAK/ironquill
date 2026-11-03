@@ -38,18 +38,75 @@ export function fixCompany(g){
       for (const [n] of Object.entries(g.heroes).sort((a, b) => (b[1].lv || 1) - (a[1].lv || 1))) if (C.members.length < COMPANY_MAX && !C.members.includes(n)) C.members.push(n); } }
   if (C.stand == null) C.stand = {};
   if (C.since == null) C.since = 0;           // contracts since the Company was last at the hall
+  if (!C.hand || typeof C.hand !== 'object') C.hand = {};      // a newcomer on the way: who keeps their seat (iq-m5-093)
   return C;
 }
 export const isCompany = (g, n) => fixCompany(g).members.includes(n);
-/* add a hero to the Company, in place of another when it is full */
+/* changing who is in the Company (iq-m5-093, the user, 3 Nov: "does the game account for if i wish to change heroes
+   out from the company?"). Who is in it changes at once; where everyone is follows the roads. At the hall the one
+   leaving simply stays home and the newcomer sets out with the others. While the Company is out (resting far away,
+   camped at a dungeon, inside one, on the road) the newcomer travels to it from wherever they are (sim/rejoin.js
+   sendToCompany) and the one leaving keeps the seat until they arrive (C.hand: {newcomer: who keeps their seat}), so
+   the Company is never short on the road; then the one leaving hands over and goes home by the roads (sim/rejoin.js
+   releaseLeavers), or, wounded, stays with the Company until mended (the wounded never go home alone). A swap that
+   would leave the Company with nobody at the front or nobody who heals is refused, with the reason (swapWhy). Skills,
+   gear, squires and colts belong to their hero and go with them; the pack stays with the Company. */
+export const companyOut = g => { const T = g.realm && g.realm.trip; return !!(T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')); };
+const withCoNow = (g, n) => { const T = g.realm && g.realm.trip; return companyOut(g) && ((T.party || []).includes(n) || (T.carry || []).includes(n)); };
+const SEAT_WORD = {front: 'nobody at the front', healer: 'nobody who heals'};
+/* why a hero cannot take a place in the Company now (or null): the seats are the party rule (iq-m5-066) */
+export function swapWhy(g, n, out){
+  const C = fixCompany(g), h = g.heroes[n]; if (!h) return 'No such hero.'; if (C.members.includes(n)) return `${n} is in the Company already.`;
+  if (C.members.length < COMPANY_MAX && !out) return null;      // an empty seat filled never takes a seat away
+  if (!C.members.includes(out)) return 'Choose whose place they take.';
+  const cls = m => (g.heroes[m] || {}).cls, before = lacking(C.members.map(cls)), lost = lacking(C.members.map(m => m === out ? h.cls : cls(m))).filter(k => !before.includes(k));
+  return lost.length ? `Would leave the Company with ${lost.map(k => SEAT_WORD[k]).join(' and ')}.` : null;
+}
+/* what follows a swap, in words, before it is made (the Company sheet) */
+export function swapWhat(g, n, out){      // (n null: whoever the player chooses)
+  const T = g.realm && g.realm.trip, who = n || 'whoever you choose', comes = n ? `${n} arrives` : 'they arrive';
+  const rq = m => ((g.realm && g.realm.rejoin) || []).find(q => q.name === m), duty = m => (g.heroes[m] || {}).duty === 'party' ? ' and goes back to the squads' : '';
+  if (!companyOut(g)) return !out ? '' : rq(out) ? `${out} comes home to the hall${rq(out).phase === 'mend' || rq(out).phase === 'healers' ? ' once mended' : ''}${duty(out)}.` : `${out} stays at the hall${duty(out)}.`;
+  const goal = !T ? 'the hall' : T.phase === 'delve' ? `the camp at ${placeName(T.site)}` : placeName(T.phase === 'home' ? T.place : T.kind === 'move' ? T.dest : T.site);
+  const there = n && withCoNow(g, n) ? `${n} is with the Company already` : `${who} travels to meet the Company at ${goal}`;
+  if (!out) return `${there}.`;
+  if (!withCoNow(g, out)) return `${there}; ${out} goes home to the hall${rq(out) && rq(out).phase !== 'road' ? ' once mended' : ''}.`;
+  return n && withCoNow(g, n) ? `${there}; ${out} heads home to the hall when it next rests.` : `${there}; ${out} keeps the seat${T.phase === 'delve' ? ', fighting on inside,' : ''} until ${comes}, then heads home to the hall${(T.carry || []).includes(out) ? ' once mended' : ''}.`;
+}
+/* add a hero to the Company, in place of another when it is full; false when it cannot be done (swapWhy says why) */
 export function promote(g, n, out){
-  const C = fixCompany(g); if (!g.heroes[n] || C.members.includes(n)) return false;
-  if (C.members.length >= COMPANY_MAX){ const i = C.members.indexOf(out); if (i < 0) return false; C.members[i] = n; }
-  else C.members.push(n);
-  feed(g, `${n} joins the Company${out && !C.members.includes(out) ? `, in ${out}'s place` : ''}.`, {good: true});
+  const C = fixCompany(g); if (!g.heroes[n] || C.members.includes(n) || swapWhy(g, n, out)) return false;
+  const T = g.realm && g.realm.trip, away = companyOut(g), RJ = (g.realm && g.realm.rejoin) || [], hand = C.hand || (C.hand = {});
+  const said = swapWhat(g, n, out);
+  const extra = away ? [...keptWith(g)].filter(x => !Object.values(T.stand || {}).includes(x) && !Object.values(hand).includes(x)) : [];      // (a stand-in in an empty seat)
+  if (out){ const i = C.members.indexOf(out); if (i < 0) return false; C.members[i] = n; }      // (in a Company not full too: SWAP on a member's row)
+  else if (C.members.length < COMPANY_MAX) C.members.push(n); else return false;
+  const left = C.left || (C.left = {}); delete left[n]; if (out) left[out] = n; for (const k of Object.keys(left)) if (!g.heroes[k] || C.members.includes(k)) delete left[k];      // (who took whose place: the hand-over's words)
+  // the journeys follow: the newcomer comes to the Company (not home), the one leaving goes home (not to the Company)
+  for (const q of RJ){ if (q.name === n) q.home = false; if (q.name === out) q.home = true; }
+  // who keeps the newcomer's seat until they arrive: the one leaving, if with the Company (else the one who kept the
+  // seat of a newcomer now swapped out again before arriving, or whoever stood in for the one leaving)
+  const inherit = hand[out]; delete hand[out];
+  for (const k of Object.keys(hand)) if (hand[k] === n){ if (out && withCoNow(g, out)) hand[k] = out; else delete hand[k]; }      // (the newcomer was keeping someone's seat)
+  if (away && !withCoNow(g, n)){ const keep = [inherit, out, (T.stand || {})[out], ...extra].find(x => x && withCoNow(g, x) && !C.members.includes(x) && !Object.values(hand).includes(x)); if (keep) hand[n] = keep; }
+  if (T && T.stand){ delete T.stand[out]; for (const k of Object.keys(T.stand)) if (T.stand[k] === n) delete T.stand[k]; }
+  feed(g, `${n} joins the Company${out ? `, in ${out}'s place` : ''}.${said ? ` ${said[0].toUpperCase()}${said.slice(1)}` : ''}`, {good: true});
   return true;
 }
-export function dismiss(g, n){ const C = fixCompany(g), i = C.members.indexOf(n); if (i < 0 || C.members.length <= 1) return false; C.members.splice(i, 1); feed(g, `${n} leaves the Company for the squads.`); return true; }
+/* who of those with the Company now may stay with it though not of it: a stand-in for a member who is not there, or the
+   one who keeps a newcomer's seat until they arrive */
+export function keptWith(g){
+  const T = g.realm && g.realm.trip, C = fixCompany(g), out = new Set(); if (!T) return out; const here = new Set([...(T.party || []), ...(T.carry || [])]);
+  for (const m of C.members) if (!here.has(m)){ const s = (T.stand || {})[m], k = (C.hand || {})[m]; if (s) out.add(s); if (k) out.add(k); }
+  // and stand-ins in the seats the Company has no member for (sim/company.js companyParty: they are not named in T.stand)
+  let empty = COMPANY_MAX - C.members.length; for (const n of T.party || []) if (empty > 0 && !C.members.includes(n) && !out.has(n) && !(C.left && C.left[n])){      // (never the one just swapped out)
+     out.add(n); empty--; }
+  return out;
+}
+export function dismiss(g, n){ const C = fixCompany(g), i = C.members.indexOf(n); if (i < 0 || C.members.length <= 1) return false;
+  const rest = C.members.filter(m => m !== n).map(m => g.heroes[m].cls); if (lacking(rest).some(k => !lacking(C.members.map(m => g.heroes[m].cls)).includes(k))) return false;      // (never leaves it without its seats)
+  C.members.splice(i, 1); for (const q of (g.realm && g.realm.rejoin) || []) if (q.name === n) q.home = true;
+  feed(g, companyOut(g) && withCoNow(g, n) ? `${n} leaves the Company, but travels with it in the empty seat until it is home.` : `${n} leaves the Company for the squads.`); return true; }
 function feed(g, text, o){ const R = g.realm; if (!R) return; R.feed.push(Object.assign({day: Math.floor((g.clock || 0) / 1800) + 1, text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
 
 /* ------------------------------------------------------------------ places: the hall, Greywater, a site's camp */
@@ -121,7 +178,8 @@ export function companyParty(g){
   const C = fixCompany(g), onSquad = new Set(); for (const s of (g.squads && g.squads.list) || []) if (s.trip) for (const n of s.trip.party || s.members) onSquad.add(n);
   const fit = n => g.heroes[n] && !injured(g, g.heroes[n]) && !onSquad.has(n);      // a new member still out with a squad joins when it is back
   const names = C.members.filter(fit), stand = {};
-  const pool = () => Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && !names.includes(n) && !onSquad.has(n) && !injured(g, h) && !postBound(h));
+  const alone = new Set(((g.realm && g.realm.rejoin) || []).filter(q => !(q.to === 'hall' && (q.phase === 'mend' || q.phase === 'wait'))).map(q => q.name));      // (a hero on a journey of their own, far from the hall, cannot stand in: iq-m5-093)
+  const pool = () => Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && !names.includes(n) && !onSquad.has(n) && !alone.has(n) && !injured(g, h) && !postBound(h));
   const score = ([n, h]) => (h.lv || 1) + 10*(h.acumen || .6) + (h.duty === 'party' ? 3 : 0) - (isWorn(g, n) ? 50 : 0);      // a stand-in whose gear is mended first (sim/wear.js)
   const want = C.members.filter(n => !fit(n)).map(n => [n, g.heroes[n].cls]);
   for (let i = C.members.length; i < COMPANY_MAX; i++) want.push([null, null]);

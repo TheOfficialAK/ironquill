@@ -47,7 +47,8 @@ function eligible(g){
   return Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && h.duty === 'party' && !postBound(h)).map(([n]) => n);
 }
 /* heroes out with the Company as stand-ins: still in their squad, but not free to go with it */
-const withCompany = g => new Set((g.realm.trip && g.realm.trip.party) || []);
+const withCompany = g => new Set([...((g.realm.trip && g.realm.trip.party) || []), ...((g.realm.trip && g.realm.trip.carry) || []),
+  ...((g.realm.rejoin || []).filter(q => !(q.to === 'hall' && (q.phase === 'mend' || q.phase === 'wait'))).map(q => q.name))]);      // (and the Company's wounded, and anyone on a journey of their own: not free until home, iq-m5-093)
 /* keep the squads in step with the roster: members who left party duty or joined the Company drop out (when the squad
    is home), squads under three disband, and new squads form from the heroes left over */
 function form(g, r){

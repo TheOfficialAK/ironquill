@@ -28,7 +28,7 @@ import { relicPower } from './relics.js';
 import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite } from './company.js';
 import { spend } from './ledger.js';
 import { isCamp, campStands, campArrive, campWork } from './camps.js';
-import { rejoinOf, sendToMend } from './rejoin.js';
+import { releaseLeavers, rejoinOf, sendToMend } from './rejoin.js';
 import { groomed, porterSupplies } from './household.js';
 import { unpackHall, unpackCamp } from './pack.js';
 import { chapterOpen, chapterArrive, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
@@ -240,6 +240,7 @@ export function tripStep(g){
     if (T && g.clock < readyFor(g, T)) return null;
     const place = T ? (T.place || 'hall') : 'hall', C = fixCompany(g);
     ensureClasses(g);
+    releaseLeavers(g);      // anyone no longer of the Company hands over before it sets out (sim/rejoin.js, iq-m5-093)
     const F = fieldable(g, place), carry = F.hurt && place !== 'hall' ? F.hurt : [];
     if (!F.names){
       // away and unable to fight: carry the wounded to the nearest temple or the hall when that is quicker than waiting

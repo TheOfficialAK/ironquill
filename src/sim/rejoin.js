@@ -12,7 +12,7 @@ import { chapterOpen, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
 import { DAY, HOUR, dayNo, siteById } from './realm.js';
 import { placeById, PLACES } from './world.js';
 import { injured } from './hall.js';
-import { fixCompany, pathBetween, legHours, placeName, placePt } from './company.js';
+import { fixCompany, pathBetween, legHours, placeName, placePt, keptWith } from './company.js';
 
 export const fixRejoin = g => { const R = g.realm; if (!R) return []; if (!Array.isArray(R.rejoin)) R.rejoin = []; R.rejoin = R.rejoin.filter(q => g.heroes && g.heroes[q.name]); return R.rejoin; };
 export const rejoinOf = (g, n) => ((g.realm && g.realm.rejoin) || []).find(q => q.name === n) || null;
@@ -53,6 +53,32 @@ export function sendToCompany(g, n, from){
   return q;
 }
 
+/* a hero who is no longer of the Company leaves it where it rests and goes home by the roads (iq-m5-093) */
+export function sendHome(g, n, from, line){
+  const L = fixRejoin(g); if (L.some(q => q.name === n)) return null;
+  const path = pathBetween(from, 'hall', g), h = legHours(g, path);
+  const q = {name: n, phase: 'road', from, to: 'hall', start: g.clock, end: g.clock + h*HOUR, path, home: true}; L.push(q);
+  feed(g, `${line} and sets out from ${where(from)} for the hall (${Math.max(1, Math.round(h))} hours).`);
+  return q;
+}
+/* the Company resting away from the hall: anyone with it who is not of it and not keeping a seat for a member still on
+   the way (a swap, iq-m5-093; a stand-in whose member is back) hands over and goes home; the wounded among them stay
+   with it until mended (they never go home alone). Called hourly and before the Company sets out (sim/trip.js) */
+export function releaseLeavers(g){
+  const T = g.realm && g.realm.trip, C = fixCompany(g);
+  if (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall')){ C.hand = {}; C.left = {}; return; }      // (home: everyone is where they belong)
+  if (T.phase !== 'home' || !T.party) return;
+  const keep = keptWith(g), hand = C.hand || {};
+  for (const k of Object.keys(hand)) if (!C.members.includes(k) || (T.party || []).includes(k) || (T.carry || []).includes(k) || !keep.has(hand[k])) delete hand[k];      // (the newcomer is here, or the keeper is gone)
+  for (const n of [...T.party, ...(T.carry || [])]){ const h = g.heroes[n]; if (!h || C.members.includes(n) || keep.has(n) || injured(g, h)) continue;
+    const by = Object.entries(T.stand || {}).find(([, s]) => s === n), was = by ? by[0] : null;
+    T.party = T.party.filter(x => x !== n); T.carry = (T.carry || []).filter(x => x !== n);
+    for (const k of Object.keys(T.stand || {})) if (T.stand[k] === n) delete T.stand[k];
+    if (g.life && g.life.acts) delete g.life.acts[n];
+    const newer = C.left && C.members.includes(C.left[n]) ? C.left[n] : null; if (C.left) delete C.left[n];
+    sendHome(g, n, T.place, was && C.members.includes(was) ? `${was} is back with the Company; ${n} goes back to the squads` : newer ? `${n} hands their place in the Company to ${newer}` : `${n}, no longer of the Company, takes leave of it`); }
+}
+
 /* the hour: each journey and each mending moves on */
 export function rejoinHour(g){
   const L = fixRejoin(g), T = g.realm.trip, C = fixCompany(g);
@@ -79,6 +105,8 @@ export function rejoinHour(g){
       continue; }
     if (q.phase === 'road' && g.clock >= q.end){ q.phase = 'wait'; q.from = q.to; q.path = null; }
     if (q.phase === 'wait'){
+      if (q.home && q.to !== 'hall'){ const path = pathBetween(q.to, 'hall', g), hrs = legHours(g, path);      // (no longer of the Company: home, iq-m5-093)
+        Object.assign(q, {phase: 'road', from: q.to, to: 'hall', start: g.clock, end: g.clock + hrs*HOUR, path}); continue; }
       if (q.to === 'hall' && (q.home || restsAt(g, 'hall') || !out)){ L.splice(L.indexOf(q), 1); if (!q.home) feed(g, `${q.name} is home at the hall.`); continue; }
       if (restsAt(g, q.to)){ if (!T.carry) T.carry = []; (injured(g, h) ? T.carry : T.party).push(q.name); L.splice(L.indexOf(q), 1);
         feed(g, `${q.name} rejoins the Company at ${where(q.to)}.`, true); continue; }
@@ -88,6 +116,7 @@ export function rejoinHour(g){
       const path = pathBetween(q.to, to, g), hrs = legHours(g, path);
       Object.assign(q, {phase: 'road', from: q.to, to, start: g.clock, end: g.clock + hrs*HOUR, path}); }
   }
+  releaseLeavers(g);
 }
 /* where a hero on such a journey is on the map: [x, y], and a short line for the hero lists */
 export function rejoinPt(g, q){

@@ -15,7 +15,7 @@
    State: g.qlog = {acc: {key: true}, drop: {key: true}, track: key | null, seen: {key: day}, work: {key: day}};
    keys 'arc:<id>' and 'life:<id>'. The Steward reads it through trackedNext (sim/company.js stewardNext); arcs.js
    reads acc and drop in takes. Deterministic: nothing here draws from a random stream. */
-import { fixArcs, arcById, journal, KIND_WORD, arcTaken } from './arcs.js';
+import { fixArcs, arcById, journal, KIND_WORD, arcTaken, ownAway, ownWaitWords } from './arcs.js';
 import { fixLife, QUESTS, stepText, personById, takeUpLife, QL_TUNE } from './life.js';
 import { placeById, REGIONS } from './world.js';
 import { siteById, blocked, siteLevel, dayNo, rankIndex, HOUR } from './realm.js';
@@ -46,6 +46,7 @@ function rewardWords(Rw, place, giver){ if (!Rw) return []; const w = [];
 /* where a quest wants the Company now: {place} a town or the hall, {site} a dungeon, {here} a town step done by staying,
    or {wait: words} when nothing can be done about it yet (a rank, a road, the right moment); never a count */
 function arcTarget(g, id, s){
+  { const w = ownAway(g, id); if (w) return {wait: ownWaitWords(w)}; }      // (a tale of the Company's own waits for its hero: iq-m5-093)
   const fetch = s.qd ? qdFetch(g, 'arc:' + id) : null; if (fetch) return {place: fetch, fetch: true};
   if (s.k === 'visit' || s.k === 'stay') return placeById(s.place) || s.place === 'hall' ? {place: s.place, town: s.k === 'stay'} : {wait: 'The place it wants is gone from the map.'};
   if (s.k === 'clear'){ const q = s.qd ? qdLive(g, 'arc:' + id) : null; if (q && !qdReady(g, q)) return {wait: 'The quest\'s own dungeon waits until the one who goes in with the Company is ready.'}; return siteTarget(g, q ? q.site : s.site); }

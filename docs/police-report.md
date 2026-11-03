@@ -1,20 +1,44 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-086`, 2026-11-03 05:47 UTC, 263 s. Layers: static, data, world.
+Build `iq-m5-093`, 2026-11-03 07:09 UTC, 369 s. Layers: static, data, sim.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 90 notes · 0 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 84 notes · 0 proposals (what to build or change next).
 
 ## Notes
 
+- **bases** · 4 guilds, 30 days with a player's hand: 10 forward camps, 60 couriers and walkers home, couriers and camps 2.9% of income.  
+  _where:_ tools/police/bases.mjs
+- **batch two** · 10 long stays in Greywater (about 50 days) and nobody took part in its "regatta" (it comes round every 28 days).  
+  _where:_ src/sim/life.js
+- **batch two** · 10 long stays in Millbrook and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 10 long stays in Thornby and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 10 long stays in Fenwick and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 10 long stays in Coldwater and its wake did not come round (it comes every two or three festival months).  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · Played 10 long stays in each lasting place: courtday 27, launch 10, anviltrial 1, saga 4, stiltraces 17, regatta 0, barrowwatch 41, colt 10, wisps 36, clamp 30, flock 23, lifeboat 14; renown over all those stays, by place: town 96, highmoor 416, saltmere 119, cinderhold 32, hrimgard 138, reedmarsh 20, millbrook 88, thornby 199, fenwick 69, ashby 87, coldwater 285, gullhaven 249.  
+  _where:_ src/sim/pastimes.js
 - **brynja** · Brynja has 594 lines of her own (152 conversations with her part); the founders can still cast 597 of the older conversations.  
   _where:_ src/sim/banter.js
+- **deep seam** · 16 stays in Cinderhold: 12 shifts, 4 breakthroughs (a breach, an old tunnel, an old tunnel, an ore pocket).  
+  _where:_ src/sim/placescenes.js
 - **docs** · src/sim/lodging.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
+- **gear** · 3 guilds, 24 days: 163 pieces worn by the player's hand, 89 kept for a hero, 18 wounds tended by field care.  
+  _where:_ tools/police/gearcare.mjs
 - **guildname** · No line the player reads hard-codes the guild's name.  
   _where:_ src
 - **guildname** · Every written line follows the guild's name; the banner has its divisions, emblems, tips and page.  
   _where:_ src/sim/guildname.js
+- **guildname** · Seed 4411: renamed on day 14 and played to day 24: 4450 lines in the save (64 in the feed, 60 on the wall), none says Godhand; the simulation matched the unrenamed guild.  
+  _where:_ seed 4411
+- **guildname** · Seed 9137: renamed on day 14 and played to day 24: 4600 lines in the save (81 in the feed, 60 on the wall), none says Godhand; the simulation matched the unrenamed guild.  
+  _where:_ seed 9137
+- **guildname** · A fresh guild is Godhand; an old unrenamed save becomes Godhand once, a renamed one keeps its name; Oswin's family name over 40 realms: Tallow, Kemble, Dunmore, Stroud, Ingram, Harrow, Penhallow, Oakes... (19 in all), the same for each realm.  
+  _where:_ src/sim/names.js founderFamily
 - **hall rooms** · The Armoury: Gear is mended at the hall 45% quicker (90% with the Forge built beside it); the repairs bill is 15% less. Wall pieces: 15.  
   _where:_ src/sim/hall.js
 - **handbook** · The handbook maps "dungeon settings", which the policing's feature list does not know.  
@@ -71,120 +95,84 @@ Build `iq-m5-086`, 2026-11-03 05:47 UTC, 263 s. Layers: static, data, world.
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "the purpose of a visit", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
+- **household** · 4 guilds, 30 days: 49 helpers taken on, 17 pieces bought in person away from the hall, the pack held at most 26 pieces, 1 lost or left behind.  
+  _where:_ tools/police/household.mjs
 - **how** · 1159 tips say how to get, use or complete their thing (42 only describe); 53 handbook pages, 118 features each with a page; 1192 tips lead to their page.  
   _where:_ src/view/tips.js
+- **kings lists** · Highmoor: 12 bouts in 16 stays, 7 won.  
+  _where:_ src/sim/placescenes.js
+- **legends** · Cinderhold: its legend heard; looked into.  
+  _where:_ src/sim/legends.js
+- **legends** · Hrimgard: its legends heard; looked into.  
+  _where:_ src/sim/legends.js
+- **legends** · Highmoor: its legends heard; looked into.  
+  _where:_ src/sim/legends.js
+- **legends** · Reedmarsh: its legends heard; looked into.  
+  _where:_ src/sim/legends.js
+- **legends** · Coldwater: its legend heard; looked into.  
+  _where:_ src/sim/legends.js
 - **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
   _where:_ src/sim/run.js LEECH_SOURCES
+- **long hunt** · Hrimgard: the Long Hunt ridden 1 times, the beast brought down 1.  
+  _where:_ src/sim/placescenes.js
 - **mood** · Talk by mood: 207 openings in 42 families, 468 answers and 52 push-backs over 13 voices, 81 townsfolk lines; 15808 two-line exchanges; 82 written conversations by family. Sampled 202 exchanges: storm 8, rain 7, feast 7, crypt 7, depths 6, tavern 6, burned 6, hardfight 6, night 6, fog 6, bossdoor 6, camp 6, victory 6, road 5, town 5, sewer 5, wreck 5, dawn 5, ruin 5, hall 5, snow 5, frostvault 5, forge 5, fey 5, flood 4, wealth 4, mine 4, wounded 4, ash 4, puzzle 4, elite 4, lowsupply 4, clear 4, cult 4, hardship 4, frost 4, named 4, draft 3, drip 3, rival 3, mist 2, fallen 1. Lines by context: node tools/moodsample.mjs.  
   _where:_ src/sim/mood.js
+- **place first** · Greywater: 24% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Highmoor: 30% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Saltmere: 28% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Cinderhold: 31% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Hrimgard: 25% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Reedmarsh: 22% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Millbrook: 27% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Thornby: 18% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Fenwick: 27% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Ashby: 31% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Coldwater: 29% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
+- **place first** · Gullhaven: 31% of a stay on its own things.  
+  _where:_ tools/lifetest.mjs
 - **puzzles** · "runes:oldtongue" try trails off with "...": fine in speech, never in a label.  
   _where:_ src/sim/puzzles.js
 - **puzzles** · "plates:tiles" try trails off with "...": fine in speech, never in a label.  
   _where:_ src/sim/puzzles.js
-- **puzzles** · Floors built: 234; with puzzles 233; secret rooms 162; chasms 95; side wings 195.  
-  _where:_ src/sim/sprawl.js
 - **quests** · Scenes with a closing: 59; the wall builds from 412 parts.  
   _where:_ src/sim/scene.js
+- **quests** · 2 guilds, 30 days: 5 quests tracked, 5 worked; 1116 posts on the wall (18.6 a day).  
+  _where:_ src/sim/questlog.js
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
   _where:_ src/sim/arcs.js
-- **realm map** · Crossings on the realm map: 12 bridge stone, 3 bridge timber, 2 ferry timber; 9 landings, 62 dungeons' pictures, 202 roads and streets walked (809 points over water, each on a deck).  
-  _where:_ src/world/crossings.js
+- **quests** · Quest dungeons in 2 guilds over 35 days: 12 opened (escort 3, rescue 4, lair 4, relic 1), 8 done, 7 people home again.  
+  _where:_ src/sim/questdungeons.js
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
 - **seats** · Seats in the registry: 13 kinds.  
   _where:_ src/world/seats.js
+- **swap** · Swaps played in 11 situations, no breaks. hall (at the hall): Ysolde Marr with the Company after 1 h, Brann away from it after 1 h and home after 1 h; town (resting in fenwick): Ysolde Marr with the Company after 47 h, Brann away from it after 47 h and home after 50 h; sitecamp (camped at catacombs): Pell Ashdown with the Company after 14 h, Wren away from it after 14 h and home after 15 h; delve (inside a dungeon): Pell Ashdown with the Company after 69 h, Wren away from it after 69 h and home after 89 h; road (on the road): Pell Ashdown with the Company after 31 h, Wren away from it after 31 h and home after 48 h; carried (with the one leaving carried wounded): Pell Ashdown with the Company after 43 h, Wren away from it after 43 h and home after 63 h; healers (with the one leaving away with the healers): Pell Ashdown with the Company after 16 h, Wren away from it after 1 h and home after 57 h; onsquad (with Corwen Lisle out on a squad's contract): Corwen Lisle with the Company after 10 h, Wren away from it after 10 h and home after 11 h; standin (Pell Ashdown standing in, made a member in Odrin's place): Pell Ashdown with the Company after 1 h, Odrin away from it after 1 h and home after 2 h; camp (at the forward camp highmoor): Pell Ashdown with the Company after 13 h, Wren away from it after 13 h and home after 27 h; twice (camped at catacombs): Ysolde Marr with the Company after 13 h, Wren away from it after 13 h and home after 14 h.  
+  _where:_ tools/police/swap.mjs
 - **text** · Double space in "fff obo  fff"  
   _where:_ src/view/skillart2.js:16
 - **text** · Double space in "eee  eee eee"  
   _where:_ src/view/skillart2.js:31
 - **tooltips** · 1201 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
-- **world** · Grandeur: the capital 352 cells across with 540 buildings, its tallest 334 px (11.1 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
-  _where:_ view/buildart.js GRAND
-- **world** · Highmoor (capital): a great city 352 cells across, 540 buildings in its quarters (mid 210, craft 73, merchant 74, poor 75, noble 67, old 14, suburb 16); squares: market, palace, cathedral; landmarks: palace, cathedral, lake, tiltyard; its river under 3 bridges; 16 suburban houses.  
-  _where:_ view/citymap.js METRO
-- **world** · Saltmere (port): a great city 228 cells across, 243 buildings in its quarters (sailor 43, mid 77, merchant 22, noble 30, poor 66); squares: market; landmarks: shipyard, lighthouse.  
-  _where:_ view/citymap.js METRO
-- **world** · Cinderhold (mining): a great city 212 cells across, 212 buildings in its quarters (poor 36, mid 95, craft 13, miner 67); squares: market; landmarks: guildhall; its river under 3 bridges; 2 terraces.  
-  _where:_ view/citymap.js METRO
-- **world** · Highmoor (capital): a round market 18 cells across round its fountain_grand, 10 stalls, booths and carts on its ring facing in, 8 lamps round the rim.  
-  _where:_ view/citymap.js ROUND
-- **world** · Saltmere (port): a round market 18 cells across round its fountain, 10 stalls, booths and carts on its ring facing in, 8 lamps round the rim.  
-  _where:_ view/citymap.js ROUND
-- **world** · Checked 252 road scenes (11% of the ground taken), 36 dungeon floors (9% of the ground taken), 18 halls (12% of the ground taken), 17 towns (16% of the ground taken).  
-  _where:_ tools/police/world.mjs
-- **world** · Street widths in cells (main, side, lane): capital 12/6/4, port 10/6/4, mining 10/6/4, town 8/6/4, hold 8/6/4, stilt 6/5/4, village 6/5/4, camp 5/5/4, fair 5/5/4; checked in all 12 lasting places.  
-  _where:_ view/citymap.js STREETW
-- **world** · Highmoor: the river runs south of the old town on the realm map, as in the town (82 from its middle).  
-  _where:_ view/realmmap.js oldTownAt
-- **world** · Greywater: the Grey runs along the town's south edge on the realm map as in the town (54 from its middle), under 1 bridge.  
-  _where:_ view/realmmap.js townOnMap
-- **world** · Cinderhold: the Sallow runs down through the town east of its square on the realm map as in the town, under 3 bridges.  
-  _where:_ view/realmmap.js townOnMap
-- **world** · Reedmarsh: a town on stilts over the fen, the Sallow through it on the map.  
-  _where:_ view/citymap.js
-- **world** · Coldwater: the Grey runs along the town's south edge on the realm map as in the town (32 from its middle), under 1 bridge.  
-  _where:_ view/realmmap.js townOnMap
-- **world** · The realm's roads cross its rivers at 6 places, every one out in the country, clear of the towns' own bridges.  
-  _where:_ src/sim/roads.js
-- **world** · Greywater (town): a Cult raid burns 3 buildings and 3 stalls, carts and sheds about its square.  
-  _where:_ view/citymap.js
-- **world** · Highmoor (capital): a Cult raid burns 3 buildings and 14 stalls, carts and sheds about its square.  
-  _where:_ view/citymap.js
-- **world** · Highmoor: no room for a gatehouse (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Saltmere: no room for a gatehouse (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Cinderhold: no room for a gatehouse (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Hrimgard: no room for a gatehouse (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Reedmarsh: no room for a chapter house (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Reedmarsh: no room for a market hall (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Reedmarsh: no room for a craft hall (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Millbrook: no room for a new temple roof (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Millbrook: no room for a craft hall (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Thornby: no room for a new temple roof (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Fenwick: no room for a new temple roof (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Ashby: no room for a new temple roof (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Coldwater: no room for a new temple roof (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Gullhaven: no room for a new temple roof (the Treasury should not offer it there).  
-  _where:_ src/world/works.js
-- **world** · Seasons (M6): 15 sprite trees wait for seasonal art (f_pine_snow, f_birch_snow, f_spruce, f_pine, f_charred, f_deadtree...); the 3D trees, hedges, beds and roofs are ready.  
-  _where:_ tools/art
-- **world** · The dungeons' first 3D pieces: 12 columns and anvils across 6 floors.  
-  _where:_ src/world/catalogue.js
-- **world** · Realm scale: 7 riverboat runs, 9 landings and 2 ferries held to their rivers; craft rowing boat 5 < riverboat 13 < cog 20 < carrack 30; a person 9 high under a ridge of 11 or more.  
-  _where:_ src/world/rules.js
-- **world** · Highmoor: grows a quarter on its east side (27 cells): 8 houses, 4 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
-  _where:_ view/citymap.js growTown
-- **world** · Saltmere: grows a quarter on its south side (27 cells): 8 houses, 6 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
-  _where:_ view/citymap.js growTown
-- **world** · Cinderhold: grows a quarter on its west side (27 cells): 13 houses, 8 of them for the households whose houses were bought for the guild's works in the core; 12 houses on the realm map.  
-  _where:_ view/citymap.js growTown
-- **world** · Hrimgard: grows a quarter on its south side (27 cells): 12 houses, 7 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
-  _where:_ view/citymap.js growTown
-- **world** · Millbrook: grows a quarter on its west side (27 cells): 8 houses, 1 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
-  _where:_ view/citymap.js growTown
-- **world** · Ashby: grows a quarter on its north side (27 cells): 8 houses, 1 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
-  _where:_ view/citymap.js growTown
-- **world** · Places grow: 12 places built with every building heroes use; 25 of those buildings in their place's core; 6 places grew a quarter to rehouse households.  
-  _where:_ src/world/grow.js
-- **world** · Every one of the 12 lasting places keeps every work it was offered.  
-  _where:_ src/world/towns.js
-- **world** · A storm over 5 open inns and taverns: 658640 drop pixels drawn, none over a room's inside.  
-  _where:_ view/weather.js
-- **world** · 5 lasting places have an inn and a tavern, each with rooms upstairs; the heroes choose between them by temperament.  
-  _where:_ view/citymap.js lodgeFor
-- **world** · The World Builder's bar (80): Greywater (town) 100 (); Highmoor (capital) 99 (repeats -1); Saltmere (port) 96 (repeats -4); Cinderhold (mining) 95 (repeats -5); Hrimgard (hold) 100 (); Reedmarsh (stilt) 100 (); Millbrook (village) 100 (); Thornby (village) 100 (); Fenwick (village) 100 (); Ashby (village) 100 (); Coldwater (village) 100 (); Gullhaven (village) 100 (); Brightwell (village, new) 100 (); Mirewick (village, new) 100 (); Rimeholt (village, new) 100 (); Emberwick (village, new) 100 (); Oathstead (village, new) 100 (); The Pell caravan (camp, new) 100 (); A war camp (camp, new) 100 (); Rook's Fair (fair, new) 100 ().  
-  _where:_ tools/police/towns86.mjs
+- **town life** · 127 performances for 125 activities; 25 trades for the townsfolk.  
+  _where:_ src/view/perform.js
+- **treasury** · the player's hand, seed 6100, 45 days: spent works 17,522, rebuild 4,055, chapter 51,117, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 78,052, monument 96,375, wings 83,046, estates 62,462, livery 21,555, trainer 6,736, squire 1,080, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
+  _where:_ the player's hand, seed 6100
+- **treasury** · the Steward by the Build Purse, seed 7077, 45 days: spent works 48,381, rebuild 13,665, chapter 92,671, games 34,156, village 525,426, roads 61,890, monument 79,388, wings 172,430, estates 242,526, livery 94,308; works 9 finished; chapter houses 2; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 13.  
+  _where:_ the Steward by the Build Purse, seed 7077
+- **treasury** · the Steward by the Arm Purse, seed 8054, 45 days: spent commission 184,020, auction 247,436, trainer 43,110, wish 13,742, squire 4,156, scholars 100,235; works 0 finished; chapter houses 0; commissions done 6; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
+  _where:_ the Steward by the Arm Purse, seed 8054
+- **treasury** · the Steward by the Save Purse, seed 9031, 45 days: spent crusade 11,312, ventures 31,524; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 11,312 paid; renown from the Treasury 0.  
+  _where:_ the Steward by the Save Purse, seed 9031
 
