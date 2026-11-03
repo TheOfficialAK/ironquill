@@ -184,6 +184,24 @@ export async function live(opts){
     catch (e){ add('error', `A contract crashed: ${e.message}`, `${where} · ${String(e.stack).split('\n')[1] || ''}`); continue; }
     if (!run.result) add('error', `A contract did not end in ${Math.round(run.t)} seconds.`, where);
     else if (run.result.fallen.length && !G.deathmark) add('error', `${run.result.fallen.join(', ')} died outside a Deathmark battle.`, where); }
+  // others in the dungeon with six (sim/others.js, meet.js): every temper meets them, ends, kills nobody, and a team-up's
+  // split by heads never takes more than its cap (MEET.split) of what was found
+  { const RO = await imp('tools/realopts.mjs'), MT = await imp('src/sim/meet.js'), site = Re.SITES.find(q => q.grade === 4 && !q.dyn), ENDS = ['ahead', 'back', 'beaten', 'boss', 'robbed', 'beat'];
+    for (const temper of ['friendly', 'trader', 'needy', 'neutral', 'greedy', 'cutthroat']){ const seed = 5300 + temper.length*13, rival = temper.length % 2 === 0;
+      const M = {temper, who: rival ? 'rival' : 'hunter', id: rival ? 1 : null, name: rival ? 'The Silver Keys' : 'Corvin Ash', cols: rival ? ['#3a5a9a', '#e8d8a0'] : null, n: rival ? 4 : 2, cls: rival ? ['knight', 'ranger', 'mage', 'cleric'] : ['ranger', 'rogue'], lv: site.level, siteLv: site.level, kind: temper, head: .2, brawl: rival, pace: 1, uid: 7};
+      const run = R.newRun(Object.assign({seed, party: PARTIES.six.map(([name, cls]) => ({name, cls, lv: site.level})), heard: new Set()}, RO.realOpts(site, seed, 1), {meet: M})), spare = new Set(); let deaths = 0;
+      while (!run.result && run.t < 14000){ R.step(run); for (const f of run.foes) if (f.spare) spare.add(f.id); for (const e of run.events) if (e.type === 'die' && spare.has(e.id)) deaths++; }
+      const where = `${site.name}, six, others ${temper}`, Q = run.result && run.result.meet;
+      if (!run.result){ add('error', 'A contract with six and others in it never finished.', where); continue; }
+      if (Q && !ENDS.includes(Q.end)) add('error', `The meeting with six has no ending (${Q.end}).`, where);
+      if (deaths) add('error', 'One of the others was killed in a meeting with six (the beaten yield).', where);
+      if (Q && Q.split > Math.ceil((run.result.gold + Q.split)*MT.MEET.split) + 1) add('error', `A team-up with six took ${Q.split} of ${run.result.gold + Q.split} gold, past its cap.`, where); } }
+  // quest dungeons with six: the captive or the escort walks with them (never jumps), the contract never a dead end
+  { const QT = await imp('tools/questtest.mjs'), site = Re.SITES.filter(q => q.grade === 3 && !q.dyn)[1], six = PARTIES.six.map(([name, cls]) => ({name, cls, lv: site.level, traits: []}));
+    for (const kind of ['lair', 'rescue', 'escort', 'relic']){ const run = QT.questRun(site, kind, 211, {party: six}); let last = null, jumps = 0;
+      while (!run.result && run.t < 14000){ R.step(run); const C = run.qnpc; if (C){ if (last && last.id === C.id && !C.downed && !last.downed && Math.hypot(C.x - last.x, C.y - last.y) > 1.2 && run.floorIdx === last.f) jumps++; last = {id: C.id, x: C.x, y: C.y, downed: C.downed, f: run.floorIdx}; } }
+      if (!run.result) add('error', `A ${kind} quest dungeon with six never finished: a dead end.`, `${site.name}, six`);
+      if (jumps) add('error', `In a ${kind} quest dungeon with six the one they lead jumped ${jumps} times.`, `${site.name}, six`); } }
   if (!out.length) out.push(F('info', 'swap', `Contracts with five and six (the larger dungeons where they grow) finish, every line names only who is there.`, 'tools/police/swap.mjs'));
   return out;
 }

@@ -15,6 +15,7 @@ import { planLadder } from '../src/sim/ladder.js';      // NOLAD=1 plays without
 // BOSSF=3:.86,4:.9 tries other boss strengths by grade (GRADES[].bossF) without editing realm.js (iq-m5-060)
 // PARTYK=hp:dmg:boss:bossDmg:heal tries other exponents for a Company of five or six (PARTY_TUNE in src/sim/run.js, iq-m5-093); PARTY=paladin,ranger,mage,berserker,cleric plays five
 if (process.env.PARTYK){ const [a, b, c, d, e] = process.env.PARTYK.split(':').map(Number); Object.assign(PARTY_TUNE, {hp: a, dmg: b, boss: c != null ? c : a, bossDmg: d != null ? d : b, heal: e || 0}); }
+const S0 = +(process.env.SEED0 || 0);      // SEED0=k starts the runs k seeds on (two processes of 24 make 48, iq-m5-093)
 const n = +(process.argv[2] || 12), grades = (process.argv[3] || '1,2,3,4,5,6,7,8').split(',').map(Number), gap = +(process.argv[4] || 0);
 for (const kv of (process.env.BOSSF || '').split(',').filter(Boolean)){ const [a, b] = kv.split(':'); GRADES[+a].bossF = +b; }
 // PARTY=old plays the founding four's old callings (knight, ranger, mage, cleric); PARTY=a,b,c,d any four callings (iq-m5-066)
@@ -23,7 +24,7 @@ const NAMES4 = ['Brann', 'Wren', 'Odrin', 'Brynja'], LINE = !process.env.PARTY ?
 for (const gr of grades){
   const pool = SITES.filter(s => s.grade === gr && !s.dyn), G = GRADES[gr], one = pool[+(process.env.SITE || 1)] || pool[0];
   let won = 0, t = 0, w = 0, lv = 0, dead = 0, gold = 0, items = 0, kn = 0, kf = 0;
-  for (let s = 1; s <= n; s++){
+  for (let s = 1 + S0; s <= n + S0; s++){
     const site0 = process.env.SITES === 'all' ? pool[s % pool.length] : one, site = process.env.FAM ? Object.assign({}, site0, {family: process.env.FAM}) : site0;      // FAM=troll: the site's master and main family forced to one family (iq-m5-081)
     const party = LINE.map(([name, cls]) => ({name, cls, lv: Math.max(1, site.level + gap)}));
     const big = process.env.BIG === 'auto' ? bigOf(site, party.length) : +(process.env.BIG || 0), NF = G.floors + (big >= 2 ? 1 : 0);
