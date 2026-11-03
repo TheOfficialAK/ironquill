@@ -319,7 +319,7 @@ function enterFloor(run, idx){
   run.foes = []; run.shots = []; run.drops = []; run.busy = null; run.floorStart = run.t; run.trail = [];
   if (idx > 0 && run.bb) note(run, 'new_floor', {floor: idx + 1});
   if (idx > 0) earn(run, XPW.floor);
-  run.descending = false; run.engaging = false; run.stairsSeen = false; run.arenaSeen = false; run.heading = [1, 1]; run.zones = [];
+  run.badFront = null; run.descending = false; run.engaging = false; run.stairsSeen = false; run.arenaSeen = false; run.heading = [1, 1]; run.zones = [];
   run.partyPower = run.heroes.reduce((a, h) => a + kitValue(h), 0) / run.heroes.length;
   const scale = 1 + .28*run.dep;
   if (!run.roster) for (const f of d.foes) dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt}));
@@ -767,7 +767,7 @@ function frontier(run, L){
       if (nx < 0 || ny < 0 || nx >= W || ny >= d.H) continue;
       if (!run.explored[j] && (d.tiles[j] === T.FLOOR || d.tiles[j] === T.STAIRS)) edge = true;
       if (g[j] < 0 && passable(d, nx, ny, run.gateOpen) && !(d.mouth && d.mouth[j] && run.skipWing.has(d.mouth[j] - 1))){ g[j] = g[i] + 1; q.push(j); } }      // (a side wing the party passed by)
-    if (edge && g[i] > 1){
+    if (edge && g[i] > 1 && !(run.badFront && run.badFront.get(i) >= 3)){
       found++;
       const vx = x + .5 - L.x, vy = y + .5 - L.y, vl = Math.hypot(vx, vy) || 1, cos = (vx*hx + vy*hy) / vl;
       const rm = d.roomOf[i], fresh = rm >= 0 && !run.roomSeen[rm] && d.rooms[rm].type !== 'boss' ? -2.5 : 0;
@@ -2198,7 +2198,7 @@ function walkStep(run, heroes){
     if (Math.hypot(run.goal.x - L.x, run.goal.y - L.y) < (run.goal.near || .6)) onArrive(run, run.goal);
     // stuck? re-plan rather than wait
     if (run.tick % 40 === 0){ const p = run.stuck; if (p && Math.hypot(p.x - L.x, p.y - L.y) < .3 && run.goal && run.goal.why === 'puzzle' && Math.hypot(run.goal.x - L.x, run.goal.y - L.y) < 2.2){ onArrive(run, run.goal); run.stuck = null; return; }      // close enough to a puzzle to work it
-      if (p && Math.hypot(p.x - L.x, p.y - L.y) < .3 && run.goal && Math.hypot(run.goal.x - L.x, run.goal.y - L.y) > (run.goal.near || .6) + .3){ if (run.goal.why === 'loot') run.goal.drop.stuck = (run.goal.drop.stuck || 0) + 1; run.goal = null; L.path = null; } run.stuck = {x: L.x, y: L.y}; }
+      if (p && Math.hypot(p.x - L.x, p.y - L.y) < .3 && run.goal && Math.hypot(run.goal.x - L.x, run.goal.y - L.y) > (run.goal.near || .6) + .3){ if (run.goal.why === 'loot') run.goal.drop.stuck = (run.goal.drop.stuck || 0) + 1; if (run.goal.why === 'explore'){ const B = run.badFront || (run.badFront = new Map()); B.set(run.goal.cell, (B.get(run.goal.cell) || 0) + 1); } run.goal = null; L.path = null; } run.stuck = {x: L.x, y: L.y}; }      // (iq-m5-082: a corner the leader cannot reach, three times over, is given up)
   }
   // breadcrumbs for the others
   const last = run.trail[run.trail.length - 1];

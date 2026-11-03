@@ -18,7 +18,7 @@ const FEM = new Set(('Hesta Maren Tamsin Ulfa Ilse Brenna Edda Isolde Mathild Ri
   'Zephyrine Cosima Hilde Mabyn Rosalind Bridget Columba Dervla Frideswide Gilda Ida Lioba Nonna Rhian Tegan Winifred Celestine Honora Lucia Sabine Imogen ' +
   'Oriel Seraphine Bjorna Ingrith Ragnhild Yrsa Hervor Gunnhild Solvi Thyra Vigdis Garnet Tansy Sable Silk Corvina Drusilla Morrigan Nyx Vesna Lilith Ravenna ' +
   'Umbra Bryony Delphine Fiora Melody Rhiannon Allegra Piper Cadence Ada Alys Bertha Dagny Fenna Greta Hesper Ines Jutta Lena Maude Nell Odile Pia Tilde Ulla ' +
-  'Vera Agathe Elsbeth Kerstin Wren Brynja Sefa Moss Pip Quail Kit Jinx Magpie Tansy Shrike').split(' '));
+  'Vera Agathe Elsbeth Kerstin Moss Pip Quail Kit Jinx Magpie Tansy Shrike').split(' '));
 const ODD = new Set(['Ash', 'Rowan', 'Brin', 'Fen', 'Jay', 'Reed', 'Sedge', 'Finch', 'Heron', 'Alder', 'Kit', 'Nim', 'Wick', 'Pell', 'Quill', 'Lark']);
 const hashOf = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 const pick = (h, list) => { let t = 0; for (const [, w] of list) t += w; let r = h % t; for (const [v, w] of list){ if (r < w) return v; r -= w; } return list[0][0]; };

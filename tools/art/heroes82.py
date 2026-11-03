@@ -100,8 +100,8 @@ def _H82():
         'fair':  ['#f6d2ac', '#e0a880', '#b4785a', '#7c4c48'],
         'olive': ['#e8bc8c', '#c8925e', '#98643e', '#663e36'],
         'tan':   ['#d8a070', '#b47a4c', '#865234', '#58342c'],
-        'brown': ['#b47e56', '#8e5a3a', '#663c28', '#432420'],
-        'dark':  ['#8e5e44', '#6a402c', '#4a2a20', '#2e1a18']}
+        'brown': ['#c08a60', '#9a6442', '#6e432e', '#472822'],
+        'dark':  ['#a87452', '#7e5036', '#583626', '#3a221c']}                  # (light enough that the eyes and mouth still read)
     LIP = {'pale': '#c86a62', 'fair': '#b85c4c', 'olive': '#a4523e', 'tan': '#94482e', 'brown': '#7a3a28', 'dark': '#5e2c22'}
     # faces: the head's pixel map from x 10, row 5 (1 lit, 2 mid, 3 shade, 4 deep, e eye, b brow, n nose's light, m mouth,
     # l lips, r ear, w a line of age, c a cheek's warmth); the neck below
