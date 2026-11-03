@@ -1959,3 +1959,56 @@ The user, 3 Nov: "has skills been reworked recently? so every skill is flashier 
 - **Left as it was.** Casts are emissive and drawn after the scene (the World Builder's rule: glow is not paint), so a tall pillar can show over a front wall that hides its caster's feet (front walls already fade when they hide a hero); the heroes' and foes' plain blows and arrows (`view/gearfx.js`) are unchanged.
 - **Words and numbers never on one another (iq-m5-105, the coordinator's review of the strips).** A friendly cast that reaches several friends standing together shows its word once, at their middle, from a little below their feet rising to their waists (`WORD_DY`, `WORD_LIFE`), so it never meets the cast's name over the caster's head or the name tags; unsaid when another word is still rising there (`WORD_ROOM`). The heals' numbers landing together are summed into one, as life steal's already were (`healRoom` in `view/foefx.js`), and a number beside a caster is lowered until there is a line between it and the cast's name (`clearOfNames`); a foe's own heals the same, in crimson. The policing lays every friendly cast (a hero's and a foe's) out as `view/world.js` draws it, with its name, its word and its heals' numbers, at the dungeon's zoom .64 and at 1.4, and fails any two that overlap.
 
+
+## iq-m5-115: gathering places bigger, peeking in, the person in charge (3 Nov, branch `work-tavern115`, from main at iq-m5-109)
+The user, 3 Nov (approved): (1) "for taverns or places where people gather, the space should be significantly bigger";
+(2) "when i pan over buildings that heroes can visit, i want the front walls to go down so i can peek in"; (3) "the NPC in
+charge of a visitable place (barkeep, trader, smith, priest...): tap them to see a conversation, rumours or a quest to
+start". Staff keeping their posts until closing and the lights going off (iq-m5-083) are kept as built.
+
+- **Gathering places a third bigger each way again** (`SVC` in `src/view/citymap.js`, the iq-m5-076 sizes kept in
+  `GATHER.was`): inn 15x12 to 20x15, tavern 14x11 to 18x14, guild hall 11x9 to 15x12, longhouse 16x9 to 21x12, temple
+  13x10 to 17x13 (a town's own temple on its square 11x9 to 15x12, a port's or mining town's 12x9 to 16x12, the
+  capital's second 15x11 to 20x14; the cathedral left as it was, already the largest building), tale room 8x7 to 11x9,
+  parlour 7x6 to 10x8, saga-house 8x7 to 11x9, church house 8x6 to 11x8, court hall 9x7 to 12x9, fish hall 12x8 to
+  16x10; a village's inn 13x10 to 17x13, parlour 7x6 to 9x8, church house 7x5 to 9x7; the works' market hall 8x6 to 11x8,
+  chapter house 9x8 to 12x10, mead hall 14x7 to 18x9, merchant companies' hall 10x7 to 13x9 (`src/world/works.js`).
+  About 1.6 to 1.9 times the floor.
+- **Laid out by the World Builder so the town grows round them:** at the new depths the inns and taverns no longer fit
+  the blocks the side streets leave (every town dropped its inn or tavern on the first try), so they are now kept on the
+  streets already laid (main streets and squares) before the side streets cut the blocks, as the temple's and the
+  manors' plots are: `GATHER.pre` (inn, tavern, guild hall, longhouse) at their ring from the square (`GATHER.ring`, half
+  again in a great city), two of a kind kept apart (`GATHER.apart`), turned whichever way scores better; the service
+  queue then places only those still wanted. Every lasting place keeps every service and every work it was offered
+  (the world police's offers check and the new "gathering places bigger" check).
+- **Peeking in** (`PEEK`, `peekAt`, `peekable`, `NO_PEEK` in `src/view/citymap.js`): the building the middle of the screen
+  is over (its walls and roof rise above its plot, so the test runs down the building's height) or within a cell and a
+  half of opens as a followed hero's would, eased (the same 2.2 a second as before); one at a time, kept while the next
+  is not clearly nearer (no flicker on a pan along a street); never a home or a warehouse. The old reasons (a Company
+  hero inside, the followed hero) still open their building. A town's open building now keeps its **two back walls
+  standing full height** with their wall dressing (`d.back`, as the Guild Quarter's; before, a street behind every
+  building made every wall read as a front one and all were drawn at their foot) and the walls inside it cut low with a
+  capstone (`d.cut`, `view/world.js cutWall`). Lights inside are the building's own (lamps, candles, the hearth), out
+  when it shuts (`lightsHour`); rain is never drawn inside it (`skyIndoor`).
+- **The person in charge** (`CityMap.keepers`): each building heroes can visit has someone: the head of its trade in the
+  life engine's people, else the senior hand who works there, else (a signature building or work the people do not staff)
+  a keeper of the view's own named for the building (`KEEPER_ROLE`, `keeperName`), who keeps its hours at its furniture.
+  Tapped anywhere on them in the town (`view/world.js` a 'hit' with `keeper`), the card (`view/keepercard.js`, a sheet
+  sized to what it holds with the BACK bar under the status strip; time waits while it is up) says who they are and what
+  they run, then in person only: TALK (an opener by the kind of place and how the town thinks of the guild, what is going
+  on: a raid, a feast, the Cult, the guild's name; the weather or the season; the hour or closing), a RUMOUR (a local
+  legend, a dungeon near by with its direction, a rival guild's latest deed, the Cult; words only, nothing charted), and
+  WORK: their own town quest once a stay (`life.js keeperQuest`: a kind their trade gives, from them, always offered,
+  never taken up by the Steward behind the player's back; none while four wait offered), TAKE IT UP (`questlog.js
+  acceptQuest`) or NOT NOW (left offered in the QUESTS log until it lapses). Away from the town: who they are, and
+  TALK, RUMOUR, WORK greyed with why ("Only in person: the Company is not in Greywater.").
+- **How it joins the quest rework** (`work-quests111`, not on main): that branch's keepers (`sim/keepers.js`,
+  `view/talkcard.js`, `hud.openTalk(pid)`, marks over heads) key a keeper by the same person id. On merging: route a
+  population keeper's tap (`hud.openKeeper` with `info.pid`) to `openTalk`, let its WORK replace `keeperWork` (both
+  call into the life engine's offer), keep this card for the view's own keepers and feed its greeting from
+  `keeperTalk`. The tap on a keeper and peeking in stay as built here.
+- **Checks:** `tools/police/peek115.mjs` (world: gathering places bigger, every service built; live: panned towns open only
+  visitable buildings, one at a time, homes shut, back walls standing, only inner walls cut; data: the keeper's card in
+  person only, their talk clean, their work offered only, everyone in charge tappable); the "buildings stay shut" check
+  knows the peeked building; the UI audit's `keeper` and `keeper-away` sheets; the handbook page "Keepers and peeking
+  in", tips `keeper`, `keeperWork`, `peek`. Shots: `tools/shots115.cjs`.

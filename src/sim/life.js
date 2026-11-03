@@ -769,16 +769,16 @@ function questCtx(g, L, place, giverId, r){
     other: rr => rr.pick(PLACES.filter(p => p.id !== place && p.kind !== 'village').concat(PLACES.filter(p => p.id !== place))).id,
     scholar: rr => { const sc = PLACES.filter(p => p.services.includes('library')).flatMap(p => worksAt(p.id, 'library')); return sc.length ? rr.pick(sc).id : giverId; }};
 }
-function offerQuest(g, L, place, giverId, H, r, v){
+function offerQuest(g, L, place, giverId, H, r, v, o){
   // offered or accepted (iq-m5-064, the user's points 1 and 15): the Steward takes a quest up by the Charter while the
   // Company has room (four at once); else it is only offered, in the QUESTS log for the player to take up or let lapse
   const open = L.quests.filter(q => q.state === 'open'), offered = L.quests.filter(q => q.state === 'offered'); if (open.length >= 4 && (offered.length >= QL_TUNE.offered || !QL_TUNE.offer)) return;
-  const full = open.length >= 4;
+  const full = open.length >= 4 || !!(o && o.offer);      // (o.offer: a keeper's own work, iq-m5-115: always offered, the player answers on the keeper's card)
   const pop = population(place), first = personById(giverId);
   // what kinds of quest can be had here, and from whom: the person the hero is with if they fit, else someone in town who does
   const kinds = r.shuffle(Object.entries(Q).filter(([k, q]) => (!q.need || q.need(g)) && !open.some(o => o.kind === k) && !offered.some(o => o.kind === k) && (!q.rare || (r() < .25 && freeRelics(g, 'road').length > 0))));
   for (const [kind, q] of kinds){
-    const giver = first && q.giver(first.work, first) ? first : (c => c.length ? pick(r, c) : null)(pop.filter(p => q.giver(p.work, p))); if (!giver) continue;
+    const giver = first && q.giver(first.work, first) ? first : o && o.only ? null : (c => c.length ? pick(r, c) : null)(pop.filter(p => q.giver(p.work, p))); if (!giver) continue;      // (o.only: the keeper's own, or none)
     const c = questCtx(g, L, place, giver.id, r), steps = q.make(g, c, r);
     if (steps.some(s => s.k === 'talk' && !personById(s.npc))) continue;
     const takes = !full && stewardTakes(g, kind), Qn = {id: L.qn, kind, name: q.name, giver: giver.id, place, steps, step: 0, state: takes ? 'open' : 'offered', start: H, until: H + 24*(takes ? 12 : QL_TUNE.offerDays), by: takes ? 'steward' : null};
@@ -792,11 +792,17 @@ function offerQuest(g, L, place, giverId, H, r, v){
     L.quests.push(Qn); while (L.quests.length > 30){ const k = L.quests.findIndex(x => x.state !== 'open'); L.quests.splice(k < 0 ? 0 : k, 1); }
     if (takes){ feed(g, `A quest in ${pn(place)}: "${q.name}", for ${giver.name}. ${Qn.text} The Steward takes it up.`, {good: true});
       log(L, H, place, `${giver.name} asks the guild: "${q.name}". ${Qn.text}`, 0); }
-    else { feed(g, `Offered in ${pn(place)}: "${q.name}", for ${giver.name}. ${Qn.text} ${full ? 'The Company has its hands full' : 'The Charter leaves it to you'}: take it up in the QUESTS log, or let it lapse.`);
+    else { feed(g, `Offered in ${pn(place)}: "${q.name}", for ${giver.name}. ${Qn.text} ${o && o.offer ? 'Asked in person' : full ? 'The Company has its hands full' : 'The Charter leaves it to you'}: take it up in the QUESTS log, or let it lapse.`);
       log(L, H, place, `${giver.name} asks the guild: "${q.name}". ${Qn.text} It waits in the QUESTS log.`, 0); }
     return Qn; }
   return null;
 }
+/* a keeper's own work (iq-m5-115, the user, 3 Nov: "the NPC in charge of a visitable place... tap them to see a
+   conversation, rumours or a quest to start"): a town quest of a kind the keeper gives, from the keeper, always offered
+   (never taken up by the Steward behind the player's back: the player answers TAKE IT UP or NOT NOW on the keeper's
+   card, view/keepercard.js); null when nothing fits or the Company has its hands full. r: the keeper's own stream
+   (sim/keepertalk.js), so the same keeper on the same stay offers the same work */
+export function keeperQuest(g, giverId, r){ const L = fixLife(g), place = giverId.slice(0, giverId.lastIndexOf(':')); return offerQuest(g, L, place, giverId, hourOf(g), r, {}, {only: true, offer: true}) || null; }
 /* every few hours: offered quests nobody took up lapse (with QL_TUNE.later, the Steward would take up the oldest offered
    one the Charter allows when room frees; off: they stay the player's, iq-m5-064) */
 function lifeQuestsHour(g, L, H){

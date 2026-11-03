@@ -10,6 +10,7 @@ import { onDay, dateWord } from '../sim/calendar.js';
 import { drawSkill, hasSkillIcon } from './skillart.js';
 import { sheetHeight } from './uiengine.js';
 import { lifeSheet, buildingSheet } from './lifesheet.js';
+import { keeperSheet } from './keepercard.js';
 import { isSettlement, placeById, PLACES, REGIONS, SERVICES } from '../sim/world.js';
 import { spr, blit, nine, glow, big, tinted, META, atlas } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
@@ -1140,6 +1141,7 @@ export class Hud {
     } else if (m.k === 'feed'){ this.feedSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'away'){ this.awaySheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'building'){ buildingSheet(this, g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'keeper'){ keeperSheet(this, g, x, y, w, h, closeBtn);      // the person in charge of a place (iq-m5-115)
     } else if (m.k === 'life'){ lifeSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'svcs'){ svcsSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'svc'){ svcSheet(this, g, x, y, w, h, closeBtn, para);
@@ -1184,6 +1186,7 @@ export class Hud {
     const fTop = this.followCard(g, W, navY - 26); this.footerT = Math.min(fTop, navY - 26);
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 2 && t.y + t.h < Math.min(navY - 14, fTop)){
       if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n)}); continue; }
+      if (String(t.id).startsWith('keeper:')){ const info = t.info; if (info) this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.openKeeper(place, info), tip: 'keeper'}); continue; }      // the person in charge (iq-m5-115): their card, in person or greyed with why
       if (!here) continue; const svc = t.service || String(t.id).split('-')[0];
       const GW = {market: 'merchant', temple: 'temple', stables: 'stables', board: 'board'};      // Greywater keeps its own counters (sim/town.js)
       const fn = home && GW[svc] ? () => this.open({k: GW[svc], back: 'town'}) : SERVICE_USE[svc] ? () => this.open({k: 'svc', place, svc, via: 'person', back: 'town'}) : () => this.open({k: 'building', place, id: t.id, service: svc, back: 'town'});
@@ -1203,6 +1206,10 @@ export class Hud {
     this.drawNote(g, W, Math.min(navY - 26, chipTop));
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
   }
+  /* the keeper's card (iq-m5-115, view/keepercard.js): info {pid, name, title, svc, bname} from the tapped person. The
+     quest rework's talk card (branch work-quests111: hud.openTalk(pid), sim/keepers.js) keys a keeper by the same pid:
+     when it lands, a population keeper's tap can go to openTalk and this card keeps the view's own keepers */
+  openKeeper(place, info){ this.open({k: 'keeper', place, info, back: 'town'}); this.firstTip('keeper', 'The person who runs a place talks, passes on a rumour and sometimes has work: only while the Company is in town.'); }
   /* following a hero (the user, 29 Oct): the card at the bottom says what they are up to now (main.js fills
      this.followInfo from the life engine, the walker and any happening they are in), with STOP FOLLOWING and NEXT HERO.
      Returns the top of what it drew (bottom when nobody is followed) */

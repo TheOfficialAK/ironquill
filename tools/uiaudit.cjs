@@ -179,6 +179,9 @@ const STATES = [
     R.next = null; R.campAsk = null; q.advance(80); q.advance(80); q.hud.open({k: 'town', place: 'highmoor'}); await new Promise(r => setTimeout(r, 2500));`],
   ['svcs-person', `q.hud.open({k: 'svcs', place: 'highmoor', via: 'person', back: 'town'});`],
   ['svc-tavern', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'tavern', via: 'person', back: 'town'});`],
+  // the keeper's card (iq-m5-115): in person with work offered, and away (greyed, with why)
+  ['keeper', `const g = q.guild, T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'saltmere'; } const LI = await import('/src/sim/life.js'); LI.fixLife(g).since = 40; const P = LI.population('saltmere').filter(p => p.head); const p = P.find(p => p.work === 'smithy') || P[0]; q.hud.open({k: 'keeper', place: 'saltmere', info: {pid: p.id, name: p.name, title: p.role, svc: p.work, bname: 'The smithy'}, back: 'town'});`],
+  ['keeper-away', `const g = q.guild, T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'hall'; } q.hud.open({k: 'keeper', place: 'reedmarsh', info: {pid: null, name: 'Edda Marsh', title: 'weir-keeper', svc: 'weirs', bname: 'The eel weirs'}, back: 'town'});`],
   ['svc-market', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'market', via: 'person', back: 'town'});`],
   ['svc-armoury', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'armoury', via: 'person', back: 'town'});`],
   ['svc-temple', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'temple', via: 'person', back: 'town'});`],
