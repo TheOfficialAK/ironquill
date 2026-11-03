@@ -42,6 +42,7 @@ import { GEAR_TIPS } from '../sim/gear.js';
 import { BANNER_TIPS } from './bannerart.js';
 import { CARE_TIPS } from '../sim/care.js';
 import { WEAR_TIPS } from '../sim/wear.js';
+import { CAMP_TIPS } from '../sim/campnight.js';
 import { TREASURY_TIPS } from '../sim/treasury.js';
 import { placeTips } from './placetips.js';
 import { puzzleTips } from '../sim/puzzles.js';
@@ -692,7 +693,8 @@ export function tipOf(s){
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(GEAR_TIPS); addTips(CARE_TIPS); addTips(WEAR_TIPS);      // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
+addTips(GEAR_TIPS); addTips(CARE_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS);      // the Company's camp (iq-m5-100)
+      // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
 addTips(puzzleTips()); addTips(qdTips());      // quest dungeons (iq-m5-058)
       // the dungeons' puzzles, side wings and secret rooms (iq-m5-057)      // the Treasury, part I (iq-m5-045): its items, the floor, its renown, and the ledger's line

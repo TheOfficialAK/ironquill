@@ -1188,7 +1188,7 @@ export class RealmMap {
       list.sort((p, q) => p.y - q.y); for (const it of list) it.d();
       glow(c, fx, fy - 3, 12, '255,170,80', night ? .5 : .25); if (lit) lamps.push([fx, fy - 3, 2]);
       if (tag) this.labels.push({unit: true, own: true, x: x + 4, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); };
-    if (T && T.phase === 'home' && T.place && T.place !== 'hall' && !placeById(T.place)){ const s = siteById(T.place); if (s){ const [x0, y0] = S(s.x, s.y); campScene(x0, y0, x0 - 18, y0 + 14); } }
+    if (T && T.phase === 'home' && T.place && T.place !== 'hall' && !placeById(T.place)){ const s = siteById(T.place); if (s){ const [x0, y0] = S(s.x, s.y); campScene(x0, y0, x0 - 18, y0 + 14); unitHit(this, x0 - 18, y0 + 14, {k: 'company', mode: 'camp'}); } }      // (a tap watches the camp: view/campwatch.js)
     { const C = theCamp(g); if (C && T && T.phase === 'home' && T.place === C.id){ const [x0, y0] = S(C.pt[0], C.pt[1]); campScene(x0, y0, x0 - 18, y0 + 14); } }      // resting at the forward camp
     // the Company on the road: on foot in file behind the knight with the banner, a wounded member in a handcart, dust at
     // their heels; or riding a coach, riverboat or ship

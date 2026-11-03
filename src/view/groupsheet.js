@@ -19,6 +19,7 @@ import { holders, RELICS } from '../sim/relics.js';
 import { PLACES } from '../sim/world.js';
 import { NODES, siteById, roman, rankIndex } from '../sim/realm.js';
 import { placeName } from '../sim/company.js';
+import { campWatch } from '../sim/campnight.js';
 import { The } from '../sim/words.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
@@ -82,6 +83,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
   else if (U.k === 'company'){ const T0 = R.trip, names = ((T0 && T0.party) || []).filter(n => G.heroes[n]); title = 'THE COMPANY';
     B.push(h.tb(g, T0 ? `On the road to ${T0.kind === 'move' ? placeName(T0.dest) : (siteById(T0.site) || {}).name || 'a dungeon'}${U.mode === 'camp' ? ', camped by the road for the night' : U.mode && U.mode !== 'foot' ? `, by ${U.mode}` : ''}.` : 'On the road.', x + 10, w - 20, CREAM, 3));
     if (names.length) B.push(h.tb(g, listOf(names.map(n => `${n} (${G.heroes[n].cls}, level ${G.heroes[n].lv || 1})`)) + '.', x + 10, w - 20, DIM, 3));
+    if (campWatch(G)) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WATCH THE CAMP', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'bivouac'}); h.withTip('companyCamp'); }});      // (view/campwatch.js, iq-m5-100)
     B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THE COMPANY', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'company', back: m}); }}); }
   else if (U.k === 'ship'){ title = 'A SHIP'; B.push(h.tb(g, `${The(U.name)}, a ${U.big ? 'great carrack' : 'trading cog'} under sail along the coast. The Company can take passage on ships between the ports.`, x + 10, w - 20, CREAM, 3, 'ships')); }
   else { const [t0, line] = TRAVEL[U.kind] || ['TRAVELLERS', 'Travellers of the realm.'], to = nearestPlace(U.to), from = nearestPlace(U.from); title = t0;

@@ -33,6 +33,7 @@
 //   (the realm map to Cinderhold's standard, iq-m5-087: tools/police/realm87.mjs in the world layer: seasons by the calendar,
 //   night and its windows, rock in outcrops not polka dots, banked fog, region names off the towns)
 //   (time away, iq-m5-072: tools/police/away.mjs in the data, static and sim layers; tools/awaycheck.cjs in the tools layer)
+//   (the Company's camp, iq-m5-100: tools/police/campnight.mjs in the data, sim and live layers: the camp matches the realm, caps, replay)
 //   (worn gear fit to fight, iq-m5-092: tools/police/wear92.mjs in the data and sim layers: light wear never holds a contract)
 //   (the guild's name everywhere and its banner, iq-m5-066e: tools/police/guildname.mjs in the static, data and sim layers)
 //   (talk by mood, iq-m5-078: tools/police/talk78.mjs in the data and live layers: every voice in every mood, lines clean, no repeats)
@@ -86,7 +87,8 @@ import * as GNM from './police/guildname.mjs';      // the guild's name everywhe
 import * as HRM from './police/hallrooms.mjs';      // the Guild Quarter's rooms (iq-m5-073)
 import * as AWY from './police/away.mjs';      // time away's worth and no replay on return (iq-m5-072)
 import * as WR92 from './police/wear92.mjs';      // worn gear fit to fight: light wear never holds a contract (iq-m5-092)
-import * as T86 from './police/towns86.mjs';      // the World Builder's bar for every town (iq-m5-086)
+import * as T86 from './police/towns86.mjs';
+import * as CMP from './police/campnight.mjs';      // the Company's camp, watchable (iq-m5-100)      // the World Builder's bar for every town (iq-m5-086)
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const only = val('only', null), quick = has('quick'), full = has('full');
@@ -119,6 +121,7 @@ const CHECKS = [
   ['advise', 'the Treasury on the long road', () => full ? TS.advise({days: +val('treroad', 2600)}) : []],
   ['advise', 'relics on the long road', () => full ? RL.longRoad({days: +val('relicroad', 4500)}) : []],
   ['data', 'time away\'s worth and words', () => AWY.data()], ['static', 'time away settled unseen', () => AWY.stat()], ['sim', 'time away on one clock', () => AWY.sim({guilds: quick ? 1 : 2, warm: quick ? 10 : 20})],
+  ['data', 'the Company\'s camp: library, area, words', () => CMP.data()], ['sim', 'the Company\'s camp over weeks', () => CMP.sim({guilds: quick ? 1 : 2, days: quick ? 10 : 20})], ['live', 'the Company\'s camp: every happening played', () => CMP.live()],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
   { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }

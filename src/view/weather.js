@@ -160,6 +160,14 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
     sky.shadows = sky.shadows.filter(c => c.x - c.w < W + 40);
   }
   if (k === 'fog'){ g.fillStyle = 'rgba(200,206,214,.16)'; g.fillRect(0, 0, W, H); return; }
+  // snow falling (iq-m5-100: the Company's camp in the Frostspine or a winter's night): soft flakes drifting down across
+  // the view on a slow wind, a little faster and thicker when it comes on hard; nothing settles in the air
+  if (k === 'snow'){ g.fillStyle = 'rgba(200,210,226,.08)'; g.fillRect(0, 0, W, H); const want = Math.round((W*H)/(sev >= 3 ? 1400 : sev === 2 ? 2400 : 4000));
+    while (sky.drops.length < want) sky.drops.push({x: Math.random()*W, y: Math.random()*H, v: 10 + Math.random()*14, ph: Math.random()*7, s: Math.random() < .25 ? 2 : 1});
+    if (sky.drops.length > want) sky.drops.length = want;
+    for (const f of sky.drops){ f.y += f.v*dt; f.x += (Math.sin(now*.7 + f.ph)*6 + 4)*dt; if (f.y > H + 2){ f.y = -2; f.x = Math.random()*W; } if (f.x > W + 2) f.x = -2;
+      g.fillStyle = f.s > 1 ? 'rgba(246,250,255,.9)' : 'rgba(236,242,252,.75)'; g.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s); }
+    return; }
   if (k !== 'rain' && k !== 'storm') return;
   const heavy = k === 'storm' || sev >= 3;
   g.fillStyle = heavy ? 'rgba(18,24,42,.20)' : sev === 1 ? 'rgba(30,40,60,.06)' : 'rgba(26,36,58,.12)'; g.fillRect(0, 0, W, H);

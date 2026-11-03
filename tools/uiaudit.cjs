@@ -121,6 +121,10 @@ const STATES = [
   ['company-swap', `q.hud.open({k: 'company', back: 'realm', swap: q.guild.company.members[2]});`],
   ['site-next', `q.hud.open({k: 'site', id: 'sexton', back: 'realm'});`],
   ['realm-camp', `const G = q.guild, T = G.realm.trip; if (T.phase !== 'delve'){ T.phase = 'home'; T.place = 'millers'; T.why = "camps at Miller's Barrow"; T.readyAt = G.clock + 200; } q.hud.open({k: 'realm'}); q.realm.cam = null; await new Promise(r => setTimeout(r, 900));`],
+  // the Company's camp, watched (iq-m5-100, view/campwatch.js): the camp's card, a happening's title, six with two carried wounded
+  ['bivouac', `q.testCamp({loc: 'forest', kit: {shelter: 'tarp'}, wx: 'clear'}); await new Promise(r => setTimeout(r, 1500));`],
+  ['bivouac-busy', `q.testCamp({loc: 'fen', n: 6, carry: Object.keys(q.guild.heroes).slice(4, 6), id: 'pedlar', kit: {shelter: 'tent', fire: 2, banner: true, cart: 'wagon', mules: 2}, wx: 'fog'}); await new Promise(r => setTimeout(r, 4000));`],
+  ['bivouac-off', `q.testCamp(null); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 500));`],
   ['relics', `const G = q.guild, R = await import('/src/sim/relics.js'); R.gainRelic(G, 'lantern', "The Company brought it out of Sexton's Cellar"); R.gainRelic(G, "phylactery", "Holt's Lance brought it out of the Greywater Catacombs"); R.gainRelic(G, 'banner', 'Found in the Ashen Court'); R.seedRivalRelics(G); q.hud.open({k: 'relics', back: 'realm'});`],
   ['journal', `const A = await import('/src/sim/arcs.js'); A.fixArcs(q.guild); q.guild.arcs.lastStart = -9; A.arcDay(q.guild); q.guild.arcs.on.v_millers = {step: 1, since: 0, hours: 0}; q.guild.arcs.on.house_varrow = {step: 2, since: 0, hours: 0}; q.guild.arcs.done.v_roots = 3; q.guild.arcs.done.main1 = 5; q.hud.open({k: 'guild', tab: 'journal'});`],
   // the quest log (iq-m5-064): the story's tales from the journal state above, a town quest taken up and one offered; the log, a card each, the journal's page, the tracked line on the realm card

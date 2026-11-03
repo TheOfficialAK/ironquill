@@ -1,0 +1,81 @@
+/* The Company's camp to watch (iq-m5-100): the camp sim/campnight.js keeps, drawn as a small scene. The area is the
+   camp's own (sim/scene.js buildArea 'bivouac', from the camp's seed and land), the people in it played by the scene
+   engine (sim/run.js newScene/sceneStep): a happening's stored options when its hour has come (what the sim settled, so
+   a fight ends as it did), else the camp's quiet hour (everyone where the hour has them: round the fire, asleep in their
+   bedrolls or tents, one on watch, the carried wounded on their litters). Played in real time at the scene's pace while
+   the clock runs at the camp's (main.js campPace): watching never slows it. Cosmetic: nothing here changes the guild.
+   Snores, the watch tending the fire, a word by the fire (sim/chitchat.js) and the night's small lights (beasts' eyes,
+   a falling star, fireflies, marsh-light, the northern lights) are drawn here. */
+import { newScene, sceneStep } from '../sim/run.js';
+import { campWatch, routineOpts } from '../sim/campnight.js';
+import { as3d, inside3d } from '../world/catalogue.js';
+import { art } from './propart.js';
+import { guildPole } from './bannerart.js';
+import { guildCols, heraldryOf } from '../sim/livery.js';
+import { heroChat } from '../sim/chitchat.js';
+import { speak } from '../sim/voices.js';
+
+const PACE = 1.5;
+export class CampWatch {
+  constructor(){ this.key = null; this.run = null; this.fx = []; this.chat = 4; this.zz = 2; }
+  /* the scene for the hour: a happening's (stored when it was settled) or the quiet hour's own */
+  sync(g){
+    const W = campWatch(g); this.W = W; if (!W) return null; const rec = W.rec, s = W.slot, want = s ? 's:' + s.h + ':' + s.id : 'q:' + W.hour;
+    if (rec.key !== this.key){ this.key = rec.key; this.run = null; this.playing = null; this.cam = null; }
+    // a happening starts the moment its hour comes; the quiet hour changes only once whatever is playing has finished
+    const busy = this.run && !this.run.result && this.playing && this.playing.startsWith('s:');
+    if (this.playing !== want && (s && !this.playing?.startsWith('s:' + s.h) || !busy)){ const o = s ? s.o : routineOpts(g, rec, W.hour);
+      if (o){ this.run = newScene(o); this.playing = want; this.dress(g); this.fx = []; this.px = null; } }
+    return this.run; }
+  /* the camp's 3D things (bedrolls at a person's length, the banner in the guild's colours) */
+  dress(g){ const d = this.run.d;
+    if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {blocked: (x, y) => !!d.block[y*d.W + x]}));
+    this.buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: o.type === 'bannerpole' ? guildPole(art('bannerpole', o.v), heraldryOf(g), guildCols(g)) : art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
+    // each bedroll's 3D bed (inside3d gave its prop p.bed): the sleeper lies in it
+    this.bedOf = new Map(); const B = d.spots.beds || []; B.forEach((b, i) => { if (b.cell){ const p = d.props.find(q => Math.floor(q.x) === b.cell[0] && Math.floor(q.y) === b.cell[1] && q.bed); if (p) this.bedOf.set(i, p.bed); } else if (b.type !== 'tent') this.bedOf.set(i, b); }); }
+  tick(g, dt){ const run = this.run; if (!run) return;
+    this.acc = (this.acc || 0) + dt*PACE; let n = 0; while (this.acc >= .05 && n++ < 40){ this.acc -= .05; if (!run.result) sceneStep(run); else { run.t += .05; for (const b of run.bubbles) b.t -= .05; run.bubbles = run.bubbles.filter(b => b.t > 0); }
+      for (const e of run.events) if (e.type === 'campfx') this.fx.push({k: e.k, x: e.x, y: e.y, t: 0, life: e.k === 'aurora' ? 9 : e.k === 'star' ? 1.6 : e.k === 'flies' ? 8 : e.k === 'wisp' ? 7 : e.k === 'eyes' ? 5 : 4, seed: Math.random()*9}); }
+    for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life);
+    // the quiet hour's life: someone snores, the watch sees to the fire, a word between those awake
+    const H = run.heroes; if ((this.zz -= dt) <= 0){ this.zz = 3 + Math.random()*5; const sl = H.filter(h => h.sleep && !h.carried); if (sl.length){ const h = sl[Math.floor(Math.random()*sl.length)]; this.fx.push({k: 'zzz', x: h.x, y: h.y, t: 0, life: 2.4, seed: Math.random()*9}); } }
+    if (run.result || this.playing && this.playing.startsWith('q:')){ if ((this.chat -= dt) <= 0){ this.chat = 5 + Math.random()*6; const aw = H.filter(h => !h.sleep && !h.downed && !run.bubbles.some(b => b.id === h.id));
+        if (aw.length){ const h = aw[Math.floor(Math.random()*aw.length)], hero = g.heroes[h.name]; let text = heroChat(g, h.name, 'camp', {mates: aw.map(q => q.name)}) || null;
+          if (h.rest === 'sit' && aw.length === 1 && Math.random() < .5){ h.anim.work = 'light'; h.workT = 2; text = null; }
+          if (text && hero){ text = speak({name: h.name, cls: hero.cls, traits: hero.traits || []}, text); run.bubbles.push({id: h.id, text, t: Math.min(5, 2 + text.length*.05)}); } } } } }
+  /* what the renderer draws: the sleepers lying in their beds (in a tent they are out of sight), the wounded on their
+     litters, those sitting by the fire seated; the camp's sky and lights over all */
+  view(g, sky, ambient){ const run = this.run; if (!run) return null; const fight = run.scene.phase === 'fight', d = run.d;
+    // each hero's stand-in for the renderer, kept from frame to frame (the rig keeps its pose and steps by the object:
+    // a new one a frame would start every pose afresh)
+    const PX = this.px || (this.px = new Map()), OWN = ['downed', 'bed', 'talks', 'x', 'px', 'y', 'py', 'facing', 'seatView', 'dk', 'seated', 'anim'];
+    const heroes = run.heroes.filter(h => !(h.sleep && h.inTent)).map(h => { let p = PX.get(h); if (!p){ p = Object.create(h); PX.set(h, p); } for (const k of OWN) p[k] = h[k];
+      if (h.sleep){ p.downed = true; p.bed = this.bedOf.get(h.bedI) || null; if (!p.bed){ p.downed = false; p.anim = Object.assign({}, h.anim, {work: 'sit'}); } }
+      else if (h.carried){ p.downed = true; p.talks = true; }
+      else if (h.rest === 'sit' && Math.hypot(h.x - h.px, h.y - h.py) < .001){ const q = (d.spots.seatSpots || []).find(z => Math.hypot(z.ap[0] - h.x, z.ap[1] - h.y) < .45);
+        // sat on the log or the stump whose approach they stand at, facing the fire (src/world/seats.js); a moment's work
+        // (a poke at the fire, a cheer) is done standing up beside it
+        if (q && !h.anim.work){ p.x = p.px = q.sx; p.y = p.py = q.sy; p.facing = q.fc; p.seatView = q.back ? 'back' : 'front'; p.dk = q.dk; p.seated = q; p.anim = Object.assign({}, h.anim, {work: 'sit'}); }
+        else if (!q && !h.anim.work) p.anim = Object.assign({}, h.anim, {work: 'warm'}); }
+      return p; });
+    const foes = run.foes.filter(f => !f.hidden), cam = this.cam || (this.cam = d.spots.fire.slice());
+    const fx = this.fx; return Object.assign(Object.create(run), {heroes: [...heroes, ...run.npcs], foes, home: true, bars: fight, cam, buildings: this.buildings, sky, ambient, overlay: (G, S, now) => drawFx(G, S, now, fx, run)}); }
+  pan(sx, sy){ const d = this.run && this.run.d; if (!d) return; const c = this.cam || (this.cam = d.spots.fire.slice()), dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2; c[0] = Math.max(2, Math.min(d.W - 2, c[0] - dX)); c[1] = Math.max(2, Math.min(d.H - 2, c[1] - dY)); }
+}
+/* the night's small lights and the snores, over the scene (screen space from S) */
+function drawFx(g, S, now, fx, run){
+  for (const f of fx){ const [x, y] = S(f.x, f.y), a = Math.min(1, f.t/.4, (f.life - f.t)/.8), k = f.k;
+    if (k === 'zzz'){ g.fillStyle = `rgba(230,236,255,${(.7*a).toFixed(2)})`; const r = f.t/f.life; for (let i = 0; i < 3; i++){ const q = r*1.4 - i*.3; if (q < 0 || q > 1) continue; const zx = Math.round(x + 4 + q*8 + i*2), zy = Math.round(y - 22 - q*14), s = i ? 2 : 3; g.fillRect(zx, zy, s, 1); g.fillRect(zx + s - 1, zy + 1, 1, 1); g.fillRect(zx, zy + 2, s, 1); } }
+    else if (k === 'eyes'){ for (let i = 0; i < 3; i++){ const ex = x + Math.sin(f.seed + i*2.1)*18, ey = y - 6 + Math.cos(f.seed*1.3 + i)*5, bl = Math.sin(now*2 + i*1.7 + f.seed) > .92; if (bl) continue; g.fillStyle = `rgba(255,214,120,${(.9*a).toFixed(2)})`; g.fillRect(Math.round(ex), Math.round(ey), 1, 1); g.fillRect(Math.round(ex) + 3, Math.round(ey), 1, 1); } }
+    else if (k === 'star'){ const q = f.t/f.life, sx = x - 60 + q*120, sy = y - 120 + q*40; const gr = g.createLinearGradient(sx - 26, sy - 9, sx, sy); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, `rgba(255,250,230,${a.toFixed(2)})`); g.strokeStyle = gr; g.lineWidth = 1; g.beginPath(); g.moveTo(sx - 26, sy - 9); g.lineTo(sx, sy); g.stroke(); g.fillStyle = `rgba(255,255,240,${a.toFixed(2)})`; g.fillRect(Math.round(sx), Math.round(sy), 2, 1); }
+    else if (k === 'flies'){ for (let i = 0; i < 18; i++){ const px = x + Math.sin(now*.6 + i*2.3 + f.seed)*34 + Math.cos(i*1.7)*10, py = y - 10 + Math.cos(now*.5 + i*1.1 + f.seed)*14, on = (Math.sin(now*3 + i*5.1) + 1)/2; g.fillStyle = `rgba(214,255,140,${(on*.85*a).toFixed(2)})`; g.fillRect(Math.round(px), Math.round(py), 1, 1); if (on > .8){ g.fillStyle = `rgba(214,255,140,${(.18*a).toFixed(2)})`; g.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3); } } }
+    else if (k === 'wisp'){ const px = x + Math.sin(now*.7 + f.seed)*12, py = y - 14 + Math.sin(now*1.3)*4; const gr = g.createRadialGradient(px, py, 0, px, py, 9); gr.addColorStop(0, `rgba(190,240,255,${(.8*a).toFixed(2)})`); gr.addColorStop(1, 'rgba(120,200,255,0)'); g.fillStyle = gr; g.fillRect(px - 9, py - 9, 18, 18); }
+    else if (k === 'aurora'){ for (let i = 0; i < 5; i++){ const gr = g.createLinearGradient(0, 0, 0, 70); const col = i % 2 ? '120,255,190' : '140,200,255'; gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(.5, `rgba(${col},${(.22*a).toFixed(2)})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr;
+        const bx = x - 140 + i*60 + Math.sin(now*.3 + i)*20; g.beginPath(); g.moveTo(bx, 0); g.bezierCurveTo(bx + 30, 20, bx - 20, 40, bx + 15, 70); g.lineTo(bx + 45, 70); g.bezierCurveTo(bx + 10, 40, bx + 60, 20, bx + 40, 0); g.closePath(); g.fill(); } }
+    else if (k === 'bird'){ const q = f.t/f.life, bx = x - 30 + q*70, by = y - 40 - Math.sin(q*3.1)*16, w = Math.sin(now*14) > 0 ? 2 : 1; g.fillStyle = `rgba(30,26,40,${a.toFixed(2)})`; g.fillRect(Math.round(bx) - 3, Math.round(by) - w + 1, 3, 1); g.fillRect(Math.round(bx) + 1, Math.round(by) - w + 1, 3, 1); g.fillRect(Math.round(bx), Math.round(by), 1, 1); }
+    else if (k === 'sparks'){ for (let i = 0; i < 10; i++){ const q = (f.t*.8 + i/10) % 1, px = x + Math.sin(i*3.3 + f.seed)*6*q, py = y - 10 - q*30; g.fillStyle = `rgba(255,${180 - Math.round(q*80)},60,${((1 - q)*a).toFixed(2)})`; g.fillRect(Math.round(px), Math.round(py), 1, 1); } }
+    else if (k === 'mist' || k === 'steam'){ for (let i = 0; i < 6; i++){ const px = x + Math.sin(i*2 + f.seed + now*.2)*26, py = y - 4 - (k === 'steam' ? ((f.t*.4 + i/6) % 1)*30 : 0); g.fillStyle = `rgba(214,220,228,${((k === 'steam' ? .16 : .12)*a).toFixed(2)})`; g.beginPath(); g.ellipse(px, py, 18, 7, 0, 0, 7); g.fill(); } }
+    else if (k === 'glow' || k === 'lantern'){ const r = k === 'glow' ? 14 : 9, gr = g.createRadialGradient(x, y - 10, 0, x, y - 10, r); gr.addColorStop(0, k === 'glow' ? `rgba(200,240,255,${(.55*a).toFixed(2)})` : `rgba(255,214,140,${(.7*a).toFixed(2)})`); gr.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = gr; g.fillRect(x - r, y - 10 - r, r*2, r*2); }
+    else if (k === 'splash'){ for (let i = 0; i < 6; i++){ const q = (f.t*1.4 + i/6) % 1; g.strokeStyle = `rgba(200,226,250,${((1 - q)*.6*a).toFixed(2)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x + (i - 3)*3, y, 2 + q*7, 1 + q*3, 0, 0, 7); g.stroke(); } }
+    else if (k === 'bells'){ const q = (f.t % 1.2)/1.2; g.strokeStyle = `rgba(200,220,255,${((1 - q)*.4*a).toFixed(2)})`; g.beginPath(); g.ellipse(x, y, 4 + q*22, 2 + q*10, 0, 0, 7); g.stroke(); } }
+  void run; }
