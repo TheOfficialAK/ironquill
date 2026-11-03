@@ -233,15 +233,30 @@ const STATES = [
   ['find-heroes', `q.hud.findCard = null; q.hud.open({k: 'roster', back: 'realm'});`],
   ['find-hall', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 1500));`],
   ['find-town', `q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 1500));`],
+  // the start page (iq-m5-088): each backdrop with its card, the bar part way, the account's card, a new guild, a long place name
+  ['start-dawn', `q.startTest({info: {scene: 'dawn', stage: 2}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-night', `q.startTest({info: {scene: 'night', stage: 1}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-lair', `q.startTest({info: {scene: 'lair', stage: 1, where: 'The Company is inside the Greywater Catacombs.'}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-road', `q.startTest({info: {scene: 'road', stage: 3, where: 'The Company camps by the road to the forward camp outside Highmoor.', at: Date.now() - 3*86400e3}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-loading', `q.startTest({info: {scene: 'dawn', stage: 0}, p: {books: 1, art: 1, hearths: .6, chronicle: 0, cloud: 0}, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-signin', `q.startTest({info: {scene: 'dawn', stage: 1}, ready: true, gate: {mode: 'signedout', error: 'This guild is private. Sign in with the owner account.'}, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-offline', `q.startTest({info: {scene: 'dawn', stage: 1}, ready: true, gate: {mode: 'error'}, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-new', `q.startTest({info: {scene: 'dawn', stage: 0, fresh: true}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-longname', `q.guild.name = 'The Order of the Godhand Lantern'; q.startTest({info: {scene: 'dawn', stage: 3}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-closed', `q.startTest(null); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
 ];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
+  // the language engine reads every line drawn on every screen (iq-m5-099, tools/police/language.mjs): the guild's name as
+  // written, no dice jargon, no Day N, no counts of rooms or steps, no renamed words; a fault prints as "words:"
+  const LGM = await import(require('url').pathToFileURL(require('path').join(__dirname, 'police', 'language.mjs')).href);
   const b = await chromium.launch(); let problems = 0; const missing = new Set();
   for (const [phone, w, h, dpr] of PHONES){
     const c = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true}); const p = await c.newPage();
     const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.goto(`http://localhost:${process.env.PORT || 8765}/?dev=1`); await p.waitForTimeout(1500);
     await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1200);
+    await p.waitForFunction(() => window.__iq && window.__iq.guild && !(window.__iq.start && window.__iq.start.on), null, {timeout: 60000});      // (the start page goes by itself under automation, iq-m5-088)
     await p.addStyleTag({content: `#safe{height:${PHONES.find(q => q[0] === phone)[4]}px !important} #safeb{height:${PHONES.find(q => q[0] === phone)[5]}px !important}`});
     await p.evaluate(() => { const P = CanvasRenderingContext2D.prototype; if (!P.__auditFill){ const F = P.fillRect; P.__auditFill = true;      // the solid boxes chips and tags are drawn with (see the note at the top)
         P.fillRect = function(x, y, w, h){ const A = globalThis.__IQ_AUDIT; if (A && A.on && h >= 9 && h <= 40 && w >= 14 && this.globalAlpha > .5 && typeof this.fillStyle === 'string' && !/^rgba\([^)]*,\s*0?\.[0-5]\d*\)$/.test(this.fillStyle))
@@ -303,11 +318,12 @@ const STATES = [
           const outside = B.texts.filter(t => t.str.trim() && !TT.includes(t) && t.x < Q.x + Q.w && Q.x < t.x + t.w && t.y < Q.y + Q.h && Q.y < t.y + t.h); if (outside.length) tipsBad.push(`tip "${nm}": text spills out of its card: ${outside[0].str}`);
           for (let i = 0; i < TT.length; i++) for (let j = i + 1; j < TT.length; j++){ const a = TT[i], b2 = TT[j]; if (a.x < b2.x + b2.w && b2.x < a.x + a.w && a.y < b2.y + b2.h && b2.y < a.y + a.h) tipsBad.push(`tip "${nm}": ${a.str} <-> ${b2.str}`); }
           for (const c of B.cut || []) tipsBad.push(`tip "${nm}" cut short: ${c}`); B.missing.forEach(m => A.missing.add(m)); }
-        return {over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle};
+        return {over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str)};
       }, [js, process.env.TIPS !== '0']); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));
-      if (res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
+      res.words = await LGM.rendered(res.said || []);
+      if (res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length || res.words.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.words) console.log('   words: ' + o); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
         await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`}); }
       else if (process.env.ALL) await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`});
     }

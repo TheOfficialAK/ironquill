@@ -14,6 +14,7 @@ import { SPELLS, ELEM, SIDE_COL } from './spellbook.js';
 import { drawSpell, spellLife, spellIngest, spellLights, setLive, ART as SPELL_ART, sideOf, part, beast, friendAt } from './spells.js';
 import { drawFoeFx, drawFoeWind } from './foefx.js';
 export { spellIngest, spellLights, setLive };
+import { META } from '../gfx/atlas-meta.js';
 /* the hero's own layers, for afterimages; handed in by view/gearart.js so this file loads without the atlas (the policing
    engine reads SKILL_ANIM in Node) */
 const ART = {gearLayers: null, sprTint: null};
@@ -293,12 +294,13 @@ function imp(g, x, y, fc, now){ const X = Math.round(x), Y = Math.round(y), up =
    colour over the head), a glow in the weapon hand; the cape is drawn behind the hero (subCape, from view/world.js) */
 const hexRgb = h => { const n = parseInt(String(h).replace('#', ''), 16); return `${n >> 16},${(n >> 8) & 255},${n & 255}`; };
 const LOOK = id => (SUBS[id] || [])[3] || {};
+/* (a cape and a crest drawn as layers, tools/art/heroes82.py hc_ and hp_, are left to them: iq-m5-082) */
 export function subMark(g, h, x, y, now){
   const L = LOOK(h.sub), lift = h.leapZ ? Math.round(h.leapZ*22) : 0; y -= lift;
   if (L.aura){ const c = L.aura.includes(',') ? L.aura : hexRgb(L.aura), p = .5 + .5*Math.sin(now*2.4 + h.id); g.strokeStyle = rgba(c, .25 + .15*p); g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 10, 4.5, 0, 0, TAU); g.stroke();
     for (let i = 0; i < 4; i++){ const ph = (now*.7 + i/4 + h.id*.13) % 1; g.fillStyle = rgba(c, (1 - ph)*.7); g.fillRect(Math.round(x - 7 + (i*5) % 14), Math.round(y - 4 - ph*26), 1, 2); } }
   if (L.glow){ const c = L.glow.includes(',') ? L.glow : hexRgb(L.glow); glowAt(g, x + 7*(h.facing || 1), y - 18, 6 + Math.sin(now*5 + h.id), c, .55); }
-  if (L.crest){ g.save(); g.globalCompositeOperation = 'source-over'; const fc = h.facing || 1, X = Math.round(x - fc), Y = Math.round(y - 33); g.fillStyle = L.crest; g.fillRect(X, Y, 2, 3); g.fillRect(X - fc, Y - 1, 2, 2); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(X + 1, Y + 2, 1, 1); g.restore(); }
+  if (L.crest && !META['hp_' + h.sub]){ g.save(); g.globalCompositeOperation = 'source-over'; const fc = h.facing || 1, X = Math.round(x - fc), Y = Math.round(y - 33); g.fillStyle = L.crest; g.fillRect(X, Y, 2, 3); g.fillRect(X - fc, Y - 1, 2, 2); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(X + 1, Y + 2, 1, 1); g.restore(); }
 }
 export function subCape(g, h, x, y, fc){
   const L = LOOK(h.sub); if (!L.cape) return; const X = Math.round(x), Y = Math.round(y), sw = Math.round(Math.sin((h.anim && h.anim.walk || 0)*5)*1);

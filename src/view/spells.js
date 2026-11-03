@@ -653,6 +653,6 @@ export const LAYER_NAMES = Object.keys(LAYERS);      // passives are never cast;
    through view/world.js): a soft pool at the hand while it gathers, at the impact as it lands, on each friend it blesses */
 export function spellLights(f, run, pos){ const L = SPELLS[f.sid]; if (!L) return []; const caster = whoIs(run, f.id); if (gone(caster)) return [];
   const P = pos || (e => [e.x, e.y]), k = clamp(f.t/f.life), c = (ELEM[L[0]] || ELEM.steel).ramp[1], out = [], [cx, cy] = P(caster), T = whoIs(run, f.tid), [tx, ty] = T && !gone(T) ? P(T) : [f.tx, f.ty];
-  const a0 = .7*Math.min(1, k*12)*(1 - k)*(1 - k); if (a0 > .03) out.push({x: cx, y: cy, z: 16, r: 70, c, a: a0});
-  const imp = Math.max(0, 1 - Math.abs(k - .38)/.3); if (imp > .05 && (Math.abs(tx - cx) + Math.abs(ty - cy) > .5)) out.push({x: tx, y: ty, z: 12, r: 80, c, a: .8*imp});
+  const a0 = .7*Math.min(1, k*12)*(1 - k)*(1 - k); if (a0 > .03) out.push({kind: 'hand', x: cx, y: cy, z: 16, r: 70, c, a: a0});
+  const imp = Math.max(0, 1 - Math.abs(k - .38)/.3); if (imp > .05 && (Math.abs(tx - cx) + Math.abs(ty - cy) > .5)) out.push({kind: 'impact', x: tx, y: ty, z: 12, r: 80, c, a: .8*imp});
   return out; }
