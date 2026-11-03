@@ -1192,6 +1192,7 @@ function bruiserPick(run, h, list){
 /* a sudden move (a charge, a leap in or back) only to a spot a hero could walk to about as directly (iq-m5-116): the line
    of sight slips through a corner where two walls meet and over a chasm or a puzzle's barrier, and the Tallow-gold
    Vaults' Shield Charge put the knight across the bridge's chasm, the others left on the far side with no way to him */
+const DUEL_MEND = .35, DUEL_HEALER = .5;      // (a duel: the share of healing that counts; a cleric's foe's staying power, iq-m5-116)
 function walkTo(run, h, x, y){ if (barred(run.d, h.x, h.y, x, y)) return false; const p = findPath(run.d, h.x, h.y, x, y, {gateOpen: run.gateOpen});
   return !!p && p.length <= Math.hypot(x - h.x, y - h.y)*1.6 + 2; }
 function leapStep(run, h, tgt, k){
@@ -2771,7 +2772,7 @@ export function newScene(o){
   const P = partyStrength(run); for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*P.off); f.scale = (f.scale || 1)*P.def; }
   // in single combat the foe is matched to the one who steps up, not to the Company
   if (beats.some(b => b[0] === 'duel') && run.foes[0]){ const hero = sceneWho(run, 'hero'), f = run.foes[0], off = Math.max(.5, Math.pow(heroOffense(run, hero), 1.35)), def = Math.max(.5, Math.pow(heroDefense(run, hero), 1.1));
-    f.maxHp = f.hp = Math.round(f.hp/P.off*off); f.scale = f.scale/P.def*def;
+    f.maxHp = f.hp = Math.round(f.hp/P.off*off*(hero && hero.cls === 'cleric' ? DUEL_HEALER : 1)); f.scale = f.scale/P.def*def;      // (a cleric's blows are fewer than its strength says: its bout as long as a fighter's, iq-m5-116)
     if (o.duelK){ f.maxHp = f.hp = Math.round(f.hp*o.duelK); f.scale *= Math.sqrt(o.duelK); } }      // a champion higher on the King's Lists is a little harder
   if (o.foeK) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*o.foeK); f.scale = (f.scale || 1)*Math.sqrt(o.foeK); }
   run.scene.total = run.foes.length;
@@ -2911,6 +2912,10 @@ export function sceneStep(run){
   else if (S.phase === 'fight' || S.phase === 'duel'){
     const D = S.duel, live = run.foes.filter(f => f.alive && !f.fleeing && !f.yielded), H = standing(run);
     run.inFight = live.length > 0;
+    // in single combat a mended wound counts for less (iq-m5-116; the user's Round 11: "the Clerics' long Lists bouts sped
+    // up"): of what either of the two heals between one moment and the next, DUEL_MEND keeps a share, so a healer's bout runs
+    // about as long as a fighter's; the heralds' dice still decide it (sim/placescenes.js listsBout)
+    if (D) for (const u of [D.hero, D.foe]){ if (!u) continue; if (u._dhp != null && u.hp > u._dhp) u.hp = u._dhp + (u.hp - u._dhp)*DUEL_MEND; u._dhp = u.hp; }
     for (const h of H){ const near = D ? (h === D.hero ? live : []) : live.filter(f => dist(f, h) < 14); if (heroAct(run, h, near)) continue;
       if (D && h !== D.hero){ const [tx, ty] = around(sceneSpot(run, 'north'), h.slot); if (Math.hypot(tx - h.x, ty - h.y) > .5) moveToward(run, h, tx, ty, CLASSES[h.cls].speed*WALK, {near: .3}); } }
     for (const f of run.foes) if (f.alive) sceneFoe(run, f);

@@ -27,7 +27,13 @@ export const LAD = {
   twist: [0, 0, 0, 0, .35, .4, .45, .5, .5],           // a contract's puzzles carry a twist
   sigMaster: .7,                                      // a Grade VI to VIII master of a family with a signature form takes it
   deep: [0, 0, 0, 0, 0, 0, 0, .14, .2],               // a master's fall opens an under-vault somewhere (Grade VII and VIII)
-  span: {mod: 4, event: 3, aura: 2, twist: 2}};
+  span: {mod: 4, event: 3, aura: 2, twist: 2},
+  ambush: [0, 0, 0, 0, .08, .1, .12, .14, .16]};       // a rival party met on a floor turns on the Company (behind LADDER_HOOKS.ambush)
+/* the ladder's hooks for what another file plays (iq-m5-116; the unlock ladder's missing part: rival ambushes inside
+   dungeons). sim/meet.js (the others met inside, work-others110) registers ambush(run, api, floor): on that floor a rival
+   party it places waits for the Company and fights. Until a hook is registered nothing is planned, so no contract changes;
+   the ambush is drawn from its own stream, so the rest of the plan never moves when it is */
+export const LADDER_HOOKS = {ambush: null};
 /* the auras. fx: what it does (sim/delve.js auraTick); r: reach in paces; col: its light (r,g,b); what: the plain words */
 export const AURAS = {
   fire:   {name: 'Fire-wreathed', grade: 3, col: '255,120,40', r: 1.7, fx: 'burn', pct: .009, what: 'Flames roll off it: heroes who stand beside it burn.'},
@@ -109,6 +115,7 @@ export function planLadder(o){
   // a twist on the puzzles of one floor (Grade IV up)
   if (r() < LAD.twist[grade]){ const ban = new Set(lastOf('twist', LAD.span.twist)), cand = Object.keys(TWISTS).filter(k => TWISTS[k].grade <= grade && !ban.has(k));
     if (cand.length) plan.twist = {kind: r.pick(cand), floor: r.int(0, floors - 1)}; }
+  if (LADDER_HOOKS.ambush){ const ra = rng(hashSeed('ambush', (o.seed >>> 0) || 0, o.site || '')); if (ra() < (LAD.ambush[grade] || 0)) plan.ambush = {floor: floors > 1 ? Math.floor(ra()*(floors - 1)) : 0}; }
   return plan;
 }
 /* what a plan holds, as keys for the guild's record (the variety span) */

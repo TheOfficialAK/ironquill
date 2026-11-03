@@ -54,7 +54,7 @@ export const QD_KINDS = {
     forWhat: 'Putting it down ends the quest\'s fight; it goes in the Bestiary\'s MASTERS SLAIN.', how: 'Follow the quest until it leads to the lair, then send the Company in (GO HERE NEXT on its sheet), or let the Steward take it by the Charter. Beaten, the quest waits for another try.'},
   rescue: {name: 'A rescue', word: 'A RESCUE', short: 'rescue',
     what: 'Someone is held deep inside: in a cage, behind a fall of rock, or wound in roots. Once freed they walk with the party.',
-    forWhat: 'Bring them out alive and they go home by the roads; their town remembers it.', how: 'Send the Company in. The party finds the captive before the lair, picks the lock or forces the way, and guards them on the way out. If the party never reaches them, they are taken deeper and the quest waits for another try.'},
+    forWhat: 'Bring them out alive and they go home by the roads; their town remembers it. One who can fight, a sellsword or a guard\'s kin, may ask to join the guild once a bed is free at the hall.', how: 'Send the Company in. The party finds the captive before the lair, picks the lock or forces the way, and guards them on the way out. If the party never reaches them, they are taken deeper and the quest waits for another try.'},
   escort: {name: 'An escort', word: 'AN ESCORT', short: 'escort',
     what: 'A scholar, a priest or a skald goes in with the party to read, bless or sing at something deep inside.',
     forWhat: 'Their work done, the quest moves on; on a rune door or a riddle they help the hero trying it.', how: 'They join the Company in their own town when the quest leads there, and travel with it. Keep them alive inside: hurt before their work is done, they are carried out and mend for two days before the next try.'},
@@ -202,7 +202,13 @@ export function qdHour(g){
   }
   for (const w of Q.walk.slice()) if (now >= w.end){ Q.walk.splice(Q.walk.indexOf(w), 1); const q = qdById(g, w.q); if (q && q.npc){ if (live(q) && q.kind === 'escort'){ q.npc.at = 'home'; feed(g, `${q.npc.name} is back in ${placeName(q.npc.home)}, and waits there for the Company.`); } else home(g, q); } }
 }
+/* a recruit from a rescue (round 10, the user: "a recruit from a rescue later"): one brought home who can fight, a
+   sellsword, a guard's or a watchman's kin, a foreman, sometimes asks to join the guild; they wait at home until a bed is
+   free (up to four weeks), then walk to the hall by the roads (sim/couriers.js rescueJoinHour) */
+export const RESCUE_JOIN = {chance: .5, wait: 28, fits: /sellsword|guard|watch|sergeant|soldier|foreman|hunter|smith|captain|castle|barracks|militia|'s (son|daughter|brother|sister|nephew|niece|cousin)/i};
 function home(g, q){ const n = q.npc; n.at = 'safe'; regardAt(g, n.home, QD_TUNE.regard[q.kind] || 4);
+  if (q.kind === 'rescue' && RESCUE_JOIN.fits.test(n.role || '') && rng(hashSeed('rescuejoin', (g.realm && g.realm.seed) | 0, q.id))() < RESCUE_JOIN.chance){
+    const Q = fixQD(g); if (!Array.isArray(Q.join)) Q.join = []; Q.join.push({q: q.id, name: n.name, home: n.home, role: n.role, at: g.clock || 0, until: (g.clock || 0) + RESCUE_JOIN.wait*DAY}); }
   feed(g, q.kind === 'rescue' ? `${n.name} is home in ${placeName(n.home)}${n.hurt ? ', to mend among friends' : ''}. ${placeName(n.home)} will not forget who brought ${n.name.split(' ')[0]} back.` : `${n.name} is home in ${placeName(n.home)} with the tale of it, and the guild's name in it.`, {good: true}); }
 /* home by the roads from where the Company leaves them (on the realm map as a traveller) */
 function walkHome(g, q, from){

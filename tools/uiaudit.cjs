@@ -138,6 +138,10 @@ const STATES = [
   ['scene-card', `q.hud.open({k: 'realm'}); const t = await q.testScene('toll', 1, 'pay', {text: 'A toll chain across the road to Greywater. No deal to be had: the Company pays two silver a head and walks on, grumbling all the way to the next milestone.', gold: -18, renown: 2, mood: -0.01, draughts: 1, hurt: ['Wren', 'Brann'], detour: 1.5, luck: -1, lost: false}); q.advance(t + 6); await new Promise(r => setTimeout(r, 900));`],
   ['scene-fight', `q.hud.open({k: 'realm'}); await q.testScene('ambush'); q.advance(20); await new Promise(r => setTimeout(r, 700));`],
   ['scene-staged', `q.hud.open({k: 'realm'}); await q.testScene('pilgrims'); q.advance(16); await new Promise(r => setTimeout(r, 700));`],
+  // the places' own scenes (iq-m5-043's rough edge, iq-m5-116): the deep seam, the Long Hunt and the King's Lists, watched
+  ['ps-seam', `q.hud.modal = null; await q.testPlaceScene('seam', {k: 1}); q.hud.watchScene = true; q.hud.modal = null; q.advance(6); await new Promise(r => setTimeout(r, 900));`],
+  ['ps-longhunt', `q.hud.modal = null; await q.testPlaceScene('longhunt', {k: 2}); q.hud.watchScene = true; q.hud.modal = null; q.advance(6); await new Promise(r => setTimeout(r, 900));`],
+  ['ps-lists', `q.hud.modal = null; await q.testPlaceScene('lists', {k: 4}); q.hud.watchScene = true; q.hud.modal = null; q.advance(6); await new Promise(r => setTimeout(r, 900));`],
   ['scene-chip', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 400));`],
   ['scene-chip-realm', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
   ['ghero', `q.hud.open({k: 'ghero', name: Object.keys(q.guild.heroes)[0], back: 'realm'});`],

@@ -85,6 +85,7 @@ export function packBlocks(h, g, x, w, B){
   if (P.gems.length) B.push(h.tb(g, `Gems: ${P.gems.map(q => gemName(q.gem)).join(', ')}.`, x + 10, w - 20, DIM, 4));
   for (const r of P.relics) B.push(h.tb(g, `A relic for a podium in the hall: ${RELICS[r.id][0]} (${r.from}).`, x + 10, w - 20, GOLD, 4));
   if (cur.length) B.push(tipRow('cabinet', `Curios for the archive's cabinet: ${cur.map(c => c.name).join(', ')}.`, DIM, 4));
+  B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THE CABINET OF CURIOSITIES', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'curios', prev: h.modal}); }});      // where the curios go (iq-m5-116: found from the pack too, not only the archive)
   const log = P.log.slice(-4).reverse(); if (log.length){ B.push({h: 12, draw: by => T(g, 'LATELY', x + 10, by + 2, FAINT)}); for (const e of log) B.push(h.tb(g, `${onDay(e.day, G)}: ${e.text}`, x + 10, w - 20, FAINT, 2)); }
 }
 export function packPop(h, g, x, y, w, ht){ const m = h.modal; if (m.tip) h.hits.push({x, y, w, h: ht, fn: () => { m.tip = null; }}); }
