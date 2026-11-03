@@ -400,7 +400,8 @@ export function beginPerf(map, w){
   if (pf.legs){ pf.there = true; pf.pause = pf.legPause(); w.anim.work = pf.pose; faceTo(w, pf.spot && pf.spot.face); if (pf.haul) haulBeat(w); return true; }
   if (pf.pose === 'dance'){ w.dance = 1; w.anim.work = null; return true; }
   if (w.seated) return true;      // (sat: seating.js has set the pose)
-  w.task = {at: pf.spot.at, face: pf.spot.face, act: pf.pose, doing: null}; faceTo(w, pf.spot.face);
+  const short = Math.hypot(w.x - pf.spot.at[0], w.y - pf.spot.at[1]) < 1.8;      // (stopped a step short (view/crowd.js near, stuck), someone on the very spot: done from where they stand)
+  w.task = {at: short ? [w.x, w.y] : pf.spot.at, face: pf.spot.face, act: pf.pose, doing: null}; faceTo(w, pf.spot.face);
   if (P.keeper) attend(map, w, pf);
   if (P.solo && !pf.keeper){ pf.pose = P.solo.pose; pf.now = P.solo.now; w.task.act = pf.pose; }      // nobody to do it for them: they do it themselves, and the card says so
   return true;

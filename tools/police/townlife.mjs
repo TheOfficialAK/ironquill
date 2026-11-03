@@ -96,7 +96,7 @@ export async function perform(o){
       // the Company here (each test a fresh set of walkers for the heroes, set down at the gate as they arrive)
       for (const k of [...c.walkers.keys()]) if (k.startsWith('h_')) c.walkers.delete(k);
       c.sync(g, new Set()); const hs = [...c.walkers.values()].filter(w => w.hero); if (!hs.length) continue; const w = hs[0];
-      { const B = a.at && (c.bySvc[a.at] || [])[0], door = PF && PF.PERF[a.id] && PF.PERF[a.id].how === 'gate' ? c.L.gate : B && B.out && B.out[0] ? B.out[0] : B && B.cells && B.cells.length ? B.cells[0] : B ? [B.x + B.w/2, B.y + B.h/2] : null, at = door ? c.L.streets.find(q => { const dd = Math.abs(q[0] - door[0]) + Math.abs(q[1] - door[1]); return dd >= 6 && dd <= 14; }) : null, sq = at || (c.squareCells ? c.squareCells()[0] : c.L.square); w.x = w.px = sq[0]; w.y = w.py = sq[1]; w.path = null; }      // (from a street near it, as a Company already about the town)
+      { const sv = a.at || (PF && PF.PERF[a.id] && PF.PERF[a.id].b[0]), B = sv && (c.bySvc[sv] || [])[0], door = PF && PF.PERF[a.id] && PF.PERF[a.id].how === 'gate' ? c.L.gate : B && B.out && B.out[0] ? B.out[0] : B && B.cells && B.cells.length ? B.cells[0] : B ? [B.x + B.w/2, B.y + B.h/2] : null, at = door ? c.L.streets.find(q => { const dd = Math.abs(q[0] - door[0]) + Math.abs(q[1] - door[1]); return dd >= 6 && dd <= 14; }) : null, sq = at || (c.squareCells ? c.squareCells()[0] : c.L.square); w.x = w.px = sq[0]; w.y = w.py = sq[1]; w.path = null; }      // (from a street near it, as a Company already about the town)
       const lifeNow = {}; for (const h of hs) lifeNow[h.name] = h === w ? {act: a.id, title: a.title, service: a.at, npc: null, why: null} : {act: 'stroll', title: 'walking the streets', service: null};
       c.life = lifeNow; c.sync = () => {}; c.followId = w.id; c.cam = [w.x, w.y]; c.setWin();
       const dt = 1/15, secs = o.secs || 60; let n = 0, ok = 0, idle = 0, idleW = 0, did = 0;
@@ -106,6 +106,7 @@ export async function perform(o){
         if (w.cast) seen = 'cast';      // (caught up in a town's happening: the card says so, view/townstage.js)
         else if (PF) seen = PF.perfSeen(c, w);
         else { const B = (c.bySvc[a.at] || []).find(b => w.x >= b.x && w.x < b.x + b.w && w.y >= b.y && w.y < b.y + b.h); seen = (B || !a.at) && (w.task || w.seated) ? 'do' : null; }      // (main's view: the card says the activity, so it matches only when at a task in its building)
+        if (!seen && process.env.TLDBG && idle > 3 && idle < 3.3) console.log('TLDBG', a.id, id, JSON.stringify({pf: w.pf && {state: w.pf.state, pose: w.pf.pose, how: w.pf.P.how, shut: w.pf.shut, B: w.pf.B && w.pf.B.svc}, work: w.anim.work, task: w.task && w.task.act, at: w.task && w.task.at, spot: w.pf && w.pf.spot && w.pf.spot.at, keeper: w.pf && w.pf.keeper && [w.pf.keeper.x, w.pf.keeper.y], path: w.path && w.path.length, seated: !!w.seated, away: w.away, hour: c.hour, x: w.x, y: w.y}));
         if (seen) ok++; if (seen === 'do') did++; idle = seen ? 0 : idle + 4*dt; idleW = Math.max(idleW, idle); }
       delete c.sync;
       tally.samples += n; tally.ok += ok; const share = ok/(n || 1);
