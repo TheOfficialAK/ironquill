@@ -120,9 +120,12 @@ export class WorldView {
     for (const e of this.embers){ const k = e.t / e.life; g.globalAlpha = 1 - k; g.fillStyle = k < .3 ? '#fff0a0' : k < .65 ? '#ffb040' : '#d0502a'; g.fillRect(Math.round(e.x), Math.round(e.y), 1, 1); } g.globalAlpha = 1; }
   /* chimney smoke: puffs that rise, drift and thin out (kind 1: a forge's black smoke, 2: a bathhouse's steam) */
   smoke(g, x, y, kind, ph, now){ if (kind === 1 || kind === 4) return this.coalSmoke(g, x, y, kind === 1, ph, now);
-    const n = kind === 1 ? 11 : 9, col = kind === 1 ? '46,42,48' : kind === 2 ? '240,244,250' : '158,156,166';
-    for (let i = 0; i < n; i++){ const t = (now*(kind === 1 ? .22 : .14) + i/n + ph) % 1, r = 2.2 + t*(kind === 1 ? 9 : 7), a = (1 - t)*(1 - t)*(kind === 1 ? .78 : .7)*Math.min(1, t*5 + .4);
-      g.fillStyle = `rgba(${col},${a.toFixed(2)})`; g.beginPath(); g.arc(x + t*16 + Math.sin(now*1.1 + i*2 + ph*9)*2*t, y - 2 - t*44, r, 0, 7); g.fill(); } }
+    /* by what burns (iq-m5-086): 5 the fen's peat, a thin blue-grey haze that hangs low and drifts off sideways; 6 the
+       north's pine, a whiter plume climbing straight up the cold air */
+    const peat = kind === 5, pine = kind === 6, n = kind === 1 ? 11 : peat ? 8 : 9, col = kind === 1 ? '46,42,48' : kind === 2 ? '240,244,250' : peat ? '150,160,174' : pine ? '214,216,222' : '158,156,166';
+    const sp = kind === 1 ? .22 : peat ? .1 : .14, rise = peat ? 28 : pine ? 58 : 44, lean = peat ? 30 : pine ? 6 : 16, a0 = kind === 1 ? .78 : peat ? .5 : pine ? .62 : .7;
+    for (let i = 0; i < n; i++){ const t = (now*sp + i/n + ph) % 1, r = 2.2 + t*(kind === 1 ? 9 : peat ? 9 : 7), a = (1 - t)*(1 - t)*a0*Math.min(1, t*5 + .4);
+      g.fillStyle = `rgba(${col},${a.toFixed(2)})`; g.beginPath(); g.arc(x + t*lean + Math.sin(now*1.1 + i*2 + ph*9)*2*t, y - 2 - t*rise, r, 0, 7); g.fill(); } }
   /* a forge's or a coal fire's smoke (iq-m5-085, Cinderhold: "smoke from stacks drifting with the wind"): puffs that
      leave the stack dark and dense, lean over with the wind as they climb, swell, break up and pale to the ash-grey of
      the sky; a forge's (heavy) thicker, blacker and taller, a spark or two lifted out of its mouth */
@@ -620,7 +623,7 @@ export class WorldView {
         add(k - .01, () => { const a0 = g.globalAlpha; if (a < 1) g.globalAlpha = a*a0; g.drawImage(B.cv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (nv && st.g) g.drawImage(nv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (em){ g.globalAlpha = a0*a*ea; g.drawImage(em, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); } g.globalAlpha = a0; }, a > .5 ? bbox : null);
         if (a > .5){ const ci = Math.round((sx - ox)/TW); let l = colStrips.get(ci); if (!l) colStrips.set(ci, l = []); l.push([Y + st.y0, Y + st.y1, k]); } }
       const keyAt = px => { let best = B.strips[0]; for (const st of B.strips) if (px >= st.x && px < st.x + TW){ best = st; break; } return base + best.k - .005; };
-      if (a > .5) for (const [cx, cy, kind] of B.chim){ const hsh = ((b.x*31 + b.y*17 + cx) % 97)/97; if (kind === 0 && hsh > .72 || kind === 4 && hsh > .6) continue;
+      if (a > .5) for (const [cx, cy, kind] of B.chim){ const hsh = ((b.x*31 + b.y*17 + cx) % 97)/97; if ((kind === 0 || kind === 5 || kind === 6) && hsh > .72 || kind === 4 && hsh > .6) continue;
         add(keyAt(cx), () => this.smoke(g, X + cx, Y + cy, kind, hsh, now)); }
       // a furnace mouth (iq-m5-085, view/buildart.js furnace): its fire breathes, sparks spit from it, and from dusk it lights
       // the street in front of it (furnL, below)
