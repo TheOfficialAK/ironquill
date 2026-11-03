@@ -14,10 +14,11 @@
    a friend it has helped. The greeting is cosmetic (its own random stream, never the sim's).
    The tap on a keeper in the town scene itself and the walls lowered to peek in belong to a later build; this module
    and hud.openTalk(pid) are its hook. */
+import { keeperWho, keeperTalk } from './keepertalk.js';
 import { population, personById, fixLife, relWord, keeperNews, offerFrom, workKinds, talkStepNow, companyHere, QUESTS } from './life.js';
 import { placeById, SERVICES } from './world.js';
 import { rng, hashSeed } from './rng.js';
-import { weatherAt, HOUR } from './realm.js';
+import { HOUR } from './realm.js';
 import { stepOf, STEPS } from './places.js';
 
 export const KEEPER_TUNE = {work: .5, friend: .97, foe: 1.1, helped: 2};      // work: the share of keepers with work in a given week; friend, foe: their counter's price for a friend the guild helped, or one it sided against (a season)
@@ -57,16 +58,13 @@ export function askKeeper(g, pid, ask){ const L = fixLife(g), T = talked(L, pid)
    for a friend it has helped twice or more */
 export function keeperPrice(g, place, svc){ const L = g && g.life; if (!L || !L.npcs) return 1; const p = keeperOf(place, svc); if (!p) return 1; const N = L.npcs[p.id]; if (!N) return 1;
   const H = hourOf(g); let k = 1; if (N.price && N.price.until > H) k *= 1 + N.price.k; if (N.mem && (N.mem.helped || 0) >= KEEPER_TUNE.helped && !(N.price && N.price.until > H && N.price.k > 0)) k *= KEEPER_TUNE.friend; return k; }
-/* the greeting: by their trade, the weather, the town's standing and what they remember of the Company (cosmetic: its own
-   stream; never moves the guild) */
-const OPEN = {smithy: ['Mind the sparks.', 'Steel needs mending?', 'Hot work today.'], forge: ['Mind the sparks.', 'The fires are hot today.'], temple: ['Peace on you.', 'Be welcome here.', 'Sit, if you like.'], shrine: ['Peace on you.', 'Few come up this way.'],
-  inn: ['A room, or just a drink?', 'Come in, come in.', 'Boots by the fire.'], tavern: ['What will it be?', 'Ale is fresh today.', 'Find a seat, if you can.'], market: ['Looking or buying?', 'Best prices in town.', 'Fresh in this morning.'],
-  stables: ['Mind the mare, she bites.', 'Need a horse looked at?'], library: ['Quietly, please.', 'Mind the books.'], barracks: ['State your business.', 'The watch is listening.'], apothecary: ['Something for the aches?', 'Mind the jars.'],
-  docks: ['Tide waits for nobody.', 'Mind the ropes.'], guild: ['The guild hall is open to the guild.', 'Sign the book, if you would.'], bank: ['Coin to change?', 'Count it twice.'], _: ['Good day to you.', 'Welcome.', 'What can I do for the guild?']};
-export function greeting(g, pid){ const L = g.life || {}, p = personById(pid); if (!p) return ''; const N = (L.npcs || {})[pid], M = (N && N.mem) || {}, r = rng(hashSeed('greet', pid, Math.floor(hourOf(g)/6)));
-  const T = (g.realm && g.realm.trip) || {}, hero = ((T.party || (g.company || {}).members || []).filter(n => g.heroes && g.heroes[n]))[0] || 'friend', W = weatherAt(g).k;
+/* the greeting: what they remember of the Company first (helped, sided against, let down), then their own few words
+   from the keepers' talk (iq-m5-115, sim/keepertalk.js keeperTalk: by the kind of place and the town's standing, what is
+   going on, the weather or the season, the hour; said in their own voice through sim/voices.js speak). Cosmetic: its own
+   streams; never moves the guild */
+export function greeting(g, pid){ const L = g.life || {}, p = personById(pid); if (!p) return ''; const N = (L.npcs || {})[pid], M = (N && N.mem) || {};
+  const T = (g.realm && g.realm.trip) || {}, hero = ((T.party || (g.company || {}).members || []).filter(n => g.heroes && g.heroes[n]))[0] || 'friend';
   const mem = M.against ? `You. I have not forgotten whose side the guild took.` : M.letdown ? 'I asked the guild once. Nobody came.' : M.helped ? `${hero}! The guild did right by me last time.` : null;
-  const wx = W === 'rain' || W === 'storm' ? 'Come in out of the wet.' : W === 'snow' ? 'Shut the door, the snow gets in.' : W === 'fog' ? 'Fog thick as porridge out there.' : null;
-  const open = (OPEN[p.work] || OPEN._)[Math.floor(r()*(OPEN[p.work] || OPEN._).length)];
-  return `"${[mem || `${hero}, isn't it? ${open}`, wx].filter(Boolean).join(' ')}"`; }
+  const K = keeperWho(pid), talk = K ? keeperTalk(g, K).lines : [];
+  return `"${(mem ? [mem].concat(talk.slice(1, 2)) : talk.slice(0, 2)).filter(Boolean).join(' ')}"`; }
 export { QUESTS };

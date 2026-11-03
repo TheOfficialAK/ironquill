@@ -1987,6 +1987,73 @@ The user, 3 Nov: "has skills been reworked recently? so every skill is flashier 
 - **Words and numbers never on one another (iq-m5-105, the coordinator's review of the strips).** A friendly cast that reaches several friends standing together shows its word once, at their middle, from a little below their feet rising to their waists (`WORD_DY`, `WORD_LIFE`), so it never meets the cast's name over the caster's head or the name tags; unsaid when another word is still rising there (`WORD_ROOM`). The heals' numbers landing together are summed into one, as life steal's already were (`healRoom` in `view/foefx.js`), and a number beside a caster is lowered until there is a line between it and the cast's name (`clearOfNames`); a foe's own heals the same, in crimson. The policing lays every friendly cast (a hero's and a foe's) out as `view/world.js` draws it, with its name, its word and its heals' numbers, at the dungeon's zoom .64 and at 1.4, and fails any two that overlap.
 
 
+## iq-m5-115: gathering places bigger, peeking in, the person in charge (3 Nov, branch `work-tavern115`, from main at iq-m5-109)
+The user, 3 Nov (approved): (1) "for taverns or places where people gather, the space should be significantly bigger";
+(2) "when i pan over buildings that heroes can visit, i want the front walls to go down so i can peek in"; (3) "the NPC in
+charge of a visitable place (barkeep, trader, smith, priest...): tap them to see a conversation, rumours or a quest to
+start". Staff keeping their posts until closing and the lights going off (iq-m5-083) are kept as built.
+
+- **Gathering places a third bigger each way again** (`SVC` in `src/view/citymap.js`, the iq-m5-076 sizes kept in
+  `GATHER.was`): inn 15x12 to 20x15, tavern 14x11 to 18x14, guild hall 11x9 to 15x12, longhouse 16x9 to 21x12, temple
+  13x10 to 17x13 (a town's own temple on its square 11x9 to 15x12, a port's or mining town's 12x9 to 16x12, the
+  capital's second 15x11 to 20x14; the cathedral left as it was, already the largest building), tale room 8x7 to 11x9,
+  parlour 7x6 to 10x8, saga-house 8x7 to 11x9, church house 8x6 to 11x8, court hall 9x7 to 12x9, fish hall 12x8 to
+  16x10; a village's inn 13x10 to 17x13, parlour 7x6 to 9x8, church house 7x5 to 9x7; the works' market hall 8x6 to 11x8,
+  chapter house 9x8 to 12x10, mead hall 14x7 to 18x9, merchant companies' hall 10x7 to 13x9 (`src/world/works.js`).
+  About 1.6 to 1.9 times the floor.
+- **Laid out by the World Builder so the town grows round them:** at the new depths the inns and taverns no longer fit
+  the blocks the side streets leave (every town dropped its inn or tavern on the first try), so they are now kept on the
+  streets already laid (main streets and squares) before the side streets cut the blocks, as the temple's and the
+  manors' plots are: `GATHER.pre` (inn, tavern, guild hall, longhouse) at their ring from the square (`GATHER.ring`, half
+  again in a great city), two of a kind kept apart (`GATHER.apart`), turned whichever way scores better; the service
+  queue then places only those still wanted. Every lasting place keeps every service and every work it was offered
+  (the world police's offers check and the new "gathering places bigger" check).
+- **Peeking in** (`PEEK`, `peekAt`, `peekable`, `NO_PEEK` in `src/view/citymap.js`): the building the middle of the screen
+  is over (its walls and roof rise above its plot, so the test runs down the building's height) or within a cell and a
+  half of opens as a followed hero's would, eased (the same 2.2 a second as before); one at a time, kept while the next
+  is not clearly nearer (no flicker on a pan along a street); never a home or a warehouse. The old reasons (a Company
+  hero inside, the followed hero) still open their building. A town's open building now keeps its **two back walls
+  standing full height** with their wall dressing (`d.back`, as the Guild Quarter's; before, a street behind every
+  building made every wall read as a front one and all were drawn at their foot) and the walls inside it cut low with a
+  capstone (`d.cut`, `view/world.js cutWall`). Lights inside are the building's own (lamps, candles, the hearth), out
+  when it shuts (`lightsHour`); rain is never drawn inside it (`skyIndoor`).
+- **The person in charge** (`CityMap.keepers`): each building heroes can visit has someone: the head of its trade in the
+  life engine's people, else the senior hand who works there, else (a signature building or work the people do not staff)
+  a keeper of the view's own named for the building (`KEEPER_ROLE`, `keeperName`), who keeps its hours at its furniture.
+  Tapped anywhere on them in the town (`view/world.js` a 'hit' with `keeper`), the card (`view/keepercard.js`, a sheet
+  sized to what it holds with the BACK bar under the status strip; time waits while it is up) says who they are and what
+  they run, then in person only: TALK (an opener by the kind of place and how the town thinks of the guild, what is going
+  on: a raid, a feast, the Cult, the guild's name; the weather or the season; the hour or closing), a RUMOUR (a local
+  legend, a dungeon near by with its direction, a rival guild's latest deed, the Cult; words only, nothing charted), and
+  WORK: their own town quest once a stay (`life.js keeperQuest`: a kind their trade gives, from them, always offered,
+  never taken up by the Steward behind the player's back; none while four wait offered), TAKE IT UP (`questlog.js
+  acceptQuest`) or NOT NOW (left offered in the QUESTS log until it lapses). Away from the town: who they are, and
+  TALK, RUMOUR, WORK greyed with why ("Only in person: the Company is not in Greywater.").
+- **Joined with the quest rework at iq-m5-120** (merged with main at iq-m5-117): a tapped keeper who is one of the
+  town's own people (`info.pid`) now opens the quest rework's talk card (`hud.openKeeper` hands it to `hud.openTalk`),
+  so their NEWS, WORK, service and quest lines are iq-m5-111's (`sim/keepers.js askKeeper`, `life.js offerFrom`); its
+  greeting is their memory of the Company first, then `keeperTalk`'s lines (`sim/keepers.js greeting`); every keeper line
+  is said in the keeper's own voice through `sim/voices.js speak` (plainly in a town that grieves). This branch's own
+  `keeperWork`/`keeperQuest` are gone; `view/keepercard.js` stays only for the keepers of the view's own (a tale room's,
+  the weirs', a barn's): talk and a rumour, no work. Peeking in and the tap on the keeper stay as built. Tips
+  `placeKeeper` and `peek` (the quest rework keeps `keeper`, `keeperWork`, `keeperNews`).
+- **Checks:** `tools/police/peek115.mjs` (world: gathering places bigger, every service built; live: panned towns open only
+  visitable buildings, one at a time, homes shut, back walls standing, only inner walls cut; data: the keeper's card in
+  person only, their talk clean, their work offered only, everyone in charge tappable); the "buildings stay shut" check
+  knows the peeked building; the UI audit's `keeper` and `keeper-away` sheets; the handbook page "Keepers and peeking
+  in", tips `placeKeeper`, `peek` (since iq-m5-120). Shots: `tools/shots115.cjs`.
+- **Places grown for it:** Greywater 122 to 130 cells, Ashby 78 to 93, Gullhaven 78 to 86, Hrimgard 140 to 148, Fenwick laid
+  out afresh at 84 (the size, found by trying each, at which its bigger inn leaves room for every work it was offered and
+  no house is pulled down unhoused); the chapter house, mead hall and merchant companies' hall kept at their old plots
+  (made bigger they pushed chapter houses and the mead hall out to the grown quarters: a choice for the user). Also
+  caught: a neighbour's yard thing moved back from one new building against the wall of another (`tidyNeighbours` now
+  keeps two cells off every building heroes use), and "the Crimson Wolves's hall" (now "Wolves' hall").
+- **Numbers:** the policing (static, data, sim, world) 0 errors (3 warnings, the ledger's not-yet-built entries as on
+  main); determinism same; continuity no breaks; the UI audit one screen, the camp stash on the iPhone SE, the same on
+  main; town life, seats and weather frame by frame clean. Frame times on a shared machine at a load of 26 to 31 are
+  noise-bound: over three paired runs the town's own time a frame (view and draw) in Saltmere and Highmoor was no higher
+  than main's (Saltmere still: view 46/56/93 ms against 71/62/82; Highmoor still: draw 10/10/16 against 20/34/7).
+
 ## iq-m5-111: the quest rework (3 Nov, branch `work-quests111`)
 The user, 3 Nov: "quests need a rework, its pretty vague in terms of management and what can or should be done for the quest. please look at it so its something worth interacting with"; the proposal (https://claude.ai/artifact/6SaipnMgK1w5NDbrWExRYF) approved "accept all", with: "steward takes control for quest acceptance and prioritizing, no need to push the story too fast if possible. however the algo decides that". Built A to F in the proposal's order.
 - **A, quick fixes**: blocked quests are WAITING with their reason in a chip (TOO HARD YET, NOT CHARTED, FAR OFF, ON THE ROAD, WAITS ON RANK, A CHOICE...); names fit their roles (`sim/life.js fitName`, `sexOf`: only the first name changes, by a hash, so nothing else drawn for a place moves; "Sten Shaw, serving lass" is gone) and townsfolk are drawn in a look of their own sex (`view/folklook.js`, moved out of `citymap.js`); a quest dungeon's sheet no longer says squads take it; the next stop and the log read the same target (`siteTarget`: an uncharted dungeon is WAITING, never a next stop).
@@ -2021,6 +2088,14 @@ The user, 3 Nov: "have a look through the chatter between heroes, make sure they
 - **The writing**: the dungeon topic tables rewritten row by row where they read scripted (308 rows: every voice of equip, gold, kills, the new floor and close, and the grand, warm, eager, poetic, devout and cheerful rows across the topics; Brynja's own rows where they used the slots); a new piece is named by its kind, a great find by its name; gold and the tally without numbers; draughts in words; the floor's number never said. Talk by mood: answers by family (`mood.js ANSWER`, 42 families, about 200 answers that follow the line's subject and mood, most answers now come from here), the generic answers kept to what the line was about (food, money, sleep, the dead), the grand, poetic and devout answer rows and push-backs rewritten. Chit-chat (`sim/chitchat.js`): the quest named as the job in hand, never its title in quotes; more lines for the hall, the fire, friends and the weather; a line about a friend not straight after another. Gift lines name the friend now and then, not every time; a few solo and shout lines. The written conversations kept: with contractions they read as they were meant to.
 - **After** (the same audit, 5,218 lines heard: fewer in towns and round the fire, where a line said lately now passes in silence): stiff 15 (0.3%, clause ends and the grand voices' kept forms), stagey 2, exposition 0, feelings announced 4 (said as people do), name-heavy runs 2, a hero naming themself 0, stamp repeats 8 (plain interjections the written lines share with a voice's opener) and stamp-heavy runs 0, stamps in 2.9% of lines, a friend named in 5.3%, the same line again 48 (all in dungeons: gift thanks, battle lines, a resumed line; since kept fresh too), answers off the subject 1, too long 2 (great finds' long names, under the bubble's limit), battle banter too long or too light 0, cheer at a bad moment 0. The fight replays exactly as on main (the same signatures from `tools/determinism.mjs` before and after).
 - **Police**: `tools/police/language.mjs natural` (the sim layer's "language: natural talk"): lines over a bubble's 84 letters, battle banter over 40 letters or light while it goes badly, cheer while a friend is down, a hero naming themself, an exchange naming someone in every line (errors); stagey phrasing, exposition, a stamp repeated, stamps over 12% of lines, names over 15%, repeats over 3% (warnings); counts and where only, never a line. Rules ledger: `natural-talk` (language, logic, continuity, UI, policing), with the CLAUDE.md rule line. The town-life check "doing what they say" now starts with an empty views' talk memory (`tools/police/townlife.mjs`): it drives a town on a seeded random, and what an earlier check had the town say changed which lines were fresh and so the draws (in one engine pass it failed after the natural talk check, and passed on its own and after it once reset).
+
+- **iq-m5-120 numbers (merged with main at iq-m5-117):** policing (static, data, sim, world) 0 errors (2 ledger warnings
+  for features not built on main); determinism same (19); continuity no breaks; the UI audit as main (the camp stash on
+  the iPhone SE); peek115 clean. Frame times against main at a load of 10 to 16, two paired runs each (p50 ms, still /
+  pan / pan at 1.6x): Saltmere 29,35 / 42,54 / 19,18 against 27,32 / 51,77 / 20,27; Highmoor 37,33 / 79,72 / 18,22
+  against 32,63 / 40,76 / 23,85; Greywater (grown to 130 cells) still 44,49,36 against 31,30,95, pans 50,50,44 / 19,22,44
+  against 34,49,41 / 17,24,28, the town's own draw time a frame 2 to 17 ms either way: within the noise, Greywater's pans
+  perhaps a few ms dearer (`PEEK=0 node tools/townperf.cjs` shows the peeking is not the cost); to time again quietly.
 
 ## iq-m5-116: the realism and World Builder audit's leftovers and the missed items (3 Nov, branch `work-audit116`)
 The rest of the whole-game audit (107 shots, 3 Nov) and the "missed or partly built" list, in four commits. Shots: `scratchpad/audit116` (the audit's own tool, `a116/shots116.cjs`, with a `ps` set for the place scenes and a `wx` set for the weather).

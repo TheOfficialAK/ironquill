@@ -190,6 +190,10 @@ const STATES = [
     R.next = null; R.campAsk = null; q.advance(80); q.advance(80); q.hud.open({k: 'town', place: 'highmoor'}); await new Promise(r => setTimeout(r, 2500));`],
   ['svcs-person', `q.hud.open({k: 'svcs', place: 'highmoor', via: 'person', back: 'town'});`],
   ['svc-tavern', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'tavern', via: 'person', back: 'town'});`],
+  // the keepers (iq-m5-115, joined with the quest rework at iq-m5-120): a keeper of the view's own in person, a town keeper's tap to the talk card, away (greyed, with why)
+  ['keeper', `const g = q.guild, T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'town'; } q.hud.open({k: 'keeper', place: 'town', info: {pid: null, name: 'Edda Marsh', title: 'keeper of the tale room', svc: 'taleroom', bname: 'The tale room'}, back: 'town'});`],
+  ['keeper-talk', `const g = q.guild, T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'town'; } const LI = await import('/src/sim/life.js'); const p = LI.population('town').find(p => p.head && p.work === 'tavern'); q.hud.openKeeper('town', {pid: p.id, name: p.name, title: p.role, svc: p.work, bname: 'The Drowned Lantern'});`],      // (in Greywater: a far city would have the Steward pitch a forward camp, and its note sit on later screens)
+  ['keeper-away', `const g = q.guild, T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'hall'; } q.hud.open({k: 'keeper', place: 'reedmarsh', info: {pid: null, name: 'Edda Marsh', title: 'weir-keeper', svc: 'weirs', bname: 'The eel weirs'}, back: 'town'});`],
   ['svc-market', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'market', via: 'person', back: 'town'});`],
   ['svc-armoury', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'armoury', via: 'person', back: 'town'});`],
   ['svc-temple', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'temple', via: 'person', back: 'town'});`],

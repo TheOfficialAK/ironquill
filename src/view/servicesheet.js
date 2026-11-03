@@ -186,7 +186,7 @@ export function ledgerSheet(h, g, x, y, w, ht, closeBtn){
 export function campStashSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, C = theCamp(G), B = [];
   panel(g, x, y, w, ht, 'THE CAMP\'S STASH'); closeBtn();
-  if (!C) B.push(h.tb(g, 'The camp has packed up; what it held went to the hall.', x + 10, w - 20, FAINT));
+  if (!C) B.push(h.tb(g, 'The camp has packed up; what it held went to the hall.', x + 10, w - 44, FAINT));
   else { B.push(h.tb(g, `What the Company brings out of nearby dungeons waits here. At the camp the Company takes what fits it better; the messenger rides the rest to the hall's stash once a day.`, x + 10, w - 44, DIM, 6, 'campStash'));
     if (!C.stash.length) B.push(h.tb(g, 'Nothing here now.', x + 10, w - 20, FAINT));
     for (const it of C.stash){ const nl = wrap(`${it.name}  ·  ${it.power}`, w - 50);

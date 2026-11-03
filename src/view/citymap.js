@@ -63,7 +63,7 @@ export const roundOf = P => !P || P.dyn ? null : P.kind === 'capital' ? ROUND.ca
    quarters, plots and yards the room they had) */
 /* a place grown past its kind's size (iq-m5-076b, the World Builder's standing rule: when buildings grow the place grows,
    so no place loses a work it was offered: Fenwick lost its gatehouse and craft hall to 076's roomier inn) */
-export const PLACE_SIZE = {fenwick: 88};      // (84 to 88, iq-m5-086: room round its shrine and its own buildings, and every work kept)
+export const PLACE_SIZE = {fenwick: 84, town: 130, ashby: 93, gullhaven: 86, hrimgard: 148};      // (iq-m5-115: Greywater, Ashby, Gullhaven and Hrimgard grown round their bigger gathering places, so every work they were offered still fits; Fenwick laid out afresh at 84, the size at which its bigger inn leaves every work room: tools/police/world.mjs keep76b, growth)      // (84 to 88, iq-m5-086: room round its shrine and its own buildings, and every work kept)
 const SIZE = {capital: 352, port: 228, mining: 212, hold: 140, stilt: 110, town: 122, village: 78, camp: 48, fair: 48};
 /* the great cities (the user, 30 Oct: "the capital or larger cities can be larger than you'd think ... being expansive is
    good and creates a sense of awe when visiting"): Highmoor a metropolis of quarters, each reading differently (the old
@@ -127,28 +127,37 @@ const PLOT = {poor: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .15, gw: [3, 4]}, mid
 const QST = {merchant: 3, noble: 3}, QPOOR = {poor: 1, sailor: 1, miner: 1};
 /* each service's building: [front, depth] and where it wants to be (r: the street's rank 0 lane..4 the square; near: a
    place to be close to, k how much) */
-const SVC = {inn: [15, 12, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [14, 11, {r: [1, 3, 4, 3, 4]}], smithy: [9, 8, {r: [1, 3, 3, 3, -4], near: 'gate', k: .5}],
+const SVC = {inn: [20, 15, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [18, 14, {r: [1, 3, 4, 3, 4]}], smithy: [9, 8, {r: [1, 3, 3, 3, -4], near: 'gate', k: .5}],
   forge: [12, 9, {r: [0, 3, 3, 3, -4], near: 'mines', k: .6}], arms: [11, 8, {r: [0, 1, 3, 4, 2], near: 'castle', k: .4}], library: [10, 8, {r: [0, 1, 3, 4, 4], near: 'temple', k: .3}],
-  guild: [11, 9, {r: [0, 0, 2, 6, 3], near: 'guildrow', k: .3}], stables: [9, 6, {r: [1, 3, 3, 3, -4], near: 'gate', k: .6}], apothecary: [7, 7, {r: [1, 2, 3, 4, 5]}],
+  guild: [15, 12, {r: [0, 0, 2, 6, 3], near: 'guildrow', k: .3}], stables: [9, 6, {r: [1, 3, 3, 3, -4], near: 'gate', k: .6}], apothecary: [7, 7, {r: [1, 2, 3, 4, 5]}],
   jeweller: [7, 7, {r: [0, 0, 1, 4, 6]}], bathhouse: [9, 7, {r: [1, 3, 4, 3, 1]}], poorhouse: [8, 6, {r: [1, 3, 4, 2, 0], near: 'poor', k: .6}],
   barracks: [9, 7, {r: [0, 1, 3, 4, 1], near: 'gate', k: .5}], tradepost: [10, 8, {r: [0, 1, 3, 4, 3], near: 'trade', k: .5}], armoury: [9, 8, {r: [0, 2, 3, 4, 3], near: 'gate', k: .3}],
   spa: [10, 8, {r: [1, 3, 4, 3, 2]}], tailor: [7, 7, {r: [0, 2, 3, 4, 5]}], bakery: [8, 7, {r: [1, 3, 4, 4, 3]}], bank: [9, 8, {r: [0, 0, 1, 4, 6]}],
-  market: [11, 8, {r: [0, 0, 0, 1, 9]}], longhouse: [16, 9, {r: [0, 0, 2, 4, 5]}], shrine: [6, 6, {r: [1, 2, 3, 3, 2]}], temple: [13, 10, {r: [0, 1, 3, 4, 5]}],
+  market: [11, 8, {r: [0, 0, 0, 1, 9]}], longhouse: [21, 12, {r: [0, 0, 2, 4, 5]}], shrine: [6, 6, {r: [1, 2, 3, 3, 2]}], temple: [17, 13, {r: [0, 1, 3, 4, 5]}],
   manor: [11, 8, {r: [1, 2, 4, 3, 1], near: 'noble', k: .5}], store: [8, 7, {r: [0, 1, 3, 3, 0], near: 'water', k: .5}],
   // the signatures' own buildings (iq-m5-042, sim/places.js BUILDINGS): the night fish market's hall by the water, the
   // eel weirs on the channels, the tale room and the parlour on busy streets, a harvest barn, a fortune-teller's tent
-  fishhall: [12, 8, {r: [0, 1, 3, 4, 2], near: 'water', k: .6}], weirs: [8, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: .8}], taleroom: [8, 7, {r: [1, 3, 4, 4, 3], near: 'tavern', k: 1}],
-  parlour: [7, 6, {r: [1, 3, 4, 4, 3], near: 'inn', k: 1}], barn: [9, 7, {r: [1, 2, 3, 3, 1]}], fortune: [6, 5, {r: [1, 2, 3, 3, 3]}],
+  fishhall: [16, 10, {r: [0, 1, 3, 4, 2], near: 'water', k: .6}], weirs: [8, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: .8}], taleroom: [11, 9, {r: [1, 3, 4, 4, 3], near: 'tavern', k: 1}],
+  parlour: [10, 8, {r: [1, 3, 4, 4, 3], near: 'inn', k: 1}], barn: [9, 7, {r: [1, 2, 3, 3, 1]}], fortune: [6, 5, {r: [1, 2, 3, 3, 3]}],
   // part 2 (iq-m5-043): the deep seam's pithead by the mine heads, the hunt lodge by the gate the hunt rides out of, the
   // King's tiltyard on a main street below the castle
   pithead: [9, 7, {r: [1, 3, 3, 3, -4], near: 'mines', k: .8}], lodge: [10, 7, {r: [1, 3, 3, 3, 1], near: 'gate', k: .6}], tiltyard: [18, 12, {r: [0, 1, 3, 4, 2], near: 'castle', k: .5}],      // (round 6: open-air lists with stands, not a hall)
   // the second batch (iq-m5-047): the Hall of Petitions below the castle, the shipwrights' yard and the boathouses by the
   // water, the Anvil Hall by the forges, the saga-house and the church house on the main streets, the huts, folds and
   // barns of the villages out on the lanes towards the edge, the prize ring on a fair's clearing
-  courthall: [9, 7, {r: [0, 1, 3, 4, 3], near: 'castle', k: .5}], shipwrights: [12, 8, {r: [0, 1, 3, 3, 1], near: 'wet', k: 2.5}], anvilhall: [11, 8, {r: [0, 2, 3, 4, 3], near: 'mines', k: .5}],
-  sagahouse: [8, 7, {r: [1, 3, 3, 3, 2]}], stiltloft: [7, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: .7}], boathouse: [9, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: 1}],
+  courthall: [12, 9, {r: [0, 1, 3, 4, 3], near: 'castle', k: .5}], shipwrights: [12, 8, {r: [0, 1, 3, 3, 1], near: 'wet', k: 2.5}], anvilhall: [11, 8, {r: [0, 2, 3, 4, 3], near: 'mines', k: .5}],
+  sagahouse: [11, 9, {r: [1, 3, 3, 3, 2]}], stiltloft: [7, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: .7}], boathouse: [9, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: 1}],
   watchhut: [5, 5, {r: [3, 3, 2, 1, 0]}], coltbarn: [8, 6, {r: [2, 3, 3, 2, 0], near: 'gate', k: .4}], wisphouse: [5, 5, {r: [3, 3, 2, 1, 0]}], bothy: [6, 5, {r: [3, 3, 2, 1, 0]}],
-  fold: [6, 5, {r: [3, 3, 2, 1, 0], near: 'gate', k: .4}], lifeboathouse: [7, 5, {r: [2, 3, 3, 2, 0], near: 'wet', k: 2.5}], churchhouse: [8, 6, {r: [1, 2, 3, 3, 3]}], prizebooth: [7, 6, {r: [1, 2, 3, 3, 3]}]};
+  fold: [6, 5, {r: [3, 3, 2, 1, 0], near: 'gate', k: .4}], lifeboathouse: [7, 5, {r: [2, 3, 3, 2, 0], near: 'wet', k: 2.5}], churchhouse: [11, 8, {r: [1, 2, 3, 3, 3]}], prizebooth: [7, 6, {r: [1, 2, 3, 3, 3]}]};
+/* the gathering places (iq-m5-115, the user, 3 Nov: "for taverns or places where people gather, the space should be
+   significantly bigger"): SVC's inns, taverns, guild halls, the longhouse, the temple, the tale room, the parlour, the
+   saga-house, the church house, the court hall and the fish hall a third bigger each way again than iq-m5-076 made
+   them (the market hall, the chapter house, the mead hall and the merchant companies' hall in src/world/works.js);
+   pre: those laid out on the streets before the side streets cut the blocks (too deep for the blocks they leave); ring:
+   how far from the square each likes to stand (cells, a great city's half again); apart: two of a kind kept apart */
+export const GATHER = {svc: ['inn', 'tavern', 'guild', 'longhouse', 'temple', 'taleroom', 'parlour', 'sagahouse', 'churchhouse', 'courthall', 'fishhall'],
+  pre: ['inn', 'tavern', 'guild', 'longhouse'], ring: {inn: 22, tavern: 12, guild: 16, longhouse: 10}, apart: 24,
+  was: {inn: [15, 12], tavern: [14, 11], guild: [11, 9], longhouse: [16, 9], temple: [13, 10], taleroom: [8, 7], parlour: [7, 6], sagahouse: [8, 7], churchhouse: [8, 6], courthall: [9, 7], fishhall: [12, 8]}};      // (was: iq-m5-076's sizes, for the policing's "gathering places bigger")
 /* what a hero does in a building, by its use (the user's point 2, 31 Oct): [the furniture they do it at, the motion
    (hammer, strike, shoot, browse, stand), the words on the follow card]; '_' for any building's furniture */
 const TASKS = {
@@ -177,8 +186,9 @@ const SIT_IN = {inn: 'sat at a table in {b} with something hot', tavern: 'sat at
   courthall: 'sat on the benches of {b}', guild: 'sat talking shop in {b}', manor: 'sat with the household at {b}', barracks: 'sat with the watch in {b}', library: 'sat reading in {b}',
   spa: 'sat in the warmth of {b}', bathhouse: 'sat in the steam of {b}', lodge: 'sat by the fire in {b}', prizebooth: 'sat watching the bouts at {b}'};
 const EAT = new Set(['inn', 'tavern', 'longhouse', 'meadhall', 'parlour', 'taleroom']);
-const VILLAGE_SVC = {inn: [13, 10], smithy: [8, 7], shrine: [6, 6], stables: [7, 5], apothecary: [6, 6], tradepost: [8, 7], parlour: [7, 6], barn: [8, 6],
-  watchhut: [5, 5], coltbarn: [7, 6], wisphouse: [5, 5], bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [7, 5]};
+const VILLAGE_SVC = {inn: [17, 13], smithy: [8, 7], shrine: [6, 6], stables: [7, 5], apothecary: [6, 6], tradepost: [8, 7], parlour: [9, 8], barn: [8, 6],
+  watchhut: [5, 5], coltbarn: [7, 6], wisphouse: [5, 5], bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [9, 7]};
+export const SVC_SIZE = Object.fromEntries(Object.entries(SVC).map(([k, v]) => [k, [v[0], v[1]]])), VILLAGE_SIZE = VILLAGE_SVC;      // (the policing: tools/police/peek115.mjs)
 const fpOf = footOf;          // a 3D thing's footprint, turned with its variant (src/world/catalogue.js)
 /* a weighted pick by a hash (h), for the cosmetic dressing: [[id, weight]...] */
 const pickW = (L, h) => { let t = 0; for (const e of L) t += e[1]; let u = ((h >>> 0) % 1000)/1000*t; for (const e of L){ u -= e[1]; if (u < 0) return e[0]; } return L[0][0]; };
@@ -244,7 +254,7 @@ export function* buildCitySteps(placeId, works){
     const id = n > 1 ? `${s}-${n}` : s; let name = SERVICES[s] || (BUILDINGS[s] && BUILDINGS[s].name) || (s === 'tradepost' ? 'Trading post' : s);
     if (camp && CAMP_NAMES[s]) return {id, name: CAMP_NAMES[s]};
     if (s === 'inn' || s === 'tavern') name = NAMES[s][(n - 1) % NAMES[s].length]; if (s === 'temple') name = TEMPLE_NAMES[kind] || name;
-    if (s === 'guild') name = ['The Lantern Guild', 'The Sable Lantern', 'The Ninefold', 'The Crimson Wolves', 'The Gilded Hand'][(n - 1 + P.id.length) % 5] + '\'s hall';
+    if (s === 'guild'){ const gn = ['The Lantern Guild', 'The Sable Lantern', 'The Ninefold', 'The Crimson Wolves', 'The Gilded Hand'][(n - 1 + P.id.length) % 5]; name = gn + (/s$/.test(gn) ? '\'' : '\'s') + ' hall'; }      // (the Crimson Wolves' hall, never "Wolves's": the language engine's pass, iq-m5-115)
     if (s === 'manor') name = `${['Ashcombe', 'Valcourt', 'Thorne', 'Merrow', 'Halden'][(n - 1 + P.id.length) % 5]} House`;
     if (s === 'castle') name = kind === 'hold' ? 'The Keep' : BIG && kind === 'capital' ? 'The Palace' : 'The Castle'; return {id, name}; };
   const openRoom = (svc, x, y, w, h, name, cells) => { const nm = nameFor(svc); rooms[nm.id] = {id: nm.id, name: name || nm.name, x, y, w, h, service: svc};
@@ -943,7 +953,7 @@ export function* buildCitySteps(placeId, works){
     // (a great city's cathedral, METRO temple: a great church on a square of its own, a monument in it, in the quarter
     // west of the old town, facing an avenue)
     const TB = BIG && BIG.temple;
-    if (has('temple') && !village){ const tw = TB ? TB[0] : kind === 'capital' ? 15 : kind === 'port' || kind === 'mining' ? 12 : 11, th = TB ? TB[1] : kind === 'capital' ? 11 : 9, cyw = has('cemetery') ? (TB ? TB[2] : kind === 'capital' ? 10 : 8) : 0, pv = TB ? TB[3] : kind === 'capital' ? 4 : 3;
+    if (has('temple') && !village){ const tw = TB ? TB[0] : kind === 'capital' ? 20 : kind === 'port' || kind === 'mining' ? 16 : 15, th = TB ? TB[1] : kind === 'capital' ? 14 : 12, cyw = has('cemetery') ? (TB ? TB[2] : kind === 'capital' ? 10 : 8) : 0, pv = TB ? TB[3] : kind === 'capital' ? 4 : 3;
       const R = reserve(tw + cyw, th + pv, TB ? (x, y, side) => -Math.hypot(U(x) - .24, Vv(y) - .36)*60 + (side === 'S' || side === 'E' ? 4 : 0) : (x, y, side) => -Math.abs(dsq(x, y) - (kind === 'capital' ? 26 : 18)) + (side === 'S' || side === 'E' ? 4 : 0) + (U(x) < .5 ? 3 : 0), 6);
       if (R){ templeR = R; const F = frame(R);
         const cyLeft = R.side === 'S' || R.side === 'W', tu = cyLeft ? cyw : 0, tR = F.rect(tu, pv, tw, th);
@@ -1109,6 +1119,23 @@ export function* buildCitySteps(placeId, works){
         if (ok) obj('willow', x, yy, x % 2); } }
 
     yield 'docks';
+    // ---------------- the gathering places (iq-m5-115, the user, 3 Nov: "for taverns or places where people gather, the
+    // space should be significantly bigger"): the inns, taverns, guild halls and the longhouse, a third bigger each way
+    // again (SVC), are too deep for the blocks the side streets leave, so the World Builder keeps their plots on the
+    // streets already laid (the main streets and squares) before the side streets cut the blocks, as it does the
+    // temple's and the manors': near the heart of the place, a door on the street, the town laid out round them
+    // (GATHER). The queue below places only those still wanted; the signature buildings beside them as before
+    const pre = {}, unmark = R => mark(R.x, R.y, R.w, R.h, 0); if (!village) for (const s of GATHER.pre){ if (!has(s) || NEED[s]) continue; const f0 = SVC[s][0], d0 = SVC[s][1], got = [];
+      for (let k = 0; k < (MANY_[s] || 1); k++){ yield 'gather';
+        // (never a one-cell slot beside a building or a plot already kept: the rule against slots, as slotty below)
+        const slot0 = R => { const z = (x, y) => { const i = at(x, y); return i < 0 ? 9 : ZN[i]; }, gap = q => q === 0 || q === 3, bld0 = q => q === 2 || q === 4;
+          for (let x = R.x; x < R.x + R.w; x++) if (gap(z(x, R.y - 1)) && bld0(z(x, R.y - 2)) || gap(z(x, R.y + R.h)) && bld0(z(x, R.y + R.h + 1))) return true;
+          for (let y = R.y; y < R.y + R.h; y++) if (gap(z(R.x - 1, y)) && bld0(z(R.x - 2, y)) || gap(z(R.x + R.w, y)) && bld0(z(R.x + R.w + 1, y))) return true; return false; };
+        const scW = (w, h) => (x, y) => slot0({x: Math.round(x - w/2), y: Math.round(y - h/2), w, h}) ? -1e6 : -Math.abs(dsq(x, y) - GATHER.ring[s]*(BIG ? 1.6 : 1)) - got.reduce((a, q) => a + Math.max(0, GATHER.apart - Math.hypot(q[0] - x, q[1] - y))*.8, 0), sc = scW(f0, d0);
+        const A = reserve(f0, d0, sc, 6), Bv = reserve(d0, f0, scW(d0, f0), 6); let R = A; if (A && Bv){ const sa = sc(A.x + A.w/2, A.y + A.h/2), sb = scW(d0, f0)(Bv.x + Bv.w/2, Bv.y + Bv.h/2); R = sa >= sb ? A : Bv; unmark(R === A ? Bv : A); } else R = A || Bv;
+        if (!R || slot0(R)){ if (R) unmark(R); break; } const grand = BIG && s === 'guild' && !bld.some(b => b.svc === 'guild') && kind !== 'port' ? 'guildhall' : null;      // (a great city's first guild hall drawn grand; a mining town's the mining guilds' great hall, as place() below)
+        const B = building(R.x, R.y, R.w, R.h, s, grand ? {grand} : {}); if (!B){ unmark(R); break; } mark(R.x, R.y, R.w, R.h, 2); B.gather = true;
+        if (B.grand === 'guildhall' && kind === 'mining'){ B.name = 'The Miners\' Guildhall'; if (rooms[B.id]) rooms[B.id].name = B.name; plan.landmarks.push('guildhall'); } got.push([R.x + R.w/2, R.y + R.h/2]); pre[s] = (pre[s] || 0) + 1; } }
     // ---------------- side streets and lanes: the free ground cut until no block is too big
     const maxB = kind === 'capital' ? 19 : village ? 26 : stilt ? 19 : 17;
     const comps = () => { const seen = new Uint8Array(W*H), out = [];
@@ -1207,7 +1234,7 @@ export function* buildCitySteps(placeId, works){
     const runsS = runs();
     // the services first, each where it fits best
     // (Greywater keeps its merchant's shop on the square)
-    const queue = []; for (const s of P.services){ if (s === 'market' ? P.id !== 'town' : NEED[s] || s === 'temple' && templeR || s === 'manor' && manors.length || s === 'board') continue; for (let k = 0; k < (MANY_[s] || 1); k++) queue.push(s); }
+    const queue = []; for (const s of P.services){ if (s === 'market' ? P.id !== 'town' : NEED[s] || s === 'temple' && templeR || s === 'manor' && manors.length || s === 'board') continue; for (let k = pre[s] || 0; k < (MANY_[s] || 1); k++) queue.push(s); }      // (less the gathering places already standing)
     if (kind === 'port') for (let k = 0; k < (BIG ? BIG.stores : 5); k++) queue.push('store');
     if (village) queue.sort((a, b) => (a === 'inn' ? -1 : 0) - (b === 'inn' ? -1 : 0));
     else queue.sort((a, b) => (SVC[b] ? SVC[b][0]*SVC[b][1] : 0) - (SVC[a] ? SVC[a][0]*SVC[a][1] : 0));
@@ -2013,6 +2040,18 @@ export const PUB = {on: true};
    hero's traits and calling; lodgeChoice settles it, a tie by a seeded coin for the hero, the place and the stay */
 export { LODGE_LEAN, lodgeLean, lodgeChoice } from '../sim/lodging.js';      // (moved to the sim, iq-m5-077)
 import { lodgeChoice } from '../sim/lodging.js';
+import { KEEPER_ROLE, keeperName } from '../sim/keepertalk.js';
+/* peeking in (iq-m5-115, the user, 3 Nov: "when i pan over buildings that heroes can visit, i want the front walls to go
+   down so i can peek in"; it amends the buildings rule of 29 Oct for the buildings heroes can visit): the building the
+   middle of the screen is over (its walls and roof rise above its plot, so the screen's middle may be over the roof
+   while the ground under it is just behind), or the one it has come within a cell and a half of, opens as a followed
+   hero's would: its roof and front walls ease away, its two back walls stand to their full height with what hangs on
+   them, any wall inside it is cut low with a capstone like the Guild Quarter's (view/world.js cutWall: d.cut), and its
+   people, furniture and lights are seen. One at a time; a home (and a port's warehouse) never. reach: cells round the
+   plot; keep: the one open stays while the next is not clearly nearer (no flicker on a pan along a street) */
+export const PEEK = {on: true, reach: 1.5, keep: .6, scan: 48};
+export const NO_PEEK = new Set(['home', 'store']);
+export const peekable = b => !!(b && b.spec && !NO_PEEK.has(b.svc));
 export class CityMap {
   /* a city built a stage at a time (main.js, behind the arrival's cover): step(ms) builds for about ms milliseconds and says
      whether the layout is done; finish() completes it and returns the CityMap, the same as new CityMap(placeId, works) */
@@ -2029,6 +2068,16 @@ export class CityMap {
     // which closed building each cell belongs to (so people inside are hidden, and a hero inside opens it)
     this.closed = L.bld.filter(b => b.spec); this.owner = new Int16Array(d.W*d.H).fill(-1); d.hide = new Uint8Array(d.W*d.H);
     this.closed.forEach((b, i) => { b.openK = 0; b.hidden = false; for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) this.owner[y*d.W + x] = i; });
+    // walls down inside a building that opens (iq-m5-115): any wall within it (a kitchen's, a stair's) cut low, so the
+    // whole room is seen; its outer walls as before (the two at the back standing, the front ones down to their foot)
+    // and its two back walls (the far row and column of its plot) standing to their full height with what hangs on them
+    // (d.back, as the Guild Quarter's: view/world.js draws them tall; a town's street runs behind them, so without it every
+    // wall of an open building read as a front one and was drawn down to its foot)
+    d.cut = new Uint8Array(d.W*d.H); d.back = new Uint8Array(d.W*d.H); const isWall = i => d.tiles[i] !== T.FLOOR && d.tiles[i] !== T.WATER;
+    for (const b of this.closed){ if (!peekable(b)) continue;
+      for (let y = b.y + 1; y < b.y + b.h - 1; y++) for (let x = b.x + 1; x < b.x + b.w - 1; x++){ const i = y*d.W + x; if (isWall(i)) d.cut[i] = 1; }
+      for (let x = b.x; x < b.x + b.w; x++){ const i = b.y*d.W + x; if (isWall(i)) d.back[i] = 1; } for (let y = b.y; y < b.y + b.h; y++){ const i = y*d.W + b.x; if (isWall(i)) d.back[i] = 1; } }
+    this.peek = -1;
     let pop = []; try { pop = population(this.place); } catch (e) { pop = []; }
     for (const p of pop){
       const h = hsh(p.id), work = p.work && bySvc[p.work] ? bySvc[p.work][h % bySvc[p.work].length] : null, home = homes.length ? homes[h % homes.length] : null;
@@ -2037,6 +2086,15 @@ export class CityMap {
       this.walkers.set(p.id, this.walker(p.id, p.name, [look], x, y, {person: p, role: p.role, work, home, cls: p.cls, wait: (h % 100)/20}));
       if (work && work.round && L.round && L.round.stalls.length) this.walkers.get(p.id).stall = L.round.stalls[(h >>> 5) % L.round.stalls.length];      // a round market's traders keep their own stalls
     }
+    // the person in charge of each building heroes can visit (iq-m5-115, the user, 3 Nov: tap them for talk, a rumour or
+    // work; sim/keepertalk.js): the head of its trade, else the senior hand who works there, else (a building the town's
+    // people do not staff: the tale room, the weirs, a work) a keeper of the view's own, named for the building, who keeps
+    // its hours at its furniture like any trade. Never the guild's own (a chapter house)
+    this.keepers = new Map(); { const staff = new Map(); for (const w of this.walkers.values()) if (w.person && w.work) (staff.get(w.work) || staff.set(w.work, []).get(w.work)).push(w);
+      for (const b of this.closed){ if (!peekable(b) || b.chapter || b.guild) continue; const st = staff.get(b) || []; let k = st.find(w => w.person.head) || st[0];
+        if (!k){ const R = KEEPER_ROLE[b.svc] || ['keeper', 'trader'], id = 'kp_' + (b.id || b.key || b.x + '_' + b.y), h = hsh(this.place, id), nm = keeperName(this.place, id), [x, y] = this.near(b) || L.square;
+          k = this.walker(id, nm, [folkLook({id: this.place + ':' + id, role: R[1], name: nm})], x, y, {role: R[1], title: R[0], work: b, home: homes.length ? homes[h % homes.length] : null, wait: (h % 100)/20, vkeep: true}); this.walkers.set(id, k); }
+        k.keeps = b; this.keepers.set(b, k); } }
     // the extra life
     const E = LIFE[L.kind] || LIFE.town, R = (k) => (hsh(this.place, k) % 1000)/1000;
     const mk = L.market, mcells = []; if (mk) for (let y = mk.y; y < mk.y + mk.h; y++) for (let x = mk.x; x < mk.x + mk.w; x++){ const i = y*d.W + x; if (d.tiles[i] === T.FLOOR && !d.block[i]) mcells.push([x + .5, y + .5]); }
@@ -2189,7 +2247,7 @@ export class CityMap {
     if (shelter) return this.near(w.work || w.home || r0(taverns));
     if (night) return role === 'guard' ? this.street(w.x, w.y, 30) : evening && rnd < .3 ? this.near(r0(taverns)) : this.near(w.home);
     if (evening) return rnd < .4 ? this.near(r0(taverns)) : rnd < .65 ? this.street(w.x, w.y, 14) : rnd < .8 && this.mcells.length && this.sqRoom(w) ? this.toSquare(w) : this.near(w.home);
-    if (w.person && !w.pub && rnd < .72){ const t = tradeGoal(this, w); if (t) return t; }      // at their trade (view/perform.js, iq-m5-083): the smith at the anvil, the baker at the oven, the washerwoman at the line, the watch on its round
+    if ((w.person || w.vkeep) && !w.pub && rnd < .72){ const t = tradeGoal(this, w); if (t) return t; }      // at their trade (view/perform.js, iq-m5-083): the smith at the anvil, the baker at the oven, the washerwoman at the line, the watch on its round
     if (w.stall && rnd < .85) return this.atStall(w.stall);      // behind the counter of a round market's stall
     if (w.work && w.work.pub && /barkeep|innkeeper|cellar/.test(role) && rnd < .8){ w.anim.work = 'browse'; const q = w.work.pub.bar; return [q[0] + (Math.random() - .5)*1.2, q[1]]; }      // behind the bar (iq-m5-076)
     if (w.work && w.work.spec){ if (rnd < .4) return this.near(w.work); if (rnd < .7) return this.doorstep(w.work); }
@@ -2338,7 +2396,8 @@ export class CityMap {
     // buildings stay shut (the user's standing rule, 29 Oct): one opens to view only while the hero the player follows is
     // in it or at its door, or while a hero of the Company is inside; when they leave it shuts again. Homes stay shut. The
     // guild's own (a chapter house, from the Treasury: b.chapter) is always open
-    const open = this.openFor(); this.closed.forEach((b, i) => { const want = b.svc !== 'home' && (b.chapter || b.guild || open.has(i)) ? 1 : 0; b.openK += Math.max(-dt*2.2, Math.min(dt*2.2, want - b.openK)); });
+    // (iq-m5-115: and the building the player pans over, if heroes can visit it: peekAt)
+    const open = this.openFor(), pk = this.peek = this.peekAt(); this.closed.forEach((b, i) => { const want = b.svc !== 'home' && (b.chapter || b.guild || open.has(i) || i === pk) ? 1 : 0; b.openK += Math.max(-dt*2.2, Math.min(dt*2.2, want - b.openK)); });
     if ((this.chat -= dt) <= 0){ this.chat = 1.2 + Math.random()*2.4;
       const all = [...this.walkers.values()].filter(q => !q.animal && !q.cart && !q.away && !q.cast && !this.inside(q) && this.inWin(q.x, q.y, -6) && !this.bubbles.some(b => b.id === q.id));
       const w = all.length && pick(all);
@@ -2428,6 +2487,15 @@ export class CityMap {
     if (f && (!f.away || f.upstairs)){ const cx = Math.floor(f.x), cy = Math.floor(f.y); for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++){ const i = cell(x, y); if (i >= 0) out.add(i); } }
     for (const w of this.walkers.values()) if (w.hero && w.company && !w.away){ const i = cell(Math.floor(w.x), Math.floor(w.y)); if (i >= 0) out.add(i); }
     return out; }
+  /* the building the player is peeking into (by index in this.closed), or -1: the one under the middle of the screen,
+     from its plot up the height of its walls and roof, or within PEEK.reach cells of it; a building heroes can visit only */
+  peekAt(){ if (!PEEK.on || !this.cam || !this.closed.length) return -1; const cx = this.cam[0], cy = this.cam[1], R = PEEK.reach;
+    const dist = b => { const T0 = Math.max(1, ((b.spec && b.spec.hz) || 40)/16); let best = 1e9;      // (the screen's middle lowered down the building's height: along x and y together)
+      for (let t = 0; t <= T0 + 1e-6; t += .5){ const x = cx + t, y = cy + t, dx = Math.max(b.x - x, 0, x - (b.x + b.w)), dy = Math.max(b.y - y, 0, y - (b.y + b.h)), dd = Math.max(dx, dy) + t*.02; if (dd < best) best = dd; }
+      return best; };
+    let bi = -1, bd = 1e9; for (let i = 0; i < this.closed.length; i++){ const b = this.closed[i]; if (!peekable(b) || Math.abs(b.x + b.w/2 - cx) > PEEK.scan || Math.abs(b.y + b.h/2 - cy) > PEEK.scan) continue; const dd = dist(b); if (dd <= R && dd < bd){ bd = dd; bi = i; } }
+    const k = this.peek; if (k >= 0 && k !== bi && peekable(this.closed[k])){ const dk = dist(this.closed[k]); if (dk <= R + PEEK.keep && dk <= bd + PEEK.keep) return k; }
+    return bi; }
   /* the building a walker is in or at the door of: {name, inside} or null */
   buildingOf(w){ const d = this.L.d, cx = Math.floor(w.x), cy = Math.floor(w.y), cell = (x, y) => x < 0 || y < 0 || x >= d.W || y >= d.H ? -1 : this.owner[y*d.W + x];
     const own = cell(cx, cy); if (own >= 0){ const b = this.closed[own]; return b.svc === 'home' ? {name: 'a house', the: 'a house', inside: true} : {name: b.name || 'a building', the: nameOf(b, this), inside: true}; }

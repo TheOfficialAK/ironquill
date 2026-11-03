@@ -58,9 +58,9 @@ export async function shut(o = {}){
       let homes = 0, stray = 0, ex = '';
       for (let i = 0; i < (o.secs || 12)*30; i++){ c.tick(g, 1/30); if (i % 15) continue; const open = c.openFor();
         c.closed.forEach((b, k) => { if (!(b.openK > .02)) return; if (b.svc === 'home'){ homes++; ex = ex || `a home at ${b.x},${b.y}`; return; }
-          if (!b.chapter && !b.guild && !open.has(k) && b.openK > .5){ stray++; ex = ex || `${b.name || b.svc} with nobody of the Company in it nor followed`; } }); }
+          if (!b.chapter && !b.guild && !open.has(k) && k !== c.peek && b.openK > .5){ stray++; ex = ex || `${b.name || b.svc} with nobody of the Company in it nor followed, nor panned over`; } }); }      // (iq-m5-115: the one the player pans over, if heroes can visit it: tools/police/peek115.mjs)
       if (homes) out.push(F('error', 'buildings', `In ${id} a home opened to view (${ex}): homes stay shut.`, at, 'Buildings and town services, 1 (29 Oct).'));
-      if (stray) out.push(F('error', 'buildings', `In ${id} a building stood open with no reason (${ex}).`, at, 'Buildings and town services, 2 (29 Oct): open only while a Company hero is inside or the followed hero is in it or at its door.'));
+      if (stray) out.push(F('error', 'buildings', `In ${id} a building stood open with no reason (${ex}).`, at, 'Buildings and town services, 2 (29 Oct, amended 3 Nov): open only while a Company hero is inside, the followed hero is in it or at its door, or the player pans over it and heroes can visit it.'));
       out.push(F('info', 'buildings', `${id}: ${c.closed.length} closed buildings ticked ${o.secs || 12} s at noon with nobody followed: ${homes + stray} opened without a reason.`, at)); }
   } finally { Math.random = R0; }
   return out; }
