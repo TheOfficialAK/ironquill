@@ -30,6 +30,9 @@ export function dateOf(dayNum){
   const d = Math.max(1, Math.floor(dayNum || 1)) - 1, year = Math.floor(d / YEAR_DAYS) + FIRST_YEAR, inYear = d % YEAR_DAYS, month = Math.floor(inYear / MONTH_DAYS);
   return {day: inYear % MONTH_DAYS + 1, month, name: MONTHS[month].name, year, season: MONTHS[month].season};
 }
+/* the season a day falls in, and how far into its month (0 to 1): the world is drawn by it (the user, 3 Nov: "seasons
+   follow the calendar's month from now on"; view/realmmap.js mapSeason) */
+export const seasonAt = dayNum => { const D = dateOf(dayNum); return {season: D.season, month: D.month, f: (D.day - 1)/MONTH_DAYS}; };
 /* "3 Thawmoot, Year 1137"; with now (today's day number) the year is left out when it is this year's: "3 Thawmoot" */
 export function dateWord(dayNum, now){
   const D = dateOf(dayNum); if (now != null && dateOf(now).year === D.year) return `${D.day} ${D.name}`;

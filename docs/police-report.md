@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-085`, 2026-11-03 04:13 UTC, 142 s. Layers: static, data, world.
+Build `iq-m5-087`, 2026-11-03 06:04 UTC, 198 s. Layers: static, data, world.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 90 notes · 0 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 91 notes · 0 proposals (what to build or change next).
 
 ## Notes
 
@@ -89,6 +89,8 @@ Build `iq-m5-085`, 2026-11-03 04:13 UTC, 142 s. Layers: static, data, world.
   _where:_ src/sim/arcs.js
 - **realm map** · Crossings on the realm map: 12 bridge stone, 3 bridge timber, 2 ferry timber; 9 landings, 62 dungeons' pictures, 202 roads and streets walked (809 points over water, each on a deck).  
   _where:_ src/world/crossings.js
+- **realm map** · Seasons by the calendar: Thawmoot bud, Seedtide fresh, Blossomtide fresh, Highsun summer, Haysel summer, Reaping summer, Leaffall turn, Mistmoon autumn, Hearthfall fall, Frostmoot bare, Deepwinter bare, Candlemark bare; night from 21:00, a quarter of the windows or fewer lit by midnight.  
+  _where:_ src/view/realmmap.js
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
 - **seats** · Seats in the registry: 13 kinds.  
@@ -183,7 +185,7 @@ Build `iq-m5-085`, 2026-11-03 04:13 UTC, 142 s. Layers: static, data, world.
   _where:_ src/world/grow.js
 - **world** · Every one of the 12 lasting places keeps every work it was offered.  
   _where:_ src/world/towns.js
-- **world** · A storm over 5 open inns and taverns: 662066 drop pixels drawn, none over a room's inside.  
+- **world** · A storm over 5 open inns and taverns: 661063 drop pixels drawn, none over a room's inside.  
   _where:_ view/weather.js
 - **world** · 5 lasting places have an inn and a tavern, each with rooms upstairs; the heroes choose between them by temperament.  
   _where:_ view/citymap.js lodgeFor
