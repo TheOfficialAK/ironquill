@@ -1896,6 +1896,13 @@ The user, 3 Nov: "for weather, ensure it looks and feels realistic, ensure no fl
 
 **Not done (proposed)**: hoods up in the rain for the townsfolk (the realm map's figures have them; the towns' rigged people need the art); the ground chunks' fallback (painted cell by cell while a chunk is not ready, under a heavy load) shows a checkerboard for a moment in the Guild Quarter before the chunk lands: a ground pop, not weather, for the ground's own pass; the wall pieces' painted windows switch to night at 20:00 at once; birds leave the ridges at once at dusk; snow settling on roofs and ground during a fall (the Frostspine's snow is painted by the place, not the day).
 
+## iq-m5-107: the start page fills the screen (3 Nov, branch `work-start107`, from `rel-106`)
+The user, on the installed app on an iPhone: "the bottom also has that black bar, it should be flushed and fill the entire screen."
+- **No black band under the card** (`view/startpage.js`): the old scrim darkened to 94% black at the foot. Now a gentle shade from just above the card that never passes 46%, and a soft translucent panel behind the card's words alone (`softPanel`, made once a size, fading out over its edges); the scene shows through both to the screen's very foot.
+- **The scene's foreground to the foot on every backdrop**: A and D's near slope, fields, road and trees already ran to the canvas's foot; B's floor in front of the table is now lit by the hall's other fires behind the viewer (a brazier and a sconce, `startnight.js`), so the planks and the table's front read to the bottom edge; C's night darkening now falls to the sides and upwards, not over the steps and flagstones in front.
+- **The whole screen, top to foot** (`src/boot.js lay`, `src/main.js layout`): an installed app on an iPhone can report the window a home indicator short, which leaves the page's black showing at the foot; the canvas now takes the largest of the window's height, the document's and, for an installed app held upright, the screen's own (viewport-fit=cover), so the scene runs under the home indicator and up behind the status bar.
+- Checked at iPhone 17 Pro (402x874, 34 px bottom inset), Pro Max, SE and Android small; `tools/startstill.cjs` still shows only what moves.
+
 ## Next (agreed with the user, 27 Oct)
 1. **Feel (iq-m5-011):** done (above).
 2. **The Company (iq-m5-012):** done (above).

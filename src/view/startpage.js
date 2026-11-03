@@ -107,7 +107,12 @@ function gateLines(w){ const G = START.gate; if (!G) return [];
 
 /* ---- drawing. ctx: the screen (device pixels); ug: the UI canvas (dev.us screen pixels a unit). Returns false when the
    frame was skipped (the cap, or a still frame with nothing new) */
-const TC = {c: null}, COMP = {c: null, g: null};
+const TC = {c: null}, COMP = {c: null, g: null}, PANEL = {c: null};
+/* the panel behind the card's words: a translucent dark that fades out over its last few units, no edge (made once a size) */
+function softPanel(w, h){ const c = canvasOf(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), F = 9;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const d = Math.min(x + .5, w - x - .5, y + .5, h - y - .5), t = Math.min(1, d/F), a = .32*t*t*(3 - 2*t), i = (y*w + x)*4;
+    im.data[i] = 12; im.data[i + 1] = 10; im.data[i + 2] = 22; im.data[i + 3] = Math.round(a*255); }
+  g.putImageData(im, 0, 0); return c; }
 export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   const S = START; buildStep(); const sc = S.sc;
   S.t += S.still ? 0 : dt; if (S.prev) S.cross = Math.min(1, S.cross + dt/START_TUNE.cross); if (S.cross >= 1) S.prev = null;
@@ -141,9 +146,13 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   const style = sc ? sc.title : TITLE_OF[S.pend ? S.pend.want : 'dawn'] || 'forge', B = titleImage(S.t + (S.still ? 9 : 0), style, sc && sc.flick ? sc.flick(S.t) : 1, S.still);
   if (!TC.c || TC.c.width !== B.w){ TC.c = canvasOf(B.w, B.h); } TC.c.getContext('2d').putImageData(new ImageData(B.d, B.w, B.h), 0, 0);
   const tx = Math.round((L.vw - B.w)/2), ty = L.ty; ctx.drawImage(TC.c, tx*k, ty*k, B.w*k, B.h*k);
-  // a scrim under the card so its words read over any scene
-  const cy = L.card.top*dev.us, gr = ctx.createLinearGradient(0, cy - 60*dev.us, 0, dev.H); gr.addColorStop(0, 'rgba(7,6,10,0)'); gr.addColorStop(.4, 'rgba(7,6,10,.66)'); gr.addColorStop(1, 'rgba(7,6,10,.94)');
-  ctx.fillStyle = gr; ctx.fillRect(0, cy - 60*dev.us, dev.W, dev.H - cy + 60*dev.us);
+  // the card's words read over the scene by a soft local scrim, never a black band (the user, 3 Nov: "the bottom also has
+  // that black bar, it should be flushed and fill the entire screen"): a gentle shade that never passes half, and a soft
+  // panel behind the words alone; the scene shows through both to the screen's very foot
+  const cy = L.card.top*dev.us, gr = ctx.createLinearGradient(0, cy - 50*dev.us, 0, dev.H); gr.addColorStop(0, 'rgba(10,8,18,0)'); gr.addColorStop(.35, 'rgba(10,8,18,.34)'); gr.addColorStop(1, 'rgba(10,8,18,.46)');
+  ctx.fillStyle = gr; ctx.fillRect(0, cy - 50*dev.us, dev.W, dev.H - cy + 50*dev.us);
+  { const u = dev.us, pw = Math.round(dev.W/u - 2*(L.card.M - 10)), ph = L.card.h + 22; if (!PANEL.c || PANEL.c.width !== pw || PANEL.c.height !== ph) PANEL.c = softPanel(pw, ph);
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(PANEL.c, (L.card.M - 10)*u, cy - 10*u, pw*u, ph*u); ctx.restore(); }
   // the card and the words, on the UI canvas
   const A = globalThis.__IQ_AUDIT; if (A){ A.texts.length = 0; A.boxes.length = 0; if (A.fills) A.fills.length = 0; if (A.under) A.under.length = 0; }
   ug.clearRect(0, 0, ug.canvas.width, ug.canvas.height); S.hits = [];
