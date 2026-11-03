@@ -84,6 +84,12 @@ export function drawShot(g, s, x, y, tx, ty, now){
     for (const sd of [-1, 1]){ g.beginPath(); g.moveTo(bx + ux*3, by + uy*3); g.lineTo(bx - ux*.5 - uy*sd*2.2, by - uy*.5 + ux*sd*2.2); g.stroke(); }
     g.restore(); return;
   }
+  if (s.kind === 'boulder'){      // a giant's hurled boulder (iq-m5-081): a lit stone tumbling on a high arc, its shadow on the floor
+    const t = Math.max(0, Math.min(1, 1 - l/Math.max(1, s.l0 || (s.l0 = l)))), arc = Math.sin(t*Math.PI)*14, bx = Math.round(x), by = Math.round(y0 - arc), sp = now*9;
+    g.save(); g.fillStyle = 'rgba(20,16,34,.28)'; g.beginPath(); g.ellipse(Math.round(x), Math.round(y - 2), 4, 1.6, 0, 0, 6.29); g.fill();
+    g.translate(bx, by); g.rotate(sp); g.fillStyle = '#4c4a5e'; g.fillRect(-4, -3, 8, 7); g.fillStyle = '#7a7680'; g.fillRect(-4, -4, 7, 6); g.fillStyle = '#aaa294'; g.fillRect(-3, -4, 4, 3); g.fillStyle = '#dcd2bc'; g.fillRect(-3, -4, 2, 1);
+    g.restore(); return;
+  }
   if (s.kind === 'shadowbolt'){      // the warlock's bolt (iq-m5-066): a green flame with a dark core and a smoky tail
     g.save(); g.globalCompositeOperation = 'lighter';
     for (let i = 6; i >= 1; i--){ const px = x - ux*i*2.6 + Math.sin(now*20 + i)*.8, py = y0 - uy*i*2.6; g.fillStyle = rgba(i < 3 ? '160,255,120' : '70,150,50', .5 - i*.06); g.beginPath(); g.arc(px, py, 3.2 - i*.35, 0, Math.PI*2); g.fill(); }

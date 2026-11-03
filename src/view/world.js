@@ -216,7 +216,7 @@ export class WorldView {
       else if (e.type === 'feast'){ this.fx.push({k: 'feast', id: e.id, t: 0, life: .9}); }
       else if (e.type === 'cleanse' || e.type === 'ward') this.fx.push({k: e.type, id: e.id, t: 0, life: .8});
       else if (e.type === 'zone_hit') this.fx.push({k: 'zonehit', x: e.x, y: e.y, t: 0, life: .35});
-      else if (e.type === 'ltsig') this.fx.push({k: 'ltsig', key: e.key, id: e.id, el: e.el, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.key === 'mend' ? 1.1 : .7, seed: Math.random()*6});      // a lieutenant's own move (iq-m5-056)
+      else if (e.type === 'ltsig') this.fx.push({k: 'ltsig', key: e.key, fx: e.fx, id: e.id, el: e.el, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.key === 'mend' ? 1.1 : .7, seed: Math.random()*6});      // a lieutenant's own move (iq-m5-056)
       else if (e.type === 'blink' || e.type === 'summon'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: 'rise', x: e.x, y: e.y, t: 0, life: .8, parts}); }
       else if (e.type === 'roll' && (e.kind === 'save' || e.ok || e.word)){
         // the d20 shows above the hero: the roll, then what came of it
@@ -247,6 +247,12 @@ export class WorldView {
       for (const l of names){ const tw = textWidth(l.text) + 4, th = 9; let x0 = Math.round(l.x*k - tw/2), y0 = Math.round(l.y*k) - 3; if ((this.maxLabelY && y0 + th > this.maxLabelY) || (this.minLabelY && y0 < this.minLabelY)) continue;
         for (let n = 0; n < 6; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break; y0 = hit.y - th - 1; }
         placed.push({x: x0, y: y0, w: tw, h: th}); keep.push({x: x0, y: y0, w: tw, h: th}); T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
+    // the marks over heads (iq-m5-111): a gold ! or a silver ? in a small plate; tapped, the keeper's card (hud.openTalk)
+    for (const l of this.labels) if (l.kind === 'mark'){ const mx = Math.round(l.x*k), my = Math.round(l.y*k) - 14; if ((this.minLabelY && my < this.minLabelY) || (this.maxLabelY && my + 11 > this.maxLabelY)) continue;
+      const gold = l.mark === '!'; g.fillStyle = '#0c0a12'; g.fillRect(mx - 5, my - 1, 11, 13); g.fillStyle = gold ? '#4a3a12' : '#2c3040'; g.fillRect(mx - 4, my, 9, 11); g.fillStyle = gold ? '#f2c55e' : '#c8d0e0';
+      if (gold){ g.fillRect(mx, my + 2, 1, 5); g.fillRect(mx, my + 8, 1, 1); } else { g.fillRect(mx - 1, my + 2, 3, 1); g.fillRect(mx + 1, my + 3, 1, 2); g.fillRect(mx, my + 5, 1, 1); g.fillRect(mx, my + 8, 1, 1); }
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(mx - 3, my + 11, 7, 1);
+      this.tagHits.push({id: 'npc:' + l.pid, x: mx - 9, y: my - 4, w: 19, h: 20}); }
     // the heroes themselves, as tap targets (a little larger than the sprite, for a thumb)
     for (const l of this.labels) if (l.kind === 'hit'){ const w = Math.max(18, 16*k), h = Math.max(26, 32*k); this.tagHits.push({id: 'hero:' + l.who, x: Math.round(l.x*k - w/2), y: Math.round(l.y*k - h + 2*k), w, h, sprite: true}); }
     // dice: a small dark tag with a d20 and the result, stacked so rolls from heroes standing together stay readable
@@ -335,6 +341,7 @@ export class WorldView {
         if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, top = y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36), v = Math.max(0, e.hp / e.maxHp);
       if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
       if (e.nameTag) this.labels.push({kind: 'name', x, y: top + 4, text: e.tag || e.name, col: e.tagCol || '#f2dca0', who: e.stranger ? null : e.name});      // (another party: one tag, its guild's name in its colour, iq-m5-110)
+      if (e.mark && e.person && !e.hidden) this.labels.push({kind: 'mark', x, y: top - 2, mark: e.mark, pid: e.person.id});      // a keeper with work (!) or someone a quest wants (?), iq-m5-111
       if (run.home && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)
       if (e.found && now - e.found < 2.6){ const k2 = (now - e.found) % .8 / .8; g.strokeStyle = `rgba(255,214,120,${(1 - k2).toFixed(2)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + k2*18, (8 + k2*18)*.5, 0, 0, 7); g.stroke(); }      // a hero just found by tapping their name      // the Company's heroes are named over their heads in the hall and in towns
       if ((!run.home || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
@@ -666,7 +673,7 @@ export class WorldView {
              // (a sleeper in a bed: drawn over the bed, under its blanket)
         let sc = e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;      // (a built boss is drawn at its own size, sim/monsters.js)
         const gl = e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')]; if (gl) sc *= GREAT_K;      // (an older family's master in its great form, iq-m5-080)
-        g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12;      // a shade on the road (sim/scene.js)
+        g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12; else if (e.dormant) g.globalAlpha = e.lurkBite ? .35 : .72;      // asleep in its niche, or still under the water (iq-m5-081)      // a shade on the road (sim/scene.js)
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
           const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
         if (SHADE.on){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc), Math.max(2, Math.round(2.6*k*sc)), .55); if (cb) g.drawImage(cb, Math.round(x - cb.width/2 + 1), Math.round(y - cb.height/2)); }      // a soft contact shadow: they stand on the ground

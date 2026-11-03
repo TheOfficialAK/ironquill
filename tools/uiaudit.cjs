@@ -135,6 +135,11 @@ const STATES = [
   ['quest-card-story', `q.hud.open({k: 'quest', key: 'arc:v_millers', prev: {k: 'quests', back: 'realm'}});`],
   ['journal-quests', `q.hud.journalPage = 'quests'; q.hud.open({k: 'guild', tab: 'journal'});`],
   ['realm-tracked', `const QL = await import('/src/sim/questlog.js'); QL.trackQuest(q.guild, 'life:991'); QL.goQuest(q.guild, 'life:991'); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 700)); q.guild.realm.next = null; q.guild.qlog.track = null;`],
+  // the quest rework (iq-m5-111): a choice on its card and on the decision card, the pursued banner, a keeper's card
+  ['quest-card-choice', `const L = await import('/src/sim/life.js'), q0 = L.fixLife(q.guild).quests.find(x => x.id === 991); q0.ask = {at: 0, def: 'sealed'}; q.hud.open({k: 'quest', key: 'life:991', prev: {k: 'quests', back: 'realm'}});`],
+  ['quest-ask', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600));`],
+  ['quest-banner', `const L = await import('/src/sim/life.js'), q0 = L.fixLife(q.guild).quests.find(x => x.id === 991); q0.ask = null; q0.fork = {id: 'sealed', ok: true, by: 'you', h: 0}; const QL = await import('/src/sim/questlog.js'); QL.pursueQuest(q.guild, 'life:991'); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600));`],
+  ['talk-card', `q.guild.qlog.track = null; q.hud.open({k: 'talk', pid: 'town:0', back: 'realm'});`],
   ['scene-card', `q.hud.open({k: 'realm'}); const t = await q.testScene('toll', 1, 'pay', {text: 'A toll chain across the road to Greywater. No deal to be had: the Company pays two silver a head and walks on, grumbling all the way to the next milestone.', gold: -18, renown: 2, mood: -0.01, draughts: 1, hurt: ['Wren', 'Brann'], detour: 1.5, luck: -1, lost: false}); q.advance(t + 6); await new Promise(r => setTimeout(r, 900));`],
   ['scene-fight', `q.hud.open({k: 'realm'}); await q.testScene('ambush'); q.advance(20); await new Promise(r => setTimeout(r, 700));`],
   ['scene-staged', `q.hud.open({k: 'realm'}); await q.testScene('pilgrims'); q.advance(16); await new Promise(r => setTimeout(r, 700));`],
