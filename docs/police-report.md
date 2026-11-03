@@ -1,23 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-081`, 2026-11-02 20:24 UTC, 3061 s. Layers: static, data, sim, live, world, advise, tools.
+Build `iq-m5-081`, 2026-11-03 14:38 UTC, 7893 s. Layers: static, data, sim, live, world, advise, tools.
 
-**4 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 155 notes · 6 proposals (what to build or change next).
-
-## Errors
-
-- **bodies** · A grade 8 contract at Oswin's Tomb (seed 4677): Bo and Rot-cloaked shadow pale matron stood 0.13 tiles inside each other for over 0.6 s.  
-  _where:_ src/sim/run.js  
-  _fix:_ at 1251.2 s, 16.3,26.5
-- **bodies** · In highmoor: cw18 and cw24 stood 0.22 tiles inside each other for over 0.6 s.  
-  _where:_ src/view/crowd.js  
-  _fix:_ 179.3,186
-- **straggle** · A grade 8 contract at The Ashgate Approach (seed 1562): Wren (ranger) was left 29 tiles behind for over 20 seconds on floor 7.  
-  _where:_ src/sim/run.js  
-  _fix:_ at 2853 s, 29.4,66.9; the leader at 20.5,42.5
-- **straggle** · A grade 8 contract at The Ashgate Approach (seed 1562): Odrin (mage) was left 29 tiles behind for over 20 seconds on floor 7.  
-  _where:_ src/sim/run.js  
-  _fix:_ at 2853 s, 29.5,66.3; the leader at 20.5,42.5
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 155 notes · 6 proposals (what to build or change next).
 
 ## Notes
 
@@ -37,25 +22,25 @@ Build `iq-m5-081`, 2026-11-02 20:24 UTC, 3061 s. Layers: static, data, sim, live
   _where:_ src/sim/pastimes.js
 - **bestiary** · 18 families; the new ten breed at barrow 17, sylvan 9, bound 7, troll 19, giant 14, gloom 11, crone 11, wraith 20, brood 14, lurker 13 sites (counted by grade); masters: barrow 2, sylvan 1, bound 1, troll 1, giant 1, gloom 1, crone 1, wraith 1, brood 1, lurker 1.  
   _where:_ src/sim/monsters.js
-- **bodies** · Sim runs watched: 87; overlaps past 0.6 s: 1; held up too long: 0; the last resort (walked through): 5; squeezed past a friend: 169; the longest overlap: 0.85 s.  
+- **bodies** · Sim runs watched: 87; overlaps past 0.6 s: 0; held up too long: 0; the last resort (walked through): 1; squeezed past a friend: 127; the longest overlap: 0.35 s.  
   _where:_ src/sim/run.js
-- **bodies** · greywater: about 21 people in view, the longest overlap 0.00 s.  
+- **bodies** · greywater: about 23 people in view, the longest overlap 0.00 s.  
   _where:_ src/view/crowd.js
-- **bodies** · highmoor: about 129 people in view, the longest overlap 0.73 s.  
+- **bodies** · highmoor: about 129 people in view, the longest overlap 0.43 s.  
   _where:_ src/view/crowd.js
-- **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.00 s.  
+- **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.03 s.  
   _where:_ src/view/crowd.js
-- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 1; held up too long: 0; stepped aside: 2618; slipped through (last resort): 48.  
+- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 2811; slipped through (last resort): 73.  
   _where:_ src/view/crowd.js
 - **brynja** · Brynja has 594 lines of her own (152 conversations with her part); the founders can still cast 597 of the older conversations.  
   _where:_ src/sim/banter.js
 - **deep seam** · 16 stays in Cinderhold: 12 shifts, 4 breakthroughs (a breach, an old tunnel, an old tunnel, an ore pocket).  
   _where:_ src/sim/placescenes.js
-- **dialogue** · A mage's line is 93 letters long for a bubble: "Writing in places like this is either a warning or a curse. ..." (seen 5 times)  
-  _where:_ contract at Ashfen Barrows (grade 3), party: no founders
-- **dialogue** · A ranger's line is 81 letters long for a bubble: "Is that the Wall of Saint Orra? Halvard, I take back everyth..." (seen 3 times)  
+- **dialogue** · A ranger's line is 91 letters long for a bubble: "Is that the Carved Die of the Pale Watch? Halvard, I take ba..." (seen 2 times)  
   _where:_ contract at The Quiet Bells (grade 5), party: two knights
-- **dialogue** · A cleric's line is 84 letters long for a bubble: "Right, then. Strap that Grave-iron Shield down tight, Brann...." (seen 5 times)  
+- **dialogue** · A mage's line is 82 letters long for a bubble: "I have read about the Bracers of Hollowmere. I did not expec..." (seen 8 times)  
+  _where:_ contract at Ashfen Barrows (grade 3), party: founders
+- **dialogue** · A cleric's line is 82 letters long for a bubble: "Somebody hid that hoping we would not come. We came. Well do..." (seen 6 times)  
   _where:_ contract at Ashfen Barrows (grade 3), party: founders
 - **docs** · src/sim/lodging.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
@@ -148,7 +133,7 @@ Build `iq-m5-081`, 2026-11-02 20:24 UTC, 3061 s. Layers: static, data, sim, live
   _where:_ src/sim/legends.js
 - **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
   _where:_ src/sim/run.js LEECH_SOURCES
-- **life steal** · Seen in fights: drain (warlock); rogue (rogue); blood (berserker); smite (paladin, rogue, berserker, warlock, mage, ranger); gear (rogue, paladin, warlock, knight, cleric, mage, ranger); the same results with the events off.  
+- **life steal** · Seen in fights: drain (warlock); rogue (rogue); blood (berserker); smite (paladin, rogue, berserker, warlock, mage, ranger); gear (rogue, paladin, cleric, mage, knight); the same results with the events off.  
   _where:_ src/sim/run.js
 - **long hunt** · Hrimgard: the Long Hunt ridden 1 times, the beast brought down 1.  
   _where:_ src/sim/placescenes.js
@@ -156,7 +141,7 @@ Build `iq-m5-081`, 2026-11-02 20:24 UTC, 3061 s. Layers: static, data, sim, live
   _where:_ seed 4100, 1500 days, no player input
 - **mood** · Talk by mood: 207 openings in 42 families, 468 answers and 52 push-backs over 13 voices, 81 townsfolk lines; 15808 two-line exchanges; 82 written conversations by family. Sampled 202 exchanges: storm 8, rain 7, feast 7, crypt 7, depths 6, tavern 6, burned 6, hardfight 6, night 6, fog 6, bossdoor 6, camp 6, victory 6, road 5, town 5, sewer 5, wreck 5, dawn 5, ruin 5, hall 5, snow 5, frostvault 5, forge 5, fey 5, flood 4, wealth 4, mine 4, wounded 4, ash 4, puzzle 4, elite 4, lowsupply 4, clear 4, cult 4, hardship 4, frost 4, named 4, draft 3, drip 3, rival 3, mist 2, fallen 1. Lines by context: node tools/moodsample.mjs.  
   _where:_ src/sim/mood.js
-- **mood** · Two real contracts: 135 conversations told, 30 of them mood exchanges.  
+- **mood** · Two real contracts: 106 conversations told, 30 of them mood exchanges.  
   _where:_ src/sim/talk.js
 - **place first** · Greywater: 24% of a stay on its own things.  
   _where:_ tools/lifetest.mjs
@@ -188,7 +173,7 @@ Build `iq-m5-081`, 2026-11-02 20:24 UTC, 3061 s. Layers: static, data, sim, live
   _where:_ src/sim/puzzles.js
 - **puzzles** · Floors built: 234; with puzzles 233; secret rooms 162; chasms 95; side wings 195.  
   _where:_ src/sim/sprawl.js
-- **puzzles** · Contracts played: 24; puzzles solved 109, forced 10, left for the long way round 0 (last floors).  
+- **puzzles** · Contracts played: 24; puzzles solved 107, forced 5, left for the long way round 0 (last floors).  
   _where:_ src/sim/run.js
 - **quests** · Scenes with a closing: 59; the wall builds from 412 parts.  
   _where:_ src/sim/scene.js
@@ -198,7 +183,7 @@ Build `iq-m5-081`, 2026-11-02 20:24 UTC, 3061 s. Layers: static, data, sim, live
   _where:_ src/sim/arcs.js
 - **quests** · Quest dungeons in 2 guilds over 35 days: 12 opened (escort 3, rescue 4, lair 4, relic 1), 8 done, 7 people home again.  
   _where:_ src/sim/questdungeons.js
-- **quests** · Quest contracts played: 32; the aim met in 28.  
+- **quests** · Quest contracts played: 32; the aim met in 29.  
   _where:_ src/sim/questrun.js
 - **realm map** · Crossings on the realm map: 12 bridge stone, 3 bridge timber, 2 ferry timber; 9 landings, 62 dungeons' pictures, 202 roads and streets walked (809 points over water, each on a deck).  
   _where:_ src/world/crossings.js
@@ -210,19 +195,19 @@ Build `iq-m5-081`, 2026-11-02 20:24 UTC, 3061 s. Layers: static, data, sim, live
   _where:_ src/sim/scene.js (scene toll)
 - **seats** · Seats in the registry: 13 kinds.  
   _where:_ src/world/seats.js
-- **seats** · In Greywater: 93 seats, 20 people sat down in 60 s (at most 10 at once).  
+- **seats** · In Greywater: 93 seats, 19 people sat down in 60 s (at most 12 at once).  
   _where:_ src/view/seating.js
-- **seats** · In Saltmere: 245 seats, 83 people sat down in 60 s (at most 30 at once).  
+- **seats** · In Saltmere: 245 seats, 92 people sat down in 60 s (at most 37 at once).  
   _where:_ src/view/seating.js
-- **seats** · In Highmoor: 540 seats, 61 people sat down in 60 s (at most 18 at once).  
+- **seats** · In Highmoor: 540 seats, 51 people sat down in 60 s (at most 17 at once).  
   _where:_ src/view/seating.js
-- **seats** · In Millbrook: 45 seats, 10 people sat down in 60 s (at most 6 at once).  
+- **seats** · In Millbrook: 45 seats, 7 people sat down in 60 s (at most 5 at once).  
   _where:_ src/view/seating.js
-- **seats** · In the Guild Quarter: 81 seats, 3 people sat down in 60 s (at most 3 at once).  
+- **seats** · In the Guild Quarter: 81 seats, 2 people sat down in 60 s (at most 2 at once).  
   _where:_ src/view/seating.js
-- **seats** · Seats watched: 1004; people who sat down: 177; faults: 0.  
+- **seats** · Seats watched: 1004; people who sat down: 171; faults: 0.  
   _where:_ src/view/seating.js
-- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 2; the longest anyone was over 12 tiles behind: 25 s; regrouped by the last resort: 10.  
+- **straggle** · Contracts watched: 40; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 5 s; regrouped by the last resort: 11.  
   _where:_ src/sim/run.js
 - **text** · Double space in "fff obo  fff"  
   _where:_ src/view/skillart2.js:16
@@ -242,7 +227,7 @@ Build `iq-m5-081`, 2026-11-02 20:24 UTC, 3061 s. Layers: static, data, sim, live
   _where:_ seed 4100, 2600 days
 - **ui** · The UI audit was skipped (serve the folder with python3 -m http.server 8765, and set PORT, to include it).  
   _where:_ tools/uiaudit.cjs
-- **walk** · Walking watched: 309.7 min; bunched 9.7%, lockstep 1.2%, crossings 0.28 a minute, starting or stopping together 22.2%.  
+- **walk** · Walking watched: 271.2 min; bunched 9.2%, lockstep 1.2%, crossings 0.19 a minute, starting or stopping together 22%.  
   _where:_ src/sim/run.js
 - **world** · Grandeur: the capital 352 cells across with 540 buildings, its tallest 334 px (11.1 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
@@ -328,7 +313,7 @@ Build `iq-m5-081`, 2026-11-02 20:24 UTC, 3061 s. Layers: static, data, sim, live
   _where:_ src/world/grow.js
 - **world** · Every one of the 12 lasting places keeps every work it was offered.  
   _where:_ src/world/towns.js
-- **world** · A storm over 5 open inns and taverns: 659899 drop pixels drawn, none over a room's inside.  
+- **world** · A storm over 5 open inns and taverns: 659808 drop pixels drawn, none over a room's inside.  
   _where:_ view/weather.js
 - **world** · 5 lasting places have an inn and a tavern, each with rooms upstairs; the heroes choose between them by temperament.  
   _where:_ view/citymap.js lodgeFor

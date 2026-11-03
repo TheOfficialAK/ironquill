@@ -663,14 +663,16 @@ function gridPath(run, a, b, beside){
    are the goal now, seen or not; then whatever is left to explore (a lost key may lie there); then a lost key's lock is
    forced; last of all (nothing left at all) any barrier still shut that the party can reach */
 function barredGoal(run, L, nothingLeft){
-  const d = run.d; if (!d.puzzles) return null;
+  const d = run.d; if (!d.puzzles){ if (!(nothingLeft && run.skipWing.size && !(d.lastFloor ? run.arenaSeen : run.stairsSeen))) return null; run.skipWing.clear(); const f = frontier(run, L); return f ? {x: f.x, y: f.y, why: 'explore', cell: f.i, near: .8} : null; }      // (no puzzles here, but the way on down a wing they passed by)
   const mark = f => { for (const p of d.puzzles) if (p.state === 'shut' && f(p)){ if (!p.seen){ p.seen = true; run.pzMet.push(pzKey(p)); } } };
   mark(p => p.role === 'way' || p.role === 'bridge'); let pg = puzzleGoal(run, L); if (pg) return pg;
   // a lost key lying down a side wing the party passed by: the way on needs it, so they go back for it (the policing found
   // a party standing at a locked grate for good with the key in a skipped wing, iq-m5-081)
   for (const p of d.puzzles) if (p.kind === 'key' && p.state === 'shut' && !p.haveKey && p.keyAt != null && (p.role === 'way' || p.role === 'bridge')){ const rm = d.roomOf[p.keyAt];
     for (const w of d.wings || []) if (run.skipWing.has(w.id) && (w.rooms || []).includes(rm)){ run.skipWing.delete(w.id); logLine(run, `${L.name} turns back for the ${w.dir} wing: the key to the way on must be down there.`); } }
-  if (!nothingLeft || d.puzzles.some(p => p.kind === 'key' && p.state === 'shut' && !p.haveKey)){ const f = frontier(run, L); if (f) return {x: f.x, y: f.y, why: 'explore', cell: f.i, near: .8}; }
+  // nothing left to see and the way down (or the lair) still unfound: it must lie down a wing they passed by
+  if (nothingLeft && run.skipWing.size && !(d.lastFloor ? run.arenaSeen : run.stairsSeen)){ for (const w of d.wings || []) if (run.skipWing.has(w.id)) logLine(run, `${L.name} turns back for the ${w.dir} wing: the way on must be down there.`); run.skipWing.clear(); }
+  if (!nothingLeft || d.puzzles.some(p => p.kind === 'key' && p.state === 'shut' && !p.haveKey) || !(d.lastFloor ? run.arenaSeen : run.stairsSeen)){ const f = frontier(run, L); if (f) return {x: f.x, y: f.y, why: 'explore', cell: f.i, near: .8}; }
   for (const p of d.puzzles) if (p.kind === 'key' && p.state === 'shut' && !p.haveKey){ p.forceNow = true; p.needKey = true; }
   pg = puzzleGoal(run, L); if (pg) return pg;
   if (nothingLeft && !run.descending && !run.engaging && !(d.lastFloor ? run.arenaSeen : run.stairsSeen)){ mark(() => true); for (const p of d.puzzles) p.pass = false; return puzzleGoal(run, L, true); }
