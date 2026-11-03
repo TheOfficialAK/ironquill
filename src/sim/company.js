@@ -111,7 +111,8 @@ export function swapWhat(g, n, out){      // (n null: whoever the player chooses
   const there = n && withCoNow(g, n) ? `${n} is with the Company already` : `${who} travels to meet the Company at ${goal}`;
   if (!out) return `${there}.`;
   if (!withCoNow(g, out)) return `${there}; ${out} goes home to the hall${rq(out) && rq(out).phase !== 'road' ? ' once mended' : ''}.`;
-  return n && withCoNow(g, n) ? `${there}; ${out} heads home to the hall when it next rests.` : `${there}; ${out} keeps the seat${T.phase === 'delve' ? ', fighting on inside,' : ''} until ${comes}, then heads home to the hall${(T.carry || []).includes(out) ? ' once mended' : ''}.`;
+  const inside = T.phase === 'delve' ? ', fighting on inside,' : '';      // (in a dungeon now)
+  return n && withCoNow(g, n) ? `${there}; ${out} heads home to the hall when it next rests.` : `${there}; ${out} keeps the seat${inside} until ${comes}, then heads home to the hall${(T.carry || []).includes(out) ? ' once mended' : ''}.`;
 }
 /* add a hero to the Company, in place of another when it is full; false when it cannot be done (swapWhy says why) */
 export function promote(g, n, out){
