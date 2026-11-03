@@ -117,7 +117,7 @@ export function squadsHour(g, know){
     }
     if (threat || (g.clock || 0) < (q.readyAt || 0)) continue;
     const wc = withCompany(g), fit = q.members.filter(n => !injured(g, g.heroes[n]) && !wc.has(n));
-    if (fit.length < 3 || r() > .6 || gearHold(g, fit)) continue;      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
+    if (fit.length < 3 || r() > .6) continue; if (gearHold(g, fit)){ if (globalThis.__IQ_GEARSKIP) globalThis.__IQ_GEARSKIP.n++; continue; }      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
     const site = pickFor(g, q, r); if (!site) continue;
     // or work of their own from a town's notice board (iq-m5-071): on its own stream, so the contracts' dice are as they were
     { const qr = rng(hashSeed('squadq', q.id, hr, R.seed));
