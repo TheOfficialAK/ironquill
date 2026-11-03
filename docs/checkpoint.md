@@ -6,7 +6,7 @@
 - iq-m5-083 `work-townlife83`: town flicker fixed at the root; heroes and NPCs actually perform their activities (the follow card matches what is seen).
 - iq-m5-084 `work-find84`: a visible "find the Company" button on the realm map, the Heroes tab and in town/hall views.
 
-## Queued next (the user, 3 Nov): taverns and gathering places significantly bigger; front walls of visitable buildings go down when panned over (peek in; homes stay shut); then the fixes from the whole-game realism + World Builder audit (running). Staff staying until closing with lights off, and panning culling, went into iq-m5-083.
+## Queued next (the user, 3 Nov): taverns and gathering places significantly bigger; front walls of visitable buildings go down when panned over (peek in; homes stay shut); plus: tap the NPC in charge of a visitable place (barkeep, trader, smith, priest...) to see a conversation, rumours or a quest to start; then the fixes from the whole-game realism + World Builder audit (running). A quest rework is being proposed for the user's sign-off ("quests need a rework, its pretty vague in terms of management and what can or should be done"). Staff staying until closing with lights off, and panning culling, went into iq-m5-083.
 
 ## Missed or partly built (audit, 3 Nov): START AFTER the in-flight builds land (the user, 3 Nov)
 1. A recruit from a rescue (round 10): a rescued sellsword or a guard's kin may ask to join when a bed is free.
