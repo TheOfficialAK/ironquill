@@ -50,7 +50,7 @@ export function buildArea(seed, map, land){
   const obj = (type, x, y, v, o) => PL.put(type, x, y, v, o);
   const decal = (type, x, y) => decals.push({c: x, r: y, type});
   const water = (x, y) => { const i = at(x, y); if (i < 0 || road[i]) return; tiles[i] = T.WATER; used[i] = 1; };
-  const wall = (x, y) => { const i = at(x, y); if (i < 0 || road[i]) return; tiles[i] = T.VOID; used[i] = 1; wk[i] = 2; };
+  const wall = (x, y) => { const i = at(x, y); if (i < 0 || road[i]) return; tiles[i] = T.VOID; used[i] = 1; wk[i] = map === 'ruin' ? 2 : 4; };      // (4: natural rock, view/cliffart.js; a ruin's walls are its masonry, iq-m5-116)
   const spots = {}, ford = [], d0 = {};          // ford: the road's cells in the stream (shallow water over stones, drawn by view/ground.js)
   // the set piece, beside the road at the middle
   const sideY = (x, k) => ry(x) + (k < 0 ? k : k + 1);           // k cells off the road: negative above (north), positive below
@@ -170,8 +170,8 @@ export function buildArea(seed, map, land){
   if (isGal){ const face = mid + 7, open = !!(land && land.open);
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++){ const i = at(x, y), d0 = roadD(x, y), cham = Math.hypot((x - (face - 2))*.8, y - ry(face - 2) - .5) < 3.6, shaft = Math.hypot(x - 5, y - ry(5) - .5) < 2.6;
       if (x > face + 1 && !open){ if (!road[i] || x > face + 2) { tiles[i] = T.VOID; used[i] = 1; road[i] = 0; } continue; }
-      if (d0 > 1.7 && !cham && !shaft) wall(x, y); else fk[i] = x > face + 1 ? SFK.flag : SFK.stone; }
-    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++){ const i = at(x, y); if (tiles[i] === T.FLOOR) fk[i] = x > face + 1 ? SFK.flag : SFK.stone; }
+      if (d0 > 1.7 && !cham && !shaft) wall(x, y); else fk[i] = x > face + 1 ? SFK.flag : SFK.sand; }
+    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++){ const i = at(x, y); if (tiles[i] === T.FLOOR) fk[i] = x > face + 1 ? SFK.flag : SFK.sand; }
     for (let x = 9; x < Math.min(W - 2, open ? W - 2 : face); x += 4){ for (const k of [-2, 2]){ const y = ry(x) + (k < 0 ? -1 : 2), i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR || road[i]) continue; obj('pitprop', x, y, faced((x >> 2) % 3, k < 0 ? 0 : 2)); } }
     obj('orecart', 4, ry(4) + 3, 4); put('f_sacks', 3, ry(3) - 1); put('f_barrels', 7, ry(7) - 1);
     for (let k = 0; k < 7; k++){ const x = face - 4 + r.int(0, 3), y = ry(face - 2) + r.int(-3, 3), i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !road[i] && !used[i]) put(r() < .5 ? 'f_rocks' : 'f_rubble', x, y); }
@@ -196,6 +196,12 @@ export function buildArea(seed, map, land){
     for (let y = y0; y <= y1; y++){ obj('paling', x0 - 1, y, 4); obj('paling', x1 + 1, y, 4); }
     for (let x = mid - 9; x <= mid + 9; x++) obj('tiltrail', x, cyy, x & 1);
     for (let x = x0 + 1; x <= x1 - 3; x += 3) obj('stand', x, y0, x % 4);
+    // the crowd (iq-m5-116; the audit: "the Lists' stands nearly empty"): the stands full along their three tiers, folk
+    // standing along the south palings either side of the gate; drawn by the view (d.crowd), never in the sim's way
+    { const C = [], LOOKS = ['tf_man_a', 'tf_man_b', 'tf_man_c', 'tf_man_d', 'tf_woman_a', 'tf_woman_b', 'tf_woman_c', 'tf_woman_d', 'tf_merchant', 'tf_noble_m', 'tf_noble_f', 'tf_farmer', 'tf_elder', 'tf_child_a', 'tf_child_b', 'tf_scholar', 'tf_wench'], hz = k => (hashSeed('crowd', seed, k) % 1000)/1000;
+      for (let x = x0 + 1; x <= x1 - 3; x += 3) for (const [yl, z] of [[1.62, 7], [1.0, 14], [.4, 21]]) for (let k = 0; k < 6; k++){ const id = x*97 + z*7 + k; if (hz(id) < .14) continue; C.push({x: x + .32 + k*.47, y: y0 + yl, z, look: LOOKS[Math.floor(hz(id + 1)*LOOKS.length)], flip: hz(id + 2) < .5, ph: hz(id + 3)*6.3}); }
+      for (let x = x0; x <= x1; x++){ if (Math.abs(x - mid) < 3 || x === mid + 3 || x === mid + 4) continue; for (const k of [0, 1]){ const id = 5000 + x*13 + k; if (hz(id) < .3) continue; C.push({x: x + .2 + k*.5, y: y1 + 2.1 + (k ? .45 : 0), z: 0, look: LOOKS[Math.floor(hz(id + 1)*LOOKS.length)], flip: hz(id + 2) < .5, ph: hz(id + 3)*6.3}); } }
+      d0.crowd = C; }
     obj('heraldboard', mid + 3, y1 + 3, 0); obj('bannerpole', mid - 3, y1 + 3, 0); obj('bannerpole', x0 + 1, y0 + 3, 1); obj('bannerpole', x1 - 1, y0 + 3, 2); obj('tent', x1 - 4, y1 - 3, 4); obj('weaponrack', x0 + 2, y1 - 1, 0);
     keepFor(mid - 10, cyy - 4, mid + 10, cyy + 4);
     spots.start = [mid + .5, y1 + 4.5]; spots.mid = [mid + .5, cyy + 2.5]; spots.set = [mid + 3.5, cyy + 2.5]; spots.north = [mid - 2.5, y0 + 2.8]; spots.south = [mid - 1.5, y1 - 1.5]; spots.end = [mid + .5, y1 + 4.5]; spots.board = [mid + 3.5, y1 + 5]; }
@@ -230,20 +236,34 @@ export function buildArea(seed, map, land){
   // underground, what breaks through comes from the dark beyond the face; in the tiltyard, nobody hides
   if (isGal){ cover.length = 0; for (let y = 1; y < H - 1; y++) for (let x = mid + 10; x < W - 2; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) cover.push([x + .5, y + .5]); } }
   r.shuffle(cover); spots.cover = cover.slice(0, 16);
-  if (isGal){ sky.fill(0); wk.fill(0); }      // underground: no sky, and the walls are the dark rough rock of the deep (the crypt's stone)
-  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map, under: isGal,
+  if (isGal){ sky.fill(0); wk.fill(4); }      // underground: no sky, and the walls are the dark rough rock of the deep (iq-m5-116: rock, not the crypt's brick)
+  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map, under: isGal, region, rock: isGal ? 'deep' : snowy ? 'snow' : ashy ? 'ash' : fen || map === 'woods' || terrain === 'forest' ? 'moss' : 'plain',
     bg: isGal ? '#0c0a10' : snowy ? '#3c4048' : ashy ? '#2a2420' : fen ? '#18241c' : '#1c2816',
     rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road,
     // how the road looks (cosmetic, view/ground.js): ry's wander unrounded, so it is drawn as a smooth band at any angle
     // while the sim walks the rounded cells; a crossroads' second road runs down the middle
     line: isGal || map === 'lists' ? null : {y0: H/2, amp: 1.3, f: .21, ph: s0, hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground}, ford,
     stream: map === 'ford' || map === 'bridge' ? {x0: mid + .5, amp: .8, f: .5, ph: s0, hw: 1.5} : null};
+  // snow lying on a snowbound scene, soft over the ground (view/ground.js d.snow: 1 lying, 2 trodden on the road and the
+  // camp), in place of the old flat drifts stamped as diamonds (iq-m5-116; the audit: "the Long Hunt ... flat snow")
+  if (snowy && !isGal && !d0.snow){ const sn = new Uint8Array(W*H), keep = new Set(Object.values(spots).filter(p => Array.isArray(p) && typeof p[0] === 'number').map(p => Math.floor(p[1])*W + Math.floor(p[0])));
+    for (let i = 0; i < W*H; i++) sn[i] = road[i] || keep.has(i) || fk[i] === SFK.sand && !road[i] && hashSeed('snow', seed, i) % 7 === 0 ? 2 : 1; d0.snow = sn;
+    for (let k = decals.length - 1; k >= 0; k--) if (/^d_snow/.test(decals[k].type)) decals.splice(k, 1); }
   Object.assign(d, d0);
   // the 3D things that give light (a lantern on a pit prop): lit, like a town's (view/world.js d.olights)
   d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (ls) d.olights.push({type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z}); }
   keepLedger('scene', seed + '/' + map, PL, d);
   return d;
 }
+
+/* what a scene brings to its piece of road for the eye (iq-m5-116; the audit: "the toll without a chain, the wedding without
+   wedding things"): 3D things laid by the view only (d.vobjs, drawn with the scene's own; nothing in the sim's way: no cell
+   is blocked, the beats walk where they always walked) */
+export function sceneDress(id, d){
+  const S = d.spots || {}, out = [], mid = Math.floor(d.W/2), lane = S.mid ? Math.floor(S.mid[1]) : Math.floor(d.H/2), o = (type, x, y, v) => out.push({type, x: Math.floor(x), y: Math.floor(y), w: 1, h: 1, v: v || 0, low: false, view: true});
+  if (id === 'toll'){ o('tollchain', mid + 2, lane - 2, 0); o('barrelstack', mid + 3, lane - 3, 1); o('signpost', mid + 1, lane + 2, 0); }
+  if (id === 'wedding'){ const y = lane + 3; o('weddingarch', mid + 4, lane - 1, 0); o('longtable', mid - 3, y + 1, 1); o('longtable', mid - 3, y + 3, 1); o('barrelstack', mid, y + 1, 1); o('flowerbed', mid + 2, y, 0); o('flowerbed', mid + 6, y, 0); o('bannerpole', mid - 5, y - 1, 2); o('bannerpole', mid + 1, y + 4, 1); }
+  return out; }
 
 /* ------------------------------------------------------------------ the scenes */
 /* what each road event looks like when it happens. map: the area; foes: who fights ({kind, n} or a function of the

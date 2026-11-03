@@ -17,7 +17,7 @@ import { buildHall } from './hallgrid.js';
 import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP } from './monsters.js';
 import { rollGem, gemName } from './forge.js';
 import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, hitK, thornsBack, ladderMark, ladderHeal, ladderDown, ladderLtDown, twistBegin, twistDone, ladderResult } from './delve.js';      // the unlock ladder in the dungeon (iq-m5-077)
-import { buildArea, sceneSpec, sceneTitle } from './scene.js';
+import { buildArea, sceneSpec, sceneTitle, sceneDress } from './scene.js';
 import { the, The } from './words.js';
 import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from './away.js';
 import { PUZZLES, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
@@ -2649,10 +2649,11 @@ const SCENE_FOE = {
   bear: {mon: {fam: 'beast', look: 'bear', role: 'brute', el: 'physical'}, hp: 14, dmg: 5.5, name: 'She-bear'},
   boar: {mon: {fam: 'beast', look: 'boar', role: 'brute', el: 'physical'}, hp: 7, dmg: 2.6, name: 'Boar'},      // (the Company's camp, iq-m5-100)
   // the places' own scenes (iq-m5-043). The Long Hunt's great beasts, built by the monster builder at their own size (a
-  // brute or a skirmisher of the beasts, its body scaled up, never a regular monster made bigger in number only)
-  cavebear: {mon: {fam: 'beast', look: 'bear', role: 'brute', el: 'physical'}, hp: 30, dmg: 6, name: 'The cave bear', big: 1.8, layers: ['mq_beast_bear']},
-  whitewolf: {mon: {fam: 'beast', look: 'wolf', role: 'skirmisher', el: 'frost'}, hp: 26, dmg: 5.5, name: 'The white wolf of the pass', big: 1.7, tint: '#dfeaff'},
-  tusker: {mon: {fam: 'beast', look: 'boar', role: 'brute', el: 'physical'}, hp: 28, dmg: 6, name: 'The old tusker', big: 1.75},
+  // brute or a skirmisher of the beasts, its body scaled up, never a regular monster made bigger in number only; iq-m5-116:
+  // bigger than a horse, as the hunters say, not a bear a little over a man's height)
+  cavebear: {mon: {fam: 'beast', look: 'bear', role: 'brute', el: 'physical'}, hp: 30, dmg: 6, name: 'The cave bear', big: 2.4, layers: ['mq_beast_bear']},
+  whitewolf: {mon: {fam: 'beast', look: 'wolf', role: 'skirmisher', el: 'frost'}, hp: 26, dmg: 5.5, name: 'The white wolf of the pass', big: 2.1, tint: '#dfeaff'},
+  tusker: {mon: {fam: 'beast', look: 'boar', role: 'brute', el: 'physical'}, hp: 28, dmg: 6, name: 'The old tusker', big: 2.3},
   // what breaks through into the deep seam
   burrower: {mon: {fam: 'beast', look: 'centipede', role: 'archer', el: 'poison'}, hp: 3.4, dmg: 1.2, name: 'Deep centipede'},
   tunnelrats: {mon: {fam: 'beast', look: 'rats', role: 'skirmisher', el: 'physical'}, hp: 2.4, dmg: .9, name: 'Tunnel rats'},
@@ -2704,7 +2705,7 @@ function closeBeats(S, bk, beats){
 /* a foe who knelt gets up again (the Company went down after all) */
 function z_up(f){ f.yielded = false; f.bound = false; f.anim.work = 0; }
 export function newScene(o){
-  const seed = o.seed >>> 0, S = o.spec || sceneSpec(o.id) || {beats: {any: []}}, d = buildArea(o.areaSeed != null ? o.areaSeed >>> 0 : seed, o.map || S.map || 'road', o.land);
+  const seed = o.seed >>> 0, S = o.spec || sceneSpec(o.id) || {beats: {any: []}}, d = buildArea(o.areaSeed != null ? o.areaSeed >>> 0 : seed, o.map || S.map || 'road', o.land); d.vobjs = sceneDress(o.id, d);      // (what the scene brings for the eye: a toll's chain, a wedding's arch; view only, iq-m5-116)
   const bk = o.branch != null && S.beats[o.branch] ? o.branch : S.beats[o.luck > 0 ? 'ok' : 'bad'] ? (o.luck > 0 ? 'ok' : 'bad') : 'any';
   const beats = closeBeats(S, bk, (o.branch != null && S.beats[o.branch]) || S.beats[o.luck > 0 ? 'ok' : 'bad'] || S.beats.any || []);      // every scene ends properly (iq-m5-064): its closing beats
   const run = {seed, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, downed: new Set(), endT: 0, yields: S.yields || 0},

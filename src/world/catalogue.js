@@ -83,7 +83,7 @@ set('fishslab', {aff: ['fishhall', 'docks', 'market'], life: {trade: 'fish'}}); 
 set('curio_cabinet', {aff: ['archive'], solo: true, light: Object.assign({}, LIGHT.candle, {z: 44})});      // its candle lights the shelves
 // the places' own scenes (iq-m5-043): the deep seam's pit props and headframe, the hunt lodge's game pole, the tiltyard's
 // barrier, stands and the heralds' board of champions
-M('furniture', 'pitprop gamepole tiltrail stand heraldboard'); M('building', 'headframe minehead');      // (minehead: a mine's shaft head, the old f_minehead in 3D outdoors, iq-m5-085)
+M('furniture', 'pitprop gamepole tiltrail stand heraldboard'); M('furniture', 'tollchain weddingarch'); /* (a road scene's toll chain and a wedding's arch, iq-m5-116) */ M('building', 'headframe minehead');      // (minehead: a mine's shaft head, the old f_minehead in 3D outdoors, iq-m5-085)
 set('pitprop', {aff: ['pithead', 'mine', 'gallery'], light: {k: 'lamp', z: 22, sched: 'always'}}); set('gamepole', {aff: ['lodge', 'camp']}); set('tiltrail', {aff: ['tiltyard']});
 set('stand', {aff: ['tiltyard', 'arena'], foot: [3, 2]}); set('heraldboard', {aff: ['tiltyard'], foot: [2, 1], solo: true}); set('headframe', {aff: ['pithead', 'mine'], foot: [3, 3], solo: true});
 // the second batch (iq-m5-047): a ship's hull on the stocks (or afloat once launched), a rowing boat drawn up on the shore
@@ -112,7 +112,7 @@ for (const id of ['trough', 'haywain', 'wagon', 'marketcart', 'shed', 'lychgate'
 set('stall', {turn: 5}); set('bench', {foot: [2, 1]}); set('stonebench', {foot: [2, 1]});      // two cells long (iq-m5-065) set('hitchrail', {turn: 8});
 // the 1x1 things that were drawn turned from variant 4 (their footprint does not change, but their facing does)
 for (const id of ['handcart', 'woodstack', 'hedge', 'hedgetall', 'wall_lo', 'fence', 'paling', 'bench', 'settle', 'counter', 'noticeboard', 'barrow', 'innsign', 'stonebench', 'ringrope', 'weaponrack', 'target']) set(id, {turn: 4});
-for (const id of ['tiltrail', 'gamepole', 'stand', 'heraldboard', 'pitprop', 'bellframe', 'hiderack']) set(id, {turn: 4});
+for (const id of ['tiltrail', 'gamepole', 'stand', 'heraldboard', 'pitprop', 'bellframe', 'hiderack', 'tollchain', 'weddingarch']) set(id, {turn: 4});
 // walked under or through; low enough to be drawn into the ground; trees and their crowns
 set('lychgate', {b: 'walk', aff: ['churchyard']});
 for (const id of ['hedge', 'fence', 'paling', 'wall_lo', 'wall_post', 'grave', 'flowerbed']) set(id, {low: true});
@@ -267,6 +267,7 @@ const FRONT = {
   f_bunk: [1, 'wall', 1], f_cot: [1, 'wall', 1], f_throne: [0, 'wall', 1], f_hearth: [0, 'wall', 1], f_stove: [0, 'wall', 1], f_altar: [0, 'wall', 1], f_screen: [0, 'wall', 1], f_apothecary: [0, 'wall', 1],
   f_sauna_bench: [0, 'wall', 1],
   // the places' own scenes (iq-m5-043): a pit prop faces the gallery (set by the scene), the game pole and the board the lane, the stands the yard's middle
+  tollchain: [0, 'free'], weddingarch: [0, 'free'],
   pitprop: [0, 'free'], gamepole: [0, 'wall'], tiltrail: [0, 'free'], stand: [0, 'centre'], heraldboard: [0, 'lane'], headframe: [0, 'free'], minehead: [0, 'free'],
   // the second batch (iq-m5-047): a hull and a boat face their bow to the water (turned by the placer or the set piece), a
   // barrow its door to the watch hut; a clamp is round

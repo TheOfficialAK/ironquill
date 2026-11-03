@@ -79,6 +79,24 @@ export function campFlora(c, month){ const F = sceneFlora(c), S = REALM_SEASON[(
   if (!turn && !bare && native) return F; const out = [];
   for (const [t0, w] of F.trees){ const t = !native && (t0 === 'f_autumn' || t0 === 'f_autumn2') ? 'f_oak' : t0; if (!BROAD.has(t)){ out.push([t, w]); continue; } const b = w*bare, a = (w - b)*turn, k = w - b - a; if (k > 0) out.push([t, k]); if (a > 0) out.push([w > 1 ? 'f_autumn' : 'f_autumn2', a]); if (b > 0) out.push(['f_deadtree', b]); }
   return {trees: out, under: F.under}; }
+/* one sprite tree as the month has it (iq-m5-116; the audit: autumn golds in Thawmoot on the road scenes): the same
+   shares as campFlora, drawn at the view (the scene's layout, its solids and the sim are untouched); h is the tree's own
+   hash, 0 to 1. A camp's trees were chosen by the month already (campFlora), so it is never passed through this */
+export function seasonTree(id, month, h){ const S = REALM_SEASON[((month | 0) % 12 + 12) % 12] || {}, leaf = S.leaf || 'summer';
+  const turn = leaf === 'autumn' ? .85 : leaf === 'turn' ? .4 : leaf === 'fall' ? .5 : 0, bare = leaf === 'bare' ? 1 : leaf === 'fall' ? .45 : leaf === 'bud' ? .4 : 0, native = turn > 0;
+  let t = id; if (!native && (t === 'f_autumn' || t === 'f_autumn2')) t = h < .5 ? 'f_oak' : 'f_tree';      // (a field's own autumn trees only in autumn)
+  if (!BROAD.has(t) && !(native && (t === 'f_autumn' || t === 'f_autumn2'))) return t;
+  if (h < bare) return 'f_deadtree'; if (BROAD.has(t) && h < bare + (1 - bare)*turn) return h < bare + (1 - bare)*turn*.5 ? 'f_autumn' : 'f_autumn2'; return t; }
+/* the season a town, the hall or a scene is drawn in by the calendar's month and its country (iq-m5-116; the user, 3 Nov:
+   "seasons follow the calendar's month from now on"; SEASON.now was only ever set by hand): spring's blossom from
+   Thawmoot, the green summer, autumn's reds and golds from Leaffall to Frostmoot, winter's snow on the roofs and boughs
+   only where snow lies that month (the lowland from Deepwinter, the Frostspine from Frostmoot), never on the Cinder
+   Reach's warm ground */
+export function viewSeason(month, region){ const m = ((month | 0) % 12 + 12) % 12, S = REALM_SEASON[m] || {};
+  if (region === 'cinder') return m >= 6 && m <= 9 ? 'autumn' : null;
+  if (m <= 2) return 'spring'; if (m <= 5) return null;
+  if (region === 'frostspine' ? m >= 9 : !!S.lowSnow) return 'winter';
+  return 'autumn'; }
 /* a town's trees by where they stand ([model, variant]); its sprite trees where a 3D one will not fit; its undergrowth */
 export function townFlora(c){ const N = NATURE[c], out = {}; for (const [k, L] of Object.entries(N.town)) out[k] = L.map(([s, v]) => [SPECIES[s].model, v]);
   out.sprites = N.open.map(s => SPECIES[s].sprite); out.under = N.under.filter(([id]) => id !== 'f_rubble' && id !== 'boulder'); return out; }
@@ -166,7 +184,7 @@ export function placeState(g, placeId, raidedNow){
    trees, hedges and flower beds (view/propart.js), the buildings' roofs (view/buildart.js) and the catalogue's season
    entries take their look from it. __iq.season(name) previews one. */
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-export const SEASON = {now: null};
+export const SEASON = {now: null, month: null};      // (month: the calendar's, for the view's sprite trees, iq-m5-116)
 export const seasonOf = () => SEASON.now;
 /* the realm map by the calendar's month (iq-m5-087; the user, 3 Nov: "seasons follow the calendar's month from now on"),
    Thawmoot first: the grass (a palette in view/realmmap.js), the broadleaf woods (bud: first leaves and some still bare,

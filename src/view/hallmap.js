@@ -291,6 +291,16 @@ export class HallMap {
     for (let k = 0, n = rk <= 1 ? 46 : 30 + rk*2; k < n; k++){ const x = 1 + Math.floor(hv(k, 3, 22)*(W - 2)), y = 1 + Math.floor(hv(k, 4, 22)*(d.H - 2)); if (x >= zx - 6 || inB(x, y) || inB(x + 1, y + 1)) continue;
       if (Object.values(R).some(q => q.grounds && q.tier > 0 && x >= q.x - 1 && x < q.x + q.w + 1 && y >= q.y - 1 && y < q.y + q.h + 1)) continue;
       const [kind, v] = kinds[Math.floor(hv(k, 5, 22)*kinds.length)]; put(kind, x, y, v); }
+    // the kept grounds (iq-m5-116; the audit: "big empty late lawns"): as the wild is cleared the lawns are planted, not left
+    // bare: clumps of three to five trees with flowering shrubs at their feet, more as the guild rises
+    if (rk >= 2){ const gk = [['oak', 0], ['blossomtree', 0], ['birch', 0], ['yew', 0], ['oak', 0], ['willow', 0]];
+      for (let k = 0, n = 4 + rk*2; k < n; k++){ const cx = 3 + Math.floor(hv(k, 6, 23)*(W - 6)), cy = 3 + Math.floor(hv(k, 7, 23)*(d.H - 6)); if (cx >= zx - 8 || inB(cx, cy)) continue;
+        if (Object.values(R).some(q => q.grounds && q.tier > 0 && cx >= q.x - 2 && cx < q.x + q.w + 2 && cy >= q.y - 2 && cy < q.y + q.h + 2)) continue;
+        const [kind, v] = gk[Math.floor(hv(k, 8, 23)*gk.length)]; let got = 0;
+        for (const [dx, dy] of [[0, 0], [2, 1], [-1, 2], [1, -2], [-2, -1]]){ if (got >= 3 + (k % 3)) break; if (put(kind, cx + dx, cy + dy, v)) got++; }
+        if (!got) continue;
+        for (let j = 0; j < 5; j++){ const x = cx - 2 + Math.floor(hv(k, 10 + j, 23)*5), y = cy - 2 + Math.floor(hv(k, 20 + j, 23)*5), i = y*W + x; if (x < 1 || y < 1 || x >= zx - 6 || d.tiles[i] !== 1 || d.block[i] || keep.has(i) || held.has(i) || used[i] || inB(x, y)) continue;
+          d.props.push({type: hv(k, 30 + j, 23) < .55 ? 'f_bush_flower' : 'f_bush', x: x + .5, y: y + .5, view: true}); held.add(i); } } }
     // the wild: the estate's own undergrowth, thinning with each rank as the grounds are restored
     { const soft = NATURE.wood.under.filter(([id]) => !isSolid(id)), dens = ([.11, .06, .03, .014, .008, .005, .004][rk] || .004) * (1 - .6*(this.tidy || 0)), tot = soft.reduce((a, q) => a + q[1], 0);
       for (let y = 1; y < d.H - 1; y++) for (let x = 1; x < zx - 6; x++){ const i = y*W + x, h = ((x*73856093) ^ (y*19349663)) >>> 0;
