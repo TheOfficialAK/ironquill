@@ -8,6 +8,14 @@
 
 ## Queued next (the user, 3 Nov): taverns and gathering places significantly bigger; front walls of visitable buildings go down when panned over (peek in; homes stay shut); plus: tap the NPC in charge of a visitable place (barkeep, trader, smith, priest...) to see a conversation, rumours or a quest to start; then the fixes from the whole-game realism + World Builder audit (running). A quest rework is being proposed for the user's sign-off ("quests need a rework, its pretty vague in terms of management and what can or should be done"). Staff staying until closing with lights off, and panning culling, went into iq-m5-083.
 
+## Realism + World Builder audit (3 Nov; 107 shots in scratchpad/realism-audit): fixes to build after the in-flight builds
+Weather/light: rain and puddles still inside walls-down interiors and the hall's cut rooms (mask every footprint; puddles too); seasons contradict the calendar (autumn trees in Thawmoot, snow while it rains) – follow the calendar's month now; realm-map night too bright and every window lit; fog invisible on the realm map; street lamps lit at noon, hall torches by day; townsfolk stay out in heavy rain.
+Towns: Highmoor's palace a blank box, the arena without stands; squares packed with idle clones (cap by hour, give reasons); trees on Saltmere's piers, empty docks, no moored ship, a launch without a crowd; Reedmarsh's training yard in the fen, reeds through planks; villages cramped, shrines jammed on houses; thatch drawn as planks; dark "puddles" on dry roads; evening tavern crowds standing while chairs are empty.
+Guild Quarter: ash decals like black spiders; the ruin's checkerboard overgrowth and repeated boulders; big empty late lawns.
+Scenes: black voids at scene map edges; the Long Hunt walled in dressed stone with flat snow and a small beast; the deep seam in brick; the Lists' stands nearly empty; the toll without a chain; the wedding without wedding things; the forward camp thin (no smith's anvil, stash chest, horse line).
+Dungeons: settings look alike (barrow, catacomb, abbey, sewer, mine in the same brick; the Sinks without a channel); neat bunks in tombs; the Frost Giants' Howe at human scale; rain over the Saltwatch rooms; effects can white out the screen, level-up popups stacked.
+Realm map: uniform scatter (boulder polka dots, even stumps, lollipop rows); identical houses (Reedmarsh, Saltmere, Highmoor reads as a village); region labels over towns.
+
 ## Missed or partly built (audit, 3 Nov): START AFTER the in-flight builds land (the user, 3 Nov)
 1. A recruit from a rescue (round 10): a rescued sellsword or a guard's kin may ask to join when a bed is free.
 2. The Pilgrims' Way and its stamp (round 7; the Way is in docs/m5-places-ideas.json, not built).
