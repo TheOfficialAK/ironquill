@@ -76,6 +76,8 @@ const CORE = {
   auction: ['who is bidding at the Highmoor auction?', 'saw the lots at Highmoor, {lot} is going to cost someone dear', 'lost the {lot} at auction by a whisker', 'the auction in Highmoor is robbery with a gavel'],
   jab: ['{rival} could not find {site} with a map and a guide', 'tell {rival} their healer is looking for a new guild', 'saw {rival} running from a goat', '{rival} bought their rank', '{rival} still owe us for the last run', 'heard {rival} hired a bard to sing about the one dungeon they cleared'],
   jab_back: ['says the guild that lost its banner in a ditch', 'come and say that at {site}', 'at least we finish what we start', 'we will see who is laughing at the next clear', 'cheap words from cheap blades', 'jealousy is a terrible thing'],
+  tookquest: ['took that job in {place}, {quest}. {us} let it slide, so', 'picked up {quest} in {place}. easy coin {us} left on the table', 'anyone else see {us} walk past {quest} in {place}? we did it', '{quest}, {place}: ours now',
+    'if {us} wants the {place} work they should answer faster', 'did {quest} in {place} today. whoever let it lapse, thanks', 'the folk of {place} asked {us} first. they asked us second. we said yes', 'easy job in {place}: {quest}. done'],
   agree: ['this', 'agreed', 'same here', 'seconded', 'saw it too', 'every word of it', 'cannot argue with that', 'too right'],
   disagree: ['not how I heard it', 'rubbish', 'you would say that', 'tell that to the people of {town}', 'wishful thinking', 'not a chance'],
   congrats: ['well done', 'good work', 'fair play', 'nice one', 'deserved', 'the ale is on you then', 'about time', 'respect'],
