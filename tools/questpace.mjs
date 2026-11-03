@@ -13,9 +13,10 @@ if (process.env.LATER === '0'){ const LF = await import('../src/sim/life.js'); L
 const add = (b, k, v) => { const r = rows[b] || (rows[b] = {}); r[k] = (r[k] || 0) + v; };
 const acts = [], per = [];
 for (let k = 0; k < GUILDS; k++){
-  const {g, advance} = await player(4100 + k*1100); let lastStay = null; const firstAct = {};
+  const {g, advance} = await player(4100 + k*1100); let lastStay = null; const firstAct = {}, rankDay = {};
   for (let h = 0; h < DAYS*24; h++){ advance(RE.HOUR); const day = Math.floor(h/24), b = Math.floor(day/BLOCK)*BLOCK;      // (days since the guild began)
     const L = g.life; if (L && L.place && L.since !== lastStay){ lastStay = L.since; add(b, 'stays', 1); if ((L.purpose || {}).k === 'quest') add(b, 'questStays', 1); }
+    if (h % 24 === 23 && rankDay[g.realm.rank] == null) rankDay[g.realm.rank] = day;
     if (h % 24 === 23){ const AR = g.arcs || {done: {}, on: {}}; const mainDone = Object.keys(AR.done).filter(id => /^main/.test(id)).length;
       for (const [id, st] of Object.entries(AR.on)) if (/^main/.test(id) && st.step > 0 && firstAct[id + ':' + st.step] == null) firstAct[id + ':' + st.step] = day;
       for (const id of Object.keys(AR.done)) if (firstAct[id] == null){  firstAct[id] = day; add(b, /^main/.test(id) ? 'actsDone' : 'talesDone', 1); }
@@ -25,7 +26,7 @@ for (let k = 0; k < GUILDS; k++){
   for (const q of (g.life || {}).quests || []) add('all', 'tq_' + q.state, 1);
   add('all', 'qd', (((g.realm || {}).qd || {}).list || []).length); add('all', 'contracts', g.contracts || 0);
   acts.push(Object.entries(firstAct).filter(([id]) => /^main/.test(id)).map(([id, d]) => `${id}@${d}`).join(' '));      // (mainN:k: the day the story reached step k of act N; mainN: the act done)
-  add('all', 'rank_' + g.realm.rank, 1); add('all', 'renown', Math.round(g.realm.renown || 0)); per.push(`g${k}: renown ${Math.round(g.realm.renown || 0)}, rank ${g.realm.rank}, level ${Math.round(((g.company || {}).members || []).reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0) / Math.max(1, ((g.company || {}).members || []).length))}`);
+  add('all', 'rank_' + g.realm.rank, 1); add('all', 'renown', Math.round(g.realm.renown || 0)); per.push(`g${k}: renown ${Math.round(g.realm.renown || 0)}, rank ${g.realm.rank} (${Object.entries(rankDay).map(([k, d]) => k + '@' + d).join(' ')}), level ${Math.round(((g.company || {}).members || []).reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0) / Math.max(1, ((g.company || {}).members || []).length))}`);
 }
 console.log(`${GUILDS} guilds, ${DAYS} days (seeds 4100 + k*1100)`);
 console.log('days    acts done  tales done  avg acts done (end)  avg level  stays  quest stays');
