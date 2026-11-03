@@ -741,6 +741,7 @@ exec(open('/home/claude/ironquill/tools/art/classes66.py').read())  # the new ca
 exec(open('/home/claude/ironquill/tools/art/world67.py').read())    # the dungeons' settings' walls and the other monster families (iq-m5-067), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/world67d.py').read())   # the newer families redrawn on their own canvases, and their masters' great forms appended (iq-m5-067d)
 exec(open('/home/claude/ironquill/tools/art/monsters80.py').read())  # every monster redrawn more realistically on a taller grid, the older families' masters' great forms appended (iq-m5-080)
+exec(open('/home/claude/ironquill/tools/art/heroes82.py').read())   # heroes, people and gear redrawn at the monsters' realism (iq-m5-082), last so nothing moves (run it after any later monster file)
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}
@@ -752,7 +753,7 @@ for n in names:
 atlas = Image.new('RGBA', (W, y + rowh + 1), (0, 0, 0, 0))
 for n in names: atlas.paste(SPR[n][0], tuple(meta[n][:2]))
 atlas.save('/home/claude/ironquill/assets/atlas.png')
-open('/home/claude/ironquill/src/gfx/atlas-meta.js', 'w').write('export const META = ' + json.dumps(meta) + ';\n')
+open('/home/claude/ironquill/src/gfx/atlas-meta.js', 'w').write('export const META = ' + json.dumps(meta) + ';\n' + ('/* the people\'s tones, faces, hair, beards, which headgear covers what (tools/art/heroes82.py, iq-m5-082) */\nexport const HERO_ART = ' + json.dumps(_H82_META, sort_keys=True) + ';\n' if '_H82_META' in globals() else ''))
 # contact sheet for review, 6x
 sheet = atlas.resize((atlas.width * 4, atlas.height * 4), Image.NEAREST)
 bg = Image.new('RGBA', sheet.size, (60, 46, 38, 255)); bg.alpha_composite(sheet); bg.save('/home/claude/ironquill/tools/art/sheet_x4.png')

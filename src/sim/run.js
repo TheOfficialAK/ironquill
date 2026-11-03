@@ -319,7 +319,7 @@ function enterFloor(run, idx){
   run.foes = []; run.shots = []; run.drops = []; run.busy = null; run.floorStart = run.t; run.trail = [];
   if (idx > 0 && run.bb) note(run, 'new_floor', {floor: idx + 1});
   if (idx > 0) earn(run, XPW.floor);
-  run.descending = false; run.engaging = false; run.stairsSeen = false; run.arenaSeen = false; run.heading = [1, 1]; run.zones = [];
+  run.badFront = null; run.descending = false; run.engaging = false; run.stairsSeen = false; run.arenaSeen = false; run.heading = [1, 1]; run.zones = [];
   run.partyPower = run.heroes.reduce((a, h) => a + kitValue(h), 0) / run.heroes.length;
   const scale = 1 + .28*run.dep;
   if (!run.roster) for (const f of d.foes) dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt}));
@@ -767,7 +767,7 @@ function frontier(run, L){
       if (nx < 0 || ny < 0 || nx >= W || ny >= d.H) continue;
       if (!run.explored[j] && (d.tiles[j] === T.FLOOR || d.tiles[j] === T.STAIRS)) edge = true;
       if (g[j] < 0 && passable(d, nx, ny, run.gateOpen) && !(d.mouth && d.mouth[j] && run.skipWing.has(d.mouth[j] - 1))){ g[j] = g[i] + 1; q.push(j); } }      // (a side wing the party passed by)
-    if (edge && g[i] > 1){
+    if (edge && g[i] > 1 && !(run.badFront && run.badFront.get(i) >= 3)){
       found++;
       const vx = x + .5 - L.x, vy = y + .5 - L.y, vl = Math.hypot(vx, vy) || 1, cos = (vx*hx + vy*hy) / vl;
       const rm = d.roomOf[i], fresh = rm >= 0 && !run.roomSeen[rm] && d.rooms[rm].type !== 'boss' ? -2.5 : 0;
@@ -782,7 +782,7 @@ function stillFrontier(run, i){ const d = run.d, W = d.W, x = i % W, y = (i / W)
 function pickGoal(run){
   const d = run.d, L = leader(run); if (!L) return null;
   // loot lying where we can see it
-  for (const dr of run.drops) if (!dr.taken && !dr.claim && run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)] && Math.hypot(dr.x - L.x, dr.y - L.y) < 7) return {x: dr.x, y: dr.y, why: 'loot', drop: dr, near: .6};
+  for (const dr of run.drops) if (!dr.taken && !dr.claim && (run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)] && Math.hypot(dr.x - L.x, dr.y - L.y) < 7 || run.descending && Math.hypot(dr.x - L.x, dr.y - L.y) < 12)) return {x: dr.x, y: dr.y, why: 'loot', drop: dr, near: .6};      // (iq-m5-082: before going down, back for what still lies near; the rest is gathered on the way, gatherDrops)
   if (run.quest){ const qg = questGoal(run, L, qApi(run)); if (qg) return qg; }      // the quest's aim on the last floor (sim/questrun.js)
   const keyProp = d.props.find(p => p.key && !p.taken);
   if (keyProp && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};      // (not while a puzzle bars the way to it)
@@ -1001,6 +1001,13 @@ function newItem(run, rar, want){
   if (!want && run.r() < .75){ const h = run.r.pick(standing(run).length ? standing(run) : run.heroes), k = KIT[h.cls], slot = run.r.pick(SLOTS);
     want = {slot, kind: slot === 'weapon' ? run.r.pick(k.weapon) : slot === 'offhand' ? run.r.pick(k.offhand) : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? k.armour : slot}; }
   const it = makeItem(run.r, run.level, run.floorIdx, rar, want); it.id = run.nextId++; return it;
+}
+/* nothing a foe left is left behind (iq-m5-082, floor loot): what still lies on the floor when the party goes down, or
+   when the master falls and the floor goes quiet, is picked up by whoever stands nearest it */
+function gatherDrops(run){
+  const st = standing(run); if (!st.length) return;
+  for (const dr of run.drops) if (!dr.taken){ let h = st[0], b = 1e9; for (const q of st){ const dd = Math.hypot(q.x - dr.x, q.y - dr.y); if (dd < b){ b = dd; h = q; } } dr.taken = true; obtain(run, h, dr); }
+  run.drops = run.drops.filter(dr => !dr.taken);
 }
 /* a hero comes by an item: wear it if it is better, hand it to whoever it suits best, or bag it for the guild */
 function obtain(run, finder, it){
@@ -2153,7 +2160,7 @@ export function step(run){
   // (they come down after the others, the next floor starts them all at its foot)
   const nearSt = h => Math.hypot(h.x - d.stairs[0] - .5, h.y - d.stairs[1]) < 3;
   if (atStairs && ((run.stairWait > 4 && heroes.every(h => nearSt(h) || h.act || Math.hypot(h.x - d.stairs[0] - .5, h.y - d.stairs[1]) < 6)) || run.stairWait > 20 || heroes.every(h => nearSt(h) && !h.act))){
-    run.stairWait = 0; run.fade = 1.2; logLine(run, 'The party descends.'); run.events.push({type: 'descend'});
+    run.stairWait = 0; run.fade = 1.2; gatherDrops(run); logLine(run, 'The party descends.'); run.events.push({type: 'descend'});
   }
   if (run.tick % 4 === 0) reveal(run);
   if (run.lad) ladderHeal(run);      // a cursed floor or a rot fog takes back its share of the tick's healing (iq-m5-077)
@@ -2191,7 +2198,7 @@ function walkStep(run, heroes){
     if (Math.hypot(run.goal.x - L.x, run.goal.y - L.y) < (run.goal.near || .6)) onArrive(run, run.goal);
     // stuck? re-plan rather than wait
     if (run.tick % 40 === 0){ const p = run.stuck; if (p && Math.hypot(p.x - L.x, p.y - L.y) < .3 && run.goal && run.goal.why === 'puzzle' && Math.hypot(run.goal.x - L.x, run.goal.y - L.y) < 2.2){ onArrive(run, run.goal); run.stuck = null; return; }      // close enough to a puzzle to work it
-      if (p && Math.hypot(p.x - L.x, p.y - L.y) < .3 && run.goal && Math.hypot(run.goal.x - L.x, run.goal.y - L.y) > (run.goal.near || .6) + .3){ if (run.goal.why === 'loot') run.goal.drop.stuck = (run.goal.drop.stuck || 0) + 1; run.goal = null; L.path = null; } run.stuck = {x: L.x, y: L.y}; }
+      if (p && Math.hypot(p.x - L.x, p.y - L.y) < .3 && run.goal && Math.hypot(run.goal.x - L.x, run.goal.y - L.y) > (run.goal.near || .6) + .3){ if (run.goal.why === 'loot') run.goal.drop.stuck = (run.goal.drop.stuck || 0) + 1; if (run.goal.why === 'explore'){ const B = run.badFront || (run.badFront = new Map()); B.set(run.goal.cell, (B.get(run.goal.cell) || 0) + 1); } run.goal = null; L.path = null; } run.stuck = {x: L.x, y: L.y}; }      // (iq-m5-082: a corner the leader cannot reach, three times over, is given up)
   }
   // breadcrumbs for the others
   const last = run.trail[run.trail.length - 1];
@@ -2369,6 +2376,7 @@ function finish(run){
   if (run.state === 'won') earn(run, XPW.floor + XPW.win);
   if (run.rival && run.rival.kind === 'help' && run.state === 'won'){ const cut = Math.round(run.gold*.25); run.gold -= cut; logLine(run, `${run.rival.name} take their share: ${cut} gold.`); }
   if (run.rival && run.rival.kind === 'race'){ const cut = Math.round(run.gold*.15); run.gold -= cut; logLine(run, `${run.rival.name} got to some of it first.`); }
+  if (run.state === 'won') gatherDrops(run);      // the master's hoard gathered before they leave (iq-m5-082)
   // what the guild will remember of this contract
   const mem = [];
   for (const n of run.notables){ if (n.k === 'boss') mem.push({text: `when we put down ${n.boss.replace(/^The /, 'the ')}`}); if (n.k === 'down') mem.push({text: `when ${n.who} went down on floor ${n.floor}`}); }

@@ -81,8 +81,8 @@ export const capRarity = (grade, rar) => RAR[Math.min(RAR.indexOf(rar), RAR.inde
 export const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][n] || String(n);
 
 /* ---------------------------------------------------------------- guild rank */
-export const RANKS = [['F', 0], ['E', 150], ['D', 2500], ['C', 15000], ['B', 60000], ['A', 200000], ['S', 600000]];
-export const rankIndex = r => RANKS.findIndex(q => q[0] === r);
+import { RANKS, rankIndex } from './ranks.js';      // (kept in their own small module for the start page, iq-m5-088)
+export { RANKS, rankIndex };
 /* renown for a finished contract */
 /* how renown grows with the grade (round 3, 28 Oct: rank S late in a three-month road, thresholds unchanged): g^1.35 then,
    re-paced to g^1.62 in the balance pass (iq-m5-060: rank S had drifted past the three months as places, quests and puzzles

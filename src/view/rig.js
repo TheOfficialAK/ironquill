@@ -17,6 +17,7 @@
 import { META, atlas } from '../gfx/draw.js';
 import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
+import { BUILDS } from './herolook.js';
 import { FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
@@ -42,37 +43,57 @@ const rd = c => c.getContext('2d', {willReadFrequently: true});      // canvases
 export const RIG_BUDGET = {ms: 2, left: 2, at: -1};
 const spend = (now) => { if (globalThis.__IQ_RIG_NOBUDGET) return true; if (now !== RIG_BUDGET.at){ RIG_BUDGET.at = now; RIG_BUDGET.left = RIG_BUDGET.ms; } return RIG_BUDGET.left > 0; };
 const lum = (d, i) => .3*d[i] + .59*d[i + 1] + .11*d[i + 2];
+const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '');
 function lookOf(layers){
-  const key = layers.join('|'); let L = LOOKS.get(key); if (L !== undefined) return L;
-  L = null; try { L = buildLook(layers, key); } catch (e) { L = null; }
+  const key = keyOf(layers); let L = LOOKS.get(key); if (L !== undefined) return L;
+  L = null; try { L = buildLook(layers, key, layers.build); } catch (e) { L = null; }
   LOOKS.set(key, L); ANIM.looks++; return L;
 }
 let LID = 0;      // a short name for each look (the frames' keys)
-function buildLook(layers, key){
+/* a build (iq-m5-082, view/herolook.js BUILDS): a row more or less at the waist (taller, shorter), a column more or less
+   down the middle (broader, slighter); the weapon moves with the hand, the far-side off-hand with the height only */
+function rebuild(c, dy, dx, AX, cutY){
+  if (!dy && !dx) return c; const W = c.width, H = c.height, o = cv(W, H), q = o.getContext('2d');
+  // rows: the part above the waist up a row (a row repeated) or down a row (a row dropped)
+  if (dy > 0){ q.drawImage(c, 0, 0, W, cutY + 1, 0, -1, W, cutY + 1); q.drawImage(c, 0, cutY, W, H - cutY, 0, cutY, W, H - cutY); }
+  else if (dy < 0){ q.drawImage(c, 0, 0, W, cutY, 0, 1, W, cutY); q.drawImage(c, 0, cutY + 1, W, H - cutY - 1, 0, cutY + 1, W, H - cutY - 1); }
+  else q.drawImage(c, 0, 0);
+  if (!dx) return o; const p = cv(W, H), r = p.getContext('2d');
+  if (dx > 0){ r.drawImage(o, 0, 0, AX + 1, H, 0, 0, AX + 1, H); r.drawImage(o, AX, 0, W - AX - 1, H, AX + 1, 0, W - AX - 1, H); }
+  else { r.drawImage(o, 0, 0, AX, H, 0, 0, AX, H); r.drawImage(o, AX + 1, 0, W - AX - 1, H, AX, 0, W - AX - 1, H); }
+  return p;
+}
+const STIFF = /^(tf_guard|tf_farmer|tf_lamplighter|tf_priest|tf_elder|tf_beggar|hs_scout)/;
+const shift = (c, dx, dy) => { if (!c || !dx && !dy) return c; const o = cv(c.width, c.height); o.getContext('2d').drawImage(c, dx, dy); return o; };
+function buildLook(layers, key, build){
   const fam = familyOf(layers); if (!fam || !atlas.complete || !atlas.width) return null;
   let up = 34, down = 6, wide = 26;
   for (const n of layers){ const m = META[n]; if (!m) continue; up = Math.max(up, m[5]); down = Math.max(down, m[3] - m[5]); wide = Math.max(wide, m[2], 2*Math.max(m[4], m[2] - m[4])); }
   const CW = Math.max(64, wide + 40), AX = CW >> 1, AY = up + 14, CH = AY + down + 8;
   const comp = names => { if (!names.length) return null; const c = cv(CW, CH), q = rd(c); for (const n of names){ const m = META[n]; if (m) q.drawImage(atlas, m[0], m[1], m[2], m[3], AX - m[4], AY - m[5], m[2], m[3]); } return c; };
   const bodyN = layers.filter(n => !WEAP.test(n) && !OFF.test(n)), weapN = layers.filter(n => WEAP.test(n)), offN = layers.filter(n => OFF.test(n));
-  const body = comp(bodyN), weap = comp(weapN), off = comp(offN);
-  const m0 = META[layers[0]] || [0, 0, 26, 40, 13, 34], darkRow = Math.floor(m0[3]*.64) - m0[5];      // the lower third a little darker (as gfx/depth.js lights a figure)
-  const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
+  const B0 = (fam === 'hero' || fam === 'person') && BUILDS[build] || [0, 0], cutY = AY - 10;
+  const body = rebuild(comp(bodyN), B0[0], B0[1], AX, cutY), weap = shift(comp(weapN), B0[1], -B0[0]), off = shift(comp(offN), 0, -B0[0]);
+  const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
   const D = rd(body).getImageData(0, 0, CW, CH);
   let top = CH, bot = 0, x0 = CW, x1 = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (D.data[(y*CW + x)*4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
-  L.box = [x0 - AX, top - AY, x1 - AX, bot - AY];
+  L.box = [x0 - AX, top - AY, x1 - AX, bot - AY]; L.darkRow = Math.floor((top - AY)*.36);      // the lower third a little darker (as gfx/depth.js lights a figure)
   L.D = D; L.sets = {};      // the lit parts for each view and facing, cut when first wanted (setOf)
   if (!L.gait){
     let F = FAMILY[fam];
     if (!F){ const H = Math.max(10, AY - top), k = H/30, P = FAMILY.person; F = {head: Math.round(P.head*k), arm: [Math.round(4*k), Math.round(-16*k), Math.round(-9*k)], pivot: [5*k, -16*k], back: [Math.round(-6*k), Math.round(-16*k), Math.round(-9*k)], legs: Math.round(-7*k), split: -1}; }
     if (fam === 'mon' && !weapN.length) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a monster with nothing held: its arms stay with its body
+    if (B0[0] || B0[1]){ const dy = -B0[0], dx = B0[1]; F = Object.assign({}, F, {head: F.head + dy, arm: [F.arm[0] + dx, F.arm[1] + dy, F.arm[2] + dy], pivot: [F.pivot[0] + dx, F.pivot[1] + dy], back: [F.back[0], F.back[1] + dy, F.back[2] + dy], hand: F.hand && [F.hand[0] + dx, F.hand[1] + dy], far: F.far && [F.far[0], F.far[1] + dy], near: F.near && [F.near[0] + dx, F.near[1] + dy]}); }
+    if (fam === 'person' && STIFF.test(layers[0])) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a long thing held (a spear, a pole, a fork, a staff) keeps the arm still, so it never breaks at the shoulder
     L.F = F; L.B = backData(L, D); L.back = !!L.B;
   }
   L.weap = weap && crop(weap);
   if (off) L.OD = rd(off).getImageData(0, 0, CW, CH);
   // the frame's box: the figure with room round it for a swung weapon (frames are painted straight into it)
   L.fr = [Math.max(0, x0 - 16), Math.max(0, top - 14), Math.min(CW, x1 + 17), Math.min(CH, bot + 6)];
-  if (L.weap && weapN.some(n => /_bow_|mw_bow/.test(n))) L.bow = bowOf(L, weap);
+  if (L.weap && weapN.some(n => /_bow_|mw_bow|_u_whisper_/.test(n))) L.bow = bowOf(L, weap);
+  if (L.weap){ const W = L.weap, D = W.c.getContext('2d').getImageData(0, 0, W.c.width, W.c.height).data;      // the weapon's tip (its topmost pixels): where a staff's or a blade's light comes from
+    for (let y = 0; y < W.c.height && !L.tip; y++){ let n = 0, sx = 0; for (let x = 0; x < W.c.width; x++) if (D[(y*W.c.width + x)*4 + 3] > 40){ n++; sx += x; } if (n) L.tip = [W.x + sx/n, W.y + y + .5]; } }
   L.weapN = weapN; L.offN = offN;
   L.px = CW*CH*(L.B ? 7 : 5);      // (the composite, its back, and up to four sets of parts)
   return L;
@@ -128,7 +149,7 @@ function backData(L, D){
   let ex0 = 99, ex1 = -1, ey0 = 99;
   for (let ry = F.head - 10; ry <= F.head + 1; ry++) for (let rx = -6; rx <= 8; rx++){ const i = at(L.AX + rx, L.AY + ry); if (d[i + 3] > 40 && EYES.has(key(i))){ ex0 = Math.min(ex0, rx); ex1 = Math.max(ex1, rx); ey0 = Math.min(ey0, ry); } }
   if (ex1 < 0) return null;
-  const skin = i => { const r = d[i], g = d[i + 1], b = d[i + 2]; return r > 120 && r >= g && g >= b && r - b > 40 && g - b < 75; };
+  const skin = i => { const r = d[i], g = d[i + 1], b = d[i + 2]; return r > 70 && r >= g && g >= b && r - b > 28 && g - b < 75 && r - g < 70; };      // (every tone, iq-m5-082)
   const white = i => d[i] > 225 && d[i + 1] > 215 && d[i + 2] > 200;
   const count = (rows, xs) => { const n = new Map(); for (const ry of rows) for (const rx of xs){ const i = at(L.AX + rx, L.AY + ry); if (d[i + 3] < 200 || skin(i) || EYES.has(key(i))) continue; const l = lum(d, i); if (l < 45 || l > 235) continue; n.set(key(i), (n.get(key(i)) || 0) + 1); } let best = null, bn = 0; for (const [k, v] of n) if (v > bn){ best = k; bn = v; } return best; };
   const rng = (a, b) => { const o = []; for (let v = a; v <= b; v++) o.push(v); return o; };
@@ -194,7 +215,7 @@ function paint(L, view, flip, P, mode){
     const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), sh = sheetFor(L, view + (flip ? 'f' : ''), w), sx = sh.x; sh.x += w + 1;
     if (x1 > x0 && y1 > y0) sh.c.getContext('2d').drawImage(c, x0, y0, w, h, sx, y0, w, h);
     const F = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; sh.frames.push(F); return F; };
-  const legY = L.F ? L.AY + L.F.legs : 0, low = P.kneel ? 3 : P.sit ? -1 : P.low || 0, uy = g[1] + low;
+  const legY = L.F ? L.AY + L.F.legs : 0, sd = L.F && L.F.sitDrop || 0, kd = L.F && L.F.kneel || 3, low = P.kneel ? kd : P.sit ? sd - 1 : P.low || 0, uy = g[1] + low;
   // the near arm and the weapon about the shoulder (behind the body when seen from behind)
   const arm = () => { if (L.gait) return; const ar = P.ar || [0, 0, 0], F = L.F, px = L.AX + F.pivot[0] + g[0], py = L.AY + F.pivot[1] + uy - up;
     if (P.tool === 'lute' && weapon){ const lx = Math.round(px - 2), ly = Math.round(py + 6); ext(lx - 9, ly - 8, 15, 14);      // a lute held across the body, its neck up to the far shoulder (iq-m5-076)
@@ -203,9 +224,10 @@ function paint(L, view, flip, P, mode){
     q.save(); q.translate(Math.round(ar[1] || 0), Math.round(ar[2] || 0)); if (ar[0]){ q.translate(px, py); q.rotate(ar[0]); q.translate(-px, -py); } Mt = q.getTransform();
     put(S.arm, g[0], uy - up);
     const W = P.pull && L.bow ? L.bow.cut : L.weap; if (!P.stow && W && weapon){ ext(W.x + g[0], W.y + uy - up, W.c.width, W.c.height); q.drawImage(W.c, W.x + g[0], W.y + uy - up); }
-    if (P.tool === 'hammer' && weapon){ const hx = Math.round(L.AX + F.pivot[0] + g[0] + 3), hy = Math.round(L.AY + F.pivot[1] + uy - up + 1); ext(hx - 1, hy - 7, 4, 9); q.fillStyle = '#6a4a2a'; q.fillRect(hx, hy - 5, 1, 7); q.fillStyle = '#4a4a52'; q.fillRect(hx - 1, hy - 7, 4, 2); q.fillStyle = '#9a9aa6'; q.fillRect(hx - 1, hy - 7, 4, 1); }
-    if (P.tool === 'tankard' && weapon){ const hx = Math.round(L.AX + F.pivot[0] + g[0] + 1), hy = Math.round(L.AY + F.pivot[1] + uy - up + 7); ext(hx - 1, hy - 1, 5, 6); q.fillStyle = '#4a3320'; q.fillRect(hx - 1, hy, 4, 5); q.fillStyle = '#8a6238'; q.fillRect(hx, hy, 2, 4); q.fillStyle = '#9a9aa6'; q.fillRect(hx - 1, hy + 1, 4, 1); q.fillStyle = '#efe6cc'; q.fillRect(hx - 1, hy - 1, 4, 1); q.fillStyle = '#4a3320'; q.fillRect(hx + 3, hy + 1, 1, 2); }      // a tankard, its froth on top (iq-m5-076)
-    if (P.tool && weapon && TOOL[P.tool]){ const hx = Math.round(L.AX + F.pivot[0] + g[0] + 1), hy = Math.round(L.AY + F.pivot[1] + uy - up + 7); TOOL[P.tool](q, hx, hy, ext); }      // what is in the hand (iq-m5-083): a book, a loaf, a coin, a sack
+    const HD = F.hand ? [F.hand[0] - 3, F.hand[1] - 1] : [F.pivot[0], F.pivot[1]];      // (the tools sit in the hand: the old figures' pivot was the elbow)
+    if (P.tool === 'hammer' && weapon){ const hx = Math.round(L.AX + HD[0] + g[0] + 3), hy = Math.round(L.AY + HD[1] + uy - up + 1); ext(hx - 1, hy - 7, 4, 9); q.fillStyle = '#6a4a2a'; q.fillRect(hx, hy - 5, 1, 7); q.fillStyle = '#4a4a52'; q.fillRect(hx - 1, hy - 7, 4, 2); q.fillStyle = '#9a9aa6'; q.fillRect(hx - 1, hy - 7, 4, 1); }
+    if (P.tool === 'tankard' && weapon){ const hx = Math.round(L.AX + HD[0] + g[0] + 1), hy = Math.round(L.AY + HD[1] + uy - up + (F.hand ? 0 : 7)); ext(hx - 1, hy - 1, 5, 6); q.fillStyle = '#4a3320'; q.fillRect(hx - 1, hy, 4, 5); q.fillStyle = '#8a6238'; q.fillRect(hx, hy, 2, 4); q.fillStyle = '#9a9aa6'; q.fillRect(hx - 1, hy + 1, 4, 1); q.fillStyle = '#efe6cc'; q.fillRect(hx - 1, hy - 1, 4, 1); q.fillStyle = '#4a3320'; q.fillRect(hx + 3, hy + 1, 1, 2); }      // a tankard, its froth on top (iq-m5-076)
+    if (P.tool && weapon && TOOL[P.tool]){ const hx = Math.round(L.AX + HD[0] + g[0] + 1), hy = Math.round(L.AY + HD[1] + uy - up + (F.hand ? 0 : 7)); TOOL[P.tool](q, hx, hy, ext); }      // what is in the hand (iq-m5-083): a book, a loaf, a coin, a sack
     if (P.pull && L.bow && weapon){ const B = L.bow, sx = B.x + g[0] + .5, gy = L.AY + F.pivot[1] + 2 + uy - up + .5, nx = sx - P.pull; ext(nx - 2, B.y0, sx - nx + 14, B.y1 - B.y0 + 2); q.strokeStyle = B.col; q.lineWidth = 1; q.beginPath(); q.moveTo(sx, B.y0 + 1 + uy - up); q.lineTo(nx, gy); q.lineTo(sx, B.y1 - 1 + uy - up); q.stroke();
       q.fillStyle = '#7a5530'; q.fillRect(Math.round(nx), Math.round(gy - .5), 9, 1); q.fillStyle = '#c8ccd4'; q.fillRect(Math.round(nx) + 9, Math.round(gy - .5) - 1, 2, 3); q.fillStyle = '#e8e2d0'; q.fillRect(Math.round(nx) - 1, Math.round(gy - .5) - 1, 2, 1); }
     q.restore(); Mt = BASE; };
@@ -220,8 +242,9 @@ function paint(L, view, flip, P, mode){
   if (P.stow && L.weap && L.F){ const F = L.F, px = L.AX + F.pivot[0], py = L.AY + F.pivot[1]; q.save(); q.translate(-4 + g[0], uy - 3); q.translate(px, py); q.rotate(-.75); q.translate(-px, -py); Mt = q.getTransform(); put(L.weap, 0, 0); q.restore(); Mt = BASE; }      // slung across the back
   // the legs: knelt, sat or crouched they fold; otherwise they step, stretched to meet the body when it rises
   const la = R(P.la), lb = R(P.lb), air = P.air ? g[1] : 0;
-  if (P.kneel){ put(S.la, g[0] - 2, 0, L.CH - 5 + 0, L.CH); put(S.la, g[0] - 2, 0, legY + 5, L.CH); put(S.lb, g[0] + 1, 0, legY + 2, L.CH); }
-  else if (P.sit){ put(S.la, g[0] + 3, 0, legY + 3, L.CH); put(S.lb, g[0] + 4, 0, legY + 3, L.CH); for (let k = 0; k <= 3; k++){ put(S.la, g[0] + k, -1, legY, legY + 2); put(S.lb, g[0] + k + 1, -1, legY, legY + 2); } }      // sat at the hip's height (a bench's seat, src/world/rules.js BODY): thighs forward, shins down to the ground
+  if (P.kneel && L.F && L.F.kneel){ put(S.la, g[0] - 3, 0, legY + 8, L.CH); put(S.la, g[0], kd, legY, legY + 4); put(S.lb, g[0] + 4, 0, legY + 5, L.CH); for (let k = 0; k <= 3; k++) put(S.lb, g[0] + k, kd, legY, legY + 2); }      // on one knee (iq-m5-082): the far knee down, its shin back along the ground; the near thigh forward, its shin upright
+  else if (P.kneel){ put(S.la, g[0] - 2, 0, L.CH - 5 + 0, L.CH); put(S.la, g[0] - 2, 0, legY + 5, L.CH); put(S.lb, g[0] + 1, 0, legY + 2, L.CH); }
+  else if (P.sit){ const n = 3 + Math.round(sd*.7); put(S.la, g[0] + n, 0, legY + 3 + sd, L.CH); put(S.lb, g[0] + n + 1, 0, legY + 3 + sd, L.CH); for (let k = 0; k <= n; k++){ put(S.la, g[0] + k, sd - 1, legY, legY + 2); put(S.lb, g[0] + k + 1, sd - 1, legY, legY + 2); } }      // sat at the hip's height (a bench's seat, src/world/rules.js BODY): thighs forward, shins down to the ground
   else if (low > 0){ put(S.la, g[0] + la[0], la[1], legY + low, L.CH); put(S.lb, g[0] + lb[0], lb[1], legY + low, L.CH); }
   else for (const [p, l] of [[S.la, la], [S.lb, lb]]){ const top = Math.min(0, g[1]) + air; for (let k = top; k <= 0; k++) put(p, g[0] + l[0], l[1] + (k === 0 ? air : k)); }
   // the far arm and cloak, the body (twice when the shoulders rise, so the neck never parts), the head
@@ -293,7 +316,7 @@ export function rigDraw(g, e, layers, x, y, fc, sc, now, o){ const T = globalThi
 function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   if (!ANIM.on || !layers || !layers.length) return null;
   let L = BYARR.get(layers);      // (the same layers array as last time: its look without joining the names)
-  if (L === undefined){ const key = layers.join('|'); if (!LOOKS.has(key) && !spend(now)) return null;
+  if (L === undefined){ const key = keyOf(layers); if (!LOOKS.has(key) && !spend(now)) return null;
     const t0 = performance.now(), had = LOOKS.has(key); L = lookOf(layers); if (!had) RIG_BUDGET.left -= performance.now() - t0; BYARR.set(layers, L); }
   if (!L) return null;
   o = o || {}; const s = stateOf(e, now), flip = fc < 0, A = e.anim || {}, moving = !!o.moving;
@@ -345,8 +368,8 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     q.save(); if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); }
     q.drawImage(im, sx, sy, f.w, f.h, ox + (f.x - L.AX)*sc, oy + (f.y - L.AY)*sc, f.w*sc, f.h*sc); q.restore(); };
   place(g, null); ANIM.drawn++;
-  const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? 3 : P.sit ? -1 : P.low || 0;
-  return {tint: (q, col) => { const t = tinted(f, L.id + view + flip + pk, col, now); if (t) place(q, t); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
+  const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? (F && F.kneel || 3) : P.sit ? (F && F.sitDrop || 0) - 1 : P.low || 0;
+  return {hold: F && !e.downed ? holdOf(L, P, flip, ox, oy, sc) : null, tint: (q, col) => { const t = tinted(f, L.id + view + flip + pk, col, now); if (t) place(q, t); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
     pose: pk, view, x: ox, y: oy, rot};
 }
 /* the shadows a look's layers throw (gfx/depth.js lit), laid together once per facing so a figure costs one drawImage
@@ -358,6 +381,19 @@ function shadowOf(L, flip, layers, now){
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [S, dx, dy] of list){ x0 = Math.min(x0, dx); y0 = Math.min(y0, dy); x1 = Math.max(x1, dx + S.sh.width); y1 = Math.max(y1, dy + S.sh.height); }
   const c = cv(x1 - x0, y1 - y0), q = c.getContext('2d'); for (const [S, dx, dy] of list) q.drawImage(S.sh, dx - x0, dy - y0);
   return (L[k] = {c, x: x0, y: y0});
+}
+/* where a figure's hands are on the screen this frame (iq-m5-082: a torch or a lantern is drawn in the far hand, and a
+   light that comes from a hero comes from what it holds): the far hand (the far arm swings with the pose), the near hand
+   and the weapon's tip through the arm's turn, and the middle of the weapon between them */
+function holdOf(L, P, flip, ox, oy, sc){
+  const F = L.F, g = R(P.g), bk = R(P.bk), up = P.up ? 1 : 0, low = P.kneel ? (F.kneel || 3) : P.sit ? (F.sitDrop || 0) - 1 : P.low || 0, uy = g[1] + low;
+  const scr = (X, Y) => [ox + ((flip ? L.CW - 1 - X : X) - L.AX + .5)*sc, oy + (Y - L.AY)*sc];
+  const fh = F.far || [-4.3, -11.4], nh = F.near || [F.pivot[0] + 3, F.pivot[1] + 6];
+  const far = scr(L.AX + fh[0] + g[0] + bk[0], L.AY + fh[1] + uy - up + bk[1]);
+  const ar = P.ar || [0, 0, 0], px = L.AX + F.pivot[0] + g[0], py = L.AY + F.pivot[1] + uy - up, c = Math.cos(ar[0] || 0), s = Math.sin(ar[0] || 0);
+  const arm = (X, Y) => { const dx = X - px, dy = Y - py; return [px + dx*c - dy*s + Math.round(ar[1] || 0), py + dx*s + dy*c + Math.round(ar[2] || 0)]; };
+  const near = scr(...arm(L.AX + nh[0] + g[0], L.AY + nh[1] + uy - up)), tip = L.tip && !P.stow ? scr(...arm(L.tip[0] + g[0], L.tip[1] + uy - up)) : null;
+  return {far, near, tip, mid: tip ? [(tip[0] + near[0])/2, (tip[1] + near[1])/2] : near};
 }
 const mulPose = (W, k) => { const P = {}; for (const n in W){ P[n] = Array.isArray(W[n]) ? W[n].map(v => v*k) : n === 'pull' ? Math.round(W[n]*k) : W[n]; } return P; };
 /* a unit's attack and cast styles, kept on it while its look is the same (cosmetic) */
