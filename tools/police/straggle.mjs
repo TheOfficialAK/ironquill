@@ -17,7 +17,8 @@ export async function watch(run){
     for (const h of run.heroes){ if (!h.alive) continue; const c = [Math.floor(h.x), Math.floor(h.y), run.floorIdx], o = cell.get(h.id); cell.set(h.id, c);
       if (!o || o[2] !== c[2] || (o[0] === c[0] && o[1] === c[1]) || h.leap) continue;
       const p = P.findPath(run.d, o[0] + .5, o[1] + .5, c[0] + .5, c[1] + .5, {gateOpen: run.gateOpen}), st = Math.hypot(c[0] - o[0], c[1] - o[1]);
-      if ((!p || p.length > st*1.6 + 3) && jumps.length < 5) jumps.push({who: h.name, cls: h.cls, floor: run.floorIdx + 1, at: Math.round(run.t), from: o.slice(0, 2), to: c.slice(0, 2), n: p ? p.length : Infinity}); }
+      if ((!p || st >= 1.5 && p.length > st*1.6 + 3) && jumps.length < 5)      // (a step into a neighbouring cell round a corner, the bodies easing past, is not a jump)
+        jumps.push({who: h.name, cls: h.cls, floor: run.floorIdx + 1, at: Math.round(run.t), from: o.slice(0, 2), to: c.slice(0, 2), n: p ? p.length : Infinity}); }
     if (run.tick % 20) continue;
     const st = run.heroes.filter(h => h.alive && !h.downed && !h.caged), L = st.find(h => h.cls === 'knight') || st[0];
     const quiet = !run.inFight && !run.busy && !(run.fade > 0) && L && !L.act;
