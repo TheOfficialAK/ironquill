@@ -36,7 +36,7 @@ import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
-import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep } from './perform.js';      // doing what they say (iq-m5-083)
+import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff } from './perform.js';      // doing what they say (iq-m5-083)
 import { crowdStep, CROWD } from './crowd.js';
 import { SIT, seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep } from './seating.js';
 import { BUILDINGS, sigBuildings, YARD_SIZE, feastAt } from '../sim/places.js';
@@ -2147,6 +2147,7 @@ export class CityMap {
     if (w.crowd){ if (shelter || night || evening && rnd < .3) return null; if (w.sq) return pick(w.sq.cells).slice(); if (w.stall && !evening) return this.atStall(w.stall); if (this.L.round) return this.shop(w); return this.mcells.length ? pick(this.mcells).slice() : null; }
     if (w.lighter != null){ const lamp = this.nextLamp(w); if (lamp) return [lamp.x + .6, lamp.y + .6]; return night || shelter ? this.near(r0(taverns)) : this.street(w.x, w.y, 20); }
     const role = w.role;
+    { const S = staffGoal(this, w, o); if (S !== undefined) return S; }      // at work through its opening hours, then closing up and home (view/perform.js, iq-m5-083)
     if (shelter) return this.near(w.work || w.home || r0(taverns));
     if (night) return role === 'guard' ? this.street(w.x, w.y, 30) : evening && rnd < .3 ? this.near(r0(taverns)) : this.near(w.home);
     if (evening) return rnd < .4 ? this.near(r0(taverns)) : rnd < .65 ? this.street(w.x, w.y, 14) : rnd < .8 && this.mcells.length ? pick(this.mcells).slice() : this.near(w.home);
@@ -2166,7 +2167,7 @@ export class CityMap {
   pubGoal(w, o){
     const b = w.pub, P = b.pub, h = this.hour, eve = h >= 17 || h < 1, day = h >= 8 && h < 17, rnd = Math.random(), inWin = this.inWin(b.x + b.w/2, b.y + b.h/2, 12);
     w.anim.work = null; w.pubAct = null;
-    const on = w.barmaid ? eve || day : w.minstrel ? eve || (h >= 13 && b.svc !== 'inn') : w.companion ? h >= 19 || h < 2 : eve ? true : day && w.patron < 3;
+    const on = w.barmaid ? isOpen(b, h) : w.minstrel ? eve || (h >= 13 && b.svc !== 'inn') : w.companion ? h >= 19 || h < 2 : eve ? true : day && w.patron < 3;
     if (!on || !inWin){ if (w.upstairs) this.comeDown(w); if (w.gone || !inWin){ w.gone = true; w.x = w.px = P.barFront[0][0]; w.y = w.py = P.barFront[0][1]; return null; }
       if (w.leaving && Math.hypot(w.x - w.leaving[0], w.y - w.leaving[1]) < 1.2){ w.gone = true; w.leaving = null; return null; } w.leaving = this.doorstep(b); return w.leaving; }
     let enter = false;
@@ -2246,7 +2247,9 @@ export class CityMap {
     // the lamps: lit by the lamplighters at dusk (all of them by nine), out at dawn
     const day = Math.floor((g.clock || 0) / DAY) + (hour < 7 ? -1 : 0); this.day = day; this.dusk = dusk || (night && hour < 21.5);
     for (const p of this.lamps){ if (hour >= 21 || hour < 6.5) { if (p.lit !== day) p.lit = day; } p.off = !(p.lit === day && (hour >= 17.5 || hour < 6.5)); }
-    for (const q of this.L.d.olights || []) if (!q.street) q.off = q.sched === 'day' ? (hour < 5 || hour >= 20) : q.sched === 'dusk' ? !(hour >= 17.5 || hour < 6.5) : false;      // a baker's oven by day, a shrine's candles always
+    this.hour = hour; if (this._hourWas == null || (((hour - this._hourWas) % 24 + 24) % 24) > 1.5) settleStaff(this); this._hourWas = hour;      // (first seen, or the clock jumped more than an hour and a half: the staff where they would be)
+    lightsHour(this);      // a shop's lights out when it shuts (view/perform.js)
+    for (const q of this.L.d.olights || []) if (!q.street) q.off = q.shutOff || (q.sched === 'day' ? (hour < 5 || hour >= 20) : q.sched === 'dusk' ? !(hour >= 17.5 || hour < 6.5) : false);      // a baker's oven by day, a shrine's candles always
     const o = {night, evening, dusk, shelter, taverns}; this.hour = hour;
     let paths = 0;
     const SB = this.seats;      // (made when someone first wants a seat)
@@ -2383,8 +2386,12 @@ export class CityMap {
   inside(w){ const d = this.L.d, x = Math.floor(w.x), y = Math.floor(w.y); if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = this.owner[y*d.W + x]; return i >= 0 && this.closed[i].hidden; }
   /* only the part of the city near the camera is drawn (and lit): a window, moved when the camera moves a cell */
   setWin(){ const L = this.L, d = L.d; if (!this.cam) this.cam = L.square.slice();
-    const cu = Math.round(this.cam[0] - this.cam[1]), cv = Math.round(this.cam[0] + this.cam[1]), Z = this.winSize();
-    if (!this.win || this.win.u !== cu || this.win.v !== cv || this.win.wu !== Z.wu || this.win.vb !== Z.vb){ this.win = {u: cu, v: cv, wu: Z.wu, vt: Z.vt, vb: Z.vb}; const E = L.explored; E.fill(0);
+    const cu = Math.round(this.cam[0] - this.cam[1]), cv = Math.round(this.cam[0] + this.cam[1]), Z = Object.assign({}, this.winSize());
+    // the screen as drawn eases after the camera (view/world.js), so in a fast pan it trails behind: the window reaches
+    // back to it too, so nothing on the trailing side is dropped while still on the screen (iq-m5-083, the user: "the
+    // edge from where I'm panning from seems to disappear a touch too fast and I can see black")
+    const VC = this.viewCam; if (VC){ const du = Math.ceil(Math.abs(VC[0] - cu)), dv = VC[1] - cv; Z.wu += du; if (dv < 0) Z.vt += Math.ceil(-dv); else Z.vb += Math.ceil(dv); }
+    if (!this.win || this.win.u !== cu || this.win.v !== cv || this.win.wu !== Z.wu || this.win.vb !== Z.vb || this.win.vt !== Z.vt){ this.win = {u: cu, v: cv, wu: Z.wu, vt: Z.vt, vb: Z.vb}; const E = L.explored; E.fill(0);
       // row by row, only the run of each row inside the window (a great city has a hundred thousand cells)
       for (let y = 0; y < d.H; y++){ const xa = Math.max(0, Math.ceil(Math.max(y + cu - Z.wu, cv - Z.vt - y))), xb = Math.min(d.W - 1, Math.floor(Math.min(y + cu + Z.wu, cv + Z.vb - y))); if (xb >= xa) E.fill(1, y*d.W + xa, y*d.W + xb + 1); } } }
   /* the first time a city opens, its nearby buildings and things are painted a few milliseconds a frame (behind a dark
@@ -2413,10 +2420,13 @@ export class CityMap {
     const nowH = Math.floor((g.clock || 0)/75);
     for (const b of near){ const cond = burnt && burnt.bld.has(b) ? (burnt.renewed ? 'new' : 'burned') : b.renewAt != null && nowH - b.renewAt < NEW_FOR*24 ? 'new' : null,      // (a temple under its new roof, the Treasury's works: fresh for a fortnight)
       ch = b.chapter && g ? {bannerC: guildCols(g), arms: heraldryOf(g)} : null,      // the guild's chapter house flies the guild's colours and banner (iq-m5-066e)
-      key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : '') + (ch ? ':g' + ch.bannerC.join('') + heraldryKey(g) : ''); if (!isPainted(key) && performance.now() - t0 > budget){ this.skipped = true; continue; }
+      key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : '') + (ch ? ':g' + ch.bannerC.join('') + heraldryKey(g) : ''); if (!isPainted(key) && performance.now() - t0 > budget && !this.inWinRect(b.x, b.y, b.w, b.h, -3)){ this.skipped = true; continue; }      // (one on the screen itself is painted now whatever it costs: never a black hole where a house will be, iq-m5-083)
       const B = painted(key, !cond && !season && !ch ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {}, ch || {})); b.painted = true; b._B = B;
-      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
-    if (this.warm) for (const b of ahead){ if (performance.now() - t0 > 4) break; if (!isPainted(b.key)) painted(b.key, b.spec); }
+      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, dark: !!b.shut, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
+    // those just off the screen painted ahead, the way the camera is going first (a fast pan meets them painted)
+    { const lc = this._lastCam || this.cam, vx = this.cam[0] - lc[0], vy = this.cam[1] - lc[1]; this._lastCam = this.cam.slice(); const V = this._camV || (this._camV = [0, 0]); V[0] += (vx - V[0])*.3; V[1] += (vy - V[1])*.3;
+      const fx = this.cam[0] + V[0]*40, fy = this.cam[1] + V[1]*40, fast = Math.abs(V[0]) + Math.abs(V[1]) > .05; if (fast) ahead.sort((a, b) => Math.abs(a.x + a.w/2 - fx) + Math.abs(a.y + a.h/2 - fy) - Math.abs(b.x + b.w/2 - fx) - Math.abs(b.y + b.h/2 - fy));
+      if (this.warm) for (const b of ahead){ if (performance.now() - t0 > (fast ? 6 : 4)) break; if (!isPainted(b.key)) painted(b.key, b.spec); } }
     // the carts' other ways and strides, painted ahead a few at a time so a cart turning a corner never waits on its picture
     if (this.warm && performance.now() - t0 < 3) for (const w of this.walkers.values()){ if (!w.cart || w.cartDone) continue; let all = true;
       for (let k = 0; k < 8 && all; k++) if (!cartReady(w.cartV, k >> 1, k & 1)){ cartArt(w.cartV, k >> 1, k & 1); all = false; }

@@ -2,7 +2,8 @@
 // and Greywater's tavern at night (flicker: the same strip on main shows people swapping in front and behind, turning,
 // and stepping in place); (2) a hero of the Company followed while doing each of several activities (the follow card
 // and what is seen). Run against main for the before shots (no view/perform.js: the shot is taken after a fixed wait).
-// Usage: node tools/shots83.cjs <outdir> [prefix] [port] [views]   views: strip,acts (default both)
+// (3) the shops by their opening hours at noon, nine at night and two (views: hours).
+// Usage: node tools/shots83.cjs <outdir> [prefix] [port] [views]   views: strip,acts,hours (default strip,acts)
 const { chromium } = require('playwright');
 const OUT = process.argv[2] || '/tmp/shots83', PRE = process.argv[3] || 'after', PORT = process.argv[4] || process.env.PORT || '8765', VIEWS = (process.argv[5] || 'strip,acts').split(',');
 require('fs').mkdirSync(OUT, {recursive: true});
@@ -24,6 +25,13 @@ const ACTS = [['drink', 'tavern', 'town', 21.5], ['meal', 'inn', 'town', 12], ['
       await p.waitForTimeout(6000);
       for (let i = 0; i < 10; i++){ await p.screenshot({path: `${OUT}/${PRE}_strip_${name}_${i}.png`, clip: {x: 81, y: 297, width: 240, height: 240}}); await p.waitForTimeout(50); }
       console.log('strip', name); } }
+  if (VIEWS.includes('hours')){      // the shops by their opening hours: the smithy and the tavern at noon, at nine at night and at two
+    for (const hour of [12, 21, 2]){ await stay('town', hour);
+      const r = await p.evaluate(async () => { const q = window.__iq, t = q.town, wait = ms => new Promise(r => setTimeout(r, ms)); const S = t.bySvc.smithy[0], T = t.bySvc.tavern[0];
+        t.cam = [(S.x + T.x)/2 + 3, (S.y + T.y)/2 + 3]; q.zoom(1.2, 'town'); await wait(9000);
+        const at = B => [...t.walkers.values()].filter(w => w.work === B && Math.abs(w.x - (B.x + B.w/2)) < B.w/2 + 2 && Math.abs(w.y - (B.y + B.h/2)) < B.h/2 + 2).length;
+        return `smithy ${S.shut ? 'shut' : 'open'} (${at(S)} at work), tavern ${T.shut ? 'shut' : 'open'}`; });
+      await p.screenshot({path: `${OUT}/${PRE}_hours_${hour}.png`}); console.log('hours', hour, r); } }
   if (VIEWS.includes('acts')){
     for (const [act, svc, place, hour] of ACTS){
       await stay(place, hour);

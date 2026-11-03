@@ -600,7 +600,7 @@ export class WorldView {
     const emberL = [];      // the burned houses' embers, as light at night
     if (BL) for (const b of BL){ const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
-      const a = b.a == null ? 1 : b.a, nv = night && B.glass.length ? cachedNight(B) : null, base = b.x + b.y;
+      const a = b.a == null ? 1 : b.a, nv = night && B.glass.length && !b.dark ? cachedNight(B) : null, base = b.x + b.y;
       // a house burned out in a raid: its embers glow in the ashes for the first hours (view/buildart.js burnWalls)
       const ea = B.burn && B.burn.emb && run.burnAge != null && run.burnAge < EMBER_H ? Math.min(1, (1 - run.burnAge/EMBER_H)*(night ? 1.15 : .8))*(.72 + .28*Math.sin(now*1.6 + B.burn.ph*5)) : 0, em = ea > .02 ? cachedEmber(B) : null;
       if (B.obj && B.w + B.h <= 3){ add(base + B.w + B.h - 1 - .01, () => g.drawImage(B.cv, X, Y), [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      // a one- or two-tile thing: one image

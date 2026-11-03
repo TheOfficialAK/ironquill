@@ -191,6 +191,50 @@ const KEEP = {smithy: /smith/, forge: /smith|forgemaster/, armoury: /armourer|fi
   guild: /guild clerk|guildmaster|quartermaster/, barracks: /watch/, arms: /arms master|sergeant|tutor/, stables: /ostler|groom|farrier/, bathhouse: /bath|masseur/, spa: /spa|bath|masseuse/,
   poorhouse: /almoner|sister/, manor: /noble|steward|lady|footman/, castle: /castellan|herald/, inn: /innkeeper|cook|pot-boy|chambermaid/, tavern: /barkeep|serving|cellar/, lodge: /hunter|ranger/};
 
+/* opening hours by kind of building (the user, 3 Nov: "there usually would be NPCs that work there... until closing where
+   they would leave and the lights in the place should go off"): [opens, closes] in hours of the day, a close past
+   midnight as 24 and more (a tavern 11 to 1); none: always open (the inn with its rooms, the watch, temples for the night
+   vigil, the houses of the great); a kind not listed keeps shop hours */
+export const HOURS = {tavern: [11, 25], longhouse: [11, 25], taleroom: [17, 25], parlour: [16, 25], sagahouse: [16, 25], fishhall: [20, 30], fishmarket: [5, 13],
+  market: [8, 18], tradepost: [8, 18], apothecary: [8, 18], jeweller: [9, 18], tailor: [8, 18], armoury: [8, 18], bank: [9, 17], guild: [8, 20], board: [7, 21],
+  smithy: [7, 19], forge: [7, 19], anvilhall: [7, 19], bakery: [5, 14], library: [9, 18], courthall: [9, 16], stables: [6, 21], coltbarn: [7, 19], arms: [7, 20], arena: [10, 19],
+  bathhouse: [8, 21], spa: [8, 21], stage: [14, 23], docks: [6, 20], shipwrights: [7, 19], boathouse: [7, 19], lodge: [6, 20], pithead: [6, 20], mine: [6, 20],
+  inn: null, barracks: null, temple: null, shrine: null, churchhouse: null, cemetery: null, poorhouse: null, manor: null, castle: null, home: null, yard: null, gardens: null, square: null,
+  watchhut: null, bothy: null, lifeboathouse: null, wisphouse: null, fold: null, weirs: null, barn: null, fortune: [10, 22], prizebooth: [10, 20], tiltyard: [9, 19], stiltloft: [9, 19]};
+export const hoursOf = B => !B || B.sq ? null : B.chapter || B.guildHall ? null : B.svc in HOURS ? HOURS[B.svc] : B.spec ? [8, 18] : null;
+export function isOpen(B, hour){ const H = hoursOf(B); if (!H) return true; const h = hour < H[0] ? hour + 24 : hour; return h >= H[0] && h < H[1]; }
+const atB = (B, w, m) => w.x >= B.x - m && w.x <= B.x + B.w + m && w.y >= B.y - m && w.y <= B.y + B.h + m;
+/* a townsperson who works in a building with opening hours (iq-m5-083): at work while it is open (at their trade, never
+   wandering), closing up at the door when it shuts (putting things away, the shutters), then home (or, of an evening,
+   the tavern first); back to work when it opens. Returns where to go, null to stay put, or undefined for the old ways */
+export function staffGoal(map, w, o){
+  const B = w.work; if (!B || !hoursOf(B) || w.pub) return undefined;
+  if (isOpen(B, map.hour)){ w.closing = null;
+    if (B.pub && /barkeep|innkeeper|cellar/.test(w.role || '')){ w.anim.work = 'browse'; const q = B.pub.bar; return [q[0] + (Math.random() - .5)*1.2, q[1]]; }      // behind the bar
+    const t = tradeGoal(map, w); if (t) return t; w.trade = null; return map.near(B); }
+  w.trade = null;
+  if (w.closing == null && atB(B, w, 1.5)){ const d = map.doorstep(B) || map.near(B); w.closing = 'up'; w.trade = {at: d, face: {x: B.x + B.w/2, y: B.y + B.h/2}, act: 'rummage', closing: true}; return d; }      // closing up: things put away, the shutters
+  if (w.closing === 'up' || w.closing == null){ w.closing = 'gone'; const T0 = (map.bySvc.tavern || []).filter(b => isOpen(b, map.hour)); if (o.evening && !o.night && T0.length && Math.random() < .3) return map.near(T0[Math.floor(Math.random()*T0.length)]); return map.near(w.home) || map.street(w.x, w.y, 20); }
+  if (w.home && !atB(w.home, w, .2) && (o.night || !o.evening)) return map.near(w.home);      // home for the night
+  return null;
+}
+/* the staff set where they would be by now (the town first seen, or the clock jumped on: a night's sleep, time away):
+   at home while their building is shut, at work while it is open; told by the map when the hour jumps */
+export function settleStaff(map){
+  for (const w of map.walkers.values()){ const B = w.work; if (!w.person || !B || w.pub || !hoursOf(B) || w.cast) continue;
+    const open = isOpen(B, map.hour), at = open ? (tradeGoal(map, w) || map.near(B)) : map.near(w.home); if (!at) continue;
+    if (w.seated || w.seatGo) map.unseatW(w); w.path = null; w.task = null; w.x = w.px = at[0]; w.y = w.py = at[1]; w.closing = open ? null : 'gone';
+    if (open && w.trade) tradeArrive(map, w); else { w.anim.work = null; w.wait = Math.random()*4; } }
+}
+/* lights inside a building with opening hours: on while it is open, out when it shuts (its lamps, candles, hearth, and
+   the glow in its windows, view/world.js b.dark); worked out when the hour turns */
+export function lightsHour(map){
+  const h = Math.floor(map.hour); if (map._lightH === h) return; map._lightH = h; const d = map.L.d;
+  for (const B of map.closed){ if (!B.spec || !hoursOf(B)) continue;
+    if (!B._lights){ const inB = (x, y) => x >= B.x && x < B.x + B.w && y >= B.y && y < B.y + B.h; B._lights = (d.props || []).filter(p => p.light && inB(Math.floor(p.x), Math.floor(p.y))); B._olights = (d.olights || []).filter(q => inB(Math.floor(q.x), Math.floor(q.y))); }
+    const shut = !isOpen(B, map.hour); B.shut = shut; for (const p of B._lights) p.off = shut; for (const q of B._olights) q.shutOff = shut; }
+}
+
 /* the townsfolk's own work by their trade (role): what they do and where; ['where', pose, furniture]
    where: work (their building), stall (a round market's), line (a washing line), stage, board, dock (the docks or the
    square), wood (a woodstack), door (the doorstep of their work or home), patrol (the watch's rounds), play (children) */
@@ -242,7 +286,8 @@ function about(P, a){ return Object.assign({}, P, {how: 'round', b: [], pose: 'l
 /* the building it is done in: the activity's own service first, then the table's, the nearest of each kind */
 function buildingFor(map, w, a, P){
   for (const s of [a.service].concat(P.b)){ if (!s) continue; if (s === 'square') return {svc: 'square', name: 'the square', sq: true, cells: map.squareCells()};
-    const A = map.bySvc[s]; if (A && A.length) return nearestB(A, w); }
+    const A = map.bySvc[s]; if (A && A.length){ const O = A.filter(b => isOpen(b, map.hour)); if (O.length) return nearestB(O, w); } }
+  for (const s of [a.service].concat(P.b)){ const A = s && map.bySvc[s]; if (A && A.length) return nearestB(A, w); }      // (all of them shut: the nearest, waited at till it opens)
   return null;
 }
 /* every prop and thing of the town by the cell it stands on, once (a great city has thousands: spotsAt reads a building's cells) */
@@ -309,7 +354,7 @@ export function perfStep(map, w, dt, o){
   if (!w.pf){ startPerf(map, w, a, o); return true; }
   const pf = w.pf; pf.t += dt;
   if (pf.state === 'go'){ beginPerf(map, w); return true; }      // (got there without a path: simply there)
-  if (pf.state === 'wait'){ if (pf.t > 2.5 + Math.random()*2){ const was = pf.spot; w.pf = null; startPerf(map, w, a, o, was); } return true; }
+  if (pf.state === 'wait'){ if (pf.t > (pf.shut ? 20 : 2.5) + Math.random()*2){ const was = pf.spot; w.pf = null; startPerf(map, w, a, o, was); } return true; }
   if (w.task) map.doTask(w, dt);
   if (pf.legs && pf.t > pf.pause){ nextLeg(map, w); return true; }
   if (pf.P.hop && pf.t > pf.P.hop && Math.random() < dt/4){ const keep = pf.act; endPerf(map, w); w.pf = null; startPerf(map, w, a, o); if (w.pf) w.pf.act = keep; }      // market day: on to another stall now and then
@@ -338,6 +383,7 @@ function startPerf(map, w, a, o, avoid, over){
   if (!sp && P.alt){ const S2 = spotsAt(map, B, P.alt.at, P.alt.pose === 'shoot'), q = freeSpot(map, w, S2); if (q){ sp = q; pose = P.alt.pose; now = P.alt.now; } }
   if (!sp && P.how === 'sit' && S && S.length){ pf.state = 'wait'; }
   if (!sp && (P.how === 'stand' || !S || !S.length)) sp = standIn(map, w, B);
+  if (!B.sq && !isOpen(B, map.hour)) sp = null, pf.shut = true;      // shut: waiting by its door till it opens
   if (!sp){ const d = entry(map, B, w); pf.state = 'wait'; pf.spot = {at: d, face: {x: B.x + B.w/2, y: B.y + B.h/2}}; pf.pose = 'look'; walkTo(map, w, d) || beginPerf(map, w); return; }      // all taken: waiting by the door for a turn
   if (pf.state === 'wait'){ pf.state = 'go'; }
   if (P.byType && sp.type && P.byType[sp.type]) now = P.byType[sp.type];      // (the words for the very thing they are at: a pew, not the altar)
@@ -424,7 +470,7 @@ export function attendArrive(map, q){ if (!q.attend || !q.attendTask) return fal
 export function perfWords(map, w){
   const pf = w.pf; if (!pf) return null;
   const go = pf.state === 'go' && (!pf.legs || !pf.there) && w.path && w.path.length;      // (a round or a haul: its own words once there, the way's before)
-  const s = pf.state === 'wait' ? `waiting for a free place at {b}` : go ? pf.way || pf.now : pf.now;
+  const s = pf.state === 'wait' ? (pf.shut ? 'waiting for {b} to open' : `waiting for a free place at {b}`) : go ? pf.way || pf.now : pf.now;
   return fill(s, map, pf.B);
 }
 /* what is seen matches the words (for the policing, tools/police/townlife.mjs): 'go' walking there, 'wait' waiting by its
@@ -467,5 +513,5 @@ export function tradeArrive(map, w){
   const t = w.trade; if (!t) return false;
   if (t.play){ w.anim.work = Math.random() < .5 ? 'cheer' : null; w.wait = .8 + Math.random()*2.2; return true; }      // a game of tag: a hop, then off again
   if (t.patrol){ w.anim.work = 'look'; faceTo(w, t.face); w.wait = 3 + Math.random()*5; return true; }      // a pause on the watch's round, looking about
-  w.task = {at: t.at, face: t.face, act: t.act}; faceTo(w, t.face); w.wait = 14 + Math.random()*26; return true;
+  w.task = {at: t.at, face: t.face, act: t.act}; faceTo(w, t.face); w.wait = t.closing ? 4 + Math.random()*4 : 14 + Math.random()*26; return true;
 }

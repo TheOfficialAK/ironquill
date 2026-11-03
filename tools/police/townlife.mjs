@@ -126,7 +126,34 @@ export async function perform(o){
   return out;
 }
 
+/* the staff by the opening hours (the user, 3 Nov: "there usually would be NPCs that work there... they shouldnt wander
+   and should be there until closing where they would leave and the lights in the place should go off"): Greywater and
+   Highmoor at eleven in the morning (who works in a building that is open is at it: STAFF_IN of the time) and at two in
+   the night (who works in one that is shut has gone: STAFF_OUT; every light in a shut building out, its windows dark) */
+export const STAFF_IN = .8, STAFF_OUT = .85;
+export async function staff(o){
+  o = o || {}; const out = [], at = 'src/view/perform.js', GU = await imp('src/sim/guild.js'); let PF = null; try { PF = await imp('src/view/perform.js'); } catch (e){ PF = null; }
+  if (!PF || !PF.hoursOf) return [F('error', 'town life', 'No opening hours: the staff of a shop or a tavern keep no hours (view/perform.js HOURS).', at)];
+  const R0 = Math.random; Math.random = seeded(8383);
+  try { for (const id of ['town', 'highmoor']){ const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0;
+      const c = await town(id, 11, g), near = (B, w) => w.x >= B.x - 2 && w.x <= B.x + B.w + 2 && w.y >= B.y - 2 && w.y <= B.y + B.h + 2, staff = [...c.walkers.values()].filter(w => w.person && w.work && PF.hoursOf(w.work) && !w.pub);
+      let n = 0, inn = 0; for (let i = 0; i < 90*15; i++){ c.tick(g, 1/15); if (i < 45*15 || i % 15) continue; for (const w of staff){ if (!PF.isOpen(w.work, c.hour)) continue; n++; if (near(w.work, w) && !(w.path && w.path.length > 6)) inn++; } }
+      const A = inn/(n || 1); if (A < STAFF_IN) out.push(F('error', 'town life', `${id === 'town' ? 'Greywater' : 'Highmoor'} at eleven: the staff of open buildings were at their work ${Math.round(A*100)}% of the time (at least ${Math.round(STAFF_IN*100)}%).`, at));
+      // closing time as it comes (the clock running from half past five): by half past seven those whose building shut by
+      // seven have closed up and gone
+      g.clock = 1800*4 + 17.5*75; let m2 = 0, gone2 = 0;
+      for (let i = 0; i < 150*15; i++){ g.clock += 1/15; c.tick(g, 1/15); if (i < 125*15 || i % 15) continue; for (const w of staff){ const H = PF.hoursOf(w.work); if (!H || H[1] > 19 || PF.isOpen(w.work, c.hour)) continue; m2++; if (!near(w.work, w) || w.away) gone2++; } }
+      const G2 = gone2/(m2 || 1); if (G2 < STAFF_OUT) out.push(F('error', 'town life', `${id === 'town' ? 'Greywater' : 'Highmoor'} at closing time: the staff of buildings shut by seven had closed up and gone by half past ${Math.round(G2*100)}% of the time (at least ${Math.round(STAFF_OUT*100)}%).`, at));
+      g.clock = 1800*5 + 2*75; let m = 0, gone = 0, lit = 0, dark = 0;
+      for (let i = 0; i < 150*15; i++){ c.tick(g, 1/15); if (i < 120*15 || i % 15) continue; for (const w of staff){ if (PF.isOpen(w.work, c.hour)) continue; m++; if (!near(w.work, w) || w.away) gone++; } }
+      for (const B of c.closed){ if (!B.shut) continue; dark++; if ((B._lights || []).some(p => !p.off) || (B._olights || []).some(q => !q.off)) lit++; }
+      const G = gone/(m || 1); if (G < STAFF_OUT) out.push(F('error', 'town life', `${id === 'town' ? 'Greywater' : 'Highmoor'} at two in the night: the staff of shut buildings had gone home ${Math.round(G*100)}% of the time (at least ${Math.round(STAFF_OUT*100)}%).`, at));
+      if (lit) out.push(F('error', 'town life', `${lit} shut buildings in ${id} still had a light on at two in the night.`, at));
+      out.push(F('info', 'town life', `${id === 'town' ? 'Greywater' : 'Highmoor'}: ${staff.length} staff with hours; at work while open ${Math.round(A*100)}%, closed up and gone by half an hour after closing ${Math.round(G2*100)}%, gone at two ${Math.round(G*100)}%; ${dark} buildings shut at two, every light out.`, at)); } }
+  finally { Math.random = R0; }
+  return out; }
+
 if (import.meta.url === 'file://' + process.argv[1]){
   const secs = +(process.argv[2] || 0) || undefined;
-  for (const f of [...await data(), ...await flicker({secs}), ...await perform({secs})]) console.log(f.sev, f.text);
+  for (const f of [...await data(), ...await staff(), ...await flicker({secs}), ...await perform({secs})]) console.log(f.sev, f.text);
 }
