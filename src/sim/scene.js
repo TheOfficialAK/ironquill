@@ -81,7 +81,7 @@ export function buildArea(seed, map, land){
     obj('logseat', cx - 1, cy, 0); obj('stumpseat', cx - 1, cy + 2, 1); obj('stumpseat', cx + 1, cy + 2, 0);      // a log and two stumps round the fire to sit on (iq-m5-068, src/world/seats.js)
     obj('wagon', cx - 7, cy + 3, 0); obj('barrelstack', cx - 4, cy + 4, 0); put('f_sacks', cx - 5, cy + 2); obj('strongbox', cx - 3, cy + 3, 0);
     obj('anvil', cx + 5, cy + 2, 0); obj('grindstone', cx + 6, cy + 4, 0); obj('firewood', cx + 3, cy + 4, 0);
-    spots.fire = [cx + .5, cy + 1.5]; spots.seats = [[cx - 1.4, cy + .6], [cx + 2.4, cy + .6], [cx - 1.4, cy + 2.6], [cx + 2.4, cy + 2.6]];
+    spots.fire = [cx + .5, cy + 1.5]; spots.seats = [[cx - 1.4, cy + .6], [cx + 2.4, cy + .6], [cx - 1.4, cy + 2.6], [cx + 2.4, cy + 2.6], [cx + .5, cy - .9], [cx + .5, cy + 3.9]];      // (six for a Company of six, iq-m5-093)
     spots.anvil = [cx + 4.6, cy + 2.6]; spots.wagon = [cx - 4.4, cy + 3.6]; spots.horse = [cx + 3.4, cy - .9]; spots.rail = [cx + 1.5, cy - .8];
     spots.tentA = [cx - 4.6, cy + .6]; spots.tentB = [cx + 4.4, cy + .6]; spots.set = [cx + .5, cy + .5]; spots.camp = [cx + .5, cy + 1.5];
     keepFor(cx - 8, cy - 2, cx + 8, cy + 4); }

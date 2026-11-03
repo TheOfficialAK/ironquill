@@ -6,13 +6,15 @@
 // NOPZ=1 plays the floors without the sprawl and puzzles (iq-m5-057), for comparison
 // KITE=1 also prints how often a ranger or mage stands within two paces of a melee foe while foes are about (iq-m5-063)
 // SITE=k tests the k-th site of each grade (default 1); SITES=all averages every site of the grade (one run each per n/sites)
-import { newRun, step } from '../src/sim/run.js'; if (process.env.NOLEAP) globalThis.__NOLEAP = 1;
+import { newRun, step, PARTY_TUNE } from '../src/sim/run.js'; if (process.env.NOLEAP) globalThis.__NOLEAP = 1;
 import { directorRoster, championSpec, fixMonsters, siteBosses } from '../src/sim/monsters.js';
 import { SITES, GRADES } from '../src/sim/realm.js';
-import { visitWeather } from '../src/sim/trip.js';
+import { visitWeather, bigOf } from '../src/sim/trip.js';      // BIG=auto grows the great places for a party of five or six as contracts do (iq-m5-093); BIG=1|2 forces it
 import { placeWhere } from '../src/sim/puzzles.js';
 import { planLadder } from '../src/sim/ladder.js';      // NOLAD=1 plays without the unlock ladder (iq-m5-077)
 // BOSSF=3:.86,4:.9 tries other boss strengths by grade (GRADES[].bossF) without editing realm.js (iq-m5-060)
+// PARTYK=hp:dmg:boss tries other exponents for a Company of five or six (PARTY_TUNE in src/sim/run.js, iq-m5-093); PARTY=paladin,ranger,mage,berserker,cleric plays five
+if (process.env.PARTYK){ const [a, b, c] = process.env.PARTYK.split(':').map(Number); Object.assign(PARTY_TUNE, {hp: a, dmg: b, boss: c != null ? c : a}); }
 const n = +(process.argv[2] || 12), grades = (process.argv[3] || '1,2,3,4,5,6,7,8').split(',').map(Number), gap = +(process.argv[4] || 0);
 for (const kv of (process.env.BOSSF || '').split(',').filter(Boolean)){ const [a, b] = kv.split(':'); GRADES[+a].bossF = +b; }
 // PARTY=old plays the founding four's old callings (knight, ranger, mage, cleric); PARTY=a,b,c,d any four callings (iq-m5-066)
@@ -24,11 +26,12 @@ for (const gr of grades){
   for (let s = 1; s <= n; s++){
     const site = process.env.SITES === 'all' ? pool[s % pool.length] : one;
     const party = LINE.map(([name, cls]) => ({name, cls, lv: Math.max(1, site.level + gap)}));
-    const lts = Array.from({length: G.floors}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller');
-    let monsters = null, bosses = null; if (process.env.MON){ bosses = siteBosses(site, lts.slice(0, G.floors - 1)); }
+    const big = process.env.BIG === 'auto' ? bigOf(site, party.length) : +(process.env.BIG || 0), NF = G.floors + (big >= 2 ? 1 : 0);
+    const lts = Array.from({length: NF}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller');
+    let monsters = null, bosses = null; if (process.env.MON){ bosses = siteBosses(site, lts.slice(0, NF - 1)); }
     if (process.env.MON){ const g = {contracts: s}; fixMonsters(g); const ros = directorRoster(g, site, s*31 + gr); monsters = {list: ros.list, champ: championSpec(g, ros)}; }
     const weather = process.env.WX ? (process.env.WX === 'site' ? visitWeather(null, site, s*7919 + gr) : {k: process.env.WX, strength: 1}) : null;
-    const run = newRun({seed: s*7919 + gr, level: site.level, grade: gr, floors: G.floors, finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ, ladder: process.env.MON && !process.env.NOLAD ? planLadder({grade: gr, floors: G.floors, seed: s*7919 + gr, site: site.id}) : null});
+    const run = newRun({seed: s*7919 + gr, level: site.level, grade: gr, floors: NF, big, finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ, ladder: process.env.MON && !process.env.NOLAD ? planLadder({grade: gr, floors: G.floors, seed: s*7919 + gr, site: site.id}) : null});
     while (!run.result && run.t < 12000){ step(run);
       if (process.env.KITE) for (const h of run.heroes){ if (h.downed || h.dead || !['ranger', 'mage', 'warlock', 'bard'].includes(h.cls)) continue; const fo = run.foes.filter(f => f.alive && f.aware && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 8); if (!fo.length) continue;
         kf++; if (fo.some(f => !(f.k || {}).proj && Math.hypot(f.x - h.x, f.y - h.y) < 2)) kn++; } }

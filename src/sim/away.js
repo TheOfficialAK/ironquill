@@ -46,6 +46,9 @@ export const SURVEY_AWAY = {time: .97, fight: 1.03, bruise: .2, door: 1.08};
    a floor takes about 3% longer (puzzles worked, side wings walked, the long way round), and now and then a stash holds a
    lead (the relic odds, sim/relics.js); its own random stream, so nothing else the model draws moves */
 export const PZ_AWAY = {time: 1.03, lead: .1, solved: .8};
+/* a larger dungeon for a Company of five or six (sim/trip.js bigOf, iq-m5-093): each step a fifth more on every floor, as the
+   real floors measure it (tools/gradetest.mjs BIG=1|2: rooms, kills, finds and time) */
+export const BIG_AWAY = .2;
 /* the guardians on a sprawling contract are a little lighter (SPRAWL_BOSS, sim/realm.js), and a site's own master sets the
    strength of every guardian in its halls (run.bossF): the summary model reads both on every floor (iq-m5-060) */
 
@@ -92,17 +95,17 @@ export function resolveContract(gs, opts, seed, know){
     return {name: p.name, cls: p.cls, lv: p.lv, xp: p.xp || 0, perks: (p.perks || []).slice(), acumen: p.acumen || .65, traits: p.traits, gear, downed: false, dead: false, mood: gh.mood || 0}; });
   const items = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
   let gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
-  const gs2 = powerAt(L) / 720, sv = !!opts.survey;      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
+  const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
   const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L);
     for (const h of party){ if (h.dead) continue; h.xp += wt*u*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
       while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; stats.levels++; if (h.lv % 10 === 0) h.perks.push(pickPerk(h, h.lv)); } } };
   for (floor = 0; floor < opts.floors; floor++){
     const last = floor === opts.floors - 1, kind = last ? opts.finalBoss : (opts.lts || [])[floor] || (floor ? 'sentinel' : 'gravecaller'), kit = KIT[kind] || kind;
     // the floor itself: kills, rooms, loot, gold, and a little wear
-    const fd = fitDepth(floor, opts.grade, opts.floors), kills = Math.round(CAL.killsFloor*(.8 + r()*.4)*(1 + .15*fd)); slain += kills; stats.elites += Math.round(kills*.08);      // (depth on the fit's old scale, iq-m5-077)
+    const fd = fitDepth(floor, opts.grade, opts.floors), kills = Math.round(CAL.killsFloor*(.8 + r()*.4)*(1 + .15*fd)*BIGK); slain += kills; stats.elites += Math.round(kills*.08);      // (depth on the fit's old scale, iq-m5-077)
     earn((kills*XPW.kill + kills*.08*(XPW.elite - XPW.kill) + 10*XPW.room)*CG.xw); stats.rooms += 10;
-    gold += Math.round(CAL.goldFloor*CG.gold*(1 + .3*fd)*gs2*(.8 + r()*.4));
-    const n = Math.max(0, Math.round(CAL.itemsFloor*CG.items*(.7 + r()*.6)));
+    gold += Math.round(CAL.goldFloor*CG.gold*(1 + .3*fd)*gs2*(.8 + r()*.4)*BIGK);
+    const n = Math.max(0, Math.round(CAL.itemsFloor*CG.items*(.7 + r()*.6)*BIGK));
     for (let i = 0; i < n; i++){ const roll = r(), rar = capRarity(opts.grade, roll < .01 ? 'leg' : roll < .07 ? 'epi' : roll < .3 ? 'rar' : roll < .7 ? 'unc' : 'com'); const it = makeItem(r, L, floor, rar); upgrade(party, it, items); }
     if (r() < .35){ stats.caches++; earn(XPW.cache); }
     // the guardian of the floor: a lieutenant, or the final boss
@@ -112,7 +115,7 @@ export function resolveContract(gs, opts, seed, know){
     // the lair door of a Deathmark battle: the Steward weighs the odds against the Charter's bar (round 3, 28 Oct)
     if (last && opts.deathmark){ const call = doorCall(Math.min(.99, pWin*(sv ? SURVEY_AWAY.door : 1)), opts.temperament, rng(hashSeed(seed, 'door')));      // (as sim/run.js: a surveyed lair is read surer)
       if (call.back){ doorBack = true; learn(party, know, kit, .5); t += CAL.floorSpan*.2; break; } }
-    t += CAL.floorSpan*CG.t*(1 + .1*fd)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1)*(opts.where ? PZ_AWAY.time : 1);      // (marked traps cost less time; a contract's puzzles more)
+    t += CAL.floorSpan*CG.t*(1 + .1*fd)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1)*(opts.where ? PZ_AWAY.time : 1)*BIGK;      // (marked traps cost less time; a contract's puzzles more)
     if (opts.where){ const n = opts.grade <= 1 ? 1 : 2; stats.puzzles = (stats.puzzles || 0) + n; stats.solved = (stats.solved || 0) + Math.round(n*PZ_AWAY.solved*10)/10; }
     learn(party, know, kit);
     if (r() < pWin){

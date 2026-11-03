@@ -24,7 +24,7 @@ export function noteBeyond(g, e){ if (!g || !g.realm) return null; const B = fix
 export function beyondNow(g, seen){ const B = (g && g.realm && g.realm.beyond) || null; if (!B) return null;
   for (let i = B.list.length - 1; i >= 0; i--){ const e = B.list[i]; if ((g.clock - e.at)/HOUR > BEYOND.fresh) break; if (!seen || !seen.has(e.id)) return e; } return null; }
 /* who was there, as the scene needs them (name, calling, level; their kit is drawn from their calling) */
-export const snapParty = (g, names) => names.filter(n => g.heroes[n]).slice(0, 4).map(n => ({name: n, cls: g.heroes[n].cls, lv: g.heroes[n].lv || 1, sub: g.heroes[n].sub || null}));
+export const snapParty = (g, names) => names.filter(n => g.heroes[n]).slice(0, 6).map(n => ({name: n, cls: g.heroes[n].cls, lv: g.heroes[n].lv || 1, sub: g.heroes[n].sub || null}));
 export const beyondList = g => (((g || {}).realm || {}).beyond || {}).list || [];
 export const BEYOND_TITLE = {squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', lend: 'A HERO LENT TO ANOTHER GUILD', rescue: 'CARRIED OUT', cultraid: 'THE CULT FALLS ON A TOWN'};
 const WATCH = [{name: 'Captain Hale', cls: 'knight'}, {name: 'Sergeant Brask', cls: 'knight'}, {name: 'Watchman Tull', cls: 'ranger'}, {name: 'Sister Anwen', cls: 'cleric'}];

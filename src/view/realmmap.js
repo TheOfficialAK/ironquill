@@ -1188,9 +1188,9 @@ export class RealmMap {
       fighters.filter(n => g.heroes[n].colt).slice(0, 2).forEach((n, i) => { const cl = g.heroes[n].colt, hx = fx + 17 + i*8, hy = fy - 4 - i*5;
         list.push({y: hy, d: () => { c.fillStyle = '#6a4a2a'; c.fillRect(hx + 9, hy - 6, 1, 6); c.fillStyle = 'rgba(70,46,26,.85)'; for (let k = 0; k <= 4; k++) c.fillRect(hx + 4 + k, hy - 9 + Math.round(k*.6), 1, 1);
           putSprite(c, A.horse(COLT_COAT[cl.coat] || 0, Math.sin(t*.7 + i) > .6 ? 1 : 0, null), hx, hy, false, 11); }}); });
-      const seats = [[-7, 0, false], [7, -1, true], [-4, -5, false], [5, -5, true]];
-      fighters.slice(0, 4).forEach((n, i) => { const h = g.heroes[n], lk = heroLook(h.cls, n); if (i === 0 && fighters.length > 1){ list.push({y: y + 2, d: () => putPerson(c, lk, x + 4, y + 2, 1, 1, t, 0, null, null, true)}); return; }
-        const [dx, dy, fl] = seats[i % 4]; list.push({y: fy + dy, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), fx + dx, fy + dy, fl, 6)}); });
+      const seats = [[-7, 0, false], [7, -1, true], [-4, -5, false], [5, -5, true], [-2, 5, false], [9, 3, true]];      // (six round the fire for a Company of six)
+      fighters.slice(0, 6).forEach((n, i) => { const h = g.heroes[n], lk = heroLook(h.cls, n); if (i === 0 && fighters.length > 1){ list.push({y: y + 2, d: () => putPerson(c, lk, x + 4, y + 2, 1, 1, t, 0, null, null, true)}); return; }
+        const [dx, dy, fl] = seats[i % seats.length]; list.push({y: fy + dy, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), fx + dx, fy + dy, fl, 6)}); });
       hurt.slice(0, 2).forEach((n, i) => { const lk = heroLook(g.heroes[n].cls, n); list.push({y: fy + 8 + i, d: () => putSprite(c, A.lying(lk), fx + (i ? -10 : 3), fy + 8 + i, !!i, 0)}); });
       list.sort((p, q) => p.y - q.y); for (const it of list) it.d();
       glow(c, fx, fy - 3, 12, '255,170,80', night ? .5 : .25); if (lit) lamps.push([fx, fy - 3, 2]);

@@ -33,7 +33,7 @@ import { groomed, porterSupplies } from './household.js';
 import { unpackHall, unpackCamp } from './pack.js';
 import { chapterOpen, chapterArrive, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
 import { hasTemple, templePlaces } from './works.js';
-import { placeWhere, recentPuzzles, PZ } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
+import { placeWhere, recentPuzzles, PZ, siteKindOf } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
 import { surveyOn } from './scholars.js';
 import { planMeet } from './meet.js';
 import { gearHold, readyWord, smithDetour, wearHour, mendSpot, wornEnough } from './wear.js';      // worn gear mended before the next contract (iq-m5-067j)      // others met inside a dungeon (iq-m5-067)      // a cartographer's survey of the site (Treasury II, K1)
@@ -44,10 +44,18 @@ export const REST = {Push: 1, Balanced: 2.5, Protect: 5};
 export const CAMP_TUNE = {k: .1};
 
 /* the options a contract at this site runs with */
+/* the dungeons that grow for a Company of five or six: some of the great built places (not the barrows, towers, sewers,
+   wrecks and quarries), from Grade III, lasting sites only; 1 for five, 2 for six (a floor deeper too). Never shown as a room count */
+export const BIG_KINDS = new Set(['crypt', 'abbey', 'mine', 'gate', 'fort', 'temple', 'giant', 'vault', 'forge', 'feyhall']);
+export const isGreat = site => !!site && site.grade >= 3 && !site.dyn && BIG_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2;      // (about two in five of them: the larger ones feel special)
+export const bigOf = (site, n) => n >= 5 && isGreat(site) ? (n >= 6 ? 2 : 1) : 0;
 export function contractOpts(g, site, entK){
   if (entK == null && g.realm.trip && g.realm.trip.site === site.id) entK = g.realm.trip.ent;
   const EN = entrances(site, g), E = EN.find(e => e.k === (entK || 0)) || EN[0];
-  const G = GRADES[site.grade], NF = floorsOf(site), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
+  // a Company of five or six (iq-m5-093, the user: "dungeons larger and more in-depth for some"): the great built places from
+  // Grade III grow with it, more and bigger rooms, more side wings and puzzles, and for six a floor deeper (bigOf)
+  const T0 = g.realm.trip, n0 = T0 && T0.site === site.id && T0.party ? T0.party.filter(n => g.heroes[n]).length : 4, big = bigOf(site, n0) && !(T0 && T0.quest);
+  const G = GRADES[site.grade], NF = floorsOf(site) + (big >= 2 ? 1 : 0), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
   const lts = Array.from({length: NF}, (_, i) => i % 2 ? (first === 'gravecaller' ? 'sentinel' : 'gravecaller') : first);
   // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
   const T = g.realm.trip, seed = T && T.site === site.id && T.seed != null ? T.seed : visitSeed(g, site, E.k), ros = directorRoster(g, site, seed);
@@ -58,7 +66,7 @@ export function contractOpts(g, site, entK){
   let ros2 = ros;
   if (quest && quest.kind === 'lair'){ const sp = lairBoss(site, {src: 'q' + quest.id, id: quest.id, boss: quest.boss}); if (sp) bosses.final = sp; }
   if (quest && quest.kind === 'relic') ros2 = directorRoster(g, Object.assign({}, site, {family: 'cultist'}), seed);
-  return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
+  return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, big: big || 0, finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
     monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0),
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,

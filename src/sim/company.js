@@ -9,7 +9,7 @@ import { isFront, isHealer, lacking, fills, seatScore } from './classes.js';
 import { arcVisit } from './arcs.js';
 import { FOUNDERS } from './people.js';
 import { injured, postBound } from './hall.js';
-import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, siteLevel } from './realm.js';
+import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, siteLevel, rankIndex } from './realm.js';
 import { arcSites } from './arcs.js';
 import { qdReadyWithCompany as qdWithCompanyReady } from './questdungeons.js';
 import { questSites } from './life.js';
@@ -27,20 +27,57 @@ import { heldByGear, smithDetour, wornEnough } from './wear.js';
 import { REST as REST_H } from './trip.js';      // the rest on arriving somewhere (the smith's detour compares it)
 import { relicPower } from './relics.js';
 
-export const COMPANY_MAX = 4;
+/* A Company of six (the user, 3 Nov): the four founders ride with it for good (never swapped out); the guild's rank
+   opens more seats, a fifth at rank C and a sixth at rank A, which only the player fills, changes or empties (the
+   Steward may suggest; the player's choice stands). The first weeks play as before, with the four. */
+export const BASE_SEATS = 4, COMPANY_MAX = 6, SEAT_RANKS = [null, null, null, null, 'C', 'A'];
+export const seatsFor = g => { const i = rankIndex((g && g.realm && g.realm.rank) || 'F'); return 4 + (i >= rankIndex('C') ? 1 : 0) + (i >= rankIndex('A') ? 1 : 0); };
+export const isFounder = (g, n) => !!(g && g.heroes && g.heroes[n]) && FOUNDERS.some(f => f.name === n);
 /* the Company's record on the guild; founders first, then the highest-level heroes */
 export function fixCompany(g){
   const C = g.company || (g.company = {});
   if (!Array.isArray(C.members)) C.members = [];
   C.members = C.members.filter(n => g.heroes && g.heroes[n]);
   if (!C.seeded){ C.seeded = true;
-    if (!C.members.length){ for (const f of FOUNDERS) if (g.heroes[f.name] && C.members.length < COMPANY_MAX) C.members.push(f.name);
-      for (const [n] of Object.entries(g.heroes).sort((a, b) => (b[1].lv || 1) - (a[1].lv || 1))) if (C.members.length < COMPANY_MAX && !C.members.includes(n)) C.members.push(n); } }
+    if (!C.members.length){ for (const f of FOUNDERS) if (g.heroes[f.name] && C.members.length < BASE_SEATS) C.members.push(f.name);
+      for (const [n] of Object.entries(g.heroes).sort((a, b) => (b[1].lv || 1) - (a[1].lv || 1))) if (C.members.length < BASE_SEATS && !C.members.includes(n)) C.members.push(n); } }
+  // the founders ride with it for good: one swapped out before the Company of six (an older save) takes their seat back,
+  // in place of the last who is not a founder (who goes home by the roads, sim/rejoin.js releaseLeavers)
+  for (const f of FOUNDERS) if (g.heroes && g.heroes[f.name] && !C.members.includes(f.name)){
+    if (C.members.length >= seatsFor(g)){ const i = C.members.map((n, k) => [n, k]).reverse().find(([n]) => !FOUNDERS.some(q => q.name === n)); if (!i) continue; C.members.splice(i[1], 1); }
+    C.members.splice(FOUNDERS.findIndex(q => q.name === f.name), 0, f.name);
+    feed(g, `${f.name} takes their seat in the Company again: the founders ride with it for good.`); }
+  // never more than the rank's seats (the last to join leave first)
+  while (C.members.length > seatsFor(g) && C.members.some(n => !FOUNDERS.some(q => q.name === n))){ const i = C.members.map((n, k) => [n, k]).reverse().find(([n]) => !FOUNDERS.some(q => q.name === n)); C.members.splice(i[1], 1); }
   if (C.stand == null) C.stand = {};
   if (C.since == null) C.since = 0;           // contracts since the Company was last at the hall
   if (!C.hand || typeof C.hand !== 'object') C.hand = {};      // a newcomer on the way: who keeps their seat (iq-m5-093)
+  if (C.opened == null) C.opened = BASE_SEATS;      // the seats the Steward has already offered to fill
   return C;
 }
+/* a seat newly opened by the guild's rank: the Steward suggests who should fill it, on a decision card the player
+   answers (TAKE them, CHOOSE another, LATER). The suggestion follows the party rule: someone at the front, someone who
+   heals, then a calling the Company lacks; the fittest such hero at the hall or on party duty. Called hourly */
+export function seatHour(g){
+  const C = fixCompany(g), R = g.realm; if (!R) return; const seats = seatsFor(g);
+  if (R.seatAsk && (R.seatAsk.answer || C.members.length >= seats)){ if (!R.seatAsk.answer) R.seatAsk.answer = 'filled'; }
+  if (R.seatAsk && !R.seatAsk.answer) return;
+  if (C.opened >= seats) return;
+  C.opened++; if (C.members.length >= seats) return;
+  const s = stewardSeat(g); R.seatAsk = {seat: C.opened, at: g.clock || 0, n: s ? s.n : null, why: s ? s.why : null, answer: null};
+  feed(g, `Rank ${SEAT_RANKS[C.opened - 1]} opens a ${C.opened === 5 ? 'fifth' : 'sixth'} seat in the Company.${s ? ` The Steward suggests ${s.n}: ${s.why}.` : ' Nobody free fits it yet.'} You choose who fills it.`, {good: true});
+}
+export function stewardSeat(g){
+  const C = fixCompany(g), have = C.members.map(n => g.heroes[n].cls), need = lacking(have), away = new Set(awayNames(g));
+  const cand = Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && !postBound(h) && !injured(g, h));
+  if (!cand.length) return null;
+  const score = ([n, h]) => (need.some(k => fills(h.cls, k)) ? 100 : 0) + (have.includes(h.cls) ? 0 : 30) + (h.duty === 'party' ? 8 : 0) + (away.has(n) ? -4 : 0) + (h.lv || 1) + 10*(h.acumen || .6);
+  const [n, h] = cand.sort((a, b) => score(b) - score(a) || (a[0] < b[0] ? -1 : 1))[0];
+  const why = need.some(k => fills(h.cls, k)) ? `the Company wants ${need.includes('healer') && fills(h.cls, 'healer') ? 'another who heals' : 'another at the front'}` : !have.includes(h.cls) ? `a ${h.cls}, a calling the Company does not have` : `the fittest hero free (level ${h.lv || 1})`;
+  return {n, why};
+}
+/* the player's answer to the Steward's suggestion */
+export function answerSeat(g, take){ const Q = g.realm && g.realm.seatAsk; if (!Q || Q.answer) return false; Q.answer = take ? 'yes' : 'later'; if (take && Q.n) return promote(g, Q.n, null); return true; }
 export const isCompany = (g, n) => fixCompany(g).members.includes(n);
 /* changing who is in the Company (iq-m5-093, the user, 3 Nov: "does the game account for if i wish to change heroes
    out from the company?"). Who is in it changes at once; where everyone is follows the roads. At the hall the one
@@ -57,8 +94,10 @@ const SEAT_WORD = {front: 'nobody at the front', healer: 'nobody who heals'};
 /* why a hero cannot take a place in the Company now (or null): the seats are the party rule (iq-m5-066) */
 export function swapWhy(g, n, out){
   const C = fixCompany(g), h = g.heroes[n]; if (!h) return 'No such hero.'; if (C.members.includes(n)) return `${n} is in the Company already.`;
-  if (C.members.length < COMPANY_MAX && !out) return null;      // an empty seat filled never takes a seat away
-  if (!C.members.includes(out)) return 'Choose whose place they take.';
+  if (out && isFounder(g, out)) return `${out} is a founder: the founders ride with the Company for good.`;
+  if (!out){ const seats = seatsFor(g); if (C.members.length < seats) return null;
+    return seats < COMPANY_MAX ? `Every seat is taken: rank ${SEAT_RANKS[seats]} opens another.` : 'Every seat is taken: change who sits in one.'; }
+  if (!C.members.includes(out)) return 'Choose whose seat they take.';
   const cls = m => (g.heroes[m] || {}).cls, before = lacking(C.members.map(cls)), lost = lacking(C.members.map(m => m === out ? h.cls : cls(m))).filter(k => !before.includes(k));
   return lost.length ? `Would leave the Company with ${lost.map(k => SEAT_WORD[k]).join(' and ')}.` : null;
 }
@@ -79,8 +118,8 @@ export function promote(g, n, out){
   const T = g.realm && g.realm.trip, away = companyOut(g), RJ = (g.realm && g.realm.rejoin) || [], hand = C.hand || (C.hand = {});
   const said = swapWhat(g, n, out);
   const extra = away ? [...keptWith(g)].filter(x => !Object.values(T.stand || {}).includes(x) && !Object.values(hand).includes(x)) : [];      // (a stand-in in an empty seat)
-  if (out){ const i = C.members.indexOf(out); if (i < 0) return false; C.members[i] = n; }      // (in a Company not full too: SWAP on a member's row)
-  else if (C.members.length < COMPANY_MAX) C.members.push(n); else return false;
+  if (out){ const i = C.members.indexOf(out); if (i < 0) return false; C.members[i] = n; }      // (in a Company not full too: CHANGE on a seat's row)
+  else if (C.members.length < seatsFor(g)) C.members.push(n); else return false;
   const left = C.left || (C.left = {}); delete left[n]; if (out) left[out] = n; for (const k of Object.keys(left)) if (!g.heroes[k] || C.members.includes(k)) delete left[k];      // (who took whose place: the hand-over's words)
   // the journeys follow: the newcomer comes to the Company (not home), the one leaving goes home (not to the Company)
   for (const q of RJ){ if (q.name === n) q.home = false; if (q.name === out) q.home = true; }
@@ -99,14 +138,16 @@ export function keptWith(g){
   const T = g.realm && g.realm.trip, C = fixCompany(g), out = new Set(); if (!T) return out; const here = new Set([...(T.party || []), ...(T.carry || [])]);
   for (const m of C.members) if (!here.has(m)){ const s = (T.stand || {})[m], k = (C.hand || {})[m]; if (s) out.add(s); if (k) out.add(k); }
   // and stand-ins in the seats the Company has no member for (sim/company.js companyParty: they are not named in T.stand)
-  let empty = COMPANY_MAX - C.members.length; for (const n of T.party || []) if (empty > 0 && !C.members.includes(n) && !out.has(n) && !(C.left && C.left[n])){      // (never the one just swapped out)
+  let empty = BASE_SEATS - C.members.length; for (const n of T.party || []) if (empty > 0 && !C.members.includes(n) && !out.has(n) && !(C.left && C.left[n])){      // (never the one just swapped out)
      out.add(n); empty--; }
   return out;
 }
-export function dismiss(g, n){ const C = fixCompany(g), i = C.members.indexOf(n); if (i < 0 || C.members.length <= 1) return false;
+/* EMPTY: a hero leaves an extra seat (never a founder) */
+export function dismiss(g, n){ const C = fixCompany(g), i = C.members.indexOf(n); if (i < 0 || C.members.length <= 1 || isFounder(g, n)) return false;
   const rest = C.members.filter(m => m !== n).map(m => g.heroes[m].cls); if (lacking(rest).some(k => !lacking(C.members.map(m => g.heroes[m].cls)).includes(k))) return false;      // (never leaves it without its seats)
   C.members.splice(i, 1); for (const q of (g.realm && g.realm.rejoin) || []) if (q.name === n) q.home = true;
-  feed(g, companyOut(g) && withCoNow(g, n) ? `${n} leaves the Company, but travels with it in the empty seat until it is home.` : `${n} leaves the Company for the squads.`); return true; }
+  const L = C.left || (C.left = {}); L[n] = '-';      // (never kept on as a stand-in: they head home)
+  feed(g, companyOut(g) && withCoNow(g, n) ? `${n} leaves the Company and heads home to the hall when it next rests.` : `${n} leaves the Company${(g.heroes[n] || {}).duty === 'party' ? ' for the squads' : ''}.`); return true; }
 function feed(g, text, o){ const R = g.realm; if (!R) return; R.feed.push(Object.assign({day: Math.floor((g.clock || 0) / 1800) + 1, text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
 
 /* ------------------------------------------------------------------ places: the hall, Greywater, a site's camp */
@@ -182,7 +223,7 @@ export function companyParty(g){
   const pool = () => Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && !names.includes(n) && !onSquad.has(n) && !alone.has(n) && !injured(g, h) && !postBound(h));
   const score = ([n, h]) => (h.lv || 1) + 10*(h.acumen || .6) + (h.duty === 'party' ? 3 : 0) - (heldByGear(g, n) ? 50 : 0);      // a stand-in whose gear is fit to fight first (sim/wear.js; light wear is fit, iq-m5-092)
   const want = C.members.filter(n => !fit(n)).map(n => [n, g.heroes[n].cls]);
-  for (let i = C.members.length; i < COMPANY_MAX; i++) want.push([null, null]);
+  for (let i = C.members.length; i < BASE_SEATS; i++) want.push([null, null]);      // (stand-ins only in the four first seats: an extra seat left empty stays empty, the player's choice)
   // the seats come first: the party rule (someone at the front and someone who heals; iq-m5-066)
   want.sort((a, b) => (isFront(b[1]) || isHealer(b[1]) ? 1 : 0) - (isFront(a[1]) || isHealer(a[1]) ? 1 : 0));
   for (const [m, cls] of want){
