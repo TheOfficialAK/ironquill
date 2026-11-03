@@ -247,6 +247,9 @@ const STATES = [
 ];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
+  // the language engine reads every line drawn on every screen (iq-m5-099, tools/police/language.mjs): the guild's name as
+  // written, no dice jargon, no Day N, no counts of rooms or steps, no renamed words; a fault prints as "words:"
+  const LGM = await import(require('url').pathToFileURL(require('path').join(__dirname, 'police', 'language.mjs')).href);
   const b = await chromium.launch(); let problems = 0; const missing = new Set();
   for (const [phone, w, h, dpr] of PHONES){
     const c = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true}); const p = await c.newPage();
@@ -315,11 +318,12 @@ const STATES = [
           const outside = B.texts.filter(t => t.str.trim() && !TT.includes(t) && t.x < Q.x + Q.w && Q.x < t.x + t.w && t.y < Q.y + Q.h && Q.y < t.y + t.h); if (outside.length) tipsBad.push(`tip "${nm}": text spills out of its card: ${outside[0].str}`);
           for (let i = 0; i < TT.length; i++) for (let j = i + 1; j < TT.length; j++){ const a = TT[i], b2 = TT[j]; if (a.x < b2.x + b2.w && b2.x < a.x + a.w && a.y < b2.y + b2.h && b2.y < a.y + a.h) tipsBad.push(`tip "${nm}": ${a.str} <-> ${b2.str}`); }
           for (const c of B.cut || []) tipsBad.push(`tip "${nm}" cut short: ${c}`); B.missing.forEach(m => A.missing.add(m)); }
-        return {over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle};
+        return {over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str)};
       }, [js, process.env.TIPS !== '0']); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));
-      if (res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
+      res.words = await LGM.rendered(res.said || []);
+      if (res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length || res.words.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.words) console.log('   words: ' + o); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
         await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`}); }
       else if (process.env.ALL) await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`});
     }
