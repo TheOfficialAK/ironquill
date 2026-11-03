@@ -8,6 +8,7 @@
 //           the game draw each frame lit, unlit and without each person in turn: the light on each person's pixels must
 //           not change across their body by a hard edge (pixels three apart whose light differs by over a quarter) or
 //           spread widely; and the same frame lit the old way must still show the edge (so the stage still tests it)
+//   cards   (with PORT) the decision cards' buttons pressed as a player would (tools/cardpress113.cjs)
 // The foot and top of every screen on the installed iPhone are checked by the UI audit (tools/uiaudit.cjs, "iPhone 17 Pro
 // installed": a window reported 63 px short of the screen).
 import fs from 'fs';
@@ -42,4 +43,13 @@ export async function frames(){
   if (!oldHard) out.push(F('warn', 'lighting', 'Lit the old way, no staged frame shows the hard edge any more: the stage no longer tests what it was made for.', 'tools/unitlight113.cjs'));
   out.push(F('info', 'lighting', `${n} people measured across ${Object.keys(R).length} lit frames (${oldHard} of them cut by an edge when lit the old way).`, 'tools/unitlight113.cjs')); return out; }
 
-if (import.meta.url === `file://${process.argv[1]}`){ const r = [...await stat(), ...await frames()]; for (const f of r) console.log(`${f.sev.padEnd(5)} ${f.text}  [${f.where}]`); console.log(r.filter(f => f.sev === 'error').length ? 'FAIL' : 'people lit as a whole'); }
+/* the decision cards' buttons pressed as a player would (tools/cardpress113.cjs): the forward camp's question and the
+   deeper dungeons' note had their whole-card tap target in front of their buttons, so time stood still with no way on */
+export async function cards(){
+  const port = process.env.PORT; if (!port) return [F('info', 'ui', 'The decision cards\' buttons were not pressed (serve the folder and set PORT to include it).', 'tools/cardpress113.cjs')];
+  try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); } catch (e){ return [F('info', 'ui', `No game server on port ${port}: the decision cards' buttons were not pressed.`, 'tools/cardpress113.cjs')]; }
+  let txt = ''; try { txt = execSync(`node tools/cardpress113.cjs ${port}`, {cwd: ROOT, encoding: 'utf8', timeout: 600000}); } catch (e){ txt = String(e.stdout || '') + String(e.message || ''); }
+  if (/the cards' buttons work/.test(txt)) return [F('info', 'ui', 'The forward camp\'s question and the deeper dungeons\' note: every button pressed does its work (the realm and the hall).', 'tools/cardpress113.cjs')];
+  return txt.trim().split('\n').filter(Boolean).slice(0, 8).map(l => F('error', 'ui', `A decision card's button: ${l}`, 'src/view/hud.js')); }
+
+if (import.meta.url === `file://${process.argv[1]}`){ const r = [...await stat(), ...await frames(), ...await cards()]; for (const f of r) console.log(`${f.sev.padEnd(5)} ${f.text}  [${f.where}]`); console.log(r.filter(f => f.sev === 'error').length ? 'FAIL' : 'people lit as a whole'); }
