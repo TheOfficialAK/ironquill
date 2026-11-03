@@ -117,6 +117,7 @@ export function spellLife(sid){ const L = SPELLS[sid]; if (!L) return .9; let b 
    e = the sim's {type: 'skill', id, name, sid, x, y, tx, ty}; fx, nums the world view's lists. Works out who the cast
    reaches (its target, the friends a heal or a ward or a song reaches, the foes an area strikes) so each part follows the
    one it is on; the cast's name in gold when it does good to the Company, and a short word over each other friend. */
+export const WORD_DY = -54, WORD_LIFE = .9, WORD_ROOM = 1.8;      // a friend's word: starts a little below the feet (world.js draws a label 44 px over its point, less dy), rises for .9 s
 const REACH = {heal: 5, wardall: 6, buff: 7, choir: 99, martyr: 99, mercy: 99, rampart: 4, avenge: 7, miracle: 99, zone: 2.5};
 export function spellIngest(e, fx, nums, run){
   const q = skillOf(e.sid) || {}, caster = whoIs(run, e.id), side = sideOf(e.sid, caster), team = caster && caster.team != null ? caster.team : 0;
@@ -134,8 +135,12 @@ export function spellIngest(e, fx, nums, run){
   fx.push(f);
   const col = side === 'friend' ? SIDE_COL.friend.word : side === 'theirs' ? SIDE_COL.theirs.word : side === 'mixed' ? '#ffd9a0' : SIDE_COL.harm.word;
   if (e.name) nums.push({id: e.id, foe: team !== 0, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, col, dx: 0, dy: 12, follow: true, life: 1.3});
-  const word = WORD[q.kind] || (q.kind === 'buff' || q.kind === 'frenzy' ? STAT_WORD[q.k] : null);
-  if (word && (side === 'friend' || side === 'theirs' || side === 'mixed') && nums.length < 14) for (const a of al) if (a !== caster) nums.push({id: a.id, foe: team !== 0, x: 0, y: 0, t: 0, n: word, col: side === 'theirs' ? SIDE_COL.theirs.word : '#ffe9a8', dx: 0, dy: -46, follow: true, life: 1.1, word: true});      // (from the friend's feet, rising: never over the cast's name)
+  // the word, once for the friends it reaches (never one a head: words standing together pile up), at their middle, from
+  // below their feet rising to their waists, so it never meets the cast's name over the caster's head or the name tags;
+  // unsaid when another word is still rising there (like speech: no room, no word)
+  const word = WORD[q.kind] || (q.kind === 'buff' || q.kind === 'frenzy' ? STAT_WORD[q.k] : null), others = al.filter(a => a !== caster);
+  if (word && side !== 'harm' && others.length && nums.length < 14){ const wx = others.reduce((s2, a) => s2 + a.x, 0)/others.length, wy = others.reduce((s2, a) => s2 + a.y, 0)/others.length;
+    if (!nums.some(m => m.word && m.t < .7 && Math.hypot(m.x - wx, m.y - wy) < WORD_ROOM)) nums.push({x: wx, y: wy, t: 0, n: word, col: side === 'theirs' ? SIDE_COL.theirs.word : '#ffe9a8', dx: 0, dy: WORD_DY, life: WORD_LIFE, word: true}); }
   return f;
 }
 
@@ -556,7 +561,7 @@ LAYERS.taunt = (C, o) => { const {g, R, now} = C, q = u(C, C.W, C.W + .25), live
     line(g, x, y - 16, x + (C.hx - x)*ease(q), y - 16 + (C.hy - 16 - y + 16)*ease(q), SIDE_COL.harm.rim, .55*live, 1); px(g, x - 1, y - 48, 2, 6, R[1], live); px(g, x - 1, y - 40, 2, 2, R[1], live); glow(g, x, y - 44, 7, R[1], .35*live); } };
 /* dash: afterimages along the dash, streaks and dust (a shield charge, guarding a friend, a tumble, a falcon's leap, a
    blink of stars, a step through shadow, a great charge) */
-function ghostOf(g, h, x, y, c, a){ if (a <= 0 || !ART.gearLayers) return; const {gearLayers, sprTint} = ART; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, a); const col = `rgb(${c})`; for (const n of gearLayers(h)) sprTint(g, n, x, y, h.facing < 0, 1, col); g.restore(); }
+function ghostOf(g, h, x, y, c, a){ if (a <= 0 || !ART.gearLayers || typeof document === 'undefined') return; const {gearLayers, sprTint} = ART; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, a); const col = `rgb(${c})`; for (const n of gearLayers(h)) sprTint(g, n, x, y, h.facing < 0, 1, col); g.restore(); }
 export const ART = {gearLayers: null, sprTint: null};
 LAYERS.dash = (C, o) => { const {g, R, hx, hy, dir, f} = C, [ox, oy] = C.S(f.x, f.y), q = u(C, 0, .45), live = 1 - u(C, .45, .9); C.I = Math.max(C.I, .2); if (live <= 0) return; const far = Math.hypot(hx - ox, hy - oy) > 6;
   if (o.k === 'blink' || o.k === 'shadow'){ for (const [x, y, w] of [[ox, oy, 1], [hx, hy, 1]]){ if (o.k === 'blink'){ for (let i = 0; i < 10; i++){ const an = i/10*TAU + q*2, rr = 3 + q*16; part(g, i % 3 ? 'mote' : 'star', x + Math.cos(an)*rr, y - 14 + Math.sin(an)*rr*.8, 0, R, live*w, 0); } glow(g, x, y - 14, 14, R[1], .4*live); }

@@ -83,7 +83,7 @@ function arrow(g, x0, y0, x1, y1, c, fl, a){ const dx = x1 - x0, dy = y1 - y0, l
   g.fillStyle = rgba('255,255,255', a); g.beginPath(); g.moveTo(x1 + ux*3, y1 + uy*3); g.lineTo(x1 - uy*1.6, y1 + ux*1.6); g.lineTo(x1 + uy*1.6, y1 - ux*1.6); g.fill();
   g.strokeStyle = rgba(fl, a); g.lineWidth = 1; for (const s of [-1, 1]){ g.beginPath(); g.moveTo(x0 + ux*2.5, y0 + uy*2.5); g.lineTo(x0 - uy*s*2, y0 + ux*s*2); g.stroke(); } }
 /* a hero's silhouette in a colour (afterimages, mirror images) */
-function ghost(g, h, x, y, c, a){ if (a <= 0 || !ART.gearLayers) return; const {gearLayers, sprTint} = ART; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, a); const col = `rgb(${c})`; for (const n of gearLayers(h)) sprTint(g, n, x, y, h.facing < 0, 1, col); g.restore(); }
+function ghost(g, h, x, y, c, a){ if (a <= 0 || !ART.gearLayers || typeof document === 'undefined') return; const {gearLayers, sprTint} = ART; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, a); const col = `rgb(${c})`; for (const n of gearLayers(h)) sprTint(g, n, x, y, h.facing < 0, 1, col); g.restore(); }
 
 /* what stays a while; drawn every frame from the run's state */
 /* the new callings' own moves (iq-m5-066), each an event the sim sends (sim/run.js): the berserker's leap (dust and a

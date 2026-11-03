@@ -94,8 +94,10 @@ function teleDress(g, kind, x, y, rx, ry, k, R, now, z){
 export function foeIngest(e, fx, nums, run){
   const F = FOE_FX[e.type === 'zone_hit' ? e.kind : e.type === 'mode' ? (e.mode === 'bulwark' ? 'mode' : '') : e.type];
   const seed = 1 + Math.floor(Math.random()*999), foe = id => run.foes.find(f => f.id === id), push = o => { fx.push(Object.assign({k: 'foefx', t: 0, seed}, o)); return true; };
-  if (e.type === 'heal'){ const f = foe(e.id); if (!f) return false;      // a foe mended (a healer's, a vampire's drink, a blood aura): theirs, crimson
-    nums.push({x: e.x, y: e.y, t: 0, n: '+' + Math.round(e.n*(run.ns || 1)), col: THEIRS.word, dx: (Math.random() - .5)*10, dy: 0}); return push({move: 'heal', id: e.id, life: FOE_FX.heal.life}); }
+  if (e.type === 'heal'){ const f = foe(e.id), n = Math.round(e.n*(run.ns || 1)), q = healRoom(nums, e, !!f);      // a heal's number; numbers landing together (a party heal on friends standing close) summed into one, as life steal's are
+    if (q){ q.sum = (q.sum || parseInt(String(q.n).slice(1), 10) || 0) + n; q.n = '+' + q.sum; } else nums.push({x: e.x, y: e.y, t: 0, n: '+' + n, sum: n, heal: true, foeHeal: !!f, col: f ? THEIRS.word : undefined, dx: 0, dy: clearOfNames(nums, run, e)});
+    if (!f){ fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); return true; }
+    return push({move: 'heal', id: e.id, life: FOE_FX.heal.life}); }      // a foe mended (a healer's, a vampire's drink, a blood aura): theirs, crimson
   if (!F) return false;
   if (e.type === 'zone_hit'){ const src = run.foes.find(f => f.alive && f.kit) || null, z = run.zones.find(q => q.id === e.id); return push({move: e.kind, x: e.x, y: e.y, el: (z && z.el) || elOf(src), r: z ? z.r : 1.4, dx: z ? z.dx : 1, dy: z ? z.dy : 0, len: z ? z.len : 3, life: F.life}); }
   if (e.type === 'bolt'){ const f = foe(e.from); return push({move: 'bolt', from: e.from, id: e.id, el: elOf(f), life: F.life}); }
@@ -103,6 +105,16 @@ export function foeIngest(e, fx, nums, run){
   if (e.type === 'shell' || e.type === 'shield' || e.type === 'stagger' || e.type === 'mode'){ const f = foe(e.id); if (!f) return false; return push({move: e.type, id: e.id, el: elOf(f), life: F.life}); }
   if (e.type === 'summon' || e.type === 'blink') return push({move: e.type, x: e.x, y: e.y, life: F.life});
   return false; }
+/* a number kept clear of a cast's name still rising over a caster beside it: lowered until there is a line between them
+   (both rise at the same pace, so a gap kept at the start is kept); world px as view/world.js lays them (16 x 8 a cell) */
+export function clearOfNames(nums, run, e){ let dy = 0; const sx = (e.x - e.y)*16, sy = (e.x + e.y)*8;
+  for (const m of nums){ if (!m.skill || m.t > .9) continue; const c = (m.foe ? run.foes : run.heroes).find(h => h.id === m.id); if (!c) continue;
+    const cx = (c.x - c.y)*16, cy = (c.x + c.y)*8, half = String(m.n).length*3.5 + 14; if (Math.abs(cx - sx) > half) continue;
+    const gap = (sy - 44) - (cy - 44 - (m.dy || 0) - m.t*26); if (gap < 12) dy = Math.min(dy, gap - 12); }
+  return dy; }
+/* a heal number already rising close by (a pace and a half, just landed) for the same side, to sum into: numbers never sit on
+   one another (the UI engine's rule) */
+export function healRoom(nums, e, foe){ return nums.find(m => m.heal && !!m.foeHeal === foe && m.t < .35 && Math.abs(m.x - e.x) + Math.abs(m.y - e.y) < 1.5) || null; }
 /* ------------------------------------------------------------------ one move, every frame */
 export function drawFoeFx(g, f, S, run, now, pos){
   const k = clamp(f.t/f.life), P = pos || (e => [e.x, e.y]), R = rampOf(f.el), q = rand(f.seed || 1), live = 1 - clamp((k - .6)/.4);

@@ -125,6 +125,22 @@ export async function data(){
   for (const shape of ['circle', 'line']){ const {run, S} = stage('knight', 0); P.reset(); FF.drawDanger(P.g, {id: 1, kind: 'slam', shape, x: 5, y: 5, r: 1.5, dx: 1, dy: 0, len: 3, w: 1.2, t: .5, dur: 1.2}, S, 3, run);
     const bad = [...P.log.cols].filter(c => { const [r, g2, b] = c.split(',').map(Number); return !(r >= g2 && r >= b) && !/^(232,224,204|40,14,10)$/.test(c); });
     if (bad.length) out.push(F('error', 'foe fx', `A foe's ${shape} warning uses colours outside red and orange: ${bad.slice(0, 3).join(' / ')}.`, 'src/view/foefx.js drawDanger')); }
+  // ---- words and numbers never on one another (the UI engine): a friendly cast reaching friends standing together, its
+  // name over the caster, its word over the friends, the heals' numbers; laid out as view/world.js draws them (44 px over the
+  // point, less dy, rising 26 px a second; drawLabels' scale k), at the dungeon's zoom .64 and at 1.4
+  { const FT = await imp('src/gfx/font.js'); let bad = 0;
+    for (const [id, cls] of ids){ const kind = SP.kindOf(id); if (kind === 'passive' || !SB.SPELLS[id]) continue;
+      for (const team of [0, 1]){ const {run, me, al, down, f1, S} = stage(cls, team), pool = team ? run.foes : run.heroes; down.downed = false; down.hp = 60; al.x = al.px = 4.5; al.y = al.py = 5.5; down.x = down.px = 4.6; down.y = down.py = 4.6;
+        const extra = Object.assign({}, al, {id: 4, x: 5.4, y: 5.7, px: 5.4, py: 5.7}); pool.push(extra);
+        if (SP.sideOf(id, me) === 'harm') continue; const friendly = /^(heal|hot|beacon|revive|raise|martyr|intercept)$/.test(kind), tg = /revive|raise/.test(kind) ? down : friendly ? al : f1;
+        const fx = [], nums = []; SP.spellIngest({type: 'skill', id: me.id, name: (SK.skillOf(id) || {}).name || id, sid: id, x: me.x, y: me.y, tx: tg.x, ty: tg.y}, fx, nums, run);
+        if (/^(heal|choir|beacon|revive|raise|martyr|last)$/.test(kind)) for (const a of pool) if (a === tg || kind === 'heal' || kind === 'choir') FF.foeIngest({type: 'heal', x: a.x, y: a.y, n: 123, id: a.id}, fx, nums, run);
+        for (const z of [.64, 1.4]){ const k = z/.8;
+          for (const t of [0, .2, .45, .7, .88]){ const R = [];
+            for (const n of nums){ if (t >= (n.life || .9)) continue; const e = n.follow ? (n.foe ? run.foes : run.heroes).find(h => h.id === n.id) : null, [x, y] = S(e ? e.x : n.x, e ? e.y : n.y), up = (n.roll ? Math.min(t, .4) : t)*26 + (n.dy || 0);
+              const lx = (x + (n.dx || 0))*k, ly = (y - 44 - up)*k, w = FT.textWidth(String(n.n)); R.push([lx - w/2 - 1, ly - 1, lx + w/2 + 1, ly + 8, n.n]); }
+            for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++){ const A = R[i], B = R[j]; if (A[0] < B[2] && B[0] < A[2] && A[1] < B[3] && B[1] < A[3]){ bad++; if (bad <= 6) out.push(F('error', 'skill fx', `${id} (${team ? 'a foe\'s' : 'a hero\'s'}, zoom ${z}): "${A[4]}" and "${B[4]}" overlap ${t}s after the cast.`, at)); } } } } } }
+    if (bad > 6) out.push(F('error', 'skill fx', `${bad - 6} more overlaps of words, names and numbers.`, at)); }
   if (!out.some(o => o.sev === 'error')) out.push(F('info', 'skill fx', `${ids.length} skills, each its own look and icon; friend and harm told apart for each; the brightest cast lights ${(worst.white*100).toFixed(2)}% of a dark view near white (${worst.id}); ${Object.keys(FF.FOE_FX).length} foe moves each drawn, warnings red and orange, theirs never gold.`, at));
   SP.FXSTAT.on = false; return out;
 }
