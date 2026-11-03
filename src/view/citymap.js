@@ -24,7 +24,7 @@ import { DAY, weatherAt } from '../sim/realm.js';
 import { gathering, HOUSES } from '../sim/houses.js';
 import { PLACES, SERVICES, placeById } from '../sim/world.js';
 import { population, lifeNow } from '../sim/life.js';
-import { speak, actSay } from '../sim/voices.js';
+import { speak, actSay, freshPick } from '../sim/voices.js';
 import { makeSpec, painted, isPainted, shadeOf } from './buildart.js';
 import { art, artSteps, artReady, cartArt, cartReady } from './propart.js';
 import { epithetHere, withEpithet } from '../sim/epithets.js';
@@ -2336,17 +2336,17 @@ export class CityMap {
         else if (w.companion) text = pick(SAY.courtesan);
         else if (w.pub) text = folkMood(g, 'patron', MO) || pick(SAY.patron);
         else if (!w.hero && !w.rival && (text = folkMood(g, 'folk', MO))){}
-        else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = pick(lines);
+        else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = w.hero ? freshPick(lines) : pick(lines);
           // a hero of the Company close by who is known here by name (sim/epithets.js), or whose friend this is (sim/friends.js): greeted
           if (w.person && Math.random() < .55){ const kn = [...this.walkers.values()].find(q => q.hero && !q.away && g.heroes[q.name] && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 4); const hh = kn && g.heroes[kn.name];
             if (hh){ const fr = friendAt(g.life, kn.name, this.place), ep = epithetHere(hh, this.place);
               if (fr && fr.id === w.person.id) text = pick([`${kn.name}! Come by later, will you?`, `There you are, ${kn.name}!`, `${kn.name}! I kept you a seat.`]);
               else if (ep) text = pick([`Good day, ${withEpithet(kn.name, ep.form)}!`, `Look, it's ${withEpithet(kn.name, ep.form)}!`, `Bless you, ${withEpithet(kn.name, ep.form)}.`, `Morning, ${withEpithet(kn.name, ep.form)}!`]); } } }
-        if (who && !/^\*/.test(text)) text = speak(who, text, null, answer && answer.by === w.name ? answer.mood : null);
+        if (!text) return; if (who && !/^\*/.test(text)) text = speak(who, text, null, answer && answer.by === w.name ? answer.mood : null, {names: Object.keys(g.heroes)});
         this.bubbles.push({id: w.id, text: String(text).replace('{h}', E && E.host ? HOUSES[E.host].name : this.P.name), t: 0});
         // the answer (iq-m5-078), a moment later, from the friend who heard it (a bubble waits while its t is below nought)
         if (answer && answer.by === w.name && answer.reply){ const m = [...this.walkers.values()].find(q => q.hero && q.name === answer.reply.name && !this.bubbles.some(b => b.id === q.id)), H2 = m && g.heroes[m.name];
-          if (H2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: H2.cls, traits: H2.traits || []}, answer.reply.text, null, answer.mood), t: -(1.4 + String(text).length*.035)}); } } }
+          if (H2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: H2.cls, traits: H2.traits || []}, answer.reply.text, null, answer.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + String(text).length*.035)}); } } }
   }
   /* a cart's way: along the wide streets only, turning at corners (never cutting across), its stops kept in the middle */
   /* the cart's lane (the user's point 17: carts stay on the road): the wide streets' cells at least two in from their
@@ -2501,3 +2501,5 @@ export class CityMap {
     this.cam[0] = Math.max(2, Math.min(d.W - 2, this.cam[0] - dX)); this.cam[1] = Math.max(2, Math.min(d.H - 2, this.cam[1] - dY)); }
 }
 const r0 = a => a && a.length ? a[Math.floor(Math.random()*a.length)] : null;
+
+export { SAY as CITY_SAY };      // (the hero chatter tables, read by the language engine's natural talk check, iq-m5-114)
