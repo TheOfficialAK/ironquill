@@ -22,6 +22,7 @@ import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD
 import { HOUSES } from '../sim/houses.js';
 import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, REALM_SEASON, nightK, duskK, winShare, riverHalf, coastLine, realmRivers, oldTownAt, townOnMap, TOWN_R } from '../world/rules.js';
 import { seasonAt, today } from '../sim/calendar.js';      // the map by the calendar's month (iq-m5-087)
+import { asMix, mistAt, flashAt, drawFlash } from './wxmix.js';      // the sky as it is seen, eased (iq-m5-094)
 import { TOWNS } from '../world/towns.js';
 import { worksOf, worksKey } from '../world/works.js';
 import { grownOf, quarterOnMap } from '../world/grow.js';
@@ -398,12 +399,12 @@ class World {
   /* the fog's lie at a map point (iq-m5-087): ch 0 a foggy day's banks, 1 a still morning's mist along the water; a
      density from 0 to 1 on a grid of 8 map pixels (bilinear between), its tiles of 8 by 8 cells worked out as they are
      first asked for; -1 when its tile is not ready and may not be made now */
-  fogAt(x, y, ch, may){ const gx = x/8, gy = y/8, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, a = this.fogCell(ix, iy, ch, may); if (a < 0) return -1;
-    const b = this.fogCell(ix + 1, iy, ch, may), c = this.fogCell(ix, iy + 1, ch, may), d = this.fogCell(ix + 1, iy + 1, ch, may); if (b < 0 || c < 0 || d < 0) return a;
+  fogAt(x, y, ch, may, now){ const gx = x/8, gy = y/8, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, a = this.fogCell(ix, iy, ch, may, now); if (a < 0) return -1;
+    const b = this.fogCell(ix + 1, iy, ch, may, now), c = this.fogCell(ix, iy + 1, ch, may, now), d = this.fogCell(ix + 1, iy + 1, ch, may, now); if (b < 0 || c < 0 || d < 0) return a;
     return (a*(1 - fx) + b*fx)*(1 - fy) + (c*(1 - fx) + d*fx)*fy; }
-  fogCell(i, j, ch, may){ const T = 8, ti = Math.floor(i/T), tj = Math.floor(j/T), key = ti*4096 + tj; let tile = this.fogLast && this.fogLast.key === key ? this.fogLast.tile : null;
-    if (!tile){ const M = this.fogT || (this.fogT = new Map()); tile = M.get(key); if (!tile){ if (!may) return -1; tile = this.fogTile(ti, tj); M.set(key, tile); if (M.size > 1200) M.delete(M.keys().next().value); } this.fogLast = {key, tile}; }
-    return tile[ch][(j - tj*T)*T + (i - ti*T)]/255; }
+  fogCell(i, j, ch, may, now){ const T = 8, ti = Math.floor(i/T), tj = Math.floor(j/T), key = ti*4096 + tj; let tile = this.fogLast && this.fogLast.key === key ? this.fogLast.tile : null;
+    if (!tile){ const M = this.fogT || (this.fogT = new Map()); tile = M.get(key); if (!tile){ if (!may) return -1; tile = this.fogTile(ti, tj); tile.born = now == null ? -1e9 : now; M.set(key, tile); if (M.size > 1200) M.delete(M.keys().next().value); } this.fogLast = {key, tile}; }
+    const v = tile[ch][(j - tj*T)*T + (i - ti*T)]/255, age = now == null ? 1e9 : now - tile.born; if (age < 600){ this.fogFading = true; return v*Math.max(0, age)/600; } return v; }      // (a tile just worked out fades in over 0.6 s, iq-m5-094)
   fogTile(ti, tj){ const T = 8, A0 = new Uint8Array(T*T), B0 = new Uint8Array(T*T), HIGH = {sea: .1, sand: .1, marsh: 0, farm: .2, wood: .3, hills: .6, pines: .7, ash: .55, peaks: 1};
     const x0 = ti*T*8, y0 = tj*T*8, segs = this.rivers.filter(([x1, y1, x2, y2, w]) => Math.max(x1, x2) + w + 30 > x0 && Math.min(x1, x2) - w - 30 < x0 + 64 && Math.max(y1, y2) + w + 30 > y0 && Math.min(y1, y2) - w - 30 < y0 + 64);
     for (let j = 0; j < T; j++) for (let i = 0; i < T; i++){ const x = x0 + i*8, y = y0 + j*8, k = this.biome(x, y), le = this.lakeAt(x, y);
@@ -860,24 +861,34 @@ export class RealmMap {
      (above all in Mistmoon, "river fogs at dawn") a mist lies along the water until it burns off by mid-morning. The
      density is the World's (a grid of 8 map pixels, worked out as it is first seen); each frame it is laid at a third of
      the screen's size and drawn soft over the land, under the travellers, so the Company is never lost in it */
-  fogAmount(g, hour, W){ if (W.k === 'fog') return {amt: 1, mist: false};
-    if (W.k === 'storm' || (W.k === 'rain' && W.sev >= 2) || hour < 4 || hour > 9) return null;
-    const day = today(g), m = seasonAt(day).month, still = hsh(day, (g.realm.seed | 0) + 5, 41) < [.5, .4, .3, .15, .15, .2, .55, .8, .6, .35, .3, .4][m]; if (!still) return null;
-    const k = hour < 6 ? (hour - 4)/2 : 1 - (hour - 6)/3; return k > .02 ? {amt: k*(m === 7 ? .95 : .75), mist: true} : null; }
+  fogAmount(g, hour, W){ const M = this.sky || asMix(W), fog = M.fog || 0, mist = mistAt(g, g.clock || 0, null);      // (iq-m5-094: by the eased sky, so a foggy day's banks gather and lift over the change of day, never at once)
+    if (fog > .02 && fog >= mist) return {amt: fog, mist: false}; return mist > .02 ? {amt: mist, mist: true} : null; }
+  /* the fog laid at a fifth of the screen's size (iq-m5-094, "no flickering ... like what happened with the fog"): its
+     samples sit on a grid fixed to the land (every fifth pixel of the map's screen plane), so panning never slides a
+     sample across the ground (it had been fixed to the screen, so the banks boiled as the view moved); the banks roll
+     as one with the wind, laid afresh when the grid or the amount moves on or every half second and slid smoothly by
+     fractions of a pixel between; the texture inside them read smoothly (it was read by whole cells, stepping); a part
+     of the map whose fog is not worked out yet fades in as it is (it was left clear, then popped in), and the fog just
+     beyond the view is worked out ahead of a pan */
   fogLayer(c, ox, oy, vw, vh, t, F){
-    const Wd = this.world, q = 5, fw = Math.ceil(vw/q) + 2, fh = Math.ceil(vh/q) + 2; let fc = this.fogC;
+    const Wd = this.world, q = vw > 400 ? 8 : 5, fw = Math.ceil(vw/q) + 3, fh = Math.ceil(vh/q) + 3; let fc = this.fogC;      // (zoomed right out, a coarser grid: the banks are broad)
     if (!fc || fc.width !== fw || fc.height !== fh){ fc = this.fogC = document.createElement('canvas'); fc.width = fw; fc.height = fh; this.fogI = fc.getContext('2d').createImageData(fw, fh); this.fogKey = null; }
-    // (laid afresh every fourth frame, or when the view moves: the banks roll slowly)
-    const key = ox + ',' + oy + ',' + F.mist + ',' + F.amt.toFixed(2); this.fogN = (this.fogN || 0) + 1;
-    if (this.fogKey === key && this.fogN % 4 && this.fogDone){ c.save(); c.imageSmoothingEnabled = true; c.drawImage(fc, 0, 0, fw*q, fh*q); c.restore(); return; } this.fogKey = key; this.fogDone = true;
-    const im = this.fogI, D = im.data, tex = Wd.tex, drift = t*1.6, col = hex(P.fog), ch = F.mist ? 1 : 0, t0 = performance.now(); let may = true;
-    for (let qy = 0; qy < fh; qy++) for (let qx = 0; qx < fw; qx++){ const a = ox + qx*q, b = oy + qy*q, x = a/2 + b - drift, y = b - a/2, i = (qy*fw + qx)*4;
-      if (qx === 0) may = performance.now() - t0 < 6;
-      const d = Wd.fogAt(x, y, ch, may); if (d < 0){ D[i + 3] = 0; this.fogDone = false; continue; }
-      const w = tex[((Math.floor(y/9 + t*.15)) & 63)*64 + ((Math.floor(x/9 - t*.2)) & 63)], v = Math.max(0, Math.min(1, d*(.72 + w*.56)*F.amt));
-      D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; D[i + 3] = v < .06 ? 0 : Math.round(Math.min(.86, v)*255); }
-    fc.getContext('2d').putImageData(im, 0, 0);
-    c.save(); c.imageSmoothingEnabled = true; c.drawImage(fc, 0, 0, fw*q, fh*q); c.restore(); }
+    const gx0 = Math.floor(ox/q) - 1, gy0 = Math.floor(oy/q) - 1, drift = t*1.6, key = gx0 + ',' + gy0 + ',' + F.mist + ',' + F.amt.toFixed(3), now = performance.now();
+    if (this.fogKey !== key || !this.fogDone || t - this.fogT0 > .5 || t < this.fogT0){ this.fogKey = key; this.fogDone = true; this.fogT0 = t; this.fogD0 = drift;
+      const im = this.fogI, D = im.data, tex = Wd.tex, col = hex(P.fog), ch = F.mist ? 1 : 0, t0 = now; let may = true; this.fogFading = false;
+      const texAt = (u, v) => { const iu = Math.floor(u), iv = Math.floor(v), fu = u - iu, fv = v - iv, at = (x, y) => tex[(y & 63)*64 + (x & 63)];
+        return (at(iu, iv)*(1 - fu) + at(iu + 1, iv)*fu)*(1 - fv) + (at(iu, iv + 1)*(1 - fu) + at(iu + 1, iv + 1)*fu)*fv; };
+      for (let qy = 0; qy < fh; qy++) for (let qx = 0; qx < fw; qx++){ const a = (gx0 + qx)*q, b = (gy0 + qy)*q, x = a/2 + b - drift, y = b - a/2, i = (qy*fw + qx)*4;
+        if (qx === 0) may = performance.now() - t0 < 8;
+        const d = Wd.fogAt(x, y, ch, may, now); if (d < 0){ D[i + 3] = 0; this.fogDone = false; continue; }
+        const w = texAt(x/9, y/9), v = Math.max(0, Math.min(1, d*(.72 + w*.56)*F.amt));
+        D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; D[i + 3] = v < .06 ? Math.round(v/.06*v*255) : Math.round(Math.min(.86, v)*255); }      // (the thinnest fog fades out rather than being cut off)
+      fc.getContext('2d').putImageData(im, 0, 0); if (this.fogFading) this.fogDone = false;
+      // the fog just beyond the view worked out ahead, a little each frame
+      if (performance.now() - t0 < 6){ const ch2 = F.mist ? 1 : 0, m = 90, t1 = performance.now();
+        for (let k = 0; k < 24 && performance.now() - t1 < 2; k++){ const a = ox - m + Math.random()*(vw + 2*m), b = oy - m + Math.random()*(vh + 2*m); Wd.fogAt(a/2 + b - drift, b - a/2, ch2, true, now); } } }
+    const dd = drift - this.fogD0;      // (the map's x moves by the drift: on the screen that is (dd, dd/2))
+    c.save(); c.imageSmoothingEnabled = true; c.drawImage(fc, gx0*q - ox + dd, gy0*q - oy + dd/2, fw*q, fh*q); c.restore(); }
   /* a drag on screen moves the camera across the map: screen (a, b) is map (a/2 + b, b - a/2) */
   pan(dx, dy){ if (!this.cam) return; const z = this.zoom || 1; this.cam[0] -= (dx/2 + dy)/z; this.cam[1] -= (dy - dx/2)/z; this.clamp(); this.follow = false; this.glide = null; }      // (a drag lets go of a glide to the Company, iq-m5-084)
   /* where the Company is on the road now, in map pixels, as draw() puts it (null when it is not travelling): FIND THE
@@ -911,10 +922,14 @@ export class RealmMap {
       const named = ((g.realm && g.realm.ships) || []).find(s => !this.sail.some(q => q.name === s.ship));      // a ship the guild named at Saltmere's launch day sails the lanes for good (sim/pastimes.js)
       this.sail.push({pts: fw ? ln.pts : ln.pts.slice().reverse(), f: this.t < 3 ? Math.random() : 0, sp: 8/Math.max(60, plen(ln.pts)), v: Math.floor(Math.random()*6), big: named ? false : Math.random() < .5, name: named ? named.ship : null}); }
     for (const sh of this.sail) sh.f += sh.sp*dt*6*(W0.shelter ? .2 : 1); this.sail = this.sail.filter(sh => sh.f < 1);
-    // clouds drift east with the wind, near the camera; more of them in bad weather
-    const W = W0, want = W.k === 'clear' ? 4 : W.k === 'cloud' ? 12 : W.k === 'fog' ? 6 : 16, cam = this.cam || [HALL.x, HALL.y];
-    if (this.clouds.length < want && Math.random() < dt*.6) this.clouds.push(makeCloud(cam[0] - 700 + Math.random()*900, cam[1] - 500 + Math.random()*1000, W.k));
-    for (const c of this.clouds) c.x += dt*(W.k === 'storm' ? 9 : 4); this.clouds = this.clouds.filter(c => Math.hypot(c.x - cam[0], c.y - cam[1]) < 1600);
+    // clouds drift east with the wind, near the camera; more of them in bad weather (iq-m5-094: by the eased sky, so a
+    // change of weather turns the sky over gradually: a cloud of the wrong kind thins away and one of the new kind thickens
+    // in, never popping in or out of view; the old count changed and the old clouds lingered all day)
+    const W = W0, M = this.sky || asMix(W0), want = Math.round(3 + 13*M.cloud*(1 - .6*(M.fog || 0))), ck = M.storm > .5 ? 'storm' : M.rain > .15 ? 'rain' : 'clear', cam = this.cam || [HALL.x, HALL.y];
+    const live = this.clouds.filter(c => !c.out); if (live.length < want && Math.random() < dt*.6) this.clouds.push(Object.assign(makeCloud(cam[0] - 700 + Math.random()*900, cam[1] - 500 + Math.random()*1000, ck), {kind: ck, f: 0}));
+    if (live.length > want + 1) live[0].out = true; for (const c of this.clouds) if (c.kind !== ck && c.kind) c.out = true;
+    for (const c of this.clouds){ c.x += dt*(2 + 8*(M.wind || 0)); c.f = Math.max(0, Math.min(1, (c.f == null ? 1 : c.f) + dt*(c.out ? -1/6 : 1/5))); }
+    this.clouds = this.clouds.filter(c => Math.hypot(c.x - cam[0], c.y - cam[1]) < 1600 && !(c.out && c.f <= 0));
     // chimney smoke from the places in view, and from the ash vents' places
     const pl = this.world && this.world.places;
     // (iq-m5-087: the Cinder Reach's coal smoke darker and heavier than a hearth's, a foundry's thick and black, climbing
@@ -928,12 +943,14 @@ export class RealmMap {
     /* (iq-m5-087, the realism audit: "snow while it rains") what falls is what the ground under it takes: rain on the
        green land, sleet where it falls over snow, snow itself over snow in winter (by the screen's column, from the map
        point under its middle) */
-    if (W.k === 'rain' || W.k === 'storm'){ const n = W.k === 'storm' ? 18 : [0, 4, 8, 16][W.sev || 2], vw0 = this.vw || 400, cols = this.precipCols(vw0);
-      for (let k = 0; k < n; k++){ const x = Math.random()*vw0, pk = cols[Math.min(cols.length - 1, Math.floor(x/40))];
-        if (pk === 2 || (pk === 1 && k & 1)) this.rain.push({x, y: -4, v: pk === 2 ? 34 + Math.random()*22 : 70 + Math.random()*30, flake: true, ph: Math.random()*6});
-        else this.rain.push({x, y: -4, v: (W.shelter ? 220 : 160) + Math.random()*60, len: W.shelter ? 5 : W.sev === 1 ? 2 : 3}); } }
-    for (const d of this.rain){ d.y += d.v*dt; if (d.flake) d.x += Math.sin(this.t*2 + d.ph)*dt*6; } this.rain = this.rain.filter(d => d.y < (this.vh || 900));
-    if (W.k === 'storm' && Math.random() < dt*.08) this.flash = .25; this.flash = Math.max(0, this.flash - dt);
+    // (iq-m5-094) each drop falls onto a point of the land, so the rain stays put as the map is panned (it moved with the
+    // screen), drifting with the wind its streak leans by; as many as the eased rain asks for a screen's worth of land
+    { const vw0 = this.vw || 400, vh0 = this.vh || 900, o = this.vo || [0, 0], cols = this.precipCols(vw0), P = M.rain || 0, want = Math.min(2400, Math.round(vw0*vh0/110*P)), R = this.rain;
+      const fresh = d => { const ax = o[0] - 20 + Math.random()*(vw0 + 40), ay = o[1] - 10 + Math.random()*(vh0 + 60), pk = cols[Math.max(0, Math.min(cols.length - 1, Math.floor((ax - o[0])/40)))], fl = pk === 2 || (pk === 1 && Math.random() < .5);
+        return Object.assign(d || {}, {ax, ay, h: 20 + Math.random()*150, flake: fl, ph: Math.random()*6.3, v: fl ? 30 + Math.random()*20 : pk === 1 ? 120 + Math.random()*30 : 170 + 70*P + Math.random()*40, vx: fl ? 6 + 14*(M.wind || 0) : 10 + 40*(M.wind || 0), len: pk === 1 ? 2 : 2 + Math.round(3*P)}); };
+      while (R.length < want) R.push(fresh(null));
+      for (let i = R.length - 1; i >= 0; i--){ const d = R[i]; d.h -= d.v*dt; if (d.h <= 0){ if (R.length > want) R.splice(i, 1); else fresh(d); } }
+      if (R.length > want + 600) R.length = want + 600; }
     for (const d of this.dust) d.t += dt; this.dust = this.dust.filter(d => d.t < .9);
     // shepherds and their flocks out on the pasture by day, near the camera, out of sight when they come and go
     if (Wd && this.viewBox){ const day = hour >= 6 && hour < 19, inView = (x, y) => { const a = IX(x, y), b = IY(x, y), [a0, b0, a1, b1] = this.viewBox; return a > a0 - 30 && a < a1 + 30 && b > b0 - 30 && b < b1 + 30; };
@@ -1071,7 +1088,7 @@ export class RealmMap {
     { const F = this.fogAmount(g, hour, weatherAt(g)); if (F) this.fogLayer(c, ox, oy, vw, vh, t, F); }
     TRACK = [];
     // the shepherds' flocks on the pasture, then the traffic on the roads
-    const lit = night || dusk, W1 = weatherAt(g), rainy = W1.k === 'rain' || W1.k === 'storm', lamps = this.lamps; lamps.length = 0; lamps.push(...siteLamps);
+    const lit = night || dusk, W1 = this.sky || asMix(weatherAt(g)), rainy = (W1.rain || 0) > .2, lamps = this.lamps; lamps.length = 0; lamps.push(...siteLamps);      // (hoods up once the rain has set in, iq-m5-094)
     this.grownLayer(c, g, S, vw, vh, lit);      // the quarters places grew for the guild's works (src/world/grow.js)
     this.treasuryLayer(c, g, S, vw, vh, t, lit, lamps, night, Wd);      // the Treasury's works out in the realm (Treasury II): roads, bridges, waystations, estates, ventures
     for (const F of this.flocks){ const [fx, fy] = S(F.x, F.y); if (fx < -40 || fx > vw + 40 || fy < -30 || fy > vh + 30) continue; const list = [];
@@ -1220,7 +1237,8 @@ export class RealmMap {
         this.partyPos = [x, y]; } } else this.partyPos = null;
     // cloud shadows on the ground
     occlude(c, got, ox, oy, TRACK); TRACK = null;
-    for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; c.globalAlpha = .16; c.drawImage(cl.shadow, x - cl.w/2 + 16, y - cl.h/2 + 22); c.globalAlpha = 1; }
+    { const SK = this.sky || asMix(weatherAt(g)), sunK = (1 - nightK(hour))*(1 - .5*duskK(hour))*(1 - .7*(SK.fog || 0));      // (no sun, no cloud shadows: none at night, faint at dusk and in fog, iq-m5-094)
+      if (sunK > .02) for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; c.globalAlpha = .16*sunK*(cl.f == null ? 1 : cl.f); c.drawImage(cl.shadow, x - cl.w/2 + 16, y - cl.h/2 + 22); c.globalAlpha = 1; } }
     // birds, smoke
     for (const b of this.birds) for (let i = 0; i < b.n; i++){ const [x, y] = S(b.x - i*5, b.y + (i % 2)*4 + i*2), w = Math.sin(t*10 + b.ph + i) > 0; c.fillStyle = '#1a1420'; c.fillRect(x - 2, y - (w ? 1 : 0) - 40, 2, 1); c.fillRect(x + 1, y - (w ? 1 : 0) - 40, 2, 1); c.fillRect(x, y - 40, 1, 1); }
     for (const s of this.smoke){ const x = Math.round(s.x - ox), y = Math.round(s.y - oy); if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue; const f = s.t/s.life;
@@ -1272,16 +1290,24 @@ export class RealmMap {
         if (!at) continue; taken.push([at[0], at[1], w2, h2]);
         c.globalAlpha = .75; c.drawImage(lc, at[0], at[1], w2, h2); c.globalAlpha = 1;
         if (at[0] + w2 > 0 && at[0] < vw && at[1] + h2 > 0 && at[1] < vh) this.regionText.push({str: Rg.name.toUpperCase(), x: Math.round((at[0] + 4)*uk), y: Math.round((at[1] + 4)*uk), w: Math.round((w2 - 8)*uk), h: Math.round(14*uk), c: Math.round(VW*(this.uiK || 1)), region: true}); } }
-    // clouds over everything
-    for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; c.globalAlpha = cl.a; c.drawImage(cl.img, Math.round(x - cl.w/2), Math.round(y - cl.h/2 - 60)); c.globalAlpha = 1; }      // (on whole pixels: a cloud drifting by fractions shimmered, the user's point 26)
-    // weather over everything
-    const W = weatherAt(g);
-    if (W.k === 'fog'){ c.fillStyle = 'rgba(190,196,210,.1)'; c.fillRect(0, 0, vw, vh); }      // (the banks themselves lie over the low ground: fogLayer)
-    if (W.k === 'storm'){ c.fillStyle = 'rgba(20,24,40,.25)'; c.fillRect(0, 0, vw, vh); }
-    if (W.shelter){ c.fillStyle = 'rgba(20,26,44,.16)'; c.fillRect(0, 0, vw, vh); }
-    if (this.rain.length){ c.fillStyle = W.shelter ? 'rgba(170,190,230,.62)' : 'rgba(170,190,230,.5)'; for (const d of this.rain){ if (d.flake) continue; const L = d.len || 3; for (let j = 0; j < L; j++) c.fillRect(Math.round(d.x - j*(W.shelter ? .4 : .15)), Math.round(d.y - j), 1, 1); }
-      c.fillStyle = 'rgba(236,242,250,.85)'; for (const d of this.rain) if (d.flake) c.fillRect(Math.round(d.x), Math.round(d.y), 1, 1); }
-    if (this.flash > 0){ c.fillStyle = `rgba(230,235,255,${this.flash*1.6})`; c.fillRect(0, 0, vw, vh); }
+    // clouds over everything (on whole pixels: a cloud drifting by fractions shimmered, the user's point 26), each
+    // thickening in and thinning away (iq-m5-094); by night and at dusk they take the same grade as the land under them
+    // (they were drawn after it, so they shone white over a dark map)
+    const NKc = nightK(hour), DKc = duskK(hour), SK = this.sky || asMix(weatherAt(g));
+    for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; const X = Math.round(x - cl.w/2), Y = Math.round(y - cl.h/2 - 60), f = cl.f == null ? 1 : cl.f; if (f <= 0) continue;
+      c.globalAlpha = cl.a*f; c.drawImage(cl.img, X, Y);
+      if (NKc > .01 || DKc > .01){ const sil = cl.sil || (cl.sil = silhouette(cl.img)); if (DKc > .01){ c.globalAlpha = cl.a*f*DKc*.3; c.drawImage(sil.dusk, X, Y); } if (NKc > .01){ c.globalAlpha = cl.a*f*NKc*.8; c.drawImage(sil.night, X, Y); } }
+      c.globalAlpha = 1; }
+    // the weather over everything, eased (iq-m5-094: a fog's veil, a storm's dark and a downpour's grey came on at once)
+    if (SK.fog > .01){ c.fillStyle = `rgba(190,196,210,${(.1*SK.fog).toFixed(3)})`; c.fillRect(0, 0, vw, vh); }      // (the banks themselves lie over the low ground: fogLayer)
+    const dk = .36*(SK.storm || 0) + .16*Math.max(0, Math.min(1, ((SK.rain || 0) - .7)/.3))*(1 - (SK.storm || 0)); if (dk > .004){ c.fillStyle = `rgba(20,24,40,${dk.toFixed(3)})`; c.fillRect(0, 0, vw, vh); }
+    // what falls, lit by the hour (a streak by day, barely seen at night), each drop over its own point of the land and
+    // leaning with the wind: its tail higher and back up-wind
+    if (this.rain.length){ const lk = 1 - .45*NKc, ra = ((.42 + .2*(SK.rain || 0))*lk).toFixed(3);
+      c.fillStyle = `rgba(170,190,230,${ra})`; for (const d of this.rain){ if (d.flake) continue; const sl = d.vx/d.v, x = d.ax - ox - d.h*sl, y = d.ay - oy - d.h; if (x < -6 || x > vw + 6 || y < -8 || y > vh) continue; for (let j = 0; j < d.len; j++) c.fillRect(Math.round(x - j*sl), Math.round(y - j), 1, 1); }
+      c.fillStyle = `rgba(236,242,250,${(.85*(1 - .55*NKc)).toFixed(3)})`; for (const d of this.rain){ if (!d.flake) continue; const x = d.ax - ox - d.h*d.vx/d.v + Math.sin(t*2 + d.ph)*2, y = d.ay - oy - d.h; if (x < -4 || x > vw + 4 || y < -4 || y > vh) continue; c.fillRect(Math.round(x), Math.round(y), 1, 1); } }
+    // lightning: a soft flash from above at the storm's own moments (view/wxmix.js; one setting for its strength)
+    drawFlash(c, vw, vh, flashAt(t, SK.storm || 0)*(1 - .35*NKc));      // (softer still at night, over a dark map)
     // the party's road event, as a bubble over it
     if (party && this.partyPos) this.labels.push({unit: true, own: true, x: this.partyPos[0], y: this.partyPos[1] - 24, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]});
     const ev = T && T.lastEvent; if (party && ev && (g.clock || 0) - ev.at < HOUR*1.2) this.labels.push({x: this.partyPos[0], y: this.partyPos[1] - 22, text: ev.text, bubble: true});
@@ -1289,6 +1315,9 @@ export class RealmMap {
     for (const l of this.labels){ l.x *= z; l.y *= z; } for (const h of this.hits){ h.x *= z; h.y *= z; h.w *= z; h.h *= z; }
   }
 }
+/* a cloud's shape in the night's grade and the dusk's, to lay over it as the land is graded under it (iq-m5-094) */
+function silhouette(img){ const mk = col => { const k = document.createElement('canvas'); k.width = img.width; k.height = img.height; const q = k.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, k.width, k.height); return k; };
+  return {night: mk('rgb(30,38,86)'), dusk: mk('rgb(236,150,104)')}; }
 /* the edge of the known world: a band of grey cloud, dark above and breaking up below */
 function makeFog(){
   const w = 160, h = 90, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), n = valueNoise(991);

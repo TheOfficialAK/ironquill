@@ -15,7 +15,7 @@ const P = (id, title, what, you, guild, finish, where) => ({id, title, what, you
 export const HANDBOOK = [
   P('play', 'How Ironquill plays',
     'A guild that runs itself. The Company, the guild\'s own party of up to four, travels the realm and fights on its own; you guide where it goes and how the guild is run.',
-    'Pick the Company\'s next stop, set the Charter, raise rooms, give heroes their jobs and answer the cards that ask you to decide. Time stands still while a card waits.',
+    'Pick the Company\'s next stop, set the Charter, raise rooms, give heroes their jobs and answer the cards that ask you to decide. Time stands still while a card waits. On opening, the start page shows the guild\'s card while the realm catches up (its picture follows the Company); CONTINUE takes you in.',
     'The Steward picks contracts, builds, hires, shops and pays wages by the Charter. Heroes fight, rest, train and live their stays in town on their own, and squads take contracts of their own.',
     'Raise the guild from rank F to rank S, take on harder grades, and meet the marks of the end game in the journal. A casual player gets there in about three months.',
     'The bar at the bottom: GUILD (the hall), HEROES, REALM (the map), ADVENTURE (a contract under way) and STASH. Tap a word, stat or chip to learn what it is; hold a button for the same.'),
@@ -273,7 +273,7 @@ export const HANDBOOK = [
     'Nothing to finish: each town has its own works, every master can make one piece at a time, and the Games come once a season, their tourney\'s final fought in the tiltyard (watch it when the Company is in the city). Spending gives standing and small, capped renown, never levels.',
     'TREASURY on the Guild screen; a town\'s WORKS chip; the AUCTION chip in Highmoor; the ledger\'s Treasury line.'),
   P('banner', 'The guild\'s name and banner',
-    'The guild starts out as the Godhand, a name you can change. It is said everywhere: by heroes and townsfolk, on the wall, in the feed, on the map and the boards. Its banner, the livery\'s two colours laid out by a division and an emblem, flies on the hall, the map and every flag of the guild.',
+    'The guild starts out as Godhand, a name you can change. It is said everywhere: by heroes and townsfolk, on the wall, in the feed, on the map and the boards. Its banner, the livery\'s two colours laid out by a division and an emblem, flies on the hall, the map and every flag of the guild.',
     'On the Guild screen\'s CHARTER tab tap RENAME to change the name, or DESIGN beside BANNER to pick a division and an emblem. Both are free and change at once; new colours are sewn through the Treasury\'s livery from rank D.',
     'Every line, old or new, reads with the name as it stands. The hall\'s banners, the chapter houses, the forward camp\'s standard, the Games\' herald, the squads\' pennants and the Company\'s standard all fly the design.',
     'Nothing to finish: change the name or the banner whenever you like. Nothing in the game\'s odds depends on either.',

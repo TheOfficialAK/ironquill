@@ -1,0 +1,12 @@
+// A contract that would not finish (iq-m5-082, the police's "callings in a fight"): played to its end, saying where the
+// leader's goal was and what lay on the floor if it runs past its time. Usage: node tools/stuck82.mjs [line index] [grade]
+import path from 'path';
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const { newRun, step } = await import(path.join(ROOT, 'src/sim/run.js')), C = await import(path.join(ROOT, 'src/sim/classes.js')), { realOpts, gradeSites } = await import(path.join(ROOT, 'tools/realopts.mjs'));
+const names = ['Brann', 'Wren', 'Odrin', 'Brynja'];
+const lines = [['paladin', 'ranger', 'mage', 'berserker'], ['knight', 'berserker', 'mage', 'cleric'], ['paladin', 'knight', 'ranger', 'mage']].concat(C.CALLINGS.filter(c => !['knight', 'paladin', 'berserker', 'ranger', 'mage', 'cleric'].includes(c)).map(c => ['knight', c, 'mage', 'cleric']));
+const want = process.argv[2] != null ? [+process.argv[2]] : lines.map((_, i) => i), grades = process.argv[3] ? [+process.argv[3]] : [2, 5];
+for (const i of want) for (const gr of grades){ const line = lines[i], site = gradeSites(gr)[0], seed = 900 + i*13 + gr, o = realOpts(site, seed, 1);
+  const run = newRun(Object.assign(o, {seed, party: line.map((cls, j) => ({name: names[j], cls, lv: site.level}))}));
+  let last = 0; while (!run.result && run.t < 9000){ step(run); if (run.t - last > 600){ last = run.t; const L = run.heroes[0]; console.log(`  t ${Math.round(run.t)} floor ${run.floorIdx + 1} desc ${run.descending} goal ${run.goal && run.goal.why} drops ${run.drops.filter(d => !d.taken).map(d => `${d.rar}@${d.x.toFixed(1)},${d.y.toFixed(1)} stuck ${d.stuck || 0}`).join(' ')} L ${L.x.toFixed(1)},${L.y.toFixed(1)} fight ${!!run.inFight} busy ${run.busy && run.busy.kind} last ${run.d.lastFloor} goalAt ${run.goal && [run.goal.x, run.goal.y].map(v => v && v.toFixed(1))} path ${L.path ? L.path.length : null} act ${L.act && L.act.k} heroes ${run.heroes.map(h => h.x.toFixed(0) + ',' + h.y.toFixed(0) + (h.alive ? '' : 'X') + (h.downed ? 'D' : '')).join(' ')} foes ${run.foes.filter(f => f.alive).length} boss ${run.foes.some(f => f.alive && f.boss)} stairsSeen ${run.stairsSeen} arena ${run.arenaSeen} pz ${(run.d.puzzles || []).map(p => p.kind + ':' + p.state).join(',')}`); } }
+  console.log(i, line.join(','), 'grade', gr, run.result ? 'finished at ' + Math.round(run.t) : 'NEVER FINISHED'); }

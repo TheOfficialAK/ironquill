@@ -117,7 +117,7 @@ export function seedRivalRelics(g){
 /* each day: relics go back out into the world. A guild that has disbanded scatters its hoard; a living rival loses one now
    and then; what the Ashen Cult carried off it loses again. Each returns to its own share, to be found again. Its own
    seeded stream; called from the changing world's day (sim/changes.js worldDay) */
-const RETURN_WHY = [n => `loses ${n} on a delve gone wrong`, n => `has ${n} stolen from its hall by a thief in the night`, n => `sells ${n} to pay a debt, and the dealer is robbed on the road`, n => `loses ${n} overboard on the way to a buyer`];
+const RETURN_WHY = [n => `loses ${n} on a contract gone wrong`, n => `has ${n} stolen from its hall by a thief in the night`, n => `sells ${n} to pay a debt, and the dealer is robbed on the road`, n => `loses ${n} overboard on the way to a buyer`];
 export function relicsDay(g){
   const R = g.realm; if (!R || !R.rivals) return 0; const day = dayNo(g), r = rng(hashSeed('relicsday', R.seed || 0, day)), back = [];
   for (const q of R.rivals.list || []){ if (!(q.relics || []).length) continue;

@@ -20,6 +20,7 @@ import { rng, hashSeed } from './rng.js';
 import { HOUR, dayNo, siteById, weatherAt, rankIndex } from './realm.js';
 import { REGIONS, COAST, RIVERS, PLACES, placeById } from './world.js';
 import { regionAt } from './services.js';
+import { precipFalls } from '../world/rules.js';
 import { dateOf } from './calendar.js';
 import { siteKindOf } from './puzzles.js';
 import { partyAt } from './trip.js';
@@ -74,9 +75,11 @@ export function campLand(g, C){
   const river = RIVERS.some(R => R.pts && lineD(pt, R.pts) < 70);
   const loc = region === 'cinder' || terrain === 'ash' ? 'cinder' : region === 'frostspine' ? (terrain === 'peaks' || r() < .6 ? 'snow' : 'mountain') : terrain === 'peaks' || terrain === 'hills' ? 'mountain'
     : region === 'gloamfen' || terrain === 'marsh' ? 'fen' : coast ? 'coast' : terrain === 'wood' || region === 'vellmarch' && r() < .55 ? 'forest' : 'meadow';
-  const W = weatherAt(g), winter = season === 'winter', cold = loc === 'snow' || winter && loc !== 'cinder' && loc !== 'coast';
-  const snowLying = loc === 'snow' || (winter && loc !== 'cinder' && r() < .55);
-  const snowing = (W.k === 'rain' || W.k === 'storm') && cold;
+  // snow lies and falls where the realm map paints it that month (world/rules.js precipFalls: 2 snow, 1 sleet; never on
+  // the Reach's warm ground), so the camp agrees with the map and the header's weather (view/wxmix.js)
+  const W = weatherAt(g), P = precipFalls(pt[0], pt[1], region, month);
+  const snowLying = P > 0 || loc === 'snow' && region === 'frostspine' && season !== 'summer';
+  const snowing = (W.k === 'rain' || W.k === 'storm') && P === 2;
   const country = {meadow: region === 'heartland' ? 'field' : 'wood', forest: 'wood', fen: 'fen', coast: 'field', mountain: 'hills', snow: 'snow', cinder: 'ash'}[loc];
   const dens = {meadow: .07, forest: .2, fen: .05, coast: .03, mountain: .06, snow: .07, cinder: .05}[loc];
   return {terrain, region, camp: {loc, country, dens, month, season, water: !!(river || r() < .2) && loc !== 'coast', snow: snowLying, snowing, overhang: loc === 'cinder' && r() < .5,

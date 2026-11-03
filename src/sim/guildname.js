@@ -3,9 +3,10 @@
    is filled with the guild's name as it stands when the text is drawn (gfx/font.js text, wrap, textWidth; draw.js big).
    So a feed line, a wall post, a deed, a rival's memory, a trophy, an item or a line of dialogue written under one
    name reads with the new name the moment the guild is renamed, and nothing in the save has to be rewritten.
-     «G»   the guild's name as the player wrote it ("the «G»" never doubles an article: "the Silver Hand" for "The
-           Silver Hand"; "«G»'s" is "Wolves'" for a name ending in s; all in capitals in a line that is)
-           called to after a comma, the bare name ("Road's closed, Silver Hand."); mid-sentence "the Silver Hand"
+     «G»   the guild's name exactly as the player wrote it, never with an article put before it (the user, 3 Nov:
+           "Godhand", not "the Godhand"): a "the" written before the mark is dropped, so "for the «G»" reads "for
+           Godhand", and a guild named "The Silver Hand" reads as written; "«G»'s" is "Wolves'" for a name ending in
+           s; all in capitals in a line that is
      «g»   the name in lower case (the wall's chatty voices), «g^» the same with a capital first letter
      «O»   the family name of Oswin, the old estate's founder (iq-m5-067e, the user, 1 Nov: "Randomised last name for
            all. the guild name should just be the guild name without ties"): drawn once per realm from its seed
@@ -29,12 +30,12 @@ export function fillGuild(s, name){
   const caps = !/[a-z]/.test(s.replace(/«[^»]*»/g, '')) && /[A-Z]/.test(s.replace(/«[^»]*»/g, ''));
   const up = v => caps ? v.toUpperCase() : v, poss = v => /s$/i.test(v) ? v + "'" : v + "'s";
   if (s.indexOf(OT) >= 0) s = s.replace(/«O»/g, () => up(FOUNDER.v));
-  return s.replace(/\b(the|The|THE) «G»('s)?/g, (m, a, p) => a + ' ' + up(p ? poss(bare) : bare))
+  // the name exactly as the player wrote it, never with an article put before it (the user, 3 Nov: "why is it called
+  // The Godhand btw, the guild is just Godhand"): a "the" written before the mark goes; a name the player began with
+  // "The" keeps its own
+  return s.replace(/\b(?:the|The|THE|teh) (?=«[Gg])/g, '')
     .replace(/«G»'s/g, () => up(poss(n)))
-    .replace(/(, )«G»/g, (m, c) => c + up(bare))      // called to ("Road's closed, Silver Hand.")
-    .replace(/([a-z] )«G»/g, (m, c) => c + up(bare === n ? n : 'the ' + bare))      // mid-sentence: "with the Silver Hand"
     .replace(/«G»/g, () => up(n))
-    .replace(/\b(the|The|teh) «g»/g, (m, a) => a + ' ' + bare.toLowerCase())      // (the wall's voice: "the «g» hall" never "the the ...")
     .replace(/«g\^»/g, () => { const l = n.toLowerCase(); return l.charAt(0).toUpperCase() + l.slice(1); })
     .replace(/«g»/g, () => n.toLowerCase());
 }

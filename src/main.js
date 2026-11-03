@@ -18,13 +18,14 @@ import { beyondScene } from './view/beyondscene.js';      // what happened beyon
 import { WorldView } from './view/world.js';
 import { Hud } from './view/hud.js';
 import { HallMap, daylight } from './view/hallmap.js';
+import { skyNow, precipFor, mistAt, WX_HERE, asMix } from './view/wxmix.js';      // the sky as it is seen, one eased picture for every view (iq-m5-094)
 import { RealmMap } from './view/realmmap.js';
 import { Cloud } from './net/cloud.js';
 import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
 import { tickHall } from './sim/hall.js';
 import { tripStep, tripBack, contractOpts, sceneNow, partyAt, readyFor } from './sim/trip.js';
 import { art } from './view/propart.js';
-import { siteById, realmDay, dayNo, DAY, weatherAt } from './sim/realm.js';
+import { siteById, realmDay, dayNo, DAY, weatherAt, HALL } from './sim/realm.js';
 import { resolveContract } from './sim/away.js';
 import { townDay } from './sim/town.js';
 import { rivalsHour, meetAt, wallHour, answerRequest, charterAnswer } from './sim/rivals.js';
@@ -53,6 +54,9 @@ import { campWatch, testRecord, CN_TEST } from './sim/campnight.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
 import { gamesSceneNow } from './sim/games.js';      // the Games' tourney final, fought in the tiltyard (round 6)
+import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf } from './view/startpage.js';      // the start page (iq-m5-088)
+import { startSummary } from './view/startinfo.js';
+startDone('books');      // the game's code has loaded (src/boot.js painted the start page while it did)
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
@@ -84,12 +88,13 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
   hud.arriving = id; if (!c.warmStep(20)) return true;
   // then the first frames drawn behind the cover, so the ground's chunks and the buildings' shadows are baked a few a
   // frame (run.warming in view/world.js) and the city opens on a frame that only stamps them
-  if (!c.prebaked){ c.sync(guild, townAway(id)); const tv = c.view(guild); tv.sky = weatherAt(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), tv.sky); tv.warming = 8;
+  if (!c.prebaked){ c.sync(guild, townAway(id)); const tv = c.view(guild); tv.sky = skyAt(id, null, true); tv.ambient = daylight(hourF(), tv.sky); tv.warming = 8;
     DEPTH.left = 8; DEPTH.skipped = false; try { townView.draw(wg, tv, 1, performance.now()/1000); } finally { DEPTH.left = Infinity; }
     if (!townView.pending && !DEPTH.skipped && !c.skipped) c.prebaked = true; return true; }
   return false; };
 let run = null, speed = 1, acc = 0, last = performance.now(), vclock = performance.now()/1000, dev = {}, safeTop = 0, paused = false, base = {v: 0, seed: null};
 let catchUp = null;                                           // time away still being worked through
+let warming = false;                                          // the game's first frame drawn unseen behind the start page (iq-m5-088)
 let pendingWatch = null;                                      // a happening to show when its town opens (view/townstage.js)
 
 const SAVE = 'ironquill.m1.run', HEARD = 'ironquill.heard';
@@ -109,7 +114,7 @@ function noteHeard(run){ for (const e of run.events){
   if (e.type === 'bossmet'){ know[e.kit] = (know[e.kit] || 0) + 1; saveKnow(); } } }
 /* the guild between contracts: the heroes' gear, the stash, gold and materials, the hall and the realm */
 let guild = fixGuild((() => { try { return JSON.parse(localStorage.getItem('ironquill.guild') || 'null'); } catch (e) { return null; } })());
-function saveGuild(){ try { localStorage.setItem('ironquill.guild', JSON.stringify(guild)); hud.saveErr = null; } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
+function saveGuild(){ try { localStorage.setItem('ironquill.guild', JSON.stringify(guild)); hud.saveErr = null; try { localStorage.setItem('ironquill.start', JSON.stringify(startSummary(guild))); } catch (e) {} } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
 const trip = () => guild.realm.trip;
 const live = () => !!(run && !run.result && trip() && trip().phase === 'delve' && run.seed === trip().seed);
 /* the heroes who are out of the hall: on the road or in a dungeon */
@@ -215,16 +220,22 @@ function sceneView(){
 /* watch a happening beyond the dungeon (sim/beyond.js): its scene built from its note, played from the start */
 function watchBeyond(e){ if (!e) return false; let sc = null; try { sc = beyondScene(e); } catch (err) { sc = null; } if (!sc) return false;
   forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null}; sceneSeen = null; (hud.beyondSeen || (hud.beyondSeen = new Set())).add(e.id); hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
+/* the sky as every view sees it (iq-m5-094, view/wxmix.js): the eased picture of the day's weather, the minute's hour (the
+   light eases by the minute, not the hour), and what falls and how much morning mist lies in a place */
+let SKY = null;
+const hourF = () => ((guild.clock || 0) % DAY) / (DAY/24);
+const theSky = () => SKY || (SKY = skyNow(guild, 0));
+const skyAt = (place, at, bg) => { const p = precipFor(guild, place, at); if (!bg) WX_HERE.precip = p; return Object.assign({}, theSky(), {precip: p, mist: at ? 0 : mistAt(guild, guild.clock || 0, place || 'hall')}); };      // (bg: a town made ready unseen; WX_HERE: the header's words for where you are looking)
 /* what the renderer draws of a scene: the Company and the people in it, the foes once they show, the 3D things */
 function sceneFrame(sr){
   const d = sr.d, foes = sr.foes.filter(f => !f.hidden), all = [...sr.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs];
   const cam = all.length ? [all.reduce((a, e) => a + e.x, 0)/all.length, all.reduce((a, e) => a + e.y, 0)/all.length] : d.spots.mid;
   for (const h of sr.heroes) h.nameTag = true;
   if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
-  const sky = weatherAt(guild), buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
+  const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
   if (d.under) return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'});
-  return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), sky)}); }
+  return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky)}); }
 /* the hall's clock: in-game days pass while you play, not while paused */
 function hallTime(){
   const now = Date.now(), d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
@@ -245,13 +256,26 @@ const snapshot = () => ({seed: run ? run.seed : null, ticks: run ? run.tick : 0,
 function save(){ if (paused) return; saveGuild(); try { localStorage.setItem(SAVE, JSON.stringify(snapshot())); } catch (e) {} saveHeard(); cloud.push(); }
 function load(){ try { return JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { return null; } }
 /* replay a save's contract from its seed up to where it was */
+function replayStart(s){
+  run = newRun(Object.assign({seed: s.seed, heard, know: s.know || know, growth: s.growth || growth, guild: s.guildStart}, s.ropts));
+  run.site = s.site; run.ropts = s.ropts; run.guildStart = s.guildStart || null; run.knowAtStart = s.know || Object.assign({}, know); run.growthAtStart = s.growth || Object.assign({}, growth);
+  speed = s.speed ?? 1; view.cam = null; hud.toast = null; }
 function replay(s){
   run = null;
   if (s.seed == null || !s.ropts) return;
-  run = newRun(Object.assign({seed: s.seed, heard, know: s.know || know, growth: s.growth || growth, guild: s.guildStart}, s.ropts));
-  run.site = s.site; run.ropts = s.ropts; run.guildStart = s.guildStart || null; run.knowAtStart = s.know || Object.assign({}, know); run.growthAtStart = s.growth || Object.assign({}, growth);
-  speed = s.speed ?? 1; view.cam = null; hud.toast = null;
+  replayStart(s);
   const t0 = performance.now(); while (run.tick < s.ticks && !run.result && performance.now() - t0 < 6000) step(run);
+  run.events.length = 0;
+}
+/* the same at launch, a slice at a time behind the start page (its bar's "Lighting the hearths"): the same ticks, the
+   same result, the screen never frozen; 6 seconds of work at most, as before */
+async function replaySlices(s){
+  run = null;
+  if (s.seed == null || !s.ropts) return;
+  replayStart(s);
+  // (60 ms of work, then a turn for the start page to paint its bar)
+  let work = 0; while (run.tick < s.ticks && !run.result && work < 6000){ const t0 = performance.now(); while (run.tick < s.ticks && !run.result && performance.now() - t0 < 60) step(run); work += performance.now() - t0;
+    startStep('hearths', run.tick/Math.max(1, s.ticks)); await new Promise(r => setTimeout(r, 0)); }
   run.events.length = 0;
 }
 /* time away (iq-m5-072, the user, 2 Nov): the realm lives only what time away is worth (sim/awaytime.js: the first half
@@ -313,9 +337,10 @@ const cloud = new Cloud({
   flushLocal: () => save()
 });
 /* a run is its seed plus how far it has played: replay to restore, then catch up the time spent away */
-function restore(){
+async function restore(){
   const s = load();
-  if (s){ base = {v: s.baseV || 0, seed: s.baseSeed ?? null}; if (s.ropts) replay(s); else run = null; }
+  if (s){ base = {v: s.baseV || 0, seed: s.baseSeed ?? null}; if (s.ropts) await replaySlices(s); else run = null; }
+  startDone('hearths');
   // a save from before the realm: its contract is not tied to a trip, so the guild starts the realm from the hall
   if (run && !(trip() && trip().phase === 'delve' && trip().seed === run.seed)){ if (run.result) run = null; else { run = null; } }
   if (run && run.result) settleRun();
@@ -330,7 +355,7 @@ function layout(){
   const dpr = window.devicePixelRatio || 1, cw = window.innerWidth, ch = window.innerHeight;
   const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
   canvas.width = W; canvas.height = H; canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
-  const ws = Math.max(2, Math.round(W / 390)), us = Math.max(2, Math.round(W / 293)) * UI_SCALE;   // world: a wide bird's-eye view; the UI at 0.8 of its old size (more fits on one page)
+  const ws = Math.max(2, Math.round(W / 390)), us = uiScaleOf(W);      // (uiScaleOf: Math.max(2, Math.round(W / 293)) * UI_SCALE, shared with the start page)   // world: a wide bird's-eye view; the UI at 0.8 of its old size (more fits on one page)
   world.width = Math.ceil(W / ws); world.height = Math.ceil(H / ws);
   ui.width = Math.ceil(W / us); ui.height = Math.ceil(H / us);
   dev = {W, H, ws, us, dpr};
@@ -367,12 +392,10 @@ function fitWorld(s){
 
 function frame(now){
   const dt = Math.min(.25, (now - last) / 1000); last = now;
-  if (cloud.gate){                                            // the title screen until there is an account
-    ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ug.clearRect(0, 0, ui.width, ui.height); hud.title(ug, ui.width, ui.height, safeTop, cloud);
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
-    requestAnimationFrame(frame); return;
-  }
+  // the start page (iq-m5-088): on a cold launch, on coming back after a while, and until there is an account (it took
+  // the old title card's place); time away is settled behind it, and the game waits for CONTINUE
+  if (cloud.gate && !START.on) openStart('gate', startSummary(guild));
+  if (START.on && !warming){ startFrame(dt, now); requestAnimationFrame(frame); return; }
   if (catchUp && !paused) awayStep();
   // time away being settled: only the cover is drawn (WHILE YOU WERE AWAY), so nothing is ever seen fast-forwarding
   if (catchUp){ hud.guild = guild; hud.catchUp = catchUp; hud.tick(dt); ug.clearRect(0, 0, ui.width, ui.height); hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
@@ -383,6 +406,7 @@ function frame(now){
   // scenes' people, carts, animals, bubbles, effects, clouds, weather and fire are drawn frozen at the moment of pausing.
   // Only the interface (sheets, notes, the camera) keeps moving. vdt and vt are the views' own time step and clock
   const still = speed === 0, vdt = still ? 0 : dt; if (!still) vclock += dt; const vt = vclock;
+  SKY = skyNow(guild, vdt);      // the sky, eased once a frame for every view (view/wxmix.js)
   const L = live();
   if (L && !paused && !catchUp && !hud.deciding) acc += dt * speed * PACE;      // a decision card open: the fight waits for the answer
   let n = 0;
@@ -415,7 +439,7 @@ function frame(now){
     hall.zoom = zoomC.hall; hall.sync(guild, new Set(outNames())); hall.vnow = vt*1000; hall.tick(guild, vdt); hallView.tick(vdt);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
     const rv = raidView(); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
     hall.peekId = hud.modal && hud.modal.k === 'room' ? hud.modal.id : null;      // a room's sheet open: its building stands open
-    let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = weatherAt(guild); } else { rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient(); rv.buildings = hall.raidDressing(rv); }
+    hall.skyMix = theSky(); let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall'); } else { rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient(); rv.buildings = hall.raidDressing(rv); }
     if (!rv) followIn('hall', [...hall.walkers.values()].filter(w => typeof w.id === 'string' && w.id.startsWith('h_')), w => hallDoing(w), w => null, dt, hall);
     hallView.draw(wg, hv, 1, vt); hallView.minLabelY = (hud.headerB || 0) + 2; hallView.maxLabelY = hud.footerT || 0; hallView.drawLabels(ug, k, ui.width); hud.tagHits = hallView.tagHits;
   } else if (mode === 'town' && arriving()){                 // a city opened for the first time: a dark cover while it is built and painted
@@ -427,21 +451,22 @@ function frame(now){
     if (town.stage.follow && town.stage.watch){ const A = town.stage.acts.get(town.stage.watch), f = A && !A.over && (A.focus || A.spot); if (f && town.cam){ town.cam[0] += (f[0] - town.cam[0])*Math.min(1, dt*2.5); town.cam[1] += (f[1] - town.cam[1])*Math.min(1, dt*2.5); } }
     town.followId = null; followIn('town', [...town.walkers.values()].filter(w => w.hero), w => townDoing(town, w), w => townWhere(town, w), dt, town);
     const TP = globalThis.__IQ_TOWN, tq0 = TP ? performance.now() : 0; town.vw = world.width; town.vh = world.height;      // (the window drawn follows the screen: view/citymap.js setWin)
-    const tv = town.view(guild); tv.sky = weatherAt(guild); tv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), tv.sky); const tq1 = TP ? performance.now() : 0; townView.draw(wg, tv, 1, vt); town.viewCam = townView.cam ? [townView.cam[0]/16, townView.cam[1]/8] : null;      // (the screen as drawn, for the town's window: view/citymap.js setWin)
+    const tv = town.view(guild); tv.sky = skyAt(town.place || 'town'); tv.ambient = daylight(hourF(), tv.sky); const tq1 = TP ? performance.now() : 0; townView.draw(wg, tv, 1, vt); town.viewCam = townView.cam ? [townView.cam[0]/16, townView.cam[1]/8] : null;      // (the screen as drawn, for the town's window: view/citymap.js setWin)
     if (TP){ const tq2 = performance.now(); TP.view.push(tq1 - tq0); TP.draw.push(tq2 - tq1); }      // tools: the town's time a frame (tools/townperf.cjs sets globalThis.__IQ_TOWN = {view: [], draw: []})
     townView.minLabelY = (hud.headerB || safeTop + 60) + 4; townView.maxLabelY = hud.footerT || 0; townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'camp'){                                // the forward camp (view/campmap.js): the guild's own, always open
     const C = theCamp(guild); if (C && (!campMap || campMap.id !== C.id || campMap.at !== C.at)){ campMap = new CampMap(C); campMap.at = C.at; campView.cam = null; }
-    if (C){ campMap.sync(guild); campMap.tick(guild, vdt); campView.tick(vdt); const cv = campMap.view(); cv.sky = weatherAt(guild); cv.ambient = daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), cv.sky); campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.drawLabels(ug, k, ui.width); }
+    if (C){ campMap.sync(guild); campMap.tick(guild, vdt); campView.tick(vdt); const cv = campMap.view(); cv.sky = skyAt(C.id); cv.ambient = daylight(hourF(), cv.sky); campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.drawLabels(ug, k, ui.width); }
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); } hud.tagHits = [];
   } else if (mode === 'bivouac'){                            // the Company's own camp by the road or at a dungeon (view/campwatch.js)
     const sr = bivouac.sync(guild);
-    if (sr){ bivouac.tick(guild, vdt); bivView.tick(vdt); const hr = Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), L = bivouac.W.rec.land, sky = L.wx === 'snow' ? {k: 'snow', sev: L.sev} : Object.assign({}, weatherAt(guild), {k: L.wx, sev: L.sev}), v = bivouac.view(guild, sky, daylight(hr, sky));
+    if (sr){ bivouac.tick(guild, vdt); bivView.tick(vdt); const R0 = bivouac.W.rec, L = R0.land, sky = CN_TEST.rec ? Object.assign(asMix({k: L.wx === 'snow' ? 'rain' : L.wx, sev: L.sev}), {precip: L.wx === 'snow' ? 2 : 0}) : skyAt(null, [R0.pt[0], R0.pt[1], L.region]), v = bivouac.view(guild, sky, daylight(hourF(), sky));      // (the sky where the camp stands: snow or sleet by the map's month, view/wxmix.js)
       bivView.draw(wg, v, 1, vt); bivView.minLabelY = (hud.headerB || safeTop + 60) + 4; bivView.maxLabelY = hud.footerT || 0; bivView.drawLabels(ug, k, ui.width); }
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); if (hud.modal && hud.modal.k === 'bivouac'){ hud.open({k: 'realm'}); hud.note = {text: 'The Company has struck camp and moved on.', t: 0}; } }
     hud.tagHits = [];
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
+    realm.sky = theSky(); { const c0 = realm.cam || [HALL.x, HALL.y]; WX_HERE.precip = precipFor(guild, null, [c0[0], c0[1], regionAt(c0[0], c0[1])]); }      // (the header says what falls where the map looks)
     realm.tick(guild, vdt * Math.max(1, speed), hour); realm.uiK = k;
     if (hud.followSquad){ const q = ((guild.squads || {}).list || []).find(z => z.id === hud.followSquad.id);      // a squad followed (iq-m5-071): the map keeps it in the middle, easing there
       if (!q) hud.followSquad = null; else { const p = squadPt(guild, q), c = realm.cam || p, e = Math.min(1, dt*4); realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); } }
@@ -456,17 +481,30 @@ function frame(now){
   } else {
     if (run && run.d){ const d = run.d; if (!d._d3) d._d3 = dungeon3d(d.props).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js)
       run.buildings = d._d3.length ? d._d3.filter(q => run.explored[q.y*d.W + q.x]).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
-    if (run && run.d){ const LK = floorLook(run, run.d); if (LK){ run.ambient = LK.open ? daylight(Math.floor(((guild.clock || 0) % DAY) / (DAY/24)), weatherAt(guild)).replace(/\d+/g, v => Math.round(+v*.74)) : LK.air || undefined; run.sky = LK.open ? weatherAt(guild) : undefined; } }      // a dungeon's own air, or the day (a little under the open day's, so a fight's flashes never wash it out) and the sky over a ruin (view/settinglook.js, iq-m5-067; view only)
+    if (run && run.d){ const LK = floorLook(run, run.d); if (LK){ const st = run.site && siteById(run.site), sk = LK.open ? skyAt(null, st ? [st.x, st.y, regionAt(st.x, st.y)] : null) : null; run.ambient = LK.open ? daylight(hourF(), sk).replace(/\d+/g, v => Math.round(+v*.74)) : LK.air || undefined; run.sky = sk || undefined; } }      // a dungeon's own air, or the day (a little under the open day's, so a fight's flashes never wash it out) and the sky over a ruin (view/settinglook.js, iq-m5-067; view only)
     view.draw(wg, run, alpha, vt);
     view.drawLabels(ug, k, ui.width);
   }
   bgLife(mode, vdt);
   hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
+  if (warming) return;      // (the start page's last step: the game's first frame laid out unseen, so CONTINUE opens at once)
   ctx.imageSmoothingEnabled = false;
   { const AW = globalThis.__IQ_AWAY; if (AW && AW.begin && !AW.end) AW.world = (AW.world || 0) + 1; }      // the policing: a scene drawn while time away is being settled would be a visible fast-forward (tools/awaycheck.cjs)
   ctx.drawImage(world, 0, 0, world.width * s, world.height * s);
   ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
+  startFadeIn(ctx, dev, dt);      // the game comes up out of the dark after the start page
   requestAnimationFrame(frame);
+}
+/* a frame of the start page: the account's state, time away settled step by step (its share of the bar), the card from
+   the save as it stands; nothing of the game is drawn behind it, and the game's clock waits */
+function startFrame(dt, now){
+  if (!START.test) START.gate = cloud.gate ? {on: true, mode: cloud.mode, busy: cloud.mode === 'connecting' || !!cloud.signingIn, signingIn: !!cloud.signingIn, error: cloud.lastError || '', signIn: () => cloud.signIn(), retry: () => cloud.retry()} : null;
+  if (catchUp && !paused){ awayStep(); if (catchUp && !START.test) startStep('chronicle', 1 - catchUp.left/Math.max(1e-6, catchUp.total)); }
+  if (!START.test){ if (!cloud.gate) startDone('cloud');
+    if (!catchUp && (START.p.chronicle || 0) < 1){ startDone('chronicle'); startInfo(startSummary(guild)); }      // the save as it stands now: the backdrop follows it
+    else if (!catchUp && (START.p.view || 0) < 1 && !cloud.gate){ warming = true; try { frame(now); } finally { warming = false; } startDone('view'); } }      // the game's first frame, laid out unseen (the realm map's or a town's first paint is the slow one)
+  guild.at = Date.now(); hud.hits = START.hits; hud.tick(dt);
+  drawStart(ctx, ug, dev, safeTop, hud.bottom || 0, dt, now);
 }
 
 /* the hall lives on while another screen is up (the user's point 16, 31 Oct): its people keep walking to their work, a
@@ -556,6 +594,8 @@ function move(ev){
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
 function cancel(ev){ clearTimeout(holdT); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
 function tap(ev){
+  if (START.on){ pts.delete(ev.pointerId); pinch = null; drag = null; const t = ev.changedTouches ? ev.changedTouches[0] : ev, x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;      // the start page: its buttons only
+    for (const h of START.hits) if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h){ h.fn(); break; } ev.preventDefault(); return; }
   const wasPinch = !!pinch || pts.size > 1; clearTimeout(holdT);
   if (drag && drag.held){ pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      // the long press opened a tip: lifting the finger leaves it open
   pts.delete(ev.pointerId); if (pts.size < 2) pinch = null;
@@ -580,14 +620,20 @@ function tap(ev){
   }
 }
 
-ready.then(() => document.fonts.load('20px Jersey')).then(() => {
-  layout(); restore();
+ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
+  startDone('art');
+  layout(); await restore();
+  if (!START.on) openStart('cold', startSummary(guild)); else startInfo(startSummary(guild));      // (src/boot.js opened it; the save as the game reads it)
   window.addEventListener('resize', layout);
   canvas.addEventListener('pointerdown', press); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', tap);
   canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', cancel);
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('visibilitychange', () => { if (document.hidden){ save(); guild.leftAt = Date.now(); }
-    else if (!paused){ const away = (Date.now() - (guild.leftAt || Date.now())) / 1000; guild.at = Date.now(); if (away > 30 && !catchUp) beginAway(away); last = performance.now(); } });
+    else if (!paused){ const away = (Date.now() - (guild.leftAt || Date.now())) / 1000; guild.at = Date.now();
+      if (away > START_TUNE.resume && !START.on){ openStart('resume', Object.assign(startSummary(guild), {at: guild.leftAt || Date.now()})); }      // back after a while: the start page, while the chronicle is read
+      if (away > 30 && !catchUp) beginAway(away); last = performance.now(); } });
+  // the start page's way in from the keyboard too (Enter or Space)
+  document.addEventListener('keydown', e => { if (START.on && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); startContinue(); } });
   setInterval(save, 30000);
   cloud.start();
   hud.onGuild = () => { saveGuild(); save(); };
@@ -668,6 +714,12 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
     testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party || Object.keys(guild.heroes).slice(0, 4));
       run = newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts)); run.ropts = opts; run.site = site.id; run.guildStart = gs;
-      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, get safeTop(){ return safeTop; }, get campMap(){ return campMap; }, get bivouac(){ return bivouac; }, campWatch: () => campWatch(guild), testCamp: o => { if (!o){ CN_TEST.rec = null; return null; } const r = testRecord(guild, o); bivouac.key = null; bivView.cam = null; hud.open({k: 'bivouac'}); return r; }, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud, hall, realm, get town(){ return curTown(); }, townOf, startRun, know: () => know};
+      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, get safeTop(){ return safeTop; }, get campMap(){ return campMap; }, get bivouac(){ return bivouac; }, campWatch: () => campWatch(guild), testCamp: o => { if (!o){ CN_TEST.rec = null; return null; } const r = testRecord(guild, o); bivouac.key = null; bivView.cam = null; hud.open({k: 'bivouac'}); return r; }, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud,
+    // test harness (the UI audit, tools/startshots.cjs): the start page now, with this backdrop, these steps done and this account state; null closes it
+    startTest: o => { if (!o){ START.on = false; START.test = false; START.bare = false; START.sc = null; START.pend = null; return null; }
+      const info = Object.assign(startSummary(guild), o.info || {}); openStart(o.reason || 'cold', info); START.test = true; START.sc = null; START.pend = null; startInfo(info);
+      for (const st of STEPS) START.p[st.id] = o.ready ? 1 : (o.p && o.p[st.id]) ?? (st.id === 'books' || st.id === 'art' ? 1 : .4);
+      START.gate = o.gate ? Object.assign({on: true, mode: 'signedout', busy: false, error: '', signIn: () => {}, retry: () => {}}, o.gate) : null; if (o.t != null) START.t = o.t; START.bare = !!o.bare; if (o.still != null) START.still = !!o.still; return START; }, get start(){ return START; }, hall, realm, get town(){ return curTown(); }, townOf, get worldCanvas(){ return world; }, get views(){ return {town: townView, hall: hallView, camp: campView, scene: sceneWV, run: view}; }, get scale(){ return dev.s; }, startRun, know: () => know};
+  START.owner = 'main'; START.marks.main = performance.now();      // the start page is drawn by the game's frame from here (src/boot.js lets go)
   requestAnimationFrame(t => { last = t; frame(t); });
 });

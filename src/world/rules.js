@@ -189,6 +189,11 @@ export const REALM_SEASON = [
   {grass: 'winter', leaf: 'bare', field: ['plough', 'plough'], snow: .16, snowY: 320, frost: .5},
   {grass: 'winter', leaf: 'bare', field: ['snow', 'snow'], snow: .26, snowY: 900, frost: 1, lowSnow: .6},
   {grass: 'winter', leaf: 'bare', field: ['plough', 'snow'], snow: .18, snowY: 520, frost: .7, lowSnow: .3}];
+/* what falls at a map point in a month of the year (iq-m5-094; as the realm map paints its snow, view/realmmap.js
+   snowCover): 0 rain, 1 sleet (falling where snow lies out of the depth of winter), 2 snow; never snow on the Cinder
+   Reach's warm ground. Read by the views (view/wxmix.js precipAt) and the talk (sim/chitchat.js), never the sim */
+export function precipFalls(x, y, region, month){ if (region === 'cinder') return 0; const S = REALM_SEASON[month] || {}, winter = S.grass === 'winter';
+  const lies = region === 'frostspine' ? y < 1640 + (S.snowY || 0) : !!S.lowSnow && y < 2300; return lies ? (winter ? 2 : 1) : 0; }
 
 /* the light of the hour (iq-m5-087): how far into the night (0 day to 1 deep night: falling from 18:00 to 21:00, rising
    from 4:30 to 6:30), how warm the low sun (dusk and dawn), and the share of homes with a lit window (most at supper,

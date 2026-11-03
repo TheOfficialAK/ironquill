@@ -36,9 +36,11 @@ export async function data(){
   const out = [], GN = await imp('src/sim/guildname.js'), at = 'src/sim/guildname.js';
   const fill = s => GN.fillGuild(String(s), NEW);
   // the mark fills right
-  const cases = [['For the «G».', 'For the Silver Hand Of Varrow.'], ['The «G»\'s name', 'The Silver Hand Of Varrow\'s name'], ['«G» Hall', 'The Silver Hand Of Varrow Hall'], ['THE «G» GAMES', 'THE SILVER HAND OF VARROW GAMES'], ['raided «g»', 'raided the silver hand of varrow'], ['at the «g» hall', 'at the silver hand of varrow hall'], ['«g^» again', 'The silver hand of varrow again'], ['Road\'s closed, «G».', 'Road\'s closed, Silver Hand Of Varrow.'], ['Hear the saga of «G»!', 'Hear the saga of the Silver Hand Of Varrow!']];
+  // (the name exactly as written, never an article put before it: the user, 3 Nov, "the guild is just Godhand"; a name the
+  // player began with "The" keeps its own)
+  const cases = [['For the «G».', 'For The Silver Hand Of Varrow.'], ['The «G»\'s name', 'The Silver Hand Of Varrow\'s name'], ['«G» Hall', 'The Silver Hand Of Varrow Hall'], ['THE «G» GAMES', 'THE SILVER HAND OF VARROW GAMES'], ['raided «g»', 'raided the silver hand of varrow'], ['at the «g» hall', 'at the silver hand of varrow hall'], ['«g^» again', 'The silver hand of varrow again'], ['Road\'s closed, «G».', 'Road\'s closed, The Silver Hand Of Varrow.'], ['Hear the saga of «G»!', 'Hear the saga of The Silver Hand Of Varrow!']];
   for (const [a, b] of cases) if (fill(a) !== b) out.push(F('error', 'guildname', `"${a}" fills as "${fill(a)}", not "${b}".`, at));
-  if (GN.fillGuild('the «G» hall', 'Wolves') !== 'the Wolves hall' || GN.fillGuild('«G»\'s banner', 'Wolves') !== 'Wolves\' banner') out.push(F('error', 'guildname', 'A plain name or one ending in s fills wrong.', at));
+  if (GN.fillGuild('the «G» hall', 'Wolves') !== 'Wolves hall' || GN.fillGuild('For the «G».', 'Godhand') !== 'For Godhand.' || GN.fillGuild('«G»\'s banner', 'Wolves') !== 'Wolves\' banner') out.push(F('error', 'guildname', 'A plain name or one ending in s fills wrong.', at));
   // every table of written lines, read with a new name
   const bad = [], look = (where, s) => { if (typeof s !== 'string') return; if (/\bOswin [A-Z][a-z]/.test(s)) bad.push(`${where}: Oswin's family name written in, not the realm's («O»): "${s.slice(0, 80)}"`); const t = fill(s); if (/\bIronquill\b/i.test(t.replace(/How Ironquill plays|play Ironquill/g, ''))) bad.push(`${where}: "${t.slice(0, 80)}"`); if (/«|»/.test(t)) bad.push(`${where}: a mark left unfilled: "${t.slice(0, 80)}"`); if (/\b(the|teh) the\b/i.test(t)) bad.push(`${where}: the article doubled: "${t.slice(0, 80)}"`); };
   const walk = (where, v, d = 0) => { if (d > 8 || v == null) return; if (typeof v === 'string') return look(where, v); if (typeof v === 'function') return; if (Array.isArray(v)){ v.forEach(x => walk(where, x, d + 1)); return; } if (typeof v === 'object') for (const x of Object.values(v)) walk(where, x, d + 1); };
@@ -48,6 +50,14 @@ export async function data(){
   for (const [f, keys] of Object.entries(mods)){ let M; try { M = await imp(f); } catch (e) { out.push(F('warn', 'guildname', `Could not load ${f}: ${e.message}`, f)); continue; }
     for (const [k, v] of Object.entries(M)) if (!keys || keys.includes(k)) walk(`${f} ${k}`, v); }
   for (const b of bad.slice(0, 12)) out.push(F('error', 'guildname', `With the guild renamed a line still reads ${b}`, 'tables'));
+  // no rendered line puts "the" before the guild's name (the user, 3 Nov: "why is it called The Godhand btw, the guild is just Godhand")
+  { const arts = []; const seeArt = (where, v, d = 0) => { if (d > 8 || v == null) return; if (typeof v === 'string'){ if (v.indexOf('«') >= 0){ const t = GN.fillGuild(v, 'Godhand'), u = GN.fillGuild(v, 'The Silver Hand');
+        if (/\bthe godhand\b/i.test(t) || /\bthe the silver hand\b/i.test(u)) arts.push(`${where}: "${t.slice(0, 80)}"`); } return; }
+      if (typeof v === 'function') return; if (Array.isArray(v)){ v.forEach(x => seeArt(where, x, d + 1)); return; } if (typeof v === 'object') for (const x of Object.values(v)) seeArt(where, x, d + 1); };
+    for (const [f, keys] of Object.entries(mods)){ let M; try { M = await imp(f); } catch (e) { continue; } for (const [k, v] of Object.entries(M)) if (!keys || keys.includes(k)) seeArt(`${f} ${k}`, v); }
+    for (const a of arts.slice(0, 12)) out.push(F('error', 'guildname', `A line puts "the" before the guild's name: ${a}`, 'tables', 'The name is said exactly as the player wrote it (sim/guildname.js fillGuild).'));
+    // and in the source's own lines: no literal "the Godhand" anywhere the player reads
+    for (const f of srcFiles()){ if (f === 'src/sim/guildname.js') continue; for (const {s: lit, line} of literals(read(f))) if (/\bthe Godhand\b/i.test(lit)) out.push(F('error', 'guildname', `A line writes "the Godhand": "${lit.slice(0, 80)}"`, `${f}:${line}`, 'The guild is Godhand, never "the Godhand".')); } }
   if (bad.length > 12) out.push(F('error', 'guildname', `${bad.length - 12} more lines like these.`, 'tables'));
   // the banner: every division and emblem draws, the emblems differ, tips and the handbook
   const BA = await imp('src/view/bannerart.js'), T = await imp('src/view/tips.js'), H = await imp('src/view/handbook.js'), bat = 'src/view/bannerart.js';
@@ -79,6 +89,7 @@ export async function sim(opts = {}){
     const B = await from(false), A = await from(true);
     const all = strings(A.g), wrong = all.map(s => GN.fillGuild(s, NEW)).filter(s => new RegExp('\\b(' + old + '|Ironquill)\\b', 'i').test(s));
     const twice = all.filter(s => s.includes('«')).map(s => GN.fillGuild(s, NEW)).filter(s => /\b(the|teh) the\b/i.test(s)); for (const s of twice.slice(0, 4)) out.push(F('error', 'guildname', `A line doubles the article before the new name: "${s.slice(0, 100)}"`, `seed ${seed}`));
+    { const arted = all.filter(s => s.includes('«')).map(s => GN.fillGuild(s, 'Godhand')).filter(s => /\bthe Godhand\b/i.test(s)); for (const s of [...new Set(arted)].slice(0, 4)) out.push(F('error', 'guildname', `A line the player reads puts "the" before the guild's name: "${s.slice(0, 100)}"`, `seed ${seed}`)); }
     for (const s of wrong.slice(0, 6)) out.push(F('error', 'guildname', `After the rename a line still says ${old}: "${s.slice(0, 100)}"`, `seed ${seed}`));
     const baked = all.filter(s => s.includes(NEW) && s !== NEW); for (const s of baked.slice(0, 4)) out.push(F('error', 'guildname', `A line baked the new name in (it would not follow the next rename): "${s.slice(0, 100)}"`, `seed ${seed}`));
     // nothing moved: the same guild with only its name and banner told apart
@@ -100,7 +111,7 @@ export async function sim(opts = {}){
   // an old save never renamed: Ironquill becomes Godhand once; a guild later renamed Ironquill by the player keeps it
   { const u = JSON.parse(JSON.stringify(g)); delete u.gname66e; delete u.godhand67e; u.name = 'Ironquill'; u.realm.feed = [{day: 4, text: 'Their raid on the Ironquill hall was beaten off.'}];
     const m = G.fixGuild(u); if (m.name !== 'Godhand') out.push(F('error', 'guildname', `An unrenamed old save is called ${m.name}, not Godhand.`, 'src/sim/guild.js fixGuild'));
-    if (GN.fillGuild(m.realm.feed[0].text, m.name) !== 'Their raid on the Godhand hall was beaten off.') out.push(F('error', 'guildname', `An unrenamed old save's line reads "${GN.fillGuild(m.realm.feed[0].text, m.name)}".`, 'src/sim/guild.js fixGuild'));
+    if (GN.fillGuild(m.realm.feed[0].text, m.name) !== 'Their raid on Godhand hall was beaten off.') out.push(F('error', 'guildname', `An unrenamed old save's line reads "${GN.fillGuild(m.realm.feed[0].text, m.name)}".`, 'src/sim/guild.js fixGuild'));
     m.name = 'Ironquill'; const m2 = G.fixGuild(JSON.parse(JSON.stringify(m))); if (m2.name !== 'Ironquill') out.push(F('error', 'guildname', 'A guild the player named Ironquill was renamed again on load (the change must happen once).', 'src/sim/guild.js fixGuild')); }
   // Oswin's family name: the realm's own, from its seed, several across realms, the same for one realm, kept
   { const N = await imp('src/sim/names.js'), fams = new Set(), at2 = 'src/sim/names.js founderFamily';
