@@ -410,7 +410,7 @@ function spawnMonster(run, slot, x, y, room, scale, base){
 /* a Company of five or six (the user, 3 Nov): foes and guardians grow with the party, so an at-level five or six wins
    about as often as an at-level four (tools/gradetest.mjs PARTY=...); the packs carry more of what is shared out.
    Four or fewer: as before. PARTY_TUNE: the exponents on the party's size over four */
-export const PARTY_TUNE = {hp: 1, dmg: .5, boss: 1};
+export const PARTY_TUNE = {hp: 1.25, dmg: .75, boss: 1.25};
 function partySize(run){ const n = run.heroes.length; run.pk = Math.max(1, n / 4);
   run.pkH = Math.pow(run.pk, PARTY_TUNE.hp); run.pkD = Math.pow(run.pk, PARTY_TUNE.dmg); run.pkB = Math.pow(run.pk, PARTY_TUNE.boss);
   if (run.pk > 1 && !run.scene) for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread']) run.supplies[k] = Math.round(run.supplies[k]*run.pk); }
