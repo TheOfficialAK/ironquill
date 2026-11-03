@@ -20,6 +20,7 @@
    hall, or from the founders' pole while the hall is a ruin. View only: nothing here touches the simulation. */
 import { Buf, Mask, hex, mix, rc, R, SHADOW, paint, rimLight, haze, bayer, skyBands, hash, vnoise, fbm, stream, dot, box, softLight, flame, Parts, cloudSprite, mistStrip, canvasOf } from './startkit.js';
 import { toneAt, clothRamp } from './bannerart.js';
+import { halo } from './startpix.js';
 
 export const SW = 144, SH = 320;
 /* the world a scene is built in (A's dawn; D's day on the road sets its own, view/startroad.js): the origin on the canvas
@@ -118,7 +119,8 @@ export function lightAt(n, sh){ return AMB + (1 - AMB)*lam(n)*(1 - sh); }
 /* a colour from a ramp by light, warm in the sun and cool in the shade (hue-shifted, never black) */
 export function lit(ramp, l, nudge = 0){
   let i = l > .78 ? 0 : l > .56 ? 1 : l > .36 ? 2 : l > .24 ? 3 : 4; i = Math.max(0, Math.min(R[ramp].length - 1, i + nudge));
-  const c = rc(ramp, i); return l > .5 ? mix(c, SUN, (l - .5)*.34) : mix(c, SKYC, (.5 - l)*.36); }
+  const c = rc(ramp, i), q = v => Math.round(v/.06)*.06;      // (the sun's warmth and the sky's cool in steps, iq-m5-123)
+  return l > .5 ? mix(c, SUN, q((l - .5)*.34)) : mix(c, SKYC, q((.5 - l)*.36)); }
 
 /* ---- a face of a solid: origin O, along U for ul, up V for vl; shade(u, v, world) -> colour | null ---- */
 export function face(B, ID, id, O, U, V, ul, vl, shade){
@@ -283,8 +285,10 @@ export function* buildDawn(info, W = DAWN_WORLD){      // (D builds the same est
           const sh = x > -64 && x < 120 && y > -40 && y < 70 ? SHt(x, y, z + .3) : 0, rd = Math.abs(x - roadX(y)) < 6 ? roadDist(x, y) : 99;
           c = groundCol(x, y, z, n, sh, rd, stage, sx, top); }
         // aerial perspective: the further, the more of the morning air
-        const far = Math.max(0, Math.min(1, (y + 40)/190)); c = mix(c, y > 70 ? AIR_FAR : AIR, far*far*(DAY ? .44 : .62) + .03);
-        for (let py = top; py < bot; py++) B.set(sx, py, c); } }
+        // (iq-m5-123: in steps of the air, not a smooth gradient, with an ordered dither only at each step's edge: pixel art, not a render)
+        const far = Math.max(0, Math.min(1, (y + 40)/190)), fa = (far*far*(DAY ? .44 : .62) + .03)*6, fb = Math.floor(fa), ff = fa - fb, airC = y > 70 ? AIR_FAR : AIR;
+        const cA = mix(c, airC, fb/6), cB = mix(c, airC, (fb + 1)/6);
+        for (let py = top; py < bot; py++) B.set(sx, py, ff > .72 && bayer(sx, py) < (ff - .72)/.28 ? cB : cA); } }
     return B; };
   const hills = terrain(54, 128, 1); yield; const main = terrain(-74, 66, .5); yield; const near = terrain(-230, -60, .75); yield;
   // the slope below the wall: an old hedgerow along the contour, bushes, the odd stone (each with its shadow)
@@ -456,8 +460,8 @@ export function fromParts(info, L, data){
       if (data.coach){ const C = data.coach, len = (C.pts.length - 1)*.5, tt = still ? 9 : t % COACH.cycle, pos = tt*COACH.speed;
         if (pos < len) drawCoach(g, C, pos, t, cols, Math.min(1, pos/(COACH.speed*COACH.fade))); }
       // light: windows, lanterns and fires make soft pools, the lanterns a warm flame
-      for (const [x, y] of lamps) softLight(g, x, y, 5, '255,170,90', .22);
-      for (const [x, y] of fires){ softLight(g, x, y - 1, 7, '255,140,60', .35 + (still ? 0 : .08*Math.sin(t*9 + x))); flame(g, x, y, 3, 4, still ? 2 : t, x | 0); }
+      for (const [x, y] of lamps) halo(g, x, y, 4, '255,170,90', .22);      // (a stepped halo, iq-m5-123)
+      for (const [x, y] of fires){ halo(g, x, y - 1, 6, '255,140,60', .35 + (still ? 0 : .08*Math.sin(t*9 + x))); flame(g, x, y, 3, 4, still ? 2 : t, x | 0); }
       // smoke from the chimneys and the founders' fire, drifting east and lit on its sun side
       if (!still) for (const s of smoke) if (Math.random() < dt*3.5*s.k) smokeP.spawn({x: s.at[0] + .5, y: s.at[1], vx: .9 + Math.random()*.5, vy: -3 - Math.random(), life: 4 + Math.random()*2, r: .5});
       smokeP.step(still ? 0 : dt, q => { q.vx += dt*.55; q.r += dt*.5; });

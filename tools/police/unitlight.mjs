@@ -24,7 +24,11 @@ export async function stat(){
   for (const k of ['notePerson(', 'noteCover(', 'finishUnitLight(', 'sampleFeet(', 'UL.M']) if (!W.includes(k)) out.push(F('error', 'lighting', `view/world.js no longer calls ${k}: people would take the light of what is behind them on the screen again.`, 'src/view/world.js'));
   if (!/UNITLIGHT = \{on: true/.test(U)) out.push(F('error', 'lighting', 'People lit as a whole is switched off (UNITLIGHT.on).', 'src/view/unitlight.js'));
   for (const [f, s] of [['src/boot.js', B], ['src/main.js', M]]) if (!/ch = fullHeight\(\)/.test(s)) out.push(F('error', 'ui', `${f} sizes its canvas without view/screenfit.js fullHeight(): an installed app's short window leaves a black band at the foot.`, f));
-  if (!/id="lvh"/.test(I) || !/#lvh\{[^}]*100lvh/.test(I)) out.push(F('error', 'ui', 'index.html lost the #lvh probe (100lvh) that view/screenfit.js reads.', 'index.html'));
+  // iq-m5-123: the translucent status bar gives an installed app on iOS 26 a web view one status bar short at the foot
+  // (WebKit bug 301108): a black band nothing can paint, and a canvas sized past the window cuts its buttons
+  if (/apple-mobile-web-app-status-bar-style" content="black-translucent"/.test(I)) out.push(F('error', 'ui', 'index.html asks for the translucent status bar: on iOS 26 an installed app then ends a status bar short of the screen\'s foot (a black band). Use the opaque "black".', 'index.html'));
+  const SF = read('src/view/screenfit.js'), body = (SF.match(/export function fullHeight\(\)\{([^\n]*)/) || [])[1] || '';
+  if (/screen\.height|lvh/.test(body)) out.push(F('error', 'ui', 'view/screenfit.js sizes the canvas past the window (the screen\'s height or 100lvh): on an installed iPhone the part past the window never shows and the start page\'s button is cut.', 'src/view/screenfit.js'));
   if (!/g\.fillRect\(0, 0, W, top \+ H0\)/.test(H)) out.push(F('error', 'ui', 'The status strip\'s ground no longer runs up to the screen\'s top edge.', 'src/view/header.js'));
   if (!out.length) out.push(F('info', 'lighting', 'People are lit as a whole by the light where they stand; the canvas fills the screen to its foot and the strip to its top.', 'src/view/unitlight.js'));
   return out; }

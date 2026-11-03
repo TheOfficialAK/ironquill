@@ -6,7 +6,12 @@
 // Needs the local server (python3 -m http.server <port>) and Playwright.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const LAUNCH = process.argv[2] === '--launch', OUT = LAUNCH ? path.join(__dirname, '..', 'icons') : (process.argv[2] || '/tmp/startshots'), PORT = process.argv[3] || process.env.PORT || 8765;
-const PHONES = [['iPhone 17 Pro', 402, 874, 3, 62, 34], ['iPhone SE', 375, 667, 2, 20, 0], ['Pro Max', 440, 956, 3, 62, 34], ['Android small', 360, 780, 3, 24, 0]];
+// (iq-m5-123) two installed iPhone 17 Pro shapes: 'installed' an app added with the old translucent status bar, whose window
+// on iOS 26 ends a status bar short of the screen's foot (874, window 811; the shot is the window, laid on the screen's black
+// by the caller); 're-added' an app added again with the opaque status bar: iOS keeps its own strip at the top and the
+// window runs from under it to the foot (812, no top inset)
+const PHONES = [['iPhone 17 Pro', 402, 874, 3, 62, 34], ['iPhone SE', 375, 667, 2, 20, 0], ['Pro Max', 440, 956, 3, 62, 34], ['Android small', 360, 780, 3, 24, 0],
+  ['iPhone 17 Pro installed', 402, 874, 3, 62, 34, 63], ['iPhone 17 Pro re-added', 402, 874, 3, 0, 34, 62]];
 // the launch screens iOS asks for, by device (points, scale, and the top inset the page will have, so the title sits where the start page draws it)
 const DEVICES = [[402, 874, 3, 62], [440, 956, 3, 62], [393, 852, 3, 59], [430, 932, 3, 59], [390, 844, 3, 47], [428, 926, 3, 47], [375, 812, 3, 44], [414, 896, 2, 48], [375, 667, 2, 20]];
 const ALL_SHOTS = [
@@ -22,8 +27,9 @@ const ONLY_PHONE = process.env.PHONE || null;
 (async () => {
   fs.mkdirSync(OUT, {recursive: true}); const b = await chromium.launch(); const links = [];
   const list = LAUNCH ? DEVICES.map(([w, h, d, it]) => [`${w * d}x${h * d}`, w, h, d, it, it > 20 ? 34 : 0]) : PHONES;
-  for (const [phone, w, h, dpr, inset, insetB] of list){ if (ONLY_PHONE && !phone.startsWith(ONLY_PHONE)) continue;
-    const c = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: dpr, isMobile: true, hasTouch: true}); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
+  for (const [phone, w, h, dpr, inset, insetB, short] of list){ if (ONLY_PHONE && phone !== ONLY_PHONE && !(ONLY_PHONE.endsWith('*') && phone.startsWith(ONLY_PHONE.slice(0, -1)))) continue;      // PHONE=name, or a prefix with *
+    const c = await b.newContext({viewport: {width: w, height: h - (short || 0)}, screen: {width: w, height: h}, deviceScaleFactor: dpr, isMobile: true, hasTouch: true}); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
+    if (short) await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'standalone', {get: () => true, configurable: true}); });      // (an app on the home screen)
     await p.goto(`http://localhost:${PORT}/?dev=1&start=1`); await p.waitForFunction(() => window.__iq && window.__iq.start, null, {timeout: 60000});
     await p.addStyleTag({content: `#safe{height:${inset}px !important} #safeb{height:${insetB}px !important}`}); await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await p.waitForTimeout(400);
     const shots = LAUNCH ? [['launch', {info: {scene: 'dawn', stage: 0, fresh: true}, ready: true, bare: true, still: true}]] : SHOTS;
