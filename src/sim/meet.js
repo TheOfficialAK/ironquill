@@ -23,6 +23,7 @@ import { isHealer } from './classes.js';
 import { the, The } from './words.js';
 import { rivalAt, rivalSays } from './rivals.js';
 import { WORK, est, offFloor, onFloor, onWork, othersFoe, turnBack, follow, idleWatch, spawnParty } from './others.js';
+import { LADDER_HOOKS } from './ladder.js';      // the ladder's ambush, played here (iq-m5-116/122)
 
 export const MEET = {base: .06, perFloor: .05, max: .4, inSite: .9, near: 5.2, again: 90, againLog: 2, talk: 3.2, trade: {gold: .1, pots: 2, bandages: 2}, helpEvery: 1.6, helpHit: .07, helpBig: .02, helpBoss: .0015,
   race: 20, raceReach: 16, split: .3, purse: [30, 12], rob: .3, yieldAt: .15, brawl: .5, head: [-.8, 1.5]};
@@ -269,3 +270,18 @@ export function meetSettle(g, R, siteName, touchRival, feedPush){
     turn: M.beaten ? `In ${siteName} ${who} turned on the Company, and were beaten off and robbed.` : M.robbed ? `In ${siteName} ${who} turned on the Company and robbed it.` : `In ${siteName} ${who} turned on the Company.`})[k] + (k === 'turn' ? '' : end),
     k === 'ask' || k === 'help' || (k === 'turn' && M.beaten) || M.carried, k === 'turn' && !M.beaten ? 1 : 0);
 }
+
+/* ---------------------------------------------------------------- the unlock ladder's ambush (iq-m5-116/122) */
+/* From Grade IV the ladder may plan one ambush in a contract (sim/ladder.js LAD.ambush, drawn from its own stream): on
+   that floor, when nobody else works these halls already, a band of cutthroat treasure hunters does, the meeting's own
+   cutthroat (they lie in wait where their path crosses the party's, turn on it, and the beaten yield and are robbed;
+   nobody dies). Never a second band beside a planned meeting, and never a rival guild (only a party the realm map has
+   in this site may be one: sim/rivals.js rivalAt). Driven from sim/delve.js ladderFloor through the ladder's api, which
+   holds the meeting's own */
+export function ladderAmbush(run, A, idx){
+  if (run.meet || !A || run.raid || run.scene) return null;
+  const r = rng(hashSeed(run.seed >>> 0, 'ladderambush', idx)), n = r.int(2, 3), lv = run.level || 1;
+  meetInit(run, {meet: {who: 'hunter', id: null, name: r.pick(HUNTERS), cols: null, n, cls: Array.from({length: n}, () => r.pick(HUNT_CLS)), lv: Math.max(1, lv + r.int(-2, 1)), siteLv: lv,
+    temper: 'cutthroat', kind: KIND.cutthroat, head: idx + .1 + r()*.3, brawl: false, pace: .9 + r()*.16, uid: r.int(1, 999), ladder: true}});
+  if (run.meet) meetFloor(run, A); return run.meet; }
+LADDER_HOOKS.ambush = ladderAmbush;
