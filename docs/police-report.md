@@ -1,64 +1,102 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-093`, 2026-11-03 10:28 UTC, 2969 s. Layers: live (quick).
+Build `iq-m5-093`, 2026-11-03 11:44 UTC, 95 s. Layers: static, data.
 
-**1 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 25 notes · 0 proposals (what to build or change next).
-
-## Errors
-
-- **town life** · Activities never got to in 40 s from a street nearby: gardens, graves.  
-  _where:_ src/view/perform.js
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 46 notes · 0 proposals (what to build or change next).
 
 ## Notes
 
-- **bodies** · Sim runs watched: 79; overlaps past 0.6 s: 0; held up too long: 0; the last resort (walked through): 0; squeezed past a friend: 33; the longest overlap: 0.45 s.  
-  _where:_ src/sim/run.js
-- **bodies** · greywater: about 23 people in view, the longest overlap 0.00 s.  
-  _where:_ src/view/crowd.js
-- **bodies** · highmoor: about 97 people in view, the longest overlap 0.13 s.  
-  _where:_ src/view/crowd.js
-- **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.00 s.  
-  _where:_ src/view/crowd.js
-- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 1357; slipped through (last resort): 62.  
-  _where:_ src/view/crowd.js
-- **hall rooms** · Rooms judged: 45; furnished 11% to 46% (median 29%); wall pieces 287; faults 0.  
-  _where:_ src/view/hallrooms.js
-- **life steal** · Seen in fights: drain (warlock); rogue (rogue); blood (berserker); smite (berserker, paladin, warlock, rogue, mage, ranger); gear (warlock, rogue, mage, cleric, knight, paladin, ranger); the same results with the events off.  
-  _where:_ src/sim/run.js
-- **mood** · Two real contracts: 135 conversations told, 30 of them mood exchanges.  
-  _where:_ src/sim/talk.js
-- **puzzles** · Contracts played: 8; puzzles solved 42, forced 3, left for the long way round 0 (last floors).  
-  _where:_ src/sim/run.js
-- **quests** · Quest contracts played: 8; the aim met in 8.  
-  _where:_ src/sim/questrun.js
-- **seats** · In Greywater: 93 seats, 14 people sat down in 30 s (at most 10 at once).  
-  _where:_ src/view/seating.js
-- **seats** · In Saltmere: 245 seats, 54 people sat down in 30 s (at most 25 at once).  
-  _where:_ src/view/seating.js
-- **seats** · In Highmoor: 534 seats, 40 people sat down in 30 s (at most 18 at once).  
-  _where:_ src/view/seating.js
-- **seats** · In Millbrook: 46 seats, 5 people sat down in 30 s (at most 4 at once).  
-  _where:_ src/view/seating.js
-- **seats** · In the Guild Quarter: 81 seats, 2 people sat down in 30 s (at most 2 at once).  
-  _where:_ src/view/seating.js
-- **seats** · Seats watched: 999; people who sat down: 115; faults: 0.  
-  _where:_ src/view/seating.js
-- **straggle** · Contracts watched: 16; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 4 s; regrouped by the last resort: 3.  
-  _where:_ src/sim/run.js
-- **swap** · Contracts with five and six (the larger dungeons where they grow) finish, every line names only who is there.  
-  _where:_ tools/police/swap.mjs
-- **town life** · Flicker in towns over 45.8 person-minutes (Greywater's square by day 50 people; Highmoor's market at noon 99 people; the Drowned Lantern at night 48 people): order 0.41, facing 0.85, pose 0.57, jitter 19.48 a person-minute.  
-  _where:_ src/view/steady.js
-- **town life** · Greywater: 19 staff with hours; at work while open 100%, closed up and gone by half an hour after closing 93%, gone at two 100%; 9 buildings shut at two, every light out.  
+- **brynja** · Brynja has 594 lines of her own (152 conversations with her part); the founders can still cast 597 of the older conversations.  
+  _where:_ src/sim/banter.js
+- **docs** · src/sim/lodging.js is not in CLAUDE.md's code map.  
+  _where:_ CLAUDE.md  
+  _fix:_ Keep the handoff current.
+- **guildname** · No line the player reads hard-codes the guild's name.  
+  _where:_ src
+- **guildname** · Every written line follows the guild's name; the banner has its divisions, emblems, tips and page.  
+  _where:_ src/sim/guildname.js
+- **hall rooms** · The Armoury: Gear is mended at the hall 45% quicker (90% with the Forge built beside it); the repairs bill is 15% less. Wall pieces: 15.  
+  _where:_ src/sim/hall.js
+- **handbook** · The handbook maps "dungeon settings", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "above-ground dungeons", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "monster families", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "others in dungeons", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "treasure hunters", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "beyond the dungeon", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "squad fights", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "squad quests", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "following squads", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "callings", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "the party rule", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "rage", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "aura", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "leap", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "life steal", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "bloodlust", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "partyRule", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "subclass", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "paths", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "gear swaps", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "kept pieces", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "field dressings", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "mending draughts", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "friendly telegraphs", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "new districts", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "tracked quests", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "the purpose of a visit", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **how** · 1161 tips say how to get, use or complete their thing (42 only describe); 53 handbook pages, 118 features each with a page; 1194 tips lead to their page.  
+  _where:_ src/view/tips.js
+- **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
+  _where:_ src/sim/run.js LEECH_SOURCES
+- **mood** · Talk by mood: 207 openings in 42 families, 468 answers and 52 push-backs over 13 voices, 81 townsfolk lines; 15808 two-line exchanges; 82 written conversations by family. Sampled 202 exchanges: storm 8, rain 7, feast 7, crypt 7, depths 6, tavern 6, burned 6, hardfight 6, night 6, fog 6, bossdoor 6, camp 6, victory 6, road 5, town 5, sewer 5, wreck 5, dawn 5, ruin 5, hall 5, snow 5, frostvault 5, forge 5, fey 5, flood 4, wealth 4, mine 4, wounded 4, ash 4, puzzle 4, elite 4, lowsupply 4, clear 4, cult 4, hardship 4, frost 4, named 4, draft 3, drip 3, rival 3, mist 2, fallen 1. Lines by context: node tools/moodsample.mjs.  
+  _where:_ src/sim/mood.js
+- **puzzles** · "runes:oldtongue" try trails off with "...": fine in speech, never in a label.  
+  _where:_ src/sim/puzzles.js
+- **puzzles** · "plates:tiles" try trails off with "...": fine in speech, never in a label.  
+  _where:_ src/sim/puzzles.js
+- **quests** · Scenes with a closing: 59; the wall builds from 412 parts.  
+  _where:_ src/sim/scene.js
+- **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
+  _where:_ src/sim/arcs.js
+- **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
+  _where:_ src/sim/scene.js (scene toll)
+- **seats** · Seats in the registry: 13 kinds.  
+  _where:_ src/world/seats.js
+- **swap** · Larger dungeons for five or six: 22 lasting sites (Saint Orra's Reliquary, Cinderfield Mausoleum, Hollowmere Deep, Kingsgrave, The Long Stair, Crypt of Ash...); six sample floors 93 rooms for four, 134 for six.  
+  _where:_ src/sim/trip.js bigOf
+- **text** · Double space in "fff obo  fff"  
+  _where:_ src/view/skillart2.js:16
+- **text** · Double space in "eee  eee eee"  
+  _where:_ src/view/skillart2.js:31
+- **tooltips** · 1203 tips in the glossary, every one complete and within the card.  
+  _where:_ src/view/tips.js
+- **town life** · 127 performances for 125 activities; 25 trades for the townsfolk.  
   _where:_ src/view/perform.js
-- **town life** · Highmoor: 49 staff with hours; at work while open 100%, closed up and gone by half an hour after closing 90%, gone at two 100%; 40 buildings shut at two, every light out.  
-  _where:_ src/view/perform.js
-- **town life** · 40 activities played: the card matched what was seen 100% of the time; the longest stretch doing nothing said 0.5 s.  
-  _where:_ src/view/perform.js
-- **town life** · Greywater by day: townsfolk with a trade at it or on the way 72% of the time.  
-  _where:_ src/view/perform.js
-- **town life** · Highmoor by day: townsfolk with a trade at it or on the way 66% of the time.  
-  _where:_ src/view/perform.js
-- **walk** · Walking watched: 49.3 min; bunched 7.9%, lockstep 0.5%, crossings 0.10 a minute, starting or stopping together 21.1%.  
-  _where:_ src/sim/run.js
 
