@@ -1,125 +1,271 @@
-/* Others met inside a dungeon (iq-m5-067, the user's point 19: "other guilds and treasure hunters met in dungeons, more
-   often in bigger dungeons"). On a real contract another party may be working the same halls: a party of one of the
-   other guilds (more likely when one is already inside this very site, sim/rivals.js rivalAt), or a lone treasure hunter
-   or two. They are met on one floor, in a room on the way, and what happens is theirs by temperament:
-     - help:  they fight beside the party on that floor (a friendly guild, a decent hunter), then go their own way;
-     - trade: they swap: a little of the haul for draughts and bandages, or a sketch of the floor they have walked;
-     - ask:   one of them is hurt and they ask for help: the party's healer binds the wound (a bandage, else a draught);
-     - race:  they run for the floor's richest cache, and empty it if they reach it first;
-     - turn:  they turn on the party (a raider guild, a bitter rival, a cutthroat), and it comes to blows.
-   Seeded: the plan is drawn from the contract's own seed (planMeet, in sim/trip.js contractOpts), and played out on the
-   run's own meeting stream (run.mtr), so a contract with no meeting is exactly what it was, and one with a meeting
-   replays the same. Bigger dungeons see more of other people: the chance grows with the floors. The guild remembers
-   what passed (meetSettle, from sim/guild.js settle): standing with that guild, its deeds, the feed. Only played
-   contracts meet anyone; the summary model of time away does not.
-   Driven from sim/run.js through the small api it hands over (run.js mApi: the quest api and a few more). */
+/* Others in the dungeon (iq-m5-067, the user's point 19; the whole way since iq-m5-110, the user, 3 Nov: "other parties
+   met in a dungeon must be there all the way, not appear once"). On a real contract another party may be working the same
+   halls: a party of another guild whose own trip has brought it into this very site (sim/rivals.js rivalAt: the same
+   party the realm map shows there, never one from elsewhere), or a treasure hunter or two. They work the dungeon from end
+   to end on their own (sim/others.js: their own way in, their own rooms, foes, chests and the stair down), and where their
+   path and the Company's cross they meet, maybe more than once. What passes is theirs by temperament:
+     - friendly:  they team up for a floor, or for the master, and the finds are split fairly by heads;
+     - trader:    they swap a little of the haul for draughts and bandages, or a sketch of the level, then go their way;
+     - needy:     one of them is hurt: the party's healer binds them, and they push on or turn back;
+     - neutral:   a nod, and they keep out of the way;
+     - greedy:    they race the party for the nearest chest or a rare find lying loose; the Charter decides whether the
+                  Company contests it (Bold contests, Careful yields, Steady by the dice), and a contested race sours them;
+     - cutthroat: they ambush the party (hunters) or it comes to blows (a bitter rival guild): nobody dies; the beaten
+                  yield, are robbed and limp out.
+   Every meeting has an ending: they push on ahead and down, turn back hurt (or at a barred way), are found beaten by the
+   master (and the Company may carry them out), or fight the master beside the Company. The guild remembers (meetSettle:
+   standing, deeds, the feed, the wall), and a rival party's own trip ends the way its day in here went.
+   Seeded: the plan from the contract's seed (planMeet, in sim/trip.js contractOpts), the rest on the run's own meeting
+   stream (run.mtr), so a contract with no others is exactly what it was. Time away has no one to meet; the summary model
+   takes their expected effect on the haul instead (MEET_AWAY, sim/away.js). Driven from sim/run.js through mApi. */
 import { rng, hashSeed } from './rng.js';
 import { isHealer } from './classes.js';
 import { the, The } from './words.js';
+import { rivalAt, rivalSays } from './rivals.js';
+import { WORK, est, offFloor, onFloor, onWork, othersFoe, turnBack, follow, idleWatch, spawnParty } from './others.js';
 
-export const MEET = {seek: 30, base: .06, perFloor: .055, inSite: .55, max: .42, wait: 1.6, helpEvery: 1.6, helpHit: .07, trade: {gold: .12, pots: 2, bandages: 2}, race: 4.6, leave: 22, turnN: [2, 3]};
-const HUNTERS = ['Corvin Ash', 'Mags Thimble', 'Old Pell', 'Ysolde Varre', 'Brother Ambrose', 'Ketti Two-Knives', 'Hal Greaves', 'Della Marsh', 'Ruan the Lamplighter', 'Ottilie Crane'];
+export const MEET = {base: .06, perFloor: .05, max: .4, inSite: .9, near: 5.2, again: 90, againLog: 2, talk: 3.2, trade: {gold: .1, pots: 2, bandages: 2}, helpEvery: 1.6, helpHit: .07, helpBig: .02, helpBoss: .0015,
+  race: 20, raceReach: 16, split: .3, purse: [30, 12], rob: .3, yieldAt: .15, brawl: .5, head: [-.8, 1.5]};
+/* the summary model's share of the haul when others work the same halls (measured by tools/meettest.mjs; iq-m5-110) */
+export const MEET_AWAY = {gold: .97};
+const HUNTERS = ['Corvin Ash', 'Mags Thimble', 'Old Pell', 'Ysolde Varre', 'Brother Ambrose', 'Ketti Two-Knives', 'Hal Greaves', 'Della Marsh', 'Ruan the Lamplighter', 'Ottilie Crane', 'Bram Tallow', 'Wenna Flint'];
 const HUNT_CLS = ['ranger', 'rogue', 'knight', 'cleric', 'bard', 'mage'];
-/* what kind of meeting, by who they are */
-function kindOf(r, who, q){
-  if (who === 'rival'){ const st = q.stand || 0;
-    if (st > 20 || q.style === 'trader') return r.weighted([['help', 4], ['trade', 3], ['ask', 1]]);
-    if (st < -30 || (q.style === 'raider' && st < 0)) return r.weighted([['turn', 3], ['race', 3]]);
-    return r.weighted([['help', 2], ['trade', 2], ['race', 2], ['ask', 1], ['turn', st < -10 ? 1 : 0]]); }
-  return r.weighted([['trade', 3], ['ask', 2], ['help', 2], ['race', 2], ['turn', 1]]);
+export const KIND = {friendly: 'help', trader: 'trade', needy: 'ask', neutral: 'nod', greedy: 'race', cutthroat: 'turn'};
+export const TEMPER = {help: 'friendly', trade: 'trader', ask: 'in need', nod: 'keeping to themselves', race: 'greedy', turn: 'cutthroat'};
+const FROM_KIND = {help: 'friendly', trade: 'trader', ask: 'needy', nod: 'neutral', race: 'greedy', turn: 'cutthroat'};
+/* their temperament: a guild's by its standing with the Company and its way of doing things; a hunter's by chance */
+function temperOf(r, q){
+  if (!q) return r.weighted([['neutral', 3], ['trader', 3], ['needy', 2], ['friendly', 2], ['greedy', 2], ['cutthroat', 1.2]]);
+  const st = q.stand || 0;
+  if (st >= 20) return r.weighted([['friendly', 5], ['trader', 2], ['needy', 1]]);
+  if (st <= -60) return r.weighted([['cutthroat', 4], ['greedy', 2]]);
+  if (st <= -20) return r.weighted([['greedy', 3], ['cutthroat', 2], ['neutral', 2]]);
+  if (q.style === 'raider' && st < 0) return r.weighted([['greedy', 3], ['cutthroat', 2], ['neutral', 1]]);
+  if (q.style === 'trader') return r.weighted([['trader', 4], ['friendly', 2], ['neutral', 2], ['needy', 1]]);
+  return r.weighted([['neutral', 3], ['friendly', 2], ['trader', 2], ['greedy', 2], ['needy', 1]]);
 }
-export const TEMPER = {help: 'friendly', trade: 'trader', ask: 'in need', race: 'greedy', turn: 'cutthroat'};
-/* the plan for a contract: null, or {kind, who: 'rival' | 'hunter', id, name, cols, n, lv, floor, temper} */
+const light = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#e8d8b0'; const n = parseInt(m[1], 16), mix = v => Math.round(v + (255 - v)*.45); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => mix(v).toString(16).padStart(2, '0')).join(''); };
+/* the plan for a contract: null, or who works these halls beside the Company */
 export function planMeet(g, site, seed, floors, lv){
-  const r = rng(hashSeed('meet', seed >>> 0, site.id)), R = g.realm || {}, list = ((R.rivals || {}).list || []).filter(q => q.alive && (q.heroes || []).length);
-  const inside = list.filter(q => q.trip && q.trip.site === site.id);
-  const p = Math.min(MEET.max, MEET.base + MEET.perFloor*(floors || 1) + (inside.length ? MEET.inSite : 0));
+  const r = rng(hashSeed('meet', seed >>> 0, site.id)), R = g.realm || {}, list = ((R.rivals || {}).list || []).filter(q => q.alive && (q.heroes || []).length >= 3);
+  const inside = list.filter(q => q.trip && q.trip.site === site.id && (rivalAt(g, q) || {}).phase === 'in').sort((a, b) => a.id - b.id);      // (continuity: only a party whose own trip has it here)
+  const p = inside.length ? MEET.inSite : Math.min(MEET.max, MEET.base + MEET.perFloor*(floors || 1));
   if (r() >= p) return null;
-  const floor = r.int(0, Math.max(0, (floors || 1) - 1));
-  let q = inside.length ? r.pick(inside) : null;
-  if (!q && list.length && r() < .55) q = r.pick(list.slice().sort((a, b) => a.id - b.id));
-  if (q){ const kind = kindOf(r, 'rival', q); return {kind, who: 'rival', id: q.id, name: q.name, cols: (q.banner || {}).cols || null, n: Math.min(3, Math.max(2, q.heroes.length)), lv, floor, temper: TEMPER[kind]}; }
-  const kind = kindOf(r, 'hunter'), name = r.pick(HUNTERS);
-  return {kind, who: 'hunter', id: null, name, cols: null, n: kind === 'turn' ? r.int(MEET.turnN[0], MEET.turnN[1]) : kind === 'ask' ? 2 : r.int(1, 2), lv, floor, temper: TEMPER[kind]};
+  const q = inside.length ? r.pick(inside) : null, temper = temperOf(r, q), head = r.range(MEET.head[0], MEET.head[1]);
+  if (q){ const hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, 4), plv = Math.round(hs.reduce((a, h) => a + h.lv, 0)/hs.length);
+    return {who: 'rival', id: q.id, name: q.name, cols: (q.banner || {}).cols || null, n: hs.length, cls: hs.map(h => h.cls), lv: plv, siteLv: lv, temper, kind: KIND[temper], head, brawl: true, pace: .92 + r()*.16, uid: q.id}; }
+  const n = temper === 'cutthroat' ? r.int(2, 3) : temper === 'needy' ? 2 : r.weighted([[1, .35], [2, .45], [3, .2]]), cls = Array.from({length: n}, () => r.pick(HUNT_CLS));
+  return {who: 'hunter', id: null, name: r.pick(HUNTERS), cols: null, n, cls, lv: Math.max(1, lv + r.int(-3, 1)), siteLv: lv, temper, kind: KIND[temper], head, brawl: false, pace: .9 + r()*.16, uid: r.int(1, 999)};
 }
-const callIt = M => M.who === 'rival' ? `a party of ${the(M.name)}` : M.n > 1 ? `${M.name} and a partner, treasure hunters` : `${M.name}, a treasure hunter`;
-const they = M => M.who === 'rival' ? The(M.name) : M.name;
+const callIt = M => M.who === 'rival' ? `a party of ${the(M.name)}` : M.n > 1 ? `${M.name} and ${M.n > 2 ? 'two partners' : 'a partner'}, treasure hunters` : `${M.name}, a treasure hunter`;
 const LINES = {
-  help: ['Well met. Shall we clear this level together?', 'Two parties are better than one down here.', 'We will take the left flank.'],
+  help: ['Well met. Shall we clear this level together?', 'Two parties are better than one down here.', 'We will take the left flank.', 'Room for a few more blades?'],
   trade: ['A trade? We have spare draughts.', 'Coin for kit, friend. Fair?', 'We drew a map of this level. Interested?'],
   ask: ['Thank the gods. Our friend is hurt.', 'Please, can you spare a bandage?', 'We were jumped. Help us.'],
-  race: ['Whatever is down here is ours!', 'Race you to it!', 'Out of our way.'],
-  turn: ['Your purses, or your lives.', 'Nothing personal. Just the haul.', 'Should have stayed home.']};
+  nod: ['Evening.', 'Mind the halls further on. Something in the walls.', 'We will keep out of your way.', 'Good hunting.'],
+  race: ['Whatever is down here is ours!', 'Race you to it!', 'Out of our way.', 'Finders keepers.'],
+  turn: ['Your purses, or your lives.', 'Nothing personal. Just the haul.', 'Should have stayed home.'],
+  brawl: ['You again. Come on, then.', 'This hall is ours. Out.', 'We owe you one. Here it is.'],
+  again: ['You again! Still breathing, then.', 'Small world down here.', 'Any luck?', 'Same way down, it seems.'],
+  boss: ['We waited for you. In together?', 'It is in there. Shall we?', 'Better with two parties. After you.'],
+  thanks: ['Thank you. We owe you.', 'We will not forget it.', 'Bless you.'], curse: ['Curse it!', 'Next time.', 'Fine. Keep it.'], beg: ['Enough! Enough. Take it.', 'We yield!', 'All right, all right!']};
+
 /* ---------------------------------------------------------------- on the run */
-export function meetInit(run, opts){ if (!opts.meet) return; run.meet = Object.assign({}, opts.meet, {met: false, done: false, metT: 0, turned: false, raced: null, helped: false, traded: null, beaten: false, left: false, hits: 0}); run.mtr = rng(hashSeed(run.seed >>> 0, 'meeting')); run.strangers = []; }
-/* the floor the meeting is on: they wait in a room on the way, some way from the stair down */
-export function meetFloor(run, A){
-  const M = run.meet; if (!M || run.floorIdx !== M.floor || M.placed) return;
-  const d = run.d, e0 = d.rooms[typeof d.entrance === 'number' ? d.entrance : 0] || d.rooms[0], E = [e0.cx, e0.cy], cands = d.rooms.filter((rm, i) => i !== d.vault && !['vault', 'boss', 'entrance', 'stairs'].includes(rm.type) && Math.hypot(rm.cx - E[0], rm.cy - E[1]) > 5)
-    .sort((a, b) => Math.hypot(a.cx - E[0], a.cy - E[1]) - Math.hypot(b.cx - E[0], b.cy - E[1]));
-  const rm = cands[Math.floor(cands.length*.35)] || cands[0]; if (!rm) return;
-  M.placed = true; M.room = rm.id; M.at = [rm.cx, rm.cy]; M.floorT = run.t;
-  const R = run.mtr, cls = M.who === 'rival' ? ['knight', 'ranger', 'mage', 'cleric'] : HUNT_CLS;
-  for (let i = 0; i < M.n; i++){ let x = rm.cx + (i - (M.n - 1)/2)*1.1, y = rm.cy + (i % 2 ? .6 : -.4); if (!A.free(x, y)){ x = rm.cx; y = rm.cy; }
-    const c = M.who === 'rival' ? cls[i % 4] : R.pick(cls), nm = M.who === 'rival' ? `${({knight: 'A knight', ranger: 'An archer', mage: 'A mage', cleric: 'A cleric'})[c]} of ${the(M.name)}` : i === 0 ? M.name : R.pick(HUNTERS.filter(h => h !== M.name));
-    const s = {id: run.nextId++, team: 2, npc: true, stranger: true, nameTag: true, name: nm, cls: c, gear: A.kit(c, run.level, i), banner: M.cols, x, y, px: x, py: y, hp: 1, maxHp: 1, alive: true, downed: M.kind === 'ask' && i === 0, facing: -1,
-      anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, path: null, pathT: 0, cd: 1 + i*.5};
-    run.strangers.push(s); }
-  A.log(M.who === 'rival' ? `Voices and lantern light on this level: ${callIt(M)} is down here too.` : `Someone else is down here: ${callIt(M)}.`, 'warn');
+export function meetInit(run, opts){ if (!opts.meet) return;
+  const P = Object.assign({}, opts.meet); if (!P.temper || !KIND[P.temper]) P.temper = FROM_KIND[P.kind] || 'neutral'; P.kind = KIND[P.temper];
+  if (!P.cls) P.cls = P.who === 'rival' ? ['knight', 'ranger', 'mage', 'cleric'] : ['ranger', 'rogue'];
+  if (P.head == null) P.head = P.floor ? P.floor + .2 : .15; if (!P.pace) P.pace = 1; if (P.brawl == null) P.brawl = P.who === 'rival';
+  const M = run.meet = Object.assign(P, {met: false, done: false, metT: 0, meets: [], mode: null, apart: null, helped: false, traded: null, raced: null, beaten: false, robbed: 0, carried: false, split: 0, joined: false, found: false, hits: 0, idleMax: 0, seenNow: false, spotted: false});
+  M.str = Math.max(.55, Math.min(1.5, 1 + ((P.lv || run.level) - (P.siteLv || run.level))*.05)); M.plural = M.who === 'rival' || M.n > 1;
+  M.They = M.who === 'rival' ? The(M.name) : M.n > 1 ? `${M.name} and ${M.n > 2 ? 'the others' : 'a partner'}` : M.name; M.they = M.who === 'rival' ? the(M.name) : M.They;
+  M.tag = M.name; M.tagCol = M.who === 'rival' && M.cols ? light(M.cols[0]) : '#e8d8b0';
+  run.mtr = rng(hashSeed(run.seed >>> 0, 'meeting')); run.strangers = [];
+  M.members = Array.from({length: M.n}, (_, i) => M.who === 'rival' ? `${({knight: 'A knight', paladin: 'A paladin', berserker: 'A berserker', ranger: 'An archer', rogue: 'A rogue', mage: 'A mage', warlock: 'A warlock', cleric: 'A cleric', bard: 'A bard'})[M.cls[i]] || 'A hero'} of ${the(M.name)}` : i === 0 ? M.name : run.mtr.pick(HUNTERS.filter(h => h !== M.name)));
+  const h = M.head, O = M.O = {depth: 0, t: 0, phase: 'virtual', end: null, hp: M.temper === 'needy' ? .5 : 1, loot: 0, chests: 0, kills: 0, route: [], ri: 0, lastT: run.t, arrive: null, own: true, trail: []};
+  if (h < 0) O.arrive = -h*est(M, 0); else { O.depth = Math.min(run.floors - 1, Math.floor(h)); O.t = (h - O.depth)*est(M, O.depth); }
 }
-/* each step on the floor */
+/* the Company comes onto a floor (sim/run.js enterFloor) */
+export function meetFloor(run, A){ const M = run.meet; if (!M) return;
+  if (M.mode && M.mode.k === 'team'){ split(run, M, A, 'floor'); M.mode = null; M.apart = run.t; const O = M.O; O.phase = 'virtual'; O.depth = run.floorIdx; O.arrive = 9 + run.mtr()*6; O.t = 0; run.strangers = []; return; }      // they come down a little behind, and go their own way
+  if (M.mode) endMode(run, M, A);
+  onFloor(run, M, A);
+}
+/* each step */
 export function meetTick(run, heroes, fighting, A){
-  const M = run.meet; if (!M || !M.placed || M.done) return; const S = run.strangers.filter(s => s.alive);
-  if (run.floorIdx !== M.floor){ for (const s of run.strangers) s.alive = false; M.done = true; return; }
-  const L = A.lead(); if (!L) return;
-  if (!M.met){ // not come upon by now: they have heard the party, and come to it (so no meeting is missed on a side room)
-    if (run.t - M.floorT > MEET.seek && !fighting){ const s0 = S.find(q => !q.downed) || S[0]; if (s0){ for (const q of S) if (!q.downed) A.moveE(q, L.x, L.y, A.speed*.9, 2.5); if (s0.downed !== true) M.at = [s0.x, s0.y]; } }
-    const near = heroes.some(h => Math.hypot(h.x - M.at[0], h.y - M.at[1]) < 4.2 && A.sees(h, M.at));
-    if (!near) return;
-    M.met = true; M.metT = run.t; const s0 = S[0] || run.strangers[0];
-    A.log(meetLine(M), M.kind === 'turn' || M.kind === 'race' ? 'bad' : 'gold'); if (s0 && !s0.downed) A.bubble(s0, run.mtr.pick(LINES[M.kind]), 3);
-    if (M.kind === 'turn'){ M.turned = true; for (const s of S){ const f = A.rivalFoe(s.cls, s.x, s.y, M.room, s.name, M.cols, s.gear); f.aware = true; s.alive = false; } A.bark(L, 'fight'); }
-    return; }
-  const since = run.t - M.metT;
-  if (M.kind === 'turn'){ if (!M.beaten && !run.foes.some(f => f.stranger && f.alive)){ M.beaten = true; M.done = true; const purse = Math.round(run.gs*(30 + 12*run.grade)*M.n); A.gold(purse, M.at[0], M.at[1]);
-      A.log(`${M.who === 'rival' ? `The party of ${the(M.name)}` : they(M)} ${M.n > 1 ? 'are' : 'is'} beaten. They leave their purses behind (${purse} gold) and run for the stair.`, 'gold'); } return; }
-  if (M.kind === 'ask' && !M.helped && since > MEET.wait){ const H = heroes.find(h => isHealer(h) && !h.downed) || L, s = S.find(q => q.downed) || S[0];
-    if (s && Math.hypot(H.x - s.x, H.y - s.y) > 1.2 && since < MEET.wait + 8){ A.moveE(H, s.x, s.y, A.speed, .9); return; }      // (one who cannot get there in time calls them over)
-    let how = 'water and a kind word'; if (run.supplies.bandage > 0){ run.supplies.bandage--; how = 'a bandage'; } else if (run.supplies.pot_hp > 0){ run.supplies.pot_hp--; how = 'a draught'; }
-    M.helped = how; if (s){ s.downed = false; A.bubble(s, 'Thank you. We owe you.', 3); } H.anim.work = .6; A.log(`${H.name} binds the wounded ${M.who === 'rival' ? 'hero' : 'hunter'} with ${how}. They will not forget it.`, 'gold'); return; }
-  if (M.kind === 'trade' && !M.traded && since > MEET.wait){ if (run.mtr() < .5){ const cost = Math.max(1, Math.round(run.gold*MEET.trade.gold)); run.gold -= cost; run.supplies.pot_hp += MEET.trade.pots; run.supplies.bandage += MEET.trade.bandages; M.traded = {cost, what: 'draughts and bandages'};
-      A.log(`A fair trade: ${cost} gold of the haul for ${MEET.trade.pots} healing draughts and ${MEET.trade.bandages} bandages.`, 'gold'); }
-    else { const d = run.d; let n = 0; for (let i = 0; i < d.W*d.H; i++) if (!run.explored[i] && d.tiles[i] && !(d.hidden && d.hidden[i])){ run.explored[i] = 1; n++; } M.traded = {cost: 0, what: 'a sketch of the level'};
-      A.log(`They trade a sketch of this level for news of the roads: the party knows its way now.`, 'gold'); }
-    return; }
-  if (M.kind === 'race'){ if (!M.raced){ const p = A.cache(M.at); M.raced = p ? {p, won: null} : {p: null, won: false}; if (p) A.log(`${M.who === 'rival' ? `The party of ${the(M.name)}` : they(M)} run${M.who === 'rival' || M.n > 1 ? '' : 's'} for the level's richest cache.`, 'warn'); }
-    const T = M.raced; if (T.p && T.won == null){ if (T.p.searched){ T.won = false; A.log(`The party got to the cache first. ${they(M)} curse${M.who === 'rival' || M.n > 1 ? '' : 's'} and go${M.who === 'rival' || M.n > 1 ? '' : 'es'} on.`, 'gold'); }
-      else { const s = S[0]; if (s && Math.hypot(s.x - T.p.x, s.y - T.p.y) < 1.3){ T.won = true; T.p.searched = true; if (T.p.after) T.p.type = T.p.after; A.log(`${they(M)} got to the cache first and emptied it.`, 'bad'); }
-        else for (const q of S) A.moveE(q, T.p.x, T.p.y, A.speed*.8, 1); } return; } }
-  if (M.kind === 'help'){ // beside the party: follow it, and strike at its foes in a fight
-    S.forEach((s, i) => { const foes = run.foes.filter(f => f.alive && f.aware && !f.hidden);
-      if (fighting && foes.length){ const f = foes.reduce((a, b) => Math.hypot(b.x - s.x, b.y - s.y) < Math.hypot(a.x - s.x, a.y - s.y) ? b : a);
-        if (Math.hypot(f.x - s.x, f.y - s.y) > 1.3) A.moveE(s, f.x, f.y, A.speed, 1.1); else { s.cd -= .05; s.facing = f.x > s.x ? 1 : -1; if (s.cd <= 0){ s.cd = MEET.helpEvery; s.anim.atk = .3; A.hurt(f, Math.max(1, Math.round(f.maxHp*MEET.helpHit))); M.hits++; } } }
-      else { const T = A.trail(3.9 + i*.9), tx = T.x, ty = T.y; if (Math.hypot(tx - s.x, ty - s.y) > .8) A.moveE(s, tx, ty, A.speed, .6); } });
-    if (!M.helped && M.hits >= 3){ M.helped = true; A.log(`${they(M)} fight${M.who === 'rival' || M.n > 1 ? '' : 's'} beside the party.`, 'gold'); }
-    return; }
-  // the rest go their own way after a while
-  if (since > MEET.leave && !M.left){ M.left = true; for (const s of S) s.alive = false; M.done = true; }
+  const M = run.meet; if (!M || M.done) return; const O = M.O, dt = Math.max(0, run.t - O.lastT); O.lastT = run.t;
+  if (M.mode) modeStep(run, M, A, heroes, fighting, dt);
+  else if (O.phase === 'here') onWork(run, M, A, dt);
+  else if (O.phase === 'lair' && run.strangers.some(s => s.alive)){ O.lairT += dt; lairAtDoor(run, M, A); }
+  else offFloor(run, M, A, dt);
+  idleWatch(run, M, dt);
+  // seen: in the light the party throws (the fog of war kept: sim/run.js reveal)
+  const vis = s => !!run.visible[Math.floor(s.y)*run.d.W + Math.floor(s.x)], S = (run.strangers || []).filter(s => s.alive);
+  M.seenNow = S.some(vis);
+  if (M.seenNow && !M.spotted && !M.met){ M.spotted = true; A.log(M.who === 'rival' ? `Lantern light in a far hall: ${callIt(M)} is working these halls too.` : `Someone else is down here: ${callIt(M)}.`, 'warn'); }
+  if (O.phase === 'lair' && O.lair === 'beaten' && !M.found && S.some(vis)){ M.found = true; M.met = true; M.meets.push({k: 'found', t: run.t}); A.log(`${M.They} lie${M.plural ? '' : 's'} beaten by the lair door: the master saw them off.`, 'warn'); }
+  // the master's fight begins: a friendly party on this floor comes to it
+  if (run.arena && M.temper === 'friendly' && S.some(s => !s.downed)){
+    if (M.mode && M.mode.k === 'team'){ M.mode.boss = true; M.joined = true; }
+    else if (!M.joined && (!M.mode || M.mode.k !== 'fight')){ if (M.mode) endMode(run, M, A); M.joined = true; M.met = true; M.meets.push({k: 'boss', t: run.t}); M.mode = {k: 'team', t: 0, gold0: run.gold, boss: true}; A.log(`${M.They} come${M.plural ? '' : 's'} running to join the fight.`, 'gold'); } }
+  if (M.mode || (fighting && M.temper !== 'cutthroat')) return;
+  // the paths cross
+  if (M.apart != null && run.t - M.apart < MEET.again) return;
+  const st = S.filter(s => !s.downed && vis(s)); if (!st.length) return;
+  const near = st.find(s => heroes.some(h => Math.hypot(h.x - s.x, h.y - s.y) < MEET.near)); if (!near) return;
+  begin(run, M, A, heroes, near);
 }
-const meetLine = M => ({help: `They meet ${callIt(M)}, who offer${M.who === 'rival' || M.n > 1 ? '' : 's'} to clear this level together.`, trade: `They meet ${callIt(M)}, who want${M.who === 'rival' || M.n > 1 ? '' : 's'} to trade.`,
-  ask: `They find ${callIt(M)}: one of them is hurt, and they ask for help.`, race: `They meet ${callIt(M)}, and it turns into a race for the level's loot.`, turn: `They meet ${callIt(M)}, and ${M.who === 'rival' || M.n > 1 ? 'they turn' : 'it turns'} on the party!`})[M.kind];
+/* a foe they are fighting turns on them (sim/run.js foeAct) */
+export function meetFoe(run, f, A){ othersFoe(run, f, A); }
+
+/* ---------------------------------------------------------------- meetings */
+function begin(run, M, A, heroes, s0){
+  const first = !M.met, O = M.O, L = A.lead(); M.met = true; M.metT = run.t; M.meets.push({k: first ? M.kind : 'again', t: run.t});
+  for (const s of run.strangers) if (s.alive && !s.downed && L) s.facing = L.x > s.x ? 1 : -1;
+  // at the lair door: a friendly party waiting takes it on with the Company; lurkers spring their ambush
+  if (O.phase === 'lair' && O.lair === 'wait'){ M.mode = {k: 'team', t: 0, gold0: run.gold, boss: true}; M.joined = true; A.log(`${M.They} ${M.plural ? 'have' : 'has'} waited at the lair door for the party. They go in together.`, 'gold'); A.bubble(s0, run.mtr.pick(LINES.boss), 3); return; }
+  if (O.phase === 'lair' && O.lair === 'lurk'){ turnOn(run, M, A, s0, true); return; }
+  if (!first){ // crossed again: a nod, or (friendly, on the last floor) the master together
+    if (M.temper === 'friendly' && run.d.lastFloor && !M.joined){ M.joined = true; M.mode = {k: 'team', t: 0, gold0: run.gold, boss: true}; A.log(`${M.They} fall${M.plural ? '' : 's'} in beside the party for the master.`, 'gold'); A.bubble(s0, run.mtr.pick(LINES.boss), 3); return; }
+    if (M.temper === 'cutthroat' && !M.beaten && !M.robbed){ turnOn(run, M, A, s0, false); return; }
+    const nAgain = M.meets.filter(q => q.k === 'again').length; if (nAgain <= MEET.againLog) A.log(`The party crosses paths with ${M.they} again.`);
+    A.bubble(s0, run.mtr.pick(LINES.again), 2.6); s0.anim.work = 'wave'; M.mode = {k: 'talk', t: 0, dur: 1.6, what: 'again'}; return; }
+  const k = M.kind;
+  A.log({help: `They meet ${callIt(M)}, who offer${M.plural ? '' : 's'} to clear this level together.`, trade: `They meet ${callIt(M)}, who want${M.plural ? '' : 's'} to trade.`, ask: `They find ${callIt(M)}: one of them is hurt, and they ask for help.`,
+    nod: `They pass ${callIt(M)}. A nod, and they keep their distance.`, race: `They meet ${callIt(M)}, and it turns into a race for the loot.`, turn: `They meet ${callIt(M)}, and ${M.plural ? 'they turn' : 'it turns'} on the party!`}[k], k === 'turn' || k === 'race' ? 'bad' : k === 'nod' ? '' : 'gold');
+  if (k === 'turn'){ turnOn(run, M, A, s0, false); return; }
+  A.bubble(s0, run.mtr.pick(LINES[k]), 3);
+  if (k === 'help'){ M.mode = {k: 'team', t: 0, gold0: run.gold, boss: !!run.arena}; if (run.arena) M.joined = true; return; }
+  if (k === 'race'){ startRace(run, M, A, heroes, s0); return; }
+  if (k === 'ask'){ const hurt = run.strangers.find(s => s.alive && s !== s0) || s0; hurt.downed = true; hurt.doing = 'down'; M.mode = {k: 'talk', t: 0, dur: 9, what: 'ask', hurt}; return; }
+  if (k === 'nod'){ s0.anim.work = 'salute'; M.mode = {k: 'talk', t: 0, dur: 1.8, what: 'nod'}; return; }
+  M.mode = {k: 'talk', t: 0, dur: MEET.talk, what: k};
+}
+function modeStep(run, M, A, heroes, fighting, dt){
+  const D = M.mode, S = run.strangers.filter(s => s.alive && !s.downed); D.t += dt;
+  if (D.k === 'talk'){ for (const s of S) s.doing = 'talk';
+    if (D.what === 'trade' && !M.traded && D.t > 1.6){ const s0 = S[0]; if (s0) s0.anim.work = 'give';
+      if (run.mtr() < .5){ const cost = Math.max(1, Math.round(run.gold*MEET.trade.gold)); run.gold -= cost; M.O.loot += cost; run.supplies.pot_hp += MEET.trade.pots; run.supplies.bandage += MEET.trade.bandages; M.traded = {cost, what: 'draughts and bandages'};
+        A.log(`A fair trade: ${cost} gold of the haul for ${MEET.trade.pots} healing draughts and ${MEET.trade.bandages} bandages.`, 'gold'); }
+      else { const d = run.d; for (let i = 0; i < d.W*d.H; i++) if (!run.explored[i] && d.tiles[i] && !(d.hidden && d.hidden[i])) run.explored[i] = 1; M.traded = {cost: 0, what: 'a sketch of the level'};
+        A.log('They trade a sketch of this level for news of the roads: the party knows its way now.', 'gold'); } }
+    if (D.what === 'ask' && !M.helped){ const H = heroes.find(h => isHealer(h) && !h.downed) || A.lead(), s = D.hurt;
+      if (H && s && Math.hypot(H.x - s.x, H.y - s.y) > 1.2 && D.t < 7){ A.moveE(H, s.x, s.y, A.speed, .9); return; }
+      if (H && s && D.t > 1.2){ let how = 'water and a kind word'; if (run.supplies.bandage > 0){ run.supplies.bandage--; how = 'a bandage'; } else if (run.supplies.pot_hp > 0){ run.supplies.pot_hp--; how = 'a draught'; }
+        M.helped = how; s.downed = false; s.doing = 'talk'; H.anim.work = 'bandage'; A.bubble(s, run.mtr.pick(LINES.thanks), 3); A.log(`${H.name} binds the wounded ${M.who === 'rival' ? 'hero' : 'hunter'} with ${how}. They will not forget it.`, 'gold');
+        M.O.hp = how === 'a draught' ? .8 : .5; D.dur = D.t + 2.4; D.healer = H; } }
+    if (D.t >= D.dur){ if (D.healer && D.healer.anim.work === 'bandage') D.healer.anim.work = 0;
+      if (D.hurt && D.hurt.downed){ D.hurt.downed = false; }      // (nobody to bind them: they get up and manage)
+      const back = D.what === 'ask' && M.O.hp < .7; endMode(run, M, A);
+      if (back) turnBack(run, M, A, 'hurt'); }
+    return; }
+  if (D.k === 'team') return teamStep(run, M, A, heroes, fighting, D, S, dt);
+  if (D.k === 'race') return raceStep(run, M, A, heroes, D, S, dt);
+  if (D.k === 'fight') return fightStep(run, M, A, D);
+}
+function endMode(run, M, A){ M.mode = null; M.apart = run.t;
+  for (const s of run.strangers) if (s.alive && !s.downed && s.anim.work) s.anim.work = 0;
+  if (M.O.phase === 'here' && M.O.task && M.O.task.kind !== 'leave') M.O.task = null; }
+/* together: they walk behind the party and strike at its foes; the master too (lightly: it is the Company's fight) */
+function teamStep(run, M, A, heroes, fighting, D, S, dt){
+  const foes = run.foes.filter(f => f.alive && f.aware && !f.hidden && f.team === 1);
+  S.forEach((s, i) => { s.doing = fighting ? 'fight' : 'walk';
+    if (fighting && foes.length){ const f = foes.reduce((a, b) => Math.hypot(b.x - s.x, b.y - s.y) < Math.hypot(a.x - s.x, a.y - s.y) ? b : a), ranged = s.cls === 'ranger' || s.cls === 'mage' || s.cls === 'warlock', reach = ranged ? 3.6 : 1.3;
+      if (Math.hypot(f.x - s.x, f.y - s.y) > reach) A.moveE(s, f.x, f.y, A.speed, reach*.85); else { s.cd -= dt; s.facing = f.x > s.x ? 1 : -1; if (s.cd <= 0){ s.cd = MEET.helpEvery; if (ranged) s.anim.cast = .3; else s.anim.atk = .3;
+        const pct = f.boss || f.kit ? MEET.helpBoss : f.lt || f.elite || f.rank === 'champion' ? MEET.helpBig : MEET.helpHit; A.hurt(f, Math.max(1, Math.round(f.maxHp*pct*M.str))); M.hits++; } } }
+    else { const T = A.trail(3.9 + i*.9); if (Math.hypot(T.x - s.x, T.y - s.y) > .8) A.moveE(s, T.x, T.y, A.speed*1.05, .6); else s.doing = 'talk'; } });
+  if (!M.helped && M.hits >= 3){ M.helped = true; A.log(`${M.They} fight${M.plural ? '' : 's'} beside the party.`, 'gold'); }
+}
+/* the finds while together, split by heads (sim/run.js finish calls meetEnd for the master's) */
+function split(run, M, A, why){ const D = M.mode; if (!D || D.k !== 'team' || D.split) return; D.split = true;
+  const gain = Math.max(0, run.gold - D.gold0), heads = M.n/(M.n + run.heroes.length), cut = Math.min(Math.round(gain*heads), Math.round(run.gold*MEET.split));
+  if (cut > 0){ run.gold -= cut; M.split += cut; M.O.loot += cut; A.log(`${M.They} take${M.plural ? '' : 's'} a fair share of what was found together: ${cut} gold.`); }
+  M.O.end = M.O.end || (why === 'boss' ? 'boss' : 'ahead'); }
+/* a race: for the nearest chest (or a rare find lying loose), contested or not by the Charter */
+function startRace(run, M, A, heroes, s0){
+  const at = [s0.x, s0.y], p = A.cache(at), pOk = p && Math.hypot(p.x - at[0], p.y - at[1]) < MEET.raceReach ? p : null;
+  const dr = pOk ? null : (run.drops || []).filter(q => !q.taken && ['rar', 'epi', 'leg', 'anc'].includes(q.rar) && Math.hypot(q.x - at[0], q.y - at[1]) < 9).sort((a, b) => Math.hypot(a.x - at[0], a.y - at[1]) - Math.hypot(b.x - at[0], b.y - at[1]))[0];
+  if (!pOk && !dr){ M.raced = null; A.log(`There is nothing close worth a race. ${M.They} push${M.plural ? '' : 'es'} on.`); M.mode = {k: 'talk', t: 0, dur: 1.2, what: 'race'}; return; }
+  const tmp = (run.charter || {}).temperament || 'Steady', contest = tmp === 'Bold' ? true : tmp === 'Careful' ? false : run.mtr() < .5;
+  const D = M.mode = {k: 'race', t: 0, p: pOk, dr, contest, hero: null};
+  if (contest && pOk){ const H = heroes.filter(h => !h.downed && !h.act).sort((a, b) => Math.hypot(a.x - pOk.x, a.y - pOk.y) - Math.hypot(b.x - pOk.x, b.y - pOk.y))[0];
+    if (H && A.search(H, pOk)){ D.hero = H; A.log(`${H.name} runs for it too.`, 'warn'); } else D.contest = false; }
+  if (contest && dr){ const dH = Math.min(...heroes.filter(h => !h.downed).map(h => Math.hypot(h.x - dr.x, h.y - dr.y))), dS = Math.hypot(s0.x - dr.x, s0.y - dr.y); D.ours = run.mtr() < Math.max(.15, Math.min(.85, .5 + (dS - dH)*.08)); }
+  if (!D.contest) A.log(tmp === 'Careful' ? 'The Charter says let it go: the party lets them have it.' : 'The party lets them have it.');
+}
+function raceStep(run, M, A, heroes, D, S, dt){
+  const L = S[0], O = M.O, end = (won, line) => { M.raced = {won, contested: !!D.contest}; if (line) A.log(line, won ? 'bad' : 'gold'); if (L) A.bubble(L, run.mtr.pick(won ? ['Ha! Ours.', 'Too slow!', 'Better luck next time.'] : LINES.curse), 2.4); endMode(run, M, A); };
+  if (!L || D.t > MEET.race){ M.raced = {won: null, contested: !!D.contest}; endMode(run, M, A); return; }
+  for (const s of S) s.doing = 'walk';
+  const lost = `The party got there first. ${M.They} curse${M.plural ? '' : 's'} and go${M.plural ? '' : 'es'} on.`;
+  if (D.p){ const p = D.p, H = D.hero;
+    if (D.ours){ if (p.searched) end(false, lost); else if (!H || !H.act || H.act.prop !== p) D.ours = false; else for (const s of S) s.doing = 'talk'; return; }
+    if (p.searched){ end(false, lost); return; }
+    if (H && H.act && H.act.prop === p && H.act.phase === 'do'){ D.ours = true; return; }
+    const at = D.at || (D.at = besideP(A, p, L) || [p.x, p.y]), dd = Math.hypot(at[0] - L.x, at[1] - L.y);
+    if (dd > .6 && !D.w){ A.moveE(L, at[0], at[1], A.speed*1.12, .3); follow(run, M, A, S, A.speed*1.12); if (D.t > 14) D.t = MEET.race + 1; return; }
+    if (H && H.act && H.act.prop === p){ H.act = null; H.anim.work = 0; H.path = null; }      // (they got there first: the hero's hand comes down on an empty lid)
+    p.claim = 0;
+    D.w = (D.w || 0) + dt; L.anim.work = 'rummage'; for (const s of S) s.doing = 'work'; L.facing = p.x > L.x ? 1 : -1;
+    if (D.w > 1.2){ L.anim.work = 0; p.searched = true; p.byOthers = true; if (p.after) p.type = p.after; run.events.push({type: 'dust', x: p.x, y: p.y}); O.chests++; O.loot += Math.round((60 + 30*run.floorIdx)*run.gs); end(true, `${M.They} got there first and emptied it.`); }
+    return; }
+  const dr = D.dr; if (!dr || dr.taken){ end(false, `The party has it. ${M.They} curse${M.plural ? '' : 's'} and go${M.plural ? '' : 'es'} on.`); return; }
+  if (D.contest && D.ours){ for (const s of S) s.doing = 'talk'; if (D.t > 2) end(false, `The party has a foot on it first. ${M.They} curse${M.plural ? '' : 's'} and go${M.plural ? '' : 'es'} on.`); return; }
+  if (Math.hypot(dr.x - L.x, dr.y - L.y) > .7){ A.moveE(L, dr.x, dr.y, A.speed*1.12, .2); follow(run, M, A, S, A.speed*1.12); return; }
+  dr.taken = true; run.drops = run.drops.filter(q => q !== dr); O.loot += Math.round(80*run.gs); end(true, `${M.They} snatch${M.plural ? '' : 'es'} up a find lying loose and keep${M.plural ? '' : 's'} it.`);
+}
+function besideP(A, p, s){ let best = null; for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){ const x = Math.floor(p.x) + dx + .5, y = Math.floor(p.y) + dy + .5; if (!A.free(x, y)) continue; const dd = Math.hypot(x - s.x, y - s.y); if (!best || dd < best[2]) best = [x, y, dd]; } return best; }
+/* they turn on the party: an ambush (hunters, cutthroats) or a brawl (a bitter rival guild); nobody dies (f.spare) */
+function turnOn(run, M, A, s0, lurk){
+  const brawl = M.brawl, S = run.strangers.filter(s => s.alive && !s.downed), L = A.lead(); A.bubble(s0, run.mtr.pick(brawl ? LINES.brawl : LINES.turn), 3);
+  if (lurk) A.log(`${M.They} ${M.plural ? 'were' : 'was'} lying in wait by the lair door, and spring${M.plural ? '' : 's'} an ambush!`, 'bad');
+  else if (M.met && M.meets.length > 1) A.log(`${M.They} turn${M.plural ? '' : 's'} on the party!`, 'bad');
+  const foes = []; for (const s of S){ const f = A.rivalFoe(s.cls, s.x, s.y, -1, s.name, M.cols, s.gear, brawl ? MEET.brawl : 1); f.aware = true; f.spare = true; f.meetOf = s.id; if (!brawl) f.cd = 0; f.nameTag = s.nameTag; f.tag = s.tag; f.tagCol = s.tagCol; foes.push(f); s.alive = false; }
+  M.mode = {k: 'fight', t: 0, foes}; M.turned = true; if (L) A.bark(L, 'fight');
+  M.O.phase = 'here'; M.O.task = null;
+}
+function fightStep(run, M, A, D){
+  for (const f of D.foes) if (f.alive && f.hp <= f.maxHp*MEET.yieldAt){ f.alive = false; f.yielded = true; run.foes = run.foes.filter(q => q !== f); for (const h of run.heroes) if (h.target === f) h.target = null;
+    const s = spawnParty(run, Object.assign({}, M, {n: 1, cls: [f.cls], members: [f.name]}), A, [f.x, f.y])[0]; if (s){ s.x = s.px = f.x; s.y = s.py = f.y; s.anim.work = 'kneel'; s.doing = 'talk'; s.nameTag = !!f.nameTag; s.torch = !!f.nameTag; if (run.mtr() < .6) A.bubble(s, run.mtr.pick(LINES.beg), 2.4); } }
+  if (D.foes.every(f => !f.alive)){ if (D.done != null){ if (D.t - D.done > 2.4){ for (const s of run.strangers) if (s.alive) s.anim.work = 0; M.mode = null; M.apart = run.t; turnBack(run, M, A, 'robbed'); M.O.end = 'robbed'; } return; }
+    D.done = D.t; M.beaten = true; const purse = Math.round(run.gs*(MEET.purse[0] + MEET.purse[1]*run.grade)*M.n) + Math.round(M.O.loot*.5); M.O.loot = Math.round(M.O.loot*.5); M.purse = purse; const at = run.strangers.find(s => s.alive) || run.heroes[0]; A.gold(purse, at.x, at.y);
+    A.log(`${M.They} ${M.plural ? 'are' : 'is'} beaten and yield${M.plural ? '' : 's'}. The party takes their purses (${purse} gold), and they limp off the way they came.`, 'gold'); }
+}
+/* the lair door, with the party on the last floor: a friendly party waits for it (busy with its kit), lurkers lurk */
+function lairAtDoor(run, M, A){ const O = M.O, S = run.strangers.filter(s => s.alive && !s.downed);
+  for (const s of S) s.doing = 'wait';
+  if (S[0] && O.lair === 'wait') S[0].anim.work = Math.floor(O.lairT/5) % 2 ? 'rummage' : 0;
+  if ((O.lair === 'wait' && O.lairT > WORK.lairWait) || (O.lair === 'lurk' && O.lairT > WORK.lurk)){ O.lair = 'beaten'; O.hp = .15; O.loot = Math.round(O.loot*.5);
+    if (O.door) for (const s of S){ s.downed = true; s.anim.work = 0; s.doing = 'down'; s.x = s.px = O.door.ins[0] + (run.mtr() - .5)*.8; s.y = s.py = O.door.ins[1] + (run.mtr() - .5)*.8; }
+    if (M.seenNow) A.log(`${M.They} could not wait any longer and went in after the master. It did not go well for them.`, 'warn'); }
+}
+/* the contract ends (sim/run.js finish): the master's haul split, the beaten carried out, the robbed robbed */
+export function meetEnd(run, A){ const M = run.meet; if (!M || M.done) return; const O = M.O, won = run.state === 'won';
+  if (M.mode && M.mode.k === 'team'){ split(run, M, A, M.mode.boss ? 'boss' : 'floor'); if (won && M.mode.boss) O.end = 'boss'; }
+  if (M.mode && M.mode.k === 'fight' && !M.beaten && run.allDown){ const cut = Math.round(run.gold*MEET.rob); run.gold -= cut; O.loot += cut; M.robbed = cut; O.end = 'beat'; A.log(`${M.They} go${M.plural ? '' : 'es'} through the party's packs and take${M.plural ? '' : 's'} ${cut} gold, then leave${M.plural ? '' : 's'} them where they lie.`, 'bad'); }
+  if (M.mode && M.mode.k === 'fight' && !M.beaten && !run.allDown){ O.end = O.end || 'back'; O.why = O.why || 'fled'; }
+  if (O.phase === 'lair' && O.lair === 'beaten'){ O.end = 'beaten'; if (won && M.found){ M.carried = true; A.log(`On the way out the party carries ${M.they} up with them. They will not forget it.`, 'gold'); } }
+  if (!O.end) O.end = O.phase === 'gone' ? (O.why ? 'back' : 'ahead') : 'ahead';
+  M.mode = null; M.done = true;
+}
 export function meetResult(run){ const M = run.meet; if (!M) return undefined;
-  return {kind: M.kind, who: M.who, id: M.id, name: M.name, met: M.met, helped: M.helped || false, traded: M.traded ? M.traded.what : null, raced: M.raced ? M.raced.won : null, beaten: M.beaten, floor: M.floor}; }
-/* the guild remembers what passed (sim/guild.js settle): standing and deeds with a guild, and the feed */
+  return {kind: M.kind, temper: M.temper, who: M.who, id: M.id, name: M.name, met: M.met, helped: M.helped || false, traded: M.traded ? M.traded.what : null, raced: M.raced ? M.raced.won : null, contested: M.raced ? !!M.raced.contested : null,
+    beaten: M.beaten, robbed: M.robbed || 0, carried: M.carried, joined: M.joined, split: M.split, found: M.found, end: M.O.end || 'ahead', why: M.O.why || null, kills: M.O.kills, chests: M.O.chests, purse: M.purse || 0,
+    meets: M.meets.length, idleMax: Math.round(M.idleMax*10)/10, turned: !!M.turned}; }
+/* the guild remembers what passed (sim/guild.js settle): standing and deeds with a guild, the feed, and the wall */
 export function meetSettle(g, R, siteName, touchRival, feedPush){
   const M = R.meet; if (!M || !M.met) return;
-  const q = M.id != null ? (((g.realm || {}).rivals || {}).list || []).find(z => z.id === M.id) : null;
-  const D = {help: 8, trade: 5, ask: M.helped ? 14 : 0, race: M.raced ? -8 : -3, turn: M.beaten ? -18 : -10}[M.kind];
-  const text = {help: `Cleared a level of ${siteName} beside the «G».`, trade: `Traded with the «G» in ${siteName}.`, ask: `Were helped by the «G» when hurt in ${siteName}.`,
-    race: M.raced ? `Beat the «G» to a cache in ${siteName}.` : `Raced the «G» for a cache in ${siteName}, and lost.`, turn: M.beaten ? `Turned on the «G» in ${siteName}, and were beaten.` : `Turned on the «G» in ${siteName}.`}[M.kind];
-  if (q) touchRival(g, q, D, 'dungeon', text);
+  const q = M.id != null ? (((g.realm || {}).rivals || {}).list || []).find(z => z.id === M.id) : null, k = M.kind, raced = M.raced;      // raced: true they won, false the Company won, null no race
+  const D = ({help: 8 + (M.joined ? 4 : 0), trade: 5, ask: M.helped ? 14 : 0, nod: 1, race: raced == null ? 0 : M.contested ? -7 : 2, turn: M.beaten ? -16 : -10})[k] + (M.carried ? 12 : 0);
+  const text = M.carried ? `Were found beaten in ${siteName} and carried out by the «G».` : ({help: M.joined ? `Fought the master of ${siteName} beside the «G».` : `Cleared a level of ${siteName} beside the «G».`, trade: `Traded with the «G» in ${siteName}.`, ask: `Were helped by the «G» when hurt in ${siteName}.`,
+    nod: `Passed the «G» in ${siteName}.`, race: raced === true ? `Beat the «G» to a chest in ${siteName}.` : raced === false ? `Raced the «G» for a chest in ${siteName}, and lost.` : `Met the «G» in ${siteName}.`,
+    turn: M.beaten ? `Turned on the «G» in ${siteName}, and were beaten and robbed.` : M.robbed ? `Turned on the «G» in ${siteName}, and robbed them.` : `Turned on the «G» in ${siteName}.`})[k];
+  if (q){ touchRival(g, q, D, 'dungeon', text);
+    const T = q.trip; if (T && T.site && ['back', 'robbed', 'beaten'].includes(M.end)) T.lost = true;      // their own trip ends the way their day in here went (sim/rivals.js finishTrip)
+    if (M.beaten || M.robbed || (raced != null && M.contested) || M.carried || (k === 'ask' && M.helped) || M.joined) rivalSays(g, q, D > 0 ? 'met_good' : 'met_bad', {site: siteName}, rng(hashSeed('metwall', q.id, g.clock | 0))); }
   const who = M.who === 'rival' ? the(M.name) : `${M.name}, a treasure hunter,`;
-  feedPush({help: `In ${siteName} the Company met ${who} and cleared a level together.`, trade: `In ${siteName} the Company traded with ${who}: ${M.traded || 'a fair swap'}.`,
-    ask: `In ${siteName} the Company found ${who} hurt, and helped.`, race: M.raced ? `In ${siteName} ${who} beat the Company to a cache.` : `In ${siteName} the Company beat ${who} to a cache.`,
-    turn: M.beaten ? `In ${siteName} ${who} turned on the Company, and were beaten off.` : `In ${siteName} ${who} turned on the Company.`}[M.kind], M.kind === 'ask' || M.kind === 'help' || (M.kind === 'turn' && M.beaten), M.kind === 'turn' ? 1 : 0);
+  const end = {back: ' They turned back before the end.', beaten: M.carried ? ' The master beat them; the Company carried them out.' : ' The master beat them.'}[M.end] || '';
+  feedPush(({help: M.joined ? `In ${siteName} the Company and ${who} took on the master together.` : `In ${siteName} the Company met ${who} and cleared a level together.`, trade: `In ${siteName} the Company traded with ${who}: ${M.traded || 'a fair swap'}.`,
+    ask: `In ${siteName} the Company found ${who} hurt, and helped.`, nod: `In ${siteName} the Company passed ${who} working the same halls.`, race: raced === true ? `In ${siteName} ${who} beat the Company to a chest.` : raced === false ? `In ${siteName} the Company beat ${who} to a chest.` : `In ${siteName} the Company met ${who}, out for what they could find.`,
+    turn: M.beaten ? `In ${siteName} ${who} turned on the Company, and were beaten off and robbed.` : M.robbed ? `In ${siteName} ${who} turned on the Company and robbed it.` : `In ${siteName} ${who} turned on the Company.`})[k] + (k === 'turn' ? '' : end),
+    k === 'ask' || k === 'help' || (k === 'turn' && M.beaten) || M.carried, k === 'turn' && !M.beaten ? 1 : 0);
 }

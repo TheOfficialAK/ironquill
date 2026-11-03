@@ -92,7 +92,7 @@ export const SETUP = {
   hardship: S('weary|The purse is thin. The Steward counts every copper.', 'gloomy|Lean times. Even the cook looks worried.', 'wry|Bread and water again. A feast for kings.', 'wry|One bad week and we are selling the furniture.'),
   cult: S('tense|Ash marks on the bridge again. The Cult is close.', 'gloomy|Every week the Cult grows bolder.', 'tense|Watch the hooded ones. Every one of them.', 'grieving|How many more villages will they burn?'),
   rival: S('wry|Another guild sniffing about. Of course.', 'tense|Rival banners. Keep a hand near your blade.', 'lively|Let them watch. We will show them how it is done.'),
-  puzzle: S('wry|Still thinking about {puzzle}. Clever, that.', 'awed|Whoever built {puzzle} had a mind for it.', 'tense|If {puzzle} was the welcome, what is the trap?', 'triumphant|We beat {puzzle}. Remember that next time.'),
+  puzzle: S('wry|Still thinking about {puzzle}. Clever, that.', 'awed|Whoever built {puzzle} had a mind for it.', 'tense|After {puzzle}, I don\'t trust the floor.', 'triumphant|We beat {puzzle}. Remember that next time.'),
   elite: S('tense|That {foe} back there. I can still feel it.', 'wry|Lovely name, the {foe}. Nasty manners.', 'triumphant|Down went the {foe}. Never doubted it.', 'awed|Did you see that {foe}? I have never seen the like.'),
   named: S('gloomy|They will remember {place} for a long time. So will I.', 'wry|{place}. Somebody should have warned us.', 'awed|I always wanted to see {place}. Now I have.', 'lively|{place}! Wait till the hall hears.')
 };
@@ -118,7 +118,7 @@ export const REPLY = {
   dry: {
     lively: ['Look at you, all sunshine.', 'Fine. I am a little excited. Do not tell anyone.', 'Somebody had breakfast.', 'Easy, {b}. Save some for later.'],
     merry: ['I may even smile. Watch closely.', 'Best idea you have had all week, {b}.', 'Ha. Make mine a large one.', 'Careful. I could get used to this.'],
-    wry: ['Shocking, I know.', 'And here I thought this job was glamorous.', 'Write that on my grave, {b}.', 'Naturally.'],
+    wry: ['Who\'d have thought.', 'And here I thought this job was glamorous.', 'Write that on my grave, {b}.', 'Naturally.'],
     tense: ['Lovely. Arrow on the string, then.', 'Nobody touch anything. I mean it.', 'Quiet. Listen.', 'Yes, I felt it too. Keep walking.'],
     weary: ['I stopped feeling my feet a while ago.', 'Wake me when it is over.', 'Wonderful. More walking.', 'I am too tired to argue, {b}. Enjoy that.'],
     gloomy: ['Cheerful thought. Thank you, {b}.', 'Well, that is my mood ruined.', 'Grim. Even for us.', 'Lovely. Truly lovely.'],
@@ -126,15 +126,15 @@ export const REPLY = {
     grieving: ['Not now, {b}. Later. I promise.', 'I know. I keep looking for them too.', 'Say it at the fire. Not here.', 'We will drink to them. Properly.'],
     triumphant: ['Told you we would manage.', 'Ha. Mark the date.', 'Not bad. Not bad at all.', 'Somebody write that down before it gets exaggerated.']},
   grand: {
-    lively: ['Splendid enthusiasm, {b}. Do keep it up.', 'Indeed! Onward, to history!', 'Quite so. The blood quickens.', 'Ah, the vigour of youth. I remember it.'],
-    merry: ['A capital notion. I shall have two.', 'Ho ho! Now this is civilised.', 'Splendid. Simply splendid.', 'I have known feasts in palaces less merry.'],
-    wry: ['As I predicted, naturally.', 'History will omit this part, I trust.', 'I daresay the chroniclers will lie about it.', 'Quite. Nobody listens to scholars.'],
-    tense: ['Stand behind me. Or rather, I behind you.', 'I sense something. Malignant, I think.', 'Silence, all. I must concentrate.', 'Indeed. Every sense alert, please.'],
-    weary: ['My knees have filed a formal complaint.', 'Even a great mind needs a chair.', 'I am not tired. I am resting at speed.', 'A short rest. Purely for the record.'],
-    gloomy: ['Ah. A melancholy place. Very old.', 'The old texts warned of places like this.', 'Grim, yes. Instructive, though.', 'Such sorrow in these stones.'],
-    awed: ['Remarkable! I must make notes.', 'By the Archive. Truly extraordinary.', 'Few scholars have seen this. Fewer lived.', 'Magnificent. Simply magnificent.'],
-    grieving: ['We shall write their names somewhere grand.', 'Even the wise have no words for this.', 'The chronicles will remember them. I shall see to it.', 'Grief is the price of fellowship, {b}.'],
-    triumphant: ['As history will record!', 'Victory, and a fine one. I shall write it up.', 'A deed for the ages. Mark my words.', 'Splendid. Absolutely splendid.']},
+    lively: ['Splendid enthusiasm. Do keep it up.', 'Quite so. The blood quickens.', 'Ah, the vigour of youth. I remember it.', 'Well, lead on, then.'],
+    merry: ['A capital notion. I\'ll have two.', 'Ho ho! Now this is civilised.', 'Splendid. Simply splendid.', 'I\'ve known feasts in palaces less merry.'],
+    wry: ['As I predicted, naturally.', 'History will leave this bit out, I trust.', 'The chroniclers will lie about it, I daresay.', 'Quite. Nobody listens to scholars.'],
+    tense: ['Stand behind me. Or rather, I\'ll stand behind you.', 'I sense something. Nasty, I think.', 'Quiet, all. I must concentrate.', 'Quite. Eyes open, please.'],
+    weary: ['My knees have filed a formal complaint.', 'Even a great mind needs a chair.', 'I\'m not tired. I\'m resting at speed.', 'A short rest. Purely for the record.'],
+    gloomy: ['A melancholy place. Very old.', 'The old texts warned of places like this.', 'Grim, yes. Instructive, though.', 'Such sorrow in these stones.'],
+    awed: ['Remarkable! I must make notes.', 'Good heavens. Truly extraordinary.', 'Few scholars have seen this. Fewer lived.', 'Magnificent. Simply magnificent.'],
+    grieving: ['We\'ll write their names somewhere grand.', 'I have no words for it. None.', 'They won\'t be forgotten. I\'ll see to it.', 'I know. I know.'],
+    triumphant: ['Well! I shall write that up tonight.', 'Victory, and a fine one.', 'They\'ll be talking about that for years.', 'Splendid. Absolutely splendid.']},
   warm: {
     lively: ['Oh, look at you, {b}. Bright as a lamp.', 'That is the spirit, love.', 'Go on, then. I am right behind you.', 'You make the road shorter, you know.'],
     merry: ['Oh, this is lovely. All of us together.', 'Eat up, love. You have earned it.', 'Hee. I have not laughed like this in weeks.', 'Save me a slice, would you?'],
@@ -146,8 +146,8 @@ export const REPLY = {
     grieving: ['Oh, love. Come here.', 'We will see them right. I promise.', 'Cry if you need to. Nobody minds.', 'They knew we loved them, {b}.'],
     triumphant: ['Oh, well done! Well done, all of you!', 'I am so proud of you lot.', 'We did it, love. We truly did.', 'Look at us. Look at what we did.']},
   eager: {
-    lively: ['Yes! Let us go, let us go!', 'Ooh, I can feel it too!', 'Best day ever! So far!', 'Race you there, {b}!'],
-    merry: ['Ooh, can I have another one?', 'Ha ha! Again, again!', 'This is the best night ever!', 'Somebody dance with me!'],
+    lively: ['Yes! Let us go, let us go!', 'Ooh, I can feel it too!', 'Best day in ages! So far!', 'Race you there, {b}!'],
+    merry: ['Ooh, can I have another one?', 'Ha ha! Another!', 'This is the best night ever!', 'Somebody dance with me!'],
     wry: ['Ha! Good one, {b}!', 'Ha! You always say that.', 'Is that a joke? I like it.', 'Ha! True, though.'],
     tense: ['Wait, what was that?', 'I am ready! I think I am ready.', 'Is it close? Is it big?', 'Right behind you!'],
     weary: ['I could go on! Probably. Maybe.', 'Is it nearly time to stop?', 'My legs are tired but my heart is not!', 'Five minutes and I am new again.'],
@@ -176,25 +176,25 @@ export const REPLY = {
     grieving: ['We get them home. Then we grieve.', 'Not now. Later.', 'They fought well.', 'I know. Keep going.'],
     triumphant: ['Done. Good.', 'We won. Next.', 'That worked.', 'Good fight.']},
   poetic: {
-    lively: ['Ah, how the blood sings!', 'Hear it, {b}? The road calls our names.', 'There is a verse in this. A bright one.', 'See how the day leans toward us.'],
-    merry: ['Ah, a night for songs half-remembered.', 'Wine and fire and friends. The old trinity.', 'Let this be a verse we sing again.', 'Joy, like a candle passed hand to hand.'],
-    wry: ['Ah, the comedy of it.', 'The bards will make it sound nobler.', 'Every hero\'s song leaves out the mud.', 'Even fate has a sense of humour.'],
-    tense: ['Hush. The dark is listening.', 'Something stirs, like a held breath.', 'The silence has teeth here.', 'I feel it in my marrow.'],
-    weary: ['Even the moon grows tired of shining.', 'Ah, the long verse of the road.', 'Rest, and the song will wait.', 'My bones sing a slow song now.'],
-    gloomy: ['Ah. Sorrow, worn smooth as river stone.', 'The dark remembers everything.', 'A place where songs come to die.', 'So grey. So very grey.'],
-    awed: ['Ah! A sight to break a heart open.', 'See how it shines. Like a dream half-woken.', 'There are no words. I will find some.', 'Moon and marrow. Look at it.'],
-    grieving: ['Ah, the empty place beside the fire.', 'They are a song now. We will sing it.', 'Grief is love with nowhere to go.', 'I will write their name in every verse.'],
-    triumphant: ['Ah, a deed for the old songs!', 'Let the bards sharpen their quills.', 'This is how legends begin, {b}.', 'Sing it! Sing it loud!']},
+    lively: ['Hear that? The road\'s calling.', 'There\'s a song in this. A good one.', 'Days like this, I remember why.', 'Go on, then. I\'m with you.'],
+    merry: ['A night for half-remembered songs.', 'Wine and fire and friends. That\'ll do.', 'Let\'s remember this one.', 'Ah, this is nice. This is very nice.'],
+    wry: ['The bards will make it sound nobler.', 'Every hero\'s song leaves out the mud.', 'Even fate has a sense of humour.', 'Funny old world.'],
+    tense: ['Hush. Listen.', 'Something\'s moving. I can feel it.', 'It\'s too quiet. Far too quiet.', 'The hairs on my neck are up.'],
+    weary: ['The road goes on and on.', 'My bones are singing a slow song.', 'Rest, and the road will wait.', 'I could sleep for a week.'],
+    gloomy: ['Sad old place, this.', 'Places like this remember everything.', 'Nobody\'s been happy here in a long time.', 'Grey. All of it, grey.'],
+    awed: ['Oh, look at that.', 'There aren\'t words. I\'ll find some.', 'I want to remember this exactly.', 'It takes your breath, doesn\'t it?'],
+    grieving: ['There\'s an empty place by the fire.', 'We\'ll make a song of them.', 'I keep turning to tell them things.', 'Grief\'s just love with nowhere to go.'],
+    triumphant: ['Now that\'s one for the songs!', 'The bards can sharpen their quills.', 'That\'s how legends start, {b}.', 'Sing it! Sing it loud!']},
   devout: {
-    lively: ['Truly, the day is ours.', 'Go with grace, {b}. And quickly.', 'A good spirit is a gift. Use it.', 'Onward, then, and gladly.'],
-    merry: ['A blessed table. Give thanks.', 'Joy is holy too, you know.', 'Eat, friends. The fast can wait.', 'Truly, a good night.'],
-    wry: ['Even the saints had bad days, {b}.', 'The Light has a strange sense of humour.', 'Patience is a virtue. I am told.', 'Truly. Truly.'],
-    tense: ['Light preserve us. Stay close.', 'Peace. Hold steady.', 'Evil walks here. I can feel it.', 'Keep your faith and your shield up.'],
-    weary: ['Rest is holy too.', 'One more mile, by grace.', 'The body tires. The spirit holds.', 'We will rest at the next shrine.'],
-    gloomy: ['Even here, the Light reaches.', 'Dark places need the brave most.', 'Peace, {b}. This too will pass.', 'I will light a candle for this place.'],
-    awed: ['Truly, a wonder. Give thanks.', 'Such works. Such faith.', 'Grace be. Look at it.', 'The hand of something greater, surely.'],
-    grieving: ['I will say their name at every vigil.', 'The Light keeps them now.', 'Grieve, {b}. It is love remembering.', 'Peace be with them. And with you.'],
-    triumphant: ['Praise be! We are delivered!', 'Truly, a blessed victory.', 'Give thanks, all of you.', 'The Light was with us today.']},
+    lively: ['The day\'s ours, then.', 'Go on, {b}. Quickly, mind.', 'A good spirit\'s a gift. Use it.', 'Lead on, then.'],
+    merry: ['A good table. We should be thankful.', 'Joy\'s holy too, you know.', 'Eat, friends. The fast can wait.', 'A good night, this.'],
+    wry: ['Even the saints had bad days.', 'Patience is a virtue, I\'m told.', 'Saints give me strength.', 'Well. It could be worse.'],
+    tense: ['Saints keep us. Stay close.', 'Steady. Hold steady.', 'Something\'s wrong here. I can feel it.', 'Keep your faith and your shield up.'],
+    weary: ['Rest is holy too.', 'One more mile.', 'The body tires. We keep on.', 'We\'ll rest at the next shrine.'],
+    gloomy: ['Even here, there\'s hope.', 'Dark places need the brave most.', 'It\'ll pass. These things pass.', 'I\'ll light a candle for this place.'],
+    awed: ['What a wonder.', 'Such work. Such patience.', 'Saints. Look at it.', 'Somebody made that with love.'],
+    grieving: ['I\'ll say their name at every vigil.', 'They\'re at peace now.', 'Grieve. It\'s only love, remembering.', 'Peace be with them. And with you.'],
+    triumphant: ['Thank the saints! We made it!', 'A victory. A real one.', 'Give thanks, all of you.', 'We were looked after today.']},
   sly: {
     lively: ['Heh. Somebody smells profit.', 'Lead on, {b}. I will watch your purse.', 'Now we are talking.', 'Lucky us. Let us keep it that way.'],
     merry: ['Who is paying? Not me.', 'Heh. I will drink to that. Twice.', 'Free food is the best food.', 'Pour me one. Put it on the guild.'],
@@ -207,20 +207,20 @@ export const REPLY = {
     triumphant: ['Heh. Profit and glory both.', 'Pay day, my friends.', 'Lucky us. And skilful. Mostly lucky.', 'Now that is worth a song and a purse.']},
   cheerful: {
     lively: ['Ha! That is the spirit!', 'Come on, then! Best foot forward!', 'Ha ha! I love it!', 'What a day for it!'],
-    merry: ['Ha ha! Now this is a party!', 'Lovely stuff! More, please!', 'Everyone up! Dancing!', 'Best night all year!'],
+    merry: ['Ha ha! Now this is a party!', 'More of that, please!', 'Everyone up! Dancing!', 'Best night all year!'],
     wry: ['Ha! Could be worse, could be raining. Oh, it is.', 'Ha! You have to laugh.', 'Ha! True enough!', 'Well, it builds character!'],
     tense: ['Steady, steady. We have got this.', 'Chin up, eyes sharp!', 'Easy now. Smiles ready, blades readier.', 'Ha. Right. Careful, all.'],
     weary: ['Nearly there! Probably!', 'Think of the bath at the end!', 'Ha! My legs say no, my heart says yes.', 'Rest soon, and a pie after!'],
     gloomy: ['Cheer up, {b}! Something good is round the corner.', 'Ha. Grim, yes. But we are here together.', 'Every dark place has a way out.', 'Let us sing something. Quietly.'],
-    awed: ['Ha! Would you look at that!', 'Lovely! Just lovely!', 'What a sight! What a world!', 'Bless my boots!'],
+    awed: ['Ha! Would you look at that!', 'Lovely! Just lovely!', 'What a sight! What a world!', 'Oh, I like this!'],
     grieving: ['I will miss them. I will miss them so much.', 'Let us remember the good days.', 'They would want us smiling. Later.', 'Come here. Everyone. Just for a moment.'],
-    triumphant: ['Ha ha! We did it!', 'What a day! What a day!', 'Somebody hug me!', 'Smashing work, all of you!']},
+    triumphant: ['Ha ha! We did it!', 'Oh, what a day!', 'Somebody hug me!', 'Smashing work, all of you!']},
   stoic: {
     lively: ['Good.', 'Then we go.', 'Hm. Well said.', 'On.'],
     merry: ['A fine night.', 'Hm. I will sit a while.', 'Good food. Good company.', 'Well.'],
-    wry: ['It is what it is.', 'Hm. Always.', 'As expected.', 'So it goes.'],
+    wry: ['Always the way.', 'Hm. Always.', 'As expected.', 'So it goes.'],
     tense: ['Hold.', 'Ready.', 'I hear it.', 'Steady.'],
-    weary: ['We endure.', 'A little further.', 'Rest is earned.', 'Hm. Onward.'],
+    weary: ['We keep on.', 'A little further.', 'Rest is earned.', 'Hm. On we go.'],
     gloomy: ['It passes.', 'Hm. Dark, yes.', 'We have seen worse.', 'Keep moving.'],
     awed: ['Hm. Remarkable.', 'Worth seeing.', 'Old. Very old.', 'Look, then go.'],
     grieving: ['They are remembered.', 'We carry them.', 'Grieve later. Live now.', 'I know, {b}.'],
@@ -236,20 +236,70 @@ export const REPLY = {
     grieving: ['I would go through a wall for them. I still would.', 'We carry them home. Then we drink to them.', 'Nobody touches my people. Nobody.', 'I know, cub. I know.'],
     triumphant: ['Ha HA! Bring the next one!', 'That is a song! That is a song!', 'Who said we could not? Who?', 'Now we feast!']}
 };
+/* ---------------------------------------------------------------- answers that follow what was said (iq-m5-114; the
+   user, 3 Nov: "naturally sounding conversations"). An answer to the line about the storm is about the storm. By family,
+   'mood|text' ('any' fits every mood of the family but grief); the answerer says it in their own voice (speak). Most
+   answers come from here; the rest from the answerer\'s voice and mood (REPLY), kept to what the line was about */
+const A = (...l) => l.map(x => { const i = x.indexOf('|'); return [x.slice(0, i), x.slice(i + 1)]; });
+export const ANSWER = {
+  storm: A('any|As long as the roof holds.', 'tense|Count between the flash and the bang. It\'s closer.', 'any|I\'d rather be in here than out there.', 'lively|It\'ll blow itself out by morning.', 'gloomy|It\'s been building all day.', 'wry|Lovely. My boots were nearly dry.'),
+  rain: A('any|My boots gave up an hour ago.', 'any|It\'ll ease off by dark. Maybe.', 'any|At least it\'s not snow.', 'merry|Best sound there is, rain on a roof you\'re under.', 'weary|Everything I own is wet.', 'gloomy|Grey all week, they reckon.'),
+  fog: A('any|Stay where I can see you.', 'tense|Keep talking, so I know where you are.', 'any|It\'ll lift. It always lifts.', 'gloomy|It gets in your chest, this stuff.', 'wry|Lovely view.'),
+  snow: A('any|Mind the ice under it.', 'lively|I haven\'t thrown a snowball in years.', 'weary|My toes went an hour ago.', 'awed|It\'s so quiet, isn\'t it?', 'any|It\'s settling, too.'),
+  night: A('any|Keep the fire high, then.', 'tense|I\'ll take first watch.', 'any|Owls, probably. Probably.', 'merry|Go on, then. Tell one.', 'weary|Wake me if anything happens.', 'awed|You never see stars like that in town.'),
+  dawn: A('any|Finally. I thought it\'d never come.', 'merry|Kettle\'s on.', 'weary|Five more minutes.', 'any|Pretty, isn\'t it?', 'lively|Up, then. Boots on.'),
+  clear: A('any|Make the most of it.', 'any|It won\'t last. It never does.', 'merry|Lovely, isn\'t it?', 'awed|You can see the hills from here.'),
+  ash: A('any|Cover your mouth with something.', 'any|Something big burned down there.', 'tense|It\'s warmer than it should be.', 'awed|Strange. Almost like snow.'),
+  frost: A('any|Mind your footing.', 'any|Breath\'s freezing on my scarf.', 'awed|Look at it on the walls, though.', 'weary|I can\'t feel my fingers.'),
+  flood: A('any|Keep your packs up high.', 'tense|Don\'t think about what\'s in it.', 'any|My boots are full.', 'wry|Should have brought a boat.'),
+  drip: A('any|Right down my collar. Every time.', 'any|It\'s driving me mad.', 'wry|Lovely and damp.'),
+  draft: A('any|Air from somewhere. That\'s a way through.', 'tense|Or something breathing. Same thing.', 'any|Follow it, then.'),
+  mist: A('any|Watch your feet.', 'any|Stay close in this.', 'gloomy|Smells like old earth.'),
+  crypt: A('any|Keep your voice down. Out of respect.', 'any|Somebody\'s grandmother is in one of these.', 'tense|Don\'t touch the lids.', 'wry|Nobody complains, at least.', 'awed|They knew how to carve, back then.', 'grieving|Somebody should leave them flowers.'),
+  sewer: A('any|Breathe through your mouth.', 'any|My boots are never coming back from this.', 'tense|Big ones. I heard it.', 'wry|The glamour of the job.'),
+  frostvault: A('any|Mind the ice.', 'awed|It goes down forever.', 'tense|Don\'t stand under the big ones.', 'weary|My hands won\'t open.'),
+  forge: A('any|It\'s like walking into an oven.', 'awed|Look at the size of that anvil.', 'any|Somebody kept that fire going for a hundred years.', 'tense|Mind the floor. Some of it\'s still hot.'),
+  ruin: A('any|Nice to see the sky.', 'any|Somebody lived here once. Nice spot.', 'tense|Keep an eye on those walls.', 'gloomy|Everything ends up like this.'),
+  wreck: A('any|Mind the boards. They\'re rotten.', 'grieving|Somebody\'s waiting for that ship still.', 'any|The tide won\'t wait for us.', 'awed|She must have been something, once.'),
+  fey: A('any|Don\'t eat anything. I mean it.', 'any|Keep your hand on something iron.', 'awed|It\'s beautiful. I don\'t trust it.', 'tense|Don\'t thank anybody. Not even a flower.'),
+  mine: A('any|Watch the props.', 'any|Somebody dug all this by hand.', 'awed|Look at it glitter.', 'tense|Don\'t raise your voice in here.'),
+  depths: A('any|Further than I\'ve ever been.', 'any|Keep the torch up.', 'tense|Every step down\'s a step back up.', 'weary|My knees know exactly how far.'),
+  burned: A('grieving|Somebody\'s whole life was in there.', 'any|We should help clear it, if we can.', 'tense|Keep your eyes open. They might come back.', 'lively|Look at them, though. Already building.', 'gloomy|You can still smell the smoke.'),
+  feast: A('merry|Save me some of that.', 'lively|One dance. Then food.', 'any|Smells wonderful.', 'merry|I\'m not stopping till they throw me out.', 'wry|Free food. Best price there is.'),
+  tavern: A('merry|Go on, one more.', 'any|Is that the same song again?', 'weary|I\'m not moving from this chair.', 'merry|My round, is it? Fine.', 'gloomy|It always goes quiet about now.'),
+  camp: A('any|Shove over, then.', 'merry|Go on, tell it. I\'ve only heard it twice.', 'weary|Wake me if anything happens.', 'tense|I\'ll take first watch.', 'any|Pass the pot.'),
+  hall: A('any|Nice to be home.', 'merry|Mine\'s got a dip in it the shape of me.', 'any|It\'s come a long way, hasn\'t it?', 'weary|I\'m not getting up till noon.', 'wry|He\'s found another ledger? Of course he has.'),
+  road: A('any|Not far now.', 'weary|My feet stopped talking to me a mile back.', 'any|We\'ll make the next town by dark.', 'tense|Keep your eyes on the treeline.', 'lively|Lovely day for it, at least.'),
+  town: A('any|Keep together, then.', 'merry|Somebody find out where the good bread is.', 'tense|Hand on your purse.', 'awed|Busy, isn\'t it?', 'wry|Let them stare.'),
+  hardfight: A('any|Everyone still got all their fingers?', 'weary|Give me a moment. Just one.', 'any|That was too close.', 'triumphant|We held, though. We held.', 'tense|Keep your eyes open. There may be more.'),
+  fallen: A('grieving|We\'re getting them out. All of us.', 'grieving|I know. I know.', 'tense|Keep close round them.', 'grieving|Don\'t. Not here. Later.', 'gloomy|Nobody goes off alone again.'),
+  wounded: A('any|Let me look at it, then.', 'any|Slow down a bit. For everyone.', 'wry|They always say it\'s a scratch.', 'tense|Keep pressure on it.'),
+  lowsupply: A('any|Then nobody gets hit.', 'any|We\'ll make do.', 'tense|We should think about turning back.', 'wry|We\'ve done more with less.'),
+  victory: A('triumphant|Did you see it fall?', 'merry|First round\'s mine.', 'any|We did it. We actually did it.', 'awed|I still can\'t believe it.', 'lively|Again! Is there another?'),
+  bossdoor: A('tense|Straps tight. Everyone.', 'any|Ready when you are.', 'tense|Nobody goes in alone.', 'gloomy|Don\'t talk like that.', 'lively|Let\'s get it done.'),
+  wealth: A('any|Don\'t get used to it.', 'merry|New boots all round, then.', 'wry|He\'ll find a way to spend it.', 'any|Good. We\'ve earned it.'),
+  hardship: A('any|We\'ve been poorer.', 'wry|More soup, then.', 'any|One good contract and we\'re fine.', 'weary|Tighten the belts, then.'),
+  cult: A('tense|Keep your blade handy.', 'any|They\'ll come for the villages first.', 'gloomy|It gets worse every month.', 'any|Somebody has to stop them.'),
+  rival: A('any|Let them look.', 'tense|Keep an eye on them.', 'wry|Course they are.', 'lively|We\'ll beat them to it.'),
+  puzzle: A('any|Took us long enough.', 'any|I\'d like to meet whoever built it.', 'wry|My head still hurts.', 'triumphant|We did, didn\'t we?'),
+  elite: A('any|I don\'t want to meet another.', 'any|It nearly had us.', 'triumphant|And we beat it.', 'awed|Never seen anything like it.'),
+  named: A('any|We\'ll be telling this one for years.', 'any|I won\'t forget it in a hurry.', 'wry|They never tell you the half of it.', 'lively|Wait till they hear at home.')
+};
+
 /* a voice pushing back on a bleak line, in its own way */
 export const COUNTER = {
   gruff: ['Enough of that. Feet moving.', 'Hm. Moping never cleared a crypt.', 'We have had worse, {b}. Walk.', 'Save the gloom for the hall.'],
   dry: ['Thank you, {b}. My spirits have never been lower.', 'Wonderful. Any more good news?', 'Gloomy and right. A dangerous mix.', 'Cheer up. We are being paid for this.'],
-  grand: ['Courage, {b}! History favours the stout of heart.', 'Nonsense. We are the finest guild in the realm.', 'A gloomy outlook is merely bad scholarship.', 'Chin up. I am here, after all.'],
+  grand: ['Courage. Things look worse in the dark.', 'Nonsense. We\'re the best guild going.', 'A gloomy outlook is merely bad scholarship.', 'Chin up. I\'m here, after all.'],
   warm: ['Come now, love. We are all here.', 'Hush. We will be home before you know it.', 'Here, have the last honey cake.', 'It is not as bad as all that.'],
   eager: ['But we are together! That makes it better!', 'Come on! Something good is coming, I can feel it!', 'I bet the next room has treasure!', 'Cheer up! I will go first!'],
   nervous: ['Please do not say that. I believe you.', 'Can we be hopeful instead? For me?', 'I am frightened enough already, {b}.', 'Maybe it will be fine? It might be fine.'],
   blunt: ['Stop. Walk.', 'Moping changes nothing.', 'Talk less. Move more.', 'Enough. We go on.'],
-  poetic: ['Even the darkest verse ends in morning.', 'Ah, but every grave song has a dawn chorus.', 'Sorrow is only half the song, {b}.', 'Look up. There is always a star somewhere.'],
-  devout: ['Have faith, {b}. We are not alone.', 'Peace. This too shall pass.', 'The Light finds every corner. Even this one.', 'Courage. We are watched over.'],
+  poetic: ['Even the worst night ends in a morning.', 'Ah, but it\'s only half the story.', 'It\'s not all gloom, {b}.', 'Look up. There\'s always a star somewhere.'],
+  devout: ['Have faith, {b}. We\'re not alone.', 'It\'ll pass. These things pass.', 'There\'s hope, even here.', 'Courage. We\'re looked after.'],
   sly: ['Cheer up. Gloomy faces scare off the loot.', 'Heh. I have a feeling our luck is turning.', 'Somebody owes us a good day. I will collect.', 'Grim is bad for business, {b}.'],
   cheerful: ['Ha! Cheer up, {b}! We are alive and together!', 'Come on, give us a smile!', 'Ha ha! Nothing a hot pie will not fix!', 'Look on the bright side. There is one. Somewhere.'],
-  stoic: ['It passes.', 'We endure, {b}.', 'Hm. Walk on.', 'Breathe. Then go.'],
+  stoic: ['It passes.', 'We keep on, {b}.', 'Hm. Walk on.', 'Breathe. Then go.'],
   fierce: ['Bah! Let it come. We will be ready.', 'Chin up, cub. Nobody gets you while I am here.', 'Ha! Gloom is just a fight that has not started.', 'Shake it off. Then hit something.']
 };
 
@@ -307,11 +357,21 @@ export function pickSetup(ctx, h, r, heard){
 }
 const pickA = (R, a) => a[Math.floor(R()*a.length)];
 /* an answer to a line in a mood, in the answerer's voice: the same mood, or now and then a push back on a bleak line */
-export function moodReply(h, mood, R, b){
+/* what a line is about, for keeping an answer to it: an answer that brings up food, money, sleep or the dead follows a line
+   that did; one that does not, fits anything (iq-m5-114) */
+const ABOUT = {food: /\b(bread|pie|pies|stew|ale|mead|supper|eat|hungry|honey|meat|jug|cup|cake|cheese|soup|feast|drink|slice)\b/i, gold: /\b(gold|coin|purse|price|pay|wage|profit|loot)\b/i,
+  sleep: /\b(sleep|bed|nap|wake me)\b/i, grief: /\b(them|they|their names|carry them|lost|grieve|dead)\b/i};
+const follows = (said, ans) => Object.entries(ABOUT).every(([k, re]) => !re.test(ans) || re.test(said) || (k === 'grief' && !/\b(carry them|their names|grieve|lost|for them|them home)\b/i.test(ans)));
+export function moodReply(h, mood, R, b, fam, said, ring){
   const v = voiceFor(h), lean = leanOf(h, 'lively') + leanOf(h, 'merry');
-  const table = BLEAK.has(mood) && R() < Math.min(.45, .12 + .12*lean) ? COUNTER[v] : (REPLY[v] || REPLY.stoic)[mood];
-  return {text: fillMood(pickA(R, table || REPLY.stoic[mood]), {b: b || 'friend'}), counter: table === COUNTER[v]};
+  // most answers follow the line's own subject; a bleak one may be pushed back on in the answerer's voice
+  const own = (ANSWER[fam] || []).filter(([m, t]) => (m === mood || (m === 'any' && mood !== 'grieving')) && !(ring && ring.includes(t)));
+  if (own.length && R() < .62){ const t = pickA(R, own)[1]; if (ring){ ring.push(t); if (ring.length > 40) ring.shift(); } return {text: fillMood(t, {b: b || 'friend'}), counter: false}; }
+  const table = BLEAK.has(mood) && R() < Math.min(.45, .12 + .12*lean) ? COUNTER[v] : (REPLY[v] || REPLY.stoic)[mood], L = table || REPLY.stoic[mood];
+  const fit = said ? L.filter(t => follows(said, t)) : L;
+  return {text: fillMood(pickA(R, fit.length ? fit : L), {b: b || 'friend'}), counter: table === COUNTER[v]};
 }
+const RECENT_A = [];
 /* a whole exchange: an opening line and an answer, now and then a third voice. speakers: heroes ({name, cls, traits,
    mood}) who are there and can talk; r: the caller's random. Returns {id, fam, mood, lines: [{h, text}]} or null */
 export function moodExchange(ctx, speakers, r, heard, lead){
@@ -321,7 +381,7 @@ export function moodExchange(ctx, speakers, r, heard, lead){
   if (!s) return null;
   const others = st.filter(h => h !== a), named = others.find(h => s.text.includes(h.name));
   const b = named && R() < .6 ? named : pickA(R, others);      // the friend a line is about answers it more often than not
-  const ans = moodReply(b, s.mood, R, a.name), lines = [{h: a, text: s.text}, {h: b, text: ans.text}];
+  const ans = moodReply(b, s.mood, R, a.name, s.fam, s.text, heard ? null : RECENT_A), lines = [{h: a, text: s.text}, {h: b, text: ans.text}];
   const c = others.find(h => h !== b);
   if (c && R() < .3){ const m2 = ans.counter ? 'wry' : s.mood; lines.push({h: c, text: fillMood(pickA(R, (REPLY[voiceFor(c)] || REPLY.stoic)[m2]), {b: b.name})}); }
   if (!heard) remember(s.id);

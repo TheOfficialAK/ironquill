@@ -140,3 +140,37 @@ export async function rendered(lines){
   const out = [];
   for (const s of new Set(lines.map(l => String(l.str || l).trim()).filter(Boolean))) for (const R of wordFaults(s)) if (R.sev === 'error') out.push(`${R.says}: ${s}`);
   return out; }
+
+/* natural talk (iq-m5-114; the user, 3 Nov: hero chatter and conversations sound natural, never forced, scripted or fake,
+   small talk included; light banter mid-fight is welcome, fitting how the fight is going). What heroes say in real
+   contracts, road scenes, the hall, towns and round the fire (tools/police/naturaltalk.mjs), read for: a voice's stamp
+   too often, names in too many lines, the same line again inside a stay, lines too long for a bubble, battle banter too
+   long or too light for how the fight is going, cheer while a friend is down, stagey phrasing, exposition, a hero naming
+   themself. The camp's happenings are read too, and reported as counts only (the user keeps them private) */
+export const NATURAL = {stampShare: .12, nameShare: .15, repeatShare: .03, long: 84};
+export async function natural(o = {}){
+  const out = [], NT = await imp('tools/police/naturaltalk.mjs'), at = 'src/sim/voices.js, src/sim/talk.js, src/sim/mood.js, src/sim/chitchat.js';
+  const streams = await NT.sampleAll({contracts: {grades: o.grades || [1, 4], secs: o.secs || 1200}, scenes: {max: o.scenes || 6}, views: {seeds: [5150], days: o.days || 5, perHour: 4}});
+  // (the lines themselves stay private from the user, like the camp's happenings: findings give counts and where, never
+  // a quote; node tools/talkaudit114.mjs --examples=N shows them to whoever is fixing them)
+  const R = await NT.readStreams(streams, {examples: 3}), K = R.kinds, n = R.n || 1, ex = k => [...new Set((R.ex[k] || []).filter(e => e.src !== 'camp happenings').map(e => e.src))].join(', ') || 'heard';
+  const priv = k => (R.bySrc['camp happenings'] && R.bySrc['camp happenings'].kinds[k]) || 0, pub = k => (K[k] || 0) - priv(k);
+  const tell = (sev, k, what) => { if (pub(k)) out.push(FR('natural', sev, 'language', `${what}: ${pub(k)} in ${n} lines heard (in ${ex(k)}; node tools/talkaudit114.mjs --examples=4 lists them).`, at, 'The rule: natural talk (3 Nov).')); if (priv(k)) out.push(FR('natural', sev, 'language', `${what}: ${priv(k)} among the camp's happenings (counted only; they stay private).`, 'src/sim/campscenes.js', 'The rule: natural talk (3 Nov).')); };
+  // long lines: the bubble's limit, a little past the audit's comfortable length
+  const over = streams.flatMap(S => S.lines.filter(L => L.text && L.text.length > NATURAL.long).map(L => ({src: S.src, text: L.text})));
+  const op = over.filter(x => x.src !== 'camp happenings'); if (op.length) out.push(FR('natural', 'error', 'language', `${op.length} lines heard are longer than a bubble takes (${NATURAL.long} letters), in ${[...new Set(op.map(x => x.src))].join(', ')}.`, at));
+  if (over.length - op.length) out.push(FR('natural', 'error', 'language', `${over.length - op.length} lines among the camp's happenings are longer than a bubble takes (counted only).`, 'src/sim/campscenes.js'));
+  tell('error', 'battle-long', 'Battle banter longer than a quick word (40 letters)');
+  tell('error', 'battle-mood', 'Light battle banter while a friend is down or the fight goes badly');
+  tell('error', 'mood-cheer', 'Cheer while a friend is down, after a loss or in a burned town');
+  tell('error', 'self-name', 'A hero naming themself');
+  tell('error', 'names-every-line', 'An exchange where every line names someone');
+  tell('warn', 'stagey', 'Stagey phrasing nobody uses');
+  tell('warn', 'exposition', 'Telling each other what both already know');
+  tell('warn', 'stamp-repeat', 'A voice\'s stamp again within a few lines');
+  if (R.stamped/n > NATURAL.stampShare) out.push(FR('natural', 'warn', 'language', `A voice's stamp (opener, closer, catchphrase, oath) in ${(100*R.stamped/n).toFixed(1)}% of lines (at most ${100*NATURAL.stampShare}%): a seasoning, not every line.`, 'src/sim/voices.js TALK_TUNE'));
+  if (R.named/n > NATURAL.nameShare) out.push(FR('natural', 'warn', 'language', `A friend named in ${(100*R.named/n).toFixed(1)}% of lines (at most ${100*NATURAL.nameShare}%).`, 'src/sim/voices.js trimNames'));
+  const rep = pub('repeat'), npub = n - ((R.bySrc['camp happenings'] || {}).n || 0); if (rep/Math.max(1, npub) > NATURAL.repeatShare) out.push(FR('natural', 'warn', 'language', `The same line again inside a stay: ${rep} of ${npub} lines heard (in ${ex('repeat')}).`, at));
+  out.push(F('info', 'language', `Natural talk: ${n} lines heard (${Object.entries(R.bySrc).map(([s, v]) => `${s} ${v.n}`).join(', ')}); named ${(100*R.named/n).toFixed(1)}%, stamped ${(100*R.stamped/n).toFixed(1)}%, stiff ${(100*R.stiff/n).toFixed(1)}%; ` +
+    Object.entries(K).filter(([k]) => k !== 'stiff').map(([k, v]) => `${k} ${v}`).join(', ') + '. By ear: node tools/talkaudit114.mjs --sample=40.', 'tools/talkaudit114.mjs'));
+  return out; }

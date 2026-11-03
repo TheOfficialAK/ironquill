@@ -13,7 +13,7 @@ import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added
 import { SUBS } from '../sim/subclasses.js';
 import { SPELLS, ELEM, SIDE_COL } from './spellbook.js';
 import { drawSpell, spellLife, spellIngest, spellLights, setLive, ART as SPELL_ART, sideOf, part, beast, friendAt } from './spells.js';
-import { drawFoeFx, drawFoeWind } from './foefx.js';
+import { drawFoeFx, drawFoeWind, fxKey } from './foefx.js';
 export { spellIngest, spellLights, setLive };
 import { META } from '../gfx/atlas-meta.js';
 /* the hero's own layers, for afterimages; handed in by view/gearart.js so this file loads without the atlas (the policing
@@ -320,7 +320,7 @@ export const ltCol = el => LT_COL[el] || '232,222,196';
 const LT_MOVE = {lash: 'ltlash', burst: 'ltburst', mend: 'ltmend', call: 'ltcall'};
 export function drawLtSig(g, f, S, run){
   const e = run.foes.find(q => q.id === f.id), dx = (f.tx != null ? f.tx - f.x : 1), dy = (f.ty != null ? f.ty - f.y : 0), len = Math.hypot(dx, dy) || 1;
-  drawFoeFx(g, {move: LT_MOVE[f.key] || 'ltburst', x: f.key === 'mend' || !e ? (f.key === 'mend' ? null : f.x) : f.x, y: f.key === 'mend' ? null : f.y, id: f.id, el: f.el, dx: dx/len, dy: dy/len, len, r: 1.3, t: f.t, life: f.life, seed: Math.round((f.seed || 1)*97)}, S, run, performance.now()/1000);
+  drawFoeFx(g, {move: fxKey(f.fx) || LT_MOVE[f.key] || 'ltburst', x: f.key === 'mend' || !e ? (f.key === 'mend' ? null : f.x) : f.x, y: f.key === 'mend' ? null : f.y, id: f.id, el: f.el, dx: dx/len, dy: dy/len, len, r: 1.3, t: f.t, life: f.life, seed: Math.round((f.seed || 1)*97)}, S, run, performance.now()/1000);
 }
 /* the wind-up of a foe's move (a lieutenant's, a boss's, a caster's): view/foefx.js; the warnings on the ground are drawn
    with every other foe warning (view/foefx.js drawDanger) */

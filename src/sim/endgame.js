@@ -13,12 +13,13 @@ import { hallCondition } from './hallgrid.js';
 import { ROOMS, maxTier } from './hall.js';
 
 /* the Bestiary's mark (iq-m5-067d, the user: "it should be for all no? it's only natural"): every family's chapter. The
-   three every dungeon of old breeds must be complete (top tier, every role, three champions); the five newer families
-   (constructs, fungal growths, the drowned, the fey, demons) must reach their top tier with every role beaten. Their
+   three every dungeon of old breeds must be complete (top tier, every role, three champions); every newer family
+   (constructs, fungal growths, the drowned, the fey, demons, and since iq-m5-081 ten more) must reach their top tier with every role beaten. Their
    champions are not asked for: a champion's slot goes first to the named monsters that are due back, mostly of the old
    families, so a newer family's champions come by luck (the long road met one or none of some in 3,000 days), and the
    mark must not wait on luck. Measured on the long road (tools/roadlog.mjs prints the day it would be met): it lands
-   before rank S, so the three months hold */
+   before rank S, so the three months hold. iq-m5-081 adds ten families (eighteen chapters), each asked for as the newer five are
+   (top tier, every role): the long road on seed 4100 meets the mark on day 2,535 (main 2,695), still well before rank S */
 export const BEST_MARK = {tier: BEST_TIERS.length};
 export function bestiaryMark(g){
   const BZ = g.bestiary || {}, done = bestiaryDone(g), out = {};
@@ -30,7 +31,7 @@ const arcsDone = (g, kind) => { const D = ((g.arcs || {}).done) || {}; return AR
 /* the realm's own requirement, one of these, drawn from the realm's seed */
 export const EXTRA = {
   bestiary: {text: 'Fill every chapter of the Bestiary: the undead, the cultists and the grave beasts complete, and every other family known to its highest tier, every kind of it met and beaten.',
-    met: g => bestiaryMark(g).met},      // (all eight, the user, 1 Nov: "it should be for all"; see BEST_MARK)
+    met: g => bestiaryMark(g).met},      // (every chapter, the user, 1 Nov: "it should be for all"; eighteen since iq-m5-081, see BEST_MARK)
   houses:   {text: 'Be trusted by all three noble houses.', met: g => Object.keys(HOUSES).every(k => ((g.houses || {}).rep || {})[k] >= 600)},
   hall:     {text: 'Restore the guild hall to its full glory, every room at its finest.', met: g => hallCondition(g) >= 5 && Object.keys(ROOMS).every(id => ((g.rooms || {})[id] || 0) >= maxTier(id))},
   relics:   {text: 'Gather six relics in the hall.', met: g => ((g.relics || {}).owned || []).length >= 6},      // (half the first twelve: the realm holds more since round 6, the mark stays where it was)
