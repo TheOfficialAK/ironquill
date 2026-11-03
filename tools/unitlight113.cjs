@@ -1,7 +1,8 @@
 // The light on a person (iq-m5-113, the user, 3 Nov: "see how the shadows are on top of the heroes"): a hero in a lit
 // dungeon, the hall, a town at night, the Company's camp or a road scene must be lit as a whole by the light where they
 // stand (dimmer in shade, but evenly), never cut by a hard shadow edge across the body. Each surface is staged and
-// frozen (a dungeon along a wall at 1x and 1.6x, by a wall light, in a doorway both ways, in play; the Guild Quarter and
+// frozen (a dungeon along a wall at 1x and 1.6x, another party along the wall with its torch (iq-m5-110), by a wall
+// light, in a doorway both ways, in play; the Guild Quarter and
 // a town at night; the camp; a road scene), and the game's own renderer draws the same frame several times in the page,
 // without what is drawn after the light (sparks, arcs, weather): as seen (A), lit the old way (A0, window.__IQ_LIT
 // nounit), with the light's multiply left out (B), and B again without one person at a time (their visible pixels are
@@ -16,8 +17,9 @@ const OUT = process.argv[2] || '/tmp/unitlight113', PORT = process.argv[3] || pr
 const DAY = 1800, HOUR = 75;
 const clock = h => `{ const g = q.guild, day = Math.floor(g.clock / ${DAY}) + 1; g.clock = day*${DAY} + Math.round(${h}*${HOUR}); g.realm.lastHour = Math.floor(g.clock/${HOUR}) - 1; g.realm.lastDay = Math.floor(g.clock/${DAY}); }`;
 // a contract staged: the party stood along a back wall (a corridor two cells wide), or round a wall light, or played a while
-const RUN = (site, seed, how, zoom) => `q.hud.modal = null; q.guild.realm.trip = null; for (const h of Object.values(q.guild.heroes)){ h.injuredUntil = 0; h.grave = 0; }
-  const run = q.testRun({seed: ${seed}, site: '${site}', weather: null, pzAvoid: []}); const d = run.d, how = '${how}';
+const MEET = {temper: 'friendly', who: 'rival', id: 1, name: 'The Silver Keys', cols: ['#3a5a9a', '#e8d8a0'], n: 2, cls: ['knight', 'ranger'], lv: 1, siteLv: 1, head: 0, pace: 1};      // (another party in the dungeon, iq-m5-110)
+const RUN = (site, seed, how, zoom, meet) => `q.hud.modal = null; q.guild.realm.trip = null; for (const h of Object.values(q.guild.heroes)){ h.injuredUntil = 0; h.grave = 0; }
+  const run = q.testRun(Object.assign({seed: ${seed}, site: '${site}', weather: null, pzAvoid: []}, ${meet ? '{meet: ' + JSON.stringify(MEET) + '}' : '{}'})); const d = run.d, how = '${how}';
   const fl = (c, r) => { const t = d.tiles[r*d.W + c]; return t === 1 || t === 3; }, wall = (c, r) => d.tiles[r*d.W + c] === 0;
   if (how.startsWith('play')){ const T = +how.slice(4) || 40; for (let k = 0; k < 6000 && !run.result && run.t < T; k++) q.step(1); }
   else { q.step(2); let at = null;
@@ -30,11 +32,13 @@ const RUN = (site, seed, how, zoom) => `q.hud.modal = null; q.guild.realm.trip =
     if (!at) return 'nothing to stage';
     d.tiles.forEach((t, i) => run.explored[i] = 1); if (run.visible) run.visible.fill(1); run.foes.forEach(f => { f.alive = false; f.hp = 0; });
     run.heroes.forEach((h, i) => { const [x, y] = at[i]; h.x = h.px = x; h.y = h.py = y; h.path = null; h.alive = true; h.downed = false; h.facing = 1; });
+    (run.strangers || []).forEach((e, i) => { e.x = e.px = at[3][0] + 1.1 + i*1.1; e.y = e.py = at[3][1] + (i % 2)*.1; e.path = null; e.alive = true; e.downed = false; e.torch = true; e.facing = -1; });      // (the other party along the same wall, their torch lit)
     run.cam = [at[1][0] + 1, at[1][1] + .3]; run.torchT = run.t + 999; }
   q.hud.modal = null; q.hud.banner = null; q.setSpeed(0); q.zoom(${zoom}, 'run'); await wait(400); q.views.run.cam = null; await wait(700);`;
 const SURFACES = [
   ['dungeon, along a wall, 1x', 'run', RUN('millers', 707, 'wall', 1)],
   ['dungeon, along a wall, 1.6x', 'run', RUN('millers', 707, 'wall', 1.6)],
+  ['dungeon, another party along the wall with its torch', 'run', RUN('millers', 707, 'wall', 1.2, true)],
   ['dungeon, by a wall light', 'run', RUN('millers', 707, 'light', 1.3)],
   ['dungeon, in a doorway', 'run', RUN('millers', 707, 'door', 1.3)],
   ['dungeon, in a doorway (the other way)', 'run', RUN('millers', 707, 'doorew', 1.3)],
@@ -52,7 +56,7 @@ const MEASURE = async ([vn, maxN]) => { const q = window.__iq, v = q.views[vn]; 
         const shot = flags => { globalThis.__IQ_LIT = Object.assign({nopost: 1}, flags);      // (what is drawn after the light, sparks and arcs and weather, is left out of every drawing)
           this.cam = c0 && c0.slice(); this.held = H0; o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, H); orig.call(this, o, data, a, now); globalThis.__IQ_LIT = null; return o.getImageData(0, 0, W, H).data; };
         const A = shot(null), litNow = this.litApart, A0 = shot({nounit: 1}), B = shot({nomul: 1}), ox = this.ox, oy = this.oy;
-        const people = (data.heroes || []).filter(e => e.alive !== false && !e.art && !e.animal && !e.cart && !e.hidden && !(e.kind === 'cage')).map(e => { const [x, y] = this.iso(e.x, e.y); return {e, x: x + ox, y: y + oy}; })
+        const people = (data.heroes || []).concat(data.strangers || []).filter(e => e.alive !== false && !e.art && !e.animal && !e.cart && !e.hidden && !(e.kind === 'cage')).map(e => { const [x, y] = this.iso(e.x, e.y); return {e, x: x + ox, y: y + oy}; })
           .filter(p => p.x > 10 && p.x < W - 10 && p.y > 40 && p.y < H - 10).sort((p, r) => Math.hypot(p.x - W/2, p.y - H/2) - Math.hypot(r.x - W/2, r.y - H/2)).slice(0, maxN);
         const lum = (D, i) => .3*D[i] + .59*D[i + 1] + .11*D[i + 2], units = [];
         const BAR = new Set(['#121018', '#2c2839', '#9af07a', '#46a83a', '#ff8a6a', '#c42a2a', '#ff6a4a', '#7ad8ff'].map(h => parseInt(h.slice(1), 16)));
