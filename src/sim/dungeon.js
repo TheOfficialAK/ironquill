@@ -28,9 +28,6 @@ const DRESS_BY = {
   hall: [['f_bones', 1], ['f_web', 1], ['f_beam', 1]]
 };
 
-/* a tomb (iq-m5-116): the crypt setting's sites but its watchtowers, and the giants' barrows; nobody sleeps in bunks there */
-const OPENAIR = o => { const w = o && o.where; return !!w && ['fort', 'quarry', 'temple', 'wreck'].includes(w.set); };
-const TOMB = o => { const w = o && o.where; return !!w && (w.set === 'giant' || (w.set || 'crypt') === 'crypt' && w.kind !== 'tower'); };
 export function generateFloor(seed, floor, opts){
   for (let attempt = 0; attempt < 40; attempt++){
     const d = buildFloor(seed, floor, opts || {}, attempt);
@@ -257,8 +254,7 @@ function buildFloor(seed, floor, opts, attempt){
         wall(rm, [['iswords', 3], ['ibanner', 2], ['itorch', 2]], .45, .4);
         scatter(rm, [['d_rubble', 2], ['d_crack', 2], ['d_ash', 1]], .12); break;
       case 'guard': {
-        // (iq-m5-116; the audit: "neat bunks in tombs"): in a tomb the guard room is the dead's own, coffins along its wall
-        for (let x = Wc; x <= E; x += 2) if (r.chance(.7)) tryPut(rm, doors, TOMB(opts) ? (x & 2 ? 'f_coffin' : 'f_sarc') : OPENAIR(opts) ? (x & 2 ? 'f_rack' : 'f_barrels') : 'f_bunk', x, N);      // (a roofless ruin under the sky keeps no beds out in the rain)
+        for (let x = Wc; x <= E; x += 2) if (r.chance(.7)) tryPut(rm, doors, 'f_bunk', x, N);      // (in a tomb or a roofless ruin the view draws them as coffins or racks: view/world.js BUNK_AS, iq-m5-116)      // (a roofless ruin under the sky keeps no beds out in the rain)
         const t = tryPut(rm, doors, 'f_table', cx, cy) || putAny(rm, doors, 'f_table', 1);
         if (t){ const tx = Math.floor(t.x), ty = Math.floor(t.y); tryPut(rm, doors, 'f_stool', tx + 1, ty); tryPut(rm, doors, 'f_stool', tx, ty + 1); }
         tryPut(rm, doors, r.chance(.5) ? 'f_barrels' : 'f_sacks', E, S2) || putAny(rm, doors, 'f_sacks', 0);

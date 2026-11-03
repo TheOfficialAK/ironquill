@@ -79,6 +79,11 @@ function sewerChannel(q, Sx, list){ const d = curD; if (!d || !d.roomOf) return;
       quad(M(0, 1, .34), M(0, 1, .4), '#5a564c'); quad(M(0, 1, .6), M(0, 1, .66), '#3c3934'); quad(M(0, 1, .4), M(0, 1, .6), '#22302a'); quad(M(0, 1, .45), M(0, 1, .47), 'rgba(120,150,130,.35)'); void L; };
     if (alongC) lane(0); if (alongR) lane(1); } }
 let curD = null;
+/* a guard room's bunks as the place has them (iq-m5-116; the audit: "neat bunks in tombs"): in a tomb (the crypt setting's
+   sites but its watchtowers, a giant's barrow) the dead's own coffins and sarcophagi; in a roofless ruin under the sky
+   (a fort, a quarry, a temple court, a wreck) no beds out in the rain, racks and barrels; drawn so, the sim's furniture
+   (its cells, its search) unchanged */
+const bunkAs = w => w.set === 'giant' || (w.set || 'crypt') === 'crypt' && w.kind !== 'tower' ? ['f_coffin', 'f_sarc'] : ['fort', 'quarry', 'temple', 'wreck'].includes(w.set) ? ['f_rack', 'f_barrels'] : null;
 /* a hood pulled up against the rain (unitOver): a cowl over the crown and the back of the head, open at the face (which
    way fc says), its cloth one of a few muted ones, lit from the upper left with a darker fold; (x, y) the head's top */
 const HOODS = [['#6a5a46', '#4e4232', '#382e24'], ['#5a6650', '#434c3b', '#2f362a'], ['#4e5668', '#3a404e', '#282c38'], ['#7a5a48', '#5a4234', '#3e2e24'], ['#6a6670', '#4e4b54', '#36343c']];
@@ -628,6 +633,7 @@ export class WorldView {
       const lit = wk && wk.length ? () => { for (const [sx, sy, ww] of wk) candleFlame(g, sx, sy, ww, now, sx + p.x*3); } : null;
       if (p.type === 'f_rubble' && run.home){ const hv = (Math.floor(p.x)*73856093 ^ Math.floor(p.y)*19349663) >>> 0, sn = ['f_rubble', 'f_rocks', 'f_rubble', 'f_rock_moss', 'd_rubble'][hv % 5], fl = !!(hv & 8);      // (the ruin's fallen stones of more than one shape and either way about, iq-m5-116)
         add(p.x + p.y - .6, () => spr(g, sn, x, y, fl)); continue; }
+      if (p.type === 'f_bunk' && run.where && !run.home){ const B = bunkAs(run.where); if (B){ const sn = B[(Math.floor(p.x) + Math.floor(p.y)) % B.length]; add(p.x + p.y, () => spr(g, sn, x, y, p.flip), boxOf(sn, x, y)); continue; } }      // (iq-m5-116; the audit: "neat bunks in tombs")
       if (p.type.startsWith('f_')){ const flat = !p.solid, sn = SEASON.month != null && d.map !== 'bivouac' && TREEY.has(p.type) ? seasonTree(spriteOf(p.type), SEASON.month, treeHash(p.x, p.y)) : spriteOf(p.type);      /* (a tree as the month has it, iq-m5-116) */ add(p.x + p.y - (flat ? .6 : 0), () => { spr(g, sn, x, y, p.flip); if (lit) lit(); }, flat ? null : boxOf(sn, x, y)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
       const name = p.type === 'irack_l' ? 'rack' : p.type;
       add(p.x + p.y, () => { spr(g, name, x, y + 6); if (lit) lit(); }, boxOf(name, x, y + 6));
