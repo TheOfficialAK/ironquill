@@ -190,7 +190,7 @@ export const HANDBOOK = [
     'Tap a town on the realm map; the town\'s card (standing bar, SERVICES); THE COMPANY HERE.'),
   P('keepers', 'Peeking in and the people in charge',
     'Every place heroes can visit has someone who runs it: the barkeep, the innkeeper, the trader, the smith, the priest, or the keeper of a tale room or a barn. Inns, taverns, temples and guild halls are big rooms where the town gathers, and you can look inside them.',
-    'Pan over a building heroes can visit and its roof and front walls come down so you can see who is in and what they are doing (homes stay shut). Tap the person in charge, anywhere on them: the people who run the inns, shops and temples open their card (NEWS, WORK, their service); the keeper of a tale room or a barn talks and passes on a rumour.',
+    'Pan over a building heroes can visit: its roof and front walls come down so you see who is in and what they do (homes stay shut). Tap the person in charge: whoever runs an inn, a shop or a temple opens their card (NEWS, WORK, their service); the keeper of a tale room or a barn talks and passes on a rumour.',
     'Staff keep their place from opening to closing, then shut up, go home and put the lights out. Work you take up from a keeper is worked by the Steward like any town quest.',
     'Talk and work only while the Company is in that town. What they say changes with the weather, the hour, a feast, a raid and how the town thinks of the guild.',
     'In any town: drag the map over an inn, a shop or a temple; tap whoever is behind the bar or the counter; the QUESTS sheet.'),
