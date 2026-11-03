@@ -28,7 +28,7 @@ export const WORD_RULES = [
   {id: 'day-n', re: /\b(Day|DAY) \d+\b|\bon day \d+\b/, says: 'shows a day number ("Day N") instead of the calendar\'s date', sev: 'error', src: 'the calendar (31 Oct, point 10)'},
   {id: 'year-one', re: /\bYear [01]\b/, says: 'says "Year 1" (the realm\'s years start at 1137)', sev: 'error', src: 'round 7 (30 Oct)'},
   {id: 'rooms', re: /\b\d+\s*(of|\/)\s*\d+\s*rooms\b|\brooms (seen|left|to go|remain)\b|\b\d+ (more )?rooms? (left|to go)\b/i, says: 'counts a dungeon\'s rooms', sev: 'error', src: 'dungeons keep their mystery (29 Oct)'},
-  {id: 'floors', re: /\bfloor \d+ of \d+\b|\b\d+ (more )?floors? (left|to go|remain)\b|\b\d+\s*(of|\/)\s*\d+\s*floors\b/i, says: 'counts the floors left', sev: 'error', src: 'dungeons keep their mystery (29 Oct)'},
+  {id: 'floors', re: /\b\d+ (more )?floors? (left|to go|remain)\b/i, says: 'counts the floors left', sev: 'error', src: 'dungeons keep their mystery (29 Oct): rooms are never counted; the floor you are on of how many is shown as built (FLOOR 1 OF 6), asked of the user 3 Nov'},
   {id: 'steps', re: /\bstep \d+ of \d+\b|\b\d+\s*(of|\/)\s*\d+\s*(steps?|acts?)\b|\b\d+ (more )?(steps?|quests?) (left|to go|remain)\b/i, says: 'counts quests or quest steps', sev: 'error', src: 'journal and map (28 Oct)'},
   {id: 'tap-building', re: /\btap a building\b/i, says: 'says "Tap a building"', sev: 'error', src: 'buildings and town services, 6 (29 Oct)'},
   {id: 'the-the', re: /\b(the|The|THE) (The|THE) [A-Z]/, says: 'doubles the article ("the The")', sev: 'error', src: 'sim/words.js the()/The()'},
