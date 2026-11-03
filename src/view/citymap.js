@@ -61,7 +61,7 @@ export const roundOf = P => !P || P.dyn ? null : P.kind === 'capital' ? ROUND.ca
    quarters, plots and yards the room they had) */
 /* a place grown past its kind's size (iq-m5-076b, the World Builder's standing rule: when buildings grow the place grows,
    so no place loses a work it was offered: Fenwick lost its gatehouse and craft hall to 076's roomier inn) */
-export const PLACE_SIZE = {fenwick: 84};
+export const PLACE_SIZE = {fenwick: 88};      // (84 to 88, iq-m5-086: room round its shrine and its own buildings, and every work kept)
 const SIZE = {capital: 352, port: 228, mining: 212, hold: 140, stilt: 110, town: 122, village: 78, camp: 48, fair: 48};
 /* the great cities (the user, 30 Oct: "the capital or larger cities can be larger than you'd think ... being expansive is
    good and creates a sense of awe when visiting"): Highmoor a metropolis of quarters, each reading differently (the old
@@ -204,11 +204,14 @@ export function* buildCitySteps(placeId, works){
   /* everything stands through the World Builder engine's placer (src/world/place.js), by its catalogue: what blocks,
      what gives light, the footprint of a 3D thing turned with its variant. Nothing skips the checks: where a thing must
      stand by something (a brazier at a gate, the notice board on the green), it takes the nearest free cell (near) */
-  const PLG = {W, H, tiles, used, block, props, objs, view: 'city', lane: i => street[i] > 0 && tiles[i] === T.FLOOR}, PL = placer(PLG);      // lane: what a thing with a front faces (src/world/place.js)
+  const PLG = {W, H, tiles, used, block, props, objs, view: 'city', lane: i => street[i] > 0 && tiles[i] === T.FLOOR, soil: i => { if (tiles[i] === T.WATER){ const x = i % W; for (let dy = 0; dy <= 2; dy++) for (let dx = 0; dx <= 2; dx++){ if (!dx && !dy || dx > x) continue; const j = i - dy*W - dx; if (j >= 0 && tiles[j] === T.FLOOR && fk[j] === FK.plank) return false; } return true; } return fk[i] !== FK.plank || !sky[i]; }}, PL = placer(PLG);      // (a reed in the water within two cells in front of a deck would poke up through its planks)      // lane: what a thing with a front faces (src/world/place.js)
   const put = (type, x, y, o) => PL.put(type, x, y, 0, o);
   const nearPut = (type, x, y, v, o, R) => PL.near(type, x, y, v, o, R || 2);
   const putOn = (type, x, y) => PL.put(type, x, y, 0, {water: true});      // on water: a boat, a ship
-  const decal = (type, x, y, v) => decals.push(v == null ? {c: x, r: y, type} : {c: x, r: y, type, v});
+  /* (iq-m5-086, the audit: "dark puddles on dry ground"): no standing mud or puddle laid for good under the sky: puddles
+     come with the rain (view/weather.js drawSky) and dry with it; the tracks are worn into the ground itself (view/ground.js) */
+  const decal = (type, x, y, v) => { if ((type === 'd_mud' || type === 'd_puddle' || type === 'd_stain') && sky[at(x, y)]) return;      // (a stain is spilt ale on a floor, never a dark blot on a dry lane)
+    decals.push(v == null ? {c: x, r: y, type} : {c: x, r: y, type, v}); };
   /* a thing drawn in 3D (view/propart.js) on its footprint: every cell must be open ground no one has used */
   const obj = (type, x, y, v, o) => PL.put(type, x, y, v, o);
   // the ground by kind and, for villages, camps and fairs, by region: snow in the Frostspine, ash in the Cinder Reach, fen in the Gloamfen
@@ -474,7 +477,7 @@ export function* buildCitySteps(placeId, works){
       const okCell = (x, y) => { const i = at(x, y); return i >= 0 && (tiles[i] === T.FLOOR && sky[i] || deck && tiles[i] === T.WATER) && !street[i] && !used[i] && !block[i] && !inSquare(x, y); };
       // its own ground, clear of walls where it can be (a cramped hold or a fen town on its boardwalks takes what there is)
       const fits = (x, y, loose) => { for (let yy = y; yy < y + yh; yy++) for (let xx = x; xx < x + yw; xx++) if (!okCell(xx, yy)) return false;
-        let lane = false; for (let yy = y - 1; yy <= y + yh; yy++) for (let xx = x - 1; xx <= x + yw; xx++){ if (xx >= x && xx < x + yw && yy >= y && yy < y + yh) continue; const i = at(xx, yy); if (i < 0 || (!loose && tiles[i] !== T.FLOOR)) return false; if (street[i] && tiles[i] === T.FLOOR) lane = true; }
+        let lane = false; for (let yy = y - 1; yy <= y + yh; yy++) for (let xx = x - 1; xx <= x + yw; xx++){ if (xx >= x && xx < x + yw && yy >= y && yy < y + yh) continue; const i = at(xx, yy); if (i < 0 || (!loose && (tiles[i] !== T.FLOOR || used[i] || block[i]))) return false; if (street[i] && tiles[i] === T.FLOOR) lane = true; }      // (clear ground all round it unless it must squeeze in, iq-m5-086)
         return lane; };
       // a place heroes use, so it keeps to the core as the works do (src/world/grow.js coreOf: within reach of a square,
       // inside the old town); only when the core has no ground for it at all does it take the nearest ground beyond
@@ -482,9 +485,13 @@ export function* buildCitySteps(placeId, works){
       const inCore = (cx, cy) => cx >= core.box[0] && cy >= core.box[1] && cx <= core.box[2] && cy <= core.box[3] && core.sq.some(([qx, qy]) => Math.hypot(cx - qx, cy - qy) <= core.R);
       let best = null; const yw0 = yw, yh0 = yh;
       for (const needCore of [true, false]){ if (best) break; yw = yw0; yh = yh0; deck = false;
-        for (let pass = 0; pass < 4 && !best; pass++){ if (pass === 2){ yw = Math.max(3, yw - 1); yh = Math.max(3, yh - 1); } if (pass === 3){ if (kind !== 'stilt') break; deck = true; }
+        /* (iq-m5-086, the audit: "Reedmarsh's training yard in the fen"): its own clear ground first, then a little smaller
+           and still clear; a fen town then builds it a drill deck over the water off a boardwalk before it squeezes one in
+           between walls; anywhere else the walls may close round it */
+        const PASSES = [[0, 0], [0, 1]].concat(kind === 'stilt' ? [[1, 1, 1]] : [], [[1, 0], [1, 1]]);
+        for (const [loose, small, dk] of PASSES){ if (best) break; yw = small ? Math.max(3, yw0 - 1) : yw0; yh = small ? Math.max(3, yh0 - 1) : yh0; deck = !!dk;
         for (let d = 1; d < W/2 && !best; d++) for (let oy = -d; oy <= d && !best; oy++) for (let ox = -d; ox <= d && !best; ox++){ if (Math.max(Math.abs(ox), Math.abs(oy)) !== d) continue;
-          const x = Math.round(c0[0] - yw/2 + ox), y = Math.round(c0[1] - yh/2 + oy); if (needCore && !inCore(x + yw/2, y + yh/2)) continue; if (fits(x, y, pass > 0)) best = [x, y]; } } }
+          const x = Math.round(c0[0] - yw/2 + ox), y = Math.round(c0[1] - yh/2 + oy); if (needCore && !inCore(x + yw/2, y + yh/2)) continue; if (fits(x, y, !!loose)) best = [x, y]; } } }
       if (best){ const [x, y] = best, cx = x + yw/2, cy = y + yh/2;
         for (let yy = y; yy < y + yh; yy++) for (let xx = x; xx < x + yw; xx++){ if (tiles[at(xx, yy)] === T.WATER) open(xx, yy, FK.plank, true); fk[at(xx, yy)] = deck ? FK.plank : FK.sand; }
         PL.within({centre: [cx, cy], tag: 'yard'}, () => { for (let k = 0, xx = x; xx < x + yw - 1; xx += 2, k++) obj('dummy', xx, y, k % 3, {face: 'centre'});
@@ -590,9 +597,17 @@ export function* buildCitySteps(placeId, works){
   if (ashy && !camp){ d.cinder = true; const ash = new Uint8Array(W*H); let j = 0;
     for (const dc of decals){ const i = at(dc.c, dc.r); if (i >= 0 && sky[i] && (dc.type === 'd_ash' || dc.type === 'd_dirt')) ash[i] = dc.type === 'd_ash' ? 2 : 1; else decals[j++] = dc; }
     decals.length = j; d.ash = ash; }
+  /* the Frostspine's snow (iq-m5-086, Hrimgard): the white tiles stamped over the ground (d_snow decals under the sky)
+     laid into the ground as snow lying in drifts and trodden on the tracks (view/ground.js snowOver). View only */
+  if (snowy){ const sn = new Uint8Array(W*H), paved = i => fk[i] === FK.stone || fk[i] === FK.flag || fk[i] === FK.cobble || fk[i] === FK.ring; let j = 0;
+    for (const dc of decals){ const i = at(dc.c, dc.r); if (i >= 0 && sky[i] && /^d_snow[012]$/.test(dc.type)) sn[i] = 1; else decals[j++] = dc; }
+    // the open ground lies under snow; the paving only dusted where feet have not swept it (the snow banked against its
+    // walls, view/ground.js); the unpaved streets and tracks trodden to slush
+    for (let i = 0; i < W*H; i++){ if (!sky[i] || tiles[i] !== T.FLOOR){ sn[i] = 0; continue; } if (paved(i)) sn[i] = 3; else if (street[i] && fk[i] !== FK.plank) sn[i] = 2; else sn[i] = 1; }
+    decals.length = j; d.snow = sn; }
   // the 3D things that give light (lamps and lamp posts, a wayside shrine's candles, a baker's oven), lit like the lamps (iq-m5-034)
   d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (!ls) continue; const q = {type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z, sched: ls.sched, o};
-    if (ls.street && !o.in) q.street = true; d.olights.push(q); }
+    if (ls.street && !o.in) q.street = true; d.olights.push(q); o.lq = q; }      // (o.lq: its light, put out by day, iq-m5-086)
   // the things drawn in 3D where they stand outdoors, so a square never has the same thing drawn two ways (iq-m5-034)
   yield 'lights';
   const r3 = as3d(props, (x, y) => sky[at(x, y)] && !camp, true);      // trees too (depth everywhere, 30 Oct)
@@ -957,7 +972,10 @@ export function* buildCitySteps(placeId, works){
         for (let x = A.x + 1; x < A.x + A.w - 1; x++) for (const y of [A.y + 1, A.y + A.h - 2]) if (Math.abs(x - (A.x + A.w/2)) > 1) wall(x, y, 1);
         for (let y = A.y + 1; y < A.y + A.h - 1; y++) for (const x of [A.x + 1, A.x + A.w - 2]) if (Math.abs(y - (A.y + A.h/2)) > 1) wall(x, y, 1);
         const B = openRoom('arena', A.x, A.y, A.w, A.h); B.ix = A.x + 2; B.iy = A.y + 2; B.iw = A.w - 4; B.ih = A.h - 4;
-        PL.within({centre: [A.x + A.w/2, A.y + A.h/2], tag: 'arena'}, () => { for (let x = A.x + 3; x < A.x + A.w - 3; x += 2){ put('f_bench', x, A.y); put('f_bench', x, A.y + A.h - 1); } });      // the benches face the sand
+        /* (iq-m5-086, the audit: "the arena without stands"): tiered stands under their awnings along both long sides
+           inside the ring wall, facing the sand; benches outside the wall for those who came late */
+        PL.within({centre: [A.x + A.w/2, A.y + A.h/2], tag: 'arena'}, () => { for (let x = A.x + 3, k = 0; x + 3 <= A.x + A.w - 3; x += 3, k++){ obj('stand', x, A.y + 2, k % 4, {face: 'centre'}); obj('stand', x, A.y + A.h - 4, (k + 2) % 4, {face: 'centre'}); }
+          for (let x = A.x + 3; x < A.x + A.w - 3; x += 4){ put('f_bench', x, A.y); put('f_bench', x, A.y + A.h - 1); } });
         put('f_standard', A.x + 2, A.y + 2); put('f_standard', A.x + A.w - 3, A.y + A.h - 3); obj('weaponrack', A.x + 2, A.y + A.h - 3, 1) || put('f_rack', A.x + 2, A.y + A.h - 3); obj('dummy', A.x + A.w - 3, A.y + 2, 1) || put('f_dummy', A.x + A.w - 3, A.y + 2); } }
     yield 'arena';
     // the public gardens: hedges, gravel walks, a fountain, flower beds, topiary, benches and trees
@@ -1049,11 +1067,12 @@ export function* buildCitySteps(placeId, works){
     if (kind === 'port'){ const qx0 = shore - QW;
       for (let y = 0; y < H; y++) for (let x = qx0; x < shore + 2; x++){ const i = at(x, y); if (y < oy0 || y > oy1) continue; if (tiles[i] === T.WATER && x >= shore - 1) continue; open(x, y, FK.plank, true); street[i] = 2; ZN[i] = 1; }
       quay = {x: qx0, y: cy0, w: QW, h: y1 - cy0}; openRoom('docks', qx0, cy0, QW, y1 - cy0, 'The quays');
-      let longest = null;
+      let longest = null; const piers = [];
       for (let y = cy0 + (BIG ? BIG.piers0 : 3); y < y1 - (BIG ? 9 : 2); y += r.int(8, 12)){ const len = r.int(7, 13); for (let x = shore; x < shore + len; x++) for (let t = 0; t < 2; t++) open(x, y + t, FK.plank, true);
-        put('f_bollard', shore + len - 1, y); if (!longest || len > longest.len) longest = {y, len};
+        put('f_bollard', shore + len - 1, y); if (!longest || len > longest.len) longest = {y, len}; piers.push({y, len});
         for (let k = 0; k < 2; k++){ const bx = shore + r.int(1, len - 1), byy = y + (k ? 3 : -2); if (inB(bx, byy) && tiles[at(bx, byy)] === T.WATER) putOn('f_boat', bx, byy); } }
       if (longest) putOn('f_ship', shore + longest.len + 3, longest.y + 1);
+      { const mid = (cy0 + y1)/2, pm = piers.filter(q => q !== longest).sort((a, b) => Math.abs(a.y - mid) - Math.abs(b.y - mid))[0]; if (pm) putOn('f_ship', shore + pm.len + 2, pm.y + 3); }      // (iq-m5-086, the audit: "no moored ship": one lying alongside a pier in the middle of the quays, by the fish market)
       for (let y = cy0 + (BIG ? BIG.piers0 : 4), n = 0; y < y1 - 4; y += r.int(11, 15), n++) obj('crane', shore - 2, y, n);
       for (let y = cy0; y < y1; y += 2) if (r() < .32){ const cx2 = qx0 + 1 + r.int(0, 1), cv = r.int(0, 3), ck = hashSeed('cg', P.id, y) % 5; ck === 1 ? obj('barrelstack', cx2, y, cv % 2) || obj('cargo', cx2, y, cv) : ck === 2 ? obj('cratestack', cx2, y, cv % 2) || obj('cargo', cx2, y, cv) : obj('cargo', cx2, y, cv); }
       for (let y = cy0 + 6; y < y1 - 2; y += 12) obj('lamppost', qx0, y, 1);
@@ -1207,15 +1226,23 @@ export function* buildCitySteps(placeId, works){
         for (let h = 0; h < q.length; h++){ const i = q[h], x = i % W, y = (i / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const j = at(x + dx, y + dy); if (j >= 0 && wetD[j] > wetD[i] + 1){ wetD[j] = wetD[i] + 1; q.push(j); } } } }
       rebuild();      // (the summed table of free ground: each plot tested at once, as isFree would; a great city tries thousands)
       const freeR = Rt => Rt.x >= 0 && Rt.y >= 0 && Rt.x + Rt.w <= W && Rt.y + Rt.h <= H && freeN(Rt.x, Rt.y, Rt.w, Rt.h) === Rt.w*Rt.h;
-      for (const R0 of runsS) for (const R of subRuns(R0)){ if (R.len < f) continue; for (let p = 0; p + f <= R.len; p++){ const Rt = plotRect(R, p, f, d); if (!freeR(Rt) || slotty(Rt)) continue;
+      /* (iq-m5-086, the audit: "villages cramped, shrines jammed on houses"): a village's shrine stands with a green two
+         cells wide either side of it and a pace all round, and its own buildings (the harvest barn, the parlour, the church
+         house...) with a pace all round (so with the rule against one-cell slots, two clear cells to the next house), kept
+         clear of the houses that come after; where no plot has the room, as before */
+      const unbuilt = G => { for (let y = G.y; y < G.y + G.h; y++) for (let x = G.x; x < G.x + G.w; x++){ const i = at(x, y); if (i >= 0 && (ZN[i] === 2 || ZN[i] === 4)) return false; } return true; };
+      const roomy = !village ? 0 : s === 'shrine' || s === 'temple' ? 2 : BUILDINGS[s] ? 1 : 0, side = (R, Rt, k) => R.dx === 0 ? {x: Rt.x - k, y: Rt.y, w: Rt.w + 2*k, h: Rt.h} : {x: Rt.x, y: Rt.y - k, w: Rt.w, h: Rt.h + 2*k};
+      for (const need of roomy ? [roomy, 0] : [0]){ if (best) break;
+      for (const R0 of runsS) for (const R of subRuns(R0)){ if (R.len < f) continue; for (let p = 0; p + f <= R.len; p++){ const Rt = plotRect(R, p, f, d); if (!freeR(Rt) || slotty(Rt) || need && (need > 1 && !freeR(side(R, Rt, need)) || !unbuilt({x: Rt.x - 1, y: Rt.y - 1, w: Rt.w + 2, h: Rt.h + 2}))) continue;
           const cx = Rt.x + Rt.w/2, cy = Rt.y + Rt.h/2; let sc = (want.r[R.rank] || 0)*6 - (want.near ? distTo(want.near, cx, cy)*want.k : 0) + rj()*3;
           if (zoneAt(cx, cy) === 'poor' && s !== 'poorhouse' && s !== 'tavern') sc -= 8; if (village) sc -= dsq(cx, cy)*.3;
           if (front(R, Rt) && /^(guild|temple|bank|library|castle|arms|barracks|manor|inn|longhouse|spa|bathhouse|store)$/.test(s)) sc -= 40;
           const wd = wetS ? wetD[at(Math.floor(cx), Math.floor(cy))] : 0; if (wd > 15){ if (!dry || wd < dry.wd || wd === dry.wd && sc > dry.sc) dry = {R, p, sc, wd}; continue; }      // a boathouse keeps within reach of water (else as near as it can; fifteen cells since the quays and streets widened, iq-m5-053)
-          if (!best || sc > best.sc) best = {R, p, sc}; } }
+          if (!best || sc > best.sc) best = {R, p, sc, need}; } } }
       if (!best) best = dry;
       if (best && s === 'tiltyard'){ lists(best.R, plotRect(best.R, best.p, f, d)); continue; }      // the King's tiltyard is open ground (round 6)
-      if (best) place(best.R, best.p, f, d, s, zoneAt(best.R.x, best.R.y), s === 'stables' || s === 'spa' ? 4 : s === 'inn' || s === 'smithy' || s === 'bakery' ? 3 : 2); }
+      if (best){ const B = place(best.R, best.p, f, d, s, zoneAt(best.R.x, best.R.y), s === 'stables' || s === 'spa' ? 4 : s === 'inn' || s === 'smithy' || s === 'bakery' ? 3 : 2);
+        if (B && best.need){ const Rt = plotRect(best.R, best.p, f, d); for (const G of (best.need > 1 ? [side(best.R, Rt, best.need)] : []).concat([{x: Rt.x - 1, y: Rt.y - 1, w: Rt.w + 2, h: Rt.h + 2}])) for (let y = G.y; y < G.y + G.h; y++) for (let x = G.x; x < G.x + G.w; x++){ const i = at(x, y); if (i >= 0 && ZN[i] === 0) ZN[i] = 3; } B.roomy = true; } } }      // (its green kept, and a pace all round it: no house on it or against it)
     /* the King's tiltyard in the open air (round 6, the user: "the King's Tiltyard open-air with stands"): sanded lists
        inside a painted paling, the tilt barrier down the middle along the street, the stands for the crowd along the far
        side facing it, the knights' pavilions at either end with their racks, banner poles either side of the gate on the
@@ -2446,7 +2473,8 @@ export class CityMap {
     const all3 = this.all3 || (this.all3 = (L.objs || []).concat(L.r3 || []));      // (kept: a great city has thousands)
     for (const o of all3){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue;
       const cond = burnt && !burnt.renewed && burnt.objs.has(o) ? 'burned' : null, sea = !o.in ? o.season || season : null;
-      const look = sea || (d.cinder && !o.in ? 'cinder' : null);      // (the Cinder Reach's things in its dark stone, iq-m5-085)
+      let look = sea || (d.cinder && !o.in ? 'cinder' : null);      // (the Cinder Reach's things in its dark stone, iq-m5-085)
+      { const lq = o.lq || (o.from && o.from.light ? o.from : null); if (lq && lq.off) look = (look ? look + ' ' : '') + 'unlit'; }      // (a lamp put out by day, an oven cold at night: view/propart.js unlit, iq-m5-086)
       if (!artReady(o.type, o.v, cond, look) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
       if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
       buildings.push({x: o.x, y: o.y, B: art(o.type, o.v, cond, look), a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea}); }

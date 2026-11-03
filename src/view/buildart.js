@@ -52,6 +52,21 @@ const STRIPE = [['#d8483c', '#f4ecd8'], ['#3a6ab8', '#f2d266'], ['#3a8a5a', '#f4
 /* ------------------------------------------------------------------ the look of each place: the World Builder engine's
    rules (src/world/rules.js PLACE_STYLE, styleOf), shared with the realm map so a town looks the same on the map */
 export { styleOf };
+const STYLE_KEY = new Map(Object.entries(STYLE).map(([k, v]) => [v, k]));
+/* every town up to Cinderhold's bar (iq-m5-086, the user, 3 Nov): what a sill, a lintel and a door's head are made of by
+   the walls (a timber frame's oak, a whitewashed or a stone house's dressed stone), the chinking between logs, and each
+   kind of place's weather on its walls: the damp, the splashed earth, the salt or the frost at a wall's foot (foot: its
+   colour, how high it climbs, how strong), the streaks run down from the eaves (streak, streakK), broad stains (stain),
+   and how often a patch of plaster has fallen to show the wattle or the stone under it (fall) */
+export const TRIM_OF = {plaster: 'timber', wattle: 'timber', logs: 'timber', planks: 'timber', whitewash: 'stone', stone: 'stone', brick: 'stone', darkstone: 'cindertrim'};
+const CHINK = [pack(166, 152, 124), pack(112, 120, 84)];      // (the logs' chinking: clay, and moss in it)
+export const WEATHERING = {
+  town: {foot: [92, 96, 62], footH: 10, footK: .42, streak: [58, 56, 60], streakK: .5, stain: .26, fall: .6},
+  capital: {foot: [96, 90, 80], footH: 8, footK: .36, streak: [50, 48, 56], streakK: .62, stain: .34, fall: .25},
+  port: {foot: [66, 102, 90], footH: 11, footK: .44, salt: [236, 234, 222], streak: [92, 100, 96], streakK: .45, stain: .2, fall: .55},
+  hold: {foot: [226, 232, 244], footH: 7, footK: .5, streak: [62, 52, 46], streakK: .4, stain: .3, fall: 0},
+  stilt: {foot: [56, 88, 50], footH: 16, footK: .56, streak: [52, 60, 48], streakK: .5, stain: .42, fall: 0},
+  village: {foot: [116, 92, 62], footH: 9, footK: .4, streak: [66, 62, 54], streakK: .4, stain: .28, fall: .8}};
 /* how each kind of building is built: storeys [min, max], roof shape, a tower, chimneys, a sign, an awning, a banner */
 const USE = {
   home: {st: [1, 2], chim: 1}, inn: {st: [2, 3], chim: 2, sign: 'bed', flowers: 1}, tavern: {st: [2, 2], chim: 1, sign: 'mug'},
@@ -201,7 +216,7 @@ export function makeSpec(b, P){
   const roof = u.roof || (area >= 120 && b.svc !== 'longhouse' && b.svc !== 'temple' ? 'hip' : 'gable');
   const ridge = b.svc === 'temple' ? (b.w >= b.h ? 'x' : 'y') : b.w >= b.h ? 'x' : 'y';
   const steep = (st.steep || 1)*(u.steep || 1)*(look.roof === 'thatch' ? 1.12 : 1);
-  return {kind: 'house', w: b.w, h: b.h, svc: b.svc, seed, storeys, hz, roof, ridge, steep, imp, poor,
+  return {kind: 'house', w: b.w, h: b.h, svc: b.svc, seed, storeys, hz, roof, ridge, steep, imp, poor, style: STYLE_KEY.get(st) || 'town', grandPalace: b.grand === 'palace',
     wall: u.wall || look.wall, base: u.wall || (imp || poor ? look.wall : st.base || look.wall), timber: !u.wall && !!st.timber && !imp && !(poor && look.wall === 'wattle' && rf(4) < .5), roofMat: u.roofMat || look.roof,
     soot: !!(st.soot || u.soot), chim: b.chim || (u.chim != null ? u.chim : 0), big: !!u.big, sign: u.sign, awning: u.awning, banner: G && G.banner || u.banner, flowers: u.flowers || (b.svc === 'home' && !poor && rf(5) < .45 && st.wall !== 'logs'),
     dormers: u.dormers || (b.svc === 'home' && storeys >= 2 && rf(6) < .35), tower: G && G.tower || u.tower, towers: u.towers, ...(G ? {tw: G.tw, grand: b.grand} : {}), arched: u.arched, wide: u.wide, steam: u.steam,
@@ -286,11 +301,15 @@ export function paint(sp){
   /* a burned building (iq-m5-035): how badly it burned, and for each pixel where on which wall it is (side 1 the south
      face, 2 the east; u along the wall and z up, px), what it is (1 timber, 2 the stone base) and whether it is part of
      the roof's hole (1 the dark inside, 2 a charred rafter): the walls' soot, the fallen plaster and the embers need them */
-  const BURN = sp.cond === 'burned' ? burnPlan(sp) : null, CIN = !!sp.cinder && sp.kind !== 'tent', NPX = BURN || CIN ? CW*CH : 0;      // (a Cinder Reach building keeps where each wall pixel is too: its soot, iq-m5-085)
-  const TRIM = CIN ? 'cindertrim' : sp.wall;      // (the Cinder Reach's sills and lintels in its paler dressed stone, iq-m5-085)
-  const SOOT = [], hotAt = [], FURN = []; let HOTREC = false;
+  const BURN = sp.cond === 'burned' ? burnPlan(sp) : null, CIN = !!sp.cinder && sp.kind !== 'tent', NPX = BURN || CIN || (!sp.guild && sp.kind !== 'tent' && !sp.cinder) ? CW*CH : 0;      /* (and every other town's: its weathering, iq-m5-086) */      // (a Cinder Reach building keeps where each wall pixel is too: its soot, iq-m5-085)
+  const TRIM = CIN ? 'cindertrim' : sp.guild || sp.kind === 'tent' ? sp.wall : TRIM_OF[sp.wall] || 'stone';      // (the Cinder Reach's sills and lintels in its paler dressed stone, iq-m5-085)
+  /* every other town's buildings weathered by their place (iq-m5-086, the user: "get the world builder to take a pass at
+     every town"): WX, and the place's weather (WEA: the damp or dust at a wall's foot, the streaks, the salt, the frost) */
+  const WX = !sp.guild && !CIN && sp.kind !== 'tent', WEA = WX ? WEATHERING[sp.style] || WEATHERING.town : null;
+  const SOOT = [], hotAt = [], FURN = [], WINW = []; let HOTREC = false;
+  const REV = [col('#1c2230'), col('#181d2a')];
   const ASHS = CIN ? (() => { const a = new Float32Array(64*64); for (let i = 0; i < 64; i++) for (let j = 0; j < 64; j++) a[i*64 + j] = vnoise(i*1.4, j*2.2, 3, sp.seed + 91); return a; })() : null;      // (the Cinder Reach's slates: the ash on each, drifting across them, iq-m5-085)      // the openings soot rises from {side, u0, u1, z1, hot}; a furnace's glowing pixels (index, colour)
-  const ws = NPX ? new Uint8Array(NPX) : null, wu = NPX ? new Float32Array(NPX) : null, wz = NPX ? new Float32Array(NPX) : null, sub = BURN ? new Uint8Array(NPX) : null, hl = BURN ? new Uint8Array(NPX) : null;      // (sub and hl only for a burned one's fire damage)
+  const ws = NPX ? new Uint8Array(NPX) : null, wu = NPX ? new Float32Array(NPX) : null, wz = NPX ? new Float32Array(NPX) : null, sub = NPX && !CIN ? new Uint8Array(NPX) : null, hl = BURN ? new Uint8Array(NPX) : null;      // (sub and hl only for a burned one's fire damage)
   let WSIDE = 0, RU = 0, RZ = 0, SUB = 0, HOLE = 0; const OPEN = [];
   const P = (x, y, z) => [(x - y)*TW - OX, (x + y)*TH - z - OY];
   /* a flat convex polygon (3D points), each pixel coloured by fn(x, y, z) (0: leave it); bias lifts decals off their wall */
@@ -383,14 +402,34 @@ export function paint(sp){
     if (z % 5 < 1 || (u + off) % bw < 1) return R[4]; const t = hh(bu, course, sd + 1); return R[t < .15 ? 0 : t < .45 ? 1 : t < .8 ? 2 : 3]; };
   const matAt = (mat, R, u, z) => {
     switch (mat){
-      case 'stone': return stoneAt(R, u, z, 9, 6);
+      case 'stone': return sp.imp && WX ? ashlarAt(R, u, z) : stoneAt(R, u, z, 9, 6);      // (a town's great buildings in coursed ashlar, iq-m5-086)
       case 'darkstone': return CIN ? cinderAt(R, u, z) : stoneAt(R, u, z, 11, 7);
       case 'greystone': return sp.heavy ? stoneAt(R, u, z, 14, 8) : sp.rough ? roughAt(R, u, z) : sp.guild ? ashlarAt(R, u, z) : stoneAt(R, u, z, 9, 6);
       case 'sootbrick': case 'brick': { const course = Math.floor(z/3), off = (course & 1)*3; if (z % 3 < 1 || (u + off) % 6 < 1) return R[4]; return R[hh(Math.floor((u + off)/6), course, sd) < .3 ? 1 : 2]; }
-      case 'logs': { const lz = z % 5; return lz < 1 ? R[4] : lz < 2 ? R[1] : lz < 4 ? R[2] : R[3]; }
-      case 'planks': { const pu = u % 5; return pu < 1 ? R[4] : pu < 2 ? R[1] : R[hh(Math.floor(u/5), 0, sd) < .4 ? 2 : 3]; }
-      case 'canvas': { if (sp.stripes){ const S2 = R === CAN1 ? STR1 : STR8; return S2[Math.floor(u/6) & 1]; } return (u % 8 < 1) ? R[3] : R[hh(u | 0, z >> 2, sd) < .1 ? 2 : 1]; }
-      default: { const t = hh(u | 0, z | 0, sd); return t < .06 ? R[3] : t < .2 ? R[2] : R[1]; } } };
+      case 'logs': { if (!WX){ const lz = z % 5; return lz < 1 ? R[4] : lz < 2 ? R[1] : lz < 4 ? R[2] : R[3]; }
+        /* round logs (iq-m5-086, Hrimgard): each one lit along its top and rolling into shade under it, the bark's grain
+           along it, now and then a knot, the clay and moss chinking pressed into the seam between */
+        const lz = z % 6, li = Math.floor(z/6), g = hh(Math.floor(u/3), li, sd + 151);
+        if (lz < 1) return hh(u | 0, li, sd + 152) < .3 ? CHINK[1] : CHINK[0];
+        const kx = (u + li*37) % 41; if (kx < 2.6 && lz > 1.5 && lz < 4.5 && hh(Math.floor((u + li*37)/41), li, sd + 153) < .5) return kx < 1.2 ? R[4] : R[3];      // a knot
+        return lz < 1.8 ? R[g < .3 ? 0 : 1] : lz < 3.2 ? R[g < .6 ? 1 : 2] : lz < 4.6 ? R[g < .5 ? 2 : 3] : R[3]; }
+      case 'planks': { if (!WX){ const pu = u % 5; return pu < 1 ? R[4] : pu < 2 ? R[1] : R[hh(Math.floor(u/5), 0, sd) < .4 ? 2 : 3]; }
+        /* boards and battens (iq-m5-086, Reedmarsh): broad boards of their own tones with their grain running up them, a
+           batten over each seam lit on its edge, the nails' heads, now and then a board newer than the rest */
+        const bw = 7, bi = Math.floor(u/bw), pu = u - bi*bw, bt = hh(bi, 3, sd + 154);
+        if (pu < 1) return R[0]; if (pu < 2) return R[2]; if (pu >= bw - 1) return R[4];
+        if ((z | 0) % 15 === 7 && (pu | 0) === 1) return R[4];      // nails through the batten
+        const gr = hh(u | 0, Math.floor(z/5), sd + 155); let c = R[bt < .25 ? 1 : bt < .75 ? 2 : 3]; if (gr < .12) c = R[Math.min(4, (bt < .25 ? 1 : bt < .75 ? 2 : 3) + 1)];
+        return bt > .95 ? tintc(c, 196, 160, 110, .28) : c; }
+      case 'canvas': { if (sp.stripes){ const S2 = R === CAN1 ? STR1 : STR8; return S2[Math.floor(u/6) & 1]; }
+        if (u % 12 < 1) return R[3]; if (z < 3 + hh(Math.floor(u/3), 2, sd + 172)*2) return R[3];      // its seams, and the mud splashed up its hem (iq-m5-086)
+        const fold = Math.sin((u % 12)/12*Math.PI); return R[fold < .4 ? 2 : hh(u | 0, z >> 2, sd) < .1 ? 2 : 1]; }
+      default: { const t = hh(u | 0, z | 0, sd); if (!WX) return t < .06 ? R[3] : t < .2 ? R[2] : R[1];
+        /* lime plaster and wash (iq-m5-086, never the old speckle): broad soft patches where the wash lies thicker or
+           thinner, a pinhole or a hair crack now and then */
+        const v = plv(u, z); return t < .015 ? R[3] : v > .64 ? R[t < .3 ? 2 : 1] : v < .3 ? R[t < .2 ? 0 : 1] : R[t < .05 ? 2 : 1]; } } };
+  const PLV = WX ? new Float32Array(256*80).fill(-1) : null;
+  const plv = (u, z) => { const a = Math.max(0, Math.min(255, u >> 2)), b = Math.max(0, Math.min(79, z >> 2)), i = a*80 + b; let v = PLV[i]; if (v < 0) v = PLV[i] = vnoise(a*4, b*4*1.6, 14, sd + 156); return v; };
   /* timber framing: posts a tile apart, a beam at each floor, braces in some bays */
   const timberAt = (u, z, len, zTop) => {
     const pu = u % 16; if (pu < 1.6 || u > len - 1.6) return 1;
@@ -431,6 +470,17 @@ export function paint(sp){
   quad(0, 0, 0, w, 0, hz, (x, y, z) => wallN(RU = x*16, RZ = z));        // the back walls (seen only past a corner)
   quad(0, h, 0, 0, 0, hz, (x, y, z) => wallW(RU = y*16, RZ = z)); WSIDE = 0;
   }
+  if (WX && sp.wall === 'logs' && !RAISE) logEnds();
+  /* the log ends at the corners (iq-m5-086, Hrimgard): the logs of the two walls crossing at each corner a course
+     about, their round cut ends standing out past it with the end grain's rings, the bark round them */
+  function logEnds(){ const e = .3, c = .34, ENDG = [col('#e2c08a'), col('#caa26a'), col('#a87c4a'), col('#7a5634')], ENDs = ENDG.map(q => mulc(q, .8)), RA = ramp(MAT.logs, fA), RB = ramp(MAT.logs, fB);
+    const side = (R) => (lu, lz) => { const dz = Math.abs(lz - 3.5); if (dz > 2.8) return 0; return dz > 2.2 ? R[3] : lz > 4.4 ? R[1] : lz > 2.6 ? R[2] : R[3]; };
+    const end = (E) => (lu, lz) => { const d = Math.hypot(lu - c*8, lz - 3.5); if (d > 2.9) return 0; return d > 2.3 ? E[3] : d < .8 ? E[2] : Math.abs(d - 1.6) < .35 ? E[1] : E[0]; };
+    const qx = (X, y0, y1, z0, fn) => face([[X, y0, z0 + 6], [X, y1, z0 + 6], [X, y1, z0], [X, y0, z0]], (x, y, z) => fn(Math.abs(y - y0)*16, z - z0), .01);
+    const qy = (Y, x0, x1, z0, fn) => face([[x0, Y, z0 + 6], [x1, Y, z0 + 6], [x1, Y, z0], [x0, Y, z0]], (x, y, z) => fn(Math.abs(x - x0)*16, z - z0), .01);
+    for (let k = 0; k*6 + 6 <= hz - 3; k++){ const z0 = k*6, p = k & 1;
+      if (!p){ qy(h, w, w + e, z0, side(RA)); qx(w + e, h - c, h, z0, end(ENDs)); qy(h, -e, 0, z0, side(RA)); qx(w + e, 0, c, z0, end(ENDs)); qy(c, w, w + e, z0, side(RA)); }
+      else { qx(w, h, h + e, z0, side(RB)); qy(h + e, w - c, w, z0, end(ENDG)); qy(h + e, 0, c, z0, end(ENDG)); qx(c, h, h + e, z0, side(RB)); qx(w, -e, 0, z0, side(RB)); } } }
   if (BURN && BURN.open){ /* the floor of a house burned out, seen through its roof: ash, charred joists fallen across it */
     TAG = 6; const FL = [col('#2e2824'), col('#423b36'), col('#1a1410'), col('#3e2e22'), col('#241c18')], bm = [];
     for (let k = 0; k < 3 + BURN.lv; k++){ const ax = hh(k, sd, 61)*w, ay = hh(k, sd, 62)*h, an = hh(k, sd, 63)*Math.PI, ln = .8 + hh(k, sd, 64)*1.4; bm.push([ax, ay, Math.cos(an), Math.sin(an), ln]); }
@@ -446,7 +496,7 @@ export function paint(sp){
     return (x, y, z) => { const s = toS(x, y), t = toT(x, y), q = t*slopeLen;
       if (RAFT) return rafterAt(s, q, t, slopeLen, f);
       if (BURN) return burnRoof(x, y, s, q, t, slopeLen, f, t < .035 && sp.kind !== 'tent' ? RC : roofAt(R, s, q, t, slopeLen, f));
-      if (t < .035 && sp.kind !== 'tent' && !sp.guild) return RC;                 // the ridge (the guild's: its crest of ridge tiles, roofAt)
+      if (t < .035 && sp.kind !== 'tent' && !sp.guild && !(WX && rmat === 'thatch')) return RC;                 // the ridge (the guild's: its crest of ridge tiles, roofAt; thatch: its ridge roll, thatchAt)
       return roofAt(R, s, q, t, slopeLen, f); }; };
   const RS1 = sp.stripes ? ramp([sp.stripes[0], sp.stripes[1], '#2a2420'], 1) : null, RS8 = sp.stripes ? ramp([sp.stripes[0], sp.stripes[1], '#2a2420'], .84) : null, RS7 = sp.stripes ? ramp([sp.stripes[0], sp.stripes[1], '#2a2420'], .7) : null;
   const PL3 = ramp(MAT.planks, .9)[3];
@@ -458,9 +508,23 @@ export function paint(sp){
     if (rs < 2.2) return rs < 1.1 ? T[1] : T[2]; return 0; };
   const roofAt = (R, s, q, t, L, f) => {
     switch (rmat){
-      case 'thatch': { if (t > .93) return t > .985 ? R[1] : R[3]; const n = hh(Math.floor(s/2), Math.floor(q/7), sd); const line = q % 7 < 1; return line ? R[3] : R[n < .2 ? 0 : n < .7 ? 1 : 2]; }
-      case 'snow': { if (t > .965) return PL3; const n = hh(Math.floor(s/3), Math.floor(q/3), sd); return n < .08 ? R[3] : n < .3 ? R[2] : R[f < .9 ? 2 : 1]; }
-      case 'canvas': { if (sp.stripes){ const S2 = f >= 1 ? RS1 : f > .8 ? RS8 : RS7; if (t > .97) return S2[2]; return S2[Math.floor((s + 3)/6) & 1]; } return (s % 10 < 1) ? R[3] : t > .97 ? R[4] : R[1]; }
+      case 'thatch': return thatchAt(R, s, q, t, L, f);
+      case 'snow': { if (t > .965) return PL3; if (!WX){ const n = hh(Math.floor(s/3), Math.floor(q/3), sd); return n < .08 ? R[3] : n < .3 ? R[2] : R[f < .9 ? 2 : 1]; }
+        /* snow lying on shingles (iq-m5-086, Hrimgard; never the old blotches): soft drifts, the shingles' courses showing
+           as faint ridges under it, a crest along the ridge, a cornice of snow over the eave with its blue shade under, and
+           here and there a patch slid off to show the dark wet shingles */
+        const v = gv(THV, s, q), m = gv(THM, s, q), dth = (((s | 0) & 3) * 4 + ((q | 0) & 3)) % 16/16 - .5;
+        if (t > .7 && m > .9){ const cs = Math.floor(q/4), off = (cs & 1)*3; return (s + off) % 6 < 1 || q % 4 < 1 ? MELT2[2] : MELT2[hh(Math.floor((s + off)/6), cs, sd + 69) < .5 ? 0 : 1]; }      // slid off: the wet shingles
+        if (t < .05) return R[0]; if (t > .92) return t > .95 ? R[3] : R[1];
+        if (q % 6 < 1 && hh(s | 0, Math.floor(q/6), sd + 70) < .5) return R[f < .9 ? 2 : 1];
+        const k = v + dth*.12; return R[k > .6 ? 0 : k < .34 ? 2 : (f < .9 ? 2 : 1)]; }
+      case 'canvas': { if (sp.stripes){ const S2 = f >= 1 ? RS1 : f > .8 ? RS8 : RS7; if (t > .97) return S2[2]; return S2[Math.floor((s + 3)/6) & 1]; }
+        /* a tent's cloth (iq-m5-086, the camps and fairs: never flat boards): sewn widths, each sagging between its seams
+           (lighter where it is pulled taut at the seams and the ridge, a fold of shade down its middle), weathered and
+           stained low down where the rain splashes */
+        const pw = 12, pu = ((s % pw) + pw) % pw; if (pu < 1) return R[3]; if (t > .97) return R[4];
+        const sag = Math.sin(pu/pw*Math.PI)*(.35 + t*.65), k = sag + (hh(Math.floor(s/pw), 1, sd + 171) - .5)*.25 + (t > .82 ? (t - .82)*1.6 : 0);
+        return R[k < .35 ? 0 : k < .72 ? 1 : 2]; }
       case 'guildslate': { /* the guild's slates: long courses, the joints staggered, a few odd ones; worn: some slipped,
            mismatched patches and moss along the lower courses (iq-m5-036) */
         const course = Math.floor(q/4), r = q % 4, off = (course & 1)*5, ti = Math.floor((s + off)/10), n = hh(ti, course, sd);
@@ -480,9 +544,52 @@ export function paint(sp){
              down the lower courses, soot blackening a few, a slate or two of another quarry */
           const ash = ASHS[(ti & 63)*64 + (course & 63)] + t*.22 - (r > 1.4 ? .12 : 0); if (ash > .72) c = tintc(c, 160, 156, 150, ash > .84 ? .42 : .26);
           else if (ash < .16) c = mulc(c, .8); else if (hh(ti, course, sd + 93) < .05) c = tintc(c, 120, 96, 84, .2); }
+        else if (WX){ const pv = nAt(THV, s, q);      // slates of a few quarries in broad patches, moss low down (iq-m5-086)
+          if (pv > .68) c = tintc(c, 120, 110, 130, .12); else if (pv < .28) c = tintc(c, 70, 84, 112, .1);
+          if (t > .78 && nAt(THM, s, q) > .8 - (t - .78)*.7) c = tintc(c, 96, 118, 66, .38); }
         return c; }
       default: { const course = Math.floor(q/4), r = q % 4, off = (course & 1)*3, ti = Math.floor((s + off)/6);
-        if ((s + off) % 6 < 1) return R[3]; if (r >= 3) return R[4]; if (r < 1) return R[0]; const n = hh(ti, course, sd); return R[n < .1 ? 3 : n < .7 ? 1 : 2]; } } };
+        if ((s + off) % 6 < 1) return R[3]; if (r >= 3) return R[4]; if (r < 1) return R[0]; const n = hh(ti, course, sd); let c = R[n < .1 ? 3 : n < .7 ? 1 : 2];
+        if (WX && rmat !== 'canvas') c = tileAge(c, s, q, t, ti, course); return c; } } };
+  /* thatch as it is laid (iq-m5-086, the audit: "thatch drawn as planks"): bundles of reed or straw in courses, each
+     course's butt ends catching the light at its foot and casting a ragged shadow on the course under it, the straw's
+     strands down the slope; a ridge roll across the top, held by crossed hazel liggers, its lower edge cut in points; a
+     thick eave of cut ends; old thatch greyed in broad patches, moss where it stays damp. Seeded by the building */
+  /* a roof's two noises (its age in broad patches, the damp where moss takes), on a grid every 3 px along and down the
+     slope, worked out as they are first needed */
+  const GX = 240, GY = 72, THV = WX ? {a: new Float32Array(GX*GY).fill(-1), sc: 13, sd: sd + 61} : null;
+  const THM = WX ? {a: new Float32Array(GX*GY).fill(-1), sc: 7, sd: sd + 62} : null;
+  const gAt = (G, i, j) => { const k = i*GY + j; let v = G.a[k]; if (v < 0) v = G.a[k] = vnoise(i*3, j*3, G.sc, G.sd); return v; };
+  const nAt = (G, s, q) => gAt(G, Math.max(0, Math.min(GX - 1, (s/3) | 0)), Math.max(0, Math.min(GY - 1, (q/3) | 0)));
+  /* a roof's noise read smoothly between its grid points (s, q in px; the grid every 3 px) */
+  const gv = (G, s, q) => { const x = Math.max(0, Math.min(GX - 1.01, s/3)), y = Math.max(0, Math.min(GY - 1.01, q/3)), x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0;
+    return (gAt(G, x0, y0)*(1 - fy) + gAt(G, x0, y0 + 1)*fy)*(1 - fx) + (gAt(G, x0 + 1, y0)*(1 - fy) + gAt(G, x0 + 1, y0 + 1)*fy)*fx; };
+  const SPAR = ramp(['#b8a684', '#8a7a5c', '#5e5240'], 1), MELT2 = ramp(['#5e4a3a', '#4c3c30', '#2e2620'], 1);
+  const thatchAt = (R, s, q, t, L, f) => {
+    const RL = 7 + (sp.big ? 1 : 0);      // the ridge roll's depth (px down the slope)
+    if (q < RL){ const sc = Math.abs(((s + 400) % 10) - 5)/5, edge = RL - 2.2 + sc*2;      // the roll's lower edge cut in points
+      if (q > edge + 1.1) return R[3]; if (q > edge) return R[4];
+      if (q < 1.4) return R[hh(s | 0, 1, sd) < .4 ? 0 : 1];      // its crown catching the light
+      if (q > 1.8 && q < edge - .6 && (Math.abs(((s + q*1.7 + 900) % 9) - 4.5) < .6 || Math.abs(((s - q*1.7 + 900) % 9) - 4.5) < .6)) return q < 3 ? SPAR[0] : SPAR[1];      // the crossed liggers
+      return R[hh(s | 0, q > 3.5 ? 3 : 2, sd + 63) < .5 ? 1 : 2]; }
+    if (t > .955){ const cut = hh(s | 0, 5, sd + 64); return t > .99 ? R[4] : cut < .22 ? R[3] : cut < .7 ? R[0] : R[1]; }      // the eave: the cut ends, a gap or two
+    const qq = q - RL, wav = (hh(Math.floor(s/5), Math.floor(qq/6), sd + 65) - .5)*1.6, cq = qq + wav, course = Math.floor(cq/6), lz = cq - course*6;
+    const strand = hh(s | 0, course, sd + 66), bun = hh(Math.floor((s + course*3)/5), course, sd + 67);
+    let c;
+    if (lz > 4.9 + (strand < .3 ? -.7 : 0)) c = R[strand < .4 ? 4 : 3];      // the shadow under the course above's butt ends
+    else if (lz < 1.2) c = R[0];                           // this course's butt ends, lit
+    else { const k = bun*.5 + strand*.5 + (lz > 3.8 ? .22 : 0); c = R[k < .3 ? 0 : k < .72 ? 1 : 2]; }
+    const age = nAt(THV, s, q), moss = nAt(THM, s, q);
+    if (age > .66) c = tintc(c, 120, 108, 88, Math.min(.38, (age - .66)*1.5));      // old thatch, greyed
+    if (t > .55 && moss > .7 - (t - .55)*.4 && lz > 1) c = tintc(c, 92, 116, 58, .42);      // moss where it stays damp
+    return c; };
+  /* a tiled or slated roof weathered (iq-m5-086): lichen in patches, moss along the lowest courses, a tile or two
+     replaced and newer; one stream of noise worked out once a roof (WX) */
+  const tileAge = (c, s, q, t, ti, course) => { const v = nAt(THV, s, q), m = nAt(THM, s, q), k = hh(ti, course, sd + 68);
+    if (k < .025) return tintc(c, 214, 124, 84, .3);      // a newer tile
+    if (v > .7 && k < .55) c = tintc(c, 190, 176, 110, .28);      // lichen
+    if (t > .72 && m > .78 - (t - .72)*.6) c = tintc(c, 96, 118, 62, .4);      // moss on the low courses
+    return c; };
   /* a burned roof (iq-m5-035): a hole where it fell in, its edge broken along the courses of tiles or slates (whole
      tiles gone) or wavering through the thatch; the charred rafters and a purlin across it, a few burned through; what
      is behind (the floor, the far walls, the underside of the far slope) shows through it. Round the hole the covering
@@ -520,6 +627,7 @@ export function paint(sp){
   else if (sp.roof === 'pyramid'){ /* a square tower's cap (the guild's Map Room), its eaves well out */
     const apex = pyramid(0, 0, w, h, hz, rise, rmat, RAFT, .3); ridges.push([w/2, h, hz, w/2, h/2, hz + rise*.8]);
     if (sp.flag && !RAFT) flagAt(apex); }
+  else if (sp.roof === 'crenel' && sp.grand === 'palace' && !RAISE) palaceRoof();
   else if (sp.roof === 'crenel'){
     // a flat roof of flags behind a parapet with merlons
     const Fl = ramp(MAT.flag, 1.02), pz = hz + 5;
@@ -565,6 +673,51 @@ export function paint(sp){
     if (sp.horns && !RAISE){ hornsY(xm, h + ox, Zr); hornsY(xm, -ox, Zr); }
     ridges.push([xm, -ox, Zr, xm, h + ox, Zr]);
   }
+  /* Highmoor's palace (iq-m5-086, the audit: "the palace a blank box"): four ranges round a flagged court, each under its
+     own hipped slate roof (the roof broken where they meet), the court's seen walls with their windows; a gatehouse rising
+     over the front range at its door with an arched gateway, a ring of voussoirs, merlons and two tall lights over it;
+     the chapel's slender spire over the back range with its cross; the four corner turrets (sp.towers) fly the banner */
+  function palaceRoof(){ const D = Math.max(3, Math.min(5, Math.round(Math.min(w, h)*.3))), Rr = Math.round(Math.min(40, D/2*11*1.15) + 4), Zb = hz - 3, o = .28, rz = Zb + Rr;
+    const Fl = ramp(MAT.flag, 1); TAG = 1;
+    face([[D, D, .6], [w - D, D, .6], [w - D, h - D, .6], [D, h - D, .6]], (x, y) => ((x*16 | 0) % 10 < 1 || (y*16 | 0) % 10 < 1) ? Fl[3] : Fl[hh(x*16/10 | 0, y*16/10 | 0, sd + 171) < .3 ? 1 : 2]);
+    const wI = wallFn(sp.wall, .94, 0, (w - 2*D)*16, hz), wJ = wallFn(sp.wall, .76, 0, (h - 2*D)*16, hz);
+    quad(D, D, 0, w - D, D, hz, (x, y, z) => wI((x - D)*16, z)); quad(D, h - D, 0, D, D, hz, (x, y, z) => wJ((y - D)*16, z));
+    for (let s2 = 0; s2 < sp.storeys; s2++){ for (let a = D + 1; a < w - D - .6; a += 1.8) win('A', a, s2*SH + 10, .38, 11, D); for (let y = D + 1; y < h - D - .6; y += 1.8) win('B', h - y, s2*SH + 10, .38, 11, D); }
+    TAG = 2;
+    const rf = (f, hr, toS, toT) => { const R = ramp(MAT[rmat], f), RC = ramp(MAT[rmat], f*.9)[2], SL = Math.hypot(hr*12, Rr); return (x, y) => { const t = Math.max(0, Math.min(1, toT(x, y))); if (t < .035) return RC; return roofAt(R, toS(x, y), t*SL, t, SL, f); }; };
+    const range = (x0, y0, x1, y1) => { const ax = x1 - x0 >= y1 - y0, hr = (ax ? y1 - y0 : x1 - x0)/2, ym = (y0 + y1)/2, xm = (x0 + x1)/2;
+      if (ax){ face([[x0 + hr, ym, rz], [x1 - hr, ym, rz], [x1 + o, y0 - o, Zb], [x0 - o, y0 - o, Zb]], rf(.72, hr, x => x*16, (x, y) => (ym - y)/(hr + o)));
+        face([[x0 + hr, ym, rz], [x0 - o, y0 - o, Zb], [x0 - o, y1 + o, Zb]], rf(.68, hr, (x, y) => y*16, x => (x0 + hr - x)/(hr + o)));
+        face([[x0 + hr, ym, rz], [x1 - hr, ym, rz], [x1 + o, y1 + o, Zb], [x0 - o, y1 + o, Zb]], rf(1, hr, x => x*16, (x, y) => (y - ym)/(hr + o)));
+        face([[x1 - hr, ym, rz], [x1 + o, y0 - o, Zb], [x1 + o, y1 + o, Zb]], rf(.84, hr, (x, y) => y*16, x => (x - (x1 - hr))/(hr + o))); ridges.push([x0 + hr, ym, rz, x1 - hr, ym, rz]); }
+      else { face([[xm, y0 + hr, rz], [xm, y1 - hr, rz], [x0 - o, y1 + o, Zb], [x0 - o, y0 - o, Zb]], rf(.7, hr, (x, y) => y*16, x => (xm - x)/(hr + o)));
+        face([[xm, y0 + hr, rz], [x1 + o, y0 - o, Zb], [x0 - o, y0 - o, Zb]], rf(.68, hr, x => x*16, (x, y) => (y0 + hr - y)/(hr + o)));
+        face([[xm, y0 + hr, rz], [xm, y1 - hr, rz], [x1 + o, y1 + o, Zb], [x1 + o, y0 - o, Zb]], rf(.86, hr, (x, y) => y*16, x => (x - xm)/(hr + o)));
+        face([[xm, y1 - hr, rz], [x0 - o, y1 + o, Zb], [x1 + o, y1 + o, Zb]], rf(1, hr, x => x*16, (x, y) => (y - (y1 - hr))/(hr + o))); ridges.push([xm, y0 + hr, rz, xm, y1 - hr, rz]); } };
+    range(0, 0, w, D); range(0, D, D, h - D); range(w - D, D, w, h - D); range(0, h - D, w, h);
+    TAG = 1;
+    // the chapel's spire over the back range, its cross gilded
+    { const s0 = 1.5, cx0 = w - D - 3.4, cy0 = D/2 - s0/2, tz = rz + 16; box(cx0, cy0, cx0 + s0, cy0 + s0, Zb, tz, sp.wall);
+      win('A', cx0 + s0/2, tz - 16, .3, 11, cy0 + s0, true); win('B', h - cy0 - s0/2, tz - 16, .3, 11, cx0 + s0, true);
+      const apex = pyramid(cx0, cy0, cx0 + s0, cy0 + s0, tz, 46, 'copper'); finial(apex, 'cross'); }
+    // the gatehouse at the door: rising over the front range, an arched gateway (the door behind it), merlons, two lights
+    const gd = sp.doors.find(d => d.side === 'A'), gx = gd ? gd.at : w/2, gw = 1.8, gy0 = h - D + .4, gy1 = h + .14, gz = rz + 12, dw = (gd && gd.two ? 1.25 : .76) + .5, ah = 36, Wg = wallFn(sp.wall, fA, 0, gw*32, gz), Wh = wallFn(sp.wall, fB, 0, 99, gz);
+    const TQa = ramp(MAT.stone, 1.12), TQb = ramp(MAT.stone, .9), Dk = col('#3a3034');      // its dressed corners paler than the walling
+    quad(gx - gw, gy1, 0, gx + gw, gy1, gz - 7, (x, y, z) => { const lu = (x - gx)*16, r = dw*8, cz = ah - r; if (z < ah && Math.abs(lu) < r && (z < cz || lu*lu + (z - cz)*(z - cz) < r*r)) return 0; const u = (x - gx + gw)*16; return quoinAt(TQa, u, z, gw*32) || Wg(u, z); });
+    quad(gx + gw, gy1, 0, gx + gw, gy0, gz - 7, (x, y, z) => { const u = (gy1 - y)*16; return quoinAt(TQb, (gy1 - gy0)*16 - u, z, (gy1 - gy0)*16) || Wh(u, z); });
+    // the parapet stood out on its corbels (machicolations: the shadow between them), the merlons on it
+    { const po = .14, x0 = gx - gw - po, x1 = gx + gw + po, y0 = gy0 - po, y1 = gy1 + po;
+      quad(gx - gw, gy1 + .01, gz - 7, gx + gw, gy1 + .01, gz - 4, (x, y, z) => ((((x - gx)*16) | 0) % 5 < 2 ? Wg((x - gx + gw)*16, z) : Dk), .01);
+      quad(gx + gw + .01, gy1, gz - 7, gx + gw + .01, gy0, gz - 4, (x, y, z) => ((((gy1 - y)*16) | 0) % 5 < 2 ? Wh((gy1 - y)*16, z) : Dk), .01);
+      box(x0, y0, x1, y1, gz - 4, gz, sp.wall, {top: 'flag'});
+      for (let x = x0 + .05; x < x1 - .2; x += .62) box(x, y1 - .3, x + .32, y1, gz, gz + 6, sp.wall);
+      for (let y = y0 + .05; y < y1 - .3; y += .62) box(x1 - .3, y, x1, y + .32, gz, gz + 6, sp.wall); }
+    ring('A', gx - dw/2, gx + dw/2, 0, ah, gy1 + .01);
+    { const Pt = col('#2a2830'); quad(gx - dw/2 + .04, h + .05, ah - 6, gx + dw/2 - .04, h + .05, ah - 1, (x, y, z) => (((x - gx)*16 | 0) % 3 === 0 || (z | 0) % 3 === 0) ? Pt : 0, .02); }      // the portcullis drawn up in the arch's head
+    for (const dx of [-.7, .7]) win('A', gx + dx, ah + 10, .32, 16, gy1, true);
+    // the royal arms over the gate: a banner on its rod between the two lights
+    { const [c0, c1] = sp.bannerC, B0 = ramp([c0, c1], 1), z1 = ah + 28, z0 = ah + 8; face([[gx - .3, gy1 + .03, z1], [gx + .3, gy1 + .03, z1], [gx + .3, gy1 + .03, z0], [gx - .3, gy1 + .03, z0]], (x, y, z) => { const lu = (x - gx + .3)*16, lz = z - z0; if (lz < 4 && Math.abs(lu - 4.8) > lz*1.2) return 0; return lu < 1 || lu > 8.6 ? B0[1] : Math.abs(lu - 4.8) < 1 && lz > 6 ? B0[1] : B0[0]; }, .04);
+      face([[gx - .38, gy1 + .04, z1 + 1], [gx + .38, gy1 + .04, z1 + 1], [gx + .38, gy1 + .04, z1 - 1], [gx - .38, gy1 + .04, z1 - 1]], () => col('#3a2414'), .05); } }
   function bargeX(x, ym, Zr, h, oh, Ze){ const T = ramp(MAT.timber, .85); // the barge boards along a gable's roof edge
     face([[x, ym, Zr + .5], [x, h + oh, Ze + .5], [x, h + oh, Ze - 1.5], [x, ym, Zr - 1.5]], () => T[1], .02); face([[x, ym, Zr + .5], [x, -oh, Ze + .5], [x, -oh, Ze - 1.5], [x, ym, Zr - 1.5]], () => T[2], .02); }
   function bargeY(xm, y, Zr, w, oh, Ze){ const T = ramp(MAT.timber, 1);
@@ -602,7 +755,7 @@ export function paint(sp){
   // ---------------- towers: a spire on the temple's west front, a bell-cote on a shrine, the guild's tower, the keep's corners
   const chim = [];
   if (sp.towers){ const {s, tz, cap} = TU0;
-    for (const [x0, y0] of [[0, 0], [w - s, 0], [0, h - s], [w - s, h - s]]){ box(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, 0, tz, sp.wall); pyramid(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, tz, cap, 'slate');
+    for (const [x0, y0] of [[0, 0], [w - s, 0], [0, h - s], [w - s, h - s]]){ box(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, 0, tz, sp.wall); const ap = pyramid(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, tz, cap, 'slate'); if (sp.grand === 'palace' && y0 > 0) flagAt(ap);      // (the palace's front turrets fly the banner, iq-m5-086)
       win('A', x0 + s/2, tz - 16, .3, 9, y0 + s + .2); win('B', h - y0 - s/2, tz - 16, .3, 9, x0 + s + .2); } }
   if (sp.tower){ const {s, tz, cap} = TW0, x0 = sp.tower === 'pyramid' ? w - s - .3 : .3, y0 = sp.tower === 'pyramid' ? .3 : h - s, base = sp.tower === 'bell' ? hz + rise - 14 : 0;
     box(x0, y0, x0 + s, y0 + s, base, tz, sp.tower === 'bell' || CIN ? sp.wall : 'stone');      // (the Cinder Reach's towers in its own dark stone, iq-m5-085)
@@ -624,7 +777,7 @@ export function paint(sp){
       for (const dx of cs > .7 ? [-.18, .18] : [0]){ const px = cx + dx; box(px - .08, cy - .08, px + .08, cy + .08, z1 - 1, z1 + 3, 'brick', {topFn: () => col('#141018')}); } }      // and its pots
     if (CIN){ const o = .06; box(cx - cs/2 - o, cy - cs/2 - o, cx + cs/2 + o, cy + cs/2 + o, z1 - 2.5, z1, 'iron', {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MAT.iron, 1)[1]});      // (iq-m5-085: an iron band round its crown; a forge's stack in brick, taller)
       if (sp.hot) box(cx - cs/2 - o, cy - cs/2 - o, cx + cs/2 + o, cy + cs/2 + o, z1 - 12, z1 - 10.5, 'iron', {open: 1}); }
-    const [tx, ty] = P(cx, cy, z1 + (sp.guild ? 3 : 0)); chim.push([Math.round(tx), Math.round(ty), CIN ? (sp.hot ? 1 : 4) : sp.soot || sp.big ? 1 : sp.steam ? 2 : sp.hearth ? 3 : 0]); }      // 3: a hearth that is always lit (its smoke always rises); 4: a coal fire's brown-grey smoke (iq-m5-085)
+    const [tx, ty] = P(cx, cy, z1 + (sp.guild ? 3 : 0)); chim.push([Math.round(tx), Math.round(ty), CIN ? (sp.hot ? 1 : 4) : sp.soot || sp.big ? 1 : sp.steam ? 2 : sp.hearth ? 3 : sp.style === 'stilt' ? 5 : sp.style === 'hold' ? 6 : 0]); }      // 5: the fen's peat, 6: the north's pine (iq-m5-086)      // 3: a hearth that is always lit (its smoke always rises); 4: a coal fire's brown-grey smoke (iq-m5-085)
   if (sp.vent && !RAISE){ /* the infirmary's baths: a squat vent on the ridge, steam rising from it */
     const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h), len = along ? w : h, p = len*(hh(sd, 3, 0) < .5 ? .72 : .28), cx = along ? p : w/2, cy = along ? h/2 : p, cs = .5, z1 = Zr + 2;
     box(cx - cs/2, cy - cs/2, cx + cs/2, cy + cs/2, hz - 4, z1, sp.wall, {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MAT[sp.wall], 1)[1]});
@@ -694,6 +847,7 @@ export function paint(sp){
     const a0 = at - wd/2, a1 = at + wd/2, frameC = CIN ? ramp(MAT.cindertrim, side === 'A' ? 1.04 : .84)[1] : sp.wall === 'whitewash' ? Fw[1] : sp.wall === 'stone' || sp.wall === 'darkstone' || sp.wall === 'greystone' ? Fw[0] : Fr[0];
     const gHot = CIN && sp.hot && z0 < 20 && glassCol ? col(side === 'A' ? '#5c3020' : '#4c2a1e') : 0, gCol = gHot || glassCol;      // (a forge's ground-floor windows: the fire's dull glow behind the glass by day)
     if (CIN && !(sp.arched || arched) && !BURN) SOOT.push({side, u0: a0*16, u1: a1*16, z1: z0 + ht, hot: 0});
+    if (WX && !BURN) WINW.push({side, u0: a0*16, u1: a1*16, z0});      // (the dirt washed down from its sill, iq-m5-086)
     // burned: the glass gone, a shard or two left in the frame, the frame charred (iq-m5-035)
     const brk = BURN && (BURN.lv >= 3 || hh(sd, Math.round(at*10), Math.round(z0) + 5) < (BURN.lv === 2 ? .75 : .4)), shp = Math.floor(hh(sd, Math.round(at*10), Math.round(z0) + 9)*3);
     const VOID = col(side === 'A' ? '#171113' : '#120e10'), SHD = [col('#7a8aa2', side === 'A' ? 1 : .8), col('#a8bcd4', side === 'A' ? 1 : .8)], frameB = brk && BURN.lv > 1 ? col('#2e221b', side === 'A' ? 1 : .8) : null;
@@ -714,6 +868,8 @@ export function paint(sp){
       if (sp.arched || arched){ return stained[(Math.floor(lu/2) + Math.floor(lz/3)) % stained.length]; }
       if (Math.abs(lu - lw/2) < .6 && wd > .45 || Math.abs(lz - ht*.55) < .6) return frameC;
       if (sp.barred && (lu | 0) % 3 === 1) return Bar;      // the treasure house's iron bars
+      if (WX){ if (lz > ht - 2.6 || lu < 2) return side === 'A' ? REV[0] : REV[1];      // the reveal: the wall's thickness in shadow at the head and the side (iq-m5-086)
+        if (lu < 3.6 && lz > ht - 4.6) return Gh; return glassCol; }
       if (lu < 2.2 && lz > ht - 3) return Gh;
       return glassCol; };
     const n0 = glassAt.length, t0 = TAG; TAG = 3;
@@ -783,7 +939,9 @@ export function paint(sp){
       door(d.side, d.at, d.two || sp.wide, sp.imp || sp.wide || sp.guild);
       if (sp.guild && !sp.stalls){ const dw = d.two || sp.wide ? 1.25 : .76, dh = DOOR.great; ring(d.side, d.at - dw/2, d.at + dw/2, 0, dh, d.side === 'A' ? h : w); }
       else if (CIN && sp.wall === 'darkstone' && !BURN){ const dw = d.two || sp.wide ? 1.25 : .76, arc = sp.imp || sp.wide, dh = arc || d.two ? DOOR.great : DOOR.h, pl = d.side === 'A' ? h : w;      // (iq-m5-085: a ring of voussoirs over an arched door, a lintel over a plain one)
-        if (arc) ring(d.side, d.at - dw/2, d.at + dw/2, 0, dh, pl); else lintel(d.side, d.at - dw/2 - .08, d.at + dw/2 + .08, dh, pl); } }      // the guild's doors: round-headed, under a ring of voussoirs
+        if (arc) ring(d.side, d.at - dw/2, d.at + dw/2, 0, dh, pl); else lintel(d.side, d.at - dw/2 - .08, d.at + dw/2 + .08, dh, pl); }
+      else if (WX && !BURN && !sp.timber && sp.wall !== 'planks'){ const two = d.two || sp.wide, dw = two ? 1.25 : .76, arc = sp.imp || sp.wide, dh = arc || two ? DOOR.great : DOOR.h, pl = d.side === 'A' ? h : w;      // (every town's stone and whitewashed houses too, iq-m5-086)
+        if (arc && TRIM === 'stone') ring(d.side, d.at - dw/2, d.at + dw/2, 0, dh, pl); else lintel(d.side, d.at - dw/2 - .08, d.at + dw/2 + .08, dh, pl); } }      // the guild's doors: round-headed, under a ring of voussoirs
     // windows: on every storey of both seen faces, a tile and a half apart, never over a door
     const LAN = sp.svc === 'temple' || sp.lancet, wwd = LAN ? .5 : .38, SHs = sp.guild ? (hz - 4)/sp.storeys : SH, gal = [], bays = [];
     for (const [side, len, plane] of [['A', w, h], ['B', h, w]]){
@@ -799,6 +957,7 @@ export function paint(sp){
         if (RAISE){ if (wz < zt - 3) hole(side, at, wz, wd2, Math.min(wh, zt - wz - 1), plane); continue; }
         if (sp.guild && !W3){ gwin(side, at, s, wz, plane); if (s === 0) bays.push([side, at]); continue; }
         if (CIN && sp.furn && s === 0 && sp.furn.side === side && Math.abs(sp.furn.at - at) < 1.1) continue;      // never over the furnace mouth
+        if (WX && !(sp.arched || LAN) && !BURN){ win(side, at, wz, wd2, wh, plane, false); sill(side, at - wd2/2 - .06, at + wd2/2 + .06, wz, plane); if (!sp.timber && sp.wall !== 'logs' && sp.wall !== 'planks') lintel(side, at - wd2/2 - .06, at + wd2/2 + .06, wz + wh, plane); continue; }      // (every town's: a sill under each window, a lintel over it in stone, iq-m5-086)
         if (CIN && sp.wall === 'darkstone' && !(sp.arched || LAN)){ win(side, at, wz, wd2, wh, plane, false); sill(side, at - wd2/2 - .05, at + wd2/2 + .05, wz, plane); lintel(side, at - wd2/2 - .06, at + wd2/2 + .06, wz + wh, plane); continue; }      // (iq-m5-085: a stone sill and a lintel with its keystone)
         win(side, at, wz, wd2, wh, plane, false); } }
     if (sp.guild && !RAISE) guildDress(bays);
@@ -837,12 +996,12 @@ export function paint(sp){
      long walls, gutters and downpipes, ivy or climbing roses on some walls, a hood over the door */
   function onFace(side, a0, a1, z0, z1, plane, fn, bias){ if (side === 'A') face([[a0, plane, z1], [a1, plane, z1], [a1, plane, z0], [a0, plane, z0]], (x, y, z) => fn((x - a0)*16, z - z0), bias);
     else face([[plane, h - a0, z1], [plane, h - a1, z1], [plane, h - a1, z0], [plane, h - a0, z0]], (x, y, z) => fn((h - a0 - y)*16, z - z0), bias); }
-  function sill(side, a0, a1, z, plane){ if (CIN){ /* (the Cinder Reach's many: only the faces that show, its lit top and its front) */ const R = ramp(MAT[TRIM], side === 'A' ? 1.08 : .86);
+  function sill(side, a0, a1, z, plane){ if (CIN || WX){ /* (the Cinder Reach's many: only the faces that show, its lit top and its front) */ const R = ramp(MAT[TRIM], side === 'A' ? 1.08 : .86);
       if (side === 'A'){ face([[a0, plane, z], [a1, plane, z], [a1, plane + .1, z], [a0, plane + .1, z]], () => R[0], .035); face([[a0, plane + .1, z], [a1, plane + .1, z], [a1, plane + .1, z - 2], [a0, plane + .1, z - 2]], () => R[2], .035); }
       else { face([[plane, h - a0, z], [plane, h - a1, z], [plane + .1, h - a1, z], [plane + .1, h - a0, z]], () => R[0], .035); face([[plane + .1, h - a0, z], [plane + .1, h - a1, z], [plane + .1, h - a1, z - 2], [plane + .1, h - a0, z - 2]], () => R[2], .035); } return; }
     if (side === 'A') box(a0, plane, a1, plane + .1, z - 2, z, TRIM); else box(plane, h - a1, plane + .1, h - a0, z - 2, z, TRIM); }
   function lintel(side, a0, a1, z, plane){ const R = ramp(MAT[TRIM], side === 'A' ? 1.06 : .86), mid = (a1 - a0)*8;
-    onFace(side, a0, a1, z, z + 4, plane, (lu, lz) => { const key = Math.abs(lu - mid) < 2; if (lz >= 2.5 && !key) return 0; if (key) return lz >= 3 ? R[0] : (Math.abs(lu - mid) > 1.2 ? R[4] : R[1]); return lz >= 1.5 ? R[0] : lz < .8 ? R[4] : R[1]; }, .028); }
+    onFace(side, a0, a1, z, z + 4, plane, (lu, lz) => { const key = TRIM !== 'timber' && Math.abs(lu - mid) < 2; if (lz >= 2.5 && !key) return 0; if (key) return lz >= 3 ? R[0] : (Math.abs(lu - mid) > 1.2 ? R[4] : R[1]); return lz >= 1.5 ? R[0] : lz < .8 ? R[4] : R[1]; }, .028); }
   function ring(side, a0, a1, z0, ht, plane){ const R = ramp(MAT[TRIM], side === 'A' ? 1.06 : .86), lw = (a1 - a0)*16, r = lw/2, cz = ht - r;
     onFace(side, a0 - .14, a1 + .14, z0 + cz - 2, z0 + ht + 3, plane, (lu, lz) => { const dx = lu - (r + 2.24), dz = lz - 2, d = Math.hypot(dx, dz); if (dz < 0 || d < r || d > r + 2.6) return 0;
       const sec = Math.floor((Math.atan2(dz, dx) + .01)/(Math.PI/7)); if (Math.abs(((Math.atan2(dz, dx) + .01) % (Math.PI/7))) < .09) return R[4]; return sec === 3 ? R[0] : sec & 1 ? R[1] : R[2]; }, .028); }
@@ -903,6 +1062,35 @@ export function paint(sp){
         k += Math.pow(1 - du/hw, 1.25)*Math.exp(-dz/Ld)*(o.hot ? 1.05 : o.door ? .32 : .5)*pv; } }
       if (k <= .04) continue; const x = i % CW, y = (i / CW) | 0, q = Math.floor(Math.min(.95, k + ((BD[(y & 3)*4 + (x & 3)] + .5)/16 - .5)*.22)*4)/4; if (q <= 0) continue;
       const c = buf[i], m = q*.72; buf[i] = pack((c & 255)*(1 - m) + 22*m, ((c >> 8) & 255)*(1 - m) + 17*m, ((c >> 16) & 255)*(1 - m) + 19*m); } }
+  /* every other town's walls weathered by its place (iq-m5-086, laid like the Cinder Reach's soot: broad stains quantised
+     to a few steps with an ordered dither, never a speckle): the damp, splashed earth, salt or frost climbing a wall's
+     foot (WEA.foot), streaks run down from the eaves, the dirt washed down from each sill, stretches of wall darker than
+     the next, and on plastered walls a patch or two fallen to show the wattle (or under whitewash, the stone) */
+  function weatherWalls(){ const BD = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], E = WEA, FC = E.foot, SC = E.streak, SA = E.salt;
+    const plas = sp.wall === 'plaster' || sp.wall === 'wattle' || sp.wall === 'whitewash', fallK = plas ? E.fall*(sp.poor ? 1.8 : sp.svc === 'home' ? 1 : sp.imp ? 0 : .5) : 0;
+    const WT = [col('#9a7c56'), col('#7a5e40'), col('#4a3826')], ST2 = ramp(MAT.stone, .92), ST3 = ramp(MAT.stone, .74);
+    const cols = {}; for (const [side, len] of [[1, w*16], [2, h*16]]){ const n = Math.ceil(len) + 2, FH = new Float32Array(n), Sv = new Float32Array(n), SL = new Float32Array(n), near = [];
+      for (let u = 0; u < n; u++){ FH[u] = E.footH*(.45 + .9*vnoise(u, 0, 7, sd + 131 + side)); const sv = vnoise(u, 0, 4, sd + 133 + side); Sv[u] = sv > .55 ? (sv - .55)*2.2 : 0; SL[u] = 6 + 22*vnoise(u, 0, 11, sd + 135 + side);
+        near.push(WINW.filter(o => o.side === (side === 1 ? 'A' : 'B') && u > o.u0 - 1 && u < o.u1 + 1)); }
+      const sw = (n >> 2) + 2, sh2 = (Math.ceil(hz + 80) >> 2) + 2, St = new Float32Array(sw*sh2).fill(-1), Fa = fallK ? new Float32Array(sw*sh2).fill(-1) : null;      // (worked out as they are first needed)
+      cols[side] = {FH, Sv, SL, near, St, Fa, sh2, side}; }
+    const stAt = (C, gi) => { let v = C.St[gi]; if (v < 0){ const a = (gi / C.sh2) | 0, b = gi - a*C.sh2; v = C.St[gi] = Math.max(0, vnoise(a*4, b*4*.6, 20, sd + 137 + C.side) - .56)*E.stain*2.2; } return v; };
+    const faAt = (C, gi) => { let v = C.Fa[gi]; if (v < 0){ const a = (gi / C.sh2) | 0, b = gi - a*C.sh2; v = C.Fa[gi] = vnoise(a*4, b*4*1.4, 10, sd + 139 + C.side); } return v; };
+    const fallAt = 1 - .045*fallK;
+    for (let i = 0; i < buf.length; i++){ const side = ws[i]; if ((side !== 1 && side !== 2) || tb[i] !== 1 || !buf[i]) continue;
+      const u = wu[i], z = wz[i], C = cols[side], ui = Math.max(0, Math.min(C.FH.length - 1, u | 0)), gi = (ui >> 2)*C.sh2 + Math.max(0, Math.min(C.sh2 - 1, z >> 2)), x = i % CW, y = (i / CW) | 0, dth = ((BD[(y & 3)*4 + (x & 3)] + .5)/16 - .5)*.22;
+      let c = buf[i];
+      // plaster fallen away: the wattle (woven rods on stakes) or the stone under it, its broken edge in shadow
+      if (C.Fa && sub[i] === 0 && z > 12 && z < hz - 6){ const fv = faAt(C, gi); if (fv > fallAt){ if (fv < fallAt + .012) c = mulc(c, .72);
+          else c = sp.wall === 'whitewash' ? stoneAt(side === 2 ? ST3 : ST2, u, z, 7, 5) : (u | 0) % 8 === 0 ? WT[2] : WT[(Math.floor(z/2) + Math.floor(u/4)) & 1]; } }
+      let dk = stAt(C, gi); if (C.Sv[ui] && hz - z < C.SL[ui]*3) dk += C.Sv[ui]*Math.exp(-(hz - z)/C.SL[ui])*E.streakK;
+      for (const o of C.near[ui]){ const dz = o.z0 - z; if (dz <= 0 || dz > 12) continue; const cu = (o.u0 + o.u1)/2, hw = (o.u1 - o.u0)/2*(1 - dz/16); if (Math.abs(u - cu) < hw) dk += .32*(1 - dz/12); }
+      const ft = z < C.FH[ui] ? (1 - z/C.FH[ui])*E.footK : 0;
+      const qd = Math.floor(Math.min(.95, dk + dth)*4)/4, qf = Math.floor(Math.min(.95, ft + dth)*4)/4;
+      if (qd > 0) c = tintc(c, SC[0], SC[1], SC[2], qd*.55);
+      if (qf > 0) c = tintc(c, FC[0], FC[1], FC[2], qf);
+      if (SA && z < 2.5 + 2*vnoise(u, 0, 5, sd + 141)) c = tintc(c, SA[0], SA[1], SA[2], .32);      // the salt's crust at a port wall's foot
+      buf[i] = c; } }
   function guildDress(bays){ const SL = col('#3a3d48'), SL2 = col('#2a2c36'), SLh = col('#6a6e7c');
     // stepped buttresses between the bays of the long walls, never at a door
     if (sp.buttress) for (const [side, len, plane] of [['A', w, h], ['B', h, w]]){ if (len < 6) continue; const ats = bays.filter(b => b[0] === side).map(b => b[1]).sort((a, b) => a - b);
@@ -1003,6 +1191,7 @@ export function paint(sp){
     if (sp.ridge === 'y' || sp.roof === 'hip') face([[w + oh, h + ox, Ze], [w + oh, -ox, Ze], [w + oh, -ox, Ze - 7], [w + oh, h + ox, Ze - 7]], (x, y, z) => { const u = Math.floor(y*16), l = 2 + Math.floor(hh(u, 3, sd)*6); return Ze - z <= l && hh(u, 4, sd) < .5 ? Ic[Ze - z > l - 1.5 ? 2 : 1] : 0; }, .05); }
 
   if (CIN && !RAISE) sootWalls();
+  if (WX && !RAISE) weatherWalls();
   // ---------------- its condition: burned (a raid's fire), ruined (fallen in), worn (old and weathered)
   let burn = null, scar = null;
   if (BURN){ burn = burnWalls(); scar = scarOf(sp, BURN, MAT[rmat] || MAT.tile); for (const wv of wins) wv.lit = false; if (BURN.lv > 1){ chim.length = 0; ridges.length = 0; } }
