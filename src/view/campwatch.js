@@ -58,10 +58,12 @@ export class CampWatch {
         if (q && !h.anim.work){ p.x = p.px = q.sx; p.y = p.py = q.sy; p.facing = q.fc; p.seatView = q.back ? 'back' : 'front'; p.dk = q.dk; p.seated = q; p.anim = Object.assign({}, h.anim, {work: 'sit'}); }
         else if (!q && !h.anim.work) p.anim = Object.assign({}, h.anim, {work: 'warm'}); }
       return p; });
-    const foes = run.foes.filter(f => !f.hidden), cam = this.cam || (this.cam = d.spots.fire.slice());
+    const foes = run.foes.filter(f => !f.hidden), cam = this.cam || (this.cam = camHome(d));
     const fx = this.fx; return Object.assign(Object.create(run), {heroes: [...heroes, ...run.npcs], foes, home: true, bars: fight, cam, buildings: this.buildings, sky, ambient, overlay: (G, S, now) => drawFx(G, S, now, fx, run)}); }
-  pan(sx, sy){ const d = this.run && this.run.d; if (!d) return; const c = this.cam || (this.cam = d.spots.fire.slice()), dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2; c[0] = Math.max(2, Math.min(d.W - 2, c[0] - dX)); c[1] = Math.max(2, Math.min(d.H - 2, c[1] - dY)); }
+  pan(sx, sy){ const d = this.run && this.run.d; if (!d) return; const c = this.cam || (this.cam = camHome(d)), dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2; c[0] = Math.max(2, Math.min(d.W - 2, c[0] - dX)); c[1] = Math.max(2, Math.min(d.H - 2, c[1] - dY)); }
 }
+/* where the camera rests: on the fire, or between it and the dungeon's way in at a dungeon's camp */
+const camHome = d => { const f = d.spots.fire, m = d.spots.mouth; return m ? [f[0]*.6 + m[0]*.4, f[1]*.6 + m[1]*.4] : f.slice(); };
 /* the night's small lights and the snores, over the scene (screen space from S) */
 function drawFx(g, S, now, fx, run){
   for (const f of fx){ const [x, y] = S(f.x, f.y), a = Math.min(1, f.t/.4, (f.life - f.t)/.8), k = f.k;

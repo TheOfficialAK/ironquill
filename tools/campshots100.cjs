@@ -37,7 +37,10 @@ const SHOTS = [
   ['happening mid-play 5', AT(22, {loc: 'fen', id: 'fireflies', kit: {shelter: 'tarp'}, wx: 'clear', month: 4}, 6000)],
   ['happening mid-play 6', AT(23, {loc: 'snow', snow: true, id: 'aurora', kit: {shelter: 'tent'}, wx: 'clear', month: 10}, 9000)],
   ['happening mid-play 7', AT(6, {loc: 'meadow', id: 'drill', kit: {shelter: 'roll'}, wx: 'clear'}, 7000)],
-  ['realm card WATCH chip', `const g = q.guild; q.testCamp(null); q.hud.open({k: 'realm'}); await wait(1200);`]];
+  ['realm card WATCH chip (a real camp)', `const g = q.guild; q.testCamp(null); q.setSpeed(0);
+    for (let k = 0; k < 200 && !q.campWatch(); k++){ if (q.run && !q.run.result) q.step(4000); q.advance(60); }
+    if (!q.campWatch()) throw new Error('the Company never camped'); q.hud.arrived = null; q.hud.open({k: 'realm'}); await wait(1500);`],
+  ['the real camp watched', `q.hud.open({k: 'bivouac'}); await wait(2500);`]];
 (async () => {
   fs.mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();
