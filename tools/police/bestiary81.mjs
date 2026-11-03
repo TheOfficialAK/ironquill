@@ -43,6 +43,13 @@ export async function data(){
     if (!RD.GAITS.includes(RD.familyOf([n]))) out.push(F('error', 'bosses', `The great ${look} has no gait.`, 'src/view/rigdata.js familyOf')); }
   for (const s of Re.SITES){ if (s.dyn) continue; const B = M.bossSpec(s); if (B && B.layers.length === 1 && /^m[qc]_/.test(B.layers[0])) out.push(F('error', 'bosses', `The master of ${s.name} is its kind's regular sprite drawn big (${B.layers[0]}).`, at + ' GREAT_BEAST')); }
   for (const [k, Mv] of Object.entries(M.MASTER_MOVES)) if (!M.LT_MOVES[Mv.key] || /[A-Z]{3}|_/.test(Mv.name)) out.push(F('error', 'bosses', `The master's move ${k} (${Mv.name}) is not one the fight plays, or not plain words.`, at + ' MASTER_MOVES'));
+  // how each is drawn (iq-m5-112, view/foefx.js FOE_FX): every family's trick, every move its masters and lieutenants can
+  // carry, and the beasts' and crawlers' masters' own, each an entry; danger red and orange, a foe's own good theirs
+  { const FF = await imp('src/view/foefx.js'), FX = FF.FOE_FX;
+    for (const k of ['gslam', 'breath', 'shout', 'elburst', 'hex', 'web', 'split', 'wake']) if (!FX[k]) out.push(F('error', 'foe fx', `The new families' trick "${k}" has no look (FOE_FX).`, 'src/view/foefx.js'));
+    for (const f of NEW) for (const key of ['lash', 'burst', 'mend', 'call']){ const D = FX[f + '_' + key]; if (!D){ out.push(F('error', 'foe fx', `The ${f} move ${key} has no look of its own (FOE_FX ${f}_${key}).`, 'src/view/foefx.js')); continue; }
+      if (D.side !== ((key === 'mend' || key === 'call') ? 'theirs' : 'danger')) out.push(F('error', 'foe fx', `${f}_${key} is on the wrong side (${D.side}).`, 'src/view/foefx.js')); }
+    for (const [look, Mv] of Object.entries(M.MASTER_MOVES)) if (!M.FAMILIES[look] && !FX[look + '_' + Mv.key]) out.push(F('error', 'foe fx', `The ${look} master's ${Mv.name} has no look of its own (FOE_FX ${look}_${Mv.key}).`, 'src/view/foefx.js')); }
   if (M.FAMILIES.dragon) out.push(F('error', 'bestiary', 'Dragons are M6\'s world bosses, not a family of the dungeons.', at + ' WORLD_BOSS_HOOK'));
   out.push(F('info', 'bestiary', `${Object.keys(M.FAMILIES).length} families; the new ten breed at ${NEW.map(f => `${f} ${breeds[f] || 0}`).join(', ')} sites (counted by grade); masters: ${NEW.map(f => `${f} ${masters[f] || 0}`).join(', ')}.`, at));
   return out;

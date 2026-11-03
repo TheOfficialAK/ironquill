@@ -361,26 +361,26 @@ function dressBoss(run, f){
    mends), or one servant called; plain words in the chronicle */
 const LT_GRIM = {undead: 'cold', cultist: 'ashen', beast: 'wild'};
 function ltSigStep(run, f, heroes, tgt, e){
-  const M = f.ltMove, L = LT_MOVES[M.key], key = 'lt_' + M.key;
+  const M = f.ltMove, L = LT_MOVES[M.key], key = 'lt_' + M.key, fx = f.bspec ? [f.bspec.look + '_' + M.key, f.bspec.fam + '_' + M.key] : null;      // (how it is drawn: the family's own, iq-m5-081)
   if (f.tm[key] == null) f.tm[key] = L.first; if (f.tm[key] > 0) return false;
   if (run.zones.some(z => z.kit === f.kit && z.t > 0)) return false;      // never on top of its frame's own marked ground: it waits for that to land
   const v = M.el === 'physical' ? null : M.el;
   if (M.key === 'lash'){ const back = heroes.filter(h => !isTank(h) && dist(f, h) < 7), t = back.length ? run.r.pick(back) : tgt; if (!t || dist(f, t) > 7) return false;
     let dx = t.x - f.x, dy = t.y - f.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; f.tm[key] = L.cd;
-    addZone(run, {shape: 'line', x: f.x, y: f.y, dx, dy, len: Math.min(5.5, l + .9), w: 1.1, t: 1.2, pct: L.pct*e, kit: f.kit, big: false, kind: 'ltlash', lt: M.key, el: v});
-    startCast(run, f, M.name, 1.2, false, () => run.events.push({type: 'ltsig', key: M.key, id: f.id, x: f.x, y: f.y, tx: f.x + dx*Math.min(5.5, l + .9), ty: f.y + dy*Math.min(5.5, l + .9), el: v}));
+    addZone(run, {shape: 'line', x: f.x, y: f.y, dx, dy, len: Math.min(5.5, l + .9), w: 1.1, t: 1.2, pct: L.pct*e, kit: f.kit, big: false, kind: 'ltlash', fx, lt: M.key, el: v});
+    startCast(run, f, M.name, 1.2, false, () => run.events.push({type: 'ltsig', key: M.key, fx, id: f.id, x: f.x, y: f.y, tx: f.x + dx*Math.min(5.5, l + .9), ty: f.y + dy*Math.min(5.5, l + .9), el: v}));
     logLine(run, `${f.name} draws back for ${M.name.replace(/^the /i, '')} at ${t.name}. Out of the line!`, 'warn'); return true; }
   if (M.key === 'burst'){ let best = null, bn = 0; for (const h of heroes){ const n = heroes.filter(o => dist(o, h) < L.r + .4).length; if (n > bn || (n === bn && best && dist(f, h) < dist(f, best))){ best = h; bn = n; } }
     if (!best) return false; f.tm[key] = L.cd;
-    addZone(run, {shape: 'circle', x: best.x, y: best.y, r: L.r, t: 1.5, pct: L.pct*e, kit: f.kit, big: false, kind: 'ltburst', lt: M.key, el: v});
-    startCast(run, f, M.name, 1.5, false, () => run.events.push({type: 'ltsig', key: M.key, id: f.id, x: best.x, y: best.y, el: v}));
+    addZone(run, {shape: 'circle', x: best.x, y: best.y, r: L.r, t: 1.5, pct: L.pct*e, kit: f.kit, big: false, kind: 'ltburst', fx, lt: M.key, el: v});
+    startCast(run, f, M.name, 1.5, false, () => run.events.push({type: 'ltsig', key: M.key, fx, id: f.id, x: best.x, y: best.y, el: v}));
     logLine(run, bn > 1 ? `${f.name} calls up ${M.name.replace(/^(the )?/i, 'a ').replace(/^a ([AEIOU])/, 'an $1')} where the party stands close. Spread out!` : `${f.name} calls up ${M.name.replace(/^(the )?/i, 'a ').replace(/^a ([AEIOU])/, 'an $1')} under ${best.name}.`, 'warn'); return true; }
   if (M.key === 'mend'){ if (f.hp > f.maxHp*.85) return false; if (f.fam === 'troll' && f.burnT > run.t) return false;      // (a burned troll cannot knit, iq-m5-081)
     f.tm[key] = L.cd;
-    startCast(run, f, M.name, 2.2, true, () => { const n = Math.round(f.maxHp*L.heal); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'ltsig', key: M.key, id: f.id, x: f.x, y: f.y, el: v, n}); logLine(run, `${f.name} mends its wounds (${M.name}).`, 'bad'); });
+    startCast(run, f, M.name, 2.2, true, () => { const n = Math.round(f.maxHp*L.heal); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'ltsig', key: M.key, fx, id: f.id, x: f.x, y: f.y, el: v, n}); logLine(run, `${f.name} mends its wounds (${M.name}).`, 'bad'); });
     logLine(run, `${f.name} stops to mend itself with a ${LT_GRIM[f.fam] || 'dark'} rite. Cut it short!`, 'warn'); return true; }
   if (M.key === 'call'){ const adds = run.foes.filter(q => q.alive && q.summoned === f.id); if (adds.length >= 2) return false; f.tm[key] = L.cd;
-    startCast(run, f, M.name, 1, false, () => { spawnAdds(run, f, L.n, ['skel']); run.events.push({type: 'ltsig', key: M.key, id: f.id, x: f.x, y: f.y, el: v}); });
+    startCast(run, f, M.name, 1, false, () => { spawnAdds(run, f, L.n, ['skel']); run.events.push({type: 'ltsig', key: M.key, fx, id: f.id, x: f.x, y: f.y, el: v}); });
     logLine(run, `${f.name} calls for help: ${M.name}.`, 'warn'); return true; }
   return false; }
 /* what a built boss calls a move (its frame's own name where none is given) */
@@ -1148,7 +1148,7 @@ function hurt(run, src, tgt, amount, kind){
     else if (el === 'poison') tgt.poison = {t: 4, dps: Math.min(tgt.maxHp*.008, ((tgt.poison || {}).dps || 0) + dmg*.03)};
     else if (el === 'frost') tgt.chill = 2;
     if (src.k.trait === 'venom' && el !== 'poison') tgt.poison = {t: 3, dps: Math.min(tgt.maxHp*.006, ((tgt.poison || {}).dps || 0) + dmg*.025)};      // (the Sightless's venom, a weaver's web, an ice wraith's bite: iq-m5-081)
-    if (src.m && (src.m.look === 'weaver' || src.m.look === 'icewraith')) tgt.chill = Math.max(tgt.chill || 0, FT.web);
+    if (src.m && (src.m.look === 'weaver' || src.m.look === 'icewraith')){ tgt.chill = Math.max(tgt.chill || 0, FT.web); if (src.m.look === 'weaver') run.events.push({type: 'web', id: tgt.id}); }
     if (src.affixes && src.affixes.includes('vampiric') && src.alive){ const n = Math.round(dmg*.25); src.hp = Math.min(src.maxHp, src.hp + n); run.events.push({type: 'heal', x: src.x, y: src.y, n, id: src.id}); } }
   if (gate){ tgt.gates.shift(); bossGate(run, tgt); }
   if (tgt.kind === 'cage' && tgt.hp <= 0){ freeCage(run, tgt, true); return; }
@@ -1604,7 +1604,7 @@ function niche(run, f){
 function dormantStep(run, f, heroes){
   const near = heroes.find(h => dist(f, h) < 2.3);
   if (!near) return false;
-  f.dormant = false; f.aware = true; f.anim.cast = .6; run.events.push({type: 'rise', x: f.x, y: f.y});
+  f.dormant = false; f.aware = true; f.anim.cast = .6; run.events.push({type: 'wake', x: f.x, y: f.y, id: f.id, el: f.k.trait === 'lurk' ? 'water' : 'frost'});
   if (!run.wokeLog || run.t - run.wokeLog > 6){ run.wokeLog = run.t; logLine(run, f.k.trait === 'lurk' ? `The water stirs: ${f.name.toLowerCase().replace(/^an? /, '')} lunges up at ${near.name}!` : `Something stirs in a wall-niche: ${f.name.toLowerCase().replace(/^an? /, '')} wakes and climbs down.`, 'warn'); }
   return true;
 }
@@ -1615,28 +1615,28 @@ function famTrait(run, f, k, heroes, tgt){
   if (f.famCD > 0 || !tgt) return false;
   const hit = (k.dmg[0] + k.dmg[1])/2*f.scale, mh = heroes.reduce((q, h) => q + h.maxHp, 0)/heroes.length, share = c => Math.max(.02, Math.min(c, hit*1.4/mh));
   if (T === 'slam' && f.role === 'brute' && d < 1.8){ f.famCD = FT.slam.cd; f.anim.cast = FT.slam.t;
-    addZone(run, {kind: 'blast', shape: 'circle', x: f.x, y: f.y, r: FT.slam.r, t: FT.slam.t, pct: share(FT.slam.pct)});
+    addZone(run, {kind: 'blast', fx: 'gslam', shape: 'circle', x: f.x, y: f.y, r: FT.slam.r, t: FT.slam.t, pct: share(FT.slam.pct)});
     logLine(run, `${f.name} raises its fists to slam the ground. Get clear!`, 'warn'); return true; }
   if (T === 'wake' && f.role === 'brute' && d < FT.shout.r){ f.famCD = FT.shout.cd; f.anim.cast = .5;
     for (const h of heroes) if (dist(f, h) < FT.shout.r) h.chill = Math.max(h.chill || 0, FT.shout.chill);
-    run.events.push({type: 'burst', x: f.x, y: f.y}); logLine(run, `${f.name} gives a grave-cold shout: the heroes round it stagger.`, 'warn'); return true; }
+    run.events.push({type: 'shout', x: f.x, y: f.y, el: 'frost'}); logLine(run, `${f.name} gives a grave-cold shout: the heroes round it stagger.`, 'warn'); return true; }
   if (T === 'wake' && f.role === 'caster' && d < 5 && los(run.d, f.x, f.y, tgt.x, tgt.y)){ f.famCD = 9 + run.mr.range(0, 2); f.roleCD = Math.max(f.roleCD, 4); f.anim.cast = 1.2;
     let dx = tgt.x - f.x, dy = tgt.y - f.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-    addZone(run, {kind: 'blast', shape: 'line', x: f.x, y: f.y, dx, dy, len: FT.breath.len, w: FT.breath.w, t: 1.2, pct: share(.06), el: 'frost'});
+    addZone(run, {kind: 'blast', fx: 'breath', shape: 'line', x: f.x, y: f.y, dx, dy, len: FT.breath.len, w: FT.breath.w, t: 1.2, pct: share(.06), el: 'frost'});
     logLine(run, `${f.name} draws breath: frost along the line to ${tgt.name}.`, 'warn'); return true; }
   if (T === 'hex' && f.role === 'caster' && d < 6 && los(run.d, f.x, f.y, tgt.x, tgt.y)){ f.famCD = 8 + run.mr.range(0, 2); f.roleCD = Math.max(f.roleCD, 5); f.anim.cast = .7;
-    tgt.chill = Math.max(tgt.chill || 0, FT.hex); run.events.push({type: 'bolt', from: f.id, id: tgt.id});
+    tgt.chill = Math.max(tgt.chill || 0, FT.hex); run.events.push({type: 'hex', from: f.id, id: tgt.id});
     logLine(run, `${f.name} croaks a hex at ${tgt.name}: slow hands and slow feet.`, 'warn'); return true; }
   f.famCD = 2; return false;
 }
 /* what a family does when one falls */
 function famFall(run, f){
   const T = f.k.trait;
-  if (T === 'burst' && !f.minion) addZone(run, {kind: 'burst', shape: 'circle', x: f.x, y: f.y, r: 1.4, t: 1, pct: .07, el: f.k.el === 'physical' ? null : f.k.el});
+  if (T === 'burst' && !f.minion) addZone(run, {kind: 'burst', fx: 'elburst', shape: 'circle', x: f.x, y: f.y, r: 1.4, t: 1, pct: .07, el: f.k.el === 'physical' ? null : f.k.el});
   if (T === 'split' && f.m && f.m.look === 'mother' && !f.split){ const base = {fam: 'wraith', look: 'motes', role: 'skirmisher', el: f.m.el, head: 0};
     for (const s of [-1, 1]){ const nx = f.x + s*.5, ny = f.y - s*.3, ok = passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen);
       const q = spawnMonster(run, 'front', ok ? nx : f.x, ok ? ny : f.y, f.room, f.scale, base); q.hp = q.maxHp = Math.round(q.maxHp*.3); q.k = Object.assign({}, q.k, {dmg: [q.k.dmg[0]*.4, q.k.dmg[1]*.4]}); q.minion = true; q.split = true; q.aware = true; }
-    logLine(run, `${f.name} comes apart into wisps!`, 'warn'); }
+    run.events.push({type: 'split', x: f.x, y: f.y, el: f.m.el}); logLine(run, `${f.name} comes apart into wisps!`, 'warn'); }
 }
 function monsterAct(run, f, k, heroes, tgt){
   f.roleCD -= DT;
@@ -1959,7 +1959,7 @@ function zoneStep(run){
       if (z.t <= 0){ if (z.follow){ const v = heroes.find(q => q.id === z.follow); if (v) hurt(run, null, v, v.maxHp*z.selfPct, 'mech'); }
         for (const h of heroes) if (inZone(z, h) && h.id !== z.follow){ run.events.push({type: 'mechhit', kind: z.kind, id: h.id, noticed: noticed(run, h, z, zm(z))}); h.mistakes = (h.mistakes || 0) + 1; teach(run, h, zm(z), 1); hurt(run, null, h, h.maxHp*z.pct*save(run, h, zm(z), z.big ? 17 : 15), 'mech'); }
         for (const h of heroes) if (dist(h, z) < 8) teach(run, h, zm(z), z.follow === h.id ? 1 : .34);
-        run.events.push({type: 'zone_hit', id: z.id, x: z.x, y: z.y, kind: z.kind});
+        run.events.push({type: 'zone_hit', id: z.id, x: z.x, y: z.y, kind: z.kind, fx: z.fx});
         if (z.ash){ z.ashT = z.ash; z.ash = true; z.pct = 0; } else z.done = true; } }
     else if (z.ash === true){ z.ashT -= DT; if (z.ashT <= 0) z.done = true;
       for (const h of heroes) if (inZone(z, h)){ h.ashAcc = (h.ashAcc || 0) + h.maxHp*z.ashPct*DT; if (h.ashAcc > h.maxHp*.04){ hurt(run, null, h, h.ashAcc*(has(h, 'mantle') ? .5 : 1), 'mech'); h.ashAcc = 0; } } }
