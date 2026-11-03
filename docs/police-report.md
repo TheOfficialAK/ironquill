@@ -1,6 +1,6 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-080`, 2026-11-02 18:15 UTC, 59 s. Layers: static, data, world.
+Build `iq-m5-085`, 2026-11-03 04:13 UTC, 142 s. Layers: static, data, world.
 
 **0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 90 notes · 0 proposals (what to build or change next).
 
@@ -71,7 +71,7 @@ Build `iq-m5-080`, 2026-11-02 18:15 UTC, 59 s. Layers: static, data, world.
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "the purpose of a visit", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
-- **how** · 1158 tips say how to get, use or complete their thing (42 only describe); 53 handbook pages, 117 features each with a page; 1191 tips lead to their page.  
+- **how** · 1159 tips say how to get, use or complete their thing (42 only describe); 53 handbook pages, 118 features each with a page; 1192 tips lead to their page.  
   _where:_ src/view/tips.js
 - **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
   _where:_ src/sim/run.js LEECH_SOURCES
@@ -97,7 +97,7 @@ Build `iq-m5-080`, 2026-11-02 18:15 UTC, 59 s. Layers: static, data, world.
   _where:_ src/view/skillart2.js:16
 - **text** · Double space in "eee  eee eee"  
   _where:_ src/view/skillart2.js:31
-- **tooltips** · 1200 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 1201 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **world** · Grandeur: the capital 352 cells across with 540 buildings, its tallest 334 px (11.1 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
@@ -183,7 +183,7 @@ Build `iq-m5-080`, 2026-11-02 18:15 UTC, 59 s. Layers: static, data, world.
   _where:_ src/world/grow.js
 - **world** · Every one of the 12 lasting places keeps every work it was offered.  
   _where:_ src/world/towns.js
-- **world** · A storm over 5 open inns and taverns: 659020 drop pixels drawn, none over a room's inside.  
+- **world** · A storm over 5 open inns and taverns: 662066 drop pixels drawn, none over a room's inside.  
   _where:_ view/weather.js
 - **world** · 5 lasting places have an inn and a tavern, each with rooms upstairs; the heroes choose between them by temperament.  
   _where:_ view/citymap.js lodgeFor

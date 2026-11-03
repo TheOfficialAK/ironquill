@@ -83,7 +83,7 @@ set('fishslab', {aff: ['fishhall', 'docks', 'market'], life: {trade: 'fish'}}); 
 set('curio_cabinet', {aff: ['archive'], solo: true, light: Object.assign({}, LIGHT.candle, {z: 44})});      // its candle lights the shelves
 // the places' own scenes (iq-m5-043): the deep seam's pit props and headframe, the hunt lodge's game pole, the tiltyard's
 // barrier, stands and the heralds' board of champions
-M('furniture', 'pitprop gamepole tiltrail stand heraldboard'); M('building', 'headframe');
+M('furniture', 'pitprop gamepole tiltrail stand heraldboard'); M('building', 'headframe minehead');      // (minehead: a mine's shaft head, the old f_minehead in 3D outdoors, iq-m5-085)
 set('pitprop', {aff: ['pithead', 'mine', 'gallery'], light: {k: 'lamp', z: 22, sched: 'always'}}); set('gamepole', {aff: ['lodge', 'camp']}); set('tiltrail', {aff: ['tiltyard']});
 set('stand', {aff: ['tiltyard', 'arena'], foot: [3, 2]}); set('heraldboard', {aff: ['tiltyard'], foot: [2, 1], solo: true}); set('headframe', {aff: ['pithead', 'mine'], foot: [3, 3], solo: true});
 // the second batch (iq-m5-047): a ship's hull on the stocks (or afloat once launched), a rowing boat drawn up on the shore
@@ -139,7 +139,7 @@ for (const id of ['fountain_grand', 'fountain', 'fountain_small', 'buttercross',
 for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'settle', 0], ['f_lamp', 'lamp', 0], ['f_cart', 'handcart', 0, 4], ['f_fence_u', 'fence', 0], ['f_fence_v', 'fence', 4],
   ['f_hay', 'haystack', 0], ['f_sign', 'signpost', 0], ['f_woodpile', 'firewood', 0],
   ['f_stall_r', 'booth', 0], ['f_stall_g', 'booth', 1], ['f_stall_b', 'booth', 2], ['f_stall_y', 'booth', 3], ['f_barrels', 'barrelstack', 0, 3], ['f_kegs', 'barrelstack', 1], ['icrate', 'crate', 0, 3],
-  ['f_sacks', 'sacks', 0, 3], ['f_washline', 'washline', 0, 2], ['f_bollard', 'bollard', 0, 2], ['f_orecart', 'orecart', 0], ['f_planter', 'planter', 0, 4], ['statue', 'statue_small', 0, 2], ['f_wagon', 'wagon', 0]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
+  ['f_sacks', 'sacks', 0, 3], ['f_washline', 'washline', 0, 2], ['f_bollard', 'bollard', 0, 2], ['f_orecart', 'orecart', 0], ['f_minehead', 'minehead', 0], ['f_planter', 'planter', 0, 4], ['statue', 'statue_small', 0, 2], ['f_wagon', 'wagon', 0]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
 // depth everywhere (30 Oct, the user: "this should be done for all assets across all surfaces"): a town's and the hall's
 // trees drawn as flat sprites stand as the 3D trees of their kind (src/world/rules.js SPECIES: the oak for the broad
 // tree, the birch for the light one, the fir for the pines, snowy where the sprite was), a few variants from cell to
@@ -262,7 +262,7 @@ const FRONT = {
   f_bunk: [1, 'wall', 1], f_cot: [1, 'wall', 1], f_throne: [0, 'wall', 1], f_hearth: [0, 'wall', 1], f_stove: [0, 'wall', 1], f_altar: [0, 'wall', 1], f_screen: [0, 'wall', 1], f_apothecary: [0, 'wall', 1],
   f_sauna_bench: [0, 'wall', 1],
   // the places' own scenes (iq-m5-043): a pit prop faces the gallery (set by the scene), the game pole and the board the lane, the stands the yard's middle
-  pitprop: [0, 'free'], gamepole: [0, 'wall'], tiltrail: [0, 'free'], stand: [0, 'centre'], heraldboard: [0, 'lane'], headframe: [0, 'free'],
+  pitprop: [0, 'free'], gamepole: [0, 'wall'], tiltrail: [0, 'free'], stand: [0, 'centre'], heraldboard: [0, 'lane'], headframe: [0, 'free'], minehead: [0, 'free'],
   // the second batch (iq-m5-047): a hull and a boat face their bow to the water (turned by the placer or the set piece), a
   // barrow its door to the watch hut; a clamp is round
   hull: [1, 'free'], skiff: [1, 'free'], barrowmound: [0, 'free'], clamp: [0, 'free'],

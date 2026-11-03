@@ -1,6 +1,6 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
 import { speechBubble } from '../gfx/draw.js';
-import { drawWeather, drawGroundWeather, drawSky, skyIndoor } from './weather.js';
+import { drawWeather, drawGroundWeather, drawSky, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
 import { gearLayers, drawGearFx, itemIcon } from './gearart.js';
@@ -118,9 +118,19 @@ export class WorldView {
     this.embers = this.embers.filter(e => e.t < e.life);
     for (const e of this.embers){ const k = e.t / e.life; g.globalAlpha = 1 - k; g.fillStyle = k < .3 ? '#fff0a0' : k < .65 ? '#ffb040' : '#d0502a'; g.fillRect(Math.round(e.x), Math.round(e.y), 1, 1); } g.globalAlpha = 1; }
   /* chimney smoke: puffs that rise, drift and thin out (kind 1: a forge's black smoke, 2: a bathhouse's steam) */
-  smoke(g, x, y, kind, ph, now){ const n = kind === 1 ? 11 : 9, col = kind === 1 ? '46,42,48' : kind === 2 ? '240,244,250' : '158,156,166';
+  smoke(g, x, y, kind, ph, now){ if (kind === 1 || kind === 4) return this.coalSmoke(g, x, y, kind === 1, ph, now);
+    const n = kind === 1 ? 11 : 9, col = kind === 1 ? '46,42,48' : kind === 2 ? '240,244,250' : '158,156,166';
     for (let i = 0; i < n; i++){ const t = (now*(kind === 1 ? .22 : .14) + i/n + ph) % 1, r = 2.2 + t*(kind === 1 ? 9 : 7), a = (1 - t)*(1 - t)*(kind === 1 ? .78 : .7)*Math.min(1, t*5 + .4);
       g.fillStyle = `rgba(${col},${a.toFixed(2)})`; g.beginPath(); g.arc(x + t*16 + Math.sin(now*1.1 + i*2 + ph*9)*2*t, y - 2 - t*44, r, 0, 7); g.fill(); } }
+  /* a forge's or a coal fire's smoke (iq-m5-085, Cinderhold: "smoke from stacks drifting with the wind"): puffs that
+     leave the stack dark and dense, lean over with the wind as they climb, swell, break up and pale to the ash-grey of
+     the sky; a forge's (heavy) thicker, blacker and taller, a spark or two lifted out of its mouth */
+  coalSmoke(g, x, y, heavy, ph, now){ const n = heavy ? 14 : 9, sp = heavy ? .16 : .12, rise = heavy ? 70 : 46, lean = heavy ? 30 : 20;
+    for (let i = 0; i < n; i++){ const t = (now*sp + i/n + ph) % 1, sw = Math.sin(now*.9 + i*2.3 + ph*9), r = (heavy ? 2.6 : 2) + t*(heavy ? 12 : 8) + sw*.6*t, a = (1 - t)*(1 - t*.6)*(heavy ? .74 : .5)*Math.min(1, t*6 + .35);
+      const px = x + t*t*lean + t*6 + sw*2.2*t, py = y - 2 - t*rise + t*t*rise*.25, sh = Math.round((heavy ? 34 : 70) + t*(heavy ? 80 : 70));
+      g.fillStyle = `rgba(${sh + 4},${sh},${sh - 2},${a.toFixed(2)})`; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill();
+      if (t > .15 && i % 3 === 0){ g.fillStyle = `rgba(${sh + 22},${sh + 18},${sh + 16},${(a*.45).toFixed(2)})`; g.beginPath(); g.arc(px - r*.35, py - r*.35, r*.55, 0, 7); g.fill(); } }      // the puff's lit upper side
+    if (heavy){ const t = (now*.8 + ph*3) % 1; if (t < .6){ g.fillStyle = t < .25 ? '#ffd27a' : '#e0702a'; g.fillRect(Math.round(x + t*10 + Math.sin(now*7 + ph)*2), Math.round(y - 3 - t*26), 1, 1); } } }
   /* a burned stall still smouldering after a Cult raid (age: hours since): for the first hour or two a few low flames in
      the ashes and sparks; embers glowing a while longer; a thin grey wisp of smoke for the rest of the day */
   burning(g, x, y, ph, now, age){ age = age == null ? 12 : age;
@@ -407,7 +417,7 @@ export class WorldView {
       // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
       // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
       const lowThings = (q, Sx, c0, r0) => { if (!homeB || !d.low) return;
-        const L2 = d.low.filter(o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH && ex(o.y*d.W + o.x)).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v));
+        const L2 = d.low.filter(o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH && ex(o.y*d.W + o.x)).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v, null, d.cinder ? 'cinder' : null));
         L2.forEach((o, i) => { const B = arts[i], [sx, sy] = Sx(o.x, o.y); if (B.sh && (o.low || bakedShade(o, B))) q.drawImage(B.sh.cv, sx + B.sh.ox, sy + B.sh.oy); });
         L2.forEach((o, i) => { if (!o.low) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); };
       /* outdoors, the walls' own shadows along the sun and a contact shadow at their foot, baked with the ground: a low
@@ -517,7 +527,7 @@ export class WorldView {
       if (!near) continue;
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
       if (!front && !behind && !seenFloor(c + 1, r - 1) && !seenFloor(c - 1, r + 1)) continue;
-      const hw = d.wk ? d.wk[r*d.W + c] : 0, tall = (LK && LK.tall) || ['iw_', 'hw_', 'hwr_'][hw] || 'iw_', low = (LK && LK.low) || ['iws_', 'hws_', 'hwsr_'][hw] || 'iws_';   // crypt, dressed or weathered stone; or the setting's own (iq-m5-067)
+      const hw = d.wk ? d.wk[r*d.W + c] : 0, tall = (LK && LK.tall) || ['iw_', 'hw_', 'hwr_', 'dw_mine_'][hw] || 'iw_', low = (LK && LK.low) || ['iws_', 'hws_', 'hwsr_', 'dws_mine_'][hw] || 'iws_';   // crypt, dressed or weathered stone, a mining town's cliff (iq-m5-085); or the setting's own (iq-m5-067)
       const bk = d.back && d.back[r*d.W + c];      // a guild building's back wall, standing (iq-m5-073: only the front walls are lowered)
       const st = d.stand && d.stand.get(r*d.W + c);      // the old seat's standing corner: tall, broken along its top (view/hallmap.js)
       if (bk){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => spr(g, n, x, y - WALL), boxOf(n, x, y - WALL)); }      // (faint where it hides someone, like any tall wall)
@@ -595,10 +605,10 @@ export class WorldView {
     // with the strip they rise from.
     const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, night = !!BL && dim0 < 150 && !!run.home;      // (lit windows are the hall's and the towns': a dungeon's own air never turns its pieces into a lit night, iq-m5-067)
     const occ = BL ? (this._occ && this._occ.length === d.W*d.H ? this._occ.fill(0) : (this._occ = new Uint8Array(d.W*d.H))) : null, colStrips = BL ? new Map() : null;
-    const emberL = [];      // the burned houses' embers, as light at night
+    const emberL = [], furnL = [];      // the burned houses' embers, as light at night; the furnace mouths' (iq-m5-085)
     if (BL) for (const b of BL){ const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
-      const a = b.a == null ? 1 : b.a, nv = night && B.glass.length ? cachedNight(B) : null, base = b.x + b.y;
+      const a = b.a == null ? 1 : b.a, nv = night && (B.glass.length || B.hot && B.hot.length) ? cachedNight(B) : null, base = b.x + b.y;
       // a house burned out in a raid: its embers glow in the ashes for the first hours (view/buildart.js burnWalls)
       const ea = B.burn && B.burn.emb && run.burnAge != null && run.burnAge < EMBER_H ? Math.min(1, (1 - run.burnAge/EMBER_H)*(night ? 1.15 : .8))*(.72 + .28*Math.sin(now*1.6 + B.burn.ph*5)) : 0, em = ea > .02 ? cachedEmber(B) : null;
       if (B.obj && B.w + B.h <= 3){ add(base + B.w + B.h - 1 - .01, () => g.drawImage(B.cv, X, Y), [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      // a one- or two-tile thing: one image
@@ -608,8 +618,12 @@ export class WorldView {
         add(k - .01, () => { const a0 = g.globalAlpha; if (a < 1) g.globalAlpha = a*a0; g.drawImage(B.cv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (nv && st.g) g.drawImage(nv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (em){ g.globalAlpha = a0*a*ea; g.drawImage(em, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); } g.globalAlpha = a0; }, a > .5 ? bbox : null);
         if (a > .5){ const ci = Math.round((sx - ox)/TW); let l = colStrips.get(ci); if (!l) colStrips.set(ci, l = []); l.push([Y + st.y0, Y + st.y1, k]); } }
       const keyAt = px => { let best = B.strips[0]; for (const st of B.strips) if (px >= st.x && px < st.x + TW){ best = st; break; } return base + best.k - .005; };
-      if (a > .5) for (const [cx, cy, kind] of B.chim){ const hsh = ((b.x*31 + b.y*17 + cx) % 97)/97; if (kind === 0 && hsh > .72) continue;
+      if (a > .5) for (const [cx, cy, kind] of B.chim){ const hsh = ((b.x*31 + b.y*17 + cx) % 97)/97; if (kind === 0 && hsh > .72 || kind === 4 && hsh > .6) continue;
         add(keyAt(cx), () => this.smoke(g, X + cx, Y + cy, kind, hsh, now)); }
+      // a furnace mouth (iq-m5-085, view/buildart.js furnace): its fire breathes, sparks spit from it, and from dusk it lights
+      // the street in front of it (furnL, below)
+      if (a > .5 && B.furn) for (const F of B.furn){ const ph = (b.x*13 + b.y*7) % 17; add(keyAt(F.x) + .002, () => { const f = flick(now)(ph*3.1, 1.2); glow(g, X + F.x, Y + F.y + 2, 9 + 3*f, '255,150,60', (night ? .55 : .35)*f); this.ember(X + F.x, Y + F.y - 4, night ? 2.2 : 1.4); });
+        furnL.push([b.x + F.tx, b.y + F.ty, X + F.x, Y + F.y, ph]); }
       if (ea > .02 && B.burn.at) emberL.push([X + B.burn.at[0], Y + B.burn.at[1], ea]);
       if (a > .5 && B.burn && B.burn.smoke){ const [cx, cy] = B.burn.smoke, ph = B.burn.ph/6.28; add(keyAt(cx), () => this.wisp(g, X + cx, Y + cy, ph, now, run.burnAge)); }      // a ruin still smoking
       if (a > .5 && !night && b.birds) for (let i = 0; i < b.birds; i++){ const rd = B.ridges[i % B.ridges.length]; if (!rd) break; const t = .2 + ((b.x*7 + b.y*13 + i*29) % 60)/100, bx = rd[0] + (rd[2] - rd[0])*t, by = rd[1] + (rd[3] - rd[1])*t;
@@ -719,6 +733,7 @@ export class WorldView {
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); light(camp.x, camp.y, x, y - 6, 120*f, 120, '255,160,80', Math.min(1, f), 'camp' + camp.x + ',' + camp.y, .4); }
     // what moves and gives light: a town's happening (a burning roof, lanterns), a fireball in flight, a burst, a staff
     // or a holy symbol while its skill is cast, a lamplighter's lantern at dusk; plain pools in the old light
+    for (const [ftx, fty, fx, fy, ph] of furnL){ if (fx < -160 || fx > W + 160 || fy < -160 || fy > H + 160) continue; const f = fire(ph*3.1, 1.2); if (soft) light(ftx, fty, fx, fy, 120*f, 120, '255,140,60', Math.min(1, .95*f), 'fu' + ftx + ',' + fty, .3); else plainLight(fx, fy, 70*f, '255,140,60', .8*f); }      // a furnace mouth's light on the street (iq-m5-085)
     for (const l of run.stageLights || []){ const [x, y] = S(l.x, l.y), f = l.flick ? fire(l.x*3.1 + l.y*1.7, l.flick) : 1; if (soft) light(l.x, l.y, x, y - (l.z || 0), l.r*f, l.r, l.c, Math.min(1, l.a*f), null, .15); else plainLight(x, y - (l.z || 0), l.r*f, l.c, Math.min(1, l.a*f)); }
     for (const s of run.shots) if (s.kind === 'fireball'){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha, [x, y] = soft ? S(x0, y0) : S(s.x, s.y); if (soft) light(x0, y0, x, y - 14, 70, 70, '255,140,50', .85, null, .15); else plainLight(x, y - 14, 40, '255,140,50', .8); }
     for (const f of this.fx) if (f.k === 'burst'){ const [x, y] = S(f.x, f.y), r = 60 * (1 - f.t/f.life) + 10; if (soft) light(f.x, f.y, x, y - 14, r*1.3, r*1.3, '255,140,50', 1, null, .3); else plainLight(x, y - 14, r, '255,140,50', 1); }
@@ -820,6 +835,7 @@ export class WorldView {
     const outside = (c, r) => d.sky ? d.sky[r*d.W + c] : !d.fk || d.fk[r*d.W + c] >= 3;
     const inside = (c, r) => c >= 0 && r >= 0 && c < d.W && r < d.H && isFloor(c, r) && !outside(c, r) && !(d.hide && d.hide[r*d.W + c]) && exp[r*d.W + c];
     if (open && run.sky) drawSky(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));
+    if (open && d.cinder) ashAir(g, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));      // the Cinder Reach's ash on the air (iq-m5-085)
     // unexplored edges fall to black, explored but unseen floor is dimmed
     g.fillStyle = 'rgba(7,6,10,.5)';
     for (const [c, r, x, y] of cells){ if (vis[r*d.W + c] || !isFloor(c, r)) continue; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); g.fill(); }
