@@ -88,9 +88,9 @@ export const VIEW_MEM = newTalkMem();
 const normL = t => String(t).toLowerCase().replace(/[^a-z' ]/g, '').replace(/\s+/g, ' ').trim();
 export const saidLately = (mem, text) => { const k = normL(text); return k.split(' ').length >= 3 && (mem || VIEW_MEM).said.includes(k); };
 export function noteSaid(mem, text){ const M = mem || VIEW_MEM, k = normL(text); if (!k) return; M.said.push(k); if (M.said.length > TALK_TUNE.said) M.said.shift(); }
-/* one of a list not said lately (else any): for the views' own tables */
+/* one of a list not said lately, or null when every one was (the moment passes in silence): for the views' own tables */
 export function freshPick(list, r, mem){ const R = r || Math.random; if (!list || !list.length) return null; const ok = list.filter(t => typeof t !== 'string' || !saidLately(mem, t));
-  const L = ok.length ? ok : list; return L[Math.floor(R()*L.length)]; }
+  return ok.length ? ok[Math.floor(R()*ok.length)] : null; }
 /* names: a friend called by name now and then, not in every line. A name said to someone at the start or end of a line
    ("Brann, ..." / "..., Brann.") is left out when names were said in the last few lines, or when more than a share of
    lines lately carried one; a name the line is about (its subject) stays. Decided by the line, no random */

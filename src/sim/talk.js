@@ -375,7 +375,7 @@ const T = {
       stoic: ["{boss} is down.", "It is done.", "{boss}. Finished."]
     },
     reply: {
-      gruff: ["Do not get soft now.", "Patch up. Then onward.", "Count heads."],
+      gruff: ["Do not get soft now.", "Patch up. Then on we go.", "Count heads."],
       dry: ["Drinks are on {a}.", "I want that on a banner.", "Took its time dying."],
       grand: ["Naturally. My plan worked.", "Mostly my doing, but well done.", "History will note my part."],
       warm: ["Rest a moment, all of you.", "I'm so proud of us.", "Thank you, all of you."],
@@ -390,7 +390,7 @@ const T = {
     },
     chime: {
       gruff: ["Good work.", "Stay sharp anyway.", "Proud of you."],
-      dry: ["Best day ever.", "Banner. I want a banner.", "We are unstoppable. Mostly."],
+      dry: ["Best day in ages.", "Banner. I want a banner.", "We are unstoppable. Mostly."],
       grand: ["History, made.", "Note the date.", "A triumph."],
       warm: ["Bless us all.", "We did it together.", "My brave ones."],
       eager: ["Woo!", "I'll never forget this!", "There'll be songs!"],
@@ -1039,6 +1039,8 @@ export function resumeLine(run, h){ return pick(run.br, at(RESUME, voiceOf(h)));
 /* a line a puzzle, a quest or a meeting has a hero say: said in their voice, unless it was said lately (by anyone) and is
    more than a word or two, when the moment passes in silence instead (iq-m5-114: no line echoing round the party).
    Returns the line, or null */
+/* a shout from a list, not one said lately (a shout of a word or two may come round again); null when all were */
+export function freshBark(run, set){ const M = vmem(run), ok = set.filter(t => !saidLately(M, t)); if (!ok.length) return null; const t = pick(run.br, ok); noteSaid(M, t); return t; }
 export function freshLine(run, h, text){ const M = vmem(run); if (saidLately(M, text)) return null; noteSaid(M, text); return inVoice(run, h, text); }
 /* how the way two heroes talked should move their bond, applied when the contract ends */
 export function talkBond(run, c){
@@ -1127,19 +1129,19 @@ export function battleTalk(run, st, say){
     s.k = h.kills || 0; s.hp = h.hp; }
   if (tk.bq && tk.bq.length){ const q = tk.bq[0]; if (q.t <= run.t){ tk.bq.shift(); tk.bmeta = q.meta; if (q.h.alive && !q.h.downed && !(q.meta.light && friendDown(run))) say(q.h, q.text); } }
   if (run.t < (tk.bnext || 0) || st.length < 2) return;
-  let k1 = null; const way = fightWay(run, st), line = (kind, h) => { if (!k1) k1 = kind; const L = (BATTLE[kind] || {})[voiceOf(h)] || (BATTLE[kind] || {}).stoic; return L ? pick(B, L) : null; };
+  let k1 = null; const way = fightWay(run, st), line = (kind, h) => { if (!k1) k1 = kind; const L0 = (BATTLE[kind] || {})[voiceOf(h)] || (BATTLE[kind] || {}).stoic, L = L0 && L0.filter(t => !saidLately(vmem(run), t)); if (!L || !L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; };
   const LIGHT = new Set(['score', 'scoreBack', 'kill', 'killBack', 'turn', 'turnBack']);
   const others = h => st.filter(q => q !== h), out = (h, text, k2, h2, sub) => { tk.bmeta = {way, kind: k1, light: LIGHT.has(k1)}; say(h, capFirst(text)); if (k2 && h2){ const t2 = line(k2, h2); if (t2) (tk.bq || (tk.bq = [])).push({t: run.t + 1.6, h: h2, text: capFirst(fill(t2, sub)), meta: {way, kind: k2, light: LIGHT.has(k2)}}); } tk.bnext = run.t + 7 + B()*8; };
   const fill = (t, s) => t.replace(/\{(\w+)\}/g, (m, k) => s[k] != null ? s[k] : m);
   if (way === 'bad'){ if (B() > .35) { tk.bnext = run.t + 3; return; }
     const down = run.heroes.find(h => h.downed && h.alive && !h.dead), a = pick(B, st);
-    if (down && a !== down){ out(a, fill(line('down', a), {b: down.name})); return; }
-    out(a, line('urgent', a)); return; }
+    if (down && a !== down){ const t = line('down', a); if (t){ out(a, fill(t, {b: down.name})); return; } }
+    const t = line('urgent', a); if (t) out(a, t); else tk.bnext = run.t + 3; return; }
   if (kill && B() < .5){ const rival = others(kill).filter(q => (q.kills || 0) >= 2).sort((x, y) => (y.kills || 0) - (x.kills || 0))[0];
-    if (rival && (kill.kills || 0) >= 2 && B() < .6){ const sub = {n: bnum(kill.kills), m: bnum(rival.kills)}; out(kill, fill(line('score', kill), sub), 'scoreBack', rival, sub); return; }
-    const by = pick(B, others(kill)); if (by){ out(by, line('kill', by), B() < .5 ? 'killBack' : null, kill, {}); return; } }
-  if (blow && B() < .6){ const by = pick(B, others(blow)); if (by){ out(by, line('blow', by), 'blowBack', blow, {}); return; } }
-  if (way === 'good' && B() < .25){ const a = pick(B, st), b = pick(B, others(a)); out(a, line('turn', a), B() < .5 ? 'turnBack' : null, b, {}); return; }
+    if (rival && (kill.kills || 0) >= 2 && B() < .6){ const sub = {n: bnum(kill.kills), m: bnum(rival.kills)}, t = line('score', kill); if (t){ out(kill, fill(t, sub), 'scoreBack', rival, sub); return; } }
+    const by = pick(B, others(kill)), t = by && line('kill', by); if (t){ out(by, t, B() < .5 ? 'killBack' : null, kill, {}); return; } }
+  if (blow && B() < .6){ const by = pick(B, others(blow)), t = by && line('blow', by); if (t){ out(by, t, 'blowBack', blow, {}); return; } }
+  if (way === 'good' && B() < .25){ const a = pick(B, st), b = pick(B, others(a)), t = line('turn', a); if (t){ out(a, t, B() < .5 ? 'turnBack' : null, b, {}); return; } }
   tk.bnext = run.t + 2;
 }
 

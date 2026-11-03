@@ -10,7 +10,7 @@ import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats
 import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR } from './classes.js';
 import { hasTrait, restingMood, moodEvent, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
-import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk } from './talk.js';
+import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark } from './talk.js';
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
@@ -434,9 +434,10 @@ const standing = run => run.heroes.filter(h => h.alive && !h.downed);
 function logLine(run, text, kind){ run.log.push({t: run.t, text, kind: kind || ''}); if (run.log.length > 80) run.log.shift(); run.events.push({type: 'log', text, kind}); }
 function bubble(run, h, text, t){ run.bubbles = run.bubbles.filter(b => b.id !== h.id); run.bubbles.push({id: h.id, text, t: t || Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055))}); }
 /* barks draw from the cosmetic stream so talk never shifts the simulation's own dice */
-function say(run, h, key){ const set = BARK[h.cls] && BARK[h.cls][key]; if (!set) return; let t = run.br.pick(set); if (run.bubbles.some(b => b.id === h.id)) return;
-  const last = run.lastBark || (run.lastBark = {}); if (set.length > 2 && (last[h.id] || []).includes(t)) t = run.br.pick(set.filter(x => !last[h.id].includes(x)));      // (not the same shout twice running, iq-m5-114)
-  last[h.id] = [...(last[h.id] || []), t].slice(-2); bubble(run, h, voiceLine(run, h, t), 2.2); }
+function say(run, h, key){ const set = BARK[h.cls] && BARK[h.cls][key]; if (!set) return; if (run.bubbles.some(b => b.id === h.id)) return;
+  // (iq-m5-114: not the same shout twice running for a hero, nor one of three words or more said lately by anyone)
+  const last = run.lastBark || (run.lastBark = {}), mine = last[h.id] || [], t = freshBark(run, set.length > 2 ? set.filter(x => !mine.includes(x)) : set); if (!t) return;
+  last[h.id] = [...mine, t].slice(-2); bubble(run, h, voiceLine(run, h, t), 2.2); }
 function roll(run, [a, b]){ return Math.round(a + run.r() * (b - a)); }
 function leader(run){ return leadOf(standing(run)); }
 function cellRoom(run, x, y){ return run.d.roomOf[Math.floor(y)*run.d.W + Math.floor(x)]; }
@@ -1024,10 +1025,10 @@ function obtain(run, finder, it){
   if (h !== finder) bondEvent(run, finder, h, .012);
   if ((it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc') && hasTrait(h, 'greedy')) for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, -.025);   // nobody likes watching the greedy one gloat
   if (h === finder){ logLine(run, `${h.name} puts on ${the(it.name)} (+${pick.up} power).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
-    bubble(run, h, voiceLine(run, h, run.br.pick(EQUIP.self[letterOf(h)]))); }
+    { const t = freshBark(run, EQUIP.self[letterOf(h)]); if (t) bubble(run, h, voiceLine(run, h, t)); } }
   else { logLine(run, `${finder.name} hands ${the(it.name)} to ${h.name} (+${pick.up} power).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
-    bubble(run, finder, voiceLine(run, finder, run.br.pick(EQUIP.give[letterOf(finder)]).replace('{to}', h.name)));
-    run.later = run.later || []; run.later.push({t: run.t + 2.2, id: h.id, text: run.br.pick(EQUIP.thanks[letterOf(h)])}); }
+    { const t = freshBark(run, EQUIP.give[letterOf(finder)]); if (t) bubble(run, finder, voiceLine(run, finder, t.replace('{to}', h.name))); }
+    run.later = run.later || []; run.later.push({t: run.t + 2.2, id: h.id, text: freshBark(run, EQUIP.thanks[letterOf(h)]) || 'Thanks.'}); }
   ctx(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'loot' : 'equip', 2, 8);
 }
 

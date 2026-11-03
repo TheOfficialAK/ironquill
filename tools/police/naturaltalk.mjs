@@ -64,7 +64,8 @@ export async function readStreams(streams, o = {}){
       const H = stampsBy[me] || (stampsBy[me] = []); if (pieces.length){ R.stamped++; if (H.slice(-12).some(p => p && pieces.includes(p))) hit(src, 'stamp-repeat', t); if (H.slice(-8).filter(Boolean).length >= 2) hit(src, 'stamp-heavy', t); }
       H.push(pieces[0] || null); if (H.length > 30) H.shift();
       if (/^(Hm|Right|Well|So|Ha|Oh|Ooh|Hey|Look|Listen|Um|Psst|Peace|Ahem|Ah)[.!,]? +(Hm|Right|Well|So|Ha|Oh|Ooh|Hey|Look|Listen|Um|Ah)\b[.!,]/.test(t)) hit(src, 'double-open', t);
-      const norm = t.toLowerCase().replace(/[^a-z' ]/g, '').trim(); if (norm.split(' ').length >= 3 && !/^"/.test(t) && recent.includes(norm)) hit(src, 'repeat', t);      // (a shout of a word or two may come round again, as in the engine) recent.push(norm); if (recent.length > span) recent.shift();
+      // (a shout of a word or two may come round again, as in the engine)
+      const norm = t.toLowerCase().replace(/[^a-z' ]/g, '').trim(); if (norm.split(' ').length >= 3 && !/^"/.test(t) && recent.includes(norm)) hit(src, 'repeat', t); recent.push(norm); if (recent.length > span) recent.shift();
       const ctx = L.ctx || {};
       if (ctx.battle && t.length > BATTLE_LEN) hit(src, 'battle-long', t);
       if (ctx.battle && ctx.way === 'bad' && ctx.light) hit(src, 'battle-mood', t);

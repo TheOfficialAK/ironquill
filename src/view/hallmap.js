@@ -580,7 +580,7 @@ export class HallMap {
           if (w.job && w.job.below && Math.random() < .5) text = freshPick(BELOW);
           // an exchange in the hall's mood (iq-m5-078, sim/mood.js): the weather, the guild's purse, a friend away mending
           let ans = null; if ((act === 'idle' || act === 'rest') && mw !== 'Shaken' && !(w.job && w.job.below) && Math.random() < .3){ ans = heroExchange(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed && !q.path && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 7).map(q => q.name)}); if (ans && ans.by === w.name) text = ans.text; else ans = null; }
-          text = speak(who, text, null, ans && ans.mood, {names: Object.keys(g.heroes)});
+          if (!text) return; text = speak(who, text, null, ans && ans.mood, {names: Object.keys(g.heroes)});
           if (ans && ans.reply){ const m = [...this.walkers.values()].find(q => q.name === ans.reply.name && !this.bubbles.some(b => b.id === q.id)), h2 = m && g.heroes[m.name];
             if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls || m.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + text.length*.035)}); } }
         this.bubbles.push({id: w.id, text, t: 0}); } }
