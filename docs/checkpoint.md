@@ -38,6 +38,7 @@ Realm map: uniform scatter (boulder polka dots, even stumps, lollipop rows); ide
 8. Hard to find: the Cabinet of Curiosities only from the archive's sheet (add from the Guild screen and the pack); LAY AN AMBUSH only on an on-screen rival party (add on the rival's page); the beyond-the-dungeon WATCH chip only for 10 game hours (add a WATCH list); hidden ways in only on a site's sheet; the pack only on Company members' pages.
 9. Atlas past 4,096 px tall: a second atlas page before more art lands.
 10. Fire still floats above its torch or brazier in places (the user, 3 Nov): flames anchored exactly on their source everywhere, with a police check. (Held torches and glowing weapons as the visible source of a hero's light went into iq-m5-082.)
+12. Nobody left behind fails on main: a grade 6 contract at the Tallow-gold Vaults (seed 1440), Wren, Odrin and Brynja have no way to the leader on floor 4 (tools/police/straggle.mjs; found by iq-m5-083). Fix in the dungeon generator or the follow code.
 11. Checks: G7/G8 at-level wins 24/24 (aim ~80–92%); the relics late-find warnings on seeds 4100/5200.
 
 ## For M6 and later (keep on the list)
