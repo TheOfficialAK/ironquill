@@ -52,6 +52,8 @@ const CORE = {
     'the roads are full of pilgrims this week', 'my horse threw a shoe outside {town}', 'heard the temple in {town} is taking in the wounded for nothing', 'stew in {town} is worth the walk', 'somebody stole our banner pole'],
   you_good: ['{us} again? respect', '{us} out here carrying the realm', 'well played {us}', 'how is {us} always first', '{us} cleared {site} already?', 'teach me your ways {us}', '{us} steward knows the business', 'hats off to {us}',
     'saw {us} on the road, they looked sharp', 'say what you like, {us} gets it done', '{us} would make a fine ally'],
+  met_good: ['ran into {us} down in {site}. decent lot', 'thanks {us} for the hand in {site}', '{us} pulled us out of a hole in {site}. owe you', 'shared a hall with {us} in {site}, fair split, no fuss', 'good people, {us}. saw them in {site}'],
+  met_bad: ['{us} jumped us for a chest in {site}. noted', 'watch yourselves round {us}, {site} was a mess', '{us} took what was ours in {site}', 'see you in {site} again, {us}', 'not forgetting {site}, {us}'],
   you_bad: ['{us} got lucky', 'watch your vault {us}', '{us} is overrated', 'see you at {site}, {us}', '{us} could not clear a cellar', '{us}: all gear, no brains', 'is the {us} steward asleep again?', 'saw {us} running from {site}',
     '{us} hall looks like a barn', 'stay out of {site}, {us}', 'rank means nothing, {us}', 'enjoy it while it lasts, {us}'],
   wx: {rain: ['rained out at {site}', 'the roads round {town} are soup', 'soaked to the bone', 'rain again. the dungeons are drier than the roads', 'everything we own is wet', 'mud to the knee on the {town} road'],
@@ -76,6 +78,8 @@ const CORE = {
   auction: ['who is bidding at the Highmoor auction?', 'saw the lots at Highmoor, {lot} is going to cost someone dear', 'lost the {lot} at auction by a whisker', 'the auction in Highmoor is robbery with a gavel'],
   jab: ['{rival} could not find {site} with a map and a guide', 'tell {rival} their healer is looking for a new guild', 'saw {rival} running from a goat', '{rival} bought their rank', '{rival} still owe us for the last run', 'heard {rival} hired a bard to sing about the one dungeon they cleared'],
   jab_back: ['says the guild that lost its banner in a ditch', 'come and say that at {site}', 'at least we finish what we start', 'we will see who is laughing at the next clear', 'cheap words from cheap blades', 'jealousy is a terrible thing'],
+  tookquest: ['took that job in {place}, {quest}. {us} let it slide, so', 'picked up {quest} in {place}. easy coin {us} left on the table', 'anyone else see {us} walk past {quest} in {place}? we did it', '{quest}, {place}: ours now',
+    'if {us} wants the {place} work they should answer faster', 'did {quest} in {place} today. whoever let it lapse, thanks', 'the folk of {place} asked {us} first. they asked us second. we said yes', 'easy job in {place}: {quest}. done'],
   agree: ['this', 'agreed', 'same here', 'seconded', 'saw it too', 'every word of it', 'cannot argue with that', 'too right'],
   disagree: ['not how I heard it', 'rubbish', 'you would say that', 'tell that to the people of {town}', 'wishful thinking', 'not a chance'],
   congrats: ['well done', 'good work', 'fair play', 'nice one', 'deserved', 'the ale is on you then', 'about time', 'respect'],
@@ -96,7 +100,7 @@ const CORE = {
   statue: ['saw the new statue in {town}. bit much', '{us} put up a statue of themselves in {town}. we should do that', 'pigeons love the new statue in {town}', 'the statue in {town} looks nothing like them', 'they unveiled a statue in {town} today. there was cake',
     'went to {town} and everyone kept pointing at the statue', 'if we save {town} next time do we get a statue too', 'that statue in {town} is taller than they are']};
 /* which answers a post draws, by its subject */
-const REPLY = {clear: ['congrats', 'congrats', 'mock'], loss: ['sympathy', 'mock', 'advice'], lfg: ['join', 'decline'], trade: ['haggle', 'haggle'], you_good: ['agree', 'disagree'], you_bad: ['agree', 'disagree'], wx: ['agree'], cult_up: ['agree', 'advice'],
+const REPLY = {clear: ['congrats', 'congrats', 'mock'], loss: ['sympathy', 'mock', 'advice'], lfg: ['join', 'decline'], trade: ['haggle', 'haggle'], you_good: ['agree', 'disagree'], you_bad: ['agree', 'disagree'], met_good: ['agree'], met_bad: ['agree', 'disagree'], wx: ['agree'], cult_up: ['agree', 'advice'],
   cult_down: ['agree'], rumour: ['agree', 'disagree'], rival_deed: ['agree', 'disagree'], you_rank: ['congrats', 'disagree'], you_tale: ['congrats', 'agree'], feast: ['agree'], games: ['agree', 'join'], auction: ['agree'], jab: ['jab_back'],
   raid_won: ['mock', 'agree'], raid_lost: ['mock', 'sympathy'], scout: ['agree'], statue: ['agree', 'disagree'], chatter: ['agree', 'disagree'], grim: ['sympathy', 'agree'], merry: ['agree', 'congrats'], ambushed: ['agree'], ambush_won: ['mock']};
 /* how many parts the language engine has to put posts together from (for the policing and the notes) */

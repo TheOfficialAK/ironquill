@@ -66,6 +66,11 @@ import { weatherAt } from './realm.js';
 import { openQD, qdLive, qdReady, onAdvance, lookFor } from './questdungeons.js';
 import { RELICS } from './relics.js';
 import { questHour } from './questlog.js';
+import { QK, FORK_TUNE, LATE_TUNE, HAGGLE_TUNE, knackFor, lateWords, hasLimit } from './questkinds.js';      // the quest rework (iq-m5-111)
+import { rivalDeed } from './rivals.js';
+import { wallPost } from './wall.js';
+import { siteLevel } from './realm.js';
+import { legHours, pathBetween } from './company.js';
 
 /* ------------------------------------------------------------------ the people */
 const FIRST = ['Ada', 'Aldo', 'Alys', 'Bram', 'Bertha', 'Cass', 'Cuthbert', 'Dov', 'Dagny', 'Edda', 'Elric', 'Finn', 'Fenna', 'Greta', 'Godric', 'Hal', 'Hesper', 'Ines', 'Ivo', 'Jory',
@@ -99,6 +104,19 @@ const FOLK = {
 const NPC_TRAITS = ['kind', 'greedy', 'gossip', 'pious', 'bold', 'shy', 'drinker', 'honest', 'crooked', 'proud', 'lonely', 'learned', 'superstitious', 'jolly', 'bitter', 'brave', 'curious', 'lazy'];
 const CLS_OF = role => /guard|watch|knight|arms|sergeant|fighter|castellan|herald|soldier|captain/.test(role) ? 'knight' : /priest|acolyte|sister|almoner|hermit|sexton|widow/.test(role) ? 'cleric'
   : /scholar|librarian|copyist|apothecary|herb|jeweller|gem|assayer|scribe|clerk|skald|bard|player/.test(role) ? 'mage' : null;
+/* names that fit their roles (iq-m5-111, the quest rework's quick fixes: "Sten Shaw, serving lass"): a role that is a
+   woman's or a man's keeps a first name to match. The name is drawn as before and only its first name changed by a hash,
+   so nothing else drawn for the place moves */
+const FEM_FIRST = new Set(['Ada', 'Alys', 'Bertha', 'Cass', 'Dagny', 'Edda', 'Fenna', 'Greta', 'Hesper', 'Ines', 'Jutta', 'Lena', 'Maude', 'Nell', 'Odile', 'Pia', 'Rhoswen', 'Saya', 'Tilde', 'Ulla', 'Vera', 'Yara',
+  'Agathe', 'Clemence', 'Elsbeth', 'Gudrun', 'Ilka', 'Kerstin', 'Mirela', 'Oriel', 'Ragnhild', 'Sabine', 'Ursel', 'Wilda']);
+const EITHER = new Set(['Quinn', 'Wynn', 'Kit']);
+const FEM_ROLE = /\b(lass|maid|chambermaid|lady|sister|widow|washerwoman|fishwife|seamstress|masseuse|wife|barmaid|nun|mother)\b/, MALE_ROLE = /(-boy|'s boy|\bfootman|\bwatchman|\bcustoms man|\bbrother|\bfather)\b/;
+export const sexOf = name => { const f = String(name || '').split(' ')[0]; return EITHER.has(f) ? null : FEM_FIRST.has(f) ? 'f' : 'm'; };
+function fitName(n, role, used, i){
+  const want = FEM_ROLE.test(role) ? 'f' : MALE_ROLE.test(role) ? 'm' : null, first = n.split(' ')[0], have = sexOf(n); if (!want || !have || have === want) return n;
+  const pool = FIRST.filter(f => !EITHER.has(f) && (want === 'f') === FEM_FIRST.has(f)), rest = n.slice(first.length);
+  for (let k = 0; k < pool.length; k++){ const m = pool[(hashSeed('fitname', n, i) + k) % pool.length] + rest; if (!used.has(m)){ used.delete(n); used.add(m); return m; } }
+  return n; }
 const POP = new Map();
 export function population(placeId){
   if (POP.has(placeId)) return POP.get(placeId);
@@ -107,7 +125,7 @@ export function population(placeId){
     for (let k = 0; k < 40; k++){ const n = `${r.pick(FIRST)} ${byname && r() < .35 ? 'the ' + byname : r.pick(FAMILY)}`; if (!used.has(n)){ used.add(n); return n; } }
     let i = 2, n; do n = `${r.pick(FIRST)} ${r.pick(FAMILY)} ${i++}`; while (used.has(n)); used.add(n); return n; };
   const add = (role, work, head) => { const traits = r.shuffle(NPC_TRAITS.slice()).slice(0, 1 + (r() < .5 ? 1 : 0));
-    out.push({id: `${placeId}:${out.length}`, name: name(role.replace(/^(apprentice |serving |gate |fencing )/, '')), role, cls: CLS_OF(role) || r.pick(['knight', 'ranger', 'mage', 'cleric']), work, home: r.pick(P.districts), traits, ties: [], head: !!head}); };
+    out.push({id: `${placeId}:${out.length}`, name: fitName(name(role.replace(/^(apprentice |serving |gate |fencing )/, '')), role, used, out.length), role, cls: CLS_OF(role) || r.pick(['knight', 'ranger', 'mage', 'cleric']), work, home: r.pick(P.districts), traits, ties: [], head: !!head}); };
   // every service has its head and, in bigger places, hands
   for (const s of P.services){ const S = STAFF[s] || ['keeper']; add(S[0], s, true); for (let i = 1; i < Math.min(S.length, 1 + Math.ceil(P.size*.7)); i++) add(S[i], s, false); }
   while (out.length < P.pop) add(r.pick(FOLK[P.kind] || FOLK.town), null, false);
@@ -465,6 +483,16 @@ const Q = {
     reward: {renown: 4, regard: 4, rel: .3}, line: () => 'Cult thieves hide {relic} in {site}. The temple cannot keep it safe, and asks the guild to take it.'},
   wager: {name: 'A Rival\'s Wager', giver: s => s === 'guild' || s === 'arena', make: (g, c, r) => [{k: 'clear', site: c.near(r)}], reward: {renown: 6, gold: 6}, line: () => 'A rival guild bets the Company cannot clear {site} within the week.'}
 };
+// more by trade and region, and the follow-ups a choice may open (iq-m5-111, the quest rework; their words, limits and
+// choices in sim/questkinds.js)
+Object.assign(Q, {
+  cellar: {name: 'Thieves in the Cellar', giver: s => s === 'tavern' || s === 'inn', make: (g, c) => [{k: 'search', place: c.placeId}], reward: {gold: 6, regard: 3, rel: .25}, line: () => 'Casks have gone from a cellar in {place}, the lock untouched.'},
+  debt: {name: 'A Debt to Collect', giver: s => s === 'bank' || s === 'tradepost' || s === 'guild', make: (g, c, r) => { const d = c.someoneIn(r); return d ? [{k: 'talk', npc: d}] : [{k: 'visit', place: c.other(r)}]; }, reward: {gold: 10, rel: .2}, line: () => 'Someone in {place2} owes a house of {place} money, and will not pay.'},
+  flock: {name: 'Strays on the Hill', giver: (s, p) => !s && /shepherd|herder|farmer/.test(p.role), make: (g, c) => [{k: 'search', place: c.placeId}], reward: {gold: 2, regard: 4, rel: .35}, line: () => 'A flock broke out in the night, and half of it is up on the hill above {place}.'},
+  weir: {name: 'The Cut Weir', giver: (s, p) => /eel fisher|boatman|reed-cutter/.test(p.role), make: (g, c, r) => [{k: 'search', place: c.placeId}, {k: 'clear', site: c.near(r, ['marsh', 'wood'])}], reward: {gold: 5, regard: 4, rel: .3}, line: () => 'Someone cut an eel weir in {place} in the night, and the trail leads to {site}.'},
+  grudge: {name: 'Making Amends', giver: () => false, need: () => false, make: (g, c) => [{k: 'talk', npc: c.giver}], reward: {regard: 2, rel: .45, unprice: 1}, line: () => 'Someone the Company sided against in {place} wants it made right.'},
+  reader: {name: 'The Real Reader', giver: () => false, need: () => false, make: (g, c, r) => [{k: 'visit', place: c.other(r)}], reward: {gold: 5, regard: 2, rel: .2}, line: () => 'The letter the Company carried was meant for someone in {place2}.'}
+});
 // a rebuilt town's thanks (round 6, sim/works.js W2): never offered like the others; given when a rebuilding the Company
 // helped with is finished (offerThanks): come back if away, then sup with the one who asks
 Q.thanks = {name: 'The Town\'s Thanks', giver: s => s === 'temple' || s === 'shrine' || s === 'inn', need: () => false, make: () => [], reward: {gold: 5, regard: 5, rel: .3, draughts: 2},
@@ -480,9 +508,7 @@ export const QUESTS = Q;
    the Charter while the Company has room (Careful leaves a rival's wager and a bounty to the player); else it waits in
    the QUESTS log as offered until the player takes it up or it lapses. States: offered, open (accepted), done, lapsed,
    dropped (set aside by the player). */
-export const QL_TUNE = {offered: 3, offerDays: 4, open: 4, purpose: true, first: true, offer: true, later: false};      // (later: the Steward takes up an offered quest when room frees; purpose, first, offer: the visit's purpose, a quest step first, offered quests; off brings back the old ways, for the balance tools)
-const CAREFUL_LEAVES = new Set(['wager', 'bounty']);
-export const stewardTakes = (g, kind) => !((g.charter || {}).temperament === 'Careful' && CAREFUL_LEAVES.has(kind));
+export const QL_TUNE = {offered: 3, offerDays: 4, open: 4, days: 12, reach: 6, purpose: true, first: true, offer: true, later: true};      // (later, iq-m5-111: the Steward takes up the best offered quest when room frees, by the Charter's QUESTS switch; days: a quest with a limit runs so many days once taken up)      // (later: the Steward takes up an offered quest when room frees; purpose, first, offer: the visit's purpose, a quest step first, offered quests; off brings back the old ways, for the balance tools)
 /* take up an offered town quest (the player, or the Steward when room frees up): its dungeon opens now; null when done,
    else why not in words */
 export function takeUpLife(g, q, by){
@@ -492,7 +518,8 @@ export function takeUpLife(g, q, by){
     const sp = giver && qdSpec(g, kd, q.kind, questCtx(g, L, q.place, q.giver, r), r, giver, q.place, q.steps, q), rec = sp && openQD(g, 'life:' + q.id, sp);
     if (!rec){ q.state = 'lapsed'; q.why = 'the trail went cold before anyone took it up'; return 'The trail has gone cold: nobody can say where to look now.'; }
     const st0 = q.steps.find(s => s.qd); st0.site = rec.site; delete q.qdPending; q.text = (q.text || '').replace('a dungeon near by', (siteById(rec.site) || {name: 'a dungeon near by'}).name); }
-  q.state = 'open'; q.by = by || 'you'; q.until = H + 24*12; q.taken = H;
+  q.state = 'open'; q.by = by || 'you'; q.until = H + 24*openDays(q.kind); q.taken = H;
+  beat(q, H, by === 'steward' ? 'The Steward takes it up, as the Charter allows.' : 'You take it up.'); if (forkAt(q) === 0) raiseFork(g, L, q, H);
   log(L, H, q.place, `${by === 'steward' ? 'The Steward' : 'You'} take${by === 'steward' ? 's' : ''} up "${q.name}".`, 0);
   return null;
 }
@@ -544,7 +571,7 @@ function ctxFor(g, L, name, h, place, H){
   return {...more, P, place, cls: h.cls, mood: h.mood || 0, gold: g.gold, greedy: tr.includes('greedy'), hurt: injured(g, h), temperable, mate: mates.length ? mates : null, rival,
     regard: rec.regard, step: stepOf(rec.regard), rebuilding: ((g.realm.works || {})[place] || []).some(w => w.kind === 'rebuild' && w.done == null && w.begin <= H && H < w.until), called: ((g.realm.works || {})[place] || []).some(w => w.kind === 'rebuild' && w.done == null && w.called != null && w.begin <= H && H < w.until), fest: rec.fest >= H, event: rec.event && rec.event.until > H ? rec.event.k : null, hr: H % 24,
     feast: (f => f ? f.k : null)(feastAt(g.realm.seed, place, H)), sceneOn: sceneBusy(g, L, H), listsOk: listsOk(g, L, name, place, H), legend: legendHere(g, L, place), readThisFair: !!(L.read && L.read[place + ':' + name]), cult: (g.realm.cult && g.realm.cult.threat) || 0, draughts: FT.draughts || 0, recruitRoom: (g.recruits || []).length < 6,
-    questHere: qs.some(q => step(q) && step(q).k === 'talk' && personById(step(q).npc) && step(q).npc.startsWith(place + ':')), searchHere: qs.some(q => step(q) && step(q).k === 'search' && step(q).place === place)};
+    questHere: qs.some(q => step(q) && (step(q).k === 'talk' || step(q).k === 'handin') && !(q.ask && !q.fork) && personById(step(q).npc) && step(q).npc.startsWith(place + ':')), searchHere: qs.some(q => step(q) && step(q).k === 'search' && step(q).place === place)};
 }
 /* choose what a hero does next: every activity the place allows, scored by need and character, then a seeded pick
    among the best (so the same hour always plays the same) */
@@ -767,50 +794,60 @@ function questCtx(g, L, place, giverId, r){
     near: (rr, ter) => siteNear(g, place, rr, ter).id,
     deep: rr => { const pool = SITES.filter(s => !s.gone && s.grade >= 4 && g.realm.sites[s.id] && g.realm.sites[s.id].state === 'charted'); return (pool.length ? rr.pick(pool) : siteNear(g, place, rr)).id; },
     other: rr => rr.pick(PLACES.filter(p => p.id !== place && p.kind !== 'village').concat(PLACES.filter(p => p.id !== place))).id,
-    scholar: rr => { const sc = PLACES.filter(p => p.services.includes('library')).flatMap(p => worksAt(p.id, 'library')); return sc.length ? rr.pick(sc).id : giverId; }};
+    scholar: rr => { const sc = PLACES.filter(p => p.services.includes('library')).flatMap(p => worksAt(p.id, 'library')); return sc.length ? rr.pick(sc).id : giverId; },
+    someoneIn: rr => { const P2 = rr.pick(PLACES.filter(p => p.id !== place && p.kind !== 'village' && p.kind !== 'camp' && p.kind !== 'fair')); const pp = P2 ? population(P2.id).filter(p => p.work && p.head && ['market', 'tradepost', 'inn', 'docks', 'bank'].includes(p.work)) : []; return pp.length ? rr.pick(pp).id : null; }};
 }
-function offerQuest(g, L, place, giverId, H, r, v, o){
-  // offered or accepted (iq-m5-064, the user's points 1 and 15): the Steward takes a quest up by the Charter while the
-  // Company has room (four at once); else it is only offered, in the QUESTS log for the player to take up or let lapse
+function offerQuest(g, L, place, giverId, H, r, v){
+  // offered or accepted (iq-m5-064; the quest rework, iq-m5-111): the Steward takes a quest up by the Charter's QUESTS
+  // switch while the Company has room (four at once): all work that suits it, only paid work, or none; else it is only
+  // offered, in the QUESTS log for the player to take up, haggle over or let lapse
   const open = L.quests.filter(q => q.state === 'open'), offered = L.quests.filter(q => q.state === 'offered'); if (open.length >= 4 && (offered.length >= QL_TUNE.offered || !QL_TUNE.offer)) return;
-  const full = open.length >= 4 || !!(o && o.offer);      // (o.offer: a keeper's own work, iq-m5-115: always offered, the player answers on the keeper's card)
+  const full = open.length >= 4;
   const pop = population(place), first = personById(giverId);
-  // what kinds of quest can be had here, and from whom: the person the hero is with if they fit, else someone in town who does
-  const kinds = r.shuffle(Object.entries(Q).filter(([k, q]) => (!q.need || q.need(g)) && !open.some(o => o.kind === k) && !offered.some(o => o.kind === k) && (!q.rare || (r() < .25 && freeRelics(g, 'road').length > 0))));
+  // a follow-up a choice opened here (the miller's grudge, the letter's real reader) comes first, when its time has come
+  const FU = v && v.only ? -1 : (L.follow || []).findIndex(f => f.place === place && H >= f.after && Q[f.kind] && !open.some(o => o.kind === f.kind) && !offered.some(o => o.kind === f.kind));
+  const kinds = FU >= 0 ? [[L.follow[FU].kind, Q[L.follow[FU].kind]]] : r.shuffle(Object.entries(Q).filter(([k, q]) => (!q.need || q.need(g)) && !open.some(o => o.kind === k) && !offered.some(o => o.kind === k) && (!q.rare || (r() < .25 && freeRelics(g, 'road').length > 0))));
+  const only = !!(v && v.only);      // a keeper asked for work in person (sim/keepers.js): their own trade's work, offered to the player
   for (const [kind, q] of kinds){
-    const giver = first && q.giver(first.work, first) ? first : o && o.only ? null : (c => c.length ? pick(r, c) : null)(pop.filter(p => q.giver(p.work, p))); if (!giver) continue;      // (o.only: the keeper's own, or none)
-    const c = questCtx(g, L, place, giver.id, r), steps = q.make(g, c, r);
+    const fu = FU >= 0 ? L.follow[FU] : null;
+    const giver = fu ? personById(fu.giver) : first && q.giver(first.work, first) ? first : only ? null : (c => c.length ? pick(r, c) : null)(pop.filter(p => q.giver(p.work, p))); if (!giver) continue;
+    const c = questCtx(g, L, place, giver.id, r), steps = fu && fu.place2 ? [{k: 'visit', place: fu.place2}] : q.make(g, c, r);
     if (steps.some(s => s.k === 'talk' && !personById(s.npc))) continue;
-    const takes = !full && stewardTakes(g, kind), Qn = {id: L.qn, kind, name: q.name, giver: giver.id, place, steps, step: 0, state: takes ? 'open' : 'offered', start: H, until: H + 24*(takes ? 12 : QL_TUNE.offerDays), by: takes ? 'steward' : null};
+    if (fu) L.follow.splice(L.follow.indexOf(fu), 1);
+    const takes = !full && !(v && v.offer) && stewardTakes(g, kind, steps), Qn = {id: L.qn, kind, name: q.name, giver: giver.id, place, steps, step: 0, state: takes ? 'open' : 'offered', start: H, until: H + 24*(takes ? openDays(kind) : QL_TUNE.offerDays), by: takes ? 'steward' : null};
     // a quest dungeon (sim/questdungeons.js): opened now, or the quest is not offered (one only offered opens when taken up)
     let qv = {}; if (q.qd && takes){ const sp = qdSpec(g, q, kind, c, r, giver, place, steps, Qn), rec = sp && openQD(g, 'life:' + Qn.id, sp); if (!rec) continue;
       const st0 = steps.find(s => s.qd); st0.site = rec.site; qv = sp.words || {}; }
     else if (q.qd){ const sp = qdSpec(g, q, kind, c, r, giver, place, steps, Qn); if (!sp) continue; Qn.qdPending = true; qv = sp.words || {}; }
     L.qn++;
-    const st = steps.find(s => s.site), pl = steps.find(s => s.place && s.place !== place), nm = steps.find(s => s.named);
-    Qn.text = story(g, L, q.line(g), Object.assign({place: pn(place), site: st && st.site ? siteById(st.site).name : 'a dungeon near by', place2: pl ? pn(pl.place) : 'the next town', named: nm ? nm.name : 'a named beast'}, qv), r);
+    const st = steps.find(s => s.site), pl = steps.find(s => s.place && s.place !== place) || steps.find(s => s.k === 'talk' && !s.npc.startsWith(place + ':')), nm = steps.find(s => s.named);
+    const plId = pl ? (pl.place || pl.npc.slice(0, pl.npc.lastIndexOf(':'))) : null;
+    Qn.words = Object.assign({place: pn(place), site: st && st.site ? siteById(st.site).name : 'a dungeon near by', place2: plId ? pn(plId) : 'the next town', named: nm ? nm.name : 'a named beast'}, qv);
+    Qn.text = story(g, L, q.line(g), Qn.words, r);
+    Qn.terms = {gold: termsGold(g, kind)}; Qn.other = (steps.find(s => s.k === 'talk' && s.npc !== giver.id) || {}).npc || null;
+    beat(Qn, H, `${giver.name} asks the guild for help: ${Qn.text}`);
+    if (takes){ beat(Qn, H, 'The Steward takes it up, as the Charter allows.'); if (forkAt(Qn) === 0) raiseFork(g, L, Qn, H); }
     L.quests.push(Qn); while (L.quests.length > 30){ const k = L.quests.findIndex(x => x.state !== 'open'); L.quests.splice(k < 0 ? 0 : k, 1); }
     if (takes){ feed(g, `A quest in ${pn(place)}: "${q.name}", for ${giver.name}. ${Qn.text} The Steward takes it up.`, {good: true});
       log(L, H, place, `${giver.name} asks the guild: "${q.name}". ${Qn.text}`, 0); }
-    else { feed(g, `Offered in ${pn(place)}: "${q.name}", for ${giver.name}. ${Qn.text} ${o && o.offer ? 'Asked in person' : full ? 'The Company has its hands full' : 'The Charter leaves it to you'}: take it up in the QUESTS log, or let it lapse.`);
+    else { feed(g, `Offered in ${pn(place)}: "${q.name}", for ${giver.name}. ${Qn.text} ${full ? 'The Company has its hands full' : 'The Charter leaves it to you'}: answer it in the QUESTS log, or let it lapse.`);
       log(L, H, place, `${giver.name} asks the guild: "${q.name}". ${Qn.text} It waits in the QUESTS log.`, 0); }
     return Qn; }
   return null;
 }
-/* a keeper's own work (iq-m5-115, the user, 3 Nov: "the NPC in charge of a visitable place... tap them to see a
-   conversation, rumours or a quest to start"): a town quest of a kind the keeper gives, from the keeper, always offered
-   (never taken up by the Steward behind the player's back: the player answers TAKE IT UP or NOT NOW on the keeper's
-   card, view/keepercard.js); null when nothing fits or the Company has its hands full. r: the keeper's own stream
-   (sim/keepertalk.js), so the same keeper on the same stay offers the same work */
-export function keeperQuest(g, giverId, r){ const L = fixLife(g), place = giverId.slice(0, giverId.lastIndexOf(':')); return offerQuest(g, L, place, giverId, hourOf(g), r, {}, {only: true, offer: true}) || null; }
-/* every few hours: offered quests nobody took up lapse (with QL_TUNE.later, the Steward would take up the oldest offered
-   one the Charter allows when room frees; off: they stay the player's, iq-m5-064) */
+/* every few hours: offered quests nobody took up lapse (a rival guild may take one up, and the wall says so); open ones
+   past their limit get worse once and go on (sim/questkinds.js late), then lapse, people never lost; the Steward takes up
+   the best offered one when room frees, by the Charter's QUESTS switch; a choice nobody answered falls to the Steward */
 function lifeQuestsHour(g, L, H){
+  for (const q of L.quests) if (q.state === 'open' && q.ask && !q.fork && H >= q.ask.at + FORK_TUNE.hours) answerFork(g, q, q.ask.def, 'steward');
+  for (const q of L.quests) if (q.state === 'open' && !q.ask && !q.fork && forkAt(q) === q.step) raiseFork(g, L, q, H);
+  for (const q of L.quests) if (q.state === 'open' && q.handinBy != null && H >= q.handinBy){ const gv = personById(q.giver); beat(q, H, `${gv ? gv.name : 'The one who asked'} sends the reward on with a carter, since the Company has not come back.`); finishQuest(g, L, q, H, rng(hashSeed('handin', g.realm.seed, q.id))); }
   if (H % 6) return;
-  for (const q of L.quests) if (q.state === 'offered' && H > q.until){ q.state = 'lapsed'; q.why = 'nobody took it up in time'; }
-  // (an offered quest stays the player's to take up: the Steward takes quests up only as they are asked, as before)
+  for (const q of L.quests) if (q.state === 'offered' && H > q.until){ q.state = 'lapsed'; q.why = 'nobody took it up in time'; q.end = H; lapsedToRival(g, L, q, H); }
+  for (const q of L.quests) if (q.state === 'open' && q.until != null && H > q.until) lateOrLapse(g, L, q, H);
   if (!QL_TUNE.later || L.quests.filter(q => q.state === 'open').length >= QL_TUNE.open) return;
-  const q = L.quests.find(x => x.state === 'offered' && stewardTakes(g, x.kind)); if (q && !takeUpLife(g, q, 'steward')) feed(g, `The Steward takes up "${q.name}" for ${(personById(q.giver) || {name: pn(q.place)}).name}, now the Company has room.`);
+  const best = L.quests.filter(x => x.state === 'offered' && stewardTakes(g, x.kind, x.steps)).sort((a, b) => questWorth(g, b) - questWorth(g, a))[0];
+  if (best && !takeUpLife(g, best, 'steward')) feed(g, `The Steward takes up "${best.name}" for ${(personById(best.giver) || {name: pn(best.place)}).name}, now the Company has room.`);
 }
 /* a town quest's dungeon (iq-m5-058): who is held, who goes in, what was stolen; a short-lived place opened for it at the
    Company's level band, or a sealed part of a site near by */
@@ -836,33 +873,177 @@ function qdSpec(g, q, kind, c, r, giver, place, steps, Qn){
   return null;
 }
 export const stepText = s => !s ? '' : s.k === 'legend' ? `Look into ${(legendById(s.id) || {name: 'the legend'}).name} in ${pn(s.place)}.` : s.k === 'clear' ? (s.qd ? `Go into ${(siteById(s.site) || {name: 'a dungeon now gone'}).name}, the quest's own dungeon.` : `Clear ${(siteById(s.site) || {name: 'a dungeon now gone'}).name}.`) : s.k === 'visit' ? `Go to ${pn(s.place)}.` : s.k === 'talk' ? `Speak with ${(personById(s.npc) || {name: 'the one who asked'}).name} in ${pn(s.npc.slice(0, s.npc.lastIndexOf(':')))}.`
+  : s.k === 'handin' ? `Go back to ${(personById(s.npc) || {name: 'the one who asked'}).name} in ${pn(s.npc.slice(0, s.npc.lastIndexOf(':')))} for the reward.`
   : s.k === 'slay' ? `Slay ${s.name}.` : s.k === 'have' ? `Bring ${Object.entries(s.mats).map(([k, n]) => `${n} ${k}`).join(' and ')}.` : s.k === 'search' ? `Search ${pn(s.place)}.` : '';
-/* a quest step done in a place (talk, search), by the hero sent to do it */
-function questStep(g, L, place, name, H, r){
-  for (const q of L.quests){ if (q.state !== 'open') continue; const s = q.steps[q.step];
-    if (s && ((s.k === 'talk' && s.npc.startsWith(place + ':')) || (s.k === 'search' && s.place === place))){
-      const who = s.k === 'talk' ? personById(s.npc).name : null; advance(g, L, q, H, r);
-      return s.k === 'talk' ? `${name} finds ${who} for "${q.name}".` : `${name} searches ${pn(place)} high and low for "${q.name}", and finds what they were after.`; } }
+/* a quest step done in a place (talk, search, the hand-in at the giver), by the hero sent to do it; a talk is two lines
+   said and kept in THE STORY SO FAR (iq-m5-111). A step waiting on the player's choice waits */
+function questStep(g, L, place, name, H, r, only){
+  for (const q of L.quests){ if (q.state !== 'open' || (q.ask && !q.fork) || (only != null && q.id !== only)) continue; const s = q.steps[q.step];
+    if (s && (((s.k === 'talk' || s.k === 'handin') && s.npc.startsWith(place + ':')) || (s.k === 'search' && s.place === place))){
+      const p = s.k !== 'search' ? personById(s.npc) : null, who = p ? p.name : null;
+      if (s.k === 'search') beat(q, H, `${name} searches ${pn(place)} high and low, and finds what they were after.`);
+      else { const [a0, b0] = talkLines(g, q, s, name, p, r); beat(q, H, `${name} speaks with ${who}. ${name}: "${a0}" ${who.split(' ')[0]}: "${b0}"`); }
+      advance(g, L, q, H, r);
+      return s.k === 'handin' ? `${name} goes back to ${who} for "${q.name}", and is thanked in person.` : s.k === 'talk' ? `${name} finds ${who} for "${q.name}".` : `${name} searches ${pn(place)} high and low for "${q.name}", and finds what they were after.`; } }
   return null;
 }
+/* the two lines of a talk step (the hero's, the other's): plain words by what the step is for */
+function talkLines(g, q, s, name, p, r){
+  const gv = personById(q.giver), mine = p && gv && p.id === gv.id;
+  if (s.k === 'handin') return [pick(r, ['It is done.', 'Done, as we said.', 'All seen to.']), pick(r, ['Then you have my thanks, and this.', 'I had my doubts. Here, as promised.', 'Good. Take this, and my thanks with it.'])];
+  if (q.kind === 'feud' && !mine) return [pick(r, ['We have heard the other side. Now yours.', 'Tell us your side of it.']), pick(r, ['They started it, and everyone knows it.', 'That weir is mine by right. Ask anyone.', 'I want no blood. I want what is owed.'])];
+  if (q.kind === 'debt') return [pick(r, ['You owe a house in another town. We are here to collect.', 'There is a debt, and we are the ones sent for it.']), pick(r, ['Times are hard. You know how it is.', 'I will pay. Just not all of it, not today.'])];
+  if (q.kind === 'grudge') return [pick(r, ['We came to make it right.', 'We owe you that much.']), pick(r, ['Well. That is something. We will say no more of it.', 'I did not think you would come. Sit down.'])];
+  return [pick(r, ['We came about the matter you asked of us.', 'We are here for the guild.', 'Word reached us. We came.']), pick(r, ['About time. Here is what I know.', 'Good. Listen closely.', 'Then let us not waste the day.'])];
+}
+/* a quest moves on a step; past its last, a choice at the end, the hand-in at the giver (or the reward sent on), then done */
 function advance(g, L, q, H, r){
-  q.step++; if (q.step < q.steps.length) return;
-  q.state = 'done'; q.end = H; L.tally.quests++;
+  if (q.ask && !q.fork) answerFork(g, q, q.ask.def, 'steward');      // a step done while the choice before it was still open: the Steward's call stands
+  q.step++; if (q.step < q.steps.length && q.steps[q.step].k !== 'handin'){ if (forkAt(q) === q.step) raiseFork(g, L, q, H); return; }      // (a choice before this step comes up now, iq-m5-111)
+  if (q.step < q.steps.length) return finishQuest(g, L, q, H, r);      // the hand-in done: the reward
+  const K = QK[q.kind] || {};
+  if (K.fork && K.fork.at === 'end' && !q.fork){ q.step = q.steps.length; raiseFork(g, L, q, H); q.endWait = true; return; }      // a choice at the end comes before the reward
+  const here = stayingAt(g) === q.place, giver = personById(q.giver);
+  if (!here && giver && HANDIN.has(q.kind) && !(q.steps[q.steps.length - 1].k === 'talk' && q.steps[q.steps.length - 1].npc === q.giver)){
+    q.steps.push({k: 'handin', npc: q.giver}); q.handinBy = H + 24*QR_TUNE.handin; beat(q, H, `Done. ${giver.name} waits in ${pn(q.place)} to hand over the reward.`); return; }
+  finishQuest(g, L, q, H, r);
+}
+export const HANDIN = new Set(['apprentice', 'letter', 'graves', 'feud', 'relic', 'materials', 'lost', 'cell', 'bounty', 'escort', 'herbs', 'captive', 'pilgrim', 'reliquary', 'wager', 'favour', 'cellar', 'debt', 'flock', 'weir', 'reader']);
+export const QR_TUNE = {handin: 8, idleNone: 40};      // days a giver waits for the Company to come back for its reward before sending it on; days a quest with no limit sits untouched before its giver looks elsewhere
+function finishQuest(g, L, q, H, r){
+  q.state = 'done'; q.end = H; q.handinBy = null; L.tally.quests++;
   const Rw = Q[q.kind].reward, giver = personById(q.giver), U = Math.max(2, Math.round(25*priceScale(g))), C = (g.company && g.company.members) || [], lead = g.heroes[C[0]] ? C[0] : Object.keys(g.heroes)[0], h = g.heroes[lead], got = [];
-  if (Rw.gold){ const d = Math.round(Rw.gold*U); earn(g, d, 'quests'); L.tally.gold += d; got.push(`${d} gold`); }
-  if (Rw.renown){ const n = Math.round(Rw.renown * Math.max(1, gradeOfLevel((h && h.lv) || 1)/2)); g.realm.renown += n; L.tally.renown += n; got.push(`${n} renown`); }
+  const F = q.fork ? forkFx(q) : {}, payK = (F.pay || 1)*(q.latePay || 1), gold = Math.round(((q.terms && q.terms.gold != null) ? q.terms.gold : (Rw.gold || 0)*U)*payK + (F.gold || 0)*U);
+  if (gold > 0){ earn(g, gold, 'quests'); L.tally.gold += gold; got.push(`${gold} gold`); }
+  if (Rw.renown || F.renown){ const n = Math.round(((Rw.renown || 0) + (F.renown || 0)) * Math.max(1, gradeOfLevel((h && h.lv) || 1)/2)); g.realm.renown += n; L.tally.renown += n; got.push(`${n} renown`); }
   if (Rw.rep && h) addRep(g, houseFor(h), Rw.rep, 'quest');
   if (Rw.regard){ addRegard(placeRec(L, q.place), Rw.regard); got.push(`the thanks of ${pn(q.place)}`); }
   if (Rw.cult){ shiftThreat(g, Rw.cult, 'quest'); got.push('a blow against the Cult'); }
-  if (Rw.draughts){ const FT = fixTown(g); FT.draughts = Math.min(8, (FT.draughts || 0) + Rw.draughts); got.push(`${Rw.draughts} draughts`); }
-  if (Rw.rel && giver){ const N0 = npcRec(L, giver.id); for (const n of C) N0.rel[n] = clamp((N0.rel[n] || 0) + Rw.rel, -1, 1); }
-  if (Rw.temper && h) for (let k = 0; k < Rw.temper; k++){ for (const n of C){ const hh = g.heroes[n]; const it = hh && SLOTS.map(s => hh.gear && hh.gear[s]).filter(it => it && (it.temper || 0) < maxTempers(g, it) && Math.round(it.power*1.05) <= powerCap(hh.lv || 1)).sort((x, y) => y.power - x.power)[0];
+  const dr = (Rw.draughts || 0) + (F.draughts || 0); if (dr){ const FT = fixTown(g); FT.draughts = Math.min(8, (FT.draughts || 0) + dr); got.push(`${dr} draughts`); }
+  if (Rw.rel && giver){ const N0 = npcRec(L, giver.id); for (const n of C) N0.rel[n] = clamp((N0.rel[n] || 0) + Rw.rel*(q.goodwill ? HAGGLE_TUNE.goodwill : 1), -1, 1); }
+  if (giver){ const M = memOf(L, giver.id); M.helped = Math.min(9, (M.helped || 0) + 1); M.day = Math.floor(H/24); if (Rw.unprice) delete npcRec(L, giver.id).price; }
+  if (Rw.temper && h && !F.notemper) for (let k = 0; k < Rw.temper; k++){ for (const n of C){ const hh = g.heroes[n]; const it = hh && SLOTS.map(s => hh.gear && hh.gear[s]).filter(it => it && (it.temper || 0) < maxTempers(g, it) && Math.round(it.power*1.05) <= powerCap(hh.lv || 1)).sort((x, y) => y.power - x.power)[0];
     if (it){ it.power = Math.round(it.power*1.05); it.temper = (it.temper || 0) + 1; got.push(`${the(it.name)} tempered`); break; } } }
-  if (Rw.gem && r){ gemsFound(g, [rollGem(r, gradeOfLevel((h && h.lv) || 1))], `for "${q.name}"`); got.push('a gem'); }
+  if ((Rw.gem || F.gem) && r){ gemsFound(g, [rollGem(r, gradeOfLevel((h && h.lv) || 1))], `for "${q.name}"`); got.push('a gem'); }
   if (Rw.book && r && r() < Rw.book && h) gainBook(g, r, `The end of "${q.name}"`, h.cls);
   if (Rw.relic && r){ const free = freeRelics(g, 'road'); if (free.length && r() < Rw.relic*relicLuck(g)){ relicFound(g, r.pick(free), `The end of "${q.name}"`); got.push('a relic'); } else got.push('no relic, only dust and a story'); }
-  feed(g, `Quest done: "${q.name}"${giver ? ` for ${giver.name}` : ''}. The guild gains ${got.length ? got.join(', ') : 'their thanks'}.`, {good: true});
-  log(L, H, q.place, `Quest done: "${q.name}". ${(s => s.charAt(0).toUpperCase() + s.slice(1))(got.join(', ') || 'their thanks')}.`, 1);
+  const tail = got.length ? got.join(', ') : 'their thanks';
+  beat(q, H, `${giver ? giver.name : 'The one who asked'} hands over the reward: ${tail}.`);
+  feed(g, `Quest done: "${q.name}"${giver ? ` for ${giver.name}` : ''}. The guild gains ${tail}.`, {good: true});
+  log(L, H, q.place, `Quest done: "${q.name}". ${(s => s.charAt(0).toUpperCase() + s.slice(1))(tail)}.`, 1);
+}
+/* ------------------------------------------------------------------ the keepers' side (sim/keepers.js, iq-m5-111) */
+/* NEWS asked of a keeper in person: a rumour in their words (a legend not yet heard, a dungeon worth knowing, a named
+   beast, the roads, the Cult, a rival), drawn from the keeper's own stream; it can chart a site as a rumour or put a
+   legend in the journal, as the town's talk does */
+export function keeperNews(g, pid){ const L = fixLife(g), place = pid.slice(0, pid.lastIndexOf(':')); return rumourText(g, L, place, rng(hashSeed('keepernews', g.realm.seed, pid, L.since))); }
+/* WORK asked of a keeper in person: a quest of their own trade, offered to the player (never taken up by the Steward:
+   the player asked), or null when they have none */
+export function offerFrom(g, pid){ const L = fixLife(g), place = pid.slice(0, pid.lastIndexOf(':')), H = hourOf(g); return offerQuest(g, L, place, pid, H, rng(hashSeed('keeperwork', g.realm.seed, pid, L.since)), {only: true, offer: true}) || null; }
+/* the kinds of quest a person could ask (their trade's), not already open or offered */
+export function workKinds(g, pid){ const p = personById(pid), L = fixLife(g); if (!p) return [];
+  return Object.entries(Q).filter(([k, q]) => q.giver(p.work, p) && (!q.need || q.need(g)) && !q.rare && !L.quests.some(o => o.kind === k && (o.state === 'open' || o.state === 'offered'))).map(([k]) => k); }
+/* a talk step done in person, when the player asks for it on the keeper's card: the Company's first free hero in town
+   goes to them; null when done, else why not */
+export function talkStepNow(g, key, pid){ const L = fixLife(g), q = L.quests.find(x => 'life:' + x.id === key), H = hourOf(g), here = stayingAt(g);
+  if (!q || q.state !== 'open') return 'That quest is not in hand.'; const s = q.steps[q.step]; if (!s || (s.k !== 'talk' && s.k !== 'handin') || s.npc !== pid) return 'There is nothing to say about it to them now.';
+  if (q.ask && !q.fork) return 'A choice waits on its card first.'; if (!here || !pid.startsWith(here + ':')) return 'Only while the Company is in town.';
+  const T = g.realm.trip, names = ((T && T.party) || ((g.company || {}).members || [])).filter(n => g.heroes[n]), r = rng(hashSeed('talknow', g.realm.seed, q.id, H));
+  const name = names.find(n => !(L.acts[n] && L.acts[n].id === 'quest')) || names[0]; if (!name) return 'Nobody of the Company is free.';
+  questStep(g, L, here, name, H, r, q.id); return null; }
+export const companyHere = g => stayingAt(g);
+/* ------------------------------------------------------------------ the quest rework (iq-m5-111): terms, choices, limits */
+/* a line in THE STORY SO FAR: what happened, with its hour (the card dates it; never a count) */
+export function beat(q, H, text){ const B = q.beats || (q.beats = []); B.push({h: H, text}); if (B.length > 10) B.splice(1, 1); }
+const memOf = (L, id) => { const N = npcRec(L, id); return N.mem || (N.mem = {}); };
+/* the Charter's QUESTS switch: all work that suits the Company (the default), only paid work, or none (the player chooses) */
+export const questsMode = g => ['all', 'paid', 'none'].includes((g.charter || {}).quests) ? g.charter.quests : 'all';
+export const termsGold = (g, kind) => Math.round((((Q[kind] || {}).reward || {}).gold || 0) * Math.max(2, Math.round(25*priceScale(g))));
+const openDays = kind => hasLimit(kind) ? QL_TUNE.days : QR_TUNE.idleNone;
+const coLevel = g => { const M = ((g.company || {}).members || []).filter(n => g.heroes[n]); return M.length ? Math.round(M.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/M.length) : 1; };
+/* would the Steward take this quest up: by the switch, and only work that suits the Company (a dungeon it asks for within
+   its reach, level + 6) */
+export function stewardTakes(g, kind, steps){
+  const m = questsMode(g); if (m === 'none') return false;
+  if (m === 'paid' && !(((Q[kind] || {}).reward || {}).gold > 0)) return false;
+  const st = (steps || []).find(s => s.k === 'clear' && s.site); if (st){ const S = siteById(st.site); if (S && siteLevel(g, S) - coLevel(g) > 6) return false; }
+  // an errand to another town further than the Steward goes on its own is left to the player (sim/questlog.js QLOG_TUNE.reach)
+  const far = (steps || []).find(s => s.k === 'visit' || s.k === 'talk'), to = far && (far.place || (far.npc && far.npc.slice(0, far.npc.lastIndexOf(':')))), here = stayingAt(g) || 'hall';
+  if (to && to !== here && placeById(to) && legHours(g, pathBetween(here, to, g)) > QL_TUNE.reach) return false;
+  return true; }
+/* what a quest is worth to the guild, for the Steward's order (more for gold, renown and the giver's goodwill, less for
+   a long way off; more as its limit nears) */
+export function questWorth(g, q){
+  const Rw = (Q[q.kind] || {}).reward || {}, U = Math.max(2, Math.round(25*priceScale(g))), H = hourOf(g);
+  const gold = ((q.terms && q.terms.gold != null) ? q.terms.gold : (Rw.gold || 0)*U)/U, v = gold + (Rw.renown || 0)*1.5 + (Rw.regard || 0)*.6 + (Rw.rel || 0)*8 + (Rw.temper || 0)*6 + (Rw.relic ? 8 : 0) + (Rw.gem ? 4 : 0) + (Rw.draughts || 0) + (Rw.cult ? 5 : 0);
+  const left = q.until != null ? (q.until - H)/24 : 99, soon = left < 2 ? 6 : left < 4 ? 3 : 0;
+  return v + soon + (q.late ? 4 : 0); }
+const forkAt = q => { const K = QK[q.kind]; return K && K.fork && typeof K.fork.at === 'number' ? K.fork.at : -1; };
+/* a choice comes up: asked of the player (the decision card; time stands still while it is up), else the Steward's call
+   by the Charter after FORK_TUNE.hours */
+function raiseFork(g, L, q, H){ const K = QK[q.kind]; if (!K || !K.fork || q.fork || q.ask) return; const t = (g.charter || {}).temperament || 'Steady';
+  q.ask = {at: H, def: K.fork.def[t] || K.fork.opts[0].id}; beat(q, H, `A choice: ${K.fork.say}`); }
+export const questAsks = g => ((g.life || {}).quests || []).filter(q => q.state === 'open' && q.ask && !q.fork);
+/* the choice made (by the player, or the Steward by the Charter): a check rolled where it has one, its effects now (or at
+   the reward, for the pay), told in THE STORY SO FAR. Returns the words shown */
+export function answerFork(g, q, id, by){
+  const L = fixLife(g), K = QK[q.kind], H = hourOf(g); if (!K || !K.fork || q.fork) return null;
+  const o = K.fork.opts.find(x => x.id === id) || K.fork.opts[0]; let ok = true, said = null;
+  if (o.check){ const names = companyNames(g), kn = knackFor(g, names, o.check), rr = rng(hashSeed('qfork', g.realm.seed, q.id, o.id)), roll = rr.int(1, 20), st = stepOf(placeRec(L, q.place).regard || 0);
+    ok = roll + kn.k + st*FORK_TUNE.standing >= o.check.dc; said = ok ? o.check.ok : o.check.no; if (kn.who) said = `${kn.who.toUpperCase()}: ${said}`; }
+  q.fork = {id: o.id, ok, by: by || 'you', h: H}; q.ask = null;
+  const fx = ok ? o.fx : (o.bad || {}), gv = personById(q.giver), ot = q.other ? personById(q.other) : null, C = companyNames(g);
+  const rel = (pid, d) => { if (!pid || !d) return; const N0 = npcRec(L, pid); for (const n of C) N0.rel[n] = clamp((N0.rel[n] || 0) + d, -1, 1); const M = memOf(L, pid); if (d < 0) M.against = Math.min(9, (M.against || 0) + 1); };
+  rel(q.giver, fx.rel); rel(q.other, fx.relOther);
+  if (fx.price) for (const [who, k] of Object.entries(fx.price)){ const pid = who === 'other' ? q.other : q.giver; if (pid) npcRec(L, pid).price = {k, until: H + 24*28}; }
+  if (fx.regard) addRegard(placeRec(L, q.place), fx.regard);
+  if (fx.cult) shiftThreat(g, fx.cult, 'quest');
+  if (fx.mood) for (const n of C) if (g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + fx.mood);
+  if (fx.stake){ const U = Math.max(2, Math.round(25*priceScale(g))), st = Math.min(g.gold || 0, fx.stake*U); if (st > 0){ spend(g, st, 'quests'); q.stake = st; } }
+  if (fx.follow && Q[fx.follow]){ const fr = rng(hashSeed('qfollow', g.realm.seed, q.id)); if (fr() < .6){ const F0 = L.follow || (L.follow = []);
+    const gid = fx.follow === 'grudge' ? (o.id === 'other' ? q.giver : q.other) : q.giver; if (gid && F0.length < 6) F0.push({kind: fx.follow, place: q.place, giver: gid, after: H + 48, from: q.id}); } }
+  beat(q, H, `${by === 'steward' ? 'The Steward chooses' : 'You choose'}: ${o.label.toLowerCase()}.${said ? ' ' + said + '.' : ''}`);
+  if (q.endWait){ q.endWait = false; finishQuest(g, L, q, H, rng(hashSeed('qforkend', g.realm.seed, q.id))); }
+  return `${o.label}${said ? ': ' + said : ''}`;
+}
+const forkFx = q => { const K = QK[q.kind], o = K && K.fork && K.fork.opts.find(x => x.id === q.fork.id); if (!o) return {}; const fx = q.fork.ok ? o.fx : (o.bad || {}); return Object.assign({}, fx, o.id === 'raise' && q.stake == null ? {pay: 1} : {}); };
+const companyNames = g => (((g.realm || {}).trip || {}).party || ((g.company || {}).members || [])).filter(n => g.heroes[n]);
+/* haggling over the terms of an offered quest (the player only): a plain-English check, helped by a bard, a cheerful
+   hero or the town's standing; it can sour the giver a little. Or the work done for goodwill: no gold, twice the
+   friendship. Once a quest. Returns the words shown */
+export function haggleQuest(g, q, how){
+  const L = fixLife(g), H = hourOf(g); if (!q || q.state !== 'offered' || q.haggled) return 'Its terms are settled.';
+  const gv = personById(q.giver);
+  if (how === 'goodwill'){ q.terms = Object.assign({}, q.terms, {gold: 0}); q.goodwill = true; q.haggled = 'goodwill'; beat(q, H, `The guild offers to do it for goodwill alone. ${gv ? gv.name : 'They'} will not forget it.`); return 'FOR GOODWILL: no gold, and twice the friendship.'; }
+  const names = companyNames(g), kn = knackFor(g, names, {by: ['bard', 'rogue'], traits: ['cheerful', 'greedy']}), rr = rng(hashSeed('haggle', g.realm.seed, q.id)), st = stepOf(placeRec(L, q.place).regard || 0);
+  const ok = rr.int(1, 20) + kn.k + st*FORK_TUNE.standing >= HAGGLE_TUNE.dc, who = kn.who ? kn.who.toUpperCase() + ': ' : '';
+  if (ok && (q.terms || {}).gold > 0){ q.terms.gold = Math.round(q.terms.gold*HAGGLE_TUNE.up); q.haggled = 'up'; beat(q, H, `${kn.who || 'The Company'} haggles, and ${gv ? gv.name : 'the giver'} meets the guild halfway: ${q.terms.gold} gold.`); return `${who}MEETS YOU HALFWAY: ${q.terms.gold} gold.`; }
+  q.haggled = 'no'; if (gv){ const N0 = npcRec(L, gv.id); for (const n of names) N0.rel[n] = clamp((N0.rel[n] || 0) + HAGGLE_TUNE.sour, -1, 1); }
+  beat(q, H, `${kn.who || 'The Company'} haggles, and ${gv ? gv.name : 'the giver'} bristles. The terms stand.`); return `${who}BRISTLES: the terms stand, and ${gv ? gv.name.split(' ')[0] : 'the giver'} is a little cooler.`;
+}
+/* past its limit: worse once (the giver's words said what), then given a few days more; past those it lapses, and anyone
+   it was about is brought home by others, never lost */
+function lateOrLapse(g, L, q, H){
+  const K = QK[q.kind] || {}, gv = personById(q.giver), late = K.late;
+  if (!q.late && late && !late.none){
+    q.late = H; q.until = H + 24*LATE_TUNE.days;
+    if (late === 'half') q.latePay = LATE_TUNE.halfPay;
+    else if (late === 'stake'){ q.latePay = 0; if (q.stake) beat(q, H, `The wager is lost, and the guild's stake of ${q.stake} gold with it.`); q.stake = null; }
+    else if (late === 'cool' || late === 'deeper'){ q.latePay = late === 'cool' ? LATE_TUNE.coolPay : 1; if (gv){ const N0 = npcRec(L, gv.id); for (const n of companyNames(g)) N0.rel[n] = clamp((N0.rel[n] || 0) + LATE_TUNE.cool, -1, 1); }
+      if (late === 'deeper'){ const st = q.steps.find(s => s.qd), S = st && siteById(st.site); if (S && S.dyn && (S.grade || 1) < 8 && !(qdLive(g, 'life:' + q.id) || {}).tries){ S.grade = (S.grade || 1) + 1; S.level = (S.level || 1) + 4; } } }
+    const why = lateWords(q, q.words) || 'It is late.'; beat(q, H, `Too late by the day asked. ${why}`); log(L, H, q.place, `"${q.name}" is late. ${why}`, -1);
+    feed(g, `"${q.name}" is late: ${gv ? gv.name : 'its giver'} asked for it sooner. ${why}`, {bad: true}); return; }
+  q.state = 'lapsed'; q.end = H; q.handinBy = null;
+  if (gv){ const M = memOf(L, gv.id); M.letdown = Math.min(9, (M.letdown || 0) + 1); }
+  if (K.people){ const who = (q.words && q.words.who) || 'the one who was missing'; q.why = `the town's own people brought ${who} home in the end, and the guild's name suffered a little`; addRegard(placeRec(L, q.place), -2); }
+  else q.why = late && late.none ? 'it sat too long untouched, and its giver looked elsewhere' : 'too long without word';
+  beat(q, H, `It lapsed: ${q.why}.`); log(L, H, q.place, `"${q.name}" lapses: ${q.why}.`, -1);
+}
+/* an offered quest left to lapse: now and then a rival guild takes it up, and says so on the wall */
+function lapsedToRival(g, L, q, H){
+  const list = ((g.realm.rivals || {}).list || []).filter(x => x.alive && !x.cult); if (!list.length) return; const rr = rng(hashSeed('qrival', g.realm.seed, q.id));
+  if (rr() > .5) return; const R0 = rr.pick(list); q.rival = R0.name; q.why = `nobody took it up in time; ${R0.name} took it instead`;
+  rivalDeed(g, R0, `Took up "${q.name}" in ${pn(q.place)}, a quest the «G» let lapse.`); wallPost(g, R0, 'tookquest', {quest: q.name, place: pn(q.place)}, rr);
 }
 /* a rebuilding the Company helped with is finished (sim/works.js): the town's thank-you quest, from the head of its temple,
    shrine or inn: a supper there (and a journey back first, when the Company is away). Returns the quest, or null */
@@ -889,7 +1070,7 @@ export function lifeAfterContract(g, siteId, won){
     else if (s.k === 'slay'){ const n = ((g.monsters && g.monsters.named) || []).find(x => x.id === s.named); if (n && (n.deaths || 0) > s.deaths) advance(g, L, q, H, r); } }
 }
 /* the sites the open quests want cleared (for the Steward, if it is told to favour them) */
-export const questSites = g => g.life ? g.life.quests.filter(q => q.state === 'open' && q.steps[q.step] && q.steps[q.step].k === 'clear' && (!q.steps[q.step].qd || !qdLive(g, 'life:' + q.id) || qdReady(g, qdLive(g, 'life:' + q.id)))).map(q => q.steps[q.step].site) : [];
+export const questSites = g => g.life ? g.life.quests.filter(q => q.state === 'open' && !(q.ask && !q.fork) && q.steps[q.step] && q.steps[q.step].k === 'clear' && (!q.steps[q.step].qd || !qdLive(g, 'life:' + q.id) || qdReady(g, qdLive(g, 'life:' + q.id)))).sort((a, b) => questWorth(g, b) - questWorth(g, a)).map(q => q.steps[q.step].site) : [];      // (in the Steward's order: the most worth first, iq-m5-111)
 /* a quest dungeon's aim met (sim/questdungeons.js qdSettle): its town quest moves on */
 onAdvance('life', (g, id) => { const L = fixLife(g), q = L.quests.find(x => x.id === id); if (!q || q.state !== 'open') return; const s = q.steps[q.step]; if (!s || s.k !== 'clear' || !s.qd) return;
   const H = hourOf(g); log(L, H, q.place, `"${q.name}": done in ${(siteById(s.site) || {}).name}.`, 1); advance(g, L, q, H, rng(hashSeed('lifeqd', g.realm.seed, H, id))); });
@@ -897,7 +1078,6 @@ function questsOnArrival(g, L, place, H, r){
   for (const q of L.quests){ if (q.state !== 'open') continue; const s = q.steps[q.step]; if (!s) continue;
     if (s.k === 'visit' && s.place === place){ log(L, H, place, `"${q.name}": the Company reaches ${pn(place)}.`, 1); advance(g, L, q, H, r); }
     else if (s.k === 'have' && q.place === place && Object.entries(s.mats).every(([k, n]) => (g.materials[k] || 0) >= n)){ for (const [k, n] of Object.entries(s.mats)) g.materials[k] -= n; advance(g, L, q, H, r); } }
-  for (const q of L.quests) if (q.state === 'open' && H > q.until){ q.state = 'lapsed'; log(L, H, q.place, `"${q.name}" lapses: too long without word.`, -1); }
 }
 
 /* ------------------------------------------------------------------ the people among themselves, once a day */
@@ -1148,6 +1328,7 @@ function settleMonstersLite(g, beasts, fd){ const M = fixMonsters(g), BZ = g.bes
 /* a quest of a given kind offered now in a place (a true legend's lead on a relic) */
 function offerKind(g, L, place, kind, H, r){ const q = Q[kind]; if (!q) return null; const pop = population(place), giver = pop.find(p => q.giver(p.work, p)) || pop[0]; if (!giver) return null;
   const c = questCtx(g, L, place, giver.id, r), steps = q.make(g, c, r); if (steps.some(s2 => s2.k === 'talk' && !personById(s2.npc))) return null;
-  const Qn = {id: L.qn++, kind, name: q.name, giver: giver.id, place, steps, step: 0, state: 'open', start: H, until: H + 24*12};
-  const st = steps.find(s2 => s2.site); Qn.text = story(g, L, q.line(g), {place: pn(place), site: st ? siteById(st.site).name : 'the old crypt', place2: 'the next town', named: 'a named beast'}, r);
+  const Qn = {id: L.qn++, kind, name: q.name, giver: giver.id, place, steps, step: 0, state: 'open', start: H, until: H + 24*openDays(kind), by: 'steward'};
+  const st = steps.find(s2 => s2.site); Qn.terms = {gold: termsGold(g, kind)}; Qn.text = story(g, L, q.line(g), {place: pn(place), site: st ? siteById(st.site).name : 'the old crypt', place2: 'the next town', named: 'a named beast'}, r);
+  beat(Qn, H, `${giver.name} asks the guild to follow a legend's lead: ${Qn.text}`);
   L.quests.push(Qn); feed(g, `A quest from a legend of ${pn(place)}: "${q.name}". ${Qn.text}`, {good: true}); return Qn; }

@@ -24,7 +24,7 @@ export async function bosses(){
     names.set(b.name, s.name);
     const usual = s.grade <= 1 ? 'caller' : s.grade === 2 ? 'bulwark' : 'warden';
     if (b.frame !== usual && M.FRAME_K[b.frame + ':' + s.grade] == null) out.push(F('error', 'bosses', `The master of ${s.name} stands on the ${b.frame} frame at Grade ${s.grade}, which is not measured (FRAME_K).`, 'src/sim/monsters.js FRAME_K', 'Measure it with MON=1 SITES=all node tools/gradetest.mjs, then add its factor.'));
-    { const g0 = b.art ? 34*.94/27 : /^mg_/.test(b.layers[0]) && META[b.layers[0]] ? META[b.layers[0]][3]/27 : 1,      // (a mythic master drawn by hand, view/mythicart.js MYTHIC_TALL, iq-m5-077)
+    { const g0 = b.art ? 34*.94/27 : /^mg[qc]?_/.test(b.layers[0]) && META[b.layers[0]] ? META[b.layers[0]][3]/27 : 1,      // (a mythic master drawn by hand, view/mythicart.js MYTHIC_TALL, iq-m5-077)
       tall = Math.round(b.size*g0*100)/100, top = 2.2*(ST.settingOf(s).bossBig || 1);      // (a great form is drawn at its own size, iq-m5-067d; a giant's barrow's master a head taller still)
       if (!(tall >= 1.3 && tall <= top)) out.push(F('warn', 'bosses', `The master of ${s.name} is drawn at ${tall} times a person: a boss should be great, and fit its arena.`, 'src/sim/monsters.js GREAT')); }
     // its lieutenants: on their own frames, never with the master's passive signature, each with a signature move of its

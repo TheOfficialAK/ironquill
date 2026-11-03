@@ -1,26 +1,23 @@
 /* The person in charge of a place, tapped (iq-m5-115, the user, 3 Nov: "the NPC in charge of a visitable place
-   (barkeep, trader, smith, priest...): tap them to see a conversation, rumours or a quest to start").
+   (barkeep, trader, smith, priest...): tap them to see a conversation, rumours or a quest to start"; joined with the
+   quest rework, iq-m5-111, at iq-m5-120).
 
-   Every building heroes can visit has someone who runs it: the head of its trade in the life engine's people (sim/life.js
-   population, `head`), else the senior hand who works there, else (a signature building the people do not staff: the
-   tale room, the weirs, the parlour) a keeper of the view's own (view/citymap.js keeperOf), who talks and passes on a
-   rumour but has no work to give. Tapped in the town, a card (view/keepercard.js) says who they are, a few lines of
-   talk in their own words by the kind of place, its mood, the weather, the hour and what is going on in the town (a feast,
-   a raid, the Cult, how the town thinks of the guild), a rumour (a local legend, a dungeon near by, a rival guild's
-   doings, the Cult), and, if they have it, work: a town quest of their own (sim/life.js keeperQuest), offered to the
-   player, TAKE IT UP or NOT NOW, through the quest log (sim/questlog.js acceptQuest).
-
-   In person only: the talk and the work only while the Company is in that town (else the card says who they are and why
-   it waits). The talk and the rumour are words only (their own random stream, never the sim's; nothing heard is charted
-   or written in the journal); the work is the only thing that moves the guild, and only when the player takes it up.
-
-   How it joins the quest rework (branch work-quests111, iq-m5-111, not on main when this was built): that branch has the
-   keepers' card as sim/keepers.js and view/talkcard.js, opened by hud.openTalk(pid) with the marks over heads. Both key
-   a keeper by the same person id (`place:n`, sim/life.js personById); when it lands, hud.openKeeper (this card) hands a
-   population keeper to openTalk, this module's talk table feeds its greeting, and keeperWork gives way to its WORK. The
-   tap on the keeper in the town and the walls lowered to peek in stay as built here. Keeper dialogue lives in this file's
-   own tables (the hero talk of work-talk114 is left alone). */
-import { personById, fixLife, keeperQuest, QUESTS } from './life.js';
+   Every building heroes can visit has someone who runs it (view/citymap.js CityMap.keepers): the head of its trade in
+   the life engine's people (sim/life.js population, `head`), else the senior hand who works there, else (a signature
+   building or a work the people do not staff: the tale room, the weirs, the parlour) a keeper of the view's own, named
+   for the building (KEEPER_ROLE, keeperName). Tapped anywhere on them in a town:
+     - one of the life engine's people opens the quest rework's talk card (view/talkcard.js, hud.openTalk(pid)): its NEWS,
+       WORK, their service and quest lines are the quest rework's (sim/keepers.js askKeeper, sim/life.js offerFrom);
+       its greeting is said in their words from keeperTalk below (sim/keepers.js greeting);
+     - a keeper of the view's own opens this branch's card (view/keepercard.js): who they are, keeperTalk's few lines and
+       a rumour, and no work (they keep the place; work comes from the people of the town).
+   keeperTalk: an opener by the kind of place and how the town thinks of the guild, what is going on (a raid, a feast, the
+   Cult, the guild's name), the weather or the season, the hour or closing; each line said in the keeper's own voice
+   through sim/voices.js speak (natural talk), plainly when the town is grieving. In person only (keeperCan). Words only:
+   their own random stream, never the sim's; nothing heard is charted or written in the journal. Keeper dialogue lives in
+   this file's own tables. */
+import { personById } from './life.js';
+import { speak } from './voices.js';
 import { placeById } from './world.js';
 import { SITES, NODES, weatherAt, HOUR, rankIndex } from './realm.js';
 import { rng, hashSeed } from './rng.js';
@@ -29,11 +26,10 @@ import { raidedNow } from './changes.js';
 import { legendsOf } from './legends.js';
 import { companyPlace } from './company.js';
 import { seasonAt, today } from './calendar.js';
-import { questEntry } from './questlog.js';
 import { the } from './words.js';
 
-/* work: the share of keepers with a quest of their own on a given stay; every: hours a keeper's talk stays the same */
-export const KEEPER_TUNE = {work: .45, every: 2, offered: 4};      // offered: no keeper offers more while so many town quests wait offered
+/* every: hours a keeper's talk stays the same */
+export const KEEPER_TUNE = {every: 2};
 const hourOf = g => (g.realm && g.realm.lastHour != null) ? g.realm.lastHour : Math.floor((g.clock || 0)/HOUR);
 const placeOf = pid => String(pid).slice(0, String(pid).lastIndexOf(':'));
 const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
@@ -126,7 +122,7 @@ function rumour(g, place, r){
 }
 
 /* who runs it, by person id (a population keeper) or a view keeper's own record ({name, role, svc, place}) */
-export function keeperWho(pid, view){ if (view) return view; const p = personById(pid); return p ? {name: p.name, role: p.role, svc: p.work, place: placeOf(pid), pid, head: !!p.head} : null; }
+export function keeperWho(pid, view){ if (view) return view; const p = personById(pid); return p ? {name: p.name, role: p.role, svc: p.work, place: placeOf(pid), pid, head: !!p.head, cls: p.cls, traits: p.traits} : null; }
 /* in person: the Company is in that town (the user's buildings rule, 4: services in person only while the Company is
    there); else why, in words */
 export function keeperCan(g, place){ const here = companyPlace(g) === place; return {ok: here, why: here ? null : `Only in person: the Company is not in ${(placeById(place) || {name: 'this town'}).name}.`}; }
@@ -146,28 +142,14 @@ export function keeperTalk(g, K, o = {}){
   const wx = weatherAt(g).k, sea = seasonAt(today(g)).season, closing = o.closesIn != null && o.closesIn <= 1;
   const w = r() < .6 ? pick(WX[wx]) : pick(WX[sea]); if (w) lines.push(w);
   const hs = closing ? pick(HOUR_SAY.closing) : hr < 9 ? pick(HOUR_SAY.morning) : hr >= 22 || hr < 5 ? pick(HOUR_SAY.night) : hr >= 18 ? pick(HOUR_SAY.evening) : null; if (hs && r() < .7) lines.push(hs);
-  return {lines: lines.map(cap), rumour: rumour(g, place, r), mood: raidedNow(g, place) ? 'grim' : f ? 'merry' : wx === 'storm' || wx === 'rain' ? 'cosy' : 'easy'};
+  const mood = raidedNow(g, place) ? 'grim' : f ? 'merry' : wx === 'storm' || wx === 'rain' ? 'cosy' : 'easy', who = {name: K.name, cls: K.cls, traits: K.traits || []};
+  const say = l => speak(who, cap(l), r, mood === 'grim' ? 'grieving' : null);      // in their own voice (sim/voices.js), plainly in a town that grieves
+  return {lines: lines.map(say), rumour: say(rumour(g, place, r)), mood};
 }
 
-/* their work: a quest of their own on this stay (sim/life.js keeperQuest), offered once a stay; null when none. Only a
-   keeper of the life engine's people (a view keeper has none), and only in person */
-export function keeperWork(g, pid){
-  if (!pid || !personById(pid)) return null; const place = placeOf(pid); if (!keeperCan(g, place).ok) return null;
-  const L = fixLife(g), A = L.keeperAsk || (L.keeperAsk = {}), K = A[pid];
-  if (K && K.stay === L.since) return K.q ? {key: 'life:' + K.q, ...entryOf(g, K.q)} : null;
-  const r = rng(hashSeed('keeperwork', (g.realm && g.realm.seed) || 0, pid, L.since)); A[pid] = {stay: L.since, q: null};
-  // the quest a keeper already gave, still offered, comes first
-  const old = L.quests.find(q => q.giver === pid && (q.state === 'offered' || q.state === 'open')); if (old){ A[pid].q = old.id; return {key: 'life:' + old.id, ...entryOf(g, old.id)}; }
-  if (r() > KEEPER_TUNE.work || L.quests.filter(q => q.state === 'offered').length >= KEEPER_TUNE.offered) return null;
-  const q = keeperQuest(g, pid, r); if (!q) return null; A[pid].q = q.id; return {key: 'life:' + q.id, ...entryOf(g, q.id)};
-}
-function entryOf(g, id){ const L = fixLife(g), q = L.quests.find(x => x.id === id), e = questEntry(g, 'life:' + id);
-  return q ? {name: q.name, text: q.text || '', state: q.state, kind: q.kind, reward: (QUESTS[q.kind] || {}).reward || {}, entry: e} : {name: '', text: '', state: 'gone'}; }
 /* the keepers' own words for what the card can do, for the tips and the handbook */
 export const KEEPER_TIPS = {
-  keeper: {title: 'The person in charge', what: 'Whoever runs a place heroes can visit: the barkeep, the innkeeper, the trader, the smith, the priest and the like. They talk about their town, pass on a rumour, and sometimes have work for the guild.', forWhat: 'News of the town and the roads, leads to dungeons and legends, and work of their own for the guild.',
-    how: 'Tap them in a town: behind the bar or the counter, at the anvil or the altar (pan over a building to see inside). Talk and work only while the Company is in that town; their work is taken up with TAKE IT UP and waits in the QUESTS log.'},
-  keeperWork: {title: 'A keeper\'s work', what: 'A town quest from the person who runs a place: a letter, a debt, a lost thing, a beast. Their trade decides what they ask.', forWhat: 'Gold, regard in their town and the keeper\'s goodwill.',
-    how: 'TAKE IT UP on their card while the Company is in town, or NOT NOW to leave it offered in the QUESTS log until it lapses. One a stay, and not every keeper has work.'},
+  placeKeeper: {title: 'The keeper of the place', what: 'Whoever looks after a place the town\'s own people do not run: the tale room, the parlour, the weirs, a barn or a hut. They talk about their town and pass on a rumour.', forWhat: 'News of the town and the roads, and leads to dungeons, legends and other guilds.',
+    how: 'Tap them in a town while the Company is there (pan over the building to see inside). They have no work to give; for work ask the people who run the inns, shops and temples.'},
   peek: {title: 'Peeking in', what: 'Pan over a building heroes can visit and its roof and front walls come down, so you can see who is inside and what they are doing. Homes stay shut.', forWhat: 'Seeing who is in an inn, a shop or a temple and what they are doing, and finding the person in charge to talk to.',
     how: 'Drag the town so the building is in the middle of the screen. It closes again when you pan away.'}};

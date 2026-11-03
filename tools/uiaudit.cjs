@@ -135,6 +135,11 @@ const STATES = [
   ['quest-card-story', `q.hud.open({k: 'quest', key: 'arc:v_millers', prev: {k: 'quests', back: 'realm'}});`],
   ['journal-quests', `q.hud.journalPage = 'quests'; q.hud.open({k: 'guild', tab: 'journal'});`],
   ['realm-tracked', `const QL = await import('/src/sim/questlog.js'); QL.trackQuest(q.guild, 'life:991'); QL.goQuest(q.guild, 'life:991'); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 700)); q.guild.realm.next = null; q.guild.qlog.track = null;`],
+  // the quest rework (iq-m5-111): a choice on its card and on the decision card, the pursued banner, a keeper's card
+  ['quest-card-choice', `const L = await import('/src/sim/life.js'), q0 = L.fixLife(q.guild).quests.find(x => x.id === 991); q0.ask = {at: 0, def: 'sealed'}; q.hud.open({k: 'quest', key: 'life:991', prev: {k: 'quests', back: 'realm'}});`],
+  ['quest-ask', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600));`],
+  ['quest-banner', `const L = await import('/src/sim/life.js'), q0 = L.fixLife(q.guild).quests.find(x => x.id === 991); q0.ask = null; q0.fork = {id: 'sealed', ok: true, by: 'you', h: 0}; const QL = await import('/src/sim/questlog.js'); QL.pursueQuest(q.guild, 'life:991'); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600));`],
+  ['talk-card', `q.guild.qlog.track = null; q.hud.open({k: 'talk', pid: 'town:0', back: 'realm'});`],
   ['scene-card', `q.hud.open({k: 'realm'}); const t = await q.testScene('toll', 1, 'pay', {text: 'A toll chain across the road to Greywater. No deal to be had: the Company pays two silver a head and walks on, grumbling all the way to the next milestone.', gold: -18, renown: 2, mood: -0.01, draughts: 1, hurt: ['Wren', 'Brann'], detour: 1.5, luck: -1, lost: false}); q.advance(t + 6); await new Promise(r => setTimeout(r, 900));`],
   ['scene-fight', `q.hud.open({k: 'realm'}); await q.testScene('ambush'); q.advance(20); await new Promise(r => setTimeout(r, 700));`],
   ['scene-staged', `q.hud.open({k: 'realm'}); await q.testScene('pilgrims'); q.advance(16); await new Promise(r => setTimeout(r, 700));`],
@@ -179,8 +184,9 @@ const STATES = [
     R.next = null; R.campAsk = null; q.advance(80); q.advance(80); q.hud.open({k: 'town', place: 'highmoor'}); await new Promise(r => setTimeout(r, 2500));`],
   ['svcs-person', `q.hud.open({k: 'svcs', place: 'highmoor', via: 'person', back: 'town'});`],
   ['svc-tavern', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'tavern', via: 'person', back: 'town'});`],
-  // the keeper's card (iq-m5-115): in person with work offered, and away (greyed, with why)
-  ['keeper', `const g = q.guild, T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'saltmere'; } const LI = await import('/src/sim/life.js'); LI.fixLife(g).since = 40; const P = LI.population('saltmere').filter(p => p.head); const p = P.find(p => p.work === 'smithy') || P[0]; q.hud.open({k: 'keeper', place: 'saltmere', info: {pid: p.id, name: p.name, title: p.role, svc: p.work, bname: 'The smithy'}, back: 'town'});`],
+  // the keepers (iq-m5-115, joined with the quest rework at iq-m5-120): a keeper of the view's own in person, a town keeper's tap to the talk card, away (greyed, with why)
+  ['keeper', `const g = q.guild, T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'reedmarsh'; } q.hud.open({k: 'keeper', place: 'reedmarsh', info: {pid: null, name: 'Edda Marsh', title: 'weir-keeper', svc: 'weirs', bname: 'The eel weirs'}, back: 'town'});`],
+  ['keeper-talk', `const g = q.guild, T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'saltmere'; } const LI = await import('/src/sim/life.js'); const p = LI.population('saltmere').find(p => p.head && p.work === 'tavern'); q.hud.openKeeper('saltmere', {pid: p.id, name: p.name, title: p.role, svc: p.work, bname: 'A tavern'});`],
   ['keeper-away', `const g = q.guild, T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'hall'; } q.hud.open({k: 'keeper', place: 'reedmarsh', info: {pid: null, name: 'Edda Marsh', title: 'weir-keeper', svc: 'weirs', bname: 'The eel weirs'}, back: 'town'});`],
   ['svc-market', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'market', via: 'person', back: 'town'});`],
   ['svc-armoury', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'armoury', via: 'person', back: 'town'});`],

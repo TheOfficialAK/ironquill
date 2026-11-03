@@ -12,12 +12,12 @@
 //          screen's middle is over (CityMap.peek); an open building's two back walls stand full height (d.back covers
 //          its far row and column, d.cut never does) and only the walls inside it are cut low; the old rule's reasons
 //          (a Company hero inside, the followed hero) still open their building
-//   data   the keeper's card in person only: away from the town no talk, no rumour, no work (keeperCan, keeperWork); in
-//          person the talk has its lines and a rumour, in plain words with no braces left; a keeper's work is offered
-//          (never taken up behind the player's back) and only to a population keeper; every building heroes can visit
-//          in each lasting place has someone in charge to tap, never a home's
+//   data   the keepers in person only: away from the town no talk (keeperCan, and the quest rework's talkState); in person
+//          every keeper's talk and greeting has its lines and a rumour in plain words with no marks left; every building
+//          heroes can visit in each lasting place has someone in charge to tap, never a home's; a tapped keeper of the
+//          town's own people opens the quest rework's talk card (its WORK is the quest rework's)
 import path from 'path';
-import { ROOT, F } from './lib.mjs';
+import { ROOT, F, read } from './lib.mjs';
 const imp = f => import(path.join(ROOT, f));
 function seeded(seed){ let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0)/4294967296; }; }
 const FIXED = ['market', 'board', 'docks', 'mine', 'stage', 'arena', 'castle', 'fishmarket', 'gardens', 'cemetery'];
@@ -67,29 +67,27 @@ export async function live({secs = 10} = {}){
   return out; }
 
 export async function data(){
-  const out = [], at = 'src/sim/keepertalk.js', KT = await imp('src/sim/keepertalk.js'), GU = await imp('src/sim/guild.js'), LI = await imp('src/sim/life.js'), CM = await imp('src/view/citymap.js'), W = await imp('src/sim/world.js'), GN = await imp('src/sim/guildname.js');
+  const out = [], at = 'src/sim/keepertalk.js', KT = await imp('src/sim/keepertalk.js'), KP = await imp('src/sim/keepers.js'), GU = await imp('src/sim/guild.js'), LI = await imp('src/sim/life.js'), CM = await imp('src/view/citymap.js'), W = await imp('src/sim/world.js'), GN = await imp('src/sim/guildname.js');
   const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0; g.clock = 1800*3 + 12*75;
-  const heads = LI.population('saltmere').filter(p => p.head);
-  // away: nothing but who they are
+  const heads = LI.population('saltmere').filter(p => p.head), view = {name: 'Edda Marsh', role: 'weir-keeper', svc: 'weirs', place: 'saltmere'};
+  // away: nothing but who they are (the talk card of the quest rework says the same for the town's own people)
   g.realm.trip = {phase: 'home', place: 'hall', party: Object.keys(g.heroes).slice(0, 4)};
   if (KT.keeperCan(g, 'saltmere').ok) out.push(F('error', 'keeper', 'A keeper in Saltmere can be talked to while the Company is at the hall.', at, 'In person only.'));
-  if (heads.some(p => KT.keeperWork(g, p.id))) out.push(F('error', 'keeper', 'A keeper offered work while the Company was elsewhere.', at, 'In person only.'));
   if (!/Only in person/.test(KT.keeperCan(g, 'saltmere').why || '')) out.push(F('error', 'keeper', 'Away from the town the card does not say why its talk waits.', at));
-  // in person
+  if (heads.some(p => (KP.talkState(g, p.id) || {}).here)) out.push(F('error', 'keeper', 'The talk card says the Company is with a keeper while it is at the hall.', 'src/sim/keepers.js talkState'));
+  // in person: every keeper's greeting and talk clean, in their own words
   g.realm.trip = {phase: 'home', place: 'saltmere', party: Object.keys(g.heroes).slice(0, 4)}; LI.fixLife(g).since = 40;
-  let offered = 0, bad = 0, taken = 0, ex = '';
-  for (const p of heads){ const T = KT.keeperTalk(g, KT.keeperWho(p.id)), all = T.lines.concat([T.rumour]).map(s => GN.fillGuild(s));
-    if (T.lines.length < 2 || !T.rumour) { bad++; ex = ex || `${p.role}: ${T.lines.length} lines`; }
-    for (const s of all) if (/[{}«»]|undefined|null|NaN|\bthe The\b|\s\s/.test(s)){ bad++; ex = ex || s; }
-    const Wk = KT.keeperWork(g, p.id); if (Wk){ offered++; if (Wk.state === 'open') taken++; } }
+  let bad = 0, ex = '', n = 0;
+  for (const K of heads.map(p => KT.keeperWho(p.id)).concat([view])){ const T = KT.keeperTalk(g, K), all = T.lines.concat([T.rumour]).map(s => GN.fillGuild(s)); n++;
+    if (K.pid) all.push(GN.fillGuild(KP.greeting(g, K.pid)));
+    if (T.lines.length < 2 || !T.rumour){ bad++; ex = ex || `${K.role}: ${T.lines.length} lines`; }
+    for (const s of all) if (!s || /[{}«»]|undefined|null|NaN|\bthe The\b|\s\s|""/.test(s)){ bad++; ex = ex || s; } }
   if (bad) out.push(F('error', 'keeper', `The keepers' talk has ${bad} slips (${ex}).`, at));
-  if (taken) out.push(F('error', 'keeper', `${taken} keepers' work was taken up behind the player's back (it must wait offered).`, 'src/sim/life.js keeperQuest'));
-  if (!offered) out.push(F('warn', 'keeper', 'No keeper in Saltmere had work on a stay.', at));
-  if (KT.keeperWork(g, null)) out.push(F('error', 'keeper', 'A keeper of the view\'s own offered work.', at));
-  // every building heroes can visit has someone in charge, never a home
-  let none = 0, nb = 0, wrong = 0; const ids = W.PLACES.filter(p => !p.dyn).map(p => p.id);
-  for (const id of ids.filter((x, i) => i % 2 === 0 || x === 'town')){ const c = new CM.CityMap(id); for (const b of c.closed){ if (b.svc === 'home' && c.keepers.has(b)) wrong++; if (!CM.peekable(b) || b.chapter || b.guild) continue; nb++; if (!c.keepers.has(b)) none++; } }
+  // every building heroes can visit has someone in charge, never a home; the town's own people go to the talk card
+  let none = 0, nb = 0, wrong = 0, made = 0; const ids = W.PLACES.filter(p => !p.dyn).map(p => p.id);
+  for (const id of ids.filter((x, i) => i % 2 === 0 || x === 'town')){ const c = new CM.CityMap(id); for (const b of c.closed){ if (b.svc === 'home' && c.keepers.has(b)) wrong++; if (!CM.peekable(b) || b.chapter || b.guild) continue; nb++; const k = c.keepers.get(b); if (!k) none++; else if (!k.person) made++; } }
   if (none) out.push(F('error', 'keeper', `${none} of ${nb} buildings heroes can visit have nobody in charge to tap.`, 'src/view/citymap.js keepers'));
   if (wrong) out.push(F('error', 'keeper', `${wrong} homes have a keeper.`, 'src/view/citymap.js keepers'));
-  out.push(F('info', 'keeper', `Saltmere's ${heads.length} keepers: talk and a rumour each in person, ${offered} with work offered; away, none. ${nb} buildings to visit checked, each with someone in charge.`, at));
+  const H = read('src/view/hud.js'); if (!/openKeeper\(place, info\)\{ if \(info && info\.pid\)\{ this\.openTalk\(info\.pid\)/.test(H)) out.push(F('error', 'keeper', 'A tapped keeper of the town\'s own people no longer opens the quest rework\'s talk card (hud.openKeeper to openTalk).', 'src/view/hud.js openKeeper'));
+  out.push(F('info', 'keeper', `${n} keepers' talk read in person (Saltmere's and a weir-keeper), none away; ${nb} buildings to visit checked, each with someone in charge (${made} keepers of the view's own, the rest the town's people, who open the talk card).`, at));
   return out; }

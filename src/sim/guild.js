@@ -48,7 +48,7 @@ const VALUE_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
 export function newGuild(){ return fixGuild(blank()); }
 function blank(){
   return {v: 1, gold: 0, heroes: {}, stash: [], materials: {scrap: 0, dust: 0, essence: 0, ember: 0}, applied: null, nextItem: 1, notes: [],
-    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true, fitGear: 'all'}, bonds: {}, memory: [], contracts: 0,
+    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true, fitGear: 'all', quests: 'all'}, bonds: {}, memory: [], contracts: 0,
     clock: 0, rooms: {}, project: null, recruits: [], perks: {}, realm: null};
 }
 export function fixGuild(g){
@@ -238,7 +238,7 @@ function settleSite(g, run){
   if (first) addTrophy(g, s);
   // the site's own master (iq-m5-054): the Bestiary records it the first time it falls, and counts each time after
   const BS = R.boss && R.boss.slain && R.boss.site === s.id ? bossSpec(s) : null, bRec = BS ? recordBoss(g, BS, dayNo(g)) : null;
-  if (bRec && bRec.kills === 1) RL.feed.push({day: dayNo(g), text: `The Bestiary records a new master: ${BS.name}, ${({undead: 'one of the undead', cultist: 'of the Ashen Cult', beast: 'a great beast', construct: 'an engine of the old smiths', fungal: 'a great growth of the dark', drowned: 'one of the drowned', fey: 'one of the Old Folk', demon: 'a demon out of the pit'})[BS.fam] || 'a great foe'}, the lord of ${s.name}.`, good: true});
+  if (bRec && bRec.kills === 1) RL.feed.push({day: dayNo(g), text: `The Bestiary records a new master: ${BS.name}, ${({undead: 'one of the undead', cultist: 'of the Ashen Cult', beast: 'a great beast', construct: 'an engine of the old smiths', fungal: 'a great growth of the dark', drowned: 'one of the drowned', fey: 'one of the Old Folk', demon: 'a demon out of the pit', barrow: 'a king of the barrow dead', sylvan: 'an old spirit of the woods', bound: 'a spirit that broke its bindings', troll: 'a troll grown old and huge', giant: 'a lord of the giants', gloom: 'a seer of the Sightless', crone: 'a mother of the rook-crones', wraith: 'a queen of the pale spirits', brood: 'a brood queen of the spiders', lurker: 'a lurker grown huge in the dark'})[BS.fam] || 'a great foe'}, the lord of ${s.name}.`, good: true});
   if (R.won && !R.summary && R.time > 0 && !run.squadName){ const mn = Math.round(R.time/60*10)/10; if (st.fast == null || mn < st.fast) st.fast = mn; }      // the guild's fastest clear here, played out (the leaderboards, sim/rivals.js boards)
   if (R.won){ st.clears++; st.grown = 0; st.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; }
   // a Deathmark call: turned back at the lair door, or fell back out of the arena (the boss heals, and remembers them)
@@ -309,7 +309,7 @@ export function rescue(g, run){
   const who = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0], where = site ? site.name : 'the dungeon';
   const squad = ((g.squads || {}).list || []).find(S => S.trip && S.trip.site === run.site && S.name !== run.squadName);
   let by, text, fee = 0, left = 0, hours = 0;
-  const rv = run.rival && run.rival.name ? run.rival : run.meet && run.meet.met && run.meet.kind !== 'turn' && run.meet.who === 'rival' ? {name: run.meet.name} : null;      // (a party met inside, iq-m5-067)
+  const rv = run.rival && run.rival.name ? run.rival : run.meet && run.meet.met && run.meet.kind !== 'turn' && run.meet.who === 'rival' && !['back', 'beaten'].includes((R.meet || {}).end) ? {name: run.meet.name} : null;      // (a party met inside and still in there, iq-m5-067, iq-m5-110)
   if (rv){ run.rival = Object.assign({}, run.rival || {}, rv); by = 'rival'; fee = Math.round(R.gold*.4); hours = 1;
     text = `Every one of the Company fell in ${where}. Heroes of ${run.rival.name}, working the same halls, found ${who} where they lay and carried them out, keeping ${fee} gold of the haul for their trouble.`;
     const q = ((g.realm.rivals || {}).list || []).find(z => z.name === run.rival.name); if (q) touchRival(g, q, 5, 'dungeon', 'Carried the fallen Company out of a dungeon, for a share of the haul.'); }

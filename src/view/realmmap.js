@@ -11,6 +11,8 @@
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { isTank } from '../sim/classes.js';
 import { arcMarks } from '../sim/arcs.js';
+import { questMarks, pursuedBanner } from '../sim/questlog.js';      // the quest marks by kind and the pursued road (iq-m5-111)
+import { pathBetween, legHours } from '../sim/company.js';
 import { squadAt } from '../sim/squads.js';
 import { glow } from '../gfx/draw.js';
 import { text as ftext, textWidth } from '../gfx/font.js';
@@ -1079,11 +1081,26 @@ export class RealmMap {
       this.labels.push({x, y: y + ry, text: h.name.toUpperCase(), town: true}); this.hits.push({id: h.id, x: x - h.R*.9, y: y - h.R*.6, w: h.R*1.8, h: h.R*1.15}); QP[h.id] = [x, y - Math.round(h.R*.6) - 6];
       if (T && T.phase === 'home' && T.place === h.id){ c.fillStyle = P.out; c.fillRect(x, y - 30, 1, 22); gflag(c, g, x + 1, y - 30, 8, 6);
         this.labels.push({unit: true, own: true, x, y: y - 32, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); } }      // one tag for the Company, styled as a group's (the user, 31 Oct)
-    // quest marks: a bobbing pennant over each place or site an open quest wants (gold for the story)
-    for (const q of [...arcMarks(g), ...qdMarks(g)]){ const p = QP[q.id]; if (!p) continue; const bob = Math.round(Math.sin(t*3 + p[0]*.1)*2), X = Math.round(p[0]) + 8, Y = Math.round(p[1]) + bob;
-      glow(c, X, Y - 4, 12, q.main ? '255,210,90' : '210,220,255', .45); c.fillStyle = P.out; c.fillRect(X - 4, Y - 10, 9, 11); c.fillStyle = q.main ? '#e8b04a' : '#d8d0c0'; c.fillRect(X - 3, Y - 9, 7, 9);
-      c.fillStyle = q.main ? '#5a3a10' : '#2a2840'; c.fillRect(X, Y - 8, 1, 4); c.fillRect(X, Y - 3, 1, 1);
-      this.hits.unshift(q.arc ? {id: 'quest:' + q.arc, place: q.id, x: X - 9, y: Y - 14, w: 18, h: 18} : {id: q.id, x: X - 9, y: Y - 14, w: 18, h: 18}); }      // (a town quest's own dungeon: its sheet)      // tap a quest mark: the quest, and the Company sent there (hud.js placeSheet)
+    // quest marks by kind (iq-m5-111, the quest rework; sim/questlog.js questMarks): a gold diamond for the story, a silver
+    // one for a tale, a gold ! for a town quest in hand (at the town or dungeon it sends the Company to), a pale dashed ?
+    // for one offered in a known town; the pursued one larger with a ring, and its road drawn from the Company with the
+    // hours. A tap opens the quest's card
+    { let QM = []; try { QM = questMarks(g); } catch (e) { QM = []; }
+      const PB = QM.find(q => q.pursued) ? pursuedBanner(g) : null;
+      if (PB && PB.to){ const pts = pathBetween(PB.from, PB.to, g), pp = this.partyPt(g); c.save(); c.strokeStyle = 'rgba(242,197,94,.85)'; c.lineWidth = 2; c.setLineDash([4, 4]); c.lineDashOffset = -Math.floor(t*8) % 8; c.beginPath();
+        const P0 = pp ? S(pp[0], pp[1]) : null; if (P0) c.moveTo(P0[0], P0[1] - 4); pts.forEach(([x0, y0], i) => { const [X, Y] = S(x0, y0); if (i || P0) c.lineTo(X, Y - 4); else c.moveTo(X, Y - 4); }); c.stroke(); c.restore();
+        const L0 = pts[pts.length - 1]; if (L0){ const [X, Y] = S(L0[0], L0[1]); const hrs = Math.max(1, Math.round(legHours(g, pts))); this.labels.push({x: X, y: Y + 14, text: `${hrs} H`, why: true}); } }
+      for (const q of QM){ const p = QP[q.id]; if (!p) continue; const bob = Math.round(Math.sin(t*3 + p[0]*.1)*2), X = Math.round(p[0]) + 8, Y = Math.round(p[1]) + bob, big = q.pursued;
+        const col = q.mark === 'story' ? ['#e8b04a', '#5a3a10', '255,210,90'] : q.mark === 'tale' ? ['#d8d0c0', '#2a2840', '210,220,255'] : q.mark === 'town' ? ['#f2c55e', '#4a3a12', '255,214,120'] : ['#9a94b0', '#2c2839', '200,200,230'];
+        glow(c, X, Y - 4, big ? 16 : 12, col[2], big ? .6 : .4);
+        if (big){ const k2 = (t % 1.2)/1.2; c.strokeStyle = `rgba(242,197,94,${(1 - k2).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(X, Y - 4, 8 + k2*10, (8 + k2*10)*.6, 0, 0, 7); c.stroke(); }
+        if (q.mark === 'story' || q.mark === 'tale'){ const r = big ? 6 : 5; c.fillStyle = P.out; c.beginPath(); c.moveTo(X, Y - 5 - r - 1); c.lineTo(X + r + 1, Y - 5); c.lineTo(X, Y - 5 + r + 1); c.lineTo(X - r - 1, Y - 5); c.fill();
+          c.fillStyle = col[0]; c.beginPath(); c.moveTo(X, Y - 5 - r); c.lineTo(X + r, Y - 5); c.lineTo(X, Y - 5 + r); c.lineTo(X - r, Y - 5); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(X - 1, Y - 5 - r + 2, 2, 2); }
+        else { c.fillStyle = P.out; c.fillRect(X - 4, Y - 11, 9, 12); c.fillStyle = q.mark === 'offered' ? '#1c1924' : col[0]; c.fillRect(X - 3, Y - 10, 7, 10);
+          if (q.mark === 'offered'){ c.fillStyle = col[0]; for (let i = 0; i < 7; i += 2){ c.fillRect(X - 3 + i, Y - 10, 1, 1); c.fillRect(X - 3 + i, Y - 1, 1, 1); } for (let i = 0; i < 10; i += 2){ c.fillRect(X - 3, Y - 10 + i, 1, 1); c.fillRect(X + 3, Y - 10 + i, 1, 1); }
+            c.fillRect(X - 1, Y - 8, 3, 1); c.fillRect(X + 1, Y - 7, 1, 2); c.fillRect(X, Y - 5, 1, 1); c.fillRect(X, Y - 3, 1, 1); }
+          else { c.fillStyle = col[1]; c.fillRect(X, Y - 8, 1, 4); c.fillRect(X, Y - 3, 1, 1); } }
+        this.hits.unshift({id: 'qk:' + q.key, mark: q.mark, x: X - 9, y: Y - 15, w: 18, h: 19}); } }
     // the fog banks over the low wet ground, or the morning's mist along the water (iq-m5-087), under the travellers
     { const F = this.fogAmount(g, hour, weatherAt(g)); if (F) this.fogLayer(c, ox, oy, vw, vh, t, F); }
     TRACK = [];

@@ -11,6 +11,8 @@
    sim/life.js) going about their day; the Company walks to whatever it is doing (lifeNow). Cosmetic only: reads the
    guild, never changes it; the layout is seeded by the place so it never changes.
    Interface (main.js): new CityMap(placeId); .place; sync(g, away); tick(g, dt); view(g); pan(sx, sy); cam; L. */
+import { folkLook, COMMON } from './folklook.js';
+import { keeperMarks } from '../sim/keepers.js';      // the marks over heads (iq-m5-111)
 import { guildCols, heraldryOf, heraldryKey } from '../sim/livery.js';      // a chapter house in the guild's colours and banner (iq-m5-066e)
 import { heroChat, heroExchange, folkMood } from '../sim/chitchat.js';
 import { raidedNow } from '../sim/changes.js';
@@ -1974,15 +1976,8 @@ function enrich(b, C){
 }
 
 /* ------------------------------------------------------------------ the people */
-const LOOK = {guard: ['tf_guard', 'tf_guard_b'], priest: ['tf_priest', 'tf_nun'], smith: ['tf_smith'], forgemaster: ['tf_smith'], miner: ['tf_miner'], docker: ['tf_docker', 'tf_sailor'],
-  fishwife: ['tf_fishwife'], noble: ['tf_noble_m', 'tf_noble_f'], steward: ['tf_noble_m'], trader: ['tf_merchant', 'tf_woman_b'], jeweller: ['tf_merchant'], crier: ['tf_merchant'],
-  'guild clerk': ['tf_merchant', 'tf_scholar'], scholar: ['tf_scholar'], almoner: ['tf_nun'], player: ['tf_bard'], skald: ['tf_bard'], child: ['tf_child_a', 'tf_child_b'],
-  beggar: ['tf_beggar'], farmer: ['tf_farmer'], hermit: ['tf_elder'], innkeeper: ['tf_man_c', 'tf_wench'], barkeep: ['tf_wench', 'tf_man_a'], 'bath keeper': ['tf_wench'],
-  armourer: ['tf_smith'], 'journeyman armourer': ['tf_smith'], fitter: ['tf_man_b'], 'spa keeper': ['tf_woman_d'], 'bath attendant': ['tf_wench'], masseuse: ['tf_woman_b'], tailor: ['tf_merchant', 'tf_woman_b'],
-  seamstress: ['tf_woman_c', 'tf_woman_a'], baker: ['tf_man_c'], 'baker\'s boy': ['tf_child_a'], moneychanger: ['tf_merchant'], 'counting clerk': ['tf_scholar'], 'head gardener': ['tf_farmer'], groundskeeper: ['tf_farmer', 'tf_man_b'],
-  gravedigger: ['tf_man_d'], verger: ['tf_priest'], castellan: ['tf_noble_m'], herald: ['tf_noble_m', 'tf_guard_b'], 'knight of the keep': ['tf_guard'], factor: ['tf_merchant'], fisher: ['tf_sailor'], founder: ['tf_smith'], striker: ['tf_smith'], 'hearth-keeper': ['tf_wench'],
-  'arms master': ['tf_guard'], 'pit fighter': ['tf_man_d'], ostler: ['tf_man_b'], apothecary: ['tf_woman_d', 'tf_elder'], washer: ['tf_woman_c', 'tf_woman_a'], porter: ['tf_man_d', 'tf_docker'], carter: ['tf_man_a', 'tf_man_b']};
-const COMMON = ['tf_man_a', 'tf_man_b', 'tf_man_c', 'tf_woman_a', 'tf_woman_b', 'tf_woman_c', 'tf_woman_d', 'tf_elder', 'tf_child_a', 'tf_child_b'];
+/* the townsfolk's looks by their role: view/folklook.js (iq-m5-111: a look of the person's own sex, shared with the
+   portraits on quest cards and the talk card) */
 const SAY = {
   // the common room (iq-m5-076): the minstrel's songs (the realm's own, never a real song's words), the barmaids, the
   // patrons' toasts, and the courtesans' few words, kept plain and polite (the standing rule: tasteful and off-screen)
@@ -2086,7 +2081,7 @@ export class CityMap {
     let pop = []; try { pop = population(this.place); } catch (e) { pop = []; }
     for (const p of pop){
       const h = hsh(p.id), work = p.work && bySvc[p.work] ? bySvc[p.work][h % bySvc[p.work].length] : null, home = homes.length ? homes[h % homes.length] : null;
-      const looks = LOOK[p.role] || COMMON, look = looks[(h >>> 3) % looks.length];
+      const look = folkLook(p);
       const [x, y] = this.near(work || home) || L.square;
       this.walkers.set(p.id, this.walker(p.id, p.name, [look], x, y, {person: p, role: p.role, work, home, cls: p.cls, wait: (h % 100)/20}));
       if (work && work.round && L.round && L.round.stalls.length) this.walkers.get(p.id).stall = L.round.stalls[(h >>> 5) % L.round.stalls.length];      // a round market's traders keep their own stalls
@@ -2177,6 +2172,9 @@ export class CityMap {
     for (const {q, h} of vis) if (!this.walkers.has('r_' + h.name)){ const [x, y] = this.L.gate; this.walkers.set('r_' + h.name, this.walker('r_' + h.name, h.name, null, x, y, {rival: q.name, cls: h.cls, banner: q.banner.cols, wait: Math.random()*2})); delete this.walkers.get('r_' + h.name).layers; }
     for (const k of [...this.walkers.keys()]) if (k.startsWith('r_') && !want.has(k)) this.walkers.delete(k);
     // the guild's own: in Greywater, heroes resting at home; anywhere, the Company when it is staying here (its wounded too, resting)
+    // the marks over heads (iq-m5-111, sim/keepers.js): a gold ! over a keeper with work, a silver ? over someone a quest
+    // wants; only while the Company is here (refreshed now and then: reading the marks walks the quests)
+    if (!this._mkT || performance.now() - this._mkT > 1500){ this._mkT = performance.now(); let MK = {}; try { MK = keeperMarks(g, this.place); } catch (e) {} for (const w of this.walkers.values()) if (w.person) w.mark = MK[w.person.id] || null; }
     const T0 = g.realm && g.realm.trip, staying = T0 && T0.phase === 'home' && (T0.place || 'hall') === this.place;
     const here0 = staying ? new Set(T0.party || []) : new Set(), hurt0 = staying ? new Set(T0.carry || []) : new Set();
     const here = Object.entries(g.heroes || {}).filter(([n, h]) => here0.has(n) || hurt0.has(n) || (this.place === 'town' && !away.has(n) && !injured(g, h) && (E ? h.duty !== 'guard' : h.duty === 'rest' || h.duty === 'party')));
