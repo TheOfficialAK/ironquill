@@ -16,6 +16,7 @@ function skyOf(g, o){ const W = weatherAt(g); if (W.k !== 'rain' && W.k !== 'sto
   const p = n ? precipFalls(n[0], n[1], P ? P.region : 'vellmarch', seasonAt(Math.floor((g.clock || 0)/DAY) + 1).month) : 0; return p === 2 && W.k === 'rain' ? Object.assign({}, W, {k: 'snow'}) : W; }
 import { moodExchange, moodLine, FOLK, MINSTREL, PATRON } from './mood.js';
 import { questLog } from './questlog.js';
+import { saidLately, VIEW_MEM } from './voices.js';
 
 const PLACE_KIND = {
   capital: ['I have never seen so many people in one street.', 'The palace looks taller every time.', 'Everything in {place} costs twice what it should.', 'You could get lost in {place} for a week.', 'The cathedral bells again. Every hour, on the hour.', 'Half the realm\'s gold walks these streets.'],
@@ -36,19 +37,24 @@ const PURPOSE_SAY = {
   recruit: ['Keep an eye out for anyone handy with a blade.', 'We could use another pair of hands.', 'Ask at the tavern. The good ones drink early.'],
   sell: ['The pack is heavy. Time to lighten it.', 'Somebody here will pay for this junk.', 'Sell it before we have to carry it again.'],
   rebuild: ['Roll up your sleeves. This town needs us.', 'Bricks, again. At least nobody bites.']};
-const QUEST_SAY = ['We came for "{quest}". Let us not forget it.', '"{quest}" will not finish itself.', 'Somebody is counting on us for "{quest}".', 'After "{quest}", I want a long sleep.', 'What do you make of "{quest}"?', 'I keep thinking about "{quest}".'];
+/* the quest in hand, said the way people mention a job (iq-m5-114: its title is the journal's, never said in quotes) */
+const QUEST_SAY = ['We\'re not here for the sights. There\'s the job.', 'Don\'t forget why we came.', 'Somebody\'s counting on us for this one.', 'After this job, I want a long sleep.', 'What do you make of this business we\'ve taken on?', 'I keep turning this job over in my head.',
+  'The sooner it\'s done, the sooner we\'re home.', 'Any word on the job?', 'This job\'s been nagging at me.', 'Let\'s not dawdle. People are waiting on us.'];
 const WX_SAY = {rain: ['Rain again. My boots will never be dry.', 'At least the rain keeps the dust down.', 'Get under the eaves.', 'Wet to the skin, and smiling. Look at me.'],
-  storm: ['Listen to that thunder.', 'Nobody sane is out in this.', 'The roof is holding. Just.'],
+  storm: ['Listen to that thunder.', 'Nobody sane is out in this.', 'The roof\'s holding. Just.', 'That one shook the windows.', 'Stay in, I would.'],
   snow: ['Snow again. My toes gave up an hour ago.', 'Watch the ice by the well.', 'Hear how quiet the snow makes everything?', 'Knock the snow off your boots before you come in.'],
-  fog: ['Cannot see the end of the street.', 'Fog like this hides things. Stay close.', 'Damp to the bone in this fog.'],
-  clear: ['Fine day for it.', 'Sun on my face. I had forgotten.', 'Clear skies. Good walking weather tomorrow.'],
-  night: ['Late. We should turn in.', 'The stars are out. Make a wish.', 'Lamps lit already? Where does the day go?']};
-const MATE_SAY = ['{mate} snores like a bear in a barrel.', 'Has anyone seen {mate}?', '{mate}, it is your round.', '{mate} has got sharper since the last dungeon.', 'I would follow {mate} into any crypt. Do not tell them.',
-  '{mate} owes me a silver. Again.', 'Where would we be without {mate}?', '{mate} keeps humming the same song.', 'Watch {mate}. They are up to something.', 'Did {mate} eat my pie?', '{mate} fought well last time.', 'I worry about {mate}. They push too hard.',
-  '{mate} says the next one is easy. {mate} always says that.', 'Somebody get {mate} a proper hat.'];
-const HALL_SAY = ['The hall looks better every week.', 'Remember when this was a ruin with a tent in it?', 'The Steward has his ledger out again.', 'Home. Proper home.', 'Who left the forge door open?', 'The training yard needs new straw dummies.',
-  'I could sleep for a week in those bunks.', 'The cook tried something new. I am not sure about it.', 'Somebody is always hammering.'];
-const CAMP_SAY = ['Who has first watch?', 'Pass the bread, and the salt.', 'Another night under canvas.', 'The fire is the best part of any camp.', 'My boots are still wet.', 'One more contract from here, then home.', 'The smith did good work today.', 'Quiet out tonight. I do not trust it.'];
+  fog: ['Can\'t see the end of the street.', 'Fog like this hides things. Stay close.', 'Damp to the bone in this fog.', 'Lost the church tower completely.', 'It\'ll burn off by noon.'],
+  clear: ['Fine day for it.', 'Sun on my face. I\'d forgotten what that\'s like.', 'Good walking weather tomorrow, if it holds.', 'Warm, for once.', 'Not a cloud anywhere.'],
+  night: ['Late. We should turn in.', 'Stars are out.', 'Lamps lit already? Where does the day go?', 'One more, then bed.', 'Quiet out, this late.']};
+const MATE_SAY = ['{mate} snores like a bear in a barrel.', 'Has anyone seen {mate}?', 'Your round, {mate}.', '{mate}\'s got sharper since the last job.', 'I\'d follow {mate} into any crypt. Don\'t tell them.',
+  '{mate} still owes me a silver.', '{mate} keeps humming that same song.', 'Watch {mate}. They\'re up to something.', 'Who ate my pie? Was it you, {mate}?', 'I worry about {mate}. They push too hard.',
+  '{mate} says the next one\'s easy. They always say that.', 'Somebody get {mate} a proper hat.', 'Did {mate} ever get that boot mended?', '{mate}\'s been quiet today.', 'I\'ll say this for {mate}: never late.'];
+const HALL_SAY = ['The hall looks better every week.', 'Remember when this was a ruin with a tent in it?', 'The Steward\'s got his ledger out again.', 'Home. Proper home.', 'Who left the forge door open?', 'The training yard needs new straw dummies.',
+  'I could sleep for a week in those bunks.', 'The cook\'s tried something new. I\'m not sure about it.', 'Somebody\'s always hammering.', 'Somebody\'s pinched my good blanket.', 'The new roof keeps the rain out. Mostly.', 'Smells like bread. Proper bread.',
+  'Quiet without the Company here.', 'The dog\'s got into the kitchen again.', 'Somebody should mend that gate.'];
+const CAMP_SAY = ['Who\'s got first watch?', 'Pass the bread, and the salt.', 'Another night under canvas.', 'Best part of any camp, a fire.', 'My boots are still wet.', 'One more job from here, then home.', 'Quiet out tonight. I don\'t trust it.',
+  'Shove up, you\'re in the smoke.', 'Who packed the onions? Thank you.', 'That log\'s too wet. It\'ll only spit.', 'My back\'s going to hate this ground.', 'Somebody stir the pot.', 'Listen to the wind in those trees.',
+  'Don\'t sit on my bedroll.', 'Is that owl following us?', 'I\'ll sleep in my boots tonight.'];
 
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 /* the count of lines it can say (for the notes and the policing) */
@@ -59,15 +65,17 @@ export function heroChat(g, name, where, o, rnd){
   const r = rnd || Math.random, pick = a => a[Math.floor(r()*a.length)], P = o && o.place ? placeById(o.place) : null, mates = ((o && o.mates) || []).filter(n => n !== name && g.heroes[n]);
   const pool = [];
   const add = (lines, w, v) => { if (lines && lines.length) pool.push([lines, w, v || {}]); };
-  if (mates.length) add(MATE_SAY, 2, {mate: pick(mates)});
+  if (mates.length && !VIEW_MEM.names.slice(-3).some(Boolean)) add(MATE_SAY, 2, {mate: pick(mates)});      // (not straight after a line that named someone, iq-m5-114)
   const W = skyOf(g, o), wx = o && o.night ? 'night' : W.k === 'cloud' ? null : W.k; if (wx) add(WX_SAY[wx], wx === 'clear' ? .8 : 1.6);
   const q = questLog(g).find(e => e.state === 'inhand' || e.tracked) || questLog(g).find(e => e.state === 'accepted'); if (q) add(QUEST_SAY, where === 'town' ? 1.2 : .8, {quest: q.title});
   if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
   if (where === 'hall') add(HALL_SAY, 2);
   if (where === 'camp') add(CAMP_SAY, 2);
   if (!pool.length) return null;
-  let t = r()*pool.reduce((a, p) => a + p[1], 0); for (const [lines, w, v] of pool){ t -= w; if (t <= 0) return fill(pick(lines), v); }
-  const [lines, , v] = pool[pool.length - 1]; return fill(pick(lines), v);
+  // a line said lately (by anyone) is not said again inside the span (iq-m5-114); a pool with nothing fresh steps aside
+  for (const p of pool) p[0] = p[0].filter(t => !saidLately(null, fill(t, p[2]))); const live = pool.filter(p => p[0].length); if (!live.length) return null;
+  let t = r()*live.reduce((a, p) => a + p[1], 0); for (const [lines, w, v] of live){ t -= w; if (t <= 0) return fill(pick(lines), v); }
+  const [lines, , v] = live[live.length - 1]; return fill(pick(lines), v);
 }
 
 /* ---------------------------------------------------------------- the mood of the place (iq-m5-078, sim/mood.js)

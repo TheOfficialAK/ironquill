@@ -12,7 +12,7 @@
 import { CONVOS, SOLO, THEMES } from './banter.js';
 import { letterOf, castParts, partsOf, FOUNDER_PART } from './classes.js';
 import { hasTrait } from './people.js';
-import { voiceFor, speak } from './voices.js';
+import { voiceFor, speak, newTalkMem, saidLately, noteSaid } from './voices.js';
 import { moodExchange } from './mood.js';
 
 /* ---------------------------------------------------------------- blackboard */
@@ -33,135 +33,135 @@ export function note(run, k, data){
 const T = {
   equip: {
     open: {
-      gruff: ["{b}. New {item}. Suits you.", "That {item} fits you better than the last one, {b}.", "Look after that {item}, {b}. It will look after you.", "Strap that {item} tight, {b}."],
-      dry: ["Nice {item}, {b}. Did it come with the previous owner?", "{b}, the {item}. Very dashing. Very used.", "Ooh, {b} got the {item}. I want it noted I saw it first.", "{b} in a {item}. The dungeon trembles."],
-      grand: ["Ah, the {item}. Respectable workmanship, {b}. Late period, I should think.", "{b}, that {item} is better than anything you could afford.", "A fine {item}. Do try not to lose it in a puddle, {b}."],
-      warm: ["Oh, {b}, the {item} looks lovely on you.", "That {item} will keep you safer, {b}. I am glad.", "Look at you, {b}. Proper kit at last."],
-      eager: ["{b}! The {item}! Can I hold it? Just once?", "Ooh, a {item}! That is so good, {b}!", "{b}, you look like a proper hero now!"],
-      nervous: ["Is the {item} safe, {b}? Not cursed or anything?", "That {item} looks good, {b}. I think. Does it pinch?", "Um, {b}, check the {item} for spiders first."],
-      blunt: ["{b}. {item}. Better than your old one.", "Wear the {item}, {b}. Stop admiring it.", "Good. {b} has a {item}. Moving on."],
-      poetic: ["The {item} sits on you like dusk on a hill, {b}.", "{b}, that {item} had a story. Now it has you.", "A {item}, {b}. Old hands made it, new hands carry it."],
-      devout: ["May the {item} guard you as the Light does, {b}.", "A gift from the deep, {b}. Give thanks for the {item}.", "Bless that {item}, {b}. And the one who wears it."],
-      sly: ["Nice {item}, {b}. What would you sell it for?", "{b}, if you ever tire of that {item}, I know a man.", "That {item} is worth a week at the inn, {b}."],
-      cheerful: ["Look at {b} in the {item}! Smashing!", "The {item} suits you, {b}. Everything suits you!", "A new {item}, {b}? Best thing all day!"],
-      stoic: ["The {item}. Good, {b}.", "{b}. It fits.", "Wear it well, {b}."]
+      gruff: ["New {thing}? Suits you.", "That's better than the last lot you had.", "Look after that kit. It'll look after you.", "Strap that down tight before we move."],
+      dry: ["Nice {thing}. Did it come with the previous owner?", "Oh, very dashing. Very used.", "I saw that first, for the record.", "New {thing}. Very fetching."],
+      grand: ["Respectable workmanship, that. Late period, I'd say.", "That's better than anything you could afford, {b}.", "Do try not to lose it in a puddle."],
+      warm: ["Oh, that looks lovely on you.", "That'll keep you safer. Good.", "Look at you. Proper kit at last."],
+      eager: ["Ooh, can I hold it? Just once?", "That's so good, {b}!", "You look like a proper hero now!"],
+      nervous: ["Is that safe? Not cursed or anything?", "Does it pinch? It looks like it pinches.", "Check it for spiders first."],
+      blunt: ["Better than your old one.", "Wear it. Stop admiring it.", "Good. Moving on."],
+      poetic: ["Somebody wore that a long time ago, you know.", "There's a story in that kit. Now you're in it.", "Old hands made that."],
+      devout: ["That'll keep you, {b}.", "Well found. Wear it in good health.", "Somebody made that with care. You can tell."],
+      sly: ["What would you sell it for? Roughly?", "If you tire of that, I know a man.", "That's worth a week at the inn, that."],
+      cheerful: ["Oh, that suits you!", "New {thing}? Best thing all day.", "Look at you, all kitted out!"],
+      stoic: ["Good.", "It fits.", "Wear it well."]
     },
     reply: {
       gruff: ["It will do.", "Holds up. That is what matters.", "Hm. Heavier than it looks."],
       dry: ["I know. I look incredible.", "Finders keepers.", "It squeaks a bit. I like it."],
-      grand: ["I accept your admiration.", "It will do until something worthy of me turns up.", "Naturally, I chose it for its historical interest."],
-      warm: ["Thank you. I will take care of it.", "It feels a little like luck.", "I will say a word over it tonight."],
-      eager: ["I know! Look at it shine!", "Best find ever! Well, this week!", "I am never taking it off."],
-      nervous: ["You think so? It feels a bit loose.", "I hope it holds when it counts.", "It is not cursed. I checked. Twice."],
+      grand: ["I'll accept your admiration.", "It'll do until something worthy turns up.", "I chose it for its historical interest, naturally."],
+      warm: ["Thank you. I'll take care of it.", "Feels a bit like luck.", "I'll look after it."],
+      eager: ["I know! Look at it!", "Best find this week!", "I'm never taking it off."],
+      nervous: ["You think so? It feels a bit loose.", "I hope it holds when it counts.", "It's not cursed. I checked. Twice."],
       blunt: ["It works. That is enough.", "Fine. Let us go.", "Better than nothing."],
-      poetic: ["It hums when I move. Can you hear it?", "It remembers its last owner. I will be kinder.", "Like wearing someone else's dream."],
-      devout: ["The Light provides.", "I give thanks for it.", "I will bless it at the next shrine."],
+      poetic: ["It still smells of the last owner's road.", "I'll be kinder to it than the last one was.", "Feels like borrowing someone's coat."],
+      devout: ["I'm grateful for it.", "Somebody's looking out for me.", "I'll have it blessed at the next shrine."],
       sly: ["Not for sale. Yet.", "Make me an offer later.", "Already worked out what it is worth."],
-      cheerful: ["I feel brand new!", "Ha! I look wonderful, do I not?", "Lucky me!"],
+      cheerful: ["I feel brand new.", "I look wonderful, don't I?", "Lucky me."],
       stoic: ["It will serve.", "Good.", "We will see."]
     }
   },
   great_loot: {
     open: {
-      gruff: ["{b} found something. Look sharp, everyone.", "That is a real piece, {b}. {item}.", "Careful with that, {b}. Things like that get people killed."],
-      dry: ["Is that the {item}? {b}, I take back everything I said about you.", "Oh, that is not fair. {b} gets the {item}.", "{b}. {item}. We are rich. Or at least you are."],
-      grand: ["Good heavens. The {item}. There are books written about such things.", "{b}, do you know what you are holding? The {item}.", "I have read about the {item}. I did not expect to see it in a hole."],
-      warm: ["{b}, that {item} is beautiful.", "The light was with you today, {b}. The {item}.", "Look what {b} found. The {item}. Oh, well done."],
-      eager: ["{b}! {b}! That is the {item}! Look at it!", "No way! The {item}! {b}, you legend!", "The {item}! I am telling everyone back home!"],
-      nervous: ["That {item} glows, {b}. Is it meant to glow?", "Careful, {b}. Things like the {item} have owners.", "Oh gods, the {item}. Someone will want that back."],
-      blunt: ["{b} got the {item}. Good. Keep moving.", "That {item} is worth more than this whole trip.", "The {item}. Do not drop it, {b}."],
-      poetic: ["The {item}, {b}. It has waited a long, dark time.", "Look how the {item} drinks the torchlight.", "{b} holds the {item}, and the dark sighs."],
-      devout: ["The Light has shown {b} favour. The {item}.", "Such a gift, {b}. Use the {item} well.", "Praise be. The {item}, in {b}'s hands."],
-      sly: ["{b}, the {item}. I know three buyers already.", "That {item} buys a house, {b}. A big one.", "Well, well. The {item}. Shares, {b}?"],
-      cheerful: ["The {item}! {b}, that is marvellous!", "What luck! {b} found the {item}!", "Ha! The {item}! Today is a good day!"],
-      stoic: ["The {item}. Rare.", "{b}. A good find.", "Keep it close, {b}."]
+      gruff: ["Look sharp. That's a real piece.", "That's the {item}, that is.", "Careful with that. Things like that get people killed."],
+      dry: ["Is that the {item}? I take back everything I said about you.", "Oh, that's not fair. The {item}.", "The {item}. We're rich. Well, you are."],
+      grand: ["Good heavens. The {item}. There are books about that.", "Do you know what you're holding? The {item}.", "I've read about the {item}. I didn't expect to find it in a hole."],
+      warm: ["Oh, that's beautiful.", "Look what you found. Oh, well done.", "The {item}. Somebody's lucky day."],
+      eager: ["That's the {item}! Look at it!", "No way! The {item}!", "Wait till they hear about this back home!"],
+      nervous: ["Is it meant to glow like that?", "Careful. Things like the {item} have owners.", "Oh gods, the {item}. Someone will want that back."],
+      blunt: ["The {item}. Good. Keep moving.", "That's worth more than this whole trip.", "Don't drop it."],
+      poetic: ["The {item}. It's been waiting down here a long time.", "Look how it takes the torchlight.", "Somebody buried that with their hopes, I bet."],
+      devout: ["Well, saints be thanked. The {item}.", "That's a gift, that is. Use it well.", "Treat that with respect. It's old."],
+      sly: ["The {item}. I know three buyers already.", "That buys a house, that does. A big one.", "Well, well. Shares, {b}?"],
+      cheerful: ["The {item}! Marvellous!", "What luck! The {item}!", "Oh, today's a good day."],
+      stoic: ["The {item}. Rare.", "A good find.", "Keep it close."]
     },
     reply: {
       gruff: ["Lucky. Now eyes forward.", "Guild property. Mostly.", "It is heavier than it looks. Good."],
       dry: ["Mine. Mine mine mine.", "I will let you touch it. Once.", "Told you this hole was worth it."],
-      grand: ["Of course I found it. I knew where to look.", "It practically called to me.", "I shall write a monograph about it."],
-      warm: ["I can hardly believe it.", "We should share our luck. Tonight, at the hall.", "It is meant for one of us. I can feel it."],
-      eager: ["I know! I can barely hold still!", "Can you believe it? Me!", "Wait until the hall sees this!"],
+      grand: ["I knew where to look.", "It practically called to me.", "I may write a paper on it."],
+      warm: ["I can hardly believe it.", "We'll share our luck tonight.", "It's meant for one of us. I can feel it."],
+      eager: ["I can barely stand still!", "Can you believe it? Me!", "Wait till the hall sees this!"],
       nervous: ["I am scared to touch it.", "What if I break it?", "Please nobody tell the dead."],
       blunt: ["Mine now.", "Good. Next.", "Pack it. Let us go."],
-      poetic: ["It sings, very softly.", "It is older than the hill above us.", "Like holding a held breath."],
-      devout: ["Not mine. The Light's.", "I am only its keeper.", "Blessed. Truly blessed."],
+      poetic: ["It's humming. Very softly.", "It's older than the hill above us.", "I'm almost scared to breathe on it."],
+      devout: ["It's not mine, really. I'm just carrying it.", "I'll keep it safe.", "I don't deserve that."],
       sly: ["Finders keepers, as the saying goes.", "Its price just went up.", "I will remember who said shares."],
-      cheerful: ["Ha! Best day of my life!", "I could dance! I might!", "Lucky, lucky me!"],
+      cheerful: ["Best day in months!", "I could dance. I might.", "Lucky, lucky me."],
       stoic: ["It is only a thing.", "It will serve.", "Onward."]
     },
     chime: {
       gruff: ["Keep your mind on the job.", "Do not get greedy now.", "Good find. Now quiet."],
       dry: ["And I get nothing. Again.", "Do I hear a share being offered?", "Lovely. Another thing to carry."],
-      grand: ["Remarkable. Truly.", "I want to study it later.", "A museum piece."],
-      warm: ["What a day.", "Bless.", "Oh, how lovely."],
-      eager: ["Can I hold it after?", "Wow. Just wow.", "This is the best guild!"],
+      grand: ["Remarkable.", "I want to study it later.", "A museum piece."],
+      warm: ["Oh, how lovely.", "What a find.", "Well done, you."],
+      eager: ["Can I hold it after?", "Wow. Just wow.", "Best guild ever."],
       nervous: ["Is anyone else worried?", "Let us leave before something wakes.", "Should it be humming?"],
       blunt: ["Enough staring.", "Pack it and move.", "Worth the walk."],
-      poetic: ["A star in the mud.", "Some things are worth the dark.", "The dark gives, sometimes."],
-      devout: ["Give thanks, all of us.", "A blessing, plain and true.", "Light be thanked."],
+      poetic: ["Some things are worth the dark.", "Funny where things end up.", "Worth every step down."],
+      devout: ["We'll give thanks for that later.", "Well found.", "That's a blessing."],
       sly: ["I want it on record I was here.", "That is a lot of coin.", "Somebody count the shares."],
-      cheerful: ["What a find!", "Ha! Wonderful!", "Best. Find. Ever."],
+      cheerful: ["What a find!", "Ha! Wonderful!", "Today's a good day."],
       stoic: ["Good.", "Eyes forward.", "So it goes."]
     }
   },
   gold: {
     open: {
-      gruff: ["That is {n} gold. Into the pouch.", "Count it later, {b}.", "{n} gold. Good haul, {b}."],
-      dry: ["A good {n} gold, and the Steward will want it all.", "I heard coins. Do not lie to me, {b}.", "{n} gold. I will pretend I did not see it."],
-      grand: ["Some {n} gold pieces. Old mint. Fascinating.", "Coins, {b}? How quaint.", "{n} gold. Older than the kingdom, these coins."],
-      warm: ["That is {n} gold for the guild. Good.", "That will pay for bread for a month.", "Well found, {b}. {n} gold for the hall."],
-      eager: ["{n} gold! {b}, we are rich!", "Coins! {n} of them! I counted!", "{b} found {n} gold! Again!"],
-      nervous: ["{n} gold. Someone will notice that is gone.", "Is that {n} gold? Should we leave some?", "Um, {b}, coins near bones are bad luck."],
-      blunt: ["{n} gold. Bag it, {b}.", "{n} gold. Good. Move on.", "Gold. {n}. Done."],
-      poetic: ["{n} gold, cold as old moonlight.", "Coins, {b}, warm from a dead man's hand.", "{n} little suns in the dark."],
-      devout: ["{n} gold. Tithe first, {b}.", "The Light provides, {n} gold of it.", "Use it well, {b}. Coin tests the soul."],
-      sly: ["{n} gold. Some of it was always mine.", "{b}, did you count the {n} slowly? I did not.", "{n} gold. The Steward need not know all."],
-      cheerful: ["{n} gold! Drinks for everyone!", "Ha! {n} gold, {b}! Lovely jingle!", "Coins! Hear that? {n} gold!"],
-      stoic: ["{n} gold.", "Coin. {n}.", "Bag it, {b}."]
+      gruff: ["That's a fair few coins. Into the pouch.", "Count it later.", "Good haul. Bag it."],
+      dry: ["Coin, and the Steward will want all of it.", "I heard coins. Don't lie to me.", "I'll pretend I didn't see that."],
+      grand: ["Old mint, these. Fascinating.", "Coins? How quaint.", "Older than the kingdom, these coins."],
+      warm: ["That'll go a long way at the hall.", "That's bread for a month.", "Well found. That's for the hall."],
+      eager: ["Gold! We're rich!", "Coins! A whole pile!", "You found gold! Again!"],
+      nervous: ["Someone's going to miss that.", "Should we leave some? For luck?", "Coins near bones are bad luck, you know."],
+      blunt: ["Gold. Bag it.", "Good. Move on.", "Gold. Done."],
+      poetic: ["Cold coin. Somebody counted that once.", "Warm from a dead man's hand, those.", "Little suns in the dark."],
+      devout: ["Tithe first, mind.", "That'll keep the chapel lamps lit.", "Use it well. Coin tests people."],
+      sly: ["Some of that was always mine.", "Did you count it slowly? I didn't.", "The Steward needn't know all of it."],
+      cheerful: ["Gold! Drinks for everyone!", "Ooh, hear that jingle!", "Coins! Lovely!"],
+      stoic: ["Gold.", "Coin.", "Bag it."]
     },
     reply: {
       gruff: ["Counted.", "Steward gets it. All of it.", "Into the pouch."],
       dry: ["Mostly all of it.", "I counted twice. Out loud.", "Every coin counted. Mostly."],
-      grand: ["Money is so vulgar. Give it here.", "I shall keep it safe. In my sleeve.", "Coin is merely metal with opinions."],
-      warm: ["For the hall.", "Someone needs it more than we do.", "It will feed a few mouths."],
+      grand: ["Money is so vulgar. Give it here.", "I'll keep it safe. In my sleeve.", "Coin is just metal with opinions."],
+      warm: ["For the hall.", "Someone needs it more than we do.", "It'll feed a few mouths."],
       eager: ["I heard it first!", "So shiny!", "Can I carry the pouch?"],
       nervous: ["Do not drop it. It echoes.", "Quietly. Please.", "I hope the owner is not coming back."],
       blunt: ["Fine.", "Bagged.", "Good. Go."],
-      poetic: ["It sings when it falls.", "Cold coin, warm hearts.", "Gold forgets its owners fast."],
-      devout: ["A tenth to the shrine.", "Blessed be the giver.", "For the hall and the poor."],
+      poetic: ["Listen to it chink.", "Gold forgets its owners fast.", "Cold coin, warm supper."],
+      devout: ["A tenth to the shrine.", "For the hall and the poor.", "We'll put it to good use."],
       sly: ["Counted. Roughly.", "The Steward trusts us. Sweet.", "My pockets were empty anyway."],
-      cheerful: ["Lovely sound, that.", "Ha! More!", "Good, good, good!"],
+      cheerful: ["Lovely sound, that.", "More!", "Good, good, good."],
       stoic: ["For the hall.", "It is counted.", "Hm."]
     }
   },
   cache: {
     open: {
-      gruff: ["{b} found a stash. Good eyes.", "Loose stone, {b}? Open it slowly.", "Hidden stash, {b}. Mind the lid."],
+      gruff: ["Good eyes.", "Loose stone? Open it slowly.", "Hidden stash. Mind the lid."],
       dry: ["Hidden stash. Of course it was me. Wait, it was {b}?", "A cache, {b}. People hide the best things under floors.", "A cache. And here I was having a dull day."],
-      grand: ["Someone hid this, {b}. People only hide things worth having.", "A cache. How deliciously secretive.", "Concealed stores, {b}. A classic of the genre."],
+      grand: ["People only hide things worth having.", "A cache. How deliciously secretive.", "Concealed stores. A classic."],
       warm: ["How did you even see that, {b}?", "Someone left this hoping to come back for it. Poor soul.", "Oh, {b}, you clever thing."],
-      eager: ["{b} found a secret! A real secret!", "Hidden stuff! {b}, how did you know?", "A stash! Open it, open it!"],
+      eager: ["A secret! A real secret!", "How did you know it was there?", "A stash! Open it, open it!"],
       nervous: ["{b}, hidden things are hidden for a reason.", "What if it is a trap, {b}?", "Slowly, {b}. Please, slowly."],
       blunt: ["Good find, {b}. Open it.", "Loose stone. Stash. Nice, {b}.", "{b}. Empty it, quick."],
-      poetic: ["Someone's secret, {b}, kept for no one.", "The floor kept a promise, {b}.", "A hiding place, {b}, holding its breath."],
-      devout: ["Forgive us, whoever hid this.", "{b}, what was hidden is now found.", "A small mercy under the floor."],
+      poetic: ["Somebody's secret, kept for nobody.", "Somebody hid that and never came back.", "Funny what people leave behind."],
+      devout: ["Sorry, whoever hid this.", "Somebody meant to come back for that.", "A little mercy under the floor."],
       sly: ["{b}, a stash! My favourite word.", "Nobody hides junk, {b}.", "Oh, {b}. You have the gift."],
-      cheerful: ["{b}, you clever clogs!", "A secret stash! Brilliant!", "Ha! Treasure under the floor!"],
+      cheerful: ["You clever clogs!", "A secret stash! Brilliant!", "Treasure under the floor!"],
       stoic: ["A cache. Good, {b}.", "Well found.", "Open it, {b}."]
     },
     reply: {
       gruff: ["Saw the dust was wrong.", "Floors do not usually move.", "Old habit. Check every stone."],
       dry: ["I see everything. It is a burden.", "The mortar was too new. Amateurs.", "Dust lies. I do not."],
-      grand: ["Observation, my friends. Pure observation.", "I felt the draught. Science.", "Deduction, purely."],
-      warm: ["I just had a feeling.", "The light guided me. Or the draught.", "Someone hoped. I found it."],
+      grand: ["Observation. Pure observation.", "I felt the draught.", "Deduction, purely."],
+      warm: ["I just had a feeling.", "The dust was wrong, that's all.", "Someone hoped. I found it."],
       eager: ["I just knew!", "My first secret stash!", "There might be more!"],
       nervous: ["I nearly did not say anything.", "I hope nobody misses it.", "It might have been a trap. Lucky."],
       blunt: ["The stone was loose.", "Saw it. Took it.", "Easy."],
-      poetic: ["The stone whispered.", "It wanted finding.", "The floor sighed when I looked."],
-      devout: ["I was shown it.", "Guided, I think.", "Thanks be."],
+      poetic: ["The stone sounded hollow.", "It wanted finding.", "The dust lay wrong."],
+      devout: ["Lucky, I think.", "I just looked twice.", "Somebody must be watching over us."],
       sly: ["Hiding spots are my trade.", "Takes one to know one.", "Never trust a floor."],
-      cheerful: ["Lucky me!", "Ha! Easy peasy!", "What a treat!"],
+      cheerful: ["Lucky me!", "Easy!", "What a treat!"],
       stoic: ["I looked.", "It was there.", "Hm."]
     }
   },
@@ -169,29 +169,29 @@ const T = {
     open: {
       gruff: ["Trap. Step where I step.", "Spikes ahead. Good eyes, {b}.", "Good eyes, {b}. Single file."],
       dry: ["Plate in the floor. Nobody dance.", "Trap. Walk around it like sensible people.", "{b} found a trap. Before a foot did, for once."],
-      grand: ["A pressure plate. Primitive, but sincere.", "Do mind the rather obvious trap, everyone.", "A crude snare, {b}. Well observed."],
-      warm: ["There is a trap there. Everyone careful, please.", "Thank you, {b}. My feet are grateful.", "Careful, loves. {b} saw a trap."],
-      eager: ["Trap! {b} spotted a trap! So good!", "Ooh, a real trap! Good eyes, {b}!", "Look, a plate in the floor! Nobody step!"],
+      grand: ["A pressure plate. Primitive, but sincere.", "Do mind the rather obvious trap, everyone.", "A crude snare. Well spotted."],
+      warm: ["There's a trap there. Careful, everyone.", "Thank you. My feet are grateful.", "Careful, loves. Trap."],
+      eager: ["Trap! Good spot!", "Ooh, a real trap! Good eyes!", "Look, a plate in the floor! Nobody step!"],
       nervous: ["A trap. Of course there is a trap.", "{b}, are there more? There are more.", "I was about to step there. I really was."],
       blunt: ["Trap. Go round.", "{b} saw a trap. Everyone, around.", "Plate. Left side. Avoid it."],
-      poetic: ["The floor wears a smile with teeth.", "{b} saw the dark's little joke.", "A trap, laid like a love letter."],
-      devout: ["Bless your eyes, {b}.", "The Light showed {b} the snare.", "Walk with care. Evil hides in stone."],
+      poetic: ["The floor's smiling at us. With teeth.", "Somebody laid that very carefully.", "Somebody wanted us to step there."],
+      devout: ["Good eyes.", "Saints, that was close.", "Walk with care. They hide them in the stone."],
       sly: ["Nice trap. Who sets these? I want tips.", "{b} found it. I was testing you.", "A trap, {b}. Free lesson."],
-      cheerful: ["Ha! Trap spotted! Well done, {b}!", "Nobody gets caught today!", "{b} saves our toes again!"],
+      cheerful: ["Trap spotted! Well done!", "Nobody gets caught today!", "Saved our toes again!"],
       stoic: ["Trap.", "Around it.", "Good eyes, {b}."]
     },
     reply: {
       gruff: ["Noted.", "Around it, then.", "Single file."],
-      dry: ["I always see them.", "Obviously.", "You are welcome, as always."],
+      dry: ["I always see them.", "Obviously.", "You're welcome, as always."],
       grand: ["I was about to point it out.", "I saw it first. I simply chose silence.", "Simple, once one knows where to look."],
-      warm: ["Careful, all of you.", "Bless your eyes.", "Hold hands if you need to."],
-      eager: ["Did you see that? I saw it!", "I want to find the next one!", "My first trap!"],
+      warm: ["Careful, all of you.", "Mind your feet.", "Hold hands if you need to."],
+      eager: ["I saw it! I did!", "I want to find the next one!", "My first trap!"],
       nervous: ["There will be more.", "My heart.", "Step exactly where I stepped."],
       blunt: ["Go.", "Around. Now.", "Move on."],
-      poetic: ["The stone kept its secret badly.", "A trap is a patient thing.", "Its teeth stay hungry today."],
-      devout: ["Thanks be.", "We are watched over.", "Walk in the Light."],
+      poetic: ["Patient things, traps.", "It's been waiting years for a foot.", "Not today, it doesn't."],
+      devout: ["Thank goodness.", "We're looked after.", "Mind your step, everyone."],
       sly: ["I would have set it better.", "Amateur work.", "Good thing I am here."],
-      cheerful: ["Easy!", "Ha! Not today, trap!", "Toes saved!"],
+      cheerful: ["Easy!", "Not today, trap!", "Toes saved!"],
       stoic: ["Yes.", "Go on.", "Mind it."]
     }
   },
@@ -200,28 +200,28 @@ const T = {
       gruff: ["{b}. Walk it off.", "Watch your feet, {b}.", "Up, {b}. Keep your eyes low."],
       dry: ["That looked like it hurt, {b}.", "Well, now we know where the trap is.", "Found the trap, {b}. Personally."],
       grand: ["You found the trap, {b}. With your foot.", "An excellent demonstration, {b}. Do not do it again.", "{b}, that floor was clearly suspicious."],
-      warm: ["{b}! Hold still, let me look.", "Oh, {b}. Sit, I will bind it.", "Oh, love. Let me see your leg, {b}."],
-      eager: ["{b}! Are you all right? That was loud!", "Whoa, {b}! That looked like it hurt!", "{b} stepped right on it! Ouch!"],
+      warm: ["Hold still, let me look.", "Oh, love. Sit, I'll bind it.", "Let me see your leg."],
+      eager: ["Are you all right? That was loud!", "Whoa! That looked like it hurt!", "You stepped right on it! Ouch!"],
       nervous: ["Oh no, {b}. I knew it. I knew it.", "{b}, are you hurt? Is it poison?", "That could have been me, {b}."],
       blunt: ["{b}. Watch the floor.", "Get up, {b}.", "That was careless, {b}."],
-      poetic: ["The floor bit you, {b}. It was hungry.", "{b}, you found where the dark keeps its teeth.", "Blood on old stone, {b}. It remembers."],
-      devout: ["Light mend you, {b}.", "Be still, {b}. I will pray over it.", "{b}, the path tests us all."],
+      poetic: ["The floor bit you. It was hungry.", "Well, now we know where the teeth are.", "That'll scar. They always do."],
+      devout: ["Sit still a moment.", "Let me look at that.", "The path tests us all."],
       sly: ["{b}, I would have charged for that warning.", "Well, {b}, now we know.", "Bold plan, {b}."],
-      cheerful: ["Up you get, {b}! Nearly missed it!", "Ooh, {b}! Still in one piece!", "Shake it off, {b}! You are fine!"],
+      cheerful: ["Up you get! Still in one piece!", "Ooh. Still got all your toes?", "Shake it off. You're fine."],
       stoic: ["{b}. Up.", "It happens.", "Walk on, {b}."]
     },
     reply: {
       gruff: ["It is nothing.", "Barely scratched.", "Walking it off."],
       dry: ["I meant to do that.", "Ow. Ow. Fine.", "The floor and I disagree."],
-      grand: ["A minor setback for science.", "That was undignified.", "I was testing it. For you."],
+      grand: ["A minor setback.", "That was undignified.", "I was testing it. For you."],
       warm: ["I am all right, really.", "Just a scratch, love.", "Do not fuss. Well, a little."],
       eager: ["I am fine! Totally fine!", "That was actually exciting!", "Ow! Still worth it!"],
       nervous: ["Is it bleeding? It is bleeding.", "I knew it. I just knew it.", "I need a moment. Please."],
       blunt: ["It is nothing. Go.", "Leg works. Move.", "Fine."],
-      poetic: ["The stone bit, and I bled a little song.", "A small red verse.", "It will scar. I like scars."],
-      devout: ["I offer up the pain.", "A lesson, humbly taken.", "The Light will mend it."],
+      poetic: ["It bit. I bled. We're even.", "A small red lesson.", "It'll scar. I don't mind scars."],
+      devout: ["It's nothing. Really.", "A lesson, humbly taken.", "It'll mend."],
       sly: ["I wanted the sympathy.", "I will bill the dungeon.", "Nobody saw that."],
-      cheerful: ["Ha! Ow! Ha!", "Just a nip!", "Still smiling!"],
+      cheerful: ["Ow! Ha! Ow.", "Just a nip!", "Still smiling!"],
       stoic: ["It is little.", "Walk on.", "It passes."]
     }
   },
@@ -229,15 +229,15 @@ const T = {
     open: {
       gruff: ["Told you to leave the coffins shut.", "Dead stay dead. Usually.", "{b}. Next time, leave the lid."],
       dry: ["So the coffins are not empty. Good to know.", "Who opened the coffin? Hands up.", "Lovely, {b}. You woke a neighbour."],
-      grand: ["Ah. A lingering soul. Rude, but scholarly.", "Well, that is what we get for curiosity.", "{b}, you have disturbed the departed. Again."],
+      grand: ["Ah. A lingering soul. Rude.", "Well, that's what we get for curiosity.", "You've disturbed the departed. Again, {b}."],
       warm: ["Rest, poor thing. Rest.", "That one should have stayed asleep.", "Oh, poor soul. {b}, step back."],
-      eager: ["{b} woke one up! It is moving!", "It got up! {b}, it got up!", "A walking corpse! Like the stories!"],
+      eager: ["You woke one up! It's moving!", "It got up! It actually got up!", "A walking corpse! Like the stories!"],
       nervous: ["I said not to open it. I said.", "{b}, why would you touch the coffin?", "It is moving. Why is it moving?"],
       blunt: ["{b}. Stop opening coffins.", "Dead thing up. Put it down.", "Told you. Shut lids stay shut."],
-      poetic: ["It rose, {b}, like a bad memory.", "The dead dream badly here.", "You knocked, {b}, and the dark answered."],
-      devout: ["Return to your rest, poor soul.", "{b}, we do not disturb the dead.", "Light, give this one peace."],
+      poetic: ["The dead sleep badly here.", "You knocked, and something answered.", "It got up like a bad memory."],
+      devout: ["Back to your rest, poor soul.", "We don't disturb the dead.", "Poor thing. Let's give it peace."],
       sly: ["{b}, was there anything in it at least?", "Coffins come with guards. Who knew?", "Worth it if there was a ring."],
-      cheerful: ["Well! That woke us all up!", "Ha! A lively one!", "Up and about! Rude, but lively!"],
+      cheerful: ["Well! That woke us all up!", "A lively one!", "Up and about! Rude!"],
       stoic: ["The dead rise. We put them down.", "Shields.", "It walks. Not for long."]
     },
     reply: {
@@ -248,84 +248,84 @@ const T = {
       eager: ["That was terrifying! Again?", "I did not know they could do that!", "Best coffin yet!"],
       nervous: ["I will never touch one again.", "Sorry. Sorry. Sorry.", "Is it gone? Is it truly gone?"],
       blunt: ["It was down quick.", "It is dead again.", "Fine. My fault."],
-      poetic: ["It went back to its dreaming.", "Dust to dust, twice over.", "It only wanted the light."],
-      devout: ["May it find peace.", "Forgive me, departed one.", "Back to the earth."],
+      poetic: ["It's gone back to sleep.", "Dust to dust, twice over.", "Poor thing only wanted to lie down."],
+      devout: ["May it rest now.", "Sorry, whoever you were.", "Back to the earth."],
       sly: ["There was a ring. Worth it.", "I regret very little.", "Risk and reward, friends."],
-      cheerful: ["Ha! Back to sleep, then!", "All tidy now!", "No harm done!"],
+      cheerful: ["Back to sleep, then!", "All tidy now!", "No harm done!"],
       stoic: ["It rests.", "Done.", "Lesson learned."]
     }
   },
   hurt: {
     open: {
-      gruff: ["{b}. You are bleeding. Fall back next time.", "Stay behind me, {b}.", "{b}. Bind that before it stiffens."],
-      dry: ["{b}, you look terrible.", "Do not die, {b}. I am not carrying you.", "{b}, you are leaking."],
-      grand: ["{b}, you look rather the worse for wear.", "One does need blood on the inside, {b}.", "{b}, I recommend not bleeding."],
-      warm: ["{b}, let me see that. Now.", "Breathe, {b}. You are all right.", "Oh, {b}. Come here, sweetheart."],
-      eager: ["{b}! You are bleeding! A lot!", "{b}, are you all right? Say yes!", "That looked awful, {b}!"],
-      nervous: ["{b}, that is a lot of blood. Is it?", "Oh no, {b}. Sit down. Can you sit?", "{b}, please do not faint. Please."],
-      blunt: ["{b}. Bandage. Now.", "You are hurt, {b}. Fix it.", "{b}, stay back next fight."],
-      poetic: ["{b}, you bleed red as a sunset.", "{b}, the dark has marked you.", "Your blood writes on the stone, {b}."],
-      devout: ["Light knit your wounds, {b}.", "Be still, {b}. Let grace work.", "{b}, rest. You are in good hands."],
-      sly: ["{b}, you look worse than my debts.", "Bleed on the enemy, {b}. Not my boots.", "{b}, who did that? I want a word."],
-      cheerful: ["Chin up, {b}! It is only a scratch!", "{b}, you will heal in no time!", "Hang on, {b}! Nearly there!"],
-      stoic: ["{b}. Bind it.", "Breathe, {b}.", "You will live, {b}."]
+      gruff: ["You're bleeding. Fall back next time.", "Stay behind me.", "Bind that before it stiffens."],
+      dry: ["You look terrible.", "Don't die. I'm not carrying you.", "You're leaking, {b}."],
+      grand: ["You look rather the worse for wear.", "One does need blood on the inside, {b}.", "I recommend not bleeding."],
+      warm: ["Let me see that. Now.", "Breathe. You're all right.", "Oh, come here, sweetheart."],
+      eager: ["You're bleeding! A lot!", "Are you all right? Say yes!", "That looked awful!"],
+      nervous: ["That's a lot of blood. Is it?", "Sit down. Can you sit?", "Please don't faint. Please."],
+      blunt: ["Bandage. Now.", "You're hurt. Fix it.", "Stay back next fight."],
+      poetic: ["That's a deep one.", "That'll be a scar to remember this place by.", "You're white as chalk."],
+      devout: ["Be still. Let me look.", "Sit. You're in good hands.", "Easy. Breathe."],
+      sly: ["You look worse than my debts.", "Bleed on them, not my boots.", "Who did that? I want a word."],
+      cheerful: ["Chin up. Only a scratch!", "You'll heal in no time!", "Hang on, nearly there!"],
+      stoic: ["Bind it.", "Breathe.", "You'll live."]
     },
     reply: {
       gruff: ["I have had worse.", "It is nothing.", "Bind it. Done."],
       dry: ["I am fine. Stop looking at me.", "I meant to bleed on that.", "Blood is overrated."],
-      grand: ["Merely a flesh wound. Several.", "I shall live. Probably.", "A badge of scholarship."],
+      grand: ["Merely a flesh wound. Several.", "I shall live. Probably.", "It adds character."],
       warm: ["Thank you. It stings.", "I will mend.", "It is better already."],
       eager: ["I am fine! Mostly!", "It will make a good scar, right?", "I can still fight!"],
       nervous: ["Is it bad? Tell me it is not bad.", "I think I need to sit.", "Just... give me a moment."],
       blunt: ["I am fine. Move.", "Leave it.", "Bandage. Then go."],
-      poetic: ["Only a red ribbon.", "Pain is a loud teacher.", "I feel it singing."],
-      devout: ["I offer it up.", "Grace will mend it.", "Thanks be. I live."],
+      poetic: ["It stings like anything.", "Pain's a loud teacher.", "I'll be all right."],
+      devout: ["It's nothing.", "It'll mend.", "Thank you. I'm all right."],
       sly: ["I will send them a bill.", "Worth it. Probably.", "Do not tell the Steward."],
-      cheerful: ["Ha! Barely felt it!", "Still standing!", "A scratch! Just a scratch!"],
+      cheerful: ["Barely felt it!", "Still standing!", "A scratch! Just a scratch!"],
       stoic: ["It is a scratch.", "I will heal.", "Go on."]
     }
   },
   ally_down: {
     open: {
-      gruff: ["{b} went down. We do not let that happen again.", "On your feet, {b}. Slowly.", "{b}. Up. Slow. Good."],
-      dry: ["{b} gave us a scare.", "We nearly lost {b} back there.", "{b}, that was a poor place for a nap."],
-      grand: ["{b} fell. I did not care for that at all.", "That was far too close, {b}.", "{b}, you alarmed us all terribly."],
-      warm: ["{b}, I thought I had lost you.", "Stay with me, {b}. Always.", "{b}, my heart stopped. Do not do that."],
-      eager: ["{b}! You are up! You scared me!", "{b}, I thought that was it! Never again!", "You came back, {b}! Ha!"],
-      nervous: ["{b}, I thought you were dead. Truly.", "Please never do that again, {b}.", "{b}, I could not breathe when you fell."],
-      blunt: ["{b} fell. Fix your footing.", "{b}. Up. Stay up.", "You went down, {b}. Not again."],
-      poetic: ["{b}, you went somewhere dark for a moment.", "We nearly sang for you, {b}.", "{b}, you came back from the edge."],
-      devout: ["The Light returned you, {b}.", "{b}, someone above wants you here.", "Praise be. {b} is with us."],
-      sly: ["{b}, you nearly left owing me coin.", "Not yet, {b}. You owe me a drink.", "{b} cheated death. Teach me."],
-      cheerful: ["{b} is back! Ha! Tough as boots!", "Up again, {b}! You never stay down!", "{b}, welcome back!"],
-      stoic: ["{b}. Good. Up.", "You fell. You rose.", "Stay close, {b}."]
+      gruff: ["That was too close. We don't let it happen again.", "On your feet. Slowly.", "Up. Slow. Good."],
+      dry: ["You gave us a scare.", "We nearly lost you back there.", "That was a poor place for a nap."],
+      grand: ["I did not care for that at all.", "That was far too close.", "You alarmed us all terribly."],
+      warm: ["I thought I'd lost you.", "Stay with me. Always.", "My heart stopped. Don't do that."],
+      eager: ["You're up! You scared me!", "I thought that was it! Never again!", "You came back! Ha!"],
+      nervous: ["I thought you were dead. Truly.", "Please never do that again.", "I couldn't breathe when you fell."],
+      blunt: ["You fell. Fix your footing.", "Up. Stay up.", "Not again."],
+      poetic: ["You went somewhere dark for a moment.", "We nearly lost you there.", "You came back. Good."],
+      devout: ["Thank the saints. You're back.", "Somebody up there wants you here.", "You're with us. Good."],
+      sly: ["You nearly left owing me coin.", "Not yet. You owe me a drink.", "You cheated death. Teach me."],
+      cheerful: ["You're back! Tough as old boots!", "Up again! You never stay down!", "Welcome back!"],
+      stoic: ["Good. Up.", "You fell. You rose.", "Stay close."]
     },
     reply: {
       gruff: ["I am up. That is what counts.", "Will not happen twice.", "Lesson learned."],
       dry: ["I was resting. Strategically.", "I am fine. Stop fussing.", "Just checking the floor."],
       grand: ["A temporary indignity.", "I was merely studying the floor.", "I was in no real danger."],
-      warm: ["I am here. Thank you.", "The light was not ready for me yet.", "I am here. Do not cry."],
+      warm: ["I'm here. Thank you.", "Not yet, it seems.", "I'm here. Don't cry."],
       eager: ["I am back! I am back!", "That was too close!", "I saw a light! Or a torch."],
       nervous: ["I am never going near that again.", "I am shaking. Is that normal?", "Please do not let me fall again."],
       blunt: ["I am up. Go.", "My fault. Move on.", "It will not happen again."],
-      poetic: ["It was quiet down there.", "I heard music, far away.", "The dark let go of me."],
-      devout: ["Not my hour yet.", "The Light held me.", "Thanks be. Thanks be."],
+      poetic: ["It went very quiet down there.", "I could hear you all, far off.", "Let's not do that again."],
+      devout: ["Not my hour yet.", "Somebody held on to me.", "Thank you. Truly."],
       sly: ["Death and I have an arrangement.", "Not today. I am owed things.", "I was haggling with it."],
-      cheerful: ["Ha! Cannot get rid of me!", "Up and dancing!", "Still here!"],
+      cheerful: ["Can't get rid of me!", "Up and about!", "Still here!"],
       stoic: ["I am up.", "It passed.", "Go on."]
     },
     chime: {
       gruff: ["We hold the line together.", "Nobody stays down.", "Close ranks."],
       dry: ["Next time, duck.", "You owe the healer a drink.", "Try staying upright."],
-      grand: ["Most unpleasant.", "Let us not repeat that.", "Let us all remain upright."],
-      warm: ["Thank the light.", "We look after each other.", "Stay close, all of you."],
+      grand: ["Most unpleasant.", "Let's not repeat that.", "Let's all remain upright."],
+      warm: ["Thank goodness.", "We look after each other.", "Stay close, all of you."],
       eager: ["Nobody else fall! Promise!", "Phew!", "Too close!"],
       nervous: ["My heart cannot take it.", "Can we go slower?", "Please, everyone, careful."],
       blunt: ["Watch each other.", "Tighter.", "Nobody else."],
-      poetic: ["The dark took a breath and gave back.", "A near thing.", "We are a fragile song."],
-      devout: ["Light be thanked.", "We are kept.", "Praise be."],
+      poetic: ["Too close.", "That was a near thing.", "Let's be careful."],
+      devout: ["Thank goodness.", "We're all here.", "Saints be thanked."],
       sly: ["Two drinks owed now.", "Not losing anyone today.", "Death can wait."],
-      cheerful: ["Back together!", "Ha! All here!", "That's the spirit!"],
+      cheerful: ["Back together!", "All here!", "That's the spirit!"],
       stoic: ["Together.", "Hold.", "We go on."]
     }
   },
@@ -333,59 +333,59 @@ const T = {
     open: {
       gruff: ["That is it. {boss}. Shields up, heads clear.", "We know our work. {boss} goes down like the rest.", "{boss}. Stay on me. Nobody runs."],
       dry: ["So that is {boss}. Bigger than the stories.", "I do not like the look of {boss}.", "{boss}. Wonderful. Just what I wanted."],
-      grand: ["{boss}. I have read about this one. Do as I say.", "Remarkable. {boss}. Do try to survive, everyone.", "{boss}. Observe it carefully, then kill it."],
-      warm: ["Light keep us. That is {boss}.", "Stay close to me. {boss} is no ordinary foe.", "That is {boss}. Stay together, loves."],
-      eager: ["That is {boss}! The actual {boss}!", "{boss}! I have heard songs about it!", "Look at the size of {boss}!"],
+      grand: ["{boss}. I've read about this one. Do as I say.", "Remarkable. {boss}. Do try to survive, everyone.", "{boss}. Watch it first, then kill it."],
+      warm: ["Saints keep us. That's {boss}.", "Stay close to me. That's no ordinary thing.", "That's {boss}. Stay together, loves."],
+      eager: ["That's {boss}! The actual {boss}!", "I've heard songs about {boss}!", "Look at the size of it!"],
       nervous: ["That is {boss}. That is really {boss}.", "Oh gods. {boss}. Is it too late to leave?", "I do not want to fight {boss}. I will."],
       blunt: ["{boss}. Kill it.", "There. {boss}. Plan as usual.", "{boss}. Big. Slow. Hit it."],
-      poetic: ["{boss}, waiting like a storm in a jar.", "There it sits. {boss}, the end of the road.", "{boss}. The dark wears its crown."],
-      devout: ["Light, stand with us against {boss}.", "{boss}. We are not alone in this.", "Pray now. {boss} awaits."],
+      poetic: ["So that's {boss}. Sitting there like it owns the dark.", "There it is. End of the road.", "{boss}. Bigger than the stories."],
+      devout: ["Saints stand with us.", "{boss}. We're not alone in this.", "Say your prayers. Quietly."],
       sly: ["{boss}. What is it guarding? Hm?", "{boss}. Big things guard big hoards.", "Bet you a gold {boss} has a weak side."],
-      cheerful: ["{boss}! Here we go, then!", "Ha! {boss}! Just our size!", "Big one! {boss}! Let us have it!"],
+      cheerful: ["{boss}! Here we go, then!", "Just our size, that one.", "Big one! Let's have it!"],
       stoic: ["{boss}.", "There it is. {boss}.", "{boss}. We begin."]
     },
     reply: {
       gruff: ["On me.", "Together, then.", "Shields first."],
       dry: ["Fine. Let us dance.", "I will be at the back. Shooting.", "Cannot wait."],
-      grand: ["Splendid. Let us begin.", "Do try not to block my line of sight.", "Follow my lead."],
+      grand: ["Splendid. Let's begin.", "Do try not to block my line of sight.", "Follow my lead."],
       warm: ["We can do this.", "I am with you.", "Together, always."],
       eager: ["Let us go!", "Yes! Finally!", "I am ready! So ready!"],
       nervous: ["I will try.", "Stay near me. Please.", "Right. Right. Breathe."],
       blunt: ["Go.", "Kill it.", "Hit it hard."],
-      poetic: ["Let us write its last verse.", "To the end of the song.", "The dark has met us."],
-      devout: ["Light guide our hands.", "Amen.", "We go in faith."],
+      poetic: ["Let's finish its story.", "To the end of it, then.", "Here we go."],
+      devout: ["Steady hands, everyone.", "Amen.", "Together, then."],
       sly: ["Watch for its hoard.", "First pick of the loot is mine.", "After you."],
-      cheerful: ["Let us do it!", "Ha! Here we go!", "With a smile!"],
+      cheerful: ["Let's do it!", "Here we go!", "Right behind you!"],
       stoic: ["Yes.", "Now.", "Hold."]
     }
   },
   boss_down: {
     open: {
       gruff: ["{boss} is down. Good work. All of you.", "That is {boss} done.", "{boss} is dead. Well fought."],
-      dry: ["We did it. {boss}! We actually did it.", "Ha! Who is the best guild? We are.", "{boss}, gone. I barely broke a sweat. Barely."],
-      grand: ["{boss}, vanquished. I shall write this down.", "A historic moment. {boss} has fallen.", "{boss} lies vanquished. As I predicted."],
-      warm: ["Thank the light. {boss} is gone.", "You were all so brave.", "{boss} is gone. Everyone, come here."],
-      eager: ["{boss} is DOWN! We did it!", "We beat {boss}! Me! Us!", "Did you see {boss} fall? Did you?"],
+      dry: ["We did it. {boss}! We actually did it.", "Who's the best guild? Us.", "Gone. I barely broke a sweat. Barely."],
+      grand: ["{boss}, vanquished. I shall write this down.", "A historic moment, that.", "{boss} is down. As I predicted."],
+      warm: ["Thank goodness. It's over.", "You were all so brave.", "Come here, all of you."],
+      eager: ["It's DOWN! We did it!", "We beat {boss}! Us!", "Did you see it fall? Did you?"],
       nervous: ["Is {boss} really dead? Poke it.", "{boss} is down. I think. Is it?", "We... we did it? {boss} is gone?"],
       blunt: ["{boss} dead. Good. Loot it.", "{boss} is done. Next.", "Down. {boss} is finished."],
-      poetic: ["{boss} falls, and the dark goes quiet.", "So ends {boss}. A song for later.", "{boss} sleeps. Let it dream of us."],
-      devout: ["{boss} is fallen. Light be praised.", "Rest, {boss}, and trouble no one.", "We were kept. {boss} was not."],
+      poetic: ["Listen. It's gone quiet.", "So that's the end of {boss}.", "It's over. Listen to that."],
+      devout: ["It's over. Thank the saints.", "Rest now. Trouble no one.", "We came through."],
       sly: ["{boss} is down. Now, the hoard.", "{boss} dead. Who checks the pockets?", "That is {boss}. Payday."],
-      cheerful: ["{boss} is done! Hooray!", "Ha! Goodbye, {boss}!", "We did it! What a team!"],
+      cheerful: ["It's done! Hooray!", "Goodbye, {boss}!", "We did it! What a team!"],
       stoic: ["{boss} is down.", "It is done.", "{boss}. Finished."]
     },
     reply: {
       gruff: ["Do not get soft now.", "Patch up. Then onward.", "Count heads."],
       dry: ["Drinks are on {a}.", "I want that on a banner.", "Took its time dying."],
       grand: ["Naturally. My plan worked.", "Mostly my doing, but well done.", "History will note my part."],
-      warm: ["Rest a moment, all of you.", "I am so proud of us.", "Thank you, all of you."],
-      eager: ["Best day ever!", "Again! Let us find another!", "I want to tell everyone!"],
+      warm: ["Rest a moment, all of you.", "I'm so proud of us.", "Thank you, all of you."],
+      eager: ["Best day ever!", "Can we find another?", "I want to tell everyone!"],
       nervous: ["I can stop shaking now.", "Are we sure it is dead?", "I need to sit down."],
       blunt: ["Good. Loot.", "Next.", "Done."],
-      poetic: ["The silence is beautiful.", "A song ends, another begins.", "Hear how the dark weeps."],
-      devout: ["Light be praised.", "We were watched over.", "Amen, amen."],
+      poetic: ["The quiet's lovely.", "Somebody will sing about that.", "Listen to that silence."],
+      devout: ["Thank goodness.", "We were looked after.", "Amen to that."],
       sly: ["Who is checking the pockets?", "Now the fun part.", "Where is its treasure?"],
-      cheerful: ["Ha! Brilliant!", "What a team!", "Wonderful!"],
+      cheerful: ["Brilliant!", "What a team!", "Wonderful!"],
       stoic: ["It is over.", "Good.", "Rest."]
     },
     chime: {
@@ -393,11 +393,11 @@ const T = {
       dry: ["Best day ever.", "Banner. I want a banner.", "We are unstoppable. Mostly."],
       grand: ["History, made.", "Note the date.", "A triumph."],
       warm: ["Bless us all.", "We did it together.", "My brave ones."],
-      eager: ["Woo!", "I will never forget this!", "Banners! Songs!"],
+      eager: ["Woo!", "I'll never forget this!", "There'll be songs!"],
       nervous: ["We lived!", "Is it over?", "Oh, thank the gods."],
       blunt: ["Good riddance.", "Move on.", "Loot first."],
-      poetic: ["A good death, for it.", "The stones will remember.", "Quiet, at last."],
-      devout: ["Praise be.", "Kept by grace.", "Glory to the Light."],
+      poetic: ["The stones will remember that.", "Quiet, at last.", "What a thing to see."],
+      devout: ["Thank goodness.", "We came through.", "Well fought, all."],
       sly: ["Payday.", "Pockets first.", "Ha. Rich."],
       cheerful: ["Hooray!", "Ha ha!", "Splendid!"],
       stoic: ["Finished.", "So.", "Rest now."]
@@ -407,15 +407,15 @@ const T = {
     open: {
       gruff: ["Clean dodge, {b}.", "Lucky, {b}. Or good. I will take either.", "{b}. That should have hit you."],
       dry: ["{b}, did you just jump over that?", "How did you get out of that, {b}?", "{b}, you are luckier than you deserve."],
-      grand: ["A truly improbable escape, {b}.", "{b}, the odds were against you. Odds are overrated.", "{b}, that was quite absurdly lucky."],
-      warm: ["The light was with you, {b}!", "Oh, {b}, you nearly gave me a fright.", "Oh, {b}! I could not look!"],
-      eager: ["{b}! That was amazing! How?!", "Did you see {b} dodge that? Did you?", "{b}, teach me that! Please!"],
+      grand: ["A truly improbable escape.", "The odds were against you. Odds are overrated.", "That was quite absurdly lucky."],
+      warm: ["Someone up there likes you!", "You nearly gave me a fright.", "Oh! I couldn't look!"],
+      eager: ["That was amazing! How?!", "Did you see that dodge?", "Teach me that! Please!"],
       nervous: ["{b}, I thought that had you. I truly did.", "How are you alive, {b}?", "{b}, do not do that to me."],
       blunt: ["Lucky, {b}. Do not count on it.", "Good dodge, {b}.", "{b}. Fast. Good."],
-      poetic: ["{b}, you moved like smoke.", "Luck kissed you there, {b}.", "{b}, the blow passed you like a ghost."],
-      devout: ["The Light turned that aside, {b}.", "{b}, you are watched over.", "A blessing, {b}. Plain as day."],
+      poetic: ["You moved like smoke.", "Luck kissed you there.", "That went right through where you were."],
+      devout: ["Saints, that was close.", "Someone's watching over you.", "That's a blessing, that."],
       sly: ["{b}, I want your luck. Name a price.", "{b}, you lucky dog.", "Luck likes you, {b}. Share her."],
-      cheerful: ["Ha! {b}, you slippery eel!", "What a dodge, {b}!", "{b} shrugs it off! Ha!"],
+      cheerful: ["You slippery eel!", "What a dodge!", "Shrugged it off! Ha!"],
       stoic: ["Lucky, {b}.", "Well moved.", "{b}. Good."]
     },
     reply: {
@@ -426,10 +426,10 @@ const T = {
       eager: ["I do not know how either!", "Did you see? Did you see?", "Again! Do it again!"],
       nervous: ["I closed my eyes.", "I think I am going to be sick.", "That was luck. Only luck."],
       blunt: ["Moved.", "Saw it.", "Lucky."],
-      poetic: ["The wind owed me one.", "I danced with it.", "The dark blinked."],
-      devout: ["Not me. Grace.", "Thanks be.", "Watched over."],
+      poetic: ["The wind owed me one.", "I don't know how either.", "I just moved."],
+      devout: ["Not me. Luck.", "Somebody's looking out for me.", "Thank goodness."],
       sly: ["Luck is a skill.", "I always land on my feet.", "Never bet against me."],
-      cheerful: ["Ha! Missed me!", "Too quick!", "Lucky me!"],
+      cheerful: ["Missed me!", "Too quick!", "Lucky me!"],
       stoic: ["It missed.", "Hm.", "Luck."]
     }
   },
@@ -442,41 +442,41 @@ const T = {
       eager: ["{b}! Move next time! Like, quicker!", "Ouch! {b}, you all right?", "{b}, that thing caught you!"],
       nervous: ["{b}, that hit you. Is it bad?", "Oh no, {b}. Are you burned?", "{b}, are you all right? You are not."],
       blunt: ["{b}. You were too slow.", "Move sooner, {b}.", "{b}, watch the ground."],
-      poetic: ["{b}, the fire found you first.", "{b}, you stood where the dark was singing.", "It caught you, {b}, as rain catches a moth."],
-      devout: ["Light shield you, {b}.", "{b}, hold. Grace is near.", "{b}, breathe. You are kept."],
+      poetic: ["It caught you.", "You stood right where it was going.", "That'll sting for days."],
+      devout: ["Hold still. Let me look.", "Breathe. You're all right.", "Easy now. I've got you."],
       sly: ["{b}, rule one: do not stand in it.", "{b}, that cost you. Literally.", "{b}, I saw that coming. Nobody asked."],
-      cheerful: ["Oops! Up you get, {b}!", "{b}, you will be right as rain!", "Shake it off, {b}! Next time!"],
-      stoic: ["{b}. Move sooner.", "It caught you.", "Endure, {b}."]
+      cheerful: ["Oops! Up you get!", "You'll be right as rain!", "Shake it off! Next time!"],
+      stoic: ["Move sooner.", "It caught you.", "Up."]
     },
     reply: {
       gruff: ["Noted.", "Will not happen again.", "Too slow. Will fix it."],
       dry: ["It moved. The floor moved.", "Thanks for the advice.", "I was admiring it."],
-      grand: ["I was distracted by its architecture.", "Most undignified.", "An academic interest, only."],
+      grand: ["I was distracted by its architecture.", "Most undignified.", "I was studying it."],
       warm: ["I tried, I really did.", "I will be quicker.", "Next time, love."],
       eager: ["I will be faster! Promise!", "That stung!", "Next time I will jump!"],
       nervous: ["I froze. I just froze.", "I am sorry. I am so sorry.", "It hurts. It really hurts."],
       blunt: ["I know.", "Slow. My fault.", "Next time."],
-      poetic: ["It kissed me with fire.", "I was dreaming.", "A slow heartbeat."],
-      devout: ["I accept it.", "A trial.", "I will pray for quicker feet."],
+      poetic: ["It came out of nowhere.", "I was miles away.", "Too slow by a heartbeat."],
+      devout: ["It's all right.", "I'll be quicker.", "Lesson learned."],
       sly: ["Bad luck. Not bad skill.", "That one was rigged.", "I will get it back."],
-      cheerful: ["Ha! Ow!", "Just a tickle!", "I am all right!"],
-      stoic: ["So it goes.", "It passes.", "I endure."]
+      cheerful: ["Ow!", "Just a tickle!", "I'm all right!"],
+      stoic: ["So it goes.", "It passes.", "Fine."]
     }
   },
   new_floor: {
     open: {
-      gruff: ["Floor {floor}. Same drill.", "Deeper. Keep your spacing.", "Floor {floor}. Watch the corners."],
-      dry: ["Floor {floor}. It smells worse already.", "Down we go. Again.", "Floor {floor}. Because the last one was so nice."],
-      grand: ["Floor {floor}. The masonry is older here. Much older.", "Deeper we go, into history.", "Floor {floor}. Note the change in stonework."],
-      warm: ["Floor {floor}. Light, walk with us.", "Deeper. Stay close, everyone.", "Floor {floor}. Hold on to each other."],
-      eager: ["Floor {floor}! Deeper than ever!", "Down to floor {floor}! What is down here?", "Floor {floor}! I bet it is huge!"],
-      nervous: ["Floor {floor}. It is darker. Is it darker?", "Do we have to go down to floor {floor}?", "Floor {floor}. I can hear things."],
-      blunt: ["Floor {floor}. Go.", "Floor {floor}. Same plan.", "Down. Floor {floor}."],
-      poetic: ["Floor {floor}, and the dark gets older.", "Floor {floor}. The air tastes of old secrets.", "Down to floor {floor}, where light forgets."],
-      devout: ["Floor {floor}. Light go before us.", "We go down in faith. Floor {floor}.", "Floor {floor}. Keep your prayers close."],
-      sly: ["Floor {floor}. Deeper means richer.", "Floor {floor}. The good stuff is always low.", "Floor {floor}. Smell that? Treasure."],
-      cheerful: ["Floor {floor}! Onwards and downwards!", "Floor {floor}! New sights!", "Ha! Floor {floor}! Lovely!"],
-      stoic: ["Floor {floor}.", "Deeper.", "Floor {floor}. On."]
+      gruff: ["Deeper. Same drill.", "Keep your spacing.", "Down again. Watch the corners."],
+      dry: ["It smells worse already.", "Down we go. Again.", "Lower. Because the last bit was so nice."],
+      grand: ["The masonry's older down here. Much older.", "Deeper we go, into history.", "Note the change in stonework."],
+      warm: ["Stay close, everyone.", "Deeper. Hold on to each other.", "Careful on the stair."],
+      eager: ["Deeper than ever!", "What's down here, do you think?", "Bet it's huge down here!"],
+      nervous: ["It's darker. Is it darker?", "Do we have to go down?", "I can hear things down here."],
+      blunt: ["Down. Go.", "Same plan.", "Deeper. Keep up."],
+      poetic: ["The air's different down here.", "Listen. Even the drips sound older.", "Smell that? Nobody's breathed this air in years."],
+      devout: ["Careful down the stair.", "Mind the steps. They're worn.", "Stay together down here."],
+      sly: ["Deeper means richer.", "The good stuff's always low.", "Smell that? Treasure."],
+      cheerful: ["Onwards and downwards!", "New sights!", "Down we go!"],
+      stoic: ["Deeper.", "On.", "Down."]
     },
     reply: {
       gruff: ["Hm.", "Lead on.", "Stay tight."],
@@ -486,8 +486,8 @@ const T = {
       eager: ["Race you!", "Yes!", "I want to see everything!"],
       nervous: ["Right behind you.", "Stay together. Please.", "I do not like stairs."],
       blunt: ["Go.", "Keep up.", "Watch the steps."],
-      poetic: ["Down, into the old dark.", "Like falling into a well of stars.", "Listen to it breathe."],
-      devout: ["In faith.", "Light walk with us.", "Amen."],
+      poetic: ["Down into the old dark.", "Listen to it.", "Mind your heads."],
+      devout: ["Careful, all.", "Right behind you.", "Together."],
       sly: ["Lead the way. I will watch your back.", "Eyes out for loose stones.", "Richer by the step."],
       cheerful: ["Here we go!", "Lovely!", "Adventure!"],
       stoic: ["On.", "Down.", "Yes."]
@@ -497,15 +497,15 @@ const T = {
     open: {
       gruff: ["Only {n} draughts left. Nobody wastes one.", "Supplies are thin. Careful from here.", "{n} draughts. Drink only if you must."],
       dry: ["We are down to {n} potions. Just saying.", "Who drank all the draughts?", "{n} draughts. Do pace yourselves."],
-      grand: ["We have {n} draughts. I counted. Twice.", "Our supplies are, shall we say, philosophical.", "We are reduced to {n} draughts. Regrettable."],
+      grand: ["We have {n} draughts left. I counted. Twice.", "Our supplies are, shall we say, philosophical.", "Down to {n} draughts. Regrettable."],
       warm: ["Only {n} draughts. I will heal what I can.", "Let me do the healing. Save the draughts.", "{n} draughts left. Come to me first."],
-      eager: ["Only {n} draughts! Uh oh!", "We are down to {n}! Who drank them?", "{n} potions left! Is that bad?"],
+      eager: ["Only {n} draughts! Uh oh!", "Down to {n}! Who drank them?", "{n} left! Is that bad?"],
       nervous: ["Only {n} draughts. We should turn back.", "{n} left. That is not many. Is it?", "Oh no. {n} draughts. Oh no."],
       blunt: ["{n} draughts. Ration them.", "{n} left. Nobody gets hit.", "We have {n}. Make them count."],
-      poetic: ["{n} draughts, like the last leaves of autumn.", "Only {n} red bottles between us and the dark.", "{n} draughts. The well runs dry."],
-      devout: ["{n} draughts. Prayer must do the rest.", "Only {n}. Have faith.", "{n} left. The Light will provide."],
+      poetic: ["{n} draughts. That's not much between us and all this.", "We're running dry.", "{n} little bottles. That's all."],
+      devout: ["{n} draughts. Let's be careful.", "Only {n}. Nobody take chances.", "{n} left. We'll manage."],
       sly: ["{n} draughts. I may have a spare. For a price.", "{n} left. Someone has been sipping.", "{n}. I would sell mine at double."],
-      cheerful: ["{n} draughts! Plenty! Probably!", "Still {n} left! Good enough!", "{n} draughts! We will manage!"],
+      cheerful: ["{n} draughts! Plenty! Probably!", "Still {n} left! Good enough!", "{n} draughts! We'll manage!"],
       stoic: ["{n} draughts.", "{n} left. Enough.", "Be sparing."]
     },
     reply: {
@@ -516,10 +516,10 @@ const T = {
       eager: ["I will not need one!", "I will be careful! Really!", "We will find more!"],
       nervous: ["I am scared now.", "Should we go back?", "I will try not to get hurt."],
       blunt: ["Fine.", "Fight smarter.", "Understood."],
-      poetic: ["Then we drink the dark.", "Thirst sharpens us.", "Every drop a promise."],
-      devout: ["Faith is our draught.", "The Light provides.", "We pray, then."],
+      poetic: ["Then we're careful.", "Then nobody gets hit.", "We've had less."],
+      devout: ["We'll manage.", "Then we take care.", "Careful it is."],
       sly: ["I have one hidden. Joking.", "Mine is spoken for.", "Good thing I am careful."],
-      cheerful: ["We will be fine!", "Plenty of pluck instead!", "Ha! Who needs them!"],
+      cheerful: ["We'll be fine!", "Plenty of pluck instead!", "Who needs them!"],
       stoic: ["It will do.", "We endure.", "Then we are careful."]
     }
   },
@@ -527,29 +527,29 @@ const T = {
     open: {
       gruff: ["Ten minutes. Eat. Check straps.", "Rest. Not sleep.", "Rest. Weapons in reach."],
       dry: ["Finally. My feet hate me.", "Who has the bread?", "A rest. In a crypt. How cosy."],
-      grand: ["A short rest. I shall meditate.", "Lovely. A moment of civilisation.", "A pause. Do sit, I shall lecture."],
+      grand: ["A short rest. I'll go over my notes.", "Lovely. A moment of civilisation.", "A pause. Do sit."],
       warm: ["Sit, everyone. Let me look at you.", "Eat something, please.", "Here, have some bread. Eat."],
-      eager: ["Camp! Can we tell stories?", "A rest! I am not even tired! A bit.", "Who wants to hear what I saw?"],
+      eager: ["Can we tell stories?", "A rest! I'm not even tired. Well, a bit.", "Who wants to hear what I saw?"],
       nervous: ["Is it safe to stop here?", "I will take first watch. I will not sleep anyway.", "Should we light a fire? Will it see?"],
       blunt: ["Rest. Eat. Short.", "Sit. Fix your kit.", "Ten minutes. Then up."],
-      poetic: ["Rest, while the dark holds its breath.", "A small fire against a great night.", "Sit. Let the stones tell us something."],
-      devout: ["Let us give thanks, then rest.", "A moment of peace. Light be thanked.", "Rest, friends. Grace is near."],
+      poetic: ["Listen to how quiet it is.", "A little fire against all this dark.", "Sit. Just for a bit."],
+      devout: ["Sit, everyone. Rest a while.", "A moment's peace. Good.", "Rest, all of you."],
       sly: ["Rest. I will count the loot.", "Anyone fancy a game of dice?", "Sit. Who is hiding cheese?"],
-      cheerful: ["Picnic time!", "Ha! A rest! Lovely!", "Sit down, everyone! Bread!"],
+      cheerful: ["Picnic time!", "A rest! Lovely!", "Sit down, everyone! Bread!"],
       stoic: ["Rest.", "Sit. Breathe.", "We stop here."]
     },
     reply: {
       gruff: ["Hm.", "Five, then.", "Sharpen first."],
       dry: ["Bread. Now.", "I will take watch.", "Wake me never."],
-      grand: ["Wake me for anything important.", "Is there tea? No? Barbaric.", "I shall review my notes."],
-      warm: ["Thank you, light.", "Just a little rest.", "Eat. You need it."],
+      grand: ["Wake me for anything important.", "Is there tea? No? Barbaric.", "I'll review my notes."],
+      warm: ["Just a little rest.", "Eat something.", "Eat. You need it."],
       eager: ["Story time!", "I am too excited to sleep!", "Me first!"],
       nervous: ["I will keep my eyes open.", "Did you hear that?", "Just a short one. Please."],
       blunt: ["Eating.", "Fine.", "Kit first."],
-      poetic: ["The fire talks. Listen.", "Shadows dance for us.", "Rest is a soft song."],
-      devout: ["A prayer, then sleep.", "Thanks be.", "Peace."],
+      poetic: ["Nice to sit.", "My feet thank you.", "Just for a bit."],
+      devout: ["A word of thanks, then sleep.", "Thank you.", "Peace."],
       sly: ["Dice, anyone?", "I will watch the bags.", "The cheese is mine."],
-      cheerful: ["Bread!", "Lovely!", "Ha! Comfy!"],
+      cheerful: ["Bread!", "Lovely!", "Comfy!"],
       stoic: ["Rest.", "Good.", "Quiet."]
     }
   },
@@ -557,15 +557,15 @@ const T = {
     open: {
       gruff: ["Good cut, {b}. Keep doing that.", "Nice timing, {b}.", "{b}. Good stop."],
       dry: ["{b} shut it right up.", "Did you see its face, {b}? Priceless.", "{b}, you rudely interrupted it. Well done."],
-      grand: ["Splendid timing, {b}. Quite splendid.", "You stopped the spell mid-word, {b}. Rude, but effective.", "{b}, a textbook interruption."],
+      grand: ["Splendid timing.", "Mid-word. Rude, but effective.", "A textbook interruption."],
       warm: ["Well done, {b}! You stopped it.", "That saved us, {b}.", "{b}, you clever thing. Well done."],
-      eager: ["{b}! You stopped it mid-spell!", "Wow, {b}! Right in the mouth!", "{b}, that was so fast!"],
+      eager: ["You stopped it mid-spell!", "Right in the mouth!", "That was so fast!"],
       nervous: ["{b}, thank you. That spell looked awful.", "Oh good, {b}. Oh good.", "{b}, you stopped it. I could hug you."],
       blunt: ["Good stop, {b}.", "{b}. Again next time.", "That is how, {b}."],
-      poetic: ["{b}, you broke its song mid-verse.", "{b} stole the words from its mouth.", "{b}, you cut the spell like a thread."],
-      devout: ["{b}, the Light guided your hand.", "Well struck, {b}. Bless you.", "{b}, you silenced the unclean."],
+      poetic: ["You cut it off mid-word.", "Shut it right up.", "It never got the words out."],
+      devout: ["Good timing.", "Well struck.", "That saved us."],
       sly: ["{b}, nice. It never saw it.", "{b}, rude. I love it.", "{b}, that is a trick I would pay to learn."],
-      cheerful: ["Ha! {b} shut it right up!", "Nice one, {b}!", "{b}, smashing timing!"],
+      cheerful: ["Shut it right up!", "Nice one!", "Smashing timing!"],
       stoic: ["Good, {b}.", "Timely, {b}.", "{b}. Well done."]
     },
     reply: {
@@ -576,27 +576,27 @@ const T = {
       eager: ["I did not even think!", "Did you see its face?", "Again! Let it try again!"],
       nervous: ["I did not know if it would work.", "My hands are shaking.", "Was that right?"],
       blunt: ["It talked. I hit.", "Easy.", "Watch for it."],
-      poetic: ["Silence is my best spell.", "I hate a long speech.", "Its song was dull."],
-      devout: ["Not my strength. The Light's.", "Thanks be.", "A small mercy."],
+      poetic: ["I hate a long speech.", "It talked too much.", "Someone had to."],
+      devout: ["Lucky timing.", "I just went for it.", "Glad it worked."],
       sly: ["Practice. Lots.", "Timing is everything.", "That will cost it."],
-      cheerful: ["Ha! Shush!", "Hush, you!", "Easy peasy!"],
+      cheerful: ["Shush!", "Hush, you!", "Easy peasy!"],
       stoic: ["It stopped.", "Good.", "It had to be done."]
     }
   },
   kills: {
     open: {
-      gruff: ["That is {n} down this contract.", "That makes {n}. Steady work.", "{n} down. Keep it clean."],
-      dry: ["That is {n} dead things. Re-dead things?", "I lost count at forty. {n}, apparently.", "{n}. They do keep coming."],
-      grand: ["That is {n} dispatched. I keep a tally.", "A significant body count, {n}.", "{n}. I have a ledger."],
-      warm: ["That is {n} now. Rest well, all of them.", "That is {n} souls sent on. Light keep them.", "{n} now. Poor things."],
-      eager: ["{n}! That is {n}! I am counting!", "We are up to {n}! Is that a record?", "{n} down! Whoo!"],
-      nervous: ["{n}. And more out there.", "{n}. How many more are there?", "{n} already. My arms hurt."],
-      blunt: ["{n}. Keep going.", "{n} dead. Good.", "That is {n}."],
-      poetic: ["{n} shadows sent home.", "{n}, and the dark grows thin.", "{n} silences, one by one."],
-      devout: ["{n} souls released. Light keep them.", "{n}. May they find rest.", "{n} sent back to the earth."],
-      sly: ["{n}. Any bounty on these?", "{n}. Shame they carry so little coin.", "{n}. I am counting mine."],
-      cheerful: ["{n}! What a team!", "Ha! {n} and counting!", "{n} down! Lovely!"],
-      stoic: ["{n}.", "{n} down.", "{n}. More ahead."]
+      gruff: ["That's a fair few down.", "Steady work, this.", "Keep it clean."],
+      dry: ["Dead things. Re-dead things?", "I lost count a while back.", "They do keep coming."],
+      grand: ["A significant tally. I keep a ledger.", "I've stopped counting. Nearly.", "Quite the body count."],
+      warm: ["Rest well, all of them.", "Poor things.", "That's enough for one day, surely."],
+      eager: ["I've lost count! Is that a record?", "So many! Whoo!", "We're on a roll!"],
+      nervous: ["And more out there.", "How many more are there?", "My arms hurt."],
+      blunt: ["Keep going.", "Good. More.", "Keep at it."],
+      poetic: ["They just keep coming.", "It's thinning out, I think.", "Quieter now."],
+      devout: ["Rest, the lot of them.", "May they find peace.", "Back to the earth with them."],
+      sly: ["Any bounty on these?", "Shame they carry so little coin.", "I'm counting mine."],
+      cheerful: ["What a team!", "Down they go!", "Lovely work!"],
+      stoic: ["More ahead.", "Keep on.", "So."]
     },
     reply: {
       gruff: ["Keep counting.", "More ahead.", "Keep the count."],
@@ -606,10 +606,10 @@ const T = {
       eager: ["More! More!", "I got six!", "Can we keep score?"],
       nervous: ["Please let that be most.", "I do not want to count.", "Too many."],
       blunt: ["More to go.", "Count later.", "Keep at it."],
-      poetic: ["Each one a closing door.", "The dark thins.", "Count the echoes."],
-      devout: ["Peace to them.", "Rest, all of you.", "Light keep them."],
+      poetic: ["Quieter, anyway.", "Let's hope that's most of them.", "The dark's thinning."],
+      devout: ["Peace to them.", "Rest, all of you.", "Enough now."],
       sly: ["Bounty?", "Mine count double.", "Shame about their pockets."],
-      cheerful: ["What a tally!", "Ha! Great work!", "Lovely work!"],
+      cheerful: ["What a tally!", "Great work!", "Lovely work!"],
       stoic: ["Count.", "There will be more.", "So."]
     }
   },
@@ -617,15 +617,15 @@ const T = {
     open: {
       gruff: ["{b}. You pulled me out. I will not forget it.", "Owe you one, {b}.", "{b}. You got me out. Noted."],
       dry: ["{b}, you got me out of that cage. Thanks.", "Remind me to buy you a drink, {b}.", "{b}, thanks. I suppose I owe you."],
-      grand: ["{b}, I am in your debt. Do not let it go to your head.", "Thank you, {b}. Truly.", "{b}, my gratitude is considerable."],
+      grand: ["I'm in your debt. Don't let it go to your head.", "Thank you. Truly.", "My gratitude is considerable."],
       warm: ["{b}, thank you. I was scared.", "Bless you, {b}.", "{b}, you brave thing. Thank you."],
-      eager: ["{b}! You saved me! You are a hero!", "{b}, that was amazing! Thank you!", "{b} got me out! Best friend ever!"],
+      eager: ["You saved me! You're a hero!", "That was amazing! Thank you!", "You got me out! Best friend ever!"],
       nervous: ["{b}, I thought I would never get out. Thank you.", "Thank you, {b}. Thank you. Thank you.", "{b}, I was so scared in there."],
       blunt: ["{b}. Thanks.", "You got me out, {b}. Good.", "{b}. I owe you."],
-      poetic: ["{b}, you opened the cage like a dawn.", "{b}, you pulled me from the dark's pocket.", "{b}, I was a bird, and you the open door."],
-      devout: ["{b}, you were sent to me.", "Bless you, {b}. Truly.", "{b}, you did the Light's work."],
+      poetic: ["I thought that was the end of me.", "I didn't think anyone would come.", "You came back for me."],
+      devout: ["Thank you. Truly.", "Bless you for that.", "I owe you, {b}."],
       sly: ["{b}, I will pay you back. Sometime.", "{b}, consider that debt noted. Loosely.", "Thanks, {b}. Tell no one."],
-      cheerful: ["{b}! My hero! Ha!", "Thank you, {b}! You are the best!", "{b}, you lovely lunatic!"],
+      cheerful: ["My hero!", "Thank you! You're the best!", "You lovely lunatic!"],
       stoic: ["{b}. Thank you.", "I owe you, {b}.", "{b}. Good work."]
     },
     reply: {
@@ -636,10 +636,10 @@ const T = {
       eager: ["Any time! Really!", "I have always wanted to do that!", "That was fun! Sorry."],
       nervous: ["I was scared too.", "I did not know if I would make it.", "Glad you are out."],
       blunt: ["Of course.", "Move.", "Any time."],
-      poetic: ["Cages are for songs, not friends.", "The door wanted opening.", "You would do the same."],
-      devout: ["It is what we are for.", "Thanks be.", "Peace, friend."],
+      poetic: ["Cages are no place for friends.", "Course I came.", "You'd have done the same."],
+      devout: ["It's what we're for.", "Of course.", "Any time."],
       sly: ["I will collect later.", "That is two you owe.", "Keep it quiet. My reputation."],
-      cheerful: ["Ha! Easy!", "Any time at all!", "That is what friends do!"],
+      cheerful: ["Easy!", "Any time at all!", "That's what friends do!"],
       stoic: ["It was nothing.", "Always.", "Go on."]
     }
   },
@@ -647,46 +647,46 @@ const T = {
     open: {
       gruff: ["Remember {mem}?", "I keep thinking about {mem}.", "Think on {mem}. Learn from it."],
       dry: ["This reminds me of {mem}.", "Remember {mem}? Good times. Mostly.", "Ah, {mem}. A highlight."],
-      grand: ["Do you recall {mem}? A teachable moment.", "I have written extensively about {mem}.", "I often lecture on {mem}."],
+      grand: ["Do you recall {mem}? A teachable moment.", "I've written a great deal about {mem}.", "This reminds me of {mem}."],
       warm: ["I still think of {mem}.", "Remember {mem}? We came through it together.", "Do you remember {mem}? I do."],
       eager: ["Remember {mem}? That was wild!", "Hey, remember {mem}? Tell it again!", "I still dream about {mem}!"],
       nervous: ["I cannot stop thinking about {mem}.", "This feels like {mem}. I hate it.", "Please let this not be like {mem}."],
       blunt: ["This is like {mem}. Do not repeat it.", "Remember {mem}? Do better.", "Think of {mem}. Stay sharp."],
-      poetic: ["This place smells of {mem}.", "I still hear the echo of {mem}.", "Do you recall {mem}? Like a dream."],
-      devout: ["I pray for us, after {mem}.", "We were kept through {mem}.", "I still give thanks for {mem}."],
+      poetic: ["This place smells like {mem}.", "I keep thinking of {mem}.", "Funny. I was just thinking of {mem}."],
+      devout: ["I still say a word for us, since {mem}.", "We came through {mem}. We'll come through this.", "I still think about {mem}."],
       sly: ["Remember {mem}? I made coin on that.", "Ah, {mem}. Good story for the inn.", "I tell {mem} better each time."],
-      cheerful: ["Remember {mem}? Ha! What a time!", "This is like {mem}, but better!", "I love telling {mem}!"],
+      cheerful: ["Remember {mem}? What a time!", "This is like {mem}, but better!", "I love telling the one about {mem}."],
       stoic: ["I remember {mem}.", "Like {mem}.", "We came through {mem}."]
     },
     reply: {
       gruff: ["Hm. I remember.", "Lesson learned.", "We learned."],
       dry: ["Do not remind me.", "Good times. Terrible times.", "Must we?"],
-      grand: ["I remember it better than you.", "Indeed.", "I recall it with precision."],
+      grand: ["I remember it better than you.", "Quite.", "I recall it precisely."],
       warm: ["We were lucky.", "We were blessed.", "We came through."],
       eager: ["Best story ever!", "Tell it again!", "I was there!"],
       nervous: ["Please do not.", "I still have nightmares.", "Please, not now."],
       blunt: ["Past. Move.", "Learned. Done.", "Yes. Go."],
-      poetic: ["A ghost of a day.", "It lingers.", "Some days stay."],
-      devout: ["We were kept.", "Thanks be.", "Grace held us."],
+      poetic: ["I still dream about it.", "It stays with you.", "Some days stay."],
+      devout: ["We were lucky.", "We came through.", "I remember."],
       sly: ["I tell it better.", "Good for a drink.", "I have embroidered it."],
-      cheerful: ["Ha! Good times!", "What a day that was!", "Lovely memory!"],
+      cheerful: ["Good times!", "What a day that was!", "Ha, yes!"],
       stoic: ["I remember.", "Yes.", "It passed."]
     }
   },
   close: {
     open: {
-      gruff: ["{b}. Glad you are here.", "I would not want anyone else at my back, {b}.", "{b}. Good to have you along."],
-      dry: ["{b}, I would follow you into any hole. This one included.", "You are all right, {b}. Do not tell anyone I said that.", "{b}, you are not the worst. High praise."],
-      grand: ["{b}, you are almost tolerable company.", "I have come to rely on you, {b}. Disturbing.", "{b}, your company is... acceptable. Very."],
-      warm: ["I am glad you are with us, {b}.", "{b}, you make this easier.", "{b}, I am so glad of you."],
-      eager: ["{b}, you are my favourite! Do not tell!", "{b}, we make a great team, right?", "{b}! Partners for ever!"],
-      nervous: ["{b}, I feel safer when you are near.", "{b}, stay close? Just in case?", "I am glad it is you here, {b}."],
-      blunt: ["{b}. You are good. That is all.", "{b}, I trust you.", "{b}. Good to fight with you."],
-      poetic: ["{b}, you are a lantern in this place.", "{b}, we are two notes of one song.", "{b}, the dark is smaller with you."],
-      devout: ["{b}, you are a blessing to me.", "The Light brought us together, {b}.", "I pray for you, {b}. Always."],
-      sly: ["{b}, you are the only one I do not cheat. Much.", "{b}, partners? Half and half?", "I would split my take with you, {b}."],
-      cheerful: ["{b}, you make this fun!", "{b}! Best company in any crypt!", "Love having you here, {b}!"],
-      stoic: ["{b}. Glad.", "{b}. Good company.", "With you, {b}."]
+      gruff: ["Glad you're here.", "I wouldn't want anyone else at my back.", "Good to have you along."],
+      dry: ["I'd follow you into any hole. This one included.", "You're all right. Don't tell anyone I said that.", "You're not the worst. High praise."],
+      grand: ["You're almost tolerable company.", "I've come to rely on you. Disturbing.", "Your company is... acceptable. Very."],
+      warm: ["I'm glad you're with us.", "You make this easier.", "I'm so glad of you."],
+      eager: ["You're my favourite! Don't tell!", "We make a great team, right?", "Partners for ever!"],
+      nervous: ["I feel safer when you're near.", "Stay close? Just in case?", "I'm glad it's you here."],
+      blunt: ["You're good. That's all.", "I trust you.", "Good to fight with you."],
+      poetic: ["Funny, this place doesn't feel so bad with you in it.", "We work well, us two.", "I'm glad you came."],
+      devout: ["I'm grateful for you. I mean that.", "I'm glad we found each other.", "I say a word for you every night."],
+      sly: ["You're the only one I don't cheat. Much.", "Partners? Half and half?", "I'd split my take with you."],
+      cheerful: ["You make this fun!", "Best company in any crypt!", "Love having you here!"],
+      stoic: ["Glad.", "Good company.", "With you."]
     },
     reply: {
       gruff: ["Same.", "Always.", "Likewise."],
@@ -696,27 +696,27 @@ const T = {
       eager: ["Really? Me too!", "Best team!", "Yes, yes!"],
       nervous: ["Really? Thank you.", "I feel the same.", "Do not go anywhere."],
       blunt: ["Good.", "Yes.", "Likewise. Now walk."],
-      poetic: ["And you mine.", "A warm word in a cold place.", "Kept like a coin."],
-      devout: ["Blessings, friend.", "And you.", "The Light keeps us both."],
+      poetic: ["And you.", "Nice thing to hear, down here.", "I'll keep that."],
+      devout: ["And you.", "Likewise. Truly.", "Thank you."],
       sly: ["Sixty-forty.", "Do not tell anyone.", "I know."],
-      cheerful: ["Aww!", "Ha! Same!", "Lovely!"],
+      cheerful: ["Aww!", "Same!", "Lovely!"],
       stoic: ["And you.", "Mm.", "Together, then."]
     }
   },
   odds: {
     open: {
-      gruff: ["{b}. Less talking, more walking.", "You talk too much, {b}.", "{b}. Quiet."],
-      dry: ["{b}, are you going to complain all the way down?", "Some of us are trying to concentrate, {b}.", "{b}, fascinating. Truly. Do stop."],
-      grand: ["{b}, must you?", "Your contribution is noted, {b}. And ignored.", "{b}, you are cluttering the silence."],
-      warm: ["{b}, a kind word would not kill you.", "Be gentle, {b}. Please.", "{b}, please. Be kind."],
-      eager: ["{b}, why are you so grumpy?", "{b}, you are no fun today!", "{b}, smile once! Just once!"],
-      nervous: ["{b}, could you maybe... be quieter?", "{b}, you are making me nervous. More nervous.", "Sorry, {b}, but please stop."],
-      blunt: ["{b}. Shut it.", "{b}, stop complaining.", "{b}, you are slowing us."],
-      poetic: ["{b}, your words are gravel.", "{b}, you clang like a cracked bell.", "{b}, your mood is a rainy week."],
-      devout: ["{b}, patience. Please.", "{b}, a gentler tongue.", "Mind your words, {b}. They are heard."],
-      sly: ["{b}, I would pay you to stop.", "{b}, careful. I keep notes.", "{b}, charming as ever. Not."],
-      cheerful: ["Come on, {b}, cheer up!", "{b}, frowns cost extra!", "Smile, {b}! It is free!"],
-      stoic: ["{b}. Enough.", "Let it go, {b}.", "{b}. Peace."]
+      gruff: ["Less talking, more walking.", "You talk too much.", "Quiet."],
+      dry: ["Are you going to complain all the way down?", "Some of us are trying to concentrate.", "Fascinating. Truly. Do stop."],
+      grand: ["Must you?", "Your contribution is noted. And ignored.", "You're cluttering the silence."],
+      warm: ["A kind word wouldn't kill you.", "Be gentle. Please.", "Please. Be kind."],
+      eager: ["Why are you so grumpy?", "You're no fun today!", "Smile once! Just once!"],
+      nervous: ["Could you maybe... be quieter?", "You're making me nervous. More nervous.", "Sorry, but please stop."],
+      blunt: ["Shut it.", "Stop complaining.", "You're slowing us."],
+      poetic: ["You've a voice like gravel today.", "Who rattled your cage?", "You're like a wet week today."],
+      devout: ["Patience. Please.", "Gently, now.", "Mind your words."],
+      sly: ["I'd pay you to stop.", "Careful. I keep notes.", "Charming as ever. Not."],
+      cheerful: ["Come on, cheer up!", "Frowns cost extra!", "Smile! It's free!"],
+      stoic: ["Enough.", "Let it go.", "Peace."]
     },
     reply: {
       gruff: ["Hm.", "Fine.", "Hm. Fine."],
@@ -726,27 +726,27 @@ const T = {
       eager: ["Sorry! Sorry!", "I am just excited!", "Fine! But I am right!"],
       nervous: ["Sorry. I am sorry.", "I will be quiet.", "Right. Yes. Sorry."],
       blunt: ["Whatever.", "No.", "Then do not listen."],
-      poetic: ["Words are all I have.", "The dark likes my voice.", "So be it, crow."],
-      devout: ["Forgive me.", "I will pray on it.", "Peace, then."],
+      poetic: ["Words are all I've got.", "Fine. I'll sulk quietly.", "Charming."],
+      devout: ["Sorry.", "Fair.", "Fine, then."],
       sly: ["Noted. Billed.", "You will miss me.", "Fair. For now."],
-      cheerful: ["Ha! Fair!", "Grump!", "Love you too!"],
+      cheerful: ["Fair!", "Grump!", "Love you too!"],
       stoic: ["As you like.", "So be it.", "Mm. Fine."]
     }
   },
   shaken: {
     open: {
-      gruff: ["{b}. Breathe. On me.", "Steady, {b}. We have done worse.", "{b}. Eyes on me. You are fine."],
-      dry: ["{b}, you look grey. Talk to me.", "Hey, {b}. Still with us?", "{b}, you look like a ghost. A nervous one."],
-      grand: ["{b}, fear is merely information. Ignore it.", "Do not fret, {b}. I have a plan. Mostly.", "{b}, courage. I have plenty to lend."],
-      warm: ["{b}, look at me. You are safe right now.", "Hold my hand a moment, {b}.", "Come here, {b}. Just breathe."],
-      eager: ["{b}, it is all right! We have got you!", "Hey, {b}! You are tough! Remember?", "{b}, stick with me! I will be brave for us!"],
-      nervous: ["{b}, I am scared too. Let us be scared together.", "{b}? You all right? I am not either.", "{b}, breathe. I am trying too."],
-      blunt: ["{b}. Focus. You are fine.", "{b}, shake it off.", "{b}. Look at me. Work."],
-      poetic: ["{b}, fear is just the dark asking your name.", "{b}, even stars shake.", "{b}, hold on. Dawn is somewhere."],
-      devout: ["{b}, you are not alone. Never.", "Pray with me, {b}.", "{b}, fear not. The Light is near."],
-      sly: ["{b}, chin up. I am betting on you.", "{b}, panic later. It is cheaper.", "{b}, I have seen worse odds. Barely."],
-      cheerful: ["{b}, we are fine! Look, all smiles!", "Chin up, {b}! Nearly done!", "{b}, think of the stew at home!"],
-      stoic: ["{b}. Breathe.", "It passes, {b}.", "{b}. Steady."]
+      gruff: ["Breathe. On me.", "Steady. We've done worse.", "Eyes on me. You're fine."],
+      dry: ["You look grey. Talk to me.", "Hey. Still with us?", "You look like you've seen a ghost. A nervous one."],
+      grand: ["Fear is merely information. Ignore it.", "Don't fret. I have a plan. Mostly.", "Courage. I've plenty to lend."],
+      warm: ["Look at me. You're safe right now.", "Hold my hand a moment.", "Come here. Just breathe."],
+      eager: ["It's all right! We've got you!", "Hey! You're tough! Remember?", "Stick with me! I'll be brave for us!"],
+      nervous: ["I'm scared too. Let's be scared together.", "You all right? I'm not either.", "Breathe. I'm trying too."],
+      blunt: ["Focus. You're fine.", "Shake it off.", "Look at me. Work."],
+      poetic: ["Hey. It's all right to be scared down here.", "Even the bravest shake.", "Hold on. We'll see the sky soon."],
+      devout: ["You're not alone. Never.", "Breathe with me.", "It's all right. We're here."],
+      sly: ["Chin up. I'm betting on you.", "Panic later. It's cheaper.", "I've seen worse odds. Barely."],
+      cheerful: ["We're fine! Look, all smiles!", "Chin up! Nearly done!", "Think of the stew at home!"],
+      stoic: ["Breathe.", "It passes.", "Steady."]
     },
     reply: {
       gruff: ["I am fine.", "Steady.", "Steady now."],
@@ -756,11 +756,11 @@ const T = {
       eager: ["All right! All right. Yes!", "You are right!", "I am brave! I am!"],
       nervous: ["I will try. I am trying.", "Thank you. Really.", "Stay near?"],
       blunt: ["Fine.", "I am good.", "Right."],
-      poetic: ["The dark let go a little.", "I hear you.", "Better. Like rain stopping."],
-      devout: ["Thanks be.", "I feel it. Peace.", "Amen."],
+      poetic: ["A bit better.", "I hear you.", "Better. Thank you."],
+      devout: ["Thank you.", "I'm all right now.", "Better."],
       sly: ["I was faking.", "Do not tell anyone.", "Fine. Fine."],
-      cheerful: ["Ha! Better!", "Thanks! All good!", "Right as rain!"],
-      stoic: ["Better.", "I am steady.", "I endure."]
+      cheerful: ["Better!", "Thanks! All good!", "Right as rain!"],
+      stoic: ["Better.", "I'm steady.", "Fine."]
     }
   }
 };
@@ -768,12 +768,12 @@ const T = {
    it, hungry for the fight and laughing in it, earthy northern turns, the whole Company hers to protect; she lifts the
    party by daring and never by healing or prayer. Laid into each topic beside the twelve voices */
 const FIERCE = {
-  equip: {open: ["{b}! The {item}! Now you look like you mean it.", "That {item} suits you, {b}. Go and hit something in it.", "Strap that {item} down tight, {b}. I want you coming home.", "Ha! {b} in a {item}. They will run from you now."],
+  equip: {open: ["Now you look like you mean it.", "Suits you. Go and hit something in it.", "Strap that down tight. I want you coming home.", "Ha! Look at you. They'll run from you now."],
     reply: ["Ha! It fits. Let us find something to try it on.", "Heavier. Good. I like a bit of weight.", "My mother would say it suits me. Then she would take it."]},
   great_loot: {open: ["{b}! Look at that {item}! Hold it up!", "The {item}! {b}, you clever thing. That is a song, that is.", "Well found, {b}. The {item}. Now we feast."],
     reply: ["Ha! I could not believe my eyes either.", "Mine to carry, ours to boast about.", "Wait till they hear about this in Hrimgard."],
     chime: ["Ha! Lucky lot!", "That is the best thing all day.", "Somebody owes {b} a drink."]},
-  gold: {open: ["{n} gold, {b}! That is a feast and a half.", "Ha! {n} gold. Well found, {b}.", "{b}, {n} gold. Pocket it before anyone counts it twice."],
+  gold: {open: ["Gold! That's a feast and a half.", "Ha! Well found, {b}.", "Pocket that before anyone counts it twice."],
     reply: ["For the hall. And a bit for mead.", "Gold is heavy. Somebody else carry it.", "Good. Now find me a fight."]},
   cache: {open: ["{b}, how did you even see that? Sharp eyes.", "Ha! {b} found a hidey-hole. Clever cub.", "Somebody hid that hoping we would not come. We came. Well done, {b}."],
     reply: ["I just kicked the wall. It went hollow.", "Something told me to look. My stomach, I think.", "Lucky. Or I am that good."]},
@@ -790,67 +790,69 @@ const FIERCE = {
     chime: ["Nobody goes down for long in this Company.", "That is the spirit. Up and at them.", "Good. Now let us make them pay for that."]},
   boss_seen: {open: ["There it is. {boss}. Oh, it is big. I love it.", "{boss}! Behind me, all of you. This one is mine first.", "Look at the size of {boss}. Somebody is writing a song tonight."],
     reply: ["Let me at it.", "Big ones fall loud.", "Ha! Come on, then!"]},
-  boss_down: {open: ["{boss} is down! Ha HA! Did you see it fall?", "That is {boss} done. Mead for everyone. My treat.", "{boss}! Down! I want that in the song, mind."],
+  boss_down: {open: ["It's down! Ha HA! Did you see it fall?", "That's {boss} done. Mead for everyone. My treat.", "Down! I want that in the song, mind."],
     reply: ["Again! Is there another one?", "My arms are shaking. Best feeling there is.", "We did that. All of us. Remember it."],
     chime: ["Ha! What a fight!", "Proud of you lot. Every one.", "Tonight we eat like kings."]},
   nat20: {open: ["{b}! How did you get out of that? Ha!", "{b}, you lucky thing! Do it again!", "{b}! My heart nearly stopped. Do not do that."],
     reply: ["Ha! Too quick for it.", "Luck likes the bold.", "It swung. I was elsewhere. Simple."]},
   save_fail: {open: ["{b}! Shake it off! You are tougher than that.", "Up, {b}. Up! I have got your back.", "{b}, that is nothing. Breathe, and hit back."],
     reply: ["Ugh. My head is ringing. Point me at it.", "Next time I hit it first.", "That stung. Now I am cross."]},
-  new_floor: {open: ["Floor {floor}! Deeper means bigger. Come on!", "Down to floor {floor}. Stay close, cubs.", "Floor {floor}. Smell that? Something big lives here."],
+  new_floor: {open: ["Deeper means bigger. Come on!", "Down we go. Stay close, cubs.", "Smell that? Something big lives down here."],
     reply: ["Lead on.", "Right behind you. Well, in front of you.", "Good. I was getting bored."]},
-  low_potions: {open: ["Only {n} draughts left. Then we hit harder and get hit less.", "{n} draughts. Keep them for whoever needs them most. Not me.", "{n} draughts. Fine. We fight smart. Ish."],
+  low_potions: {open: ["Only {n} draughts left. So we hit harder and get hit less.", "{n} draughts. Keep them for whoever needs them most. Not me.", "{n} draughts. Fine. We fight smart. Ish."],
     reply: ["I never touch them anyway.", "Give mine to someone else.", "Then we make every swing count."]},
   camp: {open: ["Fire up! Who has the meat?", "Rest, all of you. I will keep watch. I like the dark.", "Proper fire tonight. Big enough to scare off bears."],
     reply: ["Pass the bread. And the other bread.", "A song, then sleep.", "Wake me if anything wants a fight."]},
   interrupt: {open: ["{b}! You stopped it dead! Ha!", "Well hit, {b}! It never got a word out.", "That is how it is done, {b}!"],
     reply: ["It was taking too long. So I hit it.", "Ha! Rude of it to start.", "Easy. Just be first."]},
-  kills: {open: ["That is {n} now! Who is counting? I am counting.", "{n} down, and I am only warming up.", "{n}! My mother would be proud. Then she would beat it."],
+  kills: {open: ["Who's counting? I'm counting. I've lost count.", "That's a heap of them, and I'm only warming up.", "My mother would be proud. Then she'd beat my tally."],
     reply: ["Not enough.", "Let us make it more.", "And still hungry."]},
   rescue: {open: ["{b}! You came for me. I owe you a barrel.", "{b}, I had it. Well. Nearly. Thank you.", "Ha! {b} to the rescue! I will not forget it."],
     reply: ["Of course I came. Nobody touches my lot.", "You would do the same. You have done the same.", "Get up. We have work to do."]},
   memory: {open: ["Remember {mem}? Now that was a fight.", "I still laugh about {mem}.", "{mem}. Best day of my life, that."],
     reply: ["We were magnificent.", "I would do it all again.", "And look at us now."]},
-  close: {open: ["{b}, I would go through a wall for you. You know that?", "{b}. You are one of mine now. No arguing.", "{b}, you fight like a northerner. Highest praise there is."],
+  close: {open: ["I'd go through a wall for you. You know that?", "You're one of mine now. No arguing.", "You fight like a northerner, {b}. Highest praise there is."],
     reply: ["Ha! Same. Always.", "And I for you. Every time.", "I know. Come here, you."]},
-  odds: {open: ["{b}, you hang back too much. Get in there.", "{b}, stop hiding behind me. Well. Keep hiding, but hit things.", "Your swing is soft, {b}. We will fix that at the hall."],
+  odds: {open: ["You hang back too much. Get in there.", "Stop hiding behind me. Well. Keep hiding, but hit things.", "Your swing's soft, {b}. We'll fix that at the hall."],
     reply: ["Fair. I will be louder.", "Hm. Point taken. Grudgingly.", "Ha! Fine. I will try harder."]},
-  shaken: {open: ["{b}, look at me. Nothing gets past me to you. Nothing.", "Hey. {b}. Stand by me. Breathe. We have got this.", "{b}, my gran said fear is just your blood asking for a job. Give it one."],
+  shaken: {open: ["Look at me. Nothing gets past me to you. Nothing.", "Hey. Stand by me. Breathe. We've got this.", "My gran said fear's just your blood asking for a job. Give it one."],
     reply: ["Right. Thank you. Right.", "I needed that. I am ready.", "Ha. All right. Let us go."]}
 };
 for (const [k, g] of Object.entries(FIERCE)) for (const part of ['open', 'reply', 'chime']) if (g[part] && T[k] && T[k][part]) T[k][part].fierce = g[part];
 /* mood: a shaken hero stumbles into a line, a happy one finishes it with a flourish; fights cut talk short; it resumes */
 const SHAKY = {
-  gruff: ['Hm. ', 'Fine. ', 'Bah. '], dry: ['I— ', 'Look, ', 'Honestly, '], grand: ['Ahem. ', 'Well. ', 'If I may, '], warm: ['Oh. ', 'Light keep us. ', 'Oh dear. '],
+  gruff: ['Hm. ', 'Fine. ', 'Bah. '], dry: ['I— ', 'Look, ', 'Honestly, '], grand: ['Ahem. ', 'Well. ', 'If I may, '], warm: ['Oh. ', 'Oh, love. ', 'Oh dear. '],
   eager: ['Um! ', 'All right, all right. ', 'Wait— '], nervous: ['S-sorry. ', 'Oh gods. ', 'I— I mean, '], blunt: ['Ugh. ', 'Damn. ', 'Whatever. '],
-  poetic: ['Alas, ', 'Ah, the dark. ', 'So grey. '], devout: ['Light help me. ', 'Mercy. ', 'Forgive me, '], sly: ['Heh. Well. ', 'Look, between us, ', 'Fine, fine. '],
-  cheerful: ['Ha... ', 'Chin up, me. ', 'Right! Um. '], stoic: ['... ', 'Hm. So. ', 'Breathe. '],
-  fierce: ['Grr. ', 'Right. Right. ', 'Teeth of the wolf. ']
+  poetic: ['Oh. ', 'Sorry. ', 'Hm. '], devout: ['Mercy. ', 'Saints. ', 'Forgive me. '], sly: ['Heh. Well. ', 'Look, between us, ', 'Fine, fine. '],
+  cheerful: ['Ha... ', 'Right. Um. ', 'Oh. '], stoic: ['... ', 'Hm. So. ', 'Breathe. '],
+  fierce: ['Grr. ', 'Right. Right. ', 'Gah. ']
 };
 const HIGH = {
-  gruff: [' Good day.', '', ' Not bad.'], dry: [' Ha!', ' Best day.', ' I may even smile.'], grand: [' Splendid.', ' Marvellous.', ' Capital.'], warm: [' Bless.', ' What a day.', ' Lovely.'],
-  eager: [' Yes!', ' Woo!', ' Best day ever!'], nervous: [' It is going well? I think?', ' Good. Good!', ' Nobody jinx it.'], blunt: [' Good.', ' Nice.', ' Works.'],
-  poetic: [' The air is gold.', ' A bright verse.', ' How it shines.'], devout: [' Thanks be.', ' Praise be.', ' Truly blessed.'], sly: [' Lucky us.', ' Profit.', ' Heh.'],
-  cheerful: [' Ha ha!', ' Wonderful!', ' Smashing!'], stoic: [' Good.', ' A fine day.', ' Well.'],
-  fierce: [' Ha HA!', ' What a day!', ' Bring the next one!']
+  gruff: [' Not bad.', '', ' Good day, this.'], dry: [' I may even smile.', '', ' Ha.'], grand: [' Splendid.', '', ' Marvellous.'], warm: [' Bless.', '', ' Lovely.'],
+  eager: [' Yes!', '', ' This is great!'], nervous: [' It\'s going well? I think?', '', ' Nobody jinx it.'], blunt: [' Good.', '', ' Works.'],
+  poetic: ['', ' What a light today.', ''], devout: [' Thanks be.', '', ''], sly: [' Lucky us.', '', ' Heh.'],
+  cheerful: [' Ha!', '', ' Lovely.'], stoic: [' Good.', '', ''],
+  fierce: [' Ha!', '', ' Good day, this!']
 };
+/* a fight cuts a conversation off (iq-m5-114: said the way people break off, not announced) */
 const CUT = {
-  gruff: ['Later. Shields up.', 'Hold that thought. Contact!', 'Stow it. Steel out.'], dry: ['Save it. Company.', 'Talk later. Shooting now.', 'Hold that thought. Things to stab.'],
-  grand: ['Do excuse me. Something wants killing.', 'We shall continue this.', 'A moment. Something rude approaches.'], warm: ['Hush. Here they come.', 'Later, love. Stay close.', 'Not now, dear. Shields!'],
-  eager: ['Ooh, a fight! Later!', 'Wait, they are here!', 'Tell me after! Go!'], nervous: ['Oh no. Oh no. They are here.', 'Later! Later!', 'Is that— yes. Weapons!'],
-  blunt: ['Shut up. Fight.', 'Later. Weapons.', 'Enemies. Go.'], poetic: ['Hush. The dark has teeth.', 'Our song must wait.', 'The verse breaks. Blades!'],
-  devout: ['Light shield us! Later!', 'Pray later. Fight now.', 'Evil comes. Hold!'], sly: ['Business first. Stabbing.', 'Hold that. Company.', 'Later. Visitors.'],
-  cheerful: ['Ooh, guests! Hold on!', 'Ha! Later! Fight!', 'Party time! Talk later!'], stoic: ['Later.', 'Enemies.', 'Hold.'],
-  fierce: ['Ha! Here they come!', 'Later! Behind me, all of you!', 'Finally! Axes out!']
+  gruff: ['Later. Shields up.', 'Hold that thought. Contact!', 'Stow it. Steel out.', 'Company. Look sharp.'], dry: ['Save it. Company.', 'Talk later. Shooting now.', 'Hold that thought.', 'Oh, perfect timing.'],
+  grand: ['Excuse me a moment.', 'We\'ll finish this later.', 'One moment. Visitors.', 'How very rude.'], warm: ['Hush. Here they come.', 'Later, love. Stay close.', 'Not now, dear. Shields!', 'Oh, here they come.'],
+  eager: ['Ooh, a fight! Later!', 'Wait, they\'re here!', 'Tell me after! Go!', 'Here they come!'], nervous: ['Oh no. Oh no. They\'re here.', 'Later! Later!', 'Is that— yes. Weapons!', 'Not now, not now.'],
+  blunt: ['Shut up. Fight.', 'Later. Weapons.', 'Enemies. Go.', 'Save it.'], poetic: ['Hush. Something\'s coming.', 'Later. Blades.', 'Wait. Listen.', 'Not now.'],
+  devout: ['Saints, here they come!', 'Later. Stand fast.', 'Hold! Here they come.', 'Not now. Stay together.'], sly: ['Business first.', 'Hold that. Company.', 'Later. Visitors.', 'Ooh, timing.'],
+  cheerful: ['Ooh, guests! Hold on!', 'Ha! Later! Fight!', 'Hold that thought!', 'Oh, here we go!'], stoic: ['Later.', 'Enemies.', 'Hold.', 'Quiet.'],
+  fierce: ['Ha! Here they come!', 'Later! Behind me, all of you!', 'Finally! Axes out!', 'Save it. Fun first.']
 };
+/* picking a conversation back up after the fight: a word or two, then the line (iq-m5-114: short, never a speech) */
 const RESUME = {
-  gruff: ['Where were we.', 'As I was saying.', 'Now. Where was I.'], dry: ['Anyway. Where was I?', 'Right. As I was saying.', 'So. Before the rude bit.'],
-  grand: ['As I was saying, before we were so rudely interrupted.', 'To resume.', 'Where was I? Ah, yes.'], warm: ['Now, where were we?', 'As I was saying.', 'Now then, my dears.'],
-  eager: ['Anyway! Where was I?', 'So! As I was saying!', 'Ooh, right! So—'], nervous: ['Um. Where were we?', 'Sorry, so, as I said—', 'Is it over? Right. Anyway.'],
-  blunt: ['Anyway.', 'Right. As I said.', 'Back to it.'], poetic: ['Where was the thread? Ah.', 'And so, the song goes on.', 'As I was saying, before the dark spoke.'],
-  devout: ['Light be thanked. Now,', 'Peace again. As I said,', 'Where were we, friends?'], sly: ['Now, where was I? Oh yes.', 'Back to business.', 'As I was saying, quietly.'],
-  cheerful: ['Ha! Anyway!', 'Right! Where were we?', 'Lovely. As I was saying!'], stoic: ['As I said.', 'So.', 'On.'],
-  fierce: ['Ha! That was fun. Where was I?', 'Right. As I was saying, before that lot.', 'Now. Where were we?']
+  gruff: ['Where were we.', 'Anyway.', 'Now. Where was I.'], dry: ['Anyway. Where was I?', 'Right. As I was saying.', 'So. Before the rude bit.'],
+  grand: ['As I was saying.', 'Now, where was I?', 'Where was I? Ah, yes.'], warm: ['Now, where were we?', 'As I was saying.', 'Anyway, love.'],
+  eager: ['Anyway!', 'So! As I was saying!', 'Ooh, right! So—'], nervous: ['Um. Where were we?', 'Sorry, so, as I said—', 'Is it over? Right. Anyway.'],
+  blunt: ['Anyway.', 'Right. As I said.', 'Back to it.'], poetic: ['Where was I? Ah.', 'Anyway.', 'As I was saying.'],
+  devout: ['Anyway.', 'Where were we?', 'Now, as I was saying.'], sly: ['Now, where was I? Oh yes.', 'Back to business.', 'As I was saying, quietly.'],
+  cheerful: ['Anyway!', 'Right! Where were we?', 'So, as I was saying!'], stoic: ['As I said.', 'So.', 'Anyway.'],
+  fierce: ['Ha! That was fun. Anyway.', 'Right. As I was saying.', 'Now. Where were we?']
 };
 
 /* which voice a hero speaks in (voices.js: traits first, then calling; the founders keep theirs) */
@@ -861,18 +863,23 @@ function pick(B, arr){ return arr[B.int(0, arr.length - 1)]; }
 function fillT(text, s){ return text.replace(/\{(\w+)\}/g, (m, k) => s[k] != null ? s[k] : m); }
 function voiced(B, h, text){
   const v = voiceOf(h), m = h.mood || 0;
-  if (m < -.4 && B() < .6) text = pick(B, at(SHAKY, v)) + text.charAt(0).toLowerCase() + text.slice(1);
-  if (m > .5 && B() < .4) text = text + pick(B, at(HIGH, v));
+  // a shaken hero stumbles into a line now and then; a happy one may add a word (iq-m5-114: rarer, and never a flourish
+  // on a line that already ends on one)
+  if (m < -.4 && B() < .35 && !/^[A-Z][a-z]*[.!,]/.test(text)) text = pick(B, at(SHAKY, v)) + (/^I\b/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
+  if (m > .5 && B() < .15 && /\.$/.test(text)) text = text + pick(B, at(HIGH, v));
   return text;
 }
 /* put a finished line through the hero's own voice (speak), then mend the capitals an opener may have lowered */
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function tidy(run, text){
-  let t = String(text).replace(/(?<!\.\.)([.!?] )([a-z])/g, (m, p, c) => p + c.toUpperCase()).replace(/\bi\b/g, 'I');
+  let t = String(text).replace(/\b([Tt]he) [Tt]he (?=[A-Z])/g, '$1 ').replace(/([a-z,'] )The (?=[A-Z])/g, '$1the ').replace(/(?<!\.\.)([.!?] )([a-z])/g, (m, p, c) => p + c.toUpperCase()).replace(/\bi\b/g, 'I');
   for (const q of run.heroes || []) if (q && q.name) t = t.replace(new RegExp('\\b' + esc(q.name.toLowerCase()) + '\\b', 'g'), q.name);
   return t.replace(/^([a-z])/, m => m.toUpperCase());
 }
-const inVoice = (run, h, text, mood) => h ? tidy(run, speak(h, text, run.br, mood)) : text;
+/* the run's own talk memory (voices.js: stamps kept rare, names not in every line, nothing said twice inside a span), so
+   a replay of the same seed says the same */
+const vmem = run => run.vmem || (run.vmem = newTalkMem());
+const inVoice = (run, h, text, mood) => h ? tidy(run, speak(h, text, run.br, mood, {mem: vmem(run), names: (run.heroes || []).map(q => q.name)})) : text;
 /* any line (a combat bark, say) in a hero's own voice, drawn from the run's banter stream */
 export const voiceLine = inVoice;
 
@@ -903,13 +910,18 @@ function build(run, B, topic, sub, slots, speakers){
   return {id: `g.${topic}.${va}${ia}.${ib}`, lines, topic, pair: b && b !== a ? [a, b] : null};
 }
 const bondOf = (run, a, b) => (a && b && run.bonds) ? (run.bonds[[a.name, b.name].sort().join('|')] || 0) : 0;
+const shortNoun = name => { const n = String(name || '').split(' of ')[0].trim().split(' ').pop(); return n ? n.toLowerCase() : 'that'; };
+const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const numWord = n => (n >= 0 && n <= 12 && Number.isInteger(+n)) ? WORDS[n] : String(n);
 function fromFacts(run, B, st){
   let best = null;
   for (const f of run.bb || []){ const s = scoreFact(run, f, st) * (.85 + B()*.3); if (s > .25 && (!best || s > best.s)) best = {f, s}; }
   if (!best) return null;
   const f = best.f; f.used = true;
   const sub = subjectOf(run, f);
-  const slots = {item: f.item || 'that', boss: f.boss || 'it', n: f.n != null ? f.n : '', floor: f.floor || ''};
+  // what people would say (iq-m5-114): a new piece is "boots" or "the sword", not its full name (a great find keeps its
+  // name); a handful of draughts in words; gold and the tally without numbers (nobody counts out loud mid-crypt)
+  const thing = shortNoun(f.item), slots = {item: f.k === 'equip' ? thing : f.item || 'that', thing, boss: f.boss || 'it', n: f.n != null ? numWord(f.n) : '', floor: f.floor || ''};
   const topic = f.k === 'lieutenant_down' ? 'boss_down' : f.k;
   const c = build(run, B, topic, sub, slots, st);
   if (c && run.heard.has(c.id) && B() < .7) return null;     // heard this exact exchange before: usually let something else speak
@@ -1007,19 +1019,128 @@ function fromMood(run, B, st){
   return {id: c.id, pri: 0, topic: 'mood', mood: c.mood, fam: c.fam, lines: c.lines};
 }
 
+/* the moment decides what fits (iq-m5-114, the user: talk that fits the situation): with a friend down nobody cheers a
+   find or a tally, and nothing is said in a light voice; a line said lately is not said again inside the span */
+const CHEERY = new Set(['gold', 'equip', 'great_loot', 'kills', 'cache', 'nat20', 'interrupt', 'close', 'odds', 'memory']);
+export const friendDown = run => (run.heroes || []).some(h => h.downed && h.alive && !h.dead) || (run.bb || []).some(f => f.k === 'ally_down' && run.t - f.t < 60);
 export function chooseTalk(run, st){
   const B = run.br; run.ctx = run.ctx.filter(c => c.until > run.t);
   const c = fromFacts(run, B, st) || (B() < .35 ? fromPeople(run, B, st) : null) || (B() < .45 ? fromMood(run, B, st) : null) || fromLibrary(run, B, st) || fromPeople(run, B, st);
-  if (c) for (const ln of c.lines) if (ln.h) ln.text = inVoice(run, ln.h, ln.text, c.mood);
+  if (!c) return c;
+  const down = friendDown(run), M = vmem(run);
+  if (down && (CHEERY.has(c.topic) || (c.mood && ['merry', 'lively', 'wry', 'triumphant'].includes(c.mood)) || (!c.topic && !c.mood && c.pri === 0))) return null;
+  if (c.lines.some(ln => saidLately(M, ln.text))) return null;
+  for (const ln of c.lines){ noteSaid(M, ln.text); if (ln.h) ln.text = inVoice(run, ln.h, ln.text, c.mood || (down ? 'tense' : null)); }
   return c;
 }
 /* a fight breaks into a conversation: whoever was about to speak cuts it short */
-export function cutLine(run, h){ return inVoice(run, h, pick(run.br, at(CUT, voiceOf(h)))); }
+export function cutLine(run, h){ const L = at(CUT, voiceOf(h)), ok = L.filter(t => !saidLately(vmem(run), t)), t = pick(run.br, ok.length ? ok : L); noteSaid(vmem(run), t); return inVoice(run, h, t); }
 export function resumeLine(run, h){ return pick(run.br, at(RESUME, voiceOf(h))); }
+/* a line a puzzle, a quest or a meeting has a hero say: said in their voice, unless it was said lately (by anyone) and is
+   more than a word or two, when the moment passes in silence instead (iq-m5-114: no line echoing round the party).
+   Returns the line, or null */
+export function freshLine(run, h, text){ const M = vmem(run); if (saidLately(M, text)) return null; noteSaid(M, text); return inVoice(run, h, text); }
 /* how the way two heroes talked should move their bond, applied when the contract ends */
 export function talkBond(run, c){
   if (!c || !c.pair) return; const [a, b] = c.pair, k = [a.name, b.name].sort().join('|');
   const d = c.topic === 'odds' ? -.015 : c.topic === 'close' || c.topic === 'rescue' || c.topic === 'shaken' ? .015 : .004;
   run.bondTalk = run.bondTalk || {}; run.bondTalk[k] = (run.bondTalk[k] || 0) + d;
 }
+/* ---------------------------------------------------------------- battle banter (iq-m5-114; the user, 3 Nov: "small
+   talk during battle is fine", friendly rivalry and quips between heroes mid-fight). Short and punchy, in each voice,
+   and fitting how the fight is going: keeping score of kills, a dry word after a kill, checking on a friend who took a
+   blow, lighter as the fight turns their way; terse and urgent when a friend is down or it is going badly (no cheer
+   then). Cosmetic: the run's banter stream only. {n} the speaker's tally, {m} the other's, {b} the friend */
+const BT = (o) => o;
+export const BATTLE = {
+  // keeping score: the one who just landed a kill opens with their tally; the other answers with theirs
+  score: BT({gruff: ['That\'s {n}.', '{n}. Keep up.', '{n} for me.'], dry: ['{n}. Not that I\'m counting.', 'That\'s {n}. Do try.', '{n}. Your turn.'], grand: ['{n}, by my count.', 'That makes {n}. Do keep up.', '{n}. Note it.'],
+    warm: ['That\'s {n}, love.', '{n}! Mind yourselves.', '{n} down.'], eager: ['{n}! Did you see?', 'That\'s {n}! Beat that!', '{n}! I\'m counting!'], nervous: ['Was that {n}? I think {n}.', '{n}. Is that good?', 'That\'s {n}. Oh gods.'],
+    blunt: ['{n}.', '{n}. Next.', 'That\'s {n}.'], poetic: ['{n}, if anyone\'s asking.', 'That\'s {n}.', '{n}. Keep count for me.'], devout: ['That\'s {n}.', '{n}. Saints forgive me.', '{n} down.'],
+    sly: ['{n}. Loser buys.', 'That\'s {n}. Pay up later.', '{n}. Bet you\'re short.'], cheerful: ['{n}! Lovely!', 'That\'s {n}!', '{n}, and smiling!'], stoic: ['{n}.', 'That\'s {n}.', '{n}. On.'],
+    fierce: ['{n}! Keep up, cubs!', 'That\'s {n}!', '{n}! Who\'s next?']}),
+  scoreBack: BT({gruff: ['{m}. Mind your own.', '{m} here.', 'I\'m on {m}.'], dry: ['{m}. Adorable.', 'Only {n}? I\'m on {m}.', '{m}. Keep going, you\'ll get there.'], grand: ['{m}, actually.', 'I make it {m}. Mine.', '{m}. Do try harder.'],
+    warm: ['{m}, love. Not that it matters.', 'I\'ve {m}. Careful!', '{m}. Stay close.'], eager: ['I\'ve got {m}!', '{m}! I\'m winning!', 'Only {n}? {m}!'], nervous: ['I... {m}? I lost count.', '{m}, I think.', 'Is it a contest? {m}.'],
+    blunt: ['{m}.', '{m}. Behind.', 'I\'m on {m}.'], poetic: ['{m}. Who\'s counting.', 'I make it {m}.', '{m}, and it\'s not a race.'], devout: ['{m}. It\'s not a contest.', '{m}. Behind you!', '{m}. Keep your eyes up.'],
+    sly: ['{m}. Pay up.', '{m}. You owe me.', 'Only {n}? I\'m on {m}.'], cheerful: ['{m}! Ha!', 'I\'ve {m}!', '{m}! Close one!'], stoic: ['{m}.', '{m}. On.', 'I have {m}.'],
+    fierce: ['{m}! Ha HA!', 'Only {n}? I\'m on {m}!', '{m}! Catch me if you can!']}),
+  // a word after a friend's kill
+  kill: BT({gruff: ['Nice.', 'Good blow.', 'That\'s the way.'], dry: ['Show-off.', 'Oh, very nice.', 'Leave some for me.'], grand: ['Tidy work.', 'Textbook.', 'Elegant. Mostly.'],
+    warm: ['Well done!', 'Good, love!', 'Oh, well hit!'], eager: ['Whoa! Nice!', 'Did you see that?', 'Again!'], nervous: ['Oh. Good. Good!', 'Is it dead? Good.', 'Nice. Nice.'],
+    blunt: ['Good.', 'Next.', 'Clean.'], poetic: ['Lovely stroke.', 'Down it went.', 'Sweet as anything.'], devout: ['Well struck.', 'Good.', 'That\'s one.'],
+    sly: ['I softened that one up.', 'That was mine, you know.', 'Pinched it. Typical.'], cheerful: ['Ha! Lovely!', 'Nice one!', 'Smashing!'], stoic: ['Good.', 'One less.', 'Clean.'],
+    fierce: ['Good!', 'That\'s it! Again!', 'Lovely blow!']}),
+  killBack: BT({gruff: ['Hm.', 'Watch your left.', 'Eyes front.'], dry: ['I know.', 'Practice.', 'You\'re welcome.'], grand: ['Naturally.', 'One tries.', 'Quite.'], warm: ['Thanks, love.', 'Careful, you!', 'Thank you!'],
+    eager: ['I know!', 'Watch this!', 'I\'m on fire!'], nervous: ['I didn\'t mean to!', 'Is it? Good.', 'Oh. Good.'], blunt: ['Next.', 'Move.', 'Yes.'], poetic: ['It was asking.', 'Thank you.', 'Lucky.'],
+    devout: ['Thank you.', 'Stay close.', 'Mind yourself.'], sly: ['Mine fair and square.', 'Finders keepers.', 'Too slow.'], cheerful: ['Ha!', 'Cheers!', 'Lovely!'], stoic: ['Yes.', 'Next.', 'Hm.'],
+    fierce: ['More!', 'Next one\'s yours.', 'Keep up!']}),
+  // a friend took a hard blow and is still standing
+  blow: BT({gruff: ['You all right?', 'Still with us?', 'On your feet?'], dry: ['That looked fun.', 'Still alive?', 'Ooh. You all right?'], grand: ['Are you hurt?', 'Steady! Still whole?', 'That was a nasty one.'],
+    warm: ['Are you all right, love?', 'I saw that! You hurt?', 'Hold on, I\'m coming!'], eager: ['You all right?', 'Whoa! Still up?', 'That was a big one!'], nervous: ['Are you hurt? Are you?', 'Oh gods, you all right?', 'That one hit you!'],
+    blunt: ['Hurt?', 'Still up?', 'You good?'], poetic: ['That was close.', 'You all right?', 'Still breathing?'], devout: ['Are you hurt?', 'Stay up! I\'m here.', 'Easy. Still standing?'],
+    sly: ['That\'ll leave a mark.', 'Still in one piece?', 'You owe me a look at that.'], cheerful: ['Still standing? Good!', 'Ooh! You all right?', 'Shake it off!'], stoic: ['Hurt?', 'Still up?', 'Steady.'],
+    fierce: ['Who hit you? Point!', 'Still up? Good!', 'I\'ve got you!']}),
+  blowBack: BT({gruff: ['Fine.', 'Scratch.', 'Keep swinging.'], dry: ['Never better.', 'Just a flesh wound.', 'Fine. Mostly.'], grand: ['Merely winded.', 'I\'m quite all right.', 'A glancing blow.'],
+    warm: ['I\'m all right!', 'Don\'t worry about me!', 'Fine, love!'], eager: ['I\'m fine!', 'Barely felt it!', 'Still up!'], nervous: ['I think so? Yes.', 'Ow. Yes. Fine.', 'I\'m fine. I\'m fine.'],
+    blunt: ['Fine.', 'Up.', 'Go.'], poetic: ['I\'ll live.', 'Still here.', 'Stung a bit.'], devout: ['I\'m all right.', 'Still standing.', 'It\'s nothing.'],
+    sly: ['Worse things in my purse.', 'Fine. Bill them.', 'Still pretty.'], cheerful: ['Fine! Ha!', 'Tickled!', 'Still smiling!'], stoic: ['Fine.', 'I stand.', 'On.'],
+    fierce: ['That all?', 'Now I\'m cross.', 'Barely felt it!']}),
+  // the fight is turning their way
+  turn: BT({gruff: ['They\'re breaking.', 'Push now.', 'Nearly there.'], dry: ['Oh, they\'re running out.', 'Almost done. Pity.', 'Is that all of them?'], grand: ['The tide turns!', 'They falter. Press on!', 'Almost done.'],
+    warm: ['Nearly there, loves!', 'Keep going, nearly done!', 'Not long now!'], eager: ['We\'re winning!', 'They\'re running!', 'Nearly done!'], nervous: ['Are we winning? We\'re winning?', 'Nearly done. Please.', 'Is that the last?'],
+    blunt: ['Push.', 'Finish it.', 'Last ones.'], poetic: ['Hear that? They\'re quieter.', 'They\'re fading.', 'Nearly there.'], devout: ['Nearly through!', 'Hold, nearly done!', 'Steady, last few.'],
+    sly: ['They\'re losing their nerve.', 'Nearly done. Pockets after.', 'They\'ve had enough.'], cheerful: ['Nearly done!', 'Ha! They\'re running!', 'Almost there!'], stoic: ['Nearly.', 'Finish it.', 'Last ones.'],
+    fierce: ['Don\'t run! Come back!', 'They\'re breaking!', 'More! Where are the rest?']}),
+  turnBack: BT({gruff: ['About time.', 'Don\'t get cocky.', 'Keep it tight.'], dry: ['Don\'t jinx it.', 'Finally.', 'Shame.'], grand: ['As expected.', 'Quite.', 'Steady, now.'], warm: ['Careful still!', 'Nearly, love.', 'Stay close.'],
+    eager: ['Yes!', 'Let\'s get them!', 'Come on!'], nervous: ['Don\'t say that!', 'Don\'t jinx it!', 'Nobody relax.'], blunt: ['Finish it.', 'Go.', 'Don\'t stop.'], poetic: ['Don\'t count it yet.', 'Steady.', 'Almost.'],
+    devout: ['Steady still.', 'Keep your guard.', 'Not yet.'], sly: ['Pockets first.', 'Don\'t jinx it.', 'Ha.'], cheerful: ['Ha! Yes!', 'Come on!', 'Lovely!'], stoic: ['Not yet.', 'Finish.', 'Hm.'],
+    fierce: ['Chase them!', 'Come on!', 'More!']}),
+  // it is going badly: terse and urgent, nothing light
+  urgent: BT({gruff: ['Close up!', 'On me! Now!', 'Hold the line!'], dry: ['This is bad.', 'Need help here!', 'Back to back!'], grand: ['To me! Quickly!', 'Close ranks!', 'Hold them!'],
+    warm: ['Stay with me!', 'Hold on, I\'m coming!', 'Together! Now!'], eager: ['Help! Over here!', 'There\'s too many!', 'Hold on!'], nervous: ['Too many! Too many!', 'Help me!', 'We need to go!'],
+    blunt: ['Close up.', 'Hold.', 'Now!'], poetic: ['Together! Now!', 'Hold on!', 'Don\'t let go!'], devout: ['Stay with me!', 'Hold on! Hold!', 'Get behind me!'],
+    sly: ['Bad odds! Bad odds!', 'Watch your backs!', 'Need a hand here!'], cheerful: ['Hold on, all!', 'Together!', 'Not like this!'], stoic: ['Hold.', 'Close up.', 'Steady.'],
+    fierce: ['Behind me! All of you!', 'Nobody touches them!', 'Get up! Get up!']}),
+  // a friend is down: their name, short
+  down: BT({gruff: ['Get to {b}!', 'Cover {b}!', '{b}! Up!'], dry: ['{b}! Not now!', 'Get {b} up!', 'Somebody get {b}!'], grand: ['{b} is down! Cover them!', 'To {b}! Quickly!', '{b}!'],
+    warm: ['{b}! Hold on!', 'I\'m coming, {b}!', 'Stay with me, {b}!'], eager: ['{b}! No!', '{b}, get up!', 'Somebody help {b}!'], nervous: ['{b}! Oh gods!', '{b} is down! {b}!', 'No, no, {b}!'],
+    blunt: ['{b} down!', 'Cover {b}.', 'Get {b}.'], poetic: ['{b}! Hold on!', 'Not {b}. Not {b}.', '{b}!'], devout: ['{b}! Hold on!', 'I\'m coming, {b}!', 'Stay with us, {b}!'],
+    sly: ['Get {b} up!', '{b}! Don\'t you dare!', 'Cover {b}!'], cheerful: ['{b}! Up you get!', 'Hold on, {b}!', '{b}!'], stoic: ['{b}.', 'Cover {b}.', 'To {b}.'],
+    fierce: ['{b}! Nobody touches {b}!', 'Get away from {b}!', '{b}! Get up!']})
+};
+const BWORD = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const bnum = n => BWORD[n] || String(n);
+const capFirst = t => t.replace(/^([a-z])/, m => m.toUpperCase());
+/* how the fight is going: 'bad' (a friend down, or the party worn below half), 'good' (well and few foes left), else 'even' */
+export function fightWay(run, st){
+  if (friendDown(run)) return 'bad';
+  const hp = st.reduce((a, h) => a + h.hp/h.maxHp, 0) / Math.max(1, st.length), foes = (run.foes || []).filter(f => f.alive && f.aware && f.team !== 0).length;
+  if (hp < .45) return 'bad';
+  return hp > .6 && foes <= Math.max(1, Math.floor(st.length/2)) ? 'good' : 'even'; }
+/* called every tick of a fight (run.js talkStep): watches who landed a kill and who took a blow, and now and then says a
+   line, with an answer a moment later. Returns nothing; bubbles through say(h, text) */
+export function battleTalk(run, st, say){
+  const tk = run.talk, B = run.br, snap = tk.bsnap || (tk.bsnap = {});
+  let kill = null, blow = null;
+  for (const h of run.heroes){ const s = snap[h.id] || (snap[h.id] = {k: h.kills || 0, hp: h.hp});
+    if (h.alive && !h.downed){ if ((h.kills || 0) > s.k) kill = h; if (s.hp - h.hp > h.maxHp*.24 && h.hp > 0) blow = h; }
+    s.k = h.kills || 0; s.hp = h.hp; }
+  if (tk.bq && tk.bq.length){ const q = tk.bq[0]; if (q.t <= run.t){ tk.bq.shift(); tk.bmeta = q.meta; if (q.h.alive && !q.h.downed && !(q.meta.light && friendDown(run))) say(q.h, q.text); } }
+  if (run.t < (tk.bnext || 0) || st.length < 2) return;
+  let k1 = null; const way = fightWay(run, st), line = (kind, h) => { if (!k1) k1 = kind; const L = (BATTLE[kind] || {})[voiceOf(h)] || (BATTLE[kind] || {}).stoic; return L ? pick(B, L) : null; };
+  const LIGHT = new Set(['score', 'scoreBack', 'kill', 'killBack', 'turn', 'turnBack']);
+  const others = h => st.filter(q => q !== h), out = (h, text, k2, h2, sub) => { tk.bmeta = {way, kind: k1, light: LIGHT.has(k1)}; say(h, capFirst(text)); if (k2 && h2){ const t2 = line(k2, h2); if (t2) (tk.bq || (tk.bq = [])).push({t: run.t + 1.6, h: h2, text: capFirst(fill(t2, sub)), meta: {way, kind: k2, light: LIGHT.has(k2)}}); } tk.bnext = run.t + 7 + B()*8; };
+  const fill = (t, s) => t.replace(/\{(\w+)\}/g, (m, k) => s[k] != null ? s[k] : m);
+  if (way === 'bad'){ if (B() > .35) { tk.bnext = run.t + 3; return; }
+    const down = run.heroes.find(h => h.downed && h.alive && !h.dead), a = pick(B, st);
+    if (down && a !== down){ out(a, fill(line('down', a), {b: down.name})); return; }
+    out(a, line('urgent', a)); return; }
+  if (kill && B() < .5){ const rival = others(kill).filter(q => (q.kills || 0) >= 2).sort((x, y) => (y.kills || 0) - (x.kills || 0))[0];
+    if (rival && (kill.kills || 0) >= 2 && B() < .6){ const sub = {n: bnum(kill.kills), m: bnum(rival.kills)}; out(kill, fill(line('score', kill), sub), 'scoreBack', rival, sub); return; }
+    const by = pick(B, others(kill)); if (by){ out(by, line('kill', by), B() < .5 ? 'killBack' : null, kill, {}); return; } }
+  if (blow && B() < .6){ const by = pick(B, others(blow)); if (by){ out(by, line('blow', by), 'blowBack', blow, {}); return; } }
+  if (way === 'good' && B() < .25){ const a = pick(B, st), b = pick(B, others(a)); out(a, line('turn', a), B() < .5 ? 'turnBack' : null, b, {}); return; }
+  tk.bnext = run.t + 2;
+}
+
 export { voiceOf, FIERCE };

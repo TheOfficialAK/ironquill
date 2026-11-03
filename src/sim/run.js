@@ -10,7 +10,7 @@ import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats
 import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR } from './classes.js';
 import { hasTrait, restingMood, moodEvent, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
-import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine } from './talk.js';
+import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk } from './talk.js';
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
@@ -103,27 +103,27 @@ const BARK = {
     dodge: ['Whoa!', 'Nope!', 'Too slow!']},
   mage:   {fight: ['Let it burn.', 'Stand clear!', 'Fire, then.', 'Out of my line!', 'Kindling!', 'Burn, you brute.'], loot: ['Fascinating...', 'Oh, how curious.', 'I must study that.'],
     low: ['Not my best day.', 'I need a moment...', 'Running rather low...'], rise: ['Ah. Not dead.', 'Dead magic. Crude.', 'How tiresome.'],
-    burst: ['Now! Emberlance!', 'It is open!', 'Now! Everything!', 'Its guard is down!', 'Strike now!', 'Burn it! Now!'], dodge: ['My knees!', 'Undignified!', 'Out of the way!'],
+    burst: ['Now!', 'It\'s open!', 'Now! Everything!', 'Its guard is down!', 'Strike now!', 'Burn it! Now!'], dodge: ['My knees!', 'Undignified!', 'Out of the way!'],
     caged: ['Get me out of this!', 'Bars! How rude!', 'Someone! The lock!']},
-  cleric: {fight: ['Light keep us.', 'I have you.', 'Stand together!', 'Light, guide us!', 'I am with you!', 'Courage!'],
-    low: ['Mend yourselves, I am spent!', 'I have little left!', 'Drink a draught! I am dry!'], key: ['Blessed be.', 'A key! Thank you.', 'The way opens.'],
-    rise: ['Back to your rest!', 'Sleep, poor soul!', 'Begone, restless one!'], ward: ['Brace! Light shield us!', 'Shields up! Hold!', 'Under the ward!'],
-    cleanse: ['Hold still, I have you.', 'Let me take it.', 'Out, foul thing.'], caged: ['Help!', 'Get me out!', 'The bars! Please!']},
+  cleric: {fight: ['Stay close!', 'I\'ve got you.', 'Stand together!', 'Mind your backs!', 'I\'m with you!', 'Courage!'],
+    low: ['Mend yourselves, I am spent!', 'I have little left!', 'Drink a draught! I am dry!'], key: ['Oh, good.', 'A key! Thank you.', 'That\'ll open something.'],
+    rise: ['Back to your rest!', 'Lie down, poor soul!', 'Go back to sleep!'], ward: ['Brace!', 'Shields up! Hold!', 'Under the ward!'],
+    cleanse: ['Hold still, I\'ve got you.', 'Let me take it.', 'Out, you.'], caged: ['Help!', 'Get me out!', 'The bars! Please!']},
   // iq-m5-066: the new callings
-  paladin: {fight: ['By the light, stand!', 'With me! Shields!', 'Hold fast, I have you!', 'Dawn take you!', 'Behind me, friends!', 'The light holds!'],
-    trap: ['Careful. A trap.', 'Mind your feet.', 'Hold. The floor is wrong.'], key: ['A key. Praise be.', 'Keep it close.', 'The way opens.'],
-    low: ['Light, give me strength...', 'Still here...', 'I will not fall...'], rise: ['Back to your rest!', 'The dead walk! Hold!', 'Lie down, poor soul!'],
+  paladin: {fight: ['Stand with me!', 'With me! Shields!', 'Hold fast, I\'ve got you!', 'Come on, then!', 'Behind me!', 'I\'ve got you!'],
+    trap: ['Careful. A trap.', 'Mind your feet.', 'Hold. The floor is wrong.'], key: ['A key. Good.', 'Keep it close.', 'That\'ll open something.'],
+    low: ['Still here...', 'Not yet...', 'I can hold...'], rise: ['Back to your rest!', 'The dead walk! Hold!', 'Lie down, poor soul!'],
     bash: ['Not today!', 'Silence!', 'Shield, then!', 'No more words!', 'Enough!'], hold: ['Stop hitting it!', 'Hold your blows!', 'Wait! It bites back!'],
-    dodge: ['Out of it!', 'Move, all of you!', 'Clear the ground!'], cage: ['Break the cage!', 'Get them out!', 'Smash it!'], caged: ['Bars cannot hold the light!', 'Get me out!', 'Break it!']},
+    dodge: ['Out of it!', 'Move, all of you!', 'Clear the ground!'], cage: ['Break the cage!', 'Get them out!', 'Smash it!'], caged: ['Get these bars off me!', 'Get me out!', 'Break it!']},
   rogue: {fight: ['Quietly now.', 'Behind you.', 'Nobody look at me.', 'Knife work.', 'Easy pickings.', 'Now you see me.'], trap: ['Trap. Mine.', 'Wire. I have it.', 'Leave this one to me.', 'Plate. Step round.'],
     key: ['A key. Pocketed.', 'Mine now.', 'That opens something nice.'], loot: ['Ooh, mine.', 'Nobody saw that.', 'Into the pocket.'], low: ['Getting thin!', 'Need a moment!', 'Too close!'], rise: ['It moved!', 'Dead things. Wonderful.', 'Not dead enough!'],
     bash: ['Got your knee!', 'Hush!', 'Kick!'], dodge: ['Not there!', 'Missed me!', 'Too slow!'], cage: ['Lock? Easy.', 'Picking it!', 'Hold still!'], caged: ['Rude!', 'I have picked worse!', 'Someone, quick!']},
-  warlock: {fight: ['Burn green.', 'Feed, my pet.', 'Your soul is mine.', 'Wither.', 'Kneel.', 'Come, little fiend.'], loot: ['Interesting...', 'This hums.', 'Cursed? Good.'], low: ['The pact grows thin...', 'I need a moment.', 'Pain is a price.'],
+  warlock: {fight: ['Burn.', 'Feed, my pet.', 'Hold still.', 'Wither.', 'Down you go.', 'Come on, little fiend.'], loot: ['Interesting...', 'This hums.', 'Cursed? Good.'], low: ['The pact grows thin...', 'I need a moment.', 'Pain is a price.'],
     rise: ['The dead answer me, not you.', 'Back to the dark.', 'Crude necromancy.'], dodge: ['Not my robes!', 'Away!', 'Hmph.'], caged: ['Release me!', 'Bars. How quaint.', 'Someone!']},
-  bard: {fight: ['A song for the brave!', 'Strike to the beat!', 'Sing with me!', 'Here is a verse!', 'Louder!', 'For the saga!'], trap: ['A trap! That rhymes with...', 'Careful, friends.', 'Watch the floor!'],
-    key: ['A key! There is a song in this.', 'The plot thickens.', 'A key, a door, a story.'], loot: ['A prize for the ballad!', 'Oh, lovely.', 'That will make a verse.'], low: ['My voice is going!', 'Not the last verse!', 'A rest, please!'],
-    rise: ['The dead dance? To my tune!', 'An encore? No thanks!', 'Up again? Rude.'], dodge: ['Not the lute!', 'Whoops!', 'Mind the strings!'], caged: ['A cage! Most dramatic!', 'Help a poor singer!', 'Out, please!']},
-  berserker: {fight: ['Come here!', 'Blood and iron!', 'Who is first?', 'More! Bring more!', 'Fight me!', 'Now we dance!'],
+  bard: {fight: ['Keep the beat!', 'Strike on three!', 'Sing up!', 'Here we go!', 'Louder!', 'Hit them!'], trap: ['Trap!', 'Careful, all.', 'Watch the floor!'],
+    key: ['A key!', 'Ooh. Now where does this go?', 'That\'ll open something.'], loot: ['Ooh, pretty.', 'Oh, lovely.', 'That\'ll make a song.'], low: ['My voice is going!', 'Not the last verse!', 'A rest, please!'],
+    rise: ['The dead dance? To my tune!', 'An encore? No thanks!', 'Up again? Rude.'], dodge: ['Not the lute!', 'Whoops!', 'Mind the strings!'], caged: ['A cage! Really?', 'Help!', 'Out, please!']},
+  berserker: {fight: ['Come here!', 'Come on, then!', 'Who\'s first?', 'More! Bring more!', 'Fight me!', 'Ha! At last!'],
     leap: ['Here I come!', 'Catch!', 'Got you!', 'Down you go!', 'Jump!', 'Ha!'], trap: ['Trap. Boring.', 'Spikes. Step over.', 'Watch the floor.'],
     key: ['A key. Fine.', 'Key. Somebody hold it.', 'Opens something.'], low: ['Only makes me angrier!', 'Is that all?', 'Not dead yet!'],
     rise: ['Again? Good!', 'Get up, then! I will knock you down!', 'Back for more?'], loot: ['Mine!', 'Ooh. Heavy.', 'Shiny axe?'],
@@ -434,7 +434,9 @@ const standing = run => run.heroes.filter(h => h.alive && !h.downed);
 function logLine(run, text, kind){ run.log.push({t: run.t, text, kind: kind || ''}); if (run.log.length > 80) run.log.shift(); run.events.push({type: 'log', text, kind}); }
 function bubble(run, h, text, t){ run.bubbles = run.bubbles.filter(b => b.id !== h.id); run.bubbles.push({id: h.id, text, t: t || Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055))}); }
 /* barks draw from the cosmetic stream so talk never shifts the simulation's own dice */
-function say(run, h, key){ const set = BARK[h.cls] && BARK[h.cls][key]; if (!set) return; const t = run.br.pick(set); if (run.bubbles.some(b => b.id === h.id)) return; bubble(run, h, voiceLine(run, h, t), 2.2); }
+function say(run, h, key){ const set = BARK[h.cls] && BARK[h.cls][key]; if (!set) return; let t = run.br.pick(set); if (run.bubbles.some(b => b.id === h.id)) return;
+  const last = run.lastBark || (run.lastBark = {}); if (set.length > 2 && (last[h.id] || []).includes(t)) t = run.br.pick(set.filter(x => !last[h.id].includes(x)));      // (not the same shout twice running, iq-m5-114)
+  last[h.id] = [...(last[h.id] || []), t].slice(-2); bubble(run, h, voiceLine(run, h, t), 2.2); }
 function roll(run, [a, b]){ return Math.round(a + run.r() * (b - a)); }
 function leader(run){ return leadOf(standing(run)); }
 function cellRoom(run, x, y){ return run.d.roomOf[Math.floor(y)*run.d.W + Math.floor(x)]; }
@@ -600,7 +602,7 @@ function pzApi(run){ let A = PZA.get(run); if (A) return A;
     move: (h, x, y, near, k) => moveToward(run, h, x, y, CLASSES[h.cls].speed*WALK*k, {near}),
     check: (h, dc, bonus, words) => { const ok = check(run, h, 'puzzle', null, dc, Math.round(bonus)); for (let i = run.events.length - 1; i >= 0; i--) if (run.events[i].type === 'roll'){ run.events[i].word = ok ? words[0] : words[1]; break; } return ok; },
     hurtPct: (h, pct) => { if (pct > 0) hurt(run, null, h, h.maxHp*pct, 'mech'); },
-    say: (h, text) => bubble(run, h, voiceLine(run, h, text)), log: (text, kind) => logLine(run, text, kind),
+    say: (h, text) => { const t = freshLine(run, h, text); if (t) bubble(run, h, t); }, log: (text, kind) => logLine(run, text, kind),
     earn: w => earn(run, w), mood: (k, h) => moodEvent(run, k, h), prop: i => d0().props[i], twistDone: (p, ok, h) => { if (run.lad) twistDone(run, p, ok, h, lApi(run)); },
     standBy: p => standBy(run, leader(run) || run.heroes[0], p) || {x: p.x, y: p.y},
     rise: (p, n) => { const d = d0(); for (let k = 0; k < n; k++){ const c = p.cells[k % p.cells.length], x = (c % d.W) + .5 + (k > 1 ? .3 : 0), y = ((c / d.W) | 0) + .5;
@@ -1022,9 +1024,9 @@ function obtain(run, finder, it){
   if (h !== finder) bondEvent(run, finder, h, .012);
   if ((it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc') && hasTrait(h, 'greedy')) for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, -.025);   // nobody likes watching the greedy one gloat
   if (h === finder){ logLine(run, `${h.name} puts on ${the(it.name)} (+${pick.up} power).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
-    bubble(run, h, run.br.pick(EQUIP.self[letterOf(h)])); }
+    bubble(run, h, voiceLine(run, h, run.br.pick(EQUIP.self[letterOf(h)]))); }
   else { logLine(run, `${finder.name} hands ${the(it.name)} to ${h.name} (+${pick.up} power).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
-    bubble(run, finder, run.br.pick(EQUIP.give[letterOf(finder)]).replace('{to}', h.name));
+    bubble(run, finder, voiceLine(run, finder, run.br.pick(EQUIP.give[letterOf(finder)]).replace('{to}', h.name)));
     run.later = run.later || []; run.later.push({t: run.t + 2.2, id: h.id, text: run.br.pick(EQUIP.thanks[letterOf(h)])}); }
   ctx(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'loot' : 'equip', 2, 8);
 }
@@ -1046,7 +1048,7 @@ function levelUp(run, h){
   refresh(run, h);
   run.events.push({type: 'levelup', id: h.id, lv: h.lv, perk});
   logLine(run, `${h.name} reaches level ${h.lv}!` + (perk ? ` They take ${LV_PERKS[perk][0]}.` : ''), 'gold');
-  run.later = run.later || []; run.later.push({t: run.t + .6, id: h.id, text: run.br.pick(['I can feel it. Stronger.', 'Level ' + h.lv + '!', 'Getting the hang of this.', 'Ha! Better.', 'That one counted.'])});
+  run.later = run.later || []; run.later.push({t: run.t + .6, id: h.id, text: run.br.pick(['I can feel it. Stronger.', 'Something just clicked.', 'Getting the hang of this.', 'Ha! Better.', 'That one counted.'])});
 }
 
 /* ------------------------------------------------------------------ combat */
@@ -1981,7 +1983,7 @@ function resolveSearch(run, h, p){
   const near = (x, y) => [p.x + (h.x > p.x ? .6 : -.6), p.y + (h.y > p.y ? .6 : -.6)];
   if (p.search === 'dead') ctx(run, 'dead', 2, 8);
   switch (out){
-    case 'nothing': if (run.br() < .4) bubble(run, h, run.br.pick(NOTHING[p.search] || ['Nothing.']), 2.2); break;
+    case 'nothing': if (run.br() < .4) bubble(run, h, voiceLine(run, h, run.br.pick(NOTHING[p.search] || ['Nothing.'])), 2.2); break;
     case 'gold': { const g = Math.round((6 + run.r.int(0, 30) + run.floorIdx*10 + (p.search === 'dead' ? 30 : 0))*(1 + stat(h, 'gold') + (hasTrait(h, 'greedy') ? .1 : 0))*run.gs); if (g >= 40) note(run, 'gold', {who: h, n: g}); run.gold += g; run.events.push({type: 'gold', x: p.x, y: p.y, n: g}); if (run.r() < .5) logLine(run, `${h.name} finds ${g} gold.`); break; }
     case 'hoard': { const g = Math.round((120 + run.r.int(0, 80) + run.floorIdx*60)*(1 + stat(h, 'gold'))*run.gs); run.gold += g; run.events.push({type: 'gold', x: p.x, y: p.y, n: g}); logLine(run, `${h.name} scoops up ${g} gold.`, 'gold'); break; }
     case 'supply': { const k = run.r.weighted([['pot_hp', 2], ['bandage', 3], ['bread', 3], ['torch', 1], ['pot_mp', 1], ['bomb', .5]]); run.supplies[k]++; run.events.push({type: 'supply', x: p.x, y: p.y, k}); if (run.r() < .5) logLine(run, `${h.name} finds ${SUPPLY[k]}.`); break; }
@@ -2022,12 +2024,17 @@ function curiosity(run, heroes, L){
 /* ------------------------------------------------------------------ talk (cosmetic: uses its own random stream) */
 function talkStep(run, fighting){
   const tk = run.talk;
-  if (run.later){ for (const l of run.later) if (l.t <= run.t){ const h = run.heroes.find(q => q.id === l.id); if (h && h.alive && !h.downed) bubble(run, h, l.text); l.done = true; } run.later = run.later.filter(l => !l.done); }
+  // a word saved for later waits out a fight, and lapses if the fight runs long (iq-m5-114: no small talk mid-fight)
+  if (run.later && fighting) run.later = run.later.filter(l => run.t - l.t < 20);
+  if (run.later && !fighting){ for (const l of run.later) if (l.t <= run.t){ const h = run.heroes.find(q => q.id === l.id); if (h && h.alive && !h.downed) bubble(run, h, voiceLine(run, h, l.text)); l.done = true; } run.later = run.later.filter(l => !l.done); }
   if (fighting){
     // a fight cuts in: whoever was about to speak breaks off, and the rest of the exchange may pick up afterwards
     if (tk.cur){ const nx = tk.cur.lines[tk.cur.i + 1], h = nx && nx.h && !nx.h.downed ? nx.h : null;
-      if (h && tk.cur.i + 1 < tk.cur.lines.length){ bubble(run, h, cutLine(run, h), 2.2); tk.paused = {lines: tk.cur.lines.slice(tk.cur.i + 1), at: run.t, who: h}; } tk.cur = null; }
-    tk.next = Math.max(tk.next, run.t + 3); return; }
+      if (h && tk.cur.i + 1 < tk.cur.lines.length){ bubble(run, h, cutLine(run, h), 2.2); tk.paused = {lines: tk.cur.lines.slice(tk.cur.i + 1), at: run.t, who: h, prev: tk.cur.lines[tk.cur.i]}; } tk.cur = null; }
+    tk.next = Math.max(tk.next, run.t + 3);
+    // battle banter (iq-m5-114, the user: "small talk during battle is fine"): short quips that fit how the fight goes
+    battleTalk(run, standing(run), (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); logLine(run, `${h.name}: ${t}`, 'talk'); (run.talk.blog || (run.talk.blog = [])).push(Object.assign({text: t}, run.talk.bmeta || {})); if (run.talk.blog.length > 30) run.talk.blog.shift(); });
+    return; }
   if (tk.cur){
     tk.cur.t -= DT;
     if (tk.cur.t <= 0){
@@ -2040,8 +2047,11 @@ function talkStep(run, fighting){
   if (run.t < tk.next) return;
   const st = standing(run);
   if (tk.paused){ const P = tk.paused; tk.paused = null;
-    if (run.t - P.at < 45 && run.br() < .4 && P.lines.every(l => l.h && !l.h.downed && !l.h.dead)){ const first = Object.assign({}, P.lines[0], {text: resumeLine(run, P.lines[0].h) + ' ' + P.lines[0].text});
-      tk.cur = {id: null, lines: [first, ...P.lines.slice(1)], i: 0, t: 0}; speak(run); return; } }
+    // (iq-m5-114: whoever had spoken last picks the thread back up, saying their line again after a word, and the answer
+    // follows it, as people do after an interruption; before, the answer came with "as I was saying" stuck on its front)
+    if (run.t - P.at < 45 && run.br() < .4 && P.lines.every(l => l.h && !l.h.downed && !l.h.dead)){ const pv = P.prev && P.prev.h && !P.prev.h.downed && !P.prev.h.dead ? P.prev : null;
+      const pvt = pv && pv.text.replace(/^(Hm|Right|Well|So|Look|Listen|Oh|Ah|Now)[.,!] /, '').replace(/^([a-z])/, m => m.toUpperCase()), rs = pv && resumeLine(run, pv.h), first = pv ? Object.assign({}, pv, {text: (rs + ' ' + pvt).length > 72 ? pvt : rs + ' ' + pvt}) : Object.assign({}, P.lines[0], {text: resumeLine(run, P.lines[0].h) + ' ' + P.lines[0].text});
+      tk.cur = {id: null, lines: pv ? [first, ...P.lines] : [first, ...P.lines.slice(1)], i: 0, t: 0}; speak(run); return; } }
   const c = chooseTalk(run, st);
   if (!c){ tk.next = run.t + 8; return; }
   if (c.id){ run.heard.add(c.id); run.events.push({type: 'talk', id: c.id}); }

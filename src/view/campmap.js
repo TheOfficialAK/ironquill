@@ -14,7 +14,7 @@ import { as3d, inside3d } from '../world/catalogue.js';
 import { guildPole } from './bannerart.js';
 import { guildCols, heraldryOf, heraldryKey } from '../sim/livery.js';
 import { art } from './propart.js';
-import { speak } from '../sim/voices.js';
+import { speak, freshPick } from '../sim/voices.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
 
@@ -22,7 +22,8 @@ const SAY = {
   keeper: ['Fire\'s banked. Kettle\'s on.', 'Mind the guy ropes.', 'Wagon\'s loaded, if we have to move.', 'Rain\'s coming. Peg it down.', 'Another day\'s keep paid.', 'Quiet night, by the look of it.'],
   smith: ['Hold still, I\'m not finished.', 'Dented, not broken.', 'Fresh edge on that one.', 'Who uses an axe like that?', 'Pass me the tongs.', 'Good steel. Mostly.'],
   messenger: ['Back by dusk, with luck.', 'The hall sends its regards.', 'Saddlebags are full again.', 'Roads were dry, for once.', 'Who\'s for the hall?'],
-  hero: ['Good to sit by a fire.', 'Better than the hall\'s beds? Nearly.', 'Who\'s on first watch?', 'Pass the bread.', 'My boots are still wet.', 'One more contract from here.', 'The smith did good work.', 'Quiet out tonight.']};
+  hero: ['Good to sit by a fire.', 'Better than the hall\'s beds? Nearly.', 'Who\'s on first watch?', 'Pass the bread.', 'My boots are still wet.', 'One more job from here.', 'The smith did good work.', 'Quiet out tonight.',
+    'Nice to have a roof of sorts.', 'That smith\'s a marvel with a dent.', 'Any word from the hall?', 'I could get used to a camp like this.']};
 const pick = a => a[Math.floor(Math.random()*a.length)];
 
 import { seatBook, book as bookSeat, land, rise, unseat, seatStep } from './seating.js';
@@ -70,12 +71,12 @@ export class CampMap {
     crowdStep(d, this.walkers.values(), dt, this._crowd || (this._crowd = {}));      // bodies (iq-m5-065b, view/crowd.js)
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
     if ((this.chat -= dt) <= 0){ this.chat = 2 + Math.random()*3; const all = [...this.walkers.values()].filter(w => !w.animal && !w.away && !this.bubbles.some(b => b.id === w.id));
-      const w = all.length ? pick(all) : null; if (w){ const H = w.hero && g.heroes[w.name]; let text = pick(SAY[w.hero ? 'hero' : w.role] || SAY.keeper); if (w.hero && Math.random() < .6) text = heroChat(g, w.name, 'camp', {mates: [...this.walkers.values()].filter(q => q.hero).map(q => q.name)}) || text;      // (sim/chitchat.js, iq-m5-064)
+      const w = all.length ? pick(all) : null; if (w){ const H = w.hero && g.heroes[w.name]; let text = w.hero ? freshPick(SAY.hero) : pick(SAY[w.role] || SAY.keeper); if (w.hero && Math.random() < .6) text = heroChat(g, w.name, 'camp', {mates: [...this.walkers.values()].filter(q => q.hero).map(q => q.name)}) || text;      // (sim/chitchat.js, iq-m5-064)
         // an exchange round the fire in the camp's mood (iq-m5-078, sim/mood.js): the night, the weather, the road, a wound
         let ans = null; if (H && Math.random() < .4){ ans = heroExchange(g, w.name, 'camp', {road: true, mates: [...this.walkers.values()].filter(q => q.hero && !q.away && g.heroes[q.name]).map(q => q.name)}); if (ans && ans.by === w.name) text = ans.text; else ans = null; }
-        if (H) text = speak({name: w.name, cls: H.cls, traits: H.traits || []}, text, null, ans && ans.mood); this.bubbles.push({id: w.id, text, t: 0});
+        if (H) text = speak({name: w.name, cls: H.cls, traits: H.traits || []}, text, null, ans && ans.mood, {names: Object.keys(g.heroes)}); this.bubbles.push({id: w.id, text, t: 0});
         if (ans && ans.reply){ const m = [...this.walkers.values()].find(q => q.hero && q.name === ans.reply.name && !this.bubbles.some(b => b.id === q.id)), h2 = m && g.heroes[m.name];
-          if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood), t: -(1.4 + text.length*.035)}); } } }
+          if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + text.length*.035)}); } } }
   }
   /* where each goes next: the Company sits by the fire (the wounded lie by it), the smith works the anvil, the keeper goes
      between the wagon, the fire and the tents, the messenger sees to the horse */
@@ -91,3 +92,5 @@ export class CampMap {
   view(){ return {d: this.d, explored: this.explored, visible: this.visible, heroes: [...this.walkers.values()].filter(w => !w.away), foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags: [], buildings: this.buildings}; }
   pan(sx, sy){ const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2, d = this.d; this.cam[0] = Math.max(2, Math.min(d.W - 2, this.cam[0] - dX)); this.cam[1] = Math.max(2, Math.min(d.H - 2, this.cam[1] - dY)); }
 }
+
+export { SAY as CAMP_SAY };      // (read by the language engine's natural talk check, iq-m5-114)

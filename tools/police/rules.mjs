@@ -102,6 +102,7 @@ export const RULES = [
   R('engine-pass', 'Every engine takes a pass at every job; each report says which ran and what they caught.', '3 Nov', 'Every engine takes a pass', ['policing'], ['static:the rules ledger', 'tool:tools/enginepass.mjs']),
   R('panning', 'Panning a great town never shows black at an edge.', '3 Nov', 'Staff and panning', ['world', 'ui'], ['tool:tools/panedge83.cjs', 'live:town life: staff keep their hours']),
   R('town-life', 'No flicker in towns; people do what they are said to do.', '3 Nov', 'Town life (3 Nov', ['world', 'ui'], ['live:town life: no flicker', 'live:town life: doing what they say', 'data:town life: performances and poses']),
+  R('natural-talk', 'Hero chatter and conversations sound natural, never forced, scripted or fake, small talk included; light banter mid-fight is welcome, fitting how the fight is going; the lines kept private from the user.', '3 Nov', 'Natural talk (3 Nov', ['language', 'logic', 'continuity', 'ui', 'policing'], ['sim:language: natural talk', 'data:language: every table and tip', 'tool:tools/talkaudit114.mjs#readStreams'], {manual: {why: 'Whether talk sounds natural is judged by ear: read a sample.', shots: 'tools/talkaudit114.mjs'}, words: ['natural'], gap: 'Replies following the line are held by the mood engine\'s family answers and a topic filter; the audit counts off-topic answers but only an ear judges them.'}),
   R('line-breaks', 'Typesetter line breaks (BINDS); bubbles clear of plates; plain natural English.', '31 Oct', 'Line breaks and speech', ['ui', 'language'], ['data:language: every table and tip', UIA('line break'), UIA('words')], {manual: {why: 'Natural English and bubbles clear of plates are judged by eye and ear.', shots: 'tools/townshots.cjs'}, words: ['binds']}),
   R('facing', 'No asset left in an early style; directional assets in every facing, turned to their context.', '30 Oct', 'Polish and facing', ['world'], ['world:places as built', 'world:catalogue and art'], {manual: {why: 'Polish is judged by eye.', shots: 'tools/worldshots.cjs'}}),
   R('grow', 'The World Builder decides layouts; what heroes use stays central; places grow a quarter; homes rehoused.', '30 Oct', 'The World Builder decides layouts', ['world'], ['world:places grow', 'world:works, repair, seasons']),
@@ -158,7 +159,7 @@ export function checkNames(){
 export function ruleLines(md){
   const sec = (md || read('CLAUDE.md')).split(/^## /m).find(x => x.startsWith('User rules')) || '';
   return sec.split('\n').filter(l => /^- /.test(l)).map(l => l.slice(2).replace(/\*\*/g, '').trim()); }
-const EXTRA_WORDS = ['cut', 'binds'];
+const EXTRA_WORDS = ['cut', 'binds', 'natural'];
 const toolOK = ref => { const [p, needle] = ref.replace(/^(tool|file):/, '').split('#'); const f = path.join(ROOT, p.trim()); if (!fs.existsSync(f)) return `${p} does not exist`; if (needle && !fs.readFileSync(f, 'utf8').includes(needle)) return `${p} has nothing about "${needle}"`; return null; };
 export async function ledger(){
   const out = [], at = 'tools/police/rules.mjs', names = checkNames(), lines = ruleLines(), ids = new Set();
