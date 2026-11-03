@@ -2056,7 +2056,7 @@ export class CityMap {
       for (let k = 0; k < (big ? 2 : 1); k++) add(`pb${n}m${k}`, 'tf_wench', {barmaid: true, role: 'barmaid', speed: 1.5});
       add(`pb${n}s`, 'tf_bard', {minstrel: true, role: 'minstrel'});
       const np = Math.min(12, 3 + P.tables.length*2); for (let k = 0; k < np; k++) add(`pb${n}p${k}`, looks[(k + n) % looks.length], {patron: k, role: 'patron'});
-      if (L.kind !== 'village' && (b.svc === 'tavern' || b.svc === 'inn' && !(bySvc.tavern || []).length) && (L.kind !== 'capital' || n % 2 === 0)) for (let k = 0; k < (big && L.kind === 'capital' ? 2 : 1); k++) add(`pb${n}c${k}`, k % 2 ? 'tf_woman_b' : 'tf_noble_f', {companion: true, role: 'courtesan'}); });
+      if (L.kind !== 'village' && (b.svc === 'tavern' || b.svc === 'inn' && !(bySvc.tavern || []).length) && (L.kind !== 'capital' || n % 2 === 0)) for (let k = 0; k < (big && L.kind === 'capital' ? 2 : 1); k++) add(`pb${n}c${k}`, k % 2 ? 'tf_courtesan_b' : 'tf_courtesan', {companion: true, role: 'courtesan'}); });
     this.goods = [...(bySvc.market || []), ...(bySvc.docks || []), ...(bySvc.tradepost || []), ...(bySvc.inn || []), ...(bySvc.tavern || []), ...(bySvc.smithy || []), ...(bySvc.fishmarket || []), ...(bySvc.mine || [])];
   }
   walker(id, name, layers, x, y, o){ return Object.assign({id, name, layers, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4}, o || {}); }

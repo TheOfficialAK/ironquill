@@ -26,7 +26,7 @@ const OUT = process.argv[2] || '/tmp/shots82', PORT = process.argv[3] || '8802',
   const fight = async (name, rar, band, site) => { await dress(rar, band);
     await p.evaluate(async ([site]) => { const q = window.__iq; q.hud.modal = null; q.guild.realm.trip = null; for (const h of Object.values(q.guild.heroes)){ h.injuredUntil = 0; h.grave = 0; }
       q.testRun({seed: 4243, site, weather: null, pzAvoid: []}); const run = q.run; q.guild.clock = Math.floor(q.guild.clock/1800)*1800 + 1800*12/24;
-      for (let k = 0; k < 400 && !run.inFight; k++) q.step(1); for (let k = 0; k < 30; k++) q.step(1); q.zoom(3, 'run'); }, [site]);
+      for (let k = 0; k < 400 && !run.inFight; k++) q.step(1); for (let k = 0; k < 12; k++) q.step(1); q.zoom(2.4, 'run'); }, [site]);
     await p.waitForTimeout(1200);
     await p.waitForTimeout(700); await shot(name); };
   if (want('fight_unc')) await fight('fight_unc', 'unc', 1, 'millers');
@@ -41,7 +41,7 @@ const OUT = process.argv[2] || '/tmp/shots82', PORT = process.argv[3] || '8802',
       for (let k = 0; k < 6; k++) q.step(1); for (const f of run.foes) f.x = f.y = -99;
       const L = run.heroes[0], mk = (rar, slot, kind, dx, dy) => Object.assign(I.makeItem(R.rng(5 + dx*7 + dy), 60, 1, rar, {slot, kind}), {id: 9000 + Math.round(dx*10 + dy), x: L.x + dx, y: L.y + dy, taken: false, power: 600});
       run.drops.push(mk('leg', 'weapon', 'sword', 2.4, -.6), mk('anc', 'weapon', 'axe', 3.2, .8), mk('epi', 'offhand', 'shield', 1.6, 1.6), mk('rar', 'helm', 'plate', 3.6, -1.6));
-      for (const h of run.heroes){ h.x = L.x - 1.2 + run.heroes.indexOf(h)*.5; h.y = L.y + .4; } run.goal = null; q.zoom(3, 'run'); });
+      for (const h of run.heroes){ h.x = L.x - 1.2 + run.heroes.indexOf(h)*.5; h.y = L.y + .4; } run.goal = null; q.zoom(2.4, 'run'); });
     await p.waitForTimeout(1200);
     await p.waitForTimeout(800); await shot('drop_lying');
     await p.evaluate(() => { const q = window.__iq; for (let k = 0; k < 40; k++) q.step(1); });
@@ -50,8 +50,12 @@ const OUT = process.argv[2] || '/tmp/shots82', PORT = process.argv[3] || '8802',
     await p.waitForTimeout(250); await shot('drop_after'); }
   // a town street: the Company in Greywater among its people
   if (want('town')){ await dress('epi', 2);
-    await p.evaluate(async () => { const q = window.__iq; q.hud.modal = null; if (q.run) q.run = null; if (q.town) await q.town('greywater'); else if (q.goTown) q.goTown('greywater'); });
-    await p.waitForTimeout(2500); await shot('town'); }
+    await p.evaluate(async () => { const q = window.__iq, G = q.guild, DAY = 1800; q.run = null; q.setSpeed(1);
+      G.realm.trip = Object.assign(G.realm.trip || {}, {phase: 'home', place: 'town', party: Object.keys(G.heroes).slice(0, 4), carry: [], arrived: G.clock, readyAt: G.clock + 20*DAY});
+      for (const h of Object.values(G.heroes)){ h.duty = 'rest'; h.injuredUntil = 0; }
+      const day = Math.floor(G.clock / DAY) + 1; G.clock = day*DAY + 11*DAY/24; G.realm.lastHour = Math.floor(G.clock/(DAY/24)); G.realm.lastDay = Math.floor(G.clock/DAY);
+      q.hud.open({k: 'town'}); });
+    await p.waitForTimeout(6000); await p.evaluate(() => window.__iq.zoom(2.4)); await p.waitForTimeout(2500); await shot('town'); }
   if (errs.length) console.log('page errors:', errs.slice(0, 8).join('\n'));
   await b.close();
 })();
