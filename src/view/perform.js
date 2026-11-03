@@ -280,6 +280,9 @@ function standIn(map, w, B){
   for (const c of pick){ if (!used.has(c.map(Math.floor).join())){ const cx = B && !B.sq ? B.x + B.w/2 : c[0] + 1, cy = B && !B.sq ? B.y + B.h/2 : c[1] + 1; return {at: c.slice(), face: {x: cx, y: cy}}; } }
   return null;
 }
+/* the way into B for w: its door, or (an open place: a quay, a park, a market) its nearer side */
+function entry(map, B, w){ if (!B || B.sq || B.out && B.out.length) return map.doorstep(B) || map.near(B); const C = B.cells || []; if (!C.length) return map.near(B);
+  let best = null, bd = 1e9; for (let t = 0; t < 14; t++){ const c = C[Math.floor(Math.random()*C.length)], dd = Math.abs(c[0] - w.x) + Math.abs(c[1] - w.y); if (dd < bd){ bd = dd; best = c; } } return best.slice(); }
 /* walk w to (x, y): along the streets when near the camera, else simply there */
 function walkTo(map, w, at){
   if (!at) return false; w.seatGo = w.seatGo || null;
@@ -325,7 +328,7 @@ function startPerf(map, w, a, o, avoid, over){
   if (P.how === 'gate'){ const gt = map.L.gate; pf.spot = {at: gt.slice(), face: {x: gt[0], y: gt[1] + 1}}; walkTo(map, w, gt) || map.arrive(w); return; }
   if (P.how === 'round' || !B && P.how !== 'gate'){ roundStart(map, w, B); return; }
   if (P.how === 'haul'){ haulStart(map, w, B); return; }
-  if (P.how === 'into'){ const d = map.doorstep(B); pf.spot = {at: d, face: {x: B.x + B.w/2, y: B.y + B.h/2}}; walkTo(map, w, d) || map.arrive(w); return; }
+  if (P.how === 'into'){ const d = entry(map, B, w); pf.spot = {at: d, face: {x: B.x + B.w/2, y: B.y + B.h/2}}; walkTo(map, w, d) || map.arrive(w); return; }
   if (P.dance && (o.night || o.evening) && B.pub && B.pub.dance.length && Math.random() < .5){ const at = B.pub.dance[Math.floor(Math.random()*B.pub.dance.length)].slice(); pf.spot = {at, face: {x: at[0] + 1, y: at[1]}}; pf.pose = 'dance'; pf.now = 'dancing in the common room of {b}'; walkTo(map, w, at) || map.arrive(w); return; }
   if (P.how === 'sit'){ const st = map.seatIn(w, B); if (st){ w.sitWork = P.pose; pf.spot = {at: st, seat: w.seatGo}; walkTo(map, w, st) || map.arrive(w); return; } }
   // stood at the furniture (a sitter with no seat free stands at the table instead)
@@ -335,7 +338,7 @@ function startPerf(map, w, a, o, avoid, over){
   if (!sp && P.alt){ const S2 = spotsAt(map, B, P.alt.at, P.alt.pose === 'shoot'), q = freeSpot(map, w, S2); if (q){ sp = q; pose = P.alt.pose; now = P.alt.now; } }
   if (!sp && P.how === 'sit' && S && S.length){ pf.state = 'wait'; }
   if (!sp && (P.how === 'stand' || !S || !S.length)) sp = standIn(map, w, B);
-  if (!sp){ const d = map.doorstep(B) || map.near(B); pf.state = 'wait'; pf.spot = {at: d, face: {x: B.x + B.w/2, y: B.y + B.h/2}}; pf.pose = 'look'; walkTo(map, w, d) || beginPerf(map, w); return; }      // all taken: waiting by the door for a turn
+  if (!sp){ const d = entry(map, B, w); pf.state = 'wait'; pf.spot = {at: d, face: {x: B.x + B.w/2, y: B.y + B.h/2}}; pf.pose = 'look'; walkTo(map, w, d) || beginPerf(map, w); return; }      // all taken: waiting by the door for a turn
   if (pf.state === 'wait'){ pf.state = 'go'; }
   if (P.byType && sp.type && P.byType[sp.type]) now = P.byType[sp.type];      // (the words for the very thing they are at: a pew, not the altar)
   pf.spot = sp; pf.pose = pose; pf.now = now; claim(map, sp);
@@ -387,7 +390,7 @@ function nextLeg(map, w){
 }
 /* to and fro with a load: a pile in or by the building, a drop at another door (or a cart) nearby */
 function haulStart(map, w, B){
-  const pf = w.pf, a = B && !B.sq ? map.near(B) : (map.squareCells()[0] || map.L.square).slice();
+  const pf = w.pf, a = B && !B.sq ? entry(map, B, w) : (map.squareCells()[0] || map.L.square).slice();
   let b = null; for (const s of ['tradepost', 'market', 'docks', 'inn', 'tavern', 'stables', 'bakery', 'smithy']){ const A = (map.bySvc[s] || []).filter(q => q !== B); if (A.length){ const q = nearestB(A, {x: a[0], y: a[1]}); if (Math.abs(q.x - a[0]) + Math.abs(q.y - a[1]) < 26){ b = map.doorstep(q); break; } } }
   if (!b) b = map.street(a[0], a[1], 10) || a;
   pf.legs = [a, b]; pf.leg = 0; pf.haul = true; pf.loaded = false; pf.legPause = () => 1.6 + Math.random()*1.4; pf.state = 'go';
