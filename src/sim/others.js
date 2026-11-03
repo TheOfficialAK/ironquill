@@ -242,9 +242,9 @@ export function othersFoe(run, f, A){
 /* the idle watch (the policing's check): someone standing still with nothing to do */
 export function idleWatch(run, M, dt){
   for (const s of run.strangers || []){ if (!s.alive || s.downed){ s.idleT = 0; continue; }
-    const lead = s === (run.strangers || []).find(q => q.alive && !q.downed);
-    if (!lead){ s.thruT = run.t + .25; s.thruAll = false; }      // (the rest slip past each other and the Company in a narrow way, as friends do: sim/bodies.js; a file turning round in a corridor jammed itself. The first keeps the engine's own last resort)
-    else if (M.O.stuckT > 2.5 && !(s.thruT > run.t)){ s.thruT = run.t + 1.5; s.thruAll = true; }      // (held up for good, by a sleeping foe in a doorway or a crowd: through, as anyone is at the last)
+    const lead = !M.mode && s === (run.strangers || []).find(q => q.alive && !q.downed);
+    if (lead && M.O.stuckT > 2.5){ if (!(s.thruT > run.t) || !s.thruAll){ s.thruT = run.t + 1.5; s.thruAll = true; } }      // (the first, held up for good by a sleeping foe in a doorway or a crowd: through, as anyone is at the last)
+    else if (!(s.thruAll && s.thruT > run.t)){ s.thruT = run.t + .25; s.thruAll = false; }      // (they slip past each other and the Company in a narrow way, as friends do: sim/bodies.js; a file turning round in a corridor jammed itself, and one standing in a corridor held the Company up)
     const moved = Math.hypot(s.x - s.ox, s.y - s.oy); s.ox = s.x; s.oy = s.y;
     if (moved > .004 || ['fight', 'work', 'talk', 'wait', 'down'].includes(s.doing) || M.mode) s.idleT = 0; else s.idleT += dt;
     if (s.idleT > (M.idleMax || 0)) M.idleMax = s.idleT; }
