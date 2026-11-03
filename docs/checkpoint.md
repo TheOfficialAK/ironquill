@@ -1,3 +1,8 @@
+# Checkpoint (3 Nov 2026; branch `work-heroart82` at iq-m5-082, from main at iq-m5-080). Resume here.
+
+iq-m5-082 built (pushed, checks run, not on main): heroes, people and gear redrawn at the monsters' realism (`tools/art/heroes82.py`): person-sized figures with faces, six skin tones, ten hair styles, beards and builds given by name (`view/herolook.js`; the founders' own faces kept), every calling's clothes, headgear, armour, gloves and boots by rarity and band, every weapon, off-hand, unique and icon redrawn, townsfolk, the household and the nurses on the same figure, two courtesans for the inns; rare and finer loot lying glowing on the floor until a hero stoops for it (`view/floorloot.js`; a chest's or a search's piece shown lying a moment first; never left behind: `sim/run.js gatherDrops`, a sim change, determinism same); lights held: the bearer's torch or lantern, a staff's head while casting, the glowing weapon, the lamplighter's pole (`view/heldlight.js`, `tools/heldlight82.cjs`). Details in `docs/m5-living.md`.
+To merge with `work-bestiary81` (it also adds atlas sprites): keep both exec lines in `tools/art/sprites.py` with `heroes82.py` last and rerun `sprites.py` once (the art pipeline in CLAUDE.md); `assets/atlas.png` and `src/gfx/atlas-meta.js` are always regenerated, never merged by hand.
+Open for the user: common and uncommon pieces stay instant with a small sparkle (laid down they would fill every room); helms show only when one is worn, so most recruits go bareheaded early on; the slot portraits are the head doubled (no separate portrait art); sitting and kneeling in a long robe still read a little blocky.
 # Checkpoint addendum (3 Nov 2026): iq-m5-092 built on branch `work-gear92` (from main at iq-m5-089b; pushed, not on main)
 Worn gear fit to fight (the user, 3 Nov: a threshold so nobody sits waiting on light wear): `WEAR.fit` 1.5 hours (half the cap) in `src/sim/wear.js`; only work above it holds a contract and only until it falls to it (`fitAt`, `gearHold`); the rest mended on the road, in the dungeon's lulls (`RATE.delve`), at camp; light wear reads READY ("gear: light wear, fit to fight"); the smith's detour only past the line. Police `tools/police/wear92.mjs`; numbers `tools/gearwait.mjs` (Company hero-hours shown MENDING 93 to 2 a guild in 60 days; actual waits were already near nil). Details in `docs/m5-living.md`. To merge to main when the user says.
 
@@ -49,6 +54,12 @@ Realm map: uniform scatter (boulder polka dots, even stumps, lollipop rows); ide
 
 ## For M6 and later (keep on the list)
 Chapter-house squads; raiders' own kits for the new callings; bad-luck protection on rare drops (with item sets); the world boss (the end game's last mark, E.bossSlain, is never set until then); dragons as world bosses; raiding rival halls; seasons and the feast calendar; hero stats, loyalty and poaching; item sets; audio; R1–R4. Then the end game (new realm, Ascension, Dynasty, L1–L3, K2); launch (text size, reduce motion, save slots, wipe, deploy when the user says; uses the FIREBASE_TOKEN environment secret from a fresh session, ready since 3 Nov).
+
+## Added 3 Nov (later, the user: "ok to all")
+- Building: a Company of six (`work-swap93`): founders fixed, seat 5 at rank C, seat 6 at rank A, fights and some dungeons scale with the party.
+- Next after the in-flight builds: others in the dungeon the whole way (see CLAUDE.md, Answers 3 Nov later), with the fix for a racing party standing idle by an emptied chest (sim/meet.js race).
+- M6: joint dungeon raids with an allied guild and teamwork events (a town held together against the Cult, a shared caravan escort, a coalition against a nemesis); a design to the user for sign-off first.
+- Loot: common and uncommon stay instant (decided).
 
 ## Queued, in order (after the in-flight builds)
 The lushness pass (realm map fuller; depth at every water's edge starting with the port wharf; true back views; armour tiers; table heights; path icons); places as scenes and portraits; the rest of M5 (stress and traits, collections, the rest of the place ideas); the weave audit (ask first).

@@ -4,6 +4,8 @@ import { drawWeather, drawGroundWeather, drawSky, skyIndoor, ashAir } from './we
 import { drawRelic } from './relicart.js';
 import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
 import { gearLayers, drawGearFx, itemIcon } from './gearart.js';
+import { drawTorch, drawLantern, heldPoint } from './heldlight.js';
+import { drawFloorItem, pickupFx, drawPickup, stooping, LOOT_RGB, FLOOR_RAR } from './floorloot.js';
 import { drawSwing, drawHit, drawShot, drawBurst, hitFx } from './gearfx.js';
 import { spr, blit, glow, sprTint, META, atlas } from '../gfx/draw.js';
 import { PixelLru } from '../gfx/lru.js';
@@ -194,7 +196,8 @@ export class WorldView {
       else if (e.type === 'die') this.dead.set(e.id, 0);
       else if (e.type === 'smash'){ const parts = []; for (let i = 0; i < 9; i++) parts.push([(Math.random() - .5)*2.4, -1.2 - Math.random()*1.6, Math.random()]); this.fx.push({k: 'smash', x: e.x, y: e.y, t: 0, life: .6, parts, kind: e.kind}); }
       else if (e.type === 'dust' || e.type === 'rise'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: e.type, x: e.x, y: e.y, t: 0, life: e.type === 'rise' ? .9 : .8, parts}); }
-      else if (e.type === 'equip'){ this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.drop ? itemIcon(e.drop) : 'ic_' + e.ic, rar: e.rar}); this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + e.n, gold: true, dx: 0, dy: 10, follow: true}); }
+      else if (e.type === 'equip'){ const pf = pickupFx(e, run, this.seenDrops); if (pf) this.fx.push(pf); else this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.drop ? itemIcon(e.drop) : 'ic_' + e.ic, rar: e.rar}); this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + e.n, gold: true, dx: 0, dy: 10, follow: true}); }      // a rare or finer piece is seen lying and picked up (view/floorloot.js, iq-m5-082)
+      else if (e.type === 'loot'){ const pf = pickupFx(e, run, this.seenDrops); if (pf) this.fx.push(pf); }
       else if (e.type === 'supply' || e.type === 'use'){ if (e.k === 'torch') this.torchBy = e.id; this.fx.push({k: 'pop', x: e.x, y: e.y, t: 0, life: 1.1, ic: 'c_' + e.k}); }
       else if (e.type === 'pray') this.fx.push({k: 'pray', id: e.id, t: 0, life: 2.2});
       else if (e.type === 'coins'){ const parts = []; for (let i = 0; i < 9; i++) parts.push([(Math.random() - .5)*1.6, Math.random()*.6 + .5, Math.random()]); this.fx.push({k: 'coins', x: e.x, y: e.y, t: 0, life: 1.4, parts}); }      // a purse counted out (iq-m5-064)
@@ -313,6 +316,8 @@ export class WorldView {
     if (e.bound){ g.fillStyle = '#b08a52'; const ty = Math.round(by - 13); g.fillRect(Math.round(bx) - 5, ty, 10, 1); g.fillRect(Math.round(bx) - 5, ty + 3, 10, 1); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(bx) + 4, ty, 1, 7); }
     if (ARMS[e.anim.work] && !RIG_ARMS[e.anim.work]) ARMS[e.anim.work](g, Math.round(bx), Math.round(by), fc, now, sc);
     if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});
+    if (RG.hold && !foe){ const H = {hold: RG.hold, fc, sc}; this.held.set(e.id, H);      // the party's light in the bearer's far hand: a torch while one burns, else a lantern
+      if (e.id === this.bearerId){ H.kind = this.bearerLit ? 'torch' : 'lantern'; H.src = heldPoint(H.kind, RG.hold.far, fc, sc); (H.kind === 'torch' ? drawTorch : drawLantern)(g, RG.hold.far, fc, sc, now, e.id); } }
     if (e.gear){ const A = RG.arm; g.save(); if (A && A.rot){ g.translate(A.dx, A.dy); g.translate(A.px, A.py); g.rotate(A.rot); g.translate(-A.px, -A.py); } else if (A) g.translate(A.dx, A.dy); drawGearFx(g, e, layers, RG.x, RG.y, fc < 0, sc, now); g.restore(); }
     if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - (this.dead.get(e.id) || 0)/1.2) : 1; }
     if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc, RG);
@@ -372,6 +377,10 @@ export class WorldView {
     const ox = Math.round(W/2 - this.cam[0]), oy = Math.round(H*.47 - this.cam[1]);
     const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
     const LK = floorLook(run, d), OPEN = !!(LK && LK.open);      // (a dungeon under the open sky stands in its country, iq-m5-067)
+    // who carries the party's light this frame (iq-m5-082: drawn in their hand, view/heldlight.js): whoever lit the torch,
+    // else the first of them standing, with a lantern; and where every unit's hands were drawn (view/rig.js holdOf)
+    { const lit0 = (run.torchT || 0) > run.t, dark = !((!!run.home || OPEN) && !run.raid), B = dark && LIGHTCAST.on && LIGHTCAST.soft ? (lit0 && st.find(h => h.id === this.torchBy)) || st[0] : null;
+      this.bearerId = B ? B.id : null; this.bearerLit = lit0; this.heldPrev = this.held || new Map(); this.held = new Map(); this.heldLights = []; }      // (the lights are gathered before the figures are painted: they take the hands from the frame before, a fraction of a pixel behind)
     g.fillStyle = d.bg || (OPEN && LK.bg) || '#07060a'; g.fillRect(0, 0, W, H);      // an outdoor scene stands on its own country, not in the dark
     if (!d.bg && !d.fk && !OPEN && !run.home && ROCK.on){ const tR = performance.now(); drawRock(g, d, run.explored, rockLook(run.where), ox, oy, WALL); const T = globalThis.__IQ_ROCK; if (T){ T.n++; T.draw += performance.now() - tR; } }      // a dungeon's rooms cut into the rock (view/rockart.js, iq-m5-061)
     const exp = run.explored, vis = run.visible, at = (c, r) => (c < 0 || r < 0 || c >= d.W || r >= d.H) ? 0 : d.tiles[r*d.W + c];
@@ -589,7 +598,7 @@ export class WorldView {
     const camp = run.busy && run.busy.kind === 'camp' ? run.busy : null;
     if (camp){ const [x, y] = S(camp.x, camp.y); add(camp.x + camp.y - .2, () => { spr(g, 'campfire', x, y); spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 1); }); }
     // loot on the floor
-    for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => { glow(g, x, y + 2, 10, RG[dr.rar], .55); blit(g, itemIcon(dr), x - 8, y - 12); }); }
+    const SD = this.seenDrops || (this.seenDrops = new WeakSet()); for (const dr of run.drops) if (!dr.taken){ SD.add(dr); const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => drawFloorItem(g, dr, x, y, now)); }      // laid on the ground, glowing (view/floorloot.js)
     // relics on their podiums in the hall, glowing
     for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal_e', x, y + 6); drawRelic(g, rl.id, x, y - 18, now); }); }
     // the trophies (view/hallmap.js trophySpots): plaques on the walls, named heads on pedestals, the centrepiece, the chest
@@ -674,8 +683,9 @@ export class WorldView {
         if (rigged){ if (e.lift) by -= e.lift; if (e.leapZ) by -= Math.round(e.leapZ*22); const cr = run.qnpc === e && e.downed && run.qd && run.qd.carrier; if (cr) by -= 15;      // (a captive carried over a shoulder, sim/questrun.js)
           const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e);
           if (e.downed && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
-          if (e.sub && !foe && !e.downed) subCape(g, e, bx, by, fc);
-          const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving, dx: e.x - e.px, dy: e.y - e.py, fight: !!run.inFight, carrying: run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed});
+          if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]) subCape(g, e, bx, by, fc);      // (a path's cape is drawn as a layer now, iq-m5-082)
+          const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
+          const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving: moving && !stoop, work: stoop ? 'rummage' : undefined, dx: e.x - e.px, dy: e.y - e.py, fight: !!run.inFight, carrying: run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed});
           if (FLK && !e.art) FLK.cur.push({id: e.id, k: +key.toFixed(3), fc, pose: RG ? RG.pose : null, view: RG ? RG.view : null, x: Math.round(bx), y: Math.round(by), hero: !!e.hero, name: e.name || null, work: e.anim && e.anim.work || null, doing: e.doing || null});
           if (RG){ this.unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now); return; } }
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
@@ -692,7 +702,7 @@ export class WorldView {
         }
         if (e.kind === 'cage') { g.restore(); return; }
         if (pose === 'kneel' || pose === 'sit' || pose === 'low'){ const k = pose === 'sit' ? .72 : pose === 'low' ? .84 : .78; g.save(); g.translate(Math.round(bx), Math.round(by)); g.scale(1, k); for (const n of layers) spr(g, n, 0, 0, fc < 0, sc); g.restore(); }
-        else { if (e.sub && !foe) subCape(g, e, bx, by, fc);      // a path's cape behind the hero (iq-m5-066)
+        else { if (e.sub && !foe && !META['hc_' + e.sub]) subCape(g, e, bx, by, fc);      // a path's cape behind the hero (iq-m5-066)
           for (const n of layers) spr(g, n, bx, by, fc < 0, sc); }
         if (e.bound){ g.fillStyle = '#b08a52'; const ty = Math.round(by - 16); g.fillRect(Math.round(bx) - 5, ty, 10, 1); g.fillRect(Math.round(bx) - 5, ty + 3, 10, 1); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(bx) + 4, ty, 1, 7); }      // bound where they knelt
         if (ARMS[e.anim.work]) ARMS[e.anim.work](g, Math.round(bx), Math.round(by), fc, now, sc);
@@ -728,8 +738,9 @@ export class WorldView {
     const LS = [], pools = [], light = (tx, ty, x, y, r, rBase, c, a, key, rad, by) => LS.push({tx, ty, x, y, r, rBase, c, a, key, rad, by}), plainLight = (x, y, r, c, a) => pools.push([x, y, r, c, a]);
     const torchLit = (run.torchT || 0) > run.t;
     if (!open){ // the party's light (dungeons and raids): carried by whoever lit the torch (sim/run.js torchStep), else by the first of them standing
-      const bearer = soft ? (torchLit && st.find(h => h.id === this.torchBy)) || st[0] : null, lx = bearer ? lerp(bearer, 'x') : cx, ly = bearer ? lerp(bearer, 'y') : cy;
-      const [x, y] = S(lx, ly), f = fire(7.7, .35)*(torchLit ? 1.15 : 1); light(lx, ly, x, y - 8, 240*f, 240, '255,214,160', Math.min(1, .94*f), null, .3, bearer ? bearer.id : null); }      // a lit torch (run.torchT) reaches a little further
+      const bearer = soft ? st.find(h => h.id === this.bearerId) || null : null, lx = bearer ? lerp(bearer, 'x') : cx, ly = bearer ? lerp(bearer, 'y') : cy, H = bearer && this.heldPrev.get(bearer.id);
+      const [x0, y0] = S(lx, ly), [x, y] = H && H.src ? H.src : [x0, y0 - 8], f = fire(7.7, .35)*(torchLit ? 1.15 : 1); light(lx, ly, x, y, 240*f, 240, '255,214,160', Math.min(1, .94*f), null, .3, bearer ? bearer.id : null);      // from the torch's flame or the lantern's pane in the bearer's hand (iq-m5-082); a lit torch reaches a little further
+      if (bearer) this.heldLights.push({id: bearer.id, kind: H && H.kind || 'none', light: [x, y], src: H && H.src || null}); }
     // every light where the catalogue puts its flame (src/world/catalogue.js): a candelabra's candles, a cluster on the floor,
     // a lamp, a hearth, a fire; the 3D lamps, lamp posts, shrine candles and ovens too (d.olights, iq-m5-034)
     const shine = (p, k) => { const [x, y] = S(p.x, p.y), z = p.z != null ? p.z : zOf(p.type), f = fire(p.x*3.1 + p.y*1.7, p.light === 'lamp' ? .3 : 1);
@@ -746,10 +757,10 @@ export class WorldView {
     for (const s of run.shots) if (s.kind === 'fireball'){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha, [x, y] = soft ? S(x0, y0) : S(s.x, s.y); if (soft) light(x0, y0, x, y - 14, 70, 70, '255,140,50', .85, null, .15); else plainLight(x, y - 14, 40, '255,140,50', .8); }
     for (const f of this.fx) if (f.k === 'burst'){ const [x, y] = S(f.x, f.y), r = 60 * (1 - f.t/f.life) + 10; if (soft) light(f.x, f.y, x, y - 14, r*1.3, r*1.3, '255,140,50', 1, null, .3); else plainLight(x, y - 14, r, '255,140,50', 1); }
     if (soft) for (const f of this.fx) if (f.k === 'skillfx' && SKILL_ANIM[f.sid]){ const e = run.heroes.find(h => h.id === f.id); if (!e || !(e.cls === 'mage' || e.cls === 'cleric' || e.cls === 'paladin' || e.cls === 'warlock' || e.cls === 'bard') || !e.alive) continue;
-      const k = f.t/f.life, a = .9*Math.min(1, k*14)*(1 - k)*(1 - k), ex = lerp(e, 'x'), ey = lerp(e, 'y'), [x, y] = S(ex, ey); if (a > .03) light(ex, ey, x, y - 16, 84, 84, SKILL_ANIM[f.sid][1], a, null, .12, e.id); }
-    if (soft && open && dim < 140) for (const e of run.heroes) if (e.lighter != null && !e.hidden){ const ex = lerp(e, 'x'), ey = lerp(e, 'y'), [x, y] = S(ex, ey); if (x > -60 && x < W + 60 && y > -60 && y < H + 60) light(ex, ey, x, y - 14, 46, 46, '255,190,110', .7*fire(ex + ey, .4), null, .1, e.id); }
+      const k = f.t/f.life, a = .9*Math.min(1, k*14)*(1 - k)*(1 - k), ex = lerp(e, 'x'), ey = lerp(e, 'y'), H = this.heldPrev.get(e.id), tip = H && H.hold.tip; if (a > .03 && tip){ light(ex, ey, tip[0], tip[1], 84, 84, SKILL_ANIM[f.sid][1], a, null, .12, e.id); this.heldLights.push({id: e.id, kind: 'cast', light: tip, src: tip}); } }      // from the head of the staff, mace or blade raised (iq-m5-082)
+    if (soft && open && dim < 140) for (const e of run.heroes) if (e.lighter != null && !e.hidden){ const ex = lerp(e, 'x'), ey = lerp(e, 'y'), [x0, y0] = S(ex, ey), fl = (e.facing || 1) < 0, x = x0 + (fl ? -7.5 : 7.5), y = y0 - 29; if (x > -60 && x < W + 60 && y > -60 && y < H + 60){ light(ex, ey, x, y, 46, 46, '255,190,110', .7*fire(ex + ey, .4), null, .1, e.id); this.heldLights.push({id: e.id, kind: 'pole', light: [x, y], src: [x, y]}); } }      // the lantern on the lamplighter's pole (tools/art/heroes82.py tf_lamplighter, its arm held still)
     // a legendary or ancestral weapon's glow lights the ground round its bearer a little (the dark and the night only)
-    if (soft && (!open || dim < 140)) for (const e of run.heroes){ const w = e.gear && e.gear.weapon; if (!w || (w.rar !== 'leg' && w.rar !== 'anc') || !e.alive || e.hidden) continue; const [x, y] = S(lerp(e, 'x'), lerp(e, 'y')); plainLight(x, y - 8, 36, RG[w.rar], .3 + .06*Math.sin(now*2.2 + x)); }
+    if (soft && (!open || dim < 140)) for (const e of run.heroes){ const w = e.gear && e.gear.weapon; if (!w || (w.rar !== 'leg' && w.rar !== 'anc') || !e.alive || e.hidden) continue; const H = this.heldPrev.get(e.id), m = H && H.hold.mid; if (!m) continue; plainLight(m[0], m[1], 36, RG[w.rar], .3 + .06*Math.sin(now*2.2 + m[0])); this.heldLights.push({id: e.id, kind: 'weapon', light: m, src: m}); }      // from the glowing weapon itself, where it is held (iq-m5-082)
     // shadows thrown by the lights (the soft light): in the dark, and in the hall, a town or on the road from dusk, everyone
     // and every solid thing near a light throws a short soft shadow away from the strongest one or two lights that see
     // them (by day only the sun's own shadow, as ever)
@@ -823,7 +834,8 @@ export class WorldView {
       LL.globalAlpha = 1; };
     for (const o of LS) olamp(o.tx, o.ty, o.x, o.y, o.r, o.rBase, o.c, o.a, o.key, o.rad);
     for (const f of this.fx) if (f.k === 'pray' || f.k === 'equip'){ const e = run.heroes.find(h => h.id === f.id); if (e){ const [x, y] = S(e.x, e.y); lamp(x, y - 12, 50, '255,220,140', .8*(1 - f.t/f.life)); } }
-    for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); lamp(x, y, 48, RG[dr.rar], .7); }
+    for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); olamp(dr.x, dr.y, x, y, 46, 40, LOOT_RGB[dr.rar] || RG[dr.rar], .7, 'loot' + dr.id, .15); }      // a soft light, cast (iq-m5-082)
+    for (const f of this.fx) if (f.k === 'pickup' && f.t < f.lie + .42){ const [x, y] = S(f.x, f.y); lamp(x, y, 40, LOOT_RGB[f.it.rar], .6); }
     for (const [x, y, k] of emberL) lamp(x, y + 10, 30, '255,110,40', .55*k);
     for (const [x, y, r, c, a] of pools) lamp(x, y, r, c, a);
     // the small buffer scaled up smoothly: straight onto the scene, or first into the full-size light when lit windows need it
@@ -893,6 +905,7 @@ export class WorldView {
       else if (f.k === 'trap'){ const [x, y] = S(f.x, f.y); glow(g, x, y, 12, '255,80,60', .6*(1 - k)); }
       else if (f.k === 'coins'){ const [x, y] = S(f.x, f.y); for (const [vx, vy, c] of f.parts){ const tt = Math.min(f.t, .9), px = x + vx*tt*18, py = y - 6 - (vy*tt*30 - 30*tt*tt*.9); g.globalAlpha = Math.min(1, (1 - k)*2); g.fillStyle = c < .5 ? '#f2c55e' : '#fff0a8'; g.fillRect(Math.round(px), Math.round(py), 2, 1 + (c > .8 ? 1 : 0)); } g.globalAlpha = 1; }
       else if (f.k === 'skillfx') drawSkillFx(g, f, S, run, now);
+      else if (f.k === 'pickup') drawPickup(g, f, S, run, now, h => S(lerp(h, 'x'), lerp(h, 'y')));
       else if (f.k === 'classfx') drawClassFx(g, f, S, run, now);
       else if (f.k === 'ltsig') drawLtSig(g, f, S, run);
       else if (f.k === 'hit'){ const [x, y] = S(f.x, f.y); drawHit(g, f, x, y); }
