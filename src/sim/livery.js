@@ -9,12 +9,9 @@
    State: g.livery = {cols: [c1, c2] | null, pend: {cols, ready}, decor: {id: {start, ready, by}}}. No dice. */
 import { HOUR } from './realm.js';
 import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen } from './treasury.js';
+import { LIVERY, guildCols, HERALDRY_DEFAULT, HERALDRY_DIVS, HERALDRY_EMS, heraldryOf, heraldryKey } from './heraldry.js';      // (the colours and the banner's design in a small module the start page can read, iq-m5-088)
+export { LIVERY, guildCols, HERALDRY_DEFAULT, HERALDRY_DIVS, HERALDRY_EMS, heraldryOf, heraldryKey };
 
-export const LIVERY = [
-  {id: 'blue', name: 'Blue and gold', cols: ['#1e2a5a', '#e8b04a']}, {id: 'crimson', name: 'Crimson and silver', cols: ['#7a1e24', '#d8dce4']},
-  {id: 'green', name: 'Green and gold', cols: ['#24502c', '#e8c860']}, {id: 'black', name: 'Black and gold', cols: ['#1c1a22', '#e0b040']},
-  {id: 'purple', name: 'Purple and silver', cols: ['#4a2a6a', '#d0d0dc']}, {id: 'white', name: 'White and red', cols: ['#e8e4dc', '#a02828']},
-  {id: 'ember', name: 'Sable and ember', cols: ['#2a2420', '#e06a2a']}, {id: 'sky', name: 'Sky and white', cols: ['#3a6aa0', '#f0f0f0']}];
 export const DECOR = {
   lanes: {name: 'Banners down the lanes', base: 20000, days: 3, what: 'The guild\'s banners on poles down both sides of the lanes.'},
   flowers: {name: 'Flower beds', base: 25000, days: 5, what: 'Beds of flowers along the lanes and before the great hall.'},
@@ -25,8 +22,7 @@ export const LIVERY_TUNE = {cols: 12000, colsDays: 3};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
 const money = v => Math.round(v).toLocaleString('en');
 export const fixLivery = g => { const L = g.livery || (g.livery = {}); if (L.cols === undefined) L.cols = null; if (!L.decor) L.decor = {}; if (L.pend === undefined) L.pend = null; return L; };
-/* the guild's colours now (the old blue and gold until new ones are sewn) */
-export const guildCols = g => { const L = (g && g.livery) || {}; return L.cols || LIVERY[0].cols; };
+/* the livery's name (the colours themselves, the old blue and gold until new ones are sewn: guildCols in sim/heraldry.js) */
 export const liveryName = g => (LIVERY.find(q => q.cols.join() === guildCols(g).join()) || LIVERY[0]).name;
 /* a piece of decor put up and ready */
 export const decorOn = (g, id) => { const d = ((g && g.livery) || {}).decor; const q = d && d[id]; return !!(q && q.ready <= nowHour(g)); };
@@ -69,11 +65,6 @@ export function stewardLivery(g){
 /* the banner's design (iq-m5-066e; the user, 1 Nov): a division of the field and an emblem, chosen for nothing and changed
    any time on the Guild screen (view/bannersheet.js); the colours stay the livery's (bought above). Cosmetic: nothing in
    the simulation reads it, no dice. g.heraldry = {div, em}; drawn by view/bannerart.js */
-export const HERALDRY_DEFAULT = {div: 'plain', em: 'quill'};
-export const HERALDRY_DIVS = ['plain', 'pale', 'fess', 'quarterly', 'bend', 'chevron', 'saltire', 'bordure'];
-export const HERALDRY_EMS = ['none', 'quill', 'sword', 'tower', 'stag', 'wolf', 'sun', 'crown', 'key', 'anvil', 'tree', 'raven', 'rose'];
-export const heraldryOf = g => { const H = (g && g.heraldry) || {}; return {div: HERALDRY_DIVS.includes(H.div) ? H.div : HERALDRY_DEFAULT.div, em: HERALDRY_EMS.includes(H.em) ? H.em : HERALDRY_DEFAULT.em}; };
-export const heraldryKey = g => { const H = heraldryOf(g); return H.div + '/' + H.em; };
 export function setHeraldry(g, div, em){ const H = heraldryOf(g); if (div && HERALDRY_DIVS.includes(div)) H.div = div; if (em && HERALDRY_EMS.includes(em)) H.em = em; g.heraldry = H; return H; }
 /* the livery's state for the views' caches (the banner's design too) */
 export const liveryKey = g => { const L = (g && g.livery) || {}; return guildCols(g).join('') + ':' + DECOR_ORDER.map(k => decorOn(g, k) ? 1 : 0).join('') + ':' + heraldryKey(g); };

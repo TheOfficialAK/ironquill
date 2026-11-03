@@ -81,7 +81,6 @@ import { epithetsOf, withEpithet } from '../sim/epithets.js';
 import { friendsOf, friendName } from '../sim/friends.js';
 import { COATS } from '../sim/pastimes.js';
 
-const TITLE_ICON = new Image(); TITLE_ICON.src = 'icons/icon-512.png';
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
 /* sheets: the bar under them, the height they are measured in, and the ones that always fill the screen */
 const SHEET_FOOT = 24, SHEET_BIG = 3000, FULL_SHEETS = new Set(['map', 'stash', 'hero', 'log']);
@@ -949,24 +948,7 @@ export class Hud {
     this.hits.push({x, y, w, h, fn: () => {}});
   }
 
-  /* ---------------------------------------------------------------- title: the guild needs an account before it runs */
-  title(g, W, H, top, cloud){
-    if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered
-    this.hits = [];
-    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#120f1a'); gr.addColorStop(.55, '#0b0910'); gr.addColorStop(1, '#07060a'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    glow(g, W/2, H*.33, 110, '255,190,110', .16);
-    const ic = TITLE_ICON, s = 96, iy = Math.round(H*.33 - s/2 - 18);
-    if (ic.complete && ic.naturalWidth){ const ix = Math.round(W/2 - s/2); g.save(); g.beginPath(); g.roundRect ? g.roundRect(ix, iy, s, s, 22) : g.rect(ix, iy, s, s); g.clip(); g.imageSmoothingEnabled = true; g.drawImage(ic, ix, iy, s, s); g.imageSmoothingEnabled = false; g.restore(); }
-    const tw = big(g, 'IRONQUILL', -999, -999, GOLD); big(g, 'IRONQUILL', Math.round(W/2 - tw/2), iy + s + 10, GOLD);
-    T(g, 'A GUILD THAT RUNS ITSELF', W/2, iy + s + 36, DIM, 'center');
-    const by = Math.round(H*.68), bw = 168, bx = Math.round(W/2 - bw/2);
-    const busy = cloud.mode === 'connecting' || cloud.signingIn;
-    if (cloud.mode === 'error') { T(g, 'No connection. Connect to the internet to sign in.', W/2, by + 6, RED, 'center'); this.button(g, bx, by + 20, bw, 'TRY AGAIN', 'retry'); }
-    else if (busy) T(g, cloud.signingIn ? 'Signing in...' : 'Connecting...', W/2, by + 6, DIM, 'center');
-    else { this.button(g, bx, by, bw, 'SIGN IN WITH GOOGLE', 'signin'); T(g, 'Your guild is saved to your account and', W/2, by + 30, FAINT, 'center'); T(g, 'follows you to any device.', W/2, by + 40, FAINT, 'center'); }
-    if (cloud.lastError) T(g, cloud.lastError, W/2, by + 56, RED, 'center');
-    T(g, (window.APP_VERSION || '').toUpperCase(), W/2, H - (this.bottom || 0) - 14, FAINT, 'center');
-  }
+  /* (the title card that asked for an account is the start page now: view/startpage.js, iq-m5-088) */
 
   /* ---------------------------------------------------------------- pop-up panels: everything fits on one screen, nothing scrolls */
   /* a sheet slides up and fades in when it opens, and its contents soften in when its tab changes */
