@@ -247,6 +247,12 @@ export class WorldView {
       for (const l of names){ const tw = textWidth(l.text) + 4, th = 9; let x0 = Math.round(l.x*k - tw/2), y0 = Math.round(l.y*k) - 3; if ((this.maxLabelY && y0 + th > this.maxLabelY) || (this.minLabelY && y0 < this.minLabelY)) continue;
         for (let n = 0; n < 6; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break; y0 = hit.y - th - 1; }
         placed.push({x: x0, y: y0, w: tw, h: th}); keep.push({x: x0, y: y0, w: tw, h: th}); T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
+    // the marks over heads (iq-m5-111): a gold ! or a silver ? in a small plate; tapped, the keeper's card (hud.openTalk)
+    for (const l of this.labels) if (l.kind === 'mark'){ const mx = Math.round(l.x*k), my = Math.round(l.y*k) - 14; if ((this.minLabelY && my < this.minLabelY) || (this.maxLabelY && my + 11 > this.maxLabelY)) continue;
+      const gold = l.mark === '!'; g.fillStyle = '#0c0a12'; g.fillRect(mx - 5, my - 1, 11, 13); g.fillStyle = gold ? '#4a3a12' : '#2c3040'; g.fillRect(mx - 4, my, 9, 11); g.fillStyle = gold ? '#f2c55e' : '#c8d0e0';
+      if (gold){ g.fillRect(mx, my + 2, 1, 5); g.fillRect(mx, my + 8, 1, 1); } else { g.fillRect(mx - 1, my + 2, 3, 1); g.fillRect(mx + 1, my + 3, 1, 2); g.fillRect(mx, my + 5, 1, 1); g.fillRect(mx, my + 8, 1, 1); }
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(mx - 3, my + 11, 7, 1);
+      this.tagHits.push({id: 'npc:' + l.pid, x: mx - 9, y: my - 4, w: 19, h: 20}); }
     // the heroes themselves, as tap targets (a little larger than the sprite, for a thumb)
     for (const l of this.labels) if (l.kind === 'hit'){ const w = Math.max(18, 16*k), h = Math.max(26, 32*k); this.tagHits.push({id: 'hero:' + l.who, x: Math.round(l.x*k - w/2), y: Math.round(l.y*k - h + 2*k), w, h, sprite: true}); }
     // dice: a small dark tag with a d20 and the result, stacked so rolls from heroes standing together stay readable
@@ -335,6 +341,7 @@ export class WorldView {
         if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, top = y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36), v = Math.max(0, e.hp / e.maxHp);
       if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
       if (e.nameTag) this.labels.push({kind: 'name', x, y: top + 4, text: e.name, col: '#f2dca0', who: e.name});
+      if (e.mark && e.person && !e.hidden) this.labels.push({kind: 'mark', x, y: top - 2, mark: e.mark, pid: e.person.id});      // a keeper with work (!) or someone a quest wants (?), iq-m5-111
       if (run.home && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)
       if (e.found && now - e.found < 2.6){ const k2 = (now - e.found) % .8 / .8; g.strokeStyle = `rgba(255,214,120,${(1 - k2).toFixed(2)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + k2*18, (8 + k2*18)*.5, 0, 0, 7); g.stroke(); }      // a hero just found by tapping their name      // the Company's heroes are named over their heads in the hall and in towns
       if ((!run.home || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);

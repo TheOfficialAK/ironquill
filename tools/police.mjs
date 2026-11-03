@@ -42,6 +42,7 @@
 //   (the guild's name everywhere and its banner, iq-m5-066e: tools/police/guildname.mjs in the static, data and sim layers)
 //   (talk by mood, iq-m5-078: tools/police/talk78.mjs in the data and live layers: every voice in every mood, lines clean, no repeats)
 //   (quests with purpose, iq-m5-064: tools/police/quests64.mjs in the data and sim layers: scene closings, the quest log, the wall)
+//   (the quest rework, iq-m5-111: tools/police/quests111.mjs in the data and sim layers: givers, terms, choices, limits, PURSUE NOW, the Charter's QUESTS switch, the story's pace)
 //   (the Treasury, iq-m5-045: tools/police/treasury.mjs takes a pass in the data, sim and advise layers; relics never
 //   running out, round 6: tools/police/relics.mjs in the data, sim and advise layers)
 //   advise   the advisor: guilds played for two months, measured for what a player would feel (growth, idle hours,
@@ -83,6 +84,7 @@ import * as QDP from './police/questdungeons.mjs';
 import * as SG from './police/straggle.mjs';
 import * as H82 from './police/heroes82.mjs';      // heroes, people and gear redrawn; floor loot; held lights (iq-m5-082)
 import * as Q64 from './police/quests64.mjs';
+import * as Q111 from './police/quests111.mjs';      // the quest rework (iq-m5-111)
 import * as COL from './police/collide.mjs';
 import * as WLK from './police/walk.mjs';      // the party walks like people (iq-m5-070)
 import * as SEA from './police/seats.mjs';      // anyone may sit on any seat (iq-m5-068)
@@ -125,6 +127,7 @@ const CHECKS = [
   ['data', 'dungeon puzzles', () => PZ.data()], ['world', 'sprawling floors', () => PZ.world()], ['live', 'puzzles never a dead end', () => PZ.live({n: quick ? 1 : 3})], ['live', 'the callings in a fight', () => CL.live()], ['data', 'life steal, seen', () => CL.leechData()], ['live', 'life steal shown, never changing a fight', () => CL.leechLive()],
   ['data', 'a fuller world: roads, dungeons, families', () => W67.data()], ['live', 'meetings inside, beyond the dungeon', () => W67.live({n: quick ? 1 : 2})],
   ['static', 'the guild\'s name in the source', () => GNM.stat()], ['data', 'the guild\'s name and banner', () => GNM.data()], ['sim', 'a guild renamed mid-play', () => GNM.sim({days: quick ? 12 : 24})],
+  ['data', 'the quest rework: givers, terms, choices, limits', () => Q111.data()], ['sim', 'the quest rework: pursued, haggled, chosen, paced', () => Q111.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 30})],
   ['data', 'scene closings, the quest log, the wall', () => Q64.data()], ['sim', 'quests worked, the wall', () => Q64.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 30})], ['data', 'quest dungeons', () => QDP.data()], ['sim', 'quest dungeons over weeks', () => QDP.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 35})], ['live', 'quest dungeons played', () => QDP.live({n: quick ? 1 : 2, grades: quick ? [1, 4] : [1, 3, 5, 8]})], ['live', 'nobody left behind', () => SG.live({n: quick ? 1 : 3, grades: quick ? [1, 4] : [1, 3, 5, 8]})],
   ['live', 'the party walks like people', () => WLK.live({n: quick ? 1 : 2, grades: quick ? [1, 4, 8] : [1, 2, 3, 4, 5, 6, 7, 8]})],
   ['live', 'bodies take up space', () => COL.live({n: quick ? 1 : 2, grades: quick ? [1, 4] : [1, 3, 5, 8], qgrades: quick ? [1] : [1, 5], secs: quick ? 40 : 90})],
