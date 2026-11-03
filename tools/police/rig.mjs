@@ -27,7 +27,7 @@ export async function data(){
   if (!atk('bash')) out.push(F('error', 'rig', 'The shield bash has no frames.', at));
   for (const [st, A] of Object.entries(RD.ATTACKS)){ const t = A.keys.map(k => k.t); if (t[0] !== 0 || t[t.length - 1] !== 1 || t.some((v, i) => i && v <= t[i - 1])) out.push(F('error', 'rig', `The attack "${st}" has keys out of order (they must run from 0 to 1).`, at)); if (!(A.dur > .15 && A.dur < 1.2)) out.push(F('warn', 'rig', `The attack "${st}" lasts ${A.dur}s.`, at)); }
   // every anim.work value the game sets maps to a pose with frames
-  const src = ['src/sim/run.js', 'src/sim/puzzles.js', 'src/sim/questrun.js', 'src/sim/scene.js', 'src/view/citymap.js', 'src/view/hallmap.js', 'src/view/campmap.js', 'src/view/townstage.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+  const src = ['src/sim/run.js', 'src/sim/puzzles.js', 'src/sim/questrun.js', 'src/sim/scene.js', 'src/view/citymap.js', 'src/view/hallmap.js', 'src/view/campmap.js', 'src/view/townstage.js', 'src/view/perform.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
   const works = new Set(); for (const m of src.matchAll(/(?:anim\.work\s*=\s*|verb:\s*|B\('act',\s*'[a-z0-9]+',\s*)'([a-z]+)'/g)) works.add(m[1]);
   for (const w of works){ if (['pray', 'dance', 'stand'].includes(w) && !RD.WORK_POSE[w]) continue; const p = RD.WORK_POSE[w]; if (!p) out.push(F('error', 'rig', `Units are set to "${w}" (anim.work) but the rig has no pose for it.`, at + ' WORK_POSE')); else if (!frames(p)) out.push(F('error', 'rig', `The pose "${p}" (for "${w}") has no frames.`, at)); }
   // every unit kind in the atlas maps to a figure family or a gait

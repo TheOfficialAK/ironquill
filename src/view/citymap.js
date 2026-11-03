@@ -35,6 +35,8 @@ import { GROW, SIDES, coreOf, growSides, noteGrowth } from '../world/grow.js';
 import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
+import { turnTo } from './steady.js';
+import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff } from './perform.js';      // doing what they say (iq-m5-083)
 import { crowdStep, CROWD } from './crowd.js';
 import { SIT, seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep } from './seating.js';
 import { BUILDINGS, sigBuildings, YARD_SIZE, feastAt } from '../sim/places.js';
@@ -2065,7 +2067,8 @@ export class CityMap {
       if (L.kind !== 'village' && (b.svc === 'tavern' || b.svc === 'inn' && !(bySvc.tavern || []).length) && (L.kind !== 'capital' || n % 2 === 0)) for (let k = 0; k < (big && L.kind === 'capital' ? 2 : 1); k++) add(`pb${n}c${k}`, k % 2 ? 'tf_woman_b' : 'tf_noble_f', {companion: true, role: 'courtesan'}); });
     this.goods = [...(bySvc.market || []), ...(bySvc.docks || []), ...(bySvc.tradepost || []), ...(bySvc.inn || []), ...(bySvc.tavern || []), ...(bySvc.smithy || []), ...(bySvc.fishmarket || []), ...(bySvc.mine || [])];
   }
-  walker(id, name, layers, x, y, o){ return Object.assign({id, name, layers, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4}, o || {}); }
+  walker(id, name, layers, x, y, o){ return Object.assign({id, name, layers, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4,
+    pf: null, trade: null, attend: null, attendTask: null, task: null, sitWork: null, _shuf: 0, _sdT: 0, _sdQ: null, _sd: 0, _pgT: 0, _pgX: null, _pgY: 0, _stk: 0}, o || {}); }      // (every walker the same shape from the start: a great city's thousand stay quick to read, iq-m5-083)
   /* a free spot in a building (or on a street when it has none) */
   near(b){ if (b && b.cells && b.cells.length) return b.cells[Math.floor(Math.random()*b.cells.length)].slice(); const S = this.L.streets; return S.length ? S[Math.floor(Math.random()*S.length)].slice() : null; }
   /* just outside a building's door (shopkeepers at their doorsteps, people in and out) */
@@ -2138,7 +2141,7 @@ export class CityMap {
       const Y = !a && !night && !shelter && bs.yard ? nearestB(bs.yard, w) : null, ys = Y && this.taskSpot(Y, w);
       if (ys){ ys.doing = (w.company ? 'nothing else wants doing just now, so ' : 'off duty, ') + ys.doing; w.next = ys; w.doing = `on the way to the training yard: ${w.company ? 'nothing else wants doing just now' : 'off duty'}`; return ys.at.slice(); }
       w.doing = null; return shelter ? this.near(taverns[0]) : this.near(rnd < .5 ? r0(bs.market) || r0(taverns) : null); }
-    if (w.rival){ if (shelter || night || evening || rnd < .4){ const B = r0(taverns); if (B && B.pub && (night || evening) && rnd < .7){ const st = this.seatIn(w, B); if (st){ w.sitFor = SIT_TUNE.eat; return st; } } return this.near(B); } return this.street(w.x, w.y, 30); }      // a rival party at a table of an evening (iq-m5-076)
+    if (w.rival){ if (shelter || night || evening || rnd < .4){ const B = r0(taverns); if (B && B.pub && (night || evening) && rnd < .7){ const st = this.seatIn(w, B); if (st){ w.sitFor = SIT_TUNE.eat; w.sitWork = Math.random() < .7 ? 'sipsit' : 'dicesit'; return st; } } return this.near(B); } return this.street(w.x, w.y, 30); }      // a rival party at a table of an evening (iq-m5-076)
     if (w.animal){ if (w.animal === 'horse') return [w.x + (Math.random() - .5)*1.2, w.y + (Math.random() - .5)*.6];
       if (w.animal === 'hen'){ if (w.homeAt){ const [hx, hy] = w.homeAt, a = Math.random()*Math.PI*2, rr = .8 + Math.random()*2.2, tx = hx + Math.cos(a)*rr, ty = hy + Math.sin(a)*rr, d = this.L.d, i = Math.floor(ty)*d.W + Math.floor(tx);
         return i >= 0 && i < d.W*d.H && d.tiles[i] === T.FLOOR && !d.block[i] ? [tx, ty] : [w.x, w.y]; } return this.street(w.x, w.y, 4) || [w.x, w.y]; }      // round the coop, pecking
@@ -2146,13 +2149,15 @@ export class CityMap {
       return this.street(w.x, w.y, w.animal === 'cat' ? 7 : 12); }
     if (w.cart){ if (shelter || night) return this.L.gate.slice(); const W0 = this.L.d.W; for (let t = 0; t < 8; t++){ const i = this.wide[Math.floor(Math.random()*this.wide.length)], x = i % W0 + .5, y = Math.floor(i / W0) + .5; if (Math.abs(x - w.x) + Math.abs(y - w.y) > 10) return [x, y]; } return null; }
     if (w.worker){ w.anim.work = null; if (shelter || night) return this.near(r0(taverns) || null); const sp = w.worker.spots; return sp[Math.floor(rnd*sp.length)].slice(); }      // at the work site by day
-    if (w.porter){ if (shelter || night) return this.near(r0(taverns) || null); const B = r0(this.goods); return B ? this.doorstep(B) : this.street(w.x, w.y, 30); }
+    if (w.porter){ if (shelter || night){ w.anim.work = null; return this.near(r0(taverns) || null); } w.load = !w.load; w.anim.work = w.load ? 'sack' : null; const B = r0(this.goods); return B ? this.doorstep(B) : this.street(w.x, w.y, 30); }      // a sack on the shoulder one way (iq-m5-083)
     if (w.crowd){ if (shelter || night || evening && rnd < .3) return null; if (w.sq) return pick(w.sq.cells).slice(); if (w.stall && !evening) return this.atStall(w.stall); if (this.L.round) return this.shop(w); return this.mcells.length ? pick(this.mcells).slice() : null; }
     if (w.lighter != null){ const lamp = this.nextLamp(w); if (lamp) return [lamp.x + .6, lamp.y + .6]; return night || shelter ? this.near(r0(taverns)) : this.street(w.x, w.y, 20); }
     const role = w.role;
+    { const S = staffGoal(this, w, o); if (S !== undefined) return S; }      // at work through its opening hours, then closing up and home (view/perform.js, iq-m5-083)
     if (shelter) return this.near(w.work || w.home || r0(taverns));
     if (night) return role === 'guard' ? this.street(w.x, w.y, 30) : evening && rnd < .3 ? this.near(r0(taverns)) : this.near(w.home);
     if (evening) return rnd < .4 ? this.near(r0(taverns)) : rnd < .65 ? this.street(w.x, w.y, 14) : rnd < .8 && this.mcells.length ? pick(this.mcells).slice() : this.near(w.home);
+    if (w.person && !w.pub && rnd < .72){ const t = tradeGoal(this, w); if (t) return t; }      // at their trade (view/perform.js, iq-m5-083): the smith at the anvil, the baker at the oven, the washerwoman at the line, the watch on its round
     if (w.stall && rnd < .85) return this.atStall(w.stall);      // behind the counter of a round market's stall
     if (w.work && w.work.pub && /barkeep|innkeeper|cellar/.test(role) && rnd < .8){ w.anim.work = 'browse'; const q = w.work.pub.bar; return [q[0] + (Math.random() - .5)*1.2, q[1]]; }      // behind the bar (iq-m5-076)
     if (w.work && w.work.spec){ if (rnd < .4) return this.near(w.work); if (rnd < .7) return this.doorstep(w.work); }
@@ -2168,7 +2173,7 @@ export class CityMap {
   pubGoal(w, o){
     const b = w.pub, P = b.pub, h = this.hour, eve = h >= 17 || h < 1, day = h >= 8 && h < 17, rnd = Math.random(), inWin = this.inWin(b.x + b.w/2, b.y + b.h/2, 12);
     w.anim.work = null; w.pubAct = null;
-    const on = w.barmaid ? eve || day : w.minstrel ? eve || (h >= 13 && b.svc !== 'inn') : w.companion ? h >= 19 || h < 2 : eve ? true : day && w.patron < 3;
+    const on = w.barmaid ? isOpen(b, h) : w.minstrel ? eve || (h >= 13 && b.svc !== 'inn') : w.companion ? h >= 19 || h < 2 : eve ? true : day && w.patron < 3;
     if (!on || !inWin){ if (w.upstairs) this.comeDown(w); if (w.gone || !inWin){ w.gone = true; w.x = w.px = P.barFront[0][0]; w.y = w.py = P.barFront[0][1]; return null; }
       if (w.leaving && Math.hypot(w.x - w.leaving[0], w.y - w.leaving[1]) < 1.2){ w.gone = true; w.leaving = null; return null; } w.leaving = this.doorstep(b); return w.leaving; }
     let enter = false;
@@ -2179,10 +2184,10 @@ export class CityMap {
     if (w.barmaid){ w.anim.work = 'serve'; w.serving = !w.serving; return w.serving ? pick(P.serve).slice() : pick(P.barFront).slice(); }
     if (w.minstrel){ w.anim.work = 'play'; w.facing = 1; w.wait = 20; return P.stage.slice(); }
     if (w.companion){ if (rnd < .12 && P.stair && h >= 20){ w.pubAct = 'up'; return P.stair.foot.slice(); }
-      const st = rnd < .85 && this.seatIn(w, b); if (st){ w.sitFor = SIT_TUNE.eat; return st; } return pick(P.barFront).slice(); }
+      const st = rnd < .85 && this.seatIn(w, b); if (st){ w.sitFor = SIT_TUNE.eat; w.sitWork = 'talksit'; return st; } return pick(P.barFront).slice(); }
     // a patron: a table with friends, the bar, a dance when the music is up
     if ((h >= 19 || h < 1) && P.dance.length && rnd < .28){ w.pubAct = 'dance'; return pick(P.dance).slice(); }
-    if (rnd < .7){ const st = this.seatIn(w, b); if (st){ w.sitFor = SIT_TUNE.eat; return st; } }
+    if (rnd < .7){ const st = this.seatIn(w, b); if (st){ w.sitFor = SIT_TUNE.eat; w.sitWork = Math.random() < .6 ? 'sipsit' : Math.random() < .5 ? 'talksit' : 'eatsit'; return st; } }      // (a drink, a word, a meal: iq-m5-083)
     if (rnd < .5){ w.anim.work = 'toast'; return pick(P.barFront).slice(); }
     return pick(P.barFront).slice(); }
   /* where a hero of the Company lodges: the nearest inn with a stair (else any common room with one) */
@@ -2231,6 +2236,14 @@ export class CityMap {
       for (const s of S){ const da = Math.abs(Math.atan2(Math.sin(s.a - a), Math.cos(s.a - a))); if (da < bd){ bd = da; best = s; } }
       return [best.stand[0] + (Math.random() - .5)*.7, best.stand[1] + (Math.random() - .5)*.7]; }
     return this.mcells.length ? pick(this.mcells).slice() : null; }
+  /* (view/perform.js) the open ground of the main square, the things of some kinds out in the streets, a walker taken
+     off or got up from a seat */
+  squareCells(){ if (this._sqc) return this._sqc; const L = this.L, d = L.d, out = [], [sx, sy] = L.square;
+    for (let y = Math.floor(sy) - 4; y <= sy + 4; y++) for (let x = Math.floor(sx) - 4; x <= sx + 4; x++){ const i = y*d.W + x; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[i] === T.FLOOR && !d.block[i] && this.owner[i] < 0) out.push([x + .5, y + .5]); }
+    return (this._sqc = out.length ? out : this.mcells.length ? this.mcells : [L.square.slice()]); }
+  objsOf(types){ const k = types.join(','), M = this._objsOf || (this._objsOf = {}); return M[k] || (M[k] = (this.L.objs || []).filter(o => !o.in && types.includes(o.type))); }
+  unseatW(w){ unseat(w, this.seats); }
+  riseW(w){ if (!rise(w)) unseat(w, this.seats); }
   /* the lamplighter's round: the nearest lamp not lit tonight */
   nextLamp(w){ if (!this.dusk) return null; let best = null, bd = 1e9; for (const p of this.lamps){ if (p.lit === this.day) continue; const dd = Math.abs(p.x - w.x) + Math.abs(p.y - w.y) + (p.claim && p.claim !== w.id ? 40 : 0); if (dd < bd){ bd = dd; best = p; } } if (best) best.claim = w.id; return best; }
   tick(g, dt){
@@ -2240,7 +2253,9 @@ export class CityMap {
     // the lamps: lit by the lamplighters at dusk (all of them by nine), out at dawn
     const day = Math.floor((g.clock || 0) / DAY) + (hour < 7 ? -1 : 0); this.day = day; this.dusk = dusk || (night && hour < 21.5);
     for (const p of this.lamps){ if (hour >= 21 || hour < 6.5) { if (p.lit !== day) p.lit = day; } p.off = !(p.lit === day && (hour >= 17.5 || hour < 6.5)); }
-    for (const q of this.L.d.olights || []) if (!q.street) q.off = q.sched === 'day' ? (hour < 5 || hour >= 20) : q.sched === 'dusk' ? !(hour >= 17.5 || hour < 6.5) : false;      // a baker's oven by day, a shrine's candles always
+    this.hour = hour; if (this._hourWas == null || (((hour - this._hourWas) % 24 + 24) % 24) > 1.5) settleStaff(this); this._hourWas = hour;      // (first seen, or the clock jumped more than an hour and a half: the staff where they would be)
+    lightsHour(this);      // a shop's lights out when it shuts (view/perform.js)
+    for (const q of this.L.d.olights || []) if (!q.street) q.off = q.shutOff || (q.sched === 'day' ? (hour < 5 || hour >= 20) : q.sched === 'dusk' ? !(hour >= 17.5 || hour < 6.5) : false);      // a baker's oven by day, a shrine's candles always
     const o = {night, evening, dusk, shelter, taverns}; this.hour = hour;
     let paths = 0;
     const SB = this.seats;      // (made when someone first wants a seat)
@@ -2248,13 +2263,15 @@ export class CityMap {
     for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y;
       if (w.cast && (w.seated || w.seatGo)) unseat(w, SB);      // taken up by a happening: on their feet at once
       if (w.glide){ seatStep(w, dt, SB); continue; }      // settling onto a seat or getting up (view/seating.js)
+      if (w.hero && perfStep(this, w, dt, o)) continue;      // a hero at what the life engine says they are doing (view/perform.js, iq-m5-083)
+      if (w.attend) keeperStep(this, w);      // (its hero gone: back to its own work)
       if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy);
         // a cart (the user's point 17): eases down into a corner and away out of it, its team at a walk, never sliding round
         // at full speed; its stride and wheels go by the ground it covers (odo, view/world.js)
         const ease = w.cart ? Math.min(1, .3 + Math.min(dist, w.since || 0)/1.4) : 1, sp = (w.speed || 1.4)*pace*dt*ease;
         if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); w.since = 0; } else { w.x += dx/dist*sp; w.y += dy/dist*sp; }
         if (w.cart){ const mv = Math.min(sp, dist); w.odo = (w.odo || 0) + mv; w.since = (w.since || 0) + mv; }
-        w.facing = (dx - dy) >= 0 ? 1 : -1; w.anim.walk += dt; if (!w.path.length) this.arrive(w); continue; }
+        turnTo(w, dx, dy); w.anim.walk += dt; if (!w.path.length) this.arrive(w); continue; }
       if (w.cast) continue;      // in a happening: it says where they go
       if (w.task) this.doTask(w, dt);
       if ((w.wait -= dt) > 0) continue;
@@ -2345,10 +2362,14 @@ export class CityMap {
   }
   /* at their task: facing the thing, the work's motion (a hammer's swing, a blade at the dummy, a bow at the butts, pages
      turned at a desk), now and then a word about it */
-  doTask(w, dt){ const J = w.task; w.facing = (J.face.x - w.x - (J.face.y - w.y)) > 0 ? 1 : -1; w.anim.atk = Math.max(0, (w.anim.atk || 0) - dt);
-    if (J.act === 'hammer' || J.act === 'strike' || J.act === 'shoot'){ w.anim.work = null; if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = (J.act === 'hammer' ? .6 : J.act === 'shoot' ? 1.8 : .9) + Math.random()*.6; w.anim.atk = .3; } }
-    else w.anim.work = J.act === 'browse' ? (Math.random() < .02 ? null : 'browse') : null; }
-  arrive(w){ if (w.seatGo){ land(w, this.seats); return; }
+  doTask(w, dt){ const J = w.task; if (J.face) w.facing = (J.face.x - w.x - (J.face.y - w.y)) > 0 ? 1 : -1; w.anim.atk = Math.max(0, (w.anim.atk || 0) - dt);
+    if (J.act === 'strike' || J.act === 'shoot' || J.act === 'hammer' && w.hero){ w.anim.work = null; if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = (J.act === 'hammer' ? .6 : J.act === 'shoot' ? 1.8 : .9) + Math.random()*.6; w.anim.atk = .3; } }
+    else w.anim.work = J.act === 'stand' ? null : J.act === 'hammer' ? 'pry' : J.act; }      // (the work's own pose for as long as it lasts: iq-m5-083, no more blinking out of it)
+  arrive(w){ if (w.seatGo){ land(w, this.seats); if (w.pf) w.pf.state = 'do'; return; }
+    if (w.pf){ beginPerf(this, w); return; }      // there: doing it (view/perform.js)
+    if (w.attend && attendArrive(this, w)) return;      // a keeper come to serve a hero
+    if (w.trade && tradeArrive(this, w)) return;      // a townsperson at their trade
+    if (w.porter){ w.anim.work = 'rummage'; w.wait = 1.5 + Math.random()*2.5; return; }      // a porter setting down or taking up a load
     if (w.danceNext){ w.danceNext = false; w.dance = 1; w.wait = 10 + Math.random()*14; if (w.hero) w.doing = 'dancing in the common room'; return; }
     if (w.pubAct === 'dance'){ w.dance = 1; return; } if (w.pubAct === 'up' && w.pub){ this.goUp(w, w.pub); return; }
     if (w.hero && w.bedAt && !w.upstairs){ const f = w.bedAt.pub.stair.foot; if (Math.hypot(w.x - f[0], w.y - f[1]) < 2.2){ this.goUp(w, w.bedAt); w.bedAt = null; return; } }      // up the stair on reaching its foot (iq-m5-076)
@@ -2364,15 +2385,19 @@ export class CityMap {
     return out; }
   /* the building a walker is in or at the door of: {name, inside} or null */
   buildingOf(w){ const d = this.L.d, cx = Math.floor(w.x), cy = Math.floor(w.y), cell = (x, y) => x < 0 || y < 0 || x >= d.W || y >= d.H ? -1 : this.owner[y*d.W + x];
-    const own = cell(cx, cy); if (own >= 0){ const b = this.closed[own]; return b.svc === 'home' ? {name: 'a house', inside: true} : {name: b.name || 'a building', inside: true}; }
-    for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++){ const i = cell(x, y); if (i >= 0 && this.closed[i].svc !== 'home') return {name: this.closed[i].name || 'a building', inside: false}; }
+    const own = cell(cx, cy); if (own >= 0){ const b = this.closed[own]; return b.svc === 'home' ? {name: 'a house', the: 'a house', inside: true} : {name: b.name || 'a building', the: nameOf(b, this), inside: true}; }
+    for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++){ const i = cell(x, y); if (i >= 0 && this.closed[i].svc !== 'home') return {name: this.closed[i].name || 'a building', the: nameOf(this.closed[i], this), inside: false}; }
     return null; }
   /* is w inside a building that is shut (and so not seen)? */
   inside(w){ const d = this.L.d, x = Math.floor(w.x), y = Math.floor(w.y); if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = this.owner[y*d.W + x]; return i >= 0 && this.closed[i].hidden; }
   /* only the part of the city near the camera is drawn (and lit): a window, moved when the camera moves a cell */
   setWin(){ const L = this.L, d = L.d; if (!this.cam) this.cam = L.square.slice();
-    const cu = Math.round(this.cam[0] - this.cam[1]), cv = Math.round(this.cam[0] + this.cam[1]), Z = this.winSize();
-    if (!this.win || this.win.u !== cu || this.win.v !== cv || this.win.wu !== Z.wu || this.win.vb !== Z.vb){ this.win = {u: cu, v: cv, wu: Z.wu, vt: Z.vt, vb: Z.vb}; const E = L.explored; E.fill(0);
+    const cu = Math.round(this.cam[0] - this.cam[1]), cv = Math.round(this.cam[0] + this.cam[1]), Z = Object.assign({}, this.winSize());
+    // the screen as drawn eases after the camera (view/world.js), so in a fast pan it trails behind: the window reaches
+    // back to it too, so nothing on the trailing side is dropped while still on the screen (iq-m5-083, the user: "the
+    // edge from where I'm panning from seems to disappear a touch too fast and I can see black")
+    const VC = this.viewCam; if (VC){ const du = Math.ceil(Math.abs(VC[0] - cu)), dv = VC[1] - cv; Z.wu += du; if (dv < 0) Z.vt += Math.ceil(-dv); else Z.vb += Math.ceil(dv); }
+    if (!this.win || this.win.u !== cu || this.win.v !== cv || this.win.wu !== Z.wu || this.win.vb !== Z.vb || this.win.vt !== Z.vt){ this.win = {u: cu, v: cv, wu: Z.wu, vt: Z.vt, vb: Z.vb}; const E = L.explored; E.fill(0);
       // row by row, only the run of each row inside the window (a great city has a hundred thousand cells)
       for (let y = 0; y < d.H; y++){ const xa = Math.max(0, Math.ceil(Math.max(y + cu - Z.wu, cv - Z.vt - y))), xb = Math.min(d.W - 1, Math.floor(Math.min(y + cu + Z.wu, cv + Z.vb - y))); if (xb >= xa) E.fill(1, y*d.W + xa, y*d.W + xb + 1); } } }
   /* the first time a city opens, its nearby buildings and things are painted a few milliseconds a frame (behind a dark
@@ -2401,10 +2426,13 @@ export class CityMap {
     const nowH = Math.floor((g.clock || 0)/75);
     for (const b of near){ const cond = burnt && burnt.bld.has(b) ? (burnt.renewed ? 'new' : 'burned') : b.renewAt != null && nowH - b.renewAt < NEW_FOR*24 ? 'new' : null,      // (a temple under its new roof, the Treasury's works: fresh for a fortnight)
       ch = b.chapter && g ? {bannerC: guildCols(g), arms: heraldryOf(g)} : null,      // the guild's chapter house flies the guild's colours and banner (iq-m5-066e)
-      key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : '') + (ch ? ':g' + ch.bannerC.join('') + heraldryKey(g) : ''); if (!isPainted(key) && performance.now() - t0 > budget){ this.skipped = true; continue; }
+      key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : '') + (ch ? ':g' + ch.bannerC.join('') + heraldryKey(g) : ''); if (!isPainted(key) && performance.now() - t0 > budget && !this.inWinRect(b.x, b.y, b.w, b.h, -3)){ this.skipped = true; continue; }      // (one on the screen itself is painted now whatever it costs: never a black hole where a house will be, iq-m5-083)
       const B = painted(key, !cond && !season && !ch ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {}, ch || {})); b.painted = true; b._B = B;
-      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
-    if (this.warm) for (const b of ahead){ if (performance.now() - t0 > 4) break; if (!isPainted(b.key)) painted(b.key, b.spec); }
+      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, dark: !!b.shut, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
+    // those just off the screen painted ahead, the way the camera is going first (a fast pan meets them painted)
+    { const lc = this._lastCam || this.cam, vx = this.cam[0] - lc[0], vy = this.cam[1] - lc[1]; this._lastCam = this.cam.slice(); const V = this._camV || (this._camV = [0, 0]); V[0] += (vx - V[0])*.3; V[1] += (vy - V[1])*.3;
+      const fx = this.cam[0] + V[0]*40, fy = this.cam[1] + V[1]*40, fast = Math.abs(V[0]) + Math.abs(V[1]) > .05; if (fast) ahead.sort((a, b) => Math.abs(a.x + a.w/2 - fx) + Math.abs(a.y + a.h/2 - fy) - Math.abs(b.x + b.w/2 - fx) - Math.abs(b.y + b.h/2 - fy));
+      if (this.warm) for (const b of ahead){ if (performance.now() - t0 > (fast ? 6 : 4)) break; if (!isPainted(b.key)) painted(b.key, b.spec); } }
     // the carts' other ways and strides, painted ahead a few at a time so a cart turning a corner never waits on its picture
     if (this.warm && performance.now() - t0 < 3) for (const w of this.walkers.values()){ if (!w.cart || w.cartDone) continue; let all = true;
       for (let k = 0; k < 8 && all; k++) if (!cartReady(w.cartV, k >> 1, k & 1)){ cartArt(w.cartV, k >> 1, k & 1); all = false; }

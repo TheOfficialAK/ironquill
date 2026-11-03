@@ -1,3 +1,7 @@
+# Checkpoint (3 Nov 2026; branch `work-townlife83` at iq-m5-083, from main at iq-m5-080). Resume here.
+
+iq-m5-083 built (pushed, checks run, not on main): the user's two town notes of 3 Nov. (1) No flicker among people in towns (`src/view/steady.js`: walking drawn by smoothed speed, depth with slack and a tie by id, a thirtieth of a tile of play in the drawn place, walkers turning only on a real sideways step; `view/crowd.js`: the side held when passing, a step aside keeps its facing, a walker getting nowhere stops or slips past). (2) Heroes and townsfolk do what they are said to do (`src/view/perform.js`: every life-engine activity a performance at the right building and furniture with its own pose for as long as it lasts, the follow card saying what is seen; keepers serve; townsfolk at their trades; new poses and hand-held things in the rig). With them (the user, 3 Nov): staff keep opening hours by kind of building (at work, closing up, home; lights out when shut) and panning a great town never shows black (the window reaches back to the screen as drawn; buildings on screen always painted; `tools/panedge83.cjs`). View only; determinism same. Police `tools/police/townlife.mjs` (main fails it: order 14.9, pose 32, jitter 540 a person-minute, card matched 29%; the branch 0.8, 0.9, 22, 100%). Details in `docs/m5-living.md` (section iq-m5-083). To release: merge onto main beside `work-heroart82` (watch `view/rigdata.js` and `view/rig.js`: this branch adds poses, `SIT_WORK`, `WALK_HOLD`, `WORK_RATE`, `TOOL`; check the tools sit in the hand on the redrawn figures), rerun the checks, republish the preview with the two new src files (`src/view/steady.js`, `src/view/perform.js`).
+New standing rule (3 Nov): every engine takes a pass at every job; the report says which and what they caught.
 # Checkpoint (3 Nov 2026; main at iq-m5-080 plus doc commits). RESUME HERE: this top section is the single current list.
 
 ## In flight (helpers on Opus 5.5 at high effort)
@@ -35,6 +39,7 @@ Realm map: uniform scatter (boulder polka dots, even stumps, lollipop rows); ide
 8. Hard to find: the Cabinet of Curiosities only from the archive's sheet (add from the Guild screen and the pack); LAY AN AMBUSH only on an on-screen rival party (add on the rival's page); the beyond-the-dungeon WATCH chip only for 10 game hours (add a WATCH list); hidden ways in only on a site's sheet; the pack only on Company members' pages.
 9. Atlas past 4,096 px tall: a second atlas page before more art lands.
 10. Fire still floats above its torch or brazier in places (the user, 3 Nov): flames anchored exactly on their source everywhere, with a police check. (Held torches and glowing weapons as the visible source of a hero's light went into iq-m5-082.)
+12. Nobody left behind fails on main: a grade 6 contract at the Tallow-gold Vaults (seed 1440), Wren, Odrin and Brynja have no way to the leader on floor 4 (tools/police/straggle.mjs; found by iq-m5-083). Fix in the dungeon generator or the follow code.
 11. Checks: G7/G8 at-level wins 24/24 (aim ~80–92%); the relics late-find warnings on seeds 4100/5200.
 
 ## For M6 and later (keep on the list)
