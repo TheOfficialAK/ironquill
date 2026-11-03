@@ -1,5 +1,12 @@
 # Changing heroes in the Company: audit (iq-m5-093, 3 Nov)
 
+**Scope changed the same day (the user):** the four founders now stay in the Company for good; the Company grows to six
+(a fifth seat at rank C, a sixth at rank A) and only those extra seats are filled, changed or emptied by the player. What
+this audit found about the ripple of a change (where people physically are, the hand-over, squires and colts, gear and
+the pack, voices, quests, mid-dungeon changes) now applies to the extra seats; the founders' part of it (swapping a
+founder out) is gone: `swapWhy` and `dismiss` refuse a founder, and an older save with a founder out puts them back.
+The build is described in `docs/m5-living.md` (A Company of six).
+
 The user (3 Nov): "does the game account for if i wish to change heroes out from the company? account for meaning
 entire conversations between the heroes, skills, equipment, the whole she-bang ripple effect."
 

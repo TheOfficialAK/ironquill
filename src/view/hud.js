@@ -1291,10 +1291,13 @@ export class Hud {
     return y + 8 + ch;
   }
   /* a seat the guild's rank opened in the Company (a Company of six): the Steward's suggestion, the player's answer */
-  seatAskCard(g, W, H, y){
-    const G = this.guild, A = G && G.realm && G.realm.seatAsk; if (!A || A.answer || this.catchUp) return y; this.deciding = true;
+  seatAskGeom(W, y){
+    const G = this.guild, A = G && G.realm && G.realm.seatAsk; if (!A || A.answer || this.catchUp) return null;
     const hh = A.n && G.heroes[A.n], w = Math.min(W - 16, 300), x = Math.round((W - w)/2), ord = A.seat === 5 ? 'fifth' : 'sixth';
-    const L = wrap(`The guild's rank opens a ${ord} seat in the Company.${hh ? ` The Steward suggests ${A.n}, ${hh.cls} ${hh.lv || 1}: ${A.why}.` : ' Nobody free fits it yet.'} Whoever fills it travels to the Company and fights beside the founders; the dungeons grow to match.`, w - 20);
+    const L = wrap(`The guild's rank opens a ${ord} seat in the Company.${hh ? ` The Steward suggests ${A.n}, ${hh.cls} ${hh.lv || 1}: ${A.why}.` : ' Nobody free fits it yet.'}`, w - 20);
+    return {x, y: y - 1, w, h: 18 + L.length*10 + 26 + 10, L, A}; }
+  seatAskCard(g, W, H, y){
+    const Q = this.seatAskGeom(W, y); if (!Q) return y; this.deciding = true; const {x, w, L, A} = Q, G = this.guild, hh = A.n && G.heroes[A.n];
     const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, 'A NEW SEAT');
     L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
     const by = y + 8 + ch - 22, opts = [[hh ? 'TAKE ' + A.n.split(' ')[0].toUpperCase() : null, 'take'], ['CHOOSE', 'choose'], ['LATER', 'later']].filter(o => o[0]), bw = Math.floor((w - 20 - 6*(opts.length - 1))/opts.length);
@@ -1588,10 +1591,11 @@ export class Hud {
     const fc = FC ? {x: W - 8 - fcW, y: fb.y - 4 - fcH, w: fcW, h: fcH} : null;
     if (M){ const sb = sqC ? sqC.y - 26 : navY - 26 - fh - (R.request ? 20 : 0) - (this.threat() ? 18 : 0) - (gathering(G) ? 18 : 0); M.keepOut = [{x: 0, y: sb, w: W, h: H - sb}]; }      // the cards stacked above the nav (the feed, a rival's request, the threat, a gathering): the regions' names step aside from them
     // the map's labels: the site's grade and level always, its name where there is room
-    const banner = this.arrived && this.live && this.arrived.t < 7 && !this.catchUp ? (() => { const al = wrap(`THE COMPANY REACHES ${this.arrived.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24));      // (the arrival banner as it is drawn below, wider for a long name)
+    const seatUp = !!(G.realm.seatAsk && !G.realm.seatAsk.answer);      // (the new seat's card waits: the arrival banner keeps out of its way)
+    const banner = this.arrived && this.live && this.arrived.t < 7 && !this.catchUp && !seatUp ? (() => { const al = wrap(`THE COMPANY REACHES ${this.arrived.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24));      // (the arrival banner as it is drawn below, wider for a long name)
       return {x: Math.round(W/2 - bw/2) - 4, y: Math.round(H*.36) - 8, w: bw + 8, h: 38 + al.length*10 + 4}; })() : null;
     const cuBox = this.catchUp ? {x: Math.round(W/2 - 130), y: Math.round(H*.42) - 14, w: 260, h: 62} : null;
-    if (M){ const placed = [banner, cuBox, this.catchUp ? null : this.campAskGeom(W, cardB + 4), fb, fc].filter(Boolean); M.keepOut = (M.keepOut || []).slice(0, 1).concat(placed); const free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
+    if (M){ const placed = [banner, cuBox, this.catchUp ? null : this.campAskGeom(W, cardB + 4) || this.seatAskGeom(W, cardB + 4), fb, fc].filter(Boolean); M.keepOut = (M.keepOut || []).slice(0, 1).concat(placed); const free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
       const AU = globalThis.__IQ_AUDIT; if (AU && AU.on && M.regionText) for (const t of M.regionText) if (t.y >= cardB && t.y + t.h <= navY && free(t)){ const x0 = Math.max(0, t.x), x1 = Math.min(W, t.x + t.w); if (x1 > x0) AU.texts.push(Object.assign({}, t, {x: x0, w: x1 - x0, c: W})); }      // the regions' names written on the map under the labels (a name running off the map's edge is cut at it; one under a card is hidden by it), for the UI audit
       const order = M.labels.slice().sort((a, b) => (b.here ? 2 : 0) + (b.town ? 1 : 0) - (a.here ? 2 : 0) - (a.town ? 1 : 0));
       for (const l of order){ if (l.bubble) continue; const x = Math.round(l.x*k), y = Math.round(l.y*k);
@@ -1631,7 +1635,7 @@ export class Hud {
       if (fc){ g.fillStyle = '#0c0a12'; g.fillRect(fc.x - 1, fc.y - 1, fc.w + 2, fc.h + 2); g.fillStyle = '#2c2416'; g.fillRect(fc.x, fc.y, fc.w, fc.h); g.fillStyle = '#e8b04a'; g.fillRect(fc.x, fc.y, 3, fc.h);
         fcL.forEach((l, i) => T(g, l, fc.x + 9, fc.y + 3 + i*10, GOLD)); this.hits.unshift({x: fc.x - 2, y: fc.y - 2, w: fc.w + 4, h: fc.h + 4, fn: () => { const f = FC.fn; this.findCard = null; f(); }, tip: 'findCompany'}); } }
     // the arrival banner: tap to watch the dungeon
-    if (this.arrived && this.live && !this.catchUp){ const a = this.arrived; a.t += 1/60; if (a.t < 7){ const al = wrap(`THE COMPANY REACHES ${a.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24)), bx2 = Math.round(W/2 - bw/2), by = Math.round(H*.36), bh = 30 + al.length*10;
+    if (this.arrived && this.live && !this.catchUp && !seatUp){ const a = this.arrived; a.t += 1/60; if (a.t < 7){ const al = wrap(`THE COMPANY REACHES ${a.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24)), bx2 = Math.round(W/2 - bw/2), by = Math.round(H*.36), bh = 30 + al.length*10;
       panel(g, bx2, by, bw, bh); al.forEach((l, i) => T(g, l, W/2, by + 8 + i*10, GOLD, 'center')); nine(g, 'plate', W/2 - 40, by + bh - 20, 80, 14, 4); T(g, 'WATCH', W/2, by + bh - 17, GOLD, 'center');
       this.hits.push({x: bx2, y: by, w: bw, h: bh, fn: () => { this.modal = null; this.arrived = null; }}); } }
     // an open request from another guild

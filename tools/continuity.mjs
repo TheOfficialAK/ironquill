@@ -27,7 +27,7 @@ import { knownPlaces, servicesAt, shelf, recruitsAt, bedsFree, buyHere, inPerson
 import { walkHome } from '../src/sim/couriers.js';
 import { starterKit } from '../src/sim/items.js';
 import { rng } from '../src/sim/rng.js';
-import { setNext } from '../src/sim/company.js';
+import { setNext, answerSeat } from '../src/sim/company.js';
 import { chart, SITES, blocked } from '../src/sim/realm.js';
 import { PLACES } from '../src/sim/world.js';
 import { goods } from '../src/sim/pack.js';
@@ -74,6 +74,7 @@ for (let k = 0; k < GUILDS; k++){
     if (Math.floor(g.clock / HOUR) % 120 === 60){ const lv = Math.max(...Object.values(g.heroes).map(h => h.lv || 1)), q = (g.realm.rivals ? g.realm.rivals.list : []).filter(z => z.alive && z.heroes.length >= 3).sort((a, b) => Math.abs(avgLv(a) - lv) - Math.abs(avgLv(b) - lv))[0];
       if (q && !layAmbush(g, q)) ambushes++; }
     if (g.realm.campAsk && !g.realm.campAsk.answer) answerCamp(g, true);
+    if (g.realm.seatAsk && !g.realm.seatAsk.answer) answerSeat(g, true);      // a seat the rank opens: the Steward's suggestion taken (a Company of six, iq-m5-093)
     const hr = Math.floor(g.clock / HOUR);
     if (hr % 72 === 30){ const K = knownPlaces(g), pl = K[(hr/72 | 0) % K.length], S = servicesAt(pl), lines = [];
       const sh = S.find(q => q.what === 'gear'); if (sh){ const it = shelf(g, pl, sh.svc)[0]; if (it) lines.push({k: 'item', svc: sh.svc, uid: it.uid, name: it.name}); }
@@ -101,7 +102,7 @@ for (let k = 0; k < GUILDS; k++){
     console.log(`  guild ${k}: masters in the Bestiary ${Object.keys(M).length}; transient dungeons ${dyn.length} (${dyn.filter(s => s.why).length} opened by the road or a rumour, ${dyn.filter(s => s.gone).length} gone); ambushes laid ${ambushes}, sprung ${sprung}`);
     { const Q = ((g.realm.qd || {}).list || []), by = k2 => Q.filter(q => q.kind === k2).map(q => q.state[0] + (q.tries ? q.tries : '')).join(''); console.log(`  guild ${k}: quest dungeons ${Q.length} (lair ${by('lair') || '-'}, rescue ${by('rescue') || '-'}, escort ${by('escort') || '-'}, relic ${by('relic') || '-'}; o open, d done, l lapsed); walking home now ${((g.realm.qd || {}).walk || []).length}`); } }
   const PK = (g.company && g.company.pack) || {items: []};
-  console.log(`guild ${k}: day ${dayNo(g)}, ${g.contracts} contracts, levels ${lv.join('/')}, gold ${g.gold}, rank ${g.realm.rank}, couriers and walkers ${CL.list.length + CL.log.length}, camps answered ${camps}${g.realm.camp ? ', a camp standing' : ''}; household ${householdOf(g).length}; bought away ${bought}, in the pack now ${PK.items.length} (sold ${PK.sold || 0}, sent home ${PK.sent || 0}, lost ${PK.lost || 0})`);
+  console.log(`guild ${k}: day ${dayNo(g)}, ${g.contracts} contracts, a Company of ${fixCompany(g).members.length}, levels ${lv.join('/')}, gold ${g.gold}, rank ${g.realm.rank}, couriers and walkers ${CL.list.length + CL.log.length}, camps answered ${camps}${g.realm.camp ? ', a camp standing' : ''}; household ${householdOf(g).length}; bought away ${bought}, in the pack now ${PK.items.length} (sold ${PK.sold || 0}, sent home ${PK.sent || 0}, lost ${PK.lost || 0})`);
 }
 if (!all.length) console.log('no breaks');
 else { const by = {}; for (const b of all) (by[b.k] = by[b.k] || []).push(b);

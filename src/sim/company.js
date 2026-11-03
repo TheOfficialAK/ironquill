@@ -73,7 +73,7 @@ export function stewardSeat(g){
   if (!cand.length) return null;
   const score = ([n, h]) => (need.some(k => fills(h.cls, k)) ? 100 : 0) + (have.includes(h.cls) ? 0 : 30) + (h.duty === 'party' ? 8 : 0) + (away.has(n) ? -4 : 0) + (h.lv || 1) + 10*(h.acumen || .6);
   const [n, h] = cand.sort((a, b) => score(b) - score(a) || (a[0] < b[0] ? -1 : 1))[0];
-  const why = need.some(k => fills(h.cls, k)) ? `the Company wants ${need.includes('healer') && fills(h.cls, 'healer') ? 'another who heals' : 'another at the front'}` : !have.includes(h.cls) ? `a ${h.cls}, a calling the Company does not have` : `the fittest hero free (level ${h.lv || 1})`;
+  const why = need.some(k => fills(h.cls, k)) ? `the Company wants ${need.includes('healer') && fills(h.cls, 'healer') ? 'another who heals' : 'another at the front'}` : !have.includes(h.cls) ? 'a calling the Company does not have' : `the fittest hero free (level ${h.lv || 1})`;
   return {n, why};
 }
 /* the player's answer to the Steward's suggestion */

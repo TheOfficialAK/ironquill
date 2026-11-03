@@ -121,7 +121,7 @@ const STATES = [
   ['company-swap', `q.hud.open({k: 'company', back: 'realm', swap: q.guild.company.members[2]});`],
   // a Company of six (iq-m5-093): the founders fixed, the extra seats open, locked or filled; the Steward's card for a new seat;
   // a change far from home (the picker says what follows); a member's row with the one keeping the seat; six in a dungeon
-  ['seat-ask', `const G = q.guild, co = await import('/src/sim/company.js'); for (const [cls, n] of [['cleric', 'Ysolde Marrowby-Pellingham'], ['rogue', 'Pell Ashdown'], ['bard', 'Corwen Lisle']]) if (!G.heroes[n]) G.heroes[n] = {cls, lv: 9, xp: 0, perks: [], acumen: .6, traits: ['brave'], gear: {}, mood: 0, duty: 'party', came: {by: 'start'}};
+  ['seat-ask', `const G = q.guild, co = await import('/src/sim/company.js'); for (const [cls, n] of [['cleric', 'Ysolde Marrowby'], ['rogue', 'Pell Ashdown'], ['bard', 'Corwen Lisle']]) if (!G.heroes[n]) G.heroes[n] = {cls, lv: 9, xp: 0, perks: [], acumen: .6, traits: ['brave'], gear: {}, mood: 0, duty: 'party', came: {by: 'start'}};
     G.realm.rank = 'C'; G.realm.renown = Math.max(G.realm.renown || 0, 15000); G.company.opened = 4; G.realm.seatAsk = null; co.seatHour(G); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
   ['company-seats', `const G = q.guild, co = await import('/src/sim/company.js'); if (G.realm.seatAsk) G.realm.seatAsk.answer = 'later'; G.realm.rank = 'C'; q.hud.open({k: 'company', back: 'realm'});`],
   ['company-six', `const G = q.guild, co = await import('/src/sim/company.js'); G.realm.rank = 'A'; G.realm.renown = Math.max(G.realm.renown, 200000); co.promote(G, 'Pell Ashdown', null); co.promote(G, 'Corwen Lisle', null); q.hud.open({k: 'company', back: 'realm'});`],
