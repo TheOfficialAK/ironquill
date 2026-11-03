@@ -117,7 +117,10 @@ export async function perform(o){
       const lifeNow = {}; for (const h of hs) lifeNow[h.name] = h === w ? {act: a.id, title: a.title, service: a.at, npc: null, why: null} : {act: 'stroll', title: 'walking the streets', service: null};
       c.life = lifeNow; c.sync = () => {}; c.followId = w.id; c.cam = [w.x, w.y]; c.setWin();
       const dt = 1/15, secs = o.secs || 60; let n = 0, ok = 0, idle = 0, idleW = 0, did = 0;
-      for (let i = 0; i < secs/dt; i++){ c.tick(g, dt); c.life = lifeNow; c.cam = [w.x, w.y]; c.setWin();
+      // (iq-m5-122: a hero still walking there at the end, path shrinking, is given half as long again: the place an act picks
+      // is not always the first of its kind the start was measured from, and a long walk there is not a place never got to)
+      let lim = secs/dt, more = true;
+      for (let i = 0; i < lim; i++){ if (i === Math.floor(lim) - 1 && more && !did && w.pf && w.pf.state === 'go' && w.path && w.path.length){ lim += secs/2/dt; more = false; } c.tick(g, dt); c.life = lifeNow; c.cam = [w.x, w.y]; c.setWin();
         if (i % 4) continue; n++;
         let seen = null;
         if (w.cast) seen = 'cast';      // (caught up in a town's happening: the card says so, view/townstage.js)
