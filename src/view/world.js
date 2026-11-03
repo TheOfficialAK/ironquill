@@ -78,6 +78,11 @@ function sewerChannel(q, Sx, list){ const d = curD; if (!d || !d.roomOf) return;
       quad(M(0, 1, .34), M(0, 1, .4), '#5a564c'); quad(M(0, 1, .6), M(0, 1, .66), '#3c3934'); quad(M(0, 1, .4), M(0, 1, .6), '#22302a'); quad(M(0, 1, .45), M(0, 1, .47), 'rgba(120,150,130,.35)'); void L; };
     if (alongC) lane(0); if (alongR) lane(1); } }
 let curD = null;
+/* a hood pulled up against the rain (unitOver): a cowl over the crown and the back of the head, open at the face (which
+   way fc says), its cloth one of a few muted ones, lit from the upper left with a darker fold; (x, y) the head's top */
+const HOODS = [['#6a5a46', '#4e4232', '#382e24'], ['#5a6650', '#434c3b', '#2f362a'], ['#4e5668', '#3a404e', '#282c38'], ['#7a5a48', '#5a4234', '#3e2e24'], ['#6a6670', '#4e4b54', '#36343c']];
+function hood(g, x, y, fc, sc, k){ const C = HOODS[k], s = sc || 1, P = (dx, dy, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x + (fc > 0 ? dx : -dx - w + 1)*s), Math.round(y + dy*s), Math.max(1, Math.round(w*s)), Math.max(1, Math.round(h*s))); };
+  P(-2, -1, 5, 1, C[0]); P(-3, 0, 6, 1, C[0]); P(-4, 1, 3, 4, C[1]); P(-1, 1, 2, 1, C[0]); P(-4, 5, 3, 2, C[2]); P(-4, 1, 1, 6, C[2]); P(2, 0, 1, 3, C[1]); }
 /* a patch of ash and soot on the floor (iq-m5-116; the audit: the forge yard's ash "like black spiders"): soft, grey-black at
    its heart thinning to grey at its ragged edge, a few cinders; flat on the cell, no outline. (x, y): the cell's top vertex */
 const ASH = new Map();
@@ -341,6 +346,10 @@ export class WorldView {
      on the posed frame itself, the finest weapon's glow turned with the weapon arm */
   unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now){
     if (e.downed){ g.restore(); return; }
+    // hoods up in the rain (iq-m5-116; proposed in iq-m5-094): townsfolk out of doors pull a hood or a shawl over their heads
+    // while it rains, each in a cloth of their own; under a roof or once it eases, down again
+    if (run.town && e.person && !e.inBld && run.sky && (run.sky.rain || 0) > .3 && !e.seated){ const d = run.d, i = Math.floor(e.y)*d.W + Math.floor(e.x), out = d.sky ? !!d.sky[i] : !d.fk || d.fk[i] >= 3;
+      if (out) hood(g, Math.round(bx), Math.round(by - 31*sc), fc, sc, (typeof e.id === 'string' ? e.id.length*7 + e.id.charCodeAt(e.id.length - 1) : e.id | 0) % HOODS.length); }
     if (e.bound){ g.fillStyle = '#b08a52'; const ty = Math.round(by - 13); g.fillRect(Math.round(bx) - 5, ty, 10, 1); g.fillRect(Math.round(bx) - 5, ty + 3, 10, 1); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(bx) + 4, ty, 1, 7); }
     if (ARMS[e.anim.work] && !RIG_ARMS[e.anim.work]) ARMS[e.anim.work](g, Math.round(bx), Math.round(by), fc, now, sc);
     if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});
@@ -512,7 +521,7 @@ export class WorldView {
     // it (iq-m5-094: they were drawn over the people's feet, after the light)
     const skyOpen = (!!run.home || OPEN) && !run.raid, outside = (c, r) => d.sky ? !!d.sky[r*d.W + c] : !run.home || !d.fk || d.fk[r*d.W + c] >= 3;
     const inside = (c, r) => c >= 0 && r >= 0 && c < d.W && r < d.H && isFloor(c, r) && !outside(c, r) && !(d.hide && d.hide[r*d.W + c]) && exp[r*d.W + c];
-    if (skyOpen && run.sky) drawWetGround(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(d.fk && (d.fk[r*d.W + c] === 4 || d.fk[r*d.W + c] === 2)), S, now);      // (water stands on paths, yards and paving, not on grass or a deck's planks)
+    if (skyOpen && run.sky) drawWetGround(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(d.fk && (d.fk[r*d.W + c] === 4 || d.fk[r*d.W + c] === 2)), S, now, (c, r) => isFloor(c, r) && outside(c, r));      /* (snow lies on the grass too, iq-m5-116) */      // (water stands on paths, yards and paving, not on grass or a deck's planks)
     // the sprawl's flat things (iq-m5-057): a chasm as a real hole (view/pitart.js, iq-m5-059: its inner faces, lip and
     // depths baked once per shape) and its bridge (deck and far rail here, under everyone; the near rail in the depth
     // order below), a passage flooded to the roof
@@ -648,7 +657,7 @@ export class WorldView {
     // tile under it, so people in front of, beside and behind a building are drawn right; a building opening up (a hero
     // inside or walking past) fades out over its furnished inside. Smoke from its chimneys and birds on its ridge sort
     // with the strip they rise from.
-    const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, nightK = BL && run.home ? smoothK((165 - dim0)/30) : 0, night = nightK > 0;      // (the windows light up over half an hour of dusk, not at once, iq-m5-094)      // (lit windows are the hall's and the towns': a dungeon's own air never turns its pieces into a lit night, iq-m5-067)
+    const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, nightK = BL && run.home ? smoothK((165 - dim0)/30) : 0, night = nightK > 0, winK = b => Math.max(0, Math.min(1, (nightK - ((Math.floor(b.x)*73 + Math.floor(b.y)*151) % 97)/97*.8)/.12));      // (the windows light up over half an hour of dusk, not at once, iq-m5-094; house by house, each at its own moment, iq-m5-116)      // (lit windows are the hall's and the towns': a dungeon's own air never turns its pieces into a lit night, iq-m5-067)
     const occ = BL ? (this._occ && this._occ.length === d.W*d.H ? this._occ.fill(0) : (this._occ = new Uint8Array(d.W*d.H))) : null, colStrips = BL ? new Map() : null;
     const emberL = [], furnL = [];      // the burned houses' embers, as light at night; the furnace mouths' (iq-m5-085)
     if (BL) for (const b of BL){ const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
@@ -660,7 +669,7 @@ export class WorldView {
       if (B.jets) for (const [jx, jy, kind, rr] of B.jets){ const st = B.strips.find(q => jx >= q.x && jx < q.x + TW) || B.strips[0]; add(base + st.k - .004, () => this.jet(g, X + jx, Y + jy, kind, rr, now, b.x*7 + b.y)); }
       const bbox = {many: B.strips.map(st => [X + st.x, Y + st.y0, X + st.x + TW, Y + st.y1, base + st.k])};      // a building fades as a whole where its walls (its strips in front of them) hide someone
       for (const st of B.strips){ const sx = X + st.x; if (sx > W || sx + TW < 0) continue; const k = base + st.k, hgt = st.y1 - st.y0;
-        add(k - .01, () => { const a0 = g.globalAlpha; if (a < 1) g.globalAlpha = a*a0; g.drawImage(B.cv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (nv && st.g){ g.globalAlpha = a0*a*nightK; g.drawImage(nv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); g.globalAlpha = a < 1 ? a*a0 : a0; } if (em){ g.globalAlpha = a0*a*ea; g.drawImage(em, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); } g.globalAlpha = a0; }, a > .5 ? bbox : null);
+        add(k - .01, () => { const a0 = g.globalAlpha; if (a < 1) g.globalAlpha = a*a0; g.drawImage(B.cv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (nv && st.g){ g.globalAlpha = a0*a*winK(b); g.drawImage(nv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); g.globalAlpha = a < 1 ? a*a0 : a0; } if (em){ g.globalAlpha = a0*a*ea; g.drawImage(em, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); } g.globalAlpha = a0; }, a > .5 ? bbox : null);
         if (a > .5){ const ci = Math.round((sx - ox)/TW); let l = colStrips.get(ci); if (!l) colStrips.set(ci, l = []); l.push([Y + st.y0, Y + st.y1, k]); } }
       const keyAt = px => { let best = B.strips[0]; for (const st of B.strips) if (px >= st.x && px < st.x + TW){ best = st; break; } return base + best.k - .005; };
       if (a > .5) for (const [cx, cy, kind] of B.chim){ const hsh = ((b.x*31 + b.y*17 + cx) % 97)/97; if ((kind === 0 || kind === 5 || kind === 6) && hsh > .72 || kind === 4 && hsh > .6) continue;
@@ -671,8 +680,12 @@ export class WorldView {
         furnL.push([b.x + F.tx, b.y + F.ty, X + F.x, Y + F.y, ph]); }
       if (ea > .02 && B.burn.at) emberL.push([X + B.burn.at[0], Y + B.burn.at[1], ea]);
       if (a > .5 && B.burn && B.burn.smoke){ const [cx, cy] = B.burn.smoke, ph = B.burn.ph/6.28; add(keyAt(cx), () => this.wisp(g, X + cx, Y + cy, ph, now, run.burnAge)); }      // a ruin still smoking
-      if (a > .5 && !night && b.birds) for (let i = 0; i < b.birds; i++){ const rd = B.ridges[i % B.ridges.length]; if (!rd) break; const t = .2 + ((b.x*7 + b.y*13 + i*29) % 60)/100, bx = rd[0] + (rd[2] - rd[0])*t, by = rd[1] + (rd[3] - rd[1])*t;
-        add(keyAt(bx), () => this.bird(g, X + bx, Y + by - 1, b.x*3 + b.y + i*7, now)); } }
+      // the birds on the ridge leave it one by one as dusk comes on (iq-m5-116; proposed in iq-m5-094): each at its own moment
+      // of the evening (lv), flying up and away over a short while, the roof empty by full night
+      if (a > .5 && b.birds) for (let i = 0; i < b.birds; i++){ const rd = B.ridges[i % B.ridges.length]; if (!rd) break; const t = .2 + ((b.x*7 + b.y*13 + i*29) % 60)/100, bx = rd[0] + (rd[2] - rd[0])*t, by = rd[1] + (rd[3] - rd[1])*t;
+        const lv = .05 + ((b.x*31 + b.y*17 + i*43) % 89)/89*.6, fly = (nightK - lv)/.07; if (fly >= 1) continue;
+        add(keyAt(bx), fly > 0 ? () => { const f = fly, fx = X + bx + f*f*70*((i & 1) ? 1 : -1), fy = Y + by - 1 - f*48, up = Math.sin(now*24 + i) > 0; g.fillStyle = '#3a3640'; g.fillRect(Math.round(fx) - 2, Math.round(fy) - (up ? 1 : 0), 2, 1); g.fillRect(Math.round(fx) + 1, Math.round(fy) - (up ? 1 : 0), 2, 1); g.fillRect(Math.round(fx), Math.round(fy), 1, 1); }
+          : () => this.bird(g, X + bx, Y + by - 1, b.x*3 + b.y + i*7, now)); } }
     // a town the Ashen Cult raided in the last day: its little stalls (sprites) burned to their frames, a few smouldering
     if (run.burnAge != null) for (const p of d.props){ if (!stallBurns(p)) continue; const [x, y] = S(p.x, p.y); if (x < -40 || x > W + 40 || y < -80 || y > H + 20) continue;
       const ph = ((Math.floor(p.x)*7 + Math.floor(p.y)*13) % 97)/97;
@@ -876,7 +889,8 @@ export class WorldView {
     // lit windows at night: their glass glows and spills a little warm light on the wall round it
     if (night) for (const b of BL){ const B = b.B; if ((b.a == null ? 1 : b.a) < .5) continue; const [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
-      for (const [x, y, w, h, st] of B.winRects){ L.fillStyle = st ? `rgba(255,220,170,${(.55*nightK).toFixed(3)})` : `rgba(255,214,140,${(.95*nightK).toFixed(3)})`; L.fillRect(X + x, Y + y, w, h); L.fillStyle = `rgba(255,170,90,${(.16*nightK).toFixed(3)})`; L.fillRect(X + x - 3, Y + y - 2, w + 6, h + 5); } }
+      const kb = winK(b); if (kb <= 0) continue;
+      for (const [x, y, w, h, st] of B.winRects){ L.fillStyle = st ? `rgba(255,220,170,${(.55*kb).toFixed(3)})` : `rgba(255,214,140,${(.95*kb).toFixed(3)})`; L.fillRect(X + x, Y + y, w, h); L.fillStyle = `rgba(255,170,90,${(.16*kb).toFixed(3)})`; L.fillRect(X + x - 3, Y + y - 2, w + 6, h + 5); } }
     g.save(); g.globalCompositeOperation = 'multiply'; if (lo && !lit){ g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low'; g.drawImage(lo, 0, 0, lo.width*lq, lo.height*lq); } else g.drawImage(this.light, 0, 0); g.restore();
     { const P = globalThis.__IQ_LIGHT; if (P){ const ms = performance.now() - tL0; P.n++; P.ms += ms; P.max = Math.max(P.max, ms); if (P.all.length < 4000) P.all.push(ms); } }      // tools: the light pass's time (set globalThis.__IQ_LIGHT = {n: 0, ms: 0, max: 0, all: []})
     const overFloor = (px, py) => { const u = (px - ox)/TW, v = (py - oy)/TH, c = Math.floor((u + v)/2), r = Math.floor((v - u)/2); return isFloor(c, r) && exp[r*d.W + c]; };      // screen point to the cell under it
