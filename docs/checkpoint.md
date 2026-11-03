@@ -55,6 +55,12 @@ Realm map: uniform scatter (boulder polka dots, even stumps, lollipop rows); ide
 ## For M6 and later (keep on the list)
 Chapter-house squads; raiders' own kits for the new callings; bad-luck protection on rare drops (with item sets); the world boss (the end game's last mark, E.bossSlain, is never set until then); dragons as world bosses; raiding rival halls; seasons and the feast calendar; hero stats, loyalty and poaching; item sets; audio; R1–R4. Then the end game (new realm, Ascension, Dynasty, L1–L3, K2); launch (text size, reduce motion, save slots, wipe, deploy when the user says; uses the FIREBASE_TOKEN environment secret from a fresh session, ready since 3 Nov).
 
+## Added 3 Nov (later, the user: "ok to all")
+- Building: a Company of six (`work-swap93`): founders fixed, seat 5 at rank C, seat 6 at rank A, fights and some dungeons scale with the party.
+- Next after the in-flight builds: others in the dungeon the whole way (see CLAUDE.md, Answers 3 Nov later), with the fix for a racing party standing idle by an emptied chest (sim/meet.js race).
+- M6: joint dungeon raids with an allied guild and teamwork events (a town held together against the Cult, a shared caravan escort, a coalition against a nemesis); a design to the user for sign-off first.
+- Loot: common and uncommon stay instant (decided).
+
 ## Queued, in order (after the in-flight builds)
 The lushness pass (realm map fuller; depth at every water's edge starting with the port wharf; true back views; armour tiers; table heights; path icons); places as scenes and portraits; the rest of M5 (stress and traits, collections, the rest of the place ideas); the weave audit (ask first).
 
