@@ -52,6 +52,9 @@ import { CampMap } from './view/campmap.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
 import { gamesSceneNow } from './sim/games.js';      // the Games' tourney final, fought in the tiltyard (round 6)
+import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf } from './view/startpage.js';      // the start page (iq-m5-088)
+import { startSummary } from './view/startinfo.js';
+startDone('books');      // the game's code has loaded (src/boot.js painted the start page while it did)
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
@@ -89,6 +92,7 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
   return false; };
 let run = null, speed = 1, acc = 0, last = performance.now(), vclock = performance.now()/1000, dev = {}, safeTop = 0, paused = false, base = {v: 0, seed: null};
 let catchUp = null;                                           // time away still being worked through
+let warming = false;                                          // the game's first frame drawn unseen behind the start page (iq-m5-088)
 let pendingWatch = null;                                      // a happening to show when its town opens (view/townstage.js)
 
 const SAVE = 'ironquill.m1.run', HEARD = 'ironquill.heard';
@@ -108,7 +112,7 @@ function noteHeard(run){ for (const e of run.events){
   if (e.type === 'bossmet'){ know[e.kit] = (know[e.kit] || 0) + 1; saveKnow(); } } }
 /* the guild between contracts: the heroes' gear, the stash, gold and materials, the hall and the realm */
 let guild = fixGuild((() => { try { return JSON.parse(localStorage.getItem('ironquill.guild') || 'null'); } catch (e) { return null; } })());
-function saveGuild(){ try { localStorage.setItem('ironquill.guild', JSON.stringify(guild)); hud.saveErr = null; } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
+function saveGuild(){ try { localStorage.setItem('ironquill.guild', JSON.stringify(guild)); hud.saveErr = null; try { localStorage.setItem('ironquill.start', JSON.stringify(startSummary(guild))); } catch (e) {} } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
 const trip = () => guild.realm.trip;
 const live = () => !!(run && !run.result && trip() && trip().phase === 'delve' && run.seed === trip().seed);
 /* the heroes who are out of the hall: on the road or in a dungeon */
@@ -250,13 +254,26 @@ const snapshot = () => ({seed: run ? run.seed : null, ticks: run ? run.tick : 0,
 function save(){ if (paused) return; saveGuild(); try { localStorage.setItem(SAVE, JSON.stringify(snapshot())); } catch (e) {} saveHeard(); cloud.push(); }
 function load(){ try { return JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { return null; } }
 /* replay a save's contract from its seed up to where it was */
+function replayStart(s){
+  run = newRun(Object.assign({seed: s.seed, heard, know: s.know || know, growth: s.growth || growth, guild: s.guildStart}, s.ropts));
+  run.site = s.site; run.ropts = s.ropts; run.guildStart = s.guildStart || null; run.knowAtStart = s.know || Object.assign({}, know); run.growthAtStart = s.growth || Object.assign({}, growth);
+  speed = s.speed ?? 1; view.cam = null; hud.toast = null; }
 function replay(s){
   run = null;
   if (s.seed == null || !s.ropts) return;
-  run = newRun(Object.assign({seed: s.seed, heard, know: s.know || know, growth: s.growth || growth, guild: s.guildStart}, s.ropts));
-  run.site = s.site; run.ropts = s.ropts; run.guildStart = s.guildStart || null; run.knowAtStart = s.know || Object.assign({}, know); run.growthAtStart = s.growth || Object.assign({}, growth);
-  speed = s.speed ?? 1; view.cam = null; hud.toast = null;
+  replayStart(s);
   const t0 = performance.now(); while (run.tick < s.ticks && !run.result && performance.now() - t0 < 6000) step(run);
+  run.events.length = 0;
+}
+/* the same at launch, a slice at a time behind the start page (its bar's "Lighting the hearths"): the same ticks, the
+   same result, the screen never frozen; 6 seconds of work at most, as before */
+async function replaySlices(s){
+  run = null;
+  if (s.seed == null || !s.ropts) return;
+  replayStart(s);
+  // (60 ms of work, then a turn for the start page to paint its bar)
+  let work = 0; while (run.tick < s.ticks && !run.result && work < 6000){ const t0 = performance.now(); while (run.tick < s.ticks && !run.result && performance.now() - t0 < 60) step(run); work += performance.now() - t0;
+    startStep('hearths', run.tick/Math.max(1, s.ticks)); await new Promise(r => setTimeout(r, 0)); }
   run.events.length = 0;
 }
 /* time away (iq-m5-072, the user, 2 Nov): the realm lives only what time away is worth (sim/awaytime.js: the first half
@@ -318,9 +335,10 @@ const cloud = new Cloud({
   flushLocal: () => save()
 });
 /* a run is its seed plus how far it has played: replay to restore, then catch up the time spent away */
-function restore(){
+async function restore(){
   const s = load();
-  if (s){ base = {v: s.baseV || 0, seed: s.baseSeed ?? null}; if (s.ropts) replay(s); else run = null; }
+  if (s){ base = {v: s.baseV || 0, seed: s.baseSeed ?? null}; if (s.ropts) await replaySlices(s); else run = null; }
+  startDone('hearths');
   // a save from before the realm: its contract is not tied to a trip, so the guild starts the realm from the hall
   if (run && !(trip() && trip().phase === 'delve' && trip().seed === run.seed)){ if (run.result) run = null; else { run = null; } }
   if (run && run.result) settleRun();
@@ -335,7 +353,7 @@ function layout(){
   const dpr = window.devicePixelRatio || 1, cw = window.innerWidth, ch = window.innerHeight;
   const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
   canvas.width = W; canvas.height = H; canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
-  const ws = Math.max(2, Math.round(W / 390)), us = Math.max(2, Math.round(W / 293)) * UI_SCALE;   // world: a wide bird's-eye view; the UI at 0.8 of its old size (more fits on one page)
+  const ws = Math.max(2, Math.round(W / 390)), us = uiScaleOf(W);      // (uiScaleOf: Math.max(2, Math.round(W / 293)) * UI_SCALE, shared with the start page)   // world: a wide bird's-eye view; the UI at 0.8 of its old size (more fits on one page)
   world.width = Math.ceil(W / ws); world.height = Math.ceil(H / ws);
   ui.width = Math.ceil(W / us); ui.height = Math.ceil(H / us);
   dev = {W, H, ws, us, dpr};
@@ -372,12 +390,10 @@ function fitWorld(s){
 
 function frame(now){
   const dt = Math.min(.25, (now - last) / 1000); last = now;
-  if (cloud.gate){                                            // the title screen until there is an account
-    ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ug.clearRect(0, 0, ui.width, ui.height); hud.title(ug, ui.width, ui.height, safeTop, cloud);
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
-    requestAnimationFrame(frame); return;
-  }
+  // the start page (iq-m5-088): on a cold launch, on coming back after a while, and until there is an account (it took
+  // the old title card's place); time away is settled behind it, and the game waits for CONTINUE
+  if (cloud.gate && !START.on) openStart('gate', startSummary(guild));
+  if (START.on && !warming){ startFrame(dt, now); requestAnimationFrame(frame); return; }
   if (catchUp && !paused) awayStep();
   // time away being settled: only the cover is drawn (WHILE YOU WERE AWAY), so nothing is ever seen fast-forwarding
   if (catchUp){ hud.guild = guild; hud.catchUp = catchUp; hud.tick(dt); ug.clearRect(0, 0, ui.width, ui.height); hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
@@ -463,11 +479,24 @@ function frame(now){
   }
   bgLife(mode, vdt);
   hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
+  if (warming) return;      // (the start page's last step: the game's first frame laid out unseen, so CONTINUE opens at once)
   ctx.imageSmoothingEnabled = false;
   { const AW = globalThis.__IQ_AWAY; if (AW && AW.begin && !AW.end) AW.world = (AW.world || 0) + 1; }      // the policing: a scene drawn while time away is being settled would be a visible fast-forward (tools/awaycheck.cjs)
   ctx.drawImage(world, 0, 0, world.width * s, world.height * s);
   ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
+  startFadeIn(ctx, dev, dt);      // the game comes up out of the dark after the start page
   requestAnimationFrame(frame);
+}
+/* a frame of the start page: the account's state, time away settled step by step (its share of the bar), the card from
+   the save as it stands; nothing of the game is drawn behind it, and the game's clock waits */
+function startFrame(dt, now){
+  if (!START.test) START.gate = cloud.gate ? {on: true, mode: cloud.mode, busy: cloud.mode === 'connecting' || !!cloud.signingIn, signingIn: !!cloud.signingIn, error: cloud.lastError || '', signIn: () => cloud.signIn(), retry: () => cloud.retry()} : null;
+  if (catchUp && !paused){ awayStep(); if (catchUp && !START.test) startStep('chronicle', 1 - catchUp.left/Math.max(1e-6, catchUp.total)); }
+  if (!START.test){ if (!cloud.gate) startDone('cloud');
+    if (!catchUp && (START.p.chronicle || 0) < 1){ startDone('chronicle'); startInfo(startSummary(guild)); }      // the save as it stands now: the backdrop follows it
+    else if (!catchUp && (START.p.view || 0) < 1 && !cloud.gate){ warming = true; try { frame(now); } finally { warming = false; } startDone('view'); } }      // the game's first frame, laid out unseen (the realm map's or a town's first paint is the slow one)
+  guild.at = Date.now(); hud.hits = START.hits; hud.tick(dt);
+  drawStart(ctx, ug, dev, safeTop, hud.bottom || 0, dt, now);
 }
 
 /* the hall lives on while another screen is up (the user's point 16, 31 Oct): its people keep walking to their work, a
@@ -556,6 +585,8 @@ function move(ev){
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
 function cancel(ev){ clearTimeout(holdT); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
 function tap(ev){
+  if (START.on){ pts.delete(ev.pointerId); pinch = null; drag = null; const t = ev.changedTouches ? ev.changedTouches[0] : ev, x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;      // the start page: its buttons only
+    for (const h of START.hits) if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h){ h.fn(); break; } ev.preventDefault(); return; }
   const wasPinch = !!pinch || pts.size > 1; clearTimeout(holdT);
   if (drag && drag.held){ pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      // the long press opened a tip: lifting the finger leaves it open
   pts.delete(ev.pointerId); if (pts.size < 2) pinch = null;
@@ -580,14 +611,20 @@ function tap(ev){
   }
 }
 
-ready.then(() => document.fonts.load('20px Jersey')).then(() => {
-  layout(); restore();
+ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
+  startDone('art');
+  layout(); await restore();
+  if (!START.on) openStart('cold', startSummary(guild)); else startInfo(startSummary(guild));      // (src/boot.js opened it; the save as the game reads it)
   window.addEventListener('resize', layout);
   canvas.addEventListener('pointerdown', press); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', tap);
   canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', cancel);
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('visibilitychange', () => { if (document.hidden){ save(); guild.leftAt = Date.now(); }
-    else if (!paused){ const away = (Date.now() - (guild.leftAt || Date.now())) / 1000; guild.at = Date.now(); if (away > 30 && !catchUp) beginAway(away); last = performance.now(); } });
+    else if (!paused){ const away = (Date.now() - (guild.leftAt || Date.now())) / 1000; guild.at = Date.now();
+      if (away > START_TUNE.resume && !START.on){ openStart('resume', Object.assign(startSummary(guild), {at: guild.leftAt || Date.now()})); }      // back after a while: the start page, while the chronicle is read
+      if (away > 30 && !catchUp) beginAway(away); last = performance.now(); } });
+  // the start page's way in from the keyboard too (Enter or Space)
+  document.addEventListener('keydown', e => { if (START.on && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); startContinue(); } });
   setInterval(save, 30000);
   cloud.start();
   hud.onGuild = () => { saveGuild(); save(); };
@@ -668,6 +705,12 @@ ready.then(() => document.fonts.load('20px Jersey')).then(() => {
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
     testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party || Object.keys(guild.heroes).slice(0, 4));
       run = newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts)); run.ropts = opts; run.site = site.id; run.guildStart = gs;
-      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, get safeTop(){ return safeTop; }, get campMap(){ return campMap; }, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud, hall, realm, get town(){ return curTown(); }, townOf, get worldCanvas(){ return world; }, get views(){ return {town: townView, hall: hallView, camp: campView, scene: sceneWV, run: view}; }, get scale(){ return dev.s; }, startRun, know: () => know};
+      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, get safeTop(){ return safeTop; }, get campMap(){ return campMap; }, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud,
+    // test harness (the UI audit, tools/startshots.cjs): the start page now, with this backdrop, these steps done and this account state; null closes it
+    startTest: o => { if (!o){ START.on = false; START.test = false; START.bare = false; START.sc = null; START.pend = null; return null; }
+      const info = Object.assign(startSummary(guild), o.info || {}); openStart(o.reason || 'cold', info); START.test = true; START.sc = null; START.pend = null; startInfo(info);
+      for (const st of STEPS) START.p[st.id] = o.ready ? 1 : (o.p && o.p[st.id]) ?? (st.id === 'books' || st.id === 'art' ? 1 : .4);
+      START.gate = o.gate ? Object.assign({on: true, mode: 'signedout', busy: false, error: '', signIn: () => {}, retry: () => {}}, o.gate) : null; if (o.t != null) START.t = o.t; START.bare = !!o.bare; if (o.still != null) START.still = !!o.still; return START; }, get start(){ return START; }, hall, realm, get town(){ return curTown(); }, townOf, get worldCanvas(){ return world; }, get views(){ return {town: townView, hall: hallView, camp: campView, scene: sceneWV, run: view}; }, get scale(){ return dev.s; }, startRun, know: () => know};
+  START.owner = 'main'; START.marks.main = performance.now();      // the start page is drawn by the game's frame from here (src/boot.js lets go)
   requestAnimationFrame(t => { last = t; frame(t); });
 });

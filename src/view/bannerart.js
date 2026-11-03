@@ -11,7 +11,7 @@
      cloth      a banner as a canvas (shape flag, hang with a point, tail a swallowtail), cached by design, colours and size
      flagAt     a flag on a pole on the realm map or a sprite, its fly stirring (columns offset by the wind)
    Nothing here reads or writes the simulation: the design is the guild's look only. */
-import { heraldryOf, heraldryKey } from '../sim/livery.js';
+import { heraldryOf, heraldryKey } from '../sim/heraldry.js';      // (not livery.js: the start page draws banners before the game has loaded, iq-m5-088)
 
 export const DIVISIONS = [
   {id: 'plain', name: 'Plain'}, {id: 'pale', name: 'Per pale'}, {id: 'fess', name: 'Per fess'}, {id: 'quarterly', name: 'Quarterly'},

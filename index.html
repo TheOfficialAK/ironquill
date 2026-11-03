@@ -10,8 +10,21 @@
 <meta name="apple-mobile-web-app-title" content="Ironquill">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="preload" href="assets/atlas.png" as="image">
+<!-- the iOS launch screens: the start page's first frame (tools/startshots.cjs --launch) -->
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/launch-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/launch-750x1334.png">
 <title>Ironquill</title>
-<script>window.APP_VERSION = 'iq-m5-094';</script>
+<script>window.APP_VERSION = 'iq-m5-102';</script>
 <style>
 @font-face{font-family:Jersey;src:url(assets/fonts/jersey10.woff2) format('woff2');font-display:block}
 html,body{margin:0;height:100%;background:#07060a;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -27,7 +40,7 @@ canvas{display:block;position:fixed;inset:0;image-rendering:pixelated}
 <body>
 <div id="safe"></div><div id="safeb"></div>
 <canvas id="screen"></canvas>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/boot.js"></script>
 <script>
 /* behave like a native app: no pinch or double-tap zoom, no rubber-band drag, no long-press menus, no dragging images */
 const stop = e => e.preventDefault();

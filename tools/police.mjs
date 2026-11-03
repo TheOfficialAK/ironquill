@@ -35,6 +35,7 @@
 //   (weather without flicker, iq-m5-094: tools/police/weather94.mjs in the world layer: the sky eases, layers lie on the world, a soft
 //   lightning, no rain, sleet, snow or puddles indoors, what falls by the calendar; and in the live layer, with PORT, frame by frame)
 //   (time away, iq-m5-072: tools/police/away.mjs in the data, static and sim layers; tools/awaycheck.cjs in the tools layer)
+//   (worn gear fit to fight, iq-m5-092: tools/police/wear92.mjs in the data and sim layers: light wear never holds a contract)
 //   (the guild's name everywhere and its banner, iq-m5-066e: tools/police/guildname.mjs in the static, data and sim layers)
 //   (talk by mood, iq-m5-078: tools/police/talk78.mjs in the data and live layers: every voice in every mood, lines clean, no repeats)
 //   (quests with purpose, iq-m5-064: tools/police/quests64.mjs in the data and sim layers: scene closings, the quest log, the wall)
@@ -73,6 +74,7 @@ import * as PZ from './police/puzzles.mjs';
 import * as LD from './police/ladder.mjs';      // the unlock ladder (iq-m5-077)
 import * as QDP from './police/questdungeons.mjs';
 import * as SG from './police/straggle.mjs';
+import * as H82 from './police/heroes82.mjs';      // heroes, people and gear redrawn; floor loot; held lights (iq-m5-082)
 import * as Q64 from './police/quests64.mjs';
 import * as COL from './police/collide.mjs';
 import * as WLK from './police/walk.mjs';      // the party walks like people (iq-m5-070)
@@ -87,17 +89,18 @@ import * as TK78 from './police/talk78.mjs';
 import * as GNM from './police/guildname.mjs';      // the guild's name everywhere and its banner (iq-m5-066e)
 import * as HRM from './police/hallrooms.mjs';      // the Guild Quarter's rooms (iq-m5-073)
 import * as AWY from './police/away.mjs';      // time away's worth and no replay on return (iq-m5-072)
+import * as WR92 from './police/wear92.mjs';      // worn gear fit to fight: light wear never holds a contract (iq-m5-092)
 import * as T86 from './police/towns86.mjs';      // the World Builder's bar for every town (iq-m5-086)
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const only = val('only', null), quick = has('quick'), full = has('full');
 const CHECKS = [
   ['static', 'text rules', () => ST.textRules()], ['static', 'art references', () => ST.artRefs()], ['static', 'offline shell and version', () => ST.shell()], ['static', 'every file parses', () => ST.syntax()], ['static', 'handoff code map', () => ST.docs()],
-  ['data', 'events and scenes', () => DA.events()], ['data', 'tooltips', () => TI.data()], ['data', 'how and the handbook', () => HB.data()], ['static', 'tooltip keys', () => TI.keys()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'household and pack', () => HS.data()], ['data', 'gear and care', () => GC.data()], ['data', 'the rig and scale', () => RIG.data()], ['data', 'the callings', () => CL.data()], ['data', 'places, curios, signatures', () => PC.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()],
+  ['data', 'events and scenes', () => DA.events()], ['data', 'tooltips', () => TI.data()], ['data', 'how and the handbook', () => HB.data()], ['static', 'tooltip keys', () => TI.keys()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'household and pack', () => HS.data()], ['data', 'gear and care', () => GC.data()], ['data', 'worn gear fit to fight', () => WR92.data()], ['data', 'the rig and scale', () => RIG.data()], ['data', 'the callings', () => CL.data()], ['data', 'places, curios, signatures', () => PC.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()], ['data', 'heroes, people and gear (iq-m5-082)', () => H82.data()],
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
   ['sim', 'ledger, couriers, camps', () => BA.sim({guilds: quick ? 2 : 4, days: quick ? 12 : 30})],
   ['sim', 'household and pack', () => HS.sim({guilds: quick ? 2 : 4, days: quick ? 14 : 30})],
-  ['sim', 'gear and care', () => GC.sim({guilds: quick ? 2 : 3, days: quick ? 14 : 24})], ['sim', 'the callings', () => CL.sim()], ['data', 'Brynja, her name and voice', () => BRY.data()], ['data', 'talk by mood', () => TK78.data()], ['live', 'talk by mood, live', () => TK78.live()], ['sim', 'an old save names Sefa Brynja', () => BRY.sim()],
+  ['sim', 'gear and care', () => GC.sim({guilds: quick ? 2 : 3, days: quick ? 14 : 24})], ['sim', 'worn gear fit to fight', () => WR92.sim({guilds: quick ? 2 : 3, days: quick ? 12 : 24})], ['sim', 'the callings', () => CL.sim()], ['data', 'Brynja, her name and voice', () => BRY.data()], ['data', 'talk by mood', () => TK78.data()], ['live', 'talk by mood, live', () => TK78.live()], ['sim', 'an old save names Sefa Brynja', () => BRY.sim()],
   ['sim', 'place first', () => PC.sim({stays: quick ? 12 : 24})], ['world', 'signature buildings', () => PC.world()],
   ['data', 'the Treasury', () => TS.data()], ['data', 'relics', () => RL.data()], ['sim', 'relics on a late realm', () => RL.sim()], ['sim', 'the Treasury', () => TS.sim({days: quick ? 30 : 45})],
   ['data', 'places\' scenes and legends', () => PC.scenes()], ['world', 'the scenes\' maps', () => PC.sceneMaps()], ['sim', 'places\' scenes and legends', () => PC.simScenes({stays: quick ? 8 : 16})],
@@ -113,8 +116,8 @@ const CHECKS = [
   ['data', 'the hall\'s rooms: armoury, wall pieces', () => HRM.data()], ['live', 'the hall\'s rooms furnished, back walls standing', () => HRM.live()],
   ['data', 'town life: performances and poses', () => TL.data()], ['live', 'town life: no flicker', () => TL.flicker({secs: quick ? 15 : 40})], ['live', 'town life: staff keep their hours', () => TL.staff()], ['live', 'town life: doing what they say', () => TL.perform({secs: quick ? 40 : 60, n: quick ? 40 : 0})],
   ['data', 'seats: spots and facing', () => SEA.data()], ['live', 'anyone may sit on any seat', () => SEA.live({secs: quick ? 30 : 60})],
-  ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
-  ['world', 'catalogue and art', () => WO.catalogue()], ['world', 'scale against a person', () => WO.scale()], ['world', 'places as built', () => WO.layouts({quick})], ['world', 'works, repair, seasons', () => WO.hooks({quick})], ['world', 'realm map scale', () => WO.realmScale()], ['world', 'realm map crossings and placement', () => R67B.data()], ['world', 'realm map seasons, night and scatter', () => R87.data()], ['world', 'weather: steady, indoors, seasons', () => W94.data()], ['live', 'weather frame by frame', () => W94.frames()], ['world', 'places grow', () => WO.growth({quick})], ['world', 'offers kept, rain outside, lodging', () => WO.keep76b()], ['world', 'the World Builder\'s bar for every town', () => T86.bar({quick})],
+  ['live', 'floor loot never left or taken twice', () => H82.live({n: quick ? 1 : 2})], ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
+  ['world', 'catalogue and art', () => WO.catalogue()], ['world', 'scale against a person', () => WO.scale()], ['world', 'places as built', () => WO.layouts({quick})], ['world', 'works, repair, seasons', () => WO.hooks({quick})], ['world', 'realm map scale', () => WO.realmScale()], ['world', 'realm map crossings and placement', () => R67B.data()], ['world', 'realm map seasons, night and scatter', () => R87.data()], ['world', 'places grow', () => WO.growth({quick})], ['world', 'offers kept, rain outside, lodging', () => WO.keep76b()], ['world', 'the World Builder\'s bar for every town', () => T86.bar({quick})], ['world', 'weather: steady, indoors, seasons', () => W94.data()], ['live', 'weather frame by frame', () => W94.frames()],
   ['advise', 'proposals from play', () => AD.measure({guilds: quick ? 1 : 3, days: quick ? 30 : 60})], ['advise', 'couriers and camps', () => BA.advise({guilds: quick ? 1 : 2, days: quick ? 30 : 60})], ['advise', 'the world builder', () => WO.advise({quick})],
   ['advise', 'the long road', () => full ? AD.longRoad({days: +val('road', 1500)}) : []],
   ['advise', 'the Treasury on the long road', () => full ? TS.advise({days: +val('treroad', 2600)}) : []],

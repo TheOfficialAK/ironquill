@@ -13,6 +13,7 @@
 import { META, atlas, sprTint } from '../gfx/draw.js';
 import { weaponGlow } from '../gfx/depth.js';
 import { useArt } from './skillfx.js';
+import { lookOf, personLayers } from './herolook.js';
 
 export const bandOf = it => !it ? 1 : it.power < 180 ? 1 : it.power < 480 ? 2 : 3;
 const VAR = {sword: [['Broadsword', 'broad'], ['Arming', 'arming'], ['Longsword', 'long']], axe: [['Bearded', 'beard'], ['War Axe', 'war']],
@@ -41,20 +42,35 @@ function held(p, cls0, it){
   if (META[n]) return n;
   const old = `${p}_${cls}_${it.kind}_${plain(it)}`; return META[old] ? old : null;           // the older layers (tools/art/heroes4.py)
 }
-/* every layer of a hero, in drawing order: body, helm (portraits take these two), armour by tier, off-hand, weapon */
+/* every layer of a hero, in drawing order (iq-m5-082): a path's cape behind, the person (skin and face), what the calling
+   wears by the chest's rarity, boots, gloves, armour by tier, a beard, the hair (cut by the headgear), the helm (only
+   when one is worn), a path's crest, the off-hand, the weapon. The array carries the hero's build (view/rig.js) */
 export function gearLayers(h){
-  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) : '-').join('|') + h.cls;
+  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) : '-').join('|') + h.cls + (h.sub || '') + (h.name || '');
   if (h._lk === key) return h._layers;
-  const L = ['hb_' + h.cls + '_' + plain(g.chest)], hh = 'hh_' + h.cls + '_' + plain(g.helm);
-  L.push(g.helm && bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh);
-  const cb = g.chest ? bandOf(g.chest) : 1; if (cb >= 2) L.push('ha_' + h.cls + '_' + plain(g.chest) + '_' + cb);
-  if (g.boots) L.push(`hbt_${h.cls}_${plain(g.boots)}_${bandOf(g.boots)}`);      // boots and gloves (iq-m5-063, tools/art/gear6.py): every armour slot shows
+  const look = lookOf(h.name || h.cls, h.cls), hh = g.helm ? 'hh_' + h.cls + '_' + plain(g.helm) : null, helm = hh && bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh;
+  const P = personLayers(look, helm && META[helm] ? helm : null), L = [];
+  if (h.sub && META['hc_' + h.sub]) L.push('hc_' + h.sub);
+  L.push(P.skin, 'hb_' + h.cls + '_' + plain(g.chest));
+  if (g.boots) L.push(`hbt_${h.cls}_${plain(g.boots)}_${bandOf(g.boots)}`);      // boots and gloves (iq-m5-063): every armour slot shows
   if (g.gloves) L.push(`hgl_${h.cls}_${plain(g.gloves)}_${bandOf(g.gloves)}`);
+  const cb = g.chest ? bandOf(g.chest) : 1; if (cb >= 2) L.push('ha_' + h.cls + '_' + plain(g.chest) + '_' + cb);
+  if (P.beard) L.push(P.beard); if (P.hair) L.push(P.hair); if (helm) L.push(helm);
+  if (h.sub && META['hp_' + h.sub]) L.push('hp_' + h.sub);
   if (g.offhand){ const o = held('ho', h.cls, g.offhand); if (o) L.push(o); }
   let w = g.weapon ? held('hw', h.cls, g.weapon) : null;
   if (!w){ const [k, v] = DEF[h.cls] || []; w = `hw_${h.cls}_${k}_${v}_unc_1`; }
   L.push(w);
-  h._lk = key; h._layers = L.filter(n => META[n]); return h._layers;
+  h._lk = key; h._layers = L.filter(n => META[n]); h._layers.build = look.build; return h._layers;
+}
+/* the head of a hero as a portrait: the person, the clothes' collar, the hair, beard and helm, cropped round the head and
+   drawn at twice the size into a box (x, y the box's top-left, z its scale over the 8x8 crop: 2 fills 16x16) */
+export function drawPortrait(g, layers, x, y, z){
+  z = z || 2; const X0 = 13 - 4, Y0 = 34 - 30, W = 8;      // (the crop: x 9..16, rows 4..11 of the figure's canvas, feet at 13, 34)
+  g.save(); g.beginPath(); g.rect(x, y, W*z, W*z); g.clip();
+  for (const n of layers){ if (/^(hw_|ho_|hc_)/.test(n)) continue; const m = META[n]; if (!m) continue;
+    g.drawImage(atlas, m[0], m[1], m[2], m[3], x + (13 - m[4] - X0)*z, y + (34 - m[5] - Y0)*z, m[2]*z, m[3]*z); }
+  g.restore();
 }
 const ICON_SLOT = {helm: 1, chest: 1, gloves: 1, boots: 1};
 /* the icon for an item: its base in its material, or its unique's own; the older icon when there is none */

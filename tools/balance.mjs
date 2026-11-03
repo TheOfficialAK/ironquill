@@ -30,6 +30,8 @@ const GUILDS = +(process.argv[2] || 6), DAYS = +(process.argv[3] || 60), STEP = 
 const KEYS = ['contracts', 'squads', 'life', 'post', 'trips', 'hall', 'days', 'steward', 'raids', 'requests', 'bases'];
 const rows = [];      // per checkpoint, summed over guilds
 const hours = {};     // where the Company's hours go, over all guilds and days
+const GEAR = {co: 0, home: 0, held: 0};      // iq-m5-092: hours the Company sat at rest held only by its gear being mended (T.gearWait), of its hours at rest; squads' formings put off by gear (sim/squads.js __IQ_GEARSKIP)
+globalThis.__IQ_GEARSKIP = {n: 0};
 const HHS = [];       // the household per guild: size, wages, savings
 const SITELOG = {};  // SITELOG=1: where the Company's contracts were taken (site: contracts, won), all guilds
 for (let k = 0; k < GUILDS; k++){
@@ -55,7 +57,8 @@ for (let k = 0; k < GUILDS; k++){
   };
   for (let d = 1; d <= DAYS; d++){
     // true game days: a contract moves the clock on as well as the hours stepped through (29 Oct)
-    for (let h = 0; dayNo(g) < d + 1 && h < 48; h++){ advance(HOUR); const T = g.realm.trip, k = !T ? 'hall' : T.phase === 'home' ? `home: ${(T.why || '').replace(/[A-Z][a-z]+( [A-Z][a-z]+)*|\d+/g, 'X').slice(0, 48)}` : T.phase === 'out' ? `out (${T.kind})` : T.phase; hours[k] = (hours[k] || 0) + 1; }
+    for (let h = 0; dayNo(g) < d + 1 && h < 48; h++){ advance(HOUR); const T = g.realm.trip, k = !T ? 'hall' : T.phase === 'home' ? `home: ${(T.why || '').replace(/[A-Z][a-z]+( [A-Z][a-z]+)*|\d+/g, 'X').slice(0, 48)}` : T.phase === 'out' ? `out (${T.kind})` : T.phase; hours[k] = (hours[k] || 0) + 1;
+      if (T && T.phase === 'home'){ GEAR.home++; if (T.gearWait && g.clock < T.gearWait) GEAR.co++; } }
     // the household's savings on the hall's upkeep (the day's upkeep without the novices, less with them)
     { const fx = hhFx(g), up = upkeepDue(g); HS.upkeep += fx.upkeep < 1 ? up/fx.upkeep - up : 0; }
     if (d % STEP === 0){ const i = d/STEP - 1, R = rows[i] || (rows[i] = {day: d, n: 0, gold: 0, renown: 0, rank: 0, lv: 0, lvMax: 0, contracts: 0, heroes: 0, flow: Object.fromEntries(KEYS.map(q => [q, {in: 0, out: 0}])), grades: {}});
@@ -82,4 +85,5 @@ for (const R of rows){ const n = R.n;
   console.log('   by grade: ' + Object.entries(R.grades).map(([gr, b]) => `${gr}: ${b.won}/${b.won + b.lost} won`).join(', ')); }
 console.log('where the Company\'s hours go:'); const tot = Object.values(hours).reduce((a, b) => a + b, 0);
 for (const [k, v] of Object.entries(hours).sort((a, b) => b[1] - a[1]).slice(0, +(process.env.HOURS || 14))) console.log(`   ${(100*v/tot).toFixed(1)}%  ${k}`);
+console.log(`waiting on gear: the Company ${(GEAR.co/GUILDS).toFixed(1)} h a guild (${(100*GEAR.co/Math.max(1, tot)).toFixed(2)}% of its hours, ${(100*GEAR.co/Math.max(1, GEAR.home)).toFixed(1)}% of its hours at rest); squads put off by gear ${(globalThis.__IQ_GEARSKIP.n/GUILDS).toFixed(1)} times a guild`);
 if (process.env.SITELOG){ console.log('contracts by site (all guilds):'); for (const [id, v] of Object.entries(SITELOG).sort((a, b) => a[1].g - b[1].g || b[1].n - a[1].n)) console.log(`   G${v.g} ${id}: ${v.n} (${v.won} won, ${(v.t/v.n/60).toFixed(1)} min a contract)`); }

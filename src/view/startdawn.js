@@ -1,0 +1,415 @@
+/* The start page's scene A, Dawn over the Quarter (iq-m5-088; the user, 3 Nov: "A + Guild Shield ... for A please add
+   more depth into the art, it looks sticker pasted right now"). Not cut-outs on a backdrop but one small lit world:
+     - the land is a heightfield (the rise the Guild Quarter stands on, the slope down to the river, the fields, the hills
+       behind) drawn column by column near to far, each sample lit by its slope against the one low sun;
+     - the Guild Quarter is built of solids (walls in coursed stone, gable roofs in slate, the tower, the low wall and its
+       gate, chimneys), each face lit by its plane (the sun-side gable warm and bright, the fronts in cool shade, the
+       roofs between), its foot darker, windows set back in their reveals, as the save's hall stage has it
+       (sim/hallstage.js: the old seat in ruins with the founders' camp in its standing corner, the hall restored, the
+       grounds, the seat of the guild);
+     - shadows are cast for real: every solid and tree is laid into a shadow map seen from the sun, so the long dawn
+       shadows fall across the courtyard, down the slope and onto the walls beside, soft at their edges; a contact
+       shadow darkens every foot;
+     - aerial perspective: five layers (sky; far ridges; the hills and their woods; the rise, the Quarter and the river;
+       the near fields and the framing trees), each further one paler and bluer into the morning air, with a band of
+       haze between them, drifting at their own rates for parallax;
+     - nothing is outlined against the sky: edges facing the sun catch its rim light instead; the river below mirrors
+       what stands above it, rippling; windows and the gate lanterns throw soft pools of light.
+   The guild's own banner (design and colours, view/bannerart.js toneAt, sim/heraldry.js) flies from the tower or the
+   hall, or from the founders' pole while the hall is a ruin. View only: nothing here touches the simulation. */
+import { Buf, Mask, hex, mix, rc, R, SHADOW, paint, rimLight, haze, bayer, skyBands, hash, vnoise, fbm, stream, dot, box, softLight, flame, Parts, cloudSprite, mistStrip, canvasOf } from './startkit.js';
+import { toneAt, clothRamp } from './bannerart.js';
+
+export const SW = 144, SH = 320;
+/* the world a scene is built in (A's dawn; D's day on the road sets its own, view/startroad.js): the origin on the canvas
+   and the scale, the sun's direction and colours, the sky's colour in the shade, the air's colours, the sky's share */
+let OX = 80, OY = 178, ZS = 1.2;                           // the world's origin (the gate, on the ground) on the canvas, and its scale
+export const P = (x, y, z) => [OX + ZS*(x - .42*y), OY - ZS*(z + .5*y)];      // oblique: depth recedes up and to the left, so the sun-side gables show
+const unit = v => { const n = Math.hypot(...v); return v.map(q => q/n); };
+let LS = unit([-.8, .15, .55]);                            // towards the low sun, left of the scene and a little beyond it (the long shadows come towards us)
+let SUN = [255, 196, 140], SKYC = [104, 92, 156], AIR = [236, 178, 150], AIR_FAR = [212, 160, 170], AMB = .26;
+export const DAWN_WORLD = {OX: 80, OY: 178, ZS: 1.2, LS: [-.8, .15, .55], SUN: [255, 196, 140], SKYC: [104, 92, 156], AIR: [236, 178, 150], AIR_FAR: [212, 160, 170], AMB: .26};
+export function setWorld(W){ ({OX, OY, ZS} = W); LS = unit(W.LS); ({SUN, SKYC, AIR, AIR_FAR, AMB} = W); }
+export const world = () => ({OX, OY, ZS, LS, SUN, SKYC, AIR, AIR_FAR, AMB});
+const lam = n => Math.max(0, n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2]);
+
+/* ---- the land: height at a world point. A plateau for the Quarter, the slope to the river, fields beyond, hills behind */
+const RIVER = x => -40 + 3*Math.sin(x*.045 + .6) + 2*Math.sin(x*.11);
+const WATER = -21, RW = x => 8.5 + 1.5*Math.sin(x*.03 + 1);      // the river's half width (world units, which the camera halves)
+function land(x, y){
+  const inX = Math.max(0, Math.abs(x) - 66), back = y - 64; let z;
+  if (y >= -5) z = -inX*.32 + (back > 0 ? back*.07 + 7*fbm(x*.02, y*.02, 7, 2)*Math.min(1, back/30) : 0);      // the plateau, the hills rising behind
+  else { const ry = RIVER(x), t = Math.max(0, Math.min(1, (-5 - y)/(-5 - ry - RW(x)))), s = t*t*(3 - 2*t);      // the slope down to the water
+    z = s*(WATER + 1.5) - inX*.32*(1 - s);
+    if (y < ry - RW(x) - 1) z = WATER + 1.2 + Math.min(7, (ry - RW(x) - 1 - y)*.07) + 3*fbm(x*.03, y*.03, 9, 2); }      // the fields beyond, rising gently towards us
+  return z + 1.2*(vnoise(x*.09, y*.09, 3) - .5);
+}
+/* the road from the gate, down the slope, over the bridge and away towards the viewer */
+const ROAD = [[0, -1], [-2, -10], [-9, -22], [-16, -33], [-19, -40], [-22, -50], [-34, -75], [-50, -110], [-58, -150], [-66, -200]];
+function roadX(y){ for (let i = 0; i + 1 < ROAD.length; i++){ const [ax, ay] = ROAD[i], [bx, by] = ROAD[i + 1]; if (y <= ay && y >= by) return ax + (bx - ax)*(y - ay)/(by - ay); } return y > 0 ? 0 : -999; }
+function roadDist(x, y){ let best = 1e9; for (let i = 0; i + 1 < ROAD.length; i++){ const [ax, ay] = ROAD[i], [bx, by] = ROAD[i + 1], dx = bx - ax, dy = by - ay, L = dx*dx + dy*dy;
+  let t = ((x - ax)*dx + (y - ay)*dy)/L; t = Math.max(0, Math.min(1, t)); best = Math.min(best, Math.hypot(ax + t*dx - x, ay + t*dy - y)); } return best; }
+
+/* ---- the Quarter as solids, by the hall's stage. Units: an art pixel at the front of the scene */
+function quarterOf(stage){
+  const S = [];
+  const hall = {id: 'hall', x0: -20, x1: 18, y0: 26, y1: 44, h: 20, roof: stage >= 1 ? {rise: 13} : null, chim: stage >= 1 ? {u: 31, w: 3, h: 6} : null,
+    win: [[3, 6, 3, 8, 'arch'], [11, 6, 3, 8, 'arch'], [24, 6, 3, 8, 'arch'], [32, 6, 3, 8, 'arch']], door: [16, 0, 6, 11], gableWin: [9, 23, 3],
+    ruin: stage === 0 ? {lo: .22, hi: .55, seed: 11, corner: 'left-back'} : null, lit: stage >= 1};
+  S.push(hall);
+  if (stage === 0) S.push({id: 'camp', camp: true, x: -15, y: 39});
+  // the tower at the hall's east end: a stump while the seat is in ruins or first mended, whole once the grounds are restored
+  S.push({id: 'tower', x0: 20, x1: 31, y0: 31, y1: 42, h: stage >= 3 ? 52 : stage >= 2 ? 44 : stage >= 1 ? 27 : 18, crown: stage >= 2, spire: stage >= 3, ruin: stage <= 1 ? {lo: .7, hi: 1, seed: 23} : null,
+    win: stage >= 2 ? [[4, 30, 2, 5, 'slit'], [4, 18, 2, 5, 'slit']] : [], sideWin: stage >= 2 ? [[4, 34, 2, 4, 'slit']] : [], lit: stage >= 2});
+  // the barracks to the west, the forge to the east, the archive behind
+  S.push({id: 'west', x0: -52, x1: -32, y0: 12, y1: 25, h: 12, roof: stage >= 1 ? {rise: 9} : null, chim: stage >= 1 ? {u: 4, w: 3, h: 5} : null, win: [[4, 4, 2, 4, 'rect'], [9, 4, 2, 4, 'rect'], [15, 4, 2, 4, 'rect']], door: [12, 0, 3, 7],
+    ruin: stage < 1 ? {lo: .12, hi: .4, seed: 31} : null, lit: stage >= 1});
+  S.push({id: 'east', x0: 36, x1: 52, y0: 8, y1: 20, h: 10, roof: stage >= 2 ? {rise: 8} : null, chim: stage >= 2 ? {u: 12, w: 3, h: 6, smoke: true} : null, win: [[3, 3, 2, 3, 'rect']], door: [8, 0, 4, 7], forge: stage >= 2,
+    ruin: stage < 2 ? {lo: .1, hi: .35, seed: 41} : null, lit: stage >= 2});
+  S.push({id: 'back', x0: -46, x1: -28, y0: 38, y1: 50, h: 13, roof: stage >= 2 ? {rise: 9} : null, win: [[4, 5, 2, 4, 'arch'], [11, 5, 2, 4, 'arch']], door: [7, 0, 3, 6],
+    ruin: stage < 2 ? {lo: .1, hi: .3, seed: 53} : null, lit: stage >= 2});
+  // the low wall round the estate, its gate piers (towers at the seat of the guild); gaps while it lies in ruins
+  const W = 56, wh = stage === 0 ? 3 : 4, gap = stage === 0 ? [[-40, -31], [22, 30], [44, 50]] : [];
+  const runs = (a, b) => { const out = []; let s = a; for (const [g0, g1] of gap.filter(q => q[1] > a && q[0] < b).sort((p, q) => p[0] - q[0])){ if (g0 > s) out.push([s, g0]); s = g1; } if (s < b) out.push([s, b]); return out; };
+  for (const [a, b] of runs(-W, stage >= 3 ? -15 : -6)) S.push({id: 'wallF', x0: a, x1: b, y0: 0, y1: 2, h: wh, low: true, ruin: stage === 0 ? {lo: .45, hi: 1, seed: a*3 + 7} : null});
+  for (const [a, b] of runs(stage >= 3 ? 15 : 6, W)) S.push({id: 'wallF', x0: a, x1: b, y0: 0, y1: 2, h: wh, low: true, ruin: stage === 0 ? {lo: .45, hi: 1, seed: a*3 + 9} : null});
+  S.push({id: 'wallW', x0: -W, x1: -W + 2, y0: 2, y1: 60, h: wh, low: true, ruin: stage === 0 ? {lo: .5, hi: 1, seed: 61} : null});
+  S.push({id: 'wallE', x0: W - 2, x1: W, y0: 2, y1: 60, h: wh, low: true, ruin: stage === 0 ? {lo: .5, hi: 1, seed: 67} : null});
+  if (stage >= 3){ S.push({id: 'gateW', x0: -15, x1: -7, y0: -2, y1: 6, h: 17, crown: true, win: [[3, 9, 2, 4, 'slit']], lit: true}); S.push({id: 'gateE', x0: 7, x1: 15, y0: -2, y1: 6, h: 17, crown: true, win: [[3, 9, 2, 4, 'slit']], lit: true}); }
+  else { S.push({id: 'pierW', x0: -8, x1: -5, y0: -1, y1: 2, h: stage === 0 ? 5 : 7, low: true, cap: stage > 0}); S.push({id: 'pierE', x0: 5, x1: 8, y0: -1, y1: 2, h: stage === 0 ? 4 : 7, low: true, cap: stage > 0}); }
+  // the old stone bridge where the road crosses the river (two arches, parapets)
+  { const ry = RIVER(-20), w = RW(-20); S.push({id: 'bridge', bridge: true, x0: -24, x1: -16, y0: ry - w - 2, y1: ry + w + 2, z0: WATER - 1, h: 4.5}); }
+  // trees: a few old ones in the grounds; the orchard's rows once the grounds are restored
+  const T = [[-60, 40, 6], [60, 52, 5], [-24, 8, 4], [44, 40, 5], [-52, -30, 4.5], [-34, -24, 3], [34, -30, 3.8], [62, -26, 4.5], [-70, -14, 5], [78, -8, 5], [14, -18, 2.6]];      // in the grounds, and down the slope by the river
+  if (stage >= 2) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) T.push([38 + i*6 - j*2, 26 + j*7, 2.8, 'orch']);
+  for (const [x, y, r, k] of T) S.push({id: 'tree', tree: true, x, y, r, k});
+  return S;
+}
+/* the boxes and roofs of a solid, for the shadow map (x0, x1, y0, y1, z0, z1, roof rise) */
+export function volumes(S){ const V = [];
+  for (const b of S){ if (b.camp) continue; if (b.tree){ V.push({ell: true, x: b.x, y: b.y, z: b.r*1.7, r: b.r*1.15, rz: b.r}); V.push({x0: b.x - .6, x1: b.x + .6, y0: b.y - .6, y1: b.y + .6, z0: 0, z1: b.r*1.3}); continue; }
+    const top = b.ruin ? b.h*(b.ruin.lo + b.ruin.hi)/2 : b.h; V.push({x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, z0: 0, z1: top});
+    if (b.roof) V.push({x0: b.x0 - 1, x1: b.x1 + 1, y0: b.y0 - 1, y1: b.y1 + 1, z0: b.h, z1: b.h + b.roof.rise, rise: b.roof.rise, ym: (b.y0 + b.y1)/2, hd: (b.y1 - b.y0)/2 + 1});
+    if (b.spire) V.push({x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, z0: b.h, z1: b.h + 14, spire: true}); }
+  return V; }
+/* ---- the shadow map: everything seen from the sun, its nearest depth to the sun per cell */
+export function shadowMap(V){
+  const up = [0, 0, 1], e1 = norm(cross(LS, up)), e2 = cross(e1, LS), C = 1, M = new Map();
+  const put = (x, y, z) => { const a = Math.round((x*e1[0] + y*e1[1] + z*e1[2])/C), b = Math.round((x*e2[0] + y*e2[1] + z*e2[2])/C), d = x*LS[0] + y*LS[1] + z*LS[2], k = a*4096 + b; const o = M.get(k); if (o === undefined || d > o) M.set(k, d); };
+  for (const v of V){
+    if (v.ell){ for (let x = v.x - v.r; x <= v.x + v.r; x += .5) for (let y = v.y - v.r; y <= v.y + v.r; y += .5) for (let z = v.z - v.rz; z <= v.z + v.rz; z += .5){ const q = ((x - v.x)/v.r)**2 + ((y - v.y)/v.r)**2 + ((z - v.z)/v.rz)**2; if (q <= 1) put(x, y, z); } continue; }
+    for (let x = v.x0; x <= v.x1; x += .5) for (let y = v.y0; y <= v.y1; y += .5){ let zt = v.z1;
+      if (v.rise) zt = v.z0 + v.rise*Math.max(0, 1 - Math.abs(y - v.ym)/v.hd);
+      if (v.spire){ const cx = (v.x0 + v.x1)/2, cy = (v.y0 + v.y1)/2, hw = (v.x1 - v.x0)/2; zt = v.z0 + (v.z1 - v.z0)*Math.max(0, 1 - Math.max(Math.abs(x - cx), Math.abs(y - cy))/hw); }
+      for (let z = v.z0; z <= zt; z += .5) put(x, y, z); } }
+  // how much of a point is in shadow (0 to 1), softened by looking at the cells around it
+  return (x, y, z) => { const a = (x*e1[0] + y*e1[1] + z*e1[2])/C, b = (x*e2[0] + y*e2[1] + z*e2[2])/C, d = x*LS[0] + y*LS[1] + z*LS[2]; let s = 0, n = 0;
+    for (const [da, db, w] of [[0, 0, 2], [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1]]){ const o = M.get(Math.round(a + da)*4096 + Math.round(b + db)); n += w; if (o !== undefined && o > d + 1.1) s += w; }
+    return s/n; }; }
+const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+const norm = v => { const n = Math.hypot(...v); return v.map(q => q/n); };
+
+/* light at a point: the sky's share and the sun's by the plane, less what is shadowed. 0 (deep shade) to 1 */
+export function lightAt(n, sh){ return AMB + (1 - AMB)*lam(n)*(1 - sh); }
+/* a colour from a ramp by light, warm in the sun and cool in the shade (hue-shifted, never black) */
+export function lit(ramp, l, nudge = 0){
+  let i = l > .78 ? 0 : l > .56 ? 1 : l > .36 ? 2 : l > .24 ? 3 : 4; i = Math.max(0, Math.min(R[ramp].length - 1, i + nudge));
+  const c = rc(ramp, i); return l > .5 ? mix(c, SUN, (l - .5)*.34) : mix(c, SKYC, (.5 - l)*.36); }
+
+/* ---- a face of a solid: origin O, along U for ul, up V for vl; shade(u, v, world) -> colour | null ---- */
+export function face(B, ID, id, O, U, V, ul, vl, shade){
+  const p0 = P(...O), pu = P(O[0] + U[0], O[1] + U[1], O[2] + U[2]), pv = P(O[0] + V[0], O[1] + V[1], O[2] + V[2]);
+  const ax = pu[0] - p0[0], ay = pu[1] - p0[1], bx = pv[0] - p0[0], by = pv[1] - p0[1], det = ax*by - ay*bx; if (Math.abs(det) < 1e-6) return;
+  const cs = [[0, 0], [ul, 0], [ul, vl], [0, vl]].map(([u, v]) => [p0[0] + ax*u + bx*v, p0[1] + ay*u + by*v]);
+  const X0 = Math.max(0, Math.floor(Math.min(...cs.map(c => c[0])))), X1 = Math.min(B.w - 1, Math.ceil(Math.max(...cs.map(c => c[0])))), Y0 = Math.max(0, Math.floor(Math.min(...cs.map(c => c[1])))), Y1 = Math.min(B.h - 1, Math.ceil(Math.max(...cs.map(c => c[1]))));
+  for (let sy = Y0; sy <= Y1; sy++) for (let sx = X0; sx <= X1; sx++){ const dx = sx + .5 - p0[0], dy = sy + .5 - p0[1], u = (dx*by - dy*bx)/det, v = (ax*dy - ay*dx)/det; if (u < 0 || v < 0 || u >= ul || v >= vl) continue;
+    const w = [O[0] + U[0]*u + V[0]*v, O[1] + U[1]*u + V[1]*v, O[2] + U[2]*u + V[2]*v], c = shade(u, v, w); if (!c) continue; B.set(sx, sy, c); if (ID) ID[sy*B.w + sx] = id; } }
+/* coursed stone: courses 3 high, stones 3 to 7 long, each its own tone by a step at most; the foot darker */
+export function stone(u, v, l, seed, o = {}){
+  const course = Math.floor(v/3), off = hash(course, seed, 5)*6, len = 3 + Math.floor(hash(course, seed, 6)*3), su = u + off, sid = Math.floor(su/len);
+  let nudge = 0; if ((v % 3) > 2.2 || (su % len) < .9) nudge = 1; else { const hh = hash(sid, course, seed); if (hh < .16) nudge = -1; else if (hh > .86) nudge = 1; }
+  if (v < 1.6) nudge += 1; if (o.worn && fbm(u*.3, v*.3, seed, 2) < .38) nudge += 1;
+  let c = lit('stone', l, nudge); if (o.moss && v < 4 + 3*vnoise(u*.3, seed, 2)) c = mix(c, [96, 120, 72], .3); return c; }
+/* slate in rows from the eave up: each row a step, each slate its own; moss along the eave on old roofs */
+export function slate(u, v, vl, l, seed, o = {}){
+  const row = Math.floor(v/2), su = u + (row % 2)*1.5, sid = Math.floor(su/3); let nudge = 0;
+  if (v % 2 < .9) nudge = 1; else { const hh = hash(sid, row, seed + 3); if (hh < .12) nudge = -1; else if (hh > .9) nudge = 1; }
+  if (v > vl - 1.1) nudge = -1;      // the ridge's capping catches the light
+  let c = lit('slate', l, nudge); if (o.moss && v < 3 + 2*vnoise(u*.4, seed, 4)) c = mix(c, [110, 128, 80], .28); return c; }
+
+/* a building: walls (whole or broken), windows set back, the door, the gable roof in slate, a chimney */
+export function building(B, ID, b, SH, k){
+  const {x0, x1, y0, y1, h} = b, wx = x1 - x0, dy = y1 - y0, seed = k*7 + 3;
+  const top = b.ruin ? (u, len, s) => { const q = b.ruin.lo + (b.ruin.hi - b.ruin.lo)*fbm(u*.12 + s, s*.7, b.ruin.seed + s, 2); return Math.round(h*q/3)*3 + (hash(Math.floor(u/3), s, b.ruin.seed) < .3 ? -1 : 0); } : null;
+  // a ruin's standing corner (the hall's back left, where the founders camp) rises to the eaves
+  const cornerTop = (u, len, s, base) => b.ruin && b.ruin.corner && s !== 1 ? Math.max(base, Math.round(h*(1 - Math.min(1, Math.max(0, u - 6)/6)))) : base;      // s: 0 the west wall from the back, 3 the back wall from the west, 1 the front
+  const openAt = (list, u, v) => list && list.find(([wu, wv, ww, wh, kind]) => u >= wu && u < wu + ww && v >= wv && v < wv + wh + (kind === 'arch' ? .9 : 0) && !(kind === 'arch' && v >= wv + wh - .1 && Math.abs(u - wu - ww/2) > ww/2 - .6));
+  const windowCol = (w, u, v, l) => { const [wu, wv, ww, wh, kind] = w, iu = u - wu, iv = v - wv;
+    if (iu < 1) return mix(lit('stone', l*.5, 2), SKYC, .2);      // the reveal: the jamb's shadow on the sill side
+    if (b.lit && !(k % 3 === 2 && wu > 8)){ const m = kind !== 'slit' && (Math.abs(iu - ww/2) < .55 || Math.abs(iv - wh*.55) < .5); return hex(m ? '#3a2a30' : iv > wh*.6 ? '#ffd27a' : '#f4a04a'); }
+    return iv > wh - 1.5 ? hex('#4a4466') : hex('#262236'); };
+  // the inside of a roofless hall first: the back wall's inner face and the east wall's, lit through the open roof
+  if (b.ruin && !b.low && b.id === 'hall'){
+    face(B, ID, k, [x0, y1, 0], [1, 0, 0], [0, 0, 1], wx, h, (u, v, w) => { const t = cornerTop(u, wx, 3, top(u, wx, 3) + 3); if (v > t) return null; return stone(u, v, lightAt([0, -1, 0], SH(...w))*.8, seed + 1, {worn: true}); });
+    face(B, ID, k, [x1, y0, 0], [0, 1, 0], [0, 0, 1], dy, h, (u, v, w) => { const t = top(u, dy, 4) + 2; if (v > t) return null; return stone(u, v, lightAt([-1, 0, 0], SH(...w)), seed + 2, {worn: true}); });
+    if (b.inside) b.inside(B); }
+  // the west face (towards the sun) and the front
+  face(B, ID, k, [x0, y1, 0], [0, -1, 0], [0, 0, 1], dy, h, (u, v, w) => {
+    if (b.ruin){ const t = cornerTop(u, dy, 0, top(u, dy, 1)); if (v > t) return null; if (v > t - 1) return lit('stone', lightAt([0, 0, 1], SH(...w)), -1); }
+    const sw = openAt(b.sideWin, dy - u, v); const l = lightAt([-1, 0, 0], SH(...w)); if (sw) return windowCol(sw, dy - u, v, l);
+    return stone(u, v, l, seed, {worn: !!b.ruin || !b.lit, moss: !b.lit}); });
+  // the gable end above the west wall
+  if (b.roof) face(B, ID, k, [x0, y1, h], [0, -1, 0], [0, 0, 1], dy, b.roof.rise, (u, v, w) => { const t = b.roof.rise*(1 - Math.abs(u - dy/2)/(dy/2)); if (v > t + .2) return null;
+    const gw = b.gableWin && Math.hypot(u - dy/2, v - b.roof.rise*.38) < 1.4; if (gw) return hex(b.lit ? '#ffd27a' : '#2a2638');
+    return stone(u, v + h, lightAt([-1, 0, 0], SH(...w)), seed); });
+  face(B, ID, k, [x0, y0, 0], [1, 0, 0], [0, 0, 1], wx, h, (u, v, w) => {
+    let t = h; if (b.ruin){ t = cornerTop(u, wx, 1, top(u, wx, 2)); if (v > t) return null; }
+    const l = lightAt([0, -1, 0], SH(...w));
+    if (b.ruin && v > t - 1) return lit('stone', lightAt([0, 0, 1], SH(...w)), -1);      // the broken top of the wall, its thickness catching the light
+    if (b.door){ const [du, dv, dw, dh] = b.door; if (u >= du && u < du + dw && v < dh - (Math.abs(u - du - dw/2) > dw/2 - 1 ? 1 : 0)){ if (b.ruin) return hex('#2a2234');
+      if (b.forge) return hex(v < 3 ? '#ffb03a' : v < 5 ? '#c8602e' : '#4a2a24');
+      const iu = u - du; return lit('wood', l, iu < 1 || iu > dw - 1 ? 2 : (Math.floor(iu) % 2) + 1); } }
+    const wn = openAt(b.win, u, v); if (wn) return windowCol(wn, u, v, l);
+    // a sill under each window catches the light; a lintel's shadow over it
+    if (b.win) for (const [wu, wv, ww, wh2] of b.win){ if (u >= wu - .3 && u < wu + ww + .3 && v >= wv - 1 && v < wv) return lit('stone', Math.min(1, l + .25), -1); }
+    return stone(u, v, l, seed, {worn: !!b.ruin || !b.lit, moss: !b.lit}); });
+  // the tower's crown: merlons along its top, their gaps open to the sky
+  if (b.crown){ for (let u = 0; u < wx; u += 3){ face(B, ID, k, [x0 + u, y0, h], [1, 0, 0], [0, 0, 1], Math.min(1.6, wx - u), 2.5, (uu, v, w) => stone(uu, v, lightAt([0, -1, 0], SH(...w)), seed)); }
+    for (let u = 0; u < dy; u += 3) face(B, ID, k, [x0, y1 - u, h], [0, -1, 0], [0, 0, 1], Math.min(1.6, dy - u), 2.5, (uu, v, w) => stone(uu, v, lightAt([-1, 0, 0], SH(...w)), seed));
+    if (!b.spire) face(B, ID, k, [x0, y0, h], [1, 0, 0], [0, 1, 0], wx, dy, (u, v, w) => lit('stone', lightAt([0, 0, 1], SH(w[0], w[1], w[2] + .5)), 1)); }
+  // a low wall's coping, a pier's cap
+  if (b.low && !b.ruin) face(B, ID, k, [x0, y0, h], [1, 0, 0], [0, 1, 0], wx, dy, (u, v, w) => lit('stone', lightAt([0, 0, 1], SH(w[0], w[1], w[2] + .5)), -1));
+  // the spire: four faces to a point, the west and south ones seen
+  if (b.spire){ const Hs = 14, A = [(x0 + x1)/2, (y0 + y1)/2, h + Hs];
+    for (const [O, U, len, n] of [[[x0, y1, h], [0, -1, 0], dy, norm([-Hs, 0, dy/2])], [[x0, y0, h], [1, 0, 0], wx, norm([0, -Hs, wx/2])]]){
+      const Vv = [(A[0] - O[0] - U[0]*len/2)/Hs, (A[1] - O[1] - U[1]*len/2)/Hs, 1];
+      face(B, ID, k, O, U, Vv, len, Hs, (u, v, w) => { if (Math.abs(u - len/2) > (len/2)*(1 - v/Hs) + .2) return null; return slate(u, v, Hs, lightAt(n, SH(...w)), seed + 9); }); }
+    b.spireTop = P(...A); }
+  // the roof: a steep gable in slate, its ridge along the building; the front pitch is what the eye sees
+  if (b.roof){ const r = b.roof.rise, o = 1, hd = dy/2 + o, len = Math.hypot(hd, r), n = norm([0, -r, hd]);
+    face(B, ID, k, [x0 - o, y0 - o, h - .4], [1, 0, 0], [0, hd/len, r/len], wx + 2*o, len, (u, v, w) => slate(u, v, len, lightAt(n, SH(w[0], w[1], w[2] + .4)), seed, {moss: !b.lit}));
+    // the verge: the roof's west edge in the sun
+    face(B, ID, k, [x0 - o, y0 - o, h - .4], [0, hd/len, r/len], [0, 0, -1], len, 1, (u, v, w) => lit('slate', lightAt([-1, 0, 0], 0), -1)); }
+  if (b.chim){ const cu = x0 + b.chim.u, cw = b.chim.w, yc = (y0 + y1)/2 - 1, rz = b.roof ? h + b.roof.rise*(1 - 1/((y1 - y0)/2 + 1)) : h, zt = rz + b.chim.h;
+    face(B, ID, k, [cu, yc + 2, 0], [0, -1, 0], [0, 0, 1], 2, zt, (u, v, w) => v < rz + u*.5 ? null : stone(u, v, lightAt([-1, 0, 0], SH(...w)), seed + 5));
+    face(B, ID, k, [cu, yc, 0], [1, 0, 0], [0, 0, 1], cw, zt, (u, v, w) => v < rz ? null : stone(u, v, lightAt([0, -1, 0], SH(...w)), seed + 5));
+    b.smokeAt = P(cu + cw/2, yc + 1, zt + .5); }
+}
+
+/* the bridge: its sun-side face with two arches over the water, the deck in road earth, a parapet each side */
+function bridgeOf(B, ID, b, SH, k){
+  const {x0, x1, y0, y1, z0, h} = b, len = y1 - y0, wx = x1 - x0, mid = len/2;
+  const arch = (u, v) => { for (const c of [mid*.5, mid*1.5]){ const r = len*.2; if (Math.hypot(u - c, Math.max(0, v - 1.2)*1.4) < r && v < 3.2) return true; } return false; };
+  face(B, ID, k, [x0, y1, z0], [0, -1, 0], [0, 0, 1], len, h, (u, v, w) => arch(u, v) ? hex('#2a2440') : stone(u, v, lightAt([-1, 0, 0], SH(...w)), 91));
+  face(B, ID, k, [x0, y0, z0], [1, 0, 0], [0, 0, 1], wx, h, (u, v, w) => stone(u, v, lightAt([0, -1, 0], SH(...w)), 92));
+  face(B, ID, k, [x0 + .8, y0, z0 + h - 1], [1, 0, 0], [0, 1, 0], wx - 1.6, len, (u, v, w) => lit('dirt', lightAt([0, 0, 1], SH(w[0], w[1], w[2] + .4)), Math.abs(u - (wx - 1.6)/2) < 1 ? -1 : 0));
+  for (const px of [x0, x1 - .8]) face(B, ID, k, [px, y1, z0 + h - 1], [0, -1, 0], [0, 0, 1], len, 1.4, (u, v, w) => lit('stone', lightAt([-1, 0, 0], SH(...w)), v > 1 ? -1 : 0));
+}
+/* the dawn sky: banded from the night still overhead to gold at the hills, the sun low on the left behind the far ridge */
+function sky(B){
+  { const K = ['#12122e', '#1a1a3c', '#26224a', '#3a2a58', '#5c3462', '#8a4466', '#b85c66', '#dc8064', '#f0a46c', '#f8c888', '#fadaa0'], C = [];      // the stops eased in between, so the dither steps stay small
+    for (let i = 0; i < K.length - 1; i++) for (let j = 0; j < 3; j++){ const c = mix(hex(K[i]), hex(K[i + 1]), j/3); C.push('#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')); } C.push(K[K.length - 1]); skyBands(B, 0, 128, C); }
+  const r = stream(2); for (let i = 0; i < 46; i++){ const x = r()*SW, y = r()*58; B.set(x, y, hex('#e6eef8'), .15 + r()*.55*(1 - y/58)); }
+  // the sun's light in the air: a wide soft glow, then the disc (emissive: added after the bands)
+  const sx = 24, sy = 84; for (let y = 40; y < 136; y++) for (let x = 0; x < SW; x++){ const d = Math.hypot((x - sx)/1.6, y - sy); const v = Math.max(0, 1 - d/64); if (v > 0){ const q = Math.floor(v*v*10 + bayer(x, y))/10; B.add(x, y, [90, 60, 30], q); } }
+  for (let y = sy - 9; y <= sy + 9; y++) for (let x = sx - 9; x <= sx + 9; x++){ const d = Math.hypot(x + .5 - sx, y + .5 - sy); if (d < 7.6) B.set(x, y, hex(d > 6.4 ? '#fff0c4' : '#fffbe8')); }
+}
+/* a far ridge in the morning air: its crest lit towards the sun, everything else close to the sky behind it */
+function ridge(B, base, amp, sc, seed, col, litc, air, a){
+  for (let x = 0; x < SW; x++){ const top = Math.round(base - amp*fbm(x*sc, seed, 4) + 3*Math.sin(x*.03 + seed));
+    for (let y = top; y < SH; y++){ let c = hex(col); const n = fbm(x*.08, y*.12, seed + 5, 2);
+      if (y - top < 2 + (x < 60 ? 2 : 0)) c = mix(hex(litc), c, Math.min(1, x/150 + (y - top)*.25));      // the crest in the sun
+      else if (n > .6) c = mix(c, hex(litc), .12); else if (n < .35) c = mix(c, SKYC, .14);      // folds and gullies, faint
+      B.set(x, y, mix(c, air, a)); } } }
+
+/* ---- the scene ---- */
+/* built a step at a time (the start page runs a few milliseconds of it a frame, so the screen never stalls) */
+export function* buildDawn(info){
+  setWorld(DAWN_WORLD);
+  const stage = Math.max(0, Math.min(3, info.stage | 0)), design = info.design || {div: 'plain', em: 'quill'}, cols = info.cols || ['#1e2a5a', '#e8b04a'];
+  const S = quarterOf(stage), V = volumes(S), SHM = shadowMap(V); yield;
+  // terrain shadows too: the land's own relief (cheap: only the sun's slope, the solids are in the map)
+  const SHt = (x, y, z) => SHM(x, y, z);
+  const L = {};
+  // 0 the sky
+  { const B = new Buf(SW, SH); sky(B); L.sky = B.canvas(); } yield;
+  // 1 the far ridges, deep in the air
+  { const B = new Buf(SW, SH); ridge(B, 96, 20, .03, 4, '#7a5a84', '#e8a090', AIR_FAR, .42); ridge(B, 104, 13, .055, 9, '#5e4a74', '#d89088', AIR_FAR, .3);
+    // a band of haze over their feet
+    for (let y = 92; y < 122; y++){ const a = Math.sin(Math.PI*(y - 92)/30)*.5; for (let x = 0; x < SW; x++) if (a*(.8 + .4*vnoise(x*.05, y*.2, 6)) > bayer(x, y)*.6) B.set(x, y, AIR, .28*a + .1); }
+    L.far = B.canvas(); } yield;
+  // 2..4 the land in three depths, each drawn whole down to the layer in front (so the drift never opens a gap)
+  const water = [];      // the river's pixels, for the reflection
+  const terrain = (y0, y1, st) => { const B = new Buf(SW, SH), yb = new Float32Array(SW).fill(SH);
+    for (let sx = 0; sx < SW; sx++){
+      for (let y = y0; y <= y1; y += st){
+        const x = (sx + .5 - OX)/ZS + .42*y; let z = land(x, y); const ry = RIVER(x), wet = Math.abs(y - ry) < RW(x) && z < WATER + 2.5;
+        if (wet) z = WATER;
+        const sy = OY - ZS*(z + .5*y); if (sy >= yb[sx]) continue; const top = Math.max(0, Math.floor(sy)), bot = Math.min(SH, Math.ceil(yb[sx])); yb[sx] = sy; if (top >= bot) continue;
+        let c;
+        if (wet){ c = [70, 60, 96]; const bank = Math.round(OY - ZS*(WATER + .5*(ry + RW(x)))) - 1; for (let py = top; py < bot; py++) water.push([sx, py, bank]); }
+        else { // the slope's normal from the field just beyond it; the sun's shadow only where something stands to cast it
+          const e = .7, zx = land(x + e, y) - z, zy = land(x, y + e) - z, n = norm([-zx/e, -zy/e, 1]);
+          const sh = x > -64 && x < 120 && y > -40 && y < 70 ? SHt(x, y, z + .3) : 0, rd = Math.abs(x - roadX(y)) < 6 ? roadDist(x, y) : 99;
+          c = groundCol(x, y, z, n, sh, rd, stage, sx, top); }
+        // aerial perspective: the further, the more of the morning air
+        const far = Math.max(0, Math.min(1, (y + 40)/190)); c = mix(c, y > 70 ? AIR_FAR : AIR, far*far*.62 + .03);
+        for (let py = top; py < bot; py++) B.set(sx, py, c); } }
+    return B; };
+  const hills = terrain(54, 128, 1); yield; const main = terrain(-74, 66, .5); yield; const near = terrain(-230, -60, .75); yield;
+  // the slope below the wall: an old hedgerow along the contour, bushes, the odd stone (each with its shadow)
+  { const hs = stream(91), hB = new Buf(SW, SH);
+    for (let x = -100; x < 110; x += .6){ if (Math.abs(x + 4) < 7) continue; const y = -14 + 3*Math.sin(x*.06) + 2*fbm(x*.05, 3, 8, 2), z = land(x, y), [sx, sy] = P(x, y, z); if (fbm(x*.08, 1, 33, 2) < .38) continue;
+      main.set(sx + 1, sy + 1, SHADOW, .3); hB.set(sx, sy, rc('leaf', 3)); hB.set(sx, sy - 1, rc('leaf', hash(x*5 | 0, 1, 2) < .5 ? 2 : 3)); if (hash(x*5 | 0, 2, 2) < .4) hB.set(sx, sy - 2, rc('leaf', 2)); }
+    for (let i = 0; i < 26; i++){ const x = -90 + hs()*190, y = -6 - hs()*26, z = land(x, y); if (roadDist(x, y) < 4) continue; const [sx, sy] = P(x, y, z), r = 1 + hs()*1.4, rock = hs() < .25;
+      for (let dx = -r; dx <= r + 1.5; dx += .5) main.set(sx + dx + 1, sy + .5, SHADOW, .22);
+      const M = Mask.win(sx - r - 2, sy - r*1.6, sx + r + 2, sy + 1).ell(sx, sy - r*.6, r + .4, r*.8); paint(hB, M, (xx, yy, d, e) => rock ? rc('stone', e > 0 ? 1 : xx < sx ? 2 : 3) : rc('leaf', e > 0 ? 1 : xx < sx ? 2 : 3)); }
+    rimLight(hB, [255, 210, 150], .3, -1, 0); blend(main, hB); } yield;
+  // the woods on the hills and along the river, hazed by their distance
+  const woods = stream(71), wB = new Buf(SW, SH), wl = [];
+  for (let i = 0; i < 90; i++){ const x = -120 + woods()*250, y = 70 + woods()*56, r = 1.8 + woods()*2.2, pn = woods() < .4; if (fbm(x*.03, y*.03, 21, 2) < .42) continue; wl.push([x, y, r, pn, i]); }
+  wl.sort((p, q) => q[1] - p[1]); for (const [x, y, r, pn, i] of wl){ const [sx, sy] = P(x, y, land(x, y)); if (sx > -6 && sx < SW + 6) grove(wB, sx, sy, r, pn, i); }
+  for (let y = 0; y < SH; y++){ const far = Math.max(0, Math.min(1, (OY - 34 - y)/50)); for (let x = 0; x < SW; x++) wB.tint(x, y, AIR_FAR, .14 + far*.4); }
+  blend(hills, wB);
+  // the hills' haze band, low over the woods
+  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++){ const hy = P(0, 66, 0)[1] - y; if (hy < -2 || hy > 22) continue; const a = Math.sin(Math.PI*(hy + 2)/24)*(.75 + .5*vnoise(x*.06, y*.2, 9)); if (a*.5 > bayer(x, y)*.5) hills.set(x, y, AIR, Math.min(.5, a*.36)); }
+  yield;
+  // the Quarter: far to near, each solid a face at a time
+  const ID = new Int16Array(SW*SH).fill(-1), order = S.map((b, k) => ({b, k, d: b.tree ? b.y : b.camp ? b.y : (b.y0 + b.y1)/2 - (b.low ? .5 : 0)})).sort((p, q) => q.d - p.d || (p.b.x0 ?? p.b.x) - (q.b.x0 ?? q.b.x));
+  const Q = new Buf(SW, SH);
+  // contact shadows first, on the ground under every foot (the plateau is flat: a band along each base)
+  for (const {b} of order){ if (b.tree || b.camp) continue; for (let x = b.x0 - .5; x <= b.x1 + 1.5; x += .5) for (const dd of [.5, 1.2]){ const [sx, sy] = P(x, b.y0 - dd, 0); main.set(sx, sy, SHADOW, dd < 1 ? .26 : .1); }
+    for (let y = b.y0; y <= b.y1; y += .5) for (const dd of [.5, 1.3]){ const [sx, sy] = P(b.x0 - dd, y, 0); main.set(sx, sy, SHADOW, dd < 1 ? .2 : .08); } }
+  const smoke = [], flags = [], lamps = [], fires = [];
+  for (const {b, k} of order){
+    if (b.tree){ const z = land(b.x, b.y), [sx, sy] = P(b.x, b.y, z); for (let dx = -b.r*.7; dx <= b.r*.9; dx += .5) for (const dd of [0, 1]) main.set(sx + dx, sy + dd, SHADOW, dd ? .1 : .25); if (b.k === 'orch') smallTree(Q, sx, sy, b.r, false, k, true); else bigTree(Q, sx, sy, b.r, k); continue; }
+    if (b.camp) continue;
+    if (b.id === 'hall' && stage === 0){ const C = S.find(q => q.camp), [sx, sy] = P(C.x, C.y, 0);      // the founders' camp in the standing corner, drawn inside the walls
+      b.inside = Bq => { const tent = new Mask(SW, SH).poly([[sx + 2, sy], [sx + 6, sy - 5], [sx + 10, sy]]); paint(Bq, tent, (x, y, d, e) => rc('linen', e > 0 ? 1 : x < sx + 6 ? 2 : 3)); for (let x = sx - 2; x < sx + 2; x++) Bq.set(x, sy, rc('wood', 3)); };
+      fires.push([sx, sy]); smoke.push({at: [sx, sy - 2], k: 1.4}); flags.push({x: sx - 3, y: sy - 17, w: 7, h: 5, pole: 16}); }
+    if (b.bridge){ bridgeOf(Q, ID, b, SHM, k); continue; }
+    building(Q, ID, b, SHM, k);
+    if (b.smokeAt) smoke.push({at: b.smokeAt, k: b.chim && b.chim.smoke ? 1.6 : 1});
+    if (b.lit && b.win) for (const [wu, wv, ww] of b.win) lamps.push(P(b.x0 + wu + ww/2, b.y0 - 2, 0));
+    if (b.forge) fires.push(P(b.x0 + b.door[0] + 2, b.y0 - .5, 1));
+    if (b.id === 'tower' && b.crown) flags.push({x: P(b.x0 + 5, b.y0 + 5, b.h + (b.spire ? 14 : 2))[0], y: P(b.x0 + 5, b.y0 + 5, b.h + (b.spire ? 14 : 2))[1] - 16, w: 15, h: 10, pole: 16, big: true});
+    if (b.id === 'hall' && b.roof && stage < 2){ const [fx, fy] = P(b.x0 - 1, (b.y0 + b.y1)/2, b.h + b.roof.rise); flags.push({x: fx, y: fy - 12, w: 11, h: 8, pole: 12}); }
+    if (stage >= 3 && b.roof && b.id !== 'hall'){ const [fx, fy] = P(b.x0, (b.y0 + b.y1)/2, b.h + b.roof.rise); flags.push({x: fx, y: fy - 7, w: 5, h: 4, pole: 7}); }
+    if (stage >= 3 && (b.id === 'gateW' || b.id === 'gateE')){ const [fx, fy] = P(b.x0 + 4, b.y0 + 4, b.h + 2); flags.push({x: fx, y: fy - 8, w: 6, h: 4, pole: 8}); }
+  }
+  if (stage >= 1) lamps.push(P(-6, -1.5, 6), P(6, -1.5, 6));
+  // the sun's rim on every edge that faces it, and a second, fainter pixel on the bigger shapes: no outlines on the sky
+  yield; rimLight(Q, [255, 214, 160], .38, -1, 0, .1); rimLight(Q, [255, 226, 180], .22, 0, -1);
+  // seams: where a nearer solid stands in front of another, the far one darkens a pixel beside it (one-sided)
+  const rank = new Int16Array(S.length); order.forEach((o, i) => { rank[o.k] = i; });
+  for (let y = 1; y < SH - 1; y++) for (let x = 1; x < SW - 1; x++){ const i = y*SW + x, a = ID[i]; if (a < 0) continue; const r = ID[i + 1]; if (r >= 0 && r !== a && rank[r] < rank[a]) Q.tint(x + 1, y, SHADOW, .35); }
+  haze(Q, AIR, .07);
+  // the main layer: the rise, then the Quarter on it
+  blend(main, Q);
+  L.hills = hills.canvas(); L.main = main.canvas();
+  // the near fields' framing trees: big, dark against the light, crisp (no haze), at the edges of the frame
+  const nT = new Buf(SW, SH); for (const [px, y, r] of [[18, -120, 11], [6, -96, 9], [132, -118, 12], [128, -92, 8], [140, -160, 13], [2, -150, 12]].sort((p, q) => q[1] - p[1])){      // placed by where they stand on the screen: the frame's edges
+    const x = (px - OX)/ZS + .42*y, z = land(x, y), [sx, sy] = P(x, y, z); bigTree(nT, sx, sy, r, px + y, true); }
+  blend(near, nT); L.near = near.canvas();
+  // the reflection's source: everything above the river, flattened once
+  return fromParts(info, L, {water, flags, smoke, lamps, fires});
+}
+export const DAWN_LAYERS = ['sky', 'far', 'hills', 'main', 'near'];
+/* the scene from its baked layers and the places of its live bits (from a bake, or the start page's cache) */
+export function makeDawn(info, cached){ if (cached) return fromParts(info, cached.L, cached.data); const G = buildDawn(info); let r; while (!(r = G.next()).done); return r.value; }
+export function fromParts(info, L, data){
+  const design = info.design || {div: 'plain', em: 'quill'}, cols = info.cols || ['#1e2a5a', '#e8b04a'], {water, flags, smoke, lamps, fires} = data;
+  // the reflection's source: everything above the river, flattened once
+  const flat = canvasOf(SW, SH), fg = flat.getContext('2d'); for (const k of ['sky', 'far', 'hills', 'main']) fg.drawImage(L[k], 0, 0);
+  const src = fg.getImageData(0, 0, SW, SH).data;
+  let wy0 = SH, wy1 = 0; for (const w of water){ wy0 = Math.min(wy0, w[1]); wy1 = Math.max(wy1, w[1] + 1); }
+  const clouds = [{c: cloudSprite(40, 13, 5, ['#fff0d8', '#f8c4a0', '#d08890', '#8a5c7c'], dawnCloud), x: 6, y: 36, v: .9}, {c: cloudSprite(30, 10, 8, ['#fff0d8', '#f8c4a0', '#d08890', '#8a5c7c'], dawnCloud), x: 86, y: 74, v: .6},
+    {c: cloudSprite(46, 14, 13, ['#fff0d8', '#f8c4a0', '#d08890', '#8a5c7c'], dawnCloud), x: 104, y: 22, v: 1.1}, {c: cloudSprite(22, 8, 17, ['#fff0d8', '#f8c4a0', '#d08890', '#8a5c7c'], dawnCloud), x: 44, y: 80, v: .45}];
+  const mist = mistStrip(260, 16, 41, '#f4d0c0', 1.6), smokeP = new Parts(90);
+  const ripple = water.length && wy1 > wy0 ? new ImageData(SW, wy1 - wy0) : null;
+  return {
+    id: 'dawn', title: 'forge', tag: '#e8c8b8', band: [96, 202], parts: {L, data},
+    layers: [{c: L.sky, par: 0, live: 'sky'}, {c: L.far, par: .1}, {c: L.hills, par: .25}, {c: L.main, par: .55, live: 'main'}, {c: L.near, par: 1}],
+    /* the live bits, drawn on the live canvas of their layer each frame */
+    live(which, g, t, dt, still){
+      if (which === 'sky'){
+        for (const c of clouds){ const x = ((c.x + (still ? 0 : t*c.v)) % (SW + 60)) - 50; g.drawImage(c.c, Math.round(x), c.y); }
+        if (!still){ const bt = (t % 16)/16; if (bt < .6) for (let k = 0; k < 5; k++){ const bx = -10 + bt*240 - k*5 - (k % 2)*2, by = 78 + Math.sin(bt*5 + k)*2 + Math.abs(k - 2)*2, wing = Math.sin(t*12 + k*1.3) > 0;
+          dot(g, bx, by, '#3a2a40'); dot(g, bx - 1, by - (wing ? 1 : 0), '#3a2a40'); dot(g, bx + 1, by - (wing ? 1 : 0), '#3a2a40'); } }
+        return; }
+      // the river: what stands above it, mirrored about the far bank, darker and bluer, rippling
+      if (ripple){ const d = ripple.data; d.fill(0);
+        for (const [sx, sy, bank] of water){ const off = still ? 0 : Math.round(Math.sin(sy*1.7 + t*1.8 + sx*.05)*.9), my = bank - (sy - bank) - 1, mx = Math.max(0, Math.min(SW - 1, sx + off));
+          if (my < 0) continue; const si = (my*SW + mx)*4, di = ((sy - wy0)*SW + sx)*4; let r = src[si], gg = src[si + 1], bb = src[si + 2];
+          const band = (sy + (still ? 0 : Math.floor(t*2))) % 3 === 0 ? .86 : .94, f = .5 - Math.min(.25, (sy - bank)*.03);      // at a low angle the water gives back the dawn sky more than the bank
+          r = (r*(1 - f) + 236*f)*band*.86 + 6; gg = (gg*(1 - f) + 168*f)*band*.84 + 8; bb = (bb*(1 - f) + 150*f)*band*.9 + 22;
+          if (sy === bank + 1) { r *= .7; gg *= .7; bb *= .75; }      // the bank's dark lip
+          d[di] = r; d[di + 1] = gg; d[di + 2] = bb; d[di + 3] = 255; }
+        g.putImageData(ripple, 0, wy0);
+        for (let k = 0; k < 16; k++){ const w = water[Math.floor(hash(k, 1, 9)*water.length)]; if (!w) continue; const ph = Math.sin((still ? 1 : t)*3 + k*2.1); if (ph > .6){ dot(g, w[0], w[1], '#fff4d0', .8); if (ph > .88) dot(g, w[0] + 1, w[1], '#ffe8b0', .6); } } }
+      // mist along the valley floor
+      g.globalAlpha = .5; const mx = (still ? 40 : t*1.6) % 260; g.drawImage(mist, -Math.round(mx), wy0 - 9); g.drawImage(mist, 260 - Math.round(mx), wy0 - 9); g.globalAlpha = 1;
+      // light: windows, lanterns and fires make soft pools, the lanterns a warm flame
+      for (const [x, y] of lamps) softLight(g, x, y, 5, '255,170,90', .22);
+      for (const [x, y] of fires){ softLight(g, x, y - 1, 7, '255,140,60', .35 + (still ? 0 : .08*Math.sin(t*9 + x))); flame(g, x, y, 3, 4, still ? 2 : t, x | 0); }
+      // smoke from the chimneys and the founders' fire, drifting east and lit on its sun side
+      if (!still) for (const s of smoke) if (Math.random() < dt*3.5*s.k) smokeP.spawn({x: s.at[0] + .5, y: s.at[1], vx: .9 + Math.random()*.5, vy: -3 - Math.random(), life: 4 + Math.random()*2, r: .5});
+      smokeP.step(still ? 0 : dt, q => { q.vx += dt*.55; q.r += dt*.5; });
+      for (const q of smokeP.p){ const a = (1 - q.age/q.life)*.5, r = Math.round(q.r); g.globalAlpha = a; g.fillStyle = '#8a7a9a'; g.fillRect(Math.round(q.x - r), Math.round(q.y - r), r*2 + 1, r*2 + 1); g.fillStyle = '#f0c8b8'; g.fillRect(Math.round(q.x - r), Math.round(q.y - r), r + 1, r + 1); }
+      g.globalAlpha = 1;
+      // the guild's banners
+      for (const f of flags) flag(g, f, design, cols, still ? 1.3 : t);
+    }};
+}
+/* the dawn's clouds are lit from below and from the sun's side */
+const dawnCloud = (x, y, w, h) => -(x/w - .3)*.7 + (y/h - .5)*1.3 - .2;
+/* paint a buffer over another (alpha) */
+export function blend(D, S){ const d = D.d, s = S.d; for (let i = 0; i < s.length; i += 4){ const a = s[i + 3]/255; if (!a) continue; if (a >= 1 || !d[i + 3]){ d[i] = s[i]; d[i + 1] = s[i + 1]; d[i + 2] = s[i + 2]; d[i + 3] = Math.max(d[i + 3], s[i + 3]); continue; }
+  d[i] = d[i] + (s[i] - d[i])*a; d[i + 1] = d[i + 1] + (s[i + 1] - d[i + 1])*a; d[i + 2] = d[i + 2] + (s[i + 2] - d[i + 2])*a; } }
+/* the ground's colour: grass by its slope against the sun, the road, the fields beyond the river, the lanes */
+function groundCol(x, y, z, n, sh, rd, stage, sx, sy){
+  const l = AMB + (1 - AMB)*Math.min(1, lam(n)*1.25)*(1 - sh);
+  // the road: packed earth with a lighter crown and ruts
+  const rw = 1.3 + Math.max(0, -y)*.012;
+  if (rd < rw){ const crown = rd < rw*.4; return lit('dirt', l, crown ? -1 : (Math.floor(y*1.5) % 3 === 0 ? 1 : 0)); }
+  // inside the wall: lanes from the gate to the hall and round, a cobbled square once the grounds are restored
+  if (y > 1 && y < 60 && Math.abs(x) < 54){ const lane = Math.abs(x) < 2.6 && y < 26 || (y > 18 && y < 23 && x > -48 && x < 50);
+    if (lane && stage >= 1) return stage >= 2 ? lit('stone', l*.92, ((Math.floor(x/2) + Math.floor(y/1.5)) % 2) ? 1 : 0) : lit('dirt', l, 1);
+    if (stage === 0 && fbm(x*.2, y*.2, 12, 2) > .58) return lit('dirt', l*.95, 1); }
+  // beyond the river: fields in strips, with hedges along their edges
+  if (y < RIVER(x) - RW(x) - 3){ const fx = x*.8 + y*.35, fy = y*.9 - x*.25, cell = Math.floor(fx/26) + Math.floor(fy/18)*7, kind = hash(cell, 3, 77);
+    const ex = ((fx % 26) + 26) % 26, ey = ((fy % 18) + 18) % 18; if (ex < 1.2 || ey < 1.1) return mix(lit('leaf', l*.8, 2), [40, 50, 40], .2);
+    if (kind < .35){ const stripe = Math.floor((fx + fy*.4)/1.6) % 2; return mix(lit('dirt', l, stripe && hash(Math.floor(fx), Math.floor(fy), 4) < .6 ? 0 : 1), lit('grass', l, 1), .25); }
+    if (kind < .62){ const stripe = Math.floor((fx*.3 + fy)/1.5) % 3 === 0; return mix(lit('grass', l, stripe ? 1 : 0), [214, 190, 110], .3); } }
+  const g = fbm(x*.11, y*.11, 5, 3); let nudge = g > .64 ? -1 : g < .34 ? 1 : 0; if (hash(Math.floor(x*2), Math.floor(y*2), 8) < .05) nudge += 1;
+  let c = lit('grass', l, nudge); if (stage === 0 && y > 1 && y < 60 && Math.abs(x) < 56 && fbm(x*.15, y*.15, 14, 2) > .55) c = mix(c, [150, 130, 90], .25);      // the old estate overgrown
+  return c; }
+/* a tree as the World Builder grows them: a tapering trunk, boughs, clumps round a core, lit from the sun's side */
+export function bigTree(B, x, by, r, seed, dark){
+  const T = Mask.win(x - r*1.2, by - r*1.6, x + r*1.2, by + 1); T.seg(x, by, x - .3, by - r*1.1, Math.max(.6, r*.11)); T.seg(x - .3, by - r*.8, x - r*.45, by - r*1.35, Math.max(.4, r*.07)); T.seg(x - .2, by - r*.9, x + r*.5, by - r*1.4, Math.max(.4, r*.07));
+  paint(B, T, (xx) => rc('wood', xx < x ? 2 : 4));
+  const cy = by - r*(r < 5 ? 1.3 : 1.65), C = Mask.win(x - r*2, cy - r*1.6, x + r*2, cy + r*1.4), rs = stream(seed*13 + 5);
+  C.ell(x, cy, r, r*.82); for (let i = 0; i < 7; i++){ const a = rs()*6.28, d = r*(.45 + rs()*.4); C.ell(x + Math.cos(a)*d, cy + Math.sin(a)*d*.75, r*(.38 + rs()*.2), r*(.32 + rs()*.18)); }
+  for (let i = 0; i < 4; i++) C.ell(x + (rs() - .5)*r*1.4, cy + r*.5 + rs()*r*.2, r*.3, r*.22, 0);      // light through the crown's foot
+  paint(B, C, (xx, yy, d, e) => { const l = -(xx - x)/r*.75 - (yy - cy)/r*.55 + (fbm(xx*.45, yy*.45, seed, 2) - .5)*1.1; let i = l > .65 ? 0 : l > .1 ? 1 : l > -.45 ? 2 : 3; if (dark) i = Math.min(4, i + 1); if (e > 0 && !dark) i = Math.max(0, i - 1);
+    return dark ? mix(rc('leaf', i), [40, 30, 60], .35) : mix(rc('leaf', i), [210, 140, 110], .18); });
+  if (dark) rimLight(B, [255, 190, 130], .5, -1, 0); }
+/* distant woods: a grove of crowns or a stand of firs, no trunks showing (at this distance a trunk is a lollipop's stick) */
+export function grove(B, x, by, r, pine, seed){
+  const rs = stream(seed*31 + 7), n = 2 + Math.floor(rs()*4), pts = []; for (let i = 0; i < n; i++) pts.push([x + (rs() - .5)*r*3, by + (rs() - .5)*r*.9, r*(.7 + rs()*.5)]); pts.sort((p, q) => p[1] - q[1]);
+  for (const [px, py, rr] of pts){ if (pine){ const M = Mask.win(px - rr, py - rr*2.5, px + rr, py + 1); M.poly([[px, py - rr*2.4], [px + rr*.8, py], [px - rr*.8, py]]); paint(B, M, (xx, yy, d, e) => rc('pine', e > 0 ? 1 : xx < px ? 2 : 3)); continue; }
+    const C = Mask.win(px - rr - 1, py - rr*1.5, px + rr + 1, py + 1).ell(px, py - rr*.6, rr, rr*.75); paint(B, C, (xx, yy, d, e) => { const l = -(xx - px)/rr*.8 - (yy - py + rr*.6)/rr*.6 + (vnoise(xx*.8, yy*.8, seed) - .5)*.8; return rc('leaf', l > .45 ? 1 : l > -.2 ? 2 : 3); }); } }
+export function smallTree(B, x, by, r, pine, seed, orchard){
+  if (pine){ const M = Mask.win(x - r*1.5, by - r*3.4, x + r*1.5, by + 1); for (let k = 0; k < 3; k++){ const top = by - r*3.2 + k*r*.8, w = r*(.7 + k*.33); M.poly([[x, top], [x + w, top + r*1.2], [x - w, top + r*1.2]]); } M.rect(x - .5, by - r*.6, 1, r*.6);
+    paint(B, M, (xx, yy, d, e) => rc('pine', e > 0 ? 0 : xx < x ? 1 : 3)); return; }
+  B.set(x, by, rc('wood', 3)); B.set(x, by - 1, rc('wood', 3)); const C = Mask.win(x - r - 1, by - 2*r - 2, x + r + 1, by).ell(x, by - r - 1, r, r*.85);
+  paint(B, C, (xx, yy, d, e) => { const l = -(xx - x)/r*.8 - (yy - (by - r - 1))/r*.5 + (vnoise(xx*.7, yy*.7, seed) - .5); let i = l > .5 ? 0 : l > -.1 ? 1 : l > -.6 ? 2 : 3; if (orchard && hash(xx, yy, seed) < .12) return hex(hash(xx, yy, 2) < .5 ? '#f4e0e8' : '#e8b8c8'); return rc('leaf', i); });
+  if (orchard) rimLight(B, [255, 200, 150], .45, -1, 0); }
+/* a banner on its pole in the guild's colours and design, its fly stirring; lit where the cloth turns to the sun */
+export function flag(g, f, design, cols, t){
+  const px = Math.round(f.x), py = Math.round(f.y); box(g, px, py - 1, 1, f.pole + 1, rc('wood', 2)); dot(g, px, py - 2, rc('gold', 0));
+  const ramps = cols.map(clothRamp), W = f.w, H = f.h;
+  for (let i = 0; i < W; i++){ const ph = i*.55 - t*(f.big ? 4.5 : 6), amp = (f.big ? 1.3 : .8)*Math.min(1, i/3), off = Math.round(Math.sin(ph)*amp + i/W*.8), sl = Math.cos(ph);
+    for (let j = 0; j < H; j++){ const tone = toneAt(design, i, j, W, H); let k = sl > .35 ? 0 : sl < -.35 ? 2 : 1; if (j === H - 1) k = 2; if (i === 0) k = 0;
+      let c = hex(ramps[tone][k]); if (j === 0) c = mix(c, [255, 220, 170], .3);
+      g.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; g.fillRect(px + 1 + i, py + j + off, 1, 1); } } }

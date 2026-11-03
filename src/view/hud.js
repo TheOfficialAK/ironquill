@@ -16,7 +16,7 @@ import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
 import { CLASSES, heroSheetStats } from '../sim/run.js';
 import { heroLayers } from './world.js';
-import { itemIcon } from './gearart.js';
+import { itemIcon, drawPortrait } from './gearart.js';
 import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse } from '../sim/items.js';
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
 import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey } from '../sim/people.js';
@@ -74,14 +74,13 @@ import { flagAt } from './bannerart.js';
 import { guildCols, heraldryOf } from '../sim/livery.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
 import { stewardFeast, stewardPreview, isStop } from '../sim/company.js';
-import { wornLine, gearHold, readyWord } from '../sim/wear.js';      // worn gear being mended (iq-m5-067j)
+import { wornLine, gearHold, readyWord, heldByGear } from '../sim/wear.js';      // worn gear being mended (iq-m5-067j)
 import { heardLegends, legendLine } from '../sim/legends.js';
 import { drawTipCard } from './tipcard.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
 import { friendsOf, friendName } from '../sim/friends.js';
 import { COATS } from '../sim/pastimes.js';
 
-const TITLE_ICON = new Image(); TITLE_ICON.src = 'icons/icon-512.png';
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
 /* sheets: the bar under them, the height they are measured in, and the ones that always fill the screen */
 const SHEET_FOOT = 24, SHEET_BIG = 3000, FULL_SHEETS = new Set(['map', 'stash', 'hero', 'log']);
@@ -374,7 +373,7 @@ export class Hud {
     const colw = Math.floor((W - 20) / 2);
     run.heroes.forEach((h, i) => {
       const x = 10 + (i % 2)*colw, y = partyY + 8 + (i >> 1)*28, bw = colw - 34;
-      blit(g, 'sslot', x, y); for (const n of heroLayers(h).slice(0, 2)){ const m = META[n]; g.drawImage(atlas, m[0] + 5, m[1] + 4, 16, 16, x + 1, y + 1, 16, 16); }
+      blit(g, 'sslot', x, y); drawPortrait(g, heroLayers(h), x + 1, y + 1, 2);      // the head at twice its size (iq-m5-082)
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
       T(g, h.name, x + 22, y, h.dead || h.grave ? RED : h.downed ? FAINT : CREAM); T(g, h.dead ? 'FALLEN' : h.grave ? 'WOUNDED' : h.downed ? 'DOWN' : 'Lv ' + h.lv, x + 22 + bw, y, h.dead ? RED : FAINT, 'right');
       g.fillStyle = '#121018'; g.fillRect(x + 22, y + 10, bw, 5); g.fillStyle = '#3a1418'; g.fillRect(x + 23, y + 11, bw - 2, 3);
@@ -683,16 +682,16 @@ export class Hud {
       if (label === 'THE COMPANY') this.hits.push({x: x + 8, y: by, w: w - 16, h: 14, fn: () => { this.open({k: 'realm'}); this.onFindCompany && this.onFindCompany(); }, tip: 'company'});      // tap: the realm map, centred on the Company (the user's point 11; its tip on a long press)
       this.tipT(g, label, x + 10, by + 3, GOLD, 'left', {'THE COMPANY': 'company', SQUADS: 'squads', 'AT THE HALL': 'jobs'}[label]); if (sub) T(g, sub, x + 16 + textWidth(label), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     const row = (n, right) => { const hh = G.heroes[n], lv = hh.lv || 1, xf = lv >= 100 ? 1 : Math.max(0, Math.min(1, (hh.xp || 0) / xpNeed(lv))), gp = gearPower(hh), hurt = injured(G, hh);
-      const wl = !hurt && wornLine(G, n), aw = px - 6 - (x + 36), act = heroActivity(G, n, hh, out, shift).replace(right === 'status' ? / \(heals in \d+ h\)$/ : /$^/, '') + (wl ? `; ${wl}` : ''), al = wrap(act, aw), cl = x + 36 + textWidth(n) + 12 + textWidth(`LV ${lv}`) + textWidth(hh.cls) > px - 12 - textWidth(`GEAR ${gp}`) ? 10 : 0, rh = Math.max(34, 24 + cl + al.length*10 + 2);      // worn gear (sim/wear.js); cl: a long name leaves no room for the calling beside it, so it goes on a line of its own under the bar (the UI audit, iq-m5-084)
+      const wl = !hurt && wornLine(G, n), wh = wl && heldByGear(G, n), aw = px - 6 - (x + 36), act = heroActivity(G, n, hh, out, shift).replace(right === 'status' ? / \(heals in \d+ h\)$/ : /$^/, '') + (wl ? `; ${wl}` : ''), al = wrap(act, aw), cl = x + 36 + textWidth(n) + 12 + textWidth(`LV ${lv}`) + textWidth(hh.cls) > px - 12 - textWidth(`GEAR ${gp}`) ? 10 : 0, rh = Math.max(34, 24 + cl + al.length*10 + 2);      // worn gear (sim/wear.js); cl: a long name leaves no room for the calling beside it, so it goes on a line of its own under the bar (the UI audit, iq-m5-084)
       blocks.push({h: rh, draw: ry => {
-        g.fillStyle = '#16131e'; g.fillRect(x + 8, ry, 22, 26); for (const L of heroLayers({cls: hh.cls, gear: hh.gear || {}}).slice(0, 2)){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0] + 5, mm[1] + 4, 16, 16, x + 11, ry + 5, 16, 16); }
+        g.fillStyle = '#16131e'; g.fillRect(x + 8, ry, 22, 26); drawPortrait(g, heroLayers({cls: hh.cls, gear: hh.gear || {}, name: n}), x + 11, ry + 5, 2);
         T(g, n, x + 36, ry + 2, CREAM); if (cl){ T(g, `LV ${lv}`, x + 36, ry + 20, GOLD); T(g, hh.cls, x + 42 + textWidth(`LV ${lv}`), ry + 20, FAINT); } else { T(g, `LV ${lv}`, x + 36 + textWidth(n) + 6, ry + 2, GOLD); T(g, hh.cls, x + 36 + textWidth(n) + 12 + textWidth(`LV ${lv}`), ry + 2, FAINT); } T(g, `GEAR ${gp}`, px - 6, ry + 2, DIM, 'right');
         g.fillStyle = '#121018'; g.fillRect(x + 36, ry + 12, aw, 4); g.fillStyle = '#8fd46a'; g.fillRect(x + 37, ry + 13, Math.round((aw - 2)*xf), 2);
         al.forEach((l, i) => T(g, l, x + 36, ry + 20 + cl + i*10, hurt ? '#ffb070' : out.has(n) ? GREEN : FAINT));
         if (right === 'status'){ const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock) / DAY * 24));
-          g.fillStyle = hurt ? '#6a4a2a' : wl ? '#5a4e2a' : '#3a5a2a'; g.fillRect(px, ry + 1, PW, 24); g.fillStyle = hurt ? '#2e2016' : wl ? '#2a2418' : '#1e2a1a'; g.fillRect(px + 1, ry + 2, PW - 2, 22);
+          g.fillStyle = hurt ? '#6a4a2a' : wh ? '#5a4e2a' : '#3a5a2a'; g.fillRect(px, ry + 1, PW, 24); g.fillStyle = hurt ? '#2e2016' : wh ? '#2a2418' : '#1e2a1a'; g.fillRect(px + 1, ry + 2, PW - 2, 22);
           if (hurt){ T(g, 'WOUNDED', px + PW/2, ry + 5, '#ffb070', 'center'); T(g, fit(`heals in ${hrs} h`, PW - 4), px + PW/2, ry + 15, '#c08a5a', 'center'); }
-          else if (wl){ T(g, 'MENDING', px + PW/2, ry + 5, '#e8c890', 'center'); T(g, fit(`gear by ${readyWord(G, gearHold(G, [n])).replace('tomorrow ', '')}`, PW - 4), px + PW/2, ry + 15, '#b8a070', 'center'); }      // gear being mended (sim/wear.js)
+          else if (wh){ T(g, 'MENDING', px + PW/2, ry + 5, '#e8c890', 'center'); T(g, fit(`gear by ${readyWord(G, gearHold(G, [n])).replace('tomorrow ', '')}`, PW - 4), px + PW/2, ry + 15, '#b8a070', 'center'); }      // gear being mended past fit to fight (sim/wear.js; light wear reads READY, iq-m5-092)
           else T(g, 'READY', px + PW/2, ry + 10, GREEN, 'center');
           if (globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.on) globalThis.__IQ_AUDIT.boxes.push({n: 'chip', x: px, y: ry + 1, w: PW, h: 24});      // its words stay inside it (the UI audit)
           if (!hurt) this.hits.push({x: px - 2, y: ry - 1, w: PW + 4, h: 28, fn: () => this.open({k: 'company', tab: 'next', prev: m}), tip: wl ? 'worn' : 'ready'}); else this.tipHit(px - 2, ry - 1, PW + 4, 28, 'wounded'); }      // the Company's next stop, from its READY chip (the user, 30 Oct)
@@ -743,7 +742,7 @@ export class Hud {
       else if (two.length) B.push({h: 14, draw: by => this.tipT(g, `A PATH AT LEVEL 10: ${two.map(s => SUBS[s][0].toUpperCase()).join(' OR ')}`, x + 10, by, DIM, 'left', 'subclass')}); }
     // chips: where, ready or wounded, mood, traits (tap a trait for what it means); a squad's chip follows it on the map (iq-m5-071)
     { const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock)/HOUR));
-      const chips = [[inCo ? 'IN THE COMPANY' : q ? `IN ${q.name.toUpperCase()}` : 'AT THE HALL', '#a8b8e8', '#1e2238', !inCo && q ? () => this.followSquadOn(q.id) : null, inCo ? 'company' : q ? 'followSquad' : 'jobs'], hurt ? [`WOUNDED · HEALS IN ${hrs} H`, '#ffb070', '#2e2016', null, 'wounded'] : wornLine(G, n) ? [wornLine(G, n).toUpperCase(), '#e8c890', '#2a2418', null, 'worn'] : ['READY', GREEN, '#1e2a1a', null, 'ready'], [`MOOD: ${moodWord(hh.mood || 0).toUpperCase()}`, DIM, '#16131e', null, 'mood']];
+      const chips = [[inCo ? 'IN THE COMPANY' : q ? `IN ${q.name.toUpperCase()}` : 'AT THE HALL', '#a8b8e8', '#1e2238', !inCo && q ? () => this.followSquadOn(q.id) : null, inCo ? 'company' : q ? 'followSquad' : 'jobs'], hurt ? [`WOUNDED · HEALS IN ${hrs} H`, '#ffb070', '#2e2016', null, 'wounded'] : heldByGear(G, n) ? [wornLine(G, n).toUpperCase(), '#e8c890', '#2a2418', null, 'worn'] : wornLine(G, n) ? ['READY · LIGHT WEAR', GREEN, '#1e2a1a', null, 'mending'] : ['READY', GREEN, '#1e2a1a', null, 'ready'], [`MOOD: ${moodWord(hh.mood || 0).toUpperCase()}`, DIM, '#16131e', null, 'mood']];
       { const cl = hurt && careLine(G, hh); if (cl) chips.push([cl.toUpperCase(), '#a8d8c8', '#16262a', null, 'bandaged']); }      // dressed or dosed on the road (sim/care.js)
       for (const t of traitsOf(Object.assign({name: n}, hh))) if (TRAITS[t]) chips.push([TRAITS[t][0].toUpperCase() + (SCARS[t] && (hh.scarCare || {})[t] ? ' · TENDED' : ''), '#e8c890', '#2a2418', null, (SCARS[t] ? 'scar:' : 'trait:') + t]);
       if (hh.drilled) chips.push([hh.drilled >= DRILL.cap ? 'DRILLED IN FULL' : `DRILLED ${hh.drilled} OF ${DRILL.cap}`, '#b8d8a8', '#1a241a', null, 'drill']);      // the towns' training yards (sim/people.js DRILL)
@@ -764,7 +763,7 @@ export class Hud {
       // the hero, twice the size, on a patch of floor
       const fx = Math.round(x + w/2 - 26), fy = by + 20; g.fillStyle = '#2a2418'; g.fillRect(fx + 6, fy + 70, 40, 6);
       g.save(); g.imageSmoothingEnabled = false; if (hurt) g.globalAlpha = .75;
-      for (const L of heroLayers({cls: hh.cls, gear})){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0], mm[1], mm[2], mm[3], fx + (13 - mm[4])*2, fy + (34 - mm[5])*2, mm[2]*2, mm[3]*2); } g.restore();      // by each layer's anchor (gloves and boots are cropped)
+      for (const L of heroLayers({cls: hh.cls, gear, name: n, sub: hh.sub})){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0], mm[1], mm[2], mm[3], fx + (13 - mm[4])*2, fy + (34 - mm[5])*2, mm[2]*2, mm[3]*2); } g.restore();      // by each layer's anchor (gloves and boots are cropped)
       this.tipT(g, `GEAR ${gearPower(hh)}`, x + w/2, by + 5*30 - 14, DIM, 'center', 'gearPower'); }});
     // the hero's numbers at their own level: health, damage per blow, armour, and a healer's prayer
     { const S0 = heroSheetStats(Object.assign({}, hh, {gear})), parts = [`HEALTH ${S0.hp}`, `DAMAGE ${S0.dmg} A BLOW`, `ARMOUR ${S0.armour}%`].concat(S0.heal ? [`HEALS ${S0.heal} A PRAYER`] : []);
@@ -872,7 +871,7 @@ export class Hud {
     let ly = y + 28; const R = G.recruits || [];
     if (!R.length) ly = para('Nobody is looking for work today. New faces come in every few days.', x + 10, ly, w - 20, FAINT) + 6;
     R.forEach((p, i) => { nine(g, 'slate', x + 8, ly, w - 16, 52);
-      g.fillStyle = '#16131e'; g.fillRect(x + 14, ly + 6, 22, 40); for (const L of heroLayers({cls: p.cls, gear: {}})){ const mm = META[L]; if (mm) spr(g, L, x + 25, ly + 44, false, 1); }
+      g.fillStyle = '#16131e'; g.fillRect(x + 14, ly + 6, 22, 40); for (const L of heroLayers({cls: p.cls, gear: {}, name: p.name})){ const mm = META[L]; if (mm) spr(g, L, x + 25, ly + 44, false, 1); }
       T(g, p.name, x + 44, ly + 6, CREAM); { const s0 = `${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  `, aw = T(g, s0, x + 44, ly + 16, DIM); this.tipT(g, `ACUMEN ${p.acumen.toFixed(2)}`, x + 44 + aw, ly + 16, DIM, 'left', 'acumen'); }
       { let tx = x + 44; p.traits.forEach((t, j) => { const nm = TRAITS[t][0] + (j < p.traits.length - 1 ? ' · ' : ''); this.tipT(g, nm, tx, ly + 27, GOLD, 'left', 'trait:' + t); tx += textWidth(nm + ' '); }); }
       this.button(g, x + w - 84, ly + 26, 70, `${p.fee} GOLD`, null); this.hits[this.hits.length - 1].fn = () => { const r = hire(G, i); save();
@@ -949,24 +948,7 @@ export class Hud {
     this.hits.push({x, y, w, h, fn: () => {}});
   }
 
-  /* ---------------------------------------------------------------- title: the guild needs an account before it runs */
-  title(g, W, H, top, cloud){
-    if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered
-    this.hits = [];
-    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#120f1a'); gr.addColorStop(.55, '#0b0910'); gr.addColorStop(1, '#07060a'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    glow(g, W/2, H*.33, 110, '255,190,110', .16);
-    const ic = TITLE_ICON, s = 96, iy = Math.round(H*.33 - s/2 - 18);
-    if (ic.complete && ic.naturalWidth){ const ix = Math.round(W/2 - s/2); g.save(); g.beginPath(); g.roundRect ? g.roundRect(ix, iy, s, s, 22) : g.rect(ix, iy, s, s); g.clip(); g.imageSmoothingEnabled = true; g.drawImage(ic, ix, iy, s, s); g.imageSmoothingEnabled = false; g.restore(); }
-    const tw = big(g, 'IRONQUILL', -999, -999, GOLD); big(g, 'IRONQUILL', Math.round(W/2 - tw/2), iy + s + 10, GOLD);
-    T(g, 'A GUILD THAT RUNS ITSELF', W/2, iy + s + 36, DIM, 'center');
-    const by = Math.round(H*.68), bw = 168, bx = Math.round(W/2 - bw/2);
-    const busy = cloud.mode === 'connecting' || cloud.signingIn;
-    if (cloud.mode === 'error') { T(g, 'No connection. Connect to the internet to sign in.', W/2, by + 6, RED, 'center'); this.button(g, bx, by + 20, bw, 'TRY AGAIN', 'retry'); }
-    else if (busy) T(g, cloud.signingIn ? 'Signing in...' : 'Connecting...', W/2, by + 6, DIM, 'center');
-    else { this.button(g, bx, by, bw, 'SIGN IN WITH GOOGLE', 'signin'); T(g, 'Your guild is saved to your account and', W/2, by + 30, FAINT, 'center'); T(g, 'follows you to any device.', W/2, by + 40, FAINT, 'center'); }
-    if (cloud.lastError) T(g, cloud.lastError, W/2, by + 56, RED, 'center');
-    T(g, (window.APP_VERSION || '').toUpperCase(), W/2, H - (this.bottom || 0) - 14, FAINT, 'center');
-  }
+  /* (the title card that asked for an account is the start page now: view/startpage.js, iq-m5-088) */
 
   /* ---------------------------------------------------------------- pop-up panels: everything fits on one screen, nothing scrolls */
   /* a sheet slides up and fades in when it opens, and its contents soften in when its tab changes */
@@ -1534,7 +1516,7 @@ export class Hud {
     const tip = P.full && P.full !== P.why ? Object.assign({}, tipOf('nextStop'), {more: `The Steward's reason: the Company ${P.full.replace(/^for /, 'goes for ')}.`}) : 'nextStop';
     if (P.stay) return {text: `Next: the Company ${P.why}. The Steward's choice.`, mine: false, tip};
     const T0 = G.realm.trip, gw = !isStop(P.place) && T0 && T0.phase === 'home' ? gearHold(G, T0.party || []) : 0;      // a contract waits for the Company's gear to be mended (sim/wear.js)
-    return {text: `Next stop: ${P.name}, the Steward's choice (${P.why})${gw && gw >= readyFor(G, T0) - HOUR/2 ? `, once its gear is mended (ready by ${readyWord(G, gw)})` : ''}.`, mine: false, tip};
+    return {text: `Next stop: ${P.name}, the Steward's choice (${P.why})${gw && gw >= readyFor(G, T0) - HOUR/2 ? `, once its gear is fit to fight (ready by ${readyWord(G, gw)})` : ''}.`, mine: false, tip};
   }
   partyLine(){
     const G = this.guild, T = G.realm.trip, s = T && T.site && siteById(T.site), left = T && T.end ? Math.max(0, (T.end - G.clock) / HOUR) : 0;
@@ -1644,7 +1626,7 @@ export class Hud {
     panel(g, 4, partyY, W - 8, 60, 'THE COMPANY');
     const colw = Math.floor((W - 20) / 2);
     run.heroes.forEach((h, i) => { const x = 10 + (i % 2)*colw, y = partyY + 8 + (i >> 1)*24, bw = colw - 34;
-      blit(g, 'sslot', x, y); for (const n of heroLayers(h).slice(0, 2)){ const m = META[n]; g.drawImage(atlas, m[0] + 5, m[1] + 4, 16, 16, x + 1, y + 1, 16, 16); }
+      blit(g, 'sslot', x, y); drawPortrait(g, heroLayers(h), x + 1, y + 1, 2);      // the head at twice its size (iq-m5-082)
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
       T(g, h.name, x + 22, y, h.downed ? FAINT : CREAM); T(g, h.downed ? 'DOWN' : 'Lv ' + h.lv, x + 22 + bw, y, FAINT, 'right');
       g.fillStyle = '#121018'; g.fillRect(x + 22, y + 10, bw, 5); g.fillStyle = '#3a1418'; g.fillRect(x + 23, y + 11, bw - 2, 3);

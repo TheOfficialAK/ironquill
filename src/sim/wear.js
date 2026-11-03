@@ -13,6 +13,14 @@
      rest), so after an ordinary contract it adds nothing; after a hard one a few hours. Only a contract waits for it
      (sim/trip.js: the player's pick and the Steward's alike; sim/squads.js): a walk to a town, the hall or the healers
      never does, and the Company always goes home to defend the hall.
+   - Fit to fight (iq-m5-092; the user, 3 Nov: "can we have a threshold for equipment before they actually need to be
+     'repaired' otherwise we'd be wasting a lot of time just sitting around waiting for them to mend the equipment"):
+     gear with WEAR.fit hours of work or less left (half the cap) is light wear and fit to fight; a contract waits only
+     while a hero's work is above it, and only until it falls to it (fitAt, gearHold). The rest is mended as they go: on
+     the road by the evening fire (RATE.road), at the camp, town or hall at its pace, and in a dungeon in the lulls
+     between fights at the road's slow pace (RATE.delve; no forward camp's smith down there). New wear is added on top
+     and capped as before. The hero's line says light wear plainly ("gear: light wear, fit to fight (mended by 16:00)")
+     and only a hold reads as one ("gear being mended: ready by 14:00").
    - The repairs bill is as it was (sim/steward.js stewardSettle): gold, booked in the ledger as Repairs.
    State: h.worn = {left: hours of work, at: clock of the last reckoning, rate: hours of work an hour}. Reckoned each
    hour (from sim/camps.js basesHour) and at every contract's end; deterministic, no dice. */
@@ -24,9 +32,9 @@ import { awayNames, pathBetween, legHours, placeName } from './company.js';
 import { worksServices } from './works.js';
 import { armouryMend } from './hall.js';      // the Armoury beside the forge (iq-m5-073)
 
-export const WEAR = {floor: .22, down: 1, lost: .75, back: .25, cap: 3};      // halved (the user, 2 Nov: "reduce the mending time")      // hours of mending work: each floor fought through, going down, a lost fight, a retreat; at most cap
+export const WEAR = {floor: .22, down: 1, lost: .75, back: .25, cap: 3, fit: 1.5};      // fit: light wear, fit to fight (iq-m5-092: half the cap)      // halved (the user, 2 Nov: "reduce the mending time")      // hours of mending work: each floor fought through, going down, a lost fight, a retreat; at most cap
 /* hours of work an hour, by who mends it */
-export const RATE = {road: .5, field: 1, kit: 1.25, smith: 2, camp: 2, great: 2.5, hall: 1, forgeTier: .25, hallSmith: .5, hallSmithCap: 1.5};
+export const RATE = {road: .5, delve: .5, field: 1, kit: 1.25, smith: 2, camp: 2, great: 2.5, hall: 1, forgeTier: .25, hallSmith: .5, hallSmithCap: 1.5};
 const SMITH_SVC = ['smithy', 'armoury'];
 
 /* the hours of mending a contract leaves on one hero's gear */
@@ -50,7 +58,7 @@ export function mendSpot(g, n){
   const site = id => campRepair(g, {site: id}) !== 1 ? {k: 'camp', rate: RATE.camp, by: 'the forward camp\'s smith'} : {k: 'field', rate: fieldRate(g), by: masters(g).length ? 'the heroes, with a master smith\'s apprentice' : 'the heroes themselves'};
   if (inCo && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){
     if (T.phase === 'out' || T.phase === 'back') return {k: 'road', rate: RATE.road, by: 'the heroes, by the evening fire'};
-    if (T.phase === 'delve') return site(T.site);
+    if (T.phase === 'delve') return {k: 'delve', rate: RATE.delve, by: 'the heroes, in the lulls between fights'};      // light wear carried in is patched slowly in a dungeon (iq-m5-092)
     const p = T.place; if (isCamp(p)) return {k: 'camp', rate: RATE.camp, by: 'the forward camp\'s smith'};
     if (placeById(p)){ const r = townRate(g, p); return r ? {k: 'town', rate: r, by: r >= RATE.great ? `the great forge of ${placeById(p).name}` : `the smiths of ${placeById(p).name}`} : {k: 'field', rate: fieldRate(g), by: 'the heroes themselves'}; }
     if (siteById(p)) return site(p);
@@ -81,14 +89,24 @@ export function wearHour(g){ for (const [n, h] of Object.entries(g.heroes || {})
 /* the clock time a hero's gear is mended (0: nothing to mend) */
 export function mendedAt(g, n){ const h = g.heroes && g.heroes[n], W = h && h.worn; if (!W || !(W.left > 1e-6)) return 0;
   const now = g.clock || 0, left = Math.max(0, W.left - Math.max(0, now - (W.at || now))/HOUR*(W.rate || RATE.field)); return left <= 1e-6 ? 0 : now + left/(W.rate || RATE.field)*HOUR; }
-/* the clock time the last of these heroes' gear is mended (0: all ready) */
-export function gearHold(g, names){ let t = 0; for (const n of names || []) t = Math.max(t, mendedAt(g, n)); return t > (g.clock || 0) ? t : 0; }
+/* the clock time the last of these heroes' gear is fit to fight (0: all ready): what holds a contract (iq-m5-092: only
+   work above WEAR.fit, and only until it falls to it; the rest is mended as they go) */
+export function gearHold(g, names){ let t = 0; for (const n of names || []) t = Math.max(t, fitAt(g, n)); return t > (g.clock || 0) ? t : 0; }
 export const isWorn = (g, n) => mendedAt(g, n) > (g.clock || 0);
+/* the clock time a hero's gear is fit to fight: its work falls to WEAR.fit at the pace it is mended now (0: fit already;
+   iq-m5-092) */
+export function fitAt(g, n){ const h = g.heroes && g.heroes[n], W = h && h.worn; if (!W || !(W.left > WEAR.fit + 1e-6)) return 0;
+  const now = g.clock || 0, rate = W.rate || RATE.field, left = Math.max(0, W.left - Math.max(0, now - (W.at || now))/HOUR*rate);
+  return left <= WEAR.fit + 1e-6 ? 0 : now + (left - WEAR.fit)/rate*HOUR; }
+/* is this hero's gear worn past fit, so it would hold a contract */
+export const heldByGear = (g, n) => fitAt(g, n) > (g.clock || 0);
 /* "14:00", or "tomorrow 02:00": the hour it is done, rounded up */
 export function readyWord(g, t){ const hr = Math.ceil(t/HOUR - 1e-6), clockHr = Math.floor((g.clock || 0)/HOUR), day = Math.floor(hr/24) - Math.floor(clockHr/24);
   return `${day > 0 ? 'tomorrow ' : ''}${String(hr % 24).padStart(2, '0')}:00`; }
-/* the hero line: "gear being mended: ready by 14:00", or null */
-export function wornLine(g, n){ const t = mendedAt(g, n); return t > (g.clock || 0) ? `gear being mended: ready by ${readyWord(g, t)}` : null; }
+/* the hero line: "gear being mended: ready by 14:00" when it holds a contract, "gear: light wear, fit to fight (mended by
+   16:00)" when it does not (iq-m5-092), or null */
+export function wornLine(g, n){ const t = mendedAt(g, n), now = g.clock || 0; if (!(t > now)) return null; const f = fitAt(g, n);
+  return f > now ? `gear being mended: ready by ${readyWord(g, f)}` : `gear: light wear, fit to fight (mended by ${readyWord(g, t)})`; }
 /* the Company's line: its gear being mended and when it is ready, or null */
 export function companyWornLine(g){ const T = g.realm && g.realm.trip; if (!T) return null; const t = gearHold(g, T.party || []); return t ? `gear being mended: ready by ${readyWord(g, t)}` : null; }
 
@@ -114,38 +132,45 @@ function smiths(g){ const out = [];
   return out; }
 /* is the Company's gear worn enough for the Steward to think of a smith: the worst member's work left at clock t */
 export const worstWork = (g, names, t) => Math.max(0, ...(names || []).map(n => workAt(g, n, Math.max(g.clock || 0, t || 0))));
-export const wornEnough = (g, names, t) => worstWork(g, names, t) > WEAR.cap*DETOUR.share;
+export const detourAbove = () => Math.max(WEAR.fit, WEAR.cap*DETOUR.share);      // (iq-m5-092: light wear never sends the Company to a smith)
+export const wornEnough = (g, names, t) => worstWork(g, names, t) > detourAbove();
 /* where the Steward would take the Company to have its gear mended before the contract at next (a site id, or null when
    not known), from place; o.until: when the rest at the camp here would end (clock), o.rest: the rest taken on arrival
    instead (hours). {place, by, why, hours, saves, rest} or null */
 export function smithDetour(g, place, names, next, o){
   if (!place || place === 'hall' || isCamp(place) || !names || !names.length || !g.heroes) return null;
   const t = g.clock || 0, work = names.map(n => workAt(g, n, t)), worst = Math.max(0, ...work);
-  if (worst <= WEAR.cap*DETOUR.share) return null;
+  if (worst <= detourAbove()) return null;
   if (placeById(place) && townRate(g, place) >= RATE.smith) return null;      // smiths here already
   const rateHere = Math.max(RATE.road, ...names.map(n => mendSpot(g, n).rate));
   if (rateHere >= RATE.smith) return null;      // the forward camp's smith already works on it here
   const O = o || {}, campLeft = Math.max(0, ((O.until || 0) - t)/HOUR), restThere = campLeft > 0 ? (O.rest || 0) : 0;
   const on = id => next && id !== next ? legHours(g, pathBetween(id, next, g)) : 0;
-  const stay = Math.max(campLeft, ...work.map(w => w/rateHere)) + on(place), save = (g.charter || {}).purse === 'Save';
+  // (iq-m5-092: the Company waits only for the work above WEAR.fit, here and at the smith; the rest is mended as it goes)
+  const stay = Math.max(campLeft, ...work.map(w => Math.max(0, w - WEAR.fit)/rateHere)) + on(place), save = (g.charter || {}).purse === 'Save';
   let best = null;
   for (const S of smiths(g)){ if (S.place === place) continue;
     const path = pathBetween(place, S.place, g), h = legHours(g, path); if (!(h > 0) || h > DETOUR.reach || (save && path.fare > 0)) continue;
-    const there = Math.max(restThere, ...work.map(w => Math.max(0, w - h*RATE.road)/S.rate)), go = h + there + on(S.place);
+    const there = Math.max(restThere, ...work.map(w => Math.max(0, w - h*RATE.road - WEAR.fit)/S.rate)), go = h + there + on(S.place);
     if (go <= stay - DETOUR.gain && (!best || go < best.go)) best = Object.assign({go, hours: h}, S); }
   if (!best) return null;
   const s = siteById(place), from = s ? s.name.replace(/^The /, 'the ') : placeName(place);
   return {place: best.place, by: best.by, hours: best.hours, rest: restThere > 0, saves: Math.round((stay - best.go)*10)/10, why: `to ${best.by} to mend its gear after ${from}, then on`};
 }
 
-/* the continuity engine's checks (sim/continuity.js): nobody sets out on a contract with gear still being mended, and
-   mending never holds anyone for long */
+/* the continuity engine's checks (sim/continuity.js): nobody sets out on a contract with gear worn past fit (light wear,
+   WEAR.fit or less, goes along and is mended as they go: iq-m5-092), nobody is held at rest for a contract by light wear,
+   and mending never holds anyone for long */
 export function wearFaults(g){
   const out = [], now = g.clock || 0, T = g.realm && g.realm.trip;
   // worn gear is only ever taken on at a contract's end and must be mended before the next one, so nobody on the way to
   // or inside a contract may still have mending left
-  if (T && T.kind === 'contract' && (T.phase === 'out' || T.phase === 'delve')) for (const n of T.party || []) if (mendedAt(g, n) > (T.start || 0) + 60) out.push(`${n} set out for a contract with gear still being mended`);
-  for (const q of (g.squads && g.squads.list) || []){ const S = q.trip; if (!S || S.recalled || now >= S.done) continue; for (const n of S.party || []) if (mendedAt(g, n) > (S.start || 0) + 60) out.push(`${n} set out with ${q.name} with gear still being mended`); }
+  if (T && T.kind === 'contract' && (T.phase === 'out' || T.phase === 'delve')) for (const n of T.party || []) if (fitAt(g, n) > (T.start || 0) + 60) out.push(`${n} set out for a contract with gear worn past fit to fight`);
+  for (const q of (g.squads && g.squads.list) || []){ const S = q.trip; if (!S || S.recalled || now >= S.done) continue; for (const n of S.party || []) if (fitAt(g, n) > (S.start || 0) + 60) out.push(`${n} set out with ${q.name} with gear worn past fit to fight`); }
+  // held at rest for its gear (sim/trip.js T.gearWait) while every member's is fit to fight: light wear never holds (iq-m5-092)
+  // (sim/trip.js tripStep lets it go the moment it is: a readyAt set by the gear's hold, T.readyAt <= T.gearWait)
+  if (T && T.phase === 'home' && T.gearWait && now < (T.readyAt || 0) - 60 && T.readyAt <= T.gearWait + 1){ const P = (T.party || []).filter(n => g.heroes[n]);
+    if (P.length && !gearHold(g, P)) out.push(`the Company is held for its gear though ${P.length > 1 ? 'all of it is' : 'it is'} fit to fight`); }
   for (const [n, h] of Object.entries(g.heroes || {})){ const W = h.worn; if (!W) continue;
     if (!(W.left >= 0) || W.left > WEAR.cap + 1e-6) out.push(`${n}'s gear has ${W.left} hours of mending`);
     if (!(W.rate > 0)) out.push(`${n}'s gear is mended at no pace at all`);
@@ -158,10 +183,10 @@ export function wearFaults(g){
 }
 
 export const WEAR_TIPS = {
-  worn: {title: 'Gear being mended', what: 'A hard fight dents armour and notches blades. Gear never breaks and nothing is lost, but it is mended before those heroes take another contract: the time shown is when it is done.',
+  worn: {title: 'Gear being mended', what: `A hard fight dents armour and notches blades; nothing breaks or is lost. Light wear (${WEAR.fit} hours of mending or less) is fit to fight; worse is mended down to it before a contract. The time shown is when they are ready.`,
     forWhat: 'Knowing when the Company or a squad can take its next contract.',
-    how: 'Floors fought, a hero going down, a lost fight and a retreat wear it. Mending runs alongside the rest after a contract, so only a hard one adds a few hours. A smith mends it faster; a walk to a town never waits for it.'},
-  mending: {title: 'Mending gear', what: `Hours of work to put worn gear right, ${WEAR.cap} at most after the hardest fight. The heroes do it themselves at a dungeon's camp; a smith does it twice as fast.`,
+    how: `Floors fought, a hero going down, a lost fight and a retreat wear it. Only work above ${WEAR.fit} hours holds a contract; the rest is mended as they go. A smith mends it faster; a walk to a town never waits for it.`},
+  mending: {title: 'Mending gear', what: `Hours of work to put worn gear right, ${WEAR.cap} at most after the hardest fight; ${WEAR.fit} or less is light wear, fit to fight. The heroes do it themselves at a dungeon's camp; a smith does it twice as fast.`,
     forWhat: 'Why the Company sometimes rests a little longer after a hard contract.',
-    how: 'Done on its own wherever the heroes rest. Sooner with the hall\'s Forge and a smith at work, in a town\'s smithy or armoury, at a forward camp, or with a master smith employed. After a very hard fight the Steward may go to a smith nearby.'}};
+    how: `Done wherever the heroes are. Only work above ${WEAR.fit} hours holds a contract. Sooner at the hall's Forge with a smith, a town's smithy or armoury, a forward camp, or with a master smith; after a very hard fight the Steward may go to one.`}};
 export { DAY };
