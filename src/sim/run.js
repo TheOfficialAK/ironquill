@@ -411,9 +411,10 @@ function spawnMonster(run, slot, x, y, room, scale, base){
 /* a Company of five or six (the user, 3 Nov): foes and guardians grow with the party, so an at-level five or six wins
    about as often as an at-level four (tools/gradetest.mjs PARTY=...); the packs carry more of what is shared out.
    Four or fewer: as before. PARTY_TUNE: the exponents on the party's size over four */
-export const PARTY_TUNE = {hp: 1.5, dmg: 1.25, boss: 1.75, bossDmg: 1.75};
+export const PARTY_TUNE = {hp: 1.5, dmg: 1.25, boss: 1.75, bossDmg: 1.75, heal: {5: .85, 6: .1}};      // heal: foes' blows the more for each healer past the first, by the party's size (a second healer outlasts its count, the more so in five: tools/gradetest.mjs, 3 Nov)
 function partySize(run){ const n = run.heroes.length; run.pk = Math.max(1, n / 4);
-  run.pkH = Math.pow(run.pk, PARTY_TUNE.hp); run.pkD = Math.pow(run.pk, PARTY_TUNE.dmg); run.pkB = Math.pow(run.pk, PARTY_TUNE.boss); run.pkBD = Math.pow(run.pk, PARTY_TUNE.bossDmg);
+  const hk = typeof PARTY_TUNE.heal === 'number' ? PARTY_TUNE.heal : (PARTY_TUNE.heal || {})[Math.min(6, n)] || 0, hf = run.pk > 1 ? 1 + hk*Math.max(0, run.heroes.filter(h => isHealer(h.cls)).length - 1) : 1;
+  run.pkH = Math.pow(run.pk, PARTY_TUNE.hp); run.pkD = Math.pow(run.pk, PARTY_TUNE.dmg)*hf; run.pkB = Math.pow(run.pk, PARTY_TUNE.boss); run.pkBD = Math.pow(run.pk, PARTY_TUNE.bossDmg)*hf;
   if (run.pk > 1 && !run.scene) for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread']) run.supplies[k] = Math.round(run.supplies[k]*run.pk); }
 function spawnFoe(run, kind, x, y, room, o){
   const k = o.k || FOES[kind], scale = o.scale || 1 + .28*run.dep;
