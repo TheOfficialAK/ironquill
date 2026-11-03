@@ -11,7 +11,8 @@ import { entry, blockOf, footOf, lightOf, isLow, DIRS, faced, lookOf, rotOf, rot
 import { REASONS } from './rules.js';
 
 const FLOOR = 1;
-/* G: {W, H, tiles, used, block, props, objs, decals, deco, keep, road, res, open(i), view}
+/* G: {W, H, tiles, used, block, props, objs, decals, deco, keep, road, res, open(i), soil(i), view}; soil(i): the ground grows
+   things (a town's planks do not: iq-m5-086);
    used/block/keep/road/res are per-cell arrays (keep may be a Set of cell indices); open(i) says the ground takes a
    thing (default: a floor cell) */
 export function placer(G){
@@ -31,6 +32,7 @@ export function placer(G){
     if (!E && !o.any) return 'unknown';
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0) return 'out';
       if (!(o.water ? G.tiles[i] === 2 || (E && E.wet && open(i)) : open(i)) && !L.includes('ground')) return 'ground';
+      if (G.soil && E && E.g === 'nature' && !G.soil(i, E) && !L.includes('ground')) return 'ground';      // (iq-m5-086: nothing grows through a deck, a pier or a boardwalk, nor pokes up over one)
       if (G.used && G.used[i] && !L.includes('taken')) return 'taken';
       if (kept(i) && !L.includes('kept')) return 'kept';
       if (G.road && G.road[i] && !o.road && !L.includes('road')) return 'road';

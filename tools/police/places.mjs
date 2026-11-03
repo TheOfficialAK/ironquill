@@ -65,7 +65,7 @@ export async function world(){
       if (!(b.doors || []).length) out.push(F('error', 'signatures', `${P.name}'s ${PL.BUILDINGS[s].name} has no door.`, at));
       // reachable: a free cell inside it joins the town's square by open ground
       const seen = new Uint8Array(d.W*d.H), sq = [Math.floor(L.square[0]), Math.floor(L.square[1])], pass = i => d.tiles[i] === T.FLOOR && !d.block[i]; let st = -1;
-      for (let r = 0; r < 12 && st < 0; r++) for (let dy = -r; dy <= r && st < 0; dy++) for (let dx = -r; dx <= r; dx++){ const i = (sq[1] + dy)*d.W + sq[0] + dx; if (i >= 0 && i < d.W*d.H && pass(i)){ st = i; break; } }
+      for (let r = 0; r < 24 && st < 0; r++) for (let dy = -r; dy <= r && st < 0; dy++) for (let dx = -r; dx <= r; dx++){ const i = (sq[1] + dy)*d.W + sq[0] + dx; if (i >= 0 && i < d.W*d.H && pass(i) && (!L.wide || L.wide[i])){ st = i; break; } }      // (from the street nearest the square: a village with no square has only its middle, which may fall inside a house, iq-m5-086)
       const q = st >= 0 ? [st] : []; if (st >= 0) seen[st] = 1; while (q.length){ const i = q.pop(), x = i % d.W; for (const j of [i + 1, i - 1, i + d.W, i - d.W]){ if (j < 0 || j >= d.W*d.H || seen[j] || Math.abs(j % d.W - x) > 1 || !pass(j)) continue; seen[j] = 1; q.push(j); } }
       let ok = false; for (let y = b.iy; y < b.iy + b.ih && !ok; y++) for (let x = b.ix; x < b.ix + b.iw && !ok; x++) if (seen[y*d.W + x]) ok = true;
       if (!ok) out.push(F('error', 'signatures', `${P.name}'s ${PL.BUILDINGS[s].name} cannot be walked into from the square.`, at));
