@@ -14,6 +14,7 @@ const ALL_SHOTS = [
   ['A2-dawn-grounds', {info: {scene: 'dawn', stage: 2, rank: 'B', cols: ['#7a1e24', '#d8dce4'], design: {div: 'quarterly', em: 'wolf'}}, ready: true}], ['A3-dawn-seat', {info: {scene: 'dawn', stage: 3, rank: 'S'}, ready: true}],
   ['B-night', {info: {scene: 'night', stage: 1}, ready: true}], ['C-lair', {info: {scene: 'lair', stage: 1, where: 'The Company is inside the Greywater Catacombs.'}, ready: true}],
   ['D-road', {info: {scene: 'road', stage: 1, where: 'The Company is on the road to Highmoor.'}, ready: true}],
+  ['D0-road-ruins', {info: {scene: 'road', stage: 0, where: 'The Company is on the road to Highmoor.'}, ready: true}], ['D3-road-seat', {info: {scene: 'road', stage: 3, rank: 'S', where: 'The Company is on the road to Highmoor.'}, ready: true}],
   ['loading', {info: {scene: 'dawn', stage: 1}, p: {books: 1, art: 1, hearths: 1, chronicle: .45, cloud: 1}}], ['signin', {info: {scene: 'dawn', stage: 1}, ready: true, gate: {mode: 'signedout'}}],
   ['new-guild', {info: {scene: 'dawn', stage: 0, fresh: true, rank: 'F', day: 1}, ready: true}], ['still', {info: {scene: 'dawn', stage: 2}, ready: true, still: true}]];
 const SHOTS = process.env.SHOTS ? ALL_SHOTS.filter(([n]) => process.env.SHOTS.split(',').some(k => n.startsWith(k))) : ALL_SHOTS;      // SHOTS=B,C: only those

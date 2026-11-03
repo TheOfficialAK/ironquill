@@ -74,8 +74,8 @@ export const NIGHT_LAYERS = ['room', 'front'];
 const WORKS = ['talksit', 'sipsit', 'sit', 'talksit'];
 export function nightFrom(info, L, data){
   const embers = new Parts(70), flick = t => .78 + .22*(Math.sin(t*9.1)*.4 + Math.sin(t*14.3 + 1)*.3 + vnoise(t*6, 0, 4)*.6);
-  return {id: 'night', title: 'fire', tag: '#d8b498', band: [60, 214], flick, parts: {L, data},
-    layers: [{c: L.room, par: .3, live: 'room'}, {c: null, par: .3, live: 'heroes'}, {c: L.front, par: .3, live: 'front'}],
+  return {id: 'night', title: 'forge', tag: '#d8b498', band: [60, 214], flick, parts: {L, data},
+    layers: [{c: L.room, live: 'room'}, {c: null, live: 'heroes'}, {c: L.front, live: 'front'}],
     live(which, g, t, dt, still, now){ const f = still ? 1 : flick(t), [fx, fy] = data.fire, I = now || info;
       if (which === 'heroes'){ const C = (I.company || []).slice(0, 4);
         C.forEach((m, i) => { const p = data.heroes[i]; if (!p || !m.layers) return; drawHero(g, {x: p[0], y: p[1], layers: m.layers, cls: m.cls, id: 'night' + i, work: WORKS[i], fc: p[0] < data.fire[0] ? 1 : -1, sc: 1, seat: true, ground: false}, t + i*1.3,
@@ -135,8 +135,8 @@ const RUNE = ['###|#..|##.|#..', '#.#|.#.|#.#|#.#', '###|.#.|.#.|###', '#..|##.|
 export function lairFrom(info, L, data){
   const pulse = t => { const k = (t % 6)/6; return k > .78 ? Math.sin((k - .78)/.22*Math.PI) : 0; };
   const mistA = mistStrip(260, 40, 51, '#9ad8d0'), mistB = mistStrip(260, 30, 63, '#c8e8e4'), sparks = new Parts(40), motes = new Parts(40);
-  return {id: 'lair', title: 'rune', tag: '#a8e0d8', band: [80, 226], parts: {L, data},
-    layers: [{c: L.rock, par: .3, live: 'door'}, {c: null, par: .3, live: 'heroes'}, {c: null, par: 1, live: 'mist'}],
+  return {id: 'lair', title: 'forge', tag: '#a8e0d8', band: [80, 226], parts: {L, data},
+    layers: [{c: L.rock, live: 'door'}, {c: null, live: 'heroes'}, {c: null, live: 'mist'}],
     live(which, g, t, dt, still, now){ const P = still ? .5 : pulse(t), I = now || info;
       if (which === 'heroes'){ const C = (I.company || []).slice(0, 4);
         C.forEach((m, i) => { const p = data.heroes[i]; if (!p || !m.layers) return; const br = data.braziers[p[0] < 72 ? 0 : 1];
