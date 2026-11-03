@@ -82,3 +82,17 @@ export async function leftovers(){
   out.push(F('info', 'audit leftovers', 'Seasons by the month, the scenes\' own things, dungeon looks by kind, the Pilgrims\' Way and a rescue\'s recruit held.', 'tools/police/audit116.mjs'));
   return out;
 }
+
+/* never a white-out in a busy fight (the others110 helper's find): real contracts in the browser, the canvas's mean
+   brightness sampled through the fights; a frame that jumps past the threshold fails (tools/washout116.cjs). Skipped
+   without a game server on PORT. The budget itself (view/fxbudget.js) is checked by reading: both flashes and both glows
+   draw from it */
+export async function washout(){
+  const out = [], port = process.env.PORT || 8765, { execSync } = await import('child_process');
+  for (const [f, need] of [['src/view/spells.js', ['takeFlash(', 'takeGlow(']], ['src/view/skillfx.js', ['takeFlash(', 'takeGlow(']], ['src/view/world.js', ['fxFrame(']]]){ const src = read(f); for (const n of need) if (!src.includes(n)) out.push(F('error', 'white-out', `${f} no longer draws its added light from the frame's budget (${n.replace('(', '')}).`, 'src/view/fxbudget.js')); }
+  try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); } catch (e){ out.push(F('info', 'white-out', `No game server on port ${port}: the white-out frames were not watched (tools/washout116.cjs).`, 'tools/washout116.cjs')); return out; }
+  let txt = ''; try { txt = execSync(`node tools/washout116.cjs /tmp/police-washout 3`, {cwd: ROOT, timeout: 1500000, encoding: 'utf8', env: Object.assign({}, process.env, {PORT: String(port)})}); } catch (e){ txt = String(e.stdout || '') + String(e.message || ''); }
+  const last = txt.trim().split('\n').slice(-2).join(' ');
+  out.push(F(/no white-out/.test(txt) ? 'info' : 'error', 'white-out', /no white-out/.test(txt) ? `Fights watched frame by frame: ${last}` : `A fight washed the screen out: ${last}`, 'tools/washout116.cjs', 'see /tmp/police-washout'));
+  return out;
+}
