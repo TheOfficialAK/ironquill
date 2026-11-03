@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-086`, 2026-11-03 05:47 UTC, 263 s. Layers: static, data, world.
+Build `iq-m5-094`, 2026-11-03 09:41 UTC, 436 s. Layers: static, data, world.
 
-**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 90 notes · 0 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **0 warnings** (wrong, inconsistent, or against a standing rule) · 95 notes · 0 proposals (what to build or change next).
 
 ## Notes
 
@@ -71,7 +71,7 @@ Build `iq-m5-086`, 2026-11-03 05:47 UTC, 263 s. Layers: static, data, world.
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "the purpose of a visit", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
-- **how** · 1159 tips say how to get, use or complete their thing (42 only describe); 53 handbook pages, 118 features each with a page; 1192 tips lead to their page.  
+- **how** · 1159 tips say how to get, use or complete their thing (44 only describe); 53 handbook pages, 118 features each with a page; 1194 tips lead to their page.  
   _where:_ src/view/tips.js
 - **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
   _where:_ src/sim/run.js LEECH_SOURCES
@@ -89,6 +89,8 @@ Build `iq-m5-086`, 2026-11-03 05:47 UTC, 263 s. Layers: static, data, world.
   _where:_ src/sim/arcs.js
 - **realm map** · Crossings on the realm map: 12 bridge stone, 3 bridge timber, 2 ferry timber; 9 landings, 62 dungeons' pictures, 202 roads and streets walked (809 points over water, each on a deck).  
   _where:_ src/world/crossings.js
+- **realm map** · Seasons by the calendar: Thawmoot bud, Seedtide fresh, Blossomtide fresh, Highsun summer, Haysel summer, Reaping summer, Leaffall turn, Mistmoon autumn, Hearthfall fall, Frostmoot bare, Deepwinter bare, Candlemark bare; night from 21:00, a quarter of the windows or fewer lit by midnight.  
+  _where:_ src/view/realmmap.js
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
 - **seats** · Seats in the registry: 13 kinds.  
@@ -97,8 +99,16 @@ Build `iq-m5-086`, 2026-11-03 05:47 UTC, 263 s. Layers: static, data, world.
   _where:_ src/view/skillart2.js:16
 - **text** · Double space in "eee  eee eee"  
   _where:_ src/view/skillart2.js:31
-- **tooltips** · 1201 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 1203 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
+- **town life** · 127 performances for 125 activities; 25 trades for the townsfolk.  
+  _where:_ src/view/perform.js
+- **weather** · Lightning: 3.7 flashes a minute in a full storm, at most 0.14 white at the top of the view, rising 0.023 a frame, never under 5.0 s apart.  
+  _where:_ src/view/wxmix.js
+- **weather** · 10 open rooms watched through rain, sleet and snow: 359517 pixels fell, 0 inside; 142800 puddles, 0 inside.  
+  _where:_ src/view/weather.js
+- **weather** · 330 days of three realms by the game minute (239 changes of weather): the sky's levels move by at most 0.015 a minute (wet), the light by 1.67 levels; layers slide 0.15 px a frame panning, puddles 0.00.  
+  _where:_ src/view/wxmix.js
 - **world** · Grandeur: the capital 352 cells across with 540 buildings, its tallest 334 px (11.1 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _where:_ view/buildart.js GRAND
 - **world** · Highmoor (capital): a great city 352 cells across, 540 buildings in its quarters (mid 210, craft 73, merchant 74, poor 75, noble 67, old 14, suburb 16); squares: market, palace, cathedral; landmarks: palace, cathedral, lake, tiltyard; its river under 3 bridges; 16 suburban houses.  
@@ -181,7 +191,7 @@ Build `iq-m5-086`, 2026-11-03 05:47 UTC, 263 s. Layers: static, data, world.
   _where:_ src/world/grow.js
 - **world** · Every one of the 12 lasting places keeps every work it was offered.  
   _where:_ src/world/towns.js
-- **world** · A storm over 5 open inns and taverns: 658640 drop pixels drawn, none over a room's inside.  
+- **world** · A storm over 5 open inns and taverns: 170898 drop pixels drawn, none over a room's inside.  
   _where:_ view/weather.js
 - **world** · 5 lasting places have an inn and a tavern, each with rooms upstairs; the heroes choose between them by temperament.  
   _where:_ view/citymap.js lodgeFor
