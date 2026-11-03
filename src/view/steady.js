@@ -10,8 +10,9 @@
    - the order drawn: two people side by side, their depths a hair apart and nudged back and forth, swapped who stood in
      front every frame; now a figure's depth follows its true depth with a little slack, and a tie goes by who it is
      (depthOf).
-   The crowd's own steps now run every frame too (view/crowd.js CROWD.hz), so a walker held up by someone no longer
-   steps into them on one frame and is pulled back out on the next.
+   A walker held up by someone stepped into them on one frame and was pulled back out on the next (the crowd steps thirty
+   times a second, view/crowd.js): the drawn place keeps a thirtieth of a tile of play (posOf), so that never shows; a
+   walker wavering left and right round someone now holds its side, and one getting nowhere stops or slips past.
    Purely the view's: nothing here reaches the sim. */
 
 export const STEADY = {on: true, go: .45, stop: .18, tau: .1, slack: .06, turn: .35, play: .03};

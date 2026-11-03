@@ -36,7 +36,7 @@ import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
-import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf } from './perform.js';      // doing what they say (iq-m5-083)
+import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep } from './perform.js';      // doing what they say (iq-m5-083)
 import { crowdStep, CROWD } from './crowd.js';
 import { SIT, seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep } from './seating.js';
 import { BUILDINGS, sigBuildings, YARD_SIZE, feastAt } from '../sim/places.js';
@@ -2061,7 +2061,8 @@ export class CityMap {
       if (L.kind !== 'village' && (b.svc === 'tavern' || b.svc === 'inn' && !(bySvc.tavern || []).length) && (L.kind !== 'capital' || n % 2 === 0)) for (let k = 0; k < (big && L.kind === 'capital' ? 2 : 1); k++) add(`pb${n}c${k}`, k % 2 ? 'tf_woman_b' : 'tf_noble_f', {companion: true, role: 'courtesan'}); });
     this.goods = [...(bySvc.market || []), ...(bySvc.docks || []), ...(bySvc.tradepost || []), ...(bySvc.inn || []), ...(bySvc.tavern || []), ...(bySvc.smithy || []), ...(bySvc.fishmarket || []), ...(bySvc.mine || [])];
   }
-  walker(id, name, layers, x, y, o){ return Object.assign({id, name, layers, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4}, o || {}); }
+  walker(id, name, layers, x, y, o){ return Object.assign({id, name, layers, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4,
+    pf: null, trade: null, attend: null, attendTask: null, task: null, sitWork: null, _shuf: 0, _sdT: 0, _sdQ: null, _sd: 0, _pgT: 0, _pgX: null, _pgY: 0, _stk: 0}, o || {}); }      // (every walker the same shape from the start: a great city's thousand stay quick to read, iq-m5-083)
   /* a free spot in a building (or on a street when it has none) */
   near(b){ if (b && b.cells && b.cells.length) return b.cells[Math.floor(Math.random()*b.cells.length)].slice(); const S = this.L.streets; return S.length ? S[Math.floor(Math.random()*S.length)].slice() : null; }
   /* just outside a building's door (shopkeepers at their doorsteps, people in and out) */
@@ -2254,6 +2255,7 @@ export class CityMap {
       if (w.cast && (w.seated || w.seatGo)) unseat(w, SB);      // taken up by a happening: on their feet at once
       if (w.glide){ seatStep(w, dt, SB); continue; }      // settling onto a seat or getting up (view/seating.js)
       if (w.hero && perfStep(this, w, dt, o)) continue;      // a hero at what the life engine says they are doing (view/perform.js, iq-m5-083)
+      if (w.attend) keeperStep(this, w);      // (its hero gone: back to its own work)
       if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy);
         // a cart (the user's point 17): eases down into a corner and away out of it, its team at a walk, never sliding round
         // at full speed; its stride and wheels go by the ground it covers (odo, view/world.js)

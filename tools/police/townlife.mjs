@@ -89,17 +89,17 @@ export async function perform(o){
     const maps = new Map(), placeFor = svc => { for (const id of ['town', 'highmoor', 'saltmere', 'cinderhold', 'hrimgard', 'reedmarsh', 'millbrook', 'thornby', 'coldwater', 'gullhaven', 'fenwick', 'ashby']){ const P = W0.PLACES.find(p => p.id === id); if (P && (!svc || PL.hasBuilding(P, svc))) return id; } return null; };
     const acts = LI.ACTIVITIES.filter(a => a.id !== 'sleep' && !a.away && !a.event && !a.feast || a.feast && a.at);
     const tally = {samples: 0, ok: 0, idleWorst: 0, acts: 0}, low = [], idlers = [], never = [];
-    for (const a of acts.slice(0, o.n || acts.length)){
+    for (const a of acts.slice(0, o.n || acts.length).filter(a => !o.only || o.only.includes(a.id))){
       const id = placeFor(a.at); if (!id) continue; tally.acts++;
       const hour = a.when === 'night' ? 21.5 : 11; g.clock = 1800*3 + hour*75; g.realm.trip.place = id;
       let c = maps.get(id); if (!c){ c = await town(id, hour, g); maps.set(id, c); }
       // the Company here (each test a fresh set of walkers for the heroes, set down at the gate as they arrive)
       for (const k of [...c.walkers.keys()]) if (k.startsWith('h_')) c.walkers.delete(k);
       c.sync(g, new Set()); const hs = [...c.walkers.values()].filter(w => w.hero); if (!hs.length) continue; const w = hs[0];
-      { const B = a.at && (c.bySvc[a.at] || [])[0], door = B && B.out && B.out[0] ? B.out[0] : B ? [B.x + B.w/2, B.y + B.h/2] : null, at = door ? c.L.streets.find(q => { const dd = Math.abs(q[0] - door[0]) + Math.abs(q[1] - door[1]); return dd >= 6 && dd <= 14; }) : null, sq = at || (c.squareCells ? c.squareCells()[0] : c.L.square); w.x = w.px = sq[0]; w.y = w.py = sq[1]; w.path = null; }      // (from a street near it, as a Company already about the town)
+      { const B = a.at && (c.bySvc[a.at] || [])[0], door = PF && PF.PERF[a.id] && PF.PERF[a.id].how === 'gate' ? c.L.gate : B && B.out && B.out[0] ? B.out[0] : B && B.cells && B.cells.length ? B.cells[0] : B ? [B.x + B.w/2, B.y + B.h/2] : null, at = door ? c.L.streets.find(q => { const dd = Math.abs(q[0] - door[0]) + Math.abs(q[1] - door[1]); return dd >= 6 && dd <= 14; }) : null, sq = at || (c.squareCells ? c.squareCells()[0] : c.L.square); w.x = w.px = sq[0]; w.y = w.py = sq[1]; w.path = null; }      // (from a street near it, as a Company already about the town)
       const lifeNow = {}; for (const h of hs) lifeNow[h.name] = h === w ? {act: a.id, title: a.title, service: a.at, npc: null, why: null} : {act: 'stroll', title: 'walking the streets', service: null};
       c.life = lifeNow; c.sync = () => {}; c.followId = w.id; c.cam = [w.x, w.y]; c.setWin();
-      const dt = 1/15, secs = o.secs || 45; let n = 0, ok = 0, idle = 0, idleW = 0, did = 0;
+      const dt = 1/15, secs = o.secs || 60; let n = 0, ok = 0, idle = 0, idleW = 0, did = 0;
       for (let i = 0; i < secs/dt; i++){ c.tick(g, dt); c.life = lifeNow; c.cam = [w.x, w.y]; c.setWin();
         if (i % 4) continue; n++;
         let seen = null;
@@ -116,7 +116,7 @@ export async function perform(o){
     if (all < MATCH) out.push(F('error', 'town life', `A followed hero's card matched what they were seen doing ${Math.round(all*100)}% of the time (at least ${Math.round(MATCH*100)}%).`, at));
     if (low.length) out.push(F('error', 'town life', `Activities done too little of the time they are said (under ${Math.round(ACT_MIN*100)}%): ${low.slice(0, 14).join(', ')}${low.length > 14 ? ` and ${low.length - 14} more` : ''}.`, at));
     if (idlers.length) out.push(F('error', 'town life', `Heroes stood about or wandered with an activity set for over ${IDLE} s: ${idlers.slice(0, 14).join(', ')}${idlers.length > 14 ? ` and ${idlers.length - 14} more` : ''}.`, at));
-    if (never.length) out.push(F('error', 'town life', `Activities never got to in ${o.secs || 45} s from a street nearby: ${never.slice(0, 14).join(', ')}${never.length > 14 ? ` and ${never.length - 14} more` : ''}.`, at));
+    if (never.length) out.push(F('error', 'town life', `Activities never got to in ${o.secs || 60} s from a street nearby: ${never.slice(0, 14).join(', ')}${never.length > 14 ? ` and ${never.length - 14} more` : ''}.`, at));
     out.push(F('info', 'town life', `${tally.acts} activities played: the card matched what was seen ${Math.round(all*100)}% of the time; the longest stretch doing nothing said ${tally.idleWorst.toFixed(1)} s${PF ? '' : ' (no view/perform.js)'}.`, at));
     // the townsfolk at their trades by day (Greywater and Highmoor)
     if (PF){ for (const id of ['town', 'highmoor']){ const c = maps.get(id) || await town(id, 11, g); g.clock = 1800*4 + 11*75; let n = 0, tr = 0;

@@ -18,7 +18,7 @@ import { passable } from '../sim/path.js';
 import { hashSeed } from '../sim/rng.js';
 import { SIT_WORK } from './rigdata.js';
 
-export const CROWD = {on: true, hz: 240, pad: 4, thru: 1.3, thruDur: 1, give: 1.4, push: .7, maxBodies: 220,
+export const CROWD = {on: true, hz: 30, pad: 4, thru: 1.3, thruDur: 1, give: 1.4, push: .7, maxBodies: 220,
   look: 1.5, dodge: .9, side: .8, sideHold: .8, near: 1.1, stuck: .12};      // passing: someone coming the other way within `look` tiles makes both keep to their right for `dodge` s, `side` of a step aside
 export const crowdStats = {frames: 0, bodies: 0, moved: 0, thru: 0, gave: 0, ms: 0};
 
@@ -32,8 +32,10 @@ const noBody = (w, o) => !w || w.away || w.downed || w.outOfTown || w.dead || w.
    speed(w): its walking speed}; dt the frame's seconds */
 export function crowdStep(d, list, dt, o){
   if (!CROWD.on || !(dt > 0)) return; o = o || {};
-  // every frame (iq-m5-083: at thirty a second, a walker held up stepped into the one ahead on the frame between and was
-  // pulled back on the next, flickering; only a frame far quicker than any screen's is put together with the next)
+  // thirty times a second at most (a frame's step is a hair's breadth; the steps since are taken again together). A walker
+  // held up steps into the one ahead on the frame between and is pulled back on the next: under a thirtieth of a tile,
+  // which the drawing never shows (view/steady.js posOf, gaitOf, depthOf; iq-m5-083 measured every frame as well, the
+  // same to the eye at twice the cost)
   o._acc = (o._acc || 0) + dt; if (o._acc < 1/CROWD.hz - 1e-4) return; dt = Math.min(.25, o._acc); o._acc = 0;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   const H = o._hash || (o._hash = new BodyHash(1.25)); H.clear();

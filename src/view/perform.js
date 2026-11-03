@@ -215,7 +215,7 @@ const SHOP = {Merchant: 'the merchant\'s', Armourer: 'the armourer\'s', Jeweller
 export function nameOf(B, map){
   if (!B) return 'the square'; if (B.sq) return 'the square'; const n = B.name || '';
   if (!n) return B.svc === 'market' ? 'the market' : 'the ' + B.svc;
-  if (SHOP[n]) return SHOP[n]; if (/^The /.test(n)) return n;
+  if (SHOP[n]) return SHOP[n]; if (/^The [a-z]/.test(n)) return 'the' + n.slice(3); if (/^The /.test(n)) return n;      // (the park, the quays; The Drowned Lantern)
   if (map && map.P && n.startsWith(map.P.name + ' ')) return 'the ' + n;
   if (!/[A-Z]/.test(n.slice(1))) return 'the ' + n.charAt(0).toLowerCase() + n.slice(1);
   return n; }
@@ -245,29 +245,39 @@ function buildingFor(map, w, a, P){
     const A = map.bySvc[s]; if (A && A.length) return nearestB(A, w); }
   return null;
 }
+/* every prop and thing of the town by the cell it stands on, once (a great city has thousands: spotsAt reads a building's cells) */
+function thingGrid(map){ if (map._things) return map._things; const d = map.L.d, G = new Map(), add = q => { const k = q.y*d.W + q.x; let L = G.get(k); if (!L) G.set(k, L = []); L.push(q); };
+  for (const p of d.props || []) add({type: p.type, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1});
+  for (const o of (d.objs || []).concat(map.L.objs || [])) add({type: o.type, x: o.x, y: o.y, w: o.w || 1, h: o.h || 1});
+  return (map._things = G); }
 /* free furniture spots inside B of the given kinds: [{at, face, type}] (beside it, facing it), worked out once a kind */
 function spotsAt(map, B, types, shoot){
   if (!B || B.sq || !types) return [];
   const key = (shoot ? 's:' : '') + types.join(','), M = B._pf || (B._pf = {}); if (M[key]) return M[key];
   const d = map.L.d, inB = (x, y) => x >= B.ix && x < B.ix + B.iw && y >= B.iy && y < B.iy + B.ih, out = [];
   const free = (x, y) => { const i = Math.floor(y)*d.W + Math.floor(x); return inB(Math.floor(x), Math.floor(y)) && d.tiles[i] === T.FLOOR && !d.block[i]; };
-  const things = [...(d.props || []).map(p => ({type: p.type, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1})), ...(d.objs || []).concat(map.L.objs || []).map(o => ({type: o.type, x: o.x, y: o.y, w: o.w || 1, h: o.h || 1}))].filter(q => inB(q.x, q.y) && types.includes(q.type));
+  const G = thingGrid(map), things = []; for (let y = B.iy; y < B.iy + B.ih; y++) for (let x = B.ix; x < B.ix + B.iw; x++){ const L = G.get(y*d.W + x); if (L) for (const q of L) if (types.includes(q.type)) things.push(q); }
   const seen = new Set();
   for (const q of things){ const dirs = shoot ? [[-3, 0], [0, -3], [-3, -1], [-2, -2], [-4, 0], [0, -4]] : [[0, q.h], [q.w, 0], [-1, 0], [0, -1], [q.w, q.h - 1], [q.w - 1, q.h]];
     for (const [dx, dy] of dirs){ const x = q.x + dx, y = q.y + dy, k = x + ',' + y; if (seen.has(k) || !free(x, y)) continue; seen.add(k); out.push({at: [x + .5, y + .5], face: {x: q.x + q.w/2, y: q.y + q.h/2}, type: q.type}); if (shoot) break; } }      // (every free side of it: two at an anvil, the smith and the one waiting on it)
   return (M[key] = out);
 }
+/* the spots in use (a performance's, a task's, a trade's): a great city has a thousand people */
+function usedSpots(map){ if (map._used && map.clock - map._usedAt < .5) return map._used;      /* (gathered afresh twice a second; a spot taken meanwhile is added as it is taken) */ const used = map._used || (map._used = new Set()); used.clear(); map._usedAt = map.clock;
+  for (const q of map.walkers.values()){ const s = q.pf && q.pf.spot || q.task; if (s && s.at) used.add(s.at.join()); if (q.trade && q.trade.at) used.add(q.trade.at.join()); } return used; }
+const claim = (map, s) => { if (s && s.at && map._used) map._used.add(s.at.join()); };
 /* a spot no one else is using (a hero's or a townsperson's performance, or anyone standing on it) */
 function freeSpot(map, w, S, order){
-  const used = new Set(); for (const q of map.walkers.values()){ if (q === w) continue; const s = q.pf && q.pf.spot || q.task; if (s && s.at) used.add(s.at.join()); if (q.trade && q.trade.at) used.add(q.trade.at.join()); }
-  const open = S.filter(s => !used.has(s.at.join())); if (!open.length) return null;
+  const used = usedSpots(map), mine = new Set([w.pf && w.pf.spot, w.task, w.trade].filter(q => q && q.at).map(q => q.at.join()));
+  const open = S.filter(s => { const k = s.at.join(); return !used.has(k) || mine.has(k); }); if (!open.length) return null;
   let best = null, bd = 1e9; for (const s of open){ const r = order ? Math.max(0, order.indexOf(s.type)) : 0, dd = Math.abs(s.at[0] - w.x) + Math.abs(s.at[1] - w.y) + Math.random()*3 + r*8; if (dd < bd){ bd = dd; best = s; } } return best;      // (the first kinds first: the altar before a pew)
 }
 /* a free cell inside B (or the square) to stand at, facing its middle */
 function standIn(map, w, B){
   const cells = B && B.cells && B.cells.length ? B.cells : map.squareCells(); if (!cells.length) return null;
-  const used = new Set([...map.walkers.values()].filter(q => q !== w && q.pf && q.pf.spot).map(q => q.pf.spot.at.map(Math.floor).join()));
-  for (let t = 0; t < 8; t++){ const c = cells[Math.floor(Math.random()*cells.length)]; if (!used.has(c.map(Math.floor).join())){ const cx = B && !B.sq ? B.x + B.w/2 : c[0] + 1, cy = B && !B.sq ? B.y + B.h/2 : c[1] + 1; return {at: c.slice(), face: {x: cx, y: cy}}; } }
+  const U = usedSpots(map), used = new Set([...U].map(k => k.split(',').map(v => Math.floor(+v)).join())), mine = w.pf && w.pf.spot ? w.pf.spot.at.map(Math.floor).join() : null; if (mine) used.delete(mine);
+  const pick = []; for (let t = 0; t < 10; t++) pick.push(cells[Math.floor(Math.random()*cells.length)]); pick.sort((p, q) => Math.abs(p[0] - w.x) + Math.abs(p[1] - w.y) - Math.abs(q[0] - w.x) - Math.abs(q[1] - w.y));      // (the nearer side of a great park or quay)
+  for (const c of pick){ if (!used.has(c.map(Math.floor).join())){ const cx = B && !B.sq ? B.x + B.w/2 : c[0] + 1, cy = B && !B.sq ? B.y + B.h/2 : c[1] + 1; return {at: c.slice(), face: {x: cx, y: cy}}; } }
   return null;
 }
 /* walk w to (x, y): along the streets when near the camera, else simply there */
@@ -325,10 +335,10 @@ function startPerf(map, w, a, o, avoid, over){
   if (!sp && P.alt){ const S2 = spotsAt(map, B, P.alt.at, P.alt.pose === 'shoot'), q = freeSpot(map, w, S2); if (q){ sp = q; pose = P.alt.pose; now = P.alt.now; } }
   if (!sp && P.how === 'sit' && S && S.length){ pf.state = 'wait'; }
   if (!sp && (P.how === 'stand' || !S || !S.length)) sp = standIn(map, w, B);
-  if (!sp){ const d = map.doorstep(B) || map.near(B); pf.state = 'wait'; pf.spot = {at: d, face: {x: B.x + B.w/2, y: B.y + B.h/2}}; pf.pose = 'look'; walkTo(map, w, d); return; }      // all taken: waiting by the door for a turn
+  if (!sp){ const d = map.doorstep(B) || map.near(B); pf.state = 'wait'; pf.spot = {at: d, face: {x: B.x + B.w/2, y: B.y + B.h/2}}; pf.pose = 'look'; walkTo(map, w, d) || beginPerf(map, w); return; }      // all taken: waiting by the door for a turn
   if (pf.state === 'wait'){ pf.state = 'go'; }
   if (P.byType && sp.type && P.byType[sp.type]) now = P.byType[sp.type];      // (the words for the very thing they are at: a pew, not the altar)
-  pf.spot = sp; pf.pose = pose; pf.now = now;
+  pf.spot = sp; pf.pose = pose; pf.now = now; claim(map, sp);
   walkTo(map, w, sp.at) || map.arrive(w);
 }
 /* there: doing it */
@@ -362,7 +372,7 @@ const faceTo = (w, f) => { if (f) w.facing = (f.x - w.x - (f.y - w.y)) >= 0 ? 1 
 /* a round of the town: three or four sights (the square, a temple's steps, the market, a garden, the gate), a pause at each */
 function roundStart(map, w, B){
   const pf = w.pf, L = map.L, pts = [], add = p => { if (p) pts.push(p); };
-  if (B && !B.sq && B.cells && B.cells.length) for (let k = 0; k < 3; k++) add(B.cells[Math.floor(Math.random()*B.cells.length)].slice());
+  if (B && !B.sq && B.cells && B.cells.length){ for (let k = 0; k < 3; k++) add(B.cells[Math.floor(Math.random()*B.cells.length)].slice()); pts.sort((p, q) => Math.abs(p[0] - w.x) + Math.abs(p[1] - w.y) - Math.abs(q[0] - w.x) - Math.abs(q[1] - w.y)); }      // (in by the nearer side)
   else { const sq = map.squareCells(); if (sq.length) add(sq[Math.floor(Math.random()*sq.length)].slice());
     for (const s of ['temple', 'market', 'gardens', 'inn', 'smithy', 'guild', 'board']){ const A = map.bySvc[s]; if (A && A.length && Math.random() < .55){ const b = A[Math.floor(Math.random()*A.length)]; add(map.doorstep(b) || map.near(b)); } }
     if (pts.length < 3) add(map.street(w.x, w.y, 20)); if (pts.length < 3) add(map.street(w.x, w.y, 30)); }
@@ -401,6 +411,9 @@ function attend(map, w, pf){
   q.attendTask = {at, face: {x: w.x, y: w.y}, act: pose};
   if (!walkTo(map, q, at)){ q.task = q.attendTask; }
 }
+/* a keeper whose hero has gone (left the town, moved on to something else) goes back to its own work */
+export function keeperStep(map, q){ const w = q.attend; if (w && map.walkers.get(w.id) === w && w.pf && w.pf.keeper === q) return false;
+  q.attend = null; q.attendTask = null; q.task = null; q.anim.work = null; q.wait = 0; return true; }
 /* a keeper arriving where it was called */
 export function attendArrive(map, q){ if (!q.attend || !q.attendTask) return false; q.task = Object.assign({}, q.attendTask, {face: {x: q.attend.x, y: q.attend.y}}); return true; }
 
@@ -444,7 +457,7 @@ export function tradeGoal(map, w){
   else if (where === 'patrol'){ const at = map.street(w.x, w.y, 24); if (at){ w.trade = {at, face: {x: at[0] + 1, y: at[1]}, act: pose, patrol: true}; return at; } return null; }
   else if (where === 'play'){ const c = map.squareCells(); if (!c.length) return null; const near = c.filter(p => Math.abs(p[0] - w.x) + Math.abs(p[1] - w.y) < 5), at = (near.length ? near : c)[Math.floor(Math.random()*(near.length || c.length))].slice(); w.speed = 2.2; w.trade = {at, face: {x: at[0] + 1, y: at[1]}, act: pose, play: true}; return at; }
   if (!sp) return null;
-  w.trade = {at: sp.at, face: sp.face, act: pose}; return sp.at.slice();
+  w.trade = {at: sp.at, face: sp.face, act: pose}; claim(map, sp); return sp.at.slice();
 }
 /* a townsperson arriving at their trade's place: at it for a while, facing it */
 export function tradeArrive(map, w){
