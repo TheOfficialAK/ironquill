@@ -70,6 +70,13 @@ Chapter-house squads; raiders' own kits for the new callings; bad-luck protectio
 - M6: joint dungeon raids with an allied guild and teamwork events (a town held together against the Cult, a shared caravan escort, a coalition against a nemesis); a design to the user for sign-off first.
 - Loot: common and uncommon stay instant (decided).
 
+## Added 3 Nov (evening)
+- Grand dungeons pass (after the in-flight builds): dungeons as long as they need to be to stay worth watching; the grand dungeons extra large and long with very intricate detail and assets (the user, answering the Company of six's open choices).
+- The Company of six: waiting for a near newcomer, lone travellers camp at night, settling-in bonds, re-measure before tuning (accepted).
+- Camps: quiet-night mending bonus only, a lost night fight costs a little gold (accepted).
+- Floors: dungeons never show how many floors they have (done in iq-m5-106).
+- Live site: Google sign-in needs https://ironquill-eaa9f.web.app/__/auth/handler and the web.app origin on the OAuth web client (the user to add in Google Cloud Console).
+
 ## Queued, in order (after the in-flight builds)
 The lushness pass (realm map fuller; depth at every water's edge starting with the port wharf; true back views; armour tiers; table heights; path icons); places as scenes and portraits; the rest of M5 (stress and traits, collections, the rest of the place ideas); the weave audit (ask first).
 
