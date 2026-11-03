@@ -2092,8 +2092,8 @@ export class CityMap {
     // its hours at its furniture like any trade. Never the guild's own (a chapter house)
     this.keepers = new Map(); { const staff = new Map(); for (const w of this.walkers.values()) if (w.person && w.work) (staff.get(w.work) || staff.set(w.work, []).get(w.work)).push(w);
       for (const b of this.closed){ if (!peekable(b) || b.chapter || b.guild) continue; const st = staff.get(b) || []; let k = st.find(w => w.person.head) || st[0];
-        if (!k){ const R = KEEPER_ROLE[b.svc] || ['keeper', 'trader'], id = 'kp_' + (b.id || b.key || b.x + '_' + b.y), h = hsh(this.place, id), looks = LOOK[R[1]] || COMMON, [x, y] = this.near(b) || L.square;
-          k = this.walker(id, keeperName(this.place, id), [looks[h % looks.length]], x, y, {role: R[1], title: R[0], work: b, home: homes.length ? homes[h % homes.length] : null, wait: (h % 100)/20, vkeep: true}); this.walkers.set(id, k); }
+        if (!k){ const R = KEEPER_ROLE[b.svc] || ['keeper', 'trader'], id = 'kp_' + (b.id || b.key || b.x + '_' + b.y), h = hsh(this.place, id), nm = keeperName(this.place, id), [x, y] = this.near(b) || L.square;
+          k = this.walker(id, nm, [folkLook({id: this.place + ':' + id, role: R[1], name: nm})], x, y, {role: R[1], title: R[0], work: b, home: homes.length ? homes[h % homes.length] : null, wait: (h % 100)/20, vkeep: true}); this.walkers.set(id, k); }
         k.keeps = b; this.keepers.set(b, k); } }
     // the extra life
     const E = LIFE[L.kind] || LIFE.town, R = (k) => (hsh(this.place, k) % 1000)/1000;

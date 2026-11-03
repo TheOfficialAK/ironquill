@@ -144,7 +144,7 @@ export function keeperTalk(g, K, o = {}){
   const hs = closing ? pick(HOUR_SAY.closing) : hr < 9 ? pick(HOUR_SAY.morning) : hr >= 22 || hr < 5 ? pick(HOUR_SAY.night) : hr >= 18 ? pick(HOUR_SAY.evening) : null; if (hs && r() < .7) lines.push(hs);
   const mood = raidedNow(g, place) ? 'grim' : f ? 'merry' : wx === 'storm' || wx === 'rain' ? 'cosy' : 'easy', who = {name: K.name, cls: K.cls, traits: K.traits || []};
   const say = l => speak(who, cap(l), r, mood === 'grim' ? 'grieving' : null);      // in their own voice (sim/voices.js), plainly in a town that grieves
-  return {lines: lines.map(say), rumour: say(rumour(g, place, r)), mood};
+  return {lines: lines.map((l, i) => i ? cap(l) : say(l)), rumour: cap(rumour(g, place, r)), mood};      // (the voice's flourish once, on the opener: never a closer on every line)
 }
 
 /* the keepers' own words for what the card can do, for the tips and the handbook */

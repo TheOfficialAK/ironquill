@@ -66,5 +66,5 @@ export function greeting(g, pid){ const L = g.life || {}, p = personById(pid); i
   const T = (g.realm && g.realm.trip) || {}, hero = ((T.party || (g.company || {}).members || []).filter(n => g.heroes && g.heroes[n]))[0] || 'friend';
   const mem = M.against ? `You. I have not forgotten whose side the guild took.` : M.letdown ? 'I asked the guild once. Nobody came.' : M.helped ? `${hero}! The guild did right by me last time.` : null;
   const K = keeperWho(pid), talk = K ? keeperTalk(g, K).lines : [];
-  return `"${(mem ? [mem].concat(talk.slice(1, 2)) : talk.slice(0, 3)).filter(Boolean).join(' ')}"`; }
+  return `"${(mem ? [mem].concat(talk.slice(1, 2)) : talk.slice(0, 2)).filter(Boolean).join(' ')}"`; }
 export { QUESTS };
