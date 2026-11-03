@@ -35,10 +35,11 @@ html{scrollbar-width:none}
 canvas{display:block;position:fixed;inset:0;image-rendering:pixelated}
 #safe{position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);pointer-events:none;visibility:hidden}
 #safeb{position:fixed;bottom:0;left:0;width:1px;height:env(safe-area-inset-bottom,0px);pointer-events:none;visibility:hidden}
+#lvh{position:fixed;top:0;left:0;width:1px;height:100vh;height:100lvh;pointer-events:none;visibility:hidden}
 </style>
 </head>
 <body>
-<div id="safe"></div><div id="safeb"></div>
+<div id="safe"></div><div id="safeb"></div><div id="lvh"></div>
 <canvas id="screen"></canvas>
 <script type="module" src="src/boot.js"></script>
 <script>

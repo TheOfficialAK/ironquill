@@ -36,6 +36,8 @@
 //   lightning, no rain, sleet, snow or puddles indoors, what falls by the calendar; and in the live layer, with PORT, frame by frame)
 //   (time away, iq-m5-072: tools/police/away.mjs in the data, static and sim layers; tools/awaycheck.cjs in the tools layer)
 //   (the Company's camp, iq-m5-100: tools/police/campnight.mjs in the data, sim and live layers: the camp matches the realm, caps, replay)
+//   (people lit as a whole and the whole screen, iq-m5-113: tools/police/unitlight.mjs in the static and live layers, with PORT;
+//   the foot and top of every screen on the installed iPhone in the UI audit)
 //   (skill and foe effects, iq-m5-098: tools/police/skillfx98.mjs in the data layer: every skill its own look and icon, friend and
 //   harm told apart, no white-out, nothing outliving its caster or the fight; every foe move drawn, its warnings red and orange)
 //   (worn gear fit to fight, iq-m5-092: tools/police/wear92.mjs in the data and sim layers: light wear never holds a contract)
@@ -104,6 +106,7 @@ import * as T86 from './police/towns86.mjs';      // the World Builder's bar for
 import * as PK115 from './police/peek115.mjs';      // gathering places bigger, peeking in, the keepers' card (iq-m5-115)
 import * as CMP from './police/campnight.mjs';      // the Company's camp, watchable (iq-m5-100)
 import * as O110 from './police/others110.mjs';      // others in the dungeon the whole way (iq-m5-110)
+import * as UL113 from './police/unitlight.mjs';      // people lit as a whole, the whole screen (iq-m5-113)
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const only = val('only', null), quick = has('quick'), full = has('full');
@@ -111,7 +114,7 @@ const only = val('only', null), quick = has('quick'), full = has('full');
 // report somewhere other than docs/police-report.md; tools/enginepass.mjs runs the engines' checks this way, iq-m5-099)
 const pick = val('checks', null) ? new Set(argv.find(x => x.startsWith('--checks=')).slice(9).split('|')) : null;
 const CHECKS = [
-  ['static', 'the rules ledger', () => RUL.ledger()], ['static', 'language: the source\'s words', () => LG.stat()], ['data', 'language: every table and tip', () => LG.tables()], ['sim', 'language: the save as read', () => LG.sim({days: quick ? 8 : 16})],
+  ['static', 'the rules ledger', () => RUL.ledger()], ['static', 'language: the source\'s words', () => LG.stat()], ['data', 'language: every table and tip', () => LG.tables()], ['sim', 'language: the save as read', () => LG.sim({days: quick ? 8 : 16})], ['sim', 'language: natural talk', () => LG.natural(quick ? {grades: [1, 3], secs: 900, days: 4, scenes: 4} : {})],
   ['data', 'numbers the user signed off', () => RC.signed()], ['static', 'time waits for decisions', () => RC.clock()], ['static', 'the realm map\'s crowd budget', () => RC.crowd()], ['static', 'a native app\'s feel', () => RC.feel()], ['static', 'no model identifiers', () => RC.modelIds()], ['live', 'buildings stay shut', () => RC.shut({secs: quick ? 6 : 12})],
   ['static', 'text rules', () => ST.textRules()], ['static', 'art references', () => ST.artRefs()], ['static', 'offline shell and version', () => ST.shell()], ['static', 'every file parses', () => ST.syntax()], ['static', 'handoff code map', () => ST.docs()],
   ['data', 'events and scenes', () => DA.events()], ['data', 'tooltips', () => TI.data()], ['data', 'how and the handbook', () => HB.data()], ['static', 'tooltip keys', () => TI.keys()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'household and pack', () => HS.data()], ['data', 'gear and care', () => GC.data()], ['data', 'worn gear fit to fight', () => WR92.data()], ['data', 'skill and foe effects', () => SFX98.data()], ['data', 'the rig and scale', () => RIG.data()], ['data', 'the callings', () => CL.data()], ['data', 'places, curios, signatures', () => PC.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()], ['data', 'heroes, people and gear (iq-m5-082)', () => H82.data()],
@@ -145,6 +148,7 @@ const CHECKS = [
   ['data', 'time away\'s worth and words', () => AWY.data()], ['static', 'time away settled unseen', () => AWY.stat()], ['sim', 'time away on one clock', () => AWY.sim({guilds: quick ? 1 : 2, warm: quick ? 10 : 20})],
   ['data', 'the Company\'s camp: library, area, words', () => CMP.data()], ['sim', 'the Company\'s camp over weeks', () => CMP.sim({guilds: quick ? 1 : 2, days: quick ? 10 : 20})], ['live', 'the Company\'s camp: every happening played', () => CMP.live()],
   ['data', 'others the whole way', () => O110.data()], ['live', 'others the whole way', () => O110.live({n: 1, grades: quick ? [1, 5] : [1, 4, 7]})],
+  ['static', 'people lit as a whole, the whole screen', () => UL113.stat()], ['live', 'people lit as a whole', () => UL113.frames()], ['live', 'decision cards\' buttons pressed', () => UL113.cards()],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
   { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }
