@@ -301,6 +301,18 @@ function horse(x0, y, coat, frame, out){ const H = 22, L = 1.35, mx = x0 + L/2, 
   out.push(rod([x0 + L*.62, y - .27, H + 2], [x0 + L*.62, y + .27, H + 2], 2.4, 'leather', {noLine: true}));         // the collar strap
   out.push(ell(x0 + L*.86, y, H + 5, .1, .27, 4, 'leather'));                                                         // the collar
   return out; }
+/* a pack mule (iq-m5-100) along +x: shorter than a horse, long ears and a pale muzzle, a pack saddle with two panniers
+   and a rolled bundle on top */
+function mule(x0, y, coat, out){ const H = 16, L = 1.1, mx = x0 + L/2;
+  out.push(ell(mx, y, H, L*.47, .23, 6.2, coat), ell(x0 + L*.92, y, H + 6, .16, .12, 5.6, coat), rod([x0 + L*.8, y, H + 2], [x0 + L*1.0, y, H + 9], 3.4, coat));
+  out.push(ell(x0 + L*1.1, y, H + 8, .21, .09, 3, coat), ell(x0 + L*1.19, y, H + 6.8, .09, .07, 2.2, 'cream'));
+  out.push(rod([x0 + L*1.03, y - .06, H + 10], [x0 + L*.98, y - .09, H + 17], 1, coat), rod([x0 + L*1.03, y + .06, H + 10], [x0 + L*.98, y + .09, H + 17], 1, coat));      // the long ears
+  out.push(rod([x0 + L*.82, y, H + 10], [x0 + L*.97, y, H + 4], 1.4, 'mane'), rod([x0 + .02, y, H + 1], [x0 - .1, y, H - 9], 1.1, 'mane'));
+  for (const [lx, ly] of [[x0 + L*.2, y - .12], [x0 + L*.2, y + .12], [x0 + L*.8, y - .12], [x0 + L*.8, y + .12]]) out.push(rod([lx, ly, H - 4], [lx, ly, 1.5], 1.7, coat), box(lx - .05, ly - .05, 0, lx + .05, ly + .05, 2, 'black'));
+  out.push(box(mx - .26, y - .25, H + 3, mx + .26, y + .25, H + 6.5, 'red', {noLine: true}));      // the saddle cloth
+  for (const s of [-1, 1]) out.push(box(mx - .22, y + s*.26 - .07, H - 5, mx + .22, y + s*.26 + .07, H + 5, 'leather'));      // the panniers
+  out.push(rod([mx - .24, y, H + 9], [mx + .24, y, H + 9], 3, 'canvas'), rod([mx - .1, y - .26, H + 9], [mx - .1, y + .26, H + 9], .4, 'rope', {noLine: true}));
+  return out; }
 /* goods (redrawn 30 Oct): a sack of grain or flour, tied at the neck, standing or lying (r tiles) */
 function sack(x, y, z, r, up, m, out){
   if (up) out.push(ell(x, y, z + 5.6, r, r*.88, 6, m), ell(x, y, z + 11.8, r*.42, r*.38, 2.4, m), cyl(x, y, r*.3, z + 10, z + 11, 'rope', {noLine: true}));
@@ -1324,6 +1336,47 @@ export const MODELS = {
     for (const [x, y] of [[.12, .22], [.9, .28], [.5, .92]]) s.push(rod([x, y, 0], [.5, .48, 15], .45, 'iron', {noLine: true}));
     s.push(rod([.5, .48, 15], [.5, .48, 9.4], .3, 'iron', {noLine: true}), ell(.5, .48, 5.6, .25, .22, 4, 'iron'), cyl(.5, .48, .18, 8.4, 9.4, 'iron'), ell(.5, .48, 9.4, .12, .1, .4, 'soot', {noLine: true}), ell(.5, .48, .4, .26, .24, .6, 'ash', {noLine: true, noShadow: true}));
     return {w: 1, h: 1, solids: s}; },
+  /* the Company's camp (iq-m5-100, the user, 3 Nov: "if they are on tents or sleeping bags or whatever"). Built with their
+     fronts to +y (the open side of a lean-to, a cave's mouth); the placer turns them to the fire */
+  // a lean-to: an oiled tarp on a ridge pole between two forked poles, its open side high (a man ducks under it) and its
+  // back pegged to the ground, two bedrolls laid under it; the tarp's colour by v % 4
+  leanto: (v) => { const m = ['canvas', 'ochre', 'green', 'grey'][v % 4], B = ['green', 'red', 'ochre', 'blue'], s = [];
+    s.push(pent(.12, .22, 1.88, 1.86, 21, 2, 'y', m), rod([.12, .2, 22], [1.88, .2, 22], .9, 'oak'));
+    for (const x of [.14, 1.86]){ s.push(rod([x, .2, 0], [x, .2, 24], .8, 'oak'), rod([x, .2, 23], [x + (x < 1 ? -.08 : .08), .2, 26], .5, 'oak', {noLine: true}), rod([x, .2, 22], [x + (x < 1 ? -.3 : .3), -.1, 0], .3, 'rope', {noLine: true})); }
+    for (const x of [.3, 1, 1.7]) s.push(box(x - .03, 1.84, 0, x + .03, 1.92, 3, 'oak', {noLine: true}));      // the pegs along its back
+    for (const [k, y] of [[0, .45], [1, 1.12]]){ const b = B[(v + k*3) % 4]; s.push(box(.2, y, 0, 1.8, y + .5, 1, 'leather', {noLine: true}), box(.5, y + .03, 1, 1.76, y + .47, 2.6, b), rod([.32, y + .05, 2.2], [.32, y + .45, 2.2], 2.2, 'grey')); }
+    return {w: 2, h: 2, solids: s, dims: {clear: 21}}; },
+  // a litter: two ash poles with a canvas slung between them on short cross-legs, a folded blanket at its foot (the
+  // wounded the Company carries lie on it by the fire)
+  litter: (v) => { const s = [];
+    for (const y of [.26, .74]) s.push(rod([0, y, 4.2], [2, y, 4.2], .9, 'oak'));
+    for (const x of [.32, 1.68]) s.push(rod([x, .2, 0], [x, .8, 4], .6, 'oak', {noLine: true}), rod([x, .8, 0], [x, .2, 4], .6, 'oak', {noLine: true}));
+    s.push(box(.2, .26, 3.6, 1.8, .74, 4.6, 'canvas'), box(1.4, .3, 4.6, 1.74, .7, 6, ['blue', 'red', 'green', 'ochre'][v % 4]));
+    return {w: 2, h: 1, solids: s, dims: {long: 1.75*K, lie: 4.6}}; },
+  // a pack mule tethered to a picket: shorter than a horse, long ears, a pack saddle with panniers and a rolled bundle
+  packmule: (v) => { const s = [], coat = ['bay', 'dapple', 'black', 'chestnut'][v % 4]; mule(.3, .52, coat, s);
+    s.push(rod([1.92, .5, 0], [1.92, .5, 14], .8, 'oak'), rod([1.48, .52, 21], [1.92, .5, 12], .3, 'rope', {noLine: true}));
+    return {w: 2, h: 1, solids: s}; },
+  // a rock overhang: a shelf of the country's stone over a dry hollow (the mountains and the Frostspine; basalt in the
+  // Reach); v 0 grey stone, 1 basalt, 2 snow lying on its top
+  overhang: (v) => { const k = v % 3, m = k === 1 ? 'rbasalt' : 'rstone2', m2 = k === 1 ? 'basalt' : 'rstone3', s = [];
+    s.push(ell(1.5, 1.62, 0, 1.5, .42, 44, m), ell(.45, 1.25, 0, .45, .55, 26, m2), ell(2.55, 1.2, 0, .45, .6, 30, m2), ell(1.5, 1.05, 37, 1.38, .62, 5, m), ell(1.1, .9, 33.5, .5, .3, 2.5, m2));      // the crag, its shoulders, the shelf jutting out over the hollow
+    s.push(ell(1.5, 1.45, 0, 1.05, .25, 2, 'soot', {noLine: true, noShadow: true}));      // the dry, dark ground under it
+    for (const [x, y, r] of [[.6, .4, .16], [2.4, .3, .2], [1.9, .75, .12]]) s.push(ell(x, y, 1.6, r, r*.8, 3, m2));
+    if (k === 2) s.push(ell(1.5, 1.15, 42, 1.25, .55, 2.5, 'snow', {noLine: true}), ell(1.5, 1.7, 43.5, 1.2, .3, 2, 'snow', {noLine: true}));
+    return {w: 3, h: 2, solids: s, dims: {clear: 31}}; },
+  // a dungeon's way in, seen from its camp, by the site's kind (v): 0 a cave mouth in a rock bank, 1 a barrow's stone door
+  // in its mound, 2 a crypt's stair house, 3 a mine's timbered adit, 4 a ruined tower's door, 5 a broken arch over steps
+  delvemouth: (v) => { const k = v % 6, s = [], dark = 'soot';
+    if (k === 0) s.push(ell(1.5, 1.1, 0, 1.45, .9, 30, 'rstone2', {cut: [box(-1, -1, -40, 4, 3, 0, 'rstone2')]}), ell(1.5, .3, 0, .46, .3, 18, dark, {noLine: true, cut: [box(-1, -1, -40, 4, 3, 0, dark)]}), ell(.5, .4, 3, .3, .25, 6, 'rstone3'), ell(2.6, .5, 2, .25, .2, 4, 'rstone3'), ell(1.1, .9, 26, .5, .3, 4, 'moss', {noLine: true}));
+    else if (k === 1) s.push(ell(1.5, 1.1, 0, 1.45, .9, 20, 'turf', {cut: [box(-1, -1, -40, 4, 3, 0, 'turf')]}), box(1.25, .26, 0, 1.75, .34, 11, dark, {noLine: true}), box(1.1, .16, 0, 1.24, .36, 13, 'dark'), box(1.76, .16, 0, 1.9, .36, 13, 'dark'), box(1.02, .12, 12.5, 1.98, .4, 16, 'dark'));
+    else if (k === 2){ s.push(box(.7, .5, 0, 2.3, 1.8, 16, 'stone'), gable(.62, .42, 2.38, 1.88, 16, 28, 'x', 'slate'), box(1.25, .44, 0, 1.75, .52, 11, dark, {noLine: true}), box(1.15, .4, 0, 1.25, .56, 13, 'pale'), box(1.75, .4, 0, 1.85, .56, 13, 'pale'), box(1.1, .38, 11, 1.9, .58, 14, 'pale'));
+      for (const x of [.4, 2.6]) s.push(box(x - .1, .3, 0, x + .1, .5, 7, 'dark'), ell(x, .4, 7, .12, .12, 2, 'dark')); }
+    else if (k === 3) s.push(box(0, .9, 0, 3, 2, 24, 'rstone2'), ell(1.5, 1.45, 24, 1.5, .55, 6, 'turf'), box(1.1, .82, 0, 1.9, .9, 16, dark, {noLine: true}), box(1, .7, 0, 1.12, .84, 17, 'oak'), box(1.88, .7, 0, 2, .84, 17, 'oak'), box(.94, .66, 16, 2.06, .88, 19, 'oak'),
+      rod([1.3, .8, 1], [1.3, -.2, 1], .5, 'iron', {noLine: true}), rod([1.7, .8, 1], [1.7, -.2, 1], .5, 'iron', {noLine: true}), box(2.3, .2, 0, 2.8, .6, 5, 'rstone3'));
+    else if (k === 4) s.push(cyl(1.5, 1.1, .82, 0, 34, 'stone'), box(1.28, .24, 0, 1.72, .32, 14, dark, {noLine: true}), box(1.2, .2, 13, 1.8, .36, 16, 'pale'), ell(.4, .5, 2, .3, .25, 4, 'rstone'), ell(2.6, .6, 2, .25, .2, 4, 'rstone2'));
+    else { for (const x of [.85, 2.15]) s.push(box(x - .18, .9, 0, x + .18, 1.26, 28, 'rstone')); s.push(box(.6, .86, 26, 1.7, 1.3, 32, 'rstone'), box(1.08, .5, 0, 1.92, 1.6, 1, dark, {noLine: true, noShadow: true}), box(1.08, .5, 0, 1.92, .7, 1.4, 'rstone3'), ell(2.6, .4, 2, .2, .2, 4, 'rstone2'), ell(.3, 1.6, 1.5, .25, .2, 3, 'rstone')); }
+    return {w: 3, h: 2, solids: s}; },
   /* the Guild Quarter's rooms (iq-m5-073, the user, 2 Nov: "nicely drawn and detailed inner furniture"), at a person's
      scale (src/world/rules.js SCALE). Built with their fronts to +y and their backs to a wall; the placer turns them */
   // the smith's quench tub: a cut-down cask of dark water in iron hoops, tongs and a poker leaning in it

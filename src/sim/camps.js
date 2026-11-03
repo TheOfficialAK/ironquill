@@ -189,10 +189,12 @@ export function campArrive(g, T){
 }
 
 /* ---------------------------------------------------------------- every hour: the camp, the couriers, the books */
+import { campNightHour } from './campnight.js';
 export function basesHour(g){
   if (!g || !g.realm) return;
   seatHour(g);      // a seat the rank opens in the Company: the Steward's suggestion for it (sim/company.js, a Company of six)
   campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g); qdHour(g);
+  campNightHour(g);      // the Company's own camp by the road or at a dungeon: its happenings settled at their hour (sim/campnight.js)
   careHour(g);      // field dressings and mending draughts for the Company's wounded (sim/care.js)      // (and the quest dungeons' people: sim/questdungeons.js) heroes mending away from the Company and travelling back to it (sim/rejoin.js)
   wearHour(g);      // worn gear mended where each hero rests (sim/wear.js)
   householdHour(g);      // the household: helpers walking in, errands, the healers' aides (sim/household.js)

@@ -161,6 +161,11 @@ set('bedroll', {b: 'soft'});
 // log and a stump by a camp's fire (src/world/seats.js says where on each a person sits and which way they face); a
 // weaver's loom and a spinning wheel, a wash stand, a cooking pot on its tripod by the hearth, a dresser of plates
 M('furniture', 'chair pew logseat stumpseat loom spinwheel washstand cookpot dresser');
+// the Company's camp (iq-m5-100): a lean-to over two bedrolls, a litter for the wounded, a pack mule at its picket, a rock
+// overhang the camp shelters under, a dungeon's way in by the site's kind (laid out by sim/scene.js buildArea 'bivouac')
+M('furniture', 'leanto litter'); M('animal', 'packmule'); M('nature', 'overhang delvemouth');
+set('leanto', {foot: [2, 2], aff: ['camp']}); set('litter', {foot: [2, 1], aff: ['camp']}); set('packmule', {foot: [2, 1], aff: ['camp']});
+set('overhang', {foot: [3, 2], aff: ['camp']}); set('delvemouth', {foot: [3, 2], aff: ['camp']});
 for (const id of ['pew', 'logseat']) set(id, {foot: [2, 1], turn: 4});
 set('chair', {aff: ['home', 'inn', 'tavern', 'hall', 'learned', 'noble']}); set('pew', {aff: ['temple', 'shrine', 'chapel', 'churchhouse']}); set('logseat', {aff: ['camp', 'base', 'green', 'yard']}); set('stumpseat', {aff: ['camp', 'base', 'yard', 'green']});
 set('loom', {aff: ['home', 'tailor']}); set('spinwheel', {aff: ['home', 'tailor']}); set('washstand', {aff: ['home', 'inn', 'bath']}); set('cookpot', {aff: ['home', 'inn', 'tavern', 'camp']}); set('dresser', {aff: ['home', 'inn', 'noble']});
@@ -269,6 +274,7 @@ const FRONT = {
   // round 6: a bridge's sides run with its deck (set by the bridge, each piece built for its place); the bell faces the
   // street it is shown to, the hides are hung along the yard
   bridgewall: [1, 'free'], bellframe: [0, 'lane'], hiderack: [0, 'free'], kiln: [0, 'free'],
+  leanto: [0, 'centre'], litter: [0, 'free'], packmule: [1, 'free'], overhang: [0, 'centre'], delvemouth: [0, 'centre'],
   stack: [0, 'free'], strongtower: [0, 'lane'], castpit: [0, 'free'], shipgoods: [0, 'lane'], ropebay: [0, 'free'], tanvat: [0, 'free'], firepit: [0, 'free'], anchor: [0, 'free']};
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});
 

@@ -14,7 +14,8 @@ import { T as TILE } from '../sim/dungeon.js';
 import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
 import { drawMount, drawStanding } from './trophyart.js';
-import { drawSkillFx, drawLasting, animLife, SKILL_ANIM, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest } from './skillfx.js';
+import { foeIngest, drawFoeFx, drawDanger, foeShield, foeOnHero } from './foefx.js';
+import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest, spellIngest, spellLights, setLive } from './skillfx.js';
 import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
@@ -153,7 +154,7 @@ export class WorldView {
      spout arcing out (rr: its way, radians) */
   /* a sleeper in a bed (iq-m5-055): laid along the bed from its pillow to its foot, on the mattress, the blanket drawn up to
      the chest (the bed's own model is under: src/view/propart.js bed, cot, bedroll, couch) */
-  sleeper(g, e, layers, S){ const b = e.bed, lie = {bed: 12.4, cot: 11.8, bedroll: 3, couch: 16}[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], couch: ['#eadfc6']}[b.type] || ['#5e8ccc'];
+  sleeper(g, e, layers, S){ const b = e.bed, lie = {bed: 12.4, cot: 11.8, bedroll: 3, couch: 16, litter: 5, leanto: 3}[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], leanto: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], litter: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], couch: ['#eadfc6']}[b.type] || ['#5e8ccc'];
     const at = (u, z) => { const [x, y] = S(b.cx + b.dx*u, b.cy + b.dy*u); return [x, y - z]; };
     const [fx, fy] = at(.66, lie + 4), [hx, hy] = at(-.72, lie + 4), ang = Math.atan2(hy - fy, hx - fx) + Math.PI/2;
     g.save(); g.translate(Math.round(fx), Math.round(fy)); g.rotate(ang); g.scale(.62, 1); for (const n of layers) spr(g, n, 0, 0, false); g.restore();      // (seen from above, lying: narrower across the shoulders)
@@ -183,6 +184,7 @@ export class WorldView {
 
   ingest(run){
     for (const e of run.events){
+      if (foeIngest(e, this.fx, this.nums, run)) continue;      // a foe's move: danger to the Company, or theirs (iq-m5-098, view/foefx.js)
       if (e.type === 'dmg'){ if (this.nums.length > 9) this.nums.shift(); this.nums.push({x: e.x, y: e.y, t: 0, n: Math.round(e.n*(run.ns || 1)), crit: e.crit, blocked: e.blocked, team: e.team, kind: e.kind, dx: (Math.random() - .5)*22, dy: Math.random()*8}); hitFx(this.fx, e); }
       else if (e.type === 'levelup'){ this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: 'LEVEL ' + e.lv, gold: true, lvl: true, dx: 0, dy: 26, follow: true, life: 2.2}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.6}); this.fx.push({k: 'ward', id: e.id, t: 0, life: .8}); }
       else if (e.type === 'heal') { this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + Math.round(e.n*(run.ns || 1)), heal: true, dx: (Math.random() - .5)*10, dy: 0}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); }
@@ -214,15 +216,14 @@ export class WorldView {
       else if (e.type === 'feast'){ this.fx.push({k: 'feast', id: e.id, t: 0, life: .9}); }
       else if (e.type === 'cleanse' || e.type === 'ward') this.fx.push({k: e.type, id: e.id, t: 0, life: .8});
       else if (e.type === 'zone_hit') this.fx.push({k: 'zonehit', x: e.x, y: e.y, t: 0, life: .35});
-      else if (e.type === 'ltsig') this.fx.push({k: 'ltsig', key: e.key, id: e.id, el: e.el, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.key === 'mend' ? 1.1 : .7, seed: Math.random()*6});      // a lieutenant's own move (iq-m5-056)
+      else if (e.type === 'ltsig') this.fx.push({k: 'ltsig', key: e.key, fx: e.fx, id: e.id, el: e.el, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.key === 'mend' ? 1.1 : .7, seed: Math.random()*6});      // a lieutenant's own move (iq-m5-056)
       else if (e.type === 'blink' || e.type === 'summon'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: 'rise', x: e.x, y: e.y, t: 0, life: .8, parts}); }
       else if (e.type === 'roll' && (e.kind === 'save' || e.ok || e.word)){
         // the d20 shows above the hero: the roll, then what came of it
         // in plain words: a lucky break, a near thing, or bad luck (the die icon still says it was chance)
         const txt = e.word ? e.word : e.kind === 'spot' ? (e.r === 20 ? 'SHARP EYES!' : 'SPOTTED IT') : e.r === 20 ? 'LUCKY! SHRUGS IT OFF' : e.r === 1 ? 'UNLUCKY! TAKES IT ALL' : e.ok ? 'RESISTS: HALF HURT' : 'CAUGHT';
         this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: txt, roll: true, ok: e.ok, nat: e.r === 20 || e.r === 1, dx: 0, dy: 20, follow: true, life: 1.4}); }
-      else if (e.type === 'skill'){ this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, dx: 0, dy: 12, follow: true, life: 1.3});
-        if (e.sid) this.fx.push({k: 'skillfx', sid: e.sid, id: e.id, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: animLife(e.sid), seed: 1 + Math.floor(Math.random()*999)}); }
+      else if (e.type === 'skill'){ if (e.sid) spellIngest(e, this.fx, this.nums, run); else this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, dx: 0, dy: 12, follow: true, life: 1.3}); }      // every cast, its side told apart (iq-m5-098, view/spells.js)
       else if (e.type === 'gold') this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + e.n + 'g', gold: true, dx: 0, dy: 0});
       else if (e.type === 'floor'){ this.floorKey = -1; this.cam = null; this.dead.clear(); }
       else if (e.type === 'dmg' && e.immune){ this.nums.push({x: e.x, y: e.y, t: 0, n: 'IMMUNE', blocked: true, dx: (Math.random() - .5)*10, dy: 4}); }
@@ -246,6 +247,12 @@ export class WorldView {
       for (const l of names){ const tw = textWidth(l.text) + 4, th = 9; let x0 = Math.round(l.x*k - tw/2), y0 = Math.round(l.y*k) - 3; if ((this.maxLabelY && y0 + th > this.maxLabelY) || (this.minLabelY && y0 < this.minLabelY)) continue;
         for (let n = 0; n < 6; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break; y0 = hit.y - th - 1; }
         placed.push({x: x0, y: y0, w: tw, h: th}); keep.push({x: x0, y: y0, w: tw, h: th}); T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
+    // the marks over heads (iq-m5-111): a gold ! or a silver ? in a small plate; tapped, the keeper's card (hud.openTalk)
+    for (const l of this.labels) if (l.kind === 'mark'){ const mx = Math.round(l.x*k), my = Math.round(l.y*k) - 14; if ((this.minLabelY && my < this.minLabelY) || (this.maxLabelY && my + 11 > this.maxLabelY)) continue;
+      const gold = l.mark === '!'; g.fillStyle = '#0c0a12'; g.fillRect(mx - 5, my - 1, 11, 13); g.fillStyle = gold ? '#4a3a12' : '#2c3040'; g.fillRect(mx - 4, my, 9, 11); g.fillStyle = gold ? '#f2c55e' : '#c8d0e0';
+      if (gold){ g.fillRect(mx, my + 2, 1, 5); g.fillRect(mx, my + 8, 1, 1); } else { g.fillRect(mx - 1, my + 2, 3, 1); g.fillRect(mx + 1, my + 3, 1, 2); g.fillRect(mx, my + 5, 1, 1); g.fillRect(mx, my + 8, 1, 1); }
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(mx - 3, my + 11, 7, 1);
+      this.tagHits.push({id: 'npc:' + l.pid, x: mx - 9, y: my - 4, w: 19, h: 20}); }
     // the heroes themselves, as tap targets (a little larger than the sprite, for a thumb)
     for (const l of this.labels) if (l.kind === 'hit'){ const w = Math.max(18, 16*k), h = Math.max(26, 32*k); this.tagHits.push({id: 'hero:' + l.who, x: Math.round(l.x*k - w/2), y: Math.round(l.y*k - h + 2*k), w, h, sprite: true}); }
     // dice: a small dark tag with a d20 and the result, stacked so rolls from heroes standing together stay readable
@@ -291,7 +298,7 @@ export class WorldView {
   bossOverlay(g, e, x, y, sc, now){
     const top = y - (sc >= 1.6 ? Math.round(34*sc) : 40);
     if (e.immune){ g.strokeStyle = 'rgba(232,226,204,.85)'; g.lineWidth = 1; for (let i = 0; i < 9; i++){ const a = i/9*6.28 + now*.6, rx = 16*sc*.8, ry = 22*sc*.6; g.beginPath(); g.moveTo(x + Math.cos(a)*rx, y - 14*sc + Math.sin(a)*ry); g.lineTo(x + Math.cos(a)*rx*.8, y - 14*sc + Math.sin(a)*ry*.8 - 6); g.stroke(); } }
-    if (e.shield > 0){ g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(120,200,255,.7)'; g.fillStyle = 'rgba(80,160,255,.12)'; g.beginPath(); g.ellipse(x, y - 14*sc, 13*sc, 18*sc, 0, 0, 7); g.fill(); g.stroke(); g.restore(); }
+    if (e.shield > 0) foeShield(g, x, y - 14*sc, 13*sc, 18*sc, now);      // a foe's ward: crimson, never the heroes' blue (iq-m5-098)
     if (e.mode === 'bulwark'){ g.fillStyle = '#ffb060'; for (let i = 0; i < 10; i++){ const a = i/10*6.28, rx = 12, ry = 7; g.fillRect(Math.round(x + Math.cos(a)*rx), Math.round(y - 12 + Math.sin(a)*ry), 1, 3); } }
     if (e.stagger > 0){ for (let i = 0; i < 3; i++){ const a = now*5 + i*2.1; g.fillStyle = '#ffe36a'; g.fillRect(Math.round(x + Math.cos(a)*8*sc), Math.round(top + 2 + Math.sin(a)*2), 2, 2); } }
     if (e.cast){ const w = 34, v = 1 - e.cast.t / e.cast.dur, bx = Math.round(x - w/2), by = top - 9;
@@ -307,7 +314,7 @@ export class WorldView {
     if (e.glow) glow(g, x, y - 9*sc, 10*sc, e.glow, .22 + Math.sin(now*4 + e.id)*.05);
     if (e.aura) drawAuraFront(g, e, x, y, sc, now);      // its aura's motes and light (iq-m5-077)
     if (e.crown){ const c = e.layers.length > 1 ? null : CROWN_AT[e.layers[0]] || [0, 8]; spr(g, 'mx_crown', x + (c ? c[0]*(fc < 0 ? -1 : 1) : 0)*sc, y + (c ? c[1] : 0)*sc, fc < 0, sc); }      // (on a beast's, a crawler's or a swarm's own head, iq-m5-080)
-    if (e.shieldMax && e.shield > 0){ g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(120,200,255,.65)'; g.fillStyle = 'rgba(80,160,255,.1)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 11*sc, 10*sc, 14*sc, 0, 0, 7); g.fill(); g.stroke(); g.restore(); }
+    if (e.shieldMax && e.shield > 0) foeShield(g, x, y - 11*sc, 10*sc, 14*sc, now);
     if (e.affixes && e.affixes.includes('frenzied') && e.hp < e.maxHp*.5 && Math.floor(now*6) % 2) { g.save(); g.globalAlpha = a0*.25; tintAll('#ff3a2a'); g.restore(); }
   }
   /* what is drawn over a rigged figure (view/rig.js): the same as over the old one, the hit's flash and a monster's tint
@@ -318,7 +325,7 @@ export class WorldView {
     if (ARMS[e.anim.work] && !RIG_ARMS[e.anim.work]) ARMS[e.anim.work](g, Math.round(bx), Math.round(by), fc, now, sc);
     if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});
     if (RG.hold && !foe){ const H = {hold: RG.hold, fc, sc}; this.held.set(e.id, H);      // the party's light in the bearer's far hand: a torch while one burns, else a lantern
-      if (e.id === this.bearerId){ H.kind = this.bearerLit ? 'torch' : 'lantern'; H.src = heldPoint(H.kind, RG.hold.far, fc, sc); (H.kind === 'torch' ? drawTorch : drawLantern)(g, RG.hold.far, fc, sc, now, e.id); } }
+      if (e.id === this.bearerId || (e.stranger && e.torch && !e.downed && !run.home)){ H.kind = e.stranger ? 'torch' : this.bearerLit ? 'torch' : 'lantern'; H.src = heldPoint(H.kind, RG.hold.far, fc, sc); (H.kind === 'torch' ? drawTorch : drawLantern)(g, RG.hold.far, fc, sc, now, e.id); } }      // (another party in the dungeon carries its own torch, iq-m5-110)
     if (e.gear){ const A = RG.arm; g.save(); if (A && A.rot){ g.translate(A.dx, A.dy); g.translate(A.px, A.py); g.rotate(A.rot); g.translate(-A.px, -A.py); } else if (A) g.translate(A.dx, A.dy); drawGearFx(g, e, layers, RG.x, RG.y, fc < 0, sc, now); g.restore(); }
     if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - (this.dead.get(e.id) || 0)/1.2) : 1; }
     if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc, RG);
@@ -333,7 +340,8 @@ export class WorldView {
   unitTop(run, e, foe, dead, x, y, g, now){
         if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, top = y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36), v = Math.max(0, e.hp / e.maxHp);
       if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
-      if (e.nameTag) this.labels.push({kind: 'name', x, y: top + 4, text: e.name, col: '#f2dca0', who: e.name});
+      if (e.nameTag) this.labels.push({kind: 'name', x, y: top + 4, text: e.tag || e.name, col: e.tagCol || '#f2dca0', who: e.stranger ? null : e.name});      // (another party: one tag, its guild's name in its colour, iq-m5-110)
+      if (e.mark && e.person && !e.hidden) this.labels.push({kind: 'mark', x, y: top - 2, mark: e.mark, pid: e.person.id});      // a keeper with work (!) or someone a quest wants (?), iq-m5-111
       if (run.home && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)
       if (e.found && now - e.found < 2.6){ const k2 = (now - e.found) % .8 / .8; g.strokeStyle = `rgba(255,214,120,${(1 - k2).toFixed(2)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + k2*18, (8 + k2*18)*.5, 0, 0, 7); g.stroke(); }      // a hero just found by tapping their name      // the Company's heroes are named over their heads in the hall and in towns
       if ((!run.home || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
@@ -346,7 +354,7 @@ export class WorldView {
     if (h.poison){ for (let i = 0; i < 2; i++){ const ph = (now*.9 + i/2) % 1; g.fillStyle = `rgba(130,220,80,${.9 - ph*.9})`; g.fillRect(Math.round(x - 3 + i*6), Math.round(y - 14 - ph*14), 2, 2); } }
     if (h.chill > 0){ g.fillStyle = 'rgba(160,220,255,.8)'; for (let i = 0; i < 4; i++){ const a = now*2 + i*1.57; g.fillRect(Math.round(x + Math.cos(a)*7), Math.round(y - 4 + Math.sin(a)*3), 1, 1); } }
     if (h.ward > 0){ g.strokeStyle = 'rgba(255,224,138,.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 13, 10, 16, 0, 0, 7); g.stroke(); }
-    if (h.rot){ for (let i = 0; i < 3; i++){ const ph = (now*.8 + i/3) % 1; g.fillStyle = `rgba(140,220,90,${1 - ph})`; g.fillRect(Math.round(x - 5 + i*5), Math.round(y - 8 - ph*22), 2, 2); } }
+    if (h.rot) foeOnHero(g, run, h, x, y, now);      // grave rot sinking in (view/foefx.js)
     if (h.caged){ const c = run.foes.find(q => q.id === h.caged);
       // a ribcage of bone bars around them
       for (let i = -12; i <= 12; i += 4){ const hh = 30 - Math.abs(i)*.7, bx = Math.round(x + i); g.fillStyle = '#2a1e14'; g.fillRect(bx - 1, Math.round(y - hh) - 1, 4, hh + 2); g.fillStyle = '#efe6cc'; g.fillRect(bx, Math.round(y - hh), 2, hh); g.fillStyle = '#b8ae94'; g.fillRect(bx + 1, Math.round(y - hh), 1, hh); }
@@ -514,20 +522,7 @@ export class WorldView {
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); } }
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
-    for (const z of run.zones){
-      if (z.ash === true){ const fl = .55 + Math.sin(now*9 + z.id)*.1; ell(z.x, z.y, z.r); g.fillStyle = `rgba(120,30,10,${.45*fl})`; g.fill(); g.strokeStyle = `rgba(255,120,40,${.5*fl})`; g.lineWidth = 1; g.stroke(); continue; }
-      const k = 1 - Math.max(0, z.t) / z.dur;
-      const pul = .75 + Math.sin(now*14)*.25;
-      if (z.kind === 'rockfall' && z.t > 0){ const [rx, ry] = S(z.x, z.y), fall = 1 - k;      // a collapsing hall: stones and grit falling onto the marked ground (iq-m5-077)
-        for (let i = 0; i < 6; i++){ const ox = Math.sin(z.id*3.1 + i*2.3)*z.r*14, oy = Math.cos(z.id*1.7 + i*1.9)*z.r*5, h = fall*90 + i*9; g.fillStyle = i % 2 ? '#8c8478' : '#625c54'; g.fillRect(Math.round(rx + ox), Math.round(ry + oy - h), 3 + (i % 3), 3); g.fillStyle = '#403c38'; g.fillRect(Math.round(rx + ox) + 1, Math.round(ry + oy - h) + 2, 2 + (i % 3), 1); }
-        g.fillStyle = 'rgba(168,162,174,.18)'; g.fillRect(Math.round(rx - z.r*12), Math.round(ry - 110*fall - 10), Math.round(z.r*24), Math.round(110*fall)); }
-      if (z.shape === 'circle'){ ell(z.x, z.y, z.r); g.fillStyle = 'rgba(220,30,20,.24)'; g.fill(); g.strokeStyle = `rgba(255,96,64,${pul})`; g.lineWidth = 2; g.stroke();
-        ell(z.x, z.y, z.r*k); g.fillStyle = `rgba(255,70,30,${.25 + .3*k})`; g.fill(); }
-      else { const pts = [[-.3, -z.w/2], [z.len, -z.w/2], [z.len, z.w/2], [-.3, z.w/2]].map(([a, b]) => S(z.x + z.dx*a - z.dy*b, z.y + z.dy*a + z.dx*b));
-        g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = 'rgba(220,30,20,.24)'; g.fill(); g.strokeStyle = `rgba(255,96,64,${pul})`; g.lineWidth = 2; g.stroke();
-        const fill = [[-.3, -z.w/2], [-.3 + (z.len + .3)*k, -z.w/2], [-.3 + (z.len + .3)*k, z.w/2], [-.3, z.w/2]].map(([a, b]) => S(z.x + z.dx*a - z.dy*b, z.y + z.dy*a + z.dx*b));
-        g.beginPath(); fill.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = `rgba(255,70,30,${.25 + .3*k})`; g.fill(); }
-    }
+    for (const z of run.zones) drawDanger(g, z, S, now, run);      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
     // auras on the floor (iq-m5-077): each bearer stands in its own light
     for (const f of run.foes) if (f.aura && f.alive && (f.aware || vis[Math.floor(f.y)*d.W + Math.floor(f.x)])){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')); drawAuraGround(g, f, ax, ay, f.big || 1, now); }
     // boss auras on the floor
@@ -678,7 +673,7 @@ export class WorldView {
              // (a sleeper in a bed: drawn over the bed, under its blanket)
         let sc = e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;      // (a built boss is drawn at its own size, sim/monsters.js)
         const gl = e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')]; if (gl) sc *= GREAT_K;      // (an older family's master in its great form, iq-m5-080)
-        g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12;      // a shade on the road (sim/scene.js)
+        g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12; else if (e.dormant) g.globalAlpha = e.lurkBite ? .35 : .72;      // asleep in its niche, or still under the water (iq-m5-081)      // a shade on the road (sim/scene.js)
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
           const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
         if (SHADE.on){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc), Math.max(2, Math.round(2.6*k*sc)), .55); if (cb) g.drawImage(cb, Math.round(x - cb.width/2 + 1), Math.round(y - cb.height/2)); }      // a soft contact shadow: they stand on the ground
@@ -729,7 +724,7 @@ export class WorldView {
     };
     for (const h of run.heroes) unit(h, false);
     if (run.qnpc){ const e = run.qnpc; unit(e, false); if (!e.downed){ const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), [x, y] = S(x0, y0); add(x0 + y0 + .02, () => drawNpcBar(g, x, Math.round(y - 36), Math.max(0, e.hp/e.maxHp))); } }      // a captive or escort (sim/questrun.js), with their health
-    for (const e of run.strangers || []){ if (!e.alive) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x); if (vis[ci] || (run.meet && run.meet.met)) unit(e, false); }      // others met on the floor (sim/meet.js, iq-m5-067)
+    for (const e of run.strangers || []){ if (!e.alive) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x); if (vis[ci] || exp[ci]) unit(e, false); }      // others at work on the floor: in the party's light, or in the dark of halls it has seen (the fog of war kept; sim/others.js, iq-m5-110)      // others met on the floor (sim/meet.js, iq-m5-067)
     for (const f of run.foes){ const ci = Math.floor(f.y)*d.W + Math.floor(f.x); if (vis[ci] || f.aware) unit(f, true); }
     { const ev = run.lad && run.lad.ev; if (ev && run.explored && run.explored[Math.floor(ev.y)*d.W + Math.floor(ev.x)] && !(ev.kind === 'scout' && ev.leaving && run.t - ev.leaving > 2) && ev.kind !== 'ambush'){ const [ex, ey] = S(ev.x, ev.y);      // the ladder's happening on the floor (iq-m5-077)
       add(ev.x + ev.y - .05, () => { if (ev.kind === 'shrine') drawLadShrine(g, ex, ey, ev, now); else if (ev.kind === 'vault') drawStrongbox(g, ex, ey, ev, now); else if (ev.kind === 'scout') drawScout(g, ex, ey, ev, now, spr, ['ranger']); }); } }
@@ -752,6 +747,8 @@ export class WorldView {
     // a lamp, a hearth, a fire; the 3D lamps, lamp posts, shrine candles and ovens too (d.olights, iq-m5-034)
     const shine = (p, k) => { const [x, y] = S(p.x, p.y), z = p.z != null ? p.z : zOf(p.type), f = fire(p.x*3.1 + p.y*1.7, p.light === 'lamp' ? .3 : 1);
       if (p.light === 'candle') light(p.x, p.y, x, y - z, 70*f, 70, '255,180,110', .75*f, k, .12); else if (p.light === 'lamp') light(p.x, p.y, x, y - z, 80*f, 80, '255,200,130', .8*f, k, .14); else if (p.light === 'hearth') light(p.x, p.y, x, y - z, 110*f, 110, '255,150,70', Math.min(1, f), k, .38); else light(p.x, p.y, x, y - z, 95*f, 95, '255,150,70', .9*f, k, .3); };
+    if (!open) for (const e of run.strangers || []){ if (!e.alive || !e.torch || e.downed) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x); if (!exp[ci]) continue; const H = this.heldPrev.get(e.id), ex = lerp(e, 'x'), ey = lerp(e, 'y'), [x0, y0] = S(ex, ey), [x, y] = H && H.src ? H.src : [x0, y0 - 22], f = fire(ex*2.3 + ey*1.1, .5);
+      if (soft) light(ex, ey, x, y, 150*f, 150, '255,190,120', .85*f, null, .22, e.id); else plainLight(x, y, 90*f, '255,190,120', .8*f); this.heldLights.push({id: e.id, kind: 'torch', light: [x, y], src: H && H.src || null}); }      // another party's torch lights the hall it works (iq-m5-110)
     for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])) shine(p, 'p' + p.id);
     (d.olights || []).forEach((q, n) => { const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (!q.off && exp[ci] && !(hid && hid[ci])) shine(q, 'o' + n); });
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y), f = fire(dc.c*2.3 + dc.r*5.1), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; light(ox, oy, fx, fy - 3, 78*f, 78, '255,150,70', .8*f, 't' + dc.c + ',' + dc.r, .2); }      // a wall torch lights from just in front of its wall
@@ -763,6 +760,7 @@ export class WorldView {
     for (const l of run.stageLights || []){ const [x, y] = S(l.x, l.y), f = l.flick ? fire(l.x*3.1 + l.y*1.7, l.flick) : 1; if (soft) light(l.x, l.y, x, y - (l.z || 0), l.r*f, l.r, l.c, Math.min(1, l.a*f), null, .15); else plainLight(x, y - (l.z || 0), l.r*f, l.c, Math.min(1, l.a*f)); }
     for (const s of run.shots) if (s.kind === 'fireball'){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha, [x, y] = soft ? S(x0, y0) : S(s.x, s.y); if (soft) light(x0, y0, x, y - 14, 70, 70, '255,140,50', .85, null, .15); else plainLight(x, y - 14, 40, '255,140,50', .8); }
     for (const f of this.fx) if (f.k === 'burst'){ const [x, y] = S(f.x, f.y), r = 60 * (1 - f.t/f.life) + 10; if (soft) light(f.x, f.y, x, y - 14, r*1.3, r*1.3, '255,140,50', 1, null, .3); else plainLight(x, y - 14, r, '255,140,50', 1); }
+    { const LP = e => [lerp(e, 'x'), lerp(e, 'y')], SL = []; for (const f of this.fx) if (f.k === 'skillfx') SL.push(...spellLights(f, run, LP).filter(l => l.kind === 'impact' || !(this.heldPrev && this.heldPrev.get(f.id)))); SL.sort((p, q) => q.a - p.a); for (const l of SL.slice(0, 4)){ const [x, y] = S(l.x, l.y); if (soft) light(l.x, l.y, x, y - l.z, l.r, l.r, l.c, l.a, null, .12); else plainLight(x, y - l.z, l.r*.6, l.c, l.a); } }      // (the four brightest a frame)      // a cast lights the scene: the hand, the impact (iq-m5-098)
     if (soft) for (const f of this.fx) if (f.k === 'skillfx' && SKILL_ANIM[f.sid]){ const e = run.heroes.find(h => h.id === f.id); if (!e || !(e.cls === 'mage' || e.cls === 'cleric' || e.cls === 'paladin' || e.cls === 'warlock' || e.cls === 'bard') || !e.alive) continue;
       const k = f.t/f.life, a = .9*Math.min(1, k*14)*(1 - k)*(1 - k), ex = lerp(e, 'x'), ey = lerp(e, 'y'), H = this.heldPrev.get(e.id), tip = H && H.hold.tip; if (a > .03 && tip){ light(ex, ey, tip[0], tip[1], 84, 84, SKILL_ANIM[f.sid][1], a, null, .12, e.id); this.heldLights.push({id: e.id, kind: 'cast', light: tip, src: tip}); } }      // from the head of the staff, mace or blade raised (iq-m5-082)
     if (soft && open && dim < 140) for (const e of run.heroes) if (e.lighter != null && !e.hidden){ const ex = lerp(e, 'x'), ey = lerp(e, 'y'), [x0, y0] = S(ex, ey), fl = (e.facing || 1) < 0, x = x0 + (fl ? -7.5 : 7.5), y = y0 - 29; if (x > -60 && x < W + 60 && y > -60 && y < H + 60){ light(ex, ey, x, y, 46, 46, '255,190,110', .7*fire(ex + ey, .4), null, .1, e.id); this.heldLights.push({id: e.id, kind: 'pole', light: [x, y], src: [x, y]}); } }      // the lantern on the lamplighter's pole (tools/art/heroes82.py tf_lamplighter, its arm held still)
@@ -867,6 +865,8 @@ export class WorldView {
     for (const [c, r, x, y] of cells){ if (vis[r*d.W + c] || !isFloor(c, r)) continue; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); g.fill(); }
 
     // ---------------- emissive on top
+    if (run.overlay) run.overlay(g, S, now, W, H);      // a scene's own sky and small lights over everything (the Company's camp, view/campwatch.js)
+    for (const e of run.strangers || []){ if (!e.alive || !e.torch || e.downed || run.home) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x), H = this.held.get(e.id); if (exp[ci] && !vis[ci] && H && H.src) glow(g, H.src[0], H.src[1], 7, '255,190,110', .55); }      // another party's torch seen in the dark of a hall the party has left (iq-m5-110)
     for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y);
       glow(g, x, y - q.z - 3, q.light === 'hearth' ? 12 : 7, q.light === 'hearth' ? '255,150,60' : '255,210,130', q.light === 'candle' ? .4 : .6); }
     for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y), z = zOf(p.type);
@@ -895,6 +895,7 @@ export class WorldView {
         g.fillStyle = '#1d1a22'; g.beginPath(); g.arc(Math.round(x), Math.round(by), 3, 0, 7); g.fill(); g.fillStyle = '#5a5464'; g.fillRect(Math.round(x) - 1, Math.round(by) - 2, 1, 1);
         glow(g, x + 2, by - 3, 4, '255,190,90', .7 + .3*Math.sin(now*40)); }
       }
+    const LPOS = e => [lerp(e, 'x'), lerp(e, 'y')]; setLive(this.fx.filter(f => f.k === 'skillfx').length);      // casts follow who they are on; several at once share the light (iq-m5-098)
     for (const f of this.fx){
       const k = f.t / f.life;
       if (f.k === 'burst'){ const [x, y] = S(f.x, f.y); drawBurst(g, f, x, y); }
@@ -910,7 +911,8 @@ export class WorldView {
       else if (f.k === 'pop'){ const [x, y] = S(f.x, f.y); g.globalAlpha = Math.min(1, (1 - k)*2); blit(g, f.ic, x - 8, y - 20 - k*12); g.globalAlpha = 1; }
       else if (f.k === 'trap'){ const [x, y] = S(f.x, f.y); glow(g, x, y, 12, '255,80,60', .6*(1 - k)); }
       else if (f.k === 'coins'){ const [x, y] = S(f.x, f.y); for (const [vx, vy, c] of f.parts){ const tt = Math.min(f.t, .9), px = x + vx*tt*18, py = y - 6 - (vy*tt*30 - 30*tt*tt*.9); g.globalAlpha = Math.min(1, (1 - k)*2); g.fillStyle = c < .5 ? '#f2c55e' : '#fff0a8'; g.fillRect(Math.round(px), Math.round(py), 2, 1 + (c > .8 ? 1 : 0)); } g.globalAlpha = 1; }
-      else if (f.k === 'skillfx') drawSkillFx(g, f, S, run, now);
+      else if (f.k === 'skillfx') drawSkillFx(g, f, S, run, now, LPOS);
+      else if (f.k === 'foefx') drawFoeFx(g, f, S, run, now, LPOS);
       else if (f.k === 'pickup') drawPickup(g, f, S, run, now, h => S(lerp(h, 'x'), lerp(h, 'y')));
       else if (f.k === 'classfx') drawClassFx(g, f, S, run, now);
       else if (f.k === 'ltsig') drawLtSig(g, f, S, run);
@@ -941,7 +943,7 @@ export class WorldView {
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits
     // the hall: a name plate on every room
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy}); }
-    for (const b of run.bubbles){ const h = run.heroes.find(q => q.id === b.id) || (run.qnpc && run.qnpc.id === b.id ? run.qnpc : null) || (run.strangers || []).find(q => q.id === b.id && q.alive); if (!h || h.downed) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
+    for (const b of run.bubbles){ const h = run.heroes.find(q => q.id === b.id) || (run.qnpc && run.qnpc.id === b.id ? run.qnpc : null) || (run.strangers || []).find(q => q.id === b.id && q.alive); if (!h || h.downed && !h.talks) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
       this.labels.push({kind: 'bubble', x, y: y - 38, text: b.text, t: b.t, hy: h.y}); }
   }
 }

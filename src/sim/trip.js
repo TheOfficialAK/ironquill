@@ -20,7 +20,7 @@ import { stayHours, placeById, PLACES } from './world.js';
 import { questSites, purposeWords } from './life.js';
 import { questTitle } from './questlog.js';
 import { questOpts, lairBoss, qdDepart } from './questdungeons.js';
-import { legAt, modeName, withNights } from './travel.js';
+import { legAt, modeName, withNights, hourOfClock } from './travel.js';
 const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
 import { directorRoster, championSpec, siteBosses } from './monsters.js';
 import { offerMaster } from './forge.js';
@@ -36,6 +36,7 @@ import { hasTemple, templePlaces } from './works.js';
 import { placeWhere, recentPuzzles, PZ, siteKindOf } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
 import { surveyOn } from './scholars.js';
 import { planMeet } from './meet.js';
+import { takeLarder } from './campnight.js';
 import { gearHold, readyWord, smithDetour, wearHour, mendSpot, wornEnough } from './wear.js';      // worn gear mended before the next contract (iq-m5-067j)      // others met inside a dungeon (iq-m5-067)      // a cartographer's survey of the site (Treasury II, K1)
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
@@ -67,7 +68,7 @@ export function contractOpts(g, site, entK){
   if (quest && quest.kind === 'lair'){ const sp = lairBoss(site, {src: 'q' + quest.id, id: quest.id, boss: quest.boss}); if (sp) bosses.final = sp; }
   if (quest && quest.kind === 'relic') ros2 = directorRoster(g, Object.assign({}, site, {family: 'cultist'}), seed);
   return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, big: big || 0, finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
-    monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses,
+    monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses, daylight: (h => h >= 6 && h < 20)(hourOfClock(g.clock)),      /* (the forest spirits mend only in the sun, iq-m5-081) */
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0),
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
     where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span),
@@ -305,7 +306,7 @@ export function tripStep(g){
     const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)
     fitScenes(events, end - g.clock);
-    const pot = takeDraughts(g), sup = porterSupplies(g, place);      // the household's porters pack one more of what ran short (sim/household.js)
+    const pot = takeDraughts(g), sup0 = porterSupplies(g, place), lard = takeLarder(g), sup = lard ? Object.assign({}, sup0 || {}, {bread: ((sup0 || {}).bread || 0) + lard}) : sup0;      // a meal or two from the camps in the packs (sim/campnight.js)      // the household's porters pack one more of what ran short (sim/household.js)
     const ent = pickEntrance(g, site);
     R.trip = {phase: 'out', kind: 'contract', why: pick && dest ? 'your pick' : sWhy, quest: (pick && pick.quest) || (sn0 && sn0.quest) || null, from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);

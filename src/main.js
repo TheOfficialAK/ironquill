@@ -18,7 +18,7 @@ import { beyondScene } from './view/beyondscene.js';      // what happened beyon
 import { WorldView } from './view/world.js';
 import { Hud } from './view/hud.js';
 import { HallMap, daylight } from './view/hallmap.js';
-import { skyNow, precipFor, mistAt, WX_HERE } from './view/wxmix.js';      // the sky as it is seen, one eased picture for every view (iq-m5-094)
+import { skyNow, precipFor, mistAt, WX_HERE, asMix } from './view/wxmix.js';      // the sky as it is seen, one eased picture for every view (iq-m5-094)
 import { RealmMap } from './view/realmmap.js';
 import { Cloud } from './net/cloud.js';
 import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
@@ -49,6 +49,8 @@ import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
 import { hasBuilding } from './sim/places.js';
 import { basesHour, theCamp, answerCamp } from './sim/camps.js';
 import { CampMap } from './view/campmap.js';
+import { CampWatch } from './view/campwatch.js';
+import { campWatch, testRecord, CN_TEST } from './sim/campnight.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
 import { gamesSceneNow } from './sim/games.js';      // the Games' tourney final, fought in the tiltyard (round 6)
@@ -59,7 +61,7 @@ startDone('books');      // the game's code has loaded (src/boot.js painted the 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
 const ui = document.createElement('canvas'), ug = ui.getContext('2d');
-const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView(), campView = new WorldView();
+const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView(), campView = new WorldView(), bivView = new WorldView(), bivouac = new CampWatch();      // the Company's own camp, watched (view/campwatch.js, iq-m5-100)
 let campMap = null;                                           // the forward camp's scene (view/campmap.js), built when it is first shown
 /* every city, town and village is its own scene (view/citymap.js), built the first time it is shown; Greywater is 'town' */
 // a town's view, built again when a work there begins or is finished (src/world/works.js)
@@ -350,14 +352,14 @@ async function restore(){
 }
 
 function layout(){
-  const dpr = window.devicePixelRatio || 1, cw = window.innerWidth, ch = window.innerHeight;
+  const dpr = window.devicePixelRatio || 1, cw = window.innerWidth, ch = Math.max(window.innerHeight, document.documentElement.clientHeight || 0, navigator.standalone && Math.abs(screen.width - window.innerWidth) < 2 ? screen.height : 0);      // (the whole screen, to its foot, as src/boot.js)
   const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
   canvas.width = W; canvas.height = H; canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
   const ws = Math.max(2, Math.round(W / 390)), us = uiScaleOf(W);      // (uiScaleOf: Math.max(2, Math.round(W / 293)) * UI_SCALE, shared with the start page)   // world: a wide bird's-eye view; the UI at 0.8 of its old size (more fits on one page)
   world.width = Math.ceil(W / ws); world.height = Math.ceil(H / ws);
   ui.width = Math.ceil(W / us); ui.height = Math.ceil(H / us);
   dev = {W, H, ws, us, dpr};
-  view.resize(world.width, world.height); hallView.resize(world.width, world.height); townView.resize(world.width, world.height); sceneWV.resize(world.width, world.height); campView.resize(world.width, world.height);
+  view.resize(world.width, world.height); hallView.resize(world.width, world.height); townView.resize(world.width, world.height); sceneWV.resize(world.width, world.height); campView.resize(world.width, world.height); bivView.resize(world.width, world.height);
   // iOS paints a soft fade below the status bar; keep every panel clear of it (inset + a 20pt band), and clear of the home indicator
   const probe = document.getElementById('safe'), probeB = document.getElementById('safeb');
   const insetTop = probe.getBoundingClientRect().height, insetBottom = probeB ? probeB.getBoundingClientRect().height : 0;
@@ -369,7 +371,7 @@ function layout(){
 /* zoom: each scene keeps its own, as a multiple of the base world scale, between its limits. While fingers pinch it
    follows them smoothly; let go and it eases to the nearest step where a world pixel is a whole number of screen
    pixels, so the pixel art rests crisp. The realm map starts at 2x (its old close view) and can pull back to 1x. */
-const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1.6], run: [.6, 3, .64], hall: [.45, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6], camp: [.8, 3, 1.8]};      // the scenes rest at 0.8 of their old size by default; a dungeon pulls back further (0.64, iq-m5-057: the sprawl's halls, wings and chasms seen around the party)
+const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1.6], run: [.6, 3, .64], hall: [.45, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6], camp: [.8, 3, 1.8], bivouac: [.8, 3, 2]};      // the scenes rest at 0.8 of their old size by default; a dungeon pulls back further (0.64, iq-m5-057: the sprawl's halls, wings and chasms seen around the party)
 const zoomT = {}, zoomC = {}; for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
 const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
 // rest on a whole number of screen pixels per world pixel, or on the scene's default when that is nearer
@@ -385,7 +387,7 @@ function sceneScale(mode, dt){
 function fitWorld(s){
   const w = Math.ceil(dev.W / s), h = Math.ceil(dev.H / s); if (world.width === w && world.height === h) return;
   world.width = w; world.height = h; wg.imageSmoothingEnabled = false;
-  view.resize(w, h); hallView.resize(w, h); townView.resize(w, h); sceneWV.resize(w, h); campView.resize(w, h);
+  view.resize(w, h); hallView.resize(w, h); townView.resize(w, h); sceneWV.resize(w, h); campView.resize(w, h); bivView.resize(w, h);
 }
 
 function frame(now){
@@ -430,7 +432,7 @@ function frame(now){
   if (!hud.watchScene && sceneLast && !sv){ sceneLast = null; hud.sceneCard = null; }
   hud.sceneRun = sv; hud.sceneLive = sv && !(hud.sceneCard && hud.sceneCard.run === sv && !sceneRun) ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
   if (!sv && hud.watchScene){ hud.watchScene = false; if (sceneAuto || !hud.modal) hud.open(hud.sceneBack || {k: 'realm'}); sceneAuto = false; hud.sceneBack = null; }
-  const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inCamp ? 'camp' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
+  const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inCamp ? 'camp' : hud.inBivouac ? 'bivouac' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
   hud.mode = mode; realm.zoom = 1;
   const s = sceneScale(mode, dt), k = s / dev.us; fitWorld(s); dev.s = s;
   if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
@@ -456,6 +458,12 @@ function frame(now){
     const C = theCamp(guild); if (C && (!campMap || campMap.id !== C.id || campMap.at !== C.at)){ campMap = new CampMap(C); campMap.at = C.at; campView.cam = null; }
     if (C){ campMap.sync(guild); campMap.tick(guild, vdt); campView.tick(vdt); const cv = campMap.view(); cv.sky = skyAt(C.id); cv.ambient = daylight(hourF(), cv.sky); campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.drawLabels(ug, k, ui.width); }
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); } hud.tagHits = [];
+  } else if (mode === 'bivouac'){                            // the Company's own camp by the road or at a dungeon (view/campwatch.js)
+    const sr = bivouac.sync(guild);
+    if (sr){ bivouac.tick(guild, vdt); bivView.tick(vdt); const R0 = bivouac.W.rec, L = R0.land, sky = CN_TEST.rec ? Object.assign(asMix({k: L.wx === 'snow' ? 'rain' : L.wx, sev: L.sev}), {precip: L.wx === 'snow' ? 2 : 0}) : skyAt(null, [R0.pt[0], R0.pt[1], L.region]), v = bivouac.view(guild, sky, daylight(hourF(), sky));      // (the sky where the camp stands: snow or sleet by the map's month, view/wxmix.js)
+      bivView.draw(wg, v, 1, vt); bivView.minLabelY = (hud.headerB || safeTop + 60) + 4; bivView.maxLabelY = hud.footerT || 0; bivView.drawLabels(ug, k, ui.width); }
+    else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); if (hud.modal && hud.modal.k === 'bivouac'){ hud.open({k: 'realm'}); hud.note = {text: 'The Company has struck camp and moved on.', t: 0}; } }
+    hud.tagHits = [];
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
     realm.sky = theSky(); { const c0 = realm.cam || [HALL.x, HALL.y]; WX_HERE.precip = precipFor(guild, null, [c0[0], c0[1], regionAt(c0[0], c0[1])]); }      // (the header says what falls where the map looks)
@@ -543,10 +551,10 @@ function hallDoing(w){ const J = w.job, h = guild.heroes[w.name]; if (h && h.inj
 /* on the hall and the realm maps, a drag looks around; a drag never counts as a tap */
 let drag = null, lastTap = 0;
 const pts = new Map(); let pinch = null;
-const draggable = () => hud.modal && (hud.modal.k === 'hallmap' || hud.modal.k === 'realm' || hud.modal.k === 'town' || hud.modal.k === 'camp');
+const draggable = () => hud.modal && (hud.modal.k === 'hallmap' || hud.modal.k === 'realm' || hud.modal.k === 'town' || hud.modal.k === 'camp' || hud.modal.k === 'bivouac');
 const zoomable = () => draggable() || (!hud.modal && (hud.mode === 'run' || hud.mode === 'scene'));        // the maps, and the dungeon when no sheet is open
 /* pan the map of this mode by world pixels (the dungeon's camera follows the party, so it has none) */
-function panMode(mode, wx, wy){ if (mode === 'hall') hall.pan(wx, wy); else if (mode === 'realm') realm.pan(wx, wy); else if (mode === 'town') curTown().pan(wx, wy); else if (mode === 'camp' && campMap) campMap.pan(wx, wy); }
+function panMode(mode, wx, wy){ if (mode === 'hall') hall.pan(wx, wy); else if (mode === 'realm') realm.pan(wx, wy); else if (mode === 'town') curTown().pan(wx, wy); else if (mode === 'camp' && campMap) campMap.pan(wx, wy); else if (mode === 'bivouac') bivouac.pan(wx, wy); }
 /* change a map's zoom and keep the world point under the focus (device pixels) where it is on screen */
 function zoomAbout(mode, z, fx, fy){
   const s0 = dev.ws * zoomC[mode], s1 = dev.ws * z, ox = fx - dev.W/2, oy = fy - dev.H/2;
@@ -578,6 +586,7 @@ function move(ev){
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'realm') realm.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'town') curTown().pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'camp' && campMap) campMap.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
+  if (drag.moved > 6 && hud.modal && hud.modal.k === 'bivouac') bivouac.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.follow) hud.follow = null;      // looking around lets go of the hero being followed
   if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
   if (drag.moved > 6 && hud.findCard && hud.modal && hud.modal.k === 'realm') hud.findCard = null;      // and puts away the card of where the Company is
@@ -705,7 +714,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
     testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party || Object.keys(guild.heroes).slice(0, 4));
       run = newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts)); run.ropts = opts; run.site = site.id; run.guildStart = gs;
-      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, get safeTop(){ return safeTop; }, get campMap(){ return campMap; }, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud,
+      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, get safeTop(){ return safeTop; }, get campMap(){ return campMap; }, get bivouac(){ return bivouac; }, campWatch: () => campWatch(guild), testCamp: o => { if (!o){ CN_TEST.rec = null; return null; } const r = testRecord(guild, o); bivouac.key = null; bivView.cam = null; hud.open({k: 'bivouac'}); return r; }, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud,
     // test harness (the UI audit, tools/startshots.cjs): the start page now, with this backdrop, these steps done and this account state; null closes it
     startTest: o => { if (!o){ START.on = false; START.test = false; START.bare = false; START.sc = null; START.pend = null; return null; }
       const info = Object.assign(startSummary(guild), o.info || {}); openStart(o.reason || 'cold', info); START.test = true; START.sc = null; START.pend = null; startInfo(info);

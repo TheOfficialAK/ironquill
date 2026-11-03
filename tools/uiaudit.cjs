@@ -132,6 +132,10 @@ const STATES = [
   ['realm-lone', `const G = q.guild, co = await import('/src/sim/company.js'), n = Object.keys(G.heroes).find(x => !G.company.members.includes(x)) || Object.keys(G.heroes)[0], path = co.pathBetween('hall', 'town', G); (G.realm.rejoin = G.realm.rejoin || []).push({name: n, phase: 'road', from: 'hall', to: 'town', start: G.clock - 1800, end: G.clock + 7200, path, home: false}); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600));`],
   ['site-next', `q.hud.open({k: 'site', id: 'sexton', back: 'realm'});`],
   ['realm-camp', `const G = q.guild, T = G.realm.trip; if (T.phase !== 'delve'){ T.phase = 'home'; T.place = 'millers'; T.why = "camps at Miller's Barrow"; T.readyAt = G.clock + 200; } q.hud.open({k: 'realm'}); q.realm.cam = null; await new Promise(r => setTimeout(r, 900));`],
+  // the Company's camp, watched (iq-m5-100, view/campwatch.js): the camp's card, a happening's title, six with two carried wounded
+  ['bivouac', `q.testCamp({loc: 'forest', kit: {shelter: 'tarp'}, wx: 'clear'}); await new Promise(r => setTimeout(r, 1500));`],
+  ['bivouac-busy', `q.testCamp({loc: 'fen', n: 6, carry: Object.keys(q.guild.heroes).slice(4, 6), id: 'pedlar', kit: {shelter: 'tent', fire: 2, banner: true, cart: 'wagon', mules: 2}, wx: 'fog'}); await new Promise(r => setTimeout(r, 4000));`],
+  ['bivouac-off', `q.testCamp(null); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 500));`],
   ['relics', `const G = q.guild, R = await import('/src/sim/relics.js'); R.gainRelic(G, 'lantern', "The Company brought it out of Sexton's Cellar"); R.gainRelic(G, "phylactery", "Holt's Lance brought it out of the Greywater Catacombs"); R.gainRelic(G, 'banner', 'Found in the Ashen Court'); R.seedRivalRelics(G); q.hud.open({k: 'relics', back: 'realm'});`],
   ['journal', `const A = await import('/src/sim/arcs.js'); A.fixArcs(q.guild); q.guild.arcs.lastStart = -9; A.arcDay(q.guild); q.guild.arcs.on.v_millers = {step: 1, since: 0, hours: 0}; q.guild.arcs.on.house_varrow = {step: 2, since: 0, hours: 0}; q.guild.arcs.done.v_roots = 3; q.guild.arcs.done.main1 = 5; q.hud.open({k: 'guild', tab: 'journal'});`],
   // the quest log (iq-m5-064): the story's tales from the journal state above, a town quest taken up and one offered; the log, a card each, the journal's page, the tracked line on the realm card
@@ -142,6 +146,11 @@ const STATES = [
   ['quest-card-story', `q.hud.open({k: 'quest', key: 'arc:v_millers', prev: {k: 'quests', back: 'realm'}});`],
   ['journal-quests', `q.hud.journalPage = 'quests'; q.hud.open({k: 'guild', tab: 'journal'});`],
   ['realm-tracked', `const QL = await import('/src/sim/questlog.js'); QL.trackQuest(q.guild, 'life:991'); QL.goQuest(q.guild, 'life:991'); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 700)); q.guild.realm.next = null; q.guild.qlog.track = null;`],
+  // the quest rework (iq-m5-111): a choice on its card and on the decision card, the pursued banner, a keeper's card
+  ['quest-card-choice', `const L = await import('/src/sim/life.js'), q0 = L.fixLife(q.guild).quests.find(x => x.id === 991); q0.ask = {at: 0, def: 'sealed'}; q.hud.open({k: 'quest', key: 'life:991', prev: {k: 'quests', back: 'realm'}});`],
+  ['quest-ask', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600));`],
+  ['quest-banner', `const L = await import('/src/sim/life.js'), q0 = L.fixLife(q.guild).quests.find(x => x.id === 991); q0.ask = null; q0.fork = {id: 'sealed', ok: true, by: 'you', h: 0}; const QL = await import('/src/sim/questlog.js'); QL.pursueQuest(q.guild, 'life:991'); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600));`],
+  ['talk-card', `q.guild.qlog.track = null; q.hud.open({k: 'talk', pid: 'town:0', back: 'realm'});`],
   ['scene-card', `q.hud.open({k: 'realm'}); const t = await q.testScene('toll', 1, 'pay', {text: 'A toll chain across the road to Greywater. No deal to be had: the Company pays two silver a head and walks on, grumbling all the way to the next milestone.', gold: -18, renown: 2, mood: -0.01, draughts: 1, hurt: ['Wren', 'Brann'], detour: 1.5, luck: -1, lost: false}); q.advance(t + 6); await new Promise(r => setTimeout(r, 900));`],
   ['scene-fight', `q.hud.open({k: 'realm'}); await q.testScene('ambush'); q.advance(20); await new Promise(r => setTimeout(r, 700));`],
   ['scene-staged', `q.hud.open({k: 'realm'}); await q.testScene('pilgrims'); q.advance(16); await new Promise(r => setTimeout(r, 700));`],

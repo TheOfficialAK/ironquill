@@ -19,7 +19,9 @@ function readInfo(){
   return {v: 1, fresh: true, scene: 'dawn', stage: 0, rank: 'F', day: 1};
 }
 const dev = {}; let safeTop = 0, bottom = 0;
-function lay(){ const dpr = window.devicePixelRatio || 1, cw = window.innerWidth, ch = window.innerHeight, W = Math.round(cw*dpr), H = Math.round(ch*dpr);
+/* the screen's whole height: an installed app on an iPhone can report the window a home indicator short, which left a
+   black bar at the foot (the user, 3 Nov); the screen's own height is the truth there (viewport-fit=cover) */
+function lay(){ const dpr = window.devicePixelRatio || 1, cw = window.innerWidth, ch = Math.max(window.innerHeight, document.documentElement.clientHeight || 0, navigator.standalone && Math.abs(screen.width - window.innerWidth) < 2 ? screen.height : 0), W = Math.round(cw*dpr), H = Math.round(ch*dpr);
   if (canvas.width !== W || canvas.height !== H){ canvas.width = W; canvas.height = H; canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px'; }
   const us = uiScaleOf(W); ui.width = Math.ceil(W/us); ui.height = Math.ceil(H/us); Object.assign(dev, {W, H, us, dpr});
   const it = document.getElementById('safe').getBoundingClientRect().height, ib = document.getElementById('safeb').getBoundingClientRect().height;

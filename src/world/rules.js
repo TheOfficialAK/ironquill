@@ -70,6 +70,15 @@ export const WET = [['willow', 4], ['alder', 2], ['birch', 1]];
 export const REGION_COUNTRY = {vellmarch: 'wood', heartland: 'field', gloamfen: 'fen', frostspine: 'snow', cinder: 'ash'};
 /* a road scene's trees and undergrowth (sprites) */
 export const sceneFlora = c => ({trees: spOf(NATURE[c].trees, 'sprite'), under: NATURE[c].under.slice()});
+/* the Company's camp's country by the month (iq-m5-100): the scene's trees as the realm map draws them that month
+   (REALM_SEASON's leaf): broadleaf trees turning gold and red in autumn and bare in winter; conifers keep their needles */
+const BROAD = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling']);
+export function campFlora(c, month){ const F = sceneFlora(c), S = REALM_SEASON[((month | 0) % 12 + 12) % 12] || {}, leaf = S.leaf || 'summer';
+  const turn = leaf === 'autumn' ? .85 : leaf === 'turn' ? .4 : leaf === 'fall' ? .5 : 0, bare = leaf === 'bare' ? 1 : leaf === 'fall' ? .45 : leaf === 'bud' ? .4 : 0;
+  const native = leaf === 'turn' || leaf === 'autumn' || leaf === 'fall';      // (a field's own autumn trees only in autumn)
+  if (!turn && !bare && native) return F; const out = [];
+  for (const [t0, w] of F.trees){ const t = !native && (t0 === 'f_autumn' || t0 === 'f_autumn2') ? 'f_oak' : t0; if (!BROAD.has(t)){ out.push([t, w]); continue; } const b = w*bare, a = (w - b)*turn, k = w - b - a; if (k > 0) out.push([t, k]); if (a > 0) out.push([w > 1 ? 'f_autumn' : 'f_autumn2', a]); if (b > 0) out.push(['f_deadtree', b]); }
+  return {trees: out, under: F.under}; }
 /* a town's trees by where they stand ([model, variant]); its sprite trees where a 3D one will not fit; its undergrowth */
 export function townFlora(c){ const N = NATURE[c], out = {}; for (const [k, L] of Object.entries(N.town)) out[k] = L.map(([s, v]) => [SPECIES[s].model, v]);
   out.sprites = N.open.map(s => SPECIES[s].sprite); out.under = N.under.filter(([id]) => id !== 'f_rubble' && id !== 'boulder'); return out; }
@@ -258,6 +267,7 @@ export const SCALE = {
   // iq-m5-049b: a foundry's chimney stack well over the roofs, the strongroom tower over the houses, the chandler's
   // awning over a man's head, the ropewalk's low roof a head over a man, the tan vats at the waist, the bell mould in its
   // pit a little under the waist, a fire pit's flames knee high
+  leanto: {h: [.7, 1.05], across: [2, 2], clear: [.65, 1]}, litter: {h: [.12, .35], across: [2, 2], long: LIE, lie: [.1, .25]}, packmule: {h: [.8, 1.25], across: [2, 2]}, overhang: {h: [1.3, 1.8], across: [3, 3], clear: [1, 1.4]}, delvemouth: {h: [.6, 1.6], across: [3, 3]},
   stack: {h: [3.2, 3.9]}, strongtower: {h: [2.6, 3.2], across: [2, 2]}, shipgoods: {h: [1.4, 1.8], clear: [1.02, 1.4]}, ropebay: {h: [1, 1.3]}, tanvat: {h: [.45, .65]}, castpit: {h: [.5, .8]}, firepit: {h: [.3, .6]}, anchor: {h: [1.4, 1.9]},
   // what a person lies on (iq-m5-055, the user: "the beds' sizes are not proportionate to the size of the persons"): long
   // enough for a grown man and a pillow (LIE), its mattress about knee high (a bedroll on the ground, a couch at the hip)

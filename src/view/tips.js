@@ -39,9 +39,11 @@ import { HOUSEHOLD_TIPS, ROLES as HROLES } from '../sim/household.js';
 import { pageFor, pageById } from './handbook.js';
 import { PACK_TIPS } from '../sim/pack.js';
 import { GEAR_TIPS } from '../sim/gear.js';
+import { QUEST_TIPS } from '../sim/questkinds.js';
 import { BANNER_TIPS } from './bannerart.js';
 import { CARE_TIPS } from '../sim/care.js';
 import { WEAR_TIPS } from '../sim/wear.js';
+import { CAMP_TIPS } from '../sim/campnight.js';
 import { TREASURY_TIPS } from '../sim/treasury.js';
 import { placeTips } from './placetips.js';
 import { puzzleTips } from '../sim/puzzles.js';
@@ -202,16 +204,16 @@ export const TIPS = {
   // the journal and the end game
   journal: {title: 'The journal', what: 'The guild\'s tales: the main story, regional tales, the houses, the Cult, rivals and the Company\'s own.', forWhat: 'Says what each tale wants next and where. The road to the end stays unknown.'},
   endGame: {title: 'The end game', what: 'Five great marks the guild must one day meet; one is drawn for this realm alone.', forWhat: 'Meet them all to finish the realm, and go on to Ascension and a new realm.'},
-  townQuest: {title: 'Town quests', what: 'A small task the Company picked up in a town.', forWhat: 'Done along the way, they win the town\'s regard and a reward.'},
+  townQuest: {title: 'Town quests', what: 'A person in a town asks the guild for help: a lost child, a letter, a feud, a cellar thief. Each has a giver, terms and often a day to be done by.', forWhat: 'Gold, goodwill and the town\'s regard, and sometimes a choice that changes who greets the Company next time.'},
   // the quest log (iq-m5-064)
-  quests: {title: 'The quest log', what: 'Every quest the guild knows: the story\'s tales and the towns\' quests, taken up first, then those only offered, then the done.', forWhat: 'Say which quests the Company works on: take one up, set one aside, track one, or send the Company to it.'},
+  quests: {title: 'The QUESTS sheet', what: 'Every quest the guild knows in one place, in groups: the one you pursue, those in hand, those waiting (with why), those offered, then the done.', forWhat: 'Answer offers, pursue one quest at a time, and read what each needs, pays and asks of the Company.'},
   'questState:inhand': {title: 'In hand', what: 'A quest the Company is working on right now: on the road to it, there, or in its dungeon.', forWhat: 'Nothing to do: watch it unfold.'},
   'questState:accepted': {title: 'Taken up', what: 'A quest the guild has taken on, by your word or the Steward\'s by the Charter.', forWhat: 'The Steward works on it when the Charter and the road allow; track it to have it done next.'},
   'questState:offered': {title: 'Offered', what: 'A quest someone asked of the guild that nobody has taken up yet: the Company has its hands full, or the Charter leaves it to you.', forWhat: 'Take it up, or let it lapse after a few days.'},
   'questState:done': {title: 'Done', what: 'A quest seen through to its end.', forWhat: 'Its reward is the guild\'s; the story moves on.'},
   'questState:lapsed': {title: 'Lapsed', what: 'A quest that ran out of time, or whose people or place are gone.', forWhat: 'Nothing more to do; others will come.'},
-  'questState:dropped': {title: 'Set aside', what: 'A quest you set aside. A story\'s tale stays in the log to take up again.', forWhat: 'Frees the Company\'s hands for others.'},
-  trackQuest: {title: 'Tracking a quest', what: 'The quest you want done next. The Steward works on it before its own picks, once the hall is safe and the wounded are seen to.', forWhat: 'Puts one quest first without picking each stop yourself.'},
+  'questState:dropped': {title: 'Given up', what: 'A quest you gave up or turned down. A story\'s tale stays in the log to take up again; a town quest\'s giver remembers.', forWhat: 'Frees the Company\'s hands for others.'},
+  trackQuest: {title: 'Pursuing a quest', what: 'The one quest you want done next. The Steward works on it before his own picks, once the hall is safe and the wounded are seen to.', forWhat: 'Puts one quest first without picking each stop yourself.'},
   purpose: {title: 'Why the Company came', what: 'Every visit has a reason: to restock, to mend, to rest, for a quest, a feast or the Games, or because you sent it. Each hero\'s first hours there go to it, at the buildings that serve it.', forWhat: 'So nobody wanders without a reason; then the place\'s own things.'},
   sceneOutcome: {title: 'How it ended', what: 'The end of something on the road: what the Company gained or lost, who was hurt, and what it means.', forWhat: 'The same as the line in the realm feed, told when it happens.'},
   // time and the save
@@ -355,7 +357,7 @@ TIPS.aura = {title: 'A paladin\'s aura', what: 'A soft gold ring round a paladin
 TIPS.leap = {title: 'The leap', what: 'A berserker leaps from a distance onto a foe and lands with a shockwave that hurts and staggers those around it.', forWhat: 'It carries her into the fight at once; Skyfall Leap is a greater one.', how: 'She leaps by herself every few seconds. A sharp berserker waits for the front to turn a great foe before she leaps on it.', page: 'callings'};
 /* monster families, roles and affixes */
 const ROLE_DO = {brute: 'Hits hard up close and soaks up blows.', skirmisher: 'Quick, slips round the front line to reach the back.', archer: 'Shoots from range.', caster: 'Casts spells from range; some can be interrupted.', healer: 'Mends its allies: kill it first.', summoner: 'Calls up lesser servants.'};
-for (const [k, F0] of Object.entries(FAMILIES)) TIPS['fam:' + k] = {title: F0.name, what: `A family of monsters with their own Bestiary chapter${Object.keys(F0.weak || {}).length ? `; weak to ${Object.keys(F0.weak).join(' and ')}` : ''}.`, forWhat: `Kills raise the chapter's tier (+1% to +4% damage and armour against ${F0.plural}); completing it gives +${pc(BEST_DONE)}, and +10% gold and loot.`};
+for (const [k, F0] of Object.entries(FAMILIES)) TIPS['fam:' + k] = {title: F0.name, ...(F0.how ? {how: F0.how} : {}), what: F0.what || `A family of monsters with their own Bestiary chapter${Object.keys(F0.weak || {}).length ? `; weak to ${Object.keys(F0.weak).join(' and ')}` : ''}.`, forWhat: `Kills raise the chapter's tier (+1% to +4% damage and armour against ${F0.plural}); completing it gives +${pc(BEST_DONE)}, and +10% gold and loot.`};
 for (const r of ROLES) TIPS['role:' + r] = {title: ROLE_NAME[r], what: `A monster role. ${ROLE_DO[r]}`, forWhat: 'Beating every role of a family is part of completing its Bestiary chapter.'};
 const AFFIX_DO = {vampiric: 'Drinks a quarter of the harm it deals.', splitting: 'Splits in two when slain.', frenzied: 'Moves a quarter faster below half health.', shielded: 'Wrapped in a shield of 30% of its health.', volatile: 'Bursts when slain, hurting anyone close.', blinking: 'Blinks behind the front line every few seconds.', commander: 'Its shout makes nearby monsters hit 15% harder.'};
 for (const [k, nm] of Object.entries(AFFIX)) TIPS['maffix:' + k] = {title: nm, what: `An elite monster's trait. ${AFFIX_DO[k] || ''}`.trim(), forWhat: 'Elite and champion monsters carry one or two; read them to know what to kill first.'};
@@ -424,8 +426,8 @@ for (const [k, ST] of Object.entries(SETTINGS)) TIPS['set:' + k] = {title: ST.na
   how: 'Dungeons of this setting are on the realm map in their grades; take one as any contract (GO HERE NEXT on its sheet), or let the Steward choose it.', page: 'settings'};
 TIPS.setting = {title: 'A dungeon\'s setting', what: 'What a dungeon is made of: its walls, floor, light and weather, the families of monsters that live there, its master and the puzzles that suit it.', forWhat: 'Tells you what the Company will meet before it goes in.', how: 'Tap a dungeon on the realm map; its sheet and its tip name its setting.', page: 'settings'};
 TIPS.openSky = {title: 'Under the open sky', what: 'A dungeon above ground: a ruined fort, an open quarry, a temple court, a wreck at low tide or a giant\'s barrow, its walls broken low.', forWhat: 'Fought by daylight or moonlight, in the sky\'s own weather.', how: 'Five settings are open to the sky, two dungeons of each spread through the grades; take one as any contract.', page: 'settings'};
-TIPS.meeting = {title: 'Others in the dungeon', what: 'A party of another guild, or a treasure hunter or two, met on one floor of a dungeon.', forWhat: 'They may help in a fight, trade, ask for help, race the party for a cache, or turn on it. It moves the guild\'s standing with them.', how: 'Nothing to do: it happens on its own, more often in bigger dungeons. Watch under ADVENTURE.', page: 'meetings'};
-TIPS.hunter = {title: 'Treasure hunters', what: 'Free hands who work the dungeons for themselves: some decent, some cutthroats.', forWhat: 'Met inside, they help, trade or ask for help, or race the party, or rob it if they can.', how: 'Met by chance on real contracts; the bigger the dungeon, the likelier.', page: 'meetings'};
+TIPS.meeting = {title: 'Others in the dungeon', what: 'Another guild\'s party, or a treasure hunter or two, working the same dungeon from end to end: their own way in, halls, foes and chests.', forWhat: 'Where the paths cross they may team up, trade, ask for help, keep their distance, race for a chest, or turn on the party. It moves standing with them.', how: 'Nothing to do: it happens on its own, more often in bigger dungeons. Watch under ADVENTURE: they work by their own torchlight in halls the party has seen. The Charter\'s temperament decides whether the Company races them for a chest.', page: 'meetings'};
+TIPS.hunter = {title: 'Treasure hunters', what: 'Free hands who work the dungeons for themselves: some decent, some cutthroats.', forWhat: 'Met where their path crosses the Company\'s: they help, trade or ask for help, keep their distance, race the party for a chest, or try to rob it.', how: 'Met by chance on real contracts; the bigger the dungeon, the likelier. Beaten, they yield and limp out without their purses.', page: 'meetings'};
 TIPS.beyond = {title: 'Beyond the dungeon', what: 'What happened where the Company was not: a squad\'s fight, a hero lent to another guild, a rescue, a Cult raid on a town.', forWhat: 'Watch it as it happened; watching changes nothing.', how: 'Tap WATCH on the realm card while the chip shows, for some hours after the event.', page: 'beyond'};
 TIPS.roadLine = {title: 'The roads', what: 'Roads follow the land: they wind with the country, keep to the valleys by the rivers, meet a river square at its bridge or ford, round the lakes and climb the mountains in switchbacks.', forWhat: 'Everyone on the road walks the road you see; a curve costs no extra hours.', how: 'Nothing to do; the Treasury can pave a stretch or bridge a river (rank C).', page: 'travel'};
 TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, and how: on foot, by coach, riverboat or ship.', forWhat: 'The Company travels by day and camps at night; rain, fen and mountains slow it. Mounts make every road faster.'};
@@ -564,15 +566,15 @@ const HOW = {
   mapRoom: 'Raise it from ROOMS: tier 1 charts Grade IV, tier 2 Grade VI, tier 3 Grade VIII.',
   journal: 'Guild screen, JOURNAL tab. Send the Company where a tale wants it, or let the Steward follow tales by the temperament.',
   endGame: 'Read the marks on the JOURNAL tab; each is ticked the day it is met.',
-  townQuest: 'Asked in the towns where the Company stays. The Steward takes them up by the Charter while the Company has room; the rest wait in the QUESTS log for you to take up. The Company does their steps on its own.',
-  quests: 'QUESTS on the realm card, or the Guild screen\'s JOURNAL tab. Tap a quest for its card: TAKE IT UP, SET ASIDE, TRACK, or GO HERE to send the Company.',
+  townQuest: 'Asked in the towns where the Company stays, or ask a keeper for WORK. The Steward takes them up by the Charter\'s QUESTS switch while there is room; the rest wait in the QUESTS sheet for your answer.',
+  quests: 'QUESTS on the realm card, the pursued banner, THE COMPANY HERE or the JOURNAL tab. Tap a quest for its card: ACCEPT, HAGGLE or NOT FOR US an offer; PURSUE NOW or WHEN IT SUITS one in hand; GIVE IT UP.',
   'questState:inhand': 'It is in hand while the Company is on the road to it, there or in its dungeon.',
-  'questState:accepted': 'Take up an offered quest on its card, or let the Steward take quests up by the Charter. TRACK on its card puts it first.',
-  'questState:offered': 'TAKE IT UP on its card. The Company works on four town quests at most: set one aside to make room.',
+  'questState:accepted': 'ACCEPT an offered quest on its card, or let the Steward take quests up by the Charter\'s QUESTS switch. PURSUE NOW on its card puts it first.',
+  'questState:offered': 'ACCEPT on its card (or HAGGLE first). The Company works on four town quests at most: give one up to make room.',
   'questState:done': 'See its last step through: the log says what it needs now and where.',
-  'questState:lapsed': 'Work a quest while it is fresh: an offered one lapses after a few days, a taken one after twelve without word.',
-  'questState:dropped': 'SET ASIDE on a quest\'s card. The main story cannot be set aside.',
-  trackQuest: 'TRACK on a quest\'s card (one at a time); tap it again to stop. The realm card\'s next stop names the quest while the Company heads for it.',
+  'questState:lapsed': 'Mind BY WHEN on its card: an offered one lapses on its answer day, one in hand gets worse past its day, then lapses. Nobody is lost for good.',
+  'questState:dropped': 'GIVE IT UP on a quest\'s card (its cost is said first), or NOT FOR US on an offer. The main story cannot be given up.',
+  trackQuest: 'PURSUE NOW on a quest\'s card (one at a time); WHEN IT SUITS to stop. The banner under the strip and the realm card\'s next stop name it.',
   purpose: 'Set by where the Company goes and why: pick its next stop yourself, send it to a quest, or leave it to the Steward. Follow a hero in town to read theirs.',
   sceneOutcome: 'Things on the road happen on their own; the Charter decides how the Company meets them (a toll paid or fought, a beggar fed).',
   weather: 'Nothing to do: the Company travels slower in rain, fog and storms and waits out the worst.',
@@ -698,9 +700,10 @@ export function tipOf(s){
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(GEAR_TIPS); addTips(CARE_TIPS); addTips(WEAR_TIPS);      // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
+addTips(GEAR_TIPS); addTips(CARE_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS);      // the Company's camp (iq-m5-100)
+      // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
-addTips(puzzleTips()); addTips(qdTips());      // quest dungeons (iq-m5-058)
+addTips(puzzleTips()); addTips(qdTips()); addTips(QUEST_TIPS);      // the quest rework (iq-m5-111)      // quest dungeons (iq-m5-058)
       // the dungeons' puzzles, side wings and secret rooms (iq-m5-057)      // the Treasury, part I (iq-m5-045): its items, the floor, its renown, and the ledger's line
 // the new districts' buildings (round 6, sim/districts.js): each city's own, with what it does and how it is had
 for (const [k, D] of Object.entries(DISTRICT_BLD)){ const t = {title: D.name.replace(/^the /, 'The '), what: D.what, forWhat: D.forWhat, how: districtHow(k), page: 'districts'}; addTips({['svc:' + k]: t, ['bld:' + k]: t}); }

@@ -82,6 +82,8 @@ export async function perform(o){
   o = o || {}; const out = [], at = 'src/view/perform.js', GU = await imp('src/sim/guild.js'), LI = await imp('src/sim/life.js'), PL = await imp('src/sim/places.js'), W0 = await imp('src/sim/world.js');
   let PF = null; try { PF = await imp('src/view/perform.js'); } catch (e){ PF = null; }
   const R0 = Math.random; Math.random = seeded(83);
+  // (the views' talk memory starts empty, so what an earlier check had the town say cannot change this one, iq-m5-114)
+  { const V = await imp('src/sim/voices.js'); Object.assign(V.VIEW_MEM, V.newTalkMem()); }
   try {
     const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0;
     const names = Object.keys(g.heroes).slice(0, 4); g.realm.trip = {phase: 'home', place: 'town', party: names, carry: [], arrived: 0, readyAt: 1e9};

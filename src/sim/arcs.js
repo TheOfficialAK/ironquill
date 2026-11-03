@@ -37,35 +37,51 @@ export const ARCS = [
     V('town', 'Take the torn charter found in the ruined hall to the archivist at Greywater\'s temple.', 'At Greywater\'s temple the archivist reads the torn charter and goes quiet: Oswin «O»\'s own hand. He kept a journal, she says, and it went down into the catacombs with his last steward.'),
     C('catacombs', 'Search the Greywater Catacombs for Oswin\'s journal.', 'In the Greywater Catacombs the Company finds a lead-bound journal in a steward\'s coffin: Oswin\'s, with its last four pages torn out.', {renown: 3}),
     S('town', 6, 'Have the journal read at Greywater.', 'Night after night in Greywater the journal gives up its story. Oswin swore to keep the Ashgate shut. The four missing pages went to the four corners of the realm.'),
-    RK('E', 'Raise the guild to rank E, so the old houses open their doors again.', 'Rank E. The houses of the realm remember the «G»\'s name.')],
+    RK('E', 'Raise the guild to rank E, so the old houses open their doors again.', 'Rank E. The houses of the realm remember the «G»\'s name.'),
+    CH('The houses open their doors again. Decide which the guild calls on first.', {
+      Bold: {label: 'HOUSE VARROW, THE KING\'S OWN', text: 'The guild calls first on House Varrow in Highmoor, the king\'s own. Varrow is flattered; the others take note.', fx: {rep: ['varrow', 15]}},
+      Steady: {label: 'HOUSE ASHCOMBE OF SALTMERE', text: 'The guild calls first on House Ashcombe in Saltmere, who kept Oswin\'s letters. Ashcombe remembers the courtesy.', fx: {rep: ['ashcombe', 15]}},
+      Careful: {label: 'NONE YET', text: 'The guild calls on no house yet and keeps its own counsel. The realm notices a guild that cannot be bought.', fx: {renown: 3}}})],
     reward: {gold: 300, renown: 10}, end: 'The Broken Charter is mended, line by line. The «G» has a purpose again.'},
   {id: 'main2', kind: 'main', title: 'II · Salt and Silt', region: 'heartland', gr: 2, after: 'main1', steps: [
     V('gullhaven', 'Follow a rumour of drowned bells to Gullhaven on the coast.', 'In Gullhaven the fishermen say the drowned bells ring under the water at the full moon, and the men who listen do not come home.'),
     C('bell', 'Silence the Drowned Bell Crypt.', 'The Company silences the drowned bell. Beneath it, wrapped in oilcloth, lies the first of Oswin\'s missing pages.', {renown: 5}),
     V('saltmere', 'Bring word of the drowned cult to House Ashcombe in Saltmere.', 'House Ashcombe hears the Company out in Saltmere. The rival guild Blackhorn, they say, has been paid to look the other way.', {rep: ['ashcombe', 20]}),
     C('blackwater', 'Break the drowned cult\'s shrine in the Blackwater Sepulchre, where Mother Silt keeps it.', 'Mother Silt is dead, the drowned cult\'s shrine in the Blackwater Sepulchre is broken, and its moon-water drains into the fen.', {cult: -5},
-      {kind: 'lair', boss: {name: 'Mother Silt', fam: 'cultist', say: 'The moon-water rises for us, not for you.'}})],
+      {kind: 'lair', boss: {name: 'Mother Silt', fam: 'cultist', say: 'The moon-water rises for us, not for you.'}}),
+    CH('The drowned cult\'s shrine lies broken. Decide what becomes of its stones.', {
+      Bold: {label: 'BREAK THEM TO GRAVEL', text: 'The shrine\'s stones are broken to gravel and thrown in the fen. The Cult loses a holy place.', fx: {cult: -5}},
+      Steady: {label: 'GIVE THEM TO SALTMERE\'S TEMPLE', text: 'The stones go to Saltmere\'s temple, to be blessed and set in its wall. Saltmere is grateful.', fx: {regard: ['saltmere', 6]}},
+      Careful: {label: 'SEAL THE SEPULCHRE', text: 'The guild seals the Blackwater Sepulchre with the stones inside. The houses think it wise.', fx: {repAll: 4}}})],
     reward: {gold: 600, renown: 25}, end: 'Salt and Silt: the drowned cult is scattered, and one page of four is home.'},
   {id: 'main3', kind: 'main', title: 'III · Under the Mountain', region: 'cinder', gr: 4, after: 'main2', steps: [
     V('cinderhold', 'Go to Cinderhold, where the miners speak of a warm wind rising from below.', 'In Cinderhold the miners will not go below the ninth level. The wind from the deep shafts is warm, they say, and it smells of rain on hot stone.'),
     C('emberdeep', 'Go down the Emberdeep Mine.', 'Deep in Emberdeep the rock is warm as skin. One of the Company comes back up quieter than they went down.', {touch: 1}),
     RD('cinder', 'Cross the Cinder Reach with the warm wind at your backs.', 'On the road across the Cinder Reach, {hero} wakes the Company in the night, sure they heard the gate breathe.'),
-    C('slagkings', 'Clear the Hall of the Slag Kings for the second page.', 'In the Hall of the Slag Kings the second page waits on an anvil that has not cooled in two hundred years.', {renown: 10})],
+    C('slagkings', 'Clear the Hall of the Slag Kings for the second page.', 'In the Hall of the Slag Kings the second page waits on an anvil that has not cooled in two hundred years.', {renown: 10}),
+    CH('The second page is the guild\'s. Decide who keeps it while the Hollow grows.', {
+      Bold: {label: 'THE COMPANY CARRIES IT', text: 'The Company carries the second page with it, wrapped in oilcloth. The realm hears the guild does not hide from what it found.', fx: {renown: 6}},
+      Steady: {label: 'THE HALL\'S STRONGROOM', text: 'The second page goes into the hall\'s strongroom, under lock and guard. The Company sleeps easier.', fx: {mood: .05}},
+      Careful: {label: 'CINDERHOLD\'S MINE-MASTERS', text: 'The mine-masters of Cinderhold keep the second page in their vault, and are honoured to be asked.', fx: {regard: ['cinderhold', 8]}}})],
     reward: {gold: 1000, renown: 40}, end: 'Under the Mountain: the Hollow is growing, and the guild knows it now.'},
   {id: 'main4', kind: 'main', title: 'IV · The Withered Court', region: 'gloamfen', gr: 5, after: 'main3', steps: [
     V('reedmarsh', 'Go to Reedmarsh, where the stilt-folk keep the old court\'s records.', 'The stilt-folk of Reedmarsh keep a tally of the old court in knotted cords. One knot is for Oswin, and it is black.'),
     C('mirefane', 'Find the way to the court through the Mire Fane.', 'Beyond the Mire Fane a causeway of white stone runs west, overgrown and unbroken.'),
     C('ashencourt', 'Read the third page in the Ashen Court.', 'In the Ashen Court the third page tells the truth: Oswin never sealed the gate. He made a pact with what lies beneath it.', {renown: 15}),
     CH('Decide what the guild does with Oswin\'s pact.', {
-      Bold: {text: 'The Steward decides for the guild: the pact will be broken by force. The Cult loses its master\'s favour, and the houses mutter at the guild\'s pride.', fx: {cult: -15, repAll: -5}},
-      Steady: {text: 'The Steward decides for the guild: the pact stays secret until the gate can be faced. Nothing changes, yet.', fx: {renown: 10}},
-      Careful: {text: 'The Steward decides for the guild: the pact will be renewed and the seal made fast. The houses are relieved; the Cult is not.', fx: {cult: -8, repAll: 8}}})],
+      Bold: {label: 'BREAK THE PACT BY FORCE', text: 'The Steward decides for the guild: the pact will be broken by force. The Cult loses its master\'s favour, and the houses mutter at the guild\'s pride.', fx: {cult: -15, repAll: -5}},
+      Steady: {label: 'KEEP THE PACT SECRET', text: 'The Steward decides for the guild: the pact stays secret until the gate can be faced. Nothing changes, yet.', fx: {renown: 10}},
+      Careful: {label: 'RENEW THE PACT', text: 'The Steward decides for the guild: the pact will be renewed and the seal made fast. The houses are relieved; the Cult is not.', fx: {cult: -8, repAll: 8}}})],
     reward: {gold: 1600, renown: 60}, end: 'The Withered Court: the founder\'s secret is the guild\'s now.'},
   {id: 'main5', kind: 'main', title: 'V · Ashgate', region: 'frostspine', gr: 7, after: 'main4', steps: [
     C('oswin', 'Open Oswin\'s Tomb and recover Kingsbane.', 'Oswin\'s Tomb gives up Kingsbane, the blade he carried to the gate, and the last line of his journal: forgive me.', {renown: 20}),
     C('frostvault', 'Take the fourth page from the Frost Vault.', 'The fourth page lies frozen into the floor of the Frost Vault. With it the journal is whole, and so is the way to the Ash King.', {renown: 20}),
     AL(3, 'Win three rival guilds round to stand with the «G» at the Ashgate.', 'Three rival guilds swear to stand with the «G» when it goes down to the Ashgate.'),
-    C('ash', 'The Crypt of Ash: the Deathmark battle against the Ash King.', 'The Ash King falls in the Crypt of Ash. The Ashgate is shut, and this time no pact holds it.', {renown: 50, cult: -30})],
+    C('ash', 'The Crypt of Ash: the Deathmark battle against the Ash King.', 'The Ash King falls in the Crypt of Ash. The Ashgate is shut, and this time no pact holds it.', {renown: 50, cult: -30}),
+    CH('The Ash King is dead. Decide what becomes of Kingsbane.', {
+      Bold: {label: 'THE GUILD KEEPS IT', text: 'Kingsbane stays with the «G», and the realm knows it. Every guild wants to see it.', fx: {renown: 15}},
+      Steady: {label: 'IT HANGS IN THE HALL', text: 'Kingsbane hangs over the great hall\'s hearth. The Company drinks under it.', fx: {mood: .1}},
+      Careful: {label: 'BURY IT WITH OSWIN', text: 'Kingsbane goes back into Oswin\'s Tomb, with him. The houses call it the right thing.', fx: {repAll: 10}}})],
     reward: {gold: 5000, renown: 200, mainDone: 1}, end: 'Ashgate. The story of the «G»\'s oath is told. The Unending begins.'},
 
   // ---------------------------------------------------------------- the regions, two each
@@ -177,8 +193,23 @@ const feed = (g, text, o) => { const R = g.realm; if (!R) return; R.feed.push(Ob
 const coLevel = g => { const M = ((g.company || {}).members || []).filter(n => g.heroes[n]); return M.length ? M.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / M.length : 1; };
 /* does the Steward follow this tale: the player's word in the quest log first (sim/questlog.js: taken up, or set aside;
    the main story is never set aside), else the Charter's temperament */
+/* (the quest rework, iq-m5-111: the Charter's QUESTS switch in place of the temperament: all that suits the Company or
+   only paid work, every tale; none, the story only, the rest the player's to take up) */
 const takes = (g, a) => { const Q = g.qlog, k = 'arc:' + a.id; if (Q && Q.drop && Q.drop[k] && a.kind !== 'main') return false; if (Q && Q.acc && Q.acc[k]) return true;
-  const t = (g.charter || {}).temperament || 'Steady'; return a.kind === 'main' || t === 'Bold' || (t === 'Steady' && a.kind !== 'rival' && a.kind !== 'personal'); };
+  const m = (g.charter || {}).quests || 'all'; return a.kind === 'main' || m !== 'none'; };
+/* the story's pace (the user, 3 Nov: "no need to push the story too fast if possible. however the algo decides that"):
+   the Steward takes a tale's next step only after a few days on its last one (the story a little longer apart than the
+   side tales), so contracts, town work and rest come between; at once when the player pursues it, when the Company
+   stands where it wants it, or when the Company has outgrown the tale's grade (then it is finished). The opening of each
+   act is unchanged (by the Company's level) */
+export const STORY_PACE = {first: 1, gap: 3, side: 2};
+export function storyPaced(g, id, here){ const a = ARC[id], st = fixArcs(g).on[id]; if (!a || !st) return false;
+  if (g.qlog && g.qlog.track === 'arc:' + id) return true;      // (the pursued quest: sim/questlog.js keeps it as track)
+  const s = a.steps[st.step]; if (s && here && s.place === here) return true;
+  if (coLevel(g) > GRADES[a.gr].lv[1]) return true;
+  return dayNo(g) - st.since >= (st.step === 0 ? STORY_PACE.first : a.kind === 'main' ? STORY_PACE.gap : STORY_PACE.side); }
+/* when the Steward will next move a tale on (a day number), for the card's line */
+export function storyWhen(g, id){ const a = ARC[id], st = fixArcs(g).on[id]; if (!a || !st) return null; return st.since + (st.step === 0 ? STORY_PACE.first : a.kind === 'main' ? STORY_PACE.gap : STORY_PACE.side); }
 export const arcTaken = takes;
 /* fill a line's names: the arc's own hero, the touched one, a rival */
 function words(g, a, st, text, extra){ const M = ((g.company || {}).members || []).filter(n => g.heroes[n]), v = Object.assign({touched: g.arcs.touched || 'one of the Company', own: (st && st.own) || 'one of the Company', rival: (st && st.rival) || 'a rival guild', hero: M[0] || 'one of the Company'}, extra || {});
@@ -198,7 +229,7 @@ function start(g, a, r){
   const A = fixArcs(g), st = {step: 0, since: dayNo(g), hours: 0};
   if (a.id === 'own_debts') st.own = heroWith(g, ['greedy', 'proud', 'lucky']);
   if (a.id === 'rival_feud'){ const q = ((g.realm.rivals || {}).list || []).filter(x => x.alive && (x.stand || 0) <= -30).sort((x, y) => (x.stand || 0) - (y.stand || 0))[0]; if (q){ st.rival = q.name; st.rivalId = q.id; } }
-  A.on[a.id] = st; A.lastStart = dayNo(g);
+  A.on[a.id] = st; A.lastStart = dayNo(g); st.beats = [{h: hourNow(g), text: `Word comes to the guild. ${words(g, a, st, a.steps[0].text)}`}];
   feed(g, a.kind === 'main' ? `The story goes on: ${a.title}. ${words(g, a, st, a.steps[0].text)}` : `A new quest for the journal: "${a.title}". ${words(g, a, st, a.steps[0].text)}`, {good: true, quest: a.id});
   begin(g, a);
 }
@@ -206,7 +237,22 @@ function start(g, a, r){
 function begin(g, a){ const s = stepOf(g, a.id); if (!s) return;
   if (s.k === 'clear' && s.qd) openQD(g, 'arc:' + a.id, Object.assign({site: s.site, title: a.title}, s.qd));      // the quest's own dungeon (sim/questdungeons.js)
   if (s.k === 'rank' && rankIndex(g.realm.rank) >= rankIndex(s.rank)) advance(g, a.id);
-  else if (s.k === 'choice'){ const t = (g.charter || {}).temperament || 'Steady', ch = s.by[t] || s.by.Steady; fixArcs(g).choices[a.id] = t; feed(g, ch.text, {quest: a.id}); applyFx(g, ch.fx, a); advance(g, a.id, true); } }
+  else if (s.k === 'choice'){ const A = fixArcs(g), t = (g.charter || {}).temperament || 'Steady';      // a turning point: the player's on a decision card (iq-m5-111), the Charter's call by default
+    A.ask = {id: a.id, at: hourNow(g), def: s.by[t] ? t : 'Steady'}; feed(g, `A turning point in "${a.title}": ${words(g, a, A.on[a.id], s.text)} Answer it on its card, or the Steward decides by the Charter.`, {quest: a.id}); } }
+const hourNow = g => (g.realm && g.realm.lastHour != null) ? g.realm.lastHour : Math.floor((g.clock || 0)/75);
+/* the turning point answered: by the player, or by the Steward after FORK_TUNE.hours (time stands still while its card is
+   up, so that is only while the player is away). key: Bold, Steady or Careful (the three ways). Returns the words */
+export function answerArc(g, key, by){
+  const A = fixArcs(g), Q = A.ask; if (!Q) return null; const a = ARC[Q.id], s = stepOf(g, Q.id); A.ask = null; if (!a || !s || s.k !== 'choice') return null;
+  const ch = s.by[key] || s.by[Q.def] || s.by.Steady; A.choices[a.id] = key in s.by ? key : Q.def;
+  const text = by === 'steward' ? ch.text : ch.text.replace(/^The Steward decides for the guild: /, 'You decide for the guild: ');
+  feed(g, text, {quest: a.id}); applyFx(g, ch.fx, a, A.on[a.id]); noteBeat(g, a.id, text); advance(g, a.id, true); return ch.label || key; }
+export function arcAskHour(g){ const A = fixArcs(g); if (A.ask && hourNow(g) >= A.ask.at + 4) answerArc(g, A.ask.def, 'steward'); }
+export const arcAsk = g => { const A = fixArcs(g), Q = A.ask; if (!Q || !ARC[Q.id]) return null; const s = stepOf(g, Q.id); if (!s || s.k !== 'choice') return null;
+  return {id: Q.id, title: ARC[Q.id].title, text: words(g, ARC[Q.id], A.on[Q.id], s.text), def: Q.def, opts: ['Bold', 'Steady', 'Careful'].filter(k => s.by[k]).map(k => ({key: k, label: s.by[k].label || k.toUpperCase(), text: s.by[k].text.replace(/^The Steward decides for the guild: /, '')}))}; };
+/* THE STORY SO FAR on a tale's card: what happened, with its day (never a count) */
+function noteBeat(g, id, text){ const st = fixArcs(g).on[id]; if (!st) return; const B = st.beats || (st.beats = []); B.push({h: hourNow(g), text}); if (B.length > 10) B.splice(1, 1); }
+export const arcBeats = (g, id) => ((fixArcs(g).on[id] || {}).beats || []);
 function applyFx(g, fx, a, st, hero){
   if (!fx) return; const R = g.realm, A = fixArcs(g), mul = 1 + Math.max(0, rankIndex(R.rank))*.25;
   if (fx.gold) move(g, Math.max(-g.gold, Math.round(fx.gold*(fx.gold > 0 ? mul : 1))), 'quests', 'other');
@@ -231,7 +277,7 @@ function riteAt(g){
 /* move an arc on a step; told already when quiet */
 function advance(g, id, quiet, extra){
   const A = fixArcs(g), st = A.on[id], a = ARC[id]; if (!st || !a) return; const s = a.steps[st.step];
-  if (!quiet && s.done) feed(g, words(g, a, st, s.done, extra), {good: true, quest: id});
+  if (!quiet && s.done){ const t = words(g, a, st, s.done, extra); feed(g, t, {good: true, quest: id}); noteBeat(g, id, t); }
   if (!quiet || s.k !== 'choice') applyFx(g, s.fx, a, st);
   st.step++; st.since = dayNo(g); st.hours = 0;
   if (st.step >= a.steps.length){ delete A.on[id]; A.done[id] = dayNo(g); applyFx(g, a.reward, a, st); feed(g, `Quest done: "${a.title}". ${words(g, a, st, a.end)}`, {good: true, quest: id}); return; }
@@ -278,13 +324,13 @@ export function arcRoadDone(g, id, hero){ const s = stepOf(g, id); if (s && s.k 
 /* ---------------------------------------------------------------- for the Steward, the map and the journal */
 /* the sites the open arcs want cleared, that the Charter lets the Steward take up */
 export function arcSites(g){ const A = fixArcs(g), out = []; const order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
-  for (const id of order){ const s = stepOf(g, id); if (s && s.k === 'clear' && takes(g, ARC[id]) && !ownAway(g, id) && siteById(s.site) && (!s.qd || !qdLive(g, 'arc:' + id) || qdReady(g, qdLive(g, 'arc:' + id)))) out.push(s.site); } return out; }
+  for (const id of order){ const s = stepOf(g, id); if (s && s.k === 'clear' && takes(g, ARC[id]) && storyPaced(g, id) && !ownAway(g, id) && siteById(s.site) && (!s.qd || !qdLive(g, 'arc:' + id) || qdReady(g, qdLive(g, 'arc:' + id)))) out.push(s.site); } return out; }
 /* a place an open arc wants the Company to go to next, if the Charter takes it up */
 /* (canTake: an escort is fetched only for a dungeon the Company will then take, sim/company.js questReach; iq-m5-060) */
 export function arcVisit(g, here, canTake){ const A = fixArcs(g), order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
   for (const id of order){ const s = stepOf(g, id), a = ARC[id], fetch = s && s.qd ? qdFetch(g, 'arc:' + id) : null;
-    if (fetch && takes(g, a) && fetch !== here && placeById(fetch) && (!canTake || canTake(qdLive(g, 'arc:' + id).site))){ const q = qdLive(g, 'arc:' + id); return {place: fetch, why: `to fetch ${q.npc.name} for "${a.title}"`, purpose: {k: 'quest', quest: 'arc:' + id, title: a.title}}; }
-    if (!s || (s.k !== 'visit' && s.k !== 'stay') || !takes(g, a) || !placeById(s.place) || s.place === here || ownAway(g, id)) continue;
+    if (fetch && takes(g, a) && storyPaced(g, id, here) && fetch !== here && placeById(fetch) && (!canTake || canTake(qdLive(g, 'arc:' + id).site))){ const q = qdLive(g, 'arc:' + id); return {place: fetch, why: `to fetch ${q.npc.name} for "${a.title}"`, purpose: {k: 'quest', quest: 'arc:' + id, title: a.title}}; }
+    if (!s || (s.k !== 'visit' && s.k !== 'stay') || !takes(g, a) || !storyPaced(g, id, here) || !placeById(s.place) || s.place === here || ownAway(g, id)) continue;
     return {place: s.place, why: `for "${a.title}"`, purpose: {k: 'quest', quest: 'arc:' + id, title: a.title}}; }
   return null; }
 /* the realm map's quest marks: [{id, arc, title, main}] where id is a place or a site */

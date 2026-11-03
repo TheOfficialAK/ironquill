@@ -1,49 +1,62 @@
-/* The QUESTS log and a quest's card (iq-m5-064, the user's points 1 and 15: "a quest log of accepted and pending
-   quests, and the player can send the Company to do one"; "the quest list easy to reach").
-   - questBlocks: the log as blocks for pagedBlocks: taken up first (the one in hand and the tracked one at the top), then
-     those offered, then the done; each says where, what is needed now and why it matters; a tap opens its card. Never a
-     count of steps or of quests.
-   - questsSheet: the log as its own sheet, one tap from the realm card (QUESTS) and the JOURNAL tab.
-   - questCard: one quest: what it needs now, where, why it matters, who took it up, what stands in the way, and GO HERE
-     (the Company's next stop), TRACK (the Steward works on it next), TAKE IT UP or SET ASIDE.
+/* The QUESTS sheet and a quest's card (iq-m5-064), reworked (iq-m5-111, the quest rework; the user, 3 Nov: "quests need a
+   rework, its pretty vague in terms of management and what can or should be done for the quest", "accept all").
+   - questBlocks: the log in groups, PURSUING (one at most), IN HAND, WAITING (each with its reason in a chip), OFFERED
+     (with the giver's day), then DONE AND GONE folded away; each entry one tap from its card. Never a count.
+   - questsSheet: the log as its own sheet (the realm card's QUESTS, the pursued banner, a keeper's card, THE COMPANY HERE
+     and the JOURNAL tab all lead here).
+   - questCard: the giver with a portrait and their own words, NOW, WHAT IT TAKES, THE TERMS, BY WHEN, THE STORY SO FAR,
+     a choice ahead or waiting, the Steward's line (OSRIC), and one main button by state: ACCEPT, HAGGLE, FOR GOODWILL,
+     NOT FOR US; PURSUE NOW or WHEN IT SUITS; GIVE IT UP (its cost said first).
    Drawn by the UI engine's rules (sheets sized to content, pages with arrows, every line in full). Reads the log
-   (sim/questlog.js) and calls its actions; draws nothing else and decides nothing. */
+   (sim/questlog.js) and calls its actions; decides nothing itself. */
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
-import { questLog, questEntry, acceptQuest, dropQuest, trackQuest, goQuest, stateWord } from '../sim/questlog.js';
-import { nextStop } from '../sim/company.js';
+import { questLog, questEntry, acceptQuest, declineQuest, dropQuest, giveUpCost, pursueQuest, whenSuits, haggle, chooseFork, GROUPS } from '../sim/questlog.js';
+import { personById } from '../sim/life.js';
+import { portrait } from './portrait.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
-const STATE_COL = {inhand: GREEN, accepted: CREAM, offered: AMBER, done: DIM, lapsed: FAINT, dropped: FAINT};
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', SILVER = '#c8d0e0';
+const GROUP_COL = {pursuing: GOLD, inhand: GREEN, waiting: AMBER, offered: SILVER, past: FAINT};
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+/* a small chip at the right: the reason a quest waits, or the day to answer by */
+function chipR(g, x, y, label, col){ const w = textWidth(label) + 8; g.fillStyle = '#121018'; g.fillRect(x - w, y - 2, w, 11); g.fillStyle = col; g.fillRect(x - w, y - 2, 2, 11); T(g, label, x - 4, y, col, 'right'); return w; }
 
 /* one entry of the log, tappable */
+function entryLine(e){
+  if (e.group === 'offered') return [e.terms && e.terms.length ? e.terms.slice(0, 2).join(', ') : null, e.due && e.due.date ? `answer by ${e.due.date}` : null].filter(Boolean).join(' · ') || e.now || '';
+  if (e.group === 'waiting') return (e.target && (e.target.wait || e.target.far)) || e.now || '';
+  if (e.group === 'past') return e.need || '';
+  return [e.now, e.due && e.due.date ? `before ${e.due.date}` : null].filter(Boolean).join(' · '); }
+const chipOf = e => e.group === 'waiting' ? e.chip || 'WAITING' : e.group === 'pursuing' ? 'PURSUING' : e.group === 'offered' ? (e.due && e.due.word ? e.due.word.toUpperCase() : 'OFFERED') : e.group === 'past' ? (e.state === 'done' ? 'DONE' : e.state === 'dropped' ? 'GIVEN UP' : 'LAPSED') : e.state === 'inhand' ? 'ON IT NOW' : 'WHEN IT SUITS';
 function entryBlock(h, g, x, w, e, back){
-  const tl = wrap(e.title, w - 28), nl = wrap(e.need || '', w - 28), sub = [e.where, e.state === 'offered' ? 'nobody has taken it up' : e.state === 'accepted' || e.state === 'inhand' ? `taken up by ${e.by}` : null].filter(Boolean).join(' · '), wl = sub ? wrap(sub, w - 28) : [];
-  const ht = 13 + tl.length*10 + nl.length*10 + wl.length*10 + 6, live = ['inhand', 'accepted', 'offered'].includes(e.state);
+  const head = [e.kind, e.giver ? e.giver.name : null].filter(Boolean).join(' · '), chip = chipOf(e);
+  const cw = textWidth(chip) + 14, hl = wrap(head, w - 30 - cw), tl = wrap(e.title, w - 28), nl = wrap(entryLine(e), w - 28), live = e.group !== 'past';
+  const ht = 4 + hl.length*10 + tl.length*10 + nl.length*10 + 4;
   return {h: ht + 3, draw: by => {
-    g.fillStyle = e.tracked ? '#2a2418' : e.main && live ? '#241f17' : '#1c1924'; g.fillRect(x + 8, by, w - 16, ht);
-    if (e.tracked){ g.fillStyle = GOLD; g.fillRect(x + 8, by, 2, ht); }
-    h.tipT(g, e.kind, x + 14, by + 3, e.main ? GOLD : FAINT, 'left', e.tip);
-    const sw = e.tracked ? 'TRACKED' : stateWord(e.state); h.tipT(g, sw, x + w - 14, by + 3, e.tracked ? GOLD : STATE_COL[e.state] || DIM, 'right', e.tracked ? 'trackQuest' : 'questState:' + e.state);
-    tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, e.main || e.tracked ? GOLD : live ? CREAM : DIM)); const y1 = by + 13 + tl.length*10;
-    nl.forEach((l, i) => T(g, l, x + 14, y1 + i*10, live ? CREAM : FAINT)); wl.forEach((l, i) => T(g, l, x + 14, y1 + nl.length*10 + i*10, FAINT));
+    g.fillStyle = e.group === 'pursuing' ? '#2a2418' : e.main && live ? '#241f17' : '#1c1924'; g.fillRect(x + 8, by, w - 16, ht);
+    g.fillStyle = GROUP_COL[e.group]; g.fillRect(x + 8, by, 2, ht);
+    hl.forEach((l, i) => h.tipT(g, l, x + 14, by + 3 + i*10, e.main ? GOLD : FAINT, 'left', i ? null : e.tip));
+    chipR(g, x + w - 12, by + 3, chip, GROUP_COL[e.group]); h.tipHit(x + w - 12 - cw, by, cw, 12, e.group === 'waiting' ? 'questWait' : 'questGroup:' + e.group);
+    const y1 = by + 3 + hl.length*10; tl.forEach((l, i) => T(g, l, x + 14, y1 + i*10, e.main || e.group === 'pursuing' ? GOLD : live ? CREAM : DIM));
+    const y2 = y1 + tl.length*10; nl.forEach((l, i) => T(g, l, x + 14, y2 + i*10, live ? DIM : FAINT));
     h.hits.push({x: x + 8, y: by + 12, w: w - 16, h: ht - 12, fn: () => h.open({k: 'quest', key: e.key, prev: back})}); }};
 }
-/* the log as blocks: taken up, offered, done (the last few) */
+/* the log as blocks, in its groups */
 export function questBlocks(h, g, x, w, back){
   const G = h.guild, log = questLog(G), B = [];
   const head = (t, sub, tip) => B.push({h: 16, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); if (sub) T(g, sub, x + 16 + textWidth(t), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
-  const live = log.filter(e => e.state === 'inhand' || e.state === 'accepted'), offered = log.filter(e => e.state === 'offered'), past = log.filter(e => !['inhand', 'accepted', 'offered'].includes(e.state));
-  head('TAKEN UP', live.length ? '' : 'nothing yet: word will come', 'questState:accepted');
-  if (!live.length) B.push(h.tb(g, 'People ask the guild for help when the Company stays in their towns, and the story comes with the guild\'s first days.', x + 10, w - 20, FAINT, 4, 'quests'));
-  for (const e of live) B.push(entryBlock(h, g, x, w, e, back));
-  if (offered.length){ head('OFFERED', 'take one up, or let it lapse', 'questState:offered'); for (const e of offered) B.push(entryBlock(h, g, x, w, e, back)); }
+  const live = log.filter(e => e.group !== 'past');
+  if (!live.length){ head('QUESTS', '', 'quests'); B.push(h.tb(g, 'Nothing yet. People ask the guild for help when the Company stays in their towns, and the story comes with the guild\'s first days.', x + 10, w - 20, FAINT, 4, 'quests')); }
+  for (const [k, word] of GROUPS){ if (k === 'past') continue; const L = log.filter(e => e.group === k); if (!L.length) continue;
+    const sub = {inhand: 'the Steward fits these in', waiting: 'nothing to do yet', offered: 'answer, or let them lapse'}[k] || '';
+    head(word, textWidth(word) + textWidth(sub) + 26 <= w ? sub : '', 'questGroup:' + k);
+    for (const e of L) B.push(entryBlock(h, g, x, w, e, back)); }
+  const past = log.filter(e => e.group === 'past');
   if (past.length){      // done and lapsed quests folded away until asked for (the user, 1 Nov: they took up too much room); never a count
     const open = !!h.questPastOpen;
     B.push({h: 18, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 15);
-      h.tipT(g, 'DONE AND GONE', x + 14, by + 3, GOLD, 'left', 'questState:done'); T(g, open ? 'HIDE' : 'SHOW', x + w - 14, by + 3, CREAM, 'right');
+      h.tipT(g, 'DONE AND GONE', x + 14, by + 3, GOLD, 'left', 'questGroup:past'); T(g, open ? 'HIDE' : 'SHOW', x + w - 14, by + 3, CREAM, 'right');
       h.hits.push({x: x + w/2, y: by, w: w/2 - 8, h: 15, fn: () => { h.questPastOpen = !open; }}); }});
     if (open) for (const e of past.slice(0, 8)) B.push(entryBlock(h, g, x, w, e, back)); }
   return B;
@@ -54,33 +67,63 @@ export function questsSheet(h, g, x, y, w, ht, closeBtn){
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
 
+/* the buttons, two to a row (one when alone); fn returns the line for the note */
+function buttons(h, g, x, w, B, list){ for (let i = 0; i < list.length; i += 2){ const row = list.slice(i, i + 2), bw = Math.floor((w - 20 - (row.length - 1)*8)/row.length);
+  B.push({h: 26, draw: by => row.forEach(([label, fn, tip, col], j) => { const bx = x + 10 + j*(bw + 8); h.button(g, bx, by, bw, label, null, col); const hit = h.hits[h.hits.length - 1];
+    hit.fn = () => { const said = fn(); if (said) h.note = {text: said, t: 0}; h.onGuild && h.onGuild(); }; hit.tip = tip; })}); } }
+/* a section's label */
+const sect = (h, g, x, B, s, tip) => B.push({h: 13, draw: by => h.tipT(g, s, x + 10, by + 3, FAINT, 'left', tip)});
+/* a choice's options, one to a row with what each means under it (the card and the decision card) */
+export function choiceBlocks(h, g, x, w, B, key, ask, after){
+  for (const o of ask.opts){ const ml = wrap(o.means || '', w - 24), def = o.id === ask.def, lab = wrap(o.label, w - 30), two = lab.length > 1;
+    B.push({h: 24 + (two ? 10 : 0) + ml.length*10 + 4, draw: by => { const bh = two ? 30 : 20; nine(g, 'plate', x + 10, by, w - 20, bh, 4); if (def){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, by + .5, w - 21, bh - 1); }
+      lab.forEach((l, i) => T(g, l, x + w/2, by + 7 + i*10, def ? GOLD : CREAM, 'center'));
+      h.hits.push({x: x + 10, y: by, w: w - 20, h: bh, fn: () => { const said = chooseFork(h.guild, key, o.id); if (said) h.note = {text: said, t: 0}; h.onGuild && h.onGuild(); if (after) after(); }, tip: 'questChoice'});
+      ml.forEach((l, i) => T(g, l, x + 12, by + bh + 3 + i*10, DIM)); }}); } }
+
 /* a quest's card */
 export function questCard(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, e = questEntry(G, m.key), B = [];
   panel(g, x, y, w, ht, 'A QUEST'); closeBtn();
   if (!e){ B.push(h.tb(g, 'That quest is no longer in the log.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'quest', B, x, y + 12, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
-  const live = ['inhand', 'accepted', 'offered'].includes(e.state), t = e.target || {}, sect = (s, tip) => B.push({h: 12, draw: by => h.tipT(g, s, x + 10, by + 2, FAINT, 'left', tip)});
-  B.push({h: 12, draw: by => { h.tipT(g, e.kind, x + 10, by, e.main ? GOLD : FAINT, 'left', e.tip); h.tipT(g, e.tracked ? 'TRACKED' : stateWord(e.state), x + w - 30, by, e.tracked ? GOLD : STATE_COL[e.state] || DIM, 'right', e.tracked ? 'trackQuest' : 'questState:' + e.state); }});
+  const live = ['inhand', 'accepted', 'offered'].includes(e.state), t = e.target || {}, word = chipOf(e);
+  B.push({h: 12, draw: by => { h.tipT(g, e.kind, x + 10, by, e.main ? GOLD : FAINT, 'left', e.tip); h.tipT(g, word, x + w - 30, by, GROUP_COL[e.group] || DIM, 'right', e.group === 'waiting' ? 'questWait' : 'questGroup:' + e.group); }});
   B.push(h.tb(g, e.title, x + 10, w - 20, GOLD, 4));
-  sect(live ? 'WHAT IT NEEDS NOW' : e.state === 'done' ? 'HOW IT ENDED' : 'WHAT BECAME OF IT'); B.push(h.tb(g, e.need || '', x + 10, w - 20, CREAM, 4));
-  if (e.where){ sect('WHERE'); B.push(h.tb(g, e.where, x + 10, w - 20, CREAM, 4)); }
-  sect('WHY IT MATTERS', e.tip); B.push(h.tb(g, e.why || '', x + 10, w - 20, DIM, 4));
-  if (e.story && e.story !== e.need) B.push(h.tb(g, e.story, x + 10, w - 20, FAINT, 4));
-  if (live){ const N = nextStop(G), going = N && N.quest === e.key;
-    const st = e.state === 'inhand' ? 'The Company is on it now.' : e.state === 'offered' ? 'Offered: nobody has taken it up yet. Take it up, or let it lapse.'
-      : `Taken up by ${e.by}. ${e.tracked ? 'Tracked: the Steward works on it next, once the hall is safe and the wounded are seen to.' : 'The Steward works on it as the Charter allows; TRACK it to have it done next.'}`;
-    B.push(h.tb(g, st + (going ? ' It is the Company\'s next stop, as you asked.' : ''), x + 10, w - 20, e.state === 'inhand' ? GREEN : CREAM, 4, 'questState:' + e.state));
-    if (t.wait) B.push(h.tb(g, t.wait, x + 10, w - 20, AMBER, 4));
-    else if (t.far) B.push(h.tb(g, t.far, x + 10, w - 20, AMBER, 4));
-    // the buttons: two to a row
-    const btns = [];
-    if ((t.place || t.site) && !(t.site && t.wait)) btns.push(['GO HERE', () => goQuest(G, e.key), 'nextStop']);
-    btns.push([e.tracked ? 'STOP TRACKING' : 'TRACK', () => trackQuest(G, e.key), 'trackQuest']);
-    if (e.state === 'offered') btns.push(['TAKE IT UP', () => acceptQuest(G, e.key), 'questState:accepted']);
-    else if (e.canDrop) btns.push(['SET ASIDE', () => dropQuest(G, e.key), 'questState:dropped']);
-    for (let i = 0; i < btns.length; i += 2){ const row = btns.slice(i, i + 2), bw = Math.floor((w - 20 - (row.length - 1)*8)/row.length);
-      B.push({h: 26, draw: by => row.forEach(([label, fn, tip], j) => { const bx = x + 10 + j*(bw + 8); h.button(g, bx, by, bw, label, null); const hit = h.hits[h.hits.length - 1];
-        hit.fn = () => { const said = fn(); h.note = {text: said, t: 0}; h.onGuild && h.onGuild(); }; hit.tip = tip; })}); } }
+  // the giver: a portrait, who they are, and their own words
+  if (e.giver){ const p = personById(e.giver.id), sub = wrap([`${e.giver.role} of ${e.giver.placeName}${e.giver.runs ? `, keeps the ${e.giver.runs}` : ''}`, e.giver.feel].filter(Boolean).join(' · '), w - 64), say = e.say ? wrap(`"${e.say}"`, w - 64) : [];
+    const ph = Math.max(36, 12 + sub.length*10 + say.length*10 + 2);
+    B.push({h: ph + 4, draw: by => { portrait(g, p, x + 10, by, 2); h.tipHit(x + 8, by - 2, 36, 38, 'questGiver'); T(g, e.giver.name, x + 52, by, CREAM); sub.forEach((l, i) => T(g, l, x + 52, by + 10 + i*10, FAINT));
+      say.forEach((l, i) => T(g, l, x + 52, by + 12 + sub.length*10 + i*10, DIM)); }}); }
+  else B.push(h.tb(g, e.why || '', x + 10, w - 20, DIM, 4, e.tip));
+  // a choice waiting now
+  if (live && e.ask){ sect(h, g, x, B, 'A CHOICE TO MAKE', 'questChoice'); B.push(h.tb(g, e.ask.text, x + 10, w - 20, CREAM, 4)); choiceBlocks(h, g, x, w, B, e.key, e.ask); }
+  if (live){ sect(h, g, x, B, 'NOW', 'questNow'); B.push(h.tb(g, e.now || '', x + 10, w - 20, CREAM, 2));
+    if (t.wait) B.push(h.tb(g, t.wait, x + 10, w - 20, AMBER, 2, 'questWait')); else if (t.far) B.push(h.tb(g, `${t.far}.`, x + 10, w - 20, AMBER, 2, 'questWait')); B.push({h: 2, draw: () => {}}); }
+  else { sect(h, g, x, B, e.state === 'done' ? 'HOW IT ENDED' : 'WHAT BECAME OF IT'); B.push(h.tb(g, e.need || '', x + 10, w - 20, CREAM, 4)); }
+  if (live && e.needs && e.needs.length){ sect(h, g, x, B, 'WHAT IT TAKES', 'questNeeds');
+    for (const [k, v] of e.needs){ const lw = textWidth(k) + 8, vl = wrap(v, w - 24 - lw); B.push({h: vl.length*10 + 2, draw: by => { T(g, k, x + 12, by, FAINT); vl.forEach((l, i) => T(g, l, x + 12 + lw, by + i*10, CREAM)); }}); }
+    B.push({h: 2, draw: () => {}}); }
+  if (e.terms && e.terms.length){ sect(h, g, x, B, 'THE TERMS', 'questTerms'); B.push(h.tb(g, e.terms.join(', ') + '.', x + 10, w - 20, GOLD, 2));
+    const hg = {up: ['Haggled up: the giver met the guild halfway.', GREEN], no: ['Haggled over: the giver bristled, and the terms stand.', FAINT], goodwill: ['For goodwill: no gold, and twice the friendship.', GREEN]}[e.haggled];
+    if (hg) B.push(h.tb(g, hg[0], x + 10, w - 20, hg[1], 2)); B.push({h: 2, draw: () => {}}); }
+  if (live && e.due){ sect(h, g, x, B, e.due.answer ? 'ANSWER BY' : 'BY WHEN', 'questDue');
+    if (e.due.none) B.push(h.tb(g, e.due.none, x + 10, w - 20, DIM, 4));
+    else { B.push(h.tb(g, `${e.due.answer ? '' : 'Before '}${e.due.date}  ·  ${e.due.word}`, x + 10, w - 20, e.due.late ? AMBER : CREAM, 1)); if (e.due.after) B.push(h.tb(g, e.due.after, x + 10, w - 20, DIM, 4)); } }
+  if (e.beats && e.beats.length){ sect(h, g, x, B, 'THE STORY SO FAR', 'questBeats');
+    for (const b of e.beats.slice(-6)){ const dw = textWidth(b.date) + 6, bl = wrap(b.text, w - 24 - dw); B.push({h: bl.length*10 + 2, draw: by => { T(g, b.date, x + 12, by, FAINT); bl.forEach((l, i) => T(g, l, x + 12 + dw, by + i*10, DIM)); }}); }
+    B.push({h: 2, draw: () => {}}); }
+  if (live && e.ahead){ sect(h, g, x, B, 'A CHOICE AHEAD', 'questChoice'); B.push(h.tb(g, e.ahead, x + 10, w - 20, CREAM, 4)); }
+  if (e.chosen) B.push(h.tb(g, `Chosen: ${e.chosen.toLowerCase()}.`, x + 10, w - 20, FAINT, 4));
+  if (e.osric){ const ol = wrap(`OSRIC: "${e.osric}"`, w - 24); B.push({h: ol.length*10 + 8, draw: by => { g.fillStyle = '#211d2b'; g.fillRect(x + 8, by - 2, w - 16, ol.length*10 + 4); g.fillStyle = GOLD; g.fillRect(x + 8, by - 2, 2, ol.length*10 + 4); ol.forEach((l, i) => T(g, l, x + 12, by + i*10, CREAM)); h.tipHit(x + 8, by - 2, w - 16, ol.length*10 + 4, 'questOsric'); }}); }
+  // the buttons, by state
+  if (live){ const L = [];
+    if (m.confirm){ B.push(h.tb(g, giveUpCost(G, e.key) || '', x + 10, w - 20, AMBER, 4)); L.push(['GIVE IT UP', () => { m.confirm = false; return dropQuest(G, e.key); }, 'questGiveUp', AMBER], ['KEEP IT', () => { m.confirm = false; return null; }, 'questGiveUp']); }
+    else if (e.state === 'offered'){ L.push(['ACCEPT', () => acceptQuest(G, e.key), 'questAccept']);
+      if (e.src === 'life' && !e.haggled && e.terms && e.terms.some(s => / gold$/.test(s))) L.push(['HAGGLE', () => haggle(G, e.key), 'questHaggle'], ['FOR GOODWILL', () => haggle(G, e.key, 'goodwill'), 'questHaggle']);
+      L.push(['NOT FOR US', () => declineQuest(G, e.key), 'questDecline', DIM]); }
+    else { L.push(e.tracked ? ['WHEN IT SUITS', () => whenSuits(G, e.key), 'questSuits'] : ['PURSUE NOW', () => pursueQuest(G, e.key), 'questPursue']);
+      if (e.canDrop) L.push(['GIVE IT UP', () => { m.confirm = true; return null; }, 'questGiveUp', DIM]); }
+    buttons(h, g, x, w, B, L); }
   h.pagedBlocks(g, 'quest', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

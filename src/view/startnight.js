@@ -61,6 +61,7 @@ export function* buildNight(info){
   // the lights: the hearth (it breathes live), the candles, the sconces, a caster's stone
   S.light(HX, 32, 9, [760, 420, 180], 84, {size: 3}); for (const x of [-36, 28]) S.light(x, -30, 32.5, [170, 120, 70], 22, {size: .5});
   for (const x of [-34, 70]) S.light(x, 35, 68, [150, 96, 50], 40, {size: .8}); for (const x of [HX - 25, HX + 25]) S.light(x, 28, 42, [70, 50, 30], 16, {size: .4});
+  S.light(-40, -96, 30, [230, 140, 64], 78, {size: 3}); S.light(96, -100, 26, [150, 96, 52], 60, {size: 3});      // the hall's other fires behind us (a brazier, a sconce): the floor lit to the screen's foot (iq-m5-107)
   const G = render(S, cam, SW, SH, {amb: [26, 21, 30], soft: 3, bands: 12}); let r; while (!(r = G.next()).done) yield; const {B, ID} = r.value;
   const GF = render(S, cam, SW, SH, {amb: [26, 21, 30], soft: 3, bands: 12, only: FRONT}); while (!(r = GF.next()).done) yield; const front = r.value.B;
   // the smoke under the rafters
@@ -124,8 +125,8 @@ export function* buildLair(info){
   for (const x of [-64, 40]) S.light(x, 24, 40, [380, 200, 90], 52, {size: 2.4}); S.light(tx, 35, 46, [200, 120, 60], 30, {size: 1});
   S.light(0, 42, 50, [70, 210, 200], 70, {size: 6});
   const G = render(S, cam, SW, SH, {amb: [16, 16, 24], soft: 3, bands: 12}); let r; while (!(r = G.next()).done) yield; const {B, ID} = r.value;
-  // the dark beyond the lights: the cliff falls away into the night towards the edges
-  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++){ const v = Math.hypot((x - 72)/86, (y - 175)/140); if (v > .7) B.tint(x, y, [8, 8, 14], Math.min(.75, (v - .7)*1.6)); }
+  // the dark beyond the lights: the cliff falls away into the night towards the sides and up
+  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++){ const v = Math.hypot((x - 72)/86, (y > 175 ? (y - 175)*.4 : y - 175)/140); if (v > .7) B.tint(x, y, [8, 8, 14], Math.min(.75, (v - .7)*1.6)); }      // (the steps and flagstones carry on lit to the screen's foot, iq-m5-107)
   yield;
   const data = {runes: RUNES.map(([x, z]) => cam.P(x, 42, z)), braziers: [-64, 40].map(x => cam.P(x, 24, 35)), torch: cam.P(tx, 36.5, 44), seam: [cam.P(0, 48, 12), cam.P(0, 48, 98)], door: cam.P(0, 48, 50), heroes: xs.slice(0, C.length).map(x => cam.P(x, 42, 12))};
   return lairFrom(info, {rock: toCanvas(B)}, data);

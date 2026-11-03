@@ -330,7 +330,10 @@ function crossDone(run, heroes, A){
   const b = run.busy, p = b.p, V = PUZZLES.bridge.variants[p.variant];
   A.log(V.win, b.cracks ? '' : 'gold'); A.stats.puzzles = (A.stats.puzzles || 0) + 1; if (!b.cracks) A.stats.solved = (A.stats.solved || 0) + 1; A.earn(b.cracks ? 1 : 3);
   // a bridge that cracked under them, or a rotten one, may go into the dark behind them, if there is another way back
-  if ((!b.sound || (b.cracks || 0) >= 2) && A.collapse(p)) A.log('With a long groan the bridge gives way behind them and falls into the dark.', 'warn');
+  // (never with one of them still on the near side: a hero who took too long on the planks, or was down when their turn came,
+  // walks over after the others; the policing found a cleric left alone across a fallen bridge, iq-m5-081)
+  const behind = run.heroes.some(h => h.alive && Math.hypot(h.x - p.far[0], h.y - p.far[1]) > Math.hypot(h.x - p.at[0], h.y - p.at[1]));
+  if ((!b.sound || (b.cracks || 0) >= 2) && !behind && A.collapse(p)) A.log('With a long groan the bridge gives way behind them and falls into the dark.', 'warn');
   else A.open(p, 'solved');
   b.ph = 'after'; b.t = 0;
 }
