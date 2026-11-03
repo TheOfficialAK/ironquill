@@ -9,8 +9,8 @@
      after   the giver's words for what follows a missed limit ("After that the Cult moves him deeper")
      fork    a choice with consequences (D): {at: the step it comes before, or 'end' (after the last step, before the
              reward), say: the card's "a choice ahead" line, opts: [{id, label, means, check?, fx, bad?}], def: the Steward's
-             call by the Charter's temperament}; check {by: callings, traits, dc, ok, no}: a plain-English roll (d20 and the
-             Company's best knack against dc), ok/no the words shown, never numbers; fx what it moves (pay: the gold is
+             call by the Charter's temperament}; check {by: callings, traits, a bar, ok, no}: a plain-English roll (a die and the
+             Company's best knack against the bar), ok/no the words shown, never numbers; fx what it moves (pay: the gold is
              multiplied, gold: so many units more, rel / relOther: the giver's or the other side's goodwill, price: their
              counter dearer (+) or cheaper (-) for a season, regard, cult, renown, draughts, gem, temper, mood, follow: a
              follow-up quest that may open)
