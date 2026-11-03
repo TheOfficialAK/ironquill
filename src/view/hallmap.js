@@ -11,6 +11,7 @@ import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
 import { buildHall, LANES } from '../sim/hallgrid.js';
 import { squiresFor } from './squireview.js';
+import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
 import { seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep, SIT } from './seating.js';
 import { decorOn, guildCols, liveryKey, heraldryOf } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
@@ -178,10 +179,14 @@ const night = hr => hr < 6 || hr >= 22;
 const SHOT_KIND = {ranger: 'arrow', mage: 'fireball', knight: 'arrow', cleric: 'arrow'};
 
 /* daylight by the hour (hall and town): full by day, dim at night */
-export function daylight(hr, wx){ const k = hr >= 7 && hr < 18 ? 1 : hr >= 5 && hr < 7 ? (hr - 5)/2 : hr >= 18 && hr < 21 ? 1 - (hr - 18)/3 : 0;
-  // cloud dims the day a little, rain more, a downpour or a storm most (and cools it)
-  const dim = !wx ? 1 : wx.k === 'storm' || wx.shelter ? .74 : wx.k === 'rain' ? .86 : wx.k === 'cloud' || wx.k === 'fog' ? .93 : 1, cool = dim < .8 ? 8 : 0;
-  const mix = (a, b) => Math.round((a + (b - a)*k)*(1 - (1 - dim)*k)); return `rgb(${mix(78, 196) - cool},${mix(72, 184)},${Math.min(255, mix(102, 164) + cool)})`; }
+/* the day's light over the hall, the towns, the camps and the scenes: night to day from 5:00 to 7:00 and back from 18:00
+   to 21:00, eased by the minute (iq-m5-094: it was taken by the whole hour, so the light jumped five times every dusk
+   and dawn); cloud dims the day a little, rain more, a downpour or a storm most, and cools it. wx: the sky (view/wxmix.js,
+   its eased dim; or the sim's {k, sev}) */
+const easeK = x => x <= 0 ? 0 : x >= 1 ? 1 : x*x*(3 - 2*x);
+export function daylight(hr, wx){ const h = ((hr % 24) + 24) % 24, k = h >= 7 && h < 18 ? 1 : h >= 5 && h < 7 ? easeK((h - 5)/2) : h >= 18 && h < 21 ? 1 - easeK((h - 18)/3) : 0;
+  const dim = !wx ? 1 : typeof wx.dim === 'number' ? wx.dim : wx.k === 'storm' || wx.shelter ? .74 : wx.k === 'rain' ? .86 : wx.k === 'cloud' || wx.k === 'fog' ? .93 : 1, cool = 8*easeK((.86 - dim)/.1);
+  const mix = (a, b) => (a + (b - a)*k)*(1 - (1 - dim)*k); return `rgb(${Math.round(mix(78, 196) - cool)},${Math.round(mix(72, 184))},${Math.round(Math.min(255, mix(102, 164) + cool))})`; }
 export class HallMap {
   constructor(){ this.key = null; this.L = null; this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 4; this.events = []; this.shots = []; this.clock = 0; this.below = false; }
   /* the Guild Quarter's things drawn in 3D (view/propart.js), by the rank, the great hall's condition and the rooms'
@@ -442,6 +447,13 @@ export class HallMap {
       return {id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, spec: makeSpec(sb, P), key: guildKey(sb, P), openK: 0, hidden: false, room: b.room}; });
     this.owner = new Int16Array(d.W*d.H).fill(-1); d.hide = new Uint8Array(d.W*d.H); d.cut = new Uint8Array(d.W*d.H);
     this.closed.forEach((b, i) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ this.owner[y*d.W + x] = i; d.cut[y*d.W + x] = 1; } });
+    /* the sky over the Quarter (iq-m5-094, the realism audit: "rain and puddles still inside walls-down interiors and the
+       hall's cut rooms"): open to the sky everywhere but the guild's roofed buildings (their walls and floors, whatever
+       the floor is laid with: the forge's and the stables' sand had counted as out of doors) and the vault level below;
+       a building still in scaffolding and the old foundations stand open to the rain */
+    d.sky = new Uint8Array(d.W*d.H).fill(1); const zx = d.raid && d.raid.zoneX != null ? d.raid.zoneX : d.W;
+    for (let y = 0; y < d.H; y++) d.sky.fill(0, y*d.W + Math.max(0, Math.min(d.W, zx)), (y + 1)*d.W);
+    for (const b of L.bld || []) if (b.state === 'built') for (let y = b.y; y < b.y + b.h; y++) d.sky.fill(0, y*d.W + b.x, y*d.W + b.x + b.w);
     for (const b of this.closed) b.openK = this.whole ? 0 : 1;      // as the zoom stands (no fade on a rebuild)
     /* only the front walls lowered (iq-m5-073, the user, 2 Nov: "for rooms i feel only the front wall should be lowered,
        and the back 2 walls be opaque ... so we can have nice wall decorations"): every guild building's two back walls
@@ -472,7 +484,7 @@ export class HallMap {
     this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
     const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), liveryKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
     if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.spots(); this.seats = seatBook(this.L.d, this.objs.concat(this.r3 || [])); this.shots = []; for (const w of this.walkers.values()){ unseat(w, null); w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
-    const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; setNight(hr < 6 || hr >= 20); this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
+    const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.hourF = ((g.clock || 0) % DAY) / (DAY/24); setNight(hr < 6 || hr >= 20); this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
     for (const [n, h] of home) if (!this.walkers.has(n)){ const [x, y] = gate(); this.walkers.set(n, this.walker('h_' + n, n, h.cls, h.gear, x, y)); }
@@ -515,7 +527,7 @@ export class HallMap {
           if (w.job && w.job.go){ const p = findPath(this.L.d, w.x, w.y, w.job.go[0], w.job.go[1]); if (p) w.path.push(...p); } continue; }
         const [tx, ty] = step, dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), sp = 1.6*dt*(w.speed || 1);
         if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); } else { w.x += dx/dist*sp; w.y += dy/dist*sp; }
-        w.facing = (dx - dy) >= 0 ? 1 : -1; w.anim.walk += dt; w.anim.work = null; w.downed = false; w.bed = null; continue; }
+        turnTo(w, dx, dy); w.anim.walk += dt; w.anim.work = null; w.downed = false; w.bed = null; continue; }
       const J = w.job;
       if (w.seated && J && w.t + dt > J.dur){ w.t += dt; rise(w); continue; }      // up from the seat first
       if (!J || (w.t += dt) > J.dur){ if (w.seatGo) unseat(w, this.seats);
@@ -574,7 +586,7 @@ export class HallMap {
         this.bubbles.push({id: w.id, text, t: 0}); } }
   }
   /* daylight in the hall by the hour; the vault level is always dark */
-  ambient(){ return this.below ? 'rgb(84,78,102)' : daylight(this.hour || 12, this.sky); }
+  ambient(){ return this.below ? 'rgb(84,78,102)' : daylight(this.hourF != null ? this.hourF : this.hour || 12, this.skyMix || this.sky); }      // (by the minute and the eased sky, iq-m5-094)
   /* the relics on display, each on a podium: in the Trophy hall once it is built, else along the great hall's dais */
   /* the podiums and the trophies stand on the floor like anything else (iq-m5-034): never on a kept walk or a doorway, on
      a 3D piece or where someone works, and they block the way in this view (walkers go round them). Worked out when

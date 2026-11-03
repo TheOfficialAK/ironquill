@@ -37,7 +37,7 @@ const STATES = [
   ['ladder-note', `const L = await import('/src/sim/ladder.js'); L.fixLadder(q.guild); q.guild.realm.ladder.notes = [{grade: 6, items: L.ladderAt(6).map(x => ({name: x.name, what: x.what}))}]; q.hud.open({k: 'hallmap'}); q.hall.cam = null; await new Promise(r => setTimeout(r, 1500));`],      // the what's-new note (iq-m5-077)
   ['curios', `if (q.guild.realm.ladder) q.guild.realm.ladder.notes = []; q.hud.open({k: 'curios', back: 'hallmap'});`],      // the cabinet of curiosities (its words clear of the X)
   ['hallmap-note', `q.hud.open({k: 'hallmap'}); q.hud.note = {text: 'The Steward will work towards it.', t: 0};`],
-  ['hero-note', `q.hud.open({k: 'hero', id: q.run.heroes[1].id}); q.hud.note = {text: 'Vigilant: +2 to perception checks.', t: 0};`],
+  ['hero-note', `q.hud.open({k: 'hero', id: q.run.heroes[1].id}); q.hud.note = {text: 'Vigilant: better at spotting traps and hidden things.', t: 0};`],
   ['stash', `const G = q.guild; q.hud.open({k: 'stash', page: 0}); q.hud.sel = G.stash.slice().sort((a, b) => (b.affixes || []).length - (a.affixes || []).length)[0]?.uid;`],
   ['stash-p2', `q.hud.open({k: 'stash', page: 1}); q.hud.sel = null;`],
   ['realm', `q.hud.open({k: 'realm'}); q.realm.cam = null; await new Promise(r => setTimeout(r, 900));`],
@@ -103,7 +103,7 @@ const STATES = [
   ['forge-queue', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'queue'});`],
   ['forge-master', `const m = await import('/src/sim/forge.js'); m.hireMaster(q.guild); q.hud.open({k: 'forge', back: 'hallmap', tab: 'smiths'}); q.hud.note = null;`],
   ['roster-smith', `q.hud.open({k: 'roster'});`],
-  ['charter', `q.guild.name = 'The Order of the Godhand Lantern'; q.hud.open({k: 'guild', tab: 'charter'});`],
+  ['charter', `q.guild.name = 'The Lantern Wardens of Highmoor Vale'; q.hud.open({k: 'guild', tab: 'charter'});`],
   ['houses', `const G = q.guild, H = G.realm.houses, C = G.realm.cult; C.threat = 74; C.assaults = 2; C.held = 1; H.rep = {varrow: 640, ashcombe: 180, morrandt: 20}; H.patron = {ashcombe: {site: 'thornfield', until: G.clock + 4000, posted: 3}}; H.nextBall = 25; H.nextFair = 31; q.hud.open({k: 'board', back: 'town', tab: 'houses'});`],
   ['town-ball', `const G = q.guild, H = G.realm.houses, t = G.clock; H.ball = {host: 'morrandt', day: 9, from: t - 100, to: t + 4000, guests: G.realm.rivals.list.filter(z => z.alive).slice(0, 6).map(z => z.id)}; q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 2500));`],
   ['realm-cult', `const G = q.guild; G.realm.raids.live = null; G.realm.raids.plan = {by: 'cult', name: 'The Ashen Cult', cols: ['#3a0e0e', '#ff7a3a'], at: G.clock + 600, seen: G.clock, tries: 0, cult: true}; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
@@ -121,6 +121,10 @@ const STATES = [
   ['company-swap', `q.hud.open({k: 'company', back: 'realm', swap: q.guild.company.members[2]});`],
   ['site-next', `q.hud.open({k: 'site', id: 'sexton', back: 'realm'});`],
   ['realm-camp', `const G = q.guild, T = G.realm.trip; if (T.phase !== 'delve'){ T.phase = 'home'; T.place = 'millers'; T.why = "camps at Miller's Barrow"; T.readyAt = G.clock + 200; } q.hud.open({k: 'realm'}); q.realm.cam = null; await new Promise(r => setTimeout(r, 900));`],
+  // the Company's camp, watched (iq-m5-100, view/campwatch.js): the camp's card, a happening's title, six with two carried wounded
+  ['bivouac', `q.testCamp({loc: 'forest', kit: {shelter: 'tarp'}, wx: 'clear'}); await new Promise(r => setTimeout(r, 1500));`],
+  ['bivouac-busy', `q.testCamp({loc: 'fen', n: 6, carry: Object.keys(q.guild.heroes).slice(4, 6), id: 'pedlar', kit: {shelter: 'tent', fire: 2, banner: true, cart: 'wagon', mules: 2}, wx: 'fog'}); await new Promise(r => setTimeout(r, 4000));`],
+  ['bivouac-off', `q.testCamp(null); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 500));`],
   ['relics', `const G = q.guild, R = await import('/src/sim/relics.js'); R.gainRelic(G, 'lantern', "The Company brought it out of Sexton's Cellar"); R.gainRelic(G, "phylactery", "Holt's Lance brought it out of the Greywater Catacombs"); R.gainRelic(G, 'banner', 'Found in the Ashen Court'); R.seedRivalRelics(G); q.hud.open({k: 'relics', back: 'realm'});`],
   ['journal', `const A = await import('/src/sim/arcs.js'); A.fixArcs(q.guild); q.guild.arcs.lastStart = -9; A.arcDay(q.guild); q.guild.arcs.on.v_millers = {step: 1, since: 0, hours: 0}; q.guild.arcs.on.house_varrow = {step: 2, since: 0, hours: 0}; q.guild.arcs.done.v_roots = 3; q.guild.arcs.done.main1 = 5; q.hud.open({k: 'guild', tab: 'journal'});`],
   // the quest log (iq-m5-064): the story's tales from the journal state above, a town quest taken up and one offered; the log, a card each, the journal's page, the tracked line on the realm card
@@ -155,7 +159,7 @@ const STATES = [
   ['ledger-season', `q.hud.open({k: 'ledger', back: 'hallmap', tab: 'season'});`],
   // the Guild's Handbook (iq-m5-044): the contents on both pages, and pages of every length
   ['banner', `q.hud.open({k: 'banner', prev: {k: 'guild', tab: 'charter'}});`],
-  ['banner-renamed', `const GN = await import('/src/sim/guildname.js'), LV = await import('/src/sim/livery.js'); GN.renameGuild(q.guild, 'The Order of the Godhand Lantern'); LV.setHeraldry(q.guild, 'bordure', 'raven'); q.hud.open({k: 'banner', prev: {k: 'guild', tab: 'charter'}});`],
+  ['banner-renamed', `const GN = await import('/src/sim/guildname.js'), LV = await import('/src/sim/livery.js'); GN.renameGuild(q.guild, 'The Lantern Wardens of Highmoor Vale'); LV.setHeraldry(q.guild, 'bordure', 'raven'); q.hud.open({k: 'banner', prev: {k: 'guild', tab: 'charter'}});`],
   ['handbook-banner', `q.hud.open({k: 'handbook', page: 'banner', back: 'hallmap'});`],
   ['handbook', `q.hud.open({k: 'handbook', back: 'hallmap'});`],
   ['handbook-p2', `q.hud.open({k: 'handbook', back: 'hallmap'}); q.hud.modal.pg = {hb_contents: 1};`],
@@ -228,15 +232,35 @@ const STATES = [
   ['header-dungeon', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'palewatch'}); q.step(40); q.hud.modal = null;`],
   ['conflict', `q.run.result = null; q.cloud.overlay = {kind: 'conflict', local: {seed: 1, ticks: 9000, at: Date.now() - 3600e3}, remote: {seed: 2, ticks: 30000, at: Date.now() - 86400e3*3}};`],
   ['elsewhere', `q.cloud.overlay = {kind: 'elsewhere'};`],
+  // FIND THE COMPANY (iq-m5-084): the map dragged far off, then the button tapped (the card: the dungeon under way, WATCH); on the HEROES page; in the hall and a town while the Company is away
+  ['find-realm', `q.cloud.overlay = null; q.hud.open({k: 'realm'}); q.realm.cam = [600, 500]; q.realm.follow = false; await new Promise(r => setTimeout(r, 600)); q.hud.onFindCompany(); await new Promise(r => setTimeout(r, 1800));`],
+  ['find-heroes', `q.hud.findCard = null; q.hud.open({k: 'roster', back: 'realm'});`],
+  ['find-hall', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 1500));`],
+  ['find-town', `q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 1500));`],
+  // the start page (iq-m5-088): each backdrop with its card, the bar part way, the account's card, a new guild, a long place name
+  ['start-dawn', `q.startTest({info: {scene: 'dawn', stage: 2}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-night', `q.startTest({info: {scene: 'night', stage: 1}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-lair', `q.startTest({info: {scene: 'lair', stage: 1, where: 'The Company is inside the Greywater Catacombs.'}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-road', `q.startTest({info: {scene: 'road', stage: 3, where: 'The Company camps by the road to the forward camp outside Highmoor.', at: Date.now() - 3*86400e3}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-loading', `q.startTest({info: {scene: 'dawn', stage: 0}, p: {books: 1, art: 1, hearths: .6, chronicle: 0, cloud: 0}, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-signin', `q.startTest({info: {scene: 'dawn', stage: 1}, ready: true, gate: {mode: 'signedout', error: 'This guild is private. Sign in with the owner account.'}, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-offline', `q.startTest({info: {scene: 'dawn', stage: 1}, ready: true, gate: {mode: 'error'}, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-new', `q.startTest({info: {scene: 'dawn', stage: 0, fresh: true}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-longname', `q.guild.name = 'The Lantern Wardens of Highmoor Vale'; q.startTest({info: {scene: 'dawn', stage: 3}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-closed', `q.startTest(null); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
 ];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
+  // the language engine reads every line drawn on every screen (iq-m5-099, tools/police/language.mjs): the guild's name as
+  // written, no dice jargon, no Day N, no counts of rooms or steps, no renamed words; a fault prints as "words:"
+  const LGM = await import(require('url').pathToFileURL(require('path').join(__dirname, 'police', 'language.mjs')).href);
   const b = await chromium.launch(); let problems = 0; const missing = new Set();
   for (const [phone, w, h, dpr] of PHONES){
     const c = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true}); const p = await c.newPage();
     const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.goto(`http://localhost:${process.env.PORT || 8765}/?dev=1`); await p.waitForTimeout(1500);
     await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1200);
+    await p.waitForFunction(() => window.__iq && window.__iq.guild && !(window.__iq.start && window.__iq.start.on), null, {timeout: 60000});      // (the start page goes by itself under automation, iq-m5-088)
     await p.addStyleTag({content: `#safe{height:${PHONES.find(q => q[0] === phone)[4]}px !important} #safeb{height:${PHONES.find(q => q[0] === phone)[5]}px !important}`});
     await p.evaluate(() => { const P = CanvasRenderingContext2D.prototype; if (!P.__auditFill){ const F = P.fillRect; P.__auditFill = true;      // the solid boxes chips and tags are drawn with (see the note at the top)
         P.fillRect = function(x, y, w, h){ const A = globalThis.__IQ_AUDIT; if (A && A.on && h >= 9 && h <= 40 && w >= 14 && this.globalAlpha > .5 && typeof this.fillStyle === 'string' && !/^rgba\([^)]*,\s*0?\.[0-5]\d*\)$/.test(this.fillStyle))
@@ -298,11 +322,12 @@ const STATES = [
           const outside = B.texts.filter(t => t.str.trim() && !TT.includes(t) && t.x < Q.x + Q.w && Q.x < t.x + t.w && t.y < Q.y + Q.h && Q.y < t.y + t.h); if (outside.length) tipsBad.push(`tip "${nm}": text spills out of its card: ${outside[0].str}`);
           for (let i = 0; i < TT.length; i++) for (let j = i + 1; j < TT.length; j++){ const a = TT[i], b2 = TT[j]; if (a.x < b2.x + b2.w && b2.x < a.x + a.w && a.y < b2.y + b2.h && b2.y < a.y + a.h) tipsBad.push(`tip "${nm}": ${a.str} <-> ${b2.str}`); }
           for (const c of B.cut || []) tipsBad.push(`tip "${nm}" cut short: ${c}`); B.missing.forEach(m => A.missing.add(m)); }
-        return {over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle};
+        return {over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str)};
       }, [js, process.env.TIPS !== '0']); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));
-      if (res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
+      res.words = await LGM.rendered(res.said || []);
+      if (res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length || res.words.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.words) console.log('   words: ' + o); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
         await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`}); }
       else if (process.env.ALL) await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`});
     }

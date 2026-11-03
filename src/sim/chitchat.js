@@ -7,7 +7,13 @@
    heroChat(g, name, where, o, rnd): where 'town' | 'hall' | 'camp'; o: {place, mates: [names], night, wet}. Returns a
    line or null (the caller then uses its old lines). */
 import { placeById } from './world.js';
-import { weatherAt, DAY, HOUR, powerAt } from './realm.js';
+import { weatherAt, DAY, HOUR, powerAt, NODES, HALL } from './realm.js';
+import { seasonAt } from './calendar.js';
+import { precipFalls } from '../world/rules.js';
+/* the sky as it is said where they are (iq-m5-094): a wet day falls as snow in the cold country in the depth of winter
+   (world/rules.js precipFalls, as the views draw it), so the talk is of snow there, not rain. Talk only */
+function skyOf(g, o){ const W = weatherAt(g); if (W.k !== 'rain' && W.k !== 'storm') return W; const P = o && o.place ? placeById(o.place) : null, n = P ? NODES[P.node] : [HALL.x, HALL.y];
+  const p = n ? precipFalls(n[0], n[1], P ? P.region : 'vellmarch', seasonAt(Math.floor((g.clock || 0)/DAY) + 1).month) : 0; return p === 2 && W.k === 'rain' ? Object.assign({}, W, {k: 'snow'}) : W; }
 import { moodExchange, moodLine, FOLK, MINSTREL, PATRON } from './mood.js';
 import { questLog } from './questlog.js';
 
@@ -33,6 +39,7 @@ const PURPOSE_SAY = {
 const QUEST_SAY = ['We came for "{quest}". Let us not forget it.', '"{quest}" will not finish itself.', 'Somebody is counting on us for "{quest}".', 'After "{quest}", I want a long sleep.', 'What do you make of "{quest}"?', 'I keep thinking about "{quest}".'];
 const WX_SAY = {rain: ['Rain again. My boots will never be dry.', 'At least the rain keeps the dust down.', 'Get under the eaves.', 'Wet to the skin, and smiling. Look at me.'],
   storm: ['Listen to that thunder.', 'Nobody sane is out in this.', 'The roof is holding. Just.'],
+  snow: ['Snow again. My toes gave up an hour ago.', 'Watch the ice by the well.', 'Hear how quiet the snow makes everything?', 'Knock the snow off your boots before you come in.'],
   fog: ['Cannot see the end of the street.', 'Fog like this hides things. Stay close.', 'Damp to the bone in this fog.'],
   clear: ['Fine day for it.', 'Sun on my face. I had forgotten.', 'Clear skies. Good walking weather tomorrow.'],
   night: ['Late. We should turn in.', 'The stars are out. Make a wish.', 'Lamps lit already? Where does the day go?']};
@@ -53,7 +60,7 @@ export function heroChat(g, name, where, o, rnd){
   const pool = [];
   const add = (lines, w, v) => { if (lines && lines.length) pool.push([lines, w, v || {}]); };
   if (mates.length) add(MATE_SAY, 2, {mate: pick(mates)});
-  const W = weatherAt(g), wx = o && o.night ? 'night' : W.k === 'cloud' ? null : W.k; if (wx) add(WX_SAY[wx], wx === 'clear' ? .8 : 1.6);
+  const W = skyOf(g, o), wx = o && o.night ? 'night' : W.k === 'cloud' ? null : W.k; if (wx) add(WX_SAY[wx], wx === 'clear' ? .8 : 1.6);
   const q = questLog(g).find(e => e.state === 'inhand' || e.tracked) || questLog(g).find(e => e.state === 'accepted'); if (q) add(QUEST_SAY, where === 'town' ? 1.2 : .8, {quest: q.title});
   if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
   if (where === 'hall') add(HALL_SAY, 2);
@@ -71,7 +78,7 @@ export function heroChat(g, name, where, o, rnd){
    o: {place, mates, night, raided, feast, tavern, rival, road} */
 const hour = g => ((g.clock || 0) % DAY) / HOUR;
 export function townMood(g, where, o){
-  o = o || {}; const fams = {}, slots = {}, add = (k, w) => { fams[k] = Math.max(fams[k] || 0, w); }, H = hour(g), W = weatherAt(g);
+  o = o || {}; const fams = {}, slots = {}, add = (k, w) => { fams[k] = Math.max(fams[k] || 0, w); }, H = hour(g), W = skyOf(g, o);
   const night = o.night != null ? o.night : H < 6 || H >= 21;
   if (W.k === 'storm') add('storm', 2); else if (W.k === 'rain') add('rain', W.sev >= 2 ? 1.6 : 1); else if (W.k === 'fog') add('fog', 1.4); else if (W.k === 'snow') add('snow', 1.4); else if (W.k === 'clear' && !night) add('clear', .7);
   if (night) add('night', 1.1); else if (H >= 5 && H < 8) add('dawn', 1.2);
@@ -102,7 +109,7 @@ export function heroExchange(g, name, where, o, rnd){
 }
 /* what the townsfolk say by the mood of the place: a line for 'folk', 'minstrel' or 'patron', or null (their usual) */
 export function folkMood(g, role, o, rnd){
-  const r = rnd || Math.random, H = hour(g), W = weatherAt(g), cult = ((((g.realm && g.realm.cult) || {}).threat) || 0) >= 60;
+  const r = rnd || Math.random, H = hour(g), W = skyOf(g, o), cult = ((((g.realm && g.realm.cult) || {}).threat) || 0) >= 60;
   const T = role === 'minstrel' ? MINSTREL : role === 'patron' ? PATRON : FOLK, keys = [];
   if (o && o.raided) keys.push('burned', 'burned'); if (o && o.feast) keys.push('feast', 'feast'); if (W.k === 'storm') keys.push('storm'); if (W.k === 'fog') keys.push('fog'); if (W.k === 'snow') keys.push('snow');
   if (cult) keys.push('cult'); if (H >= 5 && H < 8) keys.push('dawn'); if (H >= 23 || H < 3) keys.push('late'); if (o && o.hardship) keys.push('hardship');

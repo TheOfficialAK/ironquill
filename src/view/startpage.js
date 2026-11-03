@@ -1,0 +1,221 @@
+/* The start page (iq-m5-088; the user, 3 Nov: "A + Guild Shield, and yes, have the background follow the save"). Shown
+   on a cold launch and when the app comes back after a while (START_TUNE.resume): a living backdrop drawn as pixel art
+   (view/startscenes.js: A dawn over the Guild Quarter, B the Founders' Table at night, C the Lair Door while the Company
+   is in a dungeon, D the Realm Vista while it is on the road), the title IRONQUILL struck in its style, the save's card
+   (the guild's banner, name, rank and the realm's date, how long you were away and where the Company is) and a bar
+   that follows the real loading steps, then CONTINUE (BEGIN for a new guild); SIGN IN WITH GOOGLE where the account is
+   needed. It replaces the old title card (hud.js title). Its first frame is painted by src/boot.js before the rest of
+   the game has loaded, from the summary kept beside the save (view/startinfo.js); main.js then drives it until the
+   player goes in, when everything it holds is let go.
+   The UI engine's rules: the card at the foot of the screen sized to what it holds, its words in the game's letters,
+   wrapped the way a typesetter would and never cut short; the title and every word below the iOS top fade; the
+   frame rate capped at 30 a second; reduce motion (the system setting) shows one still frame and only redraws when the
+   bar moves. Cosmetic: nothing here reads the random streams or changes the guild. */
+import { MAKERS, BUILDERS, SCENE_KINDS, SW, SH } from './startscenes.js';
+import { TITLE, titleImage, canvasOf, R } from './startkit.js';
+import { text, textWidth, wrap } from '../gfx/font.js';
+import { setGuildName, fillGuild } from '../sim/guildname.js';
+import { dateWord } from '../sim/calendar.js';
+import { cloth } from './bannerart.js';
+
+export const START_TUNE = {resume: 600, fps: 30, loadFps: 20, fadeOut: .2, fadeIn: .25, cross: .8, budget: 8};      // budget: milliseconds of a scene's building a frame; loadFps: the frame rate while the game loads (leaving it the time)      // resume: seconds away before the start page shows on coming back
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a';
+/* the loading steps, each a share of the bar, in the order the game does them */
+export const STEPS = [
+  {id: 'books', w: .34, word: 'Opening the guild\'s books'},      // the save read and the game's code loaded (boot.js counts the files)
+  {id: 'art', w: .14, word: 'Waking the realm'},                  // the art and the letters
+  {id: 'hearths', w: .2, word: 'Lighting the hearths'},           // the contract under way replayed from its seed
+  {id: 'chronicle', w: .23, word: 'Reading the chronicle'},       // time away settled
+  {id: 'view', w: .04, word: 'Laying out the realm'},             // the game's first frame drawn unseen, so the way in opens at once
+  {id: 'cloud', w: .05, word: 'Reaching your save'}];            // the account, where the game asks for one
+export const START = globalThis.__IQ_START = {on: false, reason: null, t: 0, info: null, sc: null, prev: null, cross: 0, p: {}, shown: 0, exit: -1, fadeIn: 0, still: false, last: -1, key: '', hits: [], gate: null, test: false, marks: {}};
+const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+const auto = () => { try { return navigator.webdriver && !/[?&]start=1/.test(location.search); } catch (e) { return false; } };      // test tools go straight in (tools that look at the start page pass ?start=1)
+
+/* open the start page: 'cold' (a launch), 'resume' (back after a while), 'gate' (the account is needed) */
+export function openStart(reason, info){
+  Object.assign(START, {on: true, reason, t: 0, exit: -1, fadeIn: 0, shown: 0, still: reduced(), last: -1, key: '', hits: [], p: {}});
+  if (reason !== 'cold') for (const s of STEPS) if (s.id !== 'chronicle' && s.id !== 'cloud') START.p[s.id] = 1;
+  START.leftAt = (info && info.at) || null;      // when the player left: kept while the save's card is brought up to date
+  if (info) startInfo(info);
+}
+/* the save's summary (view/startinfo.js); a new backdrop crossfades in when the save's state calls for another */
+export function startInfo(info){
+  if (!info) return; if (START.leftAt) info = Object.assign({}, info, {at: START.leftAt}); START.info = info; if (info.name) setGuildName(info.name);
+  const want = MAKERS[info.scene] ? info.scene : 'dawn', key = sceneKey(info, want);
+  if ((START.sc && START.sc.key === key) || (START.pend && START.pend.key === key)) return;
+  // a scene is built a few milliseconds a frame (BUILDERS) and kept once built (Cache Storage), so a launch after the
+  // first paints it whole at once; the others are built and kept in the idle time after the game is in (warmScenes)
+  const P = START.pend = {key, want, info, G: null};
+  loadCached(key, want).then(c => { if (START.pend !== P) return; if (c){ START.pend = null; place(MAKERS[want](info, c), key); } else P.G = BUILDERS[want](info); });
+}
+/* the built scene takes the stage: crossfading from the one before (or the plain sky drawn while it was built) */
+function place(sc, key){ sc.key = key; sc.live = sc.live.bind(sc); sc.canv = sc.layers.map(L => L.live ? canvasOf(SW, SH) : null);
+  START.prev = START.still ? null : START.sc || (START.shown ? 'sky' : null); START.cross = 0; START.sc = sc; START.last = -1; }
+function buildStep(){ const P = START.pend; if (!P || !P.G) return; const t0 = performance.now();
+  while (performance.now() - t0 < START_TUNE.budget){ const r = P.G.next(); if (r.done){ START.pend = null; place(r.value, P.key); saveCached(P.key, P.want, r.value.parts); return; } } }
+/* the cache of the built dawn: its five layers as pictures and the places of its live bits, by the version and the save's look */
+const CACHE = 'iq-start', ckey = key => encodeURIComponent((globalThis.APP_VERSION || '') + '|' + key), curl = (key, id, n) => `./__start/${id}/${ckey(key)}/${n}`;
+async function loadCached(key, id){
+  try { if (!globalThis.caches || !globalThis.createImageBitmap) return null; const C = await caches.open(CACHE), m = await C.match(curl(key, id, 'data.json')); if (!m) return null;
+    const data = await m.json(), L = {};
+    for (const n of SCENE_KINDS[id].layers){ const r = await C.match(curl(key, id, n + '.png')); if (!r) return null; const bm = await createImageBitmap(await r.blob()), cv = canvasOf(SW, SH); cv.getContext('2d').drawImage(bm, 0, 0); L[n] = cv; }
+    return {L, data}; } catch (e) { return null; } }
+async function saveCached(key, id, parts){
+  try { if (!globalThis.caches || !parts) return; const C = await caches.open(CACHE);
+    for (const q of await C.keys()) if (q.url.includes(`/__start/${id}/`) && !q.url.includes(ckey(key))) await C.delete(q);      // only the latest look of each scene is kept
+    for (const n of SCENE_KINDS[id].layers){ const b = await new Promise(r => parts.L[n].toBlob(r, 'image/png')); if (b) await C.put(curl(key, id, n + '.png'), new Response(b, {headers: {'Content-Type': 'image/png'}})); }
+    await C.put(curl(key, id, 'data.json'), new Response(JSON.stringify(parts.data), {headers: {'Content-Type': 'application/json'}})); } catch (e) {} }
+export const sceneKey = (info, id) => [id, info.stage | 0, (info.cols || []).join(), info.design ? info.design.div + info.design.em : '', id === 'night' || id === 'lair' ? (info.company || []).map(m => m.cls).join() : ''].join('|');
+/* a step's progress (0 to 1, never back) */
+export function startStep(id, p){ START.p[id] = Math.max(START.p[id] || 0, Math.min(1, p)); }
+export const startDone = id => startStep(id, 1);
+const progress = () => STEPS.reduce((a, s) => a + s.w*(START.p[s.id] || 0), 0);
+const allDone = () => STEPS.every(s => (START.p[s.id] || 0) >= 1);
+export const startReady = () => START.on && allDone() && !(START.gate && START.gate.on);
+/* the player goes in: a short fade to the game (none with reduce motion) */
+export function startContinue(){ if (!startReady() || START.exit >= 0) return false; START.exit = 0; START.marks.go = performance.now(); return true; }
+
+/* ---- the layout: the art at a whole number of screen pixels a pixel, the window over the 144 x 320 scene placed so its
+   key band (the Quarter, the door, the table, the town) sits above the card; the card at the foot, as tall as it holds */
+function layout(dev, uiW, uiH, safeTop, bottom){
+  const k = Math.max(2, Math.round(dev.W/130)), vw = Math.ceil(dev.W/k), vh = Math.ceil(dev.H/k), card = cardLayout(uiW, uiH, bottom);
+  const cardArt = card.top*dev.us/k, band = START.sc ? START.sc.band : [96, 202];
+  const oy = vh > SH ? SH - vh : Math.max(0, Math.min(SH - vh, band[1] + 3 - cardArt)), ox = (SW - vw)/2;      // (a screen taller than the scene: the scene keeps to the foot)
+  const ty = Math.ceil(safeTop*dev.us/k) + 2;
+  return {k, vw, vh, ox, oy, card, ty};
+}
+function cardLayout(W, H, bottom){
+  const M = 16, I = START.info || {}, tx = M + 36, aw = W - 2*M, away = awayLine(I), lines = away ? wrap(away, aw) : [];
+  const gate = START.gate && START.gate.on, gl = gate ? gateLines(W - 2*M) : [];
+  const el = gate && START.gate.error && START.gate.mode !== 'error' ? wrap(START.gate.error, aw) : [], slot = gate ? gl.length*10 + 28 + (el.length ? el.length*10 + 4 : 0) : 26;
+  const h = 38 + lines.length*10 + 8 + slot + 14;
+  const top = H - (bottom || 0) - 6 - h;
+  return {M, tx, aw, lines, gate, gl, el, slot, h, top, bottom: bottom || 0};
+}
+/* how long you were away and where the Company is, in plain words */
+function awayLine(I){
+  if (!I || I.fresh) return 'A new guild: the founders camp in the old seat in ruins, and the realm waits.';
+  const s = Math.max(0, (Date.now() - (I.at || Date.now()))/1000), m = Math.round(s/60), h = Math.round(s/3600), d = Math.round(s/86400);
+  const away = s < 90 ? '' : m < 60 ? `Away ${m} minutes. ` : h < 36 ? `Away ${h} hour${h === 1 ? '' : 's'}. ` : `Away ${d} days. `;
+  return away + (I.where || '');
+}
+function gateLines(w){ const G = START.gate; if (!G) return [];
+  if (G.mode === 'error') return wrap('No connection. Connect to the internet to sign in.', w);
+  if (G.busy) return [G.signingIn ? 'Signing in...' : 'Connecting...'];
+  return wrap('Your guild is saved to your account and follows you to any device.', w); }
+
+/* ---- drawing. ctx: the screen (device pixels); ug: the UI canvas (dev.us screen pixels a unit). Returns false when the
+   frame was skipped (the cap, or a still frame with nothing new) */
+const TC = {c: null}, COMP = {c: null, g: null}, PANEL = {c: null};
+/* the panel behind the card's words: a translucent dark that fades out over its last few units, no edge (made once a size) */
+function softPanel(w, h){ const c = canvasOf(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), F = 9;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const d = Math.min(x + .5, w - x - .5, y + .5, h - y - .5), t = Math.min(1, d/F), a = .32*t*t*(3 - 2*t), i = (y*w + x)*4;
+    im.data[i] = 12; im.data[i + 1] = 10; im.data[i + 2] = 22; im.data[i + 3] = Math.round(a*255); }
+  g.putImageData(im, 0, 0); return c; }
+export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
+  const S = START; buildStep(); const sc = S.sc;
+  S.t += S.still ? 0 : dt; if (S.prev) S.cross = Math.min(1, S.cross + dt/START_TUNE.cross); if (S.cross >= 1) S.prev = null;
+  if (S.exit >= 0){ S.exit += dt; if (S.still || S.exit >= START_TUNE.fadeOut){ endStart(); return true; } }
+  const p = progress(), ready = startReady(), key = [Math.round(p*31), ready, S.gate && JSON.stringify(S.gate), S.exit >= 0, ug.canvas.width, ug.canvas.height, sc ? sc.key : '-', (START.info || {}).where].join('|');
+  const audit = globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.on;      // (the UI audit reads every frame it asks for)
+  if (!audit && S.still && S.key === key && S.last >= 0) return false;
+  if (!audit && !S.still && S.last >= 0 && now - S.last < Math.max(1000/(ready ? START_TUNE.fps : START_TUNE.loadFps), (S.cost || 0)*(ready ? 1.5 : 12)) - 2 && S.exit < 0) return false;
+  S.last = now; S.key = key; const c0 = performance.now();      // (what a frame costs: while the game loads, the start page takes at most about a thirteenth of the time)
+  const L = layout(dev, ug.canvas.width, ug.canvas.height, safeTop, bottom), {k} = L;
+  ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, dev.W, dev.H);
+  // the layers are laid together on one small canvas at a few screen pixels an art pixel (m, a divisor of k), then that is
+  // put on the screen in one go: a full-screen draw a frame, not ten. Nothing solid ever moves (the user, 3 Nov: "why does
+  // the ground shift"): the land, buildings, trees, roads and banks stand perfectly still; only what truly moves is drawn
+  // moving, in the scenes' live layers (clouds, mist, smoke, water's shimmer, birds, flags, the coach, firelight)
+  const m = [3, 2, 1].find(d => k % d === 0), CW = SW*m, CH = SH*m;
+  if (!COMP.c || COMP.c.width !== CW || COMP.c.height !== CH){ COMP.c = canvasOf(CW, CH); COMP.g = COMP.c.getContext('2d'); COMP.g.imageSmoothingEnabled = false; }
+  const cg = COMP.g;
+  const paintScene = (scene, a) => { cg.globalAlpha = a;
+    scene.layers.forEach((Ly, i) => { const dx = 0;
+      if (Ly.c) cg.drawImage(Ly.c, dx, 0, CW, CH);
+      if (Ly.live){ const c = scene.canv[i], g = c.getContext('2d'); g.clearRect(0, 0, SW, SH); g.imageSmoothingEnabled = false; scene.live(Ly.live, g, S.t + 2, Math.min(.05, dt), S.still, START.info); cg.drawImage(c, dx, 0, CW, CH); } });
+    cg.globalAlpha = 1; };
+  // while the scene is still being built (a first launch): the sky alone, in the scene's colours
+  const sky = () => { const w = S.pend ? S.pend.want : sc ? sc.id : 'dawn', C = SKY[w] || SKY.dawn, gr = cg.createLinearGradient(0, 0, 0, CH); C.forEach((c, i) => gr.addColorStop(i/(C.length - 1), c)); cg.fillStyle = gr; cg.fillRect(0, 0, CW, CH); };
+  cg.fillStyle = '#07060a'; cg.fillRect(0, 0, CW, CH);
+  if (!sc || S.prev === 'sky') sky(); else if (S.prev) paintScene(S.prev, 1);
+  if (sc) paintScene(sc, S.prev ? S.cross : 1);
+  ctx.drawImage(COMP.c, Math.round(-L.ox*k), Math.round(-L.oy*k), SW*k, SH*k);
+  // the title, struck in the scene's own style, below the top fade
+  const style = sc ? sc.title : TITLE_OF[S.pend ? S.pend.want : 'dawn'] || 'forge', B = titleImage(S.t + (S.still ? 9 : 0), style, sc && sc.flick ? sc.flick(S.t) : 1, S.still);
+  if (!TC.c || TC.c.width !== B.w){ TC.c = canvasOf(B.w, B.h); } TC.c.getContext('2d').putImageData(new ImageData(B.d, B.w, B.h), 0, 0);
+  const tx = Math.round((L.vw - B.w)/2), ty = L.ty; ctx.drawImage(TC.c, tx*k, ty*k, B.w*k, B.h*k);
+  // the card's words read over the scene by a soft local scrim, never a black band (the user, 3 Nov: "the bottom also has
+  // that black bar, it should be flushed and fill the entire screen"): a gentle shade that never passes half, and a soft
+  // panel behind the words alone; the scene shows through both to the screen's very foot
+  const cy = L.card.top*dev.us, gr = ctx.createLinearGradient(0, cy - 50*dev.us, 0, dev.H); gr.addColorStop(0, 'rgba(10,8,18,0)'); gr.addColorStop(.35, 'rgba(10,8,18,.34)'); gr.addColorStop(1, 'rgba(10,8,18,.46)');
+  ctx.fillStyle = gr; ctx.fillRect(0, cy - 50*dev.us, dev.W, dev.H - cy + 50*dev.us);
+  { const u = dev.us, pw = Math.round(dev.W/u - 2*(L.card.M - 10)), ph = L.card.h + 22; if (!PANEL.c || PANEL.c.width !== pw || PANEL.c.height !== ph) PANEL.c = softPanel(pw, ph);
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(PANEL.c, (L.card.M - 10)*u, cy - 10*u, pw*u, ph*u); ctx.restore(); }
+  // the card and the words, on the UI canvas
+  const A = globalThis.__IQ_AUDIT; if (A){ A.texts.length = 0; A.boxes.length = 0; if (A.fills) A.fills.length = 0; if (A.under) A.under.length = 0; }
+  ug.clearRect(0, 0, ug.canvas.width, ug.canvas.height); S.hits = [];
+  const W = ug.canvas.width, tagY = Math.round((ty + TITLE.h - 2)*k/dev.us) + 3;
+  text(ug, 'A GUILD THAT RUNS ITSELF', W/2, tagY, (sc && sc.tag) || DIM, 'center');
+  if (!S.bare) card(ug, L.card, W, ready, p);      // (bare: the launch screen's picture, tools/launchshots.cjs: the card's words differ by save)
+  ctx.drawImage(ug.canvas, 0, 0, ug.canvas.width*dev.us, ug.canvas.height*dev.us);
+  if (S.exit >= 0){ ctx.fillStyle = `rgba(7,6,10,${Math.min(1, S.exit/START_TUNE.fadeOut).toFixed(3)})`; ctx.fillRect(0, 0, dev.W, dev.H); }
+  S.cost = S.cost == null ? performance.now() - c0 : S.cost*.8 + (performance.now() - c0)*.2;
+  if (!S.shown){ S.shown = now; START.marks.first = START.marks.first || performance.now(); }
+  if (ready && START.marks.ready == null){ START.marks.ready = performance.now(); if (globalThis.__IQ_BOOT && globalThis.__IQ_BOOT.ready == null) globalThis.__IQ_BOOT.ready = START.marks.ready; }      // (tools/startperf.cjs reads these)
+  if (ready && auto() && !S.test) startContinue();
+  return true;
+}
+function card(g, C, W, ready, p){
+  const S = START, I = S.info || {}, x = C.M, y = C.top;
+  const A = globalThis.__IQ_AUDIT; if (A && A.on) A.boxes.push({n: 'plate', x: 0, y: y - 4, w: W, h: g.canvas.height - y + 4});      // the card's ground: its words sit on the scrim
+  // the guild's banner, hanging; the name at twice the size, the rank and the realm's date
+  const ban = cloth(I.design || {div: 'plain', em: 'quill'}, I.cols || ['#1e2a5a', '#e8b04a'], 13, 15, 'hang'); g.imageSmoothingEnabled = false;
+  g.fillStyle = R.wood[2]; g.fillRect(x - 1, y, 30, 2); g.drawImage(ban, x, y + 2, ban.width*2, ban.height*2);
+  { const nm = fillGuild('«G»').toUpperCase(); if (C.tx + textWidth(nm)*2 <= W - C.M) big(g, nm, C.tx, y + 3, CREAM); else text(g, nm, C.tx, y + 7, CREAM); }      // a long name at the plain size, never past the card's edge
+  const rk = `Rank ${I.rank || 'F'}`, rw = text(g, rk, C.tx, y + 22, GOLD); text(g, dateWord(I.day || 1), C.tx + rw + 8, y + 22, DIM);
+  let ly = y + 38; for (const l of C.lines){ text(g, l, x, ly, DIM); ly += 10; }
+  ly += 8;
+  if (C.gate){ const G = S.gate; for (const l of C.gl) { text(g, l, W/2, ly, G.mode === 'error' ? RED : DIM, 'center'); ly += 10; }
+    if (G.mode === 'error') button(g, W/2, ly + 2, 'TRY AGAIN', () => G.retry && G.retry());
+    else if (!G.busy) button(g, W/2, ly + 2, 'SIGN IN WITH GOOGLE', () => G.signIn && G.signIn());
+    C.el.forEach((l, i) => text(g, l, W/2, ly + 32 + i*10, RED, 'center')); }
+  else if (ready) button(g, W/2, ly, I.fresh ? 'BEGIN' : 'CONTINUE', () => startContinue(), true);
+  else { const st = STEPS.find(s => (S.p[s.id] || 0) < 1), bw = C.aw; text(g, st ? st.word : 'Ready', x, ly, DIM);
+    g.fillStyle = '#1a1624'; g.fillRect(x, ly + 10, bw, 6); g.fillStyle = '#3a3450'; g.fillRect(x, ly + 10, bw, 1);
+    const segs = Math.floor((bw - 2)/6), on = Math.floor(p*segs); for (let i = 0; i < on; i++){ g.fillStyle = i === on - 1 ? '#fff2a8' : i % 2 ? '#d8a83a' : '#f2d266'; g.fillRect(x + 1 + i*6, ly + 12, 5, 3); } }
+  text(g, (globalThis.APP_VERSION || '').toUpperCase(), W/2, g.canvas.height - 10 - (C.bottom || 0), FAINT, 'center');
+}
+/* the game's letters at twice the size (the guild's name) */
+function big(g, s, x, y, col){ const A = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null; g.save(); g.translate(x, y); g.scale(2, 2); const w = text(g, s, 0, 0, col); g.restore(); globalThis.__IQ_AUDIT = A;
+  if (A && A.on) A.texts.push({str: s, x, y, w: w*2, h: 14, c: g.canvas.width, cv: g.canvas, col: col.toLowerCase(), alpha: 1, seq: A.seq = (A.seq || 0) + 1}); return w*2; }
+/* a gold button: a lit top, a shaded foot, a deep edge (no black) */
+function button(g, cx, y, label, fn, glow){ const w = Math.max(140, textWidth(label)*2 + 24), x = Math.round(cx - w/2), h = 24; y = Math.round(y);
+  g.fillStyle = '#2a1e10'; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle = '#6e4c14'; g.fillRect(x, y, w, h); g.fillStyle = '#a87a24'; g.fillRect(x + 1, y + 1, w - 2, h - 3);
+  g.fillStyle = '#d8a83a'; g.fillRect(x + 1, y + 1, w - 2, 9); g.fillStyle = '#f2d266'; g.fillRect(x + 1, y + 1, w - 2, 2);
+  if (glow && !START.still){ const a = .1 + .08*Math.sin(START.t*2.4); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.fillStyle = '#ffbe5a'; g.fillRect(x - 3, y - 3, w + 6, h + 6); g.restore(); }
+  const tw = textWidth(label)*2; big(g, label, Math.round(x + w/2 - tw/2), y + 5, '#fffbe0');
+  START.hits.push({x, y, w, h, fn}); }
+/* let go of everything the start page holds; the game fades in from the dark */
+function endStart(){ const info = START.info; if (info && !START.test) setTimeout(() => warmScenes(info), 4000);
+  START.on = false; START.fadeIn = START.still ? 0 : START_TUNE.fadeIn; START.sc = null; START.prev = null; START.hits = []; START.exit = -1; TC.c = null; COMP.c = null; COMP.g = null; START.marks.in = performance.now();
+  if (globalThis.__IQ_BOOT) globalThis.__IQ_BOOT.game = performance.now(); }
+/* the plain sky drawn while a scene is built, and the title's style, by backdrop */
+const SKY = {dawn: ['#12122e', '#3a2a58', '#b85c66', '#f0a46c', '#5a6a40', '#2a3424'], night: ['#120c10', '#1e1418', '#2a1a16', '#140c0c'], lair: ['#0c0c14', '#16141e', '#1a2a2c', '#0a0a10'], road: ['#1e2a58', '#6a88b0', '#dcd8cc', '#6a9a50', '#3a5a30']};
+const TITLE_OF = {dawn: 'forge', night: 'forge', lair: 'forge', road: 'forge'};      // (one gold title on every backdrop, the user, 3 Nov)
+/* after the game is in: every backdrop this save could call for, built in the browser's idle time and kept, so the next
+   launch paints whichever it is at once (none is built while the game is busy: a few milliseconds of idle at a time) */
+export function warmScenes(info){
+  if (!globalThis.caches || START.warming) return; START.warming = true; const ids = Object.keys(SCENE_KINDS); let G = null, id = null, key = null;
+  const idle = globalThis.requestIdleCallback || (f => setTimeout(() => f({timeRemaining: () => 6}), 200));
+  const next = async () => { while (ids.length){ id = ids.shift(); key = sceneKey(Object.assign({}, info, {scene: id}), id); if (!(await loadCached(key, id))){ G = SCENE_KINDS[id].build(info); return true; } } return false; };
+  const work = async dl => { if (START.on){ if (G){ ids.unshift(id); G = null; } idle(work); return; }      // (the start page is up again: it builds what it needs itself; this one begins again after)
+    if (!G && !(await next())){ START.warming = false; return; }
+    const t0 = performance.now(); while (performance.now() - t0 < Math.min(8, dl.timeRemaining())){ const r = G.next(); if (r.done){ await saveCached(key, id, r.value.parts); G = null; break; } }
+    idle(work); };
+  idle(work); }
+/* the dark the game fades in from after the start page (main.js draws it over the game's first frames) */
+export function startFadeIn(ctx, dev, dt){ if (!(START.fadeIn > 0)) return; ctx.fillStyle = `rgba(7,6,10,${Math.min(1, START.fadeIn/START_TUNE.fadeIn).toFixed(3)})`; ctx.fillRect(0, 0, dev.W, dev.H); START.fadeIn = Math.max(0, START.fadeIn - dt); }
+/* the UI's scale for a screen this wide, as main.js lays it out (the UI engine's 0.8) */
+export const uiScaleOf = W => Math.max(2, Math.round(W/293))*.8;

@@ -25,10 +25,20 @@
 //   (the party walks like people, iq-m5-070: tools/police/walk.mjs in the live layer: bunched, lockstep, paths crossing, starting together)
 //   (the hall's rooms, iq-m5-073: tools/police/hallrooms.mjs: the armoury, every room furnished, wall pieces on the back walls, back walls standing, doorways clear)
 //   (seats, iq-m5-068: tools/police/seats.mjs: every seat's spots and facing, one sitter a spot, sat the seat's way, never inside furniture)
+//   (town life, iq-m5-083: tools/police/townlife.mjs: every activity has a performance and every pose frames; no flicker in towns (order, facing, pose, jitter);
+//   a followed hero's card matches what they are seen doing, nobody idle or wandering with an activity set, townsfolk at their trades)
 //   (a fuller world, iq-m5-067: tools/police/world67.mjs in the data and live layers: roads, the newer dungeons, meetings, beyond)
 //   (the realm map's placement, iq-m5-067b: tools/police/realm67b.mjs in the world layer: bridges bank to bank on the road's line,
 //   every road over water on a deck, landings, the dungeons' pictures, the coach lines; and what to add next)
+//   (the realm map to Cinderhold's standard, iq-m5-087: tools/police/realm87.mjs in the world layer: seasons by the calendar,
+//   night and its windows, rock in outcrops not polka dots, banked fog, region names off the towns)
+//   (weather without flicker, iq-m5-094: tools/police/weather94.mjs in the world layer: the sky eases, layers lie on the world, a soft
+//   lightning, no rain, sleet, snow or puddles indoors, what falls by the calendar; and in the live layer, with PORT, frame by frame)
 //   (time away, iq-m5-072: tools/police/away.mjs in the data, static and sim layers; tools/awaycheck.cjs in the tools layer)
+//   (the Company's camp, iq-m5-100: tools/police/campnight.mjs in the data, sim and live layers: the camp matches the realm, caps, replay)
+//   (skill and foe effects, iq-m5-098: tools/police/skillfx98.mjs in the data layer: every skill its own look and icon, friend and
+//   harm told apart, no white-out, nothing outliving its caster or the fight; every foe move drawn, its warnings red and orange)
+//   (worn gear fit to fight, iq-m5-092: tools/police/wear92.mjs in the data and sim layers: light wear never holds a contract)
 //   (the guild's name everywhere and its banner, iq-m5-066e: tools/police/guildname.mjs in the static, data and sim layers)
 //   (talk by mood, iq-m5-078: tools/police/talk78.mjs in the data and live layers: every voice in every mood, lines clean, no repeats)
 //   (quests with purpose, iq-m5-064: tools/police/quests64.mjs in the data and sim layers: scene closings, the quest log, the wall)
@@ -51,6 +61,9 @@ import * as DA from './police/data.mjs';
 import * as SI from './police/sim.mjs';
 import * as LI from './police/live.mjs';
 import * as AD from './police/advise.mjs';
+import * as LG from './police/language.mjs';      // the language engine: every word rule on every line the player reads (iq-m5-099)
+import * as RC from './police/rulechecks.mjs';      // standing rules no other check held (iq-m5-099)
+import * as RUL from './police/rules.mjs';      // the rules ledger and its meta-check (iq-m5-099)
 import * as WO from './police/world.mjs';
 import * as BA from './police/bases.mjs';
 import * as TI from './police/tips.mjs';
@@ -68,27 +81,40 @@ import * as LD from './police/ladder.mjs';      // the unlock ladder (iq-m5-077)
 import * as B81 from './police/bestiary81.mjs';      // more kinds of monsters and masters (iq-m5-081)
 import * as QDP from './police/questdungeons.mjs';
 import * as SG from './police/straggle.mjs';
+import * as H82 from './police/heroes82.mjs';      // heroes, people and gear redrawn; floor loot; held lights (iq-m5-082)
 import * as Q64 from './police/quests64.mjs';
 import * as COL from './police/collide.mjs';
 import * as WLK from './police/walk.mjs';      // the party walks like people (iq-m5-070)
 import * as SEA from './police/seats.mjs';      // anyone may sit on any seat (iq-m5-068)
+import * as TL from './police/townlife.mjs';      // town life: no flicker, doing what they say (iq-m5-083)
 import * as W67 from './police/world67.mjs';
 import * as R67B from './police/realm67b.mjs';      // the realm map's placement: bridges, crossings, landings, pictures (iq-m5-067b)
+import * as W94 from './police/weather94.mjs';      // weather without flicker: eased, on the world, never indoors (iq-m5-094)
+import * as R87 from './police/realm87.mjs';      // the realm map to Cinderhold's standard: seasons, night, scatter, fog, labels (iq-m5-087)
 import * as BRY from './police/brynja.mjs';
 import * as TK78 from './police/talk78.mjs';
 import * as GNM from './police/guildname.mjs';      // the guild's name everywhere and its banner (iq-m5-066e)
 import * as HRM from './police/hallrooms.mjs';      // the Guild Quarter's rooms (iq-m5-073)
 import * as AWY from './police/away.mjs';      // time away's worth and no replay on return (iq-m5-072)
+import * as WR92 from './police/wear92.mjs';
+import * as SFX98 from './police/skillfx98.mjs';      // every skill and foe move its own, its side told apart, never a white-out (iq-m5-098)      // worn gear fit to fight: light wear never holds a contract (iq-m5-092)
+import * as T86 from './police/towns86.mjs';      // the World Builder's bar for every town (iq-m5-086)
+import * as CMP from './police/campnight.mjs';      // the Company's camp, watchable (iq-m5-100)
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const only = val('only', null), quick = has('quick'), full = has('full');
+// (--checks=a|b: only the checks named, as 'layer:name' or 'name'; --json=path: the findings as JSON; --report=path: the
+// report somewhere other than docs/police-report.md; tools/enginepass.mjs runs the engines' checks this way, iq-m5-099)
+const pick = val('checks', null) ? new Set(argv.find(x => x.startsWith('--checks=')).slice(9).split('|')) : null;
 const CHECKS = [
+  ['static', 'the rules ledger', () => RUL.ledger()], ['static', 'language: the source\'s words', () => LG.stat()], ['data', 'language: every table and tip', () => LG.tables()], ['sim', 'language: the save as read', () => LG.sim({days: quick ? 8 : 16})],
+  ['data', 'numbers the user signed off', () => RC.signed()], ['static', 'time waits for decisions', () => RC.clock()], ['static', 'the realm map\'s crowd budget', () => RC.crowd()], ['static', 'a native app\'s feel', () => RC.feel()], ['static', 'no model identifiers', () => RC.modelIds()], ['live', 'buildings stay shut', () => RC.shut({secs: quick ? 6 : 12})],
   ['static', 'text rules', () => ST.textRules()], ['static', 'art references', () => ST.artRefs()], ['static', 'offline shell and version', () => ST.shell()], ['static', 'every file parses', () => ST.syntax()], ['static', 'handoff code map', () => ST.docs()],
-  ['data', 'events and scenes', () => DA.events()], ['data', 'tooltips', () => TI.data()], ['data', 'how and the handbook', () => HB.data()], ['static', 'tooltip keys', () => TI.keys()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'household and pack', () => HS.data()], ['data', 'gear and care', () => GC.data()], ['data', 'the rig and scale', () => RIG.data()], ['data', 'the callings', () => CL.data()], ['data', 'places, curios, signatures', () => PC.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()],
+  ['data', 'events and scenes', () => DA.events()], ['data', 'tooltips', () => TI.data()], ['data', 'how and the handbook', () => HB.data()], ['static', 'tooltip keys', () => TI.keys()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'household and pack', () => HS.data()], ['data', 'gear and care', () => GC.data()], ['data', 'worn gear fit to fight', () => WR92.data()], ['data', 'skill and foe effects', () => SFX98.data()], ['data', 'the rig and scale', () => RIG.data()], ['data', 'the callings', () => CL.data()], ['data', 'places, curios, signatures', () => PC.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()], ['data', 'heroes, people and gear (iq-m5-082)', () => H82.data()],
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
   ['sim', 'ledger, couriers, camps', () => BA.sim({guilds: quick ? 2 : 4, days: quick ? 12 : 30})],
   ['sim', 'household and pack', () => HS.sim({guilds: quick ? 2 : 4, days: quick ? 14 : 30})],
-  ['sim', 'gear and care', () => GC.sim({guilds: quick ? 2 : 3, days: quick ? 14 : 24})], ['sim', 'the callings', () => CL.sim()], ['data', 'Brynja, her name and voice', () => BRY.data()], ['data', 'talk by mood', () => TK78.data()], ['live', 'talk by mood, live', () => TK78.live()], ['sim', 'an old save names Sefa Brynja', () => BRY.sim()],
+  ['sim', 'gear and care', () => GC.sim({guilds: quick ? 2 : 3, days: quick ? 14 : 24})], ['sim', 'worn gear fit to fight', () => WR92.sim({guilds: quick ? 2 : 3, days: quick ? 12 : 24})], ['sim', 'the callings', () => CL.sim()], ['data', 'Brynja, her name and voice', () => BRY.data()], ['data', 'talk by mood', () => TK78.data()], ['live', 'talk by mood, live', () => TK78.live()], ['sim', 'an old save names Sefa Brynja', () => BRY.sim()],
   ['sim', 'place first', () => PC.sim({stays: quick ? 12 : 24})], ['world', 'signature buildings', () => PC.world()],
   ['data', 'the Treasury', () => TS.data()], ['data', 'relics', () => RL.data()], ['sim', 'relics on a late realm', () => RL.sim()], ['sim', 'the Treasury', () => TS.sim({days: quick ? 30 : 45})],
   ['data', 'places\' scenes and legends', () => PC.scenes()], ['world', 'the scenes\' maps', () => PC.sceneMaps()], ['sim', 'places\' scenes and legends', () => PC.simScenes({stays: quick ? 8 : 16})],
@@ -103,14 +129,16 @@ const CHECKS = [
   ['live', 'the party walks like people', () => WLK.live({n: quick ? 1 : 2, grades: quick ? [1, 4, 8] : [1, 2, 3, 4, 5, 6, 7, 8]})],
   ['live', 'bodies take up space', () => COL.live({n: quick ? 1 : 2, grades: quick ? [1, 4] : [1, 3, 5, 8], qgrades: quick ? [1] : [1, 5], secs: quick ? 40 : 90})],
   ['data', 'the hall\'s rooms: armoury, wall pieces', () => HRM.data()], ['live', 'the hall\'s rooms furnished, back walls standing', () => HRM.live()],
+  ['data', 'town life: performances and poses', () => TL.data()], ['live', 'town life: no flicker', () => TL.flicker({secs: quick ? 15 : 40})], ['live', 'town life: staff keep their hours', () => TL.staff()], ['live', 'town life: doing what they say', () => TL.perform({secs: quick ? 40 : 60, n: quick ? 40 : 0})],
   ['data', 'seats: spots and facing', () => SEA.data()], ['live', 'anyone may sit on any seat', () => SEA.live({secs: quick ? 30 : 60})],
-  ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
-  ['world', 'catalogue and art', () => WO.catalogue()], ['world', 'scale against a person', () => WO.scale()], ['world', 'places as built', () => WO.layouts({quick})], ['world', 'works, repair, seasons', () => WO.hooks({quick})], ['world', 'realm map scale', () => WO.realmScale()], ['world', 'realm map crossings and placement', () => R67B.data()], ['world', 'places grow', () => WO.growth({quick})], ['world', 'offers kept, rain outside, lodging', () => WO.keep76b()],
+  ['live', 'floor loot never left or taken twice', () => H82.live({n: quick ? 1 : 2})], ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
+  ['world', 'catalogue and art', () => WO.catalogue()], ['world', 'scale against a person', () => WO.scale()], ['world', 'places as built', () => WO.layouts({quick})], ['world', 'works, repair, seasons', () => WO.hooks({quick})], ['world', 'realm map scale', () => WO.realmScale()], ['world', 'realm map crossings and placement', () => R67B.data()], ['world', 'realm map seasons, night and scatter', () => R87.data()], ['world', 'places grow', () => WO.growth({quick})], ['world', 'offers kept, rain outside, lodging', () => WO.keep76b()], ['world', 'the World Builder\'s bar for every town', () => T86.bar({quick})], ['world', 'weather: steady, indoors, seasons', () => W94.data()], ['live', 'weather frame by frame', () => W94.frames()],
   ['advise', 'proposals from play', () => AD.measure({guilds: quick ? 1 : 3, days: quick ? 30 : 60})], ['advise', 'couriers and camps', () => BA.advise({guilds: quick ? 1 : 2, days: quick ? 30 : 60})], ['advise', 'the world builder', () => WO.advise({quick})],
   ['advise', 'the long road', () => full ? AD.longRoad({days: +val('road', 1500)}) : []],
   ['advise', 'the Treasury on the long road', () => full ? TS.advise({days: +val('treroad', 2600)}) : []],
   ['advise', 'relics on the long road', () => full ? RL.longRoad({days: +val('relicroad', 4500)}) : []],
   ['data', 'time away\'s worth and words', () => AWY.data()], ['static', 'time away settled unseen', () => AWY.stat()], ['sim', 'time away on one clock', () => AWY.sim({guilds: quick ? 1 : 2, warm: quick ? 10 : 20})],
+  ['data', 'the Company\'s camp: library, area, words', () => CMP.data()], ['sim', 'the Company\'s camp over weeks', () => CMP.sim({guilds: quick ? 1 : 2, days: quick ? 10 : 20})], ['live', 'the Company\'s camp: every happening played', () => CMP.live()],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
   { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }
@@ -126,10 +154,10 @@ function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROO
 
 const t0 = Date.now(), all = [], ran = [];
 for (const [layer, name, fn] of CHECKS){
-  if (only && !only.split(',').includes(layer)) continue; if (layer === 'tools' && !full) continue;
+  if (only && !only.split(',').includes(layer)) continue; if (layer === 'tools' && !full) continue; if (pick && !pick.has(`${layer}:${name}`) && !pick.has(name)) continue;
   const t = Date.now(); process.stdout.write(`${layer.padEnd(7)} ${name.padEnd(28)} `);
   let got; try { got = await fn(); } catch (e){ got = [F('error', 'police', `The check itself failed: ${e.message}`, String(e.stack).split('\n')[1] || '')]; }
-  for (const f of got) f.layer = layer; all.push(...got); ran.push([layer, name, got.length]);
+  for (const f of got){ f.layer = layer; f.check = `${layer}:${name}`; } all.push(...got); ran.push([layer, name, got.length]);
   const c = s => got.filter(f => f.sev === s).length; console.log(`${c('error')} errors, ${c('warn')} warnings, ${c('info')} notes${c('idea') ? `, ${c('idea')} proposals` : ''}  (${((Date.now() - t)/1000).toFixed(1)} s)`); }
 all.sort((a, b) => SEV[a.sev] - SEV[b.sev] || a.area.localeCompare(b.area));
 const count = s => all.filter(f => f.sev === s).length, ver = (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/APP_VERSION = '([^']+)'/) || [])[1];
@@ -140,7 +168,8 @@ for (const sev of ['error', 'warn', 'info', 'idea']){ const L = all.filter(f => 
   for (const f of L) md.push(`- **${f.area}** · ${f.text.replace(/\n/g, ' ')}${f.where ? `  \n  _where:_ ${f.where}` : ''}${f.fix ? `  \n  _fix:_ ${f.fix}` : ''}`);
   md.push(''); }
 if (!all.length) md.push('Nothing found.');
-fs.writeFileSync(path.join(ROOT, 'docs/police-report.md'), md.join('\n') + '\n');
-console.log(`\n${count('error')} errors, ${count('warn')} warnings, ${count('info')} notes, ${count('idea')} proposals. Report: docs/police-report.md`);
+fs.writeFileSync(path.resolve(ROOT, val('report', 'docs/police-report.md')), md.join('\n') + '\n');
+if (val('json', null)) fs.writeFileSync(path.resolve(val('json')), JSON.stringify({ran: ran.map(([layer, name, n]) => ({check: `${layer}:${name}`, n})), findings: all}));
+console.log(`\n${count('error')} errors, ${count('warn')} warnings, ${count('info')} notes, ${count('idea')} proposals. Report: ${val('report', 'docs/police-report.md')}`);
 for (const f of all.filter(f => f.sev !== 'info').slice(0, 60)) console.log(`  ${f.sev.toUpperCase().padEnd(5)} ${f.area}: ${f.text.split('\n')[0].slice(0, 150)}${f.where ? `  [${f.where.slice(0, 80)}]` : ''}`);
 if (count('error')) process.exitCode = 1;

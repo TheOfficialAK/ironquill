@@ -14,10 +14,13 @@
    Four-legged beasts, birds, crawlers and swarms have gaits of their own (their legs the bottom rows, split front and
    back). */
 export const FAMILY = {
-  // heroes (hb_ and the older class sprites): the near arm raised to hold the weapon at the fist (21, 21)
-  hero: {head: -18, arm: [5, -15, -11], pivot: [5.5, -14.5], back: [-6, -17, -7], legs: -5, split: -1},
-  // townsfolk, the household, nurses: both arms hanging at the sides
-  person: {head: -18, arm: [4, -16, -9], pivot: [5, -16], back: [-6, -16, -9], legs: -7, split: -1},
+  // heroes (iq-m5-082: redrawn person-sized like the monsters, about 30 px with a head of seven rows; tools/art/heroes82.py):
+  // the head above the chin (row 11), the near arm from the shoulder (17.5, 14.5) through the elbow to the fist at (21, 21)
+  // that holds the weapon, the far arm from x 9 down, the legs from row 25; sat, the body drops three rows to a seat's
+  // height (src/world/rules.js BODY.seat); hand: where a tool or a tankard is held
+  hero: {head: -23, arm: [5, -20, -12], pivot: [4.5, -19.5], back: [-4, -21, -11], legs: -9, split: -1, sitDrop: 3, kneel: 4, hand: [8, -13.5], far: [-4.3, -11.4], near: [7.8, -13]},
+  // townsfolk, the household, nurses (iq-m5-082: on the same figure as the heroes): the near arm hanging, the hand at the hip
+  person: {head: -23, arm: [5, -20, -11], pivot: [4.5, -19.5], back: [-4, -21, -11], legs: -9, split: -1, sitDrop: 3, kneel: 4, hand: [7, -12.5], far: [-4.3, -11.4], near: [5.6, -11.2]},
   // built monsters (iq-m5-080: redrawn person-sized on a 30x38 grid, feet at 14,35): the head above the neck, the near arm
   // hanging from the shoulder (pivot 18.5,14.5) to the weapon in the hand at about (19, 24), the legs from the knee's thigh
   mon: {head: -23, arm: [4, -21, -9], pivot: [4.5, -20.5], back: [-4, -21, -9], legs: -8, split: -1}
@@ -25,7 +28,7 @@ export const FAMILY = {
 /* the kind of body a unit's first layer is: a figure family, a beast's gait, or none (drawn as it is: carts, cages) */
 export function familyOf(layers){
   const n = layers && layers[0]; if (!n) return null;
-  if (/^hb_|^(knight|ranger|mage|cleric)(_idle)?$/.test(n)) return 'hero';
+  if (/^(hb_|hk_|hc_)|^(knight|ranger|mage|cleric)(_idle)?$/.test(n)) return 'hero';
   if (/^(tf_|np_|hs_|npc_)/.test(n)) return /child/.test(n) ? 'child' : 'person';
   if (/^mb_|^skel/.test(n)) return n.startsWith('skel') ? 'hero' : 'mon';
   if (/^a_horse/.test(n)) return 'horse';
@@ -38,8 +41,8 @@ export function familyOf(layers){
   if (/^(gravecaller|sentinel|warden|boss_|bs_)/.test(n)) return 'upright';
   return 'upright';
 }
-/* a child keeps the adult head and a shorter body: the person's regions, six pixels lower */
-FAMILY.child = {head: -12, arm: [4, -11, -6], pivot: [5, -11], back: [-6, -11, -6], legs: -5, split: -1};
+/* a child (iq-m5-082): a shorter figure about 21 px tall with a head of six rows; the person's regions lower */
+FAMILY.child = {head: -16, arm: [4, -14, -7], pivot: [3.5, -13.5], back: [-4, -14, -7], legs: -6, split: -1, sitDrop: 2, kneel: 3, hand: [6, -8], far: [-3.5, -6], near: [4, -6]};
 export const GAITS = ['quad', 'horse', 'bird', 'crawl', 'swarm'];
 
 /* how each calling swings what it holds (KIT in sim/items.js): the attack's style by the weapon's kind; the paired
@@ -128,10 +131,50 @@ export const CYCLES = {
   crouch: [{kneel: 1, ar: [-.7, -1, -1], hd: [1, 0]}], tuck: [{la: [1, -3], lb: [2, -2], ar: [-.35, -1, -3], hd: [1, 0]}]
 };
 for (const k of ['browse', 'rummage', 'kneel', 'bandage', 'sit', 'pray', 'mourn', 'wave', 'cheer', 'lift', 'give', 'salute', 'play', 'serve', 'dance', 'toast']) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
+/* doing what they say they are doing (iq-m5-083, the user, 3 Nov: "NPCs and heroes should actually do stuff, not just talk
+   about it"): sat at a table with a tankard raised now and then, a meal, a book, a letter, dice, talk; stood at a counter
+   pointing and paying, holding a blade out at the anvil for the smith, hands to a fire, stirring a pot, reading a notice,
+   a sack on the shoulder (walking too), watching and now and then cheering, head bowed at a grave, hanging out washing,
+   brushing down a horse, a beggar's hand held out. The view sets them (view/perform.js); each loops at its own pace
+   (WORK_RATE, cycles a second) */
+const SITK = {sit: 1}, sitF = o => Object.assign({}, SITK, o);
+const DRINK = {ar: [-1.25, 1, -1], tool: 'tankard'}, SIP = {ar: [-2.25, 1, -3], hd: [0, -1], tool: 'tankard'};
+const BOOK = {hd: [0, 1], ar: [-1.0, 1, 0], tool: 'book'}, PAGE = {hd: [0, 1], ar: [-1.25, 2, -1], tool: 'book'};
+Object.assign(CYCLES, {
+  sipsit: [DRINK, DRINK, DRINK, DRINK, SIP, SIP, DRINK, DRINK].map(sitF), sip: [DRINK, DRINK, DRINK, DRINK, SIP, SIP, DRINK, DRINK].map(f => Object.assign({}, f)),
+  eatsit: [{ar: [-.6, 1, 0], tool: 'bread'}, {ar: [-1.7, 1, -2], tool: 'bread'}, {ar: [-.6, 1, 0], tool: 'bread', hd: [0, 1]}, {ar: [-.5, 1, 0], hd: [0, 1]}].map(sitF),
+  eat: [{ar: [-.6, 1, 0], tool: 'bread'}, {ar: [-1.7, 1, -2], tool: 'bread'}, {ar: [-.6, 1, 0], tool: 'bread', hd: [0, 1]}, {ar: [-.5, 1, 0], hd: [0, 1]}],
+  readsit: [BOOK, BOOK, BOOK, PAGE].map(sitF), read: [BOOK, BOOK, BOOK, PAGE].map(f => Object.assign({}, f)),
+  writesit: [{hd: [1, 1], ar: [-.8, 2, 0], tool: 'book'}, {hd: [1, 1], ar: [-.65, 3, 0], tool: 'book'}].map(sitF),
+  dicesit: [{ar: [-.9, 2, -1]}, {ar: [-.4, 3, 0]}, {ar: [-.4, 3, 0], hd: [0, 1]}, {ar: [-2.3, 0, -1], hd: [0, -1]}].map(sitF),
+  talksit: [{ar: [-.5, 1, 0]}, {ar: [-1.0, 2, -1], hd: [1, 0]}, {ar: [-.5, 1, 0]}, {up: 1}].map(sitF), soaksit: [{ar: [-.3, 0, 1]}, {ar: [-.3, 0, 1], up: 1}].map(sitF),
+  talk: [{ar: [-.4, 1, 0]}, {ar: [-1.0, 2, -1], hd: [1, 0]}, {}, {ar: [-.7, 1, 0], up: 1}],
+  point: [{ar: [-1.45, 2, 0]}, {ar: [-1.45, 2, 0], hd: [1, 0]}, {ar: [-.6, 1, 0], tool: 'coin'}, {}],
+  hold: [{ar: [-1.15, 2, 0]}, {ar: [-1.1, 2, 0], hd: [1, 1]}],
+  warm: [{ar: [-1.2, 2, 0], bk: [2, 0]}, {ar: [-1.1, 2, 0], bk: [2, 0], up: 1}],
+  stir: [{ar: [.6, 2, 1], hd: [1, 1]}, {ar: [.9, 2, 1], hd: [1, 1]}, {ar: [1.15, 3, 1], hd: [1, 1]}, {ar: [.85, 2, 1], hd: [1, 1]}],
+  sack: [{ar: [-2.7, 0, -2], tool: 'sack', bk: [0, -1]}],
+  look: [{hd: [0, -1]}, {hd: [0, -1], up: 1}, {hd: [1, -1]}, {hd: [0, -1]}, {hd: [0, -1]}, {ar: [-2.45, 0, -1], bk: [0, -3], hd: [0, -1]}],
+  bow: [{hd: [1, 2], ar: [.2, 0, 0]}, {hd: [1, 2], ar: [.2, 0, 0], up: 1}],
+  hang: [{ar: [-2.6, 0, -2]}, {ar: [-2.4, 1, -2], bk: [0, -3]}, {low: 2, hd: [1, 1], ar: [.9, 1, 1]}, {low: 2, hd: [1, 1], ar: [1.1, 2, 1]}],
+  brush: [{ar: [-1.2, 2, -1]}, {ar: [-1.0, 3, 0]}],
+  beg: [{kneel: 1, ar: [-1.3, 2, 0]}, {kneel: 1, ar: [-1.2, 2, 0], hd: [0, 1]}]
+});
+for (const k of ['sipsit', 'sip', 'eatsit', 'eat', 'readsit', 'read', 'writesit', 'dicesit', 'talksit', 'soaksit', 'talk', 'point', 'warm', 'stir', 'sack', 'look', 'bow', 'hang', 'brush', 'beg']) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
+/* the poses sat on a seat (view/seating.js: a sitter is drawn at the hip, its back turned or not) */
+export const SIT_WORK = new Set(['sit', 'sipsit', 'eatsit', 'readsit', 'writesit', 'dicesit', 'talksit', 'soaksit']);
+/* the poses that are also carried while walking (the legs walk, the arms keep it): a barmaid's tankard, a sack */
+export const WALK_HOLD = {serve: 'serve', sack: 'sack'};
+/* how fast a work's frames loop, cycles a second (the rest at .8) */
+export const WORK_RATE = {pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, talk: .55, point: .45,
+  hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3};
 /* life engine activities and closing beats (anim.work) to their pose */
 export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry', rummage: 'rummage', search: 'rummage', browse: 'browse', study: 'browse',
   kneel: 'kneel', bind: 'bandage', bandage: 'bandage', light: 'kneel', mourn: 'mourn', sit: 'sit', pray: 'pray', wave: 'wave', salute: 'salute',
-  cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift', play: 'play', serve: 'serve', toast: 'toast'};
+  cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift', play: 'play', serve: 'serve', toast: 'toast',
+  // iq-m5-083 (view/perform.js): doing what they say
+  sipsit: 'sipsit', sip: 'sip', eatsit: 'eatsit', eat: 'eat', readsit: 'readsit', read: 'read', writesit: 'writesit', dicesit: 'dicesit', talksit: 'talksit', soaksit: 'soaksit',
+  talk: 'talk', point: 'point', hold: 'hold', warm: 'warm', stir: 'stir', sack: 'sack', look: 'look', bow: 'bow', hang: 'hang', brush: 'brush', beg: 'beg', dance: 'dance'};
 /* the frames of everything above, so the policing can count them */
 export const POSES = Object.assign({}, Object.fromEntries(Object.entries(ATTACKS).map(([k, A]) => ['atk:' + k, A.keys.length])), Object.fromEntries(Object.entries(CYCLES).map(([k, c]) => [k, c.length])));
 /* the attack frames a cached animation is cut into (a frame each 1/8 of its time) */

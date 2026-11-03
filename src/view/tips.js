@@ -42,6 +42,7 @@ import { GEAR_TIPS } from '../sim/gear.js';
 import { BANNER_TIPS } from './bannerart.js';
 import { CARE_TIPS } from '../sim/care.js';
 import { WEAR_TIPS } from '../sim/wear.js';
+import { CAMP_TIPS } from '../sim/campnight.js';
 import { TREASURY_TIPS } from '../sim/treasury.js';
 import { placeTips } from './placetips.js';
 import { puzzleTips } from '../sim/puzzles.js';
@@ -168,6 +169,7 @@ export const TIPS = {
   company: {title: 'The Company', what: 'The guild\'s own party of up to four, the founders first: the heroes you follow everywhere.', forWhat: 'You choose where they go next; at each place they act on their own. They come and go together.'},
   standIn: {title: 'Stand-ins', what: 'A hero who fills an empty seat in the Company.', forWhat: 'Only fills empty seats: the Company waits for its own wounded rather than replace them.'},
   squads: {title: 'Squads', what: 'Parties of three or four heroes outside the Company, on the Squads job.', forWhat: 'They take their own contracts, a touch under their level and never a Deathmark battle, and now and then quests of their own, and hand the guild a share.'},
+  findCompany: {title: 'Find the Company', what: 'Takes you to the Company wherever it is: the realm map opens, eases back to its usual zoom and glides to it.', forWhat: 'So you never have to drag the map all the way back. A card then offers the place it is in: its town, the hall, the forward camp, or the dungeon to watch.'},
   followSquad: {title: 'Following a squad', what: 'The realm map keeps one of the guild\'s squads in the middle, with a card saying what it is doing.', forWhat: 'To see where a squad is and what it is at: on the road, camped, in a dungeon, at work of its own or resting at the hall.'},
   squadQuests: {title: 'A squad\'s own quests', what: 'Work a squad takes up by itself from a town\'s notice board: a bounty on a beast, an escort for a merchant\'s wagons, goods to deliver, a lair to clear.', forWhat: 'A smaller share of gold and renown for the guild and a little XP for the squad. It never moves the Company\'s quests or story.'},
   nextStop: {title: 'Next stop', what: 'Where the Company goes when it next sets out. Unless you pick, the Steward chooses, and the line names the place and why.', forWhat: 'Nothing to answer each time: leave it to the Steward, or pick a site, a town or the hall when you want a say.'},
@@ -392,10 +394,12 @@ for (const [k, M] of Object.entries(MASTERS)) TIPS['master:' + k] = {title: M.na
 for (const [k, H0] of Object.entries(HOUSES)) TIPS['house:' + k] = {title: H0.name, what: `A noble house, seated at ${H0.seat}, patron of Grade ${H0.band.map(n => ROMAN[n]).join(', ')} sites. Its words: "${H0.words}".`, forWhat: `Trusted, it gives a lasting perk: ${dot(H0.perkText.charAt(0).toLowerCase() + H0.perkText.slice(1))}`};
 REP_TIERS.forEach(([n, nm], i) => { TIPS['rep:' + i] = {title: `Favour: ${nm}`, what: `A noble house's regard for the guild, from ${n} favour.`, forWhat: ['Clear the house\'s sites to win its favour.', 'The house offers patron contracts.', 'More patron contracts, and better.', 'The house\'s perk is the guild\'s.', 'The house is sworn to the guild.'][i]}; });
 RANKS.forEach(([r, n], i) => { TIPS['rank:' + r] = {title: `Rank ${r}`, what: i ? `A guild rank, from ${n.toLocaleString('en')} renown and a proving clear.` : 'The first rank: every guild starts here.', forWhat: `Opens Grade ${ROMAN[Math.min(8, i + 1)]}${i >= 6 ? ' and VIII' : ''} contracts.${i === 6 ? ' Rank S is one of the end game\'s marks.' : ''}`}; });
-for (let n = 1; n <= 8; n++){ const Gr = GRADES[n]; TIPS['grade:' + n] = {title: `Grade ${ROMAN[n]}`, what: `Sites for levels ${Gr.lv[0]} to ${Gr.lv[1]}: ${Gr.floors} floor${Gr.floors > 1 ? 's' : ''}${Gr.deathmark ? ', ending in a Deathmark battle' : ''}.`, forWhat: `Needs rank ${Gr.rank}. Its best drop is ${RAR_WORD[Gr.best]}.`}; }
+for (let n = 1; n <= 8; n++){ const Gr = GRADES[n]; TIPS['grade:' + n] = {title: `Grade ${ROMAN[n]}`, what: `Sites for levels ${Gr.lv[0]} to ${Gr.lv[1]}${Gr.floors > 1 ? ', deeper than they look' : ', a single floor'}${Gr.deathmark ? ', ending in a Deathmark battle' : ''}.`, forWhat: `Needs rank ${Gr.rank}. Its best drop is ${RAR_WORD[Gr.best]}.`}; }
 STANDING_NAME.forEach((nm, i) => { if (nm) TIPS['standing:' + i] = {title: `Standing: ${nm}`, what: `How the guild is known in town: ${nm.toLowerCase()}.`, forWhat: 'Higher standing brings better stock and more recruits. Renown raises it.'}; });
 STABLE.forEach((S, i) => { TIPS['mount:' + i] = {title: S.name, what: i ? `${S.name}, bought for ${S.cost.toLocaleString('en')} gold.` : 'The guild walks everywhere.', forWhat: i ? `The Company travels ${Math.round((1 - S.speed)*100)}% faster on every road.` : 'Buy a mount at the stables to travel faster.'}; });
 for (const [k, W0] of Object.entries(WEATHER)) TIPS['weather:' + k] = {title: W0.name, what: {clear: 'Clear skies.', cloud: 'Grey skies, no rain.', rain: 'Rain, from drizzle to heavy rain.', fog: 'Thick fog on the roads.', storm: 'Thunder, lightning and driving rain.'}[k], forWhat: W0.slow > 1 ? `Travel is ${Math.round((W0.slow - 1)*100)}% slower${k === 'storm' || k === 'rain' ? '; in heavy rain people take cover' : ''}.` : 'Travel goes at its usual pace.'};
+TIPS['weather:sleet'] = {title: 'Sleet', what: 'Rain half turned to ice, falling where snow lies on the ground out of the depth of winter: the Frostspine\'s hills and the high country.', forWhat: 'It slows travel as rain does; in heavy sleet people take cover.'};      // (what falls by the place and the month, iq-m5-094)
+TIPS['weather:snow'] = {title: 'Snow', what: 'In the depth of winter the rain falls as snow in the cold country: the Frostspine, and the lowland north of the Heartland in Deepwinter.', forWhat: 'It slows travel as rain does; in a heavy fall people take cover.'};
 for (const [k, nm] of Object.entries(WEATHER_NAME)) TIPS['dwx:' + k] = {title: nm, what: {clear: 'Still air below ground.', fog: 'Fog fills the halls and limits how far the party sees.', mist: 'Marsh vapour hangs in the halls.', drip: 'Rain from above seeps through the stone.', flood: 'Water stands in the halls and slows the party.', ash: 'Ash sifts down and dims the light.', frost: 'Rime on the floors and a biting cold.', draft: 'Cold drafts gutter the torches.'}[k] || 'The air below ground.', forWhat: k === 'clear' ? 'Nothing gets in the way.' : 'Felt below ground only: torches help the party see through it.'};
 for (const [k, txt] of NEEDS) if (txt) TIPS['end:' + k] = {title: 'An end game mark', what: txt, forWhat: 'One of the five marks the guild must meet to finish the realm. Once met, it stays met.'};
 for (const [k, E] of Object.entries(EXTRA)) TIPS['end:extra:' + k] = {title: 'The realm\'s own mark', what: E.text, forWhat: 'The fifth mark, drawn for this realm alone. Once met, it stays met.'};
@@ -527,6 +531,7 @@ const HOW = {
   company: 'Add or swap members on the Company sheet (COMPANY on the realm card), and pick its next stop there or from READY.',
   standIn: 'Comes by itself when a seat is empty: the fittest free hero, of the same calling first.',
   squads: 'Put heroes on the Squads job on the HEROES list. One squad at a time, and one more for each Barracks tier.',
+  findCompany: 'Tap FIND THE COMPANY: bottom right of the realm map, beside THE COMPANY on the HEROES list, and in a town, the hall or a camp while the Company is away. The card that follows takes you into its town, the hall or the camp, or its dungeon.',
   followSquad: 'Tap FOLLOW by a squad on the HEROES list or the Company sheet\'s SQUADS tab, or a squad\'s pennant on the realm map. A drag or STOP FOLLOWING lets go.',
   squadQuests: 'Nothing to set: squads choose their own from the boards of towns the guild knows. More squads (Barracks tiers) and more known towns mean more of it.',
   nextStop: 'CHANGE beside it on the Heroes page, the Company sheet\'s NEXT STOP tab, or GO HERE NEXT on a place\'s sheet; STEWARD hands it back.',
@@ -690,7 +695,8 @@ export function tipOf(s){
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(GEAR_TIPS); addTips(CARE_TIPS); addTips(WEAR_TIPS);      // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
+addTips(GEAR_TIPS); addTips(CARE_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS);      // the Company's camp (iq-m5-100)
+      // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
 addTips(puzzleTips()); addTips(qdTips());      // quest dungeons (iq-m5-058)
       // the dungeons' puzzles, side wings and secret rooms (iq-m5-057)      // the Treasury, part I (iq-m5-045): its items, the floor, its renown, and the ledger's line

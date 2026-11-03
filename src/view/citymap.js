@@ -35,6 +35,8 @@ import { GROW, SIDES, coreOf, growSides, noteGrowth } from '../world/grow.js';
 import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
+import { turnTo } from './steady.js';
+import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff } from './perform.js';      // doing what they say (iq-m5-083)
 import { crowdStep, CROWD } from './crowd.js';
 import { SIT, seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep } from './seating.js';
 import { BUILDINGS, sigBuildings, YARD_SIZE, feastAt } from '../sim/places.js';
@@ -59,7 +61,7 @@ export const roundOf = P => !P || P.dyn ? null : P.kind === 'capital' ? ROUND.ca
    quarters, plots and yards the room they had) */
 /* a place grown past its kind's size (iq-m5-076b, the World Builder's standing rule: when buildings grow the place grows,
    so no place loses a work it was offered: Fenwick lost its gatehouse and craft hall to 076's roomier inn) */
-export const PLACE_SIZE = {fenwick: 84};
+export const PLACE_SIZE = {fenwick: 88};      // (84 to 88, iq-m5-086: room round its shrine and its own buildings, and every work kept)
 const SIZE = {capital: 352, port: 228, mining: 212, hold: 140, stilt: 110, town: 122, village: 78, camp: 48, fair: 48};
 /* the great cities (the user, 30 Oct: "the capital or larger cities can be larger than you'd think ... being expansive is
    good and creates a sense of awe when visiting"): Highmoor a metropolis of quarters, each reading differently (the old
@@ -202,11 +204,14 @@ export function* buildCitySteps(placeId, works){
   /* everything stands through the World Builder engine's placer (src/world/place.js), by its catalogue: what blocks,
      what gives light, the footprint of a 3D thing turned with its variant. Nothing skips the checks: where a thing must
      stand by something (a brazier at a gate, the notice board on the green), it takes the nearest free cell (near) */
-  const PLG = {W, H, tiles, used, block, props, objs, view: 'city', lane: i => street[i] > 0 && tiles[i] === T.FLOOR}, PL = placer(PLG);      // lane: what a thing with a front faces (src/world/place.js)
+  const PLG = {W, H, tiles, used, block, props, objs, view: 'city', lane: i => street[i] > 0 && tiles[i] === T.FLOOR, soil: i => { if (tiles[i] === T.WATER){ const x = i % W; for (let dy = 0; dy <= 2; dy++) for (let dx = 0; dx <= 2; dx++){ if (!dx && !dy || dx > x) continue; const j = i - dy*W - dx; if (j >= 0 && tiles[j] === T.FLOOR && fk[j] === FK.plank) return false; } return true; } return fk[i] !== FK.plank || !sky[i]; }}, PL = placer(PLG);      // (a reed in the water within two cells in front of a deck would poke up through its planks)      // lane: what a thing with a front faces (src/world/place.js)
   const put = (type, x, y, o) => PL.put(type, x, y, 0, o);
   const nearPut = (type, x, y, v, o, R) => PL.near(type, x, y, v, o, R || 2);
   const putOn = (type, x, y) => PL.put(type, x, y, 0, {water: true});      // on water: a boat, a ship
-  const decal = (type, x, y, v) => decals.push(v == null ? {c: x, r: y, type} : {c: x, r: y, type, v});
+  /* (iq-m5-086, the audit: "dark puddles on dry ground"): no standing mud or puddle laid for good under the sky: puddles
+     come with the rain (view/weather.js drawSky) and dry with it; the tracks are worn into the ground itself (view/ground.js) */
+  const decal = (type, x, y, v) => { if ((type === 'd_mud' || type === 'd_puddle' || type === 'd_stain') && sky[at(x, y)]) return;      // (a stain is spilt ale on a floor, never a dark blot on a dry lane)
+    decals.push(v == null ? {c: x, r: y, type} : {c: x, r: y, type, v}); };
   /* a thing drawn in 3D (view/propart.js) on its footprint: every cell must be open ground no one has used */
   const obj = (type, x, y, v, o) => PL.put(type, x, y, v, o);
   // the ground by kind and, for villages, camps and fairs, by region: snow in the Frostspine, ash in the Cinder Reach, fen in the Gloamfen
@@ -472,7 +477,7 @@ export function* buildCitySteps(placeId, works){
       const okCell = (x, y) => { const i = at(x, y); return i >= 0 && (tiles[i] === T.FLOOR && sky[i] || deck && tiles[i] === T.WATER) && !street[i] && !used[i] && !block[i] && !inSquare(x, y); };
       // its own ground, clear of walls where it can be (a cramped hold or a fen town on its boardwalks takes what there is)
       const fits = (x, y, loose) => { for (let yy = y; yy < y + yh; yy++) for (let xx = x; xx < x + yw; xx++) if (!okCell(xx, yy)) return false;
-        let lane = false; for (let yy = y - 1; yy <= y + yh; yy++) for (let xx = x - 1; xx <= x + yw; xx++){ if (xx >= x && xx < x + yw && yy >= y && yy < y + yh) continue; const i = at(xx, yy); if (i < 0 || (!loose && tiles[i] !== T.FLOOR)) return false; if (street[i] && tiles[i] === T.FLOOR) lane = true; }
+        let lane = false; for (let yy = y - 1; yy <= y + yh; yy++) for (let xx = x - 1; xx <= x + yw; xx++){ if (xx >= x && xx < x + yw && yy >= y && yy < y + yh) continue; const i = at(xx, yy); if (i < 0 || (!loose && (tiles[i] !== T.FLOOR || used[i] || block[i]))) return false; if (street[i] && tiles[i] === T.FLOOR) lane = true; }      // (clear ground all round it unless it must squeeze in, iq-m5-086)
         return lane; };
       // a place heroes use, so it keeps to the core as the works do (src/world/grow.js coreOf: within reach of a square,
       // inside the old town); only when the core has no ground for it at all does it take the nearest ground beyond
@@ -480,9 +485,13 @@ export function* buildCitySteps(placeId, works){
       const inCore = (cx, cy) => cx >= core.box[0] && cy >= core.box[1] && cx <= core.box[2] && cy <= core.box[3] && core.sq.some(([qx, qy]) => Math.hypot(cx - qx, cy - qy) <= core.R);
       let best = null; const yw0 = yw, yh0 = yh;
       for (const needCore of [true, false]){ if (best) break; yw = yw0; yh = yh0; deck = false;
-        for (let pass = 0; pass < 4 && !best; pass++){ if (pass === 2){ yw = Math.max(3, yw - 1); yh = Math.max(3, yh - 1); } if (pass === 3){ if (kind !== 'stilt') break; deck = true; }
+        /* (iq-m5-086, the audit: "Reedmarsh's training yard in the fen"): its own clear ground first, then a little smaller
+           and still clear; a fen town then builds it a drill deck over the water off a boardwalk before it squeezes one in
+           between walls; anywhere else the walls may close round it */
+        const PASSES = [[0, 0], [0, 1]].concat(kind === 'stilt' ? [[1, 1, 1]] : [], [[1, 0], [1, 1]]);
+        for (const [loose, small, dk] of PASSES){ if (best) break; yw = small ? Math.max(3, yw0 - 1) : yw0; yh = small ? Math.max(3, yh0 - 1) : yh0; deck = !!dk;
         for (let d = 1; d < W/2 && !best; d++) for (let oy = -d; oy <= d && !best; oy++) for (let ox = -d; ox <= d && !best; ox++){ if (Math.max(Math.abs(ox), Math.abs(oy)) !== d) continue;
-          const x = Math.round(c0[0] - yw/2 + ox), y = Math.round(c0[1] - yh/2 + oy); if (needCore && !inCore(x + yw/2, y + yh/2)) continue; if (fits(x, y, pass > 0)) best = [x, y]; } } }
+          const x = Math.round(c0[0] - yw/2 + ox), y = Math.round(c0[1] - yh/2 + oy); if (needCore && !inCore(x + yw/2, y + yh/2)) continue; if (fits(x, y, !!loose)) best = [x, y]; } } }
       if (best){ const [x, y] = best, cx = x + yw/2, cy = y + yh/2;
         for (let yy = y; yy < y + yh; yy++) for (let xx = x; xx < x + yw; xx++){ if (tiles[at(xx, yy)] === T.WATER) open(xx, yy, FK.plank, true); fk[at(xx, yy)] = deck ? FK.plank : FK.sand; }
         PL.within({centre: [cx, cy], tag: 'yard'}, () => { for (let k = 0, xx = x; xx < x + yw - 1; xx += 2, k++) obj('dummy', xx, y, k % 3, {face: 'centre'});
@@ -582,9 +591,23 @@ export function* buildCitySteps(placeId, works){
     for (const [dx, dy] of [[-1, 0], [0, -1], [-1, -1], [1, -1], [-1, 1]]){ const j = at(o.x + dx, o.y + dy); if (j >= 0 && street[j] && tiles[j] === T.FLOOR && !block[j]) ok = false; } o.low = ok; }
   const d = {W, H, tiles, block, props, deco, decals, sky, fk, wk, traps: [], gates: [], rooms: Object.values(rooms), lastFloor: false, low: objs.filter(o => !o.in), objs};      // (the low ones drawn there, every outdoor one's shadow; objs: the grass is shaded under the trees, view/ground.js)
   if (roundInfo) d.plaza = {x: roundInfo.c[0], y: roundInfo.c[1], R: roundInfo.R};      // the round market's rings and kerb (view/ground.js)
+  /* the Cinder Reach (iq-m5-085, the user: "looks cheaply drawn"): its ground painted as cinder and sooted stone, and the
+     ash that lay about it as black blots (d_ash, d_dirt decals under the sky) laid into the ground as drifts instead
+     (view/ground.js ash); its air carries ash (view/weather.js ashAir). View only: the layout is unchanged */
+  if (ashy && !camp){ d.cinder = true; const ash = new Uint8Array(W*H); let j = 0;
+    for (const dc of decals){ const i = at(dc.c, dc.r); if (i >= 0 && sky[i] && (dc.type === 'd_ash' || dc.type === 'd_dirt')) ash[i] = dc.type === 'd_ash' ? 2 : 1; else decals[j++] = dc; }
+    decals.length = j; d.ash = ash; }
+  /* the Frostspine's snow (iq-m5-086, Hrimgard): the white tiles stamped over the ground (d_snow decals under the sky)
+     laid into the ground as snow lying in drifts and trodden on the tracks (view/ground.js snowOver). View only */
+  if (snowy){ const sn = new Uint8Array(W*H), paved = i => fk[i] === FK.stone || fk[i] === FK.flag || fk[i] === FK.cobble || fk[i] === FK.ring; let j = 0;
+    for (const dc of decals){ const i = at(dc.c, dc.r); if (i >= 0 && sky[i] && /^d_snow[012]$/.test(dc.type)) sn[i] = 1; else decals[j++] = dc; }
+    // the open ground lies under snow; the paving only dusted where feet have not swept it (the snow banked against its
+    // walls, view/ground.js); the unpaved streets and tracks trodden to slush
+    for (let i = 0; i < W*H; i++){ if (!sky[i] || tiles[i] !== T.FLOOR){ sn[i] = 0; continue; } if (paved(i)) sn[i] = 3; else if (street[i] && fk[i] !== FK.plank) sn[i] = 2; else sn[i] = 1; }
+    decals.length = j; d.snow = sn; }
   // the 3D things that give light (lamps and lamp posts, a wayside shrine's candles, a baker's oven), lit like the lamps (iq-m5-034)
   d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (!ls) continue; const q = {type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z, sched: ls.sched, o};
-    if (ls.street && !o.in) q.street = true; d.olights.push(q); }
+    if (ls.street && !o.in) q.street = true; d.olights.push(q); o.lq = q; }      // (o.lq: its light, put out by day, iq-m5-086)
   // the things drawn in 3D where they stand outdoors, so a square never has the same thing drawn two ways (iq-m5-034)
   yield 'lights';
   const r3 = as3d(props, (x, y) => sky[at(x, y)] && !camp, true);      // trees too (depth everywhere, 30 Oct)
@@ -673,7 +696,7 @@ export function* buildCitySteps(placeId, works){
     const TRV = townRiver(P);
     if (TRV && TRV.edge && kind === 'village'){ for (let x = 0; x < W; x++){ const yy = H - 10 + Math.round(Math.sin(x*.15 + 1)*1.1); for (let y = yy; y < yy + TRV.w; y++){ water(x, y); isRiver[at(x, y)] = 1; } } }
     if (stilt){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) water(x, y); }
-    if (cliff){ for (let y = 0; y < cliff; y++) for (let x = 0; x < W; x++) wall(x, y, 0); }
+    if (cliff){ for (let y = 0; y < cliff; y++) for (let x = 0; x < W; x++) wall(x, y, 3); }      // (the cliff's raw rock face, propped with mine timbers; it was the crypts' dressed stone, iq-m5-085)
     const cy0 = Math.max(y0, cliff + 4);
     for (let y = cy0; y < y1; y++) for (let x = x0; x < x1; x++){ const i = at(x, y); if (tiles[i] === T.FLOOR || stilt) ZN[i] = 0; }
     const carve = (x, y, w, h, rank, f, keep) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0) continue; if (keep && ZN[i] !== 0 && ZN[i] !== 9) continue;
@@ -949,7 +972,10 @@ export function* buildCitySteps(placeId, works){
         for (let x = A.x + 1; x < A.x + A.w - 1; x++) for (const y of [A.y + 1, A.y + A.h - 2]) if (Math.abs(x - (A.x + A.w/2)) > 1) wall(x, y, 1);
         for (let y = A.y + 1; y < A.y + A.h - 1; y++) for (const x of [A.x + 1, A.x + A.w - 2]) if (Math.abs(y - (A.y + A.h/2)) > 1) wall(x, y, 1);
         const B = openRoom('arena', A.x, A.y, A.w, A.h); B.ix = A.x + 2; B.iy = A.y + 2; B.iw = A.w - 4; B.ih = A.h - 4;
-        PL.within({centre: [A.x + A.w/2, A.y + A.h/2], tag: 'arena'}, () => { for (let x = A.x + 3; x < A.x + A.w - 3; x += 2){ put('f_bench', x, A.y); put('f_bench', x, A.y + A.h - 1); } });      // the benches face the sand
+        /* (iq-m5-086, the audit: "the arena without stands"): tiered stands under their awnings along both long sides
+           inside the ring wall, facing the sand; benches outside the wall for those who came late */
+        PL.within({centre: [A.x + A.w/2, A.y + A.h/2], tag: 'arena'}, () => { for (let x = A.x + 3, k = 0; x + 3 <= A.x + A.w - 3; x += 3, k++){ obj('stand', x, A.y + 2, k % 4, {face: 'centre'}); obj('stand', x, A.y + A.h - 4, (k + 2) % 4, {face: 'centre'}); }
+          for (let x = A.x + 3; x < A.x + A.w - 3; x += 4){ put('f_bench', x, A.y); put('f_bench', x, A.y + A.h - 1); } });
         put('f_standard', A.x + 2, A.y + 2); put('f_standard', A.x + A.w - 3, A.y + A.h - 3); obj('weaponrack', A.x + 2, A.y + A.h - 3, 1) || put('f_rack', A.x + 2, A.y + A.h - 3); obj('dummy', A.x + A.w - 3, A.y + 2, 1) || put('f_dummy', A.x + A.w - 3, A.y + 2); } }
     yield 'arena';
     // the public gardens: hedges, gravel walks, a fountain, flower beds, topiary, benches and trees
@@ -1041,11 +1067,12 @@ export function* buildCitySteps(placeId, works){
     if (kind === 'port'){ const qx0 = shore - QW;
       for (let y = 0; y < H; y++) for (let x = qx0; x < shore + 2; x++){ const i = at(x, y); if (y < oy0 || y > oy1) continue; if (tiles[i] === T.WATER && x >= shore - 1) continue; open(x, y, FK.plank, true); street[i] = 2; ZN[i] = 1; }
       quay = {x: qx0, y: cy0, w: QW, h: y1 - cy0}; openRoom('docks', qx0, cy0, QW, y1 - cy0, 'The quays');
-      let longest = null;
+      let longest = null; const piers = [];
       for (let y = cy0 + (BIG ? BIG.piers0 : 3); y < y1 - (BIG ? 9 : 2); y += r.int(8, 12)){ const len = r.int(7, 13); for (let x = shore; x < shore + len; x++) for (let t = 0; t < 2; t++) open(x, y + t, FK.plank, true);
-        put('f_bollard', shore + len - 1, y); if (!longest || len > longest.len) longest = {y, len};
+        put('f_bollard', shore + len - 1, y); if (!longest || len > longest.len) longest = {y, len}; piers.push({y, len});
         for (let k = 0; k < 2; k++){ const bx = shore + r.int(1, len - 1), byy = y + (k ? 3 : -2); if (inB(bx, byy) && tiles[at(bx, byy)] === T.WATER) putOn('f_boat', bx, byy); } }
       if (longest) putOn('f_ship', shore + longest.len + 3, longest.y + 1);
+      { const mid = (cy0 + y1)/2, pm = piers.filter(q => q !== longest).sort((a, b) => Math.abs(a.y - mid) - Math.abs(b.y - mid))[0]; if (pm) putOn('f_ship', shore + pm.len + 2, pm.y + 3); }      // (iq-m5-086, the audit: "no moored ship": one lying alongside a pier in the middle of the quays, by the fish market)
       for (let y = cy0 + (BIG ? BIG.piers0 : 4), n = 0; y < y1 - 4; y += r.int(11, 15), n++) obj('crane', shore - 2, y, n);
       for (let y = cy0; y < y1; y += 2) if (r() < .32){ const cx2 = qx0 + 1 + r.int(0, 1), cv = r.int(0, 3), ck = hashSeed('cg', P.id, y) % 5; ck === 1 ? obj('barrelstack', cx2, y, cv % 2) || obj('cargo', cx2, y, cv) : ck === 2 ? obj('cratestack', cx2, y, cv % 2) || obj('cargo', cx2, y, cv) : obj('cargo', cx2, y, cv); }
       for (let y = cy0 + 6; y < y1 - 2; y += 12) obj('lamppost', qx0, y, 1);
@@ -1199,15 +1226,23 @@ export function* buildCitySteps(placeId, works){
         for (let h = 0; h < q.length; h++){ const i = q[h], x = i % W, y = (i / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const j = at(x + dx, y + dy); if (j >= 0 && wetD[j] > wetD[i] + 1){ wetD[j] = wetD[i] + 1; q.push(j); } } } }
       rebuild();      // (the summed table of free ground: each plot tested at once, as isFree would; a great city tries thousands)
       const freeR = Rt => Rt.x >= 0 && Rt.y >= 0 && Rt.x + Rt.w <= W && Rt.y + Rt.h <= H && freeN(Rt.x, Rt.y, Rt.w, Rt.h) === Rt.w*Rt.h;
-      for (const R0 of runsS) for (const R of subRuns(R0)){ if (R.len < f) continue; for (let p = 0; p + f <= R.len; p++){ const Rt = plotRect(R, p, f, d); if (!freeR(Rt) || slotty(Rt)) continue;
+      /* (iq-m5-086, the audit: "villages cramped, shrines jammed on houses"): a village's shrine stands with a green two
+         cells wide either side of it and a pace all round, and its own buildings (the harvest barn, the parlour, the church
+         house...) with a pace all round (so with the rule against one-cell slots, two clear cells to the next house), kept
+         clear of the houses that come after; where no plot has the room, as before */
+      const unbuilt = G => { for (let y = G.y; y < G.y + G.h; y++) for (let x = G.x; x < G.x + G.w; x++){ const i = at(x, y); if (i >= 0 && (ZN[i] === 2 || ZN[i] === 4)) return false; } return true; };
+      const roomy = !village ? 0 : s === 'shrine' || s === 'temple' ? 2 : BUILDINGS[s] ? 1 : 0, side = (R, Rt, k) => R.dx === 0 ? {x: Rt.x - k, y: Rt.y, w: Rt.w + 2*k, h: Rt.h} : {x: Rt.x, y: Rt.y - k, w: Rt.w, h: Rt.h + 2*k};
+      for (const need of roomy ? [roomy, 0] : [0]){ if (best) break;
+      for (const R0 of runsS) for (const R of subRuns(R0)){ if (R.len < f) continue; for (let p = 0; p + f <= R.len; p++){ const Rt = plotRect(R, p, f, d); if (!freeR(Rt) || slotty(Rt) || need && (need > 1 && !freeR(side(R, Rt, need)) || !unbuilt({x: Rt.x - 1, y: Rt.y - 1, w: Rt.w + 2, h: Rt.h + 2}))) continue;
           const cx = Rt.x + Rt.w/2, cy = Rt.y + Rt.h/2; let sc = (want.r[R.rank] || 0)*6 - (want.near ? distTo(want.near, cx, cy)*want.k : 0) + rj()*3;
           if (zoneAt(cx, cy) === 'poor' && s !== 'poorhouse' && s !== 'tavern') sc -= 8; if (village) sc -= dsq(cx, cy)*.3;
           if (front(R, Rt) && /^(guild|temple|bank|library|castle|arms|barracks|manor|inn|longhouse|spa|bathhouse|store)$/.test(s)) sc -= 40;
           const wd = wetS ? wetD[at(Math.floor(cx), Math.floor(cy))] : 0; if (wd > 15){ if (!dry || wd < dry.wd || wd === dry.wd && sc > dry.sc) dry = {R, p, sc, wd}; continue; }      // a boathouse keeps within reach of water (else as near as it can; fifteen cells since the quays and streets widened, iq-m5-053)
-          if (!best || sc > best.sc) best = {R, p, sc}; } }
+          if (!best || sc > best.sc) best = {R, p, sc, need}; } } }
       if (!best) best = dry;
       if (best && s === 'tiltyard'){ lists(best.R, plotRect(best.R, best.p, f, d)); continue; }      // the King's tiltyard is open ground (round 6)
-      if (best) place(best.R, best.p, f, d, s, zoneAt(best.R.x, best.R.y), s === 'stables' || s === 'spa' ? 4 : s === 'inn' || s === 'smithy' || s === 'bakery' ? 3 : 2); }
+      if (best){ const B = place(best.R, best.p, f, d, s, zoneAt(best.R.x, best.R.y), s === 'stables' || s === 'spa' ? 4 : s === 'inn' || s === 'smithy' || s === 'bakery' ? 3 : 2);
+        if (B && best.need){ const Rt = plotRect(best.R, best.p, f, d); for (const G of (best.need > 1 ? [side(best.R, Rt, best.need)] : []).concat([{x: Rt.x - 1, y: Rt.y - 1, w: Rt.w + 2, h: Rt.h + 2}])) for (let y = G.y; y < G.y + G.h; y++) for (let x = G.x; x < G.x + G.w; x++){ const i = at(x, y); if (i >= 0 && ZN[i] === 0) ZN[i] = 3; } B.roomy = true; } } }      // (its green kept, and a pace all round it: no house on it or against it)
     /* the King's tiltyard in the open air (round 6, the user: "the King's Tiltyard open-air with stands"): sanded lists
        inside a painted paling, the tilt barrier down the middle along the street, the stands for the crowd along the far
        side facing it, the knights' pavilions at either end with their racks, banner poles either side of the gate on the
@@ -2056,10 +2091,11 @@ export class CityMap {
       for (let k = 0; k < (big ? 2 : 1); k++) add(`pb${n}m${k}`, 'tf_wench', {barmaid: true, role: 'barmaid', speed: 1.5});
       add(`pb${n}s`, 'tf_bard', {minstrel: true, role: 'minstrel'});
       const np = Math.min(12, 3 + P.tables.length*2); for (let k = 0; k < np; k++) add(`pb${n}p${k}`, looks[(k + n) % looks.length], {patron: k, role: 'patron'});
-      if (L.kind !== 'village' && (b.svc === 'tavern' || b.svc === 'inn' && !(bySvc.tavern || []).length) && (L.kind !== 'capital' || n % 2 === 0)) for (let k = 0; k < (big && L.kind === 'capital' ? 2 : 1); k++) add(`pb${n}c${k}`, k % 2 ? 'tf_woman_b' : 'tf_noble_f', {companion: true, role: 'courtesan'}); });
+      if (L.kind !== 'village' && (b.svc === 'tavern' || b.svc === 'inn' && !(bySvc.tavern || []).length) && (L.kind !== 'capital' || n % 2 === 0)) for (let k = 0; k < (big && L.kind === 'capital' ? 2 : 1); k++) add(`pb${n}c${k}`, k % 2 ? 'tf_courtesan_b' : 'tf_courtesan', {companion: true, role: 'courtesan'}); });
     this.goods = [...(bySvc.market || []), ...(bySvc.docks || []), ...(bySvc.tradepost || []), ...(bySvc.inn || []), ...(bySvc.tavern || []), ...(bySvc.smithy || []), ...(bySvc.fishmarket || []), ...(bySvc.mine || [])];
   }
-  walker(id, name, layers, x, y, o){ return Object.assign({id, name, layers, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4}, o || {}); }
+  walker(id, name, layers, x, y, o){ return Object.assign({id, name, layers, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4,
+    pf: null, trade: null, attend: null, attendTask: null, task: null, sitWork: null, _shuf: 0, _sdT: 0, _sdQ: null, _sd: 0, _pgT: 0, _pgX: null, _pgY: 0, _stk: 0}, o || {}); }      // (every walker the same shape from the start: a great city's thousand stay quick to read, iq-m5-083)
   /* a free spot in a building (or on a street when it has none) */
   near(b){ if (b && b.cells && b.cells.length) return b.cells[Math.floor(Math.random()*b.cells.length)].slice(); const S = this.L.streets; return S.length ? S[Math.floor(Math.random()*S.length)].slice() : null; }
   /* just outside a building's door (shopkeepers at their doorsteps, people in and out) */
@@ -2132,7 +2168,7 @@ export class CityMap {
       const Y = !a && !night && !shelter && bs.yard ? nearestB(bs.yard, w) : null, ys = Y && this.taskSpot(Y, w);
       if (ys){ ys.doing = (w.company ? 'nothing else wants doing just now, so ' : 'off duty, ') + ys.doing; w.next = ys; w.doing = `on the way to the training yard: ${w.company ? 'nothing else wants doing just now' : 'off duty'}`; return ys.at.slice(); }
       w.doing = null; return shelter ? this.near(taverns[0]) : this.near(rnd < .5 ? r0(bs.market) || r0(taverns) : null); }
-    if (w.rival){ if (shelter || night || evening || rnd < .4){ const B = r0(taverns); if (B && B.pub && (night || evening) && rnd < .7){ const st = this.seatIn(w, B); if (st){ w.sitFor = SIT_TUNE.eat; return st; } } return this.near(B); } return this.street(w.x, w.y, 30); }      // a rival party at a table of an evening (iq-m5-076)
+    if (w.rival){ if (shelter || night || evening || rnd < .4){ const B = r0(taverns); if (B && B.pub && (night || evening) && rnd < .7){ const st = this.seatIn(w, B); if (st){ w.sitFor = SIT_TUNE.eat; w.sitWork = Math.random() < .7 ? 'sipsit' : 'dicesit'; return st; } } return this.near(B); } return this.street(w.x, w.y, 30); }      // a rival party at a table of an evening (iq-m5-076)
     if (w.animal){ if (w.animal === 'horse') return [w.x + (Math.random() - .5)*1.2, w.y + (Math.random() - .5)*.6];
       if (w.animal === 'hen'){ if (w.homeAt){ const [hx, hy] = w.homeAt, a = Math.random()*Math.PI*2, rr = .8 + Math.random()*2.2, tx = hx + Math.cos(a)*rr, ty = hy + Math.sin(a)*rr, d = this.L.d, i = Math.floor(ty)*d.W + Math.floor(tx);
         return i >= 0 && i < d.W*d.H && d.tiles[i] === T.FLOOR && !d.block[i] ? [tx, ty] : [w.x, w.y]; } return this.street(w.x, w.y, 4) || [w.x, w.y]; }      // round the coop, pecking
@@ -2140,13 +2176,15 @@ export class CityMap {
       return this.street(w.x, w.y, w.animal === 'cat' ? 7 : 12); }
     if (w.cart){ if (shelter || night) return this.L.gate.slice(); const W0 = this.L.d.W; for (let t = 0; t < 8; t++){ const i = this.wide[Math.floor(Math.random()*this.wide.length)], x = i % W0 + .5, y = Math.floor(i / W0) + .5; if (Math.abs(x - w.x) + Math.abs(y - w.y) > 10) return [x, y]; } return null; }
     if (w.worker){ w.anim.work = null; if (shelter || night) return this.near(r0(taverns) || null); const sp = w.worker.spots; return sp[Math.floor(rnd*sp.length)].slice(); }      // at the work site by day
-    if (w.porter){ if (shelter || night) return this.near(r0(taverns) || null); const B = r0(this.goods); return B ? this.doorstep(B) : this.street(w.x, w.y, 30); }
+    if (w.porter){ if (shelter || night){ w.anim.work = null; return this.near(r0(taverns) || null); } w.load = !w.load; w.anim.work = w.load ? 'sack' : null; const B = r0(this.goods); return B ? this.doorstep(B) : this.street(w.x, w.y, 30); }      // a sack on the shoulder one way (iq-m5-083)
     if (w.crowd){ if (shelter || night || evening && rnd < .3) return null; if (w.sq) return pick(w.sq.cells).slice(); if (w.stall && !evening) return this.atStall(w.stall); if (this.L.round) return this.shop(w); return this.mcells.length ? pick(this.mcells).slice() : null; }
     if (w.lighter != null){ const lamp = this.nextLamp(w); if (lamp) return [lamp.x + .6, lamp.y + .6]; return night || shelter ? this.near(r0(taverns)) : this.street(w.x, w.y, 20); }
     const role = w.role;
+    { const S = staffGoal(this, w, o); if (S !== undefined) return S; }      // at work through its opening hours, then closing up and home (view/perform.js, iq-m5-083)
     if (shelter) return this.near(w.work || w.home || r0(taverns));
     if (night) return role === 'guard' ? this.street(w.x, w.y, 30) : evening && rnd < .3 ? this.near(r0(taverns)) : this.near(w.home);
     if (evening) return rnd < .4 ? this.near(r0(taverns)) : rnd < .65 ? this.street(w.x, w.y, 14) : rnd < .8 && this.mcells.length ? pick(this.mcells).slice() : this.near(w.home);
+    if (w.person && !w.pub && rnd < .72){ const t = tradeGoal(this, w); if (t) return t; }      // at their trade (view/perform.js, iq-m5-083): the smith at the anvil, the baker at the oven, the washerwoman at the line, the watch on its round
     if (w.stall && rnd < .85) return this.atStall(w.stall);      // behind the counter of a round market's stall
     if (w.work && w.work.pub && /barkeep|innkeeper|cellar/.test(role) && rnd < .8){ w.anim.work = 'browse'; const q = w.work.pub.bar; return [q[0] + (Math.random() - .5)*1.2, q[1]]; }      // behind the bar (iq-m5-076)
     if (w.work && w.work.spec){ if (rnd < .4) return this.near(w.work); if (rnd < .7) return this.doorstep(w.work); }
@@ -2162,7 +2200,7 @@ export class CityMap {
   pubGoal(w, o){
     const b = w.pub, P = b.pub, h = this.hour, eve = h >= 17 || h < 1, day = h >= 8 && h < 17, rnd = Math.random(), inWin = this.inWin(b.x + b.w/2, b.y + b.h/2, 12);
     w.anim.work = null; w.pubAct = null;
-    const on = w.barmaid ? eve || day : w.minstrel ? eve || (h >= 13 && b.svc !== 'inn') : w.companion ? h >= 19 || h < 2 : eve ? true : day && w.patron < 3;
+    const on = w.barmaid ? isOpen(b, h) : w.minstrel ? eve || (h >= 13 && b.svc !== 'inn') : w.companion ? h >= 19 || h < 2 : eve ? true : day && w.patron < 3;
     if (!on || !inWin){ if (w.upstairs) this.comeDown(w); if (w.gone || !inWin){ w.gone = true; w.x = w.px = P.barFront[0][0]; w.y = w.py = P.barFront[0][1]; return null; }
       if (w.leaving && Math.hypot(w.x - w.leaving[0], w.y - w.leaving[1]) < 1.2){ w.gone = true; w.leaving = null; return null; } w.leaving = this.doorstep(b); return w.leaving; }
     let enter = false;
@@ -2173,10 +2211,10 @@ export class CityMap {
     if (w.barmaid){ w.anim.work = 'serve'; w.serving = !w.serving; return w.serving ? pick(P.serve).slice() : pick(P.barFront).slice(); }
     if (w.minstrel){ w.anim.work = 'play'; w.facing = 1; w.wait = 20; return P.stage.slice(); }
     if (w.companion){ if (rnd < .12 && P.stair && h >= 20){ w.pubAct = 'up'; return P.stair.foot.slice(); }
-      const st = rnd < .85 && this.seatIn(w, b); if (st){ w.sitFor = SIT_TUNE.eat; return st; } return pick(P.barFront).slice(); }
+      const st = rnd < .85 && this.seatIn(w, b); if (st){ w.sitFor = SIT_TUNE.eat; w.sitWork = 'talksit'; return st; } return pick(P.barFront).slice(); }
     // a patron: a table with friends, the bar, a dance when the music is up
     if ((h >= 19 || h < 1) && P.dance.length && rnd < .28){ w.pubAct = 'dance'; return pick(P.dance).slice(); }
-    if (rnd < .7){ const st = this.seatIn(w, b); if (st){ w.sitFor = SIT_TUNE.eat; return st; } }
+    if (rnd < .7){ const st = this.seatIn(w, b); if (st){ w.sitFor = SIT_TUNE.eat; w.sitWork = Math.random() < .6 ? 'sipsit' : Math.random() < .5 ? 'talksit' : 'eatsit'; return st; } }      // (a drink, a word, a meal: iq-m5-083)
     if (rnd < .5){ w.anim.work = 'toast'; return pick(P.barFront).slice(); }
     return pick(P.barFront).slice(); }
   /* where a hero of the Company lodges: the nearest inn with a stair (else any common room with one) */
@@ -2225,6 +2263,14 @@ export class CityMap {
       for (const s of S){ const da = Math.abs(Math.atan2(Math.sin(s.a - a), Math.cos(s.a - a))); if (da < bd){ bd = da; best = s; } }
       return [best.stand[0] + (Math.random() - .5)*.7, best.stand[1] + (Math.random() - .5)*.7]; }
     return this.mcells.length ? pick(this.mcells).slice() : null; }
+  /* (view/perform.js) the open ground of the main square, the things of some kinds out in the streets, a walker taken
+     off or got up from a seat */
+  squareCells(){ if (this._sqc) return this._sqc; const L = this.L, d = L.d, out = [], [sx, sy] = L.square;
+    for (let y = Math.floor(sy) - 4; y <= sy + 4; y++) for (let x = Math.floor(sx) - 4; x <= sx + 4; x++){ const i = y*d.W + x; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[i] === T.FLOOR && !d.block[i] && this.owner[i] < 0) out.push([x + .5, y + .5]); }
+    return (this._sqc = out.length ? out : this.mcells.length ? this.mcells : [L.square.slice()]); }
+  objsOf(types){ const k = types.join(','), M = this._objsOf || (this._objsOf = {}); return M[k] || (M[k] = (this.L.objs || []).filter(o => !o.in && types.includes(o.type))); }
+  unseatW(w){ unseat(w, this.seats); }
+  riseW(w){ if (!rise(w)) unseat(w, this.seats); }
   /* the lamplighter's round: the nearest lamp not lit tonight */
   nextLamp(w){ if (!this.dusk) return null; let best = null, bd = 1e9; for (const p of this.lamps){ if (p.lit === this.day) continue; const dd = Math.abs(p.x - w.x) + Math.abs(p.y - w.y) + (p.claim && p.claim !== w.id ? 40 : 0); if (dd < bd){ bd = dd; best = p; } } if (best) best.claim = w.id; return best; }
   tick(g, dt){
@@ -2234,7 +2280,9 @@ export class CityMap {
     // the lamps: lit by the lamplighters at dusk (all of them by nine), out at dawn
     const day = Math.floor((g.clock || 0) / DAY) + (hour < 7 ? -1 : 0); this.day = day; this.dusk = dusk || (night && hour < 21.5);
     for (const p of this.lamps){ if (hour >= 21 || hour < 6.5) { if (p.lit !== day) p.lit = day; } p.off = !(p.lit === day && (hour >= 17.5 || hour < 6.5)); }
-    for (const q of this.L.d.olights || []) if (!q.street) q.off = q.sched === 'day' ? (hour < 5 || hour >= 20) : q.sched === 'dusk' ? !(hour >= 17.5 || hour < 6.5) : false;      // a baker's oven by day, a shrine's candles always
+    this.hour = hour; if (this._hourWas == null || (((hour - this._hourWas) % 24 + 24) % 24) > 1.5) settleStaff(this); this._hourWas = hour;      // (first seen, or the clock jumped more than an hour and a half: the staff where they would be)
+    lightsHour(this);      // a shop's lights out when it shuts (view/perform.js)
+    for (const q of this.L.d.olights || []) if (!q.street) q.off = q.shutOff || (q.sched === 'day' ? (hour < 5 || hour >= 20) : q.sched === 'dusk' ? !(hour >= 17.5 || hour < 6.5) : false);      // a baker's oven by day, a shrine's candles always
     const o = {night, evening, dusk, shelter, taverns}; this.hour = hour;
     let paths = 0;
     const SB = this.seats;      // (made when someone first wants a seat)
@@ -2242,13 +2290,15 @@ export class CityMap {
     for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y;
       if (w.cast && (w.seated || w.seatGo)) unseat(w, SB);      // taken up by a happening: on their feet at once
       if (w.glide){ seatStep(w, dt, SB); continue; }      // settling onto a seat or getting up (view/seating.js)
+      if (w.hero && perfStep(this, w, dt, o)) continue;      // a hero at what the life engine says they are doing (view/perform.js, iq-m5-083)
+      if (w.attend) keeperStep(this, w);      // (its hero gone: back to its own work)
       if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy);
         // a cart (the user's point 17): eases down into a corner and away out of it, its team at a walk, never sliding round
         // at full speed; its stride and wheels go by the ground it covers (odo, view/world.js)
         const ease = w.cart ? Math.min(1, .3 + Math.min(dist, w.since || 0)/1.4) : 1, sp = (w.speed || 1.4)*pace*dt*ease;
         if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); w.since = 0; } else { w.x += dx/dist*sp; w.y += dy/dist*sp; }
         if (w.cart){ const mv = Math.min(sp, dist); w.odo = (w.odo || 0) + mv; w.since = (w.since || 0) + mv; }
-        w.facing = (dx - dy) >= 0 ? 1 : -1; w.anim.walk += dt; if (!w.path.length) this.arrive(w); continue; }
+        turnTo(w, dx, dy); w.anim.walk += dt; if (!w.path.length) this.arrive(w); continue; }
       if (w.cast) continue;      // in a happening: it says where they go
       if (w.task) this.doTask(w, dt);
       if ((w.wait -= dt) > 0) continue;
@@ -2339,10 +2389,14 @@ export class CityMap {
   }
   /* at their task: facing the thing, the work's motion (a hammer's swing, a blade at the dummy, a bow at the butts, pages
      turned at a desk), now and then a word about it */
-  doTask(w, dt){ const J = w.task; w.facing = (J.face.x - w.x - (J.face.y - w.y)) > 0 ? 1 : -1; w.anim.atk = Math.max(0, (w.anim.atk || 0) - dt);
-    if (J.act === 'hammer' || J.act === 'strike' || J.act === 'shoot'){ w.anim.work = null; if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = (J.act === 'hammer' ? .6 : J.act === 'shoot' ? 1.8 : .9) + Math.random()*.6; w.anim.atk = .3; } }
-    else w.anim.work = J.act === 'browse' ? (Math.random() < .02 ? null : 'browse') : null; }
-  arrive(w){ if (w.seatGo){ land(w, this.seats); return; }
+  doTask(w, dt){ const J = w.task; if (J.face) w.facing = (J.face.x - w.x - (J.face.y - w.y)) > 0 ? 1 : -1; w.anim.atk = Math.max(0, (w.anim.atk || 0) - dt);
+    if (J.act === 'strike' || J.act === 'shoot' || J.act === 'hammer' && w.hero){ w.anim.work = null; if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = (J.act === 'hammer' ? .6 : J.act === 'shoot' ? 1.8 : .9) + Math.random()*.6; w.anim.atk = .3; } }
+    else w.anim.work = J.act === 'stand' ? null : J.act === 'hammer' ? 'pry' : J.act; }      // (the work's own pose for as long as it lasts: iq-m5-083, no more blinking out of it)
+  arrive(w){ if (w.seatGo){ land(w, this.seats); if (w.pf) w.pf.state = 'do'; return; }
+    if (w.pf){ beginPerf(this, w); return; }      // there: doing it (view/perform.js)
+    if (w.attend && attendArrive(this, w)) return;      // a keeper come to serve a hero
+    if (w.trade && tradeArrive(this, w)) return;      // a townsperson at their trade
+    if (w.porter){ w.anim.work = 'rummage'; w.wait = 1.5 + Math.random()*2.5; return; }      // a porter setting down or taking up a load
     if (w.danceNext){ w.danceNext = false; w.dance = 1; w.wait = 10 + Math.random()*14; if (w.hero) w.doing = 'dancing in the common room'; return; }
     if (w.pubAct === 'dance'){ w.dance = 1; return; } if (w.pubAct === 'up' && w.pub){ this.goUp(w, w.pub); return; }
     if (w.hero && w.bedAt && !w.upstairs){ const f = w.bedAt.pub.stair.foot; if (Math.hypot(w.x - f[0], w.y - f[1]) < 2.2){ this.goUp(w, w.bedAt); w.bedAt = null; return; } }      // up the stair on reaching its foot (iq-m5-076)
@@ -2358,15 +2412,19 @@ export class CityMap {
     return out; }
   /* the building a walker is in or at the door of: {name, inside} or null */
   buildingOf(w){ const d = this.L.d, cx = Math.floor(w.x), cy = Math.floor(w.y), cell = (x, y) => x < 0 || y < 0 || x >= d.W || y >= d.H ? -1 : this.owner[y*d.W + x];
-    const own = cell(cx, cy); if (own >= 0){ const b = this.closed[own]; return b.svc === 'home' ? {name: 'a house', inside: true} : {name: b.name || 'a building', inside: true}; }
-    for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++){ const i = cell(x, y); if (i >= 0 && this.closed[i].svc !== 'home') return {name: this.closed[i].name || 'a building', inside: false}; }
+    const own = cell(cx, cy); if (own >= 0){ const b = this.closed[own]; return b.svc === 'home' ? {name: 'a house', the: 'a house', inside: true} : {name: b.name || 'a building', the: nameOf(b, this), inside: true}; }
+    for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++){ const i = cell(x, y); if (i >= 0 && this.closed[i].svc !== 'home') return {name: this.closed[i].name || 'a building', the: nameOf(this.closed[i], this), inside: false}; }
     return null; }
   /* is w inside a building that is shut (and so not seen)? */
   inside(w){ const d = this.L.d, x = Math.floor(w.x), y = Math.floor(w.y); if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = this.owner[y*d.W + x]; return i >= 0 && this.closed[i].hidden; }
   /* only the part of the city near the camera is drawn (and lit): a window, moved when the camera moves a cell */
   setWin(){ const L = this.L, d = L.d; if (!this.cam) this.cam = L.square.slice();
-    const cu = Math.round(this.cam[0] - this.cam[1]), cv = Math.round(this.cam[0] + this.cam[1]), Z = this.winSize();
-    if (!this.win || this.win.u !== cu || this.win.v !== cv || this.win.wu !== Z.wu || this.win.vb !== Z.vb){ this.win = {u: cu, v: cv, wu: Z.wu, vt: Z.vt, vb: Z.vb}; const E = L.explored; E.fill(0);
+    const cu = Math.round(this.cam[0] - this.cam[1]), cv = Math.round(this.cam[0] + this.cam[1]), Z = Object.assign({}, this.winSize());
+    // the screen as drawn eases after the camera (view/world.js), so in a fast pan it trails behind: the window reaches
+    // back to it too, so nothing on the trailing side is dropped while still on the screen (iq-m5-083, the user: "the
+    // edge from where I'm panning from seems to disappear a touch too fast and I can see black")
+    const VC = this.viewCam; if (VC){ const du = Math.ceil(Math.abs(VC[0] - cu)), dv = VC[1] - cv; Z.wu += du; if (dv < 0) Z.vt += Math.ceil(-dv); else Z.vb += Math.ceil(dv); }
+    if (!this.win || this.win.u !== cu || this.win.v !== cv || this.win.wu !== Z.wu || this.win.vb !== Z.vb || this.win.vt !== Z.vt){ this.win = {u: cu, v: cv, wu: Z.wu, vt: Z.vt, vb: Z.vb}; const E = L.explored; E.fill(0);
       // row by row, only the run of each row inside the window (a great city has a hundred thousand cells)
       for (let y = 0; y < d.H; y++){ const xa = Math.max(0, Math.ceil(Math.max(y + cu - Z.wu, cv - Z.vt - y))), xb = Math.min(d.W - 1, Math.floor(Math.min(y + cu + Z.wu, cv + Z.vb - y))); if (xb >= xa) E.fill(1, y*d.W + xa, y*d.W + xb + 1); } } }
   /* the first time a city opens, its nearby buildings and things are painted a few milliseconds a frame (behind a dark
@@ -2374,8 +2432,8 @@ export class CityMap {
   warmStep(ms){ if (this.ready) return true; const t0 = performance.now(); this.setWin();
     if (!this.warmList){ const L = this.L, todo = [], seen = new Set(), once = (o, fn) => { const k = o.type + ':' + (o.v | 0); if (!seen.has(k)){ seen.add(k); todo.push(fn); } };
       if (CITY.closed) for (const b of this.closed) if (this.inWinRect(b.x, b.y, b.w, b.h, 4)) todo.push(() => shadeOf(painted(b.key, b.spec)));      // (its shadow too, so the first frame only stamps it)
-      for (const o of (L.objs || []).concat(L.r3 || [])) if (this.inWinRect(o.x, o.y, o.w, o.h, 4)) once(o, () => artSteps(o.type, o.v, null, o.season));      // (a big thing painted a slice at a time)
-      for (const o of L.d.low || []) if (this.inWin(o.x, o.y, 4)) once(o, () => artSteps(o.type, o.v));
+      for (const o of (L.objs || []).concat(L.r3 || [])) if (this.inWinRect(o.x, o.y, o.w, o.h, 4)) once(o, () => artSteps(o.type, o.v, null, o.season || (L.d.cinder && !o.in ? 'cinder' : null)));      // (a big thing painted a slice at a time)
+      for (const o of L.d.low || []) if (this.inWin(o.x, o.y, 4)) once(o, () => artSteps(o.type, o.v, null, L.d.cinder ? 'cinder' : null));
       this.warmList = todo; this.warmI = 0; }
     while (this.warmI < this.warmList.length && performance.now() - t0 < ms){ const t = this.warmList[this.warmI];
       if (typeof t === 'function'){ const q = t(); if (q && typeof q.next === 'function') this.warmList[this.warmI] = q; else this.warmI++; }
@@ -2395,10 +2453,13 @@ export class CityMap {
     const nowH = Math.floor((g.clock || 0)/75);
     for (const b of near){ const cond = burnt && burnt.bld.has(b) ? (burnt.renewed ? 'new' : 'burned') : b.renewAt != null && nowH - b.renewAt < NEW_FOR*24 ? 'new' : null,      // (a temple under its new roof, the Treasury's works: fresh for a fortnight)
       ch = b.chapter && g ? {bannerC: guildCols(g), arms: heraldryOf(g)} : null,      // the guild's chapter house flies the guild's colours and banner (iq-m5-066e)
-      key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : '') + (ch ? ':g' + ch.bannerC.join('') + heraldryKey(g) : ''); if (!isPainted(key) && performance.now() - t0 > budget){ this.skipped = true; continue; }
+      key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : '') + (ch ? ':g' + ch.bannerC.join('') + heraldryKey(g) : ''); if (!isPainted(key) && performance.now() - t0 > budget && !this.inWinRect(b.x, b.y, b.w, b.h, -3)){ this.skipped = true; continue; }      // (one on the screen itself is painted now whatever it costs: never a black hole where a house will be, iq-m5-083)
       const B = painted(key, !cond && !season && !ch ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {}, ch || {})); b.painted = true; b._B = B;
-      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
-    if (this.warm) for (const b of ahead){ if (performance.now() - t0 > 4) break; if (!isPainted(b.key)) painted(b.key, b.spec); }
+      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, dark: !!b.shut, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
+    // those just off the screen painted ahead, the way the camera is going first (a fast pan meets them painted)
+    { const lc = this._lastCam || this.cam, vx = this.cam[0] - lc[0], vy = this.cam[1] - lc[1]; this._lastCam = this.cam.slice(); const V = this._camV || (this._camV = [0, 0]); V[0] += (vx - V[0])*.3; V[1] += (vy - V[1])*.3;
+      const fx = this.cam[0] + V[0]*40, fy = this.cam[1] + V[1]*40, fast = Math.abs(V[0]) + Math.abs(V[1]) > .05; if (fast) ahead.sort((a, b) => Math.abs(a.x + a.w/2 - fx) + Math.abs(a.y + a.h/2 - fy) - Math.abs(b.x + b.w/2 - fx) - Math.abs(b.y + b.h/2 - fy));
+      if (this.warm) for (const b of ahead){ if (performance.now() - t0 > (fast ? 6 : 4)) break; if (!isPainted(b.key)) painted(b.key, b.spec); } }
     // the carts' other ways and strides, painted ahead a few at a time so a cart turning a corner never waits on its picture
     if (this.warm && performance.now() - t0 < 3) for (const w of this.walkers.values()){ if (!w.cart || w.cartDone) continue; let all = true;
       for (let k = 0; k < 8 && all; k++) if (!cartReady(w.cartV, k >> 1, k & 1)){ cartArt(w.cartV, k >> 1, k & 1); all = false; }
@@ -2412,9 +2473,11 @@ export class CityMap {
     const all3 = this.all3 || (this.all3 = (L.objs || []).concat(L.r3 || []));      // (kept: a great city has thousands)
     for (const o of all3){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue;
       const cond = burnt && !burnt.renewed && burnt.objs.has(o) ? 'burned' : null, sea = !o.in ? o.season || season : null;
-      if (!artReady(o.type, o.v, cond, sea) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
+      let look = sea || (d.cinder && !o.in ? 'cinder' : null);      // (the Cinder Reach's things in its dark stone, iq-m5-085)
+      { const lq = o.lq || (o.from && o.from.light ? o.from : null); if (lq && lq.off) look = (look ? look + ' ' : '') + 'unlit'; }      // (a lamp put out by day, an oven cold at night: view/propart.js unlit, iq-m5-086)
+      if (!artReady(o.type, o.v, cond, look) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
       if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
-      buildings.push({x: o.x, y: o.y, B: art(o.type, o.v, cond, sea), a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea}); }
+      buildings.push({x: o.x, y: o.y, B: art(o.type, o.v, cond, look), a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea}); }
     // a happening's own things: stalls, the gallows, a circus tent (3D), flames, buckets, lanterns, flood water
     const SV = this.stage.view(); for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)) heroes.push(w);
