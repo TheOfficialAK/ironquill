@@ -1,0 +1,84 @@
+# Contact sheets of the people (iq-m5-082): heroes by calling and rarity with their gear, the founders and a spread of
+# recruits, townsfolk, the household and the scene NPCs, gear layers by rarity, weapons and icons; a built monster at
+# the head of each people row for scale, on a floor's grey-brown.
+# Usage: python3 tools/art/herosheet82.py <repo root> <outdir> [scale=3]
+#   writes <outdir>/heroes.png, people.png, gear.png, weapons.png, icons.png
+import sys, json, re, os
+from PIL import Image, ImageDraw
+root, out = sys.argv[1], sys.argv[2]
+S = int(sys.argv[3]) if len(sys.argv) > 3 else 3
+os.makedirs(out, exist_ok=True)
+meta = json.loads(re.search(r'META = (\{.*?\});', open(root + '/src/gfx/atlas-meta.js').read(), re.S).group(1))
+A = Image.open(root + '/assets/atlas.png').convert('RGBA')
+def spr(n):
+    x, y, w, h, ax, ay = meta[n]; return A.crop((x, y, x + w, y + h)), ax, ay
+CLS = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard']
+RARS = ['unc', 'rar', 'epi', 'leg', 'anc']
+DEF = {'knight': 'sword_long', 'ranger': 'bow_hunt', 'mage': 'staff_staff', 'cleric': 'staff_staff', 'paladin': 'mace_mace', 'berserker': 'axe_war', 'rogue': 'dagger_dirk', 'warlock': 'staff_staff', 'bard': 'sword_arming'}
+OFF = {'knight': 'shield_heater', 'paladin': 'shield_kite', 'mage': 'tome_tome', 'cleric': 'tome_tome', 'ranger': 'quiver_quiver', 'warlock': 'tome_grim', 'bard': 'lute_lute', 'rogue': 'dagger_curved', 'berserker': 'hatchet_hand'}
+HAND_AS = {'paladin': {'sword': 'knight', 'axe': 'knight', 'shield': 'knight'}, 'warlock': {'staff': 'mage', 'tome': 'mage'}}
+def held(p, cls, kv, m, b):
+    k = kv.split('_')[0]; c = HAND_AS.get(cls, {}).get(k, cls)
+    n = f'{p}_{c}_{kv}_{m}_{b}'
+    return n if n in meta else None
+def hero(cls, rar, band, look=None):
+    m = 'epi' if rar in ('leg', 'anc') else rar
+    L = ['hb_%s_%s' % (cls, rar)]
+    if look: L += [n for n in look if n in meta]
+    hh = 'hh_%s_%s' % (cls, rar); L.append(hh + '_3' if band == 3 and hh + '_3' in meta else hh)
+    if band >= 2: L.append('ha_%s_%s_%d' % (cls, rar, band))
+    L.append('hbt_%s_%s_%d' % (cls, rar, band)); L.append('hgl_%s_%s_%d' % (cls, rar, band))
+    o = held('ho', cls, OFF[cls], m, band)
+    if o: L.append(o)
+    w = held('hw', cls, DEF[cls], m, band)
+    if w: L.append(w)
+    return L
+def cell(layers, CW=40, CH=50, bg=(74, 68, 66, 255)):
+    c = Image.new('RGBA', (CW, CH), bg)
+    for n in layers:
+        if n not in meta: continue
+        im, ax, ay = spr(n); c.alpha_composite(im, (CW // 2 - ax, CH - 7 - ay))
+    return c
+def sheet(rows, name, CW=40, CH=50, label=True):
+    ncol = max(len(r[1]) for r in rows)
+    img = Image.new('RGBA', (CW * ncol * S, CH * len(rows) * S), (40, 38, 46, 255)); d = ImageDraw.Draw(img)
+    for r, (lab, looks) in enumerate(rows):
+        for c, layers in enumerate(looks):
+            img.paste(cell(layers, CW, CH).resize((CW * S, CH * S), Image.NEAREST), (c * CW * S, r * CH * S))
+        if label: d.text((4, r * CH * S + 2), lab, fill=(255, 255, 255, 255))
+    # a 1x strip of the first rows at the bottom-right is left to the phone shots; this is the review sheet
+    img.save(os.path.join(out, name)); print('saved', name, img.size)
+MON = ['mb_cultist_red', 'mh_cultist_hood', 'mw_tome']
+# heroes: each calling by rarity (band 1 for unc/rar, 2 for epi, 3 for leg/anc) after a monster for scale
+rows = []
+for cls in CLS:
+    rows.append((cls, [MON] + [hero(cls, r, {'unc': 1, 'rar': 1, 'epi': 2, 'leg': 3, 'anc': 3}[r]) for r in RARS] + [hero(cls, 'unc', 2), hero(cls, 'rar', 3)]))
+looks = [n for n in meta if n.startswith('hr_')]
+if looks:
+    rows.append(('looks', [[n] for n in looks[:12]]))
+sheet(rows, 'heroes.png')
+# people: townsfolk, the household, nurses, the old skeletons, a hero for scale
+tf = [n for n in meta if re.match(r'^(tf_|hs_|np_|npc_)', n) and n != 'tf_cart']
+rows = [('people', [MON] + [[n] for n in tf[i:i + 10]]) for i in range(0, len(tf), 10)]
+sheet(rows, 'people.png')
+# gear layers alone by rarity and band: helm, armour, gloves, boots on the body of each calling
+rows = []
+for cls in CLS:
+    seq = []
+    for r in RARS:
+        for b in (1, 2, 3):
+            L = ['hb_%s_%s' % (cls, r)]
+            hh = 'hh_%s_%s' % (cls, r); L.append(hh + '_3' if b == 3 and hh + '_3' in meta else hh)
+            if b >= 2: L.append('ha_%s_%s_%d' % (cls, r, b))
+            L += ['hbt_%s_%s_%d' % (cls, r, b), 'hgl_%s_%s_%d' % (cls, r, b)]
+            seq.append(L)
+    rows.append((cls, seq))
+sheet(rows, 'gear.png', 30, 44)
+# weapons: every hw_ and ho_ of the knight, ranger, mage, rogue, bard, berserker on their own
+for pre, fn in (('hw_', 'weapons.png'), ('ho_', 'offhands.png')):
+    ws = [n for n in meta if n.startswith(pre)]
+    rows = [(pre, [[n] for n in ws[i:i + 24]]) for i in range(0, min(len(ws), 24 * 18), 24)]
+    sheet(rows, fn, 30, 44, False)
+ic = [n for n in meta if n.startswith('ic_')]
+rows = [('ic', [[n] for n in ic[i:i + 26]]) for i in range(0, len(ic), 26)]
+sheet(rows, 'icons.png', 20, 20, False)
