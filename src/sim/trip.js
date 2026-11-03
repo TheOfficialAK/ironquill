@@ -147,8 +147,9 @@ export function readyFor(g, T){ if (!T) return 0; const r = T.readyAt || 0, N = 
   let at = Math.min(r, T.restUntil); const town = T.place && T.place !== 'hall' && placeById(T.place);
   if (town){ at = Math.max(at, Math.min(r, Math.ceil(((N.set || 0) + 1e-6)/HOUR)*HOUR)); const q = questHold(g, T); if (q) at = Math.max(at, Math.min(r, q)); }
   return Math.max(at, gw); }
-/* the player's pick is a contract and the Company's gear is still being mended (sim/wear.js): the clock time it is done,
-   else 0 (a walk to a town or the hall never waits for it) */
+/* the player's pick is a contract and the Company's gear is worn past fit to fight (sim/wear.js gearHold; light wear,
+   WEAR.fit hours of work or less, never holds: iq-m5-092): the clock time it is fit, else 0 (a walk to a town or the hall
+   never waits for it) */
 const pickGear = (g, T) => { const N = nextStop(g); return N && !isStop(N.place) && T && T.phase === 'home' ? gearHold(g, T.party || []) : 0; };
 /* the Steward's word on the player's pick when a smith close by would have the gear mended sooner (sim/wear.js
    smithDetour, iq-m5-069): the pick comes first, so it is only said ("; the smith at Greywater would be quicker") */
@@ -189,7 +190,7 @@ export function pickWhen(g){
   const w = T.why || ''; if (/^(waits|has no|is short|stays to defend)/.test(w)) return `but first it ${w}`;
   const ready = readyFor(g, T), left = (ready - now)/HOUR;
   if (questHold(g, T) > now && left > 0) return 'after this quest step';
-  { const gw = pickGear(g, T); if (gw > now && gw >= ready - 1) return `once its gear is mended (ready by ${readyWord(g, gw)}${smithHint(g, T, N)})`; }
+  { const gw = pickGear(g, T); if (gw > now && gw >= ready - 1) return `once its gear is fit to fight (ready by ${readyWord(g, gw)}${smithHint(g, T, N)})`; }
   if (left > .99) return `after resting about ${Math.round(left)} hour${Math.round(left) === 1 ? '' : 's'}`;
   if (left > 0 && T.place && T.place !== 'hall' && placeById(T.place)) return `once this hour's business in ${placeName(T.place)} is done`;
   return 'setting out now';
@@ -237,6 +238,9 @@ export function tripStep(g){
     // a scene of the place still playing (a shift down the deep seam, the Long Hunt out in the snow, iq-m5-043): the
     // Company waits for those in it to come back before it sets out (they come and go together)
     { const until = sceneHold(g, T); if (until){ T.readyAt = Math.max(T.readyAt || 0, until); noteWait(g, pickWait(g)); return null; } }
+    // held for its gear (below): once every member's gear is fit to fight it sets out, even when the pace of the mending
+    // quickened since (a master hired, the hall's forge at work): light wear never holds (iq-m5-092)
+    if (T && T.gearWait && g.clock < T.readyAt && T.readyAt <= T.gearWait + 1 && !gearHold(g, T.party || [])) T.readyAt = g.clock;
     if (T && g.clock < readyFor(g, T)) return null;
     const place = T ? (T.place || 'hall') : 'hall', C = fixCompany(g);
     ensureClasses(g);
@@ -260,7 +264,9 @@ export function tripStep(g){
       R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: sn.why}, sn.purpose ? {purpose: sn.purpose} : {}); return null; } dest = sn.place; why = sn.why; }
     if (dest === place && isStop(dest)){ R.next = null; dest = null; why = null; }
     // a contract waits for the Company's gear to be mended after a hard fight (sim/wear.js, the user, 1 Nov): it runs
-    // alongside the rest, so this holds only after a hard one; a walk somewhere never waits, and the hall is defended
+    // alongside the rest, so this holds only after a hard one; a walk somewhere never waits, and the hall is defended.
+    // Only gear worn past fit to fight holds it, and only until it is fit (WEAR.fit; the user, 3 Nov: no sitting around
+    // for light wear): the rest is mended on the road, in the dungeon's lulls and at the next camp (iq-m5-092)
     if (!isStop(dest)){ const gh = gearHold(g, F.names); if (gh){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: Math.max(gh, (T && T.readyAt) || 0), gearWait: gh}); if (pick) noteWait(g, pickWait(g)); return null; } }
     stewardShop(g, it => addToStash(g, it)); stewardEquip(g);
     standLines(g, T, F.stand);
@@ -346,7 +352,8 @@ export function tripBack(g){
   const campH = REST[g.charter.care || 'Balanced'] + CAMP_TUNE.k * legHours(g, pathBetween(site.id, 'hall', g));
   const resc = R.rescueHours || 0; R.rescueHours = 0;      // the hours before the bearers found them (sim/guild.js rescue)
   Object.assign(T, {phase: 'home', place: site.id, campAt: g.clock, readyAt: g.clock + (campH*(1 - relicPower(g, 'rest')) + resc)*HOUR, why: `camps at ${site.name}`, events: [], mods: {}});
-  delete T.smithGo; delete T.smith;
+  delete T.smithGo; delete T.smith; delete T.gearWait;
+  wearHour(g);      // the camp's mending pace from now (the contract's end reckoned it at the dungeon's slow pace; iq-m5-092)
   // a very hard fight: the Steward may break camp for a smith close by (sim/wear.js smithDetour, iq-m5-069), when going
   // there and resting and mending there is quicker than the camp; decided now, said on the realm card and in the feed
   if (!nextStop(g) && !resc && wornEnough(g, T.party, g.clock)){ const sn = stewardNext(g, site.id, true);

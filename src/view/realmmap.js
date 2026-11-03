@@ -20,7 +20,8 @@ import { rivalAt } from '../sim/rivals.js';
 import { rng } from '../sim/rng.js';
 import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES } from '../sim/world.js';
 import { HOUSES } from '../sim/houses.js';
-import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, riverHalf, coastLine, realmRivers, oldTownAt, townOnMap, TOWN_R } from '../world/rules.js';
+import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, REALM_SEASON, nightK, duskK, winShare, riverHalf, coastLine, realmRivers, oldTownAt, townOnMap, TOWN_R } from '../world/rules.js';
+import { seasonAt, today } from '../sim/calendar.js';      // the map by the calendar's month (iq-m5-087)
 import { TOWNS } from '../world/towns.js';
 import { worksOf, worksKey } from '../world/works.js';
 import { grownOf, quarterOnMap } from '../world/grow.js';
@@ -50,8 +51,18 @@ const P = {
   sea: ['#14304c', '#1a3c5e', '#214a72', '#2a5a86', '#3a6e9a'], river: ['#1d3a58', '#27506e', '#336486', '#5f8fb8'], pool: ['#2a4650', '#33545e', '#3f6470', '#6a92a0'],
   road: ['#4a3624', '#6a4e32', '#86683f', '#a08254'], cobble: ['#4e4a52', '#66606a', '#7e7884', '#9a94a0'], plaza: ['#46424c', '#6e6458', '#a8987a', '#bcac8c', '#cebf9f', '#8a8478'], boards: ['#4a3220', '#6a4a2c', '#8a6238'],
   wheat: ['#867234', '#9c8840', '#b49e50', '#c6b064'], crop: ['#3e5a24', '#4e7030', '#61863a', '#76a046'], plough: ['#4a3420', '#5e442a', '#725434', '#86663e'],
-  hedge: ['#1e3418', '#2a4620', '#36582a'], bank: '#3e3020', out: '#1a120c'
+  hedge: ['#1e3418', '#2a4620', '#36582a'], bank: '#3e3020', out: '#1a120c',
+  // the seasons (iq-m5-087, src/world/rules.js REALM_SEASON): the grass month by month, and the fields' stages
+  g_early: ['#3e5428', '#506a30', '#66823a', '#7e9848'], g_spring: ['#3a5e28', '#4e7e32', '#68a03e', '#86bc50'], g_summer: ['#3d5a2a', '#4f7232', '#64883c', '#7d9f4a'],
+  g_late: ['#4a5a2a', '#5e7232', '#76883c', '#909c4c'], g_autumn: ['#4a5028', '#5e6430', '#76783a', '#8c8a48'], g_winter: ['#4a5446', '#5c6656', '#727a68', '#8a9280'],
+  young: ['#557a2c', '#6a9436', '#82ac40', '#98c04e'], ripening: ['#76782e', '#8c8e3a', '#a4a246', '#b8b456'], stubble: ['#8e7e52', '#a49464', '#b8a874', '#c8b884'],
+  // the Cinder Reach's ground: sooty basalt grit and pale ash, not a grey wash (as Cinderhold's own streets, iq-m5-085)
+  cinder: ['#2a2624', '#3a3430', '#4e4640', '#655c54'], ashfall: ['#7a726a', '#8e867c'],
+  fog: '#c4ccd8'
 };
+/* the land's colour by the season (multiplied in with the relief: the woods' floor, the hills and the fen take the
+   season's cast as the grass does) */
+const TINT = {early: [1.02, 1, .92], spring: [.97, 1.07, .9], summer: [1, 1, 1], late: [1.05, 1.01, .9], autumn: [1.1, .98, .84], winter: [.93, .96, 1.05]};
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const RGB = {}; for (const [k, v] of Object.entries(P)) if (Array.isArray(v)) RGB[k] = v.map(hex);
 const IX = (x, y) => x - y, IY = (x, y) => (x + y)/2;
@@ -152,14 +163,14 @@ const STYLE = {
   gloamfen: {wall: 'wood', roofs: ['straw', 'green', 'straw']}, cinder: {wall: 'dark', roofs: ['dark', 'slate', 'dark']}, frostspine: {wall: 'stone', roofs: ['turf', 'turf', 'slate']}
 };
 /* a town's houses rise to the realism engine's heights (30 Oct: a person on the map stands lower than any house's ridge) */
-const HW = REALM_SCALE.house.wall, HR = REALM_SCALE.house.roof;
+const HW = REALM_SCALE.house.wall, HR = REALM_SCALE.house.roof, HCITY = REALM_SCALE.house.city;
 const SIZE = TOWN_R;      // (src/world/rules.js: the policing measures the towns on the map by the same)
 /* a great city (view/citymap.js METRO, src/world/towns.js size): drawn bigger on the map, as it is bigger to walk into */
 const BIGR = REALM_SCALE.city;
 const segDist = (x, y, x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - x1)*dx + (y - y1)*dy)/l2)); return Math.hypot(x - x1 - t*dx, y - y1 - t*dy); };
 const RD = REALM_SCALE.road.half;      // a road's half width (the realism engine's, 30 Oct: a cart and a coach fit it)
 function layoutPlaces(seed, biome, keep = []){
-  const out = {structs: [], pave: [], zones: [], windows: [], smoke: [], mills: [], ships: [], hits: [], lights: []};
+  const out = {structs: [], pave: [], zones: [], windows: [], smoke: [], mills: [], ships: [], hits: [], lights: [], glows: [], watch: []};
   const add = (x, y, s, depth) => out.structs.push({x, y, s, d: depth == null ? x + y : depth});
   for (const pl of PLACES){ if (pl.dyn) continue;      // camps, fairs and new villages come and go: drawn live (RealmMap.draw)
     const node = NODES[pl.node], r = rng(seed + pl.id.length*977 + node[0]), MET = TOWNS[pl.id] && TOWNS[pl.id].size ? TOWNS[pl.id] : null, R = MET && BIGR[pl.kind] || SIZE[pl.kind] || 40, reg = STYLE[pl.region] || STYLE.heartland;
@@ -182,8 +193,16 @@ function layoutPlaces(seed, biome, keep = []){
       return true; };
     const across = (x, y) => { for (const rv of RIVERS) for (let i = 0; i + 1 < rv.pts.length; i++){ const [a, b] = rv.pts[i], [c, e] = rv.pts[i + 1], den = (x - cx)*(e - b) - (y - cy)*(c - a); if (!den) continue;
         const t = ((a - cx)*(e - b) - (b - cy)*(c - a))/den, u = ((a - cx)*(y - cy) - (b - cy)*(x - cx))/den; if (t > 0 && t < 1 && u >= 0 && u <= 1) return true; } return false; };
-    const building = (x, y, w, d, hw, rh, st, v) => { const s = A.house(w, d, hw, rh, st, v); foot.push([x, y, w, d]); add(x, y, s, x + w + y + d);
-      const ix = IX(x, y), iy = IY(x, y); for (const [wx, wy] of s.win) out.windows.push([ix + wx - s.ax, iy + wy - s.ay]); if (s.smoke) out.smoke.push([ix + s.smoke[0] - s.ax, iy + s.smoke[1] - s.ay]); return s; };
+    /* each house its own (iq-m5-087, the realism audit: "identical houses; Highmoor reads as a village"): from a hash of
+       its plot (so no town's layout moves) a roof weathered or bleached, walls a shade warmer or cooler, now and then a
+       hipped roof or a lean-to, a stilt house's own height of stilts and a porch; the great cities' hearts a storey
+       taller (REALM_SCALE.house.city), with their two rows of windows. kind: the window's lights at night (0 a home,
+       1 an inn or tavern, 2 a great house or a temple) */
+    const busy = MET && (pl.kind === 'capital' || pl.kind === 'port');
+    const building = (x, y, w, d, hw, rh, st, v, wk = 0) => { const q = k => hsh(Math.round(x*3), Math.round(y*3), k + pl.id.length*31), big = !st.stilts && busy && Math.hypot(x + w/2 - cx, y + d/2 - cy) < R*(pl.kind === 'capital' ? .62 : .5);
+      const thatch = st.roof === 'straw', st2 = Object.assign({tone: Math.floor(q(1)*(thatch ? 5 : 3)), wt: q(2) < .45 ? 0 : 1 + Math.floor(q(3)*2), hip: w >= d && q(4) < (busy || st.stilts ? .35 : .16), lean: !st.stilts && w < 14 && q(5) < .2 ? 3 + Math.floor(q(6)*2) : 0}, st, st.stilts ? {stilts: 3 + Math.floor(q(7)*4), porch: q(8) < .5} : {});
+      const s = A.house(w, d, big ? hw + HCITY : hw, rh, st2, v); foot.push([x, y, w, d]); add(x, y, s, x + w + y + d);
+      const ix = IX(x, y), iy = IY(x, y); for (const [wx, wy] of s.win) out.windows.push([ix + wx - s.ax, iy + wy - s.ay, wk, q(9)]); if (s.smoke) out.smoke.push([ix + s.smoke[0] - s.ax, iy + s.smoke[1] - s.ay, pl.kind === 'mining' || pl.region === 'cinder' ? 1 : 0]); return s; };
     const rs = () => ({wall: style.wall, roof: style.roofs[Math.floor(r()*style.roofs.length)], timber: style.wall === 'timber' && r() < .6, chimney: r() < (pl.kind === 'mining' ? .8 : .4), snow, stilts: pl.kind === 'stilt' ? 4 : 0});
     // streets: out from the centre along every road that leaves the place, a ring in the larger places, a square in the middle
     const dirs = PSt.dirs, sw = PSt.sw, paveK = PSt.paveK;
@@ -206,7 +225,7 @@ function layoutPlaces(seed, biome, keep = []){
       if (has('castle') !== false){ const [kx, ky] = spot(cx - R*.42 - 10, cy - R*.42 - 10, 44, 44).map(v => v + 10), kp = A.keep(26, 40, 'stone', 3); foot.push([kx - 10, ky - 10, 44, 44]); add(kx, ky, kp, kx + ky + 52); }
       if (has('temple') !== false){ const ch = A.church(5, 'stone'), [chx, chy] = spot(cx + R*.2, cy - R*.45, 24, 14); foot.push([chx, chy, 24, 14]); add(chx, chy, ch, chx + chy + 30); }
       if (has('arena') !== false){ const ar = A.arena(30), [arx, ary] = spot(cx + R*.38, cy + R*.12, 60, 60); foot.push([arx, ary, 60, 60]); add(arx + 30, ary + 30, ar, arx + ary + 60); }
-      for (let k = 0; k < (TS ? TS.manors + 1 : 4); k++){ const mx = cx - R*.62 + k*14, my = cy - R*.05 - k*8; if (free(mx, my, 16, 12, 3)){ building(mx, my, 16, 12, 10, 7, {wall: 'stone', roof: 'slate', chimney: true}, k + 40); made++; } }
+      for (let k = 0; k < (TS ? TS.manors + 1 : 4); k++){ const mx = cx - R*.62 + k*14, my = cy - R*.05 - k*8; if (free(mx, my, 16, 12, 3)){ building(mx, my, 16, 12, 10, 7, {wall: 'stone', roof: 'slate', chimney: true}, k + 40, 2); made++; } }
     }
     /* a great city's quarter at a map point (view/citymap.js METRO quarters), for its houses' look: the capital's
        merchants (east) tall under slate and tile, its poor quarter (south-west) low under straw; the port's merchants'
@@ -246,10 +265,10 @@ function layoutPlaces(seed, biome, keep = []){
       // the park and its lake, trees round it
       if (MET.lake){ const [lx, ly] = spot(cx - 32 + R*.06, cy + R*.56 - 25, 64, 50), pc = [lx + 32, ly + 25]; foot.push([lx, ly, 64, 50]); out.pave.push({k: 'green', circ: [pc[0], pc[1], 27]}, {k: 'pool', circ: [pc[0], pc[1], 12]});
         for (let k = 0; k < 14; k++){ const a = (k + .3)/14*Math.PI*2, d = 18 + (k % 3)*3, tx = pc[0] + Math.cos(a)*d, ty = pc[1] + Math.sin(a)*d; add(tx, ty, k % 3 === 0 ? A.willow(1, k) : A.tree(k % 2, k % 4 === 1 ? 5 : 0, k + 40), tx + ty); } }
-      for (let k = 0; k < (TS.manors || 0) + 1; k++){ const mx = cx + R*.32 + (k % 3)*20, my = cy - R*.62 + Math.floor(k/3)*18 + (k % 3)*4; if (free(mx, my, 16, 12, 3)){ building(mx, my, 16, 12, 10, 7, {wall: 'stone', roof: 'slate', chimney: true}, k + 40); made++; } } }
+      for (let k = 0; k < (TS.manors || 0) + 1; k++){ const mx = cx + R*.32 + (k % 3)*20, my = cy - R*.62 + Math.floor(k/3)*18 + (k % 3)*4; if (free(mx, my, 16, 12, 3)){ building(mx, my, 16, 12, 10, 7, {wall: 'stone', roof: 'slate', chimney: true}, k + 40, 2); made++; } } }
     if (pl.kind === 'hold' && has('castle') !== false){ const kp = A.keep(20, 32, 'stone', 7), [hx, hy] = spot(cx - R*.3 - 8, cy - R*.3 - 8, 36, 36); foot.push([hx, hy, 36, 36]); add(hx + 8, hy + 8, kp, hx + hy + 16 + 40); }
     if (pl.kind === 'mining'){ if (has('castle') !== false){ const kp = A.keep(16, 26, 'dark', 9), [mkx, mky] = spot(cx - R*.35 - 8, cy - R*.35 - 8, 30, 30); foot.push([mkx, mky, 30, 30]); add(mkx + 8, mky + 8, kp, mkx + mky + 16 + 32); }
-      if (has('mine') !== false) for (let k = 0; k < (MET ? 5 : 4); k++){ const a = (MET ? -1.4 : -1.2) + k*.55, mx = cx + Math.cos(a)*R*1.15, my = cy + Math.sin(a)*R*1.15; add(mx, my, A.headframe(k)); out.zones.push({x: mx, y: my, r: 14}); add(mx + 16, my + 10, A.slag(k)); out.smoke.push([IX(mx + 16, my + 10), IY(mx + 16, my + 10) - 8]); } }
+      if (has('mine') !== false) for (let k = 0; k < (MET ? 5 : 4); k++){ const a = (MET ? -1.4 : -1.2) + k*.55, mx = cx + Math.cos(a)*R*1.15, my = cy + Math.sin(a)*R*1.15; add(mx, my, A.headframe(k)); out.zones.push({x: mx, y: my, r: 14}); add(mx + 16, my + 10, A.slag(k)); out.smoke.push([IX(mx + 16, my + 10), IY(mx + 16, my + 10) - 8, 1]); out.glows.push([IX(mx, my), IY(mx, my) - 2, 9, '255,150,70', 1]); } }
     if ((pl.kind === 'town' || pl.kind === 'stilt' || pl.kind === 'port') && has('temple') !== false){ const chx = cx + sq + 6, chy = cy - sq - 18; if (free(chx, chy, 20, 12, 2)){ foot.push([chx, chy, 20, 12]); add(chx, chy, A.church(pl.id.length, pl.kind === 'port' ? 'white' : 'stone'), chx + chy + 32); } }
     if (pl.kind === 'port' && has('docks') !== false){ // docks: piers out into the sea, ships alongside, a lighthouse on the point
       /* (iq-m5-067b) each pier starts on the beach as the map paints it (the coast's own ragged line, not its mean) and runs
@@ -269,14 +288,14 @@ function layoutPlaces(seed, biome, keep = []){
     // a great mining town (METRO): its foundries smoking under the mine heads, the mining guilds' hall, its terraces
     if (pl.kind === 'mining' && MET){
       for (let k = 0; k < 3; k++){ const [fx, fy] = spot(cx - 40 + k*30, cy - R*.55 + (k % 2)*12, 18, 12); if (!free(fx, fy, 18, 12, 2)) continue; const f = A.foundry(k + pl.id.length); foot.push([fx, fy, 18, 12]); add(fx, fy, f, fx + fy + 28);
-        for (const [sx2, sy2] of f.smokes) out.smoke.push([IX(fx, fy) + sx2, IY(fx, fy) + sy2]); }
+        for (const [sx2, sy2] of f.smokes) out.smoke.push([IX(fx, fy) + sx2, IY(fx, fy) + sy2, 2]); out.glows.push([IX(fx + 9, fy + 12), IY(fx + 9, fy + 12) - 3, 16, '255,110,40', 0]); }
       { const [gx, gy] = spot(cx + sq + 8, cy - 8, 18, 14); if (free(gx, gy, 18, 14, 2)){ foot.push([gx, gy, 18, 14]); add(gx, gy, A.guildhall(pl.id.length), gx + gy + 26); } }
       for (const t of [-.36, -.06]){ const ty = cy + R*t; for (let x = cx - R*.82, k = 0; x < cx + R*.82; x += 18, k++){ if (k % 3 === 2 || Math.abs(x + 9 - cx) < 8) continue; streets.push([x, ty, x + 16, ty, 2.5]); add(x, ty, A.wallRun(16, 0, 5, 'dark'), x + ty + 14); } } }
     if (pl.kind === 'village' || pl.kind === 'town' || has('windmill')){ // a mill on the edge (where the town has one), and an inn by the green
       const near = RIVERS.some(rv => rv.pts.some(([x, y]) => Math.hypot(x - cx, y - cy) < R*1.3)), wantMill = TS ? TS.windmill : !near;
       for (let t = 0; t < 8 && wantMill; t++){ const a = r()*Math.PI*2, mx = cx + Math.cos(a)*R*.9, my = cy + Math.sin(a)*R*.9;
         if (free(mx, my, 6, 6, 3)){ foot.push([mx, my, 6, 6]); const m = A.windmill(pl.id.length); add(mx, my, m, mx + my + 12); out.mills.push({x: IX(mx, my) + 3, y: IY(mx, my) - 16 - 3, ph: r()*6}); break; } }
-      const ix0 = cx - sq - 18, iy0 = cy + 2; if ((pl.kind === 'village' || pl.kind === 'town') && has('inn') !== false && free(ix0, iy0, 15, 10, 2)){ building(ix0, iy0, 15, 10, 9, 6, {wall: style.wall, roof: 'brown', chimney: true, timber: true, snow}, 99); made++; } }
+      const ix0 = cx - sq - 18, iy0 = cy + 2; if ((pl.kind === 'village' || pl.kind === 'town') && has('inn') !== false && free(ix0, iy0, 15, 10, 2)){ building(ix0, iy0, 15, 10, 9, 6, {wall: style.wall, roof: 'brown', chimney: true, timber: true, snow}, 99, 1); made++; } }
     // a round market (view/citymap.js ROUND, src/world/towns.js round): the plaza in little near the town's heart, on dry
     // ground (clear of the river through Highmoor): flags in rings with its kerb, the fountain in the middle, the stalls
     // in a ring round it, each turned in
@@ -285,7 +304,7 @@ function layoutPlaces(seed, biome, keep = []){
       if (at){ const [px, py] = at; out.pave.push({k: 'plaza', circ: [px, py, pr]}); foot.push([px - pr, py - pr, pr*2, pr*2]);
         const ce = TS.centre || 'fountain'; out.structs.push({x: px + 2, y: py + 2, s: /fountain/.test(ce) ? A.fountain(ce === 'fountain_grand') : A.marketCross(), d: px + py + 4});
         const n = Math.max(4, Math.round(pr/4)); for (let k = 0; k < n; k++){ const a = (k + .5)/n*Math.PI*2, sx = px + Math.cos(a)*pr*.7, sy = py + Math.sin(a)*pr*.7; out.structs.push({x: sx, y: sy, s: A.stall(k), d: sx + sy}); }
-        for (let k = 0; k < n; k++){ const a = k/n*Math.PI*2, lx = px + Math.cos(a)*pr*.94, ly = py + Math.sin(a)*pr*.94; out.windows.push([IX(lx, ly), IY(lx, ly) - 4]); } } }      // its lamps round the rim, lit at night like the windows
+        for (let k = 0; k < n; k++){ const a = k/n*Math.PI*2, lx = px + Math.cos(a)*pr*.94, ly = py + Math.sin(a)*pr*.94; out.windows.push([IX(lx, ly), IY(lx, ly) - 4, 3, .5]); } } }      // its lamps round the rim, lit at night like the windows
     // the square's centrepiece, as the town has it: a well, a fountain, a market cross
     else { const ce = TS ? TS.centre : pl.kind === 'village' || pl.kind === 'town' ? 'well' : null; if (ce && biome(cx + 2, cy + 2) !== 'water') out.structs.push({x: cx + 2, y: cy + 2, s: ce === 'well' ? A.well() : /fountain/.test(ce) ? A.fountain(ce === 'fountain_grand') : A.marketCross(), d: cx + cy + 4}); }
     // stalls in the square of the bigger places
@@ -316,11 +335,12 @@ function layoutPlaces(seed, biome, keep = []){
         else { // a gap for the road, flanked by gate towers
           const f = .42, ax = x1 + (x2 - x1)*f, ay = y1 + (y2 - y1)*f, bx = x1 + (x2 - x1)*(1 - f), by = y1 + (y2 - y1)*(1 - f);
           wallDry(x1, y1, ax, ay, 'stone', i); wallDry(bx, by, x2, y2, 'stone', i);
-          for (const [tx, ty] of [[ax, ay], [bx, by]]) if (!wetPt(tx, ty)) MET && pl.kind === 'capital' ? add(tx - 5, ty - 5, A.tower(10, 26, 'stone', 4), tx + ty + 10) : add(tx - 4, ty - 4, A.tower(8, 20, 'stone', 4), tx + ty + 8); }
+          for (const [tx, ty] of [[ax, ay], [bx, by]]) if (!wetPt(tx, ty)){ const big = MET && pl.kind === 'capital', s0 = big ? 10 : 8, h0 = big ? 26 : 20; add(tx - s0/2, ty - s0/2, A.tower(s0, h0, 'stone', 4), tx + ty + s0);
+            out.watch.push([IX(tx, ty), IY(tx, ty) - h0 - 3]); } }      // the watch's fire on the gate towers' tops at night (iq-m5-087)
         if (!wetPt(x1, y1)) add(x1 - 4, y1 - 4, A.tower(8, 16, ws, i), x1 + y1 + 8); } }
     // a great city's suburbs out along its roads beyond the gates, and the capital's barbicans before its gatehouses
     if (MET && MET.suburbs) for (const [dx, dy] of dirs){ const nx = -dy, ny = dx;
-      if (MET.gatehouses) for (const sd of [-1, 1]){ const tx = cx + dx*R*1.08 + nx*sd*9, ty = cy + dy*R*1.08*.95 + ny*sd*9; add(tx - 4, ty - 4, A.tower(8, 18, 'stone', 6), tx + ty + 8); }
+      if (MET.gatehouses) for (const sd of [-1, 1]){ const tx = cx + dx*R*1.08 + nx*sd*9, ty = cy + dy*R*1.08*.95 + ny*sd*9; add(tx - 4, ty - 4, A.tower(8, 18, 'stone', 6), tx + ty + 8); out.watch.push([IX(tx, ty), IY(tx, ty) - 21]); }
       for (let t = R*1.12; t < R*1.2; t += 13) for (const sd of [-1, 1]){ const w = 8 + Math.floor(r()*3), d = 7 + Math.floor(r()*2), hx = cx + dx*t + nx*sd*(sw + 6) - w/2, hy = cy + dy*t + ny*sd*(sw + 6) - d/2;
         if (free(hx, hy, w, d, 2)) building(hx, hy, w, d, HW[0], HR[0] + Math.floor(r()*2), {wall: style.wall, roof: r() < .5 ? 'straw' : 'red', timber: true, chimney: r() < .4, snow}, made++); } }
     out.hits.push({id: pl.id, x: cx, y: cy, R, name: pl.name, kind: pl.kind}); out.made = out.made || {}; out.made[pl.id] = made;
@@ -373,9 +393,33 @@ class World {
     for (const fe of this.ferries) fe.ph = fe.ph != null ? fe.ph : (fe.x*7 + fe.y) % 6;
     // the hedged fields of the farmland
     this.FS = 40;
-    this.chunks = new Map(); this.order = []; this.vents = []; this.ventSeen = new Set();
+    this.chunks = new Map(); this.order = []; this.vents = []; this.ventSeen = new Set(); this.month = -1; this.SN = REALM_SEASON[0];
     this.tex = new Float32Array(64*64); const tn = valueNoise(seed + 5); for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) this.tex[y*64 + x] = tn(x/6, y/6, 2)*.7 + tn(x/16, y/16, 2)*.3;
   }
+  /* the fog's lie at a map point (iq-m5-087): ch 0 a foggy day's banks, 1 a still morning's mist along the water; a
+     density from 0 to 1 on a grid of 8 map pixels (bilinear between), its tiles of 8 by 8 cells worked out as they are
+     first asked for; -1 when its tile is not ready and may not be made now */
+  fogAt(x, y, ch, may){ const gx = x/8, gy = y/8, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, a = this.fogCell(ix, iy, ch, may); if (a < 0) return -1;
+    const b = this.fogCell(ix + 1, iy, ch, may), c = this.fogCell(ix, iy + 1, ch, may), d = this.fogCell(ix + 1, iy + 1, ch, may); if (b < 0 || c < 0 || d < 0) return a;
+    return (a*(1 - fx) + b*fx)*(1 - fy) + (c*(1 - fx) + d*fx)*fy; }
+  fogCell(i, j, ch, may){ const T = 8, ti = Math.floor(i/T), tj = Math.floor(j/T), key = ti*4096 + tj; let tile = this.fogLast && this.fogLast.key === key ? this.fogLast.tile : null;
+    if (!tile){ const M = this.fogT || (this.fogT = new Map()); tile = M.get(key); if (!tile){ if (!may) return -1; tile = this.fogTile(ti, tj); M.set(key, tile); if (M.size > 1200) M.delete(M.keys().next().value); } this.fogLast = {key, tile}; }
+    return tile[ch][(j - tj*T)*T + (i - ti*T)]/255; }
+  fogTile(ti, tj){ const T = 8, A0 = new Uint8Array(T*T), B0 = new Uint8Array(T*T), HIGH = {sea: .1, sand: .1, marsh: 0, farm: .2, wood: .3, hills: .6, pines: .7, ash: .55, peaks: 1};
+    const x0 = ti*T*8, y0 = tj*T*8, segs = this.rivers.filter(([x1, y1, x2, y2, w]) => Math.max(x1, x2) + w + 30 > x0 && Math.min(x1, x2) - w - 30 < x0 + 64 && Math.max(y1, y2) + w + 30 > y0 && Math.min(y1, y2) - w - 30 < y0 + 64);
+    for (let j = 0; j < T; j++) for (let i = 0; i < T; i++){ const x = x0 + i*8, y = y0 + j*8, k = this.biome(x, y), le = this.lakeAt(x, y);
+      let wet = k === 'marsh' ? .85 : k === 'sea' ? .5 : k === 'sand' ? .45 : 0; if (le < 1.7) wet = Math.max(wet, le < 1 ? 1 : 1 - (le - 1)/.7);
+      for (const [x1, y1, x2, y2, w] of segs){ const dd = segDist(x, y, x1, y1, x2, y2) - w; if (dd < 28) wet = Math.max(wet, 1 - Math.max(0, dd)/28); }
+      const high = HIGH[k] != null ? HIGH[k] : .3, nz = this.n(x/90 + 17, y/90 + 5, 2), cl = v => Math.round(Math.max(0, Math.min(1, v))*255);
+      const nz2 = this.n2(x/40 + 3, y/40 + 11, 2); A0[j*T + i] = cl(.12 + wet*.72 - high*.75 + (nz - .5)*1.1 + (nz2 - .5)*.6); B0[j*T + i] = cl(wet*1.05 - high*.5 - .15 + (nz - .5)*.5); }      // (the banks with clear lanes between them, not a white wash)
+    return [A0, B0]; }
+  /* whether snow lies at a map point this month (iq-m5-087; as the ground is painted): the peaks above their snow line,
+     the Frostspine's hills above its own, the lowland in the depth of winter, never the Cinder Reach's warm ground */
+  snowCover(x, y){ const SN = this.SN, k = this.biome(x, y); if (k === 'sea' || k === 'ash' || k === 'sand') return false;
+    if (k === 'peaks') return this.n(x/60 + 3, y/60, 3) + (1700 - y)/1800 > .82 - SN.snow; const rg = this.regionAt(x, y); if (rg === 'cinder') return false;
+    if (rg === 'frostspine') return y < 1640 + (SN.snowY || 0); return !!SN.lowSnow && y < 2300; }
+  /* the month the map is drawn in (iq-m5-087): a new month repaints the land in its season */
+  setSeason(g){ const m = seasonAt(today(g)).month; if (m === this.month) return; const had = this.month >= 0; this.month = m; this.SN = REALM_SEASON[m]; if (had){ this.chunks.clear(); this.order = []; } }
   /* the field a farmland point lies in: its kind and how its furrows run, or null for open pasture */
   field(x, y){
     // a block of land between hedges, split into one to three strips of its own crop, each strip with its furrows (one reused record, no garbage)
@@ -386,7 +430,7 @@ class World {
     return f; }
   /* paint and dress one chunk: a ground canvas and a scenery canvas */
   bake(ci, cj){
-    const X0 = ci*CH, Y0 = cj*CH, minIX = X0 - (Y0 + CH), minIY = (X0 + Y0)/2, W = CH*2, H = CH, n = this.n, n2 = this.n2;
+    const X0 = ci*CH, Y0 = cj*CH, minIX = X0 - (Y0 + CH), minIY = (X0 + Y0)/2, W = CH*2, H = CH, n = this.n, n2 = this.n2, TB = globalThis.__IQ_RB, tb0 = TB ? performance.now() : 0;
     const gc = document.createElement('canvas'); gc.width = W; gc.height = H; const gg = gc.getContext('2d'), im = gg.createImageData(W, H), D = im.data;
     // the ground kinds on a 4 px grid (with a margin), looked up with a little jitter so borders are ragged, not blocky
     const G = 4, GN = CH/G + 3, kinds = new Uint8Array(GN*GN), KI = Object.fromEntries(this.KINDS.map((k, i) => [k, i]));
@@ -403,7 +447,18 @@ class World {
     const has = k => { for (let q = 0; q < kinds.length; q++) if (this.KINDS[kinds[q]] === k) return true; return false; };
     const NG = 3, NN = Math.ceil(CH/NG) + 2, grid = fn => { const a = new Float32Array(NN*NN); for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) a[j*NN + i] = fn(X0 + i*NG, Y0 + j*NG); return (x, y) => a[Math.min(NN - 1, Math.max(0, Math.round((y - Y0)/NG)))*NN + Math.min(NN - 1, Math.max(0, Math.round((x - X0)/NG)))]; };
     const poolN = has('marsh') ? grid((x, y) => n2(x/22, y/22, 2)) : null, crackN = has('ash') ? grid((x, y) => n(x/30, y/30, 2)) : null, scrubN = has('ash') ? grid((x, y) => n2(x/40 + 5, y/40, 2)) : null;
-    const snowN = has('peaks') ? grid((x, y) => n(x/60 + 3, y/60, 3)) : null;
+    // the season (iq-m5-087): the grass, the fields' stage, snow lying by month; the region on an 8-pixel grid, so the
+    // Frostspine's hills take its snowfields and the Cinder Reach's warm ground none
+    const SN = this.SN, GR = RGB['g_' + SN.grass] || RGB.grass, TI = TINT[SN.grass] || TINT.summer, RGI = ['vellmarch', 'heartland', 'gloamfen', 'cinder', 'frostspine'], RN = CH/8 + 3, regs = new Uint8Array(RN*RN);
+    const FR = REGIONS.frostspine, needReg = !!SN.lowSnow || Math.hypot(X0 + CH/2 - FR.at[0], Y0 + CH/2 - FR.at[1]) < FR.reach*1.6;      // (the regions are only asked for where snow may lie)
+    let frostHere = false; if (needReg) for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++){ const k = RGI.indexOf(this.regionAt(X0 + (i - 1)*8, Y0 + (j - 1)*8)); regs[j*RN + i] = k; if (k === 4) frostHere = true; }
+    const rAt = (x, y) => regs[Math.max(0, Math.min(RN - 1, Math.round((y - Y0)/8) + 1))*RN + Math.max(0, Math.min(RN - 1, Math.round((x - X0)/8) + 1))];
+    const fLine = 1700 + (SN.snowY || 0), lowSnow = SN.lowSnow || 0, snowLand = frostHere || lowSnow > 0;
+    const snowN = has('peaks') || snowLand ? grid((x, y) => n(x/60 + 3, y/60, 3)*.75 + n2(x/14 + 9, y/14, 2)*.25) : null;
+    const FLOWER = [[240, 224, 112], [232, 106, 138], [250, 248, 240], [160, 128, 224], [244, 200, 80]];
+    const fieldCol = (st, s, k3, x, y) => st === 'gold' ? RGB.wheat[s < 1 ? 1 : s < 2 ? 2 : (k3 > 2 ? 3 : 2)] : st === 'crop' || st === 'green' ? RGB.crop[s < 1 ? 0 : s < 2 ? 2 : 1] : st === 'young' ? RGB.young[s < 1 ? 0 : s < 2 ? 2 : 1]
+      : st === 'ripening' ? RGB.ripening[s < 1 ? 0 : s < 2 ? 2 : (k3 > 2 ? 3 : 1)] : st === 'stubble' ? RGB.stubble[s < 1 ? 0 : k3 > 1 ? 2 : 1] : st === 'shoots' ? (s < 1 ? RGB.young[1] : RGB.plough[s < 2 ? 2 : 1])
+      : st === 'snow' ? (s < 1 && hsh(Math.floor(x), Math.floor(y), 33) < .45 ? RGB.plough[2] : RGB.snow[k3 > 1 ? 2 : 1]) : RGB.plough[s < 1 ? 0 : s < 2 ? 2 : 1];
     // relief: each ground has its own roll (farmland gentle, hills and peaks steep), blurred across borders, shaded by a
     // light from the upper left of the screen so slopes facing it brighten and the far sides darken (28 Oct: not flat)
     const AMP = {sea: 0, sand: .15, marsh: .1, farm: .35, wood: .5, hills: 1.1, pines: 1.3, ash: .8, peaks: 1.8}, ampG = new Float32Array(GN*GN);
@@ -417,6 +472,9 @@ class World {
     const box = (x1, y1, x2, y2, m) => [Math.min(x1, x2) - m, Math.min(y1, y2) - m, Math.max(x1, x2) + m, Math.max(y1, y2) + m];
     const rv2 = rivers.map(([x1, y1, x2, y2, w]) => [x1, y1, x2, y2, w, box(x1, y1, x2, y2, w + 5)]), rd2 = roads.map(([x1, y1, x2, y2]) => [x1, y1, x2, y2, box(x1, y1, x2, y2, 5)]);
     const pv3 = pave.map(p => p.seg ? Object.assign({b: box(p.seg[0], p.seg[1], p.seg[2], p.seg[3], p.seg[4] + 1)}, p) : Object.assign({b: [p.circ[0] - p.circ[2], p.circ[1] - p.circ[2], p.circ[0] + p.circ[2], p.circ[1] + p.circ[2]]}, p));
+    // the streets and squares by 8-pixel cell, so a pixel tries only those that reach it (a great city has hundreds)
+    const PB = 8, PBN = CH/PB + 1, pbk = new Array(PBN*PBN); pv3.forEach(p => { const b = p.b, i0 = Math.max(0, Math.floor((b[0] - X0)/PB)), i1 = Math.min(PBN - 1, Math.floor((b[2] - X0)/PB)), j0 = Math.max(0, Math.floor((b[1] - Y0)/PB)), j1 = Math.min(PBN - 1, Math.floor((b[3] - Y0)/PB));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const k = j*PBN + i; (pbk[k] || (pbk[k] = [])).push(p); } });
     const BANK = hex(P.bank), FOAM = [200, 216, 230], townZ = zones.filter(z => z.place);
     // the nearest road and river on a 6-pixel grid: a pixel well clear of both skips the exact measure
     const DG = 6, DN = Math.ceil(CH/DG) + 2, dgrid = (segs, wOf) => { const g = new Float32Array(DN*DN).fill(99); if (!segs.length) return g;
@@ -440,7 +498,7 @@ class World {
       if (rd < rw){ put(i4, RGB.river[rd < rw*.45 ? (t > .72 ? 3 : 1) : 2]); continue; }
       if (rd < rw + 1.6){ put(i4, BANK); continue; }
       // the places: paved streets and squares, boardwalks, the stilt town's water
-      let pv = null, pq = null; for (const p of pv3){ const bb = p.b; if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; if (p.seg){ const [x1, y1, x2, y2, w] = p.seg; if (segDist(x, y, x1, y1, x2, y2) < w) pv = p.k; } else { const [qx, qy, qr] = p.circ; if (Math.hypot(x - qx, y - qy) < qr){ pv = pv && p.k === 'pool' ? pv : p.k; if (p.k === 'plaza') pq = p; } } }
+      let pv = null, pq = null; const pcell = pbk[Math.min(PBN - 1, Math.floor((y - Y0)/PB))*PBN + Math.min(PBN - 1, Math.floor((x - X0)/PB))]; if (pcell) for (const p of pcell){ const bb = p.b; if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; if (p.seg){ const [x1, y1, x2, y2, w] = p.seg; if (segDist(x, y, x1, y1, x2, y2) < w) pv = p.k; } else { const [qx, qy, qr] = p.circ; if (Math.hypot(x - qx, y - qy) < qr){ pv = pv && p.k === 'pool' ? pv : p.k; if (p.k === 'plaza') pq = p; } } }
       if (pv === 'plaza' && pq){ // a round market's flags in rings round its middle, a dark kerb at the rim, a band of setts
         const [qx, qy, qr] = pq.circ, d0 = Math.hypot(x - qx, y - qy), u = (qr - 1.4 - d0)/2.2, rg = Math.floor(u), fu = u - rg, n = Math.max(6, Math.round(Math.max(1, d0)*Math.PI*2/3.2)), ga = (Math.atan2(y - qy, x - qx)/(Math.PI*2) + .5)*n + rg*.5, id = Math.floor(ga), fa = ga - id;
         put(i4, u < 0 ? RGB.plaza[hsh(Math.floor(x), Math.floor(y), 6) < .3 ? 0 : 5] : fu < .16 || fa < .1 ? RGB.plaza[1] : rg % 4 === 2 ? RGB.plaza[5] : RGB.plaza[2 + Math.floor(hsh(id % n, rg, 7)*3)]); continue; }
@@ -448,32 +506,39 @@ class World {
       if (pv === 'cobble'){ const s = ((Math.floor(x/2.5) + Math.floor(y/2.5)*3) % 4); put(i4, RGB.cobble[hsh(Math.floor(x/2.5), Math.floor(y/2.5), 4) < .15 ? 0 : s < 2 ? 2 : s === 2 ? 1 : 3]); continue; }
       if (pv === 'boards'){ put(i4, RGB.boards[(Math.floor(x/2) + Math.floor(y/2)) % 2 ? 1 : 2]); continue; }
       if (pv === 'road'){ put(i4, RGB.road[k3 > 1 ? 2 : 1]); continue; }
-      if (pv === 'green'){ put(i4, RGB.grass[3 - (k3 > 2 ? 1 : 0)]); continue; }
+      if (pv === 'green'){ put(i4, GR[3 - (k3 > 2 ? 1 : 0)]); continue; }
       // roads: a packed track with two ruts and a worn edge; cobbled near a place
       let od = 99; if (dAt(roadG, x, y) < 9) for (const [x1, y1, x2, y2, bb] of rd2){ if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; const dd = segDist(x, y, x1, y1, x2, y2); if (dd < od) od = dd; }
       if (od < RD){ let inTown = false; for (const z of townZ) if (Math.hypot(x - z.x, y - z.y) < z.r*.7) inTown = true;
         if (inTown){ put(i4, RGB.cobble[(Math.floor(x/2.5) + Math.floor(y/2.5)) % 3 + 1]); continue; }
         put(i4, RGB.road[od > RD - .6 ? 0 : (od > 1 && od < 1.7) ? 1 : k3 > 2 ? 3 : 2]); continue; }
       // the ground itself
-      let col;
-      if (kind === 'farm'){ const f = this.field(x, y);
-        if (f.k && od > 4){ const u = f.u, v = f.v, edge = u < 2.2 || v < 2.2;
-          if (edge && (f.hedge || (f.dir ? v : u) < 2.2)){ col = f.hedge ? RGB.hedge[(hsh(Math.floor(x), Math.floor(y), 5) * 3) | 0] : RGB.grass[0]; }
-          else { const s = (f.dir ? u : v) % 3; col = f.k === 'wheat' ? RGB.wheat[s < 1 ? 1 : s < 2 ? 2 : (k3 > 2 ? 3 : 2)] : f.k === 'crop' ? RGB.crop[s < 1 ? 0 : s < 2 ? 2 : 1] : f.k === 'plough' ? RGB.plough[s < 1 ? 0 : s < 2 ? 2 : 1] : RGB.grass[k3 > 1 ? 3 : 2]; } }
-        else col = RGB.grass[k3]; }
-      else if (kind === 'wood') col = RGB.wood[Math.min(3, k3)];
-      else if (kind === 'hills') col = RGB.hills[k3];
-      else if (kind === 'pines') col = RGB.hills[Math.max(0, k3 - 1)];
-      else if (kind === 'marsh') col = RGB.marsh[k3];
-      else if (kind === 'sand') col = RGB.sand[k3];
-      else if (kind === 'ash'){ const cr = Math.abs(crackN(x, y) - .5) < .012, scrub = scrubN(x, y) > .62; col = cr ? (hsh(px, py, 7) < .08 ? [220, 90, 40] : [28, 24, 22]) : scrub ? RGB.hills[Math.max(0, k3 - 1)] : RGB.ash[k3]; }
-      else { // peaks: rock, with snow where it is high and cold
-        const snowy = snowN(x, y) + (1700 - y)/1800 > .82; col = snowy ? RGB.snow[k3] : RGB.rock[k3]; }
-      if (rd < rw + 4 && kind !== 'peaks' && kind !== 'ash') col = RGB.grass[3];      // lush along the water
-      { const f = 1 + shadeAt(x, y); D[i4] = Math.min(255, col[0]*f); D[i4 + 1] = Math.min(255, col[1]*f); D[i4 + 2] = Math.min(255, col[2]*f); D[i4 + 3] = 255; }
+      let col, tint = false, snowy = false;
+      if (kind === 'farm'){ const f = this.field(x, y); let inTown = false; if (f.k && townZ.length) for (const z of townZ) if ((x - z.x)**2 + (y - z.y)**2 < z.r*z.r*.8){ inTown = true; break; }      // (no ploughland inside a town: its open ground is greens and yards)
+        if (f.k && od > 4 && !inTown){ const u = f.u, v = f.v, edge = u < 2.2 || v < 2.2;
+          if (edge && (f.hedge || (f.dir ? v : u) < 2.2)){ col = f.hedge ? RGB.hedge[(hsh(Math.floor(x), Math.floor(y), 5) * 3) | 0] : GR[0]; tint = true; }
+          else if (f.k === 'meadow'){ col = SN.flowers && hsh(Math.floor(x*2), Math.floor(y*2), 31) < .035*SN.flowers ? FLOWER[Math.floor(hsh(Math.floor(x), Math.floor(y), 32)*5)] : GR[k3 > 1 ? 3 : 2]; tint = true; }
+          else { const s = (f.dir ? u : v) % 3, st = f.k === 'wheat' ? SN.field[0] : f.k === 'plough' ? SN.field[1] : SN.leaf === 'bare' ? SN.field[1] : 'crop'; col = fieldCol(st, s, k3, x, y); snowy = st === 'snow'; } }
+        else { col = GR[k3]; tint = true; } }
+      else if (kind === 'wood'){ col = RGB.wood[Math.min(3, k3)]; tint = true; }
+      else if (kind === 'hills'){ col = RGB.hills[k3]; tint = true; }
+      else if (kind === 'pines'){ col = RGB.hills[Math.max(0, k3 - 1)]; tint = true; }
+      else if (kind === 'marsh'){ col = RGB.marsh[k3]; tint = true; }
+      else if (kind === 'sand') col = kAt(x + 5, y) === 'sea' ? RGB.sand[Math.max(0, k3 - 2)] : RGB.sand[k3];      // the strand the tide wets darker
+      else if (kind === 'ash'){ // sooty basalt grit, pale ash blown in drifts, the cracks' embers; dry scrub between
+        const cr = Math.abs(crackN(x, y) - .5) < .012, scrub = scrubN(x, y) > .62, hs = hsh(px, py, 17);
+        col = cr ? (hsh(px, py, 7) < .08 ? [220, 90, 40] : [24, 20, 19]) : scrub ? RGB.hills[Math.max(0, k3 - 1)] : hs < .05 ? RGB.ashfall[hs < .02 ? 1 : 0] : RGB.cinder[k3]; }
+      else { // peaks: rock, with snow where it is high and cold (lower in winter, higher in summer)
+        snowy = snowN(x, y) + (1700 - y)/1800 > .82 - SN.snow; col = snowy ? RGB.snow[k3] : RGB.rock[k3]; }
+      if (rd < rw + 4 && kind !== 'peaks' && kind !== 'ash'){ col = GR[3]; tint = true; }      // lush along the water
+      // snow lying on the land: the Frostspine's snowfields above its snow line, the lowland's in the depth of winter
+      if (tint && snowLand){ const rg = rAt(x, y); if (rg !== 3){ const sv = snowN(x, y); if (rg === 4 ? sv + (fLine - y)/1800 > .74 : lowSnow && sv + (2400 - y)/5000 > 1 - lowSnow*.75){ col = RGB.snow[k3 > 2 ? 3 : k3 > 0 ? 2 : 1]; snowy = true; tint = false; } } }
+      { const f = 1 + shadeAt(x, y); if (snowy && f < .97){ D[i4] = col[0]*f*.9; D[i4 + 1] = col[1]*f*.95; D[i4 + 2] = Math.min(255, col[2]*f*1.04); }      // snow in shade goes blue
+        else if (tint){ D[i4] = Math.min(255, col[0]*f*TI[0]); D[i4 + 1] = Math.min(255, col[1]*f*TI[1]); D[i4 + 2] = Math.min(255, col[2]*f*TI[2]); }
+        else { D[i4] = Math.min(255, col[0]*f); D[i4 + 1] = Math.min(255, col[1]*f); D[i4 + 2] = Math.min(255, col[2]*f); } D[i4 + 3] = 255; }
       }
     }
-    gg.putImageData(im, 0, 0);
+    gg.putImageData(im, 0, 0); const tb1 = TB ? performance.now() : 0;
     // the scenery: one item at most in each 7-pixel cell, by the ground, kept off water, roads, places and sites
     const sc = document.createElement('canvas'); sc.width = W + PADX*2; sc.height = H + PADT + PADB; const sg = sc.getContext('2d'), items = [];
     const xing = this.crossings.filter(q => q.x > X0 - 40 && q.x < X0 + CH + 40 && q.y > Y0 - 40 && q.y < Y0 + CH + 40);
@@ -495,18 +560,33 @@ class World {
         if (d < d1){ d2 = d1; k2 = k1; d1 = d; k1 = a*7919 + b; } else if (d < d2){ d2 = d; k2 = a*7919 + b; } }
       return Math.sqrt(d2) - Math.sqrt(d1) < 8 && hsh(Math.floor(x), Math.floor(y), 63) < .45 ? k2 : k1; };
     const pick = (list, u) => { let t = 0; for (const e of list) t += e[1]; u *= t; for (const e of list){ u -= e[1]; if (u < 0) return e[0]; } return list[0][0]; };
-    const lowland = reg => reg === 'heartland' || reg === 'vellmarch';
-    const leafPal = (x, y, h, reg, green) => lowland(reg) && n(x/260 + 70, y/260 + 70, 2) > .63 ? (h < .3 ? 3 : h < .5 ? 6 : h < .74 ? 7 : green) : green;      // a few woods have turned
-    const snowyAt = (reg, y) => reg === 'frostspine' ? y < 1700 : reg !== 'cinder' && y < 1100;
+    /* the woods' leaves by the calendar's month (iq-m5-087, the realism audit: "autumn trees in Thawmoot"): the first
+       leaves an olive haze in Thawmoot, spring's fresh green, summer's deep green, in autumn a share of the woods turned
+       gold and red (those that turn first by a slow noise, more as the season goes), half bare in Hearthfall, bare twigs
+       in winter; autumn's colours never out of autumn (the dead and burnt trees are their own) */
+    const LEAF = SN.leaf, autumnal = LEAF === 'turn' || LEAF === 'autumn' || LEAF === 'fall', month = this.month;
+    const leafPal = (x, y, h, reg, green) => {
+      if (autumnal) return n(x/260 + 70, y/260 + 70, 2) + (SN.turn || 0)*.45 > .7 || h < (SN.turn || 0)*.3 ? (h < .3 ? 3 : h < .5 ? 6 : h < .74 ? 7 : green) : green;
+      if (LEAF === 'fresh') return green === 1 || (green === 0 && h < .55) ? 11 : green;
+      if (LEAF === 'bud') return green <= 1 ? (h < .5 ? 14 : 11) : green;
+      return green; };
+    const snowyAt = (reg, y) => reg === 'frostspine' ? y < 1700 + (SN.snowY || 0) : reg !== 'cinder' && (SN.lowSnow ? y < 2500 : y < 1100 + (SN.snowY || 0)*.5);
+    const bareAt = (x, y) => LEAF === 'bare' || (LEAF === 'fall' && n(x/200 + 40, y/200, 2) > .5), twig = (reg, y) => snowyAt(reg, y) ? 2 : 4;
+    // blossom (spring): blackthorn's white in Thawmoot, then wild cherry and pear, then apple's pink and the hawthorn
+    const bloomPal = (x, y) => SN.bloom && hsh(Math.floor(x), Math.floor(y), 71) < SN.bloom*.45 ? (hsh(Math.floor(y), Math.floor(x), 72) < (LEAF === 'bud' ? .95 : .55) ? 12 : 13) : -1;
+    const brk = autumnal || LEAF === 'bare' ? 10 : LEAF === 'bud' ? 2 : 0, bushPal = LEAF === 'bare' ? 4 : 1;      // bracken russet only in autumn and winter
+    const shrubAt = (h3, v, hills) => { const b = month === 0 || month === 1 || month === 2 ? (hills && month === 1 ? 2 : 0) : month === 3 ? (h3 < .5 ? 1 : 4) : month === 4 ? (hills ? 3 : 4) : month === 5 && hills ? 3 : -1;
+      return b >= 0 && h3 > .55 ? A.shrub(b, v) : A.bush(bushPal, v); };      // (one bush in three or so in flower: a hedge in bloom, not a field of it)
     const TREE = {
-      oak: (sz, v, x, y, h, reg) => A.oak(sz, leafPal(x, y, h, reg, v & 1), v),
-      broad: (sz, v, x, y, h, reg) => A.tree(sz, leafPal(x, y, h, reg, h < .6 ? 1 : 0), v),
-      birch: (sz, v, x, y, h, reg) => A.birch(sz, reg === 'frostspine' && snowyAt(reg, y) ? 9 : leafPal(x, y, h, reg, 5) === 5 ? 5 : 7, v),
+      oak: (sz, v, x, y, h, reg) => bareAt(x, y) ? A.bare(sz, v, twig(reg, y)) : A.oak(sz, leafPal(x, y, h, reg, v & 1), v),
+      broad: (sz, v, x, y, h, reg) => bareAt(x, y) ? A.bare(sz, v + 3, twig(reg, y)) : A.tree(sz, leafPal(x, y, h, reg, h < .6 ? 1 : 0), v),
+      birch: (sz, v, x, y, h, reg) => bareAt(x, y) && reg !== 'frostspine' ? A.bare(Math.min(1, sz), v + 5, twig(reg, y)) : A.birch(sz, reg === 'frostspine' && snowyAt(reg, y) ? 9 : autumnal && leafPal(x, y, h, reg, 5) !== 5 ? 7 : LEAF === 'bud' ? 14 : 5, v),
       pine: (sz, v, x, y, h, reg) => A.pine(sz, h < .4 ? 0 : 1, v, snowyAt(reg, y)),
-      willow: (sz, v) => A.willow(sz, v),
-      alder: (sz, v) => A.tree(sz, 4, v),
+      willow: (sz, v, x, y) => x != null && bareAt(x, y) ? A.bare(Math.min(1, sz), v + 7, 4) : A.willow(sz, v),
+      alder: (sz, v, x, y) => x != null && bareAt(x, y) ? A.bare(sz, v + 9, 4) : A.tree(sz, 4, v),
       dead: (sz, v, x, y, h, reg) => A.bare(sz, v, reg === 'gloamfen' ? 3 : reg === 'frostspine' ? 2 : 0),
-      poplar: (sz, v, x, y, h, reg) => A.poplar(sz, leafPal(x, y, h, reg, 0) === 0 ? 0 : 7, v)
+      poplar: (sz, v, x, y, h, reg) => bareAt(x, y) ? A.bare(sz, v + 11, twig(reg, y)) : A.poplar(sz, autumnal && leafPal(x, y, h, reg, 0) !== 0 ? 7 : LEAF === 'fresh' ? 11 : LEAF === 'bud' ? 14 : 0, v),
+      blossom: (sz, v, x, y) => A.tree(sz, bloomPal(x, y) < 0 ? 12 : bloomPal(x, y), v)
     };
     const WOODS = REALM_WOODS, WET = REALM_WOODS.wet;      // the one nature table (src/world/rules.js), as the map paints it
     const groveTree = (x, y, h, h3, v, reg, list, edge) => { const key = grove(x, y), age = hsh(key, 65, 6);
@@ -526,49 +606,86 @@ class World {
         if (!PL.hits.some(q => Math.hypot(x - q.x, y - q.y) < q.R + 80) && n(x/150 + 90, y/150 + 40, 2) < .7) continue;
         const hp = hsh(Math.round(x), Math.round(y), 68); if (hp < .14 || kAt(x, y) !== 'farm' || blockedAt(x, y, 0)) continue;      // a gap here and there
         avenue.push([x, y]); place(x, y, TREE.poplar(hp < .6 ? 1 : 2, Math.floor(t) % 6, x, y, hp, regionAt(x, y))); } }
+    /* where things grow thick and where thin (iq-m5-087, the realism audit: "uniform scatter: boulder polka dots, even
+       stumps, lollipop rows"): a slow density field lays the woods in stands with clearings between, the hedgerow trees
+       in runs and the field trees in copses, the reeds in beds round the pools, the dead trees of the ash in groves;
+       rock comes up in outcrops (crags) where a rock field runs high, never a boulder in every cell; farmsteads stand out
+       in the fields by the lanes */
+    const dens = (x, y) => n2(x/36 + 13, y/36 + 7, 2), copse = (x, y) => n(x/80 + 41, y/80 + 17, 2);
+    const crags = [], steads = [], GO = 22, LOOK = {peaks: 'frost', hills: 'grey', pines: 'grey', ash: 'basalt', sand: 'sand', farm: 'moss', wood: 'moss'}, THR = {peaks: .64, hills: .63, pines: .66, ash: .62, sand: .66, farm: .72, wood: .69};
+    for (let j = Math.floor(Y0/GO); j < (Y0 + CH)/GO; j++) for (let i = Math.floor(X0/GO); i < (X0 + CH)/GO; i++){
+      const x = i*GO + hsh(i, j, 81)*GO, y = j*GO + hsh(j, i, 82)*GO; if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
+      const kind = kAt(x, y), thr = THR[kind]; if (thr == null) continue; const rk = n(x/70 + 51, y/70 + 3, 3) + (hsh(i, j, 83) - .5)*.12; if (rk < thr || blockedAt(x, y, 4)) continue;
+      const reg = regionAt(x, y), look = (kind === 'hills' || kind === 'pines') && reg === 'frostspine' && snowyAt(reg, y) ? 'frost' : (kind === 'hills' || kind === 'pines') && reg === 'cinder' ? 'basalt' : kind === 'farm' && !wetAt(x, y) ? 'grey' : LOOK[kind];
+      const sz = rk > thr + .12 ? 2 : rk > thr + .05 ? 1 : 0, v = Math.floor(hsh(i, j, 84)*9);
+      place(x, y, A.crag(sz, v, look)); crags.push([x, y, 6 + sz*4]);
+      for (let k = 0; k < sz; k++){ const a = hsh(i*5 + k, j, 85)*Math.PI*2, d = 8 + sz*4 + hsh(j, i*5 + k, 86)*6, sx = x + Math.cos(a)*d, sy = y + Math.sin(a)*d*.8;      // its lesser stones about it
+        if (kAt(sx, sy) === kind && !blockedAt(sx, sy, 0)){ place(sx, sy, k ? A.rock(0, v + k, look === 'frost') : A.crag(0, v + k + 3, look)); crags.push([sx, sy, 5]); } } }
+    const onCrag = (x, y) => { for (const [cx, cy, r] of crags) if ((x - cx)**2 + (y - cy)**2 < r*r) return true; for (const [sx, sy] of steads) if (Math.abs(x - sx) < 18 && Math.abs(y - sy) < 18) return true; return false; };
+    // farmsteads out in the fields, near a lane, never on one
+    const wins = [], smokes = [], GF = 58;
+    for (let j = Math.floor(Y0/GF); j < (Y0 + CH)/GF; j++) for (let i = Math.floor(X0/GF); i < (X0 + CH)/GF; i++){
+      const x = i*GF + 10 + hsh(i, j, 91)*(GF - 20), y = j*GF + 10 + hsh(j, i, 92)*(GF - 20); if (x < X0 + 4 || x >= X0 + CH - 4 || y < Y0 + 4 || y >= Y0 + CH - 4 || hsh(i, j, 93) > .42) continue;
+      if (kAt(x, y) !== 'farm' || kAt(x - 14, y - 10) !== 'farm' || kAt(x + 10, y + 8) !== 'farm' || blockedAt(x, y, 9) || onCrag(x, y) || wetAt(x, y)) continue;
+      let rdm = 99; for (const [x1, y1, x2, y2] of roads){ const dd = segDist(x, y, x1, y1, x2, y2); if (dd < rdm) rdm = dd; } if (rdm > 44) continue;
+      const reg = regionAt(x, y), sp = A.farmstead(Math.floor(hsh(i, j, 94)*40), reg, snowyAt(reg, y) && (reg === 'frostspine' || !!SN.lowSnow), !!SN.rick && hsh(j, i, 95) < SN.rick);
+      place(x, y, sp); steads.push([x, y]); for (const [wx, wy] of sp.win) wins.push([IX(x, y) + wx, IY(x, y) + wy, hsh(wx + i, wy + j, 96)]); if (sp.smoke) smokes.push([IX(x, y) + sp.smoke[0], IY(x, y) + sp.smoke[1]]); }
     for (let j = Math.floor(Y0/Gc); j < (Y0 + CH)/Gc; j++) for (let i = Math.floor(X0/Gc); i < (X0 + CH)/Gc; i++){
       const h = hsh(i, j, this.seed), x = i*Gc + hsh(i, j, 11)*Gc, y = j*Gc + hsh(j, i, 12)*Gc; if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
       const kind = kAt(x, y), v = Math.floor(hsh(i, j, 13)*6);
-      if (kind === 'sea' || kind === 'sand') { if (kind === 'sand' && h < .03) place(x, y, A.rock(0, v)); continue; }
-      if (kind === 'marsh' && n2(x/22, y/22, 2) > .58) { if (h < .3) place(x, y, A.reeds(v)); continue; }
-      if (blockedAt(x, y, 0)) continue;
+      if (kind === 'sea') continue;
+      if (kind === 'sand'){ if (h < .22 && kAt(x + 7, y) !== 'sea' && n2(x/18 + 3, y/18, 2) > .48 && !blockedAt(x, y, 0) && !onCrag(x, y)) place(x, y, A.marram(v + (i & 7))); continue; }      // marram on the dunes, back from the strand
+      if (kind === 'marsh'){ const pv = n2(x/22, y/22, 2); if (pv > .56){ if (pv < .61 && h < .6) place(x, y, A.reeds(v)); continue; } }      // reeds standing in the shallows round each pool
+      if (blockedAt(x, y, 0) || onCrag(x, y)) continue;
       if (avenue.length && avenue.some(([qx, qy]) => Math.abs(qx - x) < 5 && Math.abs(qy - y) < 5)) continue;
-      const h3 = hsh(j, i, 15), reg = regionAt(x, y);
+      const h3 = hsh(j, i, 15), reg = regionAt(x, y), d = dens(x, y);
       if (kind === 'wood'){ const edge = kAt(x + 12, y) !== 'wood' || kAt(x - 12, y) !== 'wood' || kAt(x, y + 12) !== 'wood' || kAt(x, y - 12) !== 'wood', list = reg !== 'frostspine' && wetAt(x, y) ? WET : WOODS[reg] || WOODS.heartland;
-        if (!edge){ if (h < .78) place(x, y, groveTree(x, y, h, h3, v, reg, list, false).s); else if (h < .84) place(x, y, h3 < .5 ? A.bracken(reg === 'gloamfen' ? 4 : 0, v) : A.bush(1, v)); else if (h < .86) place(x, y, A.mossyRock(h3 < .7 ? 0 : 1, v)); }
-        else if (h < .44) place(x, y, groveTree(x, y, h, h3, v, reg, list, true).s);
-        else if (h < .6){ const sp = groveTree(x, y, h, h3, v, reg, list, true).sp; place(x, y, A.sapling(sp === 'pine' ? -1 : sp === 'birch' ? 5 : sp === 'willow' ? 8 : sp === 'alder' ? 4 : leafPal(x, y, h3, reg, 0), v)); }
-        else if (h < .68) place(x, y, h3 < .5 ? A.bracken(0, v) : A.bush(1, v));
-        else if (h < .71) place(x, y, A.shrub(h3 < .4 ? 0 : h3 < .7 ? 4 : 1, v)); }
+        if (!edge){ if (d < .34){ // a clearing: open grass, a few young trees coming up, flowers in their season
+            if (h < .05 && SN.flowers) place(x, y, A.flowers(v)); else if (h < .1) place(x, y, h3 < .5 ? A.bracken(brk, v) : shrubAt(h3, v, false)); else if (h < .13) place(x, y, A.sapling(LEAF === 'bare' ? -1 : 11, v)); }
+          else { const p = d < .45 ? .38 : .84; if (h < p){ const t = groveTree(x, y, h, h3, v, reg, list, false); place(x, y, d > .6 && h3 > .6 && t.sp !== 'pine' ? TREE[t.sp](2, v, x, y, h, reg) : t.s); }      // the oldest trees in the thick of the stand
+            else if (h < p + .06) place(x, y, h3 < .5 ? A.bracken(reg === 'gloamfen' ? 4 : brk, v) : A.bush(bushPal, v)); else if (h < p + .075) place(x, y, A.mossyRock(0, v)); } }
+        else if (h < (d < .4 ? .2 : .44)) place(x, y, groveTree(x, y, h, h3, v, reg, list, true).s);
+        else if (h < .56){ const sp = groveTree(x, y, h, h3, v, reg, list, true).sp; place(x, y, A.sapling(sp === 'pine' ? -1 : sp === 'birch' ? 5 : sp === 'willow' ? 8 : sp === 'alder' ? 4 : LEAF === 'bare' ? -1 : leafPal(x, y, h3, reg, 0), v)); }
+        else if (h < .64) place(x, y, h3 < .5 ? A.bracken(brk, v) : A.bush(bushPal, v));
+        else if (h < .68) place(x, y, shrubAt(h3, v, false)); }
       else if (kind === 'farm'){ const f = this.field(x, y);
-        if (f.k){ // hedge shrubs along a field's two near edges (hawthorn and dog rose in flower), the odd haystack in a reaped field, a hedgerow tree at a corner
-          if ((f.u < 3 || f.v < 3) && h < .35) place(x, y, h < .035 ? A.shrub(h3 < .6 ? 0 : 1, v) : A.bush(h < .15 ? 0 : 1, v)); else if (f.k === 'wheat' && h > .985) place(x, y, A.haystack(v));
-          else if (h < .1 && wetAt(x, y)) place(x, y, A.willow(h < .04 ? 2 : 1, v));      // willows along the banks and the lake shores
-          else if (f.u < 4 && f.v < 4 && h < .5) place(x, y, TREE[h3 < .55 ? 'oak' : h3 < .82 ? 'broad' : h3 < .92 ? 'poplar' : 'birch'](h3 < .2 ? 2 : 1, v, x, y, h, reg)); }
-        else { const wet = wetAt(x, y), stead = farmsteads.some(q => { const d = Math.hypot(x - q.x, y - q.y); return d > q.R*1.05 + 2 && d < q.R*1.05 + 18; });
-          if (wet && h < .14) place(x, y, A.willow(h < .04 ? 2 : h < .09 ? 1 : 0, v));      // willows along the banks
-          else if (h < .05) place(x, y, TREE[h3 < .6 ? 'oak' : h3 < .85 ? 'broad' : 'birch'](h < .02 ? 2 : 1, v, x, y, h, reg));
+        if (f.k){ // the hedges' trees in runs along them, not one at every corner; hedge shrubs in flower in their month
+          if ((f.u < 3 || f.v < 3) && f.hedge){ const run = copse(x, y);
+            if (h < (run > .58 ? .17 : .022)){ const bp = bloomPal(x, y); place(x, y, bp > 0 ? TREE.blossom(h3 < .3 ? 0 : 1, v, x, y) : TREE[h3 < .5 ? 'oak' : h3 < .78 ? 'broad' : h3 < .9 ? 'poplar' : 'birch'](h3 < .15 ? 2 : h3 < .6 ? 1 : 0, v, x, y, h, reg)); }
+            else if (h < .32) place(x, y, h < .1 ? shrubAt(h3, v, false) : A.bush(h < .2 ? 0 : bushPal, v)); }
+          else if (f.k === 'wheat' && SN.rick && (SN.field[0] === 'stubble' || SN.field[0] === 'gold') && h > 1 - .02*SN.rick) place(x, y, A.haystack(v));
+          else if (h < .08 && wetAt(x, y)) place(x, y, TREE.willow(h < .03 ? 2 : 1, v, x, y)); }
+        else { const wet = wetAt(x, y), stead = farmsteads.some(q => { const dd = Math.hypot(x - q.x, y - q.y); return dd > q.R*1.05 + 2 && dd < q.R*1.05 + 18; }), c = copse(x, y);
+          if (wet && h < .14) place(x, y, TREE.willow(h < .04 ? 2 : h < .09 ? 1 : 0, v, x, y));      // willows along the banks
+          else if (c > .64 && h < .42){ const bp = bloomPal(x, y); place(x, y, bp > 0 && h3 < .35 ? TREE.blossom(1, v, x, y) : TREE[h3 < .5 ? 'oak' : h3 < .8 ? 'broad' : 'birch'](h < .14 ? 2 : h < .3 ? 1 : 0, v, x, y, h, reg)); }      // a copse in the pasture
+          else if (h < .012) place(x, y, TREE[h3 < .6 ? 'oak' : 'broad'](2, v, x, y, h, reg));      // the odd great tree standing alone
           else if (stead && h < .066) place(x, y, TREE.poplar(h < .058 ? 1 : 2, v, x, y, h3, reg));      // poplars round the farmsteads
-          else if (h < .09) place(x, y, h3 < .3 ? A.shrub(h3 < .1 ? 1 : h3 < .2 ? 0 : 4, v) : A.bush(0, v)); else if (h < .13) place(x, y, A.flowers(v)); } }
+          else if (c > .55 && h < .5) place(x, y, h3 < .4 ? shrubAt(h3, v, false) : A.bush(bushPal, v));
+          else if (SN.flowers && h < .03 + .06*SN.flowers && copse(x + 300, y) > .5) place(x, y, A.flowers(v)); } }
       else if (kind === 'hills'){
-        if (reg === 'frostspine'){ const sn = snowyAt(reg, y); if (h < .1) place(x, y, A.pine(h < .05 ? 1 : 0, 0, v, sn)); else if (h < .13) place(x, y, A.birch(h < .115 ? 1 : 0, sn ? 9 : 5, v)); else if (h < .19) place(x, y, A.rock(h < .16 ? 0 : 1, v, sn)); else if (h < .24) place(x, y, h3 < .3 ? A.bracken(10, v) : A.bush(2, v)); else if (h < .26 && n(x/50, y/50) > .55) place(x, y, A.hill(v, 2), x + y - 6); }
+        if (reg === 'frostspine'){ const sn = snowyAt(reg, y); if (d > .56 ? h < .5 : h < .03) place(x, y, A.pine(d > .66 && h < .25 ? 2 : h < .2 ? 1 : 0, h3 < .5 ? 0 : 1, v, sn));      // spruce in stands on the flanks
+          else if (d > .5 && h < .58) place(x, y, A.birch(h < .54 ? 1 : 0, sn ? 9 : LEAF === 'bud' ? 14 : 5, v)); else if (!sn && h < .62 && d < .4) place(x, y, h3 < .5 ? A.bracken(brk, v) : shrubAt(h3, v, true)); }
         else if (reg === 'cinder'){ const burnt = nearK(x, y, 16, 'ash');
-          if (h < .07) place(x, y, burnt ? A.bare(h < .03 ? 1 : 0, v, h3 < .5 ? 1 : 0) : A.pine(h < .035 ? 1 : 0, 1, v, false)); else if (h < .1) place(x, y, A.bare(h3 < .5 ? 0 : 1, v, 0)); else if (h < .12 && burnt) place(x, y, A.stump(v, true));
-          else if (h < .18) place(x, y, A.rock(h < .15 ? 0 : 1, v)); else if (h < .24) place(x, y, h3 < .2 ? A.bracken(10, v) : A.bush(2, v)); else if (h < .26 && n(x/50, y/50) > .55) place(x, y, A.hill(v, 2), x + y - 6); }
-        else { if (h < .06) place(x, y, A.pine(h < .03 ? 1 : 0, 0, v, snowyAt(reg, y))); else if (h < .085) place(x, y, TREE.birch(h < .07 ? 1 : 0, v, x, y, h3, reg)); else if (h < .1) place(x, y, TREE.oak(0, v, x, y, h3, reg));
-          else if (h < .16) place(x, y, h3 < .4 ? A.mossyRock(h < .13 ? 0 : 1, v) : A.rock(h < .13 ? 0 : 1, v)); else if (h < .2) place(x, y, h3 < .35 ? A.shrub(2, v) : h3 < .55 ? A.shrub(3, v) : A.bush(2, v));
-          else if (h < .24) place(x, y, A.bracken(h3 < .5 ? 10 : 0, v)); else if (h < .26 && n(x/50, y/50) > .55) place(x, y, A.hill(v, 2), x + y - 6); } }
+          if (d > .58 && h < .32) place(x, y, burnt ? A.bare(h < .12 ? 1 : 0, v, h3 < .6 ? 1 : 0) : A.pine(h < .15 ? 1 : 0, 1, v, false));      // dead and dying pine in stands
+          else if (burnt && d > .62 && h < .38) place(x, y, A.stump(v, true)); else if (h < .02) place(x, y, A.bare(0, v, 0)); else if (d < .4 && h < .1) place(x, y, h3 < .3 ? A.bracken(brk, v) : A.bush(2, v)); }
+        else { if (d > .6 ? h < .42 : h < .015){ const sp = h3 < .35 ? 'pine' : h3 < .65 ? 'birch' : 'oak'; place(x, y, sp === 'pine' ? A.pine(h < .2 ? 1 : 0, 0, v, snowyAt(reg, y)) : TREE[sp](h < .2 ? 1 : 0, v, x, y, h3, reg)); }
+          else if (copse(x, y) > .56 && h < .3) place(x, y, shrubAt(h3, v, true)); else if (d < .42 && h < .12) place(x, y, A.bracken(brk, v));
+          else if (h < .14 && n(x/50, y/50) > .58) place(x, y, A.hill(v, 2), x + y - 6); } }
       else if (kind === 'pines'){
         if (reg === 'cinder'){ // the pinewoods of the Cinder Reach give way to dead and charred trees towards the ash
-          if (nearK(x, y, 18, 'ash')){ if (h < .2) place(x, y, A.bare(h3 < .3 ? 0 : 1, v, h3 < .55 ? 1 : 0)); else if (h < .3) place(x, y, A.stump(v, true)); else if (h < .42) place(x, y, A.pine(0, 1, v, false)); else if (h < .48) place(x, y, A.rock(1, v)); }
-          else { if (h < .52) place(x, y, A.pine(h < .26 ? 1 : 2, h < .15 ? 0 : 1, v, false)); else if (h < .58) place(x, y, A.bare(h3 < .5 ? 1 : 2, v, 0)); else if (h < .64) place(x, y, A.rock(1, v)); else if (h < .655) place(x, y, A.bracken(10, v)); } }
-        else { const sn = snowyAt(reg, y); if (h < .6) place(x, y, groveTree(x, y, h, h3, v, reg, WOODS.frostspine, false).s); else if (h < .66) place(x, y, A.rock(1, v, sn)); else if (h < .69) place(x, y, A.sapling(-1, v)); } }
-      else if (kind === 'marsh'){ if (h < .3) place(x, y, A.reeds(v)); else if (h < .36) place(x, y, h3 < .6 ? A.willow(h < .33 ? 0 : 1, v) : A.tree(h < .33 ? 0 : 1, 4, v)); else if (h < .39) place(x, y, h3 < .5 ? A.bare(h3 < .25 ? 0 : 1, v, 3) : A.deadTree(v)); else if (h < .42) place(x, y, h3 < .3 ? A.bracken(4, v) : A.bush(4, v)); }
-      else if (kind === 'ash'){ const edge = nearK(x, y, 14, 'pines') || nearK(x, y, 14, 'hills');
-        if (h < .035) place(x, y, h3 < .5 ? A.deadTree(v) : A.bare(h3 < .75 ? 0 : 1, v, 1)); else if (h < .07) place(x, y, A.rock(h < .05 ? 0 : 1, v)); else if (h < .076){ place(x, y, A.vent(v)); const vk = Math.round(x)*8192 + Math.round(y); if (!this.ventSeen.has(vk)){ this.ventSeen.add(vk); this.vents.push([IX(x, y), IY(x, y) - 9]); } }
-        else if (edge && h < .14) place(x, y, h3 < .45 ? A.bare(h3 < .2 ? 1 : 0, v, h3 < .3 ? 1 : 0) : h3 < .8 ? A.stump(v, true) : A.deadTree(v));      // the burnt edge of the woods
-        else if (h < .09 && n2(x/40 + 5, y/40, 2) > .62) place(x, y, A.bush(2, v)); else if (h < .1 && n2(x/26 + 3, y/26, 2) > .6) place(x, y, A.stump(v, true)); }
-      else if (kind === 'peaks'){ if (h < .1) place(x, y, A.rock(h < .05 ? 1 : 2, v, true)); else if (h < .18 && y > 1700) place(x, y, A.pine(1, 1, v, true)); }
+          if (nearK(x, y, 18, 'ash')){ if (d > .5 && h < .42) place(x, y, A.bare(h3 < .3 ? 0 : 1, v, h3 < .55 ? 1 : 0)); else if (d > .62 && h < .5) place(x, y, A.stump(v, true)); else if (h < .12) place(x, y, A.pine(0, 1, v, false)); }
+          else { if (d > .36 ? h < .62 : h < .12) place(x, y, A.pine(d > .6 && h < .3 ? 2 : h < .26 ? 1 : 0, h < .15 ? 0 : 1, v, false)); else if (h < .68) place(x, y, A.bare(h3 < .5 ? 1 : 2, v, 0)); } }
+        else { const sn = snowyAt(reg, y); if (d > .34 ? h < .66 : h < .1) place(x, y, groveTree(x, y, h, h3, v, reg, WOODS.frostspine, d < .44).s); else if (d < .34 && h < .14) place(x, y, A.sapling(-1, v)); else if (!sn && h < .7) place(x, y, A.bracken(brk, v)); } }
+      else if (kind === 'marsh'){ const pv = n2(x/22, y/22, 2), c = copse(x, y);
+        if (pv > .47 ? h < .6 : d > .62 && h < .45) place(x, y, A.reeds(v));      // reed beds about the pools and in the wettest hollows
+        else if (c > .6 && h < .4) place(x, y, h3 < .6 ? TREE.willow(h < .2 ? 1 : 0, v, x, y) : TREE.alder(h < .2 ? 1 : 0, v, x, y));      // a willow carr
+        else if (h < .015) place(x, y, h3 < .5 ? A.bare(h3 < .25 ? 0 : 1, v, 3) : A.deadTree(v)); else if (h < .05) place(x, y, h3 < .3 ? A.bracken(4, v) : A.bush(4, v)); }
+      else if (kind === 'ash'){ const edge = nearK(x, y, 14, 'pines') || nearK(x, y, 14, 'hills'), fis = Math.abs(n(x/30, y/30, 2) - .5);
+        if (d > .62 && h < .3) place(x, y, h3 < .45 ? A.deadTree(v) : A.bare(h3 < .75 ? 0 : 1, v, 1));      // a grove of dead and burnt trees
+        else if (fis < .025 && h < .16){ place(x, y, A.vent(v)); const vk = Math.round(x)*8192 + Math.round(y); if (!this.ventSeen.has(vk)){ this.ventSeen.add(vk); this.vents.push([IX(x, y), IY(x, y) - 9]); } }      // the vents along the fissures
+        else if (edge && d > .5 && h < .2) place(x, y, h3 < .45 ? A.bare(h3 < .2 ? 1 : 0, v, h3 < .3 ? 1 : 0) : A.stump(v, true));      // the burnt edge of the woods
+        else if (h < .1 && n2(x/40 + 5, y/40, 2) > .62) place(x, y, A.bush(2, v)); }
+      else if (kind === 'peaks'){ if (y > 1700 && d > .55 && h < .3) place(x, y, A.pine(1, 1, v, true)); }
     }
     // mountains, on a coarser grid, biggest where the ground is highest
     const Gm = 38;
@@ -583,14 +700,15 @@ class World {
     for (const f of this.ferries) if (f.x >= X0 && f.x < X0 + CH && f.y >= Y0 && f.y < Y0 + CH) for (const [e, sg] of [[f.a, 1], [f.b, -1]]) items.push({x: e[0], y: e[1], s: A.slipway(f.ux*sg, f.uy*sg), d: e[0] + e[1], noShadow: true});      // a ferry's slipway on each bank
     for (const L of this.landings) if (L.x >= X0 && L.x < X0 + CH && L.y >= Y0 && L.y < Y0 + CH){ items.push({x: L.x, y: L.y, s: A.jetty(L.len, L.ux, L.uy), d: L.x + L.y + (L.ux + L.uy)*L.len/2, noShadow: true});
       const bt = Math.max(4.6, L.len*.6), bx = L.x + L.ux*bt - L.uy*5, by = L.y + L.uy*bt + L.ux*5; /* the rowing boat alongside, afloat (police: rowInRiver) */ items.push({x: bx, y: by, s: A.vessel('rowboat', L.len, A.headOf(L.ux, L.uy)), d: bx + by, noShadow: true}); }
-    items.sort((p, q) => p.d - q.d);
+    items.sort((p, q) => p.d - q.d); const tb2 = TB ? performance.now() : 0;
     // every tree, rock, house and mountain casts a shadow on the ground, down and to the right, before anything stands on it
     for (const it of items){ if (it.noShadow) continue; const s = it.s, sh = shadowOf(s); if (!sh) continue; sg.globalAlpha = sh.a; sg.drawImage(sh.c, Math.round(IX(it.x, it.y) - ox - s.ax + sh.dx), Math.round(IY(it.x, it.y) - oy - s.ay + sh.dy)); }
     sg.globalAlpha = 1;
     for (const it of items){ const s = it.noShadow ? it.s : litOf(it.s); sg.drawImage(s.c, Math.round(IX(it.x, it.y) - ox - s.ax), Math.round(IY(it.x, it.y) - oy - s.ay)); }
     // the tall things (trees, rocks, houses, mountains) kept so a unit walking behind one is hidden by it (occlude)
     const tall = items.filter(it => !it.noShadow && it.s && it.s.c && it.s.c.height >= 12).map(it => ({ix: IX(it.x, it.y), iy: IY(it.x, it.y), s: litOf(it.s)}));
-    return {g: gc, s: sc, gx: minIX, gy: minIY, sx: ox, sy: oy, tall};
+    if (TB){ const tb3 = performance.now(); TB.ground = (TB.ground || 0) + tb1 - tb0; TB.place = (TB.place || 0) + tb2 - tb1; TB.paint = (TB.paint || 0) + tb3 - tb2; TB.n = (TB.n || 0) + 1; TB.items = (TB.items || 0) + items.length; }
+    return {g: gc, s: sc, gx: minIX, gy: minIY, sx: ox, sy: oy, tall, wins, smokes, X0, Y0};
   }
   chunk(ci, cj, mayBake){
     const k = ci + ',' + cj; let c = this.chunks.get(k);
@@ -676,7 +794,7 @@ function regionLabel(name){ const w = textWidth(name) + 4, c = document.createEl
 /* ---------------------------------------------------------------- the live map */
 export class RealmMap {
   constructor(){ this.zoom = 1; this.cv = document.createElement('canvas'); this.world = null; this.seed = null; this.cam = null; this.clouds = []; this.carts = []; this.boats = []; this.sail = []; this.smoke = []; this.birds = []; this.rain = []; this.t = 0; this.labels = []; this.hits = []; this.dust = []; this.bubble = null; this.flash = 0; this.rl = {}; this.flocks = []; this.lamps = []; }
-  ensure(g){ const s = g.realm.seed | 0; if (this.seed !== s || !this.world){ this.seed = s; this.world = new World(s); this.dynFix = null; } }
+  ensure(g){ const s = g.realm.seed | 0; if (this.seed !== s || !this.world){ this.seed = s; this.world = new World(s); this.dynFix = null; } this.world.setSeason(g); }
   /* the Treasury's works out in the realm (Treasury II, iq-m5-046; cosmetic, read from the guild):
      - the roads (sim/roads.js): a paved stretch drawn as dressed stone between kerbs over the old road; a stone bridge
        where the guild bridged the river (the ferry there stops); a waystation inn by the road with its lantern and the
@@ -737,6 +855,30 @@ export class RealmMap {
       const st = STYLE[pl.region] || STYLE.heartland, hs = q.houses.map(([x, y, w, d], i) => ({i, x, y, w, d, s: S(x, y)})).sort((a2, b2) => a2.s[1] - b2.s[1]);
       for (const h of hs){ const sp = A.house(h.w, h.d, HW[0], HR[0], {wall: st.wall, roof: st.roofs[(h.i + pl.id.length) % st.roofs.length], chimney: h.i % 3 === 0, snow: pl.region === 'frostspine'}, 300 + h.i);
         castOn(c, sp, h.s[0], h.s[1]); c.drawImage(litOf(sp).c, h.s[0] - sp.ax, h.s[1] - sp.ay); if (lit && h.i % 2 === 0){ c.fillStyle = '#ffd36a'; c.fillRect(h.s[0] - 2, h.s[1] - 5, 1, 1); } } } }
+  /* banked fog (iq-m5-087, the realism audit: "fog invisible on the realm map"): fog lies thickest where the ground is
+     low and wet (the fen, the rivers, the lakes, the strand) and thins up the hills, the peaks standing clear of it; on a
+     foggy day it fills the low country in banks that roll slowly with the wind, and on still spring and autumn mornings
+     (above all in Mistmoon, "river fogs at dawn") a mist lies along the water until it burns off by mid-morning. The
+     density is the World's (a grid of 8 map pixels, worked out as it is first seen); each frame it is laid at a third of
+     the screen's size and drawn soft over the land, under the travellers, so the Company is never lost in it */
+  fogAmount(g, hour, W){ if (W.k === 'fog') return {amt: 1, mist: false};
+    if (W.k === 'storm' || (W.k === 'rain' && W.sev >= 2) || hour < 4 || hour > 9) return null;
+    const day = today(g), m = seasonAt(day).month, still = hsh(day, (g.realm.seed | 0) + 5, 41) < [.5, .4, .3, .15, .15, .2, .55, .8, .6, .35, .3, .4][m]; if (!still) return null;
+    const k = hour < 6 ? (hour - 4)/2 : 1 - (hour - 6)/3; return k > .02 ? {amt: k*(m === 7 ? .95 : .75), mist: true} : null; }
+  fogLayer(c, ox, oy, vw, vh, t, F){
+    const Wd = this.world, q = 5, fw = Math.ceil(vw/q) + 2, fh = Math.ceil(vh/q) + 2; let fc = this.fogC;
+    if (!fc || fc.width !== fw || fc.height !== fh){ fc = this.fogC = document.createElement('canvas'); fc.width = fw; fc.height = fh; this.fogI = fc.getContext('2d').createImageData(fw, fh); this.fogKey = null; }
+    // (laid afresh every fourth frame, or when the view moves: the banks roll slowly)
+    const key = ox + ',' + oy + ',' + F.mist + ',' + F.amt.toFixed(2); this.fogN = (this.fogN || 0) + 1;
+    if (this.fogKey === key && this.fogN % 4 && this.fogDone){ c.save(); c.imageSmoothingEnabled = true; c.drawImage(fc, 0, 0, fw*q, fh*q); c.restore(); return; } this.fogKey = key; this.fogDone = true;
+    const im = this.fogI, D = im.data, tex = Wd.tex, drift = t*1.6, col = hex(P.fog), ch = F.mist ? 1 : 0, t0 = performance.now(); let may = true;
+    for (let qy = 0; qy < fh; qy++) for (let qx = 0; qx < fw; qx++){ const a = ox + qx*q, b = oy + qy*q, x = a/2 + b - drift, y = b - a/2, i = (qy*fw + qx)*4;
+      if (qx === 0) may = performance.now() - t0 < 6;
+      const d = Wd.fogAt(x, y, ch, may); if (d < 0){ D[i + 3] = 0; this.fogDone = false; continue; }
+      const w = tex[((Math.floor(y/9 + t*.15)) & 63)*64 + ((Math.floor(x/9 - t*.2)) & 63)], v = Math.max(0, Math.min(1, d*(.72 + w*.56)*F.amt));
+      D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; D[i + 3] = v < .06 ? 0 : Math.round(Math.min(.86, v)*255); }
+    fc.getContext('2d').putImageData(im, 0, 0);
+    c.save(); c.imageSmoothingEnabled = true; c.drawImage(fc, 0, 0, fw*q, fh*q); c.restore(); }
   /* a drag on screen moves the camera across the map: screen (a, b) is map (a/2 + b, b - a/2) */
   pan(dx, dy){ if (!this.cam) return; const z = this.zoom || 1; this.cam[0] -= (dx/2 + dy)/z; this.cam[1] -= (dy - dx/2)/z; this.clamp(); this.follow = false; this.glide = null; }      // (a drag lets go of a glide to the Company, iq-m5-084)
   /* where the Company is on the road now, in map pixels, as draw() puts it (null when it is not travelling): FIND THE
@@ -776,14 +918,22 @@ export class RealmMap {
     for (const c of this.clouds) c.x += dt*(W.k === 'storm' ? 9 : 4); this.clouds = this.clouds.filter(c => Math.hypot(c.x - cam[0], c.y - cam[1]) < 1600);
     // chimney smoke from the places in view, and from the ash vents' places
     const pl = this.world && this.world.places;
-    if (pl && this.viewBox){ const [a0, b0, a1, b1] = this.viewBox; for (const s of pl.smoke) if (s[0] > a0 && s[0] < a1 && s[1] > b0 && s[1] < b1 && Math.random() < dt*.9) this.smoke.push({x: s[0], y: s[1], t: 0, life: 3 + Math.random()*2}); }
+    // (iq-m5-087: the Cinder Reach's coal smoke darker and heavier than a hearth's, a foundry's thick and black, climbing
+    // high and leaning with the wind; the farmsteads' chimneys out in the fields smoke too)
+    if (pl && this.viewBox){ const [a0, b0, a1, b1] = this.viewBox; for (const s of pl.smoke.concat(this.extraSmoke || [])) if (s[0] > a0 && s[0] < a1 && s[1] > b0 - 30 && s[1] < b1 && Math.random() < dt*(s[2] === 2 ? 2.6 : s[2] ? 1.3 : .9)) this.smoke.push({x: s[0], y: s[1], t: 0, life: s[2] === 2 ? 6 + Math.random()*3 : s[2] ? 4.5 + Math.random()*2 : 3 + Math.random()*2, k: s[2] || 0}); }
     if (this.world && this.viewBox){ const [a0, b0, a1, b1] = this.viewBox; for (const s of this.world.vents) if (s[0] > a0 && s[0] < a1 && s[1] > b0 && s[1] < b1 && Math.random() < dt*.7) this.smoke.push({x: s[0], y: s[1], t: 0, life: 2.5 + Math.random()*2, ash: true}); }
     if (this.hallAt && this.viewBox){ const [a0, b0, a1, b1] = this.viewBox, H = this.hallAt; if (H.x > a0 - 60 && H.x < a1 + 60 && H.y > b0 - 60 && H.y < b1 + 60) for (const [sx, sy] of H.sp.smoke) if (Math.random() < dt*.9) this.smoke.push({x: H.x + sx, y: H.y + sy, t: 0, life: 3 + Math.random()*2}); }
-    for (const s of this.smoke){ s.t += dt; s.y -= dt*5; s.x += dt*3; } this.smoke = this.smoke.filter(s => s.t < s.life); if (this.smoke.length > 400) this.smoke.splice(0, this.smoke.length - 400);
+    for (const s of this.smoke){ s.t += dt; s.y -= dt*(s.k === 2 ? 6.5 : 5); s.x += dt*(s.k ? 3 + s.t*.9 : 3); } this.smoke = this.smoke.filter(s => s.t < s.life); if (this.smoke.length > 400) this.smoke.splice(0, this.smoke.length - 400);
     if (!night && this.birds.length < 3 && Math.random() < dt*.08) this.birds.push({x: cam[0] - 400, y: cam[1] - 200 + Math.random()*400, vx: 14 + Math.random()*8, n: 3 + Math.floor(Math.random()*4), ph: Math.random()*6});
     for (const b of this.birds) b.x += b.vx*dt; this.birds = this.birds.filter(b => b.x < cam[0] + 600);
-    if (W.k === 'rain' || W.k === 'storm'){ const n = W.k === 'storm' ? 18 : [0, 4, 8, 16][W.sev || 2]; for (let k = 0; k < n; k++) this.rain.push({x: Math.random()*(this.vw || 400), y: -4, v: (W.shelter ? 220 : 160) + Math.random()*60, len: W.shelter ? 5 : W.sev === 1 ? 2 : 3}); }
-    for (const d of this.rain) d.y += d.v*dt; this.rain = this.rain.filter(d => d.y < (this.vh || 900));
+    /* (iq-m5-087, the realism audit: "snow while it rains") what falls is what the ground under it takes: rain on the
+       green land, sleet where it falls over snow, snow itself over snow in winter (by the screen's column, from the map
+       point under its middle) */
+    if (W.k === 'rain' || W.k === 'storm'){ const n = W.k === 'storm' ? 18 : [0, 4, 8, 16][W.sev || 2], vw0 = this.vw || 400, cols = this.precipCols(vw0);
+      for (let k = 0; k < n; k++){ const x = Math.random()*vw0, pk = cols[Math.min(cols.length - 1, Math.floor(x/40))];
+        if (pk === 2 || (pk === 1 && k & 1)) this.rain.push({x, y: -4, v: pk === 2 ? 34 + Math.random()*22 : 70 + Math.random()*30, flake: true, ph: Math.random()*6});
+        else this.rain.push({x, y: -4, v: (W.shelter ? 220 : 160) + Math.random()*60, len: W.shelter ? 5 : W.sev === 1 ? 2 : 3}); } }
+    for (const d of this.rain){ d.y += d.v*dt; if (d.flake) d.x += Math.sin(this.t*2 + d.ph)*dt*6; } this.rain = this.rain.filter(d => d.y < (this.vh || 900));
     if (W.k === 'storm' && Math.random() < dt*.08) this.flash = .25; this.flash = Math.max(0, this.flash - dt);
     for (const d of this.dust) d.t += dt; this.dust = this.dust.filter(d => d.t < .9);
     // shepherds and their flocks out on the pasture by day, near the camera, out of sight when they come and go
@@ -797,6 +947,11 @@ export class RealmMap {
         for (const q of F.sheep){ if (q.mv > 0){ q.mv -= dt; q.ox += q.vx*dt; q.oy += q.vy*dt; } else if (Math.random() < dt*.12){ q.mv = .8 + Math.random()*1.6; const a = Math.random()*Math.PI*2; q.vx = Math.cos(a)*3 - q.ox*.08; q.vy = Math.sin(a)*2 - q.oy*.08; } } }
       this.flocks = this.flocks.filter(F => Math.hypot(F.x - cam[0], F.y - cam[1]) < 700 && (day || inView(F.x, F.y))); }
   }
+  /* what falls in each 40-pixel column of the screen (iq-m5-087): 0 rain, 1 sleet, 2 snow, by the ground under it */
+  precipCols(vw0){ const n = Math.ceil(vw0/40), Wd = this.world, o = this.vo; if (!Wd || !o) return new Array(n).fill(0);
+    if (this.pcols && this.pcols.at === o[0] + ',' + o[1] + ',' + Wd.month && this.pcols.v.length === n) return this.pcols.v;
+    const v = []; for (let i = 0; i < n; i++){ const a = o[0] + i*40 + 20, b = o[1] + (this.vh || 800)*.55, cov = Wd.snowCover(a/2 + b, b - a/2); v.push(cov ? (Wd.SN.grass === 'winter' ? 2 : 1) : 0); }
+    this.pcols = {at: o[0] + ',' + o[1] + ',' + Wd.month, v}; return v; }
   /* draw the map into the world canvas; labels and tap targets are in world pixels */
   draw(out, g, VW, VH, now){
     const z = this.zoom || 1, vw = Math.ceil(VW / z), vh = Math.ceil(VH / z);
@@ -812,7 +967,7 @@ export class RealmMap {
     this.clamp();
     const cIX = IX(this.cam[0], this.cam[1]), cIY = IY(this.cam[0], this.cam[1]), ox = Math.round(cIX - vw/2), oy = Math.round(cIY - vh/2);
     const XS = Wd.crossings, S = (x, y) => [Math.round(IX(x, y) - ox), Math.round(IY(x, y) - oy - deckZ(XS, x, y))];      // (on a bridge's deck a traveller walks on it, src/world/crossings.js deckZ)
-    this.viewBox = [ox - 20, oy - 20, ox + vw + 20, oy + vh + 40];
+    this.viewBox = [ox - 20, oy - 20, ox + vw + 20, oy + vh + 40]; this.vo = [ox, oy];
     c.fillStyle = '#3d5a2a'; c.fillRect(0, 0, vw, vh);
     // the chunks in view, back to front; at most a few new ones are painted each frame (the rest the next frames)
     const corners = [[ox, oy], [ox + vw, oy], [ox, oy + vh + PADT], [ox + vw, oy + vh + PADT]].map(([a, b]) => [a/2 + b, b - a/2]);
@@ -828,6 +983,7 @@ export class RealmMap {
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ if (Wd.chunks.has(i + ',' + j)) continue; const d = (i + .5 - ci)**2 + (j + .5 - cj)**2; if (d < bd){ bd = d; best = [i, j]; } }
       if (best) Wd.chunk(best[0], best[1], true); }
     for (const ch of got) if (ch) c.drawImage(ch.s, ch.sx - ox, ch.sy - oy);
+    this.extraSmoke = []; for (const ch of got) if (ch && ch.smokes) for (const q of ch.smokes) this.extraSmoke.push(q);      // the farmsteads' chimneys (iq-m5-087)
     const t = now, hour = ((g.clock || 0) % DAY) / HOUR, night = hour < 5 || hour >= 21, dusk = (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7);
     // water glints on the rivers and the sea near the coast, sails turning, ships riding the swell
     for (let i = 0; i < 40; i++){ const rv = RIVERS[i % RIVERS.length], k = (i*.618 + t*.02) % 1, seg = Math.floor(k*(rv.pts.length - 1)), f = (k*(rv.pts.length - 1)) % 1, [x1, y1] = rv.pts[seg], [x2, y2] = rv.pts[seg + 1];
@@ -912,6 +1068,8 @@ export class RealmMap {
       glow(c, X, Y - 4, 12, q.main ? '255,210,90' : '210,220,255', .45); c.fillStyle = P.out; c.fillRect(X - 4, Y - 10, 9, 11); c.fillStyle = q.main ? '#e8b04a' : '#d8d0c0'; c.fillRect(X - 3, Y - 9, 7, 9);
       c.fillStyle = q.main ? '#5a3a10' : '#2a2840'; c.fillRect(X, Y - 8, 1, 4); c.fillRect(X, Y - 3, 1, 1);
       this.hits.unshift(q.arc ? {id: 'quest:' + q.arc, place: q.id, x: X - 9, y: Y - 14, w: 18, h: 18} : {id: q.id, x: X - 9, y: Y - 14, w: 18, h: 18}); }      // (a town quest's own dungeon: its sheet)      // tap a quest mark: the quest, and the Company sent there (hud.js placeSheet)
+    // the fog banks over the low wet ground, or the morning's mist along the water (iq-m5-087), under the travellers
+    { const F = this.fogAmount(g, hour, weatherAt(g)); if (F) this.fogLayer(c, ox, oy, vw, vh, t, F); }
     TRACK = [];
     // the shepherds' flocks on the pasture, then the traffic on the roads
     const lit = night || dusk, W1 = weatherAt(g), rainy = W1.k === 'rain' || W1.k === 'storm', lamps = this.lamps; lamps.length = 0; lamps.push(...siteLamps);
@@ -1072,17 +1230,35 @@ export class RealmMap {
     for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; c.globalAlpha = .16; c.drawImage(cl.shadow, x - cl.w/2 + 16, y - cl.h/2 + 22); c.globalAlpha = 1; }
     // birds, smoke
     for (const b of this.birds) for (let i = 0; i < b.n; i++){ const [x, y] = S(b.x - i*5, b.y + (i % 2)*4 + i*2), w = Math.sin(t*10 + b.ph + i) > 0; c.fillStyle = '#1a1420'; c.fillRect(x - 2, y - (w ? 1 : 0) - 40, 2, 1); c.fillRect(x + 1, y - (w ? 1 : 0) - 40, 2, 1); c.fillRect(x, y - 40, 1, 1); }
-    for (const s of this.smoke){ const x = Math.round(s.x - ox), y = Math.round(s.y - oy); if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue; c.globalAlpha = Math.max(0, .5*(1 - s.t/s.life)); c.fillStyle = s.ash ? '#6e6660' : '#c8c2c8'; const zz = 1 + Math.floor(s.t*.8); c.fillRect(x, y, zz, zz); } c.globalAlpha = 1;
-    // the hour: night is dark and blue, dusk and dawn are warm; windows light up in every place at night
-    const dark = night ? .55 : dusk ? .22 : 0;
-    if (dark){ c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = night ? 'rgb(60,70,130)' : 'rgb(230,150,110)'; c.globalAlpha = dark; c.fillRect(0, 0, vw, vh); c.restore(); }
-    if (night || dusk){ let k = 0; for (const [wx, wy] of Wd.places.windows){ const x = wx - ox, y = wy - oy; if (x < 0 || x > vw || y < 0 || y > vh) continue; k++;
-        if ((Math.floor(wx*7 + wy*3) % 5) === 0) continue; c.fillStyle = '#ffd36a'; c.fillRect(x, y, 2, 2); if (k % 3 === 0) glow(c, x + 1, y + 1, 5, '255,190,90', night ? .35 : .15); }
-      for (const [lx, ly] of Wd.places.lights) glow(c, lx - ox, ly - oy, 20, '255,230,160', night ? .6 : .3);
+    for (const s of this.smoke){ const x = Math.round(s.x - ox), y = Math.round(s.y - oy); if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue; const f = s.t/s.life;
+      if (s.k){ const zz = (s.k === 2 ? 2 : 1) + Math.floor(s.t*(s.k === 2 ? .7 : .5)); c.globalAlpha = Math.max(0, (s.k === 2 ? .7 : .55)*(1 - f)); c.fillStyle = f < .25 ? (s.k === 2 ? '#241e1c' : '#3a3330') : f < .6 ? '#4e4642' : '#6e6660';
+        c.fillRect(x - (zz >> 1), y - (zz >> 1), zz, zz); if (zz > 2){ c.fillRect(x - (zz >> 1) + 1, y - (zz >> 1) - 1, zz - 2, 1); } continue; }
+      c.globalAlpha = Math.max(0, .5*(1 - f)); c.fillStyle = s.ash ? '#6e6660' : '#c8c2c8'; const zz = 1 + Math.floor(s.t*.8); c.fillRect(x, y, zz, zz); } c.globalAlpha = 1;
+    /* the hour (iq-m5-087, the realism audit: "night too bright and every window lit"): the light eases down from 18:00
+       and back up from 4:30, night a deep blue-black, dusk and dawn warm. The windows thin out as the night goes on (most
+       lit at supper, a quarter by 23:00, a few late ones after midnight, the early risers before dawn); the inns and
+       taverns stay lit till late, the great houses and temples a while longer than the homes, the street lamps all
+       night; the watch's fires on the gate towers and the forges' glow in the mining towns burn through it */
+    const NK = nightK(hour), DK = duskK(hour);
+    if (NK > 0 || DK > 0){ c.save(); c.globalCompositeOperation = 'multiply';
+      if (DK > 0){ c.globalAlpha = DK*.3; c.fillStyle = 'rgb(236,150,104)'; c.fillRect(0, 0, vw, vh); }
+      if (NK > 0){ c.globalAlpha = NK*.8; c.fillStyle = 'rgb(30,38,86)'; c.fillRect(0, 0, vw, vh); }
+      c.restore(); }
+    if (NK > .12){ const share = winShare(hour), gl = Math.min(1, NK*1.2);
+      const lightWin = (x, y, kind, hq) => { const want = kind === 3 ? 1 : kind === 1 ? (hour >= 1.5 && hour < 5 ? .25 : .95) : kind === 2 ? Math.min(1, share*1.7) : share; if (hq >= want) return;
+        c.fillStyle = kind === 3 ? '#ffe6a0' : hq < want*.5 ? '#ffd36a' : '#f0b850'; c.fillRect(x, y, 2, 2); if (kind === 1 || kind === 3 || hq < want*.3) glow(c, x + 1, y + 1, kind === 1 ? 7 : 5, '255,190,90', .32*gl); };
+      for (const q of Wd.places.windows){ const x = q[0] - ox, y = q[1] - oy; if (x < 0 || x > vw || y < 0 || y > vh) continue; lightWin(x, y, q[2] || 0, q[3] != null ? q[3] : hsh(Math.floor(q[0]), Math.floor(q[1]), 7)); }
+      for (const ch of got) if (ch && ch.wins) for (const [wx, wy, hq] of ch.wins){ const x = wx - ox, y = wy - oy; if (x < 0 || x > vw || y < 0 || y > vh) continue; lightWin(x, y, 0, hq); }      // the farmsteads out in the fields
+      for (const [lx, ly] of Wd.places.lights) glow(c, lx - ox, ly - oy, 20, '255,230,160', .6*gl);
       if (this.hallAt){ const [hx, hy] = S(HALL.x, HALL.y), sp = this.hallAt.sp;      // the founders' fire, or the hall's door and windows
-        for (const [lx, ly, r] of sp.lights) glow(c, hx + lx, hy + ly, r, '255,170,80', night ? .5 : .22);
-        c.fillStyle = '#ffd36a'; sp.win.forEach(([wx, wy], k) => { if ((k*7 + 3) % 5 === 0) return; c.fillStyle = '#ffd36a'; c.fillRect(hx + wx, hy + wy, 2, 2); if (k % 3 === 0) glow(c, hx + wx + 1, hy + wy + 1, 5, '255,190,90', night ? .35 : .15); }); }
+        for (const [lx, ly, r] of sp.lights) glow(c, hx + lx, hy + ly, r, '255,170,80', .5*gl);
+        sp.win.forEach(([wx, wy], k) => lightWin(hx + wx, hy + wy, k % 4 === 0 ? 1 : 0, ((k*7 + 3) % 10)/10)); }
       if (party) glow(c, this.partyPos[0], this.partyPos[1] - 6, 14, '255,170,80', .45); }
+    if (NK > .3) for (const [wx, wy] of Wd.places.watch){ const x = wx - ox, y = wy - oy; if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue; const f = Math.sin(t*11 + wx) + Math.sin(t*6.3 + wy);
+      c.fillStyle = f > .3 ? '#ffe08a' : '#ffb040'; c.fillRect(x, y - 1, 2, 2); c.fillStyle = '#ff7a2a'; c.fillRect(x, y + 1, 2, 1); if (f > 1.2) c.fillRect(x + (f > 1.6 ? 1 : 0), y - 2, 1, 1);
+      glow(c, x + 1, y, 12, '255,160,70', (.42 + f*.04)*NK); lamps.push([x + 1, y, 1]); }
+    for (const [gx, gy, r, rgb, k] of Wd.places.glows){ const x = gx - ox, y = gy - oy; if (x < -30 || x > vw + 30 || y < -30 || y > vh + 30) continue;      // the furnaces' mouths, faint by day
+      glow(c, x, y, r, rgb, (NK*.55 + DK*.2 + .1)*(1 + .12*Math.sin(t*3.1 + gx) + .06*Math.sin(t*9 + gy))); if (NK > .3 && !k) lamps.push([x, y, 2]); }
     // the lanterns and torches carried on the roads, and the camp fire, shine through the dark
     if (lit && lamps.length){ c.save(); c.globalCompositeOperation = 'lighter'; for (const [lx, ly, kind] of lamps){ const gs = A.glowSprite(kind === 2 ? 16 : kind ? 9 : 7, kind ? '255,150,60' : '255,200,110'); c.globalAlpha = night ? (kind ? .55 : .5) : .25; c.drawImage(gs.c, Math.round(lx - gs.ax), Math.round(ly - gs.ay)); } c.restore(); }
     /* the regions' names over the land, kept clear of the names of the places, sites and parties drawn over the map (the
@@ -1091,11 +1267,15 @@ export class RealmMap {
       for (const l of this.labels){ if (l.bubble) continue; const tw = (Math.max(textWidth(l.text), l.unit || l.town ? 0 : textWidth('VIII · 100')) + 8)/uk;
         taken.push(l.unit ? [l.x - tw/2, l.y - 15/uk, tw, 13/uk] : [l.x - tw/2, l.y, tw, (l.town ? 10 : 21)/uk]); }
       for (const q of this.keepOut || []) taken.push([q.x/uk, q.y/uk, q.w/uk, q.h/uk]);      // (the HUD's cards over the map, in its pixels)
+      // the towns and the sites themselves, not only their names (iq-m5-087, the realism audit: "region labels over towns"):
+      // a town's whole spread on the screen (its ring of radius R is 2.8R across and 1.4R deep, its roofs rising over it)
+      for (const h of this.hits) if (!h.unit) taken.push([h.x, h.y, h.w, h.h]);
+      for (const h of Wd.places.hits){ const [x, y] = S(h.x, h.y); taken.push([x - h.R*1.35, y - h.R*.72 - 24, h.R*2.7, h.R*1.44 + 24]); }
       const clash = (bx, by, bw, bh) => taken.some(([qx, qy, qw, qh]) => bx < qx + qw + 3 && qx < bx + bw + 3 && by < qy + qh + 3 && qy < by + bh + 3);
       this.regionText = [];      // (where each region's name was written, in the screen's pixels: the HUD hands them to the UI audit)
       for (const [id, Rg] of Object.entries(REGIONS)){ const [x, y] = S(Rg.at[0], Rg.at[1]); if (x < -120 || x > vw + 120 || y < -40 || y > vh + 40) continue; const lc = this.rl[id] || (this.rl[id] = regionLabel(Rg.name.toUpperCase()));
         const w2 = lc.width*2, h2 = lc.height*2; let at = null;
-        for (const [dx, dy] of [[0, 0], [0, -16], [0, 16], [0, -32], [0, 32], [-48, 0], [48, 0], [-48, -24], [48, 24], [0, -48], [0, 48]]){ const bx = Math.round(x - lc.width + dx), by = Math.round(y - lc.height + dy); if (!clash(bx + 2, by + 2, w2 - 4, h2 - 2)){ at = [bx, by]; break; } }
+        for (const [dx, dy] of [[0, 0], [0, -16], [0, 16], [0, -32], [0, 32], [-48, 0], [48, 0], [-48, -24], [48, 24], [0, -48], [0, 48], [-90, 0], [90, 0], [0, -72], [0, 72], [-90, -48], [90, 48], [-90, 48], [90, -48], [0, -100], [0, 100]]){ const bx = Math.round(x - lc.width + dx), by = Math.round(y - lc.height + dy); if ((dx || dy) && (bx < 2 || bx + w2 > vw - 2 || by < 2 || by + h2 > vh - 2)) continue; if (!clash(bx + 2, by + 2, w2 - 4, h2 - 2)){ at = [bx, by]; break; } }      // (moved aside only to where it is seen whole)
         if (!at) continue; taken.push([at[0], at[1], w2, h2]);
         c.globalAlpha = .75; c.drawImage(lc, at[0], at[1], w2, h2); c.globalAlpha = 1;
         if (at[0] + w2 > 0 && at[0] < vw && at[1] + h2 > 0 && at[1] < vh) this.regionText.push({str: Rg.name.toUpperCase(), x: Math.round((at[0] + 4)*uk), y: Math.round((at[1] + 4)*uk), w: Math.round((w2 - 8)*uk), h: Math.round(14*uk), c: Math.round(VW*(this.uiK || 1)), region: true}); } }
@@ -1103,10 +1283,11 @@ export class RealmMap {
     for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; c.globalAlpha = cl.a; c.drawImage(cl.img, Math.round(x - cl.w/2), Math.round(y - cl.h/2 - 60)); c.globalAlpha = 1; }      // (on whole pixels: a cloud drifting by fractions shimmered, the user's point 26)
     // weather over everything
     const W = weatherAt(g);
-    if (W.k === 'fog'){ c.fillStyle = 'rgba(190,196,210,.22)'; c.fillRect(0, 0, vw, vh); }
+    if (W.k === 'fog'){ c.fillStyle = 'rgba(190,196,210,.1)'; c.fillRect(0, 0, vw, vh); }      // (the banks themselves lie over the low ground: fogLayer)
     if (W.k === 'storm'){ c.fillStyle = 'rgba(20,24,40,.25)'; c.fillRect(0, 0, vw, vh); }
     if (W.shelter){ c.fillStyle = 'rgba(20,26,44,.16)'; c.fillRect(0, 0, vw, vh); }
-    if (this.rain.length){ c.fillStyle = W.shelter ? 'rgba(170,190,230,.62)' : 'rgba(170,190,230,.5)'; for (const d of this.rain){ const L = d.len || 3; for (let j = 0; j < L; j++) c.fillRect(Math.round(d.x - j*(W.shelter ? .4 : .15)), Math.round(d.y - j), 1, 1); } }
+    if (this.rain.length){ c.fillStyle = W.shelter ? 'rgba(170,190,230,.62)' : 'rgba(170,190,230,.5)'; for (const d of this.rain){ if (d.flake) continue; const L = d.len || 3; for (let j = 0; j < L; j++) c.fillRect(Math.round(d.x - j*(W.shelter ? .4 : .15)), Math.round(d.y - j), 1, 1); }
+      c.fillStyle = 'rgba(236,242,250,.85)'; for (const d of this.rain) if (d.flake) c.fillRect(Math.round(d.x), Math.round(d.y), 1, 1); }
     if (this.flash > 0){ c.fillStyle = `rgba(230,235,255,${this.flash*1.6})`; c.fillRect(0, 0, vw, vh); }
     // the party's road event, as a bubble over it
     if (party && this.partyPos) this.labels.push({unit: true, own: true, x: this.partyPos[0], y: this.partyPos[1] - 24, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]});
